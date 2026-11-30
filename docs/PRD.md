@@ -27,14 +27,14 @@
   - [8.4 TypeScript interfaces lõi (AI phải bám sát)](#84-typescript-interfaces-lõi-ai-phải-bám-sát)
   - [8.5 Vòng lặp mô phỏng (thứ tự cố định)](#85-vòng-lặp-mô-phỏng-thứ-tự-cố-định)
 - [9. Yêu cầu chức năng](#9-yêu-cầu-chức-năng)
-  - [M1 — Project & Import](#m1-project-import)
-  - [M2 — Controller Runtime (Chế độ A: Built-in Soft-PLC)](#m2-controller-runtime-chế-độ-a-built-in-soft-plc)
-  - [M3 — Coding (editor)](#m3-coding-editor)
-  - [M4 — Plant Model (trọng tâm của VC)](#m4-plant-model-trọng-tâm-của-vc)
-  - [M5 — Test Automation và báo cáo FAT](#m5-test-automation-và-báo-cáo-fat)
-  - [M6 — Communication Gateway](#m6-communication-gateway)
-  - [M7 — HMI](#m7-hmi)
-  - [M8 — Điều khiển mô phỏng](#m8-điều-khiển-mô-phỏng)
+  - [F1 — Project & Import](#f1-project-import)
+  - [F2 — Controller Runtime (Chế độ A: Built-in Soft-PLC)](#f2-controller-runtime-chế-độ-a-built-in-soft-plc)
+  - [F3 — Coding (editor)](#f3-coding-editor)
+  - [F4 — Plant Model (trọng tâm của VC)](#f4-plant-model-trọng-tâm-của-vc)
+  - [F5 — Test Automation và báo cáo FAT](#f5-test-automation-và-báo-cáo-fat)
+  - [F6 — Communication Gateway](#f6-communication-gateway)
+  - [F7 — HMI](#f7-hmi)
+  - [F8 — Điều khiển mô phỏng](#f8-điều-khiển-mô-phỏng)
 - [10. Yêu cầu phi chức năng](#10-yêu-cầu-phi-chức-năng)
 - [11. Bảo mật, sở hữu trí tuệ, pháp lý](#11-bảo-mật-sở-hữu-trí-tuệ-pháp-lý)
 - [12. UX tổng quan (màn hình chính)](#12-ux-tổng-quan-màn-hình-chính)
@@ -407,7 +407,9 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 
 ## 9. Yêu cầu chức năng
 
-### M1 — Project & Import
+> **Lưu ý:** Các lĩnh vực F1–F8 ở mục này không phải milestone M0–M5 ở §13. Mã yêu cầu FR-1xx…FR-8xx giữ nguyên theo lĩnh vực (FR-201 vẫn là FR-201).
+
+### F1 — Project & Import
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -420,11 +422,11 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-107 | Import SimaticML/PLCopen XML (LAD/FBD/SCL) với **Compatibility Report** liệt kê lệnh/block không hỗ trợ | P1 |
 | FR-108 | Import L5X (Rockwell), PLCopen XML (ABB) | P1 |
 
-### M2 — Controller Runtime (Chế độ A: Built-in Soft-PLC)
+### F2 — Controller Runtime (Chế độ A: Built-in Soft-PLC)
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
-| FR-201 | Pipeline: Source (SCL/LAD) → AST → **IR vendor-neutral** → interpreter. IR là danh sách lệnh typed (xem 9.M2.1) | P0 |
+| FR-201 | Pipeline: Source (SCL/LAD) → AST → **IR vendor-neutral** → interpreter. IR là danh sách lệnh typed (xem 9.F2.1) | P0 |
 | FR-202 | Mô hình bộ nhớ Siemens: vùng I/Q/M, DB (global + instance), kiểu dữ liệu cơ bản + Array/Struct/UDT, địa chỉ tuyệt đối và symbolic | P0 |
 | FR-203 | Mô hình thực thi: OB1 (cyclic), OB100 (startup), cyclic interrupt OB30–38 và OB ≥123 (chu kỳ cấu hình), FC/FB/multi-instance, lời gọi lồng nhau | P0 |
 | FR-204 | Scan semantics: input process image latch; output process image ghi cuối scan; hỗ trợ `:P` (truy cập trực tiếp I/O) ở P1 | P0 |
@@ -435,12 +437,12 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-209 | Online debug: breakpoint theo network/dòng SCL, step 1 scan, watch, force, trace buffer | P1 |
 | FR-210 | Đo **scan time mô phỏng** (số lệnh × chi phí quy ước cấu hình được) để cảnh báo logic quá nặng; không giả vờ bằng với CPU thật | P2 |
 
-#### 9.M2.1 IR (đặc tả tối thiểu)
+#### 9.F2.1 IR (đặc tả tối thiểu)
 - Instruction typed (Bool/Int/DInt/Real/LReal/Time/...), toán hạng: `Ref(tag|mem address|local|const)`.
 - Op nhóm: Load/Store, bit logic, compare, arithmetic, convert, shift/rotate, jump/label, call (FC/FB), return, timer/counter intrinsics, system function (`NORM_X`, `SCALE_X`, `LIMIT`, `MIN`, `MAX`...).
 - Quy tắc tràn số/ép kiểu theo ngữ nghĩa Siemens (INT 16-bit wrap hay lỗi, REAL IEEE-754 32-bit): ghi vào `docs/semantics.md`, có test cho từng quy tắc.
 
-### M3 — Coding (editor)
+### F3 — Coding (editor)
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -451,7 +453,7 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-305 | Watch table, force table, trace/oscilloscope (uPlot) | P0 (watch), P1 (trace) |
 | FR-306 | Block library mẫu (FB_Motor, FB_Valve, FB_Analog, FB_Group) theo style phổ biến trong xi măng | P1 |
 
-### M4 — Plant Model (trọng tâm của VC)
+### F4 — Plant Model (trọng tâm của VC)
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -465,7 +467,7 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-408 | Người dùng tự định nghĩa model mới bằng TypeScript sandbox hoặc DSL (P1); có validator | P1 |
 | FR-409 | Nhập tham số thiết bị từ motor list/instrument list (Excel) | P1 |
 
-### M5 — Test Automation và báo cáo FAT
+### F5 — Test Automation và báo cáo FAT
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -480,7 +482,7 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-509 | Snapshot/restore trạng thái mô phỏng, "điểm kiểm tra" giữa chừng sequence | P1 |
 | FR-510 | Chạy test trong CI (GitHub Actions/GitLab) với exit code và JUnit XML | P1 |
 
-### M6 — Communication Gateway
+### F6 — Communication Gateway
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -495,7 +497,7 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 
 > Lưu ý cho AI: trình duyệt không mở được TCP thô; mọi giao thức chạy ở **server** hoặc **Bridge Agent**, UI chỉ nhận dữ liệu qua WebSocket.
 
-### M7 — HMI
+### F7 — HMI
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -508,7 +510,7 @@ Chế độ builtin phải mô phỏng đúng ngữ nghĩa Siemens: **process im
 | FR-707 | Chế độ **Runtime-only** (khóa chỉnh sửa) để người witness FAT dùng | P1 |
 | FR-708 | User level cơ bản (Operator/Engineer) | P2 |
 
-### M8 — Điều khiển mô phỏng
+### F8 — Điều khiển mô phỏng
 
 | ID | Yêu cầu | Ưu tiên |
 |---|---|---|
@@ -571,7 +573,7 @@ Monorepo, CI, schemas, TagDB, SimClock, vòng lặp mô phỏng rỗng, server +
 
 ### M1 — Soft-PLC lõi + bit logic + timer (2–3 tuần)
 Parser/IR/interpreter SCL tập con và LAD tập con; OB1; I/Q/M; TON/TOF/TP; CTU/CTD; R_TRIG/F_TRIG; SR/RS.
-**Nghiệm thu:** ≥ 60 golden test ngữ nghĩa (mục 16) pass; demo `motor-interlock`: nút start/stop + overload hoạt động đúng bằng force tag.
+**Nghiệm thu:** ≥ 80 golden test + unit test theo bảng 12.2 (mục 16) pass; demo `motor-interlock`: nút start/stop + overload hoạt động đúng bằng force tag.
 
 ### M2 — Plant Engine + thư viện thiết bị cơ bản (2–3 tuần)
 Motor DOL/VFD, van, cảm biến, switch, silo; IoBus; fault injection; import I/O list + column mapping + auto-suggest thiết bị.
@@ -609,7 +611,7 @@ Mỗi hãng: VendorAdapter + importer + ControllerAdapter + tập lệnh + test 
 > Trong `packages/vendor-siemens`, cài parser SCL bằng Chevrotain cho tập con ở Phụ lục A (IF/CASE/FOR/WHILE, biểu thức, gán, gọi FC/FB, khai báo VAR_INPUT/OUTPUT/IN_OUT/TEMP/STATIC, kiểu cơ bản, Array, Struct). Xuất AST có type. Viết ≥ 40 test parse + 10 test lỗi cú pháp có thông báo vị trí.
 
 **Prompt 2 (IR + interpreter):**
-> Trong `packages/runtime-iec`, định nghĩa IR theo mục 9.M2.1 và interpreter (compile AST → closures). Hỗ trợ OB1, FC, FB (instance DB), timer/counter theo SimClock, process image input/output theo mục 8.5. Mỗi ngữ nghĩa (tràn INT, chia 0, REAL→INT làm tròn...) phải có test và dòng trong `docs/semantics.md`.
+> Trong `packages/runtime-iec`, định nghĩa IR theo mục 9.F2.1 và interpreter (compile AST → closures). Hỗ trợ OB1, FC, FB (instance DB), timer/counter theo SimClock, process image input/output theo mục 8.5. Mỗi ngữ nghĩa (tràn INT, chia 0, REAL→INT làm tròn...) phải có test và dòng trong `docs/semantics.md`.
 
 **Prompt 3 (LAD):** tương tự, JSON graph → IR.
 **Prompt 4 (Plant engine):** motor_dol, motor_vfd, valve_onoff, analog_sensor theo Phụ lục B; test từng fault.

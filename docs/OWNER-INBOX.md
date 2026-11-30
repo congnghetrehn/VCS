@@ -292,13 +292,13 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Vấn đề + bằng chứng:** docs/PRD.md/§9 đặt tên lĩnh vực chức năng là M1 (Project & Import), M2 (Controller Runtime), M3 (Coding), M4 (Plant Model), M5 (Test Automation), M6 (Communication Gateway), M7 (HMI), M8 (Điều khiển mô phỏng) — trong khi docs/PRD.md/§13 và toàn bộ spec dùng M0–M5 cho milestone, với M1 = Soft-PLC, M2 = Plant, M3 = Test, M4 = Comms/HMI, M5 = Siemens. Cùng ký hiệu M2 vừa là "Controller Runtime" (§9) vừa là "Plant Engine" (milestone).
 **Đề xuất sửa:** Đổi tên các lĩnh vực ở docs/PRD.md/§9 thành F1–F8 (hoặc "FR nhóm 1–8"), giữ nguyên số FR-1xx…FR-8xx; thêm dòng chú thích "M1–M8 ở §9 không phải milestone M0–M5 ở §13".
 **Tác động (milestone/prompt/test):** docs/PRD.md/§9 + §14 + mọi chỗ nhắc "M1–M3" theo nghĩa §9; không đổi mã FR, không đổi milestone/spec. Tầng C.
-**Quyết định:** [ ] Chấp nhận  [ ] Chấp nhận sửa đổi: …  [ ] Từ chối
+**Quyết định:** ☑ Chấp nhận (2026-11-30, Tiến)
 
 ### S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002
 **Vấn đề + bằng chứng:** docs/PRD.md/§13 (M1): "≥ 60 golden test ngữ nghĩa (mục 16) pass"; docs/specs/M1-soft-plc-spec.md/§12.2 và §16 mục 2: "≥ 80 golden test + unit test theo bảng 12.2". Cả hai đều là tiêu chí nghiệm thu, không thể cùng đúng.
 **Đề xuất sửa:** Lấy M1 spec làm chuẩn (≥ 80 golden + unit test riêng, mỗi test có `expectedFrom`), sửa docs/PRD.md/§13 thành ≥ 80 cho khớp; hoặc nếu anh muốn giữ 60 thì sửa docs/specs/M1-soft-plc-spec.md/§12.2/§16 xuống 60 và giảm bảng 12.2 tương ứng.
 **Tác động (milestone/prompt/test):** docs/specs/M1-soft-plc-spec.md/§16, §12.2, REVIEW-CHECKLISTS §2 (M1 đã ghi ≥ 80 — khớp M1 spec), PROMPTS G1. Tầng C.
-**Quyết định:** [ ] Chấp nhận  [ ] Chấp nhận sửa đổi: …  [ ] Từ chối
+**Quyết định:** ☑ Chấp nhận (2026-11-30, Tiến)
 
 ### S-003 · Thời lượng M0: PRD §13 nói 1–2 tuần, M0 spec nói 4–6 ngày công · Nguồn: docs-audit §4 SCR-003
 **Vấn đề + bằng chứng:** docs/PRD.md/§13: "M0 — Skeleton (1–2 tuần công)"; docs/specs/M0-skeleton-spec.md/§1: "Thời lượng dự kiến: 4–6 ngày công". Chênh lệch ~2 lần, ảnh hưởng kế hoạch và cổng G0.
