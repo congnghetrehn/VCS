@@ -4019,5 +4019,12 @@ Tracker VCS đã rebuild lên **v10** rồi anh ơi (snapshot 17:16, develop 58e
 [[hatch_widget:web-artifact-build-completed-3cb70f44-5719-4a9d-b775-67c4a7284755]]
 
 ---
-Log tới thời điểm 2026-11-30 17:18 +07.
+## 2026-11-30 17:47 +07 — em Charmy (P3.1 xong + gate xanh, PR đang mở)
+
+P3.1 xong rồi anh ơi, em Charmy báo anh nè: ngôn ngữ biểu thức (lexer/parser/AST/compile + hàm prev/rose/fell/since/eng, 68 unit + 3 property test, mã chẩn đoán mới TS-E001/E002/E005/E006) — implementer làm xong, em đã tự chạy gate độc lập trên bản sao sạch: **xanh hết** (lint, typecheck, depcheck, test **2991/2991**, cheats sạch, diagnostics khớp). Có 2 bug nhỏ do property test bắt được, đã sửa rồi ạ (không sửa kỳ vọng để xanh).
+
+PR đang mở (nhánh m3/p3.1-expr, 21 file +2344/−5), chờ CI rồi merge. Xong P3.1 thì em cho làm tiếp P3.2 (DSL + macro) ạ.
+
+---
+Log tới thời điểm 2026-11-30 17:47 +07.
 ---
