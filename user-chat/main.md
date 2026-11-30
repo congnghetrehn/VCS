@@ -3445,3 +3445,52 @@ Lưu ý nhỏ: 2 mục map trong file em để `{}` chứ không để trống h
 ---
 Log tới thời điểm 2026-11-30 10:19 +07.
 ---
+
+## 2026-11-30 10:53 +07 — em Mi
+
+Dạ anh Tiến, em Mi gửi lại file template naming.yaml đây ạ, để chắc chắn anh có bản tải về — lúc nãy em gửi kèm trong tin nhắn mà sợ anh không thấy nút tải. File này em đã kiểm bằng schema thật của repo, tagPattern khớp 376/376 tên tag ạ.
+
+Anh cứ điền cái nào chắc, để nguyên dấu `#` cái chưa chắc, rồi gửi lại em là em đo lại §14 #4 ngay ạ. Một lưu ý nhỏ em vừa bổ sung trong file: khi điền thì xóa `{}` ở cuối dòng map TRƯỚC rồi mới bỏ `#` ở dòng cần điền — để cả hai cùng lúc thì file lỗi YAML ạ.
+
+---
+Log tới thời điểm 2026-11-30 10:53 +07.
+---
+
+## 2026-11-30 11:00 +07 — anh Tiến
+
+ghi chú: đây là phần PLC điều khiển air blaster cho hệ prepolSC.
+a gửi lại IO list với nhiều thông tin đầy đủ (sẽ là form import tiêu chuẩn).
+
+## 2026-11-30 11:01 +07 — anh Tiến
+
+ghi chú: đây là phần PLC điều khiển air blaster cho hệ prepolSC.
+a gửi lại IO list với nhiều thông tin đầy đủ (sẽ là form import tiêu chuẩn).
+Em xử lý data và test nhé
+
+## 2026-11-30 11:01 +07 — em Charmy
+
+Dạ em Charmy nhận rồi ạ — ghi chú air blaster hệ prepolSC em lưu lại rồi. File mới này đầy đặn hơn hẳn file cũ luôn ạ: 261 tín hiệu, có cột Function cho biết thiết bị (dạng 4G1.ND01.STE01.P01), mô tả rõ Valve ON/OFF / Pressure switch / Spare, đủ địa chỉ %I/%Q.
+
+Em đang cho chạy đo vòng 2 rồi ạ: thử import form chuẩn không cần profile, hiệu chỉnh naming.yaml từ chính dữ liệu trong file, rồi đo lại suggest — xong em báo anh số trước/sau ngay ạ.
+
+---
+Log tới thời điểm 2026-11-30 11:01 +07.
+---
+
+## 2026-11-30 11:13 +07 — em Mi
+
+Dạ, em Mi đo vòng 2 xong rồi ạ, anh Tiến — lần này tiến bộ lớn luôn ạ!
+
+**Số đo:** baseline 36/261 (13,8%) — 36 công tắc áp suất PS gán ĐÚNG ngay không cần hiệu chỉnh. Sau khi hiệu chỉnh naming.yaml từ chính dữ liệu trong file: **199/261 (76,2%)**, và **199/199 (100%)** nếu chỉ tính tín hiệu thật (có Function). File tự trả lời được ngữ nghĩa: PON1 = Valve ON/OFF, PS = Pressure switch, CH = Spare.
+
+**Giờ chỉ còn 1 quyết định của anh là then chốt ạ — mẫu số:** 62 tín hiệu Spare là kênh dự phòng trên module tủ XCC01 (7 bằng chứng trong file), không phải thiết bị. Nếu tính cả Spare thì trần tối đa chỉ 76,2% < 90% — §14 #4 không thể đạt dù hiệu chỉnh hoàn hảo. Nếu để Spare ngoài mẫu số thì 100% ✓. Anh quyết giúp em câu này nhé, cùng 2 câu nữa trong bảng đo §7: 9 đầu Y của 1 STE là 9 van riêng (199 thiết bị) hay 9 đầu ra của 1 cụm blaster (19 thiết bị, cần model mới)? Và PON1 có đúng là lệnh mở van không, hay chỉ là cấp nguồn?
+
+**2 phát hiện thêm:** import form chuẩn không profile thì map SAI im lặng (tag nhận nhầm cột "Signal name", kind nhận nhầm "Hardware" — chỉ validate mới bắt được, nguy hiểm hơn lỗi ồn ào vòng 1) và tag bắt đầu bằng số 4 bị thêm `_` → 261 cảnh báo. Em đã ghi SCR OQ-402 rồi ạ.
+
+Bảng đo đầy đủ (vòng 1 + vòng 2) đây ạ: docs/acceptance/x003-suggest-table.md (nhánh m2/g2-x003-measure, commit 26b3946 + a471bc8).
+
+M2.md #4 vẫn UNVERIFIED, OQ-380 vẫn mở — chưa kết luận PASS/FAIL gì hết ạ.
+
+---
+Log tới thời điểm 2026-11-30 11:13 +07.
+---
