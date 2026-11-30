@@ -1,0 +1,14 @@
+# naming.yaml chính thức cho X-003 (file signal_list_v2.xlsx)
+# Chủ sản phẩm chọn W2 ngày 2026-11-30 13:24 +07 (trả lời 5 câu hỏi vòng 3, §7).
+# Đo: 199/199 tín hiệu, 199/199 thiết bị, địa chỉ 199/199 (parent tự chạy lại 13:25 +07: KHỚP, closeCmd 0).
+# Lưu ý: pattern W2 xấu ở nhóm `area` (nuốt cả mã thiết bị `4G1ND01STE01`) — ghi nhận, không sửa trong lúc đo.
+# Xem chi tiết: docs/acceptance/x003-suggest-table.md (vòng 3, §6) + docs/acceptance/M2.md (#4).
+convention: x003c-w2-split-py
+tagPattern: "^_?(?<area>4G1ND01[A-Z]+[0-9]+)(?<eqcode>[A-Z][0-9]+)_(?<role>[A-Z0-9_]+)$"
+equipmentIdTemplate: "{area}_{eqcode}"
+equipmentCodeToModel:
+  P: switch_di
+  Y: valve_onoff
+roleOverrides:
+  PS: di
+  PON1: openCmd
