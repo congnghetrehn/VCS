@@ -438,6 +438,32 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã M3 test (docs/specs/M3-test-automation-spec.md/§14). P3.1 đăng ký
+ * 4 mã do expr phát ra; các phase sau đăng ký thêm (E003/E004/E010/E011/E020/
+ * E021/E030/E040/F001/R001/R002/W010/W020/W030, CE-*). */
+export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TS-E001': {
+    severity: 'error',
+    title: 'Tag/equipment/observable không tồn tại',
+    hint: 'Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo.',
+  },
+  'TS-E002': {
+    severity: 'error',
+    title: 'Role chưa gán cho thiết bị',
+    hint: "Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor).",
+  },
+  'TS-E005': {
+    severity: 'error',
+    title: 'Kiểu không khớp trong biểu thức',
+    hint: 'So sánh bool với số không được phép; kiểm tra kiểu hai phía của toán tử.',
+  },
+  'TS-E006': {
+    severity: 'error',
+    title: 'Lỗi cú pháp biểu thức',
+    hint: 'Sửa biểu thức tại dòng/cột đã báo (xem EBNF §5.1).',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
