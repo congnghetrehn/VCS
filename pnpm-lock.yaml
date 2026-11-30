@@ -310,6 +310,12 @@ importers:
         specifier: workspace:*
         version: link:../schemas
 
+  packages/testing:
+    dependencies:
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+
   packages/vendor-siemens:
     dependencies:
       '@vcs/runtime-iec':
