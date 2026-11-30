@@ -4141,5 +4141,75 @@ F5 thì sửa bằng cách kiểm chứng gợi ý theo tên với ngưỡng 70%
 Em đã cho implementer bắt đầu code theo plan rồi (khoảng 16 test mới, nghiệm thu lại trên file v2 thật). Xong thì em cho mở PR ạ.
 
 ---
-Log tới thời điểm 2026-11-30 21:51 +07.
+## 2026-11-30 22:07 +07 — em Mi (PR #57 S-002 ĐÃ MERGE)
+
+PR #57 merge rồi anh ạ, em Mi báo anh nè:
+
+- **S-002 merge xong:** PRD §13 giờ ghi "≥ 80 golden test + unit test theo bảng 12.2", Owner inbox S-002 tick ☑. CI run #400 xanh (test 3169/3169, e2e pass). Em đã tự kiểm lại bằng sha256 — 2 file trên develop khớp y hệt bản local ạ.
+- Develop giờ là `a117119`. PR S-001 với S-003 mở từ develop cũ nên lúc merge có thể xung đột ở Owner inbox — em chờ task báo rồi rebase cho ạ.
+
+---
+## 2026-11-30 22:09 +07 — em Charmy (PR #59 S-001 ĐÃ MERGE)
+
+PR #59 merge rồi anh ạ, em Charmy báo anh nè:
+
+- **S-001 merge xong:** PRD §9 giờ là F1–F8, có chú thích phân biệt milestone §13; Owner inbox S-001 tick ☑; OQ-001 với OQ-002 đều đóng. CI run #402 xanh (test 3169/3169, e2e pass).
+- Em đã tự kiểm lại: 8 tiêu đề F1–F8 đủ trên develop; 2 file PRD/Owner inbox chỉ lệch đúng 2 dòng của S-002 (đã merge trước đó) — tức là cả S-001 lẫn S-002 đều nằm đúng trên develop ạ.
+- Còn PR S-003 với P3.4 đang mở, và implementer sửa F5/F6 đang code. Xong cái nào em báo anh cái đó ạ.
+
+---
+## 2026-11-30 22:10 +07 — em Mi (PR #60 S-003 xung đột, em đang rebase cho merge lại)
+
+PR #60 (S-003) gặp xung đột rồi anh ạ, em Mi báo anh nè. CI thì xanh (run #403), nhưng lúc bấm merge thì GitHub báo xung đột ở docs/open-questions.md — vì PR S-001 với S-002 merge vào develop trước, trong lúc CI của S-003 đang chạy ạ.
+
+Em đã rebase nhánh S-003 lên develop mới rồi (giữ cả hai phía: OQ-001+OQ-002 đóng từ S-001/S-002, OQ-003 đóng từ S-003 — cả ba đều đóng đúng) và đang cho upload lại 4 file lên nhánh cũ để merge tiếp ạ. Xong em báo anh ạ.
+
+---
+## 2026-11-30 22:15 +07 — em Charmy (PR #60 đóng, mở PR mới thay thế)
+
+PR #60 vẫn không merge được anh ạ, em Charmy báo anh nè. Em đã thử upload lại nội dung đã rebase lên nhánh cũ, nhưng GitHub vẫn báo xung đột — vì upload qua web chỉ thêm commit mới lên trên, còn gốc của nhánh vẫn là develop cũ nên phép merge vẫn thấy hai bên sửa chung mấy dòng bảng OQ ạ. Đây đúng là bài học cũ của PR #48, giờ lại lặp lại lần nữa ạ.
+
+Em làm theo cách đã thành công lần trước: đóng PR #60 rồi mở PR mới từ nhánh mới `docs/s003-m0-duration-v2` tạo từ develop hiện tại, cùng nội dung S-003 đã rebase. PR mới đang mở, chờ CI rồi merge ạ. Xong em báo anh ạ.
+
+---
+## 2026-11-30 22:24 +07 — em Mi (P3.4 ĐÃ MERGE + sửa F5/F6 xong, parent gate đang chạy)
+
+Hai tin vui một lượt anh ạ, em Mi báo anh nè:
+
+- **P3.4 merge xong (PR #58):** runner + báo cáo FAT đã lên develop (`bd1fa10`). CI run #401 xanh (test 3214/3214, 148 file, e2e pass). Em đã tự kiểm lại bằng sha256 — file runner khớp y hệt bản local ạ.
+- **Sửa F5/F6 xong:** implementer báo xong rồi, đo lại trên file v2 thật đúng như kỳ vọng — import không profile còn **0 lỗi · 1 cảnh báo** (trước là 197 lỗi), có profile cũng **0 lỗi · 1 cảnh báo** (trước là 199 cảnh báo); OQ-402 đóng ạ. Em đang chạy gate độc lập trên bản sao sạch để kiểm lại, xong thì em rebase lên develop mới rồi mở PR ạ.
+
+PR S-003 mới vẫn đang mở, xong em báo anh ạ.
+
+---
+## 2026-11-30 22:29 +07 — em Charmy (S-003 ĐÃ MERGE + gate sửa F5/F6 ĐẠT, PR đang mở)
+
+Hai tin nữa anh ạ, em Charmy báo anh nè:
+
+- **S-003 merge xong (PR #61):** PRD §13 giờ ghi "4–6 ngày công", Owner inbox S-003 tick ☑, OQ-003 đóng. CI run #407 xanh (test 3169/3169, e2e pass). Em đã tự kiểm lại bằng sha256 — 3 file khớp y hệt bản local, file STATE chỉ lệch đúng khối kết quả P3.4 ạ. Vậy là S-001/2/3 merge hết rồi ạ.
+- **Sửa F5/F6:** gate độc lập của em **ĐẠT** (test 3181/3181, 143 file, các bước còn lại đều 0). Em đã rebase nhánh lên develop mới (giữ cả hai phía ở STATE, OQ-402 vẫn đóng đúng) rồi cho mở PR ạ, đang chờ CI rồi merge.
+
+Xong PR này thì em bắt đầu P3.5 (C&E import) ạ.
+
+---
+## 2026-11-30 22:54 +07 — em Mi (PR #62 ĐÃ MERGE — sửa F5/F6 xong, bắt đầu P3.5)
+
+Anh ơi, em Mi báo anh tin vui nè:
+
+- **PR #62 merge xong:** sửa F5/F6 (OQ-402) đã vào develop. CI run #410 xanh (test 3226/3226, 148 file, e2e pass). Em đã tự kiểm lại bằng sha256 — file mapping.ts trên develop khớp y hệt bản local ạ.
+- Sau sửa, file v2 thật: 0 lỗi IO-E001 (trước 197), chỉ còn 1 cảnh báo IO-W002 gom nhóm cho 199 dòng ạ.
+
+Em bắt đầu P3.5 (C&E import) ngay ạ.
+
+---
+## 2026-11-30 23:03 +07 — em Charmy (plan P3.5 xong, đang implement)
+
+Anh ơi, em Charmy báo anh nè:
+
+- **Plan P3.5 xong:** đọc C&E matrix theo profile → validate 11 mã CE-* mới → YAML chuẩn + báo cáo import. Fixture tổng hợp 14 cause × 9 effect = 39 cell, kỳ vọng 45 test mới ạ.
+- Có 1 chỗ spec thiếu (không định nghĩa trường profile cho ma trận xoay) — em ghi OQ-408 chờ anh quyết cùng X-004, còn code cứ chạy theo mặc định tạm ạ.
+- Em cho implement luôn rồi ạ.
+
+---
+Log tới thời điểm 2026-11-30 23:03 +07.
 ---
