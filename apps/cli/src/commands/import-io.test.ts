@@ -386,3 +386,66 @@ describe('vcs import-io --commit/--report (P2.6 §8.8)', () => {
     }
   }, 60_000);
 });
+
+describe('vcs import-io — COMOS/PLANUS (OQ-402 F5)', () => {
+  async function writeTempCsv(content: string): Promise<{ dir: string; path: string }> {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-import-comos-'));
+    const path = join(dir, 'comos.csv');
+    await writeFile(path, content, 'utf8');
+    return { dir, path };
+  }
+
+  async function setupProject(): Promise<{ tmp: string; proj: string }> {
+    const tmp = await mkdtemp(join(tmpdir(), 'vcs-import-'));
+    const proj = join(tmp, 'proj');
+    await cp(MOTOR_DIR, proj, { recursive: true });
+    return { tmp, proj };
+  }
+
+  it('preview: gợi ý signalType theo tên bị gỡ + conflict hiện ra, sniffing điền Kind [medium]', async () => {
+    const { dir, path } = await writeTempCsv(
+      'Signal name,Signal type,address,Tag,Kind\n' +
+        'PON1,Hardware,I0.0,M01,DO\n' +
+        'PON1,Hardware,I0.1,M02,DI\n' +
+        'PON1,Hardware,Q0.0,M03,DO\n',
+    );
+    try {
+      const { code, out } = await runCaptured(path);
+      expect(code).toBe(0);
+      expect(out).toMatch(/tag\s+<- Tag/);
+      expect(out).toMatch(/address\s+<- address/);
+      expect(out).toMatch(/signalType\s+<- Kind \[medium/);
+      expect(out).toContain('Cảnh báo mapping (1):');
+      expect(out).toContain('0/3 giá trị thuộc tập');
+      expect(out).toContain('tag=M01');
+      expect(out).toContain('signalType=DO');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it('--report: file COMOS (POLCID + Signal data, tag đầu số) → 0 lỗi · 1 cảnh báo (IO-W002 gom nhóm)', async () => {
+    const { tmp, proj } = await setupProject();
+    try {
+      const csvPath = join(proj, 'import.csv');
+      await writeFile(
+        csvPath,
+        'Signal name,Signal type,Signal labeling (POLCID),Signal data,address\n' +
+          'PON1,Hardware,4G1ND01STE01P01_PS,DI,I0.0\n' +
+          'PON1,Hardware,4G1ND01STE01P02_PS,DO,Q0.0\n' +
+          'PON1,Hardware,4G1ND01STE01P03_PS,DI,I0.1\n',
+        'utf8',
+      );
+      const { code, out } = await runCaptured(csvPath, { report: true });
+      expect(code).toBe(0);
+      // 4 cảnh báo = 3 PL-W010 (tag motor-interlock cũ không còn trong
+      // file) + 1 IO-W002 gom nhóm (3 tag đầu số).
+      expect(out).toContain('Validate: 3 bản ghi · 0 lỗi · 4 cảnh báo');
+      expect(out).not.toContain('IO-E001');
+      expect(out.match(/IO-W002/g)).toHaveLength(1);
+      expect(out).toContain('3 tag bắt đầu bằng số');
+    } finally {
+      await rm(tmp, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
