@@ -3895,3 +3895,40 @@ Tin riêng ạ: PR #47 (nút tải template IO list) đã merge xong — develop
 ---
 Log tới thời điểm 2026-11-30 14:45 +07.
 ---
+
+## 2026-11-30 14:59 +07 — em Mi
+
+PR dọn bảng đã mở rồi anh ơi — PR #48 ạ, 36 file, +3324/−2737, đủ 7 commit upload. Nhưng nó đang bị kẹt: trong lúc đẩy file thì PR #47 (nút tải template) merge vào develop trước, sửa đúng 2 file docs/STATE.md và docs/open-questions.md nên PR #48 xung đột ở 2 file đó, nút merge khóa, chưa có CI chạy.
+
+Em đang rebase nhánh dọn bảng lên develop mới (ddc4bae) — giống hệt lần rebase anh duyệt lúc 14:12 — giữ cả hai bên (phần OQ-405/§35 của PR #47 + phần dọn dẫn chứng của PR này), xong em đẩy lại 2 file đã giải quyết lên GitHub để PR hết xung đột, chờ CI xanh rồi merge. Anh không cần làm gì đâu ạ, em báo khi merge xong.
+
+---
+## 2026-11-30 15:03 +07 — anh Tiến
+
+khoan đã, chỗ này a quyết định sai: A24–A32: thêm vào docs/AMENDMENTS.md.
+
+Vì đúng là A24–A32 là mã lỗi, còn AMENDMENTS là các quyết định thay đổi (A1-A23)
+
+## 2026-11-30 15:03 +07 — em Charmy
+
+Anh đúng ạ, em cảm ơn anh đã kịp dừng lại. A24–A32 là mã case lattice trong Bảng A, còn AMENDMENTS chỉ giữ các quyết định thay đổi A1–A23 — gộp hai hệ mã vào một chỗ chính là cái lỗi trùng mã ban đầu, em lại đi "sửa" bằng cách hợp thức hóa nó. Sai của em ở chỗ đã đề xuất thêm vào AMENDMENTS mà không phân biệt hai loại mã này.
+
+Em đã bỏ hết rồi ạ: commit fe61489 trên nhánh docs/tables-cleanup — xóa 9 dòng A24–A32 khỏi docs/AMENDMENTS.md, trả 9 ô Bảng A và A24/A26/A28 ở L1829 về trần (giờ toàn bộ Bảng A A1–A32 đều trần, là case ID). Checker chạy lại: bảng vẫn 1 vấn đề (file sinh motor_vfd.md), dẫn chứng 4.567. Nhánh giờ 12 commit, head fe61489, diff vs develop 36 file, +3308/−2730. Rebase lần 2 lên ddc4bae thì vẫn nguyên vẹn (xung đột STATE.md/open-questions.md đã giải quyết xong, giữ cả hai bên).
+
+Còn một việc: PR #48 trên GitHub vẫn đang mang nội dung cũ (có A24–A32) — cần đẩy lại 3 file (AMENDMENTS.md, STATE.md, open-questions.md) và sửa PR body (bỏ phần A24–A32, cập nhật 12 commit). Anh đang cầm quyền điều khiển trình duyệt của task đó, nên anh trả lại cho em nhé, rồi em cập nhật PR #48 luôn ạ. À, một ghi chú nhỏ nữa: TOC của docs/STATE.md đang thiếu mục §35 (PR #47 thêm §35 mà không chạy script TOC) — em để làm riêng sau, không gộp vào PR này.
+
+---
+## 2026-11-30 15:08 +07 — em Mi
+
+Anh trả lại trình duyệt rồi ạ, em đã giao tiếp cho task cập nhật PR #48: đẩy lại 3 file đã sửa (AMENDMENTS.md, STATE.md, open-questions.md — bản rebase lên ddc4bae, đã bỏ A24–A32), sửa PR body (12 commit, +3308/−2730, bỏ phần A24–A32), rồi chờ CI xanh mới merge. Em báo anh khi merge xong ạ.
+
+---
+## 2026-11-30 15:14 +07 — em Charmy
+
+3 file đã lên GitHub đúng nội dung rồi ạ (commit f69ec34 — AMENDMENTS hết ở A23, STATE có §35, open-questions có OQ-405), nhưng PR #48 vẫn xung đột. Lý do: upload file chỉ đổi nội dung, không đổi được lịch sử nhánh — nhánh trên GitHub vẫn gốc từ develop cũ (09f1fa9) nên GitHub vẫn thấy hai bên cùng sửa một chỗ. Muốn hết xung đột thì phải đưa lịch sử đã rebase (fe61489, gốc ddc4bae) lên GitHub, mà trình duyệt không làm được việc đó.
+
+Anh chọn giúp em 1 trong 2 cách nhé: cách A là đóng PR #48 rồi mở PR mới từ nhánh mới (gốc develop mới, đẩy lại 36 file, CI chạy lại rồi merge) — em làm hết qua trình duyệt, anh không cần làm gì. Cách B là giữ PR #48, anh tự force-push nhánh local fe61489 từ máy anh (em sẽ đưa anh file bundle + lệnh) — giữ được số PR #48 nhưng anh phải thao tác.
+
+---
+Log tới thời điểm 2026-11-30 15:14 +07.
+---
