@@ -16,7 +16,7 @@
 - [12. Checklist tự kiểm](#12-checklist-tự-kiểm)
 
 > Dùng khi: soft-PLC (M1), plant model (M2), vòng mô phỏng (M0), test timeline (M3), adapter lockstep (M5).
-> **Spec thắng skill.** Đoạn mã dưới đây là *mẫu minh họa* để hiểu ý, không phải API có thật; ngữ nghĩa chuẩn nằm ở M1 §7–9, M2 §5–7.
+> **Spec thắng skill.** Đoạn mã dưới đây là *mẫu minh họa* để hiểu ý, không phải API có thật; ngữ nghĩa chuẩn nằm ở docs/specs/M1-soft-plc-spec.md/§7–9, docs/specs/M2-plant-and-io-import-spec.md/§5–7.
 
 ## 1. Mô hình thực thi của PLC (cái bạn đang mô phỏng)
 ```
@@ -32,7 +32,7 @@
 ## 2. Thời gian trong VCS (rời rạc, nguyên ms)
 - Một bước tại T: `externals/post → plant.step → controller.step → flush → afterStep → clock += dt`.
 - **Plant trước controller**: PLC thấy giá trị plant cùng bước T; plant thấy output PLC từ bước T+dt.
-- **Chu kỳ scan** tích lũy: `acc += dt; nếu acc ≥ scanPeriod → chạy 1 scan tại T; acc -= scanPeriod`. Ví dụ `stepMs=10, scan=20`: scan xảy ra ở bước chẵn (theo cấu hình M1 §8.2) — luôn dùng `stepMs = plcScanMs` khi viết ví dụ để tránh mơ hồ.
+- **Chu kỳ scan** tích lũy: `acc += dt; nếu acc ≥ scanPeriod → chạy 1 scan tại T; acc -= scanPeriod`. Ví dụ `stepMs=10, scan=20`: scan xảy ra ở bước chẵn (theo cấu hình docs/specs/M1-soft-plc-spec.md/§8.2) — luôn dùng `stepMs = plcScanMs` khi viết ví dụ để tránh mơ hồ.
 - **Ví dụ tính tay** (motor, `startDelayMs=500`, `stepMs=scan=10`): scan T=100 ghi `RUN_CMD=1` → plant thấy ở T=110 (`STARTING`) → T=610 `runFb=1` → PLC thấy cùng bước 610 (plant chạy trước). Độ trễ vòng kín = 510 ms, không phải 500.
 - Mọi timer dựa `now` của scan; **không** `Date.now`.
 
@@ -55,7 +55,7 @@ function roundHalfEven(x: number): number {                       // REAL→INT:
 ## 4. Bộ nhớ Siemens
 - **Big-endian**: `DataView.setUint16(off, v, false)`. Ghi `%MW0 := 16#1234` ⇒ `%MB0=0x12, %MB1=0x34, %M0.0=false, %M1.2=true` (0x34 = 0011 0100). Test chồng lấn bắt buộc.
 - Bit: `%M<byte>.<bit>`, bit 0 = LSB.
-- DB standard: Bool gói bit; kiểu ≥ 2 byte bắt đầu ở offset **chẵn**; struct/array bắt đầu & kết thúc chẵn (M1 §3.4, `VERIFY` E11). DB optimized: chỉ symbolic (`sym:`).
+- DB standard: Bool gói bit; kiểu ≥ 2 byte bắt đầu ở offset **chẵn**; struct/array bắt đầu & kết thúc chẵn (docs/specs/M1-soft-plc-spec.md/§3.4, `VERIFY` E11). DB optimized: chỉ symbolic (`sym:`).
 - Process image tách khỏi ngoại vi: input latch đầu scan, output ghi cuối scan.
 
 ## 5. Thiết kế interpreter
@@ -86,7 +86,7 @@ function ton(s: {running:boolean; start:number; ET:number; Q:boolean}, IN: boole
 
 ## 7. LAD/FBD (và SimaticML FlgNet)
 - **RLO** bắt đầu `true` ở thanh nguồn trái; contact NO: `rlo &&= v`; NC: `rlo &&= !v`; **nhánh song song = OR**; coil gán `rlo`; Set/Reset có điều kiện.
-- Hộp có **EN/ENO**: `EN=false` → không thực thi (trừ timer/counter vốn luôn được gọi mỗi scan, lấy IN từ đầu vào hộp); `ENO=EN` (M1 §5.2).
+- Hộp có **EN/ENO**: `EN=false` → không thực thi (trừ timer/counter vốn luôn được gọi mỗi scan, lấy IN từ đầu vào hộp); `ENO=EN` (docs/specs/M1-soft-plc-spec.md/§5.2).
 - FlgNet là **đồ thị**: sắp xếp topo các `Part` theo phụ thuộc dây rồi sinh IR; đừng ép về series/parallel. Mạng có vòng/ chân hở → `SML-E010`.
 
 ## 8. Mô hình plant (toán rời rạc, tất định)
@@ -112,7 +112,7 @@ function mulberry32(a: number) {
 }
 ```
 - **Delay line** (trễ vận chuyển băng tải, signal fault `delay`): ring buffer `n = round(delayMs/dt)` phần tử, không cấp phát mỗi bước.
-- **Máy trạng thái thiết bị** (motor: `STOPPED→STARTING→RUNNING→STOPPING`, `TRIPPED`): chuyển trạng thái theo thứ tự kiểm tra cố định (M2 §7.1); `runFb` suy ra từ trạng thái, không lưu riêng.
+- **Máy trạng thái thiết bị** (motor: `STOPPED→STARTING→RUNNING→STOPPING`, `TRIPPED`): chuyển trạng thái theo thứ tự kiểm tra cố định (docs/specs/M2-plant-and-io-import-spec.md/§7.1); `runFb` suy ra từ trạng thái, không lưu riêng.
 - **Scaling analog:** `raw = round((eng − engMin)/(engMax − engMin) × 27648)`; kẹp `[−4864, 32511]` (`VERIFY`); lỗi dây → giá trị cấu hình (`32767` mặc định, tùy module).
 - **Mọi model:** state JSON-serializable; không cấp phát trong `step`; tag tra bằng chỉ số lúc `init`; duyệt thiết bị theo id/topo.
 
