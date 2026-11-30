@@ -25,6 +25,7 @@
 - [21. Plant — model `motor_dol` (M2 §7.1, P2.2)](#21-plant-model-motor_dol-m2-71-p22)
 - [22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)](#22-plant-8-model-còn-lại-m2-7278-p23)
 - [23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)](#23-vòng-kín-plant-softplc-scenario-m2-51-114-p24-verified-p24-commit-12)
+- [24. Executor test — máy trạng thái, monitor, checkpoint (M3 §4, §6, P3.3) — VERIFIED (P3.3, commit 3)](#24-executor-test-máy-trạng-thái-monitor-checkpoint-m3-4-6-p33-verified-p33-commit-3)
 
 Tài liệu này ghi lại ngữ nghĩa **đã triển khai** ở M0 (P0.1–P0.6): mỗi điểm có
 nhãn **VERIFIED** (có test trực tiếp) hoặc **UNVERIFIED** (chưa có test trực
@@ -1176,3 +1177,14 @@ key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
 - **Phát hiện về hash UI vs CLI (ghi lại, không phải lỗi sản phẩm):** hash UI ≠ hash CLI dù multiset (ts, handle, value) giống hệt cả 4 scenario (A: cùng 19 event, runner `ce95b887…` vs UI `541d4d92…`). Nguyên nhân: `TagDB.flush()` gộp mọi thay đổi trong bước theo handle tăng dần — runner post set trước bước nên flush cuối bước T=0 ra `[STOP_OK(h1), OVL_OK(h2), PERM(h3)]`; UI tag.write khi paused flush ngay từng write nên ra `[STOP_OK, PERM, OVL_OK]`; hasher băm theo thứ tự nhận. Không thể xen kẽ qua UI (sau bước, clock đã sang T+10; set muộn đóng dấu T+10). So hash UI == CLI cần đổi hasher/flush — tier C, chưa làm (xem docs/STATE.md/§27 "Lệch so với plan").
 
 **UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Demo A–D chỉ kiểm vòng kín với FB_Motor + motor_dol; ngữ nghĩa timer/counter/layout giữ nguyên từ §15–17.
+
+## 24. Executor test — máy trạng thái, monitor, checkpoint (M3 §4, §6, P3.3) — VERIFIED (P3.3, commit 3)
+
+**VERIFIED (golden §6.5 + 43 timeline test + 12 isolation/checkpoint test, `packages/testing/src/exec/`).**
+- Một bước T của test: hành động ở đầu bước (`beforeExternals`), quan sát ở cuối bước (`afterStep`, sau scan PLC). `wait until` đúng ở cuối T → hành động kế ở đầu T+dt (trễ 1 bước, cố ý — docs/specs/M3-test-automation-spec.md/§6.3); `wait: d` lấy ở đầu Ta → hành động kế ở đầu Ta+d (đúng, khi d chia hết stepMs; không thì bước đầu ≥ Ta+d).
+- `expect` ngay sau `inject` trong cùng bước thấy hiệu ứng PLC của chính bước đó: `expect` arm ở đầu bước T, trước phase plant/PLC → `within` đánh giá ở cuối các bước armedAt…armedAt+d (bao hàm cả hai biên); golden §6.5: inject overload + expect arm ở 520 → pass ở 520, `timeToMs = 0` (arm muộn 1 bước sẽ ra 10).
+- `inject.at` = trễ tương đối từ bước inject (tính theo T của bước, không theo đồng hồ nội bộ plant): plant lấy `nowMs` bằng thời gian bước cuối nó đã chạy (T−stepMs) nên executor bù `+stepMs` — không bù thì lỗi kích sớm 1 bước (test stableFor bắt được, đã sửa executor, không sửa kỳ vọng). `inject.duration` → auto-clear sau khi kích hoạt.
+- `set`/`pulse` drain inbox ngay (`applyInbox`) để lệnh sau trong cùng `beforeExternals` thấy giá trị mới — `post()` chỉ được orchestrator drain sau `beforeExternals` (test log bắt được, đã sửa executor, không sửa kỳ vọng). `set` vào tag plant-owned → TS-E010, PLC-owned (DO/AO) → TS-E011; M/DB → `controller.write` ở đầu bước.
+- Checkpoint/restore: `restore` tua ngược đồng hồ sim về thời điểm checkpoint (bước kế chạy ở Tc+dt, không phải T+dt); checkpoint giữ cả trạng thái lỗi (pending/active) — restore đưa lỗi pending về, nó kích hoạt lại ở bước plant kế; `clearFault` + `controller reset` cùng bước: lỗi được dọn trước phase plant nên motor không trip (lỗi pending cũng dọn được — `FaultManager.clear` dọn cả pending).
+- Teardown luôn chạy (kể cả FAIL/ERROR/timeout); `expect` trong teardown bị bỏ qua (không vào kết quả); `wait` trong teardown được chờ đủ (onTimeout ép `continue`).
+- Cache đọc M/DB theo PHA (pha hành động đầu bước vs pha quan sát cuối bước), không theo bước — cache theo bước làm `set` rồi đọc cùng bước thấy giá trị cũ, đọc ở afterStep thấy giá trị trước scan (xem docs/open-questions.md/OQ-406).

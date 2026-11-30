@@ -81,9 +81,15 @@
 | `TS-E004` | error | `only` trong chế độ CI | Bỏ `only: true` khỏi file test hoặc chạy không có cờ --ci; `only` chỉ dùng khi chạy cục bộ. |
 | `TS-E005` | error | Kiểu không khớp trong biểu thức | So sánh bool với số không được phép; kiểm tra kiểu hai phía của toán tử. |
 | `TS-E006` | error | Lỗi cú pháp biểu thức/YAML | Sửa biểu thức/YAML tại dòng/cột đã báo (xem EBNF §5.1 và mẫu §3.1). |
+| `TS-E010` | error | `set` vào tag do plant sở hữu | Ghi từ test chỉ được vào tag virtual input (owner free). Tag do plant sở hữu: dùng `inject`/`source` để tác động thiết bị thay vì `set`. |
+| `TS-E011` | error | `set` vào tag do PLC sở hữu | Tag do PLC sở hữu (DO/AO): dùng `force` để ghi đè từ test, hoặc sửa logic PLC. |
 | `TS-E020` | error | Thiếu tham số macro | Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`. |
 | `TS-E021` | error | Macro đệ quy/quá sâu | Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn. |
+| `TS-F001` | error | `wait until` hết thời gian | Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace). |
+| `TS-R001` | error | Vượt `maxSimTimeMs` | Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout). |
+| `TS-R002` | error | Vượt `maxWallTimeMs` | Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`. |
 | `TS-W010` | warning | Thời lượng không chia hết cho stepMs | Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên. |
+| `TS-W030` | warning | Trace bị cắt do vượt giới hạn | Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối. |
 | `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
 | `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'. |

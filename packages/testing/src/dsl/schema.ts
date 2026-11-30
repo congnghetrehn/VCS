@@ -76,14 +76,16 @@ function buildExpectSchema(duration: z.ZodType<number>) {
   return z.union([withinSchema, stableForSchema, neverSchema, orderedSchema, assertSchema]);
 }
 
-/** Một bước (M3 §3.2). `withRun` = dạng thô trước expand (có `run`);
- * dạng sau expand không còn `run`. */
+/** Một bước (M3 §3.2). Dạng sau expand không còn `run` (raw form giữ steps
+ * là `unknown` — xem `rawEnvelopeSchema` — nên không có biến thể `run` ở
+ * đây). Các biến thể để dạng const tuple để `z.union` suy ra đúng kiểu
+ * hợp (`TestStep`); mảng mở `z.ZodType[]` làm union suy ra `unknown`
+ * (P3.3: executor không typecheck được). */
 function buildStepSchema(
   duration: z.ZodType<number>,
-  expectSchema: z.ZodType,
-  withRun: boolean,
+  expectSchema: ReturnType<typeof buildExpectSchema>,
 ) {
-  const variants: z.ZodType[] = [
+  const variants = [
     z.strictObject({ set: z.record(z.string(), setValueSchema) }),
     z.strictObject({
       pulse: z.strictObject({
@@ -188,21 +190,8 @@ function buildStepSchema(
       restore: z.union([z.string().min(1), z.strictObject({ name: z.string().min(1) })]),
     }),
     z.strictObject({ log: z.string() }),
-  ];
-  if (withRun) {
-    variants.push(
-      z.strictObject({
-        run: z.union([
-          z.string().min(1),
-          z.strictObject({
-            macro: z.string().min(1),
-            args: z.record(z.string(), z.unknown()).optional(),
-          }),
-        ]),
-      }),
-    );
-  }
-  return z.union(variants as [z.ZodType, ...z.ZodType[]]);
+  ] as const;
+  return z.union(variants);
 }
 
 /** Cấu hình suite (M3 §3.1 + mặc định §16). `.prefault({})` để defaults
@@ -230,8 +219,8 @@ const testConfigSchema = z
   .prefault({});
 
 function buildTestSchema(
-  stepSchema: z.ZodType,
-  expectSchema: z.ZodType,
+  stepSchema: ReturnType<typeof buildStepSchema>,
+  expectSchema: ReturnType<typeof buildExpectSchema>,
 ) {
   return z.strictObject({
     id: z.string().regex(TEST_ID_RE, 'id test chỉ gồm chữ/số/_/./-'),
@@ -306,7 +295,7 @@ function buildTestFileSchema(
   opts: { ci: boolean },
 ) {
   const expectSchema = buildExpectSchema(duration);
-  const stepSchema = buildStepSchema(duration, expectSchema, false);
+  const stepSchema = buildStepSchema(duration, expectSchema);
   const testSchema = buildTestSchema(stepSchema, expectSchema);
   const testsSchema = z.array(testSchema).superRefine((tests, ctx) => {
     const seen = new Map<string, number>();
