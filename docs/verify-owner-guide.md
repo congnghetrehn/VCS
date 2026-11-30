@@ -30,7 +30,7 @@
 | Milestone | Gói nghiệm thu | Ngày ký | Ghi chú |
 | --------- | -------------- | ------- | ------- |
 | M0 | `docs/acceptance/M0.md` | 2026-11-24 | 12/12 §15 ĐẠT; probe 3/3 PASS; Windows 439/439 |
-| M1 | `docs/acceptance/M1.md` | 2026-11-25 | 9/9 §16 ĐẠT; probe 4/4 PASS; §16.5 đã quyết A 2026-11-27 (mục 6); docs/open-questions.md/OQ-161 đã đóng 2026-11-27 bằng bằng chứng TIA (mục 5); docs/OWNER-INBOX.md/D-009/D-010 đã quyết A 2026-11-27 (docs/OWNER-INBOX.md/D-009 đang sửa, docs/OWNER-INBOX.md/D-010 chờ probe FB_Probe) |
+| M1 | `docs/acceptance/M1.md` | 2026-11-25 | 9/9 §16 ĐẠT; probe 4/4 PASS; §16.5 đã quyết A 2026-11-27 (mục 6); docs/open-questions.md/OQ-161 đã đóng 2026-11-27 bằng bằng chứng TIA (mục 5); docs/OWNER-INBOX.md/D-009/D-010 đã quyết A 2026-11-27 (docs/OWNER-INBOX.md/D-009 đã merge PR #41 2026-11-27, docs/OWNER-INBOX.md/D-010 probe FB_Probe ĐÃ VỀ 2026-11-30 — quy tắc đã chốt, xem mục Probe layout) |
 
 ---
 
@@ -250,8 +250,8 @@ Tiền lệ M0: máy anh chạy 439/439 sau fix docs/open-questions.md/OQ-074 (d
 **✅ ĐÃ ĐÓNG 2026-11-27 — bằng chứng TIA của anh (CPU 1511-1 PN).** Kiểm tra 1 (layout) đã đủ để kết luận — **IN_OUT lồng = kích thước tự nhiên**, không phải slot 4 byte: `DB_Motor.sub.io: Int` @30.0 (2 byte), `s` @32.0. Code hiện tại (`fbInterfaceStruct`) đã đúng, không đổi code; test bảng P giữ 38 byte. Kiểm tra 2 (PLCSIM, hành vi) **không còn cần cho docs/open-questions.md/OQ-161** — IN_OUT truyền bằng tham chiếu đã là ngữ nghĩa của TIA và của interpreter nhà mình (semantics §15, docs/open-questions.md/OQ-148).
 
 **Phát hiện thêm từ cùng bằng chứng — cả hai đã quyết A 2026-11-27 (xem `docs/OWNER-INBOX.md`):**
-- docs/open-questions.md/OQ-125 bị bác bỏ: IN_OUT top-level cũng kích thước tự nhiên (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0) — nhà mình đang slot DInt 4 byte, ẩn, đọc → T005 (DB_Sub 10 byte vs TIA 7 byte). → SCR docs/open-questions.md/OQ-399, **docs/OWNER-INBOX.md/D-009 = A: sửa ngay phase nhỏ** — đang triển khai (branch `m1/d009-inout-natural`, PR đang mở; sau sửa DB_Sub 8 byte — lệch 1 byte đuôi so với TIA 7 thuộc docs/open-questions.md/OQ-400).
-- Lệch layout rộng hơn: Bool interface (nhà mình gói bit, TIA mỗi Bool 1 byte + căn chẵn — qRun @2.0 không phải @0.1); TON 18 vs 16 byte; CTU 10 vs 6 byte (TIA có CD/LD/QD, nhà mình không có); DB_Motor 33 vs 38 byte. → SCR docs/open-questions.md/OQ-400, **docs/OWNER-INBOX.md/D-010 = A: probe thêm FB_Probe trước khi viết lại layout** — chờ anh làm probe (hướng dẫn ở cuối file, mục "Probe layout — FB đa kiểu").
+- docs/open-questions.md/OQ-125 bị bác bỏ: IN_OUT top-level cũng kích thước tự nhiên (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0) — nhà mình đang slot DInt 4 byte, ẩn, đọc → T005 (DB_Sub 10 byte vs TIA 7 byte). → SCR docs/open-questions.md/OQ-399, **docs/OWNER-INBOX.md/D-009 = A: sửa ngay phase nhỏ** — đã xong (đã merge PR #41 2026-11-27; DB_Sub 8 byte — lệch 1 byte đuôi so với TIA 7 thuộc docs/open-questions.md/OQ-400).
+- Lệch layout rộng hơn: Bool interface (nhà mình gói bit, TIA mỗi Bool 1 byte + căn chẵn — qRun @2.0 không phải @0.1); TON 18 vs 16 byte; CTU 10 vs 6 byte (TIA có CD/LD/QD, nhà mình không có); DB_Motor 33 vs 38 byte. → SCR docs/open-questions.md/OQ-400, **docs/OWNER-INBOX.md/D-010 = A: probe thêm FB_Probe trước khi viết lại layout** — probe ĐÃ VỀ 2026-11-30, quy tắc đã chốt (section-based thắng; xem mục "Probe layout — FB đa kiểu" ở cuối file). **Đính chính 2026-11-30:** chữ "TIA mỗi Bool 1 byte" ở bullet này là SAI — trong một section Bool vẫn gói bit (b1/b2 @32.0/32.1), khoảng lệch qRun @2.0 là do ranh giới section (IN hết 17 → OUT bắt đầu 18).
 
 **Bảng đối chiếu TIA vs nhà mình (DB_Motor):** iStart @0.0 / qRun @2.0 / tOn @4.0 (TON_TIME 16 byte) / cCount @20.0 (CTU_INT 6 byte) / sub @26.0 (a @26.0, q @28.0, io @30.0, s @32.0) — tổng 33 byte. Nhà mình: iStart+qRun byte 0 / tOn @2 (18 byte) / cCount @20 (10 byte) / sub @30 (8 byte) — tổng 38 byte.
 
@@ -356,6 +356,16 @@ vào file này theo cùng mẫu: mục đích → làm gì (lệnh/file) → k�
 lại bằng cách nào. Mục đã xong chuyển xuống cuối file, không xóa.
 
 ### Probe layout — FB đa kiểu (D-010 A, OQ-400)
+
+**✅ ĐÃ XONG 2026-11-30 — kết quả probe của anh (CPU 1511-1 PN, DB_Probe [DB3], standard access — Optimized block access TẮT ở cả FB_Probe và FB_SubD để hiện offset).** Tổng DB_Probe = **84 byte** (anh xác nhận; CV @82.0 + 2).
+
+**Layout TIA (đo được):** di DInt @0.0, r Real @4.0, lr LReal @8.0, bIn Bool @16.0, qo Bool @18.0, ro Real @20.0, ioD DInt @24.0, ioR Real @28.0, b1 Bool @32.0, b2 Bool @32.1, i1 Int @34.0, arr Array[0..3] of Int @36.0, u UDT_Probe @44.0 (x Int @44.0, y Bool @46.0, z DInt @48.0), subD FB_SubD @52.0 (a Int @52.0, q Bool @54.0, ioD DInt @56.0, s Bool @60.0) = 10 byte, t1 TON_TIME @62.0 (PT @66.0, ET @70.0, IN @74.1, Q @74.2) = 16 byte, c1 CTU_INT @78.0 (CU @78.0, CD @78.1, R @78.2, LD @78.3, QU @78.4, QD @78.5, PV @80.0, CV @82.0) = 6 byte.
+
+**Quy tắc chốt (trả lời câu hỏi mở trong docs/open-questions.md/OQ-400):** (1) mỗi section IN/OUT/IN_OUT/VAR bắt đầu ở byte CHẴN (IN hết 17 → OUT bắt đầu 18) — section-based THẮNG, giả thuyết "căn chẵn tối thiểu" thua; (2) trong một section Bool vẫn gói bit (b1/b2 @32.0/32.1; TON IN/Q @+12.1/+12.2; CTU bit @+0.0–+0.5); (3) TON_TIME 16 byte (4 nội bộ + PT @+4 + ET @+8 + Q @+12.2 + IN @+12.1), CTU_INT 6 byte (6 bit điều khiển byte +0, PV @+2, CV @+4); (4) tổng DB KHÔNG làm tròn chẵn (DB_Motor 33, DB_Sub 7); (5) subD khớp y hệt nhà mình (10 byte: a +0, q +2, ioD +4, s +8).
+
+**Đính chính 2 điểm:** (a) ảnh probe đầu (14:45) không hiện offset của subD vì FB_SubD lúc đó chưa tắt Optimized block access — KHÔNG phải subD 0 byte; subD là MULTI-INSTANCE, 10 byte nằm trong DB_Probe; (b) đọc Q @64.0 ở ảnh đầu là SAI — phóng to thấy Q @64.2, IN @64.1; cả hai ảnh đều cho TON Q @+12.2, IN @+12.1. Hệ quả: chữ "Q @16.2" (DB_Motor tuyệt đối) trong docs/open-questions.md/OQ-400 là ĐÚNG — nhận định lúc 14:46 rằng mục này sai bị THU HỒI.
+
+**So với nhà mình (`layoutStruct`): 88 byte vs TIA 84** — lệch ở qo (+2 do ranh giới section), TON 16 thay vì 18, CTU 6 thay vì 10; subD khớp. **Viết lại code layout (docs/specs/M1-soft-plc-spec.md/§3.4/defs + golden) là phase riêng SAU** — SCR docs/open-questions.md/OQ-400 vẫn MỞ cho phase đó (xem docs/STATE.md/§4).
 
 **Mục đích:** chốt quy tắc căn tổng quát của layout instance DB trên TIA (optimized). Từ 2 DB đã đo (DB_Motor/DB_Sub), hai quy tắc ứng viên đều khớp: (a) layout theo section (Input → Output → InOut → Static, mỗi section căn theo phần tử đầu), (b) mọi biến interface bắt đầu ở địa chỉ chẵn (căn tối thiểu 2 byte). Probe này đo thêm các kiểu lớn/mảng/UDT để AI khớp model với toàn bộ offset và chốt quy tắc.
 
