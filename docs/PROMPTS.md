@@ -81,7 +81,7 @@ Bạn đang cần dữ liệu/ tài liệu thật để tiếp tục. Liệt kê
 | Milestone | Trước khi bắt đầu (chủ sản phẩm) | Gói nghiệm thu |
 |---|---|---|
 | **M0** | Chọn nơi lưu repo + bật CI; xác nhận OS phát triển (Windows/Linux); tên sản phẩm/giấy phép; chính sách IP/bảo mật; quyết định Worker vs server (mặc định: server) | G0 |
-| **M1** | Duyệt quyết định mặc định (M1 §17: strict typing, INT wrap, lỗi runtime tiếp tục…); (tùy chọn) vài đoạn SCL thật để kiểm cú pháp | G1 |
+| **M1** | Duyệt quyết định mặc định (docs/specs/M1-soft-plc-spec.md/§17: strict typing, INT wrap, lỗi runtime tiếp tục…); (tùy chọn) vài đoạn SCL thật để kiểm cú pháp | G1 |
 | **M2** | **I/O list thật ẩn danh + quy ước đặt tên tag** (trước P2.7); số liệu motor/biến tần/van thực tế; dải raw analog của module AI | G2 |
 | **M3** | **C&E thật ẩn danh + biểu mẫu FAT** (trước P3.4–P3.5); cách PLC nhận start/stop/reset; tolerance; danh sách requirement; ngôn ngữ báo cáo | G3 |
 | **M4** | SCADA đích + danh sách node id/tag SCADA (trước P4.4); chính sách bảo mật OPC UA; bộ symbol/tiêu chuẩn HMI; port/firewall | G4 |
@@ -91,62 +91,62 @@ Bạn đang cần dữ liệu/ tài liệu thật để tiếp tục. Liệt kê
 
 | # | ID | Nội dung | Spec | ⚠ | 🔑 |
 |---|---|---|---|---|---|
-| 1 | P0.1 | Repo + công cụ + CI + lint tất định + dependency-cruiser + AGENTS.md | M0 §1–3, 11–13 | | |
-| 2 | P0.2 | `schemas` + `project` | M0 §4–5 | | |
-| 3 | P0.3 | `kernel` dữ liệu (clock, TagDB, IoBus, TraceHasher) + `test-utils` | M0 §6.1–6.5, 6.9, 7 | ⚠ | |
-| 4 | P0.4 | Orchestrator + builder + demo controller + CLI | M0 §6.6–6.8, 6.10, 8.1 | ⚠ | |
-| 5 | P0.5 | Server (REST/WS/SimulationService/Pacer) | M0 §8.2, 9 | | |
-| 6 | P0.6 | Web (khung, Sim bar, bảng Tags) + e2e | M0 §8.3, 12.3 | | |
-| 7 | P0.7 | Tài liệu, ADR, hardening, kiểm Windows | M0 §11–13 | | |
+| 1 | P0.1 | Repo + công cụ + CI + lint tất định + dependency-cruiser + AGENTS.md | docs/specs/M0-skeleton-spec.md/§1–3, 11–13 | | |
+| 2 | P0.2 | `schemas` + `project` | docs/specs/M0-skeleton-spec.md/§4–5 | | |
+| 3 | P0.3 | `kernel` dữ liệu (clock, TagDB, IoBus, TraceHasher) + `test-utils` | docs/specs/M0-skeleton-spec.md/§6.1–6.5, 6.9, 7 | ⚠ | |
+| 4 | P0.4 | Orchestrator + builder + demo controller + CLI | docs/specs/M0-skeleton-spec.md/§6.6–6.8, 6.10, 8.1 | ⚠ | |
+| 5 | P0.5 | Server (REST/WS/SimulationService/Pacer) | docs/specs/M0-skeleton-spec.md/§8.2, 9 | | |
+| 6 | P0.6 | Web (khung, Sim bar, bảng Tags) + e2e | docs/specs/M0-skeleton-spec.md/§8.3, 12.3 | | |
+| 7 | P0.7 | Tài liệu, ADR, hardening, kiểm Windows | docs/specs/M0-skeleton-spec.md/§11–13 | | |
 | 8 | P0.8 | *(khuyến nghị)* Áp trước các điều chỉnh giao diện của M4/M5 | AMENDMENTS B, C | | |
 | 8b | P0.9 | *(tùy chọn)* PWA shell + quyết định HTTPS cho LAN (ngoài spec; theo skill UI §9) | skills/SKILL-ui-pwa-hmi §9 | | |
-| 9 | **G0** | Gói nghiệm thu M0 | M0 §15 | | |
-| 10 | P1.1 | Bộ nhớ, kiểu, layout, địa chỉ | M1 §2–3 | | |
-| 11 | P1.2 | Lexer + parser SCL | M1 §4.1–4.3 | | |
-| 12 | P1.3 | Type check + lower + IR + `vcs ir dump` | M1 §4.4, 6 | ⚠ | |
-| 13 | P1.4 | Interpreter + scheduler + SoftPlc + introspection + snapshot | M1 §7–8, 10 | ⚠ | |
-| 14 | P1.5 | System block (edge, bistable, timer, counter) | M1 §9 | ⚠ | |
-| 15 | P1.6 | LAD (schema + lower) | M1 §5 | | |
-| 16 | P1.7 | Golden runner + demo `motor-interlock` + UI Watch | M1 §11–13 | | |
-| 17 | **G1** | Gói nghiệm thu M1 | M1 §16 | | |
-| 18 | P2.1 | Nền plant (schemas, rng, adapter, source, FaultManager, engine) | M2 §3–6 | ⚠ | |
-| 19 | P2.2 | `motor_dol` | M2 §7.1, 11.1 | ⚠ | |
-| 20 | P2.3 | Các model còn lại | M2 §7.2–7.8 | | |
-| 21 | P2.4 | Orchestrator vòng kín + demo A–D + CLI `plant run` | M2 §5.1, 11.4 | ⚠ | |
-| 22 | P2.5 | Đọc CSV/XLSX + mapping + fixture generator | M2 §8.1–8.4, 11.3 | | |
-| 23 | P2.6 | Địa chỉ + validate + diff/commit | M2 §8.5–8.8 | | |
-| 24 | P2.7 | Auto-suggest thiết bị | M2 §9 | ⚠ | 🔑 |
-| 25 | P2.8 | UI import wizard + Tag Manager + Plant Designer + inspector | M2 §10 | | |
-| 26 | **G2** | Gói nghiệm thu M2 | M2 §14 | | |
-| 27 | P3.1 | `expr` | M3 §5 | ⚠ | |
-| 28 | P3.2 | DSL + macro | M3 §3 | | |
-| 29 | P3.3 | Executor + monitors + isolation | M3 §4, 6 | ⚠ | |
-| 30 | P3.4 | Runner + kết quả + báo cáo HTML/JSON/JUnit | M3 §3.4, 10 | | 🔑 |
-| 31 | P3.5 | Import C&E | M3 §7 | | 🔑 |
-| 32 | P3.6 | Bindings + sinh test + mẫu motor | M3 §8–9 | ⚠ | |
-| 33 | P3.7 | Demo `crusher-sequence` + mutation | M3 §12.2–12.3 | ⚠ | |
-| 34 | P3.8 | UI Test Center / C&E / Bindings | M3 §11 | | |
-| 35 | **G3** | Gói nghiệm thu M3 | M3 §12.4 | | |
-| 36 | P4.1 | Vá nền (applyInbox…), tách `@vcs/expr`, `TagBroker` | M4 §2, 4 | ⚠ | |
-| 37 | P4.2 | Modbus codec + server + CSV | M4 §6.1–6.4 | | |
-| 38 | P4.3 | Khung adapter ngoài + Modbus adapter | M4 §9, 6.5–6.6 | ⚠ | |
-| 39 | P4.4 | OPC UA server (+ bench) | M4 §7 | ⚠ | 🔑 |
-| 40 | P4.5 | OPC UA client adapter + PLC giả | M4 §8 | | |
-| 41 | P4.6 | GatewayManager + REST/WS + trang Communications | M4 §5.3–5.4, 10 | | |
-| 42 | P4.7 | HMI nền (schema, symbol, sanitizer, binding) | M4 §11.1–11.5, 11.8 | | 🔑 |
-| 43 | P4.8 | HMI runtime + designer + REST | M4 §11.4, 11.6–11.9 | | |
-| 44 | P4.9 | Tài liệu SCADA + ví dụ + bench + integration | M4 §13, App. C | | |
-| 45 | **G4** | Gói nghiệm thu M4 | M4 §17 | | |
-| 46 | P5.1 | Vá nền (asyncStep, `sym:`, runner async) + VBP/1 + agent giả TS | M5 §2, 5.3, App. A | ⚠ | |
-| 47 | P5.2 | `PlcsimAdapter` (realtime/scaled/lockstep) | M5 §6 | ⚠ | |
-| 48 | P5.3 | Bridge Agent .NET (Core + Fake) | M5 §5 | | |
-| 49 | P5.4 | Backend PlcSim (V8→V7/V6) + live | M5 §5.5 | | 🔑 |
-| 50 | P5.5 | S7 codec + client + server + probe | M5 §7, App. B | ⚠ | |
-| 51 | P5.6 | `vcs-tia-export` | M5 §8 | | 🔑 |
-| 52 | P5.7 | Importer `symbols` | M5 §9.1–9.4, 9.7–9.8 | | 🔑 |
-| 53 | P5.8 | Importer `logic` (SCL, FlgNet→IR) | M5 §9.5–9.6, 9.9 | ⚠ | 🔑 |
-| 54 | P5.9 | Conformance + UI + tài liệu | M5 §10–11 | | 🔑 |
-| 55 | **G5** | Gói nghiệm thu M5 (tầng T1/T2 tự động; T3 thủ công) | M5 §17 | | |
+| 9 | **G0** | Gói nghiệm thu M0 | docs/specs/M0-skeleton-spec.md/§15 | | |
+| 10 | P1.1 | Bộ nhớ, kiểu, layout, địa chỉ | docs/specs/M1-soft-plc-spec.md/§2–3 | | |
+| 11 | P1.2 | Lexer + parser SCL | docs/specs/M1-soft-plc-spec.md/§4.1–4.3 | | |
+| 12 | P1.3 | Type check + lower + IR + `vcs ir dump` | docs/specs/M1-soft-plc-spec.md/§4.4, 6 | ⚠ | |
+| 13 | P1.4 | Interpreter + scheduler + SoftPlc + introspection + snapshot | docs/specs/M1-soft-plc-spec.md/§7–8, 10 | ⚠ | |
+| 14 | P1.5 | System block (edge, bistable, timer, counter) | docs/specs/M1-soft-plc-spec.md/§9 | ⚠ | |
+| 15 | P1.6 | LAD (schema + lower) | docs/specs/M1-soft-plc-spec.md/§5 | | |
+| 16 | P1.7 | Golden runner + demo `motor-interlock` + UI Watch | docs/specs/M1-soft-plc-spec.md/§11–13 | | |
+| 17 | **G1** | Gói nghiệm thu M1 | docs/specs/M1-soft-plc-spec.md/§16 | | |
+| 18 | P2.1 | Nền plant (schemas, rng, adapter, source, FaultManager, engine) | docs/specs/M2-plant-and-io-import-spec.md/§3–6 | ⚠ | |
+| 19 | P2.2 | `motor_dol` | docs/specs/M2-plant-and-io-import-spec.md/§7.1, 11.1 | ⚠ | |
+| 20 | P2.3 | Các model còn lại | docs/specs/M2-plant-and-io-import-spec.md/§7.2–7.8 | | |
+| 21 | P2.4 | Orchestrator vòng kín + demo A–D + CLI `plant run` | docs/specs/M2-plant-and-io-import-spec.md/§5.1, 11.4 | ⚠ | |
+| 22 | P2.5 | Đọc CSV/XLSX + mapping + fixture generator | docs/specs/M2-plant-and-io-import-spec.md/§8.1–8.4, 11.3 | | |
+| 23 | P2.6 | Địa chỉ + validate + diff/commit | docs/specs/M2-plant-and-io-import-spec.md/§8.5–8.8 | | |
+| 24 | P2.7 | Auto-suggest thiết bị | docs/specs/M2-plant-and-io-import-spec.md/§9 | ⚠ | 🔑 |
+| 25 | P2.8 | UI import wizard + Tag Manager + Plant Designer + inspector | docs/specs/M2-plant-and-io-import-spec.md/§10 | | |
+| 26 | **G2** | Gói nghiệm thu M2 | docs/specs/M2-plant-and-io-import-spec.md/§14 | | |
+| 27 | P3.1 | `expr` | docs/specs/M3-test-automation-spec.md/§5 | ⚠ | |
+| 28 | P3.2 | DSL + macro | docs/specs/M3-test-automation-spec.md/§3 | | |
+| 29 | P3.3 | Executor + monitors + isolation | docs/specs/M3-test-automation-spec.md/§4, 6 | ⚠ | |
+| 30 | P3.4 | Runner + kết quả + báo cáo HTML/JSON/JUnit | docs/specs/M3-test-automation-spec.md/§3.4, 10 | | 🔑 |
+| 31 | P3.5 | Import C&E | docs/specs/M3-test-automation-spec.md/§7 | | 🔑 |
+| 32 | P3.6 | Bindings + sinh test + mẫu motor | docs/specs/M3-test-automation-spec.md/§8–9 | ⚠ | |
+| 33 | P3.7 | Demo `crusher-sequence` + mutation | docs/specs/M3-test-automation-spec.md/§12.2–12.3 | ⚠ | |
+| 34 | P3.8 | UI Test Center / C&E / Bindings | docs/specs/M3-test-automation-spec.md/§11 | | |
+| 35 | **G3** | Gói nghiệm thu M3 | docs/specs/M3-test-automation-spec.md/§12.4 | | |
+| 36 | P4.1 | Vá nền (applyInbox…), tách `@vcs/expr`, `TagBroker` | docs/specs/M4-comms-and-hmi-spec.md/§2, 4 | ⚠ | |
+| 37 | P4.2 | Modbus codec + server + CSV | docs/specs/M4-comms-and-hmi-spec.md/§6.1–6.4 | | |
+| 38 | P4.3 | Khung adapter ngoài + Modbus adapter | docs/specs/M4-comms-and-hmi-spec.md/§9, 6.5–6.6 | ⚠ | |
+| 39 | P4.4 | OPC UA server (+ bench) | docs/specs/M4-comms-and-hmi-spec.md/§7 | ⚠ | 🔑 |
+| 40 | P4.5 | OPC UA client adapter + PLC giả | docs/specs/M4-comms-and-hmi-spec.md/§8 | | |
+| 41 | P4.6 | GatewayManager + REST/WS + trang Communications | docs/specs/M4-comms-and-hmi-spec.md/§5.3–5.4, 10 | | |
+| 42 | P4.7 | HMI nền (schema, symbol, sanitizer, binding) | docs/specs/M4-comms-and-hmi-spec.md/§11.1–11.5, 11.8 | | 🔑 |
+| 43 | P4.8 | HMI runtime + designer + REST | docs/specs/M4-comms-and-hmi-spec.md/§11.4, 11.6–11.9 | | |
+| 44 | P4.9 | Tài liệu SCADA + ví dụ + bench + integration | docs/specs/M4-comms-and-hmi-spec.md/§13, App. C | | |
+| 45 | **G4** | Gói nghiệm thu M4 | docs/specs/M4-comms-and-hmi-spec.md/§17 | | |
+| 46 | P5.1 | Vá nền (asyncStep, `sym:`, runner async) + VBP/1 + agent giả TS | docs/specs/M5-plcsim-s7-simaticml-spec.md/§2, 5.3, App. A | ⚠ | |
+| 47 | P5.2 | `PlcsimAdapter` (realtime/scaled/lockstep) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§6 | ⚠ | |
+| 48 | P5.3 | Bridge Agent .NET (Core + Fake) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§5 | | |
+| 49 | P5.4 | Backend PlcSim (V8→V7/V6) + live | docs/specs/M5-plcsim-s7-simaticml-spec.md/§5.5 | | 🔑 |
+| 50 | P5.5 | S7 codec + client + server + probe | docs/specs/M5-plcsim-s7-simaticml-spec.md/§7, App. B | ⚠ | |
+| 51 | P5.6 | `vcs-tia-export` | docs/specs/M5-plcsim-s7-simaticml-spec.md/§8 | | 🔑 |
+| 52 | P5.7 | Importer `symbols` | docs/specs/M5-plcsim-s7-simaticml-spec.md/§9.1–9.4, 9.7–9.8 | | 🔑 |
+| 53 | P5.8 | Importer `logic` (SCL, FlgNet→IR) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§9.5–9.6, 9.9 | ⚠ | 🔑 |
+| 54 | P5.9 | Conformance + UI + tài liệu | docs/specs/M5-plcsim-s7-simaticml-spec.md/§10–11 | | 🔑 |
+| 55 | **G5** | Gói nghiệm thu M5 (tầng T1/T2 tự động; T3 thủ công) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 | | |
 
 ---
 

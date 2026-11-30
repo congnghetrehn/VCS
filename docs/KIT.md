@@ -54,7 +54,7 @@ Bước đầu AI tự sắp xếp theo bảng này (prompt khởi động).
 - Thiết lập quyền GitHub (branch protection `main`, quyền push/PR cho AI) — việc duy nhất ngoài repo.
 
 ## 5. Nên làm ngay (tuần đầu)
-Spike **S6** (môi trường Windows), **S1** (mã SCL thật → quyết phạm vi M1), **S2/S3** (PLCSIM/TIA "hello" — để biết sớm khả thi M5 và giấy phép). Chi tiết `docs/SPIKES.md`.
+Spike **docs/SPIKES.md/S6** (môi trường Windows), **docs/SPIKES.md/S1** (mã SCL thật → quyết phạm vi M1), **docs/SPIKES.md/S2/S3** (PLCSIM/TIA "hello" — để biết sớm khả thi M5 và giấy phép). Chi tiết `docs/SPIKES.md`.
 
 ## 6. Giới hạn cần biết (trung thực)
 - Spec là **v0.x chưa được thực tế kiểm**: dự kiến có sai sót; quy trình SCR (OWNER-INBOX mục S) để sửa có kiểm soát.

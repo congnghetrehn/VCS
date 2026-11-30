@@ -6,8 +6,8 @@
 - [2. Quirk phát hiện trên VM (xem OQ-007)](#2-quirk-phát-hiện-trên-vm-xem-oq-007)
 - [3. Đã xong (T-001 — chủ sản phẩm chạy trên máy Windows, 2026-11-24 22:45 +07, báo trong chat)](#3-đã-xong-t-001-chủ-sản-phẩm-chạy-trên-máy-windows-2026-11-24-2245-07-báo-trong-chat)
 
-> Mẫu theo `docs/SPIKES.md` §S6. Đây mới là kết quả trên **Linux VM của AI** —
-> phần chạy trên **máy Windows của chủ sản phẩm (T-001) đã xong 2026-11-24** (xem mục 3).
+> Mẫu theo `docs/SPIKES.md` §docs/SPIKES.md/S6. Đây mới là kết quả trên **Linux VM của AI** —
+> phần chạy trên **máy Windows của chủ sản phẩm (docs/OWNER-INBOX.md/T-001) đã xong 2026-11-24** (xem mục 3).
 
 ## 1. Máy VM (AI) — 2026-11-24
 
@@ -49,7 +49,7 @@ trực tiếp bằng Node/shell lúc được lúc không. Hậu quả:
 | Cổng 4170 | Bận — do server demo của anh còn chạy (không phải lỗi) |
 | Cổng 4840 | Bận — app khác (cổng OPC UA, M0 chưa cần) |
 | Cổng 1502 | Rảnh |
-| `pnpm test` lần 1 | 437/439 — 2 lỗi do repo trong đường dẫn có dấu cách (`C:\Users\Admin\Downloads\PLC simulate\VCS`) — OQ-074; fix PR #16 (bọc đường dẫn trong ngoặc kép) merge 23:00 +07 |
-| `pnpm test` lần 2 (sau fix) | **439/439** — xong, anh ký M0 ngay sau đó (STATE §8) |
+| `pnpm test` lần 1 | 437/439 — 2 lỗi do repo trong đường dẫn có dấu cách (`C:\Users\Admin\Downloads\PLC simulate\VCS`) — docs/open-questions.md/OQ-074; fix PR #16 (bọc đường dẫn trong ngoặc kép) merge 23:00 +07 |
+| `pnpm test` lần 2 (sau fix) | **439/439** — xong, anh ký M0 ngay sau đó (docs/STATE.md/§8) |
 
 **Còn thiếu (ghi rõ, không chặn):** e2e mẫu trên máy Windows thật chưa chạy (CI e2e chỉ chạy ubuntu); trạng thái .NET SDK + Playwright trên máy anh chưa được báo cáo. Hai mục này gộp vào mục gate Windows cho M1 ở `docs/verify-owner-guide.md` §4 khi nào anh chạy.

@@ -11,7 +11,7 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.5)
-- **Liên quan:** M0 §11 (ngoài 6 ADR — xem OQ-071); PR #12
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§11 (ngoài 6 ADR — xem docs/open-questions.md/OQ-071); PR #12
 
 ## Bối cảnh
 `apps/server/src/index.ts` vừa là entry thư viện (export `createServer`,
@@ -31,7 +31,7 @@ lệnh `vcs version`. Cần tách để entry thư viện không có side-effect
 Chọn **A**: `apps/server/src/main.ts` chứa `main()` (điểm vào khi chạy
 server độc lập); `apps/server/src/index.ts` chỉ export, không side-effect.
 tsup: `external: ['yaml']` (server) và fastify/* ở CLI để bundle không nhúng
-thư viện nặng. (Ghi chú: đây là ADR thứ 7, ngoài 6 ADR của M0 §11 — OQ-071:
+thư viện nặng. (Ghi chú: đây là ADR thứ 7, ngoài 6 ADR của docs/specs/M0-skeleton-spec.md/§11 — docs/open-questions.md/OQ-071:
 7 ⊇ 6, mỗi ADR một quyết định nên không gộp vào 0002.)
 
 ## Hệ quả
