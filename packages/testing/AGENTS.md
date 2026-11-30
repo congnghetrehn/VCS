@@ -106,3 +106,66 @@
   form giữ steps là `unknown`), gõ chặt param `buildTestSchema` bằng
   `ReturnType<typeof buildStepSchema/buildExpectSchema>`. Chỉ đổi kiểu,
   không đổi hành vi runtime (test DSL P3.2 vẫn xanh).
+
+## P3.4 — runner + report (M3 §3.4 + §10 + §11.1)
+
+- Runner (`src/runner/`): `TestRunner.runSuiteAsync` (async theo thiết kế
+  C4/D4 — thực thi đồng bộ, `timeScale max`; async thật ở P5.2); 1 host
+  cho cả lần chạy (factory tạo 1 lần), 1 `TestExecutor` mỗi file (baseline
+  theo suite, §6.2); chọn lọc tag/grep/requirement/onlyGenerated/onlyManual,
+  `only`, fail-fast → NOT_RUN; trùng id xuyên file → ERROR TS-E003;
+  test sinh ra + TS-E002/TS-E030 → UNBOUND có lý do + hash tính lại
+  (TS-E030 do resolver bindings phát ra ở P3.6 — runner chỉ NHẬN mã này,
+  nhánh đó chưa có test end-to-end cho tới khi P3.6 phát ra mã);
+  requirement lạ → TS-W020 **chỉ khi có requirements list** (không có file
+  → requirement là nhãn, không cảnh báo); kết quả sắp xếp ổn định
+  (suite, id); `resultsHash` = sha256 trên `test.hash` đã sắp xếp;
+  meta `runAtUtc`/`timezone`/`machine` do runner điền (`wallNow` tiêm
+  được, mặc định `Date.now` — cho phép ở runner theo AGENTS.md §4).
+- Hash (`src/runner/hash.ts`): `computeTestHash`/`computeResultsHash`/
+  `computeProjectHash`; chuẩn hóa BOM/CRLF trước khi hash (LF, UTF-8).
+- Báo cáo (`src/report/`): `results.json` + JSON Schema (`runResultSchema`
+  zod, `runResultJsonSchema` — zod v4 `toJSONSchema` không nhận param
+  `id`, `$id` đặt bằng spread sau khi chuyển); `junit.xml`
+  (`<testsuite>` mỗi suite, FAIL → `<failure>`, ERROR → `<error>`,
+  SKIP/UNBOUND → `<skipped>`); HTML tự chứa 9 mục §10.3, print CSS A4,
+  lọc/tìm bằng JS, `results.json` nhúng với `<` escape; **bất biến byte**
+  theo `meta.runAtUtc` (cùng RunResult + cùng UNVERIFIED → cùng bytes —
+  property test 50 run); chart SVG (`charts.ts`): bậc thang bool/string,
+  đường analog (downsample 100 ms), marker armed/deadline/resolved/failed,
+  vùng vi phạm `never` tô màu; **hạn chế đã biết: vùng `notBefore` KHÔNG
+  tô màu** — `ExpectationResult` không mang `notBeforeMs` (executor P3.3
+  không ghi), chỉ có marker; tối đa 8 ref/chart.
+- UNVERIFIED (`semantics.ts`): đọc `docs/semantics.md` lúc build báo cáo
+  (B6) — file vắng → "không có danh sách", không lỗi; parse dòng
+  `**UNVERIFIED.**` (bỏ `**` trước rồi mới bỏ `*` — thứ tự ngược làm
+  mất ký tự, bug do test phát hiện).
+- i18n (`i18n/vi.json`, `i18n/en.json`): mặc định `vi` (B11); nhãn trạng
+  thái PASS/FAIL... giống nhau ở cả hai ngôn ngữ (test tách riêng key
+  prose và key nhãn).
+- CLI (`apps/cli/src/commands/test.ts|report.ts|req.ts`): `vcs test`
+  (factory project thật ở CLI — `@vcs/testing` không được phụ thuộc
+  `@vcs/project`/`@vcs/server`; obs type theo tên: `state`=string,
+  `active|di|energized|moving|running`=bool, còn lại number),
+  `vcs report build`, `vcs req import` (dùng `readCsvText` của
+  `@vcs/importers` — trả `RawGrid`, dùng `grid.rows`).
+- Quyết định tier B (P3.4): file test lỗi → kết quả ERROR tổng hợp
+  `load:<file>` (TS-E006) để báo cáo thấy, không dừng lần chạy; không
+  tìm thấy file test → exit 3; `--timescale` chỉ nhận `max` ở M3 (số →
+  exit 3 + hướng dẫn P5.2); ERROR thắng FAIL (exit 2 > 1); `--operator`
+  từ cờ hoặc env `VCS_OPERATOR`; project không load được → exit 3
+  (§10.6 — không phải 2); UNVERIFIED tìm `docs/semantics.md` đi lên tối
+  đa 8 cấp từ project dir; `results.json` không mang danh sách file
+  nguồn nên HTML dựng lại bằng `vcs report build` khác HTML của
+  `vcs test` ở mục 9 (mỗi lệnh bất biến byte trên đầu vào của nó);
+  `validateRunResult` (zod) sắp xếp lại key theo thứ tự schema — so
+  sánh HTML phải dùng giá trị đã validate.
+- Mã đăng ký ở P3.4: TS-W020 (runner) + TS-E030 (runner nhận, §6.2).
+  `docs/diagnostics.md` sinh lại: 90 mã.
+- *Hay sai:* `pnpm install` trong worktree không cập nhật
+  `pnpm-lock.yaml` khi thêm dep workspace mới (EPERM chown file tạm —
+  gỡ bằng `chown root:root pnpm-lock.yaml` rồi `pnpm install
+  --lockfile-only`, như P3.1); test CLI chạy sim thật (SoftPlc +
+  motor_dol) trên bản sao `examples/motor-interlock` — project này dùng
+  `stepMs`/`plcScanMs` 100 (không phải 10); `JSON.parse` trong test
+  dùng `as` kiểu cụ thể (repo pattern), không dùng `expect.any`.
