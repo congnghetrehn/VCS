@@ -304,7 +304,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Vấn đề + bằng chứng:** docs/PRD.md/§13: "M0 — Skeleton (1–2 tuần công)"; docs/specs/M0-skeleton-spec.md/§1: "Thời lượng dự kiến: 4–6 ngày công". Chênh lệch ~2 lần, ảnh hưởng kế hoạch và cổng G0.
 **Đề xuất sửa:** Lấy M0 spec làm chuẩn (4–6 ngày công, là ước lượng chi tiết sau), sửa docs/PRD.md/§13 thành "4–6 ngày công"; hoặc giữ 1–2 tuần nếu tính cả thời gian chờ chủ sản phẩm (docs/SPIKES.md/S6, quyết định docs/OWNER-INBOX.md/D-001…docs/OWNER-INBOX.md/D-005).
 **Tác động (milestone/prompt/test):** docs/PRD.md/§13, STATE.md, kế hoạch P0.1–P0.7. Tầng C (đổi PRD), nhưng có thể quyết nhanh theo mặc định đề xuất.
-**Quyết định:** [ ] Chấp nhận  [ ] Chấp nhận sửa đổi: …  [ ] Từ chối
+**Quyết định:** ☑ Chấp nhận (2026-11-30, Tiến)
 
 ## 5. KÝ DUYỆT MILESTONE (K)
 | Milestone | Gói bằng chứng | Mục KIỂM THẬT liên quan | Trạng thái | Ký (ngày/người) |

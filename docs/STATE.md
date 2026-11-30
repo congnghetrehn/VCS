@@ -384,7 +384,7 @@ Rủi ro 3 (B/C): Môi trường Windows chưa được chứng minh (docs/SPIKE
 Rủi ro 4 (B): Hiệu năng OPC UA 2.000 monitored item @100 ms (E3/S4) chưa có số liệu — nếu pull không đạt phải đổi sang push, ảnh hưởng docs/specs/M4-comms-and-hmi-spec.md/§7.4.
 Rủi ro 5 (A): Scope creep + sai im lặng — 6 milestone, 50 prompt, nhiều đầu ra "sẽ tạo sau" (semantics.md, facts/, acceptance/) dễ trôi nếu thiếu gate + review:cheats + reviewer độc lập mỗi PR.
 Mơ hồ 1 (C): docs/PRD.md/§9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 — SCR-001 đề xuất đổi thành F1–F8.
-Mơ hồ 2 (B) + 3 (B): Số golden M1: docs/PRD.md/§13 ≥60 vs docs/specs/M1-soft-plc-spec.md/§16 ≥80; thời lượng M0: PRD 1–2 tuần vs M0 spec 4–6 ngày — SCR-002/SCR-003, mặc định lấy spec chi tiết làm chuẩn.
+✅ Đã quyết (SCR-002/S-002 + SCR-003/S-003, 2026-11-30): lấy spec chi tiết làm chuẩn — số golden M1: docs/PRD.md/§13 đã sửa về ≥ 80 golden + unit test theo bảng 12.2 (nhánh docs/s002-golden-80); thời lượng M0: docs/PRD.md/§13 đã sửa về 4–6 ngày công (nhánh này, docs/s003-m0-duration).
 Mơ hồ 4 (A): Tham chiếu gãy `M0 §17.4` (2 lần) và ký hiệu `AGENTS §9.7` — sửa cơ học thành `M0 §17 mục 4` / `§9 mục 7`; ví dụ `D-007` dùng ID quyết định chưa tồn tại.
 Mơ hồ 5 (C): Worker vs server (E6/D-004, mặc định server Node, Worker chỉ là tùy chọn sau) — chờ quyết định của chủ sản phẩm, không chặn docs/STATE.md/P0.1–docs/STATE.md/P0.7.
 
