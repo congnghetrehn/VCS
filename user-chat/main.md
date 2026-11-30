@@ -3526,3 +3526,292 @@ M2.md #4 vẫn UNVERIFIED, OQ-380 vẫn mở — chưa kết luận PASS/FAIL g�
 ---
 Log tới thời điểm 2026-11-30 13:18 +07.
 ---
+
+## 2026-11-30 13:24 +07 — anh Tiến
+
+a trả lời các câu hỏi:
+1. PON1 = lệnh mở van (openCmd): đúng
+2. 9 Y của 1 STE là 9 van độc lập (199 thiết bị)
+3. Chọn W1 hay W2 làm naming.yaml chính thức? W2
+4. PRV01 là gì mà chỉ có 1 tín hiệu Y01_PON1: PRV01 là 1 thiết bị có chức năng làm sạch table, điều khiển đơn giản nên ko cần đo gì cả
+5. F5/F6 (đã có OQ-402) có ưu tiên sửa trong phase tiếp theo: có
+
+## 2026-11-30 13:25 +07 — em Charmy
+
+Dạ, em Charmy ghi nhận đủ 5 câu trả lời của anh rồi ạ — và em tự chạy lại W2 để kiểm chứng trước khi kết luận: **199 nhóm, 199 tag gán, openCmd 163 + di 36, closeCmd 0, confident 36 / review 163, 0 unmatched** — khớp báo cáo vòng 3 ạ. Như vậy §14 #4 trên file v2 ĐẠT cả 3 tiêu chí với W2 + xác nhận của anh; bước tiếp theo em sẽ cập nhật M2.md #4 + đóng OQ-380 rồi mở PR nhánh m2/g2-x003-measure.
+
+---
+Log tới thời điểm 2026-11-30 13:25 +07.
+---
+
+## 2026-11-30 13:25 +07 — anh Tiến
+
+nếu các vấn đề với list vừa rồi liên quan đến nhận diện đúng cột data thì a nghĩ là nên tạo 1 template import IO list. Sau đó user sẽ điều chỉnh các cột dữ liệu của mình match với list mẫu. template ghi rõ cột nào bắt buộc có thông tin, cột nào optional
+
+## 2026-11-30 13:29 +07 — em Charmy
+
+Dạ, em Charmy làm xong template rồi ạ, anh Tiến — và đã kiểm thử thật bằng import không profile ạ!
+
+**Template gồm 3 sheet:** sheet `IO List` để anh điền (14 cột, dòng 1 là header — giữ nguyên tên cột, không đổi), sheet `Ví dụ` (4 dòng mẫu đúng định dạng, lấy từ file air blaster thật + 1 dòng AI minh họa), sheet `Hướng dẫn` (bảng từng cột + các lỗi thường gặp).
+
+**Mức bắt buộc ghi rõ bằng màu header:** cam = **bắt buộc** (Tag, Signal Type, Address — thiếu là lỗi import); vàng = **nên có** (Description, Equipment — thiếu không lỗi import nhưng auto-suggest gán sai/thiếu); xanh lá = **tùy chọn** (Controller, Range Lo/Hi, Unit, Polarity, Rack, Slot, Channel, Module — Range Lo/Hi + Unit thì nên có cho tín hiệu analog). Cột Signal Type có sẵn danh sách chọn DI/DO/AI/AO — và em ghi rõ: KHÔNG điền 'Hardware' vào đây (đúng lỗi F5 vừa rồi ạ).
+
+**Kiểm thử thật:** import bản template đã điền 4 dòng ví dụ, không profile: **exit 0, mapping 14/14 [high], 4 bản ghi, 0 lỗi, diff +4/−0/0/0** (chỉ 4 cảnh báo IO-W002 do tag đầu số 4 — đã biết, F6). Import file mẫu trống cũng exit 0, 0 bản ghi.
+
+**1 phát hiện mới khi làm template ạ:** file XLSX có cell comment (ghi chú Excel) thì import crash exit 2 (`Cannot read properties of undefined (reading 'comments')`) — em đã bỏ hết comment khỏi template và ghi SCR OQ-404 rồi ạ.
+
+Template đây ạ: io-list-template.xlsx (bản trong repo: docs/acceptance/io-list-template.xlsx, nhánh m2/g2-x003-measure, commit 1a6f309).
+
+Còn bước cập nhật M2.md #4 (PASS) + đóng OQ-380 + PR thì em làm ngay sau đây ạ, anh Tiến chờ em chút nhé.
+
+---
+Log tới thời điểm 2026-11-30 13:29 +07.
+---
+
+## 2026-11-30 13:30 +07 — em Mi
+
+Dạ, em Mi cập nhật xong M2.md #4 rồi ạ, anh Tiến — **§14 #4 ĐẠT, 9/9 tiêu chí** ạ! OQ-380 đã đóng, 5 câu trả lời của anh ghi vào bảng đo §7 + OWNER-INBOX + STATE §34, `naming.yaml` W2 chính thức lưu ở docs/acceptance/x003-naming.yaml. Nhánh m2/g2-x003-measure giờ là commit a99d2dc (7 file docs, +880/−11 so với develop). Em đang mở PR lên develop qua trình duyệt cloud — CI xanh thì em merge luôn rồi báo anh ạ. Sau đó chỉ còn anh rà M2.md + tick R-010 rồi ký M2 ở docs/STATE.md/§8 thôi ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:30 +07.
+---
+
+## 2026-11-30 13:36 +07 — anh Tiến
+
+như vậy trên app ở phần import IO list sẽ có nút cho user download template này nhé. Template sẽ được lưu sẵn trong mã nguồn dự án (em tạo một thư mục templates/ trong dự án).
+
+## 2026-11-30 13:36 +07 — em Charmy
+
+Dạ rõ rồi ạ, anh Tiến — em Charmy làm luôn đây ạ!
+
+Em sẽ thêm nút **"Tải template"** ở bước 1 của wizard import (ngay cạnh chỗ chọn file), và tạo thư mục `templates/` ở gốc repo chứa file `io-list-template.xlsx` để server phục vụ cho nút tải. Việc này em làm trên nhánh mới `m2/import-template-download`, chạy song song với PR đo lường đang mở — không đụng vào nhau đâu ạ.
+
+Có 1 điểm nhỏ em ghi lại để xử lý cho sạch ạ: hiện template đang có 2 bản cùng nội dung (bản trong PR đo lường ở `docs/acceptance/` và bản mới ở `templates/`) — sau khi PR đo lường merge xong em sẽ dọn về 1 bản thôi ạ.
+
+Xong em báo anh kết quả + cách kiểm tay nút tải nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:36 +07.
+---
+
+## 2026-11-30 13:39 +07 — anh Tiến
+
+R-010 ở đâu nhỉ? Xong phần này còn chỗ nào chờ anh cho M2 ko?
+
+## 2026-11-30 13:39 +07 — em Mi
+
+Dạ, R-010 ở docs/OWNER-INBOX.md/R-010 ạ — là mục review của phase P2.8 (giao diện): 17 mặc định tier B (OQ-382…398) như session import 30 phút, upload .xlsx/.csv tối đa 20 MB, không hot reload mà restart server, Tag Manager đọc từ đĩa, 2 message WS mới, Event log 100 dòng, thêm `FB` vào synonyms runFb… Tất cả đã triển khai xong + gate xanh (test 2910/2910, e2e 8/8), các OQ đã đóng — chỉ còn chờ anh tick ☐ chấp nhận (hoặc ghi đổi thành) thôi ạ. Em không tick thay anh được ạ.
+
+Còn lại cho M2 thì gọn lắm rồi ạ, anh Tiến:
+- **Chờ PR đo lường merge** (phía em, đang chạy) — xong là M2 đủ 9/9 từ phía AI.
+- **Anh làm 3 việc:** (1) rà docs/acceptance/M2.md, (2) tick R-010, (3) ký M2 ở docs/STATE.md/§8.
+- **Không chặn ký, để sau cũng được:** probe FB_Probe (D-010), VERIFY §14 với PLCSIM + mã thật, số liệu motor thật, rà fault list, rà semantics §15–§16, đo lại perf-scroll 20k trên máy thật, gate Windows (e2e + .NET/Playwright), T-002/T-003.
+- Nút tải template đang làm trên nhánh riêng, không chặn M2 ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:39 +07.
+---
+
+## 2026-11-30 13:42 +07 — anh Tiến
+
+a thấy các file .md hay bị trường hợp là nếu bảng hơi dài thì đoạn sau ko render vào bảng nữa, hơi khó xem. ví dụ như ảnh. Rất nhiều file đều bị như thế. Em ktra lại và làm sạch lại thành các bảng nhse
+
+## 2026-11-30 13:42 +07 — em Charmy
+
+Dạ, em Charmy tìm ra nguyên nhân rồi ạ, anh Tiến — ở docs/OWNER-INBOX.md có 1 dòng trống (dòng 310) nằm giữa hàng R-009 và hàng R-010, mà dòng trống thì kết thúc bảng trên GitHub nên hàng R-010 render thành chữ thô với pipe lộ ra, đúng như ảnh anh gửi ạ. Em đang cho kiểm tra toàn bộ file .md trong docs/ rồi dọn sạch lại thành bảng đúng chuẩn (chỉ sửa cấu trúc, giữ nguyên nội dung) trên nhánh riêng docs/tables-cleanup ạ. Xong em báo anh danh sách file đã sửa nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:42 +07.
+---
+
+## 2026-11-30 13:43 +07 — anh Tiến
+
+mà các file md này a có tick vào được đâu nhỉ? Hay phải edit file rồi push github?
+
+## 2026-11-30 13:43 +07 — em Charmy
+
+Dạ đúng rồi ạ, anh Tiến — phải edit file rồi push ạ, không tick trực tiếp được đâu ạ. Trang GitHub anh đang xem chỉ render tĩnh thôi, còn mấy cái ☐ trong bảng là ký tự text chứ không phải ô tick bấm được ạ. (Kể cả dạng task list `- [ ]` của GitHub thì cũng chỉ bấm được trong issue/PR/comment thôi, chứ trong file thì vẫn phải sửa file ạ.)
+
+Nên để tick R-010 thì sửa `☐ chấp nhận` thành `☑ chấp nhận` ở docs/OWNER-INBOX.md/R-010 rồi commit/push ạ. Anh có thể bấm nút edit (cây bút) ngay trên trang GitHub đó để sửa rồi commit luôn, hoặc anh cứ bảo em "tick R-010 giúp anh" là em làm qua trình duyệt cloud cho ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:43 +07.
+---
+
+## 2026-11-30 13:44 +07 — anh Tiến
+
+a đã rà lại M2. em làm giúp anh quyết định: tick R-010, ký M2
+
+## 2026-11-30 13:44 +07 — em Mi
+
+Dạ xong rồi ạ, anh Tiến. Em Mi đã làm xong cả hai việc ạ:
+
+- **R-010: ☑ chấp nhận** — tick ở docs/OWNER-INBOX.md/R-010.
+- **Ký M2** — chữ ký ở docs/STATE.md/§8: ngày 2026-11-30, người ký Tiến, ghi chú "9/9 §14 ĐẠT (G2, PR #43 6ae8775 + X-003 đo 199/199 trên file signal_list_v2.xlsx); R-010 đã duyệt; §14 #4 đo trên dữ liệu thật". Em cũng cập nhật đồng bộ docs/STATE.md/§2 (hàng G2 → ĐÃ KÝ), docs/acceptance/M2.md (mục Ký M2 + mục 10–11 + bảng Ký duyệt) và docs/STATE.md/§34 ạ.
+
+Cả 3 file (3 file, +11/−9) đã commit `15a27fd` trên nhánh m2/g2-x003-measure, và em đã gửi bản cập nhật cho trình duyệt để PR đo lường mang theo luôn chữ ký ạ. Khi PR merge xong, em mở PR develop→main để đưa M2 lên main theo đúng luật D-001 rồi báo anh ạ.
+
+**M2 chính thức đã ký — 9/9 tiêu chí ĐẠT ạ.** 🎉
+
+---
+Log tới thời điểm 2026-11-30 13:44 +07.
+---
+
+## 2026-11-30 13:47 +07 — anh Tiến
+
+lưu ý: khi em đưa ra các mục đánh số (ví dụ D-010, §14, R-010, ...) em phải ghi rõ tên file của mục đó, để a tìm cho dễ (cái này đã thống nhất với em mấy hôm trước rồi). Cả trong các tài liệu docs/ cũng phải ghi rõ dạng <tên file.md>/<mục>, Em rà lại toàn bộ file trong docs, ktra về cách dẫn chứng tiểu mục và format table (vẫn giữ link TOC trong file)
+
+## 2026-11-30 13:47 +07 — em Charmy
+
+Dạ vâng ạ, anh Tiến, em Charmy ghi nhớ rồi ạ — từ nay mỗi lần em nhắc tới mục đánh số em sẽ ghi đủ dạng `<tên file.md>/<mục>` để anh tìm cho dễ ạ (ví dụ docs/OWNER-INBOX.md/R-010, docs/specs/M2-plant-and-io-import-spec.md/§14, docs/AMENDMENTS.md/D-010).
+
+Em cũng vừa giao thêm cho bên đang dọn bảng (nhánh docs/tables-cleanup) rà toàn bộ file trong docs/ luôn ạ: vừa sửa dẫn chứng trần thành dạng đầy đủ, vừa kiểm format bảng, mà vẫn giữ nguyên các link trong `## Mục lục` ạ. Những chỗ mơ hồ thật sự (vd §14 có thể thuộc 2 file khác nhau) thì bên đó sẽ liệt kê ra để anh quyết, không tự đoán ạ. Xong em báo anh danh sách file đã sửa nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:47 +07.
+---
+
+## 2026-11-30 13:54 +07 — em Mi
+
+Nút tải template làm xong rồi ạ, anh Tiến. Em Mi báo nhanh kết quả bên làm vừa gửi về ạ:
+
+- **Tính năng:** nút "Tải template IO list (.xlsx)" ở bước 1 ImportWizard, file lưu sẵn trong mã nguồn ở `templates/io-list-template.xlsx` (đúng bản 9.796 byte đã kiểm chứng), server có route `GET /api/import/template` ạ.
+- **Gate bên làm (bản sao sạch):** xanh hết — test 2920/2920 (2915 gốc + 5 mới), e2e 27 passed + 1 skipped ạ.
+- **Phát hiện mới OQ-405 (SCR):** server bundle (`pnpm --filter @vcs/server build` rồi chạy `node apps/server/dist/main.js`) không khởi động được — lỗi `Dynamic require of "crypto" is not supported` do exceljs ạ. Bên làm đã kiểm trên bản sao sạch của develop thì lỗi này **có sẵn, không do nhánh này gây ra** (từ hồi exceljs vào ở P2.5); hướng sửa gợi ý là externalize exceljs như đã làm với `yaml` ạ. Đường chạy chính thức (`pnpm vcs serve`, chạy từ source) không bị ảnh hưởng ạ.
+- Em đang chạy lại gate độc lập trên bản sao sạch để kiểm chứng, xong em mở PR rồi báo anh ạ. PR này sẽ mở sau khi PR đo lường merge (cả hai cùng sửa docs/STATE.md với docs/open-questions.md nên mở sau cho khỏi xung đột ạ).
+
+---
+Log tới thời điểm 2026-11-30 13:54 +07.
+---
+
+## 2026-11-30 13:59 +07 — em Charmy
+
+Tin vui đây ạ, anh Tiến — cả hai PR đo lường đã merge xong vào develop rồi ạ. Em Charmy đã tự kiểm chứng lại bằng GitHub (không tin mỗi báo cáo của trình duyệt ạ):
+
+- **PR #44** (đo lường X-003): 7 file, +880/−11, merge commit `5459c0a`, CI #365 xanh (test 2915/2915, e2e 2m17s).
+- **PR #45** (chữ ký M2 + tick R-010): 3 file, +11/−9, merge commit `09f1fa9`, CI #367 xanh (test 2915/2915, e2e 2m38s).
+- Develop hiện ở `09f1fa9`; file docs/acceptance/M2.md trên develop khớp từng byte với bản anh đã ký; docs/STATE.md/§8 và docs/OWNER-INBOX.md/R-010 cũng đã xác minh trên develop ạ. Nhánh m2/g2-x003-measure được giữ lại, không xóa ạ.
+
+Tiếp theo em đã mở PR develop→main để đưa M2 lên main theo đúng luật D-001 rồi ạ (chờ CI xanh mới merge). Em cũng đang cho rebuild lại VCS Tracker với snapshot mới (develop `09f1fa9`, M2 đã ký) ạ. Xong em báo anh nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:59 +07.
+---
+
+## 2026-11-30 14:04 +07 — em Mi
+
+VCS Tracker rebuild xong rồi ạ, anh Tiến — snapshot mới 14:02, develop `09f1fa9`, bản v7 đã live trong app ạ. M2 giờ là ✓ ĐÃ KÝ 2026-11-30 (3/6 milestone), "Đang chờ anh" còn 5 việc (probe FB_Probe, T-002, T-003, VERIFY §14, S-001→3 — thẻ ký G2 và thẻ R-010 đã gỡ), X-003 ghi 199/199, OQ-380 chuyển sang mới đóng ạ.
+
+Một lưu ý nhỏ ạ: link công khai của tracker vẫn đang phục vụ bản cũ v6 — bản v7 mới chỉ hiện trong app thôi ạ, muốn cập nhật link công khai thì cần anh phê duyệt một lần share lại ạ. Anh cứ bảo em khi nào anh muốn cập nhật link nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:04 +07.
+---
+
+## 2026-11-30 14:05 +07 — em Charmy
+
+Nút tải template xong gate rồi ạ, anh Tiến. Em Charmy đã chạy lại gate độc lập trên bản sao sạch để kiểm chứng ạ — **GATE ĐẠT**: test 2920/2920 (132 file), e2e 27 passed + 1 skipped, lint/typecheck/depcheck/cheats/build đều xanh ạ. Lỗi bundle OQ-405 em cũng kiểm lại rồi ạ — đúng là server bundle chết lúc khởi động vì exceljs (`Dynamic require of "crypto"`), lỗi có sẵn trên develop, không phải do tính năng này gây ra ạ.
+
+Nhánh đã rebase lên develop mới `09f1fa9` (lúc rebase có xung đột ở docs/open-questions.md, em giữ cả OQ-401–404 lẫn OQ-405 ạ; code không đổi so với bản đã gate). Em đã mở PR → develop qua trình duyệt rồi ạ, chờ CI xanh rồi merge, xong em báo anh ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:05 +07.
+---
+
+## 2026-11-30 14:06 +07 — anh Tiến
+
+Ơ thế lần nào có update a cũng phải duyệt share link lại ah? Có cách nào e share public tự động ko?
+
+## 2026-11-30 14:06 +07 — em Charmy
+
+Dạ, tiếc là không có cách tự động đâu ạ, anh Tiến — em đã kiểm lại quy định của Muse rồi ạ: mỗi lần publish hay cập nhật link công khai đều cần anh bấm duyệt một lần, và mỗi lần duyệt chỉ có hiệu lực cho lần đó thôi, không có chế độ duyệt vĩnh viễn hay tự động publish ạ. Link thì vẫn là cùng một URL cũ, người có link sẽ thấy bản mới ngay sau khi anh duyệt ạ.
+
+Còn trong app thì tracker lúc nào cũng là bản mới nhất, không cần duyệt gì đâu ạ. Nếu anh muốn cập nhật link công khai lên bản v7 thì cứ bảo em, em xin phép share lại cho anh bấm duyệt một cái là xong ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:06 +07.
+---
+
+## 2026-11-30 14:07 +07 — em Mi
+
+M2 lên main rồi ạ, anh Tiến! 🎉 Em Mi đã tự kiểm chứng lại bằng GitHub ạ:
+
+- **PR #46** (develop → main, 152 commit, 286 file, +57.041/−936) đã merge, commit `ea4dbdb`, CI #369 xanh — test 2915/2915 cả Ubuntu lẫn Windows, e2e 26 passed + 1 skipped ạ.
+- File docs/acceptance/M2.md trên main khớp từng byte với bản anh đã ký ạ.
+
+Và việc dọn bảng + dẫn chứng cũng xong rồi ạ:
+
+- **Bảng gãy render:** sửa 64/65 chỗ (dòng trống trong bảng, hàng lệch ô, separator sai). Còn 1 chỗ ở docs/equipment/motor_vfd.md — đó là file sinh tự động, không sửa tay được ạ, chỗ sửa đúng là generator `scripts/gen-equipment-docs.ts`.
+- **Dẫn chứng trần:** sửa 5.856 chỗ trên 34 file thành dạng đầy đủ (vd docs/OWNER-INBOX.md/D-010, docs/specs/M1-soft-plc-spec.md/§16.5). Còn 3.835 chỗ mơ hồ (đa số là tên khái niệm như "ký M2" hoặc § cần đọc ngữ cảnh) nên để nguyên, không đoán ạ.
+- 2 script kiểm tra mới đã lưu trong repo (`scripts/check-md-tables.mjs`, `scripts/check-md-citations.mjs`), chưa nối vào CI — bên làm đề xuất nối script bảng dạng fail, script dẫn chứng dạng báo cáo trước ạ.
+- Nhánh docs/tables-cleanup đang rebase lên develop mới `09f1fa9` rồi mới mở PR ạ (vì PR đo lường đã merge trước, sửa cùng mấy file docs/).
+
+Còn mấy nhóm cần anh quyết sau (không chặn PR ạ): A24–A32 (docs/STATE.md liệt kê mà docs/AMENDMENTS.md chỉ tới A23 — thêm hay xóa?), §46 trong docs/STATE.md (STATE chỉ tới §34, khả năng là typo), §18/20/22 (là mục STATE hay spec M1?), và mấy § trong docs/verify-owner-guide.md ạ. Em sẽ đưa anh quyết theo nhóm sau nhé ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:07 +07.
+---
+
+## 2026-11-30 14:08 +07 — em Charmy
+
+Anh Tiến ơi, có một việc cần anh quyết giúp em ạ. Lúc rebase nhánh dọn bảng (docs/tables-cleanup) lên develop mới thì hệ thống tự động chặn lại ạ — nó gắn cờ phần kết quả lệnh git (danh sách commit) là có thể rủi ro nên bên làm phải dừng, chưa rebase được gì ạ.
+
+Em Charmy đã kiểm rồi ạ: phần bị gắn cờ chỉ là danh sách 9 commit dọn dẹp của chính repo mình thôi (tên commit + mã hash, không có lệnh hay script lạ nào), khả năng cao là hệ thống báo nhầm ạ. Nhưng theo quy định thì em phải hỏi anh trước khi cho làm tiếp ạ.
+
+Rebase này cần làm thì mới mở được PR dọn bảng ạ. Anh cho em tiếp tục nhé ạ?
+
+---
+Log tới thời điểm 2026-11-30 14:08 +07.
+---
+
+## 2026-11-30 14:12 +07 — anh Tiến
+
+Cứ tiếp tục rebase đi
+
+## 2026-11-30 14:12 +07 — em Mi
+
+Dạ, em cho làm lại rebase ngay ạ. Em Mi đã giao lại cho bên làm rồi (làm trong worktree riêng, không động vào cây chính), xong em kiểm chứng lại rồi mới mở PR, có gì em báo anh ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:12 +07.
+---
+
+## 2026-11-30 14:17 +07 — anh Tiến
+
+A24–A32: thêm vào docs/AMENDMENTS.md
+các mục sau em trình bày kỹ hơn và cần a quyết gì?
+§46 trong docs/STATE.md (STATE chỉ tới §34, khả năng là typo), §18/20/22 (là mục STATE hay spec M1?), và mấy § trong docs/verify-owner-guide.md ạ
+
+## 2026-11-30 14:17 +07 — em Charmy
+
+Dạ, em Charmy trình bày kỹ từng nhóm ạ. Trước hết về A24–A32: em đã ghi quyết định của anh rồi ạ — thêm 9 mục vào docs/AMENDMENTS.md, mục A, ngay sau A23. Nội dung lấy đúng từ Bảng A trong docs/STATE.md/§18 (bảng tính tay lattice của P1.3): A24 `-Int` → `Int`; A25 `-Byte` → lỗi SCL-T003; A26 gán `DInt := Int` OK (widening); A27 gán `Int := DInt` → lỗi SCL-T010 (hint `DINT_TO_INT(...)`); A28 gán `Real := Int` OK; A29 gán `Int := Real` → lỗi SCL-T010; A30 gán `Word := Int` → lỗi SCL-T010; A31 gán `Bool := Int` → lỗi SCL-T002; A32 gán `Int := Bool` → lỗi SCL-T002. Em sẽ thêm sau khi rebase nhánh dọn bảng xong (để khỏi xung đột), rồi sửa luôn các ô A24–A32 còn trần trong bảng đó thành dẫn chứng đầy đủ ạ.
+
+Còn 3 nhóm sau, em đã kiểm từng dòng rồi ạ:
+
+**1. §46 trong docs/STATE.md (dòng 6017, mục §31 kế hoạch P2.7)**
+Câu gốc: "…STATE §46 docs/STATE.md/P2.7 'cần docs/OWNER-INBOX.md/X-003'…". Em đã kiểm: §46 chỉ xuất hiện đúng 1 lần trong toàn bộ docs/, và docs/STATE.md không có §46 (các mục đánh số 0–29 rồi §30–§34). Không có spec nào có §46 ạ. Cần anh quyết 1 trong 3 cách:
+- (a) Sửa thành docs/STATE.md/§31 — tức chính mục kế hoạch P2.7 này (câu đang nằm trong §31, và §31 là nơi ghi P2.7 cần X-003). **Em đề xuất cách này ạ.**
+- (b) Sửa thành docs/specs/M2-plant-and-io-import-spec.md/§16 mục 1 — chỗ ghi yêu cầu thật ("chủ sản phẩm cung cấp I/O list thật + quy ước tên"). Nhược điểm: ý này đã được dẫn ngay trong cùng mục §31 rồi nên sẽ trùng.
+- (c) Xóa mỗi mảnh "STATE §46" — câu vẫn đủ nghĩa vì ngay trước đó đã có link docs/OWNER-INBOX.md/X-003.
+
+**2. §18/20/22 trong docs/acceptance/M1.md**
+Chỉ còn 2 chỗ trần, đều là §18 (dòng 334 và 367), và cả hai đều chứng minh được là mục STATE ạ:
+- Dòng 334: "docs/STATE.md/§17 (bảng D) + §18 (bảng C)" — §17 đã dẫn đầy đủ là mục 17 (kế hoạch P1.2), §18 đi song song ngay sau, và Bảng C (bảng lỗi typecheck) nằm đúng trong mục 18 (kế hoạch P1.3, nơi có Bảng A chứa A24–A32).
+- Dòng 367: "docs/STATE.md/§17 (OQ-102) + §18 (OQ-111)" — cùng cấu trúc song song ạ.
+- Còn §20/§22 (dòng 593 "§16–§22", dòng 619 "§19–§20") thì script đã sửa thành dạng đầy đủ rồi ạ, không cần quyết thêm.
+Cần anh quyết: **đồng ý sửa 2 chỗ §18 thành docs/STATE.md/§18 không ạ?** Em đề xuất đồng ý ạ.
+
+**3. Mấy § trong docs/verify-owner-guide.md (11 dòng)**
+Em đã đối chiếu từng dòng với tiêu đề mục thật, đa số đã rõ ạ:
+- §14 (4 dòng: 9, 177, 196, 215 — mục VERIFY) → docs/specs/M1-soft-plc-spec.md/§14 ("14. Danh sách VERIFY với PLCSIM", dòng 700 của spec).
+- §16.5 (3 dòng: 12, 258, 270 — phán giữ mã lỗi) → docs/specs/M1-soft-plc-spec.md/§16.5. Dòng 270 còn viết rõ "Chữ spec §16.5…" nên chắc chắn là spec ạ.
+- §16.6 + §12.4 (dòng 41, bằng chứng bench) → docs/specs/M1-soft-plc-spec.md/§16.6 và §12.4.
+- §15 (dòng 133, 137 — "Interpreter + SoftPlc") và §16 (dòng 134, 149 — "System block IEC") → docs/semantics.md/§15 và §16 (tiêu đề khớp từng chữ; dòng 133–134 còn ghi "§15 từ dòng 575… §16 từ dòng 681" — hai số dòng này đã cũ, hiện là dòng 603 và 707, em sẽ cập nhật luôn nếu anh đồng ý).
+- Còn 1 chỗ mơ hồ thật: dòng 184 "13 mục ngoài §§12–18". Dòng 215 cùng file viết rõ hơn về đúng 13 mục này: "13 mục ngoài §14 (mục 15–27 trong file draft)". **Em đề xuất sửa dòng 184 theo cách viết của dòng 215** (bỏ "§§12–18", vì không có tài liệu nào có §§12–18 khớp với 13 mục này). Cách khác: hiểu "§§12–18" là docs/semantics.md/§§12–18 (bộ nhớ, parser, typecheck, interpreter, system block, LAD, golden runner — khớp nội dung 13 mục), nhưng cách viết này không khớp cấu trúc câu ạ.
+Cần anh quyết: **đồng ý bảng đối chiếu trên + cách sửa dòng 184 không ạ?**
+
+Tóm lại, nếu anh đồng ý hết như em đề xuất thì chỉ cần bấm một cái, còn chỗ nào chưa ổn thì anh nói em sửa từng mục ạ. (Ngoài ra còn 2 mục nhỏ em chưa trình bày: "M2.md §14 #4" ở docs/STATE.md dòng 6813 — rõ là §14 của spec M2, sửa thành docs/specs/M2-plant-and-io-import-spec.md/§14; và "D-00" ở docs/acceptance/docs-audit.md dòng 91 — chỉ là mẫu ký hiệu, để nguyên là đúng ạ.)
+
+---
+Log tới thời điểm 2026-11-30 14:17 +07.
+---
