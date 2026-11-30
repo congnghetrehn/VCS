@@ -28,8 +28,27 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, SCL_CATALOG, LAD_CATALOG, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
-export type { DiagnosticInfo, DiagnosticCatalog } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, IO_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export type { DiagnosticInfo, DiagnosticCatalog, IoCode } from './diagnostics-catalog.js';
+export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
+export type { EquipmentInstance, SourceSpec } from './equipment.js';
+export {
+  signalFaultTypeSchema,
+  faultTimingSchema,
+  faultRequestSchema,
+  faultInfoSchema,
+} from './fault.js';
+export type { SignalFaultType, FaultTarget, FaultTiming, FaultRequest, FaultInfo } from './fault.js';
+export { canonicalFieldSchema, importProfileSchema, ioCodeSchema, ruleSeveritySchema, transformStepSchema } from './import-profile.js';
+export type { CanonicalField, ImportProfile, RuleSeverity, TransformStep } from './import-profile.js';
+export {
+  DEFAULT_EQUIPMENT_CODE_TO_MODEL,
+  DEFAULT_NAMING_CONVENTION,
+  DEFAULT_TAG_PATTERN,
+  namingConfigSchema,
+  namingConventionSchema,
+} from './naming.js';
+export type { NamingConfig, NamingConvention } from './naming.js';
 export { parseYamlWithSchema, levenshtein, zodIssueParams } from './yaml.js';
 export type { YamlShape, ParseYamlResult } from './yaml.js';
 export { controllerIdSchema, controllerSchema, projectSchema, PROJECT_SHAPE } from './project.js';

@@ -4,6 +4,9 @@
 
 import { Command } from 'commander';
 import { goldenRunCommand } from './golden.js';
+import { importIoCommand } from './import-io.js';
+import { plantRunCommand, plantValidateCommand } from './plant.js';
+import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { serveCommand } from './serve.js';
 import { validateCommand } from './validate.js';
@@ -95,6 +98,71 @@ export function createProgram(): Command {
     .action(async (path: string | undefined) => {
       process.exitCode = await goldenRunCommand(path);
     });
+
+  program
+    .command('import-io')
+    .description('Đọc I/O list CSV/XLSX, xem trước 50 dòng + mapping JSON (M2 §8; exit 0 ok, 1 commit bị từ chối, 2 lỗi đọc/header/profile, 3 sai tham số)')
+    .argument('[file]', 'file CSV/XLSX')
+    .option('--sheet <name>', 'tên sheet (XLSX)')
+    .option('--profile <yaml>', 'file import-profile.yaml')
+    .option('--json', 'in JSON thay cho text')
+    .option('--commit', 'ghi tags.yaml + normalized CSV + profile + report (cần vcs.project.yaml)')
+    .option('--report', 'chỉ validate + diff + report, không ghi tags.yaml')
+    .option('--overwrite-manual', 'ghi đè tag provenance manual (với --commit/--report)')
+    .action(async (file: string | undefined, opts: { sheet?: string; profile?: string; json?: boolean; commit?: boolean; report?: boolean; overwriteManual?: boolean }) => {
+      process.exitCode = await importIoCommand(file, opts);
+    });
+
+  program
+    .command('suggest')
+    .description('Gợi ý thiết bị từ tags.yaml (M2 §10; exit 0 ok, 1 apply bị từ chối, 2 lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--accept-confident', 'áp dụng suggestion confident (ghi equipment.yaml + tags.yaml)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { acceptConfident?: boolean; json?: boolean }) => {
+      process.exitCode = await suggestCommand(dir, opts);
+    });
+
+  const plant = program.command('plant').description('Lệnh liên quan tới plant vòng kín (M2 §11.4)');
+  plant
+    .command('validate')
+    .description('Kiểm tra cấu hình plant (exit 0 ok, 2 có error, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await plantValidateCommand(dir, opts);
+    });
+  plant
+    .command('run')
+    .description('Chạy kịch bản vòng kín (exit 0 pass, 1 có expect fail, 2 không chạy được, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--scenario <file>', 'file scenario YAML (lặp được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
+    .option('--until <duration>', 'chạy tới thời gian mô phỏng (vd 5s)')
+    .option('--steps <n>', 'số bước chạy')
+    .option('--step-ms <n>', 'ghi đè stepMs của project/scenario')
+    .option('--plc-scan-ms <n>', 'ghi đè plcScanMs của project/scenario')
+    .option('--watch <tags>', 'tag cần in, ngăn bằng dấu phẩy')
+    .option('--csv <file>', 'ghi chuỗi thay đổi ra file CSV')
+    .option('--hash', 'in TraceHasher.hash() sau khi chạy')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: {
+          scenario?: string[];
+          until?: string;
+          steps?: string;
+          stepMs?: string;
+          plcScanMs?: string;
+          watch?: string;
+          csv?: string;
+          hash?: boolean;
+          json?: boolean;
+        },
+      ) => {
+        process.exitCode = await plantRunCommand(dir, opts);
+      },
+    );
 
   return program;
 }

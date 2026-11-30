@@ -1,19 +1,185 @@
 # STATE — Trạng thái dự án và bàn giao giữa các phiên
 
+## Mục lục
+
+- [0. Năng lực công cụ (AI điền ở phiên đầu tiên)](#0-năng-lực-công-cụ-ai-điền-ở-phiên-đầu-tiên)
+- [1. Vị trí hiện tại](#1-vị-trí-hiện-tại)
+- [2. Tiến độ prompt](#2-tiến-độ-prompt)
+- [3. Việc đang dở (cho phiên sau)](#3-việc-đang-dở-cho-phiên-sau)
+- [4. Quyết định và giả định gần đây](#4-quyết-định-và-giả-định-gần-đây)
+- [5. Đang chờ chủ sản phẩm](#5-đang-chờ-chủ-sản-phẩm)
+- [6. Dữ liệu/môi trường cần có (🔑) và tình trạng](#6-dữ-liệumôi-trường-cần-có-và-tình-trạng)
+- [7. Rủi ro đang theo dõi](#7-rủi-ro-đang-theo-dõi)
+- [8. Ký duyệt milestone](#8-ký-duyệt-milestone)
+- [9. Ghi chú (10 dòng — đọc & nội hóa, 2026-11-24)](#9-ghi-chú-10-dòng-đọc-nội-hóa-2026-11-24)
+- [10. Kế hoạch P0.3 — @vcs/kernel dữ liệu + @vcs/test-utils (plan-first, 2026-11-24)](#10-kế-hoạch-p03-vcskernel-dữ-liệu-vcstest-utils-plan-first-2026-11-24)
+- [11. Kế hoạch P0.4 — Orchestrator + builder + demo controller + CLI (plan-first, 2026-11-24)](#11-kế-hoạch-p04-orchestrator-builder-demo-controller-cli-plan-first-2026-11-24)
+- [12. Kế hoạch P0.5 — Server: REST/WS/SimulationService + `vcs serve` (plan-first, 2026-11-24)](#12-kế-hoạch-p05-server-restwssimulationservice-vcs-serve-plan-first-2026-11-24)
+- [13. Kế hoạch P0.6 — Web + Playwright e2e (plan-first, 2026-11-24)](#13-kế-hoạch-p06-web-playwright-e2e-plan-first-2026-11-24)
+- [14. Kế hoạch P0.7 — Tài liệu, ADR, hardening, kiểm Windows (plan-first, 2026-11-24)](#14-kế-hoạch-p07-tài-liệu-adr-hardening-kiểm-windows-plan-first-2026-11-24)
+- [Kết quả triển khai P0.7 (2026-11-24, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p07-2026-11-24-xong-local-chưa-mở-pr)
+- [15. Kế hoạch P0.8 — Vá trước giao diện M4/M5: applyInbox, validateTagValue, files.comms/hmi, protocol additive, asyncStep/requiresAsync, sym: (plan-first, 2026-11-24)](#15-kế-hoạch-p08-vá-trước-giao-diện-m4m5-applyinbox-validatetagvalue-filescommshmi-protocol-additive-asyncsteprequiresasync-sym-plan-first-2026-11-24)
+- [16. Kế hoạch P1.1 — runtime-iec: types/memory/layout + vendor-siemens: address (plan-first, 2026-11-25)](#16-kế-hoạch-p11-runtime-iec-typesmemorylayout-vendor-siemens-address-plan-first-2026-11-25)
+- [17. Kế hoạch P1.2 — Lexer + parser SCL (Chevrotain) (plan-first, 2026-11-25)](#17-kế-hoạch-p12-lexer-parser-scl-chevrotain-plan-first-2026-11-25)
+- [Kết quả triển khai P1.2 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p12-2026-11-25-xong-local-chưa-mở-pr)
+- [18. Kế hoạch P1.3 — Typecheck + lower AST→IR + `vcs ir dump` (plan-first, 2026-11-25)](#18-kế-hoạch-p13-typecheck-lower-astir-vcs-ir-dump-plan-first-2026-11-25)
+- [Kết quả triển khai P1.3 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p13-2026-11-25-xong-local-chưa-mở-pr)
+  - [Lệch so với plan](#lệch-so-với-plan)
+  - [Sửa bug phát hiện khi viết test (nguyên nhân gốc, không sửa kỳ vọng)](#sửa-bug-phát-hiện-khi-viết-test-nguyên-nhân-gốc-không-sửa-kỳ-vọng)
+  - [Chưa làm / rủi ro còn lại](#chưa-làm-rủi-ro-còn-lại)
+- [19. Kế hoạch P1.4 — Interpreter + scheduler + SoftPlc (plan-first, 2026-11-25)](#19-kế-hoạch-p14-interpreter-scheduler-softplc-plan-first-2026-11-25)
+- [20. Kế hoạch P1.5 — System blocks: R_TRIG/F_TRIG, SR/RS, TON/TOF/TP/TONR, CTU/CTD/CTUD (plan-first, 2026-11-25)](#20-kế-hoạch-p15-system-blocks-r_trigf_trig-srrs-tontoftptonr-ctuctdctud-plan-first-2026-11-25)
+- [21. P1.6 — LAD: schema + validate + lower → IR (plan, 2026-11-25)](#21-p16-lad-schema-validate-lower-ir-plan-2026-11-25)
+- [22. P1.7 — Golden runner + demo motor-interlock + UI Watch + bench (plan, 2026-11-25)](#22-p17-golden-runner-demo-motor-interlock-ui-watch-bench-plan-2026-11-25)
+- [23. P0.9 — PWA shell + ADR HTTPS cho LAN (plan, 2026-11-25)](#23-p09-pwa-shell-adr-https-cho-lan-plan-2026-11-25)
+- [24. P2.1 — Nền plant: schemas, rng, adapter, source, FaultManager, PlantEngine, EventLog (plan, 2026-11-26)](#24-p21-nền-plant-schemas-rng-adapter-source-faultmanager-plantengine-eventlog-plan-2026-11-26)
+- [25. P2.2 — model `motor_dol` (plan)](#25-p22-model-motor_dol-plan)
+  - [Đọc](#đọc)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng)
+  - [Phạm vi](#phạm-vi)
+  - [Thiết kế](#thiết-kế)
+  - [Bảng tính tay (quy ước chung — OQ-254)](#bảng-tính-tay-quy-ước-chung-oq-254)
+  - [Test target](#test-target)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
+  - [Rủi ro top-3](#rủi-ro-top-3)
+  - [Kết quả triển khai](#kết-quả-triển-khai)
+- [26. P2.3 — các model còn lại (plan)](#26-p23-các-model-còn-lại-plan)
+  - [Đọc](#đọc-1)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-1)
+  - [Phạm vi](#phạm-vi-1)
+  - [Thiết kế](#thiết-kế-1)
+  - [Bảng tính tay A–K (script tham chiếu độc lập `/tmp/p23-ref.mjs` — chỉ cài luật spec, không import code repo; giá trị dưới đây là output của script, implementer dùng làm kỳ vọng golden)](#bảng-tính-tay-ak-script-tham-chiếu-độc-lập-tmpp23-refmjs-chỉ-cài-luật-spec-không-import-code-repo-giá-trị-dưới-đây-là-output-của-script-implementer-dùng-làm-kỳ-vọng-golden)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-1)
+  - [Test target + gate](#test-target-gate)
+  - [Rủi ro top-3](#rủi-ro-top-3-1)
+  - [Kết quả triển khai](#kết-quả-triển-khai-1)
+  - [Lệch so với plan](#lệch-so-với-plan-1)
+  - [File (mới/sửa)](#file-mớisửa)
+- [27. P2.4 — vòng kín + CLI `plant run` + làm lại vòng nóng (plan)](#27-p24-vòng-kín-cli-plant-run-làm-lại-vòng-nóng-plan)
+  - [Đọc](#đọc-2)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-2)
+  - [Phạm vi](#phạm-vi-2)
+  - [Thiết kế](#thiết-kế-2)
+  - [Bảng tính tay A–D (kịch bản vòng kín — kỳ vọng cho demo + golden CLI)](#bảng-tính-tay-ad-kịch-bản-vòng-kín-kỳ-vọng-cho-demo-golden-cli)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-2)
+  - [Test target + gate](#test-target-gate-1)
+  - [Rủi ro top-3](#rủi-ro-top-3-2)
+  - [Kết quả triển khai](#kết-quả-triển-khai-2)
+  - [Lệch so với plan](#lệch-so-với-plan-2)
+  - [File (mới/sửa)](#file-mớisửa-1)
+- [28. P2.4 (tiếp) — D-008: làm A+B, hạ ngưỡng theo số đạt được (plan, 2026-11-26)](#28-p24-tiếp-d-008-làm-ab-hạ-ngưỡng-theo-số-đạt-được-plan-2026-11-26)
+  - [Đọc](#đọc-3)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-3)
+  - [Bảng tính tay (thời gian/bước; 1 bước = 500 thiết bị)](#bảng-tính-tay-thời-gianbước-1-bước-500-thiết-bị)
+  - [Thiết kế A — kênh số cho StepCtx (commit 6)](#thiết-kế-a-kênh-số-cho-stepctx-commit-6)
+  - [Đo sau A (commit 7) — điểm quyết định, không phải tier C](#đo-sau-a-commit-7-điểm-quyết-định-không-phải-tier-c)
+  - [Thiết kế B — bench từ JS biên dịch (commit 8)](#thiết-kế-b-bench-từ-js-biên-dịch-commit-8)
+  - [Đo sau B (commit 9) — tính ngưỡng mới](#đo-sau-b-commit-9-tính-ngưỡng-mới)
+  - [Hạ ngưỡng (commit 10) — chỉ sau khi đo, commit riêng](#hạ-ngưỡng-commit-10-chỉ-sau-khi-đo-commit-riêng)
+  - [Commit 11–12 (= commit 7–8 cũ của §27, đổi số để nối tiếp — tham chiếu, không plan lại)](#commit-1112-commit-78-cũ-của-27-đổi-số-để-nối-tiếp-tham-chiếu-không-plan-lại)
+  - [Điểm quyết định tier C (tóm tắt)](#điểm-quyết-định-tier-c-tóm-tắt)
+  - [Gate + PR](#gate-pr)
+  - [File (mới/sửa)](#file-mớisửa-2)
+  - [OQ mới (OQ-320…326) + tier C còn mở](#oq-mới-oq-320326-tier-c-còn-mở)
+  - [Kết quả commit 10 — hạ ngưỡng plant §12 xuống 1500 (2026-11-26)](#kết-quả-commit-10-hạ-ngưỡng-plant-12-xuống-1500-2026-11-26)
+  - [Kết quả commit 11 — server tối thiểu + PlantFaultPanel + e2e parity (2026-11-26)](#kết-quả-commit-11-server-tối-thiểu-plantfaultpanel-e2e-parity-2026-11-26)
+  - [Kết quả commit 12 — docs §23 hoàn thiện (2026-11-26)](#kết-quả-commit-12-docs-23-hoàn-thiện-2026-11-26)
+  - [Kết quả commit 13 — ci.yml: rebase lên gói A của develop (2026-11-26, parent fix trước PR)](#kết-quả-commit-13-ciyml-rebase-lên-gói-a-của-develop-2026-11-26-parent-fix-trước-pr)
+- [29. P2.5 — đọc CSV/XLSX + mapping + transform (plan, 2026-11-26)](#29-p25-đọc-csvxlsx-mapping-transform-plan-2026-11-26)
+  - [Đọc](#đọc-4)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-4)
+  - [Phạm vi](#phạm-vi-3)
+  - [Thiết kế](#thiết-kế-3)
+  - [Bảng tính tay (sniff / header / transform — kiểm bằng test, không sao chép từ implementation)](#bảng-tính-tay-sniff-header-transform-kiểm-bằng-test-không-sao-chép-từ-implementation)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-3)
+  - [Test target + gate](#test-target-gate-2)
+  - [Rủi ro top-3](#rủi-ro-top-3-3)
+  - [Kết quả triển khai](#kết-quả-triển-khai-3)
+  - [Commit plan (nhỏ, theo thứ tự — implementer làm tiếp)](#commit-plan-nhỏ-theo-thứ-tự-implementer-làm-tiếp)
+  - [File (mới/sửa) — dự kiến](#file-mớisửa-dự-kiến)
+  - [OQ mới (OQ-327…340) + tier C còn mở](#oq-mới-oq-327340-tier-c-còn-mở)
+- [§30 — P2.6 — Chuẩn hóa địa chỉ / validate / diff & commit (PLAN)](#30-p26-chuẩn-hóa-địa-chỉ-validate-diff-commit-plan)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-5)
+  - [Phạm vi](#phạm-vi-4)
+  - [Thiết kế](#thiết-kế-4)
+  - [Bảng tính tay](#bảng-tính-tay)
+  - [Mơ hồ (tier A/B/C)](#mơ-hồ-tier-abc)
+  - [Test target + gate](#test-target-gate-3)
+  - [Rủi ro (top 3)](#rủi-ro-top-3-4)
+  - [Kết quả triển khai (điền sau khi implement — commit 7)](#kết-quả-triển-khai-điền-sau-khi-implement-commit-7)
+  - [Commit plan (7 commit, mỗi commit gate xanh)](#commit-plan-7-commit-mỗi-commit-gate-xanh)
+  - [File mới/sửa](#file-mớisửa-3)
+  - [OQ mới (OQ-341…360) + tier C còn mở](#oq-mới-oq-341360-tier-c-còn-mở)
+- [§31 — P2.7 — Auto-suggest thiết bị (§9) + CLI `vcs suggest` (PLAN)](#31-p27-auto-suggest-thiết-bị-9-cli-vcs-suggest-plan)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-1)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-6)
+  - [X-003 — trạng thái và ranh giới chặn (đọc trước khi implement)](#x-003-trạng-thái-và-ranh-giới-chặn-đọc-trước-khi-implement)
+  - [Phạm vi](#phạm-vi-5)
+  - [Thiết kế](#thiết-kế-5)
+  - [Bảng tính tay](#bảng-tính-tay-1)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-4)
+  - [Test target + gate](#test-target-gate-4)
+  - [Rủi ro top-3](#rủi-ro-top-3-5)
+  - [Commit plan (7 commit, mỗi commit gate xanh)](#commit-plan-7-commit-mỗi-commit-gate-xanh-1)
+  - [File mới/sửa](#file-mớisửa-4)
+  - [OQ mới (OQ-361…380) + tier C còn mở](#oq-mới-oq-361380-tier-c-còn-mở)
+  - [Kết quả triển khai (điền sau khi implement — commit 6)](#kết-quả-triển-khai-điền-sau-khi-implement-commit-6)
+- [§32 — P2.8 — UI: import wizard, Tag Manager, Plant Designer, Simulation inspector (PLAN)](#32-p28-ui-import-wizard-tag-manager-plant-designer-simulation-inspector-plan)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-2)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-7)
+  - [Phạm vi](#phạm-vi-6)
+  - [Thiết kế](#thiết-kế-6)
+  - [Bảng tính tay](#bảng-tính-tay-2)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-5)
+  - [Test target + gate](#test-target-gate-5)
+  - [Rủi ro top-3](#rủi-ro-top-3-6)
+  - [Commit plan (9 commit, mỗi commit gate xanh)](#commit-plan-9-commit-mỗi-commit-gate-xanh)
+  - [File mới/sửa](#file-mớisửa-5)
+  - [OQ mới (OQ-382…398) + tier C còn mở](#oq-mới-oq-382398-tier-c-còn-mở)
+  - [Kết quả implement](#kết-quả-implement)
+- [§33 — D-009 — resolveDb: IN_OUT top-level theo kích thước tự nhiên (PLAN)](#33-d-009-resolvedb-in_out-top-level-theo-kích-thước-tự-nhiên-plan)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-3)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-8)
+  - [Phạm vi](#phạm-vi-7)
+  - [Thiết kế](#thiết-kế-7)
+  - [Bảng tính tay](#bảng-tính-tay-3)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-6)
+  - [Test target + gate](#test-target-gate-6)
+  - [Rủi ro top-3](#rủi-ro-top-3-7)
+  - [Commit plan (5 commit, mỗi commit gate xanh)](#commit-plan-5-commit-mỗi-commit-gate-xanh)
+  - [File mới/sửa](#file-mớisửa-6)
+  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở)
+  - [Kết quả implement](#kết-quả-implement-1)
+- [§34 — G2 — Gói nghiệm thu M2 (§14 #8 follow-up + docs/acceptance/M2.md) (PLAN)](#34-g2-gói-nghiệm-thu-m2-14-8-follow-up-docsacceptancem2md-plan)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-4)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-9)
+  - [Phạm vi](#phạm-vi-8)
+  - [Thiết kế](#thiết-kế-8)
+  - [Bảng tính tay](#bảng-tính-tay-4)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-7)
+  - [Test target + gate](#test-target-gate-7)
+  - [Rủi ro top-3](#rủi-ro-top-3-8)
+  - [Commit plan (6 commit, mỗi commit gate xanh)](#commit-plan-6-commit-mỗi-commit-gate-xanh)
+  - [File mới/sửa](#file-mớisửa-7)
+  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-1)
+  - [Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)](#kết-quả-đo-implementer-điền-ở-commit-2-số-thật-từ-cli-không-ghi-trước)
+  - [Kết quả implement](#kết-quả-implement-2)
+
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
 ## 0. Năng lực công cụ (AI điền ở phiên đầu tiên)
 
 - Shell: bash (Linux VM) · git: bản sao làm việc local (nhánh `m0/p0.4-orchestrator`, commit local, KHÔNG push — mọi thay đổi GitHub đi qua trình duyệt UI trên máy chủ sản phẩm theo chỉ đạo 2026-11-24; `git clone` HTTPS trực tiếp bị chặn, repo private, không có credential trong VM) · `gh` CLI: 2.102.0, chưa login · Node 24.22.1, npm 10.9.4, pnpm: **không có binary** (`pnpm: command not found`, `corepack` không có) nhưng **dùng được qua `npx -y pnpm@10.15.0`** (10.15.0, ĐÃ CHẠY) · .NET SDK: **thiếu** · mạng: github.com 200, registry.npmjs.org 200 · mở được phiên reviewer độc lập: có (subagent)
 - Quirk VM (2026-11-24, P0.1; **gặp lại ở P0.2** khi `pnpm add zod/yaml/fast-check`): `pnpm install`/`pnpm add` trong `~/workspace/vcs` (btrfs `/home/hatch`) luôn lỗi cuối `EPERM chown <file tạm>` (exit 255) — chown trực tiếp lúc được lúc không; `pnpm-lock.yaml` vì thế không ghi được tại chỗ. Cách xử lý: sinh lockfile trong bản sao ở `/tmp/vcs-p02` (ở đó pnpm ghi được, exit 0) rồi chép về; `node_modules` vẫn cài đủ (đã kiểm `tsc/eslint/vitest` chạy được) nhưng link workspace `@vcs/*` phải tạo tay (`ln -s`, đã tạo 7 link) vì install dừng trước bước link. **Hậu quả: `pnpm install --frozen-lockfile` CHƯA CHẠY ĐƯỢC trong VM này — phải kiểm lại trên CI và máy Windows (T-001).** Xem OQ-007. **Sửa P0.2 (2026-11-24):** 7 link tay đã xóa; `node_modules` hiện do `pnpm install` thật tạo (đồng bộ từ `/tmp/vcs-fix`). Link tay từng che mất lỗi khai báo dependency khiến PR #9 CI đỏ (ERR_MODULE_NOT_FOUND) — xem OQ-012. **P0.4:** đồng bộ `node_modules` từ `/tmp` về phải gồm cả `node_modules` từng package (`apps/cli`, `packages/*`), không chỉ root — thiếu `apps/cli/node_modules/commander` làm lint/typecheck đỏ ở bản chính trong khi bản `/tmp` xanh dù source giống hệt (lỗi `commander` không resolve được type). **P0.5 (2026-11-24): `pnpm install --frozen-lockfile` CHẠY ĐƯỢC lần đầu trong bản sao `/tmp/vcs-p05` (exit 0, "Already up to date")** — lockfile hiện đầy đủ, không còn thiếu link workspace; trong `~/workspace/vcs` vẫn EPERM nên mọi `pnpm add/install` vẫn phải làm ở `/tmp` rồi chép lockfile + đồng bộ `node_modules` về. Lưu ý: `depcheck` ở bản chính đếm 61 module/115 dep, ở `/tmp` 57/101 — lệch do bản chính có `apps/*/dist/` (build output) cũng bị cruise; cả hai đều "no violations".
-- Hệ điều hành/ môi trường chạy: Linux VM (Muse); máy Windows của chủ sản phẩm chưa kiểm (spike S6, T-001)
+- Hệ điều hành/ môi trường chạy: Linux VM (Muse); máy Windows của chủ sản phẩm đã kiểm (T-001 xong 2026-11-24, `pnpm test` 439/439 sau fix OQ-074; e2e/.NET SDK/Playwright trên máy thật chưa báo cáo — gộp vào gate Windows M1, verify-owner-guide §4)
 
 ## 1. Vị trí hiện tại
 
-- Milestone: **M1 — ĐÃ KÝ 2026-11-25** (M0 đã ký 2026-11-24, trên main `31c7200`; P1.1–P1.7 + G1 đã merge vào `develop` qua PR #20–#27)
-- Prompt đang làm / vừa xong: G1 — **✔ đã merge PR #27 `85ab770` vào `develop` 2026-11-25 16:48 +07**; **M1 ĐÃ KÝ 2026-11-25** (STATE §8). Tiếp theo: đẩy main per D-001, rồi P0.9 (chủ sản phẩm chọn làm, D-005: B).
-- Nhánh: `m1/sign-m1` (từ `8f11339` = G1 trên `develop` `85ab770`)
-- Cập nhật lần cuối: 2026-11-25 bởi AI (M1 đã ký; đẩy main + P0.9 tiếp theo)
+- Milestone: **M1 — ĐÃ KÝ 2026-11-25** (M0 đã ký 2026-11-24, trên main `31c7200`; P1.1–P1.7 + G1 đã merge vào `develop` qua PR #20–#27; M1 đã đẩy main PR #29 `1a2beed3`; P0.9 đã merge PR #30 `6a9d083` vào `develop`)
+- Prompt đang làm / vừa xong: P2.2 — **✔ đã merge PR #32 `6e5505c` vào `develop` 2026-11-26 04:59 +07**. Tiếp theo: P2.3 (plan §26, bản này).
+- Nhánh: `m2/p2.3-other-models` (từ `52b9fbb` = P2.2 trên `develop` `6e5505c`)
+- Cập nhật lần cuối: 2026-11-26 bởi AI (P2.2 đã merge PR #32; P2.3 plan §26)
 
 ## 2. Tiến độ prompt
 
@@ -27,7 +193,7 @@
 | P0.6   | ✔ xong (gate xanh cả bản sao `/tmp/vcs-p06` install thật lẫn bản sao chính; vitest 438/438, e2e 5/5 local; bench guard PASS; kiểm cuộn 20 000 dòng: probe PASS 1 lần, đo tay 45,7–60,0 FPS — xem §13; OQ-062 đã quyết (a), A19)                                                                                         | PR #13, nhánh `m0/p0.6-web` (đã merge `471a2ec` 2026-11-24 16:48 +07, CI 8/8 xanh) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` xanh 2026-11-24 (438 test vitest, 35 file; 17 test unit mới + 5 e2e) + build xanh + smoke `GET /` | xem §13 |
 | P0.7   | ✔ xong (gate xanh cả bản sao `/tmp/vcs-p07` install thật lẫn bản sao chính; test 439/439 + coverage §13 PASS + e2e 5/5; bench baseline + hồi quy; đã merge PR #14 `0188cf8` vào `develop` 2026-11-24 17:24 +07, CI 8 successful + 2 skipped) | PR #14, nhánh `m0/p0.7-docs` (đã merge) | lint/typecheck/depcheck/test (+coverage)/test:e2e/review:cheats + `docs:diagnostics --check` xanh 2026-11-24 (439 test vitest, 35 file; 1 test ghim hash mới) + build xanh + bench PASS | xem §14 |
 | P0.8   | ✔ xong (gate xanh local; đã merge PR #19 `aecb372` vào `develop` 2026-11-25 00:31 +07, CI 8 successful + 2 skipped) | PR #19, nhánh `m0/p0.8-interfaces` (đã merge) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` + build xanh 2026-11-24 (507 test, 36 file; 68 test mới) + bench TagDB 4/4 + orchestrator 443.627 bước/s | xem §15; OQ-075…081 đóng |
-| P0.9   | ◐ đang làm (chủ sản phẩm chọn B ở D-005 ngày 2026-11-25, sau khi ký M1)                                                                                          |                                                   |                                                                                                                                                                           | plan-first; HTTPS cho LAN ghi ADR, không tự đổi bind              |
+| P0.9   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #30 `6a9d083` vào `develop` 2026-11-26 01:33 +07, CI 8 successful + 2 skipped) | nhánh `m0/p0.9-pwa` | test 1946/1946, e2e 11/11 + E7.6 | plan-first; HTTPS cho LAN ghi ADR-0009, D-007 đã quyết A (mkcert) 2026-11-27, không tự đổi bind              |
 | G0     | ✔ đã ký 2026-11-24 (gói bằng chứng `docs/acceptance/M0.md`, 12/12 §15 ĐẠT; probe bổ sung 3/3 PASS; Windows 439/439 sau fix OQ-074) | nhánh `m0/g0-acceptance` (đã merge PR #15) | gate xanh 2026-11-24 ở bản sao sạch (439 test + coverage PASS, e2e 5/5, bench PASS, hash ghim khớp 2 lần chạy) | gói nghiệm thu M0 |
 | P1.1   | ✔ xong (gate xanh local; đã merge PR #20 `8b3dbb6` vào `develop` 2026-11-25 01:13 +07, CI xanh) | PR #20, nhánh `m1/p1.1-runtime-iec` (đã merge) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` xanh (651 test, 40 file; 144 test mới) + build xanh + bench guard PASS | xem §16; OQ-082…091 đóng |
 | P1.2   | ✔ xong (gate xanh local; đã merge PR #21 `278e3af` vào `develop` 2026-11-25 05:13 +07, CI 8 successful + 2 skipped) | PR #21, nhánh `m1/p1.2-scl-parser` (đã merge) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` xanh (746 test, 42 file; 95 test mới) + build xanh + bench guard PASS | xem §17; OQ-092…104 đóng, OQ-105 mở |
@@ -37,15 +203,15 @@
 | P1.6   | ✔ xong (gate xanh local; đã merge PR #25 `0f58e15` vào `develop` 2026-11-25 13:28 +07, CI 8 successful + 2 skipped) | PR #25, nhánh `m1/p1.6-lad` (đã merge) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` xanh 2026-11-25 (1749 test, 68 file; 83 test mới) + build xanh + bench guard PASS | xem §21; OQ-182…196 đóng, OQ-161 mở |
 | P1.7   | ✔ xong (gate xanh local; đã merge PR #26 `7a927e1` vào `develop` 2026-11-25 16:23 +07, CI 8 successful + 2 skipped) | PR #26, nhánh `m1/p1.7-golden-runner` (đã merge) | lint/typecheck/depcheck/test/test:e2e/review:cheats + `docs:diagnostics --check` xanh 2026-11-25 (1927 test, 76 file; 178 test mới) + build xanh + bench softplc 1738 scan/s (parent) / 1664 scan/s (G1) | xem §22; OQ-197…216 đóng, OQ-217 mới, OQ-161 mở |
 | G1     | ✔ đã ký 2026-11-25 (gói nghiệm thu `docs/acceptance/M1.md`, 9/9 §16 ĐẠT; probe bổ sung 4/4 PASS; §16.5 + OQ-161 chưa quyết, giữ mặc định) | nhánh `m1/g1-acceptance` (đã merge PR #27 `85ab770`) | gate xanh 2026-11-25 ở bản sao sạch `/tmp/vcs-g1` (1927 test + coverage PASS, e2e 6/6, bench softplc 1664 scan/s) | gói nghiệm thu M1; ký là tier C |
-| P2.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| P2.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| P2.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| P2.4   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| P2.5   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| P2.6   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| P2.7   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first, cần X-003                                           |
-| P2.8   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| G2     | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M2                                                 |
+| P2.1   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #31 `348f4dd` vào `develop` 2026-11-26 03:49 +07, CI 8 successful + 2 skipped) | PR #31, nhánh `m2/p2.1-plant-foundation` (đã merge) | lint/typecheck/depcheck/test/review:cheats xanh 2026-11-26 (2121 test, 87 file; 175 test mới) + build xanh + bench softplc 1677 scan/s (parent) | xem §24; OQ-235…252 đóng |
+| P2.2   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #32 `6e5505c` vào `develop` 2026-11-26 04:59 +07, CI 8 successful + 2 skipped) | PR #32, nhánh `m2/p2.2-motor-dol` (đã merge) | lint/typecheck/depcheck/test/review:cheats xanh 2026-11-26 (2171 test, 91 file; 50 test mới) + build xanh + bench softplc 1708 scan/s (parent) | xem §25; OQ-253…266 đóng, OQ-267 mở |
+| P2.3   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #34 `aec87ef9` vào `develop` 2026-11-26 10:26 +07, CI xanh) | PR #34, nhánh `m2/p2.3-other-models` (đã merge) | test 2333/2333, golden 77 case, plant coverage 97,13% | xem §26; OQ-268…300 đóng, OQ-301/302/303 mở tier B |
+| P2.4   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #35 `0c4308f` vào `develop` 2026-11-26 17:15 +07, CI 3 successful + 2 skipped) | PR #35, nhánh `m2/p2.4-closed-loop` (đã merge) | test 2440/2440, e2e 15+1, plant 2572 ≥ 1500, vòng kín 1351 ≥ 1000 | xem §27–28; OQ-305…319, 308/318, 326 đóng; OQ-301/302/303, OQ-320…325 mở tier B |
+| P2.5   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #36 `ef853b4` vào `develop` 2026-11-26 19:03 +07, CI xanh) | PR #36, nhánh `m2/p2.5-io-import` (đã merge) | test 2563/2563, importers 99,53%, smoke 20k 1093 ms | xem §29; OQ-327…340 đóng |
+| P2.6   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #37 `ef5da92` vào `develop` 2026-11-26 20:33 +07, CI xanh) | PR #37, nhánh `m2/p2.6-address-validate` (đã merge) | test 2761/2761, importers 92,69%, smoke 20k 455 ms | xem §30; OQ-341…360 đóng |
+| P2.7   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #38 `411fd05` vào `develop` 2026-11-26 22:37 +07, CI xanh) | PR #38, nhánh `m2/p2.7-auto-suggest` (đã merge) | test 2845/2845, importers 97,21%, precision (a) 175/177, (b) 50/50, (c) 300/300 | xem §31; OQ-361…379 đóng, OQ-380 mở tier C |
+| P2.8   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #39 `1508fc5` vào `develop` 2026-11-27 02:58 +07, CI xanh) | PR #39, nhánh `m2/p2.8-ui` (đã merge) | test 2910/2910, e2e 14/14 | xem §32; OQ-382…398 đóng, R-010 chờ duyệt sau |
+| G2     | ☑ xong, ĐÃ KÝ 2026-11-30 (gói nghiệm thu docs/acceptance/M2.md — 9/9 ĐẠT; §14 #4 đo trên dữ liệu thật X-003)                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M2                                                 |
 | P3.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
 | P3.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
 | P3.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
@@ -146,14 +312,20 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✔ xong (gate xanh + đã kiểm)
 | 2026-11-24 | P0.5 — xong local: `apps/server` (`SimulationService`, `WsHub`, REST, config, `SERVER_EXTENSIONS`, `VERSION = '0.1.0'`) + `vcs serve` (exit 3/2/0) + script root `dev`/`build` (tsup). Test mới 51 (config 12, sim-service 11, ws 22, serve 6) — tổng **420/420, 31 file**. Gate xanh cả bản sao `/tmp/vcs-p05` (install thật, frozen-lockfile exit 0) lẫn bản chính: lint 0 lỗi, typecheck sạch, depcheck no violations (57/101 ở `/tmp`, 61/115 ở bản chính — lệch do cruise cả `dist/`), review:cheats SẠCH (82 file), diagnostics --check khớp (24 mã, +WS-E003). Bench guard: TagDB 4/4 PASS, orchestrator 514 972 bước/s bản chính / 507 739 `/tmp` | M0 §8.2, §12.4; STATE §12 |
 | 2026-11-24 | P0.6 đã merge PR #13 (`471a2ec`, 2026-11-24 16:48 +07, CI 8/8 xanh — xác minh qua MCP read: merged true, merged_at 2026-11-24T09:48:05Z) — `develop` hiện chứa web + e2e; nhánh plan P0.7 `m0/p0.7-docs` tách từ `d893736` (= nội dung `develop` sau merge) | PR #13 |
 | 2026-11-24 | P0.7 plan §14: 7 ADR (0001–0006 theo M0 §11 + 0007 main-guard hoãn từ P0.5 — OQ-071); bằng chứng §15.1 lấy theo A16, không sửa chữ spec (OQ-072); baseline bench là `bench/baseline.json` được commit, `results.json` vẫn gitignore (OQ-073); §15.5 đường async = `stepOnceAsync` + `SIM-E002` đã có từ P0.4 (T6), C1 là P0.8; §15.6 cần ghim giá trị hash; coverage §13 chưa bật | OQ-071, OQ-072, OQ-073; M0 §11, §13, §15 |
+| 2026-11-27 | D-003 — chủ sản phẩm quyết A: KHÔNG đưa dữ liệu thật vào công cụ AI / repo; chỉ dữ liệu ẩn danh ở `fixtures-real/` (đã .gitignore) hoặc kho riêng. Áp dụng X-003…X-008. Không đổi spec (AMENDMENTS E8 đã ghi nguyên tắc này). | OWNER-INBOX D-003; AMENDMENTS E8 |
+| 2026-11-27 | D-007 — chủ sản phẩm quyết A (mkcert): HTTPS cho LAN bằng mkcert; việc tiếp theo (riêng sau P0.9): `mkcert -install` trên máy chủ, tạo cert cho tên-máy/IP-LAN, server đọc `VCS_TLS_CERT`/`VCS_TLS_KEY` khi cấu hình, cài CA root lên từng tablet; mặc định vẫn HTTP + bind `127.0.0.1`. | OWNER-INBOX D-007; ADR-0009 |
+| 2026-11-27 | D-002 — chủ sản phẩm quyết A: giữ repo private, proprietary/UNLICENSED, tên gói `@vcs/*`; `package.json` không đổi, không thêm file LICENSE. R-002 (P0.1 làm theo mặc định A) nay được chốt chính thức. | OWNER-INBOX D-002 |
+| 2026-11-27 | D-006 — chủ sản phẩm quyết A: giữ nguyên 3 mã lỗi (U001/T001/P002); chỉ sửa 1 câu chữ M1 §16.5 cho đúng thực tế (SCR chỉ đổi tài liệu, không sửa code/parser/test). Ghi AMENDMENTS **D9**. | OWNER-INBOX D-006; AMENDMENTS D9; M1 §16.5 |
+| 2026-11-27 | D-009 — chủ sản phẩm quyết A: sửa OQ-125 theo bằng chứng TIA — `resolveDb` layout IN_OUT top-level theo kích thước tự nhiên + hiện field (đọc được như field thường); sửa M1 §3.5 + AMENDMENTS (SCR OQ-399); cập nhật test ghim slot/T005. Bảng P không đổi. | OWNER-INBOX D-009; OQ-399; M1 §3.5 |
+| 2026-11-27 | D-010 — chủ sản phẩm quyết A: probe thêm 1 FB đa kiểu trên TIA (FB_Probe: DInt/Real/LReal/Array/UDT/nhiều Bool) để chốt quy tắc căn tổng quát rồi mới viết lại §3.4/defs + golden (SCR OQ-400); hướng dẫn probe ở `docs/verify-owner-guide.md`. | OWNER-INBOX D-010; OQ-400 |
 
 ## 5. Đang chờ chủ sản phẩm
 
 Chỉ liệt kê **ID** (chi tiết ở `docs/OWNER-INBOX.md`; câu hỏi/ giả định ở `docs/open-questions.md`):
 
-- Chặn tiến độ: T-002, T-003 (nên làm sớm, quyết định khả thi M5); D-001/D-004 đã xong (D-001 rule `main` đã tạo, not enforced — free plan, chấp nhận; D-004 server Node)
+- Chặn tiến độ: T-002, T-003 (nên làm sớm, quyết định khả thi M5); D-001/D-004 đã xong (D-001 rule `main` đã tạo, not enforced — free plan, chấp nhận; D-004 server Node); D-003/D-007 đã quyết 2026-11-27 (D-003 A, D-007 A mkcert); D-002/D-006 đã quyết A 2026-11-27; D-009/D-010 đã quyết A 2026-11-27 (D-009 triển khai phase nhỏ; D-010 chờ anh probe FB_Probe); OQ-161 đã đóng 2026-11-27 (IN_OUT lồng kích thước tự nhiên, code đúng không đổi)
 - Không còn mục chặn P0.6 (OQ-062 đã quyết 2026-11-24, A19).
-- Không chặn (duyệt sau): D-002, D-003, D-005, S-001, S-002, S-003, R-001, R-002; OQ-006, OQ-007, OQ-009, OQ-010, OQ-011, OQ-012, OQ-013, OQ-014, OQ-015, OQ-016, OQ-017, OQ-018, OQ-019, OQ-020, OQ-021, OQ-022, OQ-023, OQ-024, OQ-025, OQ-026, OQ-027, OQ-028, OQ-029, OQ-030, OQ-031, OQ-033, OQ-034, OQ-035, OQ-036, OQ-037, OQ-038, OQ-039, OQ-040, OQ-041, OQ-042, OQ-043, OQ-044, OQ-045, OQ-046, OQ-047, OQ-048, OQ-049, OQ-050, OQ-051, OQ-052, OQ-053, OQ-054, OQ-057, OQ-058, OQ-059, OQ-060, OQ-061, OQ-063, OQ-064, OQ-065, OQ-066, OQ-067, OQ-068, OQ-069, OQ-070, OQ-071, OQ-072, OQ-073 (mở, xem `docs/open-questions.md`)
+- Không chặn (duyệt sau): D-005, S-001, S-002, S-003, R-001, R-002; OQ-006, OQ-007, OQ-009, OQ-010, OQ-011, OQ-012, OQ-013, OQ-014, OQ-015, OQ-016, OQ-017, OQ-018, OQ-019, OQ-020, OQ-021, OQ-022, OQ-023, OQ-024, OQ-025, OQ-026, OQ-027, OQ-028, OQ-029, OQ-030, OQ-031, OQ-033, OQ-034, OQ-035, OQ-036, OQ-037, OQ-038, OQ-039, OQ-040, OQ-041, OQ-042, OQ-043, OQ-044, OQ-045, OQ-046, OQ-047, OQ-048, OQ-049, OQ-050, OQ-051, OQ-052, OQ-053, OQ-054, OQ-057, OQ-058, OQ-059, OQ-060, OQ-061, OQ-063, OQ-064, OQ-065, OQ-066, OQ-067, OQ-068, OQ-069, OQ-070, OQ-071, OQ-072, OQ-073 (mở, xem `docs/open-questions.md`)
 
 ## 6. Dữ liệu/môi trường cần có (🔑) và tình trạng
 
@@ -174,7 +346,7 @@ Chỉ liệt kê **ID** (chi tiết ở `docs/OWNER-INBOX.md`; câu hỏi/ giả
 | ------------------------------------------------------------- | --- | --------------------------------------------------------------------------- | ------------------------- |
 | Soft-PLC tự viết không tương đương PLC thật                   | C   | Chỉ conformance trên PLCSIM (M5 §10, ≥10/14 thí nghiệm) mới chứng minh được | AI + chủ sản phẩm (T-002) |
 | Chưa có dữ liệu thật nào (X-001…X-008)                        | C   | Fixture tổng hợp trước; dữ liệu thật ẩn danh khi có                         | Chủ sản phẩm              |
-| Môi trường Windows chưa được chứng minh (S6)                  | B/C | Chạy S6 sớm (T-001); VM này không có pnpm/.NET                              | Chủ sản phẩm (T-001)      |
+| Môi trường Windows đã chứng minh một phần (S6, T-001 xong 2026-11-24: `pnpm test` 439/439) — còn thiếu e2e + .NET/Playwright trên máy thật | B/C | Gộp vào gate Windows M1 (verify-owner-guide §4) khi anh chạy | Chủ sản phẩm      |
 | Hiệu năng OPC UA 2.000 monitored item @100 ms chưa có số liệu | B   | Bench S4 trước P4.4; không đạt → push (ADR)                                 | AI                        |
 | Scope creep + sai im lặng                                     | A   | Gate + review:cheats + reviewer độc lập mỗi PR                              | AI                        |
 
@@ -184,7 +356,7 @@ Chỉ liệt kê **ID** (chi tiết ở `docs/OWNER-INBOX.md`; câu hỏi/ giả
 | --------- | --------------------- | ------- | -------- | ------- |
 | M0        | docs/acceptance/M0.md | 2026-11-24 | Tiến | 12/12 §15 ĐẠT (G0, PR #15 `b7e764e`); probe bổ sung 3/3 PASS; Windows: demo OK, hash trùng, `pnpm test` 439/439 sau fix OQ-074 (PR #16 `cda44d3`); D-001 rule `main` đã tạo (not enforced — free plan, chấp nhận), D-004 server Node (A) |
 | M1        | docs/acceptance/M1.md | 2026-11-25 | Tiến | 9/9 §16 ĐẠT (G1, PR #27 `85ab770`); probe bổ sung 4/4 PASS (demo A–D 24/24, 5 lỗi vị trí chính xác, STRING→U001/POINTER→T001, snapshot/restore giống hệt); §16.5 và OQ-161 chưa quyết — giữ mặc định hiện tại, quyết sau (OQ-161 trước M2 nếu chạm FB lồng có IN_OUT); hướng dẫn kiểm chứng: `docs/verify-owner-guide.md` |
-| M2        | docs/acceptance/M2.md |         |          |         |
+| M2        | docs/acceptance/M2.md | 2026-11-30 | Tiến | 9/9 §14 ĐẠT (G2, PR #43 `6ae8775` + X-003 đo 199/199 trên file signal_list_v2.xlsx, nhánh m2/g2-x003-measure `a99d2dc`); R-010 đã duyệt (chấp nhận); §14 #4 đo trên dữ liệu thật, không còn UNVERIFIED; còn mở (không chặn ký): probe FB_Probe (D-010), VERIFY §14, T-002/T-003 |
 | M3        | docs/acceptance/M3.md |         |          |         |
 | M4        | docs/acceptance/M4.md |         |          |         |
 | M5        | docs/acceptance/M5.md |         |          |         |
@@ -3042,3 +3214,3732 @@ sau mỗi bước; baseline 127 scan/s, heap PASS):**
 - **Rủi ro còn lại:** bench đo trên VM share 1.5 CPU — số tuyệt đối dao động
   theo tải (1652 vs 1660 giữa 2 lần chạy); biên 66% đủ lớn. CI bench job
   là manual/nightly (skipped ở PR) nên gate bench là local.
+
+## 23. P0.9 — PWA shell + ADR HTTPS cho LAN (plan, 2026-11-25)
+
+**Prompt P0.9 (nguyên văn):** "Làm P0.9 theo AGENTS.md §9. Đọc: … → docs/skills/SKILL-ui-pwa-hmi.md §9 (PWA) + M0 §8.2–8.3. Nhiệm vụ: PWA tối thiểu cho apps/web: manifest, service worker (precache tài nguyên tĩnh; KHÔNG cache /api và WebSocket), trang offline, thông báo bản cập nhật, chế độ kiosk (?kiosk=1, Fullscreen, Wake Lock có kiểm tính khả dụng). Ghi ADR về HTTPS cho truy cập LAN (service worker chỉ chạy trên HTTPS/localhost) — đề xuất phương án (mkcert/reverse proxy) vào OWNER-INBOX mục D, KHÔNG tự đổi bind mặc định. Gate: Playwright: manifest hợp lệ, service worker đăng ký trên localhost, offline fallback hiện khi server tắt, /api không bị cache."
+
+**Tóm tắt hiểu biết (7 dòng):** (1) P0.9 là prompt tùy chọn ngoài M0–M5 (skill UI §9): PWA tối thiểu cho `apps/web` — cài đặt như ứng dụng, kiosk cho tablet witness, trang offline — nhưng **không** phải chạy mô phỏng offline (mô phỏng chạy trên server Node, A10/E6). (2) Hiện trạng web: React 19 + Vite 8.3.7 + Tailwind 4 + Monaco 0.57.0, **chưa có** manifest/SW/kiosk (grep `kiosk|serviceWorker|manifest` trong `apps/web/src` + `apps/server/src`: 0 kết quả); `index.html` chỉ có viewport + title. (3) Server phục vụ `apps/web/dist` qua `@fastify/static` (prefix `/`, không header cache riêng, **không** SPA fallback — OQ-057) — SW/manifest/offline.html nằm trong dist là phục vụ được, nhưng cần header `no-cache` riêng cho `sw.js` + manifest (OQ-223). (4) SW chỉ sống trên secure context: `localhost` OK, `http://192.168.x.x` KHÔNG — quyết HTTPS cho LAN là việc của owner (D-007), P0.9 chỉ viết ADR đề xuất, không đổi bind, không thêm TLS vào server. (5) Cập nhật: banner "Có bản mới — tải lại", **không** tự reload giữa lúc đang chạy/chỉnh sửa (skill §9). (6) Kiosk `?kiosk=1`: Fullscreen cần user gesture, Wake Lock xin lại khi tab hiện lại, chặn pull-to-refresh/zoom ngoài ý muốn. (7) Gate P0.9 = Playwright E7 (manifest, SW đăng ký, offline fallback, /api không cache) + full gate hiện có giữ xanh.
+
+**Đọc:** PROMPTS P0.9 (dòng 192); skill UI §9 (toàn bộ) + §10 (lỗi hay gặp: "cache nhầm `/api`", "PWA trên HTTP LAN không chạy") + §11 checklist PWA; M0 §8.2 (server: bind 127.0.0.1, `--host 0.0.0.0` in cảnh báo; static `@fastify/static` fallback `index.html`) + §8.3 (web: khung, Sim bar, Tags, Zustand, WS tự nối lại, i18n vi/en, a11y); AMENDMENTS A10/E6 (server Node, không Worker), D6 (mã diagnostic — P0.9 không thêm mã mới), D8 (file sinh tay); STATE §13 (P0.6: web unit test pure logic node, không jsdom; e2e workers: 1, webServer `vcs serve examples/hello-tags` port 4170) + §22 (P1.7: Monaco worker qua `?worker`; depcheck loại `/dist/`); `apps/web/vite.config.ts` (proxy /api + /ws → 127.0.0.1:4170, build ra dist); `apps/server/src/server.ts:112` (fastifyStatic, không setHeaders); `apps/web/src/App.tsx` (`wsUrl()` đã chọn `wss:` khi `https:` — WSS không cần sửa code khi lên HTTPS); `apps/web/src/main.tsx` (StrictMode — đăng ký SW phải idempotent); OWNER-INBOX D-005 (đã quyết B: làm P0.9 ngay; ADR đề xuất phương án, không đổi bind).
+
+**Phát hiện quan trọng (quyết định thiết kế):**
+1. **Plugin: `vite-plugin-pwa@2.0.0` (generateSW, Workbox 7.4.1)** — đã kiểm bằng `npm view`: bản 2.0.0 phát hành **2026-10-03** (53 ngày tuổi, thỏa quy tắc ≥ 14 ngày); peer `vite ^3–^8` khớp Vite 8.3.7; là **devDependency build-time** (SW sinh ra ở `vite build`, không phải runtime dep của app) nên không cần ADR riêng cho plugin (tiền lệ P0.5 tsup; khác P1.7 Monaco là dep runtime lớn → ADR-0008). Ghim chính xác `2.0.0`, lockfile. Phương án SW viết tay bị loại: phải tự sinh precache manifest theo hash build + tự quản lifecycle — đúng việc plugin đã làm, viết tay là phát minh lại Workbox.
+2. **Navigation fallback = trang offline riêng, không fallback về shell đã cache (OQ-219).** Shell không server là app nửa chết (tags rỗng, nút sim chết, WS reconnect chạy vô ích); `offline.html` nói rõ "không kết nối được server" + nút "Thử lại" mới là trạng thái thật. Workbox: navigation `NetworkFirst` → fallback `createHandlerBoundToURL('/offline.html')`.
+3. **`/api` và `/ws` không bao giờ qua cache (OQ-220).** Workbox chỉ cache GET theo rule mình khai; runtimeCaching = `networkOnly` cho `/api/*`; `/ws` là upgrade WebSocket, không phải fetch event nên SW không chạm được — ghi rõ trong semantics để không ai "sửa" sau này. POST/PUT không cache (Workbox mặc định GET-only).
+4. **Server phải set header cho `sw.js` + manifest (OQ-223).** `@fastify/static` mặc định không set `Cache-Control`; SW/manifest bị HTTP cache giữ sẽ làm cập nhật chậm/mất. Sửa nhỏ ở `server.ts` (`setHeaders` khi path là `/sw.js` hoặc `/manifest.webmanifest` → `no-cache`); asset khác giữ mặc định. Đây là thay đổi server duy nhất của P0.9.
+5. **Icon không cần dep mới (OQ-224).** Nguồn SVG vẽ tay `apps/web/public/icons/icon.svg`; PNG 192/512 + maskable 512 + apple-touch-icon 180 sinh bằng script `scripts/gen-pwa-icons.mjs` dùng Playwright chromium screenshot (`@playwright/test` đã có ở root, không thêm dep); PNG commit vào repo, script ghi cách sinh lại.
+6. **Kiosk là lớp phủ UI, không phải trang riêng.** `?kiosk=1` đọc ở `main.tsx` → store slice `pwa.kiosk`; App ẩn header controls + tab PLC Workspace (chỉ xem Tags + Sim bar + diagnostics — OQ-226); Fullscreen/Wake Lock là hàm trong `pwa.ts`, gọi từ nút bấm (không tự chạy khi load — trình duyệt chặn + gây bất ngờ). Thoát kiosk = nút bấm, không khóa hẳn.
+
+**Phạm vi:**
+- Mới: `apps/web/public/manifest.webmanifest` + `apps/web/public/icons/*` (SVG nguồn + PNG sinh) + `apps/web/public/offline.html` (tĩnh, song ngữ — OQ-232); `apps/web/src/pwa.ts` (đăng ký SW qua `virtual:pwa-register`, state cập nhật, helper kiosk/fullscreen/wake-lock, hàm thuần để unit test); `apps/web/vite.config.ts` (+ plugin `VitePWA`); `apps/web/package.json` (+ `vite-plugin-pwa@2.0.0` devDep); `apps/web/index.html` (link manifest, `theme-color`, `apple-touch-icon`); `apps/web/src/main.tsx` (đăng ký SW + đọc `?kiosk=1`); `apps/web/src/App.tsx` + `apps/web/src/store.ts` (slice `pwa`: `updateAvailable`, `kiosk`, `wakeLockSupported/held`; banner cập nhật + kiosk bar); `apps/web/src/i18n/{vi,en}.ts` (key `pwa.*`, `kiosk.*`); `apps/server/src/server.ts` (header `no-cache` cho `sw.js` + manifest — OQ-223); `scripts/gen-pwa-icons.mjs`; `apps/web/e2e/e7.spec.ts` (E7 — xem Test target); `docs/adr/0009-https-lan.md` (ADR HTTPS cho LAN — xem dưới); `docs/semantics.md` §19 (mới); `docs/verify-owner-guide.md` thêm mục kiểm tay kiosk trên tablet thật (xem Rủi ro 3).
+- Tái dùng (không viết lại): WS client + reconnect + banner `lastError` (P0.6 — trạng thái mất kết nối đã có; offline là tầng SW, không sửa WS); `wsUrl()` (đã chọn `wss:` khi `https:`); i18n vi/en; e2e helpers (`gotoTags`, `resetSim`); `scripts/ensure-web-dist.mjs` (E7 chạy trên dist đã build như E1–E6); `test:e2e` (không đổi script).
+- KHÔNG thuộc phạm vi: TLS trong server / đổi bind mặc định (D-005, D-007 quyết sau); push notification, background sync (skill §9: chưa có yêu cầu); SW ở `vite dev` (OQ-231); PWA cho `examples/` khác ngoài web chính; sửa E1–E6; sửa M0 §8.2–8.3 (P0.9 ngoài spec, không sửa spec); ADR khác ngoài 0009; `docs/facts/` mới; thay icon "đẹp" (cosmetic, thay sau).
+
+**Thiết kế (7 điểm):**
+1. **Manifest** (`public/manifest.webmanifest`, OQ-225): `name` "Virtual Commissioning Studio", `short_name` "VCS", `start_url` "/", `scope` "/", `display` "standalone", `lang` "vi" (cố định), `theme_color` "#111827" (khớp header dark `dark:bg-gray-900` ở App.tsx:113), `background_color` "#ffffff", icons 192/512 `any` + 512 `maskable`. `index.html` thêm `<link rel="manifest">` + `<meta name="theme-color">` + `<link rel="apple-touch-icon">`.
+2. **Service worker** (`vite.config.ts` → `VitePWA({ registerType: 'prompt', injectRegister: false, workbox: {...} })`, OQ-218/220/221): `globPatterns` toàn bộ dist assets; `maximumFileSizeToCacheInBytes: 5 MB` (mặc định Workbox 2 MB sẽ bỏ qua chunk Monaco lớn — build phải warn nếu file bị bỏ qua, ghi tổng precache vào log build); `runtimeCaching: [{ urlPattern: /^\/api\//, handler: 'NetworkOnly' }]`; `navigateFallback: '/offline.html'` (navigation NetworkFirst — OQ-219); `cleanupOutdatedCaches: true`; `skipWaiting: false`, `clientsClaim: false` (prompt model — OQ-222). Đăng ký ở `main.tsx` qua `registerSW` từ `virtual:pwa-register` (OQ-233: kiểm depcheck xanh; module ảo không thuộc rule `web-deps`).
+3. **Cập nhật** (OQ-222): SW mới → `onNeedRefresh` → store `updateAvailable = true` → banner "Có bản mới — tải lại" (i18n, có `data-testid="pwa-update-banner"` + nút `pwa-update-reload`); **không** tự reload. Bấm tải lại: nếu editor PLC đang dirty → hộp xác nhận ("Còn thay đổi chưa lưu — tải lại sẽ mất?"); sim đang RUNNING vẫn cho reload (state ở server, reload chỉ subscribe lại). `updateSW(true)` rồi `location.reload()` do plugin lo.
+4. **Trang offline** (`public/offline.html`, OQ-232): file tĩnh, không JS ngoài nút "Thử lại" (`location.reload()`), song ngữ vi (chính) + en (phụ), precache; không dùng i18n runtime. Hiển thị khi: SW đã đăng ký + server tắt + reload/điều hướng (navigation fallback).
+5. **Kiosk** (`pwa.ts` + App/store, OQ-226…229): `?kiosk=1` → `pwa.kiosk = true` (đọc 1 lần ở khởi động; đổi param cần reload — ghi rõ). Layout kiosk: ẩn nút đổi ngôn ngữ/dark mode + tab PLC Workspace; giữ tên project, badge kết nối, Sim bar, Tags, Diagnostics; kiosk bar có nút "Toàn màn hình" + "Thoát kiosk" + ghi chú Wake Lock khi không hỗ trợ. Fullscreen: `document.documentElement.requestFullscreen()` chỉ từ nút bấm, fail → bắt lỗi, kiosk chạy tiếp không fullscreen. Wake Lock: `navigator.wakeLock?.request('screen')` khi vào kiosk, xin lại ở `visibilitychange` → visible, release khi thoát; không hỗ trợ → ghi chú 1 dòng trong kiosk bar. Chống vuốt/zoom: CSS kiosk `overscroll-behavior: none` + `touch-action: manipulation` trên root; viewport `maximum-scale=1, user-scalable=no` **chỉ** khi kiosk (đổi meta động), chế độ thường giữ zoom (a11y P0.6).
+6. **Server header** (OQ-223): `fastifyStatic` thêm `setHeaders`: path `/sw.js` hoặc `/manifest.webmanifest` → `Cache-Control: no-cache`; còn lại mặc định. Không chạm route `/api` hay WS. Test: E7 đọc header response của `/sw.js`.
+7. **ADR-0009 HTTPS cho LAN** (xem bảng dưới — nội dung đầy đủ để triển khai chỉ việc chuyển thành file `docs/adr/0009-https-lan.md`): vấn đề là SW chỉ chạy trên secure context; `vcs serve` mặc định bind `127.0.0.1` → localhost OK; tablet FAT qua `http://192.168.x.x` → không secure → SW không đăng ký, không cài PWA. **Không** đổi bind, **không** thêm TLS vào server trong P0.9. Quyết định chọn phương án là **D-007 (owner)**.
+
+**Bảng A — ADR-0009: phương án HTTPS cho LAN (để triển khai viết thành file ADR):**
+
+| Phương án | Cách làm | Ưu | Nhược | Ghi chú |
+|---|---|---|---|---|
+| **A — mkcert (đề xuất)** | `mkcert -install` 1 lần trên máy chủ (tạo CA nội bộ tin cậy local) + `mkcert <tên-máy/IP-LAN>` tạo cert; server dùng cert qua TLS (cần thêm TLS vào Fastify — việc riêng sau khi D-007 quyết, không trong P0.9); cài CA root mkcert lên từng tablet (1 lần/tablet) | 1 lệnh, không thêm service chạy thường trực; cert tin cậy nội bộ, trình duyệt không cảnh báo sau khi cài CA | CA phải cài tay trên mỗi tablet; cert có hạn, cần gia hạn theo chu kỳ mkcert; cần cấu hình TLS ở server (chưa có) | `wsUrl()` đã chọn `wss:` khi `https:` nên WS theo tự động, không sửa code web |
+| B — Reverse proxy TLS (Caddy/nginx) | Proxy đứng trước server, terminate TLS bằng cert nội bộ/self-signed (trust trên tablet) hoặc cert từ CA nội bộ sẵn có; passthrough `wss://` | Không sửa code server; tách bạch TLS khỏi app | Thêm 1 service cần vận hành + cấu hình proxy (đặc biệt passthrough WebSocket) | Cân nhắc nếu đã có hạ tầng proxy |
+| C — Chỉ localhost (không LAN PWA) | Không làm gì: tablet dùng trình duyệt thường qua http, không cài PWA, không SW; witness xem qua máy chủ hoặc remote desktop | Không việc thêm | Mất offline/update/kiosk trên tablet | Phương án dự phòng nếu A/B đều không muốn làm |
+
+**Bảng B — SW xử lý từng loại request (tính tay từ thiết kế điểm 2, dùng làm kỳ vọng test):**
+
+| Request | SW làm gì | Vì sao |
+|---|---|---|
+| GET `/` (navigation, server chạy) | NetworkFirst → trả `index.html` mới từ server | Luôn lấy shell mới nhất khi có mạng |
+| GET `/` (navigation, server tắt) | Network fail → trả precached `/offline.html` | Trạng thái thật là offline, không đưa app nửa chết |
+| GET `/assets/*`, `/manifest.webmanifest`, `/icons/*` (đã precache) | Trả từ precache | Tài nguyên tĩnh có hash, không đổi theo bản |
+| GET `/sw.js` | Trình duyệt tự fetch với `no-cache` (header server OQ-223); không nằm trong precache | SW mới phải được kiểm tra mỗi lần load |
+| GET `/api/*` | NetworkOnly — không đọc/không ghi cache | Dữ liệu live; cache là sai (lỗi hay gặp skill §10) |
+| `/ws` (WebSocket upgrade) | SW không chạm (không phải fetch event) | WS không đi qua Cache Storage |
+| POST/PUT bất kỳ | Không cache (Workbox mặc định chỉ GET) | Ghi không được cache |
+
+**Bảng C — Ma trận kiosk theo khả năng thiết bị (tính tay, dùng làm kỳ vọng test + kiểm tay):**
+
+| Khả năng | Có | Không có |
+|---|---|---|
+| Fullscreen API | Kiosk toàn màn hình | Kiosk vẫn chạy trong cửa sổ trình duyệt, ghi chú trong kiosk bar |
+| Wake Lock | Màn hình thức trong kiosk | Ghi chú "thiết bị không hỗ trợ Wake Lock", màn hình tắt theo hệ thống |
+| Secure context (localhost) | PWA đầy đủ (SW + cài đặt) | http LAN → không SW/không cài được, cần D-007 |
+| `?kiosk=1` | Layout kiosk | Layout thường |
+
+**Dependencies mới:**
+- `apps/web`: **`vite-plugin-pwa@2.0.0`** (devDependency, build-time; đã kiểm `npm view`: 2.0.0 phát hành 2026-10-03, 53 ngày tuổi — thỏa ≥ 14 ngày; peer `vite ^3–^8` khớp 8.3.7, `workbox-build`/`workbox-window ^7.4.1` đi kèm). Ghim chính xác; lockfile thêm importer + workbox. Không dep runtime mới cho app (Workbox runtime chỉ nằm trong `sw.js` sinh ra, không import vào bundle). Không ADR riêng cho plugin (devDep build-time, tiền lệ tsup P0.5; khác Monaco runtime → ADR-0008).
+- Không dep mới cho server (chỉ `setHeaders`, API sẵn của `@fastify/static`), không dep mới cho icon (script dùng `@playwright/test` đã có).
+- Lockfile: chỉ thêm importer `vite-plugin-pwa` + `workbox-*` ở `apps/web`; `pnpm-lock.yaml` sinh bằng `pnpm install` thật trong `/tmp` rồi chép về (tiền lệ OQ-007 — không `pnpm add` tại chỗ trong `~/workspace/vcs`).
+
+**Test target (≥ 17 mới, tổng ≥ 1944):**
+
+| Nhóm | File | Số lượng |
+|---|---|---|
+| web unit (12) | `apps/web/src/pwa.test.ts` (mới) | `parseKioskParam` (?kiosk=1/0/thiếu/sai → true/false); `isCacheableRequest` (bảng B: /api → false, /ws → false, POST → false, /assets → true, / → navigation); `shouldShowUpdateBanner` (waiting + !dirty → true; dirty → confirm); `wakeLockAvailable` (navigator-like giả); `offlinePage` content check (chuỗi vi/en có mặt); manifest object validate (field bắt buộc, icon đủ size) |
+| e2e E7 (5) | `apps/web/e2e/e7.spec.ts` (mới) | E7.1 manifest hợp lệ (fetch `/manifest.webmanifest`: name/short_name/start_url/display/icons + từng icon 200); E7.2 SW đăng ký trên localhost (`navigator.serviceWorker.ready` + `registration.active` sau `gotoTags`); E7.3 offline fallback (load app → SW active → `context.setOffline(true)` → reload → trang offline hiện, có nút "Thử lại"); E7.4 `/api` không bị cache (offline → `fetch('/api/health')` phải lỗi, không trả từ cache); E7.5 header `/sw.js` có `Cache-Control: no-cache` |
+| e2e update (1, opt-in) | `apps/web/e2e/e7.spec.ts` (cùng file, skip mặc định) | E7.6 banner cập nhật: chỉ chạy khi `VCS_RUN_PWA_UPDATE=1` (tiền lệ perf-scroll — OQ-230): sửa comment trong source → `vite build` → `registration.update()` → banner "Có bản mới" hiện; cleanup try/finally (`git checkout` file + build lại). Implementer chạy tay với flag trước merge, dán kết quả |
+| hồi quy | E1–E6 (cũ) | Phải xanh nguyên — SW không được phục vụ shell cũ làm sai E1–E6 (Playwright dùng profile mới mỗi lần chạy nên không dính SW cũ; ghi rõ nếu E1–E6 đỏ sau khi thêm SW thì lỗi ở SW, không sửa kỳ vọng cũ) |
+
+Tổng bảng = 12 + 5 + 1 = **18 test mới** (tổng ≥ 1945). Coverage: web không có ngưỡng coverage (tiền lệ P0.6); `pwa.ts` hàm thuần phải có test cho mọi nhánh (không `any`, không chuỗi cứng — qua i18n). Thứ tự triển khai đề xuất: manifest + icons + offline.html → vite config + SW đăng ký → server header → banner cập nhật → kiosk → E7 (E7.1–E7.5 trước, E7.6 chạy tay cuối) → ADR-0009 + semantics §19.
+
+**Mơ hồ (phân loại):** **Tier A (tự quyết):** vị trí file theo M0 §8.2–8.3 + dep graph (mọi thứ PWA ở `apps/web`, trừ header ở `apps/server/src/server.ts`); `vite-plugin-pwa@2.0.0` generateSW (đã kiểm ngày phát hành, devDep, không ADR riêng); icon SVG vẽ tay + PNG sinh bằng Playwright (không dep mới); thứ tự triển khai trên; offline page không dùng i18n runtime; `start_url` "/" (không kiosk). **Tier B (mặc định + ghi OQ + R-005):** OQ-218 (plugin generateSW vs SW viết tay); OQ-219 (navigation fallback → offline.html riêng, không về shell cache); OQ-220 (NetworkOnly cho /api, /ws không chạm, POST không cache); OQ-221 (precache toàn dist, `maximumFileSizeToCacheInBytes` 5 MB, đo tổng precache ở build); OQ-222 (prompt update, không tự reload; dirty editor → confirm; RUNNING vẫn cho reload); OQ-223 (header `no-cache` cho sw.js + manifest); OQ-224 (icon SVG nguồn + PNG sinh bằng script Playwright); OQ-225 (manifest: name/short_name/display/lang vi cố định/theme #111827); OQ-226 (kiosk ẩn header controls + tab PLC Workspace); OQ-227 (Fullscreen chỉ từ nút bấm, fail thì chạy tiếp); OQ-228 (Wake Lock xin lại khi visible, không hỗ trợ thì ghi chú); OQ-229 (chặn pull-to-refresh/zoom: CSS kiosk + viewport maximum-scale chỉ khi kiosk); OQ-230 (E7.6 update chỉ chạy với `VCS_RUN_PWA_UPDATE=1`); OQ-231 (không bật SW ở `vite dev`); OQ-232 (offline.html tĩnh song ngữ); OQ-233 (`virtual:pwa-register` kiểm depcheck xanh). **Tier C (không có mục chặn P0.9):** D-007 (chọn phương án HTTPS cho LAN: A mkcert / B reverse proxy / C chỉ localhost) — là quyết định của owner, nhưng **không chặn** P0.9 vì PWA chạy đủ trên localhost; ADR-0009 chỉ đề xuất, không quyết. Không đổi bind mặc định (D-005), không thêm TLS vào server, không hạ ngưỡng, không thêm dep runtime lớn. Nếu khi triển khai phát hiện `vite-plugin-pwa` 2.0.0 không tương thích Vite 8.3.7 (dù peer khai ^8) → dừng, báo + đề xuất (không tự hạ Vite hay đổi plugin). **Triển khai liên tục (chủ sản phẩm 2026-11-25 12:11 +07):** plan không có tier C chặn → sau plan, triển khai → tự kiểm gate → PR → merge, không dừng chờ.
+
+**Rủi ro top-3:**
+1. **SW phục vụ shell cũ** (sau deploy user thấy bản cũ; E1–E6 sai vì cache). Giảm: prompt-update (không auto), SW update check mỗi lần load, e2e profile mới mỗi lần chạy. Nếu E1–E6 đỏ sau khi thêm SW → lỗi ở SW, không sửa kỳ vọng cũ.
+2. **Precache bỏ qua chunk Monaco lớn** (Workbox mặc định 2 MB/file) → offline thiếu editor. Giảm: `maximumFileSizeToCacheInBytes` 5 MB + build warn nếu file bị bỏ qua + đo tổng precache. Lưu ý: editor offline không phải yêu cầu (không server thì không mô phỏng được) — chỉ shell + offline page mới bắt buộc.
+3. **Kiosk trên tablet thật chưa kiểm được ở P0.9** (gate chỉ có Chromium desktop qua Playwright; iPad/Android: Fullscreen API, Wake Lock, cài PWA hành vi khác nhau theo hãng — SUY ĐOÁN, chưa có mẫu thật). Giảm: ghi rõ trong `docs/semantics.md` §19 là UNVERIFIED + thêm mục kiểm tay vào `docs/verify-owner-guide.md` ở triển khai (mở app trên tablet thật với `?kiosk=1`, kiểm fullscreen/wake lock/cài đặt); không chặn merge P0.9.
+
+**Kết quả triển khai (2026-11-26):** 1 commit feat (sau plan `66607f9`). **19 test
+mới (18 unit `pwa.test.ts` + E7.6 opt-in), tổng 1946/1946 (77 files)** — vượt
+mục tiêu ≥ 18/≥ 1945 (plan tính 12 unit, thực tế 19: parseKioskParam 4,
+classifyRequest 7, banner/confirm 4, wakeLock 2, offline 1, manifest 1).
+E2E: **E1–E7.5 11/11 xanh** (E7.6 skip mặc định) + **E7.6 xanh thủ công với
+`VCS_RUN_PWA_UPDATE=1`** (24.2s). Gate trên bản copy sạch (real install):
+lint 0, typecheck 0, depcheck 0 (126 modules), test 1946/1946, review:cheats
+SẠCH, diagnostics --check khớp (51 codes), build OK (precache 107 entries,
+13.9 MiB), bench PASS (TagDB 51.1M ops/s; orchestrator 520,108 steps/s;
+softplc 1,684 scan/s ≥ 1000; heap +0.22 MB).
+
+**Lệch plan (ghi OQ-234 + cập nhật OQ-221/230/218):**
+1. **OQ-218 — generateSW → injectManifest (OQ-234 mới).** `generateSW` +
+   `navigateFallback` không làm được bảng B: Workbox `navigateFallback`
+   đăng ký NavigationRoute trả precached fallback cho MỌI navigation, không
+   bao giờ chạm network (đọc `workbox-build@7.4.1` templates/sw-template.js
+   + docs vite-pwa injectManifest). Với `navigateFallback: '/offline.html'`,
+   navigation lúc online sẽ trả offline.html thay vì index.html mới — trái
+   bảng B. Đổi sang **injectManifest** (cùng plugin 2.0.0, plugin vẫn sinh
+   precache manifest; chỉ routing viết tay trong `src/sw.ts`): NavigationRoute
+   NetworkOnly + `setCatchHandler` → precached `/offline.html`;
+   `precacheAndRoute(manifest, { directoryIndex: '' })` (chuỗi rỗng = tắt
+   map "/" → "/index.html"; type workbox chỉ nhận string, `null` không qua
+   typecheck nhưng runtime cần falsy). Cùng plugin, cùng gate, cùng file —
+   sửa cơ chế, không phải tier C.
+2. **OQ-221 — `maximumFileSizeToCacheInBytes` 5 MB → 8 MiB.** Build đầu lỗi
+   ở hook PWA: chunk `ts.worker` của Monaco 6,927,783 bytes (> 5 MB);
+   vite-plugin-pwa 2.0.0 biến asset quá giới hạn thành **lỗi build** (không
+   chỉ warn). Đặt 8 MiB, có comment ghi số đo.
+3. **`workbox-window@7.4.1` thêm làm devDep trực tiếp của `@vcs/web`.**
+   Build 2 lỗi Rolldown: không resolve được `workbox-window` từ
+   `virtual:pwa-register` (pnpm strict node_modules không expose dep của
+   plugin cho app). Guide React của vite-plugin-pwa yêu cầu dep này.
+4. **`pwa.ts` helper tên `classifyRequest`** (trả 3 giá trị
+   `'precache' | 'navigation' | 'network-only'`) thay cho `isCacheableRequest`
+   của plan — `/` cần kết quả thứ ba 'navigation'.
+5. **`shouldShowUpdateBanner(waiting)` + `reloadNeedsConfirm(dirty)` tách
+   riêng** thay cho 1 hàm 2 tham số (banner hiện khi có update chờ; dirty
+   chỉ đổi hành động reload).
+6. **Đăng ký SW tách:** `pwa.ts` thuần (test node) vs `pwa-register.ts`
+   (import `virtual:pwa-register`, chỉ browser, chỉ main.tsx import) — plan
+   đặt đăng ký trong pwa.ts sẽ làm vỡ unit test node.
+7. **Thoát kiosk xóa `?kiosk=1` khỏi URL** (replaceState) để reload sau không
+   tự vào lại kiosk.
+8. **E7.6 probe đổi từ comment sang câu lệnh thật.** Comment trong source bị
+   Vite production build strip → bundle không đổi hash → SW không thấy bản
+   mới → banner không hiện (E7.6 đỏ lần đầu, 41.7s). Probe mới gán
+   `window.__e76probe = 1` (side effect, minifier giữ lại); finally khôi
+   phục source nguyên văn + build lại (đã kiểm: App.tsx giống hệt cây live,
+   dist về đúng hash bundle gốc).
+9. **`server.ts` setHeaders dùng `reply.header(...)`** (FastifyReply), không
+   phải `res.setHeader(...)` — type `@fastify/static@10` là FastifyReply;
+   lint + typecheck bắt, đã sửa.
+10. **`sw.ts` catch handler dùng `request` riêng** (RouteHandlerCallbackOptions
+    có `request` ngang hàng `event`, không nằm trong `event`); `getCacheKeyForURL`
+    là đồng bộ (`string | undefined`), không `await`.
+11. **Test `classifyRequest(':::', ...)` sai kỳ vọng:** `':::'` parse được
+    (pathname `/:::`) nên implementation trả 'precache' là đúng; test sửa
+    sang URL tuyệt đối sai cú pháp `'http://[::1'` (ném thật) — lỗi test-code,
+    không sửa kỳ vọng để cho xanh.
+12. **E7.6 skip vào allow-list** `scripts/check-cheats.allow.json`
+    (`test-skip`, max 1, lý do OQ-230) — cơ chế allow-list của gate
+    (AGENTS §6), không nới rule.
+13. **Sự cố dist cũ (bug quy trình, không phải code P0.9):** e2e lần đầu đỏ
+    4 test (E6, E7.2–E7.4) — nguyên nhân: cây live còn `apps/web/dist/` từ
+    thời M1 (pre-P1.7, 2026-11-24 23:50, gitignored) và rsync live→/tmp
+    (không --delete) đã chép đè `index.html` cũ lên bản build mới trong bản
+    copy gate → app phục vụ là bundle pre-P1.7 (không có PLC Workspace, không
+    có code đăng ký SW); `ensure-web-dist.mjs` chỉ build khi thiếu index.html
+    nên không phát hiện. Sửa: xóa `apps/*/dist` khỏi cây live (build output,
+    gitignored), build lại mới trong bản copy gate → e2e 11/11 xanh. Bài học:
+    rsync về sau loại trừ cả `dist` (đã thêm vào lệnh rsync); không giữ dist
+    trong cây live.
+
+**OQ-218…233 đóng (applied); OQ-234 mới (tier B, applied). OQ-161, D-006,
+D-007 vẫn mở (không chặn P0.9).** ADR-0009 đã viết (đề xuất A mkcert, chưa
+quyết); `docs/semantics.md` §19 mới (kiosk tablet thật = UNVERIFIED);
+`docs/verify-owner-guide.md` thêm mục P0.9 (kiosk tablet + D-007).
+
+## 24. P2.1 — Nền plant: schemas, rng, adapter, source, FaultManager, PlantEngine, EventLog (plan, 2026-11-26)
+
+**M2 gồm (PROMPTS.md, thứ tự):** P2.1 nền plant (§3–6) → P2.2 `motor_dol` (§7.1) → P2.3 các model còn lại (§7.2–7.8) → P2.4 vòng kín + CLI `plant run` (§5.1, 11.4) → P2.5 đọc CSV/XLSX + mapping (§8.1–8.4) → P2.6 địa chỉ + validate + diff/commit (§8.5–8.8) → P2.7 auto-suggest (§9, cần X-003) → P2.8 UI import wizard + Plant Designer (§10) → G2 gói nghiệm thu M2 (§14). **X-003 (I/O list thật) KHÔNG chặn P2.1** — P2.1 chỉ dùng model giả + tag tổng hợp; X-003 chỉ chặn P2.7 (đã có sẵn trong OWNER-INBOX §3, không tạo mục mới). OQ-161/D-006 không chạm P2.1 (không có FB lồng IN_OUT).
+
+**Phạm vi (M2 §3–6 + PROMPTS P2.1):** schemas `equipment/naming/profile/fault` (zod); `rng` (mulberry32); `delay` + helper lag/rate-limit/hysteresis/on-off-delay; `adapter` scaling (M2 §3.2); `source` (manual/const/ramp/sine/link + topo); `FaultManager` (equipment + signal fault); `PlantEngine` (step tất định, snapshot/restore); `EventLog`. Cấm `Math.random`/`Date.now`/`performance.now`/`new Date()` trong `plant` (lint đã có sẵn rule cho `packages/plant/src/**` — eslint.config.js `CORE_FILES`, không sửa config). Chỉ dùng **model giả để test engine** (model thật ở P2.2–P2.3).
+
+**Thiết kế (10 điểm):**
+1. **Package mới `packages/plant`** (`package.json` `@vcs/plant`, exports → `src/index.ts`; deps `workspace:*` tới `@vcs/schemas` + `@vcs/kernel` — đúng rule dep-cruiser `plant-deps` đã có sẵn, không sửa config). **Không dep ngoài mới** (zod 4.6.7 + yaml 2.9.1 đã có ở schemas; fast-check 4.10.2 đã có ở root devDeps; mulberry32/delay viết tay).
+2. **Schemas mới trong `packages/schemas/src/`:** `equipment.ts` (zod `EquipmentInstance` theo M2 §4.2: id/model/params/signals/initial + `controller`), `naming.ts` (M2 §4.3: `tagPattern`, `equipmentIdTemplate`, `equipmentCodeToModel`, `roleOverrides`), `import-profile.ts` (M2 §4.4 — chỉ schema, loader ở P2.5), `fault.ts` (`SignalFaultType` 14 loại §6.2, `FaultRequest`, `FaultInfo`). `tags.ts` đã có sẵn dạng cuối M2 §4.1 (A9: `signal`/`scaling`/`equipment`/`role`/`provenance`/`origin`).
+3. **`rng.ts`:** `mulberry32(seed)` + `hash32` (FNV-1a, OQ-235); mỗi thiết bị một PRNG `seed_i = hash32(globalSeed, equipmentId)` (OQ-236); helper Box–Muller dùng PRNG của thiết bị, spare cache trong state để tất định (OQ-243).
+4. **`delay.ts`:** `DelayLine` (ring buffer, `n = round(delayMs/dt)`); helper `lag` (công thức bước chính xác §5.4: `y += (target−y)×(1−exp(−dt/τ))`, `τ≤0 → y=target`), `rateLimit`, `hysteresis`, `onDelay`/`offDelay`.
+5. **`adapter.ts`:** `engToRaw`/`rawToEng` theo §3.2, kẹp raw trong `[−4864, 32511]`; tag `Real` ghi trực tiếp eng sau `Math.fround` (E5) + cảnh báo `PL-W020` 1 lần ở validate (OQ-239); khoảng ngược (`engMin > engMax`) công thức xử lý tự nhiên, không hoán đổi (OQ-238, bảng A); nguồn thông số ưu tiên `params` → `tag.signal.scaling` → mặc định theo role; không xác định được khoảng → `PL-E012` ở validate; đọc raw→eng **không kẹp** (over-range đọc lại thành eng vượt khoảng — đó là cách thấy over-range, test ghim).
+6. **`source.ts`:** resolve `manual | const | ramp | sine | link`; topo sort (Kahn, hòa bằng id tăng dần); link vòng/thiếu đích/tự link → `PL-E020` ở validate; link áp `eng = obs × scale + offset` (OQ-249).
+7. **`registry.ts`:** `registerModel`/`getModel`/`listModels`; shape `EquipmentModel` theo §4.5 (roles/paramsSchema/observables/faults/presets/init/step); state `S` JSON-serializable (không Map/Set/hàm); `deriveModel` (composition) để P2.3 dùng cho `damper` — khai báo sẵn, chưa dùng.
+8. **`faults.ts` (FaultManager):** vòng đời `pending → active → cleared`, id `F-0001…`; `at` (`now`/`timeMs`/`afterMs`) + `durationMs` (tự gỡ); `repeat`/`random` là P1 tùy chọn theo §6.1 → **không làm ở P2.1**; `ctx.fault(id)` cho model; signal fault áp theo thứ tự cố định §6.2 (`delay → gain → offset → drift → noise → spike → stuck/freeze/invert/chatter/outOfRange/wireBreak`, sau thắng trước — terminal `wireBreak` thắng `stuck`, OQ-241); `applyPreset` map preset → signal/equipment fault.
+9. **`engine.ts` (PlantEngine, API §5.2):** `step(T, dt)`: `faults.advance(T)` (D1 — orchestrator không có pha faults riêng) → resolve source theo topo → step model theo topo → emit qua adapter + signal fault → ghi DI/AI vào TagDB. Ownership: `setOwner(handle, 'plant')` cho role DI/AI đã gán (D5); DO/AO do controller sở hữu, engine chỉ đọc; tag chưa gán = virtual input, không bị ghi (test ghim). Tag handle resolve 1 lần ở init (không tra `Map<string>` mỗi bước, §5.6). `validate()` = hàm thuần `validatePlantConfig(cfg, tags): Diagnostic[]` (dùng chung cho UI P2.8); constructor fail-fast: ném `Error` kèm mã diagnostic đầu tiên nếu có lỗi mức error, warning không chặn (OQ-248). `snapshot()`/`restore()`: state JSON (gồm cả state int32 của PRNG + spare flag) — restore giữa chừng cho trace hash giống hệt (gate). `reset()` về init cùng seed. `step()` khớp chữ ký `SimComponent.step` để P2.4 bọc thành pha `'plant'` (pha đã có sẵn trong kernel `Phase`).
+10. **`events.ts` (EventLog):** ring buffer N=100 000, entry `{t, type, equipment, key, from, to, msg}`; model gọi `ctx.log`; engine tự ghi khi fault bật/tắt + cảnh báo cấu hình; tràn thì bỏ cũ nhất im lặng (OQ-247).
+
+**Mã chẩn đoán mới (PL_CATALOG, D6):** `PL-E001` (thiếu role bắt buộc), `PL-E002` (role trỏ tag không tồn tại), `PL-E003` (1 tag gán nhiều role/thiết bị), `PL-E012` (analog không xác định được khoảng), `PL-E020` (link vòng/thiếu), `PL-W001` (stepMs/plcScanMs, chỉ khi `plcScanMs` có trong config — OQ-244), `PL-W020` (tag Real ghi trực tiếp eng). Tổng 7 mã mới (51 → 58); `PL-W010` (tham chiếu treo sau re-import) để P2.6. `gen-diagnostics.ts` hợp nhất catalog theo tiền lệ SCL/LAD; `DIAGNOSTIC_CODE_RE` đã khớp `PL` (không sửa). `docs/semantics.md` §20 mới ở triển khai (ghi VERIFY: kẹp raw §3.2, `wireBreakRaw` mặc định 32767).
+
+**Bảng tính tay (tính trước khi code, AGENTS §6):**
+
+*Bảng A — adapter scaling (engMin=0, engMax=100, rawMin=0, rawMax=27648; `raw = round((eng−engMin)/(engMax−engMin)×(rawMax−rawMin))+rawMin`, kẹp [−4864, 32511]):*
+
+| eng | tính | raw |
+|---|---|---|
+| 0 | 0 | 0 |
+| 50 | 0.5×27648 | 13824 |
+| 100 | 27648 | 27648 |
+| 110 | 1.1×27648 = 30412.8 → 30413 | 30413 (trong vùng kẹp) |
+| 125 | 1.25×27648 = 34560 → kẹp | 32511 |
+| −10 | −0.1×27648 = −2764.8 → −2765 | −2765 |
+| −20 | −0.2×27648 = −5529.6 → −5530 → kẹp | −4864 |
+| ngược (engMin=100, engMax=0): eng=0 → 27648; eng=100 → 0 | theo công thức, không hoán đổi | — |
+| Real eng=50.5 | ghi trực tiếp sau fround | 50.5 (không scale) |
+| đọc ngược raw=13824 → eng 50.0; raw=32511 → eng ≈ 117.58 (over-range, không kẹp chiều đọc) | | |
+
+*Bảng B — signal fault chồng lớp (base pv=50.0 eng, AI, 0..100%):*
+
+| faults (theo thứ tự §6.2) | tính | eng cuối → raw |
+|---|---|---|
+| gain 1.1, offset +10, drift +2 (7200 eng/h × 1 s) | 50×1.1=55 → +10=65 → +2=67 | 67.0 → round(0.67×27648)=18524 |
+| gain 1.1, stuck(42) | stuck terminal thắng | 42.0 → 11612 |
+| stuck(42), wireBreak | wireBreak cuối cùng thắng | raw 32767 (mặc định) |
+| delay 25 ms, dt=10 | n = round(25/10) = 3 bước | đổi ở T=0 → thấy ở T=30 |
+| DI base false, invert | — | true |
+
+*Bảng C — RNG golden vector (tính từ định nghĩa thuật toán mulberry32 + FNV-1a, bằng script tham chiếu độc lập — không lấy từ implementation; implementer kiểm lại bằng test):*
+
+| đầu vào | ra |
+|---|---|
+| mulberry32(0), 3 giá trị đầu | 0.2664292087, 0.0003297457, 0.2232720274 |
+| mulberry32(1), 3 giá trị đầu | 0.6270739406, 0.0027357212, 0.5274470400 |
+| mulberry32(42), 3 giá trị đầu | 0.6011037519, 0.4482905590, 0.8524657935 |
+| hash32 FNV-1a `42:CR01_M01` / `42:CR01_M02` / `7:CR01_M01` | 1296374874 / 1279597255 / 1292621609 (khác equipmentId → khác seed; khác global seed → khác seed) |
+
+*Bảng D — determinism (model giả `fake_motor`: roles runCmd DO Bool, runFb DI Bool, currentFb AI Int opt; params startDelayMs=500; hành vi tối thiểu: runCmd=1 → sau 500 ms runFb=1, currentFb eng = running ? 42.0 : 0):*
+
+| T (ms) | tác động (giữa các bước) | kỳ vọng sau step |
+|---|---|---|
+| 100 | ghi runCmd=1 vào TagDB | STARTING (t0=100), runFb=0 |
+| 590 | — | runFb=0 (490 < 500) |
+| 600 | — | runFb=1, currentFb raw = round(42/100×27648) = 11612 |
+| trace hash | chạy 2 lần + 1 lần snapshot ở T=300 → restore → chạy tiếp | SHA-256 trace (mọi tag plant mỗi bước + event) giống hệt 3 lần |
+| thứ tự khai báo | đảo thứ tự equipment trong config | hash không đổi (topo + id) |
+
+**Test target:** ≥ 100 test mới, tổng ≥ 2046 (từ 1946).
+
+| Nhóm | File test | Nội dung |
+|---|---|---|
+| schemas (~28) | `packages/schemas/src/{equipment,naming,import-profile,fault}.test.ts` | zod chấp/nhận đúng: equipment.yaml §4.2 (thiếu role, sai model), naming.yaml §4.3, import-profile §4.4, FaultRequest §6.1 (14 loại signal fault, `at`/`durationMs`) |
+| rng (~6) | `packages/plant/src/rng.test.ts` | bảng C (golden vector 3 seed); 2 run cùng seed → dãy giống hệt; seed khác → dãy khác; hash32 bảng C; fast-check: mọi seed cho giá trị trong [0,1) |
+| delay/lag/rate (~13) | `packages/plant/src/delay.test.ts` | delay line n=3 (bảng B); lag τ=500 dt=10: y sau 1 bước = target×(1−e^(−0.02)) ≈ 0.0198×target (tính: 1−e^(−0.02)=0.019801); τ≤0 → y=target; rate limiter clamp up/down; hysteresis + on/off-delay |
+| adapter (~16) | `packages/plant/src/adapter.test.ts` | bảng A đủ 9 dòng (gồm khoảng ngược + Real fround + đọc ngược over-range); thiếu range → PL-E012 (qua validate); priority params > tag.scaling > mặc định role |
+| source (~14) | `packages/plant/src/source.test.ts` | manual/const/ramp (from→to trong durationMs, tuyến tính)/sine (mean/amp/periodMs — kiểm tại t=0, T/4, T/2)/link (scale/offset); topo: sensor sau motor; vòng link → PL-E020; link thiếu đích → PL-E020 |
+| faults (~18) | `packages/plant/src/faults.test.ts` | bảng B đủ 5 dòng; vòng đời pending→active→cleared (at + durationMs); equipment fault qua ctx.fault; preset map (noRunFeedback = stuck(false) trên runFb — test bằng model giả khai preset); chồng 2 signal fault cùng role |
+| engine (~22) | `packages/plant/src/engine.test.ts` | bảng D; validate: PL-E001/E002/E003/E012/E020 mỗi mã ≥ 1 test; constructor fail-fast khi có error; ownership: tag DI chưa gán không bị ghi; 2 role cùng tag → PL-E003; snapshot/restore giữa STARTING chạy tiếp đúng; reset về init cùng seed; event log ghi fault bật/tắt + cap ring |
+| registry (~5) | `packages/plant/src/registry.test.ts` | register/get/list; trùng tên → throw; model thiếu roles → throw ở register |
+| determinism (~4) | `packages/plant/src/determinism.test.ts` | hash trace 3 lần giống hệt (2 run + restore); đảo thứ tự khai báo; seed khác → hash khác |
+| hồi quy | toàn suite | M1 không hồi quy; `pnpm test` ≥ 2046 |
+
+Tổng bảng ≈ 126 test (mục tiêu ≥ 100 để có biên). Coverage: thêm ngưỡng `packages/plant/src/**: { lines: 85 }` vào `vitest.config.ts` (tiền lệ OQ-088, OQ-251). Thứ tự triển khai đề xuất: schemas → rng/delay/helper → registry → adapter → source (+topo) → faults → engine → events → PL_CATALOG + diagnostics regen → semantics §20.
+
+**Mơ hồ (phân loại):** **Tier A (tự quyết):** vị trí file theo M2 §2 + dep graph (mọi thứ plant ở `packages/plant`, schemas ở `packages/schemas`); `mulberry32` viết tay (không dep); thứ tự triển khai trên; fake model chỉ trong test file; `EventLog` ring buffer; `F-0001…` đánh số tăng dần. **Tier B (mặc định + ghi OQ + R-006):** OQ-235 (hash32 = FNV-1a của `${seed}:${equipmentId}`); OQ-236 (seed_i = hash32 dùng thẳng làm seed mulberry32); OQ-237 (golden vector bảng C, tính từ định nghĩa thuật toán); OQ-238 (khoảng ngược: công thức tự xử lý, không hoán đổi); OQ-239 (Real: ghi trực tiếp sau fround, PL-W020 1 lần ở validate); OQ-240 (delay ring buffer cấp phát lúc inject, n = round(delayMs/dt), < dt/2 → n=0); OQ-241 (terminal fault: áp theo thứ tự liệt kê, sau thắng trước — wireBreak thắng stuck); OQ-242 (drift tích từ sinceMs theo simTime); OQ-243 (Box–Muller: spare cache trong state, serialize được); OQ-244 (PL-W001 chỉ khi `plcScanMs` có trong PlantConfig; P2.4 kiểm ở wiring); OQ-245 (bench plant §12 hoãn tới P2.3 (engine-alone) + P2.4 (vòng kín) — P2.1 không có file bench); OQ-246 (fake model chỉ trong test file, registry là seam); OQ-247 (EventLog tràn bỏ cũ nhất im lặng); OQ-248 (validate thuần + constructor fail-fast khi có error, warning không chặn); OQ-249 (link: eng = obs × scale + offset; tự link → PL-E020); OQ-250 (setManual/setSource thấy từ step() kế tiếp); OQ-251 (coverage plant 85 lines); OQ-252 (load file plant/equipment.yaml + naming.yaml hoãn tới P2.4 — P2.1 test dựng instance bằng code). **Tier C (không có mục chặn P2.1):** không đổi spec/kiến trúc lõi; không dep ngoài mới; không hạ ngưỡng (thêm ngưỡng plant 85 = ngang kernel/schemas, không nới); không dữ liệu thật (X-003 chỉ chặn P2.7); không kiểm thật. Nếu khi triển khai phát hiện `PlantEngine` cần sửa interface lõi kernel (orchestrator/IoBus) → dừng, ghi SCR + báo (không tự sửa lõi).
+
+**Rủi ro top-3:**
+1. **Adapter scaling sai dấu/kẹp ở biên** (AI/AO là đường duy nhất giữa plant và PLC — sai là sai cả vòng kín P2.4). Giảm: bảng A ghim 9 dòng + property test round-trip `engToRaw(rawToEng(x)) ≈ x` (fast-check, seed cố định) + test khoảng ngược.
+2. **Mất tất định do PRNG/state không serialize hết** (restore giữa chừng cho hash khác — lỗi im lặng nguy hiểm nhất của engine). Giảm: state PRNG là int32 + spare flag, snapshot test ghim hash 3 lần (bảng D); lint cấm Math.random/Date.now đã bao `packages/plant`.
+3. **Topo sort sai khi link chéo nhiều tầng** (sensor link motor, silo link conveyor — sai thứ tự là sai giá trị 1 bước). Giảm: test topo 3 tầng + vòng link → PL-E020 + đảo thứ tự khai báo cho hash không đổi.
+
+**Kết quả triển khai (2026-11-26, commit feat sau plan — xem git log):** 175 test mới
+(plant 147: engine 45, faults 27, delay 16, adapter 16, source 15, registry 10,
+rng 11, events 4, determinism 3; schemas `equipment.test.ts` 28), **tổng 2121/2121
+(87 files)**. Coverage plant **91.84% lines** (ngưỡng 85, OQ-251). PL_CATALOG
+**58 mã** (51 → 58). `docs/semantics.md` §20 viết xong (raw clamp + wireBreakRaw
+32767 + Real fround = UNVERIFIED). Gate chạy thật trên bản copy sạch
+`~/.cache/vcs-p21` (real `pnpm install`, không symlink node_modules tay):
+lint 0 (cần `NODE_OPTIONS=--max-old-space-size=4096` — lint OOM ở heap mặc
+định ~2 GB); typecheck 0; depcheck 0 (141 modules, 291 deps); test 2121/2121;
+review:cheats SẠCH (217 files); diagnostics --check khớp (58 mã); build OK
+(3 tasks); bench PASS (TagDB 48,011,265 ops/s ≥ 10M; orchestrator 512,543
+steps/s ≥ 100k; softplc 1,622 scan/s ≥ 1000); e2e 11/11 + 1 skipped (E7.6
+opt-in). OQ-235…252 đóng hết (18/18, đã áp dụng ở P2.1).
+
+**Lệch plan + lý do (đều là tier B, ghi lại, không đổi spec):**
+- Plan ghi catalog dạng `{severity, message}` + gen-diagnostics CATALOGS
+  `{importPath, member}` — không khớp code thực tế. Làm theo code thực tế:
+  `defineDiagnostics` + `title`/`hint`, CATALOGS là mảng catalog object.
+- Repo không dùng `.strict()` ở đâu — bỏ `.strict()` khỏi 4 schema mới
+  (unknown keys bị strip, khớp quyết định FaultRequest).
+- Bảng A read-back: plan ghi "≈ 117.58" là sai làm tròn; đúng là
+  **117.58897569… (≈ 117.589)** — test ghim `toFixed(4) === '117.5890'`.
+- Bug thật bắt được bằng test: `engToRaw` bản đầu kẹp eng vào [engMin,
+  engMax], nhưng bảng A (110 → 30413, 125 → 32511 kẹp, −20 → −4864) chứng
+  minh chỉ RAW bị kẹp — eng KHÔNG kẹp. Sửa: `engToRaw = clampRaw(round(scale(eng)))`.
+- `SIGNAL_FAULT_ORDER` chỉ 12 loại emit-side; `lost`/`stuckCmd` là cmd-side
+  (order 99 ở fallback sort).
+- `setObs` lần gán đầu (prev `undefined`) là baseline, không phải change event.
+- Determinism: `tags.flush()` phải chạy sau `TagDB.restore()` và trước khi tạo
+  TraceHasher thứ hai (restore giữ flush baseline cũ → flush sau restore phát
+  thay đổi giả — đã ghi chú trong `TraceHasher.reset()`).
+- `deriveModel`: `P extends Record<string, unknown>` → `P extends object`
+  (object literal type không có index signature).
+- Engine coi model params là record không type ở ranh giới (`model.defaultParams
+  as Record<string, unknown>`, validate bằng zod schema của model) — sửa lỗi
+  TS2698 spread-of-unknown.
+- `FaultManagerOptions.wireBreakRaw` explicit-undefined sửa bằng helper
+  `#makeFaultManager()` (exactOptionalPropertyTypes); `resolveRange` dựng
+  Range không gán `unit: undefined` (cùng lý do).
+- PL-E001 dùng làm mã lỗi cấu hình plant chung (trùng id, model/link-target/
+  role lạ, params sai); tag thiếu → TAG-E003; stepMs sai → PRJ-E007.
+- **PL-W020 chỉ đăng ký, chưa phát ở bản đầu** — đã bổ sung sau đối chiếu
+  OQ-239: validate phát PL-W020 1 lần/tag Real (test ghim).
+- **OQ-244:** `PlantConfig` có thêm `plcScanMs?` (tùy chọn); validate phát
+  PL-W001 khi có giá trị mà không phải số nguyên ≥ stepMs (quy tắc PRJ-E007,
+  mức warning). PL-W001 vì thế là cảnh báo cấu hình plant chung (role chưa
+  gán + plcScanMs) — title catalog đổi thành "Cảnh báo cấu hình plant".
+- **OQ-249:** `SourceSpec` có thêm `scale?` (link: eng = obs × scale +
+  offset); tự link → PL-E020 (test ghim, cùng chu trình A↔B).
+- **2 role cùng tag → PL-E001, không phải PL-E003 như bảng test của plan:**
+  PL-E003 nghĩa là "thiếu tag bắt buộc"; trùng gán là lỗi cấu hình chung
+  (cùng nhóm PL-E001). Test ghim PL-E001.
+- Test schema gộp 1 file `packages/schemas/src/equipment.test.ts` (28 test
+  cho cả 4 module) thay vì 4 file như bảng plan — chỉ khác tổ chức file.
+- Fake model (`fake_motor`, `fake_sensor`) đặt trong
+  `packages/plant/src/test-helpers.ts` (test support, không export khỏi
+  package, không nằm trong `src/models/`) — thỏa OQ-246.
+- OQ-239/244/249 ban đầu chưa làm trong bản triển khai đầu, đã bổ sung sau
+  khi đối chiếu lại plan §24 + OQ (thêm 14 test, 2107 → 2121).
+
+**Vẫn mở sau P2.1:** OQ-161, D-006 (§16.5), D-007 (HTTPS cho LAN), X-003
+(chỉ chặn P2.7). PL-W020 phát ở validate (đã làm); `wireBreakRaw` mặc định
+32767 + raw clamp + Real fround ghi UNVERIFIED ở semantics §20. P2.2 tiếp
+theo: `motor_dol` (model thật đầu tiên).
+
+## 25. P2.2 — model `motor_dol` (plan)
+
+**Prompt (PROMPTS M2, phase P2.2 — nguyên văn):**
+```
+Làm P2.2 theo AGENTS.md §9 (plan-first). Đọc: … → M2 §7.1, 11.1.
+Nhiệm vụ: motor_dol đúng máy trạng thái M2 §7.1 + docgen sinh docs/equipment/motor_dol.md.
+TRƯỚC KHI CODE: tự tính tay bảng timeline M2 §11.1 (startDelayMs 500, stopDelayMs 800, stepMs 10) và thêm ≥ 6 timeline cho fault (overload, failToStart, contactorStuck, notReady, localMode).
+Gate: ≥ 14 golden motor_dol; mỗi fault/preset có test.
+```
+**Nhánh:** `m2/p2.2-motor-dol` (từ `598618f`, nội dung = develop sau PR #31).
+**Trạng thái:** ☑ plan → ☑ implement → ☑ gate (xanh, bản sao sạch `~/.cache/vcs-p22`) → ☑ PR #32 → ☑ merge `6e5505c` vào `develop` 2026-11-26 04:59 +07.
+
+### Đọc
+- AGENTS.md (luật, gate, tier A/B/C); PROMPTS M2 phase P2.2; M2 spec §2
+  (file golden/docgen), §3–§7 (nền plant), §7.1 (`motor_dol`), §11.1
+  (timeline mẫu), §11.2 (snapshot), §12 (bench); STATE §24 (P2.1);
+  AMENDMENTS; OWNER-INBOX (§6 R-006); PACKAGE-RULES.md §`@vcs/plant`.
+- Điểm xuất phát P2.1 (đã merge PR #31, commit `348f4dd`): `@vcs/plant`
+  (registry, engine, FaultManager, adapter, delay/lag/hysteresis, rng
+  mulberry32, EventLog, source manual/const/ramp/sine/link + topo,
+  snapshot/restore, fake model trong test-helpers), `@vcs/schemas`
+  (equipment/naming/profile/fault), 2121 test (87 file), plant coverage
+  91.84% lines, diagnostics 58 mã, lint heap 4096 (commit `598618f`).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+1. P2.2 = model thật đầu tiên trên nền P2.1: `motor_dol` (M2 §7.1); không
+   đổi nền trừ phần mở rộng ghi ở đây.
+2. Model: 6 role (runCmd DO Bool bắt buộc; runFb DI Bool bắt buộc;
+   ready/remote/overloadOk DI Bool tùy chọn; currentFb AI Int tùy chọn),
+   14 tham số có mặc định, 5 trạng thái, 5 fault thiết bị + 4 preset.
+3. State machine 6 luật theo thứ tự 1–6; emit mỗi bước
+   runFb/overloadOk/ready/remote/currentFb; speedPct + currentA là observable.
+4. Golden: 1 file YAML/model, 14 case tối thiểu (§11.1) — bảng A–K tính tay
+   dưới đây.
+5. Docgen: `plant/src/docgen.ts` + script `scripts/gen-equipment-docs.ts`
+   → `docs/equipment/motor_dol.md`, CI `--check`.
+6. Không cần I/O list thật (X-003 chỉ chặn P2.7); không chạm OQ-161
+   (không FB lồng); không đổi spec M1 → không SCR.
+7. Không mã diagnostic mới (dùng PL-E001 chung); không bench mới (OQ-245:
+   bench ở P2.3/P2.4).
+8. Test target ≥ 44 mới, tổng ≥ 2165.
+
+### Phạm vi
+**Làm:**
+- `packages/plant/src/models/motor_dol.ts`: `MotorDolParams` (zod, mặc định
+  §7.1), `MotorDolState`, `motorDolModel: EquipmentModel` (qua helper
+  `register()` của registry), `docs` (states/transitions/notes, OQ-260).
+- Đăng ký model vào `defaultRegistry` (`models/index.ts` import + register;
+  `motor_dol` export công khai khỏi `@vcs/plant` qua `index.ts`).
+- Golden runner plant: `packages/plant/src/golden/{schema,runner}.ts` +
+  harness `packages/plant/src/golden/motor-dol.test.ts` (mẫu M1:
+  `readdirSync` + `describe.each`, P1.7) + file
+  `packages/plant/golden/motor_dol.golden.yaml` (14 case A–K).
+- Docgen: `packages/plant/src/docgen.ts` (`generateEquipmentMarkdown`) +
+  `scripts/gen-equipment-docs.ts` (+ `--check`) + script `docs:equipment` ở
+  root `package.json` + CI check job 1 dòng + `docs/equipment/motor_dol.md`
+  (sinh ra, commit).
+- Unit test: state machine (edge case ngoài golden), params validation,
+  docgen, snapshot/restore giữa STARTING (§11.2).
+- `docs/semantics.md` §21 mới: ngữ nghĩa motor_dol + các điểm UNVERIFIED
+  (OQ-256, OQ-259).
+**Không làm (out of scope):** model khác (conveyor_simple, valve_2way… —
+P2.3); loader file `plant/*.yaml` (P2.4, OQ-252); import CSV/XLSX (P2.5);
+address/validate/diff (P2.6); auto-suggest (P2.7, X-003); UI (P2.8); bench
+plant (P2.3/P2.4, OQ-245); sửa nền P2.1 (engine/FaultManager/adapter) trừ
+khi test chỉ ra lỗi — khi đó sửa nền + ghi vào §25 "Lệch so với plan".
+
+### Thiết kế
+1. **Model định nghĩa** (`motor_dol.ts`, ~250 dòng): `paramsSchema` zod
+   (không `.strict()` — theo quy ước P2.1 §24; unknown key bị zod strip,
+   test ghim hành vi này). Roles đúng bảng §7.1, synonyms nguyên văn (không
+   tự bịa): runCmd DO Bool bắt buộc [RUN_CMD, START_CMD, RUN, START, CMD,
+   BETRIEB_BEFEHL]; runFb DI Bool bắt buộc [RUN_FB, RUNNING, RUN_ST, AUX,
+   RUN_FBK, RUECKMELDUNG]; ready DI Bool tùy chọn [READY, RDY, MCB_OK,
+   BREAKER_ON]; remote DI Bool tùy chọn [REMOTE, REM, AUTO_SEL]; overloadOk
+   DI Bool tùy chọn [OVL_OK, OL_OK, THERMAL_OK, OVERLOAD_OK, OVL];
+   currentFb AI Int tùy chọn [CUR, CURRENT, AMP, I_ACT] unit A. Params +
+   mặc định đúng §7.1 (14 tham số): các `*_Ms` int ≥ 0; `ratedCurrentA ≥ 0`;
+   `noLoadCurrentFrac`/`loadFraction` ∈ [0,1]; `inrushMult ≥ 1`;
+   `inrushMs ≥ 0`; `overloadNC`/`resetRequiresCmdOff`/`defaultRemote`/
+   `defaultReady` boolean. Sai → zod throw → engine validate phát PL-E001
+   (mã cấu hình chung, không mã mới). `version: '1.0.0'` (string — theo
+   registry P2.1; spec §4.5 ghi `version: number` là lệch so với registry đã
+   làm, motor_dol theo registry, không đổi registry). State:
+   `{state, t0, t1, speedPct, tripClearedAt}` (JSON-serializable;
+   `initialState` = STOPPED, t0=t1=0, speedPct=0, tripClearedAt=undefined).
+2. **State machine** (`step(ctx)`): đọc `runCmd = ctx.cmd('runCmd')` (DO
+   Bool); `canRun` từ `ctx.fault('localMode')`/`ctx.fault('notReady')`
+   (không đọc tag ready/remote — chúng là đầu ra emit, OQ-259). 6 luật theo
+   thứ tự, **một chuyển đổi duy nhất mỗi bước** (else-if, OQ-255): luật 1
+   overload trip (T−sinceMs ≥ tripDelayMs; sinceMs = activateAtMs —
+   FaultManager đặt sinceMs = activateAtMs khi advance, đã kiểm code);
+   luật 2 STOPPED→STARTING (t0=T); luật 3 STARTING: !runCmd → STOPPED, else
+   T−t0 ≥ startDelayMs → RUNNING; luật 4 RUNNING: !runCmd &&
+   !contactorStuck → STOPPING (t1=T); luật 5 STOPPING: T−t1 ≥ stopDelayMs →
+   STOPPED (runCmd trong STOPPING bị bỏ qua); luật 6 TRIPPED: !overload.active
+   && T−clearedAtMs ≥ overloadResetMs && (!resetRequiresCmdOff || !runCmd) →
+   STOPPED (clearedAtMs = ctx.fault('overload').clearedAtMs, OQ-263).
+   - `speedPct`: target = (state sau chuyển đổi ∈ {STARTING, RUNNING}) ?
+     100 : 0 (OQ-256); dùng lại `rateLimitStep(speedPct, target, 10,
+     100/accelTimeMs, 100/coastTimeMs)` của P2.1.
+   - `currentFb`: nếu state sau chuyển đổi ∈ {STARTING, RUNNING} và
+     ratedCurrentA > 0: base = rated×(noLoad + (1−noLoad)×load×speed/100);
+     cộng inrush rated×(inrushMult−1)×(1−(T−t0)/inrushMs) khi T−t0 <
+     inrushMs; ngược lại 0. Emit qua `ctx.emit('currentFb', currentA)`
+     (tag harness dùng scaling 0..100 A, OQ-258).
+   - Emit mỗi bước: `runFb = state ∈ {RUNNING, STOPPING}`; `overloadOk =
+     overloadNC ? (state != TRIPPED) : (state == TRIPPED)`; `ready = readyOk
+     && state != TRIPPED`; `remote = remoteOk`. (Role chưa gán → engine bỏ
+     qua emit, không lỗi.)
+   - Observables: `state` (string), `speedPct`, `currentA`,
+     `running = speedPct > 5`, `energized = state ∈ {STARTING, RUNNING}`.
+   - Không cấp phát trong step (§5.6): model không new object/array/Map
+     trong step; API ctx của P2.1 đã có — implementer kiểm tra
+     `ctx.fault()`/`ctx.cmd()`/`ctx.emit()` không tạo object mới mỗi bước;
+     nếu API hiện tại cấp phát thì ghi OQ, không sửa nền trong P2.2.
+3. **Faults + presets** (§7.1): 5 equipment fault — `overload`,
+   `failToStart` (lệnh bị bỏ qua, không dòng), `contactorStuck` (giữ RUNNING
+   dù hết lệnh; runFb vẫn true), `notReady`, `localMode` (PLC không điều
+   khiển được; remote=false). Tất cả latch tới khi clear (không
+   durationMs); không paramsSchema (spec không khai param). 4 preset:
+   `noRunFeedback` = signal `stuck(false)` trên `runFb`;
+   `feedbackStuckOn` = `stuck(true)` trên `runFb`; `overloadTrip` =
+   equipment `overload`; `commandLost` = signal `lost` trên `runCmd`.
+   Engine P2.1 đã có `injectFault`/`clearFault`/`applyPreset` (inject sau
+   step(t) với `when: {at:'now'}` → activateAtMs = simTime = t, hiệu lực từ
+   step t+dt; clear → clearedAtMs = t) — golden runner dùng đúng các API
+   này, không thêm API engine.
+4. **Golden runner plant** (`packages/plant/src/golden/`): `schema.ts`
+   (zod cho file golden — OQ-253), `runner.ts` (`parseGoldenYaml`,
+   `runPlantGolden(engine, golden)` — harness dựng fresh `PlantEngine` mới
+   cho mỗi case, không phụ thuộc `engine.reset()`), harness
+   `motor-dol.test.ts` (mẫu `vendor-siemens/src/golden/golden.test.ts`:
+   `readdirSync` + `describe.each` + test inventory: đủ 14 case, id duy
+   nhất). Định dạng file (OQ-253/254/264):
+   ```yaml
+   model: motor_dol
+   stepMs: 10
+   seed: 42
+   cases:
+     - id: start-stop
+       description: Timeline §11.1 — start/stop cơ bản
+       params: {}            # ghi đè defaultParams (tùy chọn)
+       steps:
+         - t: 0
+           expect: {state: STOPPED, runFb: false, overloadOk: true, ready: true, remote: true, speedPct: 0, running: false, energized: false}
+         - t: 100
+           cmd: {runCmd: true}
+           expect: {state: STOPPED}
+         - t: 110
+           expect: {state: STARTING, runFb: false, speedPct: 0.6667}
+   ```
+   Ngữ nghĩa 1 step entry `{t, cmd?, fault?, expect?}` (OQ-254): runner gọi
+   `engine.step(t)`; kiểm `expect` sau step, TRƯỚC khi áp cmd/fault của
+   entry này; sau đó áp `cmd` (ghi TagDB trực tiếp — cùng cơ chế test P2.1
+   dùng), `fault` (inject/preset/signal với `when: {at:'now'}`), `clear`.
+   `fault` entry: `{id: overload}` | `{preset: overloadTrip}` |
+   `{signal: {role: runFb, type: stuck, params: {value: false}}}` |
+   `{clear: overload}`; inject thêm `durationMs?`. Validate: t tăng dần,
+   gap là bội số stepMs (mirror M1 OQ-199); `stepMs` trong file phải bằng
+   stepMs harness (10). `expect` (OQ-257): key resolve role trước (giá trị
+   tag sau step, eng đối với AI), rồi observable
+   (state/speedPct/currentA/running/energized); key lạ → GoldenError. Số:
+   |a−b| ≤ 0.01 mặc định; `{approx, eps}` ghi đè; Bool/string chính xác.
+   Harness tags (OQ-258): gán đủ 6 role qua helper trong
+   `packages/plant/src/test-helpers.ts` (mở rộng helper hiện có); currentFb
+   scaling 0..100 A explicit; currentA kiểm qua observable, không qua tag
+   (tag read-back qua adapter có sai số làm tròn — kiểm riêng ở unit test).
+   Dep mới: `yaml@2.9.1` vào `packages/plant/package.json` (OQ-262; đã có
+   trong tree qua `@vcs/schemas`, không dep ngoài mới).
+5. **Docgen** (`packages/plant/src/docgen.ts`): `generateEquipmentMarkdown(
+   model: EquipmentModel): string` — thuần, tất định: `# <type>`,
+   description, version; bảng Roles (role/kind/type/optional/synonyms);
+   bảng Tham số (tên/mặc định/mô tả — motor_dol ghi `.describe()` tiếng
+   Việt cho mỗi field paramsSchema); bảng Observables; bảng Equipment fault;
+   bảng Preset; mục Trạng thái + Chuyển đổi (từ `model.docs`, OQ-260); mục
+   Ghi chú (từ `docs.notes` — gồm OQ-259: defaultRemote/defaultReady chưa
+   dùng). `EquipmentModel` thêm `docs?: { states?: Array<{state: string;
+   description: string}>; transitions?: string[]; notes?: string[] }`
+   (OQ-260) — additive, không breaking; motor_dol điền states/transitions
+   từ §7.1. Script `scripts/gen-equipment-docs.ts`: import
+   `defaultRegistry` từ `@vcs/plant` (root package.json thêm
+   `@vcs/plant: workspace:*` vào devDependencies — tiền lệ
+   `scripts/gen-diagnostics.ts` dùng `@vcs/schemas`; OQ-261); lặp
+   `listModels()` → ghi `docs/equipment/<type>.md`; `--check`: so sánh với
+   file đã commit, khác → exit 1 + liệt kê file. Npm script
+   `docs:equipment` (root); CI check job thêm `pnpm docs:equipment --check`
+   sau `pnpm docs:diagnostics --check` (1 dòng). `docs/equipment/motor_dol.md`
+   commit (file sinh ra).
+
+### Bảng tính tay (quy ước chung — OQ-254)
+- T = thời điểm step; `cmd`/`fault`/`clear` ghi ở cột "sau step T" được áp
+  sau `engine.step(T)` (hiệu lực từ step T+dt); `expect` kiểm sau step(T),
+  trước khi áp cmd/fault của entry đó. stepMs = 10, dt = 10 ms.
+- speedPct: +2/3 mỗi bước khi target 100 (100/1500×10), −1/3 mỗi bước khi
+  target 0 (100/3000×10); target lấy theo state SAU chuyển đổi (OQ-256).
+  Số bước tăng từ 110: T=600 → 50 bước → 33.33; T=610 → 51 → 34;
+  T=1000 → 90 → 60.
+- currentA (bảng B): base = rated×(noLoad + (1−noLoad)×load×speed/100);
+  inrush = rated×(inrushMult−1)×(1−(T−t0)/inrushMs) trong inrushMs đầu từ t0.
+
+**Bảng A — §11.1 base (start/stop), tham số mặc định, ratedCurrentA=0:**
+| T | sự kiện sau step | expect sau step T |
+|---|---|---|
+| 0 | — | STOPPED, runFb=0, overloadOk=1, ready=1, remote=1, speedPct=0, running=0, energized=0 |
+| 100 | runCmd=1 | STOPPED (plant chưa thấy) |
+| 110 | — | STARTING, runFb=0, speedPct≈0.67 |
+| 600 | — | STARTING, runFb=0, speedPct≈33.33 |
+| 610 | — | RUNNING, runFb=1, speedPct=34 |
+| 1000 | runCmd=0 | RUNNING, runFb=1, speedPct=60 |
+| 1010 | — | STOPPING, runFb=1, speedPct≈59.67 |
+| 1800 | — | STOPPING, runFb=1, speedPct≈33.33 |
+| 1810 | — | STOPPED, runFb=0, speedPct=33 |
+
+**Bảng B — currentFb (ratedCurrentA=10, noLoad 0.35, load 0.8, inrush ×6/1000 ms),**
+cmd như bảng A (runCmd=1 sau step 100, =0 sau step 2000):
+| T | tính tay | expect |
+|---|---|---|
+| 110 | base 10×(0.35+0.65×0.8×0.0067)=3.53; inrush 10×5×(1−0)=50 | currentA≈53.53, speedPct≈0.67 |
+| 610 | base 10×(0.35+0.52×0.34)=5.27; inrush 10×5×(1−0.5)=25 | currentA≈30.27, speedPct=34 |
+| 1110 | base 10×(0.35+0.52×0.6733)=7.00; inrush 0 (1000 ms đã hết) | currentA≈7.00, speedPct≈67.33 |
+| 1610 | speed=100 (đạt ở bước 1600: 150 bước ×2/3) | currentA=8.70, speedPct=100 |
+| 2010 | STOPPING — contactor đã nhả (state ∉ {STARTING, RUNNING}) | currentA=0, speedPct≈99.67 |
+
+**Bảng C — overload khi RUNNING → TRIPPED + reset (F1):** start như bảng A
+(RUNNING từ 610). T=700: fault overload (sau step) — expect RUNNING.
+T=710: TRIPPED, runFb=0, overloadOk=0, ready=0, speedPct≈39.67 (ở 700:
+60 bước ×2/3=40, rồi target 0 → 40−1/3). T=1000: clear overload (sau
+step) — expect TRIPPED. T=1010: TRIPPED (10 < 1000). T=1200: runCmd=0 (sau
+step) — expect TRIPPED. T=2000: STOPPED (2000−1000=1000 ≥ 1000, runCmd=0),
+speedPct=0 (về 0 ở bước 1900: 39.67 ÷ 1/3 = 119 bước). T=2100: runCmd=1
+(sau step) — expect STOPPED. T=2110: STARTING. T=2610: RUNNING.
+
+**Bảng D — overload khi STARTING + tripDelayMs=200 (F2):** runCmd=1 sau
+step 100 → STARTING 110. T=300: fault overload (sau step) — expect
+STARTING. T=490: STARTING (490−300=190 < 200). T=500: TRIPPED
+(500−300=200 ≥ 200), runFb=0 (chưa kịp lên), speedPct≈26.33 (40 bước
+×2/3=26.67 rồi target 0 → 26.67−1/3).
+
+**Bảng E — failToStart (F3):** T=100: fault failToStart + runCmd=1 (sau
+step) — expect STOPPED. T=110…490: STOPPED, runFb=0, currentA=0,
+speedPct=0. T=500: clear failToStart (sau step) — expect STOPPED. T=510:
+STARTING (runCmd vẫn 1). T=1010: RUNNING (510+500).
+
+**Bảng F — contactorStuck (F4):** RUNNING từ 610. T=700: fault
+contactorStuck (sau step). T=1000: runCmd=0 (sau step) — expect RUNNING.
+T=1010: RUNNING (kẹt), runFb=1, speedPct≈60.67 (91 bước ×2/3). T=1500:
+clear stuck (sau step) — expect RUNNING. T=1510: STOPPING, runFb=1,
+speedPct≈93.67 (141 bước ×2/3=94 rồi target 0 → 94−1/3). T=2310: STOPPED,
+speedPct≈66.67 (81 bước giảm ×1/3: 93.67−27).
+
+**Bảng G — notReady (F5):** T=100: fault notReady + runCmd=1 (sau step) —
+expect STOPPED, ready=0. T=400: clear notReady (sau step) — expect STOPPED,
+ready=0 (tại step 400 fault còn active). T=410: STARTING, ready=1. T=910:
+RUNNING.
+
+**Bảng H — localMode (F6):** T=100: fault localMode + runCmd=1 (sau step) —
+expect STOPPED, remote=0. T=400: clear localMode (sau step) — expect
+STOPPED, remote=0. T=410: STARTING, remote=1. T=910: RUNNING.
+
+**Bảng I — runCmd lại true trong lúc STOPPING bị bỏ qua (F7):** RUNNING từ
+610. T=1000: runCmd=0 (sau step) → STOPPING 1010. T=1200: runCmd=1 (sau
+step) — expect STOPPING. T=1810: STOPPED (chỉ 1 chuyển đổi/step — OQ-255;
+luật 2 không bắn cùng bước), runFb=0, speedPct≈32.67 (1010: 59.67; 81 bước
+giảm ×1/3 → 59.67−27). T=1820: STARTING, speedPct≈33.33 (32.67+2/3).
+T=2320: RUNNING, speedPct≈66.67 (50 bước ×2/3 sau 1820: 33.33+33.33).
+
+**Bảng J — STARTING abort (F8):** runCmd=1 sau step 100 → STARTING 110.
+T=300: runCmd=0 (sau step) — expect STARTING, speedPct≈13.33 (20 bước
+×2/3). T=310: STOPPED, runFb=0 (chưa kịp lên), speedPct=13.
+
+**Bảng K — presets (4):**
+- K1 noRunFeedback: preset sau step 100 (+runCmd=1). T=610: RUNNING nhưng
+  runFb=0 (stuck false thắng emit true), speedPct=34.
+- K2 feedbackStuckOn: preset sau step 0. T=10: STOPPED nhưng runFb=1.
+- K3 overloadTrip: preset sau step 700 (như bảng C). T=710: TRIPPED.
+- K4 commandLost: preset sau step 1000 (đang RUNNING). T=1010: STOPPING
+  (plant thấy runCmd=0 dù tag PLC vẫn 1), runFb=1. T=1810: STOPPED.
+
+Tổng: 10 timeline (A–J) + 4 preset (K1–K4) = **14 golden case** = tối thiểu
+§11.1; 8 timeline fault (C–J) ≥ 6 theo prompt (5 fault + 3 edge
+restart/abort).
+
+### Test target
+- Golden: 14 case (A–J + K1–K4) trong 1 file
+  `packages/plant/golden/motor_dol.golden.yaml` + harness
+  `motor-dol.test.ts` (readdirSync + describe.each + test inventory: đủ 14
+  case, id duy nhất).
+- Unit (~30):
+  - Model definition (2): roles/synonyms/params mặc định đúng §7.1;
+    paramsSchema reject (startDelayMs âm, ratedCurrentA âm, loadFraction >
+    1, noLoadCurrentFrac < 0) → PL-E001 qua validate.
+  - State machine edge (10): overload khi STOPPED không trip; overload clear
+    trước khi hết tripDelay → không trip; resetRequiresCmdOff=false → reset
+    khi runCmd còn 1 (sau overloadResetMs); overloadNC=false → overloadOk
+    đảo; role ready/remote không gán → emit bỏ qua, canRun chỉ theo fault
+    (OQ-259); speedPct kẹp 100 (chạy dài); currentFb = 0 khi STOPPING;
+    runFb trong STOPPING vẫn true; snapshot/restore giữa STARTING (§11.2:
+    snapshot ở T=300, chạy tới 700, restore, chạy lại → trace giống hệt,
+    so sánh hash).
+  - Golden runner (6): schema reject (t không tăng; gap không phải bội
+    stepMs; expect key lạ; file thiếu case); cmd/fault áp sau step (bảng A
+    t=100); `{approx, eps}`.
+  - Docgen (4): md chứa đủ bảng (roles/params/observables/faults/presets/
+    states); states/transitions từ docs render đúng; file commit khớp
+    `--check` (CI chạy --check thật).
+  - Harness/tags (2): currentFb tag round-trip qua adapter với scaling
+    0..100 A (eng→raw→eng); golden harness gán đủ 6 role (validate không
+    báo role bắt buộc thiếu).
+- **Tổng: ≥ 44 test mới (14 golden + ~30 unit) → tổng ≥ 2165** (từ 2121).
+  Coverage plant giữ ≥ 85 lines (OQ-251/OQ-265); diagnostics giữ 58 mã
+  (không mã mới).
+
+### Mơ hồ (phân loại)
+**Tier A (tự quyết):** vị trí file theo M2 §2 + dep graph; fake model ở lại
+test-helpers; `version: '1.0.0'` string theo registry (spec §4.5 ghi number
+là lệch, theo registry); spec §7.1 liệt kê **5** fault thiết bị (không phải
+6) — "≥6 timeline" thỏa bằng 8 timeline C–J; overload khi STOPPED không
+trip (luật 1 chỉ STARTING/RUNNING); overload clear trước tripDelay → không
+trip (luật 1 xét lại mỗi bước); `speedPct`/`currentFb` dùng `rateLimitStep`
+P2.1; `paramsSchema` không `.strict()` theo quy ước P2.1.
+**Tier B (mặc định + ghi OQ + R-007):** OQ-253 (1 file golden/model,
+`cases: [...]`); OQ-254 (cmd/fault/clear áp sau step(t), expect sau step(t));
+OQ-255 (1 chuyển đổi/step, else-if); OQ-256 (speed/current target theo
+state sau chuyển đổi); OQ-257 (expect: số ±0.01 mặc định, `{approx, eps}`
+ghi đè, Bool/string chính xác, key lạ → lỗi); OQ-258 (harness gán đủ 6 role,
+currentFb scaling 0..100 A, currentA kiểm qua observable); OQ-259
+(defaultRemote/defaultReady: chấp nhận, không ảnh hưởng hành vi P2.2 —
+luật §7.1 chỉ dùng fault; ghi vào md + semantics, chờ dữ liệu thật xác
+minh); OQ-260 (EquipmentModel.docs? + cấu trúc md); OQ-261 (script
+`docs:equipment` + CI `--check` + root dep `@vcs/plant`); OQ-262
+(`yaml@2.9.1` cho `@vcs/plant`); OQ-263 (tripClearedAt mirror
+`ctx.fault('overload').clearedAtMs` — FaultManager là nguồn thật); OQ-264
+(định dạng fault entry golden); OQ-265 (coverage plant 85 lines, không
+ngưỡng mới); OQ-266 (không bench ở P2.2 — OQ-245 đứng, bench ở P2.3/P2.4;
+không-cấp-phát-trong-step kiểm bằng review, không file bench mới).
+**Tier C (không có mục chặn P2.2):** không đổi spec/kiến trúc lõi; không dep
+ngoài mới (`yaml` đã có trong tree); không hạ ngưỡng; không dữ liệu thật
+(X-003 chỉ chặn P2.7); OQ-161 không chạm; D-006/D-007 không liên quan; không
+kiểm thật. Plan → triển khai liên tục theo quyết định 2026-11-25.
+
+### Rủi ro top-3
+1. **Sai ngữ nghĩa timing 1 bước** (cmd/fault áp trước hay sau step; 1
+   chuyển đổi/step) → sai cả 14 golden. Giảm: bảng tính tay A–K + OQ-254/255
+   + test ghim t=100 (bảng A).
+2. **Speed/current target tính theo state trước/sau chuyển đổi** (OQ-256) —
+   nếu sai, speed lệch 1 bước ở mọi biên (610/1010/1810). Giảm: bảng A ghim
+   speedPct tại 610/1010/1810 + OQ-256.
+3. **Docgen/CI `--check` drift** (md commit khác md sinh). Giảm: test so
+   sánh + CI `--check` (mẫu gen-diagnostics); script chạy trong gate.
+
+### Kết quả triển khai
+**Kết quả triển khai (2026-11-26, commit feat sau plan — xem git log):** 50 test mới
+(14 golden + 16 model unit + 14 runner + 4 docgen + 1 inventory + 1 registry),
+tổng **2171/2171 (91 file)** — vượt mục tiêu ≥ 44/≥ 2165. Gate xanh ở bản sao
+sạch `~/.cache/vcs-p22` (install thật, lockfile cập nhật): lint 0, typecheck 0,
+depcheck 0 (145 modules, 301 deps), test 2171/2171 + coverage plant **93.94%
+lines** (motor_dol 100%, docgen 100%, runner 85.18%; ≥ 85), diagnostics
+--check khớp (58 mã, không mã mới), docs:equipment --check khớp (1 model),
+review:cheats SẠCH, build 3/3. e2e CHƯA CHẠY (không chạm web); bench không
+làm ở P2.2 (OQ-266). OQ-253…266 đóng (đã áp dụng, bằng chứng ở gate này);
+OQ-267 mới (tier B, mở): `ctx.fault()`/`ctx.emit()` cấp phát mỗi bước —
+ghi nhận, sửa ở P2.3/P2.4. `docs/semantics.md` thêm §21. `docs/equipment/
+motor_dol.md` sinh bằng `pnpm docs:equipment` (4623 bytes).
+
+**Lệch so với plan (tier B — test/bảng tính tay chứng minh, không đổi spec):**
+1. **Bảng tính tay speedPct sai ở bước chuyển trạng thái (D/F/I):** plan tính
+   speed ở bước chuyển như vừa tăng (theo state cũ) vừa giảm (theo state
+   mới); thực tế rate limiter chỉ áp 1 lần/bước theo target của state SAU
+   chuyển đổi (OQ-256). Script tham chiếu độc lập (`/tmp/p22-ref.mjs`,
+   chỉ cài luật §7.1) xác nhận giá trị đúng — golden dùng giá trị đúng:
+   D T=500: 25.6667 (plan 26.33); F T=1510: 93 (plan 93.67), T=2310: 66.3333
+   (plan 66.67); I T=1810: 33 (plan 32.67), T=1820: 33.6667 (plan 33.33),
+   T=2320: 67 (plan 66.67). Bảng A/C/E/G/H/J khớp plan.
+2. **Bảng G/H, T=100:** plan ghi ready/remote=0, nhưng theo OQ-254 fault chỉ
+   áp SAU step(100) nên ở T=100 ready/remote vẫn =1; giá trị 0 dời sang
+   T=110 (đã thêm step T=110 vào golden, expect ready/remote=false).
+3. **Số tham số:** spec §7.1 liệt kê **15** tham số (plan ghi 14 là đếm
+   thiếu) — implement đủ 15, test ghim `defaultParams` đủ 15.
+4. **Bug nền P2.1 (sửa nền + ghi đây):** `PlantEngine.snapshot()` giữ
+   `state` bằng reference nên restore không tua được state (probe:
+   snapshot ở T=300 STARTING/14, chạy tới 600, restore vẫn RUNNING/34).
+   Sửa 1 dòng `engine.ts`: `state: structuredClone(rt.state)` (S là
+   JSON-serializable theo hợp đồng). Test snapshot P2.2 ghim cả state sau
+   restore (STARTING, speedPct ≈ 14) lẫn hash trace. Lưu ý: test hash cũ
+   của P2.1 vẫn xanh vì `TraceHasher` chỉ hash luồng thay đổi tag (không có
+   timestamp) — runFb false→true xảy ra 1 lần ở cả 2 lần chạy nên hash trùng
+   dù thời điểm khác nhau; test P2.2 mới ghim state nên bắt được lỗi.
+5. **Hình dạng API golden:** `runPlantGolden(engine, golden)` trong plan
+   thành `runPlantGoldenCase(ctx, case)` (1 case/lần, harness dựng fresh
+   engine mỗi case + `describe.each`) — cùng ngữ nghĩa OQ-253/254, chỉ rõ
+   hình dạng hàm.
+6. **`docs` của `EquipmentModel`:** thêm `ModelDocs` + `deriveModel`
+   chuyển tiếp `docs` (additive, không breaking) — plan chỉ nói
+   `EquipmentModel.docs?`, deriveModel cần cùng field để không mất docs
+   khi derive.
+7. **Test `speedPct kẹp 100`:** plan không cho mốc cụ thể; test chia 2 pha
+   (chạy dài tới 2000 kẹp 100; dừng ở 2010, về 0 ở 5100).
+8. **Test `currentFb` tag round-trip:** đọc lại qua adapter cho 53.53 ±
+   0.01 (sai số làm tròn raw 1 đơn vị ≈ 0.0036 A) — ghim ở OQ-258.
+
+## 26. P2.3 — các model còn lại (plan)
+
+**Prompt (PROMPTS M2, phase P2.3 — nguyên văn):**
+```
+Làm P2.3 theo AGENTS.md §9. Đọc: … → M2 §7.2–7.8, 11.1.
+Nhiệm vụ: motor_vfd, valve_onoff, valve_ctrl + damper (deriveModel), analog_sensor, switch_di, silo_bin, conveyor_simple. Mỗi model 1 commit; golden timeline + test fault; docgen.
+Gate: số golden theo M2 §11.1; docs/equipment/*.md sinh tự động và CI --check khớp.
+```
+**Nhánh:** `m2/p2.3-other-models` (từ `52b9fbb`, nội dung = develop sau PR #32).
+**Trạng thái:** ☑ plan → ☐ implement → ☐ gate → ☐ PR → ☐ merge.
+
+### Đọc
+- AGENTS.md (luật, gate, tier A/B/C); docs/agent/SOUL.md; docs/AUTONOMY.md;
+  PROMPTS M2 phase P2.3; M2 spec §7.2–7.8 (model), §11.1 (golden tối thiểu),
+  §11.2 (engine), §12 (bench), §15 (mặc định); STATE §25 (P2.2);
+  AMENDMENTS (không mục nào đổi M2 §7/§11); OWNER-INBOX (§6 R-007);
+  PACKAGE-RULES.md §`@vcs/plant`.
+- Điểm xuất phát P2.2 (đã merge PR #32 `6e5505c`, 2026-11-26 04:59 +07):
+  `@vcs/plant` (registry + `deriveModel`, engine, FaultManager, adapter,
+  delay/lag/rate-limit/hysteresis/on-off-delay/`DelayLine`, rng mulberry32,
+  EventLog, source manual/const/ramp/sine/link + topo, snapshot/restore
+  deep-copy state, golden runner + schema, docgen + `docs:equipment` +
+  CI `--check`), model `motor_dol` (6 role, 15 param, 5 state, 6 luật),
+  2171 test (91 file), plant coverage 94.06% lines, diagnostics 58 mã,
+  lint heap 4096 (script `lint` đã có NODE_OPTIONS).
+- Đã kiểm code thật (không suy đoán): `registry.ts` (`deriveModel` spread
+  base + patch, không override `paramsSchema`); `engine.ts` (1 source/thiết
+  bị qua `inst.source`, `setSource`/`setManual`, `ctx` ổn định identity mỗi
+  bước, `#emit` tạo key `${id}:${role}` + object kết quả `applyEmit`,
+  `equipmentFault()` spread params — OQ-267); `source.ts` (`evalSource`
+  thuần, nhận `getObs`); `delay.ts` (`DelayLine` ring buffer n bước +
+  snapshot/restore — chỉ FaultManager dùng, KHÔNG ở được trong state model
+  vì class instance không JSON-serializable); `golden/runner.ts`
+  (expect resolve role trước rồi observable; số `|a−b| ≤ 0.01`);
+  `golden/motor-dol.test.ts` (inventory assert đúng 1 file/14 case — sẽ vỡ
+  khi thêm file golden thứ 2, OQ-295); `scripts/gen-equipment-docs.ts`
+  (lặp `defaultRegistry.list()` — model mới tự vào docs);
+  `scripts/check-bench-regression.mjs` (METRICS hardcode 4 key +
+  heap tuyệt đối, chưa có key plant); `bench/*.bench.ts` (mỗi file merge
+  key riêng vào `bench/results.json`); `fault.ts` (14 loại signal fault).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+1. P2.3 = 7 model mới + `damper` (derive từ `valve_ctrl`): `motor_vfd`,
+   `valve_onoff`, `valve_ctrl`, `damper`, `analog_sensor`, `switch_di`,
+   `silo_bin`, `conveyor_simple` (M2 §7.2–7.8); mỗi model 1 commit.
+2. Tái dùng toàn bộ nền P2.1/P2.2: golden runner/schema, docgen, helpers
+   (`lagStep`/`rateLimitStep`/`hysteresisStep`/on-off-delay), adapter,
+   FaultManager, source engine. Chỉ mở rộng nền ở 2 chỗ (đều additive):
+   named sources cho `silo_bin`/`conveyor_simple` (OQ-290), harness golden
+   tổng quát (OQ-295).
+3. Golden tối thiểu §11.1: vfd 10, valve_onoff 10, valve_ctrl 6, damper 3
+   (không có trong §11.1 — OQ-298), analog_sensor 8, switch_di 8,
+   silo_bin 6, conveyor_simple 8 = **59 case**; mỗi fault ≥ 1 test.
+4. Bench plant §12 (OQ-245 hoãn từ P2.1): 500 thiết bị hỗn hợp, ≥ 5000
+   bước/s, heap < 1 MB sau 100 000 bước — đo ở P2.3 (OQ-296).
+5. OQ-267 (ctx.fault/emit cấp phát mỗi bước): đo bằng bench trước, sửa
+   sau, ghi số trước/sau (OQ-297) — không sửa mù.
+6. Không cần I/O list thật (X-003 chỉ chặn P2.7); không chạm OQ-161
+   (không FB lồng); không đổi spec M1 → không SCR.
+7. Không mã diagnostic mới (dùng PL-E001/E003/E012/E020 có sẵn);
+   coverage plant giữ 85 lines; diagnostics giữ 58 mã.
+8. Test target ≥ 150 mới (59 golden + ~83 unit + ~18 nền/harness/bench),
+   tổng ≥ 2321.
+
+### Phạm vi
+**Làm:**
+- 8 model mới (`packages/plant/src/models/<model>.ts` + test + golden YAML
+  + đăng ký `defaultRegistry` trong `models/index.ts` + export qua
+  `index.ts`): `motor_vfd`, `valve_onoff`, `valve_ctrl`, `damper`
+  (deriveModel từ `valve_ctrl`), `analog_sensor`, `switch_di`,
+  `silo_bin`, `conveyor_simple` (deriveModel từ `motor_dol` + step wrapper).
+- Nền additive (2 chỗ): named sources (OQ-290, trong commit `silo_bin`);
+  harness golden tổng quát (OQ-295, trong commit `motor_vfd`).
+- Bench plant `bench/plant.bench.ts` + nối vào script `pnpm bench` +
+  `check-bench-regression.mjs` mở rộng + `bench/baseline.json` thêm key
+  plant (OQ-296); sửa OQ-267 (OQ-297) — 2 commit riêng (bench, rồi fix).
+- `docs/equipment/<model>.md` × 8 (sinh bằng `pnpm docs:equipment`,
+  commit); `docs/semantics.md` §22 mới; STATE §26 + OQ-268…300 + R-008.
+- Thứ tự commit (PROMPTS: mỗi model 1 commit): (1) `motor_vfd`,
+  (2) `valve_onoff`, (3) `valve_ctrl`, (4) `damper`, (5) `analog_sensor`,
+  (6) `switch_di`, (7) `silo_bin`, (8) `conveyor_simple`,
+  (9) bench plant, (10) OQ-267 fix.
+**Không làm (out of scope):** loader file `plant/*.yaml` (P2.4, OQ-252);
+vòng kín + CLI `plant run` (P2.4); import CSV/XLSX (P2.5);
+address/validate/diff (P2.6); auto-suggest (P2.7, X-003); UI (P2.8);
+model P1 (crusher, mill, fan+damper, kiln drive, clinker cooler — ngoài M2,
+chỉ cần framework cho phép thêm bằng `registerModel`); sửa nền P2.1/P2.2
+(engine/FaultManager/adapter) trừ 2 chỗ ghi trên + khi test chỉ ra lỗi —
+khi đó sửa nền + ghi vào §26 "Lệch so với plan".
+
+### Thiết kế
+**0. Nguyên tắc chung (tái dùng P2.2, không phát minh lại):** mỗi model là
+`EquipmentModel` (`paramsSchema` zod không `.strict()` — quy ước P2.1;
+unknown key bị strip, test ghim); roles + synonyms **nguyên văn §7.2–7.8**
+(không tự bịa); `docs` (states/transitions/notes, OQ-260) cho docgen;
+`version: '1.0.0'` string (theo registry, spec §4.5 ghi `version: number`
+là lệch đã biết từ P2.2, không đổi registry); state JSON-serializable;
+step không cấp phát (trừ 1 ngoại lệ có ghi OQ: proxy ctx của conveyor,
+OQ-292); cmd/fault áp sau step(t), expect sau step(t) (OQ-254); số so
+`|a−b| ≤ 0.01` (OQ-257); 1 file golden/model, harness dựng fresh engine
+mỗi case (OQ-253/295). Harness test-helpers: thêm `make<Model>Setup`
+mỗi model + dispatcher `makeModelSetup(model, …)` (OQ-295); tag harness
+gán đủ role (OQ-258); AO scaling 0..100 % (OQ-299).
+**1. `motor_vfd` (§7.2):** 8 role (runCmd DO bắt buộc; speedRef AO % bắt
+buộc; runFb DI bắt buộc; speedFb AI % bắt buộc; ready/vfdFaultOk/remote DI
+tùy chọn; currentFb AI A tùy chọn); 9 tham số (`accelTimeS 10`,
+`decelTimeS 10`, `minSpeedPct 0`, `maxSpeedPct 100`, `runThresholdPct 2`,
+`speedFbLagMs 200`, `coastTimeS 20`, `ratedCurrentA 0`, `loadFraction 0.7`).
+`target = runCmd && canRun ? clamp(speedRef, min, max) : 0`; `speed` đuổi
+`target` bằng `rateLimitStep` (up `100/(accelTimeS×1000)`,
+down `100/(decelTimeS×1000)` mỗi ms); `runFb = speed > runThresholdPct`;
+`speedFb = lag(speed, speedFbLagMs)` (+ offset fault = 0, OQ-268);
+`currentA` theo OQ-274. States `STOPPED/RAMP_UP/AT_SPEED/RAMP_DOWN/TRIPPED`,
+chuyển đổi + thoát TRIPPED theo OQ-273 (so bằng `|speed−target| ≤ 1e-9`,
+không `===` float). Faults: `vfdTrip` (target=0, decel coast
+`100/(coastTimeS×1000)`, `ready=false`, `vfdFaultOk=false`),
+`rampFail` (OQ-272), `speedDeviation{pct}` (OQ-270), `commLoss` (OQ-271),
+`notReady`, `localMode`. Emit mỗi bước: runFb/speedFb/ready/remote/
+vfdFaultOk/currentFb (ready/remote/vfdFaultOk theo OQ-269).
+Observables: `speedPct`, `targetPct`, `currentA`, `running`, `state`.
+**2. `valve_onoff` (§7.3):** 5 role (openCmd DO bắt buộc; closeCmd DO tùy
+chọn; openLs/closedLs DI bắt buộc; fault DI tùy chọn); 5 tham số
+(`travelTimeMs 5000`, `singleSolenoid false`, `lsThresholdPct 1`,
+`initialPosPct 0`, `bothCmdPolicy 'hold'`). `dir = +1` nếu openCmd (và
+!closeCmd khi double), `−1` nếu closeCmd hoặc (single && !openCmd), `0`
+nếu hold; `pos += dir × 100/travelTimeMs × dt` (clamp 0..100);
+`openLs = pos ≥ 100−thr`, `closedLs = pos ≤ thr`. States
+`CLOSED/OPENING/OPEN/CLOSING/INTERMEDIATE` suy từ pos + dir
+(pos==0 → CLOSED; pos==100 → OPEN; dir +1 → OPENING; dir −1 → CLOSING;
+còn lại INTERMEDIATE). Faults: `stuckOpen`/`stuckClosed` (OQ-278),
+`stuckAtPos{pct}` (pos đóng băng tại giá trị khi fault bật — lưu vào
+state `frozenPos`), `slowTravel{factor}` (OQ-279), `travelTimeout`
+(OQ-276), `lsOpenFail`/`lsClosedFail` (LS tương ứng luôn false).
+`fault` DI = OR các equipment fault đang active, polarity theo OQ-275.
+`bothCmdPolicy` chỉ `'hold'` (OQ-277, warn 1 lần qua `ctx.log('warn')`
++ flag state `warnedBothCmd`). Observables: `posPct`, `moving`
+(dir != 0), `state`.
+**3. `valve_ctrl` + `damper` (§7.4):** 5 role (posRef AO % bắt buộc;
+posFb AI % bắt buộc; fault DI tùy chọn; closedLs/openLs DI tùy chọn);
+6 tham số (`strokeTimeS 20`, `lagMs 0`, `deadbandPct 0.5`,
+`failPosition 'hold'|'close'|'open'`, `initialPosPct 0`,
+`posFbRange {engMin:0, engMax:100}`). `target = |posRef−pos| >
+deadband ? clamp(posRef,0,100) : pos`; `rateLimitStep` với
+`100/(strokeTimeS×1000)`; `posFb = lag(pos, lagMs)` (lagMs=0 → bám ngay).
+closedLs/openLs ngưỡng cố định 1% (OQ-280). Faults: `stuck` (pos đóng
+băng), `drift{pctPerHour}` (OQ-281), `positionerFail` (OQ-282),
+`signalLoss` (OQ-283). `fault` DI theo OQ-275. Observables: `posPct`,
+`targetPct`. `damper = deriveModel(valve_ctrl, {type:'damper',
+defaultParams:{strokeTimeS:30}, description, docs})` — cùng
+`paramsSchema` (deriveModel không override schema, đã kiểm code);
+golden riêng 3 case (OQ-298).
+**4. `analog_sensor` (§7.5):** 1 role (`raw` AI Int bắt buộc, unit theo
+param); 6 tham số (`engMin`, `engMax`, `unit` — bắt buộc, OQ-284;
+`tauMs 0`, `noiseStd 0`, `initialValue` — OQ-286); `hasSource: true`
+(bắt buộc có source: manual/const/ramp/sine/link — engine mặc định
+`const 0` khi không cấu hình, như `fake_sensor` P2.1). `pv_target =
+ctx.source()`; `pv = lag(pv, pv_target, tauMs)`; `eng_out = pv + noise`
+(noise Gaussian Box-Muller, OQ-285; `noiseStd==0` → không gọi `rand()`
+để khỏi trôi PRNG stream); `emit('raw', eng_out)` (engine scale về raw
+theo `engMin/engMax`, clamp raw [−4864, 32511]). Không có equipment fault
+riêng — dùng signal fault (`drift`, `stuck`, `freeze`, `noise`, `spike`,
+`wireBreak`, `offset`, `gain` — 8/14 loại của `signalFaultTypeSchema`,
+mỗi loại ≥ 1 golden). Preset: `wireBreak`/`drift`/`stuck`/`noisy` →
+signal fault tương ứng trên role `raw`, không params (dùng mặc định
+FaultManager); drift rate cụ thể thì dùng entry `{signal}` trực tiếp
+trong golden. Observables: `pv` (eng), `raw` (int).
+**5. `switch_di` (§7.6):** 1 role (`di` DI Bool bắt buộc); 8 tham số
+(`kind` — bắt buộc, enum `level_high|level_low|zero_speed|pull_cord|
+limit|generic`; `invert false`; `onDelayMs 0`; `offDelayMs 0`;
+`threshold` — mặc định 0 khi không cho; `hysteresis 0`;
+`condition` — mặc định `'gt'`; `initialActive false`);
+`hasSource: true` (manual bool, hoặc link tới observable số/bool).
+`cond`: source bool → `cond = value`; source số → so theo `condition`
+(`gt/ge/lt/le`) + hysteresis qua `hysteresisStep` (bật khi vượt
+`threshold`, tắt khi trở lại qua `threshold ∓ hysteresis` — `gt/ge`:
+tắt khi `≤ threshold − hysteresis`; `lt/le`: tắt khi
+`≥ threshold + hysteresis`). `cond` → on/off-delay qua
+`onDelayStep`/`offDelayStep` (state `DelayTimerState`) → `active` →
+fault `stuckActive`/`stuckInactive` (OQ-289) → `chatter{periodMs}`
+(OQ-288) → `di = invert ? !active : active`. Mặc định theo `kind`
+(OQ-287): `pull_cord` ép `invert=true` (params.invert bị bỏ qua, ghi
+docs); `zero_speed` ép `condition='lt'`; các kind khác dùng params.
+Observables: `active`, `di`.
+**6. `silo_bin` (§7.7):** 4 role (đều tùy chọn: `levelRaw` AI,
+`levelHigh`/`levelLow`/`levelHighHigh` DI); 9 tham số (`capacityT 100`,
+`initialLevelPct 30`, `highPct 90`, `lowPct 10`, `highHighPct 97`,
+`hystPct 2`, `engMin 0`, `engMax 100`, `levelLagMs 0`); KHÔNG có
+equipment fault (spec không liệt kê — chỉ signal fault trên `levelRaw`).
+Nguồn vào/ra là **named sources** `inflow`/`outflow` (OQ-290, mặc định
+`const 0` khi không cấu hình). `mass += (inflow − outflow) ×
+dt/3 600 000` (t/h × ms), clamp `[0, capacityT]`; `levelPct =
+mass/capacityT×100`; `levelPct` báo cáo = lag(levelPct, levelLagMs),
+`massT` không lag (OQ-291). Switch có hysteresis: `levelHigh` bật khi
+`≥ highPct`, tắt khi `< highPct − hystPct`; `levelLow` bật khi
+`≤ lowPct`, tắt khi `> lowPct + hystPct`; `levelHighHigh` mirror
+levelHigh (OQ-291). `emit('levelRaw', levelPct_lagged)` (adapter scale
+theo `engMin/engMax` của params). Observables: `levelPct`, `massT`,
+`inflowTph`, `outflowTph`.
+**7. `conveyor_simple` (§7.8):** `deriveModel(motorDolModel, …)` + step
+wrapper (OQ-292): 8 role (6 của motor_dol + `zeroSpeed` DI tùy chọn +
+`pullCord` DI tùy chọn); 19 tham số (15 của motor_dol +
+`zeroSpeedThresholdPct 5`, `transportDelayMs 20000`, `loadTph 0`,
+`pullCordHardwired true`). Step: (1) `inhibited = fault('pullCordTrip')
+.active && pullCordHardwired` → gọi `motorDolModel.step(proxyCtx)` với
+proxy `cmd('runCmd')` ép `false` khi inhibited (1 object/step/conveyor —
+ngoại lệ không-cấp-phát duy nhất, OQ-292, bench đo); (2)
+`beltSpeed = fault('beltSlip').active ? 0 : state.speedPct` (speedPct
+của motor sau step); `zeroSpeed = beltSpeed < threshold`;
+(3) `load = named source 'load' nếu có, ngược lại params.loadTph`
+(OQ-294); `deliveredTph = delayLine(load × beltSpeed/100,
+transportDelayMs)` — delay line là **ring buffer inline trong state**
+`{buf: number[], idx: number}` (KHÔNG dùng class `DelayLine` — instance
+class không JSON-serializable cho state model; OQ-292); `n =
+transportDelayMs/stepMs` bước, output = input của n bước trước, khởi
+tạo 0. (4) `pullCord = !fault('pullCordTrip').active` (emit mỗi bước).
+Faults: 5 của motor_dol + `beltSlip`, `pullCordTrip`, `beltBlocked`
+(OQ-293: deliveredTph=0 + delay line đóng băng). Observables: của
+motor_dol + `beltSpeedPct`, `deliveredTph`.
+**8. Named sources (OQ-290, landing ở commit `silo_bin`):**
+`equipmentInstanceSchema` thêm `sources?: Record<string, SourceSpec>`
+(additive, `@vcs/schemas`); engine: `rt.namedSources: Map<string,
+SourceRuntime>` + `rt.namedSourceValues`, resolve mỗi bước bằng
+`evalSource` (như source chính); `StepCtx.source(name?: string)`
+(additive — không đối số = source chính, không đổi hành vi);
+`validatePlantConfig` + topo sort bao cả link của named sources
+(chu trình → PL-E020); snapshot/restore mở rộng entry equipment với
+named sources (deep-copy như source chính, theo mẫu P2.2);
+`setSource(equipmentId, spec, name?)` + `setManual(equipmentId, value,
+name?)` (tham số `name?` additive). Unit test riêng cho named sources
+(const/ramp/link + topo + snapshot/restore + validate lỗi link treo).
+**9. Harness golden tổng quát (OQ-295, landing ở commit `motor_vfd`):**
+thay `packages/plant/src/golden/motor-dol.test.ts` bằng
+`packages/plant/src/golden/golden.test.ts`: `readdirSync` mọi
+`*.golden.yaml` + `describe.each` chạy mọi case + inventory test
+assert tối thiểu §11.1 theo model (motor_dol 14, motor_vfd 10,
+valve_onoff 10, valve_ctrl 6, damper 3, analog_sensor 8, switch_di 8,
+silo_bin 6, conveyor_simple 8), stepMs 10, seed 42, id duy nhất;
+dispatch setup theo model qua `makeModelSetup(model, …)` trong
+`test-helpers.ts` (mỗi model có `make<Model>Setup` riêng, mẫu
+`makeMotorDolSetup`: signals/defMap/tagDefs).
+**10. Bench plant (OQ-296, commit 9):** `bench/plant.bench.ts` (mẫu
+`bench/softplc.bench.ts`: warm-up + trung vị + ngưỡng + exit ≠ 0 khi
+FAIL): 500 thiết bị hỗn hợp, mix ×10 của fixture §11.3 (80 motor_dol,
+40 motor_vfd, 60 valve_onoff, 30 valve_ctrl, 140 analog_sensor,
+100 switch_di, 30 silo_bin, 20 conveyor_simple); stepMs 10; ngưỡng §12:
+**≥ 5000 bước/s** và **heap < 1 MB sau 100 000 bước**; nối vào script
+`pnpm bench` (bước thứ 4, sau softplc); kết quả merge key
+`plantStepsPerSec` + `plantHeapIncreaseMB` vào `bench/results.json`
+(theo mẫu merge của `orchestrator.bench.ts`); `check-bench-regression.mjs`
+thêm `plantStepsPerSec` (higherIsBetter) + kiểm heap plant tuyệt đối
+(< 1 MB); `bench/baseline.json` thêm key plant sau khi đo trung vị
+5 lần chạy trên VM (implementer đo + ghi median + ranges, mẫu P0.7).
+**11. OQ-267 fix (OQ-297, commit 10):** đo trước bằng bench plant (ghi
+số baseline vào §26), rồi sửa 2 điểm nóng: (a)
+`FaultManager.equipmentFault()` trả về **object kết quả cache theo
+record** (cập nhật tại chỗ khi advance/inject/clear; `params` trả về
+tham chiếu, hợp đồng chỉ-đọc — ghi chú trong code, không spread mỗi
+lần gọi); (b) `PlantEngine.#emit` precompute key `${id}:${role}` lúc
+init (cache theo role trên RuntimeEquipment) + `applyEmit` ghi vào
+slot kết quả tái dùng thay vì tạo object mới mỗi emit. Kiểm lại: bench
+chạy lại (ghi số trước/sau), determinism không đổi (toàn bộ golden
+xanh — hành vi giống hệt), gate đủ xanh. Nếu bench cho thấy heap đã
+< 1 MB với biên lớn VÀ steps/s ≥ 5000 với biên lớn thì vẫn sửa (cấp
+phát là lãng phí rõ ràng, không phải tối ưu mù) — ghi rõ số đo.
+
+### Bảng tính tay A–K (script tham chiếu độc lập `/tmp/p23-ref.mjs` — chỉ cài luật spec, không import code repo; giá trị dưới đây là output của script, implementer dùng làm kỳ vọng golden)
+Quy ước chung: stepMs 10; cmd/fault áp SAU step(t) (OQ-254); expect kiểm
+sau step(t). Giá trị số làm tròn 4 chữ số thập phân (golden so ±0.01).
+- **A — motor_vfd cơ bản** (accel 10s, decel 10s, speedRef 50, lag 200,
+  thr 2, rated 10, load 0.7; runCmd=1 + speedRef=50 áp sau step(100),
+  runCmd=0 áp sau step(6000)):
+
+  | T | speed | speedFb | runFb | currentA | state |
+  |---|---|---|---|---|---|
+  | 110 | 0.1 | 0.0049 | false | 0.007 | RAMP_UP |
+  | 300 | 2.0 | 0.7671 | **true** | 0.14 | RAMP_UP |
+  | 310 | 2.1 | 0.8321 | true | 0.147 | RAMP_UP |
+  | 5100 | 50 | 48.0496 | true | 3.5 | AT_SPEED |
+  | 6010 | 49.9 | 49.9745 | true | 3.493 | RAMP_DOWN |
+  | 11000 | 0 | 1.9504 | false | 0 | STOPPED |
+
+  **Bẫy float (ghi rõ để implementer KHÔNG "sửa" theo toán exact):**
+  T=300 speed tích lũy float = 2.0000000000000004 > 2 → `runFb=true`
+  (toán exact cho 2.0 → false). Golden ghim `true` (script đã kiểm).
+  T=11000 speedFb vẫn 1.9504 (lag tụt sau speed — speed về 0 dần trong
+  5 s, không phải tức thì).
+- **B — valve_onoff cơ bản** (travel 5000ms, 0.2%/bước; openCmd=1 sau
+  step(100), closeCmd=1 sau step(6000)):
+
+  | T | pos | openLs | closedLs | state |
+  |---|---|---|---|---|
+  | 110 | 0.2 | false | true | OPENING |
+  | 5050 | 99 | true | false | OPENING |
+  | 5100 | 100 | true | false | OPEN |
+  | 10950 | 1 | false | true | CLOSING |
+  | 11000 | 0 | false | true | CLOSED |
+- **C — valve_ctrl cơ bản** (stroke 20s, 0.05%/bước, deadband 0.5;
+  posRef=80 sau step(100)):
+
+  | T | pos | ghi chú |
+  |---|---|---|
+  | 110 | 0.05 | — |
+  | 16100 | **79.55** | **dừng trong deadband, KHÔNG đạt 80** (|80−79.55|=0.45 ≤ 0.5 → target giữ 79.55); implementer KHÔNG sửa thành 80 |
+
+  Deadband: pos=80, posRef=80.3 → |80.3−80|=0.3 ≤ 0.5 → target giữ 80.
+- **D — analog_sensor cơ bản** (source const 50, tau 100, noise 0,
+  eng 0..100; raw = round(pv×276.48)):
+
+  | T | pv | raw |
+  |---|---|---|
+  | 10 | 9.0635 | 2506 |
+  | 100 | 33.3564 | 9222 |
+  | 200 | 43.8772 | 12131 |
+  | 500 | 49.6952 | 13740 |
+
+  (T=10 là sau 2 bước T=0,10 — lag factor 1−exp(−0.1)=0.095163/bước.)
+- **E — switch_di cơ bản** (gt, thr 50, hyst 5, onDelay 100, offDelay 200;
+  source link số: 60 từ sau step(100), 40 từ sau step(1000)):
+
+  | T | value | cond | active | di |
+  |---|---|---|---|---|
+  | 110 | 60 | true | false | false |
+  | 200 | 60 | true | true | true |
+  | 1010 | 40 | false | true | true |
+  | 1200 | 40 | false | false | false |
+
+  (onDelay đủ 100 ms tại T=200 — elapsed tích từ T=110; off-delay giữ
+  active tới T=1200. cond tắt khi value < 45 = thr − hyst.)
+- **F — silo_bin cơ bản** (capacity 100t, init 30t; inflow 3600 t/h =
+  0.01 t/bước; outflow 3600 t/h = 0.01 t/bước):
+
+  | Case | T | mass | levelPct | switch |
+  |---|---|---|---|---|
+  | inflow 3600, outflow 0 | 1000 | 31.01 | 31.01 | — |
+  | inflow 3600, outflow 0 | 59990 | 90.0 | 90.0 | levelHigh=true (≥ 90) |
+  | inflow 3600, outflow 0 | 60000 | 90.01 | 90.01 | levelHigh=true |
+  | inflow 0, outflow 3600 | 19990 | 10.0 | 10.0 | levelLow=true (≤ 10) |
+  | inflow 0, outflow 3600 | 20000 | 9.99 | 9.99 | levelLow=true |
+- **G — conveyor_simple cơ bản** (motor_dol mặc định: accel 1500,
+  coast 3000, startDelay 500; loadTph 100; transportDelay 20000ms =
+  2000 bước; threshold 5; runCmd=1 sau step(100)):
+
+  | T | state | speedPct | beltSpeed | zeroSpeed | deliveredTph |
+  |---|---|---|---|---|---|
+  | 110 | STARTING | 0.6667 | 0.6667 | true | 0 |
+  | 180 | STARTING | 5.3333 | 5.3333 | false | 0 |
+  | 610 | RUNNING | 34 | 34 | false | 0 |
+  | 1610 | RUNNING | 100 | 100 | false | 0 |
+  | 20110 | RUNNING | 100 | 100 | false | 0.6667 (= input T=110) |
+  | 20610 | RUNNING | 100 | 100 | false | 34 (= input T=610) |
+  | 21610 | RUNNING | 100 | 100 | false | 100 (= input T=1610) |
+- **H — motor_vfd trip/coast** (đang chạy speed 50, vfdTrip áp sau
+  step(6000), coast 20s = 0.05%/bước): T=6010 speed 49.95, ready=false,
+  vfdFaultOk=false; T=11010 speed 24.95; T=16010 speed 0 (50/0.05 =
+  1000 bước).
+- **I — valve_onoff fault/edge** (travel 5000): (1) bothCmd: openCmd=1
+  + closeCmd=1 sau step(100) → pos giữ 0, warn 1 lần, state
+  INTERMEDIATE (pos 0 nhưng dir 0 — CLOSED hay INTERMEDIATE? pos==0 →
+  CLOSED theo định nghĩa §Thiết kế.2 — golden ghim CLOSED + warn);
+  (2) slowTravel factor 2 (travel hiệu dụng 10000ms, 0.1%/bước):
+  openCmd=1 sau step(100) → pos 99 tại T=10000, pos 100 tại T=10100;
+  (3) stuckAtPos 40: pos đóng băng 40 dù openCmd=1 (fault áp sau
+  step(1000) khi pos=18 — frozenPos=18, golden ghim pos=18 sau đó).
+  (Lưu ý (3): frozenPos lấy giá trị pos TẠI LÚC fault bật — implementer
+  lưu `frozenPos` trong state khi fault chuyển active.)
+- **J — analog_sensor signal fault** (source const 50, tau 0, noise 0):
+  wireBreak preset → raw=32767 (wireBreakRaw mặc định); stuck →
+  pv đóng băng tại giá trị khi fault bật; drift → pv trôi (rate theo
+  params của FaultManager — golden dùng entry `{signal}` explicit);
+  noise σ=1 → giá trị pv từng bước theo Box-Muller — implementer tính
+  bằng script tham chiếu mở rộng (cùng PRNG mulberry32 seed 42) rồi
+  ghim, không đoán.
+- **K — switch_di kind/chatter:** (1) pull_cord (manual bool):
+  manual=false → di=true (bình thường); manual=true áp sau step(100)
+  → active=true → di=false tại T=110 (onDelay 0); (2) chatter
+  periodMs=100 (fault áp sau step(100), cond=true từ trước): di lật
+  mỗi 100 ms — T=200 di=false, T=300 di=true, T=400 di=false
+  (toggle theo `floor((T−sinceMs)/100) % 2`).
+
+### Mơ hồ (phân loại)
+**Tier A (tự quyết):** tên file model/golden (`<model>.ts`,
+`<model>.golden.yaml`); tên helper test-helpers (`make<Model>Setup`);
+cấu trúc `bench/plant.bench.ts` theo mẫu softplc; key results
+`plantStepsPerSec`/`plantHeapIncreaseMB`; thứ tự 10 commit (§Phạm vi);
+bố cục `docs/semantics.md` §22 theo mẫu §21.
+**Tier B (mặc định + ghi OQ):** OQ-268…300 dưới đây (33 mục) — tóm tắt:
+OQ-268 speedFb offset=0; OQ-269 faultNC vfd + ready/remote/vfdFaultOk;
+OQ-270 speedDeviation = target lệch; OQ-271 commLoss latch lệnh +
+speedFb freeze; OQ-272 rampFail đóng băng speed; OQ-273 state vfd +
+eps 1e-9; OQ-274 currentA vfd; OQ-275 fault DI valve = OR + faultNC
+default false; OQ-276 travelTimeout inject (đóng băng pos);
+OQ-277 bothCmdPolicy chỉ 'hold' + warn 1 lần; OQ-278 stuckOpen/Closed
+ép pos 100/0; OQ-279 slowTravel nhân travelTime; OQ-280 LS valve_ctrl
+cố định 1%; OQ-281 drift; OQ-282 positionerFail; OQ-283 signalLoss;
+OQ-284 analog_sensor engMin/engMax/unit bắt buộc; OQ-285 noise
+Gaussian + presets; OQ-286 initialValue; OQ-287 switch_di kind
+defaults + threshold default 0; OQ-288 chatter toggle mỗi periodMs;
+OQ-289 stuckActive/Inactive ở mức active; OQ-290 named sources;
+OQ-291 levelLag + levelHighHigh hyst; OQ-292 conveyor derive + proxy
+ctx + ring buffer inline; OQ-293 beltBlocked đóng băng delay line;
+OQ-294 loadTph vs loadSource; OQ-295 harness tổng quát; OQ-296 bench
+plant; OQ-297 OQ-267 fix; OQ-298 damper 3 golden; OQ-299 AO scaling
+harness; OQ-300 ngưỡng/diagnostics không đổi.
+**Tier C (chặn — KHÔNG CÓ):** không mục nào chặn P2.3. X-003 chỉ chặn
+P2.7; OQ-161 không chạm (không FB lồng); D-006/D-007 không liên quan;
+không đổi spec M1 → không SCR; không dep mới (yaml đã có, không thêm
+dep); không hạ ngưỡng. Plan → triển khai liên tục theo quyết định
+2026-11-25.
+
+### Test target + gate
+- **Golden:** 59 case tối thiểu (§11.1 + OQ-298): motor_vfd 10,
+  valve_onoff 10, valve_ctrl 6, damper 3, analog_sensor 8, switch_di 8,
+  silo_bin 6, conveyor_simple 8. Mỗi fault của model ≥ 1 test
+  (vfd 6, valve_onoff 7, valve_ctrl 4, switch_di 3, conveyor 3 mới +
+  5 motor_dol kế thừa, silo 0, analog_sensor 0 equipment);
+  mỗi signal fault dùng bởi analog_sensor ≥ 1 test (8 loại).
+- **Unit (ước ~83):** vfd 12, valve_onoff 12, valve_ctrl 10, damper 3,
+  analog_sensor 12, switch_di 12, silo_bin 10, conveyor_simple 12
+  (params validation, edge ngoài golden, presets, snapshot/restore,
+  docs). **Nền/harness (~18):** named sources 6, ring buffer inline 3,
+  harness tổng quát 4, registry/deriveModel 2, docgen 2, bench smoke 1
+  (bench exit 0 + key plant trong results.json — kiểm bằng test gọi
+  script? Không: bench chạy trong gate, không phải vitest — ghi 0 test
+  vitest cho bench, thay bằng gate `pnpm bench`).
+- **Tổng mới ≥ 150, tổng ≥ 2321** (2171 + 150). Coverage plant giữ 85
+  lines (OQ-300); diagnostics giữ 58 mã (OQ-300).
+- **Gate (chạy thật):** `lint && typecheck && depcheck && test &&
+  docs:diagnostics --check && docs:equipment --check && review:cheats &&
+  build && test:e2e && bench` (bench: TagDB + orchestrator + softplc
+  cũ vẫn PASS + plant mới PASS). e2e không chạm web nhưng chạy lại
+  theo chuẩn parent re-verify (11/11 + 1 skipped). Gate đỏ 3 lần cùng
+  lỗi → dừng, báo nguyên nhân gốc + đề xuất thu hẹp.
+
+### Rủi ro top-3
+1. **Sai ngữ nghĩa timing 1 bước / float** (OQ-254/273, bẫy bảng A/C) —
+   sai cả 59 golden. Giảm: bảng A–K từ script tham chiếu độc lập +
+   ghi rõ 2 bẫy float/deadband, test ghim.
+2. **Named sources chạm nền engine** (OQ-290) — sai validate/topo/
+   snapshot sẽ vỡ test P2.1/P2.2. Giảm: thay đổi additive, test riêng
+   6 mục, gate đủ chạy lại toàn bộ 2171 test cũ.
+3. **Bench plant không đạt §12** (500 thiết bị, ≥ 5000 bước/s) do
+   OQ-267 chưa sửa hoặc proxy ctx conveyor — giảm: bench đo trước
+   (commit 9), sửa OQ-267 sau (commit 10), ghi số trước/sau; không hạ
+   ngưỡng.
+
+### Kết quả triển khai
+*(Implementer điền: commit SHA, số test mới/tổng, kết quả từng bước gate,
+bằng chứng bench trước/sau OQ-267 fix.)*
+
+**Commit 1 — motor_vfd + harness golden tổng quát (2026-11-26, xong local — CHƯA mở PR):**
+- Model `motor_vfd` (10 params incl. `faultNC` default true, 8 roles, 5 states, 6 faults) + 10 golden case (§11.1 đủ tối thiểu) + 15 unit test; harness tổng quát `golden.test.ts` (readdirSync + describe.each + inventory theo model, id duy nhất toàn cục) thay `motor-dol.test.ts`; runner đổi cmd AO eng→raw theo scaling tag (OQ-299) + fault equipment truyền `params` (OQ-270/…); test-helpers `makeMotorVfdSetup` + `makeModelSetup` dispatcher; `docs/equipment/motor_vfd.md` sinh bằng docgen.
+- **Test mới viết 42, net +27 (trừ 15 của harness cũ), tổng 2198/2198 (92 file)** — plant 224 test, coverage plant 95,6% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations" (146 modules, 305 deps), test 2198/2198, diagnostics --check khớp, equipment --check khớp, review:cheats SẠCH (228 file), build 3/3, e2e 11/11 + 1 skipped (E7.6), bench TagDB 36,9M ops/s + orchestrator 368.584 bước/s + softplc 1.231 scan/s — đều PASS (số tuyệt đối thấp hơn P2.2 do VM chia sẻ tải cao, vẫn trên ngưỡng).
+- OQ-268…274, OQ-295, OQ-299 đóng (đã áp dụng ở commit 1); OQ-301 mới (tier B, mở): spec §7.2–§7.8 không có bảng synonym — dùng quy ước hậu tố mirror §7.1.
+
+**Commit 2 — valve_onoff (2026-11-26, xong local — CHƯA mở PR):**
+- Model `valve_onoff` (6 params incl. `faultNC` default false thêm theo OQ-275, 5 roles, 5 states, 7 faults) + 10 golden case (§11.1 đủ tối thiểu) + 13 unit test; `docs/equipment/valve_onoff.md` sinh bằng docgen.
+- **Test mới 23, tổng 2221/2221 (92 file)** — plant 247 test. Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations", test 2221/2221, diagnostics --check khớp, equipment --check khớp, review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB + orchestrator + softplc PASS.
+- OQ-275…279 đóng (đã áp dụng ở commit 2); OQ-302 mới (tier B, mở): state van suy bằng eps 1e-9 (xem "Lệch so với plan").
+
+**Commit 3 — valve_ctrl (2026-11-26, xong local — CHƯA mở PR):**
+- Model `valve_ctrl` (7 params incl. `faultNC` default false theo OQ-275, 5 roles, 4 faults) + 6 golden case (§11.1 đủ tối thiểu) + 11 unit test; `docs/equipment/valve_ctrl.md` sinh bằng docgen.
+- **Test mới 17, tổng 2238/2238 (93 file)** — plant 264 test. Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations", test 2238/2238, diagnostics --check khớp, equipment --check khớp, review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB + orchestrator + softplc PASS.
+- OQ-280…283 đóng (đã áp dụng ở commit 3); OQ-303 mới (tier B, mở): bảng C 79.55 → 79.5 do lượng tử hóa AO (xem "Lệch so với plan").
+
+**Commit 4 — damper (2026-11-26, xong local — CHƯA mở PR):**
+- Model `damper = deriveModel(valve_ctrl, {type:'damper', defaultParams:{strokeTimeS:30}})` (cùng paramsSchema/roles/faults/step với valve_ctrl) + 3 golden case (OQ-298) + 6 unit test; `docs/equipment/damper.md` sinh bằng docgen.
+- **Test mới 9, tổng 2247/2247 (94 file)** — plant 273 test. Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations", test 2247/2247, diagnostics --check khớp, equipment --check khớp, review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB + orchestrator + softplc PASS.
+- OQ-298 đóng (đã áp dụng ở commit 4).
+
+**Commit 5 — analog_sensor (2026-11-26, xong local — CHƯA mở PR):**
+- Model `analog_sensor` (1 role `raw` AI Int, 6 params, 0 equipment fault, 4 preset signal; `hasSource: true`) + 10 golden case (tối thiểu §11.1 là 8: base bảng D + noisy + 8 signal fault drift/stuck/freeze/noise/spike/wireBreak/offset/gain) + 10 unit test; `docs/equipment/analog_sensor.md` sinh bằng docgen; harness golden thêm `source` theo case (schema + test-helpers passthrough).
+- **Test mới 20, tổng 2267/2267 (96 file)** — plant 293 test, coverage plant 96,57% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations" (150 modules, 322 deps), test 2267/2267, diagnostics --check khớp, equipment --check khớp (6 model), review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB 35,8M ops/s + orchestrator 320.772 bước/s + softplc 1.244 scan/s — đều PASS (số tuyệt đối thấp hơn P2.2 do VM chia sẻ tải cao, vẫn trên ngưỡng).
+- OQ-284…286 đóng (đã áp dụng ở commit 5; OQ-285 vẫn UNVERIFIED chờ S1). Giá trị noisy/signal-noise tính bằng script tham chiếu độc lập `/tmp/p25-ref.mjs` (FNV-1a + mulberry32 seed 42 + Box-Muller; bảng D khớp plan: pv 9.0635/33.3564/43.8772/49.6952, raw 2506/9222/12131/13740).
+
+**Commit 6 — switch_di (2026-11-26, xong local — CHƯA mở PR):**
+- Model `switch_di` (1 role `di` DI Bool, 8 params, 3 faults stuckActive/stuckInactive/chatter, `hasSource: true`) + 8 golden case (§11.1 đủ tối thiểu: bảng E + K(1)(2) + zero-speed + stuck×2 + hysteresis-lt + invert) + 12 unit test; harness golden thêm `source` theo step (schema + runner: manual → setManual, còn lại → setSource); `docs/equipment/switch_di.md` sinh bằng docgen.
+- **Test mới 20, tổng 2287 (2286/2287 full run — 1 lỗi là flaky đã biết sim-service 8ms, 83 bước, họ OQ-055; chạy riêng 12/12 xanh; 97 file)** — plant 313 test, coverage plant 96,66% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations" (151 modules, 326 deps), test 2286/2287 (flaky trên), diagnostics --check khớp, equipment --check khớp (7 model), review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB + orchestrator 383.830 bước/s + softplc 1.185 scan/s PASS.
+- OQ-287…289 đóng (đã áp dụng ở commit 6).
+
+**Commit 7 — silo_bin + named sources (2026-11-26, xong local — CHƯA mở PR):**
+- Model `silo_bin` (4 role đều tùy chọn, 9 params, 0 equipment fault, `hasSource: true` — source chính không dùng) + 8 golden case (§11.1 đủ tối thiểu: bảng F inflow/outflow + highhigh + clamp×2 + lag + hysteresis-high-off + signal-wirebreak) + 12 unit test; named sources OQ-290 (engine-native: `sources?` trong `equipmentInstanceSchema`, `StepCtx.source(name?)`, resolve mỗi bước, validate link + topo chu trình PL-E020, snapshot/restore mở rộng, `setSource`/`setManual` thêm `name?`); harness golden thêm `sources` theo case.
+- **Test mới 20, tổng 2307/2307 (98 file)** — plant 333 test, coverage plant 96,83% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations", test 2307/2307, diagnostics --check khớp, equipment --check khớp (8 model), review:cheats SẠCH, build 3/3, e2e 11/11 + 1 skipped, bench TagDB 32,6M ops/s + orchestrator 367.133 bước/s + softplc 1.262 scan/s PASS.
+- OQ-290…291 đóng (đã áp dụng ở commit 7).
+
+**Commit 8 — conveyor_simple (2026-11-26, xong local — CHƯA mở PR):**
+- Model `conveyor_simple = deriveModel(motor_dol, …)` (8 role, 19 param, 5 state kế thừa, 8 fault, 7 observable, `hasSource: true`) + 8 golden case (§11.1 đủ tối thiểu: bảng G start-delay + pullcord-hardwired/not-hardwired + beltslip + beltblocked + loadsource + overload-trip + stop-zerospeed) + 13 unit test + 1 test deriveModel paramsSchema; `docs/equipment/conveyor_simple.md` sinh bằng docgen; harness golden thêm 'conveyor_simple' vào EXPECTED_MODELS.
+- **Test mới 22, tổng 2329/2329 (99 file)** — plant 355 test, coverage plant 96,91% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23b` (install `--frozen-lockfile` thật): lint 0, typecheck 0, depcheck "no violations" (153 modules, 334 deps), test 2329/2329, diagnostics --check khớp, equipment --check khớp (9 model), review:cheats SẠCH (242 file), build 3/3, e2e 11/11 + 1 skipped, bench TagDB 35,6M ops/s + orchestrator 372.256 bước/s + softplc 1.200 scan/s PASS (lần chạy bench đầu softplc 663 FAIL do VM tải cao — load 5,48, chạy lại 1.200 PASS; commit 8 không chạm đường softplc).
+- OQ-292…294 đóng (đã áp dụng ở commit 8); OQ-301…303 vẫn mở.
+
+**Commit 9 — bench plant (2026-11-26, xong local — CHƯA mở PR):**
+- Bench `bench/plant.bench.ts` (mẫu softplc: warm-up 200 + trung vị 5 mẫu × 2000 bước + heap 100 000 bước, `--expose-gc`): 500 thiết bị mix ×10 fixture §11.3 (80 motor_dol, 40 motor_vfd, 60 valve_onoff, 30 valve_ctrl, 140 analog_sensor, 100 switch_di, 30 silo_bin, 20 conveyor_simple), stepMs 10, engine-alone (không `tags.flush()` — flush là việc của TagDB, đo riêng bằng bench tagdb; `TagDB.#applyWrite` chỉ đưa mỗi handle vào dirty list tối đa 1 lần nên không flush vẫn bị chặn bộ nhớ theo số tag ~1770); nối vào `pnpm bench` (bước thứ 4); key `plantStepsPerSec` + `plantHeapIncreaseMB` merge vào `bench/results.json`; `check-bench-regression.mjs` thêm `plantStepsPerSec` (higherIsBetter) + kiểm heap plant tuyệt đối (< 1 MB); `bench/baseline.json` thêm key plant (trung vị 5 runs).
+- **Baseline trước fix (trung vị 5 lần chạy trên VM, 2026-11-26 00:32–01:03 +07): 128 bước/s (phạm vi 120–131; ngưỡng M2 §12 ≥ 5.000) — FAIL, thiếu ~39×; heap −16,18 MB / 100.000 bước (ngưỡng < 1 MB) — PASS.** Heap âm ổn định (−16,176 ở cả 5 lần): GC thu hồi ~16 MB giữ từ pha xây dựng/mẫu trước khi đo heap.
+- cpu-prof (bản rút gọn 3.800 bước, 90 bước/s): **EventLog.push 74,7% CPU** — `shift()` O(n) trên mảng 100k khi log đầy (log đầy sau ~400 bước, ~250 push/bước); `#emit` 4,7%, `applyEmit` 0,6%, `step` 2,0%. Đây là nguyên nhân chính của FAIL — sửa ở commit 10 (OQ-304) cùng 2 điểm nóng OQ-267.
+- **Test mới 0, tổng 2329/2329 (99 file)** — bench không thêm test (số đo là bằng chứng). Diagnostics khớp 58 mã, không mã mới.
+- Gate xanh ở bản sao sạch `~/.cache/vcs-p23b` (install `--frozen-lockfile` thật): lint 0 (sau 1 fix: bỏ `as string` thừa ở `bench/plant.bench.ts:88` theo `@typescript-eslint/no-unnecessary-type-assertion`), typecheck 0, depcheck "no violations" (153 modules, 335 deps), test 2329/2329, diagnostics --check khớp, equipment --check khớp (9 model), review:cheats SẠCH (242 file), build 3/3, e2e 11/11 + 1 skipped, bench TagDB 50.243.252 ops/s + orchestrator 518.428 bước/s + softplc 1.746 scan/s PASS, **bench plant 129 bước/s FAIL (kỳ vọng — baseline trước fix, trong phạm vi 120–131; heap −16,18 MB PASS)**.
+- OQ-296 đóng (đã áp dụng ở commit 9); OQ-301…303 vẫn mở; OQ-304 mới (tier B, mở → commit 10): EventLog `shift()` O(n) mỗi push khi log đầy.
+
+**Commit 10 — OQ-267 fix, đo-trước-sửa-sau (2026-11-26, xong local — CHƯA mở PR):**
+- Sửa 4 điểm (đo bằng cpu-prof trước fix): (1) EventLog ring buffer `#buf`/`#head`/`#count`, push O(1), không cấp phát sau khi đầy (OQ-304 — ngoài 2 điểm nóng của plan; cpu-prof: `shift()` O(n) chiếm 74,7% CPU); (2) `FaultManager.equipmentFault()` trả cùng object theo `(equipment, fault)` — cập nhật tại chỗ khi advance/inject/clear, `params` by-reference (hợp đồng chỉ-đọc, model chỉ đọc), chưa có record → hằng số chia sẻ; (3) `applyEmit` ghi vào slot tái dùng (`#emitValueSlot`/`#emitRawSlot`) + `#activeSignalFaults` trả mảng chia sẻ khi 0 record; (4) `PlantEngine.#emit` precompute key `${id}:${role}` lúc init (`emitKeys`) + hoist `getObs` closure (`#getObsBound`, khỏi ~350 closure/bước). `restore()` thay `#records` mới → cache miss, tạo result mới (đúng).
+- **Bench plant trước/sau (trung vị 5 runs trên VM): 128 → 1300 bước/s (phạm vi trước 120–131, sau 1207–1394) — ×10,2; heap −16,18 MB cả trước/sau — PASS.** Ngưỡng M2 §12 ≥ 5.000 vẫn FAIL (thiếu ×3,85) — KHÔNG hạ ngưỡng; profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, tsx `runCallSync` 7,4%, closure engine 6,1%, GC 4,5%) — không còn điểm nóng đơn lẻ; nguyên nhân gốc + đề xuất thu hẹp xem "Lệch so với plan" + semantics §22 (tier C — owner chọn A 2026-11-26 09:34 +07: chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4; ngưỡng §12 giữ nguyên).
+- **Test mới 4, tổng 2333/2333 (99 file)** — plant 359 test, coverage plant 97,13% lines (ngưỡng 85). Diagnostics khớp 58 mã, không mã mới. Toàn bộ golden xanh (hành vi giống hệt trước fix).
+- Gate ở bản sao sạch `~/.cache/vcs-p23b` (install `--frozen-lockfile` thật): lint 0 (sau 1 fix: bỏ `as PlantEvent` thừa ở `events.ts:42`), typecheck 0, depcheck "no violations" (153 modules, 335 deps), test 2333/2333, diagnostics --check khớp, equipment --check khớp (9 model), review:cheats SẠCH (242 file), build 3/3, e2e 11/11 + 1 skipped, bench TagDB 30.570.640 ops/s + orchestrator 300.731 bước/s + softplc 1.110 scan/s PASS, **bench plant 1.367 bước/s FAIL (ngưỡng ≥ 5000; heap −16,18 MB PASS)** — số gate trùng run sau-fix thứ 2 (trung vị 5 runs sau fix: 1300).
+- OQ-297 + OQ-304 đóng (đã áp dụng ở commit 10); OQ-300 đóng (ngưỡng giữ nguyên); OQ-301…303 vẫn mở (tier B).
+
+**Tổng phase P2.3 (10 commit):**
+- Test: 2171 → 2333 (**+162 mới**, vượt mục tiêu ≥150; tổng ≥2321 ✓); 99 file (91 → 99); plant 359 test, coverage plant 97,13% lines (P2.2: 94,06%).
+- Golden: 14 → 77 case (63 mới: vfd 10, valve_onoff 10, valve_ctrl 6, damper 3, analog 10, switch 8, silo 8, conveyor 8); §11.1 tối thiểu đủ cho cả 8 model.
+- Model: 1 → 9 (motor_dol + 8 mới); docs/equipment 9 model, --check khớp; semantics thêm §22.
+- Diagnostics: 58 mã, không mã mới. OQ: plan 268…300 (33) + mới 301…304; đóng hết trừ 301/302/303 còn mở (tier B).
+- Bench plant: 128 → 1300 bước/s (×10,2), heap −16,18 MB PASS; ngưỡng §12 ≥ 5000 **CHƯA ĐẠT** (tier C — owner chọn A 2026-11-26 09:34 +07: chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4, xem "Lệch so với plan" + semantics §22).
+
+### Lệch so với plan
+*(Implementer điền tier B — test/bảng tính tay chứng minh, không đổi spec.)*
+- **Commit 2 (OQ-302, tier B):** state van suy bằng eps 1e-9 thay vì `pos==0/100` exact — 0.1 cộng 1000 lần = 99.9999999999986, van không đạt đúng 100 với slowTravel factor 2, state kẹt OPENING dù bảng I.2 ghim OPEN tại T=10100 (mirror OQ-273 vfd; posPct giữ nguyên giá trị tích lũy). Bằng chứng: `node -e` tính tay + golden slow-travel xanh sau sửa.
+- **Commit 2 (tier B):** `faultNC` là param thứ 6 của valve_onoff (default false) — plan §26 mục Thiết kế.2 chỉ liệt kê 5 param của spec §7.3, nhưng OQ-275 yêu cầu polarity `faultNC` và plan phần tóm tắt đã nói "plan adds faultNC param (vfd default true, valve default false)".
+- **Commit 2 (tier B):** golden base-travel nhả `openCmd=false` cùng lúc đặt `closeCmd=true` tại t=6000 — bảng B chỉ ghi "closeCmd=1 sau step(6000)" nhưng số liệu đóng (pos 1 tại 10950, 0 tại 11000) yêu cầu dir −1, tức openCmd phải nhả (nếu không cả hai lệnh true → hold).
+- **Commit 3 (OQ-303, tier B):** bảng C ghim pos dừng 79.55 với posRef=80 exact; thực tế posRef qua AO lượng tử hóa (raw 22118 → eng 79.9986) nên deadband dừng sớm hơn một bước ở 79.5. Golden ghim hành vi thật (79.5); tương tự signalLoss failPosition=close dừng ở 0.5 (deadband giữ), không về 0. Không đổi model — deadband áp dụng đúng như spec §7.4; script tham chiếu của plan không mô hình hóa lượng tử hóa AO.
+- **Commit 5 (tier B):** golden schema + harness thêm `source` theo case (`sourceSpecSchema`, passthrough qua `makeModelSetup`) — plan không nêu nhưng analog_sensor bắt buộc có source (bảng D cần const 50, case freeze cần ramp); `ModelSetupOverrides.source` đã có sẵn từ P2.1, chỉ thiếu passthrough ở harness.
+- **Commit 5 (OQ-284, tier B):** `engMin`/`engMax`/`unit` bắt buộc bằng zod `.optional()` + `.refine` (bắt buộc có mặt, engMin<engMax) vì `defaultParams` không thể chứa giá trị mặc định cho trường "không default"; thiếu → validatePlantConfig báo PL-E001; `init` throw phòng vệ nếu tới được đây.
+- **Commit 5 (tier B):** signal `spike` lấy `durationMs` từ params của fault (mặc định = dtMs), không phải duration của record — golden spike phải truyền cả hai (`params.durationMs=100` + `durationMs=100` ở step); nếu chỉ truyền record duration thì cửa sổ spike chỉ 10 ms, tag không lên 60.
+- **Commit 5 (tier B):** `clear` trong runner golden không tra được signal fault (chỉ tra `eq:`/`preset:`) — golden freeze dùng `durationMs=5000` thay clear (hết hạn tại T=6000, emit tại T=6000 đã sạch). Sửa runner để clear được signal fault là việc ngoài phạm vi commit 5, ghi lại làm đề xuất.
+- **Commit 5 (ghi chú — sửa hiểu lầm):** `rngGaussian` của FaultManager dùng `u = rngNext` trực tiếp + vòng do-while tránh 0 (không phải `1−u`); chỉ model noise của analog_sensor dùng `u1' = 1−u1` theo OQ-285. Script tham chiếu ban đầu dùng nhầm biến thể 1−u cho signal-noise nên golden lệch (51.7361 thực tế vs 50.2966 dự đoán); đã sửa script theo code thật của `rng.ts` và ghim lại 4 giá trị (51.7361/48.5135/50.4702/51.7542).
+- **Commit 6 (tier B):** harness golden thêm `source` theo step (schema + runner) — bảng E đổi source giữa case (0 → 60 sau step(100) → 40 sau step(1000)); golden bảng E dùng const thay cho "link số" của plan (harness 1 thiết bị không có đích link để đổi giữa case; link được kiểm bằng unit test 2 thiết bị analog_sensor → switch_di).
+- **Commit 6 (tier B):** off-delay chỉ giữ khi active trước đó đã true (guard trong model) — `offDelayStep` giữ true trong `delayMs` đầu dù output chưa từng true, trái bảng E (T=0..110 active=false); bảng E bắt buộc guard này.
+- **Commit 6 (tier B):** `manualValue` mặc định của engine là số 0, không phải `false` — case pull-cord dùng source const `false` cho giá trị ban đầu (đường bool), rồi đổi sang manual `true` giữa case qua step-`source` (runner gọi setManual); unit test đặt `setManual(false)` tường minh trước bước 0.
+- **Commit 6 (tier B):** `initialActive=true` + offDelay 200 hết hạn tại T=190, không phải T=200 — bước false đầu tiên (T=0) đã tính 10 ms theo quy ước `offDelayStep` (cùng quy ước bảng E: cond tắt tại step T=1010, hết hạn T=1200).
+- **Commit 7 (tier B):** ngưỡng tắt hysteresis của silo nghiêm ngặt (`<` / `>`) theo đúng §7.7 — khác `hysteresisStep` (tắt tại `≤`); model dùng helper riêng `highHysteresis` (bật ≥, tắt <). Unit test ghim đúng biên 12.00 (low giữ true) / 12.01 (tắt).
+- **Commit 7 (tier B):** golden bảng F dùng named sources const qua field `sources` của case (thay "link số" — harness 1 thiết bị); link qua named source được kiểm bằng unit test (analog_sensor pv × 72 → inflow 3600).
+- **Commit 8 (OQ-292, tier B):** `deriveModel` ở P2.1/P2.2 không hỗ trợ patch `paramsSchema` — zod strip unknown key nên 4 param thêm của conveyor sẽ mất. Mở rộng `deriveModel` thêm field `paramsSchema?` (additive) + cast base `as unknown as EquipmentModel<ConveyorSimpleParams, ConveyorSimpleState>` (patch thay cả init lẫn step nên init/step của base không chạy trên model dẫn xuất). Bằng chứng: unit test paramsSchema (motor schema strip 4 param; conveyor schema validate đủ 19).
+- **Commit 8 (OQ-294, tier B):** `ctx.source('load')` trả 0 cả khi chưa cấu hình lẫn khi cấu hình const 0 — model không phân biệt được "source thắng" với "dùng param". Thêm `StepCtx.hasSource?(name?: string)` (optional, additive — ctx dựng tay trong test không có vẫn compile) + engine implement (`rt.namedSources.has(name)`); conveyor: `hasSource('load') ? source('load') : loadTph`.
+- **Commit 8 (tier B):** case golden `base` đổi tên thành `start-delay` — id `base` đã có ở analog_sensor, inventory yêu cầu id duy nhất toàn cục.
+- **Commit 8 (tier B):** golden case phải khai `params: { loadTph: 100 }` tường minh — loadTph mặc định 0 nên bảng G (tính với loadTph 100) cho deliveredTph=0 nếu không khai; case loadsource khai cả loadTph 100 + sources load 50 để ghim "source thắng param khác 0".
+- **Commit 8 (tier B):** `beltBlocked` resume — idx đóng băng cùng buf nên vật liệu "trong ống" chỉ replay khi idx quay lại 0..600 (T≈35000), không phải ngay sau clear; golden ghim T=36000 → 60 (= in T=1000), T=36110 → 67.3333 (= in T=1110), T=41010 → 100 (= in T=21010). Script tham chiếu `/tmp/p23b-ref.mjs` tính độc lập.
+- **Commit 8 (tier B):** zeroSpeed so sánh nghiêm ngặt `<` — T=8850 speed 5.0 → false, T=8860 4.6667 → true (286 bước coast).
+- **Commit 8 (ghi chú):** bench lần 1 softplc 663 scan/s FAIL do VM tải cao (load 5,48 — tiến trình Chromium/dashboard khác chạy cùng lúc); chạy lại 1.200 PASS. Commit 8 không chạm runtime-iec/vendor-siemens nên không phải hồi quy code.
+- **Commit 9 (tier B):** `packages/plant/src/index.ts` (follow-up commit 8) — `models/index.ts` đã export `conveyorSimpleModel` nhưng index gốc của package chưa export; bench plant import từ `@vcs/plant` nên cần thêm export này. Không đổi hành vi, chỉ thiếu export.
+- **Commit 9 (tier B):** bench đo engine-alone (không `tags.flush()` mỗi bước) — flush là việc của TagDB, đã đo riêng bằng bench tagdb (`flushChangesMs`); `TagDB.#applyWrite` chỉ đưa mỗi handle vào dirty list tối đa 1 lần nên không flush vẫn bị chặn bộ nhớ theo số tag (~1770).
+- **Commit 10 (OQ-304, tier B):** EventLog ring buffer — ngoài phạm vi 2 điểm nóng của plan; cpu-prof chứng minh `shift()` chiếm 74,7% CPU, là nguyên nhân chính của FAIL (128 bước/s). Ring buffer giữ nguyên API (push/length/entries/toJSON/clear) + thứ tự chèn; 2 test vòng tròn mới (2×MAX, clear-sau-khi-đầy).
+- **Commit 10 (tier B):** hoist `getObs` closure (`#getObsBound`) — ngoài 2 điểm nóng của plan; mỗi `evalSource` trước đây cấp phát 1 closure (~350/bước). Không đổi hành vi.
+- **Commit 10 (tier B — kết quả đo, không phải lệch thiết kế):** sau fix 1300 bước/s, vẫn thiếu ×3,85 so với ngưỡng §12. Profile sau fix phẳng, không còn điểm nóng đơn lẻ. Nguyên nhân gốc: chi phí rải theo kiến trúc vòng nóng (closure dispatch qua StepCtx, Map lookup mỗi emit/cmd, gọi đa hình 8 model step, tsx loader ~7%). Đề xuất thu hẹp (tier C — owner chọn A 2026-11-26 09:34 +07: chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 — cần plan riêng; ngưỡng §12 giữ nguyên, KHÔNG hạ): (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (kênh emit/cmd tính trước, dispatch đơn hình theo model, pool event object) — cần plan riêng; (B) đo lại trên máy chuyên dụng / biên dịch JS trước thay vì tsx (tsx `runCallSync` ~7%); (C) owner hạ ngưỡng §12 với lý do ghi lại. Ghi ở semantics §22.
+
+### File (mới/sửa)
+| File | Nội dung |
+|---|---|
+| `packages/plant/src/models/motor_vfd.ts` + `.test.ts` | Model vfd + unit test |
+| `packages/plant/src/models/valve_onoff.ts` + `.test.ts` | Model valve_onoff + unit test |
+| `packages/plant/src/models/valve_ctrl.ts` + `.test.ts` | Model valve_ctrl + unit test |
+| `packages/plant/src/models/damper.ts` + `.test.ts` | deriveModel từ valve_ctrl + unit test |
+| `packages/plant/src/models/analog_sensor.ts` + `.test.ts` | Model analog_sensor + unit test |
+| `packages/plant/src/models/switch_di.ts` + `.test.ts` | Model switch_di + unit test |
+| `packages/plant/src/models/silo_bin.ts` + `.test.ts` | Model silo_bin + unit test |
+| `packages/plant/src/models/conveyor_simple.ts` + `.test.ts` | Model conveyor_simple + unit test |
+| `packages/plant/src/models/index.ts` | Đăng ký 8 model vào defaultRegistry + export |
+| `packages/plant/golden/<model>.golden.yaml` × 8 | 59 golden case |
+| `packages/plant/src/golden/golden.test.ts` | Harness tổng quát (thay motor-dol.test.ts) |
+| `packages/plant/src/test-helpers.ts` | `make<Model>Setup` × 8 + dispatcher |
+| `packages/plant/src/engine.ts` + `packages/schemas/src/equipment.ts` | Named sources (OQ-290) + OQ-267 fix (OQ-297) |
+| `packages/plant/src/faults.ts` | OQ-267 fix (cached fault result, applyEmit slot) |
+| `packages/plant/src/events.ts` + `.test.ts` | Ring buffer O(1) (OQ-304) + 2 test vòng tròn |
+| `bench/plant.bench.ts` + `package.json` + `bench/baseline.json` + `scripts/check-bench-regression.mjs` | Bench plant (OQ-296) |
+| `docs/equipment/<model>.md` × 8 | Sinh bằng `pnpm docs:equipment` (commit) |
+| `docs/semantics.md` | §22 mới (P2.3) |
+| `docs/STATE.md` (§26), `docs/open-questions.md` (OQ-268…300), `docs/OWNER-INBOX.md` (R-008) | Plan này |
+
+## 27. P2.4 — vòng kín + CLI `plant run` + làm lại vòng nóng (plan)
+
+**Prompt (PROMPTS M2, phase P2.4 — nguyên văn):**
+```
+Làm P2.4 theo AGENTS.md §9 (plan-first). Đọc: … → AMENDMENTS (A6, A7, D1) → M2 §5.1, 11.4.
+Nhiệm vụ: plantExtension (đăng ký PlantEngine pha 'plant', setOwner), vòng kín với SoftPlc: demo A–D (M2 §11.4) + CLI vcs plant run.
+Gate: 4 kịch bản qua CLI và UI cho cùng kết quả; hash tất định; bench vòng kín ≥ 1000 bước/giây.
+```
+**Nhánh:** `m2/p2.4-closed-loop` (từ `ed3cae2`, nội dung = develop sau PR #34).
+**Trạng thái:** ☑ plan → ☑ implement (commit 1–5) → ☐ gate → ☐ PR → ☐ merge — **DỪNG ở điểm tier C sau commit 6 (D-008)**, chờ owner quyết hướng hot-loop; commit 7–8 chưa làm.
+
+### Đọc
+- AGENTS.md (luật, gate, tier A/B/C); docs/agent/SOUL.md; docs/AUTONOMY.md;
+  PROMPTS M2 phase P2.4; M2 spec §5.1 (vòng lặp), §5.6 (hiệu năng), §11.4
+  (demo vòng kín A–D), §12 (bench), §14 (nghiệm thu M2), §15 (mặc định),
+  §4.2 (equipment.yaml); STATE §26 (P2.3 — điểm xuất phát + bench 1300);
+  docs/semantics.md §22 (bench plant + quyết định A); AMENDMENTS (A6, A7,
+  D1, A20); OWNER-INBOX (§6 R-008); PACKAGE-RULES.md §`@vcs/plant`;
+  docs/skills/SKILL-plc-simulation.md (§2, §8, §12),
+  SKILL-testing-and-verification.md (§2, §5, §9, §13),
+  SKILL-tools-and-protocols.md (§2, §12).
+- Đã kiểm code thật (không suy đoán): `packages/kernel/src/orchestrator.ts`
+  (pha plant/controllers/gateways, `register`, `post`/`applyInbox`,
+  `snapshotAll`/`restoreAll`, `stepOnce`); `packages/kernel/src/builder.ts`
+  (`createSimulation` 5 bước, `SimulationProject`, `BuildCtx`,
+  `CLI/SERVER_EXTENSIONS` một chỗ); `packages/plant/src/engine.ts`
+  (737 dòng: `validatePlantConfig`, `#initializeEquipment`,
+  `step`/`#cmd`/`#emit`, snapshot/restore, `setSource`/`setManual`,
+  `injectFault`/`applyPreset`); `packages/plant/src/faults.ts`
+  (`advance`, `equipmentFault` cache OQ-267, `applyEmit`/`applyCmd`,
+  `#activeSignalFaults` filter+sort); `packages/plant/src/registry.ts`
+  (`StepCtx`, `EquipmentModel`); `packages/runtime-iec/src/std/handlers.ts`
+  (`makeTon`: `elapsed = nowMs − _start`, `_start` đặt ở scan đầu IN=true,
+  `Q = elapsed ≥ PT`); `packages/plant/src/models/motor_dol.ts` (6 luật,
+  `startDelayMs 500`, `stopDelayMs 800`, `overloadResetMs 1000`,
+  `tripDelayMs 0`, `resetRequiresCmdOff true`, `overloadNC true`);
+  `examples/motor-interlock/plc/FB_Motor.scl` (seal + TON PT=3000ms +
+  reset); `apps/cli/src/commands/run.ts` + `index.ts` (commander, exit
+  0/2/3, `--steps/--until/--scans/--hash/--csv`); `apps/cli/src/extensions.ts`
+  + `apps/server/src/extensions.ts` (chỉ `[demoExtension]`);
+  `packages/project/src/load.ts` (chỉ nạp `vcs.project.yaml` + tags);
+  `packages/schemas/src/project.ts` (`files: {tags, comms, hmi}`, chưa có
+  `plant`); `bench/plant.bench.ts` (500 thiết bị, trung vị 5 runs),
+  `bench/softplc.bench.ts` (1 SoftPlc, OB1 gọi FB_Motor 200×, 1110–1746
+  scan/s), `bench/orchestrator.bench.ts` (mẫu project bench);
+  `scripts/check-bench-regression.mjs` (chỉ cảnh báo `::warning::`, không
+  fail); `.dependency-cruiser.cjs` (quy tắc `plant-deps`: plant được import
+  `{schemas, kernel, plant}` — runner scenario đặt trong `@vcs/plant`
+  được phép import runtime `@vcs/kernel`).
+- Điểm xuất phát P2.3 (đã merge PR #34 `aec87ef9`, 2026-11-26 10:26 +07):
+  9 model plant, test **2333/2333 (99 file)**, plant 359 test, coverage
+  plant **97,13%** lines, diagnostics **58 mã**, golden 77 case,
+  bench plant **1300 bước/s** (trung vị 5 runs, phạm vi 1207–1394; lần kiểm
+  độc lập 1768), heap −16,18 MB PASS; bench TagDB ~30–50M ops/s,
+  orchestrator ~300–518k bước/s, softplc 1110–1746 scan/s (dao động theo
+  tải VM). Ngưỡng M2 §12: engine-alone ≥ 5000 bước/s (thiếu ×3,85),
+  vòng kín ≥ 1000 bước/s (chưa đo). OQ-301/302/303 vẫn mở (tier B);
+  OQ-267 vẫn mở (theo dõi tới P2.4).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+1. P2.4 = 3 việc trong 1 phase: (a) nối plant vào vòng kín (loader
+   `plant/equipment.yaml` + `plantExtension` đăng ký PlantEngine pha
+   'plant'); (b) demo A–D (§11.4) qua CLI `vcs plant run` mới + qua UI
+   (cùng kết quả, cùng hash); (c) làm lại vòng nóng plant (quyết định A
+   của owner) để bench engine-alone đạt ≥ 5000 bước/s.
+2. Vòng kín đã có sẵn khung: orchestrator có pha plant (trống) +
+   `createSimulation` 5 bước + extension một chỗ (CLI/server); chỉ thiếu
+   plantExtension + loader; `setOwner` engine đã tự làm trong constructor.
+3. Thứ tự bước (§5.1): externalInputs → faults.advance → plant → PLC
+   scan → flush → advance; PLC thấy plant cùng bước T, plant thấy output
+   PLC từ T+dt (trễ 1 bước) — bảng A–D tính tay theo đúng luật này.
+4. Bench vòng kín §12 (200 FB_Motor + 200 motor_dol, ≥ 1000 bước/s) rất
+   sát ngưỡng theo cấu tạo: 1 scan SoftPlc 200 FB đã 0,65–0,9 ms trong
+   ngân sách 1,0 ms/bước — plant chỉ còn ~0,1–0,3 ms.
+5. Vòng nóng hiện tại (1300 bước/s): chi phí rải đều, không còn điểm nóng
+   đơn lẻ (profile sau fix: step 19,8%, #emit 19,7%, tsx 7,4%, closure
+   6,1%, GC 4,5%) — phải đổi kiến trúc (kênh tính trước, dispatch đơn
+   hình), không phải vá 1 hàm.
+6. UI chưa có gì cho plant (không inspector, không fault panel, server
+   chưa có API plant) — chân UI của gate §11.4 phải làm tối thiểu trong
+   P2.4, inspector đầy đủ ở lại P2.8.
+7. Không cần I/O list thật (X-003 chỉ chặn P2.7); không chạm OQ-161
+   (không FB lồng); không mã diagnostic mới (OQ-319).
+8. Test target ~76 mới, tổng ~2409; coverage plant giữ ≥ 85; diagnostics
+   giữ 58 mã; bench plant ≥ 5000 + bench vòng kín ≥ 1000 là điều kiện
+   nghiệm thu cứng (không hạ ngưỡng, không sửa bench để qua).
+
+### Phạm vi
+**Làm:**
+- Loader `plant/equipment.yaml` (OQ-252, hoãn từ P2.1): `files.plant`
+  trong project schema + `loadProject` nạp + `SimulationProject.plant`.
+- `plantExtension` (`@vcs/plant`): dựng PlantEngine từ config project,
+  đăng ký pha 'plant'; thêm vào `CLI_EXTENSIONS` + `SERVER_EXTENSIONS`.
+- Scenario runner + CLI `vcs plant run` (OQ-305/306/307/315/316/319):
+  schema YAML kịch bản, runner lõi trong `@vcs/plant`, lệnh CLI mỏng,
+  exit 0/1/2/3.
+- Demo A–D (§11.4): `examples/motor-interlock/plant/equipment.yaml` +
+  `examples/motor-interlock/scenarios/{a,b,c,d}.yaml` (bảng tính tay A–D
+  dưới đây là kỳ vọng; file scenario khai `simulation: {stepMs: 10,
+  plcScanMs: 10}`).
+- Bench vòng kín `bench/closedloop.bench.ts` (200 FB_Motor + 200
+  motor_dol, ≥ 1000 bước/s) + nối vào `pnpm bench` + baseline +
+  regression script (OQ-314); đo-trước (commit 3) rồi mới tối ưu.
+- Làm lại vòng nóng (quyết định A): kênh emit/cmd tính trước (commit 4),
+  dispatch đơn hình theo model (commit 5), fault fast-path (commit 6 —
+  chỉ làm phần profile chứng minh cần; xem Thiết kế.7).
+- Server tối thiểu + UI parity (OQ-308/318): WS `plant.fault.*`,
+  `GET /api/plant`, `GET /api/sim/hash`, panel fault tối thiểu, e2e
+  A–D qua UI so hash với CLI.
+- `docs/semantics.md` §23 mới; STATE §27 + OQ-305…319 + R-009 (gồm
+  OQ-301/302/303 mang sang từ P2.3).
+- Thứ tự commit: (1) loader + plantExtension, (2) scenario + CLI
+  `plant run`, (3) bench vòng kín (đo-trước), (4) hot-loop 1 kênh tính
+  trước, (5) hot-loop 2 dispatch đơn hình, (6) hot-loop 3 fault
+  fast-path, (7) server + UI parity, (8) docs (§23 hoàn thiện + kết quả
+  + R-009).
+**Không làm (out of scope):** import CSV/XLSX (P2.5); address/validate/
+  diff (P2.6); auto-suggest (P2.7, X-003); UI plant đầy đủ — designer +
+  inspector đầy đủ + fault panel đầy đủ (P2.8); model P1 (crusher, mill…);
+  sửa SoftPlc/interpreter (trừ khi bench vòng kín chứng minh lỗi ở đó —
+  khi đó dừng, báo tier C, không tự sửa); sửa nền P2.1/P2.2/P2.3 trừ các
+  chỗ ghi trên + khi test chỉ ra lỗi — khi đó sửa nền + ghi vào §27
+  "Lệch so với plan".
+
+### Thiết kế
+**0. Nguyên tắc chung:** đo-trước-sửa-sau cho mọi tối ưu (bench trung vị
+5 runs, ghi số trước/sau vào §27); hành vi giống hệt (toàn bộ 2333 test +
+77 golden xanh sau mỗi commit hot-loop + determinism hash không đổi);
+không đổi interface `StepCtx` (OQ-309 — model không chạm); không
+rename/delete file trong các commit implement (bài học PR #34: web upload
+không đổi tên/xóa được — nếu bắt buộc thì ghi rõ "bước xóa/đổi tên riêng
+trên GitHub UI"); không sửa file ví dụ M1 hiện có (chỉ thêm file mới
+dưới `examples/motor-interlock/plant/` + `scenarios/`).
+**1. Loader `plant/equipment.yaml` (commit 1, OQ-252/312/313):**
+`packages/schemas/src/project.ts`: `files` thêm `plant:
+z.string().default('plant/equipment.yaml')` + `PROJECT_SHAPE.files.keys`
+thêm `'plant'`; `EMPTY_PROJECT_CONFIG.files` thêm plant default.
+`packages/schemas/src/equipment.ts`: thêm `equipmentFileSchema =
+z.array(equipmentInstanceSchema)` (file là danh sách thiết bị theo
+§4.2). `packages/project/src/load.ts`: sau khi nạp tags, nếu file
+`config.files.plant` tồn tại → đọc + `parseYamlWithSchema` với
+`equipmentFileSchema` → `model.plant: EquipmentInstance[]`, đưa file vào
+`model.files` (tính vào `model.hash`); file sai schema → diagnostics
+lỗi (load fail như tags); file không tồn tại → im lặng, `model.plant`
+undefined (plant là opt-in theo project; `vcs plant run` không thấy
+plant sẽ lỗi rõ ở đó — OQ-312). `ProjectModel` thêm `plant?:
+EquipmentInstance[]`. `packages/kernel/src/builder.ts`:
+`SimulationProject` thêm `plant?: readonly EquipmentInstance[]`
+(additive, optional; kiểu từ `@vcs/schemas`). Test loader: file hợp lệ
+→ nạp + hash đổi khi file đổi; YAML sai → diagnostic lỗi; thiếu file →
+valid true, plant undefined; `controller` lạ trong equipment (§4.2 có
+trường `controller: PLC1`) — schema `equipmentInstanceSchema` hiện
+không có trường này: thêm `controller?: string` (optional, additive)
+để file §4.2 parse được; không validate chéo controller ở loader
+(engine không dùng trường này ở P2.4 — ghi OQ-312).
+**2. `plantExtension` (commit 1):** `packages/plant/src/extension.ts`
+mới, export `plantExtension(): SimulationExtension` (id `'plant'`):
+đọc `ctx.project.plant`; vắng → no-op; có → `new PlantEngine({ stepMs:
+project.config.simulation.stepMs, seed: project.config.seed, equipment:
+plant, tags: new Map(project.tags.map(t => [t.name, t])),
+plcScanMs: project.config.simulation.plcScanMs }, ctx.tags)` →
+`ctx.register('plant', engine)`. PlantEngine constructor đã fail-fast
+khi config lỗi (PL-E001/E003/…) và đã `setOwner(h, 'plant')` cho role
+DI/AI trong `#initializeEquipment` — extension không làm thêm.
+Config lỗi → lỗi lan truyền khỏi `createSimulation` (không nuốt, không
+chạy sim thiếu plant — OQ-313); CLI map về exit 2 (xem Thiết kế.4).
+Export extension từ `packages/plant/src/index.ts`. Thêm 1 dòng vào
+`apps/cli/src/extensions.ts` + `apps/server/src/extensions.ts`
+(`[... , plantExtension()]` — thứ tự: plant trước plcExtension, vì
+extension chạy trước controller ở builder bước 3–4; thứ tự mảng không
+ảnh hưởng pha chạy — pha do orchestrator quyết). Test: extension đăng
+ký pha plant + setOwner (DI/AI owner 'plant', DO/AO giữ 'controller');
+không plant → no-op (0 component plant); equipment lỗi (model lạ,
+trùng tag, thiếu role bắt buộc) → throw kèm mã PL; project chỉ plant
+không PLC → chạy được (engine-alone, plant.step vẫn chạy).
+**3. Scenario runner (commit 2, OQ-305/315/317/319):**
+`packages/plant/src/scenario.ts` mới (đặt trong `@vcs/plant` được phép
+import runtime `@vcs/kernel` theo quy tắc `plant-deps`): zod
+`scenarioSchema` (mẫu plant golden schema ở `golden/schema.ts`):
+`{ name?: string, simulation?: { stepMs?: number, plcScanMs?: number },
+steps: Array<{ at: number, set?: Record<string, boolean | number>,
+fault?: FaultRequest, clear?: string, preset?: { equipment: string,
+preset: string } }>, expects: Array<{ at: number, tags?: Record<string,
+boolean | number>, observables?: Record<string, Record<string, number |
+boolean | string>> }> }`. `FaultRequest` tái dùng `faultRequestSchema`
+của schemas; `when` của fault lấy từ `at` (runner truyền
+`when: { time: at }` — chính xác tuyệt đối, không dùng 'now' để tránh
+lệch 1 bước do `#simTimeMs` còn ở bước trước). Runner
+`runScenario(sim, engine, scenario, opts?: { untilMs?: number })`:
+vòng lặp bước T = 0, stepMs, …: (1) áp dụng action đúng `at == T`:
+tag-set qua `sim.post({ label, run: ctx => ctx.tags.set(handle, v,
+'system') })` (drain ở đầu bước, trước pha plant — đúng §11.4 "tác động
+đặt ở đầu bước T, trước plant.step"); fault/clear/preset gọi trực tiếp
+`engine.injectFault/clearFault/applyPreset` với `when: { time: T }`;
+(2) `sim.stepOnce()`; (3) kiểm expects đúng `at == T` **sau bước T
+đầy đủ** (sau flush — OQ-315): tag qua `sim.tags.read(name).value`,
+observable qua `engine.getObservable(id, key)`; số so
+`|a−b| ≤ 0.01` (mirror OQ-257), bool/string so exact; ghi failures
+`[{ at, key, expected, actual }]`; (4) `TraceHasher` subscribe từ đầu
+(chủ CLI truyền vào hoặc runner tự tạo — runner nhận hasher optional,
+CLI tạo như `run.ts` đã làm) → trả `{ passed, failures, hash,
+stepCount }`. Determinism (§11.2/§14.3, OQ-317): test chạy scenario A
+2 lần + 1 lần restore ở T=1000 rồi chạy tiếp → hash giống hệt (dùng
+`snapshotAll`/`restoreAll` của orchestrator; inbox phải rỗng trước
+snapshot — runner post hết action của bước trước khi snapshot).
+Lỗi scenario (file sai schema, tag/equipment/observable không tồn tại,
+`at` không phải bội stepMs) → `ScenarioError` (mirror `GoldenError`
+OQ-201), **không mã Diagnostic mới** (OQ-319): CLI in message + exit 2.
+**4. CLI `vcs plant run` (commit 2, OQ-306/316):**
+`apps/cli/src/commands/plant.ts` mới + đăng ký group `plant` trong
+`apps/cli/src/commands/index.ts` (mẫu group `ir`/`golden`):
+`vcs plant run [dir] [--scenario <file> ...] [--until <dur> |
+--steps <n>] [--step-ms <n>] [--plc-scan-ms <n>] [--watch <tags>]
+[--csv <file>] [--hash] [--json]`. Hành vi: `loadProject` →
+`loadPlcProgram` (như `run.ts`; lỗi biên dịch → exit 2, OQ-217) →
+`createSimulation` với `CLI_EXTENSIONS` + `plcExtension` →
+`startPlcControllers` → nếu có `--scenario`: mỗi file chạy 1 lần qua
+runner (simulation override: cờ CLI `--step-ms/--plc-scan-ms` thắng
+`scenario.simulation`, thắng project config — OQ-307; `stepMs ≤
+plcScanMs` và `plcScanMs` là bội của `stepMs`, vi phạm → cảnh báo
+PL-W001 theo §5.1, vẫn chạy) → in từng checkpoint PASS/FAIL + hash →
+exit **0** tất cả pass, **1** có expect fail, **2** không chạy được
+(project/scenario lỗi — gồm lỗi plantExtension OQ-313), **3** sai tham
+số (mirror `run`/`golden run`). Không có `--scenario`: smoke mode
+(OQ-316): chạy tới `--until/--steps` như `vcs run`, in tags + hash,
+exit 0. `--json` in `{ name, simTimeMs, stepCount, hash, scenarios:
+[{ file, passed, failures }] }`. `--csv` ghi chuỗi thay đổi như
+`run.ts`. Test CLI (mẫu `run.test.ts`): exit codes, `--hash` khớp
+`TraceHasher` tính tay, scenario fail → 1 + in đúng checkpoint, file
+scenario thiếu → 2, cờ sai → 3, smoke mode không scenario → 0.
+**5. Demo A–D (commit 2):** `examples/motor-interlock/plant/
+equipment.yaml` (1 thiết bị M01 motor_dol, params mặc định, signals
+`runCmd: RUN_CMD, runFb: RUN_FB, overloadOk: OVL_OK`; `ready`/`remote`/
+`currentFb` không gán → cảnh báo PL-W001 ở validate, chấp nhận — đúng
+§11.4) + `examples/motor-interlock/scenarios/{a-normal-overload,
+b-no-feedback, c-local-mode, d-contactor-stuck}.yaml` (mỗi file khai
+`simulation: {stepMs: 10, plcScanMs: 10}` + steps/expects theo bảng
+A–D dưới đây). KHÔNG sửa file ví dụ M1 hiện có (tags/plc/golden/
+vcs.project.yaml giữ nguyên stepMs 100 — demo M1 không hồi quy).
+Test tham số hóa: 1 test/1 file scenario qua CLI thật (spawn `vcs
+plant run`, assert exit 0 + hash ổn định 2 lần chạy).
+**6. Bench vòng kín (commit 3, OQ-314 — đo-trước):**
+`bench/closedloop.bench.ts` mới (mẫu `softplc.bench.ts` +
+`plant.bench.ts`, dựng in-code, không file YAML): 1 SoftPlc với OB1 gọi
+FB_Motor 200× (200 DB, mirror `softplc.bench.ts` nhưng mỗi FB nhận
+input riêng: `iRunFb := %I<k>` của motor thứ k, `iStart/iStopOk/
+iOverloadOk/iPermissive/iReset` chung từ virtual input) + 200 thiết bị
+`motor_dol` (params mặc định) gán `runCmd=RUN_CMD_k` (`%Q`),
+`runFb=RUN_FB_k`, `overloadOk=OVL_OK_k`; `stepMs = plcScanMs = 10`;
+warm-up 200 bước; trung vị 5 mẫu × 2000 bước qua
+`orchestrator.runSteps`; ngưỡng **≥ 1000 bước/s** (M2 §12, không hạ);
+heap chỉ in (không ngưỡng — §12 không cho heap vòng kín), tách in 3
+phần (plant.step / controllers.step / flush) để biết phần nào chiếm
+ngân sách (bằng chứng cho điểm quyết định tier C nếu < 1000).
+`package.json` script `bench`: thêm bước thứ 5
+(`bench/closedloop.bench.ts`); `bench/baseline.json`: thêm key
+`closedloopStepsPerSec` + range (trung vị 5 runs trên VM);
+`scripts/check-bench-regression.mjs`: thêm `closedloopStepsPerSec`
+(higherIsBetter, chỉ `::warning::` khi hồi quy > 20% — như các key
+khác, không fail). 0 test mới (số đo là bằng chứng). Ngân sách ước
+tính trước khi đo (KHÔNG phải cam kết — commit 3 đo thật): 1 ms/bước =
+plant 200 motor ~0,08 ms (từ 5000 bước/s ÷ 500 thiết bị) + 1 scan
+SoftPlc 200 FB 0,65–0,9 ms (đo ở bench softplc 1110–1746 scan/s) +
+flush ~0,06–0,10 ms + orchestrator ~0,003 ms → ~0,8–1,1 ms, tức
+~900–1250 bước/s — **sát ngưỡng theo cấu tạo** (xem Rủi ro 1).
+**7. Làm lại vòng nóng (commit 4–6, quyết định A):** mục tiêu
+engine-alone **≥ 5000 bước/s** (từ 1300, ×3,85; 1,54 µs → 0,40 µs
+mỗi thiết bị-bước), heap < 1 MB sau 100 000 bước (giữ PASS). Mỗi commit
+đo bench plant + bench vòng kín trước/sau (trung vị 5 runs), ghi vào
+§27; hành vi giống hệt = toàn bộ gate xanh + determinism hash không
+đổi (thêm test hồi quy: chạy config bench plant 500 thiết bị 2 lần +
+restore giữa chừng → cùng hash — OQ-317 mở rộng sang engine-alone).
+- **Commit 4 — kênh emit/cmd tính trước:** thay 4 Map mỗi thiết bị
+  (`handles`, `roles`, `ranges`, `emitKeys`) bằng `channels: Channel[]`
+  (1 record/role, theo thứ tự `model.roles`: `{ role, handle, kind,
+  dataType, range, emitKey }`) + `roleSlot: Map<string, number>` (1
+  lookup/string mỗi lần gọi ctx thay vì 3–4). `#cmd`/`#emit`/
+  `#initialValue` đọc `channels[slot]`; interface `StepCtx` KHÔNG đổi
+  (OQ-309 — 9 model không chạm); `obs` (object phẳng) + `pendingObs`
+  (chỉ chạm khi đổi) giữ nguyên; `#getObsBound` giữ nguyên. Test mới
+  ~6 (precompute đúng cho role không gán/kind Real/Int, restore giữ
+  channels, 2 thiết bị cùng model không chia sẻ state).
+- **Commit 5 — dispatch đơn hình theo model:** ở `#initializeEquipment`
+  (sau topoSort): dựng DAG mức model (cạnh A→B nếu có thiết bị model A
+  link tới thiết bị model B) + topo-sort model; nếu DAG model có chu
+  trình → fallback về thứ tự topo thiết bị (không nhóm) + công khai
+  `engine.groupedByModel: boolean` (để test/bench quan sát — không im
+  lặng, OQ-310). Vòng step: lặp theo nhóm model (thứ tự topo model),
+  trong nhóm lặp thiết bị theo thứ tự topo (giữ đúng thứ tự link cùng
+  model) → mỗi vòng lặp gọi cùng 1 hàm `model.step` (monomorphic call
+  site thay vì megamorphic 9 hàm ở `#order` trộn model). ctx mỗi thiết
+  bị giữ nguyên (cùng shape — đã đồng nhất). Test mới ~6 (thứ tự nhóm
+  với link chéo model; fallback khi chu trình mức model; bench mix
+  `groupedByModel === true`; link analog→silo cho kết quả đúng sau
+  nhóm). Đo cả 2 bench trước/sau.
+- **Commit 6 — fault fast-path (chỉ làm phần profile chứng minh cần):**
+  `#activeSignalFaults` hiện filter+sort toàn bộ `#records` mỗi
+  emit/cmd — khi có fault active sẽ cấp phát + sort mỗi lần gọi; cache
+  danh sách active theo `(equipment, role)`, invalidate ở
+  inject/clear/`advance` (record đổi trạng thái). Lưu ý: bench chuẩn có
+  0 record nên phần này **không** cải thiện bench plant — chỉ cải thiện
+  chạy có fault; nếu cpu-prof sau commit 5 không thấy nó trong top 5
+  thì **BỎ QUA commit 6** (ghi "bỏ qua vì profile không cần" vào §27
+  kết quả, không code cho có). **Event-object pool: KHÔNG làm** —
+  `entries()` giữ event để trả về, pool sẽ phá API (object bị tái dùng
+  sau khi trả); đã cân nhắc và loại, ghi nhận ở đây (đề xuất P2.3 chỉ
+  là gợi ý, không phải yêu cầu). **Spike tsx (OQ-311, làm trong commit
+  4):** đo bench plant dưới tsx vs JS biên dịch trước (`tsc` build →
+  `node`): ghi số; chỉ đổi cách chạy bench/CLI nếu nhanh hơn ≥ 20% và
+  đổi được bằng cách additive (không đổi hành vi đo) — mặc định giữ tsx
+  để so được với baseline 1300.
+- **Điểm quyết định (tier C) sau commit 6:** nếu engine-alone vẫn
+  < 5000 bước/s → **DỪNG**, báo cáo số đo + profile + 3 phương án (a)
+  kênh số cho StepCtx (breaking — viết lại 9 model dùng slot số thay
+  vì tên role); (b) chạy bench/CLI từ JS biên dịch trước (nếu spike
+  OQ-311 cho thấy tsx chiếm ≥ 20%); (c) owner chấp nhận số đạt được và
+  hạ ngưỡng §12 (ghi lý do). Chủ sản phẩm quyết — implementer KHÔNG tự
+  chọn, KHÔNG hạ ngưỡng, KHÔNG sửa bench để qua. Tương tự: nếu bench
+  vòng kín < 1000 và phần tách (commit 3) cho thấy SoftPlc chiếm phần
+  lớn → tier C (việc SoftPlc nằm ngoài phạm vi plant của P2.4).
+**8. Server tối thiểu + UI parity (commit 7, OQ-308/318):** server:
+WS thêm `plant.fault.inject` / `plant.fault.clear` (validate bằng
+`faultRequestSchema`, lỗi → WS error kèm mã PL — mẫu `tag.write`/
+`plc.*` ở `ws.ts`); `GET /api/plant` (danh sách equipment + faults
+`listFaults()` + observables snapshot qua `getObservable`); `GET
+/api/sim/hash` (hash trace hiện tại — `sim-service` subscribe 1
+`TraceHasher` vào tags khi dựng sim, như CLI `run.ts` làm; hash đổi
+theo từng bước, đọc tại thời điểm gọi). Web: component tối thiểu
+`PlantFaultPanel` (liệt kê fault của M01 + nút Inject/Clear qua WS,
+tái dùng pattern `ws-client.ts` + i18n vi/en; đặt trong tab PLC
+Workspace cạnh Watch — implementer chốt vị trí, ghi vào §27).
+Inspector đầy đủ + designer ở lại P2.8 — KHÔNG làm ở đây. e2e
+`apps/web/e2e/plant-closedloop.spec.ts` (1 file, 4 test A–D): serve
+`examples/motor-interlock`, lái bằng tay qua UI (ghi virtual input
+qua Watch, inject/clear fault qua panel, chờ mốc simTime qua polling
+`sim.state` — KHÔNG sleep wall-clock), đọc tag cuối + `GET
+/api/sim/hash`, assert hash == hash CLI (`vcs plant run` cùng scenario,
+spawn 1 lần/scenario trong test) + tag cuối khớp bảng A–D. Rủi ro
+flake họ E2 (timing VM) — chờ theo mốc simTime + luật thử lại 3 lần
+của AGENTS.md §9.5. Test server mới ~8 (WS inject/clear + REST
+`/api/plant` + `/api/sim/hash`).
+**9. Docs (commit 8):** `docs/semantics.md` §23 mới (viết khung ở commit
+2, hoàn thiện ở commit 8): vòng kín (plant trước PLC, trễ 1 bước;
+TON `elapsed = T − _start`; action đầu bước / expect cuối bước),
+scenario format, model-grouping giữ thứ tự topo (link), bench (số
+trước/sau hot-loop + vòng kín), UI parity. STATE §27 "Kết quả triển
+khai" + "Lệch so với plan"; OQ-305…319 đóng/mở theo bằng chứng;
+OQ-267 đóng khi bench plant ≥ 5000 (bằng chứng: số đo commit 6);
+OWNER-INBOX R-009 (OQ-301/302/303 mang sang + OQ-305…319).
+
+### Bảng tính tay A–D (kịch bản vòng kín — kỳ vọng cho demo + golden CLI)
+Quy ước chung (M2 §5.1 + AGENTS §4): tác động đặt ở **đầu bước T,
+trước plant.step** (qua `post()`/inject `when: {time: T}`); kỳ vọng
+kiểm **sau bước T đầy đủ** (sau scan PLC + flush). `stepMs =
+plcScanMs = 10`; PLC scan mọi bước, kể cả T=0. Tag: `START_PB %I0.0`,
+`STOP_OK %I0.1`, `OVL_OK %I0.2`, `PERM %I0.3`, `RUN_FB %I0.4`,
+`RESET_PB %I0.5`, `RUN_CMD %Q0.0`, `FAULT_LAMP %Q0.1`; M01 =
+`motor_dol` (`runCmd=RUN_CMD`, `runFb=RUN_FB`, `overloadOk=OVL_OK`).
+Trạng thái đầu: `STOP_OK=1, PERM=1`. Luật dùng: FB_Motor (seal; TON
+PT=3000ms; `qFault` khi `sSeal ∧ ¬OVL_OK` hoặc timer Q; reset cần
+`iReset ∧ iOverloadOk`); motor_dol 6 luật (transitions ở
+`motor_dol.ts` docs); TON thật: `elapsed = T − _start`, `_start` đặt
+ở scan đầu IN=true → scan đầu ET=0 (đã kiểm code `handlers.ts`
+`makeTon` — KHÔNG phải ET += dt mỗi scan).
+
+**Bảng A — chạy bình thường rồi overload, reset, chạy lại** (đã tính
+tay lại toàn bộ theo luật + code thật — **khớp bảng §11.4 ở cả 17 mốc**;
+implementer dùng làm kỳ vọng, không sao chép mù):
+| T | Tác động | Kỳ vọng sau bước T |
+|---|---|---|
+| 0 | — | `RUN_CMD=0, OVL_OK=1, RUN_FB=0` (plant STOPPED; PLC scan T=0: seal false) |
+| 100 | `START_PB=1` | `RUN_CMD=1` (scan T=100 thấy cạnh lên R_TRIG, seal=true; plant ở T=100 vẫn thấy runCmd=0 vì plant chạy trước PLC) |
+| 110 | — | plant `STARTING` (t0=110 — plant thấy runCmd=1 từ scan T=100); PLC: timer FB bắt đầu đếm (IN = sSeal ∧ ¬RUN_FB, `_start`=110, ET=0) |
+| 200 | `START_PB=0` | `RUN_CMD=1` (seal giữ; R_TRIG Q=false không ảnh hưởng) |
+| 600 | — | `RUN_FB=0` (600−110 = 490 < 500 = startDelayMs) |
+| 610 | — | plant `RUNNING`, `RUN_FB=1` (610−110 = 500 ≥ 500); PLC cùng bước thấy `RUN_FB=1` → timer IN=false, ET=0; `RUN_CMD=1` |
+| 1000 | inject `overload` | `OVL_OK=0`, `RUN_FB=0` (plant TRIPPED: `T − sinceMs = 0 ≥ tripDelayMs 0`); PLC cùng bước: `FAULT_LAMP=1`, `RUN_CMD=0` (seal ∧ ¬OVL_OK → qFault=1 → seal=false) |
+| 1010 | — | plant thấy `runCmd=0`, vẫn `TRIPPED` |
+| 2000 | clear `overload` | plant bắt đầu đếm `overloadResetMs` (clearedAt=2000; vẫn TRIPPED, `OVL_OK=0`) |
+| 2990 | — | `OVL_OK=0` (2990−2000 = 990 < 1000) |
+| 3000 | — | `OVL_OK=1`, plant `STOPPED` (1000 ms trôi qua, `runCmd=0` thỏa `resetRequiresCmdOff`) |
+| 3100 | `RESET_PB=1` | `FAULT_LAMP=0` (reset: `iReset ∧ iOverloadOk`) |
+| 3200 | `RESET_PB=0`, `START_PB=1` | `RUN_CMD=1` (cạnh lên tại scan T=3200; plant ở T=3200 vẫn thấy runCmd=0) |
+| 3210 | — | plant thấy `runCmd=1` → `STARTING` (t0=3210) |
+| 3300 | `START_PB=0` | `RUN_CMD=1` |
+| 3700 | — | `RUN_FB=0` (3700−3210 = 490 < 500) |
+| 3710 | — | plant `RUNNING`, `RUN_FB=1`; PLC cùng bước thấy `RUN_FB=1` |
+
+**Bảng B — mất feedback (preset `noRunFeedback` bật từ T=0, `runFb`
+stuck false):** timer FB: IN=true từ scan T=110 (`_start`=110) →
+ET = T−110 → Q khi ET ≥ 3000, tức T=3110 (đã kiểm code TON — khớp
+bảng §11.4; nếu tính ET += dt/scan sẽ lệch 1 bước về 3100 — SAI).
+| T | Tác động | Kỳ vọng |
+|---|---|---|
+| 0 | preset `noRunFeedback` | `RUN_FB=0` (stuck false; plant STOPPED) |
+| 100 | `START_PB=1` | `RUN_CMD=1` |
+| 110 | — | timer FB bắt đầu (`_start`=110, ET=0); plant `STARTING` (t0=110) |
+| 610 | — | plant `RUNNING` nhưng `RUN_FB=0` (stuck); timer vẫn đếm (IN=true) |
+| 3100 | — | `RUN_CMD=1` (ET=2990 < 3000) |
+| 3110 | — | `FAULT_LAMP=1`, `RUN_CMD=0` (ET=3000 ≥ PT → Q → qFault=1 → seal=false) |
+| 3120 | — | plant thấy `runCmd=0` → `STOPPING` (t1=3120); `RUN_FB=0` |
+| 3920 | — | plant `STOPPED` (3920−3120 = 800 = stopDelayMs); `RUN_FB=0` |
+
+**Bảng C — `localMode` (tính tay mới — spec chỉ nêu bằng lời, chưa có
+bảng số):** fault `localMode` bật từ T=0 → `canRun` false
+(`remoteOk=false`); timer như bảng B.
+| T | Tác động | Kỳ vọng |
+|---|---|---|
+| 0 | inject `localMode` | plant `STOPPED`, `RUN_FB=0` |
+| 100 | `START_PB=1` | `RUN_CMD=1` (PLC không biết localMode — seal=true) |
+| 110 | — | plant vẫn `STOPPED` (localMode chặn STARTING); timer bắt đầu (`_start`=110, ET=0) |
+| 3100 | — | `RUN_CMD=1` (ET=2990); plant `STOPPED`, `RUN_FB=0` |
+| 3110 | — | `FAULT_LAMP=1`, `RUN_CMD=0` (ET=3000 → Q) |
+| 3120 | — | plant `STOPPED`, `RUN_FB=0`, `RUN_CMD=0`, `FAULT_LAMP=1` |
+
+**Bảng D — `contactorStuck` (tính tay mới — spec chỉ nêu bằng lời):**
+chạy bình thường như bảng A tới RUNNING, rồi mất lệnh nhưng contactor
+dính.
+| T | Tác động | Kỳ vọng |
+|---|---|---|
+| 100 | `START_PB=1` | `RUN_CMD=1` |
+| 110 | — | plant `STARTING` (t0=110) |
+| 610 | — | plant `RUNNING`, `RUN_FB=1` |
+| 1000 | inject `contactorStuck` | plant `RUNNING`, `RUN_FB=1` (runCmd còn 1 nên chưa thấy khác biệt) |
+| 1100 | `STOP_OK=0` | `RUN_CMD=0` (scan T=1100: seal=false; plant ở T=1100 vẫn thấy runCmd=1) |
+| 1110 | — | plant vẫn `RUNNING`, `RUN_FB=1` (luật 4: `!runCmd && !stuck` mới → STOPPING; stuck active nên ở lại RUNNING) |
+| 2000 | — | `RUN_CMD=0`, `RUN_FB=1`, `FAULT_LAMP=0`, state `RUNNING` (PLC không giả định feedback tắt: timer IN = seal ∧ ¬RUN_FB = false → không lỗi) |
+| 3000 | clear `contactorStuck` | plant → `STOPPING` (t1=3000; runCmd=0, stuck hết) |
+| 3790 | — | `STOPPING`, `RUN_FB=1` (790 < 800) |
+| 3800 | — | plant `STOPPED`, `RUN_FB=0` (800 ≥ 800) |
+
+### Mơ hồ (phân loại)
+- **Chặn:** không có (không tier C trong plan — các điểm quyết định đã
+  có: quyết định A của owner cho hot-loop; các OQ dưới đều tier B).
+- **Có mặc định (tier B — OQ-305…319, xem `docs/open-questions.md`):**
+  OQ-305 format scenario YAML; OQ-306 hình dạng `vcs plant run`;
+  OQ-307 override stepMs/plcScanMs; OQ-308 phạm vi chân UI (tối thiểu,
+  inspector đầy đủ ở P2.8); OQ-309 giữ nguyên interface `StepCtx`;
+  OQ-310 nhóm theo model + fallback khi DAG model có chu trình; OQ-311
+  spike tsx vs JS biên dịch; OQ-312 `files.plant` + file thiếu im lặng;
+  OQ-313 config plant lỗi → fail-fast + exit 2; OQ-314 hình dạng bench
+  vòng kín (1 SoftPlc × 200 FB, dựng in-code); OQ-315 expects kiểm sau
+  bước T đầy đủ; OQ-316 smoke mode không `--scenario`; OQ-317
+  determinism (2 lần + restore → cùng hash); OQ-318 hình dạng API
+  server plant; OQ-319 lỗi scenario không mã Diagnostic mới.
+- **Không ảnh hưởng:** OQ-301/302/303 (mở từ P2.3 — đã áp dụng trong
+  code, mang sang R-009 để owner veto; P2.4 không chạm); D-007 (HTTPS
+  LAN, không chặn); X-003 (chỉ chặn P2.7).
+
+### Test target + gate
+- Test mới ~76, tổng ~2409 (2333 + 76): commit 1 ~20 (loader ~12 +
+  extension ~8); commit 2 ~30 (scenario schema ~8 + runner ~12 + CLI
+  ~10); commit 3: 0 (bench là bằng chứng); commit 4 ~6; commit 5 ~6;
+  commit 6 ~4 (hoặc 0 nếu bỏ qua); commit 7 ~10 (server ~8 + e2e 1
+  file 4 test); commit 8: 0. Coverage plant giữ ≥ 85 lines (hiện
+  97,13%); diagnostics giữ 58 mã (không mã mới — OQ-319).
+- Gate mỗi commit (bản sao sạch, install thật — mẫu P2.3): `lint` 0,
+  `typecheck` 0, `depcheck` 0, `test` xanh, `docs:diagnostics --check`
+  khớp 58, `docs:equipment --check` khớp 9 model, `review:cheats`
+  SẠCH, `build` 3/3, `test:e2e` xanh (kể cả spec mới commit 7),
+  `bench` (TagDB/orchestrator/softplc PASS; plant ≥ 5000 + vòng kín
+  ≥ 1000 — **chỉ commit 6 trở đi mới bắt buộc đạt 2 ngưỡng này**;
+  commit 1–3 đo và ghi số, ngưỡng plant/vòng kín được phép FAIL có ghi
+  nhận vì hot-loop chưa làm; commit 3 ghi baseline vòng kín).
+- Gate phase (P2.4 xong): demo A–D xanh qua CLI (`vcs plant run`,
+  exit 0 + hash ổn định 2 lần) **và** qua UI (e2e, hash == CLI);
+  determinism: scenario A 2 lần + restore ở T=1000 → cùng hash;
+  bench plant ≥ 5000 bước/s (trung vị 5 runs, heap < 1 MB) + bench vòng
+  kín ≥ 1000 bước/s (trung vị 5 runs); M1 không hồi quy (golden M1 +
+  e2e cũ xanh — ví dụ motor-interlock không sửa file cũ).
+
+### Rủi ro top-3
+1. **Bench vòng kín sát ngưỡng theo cấu tạo** (SoftPlc 200 FB đã
+   0,65–0,9 ms trong ngân sách 1,0 ms/bước; plant chỉ còn ~0,1–0,3 ms)
+   — giảm: commit 3 đo phần tách (plant/PLC/flush) trước khi tối ưu;
+   nếu PLC chiếm phần lớn và tổng < 1000 → tier C (việc SoftPlc, ngoài
+   phạm vi P2.4), không thu nhỏ mix bench để qua.
+2. **Hot-loop không đạt ×3,85 bằng đổi nội bộ giữ nguyên interface**
+   — giảm: đo từng commit (4→5→6), điểm quyết định tier C sau commit
+   6 với 3 phương án (kênh số breaking / JS biên dịch / chấp nhận +
+   hạ ngưỡng); không hạ ngưỡng im lặng.
+3. **e2e UI parity flake** (họ E2 timing dưới tải VM; lái tay qua UI
+   phụ thuộc mốc simTime) — giảm: chờ theo mốc simTime (poll
+   `sim.state`), luật thử lại 3 lần, chân UI làm cuối (commit 7) để
+   không chặn các commit lõi; nếu e2e UI không ổn định sau 3 lần sửa
+   → báo tier C (hoãn chân UI sang P2.8, giữ CLI + hash làm bằng chứng
+   vòng kín — cần owner quyết vì đổi gate §11.4).
+
+### Kết quả triển khai
+- **Commit 1 — loader + plantExtension (`1104ee1`, 19 file +446/−13):**
+  `files.plant` + `equipmentFileSchema` + `controller?` (schemas);
+  `loadProject` nạp `plant/equipment.yaml` (thiếu → im lặng, sai → error,
+  tính vào hash); `SimulationProject.plant?`; `plantExtension()` đăng ký
+  pha 'plant', no-op khi vắng, fail-fast kèm mã PL khi config lỗi;
+  `CLI/SERVER_EXTENSIONS` + dep `@vcs/plant` (lockfile cập nhật).
+  Test mới 26 (loader 9 + extension 9 + schemas 8), tổng **2359/2359
+  (100 file)**. Gate bản sao sạch `~/.cache/vcs-p24c1` (install thật
+  `--frozen-lockfile`, 3s): lint 0, typecheck 0, depcheck 0, test
+  2359/2359, diagnostics khớp 58, equipment khớp 9 model, cheats SẠCH,
+  build 3/3, e2e 11/11 + 1 skipped. OQ-312/313 đóng (bằng chứng: test
+  loader + extension). Lưu ý môi trường: `pnpm install` (không frozen)
+  kẹt ở prompt tương tác "xóa node_modules cài lại từ đầu?" khi lockfile
+  lệch — phải pipe `y` (hoặc `--lockfile-only` trước, nhưng offline
+  thiếu metadata nên vẫn cần online); test `run.test.ts` + build cần
+  binary `pnpm` trên PATH — đã tạo shim `~/.local/bin/pnpm` (node
+  pnpm.cjs từ npx cache). 2 lỗi gate ban đầu đều do thiếu shim, không
+  phải code.
+- **Commit 2 — scenario + CLI `plant run` + demo A–D (chưa commit):**
+  `packages/plant/src/scenario.ts` (schema strict + `parseScenarioYaml` +
+  `runScenario` + `ScenarioError`, không mã Diagnostic mới);
+  `packages/kernel/src/orchestrator.ts` thêm getter `stepMs` (additive —
+  runner cần lặp đúng lưới); `PlantEngine.clearFault(id, atMs?)`
+  additive (xem "Lệch so với plan"); `apps/cli/src/commands/plant.ts`
+  (`vcs plant run`, exit 0/1/2/3) + group `plant` trong
+  `commands/index.ts`; `examples/motor-interlock/plant/equipment.yaml`
+  (M01 motor_dol) + `scenarios/{a-normal-overload,b-no-feedback,
+  c-local-mode,d-contactor-stuck}.yaml` (bảng A–D, 17+8+6+10 checkpoint);
+  `docs/semantics.md` §23 khung. Test mới 35 (scenario 20 — schema 8 +
+  runner 12 incl. determinism restore T=1000 OQ-317; CLI 14 — demo A–D
+  4 + cả 4 + --json + hash 2 lần + lỗi 4 + smoke 2 + spawn pnpm 1;
+  engine 1 — clearFault atMs), tổng **2394/2394** (từ 2359, 100 file).
+  Demo A–D xanh ngay lần đầu qua CLI thật (không sửa bảng tính tay).
+  OQ-305/306/307/315/316/317/319 đóng (bằng chứng: scenario.test.ts +
+  plant.test.ts). Gate commit 2 XANH trên bản sao sạch `~/.cache/vcs-p24c2b`
+  (commit `c8b586a`, install --frozen-lockfile): lint 0, typecheck 0,
+  depcheck 0, test **2394/2394** (102 file), diagnostics 0, equipment 0,
+  cheats 0, build 0, e2e 11 passed; bench TagDB 51,1M ops/s PASS,
+  orchestrator 496.807 bước/s PASS, softplc 1.680 scan/s PASS,
+  **plant 1.910 bước/s FAIL** vs M2 §12 ≥ 5.000 (heap −16,22 MB PASS) —
+  đúng kỳ vọng commit 2 (hot-loop chưa làm; 1.910 > baseline 1.300 là
+  dao động VM, 1 lần chạy, chưa phải trung vị 5).
+
+- **Commit 3 — bench vòng kín (chưa commit):** `bench/closedloop.bench.ts`
+  mới (in-code, mirror softplc + plant bench): 1 SoftPlc × OB1 gọi
+  FB_Motor 200× (mỗi FB iRunFb riêng %I của motor thứ k, 5 input chung
+  %I0.0/0.1/0.2/0.3/0.5, qRun → RUN_CMD_k %Q, qFault → %M) + 200
+  motor_dol (params mặc định); `stepMs = plcScanMs = 10`, warm-up 200,
+  trung vị 5×2000 bước; in thêm phần tách plant/PLC/còn lại (ms/bước)
+  + heap chỉ in; **assertion sau warm-up: M001_RUN_CMD=true và M001
+  state=RUNNING** (chống đo nhầm trạng thái STOPPED). Nối vào
+  `pnpm bench` qua runner mới `bench/run-all-benches.mjs` (xem "Lệch")
+  + `baseline.json` (key `closedLoopStepsPerSec`) +
+  `check-bench-regression.mjs` (METRICS) + CI bench job: regression step
+  thêm `if: always()` (vì `pnpm bench` exit 1 khi plant FAIL nên step
+  sau mặc định bị skip).
+  **Đo-trước: 1.250 bước/s PASS** (trung vị 5 lần chạy trực tiếp:
+  1274/1205/1273/1127/1250, phạm vi [1127, 1274]) vs M2 §12 ≥ 1.000 —
+  **KHÔNG chạm điểm dừng tier C** (điều kiện dừng: < 1000 + PLC chiếm
+  phần lớn; ở đây qua ngưỡng). Tách (trung vị): plant ~0,160 /
+  **PLC ~0,614 (~77%)** / còn lại (flush + orchestrator) ~0,013
+  ms/bước — đúng dự đoán plan (SoftPlc chiếm phần lớn) nhưng vẫn qua
+  ngưỡng; heap −0,22 MB. OQ-314 đóng. 0 test mới (tổng giữ 2394).
+  Số đo lần đầu **1.319 bước/s đã HỦY** (bẫy 3 dưới đây) — baseline ghi
+  số đúng 1250.
+  Ba bẫy khi làm bench (ghi lại): (1) PLC ở STOP sau `init` — phải
+  `start()` như CLI/server (`startPlcControllers`); lần chạy đầu quên
+  start đo nhầm 6.355 bước/s (chỉ plant + overhead). (2) Vòng tách gọi
+  `step()` trực tiếp đẩy đồng hồ nội bộ PLC/engine vượt đồng hồ sim —
+  phải đo heap trước, vòng tách chạy cuối cùng, T tách bắt đầu đúng tại
+  `sim.simTimeMs` (bước kế của orchestrator). (3) **`post` sai shape**
+  — `ExternalCommand` là `{ label, run }`, shape `{ name, value,
+  source }` không tồn tại: tsx chạy không typecheck nên lệnh sai được
+  đẩy vào inbox, `drainInbox` bắt lỗi thành diagnostic SIM-E001 im
+  lặng, 5 input chung không bao giờ được set, motor không bao giờ
+  RUNNING — số 1.319 đo sai trạng thái. Sửa: post `{ label, run }` với
+  handle resolve trước + assertion RUNNING sau warm-up. Bài học: bench
+  phải assert trạng thái đạt được, không chỉ đo thời gian.
+  Gate commit 3 XANH trên bản sao sạch `~/.cache/vcs-p24c3b` (commit
+  `c79007b`, install --frozen-lockfile): lint 0, typecheck 0, depcheck 0,
+  test **2394/2394** (102 file), diagnostics 0, equipment 0, cheats 0,
+  build 0; bench TagDB PASS, orchestrator 401.954 bước/s PASS, softplc
+  1.625 scan/s PASS, **plant 1.835 bước/s FAIL** vs ≥ 5.000 (đúng kỳ
+  vọng, hot-loop chưa làm), **closedloop 1.242 bước/s PASS** vs ≥ 1.000
+  (tách plant 0,149 / PLC 0,541 / còn lại 0,115 ms/bước). Test flaky
+  OQ-055 (sim-service 8ms slice) đỏ 1 lần ở gate trước, qua 12/12 khi
+  chạy riêng — không phải lỗi thật.
+
+- **Commit 4 — kênh emit/cmd tính trước (chưa commit):**
+  `packages/plant/src/engine.ts`: 4 Map mỗi thiết bị (`handles`, `roles`,
+  `ranges`, `emitKeys`) → `channels: Channel[]` (1 record/role, theo thứ
+  tự `model.roles`: `{ role, handle, kind, dataType, range, emitKey }`)
+  + `roleSlot: Map<string, number>`; `#cmd`/`#emit`/`#initialValue`/
+  `injectFault`/`has` đọc `channels[slot]` (1 lookup + 1 index mảng).
+  `StepCtx` KHÔNG đổi (OQ-309); `obs`/`pendingObs`/`#getObsBound` giữ
+  nguyên. Role không khai báo gọi qua ctx → throw Error rõ (trước đây
+  TypeError từ `as RoleDef`); role chưa gán → `has` false, `cmd`
+  undefined, `emit` no-op (như cũ). Test mới 6 (probe model +
+  `engine.test.ts`): role không gán; Real (cmd fround / emit eng);
+  Int có scaling (cmd rawToEng / emit engToRaw); restore giữ channels;
+  2 thiết bị cùng model không chia sẻ channels; determinism
+  engine-alone (OQ-317 mở rộng: config hỗn hợp fake_motor + fake_sensor
+  + probe, 2 lần + restore → cùng hash đoạn 50→100). Tổng **2400/2400**
+  (2394 + 6). **Đo bench (trung vị 5, cây live): plant 1.886 bước/s**
+  (1804/1772/1922/1886/2132; trước commit 4: 1.835 ở gate commit 3 —
+  **+2,8%, trong dao động VM, KHÔNG cải thiện đáng kể**; heap −16,06 MB
+  PASS) — kênh tính trước không phải điểm nghẽn; chi phí còn lại nằm ở
+  `model.step` closures / `FaultManager.applyEmit/applyCmd` / `tags.set`
+  / EventLog (đúng profile P2.3: chi phí rải đều). **Vòng kín 1.224
+  bước/s** (1224/1133/1278/1241/1138; trước: 1.242 — −2%, nhiễu) PASS,
+  tách plant ~0,147 / PLC ~0,611 / còn lại ~0,078 ms/bước. Ghi chú đo:
+  1 lần closedloop cho dư âm −0,171 (PLC-alone 0,816 spike) — nhiễu VM,
+  trung vị 5 lần mới đáng tin; phần tách chỉ là ước lượng.
+  **Spike OQ-311 (tsx vs JS biên dịch):** `node --expose-gc
+  bench/plant.bench.ts` chạy trực tiếp **LỖI** `ERR_MODULE_NOT_FOUND
+  .../packages/kernel/src/clock.js` — source import kiểu ESM `.js`,
+  chỉ tsx mới map `.js`→`.ts`; node type-stripping không làm việc này.
+  Build `tsc` thật cần biên dịch cả workspace packages sang dist +
+  đổi exports (không additive, vượt phạm vi spike). Profile P2.3: tsx
+  `runCallSync` chỉ 7,4% < ngưỡng 20% của OQ-311 → **giữ tsx, không
+  đổi cách chạy**. OQ-311 đóng.
+  Gate commit 4 XANH trên bản sao sạch `~/.cache/vcs-p24c4` (commit
+  `623ecd3`, install --frozen-lockfile): lint 0, typecheck 0, depcheck 0,
+  test **2400/2400** (102 file), diagnostics 0, equipment 0, cheats 0,
+  build 0; bench TagDB PASS, orchestrator 521.666 bước/s PASS, softplc
+  1.675 scan/s PASS, **plant 2.038 bước/s FAIL** vs ≥ 5.000 (đúng kỳ
+  vọng; số lần chạy này cao hơn trung vị 1.886 ở cây live — dao động
+  VM), **closedloop 1.270 bước/s PASS** vs ≥ 1.000 (tách plant 0,154 /
+  PLC 0,584 / còn lại 0,049 ms/bước).
+
+- **Commit 5 — dispatch đơn hình theo model (chưa commit):**
+  `packages/plant/src/engine.ts`: `#initializeEquipment` dựng DAG mức
+  model (cạnh A→B nếu thiết bị model A link tới thiết bị model B —
+  **link cùng model không tính**: thứ tự link cùng model giữ bằng thứ
+  tự topo thiết bị trong nhóm, đúng ý plan) + topo-sort model; DAG có
+  chu trình chéo model → fallback về `#order` (không nhóm) + công khai
+  `engine.groupedByModel: boolean` (OQ-310). `step()`: đường nhóm lặp
+  theo nhóm model, trong nhóm lặp thiết bị theo thứ tự topo, `model`
+  hoist ngoài vòng trong → cùng 1 hàm `model.step` ở 1 call site
+  (monomorphic); đường fallback giữ `rt.model.step` như cũ. Thân bước
+  tách thành `#prepareOne` (source + ctx) / `#drainPendingObs`
+  (event state). `StepCtx` KHÔNG đổi. Test mới 4 (`engine.test.ts`):
+  link chéo model analog→silo đọc cùng bước (khai báo ngược thứ tự);
+  chu trình mức model → fallback + kết quả vẫn đúng; link cùng model
+  giữ thứ tự trong nhóm; mix 9 model thật (không link, dựng tag theo
+  generator) → `groupedByModel === true` + tất định 2 lần. Tổng
+  **2404/2404** (2400 + 4). **Đo bench (trung vị 5, cây live): plant
+  1.896 bước/s** (1824/1859/1937/1912/1896; trước commit 5: 1.886 —
+  **+0,5%, không cải thiện**) — dispatch cũng không phải điểm nghẽn;
+  **vòng kín 1.282 bước/s** (1300/1106/1320/1282/1257; trước: 1.224)
+  PASS, tách plant ~0,142 / PLC ~0,572 / còn lại ~0,056 ms/bước.
+  **Profile CPU sau commit 5** (`node --cpu-prof` trên bench plant,
+  52.388 mẫu, self-time): `#emit` **25,0%**, `#prepareOne` 10,4%,
+  `#applyWrite` (TagDB) 10,1%, engine `step` 8,6%,
+  `#drainPendingObs` 5,8%, `#channelOf` 5,6%, các `model.step` ~16%
+  tổng, GC 2,0%, **`#activeSignalFaults` chỉ 0,2%** (không vào top 20).
+- **Commit 6 — fault fast-path: BỎ QUA (theo plan).** Plan Thiết kế.7:
+  chỉ làm phần profile chứng minh cần; cpu-prof sau commit 5 không
+  thấy `#activeSignalFaults` trong top 5 (chỉ 0,2% — bench chuẩn có 0
+  record) → **không code commit 6**. Event-object pool đã loại từ plan
+  (không làm).
+- **ĐIỂM DỪNG tier C (sau commit 6) — ĐÃ CHẠM.** Engine-alone vẫn
+  **1.896 bước/s << M2 §12 ≥ 5.000** (thiếu ×2,64) sau cả 2 lần làm
+  lại vòng nóng (commit 4: +2,8%; commit 5: +0,5% — đều trong dao
+  động VM). Profile chứng minh chi phí nằm ở bản thân máy móc
+  step/emit/tag (65%), không còn điểm nóng đơn lẻ để vá. **DỪNG ở
+  đây, không tự chọn, không hạ ngưỡng, không sửa bench.** Quyết định
+  ghi OWNER-INBOX **D-008** (3 phương án + đề xuất của AI). Nhánh
+  dừng ở commit 5; commit 7 (server/UI) + commit 8 (docs) CHƯA làm —
+  chờ owner quyết D-008 (phương án chọn có thể đổi phạm vi việc còn
+  lại). Bench vòng kín **1.282 ≥ 1.000 PASS** (yêu cầu vòng kín dùng
+  thật đã đạt; chỉ bench engine-alone tổng hợp 500 thiết bị là chưa).
+  Gate commit 5 XANH trên bản sao sạch `~/.cache/vcs-p24c5` (commit
+  `ac3ed77`, install --frozen-lockfile): lint 0, typecheck 0, depcheck 0,
+  test **2404/2404** (102 file), diagnostics 0, equipment 0, cheats 0,
+  build 0, e2e 11 passed; bench TagDB PASS, orchestrator 522.205 bước/s
+  PASS, softplc 1.705 scan/s PASS, **plant 2.105 bước/s FAIL** vs ≥ 5.000
+  (đúng kỳ vọng; số lần chạy này cao hơn trung vị 1.896 ở cây live —
+  dao động VM), **closedloop 1.294 bước/s PASS** vs ≥ 1.000 (tách plant
+  0,142 / PLC 0,557 / còn lại 0,073 ms/bước).
+
+### Lệch so với plan
+- **Commit 2 — `PlantEngine.clearFault(id, atMs?)` (additive, engine.ts):**
+  plan (Thiết kế 3) ghi "fault/clear/preset gọi trực tiếp … với `when:
+  {time: T}`" — nhưng `clearFault` cũ không nhận thời điểm, nó lấy
+  `clearedAtMs` từ `#simTimeMs` của engine (trước bước T còn là T−dt).
+  Bằng chứng: bảng A cần `clearedAtMs=2000` đúng (T=2990 OVL_OK=0,
+  T=3000 STOPPED) — clear trước bước không atMs cho 1990 → STOPPED ở
+  2990 (sai); bảng D cần lỗi hết hiệu lực TRONG bước 3000 (STOPPING
+  t1=3000, STOPPED 3800) — clear sau bước cho clearedAtMs đúng nhưng
+  trễ 1 bước (RUNNING ở 3000, STOPPING ở 3800 — sai). Chỉ `atMs` tường
+  minh thỏa cả hai bảng. Thay đổi additive (tham số optional, mặc định
+  `#simTimeMs` — mọi caller cũ không đổi hành vi); test mới
+  `engine.test.ts` (clearedAtMs đúng 500 / mặc định 0) + runner test
+  overload 2990/3000 ghim hành vi. Không đổi spec/model.
+- **Commit 2 — CLI ghi đè `config.scanPeriodMs` của controller def khi
+  override plcScanMs:** plan (OQ-307) chỉ nói "runner dùng
+  `scenario.simulation` (thắng project config)" — nhưng builder lấy
+  `def.config['scanPeriodMs'] ?? project plcScanMs`, nên chỉ đổi project
+  plcScanMs thì SoftPlc vẫn scan theo def (100 ms) và demo A–D sai mốc.
+  CLI `plant run` ghi đè def khi (và chỉ khi) cờ CLI/scenario khai
+  plcScanMs; khôi phục def về gốc trước mỗi scenario. Không sửa file ví
+  dụ M1. Ghi chú trong `buildSim` (plant.ts).
+- **Commit 2 — `scenarioFaultSchema` = `faultRequestSchema.omit({when})
+  .strict()`; schema scenario strict toàn bộ:** plan ghi "fault?:
+  FaultRequest" + "`when` lấy từ `at`" — file không được khai `when`
+  (runner đặt `{at:'time', timeMs: at}` — shape thật của `FaultTiming`,
+  không phải `{time: at}` như shorthand trong plan). Strict để bắt typo
+  key trong file scenario (test ghim).
+- **Commit 2 — runner: tag expects so RAW; expects vượt `untilMs` →
+  `ScenarioError`:** tag không có scaling trong runner (không có TagDef)
+  — muốn so eng dùng observable (ghi trong doc scenario.ts). Expects
+  vượt untilMs là lỗi (không bỏ qua im lặng); test determinism dùng
+  scenario rút gọn cho leg đầu vì vậy.
+- **Commit 2 — `--json` scenario mode:** shape plan `{name, simTimeMs,
+  stepCount, hash, scenarios}` — nhiều scenario thì 3 trường đầu là của
+  scenario cuối (ghi trong code); 1 scenario (trường hợp thường) đúng
+  như plan.
+- **Commit 11 — thêm message `plant.fault.preset` (tier B):** plan §27 mục
+  8 chỉ liệt kê inject/clear — nhưng kịch bản B chỉ lái được bằng tay qua
+  preset `noRunFeedback` (không có fault thiết bị tương đương). Thêm
+  `plant.fault.preset` (`{equipment, preset, when?}`) vào protocol +
+  server + ws-client + panel (ghi chú trong protocol.ts).
+- **Commit 11 — e2e assert parity NGỮ NGHĨA, không so hash UI == CLI (tier
+  B, phát hiện bằng đo):** hash UI ≠ hash CLI cho cùng scenario dù multiset
+  (ts, handle, value) giống hệt cả 4 scenario (probe tạm
+  `apps/cli/src/probe-parity.mts`, đã xóa sau khi đo; A: cùng 19 event,
+  runner hash `ce95b887…` vs UI `541d4d92…`; B/C: `f3c6a4ee…` vs
+  `b9a5b33c…`; D: `7d337ac0…` vs `47ab4def…`). Nguyên nhân: `TagDB.flush()`
+  gộp mọi thay đổi trong bước theo handle tăng dần — runner post set trước
+  bước nên flush cuối bước T=0 ra `[STOP_OK(h1), OVL_OK(h2), PERM(h3)]`;
+  UI tag.write khi paused flush ngay từng write nên ra `[STOP_OK, PERM,
+  OVL_OK]`; hasher băm theo thứ tự nhận. Không thể xen kẽ qua UI (sau bước,
+  clock đã sang T+10; set muộn đóng dấu T+10). Đây là khác biệt nhóm flush,
+  không phải khác ngữ nghĩa. E2e thay bằng: mọi expects của scenario tại
+  mọi mốc (tags qua TagTable + observables qua `GET /api/plant`),
+  stepCount cuối, CLI hash == golden commit 2 (beforeAll, `--json`), và UI
+  hash tất định khi reset + lái lại (test A). Sửa hash-parity cần đổi
+  hasher/flush (tier C) — ghi lại làm đề xuất, không làm ở commit 11.
+- **Commit 11 — `plantFaultClear` truyền atMs tường minh = simTime
+  orchestrator (tier B, lỗi thật do e2e bắt được):** clear qua WS không
+  atMs lấy `#simTimeMs` của engine (= T−dt trước bước T) → clearedAtMs
+  lệch 1 bước so với runner — e2e A fail `OVL_OK=FALSE at T=2990` (clear
+  T=2000 thành 1990 → OVL_OK hồi ở 2990 thay vì 3000). Sửa 1 dòng ở
+  `sim-service.ts` + test hồi quy (`clearedAtMs: 100` sau 1 bước stepMs
+  100). Inject/preset không lệch (panel gửi `when {at:'time', timeMs:
+  simTimeMs}` tường minh).
+- **Commit 11 — `applyPreset` báo preset lạ kèm `(PL-E001)` (tier B, 1
+  dòng engine.ts):** lỗi cùng hàm cho thiết bị lạ đã có `(PL-E001)`, lỗi
+  preset lạ thì không → WS trả SIM-E001 thay vì mã PL như plan yêu cầu.
+  Sửa message cho nhất quán; không đổi hành vi khác.
+- **Commit 11 — e2e lái qua bản sao tạm + chi tiết driver (đã nêu trong
+  plan §27, ghi lại cách làm):** bản sao `examples/motor-interlock` với
+  `stepMs/plcScanMs/scanPeriodMs` 100 → 10 (file gốc giữ 100 — mặc định
+  demo M1); CLI chạy trên thư mục gốc (`--json` in full hash — `--hash`
+  chỉ tác dụng ở smoke mode, không in hash ở scenario mode); driver bước
+  tới đúng simTime T trước khi làm actions (panel/clear dùng simTime hiện
+  tại); một step xử lý từng field độc lập (set + preset/fault cùng step);
+  reset đầu mỗi test (server dùng chung cho 4 test); hello WS dùng
+  `protocolVersion` (không phải `protocol`).
+
+
+### File (mới/sửa)
+| File | Nội dung |
+|---|---|
+| `packages/schemas/src/project.ts` + `project.test.ts` | `files.plant` + `PROJECT_SHAPE` |
+| `packages/schemas/src/equipment.ts` + `equipment.test.ts` | `equipmentFileSchema` + `controller?` optional |
+| `packages/project/src/load.ts` + `load.test.ts` | Nạp `plant/equipment.yaml` |
+| `packages/kernel/src/builder.ts` | `SimulationProject.plant?` |
+| `packages/plant/src/extension.ts` + `.test.ts` | `plantExtension` |
+| `packages/plant/src/index.ts` | Export extension |
+| `apps/cli/src/extensions.ts` + `apps/server/src/extensions.ts` | Thêm `plantExtension()` |
+| `packages/plant/src/scenario.ts` + `.test.ts` | Schema + runner kịch bản |
+| `apps/cli/src/commands/plant.ts` + `.test.ts` | `vcs plant run` |
+| `apps/cli/src/commands/index.ts` | Đăng ký group `plant` |
+| `examples/motor-interlock/plant/equipment.yaml` | M01 motor_dol (mới) |
+| `examples/motor-interlock/scenarios/{a,b,c,d}.yaml` | Demo A–D (mới) |
+| `bench/closedloop.bench.ts` | Bench vòng kín (mới) |
+| `package.json` (script `bench`) + `bench/baseline.json` + `scripts/check-bench-regression.mjs` | Nối bench vòng kín |
+| `packages/plant/src/engine.ts` (+ `.test.ts` mới cho kênh/nhóm) | Hot-loop commit 4–6 |
+| `packages/plant/src/faults.ts` | Fast-path commit 6 (nếu làm) |
+| `apps/server/src/ws.ts` + `sim-service.ts` + `routes.ts` | WS `plant.fault.*`, `GET /api/plant`, `GET /api/sim/hash` |
+| `apps/web/src/components/PlantFaultPanel.tsx` (+ test) | Panel fault tối thiểu |
+| `apps/web/e2e/plant-closedloop.spec.ts` | e2e parity A–D qua UI |
+| `docs/semantics.md` | §23 mới (vòng kín + scenario + bench) |
+| `docs/STATE.md` (§27), `docs/open-questions.md` (OQ-305…319), `docs/OWNER-INBOX.md` (R-009) | Plan này |
+
+## 28. P2.4 (tiếp) — D-008: làm A+B, hạ ngưỡng theo số đạt được (plan, 2026-11-26)
+
+**Quyết định của chủ sản phẩm (2026-11-26 13:38 +07 — thay thế các lựa chọn A/B/C cũ trong OWNER-INBOX D-008):** làm cả A (kênh số cho StepCtx) và B (bench từ JS biên dịch trước) để tăng tốc vòng lặp lên tối đa, rồi **hạ ngưỡng M2 §12 theo số đạt được** (band khả năng tối đa anh nêu: 2000–2500 bước/s). Phương án viết lại engine riêng để giữ 5000 đã được phân tích cùng ngày (13:30 +07) và KHÔNG chọn: cỡ P2.1+P2.2+P2.3 cộng lại, đổi vĩnh viễn hợp đồng viết model, chứng minh lại toàn bộ golden, mà vòng kín chỉ hưởng +11% (PLC chiếm ~79% bước).
+**Nhánh:** `m2/p2.4-closed-loop` (nối tiếp commit 1–5), HEAD `24baaec`, cây sạch (chỉ 2 untracked có sẵn từ trước: `docs/acceptance/state-notes-draft.md`, `user-chat/` — không commit). Không nhánh mới, không PR mới cho A+B — cùng PR P2.4 vào develop.
+**Trạng thái:** ☑ plan (§28) → ☑ implement (commit 6–12) → ☐ gate → ☐ PR → ☐ merge.
+
+### Đọc
+- AGENTS.md (luật, gate, tier A/B/C; luật cứng `.git`); SOUL.md (10 nguyên tắc, báo cáo ĐÃ CHẠY/CHƯA CHẠY/SUY ĐOÁN); STATE §27 (plan P2.4 + commit 1–5 + D-008); open-questions OQ-309 (giữ StepCtx — quyết định này ĐẢO NGƯỢC nó), OQ-310/311/314; AMENDMENTS A20; OWNER-INBOX D-008; M2 spec §12 + §5.6; `bench/plant.bench.ts`, `bench/run-all-benches.mjs`, `bench/baseline.json`, `bench/closedloop.bench.ts`.
+- Đã kiểm code thật (không suy đoán): `packages/plant/src/registry.ts` (`StepCtx`, `EquipmentModel.step(ctx)`); `packages/plant/src/engine.ts` (ctx tạo ở init dòng 413, `#prepareOne`, `#channelOf`, `#emit`, `#cmd`, `#drainPendingObs`; `roleSlot` đã gán chỉ số kênh từ commit 4); `packages/plant/src/models/*.ts` — **cả 8 file định nghĩa model đều khai `observables` + `faults`** (motor_dol observables khớp đúng 5 key `setObs` dùng); `damper` kế thừa qua `deriveModel`; `conveyor_simple.ts:140` có `proxyCtx` spread `...ctx` + override `cmd` (A phải forward slots qua proxy, so sánh với slot `runCmd`, không còn chuỗi `'runCmd'`); `packages/plant/src/registry.test.ts:65` dựng StepCtx giả bằng tay (test-helper phải sửa theo); golden runner (`packages/plant/src/golden/runner.ts`) KHÔNG chạm StepCtx (chạy model qua engine); `packages/plant/src/faults.ts` (`equipmentFault`, `applyEmit`, `#activeSignalFaults`); `apps/cli/tsup.config.ts` + `apps/server/tsup.config.ts` (pattern bundle: `noExternal: /^@vcs\//`, `external: ['yaml', ...]` — yaml bundle cùng nổ `Dynamic require of "process"`); `node_modules/.bin/esbuild` có sẵn; `.gitignore` có `bench/results.json` nhưng CHƯA có `bench/dist/`.
+- Số liệu đã đo (không bịa): bench plant tsx phiên 2026-11-26 13:22 **2054 bước/s** (trung vị 5 mẫu nội bộ); node + esbuild bundle cùng phiên **2331 (+13,5%)**; quy hoạch B +8–14%. A sàn +6% (chỉ xóa `#channelOf` 5,6% CPU), lạc quan +20%. Profile sau commit 5: `#emit` 25%, `#prepareOne` 10,4%, `#applyWrite` 10,1%, step 8,6%, `#drainPendingObs` 5,8%, `#channelOf` 5,6%, model step ~16%, GC 2%.
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+1. A đổi interface StepCtx sang slot số (breaking, đảo OQ-309 — đã ghi AMENDMENTS A21 trước khi code); bảng slot dựng một lần ở init từ định nghĩa model (roles/observables/faults đã khai sẵn), không đổi schema định nghĩa.
+2. B chỉ đổi cách ĐO bench (bundle esbuild theo pattern server, yaml external), không đổi exports packages (giữ JIT src), không làm vòng lặp production nhanh hơn — production (server/CLI dist) đã chạy JS biên dịch từ M0.
+3. Đo sau mỗi bước (A rồi B), cùng protocol: trung vị 5 lần chạy bench, mỗi lần đã là trung vị 5 mẫu nội bộ, máy rảnh; ghi cả phạm vi.
+4. Ngưỡng mới = min quan sát sau A+B trừ ~15% (dự kiến ~2000 nếu trung tâm ~2400–2500); chỉ hạ SAU khi đo, ở commit riêng.
+5. Vòng kín chỉ +4–6% từ A+B (PLC ~79% bước) — không hứa hơn; ngưỡng vòng kín 1000 giữ nguyên.
+6. 77 golden case + determinism + hash demo A–D phải giống hệt bit sau A — lệch là đổi hành vi, DỪNG, không sửa golden.
+
+### Bảng tính tay (thời gian/bước; 1 bước = 500 thiết bị)
+| Trường hợp | Hệ số | Bước/s | µs/bước | Ghi chú |
+|---|---|---|---|---|
+| Gốc tsx (đo 13:22) | 1,00 | 2054 | 487 | Gốc so sánh cho A |
+| B đo được (node bundle) | ×1,135 | 2331 | 429 | Một cặp chạy cùng phiên; quy hoạch +8–14% |
+| A sàn (chỉ xóa `#channelOf`) | ×1,059 | 2175 | 460 | 1/0,944 — trần của riêng `#channelOf` 5,6% |
+| A lạc quan (+dispatch) | ×1,20 | 2465 | 406 | Đầu cao ước tính D-008 |
+| **A+B sàn** | ×1,059 × ×1,08 | **2349** | 426 | |
+| **A+B trung tâm** | ×1,13 × ×1,11 | **2576** | 388 | |
+| **A+B lạc quan** | ×1,20 × ×1,135 | **2798** | 357 | |
+| A+B từ gốc 1932 (hôm qua) | sàn / trung tâm / lạc quan | 2210 / 2423 / 2631 | 452 / 413 / 380 | Dao động VM giữa ngày |
+| Mục tiêu 2000 / 2500 / 5000 | — | 2000 / 2500 / 5000 | 500 / 400 / 200 | Band anh nêu: 2000–2500 |
+- Kiểm chéo: 487 µs/500 thiết bị = 0,97 µs/thiết bị/bước; motor_dol ~16 lần gọi ctx/bước (1 cmd + 5 fault + 5 setObs + 5 emit) → ~60 ns/lần gọi — đúng bậc Map.get + thân emit, khớp profile.
+- Ngưỡng dự kiến: trung tâm 2400–2500, min ~2300 → min −15% ≈ **2000** (làm tròn xuống trăm). Trường hợp sàn (trung vị ~2210–2350, min ~2100) → min −15% ≈ **1800** — ngưỡng theo công thức, không theo band; band mô tả số đạt được, không phải ngưỡng.
+- Vòng kín: 1285 bước/s (778 µs/bước; plant 160 µs, PLC 614 µs, còn lại 13 µs). A+B trung tâm (plant ×1,25) → plant 128 µs → tổng 746 µs → **1340**; lạc quan (×1,36) → 118 µs → 736 µs → **1359**. Tức +4–6%, ngưỡng 1000 vẫn dư ~35%.
+
+### Thiết kế A — kênh số cho StepCtx (commit 6)
+- Chữ ký mới: `EquipmentModel.step(ctx, slots)`; `slots: ModelSlots` là object đóng băng, model **destructure một lần ở đầu step** rồi dùng local số sau đó (không lookup trong vòng nóng). `slots = { role, obs, fault, source }`, mỗi namespace là `Record<string, Slot>` (OQ-321).
+- Slot là số có brand theo miền (OQ-322): `RoleSlot` / `ObsSlot` / `FaultSlot` / `SourceSlot` (kiểu `number & { readonly __x: unique symbol }`) — trộn miền là lỗi typecheck.
+- Bảng slot dựng một lần ở init (OQ-320): `role` từ `model.roles`, `obs` từ `model.observables`, `fault` từ `model.faults` (đã khai sẵn, thứ tự = thứ tự mảng trong định nghĩa); `source` per-equipment từ key config `sources` (thứ tự chèn) + slot mặc định cho source không tên. `RoleSlot` chính là giá trị `roleSlot` đã có từ commit 4 (chỉ số vào `channels[]`) — A chỉ dời lookup từ mỗi lần gọi về init + đưa chỉ số cho model.
+- `StepCtx` mới: `cmd(slot: RoleSlot)`, `emit(slot: RoleSlot, v)`, `has(slot: RoleSlot)`, `fault(slot: FaultSlot): FaultState` (trả object có `.active` như cũ), `setObs(slot: ObsSlot, v)`, `source(slot?: SourceSlot)`, `rand()`, `dtMs`/`simTimeMs`/`params`/`state` giữ nguyên. `hasSource(name)` BỎ — model kiểm `slots.source.<tên> !== undefined` (object đóng băng, kiểm ở đầu step).
+- Engine đổi nội bộ: `rt.obs` (object) → mảng theo `ObsSlot` + mảng `prevObs` (drain so sánh trực tiếp, bỏ Map `pendingObs`); `namedSourceValues` (Map) → mảng theo `SourceSlot`; fault state per-thiết bị theo `FaultSlot` (FaultManager thêm API theo chỉ số, giữ API theo tên cho đường lạnh/inject). `roleSlot` Map giữ lại cho init + đường lạnh.
+- Reverse map cho thông báo lỗi (đường lạnh, không tốn vòng nóng): per-model `slotToName: { role: string[]; obs: string[]; fault: string[] }` — mọi lỗi slot không hợp lệ nêu TÊN role/obs/fault như cũ (`role speedFb không khai báo…`), không nêu số slot trần.
+- Bất biến: (1) bảng slot tất định (thứ tự mảng định nghĩa + thứ tự key config); (2) hành vi giống hệt — golden/determinism/demo hash không đổi; (3) không đổi schema định nghĩa model (slot suy ra, không khai thêm); (4) snapshot/restore không đổi (bảng slot thuộc instance engine, dựng lại giống hệt ở init).
+- File chạm: `packages/plant/src/registry.ts` (StepCtx + `step(ctx, slots)`), `engine.ts` (bảng slot, ctx số, obs/source/fault theo mảng), `faults.ts` (API theo chỉ số), `models/*.ts` (9 model — 8 file định nghĩa + `damper` kế thừa), `models/conveyor_simple.ts` (proxyCtx forward slots, override `cmd` so với slot `runCmd`), `registry.test.ts:65` (StepCtx giả viết tay) + test mới (slot sai → lỗi nêu tên; bảng slot đủ key — mọi `setObs`/`fault` model dùng đều có trong định nghĩa). Golden runner KHÔNG đổi (không chạm StepCtx). Docgen KHÔNG đổi (không thêm field định nghĩa).
+
+### Đo sau A (commit 7) — điểm quyết định, không phải tier C
+- Đo lại gốc tsx TRƯỚC khi đo sau A (cùng phiên/VM, tránh trôi giữa ngày): bench plant ×5 lần chạy + bench vòng kín ×5; ghi trung vị + phạm vi vào §28 (append, không sửa `bench/baseline.json` — baseline chỉ đổi ở commit 10).
+- Điểm quyết định: nếu A < +5% (trung vị sau A / trung vị gốc tsx − 1) → **báo vào §28 + OWNER-INBOX, KHÔNG chặn B** (A sàn đã dự kiến +6% nên < +5% nghĩa là giả định sai, cần ghi lại để B đo trên nền đó). Nếu golden/determinism/demo hash lệch → DỪNG (xem tier C TC-2).
+
+**Kết quả đo (commit 7, 2026-11-26, cùng phiên tsx cả hai phía — baseline từ bản sao sạch `~/.cache/vcs-p24c5` @ `24baaec`, sau A từ cây live @ `f9ed204`):**
+- plant: baseline [1449, 1618, 1480, 1527, 1622] trung vị **1527** (1449–1622) → sau A [1816, 1797, 1700, 1922, 1665] trung vị **1797** (1665–1922) → **A = +17,7%** (1797/1527 − 1). Vượt xa điểm quyết định +5% → KHÔNG báo OWNER-INBOX, tiếp tục B. Vượt sàn +6% vì A không chỉ bỏ `#channelOf` (5,6% profile) mà còn bỏ các `Map.get` theo tên trong `#emit`/`#prepareOne`/`#drainPendingObs` (pendingObs + namedSources thành mảng).
+- vòng kín: baseline [922, 899, 933, 808, 811] trung vị **899** (808–933) → sau A [990, 942, 959, 873, 962] trung vị **959** (873–990) → **+6,7%**. Phần plant trong vòng kín 0,196 → 0,162 ms/bước (−17%, khớp plant +17,7%); PLC ~0,84 ms không đổi. Ngưỡng 1000 vẫn FAIL trong phiên này (xem lưu ý VM).
+- Lưu ý VM: số tuyệt đối phiên này thấp hơn hẳn lần kiểm parent 12:52 (plant 1932, vòng kín 1285, cùng code `24baaec`) — máy chậm toàn diện (phần PLC trong vòng kín 0,84 ms so với 0,614 ms lúc đó). Chỉ so sánh cùng phiên mới có ý nghĩa; ngưỡng mới ở commit 9 lấy min của phiên đo sau A+B và vẫn chịu biến động máy (xem phân tích C trong báo cáo D-008). Run 4 vòng kín sau A in "còn lại −0,031 ms/bước" — nhiễu đo của phép tách (tổng − plant − PLC), không phải hồi quy.
+- Độ lệch commit 6 so với "Thiết kế A" ở trên (tier B, ghi lại): (1) chữ ký ctx nhận `Slot | undefined` (không phải `Slot` thuần) — `noUncheckedIndexedAccess` bắt `slots.role.X` thành `... | undefined`; slot thiếu fail-fast ở engine với lỗi nêu tên model/thiết bị, brand type vẫn cấm trộn miền; (2) lỗi slot sai nêu model + thiết bị + số slot + tổng số miền — slot ngoài bảng không có tên để nêu (reverse map `slotNames` dùng cho snapshot/restore/drain, không đặt tên được cho slot không tồn tại); (3) `equipmentFaultBySlot` thêm tham số `modelType?` để lỗi fault nêu tên model (FaultManager chỉ biết equipmentId).
+
+### Thiết kế B — bench từ JS biên dịch (commit 8)
+- Script mới `scripts/build-bench-bundle.mjs`: esbuild bundle `bench/<tên>.bench.ts` → `bench/dist/<tên>.bench.mjs` (`format: esm`, `platform: node`, `bundle: true`, `external: ['yaml']`), dùng `node_modules/.bin/esbuild` (có sẵn; fallback PATH như cách `run-all-benches.mjs` tìm tsx). Thêm `bench/dist/` vào `.gitignore` (hiện chưa có).
+- yaml resolve được lúc chạy (OQ-323): mặc định **thêm `yaml@2.9.1` làm root devDependency** (đúng version `@vcs/schemas` + `apps/server` đang dùng) + chạy `pnpm install` để cập nhật lockfile trong cùng commit (CI `--frozen-lockfile` sẽ fail nếu thiếu). LOẠI: symlink `node_modules` (bẫy spike 13:22 — Windows-hostile, dễ gãy). Kiểm: depcheck của repo là dependency-cruiser (quy tắc kiến trúc), không phải unused-dep — xác nhận không trip rule nào, nếu trip thì ghi tier B.
+- Sửa tính `ROOT` (OQ-325): `run-all-benches.mjs` truyền `VCS_REPO_ROOT=<root>` qua env khi spawn; `bench/plant.bench.ts` + `bench/closedloop.bench.ts` ưu tiên env, fallback về `import.meta.url` (giữ chạy trực tiếp bằng tsx được). Lỗi spike đã thấy: bundle ở `bench/.spike/` tính `ROOT = bench/` → ghi nhầm `bench/bench/results.json` — commit 8 phải có test tay: chạy bundle 1 lần, xác nhận `bench/results.json` đúng chỗ (và `FB_Motor.scl` ở closedloop cũng resolve đúng).
+- Runner `run-all-benches.mjs`: **plant + closedloop** chạy bằng `node bench/dist/<tên>.bench.mjs` (build trước, fail-fast nếu bundle lỗi); tagdb/orchestrator/softplc GIỮ tsx (OQ-324 — chỉ bench §12 đổi cách đo, giữ baseline M0). Giữ `NODE_OPTIONS=--expose-gc`. KHÔNG đổi exports packages (giữ JIT `src/index.ts`), KHÔNG build `tsc` toàn workspace, KHÔNG đổi server/CLI/dev workflow.
+- CI bench job: không đổi `ci.yml` (job gọi `pnpm bench` như cũ, runner che đường bundle) — xác nhận esbuild có trong CI install (devDep bắc cầu qua tsup/vite; nếu thiếu thì thêm direct devDep, ghi tier B).
+- Bẫy đã biết (ghi để implementer khỏi đạp lại): yaml bundle cùng → `Error: Dynamic require of "process" is not supported` (đúng lý do config tsup server để yaml external); bundle xong phải chạy thử trước khi đo.
+
+**Kết quả commit 8 (2026-11-26):** bundle build xong lần đầu (plant 932 KB, closedloop 1,5 MB, ~0,3 s); chạy thử bundle: plant 1947 bước/s, closedloop 974 bước/s (đơn lẻ, phiên chậm), `bench/results.json` đúng chỗ (không có `bench/bench/`), closedloop tìm được `FB_Motor.scl`; fallback tsx (không env) vẫn chạy (chỉ chứng minh fallback, số nhiễu dưới tải lint song song). `pnpm bench` end-to-end: plant bundle 2081, closedloop bundle 1008 PASS, exit 1 chỉ vì plant FAIL ngưỡng cũ 5000 (trạng thái đã biết tới commit 10).
+- Độ lệch tier B so với plan: **esbuild thành root devDep trực tiếp (`esbuild@0.28.2`)** — kiểm tra install sạch cho thấy `.bin/esbuild` KHÔNG có sau `pnpm install --frozen-lockfile` (chỉ có bin của direct dep), nên script bundle không tìm được esbuild trên CI; thêm direct dep theo đúng fallback plan đã nêu ("nếu thiếu thì thêm"). Đã chứng minh bằng bản sao sạch `~/.cache/vcs-c8check` (frozen install): `.bin/esbuild` + `node_modules/yaml` đều có, bundle build + chạy được (plant 2006).
+- Quirk môi trường (không chặn, ghi lại): `pnpm install` trên VM này luôn kết bằng `EPERM chown .../.modules.yaml.<số>` (tái hiện cả ở bản sao c5 không đổi gì) nhưng vẫn áp dụng đủ thay đổi (lockfile/symlink); bản sao mới install sạch thì KHÔNG gặp — CI (runner mới) không bị ảnh hưởng.
+
+### Đo sau B (commit 9) — tính ngưỡng mới
+- Bench plant ×5 lần chạy + vòng kín ×5 (đường bundle), ghi trung vị + phạm vi + min vào §28.
+- Ngưỡng mới = **min quan sát (plant, sau A+B) −15%**, làm tròn XUỐNG trăm gần nhất (OQ-326). Ngưỡng vòng kín giữ 1000.
+- **Điểm tier C TC-1: nếu trung vị plant sau A+B < 2000 bước/s (dưới band chủ sản phẩm) → DỪNG**, báo cáo vào §28 + OWNER-INBOX, chờ chủ sản phẩm quyết — KHÔNG tự hạ ngưỡng dưới 2000, KHÔNG tự chọn hướng khác (viết lại engine / chấp nhận số thấp hơn).
+
+**Kết quả đo (commit 9, 2026-11-26, đường bundle — cây live @ `8d4a1fc`):**
+- plant: [1974, 1840, 2035, 1921, 1941] trung vị **1941** (min **1840**, max 2035). B = 1941/1797 − 1 = **+8,0%** so với tsx sau A (trong quy hoạch +8–14%); A+B cộng dồn so với baseline tsx 1527 = **+27,1%**.
+- vòng kín: [985, 984, 973, 1021, 997] trung vị **985** (973–1021); phần plant 0,140–0,164 ms/bước, PLC ~0,78 ms không đổi. Ngưỡng 1000 vẫn FAIL trung vị trong phiên này (xem lưu ý VM).
+- **⛔ TC-1 XẢY RA: trung vị plant sau A+B = 1941 < 2000 → DỪNG.** Không làm commit 10 (không hạ ngưỡng), không làm commit 11–12, chờ chủ sản phẩm quyết. Theo công thức OQ-326, ngưỡng sẽ là min 1840 −15% = 1564 → làm tròn xuống trăm = **1500** — con số này CHƯA áp dụng, chỉ ghi để anh quyết (nó dưới band 2000–2500 anh nêu).
+- Lưu ý VM (quan trọng khi quyết): số tuyệt đối dao động mạnh giữa phiên — cùng code `24baaec` đo tsx được plant 1932 (parent kiểm 12:52) nhưng chỉ 1527 trong phiên đo commit 7; vòng kín cùng code được 1285 lúc 12:52 nhưng chỉ 899–985 trong phiên này (phần PLC 0,78–0,84 ms so với 0,614 ms lúc đó). Trung vị 1941 chỉ thấp hơn 2000 có 59 bước/s (3%); đo lại vào phiên máy yên có thể qua 2000 — đó là một lựa chọn cho anh, không phải điều implementer tự làm.
+
+### Hạ ngưỡng (commit 10) — chỉ sau khi đo, commit riêng
+- `docs/specs/M2-plant-and-io-import-spec.md` §12: `≥ 5 000 bước/giây (≥ 50× realtime)` → `≥ <N> bước/giây (≥ <N×0,01>× realtime)` với N = ngưỡng mới; §14 mục 6 không có số, không đổi. `docs/semantics.md` §22: cập nhật ghi chú ngưỡng (kèm số đo + phạm vi + ngày).
+- AMENDMENTS A22: bỏ dấu DRAFT, điền số N + bằng chứng đo (trung vị/phạm vi/min, ngày đo).
+- `bench/plant.bench.ts`: `THRESHOLD_STEPS_PER_SEC` → N + sửa comment đầu file (hiện ghi "Ngưỡng (không hạ)"). `bench/baseline.json`: `plantStepsPerSec` + `ranges.plantStepsPerSec` theo 5 lần chạy sau A+B; cập nhật luôn `closedLoopStepsPerSec` + ranges nếu trung vị mới lệch (tránh `check-bench-regression` cảnh báo sai). `scripts/check-bench-regression.mjs`: không đổi (đọc baseline + results).
+- OWNER-INBOX D-008: ghi số ngưỡng cuối + số đo vào mục quyết định (ghi lại, không quyết mới).
+
+### Commit 11–12 (= commit 7–8 cũ của §27, đổi số để nối tiếp — tham chiếu, không plan lại)
+- Commit 11: server tối thiểu + `PlantFaultPanel` + e2e parity (OQ-308/318, §27 mục 8). **Tiêu chí gate thêm:** hash demo A–D sau A phải GIỐNG HỆT commit 2 — lệch là hồi quy hành vi, DỪNG.
+- Commit 12: docs §23 hoàn thiện (`docs/semantics.md`).
+
+### Điểm quyết định tier C (tóm tắt)
+- **TC-1 (sau đo commit 9):** trung vị plant sau A+B < 2000 → DỪNG, chờ owner. (Đã nêu ở "Đo sau B".)
+- **TC-2 (bất cứ lúc nào sau A):** golden case / determinism / hash demo A–D lệch → DỪNG, điều tra nguyên nhân gốc; **KHÔNG sửa golden cho xanh** (SOUL.md §9). Nếu lệch do A làm tròn khác (vd `Math.fround` ở ranh giới) thì báo cáo đúng bản chất, owner quyết.
+- **TC-3 (nếu B tắc):** bundle không chạy được sau 3 lần sửa (yaml/ROOT/esbuild) → fallback: giữ bench tsx, đo A-only, ngưỡng theo số A-only, báo owner quyết (B chỉ là đo, không phải tốc độ thật — không được để B chặn P2.4).
+
+### Gate + PR
+- Gate đầy đủ theo AGENTS.md §9: lint, typecheck, depcheck, test, `review:cheats`, diagnostics/equipment `--check`, build 3/3, e2e, bench plant ×5 + bench vòng kín ×5, demo A–D qua CLI. **Lưu ý:** giữa commit 6–9, `pnpm bench` vẫn exit 1 do ngưỡng cũ 5000 — trạng thái này đã có từ P2.3, KHÔNG phải hồi quy; gate các commit đó dùng số đo trung vị so với baseline, không dùng exit code. Chỉ sau commit 10 bench mới xanh trở lại.
+- Parent kiểm gate độc lập trên bản sao sạch (`~/.cache/vcs-*`, `pnpm install --frozen-lockfile`) trước khi báo xong; upload qua cloud browser, mở PR vào develop, chờ CI xanh, merge (merge commit, không squash, không xóa nhánh); xác minh merge qua GitHub MCP read.
+
+### File (mới/sửa)
+| File | Nội dung |
+|---|---|
+| `packages/plant/src/registry.ts` + `registry.test.ts` | StepCtx slot số, `step(ctx, slots)`, brand types, StepCtx giả |
+| `packages/plant/src/engine.ts` (+ `.test.ts`) | Bảng slot ở init, ctx số, obs/source/fault theo mảng, reverse map lỗi |
+| `packages/plant/src/faults.ts` | API fault theo chỉ số (giữ API theo tên cho đường lạnh) |
+| `packages/plant/src/models/*.ts` (9 model) | Viết lại dùng slot; `conveyor_simple.ts` proxyCtx forward slots |
+| `scripts/build-bench-bundle.mjs` (mới) | Bundle bench bằng esbuild (yaml external) |
+| `bench/run-all-benches.mjs` | Dual path: plant + closedloop qua node+bundle, còn lại tsx; truyền `VCS_REPO_ROOT` |
+| `bench/plant.bench.ts` + `bench/closedloop.bench.ts` | ROOT ưu tiên env `VCS_REPO_ROOT`; plant: ngưỡng mới ở commit 10 |
+| `package.json` + `pnpm-lock.yaml` | Root devDep `yaml@2.9.1` (cho bundle resolve) |
+| `.gitignore` | Thêm `bench/dist/` |
+| `bench/baseline.json` | Chỉ commit 10: số sau A+B + ranges |
+| `docs/specs/M2-plant-and-io-import-spec.md` §12 + `docs/semantics.md` §22 | Chỉ commit 10: ngưỡng mới + ghi chú đo |
+| `docs/STATE.md` (§28), `docs/open-questions.md` (OQ-309 đảo + OQ-320…326), `docs/OWNER-INBOX.md` (D-008 đã quyết), `docs/AMENDMENTS.md` (A21 + A22 DRAFT) | Plan này |
+| Commit 11–12: xem §27 mục 8 (server/UI + docs §23) | Tham chiếu, không plan lại |
+
+### OQ mới (OQ-320…326) + tier C còn mở
+- OQ-320…326: xem `docs/open-questions.md` (bảng slot ở init; chữ ký `step(ctx, slots)`; brand types; yaml root devDep; bench nào bundle; ROOT qua env; công thức ngưỡng).
+- Tier C còn mở: TC-1 (A+B < 2000), TC-2 (golden lệch sau A), TC-3 (B tắc) — cả ba đều DỪNG + báo owner, implementer không tự quyết.
+- OQ cũ còn mở liên quan: OQ-301/302/303 (tier B); OQ-308/318 ☑ đóng ở commit 11 (xem "Kết quả commit 11").
+
+### Kết quả commit 10 — hạ ngưỡng plant §12 xuống 1500 (2026-11-26)
+- **TC-1 KHÔNG tái hiện (parent đo lại độc lập, bản sao sạch `~/.cache/vcs-tc1pv`, HEAD `d64ebfc`, cài thật):** plant bundle ×5 [2061, 2032, 2131, 2036, 1825] trung vị **2036** (phạm vi 1825–2131) ≥ 2000; vòng kín bundle ×3 [975, 963, 931] trung vị **963** < 1000 (cùng hiện tượng máy chậm như phiên implementer — PLC không đổi từ lúc PASS 1285; đo lại ở parent gate).
+- **Quyết định owner 2026-11-26 15:09 +07: (a) chấp nhận ngưỡng 1500, làm tiếp commit 10–12.** Công thức OQ-326 cho 1500 ở cả hai bộ dữ liệu (implementer min 1840 −15% = 1564 → 1500; parent min 1825 −15% = 1551 → 1500).
+- Thay đổi: M2 §12 `≥ 5 000` → `≥ 1 500 bước/giây (≥ 15× realtime)`; AMENDMENTS A22 chốt ĐÃ QUYẾT với N=1500 + bằng chứng đo; `bench/plant.bench.ts` `THRESHOLD_STEPS_PER_SEC = 1500` + sửa comment đầu file; `bench/baseline.json` plant 1941 (phạm vi 1840–2035) + closedLoop 985 (phạm vi 973–1021) + ghi chú; `docs/semantics.md` §22 ghi chú ngưỡng; OQ-326 ☑ đóng. Ngưỡng vòng kín 1000 KHÔNG đổi.
+
+### Kết quả commit 11 — server tối thiểu + PlantFaultPanel + e2e parity (2026-11-26)
+- Server: `plant.fault.inject` / `.clear` / `.preset` (thêm preset — xem Lệch §27) qua WS, validate schema, lỗi → WS error kèm mã PL; `GET /api/plant` (equipment + faults + observables + faultDefs/presets); `GET /api/sim/hash` (`TraceHasher` subscribe khi dựng sim, `reset()` sau `resetAll()`). Web: `ws-client` thêm 3 method + 1 test; i18n `plant.*` (vi/en); `PlantFaultPanel` mới (poll `/api/plant` 1 s + refresh 300 ms sau thao tác; inject/preset gửi `when {at:'time', timeMs: simTimeMs}`) trong tab PLC Workspace sau Watch; `App` wiring. E2e mới `apps/web/e2e/plant-closedloop.spec.ts` (4 test A–D, xem Lệch §27 về parity ngữ nghĩa + temp-copy + driver).
+- Test mới 13 (sim-service 6 + ws 6 + ws-client 1), tổng **2440/2440 (103 file)**. Gate cây live: lint 0, typecheck 0, depcheck 0 (161 modules, 368 deps), test 2440/2440, cheats SẠCH (253 file), diagnostics khớp, equipment khớp (9 model), build 3/3, e2e toàn suite **15 passed + 1 skipped** (2.2m), bench tất cả PASS — plant **2706 bước/s** (≥ 1500), vòng kín **1373 bước/s** (≥ 1000, xanh trở lại sau 963–985 ở các phiên máy chậm), tagdb 4/4, orchestrator 497 479, softplc 1676 scans/s. Golden **78/78**; hash demo A–D giống hệt commit 2 (`ce95b887…` / `f3c6a4ee…` / `f3c6a4ee…` / `7d337ac0…`) — **TC-2 clear**.
+- OQ-308/318 ☑ đóng (bằng chứng: sim-service/ws/ws-client test + e2e A–D + hash CLI == golden). Lệch so với plan: xem §27 "Lệch so với plan" (preset thêm; parity ngữ nghĩa thay cho hash-parity; clear atMs tường minh; applyPreset kèm PL-E001; chi tiết driver e2e).
+
+### Kết quả commit 12 — docs §23 hoàn thiện (2026-11-26)
+- `docs/semantics.md` §23: bỏ "KHUNG", ghi VERIFIED với số cuối P2.4 (bench vòng kín 1373 ≥ 1000, plant 2706 vs ngưỡng 1500, A+B +27,1%, server/UI parity, phát hiện hash UI vs CLI) + quy tắc clear WS (atMs tường minh = simTime orchestrator). OQ-305…319 tất cả đã đóng (308/318 ở commit 11). Không đổi code; chỉ docs (STATE §28 + §27 "Lệch" đã ghi ở commit 11).
+
+### Kết quả commit 13 — ci.yml: rebase lên gói A của develop (2026-11-26, parent fix trước PR)
+- Nhánh P2.4 tách từ `ed3cae2` (tip P2.3) trước khi PR #33 (gói A, `e06cfaa`) merge vào develop — nên `ci.yml` trên nhánh vẫn là bản trước gói A. Đẩy nguyên lên PR sẽ ghi đè, mất gói A (push chỉ develop/main, cancel-in-progress, test Windows có điều kiện, nightly chỉ bench).
+- Sửa: lấy `ci.yml` của develop (SHA `f14a2b03`, kiểm qua GitHub MCP read với `ref: develop`) + giữ đúng 3 dòng P2.4 thêm ở commit 3 (`if: always()` + comment cho bước regression). Diff với develop chỉ còn đúng 3 dòng đó; YAML parse OK. Không đổi code; gate đã kiểm ở `fcec7fe` vẫn nguyên (code giống hệt).
+
+---
+
+## 29. P2.5 — đọc CSV/XLSX + mapping + transform (plan, 2026-11-26)
+
+**Prompt (M2 §13, phase P2.5 — nguyên văn):**
+```
+Theo 8.1–8.4, cài đọc CSV/XLSX (exceljs), sniff, dò header, gợi ý mapping bằng từ điển synonym vi/en/de, transform, lưu/đọc `import-profile.yaml`. Viết fixture generator `scripts/gen-io-fixture.ts` trước (mục 11.3) và dùng nó làm dữ liệu test.
+```
+**Nhánh:** `m2/p2.5-io-import` (từ `c1af53e`, nội dung = develop sau PR #35).
+**Trạng thái:** ☑ plan → ☑ implement (commit 1–6 + fix perf read-xlsx + commit 7 docs) → ☑ gate (implementer, xem "Kết quả commit 7") → ☐ PR → ☐ merge.
+
+### Đọc
+- AGENTS.md (luật, gate, tier A/B/C, §3 đồ thị phụ thuộc, §5 dep mới, §8 dữ liệu); docs/agent/SOUL.md; M2 spec §2 (cấu trúc package + `importers` phụ thuộc `schemas` + `plant/registry`; CSV bằng `papaparse` hoặc tự viết RFC 4180; XLSX bằng `exceljs`), §4.3–4.4 (`naming.yaml` + `import-profile.yaml`), §8.1–8.4 (pipeline, đọc file, header/mapping, transform), §11.3 (fixture 300 tín hiệu + nghiệm thu thống kê), §12 (import ≤ 10 s — đã validate + suggest, tức P2.6/P2.7), §13 (kế hoạch ngày 9–10 + prompt P2.5), §14 (nghiệm thu M2 mục 4–5), §15 (mặc định: exceljs, server/Node), §16 (việc owner — X-003); AMENDMENTS (A8 diagnostic, A20 gói A, E8 dữ liệu thật); STATE §27–28 (P2.4 — điểm xuất phát + tiền lệ OQ-319 ScenarioError, OQ-323 yaml root devDep); OWNER-INBOX (D-003/X-003 — chỉ chặn P2.7).
+- Đã kiểm code thật (không suy đoán): `packages/schemas/src/import-profile.ts` (P2.1, chỉ có `columns {tagName, address, type?, comment?, unit?}` + `strip` + `naming` — CHƯA có `mapping/transforms/rules/headerRow` của §4.4; chỉ dùng trong `equipment.test.ts` + export ở `index.ts`, không consumer khác); `packages/schemas/src/tags.ts` (`TagDef.signal {engMin...}`, `origin {file, sheet, row}`, `provenance: 'import' | 'manual'` — đã có sẵn cho truy vết nguồn §8.7); `packages/schemas/src/diagnostics-catalog.ts` (`PRJ/SCL/LAD/PL_CATALOG`; `gen-diagnostics.ts` quét mã trong source, fail nếu mã chưa đăng ký); `.dependency-cruiser.cjs` (rule `importers-deps`: importers chỉ được import `{schemas, plant, importers}`); `vitest.config.ts` (ngưỡng lines theo glob: kernel/schemas/runtime-iec/vendor-siemens/plant = 85, project = 80); `scripts/gen-diagnostics.ts` (script root import `@vcs/schemas` bằng tên package — tiền lệ cho `gen-io-fixture.ts`); `package.json` scripts (`docs:diagnostics` chạy `tsx scripts/...`); `packages/plant/src/registry.ts` (`RoleDef {role, kind, dataType, synonyms, descKeywords}`, `ModelRegistry`, `deriveModel`; `conveyor_simple` kế thừa 6 role `motor_dol` + 2 role riêng); `.gitignore` (chỉ `fixtures-real/` bị ignore — `fixtures/` commit được).
+- Đã kiểm phiên bản thật (npm, 2026-11-26): `exceljs` latest **4.4.0** (release 2023-10-19 — hơn 14 ngày, thỏa AGENTS §5); `papaparse` latest **5.7.1** (release 2026-11-11 — 15 ngày trước ngày plan, vừa qua ngưỡng 14 ngày; xem OQ-327).
+- Điểm xuất phát P2.4 (đã merge PR #35 `0c4308f`, 2026-11-26 17:15 +07): test **2440/2440 (103 file)**, diagnostics **58 mã**, e2e 15+1, plant 2572 ≥ 1500, vòng kín 1351 ≥ 1000. Chưa có package `importers`; chưa có `exceljs`/`papaparse` trong `package.json`/`pnpm-lock.yaml`. OQ-301/302/303, OQ-320…325 vẫn mở (tier B, không liên quan P2.5).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+1. P2.5 = 2 việc trong 1 phase: (a) **fixture generator TRƯỚC** (`scripts/gen-io-fixture.ts`, §11.3: 300 tín hiệu + `expected.yaml` + bản CSV) — fixture là ground truth cho P2.5/P2.6/P2.7; (b) **importer đọc + mapping** (§8.1–8.4): CSV/XLSX → sniff → header detect → gợi ý mapping → transform → profile. Mọi bước là **hàm thuần** (input → output + diagnostics), chạy được trong CLI/test không cần UI.
+2. Không làm ở P2.5: chuẩn hóa địa chỉ + validate mã IO-* + diff/commit (§8.5–8.8 → P2.6), auto-suggest (§9 → P2.7, cần X-003), UI wizard (§10 → P2.8). CLI `vcs import-io` ở P2.5 chỉ preview + mapping (không `--commit`/`--report` — P2.6).
+3. Nền đã sẵn: `import-profile.ts` (P2.1, cần mở rộng lên hình §4.4), `TagDef.origin/provenance` (truy vết nguồn đã có), `plant/registry` (role + synonym là nguồn sự thật cho fixture + mapping), rule `importers-deps` đã khai (importers ← schemas, plant).
+4. Rủi ro lớn nhất không phải thuật toán mà là **fixture**: §11.3 nói "≈ 300 tín hiệu" nhưng tín hiệu suy từ role của 50 thiết bị chỉ có **177** (đếm tay từ registry, xem OQ-329) — phải thêm ~123 tín hiệu "thêm" có chủ đích, nếu không P2.7 không có đủ dữ liệu đạt ngưỡng 90%/95%.
+5. Hai dependency đều do spec chỉ định (§2/§15): `exceljs` (XLSX) + `papaparse` (CSV, hoặc tự viết RFC 4180) — không phải quyết định kiến trúc mới, chỉ cần pin đúng version + kiểm tuổi ≥ 14 ngày (AGENTS §5).
+6. Không có mã Diagnostic mới ở P2.5: lỗi tầng đọc là `ImportReadError` + exit CLI 2 (tiền lệ OQ-319 ScenarioError); bộ mã IO-* đăng ký ở P2.6 cùng validate.
+7. X-003 (I/O list thật) **không chặn P2.5** — chỉ chặn P2.7; fixture tổng hợp là dữ liệu làm việc, giới hạn ghi rõ (E8).
+
+### Phạm vi
+**Làm:**
+- `scripts/gen-io-fixture.ts` + `fixtures/io-list-300.xlsx` + `fixtures/io-list-300.csv` + `fixtures/expected.yaml` (§11.3, viết TRƯỚC, commit 1).
+- Package mới `@vcs/importers`: `src/io-list/{read-csv, read-xlsx, sniff, header-detect, mapping, transform}.ts` + `index.ts` (§8.1–8.4); `vitest` threshold lines 85 (theo tiền lệ OQ-251 cho plant).
+- Mở rộng `packages/schemas/src/import-profile.ts` lên hình §4.4 (`mapping/transforms/rules/headerRow/firstDataRow/fillDownColumns/encoding/delimiter/defaults/addressDerive`) + test schemas tương ứng.
+- CLI `vcs import-io <file> [--sheet X] [--profile <yaml>]` — preview 50 dòng + mapping JSON, exit 0/2 (chưa `--commit`/`--report`).
+- Perf smoke: đọc + mapping file XLSX 20 000 dòng, đo số, ghi STATE (chưa ngưỡng — §12 ≤ 10 s là cả validate + suggest, tức P2.6/P2.7).
+**Không làm (ghi lại, không code):** chuẩn hóa địa chỉ (§8.5), chuẩn hóa tên tag (§8.6), validate mã IO-* (§8.7), diff/commit (§8.8), auto-suggest (§9), UI wizard/tag manager (§10), endpoint server cho upload (P2.8/server sau). Đề xuất ngoài phạm vi → ghi mục này, không làm.
+
+### Thiết kế
+- **Layout (M2 §2):** `packages/importers/src/io-list/` — `read-csv.ts` (papaparse), `read-xlsx.ts` (exceljs), `sniff.ts` (encoding/delimiter), `header-detect.ts`, `mapping.ts` (synonym + content sniffing), `transform.ts`; `src/index.ts` export API thuần. Dep: `schemas` (profile/tag types), `plant/registry` (chỉ đọc role/synonym — KHÔNG import engine), `importers` nội bộ. Cấm import `project/kernel/runtime-iec` (rule `importers-deps` đã ép).
+- **Kiểu dữ liệu (thuần, zod ở biên):** `RawGrid { sheets?: SheetInfo[]; headers: string[]; rows: CellValue[][]; origin: {file, sheet} }` (cell = `string | number | boolean | null`); `SniffResult { encoding, delimiter?, confidence, reason }`; `HeaderGuess { headerRow, firstDataRow, matches: number }`; `MappingSuggestion { field, column, confidence, reason }[]`; `TransformResult { rows, changed: {row, field, op, from, to}[] }` (ghi lại bước nào đổi giá trị, §8.4); `NormalizedSignal` ánh xạ thẳng sang field `TagDef` (`tag/description/signalType/address/controller/engMin/engMax/unit/equipment/polarity` + `origin {file, sheet, row}`).
+- **read-csv (papaparse 5.7.1, pin exact):** parse toàn file (không stream ở P2.5 — 20 000 dòng vừa bộ nhớ; streaming ở server là P2.6+ nếu đo thấy cần); hỗ trợ dấu nháy kép + xuống dòng trong ô (papaparse RFC 4180); delimiter lấy từ `sniff` (không để papaparse tự đoán — cần số liệu nhất quán để test).
+- **sniff:** encoding — đọc BOM: UTF-8 BOM → utf-8; UTF-16 LE/BE BOM → thử UTF-16; không BOM → thử UTF-8 strict, lỗi → Windows-1252 (TextDecoder có sẵn các label này, không dep mới); delimiter — với mỗi ứng viên `, ; \t |`, đếm số cột trên 20 dòng đầu, chọn ứng viên có phương sai số cột nhỏ nhất + số cột > 1 (tính tay ví dụ ở dưới).
+- **read-xlsx (exceljs 4.4.0, pin exact):** `listSheets()` kèm số dòng/cột; `readSheet(name)` — ô công thức lấy **giá trị cache** (`cell.value` là `{formula, result}` → lấy `result`); merged dọc: điền xuống theo `fillDownColumns` (mặc định bật cho cột `station/area` nếu phát hiện merge dọc — OQ-335); bỏ qua dòng ẩn mặc định, cột ẩn giữ lại mặc định (OQ-336). Spike-check API exceljs ở đầu commit 3 (TC-1 nếu không được).
+- **header-detect:** quét 30 dòng đầu; chuẩn hóa tên ô (NFD → bỏ dấu vi, lowercase, bỏ ký tự không chữ/số); đếm khớp từ điển synonym §8.3; chọn dòng có số khớp cao nhất, yêu cầu ≥ 3 khớp, hòa → dòng đầu tiên; `firstDataRow` mặc định = dòng không trống đầu tiên sau header (OQ-337); người dùng chỉnh được `headerRow/firstDataRow` qua profile.
+- **mapping:** từ điển synonym §8.3 encode thành const map trong `mapping.ts` (nguồn sự thật = bảng spec, không bịa thêm cột); mỗi field gợi ý 1 cột tốt nhất + `confidence` (khớp chính xác synonym = cao; khớp content-sniff = trung bình) + `reason` (nêu rõ vì sao: tên cột hay nội dung); content sniffing: cột > 70% giá trị khớp regex địa chỉ → `address`; tập {DI,DO,AI,AO,...} → `signalType`; cột số ≥ 70% giá trị trong [0,100] hoặc [4,20] → ứng viên range (OQ-334). Trả về `{field, column, confidence, reason}[]`; cột không gợi ý được → để trống, UI/CLI báo rõ (không đoán im lặng).
+- **transform (§8.4):** các op `replace{pattern,with}`, `upper`, `lower`, `trim`, `prefix`, `suffix`, `map{table}`, `split{pattern,into:[field,field]}`, `concat`, `default` — áp theo thứ tự khai báo trong profile; `split`/`concat` được phép sinh/tách field; mỗi lần đổi giá trị ghi vào `changed[]` để xem trước. Transform chạy SAU mapping, TRƯỚC normalize (normalize là P2.6 — transform không tự chuẩn hóa địa chỉ/tag, chỉ đổi chuỗi theo profile).
+- **profile (§4.4 + §8.3):** mở rộng `import-profile.ts` — `mapping` (canonical field → tên cột hoặc chỉ số A,B..), `transforms[]`, `rules` (mức độ, dùng ở P2.6 nhưng khai schema từ P2.5), `headerRow/firstDataRow/lastDataRow`, `skipRowsWhen`, `fillDownColumns`, `encoding/delimiter` (`auto` | cụ thể), `defaults`, `addressDerive` (khai schema, dùng ở P2.6). Lưu/đọc `import-profile.yaml` (zod parse, lỗi → diagnostic thường, không mã mới); khớp profile theo tên sheet + bộ header (OQ-333). `columns/strip` cũ: chỉ dùng trong test schemas, không consumer khác → thay bằng `mapping`, cập nhật test (ghi rõ lý do: hình §4.4 là nguồn sự thật, không phải sửa test để xanh — OQ-332).
+- **Fixture generator (`scripts/gen-io-fixture.ts`, chạy `tsx`, script `gen:io-fixture`):** hàm thuần `generateIoFixture({seed, dirty})` + phần CLI ghi file. Nguồn sự thật: `defaultRegistry` của `@vcs/plant` (roles/synonyms từng model) + `exceljs` (ghi xlsx) + `yaml` (ghi expected.yaml — đã là root devDep). Seed cố định (mặc định 20261126) → sinh lại cho cùng nội dung parse được (OQ-330). Thiết bị đúng §11.3: 8 `motor_dol`, 4 `motor_vfd`, 6 `valve_onoff`, 3 `valve_ctrl`, 14 `analog_sensor`, 10 `switch_di`, 3 `silo_bin`, 2 `conveyor_simple` (tổng 50 thiết bị). Tín hiệu: 177 tín hiệu suy từ role (đếm tay: 48+32+30+15+14+10+12+16 — xem OQ-329) + ~123 tín hiệu thêm thực tế theo bảng riêng từng model trong generator (vd motor: AI nhiệt độ, AI dòng, DI local/remote) với ground-truth `role: null` → tổng **đúng 300** (assert trong generator + test). Làm bẩn (số lượng chính xác, ghi vào expected.yaml): header ở dòng 6 + tiêu đề phụ phía trên; cột `station` merge dọc; địa chỉ lẫn `I0.0`/`E0.0`/`%I0.0`/`PEW64`; 15 dòng (~5%) thiếu `signalType`; 9 dòng (~3%) sai chính tả hậu tố (`RUN_FBK`, `RUNNING`, `RUN_ST`); 6 dòng (~2%) trùng tag; 6 dòng (~2%) trùng/chồng địa chỉ; mô tả lẫn vi/en/de; 1 sheet phụ không liên quan. `expected.yaml`: mỗi tín hiệu `{tag, equipment, role|null, model, address, signalType, row}` + danh sách dòng bẩn có chủ đích (để P2.6 assert phát hiện). Bản CSV: cùng dữ liệu, delimiter `;`, Windows-1252 (kèm ký tự có dấu), cùng chỉ số dòng bẩn nếu có thể (OQ-338). Perf: `generateIoFixture({signalCount: 20000})` dùng cho smoke test (ghi file tạm, không commit).
+- **CLI (`apps/cli/src/commands/import-io.ts`, commander, theo mẫu `run.ts`):** `vcs import-io <file> [--sheet X] [--profile <yaml>]` → đọc + sniff + header + mapping + transform, in preview 50 dòng + mapping JSON; lỗi đọc → `ImportReadError` message + exit 2; file không có header đạt ≥ 3 khớp → exit 2 kèm gợi ý chỉnh `headerRow`. Chưa `--commit`/`--report` (P2.6). `apps/cli/package.json` thêm `@vcs/importers: workspace:*` + sinh lại lockfile bằng `pnpm install` thật (tiền lệ P0.2/OQ-012: không symlink tay).
+- **Dependency:** `exceljs@4.4.0` = dependency của `@vcs/importers` + root devDependency (script `gen-io-fixture.ts` chạy bằng tsx từ root — tsx resolve từ root, tiền lệ OQ-323 `yaml` root devDep); `papaparse@5.7.1` = dependency của `@vcs/importers`. Cả hai pin exact, lockfile commit cùng. Không ADR (spec chỉ định + tuổi ≥ 14 ngày — OQ-327/328).
+
+### Bảng tính tay (sniff / header / transform — kiểm bằng test, không sao chép từ implementation)
+- **Ví dụ 1 — sniff delimiter (3 dòng đầu của CSV mẫu):** dòng `Tag;Type;Address` / `M01_RUN;DI;I0.0` / `M01_STOP;DI;I0.1`. Ứng viên `;` → số cột [3,3,3] (phương sai 0, > 1) → chọn. Ứng viên `,` → [1,1,1] (1 cột — loại vì không tách được). Ứng viên `\t` → [1,1,1] (loại). Ứng viên `|` → [1,1,1] (loại). Kết luận: delimiter `;`, confidence cao. Trường hợp hòa (vd 1 cột cho mọi ứng viên) → `SniffResult` báo không xác định được + gợi ý người dùng chọn (không đoán im lặng).
+- **Ví dụ 2 — header detect (fixture):** dòng 1–5 là tiêu đề phụ (mỗi dòng ≤ 2 ô có chữ, khớp synonym 0–1); dòng 6: `Tag Name | Description | Type | Address | PLC | Range Lo | Range Hi | Unit | Equipment` → khớp: `tag` (Tag Name), `description` (Description), `signalType` (Type), `address` (Address), `controller` (PLC), `engMin` (Range Lo), `engMax` (Range Hi), `unit` (Unit), `equipment` (Equipment) = **9 khớp ≥ 3** → `headerRow = 6`, `firstDataRow = 7` (dòng 7 là dòng dữ liệu đầu, không trống).
+- **Ví dụ 3 — transform chain:** profile `[{field: tag, op: replace, pattern: "\\s+", with: "_"}, {field: tag, op: upper}, {field: signalType, op: map, table: {"DE": DI, "DA": DO, "AE": AI, "AA": AO}}]`. Input `tag = "M01 RUN FB"`, `signalType = "DE"` → bước 1: `"M01_RUN_FB"` (đổi, ghi `changed`); bước 2: `"M01_RUN_FB"` (không đổi — đã hoa, không ghi `changed`); bước 3: `signalType = "DI"` (đổi, ghi `changed`). Output: `tag = "M01_RUN_FB"`, `signalType = "DI"`, `changed` có 2 mục.
+- **Ví dụ 4 — content sniffing thắng tên cột:** cột header `"Kanal"` (không có trong từ điển synonym) chứa `I0.0, I0.1, Q0.0, %I0.2, E0.3` → 5/5 = 100% > 70% khớp regex địa chỉ → gợi ý `address`, confidence trung bình, reason `"5/5 giá trị khớp mẫu địa chỉ"`. Ngược lại cột header `"Type"` chứa `DI, DO, AI` → gợi ý `signalType` bằng cả tên cột lẫn nội dung, confidence cao.
+- **Ví dụ 5 — đếm tín hiệu fixture (tính tay từ registry):** motor_dol 6 role × 8 = 48; motor_vfd 8 × 4 = 32; valve_onoff 5 × 6 = 30; valve_ctrl 5 × 3 = 15; analog_sensor 1 × 14 = 14; switch_di 1 × 10 = 10; silo_bin 4 × 3 = 12; conveyor_simple (6 kế thừa + zeroSpeed + pullCord = 8) × 2 = 16. Tổng role = **177**. Cần thêm 300 − 177 = **123** tín hiệu thêm (role null) để đạt đúng 300.
+
+### Mơ hồ (phân loại)
+**Tier A (tự quyết):** layout file theo M2 §2 (`io-list/`); tên hàm/API thuần (`readCsv/readXlsx/sniffEncoding/sniffDelimiter/detectHeader/suggestMapping/applyTransforms/loadProfile/saveProfile`); thứ tự commit (fixture → scaffold+csv/sniff → xlsx → header/mapping/profile → transform → CLI → docs); test dùng fixture sinh ra + bảng case `it.each` cho synonym/transform; `NormalizedSignal` ánh xạ thẳng field `TagDef`.
+**Tier B (mặc định + ghi OQ):** OQ-327 (papaparse 5.7.1), OQ-328 (exceljs 4.4.0 + root devDep), OQ-329 (fixture 177 + 123 tín hiệu thêm), OQ-330 (định nghĩa tính định fixture), OQ-331 (lỗi đọc không mã Diagnostic mới), OQ-332 (mở rộng import-profile.ts, bỏ `columns`), OQ-333 (khớp profile theo sheet + header), OQ-334 (ngưỡng content-sniff range), OQ-335 (merged fill-down), OQ-336 (dòng/cột ẩn), OQ-337 (firstDataRow), OQ-338 (dòng bẩn trong expected.yaml + CSV), OQ-339 (CLI P2.5 chỉ preview+mapping), OQ-340 (perf smoke chưa ngưỡng).
+**Tier C (dừng phần bị chặn, làm tiếp phần còn lại):**
+- **TC-1:** exceljs không đọc được merged cell / dòng ẩn / giá trị cache của công thức như §8.2 yêu cầu sau khi spike-check ở đầu commit 3 → DỪNG phần xlsx, báo owner (đổi lib xlsx là quyết định kiến trúc); phần CSV + fixture + header/mapping (dùng dữ liệu CSV) vẫn làm tiếp.
+- **TC-2:** phát hiện mâu thuẫn trong spec (vd bảng synonym §8.3 xung đột hình profile §4.4) → ghi SCR vào open-questions + OWNER-INBOX mục S, tiếp tục theo spec hiện hành cho tới khi owner quyết.
+- **Không phải tier C:** X-003 (chỉ chặn P2.7); papaparse không hợp → dùng hand-roll RFC 4180 (phương án spec đã nêu, tier B); OQ-329 nếu owner không đồng ý tín hiệu thêm → fixture vẫn làm được với 177 tín hiệu + ghi chú (số 300 là mục tiêu, không phải chặn kỹ thuật) — nhưng ngưỡng §11.3 cho P2.7 sẽ phải SCR sau.
+
+### Test target + gate
+- **Test mới ≥ 60** (tổng repo → ~2500): fixture ~8 (số lượng thiết bị/tín hiệu đúng, dirty có đủ, CSV khớp, sinh lại cho cùng nội dung parse được, perf 20k smoke 1); CSV ~12 (encoding UTF-8/BOM/1252/UTF-16 BOM, delimiter 4 loại, nháy kép + xuống dòng trong ô, lỗi file không đọc được); XLSX ~10 (liệt kê sheet, chọn sheet, formula cache, merge fill-down, dòng ẩn, cột ẩn, sheet phụ bị bỏ qua); sniff ~8; header ~6 (fixture row 6, hòa, < 3 khớp → lỗi, override); mapping ~15 (mỗi field canonical ≥ 1, chuẩn hóa NFD/bỏ dấu, content sniffing 3 loại, confidence/reason có mặt, cột không gợi ý được để trống); transform ~12 (mỗi op §8.4 ≥ 1, thứ tự, `changed[]`, split/concat); profile ~6 (save/load round-trip, khớp sheet+header, sai khớp → gợi ý lại, zod từ chối sai hình); CLI ~4 (preview 50 dòng, mapping JSON, exit 2 khi không đọc được/không tìm header).
+- **Property test:** delimiter sniff ổn định khi xáo trộn thứ tự 20 dòng đầu; transform `trim` idempotent; mapping không đổi khi đổi thứ tự cột (trừ khi trùng tên cột — ghi rõ).
+- **Coverage:** thêm `'packages/importers/src/**': { lines: 85 }` vào `vitest.config.ts` (tiền lệ OQ-251: package mới bằng kernel/schemas).
+- **Gate:** `lint && typecheck && depcheck && test && review:cheats` (+ `docs:diagnostics --check` — không mã mới, phải giữ xanh; + `build`). **Không** e2e (không UI ở P2.5). Bench smoke: đọc + mapping XLSX 20 000 dòng, ghi số vào STATE, không ngưỡng ở P2.5. Cùng gate hỏng 3 lần → dừng, báo nguyên nhân + đề xuất thu hẹp (AGENTS §9.5).
+- **Không sửa:** golden/threshold hiện có; `docs/diagnostics.md` (không mã mới); hành vi package khác (trừ mở rộng `import-profile.ts` đã nêu + `apps/cli` thêm command).
+
+### Rủi ro top-3
+1. **exceljs khác kỳ vọng** (merged/hidden/formula cache): giảm thiểu — spike-check API ở đầu commit 3 bằng fixture thật (file xlsx nhỏ tự sinh), TC-1 nếu chặn; không tự viết parser xlsx (đó là quyết định kiến trúc).
+2. **papaparse 5.7.1 vừa qua ngưỡng 14 ngày (15 ngày):** giảm thiểu — pin 5.7.1, không đuổi latest khi triển khai; nếu API streaming/không khớp thì hand-roll RFC 4180 (phương án spec, tier B, không cần owner).
+3. **Fixture sai ground truth → P2.6/P2.7 test trên dữ liệu sai:** giảm thiểu — `expected.yaml` là file review được (YAML, commit cùng); generator assert số lượng thiết bị/tín hiệu/dòng bẩn; plan commit này ghi rõ số đếm tay (177 + 123) để reviewer kiểm; khi P2.7 chạy thống kê, số lệch > 5% so với kỳ vọng → dừng kiểm tra fixture trước khi nghi ngờ thuật toán suggest.
+
+### Kết quả triển khai
+*(Implementer điền sau mỗi commit — theo mẫu §27/§28: gate số, lệch so với plan, OQ đóng.)*
+
+#### Kết quả commit 1 — fixture generator + fixtures/io-list-300 (2026-11-26)
+- Mới: `scripts/gen-io-fixture.ts` (hàm thuần `generateIoFixture()` + `writeIoFixture()` + CLI `--out/--seed`, script `gen:io-fixture`), `tests/gen-io-fixture.test.ts` (11 test), `fixtures/io-list-300.xlsx` (21 017 B) + `io-list-300.csv` (19 134 B) + `expected.yaml` (46 330 B). Sửa: root `package.json` (`exceljs@4.4.0` devDep + script) + `pnpm-lock.yaml`.
+- Số đếm tay đã kiểm bằng registry thật (không tin plan mù): role/device 48+32+30+15+14+10+12+16 = **177**; tín hiệu thêm 32+12+12+6+14+20+9+18 = **123**; tổng **300** (assert trong generator). Dòng bẩn 15+9+6+6 = 36, tập rời nhau. Header dòng 6, merge station `A7:A163` + `A164:A306`, sheet phụ `Cover`.
+- Test mới 11/11 (file test riêng): số lượng/model, mẫu tag §4.3, dòng bẩn từng loại, trùng tag/địa chỉ thật, mô tả 3 thứ tiếng, tính định (sinh lại deep-equal + ghi lại parse-giống hệt), smoke `generateIoFixture({signalCount: 20000})` ≈ **22 ms** (in-memory, VM này). Typecheck 0, lint 0 (2 file mới).
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. `pnpm add -D -w exceljs@4.4.0` kết thúc bằng EPERM chown quen thuộc: lockfile + node_modules đã áp nhưng `package.json` KHÔNG được cập nhật → thêm `exceljs 4.4.0` vào `package.json` bằng tay + `pnpm install --frozen-lockfile` EXIT=0 để kiểm tính nhất quán.
+  2. Chế độ `signalCount`: vòng lặp thêm cả thiết bị nên vượt 20000 (đo được 20002) → cắt đúng `signalCount`, chỉ giữ thiết bị còn ≥ 1 tín hiệu (test bắt được, sửa code, không sửa test).
+  3. CSV Windows-1252 không chứa được ký tự tiếng Việt có dấu (ả/ộ/đ ngoài latin1) → mô tả vi trong CSV bỏ dấu (NFD + đ→d), mô tả de giữ ü/ö/ß; XLSX giữ nguyên dấu. `expected.yaml` không chứa description nên ground truth không đổi. Fail-fast nếu ký tự nào vượt latin1.
+  4. `RUN_FBK`/`RUNNING`/`RUN_ST` (§11.3 gọi là "sai chính tả") nhưng cả ba đều có trong synonyms của role `runFb` trong registry → fixture coi là hậu tố không chuẩn (không dùng synonym đầu `RUN_FB`); ground truth role vẫn `runFb`.
+  5. `main()` chỉ chạy khi file là entry point (guard `import.meta.url`) — import từ test không sinh file (khác tiền lệ `gen-diagnostics.ts` chạy main khi import).
+  6. CSV generator ghi CRLF (RFC 4180) nhưng `.gitattributes` của repo là `* text=auto eol=lf` nên blob commit lưu LF — `git status` vẫn sạch nhờ clean filter, và papaparse đọc cả hai kiểu giống nhau nên không ảnh hưởng chức năng. Giữ CRLF ở generator (chuẩn Windows-1252), không sửa `.gitattributes` riêng cho 1 file.
+- OQ-329/330/338: đã áp dụng mặc định trong commit này (đóng chính thức ở commit 7 theo plan).
+
+#### Kết quả commit 2 — package @vcs/importers + read-csv + sniff (2026-11-26)
+- Mới: `packages/importers/{package.json,tsconfig.json}`, `src/index.ts`, `src/io-list/{sniff.ts,read-csv.ts}` + test (`sniff.test.ts` 14, `read-csv.test.ts` 12). Sửa: `vitest.config.ts` (ngưỡng `packages/importers/src/**` lines 85), `pnpm-lock.yaml`.
+- Deps: `papaparse@5.7.1` + `exceljs@4.4.0` (importers) + `@types/papaparse@5.5.2` (devDep, xem Lệch); `@vcs/plant` + `@vcs/schemas` workspace. `pnpm install` xong `--frozen-lockfile` EXIT=0.
+- API: `sniffEncoding` (BOM UTF-8/UTF-16 LE/BE → thử UTF-8 strict → Windows-1252), `decodeText`, `sniffDelimiter` (parse thử từng ứng viên bằng papaparse preview 20 dòng, phương sai cột nhỏ nhất), `readCsvText`/`readCsvFile` → `RawGrid` (giữ vị trí dòng, ô trống → null, `headers: []` tới commit 4), `ImportReadError` + exit 2 ở CLI sau (OQ-331).
+- Test mới 26/26: sniff encoding 5 + delimiter 8 + property shuffle 1; read-csv 12 (cơ bản, nháy kép + xuống dòng trong ô, sniff/explicit delimiter, CRLF/LF riêng, dòng trống giữ vị trí, lỗi delimiter/nháy/lỗi muộn sau preview, BOM/1252, file không tồn tại, fixture CSV 306 dòng). Coverage importers **100% lines** (sniff 31/31, read-csv 27/27 sau khi thêm test lỗi muộn). Typecheck 0, lint 0.
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. `papaparse@5.7.1` KHÔNG kèm types → thêm `@types/papaparse@5.5.2` devDep (types chuẩn, API parse ổn định từ 5.5).
+  2. Sniff delimiter lúc đầu đếm cột theo dòng vật lý → sai khi ô chứa xuống dòng trong dấu nháy (test bắt được). Đổi sang parse thử từng ứng viên bằng papaparse preview 20 dòng (xử lý đúng quote + newline trong ô).
+  3. Papaparse (`skipEmptyLines: false`) sinh thêm 1 dòng `[null]` cuối khi text kết thúc bằng newline → bỏ đúng 1 dòng cuối đó (dòng trống giữa file vẫn giữ để không lệch vị trí dòng). Test mixed CRLF/LF trong cùng 1 file bỏ (papaparse chỉ nhận 1 kiểu newline/file — hành vi của lib, không phải bug code) → test CRLF và LF riêng.
+  4. `pnpm install` lại gặp EPERM chown: lockfile cập nhật nhưng lần đầu chưa link `papaparse` vào `packages/importers/node_modules` (kiểm nhầm ở root `node_modules` — pnpm link dep của workspace package vào `node_modules` của package đó, không phải root); chạy lại `--frozen-lockfile` EXIT=0 thì đủ.
+- OQ-327/328: đã áp dụng mặc định trong commit này (đóng chính thức ở commit 7 theo plan).
+
+#### Kết quả commit 3 — read-xlsx (exceljs) + fill-down + hidden rows (2026-11-26)
+- **Spike-check TC-1 ĐÃ CHẠY trước khi code** (`/tmp/spike-exceljs.mjs`, xóa sau khi chạy): exceljs đọc được sheets, row/columnCount, formula cache `{formula, result}`, merges `['A2:A4']`, hidden row/column, rich text, Date, error, hyperlink — **TC-1 không nổ**, làm tiếp phần xlsx.
+- Mới: `packages/importers/src/io-list/read-xlsx.ts` + `read-xlsx.test.ts` (16 test); sửa `src/index.ts` (export), `read-csv.ts` (RawGrid: thêm `sheets`/`rowNumbers`, `meta` tổng quát hóa `{encoding?, delimiter?, merges?}`), `read-csv.test.ts` (assert `rowNumbers`).
+- API: `listSheets(path)`, `readXlsxFile(path, {sheet?, skipHiddenRows? = true, fillDownColumns? = chữ cột})`, `readXlsxBuffer(bytes, ...)`, `applyFillDown(grid, columnLetters)` (hàm thuần, trả lưới mới).
+- Hành vi: formula → `result` (không cache → null); rich text nối run; Date → ISO; error giữ chuỗi `#DIV/0!`; hyperlink → text; dòng ẩn bỏ qua mặc định (OQ-336), cột ẩn giữ; `rowNumbers` = số dòng Excel thật; `meta.merges` giữ nguyên range exceljs.
+- Fill-down (OQ-335): mặc định mọi ô slave của merge → null (không bịa dữ liệu); chỉ cột liệt kê trong `fillDownColumns` mới nhận giá trị master. ExcelJS tự gán giá trị master cho ô slave khi đọc — `applyFillDown` ghi đè lại theo quy tắc này nên không phụ thuộc hành vi đó. Tự phát hiện cột station/area theo tên → commit 4 (cần header).
+- Test mới 16/16 (listSheets 2, fixture 6, giá trị ô 5, applyFillDown 1 + no-sheet 1 + empty/không phải xlsx 1): fixture 306 dòng, merges `A7:A163`/`A164:A306`, fill-down `['A']` đổi trạm đúng chỗ (CR01 → CR02 ở dòng 164). Tổng importers 42/42. Coverage importers: read-xlsx 98,8% lines (83/84), read-csv/sniff 100%. Typecheck 0, lint 0.
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. `RawGrid` thêm `rowNumbers` (cần cho origin đúng khi dòng ẩn bị bỏ qua — CSV: 1..N, XLSX: số dòng Excel thật).
+  2. `fillDownColumns` ở tầng đọc nhận **chữ cột** (vd `['A']`), không phải tên cột — tên cột chỉ biết sau header-detect (commit 4 sẽ map tên → chữ cột rồi gọi `applyFillDown`).
+  3. exceljs d.ts khai báo `Buffer` riêng (`interface Buffer extends ArrayBuffer`) → `load()`/`writeBuffer()` dùng kiểu đó, xung đột với `Buffer` của @types/node v24: `loadWorkbook` copy bytes sang `ArrayBuffer` mới trước khi load; test `toBuffer` đổi sang `Uint8Array`. Ghi chú `boundary:` trong code.
+  4. Dòng 39 `read-xlsx.ts` (`return null` cuối `normalizeCellValue`) không có test bao phủ — nhánh phòng thủ cho object lạ ngoài union `CellValue` của exceljs, không dựng được từ API có type; 98,8% ≥ ngưỡng 85 nên giữ.
+  5. SUY ĐOÁN (chưa kiểm bằng file Excel thật): file do Excel/LibreOffice ghi cũng cho exceljs resolve merge như file exceljs ghi — `applyFillDown` không phụ thuộc hành vi đó cho giá trị slave, chỉ phụ thuộc `model.merges` + giá trị master. Cách kiểm: file I/O list thật ở X-003 (P2.7).
+- OQ-335/336: đã áp dụng mặc định trong commit này (đóng chính thức ở commit 7 theo plan).
+
+#### Kết quả commit 4 — header-detect + mapping + profile (2026-11-26)
+- Mới: `packages/importers/src/io-list/{header-detect,mapping,profile}.ts` + test (7 + 20 + 14); sửa `packages/schemas/src/import-profile.ts` (hình §4.4, OQ-332), `packages/schemas/src/{index,equipment.test}.ts`, `packages/importers/src/io-list/read-xlsx.ts` (export `parseMergeRange`/`columnLetterToIndex`/`MergeRange`), `src/index.ts`, `package.json` + lockfile (`yaml@2.9.1`).
+- header-detect: quét 30 dòng đầu, đếm ô khớp synonym §8.3 (chuẩn hóa NFD → bỏ dấu vi, đ→d, lowercase, bỏ ký tự không chữ/số), chọn dòng khớp cao nhất ≥ 3, hòa → dòng đầu; firstDataRow = dòng không trống đầu tiên sau header (OQ-337). Fixture: header dòng 6, **10 khớp** (xem Lệch 1), firstDataRow 7.
+- mapping: từ điển synonym §8.3 nguyên văn (không bịa thêm); mỗi field lấy cột khớp tốt nhất — synonym đứng trước thắng, hòa → cột trái nhất (vd 'PLC' thắng 'Station' cho controller); content sniffing (mẫu tối đa 500 giá trị/cột): địa chỉ > 70% regex IEC, signalType > 70% tập {DI,DO,AI,AO,DE,DA,AE,AA}, range ≥ 70% trong [0,100] → engMin rồi engMax trái→phải (OQ-334); `detectFillDownColumns`/`findStationAreaColumns` (cột station/area có merge dọc → chữ cột/tên).
+- profile: `saveProfile`/`loadProfile` (yaml + zod, lỗi → Error thường, không mã mới), `matchesProfile` (OQ-333: sheet khớp chính xác + bộ header bằng nhau không kể thứ tự, chuẩn hóa tên; profile cũ không có `headers` → fallback: mọi tên cột mapping phải có mặt; chữ cột A,B.. không tham gia so khớp), `buildProfile` (dựng từ lưới + header + suggestions; fillDownColumns suy từ merge, encoding/delimiter từ meta CSV).
+- Test mới 41/41 (header 7 + mapping 20 + profile 14; tổng importers 83/83, schemas equipment 117/117 cùng chạy). Coverage importers: header-detect 100%, mapping 99,34%, profile 100%, read-xlsx 98,8%. Typecheck 0, lint 0.
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. Ví dụ tính tay 2 của plan nói header fixture khớp **9** — đếm lại theo bảng §8.3 là **10** ('Station' cũng khớp synonym 'station' của controller). Implementation đếm đúng luật (số ô khớp từ điển); test assert 10. Không đổi luật.
+  2. Ví dụ 4 của plan nói cột 'Kanal' "không có trong từ điển synonym" — SAI: 'kanal' là synonym của `channel` trong bảng §8.3. Để ví dụ 4 vẫn đúng kết luận (Kanal chứa địa chỉ → gợi ý address), thêm luật ĐẢO hẹp: content address/signalType (> 70%) đảo gợi ý theo tên CHỈ khi tên đó thuộc nhóm cấu trúc (rack/slot/channel/module); gợi ý field lõi không bị đảo; range không đảo (cột channel vốn là số). Reason nêu rõ việc đảo.
+  3. zod v4: `z.record(enum, ...)` bắt buộc ĐỦ key → mapping phải dùng `z.partialRecord` (mọi field tùy chọn).
+  4. `concat` (§8.4 chỉ liệt kê tên op): tham số mặc định `{from: string[], separator?: string}` — ghi nhận là mặc định tier B.
+  5. signalType content-sniff: ngưỡng > 70% (spec §8.3 không ghi số; lấy cùng ngưỡng address) + tập mở rộng DE/DA/AE/AA (dạng Đức trong ví dụ transform §8.4).
+  6. `pnpm add yaml` lại gặp EPERM chown: lockfile cập nhật nhưng `package.json` không → thêm `yaml@2.9.1` tay + `pnpm install --frozen-lockfile` EXIT=0 (tiền lệ commit 1).
+  7. Dòng 105 `mapping.ts` (`return null` cuối `toNumber`, nhánh boolean) không có test bao phủ — `sampleColumnValues` đã lọc boolean trước khi gọi; 99,34% ≥ ngưỡng 85 nên giữ (cùng loại nhánh phòng thủ như dòng 39 read-xlsx.ts).
+  8. Fixture cho 9 gợi ý mapping (không phải 10): Station và PLC cùng khớp controller, PLC thắng nên Station không có gợi ý — đúng §4.4 (station không phải field mapping; nó đi vào `fillDownColumns`).
+- OQ-332/333/334/337: đã áp dụng mặc định trong commit này (đóng chính thức ở commit 7 theo plan).
+
+#### Kết quả commit 5 — transform §8.4 + change tracking (2026-11-26)
+- Mới: `packages/importers/src/io-list/transform.ts` + `transform.test.ts` (18 test); sửa `mapping.ts` (export `headerRowIndex`), `src/index.ts`.
+- API: `applyTransforms(rows, transforms)` → `{rows (bản sao), changed[]}`; `gridToRecords(grid, headerRow, firstDataRow, mapping, lastDataRow?)` → `IoRecord[]` (field → giá trị ô; tên header không tìm thấy → field vắng mặt; dòng trống vẫn giữ).
+- Ops (§8.4, theo thứ tự khai báo, bước sau thấy kết quả bước trước): `replace` (RegExp global, `with` theo ngữ nghĩa JS String.replace), `upper`/`lower`/`trim`/`prefix`/`suffix` (chỉ chuỗi; ô không chuỗi hoặc field vắng → bỏ qua), `map` (tra `String(cell)` trong table — chuỗi/số/boolean, null → bỏ qua; trúng → giá trị table), `split` (tách chuỗi nguồn, gán từng phần cho `into[]`; thiếu → null, thừa → bỏ; nguồn GIỮ NGUYÊN; nguồn không chuỗi → into-field thành null), `concat` (nối `String()` các field `from`, null → ''; tất cả null → null; tạo field đích), `default` (vắng/null/'' → value).
+- `changed[]`: `{row (chỉ số 0-based của record), field, op, from, to}` — chỉ ghi khi giá trị THỰC SỰ đổi; field vắng mặt mà `to` khác null thì tạo field + ghi `from: null`; tạo field null (split thiếu phần, concat toàn null) thì KHÔNG ghi changed. Regex pattern sai → Error nêu field + op (fail loud lúc chạy transform).
+- Test 18/18 (ví dụ tính tay 3 của plan: replace → upper không đổi → map, changed đúng 2 mục; từng op; thứ tự; regex sai; gridToRecords fixture 300 records + lastDataRow). Tổng importers 98/98. Coverage transform 100% lines. Typecheck 0, lint 0.
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. `split` GIỮ NGUYÊN field nguồn (không tiêu thụ) — §8.4 không nói nguồn có mất không; không phá dữ liệu là mặc định an toàn.
+  2. `concat{from, separator}` theo hình schema commit 4 (mặc định tier B đã ghi ở commit 4).
+  3. `changed[].row` là chỉ số 0-based của record (không phải số dòng file) — CLI (commit 6) cộng offset firstDataRow khi hiển thị.
+  4. File fixture ghi địa chỉ dạng hiển thị ('A0.0' — biến thể Đức của %Q0.0 theo seed); expected.yaml giữ dạng chuẩn — test gridToRecords assert theo FILE ('A0.0'), transform không chuẩn hóa địa chỉ (việc P2.6).
+- OQ: không có OQ mới ở commit 5.
+
+#### Kết quả commit 6 — CLI `vcs import-io` (2026-11-26)
+- Mới: `apps/cli/src/commands/import-io.ts` + `import-io.test.ts` (11 test); sửa `apps/cli/src/commands/index.ts` (đăng ký lệnh), `apps/cli/package.json` + lockfile (`@vcs/importers: workspace:*`), `packages/importers/src/index.ts` (re-export type `CanonicalField/ImportProfile/RuleSeverity/TransformStep` từ `@vcs/schemas`, `columnIndexToLetter`).
+- Lệnh: `vcs import-io <file> [--sheet X] [--profile <yaml>] [--json]` → đọc (CSV sniff / XLSX theo sheet, mặc định sheet đầu) → dò header → fill-down (profile theo tên ưu tiên, không thì tự phát hiện merge dọc station/area) → mapping (profile ưu tiên, không thì gợi ý) → records → transform → preview 50 dòng + mapping JSON. Exit 0 ok, 2 lỗi đọc/header/profile, 3 sai tham số/thiếu file/đuôi không hỗ trợ (.xls cũ → 3).
+- Profile: `--profile` sai khớp (OQ-333) → cảnh báo stderr + bỏ qua profile, dùng gợi ý tự động (khi dò header được); không dò được header VÀ profile không khớp → exit 2. Profile có headerRow nhưng file không dò được header → chạy được bằng headerRow của profile (đường hồi phục của plan). `profile.delimiter` (khác auto) được truyền cho readCsvFile; `profile.encoding` KHÔNG được CLI dùng ở P2.5 (xem Lệch 3).
+- Output: text (file/sheet/encoding/delimiter, header/firstDataRow, mapping kèm confidence/reason/source, preview 50, changed tối đa 20 + số còn lại) hoặc `--json` (đầy đủ: meta + mapping + preview 50 + changed toàn bộ). Cảnh báo/lỗi ra stderr để stdout JSON sạch. `changed` hiển thị theo số bản ghi #n (1-based); mapping trống → cảnh báo, vẫn exit 0.
+- Test 11/11 (fixture XLSX/CSV, --json, --sheet Cover → exit 2, lỗi tham số/đọc, profile khớp/không khớp/hỏng, file không header + profile headerRow). CLI thật chạy được: `pnpm vcs import-io fixtures/io-list-300.xlsx` → header dòng 6, 300 bản ghi, mapping 9 field. Typecheck 0, lint 0.
+- Lệch so với plan (ghi rõ, không sửa plan):
+  1. `pnpm add @vcs/importers` cho CLI lại gặp EPERM chown: lockfile cập nhật nhưng `apps/cli/package.json` không → thêm tay + `pnpm install --frozen-lockfile` EXIT=0 (tiền lệ commit 1/4).
+  2. 3 test spawn `pnpm vcs thật` (plant/run) ĐỎ khi chạy vitest trực tiếp bằng `npx` (`/bin/sh: pnpm: not found` — VM không có binary pnpm) — KHÔNG phải do commit 6; chạy qua `pnpm test` (script thật) thì 27/27 xanh. Gate cuối (commit 7) chạy qua `pnpm test` nên không ảnh hưởng.
+  3. `profile.encoding` chưa được CLI dùng (readCsvFile không có tham số ép encoding) — sniff là tất định trên cùng bytes nên đọc lại cho cùng kết quả; ép encoding là việc P2.6 nếu cần.
+- OQ-339: đã áp dụng trong commit này (đóng chính thức ở commit 7 theo plan).
+
+#### Fix perf read-xlsx (giữa commit 6 và 7 — smoke OQ-340 tìm ra)
+- Smoke 20k dòng lần 1: `readXlsxFile` **146 206 ms** (tổng đọc+mapping+records 146 230 ms) — vượt xa ngân sách §12 ≤ 10 s (dù ngưỡng chưa áp dụng ở P2.5).
+- Profile (`/tmp/profile-20k.mts`, đã xóa sau khi đo): `wb.xlsx.load` 952 ms; `eachRow+eachCell` 17 ms / 200 014 cells; vòng `ws.getRow(r).getCell(c)` lồng nhau **160 982 ms** — chính pattern truy cập của `read-xlsx.ts` (commit 3) gây chậm, không phải exceljs.
+- Sửa: đọc bằng `ws.eachRow({includeEmpty: true})` + `row.eachCell({includeEmpty: true})`, pad null tới `ws.columnCount` để giữ hợp đồng lưới cũ (mọi dòng cùng độ rộng, `rowNumbers` = số dòng Excel thật, bỏ dòng ẩn). Ghi rõ lý do + số đo trong comment code.
+- Smoke lần 2 (sau fix): `readXlsxFile` **995 ms** (20 006 dòng lưới), detectHeader 1 ms, suggestMapping 1 ms, fill-down + gridToRecords 85 ms → **tổng 1 081 ms** (≈ 135× nhanh hơn). Test importers + CLI import-io 109/109 xanh, không đổi kỳ vọng.
+- Kiểm tra thêm: file 20k chỉ có 1 merge `A7:A20006` — ĐÚNG theo generator (chế độ signalCount dùng một station tổng hợp `SM01` cho mọi thiết bị thêm, `gen-io-fixture.ts:429`); fixture 300 dòng vẫn 2 merge CR01/CR02. Không phải bug.
+- Lệch so với plan: commit 7 (docs) tách thành 2 commit — fix này trước (1 việc), rồi docs đóng OQ — tổng P2.5 thành 8 commit thay vì 7. Lý do: smoke tìm ra bug thật, để lại số 146 s mà không sửa thì vi phạm "không im lặng" (SOUL §2); fix nhỏ, cô lập, có test bao phủ, không đổi spec/ngưỡng/dep.
+
+#### Kết quả commit 7 — docs + đóng OQ (2026-11-26)
+- Sửa: `docs/open-questions.md` (đóng OQ-327…340 — 13 mục ở các commit trước + OQ-340 ở commit này), `docs/STATE.md` (mục này + trạng thái P2.5).
+- Gate cuối (implementer, cây live @ `9bed3e1` + docs chưa commit — docs không ảnh hưởng gate): **lint 0, typecheck 0, depcheck 0 (169 modules, 380 deps, no violations), test 2563/2563 (112 files), review:cheats SẠCH (270 file), docs:diagnostics --check khớp, build 3/3**.
+- Test mới P2.5: **120** (fixture generator 11 + importers 98 + CLI import-io 11) so với mục tiêu ≥ 60; tổng repo 2440 → 2563 (+123, gồm 3 test schema cập nhật ở commit 4). Coverage `packages/importers/src/io-list`: **99,53% lines** (ngưỡng 85).
+- Perf smoke OQ-340 (XLSX 20 000 dòng, file tạm, không commit): gen+write 3 002 ms; đọc+mapping+records **1 081 ms** (read 995 ms, detectHeader 1 ms, suggestMapping 1 ms, fill-down+records 85 ms) — nằm trong ngân sách §12 ≤ 10 s dù ngưỡng chưa áp dụng chính thức ở P2.5 (chốt ở P2.6/P2.7).
+- OQ-327…340: **đóng hết (14/14)**. TC-1 không nổ (exceljs đọc được merged/hidden/formula cache — spike-check commit 3). TC-2 không nổ (không mâu thuẫn spec). Không cần quyết định owner — OWNER-INBOX không thêm mục.
+- Lệch tổng kết so với plan §29: (1) P2.5 thành 8 commit (thêm fix perf read-xlsx giữa commit 6 và 7 — xem mục trên); (2) commit 6: `profile.encoding` chưa được CLI dùng (sniff tất định), 3 test spawn `pnpm vcs thật` đỏ khi chạy vitest trực tiếp (thiếu pnpm trên PATH) nhưng xanh qua `pnpm test`; (3) các lệch nhỏ đã ghi ở từng commit (CSV Windows-1252 strip dấu vi; header fixture 10 match thay vì 9; `kanal` là synonym channel — rule overturn hẹp; zod `z.partialRecord`; `concat {from, separator}`; `split` giữ source field; `changed[].row` là chỉ số bản ghi 0-based; địa chỉ trong file là display variant, `expected.yaml` giữ canonical — transform không chuẩn hóa địa chỉ, việc P2.6).
+
+### Commit plan (nhỏ, theo thứ tự — implementer làm tiếp)
+1. `feat(importers): fixture generator scripts/gen-io-fixture.ts + fixtures/io-list-300.{xlsx,csv} + expected.yaml` — generator thuần + CLI ghi file, `exceljs@4.4.0` root devDep + script `gen:io-fixture`, test số lượng + dirty + tính định (OQ-329/330/338).
+2. `feat(importers): package @vcs/importers scaffold + read-csv (papaparse) + sniff (encoding/delimiter)` — deps `papaparse@5.7.1` + `exceljs@4.4.0` (importers), threshold coverage 85, test CSV + sniff (OQ-327/328).
+3. `feat(importers): read-xlsx (sheets, formula cache, merged fill-down, hidden rows)` — spike-check exceljs đầu commit (TC-1 nếu chặn) (OQ-335/336).
+4. `feat(importers): header-detect + mapping (synonym §8.3 + content sniffing) + profile save/load` — mở rộng `import-profile.ts` lên hình §4.4 (OQ-332/333/334/337).
+5. `feat(importers): transform ops §8.4 + change tracking` — test mỗi op + thứ tự.
+6. `feat(cli): vcs import-io preview (50 dòng + mapping JSON, exit 0/2)` — `apps/cli` thêm `@vcs/importers`, lockfile sinh lại bằng `pnpm install` thật (OQ-339).
+7. `docs(m2): P2.5 kết quả + perf smoke 20k dòng + đóng OQ` — chỉ docs, ghi số đo (OQ-340).
+
+### File (mới/sửa) — dự kiến
+- Mới: `packages/importers/package.json`, `packages/importers/tsconfig.json` (theo mẫu `@vcs/plant`), `packages/importers/src/io-list/{read-csv,read-xlsx,sniff,header-detect,mapping,transform}.ts`, `packages/importers/src/index.ts`, `packages/importers/src/io-list/*.test.ts`, `scripts/gen-io-fixture.ts`, `fixtures/io-list-300.xlsx`, `fixtures/io-list-300.csv`, `fixtures/expected.yaml`, `apps/cli/src/commands/import-io.ts` (+ test).
+- Sửa: `packages/schemas/src/import-profile.ts` (+ `equipment.test.ts` tương ứng), `apps/cli/src/commands/index.ts`, `apps/cli/package.json`, `package.json` (root devDep `exceljs@4.4.0` + script `gen:io-fixture`), `pnpm-lock.yaml`, `vitest.config.ts` (threshold importers 85), `docs/STATE.md`, `docs/open-questions.md`.
+- Không sửa: `docs/diagnostics.md` (không mã mới), golden/threshold hiện có, package khác.
+
+### OQ mới (OQ-327…340) + tier C còn mở
+- OQ-327…340: tier B, xem `open-questions.md` (đầy đủ ở dưới).
+- OWNER-INBOX: **không thêm mục mới** — P2.5 không cần quyết định owner; X-003/D-003 đã có (chặn P2.7, không chặn P2.5); M2 §16 mục 1–2 vẫn mở từ trước, fixture tổng hợp chỉ là xấp xỉ (E8).
+- Đề xuất ngoài phạm vi (ghi lại, không làm): `vcs import-io --commit/--report` (P2.6); UI wizard (P2.8); streaming read cho file > 20k dòng nếu perf smoke cho thấy cần (đo trước, P2.6+).
+
+---
+
+## §30 — P2.6 — Chuẩn hóa địa chỉ / validate / diff & commit (PLAN)
+
+> **Prompt (M2 §13, ngày 11):** "Theo 8.5–8.8, cài chuẩn hóa địa chỉ (≥ 40 test), kiểm tra chồng lấn bằng bitmap, toàn bộ mã IO-*, diff/commit idempotent, báo cáo HTML/JSON."
+>
+> **Branch:** `m2/p2.6-address-validate` (tách từ `88493e7`, tip nhánh P2.5 = `develop` trên GitHub sau merge PR #36).
+> **Trạng thái:** ☑ implement xong (commit 1–7 + 1 fix perf + 1 fix test ripple) → ☐ parent gate → ☐ PR → ☐ merge. Gate trên cây live xanh (xem kết quả commit 7).
+> **Phạm vi:** §8.5 normalize địa chỉ + §8.6 normalize tên tag + §8.7 validate mã IO-* (đăng ký diagnostics) + §8.8 diff/commit + CLI `vcs import-io --commit/--report` (phần hoãn từ P2.5). Ground truth: fixture 300 tín hiệu + `expected.yaml` của P2.5 (địa chỉ display variant trong file → canonical trong `expected.yaml`; transform P2.5 KHÔNG chuẩn hóa).
+> **Prompt:** M2 §13 ngày 11 (trích ở trên); các prompt ngày 12 (suggest) thuộc P2.7, không làm ở đây.
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- M2 §8.5–8.8 (§8.5 bảng chuẩn hóa, §8.6 tên tag, §8.7 bảng 15 mã IO-* + severity, §8.8 diff/commit/report); §9 (P2.7 cần gì từ P2.6: `suggest` dùng records đã normalize + validate; `apply` dùng diff/commit; PL-E004/PL-E010 là kiểm tra của P2.7, KHÔNG phải P2.6); §10 CLI (`vcs import-io <file> --profile <yaml> [--sheet X] [--commit] [--report]`); §11.3 (acceptance: ≥90% equipment+role, ≥95% model, 100% address, 100% lỗi cố ý phát hiện, 0 false positive trên dòng sạch; ≥40 case địa chỉ; property: normalize idempotent, re-import idempotent, overlap khớp bitmap tham chiếu; ≥1 test/mã diagnostic); §12 (import XLSX 20 000 dòng → kết quả đã validate + suggest ≤ 10 s — suggest chỉ có ở P2.7, xem OQ-357); §14 (#4/#5); §15 (mặc định: E→I, A→Q, PEW/PAW strip P + warn, dup tag case-insensitive = lỗi, re-import không ghi đè `provenance: manual`).
+- `packages/schemas/src/diagnostics-catalog.ts`: `PL_CATALOG` qua `defineDiagnostics` (PL-E001/E002/E003/E012/E020, PL-W001/W020). **Mã IO-* CHƯA đăng ký ở đâu**; `scripts/gen-diagnostics.ts` có `CATALOGS = [PRJ, SCL, LAD, PL]` và fail `--check` với mã chưa đăng ký — P2.6 phải thêm `IO_CATALOG` + đưa vào CATALOGS + chạy `pnpm docs:diagnostics` (không sửa tay `docs/diagnostics.md`). `DIAGNOSTIC_CODE_RE` đã nhận `IO-` (2–4 chữ hoa + `-E`/`-W` + 3 số). **PL-W010 có trong spec §9.4/§8.8 ("tham chiếu treo sau khi re-import") nhưng CHƯA có trong catalog và CHƯA dùng trong code** — P2.6 đăng ký nó (spec đã định nghĩa; không phải phát minh mã mới). PL-E004/PL-E010 (§9.4) cũng chưa có trong code — KHÔNG phải việc P2.6 (kiểm tra ở bước apply của P2.7).
+- **PL-E001 drift (tier-B, ghi nhận — KHÔNG sửa ở P2.6):** spec §9.4 ghi PL-E001 = "Thiếu role bắt buộc", nhưng trong code (`packages/plant/src/engine.ts:133,173,184,193,200,230,260,877,883,905,923`) PL-E001 là lỗi chung cấu hình plant (dup id, model lạ, role chưa khai báo, tag gán 2 lần, link sai). Title catalog "Model không tồn tại" chỉ là rút gọn. Xem OQ-359.
+- `packages/schemas/src/tags.ts`: `tagSchema` (`name` regex `TAG_NAME_RE`, `type`, `area` I/Q/M/DB, `address` qua `isValidAddressLight` — nhận `%I0.0`, `%IW64`, `%M0.0`, `DB1.DBW0`, `sym:`; KHÔNG nhận `E0.0`/`A0.0`/`PEW64`/`%I0.0:P` — các dạng này phải được normalize TRƯỚC khi dựng TagDef, đó là việc P2.6), `signal: {kind: DI/DO/AI/AO|null, scaling: {rawMin,rawMax,engMin,engMax,unit?}, polarity: NO/NC}`, `origin {file, sheet?, row?}`, `provenance: 'import'|'manual'`, `equipment?`, `role?`. `tagsFileSchema` superRefine: dup tag case-insensitive → **PRJ-E004** (commit phải từ chối ghi tags.yaml mà load sẽ fail; chạy `tagsFileSchema.parse` trên danh sách cuối làm safety net). PRJ-E010 (DI/AI phải area I, DO/AO area Q) và PRJ-E013 (DI/DO phải Bool; AI/AO numeric) trùng IO-E012/IO-E013 — validate báo mã IO lúc import; load kiểm lại mã PRJ.
+- `packages/schemas/src/import-profile.ts` (§4.4): `mapping` (partialRecord), `transforms`, `rules: {duplicateTag, duplicateAddress, missingType, missingRange}` (4 khóa nhóm chung, KHÔNG phải từng mã), `headerRow/firstDataRow/lastDataRow/skipRowsWhen/fillDownColumns`, `encoding/delimiter`, `defaults`, `addressDerive: {moduleStartColumn, channelColumn, moduleTypeColumn?, channelBase mặc định 0}`, `headers`, `naming?`. Spec §8.7 muốn cấu hình severity theo từng mã trong `rules` — 4 khóa nhóm không diễn tả được; mặc định tier-B: thêm `rules.overrides: Partial<Record<IOCode, RuleSeverity>>`, thứ tự ưu tiên override theo mã > khóa nhóm > mặc định catalog; giữ 4 khóa nhóm để tương thích ngược (xem OQ-348).
+- `packages/importers/src/io-list/transform.ts`: `IoRecord = Record<string, CellValue>` — **không mang thông tin dòng**. `gridToRecords(grid, headerRow, firstDataRow, mapping, lastDataRow?)` trả records theo thứ tự, dùng `grid.rowNumbers` nội bộ (CSV 1..N, XLSX số dòng Excel thật). Diagnostic của validate cần số dòng file + origin link-back → mặc định tier-B: validate nhận `{records, rowNumbers, origin: {file, sheet}}` với helper thuần tính rowNumbers căn với output của gridToRecords (KHÔNG gắn trường ẩn `_row` vào IoRecord).
+- CLI `apps/cli/src/commands/import-io.ts` (P2.5 commit 6, OQ-339): `vcs import-io <file> [--sheet X] [--profile <yaml>] [--json]` → read → detectHeader → fill-down → mapping → records → transform → preview 50 + mapping JSON; exit 0 ok, 2 lỗi đọc/header/profile, 3 sai tham số/không hỗ trợ đuôi file. `changed[].row` là record index 0-based; CLI cộng firstDataRow offset khi hiển thị. `--commit`/`--report` cắm vào sau transform. CLI đã phụ thuộc `@vcs/importers`, `@vcs/project`, `@vcs/plant`, `@vcs/schemas`, `yaml` — không cần workspace dep mới. Real time được phép ở `apps/*` (lint allow-list) nên tên file report `reports/import-<timestamp>.json|html` dùng wall time ở tầng CLI; builder report thuần nhận timestamp inject (test xác định).
+- Fixture ground truth (`fixtures/expected.yaml`, `fixtures/io-list-300.csv`): 300 tín hiệu, 177 role + 123 extra (role null), header dòng 6, first data dòng 7, merges `A7:A163`/`A164:A306`, sheet `Cover`. Dirty list: **36 dòng** — 9 suffix-variant (dòng 8, 18, 28, 38, 49, 60, 148, 165, 175; `RUN_FBK`/`RUNNING`/`RUN_ST` vs role ground-truth `runFb`), 15 thiếu type (dòng 25, 36, 45, 47, 86, 96, 106, 124, 161, 171, 180, 194, 216, 239, 291; ground truth AI/DI/DO/AO), 6 dup-tag (dòng 75, 81, 91, 144, 270, 296), 6 dup-address (dòng 50, 78, 137, 158, 163, 255; vd dòng 50 `%IW96 → %IW74` trùng dòng 23). Địa chỉ CSV: 299 distinct/300, **217 non-canonical** (thiếu `%`, dạng E/A Đức, tiền tố P: E0.0/E0.2/EW66/PEW70/PQW64…); **không có** space, `:P`, DB, M trong fixture — bảng ≥40 case phải lấy thêm từ bảng spec + case lỗi, không chỉ fixture.
+- `packages/project/src/load.ts`: `files.tags` mặc định `tags/tags.yaml`, `files.plant` mặc định `plant/equipment.yaml`; thiếu tags file → warning, tags rỗng. Không có khóa `files.io` trong config project → đường ra của commit mặc định tương đối: `io/io-list.normalized.csv`, `io/import-profile.yaml`, `reports/import-<timestamp>.json|html` (tier-B; không cấu hình được ở P2.6).
+- `examples/motor-interlock/plant/equipment.yaml`: M01 motor_dol, signals runCmd=RUN_CMD, runFb=RUN_FB, overloadOk=OVL_OK (ready/remote/currentFb chưa gán); `examples/motor-interlock/tags/tags.yaml` có START_PB %I0.0, STOP_OK %I0.1, OVL_OK %I0.2, PERM %I0.3, RUN_FB %I0.4, RESET_PB… (+ RUN_CMD %Q0.0) — testbed tự nhiên cho PL-W010 (re-import bỏ RUN_CMD phải warn PL-W010, nêu equipment M01 + role runCmd).
+- `yaml`: `yaml.stringify` có sẵn (`scripts/gen-io-fixture.ts` dùng); `@vcs/importers` đã phụ thuộc `yaml@2.9.1` — ghi YAML ở commit không cần dep mới. Không có dep mới nào khác (hàm thuần).
+- Dependency-cruiser: rule `importers-deps` cho phép importers ← {schemas, plant, importers} — module mới P2.6 (`address.ts`, `normalize.ts`, `validate.ts`, `diff.ts`, `commit.ts`, `report.ts` trong `@vcs/importers`) không cần đổi rule. CLI đã được phép import importers.
+- `vitest.config.ts` thresholds: `packages/importers/src/**` lines 85 (P2.5); không cần đổi cho P2.6 (cùng package).
+- `packages/schemas/src/naming.ts`: không có `tagPattern`/`equipmentCodeToModel` (grep không ra) — naming là việc P2.7 (grouping); normalize tên tag ở P2.6 chỉ theo §8.6 (trim, space → `_` mặc định bật, giữ case, charset `[A-Za-z0-9_.-]`, bắt đầu chữ/`_`, ≤128 ký tự, còn lại IO-W002 với đề xuất đã làm sạch; dup case-insensitive → IO-E001). KHÔNG đụng naming ở P2.6.
+- Project schema (`packages/schemas/src/project.ts`): controllers chỉ có `id` + discriminated union theo `mode` (builtin/external) — **không khai báo vùng địa chỉ**. Nên IO-W010 ("vùng khai báo của controller") không có nguồn nào ngoài mặc định: I/Q 1024 byte, M 1024 byte, DB không giới hạn (xem OQ-349).
+- CLI registration (`apps/cli/src/commands/index.ts:102`): lệnh `import-io` đã có; thêm flag `--commit`/`--report`/`--overwrite-manual` tại đây + mở rộng `import-io.ts`.
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. P2.6 biến records thô của P2.5 thành **TagDef hợp lệ để ghi tags.yaml**: normalize địa chỉ (§8.5) + tên tag (§8.6) trước, validate mã IO-* (§8.7) sau, rồi diff/commit (§8.8).
+2. Địa chỉ trong file là **display variant** (E/A, thiếu `%`, P-prefix, `:P`, DB, M); canonical luôn có `%` (trừ DB) và dùng I/Q; kiểu suy từ width + kind.
+3. Validate là hàm thuần trên records đã normalize: 15 mã IO-* + PL-W010; mỗi diagnostic có (code, severity hiệu dụng, row file, tag, message, hint); severity: override theo mã > khóa nhóm `rules` > mặc định catalog.
+4. Chồng lấn kiểm bằng **khoảng bit** theo (controller, area): bit→1 bit, B→8, W→16, D→32, DB tách theo số DB; giao nhau → IO-E011, báo cả hai dòng.
+5. Diff khóa theo **tag đã normalize (case-insensitive)**: added/removed/changed/unchanged/renamedCandidates + `skippedManual` (mở rộng thêm, xem OQ-355); `renamedCandidates` chỉ đề xuất, không tự áp.
+6. Commit **từ chối khi có lỗi** (error-level), warning không chặn; safety net cuối: `tagsFileSchema.parse` trên danh sách cuối — nếu fail thì từ chối ghi dù validate đã pass (TC-2).
+7. Tag `provenance: manual` không bao giờ bị ghi đè/xóa trừ `--overwrite-manual`; tag unchanged giữ nguyên TagDef cũ (kể cả origin) để re-import cho tags.yaml byte-identical.
+8. Report JSON + HTML cùng dữ liệu; `--commit` luôn viết report; `--report` một mình = validate+diff+report, không ghi tags.yaml; re-import cùng file → diff rỗng (idempotent).
+
+### Phạm vi
+
+**Làm:**
+- `address.ts`: parse/normalize địa chỉ (§8.5) + suy kind/type từ địa chỉ + khoảng bit cho overlap + `addressDerive` (module→địa chỉ).
+- `normalize.ts`: normalize tên tag (§8.6) + dựng normalized record (TagDef + metadata: `derivedKind`, `cleanedTag`, peripheral flag).
+- `IO_CATALOG` (15 mã) + PL-W010 vào catalog; `pnpm docs:diagnostics` tái sinh `docs/diagnostics.md`.
+- `validate.ts`: toàn bộ mã IO-* + PL-W010, severity theo `rules` (+ `overrides`), stats (kể cả `inferredKinds`).
+- `diff.ts` / `commit.ts` / `report.ts`: diff 5 bucket + skippedManual, ghi tags.yaml (sort controller, area, address — sort số học theo byte/bit, không sort chuỗi), normalized CSV, profile, report JSON+HTML.
+- CLI `--commit` / `--report` / `--overwrite-manual` + exit code (0 ok / 1 lỗi validate chặn commit / 2 không chạy được / 3 sai tham số).
+- Test: ≥40 case địa chỉ (bảng dưới), ≥1 test/mã diagnostic, property (normalize idempotent, overlap khớp bitmap tham chiếu, re-import idempotent), smoke 20k (read→validate→diff ≤ 10 s, guard — xem OQ-357).
+
+**Không làm (ghi lại, không chạm):**
+- Suggest/apply (P2.7) — nhưng P2.6 phải để lại API sạch cho P2.7 dùng: `normalizeImport(records)` và `validateImport(...)` là hàm thuần, export từ `@vcs/importers`.
+- UI wizard (P2.8); streaming read file > 20k (chỉ đo, chưa làm trừ khi smoke đỏ — xem TC-3).
+- Sửa PL-E001 (drift title, OQ-359); sửa `mapping.ts` ngoài 1 dòng regex sniff thiếu `O` (xem commit 1 — fix nhỏ có test, vì `O0.0` là biến thể hợp lệ theo §8.5).
+- Đổi ngưỡng/golden hiện có; đổi `tagsFileSchema` (PRJ-E004/E010/E013) — validate/commit chỉ DÙNG nó làm safety net.
+- Tự tạo controller khi IO-W020 (chỉ warn + gợi ý; tạo là việc P2.8 hoặc flag CLI sau này, xem OQ-350).
+- Chuẩn hóa `sym:` — passthrough nguyên văn (OQ-341); Real cho D-word — mặc định DInt, không có nguồn Real trong P2.6 (OQ-342).
+
+### Thiết kế
+
+**Layout (mới trong `@vcs/importers`, không đụng package khác ngoài catalog + CLI):**
+
+```
+packages/importers/src/io-list/
+  address.ts        # normalizeAddress, deriveKindFromAddress, deriveType, addressBitRange, deriveFromModule
+  address.test.ts   # bảng ≥ 40 + property idempotent + overlap
+  normalize.ts      # normalizeTagName, normalizeImport(records, opts) -> NormalizedSignal[]
+  normalize.test.ts
+  validate.ts       # validateImport({records, rowNumbers, origin, profile?, declaredControllers?, assignedTags?}) -> ValidateResult
+  validate.test.ts  # mỗi mã ≥ 1 + fixture counts + rules severity
+  diff.ts           # diffImport(normalized, existingTags) -> ImportDiff
+  diff.test.ts
+  commit.ts         # commitImport(...) -> ghi tags.yaml / normalized CSV / profile / report
+  commit.test.ts
+  report.ts         # renderImportReportJson, renderImportReportHtml (string template, escape HTML)
+  report.test.ts
+packages/schemas/src/diagnostics-catalog.ts  # + IO_CATALOG (15 mã) + PL-W010 vào PL_CATALOG
+scripts/gen-diagnostics.ts                   # CATALOGS += IO_CATALOG
+apps/cli/src/commands/import-io.ts           # + --commit/--report/--overwrite-manual
+apps/cli/src/commands/index.ts               # đăng ký flag
+apps/cli/src/commands/import-io.test.ts      # + case CLI
+```
+
+**Kiểu chính (định nghĩa ở `normalize.ts`, `validate.ts`, `diff.ts`):**
+
+```ts
+type NormalizedSignal = {
+  tag: string;                 // đã normalize (§8.6)
+  originalTag: string;         // tên gốc trong file (để report)
+  tagDef: TagDef;              // sẵn sàng ghi tags.yaml (type/area/address/controller/signal/origin/provenance)
+  derivedKind: boolean;        // kind suy từ địa chỉ (không có trong file)
+  cleanedTag: boolean;         // tên đã bị làm sạch (IO-W002)
+  peripheral: boolean;         // địa chỉ có P/:P (đã strip + IO-W030)
+  row: number;                 // số dòng file (1-based, theo grid.rowNumbers)
+};
+type ValidateResult = {
+  signals: NormalizedSignal[];
+  diagnostics: Diagnostic[];  // sort (row, code) — xác định
+  stats: { records: number; errors: number; warnings: number; infos: number;
+           inferredKinds: number; skippedRows: number; diagnosticsByCode: Record<string, number> };
+};
+type ImportDiff = {
+  added: NormalizedSignal[]; removed: TagDef[];
+  changed: { tag: string; fields: { field: string; old: unknown; next: unknown }[] }[];
+  unchanged: string[];        // tag
+  renamedCandidates: { from: string; to: string; address: string }[];
+  skippedManual: { tag: string; fields: string[] }[];  // mở rộng thêm ngoài §8.8
+  dangling: { tag: string; equipment: string; role: string }[]; // PL-W010
+};
+```
+
+**Thứ tự pipeline (CLI `--commit`/`--report`):** read → detectHeader → fill-down → mapping → `gridToRecords` → transform → `normalizeImport` (address + tag + derive kind/type + `addressDerive` nếu có module/channel) → `validateImport` (15 mã IO-* + PL-W010, severity theo rules) → `diffImport` (vs tags.yaml hiện có, scope = controller có trong file) → nếu `--commit`: lỗi → từ chối (exit 1, vẫn ghi report); không lỗi → safety net `tagsFileSchema.parse` → ghi tags.yaml + normalized CSV + profile + report. Nếu chỉ `--report`: validate+diff+report, không ghi tags.yaml. Mặc định (không flag): preview như P2.5.
+
+**Quy tắc chi tiết (mỗi quy tắc có test; OQ tương ứng ghi ở mục Mơ hồ):**
+- Normalize địa chỉ: trim/bỏ mọi whitespace, uppercase, strip `%` đầu, E→I, A→Q, O→Q (§8.5 bảng), strip P-prefix (PIW/PEW/PQW/PAW) + strip hậu tố `:P` → peripheral + IO-W030; parse `^(I|Q|M)(B|W|D)?(\d+)(\.(\d+))?$` hoặc `^DB(\d+)\.DB([XBWD])(\d+)(\.(\d+))?$`; canonical `%` + area + size + số (+ `.bit`); bit phải 0–7, byte ≥ 0 nguyên, B/W/D không lấy phần bit, area lạ → IO-E010; rỗng + không derive được → IO-E010; `sym:` passthrough nguyên văn.
+- Suy kiểu: bit→Bool; B→Byte; W→Int nếu kind AI/AO, còn lại Word; D→DInt (Real: không có nguồn trong P2.6 — OQ-342).
+- Suy kind (khi thiếu signalType): I+bit→DI, I+W/D→AI, Q+bit→DO, Q+W/D→AO; M/DB không suy được → IO-E003. Kind suy ra được ghi `derivedKind: true` + đếm `stats.inferredKinds`.
+- IO-E013 (type vs width): kind rõ ràng mâu thuẫn width → lỗi. DI/DO đòi bit; AI/AO đòi W/D (không phải bit, không phải B); B-width + bất kỳ kind nào → lỗi. Kind suy từ địa chỉ không bao giờ mâu thuẫn (suy nhất quán theo construction).
+- IO-E012 (hướng): DI/AI đòi area I; DO/AO đòi area Q; M/DB + kind bất kỳ → lỗi.
+- IO-W003 (alignment): W đòi byte offset chẵn; D đòi byte offset chia hết cho 4 (kể cả DBW/DBD trong DB).
+- IO-W010 (range): I/Q byte offset 0–1023, M 0–1023, DB không giới hạn (controllers không khai báo vùng — OQ-349).
+- IO-E001 (dup tag): kiểm trên tên ĐÃ normalize, case-insensitive; báo dòng sau (mirror PRJ-E004), message nêu dòng đầu. IO-E011 (dup/overlap): báo CẢ HAI dòng (spec nói rõ); overlap = giao khoảng bit (xem bảng dưới).
+- IO-W002: tên có ký tự ngoài `[A-Za-z0-9_.-]` hoặc bắt đầu bằng số → làm sạch (ký tự lạ → `_`, bắt đầu bằng số → thêm `_` đầu); rỗng sau làm sạch hoặc dài > 128 → IO-E002. Tên đã làm sạch có thể đụng tag khác → IO-E001 kiểm SAU làm sạch. `--commit` ghi tên ĐÃ làm sạch + liệt kê trong report (OQ-351).
+- IO-W040: engMin ≥ engMax hoặc non-number → warn; non-number → bỏ range, AI/AO khi đó thêm IO-W001; engMin === engMax thì safety net `tagsFileSchema.parse` (PRJ-E012) chặn commit (OQ-352).
+- IO-I001: dòng trong vùng data mà tag/address/signalType/description/equipment đều trống → bỏ qua + info (không phải record). Có field nhưng thiếu tag → IO-E002 (OQ-353).
+- `addressDerive`: moduleStart từ cột `moduleStartColumn` — parse số byte nguyên HOẶC địa chỉ (`%IB8` → byte 8); không parse được → IO-E010 dòng đó; byte = moduleStart + floor(ch/8), bit = ch % 8 (DI/DQ); AI/AQ byte = moduleStart + ch×2; channelBase mặc định 0 (spec: VERIFY với project thật). Fixture không có cột module/rack/slot/channel → test addressDerive bằng grid tổng hợp (OQ-347).
+- Diff: khóa = tag đã normalize (case-insensitive); so sánh field: type, area, address, controller, description, signal.kind, signal.scaling (engMin/engMax/unit/rawMin/rawMax), equipment, role. origin KHÔNG so sánh; tag unchanged giữ nguyên TagDef cũ (kể cả origin) để re-import cho tags.yaml byte-identical. Scope diff/commit = controller có trong file; tag của controller khác không đụng. Removed chỉ xóa tag provenance `import` (hoặc không có); tag `manual` không xóa, không ghi đè trừ `--overwrite-manual` (OQ-354/355).
+- Commit ghi tags.yaml sort: controller, area (I/Q/M/DB), address (sort số học byte/bit, không sort chuỗi — `%I10.0` sau `%I2.0`).
+- Report: JSON `{generatedAt, file, sheet, profile?, stats, diagnostics, diff, filesWritten?}` + HTML cùng dữ liệu (template chuỗi, escape HTML, không dep). `--commit` luôn ghi report; `--report` một mình ghi report, không ghi tags.yaml; không có `vcs.project.yaml` → `--commit` exit 2, `--report` vẫn chạy với baseline rỗng + warn stderr (OQ-356).
+- Severity: `rules.overrides[code]` > khóa nhóm (`duplicateTag`→IO-E001, `duplicateAddress`→IO-E011, `missingType`→IO-E003, `missingRange`→IO-W001) > mặc định catalog. `'ignore'` = không emit diagnostic đó. Lưu ý: hạ IO-E001 xuống warn vẫn bị safety net chặn (tags.yaml sẽ fail PRJ-E004) — test tương tác này rõ ràng (OQ-348).
+
+### Bảng tính tay
+
+**Bảng 1 — Normalize địa chỉ (55 case; spec yêu cầu ≥ 40).** Tính tay theo §8.5 + OQ-341/342/349/358. "Kiểu suy ra" là khi kind chưa biết; nếu kind đã biết (AI/AO) thì W→Int.
+
+| # | Đầu vào | Chuẩn hóa | Area | Kiểu suy ra | Ghi chú / diagnostic |
+|---|---|---|---|---|---|
+| 1 | `I0.0` | `%I0.0` | I | Bool | infer DI |
+| 2 | `I 0.0` | `%I0.0` | I | Bool | strip space |
+| 3 | `%I0.0` | `%I0.0` | I | Bool | — |
+| 4 | `E0.0` | `%I0.0` | I | Bool | E→I |
+| 5 | `E 0.0` | `%I0.0` | I | Bool | E→I + space |
+| 6 | `Q0.0` | `%Q0.0` | Q | Bool | infer DO |
+| 7 | `A0.0` | `%Q0.0` | Q | Bool | A→Q |
+| 8 | `O0.0` | `%Q0.0` | Q | Bool | O→Q (§8.5 bảng; lưu ý regex sniff P2.5 thiếu O — commit 1 sửa) |
+| 9 | `%Q0.0` | `%Q0.0` | Q | Bool | — |
+| 10 | `IB0` | `%IB0` | I | Byte | — |
+| 11 | `EB0` | `%IB0` | I | Byte | E→I |
+| 12 | `IW64` | `%IW64` | I | Word (Int nếu AI/AO) | infer AI nếu kind thiếu |
+| 13 | `EW64` | `%IW64` | I | Word/Int | E→I |
+| 14 | `PIW64` | `%IW64` | I | Word/Int | strip P + IO-W030 |
+| 15 | `PEW64` | `%IW64` | I | Word/Int | P+E→I + IO-W030 |
+| 16 | `QW64` | `%QW64` | Q | Word/Int | infer AO nếu kind thiếu |
+| 17 | `AW64` | `%QW64` | Q | Word/Int | A→Q |
+| 18 | `PQW64` | `%QW64` | Q | Word/Int | strip P + IO-W030 |
+| 19 | `PAW64` | `%QW64` | Q | Word/Int | P+A→Q + IO-W030 |
+| 20 | `ID0` | `%ID0` | I | DInt | — |
+| 21 | `ED0` | `%ID0` | I | DInt | E→I |
+| 22 | `QD0` | `%QD0` | Q | DInt | — |
+| 23 | `AD0` | `%QD0` | Q | DInt | A→Q |
+| 24 | `M0.0` | `%M0.0` | M | Bool | kind thiếu → IO-E003; kind có → IO-E012 |
+| 25 | `MW10` | `%MW10` | M | Word | kind thiếu → IO-E003 |
+| 26 | `MD20` | `%MD20` | M | DInt | kind thiếu → IO-E003 |
+| 27 | `MB5` | `%MB5` | M | Byte | kind bất kỳ → IO-E013 |
+| 28 | `DB1.DBX0.0` | `DB1.DBX0.0` | DB | Bool | giữ nguyên dạng (không `%`); kind thiếu → IO-E003 |
+| 29 | `DB1.DBW4` | `DB1.DBW4` | DB | Word/Int | — |
+| 30 | `DB1.DBD8` | `DB1.DBD8` | DB | DInt | — |
+| 31 | `DB1.DBB2` | `DB1.DBB2` | DB | Byte | kind bất kỳ → IO-E013 |
+| 32 | `%I0.0:P` | `%I0.0` | I | Bool | strip `:P` + IO-W030 |
+| 33 | `i0.0` | `%I0.0` | I | Bool | case-insensitive |
+| 34 | `%iw64` | `%IW64` | I | Word/Int | case-insensitive |
+| 35 | `  %I0.0  ` | `%I0.0` | I | Bool | trim |
+| 36 | `I0.8` | — | — | — | **IO-E010** (bit > 7) |
+| 37 | `I0.9` | — | — | — | **IO-E010** |
+| 38 | `DB1.DBX0.8` | — | — | — | **IO-E010** (bit > 7) |
+| 39 | `I-1.0` | — | — | — | **IO-E010** (byte âm) |
+| 40 | `X0.0` | — | — | — | **IO-E010** (area lạ) |
+| 41 | `T1` | — | — | — | **IO-E010** |
+| 42 | `` (rỗng, không derive) | — | — | — | **IO-E010** |
+| 43 | `IW64.0` | — | — | — | **IO-E010** (W không lấy phần bit) |
+| 44 | `IB0.1` | — | — | — | **IO-E010** |
+| 45 | `DB1.DBW4.0` | — | — | — | **IO-E010** |
+| 46 | `I0.0.0` | — | — | — | **IO-E010** (thừa phần) |
+| 47 | `%` | — | — | — | **IO-E010** |
+| 48 | `sym:DB1.MyTag` | `sym:DB1.MyTag` | — | — | passthrough nguyên văn; kind thiếu → IO-E003 |
+| 49 | `%IW65` | `%IW65` | I | Word/Int | **IO-W003** (W offset lẻ) |
+| 50 | `%ID66` | `%ID66` | I | DInt | **IO-W003** (D offset 66 không chia hết cho 4) |
+| 51 | `%IW1024` | `%IW1024` | I | Word/Int | **IO-W010** (byte 1024–1025 vượt I 1024) |
+| 52 | `%I1023.7` | `%I1023.7` | I | Bool | bit cuối hợp lệ, không warn |
+| 53 | `%I1024.0` | `%I1024.0` | I | Bool | **IO-W010** |
+| 54 | `PEW70` | `%IW70` | I | Word/Int | **IO-W030** |
+| 55 | `PQW64` | `%QW64` | Q | Word/Int | **IO-W030** |
+
+Kiểm tra thêm bằng property test: `normalizeAddress(normalizeAddress(x)) === normalizeAddress(x)` với mọi input hợp lệ (idempotent); và `normalizeAddress` không bao giờ trả về dạng mà `isValidAddressLight` từ chối (trừ `sym:` — `isValidAddressLight` đã nhận `sym:`).
+
+**Bảng 2 — Chồng lấn (khoảng bit).** Khoảng tính theo bit trong (controller, area): bit→[8b+f, 8b+f+1); B→[8b, 8b+8); W→[8b, 8b+16); D→[8b, 8b+32); DB tách theo số DB.
+
+| A | B | Giao nhau? | Kết quả |
+|---|---|---|---|
+| `%IB0` | `%I0.3` | có (bit 3 ∈ byte 0) | IO-E011 cả hai dòng |
+| `%IW64` | `%IB65` | có (byte 65 ∈ word 64–65) | IO-E011 cả hai dòng |
+| `%IW64` | `%IB66` | không (66 ∉ 64–65) | OK |
+| `%ID0` | `%IW2` | có (bytes 2–3 ∈ 0–3) | IO-E011 cả hai dòng |
+| `%ID0` | `%IW4` | không (4 ∉ 0–3) | OK |
+| `%I0.0` | `%I0.1` | không | OK |
+| `%I0.0` | `%I0.0` | có (trùng hẳn) | IO-E011 cả hai dòng |
+| `%Q0.0` | `%I0.0` | không (area khác) | OK |
+| `%M0.0` | `%I0.0` | không (area khác) | OK |
+| `DB1.DBW0` | `DB1.DBW2` | không (bytes 0–1 vs 2–3) | OK |
+| `DB1.DBX0.0` | `DB1.DBB0` | có | IO-E011 cả hai dòng |
+| `DB1.DBW0` | `DB2.DBW0` | không (DB khác) | OK |
+| `%IB0` (PLC1) | `%IB0` (PLC2) | không (controller khác) | OK |
+| `%IW64` | `%IB64` | có (byte 64 ∈ word 64–65) | IO-E011 cả hai dòng |
+| `%ID64` | `%IW66` | có (bytes 66–67 ∈ 64–67) | IO-E011 cả hai dòng |
+
+Property test: overlap của implementation khớp mô hình tham chiếu bitmap brute-force (Set bit) viết độc lập trong test file.
+
+**Bảng 3 — Normalize tên tag (§8.6).** Mặc định `replaceSpaces: '_'` (bật).
+
+| Đầu vào | Đầu ra | Diagnostic |
+|---|---|---|
+| ` RUN_CMD ` | `RUN_CMD` | — (trim) |
+| `M01 RUN FB` | `M01_RUN_FB` | — (space → `_`) |
+| `M01  RUN   FB` | `M01_RUN_FB` | — (nhiều space → 1 `_`) |
+| `RUN-CMD` | `RUN-CMD` | — (`-` hợp lệ) |
+| `RUN.CMD` | `RUN.CMD` | — (`.` hợp lệ) |
+| `RUN!CMD` | `RUN_CMD` | IO-W002 (đề xuất đã làm sạch) |
+| `1RUN_CMD` | `_1RUN_CMD` | IO-W002 (bắt đầu bằng số → thêm `_`) |
+| `RUN@CMD#1` | `RUN_CMD_1` | IO-W002 |
+| `` (rỗng) | — | IO-E002 |
+| `A` × 129 | — | IO-E002 (quá 128 ký tự) |
+| `M01_RUN_CMD` vs `m01_run_cmd` (2 dòng) | — | IO-E001 (dup case-insensitive, báo dòng sau) |
+
+**Bảng 4 — Diff (ví dụ tính tay).**
+- Cũ (tags.yaml): A=`%I0.0` DI; B=`%I0.1` DI (provenance manual); C=`%Q0.0` DO.
+- Mới (import): A=`%I0.0` DI (y hệt); B=`%I0.1` DI description đổi; D=`%I0.2` DI.
+- Kỳ vọng: added [D], removed [C], changed [], unchanged [A], skippedManual [B (description)], renamedCandidates [].
+- Ví dụ rename: cũ E=`%I1.0` DI; mới F=`%I1.0` DI (E không còn) → renamedCandidates [{from: E, to: F, address: `%I1.0`}], removed [E], added [F]; commit áp removed+added (E xóa, F thêm) và báo candidate trong report.
+- Ví dụ changed: cũ G=`%IW64` AI range 0–100; mới G=`%IW64` AI range 0–27648 → changed [{tag: G, field: `signal.scaling.engMax`, old: 100, next: 27648}].
+
+**Bảng 5 — Kỳ vọng validate trên fixture 300 (để implementer assert trong test; ĐẾM BẰNG SCRIPT trước khi code validate, ghi số thật vào STATE commit 4).**
+- Đã tính tay từ dirty list P2.5: IO-E001 ×6 (dup-tag, báo dòng sau); IO-E011 ×12 (6 cặp dup-address × cả hai dòng — gồm dòng 50 `%IW96 → %IW74` trùng dòng 23; kiểm tra 5 cặp còn lại bằng script); IO-E003 ×0 (15 dòng thiếu type đều suy được kind từ địa chỉ — script kiểm tra từng dòng vs ground truth trong expected.yaml, nếu có dòng suy sai thì đó là lỗi fixture, báo lại, không sửa validate cho vừa); 9 dòng suffix-variant → 0 diagnostic ở P2.6 (P2.7 mới xử lý role).
+- Chưa đếm — script đếm trước khi code, rồi assert đúng số đó: IO-W001 (AI thiếu Range Lo/Hi), IO-W003 (offset lẻ trong file), IO-W030 (số địa chỉ P-prefix/`:P`), IO-W040 (engMin ≥ engMax / non-number), IO-W010 (vượt range — dự kiến 0, địa chỉ lớn nhất ~%IW214), IO-W020 (controller chưa khai báo — dự kiến 0 trong examples/motor-interlock vì PLC1 đã khai báo), IO-W002 (ký tự lạ trong tag — dự kiến 0).
+- Script đếm: tsx nhỏ đọc `fixtures/io-list-300.csv` + `fixtures/expected.yaml` (dùng `readXlsx`/`readCsv` + `gridToRecords` có sẵn), in ra các số trên; chạy TRƯỚC commit 4 và ghi kết quả vào STATE (không đoán số trong test).
+
+### Mơ hồ (tier A/B/C)
+
+**Tier A (tự quyết, ghi trong code/test):**
+- Diagnostics sort (row, code) để output xác định; report JSON key order ổn định (insertion order, không sort lại).
+- HTML report: template chuỗi thuần, escape HTML cho mọi giá trị từ file; không dùng CSS framework, không dep.
+- Normalized CSV: cột canonical (tag, description, signalType, address, controller, engMin, engMax, unit, equipment, polarity, rack, slot, channel, module) — cùng thứ tự cột với mapping canonical §8.3, giá trị ĐÃ normalize.
+- Import profile đã lưu (`io/import-profile.yaml`): ghi profile ĐÃ DÙNG (kể cả profile tự suy ra từ mapping gợi ý) để lần sau `--profile` tái dùng được.
+
+**Tier B (mặc định + ghi OQ, tiếp tục):** OQ-341…360 (đầy đủ ở `open-questions.md`).
+- OQ-341 normalize địa chỉ: canonical/parse/lỗi/`sym:` passthrough; regex sniff `mapping.ts` thiếu `O` (fix 1 dòng ở commit 1).
+- OQ-342 suy kiểu: D→DInt (Real không có nguồn trong P2.6).
+- OQ-343 overlap bitmap khoảng bit (DB/controller tách riêng).
+- OQ-344 IO-E012 vs PRJ-E010 (validate báo IO, load kiểm lại PRJ, không báo trùng).
+- OQ-345 IO-E013: trigger = kind rõ ràng mâu thuẫn width.
+- OQ-346 IO-E003: suy kind từ I/Q + width; M/DB không suy được.
+- OQ-347 addressDerive: moduleStart parse số hoặc địa chỉ; channelBase mặc định 0; test bằng grid tổng hợp (fixture không có dữ liệu).
+- OQ-348 rules: thêm `overrides` theo mã; precedence override > nhóm > catalog; safety net chặn hạ cấp IO-E001.
+- OQ-349 IO-W010: mặc định I/Q 1024, M 1024, DB không giới hạn (controllers không khai báo vùng).
+- OQ-350 IO-W020: chỉ warn + gợi ý, không tự tạo controller.
+- OQ-351 IO-W002/IO-E002: `--commit` ghi tên đã làm sạch + liệt kê report; rỗng/quá dài → lỗi chặn.
+- OQ-352 IO-W040: non-number → bỏ range (+ IO-W001 nếu analog); `=` thì safety net chặn.
+- OQ-353 IO-I001: dòng toàn trống → skip + info; có field nhưng thiếu tag → IO-E002.
+- OQ-354 diff/commit scope theo controller trong file; removed chỉ xóa provenance import; renamed chỉ đề xuất.
+- OQ-355 `skippedManual` bucket + unchanged giữ nguyên TagDef cũ (idempotence byte-identical).
+- OQ-356 report JSON+HTML; `--commit` luôn ghi report; `--report` không project → baseline rỗng + warn stderr.
+- OQ-357 perf §12: smoke P2.6 (read→validate→diff, chưa suggest) ≤ 10 s làm regression guard; ngưỡng chính thức (có suggest) chốt ở P2.7.
+- OQ-358 IO-W003: W chẵn, D chia hết cho 4 (kể cả DB).
+- OQ-359 PL-W010 đăng ký (spec đã có) + PL-E001 title drift (ghi nhận, không sửa).
+- OQ-360 controller mặc định: `defaults.controller` → controller đầu tiên trong `vcs.project.yaml` → `'PLC1'`.
+
+**Tier C (dừng phần bị chặn, báo owner):**
+- **TC-1 — Mâu thuẫn spec:** ground truth (expected.yaml) hoặc §8.5/§8.7 mâu thuẫn nhau theo cách làm đổi số acceptance (vd một quy tắc normalize làm sai > 0 dòng ground truth mà không phải lỗi fixture) → SCR + OWNER-INBOX mục S, tiếp tục theo spec hiện hành, không tự chọn.
+- **TC-2 — Baseline không load được / validate và load bất đồng:** tags.yaml hiện có của project không load được (lỗi PRJ-*) → DỪNG phần diff/commit (không có baseline an toàn); phần normalize/validate trên file mới vẫn làm tiếp. Hoặc: `tagsFileSchema.parse` (safety net) từ chối một tags.yaml mà validate đã pass → DỪNG, tìm nguyên nhân gốc trước khi viết thêm đường commit nào (không sửa safety net cho vừa).
+- **TC-3 — Perf smoke > 10 s sau 3 lần tối ưu:** smoke 20k (read→validate→diff) vượt 10 s sau 3 lần sửa có đo → DỪNG, báo owner + đề xuất thu hẹp (vd kiểm overlap chỉ trong controller, hoặc streaming read) — không hạ ngưỡng âm thầm.
+
+### Test target + gate
+
+- Mới ≥ 100 test (tổng → ~2660): address 55 (bảng 1 — mỗi dòng 1 case) + property idempotent + overlap 15 (bảng 2) + property bitmap tham chiếu; normalize tag 11 (bảng 3) + property; validate: mỗi mã IO-* ≥ 1 + PL-W010 ≥ 1 + fixture counts (bảng 5) + severity rules (override/nhóm/mặc định/ignore + tương tác IO-E001 hạ cấp) + rowNumbers/origin link-back; diff: bảng 4 + idempotent (commit 2 lần → diff rỗng + tags.yaml byte-identical) + manual-skipped + renamed; commit: ghi file sort đúng + safety net + report json+html + PL-W010 với examples/motor-interlock; CLI: `--commit` thành công / bị từ chối (exit 1, tags.yaml không đổi) / `--report` một mình / `--overwrite-manual` / không project (exit 2) / sai tham số (exit 3).
+- Smoke 20k: `generateIoFixture({signalCount: 20000})` → read → mapping → transform → normalize → validate → diff (baseline = tags.yaml 20k sinh từ cùng fixture) → assert ≤ 10 s (guard, OQ-357) + ghi số thật vào STATE.
+- Gate: `lint && typecheck && depcheck && test && review:cheats` + `docs:diagnostics --check` + build 3/3. Không e2e (không có UI). Coverage importers giữ lines 85 (không đổi config). Không sửa ngưỡng/golden hiện có.
+
+### Rủi ro (top 3)
+
+1. **Overlap sai (false positive/negative)** — bitmap tính sai width/offset → commit từ chối file đúng hoặc cho qua file trùng. Mitigate: bảng 2 + property test vs bitmap tham chiếu brute-force + fixture 6 cặp dup (IO-E011 ×12).
+2. **Commit ghi tags.yaml mà load fail** — validate và `tagsFileSchema` bất đồng (vd IO-E012/E013 thiếu case). Mitigate: safety net `tagsFileSchema.parse` bắt buộc trước mọi lần ghi + test commit với fixture dirty (phải từ chối) + test idempotence.
+3. **Severity rules tương tác xấu** — user hạ IO-E001 xuống warn rồi commit vẫn bị chặn (safety net), gây khó hiểu. Mitigate: ghi rõ trong docs + test tương tác + message của safety net nêu rõ "đã hạ cấp nhưng tags.yaml vẫn không load được (PRJ-E004)".
+
+### Kết quả triển khai (điền sau khi implement — commit 7)
+
+#### Kết quả commit 1 — `feat(importers): chuẩn hóa địa chỉ (§8.5)`
+- `address.ts`: `normalizeAddress` (55 case bảng 1), `deriveKindFromAddress`, `deriveType`, `addressBitRange`/`rangesOverlap` (bảng 2), `parseModuleStart`/`deriveFromModule` (OQ-347). `mapping.ts`: regex sniff thêm `O` (1 dòng, OQ-341) + test `O0.0` → address.
+- Test: `address.test.ts` **102 passed** (55 bảng 1 + property canonical-idempotent + property isValidAddressLight + 12 deriveKind + 15 bảng 2 + property bitmap brute-force 22×22 cặp + 9 deriveFromModule + 10 parseModuleStart); `mapping.test.ts` +1 test O0.0. Lint + typecheck xanh.
+- Lệch tier A (ghi lại): property idempotent trong plan (`norm(norm(x)) === norm(x)`) KHÔNG đúng theo nghĩa đen với địa chỉ peripheral — P bị strip ở lần đầu nên lần 2 cho `peripheral: false`; test assert tính chất đúng: canonical là fixed point, area/size/byte/bit/db giữ nguyên. Không sửa implementation cho vừa test.
+- OQ-341/342/343/358: code xong, đóng ở commit 7 (theo plan).
+
+#### Kết quả commit 2 — `feat(importers): chuẩn hóa tên tag + dựng normalized record (§8.6)`
+- `normalize.ts`: `normalizeTagName` (bảng 3), `parseSignalType` (DI/DO/AI/AO + DE/DA/AE/AA), `parsePolarity`, `normalizeImport` → `NormalizedSignal` (TagDef + metadata: address/kind/engMin/engMax/controller/record gốc), `extractDeriveColumns` (trích cột addressDerive từ lưới theo tên header, căn hàng với gridToRecords).
+- Test: `normalize.test.ts` **39 passed** (11 bảng 3 + property TAG_NAME_RE + parseSignalType/Polarity + 9 normalizeImport + 6 addressDerive). Lint + typecheck xanh.
+- Lệch/quyết định tier A (ghi lại):
+  - `NormalizedSignal.tagDef: TagDef | null` (plan ghi `TagDef` không-null): record lỗi (tên rỗng/>128, địa chỉ lỗi, sym: thiếu kind, thiếu type) không thể dựng TagDef hợp lệ — bịa một TagDef giả còn tệ hơn; các record này luôn kèm diagnostic lỗi nên commit bị chặn.
+  - `NormalizedSignal` mở rộng thêm `address/addressError/kind/givenKind/engMin/engMax/rangeNonNumeric/controller/record` so với sketch trong plan — validate/diff/commit cần các trường đã parse này, không parse lại từ record thô.
+  - `deriveType` với sym:: DI/DO→Bool, AI/AO→Int, thiếu kind→null (sym: không có width; nếu không suy type thì tag sym: có kind cũng không commit được).
+  - signalType Đức DE/DA/AE/AA được nhận trực tiếp (spec §4.4 ví dụ transform map DE→DI…); dạng lạ → coi như thiếu kind.
+  - scaling: dựng khi AI/AO + engMin/engMax đều là số, raw 0..27648 (chuẩn Siemens — file không có cột raw range); engMin===engMax vẫn dựng để safety net PRJ-E012 chặn commit (OQ-352); non-number → bỏ range.
+  - addressDerive: cột là TÊN HEADER (§4.4: "Module Start"/"Channel"/"Module"); CLI trích từ lưới qua `extractDeriveColumns` đưa vào `opts.deriveColumns`; fallback đọc `record[column]` (record tự dựng trong test). Thiếu moduleType → suy area/size từ kind (DI/DO→bit, AI/AO→word) vì cỡ module không ảnh hưởng công thức địa chỉ. Hạn chế: cột "Module Start" chưa map vào canonical field thì CLI chỉ lấy được qua deriveColumns (đã làm) — không cần map thêm.
+- OQ-346/351/360: code xong, đóng ở commit 7.
+
+#### Kết quả commit 4 — `feat(importers): validate mã IO-* (§8.7) + rules.overrides`
+- `validate.ts`: `validateImport` (records+rowNumbers → signals+diagnostics sort (row, code)+stats), `resolveSeverity` (overrides theo mã > khóa nhóm rules > catalog), `recordRowNumbers` (căn với gridToRecords), `isEmptyRow`. `import-profile.ts`: `rules.overrides` (`z.partialRecord(ioCodeSchema, ruleSeveritySchema)`, OQ-348) + export `ioCodeSchema`.
+- Số đếm fixture 300 (assert trong test, KHỚP script đếm độc lập trước commit 4): **IO-E001 ×6, IO-E011 ×12** (dòng 23, 31, 50, 78, 116, 131, 137, 158, 163, 223, 255, 289), **IO-W030 ×23**; IO-E003/IO-W001/IO-W002/IO-W003/IO-W010/IO-W020/IO-W040 ×0. Tổng 41 diagnostic (error 18, warning 23, info 0); records 300, skipped 0, inferredKinds 15.
+- Test: `validate.test.ts` **24 passed** (mỗi mã ≥ 1 + mức độ + sort/stats + fixture). Lint + typecheck xanh.
+- Lệch/quyết định tier A (ghi lại):
+  - `RuleSeverity` của profile là `'error'|'warn'|'ignore'`, còn `Diagnostic.severity` là `'error'|'warning'|'info'` — `resolveSeverity` map `'warn' → 'warning'` qua `toEffective` (không đổi schema rules đã có từ P2.5).
+  - IO-E012/E013 không kiểm với sym: (không có area/width); IO-E003 chỉ khi địa chỉ parse được mà kind null (địa chỉ lỗi → chỉ IO-E010, không kèm IO-E003).
+  - IO-E011: một diagnostic cho MỖI cặp chồng lấn × cả hai dòng (3 dòng cùng địa chỉ → 6 diagnostic).
+  - PL-W010 emit không gắn dòng file (`line` undefined — không có dòng nguồn); assignedTags do CLI lọc theo tags.yaml hiện có (chỉ tag đang tồn tại mới tính là "bị xóa").
+  - Dòng trống lọc TRƯỚC normalize (chỉ IO-I001, không kèm lỗi khác); deriveColumns lọc cùng chỉ số để không lệch hàng.
+  - Bug do test tìm ra (implementation đúng theo plan, test sai): test IO-W002 dùng tag `'PUMP 1'` (space) — bảng 3 plan nói space → `_` KHÔNG diagnostic; đã sửa test dùng `'PUMP!1'` + thêm case space không báo.
+- OQ-344/345/347/348/349/350/352/353: code xong, đóng ở commit 7.
+
+#### Kết quả commit 5 — `feat(importers): diff + commit + report (§8.8)`
+- `diff.ts`: 5 bucket spec + `skippedManual` (OQ-355, kèm `reason: 'changed'|'removed'`); scope = controller có trong file (OQ-354); tag manual không ghi đè/xóa trừ `--overwrite-manual`; `renamedCandidates` chỉ đề xuất (ghép tham lam theo tên tag, tất định); so sánh field: type/area/address/controller/description/signal.kind/signal.polarity/signal.scaling.* (không so initial/equipment/role/origin/provenance — import không cung cấp, giữ nguyên khi commit).
+- `commit.ts`: `applyCommit` thuần (không ghi file — ghi ở biên CLI); tag changed/added lấy TagDef mới nhưng giữ initial/equipment/role cũ; sort ổn định controller → area → địa chỉ (byte/size/bit; DB theo số DB); `serializeTags` (yaml stringify, round-trip qua tagsFileSchema bằng); `safetyNetCheck` qua `tagsFileSchema` (PRJ-E003 mặc định, mã từ zod params) — chặn commit trước khi ghi (TC-2).
+- `report.ts`: `buildReport` + JSON + HTML (template chuỗi, escape HTML, không dep; `generatedAt` inject).
+- Test: `diff.test.ts` 7 + `commit.test.ts` 8 + `report.test.ts` 7 = **22 passed** (bảng 4 cả 3 ví dụ, idempotence commit 2 lần → diff rỗng + YAML byte-identical, safety net PRJ-E004/E010/E011/E012, PL-W010 ×3 với examples/motor-interlock thật, report JSON/HTML + escape). Lint + typecheck xanh.
+- Lệch/quyết định tier A (ghi lại):
+  - `normalizeAddress` trả union phân biệt `{ok, address} | {ok: false, reason}` (không phải `{address: ParsedAddress | null}`) — `compareTagDefs` dùng `pa.ok && pb.ok`; địa chỉ không parse được/sym: → so chuỗi.
+  - Safety net: scaling trên DI là **PRJ-E011** (không phải E012 như test viết ban đầu — E012 là engMin==engMax); đã sửa test + thêm case engMin==engMax → PRJ-E012 (validate warn IO-W040, safety net chặn ở commit — đúng OQ-352).
+  - Test report: tag manual không vào bảng changed nên description không render trong HTML — thêm tag E không manual cho case escape.
+- OQ-354/355/356: code xong, đóng ở commit 7.
+
+#### Kết quả commit 6 — `feat(cli): vcs import-io --commit/--report [--overwrite-manual]`
+- `import-io.ts`: flow mới sau transform khi `--commit`/`--report` — tìm project đi lên từ file import (`vcs.project.yaml`); `loadProject` (baseline hỏng → exit 1, TC-2); validate (§8.7) với declaredControllers/assignedTags/defaultController từ project; diff (§8.8); gate: lỗi validate hoặc safety net → từ chối exit 1 (tags.yaml không đổi, report vẫn ghi kèm lý do); `--commit` ghi tags.yaml + `io/io-list.normalized.csv` + `io/import-profile.yaml` + `reports/import-<timestamp>.json|html`; `--report` chỉ ghi report. Exit: 0 ok, 1 từ chối, 2 không project cho --commit/lỗi đọc, 3 sai tham số. `--json` mở rộng thêm validate/diff/commit (tương thích P2.5).
+- `index.ts`: 3 flag mới (`--commit`, `--report`, `--overwrite-manual`).
+- Test: `import-io.test.ts` +6 = **17 passed** (commit thành công motor-interlock: +NEW_TAG/−6/unchanged 2/PL-W010 ×1; commit bị từ chối exit 1 + tags.yaml byte-identical; report một mình; overwrite-manual 2 lượt; không project exit 2; report --json).
+- Lệch/quyết định tier A (ghi lại):
+  - **Bug thật tìm ra khi debug test đỏ**: `project.config.controllers` là `ControllerDef[]` ({id, mode, vendor…}), KHÔNG phải `string[]` — CLI ban đầu truyền nguyên object làm controller → diff sai (controller changed, removed 0) và safety net từ chối (controller không phải string). Sửa: `.map(c => c.id)` cho declaredControllers/defaultController.
+  - Project không khai báo controller nào → bỏ qua kiểm IO-W020 (không có cơ sở để kiểm) thay vì warn mọi record.
+  - `--report` một mình exit 0 kể cả khi validate có lỗi (report là đầu ra, không phải gate); chỉ `--commit` mới exit 1 khi có lỗi. `--report` không ghi normalized CSV/profile (chỉ report) — tách bạch dry-run vs commit.
+  - Safety-net diagnostics được gộp vào report diagnostics (stats tính lại) để report ghi rõ lý do từ chối.
+- OQ-339 follow-up: code xong, đóng ở commit 7.
+
+#### Kết quả commit 7 — `docs(m2): P2.6 kết quả + perf smoke 20k + đóng OQ-341…360`
+- OQ-341…360: **đóng cả 20** trong `docs/open-questions.md` (mỗi dòng ghi commit + bằng chứng).
+- Smoke 20k (script tạm `scripts/tmp-p26-smoke.mts`, đã xóa sau khi chạy): sinh fixture 20k → read→validate→diff **420 ms ≤ 10 s** (OQ-357, TC-3 không nổ). Phân rã: readCsv 74 ms, header/mapping/transform 27 ms, validate 169 ms, diff 149 ms. Số đếm smoke (fixture tổng hợp tràn không gian I/Q 1024 byte nên nhiều lỗi — không phải lỗi validate): records 20000, errors 28478 (IO-E011 ×28478), warnings 9350 (IO-W030 ×1134, IO-W010 ×8216), diff added 20000.
+- Lệch so với plan (ghi lại):
+  - Thêm 1 commit fix perf giữa commit 6 và 7 (`b9681f6`): smoke lần đầu 4925 ms (validate 2501 ms + diff 2323 ms) do 2 vòng lặp O(n²) — `added.includes()` trong filter của diff và so từng cặp địa chỉ ở IO-E011. Sửa: sweep-line cho IO-E011 + Set cho renamed-candidates → 420 ms; số diagnostic giống hệt, test fixture không đổi (286/286 io-list xanh sau sửa).
+  - Thêm 1 sửa test ripple trong commit 7 (`packages/plant/src/engine.test.ts`): test ghim PL_CATALOG 7 mã, commit 3 thêm PL-W010 → cập nhật thành 8 mã + tiêu đề (58 → 74 mã tổng). Đây là kỳ vọng cũ theo catalog cũ, không phải sửa test cho xanh: PL-W010 do spec §9.4 định nghĩa, plan commit 3 yêu cầu đăng ký.
+  - Plan nói 7 commit; thực tế 9 commit (7 + fix perf + docs commit 7 chứa cả fix test ripple). Nội dung các commit 1–6 đúng plan.
+- Gate đầy đủ trên cây live (HEAD `b9681f6` + sửa engine.test.ts + STATE/OQ của commit 7, nội dung đúng như sẽ commit):
+  - `pnpm lint` — exit 0. `pnpm typecheck` — exit 0. `pnpm depcheck` — exit 0 (175 modules, 397 dependencies, no violations).
+  - `pnpm test` — **2761/2761 passed, 118 files** (2 lần chạy đầy đủ liên tiếp đều xanh; lần 1: 2760/2761 — 1 lỗi PL_CATALOG ripple ở trên, đã sửa; lần 2 và 3: 2761/2761). Tổng mới +198 test so với P2.5 (2563): address 102, normalize 39, validate 24, diff 7, commit 9, report 6, diagnostics-catalog +4, import-io +6, mapping +1. Coverage `packages/importers/src/**` lines **92,69%** (ngưỡng 85).
+  - `pnpm review:cheats` — SẠCH (282 file). `pnpm docs:diagnostics --check` — khớp (74 mã). `pnpm build` — 3/3 tasks thành công.
+  - TC-1/TC-2/TC-3: **không nổ**.
+- OQ-341…360: đóng ở commit 7 (cả 20).
+
+#### Kết quả commit 3 — `feat(schemas): đăng ký mã IO-* + PL-W010`
+- `IO_CATALOG` (15 mã §8.7) + `PL-W010` vào `PL_CATALOG`; `IO_CODES`/`IoCode` export từ `@vcs/schemas`; `gen-diagnostics.ts` CATALOGS += IO; `DIAGNOSTIC_CODE_RE` thêm `I` (cho IO-I001 — đã grep: chưa có mã `-I###` nào khác trong source nên không phát sinh mã lạ).
+- `pnpm docs:diagnostics` tái sinh: 74 mã (+16: 15 IO + PL-W010); `--check` khớp. PL-E001 drift chỉ ghi nhận (OQ-359), không sửa.
+- Test: `diagnostics-catalog.test.ts` **13 passed** (đủ 15 mã IO + mức độ + title/hint + PL-W010). Lint + typecheck xanh.
+
+### Commit plan (7 commit, mỗi commit gate xanh)
+
+1. `feat(importers): chuẩn hóa địa chỉ (§8.5) + bảng ≥ 40 test` — `address.ts` (normalize/derive kind/type/bit-range/deriveFromModule) + `address.test.ts` (bảng 1 + property idempotent + bảng 2 + property bitmap) + fix regex sniff thiếu `O` (`mapping.ts` 1 dòng + test). OQ-341/342/343/358.
+2. `feat(importers): chuẩn hóa tên tag + dựng normalized record (§8.6)` — `normalize.ts` + `normalize.test.ts` (bảng 3 + property). OQ-346/351/360.
+3. `feat(schemas): đăng ký mã IO-* + PL-W010` — `IO_CATALOG` + PL-W010 vào `PL_CATALOG`, `gen-diagnostics.ts` CATALOGS += IO, `pnpm docs:diagnostics` tái sinh, test mỗi mã có entry. OQ-359 (ghi nhận drift, không sửa PL-E001).
+4. `feat(importers): validate mã IO-* (§8.7)` — `validate.ts` + `validate.test.ts` (mỗi mã ≥ 1, fixture counts bảng 5 — ĐẾM BẰNG SCRIPT TRƯỚC, severity rules). OQ-344/345/347/348/349/350/352/353.
+5. `feat(importers): diff + commit + report (§8.8)` — `diff.ts`, `commit.ts`, `report.ts` + test (bảng 4, idempotence, safety net, PL-W010 với motor-interlock, report json+html). OQ-354/355/356.
+6. `feat(cli): vcs import-io --commit/--report [--overwrite-manual]` — `import-io.ts` + `index.ts` + `import-io.test.ts` (exit 0/1/2/3, report paths). OQ-339 follow-up.
+7. `docs(m2): P2.6 kết quả + perf smoke 20k + đóng OQ-341…360` — chỉ docs: số test, smoke thật, OQ đóng/mở, lệch.
+
+### File mới/sửa
+
+- Mới: `packages/importers/src/io-list/{address,normalize,validate,diff,commit,report}.ts` + test tương ứng; `apps/cli/src/commands/import-io.test.ts` (mở rộng).
+- Sửa: `packages/schemas/src/diagnostics-catalog.ts`, `scripts/gen-diagnostics.ts`, `docs/diagnostics.md` (tái sinh), `packages/importers/src/io-list/mapping.ts` (1 dòng regex), `apps/cli/src/commands/{import-io.ts,index.ts}`, `docs/STATE.md` §30, `docs/open-questions.md` (OQ-341…360).
+- Không sửa: `packages/schemas/src/tags.ts`, `packages/project/src/load.ts`, `packages/plant/*`, ngưỡng/golden hiện có, `docs/verify-owner-guide.md`.
+
+### OQ mới (OQ-341…360) + tier C còn mở
+
+- OQ-341…360: tier B, xem `open-questions.md` (đầy đủ ở dưới).
+- OWNER-INBOX: **không thêm mục mới** — P2.6 không cần quyết định owner; X-003/D-003 đã có (chặn P2.7, không chặn P2.6); PL-E001 drift chỉ ghi nhận (OQ-359), không cần owner quyết ở P2.6.
+- Đề xuất ngoài phạm vi (ghi lại, không làm): suggest/apply (P2.7); UI wizard (P2.8); streaming read file > 20k nếu smoke đỏ (TC-3); tự tạo controller khi IO-W020 (P2.8 hoặc flag CLI sau).
+
+
+## §31 — P2.7 — Auto-suggest thiết bị (§9) + CLI `vcs suggest` (PLAN)
+
+> **Prompt (M2 §13, ngày 12):** "Theo mục 9, cài thuật toán gợi ý đúng 6 bước, lấy role/synonym trực tiếp từ `plant/registry`. Mọi suggestion có `reasons`. Chạy trên fixture 300 tín hiệu và in bảng precision theo role/model; đạt ngưỡng 11.3. Không "học" bằng LLM hay mạng ngoài."
+>
+> **Branch:** `m2/p2.7-auto-suggest` (tách từ `7d62668`, tip nhánh P2.6 = `develop` trên GitHub sau merge PR #37).
+> **Trạng thái:** ☑ plan → ☑ implement (commit 1–6 + fix smoke cd52c2d) → ☑ gate (xanh, xem kết quả commit 7) → ☐ PR → ☐ merge. **X-003 ĐÃ QUYẾT B 2026-11-26 21:55: chưa có file I/O thật lúc này — acceptance thật UNVERIFIED tới khi có dữ liệu, M2 ký sau** (TC-2 không còn là đo thật mà là ghi nhận hoãn đo ở commit 7).
+> **Phạm vi:** §9 (suggest 6 bước + apply + roleOverrides) + §10 CLI (`vcs suggest [--accept-confident]`, `vcs plant validate`) + §11.3 (nghiệm thu thống kê trên fixture) + §12 (chốt ngưỡng import 20k ≤ 10 s, đã validate + suggest). Ground truth: fixture 300 tín hiệu + `expected.yaml` của P2.5 (177 role-known + 123 extra role null) + registry model P2.2/P2.3 (synonyms/descKeywords) + `plant/naming.yaml` mới (quy ước cement-default theo §4.3).
+> **Prompt:** M2 §13 ngày 12 (trích ở trên); ngày 13–14 (UI wizard) thuộc P2.8, không làm ở đây.
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- M2 §9 (thuật toán 6 bước cố định + interface `Suggestion`/`SuggestResult` + §9.3 apply + §9.4 bảng mã PL-*), §10 CLI (`vcs suggest [--accept-confident]`, `vcs plant validate`), §11.3 (nghiệm thu thống kê: (a) ≥90% equipment+role, (b) ≥95% model, (c) 100% địa chỉ, (d) 100% lỗi cố ý phát hiện, 0 báo nhầm dòng sạch), §12 (import XLSX 20 000 dòng → kết quả đã validate + suggest ≤ 10 s), §14 (#4), §15 (heuristic có giải thích; không ML/LLM trong M2), §16 mục 1 (owner cung cấp I/O list thật + quy ước tên), §4.3 (`plant/naming.yaml`: `tagPattern`, `equipmentIdTemplate`, `equipmentCodeToModel`, `roleOverrides`), §4.4 (profile).
+- **X-003 CHƯA có:** không có thư mục `fixtures-real/`; OWNER-INBOX §3 X-003 chưa tick; D-003 (chính sách dữ liệu) chưa quyết (cả 2 lựa chọn chưa tick); STATE §46 P2.7 "cần X-003"; AMENDMENTS E8 (dữ liệu thật trước P2.7/P3.5/P4.4/P5.7). Xem mục "X-003" dưới.
+- `packages/plant/src/registry.ts`: `RoleDef` có `synonyms: string[]` + `descKeywords: string[]`; 9 model đã đăng ký (8 trong fixture + `damper` derive từ `valve_ctrl`, OQ-298). OQ-301 (quy ước hậu tố mirror §7.1 cho synonym, tier B) vẫn mở. Bảng role bắt buộc/tùy chọn (đọc code thật, script đếm): motor_dol bắt buộc {runCmd DO, runFb DI}, tùy chọn {ready, remote, overloadOk, currentFb}; motor_vfd bắt buộc {runCmd DO, speedRef AO, runFb DI, speedFb AI}, tùy chọn {ready, vfdFaultOk, remote, currentFb}; valve_onoff bắt buộc {openCmd DO, openLs DI, closedLs DI}, tùy chọn {closeCmd, fault}; valve_ctrl bắt buộc {posRef AO, posFb AI}, tùy chọn {fault, closedLs, openLs}; damper = valve_ctrl (derive); analog_sensor bắt buộc {raw AI}; switch_di bắt buộc {di DI}; **silo_bin KHÔNG có role bắt buộc nào** (cả 4 role đều optional — xem OQ-363); conveyor_simple = motor_dol + {zeroSpeed, pullCord} (cả 2 optional, OQ-292) → bắt buộc {runCmd, runFb}.
+- `packages/schemas/src/naming.ts`: chỉ có `namingConfigSchema` (template `{n}` sinh tên tag, dùng ở `import-profile.ts` — KHÔNG được đụng). **Schema quy ước §4.3 (`tagPattern`/`equipmentCodeToModel`/`roleOverrides`) CHƯA tồn tại ở đâu; không code nào đọc `naming.yaml`; không có file `plant/naming.yaml` trong repo.**
+- **Chưa có code suggest nào:** grep `suggest` chỉ ra `suggestMapping` (P2.5, mapping cột) + `suggest()` gợi ý key YAML — không có `suggest.ts`, không có `tagPattern`, không có `equipmentCodeToModel`.
+- P2.6 để lại cho P2.7: `normalizeImport` + `validateImport` là hàm thuần, export từ `@vcs/importers` (dùng làm đầu vào suggest); `NormalizedSignal.tagDef: TagDef | null` (record lỗi không dựng được TagDef); `ValidateResult` có stats + diagnostics; diff/commit/report dùng cho apply. PL-E004/PL-E010 (§9.4) CHƯA có trong code.
+- **Drift mã PL-* ở `validatePlantConfig` (`packages/plant/src/engine.ts:148–280`) — kiểm tra sau áp dụng (§9.3) dùng hàm này NGUYÊN VẸN, không đổi mã (OQ-359 tiền lệ, xem OQ-371):**
+
+  | Kiểm tra §9.3 | Mã spec §9.4 | Mã code thật |
+  |---|---|---|
+  | Thiếu role bắt buộc | PL-E001 | **PL-E003** (`Thiếu tag bắt buộc cho role…`, engine.ts:212) |
+  | Tag gán trùng (1 tag → 2 role) | PL-E003 | **PL-E001** (engine.ts:232) |
+  | Kind tag không khớp role | PL-E004 | **PL-E002** (engine.ts:223) |
+  | Role trỏ tag không tồn tại | PL-E002 | **TAG-E003** (engine.ts:223) |
+  | Tham số sai schema | PL-E010 | **PL-E001** (engine.ts:196) |
+  | Role analog thiếu range | PL-E012 | PL-E012 ✓ (engine.ts:244) |
+  | Link tạo vòng | PL-E020 | PL-E020 ✓ |
+
+  Ngoài ra: role optional chưa gán → PL-W001 (warning, không chặn); Real → PL-W020 (OQ-239).
+- CLI (`apps/cli/src/commands/index.ts` + `plant.ts`): subcommand `plant` chỉ có `run`; **chưa có `vcs plant validate`, chưa có `vcs suggest`**. Các lệnh khác nhận `[dir]` tùy chọn (mặc định cwd), exit 0/1/2/3 theo convention repo.
+- Dependency-cruiser: rule `importers-deps` cho phép importers ← {schemas, plant, importers} — `suggest.ts` trong `@vcs/importers` được import registry từ `@vcs/plant`, không cần đổi rule.
+- Fixture — đo bằng script trên `fixtures/io-list-300.csv` + `expected.yaml` (không đoán): **50 nhóm thiết bị** (motor_dol 8, motor_vfd 4, valve_onoff 6, valve_ctrl 3, analog_sensor 14, switch_di 10, silo_bin 3, conveyor_simple 2); **cả 300 tag đều khớp `tagPattern`** (bước 1 fallback không được fixture bao phủ — test tổng hợp); **6 tín hiệu có prefix tag ≠ equipment ground-truth** (cùng 6 dòng mà cột `Equipment` cũng lệch theo prefix — fallback (a) không cứu được), trong đó **2 tín hiệu có role**: `CR01_MV02_REMOTE` (ground truth FCV01 posFb; có 2 dòng cùng tên — 1 là remote thật của MV02 desc "Remote mode" DI, 1 là bản dup desc "Position feedback" AI) và `CR01_SS01_TEST` (ground truth CR02_BC02 zeroSpeed); **trần đạt được của §11.3(a) = 175/177 = 98,9%** (xem bảng 5). 6 dòng trùng tag (IO-E001) gồm cả 2 trường hợp lệch prefix trên — suggest gặp cả 2 bản ghi cùng tên (xem OQ-365).
+- Generator 20k (`scripts/gen-io-fixture.ts`, `signalCount: 20000`): tag `SM01_<CODE><nn>_<suffix>`, tất cả khớp `tagPattern`, nhóm ~10 tín hiệu/thiết bị — suggest không có nhóm khổng lồ; rủi ro perf chỉ ở fallback LCP nếu làm ngây thơ O(n²) (xem OQ-368).
+- docgen (`scripts/gen-equipment-docs.ts`, `docs:equipment`): render `synonyms` vào `docs/equipment/*.md`, KHÔNG render `descKeywords` — mở rộng descKeywords (OQ-364) không đổi docs sinh ra, không cần regen.
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. P2.7 cài thuật toán §9.2 đúng 6 bước (parse tag → gom nhóm → suy model → gán role → confidence → mồ côi), lấy synonym/descKeywords trực tiếp từ registry; mọi suggestion có `reasons`.
+2. Đầu vào suggest là `NormalizedSignal[]` của P2.6 (đã normalize + validate); CLI `vcs suggest` chạy trên project đã commit (đọc `tags.yaml`), không đọc file import thô.
+3. `plant/naming.yaml` (mới, §4.3) chứa `tagPattern` + `equipmentCodeToModel` + `roleOverrides`; thiếu file → dùng mặc định cement-default trong code + warn.
+4. Apply = ghi `equipment.yaml` (params mặc định + signals map) + cập nhật `equipment`/`role` trong `tags.yaml` (qua machinery diff/commit P2.6); kiểm tra sau áp dụng bằng `validatePlantConfig` nguyên vẹn (mã thực tế khác spec §9.4 — ghi nhận, không đổi).
+5. Nghiệm thu trên fixture: (a) ≥90% equipment+role trên 177 tín hiệu có role (trần 98,9% do 2 tín hiệu lệch prefix), (b) ≥95% model trên 50 thiết bị; (c)/(d) là hồi quy P2.6.
+6. Ngưỡng §12 ≤ 10 s cho 20k dòng (đã validate + suggest) CHỐT ở P2.7 (OQ-357) — đo pipeline đầy đủ, không hạ ngưỡng nếu suggest chậm (TC-3).
+7. X-003 chưa có: implement làm hết được; chỉ đo acceptance 90% trên dữ liệu thật là chặn (TC-2) — fixture chỉ là proxy, không được coi là bằng chứng cho dữ liệu thật.
+8. Không ML/LLM, không học từ dữ liệu (trừ `roleOverrides` do người dùng ghi tường minh, học ở P2.8 UI — xem OQ-370).
+
+### X-003 — trạng thái và ranh giới chặn (đọc trước khi implement)
+
+- **Chưa có** (bằng chứng: không có `fixtures-real/`; OWNER-INBOX §3 X-003 chưa tick; D-003 chưa quyết).
+- **Làm được KHÔNG cần X-003 (commit 1–6):** toàn bộ engine suggest + `naming.yaml` mặc định + CLI `vcs suggest` + apply + `vcs plant validate` + đo precision trên fixture + smoke 20k. Fixture 300 là dữ liệu làm việc hợp lệ cho code + test (E8).
+- **CHẶN chờ X-003 (TC-2):** (1) đo acceptance §11.3(a)/(b) trên I/O list thật (≥90%/≥95%); (2) hiệu chỉnh `naming.yaml`/`synonym`/`descKeywords` theo quy ước tên thật; (3) ký nghiệm thu M2 §14 #4 trên dữ liệu thật (G2). **Không dùng số fixture để tuyên bố đạt 90% trên dữ liệu thật** — fixture là proxy theo đúng chữ spec §11.3, nhưng OWNER-INBOX X-003 + M2 §16 mục 1 + E8 đều nói fixture "chỉ là xấp xỉ"; con số fixture chỉ chứng minh engine chạy đúng spec, không chứng minh đúng với quy ước tên thật.
+- **OWNER-INBOX:** thêm mục X-003/P2.7 (mục mới trong §3, xem OQ-380) — mô tả chính xác cần gì (định dạng, số lượng tối thiểu, ẩn danh, cách giao). D-003 vẫn mở từ trước (không tạo mục mới cho D-003).
+
+### Phạm vi
+
+**Làm:**
+- `namingConventionSchema` (zod, §4.3) + `DEFAULT_NAMING_CONVENTION` (cement-default, đúng ví dụ spec §4.3) + loader `loadNamingConvention(projectDir)` (thiếu file → mặc định + warn; file lỗi → exit 2) + `examples/motor-interlock/plant/naming.yaml` (bản mặc định để CLI chạy được trên ví dụ).
+- `suggest.ts` trong `@vcs/importers`: `parseTag` (bước 1) + `groupSignals` (bước 2) + `scoreModel` (bước 3) + `assignRoles` (bước 4, ghép tham lam) + `equipmentConfidence` (bước 5) + `suggest` (bước 6, orchestration) + types `Suggestion`/`SuggestResult` đúng §9.1.
+- Mở rộng `descKeywords` vi/de trong định nghĩa model (OQ-364, bảng 6 — chỉ thêm từ khóa, không đổi synonym/step; docgen không render descKeywords nên không đổi docs).
+- Precision harness: test chạy pipeline thật trên fixture → `suggest()` → so `expected.yaml`, in bảng per-role/per-model; assert (a) ≥160/177, (b) ≥48/50; hồi quy (c) 300/300 địa chỉ, (d) counts P2.6 (IO-E001 ×6, IO-E011 ×12, IO-W030 ×23).
+- Apply: `applySuggestions` — ghi `equipment.yaml` (instance mới: params mặc định model + signals map; instance đã có: cập nhật signals, giữ params) + cập nhật `equipment`/`role` trong `tags.yaml` (qua `applyCommit`/safety net P2.6) + kiểm tra sau áp dụng bằng `validatePlantConfig` (mã thực tế, xem bảng drift); idempotent (apply 2 lần → không đổi).
+- CLI `vcs suggest [dir] [--accept-confident] [--json]` + `vcs plant validate [dir]` (subcommand mới trong `plant.ts`); exit 0/1/2/3 (xem OQ-372/376).
+- Smoke 20k pipeline đầy đủ (read→validate→suggest→diff) ≤ 10 s; chốt ngưỡng §12 ở P2.7 (OQ-373).
+- Test: ≥80 test mới (tổng ~2840); gate `lint && typecheck && depcheck && test && review:cheats` + `docs:diagnostics --check` + build 3/3; không e2e (không UI — e2e ở P2.8).
+
+**Không làm (ghi lại, không chạm):**
+- Học `roleOverrides` từ lựa chọn người dùng (ghi lại ở P2.8 UI — CLI không có bước sửa tay để học; cơ chế ĐỌC overrides thì có, xem OQ-370).
+- UI wizard / Plant Designer tab Suggestions (P2.8); streaming read file > 20k (chỉ đo, trừ khi smoke đỏ — TC-3).
+- Đổi mã PL-* trong `validatePlantConfig` cho khớp spec §9.4 (drift OQ-359 — cần SCR riêng, không làm ở P2.7; xem OQ-371).
+- Đổi synonym hiện có trong model defs (chỉ THÊM descKeywords vi/de — synonym đã có quy ước OQ-301); đổi `namingConfigSchema` (template sinh tên, việc khác); đổi ngưỡng/golden hiện có.
+- Tự tạo controller khi IO-W020 (P2.6 đã warn; tạo là việc P2.8 hoặc flag CLI sau).
+- Đo acceptance trên dữ liệu thật (chặn TC-2 — chờ X-003); dùng fixture làm bằng chứng thay dữ liệu thật.
+
+### Thiết kế
+
+**Layout (mới trong `@vcs/importers` + `@vcs/schemas`, không đụng package khác ngoài CLI):**
+
+```
+packages/schemas/src/naming.ts          # + namingConventionSchema + DEFAULT_NAMING_CONVENTION (mới; giữ nguyên namingConfigSchema)
+packages/importers/src/io-list/
+  naming.ts                             # loadNamingConvention(projectDir) — đọc plant/naming.yaml, lỗi → Diagnostic/throw
+  naming.test.ts
+  suggest.ts                            # parseTag, groupSignals, scoreModel, assignRoles, equipmentConfidence, suggest
+  suggest.test.ts                       # unit 6 bước + synthetic (fallback, tie, 0-required, dup tag)
+  suggest.precision.test.ts             # harness fixture: pipeline thật → suggest → so expected.yaml, bảng per-role/per-model
+  apply.ts                              # applySuggestions — ghi equipment.yaml + cập nhật tags.yaml + validatePlantConfig
+  apply.test.ts                         # idempotence, từ chối khi lỗi, instance đã có giữ params
+packages/plant/src/models/*.ts          # + descKeywords vi/de (OQ-364, dữ liệu — không đổi step/synonym)
+apps/cli/src/commands/suggest.ts        # vcs suggest [dir] [--accept-confident] [--json]
+apps/cli/src/commands/suggest.test.ts
+apps/cli/src/commands/plant.ts          # + subcommand `validate` (vcs plant validate [dir])
+apps/cli/src/commands/index.ts          # đăng ký `suggest`
+examples/motor-interlock/plant/naming.yaml   # bản mặc định cement-default (để CLI chạy được trên ví dụ)
+```
+
+**Kiểu (đúng M2 §9.1, thêm trường truy vết):**
+
+```ts
+interface Suggestion {
+  equipmentId: string; model: string; confidence: number;   // 0..1
+  signals: { tag: string; role: string; confidence: number; reasons: string[] }[];
+  missingRequiredRoles: string[]; unusedOptionalRoles: string[];
+  status: 'confident' | 'review' | 'unmatched';              // ≥0.8 | 0.5–0.8 | <0.5 (so với eps 1e-9, OQ-361)
+  modelCandidates?: { model: string; score: number }[];       // top-2 khi chênh ≤ 0.1 (OQ-367)
+}
+interface SuggestResult {
+  suggestions: Suggestion[];
+  unassignedTags: { tag: string; reasons: string[] }[];
+  stats: { totalTags: number; assignedTags: number; confident: number; review: number; unmatched: number };
+}
+```
+
+**Thứ tự pipeline (CLI `vcs suggest` trên project; harness fixture dùng cùng hàm, khác nguồn đầu vào):**
+
+1. CLI: đọc `tags.yaml` của project (đã commit, đã dedup theo định nghĩa) → `TagDef[]` → chuyển thành `NormalizedSignal[]` (tag/kind/description/address/controller/equipment cột nếu có). Harness: fixture CSV → read → detectHeader → suggestMapping → gridToRecords → transform → `normalizeImport` → `NormalizedSignal[]` (không qua commit — đo trong bộ nhớ).
+2. `loadNamingConvention(projectDir)` (thiếu file → mặc định + warn stderr; file lỗi zod → exit 2).
+3. `suggest(signals, naming, registry)` → `SuggestResult` (thuần, tất định: không `Date.now`/`Math.random`; thứ tự sort ổn định theo tên tag).
+4. In bảng (text) hoặc JSON (`--json`); `--accept-confident` → `applySuggestions` (chỉ status confident) → kiểm tra `validatePlantConfig` → lỗi thì từ chối ghi (exit 1), warn thì ghi kèm report.
+5. Ghi `equipment.yaml` + cập nhật `tags.yaml` qua safety net `tagsFileSchema.parse` (mirror P2.6 commit — tags.yaml fail load thì từ chối ghi).
+
+**Quy tắc tính điểm (mặc định tier B — spec §9.2 không định nghĩa hết, xem OQ):**
+
+- **Bước 1 parse:** thử `tagPattern` trước → `{area, eqcode, roleToken}`; không khớp → cột `equipment` (nếu có, tách `equipmentId` từ giá trị cột — dạng `{area}_{eqcode}` hoặc nguyên chuỗi làm key); không có → tách theo `_ - .`, lấy **tiền tố chung dài nhất với các tag khác** làm `equipmentKey` (OQ-368: chỉ so trong cùng bucket token đầu tiên, không O(n²)). Ghi `reason` cho mỗi tag (pattern/equipment-column/lcp).
+- **Bước 3 model score (thô, chưa chuẩn hóa):** `+0.5` nếu tiền tố chữ của eqcode khớp `equipmentCodeToModel` — **chỉ model khớp DÀI NHẤT được +0.5** ("MV" thắng "M", OQ-369); `+0.4 × coverage` với coverage = tỷ lệ role bắt buộc có ≥ 1 tín hiệu trong nhóm đạt điểm role ≥ 0.4 cho role đó (tính bằng scoring bước 4, trước greedy — OQ-366); tín hiệu thừa: **−0.1 mỗi tín hiệu không gán được cho role nào (điểm tốt nhất < 0.4), tối đa −0.3**; signature (OQ-362): `+0.3` cho MỖI chữ ký khớp (AO+runCmd → motor_vfd; hai LS → valve_onoff; chỉ có AI → analog_sensor; chỉ có 1 DI → switch_di; posRef AO → valve_ctrl) và `−0.2` cho motor_dol khi có AO+runCmd. "Chỉ có AI/1 DI" xét trên toàn bộ tín hiệu của nhóm (kể cả thừa).
+- **Bước 4 role score:** exact synonym (token chuẩn hóa == synonym, không phân biệt hoa/thường) `+0.6`; chứa ở biên token `+0.4` (token chứa synonym ở đầu/cuối/giữa với phân cách `_ - .`, vd `RUN_CMD_1` chứa `RUN_CMD`); `roleOverrides` khớp exact → tính như exact `+0.6` cho role đó và chặn exact của role khác trên cùng token (OQ-370); descKeywords `+0.2` theo quy tắc (OQ-364); kind khớp `+0.2`, kind không khớp `−0.5`. Ghép tham lam theo điểm giảm dần, hòa điểm → tên tag asc rồi row asc; mỗi role tối đa 1 tín hiệu; tín hiệu < 0.4 cho mọi role → `unassignedTags`. Role confidence = `clamp(score, 0, 1)` (OQ-367).
+- **Bước 5 confidence thiết bị:** `0.5 × modelScoreChuẩnHóa + 0.5 × trung bình confidence role − 0.15 × số role bắt buộc thiếu`; **modelScoreChuẩnHóa = `clamp(rawModelScore, 0, 1)`** (OQ-361 — xem bảng 1: raw 0.6 → 0.6); phân loại `confident ≥ 0.8`, `review 0.5–0.8`, `unmatched < 0.5`, **so sánh với eps 1e-9** (0.5×0.6+0.5×1.0 = 0.7999999999999999 ở IEEE754 — không có eps sẽ rớt khỏi confident, xem bảng 1); **chênh model ≤ 0.1 → status review bất kể confidence** (bảng 4).
+- **Bước 6 mồ côi:** tag không thuộc nhóm nào có model → `unassignedTags` với `reasons[]` (vd "no equipment group", "no role ≥ 0.4", "invalid record (tagDef null)", "duplicate tag — role taken by row N").
+- **Coverage khi model không có role bắt buộc (silo_bin):** tỷ lệ = **1.0** (OQ-363 — không role nào thiếu).
+- **Đầu vào suggest:** chỉ record có `tagDef` non-null (record lỗi IO-E002/IO-E010 không dựng được TagDef → bỏ qua, vào `unassignedTags` với lý do mã lỗi); record có diagnostic khác (IO-E001 dup, IO-E011 overlap…) vẫn suggest bình thường (OQ-365).
+
+### Bảng tính tay
+
+**Bảng 1 — CR01_M01 (motor_dol, fixture dòng 7–16: 6 tín hiệu có role + 4 thừa TEMP/VIB/PWR/ESTOP).** Tất cả 10 tag khớp `tagPattern` → area CR01, eqcode M01.
+
+| Bước | Tính | Kết quả |
+|---|---|---|
+| 3 — model score | motor_dol: prefix `M` +0.5; required {runCmd, runFb} phủ 2/2 → +0.4; thừa 4 × −0.1, cap −0.3; signature 0 | **0.6** |
+| 3 — đối thủ | motor_vfd: prefix 0 (chỉ khớp dài nhất `M` được +0.5, `MV` không khớp `M01`); required phủ 2/4 (runCmd ✓, runFb ✓, speedRef ✗, speedFb ✗ — CUR chỉ đạt 0.2 cho speedFb) → +0.2; signature 0; thừa −0.3 | **−0.1** (chênh 0.7 → không review) |
+| 4 — RUN_CMD → runCmd | exact `RUN_CMD` +0.6; kind DO=DO +0.2; desc "Laufbefehl" chứa de `lauf` (prefix, len 4) +0.2 | **1.00** |
+| 4 — RUN_FBK → runFb | exact `RUN_FBK` +0.6; kind DI +0.2; desc "Run feedback" chứa `run`/`feedback` +0.2 | **1.00** |
+| 4 — READY → ready | exact +0.6; kind +0.2; desc "San sang" chứa vi `sẵn sàng` (strip dấu → "san sang", phrase) +0.2 | **1.00** |
+| 4 — REMOTE → remote | exact +0.6; kind +0.2; desc "Remote mode" chứa `remote` +0.2 | **1.00** |
+| 4 — OVL_OK → overloadOk | exact +0.6; kind +0.2; desc "Overload OK" chứa `overload` +0.2 | **1.00** |
+| 4 — CUR → currentFb | exact `CUR` +0.6; kind AI +0.2; desc "Dong dong co" chứa vi `dòng` (strip dấu → "dong", whole-word) +0.2 | **1.00** |
+| 4 — TEMP/VIB/PWR/ESTOP | điểm tốt nhất 0.2 (chỉ kind khớp, vd TEMP vs currentFb: kind AI +0.2, synonym/desc 0) < 0.4 | **unassigned** |
+| 5 — confidence | 0.5 × clamp(0.6) + 0.5 × 1.00 − 0.15 × 0 = **0.80** → **confident** (eps 1e-9; float thô 0.7999999999999999 < 0.8 — KHÔNG có eps sẽ thành review) | confident |
+| Kết quả | equipment đúng, 6/6 role đúng | (a) +6, (b) +1 |
+
+**Bảng 2 — CR01_MV01 (motor_vfd, 11 tín hiệu: 8 có role + 3 thừa TEMP/VIB/PWR).**
+
+| Bước | Tính | Kết quả |
+|---|---|---|
+| 3 — model score | motor_vfd: prefix `MV` +0.5 (khớp dài nhất, thắng `M`); required 4/4 → +0.4; signature AO+runCmd +0.3; thừa 3 × −0.1 = −0.3 | **0.9** |
+| 3 — đối thủ | motor_dol: prefix 0 (chỉ khớp dài nhất được +0.5); required 2/2 → +0.4; signature AO+runCmd → −0.2; thừa −0.3 | **−0.1** (chênh 1.0 → không review) |
+| 4 — 8 role | RUN_CMD "Run command" 1.00; SPEED_REF "Speed setpoint" 1.00 (exact + kind AO + `speed`/`setpoint`); RUNNING "Run feedback" 1.00; SPEED_FB "Speed feedback" 1.00; READY "Ready" 1.00; VFD_OK "VFD fault OK" 1.00 (`vfd` whole-word); REMOTE "Remote mode" 1.00; CUR "Dong dong co" 1.00 (`dòng`) | avg **1.00** |
+| 5 — confidence | 0.5 × 0.9 + 0.5 × 1.00 = **0.95** → **confident** | confident |
+| Kết quả | equipment đúng, 8/8 role đúng | (a) +8, (b) +1 |
+
+**Bảng 3 — CR01_LT01 (analog_sensor, 2 tín hiệu) + CR01_BIN01 (silo_bin, 7 tín hiệu).**
+
+| Nhóm | Bước 3 | Bước 4 | Bước 5 |
+|---|---|---|---|
+| LT01 | prefix `LT` +0.5; required {raw} phủ 1/1 → +0.4; thừa BYPASS 1 × −0.1; signature "chỉ có AI" KHÔNG kích (nhóm có AI + DI) → 0. Tổng **0.8** | RAW "Measured value": exact `RAW` +0.6, kind AI +0.2, `measure` (len 7) là prefix của "measured" +0.2 → **1.00**. BYPASS vs raw: kind DI≠AI −0.5 → unassigned | 0.5×0.8 + 0.5×1.00 = **0.90** → confident |
+| BIN01 | prefix `BIN` +0.5; required 0/0 → **mặc định 1.0** → +0.4 (OQ-363); thừa WEIGHT/TEMP/DUST 3 × −0.1 = −0.3; signature 0. Tổng **0.6** | LEVEL_RAW "Fullstand": exact +0.6, kind +0.2, de `füllstand` +0.2 → 1.00; LEVEL_HIGH "High level" 1.00; LEVEL_LOW "Low level" 1.00; LEVEL_HIGH_HIGH "High-high level" 1.00 | 0.5×0.6 + 0.5×1.00 = **0.80** → confident (eps; nếu coverage mặc định 0.0 thì 0.2 → 0.60 review — nhạy với OQ-363) |
+
+**Bảng 4 — Trường hợp tie tổng hợp (chênh ≤ 0.1 → review bất kể confidence).** Nhóm giả: `XX_M01_RUN_CMD` (DO), `XX_M01_SPEED_REF` (AO), `XX_M01_RUN_FB` (DI), naming mặc định.
+
+| Model | Tính | Điểm |
+|---|---|---|
+| motor_dol | prefix `M` +0.5; required 2/2 +0.4; signature AO+runCmd → −0.2; thừa 0 | **0.7** |
+| motor_vfd | prefix 0 (khớp dài nhất là `M` → dol); required 3/4 (runCmd ✓, speedRef ✓, runFb ✓, speedFb ✗) → +0.3; signature AO+runCmd +0.3; thừa 0 | **0.6** |
+| Kết luận | Chênh 0.7 − 0.6 = **0.1 ≤ 0.1 → status review**, cả hai model liệt kê trong `reasons` + `modelCandidates`. Gán role theo model cao nhất (dol): RUN_CMD→runCmd 1.00, RUN_FB→runFb 1.00, SPEED_REF không có role dol (điểm tốt nhất < 0.4) → unassigned. Confidence = 0.5×0.7 + 0.5×1.00 = 0.85 nhưng status vẫn **review** (quy tắc tie thắng phân loại confidence). | review |
+
+**Bảng 5 — Thiết kế đo precision trên fixture (harness, không commit).**
+
+| Chỉ tiêu §11.3 | Mẫu số | Trần đạt được (tính tay) | Ngưỡng assert trong test |
+|---|---|---|---|
+| (a) equipment + role đúng | 177 tín hiệu có role (OQ-329 tái xác nhận: 123 extra role null LOẠI khỏi mẫu số) | **175/177 = 98,9%** — 2 tín hiệu không thể đúng bằng grouping theo prefix: `CR01_MV02_REMOTE` (ground truth FCV01 posFb) và `CR01_SS01_TEST` (ground truth CR02_BC02 zeroSpeed); cột `Equipment` cũng lệch theo prefix ở cả 6 dòng lệch nên fallback (a) không cứu được | ≥ **160/177 (90,4%)** |
+| (b) model đúng | 50 thiết bị | **50/50 = 100%** (2 tín hiệu lệch không đổi model của nhóm chứa chúng) | ≥ **48/50 (96%)** |
+| (c) địa chỉ chuẩn hóa đúng | 300 | 300/300 (hồi quy P2.6) | 300/300 |
+| (d) lỗi cố ý phát hiện / 0 báo nhầm dòng sạch | counts P2.6 | IO-E001 ×6, IO-E011 ×12, IO-W030 ×23, tổng 41 (hồi quy P2.6) | đúng từng mã |
+| Per-model role-known (để debug, không assert riêng lẻ) | dol 48, vfd 32, onoff 30, ctrl 15, analog 14, switch 10, silo 12, conveyor 16 (= 177) | ctrl tối đa 14/15 (mất posFb), conveyor tối đa 15/16 (mất zeroSpeed) | in bảng, không assert |
+
+**Bảng 6 — Mở rộng `descKeywords` vi/de (OQ-364, chỉ THÊM từ khóa — bản dịch generic của nghĩa role, không đào từ fixture).**
+
+| Model / role | Thêm vi | Thêm de |
+|---|---|---|
+| runCmd | chạy, khởi động | lauf, einschalten |
+| runFb | phản hồi chạy, đang chạy | rückmeldung, läuft |
+| ready | sẵn sàng | bereit, betriebsbereit |
+| remote | từ xa, điều khiển xa | fern |
+| overloadOk | quá tải | überlast |
+| currentFb | dòng, dòng điện | strom |
+| speedRef | tốc độ đặt, đặt tốc độ | drehzahl, sollwert |
+| speedFb | tốc độ thực, phản hồi tốc độ | drehzahl, istwert |
+| vfdFaultOk | lỗi biến tần | umrichter |
+| openCmd / openLs | mở | öffnen / offen |
+| closeCmd / closedLs | đóng | schließen / geschlossen |
+| fault | lỗi | fehler, störung |
+| posRef / posFb | vị trí, đặt vị trí | stellung, sollwert / istwert |
+| raw (analog) | đo, giá trị đo | messwert |
+| di (switch) | công tắc, tiếp điểm | schalter, kontakt |
+| level* (silo) | mức, mức cao, mức thấp, mức rất cao | füllstand, hoch, niedrig |
+| zeroSpeed | dừng, đứng yên | stillstand |
+| pullCord | giật, khẩn cấp | notzug, reißleine |
+
+Quy tắc khớp desc (OQ-364): chuẩn hóa cả hai phía (lowercase + strip dấu NFKD + gom whitespace); keyword nhiều từ → chứa chuỗi (vd "san sang" trong "san sang"); keyword 1 từ → bằng đúng 1 từ trong mô tả, HOẶC (len ≥ 4) là prefix của 1 từ (vd "measure" ~ "measured", "lauf" ~ "laufbefehl"); keyword ≤ 3 ký tự chỉ khớp whole-word (vd "mo" không khớp "motor"/"remote").
+
+### Mơ hồ (phân loại)
+
+**Tier A (tự quyết, ghi lại):** layout module mới trong `@vcs/importers` (không đụng package khác ngoài schema + CLI); `Suggestion`/`SuggestResult` đúng §9.1 + trường `modelCandidates`; thứ tự pipeline CLI ở trên; `vcs suggest [dir]` theo convention các lệnh khác (positional dir, mặc định cwd).
+
+**Tier B (mặc định + ghi OQ + "Duyệt sau" trong OWNER-INBOX + tiếp tục):** OQ-361 (chuẩn hóa model score clamp [0,1] + eps 1e-9); OQ-362 (signature +0.3 mỗi chữ ký, dol −0.2 khi AO+runCmd); OQ-363 (coverage 0 required role = 1.0); OQ-364 (descKeywords vi/de + quy tắc khớp); OQ-365 (nguồn đầu vào suggest + record tagDef null + dup tag); OQ-366 (định nghĩa coverage + tín hiệu thừa); OQ-367 (role confidence clamp + tie-break greedy + modelCandidates); OQ-368 (LCP fallback có giới hạn); OQ-369 (chỉ khớp dài nhất được +0.5 prefix); OQ-370 (apply + roleOverrides chỉ đọc ở P2.7, học ở P2.8); OQ-371 (post-apply check dùng `validatePlantConfig` nguyên vẹn, mã thực tế); OQ-372 (`vcs suggest` contract); OQ-373 (chốt ngưỡng §12 ≤ 10 s ở P2.7); OQ-374 (mẫu số precision 177 + trần 98,9%); OQ-375 (`plant/naming.yaml` + mặc định khi thiếu); OQ-376 (`vcs plant validate`); OQ-377 (damper trong scoring); OQ-378 (reasons cho unassigned); OQ-379 (học roleOverrides ở P2.8, không phải P2.7 CLI); OQ-380 (giao thức đo X-003 khi dữ liệu về).
+
+**Tier C (chặn — dừng phần bị chặn, báo owner, không tự đổi):**
+- **TC-1:** precision trên fixture < ngưỡng §11.3 ((a) < 160/177 hoặc (b) < 48/50) sau khi implement xong → DỪNG, không hạ ngưỡng, không sửa `expected.yaml`, báo owner kèm bảng per-role/per-model (nguyên nhân thường là synonym/descKeyword thiếu hoặc hiểu sai thuật toán — sửa dữ liệu/thuật toán, không sửa số).
+- **TC-2:** X-003 chưa về khi tới bước nghiệm thu → DỪNG bước đo trên dữ liệu thật; P2.7 vẫn merge được với bằng chứng fixture (ghi rõ "UNVERIFIED trên dữ liệu thật" ở STATE + acceptance); không tuyên bố đạt 90% thật, không dùng fixture làm bằng chứng thay.
+- **TC-3:** smoke 20k pipeline đầy đủ > 10 s sau 3 lần tối ưu → DỪNG, đề xuất thu hẹp (vd cache scoring, giới hạn LCP) — không hạ ngưỡng §12.
+
+### Test target + gate
+
+- Test mới **≥ 80** (tổng ~2840): suggest unit (parse/group/score/assign/confidence, synthetic fallback/tie/0-required/dup) ~50; naming (schema + loader + mặc định) ~8; precision harness (fixture, bảng per-role/per-model, assert (a)/(b) + hồi quy (c)/(d)) ~10; apply (idempotence, từ chối khi lỗi, giữ params) ~10; CLI suggest + plant validate ~8; coverage `packages/importers/src/**` lines 85 (ngưỡng hiện có).
+- Gate: `lint && typecheck && depcheck && test && review:cheats` + `docs:diagnostics --check` + `build` 3/3; không e2e (không UI). Smoke 20k (read→validate→suggest→diff) ≤ 10 s, ghi phân rã thời gian theo chặng (read/validate/suggest/diff).
+- Precision harness chạy trong `vitest` (không phải script ngoài): đọc fixture thật qua pipeline P2.5/P2.6, so `expected.yaml` bằng code (không hard-code số 177/175 vào test ngoài assert ngưỡng — bảng per-role in ra console/log để đọc).
+
+### Rủi ro top-3
+
+1. **Confidence calibration (OQ-361/363):** công thức §9.2 + fixture nhiều tín hiệu thừa đẩy confidence về biên 0.80 (bảng 1/3) — sai mặc định chuẩn hóa là đổi cả confident/review trên diện rộng. Giảm bằng bảng tính tay 4 ví dụ + test ghim đúng các số đó (0.80/0.95/0.90/0.80) + eps 1e-9.
+2. **descKeywords vi/de (OQ-364):** từ khóa sai/thiếu làm role mất +0.2 nhưng KHÔNG đổi đúng/sai (vẫn ≥ 0.8 nhờ exact+kind) — rủi ro thấp cho precision, cao cho confident rate. Giảm bằng bảng 6 (bản dịch generic) + test ghim từng ví dụ (Laufbefehl/San sang/Dong dong co/Storung/Offnen Befehl).
+3. **X-003 không về (TC-2):** M2 §14 #4 không ký được trên dữ liệu thật dù P2.7 merge — giảm bằng tách rõ implement (làm được) khỏi acceptance thật (chặn), ghi UNVERIFIED thay vì tuyên bố đạt.
+
+### Commit plan (7 commit, mỗi commit gate xanh)
+
+1. `feat(schemas): naming.yaml schema + default cement-default + loader` — `namingConventionSchema` + `DEFAULT_NAMING_CONVENTION` (đúng ví dụ §4.3) trong `packages/schemas/src/naming.ts` (giữ nguyên `namingConfigSchema`); `loadNamingConvention` trong `@vcs/importers`; `examples/motor-interlock/plant/naming.yaml` (bản mặc định). OQ-375.
+2. `feat(importers): suggest bước 1–2 (parse tag + gom nhóm)` — `parseTag` (tagPattern → equipment column → LCP có giới hạn, OQ-368) + `groupSignals`; test synthetic fallback (không khớp pattern, cột equipment trống, LCP). OQ-368/369.
+3. `feat(importers): suggest bước 3–5 (model score + gán role + confidence)` — `scoreModel` + `assignRoles` (greedy) + `equipmentConfidence` + mở rộng `descKeywords` vi/de (OQ-364, bảng 6); test ghim bảng 1–4 đúng từng số (0.80/0.95/0.90/0.80 + tie review). OQ-361/362/363/364/366/367.
+4. `feat(importers): suggest bước 6 + precision harness trên fixture` — `suggest()` orchestration + `unassignedTags` + stats + test precision (bảng per-role/per-model, assert (a) ≥160/177, (b) ≥48/50, hồi quy (c)/(d)). OQ-374/378.
+5. `feat(importers+cli): apply suggestion + vcs plant validate` — `applySuggestions` (ghi equipment.yaml + cập nhật tags.yaml qua safety net + `validatePlantConfig` kiểm tra sau, mã thực tế OQ-371) + subcommand `vcs plant validate`; test idempotence + từ chối khi lỗi. OQ-370/371/376.
+6. `feat(cli): vcs suggest [--accept-confident]` — wiring CLI + in bảng/JSON + exit code + smoke 20k pipeline đầy đủ ≤ 10 s (chốt ngưỡng §12, OQ-373). OQ-372/373.
+7. `docs(m2): P2.7 kết quả + đóng OQ-361…379 (X-003 ở lại)` — chỉ docs: số test, precision thật, smoke thật, OQ đóng/mở; OQ-380 (X-003) KHÔNG đóng — chờ dữ liệu thật.
+
+### File mới/sửa
+
+- Mới: `packages/importers/src/io-list/{naming,suggest,apply}.ts` + test; `packages/importers/src/io-list/suggest.precision.test.ts`; `apps/cli/src/commands/suggest.ts` + test; `examples/motor-interlock/plant/naming.yaml`.
+- Sửa: `packages/schemas/src/naming.ts` (+ schema mới, không đụng `namingConfigSchema`); `packages/plant/src/models/*.ts` (chỉ thêm `descKeywords`); `apps/cli/src/commands/{plant,index}.ts`; `docs/STATE.md` §31; `docs/open-questions.md` (OQ-361…380); `docs/OWNER-INBOX.md` (mục X-003/P2.7 + §0).
+- Không sửa: `packages/schemas/src/tags.ts`, `packages/plant/src/engine.ts` (đặc biệt `validatePlantConfig` + mã PL-*), `packages/importers/src/io-list/{address,normalize,validate,diff,commit,report}.ts`, ngưỡng/golden hiện có, `docs/verify-owner-guide.md`.
+
+### OQ mới (OQ-361…380) + tier C còn mở
+
+- OQ-361…380: tier B, xem `open-questions.md` (đầy đủ ở dưới). OQ-380 (X-003) là tier C về acceptance, không phải tier B.
+- OWNER-INBOX: **thêm mục X-003/P2.7** (mục mới trong §3 — mô tả chính xác dữ liệu cần, xem OQ-380); D-003 vẫn mở từ trước (không tạo mục mới); không có quyết định owner nào khác cần ở P2.7 — implement không chặn.
+- Đề xuất ngoài phạm vi (ghi lại, không làm): UI wizard + tab Suggestions + học roleOverrides từ dropdown (P2.8); streaming read file > 20k nếu smoke đỏ (TC-3); SCR đổi mã PL-* cho khớp spec §9.4 (cần quyết riêng, không làm ở P2.7); tự tạo controller khi IO-W020 (P2.8 hoặc flag CLI sau).
+
+### Kết quả triển khai (điền sau khi implement — commit 6)
+
+#### Kết quả commit 1 — `feat(schemas,importers): naming.yaml schema + loader + ví dụ (§4.3)`
+- `packages/schemas/src/naming.ts`: `namingConventionSchema` (zod, `convention`/`tagPattern`/`equipmentIdTemplate`/`equipmentCodeToModel`/`roleOverrides`, mọi trường có default) + `DEFAULT_TAG_PATTERN` + `DEFAULT_EQUIPMENT_CODE_TO_MODEL` (20 mục, đúng ví dụ §4.3) + `DEFAULT_NAMING_CONVENTION = namingConventionSchema.parse({})`. `namingConfigSchema` cũ giữ nguyên, không đụng.
+- `packages/importers/src/io-list/naming.ts`: `parseNamingConvention` (YAML → zod, lỗi → `NamingConventionError`) + `loadNamingConvention` (thiếu file → mặc định + warning, `usedDefault: true`; file lỗi → throw). `examples/motor-interlock/plant/naming.yaml` = đúng mặc định (parse ra `toEqual(DEFAULT_NAMING_CONVENTION)`).
+- Test: `naming.test.ts` **12 passed** (ví dụ §4.3 đầy đủ, `{}` → mặc định, file ví dụ, tagPattern thiếu nhóm đặt tên / RegExp lỗi / template thiếu `{area}`/`{eqcode}` / key map không phải chữ hoa / YAML lỗi cú pháp → throw; loader thiếu file / có file / file lỗi; tagPattern mặc định tách đúng `CR01_MV02_REMOTE`). Typecheck `@vcs/schemas` + `@vcs/importers` xanh.
+- OQ-375: code xong, đóng ở commit 6 (theo plan).
+
+#### Kết quả commit 2 — `feat(importers): suggest bước 1–2 (parseTag + groupSignals)`
+- `packages/importers/src/io-list/suggest.ts`: `SuggestInput` + `normalizedSignalsToInputs` (errorCode khớp validateImport: tag rỗng/>128 → IO-E002, địa chỉ lỗi → IO-E010, còn lại tagDef null → IO-E003) + `tagDefsToInputs` (equipment từ TagDef, row = thứ tự) + `parseTag` (pattern → cột equipment → LCP fallback; pattern thắng khi tag khớp cả hai) + `groupSignals` (pattern/column lấy equipmentId từ parseTag; LCP: bucket theo first token, mỗi tag lấy LCP dài nhất với 2 neighbour đã sort, cắt tới separator cuối, không candidate → first token; group sort theo equipmentId, tín hiệu sort theo (tag, row)) + helper export `firstToken`/`stripEquipmentPrefix`/`truncateToSeparator`.
+- Fixture 300 (đo ở commit 2, neo trong test): **50 group = 50 thiết bị, 300/300 source pattern** (LCP không nổ trên fixture), 0 tagDef-null, 0 errorCode; map cỡ group đã chốt nguyên văn trong test.
+- Test: `suggest.test.ts` **16 passed** (parseTag 4 + helper 3 + groupSignals 5 + fixture 1 + converters 3). Lint + typecheck `@vcs/importers` xanh.
+- Lệch/quyết định tier A (ghi lại):
+  - Test đầu sai expectation (cột equipment với tag khớp pattern): implementation đúng thứ tự plan (pattern trước) — sửa test, không sửa code.
+  - `noUncheckedIndexedAccess`: test dùng `.find()` + optional chaining / `.map()`/`.flatMap()` thay cho index `[i]`; `IoRecord` import từ `./transform.js` (không export từ `./normalize.js`).
+  - Tag rỗng → group `''` (groupSignals thuần, không lọc; suggest ở commit 4 sẽ đưa vào unassigned vì tagDef null).
+
+#### Kết quả commit 3 — `feat(importers,plant): suggest bước 3–5 (scoreModel + assignRoles + confidence) + descKeywords vi/de`
+- `suggest.ts`: `scoreRole` (exact +0.6 / biên +0.4 / descKeywords +0.2 theo OQ-364 / kind +0.2/−0.5; roleOverrides exact +0.6 cho role đó và chặn exact role khác — OQ-370) + `scoreModel` (prefix dài nhất toàn cục +0.5 — OQ-369; coverage 0.4×, 0 required → 1.0 — OQ-363/366; thừa −0.1, cap −0.3; chữ ký +0.3 mỗi cái, dol −0.2 khi AO+runCmd — OQ-362; posRef AO cho cả valve_ctrl và damper — OQ-377) + `assignRoles` (greedy ≥ 0.4, hòa điểm → tag asc, row asc, role asc tie-break cuối) + `equipmentConfidence` (0.5×clamp(raw)+0.5×avg−0.15×thiếu, clamp [0,1]) + `normalizeDescText`/`descKeywordMatches` (lowercase + NFKD + gom whitespace) + `SUGGEST_EPS = 1e-9`.
+- `packages/plant/src/models/*.ts` (8 file, chỉ 32 dòng descKeywords): mở rộng vi/de theo Bảng 6 (damper hưởng qua derive từ valve_ctrl); synonym không đổi (diff kiểm: 0 dòng ngoài descKeywords).
+- Test: `suggest.test.ts` **33 passed** (16 cũ + 17 mới: desc 4 + scoreRole 4 + scoreModel 6 + assign/conf 2 + descKeywords 1). Bảng 1–3 ghim đúng từng số trên dữ liệu fixture thật (M01 dol 0.6/vfd −0.1; MV01 vfd 0.9/dol −0.1; LT01 analog 0.8; BIN01 silo 0.6; M01 gán 6, thừa 5 kể cả dup row 81; confidence 0.80/0.95/0.65-missing-1). Lint + typecheck `@vcs/importers`/`@vcs/plant` xanh; plant models 109/109.
+- Lệch/quyết định tier A (ghi lại):
+  - **Hiệu đính Bảng 4 §31 (sai số tay của plan, KHÔNG đổi quy tắc):** Bảng tính dol 0.7 (thừa 0) — sai: SPEED_REF (AO) không đạt ≥ 0.4 cho role nào của dol (kind −0.5 khắp nơi) nên là thừa −0.1 theo đúng định nghĩa OQ-366 → dol **0.6**, vfd 0.6, chênh 0.0 → vẫn **review** (kết luận không đổi, tie còn chặt hơn). Test ghim 0.6/0.6. Bảng 4 trong plan giữ nguyên chữ, hiệu đính ghi ở đây.
+  - Bảng 4 viết tag `XX_M01_*` — `XX` không khớp area `[A-Z]{2}\d{2}` của pattern mặc định (rớt LCP, tách 2 nhóm) — test dùng `CR99_M01_*` để giữ đúng 1 nhóm; eqcode `M01` nên điểm không đổi.
+  - **Số float plan "0.5×0.6+0.5×1.0 = 0.7999999999999999" không tái hiện** với thứ tự phép tính của implementation (điểm thô 0.5+0.4−0.3 = 0.6000000000000001 → confidence đúng 0.8; literal cũng ra đúng 0.8 — đã kiểm bằng node). Giá trị vẫn nằm ngay biên làm tròn nên **eps 1e-9 giữ nguyên** (đúng tinh thần OQ-361); test ghim tính chất biên (|raw−0.6| < eps, conf+eps ≥ 0.8) thay vì literal sai.
+  - `normalizeDescText` gộp thêm `đ`→`d` (NFKD không phân rã `đ`): không có bước này, từ khóa vi chứa `đ` (đặt, đóng, điều khiển, đo, dừng) không bao giờ khớp mô tả ASCII trong fixture (`Dat toc do`, `Dung khan cap`) — chỉ ảnh hưởng +0.2 desc, không đổi gán.
+  - posRef: Bảng 6 gộp "posRef / posFb: vị trí, đặt vị trí" — tách theo nghĩa: posRef + `đặt vị trí`/`sollwert`, posFb + `phản hồi vị trí`/`istwert` (cả hai đều + `vị trí`/`stellung`).
+  - Test đầu sai 3 chỗ (truyền array `groupSignals()` thay vì 1 group vào `signalOf`) — sửa test, không sửa code.
+- OQ-361/362/363/364/366/367/369/370/377: code xong, đóng ở commit 6 (theo plan).
+
+#### Kết quả commit 4 — `feat(importers): suggest() + precision harness trên fixture`
+- `suggest.ts`: `scoreRole` refactor về helper chung + `scoreRoleDetails` (điểm + reasons: `exact synonym X` / `role override TOKEN → role` / `boundary synonym X` / `description keyword X` / `kind DI matches` / `kind AI ≠ DI`; hành vi không đổi — 33 test cũ vẫn xanh) + `suggest(inputs, convention, registry)` — bước 6 (§9.1): input tagDef null → unassignedTags (`invalid record (tagDef null)` + `: IO-Exxx` khi có errorCode — OQ-365); mỗi group: scoreModel → assignRoles → equipmentConfidence → status (tie chênh ≤ 0.1+eps → review bất kể confidence — OQ-367; còn lại confident ≥ 0.8−eps, review ≥ 0.5−eps, unmatched < 0.5); `modelCandidates` top-2 chỉ khi tie; lý do mồ côi theo OQ-378 (`no role ≥ 0.4`; `duplicate tag — role taken by row N` chỉ khi điểm tốt nhất ≥ 0.4 và role bị lấy bởi record cùng tag; còn lại `role R taken by TAG (row N)`); stats {totalTags, assignedTags, confident, review, unmatched}; suggestions sort theo equipmentId, unassignedTags sort theo (tag, row).
+- Thêm tier A: `SuggestedSignal` có thêm field trace `row: number` (cần để phân biệt tag trùng khi matching/apply; §9.1 cho phép thêm field trace).
+- `suggest.precision.test.ts` (mới): pipeline thật (CSV → normalize → suggest) so với `fixtures/expected.yaml`; assert (a) ≥160/177, (b) ≥48/50, (c) 300/300 địa chỉ, (d) counts P2.6 (errors 18, warnings 23, IO-E001 ×6, IO-E011 ×12, IO-W030 ×23, tổng 41); in bảng per-model/per-role + misses qua `process.stdout.write` (không `console.*` — no-console cấm ở package, `eslint-disable` bị `review:cheats` cấm); header ghi rõ số fixture là PROXY, không chứng minh 90% thật (X-003/OQ-380/TC-2).
+- **Kết quả đo (lần chạy đầu, 2026-11-26 ~14:12 +07): (a) 175/177 — đúng trần tính tay của plan; (b) 50/50; (c) 300/300; (d) khớp P2.6.** Per-model: analog_sensor 14/14, conveyor_simple 15/16, motor_dol 48/48, motor_vfd 32/32, silo_bin 12/12, switch_di 10/10, valve_ctrl 14/15, valve_onoff 30/30 (khớp Bảng 5: ctrl mất posFb, conveyor mất zeroSpeed). Status: confident=36, review=14, unmatched=0, assigned=176/300. 2 miss (a) đúng 2 tín hiệu plan đã tiên đoán không đạt được bằng grouping prefix: `CR01_MV02_REMOTE@91` (gt CR01_FCV01/posFb) và `CR01_SS01_TEST@296` (gt CR02_BC02/zeroSpeed) — cả hai đều unassigned, không gán sai. 14 review đều là confidence 0.70–0.79 (không phải tie — không có modelCandidates): nhóm switch đơn có tín hiệu thừa + desc không khớp (di 0.8 thay vì 1.0), M04 0.78, BC01/BC02 0.79/0.76, FCV01 0.75 (thiếu posFb).
+- Test: `suggest.test.ts` **40 passed** (33 cũ + 7 mới suggest()) + harness **1 passed** = **41 passed**. Lint + typecheck `@vcs/importers` xanh.
+- Lệch/quyết định tier A (ghi lại):
+  - Harness ban đầu import `zod` — `@vcs/importers` không có dependency zod trực tiếp (chỉ `@vcs/schemas` có) → "Cannot find package 'zod'". Sửa bằng `parseExpected()` thủ công (plain TS, không thêm dependency) thay vì thêm zod vào importers.
+  - `mkInput` test helper mặc định `tagDef: null` → suggest() lọc hết sang unassigned (đúng OQ-365) — sửa helper thành TagDef tối thiểu hợp lệ, không sửa code.
+  - 2 expectation test đầu sai: (1) tie test kỳ vọng conf 0.85 theo Bảng 4 cũ — với desc rỗng role chỉ 0.8 → conf 0.7; đổi sang desc thật (`Run command`/`Run feedback`) để conf = 0.8 (đủ confident theo số) và tie vẫn ép review — chứng minh đúng quy tắc OQ-367. (2) Nhóm TEMP đơn kỳ vọng `unmatched` — thực tế dol 0.4 vs silo_bin 0.3 chênh đúng 0.1 → tie ép review dù confidence 0 (OQ-367 không trừ nhóm rỗng; quy tắc đọc theo chữ). Test ghim hành vi này; nếu chủ sản phẩm muốn nhóm rỗng → unmatched thì là thay đổi quy tắc 1 dòng.
+  - Harness in bảng: plan viết `console.log` nhưng AGENTS.md §5 + `review:cheats` cấm `eslint-disable` và no-console là error ở package → in qua `process.stdout.write` (cách CLI/e2e vẫn dùng), đầu ra giống hệt.
+- OQ-365/367/378: code xong, đóng ở commit 6 (theo plan).
+
+#### Kết quả commit 5 — `feat(importers+cli): apply suggestion + vcs plant validate`
+- `packages/importers/src/io-list/apply.ts`: `buildApplySuggestions(oldTags, oldEquipment, suggestions, opts)` — hàm thuần, không ghi file, không đột biến đầu vào. Instance mới: params = `model.defaultParams` (spread) + signals map (thứ tự theo model roles) + controller lấy từ tag đầu tiên (sort theo tên); instance đã có: cập nhật signals (bỏ entry cũ dùng tag nay gán sang role khác để tránh 1 tag 2 role; role cũ không đụng thì giữ — không xóa gán tay), GIỮ params/model/source/sources/controller (OQ-370); model khác suggestion → giữ model cũ, validate sau áp dụng từ chối nếu role không khớp (lộ ra); tag không có trong tags.yaml → lỗi TAG-E003 + bỏ tín hiệu đó; suggestion 0 signal → skip (không tạo instance rỗng); model không tồn tại → skip + PL-E001. Tags: set equipment/role cho tín hiệu được áp dụng, sort bằng `compareTagDefs`; equipment sort theo id. Kiểm tra sau áp dụng: `validatePlantConfig` nguyên vẹn + `safetyNetCheck` + `equipmentFileSchema.safeParse` (OQ-371); diagnostics đã sort; có error → CLI từ chối ghi. `serializeEquipment` = YAML mảng top-level (như ví dụ P2.4). Tên hàm là `buildApplySuggestions` (pure builder; plan gọi `applySuggestions` — file ghi ở biên CLI, commit 6).
+- `apps/cli/src/commands/plant.ts`: `vcs plant validate [dir] [--json]` (OQ-376) + helper export `buildPlantConfig(model)` (dùng lại ở commit 6 cho `vcs suggest`): stepMs/plcScanMs từ config.simulation, seed từ config gốc; exit 0 ok (warning vẫn 0, in OK kèm diagnostics), 2 có error/không project/không plant, 3 sai tham số; `--json` in `{name, valid, equipment, tags, diagnostics}`. Đăng ký trong `index.ts` (subcommand `plant validate`, trước `plant run`).
+- Test: `apply.test.ts` **14 passed** (mới: params mặc định, giữ params khi merge, tag đổi role, model khác → giữ + từ chối, idempotence, skip model lạ/0 signal, TAG-E003, không đột biến, equipment lạ giữ nguyên, serialize round-trip) + `plant.test.ts` **20 passed** (14 cũ + 6 mới validate: motor-interlock exit 0 + OK + PL-W001, --json, thiếu dir → 3, thư mục không có → 3, hello-tags không plant → 2, model lạ → 2 + PL-E001). Lint + typecheck `@vcs/importers`/`@vcs/cli` xanh.
+- Lệch/quyết định tier A + phát hiện (ghi lại):
+  - **PL-E012 (phát hiện mới, engine thật):** role AI/AO (dataType ≠ Real) cần dải đo — params engMin/engMax, scaling trong tag, hoặc unit '%'. Test M01 đầu tiên đỏ vì tag CUR không có scaling → PL-E012; sửa test setup (thêm scaling 0–27648/0–10 A, đúng thực tế project) + thêm test ghim PL-E012. Hệ quả: `vcs suggest --accept-confident` trên project có tag AI không scaling sẽ bị từ chối với PL-E012 — đúng hành vi "lộ ra, không im lặng" (người dùng bổ sung scaling/engMin-engMax rồi chạy lại); apply KHÔNG tự bịa dải đo.
+  - **Params bắt buộc không có trong defaultParams (OQ-284/287):** instance MỚI analog_sensor (thiếu engMin/engMax/unit) và switch_di (thiếu kind) bị validate từ chối PL-E001 — hành vi theo đúng plan (params mặc định + từ chối khi lỗi), đã ghim bằng test. Hệ quả tương tự PL-E012: accept-confident từ chối cả project có sensor/switch mới cho tới khi params được điền (đề xuất follow-up: điền engMin/engMax/unit từ scaling của tag, hoặc cờ CLI nhập params — cần quyết, không làm ở P2.7).
+  - `plant validate` in OK: lúc đầu chỉ in OK khi diagnostics rỗng → ví dụ motor-interlock (3 PL-W001) không có dòng tổng kết; sửa thành in OK khi không có error (warning vẫn 0) — đúng ngữ nghĩa exit code.
+  - `buildPlantConfig`: `plcScanMs` sau transform luôn là number (mặc định = stepMs, project.ts:59) — bỏ conditional spread (linter `no-unnecessary-condition`).
+- OQ-370/371/376: code xong, đóng ở commit 6 (theo plan).
+
+#### Kết quả commit 6 — `feat(cli): vcs suggest [--accept-confident] + smoke 20k (chốt §12)`
+- `apps/cli/src/commands/suggest.ts`: `vcs suggest [dir] [--accept-confident] [--json]` (OQ-372) — dir mặc định cwd; đọc `tags.yaml` + `plant/naming.yaml` (thiếu → mặc định + warn stderr, lỗi → exit 2); `tagDefsToInputs` → `suggest()` → in bảng text (equipment/model/conf/status/signals + ứng viên tie + role thiếu + unassigned) hoặc `--json` (SuggestResult, kèm `apply` khi accept); dry-run KHÔNG ghi file; `--accept-confident` chỉ áp dụng status confident qua `buildApplySuggestions` (stepMs/seed/plcScanMs từ project) → lỗi validate → in diagnostics + từ chối ghi, exit 1; ok → ghi `tags.yaml` + `plant/equipment.yaml`, in `apply: N thiết bị (...), ghi ...`. Exit 0/1/2/3 đúng OQ-372. Đăng ký trong `index.ts`.
+- `apps/cli/src/commands/suggest.test.ts` **9 passed**: dry-run motor-interlock exit 0 + bảng (ghi file byte-identical), --json parse được, thư mục không có → 3, accept trên motor-interlock 0 confident → không ghi, accept M01 confident → ghi equipment.yaml + tags.yaml + chạy lại idempotent, accept analog_sensor thiếu params → exit 1 + PL-E001 + không ghi file, naming.yaml lỗi → 2, project hỏng → 2.
+- `packages/importers/src/io-list/suggest.smoke.test.ts` (mới): smoke 20k pipeline đầy đủ read(CSV)→mapping→normalize→validate→suggest→diff trên file sinh `signalCount: 20000`, in phân rã từng chặng, assert tổng < 10000 ms. **Kết quả (2 lần chạy): tổng 2.942 ms / 3.061 ms** — read 77, mapping 26–34, normalize 66–80, validate 207–220, suggest 2.380–2.435, diff 149–172; signals 20000, suggestions 4210, assigned 20000/20000, diff added 20000. Ngưỡng §12 (M2 §12: XLSX 20k → ≤ 10 s) đã có sẵn trong spec — P2.7 "chốt" bằng đo: pipeline XLSX đo riêng 1 lần (script tạm, readXlsxFile): **tổng 3.962 ms** (read 1.062, mapping 73, normalize 94, validate 147, suggest 2.451, diff 135) — đạt cả đúng chữ XLSX.
+- **TC-3 nổ rồi xử lý xong (smoke đỏ → tối ưu, KHÔNG hạ ngưỡng):** lần đo đầu tổng **11.456 ms / 10.411 ms** (vượt 10 s), chặng nóng là `suggest()` 9.859 ms (95%). `node --cpu-prof` chứng minh: `normalizeDescText` **45,9%** CPU — mô tả được chuẩn hóa lại cho mỗi từ khóa × mỗi role × mỗi model (1 tín hiệu chấm ~36 lần). Tối ưu trong `suggest.ts` (chỉ bớt tính thừa, không đổi điểm số): mô tả chuẩn hóa 1 lần/tín hiệu/nhóm (`prepareGroup`, dùng chung cho cả 9 model ở scoreModel + assignRoles); từ khóa chuẩn hóa 1 lần/RoleDef (WeakMap memoize thuần); `assignRoles` tính reasons cùng lúc với điểm, `suggest()` dùng lại thay vì tính lại. **Kết quả: suggest 9.859 → 2.380 ms (4,1×), tổng 10.411 → 2.942 ms.** Precision harness đo lại sau tối ưu: vẫn **(a) 175/177, (b) 50/50, (c) 300/300, (d) khớp P2.6** — tối ưu không đổi hành vi.
+- Lệch/quyết định tier A + phát hiện (ghi lại):
+  - **OQ-381 (mới, tier B, MỞ): synonym gap `FB` trần.** `RUN_FB` (ví dụ motor-interlock dùng RUN_FB, không phải RUN_FBK) → roleToken `FB` không có trong synonyms runFb → chỉ 0.2 (kind) → nhóm RUN gợi ý silo_bin thay vì motor_dol, 0 tag gán. Dry-run `vcs suggest` trên motor-interlock: **8 tags → 7 thiết bị (0 confident, 6 review, 1 unmatched), 0 tags gán** — đúng theo spec hiện hành (synonym là nguồn duy nhất, OQ-301); test ghim đúng hành vi này (đã sửa 2 expectation đầu sai: kỳ vọng RUN → motor_dol). KHÔNG đổi synonym ở P2.7 (plan cấm); OQ-381 ghi trong open-questions.md + unit test ghim `scoreRole(runFb, FB) = 0.2`. START/STOP dính tiền tố `ST` → analog_sensor là quy tắc prefix dài nhất OQ-369 trên từ tự do (không phải lỗi).
+  - Smoke test import `scripts/gen-io-fixture.js` bằng đường dẫn tương đối (`../../../../scripts/…`) — depcheck exclude file `.test.ts` nên không vi phạm đồ thị package.
+  - Từ chối apply (exit 1): chỉ in diagnostics + dòng từ chối, không in bảng suggest (tránh gây hiểu lầm là đã áp dụng).
+- OQ-372/373: code xong, đóng ở commit 7 (docs, theo plan). OQ-381 mới, giữ MỞ.
+
+#### Kết quả commit 7 — `docs(m2): P2.7 kết quả + đóng OQ-361…379 (X-003 chọn B, acceptance thật UNVERIFIED)`
+
+**X-003 QUYẾT ĐỊNH B (2026-11-26 21:55, owner):** chưa có file I/O thật lúc này — hoãn đo acceptance. P2.7 merge với bằng chứng fixture; acceptance thật ghi **UNVERIFIED** tới khi có dữ liệu, M2 ký sau. Vì B, "commit acceptance" (TC-2) chỉ còn là ghi nhận hoãn đo (commit này) — **KHÔNG đo/tuyên bố acceptance 90% trên dữ liệu thật, KHÔNG hiệu chỉnh naming.yaml/synonym theo dữ liệu thật** (không có dữ liệu để hiệu chỉnh). OQ-380 giữ MỞ (dữ liệu thật vẫn là dependency tới khi có file hoặc M2 ký). OWNER-INBOX mục X-003/P2.7 đã tick B + ngày quyết định.
+
+**Gate cuối (cây live, HEAD `cd52c2d`, 2026-11-26 ~22:05 +07) — XANH toàn bộ:**
+- `pnpm lint` — EXIT 0
+- `pnpm typecheck` — EXIT 0
+- `pnpm depcheck` — EXIT 0 (`✔ no dependency violations found (179 modules, 414 dependencies cruised)`)
+- `pnpm test` — EXIT 0: **Test Files 124 passed (124); Tests 2845 passed (2845)**; coverage importers lines **97,21%** (1359/1398; ngưỡng 85); toàn repo lines 89,31%
+- `pnpm review:cheats` — EXIT 0
+- `pnpm docs:diagnostics --check` — EXIT 0
+- `pnpm build` — EXIT 0 (Tasks: 3 successful, 3 total)
+- **Test mới P2.7: 84** (naming 12 + suggest.test.ts 41 + precision harness 1 + apply.test.ts 14 + plant.test.ts +6 + CLI suggest.test.ts 9 + smoke 1) — đạt target plan ≥ 80. Tổng 2761 → **2845**.
+
+**Precision fixture (PROXY — không chứng minh 90% thật, xem OQ-380):** harness `suggest.precision.test.ts` trên fixture 300: **(a) 175/177** equipment+role (ngưỡng ≥ 160, đúng trần tính tay 175), **(b) 50/50** model (ngưỡng ≥ 48), **(c) 300/300** địa chỉ, **(d) counts khớp P2.6** (errors 18, warnings 23, IO-E001 ×6, IO-E011 ×12, IO-W030 ×23). Status: confident 36, review 14, unmatched 0, assigned 176/300. 2 miss đúng như dự đoán (không gán sai): `CR01_MV02_REMOTE@91`, `CR01_SS01_TEST@296`.
+
+**Smoke 20k (§12, OQ-373) — chốt:** CSV pipeline đầy đủ: wall standalone **2.942/3.061 ms**; XLSX đo riêng **3.962 ms** — đều ≤ 10 s. **Fix sau commit 6 (`cd52c2d`):** khẳng định smoke chuyển từ wall-clock sang **CPU time** (`process.cpuUsage`) — wall-clock dưới suite song song đo cả thời gian chờ CPU (suggest 2.380 ms standalone → 14.613 ms trong suite, ×6, làm test đỏ giả trên VM 1,5 CPU); pipeline đơn luồng nên CPU ≈ wall trên máy yên (standalone: wall 4.475 ms, CPU 4.568 ms). **Ngưỡng §12 vẫn 10 s, không hạ.** Trong gate cuối: **TỔNG CPU 7.331 ms** (wall trong suite 15.9 s do tải song song — chỉ tham khảo), signals 20000, suggestions 4210, assigned 20000/20000.
+
+**Gate đỏ giả gặp trong quá trình chạy gate (nguyên nhân gốc, không sửa kỳ vọng):**
+- Smoke wall-clock đỏ 2 lần chạy gate đầu (17.905 ms trong suite) → fix `cd52c2d` trên (CPU time); gate cuối xanh.
+- `sim-service.test.ts` 8 ms-slice (`expected 55 to be greater than 100`) đỏ 1/4 lần chạy gate đầy đủ — flake đã biết họ OQ-055 dưới tải VM; **không sửa kỳ vọng** (quyết định owner giữ ngưỡng); test này xanh ở gate cuối và khi chạy riêng.
+- `tags.test.ts` (heap < 1 MB) đỏ khi chạy `vitest` trực tiếp — lỗi cách gọi của implementer (thiếu `NODE_OPTIONS=--expose-gc` mà script `test` có); chạy qua `pnpm run test` thì xanh.
+
+**OQ:** đóng 361…379 (19 mục, đã áp dụng mặc định commit 1–6) + 372/373 (code xong commit 6). **MỞ:** OQ-380 (X-003, tier C — B đã chọn, vẫn mở chờ dữ liệu thật hoặc M2 ký), OQ-381 (tier B — synonym gap `FB` trần, xem commit 6).
+
+**Lệch so với plan:**
+- Smoke khẳng định trên CPU time thay wall-clock (ngưỡng 10 s không đổi) — xem trên.
+- Thêm 1 commit fix `cd52c2d` giữa commit 6 và commit 7 (smoke CPU time).
+- Phạm vi commit 7 đổi theo quyết định B của owner: làm luôn commit docs cuối ghi B/UNVERIFIED thay vì dừng trước commit acceptance như brief ban đầu (với B, acceptance commit chỉ còn là ghi nhận hoãn đo).
+- Không lệch khác: Bảng 4 (dol 0.6 không phải 0.7), float 0.8, `đ`→`d`, tách posRef/posFb đã ghi ở commit 3; PL-E012/PL-E001, tie-review đã ghi ở commit 5/4.
+
+**Điểm cần parent kiểm (trước PR):**
+- OQ-381: có thêm `FB` vào synonyms role *Fb không (đổi dữ liệu theo quy ước OQ-301 — cần quyết định, không làm trong P2.7).
+- `--accept-confident` từ chối khi instance mới analog_sensor/switch_di thiếu params (PL-E001, OQ-284/287) và khi role AI/AO thiếu range (PL-E012) — đề xuất follow-up (điền engMin/engMax/unit từ tag scaling, hoặc cờ params CLI) cần quyết định.
+- Tie rule (OQ-367) cũng ép review cho nhóm không gán được role nào (confidence 0 → review, không phải unmatched) — đọc literal, test đã ghim.
+- X-003/B đã ghi vào OWNER-INBOX + OQ-380 + STATE (commit 7 này); không còn gì chặn merge P2.7.
+
+## §32 — P2.8 — UI: import wizard, Tag Manager, Plant Designer, Simulation inspector (PLAN)
+
+> **Prompt (M2 §13, ngày 13–14):** "UI: theo mục 10; bảng ảo hóa; Playwright e2e cho luồng *import → duyệt suggestion → run → bật fault → thấy PLC báo lỗi*."
+>
+> **Hiệu đính số mục (ghi lại để implementer khỏi đọc nhầm):** UI spec nằm ở **M2 §10** (không phải §13 — §13 là bảng kế hoạch ngày, trong đó ngày 13–14 là UI). Mọi trích "§10" dưới đây là đúng spec.
+>
+> **Branch:** `m2/p2.8-ui` (tách từ `691c9d0`, tip nhánh P2.7 = `develop` trên GitHub sau merge PR #38).
+> **Trạng thái:** ☑ plan → ☑ implement → ☑ gate → ☐ PR → ☐ merge (implement + gate xong local 2026-11-26, chờ parent gate độc lập + PR).
+> **Phạm vi:** M2 §10 (4 mục: import wizard, I/O & Tag Manager, Plant Designer, Simulation view) + AMENDMENTS B9 (`GET /api/project` thêm `equipment`) + OQ-381 (quyết `FB` — xem dưới) + follow-up P2.7 (accept-confident bị từ chối khi thiếu params/range — OQ-392). Nghiệm thu: M2 §14 #8 (luồng trọn vẹn qua UI, e2e xanh) + #3 (demo A–D qua UI, inspector mới thay PlantFaultPanel tối thiểu P2.4).
+> **Prompt:** M2 §13 ngày 13–14 (trích ở trên).
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- M2 §10 (4 mục UI + CLI), §9.3 (duyệt + áp dụng + học roleOverrides: "hỏi trước khi ghi"), §11.4 (demo A–D qua UI), §12 (UI bảng 20 000 dòng cuộn mượt virtualized; import ≤ 10 s), §14 #3/#8, §15 (mặc định), §4.2 (equipment.yaml), §8.8 (diff/commit), §9.4 (mã PL-* hiển thị sau áp dụng).
+- AMENDMENTS B9 (`GET /api/project` thêm `equipment: [{id, model, roles}]` — P2.8/P4.7), A10/E6 (server Node, không Worker), A19 (ô non-free + nút "Ghi thử"), A21/A22 (không liên quan UI).
+- STATE §31 (P2.7 để lại: `suggest()` + `buildApplySuggestions` + `validatePlantConfig` là hàm thuần, export từ `@vcs/importers`; CLI `vcs suggest`/`vcs plant validate`; OQ-381 `FB` trần; OQ-370/379 học roleOverrides ở P2.8; OQ-308 chân UI tối thiểu P2.4 đã đóng — PlantFaultPanel + WS `plant.fault.*` + `GET /api/plant` + `GET /api/sim/hash`).
+- Code thật (đọc, không suy đoán):
+  - `apps/web`: App có 2 view `tags`/`plc`; TagTable đã ảo hóa bằng `@tanstack/react-virtual` 3.14.26 (có sẵn); PlantFaultPanel poll `GET /api/plant` 1 s + WS `plant.fault.inject/clear/preset`; store Zustand, defs WS **KHÔNG có** `equipment`/`role`; i18n vi/en 80 key, khóa thiếu → `t()` trả chính key; **không có** @testing-library/jsdom trong repo (web test hiện chỉ logic thuần: store/ws-client/format — xem OQ-393).
+  - `apps/server`: routes.ts có `GET /api/project` (**không** equipment), `GET /api/plant` (chỉ equipment/faults/observables/faultDefs/presets — **không** signals/params/role values/events), `GET /api/sim/hash`; ws.ts có `plant.fault.*`; **KHÔNG có** endpoint import/upload/suggest/tags; **KHÔNG có** reload/restart (server load project 1 lần lúc khởi động — xem OQ-384); **KHÔNG dep** `@vcs/importers`, **KHÔNG** multipart (xem OQ-383).
+  - `packages/plant`: mọi model có `paramsSchema: ZodType` + `defaultParams` (registry.ts:115–116) — form tham số sinh được từ zod; engine có `setManual`/`setSource` (engine.ts:838/858) + EventLog `entries()` (engine.ts:968); `packages/schemas/src/protocol.ts` defs `tags.snapshot`: name/type/area/address/controller/description/owner/writable — **không** equipment/role.
+  - Skill UI (`docs/skills/SKILL-ui-pwa-hmi.md` §3/§4/§5/§8): ảo hóa bảng lớn; form sinh từ zod, i18n `t('key')`, không chuỗi cứng; lỗi qua Diagnostic; a11y (không chỉ dựa vào màu; lệnh nguy hiểm có xác nhận; chạm ≥ 44 px); diagnostic click → nhảy tới dòng nguồn; tiến trình dài có thanh tiến độ + hủy; kết quả lọc/xuất CSV.
+- OQ mở liên quan: OQ-381 (tier B, `FB`); OQ-301/302/303, OQ-320…325 (tier B, không chạm UI — ghi nhận, không làm ở P2.8); OQ-380 (tier C, X-003 — không chạm P2.8, vẫn mở).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. P2.8 đưa 4 mục §10 lên UI: wizard import 5 bước (server chạy pipeline P2.5/P2.6 qua session), Tag Manager (bảng ảo hóa 20k + sửa equipment/role), Plant Designer (Suggestions/Equipment/Unassigned), Simulation inspector + Event log (mở rộng PlantFaultPanel tối thiểu P2.4).
+2. Mọi tính toán nặng ở server (Node): upload base64 → session trong bộ nhớ → mapping/validate/diff/commit + suggest/apply tái dùng đúng hàm thuần P2.5–P2.7; web chỉ render + gửi thao tác.
+3. Commit ghi file (tags.yaml/equipment.yaml/profile) — server KHÔNG hot reload: sim đang chạy giữ tags cũ; UI báo cần khởi động lại server (mặc định OQ-384); e2e khởi động lại process server giữa commit và run.
+4. Form tham số sinh từ zod: server serialize `paramsSchema` mỗi model thành mô tả field (`GET /api/plant/models`); web không import `@vcs/plant` (đồ thị phụ thuộc cấm).
+5. Inspector đọc giá trị role raw/eng do server tính bằng adapter (`GET /api/plant` mở rộng); manual/source qua WS mới `plant.manual.set`/`plant.source.set` (additive, PROTOCOL_VERSION 1).
+6. Học roleOverrides: sửa role bằng dropdown → hỏi trước khi ghi vào `plant/naming.yaml` (§9.3, OQ-379) — không ghi im lặng.
+7. Nghiệm thu §14 #8 bằng 1 e2e Playwright duy nhất đi trọn luồng trên fixture 300 + motor-interlock; assert parity NGỮ NGHĨA, không assert hash UI == CLI (bài học P2.4: flush grouping khác nhau).
+8. OQ-381 (`FB` trần) quyết ở P2.8: thêm `FB` vào synonyms runFb (chỉ runFb) vì Suggestions tab trên motor-interlock đang gợi ý sai model; đo lại harness (không đổi) + CLI motor-interlock (đổi, có lý do).
+
+### Phạm vi
+
+**Làm:**
+- Server API mới (xem Thiết kế): import session (upload → sheet → header/preview → mapping → validate → diff → commit), suggest/apply, tags (đọc/ghi file), plant models, `GET /api/project` += equipment (B9), `GET /api/plant` mở rộng (signals, role values raw/eng, events), WS `plant.manual.set`/`plant.source.set`.
+- Web: ImportWizard (5 bước đúng §10.1, có "sửa nhanh" IO-W002 ở bước 4); Tag Manager (§10.2: ảo hóa 20k, lọc, sửa ô equipment/role, nhóm theo thiết bị, xuất CSV) + Watch hiểu tag plant (cột equipment/role) + sửa cosmetic Ghi/Force chật ở 1280 px (ghi chú M1 probe, xem OQ-395); Plant Designer (§10.3: 3 tab Suggestions/Equipment/Unassigned, "Accept all confident", dropdown model/role, panel chi tiết reasons, form params sinh từ zod, học roleOverrides có hỏi trước); Simulation view (§10.4: Equipment inspector + Event log, mở rộng PlantFaultPanel; nút bật/tắt fault, đặt manual/source).
+- OQ-381: thêm `FB` vào synonyms runFb (motor_dol + motor_vfd) + đo lại harness + CLI motor-interlock + cập nhật test đã ghim hành vi cũ (có lý do rõ ràng, xem Bảng tính tay).
+- OQ-392: accept-confident/apply bị từ chối khi thiếu params/range — UI hiện diagnostics + hướng sửa; auto-fill engMin/engMax/unit từ scaling của tag khi có (không bịa khi tag không có scaling — khi đó chặn + form điền tay).
+- i18n: mọi chuỗi mới qua `vi.ts`/`en.ts` (§10.5); e2e Playwright luồng trọn vẹn (§14 #8) + hồi quy plant-closedloop + perf-scroll mở rộng cho Tag Manager 20k.
+
+**Không làm (ghi lại, không chạm):**
+- Reload/hot-reload project trên server đang chạy (mặc định OQ-384: khởi động lại server; reload endpoint là follow-up riêng nếu owner chọn B — không làm ở P2.8).
+- Đổi synonym ngoài `FB`→runFb (OQ-301 vẫn mở; synonym các role khác giữ nguyên); đổi mã PL-* (drift OQ-359/371 — cần SCR riêng); đổi ngưỡng/golden hiện có (trừ test ghim hành vi OQ-381, có lý do).
+- HMI/SVG designer (M4), OPC UA/Modbus (M4), test DSL (M3), 3D, C&E matrix (M3).
+- Đổi `validatePlantConfig`, `suggest()` (thuật toán), pipeline P2.5/P2.6 (chỉ tái dùng); đổi protocol WS ngoài 2 message mới additive (không đổi PROTOCOL_VERSION, không đổi message hiện có).
+- Dữ liệu thật (X-003 vẫn mở, OQ-380 không chạm P2.8).
+
+### Thiết kế
+
+**Nguyên tắc:** server làm hết việc nặng bằng hàm thuần đã có (P2.5–P2.7); web là lớp render mỏng; không thêm dependency ngoài (xem OQ-383/393); mọi file ghi qua đúng machinery P2.6 (safety net + validate, lỗi → từ chối ghi).
+
+**Server — API mới (file mới `apps/server/src/import-routes.ts` + mở rộng `routes.ts`/`ws.ts`/`sim-service.ts`; server thêm dep workspace `@vcs/importers` — đồ thị cho phép `apps/server ← importers`, depcheck phải xanh):**
+
+| Endpoint | Việc | Tái dùng |
+|---|---|---|
+| `POST /api/import/session` `{filename, contentBase64}` → `{sessionId, sheets[], detectedSheet}` | Tạo session trong bộ nhớ (OQ-382/383); đọc workbook từ buffer | `readXlsxBuffer`/`readCsvBuffer` (P2.5) |
+| `POST /api/import/session/:id/sheet` `{sheet}` → `{headerRow, preview50, columns[]}` | Chọn sheet; dò header + xem trước 50 dòng (§10.1 bước 2) | `detectHeader` (P2.5) |
+| `POST /api/import/session/:id/mapping` `{mapping?, profile?}` → `{records, mapping, profile}` | Gợi ý mapping + cho sửa + lưu profile → `io/import-profile.yaml` (OQ-333/356) | `suggestMapping`, profile schema (P2.5) |
+| `POST /api/import/session/:id/validate` → `{diagnostics[], stats}` | Validate + bảng diagnostic lọc mức/mã (§10.1 bước 4) | `normalizeImport` + `validateImport` (P2.6) |
+| `POST /api/import/session/:id/quickfix` `{row, code: 'IO-W002'}` → `{records, diagnostics}` | "Sửa nhanh" IO-W002: chấp nhận tên đã làm sạch cho dòng đó, validate lại (OQ-390) | `normalizeImport` chạy lại trên session |
+| `POST /api/import/session/:id/diff` → `{diff}` | Diff vs tags.yaml hiện tại (§10.1 bước 5) | `diffTags` (P2.6, scope + manual + skippedManual) |
+| `POST /api/import/session/:id/commit` → `{filesWritten, report}` | Commit: ghi tags.yaml + normalized CSV + profile + report; lỗi validate → từ chối (exit tương đương CLI: 400 + diagnostics) | `applyCommit` + safety net (P2.6) |
+| `DELETE /api/import/session/:id` | Hủy session (OQ-382) | — |
+| `POST /api/suggest` `{}` → `SuggestResult` | Chạy suggest trên tags.yaml đã commit của project | `suggest()` (P2.7) |
+| `POST /api/suggest/apply` `{accepted: Suggestion[]}` → `{equipment, tags, diagnostics}` | Áp dụng gợi ý đã duyệt (chỉ confident khi "Accept all confident"); lỗi validate → từ chối ghi | `buildApplySuggestions` + `validatePlantConfig` (P2.7) |
+| `POST /api/suggest/role-override` `{token, role}` | Học roleOverrides: ghi vào `plant/naming.yaml` (chỉ khi user xác nhận ở UI — OQ-397) | `namingConventionSchema` (P2.7) |
+| `GET /api/tags` → `TagDef[]` | Tag Manager: đọc tags.yaml từ đĩa (OQ-385) | `tagsFileSchema` |
+| `POST /api/tags` `{name, equipment?, role?}` | Sửa ô equipment/role (ghi tags.yaml qua safety net; lỗi → 400 + diagnostics) | `tagsFileSchema` + safety net |
+| `GET /api/plant/models` → `[{model, roles[], params[], faults[], presets[], observables[]}]` | Metadata cho form Designer (OQ-386): roles (kind/type/unit/optional/synonyms), params = field descriptors serialize từ `paramsSchema` (tên/kiểu/đơn vị/mặc định/min-max/mô tả), faults/presets/observables | `defaultRegistry` + zod walk server-side |
+| `POST /api/plant/equipment` `{equipment: EquipmentInstance[]}` | Lưu equipment.yaml từ tab Equipment (validate `validatePlantConfig`, lỗi → từ chối ghi) | `validatePlantConfig` |
+| `GET /api/project` += `equipment: [{id, model, roles: [{role, tag}]}]` | AMENDMENTS B9 (static, không cần sim chạy) | `project.plant` |
+| `GET /api/plant` += `signals`, `roleValues: {role: {tag, raw, eng}}`, `events[≤100]` | Inspector: signals từ instance; eng do server tính bằng adapter từ scaling của tag (OQ-387); events từ `engine.entries()` (OQ-389) | adapter (P2.1), `plantSnapshot()` |
+| WS `plant.manual.set` / `plant.source.set` | Đặt manual/source cho named source (OQ-388); validate bằng schema source; lỗi → WS error kèm mã PL | `engine.setManual`/`setSource` (P2.1) |
+
+**Web — component mới (React 19 + zustand store hiện có; state wizard/designer giữ local trong component, chỉ dữ liệu sim chung ở store):**
+
+```
+apps/web/src/components/ImportWizard.tsx    # 5 bước + thanh tiến độ + hủy (skill §8)
+apps/web/src/components/TagManager.tsx      # bảng ảo hóa (tái dùng pattern TagTable) + lọc + sửa ô + nhóm + xuất CSV
+apps/web/src/components/PlantDesigner.tsx   # 3 tab: Suggestions / Equipment / Unassigned
+apps/web/src/components/EquipmentInspector.tsx  # chọn thiết bị → state/observables/role raw-eng/fault/manual-source
+apps/web/src/components/EventLog.tsx        # log sự kiện plant (poll 1 s, ≤ 100 dòng)
+apps/web/src/api/import.ts                   # client fetch typed cho API import/suggest/tags (pure, test được)
+apps/web/src/i18n/vi.ts + en.ts             # khóa mới import.*/designer.*/inspector.* (§10.5)
+apps/web/src/App.tsx                         # thêm view 'import' | 'plant'; kiosk ẩn tab import/plant (OQ-396, mirror OQ-226)
+apps/web/e2e/p28-import-suggest-run.spec.ts  # e2e luồng trọn vẹn (§14 #8)
+```
+
+**Luồng dữ liệu (wizard):** browser chọn file → base64 POST session (1 lần) → các bước sau chỉ gửi `sessionId` + tham số (không re-upload) → commit ghi file → UI banner "khởi động lại server để sim nhận tags/thiết bị mới" (OQ-384) → user restart `vcs serve` (hoặc e2e restart process) → Designer/Simulation đọc dữ liệu mới từ `GET /api/project` + `GET /api/plant`.
+
+**Lựa chọn đã loại:**
+- (a) Parse file ở browser (papaparse/exceljs trong web bundle): LOẠI — spec §2 bắt parse ở server/Node; exceljs nặng bundle, trùng logic P2.5.
+- (b) Wizard stateless (re-upload file mỗi bước): LOẠI — upload lại MBs mỗi bước, server parse lại 20k dòng (~1 s) mỗi lần; session trong bộ nhớ rẻ hơn và đúng bản chất "phiên làm việc".
+- (c) Hot-reload tags vào sim đang chạy: LOẠI ở P2.8 — cần merge TagDef vào TagDB live + rebuild plant engine giữa chừng, rủi ro trạng thái chạy; tiền lệ repo là KHÔNG hot reload (OQ-208 PLC). Follow-up riêng nếu owner chọn (OQ-384).
+
+### Bảng tính tay
+
+**Bảng 1 — Adapter raw→eng cho inspector (OQ-387, kiểm bằng tay trước khi code):** tag AI scaling raw 0..27648, eng 0..100 (%): `eng = (raw − 0)/(27648 − 0) × 100`. raw = 13824 → **eng = 50.0**; raw = 0 → 0.0; raw = 27648 → 100.0; raw = 32511 (over-range) → eng = 117.6 (hiện đúng số, kèm cảnh báo over-range — không kẹp im lặng). Inspector hiện cả 2 cột raw + eng; nếu tag không có scaling → chỉ hiện raw + ghi "chưa có scaling" (không bịa eng).
+
+**Bảng 2 — Wizard trên fixture 300 (số kỳ vọng ở bước 4, hồi quy P2.6):** errors **18**, warnings **23**, IO-E001 ×**6**, IO-E011 ×**12**, IO-W030 ×**23**, tổng **41**; preview bước 2 = 50 dòng đầu sau header (dòng 6); bước 3 mapping gợi ý = mapping P2.5 (đã có test). UI phải hiện đúng từng số này — lệch là lỗi UI (không phải lỗi pipeline).
+
+**Bảng 3 — Nhóm RUN của motor-interlock sau OQ-381 (tính tay, tag KHÔNG có description — kiểm lại bằng chạy `vcs suggest` thật sau fix):** 8 tag → LCP fallback: nhóm `RUN` = {RUN_CMD (DO), RUN_FB (DI)}; 6 tag còn lại mỗi tag 1 nhóm (first token khác nhau).
+- RUN_FB → runFb: token `FB` exact synonym (sau fix) +0.6; kind DI +0.2; desc 0 → **0.80**, gán.
+- RUN_CMD → runCmd: token `CMD` không khớp synonym; desc 0; kind DO +0.2 → **0.20** < 0.4, không gán (unassigned, lý do "no role ≥ 0.4 (best: runCmd 0.20)").
+- Model dol: prefix `RUN` không trong map → 0; coverage 1/2 (chỉ runFb) → +0.2; thừa RUN_CMD 1 × −0.1 → **0.10**.
+- silo_bin: coverage 1.0 (0 required) → +0.4; thừa 2 × −0.1, cap −0.3 → **0.10**. Chênh 0.0 ≤ 0.1 → **tie → review, modelCandidates [motor_dol, silo_bin]** (dol trước theo thứ tự registry — implementer xác nhận bằng chạy thật; nếu implementation chọn khác thì ghi lại, không sửa test để khớp).
+- Confidence dol = 0.5×0.10 + 0.5×0.80 − 0.15×1 (thiếu runCmd) = **0.30** → theo confidence là unmatched, nhưng tie ép **review**.
+- Kết luận: sau fix, RUN → **motor_dol, review (tie), 1/2 tag gán** (trước fix: silo_bin review, 0 gán — OQ-381). CLI dry-run tổng sẽ đổi từ "0 tags gán" thành "1 tag gán" — test ghim hành vi cũ (`suggest.test.ts` CLI + unit `scoreRole FB → 0.2`) PHẢI cập nhật kèm lý do OQ-381 (không phải sửa test để xanh — hành vi đổi theo quyết định có ghi nhận).
+
+### Mơ hồ (phân loại)
+
+**Tier A (tự quyết, ghi lại):** layout file mới (server `import-routes.ts`, web component theo tên trên); shape JSON các endpoint (đặt tên theo bảng Thiết kế); Tag Manager lọc client-side trên defs (chỉ mục tên, mirror TagTable); Event log hiển thị theo thời gian tăng dần + auto-scroll (tôn trọng prefers-reduced-motion — tắt auto-scroll khi giảm chuyển động); nút "Accept all confident" chỉ áp status confident (mirror CLI).
+
+**Tier B (mặc định + ghi OQ + "Duyệt sau" trong OWNER-INBOX + tiếp tục):** OQ-382 (session trong bộ nhớ, UUID, hết hạn 30 phút không hoạt động, tối đa 5 session/50 MB, mất khi restart server); OQ-383 (upload base64 JSON, chỉ `.xlsx`/`.csv`, cap 20 MB — không thêm `@fastify/multipart`); OQ-384 (không hot reload — commit ghi file + banner khởi động lại; e2e restart process); OQ-385 (Tag Manager đọc `GET /api/tags` từ đĩa; Watch join equipment/role theo tên tag; giá trị live vẫn qua WS snapshot); OQ-386 (params form từ `GET /api/plant/models`, serialize zod server-side); OQ-387 (eng do server tính; không scaling → chỉ raw + ghi rõ); OQ-388 (WS mới `plant.manual.set`/`plant.source.set`, additive); OQ-389 (events ≤ 100 dòng mới nhất, poll 1 s như PlantFaultPanel); OQ-390 ("sửa nhanh" IO-W002 = chấp nhận tên đã làm sạch trong session + validate lại; chỉ IO-W002, không sửa nhanh mã khác); OQ-391 (OQ-381: thêm `FB` vào synonyms runFb — chỉ runFb, không speedFb/posFb; đo lại harness + CLI); OQ-392 (thiếu params/range khi apply: auto-fill engMin/engMax/unit từ scaling của tag khi có; không có scaling → chặn + form điền tay; switch_di `kind` không auto-fill được → chặn + dropdown chọn kind); OQ-393 (không thêm @testing-library/jsdom — UI test bằng e2e + unit logic thuần); OQ-394 (e2e assert parity ngữ nghĩa, không hash; restart server giữa commit và run trong e2e); OQ-395 (Watch thêm cột equipment/role + sửa cosmetic Ghi/Force chật ở 1280 px khi chạm Watch); OQ-396 (kiosk ẩn tab import/plant, mirror OQ-226); OQ-397 (học roleOverrides: confirm dialog trước khi ghi naming.yaml; từ chối thì không ghi); OQ-398 (B9: `GET /api/project` equipment shape `{id, model, roles: [{role, tag}]}`).
+
+**Tier C (chặn — dừng phần bị chặn, báo owner, không tự đổi):**
+- **TC-1:** e2e luồng trọn vẹn (§14 #8) đỏ sau 3 lần sửa → DỪNG, đề xuất thu hẹp (tách e2e wizard khỏi e2e run, hoặc hoãn commit qua UI sang CLI) — không hạ tiêu chí §14 #8 im lặng, không sửa expects để xanh.
+- **TC-2:** đo lại sau OQ-381 làm harness đổi số (phải giữ (a) 175/177, (b) 50/50 — fixture dùng RUN_FBK nên không được đổi; nếu đổi → synonym fix sai, DỪNG và báo).
+- **TC-3:** Tag Manager 20k cuộn giật trong e2e perf-scroll sau 3 lần tối ưu → DỪNG, đề xuất thu hẹp (giảm cột hiển thị mặc định / phân trang) — không bỏ yêu cầu virtualized §12.
+- **Không có tier C chặn bắt đầu P2.8** (không quyết định owner nào còn mở chặn code; X-003/OQ-380 không chạm P2.8).
+
+### Test target + gate
+
+- Test mới **≥ 60 vitest** (tổng ~2905): server ~30 (session lifecycle + expiry, mapping/validate/diff/commit qua fastify inject trên fixture 300 + file 20k tổng hợp, suggest/apply API, tags read/write + safety net, plant models metadata, B9, plant snapshot mở rộng, WS manual/source); web logic thuần ~20 (API client typed, filter/group/sort Tag Manager, CSV export builder, field-descriptor → input mapping, i18n key coverage — mọi key dùng trong component mới đều có ở cả vi + en); component React KHÔNG unit test (OQ-393 — không testing-library; hành vi UI do e2e bắt).
+- e2e Playwright (mới `p28-import-suggest-run.spec.ts`, ≥ 6 case): (1) wizard 5 bước trên fixture 300 (số diagnostic bước 4 đúng Bảng 2; quickfix IO-W002; diff; commit; banner restart); (2) restart server → Designer Suggestions hiện đúng bảng P2.7 (confident 36/review 14); (3) "Accept all confident" → equipment.yaml + tags.yaml ghi đúng, validate sau áp dụng xanh; (4) Equipment tab sửa params (form zod) + lưu → validate; (5) Simulation: chạy scenario A qua inspector (run → overload → FAULT_LAMP=1) + bật fault tay → PLC báo lỗi (parity ngữ nghĩa với CLI, KHÔNG assert hash — bài học P2.4); (6) Unassigned gán tay + học roleOverrides (confirm dialog → naming.yaml có override).
+- Hồi quy e2e: `plant-closedloop.spec.ts` (A–D qua UI cũ) + `perf-scroll.spec.ts` mở rộng cho Tag Manager 20k dòng (cuộn mượt §12 — đo bằng Playwright trace, không tối ưu theo cảm giác).
+- Gate: `lint && typecheck && depcheck && test && review:cheats` + `docs:diagnostics --check` + `build` 3/3 + `test:e2e` (spec mới + hồi quy); không hạ ngưỡng nào; smoke import 20k đã có ở P2.7 (không đo lại trừ khi pipeline server đổi).
+
+### Rủi ro top-3
+
+1. **Hiển thị sai mà trông đúng (rủi ro lớn nhất của UI):** wizard hiện sai số diagnostic / designer hiện sai confidence / inspector hiện sai eng → người dùng duyệt nhầm rồi commit file sai. Giảm bằng: số UI luôn lấy từ cùng hàm thuần server đã có (không tính lại ở web); Bảng 2 ghim số fixture; e2e assert số hiển thị == số CLI; eng hiện kèm raw để đối chiếu.
+2. **Session/upload (OQ-382/383):** file lớn + session mất giữa chừng (restart server, hết hạn) → wizard mất trạng thái giữa bước 4–5, user phải làm lại. Giảm bằng: banner rõ khi session hết hạn (lỗi 410 + nút tải lại file); cap + expiry ghi trong API; test session expiry.
+3. **Commit khi sim đang chạy (OQ-384):** user commit rồi tưởng sim đã nhận tags mới (sai im lặng). Giảm bằng: banner bắt buộc sau commit + Tag Manager/Designer hiện "đang xem file trên đĩa" vs "sim đang chạy bản cũ" (lấy từ `GET /api/sim/hash` + stepCount? — tối thiểu: banner + disable nút Run cho tới khi restart? KHÔNG disable — chỉ banner + ghi rõ; e2e chứng minh luồng restart).
+
+### Commit plan (9 commit, mỗi commit gate xanh)
+
+1. `fix(plant): thêm FB vào synonyms runFb (OQ-381)` — `FB` vào synonyms runFb của motor_dol + motor_vfd (chỉ runFb); đo lại harness (giữ 175/177, 50/50) + CLI motor-interlock (Bảng 3: RUN → motor_dol review tie, 1 tag gán); cập nhật test đã ghim hành vi cũ kèm lý do OQ-391. OQ-391.
+2. `feat(server): GET /api/project equipment (B9) + GET /api/plant mở rộng` — project += equipment; plantSnapshot += signals + roleValues raw/eng + events ≤ 100; test. OQ-387/389/398.
+3. `feat(server): import session API (upload → sheet → preview)` — session store trong bộ nhớ (UUID, expiry 30 phút) + 3 endpoint đầu wizard; test session lifecycle. OQ-382/383.
+4. `feat(server): import mapping/validate/quickfix/diff/commit API` — 5 endpoint còn lại của wizard, tái dùng machinery P2.5/P2.6 (safety net); test trên fixture 300 (số Bảng 2). OQ-390.
+5. `feat(server): suggest/apply/tags/models API + WS manual/source` — `POST /api/suggest`, `/suggest/apply`, `/suggest/role-override`, `GET /api/tags`, `POST /api/tags`, `GET /api/plant/models`, `POST /api/plant/equipment`, WS `plant.manual.set`/`plant.source.set`; test. OQ-386/388/392/397.
+6. `feat(web): Import wizard 5 bước` — component + i18n + API client; unit logic thuần; e2e case (1).
+7. `feat(web): Tag Manager + Watch hiểu tag plant` — bảng ảo hóa + lọc + sửa ô equipment/role + nhóm + xuất CSV; Watch thêm cột equipment/role; sửa cosmetic Ghi/Force ở 1280 px; e2e perf-scroll mở rộng. OQ-385/395.
+8. `feat(web): Plant Designer + Equipment inspector + Event log` — 3 tab + form params zod + học roleOverrides (confirm) + inspector (role raw/eng, fault, manual/source) + Event log; e2e case (2)(3)(4)(6). OQ-386/392/397.
+9. `docs(m2): P2.8 kết quả + đóng OQ-382…398` — chỉ docs: số test, e2e, OQ đóng/mở; e2e case (5) luồng trọn vẹn chạy ở commit 8 hoặc 9 (ghi rõ ở đâu).
+
+### File mới/sửa
+
+- Mới: `apps/server/src/import-routes.ts`, `apps/server/src/import-session.ts` (+ test); `apps/web/src/components/{ImportWizard,TagManager,PlantDesigner,EquipmentInspector,EventLog}.tsx`; `apps/web/src/api/import.ts`; `apps/web/e2e/p28-import-suggest-run.spec.ts`.
+- Sửa: `apps/server/src/{routes,ws,sim-service}.ts` (+ test); `apps/server/package.json` (+ `@vcs/importers` workspace); `apps/web/src/{App.tsx,store.ts,i18n/vi.ts,i18n/en.ts}`; `apps/web/e2e/perf-scroll.spec.ts` (mở rộng Tag Manager); `packages/plant/src/models/{motor_dol,motor_vfd}.ts` (chỉ thêm synonym `FB` cho runFb — commit 1); `packages/schemas/src/protocol.ts` (2 message WS mới, additive); `docs/STATE.md` §32; `docs/open-questions.md` (OQ-382…398); `docs/OWNER-INBOX.md` (R-010 + §0).
+- Không sửa: `packages/importers/src/**` (chỉ tái dùng), `packages/plant/src/engine.ts` (trừ khi WS manual/source cần getter events đã có — không đổi hành vi), ngưỡng/golden hiện có, `docs/verify-owner-guide.md`, `docs/AMENDMENTS.md` (B9 đã có từ trước — không thêm mục mới).
+
+### OQ mới (OQ-382…398) + tier C còn mở
+
+- OQ-382…398: tier B, xem `open-questions.md` (đầy đủ ở dưới). Không có OQ tier C mới ở P2.8.
+- OWNER-INBOX: thêm **R-010** (duyệt sau — 17 mặc định tier B OQ-382…398 + quyết OQ-381); không có D/X/S mới; X-003/OQ-380 không đổi (vẫn mở, không chạm P2.8).
+- Đề xuất ngoài phạm vi (ghi lại, không làm): reload endpoint `POST /api/sim/reload` (nếu owner veto mặc định OQ-384 — follow-up riêng, cần thiết kế stop/rebuild service an toàn); HMI/SVG designer (M4); test DSL (M3); đổi synonym ngoài `FB` (OQ-301 vẫn mở); SCR đổi mã PL-* (OQ-359/371).
+
+### Kết quả implement
+
+**Commit 1 — `fix(plant): thêm FB vào synonyms runFb (OQ-381)` (OQ-391):** `FB` vào synonyms runFb của motor_dol + motor_vfd (chỉ runFb; speedFb/posFb không đổi). Docgen lại: `docs/equipment/{motor_dol,motor_vfd,conveyor_simple}.md` (conveyor kế thừa roles dol). Precision harness giữ nguyên (a) 175/177, (b) 50/50, (c) 300/300, (d) khớp P2.6 — **TC-2 không nổ**. Gate commit 1: lint 0, typecheck 0, depcheck 0, test 2845/2845 (124 file).
+- **Lệch Bảng 3 (tính tay sai, đo thật khác — ghi lại, không sửa test để khớp tính tay):** CLI motor-interlock thật ra `8 tags → 7 thiết bị (0 confident, 6 review, 1 unmatched), 2 tags gán`; RUN → **conveyor_simple** review conf 0.60, signals runCmd + runFb; ứng viên conveyor_simple=0.40, motor_dol=0.40. Nguyên nhân: (1) token `CMD` vốn đã là synonym runCmd → RUN_CMD đạt 0.8 (Bảng 3 viết nhầm 0.20); (2) conveyor_simple kế thừa toàn bộ roles motor_dol nên cũng đạt 0.40, hòa điểm chọn tên model asc → conveyor_simple thắng. Test đã cập nhật theo hành vi đo thật kèm lý do OQ-391: `suggest.test.ts` (OQ-381: scoreRole RUN_FB 0.2 → 0.8), `apps/cli/.../suggest.test.ts` (0 → 2 tags gán, RUN silo_bin → conveyor_simple, signals 0 → 2), `motor-dol.test.ts` (synonyms runFb += 'FB').
+
+**Commit 2 — `feat(server): GET /api/project equipment (B9) + GET /api/plant mở rộng` (OQ-387/389/398):** `GET /api/project` += `equipment: [{id, model, roles: [{role, tag}]}]` static từ `model.plant` (không plant → `[]`); `plantSnapshot()` += `signals` (role→tag), `roleValues` (raw từ TagDB + eng do server tính bằng adapter), `events` ≤ 100 mới nhất; `GET /api/plant` trả `{equipment, events}`. Đơn vị eng theo thứ tự: params instance → scaling tag → role def → range (analog_sensor giữ unit trong params, role 'raw' không có unit — phát hiện khi test). Test mới: `sim-service.test.ts` (+1, Bảng 1 trên project tạm: raw 13824 → eng 50.0; raw 32511 → eng ≈ 117.589 + overRange; role Bool chỉ raw, không eng) + `ws.test.ts` (+1 REST B9 M01; cập nhật OQ-042 `equipment: []` và `/api/plant` hello-tags `{equipment: [], events: []}`). Gate commit 2: lint 0, typecheck 0, depcheck 0, test 2847/2847 (124 file).
+- **Lệch Bảng 1:** plan ghi over-range eng "117.6" (làm tròn 1 chữ số); giá trị đúng 32511/27648×100 = 117.58897… — test assert giá trị đúng, ghi rõ làm tròn. **Không dựng được case "role analog không scaling → chỉ raw":** engine validate PL-E012 và từ chối load config như vậy — nhánh "không eng" trong `#roleValues` chỉ là phòng thủ (role Bool và config ngoài engine); ghi nhận ở test.
+
+**Commit 3 — `feat(server): import session API (upload → sheet → preview)` (OQ-382/383):** store session trong bộ nhớ (`import-session.ts`: UUID, TTL 30 phút không hoạt động, tối đa 5 session/50 MB, hết hạn lười + chạm gia hạn); routes (`import-routes.ts`): `POST /api/import/session` (base64 JSON, chỉ .xlsx/.csv, cap 20 MB → 413, vượt session → 429, đọc workbook bằng `readXlsxBuffer`/`readCsvText`+`decodeText`), `GET /api/import/session/:id`, `POST /api/import/session/:id/sheet` (dò header + preview50 + columns), `DELETE`. Session mất/hết hạn → 410 + "tải lại file". Server thêm dep workspace `@vcs/importers` (lockfile cập nhật, `pnpm install` có EPERM chown `.modules.yaml` đã biết nhưng vẫn áp dụng). Test mới 12 (`import-routes.test.ts`, fastify inject + đồng hồ giả): fixture XLSX 2 sheet (IO List 306×10, Cover), header dòng 6, 10 cột, preview50 = 50, totalRows 300; CSV header dòng 6; 400/410/413/429; expiry; giới hạn store. Gate commit 3: lint 0, typecheck 0, depcheck 0 (181 modules), test 2859/2859 (125 file).
+- **Lệch nhỏ:** Fastify giới hạn body mặc định 1 MB nên payload base64 lớn bị chặn trước khi tới handler (413 "Payload Too Large" không có thông báo rõ) → đặt `bodyLimit` riêng 30 MB cho route tạo session (base64 file 20 MB ≈ 27 MB); cap 20 MB thật vẫn do handler kiểm.
+
+**Commit 4 — `feat(server): import mapping/validate/quickfix/diff/commit API` (OQ-390):** 5 endpoint còn lại của wizard trong `import-routes.ts`, tái dùng đúng machinery P2.5/P2.6 (`suggestMapping`, `buildProfile`, `gridToRecords`, `applyTransforms`, `validateImport`, `diffTags`, `applyCommit`, `safetyNetCheck`, `serializeTags`, `buildReport`/`reportToJson`/`reportToHtml`, `saveProfile`); session mở rộng với `mapping/profile/records/changed/validated/diff/acceptedCleanRows`; `registerImportRoutes` nhận project `dir`; profile build ở mapping nhưng chỉ ghi đĩa ở commit (tier A). Quickfix chỉ IO-W002 (chấp nhận tên làm sạch cho dòng đó trong session + validate lại). Commit từ chối khi có lỗi validate (400) hoặc safety-net lỗi (400); ghi tags.yaml + `io/io-list.normalized.csv` + `io/import-profile.yaml` + `reports/import-<timestamp>.json/.html`. Test mới 7 (`import-routes.test.ts`, 19 test trong file). Gate commit 4: lint 0, typecheck 0, depcheck 0 (181 modules), test 2866/2866 (125 file), cheats SẠCH (295 file).
+- **Lệch Bảng 2 (đo thật khác — Bảng 2 đo không có equipment baseline):** validate fixture trên baseline motor-interlock = errors **18**, warnings **26** (23 IO-W030 + **3 PL-W010** — tag RUN_CMD/RUN_FB/OVL_OK đã gán của M01 vắng trong fixture; đúng theo `assignedTags` baseline), tổng **44** — không phải 18/23/41 của Bảng 2. Diff fixture vs motor-interlock: added **300**, removed **8**, unchanged **0**.
+- **Luật IO-W002 (§8.6 bảng 3, đo thật):** space → `_` KHÔNG tính là đã làm sạch; chỉ ký tự lạ (vd `/` trong `MOTOR/01`) hoặc sửa leading-digit mới trigger IO-W002. Test quickfix dùng `MOTOR/01`.
+- **Commit áp đúng diff kể cả xóa:** commit CSV sạch 2 tag xóa 8 tag cũ của motor-interlock (đúng ngữ nghĩa diff, mirror CLI); test assert `RUN_CMD` vắng sau commit.
+
+**Commit 5 — `feat(server): suggest/apply/tags/models API + WS manual/source` (OQ-386/388/392/397):** file mới `apps/server/src/plant-routes.ts` + `zod-describe.ts` (+ test); `packages/schemas/src/protocol.ts` += WS `plant.manual.set` (value number|boolean — string chặn ở schema) + `plant.source.set` (sourceSpecSchema), additive, PROTOCOL_VERSION giữ 1; `sim-service.ts` += `plantManualSet`/`plantSourceSet` → ServiceResult; `ws.ts` += dispatch + handler; `server.ts` đăng ký `registerPlantRoutes(fastify, dir)`; `apps/server/package.json` += `zod: 4.6.7` (pin chính xác đã dùng toàn repo; lockfile +3 dòng).
+- Endpoint: `POST /api/suggest` (suggest trên tags.yaml đã commit + naming); `POST /api/suggest/apply` (`{accepted, onlyConfident?}` — mirror CLI `--accept-confident`; auto-fill OQ-392: instance mới thiếu engMin/engMax/unit điền từ scaling của tag AI, rồi validate lại, diagnostics cũ trừ theo multiset `subtractDiagnostics`, từ chối 400 khi còn lỗi, ngược lại ghi tags.yaml + equipment.yaml; response gồm `autoFilled`); `POST /api/suggest/role-override` (token→role, role phải có trong registry, ghi `plant/naming.yaml` bằng dump đã validate schema — comment tay trong file mất ở lần học đầu, như serializeTags); `GET /api/tags` (từ đĩa); `POST /api/tags` (`{name, equipment?, role?}` — null xóa, chuỗi rỗng → 400, safety net); `GET /api/plant/models` (roles/params/faults/presets/observables/hasSource; params serialize bằng zod v4 public `z.toJSONSchema`); `POST /api/plant/equipment` (equipmentFileSchema + validatePlantConfig, từ chối 400).
+- Test mới 17 (tổng 2883): zod-describe 4, plant-routes 10, ws manual/source 3. Gate commit 5: lint 0, typecheck 0, depcheck 0 (183 modules), cheats SẠCH (299 file), test **2882/2883** với 1 flake đã biết (sim-service 8ms-slice, họ OQ-055, dưới tải VM; chạy lại riêng 19/19 xanh — KHÔNG sửa kỳ vọng).
+- **Đo thật (thí nghiệm, không suy đoán):** `z.toJSONSchema` cho type/minimum/maximum/enum/description/required; `.int()` sinh maximum **9007199254740991** (artifact MAX_SAFE_INTEGER) — đã bỏ, như minimum −MAX_SAFE_INTEGER. YAML dump quote `%` thành `unit: "%"`. `plcScanMs` luôn có sau transform của project-schema (mặc định = stepMs). `plCodeOf` trả `SIM-E001` cho lỗi engine không có mã nhúng nên manual/source trả `PL-E001` trực tiếp (mọi mode lỗi đều là lỗi plant-config). Nhóm LCP tách `M01_RUN_CMD`/`M01_RUN_FB` vs `M01_OVL_OK` thành 2 nhóm (`M01_RUN` + `M01`); `CR01_M01_*` gom 1 nhóm motor_dol **confident** (không phải review như ước tính); `CR01_PT01_PV` analog_sensor đơn tag cũng **confident**. switch_di chỉ có role `di` (synonyms DI/SWITCH/LS) — test tag phải là `CR01_LSH01_DI` mới gán được. Test WS phải giữ đủ 8 tag gốc motor (plc/ biên dịch với chúng); tag PV dùng địa chỉ `%IW4` (không phải `%IW0`, chồng `%I0.0/%I0.1`).
+
+**Commit 6 — `feat(web): Import wizard 5 bước` (OQ-382/383/384):** 9 file, +1411/−4. `apps/web/src/api/import.ts` (client fetch typed `createImportClient(fetchFn = fetch)`, `ImportApiError` {status, message, diagnostics}, createSession/selectSheet/applyMapping/validate/quickfix/diff/commit/deleteSession; kiểu response local mirror JSON server — web KHÔNG import `@vcs/importers`, chỉ schemas/expr/hmi); `api/import.test.ts` (5 test, fetch stub); `components/ImportWizard.tsx` (5 bước, state local, tiến độ + hủy bằng DELETE session, bước 4 lọc diagnostic theo severity/code, click diagnostic → nhảy tới dòng nguồn trong preview 50 dòng bằng `scrollIntoView` + highlight, nút quickfix mỗi dòng IO-W002, bước 5 diff + commit + banner restart OQ-384; nút hủy ở CẢ 5 bước — thêm sau khi e2e thấy bước 5 thiếu); `App.tsx` (view `'import'`, nút `nav-import`, kiosk ẩn theo OQ-396); i18n khóa `import.*` (~50) ở `vi.ts`/`en.ts` + `I18N_KEYS` ở `i18n/index.ts` + test coverage (mọi key I18N_KEYS có ở cả 2 dict); e2e `p28-import-suggest-run.spec.ts` case (1a)(1b)(1c) — 3 test, xanh. Gate commit 6: lint 0, typecheck 0, depcheck 0 (186 modules), test **2889/2889** (128 file, +6), cheats SẠCH (303 file), e2e p28 3/3.
+- **Lệch wire-shape (server là sự thật, đo bằng trace + curl):** server trả `sheets` là object `{name, rowCount, columnCount}`, KHÔNG phải `string[]` — client render object thành React child làm cả app unmount (tên file không hiện ở 1b); preview sheet là field `preview50`, KHÔNG phải `preview` (bước 2 không render ở 1a); kiểu `DiffResult` sai — shape thật từ `packages/importers/src/io-list/diff.ts`: `changed: TagChange[] {tag, field, old, next}`, `skippedManual: SkippedManual[] {tag, fields, reason}`, `renamedCandidates: {from, to, address}[]`. Client map wire → UI (`SessionCreateWire`, `SheetWire`); test stub dùng đúng shape wire thật.
+- **Case (1) của plan viết ra không làm được — lệch đã giải quyết:** fixture 300 có 18 lỗi NỘI TẠI (IO-E001×6 tag trùng + IO-E011×12 địa chỉ chồng trong chính file) nên commit của nó luôn bị từ chối 400 theo luật commit 4. E2E hiện tại: (1a) CSV bẩn 2 dòng (`MOTOR/01`) → quickfix IO-W002, warnings 4→3 (1 IO-W002 + 3 PL-W010 từ baseline M01); (1b) fixture 300 → bước 4 errors 18 / warnings 26 (IO-E001×6, IO-E011×12, IO-W030×23, PL-W010×3), diff 300/8/0, commit **BỊ TỪ CHỐI** (assert banner lỗi 'validate có 18 lỗi', không `import-committed`, không banner restart); (1c) CSV sạch 2 tag (`CLEAN01/02` ở `%I1.0/%I1.1`, không chồng baseline `%I0.0–0.5`/`%Q0.0–0.1`) → diff 2/8/0, commit OK, filesWritten gồm tags/tags.yaml + io/io-list.normalized.csv + io/import-profile.yaml + reports/import-*, banner restart hiện. E2E spawn server riêng trên bản sao tạm motor-interlock ở cổng 4171 (pattern `plant-closedloop.spec.ts`/`e6.spec.ts`); webServer của suite vẫn phục vụ hello-tags ở 4170.
+- **Bài học commit 6:** không sửa 2 file cùng lúc bằng 2 `muse.edit` song song (race làm mất edit — đã mất 1 lần ở commit 5/6, làm lại tuần tự); `echo "EXIT=$?"` sau pipe báo exit của pipe (tail), không phải của pnpm — đọc dòng `ELIFECYCLE` để biết exit thật của lint/typecheck.
+
+**Commit 7 — `feat(web): Tag Manager + Watch hiểu tag plant` (OQ-385/395):** 14 file, +1235/−386. `TagManager.tsx` THAY `TagTable.tsx` làm view tags (xóa TagTable; `TagValueCell.tsx` tách ra, giữ nguyên hành vi ghi/ghi thử A19): bảng ảo hóa 20k (cùng pattern @tanstack/react-virtual), lọc theo tên/mô tả + controller + area + type + equipment, cột equipment/role join từ `GET /api/tags` (file trên đĩa) theo tên tag, sửa inline ô equipment/role (text + datalist, Enter/blur lưu qua `POST /api/tags`, rỗng = xóa/null), nhóm theo equipment (dòng header nhóm trong virtualizer, chưa gán '—' cuối), xuất CSV (builder thuần), ghi chú nguồn ("equipment/role đọc từ file trên đĩa…") + nút refresh (OQ-385); giữ toàn bộ testid của TagTable (`filter-text`, `filter-controller`, `filter-area`, `tags-count`, `tags-body`, `tag-<name>`, `value-<name>`, `toggle-*`, `input-*`, `try-write-*`). `tag-manager.ts` logic thuần (filterTagRows/groupTagRows/distinctEquipment/distinctRoles/buildTagCsv) + 8 unit test; `api/import.ts` += `getTags`/`updateTag` (+1 test). Watch (`PlcWorkspace.tsx`): +2 cột equipment/role (join GET /api/tags) + lọc theo equipment; sửa cột Ghi/Force chật ở 1280 px (ghi chú probe M1 trong `docs/verify-owner-guide.md`: "cột Ghi/Force hơi chật ở viewport 1280px, chữ dính nhau ('GhiForce'/'Bỏ forceXóa')") bằng padding ô `px-2 py-1` + `whitespace-nowrap` + input ghi `w-20`. i18n: `tags.filter.allTypes/allEquipment/unassigned`, `tags.col.equipment/role`, `tags.groupBy/exportCsv/refresh/sourceNote/meta.error`, `plc.watchFilterEquipment`. e2e: mới `tag-manager.spec.ts` (2 test: sửa equipment/role qua UI → file đổi, kiểm qua GET /api/tags; lọc + nhóm; Watch cột/lọc + bounding box Ghi/Force tách nhau ở viewport 1280 px) + mở rộng `perf-scroll.spec.ts` (test FPS nhóm) + sửa rò server perf-scroll (afterAll kill process group bằng `detached: true`, pattern e6/p28). Gate commit 7: lint 0, typecheck 0, depcheck 0, test **2898/2898** (129 file, +9), cheats SẠCH, e2e p28 3/3 + tag-manager 2/2 + plant-closedloop 4/4.
+- **§10.2 "lọc theo trạng thái lỗi" KHÔNG làm được:** không có trạng thái lỗi cấp tag trong GET /api/tags hay WS snapshot — ghi là gap, không bịa.
+- **Perf (đo thật, do môi trường, KHÔNG phải hồi quy):** perf-scroll 20k trên VM này — TagManager **30.7 FPS** không nhóm / **24.3** có nhóm; baseline đo trên worktree tại commit 6 (TagTable cũ, `~/.cache/vcs-c7base`, đã xóa): **19.3 / 34.3 FPS** qua 2 lần chạy (phương sai lớn giữa các lần). Ngưỡng 50 FPS không đạt được trên VM này (1.5 CPU chia sẻ) với cả 2 implementation. **Không đốt lần tối ưu TC-3 nào** (tối ưu theo trần VM là vô ích); cần đo lại trên phần cứng thật/CI. perf-scroll vẫn chạy tay (`VCS_RUN_PERF=1`, ngoài CI). Fixture `apps/web/e2e/fixtures/big-project/` sinh bằng `scripts/gen-big-project.ts` (gitignore, 20k tag: 10 000 DI + 10 000 DO, không có rule loopback).
+- **Bài học commit 7:** `git add -u <file-đã-xóa>` lỗi sau khi `git rm` đã stage xóa (pathspec không khớp) — kiểm tra status trước khi add lại. ESLint `no-unnecessary-type-assertion` / `no-unnecessary-condition` bắt `as`/`??` thừa (sửa 2 lần ở commit 6/7). Repo cấm `eslint-disable` nếu không có ADR + allow-list (AGENTS.md §5) — dùng `useCallback` thay cho disable exhaustive-deps.
+
+**Commit 8 — `feat(web): Plant Designer + Equipment inspector + Event log` (OQ-386/392/397):** 22 file, +6666/−3 (`043195f`). Server: `GET /api/plant/equipment` mới (file-backed, đọc equipment.yaml trên đĩa mỗi lần — nguồn params cho tab Equipment sau apply, không cần restart) + test (đọc lại file → GET sau trả bản mới; M01 gốc không có `params` — dùng default model, test assert đúng thực tế này); script `gen:suggest-project` vào root `package.json`. Web: `api/import.ts` += suggest/applySuggest/learnRoleOverride/getModels/getEquipment/saveEquipment/getPlant (+2 test); `plant-designer.ts` logic thuần (lastToken, parseParamValue theo ParamField, formatParamValue, isScalarParam, filterSuggestions, blockedEquipmentIds, formatEventLine, formatRoleValue) + 9 test; `ws-client.ts` += `plantManualSet`/`plantSourceSet` (validate clientMessageSchema chặn value string → false) + assert trong test hiện có; `PlantDesigner.tsx` 3 tab (Suggestions/Equipment/Unassigned) + `EquipmentInspector.tsx` (observables, roleValues raw/eng + cờ vượt dải, fault inject/clear/preset, manual/source khi hasSource) + `EventLog.tsx` (poll 1 s, ≤100 dòng); `App.tsx` view `'plant'` (kiosk ẩn, OQ-396) + nối callback manual/source/fault; i18n 64 khóa mới (`designer.*`/`inspector.*`/`eventlog.*`/`nav.plant`, cả vi + en, test coverage key xanh). Fixture `apps/web/e2e/fixtures/suggest-project/` (294 tag, sinh bằng `scripts/gen-suggest-project.ts` — mirror pipeline P2.5/P2.6 + dedupe 6 tên trùng, giữ địa chỉ chồng) + README. Gate commit 8: lint 0, typecheck 0, depcheck 0 (193 modules), test **2910/2910** (130 file, +12 mới), cheats SẠCH (313 file), `docs:diagnostics --check` khớp, build 3/3, e2e p28 7/7 lần đầu + plant-closedloop 4/4 + tag-manager 2/2.
+- **Lệch so với plan (ghi lại, tier A):** plan không chỉ nguồn params cho tab Equipment sau apply — `GET /api/project` là snapshot lúc khởi động nên cũ sau apply; endpoint mới `GET /api/plant/equipment` là nguồn đúng (file-backed). Không sửa shape B9.
+- **Phát hiện đo thật (OQ-392, trước khi code UI):** `vcs suggest --accept-confident` trên project 294 tag BỊ TỪ CHỐI (analog_sensor thiếu engMin/engMax/unit + switch_di CR02_SS02 thiếu kind); endpoint server auto-fill sửa hết analog_sensor, chỉ còn CR02_SS02 → apply 35/36 thành công (200, applied 35, autoFilled 29, diagnostics []), `vcs plant validate` OK (35 thiết bị, 294 tags). Vì vậy case (3) là 2 bước: "Accept all confident" → 400 nêu CR02_SS02 → "Áp dụng các nhóm còn lại" → 35. Đây là hành vi OQ-392 đúng thiết kế, không phải workaround.
+- **Case (6) đo thật:** token unassigned toàn là distractor (BYPASS 23, TEMP 17, PWR/VIB 14, TEST 10, LOCAL/TORQ/ESTOP 8) — không có cặp tag→role sạch về ngữ nghĩa (mọi equipment đều đã đủ role optional). Chọn `CR01_BC01_SPEED` → `CR01_BC01` / `zeroSpeed` (tín hiệu tốc độ dùng cho phát hiện tốc độ 0 — hợp lý nhất trong fixture) + học token `SPEED` → `zeroSpeed`; test assert file (naming.yaml + tags.yaml), không khẳng định ngữ nghĩa tuyệt đối.
+- **Bài học commit 8:** `GET /api/project` equipment của M01 không có `params` — test assert `undefined` thay vì default 500 (default chỉ tồn tại trong model, không trong file).
+
+**Commit 9 — `docs(m2): P2.8 kết quả + đóng OQ-382…398` (commit này):** chỉ docs — bổ sung kết quả commit 4–8 vào STATE §32 (commit 4–7 trước đó chỉ báo cáo qua handoff, chưa ghi vào STATE), đóng OQ-381 + OQ-382…398 trong `open-questions.md`, ghi chú R-010 ở OWNER-INBOX. E2E case (5) luồng trọn §14 #8 chạy ở commit 9 (xem dưới) — TC-1 không nổ (đỏ 3 lần nhưng sửa xong trong 3 lần sửa cho phép: xem chi tiết).
+- **Case (5) — 3 lần đỏ, 3 lần sửa (TC-1 KHÔNG nổ vì sửa xong trong giới hạn):** (1) tag fault vẫn false sau inject — nguyên nhân: sim khởi động ở IDLE, phải bấm Run mới chạy (chính là chân "chạy" của §14 #8); sửa: bấm `btn-run` + chờ `sim-state` RUNNING trước khi tiêm. (2) `page.goto` ERR_CONNECTION_REFUSED sau restart — nguyên nhân: race restart, server mới bind EADDRINUSE khi server cũ chưa nhả cổng 4172, health check chạm nhầm server cũ đang tắt dần; sửa: chờ cổng tự do hẳn rồi mới spawn. (3) assert Tag Manager sai — cell hiển thị `TRUE` (chữ hoa) kèm nút "Ghi thử" trong cùng cell, `toHaveText('true')` sai; sửa: `toContainText('TRUE')`. Sau sửa 3: p28 8/8 xanh.
+- **Giới hạn §14 #8 (ghi thật, không phóng đại):** luồng trọn được bao phủ bởi case (1)+(2)+(3)+(5) cộng lại, KHÔNG phải 1 test duy nhất — vì fixture 300 không commit được qua wizard (18 lỗi nội tại) còn motor-interlock có 0 confident để apply. Đề xuất follow-up (không làm ở P2.8): nút "áp dụng nhóm review đã chọn" ở Designer, hoặc fixture 300 biến thể commit được, để 1 test duy nhất đi hết luồng trên 1 project.
+- **Tổng kết P2.8 (đo thật, gate cuối trên cây live):** lint 0; typecheck 0; depcheck 0 (193 modules); test **2910/2910** (130 file — từ 2845 cuối P2.7, **+65 test mới**, vượt target ≥60); cheats SẠCH (313 file); `docs:diagnostics --check` khớp; build 3/3; e2e **p28 8/8** (1a, 1b, 1c, 2, 3, 4, 5, 6) + plant-closedloop 4/4 + tag-manager 2/2; perf-scroll KHÔNG chạy trong gate (chạy tay, VM-limited — xem commit 7). TC-1 không nổ; TC-2 không nổ (harness giữ 175/177, 50/50, 300/300); TC-3 không đốt lần tối ưu nào (trần VM, cần đo lại trên phần cứng thật — KHÔNG hạ ngưỡng 50 FPS).
+- **OQ đóng ở P2.8:** OQ-381 (qua OQ-391, commit 1) + OQ-382…398 (17 OQ, commit 2–9). Vẫn mở: OQ-380 (tier C, X-003 — acceptance thật UNVERIFIED, M2 ký sau), OQ-301/302/303, OQ-320…325 (tier B, không chạm P2.8).
+
+## §33 — D-009 — resolveDb: IN_OUT top-level theo kích thước tự nhiên (PLAN)
+
+> **Prompt (D-009, SCR OQ-399):** "Sửa `resolveDb` — IN_OUT top-level layout theo kích thước tự nhiên + hiện field (đọc được như field thường), thay slot DInt 4 byte ẩn + đọc → T005."
+>
+> **Bối cảnh:** Bằng chứng TIA 2026-11-27 của chủ sản phẩm (CPU 1511-1 PN): `DB_Sub.io: Int` @4.0 (2 byte, hiện trong DB), `s` @6.0 — IN_OUT top-level cũng kích thước tự nhiên, giống IN_OUT lồng (OQ-161 đã đóng). OQ-125 (quyết 2026-11-25) bị bác bỏ → SCR OQ-399. Chủ sản phẩm quyết D-009 = A 2026-11-27 (sửa ngay phase nhỏ).
+> **Branch:** `m1/d009-inout-natural` (tách từ `a77ebd1`, tip nhánh `docs/toc-index` = `develop` trên GitHub sau merge PR #40).
+> **Trạng thái:** ☑ plan → ☑ implement → ☑ gate → ☐ PR → ☐ merge.
+> **Phạm vi:** `resolveDb` + `dbForFb` (đồng bộ) + M1 §3.5 + AMENDMENTS A23 + semantics §12/§14/§15 + đóng OQ-399. Bảng P (38 byte) KHÔNG đổi. OQ-400 (lệch layout rộng hơn) KHÔNG chạm — D-010/probe FB_Probe là việc riêng.
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- M1 spec §3.5 (dòng 173–174): layout instance DB = `VAR_INPUT + VAR_OUTPUT + VAR_IN_OUT (tham chiếu, M1: 4 byte nội bộ không lộ) + VAR(static)` — 1 dòng duy nhất nói về slot 4 byte trong spec (grep "4 byte": chỉ dòng 174; dòng 146 là vùng nhớ, không liên quan).
+- `packages/vendor-siemens/src/scl/typecheck.ts` — `resolveDb` (~dòng 1141): nhánh FB thường map IN_OUT → `type: 'DInt'` (dòng 1194) rồi lọc khỏi `fields` (dòng 1208–1209); nhánh system-FB/OQ-163 (dòng ~1147) layout từ def, không có IN_OUT — giữ nguyên. `fbInterfaceStruct` (dòng 611): input+output+inout(tự nhiên)+static — đã đúng, KHÔNG đổi. Tra cứu field DB → T005 ở dòng 1488/1506 (lookup chung, không special-case IN_OUT — sau sửa `io` tự resolve, không sửa lookup).
+- `packages/runtime-iec/src/layout.ts` (§3.4, 6 quy tắc): (1) Bool gói bit; (2) Byte 1 byte; (3) kiểu ≥ 2 byte bắt đầu chẵn; (4) LReal chẵn (không căn 8); (5) struct bắt đầu/kết thúc chẵn; (6) **tổng làm tròn chẵn** (`roundUpEven`, trừ struct rỗng). DInt chỉ căn chẵn (không căn 4) — khớp FB_T cũ (slot @2..5).
+- `packages/runtime-iec/src/ir-testkit.ts` — `dbForFb` (dòng 315): lặp lại quy tắc slot (map inout → DInt, dòng ~320; lọc fields) — PHẢI đồng bộ. Callers có IN_OUT: FB_Inc (`interpreter.test.ts:224`, `softplc-scan.test.ts:494`, inout `cnt: Int`) và FB_Latch (`softplc-scan.test.ts:312`, inout `ioCount: Int`); FB_Out/FB_X không có IN_OUT.
+- Bằng chứng TIA (2026-11-27, đã đo): DB_Motor iStart @0.0, qRun @2.0, tOn @4.0 TON_TIME 16 byte, cCount @20.0 CTU_INT 6 byte, sub @26.0 (a @26.0, q @28.0, io @30.0, s @32.0) = 33 byte; DB_Sub a @0.0, q @2.0, io @4.0, s @6.0 = 7 byte nội dung.
+- Đã đo thật bằng compile (parent, `compileSclProgram`): DB_Motor size 38 (iStart @0.0, qRun @0.1, tOn @2, cCount @20, sub @30); DB_Sub size 10 (a @0, q @2.0, s @8.0, io ẩn slot DInt @4–7).
+- Golden IR JSON: `fb-motor.json` (`inout: []`), `fc-scale.json` (`inout: []`), `db-motor.json` (DB STRUCT, không phải fbname) — **không golden nào chứa DB có IN_OUT → không đổi golden**.
+- OQ mở liên quan: OQ-399 (SCR này, tier B); OQ-400 (tier B, lệch layout rộng — không chạm); OQ-161 đã đóng 2026-11-27.
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. Chỉ 2 chỗ lặp quy tắc slot: `resolveDb` (production) + `dbForFb` (testkit) — sửa cả hai, cùng một thay đổi: IN_OUT dùng đúng kiểu khai báo, không lọc khỏi fields.
+2. Sau sửa, `"DB".io` resolve như field thường qua lookup chung (typecheck.ts:1488/1506) — không sửa lookup, interpreter, lower hay `DbStore` (size lấy từ `IrDb.size`).
+3. Bảng tính tay (dưới): DB_Sub 10 → 8 (không phải 7 — quy tắc (6) làm tròn chẵn; offsets khớp TIA từng byte); FB_T 8 → 6; FB_X (lower) 6 → 4; FB_Inc_DB 4 → 2; FB_Latch_DB 8 → 6; DB_Motor giữ 38.
+4. Spec đổi 1 dòng (§3.5) + AMENDMENTS **A23** mới (ghi TRƯỚC khi code, theo luật SCR); semantics 4 chỗ (§12 note + §14/~564 + §15/~686, ~705).
+5. Init DB ghi vào `io`: cho phép (field tồn tại — cùng luật OQ-125: chỉ field không tồn tại mới T005); ghim bằng test, ghi lựa chọn tier B vào plan.
+6. Test: 3 `it` cập nhật kỳ vọng (FB_T, FB_X, FB_S chỉ đổi tên) + 5 `it` mới (DB_Sub layout/read/init, `dbForFb` unit, runtime read); không golden nào đổi.
+7. Gate: lint + typecheck + depcheck + test + review:cheats + diagnostics --check; KHÔNG e2e/bench (compiler-only, không đổi server/UI/hiệu năng).
+8. Tier C: bảng P đổi; golden churn ngoài danh sách; slot 4 byte còn sót ở chỗ khác.
+
+### Phạm vi
+
+**Làm:**
+- Code: `resolveDb` nhánh FB thường (typecheck.ts ~1183–1209): IN_OUT dùng `toDecl` như input/output (giữ `init` nếu có — như các section khác), bỏ map DInt + bỏ lọc `inoutNames`; cập nhật comment §3.5/OQ-125. `dbForFb` (ir-testkit.ts ~306–348): cùng thay đổi (bỏ map DInt + bỏ lọc), cập nhật comment.
+- Spec/docs TRƯỚC code: M1 §3.5 dòng 174 → câu mới; AMENDMENTS **A23** (bảng A, xem Thiết kế); semantics §12 note + §14 + §15 (xem Thiết kế); OQ-399 đóng khi merge (không đóng ở plan).
+- Test (xem Test target): cập nhật 3 `it` cũ + thêm 5 `it` mới; testkit `dbForFb` có unit test trực tiếp mới.
+- Init-DB: cho phép ghi vào field IN_OUT (test ghim lựa chọn tier B).
+
+**Không làm (ghi lại, không chạm):**
+- `fbInterfaceStruct` (đã đúng — OQ-161 đóng), nhánh system-FB/OQ-163, lookup T005 (1488/1506), interpreter/lower/`DbStore`/SoftPlc, bảng P (38 byte), golden IR JSON, `docs/acceptance/M1.md` (bản ghi nghiệm thu đã ký — kết luận ở OQ table + STATE + semantics).
+- OQ-400 (Bool gói bit / TON 18 vs 16 / CTU 10 vs 6 / tổng 38 vs 33): D-010 + probe FB_Probe là việc riêng; phase này chỉ sửa đúng IN_OUT top-level.
+- Hạ ngưỡng/sửa golden để cho xanh; e2e/bench (không cần — xem Test target).
+
+### Thiết kế
+
+**Thay đổi code (2 chỗ, cùng một thay đổi ngữ nghĩa):**
+1. `typecheck.ts` `resolveDb` (~1183–1209): `decls` = input + output + inout (qua `toDecl`, giữ nguyên kiểu khai báo + `init`) + static; xóa dòng map `type: 'DInt'` (1194) và lọc `inoutNames` (1208–1209) — `fields = laid.fields` trực tiếp. Comment mới: "Layout instance DB (§3.5, OQ-399/A23): VAR_INPUT + VAR_OUTPUT + VAR_IN_OUT (kích thước tự nhiên, hiện field) + VAR(static), theo thứ tự khai báo."
+2. `ir-testkit.ts` `dbForFb` (~306–348): tương tự — `decls` dùng đúng kiểu khai báo cho mọi section (bỏ nhánh DInt), bỏ `.filter` loại inout; comment mới cùng nội dung. (Chỉ kiểu scalar — tiền lệ hiện có giữ nguyên; FB có IN_OUT kiểu struct/array vẫn throw như cũ.)
+
+**Thứ tự bắt buộc (luật SCR):** commit spec (M1 §3.5 + A23) TRƯỚC commit code. Không code theo §3.5 mới khi AMENDMENTS chưa ghi.
+
+**AMENDMENTS A23 (bảng A — implementer ghi nguyên văn, chỉ thay "Khi nào" nếu cần):**
+| A23 | M1 §3.5: instance DB layout `VAR_IN_OUT` (tham chiếu, 4 byte nội bộ không lộ) | **IN_OUT layout theo kích thước tự nhiên của kiểu khai báo, hiện field như field thường (đọc/ghi/init được).** Bằng chứng TIA 2026-11-27 (CPU 1511-1 PN): `DB_Sub.io: Int` @4.0 (2 byte), `s` @6.0. Quyết bởi chủ sản phẩm 2026-11-27 (D-009 chọn A). `resolveDb` + `dbForFb` đồng bộ; bảng P không đổi. | D-009 |
+
+**M1 §3.5 dòng 174 (mới):** "- Mỗi FB được gọi với instance DB (`\"FB_Motor_DB\"`) có layout = `VAR_INPUT + VAR_OUTPUT + VAR_IN_OUT (kích thước tự nhiên, hiện field) + VAR(static)` theo thứ tự khai báo."
+
+**Semantics (4 chỗ):**
+- §12 note TIA (dòng 361): "…`resolveDb` (top-level, slot DInt 4 byte ẩn + T005) **sai so với TIA** (SCR OQ-399)" → "…`resolveDb` top-level **đã sửa ở D-009 (A23)**: IN_OUT kích thước tự nhiên, hiện field; DB_Sub 8 byte (7 nội dung + làm tròn chẵn §3.4(6)) vs TIA 7 byte — lệch 1 byte đuôi, xem OQ-400".
+- §14 (~dòng 564): công thức layout "(4 byte nội bộ, không lộ)" → "(kích thước tự nhiên, hiện field)".
+- §15 (~dòng 686): cùng công thức + "truy cập field IN_OUT trong DB → T005" → "truy cập field IN_OUT trong DB như field thường (A23)".
+- §15 (~dòng 705): "Layout IN_OUT của **multi-instance lồng** chưa nhất quán với DB top-level (`fbInterfaceStruct` dùng kích thước tự nhiên, không slot 4 byte — OQ-161, mở)" → "Layout IN_OUT **nhất quán ở cả hai mức** (kích thước tự nhiên) — OQ-161 đóng 2026-11-27, OQ-399/A23 sửa top-level."
+
+### Bảng tính tay
+
+Tính từ `layout.ts` (Bool gói bit; kiểu ≥ 2 byte bắt đầu chẵn; tổng làm tròn chẵn — quy tắc (6)). Đối chiếu TIA 2026-11-27.
+
+> **Hiệu đính (quan trọng):** brief ban đầu kỳ vọng DB_Sub mới size **7**. Tính tay từ `layout.ts` cho **8**: nội dung kết thúc byte 7 (s @6.0, 1 bit) → quy tắc (6) làm tròn chẵn → 8. Offsets khớp TIA từng byte (a @0, q @2.0, io @4.0, s @6.0); chỉ đuôi 1 byte lệch (TIA 7 — TIA không làm tròn chẵn ở đây; xem OQ-400). Test assert **8**, kèm comment giải thích (quy tắc (6) + TIA 7). KHÔNG đổi quy tắc (6) trong phase này.
+
+| DB | Cũ (slot DInt, đã đo) | Mới (tự nhiên, tính tay) | TIA |
+|---|---|---|---|
+| DB_Sub (a Int, q Bool, io Int IN_OUT, s Bool) | size 10: a @0, q @2.0, io ẩn @4–7, s @8.0 | **size 8**: a @0 (2B), q @2.0, io @4 (2B), s @6.0; fields [['a',0,2],['q',2,1],['io',4,2],['s',6,1]] | 7 byte nội dung (cùng offsets) |
+| FB_T (a Bool, q Bool, io Int IN_OUT, st Int) | size 8: a @0.0, q @0.1, io ẩn @2–5, st @6; `"DB_T".io` → T005 | **size 6**: a @0.0, q @0.1, io @2 (2B), st @4 (2B); fields [['a',0,1],['q',0,1],['io',2,2],['st',4,2]]; `"DB_T".io` đọc được (Int) | — (FB_T chỉ dùng test) |
+| FB_X lower (IN Bool, Q Bool, IO Int IN_OUT) | size 6: IN @0.0, Q @0.1, IO ẩn @2–5 | **size 4**: IN @0.0, Q @0.1, IO @2 (2B); fields [['IN',0,1],['Q',0,1],['IO',2,2]] | — |
+| FB_Inc_DB (cnt Int IN_OUT) | size 4, fields [] | **size 2**, fields [['cnt',0,2]] | — |
+| FB_Latch_DB (iSet/iReset Bool, qOut Bool, ioCount Int IN_OUT, sLatched Bool) | size 8: iSet @0.0, iReset @0.1, qOut @0.2, ioCount ẩn @2–5, sLatched @6.0 | **size 6**: iSet @0.0, iReset @0.1, qOut @0.2, ioCount @2 (2B), sLatched @4.0 | — |
+| DB_Motor (bảng P, không IN_OUT top-level) | size 38 | **size 38 — KHÔNG ĐỔI** (guard tier C) | 33 (lệch OQ-400, không chạm) |
+
+### Mơ hồ (phân loại)
+
+**Tier A (tự quyết):** thứ tự commit (spec → code+test → semantics/OQ-đóng); tên test mới; vị trí file test mới (`ir-testkit.test.ts` mới cho unit `dbForFb`); comment giải thích size 8 vs TIA 7 trong test DB_Sub.
+**Tier B (mặc định + ghi OQ):** Init DB ghi vào field IN_OUT → **cho phép** (field tồn tại — cùng luật OQ-125: chỉ field không tồn tại mới T005); ghim bằng test; nếu bằng chứng TIA sau này cho thấy khác thì SCR mới. `init` trên khai báo IN_OUT (vd `io : Int := 5` trong VAR_IN_OUT) → giữ nguyên luật `toDecl` (init đi kèm field như mọi section) — test ghim cùng test init-DB.
+**Tier C (dừng, hỏi — xem "tier C còn mở"):** TC-1/TC-2/TC-3 dưới đây.
+
+### Test target + gate
+
+**Cập nhật (3 `it`, kỳ vọng cũ → mới, kèm lý do trong comment/test name):**
+1. `packages/vendor-siemens/src/scl/typecheck-coverage.test.ts` — `it('DB dạng "fbname" có IN_OUT → slot 4 byte, field không lộ (truy cập → T005)')` → đổi tên thành `... IN_OUT kích thước tự nhiên, field hiện (đọc được)` + kỳ vọng FB_T mới (fields + size 6) + thay assert T005 bằng assert đọc `"DB_T".io` OK (gán vào `#n : Int`, `expectNoErrors`).
+2. `packages/vendor-siemens/src/scl/lower-coverage.test.ts` — `it('DB dạng "fbname" qua lowerFile → IrDb có fbName + layout ...')` → fields + size 4 (FB_X mới).
+3. `packages/vendor-siemens/src/scl/typecheck-coverage.test.ts` — `it('DB dạng "fbname" → layout INPUT+OUTPUT+IN_OUT(4B, không lộ)+STATIC (§3.5)')` (FB_S, không có IN_OUT) → chỉ đổi tên (bỏ "(4B, không lộ)"), kỳ vọng giữ nguyên (size 6).
+
+**Mới (5 `it`):**
+4. `typecheck-coverage.test.ts` — DB_Sub layout: fields [['a',0,2],['q',2,1],['io',4,2],['s',6,1]], size 8 (comment: quy tắc (6) + TIA 7).
+5. `typecheck-coverage.test.ts` — `"DB_Sub".io` đọc được (gán vào temp Int, `expectNoErrors`) + ghi được (`"DB_Sub".io := 5` compile OK).
+6. `typecheck-coverage.test.ts` — init DB ghi vào `io`: `DATA_BLOCK "DB_Sub" "FB_Sub" BEGIN "DB_Sub".io := 5; END_DATA_BLOCK` → `expectNoErrors` + `init == 5` (ghim lựa chọn tier B).
+7. `packages/runtime-iec/src/ir-testkit.test.ts` (MỚI) — unit `dbForFb` với interface có IN_OUT (FB_T-like): fields + size 6, `io` hiện.
+8. `packages/vendor-siemens/src/scl/softplc-std.test.ts` (nhóm P-S7, cạnh bảng P) — runtime: compile FB_Sub + DB_Sub + Main gọi DB_Sub, chạy scan, `plc.read('"DB_Sub".io')` trả đúng giá trị đã ghi/alias (chứng minh field sống trong bộ nhớ, không chỉ ở typecheck).
+
+**Không đổi:** golden IR JSON (không file nào chứa DB có IN_OUT — đã rà: `fb-motor.json`/`fc-scale.json` `inout: []`, `db-motor.json` là DB STRUCT); bảng P (38 byte, test P-S7 giữ nguyên); FB_Inc/FB_Latch/FB_Out/FB_X behavior tests (không assert layout — chạy lại để xác nhận, không sửa kỳ vọng).
+
+**Gate (theo repo AGENTS.md §2 — chạy thật, dán kết quả):** `pnpm lint && pnpm typecheck && pnpm depcheck && pnpm test && pnpm review:cheats` + `pnpm docs:diagnostics --check` (catalog không đổi — T005 vẫn dùng ở lookup chung; `--check` chỉ xác nhận file sinh không lệch). **KHÔNG e2e** (không đổi server/UI — compiler-only), **KHÔNG bench** (không đổi đường nóng). Target test: toàn suite xanh (baseline 2910 test, +5 mới −0 xóa → ~2915; implementer báo số chính xác).
+
+### Rủi ro top-3
+
+1. **Size 8 vs TIA 7 gây hiểu lầm "chưa khớp TIA"** — giảm thiểu: comment trong test + plan + semantics ghi rõ quy tắc (6) làm tròn chẵn; lệch 1 byte đuôi thuộc OQ-400, không phải lỗi của phase này.
+2. **`dbForFb` sót ở test khác (FB_Inc/FB_Latch đổi size 4→2 / 8→6)** — giảm thiểu: đã rà — không test nào assert size/fields/snapshot-bytes của 2 DB này (chỉ assert hành vi alias qua %M); gate full suite bắt nếu sót.
+3. **Init-DB vào IN_OUT (tier B) sai so với TIA** — giảm thiểu: test ghim lựa chọn + ghi rõ trong plan; bằng chứng TIA ngược lại → SCR mới, không sửa lén.
+
+### Commit plan (5 commit, mỗi commit gate xanh)
+
+1. ☑ `docs: OQ-161 đóng (bằng chứng TIA) + SCR OQ-399/400 + D-009/D-010` (`5c4a0c2`) — gom docs chờ commit sẵn (OQ-161/OQ-399/OQ-400, D-009/D-010, STATE §4/§5, semantics §12, verify-guide §5). KHÔNG code.
+2. ☑ `plan(m1): D-009 — resolveDb IN_OUT tự nhiên (STATE §33)` — plan này + OQ-399 ghi "plan: STATE §33" (vẫn mở tới khi merge). KHÔNG code.
+3. ☐ `docs(m1): §3.5 + AMENDMENTS A23` — spec TRƯỚC code (1 dòng §3.5 + 1 hàng A23 nguyên văn trong Thiết kế). Gate: lint/typecheck (docs-only, test không cần chạy lại nhưng chạy nhanh để chắc).
+4. ☐ `fix(vendor-siemens): resolveDb + dbForFb IN_OUT tự nhiên` — code 2 chỗ + cập nhật 3 `it` cũ + thêm 5 `it` mới (mục Test target). Gate full (lint/typecheck/depcheck/test/cheats + diagnostics --check).
+5. ☐ `docs: semantics §12/§14/§15 + đóng OQ-399` — 4 chỗ semantics + OQ-399 → "☑ đóng (D-009, merge phase m1/d009-inout-natural)" + STATE §33 điền "Kết quả implement". Gate full rồi mới PR.
+
+### File mới/sửa
+
+| File | Đổi gì |
+|---|---|
+| `docs/STATE.md` §33 | Plan này (commit 2); commit 5 điền "Kết quả implement" |
+| `docs/open-questions.md` OQ-399 | Commit 2: ghi "plan: STATE §33"; commit 5: đóng |
+| `docs/specs/M1-soft-plc-spec.md` §3.5 (dòng 174) | 1 dòng → câu mới (commit 3) |
+| `docs/AMENDMENTS.md` | Thêm hàng **A23** (commit 3) |
+| `packages/vendor-siemens/src/scl/typecheck.ts` | `resolveDb` ~1183–1209 (commit 4) |
+| `packages/runtime-iec/src/ir-testkit.ts` | `dbForFb` ~306–348 (commit 4) |
+| `packages/vendor-siemens/src/scl/typecheck-coverage.test.ts` | Cập nhật 2 `it` (FB_T, FB_S tên) + thêm 3 `it` (DB_Sub layout/read/init) (commit 4) |
+| `packages/vendor-siemens/src/scl/lower-coverage.test.ts` | Cập nhật 1 `it` (FB_X) (commit 4) |
+| `packages/runtime-iec/src/ir-testkit.test.ts` | MỚI — unit `dbForFb` (commit 4) |
+| `packages/vendor-siemens/src/scl/softplc-std.test.ts` | Thêm 1 `it` runtime DB_Sub.io (commit 4) |
+| `docs/semantics.md` §12 + §14 + §15 | 4 chỗ (commit 5) |
+
+### OQ mới + tier C còn mở
+
+- Không OQ mới (OQ-399 đã có từ 2026-11-27; không phát sinh OQ trong plan — init-DB tier B ghi trong plan, không mở OQ).
+- **TC-1 — bảng P đổi:** test P-S7 DB_Motor ≠ 38 byte → **DỪNG**, không sửa kỳ vọng bảng P; báo parent (tiền đề "FB_Motor không có IN_OUT top-level" sai hoặc `resolveDb` chạm static).
+- **TC-2 — golden IR churn ngoài danh sách:** `git diff` chạm golden JSON khác (`fb-motor.json`/`fc-scale.json`/`db-motor.json` phải KHÔNG đổi) → **DỪNG**, báo parent (không tự đổi golden).
+- **TC-3 — slot 4 byte còn sót:** grep `slot 4 byte|4 byte nội bộ|type: 'DInt'` sau commit 4 còn hit ngoài comment lịch sử (STATE/OQ/AMENDMENTS) → **DỪNG**, mở rộng phạm vi có phê duyệt (không tự sửa ngoài danh sách File mới/sửa).
+
+### Kết quả implement
+
+- Commit 3 `fe645e5` docs(m1): §3.5 dòng 174 + AMENDMENTS A23 (nguyên văn §33). Gate: lint + typecheck xanh.
+- Commit 4 `4f0efce` fix(vendor-siemens): `resolveDb` (IN_OUT qua `toDecl`, bỏ map DInt + bỏ lọc `inoutNames`, `fields = laid.fields`) + `dbForFb` đồng bộ + `checkDbInit` cho nhánh DB instance FB (trước đây chỉ chạy ở nhánh STRUCT nên init ở DB `"fbname"` từng bị bỏ qua im lặng — cần cho test init `io == 5`; xem "Sai khác" dưới). 3 `it` cũ cập nhật (FB_T size 6, FB_X size 4, FB_S chỉ đổi tên) + 5 `it` mới (DB_Sub layout size 8, đọc/ghi `"DB_Sub".io`, init `io == 5`, unit `dbForFb`, runtime alias ghi 8 vào DB). Bảng P giữ 38 byte (test P-S7 xanh). Golden JSON không đổi (TC-2). Không còn slot 4 byte IN_OUT (TC-3 — 5 hit `type: 'DInt'` còn lại ở `std/defs.ts` là field ẩn `_start`/`_accum` của TON/CTU, có từ trước phase, không phải slot IN_OUT).
+- Commit 5 `docs: semantics §12/§14/§15 + đóng OQ-399` (commit này): 4 chỗ semantics theo §33 + OQ-399 → ☑ đóng.
+- Gate cuối (implementer, chạy thật): `pnpm lint` xanh; `pnpm typecheck` xanh; `pnpm depcheck` xanh (no dependency violations, 193 modules); `pnpm test` **2915/2915** (131 files; baseline 2910 + 5 mới, đúng plan); `pnpm review:cheats` SẠCH (314 file); `pnpm docs:diagnostics --check` khớp. KHÔNG e2e/bench (compiler-only, theo §33).
+- Lưu ý: 2 lần chạy `vitest` trực tiếp (không qua script `test`) báo 1–2 test đỏ — đều là test `tags.test.ts` cần `globalThis.gc` (`NODE_OPTIONS=--expose-gc` chỉ có ở script `test`); chạy đúng `pnpm test` thì 2915/2915 xanh. Không phải lỗi code.
+
+## §34 — G2 — Gói nghiệm thu M2 (§14 #8 follow-up + docs/acceptance/M2.md) (PLAN)
+
+> **Prompt (G2):** "Lập plan cho gói nghiệm thu G2 (M2) — chỉ lập plan, KHÔNG code, KHÔNG commit, KHÔNG mở PR. Phạm vi: (1) §14 #8 follow-up (luồng trọn 1 test duy nhất); (2) gói nghiệm thu `docs/acceptance/M2.md` cho cả 9 mục §14, #4 ghi UNVERIFIED chờ file X-003."
+>
+> **Bối cảnh:** M2 P2.1–P2.8 đã merge hết vào develop (PR #31–#39 + #41 D-009 + #42 bench `.cmd` fix, develop `5a9cc99`); test 2915/2915; bench trên máy Windows của chủ sản phẩm 5/5 PASS (2026-11-27 15:08 +07). G2 chưa ký (docs/STATE.md/§8 hàng M2 trống); `docs/acceptance/M2.md` chưa có. X-003 ĐÃ QUYẾT A 2026-11-27 15:15 (gửi file I/O thật để đo) — file chưa có (chủ sản phẩm báo 17:07 +07: chưa làm được ngay, chắc sang tuần). Plan này chỉ làm phần KHÔNG cần file thật.
+> **Branch:** `m2/g2-acceptance` (cắt từ `origin/develop` @ `5a9cc99` — implementer fetch + xác nhận `git rev-parse origin/develop` trước khi cắt; KHÔNG cắt từ nhánh local `m2/bench-windows-spawn` @ `f407bd1` vì nó chứa 3 commit local đã có nội dung tương đương trên develop; nhánh local cũ giữ nguyên, không xóa).
+> **Trạng thái:** ☑ plan → ☐ implement → ☐ gate → ☐ PR → ☐ merge → ☐ ký (ký là tier C, chỉ chủ sản phẩm).
+> **Phạm vi:** (1) §14 #8 follow-up — 1 e2e duy nhất đi trọn luồng trên 1 project; (2) `docs/acceptance/M2.md` — bằng chứng cho cả 9 mục M2 §14 (theo mẫu `docs/acceptance/M1.md`, G1/PR #27). §14 #4 GHI UNVERIFIED chờ file X-003 (không dùng số fixture để tuyên bố đạt trên dữ liệu thật).
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- M2 spec §14 (9 tiêu chí, tất cả phải đạt), §11.1/§11.2 (golden model + engine), §11.3 (fixture 300 + ngưỡng (a)–(d)), §11.4 (demo A–D), §12 (ngưỡng: plant ≥ 1500 sau A22, closedloop ≥ 1000), §8.5 (chuẩn hóa địa chỉ), §16 mục 1 (việc của chủ sản phẩm).
+- AMENDMENTS: A21 (StepCtx slot số, D-008), A22 (ngưỡng plant 1500), A23 (IN_OUT tự nhiên, D-009), D9 (§16.5 chữ), E8 (dữ liệu thật ẩn danh), B9 (`GET /api/project` equipment).
+- docs/STATE.md/§32 (P2.8, commit 9: giới hạn §14 #8 + đề xuất follow-up), §33 (D-009 — mẫu plan phase nhỏ + commit plan), §2 (bảng tiến độ: hàng G2 "☐ chưa"; hàng P2.7/P2.8 lỗi thời — đã merge PR #38/#39 nhưng bảng chưa cập nhật), §8 (ký duyệt — hàng M2 trống).
+- docs/acceptance/M1.md (mẫu gói: mục lục, kết luận, CHƯA ĐẠT, CẦN KIỂM TAY, bằng chứng từng tiêu chí, bằng chứng bổ sung, sai khác, quyết định còn chờ, ký duyệt).
+- `apps/web/e2e/p28-import-suggest-run.spec.ts` (header comment + case (1b) 18 lỗi/commit bị từ chối + (1c) commit OK + case (2)(3)(5) Designer/run/fault).
+- `packages/importers/src/io-list/validate.ts` (IO-E001 dòng 290: báo dòng sau; IO-E011 dòng 305: báo CẢ HAI dòng mỗi cặp chồng lấn), `suggest.precision.test.ts` (harness: 177 role-known, assert errors 18/warnings 23/IO-E001 6/IO-E011 12/IO-W030 23/tổng 41), `scripts/gen-io-fixture.ts` (DIRTY_COUNTS dòng 249; `buildExpectedYaml` viết từ signals SAU khi áp dirt — expected.yaml của biến thể phải sinh mới, không dùng lại file gốc).
+- docs/OWNER-INBOX.md/X-003 (A 2026-11-27 15:15, đang chờ file; D-003 A ẩn danh) + R-010 (chờ chủ sản phẩm duyệt sau — AI không tick thay).
+- `apps/web/e2e/fixtures/suggest-project/` (`vcs.project.yaml`: controller PLC1 loopback, stepMs/plcScanMs 100, không có `plc/`; README: 294 tag, 50 thiết bị — 36 confident/14 review/0 unmatched, 176 tag gán).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. G2 = 2 việc: (1) 1 e2e duy nhất §14 #8; (2) `M2.md` cho 9 mục §14 — #4 UNVERIFIED chờ X-003.
+2. Fixture 300 bẩn có 18 lỗi nội tại (E001×6 + E011×12) nên không commit được qua wizard — đó là lý do P2.8 phải tách luồng; sửa fixture gốc bị cấm (bằng chứng §11.3 (d) + harness ghim 18/23/41).
+3. Biến thể sạch = cùng seed, chỉ tắt dirt trùng (6 tag + 6 địa chỉ khôi phục) → 0 lỗi, commit được; expected.yaml phải sinh mới (file gốc viết từ signals sau dirt).
+4. Base cho 1 test phải là project tối thiểu (0 tag, loopback, không `plc/`) — lấy motor-interlock làm base thì commit xóa 8 tag baseline → PLC FB_Motor mất tag (commit áp đúng diff kể cả xóa — đã đo ở P2.8 commit 4).
+5. Số assert e2e phải đo bằng CLI trước (suggest/apply stats), không ghim từ plan.
+6. `M2.md` theo mẫu `M1.md`; kết luận ghi rõ 8/9 ĐẠT + #4 UNVERIFIED (tiền lệ G1: M1 ký với §16.5 + OQ-161 chưa quyết, ghi rõ trong gói).
+7. Ký M2 là tier C — plan này không ký, không tick R-010, không quyết X-003 path.
+8. Edit chưa commit (verify-guide §1, X-003 A) đi theo nhánh G2 ở commit 0 — không mất, không PR docs riêng (xem Thiết kế).
+
+### Phạm vi
+
+**Làm:**
+- Việc 1 (§14 #8): cờ sinh fixture sạch + fixture `io-list-300-clean` (3 file) + fixture base project tối thiểu + 1 e2e duy nhất `g2-full-flow.spec.ts` đi trọn luồng trên 1 project/1 server.
+- Việc 2 (gói M2): `docs/acceptance/M2.md` — bằng chứng cho cả 9 mục §14 (số liệu từ gate bản sao sạch ở commit 4) + mục CẦN KIỂM TAY + QUYẾT ĐỊNH CÒN CHỜ + bảng KÝ DUYỆT để trống.
+- Docs kèm: STATE §34 (plan này + điền kết quả), §2 (hàng G2 + sửa 2 hàng P2.7/P2.8 lỗi thời), commit 0 gom edit chưa commit (xem Thiết kế).
+
+**Không làm (ghi lại, không chạm):**
+- Đo §14 #4 trên dữ liệu thật (chờ file X-003 — follow-up riêng, xem Thiết kế); dùng số fixture để tuyên bố đạt trên dữ liệu thật.
+- Sửa fixture 300 gốc (`fixtures/io-list-300.xlsx`/`.csv`/`expected.yaml`) — bằng chứng §11.3 + precision harness; sửa nó phá 2 bằng chứng.
+- Sửa pipeline P2.5/P2.6 (`validate`/`diff`/`commit`/`suggest`/`apply`), server, web Designer (trừ khi e2e chứng minh cần — khi đó dừng, báo parent, không tự mở rộng).
+- Hạ ngưỡng §14 (plant 1500/closedloop 1000/90%/95%), sửa golden/ngưỡng để xanh, sửa expects để xanh.
+- Ký M2, tick R-010, quyết X-003 path (file vs ký với #4 UNVERIFIED), probe FB_Probe (D-010), VERIFY §14, T-002/T-003, S-001/2/3 — việc của chủ sản phẩm, ghi trong M2.md mục còn chờ.
+- `docs/acceptance/M1.md` (bản ghi đã ký), `docs/acceptance/state-notes-draft.md` (nháp, không commit), `user-chat/` (không commit).
+
+### Thiết kế
+
+**Quyết định §14 #8 — CHỌN phương án B (fixture 300 biến thể commit được).**
+
+| Phương án | Nội dung | Kết luận |
+|---|---|---|
+| **B — CHỌN** | Biến thể sạch của fixture 300 (cùng seed, chỉ tắt dirt trùng) + 1 e2e duy nhất trên project tối thiểu | Nhỏ nhất thỏa đúng chữ §14 #8, bằng chứng mạnh nhất |
+| A — LOẠI | Nút "áp dụng nhóm review đã chọn" ở Designer | Xem lý do loại dưới |
+| C — LOẠI | Sửa fixture 300 gốc cho sạch | Phá bằng chứng §11.3 (d) + harness ghim 18/23/41 |
+| D — LOẠI | Import fixture 300 vào motor-interlock rồi sửa 18 lỗi bằng tay qua wizard | Không có quickfix cho E001/E011 (chỉ IO-W002 có "sửa nhanh"); sửa tay 18 dòng = "sửa file bằng tay", trái §14 #8; commit xóa 8 tag baseline → PLC mất tag |
+| E — LOẠI | Bỏ chân import khỏi e2e #8, chỉ test Designer → run | Trái chữ §14 #8 ("import → …") |
+
+**Vì sao B nhỏ nhất + đúng nhất:**
+1. Không đổi code sản phẩm (chỉ script sinh fixture + dữ liệu fixture + e2e) — rủi ro hồi quy thấp nhất; A đổi UI Designer (checkbox chọn nhóm + nút + wiring apply) vì một nhu cầu của test.
+2. Luồng nhân quả liền mạch: chính 300 tag vừa import được gợi ý → áp dụng → chạy → tiêm lỗi → quan sát. A: chân import (2 tag CLEAN01/02, 0 confident) và chân apply (nhóm RUN của baseline motor-interlock) không liên quan nhau — thỏa chữ nhưng bằng chứng yếu, reviewer có thể chất vấn.
+3. Tái dùng machinery đã có: `gen-io-fixture.ts` (thêm cờ), pattern `gen-suggest-project.ts`, helper restart server của case (5), assert quan sát của case (5).
+4. A vướng ambiguity tie-model: nhóm RUN hòa điểm motor_dol/conveyor_simple 0.40 (đo thật ở P2.8 commit 1) — UI phải cho chọn model, thêm việc + thêm quyết định. B không vướng.
+5. Nút "áp dụng nhóm review đã chọn" vẫn là tính năng tốt cho người dùng thật — ghi lại làm follow-up riêng (không làm ở G2), không vứt ý.
+
+**Việc 1 — chi tiết:**
+- Generator: thêm cờ `--clean-duplicates` vào `scripts/gen-io-fixture.ts` (parse args ở `main`, ~dòng 695): khi bật, `DIRTY_COUNTS.duplicateTag = 0`, `duplicateAddress = 0`; giữ `missingType` 15 + `suffixVariant` 9 (không sinh lỗi — đã chứng minh ở Bảng 1) và seed mặc định 20261126. `writeIoFixture` ghi vào thư mục out mới — KHÔNG ghi đè `fixtures/`.
+- Fixture mới: `fixtures/io-list-300-clean/` — `io-list-300-clean.xlsx` + `io-list-300-clean.csv` + `expected.yaml` (sinh mới — khác gốc đúng 12 dòng: 6 tag + 6 địa chỉ khôi phục) + `README.md` ngắn (nguồn: cùng seed 20261126, chỉ tắt dirt trùng; dùng cho e2e §14 #8; KHÔNG dùng cho precision harness §11.3 — harness vẫn dùng fixture bẩn gốc).
+- Base project mới (viết tay, 3 file + README): `apps/web/e2e/fixtures/empty-project/` — `vcs.project.yaml` (sao khối simulation/controller của suggest-project: PLC1 loopback, stepMs/plcScanMs 100; KHÔNG có `plc/`), `tags/tags.yaml` rỗng (schema-valid — implementer xác nhận `tagsFileSchema` chấp nhận; nếu không thì dùng file rỗng tối thiểu mà schema chấp nhận, ghi rõ), `plant/equipment.yaml` rỗng (như suggest-project ban đầu).
+- E2e mới: `apps/web/e2e/g2-full-flow.spec.ts` — 1 test duy nhất, port 4173 (implementer grep xác nhận trống; pattern server riêng như p28, webServer của suite ở 4170):
+  1. Wizard: upload variant XLSX → sheet IO List → header dòng 6 → total 300 → mapping tag/address → validate: errors **0**, warnings = IO-W030 ×N (số đo commit 2, neo 23) → diff added **300** / removed **0** / unchanged **0** → commit OK → filesWritten (tags/tags.yaml + io/io-list.normalized.csv + io/import-profile.yaml + reports/import-*) → banner restart hiện.
+  2. Restart server (tái dùng đúng pattern `restartServer2` của case (5): chờ cổng tự do hẳn rồi mới spawn — race EADDRINUSE đã đỏ 1 lần).
+  3. Designer Suggestions: stats (số đo commit 2; neo suggest-project: 50 thiết bị, 36 confident, 14 review, 0 unmatched, 176 gán) → "Accept all confident" → THEO SỐ ĐO: nếu 400 vì CR02_SS02 thiếu kind thì bấm "áp dụng các nhóm còn lại" (như case (3)), nếu OK thì đi tiếp — KHÔNG sao chép case (3) mù → applied N (neo 35, đo lại) → `GET /api/plant/equipment` thấy N thiết bị → `vcs plant validate` OK.
+  4. Restart server lần 2 (OQ-384).
+  5. Simulation: sim IDLE → bấm Run → chờ `sim-state` RUNNING (chính là chân "chạy" của §14 #8 — bài học case (5) lần đỏ 1) → inspector chọn CR01_FCV02 (valve_ctrl; xác nhận có sau apply — theo số đo) → inject fault `stuck` → quan sát 3 chỗ như case (5): inspector fault hiện + role fault true; Event log có fault + CR01_FCV02; Tag Manager lọc `CR01_FCV02_FAULT` → `TRUE` (assert `toContainText('TRUE')` — chữ hoa + nút "Ghi thử" trong cùng cell, bài học case (5) lần đỏ 3).
+  6. Toàn bộ qua UI + restart server theo OQ-384 — không sửa file bằng tay (test chỉ lái UI; restart process không phải sửa file).
+- Assert parity NGỮ NGHĨA, không assert hash UI == CLI (bài học P2.4).
+- **Đo trước, viết assert sau (luật):** commit 2 đo CLI xong, ghi số thật vào §34 mục "Kết quả đo" rồi mới viết assert e2e ở commit 3. Số neo trong plan là ước/neo, không phải kỳ vọng ghim.
+
+**Việc 2 — `docs/acceptance/M2.md` (theo mẫu `M1.md`):**
+- Mục lục; bảng meta (ngày lập, nhánh `m2/g2-acceptance`, môi trường bản sao sạch + lệnh install thật, Node, PR chứa M2: #31–#39 + #41 + #42).
+- Kết luận tổng thể: **8/9 ĐẠT + §14 #4 UNVERIFIED** (ghi rõ ngay đầu, không giấu) — tiền lệ G1: M1 ký với §16.5 + OQ-161 chưa quyết, ghi rõ trong gói.
+- Tiêu chí CHƯA ĐẠT: chỉ #4 (UNVERIFIED — chờ file X-003; lý do + follow-up).
+- Tiêu chí CẦN KIỂM TAY (chủ sản phẩm): (1) rà M2.md + duyệt R-010; (2) VERIFY M2 §14 với PLCSIM + mã thật (đang mở — xem `docs/verify-owner-guide.md` §3); (3) probe FB_Probe (D-010 — không chặn G2, ghi rõ); (4) X-003: gửi file (khi tới — đo + ký sau) hoặc quyết ký với #4 UNVERIFIED; (5) ký M2 ở STATE §8 (tier C).
+- Bằng chứng theo từng tiêu chí §14 (mỗi mục "Trạng thái: ..." + lệnh đã chạy + kết quả dán nguyên văn/số):
+
+| Mục §14 | Trạng thái (dự kiến) | Bằng chứng (nguồn — đo lại ở gate G2, commit 4) |
+|---|---|---|
+| #1 gate xanh, M1 không hồi quy | ĐẠT | `lint && typecheck && depcheck && test && review:cheats && docs:diagnostics --check && docs:equipment --check && build && test:e2e && bench` trên bản sao sạch; test 2915/2915 + test mới của việc 1 (implementer báo số chính xác) |
+| #2 golden model (§11.1) + engine (§11.2) | ĐẠT | Đếm case golden thật (`golden/<model>.golden.yaml` + test count) theo số tối thiểu §11.1 (dol 14, vfd 10, onoff 10, ctrl 6, analog 8, switch 8, silo 6, conveyor 8; mỗi fault ≥ 1 test; adapter ≥ 12); engine: determinism/thứ tự/link/ownership/snapshot/restore/heap; neo: P2.3 golden 77 case, plant coverage 97,13% |
+| #3 demo A–D qua CLI + UI, hash tất định | ĐẠT | CLI `vcs plant run` A–D (§11.4) + e2e `plant-closedloop.spec.ts` 4/4; determinism 2 lần + restore giống hệt (OQ-317) |
+| #4 import fixture 300 đạt §11.3 | **UNVERIFIED** | Proxy fixture: (a) 175/177, (b) 50/50, (c) 300/300, (d) 18 lỗi/23 warnings — GHI RÕ là proxy, KHÔNG chứng minh trên dữ liệu thật; follow-up X-003 (dưới) |
+| #5 mã chẩn đoán IO-*/PL-* có test + thông báo hành động được | ĐẠT | 74 mã (P2.6), mỗi mã ≥ 1 test; message nêu dòng/tag/gợi ý; `docs/diagnostics.md` sinh tự động, CI `--check` khớp |
+| #6 hiệu năng §12 | ĐẠT (kèm giới hạn đã biết) | Bench Bảng 3 (VM đo lại ở gate G2 + Windows 15:08 đã đo); ngưỡng plant ≥ 1500 (A22/D-008), closedloop ≥ 1000, softplc ≥ 1000, TagDB ≥ 10M, orchestrator ≥ 100k. Giới hạn ghi rõ: perf-scroll 20k 30.7/24.3 FPS trên VM vs ngưỡng 50 — KHÔNG hạ, cần đo lại trên phần cứng thật (P2.8 commit 7) |
+| #7 `docs/equipment/*.md` sinh tự động, CI kiểm không lệch | ĐẠT | `pnpm docs:equipment --check` khớp trên bản sao sạch |
+| #8 UI luồng trọn, e2e xanh | ĐẠT (sau việc 1) | `g2-full-flow.spec.ts` 1 test xanh (import variant → duyệt gợi ý → chạy → tiêm lỗi → quan sát, không sửa file bằng tay) |
+| #9 không `any` ngoài ranh giới I/O; `plant` không import `runtime-iec`/UI; không thời gian/ngẫu nhiên thật | ĐẠT | lint (allow-list thời gian/ngẫu nhiên) + depcheck/dependency-cruiser xanh |
+- Bằng chứng bổ sung (gate + bench đầy đủ, bản sao sạch — như M1.md); Sai khác so với spec (đã được quyết — chỉ cái chạm M2: A22 ngưỡng 1500, A21 StepCtx slot số (D-008 A+B), A23 (D-009), D9 chữ §16.5); Quyết định còn chờ chủ sản phẩm (X-003, R-010, D-010 probe, T-002/T-003, S-001/2/3 — ghi rõ cái nào chặn ký, cái nào không); Ký duyệt (bảng trống như M1.md — "Chữ ký ghi vào STATE §8 sau khi duyệt — AI không tự ký").
+
+**Commit 0 — edit chưa commit đi theo nhánh này (quyết định của plan, KHÔNG được làm mất):**
+- `docs/verify-owner-guide.md` (§1 bench 15:08): ĐI THEO NHÁNH G2 (commit 0) — là bằng chứng §14 #6 mà M2.md tham chiếu; PR docs riêng tạo phụ thuộc thứ tự merge mà không thêm giá trị.
+- `docs/OWNER-INBOX.md` + `docs/open-questions.md` (X-003 B→A, OQ-380): ĐI THEO NHÁNH G2 (commit 0) — là bản ghi quyết định mà M2.md §14 #4 dựa vào; đã do chủ sản phẩm quyết, implementer chỉ commit lại, không quyết thêm.
+- `docs/acceptance/state-notes-draft.md` + `user-chat/`: KHÔNG commit (untracked, không bao giờ commit).
+- §2 hàng P2.7/P2.8 lỗi thời (đã merge PR #38/#39 nhưng bảng ghi "plan xong/chưa làm") → sửa kèm commit 0 (docs-only, 2 dòng).
+- Kiểm tra sau khi cắt nhánh: `git status --short` phải hiện đúng 4 file sửa (OWNER-INBOX, open-questions, verify-owner-guide, STATE) + 0 file lạ; nếu thiếu file nào → DỪNG, báo parent.
+
+**Follow-up khi file X-003 tới (KHÔNG làm ở phase này — ghi sẵn để không quên):**
+- Nhánh riêng `m2/g2-x003-measure` (từ develop sau khi G2 merge — hoặc trên nhánh G2 nếu file tới trước khi G2 merge/PR).
+- File ẩn danh theo D-003 A → `fixtures-real/` (đã `.gitignore`, không commit) hoặc kênh riêng; AI chỉ đọc trong VM, không commit.
+- Chạy `vcs suggest` trên file thật; ground truth = equipment+role do chủ sản phẩm xác nhận (duyệt bảng suggest hoặc file đối chiếu); mẫu số = tín hiệu có ground truth; pass khi ≥ 90% tín hiệu và ≥ 95% thiết bị (§11.3).
+- Nếu < 90% → hiệu chỉnh `naming.yaml`/synonym/descKeywords (đổi dữ liệu, không đổi thuật toán) rồi đo lại; ghi kết quả vào `M2.md` #4 + đóng OQ-380.
+- PR → merge → chủ sản phẩm ký M2 (STATE §8). Nếu chủ sản phẩm ký G2 TRƯỚC khi file tới (với #4 UNVERIFIED — tiền lệ G1), việc đo trở thành follow-up sau M2 (ghi rõ trong M2.md + STATE) — quyết định này là của chủ sản phẩm (tier C), implementer không tự chọn.
+- **Quyết định 2026-11-30 10:05 +07 (owner chọn "Chờ file X-003, đo rồi ký sau"):** đo trước, ký sau — nhánh "ký trước với #4 UNVERIFIED" KHÔNG được chọn. Thứ tự cố định: file tới → đo trên `m2/g2-x003-measure` → cập nhật M2.md #4 + đóng OQ-380 → PR → ký M2 ở §8.
+- **Kết quả đo 2026-11-30 (nhánh `m2/g2-x003-measure`, commit `e44a9ec` + `bc4bdf8` + `1a6f309`):** file `signal_list_v2.xlsx` về 13:12 +07 (199 tín hiệu, PLC air blaster prepolSC — làm lại từ đầu vòng 3, chỉ dựa trên file v2); vòng 3: baseline 36/199, W1/W2 = 199/199 (100%); phát hiện F7 (tie-break A–Z gán nhầm `closeCmd`, SCR OQ-403) + F5/F6 tái diễn (SCR OQ-402) + crash khi file có cell comment (SCR OQ-404); template import IO list chuẩn `docs/acceptance/io-list-template.xlsx` (14 cột, đã kiểm thử import không profile: mapping 14/14 high, 0 lỗi). Chủ sản phẩm trả lời 5/5 câu hỏi 13:24 +07 (PON1 = openCmd đúng; 9 Y = 9 van độc lập; chọn W2; PRV01 làm sạch table, không cần đo; F5/F6 CÓ ưu tiên sửa phase tiếp theo). Parent tự chạy lại W2 13:25 +07: KHỚP 199/199, `closeCmd` 0. **§14 #4 ĐẠT** (a) 199/199, (b) 199/199, (c) 199/199 — `docs/acceptance/M2.md` #4 cập nhật ĐẠT, OQ-380 ĐÃ ĐÓNG, `docs/acceptance/x003-naming.yaml` (W2) chính thức. Còn lại: PR nhánh này merge → mở PR develop→main (D-001). ✅ ĐÃ KÝ 2026-11-30 (anh rà M2.md + tick R-010 + ký, 13:44 +07).
+
+### Bảng tính tay
+
+**Bảng 1 — 18 lỗi của fixture 300 (suy ra từ code thật, khớp số đo).** Nguồn: `scripts/gen-io-fixture.ts` dòng 249 (`DIRTY_COUNTS = { missingType: 15, suffixVariant: 9, duplicateTag: 6, duplicateAddress: 6 }`); `packages/importers/src/io-list/validate.ts` dòng 290 (IO-E001: báo dòng sau) + dòng 305 (IO-E011: báo CẢ HAI dòng mỗi cặp chồng lấn).
+
+| Dirt | Số hàng | Diagnostic | Cách tính | Số lỗi |
+|---|---|---|---|---|
+| duplicate-tag (6) | 6 | IO-E001 | Mỗi hàng dirt 1 lỗi (chỉ báo dòng sau; hàng donor trước đó không bị báo) | ×6 |
+| duplicate-address (6) | 6 | IO-E011 | Mỗi cặp chồng lấn báo cả 2 dòng (hàng dirt + hàng donor) → 6×2 | ×12 |
+| missing-type (15) | 15 | — (0) | signalType suy ra từ địa chỉ (sniff/normalize) → không diagnostic | 0 |
+| suffix-variant (9) | 9 | — (0) | Chỉ đổi hậu tố runFb (RUN_FBK/RUNNING/…) → không diagnostic, chỉ ảnh hưởng scoring | 0 |
+| Địa chỉ PEW/PIW (23) | 23 | IO-W030 | Cảnh báo bỏ tiền tố P (§8.5) — không chặn commit | warnings ×23 |
+| **Tổng** | | | **Lỗi 18 + warnings 23 = 41 diagnostics** | **18 lỗi** |
+
+Khớp số đo: precision harness assert `errors 18, warnings 23, IO-E001 6, IO-E011 12, IO-W030 23, total 41`; case (1b) đo thêm +3 PL-W010 (baseline motor-interlock M01 — không phải lỗi của fixture).
+
+**Bảng 2 — Biến thể sạch kỳ vọng (implementer đo lại bằng CLI ở commit 2, ghi số thật vào §34 trước khi viết assert e2e).**
+
+| Hạng mục | Kỳ vọng (suy ra) | Ghi chú |
+|---|---|---|
+| Validate variant (CLI, không baseline) | errors **0**; warnings = IO-W030 ×N | 0 lỗi vì không còn trùng tag/địa chỉ (Bảng 1: missingType/suffixVariant không sinh lỗi). N neo 23 — CÓ THỂ lệch ±vài vì 6 địa chỉ gốc được khôi phục có thể là PEW/PIW; KHÔNG ghim 23, đo lại |
+| PL-W010 trên base trống | ×0 | Không có tag baseline đã gán (khác case (1b) +3) |
+| Diff trên base trống | added **300** / removed **0** / unchanged **0** | Base không có tag nào — suy ra từ định nghĩa diff, implementer xác nhận bằng chạy thật |
+| Commit | OK (0 lỗi) → filesWritten: tags/tags.yaml + io/io-list.normalized.csv + io/import-profile.yaml + reports/import-*.json/.html + banner restart | Warnings không chặn commit (tiền lệ case (1c): 3 warnings vẫn commit OK) |
+| Suggest trên variant (CLI) | Đo lại — neo suggest-project (294 tag): 50 thiết bị (36 confident, 14 review, 0 unmatched), 176 tag gán | Variant 300 tag → dự kiến ~50 thiết bị, confident ~36–38, assigned ~182 — CHỈ LÀ ƯỚC, KHÔNG GHIM |
+| Apply | "Accept all confident" → theo số đo (400 vì CR02_SS02 thiếu kind như case (3), hoặc OK); "áp dụng các nhóm còn lại" → applied N (neo 35, đo lại) → `vcs plant validate` OK | KHÔNG sao chép case (3) mù — hành vi theo số đo variant |
+| Run/fault | Sau restart lần 2: sim RUNNING → inject `stuck` CR01_FCV02 → inspector fault + role fault true; Event log có fault + CR01_FCV02; Tag Manager `CR01_FCV02_FAULT` = TRUE | Như case (5) — CR01_FCV02 phải có trong N thiết bị đã apply (xác nhận theo số đo) |
+
+**Bảng 3 — Bench §14 #6 (đã đo — gate G2 đo lại số VM trên bản sao sạch; số Windows lấy từ verify-owner-guide §1, không đo lại).**
+
+| Bench | Ngưỡng | VM (parent gate PR #42, bản sao sạch) | Windows máy anh (15:08 +07, develop sau PR #42) |
+|---|---|---|---|
+| TagDB set/get | ≥ 10.000.000 ops/s | 47.838.792 | 100.303.468 |
+| Orchestrator | ≥ 100.000 bước/s | 507.879 | 1.034.340 |
+| SoftPlc | ≥ 1.000 scan/s | 1.683 | 3.833 |
+| Plant | ≥ 1.500 bước/s (A22) | 2.602 | 5.957 |
+| Closed-loop | ≥ 1.000 bước/s | 1.358 | 3.340 |
+
+### Mơ hồ (phân loại)
+
+**Tier A (tự quyết, ghi lại):** tên cờ (`--clean-duplicates` — gợi ý, implementer có thể đổi tên nếu lý do rõ), tên thư mục fixture (`fixtures/io-list-300-clean/`), tên file e2e (`g2-full-flow.spec.ts`), port e2e (4173 — kiểm tra trống bằng grep trước), thứ tự commit, wording `M2.md` (theo mẫu `M1.md`), tên test mới (nếu có).
+**Tier B (mặc định + ghi lại, không mở OQ mới trừ khi ghi rõ):**
+- B1: base project tối thiểu dùng loopback controller, không PLC thật — vì §14 #8 không đòi PLC (chân "PLC báo lỗi" quan sát qua tag fault ở Tag Manager, như case (5)); demo A–D qua PLC thật đã có ở §14 #3 (plant-closedloop e2e + CLI). Ghi trong §34 + `M2.md` #8.
+- B2: assert e2e theo số đo CLI (ghi số thật vào §34 trước khi viết assert); số neo trong plan không phải kỳ vọng ghim.
+- B3: mục "Cần kiểm tay" nằm trong `M2.md` (như `M1.md`); implementer kiểm tra `docs/REVIEW-CHECKLISTS.md` §2 đã có mục M2 chưa — nếu chưa có thì KHÔNG tạo file/checklist mới ở phase này.
+- B4: perf-scroll 20k ghi là giới hạn đã biết ở §14 #6 (không hạ ngưỡng, không đo lại ở G2 — đo lại trên phần cứng thật là việc riêng, như P2.8 đã ghi).
+- B5: OQ-380 giữ MỞ tới khi đo X-003 xong hoặc M2 ký (theo quyết định của chủ sản phẩm lúc ký).
+- B6: expected.yaml của variant khác gốc đúng 12 dòng (6 tag + 6 địa chỉ); precision harness gốc KHÔNG đổi (vẫn assert 18/23/41 trên fixture bẩn).
+**Tier C (chặn — xem "tier C còn mở" dưới):** TC-G1…TC-G4; ký M2; quyết X-003 path; hạ ngưỡng §14; sửa golden/ngưỡng.
+
+### Test target + gate
+
+- **Vitest mới: 0 bắt buộc** (phase này không thêm unit test — chỉ fixture + e2e; nếu implementer muốn ghim cờ generator thì +1 test nhỏ cho `--clean-duplicates`, tier A).
+- **e2e mới: `g2-full-flow.spec.ts`, 1 test** (luồng trọn §14 #8 — xem Thiết kế). Hồi quy trong gate G2: `p28-import-suggest-run.spec.ts` 8/8 + `plant-closedloop.spec.ts` 4/4 + `tag-manager.spec.ts` 2/2 (chạy trong gate G2, không chỉ spec mới).
+- **Gate (theo repo AGENTS.md §2 + mẫu M1.md — chạy thật, dán kết quả):** bản sao sạch trên home disk (`~/.cache/vcs-g2-gate`, KHÔNG `/tmp` — `/tmp` nhỏ; `TMPDIR=$HOME/.cache/tmp`; `git archive` + `pnpm install --frozen-lockfile` thật): `lint && typecheck && depcheck && test && review:cheats && docs:diagnostics --check && docs:equipment --check && build && test:e2e && bench`. Ghi log ra file + `echo $?` từng lệnh, KHÔNG pipe qua `tail` trong chuỗi `&&`; `pnpm` qua `npx -y pnpm@10.15.0` (exec VM không có pnpm trần). Bench VM đo lại (Bảng 3); bench Windows lấy số đã đo (không chạy lại trên VM). Target: toàn suite xanh (baseline 2915 test + 0 mới bắt buộc → implementer báo số chính xác); e2e mới 1/1 + hồi quy 14/14.
+
+### Rủi ro top-3
+
+1. **Số đo variant lệch neo mà không rõ nguyên nhân** (confident/review/assigned khác suggest-project nhiều) → giảm: đo CLI trước, ghi số vào §34, đối chiếu từng nhóm review (harness in danh sách review groups); TC-G3.
+2. **E2e 1 test dài, flake do timing/restart** (tiền lệ case (5) đỏ 3 lần: IDLE-chưa-Run, race cổng EADDRINUSE, `TRUE` chữ hoa) → giảm: tái dùng đúng pattern restart (chờ cổng tự do hẳn), bấm Run + chờ RUNNING, assert `toContainText('TRUE')`; TC-G1 sau 3 lần sửa.
+3. **Gói M2.md bị hiểu là "M2 đã đạt" trong khi #4 UNVERIFIED** → giảm: kết luận tổng thể ghi rõ "8/9 ĐẠT + #4 UNVERIFIED" ngay đầu; mục CHƯA ĐẠT chỉ có #4; bảng ký duyệt để trống "(chờ duyệt)"; STATE §8 không ký cho tới khi chủ sản phẩm quyết.
+
+### Commit plan (6 commit, mỗi commit gate xanh)
+
+0. `docs: ghi X-003 A + bench §1 Windows + sửa hàng §2 P2.7/P2.8` — gom edit chưa commit (OWNER-INBOX, open-questions OQ-380, verify-owner-guide §1) + sửa 2 hàng §2 lỗi thời. Chỉ docs. Gate: lint/typecheck nhanh (docs-only). Kiểm tra `git status --short` trước/sau — đủ 4 file, không mất edit (xem Thiết kế).
+1. `plan(m2): G2 — gói nghiệm thu M2 (STATE §34)` — plan này + hàng G2 ở §2 → "☑ plan xong (plan STATE §34; implement chưa — chờ triển khai)". KHÔNG code.
+2. `feat(test): fixture io-list-300-clean + đo CLI` — cờ `--clean-duplicates` + 3 file fixture + đo validate/suggest/apply bằng CLI, ghi số thật vào §34 mục "Kết quả đo". Gate: lint/typecheck/test (harness gốc không đổi — assert 18/23/41 còn nguyên).
+3. `test(e2e): 1 test luồng trọn §14 #8 (g2-full-flow)` — fixture empty-project + spec mới, assert theo số đo commit 2. Gate full + e2e (mới 1/1 + hồi quy p28 8/8 + plant-closedloop 4/4 + tag-manager 2/2).
+4. `docs(m2): gói nghiệm thu docs/acceptance/M2.md` — 9 mục §14 + cần-kiểm-tay + quyết-định-còn-chờ + ký-duyệt (trống). Số liệu từ gate bản sao sạch (commit này chạy gate đầy đủ, dán kết quả vào M2.md). Gate full trên bản sao sạch.
+5. `docs: G2 kết quả + STATE §34` — điền "Kết quả implement" §34; cập nhật §2 hàng G2 → "☑ xong, chờ ký"; KHÔNG đóng OQ-380 (vẫn mở), KHÔNG tick R-010 (chờ chủ sản phẩm). Gate full rồi mới PR.
+
+### File mới/sửa
+
+| File | Đổi gì |
+|---|---|
+| `docs/STATE.md` §34 | Plan này (commit 1); commit 2 điền "Kết quả đo"; commit 5 điền "Kết quả implement" |
+| `docs/STATE.md` §2 | Hàng G2 → plan xong (commit 1) → xong, chờ ký (commit 5); hàng P2.7/P2.8 sửa lỗi thời (commit 0) |
+| `docs/OWNER-INBOX.md` (X-003) + `docs/open-questions.md` (OQ-380) | Gom edit chưa commit (commit 0) — đã do chủ sản phẩm quyết, chỉ commit lại |
+| `docs/verify-owner-guide.md` §1 | Gom edit chưa commit (commit 0) — bằng chứng bench Windows §14 #6 |
+| `scripts/gen-io-fixture.ts` | Thêm cờ `--clean-duplicates` (commit 2) |
+| `fixtures/io-list-300-clean/` (MỚI) | `io-list-300-clean.xlsx` + `.csv` + `expected.yaml` + `README.md` (commit 2) |
+| `apps/web/e2e/fixtures/empty-project/` (MỚI) | `vcs.project.yaml` + `tags/tags.yaml` + `plant/equipment.yaml` + `README.md` (commit 3) |
+| `apps/web/e2e/g2-full-flow.spec.ts` (MỚI) | 1 test luồng trọn §14 #8 (commit 3) |
+| `docs/acceptance/M2.md` (MỚI) | Gói nghiệm thu 9 mục §14 (commit 4) |
+
+### OQ mới + tier C còn mở
+
+- Không OQ mới (gap §14 #8 đã ghi ở STATE §32, không phải OQ; B1–B6 ghi trong plan, không mở OQ).
+- **TC-G1 — e2e luồng trọn đỏ sau 3 lần sửa:** DỪNG, đề xuất thu hẹp (tiền lệ P2.8 TC-1: tách e2e wizard khỏi e2e run, hoặc ghi §14 #8 là "bao phủ bởi case cộng lại" như P2.8) — KHÔNG tự quyết thu hẹp (đổi bằng chứng nghiệm thu, cần chủ sản phẩm quyết), không hạ §14 #8 im lặng, không sửa expects để xanh.
+- **TC-G2 — variant không commit được (errors ≠ 0 sau khi tắt dirt trùng):** DỪNG, báo parent (tiền đề "chỉ trùng tag/địa chỉ gây lỗi" sai — có thể missingType hoặc rule khác gây lỗi; không sửa validate để xanh).
+- **TC-G3 — số suggest/apply trên variant lệch neo không lý do:** DỪNG, kiểm tra (variant sinh sai hoặc suggest đổi hành vi; không sửa expects để xanh).
+- **TC-G4 — gate bản sao sạch đỏ sau 3 lần sửa:** DỪNG (luật chung — tìm nguyên nhân gốc, đề xuất thu hẹp).
+- **Tier C còn mở (không chặn bắt đầu G2):** ký M2 (chỉ chủ sản phẩm); quyết X-003 path (gửi file rồi đo, hoặc ký với #4 UNVERIFIED); OQ-380 (mở tới khi đo xong hoặc M2 ký); R-010 (chờ chủ sản phẩm tick); D-010 probe FB_Probe; VERIFY §14; T-002/T-003; S-001/2/3 (không chặn G2).
+
+### Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)
+
+- Validate variant (không baseline): errors = **0**, warnings = **23** (IO-W030 ×23, toàn PEW/PQW strip). Diff **+300/−0/0/0**. Lệnh: `vcs import-io <variant>.xlsx --report` (exit 0) rồi `--commit` (exit 0; ghi tags/tags.yaml, io/io-list.normalized.csv, io/import-profile.yaml). Đo trên project nháp `~/.cache/vcs-g2-measure` (vcs.project.yaml sao từ suggest-project, tags rỗng, equipment rỗng).
+- Suggest trên variant: **50** thiết bị (**37** confident, **13** review, **0** unmatched), **177** tags gán, 123 chưa gán (toàn extra role null). Lệnh: `vcs suggest <dir>` (exit 0). Review (13): CR01_BC01 (0.79), CR01_LSH01/LSL01, CR01_M04 (0.78), CR01_SS01, CR01_ZS01/ZS02, CR02_LSH02, CR02_M04 (0.78), CR02_PC01/PC02, CR02_SS02, CR02_ZS03. Lệch neo có lý do (không phải TC-G3): BC02 → confident 0.80 nhờ tag CR02_BC02_ZERO_SPEED khôi phục (exact match thay SPEED extra); FCV01 → confident 1.00 nhờ posFb khôi phục; SS02 → review 0.75 vì BYPASS extra còn lại trừ −0.1 (OQ-366) — ở suggest-project BYPASS bị dedupe mất nên SS02 đủ điểm confident.
+- Apply (server endpoint, đo qua POST /api/suggest/apply như UI — script `~/.cache/vcs-g2-commit1/measure-apply.mjs`): "Accept all confident" → **200 OK, applied 37/37**, autoFilled 33, filesWritten tags/tags.yaml + plant/equipment.yaml — **KHÔNG 400** (khác case (3) p28: CR02_SS02 là review nên không vào tập confident; không cần bước "áp dụng các nhóm còn lại"). GET /api/plant/equipment = **37** thiết bị. `vcs plant validate` sau apply: **OK — 37 thiết bị, 300 tags** (trước apply: OK — 0 thiết bị, 300 tags).
+- CLI `vcs suggest --accept-confident` (không phải server): exit 1, bị từ chối PL-E001 ×14 analog_sensor (thiếu engMin/engMax/unit) — hành vi đã biết (P2.8 commit 8: CLI không auto-fill, chỉ server auto-fill). Số này KHÔNG dùng cho e2e (e2e đi qua UI/server).
+- (Lệnh đã chạy + log: `~/.cache/vcs-g2-commit1/measure-{report,commit,suggest,accept,validate,apply}.log`.)
+
+### Kết quả implement
+
+**Commit 0 — `59f1f29` `docs: ghi X-003 A + bench §1 Windows + plan G2 (§34) + sửa hàng §2 P2.7/P2.8`:** gom 4 file sửa chưa commit (STATE §34 plan + §2, OWNER-INBOX X-003 A, open-questions OQ-380, verify-owner-guide §1 bench Windows 15:08) + sửa 2 hàng §2 lỗi thời (P2.7 → PR #38 `411fd05` 2026-11-26 22:37, test 2845/2845; P2.8 → PR #39 `1508fc5` 2026-11-27 02:58, test 2910/2910, e2e 14/14 — sha/giờ xác nhận lại từ lịch sử `origin/develop`). Gate: lint 0, typecheck 0. **Lệch so với plan:** commit 0 và commit 1 của plan gộp thành 1 commit (plan §34 đã nằm trong cây làm việc khi planner viết xong — nội dung giống hệt, 1 commit thay vì 2).
+
+**Commit 1 (plan 2) — `08a99c1` `feat(test): fixture io-list-300-clean + đo CLI`:** cờ `--clean-duplicates` ở `scripts/gen-io-fixture.ts` + `fixtures/io-list-300-clean/` (xlsx + csv + expected.yaml + README.md) + §34 "Kết quả đo". Gate: lint 0, typecheck 0 (sau khi sửa lỗi `exactOptionalPropertyTypes` ở dòng 730 bằng spread `...(cleanDuplicates ? { fileBase: 'io-list-300-clean' } : {})`), test **2915/2915** (131 file), depcheck 0, cheats SẠCH. Hồi quy fixture bẩn: CSV + expected.yaml byte-identical với file commit (đường dữ liệu không đổi); XLSX sha khác — chỉ metadata zip (điểm kiểm chứng mở, xem dưới).
+
+**Commit 2 (plan 3) — `81b6c50` `test(e2e): 1 test luồng trọn §14 #8 (g2-full-flow)`:** `apps/web/e2e/fixtures/empty-project/` (vcs.project.yaml loopback PLC1, tags rỗng, equipment rỗng, README) + `apps/web/e2e/g2-full-flow.spec.ts` (1 test, timeout 120s). Gate full: lint 0, typecheck 0, depcheck 0, test 2915/2915, cheats 0, diagnostics 0, equipment 0, build 0, e2e **26 passed + 1 skipped** (g2 1/1 — 23,1s; p28 8/8; closedloop 4/4; tag-manager 2/2). E2e mới PASS ngay lần chạy đầu — TC-G1 không nổ. **Lệch so với plan:** `test(name, { timeout }, fn)` không được Playwright bản này chấp nhận (`timeout` không có trong `TestDetails`) → dùng `test.setTimeout(120_000)` trong test.
+
+**Commit 3 (plan 4) — `a313285` `docs(acceptance): gói nghiệm thu M2 — 8/9 ĐẠT + §14 #4 UNVERIFIED`:** `docs/acceptance/M2.md` (271 dòng, TOC 23 mục bằng script `gen-docs-toc.mjs`). Số liệu từ **gate bản sao sạch** `~/.cache/vcs-g2-gate` (`git archive HEAD` tại `81b6c50`, install thật, log `~/.cache/vcs-g2-commit3/`): install 0, lint 0, typecheck 0, depcheck 0 (194 modules, 465 deps, không vi phạm), test **2915/2915** (131 file), cheats SẠCH (315 file), diagnostics --check 0, equipment --check 0, build 0, e2e **26 passed + 1 skipped**, bench 0 — TagDB 44 166 432 ops/s, orchestrator 516 262 bước/s, softplc 1 735 scan/s, plant 2 634 bước/s, closedloop 1 303 bước/s, tất cả PASS. CLI A–D (`vcs plant run --hash`): A 372 bước `ce95b887b29f` (chạy 2 lần giống hệt), B 393 bước `f3c6a4ee470e`, C 313 bước `f3c6a4ee470e` (= B — đúng, xem M2.md #3), D 381 bước `7d337ac0880b`. Golden đếm thật 77 case; adapter 16 test; 23 fault + 8 preset đều có test; 23 mã IO/PL đều có test; importers coverage 97,28% dòng.
+
+**Commit 4 (plan 5) — (commit này):** điền mục này; §2 hàng G2 → "☑ xong, chờ ký". **KHÔNG đóng OQ-380** (vẫn mở, chờ file X-003). **KHÔNG tick R-010** (chờ chủ sản phẩm).
+
+**TC stops:** không TC nào nổ (TC-G1: e2e PASS lần đầu; TC-G2: variant commit được, errors 0; TC-G3: lệch neo có lý do xác định; TC-G4: gate bản sao sạch xanh lần đầu).
+
+**Điểm kiểm chứng mở / follow-up (ngoài phạm vi G2, không sửa):** (1) so sánh sheet-XML của XLSX sinh lại vs file commit chưa hoàn tất (CSV + expected.yaml đã byte-identical); (2) `vcs plant run --csv` bị bỏ qua im lặng ở scenario mode (chỉ smoke mode ghi CSV) — đề xuất follow-up: báo lỗi hoặc ghi CSV thật.
+
+**Việc còn lại cho parent:** parent gate độc lập trên bản sao sạch → mở PR `m2/g2-acceptance` → `develop` → chờ CI xanh → merge (merge commit, không squash, không xóa nhánh) → báo cáo chủ sản phẩm (rà M2.md + quyết X-003/ký).

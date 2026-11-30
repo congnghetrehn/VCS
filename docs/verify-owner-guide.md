@@ -1,5 +1,23 @@
 # Hướng dẫn kiểm chứng cho chủ sản phẩm
 
+## Mục lục
+
+- [Trạng thái](#trạng-thái)
+- [M1 — Soft-PLC](#m1-soft-plc)
+  - [1. Bench trên máy anh](#1-bench-trên-máy-anh)
+  - [2. Rà `docs/semantics.md` §15–§16](#2-rà-docssemanticsmd-1516)
+  - [3. VERIFY §14 với PLCSIM + mã thật](#3-verify-14-với-plcsim-mã-thật)
+  - [4. Gate trên máy Windows thật](#4-gate-trên-máy-windows-thật)
+  - [5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng](#5-quyết-oq-161-layout-in_out-của-multi-instance-lồng)
+  - [6. Phán §16.5 — giữ mã lỗi tách riêng hay gom về U001? — ✅ ĐÃ QUYẾT A 2026-11-27](#6-phán-165-giữ-mã-lỗi-tách-riêng-hay-gom-về-u001-đã-quyết-a-2026-11-27)
+  - [7. Ký M1](#7-ký-m1)
+  - [Quan sát (không phải lỗi)](#quan-sát-không-phải-lỗi)
+- [P0.9 — Kiosk trên tablet thật + HTTPS cho LAN (D-007)](#p09-kiosk-trên-tablet-thật-https-cho-lan-d-007)
+  - [1. Kiosk trên tablet thật](#1-kiosk-trên-tablet-thật)
+  - [2. Quyết D-007 — HTTPS cho truy cập LAN — ✅ ĐÃ QUYẾT A 2026-11-27 (mkcert)](#2-quyết-d-007-https-cho-truy-cập-lan-đã-quyết-a-2026-11-27-mkcert)
+- [Các mục verify sau này](#các-mục-verify-sau-này)
+  - [Probe layout — FB đa kiểu (D-010 A, OQ-400)](#probe-layout-fb-đa-kiểu-d-010-a-oq-400)
+
 > File sống: AI ghi vào đây hướng dẫn chi tiết cho mọi việc chỉ chủ sản phẩm làm
 > được (kiến thức điều khiển, máy thật, PLCSIM/TIA, quyết định). Mỗi mục tự đủ
 > ngữ cảnh: làm gì, lệnh nào, kỳ vọng số nào, báo lại bằng cách nào.
@@ -12,7 +30,7 @@
 | Milestone | Gói nghiệm thu | Ngày ký | Ghi chú |
 | --------- | -------------- | ------- | ------- |
 | M0 | `docs/acceptance/M0.md` | 2026-11-24 | 12/12 §15 ĐẠT; probe 3/3 PASS; Windows 439/439 |
-| M1 | `docs/acceptance/M1.md` | 2026-11-25 | 9/9 §16 ĐẠT; probe 4/4 PASS; §16.5 và OQ-161 chưa quyết (giữ mặc định, xem mục 5–6) |
+| M1 | `docs/acceptance/M1.md` | 2026-11-25 | 9/9 §16 ĐẠT; probe 4/4 PASS; §16.5 đã quyết A 2026-11-27 (mục 6); OQ-161 đã đóng 2026-11-27 bằng bằng chứng TIA (mục 5); D-009/D-010 đã quyết A 2026-11-27 (D-009 đang sửa, D-010 chờ probe FB_Probe) |
 
 ---
 
@@ -26,6 +44,8 @@ VM chia sẻ CPU nên số dao động vài % giữa các lần chạy.
 
 **Làm:**
 
+Máy đã có repo (nhánh `develop`):
+
 ```text
 cd <thư mục repo VCS trên máy anh>
 git checkout develop
@@ -34,8 +54,33 @@ pnpm install --frozen-lockfile
 pnpm bench
 ```
 
-Chạy lúc máy rảnh (không chạy thêm gì nặng). Lệnh `pnpm bench` chạy cả 3 bench
-(TagDB, orchestrator, softplc); con số quyết định là **softplc scan/s**.
+Máy mới (thư mục trống, chưa clone — `git checkout` sẽ báo `fatal: not a git
+repository`): kiểm tra công cụ trước (`node --version`, `pnpm --version`,
+`git --version`; Node cần ≥ 20). Chưa có Node thì cài Node 22 LTS
+(nodejs.org, bản Windows Installer, để mặc định + tick "Add to PATH") rồi đóng
+mở lại PowerShell. Có Node mà thiếu pnpm thì `npm install -g pnpm@10.15.0`
+(trên Windows dùng npm, không dùng `corepack enable` — corepack hay không có
+trên PATH). Rồi clone vào chính thư mục trống đang đứng:
+
+```text
+git clone https://github.com/congnghetrehn/VCS.git .
+git checkout develop
+pnpm install --frozen-lockfile
+pnpm bench
+```
+
+Lưu ý: đặt repo ở đường dẫn ngắn, KHÔNG có dấu cách, ngoài thư mục OneDrive
+đồng bộ (vd `C:\Coding\VCS`) — OneDrive có thể khóa file lúc `pnpm install`/
+chạy bench, và đường dẫn có dấu cách từng làm rớt test (OQ-074). Nếu gặp lỗi
+lạ về file bị khóa thì tạm dừng đồng bộ OneDrive trong lúc chạy, hoặc chuyển
+repo ra ngoài OneDrive.
+
+Chạy lúc máy rảnh (không chạy thêm gì nặng). Lệnh `pnpm bench` trên `develop`
+chạy cả 5 bench qua `bench/run-all-benches.mjs` (TagDB, orchestrator, softplc
+qua tsx + plant, closedloop qua bundle esbuild); con số quyết định là
+**softplc scan/s**. (Chuỗi 3 bench cũ chỉ còn ở các nhánh/commit trước P2.4 —
+nếu `pnpm bench` in ra chuỗi `tsx bench/tagdb… && …` thì anh đang ở commit cũ,
+kiểm tra nhánh bằng `git branch --show-current` + `git rev-parse --short HEAD`.)
 
 **Kỳ vọng:**
 
@@ -45,6 +90,37 @@ Chạy lúc máy rảnh (không chạy thêm gì nặng). Lệnh `pnpm bench` ch
 | softplc heap | < 1 MB / 2000 scan | +0.22 MB |
 | TagDB set/get | ≥ 10M ops/s | ~50M ops/s |
 | orchestrator | ≥ 100 000 steps/s | ~455 000 steps/s |
+| plant (M2 §12) | ≥ 1500 steps/s | 2572 (gate P2.4) |
+| closed-loop (M2 §12) | ≥ 1000 steps/s | 1351 (gate P2.4) |
+
+**Kết quả trên máy anh — 2026-11-27, `F:\Coding\vcs`: nhánh `main` — 3 bench M1 PASS — softplc 4 181 scan/s,
+heap ±0.25 MB/2000 scan; TagDB set/get 97 417 036 ops/s, flush 0.1 µs / 0.027 ms,
+heap −0.07 MB; orchestrator 1 121 699 steps/s. Máy anh nhanh hơn hẳn VM
+(softplc gấp ~2.4× số VM). Nhánh `develop`: `pnpm bench` FAIL ở bước build
+bundle (`bundle plant FAIL (exit null)`) — đang chẩn đoán. Đã loại trừ:
+OneDrive (repo mới ở `F:\Coding\vcs` vẫn lỗi); `node_modules\@esbuild` vắng
+mặt là BÌNH THƯỜNG với pnpm (gói platform nằm ở
+`node_modules\.pnpm\@esbuild+win32-x64@0.28.2`) — không phải nguyên nhân.
+Chẩn đoán 2026-11-27 14:21: gói platform `@esbuild+win32-x64@0.28.2` CÓ;
+`esbuild.cmd --version` → 0.28.2; `node …\bin\esbuild --version` → 0.28.2;
+`cmd /c echo hi` → hi — esbuild chạy tốt khi gọi trực tiếp, chỉ FAIL im lặng
+khi script Node spawn nó với tham số bundle.
+NGUYÊN NHÂN ĐÃ RÕ (2026-11-27 14:23): Node `spawnSync` file `.cmd` lỗi
+`EINVAL` (repro tối thiểu ra `status=null signal=null error=Error: spawnSync
+…esbuild.cmd EINVAL`); esbuild chạy tay OK (bundle plant 923.9kb/416ms),
+`esbuild.exe` nguyên vẹn 11 694 592 byte. Cách sửa: script gọi thẳng `node` +
+entry JS (`node_modules/esbuild/bin/esbuild`,
+`node_modules/tsx/dist/cli.mjs`) thay vì spawn file `.cmd` — đã sửa trên
+nhánh `m2/bench-windows-spawn`, PR #42 MERGED vào develop 2026-11-27 14:55 +07
+(merge commit 5a9cc99, CI #347 xanh 2m24s, test 2915/2915) — anh
+`git checkout develop`, `git pull`, rồi chạy lại `pnpm bench`.
+Node trên máy anh: v26.13.0.
+**Kết quả chạy lại — 2026-11-27 15:08 +07, `develop` sau PR #42: 5/5 PASS** —
+build bundle xong (plant + closedloop); TagDB 100 303 468 ops/s; orchestrator
+1 034 340 bước/s; softplc 3 833 scan/s (±0.23 MB); plant 5 957 bước/s
+(≥ 1 500); closedloop 3 340 bước/s (≥ 1 000; tách plant 0.048 ms / PLC
+0.234 ms / còn lại 0.017 ms, tổng 0.299 ms/bước). Máy anh nhanh hơn VM
+~2–2.5× ở mọi bench. **Mục §1 ĐÃ XONG.**
 
 **Báo lại:** con số softplc scan/s anh đo được. Nếu dưới 1000 → tier C: dừng
 lại bàn, không hạ ngưỡng, không sửa kỳ vọng để cho qua.
@@ -69,7 +145,6 @@ dòng 681 (11 std block). Phần VERIFIED đã có test ghim — anh chỉ cần
   cần SCR thêm ENO vào IR.
 - Intrinsics ở biên: `NORM_X`/`SCALE_X` với x ngoài [0..1] **không kẹp**;
   tập `X_TO_Y`/`BOOL_TO_*` chỉ nhận Int/DInt/Byte/Word/DWord.
-- OQ-161 (mục 5).
 
 **§16 — System block IEC:**
 
@@ -163,31 +238,24 @@ máy anh bắt được lỗi path có dấu cách mà CI không bắt — OQ-07
 ```text
 pnpm lint        # kỳ vọng: 0 lỗi
 pnpm typecheck   # kỳ vọng: sạch
-pnpm test        # kỳ vọng: 1927/1927 (76 file)
-pnpm test:e2e    # kỳ vọng: 6/6
+pnpm test        # kỳ vọng: toàn bộ xanh (develop 2026-11-27: 2910/2910; sau PR D-009: 2915/2915)
+pnpm test:e2e    # kỳ vọng: 14/14
 pnpm bench       # như mục 1
 ```
 
-Tiền lệ M0: máy anh chạy 439/439 sau fix OQ-074. Nếu test Windows đỏ, chụp log
-gửi AI — đừng sửa test để cho xanh.
+Tiền lệ M0: máy anh chạy 439/439 sau fix OQ-074 (T-001 ✅ ĐÃ XONG 2026-11-24). Còn lại ở mục này: e2e trên máy Windows thật chưa chạy + trạng thái .NET SDK/Playwright chưa báo cáo. Nếu test Windows đỏ, chụp log gửi AI — đừng sửa test để cho xanh.
 
 ### 5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng
 
-**Vấn đề:** DB top-level dùng slot DInt 4 byte **không lộ** cho IN_OUT (đọc field
-IN_OUT trong DB → T005), nhưng `fbInterfaceStruct` — layout cho FB con lồng
-trong static của FB cha — lại layout IN_OUT theo kích thước tự nhiên. Hai chỗ
-không nhất quán. Hiện tại P1.4/P1.5 giữ nguyên cả hai; test bảng P ghim FB_Motor
-DB **38 byte**. Nếu lật sang "IN_OUT lồng cũng là tham chiếu 4 byte" thì DB thành
-40 byte + SCR + sửa `fbInterfaceStruct` + sửa test bảng P.
+**✅ ĐÃ ĐÓNG 2026-11-27 — bằng chứng TIA của anh (CPU 1511-1 PN).** Kiểm tra 1 (layout) đã đủ để kết luận — **IN_OUT lồng = kích thước tự nhiên**, không phải slot 4 byte: `DB_Motor.sub.io: Int` @30.0 (2 byte), `s` @32.0. Code hiện tại (`fbInterfaceStruct`) đã đúng, không đổi code; test bảng P giữ 38 byte. Kiểm tra 2 (PLCSIM, hành vi) **không còn cần cho OQ-161** — IN_OUT truyền bằng tham chiếu đã là ngữ nghĩa của TIA và của interpreter nhà mình (semantics §15, OQ-148).
 
-- **A (đề xuất): hoãn tới khi có bằng chứng PLCSIM/S1**, không chặn ký M1, nhưng
-  phải quyết trước M2 nếu chạm FB lồng có IN_OUT.
-- **B: quyết ngay theo kinh nghiệm hiện trường của anh** — IN_OUT lồng là tham
-  chiếu 4 byte → AI sửa ngay trong phase sau.
+**Phát hiện thêm từ cùng bằng chứng — cả hai đã quyết A 2026-11-27 (xem `docs/OWNER-INBOX.md`):**
+- OQ-125 bị bác bỏ: IN_OUT top-level cũng kích thước tự nhiên (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0) — nhà mình đang slot DInt 4 byte, ẩn, đọc → T005 (DB_Sub 10 byte vs TIA 7 byte). → SCR OQ-399, **D-009 = A: sửa ngay phase nhỏ** — đang triển khai (branch `m1/d009-inout-natural`, PR đang mở; sau sửa DB_Sub 8 byte — lệch 1 byte đuôi so với TIA 7 thuộc OQ-400).
+- Lệch layout rộng hơn: Bool interface (nhà mình gói bit, TIA mỗi Bool 1 byte + căn chẵn — qRun @2.0 không phải @0.1); TON 18 vs 16 byte; CTU 10 vs 6 byte (TIA có CD/LD/QD, nhà mình không có); DB_Motor 33 vs 38 byte. → SCR OQ-400, **D-010 = A: probe thêm FB_Probe trước khi viết lại layout** — chờ anh làm probe (hướng dẫn ở cuối file, mục "Probe layout — FB đa kiểu").
 
-**Báo lại:** "OQ-161: A hay B".
+**Bảng đối chiếu TIA vs nhà mình (DB_Motor):** iStart @0.0 / qRun @2.0 / tOn @4.0 (TON_TIME 16 byte) / cCount @20.0 (CTU_INT 6 byte) / sub @26.0 (a @26.0, q @28.0, io @30.0, s @32.0) — tổng 33 byte. Nhà mình: iStart+qRun byte 0 / tOn @2 (18 byte) / cCount @20 (10 byte) / sub @30 (8 byte) — tổng 38 byte.
 
-### 6. Phán §16.5 — giữ mã lỗi tách riêng hay gom về U001?
+### 6. Phán §16.5 — giữ mã lỗi tách riêng hay gom về U001? — ✅ ĐÃ QUYẾT A 2026-11-27
 
 **Hiện trạng đã kiểm chứng bằng probe** (đều lỗi ồn ào, có vị trí, exit 2 —
 không cấu trúc nào chạy sai im lặng; xem `docs/acceptance/M1.md` §16.5):
@@ -204,11 +272,9 @@ Chữ spec §16.5 viết "`SCL-U001`" cho mọi lệnh/từ khóa chưa hỗ tr�
 EBNF §4.2 (`POINTER`, `ANY`) đi qua nhánh named-type rồi bị T001 tại đúng token
 kiểu; cấu trúc ngoài ngữ pháp (mảng nhiều chiều, `GOTO`) bị P002 tại đúng vị trí.
 
-- **A (đề xuất): giữ nguyên**, chỉ ghi anh chấp nhận phạm vi mã này, không sửa code.
-- **B: SCR gom mọi cấu trúc ngoài EBNF về một mã U001** — đổi spec + sửa parser,
-  làm ở phase sau.
+- **A: giữ nguyên** — đã chọn. Chỉ ghi anh chấp nhận phạm vi mã này, không sửa code.
 
-**Báo lại:** "§16.5: A hay B".
+**✅ ĐÃ QUYẾT 2026-11-27: chọn A.** Đã làm xong: M1 spec §16.5 câu 5 viết lại thành "báo lỗi ồn ào kèm vị trí — mã `SCL-U001` cho cấu trúc biết tên nhưng chưa hỗ trợ, `SCL-T001` cho kiểu chưa biết, `SCL-P002` cho cú pháp ngoài EBNF"; ghi AMENDMENTS **D9** (SCR chỉ đổi tài liệu). Không đổi parser, không đổi test/golden. Lựa chọn B (gom về U001) đã bị loại — xem phân tích ở `docs/OWNER-INBOX.md/D-006`.
 
 ### 7. Ký M1
 
@@ -218,7 +284,7 @@ ghi chữ ký vào `docs/STATE.md` §8 (ngày ký, người ký, ghi chú), mở
 chờ CI xanh rồi merge, sau đó đẩy main theo D-001 (PR develop → main, CI xanh,
 merge). Anh không cần tự sửa file.
 
-**Đã ký 2026-11-25.** §16.5 và OQ-161 chưa quyết — giữ mặc định hiện tại (mục 5–6).
+**Đã ký 2026-11-25.** §16.5 đã quyết A 2026-11-27 (mục 6); OQ-161 đã đóng 2026-11-27 bằng bằng chứng TIA (mục 5); D-009/D-010 đã quyết A 2026-11-27 (sau ký — D-009 là phase sửa riêng theo SCR OQ-399, không đổi chữ ký M1; `docs/acceptance/M1.md` không chạm).
 
 ### Quan sát (không phải lỗi)
 
@@ -229,9 +295,82 @@ merge). Anh không cần tự sửa file.
 
 ---
 
+## P0.9 — Kiosk trên tablet thật + HTTPS cho LAN (D-007)
+
+PWA đã xong và xanh ở CI (E7.1–E7.5 + E7.6 opt-in), nhưng có 2 việc chỉ kiểm
+được trên thiết bị thật của anh — AI không làm hộ được bằng desktop Chromium.
+
+### 1. Kiosk trên tablet thật
+
+**Mục đích:** kiểm chế độ kiosk (`?kiosk=1`) chạy đúng trên tablet ở hiện
+trường: cảm ứng, Fullscreen, Wake Lock (màn hình không tắt), chặn
+pull-to-refresh/zoom.
+
+**Làm gì:**
+1. Trên máy server, chạy như bình thường: `pnpm vcs serve examples/hello-tags`
+   (hoặc demo motor-interlock), mở trên tablet cùng mạng LAN… **nhưng** lưu ý:
+   PWA qua HTTP trên LAN **không** đăng ký được service worker (mục 2 dưới)
+   — để kiểm kiosk đầy đủ (offline + cài đặt), mở trên chính máy server
+   (`http://127.0.0.1:4170/?kiosk=1`) hoặc chờ triển khai mkcert xong (D-007 đã quyết A, chưa triển khai TLS).
+2. Mở `http://127.0.0.1:4170/?kiosk=1` trên tablet (hoặc trình duyệt máy anh
+   giả lập): header (chọn ngôn ngữ, đổi theme, tab Tags/PLC) phải **ẩn**;
+   chỉ còn thanh kiosk với nút Fullscreen/Thoát.
+3. Bấm Fullscreen → app chiếm toàn màn hình; bấm Thoát → về giao diện thường
+   (URL mất `?kiosk=1`, reload lại không tự vào kiosk nữa).
+4. Để tablet ở trang kiosk 5 phút, không chạm: màn hình **không** tự tắt
+   (Wake Lock). Tắt tab → mở lại: Wake Lock xin lại khi tab hiện.
+5. Kéo từ trên xuống (pull-to-refresh) và pinch-zoom: trang **không** reload/
+   zoom trong kiosk; ngoài kiosk vẫn zoom bình thường.
+
+**Kỳ vọng:** 5 điểm trên đều đạt. Nếu Wake Lock không giữ (màn hình vẫn tắt):
+báo lại model tablet + trình duyệt — có thể trình duyệt đó không hỗ trợ
+Wake Lock, khi đó ghi UNVERIFIED cho thiết bị đó (không sửa code để "cho
+qua"). Nếu Fullscreen không vào được: kiểm xem trình duyệt có chặn
+Fullscreen khi không có tương tác người dùng không (P0.9 chỉ gọi Fullscreen
+từ nút bấm nên phải vào được).
+
+**Báo lại:** "Kiosk tablet: đạt / lỗi ở bước X (máy + trình duyệt)".
+
+### 2. Quyết D-007 — HTTPS cho truy cập LAN — ✅ ĐÃ QUYẾT A 2026-11-27 (mkcert)
+
+**Mục đích:** chọn cách đưa PWA lên LAN để tablet ở hiện trường dùng được
+offline + cài đặt (service worker chỉ chạy trên HTTPS/localhost).
+
+**✅ ĐÃ QUYẾT 2026-11-27: chọn A (mkcert).** ADR-0009 đã cập nhật trạng thái đã quyết. Lựa chọn B (reverse proxy) giữ làm phương án dự phòng — nếu triển khai mkcert xong mà tablet vẫn không đăng ký được SW dù đã cài CA thì xem lại B.
+
+**Việc tiếp theo (chưa làm — việc riêng sau P0.9, không trong P0.9):**
+1. `mkcert -install` 1 lần trên máy chủ.
+2. `mkcert <tên-máy/IP-LAN>` tạo cert cho tên-máy/IP-LAN.
+3. Server đọc cert/key qua env (`VCS_TLS_CERT`/`VCS_TLS_KEY` hoặc tương đương) khi được cấu hình — mặc định vẫn HTTP + bind `127.0.0.1`.
+4. Cài CA root mkcert lên từng tablet 1 lần.
+5. Gia hạn cert theo chu kỳ mkcert.
+WS đã tự chọn `wss:` khi `https:` nên không sửa code web.
+
+---
+
 ## Các mục verify sau này
 
 Mỗi khi có việc mới chỉ chủ sản phẩm làm được (M2: I/O list thật, C&E thật;
 M4: SCADA/Modbus thật; M5: PLCSIM/S7/SimaticML…), AI sẽ viết hướng dẫn chi tiết
 vào file này theo cùng mẫu: mục đích → làm gì (lệnh/file) → kỳ vọng số → báo
 lại bằng cách nào. Mục đã xong chuyển xuống cuối file, không xóa.
+
+### Probe layout — FB đa kiểu (D-010 A, OQ-400)
+
+**Mục đích:** chốt quy tắc căn tổng quát của layout instance DB trên TIA (optimized). Từ 2 DB đã đo (DB_Motor/DB_Sub), hai quy tắc ứng viên đều khớp: (a) layout theo section (Input → Output → InOut → Static, mỗi section căn theo phần tử đầu), (b) mọi biến interface bắt đầu ở địa chỉ chẵn (căn tối thiểu 2 byte). Probe này đo thêm các kiểu lớn/mảng/UDT để AI khớp model với toàn bộ offset và chốt quy tắc.
+
+**Làm gì:**
+1. Trong cùng project TIA (CPU 1511-1 PN), tạo UDT `UDT_Probe`: `x: Int; y: Bool; z: DInt;`
+2. Tạo FB `FB_SubD`: VAR_INPUT `a: Int`; VAR_OUTPUT `q: Bool`; VAR_IN_OUT `ioD: DInt`; VAR `s: Bool`. Thân: `#q := #a >= 1; #s := #q;`
+3. Tạo FB `FB_Probe` đúng thứ tự khai báo sau (thứ tự là thứ probe kiểm — đừng sắp lại):
+   - VAR_INPUT: `di: DInt; r: Real; lr: LReal; bIn: Bool;`
+   - VAR_OUTPUT: `qo: Bool; ro: Real;`
+   - VAR_IN_OUT: `ioD: DInt; ioR: Real;`
+   - VAR: `b1: Bool; b2: Bool; i1: Int; arr: Array[0..3] of Int; u: UDT_Probe; subD: FB_SubD; t1: TON; c1: CTU;`
+4. Tạo instance DB `DB_Probe` (FB_Probe). Compile all.
+5. Mở `DB_Probe`, chụp Details view (cột Name/Offset/Data type) như lần trước — thấy hết các field + field con của `u`, `subD`, `t1`, `c1`.
+6. Kiểm thêm: mở Properties của FB_Probe → General → "Optimized block access" có tick không (ghi lại có/không).
+
+**Kỳ vọng:** `lr: LReal` (8 byte) cho biết căn 8 hay căn 4; `arr` (4×Int) cho biết mảng căn/kích thước; `u` cho biết UDT lồng căn thế nào; `ioD`/`ioR` xác nhận IN_OUT DInt/Real cũng kích thước tự nhiên (dự kiến 4 byte mỗi cái); `subD.ioD` xác nhận IN_OUT lồng kiểu DInt cũng tự nhiên.
+
+**Báo lại:** ảnh Details view của DB_Probe + "Optimized block access: có/không" + độ dài DB (xem ở Properties của DB nếu có).

@@ -1,5 +1,31 @@
 # Ngữ nghĩa mô phỏng — phần M0
 
+## Mục lục
+
+- [1. Thời gian — số nguyên ms](#1-thời-gian-số-nguyên-ms)
+- [2. Thứ tự một bước](#2-thứ-tự-một-bước)
+- [3. Plant trước controller; trễ 1 bước](#3-plant-trước-controller-trễ-1-bước)
+- [4. Thông báo thay đổi theo lô tại `flush()`](#4-thông-báo-thay-đổi-theo-lô-tại-flush)
+- [5. Quyền sở hữu tag](#5-quyền-sở-hữu-tag)
+- [6. Pacer và tốc độ (không ảnh hưởng logic)](#6-pacer-và-tốc-độ-không-ảnh-hưởng-logic)
+- [7. Lỗi component: `throw` / `isolate`](#7-lỗi-component-throw-isolate)
+- [8. Controller demo `loopback` (không phải PLC thật)](#8-controller-demo-loopback-không-phải-plc-thật)
+- [9. Giao thức và delta](#9-giao-thức-và-delta)
+- [10. Builder và extension](#10-builder-và-extension)
+- [11. Vá giao diện P0.8 (M4/M5 áp trước)](#11-vá-giao-diện-p08-m4m5-áp-trước)
+- [12. Bộ nhớ Siemens (M1 §3.1–§3.4, P1.1)](#12-bộ-nhớ-siemens-m1-3134-p11)
+- [13. Lexer + parser SCL (M1 §4.2–4.4, P1.2)](#13-lexer-parser-scl-m1-4244-p12)
+- [14. Typecheck + lower AST→IR (M1 §4.4, §6, §7.1–7.3, P1.3)](#14-typecheck-lower-astir-m1-44-6-7173-p13)
+- [15. Interpreter + SoftPlc (M1 §7.2–7.3, §8, §10, P1.4)](#15-interpreter-softplc-m1-7273-8-10-p14)
+- [16. System block IEC — R_TRIG/F_TRIG, SR/RS, TON/TOF/TP/TONR, CTU/CTD/CTUD (M1 §9, P1.5)](#16-system-block-iec-r_trigf_trig-srrs-tontoftptonr-ctuctdctud-m1-9-p15)
+- [17. LAD — schema JSON, validate, lower → IR chung SCL (M1 §5, P1.6)](#17-lad-schema-json-validate-lower-ir-chung-scl-m1-5-p16)
+- [18. Golden runner + demo + Watch + bench (M1 §11–§14, P1.7)](#18-golden-runner-demo-watch-bench-m1-1114-p17)
+- [19. PWA shell + kiosk (M0 §8.2–8.3, P0.9)](#19-pwa-shell-kiosk-m0-8283-p09)
+- [20. Plant — model, adapter, nguồn, lỗi tín hiệu (M2 §3–§6, P2.1)](#20-plant-model-adapter-nguồn-lỗi-tín-hiệu-m2-36-p21)
+- [21. Plant — model `motor_dol` (M2 §7.1, P2.2)](#21-plant-model-motor_dol-m2-71-p22)
+- [22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)](#22-plant-8-model-còn-lại-m2-7278-p23)
+- [23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)](#23-vòng-kín-plant-softplc-scenario-m2-51-114-p24-verified-p24-commit-12)
+
 Tài liệu này ghi lại ngữ nghĩa **đã triển khai** ở M0 (P0.1–P0.6): mỗi điểm có
 nhãn **VERIFIED** (có test trực tiếp) hoặc **UNVERIFIED** (chưa có test trực
 tiếp — suy từ code/spec, không viết như đã chắc). Khi một điểm UNVERIFIED được
@@ -332,6 +358,8 @@ wrap/chuẩn hóa là việc của interpreter trước khi ghi (§7.2).
 `DataType`: cùng `%IW64` có thể là Int, Word hoặc Real tùy khai báo ở lúc
 đọc. Không có dạng 64-bit tuyệt đối (`%ML` không tồn tại trong §3.3).
 
+**VERIFIED (TIA, 2026-11-27 — OQ-161 đóng; OQ-399/OQ-400 SCR).** Layout instance DB trên TIA Portal (CPU 1511-1 PN, optimized, đo từ DB_Motor/DB_Sub): **IN_OUT = kích thước tự nhiên ở cả hai mức** — lồng (`sub.io: Int` @30.0, 2 byte, `s` @32.0) và top-level (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0). `fbInterfaceStruct` (lồng) đã đúng; `resolveDb` top-level **đã sửa ở D-009 (A23)**: IN_OUT kích thước tự nhiên, hiện field; DB_Sub 8 byte (7 nội dung + làm tròn chẵn §3.4(6)) vs TIA 7 byte — lệch 1 byte đuôi, xem OQ-400. **UNVERIFIED/lệch (OQ-400):** 6 quy tắc §3.4 không khớp layout optimized của TIA — Bool interface: TIA mỗi Bool 1 byte + căn chẵn (qRun @2.0, không gói bit); TON_TIME 16 byte (TIA) vs 18 (nhà mình); CTU_INT 6 byte (TIA, có CD/LD/QD) vs 10 (nhà mình); tổng DB_Motor 33 vs 38 byte, DB_Sub 7 vs 8 byte. Mọi thứ đọc DB theo địa chỉ tuyệt đối (HMI/SCADA/S7 comms) sẽ lệch offset tới khi sửa.
+
 **VERIFIED (OQ-085/090).** `parseAddress`: chấp nhận chữ thường + chuẩn hóa
 hoa, trim khoảng trắng, không `%` cũng parse được; `DB0` → throw;
 `sym:…` → throw; bit phải 0..7; không kiểm giới hạn vùng ở parse
@@ -533,7 +561,7 @@ named arg → T004.
 field không tồn tại → T005; giá trị không hằng → T008; gán trùng field →
 T009; giá trị vào `IrField.init` — do **typecheck** tính, lower chỉ copy).
 DB dạng `"fbname"` → `IrDb` với `fbName`, layout = `VAR_INPUT` +
-`VAR_OUTPUT` + `VAR_IN_OUT` (4 byte nội bộ, không lộ) + `VAR(static)` theo
+`VAR_OUTPUT` + `VAR_IN_OUT` (kích thước tự nhiên, hiện field) + `VAR(static)` theo
 thứ tự khai báo. Tham số OUT của FC (không phải `Q`) → **SCL-T004**
 (OQ-127 — `IrStmt.callFc` không có slot `outArgs`); tham số IN_OUT của FC
 → **SCL-T004** (OQ-128 — IR `callFc`/`callFcExpr` không có slot inout;
@@ -654,9 +682,9 @@ P1.1, cross-test ~20 địa chỉ ở vendor-siemens); `sym:` → throw chưa h�
 trợ (OQ-137). Địa chỉ tuyệt đối trần diễn giải theo width: bit → `Bool`,
 8 → `Byte`, 16 → `Int`, 32 → `DInt` (OQ-110); `LReal` 64-bit qua dạng
 `%ML10`/`DB1.DBL4` (chỉ có trong `parsePlcRef`, không có trong
-`parseAddress`). Layout instance DB (§3.5, OQ-125): `VAR_INPUT` +
-`VAR_OUTPUT` + `VAR_IN_OUT` (tham chiếu — slot 4 byte nội bộ, **không
-lộ**; truy cập field IN_OUT trong DB → T005) + `VAR(static)`, theo thứ
+`parseAddress`). Layout instance DB (§3.5, A23): `VAR_INPUT` +
+`VAR_OUTPUT` + `VAR_IN_OUT` (kích thước tự nhiên, hiện field; truy cập
+field IN_OUT trong DB như field thường (A23)) + `VAR(static)`, theo thứ
 tự khai báo — **sửa bug P1.3** ở `resolveDb` (bản cũ chỉ lấy `static` +
 prefix 4 byte, làm interpreter không tìm được field input). Số DB gán
 1..n theo `id` đã sort ở `load()`; ref ngoài → `load()` throw (OQ-136).
@@ -672,9 +700,7 @@ sai thì SCR đổi mô hình + sửa bảng A. OV/ENO không quan sát được
 (OQ-135) — nếu PLCSIM cho thấy ENO ảnh hưởng luồng thì cần SCR thêm ENO
 vào IR (P1.7). Ngữ nghĩa intrinsics ở biên (`NORM_X`/`SCALE_X` ngoài
 [0..1], tập `X_TO_Y`, `BOOL_TO_*`) theo spec §7.3, chưa đối chiếu code
-thật (X-002/S1). Layout IN_OUT của **multi-instance lồng** chưa nhất
-quán với DB top-level (`fbInterfaceStruct` dùng kích thước tự nhiên,
-không slot 4 byte — OQ-161, mở). Hiệu năng: smoke 200 FB_Motor đo
+thật (X-002/S1). Layout IN_OUT **nhất quán ở cả hai mức** (kích thước tự nhiên) — OQ-161 đóng 2026-11-27, OQ-399/A23 sửa top-level. Hiệu năng: smoke 200 FB_Motor đo
 **519 và 533 scan/s** (2 lần, 2000 scan) — dưới mục tiêu P1.7 ≥ 1000
 scan/s; bench chính thức + tối ưu là P1.7, không phải gate P1.4.
 
@@ -1026,3 +1052,127 @@ tập `X_TO_Y`/`BOOL_TO_*` (OQ-115); OQ-129 (`#fb.IN :=`); FC trả qua tên
 (OQ-112); lưới scan đều (OQ-130); đánh số DB 1..n (OQ-136); OV/ENO;
 OQ-083/084 layout (chờ PLCSIM E11); ngữ nghĩa std block P1.5; RLO/EN-gating
 LAD (OQ-184/185); LAD instance DB (OQ-188).
+
+## 19. PWA shell + kiosk (M0 §8.2–8.3, P0.9)
+
+**VERIFIED.** Manifest `manifest.webmanifest` (name "Virtual Commissioning
+Studio", short_name "VCS", display standalone, lang vi, theme #111827;
+icon 192/512 + 512 maskable + apple-touch 180 — PNG vẽ từ SVG bằng
+Playwright screenshot, không thêm dep). Service worker `sw.ts`
+(injectManifest — xem OQ-234): precache toàn bộ dist (107 entries,
+~13.9 MiB, `maximumFileSizeToCacheInBytes` 8 MiB vì chunk ts.worker của
+Monaco 6.93 MB); `directoryIndex: ''` — request "/" KHÔNG map sang
+precached index.html (nếu không, lúc online trả shell cũ trong cache thay
+vì index.html mới, lúc offline trả app nửa chết thay vì trang offline —
+trái OQ-219). Navigation NetworkOnly + `setCatchHandler` → precached
+`/offline.html` (trang tĩnh song ngữ vi/en); `/api` NetworkOnly, `/ws`
+không qua SW, POST không bao giờ cache. Server: `Cache-Control: no-cache`
+cho `/sw.js` + manifest (OQ-223). Cập nhật: banner "Có bản mới" khi SW mới
+chờ (workbox `waiting` → `onNeedRefresh`), không tự reload; editor bẩn
+(dirty) → `window.confirm` trước khi reload (OQ-222). Kiosk `?kiosk=1`:
+ẩn header controls + tab PLC Workspace, thanh kiosk (Fullscreen/Thoát),
+viewport `maximum-scale=1, user-scalable=no` chỉ trong kiosk; Wake Lock
+acquire khi vào kiosk + acquire lại khi tab hiện lại, release khi thoát
+(OQ-226/227/228; Fullscreen chỉ từ nút bấm — trình duyệt cấm tự động).
+Không có SW ở `vite dev` (OQ-231). E7.1–E7.5 xanh ở CI, E7.6 opt-in
+(`VCS_RUN_PWA_UPDATE=1`) xanh thủ công.
+
+**UNVERIFIED (chờ kiểm tay — xem `docs/verify-owner-guide.md` mục P0.9).**
+Kiosk trên tablet thật (cảm ứng, Fullscreen, Wake Lock, pull-to-refresh/
+zoom) chưa kiểm được bằng desktop Chromium; HTTPS cho LAN chưa quyết
+(D-007, ADR-0009 đề xuất A mkcert) nên PWA trên LAN qua HTTP vẫn không
+đăng ký được service worker — chỉ localhost đầy đủ.
+
+## 20. Plant — model, adapter, nguồn, lỗi tín hiệu (M2 §3–§6, P2.1)
+
+**VERIFIED (bảng tính tay A–D, ghim bằng test).** Adapter raw↔eng tuyến tính
+(§3.2): `raw = clampRaw(round((eng − engMin) × (rawMax − rawMin)/(engMax − engMin) + rawMin))`,
+chỉ RAW bị kẹp [−4864, 32511], eng KHÔNG kẹp (bảng A: 110 → 30413,
+125 → 32511, −20 → −4864; dải ngược 0..100 → 27648..0). Dải đo resolve theo
+thứ tự `params.engMin/engMax` → `tag.signal.scaling` → mặc định 0..100
+chỉ khi unit `%`, còn lại PL-E012. Nguồn: `manual` (giá trị đặt tay, hiệu
+lực từ bước kế), `const`, `ramp` tuyến tính from→to trong durationMs,
+`sine` mean/amp/periodMs (pha từ `setAtMs`), `link` đọc observable thiết bị
+khác theo topo (Kahn, id tăng dần khi hòa) — `eng = obs × scale + offset`
+(mặc định scale=1, offset=0, OQ-249). Delay line: trễ n = round(delayMs/stepMs)
+bước; lag τ, rate-limit, hysteresis (OQ-240: delay cấp phát 1 lần lúc inject).
+PRNG mulberry32 + FNV-1a (bảng C): `seed_i = hash32(seed + ':' + id)`,
+spare Box–Muller nằm trong state nên snapshot/restore giữ dãy Gauss.
+Lỗi tín hiệu (§6.2): áp theo thứ tự delay → gain → offset → drift → noise →
+spike → stuck → freeze → invert → outOfRange → wireBreak — terminal thắng
+(wireBreak/outOfRange thắng stuck, OQ-241); cmd: stuckCmd → stuck → freeze →
+invert (DO) → lost thắng cuối. PlantEngine tất định: cùng seed/config/đầu
+vào → TraceHasher giống hệt (2 run độc lập, đảo thứ tự khai báo, restore
+tại T=300 — bảng D); event log là ring 100000, ghi đè im lặng (OQ-247),
+không vào snapshot.
+
+**UNVERIFIED (chờ kiểm tay — xem `docs/verify-owner-guide.md` mục P2.1).**
+Raw clamp §3.2 (rawMin −4864/rawMax 32511) và `wireBreakRaw` mặc định 32767
+là giá trị spec chọn, chưa đối chiếu với S7 thật; tag Real ghi eng trực
+tiếp sau `Math.fround` (PL-W020 ở validate, OQ-239) chưa kiểm chứng với
+PLC thật; lag/rate-limit/hysteresis và delay line chưa đối chiếu với hành vi
+thiết bị thật (chỉ có bảng tính tay nội bộ). Model thật đầu tiên là
+`motor_dol` ở P2.2 (OQ-246); `fake_motor`/`fake_sensor` chỉ phục vụ test.
+
+## 21. Plant — model `motor_dol` (M2 §7.1, P2.2)
+
+**VERIFIED (bảng tính tay A–K, ghim bằng 14 golden + unit test).** Máy trạng
+thái 5 trạng thái, 6 luật theo thứ tự 1–6, một chuyển đổi duy nhất mỗi bước
+(OQ-255); `speedPct`/`currentFb` tính theo state SAU chuyển đổi (OQ-256).
+`speedPct` tăng `100/accelTimeMs`, giảm `100/coastTimeMs` mỗi ms (rate
+limiter P2.1); `currentA = rated × (noLoad + (1−noLoad) × load × speed/100)`
++ inrush `rated × (inrushMult−1) × (1−(T−t0)/inrushMs)` trong `inrushMs` đầu,
+bằng 0 khi state ∉ {STARTING, RUNNING}. Emit mỗi bước: `runFb =
+state ∈ {RUNNING, STOPPING}`; `overloadOk = overloadNC ? (state != TRIPPED)
+: (state == TRIPPED)`; `ready = readyOk && state != TRIPPED`;
+`remote = remoteOk` (OQ-259). `tripClearedAt` mirror
+`FaultManager.clearedAtMs` (OQ-263). Golden runner: `cmd`/`fault` áp SAU
+`engine.step(t)`, `expect` kiểm sau step(t) (OQ-254); số so `|a−b| ≤ 0.01`
+mặc định (OQ-257). Snapshot/restore: `snapshot()` deep-copy state
+(`structuredClone`) — giữ reference làm restore không tua được state
+(lỗi nền P2.1 do P2.2 phát hiện, đã sửa).
+
+**UNVERIFIED (chờ dữ liệu motor thật — S1).** `defaultRemote`/`defaultReady`
+được chấp nhận nhưng không ảnh hưởng hành vi P2.2 (OQ-259): nếu motor thật
+cho thấy ready/remote phải đọc từ tiếp điểm ngoài thì cần SCR. Ngữ nghĩa
+thời gian (start/stop/trip delay, tốc độ tăng/giảm, inrush) chỉ có bảng
+tính tay nội bộ, chưa đối chiếu với động cơ thật. `ctx.fault()`/`ctx.emit()`
+của engine cấp phát object nhỏ mỗi bước (OQ-267) — đã đo và sửa ở P2.3
+(commit 10, xem §22): cached fault result, applyEmit slot tái dùng, emit
+key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
+
+## 22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)
+
+**VERIFIED (bảng tính tay A–K, ghim bằng 63 golden mới + unit test; tổng golden plant 77 incl. motor_dol 14).**
+- `motor_vfd`: speedRef ramp theo accel/decel, speedPct/currentFb mirror motor_dol; `faultNC` default true (OQ-275); 10 golden.
+- `valve_onoff`: state suy bằng eps 1e-9 (OQ-302 — 0.1 cộng 1000 lần = 99.9999999999986, không đạt đúng 100); `faultNC` default false; 10 golden.
+- `valve_ctrl`: deadband 0.5; posRef qua AO lượng tử hóa — dừng ở 79.5 thay vì 79.55 (OQ-303); 6 golden.
+- `damper` = deriveModel(valve_ctrl, strokeTimeS 30); 3 golden (không có tối thiểu §11.1, OQ-298).
+- `analog_sensor`: firstOrder theo tau, nhiễu Box-Muller seed 42 (OQ-285); 0 equipment fault; 10 golden.
+- `switch_di`: hysteresis + offDelay chỉ giữ khi trước đó đã active (guard); 8 golden.
+- `silo_bin`: hysteresis nghiêm ngặt (bật ≥, tắt <); 0 equipment fault; named sources inflow/outflow (OQ-290); 8 golden.
+- `conveyor_simple` = deriveModel(motor_dol) + step wrapper: delay line ring buffer inline (DelayLine không JSON-serializable trong state); beltBlocked đóng băng delay line (idx đóng băng cùng buf — vật liệu replay khi idx quay lại 0..600); pullCord hardwired chặn runCmd; zeroSpeed nghiêm ngặt `<` threshold; load source thắng loadTph (`hasSource`, OQ-294); 8 golden.
+- Named sources (OQ-290): `sources?` trong instance, `StepCtx.source(name?)`/`hasSource(name?)`, resolve mỗi bước, validate link + topo chu trình PL-E020, snapshot/restore mở rộng.
+- Hiệu năng (OQ-267/OQ-297/OQ-304, đo-trước-sửa-sau): bench plant 500 thiết bị — trước fix trung vị 128 bước/s (phạm vi 120–131); sau fix trung vị 1300 bước/s (phạm vi 1207–1394) — ×10,2 nhưng vẫn dưới ngưỡng M2 §12 (≥ 5.000 bước/s, thiếu ×3,85). Đã sửa: EventLog ring buffer (`shift()` O(n) chiếm 74,7% CPU trước fix), cached `equipmentFault` result, `applyEmit` slot tái dùng, emit key tính trước, hoist `getObs` closure. Profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, còn lại rải rác) — không còn điểm nóng đơn lẻ; heap −16,18 MB PASS (< 1 MB). P2.4 (D-008/A22, 2026-11-26): sau A+B (kênh số StepCtx + bench bundle) plant trung vị 1941 bước/s (phạm vi 1840–2035), đo lại độc lập 2036 (1825–2131); ngưỡng M2 §12 hạ xuống ≥ 1.500 bước/s (min 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Vòng kín trung vị 985 (973–1021) trong phiên đo — dưới 1000 do máy chậm (PLC 0,78–0,84 ms so với 0,614 ms lúc đo 1285 PASS); ngưỡng vòng kín 1000 không đổi.
+- Synonym role (OQ-301): quy ước hậu tố mirror §7.1 (spec §7.2–§7.8 không liệt kê bảng synonym).
+
+**UNVERIFIED (chờ dữ liệu thật — S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (OQ-259). Synonym OQ-301 là quy ước nội bộ, chưa có trong spec — auto-suggest P2.7 dùng quy ước này, cần xác nhận khi có I/O list thật (X-003). Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
+
+## 23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)
+
+**VERIFIED (bảng tính tay A–D STATE §27, ghim bằng demo A–D qua CLI `vcs plant run` — commit 2).**
+- Vòng kín (M2 §5.1): một bước T: drain `post()` → faults.advance → plant → PLC scan → flush → advance. PLC thấy giá trị plant của cùng bước T (IoBus đọc thẳng TagDB); plant thấy output PLC từ bước T+dt (trễ 1 bước).
+- TON thật: `elapsed = T − _start`, `_start` đặt ở scan đầu IN=true (scan đầu ET=0) — đã kiểm code `makeTon`. Bẫy bảng B: tính ET += dt/scan lệch 1 bước về 3100 (SAI); đúng là ET = T−110 → Q ở T=3110.
+- Action đặt ở đầu bước T (trước plant.step); expects kiểm sau bước T đầy đủ (sau scan PLC + flush) — OQ-315.
+- Scenario format (OQ-305): YAML `{ name?, simulation?: {stepMs?, plcScanMs?}, steps: [{at, set?, fault?, clear?, preset?}], expects: [{at, tags?, observables?}] }`; fault không có `when` (runner đặt `{at:'time', timeMs: at}`); tag expects so RAW, observable so eng; số |a−b| ≤ 0.01.
+- `clear` trước bước T với `atMs = T` tường minh (`PlantEngine.clearFault(id, atMs?)`, mới ở P2.4 commit 2 — additive): `clearFault` không `atMs` lấy `#simTimeMs` (trước bước T còn là T−dt) → bảng A T=2990/3000 lệch 1 bước; clear sau bước cho clearedAtMs đúng nhưng lỗi còn hiệu lực trong bước T → bảng D T=3000/3800 sai. Chỉ `atMs` tường minh thỏa cả hai (xem STATE §27 "Lệch so với plan"). Đường WS clear (`plantFaultClear`, commit 11) áp cùng quy tắc: truyền atMs = simTime orchestrator tường minh — mặc định engine T−dt làm clearedAtMs lệch 1 bước, e2e A bắt được ở `OVL_OK=FALSE at T=2990`.
+- CLI `vcs plant run` (OQ-306/307/316): exit 0 pass / 1 expect fail / 2 không chạy được / 3 sai tham số; override timing cờ CLI > scenario.simulation > project config; khi override plcScanMs, CLI ghi đè cả `config.scanPeriodMs` của controller def (nếu không SoftPlc vẫn scan theo def 100 ms, demo sai mốc); stepMs ≤ plcScanMs và plcScanMs bội stepMs, vi phạm → cảnh báo PL-W001, vẫn chạy.
+- Determinism (OQ-317): scenario A 2 lần + restore ở T=1000 → cùng hash (test `scenario.test.ts`).
+
+**VERIFIED (hoàn thiện commit 12 — bench + hot-loop + server/UI parity).**
+- Bench vòng kín (OQ-314): `bench/closedloop.bench.ts` — 1 SoftPlc × FB_Motor §13 200× + 200 motor_dol, bước 10 ms. Commit 3: 1250 bước/s ≥ 1000 PASS (tách plant ~0,160 / PLC ~0,614 / còn lại ~0,013 ms/bước). Cuối P2.4 (commit 11): 1373 bước/s ≥ 1000 PASS (plant 0,134 / PLC 0,601 / còn lại −0,007 ms/bước). Dao động theo tải máy: các phiên chậm đo 963–985 (< 1000) với cùng code PLC — ngưỡng 1000 giữ nguyên, không hạ.
+- Làm lại vòng nóng (commit 4–5 + A+B, OQ-309/310/311, D-008/A21/A22): kênh emit/cmd tính trước (commit 4); dispatch đơn hình theo model (commit 5, fallback topo thiết bị khi DAG model có chu trình); rồi A kênh số StepCtx + B bench từ bundle esbuild. A +17,7% / B +8,0% / A+B +27,1% (cùng phiên: tsx 1527 → 1941; parent đo lại độc lập 2036). Ngưỡng plant §12 hạ 5000 → **1500 bước/s** (A22, D-008 — quyết định owner 2026-11-26: min quan sát −15%, tròn xuống trăm). Số cuối P2.4: bench plant 2706 bước/s (phiên commit 11) — ngưỡng 1500 giữ.
+- Server/UI parity (OQ-308/318): WS `plant.fault.inject` / `.clear` / `.preset` (validate schema, lỗi → WS error kèm mã PL) + `GET /api/plant` + `GET /api/sim/hash`; `PlantFaultPanel` trong tab PLC Workspace (poll 1 s, inject/preset gửi `when {at:'time', timeMs: simTimeMs}`); e2e A–D qua UI thật (mọi expects tại mọi mốc + stepCount + CLI hash == golden commit 2 + UI hash tất định khi reset + lái lại). Inspector/designer đầy đủ ở lại P2.8.
+- **Phát hiện về hash UI vs CLI (ghi lại, không phải lỗi sản phẩm):** hash UI ≠ hash CLI dù multiset (ts, handle, value) giống hệt cả 4 scenario (A: cùng 19 event, runner `ce95b887…` vs UI `541d4d92…`). Nguyên nhân: `TagDB.flush()` gộp mọi thay đổi trong bước theo handle tăng dần — runner post set trước bước nên flush cuối bước T=0 ra `[STOP_OK(h1), OVL_OK(h2), PERM(h3)]`; UI tag.write khi paused flush ngay từng write nên ra `[STOP_OK, PERM, OVL_OK]`; hasher băm theo thứ tự nhận. Không thể xen kẽ qua UI (sau bước, clock đã sang T+10; set muộn đóng dấu T+10). So hash UI == CLI cần đổi hasher/flush — tier C, chưa làm (xem STATE §27 "Lệch so với plan").
+
+**UNVERIFIED (chờ dữ liệu thật — S1).** Demo A–D chỉ kiểm vòng kín với FB_Motor + motor_dol; ngữ nghĩa timer/counter/layout giữ nguyên từ §15–17.
