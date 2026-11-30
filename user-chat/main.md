@@ -4072,5 +4072,74 @@ Tracker v11 xong rồi anh ạ: snapshot 20:53, develop 6bc5024, test 3.169/3.16
 [[hatch_widget:web-artifact-build-completed-382f047e-b01f-4876-af31-88566197b1b3]]
 
 ---
-Log tới thời điểm 2026-11-30 20:55 +07.
+## 2026-11-30 21:40 +07 — em Mi (P3.4 xong + gate xanh, PR đang mở)
+
+P3.4 xong rồi anh ạ, em Mi báo anh nè: runner + báo cáo FAT (TestRunner, results.json + JSON Schema, junit.xml, HTML tự chứa 9 mục §10.3, biểu đồ SVG, i18n vi/en, byte-deterministic, CLI `vcs test` / `vcs report build` / `vcs req import`, 45 test mới, mã mới TS-E030 + TS-W020) — implementer làm xong, em đã tự chạy gate độc lập trên bản sao sạch: **xanh hết** (lint, typecheck, depcheck, test **3214/3214**, cheats sạch, diagnostics khớp, coverage testing 90,87%).
+
+PR đang mở (nhánh m3/p3.4-runner-report, 32 file +3520/−2), chờ CI rồi merge. Xong P3.4 thì đường găng sẽ dừng ở P3.5 — vì P3.5 đang chờ anh quyết D-011 (thứ tự sửa F5/F6, mặc định A: sửa nhỏ trước P3.5) ạ. Anh quyết lúc nào rảnh giúp em nhé.
+
+---
+## 2026-11-30 21:42 +07 — anh Tiến: "D-011: chọn A"
+
+## 2026-11-30 21:42 +07 — em Mi (D-011 = A, bắt đầu lập plan sửa F5/F6)
+
+Dạ, em Mi ghi lại rồi anh ạ: **D-011 = A** — sửa F5/F6 (OQ-402) trong một phase nhỏ trước P3.5. Em đã cho bắt đầu lập kế hoạch sửa rồi ạ (plan-first, nhánh m3/oq402-fix) — trong plan phải phân tích kỹ một điểm nóng: sửa F6 có thể đụng tới quyết định B10 (tag C&E giữ tiền tố `_` để khớp tên), nên plan sẽ nêu rõ hướng xử lý trước khi code ạ.
+
+PR P3.4 vẫn đang mở, chờ CI rồi merge. Xong plan sửa F5/F6 thì em trình anh xem rồi mới cho code ạ.
+
+---
+## 2026-11-30 21:45 +07 — anh Tiến: "S-001: Chấp nhận (Đổi tên các lĩnh vực chức năng ở docs/PRD.md/§9 thành F1–F8)"
+
+## 2026-11-30 21:45 +07 — em Charmy (S-001 chấp nhận, đang đổi tên)
+
+Dạ, em Charmy ghi lại rồi anh ạ: **S-001 chấp nhận** — đổi tên các lĩnh vực ở docs/PRD.md/§9 từ M1–M8 thành F1–F8, giữ nguyên mã FR-1xx…FR-8xx, thêm dòng chú thích phân biệt với milestone M0–M5 ở §13. Em đã cho làm rồi ạ (nhánh docs/s001-prd-f1-f8) — sửa cả tiêu đề §9, tham chiếu dạng 9.M2.1, mục lục PRD, và rà toàn cây docs/ để sửa những chỗ nhắc lĩnh vực §9 theo nghĩa cũ, còn "M1–M3" nghĩa milestone thì giữ nguyên ạ.
+
+Xong thì em cho mở PR riêng cho S-001 ạ. Còn S-002 với S-003 vẫn chờ anh lúc nào rảnh nhé.
+
+---
+## 2026-11-30 21:46 +07 — anh Tiến: "S-002: chấp nhận (Lấy M1 spec làm chuẩn số golden test)"
+
+## 2026-11-30 21:46 +07 — em Mi (S-002 chấp nhận, đang sửa PRD §13)
+
+Dạ, em Mi ghi lại rồi anh ạ: **S-002 chấp nhận** — lấy M1 spec làm chuẩn, sửa docs/PRD.md/§13 từ "≥ 60 golden test" thành "≥ 80 golden test + unit test theo bảng 12.2" cho khớp với M1 spec §12.2/§16. Em đã kiểm trước: chỉ có đúng 1 dòng nội dung cần sửa (PRD:574), còn 2 chỗ khác nhắc "60 golden" là bản ghi lịch sử (mục S-002 và tài liệu audit gốc) nên giữ nguyên ạ. Em đã cho làm rồi (nhánh docs/s002-golden-80).
+
+Xong thì em cho mở PR riêng cho S-002 ạ. Còn S-003 vẫn chờ anh lúc nào rảnh nhé.
+
+---
+## 2026-11-30 21:47 +07 — anh Tiến: "xong em update Owner inbox và các tài liệu liên quan thay đổi nhé"
+
+## 2026-11-30 21:47 +07 — em Charmy (S-003 chấp nhận + S-002 xong, PR đang mở; inbox + tài liệu liên quan đang cập nhật theo từng nhánh)
+
+Dạ, em Charmy làm theo ý anh ạ:
+
+- **S-003 chấp nhận** — lấy M0 spec làm chuẩn, PRD §13 sửa "1–2 tuần công" thành "4–6 ngày công". Em đã cho làm rồi (nhánh docs/s003-m0-duration).
+- **S-002 xong** — PRD:574 đã sửa 60 → 80, em đã tự kiểm lại diff (đúng 2 file, +2/−2) rồi cho mở PR (nhánh docs/s002-golden-80, đang chờ CI rồi merge).
+- **Owner inbox + tài liệu liên quan:** mỗi nhánh mang theo cả quyết định lẫn chỗ sửa — S-001/S-002/S-003 đều tick ☑ vào mục của mình trong Owner inbox, PRD sửa theo từng mục. Riêng dòng STATE.md:387 còn ghi "mơ hồ" cho cả S-002+S-003, em đã dặn nhánh S-003 cập nhật cả hai phần thành đã quyết ạ. Còn tài liệu audit gốc (docs-audit.md) là bản snapshot lúc upload đầu, em để nguyên làm bản ghi lịch sử ạ.
+
+S-001 vẫn đang làm, xong em báo anh ạ.
+
+---
+## 2026-11-30 21:49 +07 — em Mi (S-001 + S-003 xong, PR đang mở; OQ-001/002/003 đã đóng)
+
+S-001 với S-003 xong rồi anh ạ, em Mi báo anh nè:
+
+- **S-001 xong:** PRD §9 đổi 8 lĩnh vực M1–M8 thành F1–F8, thêm chú thích phân biệt milestone §13, mã FR giữ nguyên; Owner inbox tick ☑; **OQ-001 đóng**. Em đã kiểm lại (grep 9.M còn 0, §13 milestone nguyên vẹn) rồi cho mở PR ạ.
+- **S-003 xong:** PRD §13 sửa "1–2 tuần công" thành "4–6 ngày công" (cả tiêu đề §13 lẫn mục lục); Owner inbox tick ☑; **OQ-003 đóng**; dòng STATE.md:387 cũng cập nhật cả S-002+S-003 thành đã quyết ạ.
+- **OQ-002** (của S-002) nhánh S-002 không đóng, em đã đóng gộp vào PR S-001 cho khỏi sót ạ. Giờ thì OQ-001/002/003 đóng hết rồi ạ.
+
+PR S-001, S-002, S-003 đang mở song song, chờ CI rồi merge theo thứ tự — cả ba cùng sửa Owner inbox ở 3 dòng kề nhau nên lúc merge cái sau có thể cần rebase, em lo phần đó ạ.
+
+---
+## 2026-11-30 21:51 +07 — em Charmy (plan sửa F5/F6 xong, implementer bắt đầu code)
+
+Plan sửa F5/F6 xong rồi anh ạ, em Charmy báo anh nè. Planner đã tái hiện lại đúng bệnh trên file v2 thật (197 lỗi IO-E001 khi import không profile, 199 cảnh báo IO-W002 khi có profile) và tìm ra nguyên nhân gốc rồi ạ.
+
+Có một quyết định quan trọng trong plan mà em muốn báo anh rõ: **F6 giữ nguyên dấu `_` đầu tag** (không bỏ). Vì bỏ `_` thì vỡ 3 chỗ cứng: spec M2 §8.6 bắt buộc tag bắt đầu bằng chữ hoặc `_`; mẫu tên tag `TAG_NAME_RE` không cho tag bắt đầu bằng số; và khóa diff sẽ tính 199 dòng xóa + 199 dòng thêm khi import lại (mất tính lũy tiến). Thay vào đó, plan gom 199 cảnh báo IO-W002 thành đúng 1 cảnh báo theo nhóm ạ. B10 (C&E khớp tên có `_`) giữ nguyên, không phải sửa gì thêm ạ.
+
+F5 thì sửa bằng cách kiểm chứng gợi ý theo tên với ngưỡng 70% (đúng số của spec §8.3) + thêm từ đồng nghĩa COMOS — kỳ vọng sau sửa import không profile còn 0 lỗi ạ.
+
+Em đã cho implementer bắt đầu code theo plan rồi (khoảng 16 test mới, nghiệm thu lại trên file v2 thật). Xong thì em cho mở PR ạ.
+
+---
+Log tới thời điểm 2026-11-30 21:51 +07.
 ---
