@@ -64,6 +64,7 @@ export const I18N_KEYS = [
   'import.preview',
   'import.totalRows',
   'import.mapping',
+  'import.mappingConflicts',
   'import.field',
   'import.column',
   'import.unassigned',
