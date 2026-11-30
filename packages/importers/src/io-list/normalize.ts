@@ -25,24 +25,15 @@ import { normalizeAddress, deriveFromModule, deriveKindFromAddress, deriveType, 
 import type { ParsedAddress } from './address.js';
 import type { CellValue, RawGrid } from './read-csv.js';
 import { headerRowIndex } from './mapping.js';
+import { normalizeTagName } from './tag-name.js';
+import type { TagCleanKind } from './tag-name.js';
 import type { IoRecord } from './transform.js';
 
-/** Tên tag đã chuẩn hóa (§8.6). `cleaned` = true chỉ khi có ký tự lạ
-// bị thay hoặc ký tự đầu bị thêm '_' (IO-W002); trim và space → '_'
-// KHÔNG tính là làm sạch (bảng 3). */
-export function normalizeTagName(raw: string): { tag: string; cleaned: boolean } {
-  const trimmed = raw.trim();
-  const spaced = trimmed.replace(/\s+/g, '_');
-  const legal = spaced.replace(/[^A-Za-z0-9_.-]/g, '_');
-  const illegalReplaced = legal !== spaced;
-  let out = legal;
-  let leadingFixed = false;
-  if (out !== '' && !/^[A-Za-z_]/.test(out)) {
-    out = `_${out}`;
-    leadingFixed = true;
-  }
-  return { tag: out, cleaned: illegalReplaced || leadingFixed };
-}
+/** Re-export để đường import cũ (`./normalize.js`, `@vcs/importers`)
+ *  không đổi sau khi tách module lá `tag-name.ts` (phá chu trình
+ *  mapping ↔ normalize, depcheck cấm cycle). */
+export { normalizeTagName } from './tag-name.js';
+export type { TagCleanKind } from './tag-name.js';
 
 /** signalType trong file: DI/DO/AI/AO + dạng Đức DE/DA/AE/AA (§4.4).
 // Khác (kể cả chuỗi rỗng) → null (coi như thiếu kind). */
@@ -127,6 +118,9 @@ export interface NormalizedSignal {
   derivedKind: boolean;
   /** true khi tên đã bị làm sạch (IO-W002). */
   cleanedTag: boolean;
+  /** Lý do làm sạch tên (để validate gom IO-W002 theo loại); null khi
+   *  không làm sạch. */
+  cleanKind: TagCleanKind | null;
   /** true khi địa chỉ có P-prefix/:P (đã strip + IO-W030). */
   peripheral: boolean;
   /** Số dòng file (1-based). */
@@ -270,7 +264,7 @@ export function normalizeImport(records: IoRecord[], opts: NormalizeOptions = {}
     const rawTag = record['tag'];
     const rawTagStr =
       typeof rawTag === 'string' ? rawTag : rawTag === null || rawTag === undefined ? '' : String(rawTag);
-    const { tag, cleaned } = normalizeTagName(rawTagStr);
+    const { tag, cleaned, cleanKind } = normalizeTagName(rawTagStr);
 
     const { address, error: addressError } = deriveAddress(record, i, profile, opts.deriveColumns);
     const givenKind = parseSignalType(record['signalType'] ?? null);
@@ -324,6 +318,7 @@ export function normalizeImport(records: IoRecord[], opts: NormalizeOptions = {}
       tagDef,
       derivedKind,
       cleanedTag: cleaned,
+      cleanKind,
       peripheral: address?.peripheral ?? false,
       row,
       address,

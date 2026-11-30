@@ -43,7 +43,7 @@ describe('smoke 20k — pipeline đầy đủ ≤ 10 s (§12, OQ-373)', () => {
       const header = detectHeader(grid);
       const headerRow = header?.headerRow ?? 6;
       const firstDataRow = header?.firstDataRow ?? 7;
-      const suggestions = suggestMapping(grid, headerRow);
+      const suggestions = suggestMapping(grid, headerRow).suggestions;
       const profile = buildProfile(grid, headerRow, firstDataRow, suggestions, {
         name: 'io-list-20k',
       });

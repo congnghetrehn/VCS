@@ -8,8 +8,13 @@
 // trong bảng §8.3 nên cần luật đảo này, xem STATE commit 4). Gợi ý theo
 // tên của field lõi (tag/address/type/...) không bao giờ bị đảo; range
 // (số) không đảo vì cột channel vốn là số.
+// F5 (OQ-402): gợi ý theo tên của field lõi được CONTENT-VALIDATE
+// (ngưỡng 70% của §8.3) — mâu thuẫn thì GỠ + ghi vào `conflicts` để CLI
+// preview / ImportWizard hiện cảnh báo (không đoán im lặng), rồi sniffing
+// điền lại; thêm sniffing cho `tag` (chỉ khi đúng 1 ứng viên).
 
-import type { CanonicalField } from '@vcs/schemas';
+import { TAG_NAME_RE, type CanonicalField } from '@vcs/schemas';
+import { normalizeTagName } from './tag-name.js';
 import type { RawGrid } from './read-csv.js';
 import { parseMergeRange } from './read-xlsx.js';
 
@@ -28,11 +33,15 @@ export function normalizeColumnName(name: string): string {
 
 /** Từ điển synonym §8.3 — NGUYÊN VĂN từ spec (thứ tự trong mỗi field là
  *  thứ tự ưu tiên khi nhiều cột khớp cùng field: synonym đứng trước thắng,
- *  vd 'plc' thắng 'station' cho controller). */
+ *  vd 'plc' thắng 'station' cho controller). Thêm 2 synonym COMOS/PLANUS
+ *  (OQ-402 F5): 'signallabelingpolcid' → tag (đặt trước 'signalname' để
+ *  cột tag thật thắng cột hậu tố trên form COMOS) và 'signaldata' →
+ *  signalType (đặt đầu để cột kind thật thắng 'Signal type' chứa
+ *  'Hardware'); cả hai đều là tên cột nguyên văn từ file thật v2. */
 export const FIELD_SYNONYMS: Record<CanonicalField, readonly string[]> = {
-  tag: ['tag', 'tagname', 'tagno', 'signal', 'signalname', 'kks', 'kennzeichen', 'bezeichnung', 'tenthietbi', 'matinhieu', 'tentinhieu'],
+  tag: ['tag', 'tagname', 'signallabelingpolcid', 'tagno', 'signal', 'signalname', 'kks', 'kennzeichen', 'bezeichnung', 'tenthietbi', 'matinhieu', 'tentinhieu'],
   description: ['description', 'desc', 'service', 'beschreibung', 'mota', 'noidung'],
-  signalType: ['type', 'signaltype', 'iotype', 'io', 'signalart', 'loaitinhieu', 'loai'],
+  signalType: ['signaldata', 'type', 'signaltype', 'iotype', 'io', 'signalart', 'loaitinhieu', 'loai'],
   address: ['address', 'addr', 'plcaddress', 'adresse', 'diachi', 'absoluteaddress'],
   controller: ['plc', 'cpu', 'controller', 'station', 'steuerung', 'trambien'],
   engMin: ['rangelo', 'min', 'lrv', 'spanlow', 'messbereichvon'],
@@ -76,6 +85,26 @@ export interface MappingSuggestion {
   reason: string;
 }
 
+/** Gợi ý theo tên mâu thuẫn nội dung (F5, OQ-402): gợi ý đã bị gỡ để
+ *  sniffing điền lại — hoặc không gợi ý được duy nhất — kèm lý do nêu rõ
+ *  số liệu, để CLI preview / ImportWizard hiện cảnh báo (không đoán im
+ *  lặng). `column` null khi mâu thuẫn không gắn với một cột cụ thể (vd
+ *  ≥ 2 cột tag-like, không biết chọn cột nào). */
+export interface MappingConflict {
+  field: CanonicalField;
+  column: string | null;
+  reason: string;
+  /** Số giá trị khớp luật nội dung / tổng số giá trị đã xét (null khi
+   *  không áp dụng, vd mâu thuẫn do nhiều ứng viên). */
+  matched: number | null;
+  total: number | null;
+}
+
+export interface SuggestMappingResult {
+  suggestions: MappingSuggestion[];
+  conflicts: MappingConflict[];
+}
+
 /** Địa chỉ IEC (§8.5): I0.0/E0.0/%I0.0/PEW64/IW64/DB1.DBX0.0...;
  *  bỏ khoảng trắng + hậu tố ':P' trước khi khớp. 'M01' trơ (không bit,
  *  không cỡ B/W/D, không %) KHÔNG tính là địa chỉ. */
@@ -92,6 +121,15 @@ const SIGNAL_TYPE_VALUES = new Set(['DI', 'DO', 'AI', 'AO', 'DE', 'DA', 'AE', 'A
 
 function looksLikeSignalType(value: string): boolean {
   return SIGNAL_TYPE_VALUES.has(value.trim().toUpperCase());
+}
+
+/** Giá trị khớp dạng tag (F5-b): chuỗi không rỗng, chỉ ký tự
+ *  [A-Za-z0-9_.-], sau normalizeTagName khớp TAG_NAME_RE (bắt đầu bằng
+ *  chữ hoặc `_` — tag bắt đầu bằng số được normalize thêm `_` nên vẫn
+ *  khớp). Số (vd cột Range/ID) không tính là tag. */
+function looksLikeTag(value: string): boolean {
+  if (value === '' || /[^A-Za-z0-9_.-]/.test(value)) return false;
+  return TAG_NAME_RE.test(normalizeTagName(value).tag);
 }
 
 function toNumber(cell: string | number | boolean | null): number | null {
@@ -141,9 +179,17 @@ function headerCellText(grid: RawGrid, headerIndex: number, columnIndex: number)
 /** Gợi ý mapping cho một lưới đã biết headerRow (1-based).
  *  1. Theo tên cột (confidence cao): mỗi field lấy cột khớp tốt nhất —
  *     synonym đứng trước trong danh sách §8.3 thắng, hòa → cột trái nhất.
- *  2. Content sniffing (confidence trung bình): cột > 70% giá trị khớp
+ *  2. Content-validate gợi ý theo tên của field lõi (tag/signalType/
+ *     address, ngưỡng 70% của §8.3 — so sánh số nguyên matched*10 ≥
+ *     total*7 để tránh sai số float): mâu thuẫn → GỠ khỏi gợi ý + ghi
+ *     vào `conflicts` (CLI preview / ImportWizard hiện cảnh báo), mở cột
+ *     cho sniffing điền lại. Cột không có dữ liệu thì giữ gợi ý (không
+ *     đủ chứng cứ để gỡ).
+ *  3. Content sniffing (confidence trung bình): cột > 70% giá trị khớp
  *     regex địa chỉ → address; tập {DI,DO,AI,AO,DE,DA,AE,AA} > 70% →
- *     signalType; cột số ≥ 70% giá trị trong [0,100] → range, cột
+ *     signalType; cột tag-like (chuỗi, distinct ≥ 70%, ≥ 70% khớp dạng
+ *     tag) mà đúng 1 ứng viên → tag (≥ 2 ứng viên thì không điền +
+ *     conflict); cột số ≥ 70% giá trị trong [0,100] → range, cột
  *     range-like đầu tiên (trái→phải) → engMin, cột tiếp theo → engMax
  *     (OQ-334; [4,20] ⊂ [0,100] nên hợp là [0,100]). Content ĐIỀN field
  *     chưa có gợi ý theo tên, và ĐẢO gợi ý theo tên chỉ khi tên đó thuộc
@@ -151,11 +197,12 @@ function headerCellText(grid: RawGrid, headerIndex: number, columnIndex: number)
  *     đảo, range không đảo.
  *  Trả về theo thứ tự cột (trái→phải); field không gợi ý được thì vắng
  *  mặt — UI/CLI báo rõ, không đoán im lặng. */
-export function suggestMapping(grid: RawGrid, headerRow: number): MappingSuggestion[] {
+export function suggestMapping(grid: RawGrid, headerRow: number): SuggestMappingResult {
   const headerIndex = headerRowIndex(grid, headerRow);
   const headerRowCells = grid.rows[headerIndex];
-  if (headerRowCells === undefined) return [];
+  if (headerRowCells === undefined) return { suggestions: [], conflicts: [] };
   const columnCount = headerRowCells.length;
+  const conflicts: MappingConflict[] = [];
 
   const byField = new Map<CanonicalField, MappingSuggestion>();
   const columnOfField = new Map<CanonicalField, number>();
@@ -190,17 +237,6 @@ export function suggestMapping(grid: RawGrid, headerRow: number): MappingSuggest
     });
     suggestedColumns.add(best.columnIndex);
     columnOfField.set(field, best.columnIndex);
-  }
-
-  for (const [field, best] of bestByField) {
-    byField.set(field, {
-      field,
-      column: best.raw,
-      confidence: 'high',
-      reason: `tên cột "${best.raw}" khớp synonym "${best.synonym}" của ${field}`,
-    });
-    suggestedColumns.add(best.columnIndex);
-    columnOfField.set(field, best.columnIndex);
     fieldOfColumn.set(best.columnIndex, field);
   }
 
@@ -216,6 +252,43 @@ export function suggestMapping(grid: RawGrid, headerRow: number): MappingSuggest
     samples.set(c, values);
     return values;
   };
+
+  // (F5-a) Content-validate gợi ý theo tên của field lõi: tag cần
+  // distinct ≥ 70% (tag phải gần-như-duy-nhất); signalType cần ≥ 70%
+  // giá trị trong tập kind; address cần ≥ 70% khớp regex địa chỉ.
+  // Mâu thuẫn → gỡ gợi ý (mở cột cho sniffing) + ghi conflict.
+  const CORE_FIELDS: ReadonlySet<CanonicalField> = new Set(['tag', 'signalType', 'address']);
+  for (const field of CORE_FIELDS) {
+    const best = bestByField.get(field);
+    if (best === undefined) continue;
+    const values = sampleOf(best.columnIndex);
+    const total = values.length;
+    if (total === 0) continue;
+    let matched: number;
+    let evidence: string;
+    if (field === 'tag') {
+      matched = new Set(values.map((v) => String(v))).size;
+      evidence = `chỉ ${String(matched)}/${String(total)} giá trị phân biệt (< 70%)`;
+    } else if (field === 'signalType') {
+      matched = values.filter((v) => typeof v === 'string' && looksLikeSignalType(v)).length;
+      evidence = `${String(matched)}/${String(total)} giá trị thuộc tập {DI, DO, AI, AO, ...} (< 70%)`;
+    } else {
+      matched = values.filter((v) => typeof v === 'string' && looksLikeAddress(v)).length;
+      evidence = `${String(matched)}/${String(total)} giá trị khớp mẫu địa chỉ (< 70%)`;
+    }
+    if (matched * 10 >= total * 7) continue;
+    byField.delete(field);
+    columnOfField.delete(field);
+    suggestedColumns.delete(best.columnIndex);
+    fieldOfColumn.delete(best.columnIndex);
+    conflicts.push({
+      field,
+      column: best.raw,
+      reason: `tên cột "${best.raw}" khớp synonym "${best.synonym}" của ${field} nhưng nội dung mâu thuẫn: ${evidence} — kiểm tra lại`,
+      matched,
+      total,
+    });
+  }
 
   /** Field cấu trúc (rack/slot/channel/module): gợi ý theo tên của chúng
    *  có thể bị content sniffing đảo khi nội dung khớp rõ address/
@@ -287,6 +360,49 @@ export function suggestMapping(grid: RawGrid, headerRow: number): MappingSuggest
     (matched, total) => `${String(matched)}/${String(total)} giá trị thuộc tập {DI, DO, AI, AO, ...}`,
   );
 
+  // Tag (F5-b): cột chưa gợi ý, distinct ≥ 70% và ≥ 70% giá trị khớp
+  // dạng tag — chỉ điền khi ĐÚNG 1 ứng viên. 0 ứng viên thì thôi; ≥ 2
+  // ứng viên thì không đoán + ghi conflict (vd trên file v2 có 2 cột
+  // tag-like: 'Signal Owner label' và 'Signal labeling (POLCID)').
+  // Chạy SAU address/signalType: giá trị địa chỉ cũng khớp dạng tag
+  // nên address phải chiếm cột của mình trước.
+  if (!byField.has('tag')) {
+    const candidates: number[] = [];
+    for (let c = 0; c < columnCount; c += 1) {
+      if (suggestedColumns.has(c)) continue;
+      const values = sampleOf(c);
+      if (values.length === 0) continue;
+      const distinct = new Set(values.map((v) => String(v))).size;
+      if (distinct * 10 < values.length * 7) continue;
+      const tagLike = values.filter((v) => typeof v === 'string' && looksLikeTag(v)).length;
+      if (tagLike * 10 < values.length * 7) continue;
+      candidates.push(c);
+    }
+    if (candidates.length === 1) {
+      const c = candidates[0] as number;
+      const values = sampleOf(c);
+      const distinct = new Set(values.map((v) => String(v))).size;
+      byField.set('tag', {
+        field: 'tag',
+        column: headerCellText(grid, headerIndex, c),
+        confidence: 'medium',
+        reason: `${String(distinct)}/${String(values.length)} giá trị phân biệt và khớp dạng tag`,
+      });
+      suggestedColumns.add(c);
+      columnOfField.set('tag', c);
+      fieldOfColumn.set(c, 'tag');
+    } else if (candidates.length >= 2) {
+      const names = candidates.map((c) => `"${headerCellText(grid, headerIndex, c)}"`).join(', ');
+      conflicts.push({
+        field: 'tag',
+        column: null,
+        reason: `không tìm được cột tag duy nhất: ${String(candidates.length)} cột khớp dạng tag (${names}) — kiểm tra lại`,
+        matched: null,
+        total: null,
+      });
+    }
+  }
+
   const unsuggestedColumns: number[] = [];
   for (let c = 0; c < columnCount; c += 1) {
     if (!suggestedColumns.has(c)) unsuggestedColumns.push(c);
@@ -318,9 +434,12 @@ export function suggestMapping(grid: RawGrid, headerRow: number): MappingSuggest
     }
   }
 
-  return [...byField.values()].sort(
-    (a, b) => (columnOfField.get(a.field) ?? 0) - (columnOfField.get(b.field) ?? 0),
-  );
+  return {
+    suggestions: [...byField.values()].sort(
+      (a, b) => (columnOfField.get(a.field) ?? 0) - (columnOfField.get(b.field) ?? 0),
+    ),
+    conflicts,
+  };
 }
 
 export function columnIndexToLetter(index: number): string {
