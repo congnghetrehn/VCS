@@ -101,15 +101,15 @@ S7comm/Snap7 và EtherNet/IP (M5+), Modbus RTU/serial, OPC UA PubSub/Alarms&Cond
 | # | Chủ đề | Quyết định của M4 |
 |---|---|---|
 | 1 | `ProtocolGateway` (PRD 8.4) | M0 chưa định nghĩa; **M4 định nghĩa** (mục 5.3). Gateway **không** đăng ký `SimComponent`; pha `gateways` của orchestrator để trống |
-| 2 | Orchestrator | **Bổ sung `applyInbox(): void`** (M0 §6.7): chạy các `ExternalCommand` đang chờ tại `clock.nowMs()` rồi `tags.flush()`; **cấm gọi trong lúc đang chạy bước**; chỉ `SimulationService` dùng khi mô phỏng `PAUSED/IDLE` để ghi từ SCADA/HMI có hiệu lực ngay |
+| 2 | Orchestrator | **Bổ sung `applyInbox(): void`** (docs/specs/M0-skeleton-spec.md/§6.7): chạy các `ExternalCommand` đang chờ tại `clock.nowMs()` rồi `tags.flush()`; **cấm gọi trong lúc đang chạy bước**; chỉ `SimulationService` dùng khi mô phỏng `PAUSED/IDLE` để ghi từ SCADA/HMI có hiệu lực ngay |
 | 3 | Kernel | Xuất thêm `validateTagValue(type, v): TagValueError \| undefined` (tách từ validate nội bộ của TagDB) và **`TagBroker`** (mục 4) |
 | 4 | WS của M0 | Handler WS chuyển sang dùng **`TagBroker`**: `tags.snapshot.defs` nay gồm **mọi tag catalog (I/Q/M/DB)**; `writable` tính theo broker; thêm thông điệp **additive**: `comms.status`, `comms.log`; `sim.state` thêm trường tùy chọn `locked?: boolean` (`PROTOCOL_VERSION` giữ nguyên 1) |
 | 5 | Schema dự án | `files` thêm `comms` (mặc định `comms/comms.yaml`) và `hmi` (mặc định `hmi/`) |
 | 6 | M3 `expr` | **Tách `packages/testing/src/expr` thành `@vcs/expr`** (isomorphic, không phụ thuộc plant/kernel; resolver được tiêm vào). `testing` import lại; HMI dùng chung (mục 11.3) |
-| 7 | Đồ thị phụ thuộc (M0 §3.5) | Thêm: `expr → schemas`; `comms → schemas, kernel`; `hmi → schemas, expr`; `apps/web → schemas, expr, hmi`; `apps/server → comms, hmi, …`. Cập nhật `.dependency-cruiser.cjs` |
+| 7 | Đồ thị phụ thuộc (docs/specs/M0-skeleton-spec.md/§3.5) | Thêm: `expr → schemas`; `comms → schemas, kernel`; `hmi → schemas, expr`; `apps/web → schemas, expr, hmi`; `apps/server → comms, hmi, …`. Cập nhật `.dependency-cruiser.cjs` |
 | 8 | M1 `ControllerIntrospection` | **Bắt buộc** cho SoftPlc (để SCADA/HMI đọc-ghi tag `M`/`DB`): `read/write/listForces/...`; thêm tùy chọn `readMany(refs: string[]): TagValue[]` (P1 tối ưu); thêm tùy chọn `listSymbols()` (P1) |
 | 9 | M2 `GET /api/project` | Thêm `equipment: [{ id, model, roles: Record<role, tagName> }]` (HMI giải `$EQ.role`) |
-| 10 | Lint tất định (M0 §3.6) | `comms` và `apps/*` **được phép** dùng `Date.now/performance.now` (là biên giới thời gian thực); `hmi`, `expr` **không** |
+| 10 | Lint tất định (docs/specs/M0-skeleton-spec.md/§3.6) | `comms` và `apps/*` **được phép** dùng `Date.now/performance.now` (là biên giới thời gian thực); `hmi`, `expr` **không** |
 | 11 | CLI | `vcs serve` thêm `--no-comms`, `--hmi-readonly`; `vcs comms export <dir> --modbus-map out.csv --opcua-nodes out.csv` (không cần chạy server) |
 | 12 | Tất định | **Chạy có truyền thông ngoài/ghi từ SCADA không tái lập bit-by-bit** (ghi bất đồng bộ theo đồng hồ thật). Test M3 chạy headless, **không bật gateway**. Record/replay là FR-508 (P1) |
 | 13 | M3 TS-E040 | Khi có controller ngoài: `SimulationService` khóa `timeScale = 1`, `sim.state.locked = true` |
@@ -553,7 +553,7 @@ Danh mục widget P0:
 - Widget id duy nhất trong màn hình (`HMI-E006`).
 
 ### 11.3 Ngôn ngữ biểu thức cho HMI (`@vcs/expr`)
-- Dùng **cùng ngữ pháp M3 §5.1** nhưng **tập con**: toán tử số học/so sánh/logic; hàm `abs, min, max, round, eng`; tham chiếu `TAG` (tên hoặc `"tên có dấu"`) và `$EQ.role`. **Không** có `@EQ.obs`, `prev/rose/fell/changed/since` (cần dữ liệu plant/lịch sử).
+- Dùng **cùng ngữ pháp docs/specs/M3-test-automation-spec.md/§5.1** nhưng **tập con**: toán tử số học/so sánh/logic; hàm `abs, min, max, round, eng`; tham chiếu `TAG` (tên hoặc `"tên có dấu"`) và `$EQ.role`. **Không** có `@EQ.obs`, `prev/rose/fell/changed/since` (cần dữ liệu plant/lịch sử).
 - **Resolver tiêm vào:** HMI cung cấp `resolveTag(name) → {index, type, scaling}` từ `defs` của broker, và `resolveRole(eq, role) → tagName` từ `project.equipment`. `$EQ.role` được **giải lúc biên dịch** thành tag; role/equipment không tồn tại → `HMI-E004`.
 - Biên dịch một lần khi nạp màn hình → closure `(values: ArrayLike<TagValue>) => unknown`; tập `refs` dùng để subscribe đúng các tag cần.
 - Kết quả mong đợi theo ngữ cảnh: `visible/on/blinkWhen/enabled/activeWhen/when` → bool (số ≠ 0 coi true), `value/textExpr` → số/chuỗi/bool. Lỗi đánh giá (tag `bad`, chia 0) → widget hiện trạng thái "không xác định" (gạch chéo, nhãn `?`), không làm đổ cả màn hình.

@@ -83,19 +83,19 @@ Các điểm dưới đây **thay thế** nội dung tương ứng ở spec cũ 
 
 | # | Chủ đề | Spec cũ nói | M0 quyết định |
 |---|---|---|---|
-| 1 | `ControllerAdapter.step` | M1 §10: `Promise<void>` | **`void \| Promise<void>`**; `SoftPlc.step` phải **đồng bộ** (trả `void`). Orchestrator có đường đồng bộ nhanh `stepOnce()` cho controller builtin và `stepOnceAsync()` cho controller ngoài |
+| 1 | `ControllerAdapter.step` | docs/specs/M1-soft-plc-spec.md/§10: `Promise<void>` | **`void \| Promise<void>`**; `SoftPlc.step` phải **đồng bộ** (trả `void`). Orchestrator có đường đồng bộ nhanh `stepOnce()` cho controller builtin và `stepOnceAsync()` cho controller ngoài |
 | 2 | `ControllerAdapter` | PRD 8.4: không có snapshot | Thêm **`snapshot()` / `restore()` bắt buộc** (JSON-serializable) |
 | 3 | `TagValue` | PRD: có `bigint` | **`boolean \| number \| string`** (không `bigint`; DWord dùng number, LReal dùng number) |
 | 4 | `TagDB.write` | PRD/M2: `write(name, v, {source})` | `write(ref: string \| TagHandle, v, source = 'system')` — tham số `source` thẳng, không object (tránh cấp phát). Thêm API theo **handle** (M2 mục 5.6 yêu cầu) |
-| 5 | `SimClock` | PRD: có `setTimeScale` | **Bỏ** `setTimeScale` khỏi clock; tốc độ thuộc **`Pacer`** (M3 §6.4) — logic không phụ thuộc tốc độ. Thời gian mô phỏng là **số nguyên ms** |
-| 6 | Orchestrator | M2 §5.1, M3 §6.1 vá thêm hooks/snapshot | M0 đã có sẵn: phases, `StepHooks`, `snapshotAll/restoreAll/resetAll/stepOnce` (M3 §6.1 **không còn phải vá**; M2 chỉ cắm `PlantEngine` làm component pha `plant`) |
-| 7 | `IoBusImpl` | M2 §2 liệt kê trong M2 | **M0 cài đặt** (trên TagDB); M2 chỉ dùng |
+| 5 | `SimClock` | PRD: có `setTimeScale` | **Bỏ** `setTimeScale` khỏi clock; tốc độ thuộc **`Pacer`** (docs/specs/M3-test-automation-spec.md/§6.4) — logic không phụ thuộc tốc độ. Thời gian mô phỏng là **số nguyên ms** |
+| 6 | Orchestrator | docs/specs/M2-plant-and-io-import-spec.md/§5.1, docs/specs/M3-test-automation-spec.md/§6.1 vá thêm hooks/snapshot | M0 đã có sẵn: phases, `StepHooks`, `snapshotAll/restoreAll/resetAll/stepOnce` (docs/specs/M3-test-automation-spec.md/§6.1 **không còn phải vá**; M2 chỉ cắm `PlantEngine` làm component pha `plant`) |
+| 7 | `IoBusImpl` | docs/specs/M2-plant-and-io-import-spec.md/§2 liệt kê trong M2 | **M0 cài đặt** (trên TagDB); M2 chỉ dùng |
 | 8 | `Diagnostic` | M1 định nghĩa trong `runtime-iec/diagnostics.ts` | **Định nghĩa chuẩn ở `@vcs/schemas`**; `runtime-iec` import và mở rộng (`RuntimeFault` vẫn ở runtime-iec) |
-| 9 | Schema `tags.yaml` | PRD 8.2 dùng `plantRef`; M2 §4.1 đổi sang `equipment`+`role` | M0 dùng **dạng cuối của M2 §4.1** ngay từ đầu (không migration) |
-| 10 | Nơi chạy mô phỏng | PRD: kernel isomorphic; M1 §11: Web Worker | **Mô phỏng chạy trong server Node** (1 process: nạp dự án, mô phỏng, sau này cả truyền thông); UI giao tiếp WebSocket. Giao thức trừu tượng, **Worker transport là tùy chọn sau**. M1 §11 "Web Worker" → thay bằng server (WS) là mặc định |
+| 9 | Schema `tags.yaml` | PRD 8.2 dùng `plantRef`; docs/specs/M2-plant-and-io-import-spec.md/§4.1 đổi sang `equipment`+`role` | M0 dùng **dạng cuối của docs/specs/M2-plant-and-io-import-spec.md/§4.1** ngay từ đầu (không migration) |
+| 10 | Nơi chạy mô phỏng | PRD: kernel isomorphic; docs/specs/M1-soft-plc-spec.md/§11: Web Worker | **Mô phỏng chạy trong server Node** (1 process: nạp dự án, mô phỏng, sau này cả truyền thông); UI giao tiếp WebSocket. Giao thức trừu tượng, **Worker transport là tùy chọn sau**. docs/specs/M1-soft-plc-spec.md/§11 "Web Worker" → thay bằng server (WS) là mặc định |
 | 11 | `Pacer` | M3 `testing/exec/pace.ts` | **`Pacer` nằm ở `@vcs/kernel`**; M3 chỉ tái sử dụng |
 | 12 | Phân biệt tag | M1/M2 lẫn lộn tag I/Q và tag M/DB | **`TagDB` chỉ chứa tag vùng `I`/`Q`** (biên giới plant↔PLC, virtual input). Tag `M`/`DB` nằm trong **`TagCatalog`** (metadata) và đọc/ghi qua `ControllerAdapter` (giao diện `ControllerIntrospection`, mục 6.6) |
-| 13 | Thời lượng | M3 §3.2 tự định nghĩa | **Parser chuẩn ở `@vcs/schemas`** (`parseDuration`), M3 tái sử dụng |
+| 13 | Thời lượng | docs/specs/M3-test-automation-spec.md/§3.2 tự định nghĩa | **Parser chuẩn ở `@vcs/schemas`** (`parseDuration`), M3 tái sử dụng |
 | 14 | CLI | M1–M3 giả định lệnh `vcs ...` | M0 dựng khung `apps/cli` (commander); các milestone sau **thêm file lệnh** vào `apps/cli/src/commands/` |
 | 15 | Package mới | PRD mục 7.2 | Thêm `@vcs/project` (nạp dự án) và `@vcs/test-utils` (tiện ích test) |
 
@@ -526,7 +526,7 @@ stepOnce():
   clock.advance(dt);  stepCount += 1
 ```
 - `stepOnceAsync` giống hệt nhưng `await` kết quả từng component (tuần tự, không song song).
-- **Hệ quả (khớp M2 §5.1):** plant chạy trước controller (PLC thấy giá trị plant của cùng bước); PLC ghi output ở bước `T` thì plant thấy ở bước `T+dt`.
+- **Hệ quả (khớp docs/specs/M2-plant-and-io-import-spec.md/§5.1):** plant chạy trước controller (PLC thấy giá trị plant của cùng bước); PLC ghi output ở bước `T` thì plant thấy ở bước `T+dt`.
 - `post()` gọi giữa các bước → chạy ở đầu bước kế (sau `beforeExternals`); `snapshotAll()` khi hộp thư không rỗng → ném `SIM-E003` ("có lệnh đang chờ").
 - `snapshotAll`: `{ simTimeMs, stepCount, tags.snapshot(), components[id] = c.snapshot(), faulted }`; `restoreAll`: kiểm tra `version`, **cùng tập component id** và `namesHash` (sai → `SIM-E003`), khôi phục đồng hồ, tag, từng component (theo thứ tự đăng ký), rồi `tags.flush()` và phát `restored`.
 - `resetAll`: xóa hộp thư và `faulted`; `clock.reset(0)`; `stepCount = 0`; `tags.reset()`; mỗi component `reset()` (theo thứ tự đăng ký); `tags.flush()`; phát `reset`. Sau `resetAll`, **cùng cấu hình + cùng seed ⇒ chạy lại cho kết quả giống hệt** (test).
@@ -833,6 +833,6 @@ Mỗi prompt kết thúc: *"Chạy test/lint/typecheck/depcheck/bench, báo cáo
 1. **Chọn nơi lưu repo** (GitHub/GitLab/Git nội bộ) và bật CI; xác nhận môi trường phát triển chính là Windows hay Linux (để ưu tiên kiểm tra đúng nền tảng).
 2. **Chốt tên sản phẩm/scope package** (`@vcs/*` chỉ là tạm) và giấy phép (nội bộ/độc quyền/mã nguồn mở).
 3. Nếu dùng dữ liệu thật từ công việc làm fixture (I/O list, C&E, chương trình PLC): **kiểm tra chính sách bảo mật/sở hữu trí tuệ của công ty và ẩn danh** trước khi đưa vào repo hoặc cho công cụ AI đọc.
-4. Quyết định có cần **Worker transport** (chạy mô phỏng ngay trong trình duyệt, không cần server) hay chỉ server là đủ — ảnh hưởng tới M1 §11 và kiến trúc triển khai.
+4. Quyết định có cần **Worker transport** (chạy mô phỏng ngay trong trình duyệt, không cần server) hay chỉ server là đủ — ảnh hưởng tới docs/specs/M1-soft-plc-spec.md/§11 và kiến trúc triển khai.
 5. Xác nhận ngôn ngữ giao diện/tài liệu chính (Việt/Anh) và chuẩn thời gian hiển thị (sim time `mm:ss.mmm`).
 6. Chạy thử M0 trên máy thật của anh (Windows nếu đang dùng) và phản hồi trải nghiệm cài đặt (`pnpm install`, `pnpm dev`) — vì đây là bước đầu tiên của mọi lần vibe coding sau này.
