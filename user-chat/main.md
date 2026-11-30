@@ -3494,3 +3494,35 @@ M2.md #4 vẫn UNVERIFIED, OQ-380 vẫn mở — chưa kết luận PASS/FAIL g�
 ---
 Log tới thời điểm 2026-11-30 11:13 +07.
 ---
+
+## 2026-11-30 13:12 +07 — anh Tiến
+
+em làm lại test với file signal list v2 này. Bỏ qua hết thông tin trong list trước. Mapping và câu hỏi chỉ dựa trên list này thôi nhé.
+
+## 2026-11-30 13:12 +07 — em Charmy
+
+Dạ rõ rồi ạ, anh Tiến — em Charmy làm lại từ đầu trên file v2 này thôi, bỏ qua hết list trước ạ.
+
+Nhìn sơ qua thì file v2 gọn hẳn: 199 tín hiệu, toàn tín hiệu thật (không còn Spare), 18 cụm STE × 11 tín hiệu + PRV01 × 1, header nằm ngay dòng 1. Em đang cho chạy đo vòng 3 rồi ạ: thử import, hiệu chỉnh naming.yaml từ chính dữ liệu file v2, rồi đo lại suggest — xong em báo anh số trước/sau ngay ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:12 +07.
+---
+
+## 2026-11-30 13:18 +07 — em Mi
+
+Dạ, em Mi đo vòng 3 xong rồi ạ, anh Tiến — làm lại từ đầu trên file v2, số đẹp luôn ạ!
+
+**Số đo:** baseline 36/199 (18,1%) — 36 công tắc áp suất PS gán ĐÚNG ngay. Sau hiệu chỉnh (biến thể mới W1/W2, chỉ từ dữ liệu file v2): **199/199 (100%)** ạ. Mẫu số giờ gọn là 199, không còn Spare nữa.
+
+**Nhưng có 1 cái bẫy em phải nói thẳng ạ:** biến thể W1a không dùng override cũng ra "199/199", nhưng 163 tín hiệu PON1 bị gán nhầm thành `closeCmd` (đóng thay vì mở)! Nguyên nhân em đã kiểm trong code: khi 2 role cùng điểm, engine xếp hòa bằng tên role A–Z nên `closeCmd` thắng `openCmd`. Tức là chỉ đếm số tag gán là không đủ — phải kiểm role đúng ngữ nghĩa nữa. Em đã ghi SCR OQ-403 cho lỗi này rồi ạ. Nhờ vậy mới thấy override `PON1 → openCmd` (W1/W2) là bắt buộc, không phải tùy chọn.
+
+**§14 #4 trên file v2:** (a) 100% ✓, (b) 100% ✓, (c) địa chỉ 100% ✓ — nhưng cả 3 đều CÓ ĐIỀU KIỆN ạ: `PON1` đúng là lệnh mở van, và 9 đầu Y là 9 van riêng (199 thiết bị). 2 câu xác nhận này ở bảng đo §7 vòng 3, cùng 3 câu nữa (chọn W1 hay W2, PRV01 chỉ có 1 tín hiệu là sao, có ưu tiên sửa F5/F6 không) — anh xem giúp em nhé.
+
+Bảng đo đầy đủ (vòng 1 + 2 + 3) đây ạ: docs/acceptance/x003-suggest-table.md (nhánh m2/g2-x003-measure, commit e44a9ec + bc4bdf8).
+
+M2.md #4 vẫn UNVERIFIED, OQ-380 vẫn mở — chưa kết luận PASS/FAIL gì hết ạ.
+
+---
+Log tới thời điểm 2026-11-30 13:18 +07.
+---
