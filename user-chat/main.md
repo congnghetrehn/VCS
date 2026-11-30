@@ -3815,3 +3815,83 @@ Tóm lại, nếu anh đồng ý hết như em đề xuất thì chỉ cần b�
 ---
 Log tới thời điểm 2026-11-30 14:17 +07.
 ---
+
+## 2026-11-30 14:23 +07 — em Mi
+
+Anh Tiến ơi, rebase xong rồi ạ, em Mi đã kiểm chứng lại hết ạ:
+
+- Nhánh docs/tables-cleanup nay ở `1c3b224` (9 commit trên develop `09f1fa9`, 36 file, +3305/−2727), em đã dời ref về cây chính rồi ạ.
+- Em chạy lại cả 2 checker: bảng chỉ còn 1 vấn đề (docs/equipment/motor_vfd.md, file sinh, đã biết); dẫn chứng 4.567 (tăng 108 so với trước rebase — toàn bộ là nội dung mới từ develop như bảng đo X-003, không phải hồi quy ạ).
+- R-010 vẫn ☑, chữ ký M2 trong docs/acceptance/M2.md còn nguyên, OQ-380 vẫn đóng ạ.
+
+Nhưng lúc kiểm em phát hiện một lỗi của bên dọn bảng, cần báo anh trước khi làm tiếp phần A24–A32 ạ — **trùng mã "A"** ạ:
+
+Có 2 hệ mã "A" khác nhau trong repo: một là các mục điều chỉnh trong docs/AMENDMENTS.md (A1–A23, vd A15 = thêm `@vcs/project`, A16 = CI chỉ chạy Node 22, A22 = hạ ngưỡng xuống 1500), hai là các case kiểm tra lattice trong Bảng A ở docs/STATE.md/§18 (A1–A32, vd A15 = `Int ** Int` → `Real`). Đây là ID thật trong code — file test `typecheck.test.ts` dùng `'A24'`, `'A26'`, `'A28'` làm tên case ạ.
+
+Script sửa dẫn chứng đã nhầm 2 hệ này với nhau nên link sai 14 ô trong Bảng A (A10–A23) sang docs/AMENDMENTS.md — vd ô A15 (`Int ** Int`) giờ trỏ tới mục thêm `@vcs/project`, hoàn toàn sai nội dung ạ. Dòng kế hoạch test ở docs/STATE.md dòng 1829 cũng bị vậy: A18/A20/A22 link sai, còn A24/A26/A28 thì link tới mục chưa tồn tại ạ. (A1–A9 không bị link chỉ vì script không quét mã A có 1 chữ số ạ.)
+
+Việc này làm thay đổi cách làm phần A24–A32 anh đã quyết ạ. Em đề xuất sửa như sau:
+- Vẫn thêm A24–A32 vào docs/AMENDMENTS.md như anh quyết (9 quy tắc lattice, mục A, ngay sau A23).
+- Trả 14 ô Bảng A (A10–A23) và A18/A20/A22 ở dòng 1829 về dạng trần — vì đó là case ID do chính bảng đó định nghĩa ạ.
+- Giữ nguyên link A24/A26/A28 ở dòng 1829 — sau khi thêm mục vào AMENDMENTS thì 3 link này sẽ đúng ạ. Còn các ô A24–A32 trong Bảng A thì sửa thành link đầy đủ tới mục mới ạ.
+- Lưu ý nhỏ: script kiểm tra sẽ báo lại các mã trần vừa trả về (nó không phân biệt được case ID với mục AMENDMENTS) — em sẽ ghi nhận là chấp nhận có chủ ý, giống như 48 token "/" đã giữ ạ.
+
+Anh duyệt cách này thì em làm luôn, rồi gộp chung với các mục nhóm B (anh chưa trả lời ở tin 14:17) vào cùng một PR dọn bảng ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:23 +07.
+---
+
+## 2026-11-30 14:30 +07 — anh Tiến
+
+Đồng ý hết như em đề xuất
+
+## 2026-11-30 14:30 +07 — anh Tiến
+
+Làm theo cách em đề xuất
+
+## 2026-11-30 14:30 +07 — em Charmy
+
+Xong hết rồi anh ơi. Em đã làm cả hai phê duyệt: A24–A32 vào docs/AMENDMENTS.md (commit e9d1586) và nhóm B + sửa link A (commit 84185d5) — nhánh docs/tables-cleanup giờ ở 84185d5, 11 commit. Checker chạy lại: bảng vẫn 1 vấn đề (file sinh motor_vfd.md), dẫn chứng 4.573 (tăng 6 vì 14 ô Bảng A trả về trần theo quyết định + 9 ô đầu dòng mới trong AMENDMENTS — đã ghi nhận là chấp nhận có chủ ý).
+
+Nhân tiện khi kiểm, em phát hiện thêm một lỗi hệ thống: bộ sửa dẫn chứng trước đây map sai đích hàng loạt các § trong docs/STATE.md (cứ § nào cũng trỏ về STATE, dù § đó thuộc spec M2/M1 hay semantics.md). Em đã sửa hết các chỗ kiểm chứng được (~60 dòng) — chỉ còn 5 chỗ mơ hồ em để lại, không đoán: STATE L2343, L2668, L6624, L2690 §16–17, L194 §13.
+
+Còn một việc nữa trước khi mở PR dọn bảng: file docs/acceptance/x003-suggest-table.md (mới từ PR #44) có 83 dẫn chứng trần — anh muốn em làm luôn một pass cho file này rồi gộp vào PR, hay để nguyên và mở PR luôn ạ?
+
+---
+Log tới thời điểm 2026-11-30 14:30 +07.
+---
+
+## 2026-11-30 14:42 +07 — anh Tiến
+
+Để nguyên file x003, mở PR dọn bảng luôn
+
+## 2026-11-30 14:42 +07 — em Mi
+
+Em mở PR dọn bảng luôn đây ạ. Nhánh docs/tables-cleanup (11 commit, head 84185d5, 36 file, +3324/−2737 so với develop) đang được đẩy lên GitHub qua trình duyệt cloud — tạo nhánh, upload 36 file (34 sửa + 2 file checker mới), mở PR vào develop, chờ CI xanh rồi merge bằng merge commit, không xóa nhánh. Em báo anh ngay khi có số PR và kết quả merge ạ.
+
+---
+Log tới thời điểm 2026-11-30 14:42 +07.
+---
+
+## 2026-11-30 14:45 +07 — anh Tiến
+
+[kèm ảnh DB_Probe [DB3] — Details view] kết quả test: Probe layout — FB đa kiểu (D-010 A, OQ-400) (ảnh kq). Optimized block access của FB_Probe: ko tích (mặc định luôn có tích khi tạo FB, a đã bỏ tích để hiện address offset trên DB_probe)
+
+## 2026-11-30 14:45 +07 — em Charmy
+
+Em đọc xong ảnh probe rồi anh ơi, cảm ơn anh nhiều ạ. Em chạy thử layout nhà mình trên đúng interface FB_Probe này để đối chiếu từng offset — kết quả khớp tay tính, và nó chốt được quy tắc căn mà docs/open-questions.md/OQ-400 đang chờ.
+
+Khớp tới bIn @16.0; lệch từ qo trở đi (TIA vs nhà mình): qo 18.0 vs 16.1, ro 20.0 vs 18.0, ioD 24.0 vs 22.0, ioR 28.0 vs 26.0, b1/b2 32.0/32.1 vs 30.0/30.1, i1 34.0 vs 32.0, arr 36.0 vs 34.0, u 44.0 vs 42.0, subD 0 byte vs 50.0 (10 byte), t1 52.0 vs 60.0, c1 68.0 vs 78.0 — tổng 74 vs 88 byte.
+
+Quy tắc TIA chốt được: mỗi section IN/OUT/IN_OUT/VAR bắt đầu ở byte chẵn (IN hết ở 17 nên OUT bắt đầu 18, chứ không gói chung) — đây chính là điểm phân biệt hai giả thuyết trong OQ-400, section-based thắng. Trong một section, Bool vẫn gói bit (b1/b2, các bit TON/CTU). TON_TIME 16 byte (4 nội bộ + PT @+4 + ET @+8 + Q @+12.0 + IN @+12.1), CTU_INT 6 byte (6 bit + PV @+2 + CV @+4). Tổng DB không làm tròn chẵn (DB_Motor 33, DB_Sub 7 đã chứng minh).
+
+Hai chỗ em cần anh xác nhận ạ: (1) subD không có offset — u hết ở 52.0 mà t1 bắt đầu ngay 52.0, tức subD chiếm 0 byte trong DB_Probe. Có phải subD có DB riêng (single instance) chứ không phải multi-instance không ạ? (2) DB_Probe dài bao nhiêu byte — em tính 74 (CV @72.0 + 2), anh xác nhận giúp em nhé.
+
+Một lưu ý nhỏ: probe này là layout standard access (anh bỏ tích optimized để hiện offset). OQ-161 trước đây cũng hiện offset nên cũng là standard — vậy quy tắc mình chốt là quy tắc standard, đúng với cách simulator đang dùng địa chỉ tuyệt đối. Phần cập nhật docs (OQ-400 + verify-owner-guide + STATE) và sửa code layout em sẽ làm trên nhánh riêng sau khi PR dọn bảng merge, vì nhánh đó cũng đang sửa đúng 3 file này.
+
+Tin riêng ạ: PR #47 (nút tải template IO list) đã merge xong — develop giờ ở ddc4bae, CI run #371 xanh (test 2920/2920, e2e 27 passed + 1 skipped). PR dọn bảng thì vẫn đang chạy; sau đó em làm tiếp phần dọn file template trùng.
+
+---
+Log tới thời điểm 2026-11-30 14:45 +07.
+---
