@@ -85,10 +85,12 @@
 | `TS-E011` | error | `set` vào tag do PLC sở hữu | Tag do PLC sở hữu (DO/AO): dùng `force` để ghi đè từ test, hoặc sửa logic PLC. |
 | `TS-E020` | error | Thiếu tham số macro | Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`. |
 | `TS-E021` | error | Macro đệ quy/quá sâu | Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn. |
+| `TS-E030` | error | Binding bắt buộc bị thiếu | Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR. |
 | `TS-F001` | error | `wait until` hết thời gian | Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace). |
 | `TS-R001` | error | Vượt `maxSimTimeMs` | Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout). |
 | `TS-R002` | error | Vượt `maxWallTimeMs` | Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`. |
 | `TS-W010` | warning | Thời lượng không chia hết cho stepMs | Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên. |
+| `TS-W020` | warning | Requirement không tồn tại trong `requirements.yaml` | Khai báo requirement trong `tests/requirements.yaml` (hoặc `vcs req import`) hay bỏ `requirement` khỏi test. |
 | `TS-W030` | warning | Trace bị cắt do vượt giới hạn | Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối. |
 | `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
