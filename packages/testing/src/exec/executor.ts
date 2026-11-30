@@ -1203,6 +1203,8 @@ export class TestExecutor {
       ...(errorDiag !== undefined
         ? { error: { code: errorDiag.code, message: errorDiag.message } }
         : {}),
+      // P3.4: lý do skip đi vào báo cáo (§10.3 mục 7).
+      ...(status === 'SKIP' && test.skip !== undefined ? { skipReason: test.skip } : {}),
       trace: new TraceStore().data(),
       hash,
     };

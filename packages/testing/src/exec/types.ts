@@ -58,6 +58,8 @@ export interface TestResult {
   steps: StepLog[];
   expectations: ExpectationResult[];
   error?: { code: string; message: string; step?: number; src?: SrcRef };
+  /** Lý do skip (từ `skip:` của test) — báo cáo §10.3 mục 7 cần lý do. */
+  skipReason?: string;
   trace: TraceData;
   /** sha256 trên {id, status, expectations, steps} (không gồm wall time). */
   hash: string;
