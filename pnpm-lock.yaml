@@ -312,6 +312,12 @@ importers:
 
   packages/testing:
     dependencies:
+      '@vcs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@vcs/plant':
+        specifier: workspace:*
+        version: link:../plant
       '@vcs/schemas':
         specifier: workspace:*
         version: link:../schemas
