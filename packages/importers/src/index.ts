@@ -20,7 +20,7 @@ export {
   normalizeColumnName,
   suggestMapping,
 } from './io-list/mapping.js';
-export type { MappingConfidence, MappingSuggestion } from './io-list/mapping.js';
+export type { MappingConflict, MappingConfidence, MappingSuggestion, SuggestMappingResult } from './io-list/mapping.js';
 export { buildProfile, loadProfile, matchesProfile, saveProfile } from './io-list/profile.js';
 export { applyTransforms, gridToRecords } from './io-list/transform.js';
 export type { IoRecord, TransformChange, TransformResult } from './io-list/transform.js';
@@ -41,7 +41,7 @@ export {
   parsePolarity,
   parseSignalType,
 } from './io-list/normalize.js';
-export type { DeriveColumns, NormalizeOptions, NormalizedSignal } from './io-list/normalize.js';
+export type { DeriveColumns, NormalizeOptions, NormalizedSignal, TagCleanKind } from './io-list/normalize.js';
 export { isEmptyRow, recordRowNumbers, resolveSeverity, validateImport } from './io-list/validate.js';
 export type { AssignedTag, ValidateOptions, ValidateResult, ValidateStats } from './io-list/validate.js';
 export { diffTags, tagFields } from './io-list/diff.js';
