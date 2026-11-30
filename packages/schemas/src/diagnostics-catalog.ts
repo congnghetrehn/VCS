@@ -439,8 +439,9 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
 });
 
 /** Danh mục mã M3 test (docs/specs/M3-test-automation-spec.md/§14). P3.1 đăng ký
- * 4 mã do expr phát ra; các phase sau đăng ký thêm (E003/E004/E010/E011/E020/
- * E021/E030/E040/F001/R001/R002/W010/W020/W030, CE-*). */
+ * 4 mã do expr phát ra; P3.2 đăng ký 5 mã do DSL/loader phát ra (E003/E004/E020/
+ * E021/W010); các phase sau đăng ký thêm (E010/E011/E030/E040/F001/R001/R002/
+ * W020/W030, CE-*). */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'TS-E001': {
     severity: 'error',
@@ -452,6 +453,16 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Role chưa gán cho thiết bị',
     hint: "Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor).",
   },
+  'TS-E003': {
+    severity: 'error',
+    title: 'Trùng id test',
+    hint: 'Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu).',
+  },
+  'TS-E004': {
+    severity: 'error',
+    title: '`only` trong chế độ CI',
+    hint: "Bỏ `only: true` khỏi file test hoặc chạy không có cờ --ci; `only` chỉ dùng khi chạy cục bộ.",
+  },
   'TS-E005': {
     severity: 'error',
     title: 'Kiểu không khớp trong biểu thức',
@@ -459,8 +470,23 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
   'TS-E006': {
     severity: 'error',
-    title: 'Lỗi cú pháp biểu thức',
-    hint: 'Sửa biểu thức tại dòng/cột đã báo (xem EBNF §5.1).',
+    title: 'Lỗi cú pháp biểu thức/YAML',
+    hint: 'Sửa biểu thức/YAML tại dòng/cột đã báo (xem EBNF §5.1 và mẫu §3.1).',
+  },
+  'TS-E020': {
+    severity: 'error',
+    title: 'Thiếu tham số macro',
+    hint: 'Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`.',
+  },
+  'TS-E021': {
+    severity: 'error',
+    title: 'Macro đệ quy/quá sâu',
+    hint: 'Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn.',
+  },
+  'TS-W010': {
+    severity: 'warning',
+    title: 'Thời lượng không chia hết cho stepMs',
+    hint: 'Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên.',
   },
 });
 
