@@ -4047,5 +4047,30 @@ P3.2 đã merge xong rồi anh ơi, em Mi báo anh nè: **PR #55** (14 file, +22
 Và em đã cho bắt đầu luôn phase tiếp theo: **P3.3 — executor** (TestHost, TraceStore, state machine §6.3, monitor within/never/stableFor/ordered/notBefore, checkpoint/restore), nhánh m3/p3.3-executor. Phase này có 1 gate đặc biệt: phải tái hiện đúng bảng tính tay §6.5, không khớp là dừng ạ.
 
 ---
-Log tới thời điểm 2026-11-30 19:25 +07.
+## 2026-11-30 20:29 +07 — em Charmy (P3.3 xong + gate xanh, PR đang mở)
+
+P3.3 xong rồi anh ơi, em Charmy báo anh nè: executor (TestHost, TraceStore, state machine §6.3, monitor within/never/stableFor/ordered/notBefore, checkpoint/restore, 122 test mới, mã chẩn đoán mới TS-E010/E011/F001/R001/R002/W030) — implementer làm xong, em đã tự chạy gate độc lập trên bản sao sạch: **xanh hết** (lint, typecheck, depcheck, test **3169/3169**, cheats sạch, diagnostics khớp).
+
+Và gate quan trọng nhất của phase này cũng qua rồi ạ: **bảng tính tay §6.5 tái hiện đúng từng mốc** (MI_overload_trip: armedAt 520, resolvedAt 520, **timeToMs = 0**). Có 2 bug do test bắt được, đã sửa code rồi ạ. Ngoài ra implementer phát hiện 1 lỗi nhỏ trong spec: YAML ví dụ §6.5 thiếu setup đóng permissive (STOP_OK/PERM) — em đã ghi thành OQ-407 để anh quyết sau, không chặn gì ạ.
+
+PR đang mở (nhánh m3/p3.3-executor, 26 file +5059/−29), chờ CI rồi merge. Xong P3.3 thì em cho làm tiếp P3.4 (runner + report) ạ.
+
+---
+## 2026-11-30 20:53 +07 — em Mi (P3.3 merge xong, P3.4 bắt đầu)
+
+P3.3 merge xong rồi anh ạ, em Mi báo anh nè: **PR #56 đã merge** (merge commit 6bc5024, CI run #397 xanh: test **3169/3169**, e2e pass). Em đã tự xác minh lại qua fetch + sha256: develop head đúng 6bc5024, file executor.ts trên develop khớp byte với bản local ạ.
+
+Lúc upload có 1 sự cố nhỏ: trình duyệt chép nhầm grant ID của file types.ts (bỏ mất ký tự "1" đầu) — em khôi phục ID đúng từ session log rồi upload tiếp, không mất file nào ạ. OQ-407 mới (YAML ví dụ §6.5 thiếu setup đóng permissive) em đã ghi lại, chờ anh quyết sau, không chặn gì ạ.
+
+P3.4 (runner + report) em đã cho bắt đầu làm rồi, tracker v11 cũng đang cập nhật lại ạ.
+
+---
+## 2026-11-30 20:55 +07 — em Charmy (tracker v11 xong)
+
+Tracker v11 xong rồi anh ạ: snapshot 20:53, develop 6bc5024, test 3.169/3.169 trên 143 file, P3.1/P3.2/P3.3 đã merge, P3.4 đang làm, "Đang chờ anh" 7 việc (thêm OQ-407). Thẻ tracker mới ở dưới ạ — mở từ app của anh thì thấy bản mới; còn link công khai vẫn là bản v6 cũ, chỉ đổi khi anh bảo chia sẻ lại ạ.
+
+[[hatch_widget:web-artifact-build-completed-382f047e-b01f-4876-af31-88566197b1b3]]
+
+---
+Log tới thời điểm 2026-11-30 20:55 +07.
 ---
