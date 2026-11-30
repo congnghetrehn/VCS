@@ -11,7 +11,7 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.1)
-- **Liên quan:** M0 §3.1–3.4, PR #8
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§3.1–3.4, PR #8
 
 ## Bối cảnh
 M0 cần nhiều package (`schemas`, `kernel`, `project`, `test-utils`, …) và app
@@ -28,12 +28,12 @@ chạy được trên Windows và Linux. Cần chọn cấu trúc repo trước 
 ## Quyết định
 Chọn **A**: monorepo pnpm + Turborepo; package nội bộ JIT (`exports` trỏ
 `src/index.ts`); chỉ `apps/*` bundle bằng `tsup` khi cần chạy độc lập.
-Ranh giới ép bằng dependency-cruiser theo M0 §3.5 (`pnpm depcheck`).
+Ranh giới ép bằng dependency-cruiser theo docs/specs/M0-skeleton-spec.md/§3.5 (`pnpm depcheck`).
 
 ## Hệ quả
 - Tốt: sửa `schemas`/`kernel` thấy ngay ở `server`/`cli` không cần build; một
   lockfile, một lệnh gate cho cả repo.
-- Phải trả giá: `pnpm install` trong VM bị EPERM (OQ-007) — cài trong bản sao
+- Phải trả giá: `pnpm install` trong VM bị EPERM (docs/open-questions.md/OQ-007) — cài trong bản sao
   `/tmp` rồi copy lockfile về; CI là bằng chứng cài đặt chính.
 - Việc phải làm theo: package mới phải khai báo `exports` + đồ thị cho phép
   (§3.5) + test (xem `docs/architecture.md` §10).

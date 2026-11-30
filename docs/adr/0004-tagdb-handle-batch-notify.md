@@ -11,7 +11,7 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.3–P0.4)
-- **Liên quan:** M0 §6.2, §12.4; AMENDMENTS A17; OQ-014, OQ-015, OQ-018, OQ-032; PR #10, PR #11
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§6.2, §12.4; AMENDMENTS docs/AMENDMENTS.md/A17; docs/open-questions.md/OQ-014, docs/open-questions.md/OQ-015, docs/open-questions.md/OQ-018, docs/open-questions.md/OQ-032; PR #10, PR #11
 
 ## Bối cảnh
 TagDB là trung tâm dữ liệu: mọi đọc/ghi tag đi qua nó, cần nhanh (bench
@@ -30,10 +30,10 @@ cơ chế thông báo.
 Chọn **A**: `TagDB` theo `TagHandle` (chỉ số, ổn định trong một phiên);
 ghi tức thời, thông báo trì hoãn — subscriber chỉ nhận ở `flush()` cuối
 bước, theo lô, chỉ tag khác giá trị đã flush lần trước, theo thứ tự handle
-tăng dần, duyệt **danh sách dirty** (A17, M0 §6.4 quy tắc 3). Mặc định
-`validate` + `enforceOwnership` đều `true` (OQ-014); subscriber ném lỗi thì
-**lan truyền**, không nuốt (OQ-015); `namesHash` = sha256 các tên nối bằng
-`'\n'`, chỉ dùng nội bộ để kiểm `restore()` (OQ-018).
+tăng dần, duyệt **danh sách dirty** (docs/AMENDMENTS.md/A17, docs/specs/M0-skeleton-spec.md/§6.4 quy tắc 3). Mặc định
+`validate` + `enforceOwnership` đều `true` (docs/open-questions.md/OQ-014); subscriber ném lỗi thì
+**lan truyền**, không nuốt (docs/open-questions.md/OQ-015); `namesHash` = sha256 các tên nối bằng
+`'\n'`, chỉ dùng nội bộ để kiểm `restore()` (docs/open-questions.md/OQ-018).
 
 ## Hệ quả
 - Tốt: `get`/`set` không cấp phát (heap < 1 MB/10M ops, test); `flush()`
