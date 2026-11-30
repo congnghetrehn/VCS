@@ -165,6 +165,7 @@
   - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-1)
   - [Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)](#kết-quả-đo-implementer-điền-ở-commit-2-số-thật-từ-cli-không-ghi-trước)
   - [Kết quả implement](#kết-quả-implement-2)
+- [§35 — Nút tải template IO list trong ImportWizard + thư mục `templates/` (PLAN, 2026-11-30)](#35-nút-tải-template-io-list-trong-importwizard-thư-mục-templates-plan-2026-11-30)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
