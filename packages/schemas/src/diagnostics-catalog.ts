@@ -441,7 +441,10 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
 /** Danh mục mã M3 test (docs/specs/M3-test-automation-spec.md/§14). P3.1 đăng ký
  * 4 mã do expr phát ra; P3.2 đăng ký 5 mã do DSL/loader phát ra (E003/E004/E020/
  * E021/W010); P3.3 đăng ký 6 mã do executor/host phát ra (E010/E011/F001/R001/
- * R002/W030); các phase sau đăng ký thêm (E030/E040, CE-*).
+ * R002/W030); P3.4 đăng ký 2 mã: TS-W020 (runner phát khi requirement lạ) và
+ * TS-E030 (runner NHẬN để hạ generated test xuống UNBOUND theo §6.2 — bộ
+ * phát là resolver bindings ở P3.6, chưa có ở M3 này); các phase sau đăng ký
+ * thêm (E040, CE-*).
  * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
  * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
@@ -510,10 +513,20 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Macro đệ quy/quá sâu',
     hint: 'Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn.',
   },
+  'TS-E030': {
+    severity: 'error',
+    title: 'Binding bắt buộc bị thiếu',
+    hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
+  },
   'TS-W010': {
     severity: 'warning',
     title: 'Thời lượng không chia hết cho stepMs',
     hint: 'Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên.',
+  },
+  'TS-W020': {
+    severity: 'warning',
+    title: 'Requirement không tồn tại trong `requirements.yaml`',
+    hint: 'Khai báo requirement trong `tests/requirements.yaml` (hoặc `vcs req import`) hay bỏ `requirement` khỏi test.',
   },
   'TS-W030': {
     severity: 'warning',

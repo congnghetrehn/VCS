@@ -6,9 +6,12 @@ import { Command } from 'commander';
 import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
+import { reportBuildCommand } from './report.js';
+import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { serveCommand } from './serve.js';
+import { testCommand } from './test.js';
 import { validateCommand } from './validate.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
@@ -163,6 +166,69 @@ export function createProgram(): Command {
         process.exitCode = await plantRunCommand(dir, opts);
       },
     );
+
+  program
+    .command('test')
+    .description('Chạy suite test tự động (M3 §11.1; exit 0 pass, 1 có FAIL, 2 có ERROR, 3 sai tham số/không load được dự án)')
+    .argument('[globs...]', 'glob file test (mặc định tests/**/*.test.yaml)')
+    .option('--tag <t>', 'chỉ chạy test có tag')
+    .option('--grep <s>', 'chỉ chạy test có id/tiêu đề chứa chuỗi')
+    .option('--requirement <id>', 'chỉ chạy test của requirement')
+    .option('--only-generated', 'chỉ chạy test sinh tự động')
+    .option('--only-manual', 'chỉ chạy test viết tay')
+    .option('--fail-fast', 'dừng sau FAIL/ERROR đầu tiên')
+    .option('--ci', 'chế độ CI (`only: true` trong file → TS-E004)')
+    .option('--seed <n>', 'ghi đè seed của project')
+    .option('--lang <vi|en>', 'ngôn ngữ báo cáo (mặc định theo project.language)')
+    .option('--operator <name>', 'người chạy (mặc định env VCS_OPERATOR)')
+    .option('--report <dir>', 'ghi báo cáo ra thư mục (report.html, results.json, junit.xml)')
+    .option('--format <list>', 'định dạng báo cáo, ngăn bằng dấu phẩy (mặc định html,json,junit)')
+    .option('--timescale <max|N>', 'tốc độ chạy (M3 chỉ hỗ trợ max)')
+    .option('--strict-unbound', 'UNBOUND cũng làm fail (exit 1)')
+    .action(
+      async (
+        globs: string[],
+        opts: {
+          tag?: string;
+          grep?: string;
+          requirement?: string;
+          onlyGenerated?: boolean;
+          onlyManual?: boolean;
+          failFast?: boolean;
+          ci?: boolean;
+          seed?: string;
+          lang?: string;
+          operator?: string;
+          report?: string;
+          format?: string;
+          timescale?: string;
+          strictUnbound?: boolean;
+        },
+      ) => {
+        process.exitCode = await testCommand(process.cwd(), globs, opts);
+      },
+    );
+
+  const report = program.command('report').description('Lệnh liên quan tới báo cáo FAT (M3 §10)');
+  report
+    .command('build')
+    .description('Dựng lại HTML từ results.json (exit 0 ok, 2 results.json không hợp lệ, 3 sai tham số)')
+    .argument('[file]', 'file results.json')
+    .option('--lang <vi|en>', 'ngôn ngữ báo cáo (mặc định theo results.json)')
+    .option('--out <file>', 'file HTML ra (mặc định report.html cùng thư mục results.json)')
+    .action(async (file: string | undefined, opts: { lang?: string; out?: string }) => {
+      process.exitCode = await reportBuildCommand(file, opts);
+    });
+
+  const req = program.command('req').description('Lệnh liên quan tới requirements (M3 §10.3)');
+  req
+    .command('import')
+    .description('Tạo/cập nhật tests/requirements.yaml từ CSV (exit 0 ok, 2 CSV không hợp lệ, 3 sai tham số)')
+    .argument('[file]', 'file CSV (header id,title[,source])')
+    .option('--dir <dir>', 'thư mục dự án (mặc định cwd)')
+    .action(async (file: string | undefined, opts: { dir?: string }) => {
+      process.exitCode = await reqImportCommand(file, opts);
+    });
 
   return program;
 }

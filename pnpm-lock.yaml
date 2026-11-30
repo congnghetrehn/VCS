@@ -111,6 +111,9 @@ importers:
       '@vcs/server':
         specifier: workspace:*
         version: link:../server
+      '@vcs/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens

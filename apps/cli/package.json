@@ -9,6 +9,7 @@
     "@vcs/runtime-iec": "workspace:*",
     "@vcs/schemas": "workspace:*",
     "@vcs/server": "workspace:*",
+    "@vcs/testing": "workspace:*",
     "@vcs/vendor-siemens": "workspace:*",
     "commander": "15.1.0",
     "fastify": "5.12.8",
