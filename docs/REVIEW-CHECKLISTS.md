@@ -77,7 +77,7 @@ pnpm vcs validate examples/hello-tags          # kỳ vọng: không lỗi
 pnpm vcs run examples/hello-tags --until 5s --hash   # chạy 2 lần, hash giống hệt
 pnpm vcs serve examples/hello-tags             # mở web: bảng Tags, Run/Pause/Step/Reset
 ```
-**Nghiệm thu (M0 §15)**
+**Nghiệm thu (docs/specs/M0-skeleton-spec.md/§15)**
 ☐ CI xanh Linux **và Windows**, Node 20 + 22 · ☐ web hiện tag, Run tăng sim time, Step = đúng 10 ms, Reset về 0
 ☐ `vcs validate` báo **dòng/cột đúng** cho: YAML hỏng, sai schema, trùng tag, controller không tồn tại, khóa lạ (kèm gợi ý) — tự thử 5 file lỗi
 ☐ Hash `vcs run` giống nhau Windows ↔ Linux ↔ các lần chạy
@@ -92,8 +92,8 @@ pnpm vcs serve examples/hello-tags             # mở web: bảng Tags, Run/Paus
 pnpm vcs run examples/motor-interlock --scans 100
 pnpm vcs ir dump examples/motor-interlock/plc/FB_Motor.scl
 ```
-**Nghiệm thu (M1 §16)**
-☐ 4 kịch bản demo A–D (bảng timeline M1 §13) đúng qua CLI **và** UI (Watch + force) — **tự tính tay lại ít nhất kịch bản B** (mất feedback: `RUN_CMD=0` tại t=3200)
+**Nghiệm thu (docs/specs/M1-soft-plc-spec.md/§16)**
+☐ 4 kịch bản demo A–D (bảng timeline docs/specs/M1-soft-plc-spec.md/§13) đúng qua CLI **và** UI (Watch + force) — **tự tính tay lại ít nhất kịch bản B** (mất feedback: `RUN_CMD=0` tại t=3200)
 ☐ ≥ 80 golden, mỗi golden có `expectedFrom` · ☐ lỗi biên dịch có vị trí chính xác (thử 5 lỗi cú pháp/kiểu của riêng anh)
 ☐ Lệnh/cú pháp chưa hỗ trợ → `SCL-U001` (thử `STRING`, `POINTER`) — **không** chạy sai im lặng
 ☐ Snapshot → chạy → restore → chạy lại: trace giống hệt · ☐ bench ≥ 1000 scan/s (200 FB_Motor)
@@ -108,10 +108,10 @@ pnpm vcs import-io fixtures/io-list-300.xlsx --profile <profile.yaml> --commit
 pnpm vcs suggest        # xem bảng gợi ý, confidence, reasons
 pnpm vcs plant run examples/motor-interlock --scenario scenarios/trip.yaml --until 5000ms
 ```
-**Nghiệm thu (M2 §14)**
+**Nghiệm thu (docs/specs/M2-plant-and-io-import-spec.md/§14)**
 ☐ Fixture 300 tín hiệu: ≥ 90% (equipment, role) đúng · 100% địa chỉ chuẩn hóa · 100% lỗi cố ý bị phát hiện · 0 báo nhầm
 ☐ Re-import cùng file → diff rỗng; trường `provenance: manual` không bị ghi đè (tự sửa tay một tag rồi import lại)
-☐ Demo vòng kín A–D khớp bảng thời gian M2 §11.4 (tự tính tay kịch bản A tới T=1000) · ☐ hash tất định, restore giữa chừng cùng hash
+☐ Demo vòng kín A–D khớp bảng thời gian docs/specs/M2-plant-and-io-import-spec.md/§11.4 (tự tính tay kịch bản A tới T=1000) · ☐ hash tất định, restore giữa chừng cùng hash
 ☐ Mỗi fault của mỗi model bật/tắt được từ UI, PLC phản ứng đúng
 ☐ `docs/equipment/*.md` sinh tự động khớp định nghĩa
 **Thử với dữ liệu thật của anh (bắt buộc):** chạy `import-io` + `suggest` trên I/O list thật ẩn danh → ghi tỷ lệ đúng/sai vào `STATE.md`; chỉnh `naming.yaml`/synonym; **không** chấp nhận "đạt trên fixture tổng hợp" làm bằng chứng cuối.
@@ -124,8 +124,8 @@ pnpm vcs ce import io/CE_matrix.xlsx --profile io/ce-profile.yaml --commit
 pnpm vcs ce suggest-bindings && pnpm vcs ce generate --check
 pnpm vcs test --report out --format html,json,junit
 ```
-**Nghiệm thu (M3 §12.4)**
-☐ Bảng timeline M3 §6.5 tái tạo **chính xác** · ☐ sinh ≥ 20 test C&E + inhibit + đối chứng + mẫu motor · ☐ `ce generate --check` sạch (tất định)
+**Nghiệm thu (docs/specs/M3-test-automation-spec.md/§12.4)**
+☐ Bảng timeline docs/specs/M3-test-automation-spec.md/§6.5 tái tạo **chính xác** · ☐ sinh ≥ 20 test C&E + inhibit + đối chứng + mẫu motor · ☐ `ce generate --check` sạch (tất định)
 ☐ **Mutation score ≥ 90%** trên ≥ 100 mutant; gốc 100% PASS; 3 lần chạy cùng `resultsHash` — **anh duyệt từng mutant sống** (tương đương hay thiếu test?)
 ☐ Mọi ô C&E có trạng thái (PASS/FAIL/UNBOUND/SKIP), **không có ô biến mất**
 ☐ Báo cáo HTML: mở được offline, in PDF A4 sạch, biểu đồ bằng chứng đọc được trắng đen, truy vết requirement, khung ký
@@ -141,7 +141,7 @@ pnpm vcs serve examples/crusher-sequence       # OPC UA 4840, Modbus 1502, web
 # Modbus master (ModbusPoll/QModMaster) theo modbus-map.generated.csv
 # Web: /hmi → thiết kế màn hình → Run → nhấn nút
 ```
-**Nghiệm thu (M4 §17) — nhiều mục phải kiểm TAY với công cụ thật**
+**Nghiệm thu (docs/specs/M4-comms-and-hmi-spec.md/§17) — nhiều mục phải kiểm TAY với công cụ thật**
 ☐ UaExpert: duyệt, đọc/ghi tag free và M/DB, subscription cập nhật; ghi tag plant-owned → `BadNotWritable`
 ☐ Node id `ns=3;s="Tag"` / `ns=3;s="DB"."Member"` đúng với **ví dụ node id SCADA thật của anh**
 ☐ Basic256Sha256 + SignAndEncrypt: trước Trust bị từ chối, sau Trust kết nối được; sai mật khẩu bị từ chối

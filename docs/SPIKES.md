@@ -15,12 +15,12 @@
 
 | ID | Câu hỏi cần trả lời | Làm trước | Ai làm | Quyết định bị ảnh hưởng |
 |---|---|---|---|---|
-| **S6** | Môi trường Windows của anh dựng được repo không? (Node, pnpm, Playwright, cổng, .NET SDK) | P0.1 | AI viết script kiểm; anh chạy | OS phát triển, CI, đường dẫn |
-| **S1** | **Mã SCL/LAD thật** của anh dùng những cấu trúc/lệnh/kiểu nào? M1 phủ được bao nhiêu %? | P1.2 | Anh đưa mã; AI thống kê | Phạm vi M1 (STRING? mảng nhiều chiều? lệnh nào ưu tiên?) |
-| **S4** | node-opcua có đạt 2 000 monitored item @100 ms với CPU ≤ 25%? | P4.4 | AI | Pull vs push (ADR) |
-| **S5** | SCADA đích nối được server OPC UA mẫu kiểu `s7-1500` + policy bảo mật không? | P4.4 | Anh (có SCADA) + AI viết server mẫu | Mặc định bảo mật, `namespaceIndex`, quy trình Trust |
-| **S2** | PLCSIM Advanced "hello": tạo/adopt instance, đọc/ghi bit & byte vùng, `RunToNextSyncPoint`, đo RTT/chu kỳ, kiểm giấy phép | trước M5 (tốt nhất sớm) | Anh + AI viết console C# | Khả thi lockstep, tên API bulk-I/O, tốc độ, giấy phép, môi trường CI |
-| **S3** | TIA Openness xuất 1 block + 1 bảng tag: SimaticML trông thế nào ở bản TIA của anh? | trước P5.7 | Anh + AI viết exporter tối thiểu | Parser SimaticML, fixture, phiên bản hỗ trợ |
+| **docs/SPIKES.md/S6** | Môi trường Windows của anh dựng được repo không? (Node, pnpm, Playwright, cổng, .NET SDK) | P0.1 | AI viết script kiểm; anh chạy | OS phát triển, CI, đường dẫn |
+| **docs/SPIKES.md/S1** | **Mã SCL/LAD thật** của anh dùng những cấu trúc/lệnh/kiểu nào? M1 phủ được bao nhiêu %? | P1.2 | Anh đưa mã; AI thống kê | Phạm vi M1 (STRING? mảng nhiều chiều? lệnh nào ưu tiên?) |
+| **docs/SPIKES.md/S4** | node-opcua có đạt 2 000 monitored item @100 ms với CPU ≤ 25%? | P4.4 | AI | Pull vs push (ADR) |
+| **docs/SPIKES.md/S5** | SCADA đích nối được server OPC UA mẫu kiểu `s7-1500` + policy bảo mật không? | P4.4 | Anh (có SCADA) + AI viết server mẫu | Mặc định bảo mật, `namespaceIndex`, quy trình Trust |
+| **docs/SPIKES.md/S2** | PLCSIM Advanced "hello": tạo/adopt instance, đọc/ghi bit & byte vùng, `RunToNextSyncPoint`, đo RTT/chu kỳ, kiểm giấy phép | trước M5 (tốt nhất sớm) | Anh + AI viết console C# | Khả thi lockstep, tên API bulk-I/O, tốc độ, giấy phép, môi trường CI |
+| **docs/SPIKES.md/S3** | TIA Openness xuất 1 block + 1 bảng tag: SimaticML trông thế nào ở bản TIA của anh? | trước P5.7 | Anh + AI viết exporter tối thiểu | Parser SimaticML, fixture, phiên bản hỗ trợ |
 
 ## S6 — Môi trường Windows (0.5 ngày)
 - **Làm:** `scripts/doctor.mjs` kiểm: phiên bản Node/pnpm/git, quyền ghi, cổng 4170/4840/1502 rảnh, Playwright cài được trình duyệt, (tùy chọn) `dotnet --info`, mã hóa/ EOL git (`core.autocrlf`).

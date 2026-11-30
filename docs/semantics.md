@@ -74,12 +74,12 @@ thứ tự đăng ký = thứ tự chạy trong pha, id component duy nhất.
 **VERIFIED.** Lệnh `post()` gọi giữa các bước chạy ở đầu bước kế, **sau**
 `beforeExternals`; lệnh `post()` trong `beforeExternals` chạy cùng bước; lệnh
 `post()` trong `step()` của một component chạy ở bước kế (drain chụp inbox lúc
-bắt đầu bước, OQ-029). Lệnh ném lỗi → diagnostic `SIM-E001`, các lệnh còn lại
-vẫn chạy (OQ-021).
+bắt đầu bước, docs/open-questions.md/OQ-029). Lệnh ném lỗi → diagnostic `SIM-E001`, các lệnh còn lại
+vẫn chạy (docs/open-questions.md/OQ-021).
 
 **VERIFIED.** Ném giữa bước → clock không advance, `stepCount` không tăng,
 `flush()` không chạy; giá trị TagDB đã ghi giữ nguyên và phát ở `flush()` của
-bước thành công sau (OQ-023, `orchestrator.ts` `#finishStep`).
+bước thành công sau (docs/open-questions.md/OQ-023, `orchestrator.ts` `#finishStep`).
 
 **VERIFIED.** `snapshotAll()` khi hộp thư không rỗng → ném `SIM-E003` ("có
 lệnh đang chờ"). `restoreAll()` kiểm `format`/`version`, cùng tập component
@@ -101,8 +101,8 @@ bằng `FakeController` đăng ký ở các pha (`packages/test-utils/src/sim.ts
 
 **VERIFIED.** Lệnh ghi từ test/UI (`post()` → drain ở đầu bước) có hiệu lực
 trong cùng bước: controller đọc được giá trị vừa ghi ngay ở pha `controllers`
-của bước đó. Đây là hành vi đã kiểm bằng golden S1 (server): tag `BTN_START`
-vừa ghi đổi F→T ở drain bước 11 và `flush()` báo ngay trong bước đó (OQ-054:
+của bước đó. Đây là hành vi đã kiểm bằng golden docs/SPIKES.md/S1 (server): tag `BTN_START`
+vừa ghi đổi F→T ở drain bước 11 và `flush()` báo ngay trong bước đó (docs/open-questions.md/OQ-054:
 delta `[[0,true],[3,true],[6,20]]`).
 
 **UNVERIFIED.** Trễ 1 bước cho chiều controller→plant chưa có test end-to-end
@@ -114,8 +114,8 @@ với plant thật (không có plant ở M0); suy từ thứ tự pha cố đị
 `flush()` cuối bước (`packages/kernel/src/tags.ts`, `flush()`; test
 `packages/kernel/src/tags.test.ts`, 42 test):
 
-- Duyệt danh sách dirty không trùng theo **thứ tự handle tăng dần** (M0 §6.4
-  quy tắc 3; A17: chỉ duyệt dirty list, O(số tag đổi)).
+- Duyệt danh sách dirty không trùng theo **thứ tự handle tăng dần** (docs/specs/M0-skeleton-spec.md/§6.4
+  quy tắc 3; docs/AMENDMENTS.md/A17: chỉ duyệt dirty list, O(số tag đổi)).
 - Chỉ phát tag **khác giá trị đã flush lần trước** (`oldValue` = giá trị flush
   trước, `newValue` hiện tại, `source` = người ghi cuối, `writes` = số lần ghi
   trong kỳ). Giá trị quay về như cũ trong cùng kỳ → **không phát**.
@@ -123,17 +123,17 @@ với plant thật (không có plant ở M0); suy từ thứ tự pha cố đị
 - Subscriber gọi theo thứ tự đăng ký, đồng bộ. Không có subscriber → không
   cấp phát mảng.
 
-**VERIFIED (OQ-015).** Subscriber của `flush()` ném lỗi → **lan truyền** (lỗi
+**VERIFIED (docs/open-questions.md/OQ-015).** Subscriber của `flush()` ném lỗi → **lan truyền** (lỗi
 ồn ào, không nuốt — AGENTS.md §7); vì baseline đã cập nhật trước nên thay đổi
 đó không bị phát lại ở lần flush sau
-(`tags.test.ts`: "subscriber ném lỗi → lan truyền (OQ-015), không nuốt").
+(`tags.test.ts`: "subscriber ném lỗi → lan truyền (docs/open-questions.md/OQ-015), không nuốt").
 
 **VERIFIED.** `ts` của tag = `clock.nowMs()` lúc ghi. `flush()` với 5 000 tag,
 0 thay đổi ≤ 50 µs; với 1 000 thay đổi + 1 sub ≤ 1 ms (bench §12.4, P0.3).
 
-**VERIFIED (OQ-014).** `TagDBOptions` mặc định cả `validate` và
+**VERIFIED (docs/open-questions.md/OQ-014).** `TagDBOptions` mặc định cả `validate` và
 `enforceOwnership` đều `true`; caller bench/production truyền tường minh
-`false` (`tags.ts`: "Mặc định cả hai true (OQ-014)").
+`false` (`tags.ts`: "Mặc định cả hai true (docs/open-questions.md/OQ-014)").
 
 ## 5. Quyền sở hữu tag
 
@@ -153,7 +153,7 @@ Vi phạm khi enforce → `TagError('TAG-E002')`.
 **VERIFIED.** Mã gọi từ người dùng (UI/test/gateway) phải gọi `checkWrite`
 trước: server `tag.write` kiểm `checkWrite(h, 'hmi')`, denied → lỗi
 `TAG-E002` (`apps/server/src/sim-service.ts`); UI: ô non-free có nút
-"Ghi thử" gửi `tag.write` thật và nhận `TAG-E002` (A19, e2e E4);
+"Ghi thử" gửi `tag.write` thật và nhận `TAG-E002` (docs/AMENDMENTS.md/A19, e2e E4);
 `TagDbIoBus.writeOutputs` ghi bằng source `'plc'`; tag không phải output của
 controller → `TAG-E002`; không tồn tại → `TAG-E003`.
 
@@ -162,7 +162,7 @@ ném. Tag `M`/`DB` chỉ ở `TagCatalog` (nguồn cho UI/`TagAddressMap` M1).
 Handle = chỉ số theo thứ tự định nghĩa, ổn định trong một phiên; UI nhận bảng
 ánh xạ ở `tags.snapshot` (handle trong giao thức là chỉ số trong mảng `defs`,
 không phải handle nội bộ kernel — thực tế trùng, nhưng UI không được giả
-định, M0 §9.1).
+định, docs/specs/M0-skeleton-spec.md/§9.1).
 
 **VERIFIED.** Validate khi `validate: true`: `Bool` phải boolean; số nguyên
 phải số nguyên trong khoảng kiểu (Int −32768..32767, Word 0..65535, …);
@@ -176,7 +176,7 @@ phải số nguyên trong khoảng kiểu (Int −32768..32767, Word 0..65535, �
 `{ steps, lagging, achievedScale }` (`packages/kernel/src/pacer.ts`, test
 `pacer.test.ts` 12 test — 1×, 10×, max, tụt, tạm dừng).
 
-Công thức `plan()` (OQ-022 — spec không cho công thức, triển khai tự định
+Công thức `plan()` (docs/open-questions.md/OQ-022 — spec không cho công thức, triển khai tự định
 nghĩa và test): chưa `start()` hoặc đang `pause()` → `{0, false, 0}`;
 `elapsed = max(0, now() − anchorWall)`;
 `achievedScale = elapsed > 0 ? (simNowMs − anchorSim) / elapsed : 0`;
@@ -188,10 +188,10 @@ achievedScale}`; ngược lại `steps = max(0, floor(due / stepMs))`.
 
 **VERIFIED.** `timeScale` không ảnh hưởng logic mô phỏng: cùng số bước ⇒ cùng
 kết quả bất kể tốc độ (tất định qua `TraceHasher.hash()`; test ghim hash
-§15.6). Drift event loop ≤ 50 ms ở `timeScale max` (M0 §12.4): đo p95
+§15.6). Drift event loop ≤ 50 ms ở `timeScale max` (docs/specs/M0-skeleton-spec.md/§12.4): đo p95
 interval 10 ms trên máy yên 6–7 ms (max 6–10 ms, 5 lần) — ĐẠT với biên lớn;
 gate tự động assert cap nới lỏng p95 ≤ 150 ms (chỉ bắt vòng lặp kẹt) +
-`stepCount` tăng (A18, OQ-055).
+`stepCount` tăng (docs/AMENDMENTS.md/A18, docs/open-questions.md/OQ-055).
 
 ## 7. Lỗi component: `throw` / `isolate`
 
@@ -205,7 +205,7 @@ component lỗi bị đánh dấu faulted, bỏ qua ở các bước sau, phát
 (`stepOnce()` gặp Promise thì ném, kèm hướng dẫn "chuyển sang
 `stepOnceAsync` hoặc viết lại thành đồng bộ"); `stepOnceAsync()` `await` từng
 component tuần tự, giữ thứ tự pha; `reset()` trả Promise trong đường đồng bộ
-→ `SIM-E002`, dùng `resetAllAsync()` (M0 §15.5 — **không** phải C1
+→ `SIM-E002`, dùng `resetAllAsync()` (docs/specs/M0-skeleton-spec.md/§15.5 — **không** phải C1
 `asyncStep?`/`requiresAsync()` của P0.8).
 
 **UNVERIFIED.** Hành vi faulted component sau `restoreAll()`: snapshot lưu
@@ -215,11 +215,11 @@ snapshot → restore → vẫn faulted và bị bỏ qua".
 
 ## 8. Controller demo `loopback` (không phải PLC thật)
 
-`LoopbackController` (`packages/kernel/src/demo/loopback.ts`, M0 §6.10) là
+`LoopbackController` (`packages/kernel/src/demo/loopback.ts`, docs/specs/M0-skeleton-spec.md/§6.10) là
 **demo thay thế** cho SoftPlc (M1): copy input→output, blink, counter. Không
 có OB1/timer/FB/DB/interrupt/comms — không dùng để kết luận về PLC thật.
 
-**VERIFIED (OQ-026).** `getDiagnostics().state = 'RUN'` sau `init`,
+**VERIFIED (docs/open-questions.md/OQ-026).** `getDiagnostics().state = 'RUN'` sau `init`,
 `lastScanSimMs` khởi đầu `0`, `faults = []`;
 `scanPeriodMs = config.scanPeriodMs ?? simulation.plcScanMs`, phải int > 0
 (sai → `init` ném); tích lũy `dt` mỗi `step()`,
@@ -230,13 +230,13 @@ có OB1/timer/FB/DB/interrupt/comms — không dùng để kết luận về PLC
 biết (`loopback`/`blink`/`counter`) kiểm tra chặt về dạng/kiểu, khóa lạ bỏ
 qua, khóa đã biết sai dạng → `init` ném nêu tên khóa.
 
-**VERIFIED (OQ-032, A17).** I/O thưa: mỗi scan chỉ đọc input và ghi output
+**VERIFIED (docs/open-questions.md/OQ-032, docs/AMENDMENTS.md/A17).** I/O thưa: mỗi scan chỉ đọc input và ghi output
 của tag có rule (qua TagDB handle; factory truyền `ctx.tags`); output không
 có rule giữ nguyên giá trị hiện tại, không bị ghi đè về initial mỗi scan.
 Test: output không có rule bị ghi từ ngoài (source `'system'`) vẫn sống qua
 các scan.
 
-**VERIFIED.** Bench project "rỗng" (A17): 5 000 tag, 4 controller demo, mỗi
+**VERIFIED.** Bench project "rỗng" (docs/AMENDMENTS.md/A17): 5 000 tag, 4 controller demo, mỗi
 controller 2 rule loopback (tổng 8) + 1 counter + 1 blink; các tag còn lại
 không có rule. Ngưỡng orchestrator ≥ 100 000 bước/s **chỉ áp dụng cho project
 "rỗng" này** — project thật 2 400 rule chạy chậm hơn theo tuyến tính (mỗi rule
@@ -250,12 +250,12 @@ rồi đóng 1008. `tags.snapshot` gửi ngay sau `tags.subscribe` (đủ `defs`
 ánh xạ handle). `tags.delta` gom last-write-wins theo handle, nhịp 10 Hz
 (`apps/server/src/ws.ts`).
 
-**VERIFIED (OQ-054).** Delta giữ cả thay đổi của tag vừa ghi trong cùng kỳ:
-golden S1 — tag `BTN_START` vừa ghi đổi F→T ở drain bước 11, `flush()` báo,
+**VERIFIED (docs/open-questions.md/OQ-054).** Delta giữ cả thay đổi của tag vừa ghi trong cùng kỳ:
+golden docs/SPIKES.md/S1 — tag `BTN_START` vừa ghi đổi F→T ở drain bước 11, `flush()` báo,
 delta LWW giữ lại (`[[0,true],[3,true],[6,20]]`). Không lược thay đổi của tag
 vừa ghi.
 
-**VERIFIED.** Giới hạn: message > 64 KB → đóng 1009 tường minh (OQ-056);
+**VERIFIED.** Giới hạn: message > 64 KB → đóng 1009 tường minh (docs/open-questions.md/OQ-056);
 Origin sai → 403; quá 8 kết nối → 1013; `step` khi đang `RUNNING` → bỏ qua
 kèm `error` `WS-E002`.
 
@@ -266,7 +266,7 @@ LWW giữ giá trị cuối — có test delta gom, nhưng chưa có test khẳn
 
 ## 10. Builder và extension
 
-**VERIFIED (OQ-030).** `createSimulation` nhận interface cấu trúc
+**VERIFIED (docs/open-questions.md/OQ-030).** `createSimulation` nhận interface cấu trúc
 `SimulationProject { config, tags, catalog, diagnostics }` định nghĩa trong
 `@vcs/kernel` (`builder.ts`) — không import `@vcs/project` (rule
 `kernel-deps`); `ProjectModel` thỏa mãn cấu trúc nên caller truyền trực tiếp
@@ -283,7 +283,7 @@ controller key: factory đăng ký sau ghi đè factory trước (hành vi của
 
 ## 11. Vá giao diện P0.8 (M4/M5 áp trước)
 
-**VERIFIED (OQ-075).** `validateTagValue(type, v)` (`@vcs/kernel`, `tags.ts`)
+**VERIFIED (docs/open-questions.md/OQ-075).** `validateTagValue(type, v)` (`@vcs/kernel`, `tags.ts`)
 trả `undefined` khi hợp lệ, `{ kind: 'TYPE' | 'RANGE', message }` khi sai:
 TYPE = sai kiểu JS (Bool cần boolean, String cần string, kiểu số cần number);
 RANGE = number ngoài khoảng kiểu hoặc không nguyên với kiểu nguyên; Real/LReal
@@ -291,7 +291,7 @@ chấp nhận mọi số kể cả NaN/±Infinity; Time: số nguyên ≥ 0. Hà
 (`Math.fround`, `>>> 0` chỉ trong `TagDB.write`). `validateValue` nội bộ dùng
 lại hàm này nên thông điệp `TAG-E001` giữ nguyên văn bản cũ.
 
-**VERIFIED (OQ-081).** Hai bảng `TYPE_RANGES` (kernel cho `TagDB`, schemas cho
+**VERIFIED (docs/open-questions.md/OQ-081).** Hai bảng `TYPE_RANGES` (kernel cho `TagDB`, schemas cho
 `initialMatchesType` → PRJ-E014) giữ đồng bộ bằng tay; test chéo
 (`tests/type-ranges-cross.test.ts`) so sánh verdict hai bảng trên cùng bộ case
 biên để bắt lệch.
@@ -300,13 +300,13 @@ biên để bắt lệch.
 (default `'hmi/'`) chỉ là schema + default — `loadProject` chưa đọc hai file
 này, hash project (chỉ gồm file đã đọc) không đổi.
 
-**VERIFIED (OQ-076/077/080).** Giao thức additive, `PROTOCOL_VERSION` giữ 1:
-`sim.state.locked?` (optional), message `comms.status` (envelope theo M4 §5.3)
-và `comms.log` (mục RingLog theo M4 §5.4, `level: string`). Server P0.8
+**VERIFIED (docs/open-questions.md/OQ-076/077/080).** Giao thức additive, `PROTOCOL_VERSION` giữ 1:
+`sim.state.locked?` (optional), message `comms.status` (envelope theo docs/specs/M4-comms-and-hmi-spec.md/§5.3)
+và `comms.log` (mục RingLog theo docs/specs/M4-comms-and-hmi-spec.md/§5.4, `level: string`). Server P0.8
 **không phát** message mới nào, web không đổi; quy tắc khi nào `locked = true`
 (M4 vs M5/C5) chưa quyết — do P4.1/P5.1 quyết.
 
-**VERIFIED (OQ-078).** `requiresAsync()` = true khi và chỉ khi có ≥ 1 component
+**VERIFIED (docs/open-questions.md/OQ-078).** `requiresAsync()` = true khi và chỉ khi có ≥ 1 component
 đã đăng ký là `ControllerAdapter` với `asyncStep === true`. Component trả
 Promise mà không đặt cờ vẫn bị `stepOnce()` ném `SIM-E002` như M0 — cờ là cách
 duy nhất để khai báo bất đồng bộ. Chuyển sang `stepOnceAsync` theo cờ là P5.1.
@@ -321,7 +321,7 @@ thì `%MB0 = 0x12`, `%MB1 = 0x34`, `%MD0 = 0x12340000`; ghi Real `0.1` thì
 
 **VERIFIED.** Bit addressing: `%M<byte>.<bit>`, bit 0 = LSB. `Time` đọc/ghi
 như DInt ms (cùng encoding, khác kiểu khai báo). `Real` luôn ép `Math.fround`,
-`DWord`/`UDInt` ép `>>> 0` khi ghi (AGENTS §4).
+`DWord`/`UDInt` ép `>>> 0` khi ghi (AGENTS.md/§4).
 
 **VERIFIED.** Layout DB/struct đúng 6 quy tắc §3.4: Bool gói bit trong byte,
 chuỗi Bool liên tiếp dùng chung byte, gặp phần tử không-Bool thì đóng byte;
@@ -332,35 +332,35 @@ trong struct gốc; với array, `elem` là layout của **một** phần tử (
 ở `byteOffset + i * elem.size`, riêng array Bool thì phần tử i ở bit i).
 `size` của FieldInfo tính bằng byte, riêng Bool = 1 (bit).
 
-**UNVERIFIED (OQ-084, `VERIFY` §3.4 quy tắc 4).** LReal căn theo offset chẵn,
+**UNVERIFIED (docs/open-questions.md/OQ-084, `VERIFY` §3.4 quy tắc 4).** LReal căn theo offset chẵn,
 không căn 8 ("S7 không yêu cầu căn 8"). Chờ xác minh PLCSIM thí nghiệm E11
-(M1 §14 mục 11); nếu PLC thật căn 8 thì struct có LReal sau field lẻ lệch
+(docs/specs/M1-soft-plc-spec.md/§14 mục 11); nếu PLC thật căn 8 thì struct có LReal sau field lẻ lệch
 4 byte — sửa layout + test, ghi SCR nếu spec đổi.
 
-**UNVERIFIED (OQ-083, `VERIFY` §3.4 quy tắc 5).** Array of Bool gói bit
+**UNVERIFIED (docs/open-questions.md/OQ-083, `VERIFY` §3.4 quy tắc 5).** Array of Bool gói bit
 (10 Bool = 2 byte); array bắt đầu chẵn, kết thúc chẵn (pad — 7 bit = 1 byte
 nội dung → size 2). Chờ xác minh PLCSIM E11 như trên.
 
-**VERIFIED (OQ-087).** M1 không hỗ trợ STRING: `sizeOf('String')` →
+**VERIFIED (docs/open-questions.md/OQ-087).** M1 không hỗ trợ STRING: `sizeOf('String')` →
 `undefined`; `layoutStruct` gặp field String (kể cả trong array) → throw
 `Error` nêu tên field. Không bịa kích thước.
 
-**VERIFIED (OQ-086).** Truy cập ngoài vùng (`read`/`write`/`getBit`/`setBit`
+**VERIFIED (docs/open-questions.md/OQ-086).** Truy cập ngoài vùng (`read`/`write`/`getBit`/`setBit`
 vượt `sizeBytes`, `restore` sai độ dài) → ném `RangeError` nêu rõ
 vùng/offset/kích thước (lỗi ồn ào, không im lặng). P1.4 map thành
 `RuntimeFault ARRAY_RANGE` khi ngữ cảnh là chỉ số mảng.
 
-**VERIFIED (OQ-091).** `MemoryArea.write` validate bằng `validateTagValue`
+**VERIFIED (docs/open-questions.md/OQ-091).** `MemoryArea.write` validate bằng `validateTagValue`
 (kernel, P0.8), sai → ném `TagError('TAG-E001')`. Bộ nhớ không tự wrap/kẹp;
 wrap/chuẩn hóa là việc của interpreter trước khi ghi (§7.2).
 
-**VERIFIED (OQ-089).** `AbsAddress` chỉ mang width (1/8/16/32), không mang
+**VERIFIED (docs/open-questions.md/OQ-089).** `AbsAddress` chỉ mang width (1/8/16/32), không mang
 `DataType`: cùng `%IW64` có thể là Int, Word hoặc Real tùy khai báo ở lúc
 đọc. Không có dạng 64-bit tuyệt đối (`%ML` không tồn tại trong §3.3).
 
-**VERIFIED (TIA, 2026-11-27 — OQ-161 đóng; OQ-399/OQ-400 SCR).** Layout instance DB trên TIA Portal (CPU 1511-1 PN, optimized, đo từ DB_Motor/DB_Sub): **IN_OUT = kích thước tự nhiên ở cả hai mức** — lồng (`sub.io: Int` @30.0, 2 byte, `s` @32.0) và top-level (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0). `fbInterfaceStruct` (lồng) đã đúng; `resolveDb` top-level **đã sửa ở D-009 (A23)**: IN_OUT kích thước tự nhiên, hiện field; DB_Sub 8 byte (7 nội dung + làm tròn chẵn §3.4(6)) vs TIA 7 byte — lệch 1 byte đuôi, xem OQ-400. **UNVERIFIED/lệch (OQ-400):** 6 quy tắc §3.4 không khớp layout optimized của TIA — Bool interface: TIA mỗi Bool 1 byte + căn chẵn (qRun @2.0, không gói bit); TON_TIME 16 byte (TIA) vs 18 (nhà mình); CTU_INT 6 byte (TIA, có CD/LD/QD) vs 10 (nhà mình); tổng DB_Motor 33 vs 38 byte, DB_Sub 7 vs 8 byte. Mọi thứ đọc DB theo địa chỉ tuyệt đối (HMI/SCADA/S7 comms) sẽ lệch offset tới khi sửa.
+**VERIFIED (TIA, 2026-11-27 — docs/open-questions.md/OQ-161 đóng; docs/open-questions.md/OQ-399/OQ-400 SCR).** Layout instance DB trên TIA Portal (CPU 1511-1 PN, optimized, đo từ DB_Motor/DB_Sub): **IN_OUT = kích thước tự nhiên ở cả hai mức** — lồng (`sub.io: Int` @30.0, 2 byte, `s` @32.0) và top-level (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0). `fbInterfaceStruct` (lồng) đã đúng; `resolveDb` top-level **đã sửa ở docs/OWNER-INBOX.md/D-009 (docs/AMENDMENTS.md/A23)**: IN_OUT kích thước tự nhiên, hiện field; DB_Sub 8 byte (7 nội dung + làm tròn chẵn §3.4(6)) vs TIA 7 byte — lệch 1 byte đuôi, xem docs/open-questions.md/OQ-400. **UNVERIFIED/lệch (docs/open-questions.md/OQ-400):** 6 quy tắc §3.4 không khớp layout optimized của TIA — Bool interface: TIA mỗi Bool 1 byte + căn chẵn (qRun @2.0, không gói bit); TON_TIME 16 byte (TIA) vs 18 (nhà mình); CTU_INT 6 byte (TIA, có CD/LD/QD) vs 10 (nhà mình); tổng DB_Motor 33 vs 38 byte, DB_Sub 7 vs 8 byte. Mọi thứ đọc DB theo địa chỉ tuyệt đối (HMI/SCADA/S7 comms) sẽ lệch offset tới khi sửa.
 
-**VERIFIED (OQ-085/090).** `parseAddress`: chấp nhận chữ thường + chuẩn hóa
+**VERIFIED (docs/open-questions.md/OQ-085/090).** `parseAddress`: chấp nhận chữ thường + chuẩn hóa
 hoa, trim khoảng trắng, không `%` cũng parse được; `DB0` → throw;
 `sym:…` → throw; bit phải 0..7; không kiểm giới hạn vùng ở parse
 (byte lớn vẫn parse, lỗi chỉ phát khi truy cập bộ nhớ); `%IW65` (word ở
@@ -387,16 +387,16 @@ của Chevrotain (regex trước `exec` được lên source token sau).
 cái + `_` nên không cần escape). `TRUE`/`FALSE` là `BoolLiteral`, không phải
 từ khóa.
 
-**VERIFIED (OQ-096).** Comment khối `(* *)` **không lồng**: pattern khớp tới
+**VERIFIED (docs/open-questions.md/OQ-096).** Comment khối `(* *)` **không lồng**: pattern khớp tới
 `*)` đầu tiên; `*)` thừa thành token `StrayCommentEnd` → SCL-L001 tại vị trí
 của nó và bị bỏ. Comment dòng `//` và khối đều bị bỏ khỏi token stream.
 Comment không đóng (`(*` tới EOF) → SCL-L001 tại vị trí mở, nuốt tới EOF.
 
-**VERIFIED (OQ-097).** `T#`/`TIME#` với đơn vị lạ hoặc thiếu đơn vị (vd
+**VERIFIED (docs/open-questions.md/OQ-097).** `T#`/`TIME#` với đơn vị lạ hoặc thiếu đơn vị (vd
 `T#5x`, `T#5`) khớp token `BadTimeLiteral` → SCL-L001 tại vị trí bắt đầu
 literal, token bị bỏ (không vào AST).
 
-**VERIFIED (OQ-098).** `#name` và `"Name"` giữ nguyên chữ viết trong AST;
+**VERIFIED (docs/open-questions.md/OQ-098).** `#name` và `"Name"` giữ nguyên chữ viết trong AST;
 so sánh không phân biệt hoa/thường là việc của P1.3 (typecheck/lower), không
 phải parser.
 
@@ -404,7 +404,7 @@ phải parser.
 khớp quy ước sẵn của repo (`packages/schemas/src/yaml.ts` dùng `range[1]`).
 Token nhiều dòng (comment) tính đúng `endLine`.
 
-**VERIFIED (OQ-101).** Parser là `EmbeddedActionsParser` — build AST trực
+**VERIFIED (docs/open-questions.md/OQ-101).** Parser là `EmbeddedActionsParser` — build AST trực
 tiếp, không qua CST→AST. Mọi rule trả `T | undefined`; rule trả `undefined`
 nếu một phần không-phải-list bị `undefined`; list rule lọc `undefined`.
 Với `recoveryEnabled`, `SUBRULE` lỗi trả `undefined` thay vì throw; lỗi
@@ -414,14 +414,14 @@ tích trong `parser.errors`; parse cấp cao không throw. Code trong rule chỉ
 `loc`); vòng lặp/if JS thuần quanh DSL không được ghi vào GAST nên grammar
 dùng `MANY`/`OPTION`/`MANY_SEP` của DSL, không dùng vòng lặp JS.
 
-**VERIFIED (OQ-095).** Mã lỗi: SCL-L001 lexer (ký tự lạ, comment không
+**VERIFIED (docs/open-questions.md/OQ-095).** Mã lỗi: SCL-L001 lexer (ký tự lạ, comment không
 đóng, time unit sai, `*)` thừa); SCL-P001 thiếu `;` — ghi tại token trước
 đó (`LA(0)`), không tiêu thụ token, do `expectSemi()` tự viết (Chevrotain
 không bao giờ báo lỗi `;`); SCL-P002 mọi lỗi cú pháp khác của Chevrotain
 (mismatch/no-viable-alt/early-exit tại `error.token`,
 `NotAllInputParsedException` tại token thừa đầu tiên); SCL-P003 quá 100 lỗi;
 SCL-U001 chưa hỗ trợ. `parseScl` trả AST từng phần + diagnostics đã sort
-theo vị trí; P1.3 từ chối lower khi có lỗi (OQ-099).
+theo vị trí; P1.3 từ chối lower khi có lỗi (docs/open-questions.md/OQ-099).
 
 **VERIFIED.** Phục hồi mức statement: Chevrotain resync + `syncAfterFailedStmt`
 tự viết — sau statement lỗi, bỏ token bằng `SKIP_TOKEN()` tới `;` (tiêu thụ
@@ -434,7 +434,7 @@ statement rỗng `;` sau phục hồi không thành `EmptyStmt` thừa.
 sớm giữa chừng — dừng sớm làm block không đóng được và `file()` trả
 `undefined` (đã gặp khi thử, D10).
 
-**VERIFIED (OQ-100).** Phân biệt assign/call bằng `OR` với **BACKTRACK GATE**
+**VERIFIED (docs/open-questions.md/OQ-100).** Phân biệt assign/call bằng `OR` với **BACKTRACK GATE**
 trên nhánh assign (thử lvalue + `:=`, rớt thì sang call). Diagnostic ghi
 trong gate bị chặn bởi cờ `suppressDiagnostics` (embedded action chạy cả khi
 backtrack nên không chặn sẽ ghi trùng). Statement call chấp nhận ref hoặc
@@ -442,31 +442,31 @@ ident; expression call chỉ chấp nhận ident hoặc `"..."`. Hệ quả: `#f
 ở vị trí biểu thức **không** phải expression call — parser parse `#fb` thành
 ref rồi `(` cho SCL-P001.
 
-**VERIFIED (OQ-093/094).** DB init là `lvalue ":=" const_expr ";"`;
+**VERIFIED (docs/open-questions.md/OQ-093/094).** DB init là `lvalue ":=" const_expr ";"`;
 `const_expr` parse như expr thường, tính const kiểm ở P1.3. DB dạng STRUCT
 kết `END_STRUCT;` (có `;`, như UDT); DB dạng `"fbname"` không có body.
 
-**VERIFIED (OQ-102).** `String`/`WString` trong khai báo → SCL-U001 tại
+**VERIFIED (docs/open-questions.md/OQ-102).** `String`/`WString` trong khai báo → SCL-U001 tại
 token kiểu, node vẫn là `named` để parse tiếp tục.
 
-**VERIFIED (OQ-103/104).** Tên block chấp nhận ident trần hoặc `"..."`.
+**VERIFIED (docs/open-questions.md/OQ-103/104).** Tên block chấp nhận ident trần hoặc `"..."`.
 Struct nội tuyến trong `type` có body `{ var_decl }` như UDT (không có
 `END_STRUCT;` ở cuối type — `;` thuộc về `varDecl`).
 
-**UNVERIFIED (OQ-092).** `**` kết hợp phải (`2 ** 3 ** 2` = 512) và unary
+**UNVERIFIED (docs/open-questions.md/OQ-092).** `**` kết hợp phải (`2 ** 3 ** 2` = 512) và unary
 chặt hơn mũ (`-2 ** 2` = −4) là mặc định theo EBNF §4.3; chưa đối chiếu TIA/
-PLCSIM — chờ mã thật S1 hoặc thí nghiệm PLCSIM (X-002/S1).
+PLCSIM — chờ mã thật docs/SPIKES.md/S1 hoặc thí nghiệm PLCSIM (docs/OWNER-INBOX.md/X-002/S1).
 
 **UNVERIFIED.** Thứ tự ưu tiên còn lại (§4.3: `*`/`/`/`MOD`/`DIV` >
 `+`/`-` > quan hệ > `=`/`<>` > `AND` > `XOR` > `OR`, `&` là alias `AND`,
-`NOT` chặt hơn `AND`) theo EBNF; chưa đối chiếu TIA/PLCSIM — chờ S1.
+`NOT` chặt hơn `AND`) theo EBNF; chưa đối chiếu TIA/PLCSIM — chờ docs/SPIKES.md/S1.
 
 ## 14. Typecheck + lower AST→IR (M1 §4.4, §6, §7.1–7.3, P1.3)
 
 **VERIFIED (bảng A, test `typecheck.test.ts`).** Lattice widening chỉ đúng
 các cạnh: `SInt→Int→DInt→Real→LReal`; `USInt→UInt→UDInt`;
 `Byte→Word→DWord`; `Real→LReal`. `Bool` không widening đi đâu; `Time`
-không widening sang `DInt`/`Real` (OQ-124). Kiểu kết quả nhị phân: hai vế
+không widening sang `DInt`/`Real` (docs/open-questions.md/OQ-124). Kiểu kết quả nhị phân: hai vế
 widening về `commonType` (LUB) rồi tính; `Int ∘ Int → Int` (không tự nâng
 lên DInt); `**` luôn `Real`/`LReal`; `/` và `DIV` trên số nguyên đều cắt về
 0 (cùng `BinFn 'div'`); `MOD` chỉ số nguyên, dấu theo số bị chia. So sánh
@@ -500,23 +500,23 @@ biến vòng lặp phải là local integer đã khai báo; `from`/`to`/`by` wid
 về kiểu biến vòng lặp; `by` mặc định 1, được âm; không kiểm việc sửa biến
 vòng lặp trong thân (spec không nói).
 
-**VERIFIED (OQ-120).** Đọc `VAR_TEMP` trước khi gán trong cùng block →
+**VERIFIED (docs/open-questions.md/OQ-120).** Đọc `VAR_TEMP` trước khi gán trong cùng block →
 cảnh báo **SCL-W001** (severity `warning`, không làm fail compile). Luật
 join: sau `IF`, biến chỉ "đã gán" nếu gán ở cả hai nhánh (hoặc trước đó);
 trong vòng lặp chỉ tính gán trước vòng lặp. Đọc TEMP sau khi gán thì hết
 warning; đọc trong nhánh IF chỉ gán một bên vẫn warning.
 
-**VERIFIED (OQ-122).** Đệ quy → **SCL-S020** tại callee gây chu trình
+**VERIFIED (docs/open-questions.md/OQ-122).** Đệ quy → **SCL-S020** tại callee gây chu trình
 (trực tiếp + gián tiếp, qua call graph của unit biên dịch + `ctx.blocks`);
 chỉ phát hiện trong phạm vi đã nạp, không quét toàn project.
 
-**VERIFIED (OQ-111, P1.5).** Kiểu `TON`/`CTU`/`R_TRIG`/… trong `VAR` và
+**VERIFIED (docs/open-questions.md/OQ-111, P1.5).** Kiểu `TON`/`CTU`/`R_TRIG`/… trong `VAR` và
 call tới chúng **được hỗ trợ từ P1.5** (trước đó → SCL-U001, xem §16):
 typecheck chấp nhận qua registry std duy nhất `runtime-iec/src/std/defs.ts`,
 lower sinh `callSys`, interpreter chạy handler. `DATA_BLOCK "T1" "TON"`
 (tên FB trong ngoặc kép, theo EBNF §4.2) tạo instance DB theo bảng O.
 
-**VERIFIED (OQ-112).** FC trả giá trị bằng gán vào tên FC của chính block
+**VERIFIED (docs/open-questions.md/OQ-112).** FC trả giá trị bằng gán vào tên FC của chính block
 (`"FC_A" := …` hoặc `#FC_A := …`, không phân biệt hoa/thường) → lower
 thành assign tới local tổng hợp tên = tên FC; lower tự thêm
 `IrVar { name: <tên FC>, type: returnType }` vào `interface.temp` (P1.4
@@ -524,29 +524,29 @@ thành assign tới local tổng hợp tên = tên FC; lower tự thêm
 T009. `RETURN` trong FC chỉ điều khiển luồng (giá trị trả = local FC-name
 hiện tại, mặc định 0/false).
 
-**VERIFIED (OQ-113).** OB → `IrBlock.number` + `organization`: tên
+**VERIFIED (docs/open-questions.md/OQ-113).** OB → `IrBlock.number` + `organization`: tên
 `"Main"` (không phân biệt hoa/thường) → OB 1; tên khớp `/^OB(\d+)$/i` →
 số đó; tên khác → không có binding (block vẫn biên dịch, không vào
 `organization`).
 
-**VERIFIED (OQ-114/115).** `**` → intrinsic `POWER`; `/` = `DIV` trên số
+**VERIFIED (docs/open-questions.md/OQ-114/115).** `**` → intrinsic `POWER`; `/` = `DIV` trên số
 nguyên. `X_TO_Y` → node `convert` (`REAL_TO_INT`/`ROUND` mode `round`,
 `TRUNC` mode `trunc`, còn lại không mode); `CEIL`/`FLOOR`/`ABS`/`SQRT`/
 `MIN`/`MAX`/`LIMIT`/`SHL`/`SHR`/`ROL`/`ROR`/`NORM_X`/`SCALE_X` → intrinsic
 với `fn` = tên gốc. `ROUND`/`TRUNC`: `from` = kiểu đối số (Real/LReal),
 `to` = DInt. `BOOL_TO_*` chỉ chấp nhận `BOOL_TO_INT`/`BOOL_TO_DINT`/
-`BOOL_TO_BYTE`/`BOOL_TO_WORD`/`BOOL_TO_DWORD` (mặc định hẹp, OQ-115).
+`BOOL_TO_BYTE`/`BOOL_TO_WORD`/`BOOL_TO_DWORD` (mặc định hẹp, docs/open-questions.md/OQ-115).
 `SQRT` trên int → Real (LReal nếu arg LReal); `CEIL`/`FLOOR` → DInt;
 `NORM_X`/`SCALE_X` chấp nhận số, widen về Real (LReal nếu có arg LReal);
 `MIN`/`MAX`/`LIMIT` widen các arg về kiểu chung; `SHL`/`SHR`/`ROL`/`ROR`
 cần giá trị int/bit-string + count int. Tên intrinsic không biết → T004.
 
-**VERIFIED (OQ-110).** Địa chỉ tuyệt đối load/store trần diễn giải mặc
+**VERIFIED (docs/open-questions.md/OQ-110).** Địa chỉ tuyệt đối load/store trần diễn giải mặc
 định theo width — bit→`Bool`, 8→`Byte`, 16→`Int`, 32→`DInt`; width 1
 (bit, `%I0.0`) map sang width 8 (một byte) kèm `bit`. Muốn diễn giải khác
 phải dùng hàm chuyển đổi tường minh (vd `DINT_TO_REAL(%MD0)`).
 
-**VERIFIED (OQ-123).** Gọi FB phải dùng tham số đặt tên (positional →
+**VERIFIED (docs/open-questions.md/OQ-123).** Gọi FB phải dùng tham số đặt tên (positional →
 T004); gọi FC positional theo thứ tự khai báo. Arg `:=` → `inArgs` nếu
 tham số là INPUT, `inoutArgs` nếu IN_OUT (giá trị phải là lvalue — không
 phải lvalue → T004); arg `=>` → `outArgs`. FC gọi dạng statement không có
@@ -556,18 +556,18 @@ không biết → T001; FB làm callee trong biểu thức → T004; OB làm cal
 T004; system FB làm callee → SCL-U001. Intrinsic chỉ nhận tham số vị trí;
 named arg → T004.
 
-**VERIFIED (OQ-125/127/128).** DB dạng STRUCT → `IrDb` + `init` từ
+**VERIFIED (docs/open-questions.md/OQ-125/127/128).** DB dạng STRUCT → `IrDb` + `init` từ
 `DbBlock.init` (lvalue base global phải là chính tên DB — khác → T005;
 field không tồn tại → T005; giá trị không hằng → T008; gán trùng field →
 T009; giá trị vào `IrField.init` — do **typecheck** tính, lower chỉ copy).
 DB dạng `"fbname"` → `IrDb` với `fbName`, layout = `VAR_INPUT` +
 `VAR_OUTPUT` + `VAR_IN_OUT` (kích thước tự nhiên, hiện field) + `VAR(static)` theo
 thứ tự khai báo. Tham số OUT của FC (không phải `Q`) → **SCL-T004**
-(OQ-127 — `IrStmt.callFc` không có slot `outArgs`); tham số IN_OUT của FC
-→ **SCL-T004** (OQ-128 — IR `callFc`/`callFcExpr` không có slot inout;
+(docs/open-questions.md/OQ-127 — `IrStmt.callFc` không có slot `outArgs`); tham số IN_OUT của FC
+→ **SCL-T004** (docs/open-questions.md/OQ-128 — IR `callFc`/`callFcExpr` không có slot inout;
 hạ thành load sẽ mất ghi lại).
 
-**VERIFIED (OQ-106).** IR dùng mảng, không `Map` (spec §6 đồng thời yêu
+**VERIFIED (docs/open-questions.md/OQ-106).** IR dùng mảng, không `Map` (spec §6 đồng thời yêu
 cầu JSON-serializable); `elsif` là list; `IrExpr` có `type` mọi node,
 không `src` trên expr. `IrLValue` thêm variant `member` (`{k:'member',
 base, field}`) cho member sau index (`#a[0].field`) — `static.path` chỉ
@@ -582,10 +582,10 @@ giống hệt). `IrStmt.src`/`IrBlock.src` lấy từ `SclStmt.loc`/`SclBlock.lo
 gồm dấu `;` cuối** (bằng chứng: `parser.test.ts:170-181`). 6 giá trị
 `src.endCol` trong bảng B tính tay bị sai theo quy ước này
 (`END_FUNCTION_BLOCK` dài 18 ký tự → block endCol 19; mọi endCol stmt
-thừa 1) — golden giữ theo parser (nguồn sự thật), xem STATE §18 "Lệch so
+thừa 1) — golden giữ theo parser (nguồn sự thật), xem docs/STATE.md/§18 "Lệch so
 với plan".
 
-**VERIFIED.** `compileScl` đúng chữ ký M1 §10 (trả `{blocks,
+**VERIFIED.** `compileScl` đúng chữ ký docs/specs/M1-soft-plc-spec.md/§10 (trả `{blocks,
 diagnostics}` — chỉ OB/FC/FB của file này; UDT/DB nằm trong ctx, lấy qua
 `compileSclProgram`); parse lỗi → dừng, không lower; typecheck lỗi →
 dừng; warning W001 không chặn; diagnostics gộp + sort theo vị trí.
@@ -594,68 +594,68 @@ bộ → throw ồn ào. `convertIfNeeded` chỉ cho widening (khác kiểu mà 
 widening → throw).
 
 **UNVERIFIED.** Các quyết định trên là mặc định theo spec §4.4/§6/§7 khi
-spec không nói rõ (OQ-106…128) — chờ mã SCL thật (S1) hoặc thí nghiệm
+spec không nói rõ (docs/open-questions.md/OQ-106…128) — chờ mã SCL thật (docs/SPIKES.md/S1) hoặc thí nghiệm
 PLCSIM để đối chiếu; nếu TIA cho phép rộng hơn (vd `Int := Real` trong
 code cũ) thì sinh SCR nới lỏng, không tự sửa typecheck. `X_TO_Y` với
 `SInt`/`USInt`/`UInt`/`UDInt`/`Time` hiện không nhận (tập `CONVERTIBLE_TYPES`
-chỉ 8 kiểu) — chờ S1 xác nhận có cần mở rộng không.
+chỉ 8 kiểu) — chờ docs/SPIKES.md/S1 xác nhận có cần mở rộng không.
 
 ## 15. Interpreter + SoftPlc (M1 §7.2–7.3, §8, §10, P1.4)
 
 **VERIFIED (bảng E, test `arithmetic.test.ts` + `intrinsics.test.ts`).**
 Số nguyên wrap theo kiểu đích (`Int` 16 bit, `DInt` 32 bit, unsigned theo
 độ rộng); tràn `Int` đặt cờ `OV` trên frame (xóa ở đầu scan, không lộ ra
-IR — OQ-135). Chia nguyên cắt về 0; chia/MOD cho 0 → kết quả 0 + fault
-`DIV_ZERO` (OQ-133). `roundHalfEven` làm tròn .5 về số chẵn gần nhất
+IR — docs/open-questions.md/OQ-135). Chia nguyên cắt về 0; chia/MOD cho 0 → kết quả 0 + fault
+`DIV_ZERO` (docs/open-questions.md/OQ-133). `roundHalfEven` làm tròn .5 về số chẵn gần nhất
 (2.5→2, 3.5→4, −3.5→−4); `TRUNC` cắt; `CEIL`/`FLOOR` qua registry rồi
 chuẩn hóa về `DInt` qua `convertChecked` (ngoài khoảng → `CONV_RANGE`).
 `Real` fround sau **mỗi** phép tính; so sánh trên giá trị đã fround
-(OQ-159) — `0.1 + 0.2 = 0.3` là TRUE. `convertChecked` kiểm khoảng với
+(docs/open-questions.md/OQ-159) — `0.1 + 0.2 = 0.3` là TRUE. `convertChecked` kiểm khoảng với
 mọi chuyển đổi số theo kiểu đích (kể cả thu hẹp `Int→Int` hẹp, không
-wrap — OQ-150); `NaN` → 0 + `CONV_RANGE`; `Bool↔số` qua 0/1. Shift:
+wrap — docs/open-questions.md/OQ-150); `NaN` → 0 + `CONV_RANGE`; `Bool↔số` qua 0/1. Shift:
 count âm → 0, count ≥ độ rộng → 0; `SHR` có dấu mở rộng dấu; độ rộng
-Byte 8 / Word-UInt-Int 16 / DWord-UDInt-DInt 32 (OQ-134). `ABS` của số
-nguyên nhỏ nhất wrap về chính nó, không fault (OQ-134). Intrinsics §7.3
+Byte 8 / Word-UInt-Int 16 / DWord-UDInt-DInt 32 (docs/open-questions.md/OQ-134). `ABS` của số
+nguyên nhỏ nhất wrap về chính nó, không fault (docs/open-questions.md/OQ-134). Intrinsics §7.3
 đủ 14 hàm trong registry (`POWER`, `ABS`, `SQRT`, `MIN`, `MAX`, `LIMIT`,
 `SHL`, `SHR`, `ROL`, `ROR`, `CEIL`, `FLOOR`, `NORM_X`, `SCALE_X` —
-OQ-144); `NORM_X`/`SCALE_X` không kẹp khi x ngoài [0..1]; `SCALE_X`
+docs/open-questions.md/OQ-144); `NORM_X`/`SCALE_X` không kẹp khi x ngoài [0..1]; `SCALE_X`
 kiểu nguyên làm tròn half-even; `SQRT` âm → `NaN`.
 
 **VERIFIED (scan, bảng A/B/C, test `softplc-scan.test.ts`).** Mô hình
-**lưới thời gian đều** (OQ-130): scan thứ k trong một `step(T, dt)` chạy
+**lưới thời gian đều** (docs/open-questions.md/OQ-130): scan thứ k trong một `step(T, dt)` chạy
 tại `lastScanTime + k*period`; với stepMs = period = 10 → scan tại 10,
 20, 30… (không có scan tại 0). Vượt `maxScansPerStep` (mặc định 50) →
 giữ acc thừa để bắt kịp ở bước sau + `SCAN_OVERRUN` đếm số scan bị cắt
-(OQ-131). Thứ tự một scan: (a) latch PII từ IoBus qua `readInputsInto`
+(docs/open-questions.md/OQ-131). Thứ tự một scan: (a) latch PII từ IoBus qua `readInputsInto`
 + áp force I; (b) OB100 một lần khi chuyển STOP→RUN; (c) cyclic OB đến
 hạn (tối đa 1 lần/scan, theo số OB tăng dần, `CYCLE_OVERRUN` đếm kỳ
 trễ); (d) OB1; (e) áp force Q + `writeOutputsFrom`. Process image:
 ghi `%Q` trong OB1 thấy ngay trong scan, ghi `%I` chỉ thấy ở scan kế
 sau latch (bảng B). Thiếu OB100/OB1 → bỏ qua im lặng, scan vẫn đếm
-(OQ-146). `step` khi STOP = no-op; dt = 0 → no-op; dt < 0 hoặc T đi
-ngược → `RangeError` (OQ-160). `start`/`stop` idempotent; `start`
-không reset bộ nhớ; STOP→RUN re-arm OB100 + rebase lưới (OQ-154).
-`stop()` với `outputsOnStop: 'zero'` đẩy Q = 0 ra IoBus ngay (OQ-153).
-`faultPolicy: 'stop'` dừng sau khi scan xong nếu có fault mới (OQ-158).
+(docs/open-questions.md/OQ-146). `step` khi STOP = no-op; dt = 0 → no-op; dt < 0 hoặc T đi
+ngược → `RangeError` (docs/open-questions.md/OQ-160). `start`/`stop` idempotent; `start`
+không reset bộ nhớ; STOP→RUN re-arm OB100 + rebase lưới (docs/open-questions.md/OQ-154).
+`stop()` với `outputsOnStop: 'zero'` đẩy Q = 0 ra IoBus ngay (docs/open-questions.md/OQ-153).
+`faultPolicy: 'stop'` dừng sau khi scan xong nếu có fault mới (docs/open-questions.md/OQ-158).
 
 **VERIFIED (gọi block / frame, bảng D + test `interpreter*.test.ts`).**
 Interpreter biên dịch IR → closures **một lần** lúc `load()` (2 pass:
 pass 1 xây `BlockInfo` cho mọi block để gọi chéo file/thứ tự khai báo
 tùy ý, pass 2 compile). FC: tham số IN copy vào frame, giá trị trả qua
-local tổng hợp tên = tên FC (OQ-112); gọi FC trong biểu thức sâu tối đa
+local tổng hợp tên = tên FC (docs/open-questions.md/OQ-112); gọi FC trong biểu thức sâu tối đa
 `maxCallDepth` = 24, vượt → fault `CALL_DEPTH`, trả giá trị mặc định
 của kiểu trả. FB: instance DB là view trực tiếp lên `DbStore` (ghi vào
 field = ghi vào DB ngay); IN copy vào field input của view, OUT copy ra
 sau khi chạy, **IN_OUT = alias trực tiếp** (Ref), không copy-back
-(OQ-148). Multi-instance lồng: FB con trong static của FB cha, gọi qua
+(docs/open-questions.md/OQ-148). Multi-instance lồng: FB con trong static của FB cha, gọi qua
 `frame.instance` + field struct. TEMP reset mỗi lần gọi FC; static FB
 giữ qua các scan (latch 4-scan, bảng D). `FOR` bao hàm hai đầu, 0 lần
-khi hướng sai, kiểm tràn trước khi tăng (OQ-149); `FOR BY 0` → cắt bởi
+khi hướng sai, kiểm tràn trước khi tăng (docs/open-questions.md/OQ-149); `FOR BY 0` → cắt bởi
 `LOOP_LIMIT`. Vòng lặp vượt `maxLoopIterations` = 10_000 → fault
-`LOOP_LIMIT`, thoát vòng lặp, chạy tiếp (OQ-132). Điều kiện không phải
+`LOOP_LIMIT`, thoát vòng lặp, chạy tiếp (docs/open-questions.md/OQ-132). Điều kiện không phải
 `Bool` → nhánh/vòng lặp bị bỏ qua im lặng (typecheck P1.3 đã chặn
 non-Bool trước). `callSys` không có handler → fault `SYS_UNSUPPORTED`,
-bỏ qua, chạy tiếp (OQ-143; std block thật là P1.5). Index ngoài khoảng
+bỏ qua, chạy tiếp (docs/open-questions.md/OQ-143; std block thật là P1.5). Index ngoài khoảng
 → đọc 0/false + fault `ARRAY_RANGE`, ghi bỏ qua + fault; chỉ số không
 nguyên → throw. Gán cả mảng/struct = deep copy; mảng/struct làm tham số
 FC = copy; làm IN_OUT FB = alias. Mảng trong mảng và member sau index
@@ -665,10 +665,10 @@ sâu hơn 1 cấp **chưa hỗ trợ** ở P1.4 — throw ồn ào lúc compile.
 Force là lớp phủ ở API `read`/`write` (không chạm bộ nhớ đối với
 `%M`/DB); chỉ force I (áp vào PII sau latch) và force Q (áp vào PIQ sau
 OB1) chạm bộ nhớ trong scan. `write` vào ref đang force → bỏ qua, không
-báo lỗi; sai kiểu → `TagError('TAG-E001')` (OQ-141). Force chuẩn hóa về
+báo lỗi; sai kiểu → `TagError('TAG-E001')` (docs/open-questions.md/OQ-141). Force chuẩn hóa về
 key địa chỉ (`%MB10` ≠ `%MW10` vì khác width); `listForces` trả dạng
-chuẩn sắp xếp theo ref (OQ-142). Snapshot/restore: bộ nhớ dạng
-`number[]` (OQ-147); restore validate chặt (version, state, độ dài byte
+chuẩn sắp xếp theo ref (docs/open-questions.md/OQ-142). Snapshot/restore: bộ nhớ dạng
+`number[]` (docs/open-questions.md/OQ-147); restore validate chặt (version, state, độ dài byte
 từng vùng/DB, cyclic khớp OB, force parse + validate, fault đúng hình)
 rồi mới áp dụng — sai hình → throw, trạng thái cũ nguyên vẹn.
 Snapshot → 3 scan → restore → 3 scan cho trace Q + scanCount + faults
@@ -679,28 +679,28 @@ TagDB Q + scanCount + simTime giống hệt (F8).
 **VERIFIED (địa chỉ / DB, test `tagmap.test.ts` + `softplc.test.ts`).**
 `TagAddressMap` ở `runtime-iec` với parser riêng (mirror `parseAddress`
 P1.1, cross-test ~20 địa chỉ ở vendor-siemens); `sym:` → throw chưa hỗ
-trợ (OQ-137). Địa chỉ tuyệt đối trần diễn giải theo width: bit → `Bool`,
-8 → `Byte`, 16 → `Int`, 32 → `DInt` (OQ-110); `LReal` 64-bit qua dạng
+trợ (docs/open-questions.md/OQ-137). Địa chỉ tuyệt đối trần diễn giải theo width: bit → `Bool`,
+8 → `Byte`, 16 → `Int`, 32 → `DInt` (docs/open-questions.md/OQ-110); `LReal` 64-bit qua dạng
 `%ML10`/`DB1.DBL4` (chỉ có trong `parsePlcRef`, không có trong
-`parseAddress`). Layout instance DB (§3.5, A23): `VAR_INPUT` +
+`parseAddress`). Layout instance DB (§3.5, docs/AMENDMENTS.md/A23): `VAR_INPUT` +
 `VAR_OUTPUT` + `VAR_IN_OUT` (kích thước tự nhiên, hiện field; truy cập
-field IN_OUT trong DB như field thường (A23)) + `VAR(static)`, theo thứ
+field IN_OUT trong DB như field thường (docs/AMENDMENTS.md/A23)) + `VAR(static)`, theo thứ
 tự khai báo — **sửa bug P1.3** ở `resolveDb` (bản cũ chỉ lấy `static` +
 prefix 4 byte, làm interpreter không tìm được field input). Số DB gán
-1..n theo `id` đã sort ở `load()`; ref ngoài → `load()` throw (OQ-136).
-`load()` yêu cầu STOP + xóa forces + reset trạng thái (OQ-139);
-`reset()` cold toàn phần (OQ-140). `init()` build lại map từ `cfg.tags`
-(OQ-138); cyclic OB không có `cycleMs` trong IR → period mặc định
-100 ms (chuẩn Siemens OB30–38; bổ sung OQ-145 — `compileSclProgram`
+1..n theo `id` đã sort ở `load()`; ref ngoài → `load()` throw (docs/open-questions.md/OQ-136).
+`load()` yêu cầu STOP + xóa forces + reset trạng thái (docs/open-questions.md/OQ-139);
+`reset()` cold toàn phần (docs/open-questions.md/OQ-140). `init()` build lại map từ `cfg.tags`
+(docs/open-questions.md/OQ-138); cyclic OB không có `cycleMs` trong IR → period mặc định
+100 ms (chuẩn Siemens OB30–38; bổ sung docs/open-questions.md/OQ-145 — `compileSclProgram`
 không bao giờ sinh `cycleMs`).
 
-**UNVERIFIED.** Mô hình scan lưới đều (OQ-130) và số DB 1..n (OQ-136)
-chưa đối chiếu TIA/PLCSIM — chờ S1/PLCSIM (VERIFY §14.9/§14.14); nếu
+**UNVERIFIED.** Mô hình scan lưới đều (docs/open-questions.md/OQ-130) và số DB 1..n (docs/open-questions.md/OQ-136)
+chưa đối chiếu TIA/PLCSIM — chờ docs/SPIKES.md/S1/PLCSIM (VERIFY §14.9/§14.14); nếu
 sai thì SCR đổi mô hình + sửa bảng A. OV/ENO không quan sát được từ SCL
-(OQ-135) — nếu PLCSIM cho thấy ENO ảnh hưởng luồng thì cần SCR thêm ENO
+(docs/open-questions.md/OQ-135) — nếu PLCSIM cho thấy ENO ảnh hưởng luồng thì cần SCR thêm ENO
 vào IR (P1.7). Ngữ nghĩa intrinsics ở biên (`NORM_X`/`SCALE_X` ngoài
 [0..1], tập `X_TO_Y`, `BOOL_TO_*`) theo spec §7.3, chưa đối chiếu code
-thật (X-002/S1). Layout IN_OUT **nhất quán ở cả hai mức** (kích thước tự nhiên) — OQ-161 đóng 2026-11-27, OQ-399/A23 sửa top-level. Hiệu năng: smoke 200 FB_Motor đo
+thật (docs/OWNER-INBOX.md/X-002/S1). Layout IN_OUT **nhất quán ở cả hai mức** (kích thước tự nhiên) — docs/open-questions.md/OQ-161 đóng 2026-11-27, docs/open-questions.md/OQ-399/A23 sửa top-level. Hiệu năng: smoke 200 FB_Motor đo
 **519 và 533 scan/s** (2 lần, 2000 scan) — dưới mục tiêu P1.7 ≥ 1000
 scan/s; bench chính thức + tối ưu là P1.7, không phải gate P1.4.
 
@@ -709,11 +709,11 @@ scan/s; bench chính thức + tối ưu là P1.7, không phải gate P1.4.
 Nguồn sự thật duy nhất: `runtime-iec/src/std/defs.ts` (interface + field
 ẩn + layout qua `layoutStruct`, bảng O) + `runtime-iec/src/std/handlers.ts`
 (`createStdSysCalls()`). `SoftPlc` nối registry mặc định; `SoftPlcConfig`
-có `sysCalls?` tùy chọn **thay thế** toàn bộ map (OQ-170); `Interpreter`
-trần không có handler → `callSys` fault `SYS_UNSUPPORTED` như cũ (OQ-143).
-Golden: bảng A–P (STATE §20), test `softplc-std.test.ts` (34 scan) +
+có `sysCalls?` tùy chọn **thay thế** toàn bộ map (docs/open-questions.md/OQ-170); `Interpreter`
+trần không có handler → `callSys` fault `SYS_UNSUPPORTED` như cũ (docs/open-questions.md/OQ-143).
+Golden: bảng A–P (docs/STATE.md/§20), test `softplc-std.test.ts` (34 scan) +
 `std/handlers.test.ts` + `std/defs.test.ts` + pipeline `softplc-std.test.ts`
-(P-S1…P-S8) — mọi kỳ vọng tính tay, `expectedFrom: 'spec'`.
+(P-docs/SPIKES.md/S1…P-S8) — mọi kỳ vọng tính tay, `expectedFrom: 'spec'`.
 
 **VERIFIED (layout, bảng O).** Mỗi block có layout cố định qua
 `layoutStruct`: R_TRIG/F_TRIG `CLK@0.0, Q@0.1, _m@0.2` (2 byte);
@@ -726,17 +726,17 @@ CTUD `CU@0.0, CD@0.1, R@0.2, LD@0.3, PV@2, QU@4.0, QD@4.1, CV@6,
 _prevCU@8.0, _prevCD@8.1` (10 byte). Field ẩn (`_m`, `_start`,
 `_running`, `_prevIn`, `_accum`, `_prevCU`, `_prevCD`) chiếm byte
 trong layout nhưng **không truy cập được từ SCL** (`"T1"._start` →
-SCL-T005, OQ-163 — kiểm ở mọi cấp, kể cả lồng trong struct cha);
+SCL-T005, docs/open-questions.md/OQ-163 — kiểm ở mọi cấp, kể cả lồng trong struct cha);
 `IrDb.fields` chỉ chứa field công khai, `size` tính cả ẩn.
 
-**VERIFIED (vị trí dùng, OQ-171).** Kiểu std chỉ ở `VAR` (static) của
+**VERIFIED (vị trí dùng, docs/open-questions.md/OQ-171).** Kiểu std chỉ ở `VAR` (static) của
 block và `DATA_BLOCK "T1" "TON"` (tên FB trong ngoặc kép, EBNF §4.2);
 `VAR_TEMP`, `VAR_INPUT`/`VAR_OUTPUT`/`VAR_IN_OUT`, kiểu trả FC, phần
 tử mảng, field struct/UDT/DB → **SCL-T004**. Multi-instance std qua
 `fbInterfaceStruct` (bảng P: FB_Motor DB 38 byte, xem §15 UNVERIFIED /
-OQ-161 — IN_OUT lồng vẫn mở).
+docs/open-questions.md/OQ-161 — IN_OUT lồng vẫn mở).
 
-**VERIFIED (lời gọi, OQ-175/181).** Chỉ dạng statement: local `#sT(...)`
+**VERIFIED (lời gọi, docs/open-questions.md/OQ-175/181).** Chỉ dạng statement: local `#sT(...)`
 và global `"T1"(...)` → IR `callSys {fn, instance, inArgs, outArgs}`;
 std trong biểu thức → **SCL-T004**; tên std trần không instance
 (`TON(...)`) → T004 "cần instance". Tham số: `checkCallArgs` tái dùng
@@ -750,11 +750,11 @@ cùng scan. `callSys` không vào call graph (std là lá, không đệ quy).
 **VERIFIED (edge / bistable, bảng J–K).** R_TRIG: Q = cạnh lên CLK
 (`_m` nhớ CLK scan trước); F_TRIG: Q = cạnh xuống. `_m` khởi tạo
 false (scan đầu sau load CLK=true → R_TRIG Q=true, F_TRIG Q=false).
-SR: Q1 set bởi S1, reset bởi R, **cả hai true → Q1=true** (S thắng);
+SR: Q1 set bởi docs/SPIKES.md/S1, reset bởi R, **cả hai true → Q1=true** (S thắng);
 RS ngược lại (**cả hai true → Q1=false**, R thắng). Q1 chính là trạng
 thái (không field ẩn).
 
-**VERIFIED (timer, bảng A–H, OQ-172/176).** Thời gian theo sim time của
+**VERIFIED (timer, bảng A–H, docs/open-questions.md/OQ-172/176).** Thời gian theo sim time của
 scan; PT hiệu dụng `PT' = max(PT, 0)` cho mọi timer, ET không bao giờ
 âm. PT thay đổi giữa chừng: áp dụng từ lần gọi sau, `_start` không
 tính lại. TON: Q = IN ∧ elapsed ≥ PT'; ET kẹp PT'. PT=0 → Q=IN, ET=0.
@@ -765,11 +765,11 @@ kích lại cho tới khi IN xuống rồi lên; xung kết thúc + IN false →
 ngay trong scan đó. TONR: IN xuống → `_accum` giữ, `_running=false`;
 IN lên lại → đếm tiếp từ `_accum`; R thắng IN cùng scan; PT=0 → Q=IN,
 ET=0, `_accum` giữ 0. **TONR ET không kẹp PT** (công thức §9.3
-`ET=_accum+(now−_start)`): P-S6 ghim ET=1200 khi IN xuống sau khi đã
+`ET=_accum+(now−_start)`): P-docs/SPIKES.md/S6 ghim ET=1200 khi IN xuống sau khi đã
 vượt PT=1000 — bảng I không có hàng vượt PT nên điểm này chờ đối
-chiếu S1 (xem UNVERIFIED dưới).
+chiếu docs/SPIKES.md/S1 (xem UNVERIFIED dưới).
 
-**VERIFIED (counter, bảng L–N, OQ-168/177).** Chỉ biến thể **Int**
+**VERIFIED (counter, bảng L–N, docs/open-questions.md/OQ-168/177).** Chỉ biến thể **Int**
 (PV/CV Int, không có DInt — spec §9.4 nói "biến thể DInt theo tham số
 kiểu" nhưng EBNF §4.2 không có cú pháp chọn). CTU: cạnh lên CU → CV+1;
 R → CV=0 (R thắng đếm cùng scan); `QU = CV ≥ PV`. CTD: cạnh lên CD →
@@ -778,21 +778,21 @@ LD > đếm; CU+CD cùng cạnh lên → tăng rồi giảm = không đổi; `QU
 PV`, `QD = CV ≤ 0` (PV=0 → cả hai cùng true). Kẹp tại biên, không wrap,
 không fault: CTU giữ 32767, CTD giữ −32768.
 
-**VERIFIED (snapshot, OQ-180).** Không cần code riêng cho std: trạng
+**VERIFIED (snapshot, docs/open-questions.md/OQ-180).** Không cần code riêng cho std: trạng
 thái nằm trong byte instance DB nên snapshot/restore đã bao trùm —
 snapshot giữa TON đang chạy (ET=1500) → 3 scan → restore → 3 scan cho
 trace Q/ET/scanCount giống hệt.
 
-**UNVERIFIED (VERIFY M1 §14.5–9, chờ PLCSIM/S1 — OQ-164/165/167/169/177).**
-Các mục sau theo spec §9 nhưng **chưa đối chiếu PLC thật**; nếu S1/PLCSIM
+**UNVERIFIED (VERIFY docs/specs/M1-soft-plc-spec.md/§14.5–9, chờ PLCSIM/S1 — docs/open-questions.md/OQ-164/165/167/169/177).**
+Các mục sau theo spec §9 nhưng **chưa đối chiếu PLC thật**; nếu docs/SPIKES.md/S1/PLCSIM
 cho kết quả khác thì SCR đổi spec + sửa bảng/golden (không âm thầm đổi):
 §14.5 TON — PT=0, IN dao động, timer không được gọi vài scan rồi gọi
-lại (bảng D ghim ET "nhảy" theo timestamp — OQ-169); §14.6 TP — IN
-giữ true sau khi hết xung (bảng G ghim không kích lại — OQ-165);
+lại (bảng D ghim ET "nhảy" theo timestamp — docs/open-questions.md/OQ-169); §14.6 TP — IN
+giữ true sau khi hết xung (bảng G ghim không kích lại — docs/open-questions.md/OQ-165);
 §14.7 TOF — retrigger (bảng F); §14.8 counter — biên max/min, thứ tự
-R/LD, CU+CD cùng cạnh (bảng L–N, OQ-167/177); §14.9 R_TRIG — scan đầu
+R/LD, CU+CD cùng cạnh (bảng L–N, docs/open-questions.md/OQ-167/177); §14.9 R_TRIG — scan đầu
 sau STOP→RUN khi CLK đã true (bảng J5 ghim Q=false vì `_m` giữ —
-OQ-164). Ngoài §14: TONR ET không kẹp PT (P-S6 ghim 1200) và `_m` khởi
+docs/open-questions.md/OQ-164). Ngoài §14: TONR ET không kẹp PT (P-docs/SPIKES.md/S6 ghim 1200) và `_m` khởi
 tạo false sau load (bảng J3) cũng chưa đối chiếu.
 
 ## 17. LAD — schema JSON, validate, lower → IR chung SCL (M1 §5, P1.6)
@@ -801,13 +801,13 @@ Nguồn sự thật duy nhất: `packages/vendor-siemens/src/lad/schema.ts`
 (zod), `validate.ts` (`validateLad`), `lower.ts` (`lowerLad` /
 `compileLad`) + `packages/schemas/src/diagnostics-catalog.ts`
 (`LAD_CATALOG`, 9 mã). Không interpreter riêng: LAD lower về **cùng IR**
-với SCL (M1 §6) và chạy bằng interpreter P1.4 + `callSys` P1.5. IR
-không đổi ở P1.6. Golden: bảng A–L (STATE §21), test
+với SCL (docs/specs/M1-soft-plc-spec.md/§6) và chạy bằng interpreter P1.4 + `callSys` P1.5. IR
+không đổi ở P1.6. Golden: bảng A–L (docs/STATE.md/§21), test
 `lad-golden.test.ts` (12 scan + 2 property fast-check, seed cố định) +
 pipeline `lad/softplc-lad.test.ts` (P-L1…P-L6) — mọi kỳ vọng tính tay,
 `expectedFrom: 'spec'`.
 
-**VERIFIED (hình dạng, M1 §5.1).** `LadBlock {kind, name, number?,
+**VERIFIED (hình dạng, docs/specs/M1-soft-plc-spec.md/§5.1).** `LadBlock {kind, name, number?,
 interface, networks[]}`; `kind` = `'OB' | 'FB' | 'FC'`; mỗi network là
 một rung (mảng element), chạy theo thứ tự mảng; network sau đọc giá trị
 network trước ghi trong cùng scan; hai coil cùng operand trong một
@@ -815,22 +815,22 @@ network → coil sau thắng. Interface JSON cùng hình dạng SCL
 (`{input?, output?, inout?, static?, temp?}`, mỗi khai báo
 `{name, type, init?}`); tên kiểu nguyên thủy không phân biệt hoa
 thường; UDT/FB qua ctx; kiểu std chỉ ở VAR static / DB (luật §16);
-`Array[lo..hi] of T` qua regex (OQ-191; sai cú pháp → LAD-S001).
-FC/OB có VAR static → LAD-S001 (OQ-192, như SCL). `number` chỉ cho OB
-(`obNumber` theo tên — OQ-113); FB/FC có `number` → LAD-S001.
+`Array[lo..hi] of T` qua regex (docs/open-questions.md/OQ-191; sai cú pháp → LAD-S001).
+FC/OB có VAR static → LAD-S001 (docs/open-questions.md/OQ-192, như SCL). `number` chỉ cho OB
+(`obNumber` theo tên — docs/open-questions.md/OQ-113); FB/FC có `number` → LAD-S001.
 
 **VERIFIED (operand).** `{sym}` → tag catalog (thiếu → LAD-T001; kiểu
-tag phải bằng kiểu theo độ rộng địa chỉ OQ-110, lệch → LAD-T002);
+tag phải bằng kiểu theo độ rộng địa chỉ docs/open-questions.md/OQ-110, lệch → LAD-T002);
 `{abs}` → `parseAddress` (sai → LAD-T001) + kiểu theo độ rộng (bit→
 Bool, 8→Byte, 16→Int, 32→DInt); `{local}` → `#name[.member]*` (sai →
-LAD-T005, field ẩn → LAD-T005, OQ-163). Contact/coil/set/reset/pos/
+LAD-T005, field ẩn → LAD-T005, docs/open-questions.md/OQ-163). Contact/coil/set/reset/pos/
 neg phải Bool, không thì LAD-T002; coil ghi vào VAR_INPUT → LAD-T006.
-Field DB không địa chỉ trực tiếp qua operand (OQ-187) — đọc Q/ET qua
+Field DB không địa chỉ trực tiếp qua operand (docs/open-questions.md/OQ-187) — đọc Q/ET qua
 (a) RLO sau box, (b) box `outputs`, (c) `#tOn.Q` local. Const không
-kiểu: số → Int, bool → Bool; PT phải `type: 'Time'` (OQ-195).
+kiểu: số → Int, bool → Bool; PT phải `type: 'Time'` (docs/open-questions.md/OQ-195).
 
-**VERIFIED (RLO, M1 §5.2).** Mỗi network bắt đầu `__lad_<id>_rlo :=
-TRUE` (temp riêng từng network, OQ-189; đụng tên user → LAD-T009).
+**VERIFIED (RLO, docs/specs/M1-soft-plc-spec.md/§5.2).** Mỗi network bắt đầu `__lad_<id>_rlo :=
+TRUE` (temp riêng từng network, docs/open-questions.md/OQ-189; đụng tên user → LAD-T009).
 Contact NO `rlo = rlo AND v`; NC `rlo = rlo AND NOT v`; `pos` `rlo =
 rlo AND (v AND NOT m)`, rồi `m := v`; `neg` `rlo = rlo AND (NOT v AND
 m)`, rồi `m := v` (m là memBit do user khai, phải Bool, không được là
@@ -848,54 +848,54 @@ toán/MOVE/CONVERT/NORM_X/SCALE_X/LIMIT/MIN/MAX **chỉ chạy khi EN**
 trong `ctx.dbs`, `fbName` phải khớp fn (sai/thiếu → LAD-T001);
 `{abs}` → LAD-T004; std box thiếu instance → LAD-T004; box toán/so
 sánh/MOVE có `instance` → LAD-T004. Instance DB cho LAD lấy từ
-`ctx.dbs` / SCL `DATA_BLOCK` (OQ-188); LAD không khai DB trong file
+`ctx.dbs` / SCL `DATA_BLOCK` (docs/open-questions.md/OQ-188); LAD không khai DB trong file
 (thiếu → T001 ồn ào, không đoán). Kiểu box toán/so sánh theo SCL
 `binaryResultType` + widening (sai → LAD-T002/T003); DIV 0 → fault
 `DIV_ZERO` ở interpreter (không kiểm ở validate). CONVERT theo bảng
-SCL `X_TO_Y` (OQ-150; `INT_TO_BOOL` **được** — có trong bảng
+SCL `X_TO_Y` (docs/open-questions.md/OQ-150; `INT_TO_BOOL` **được** — có trong bảng
 `CONVERTIBLE_TYPES`, test ghim chấp nhận); `TIME_TO_INT` không được →
-LAD-T003. Tên key box (OQ-194): TON/TOF/TP/TONR IN, PT → Q, ET;
+LAD-T003. Tên key box (docs/open-questions.md/OQ-194): TON/TOF/TP/TONR IN, PT → Q, ET;
 CTU CU, PV, R? → QU, CV; CTD CD, PV, LD? → QD, CV; CTUD CU, CD, PV,
-R?, LD? → QU, QD, CV; SR/RS **S1+R / S+R1** → Q1 (tên thật trong
+R?, LD? → QU, QD, CV; SR/RS **docs/SPIKES.md/S1+R / S+R1** → Q1 (tên thật trong
 `defs.ts`, không phải "S, R" như bảng plan §21); R_TRIG/F_TRIG CLK →
 Q; so sánh IN1, IN2 → rlo; toán IN1, IN2 → OUT; MOVE IN → OUT;
 CONVERT IN → OUT; NORM_X/SCALE_X MIN, MAX, VALUE → OUT; LIMIT MN,
 MX, IN → OUT; MIN/MAX IN1, IN2 → OUT. R/LD tùy chọn (`init: false`,
-thiếu = FALSE, OQ-181).
+thiếu = FALSE, docs/open-questions.md/OQ-181).
 
-**VERIFIED (RLO sau box std, OQ-184).** TON/TOF/TP/TONR → Q;
+**VERIFIED (RLO sau box std, docs/open-questions.md/OQ-184).** TON/TOF/TP/TONR → Q;
 R_TRIG/F_TRIG → Q; SR/RS → Q1; CTU → QU; CTD → QD; CTUD → QU (QD đọc
 qua `outputs`). Instance box std trong lower là `local`/`dbField`
 (theo interpreter `resolveInstance`); riêng ghi chú IR bảng J trong
 plan §21 viết `{k:'static', path:['sT']}` là **sai** — interpreter chỉ
-nhận local/dbField, golden J dùng `local('sT')` (xem STATE §21).
+nhận local/dbField, golden J dùng `local('sT')` (xem docs/STATE.md/§21).
 
 **VERIFIED (diagnostic).** 9 mã LAD (tổng 42 → 51): S001 schema/cấu
 trúc; T001 tên chưa khai; T002 sai kiểu; T003 toán tử không áp dụng;
 T004 lỗi gọi box; T005 member sai/ẩn; T006 ghi sai; T009 trùng tên;
 U001 không hỗ trợ (box ngoài tập M1, kiểu String, mảng lồng). Vị trí
 `line=1, col=1` (JSON không có vị trí nguồn); message luôn nêu network
-id + chỉ số element (OQ-193). `networkMap` = chỉ số body của từng
-network trong `IrBlock.body` (OQ-186). Không có box `call` gọi FB/FC
+id + chỉ số element (docs/open-questions.md/OQ-193). `networkMap` = chỉ số body của từng
+network trong `IrBlock.body` (docs/open-questions.md/OQ-186). Không có box `call` gọi FB/FC
 từ LAD (nếu cần, SCR/P1.7 thêm).
 
-**UNVERIFIED (VERIFY, chờ PLCSIM/S1 — OQ-183/184/185).** Các mục sau
-theo M1 §5.2 nhưng **chưa đối chiếu TIA/PLCSIM**; nếu S1/PLCSIM cho
+**UNVERIFIED (VERIFY, chờ PLCSIM/S1 — docs/open-questions.md/OQ-183/184/185).** Các mục sau
+theo docs/specs/M1-soft-plc-spec.md/§5.2 nhưng **chưa đối chiếu TIA/PLCSIM**; nếu docs/SPIKES.md/S1/PLCSIM cho
 kết quả khác thì SCR đổi spec + sửa bảng/golden (không âm thầm đổi):
-`pos`/`neg` ≡ R_TRIG/F_TRIG (OQ-183, golden D + property 2 ghim);
-bảng RLO-sau-box std, nhất là CTUD→QU là mặc định tùy ý (OQ-184,
+`pos`/`neg` ≡ R_TRIG/F_TRIG (docs/open-questions.md/OQ-183, golden D + property 2 ghim);
+bảng RLO-sau-box std, nhất là CTUD→QU là mặc định tùy ý (docs/open-questions.md/OQ-184,
 golden G/J ghim); EN-gating — std box luôn chạy, toán chỉ chạy khi EN
-(OQ-185, golden L ghim: TON chạy dù EN=false, Q lên ở scan 400 và
+(docs/open-questions.md/OQ-185, golden L ghim: TON chạy dù EN=false, Q lên ở scan 400 và
 coil sau TON lên **dù contact trước mở**; ADD không chạy, MW20 giữ 0
 — đúng theo chữ spec nhưng ngược trực giác, nếu TIA chặn timer khi
-EN=false thì SCR sửa OQ-185 + bảng L).
+EN=false thì SCR sửa docs/open-questions.md/OQ-185 + bảng L).
 
 ## 18. Golden runner + demo + Watch + bench (M1 §11–§14, P1.7)
 
-**VERIFIED (golden runner, M1 §12.1).** Mỗi file `*.golden.yaml` = 1 test case
+**VERIFIED (golden runner, docs/specs/M1-soft-plc-spec.md/§12.1).** Mỗi file `*.golden.yaml` = 1 test case
 (`describe.each` qua `packages/vendor-siemens/src/golden/golden.test.ts`);
 `runGolden` (`packages/runtime-iec/src/golden/runner.ts`) chạy SoftPlc trực
-tiếp: bước 0 = trạng thái khởi tạo, chưa scan (bảng E STATE §22); mỗi bước
+tiếp: bước 0 = trạng thái khởi tạo, chưa scan (bảng E docs/STATE.md/§22); mỗi bước
 `set` áp dụng TRƯỚC mọi scan trong gap của nó; gap phải chia hết cho
 `scanPeriodMs` (không thì `GoldenError`); `expect` số nguyên so `Object.is`
 tuyệt đối, số thực so sau `Math.fround` hai vế (hoặc `{approx, eps?}`,
@@ -930,7 +930,7 @@ một file, FB/TYPE trước). `DATA_BLOCK` không nhận UDT làm kiểu
 Khởi tạo trong DB BEGIN cần lvalue đủ qualified (`"DB_D".a := 42;`, không
 `a := 42;`).
 
-**VERIFIED (tag resolution, OQ-198).** `"NAME"` không phải DB/block → tra bảng
+**VERIFIED (tag resolution, docs/open-questions.md/OQ-198).** `"NAME"` không phải DB/block → tra bảng
 tag (`CompileContext.tags`, từ catalog qua `buildTagAddressMap`) → lower
 thành abs ref; không thấy → T001 như trước. Thứ tự giải: DB/block TRƯỚC,
 tag sau (tag không che tên DB/block — test `compile-project.test.ts`).
@@ -947,25 +947,25 @@ motor-interlock (3 file) là hồi quy. FC cross-file đã probe: gọi trong bi
 thức và trong statement đều cho IR đúng (`callFc` không có `ret` khi không
 có `Q =>` — `ret` chỉ từ namedOut tường minh, không phải bug).
 
-**VERIFIED (compile order + tên file demo, OQ-202).** Sort file
+**VERIFIED (compile order + tên file demo, docs/open-questions.md/OQ-202).** Sort file
 case-insensitive (tên file Windows/TIA không phân biệt hoa/thường); với
 `db.scl` thì cả hai kiểu sort đều sai (case-sensitive: OB1 trước db → T001
 `FB_Motor_DB`; case-insensitive: db trước FB → T001 `FB_Motor`). Demo đổi
-tên `db.scl` → `FB_Motor_DB.scl` (OQ-202 cho phép quy ước tên tránh lỗi):
+tên `db.scl` → `FB_Motor_DB.scl` (docs/open-questions.md/OQ-202 cho phép quy ước tên tránh lỗi):
 thứ tự `FB_Motor.scl` < `FB_Motor_DB.scl` < `OB1.scl` đúng với cả hai sort.
 Bench dùng `00_FB_Motor.scl`, `01_DBs.scl`, `02_OB1.scl` cùng lý do.
 
-**VERIFIED (force, OQ-141 + OQ-216).** Force CHỈ áp cho vùng I/Q
+**VERIFIED (force, docs/open-questions.md/OQ-141 + docs/open-questions.md/OQ-216).** Force CHỈ áp cho vùng I/Q
 (`SoftPlc.#applyForcesToMem('I' | 'Q')`): force `%M` hoặc DB field chỉ lưu
 lớp phủ ở `read()` (OB không bao giờ thấy — golden force-db-field đổi thành
 force-two-outputs). Unforce KHÔNG khôi phục giá trị vật lý: bộ nhớ giữ giá
 trị force cuối cho tới lần ghi/set sau (và `set` cùng bước với `unforce` bị
 rớt vì runner áp set → force → unforce theo thứ tự đó; golden force-input
 ghim: t=30 unforce → Q vẫn true; t=40 set false → Q false). Write `%I` chỉ
-tới lần latch kế (OQ-141: scan latch %I từ IoBus/TagDB rồi mới áp force):
+tới lần latch kế (docs/open-questions.md/OQ-141: scan latch %I từ IoBus/TagDB rồi mới áp force):
 ghi input khi đang chạy bị latch xóa ngay scan sau — E6 phải Force input
-mới seal được (xem STATE §22). Write vào ref đang force → bỏ qua im lặng
-(OQ-141). Sai kiểu → `TAG-E001`.
+mới seal được (xem docs/STATE.md/§22). Write vào ref đang force → bỏ qua im lặng
+(docs/open-questions.md/OQ-141). Sai kiểu → `TAG-E001`.
 
 **VERIFIED (scan/cyclic OB, §8.2).** Rebase lưới ở bước đầu sau start
 (`lastScanTimeMs = simTimeMs`): OB35 period 100 phase 0 chạy ở scan t=100,
@@ -977,7 +977,7 @@ Cyclic OB không có `cycleMs` → period mặc định 100 ms (OB30–38); mu�
 **VERIFIED (LAD box TON + JSON).** Box TON bắt đầu đếm ở scan đầu tiên có
 IN=true (t=100), khác FB_Motor (seal đặt SAU lệnh gọi timer nên timer bắt
 đầu t=200 — golden lad-box-ton ghim ET=2900 ở t=3000, Q ở t=3100). Golden
-LAD cần DB SCL trước (OQ-214).
+LAD cần DB SCL trước (docs/open-questions.md/OQ-214).
 
 **VERIFIED (SoftPlc start qua server/CLI — bug thật sửa ở P1.7).**
 `SoftPlc` khởi tạo ở STOP; `step()` ở STOP là no-op; trước P1.7 chỉ golden
@@ -986,22 +986,22 @@ ai gọi `start()` → PLC chết (Run không scan). Sửa: `startPlcControllers
 (bundle)` (`apps/server/src/plc.ts`) — start mọi controller introspectable
 (`start()` là no-op khi đã RUN); gọi trong `SimulationService.run()`/`step()`
 và CLI `runCommand` sau `createSimulation`. Cold reset (`resetAll`) đưa PLC
-về STOP (OQ-140); lần run/step sau start lại (rebase lưới + OB100 — đúng
+về STOP (docs/open-questions.md/OQ-140); lần run/step sau start lại (rebase lưới + OB100 — đúng
 ngữ nghĩa STOP→RUN). Hồi quy: `plc.test.ts` "sim.command run → scanCount
 ≥ 2".
 
-**VERIFIED (fail-fast PLC, OQ-217 — tier B, quyết lúc triển khai).**
+**VERIFIED (fail-fast PLC, docs/open-questions.md/OQ-217 — tier B, quyết lúc triển khai).**
 `vcs run`/`vcs serve` trên project có `plc/` biên dịch lỗi → FAIL FAST
 (exit 2 + in diagnostics, như project-invalid), không chạy khi thiếu PLC.
 Lý do: sai im lặng nguy hiểm hơn lỗi ồn ào (SOUL); luồng editor
 (POST /api/plc/files + build) là để kiểm tra code. Project không có `plc/`
 không ảnh hưởng.
 
-**VERIFIED (bench + tối ưu, M1 §12.4).** Bench `bench/softplc.bench.ts`:
+**VERIFIED (bench + tối ưu, docs/specs/M1-soft-plc-spec.md/§12.4).** Bench `bench/softplc.bench.ts`:
 FB_Motor §13 × 200, ngưỡng ≥ 1000 scan/s, heap < 1 MB/2000 scan. Baseline
 127 scan/s → sau tối ưu **1652–1660 scan/s PASS** (đo ở `/tmp/vcs-p17`,
 trung vị 5×2000 scan; heap +0.17–0.19 MB PASS). Các bước (đo lại sau mỗi
-bước, golden xanh sau mỗi bước — xem STATE §22): (A) index DB theo tên
+bước, golden xanh sau mỗi bước — xem docs/STATE.md/§22): (A) index DB theo tên
 (0× — quét DB không phải cổ chai, giữ lại vì đúng đắn); (B) fast path
 `callFb` cho instance dbField + mọi arg scalar + không IN_OUT: resolve
 view/offset/field một lần lúc compile, mỗi scan ghi/đọc trực tiếp qua
@@ -1044,14 +1044,14 @@ hiện gì). E6: Build OK → ghi true khi IDLE → Force → Run → RUN_CMD TR
 Reset → FALSE, scan 0 (6/6 e2e xanh).
 
 **UNVERIFIED (VERIFY, chờ PLCSIM/S1 — xem `docs/verify-experiments-draft.md`).**
-Q đọc lại cùng scan (M1 §14 mục 10 — golden `bitlogic-read-q-same-scan`
+Q đọc lại cùng scan (docs/specs/M1-soft-plc-spec.md/§14 mục 10 — golden `bitlogic-read-q-same-scan`
 ghim hành vi hiện tại, chưa đối chiếu TIA); TONR ET không clamp trên PT
-(P-S6 ghim ET=1200 khi IN rớt sau khi vượt PT=1000 — §9.3 không có clamp,
-chờ S1/PLCSIM; nếu TIA clamp thì SCR + sửa); `**` kết hợp phải (OQ-092);
-tập `X_TO_Y`/`BOOL_TO_*` (OQ-115); OQ-129 (`#fb.IN :=`); FC trả qua tên
-(OQ-112); lưới scan đều (OQ-130); đánh số DB 1..n (OQ-136); OV/ENO;
-OQ-083/084 layout (chờ PLCSIM E11); ngữ nghĩa std block P1.5; RLO/EN-gating
-LAD (OQ-184/185); LAD instance DB (OQ-188).
+(P-docs/SPIKES.md/S6 ghim ET=1200 khi IN rớt sau khi vượt PT=1000 — §9.3 không có clamp,
+chờ docs/SPIKES.md/S1/PLCSIM; nếu TIA clamp thì SCR + sửa); `**` kết hợp phải (docs/open-questions.md/OQ-092);
+tập `X_TO_Y`/`BOOL_TO_*` (docs/open-questions.md/OQ-115); docs/open-questions.md/OQ-129 (`#fb.IN :=`); FC trả qua tên
+(docs/open-questions.md/OQ-112); lưới scan đều (docs/open-questions.md/OQ-130); đánh số DB 1..n (docs/open-questions.md/OQ-136); OV/ENO;
+docs/open-questions.md/OQ-083/084 layout (chờ PLCSIM E11); ngữ nghĩa std block P1.5; RLO/EN-gating
+LAD (docs/open-questions.md/OQ-184/185); LAD instance DB (docs/open-questions.md/OQ-188).
 
 ## 19. PWA shell + kiosk (M0 §8.2–8.3, P0.9)
 
@@ -1059,28 +1059,28 @@ LAD (OQ-184/185); LAD instance DB (OQ-188).
 Studio", short_name "VCS", display standalone, lang vi, theme #111827;
 icon 192/512 + 512 maskable + apple-touch 180 — PNG vẽ từ SVG bằng
 Playwright screenshot, không thêm dep). Service worker `sw.ts`
-(injectManifest — xem OQ-234): precache toàn bộ dist (107 entries,
+(injectManifest — xem docs/open-questions.md/OQ-234): precache toàn bộ dist (107 entries,
 ~13.9 MiB, `maximumFileSizeToCacheInBytes` 8 MiB vì chunk ts.worker của
 Monaco 6.93 MB); `directoryIndex: ''` — request "/" KHÔNG map sang
 precached index.html (nếu không, lúc online trả shell cũ trong cache thay
 vì index.html mới, lúc offline trả app nửa chết thay vì trang offline —
-trái OQ-219). Navigation NetworkOnly + `setCatchHandler` → precached
+trái docs/open-questions.md/OQ-219). Navigation NetworkOnly + `setCatchHandler` → precached
 `/offline.html` (trang tĩnh song ngữ vi/en); `/api` NetworkOnly, `/ws`
 không qua SW, POST không bao giờ cache. Server: `Cache-Control: no-cache`
-cho `/sw.js` + manifest (OQ-223). Cập nhật: banner "Có bản mới" khi SW mới
+cho `/sw.js` + manifest (docs/open-questions.md/OQ-223). Cập nhật: banner "Có bản mới" khi SW mới
 chờ (workbox `waiting` → `onNeedRefresh`), không tự reload; editor bẩn
-(dirty) → `window.confirm` trước khi reload (OQ-222). Kiosk `?kiosk=1`:
+(dirty) → `window.confirm` trước khi reload (docs/open-questions.md/OQ-222). Kiosk `?kiosk=1`:
 ẩn header controls + tab PLC Workspace, thanh kiosk (Fullscreen/Thoát),
 viewport `maximum-scale=1, user-scalable=no` chỉ trong kiosk; Wake Lock
 acquire khi vào kiosk + acquire lại khi tab hiện lại, release khi thoát
-(OQ-226/227/228; Fullscreen chỉ từ nút bấm — trình duyệt cấm tự động).
-Không có SW ở `vite dev` (OQ-231). E7.1–E7.5 xanh ở CI, E7.6 opt-in
+(docs/open-questions.md/OQ-226/227/228; Fullscreen chỉ từ nút bấm — trình duyệt cấm tự động).
+Không có SW ở `vite dev` (docs/open-questions.md/OQ-231). E7.1–E7.5 xanh ở CI, E7.6 opt-in
 (`VCS_RUN_PWA_UPDATE=1`) xanh thủ công.
 
 **UNVERIFIED (chờ kiểm tay — xem `docs/verify-owner-guide.md` mục P0.9).**
 Kiosk trên tablet thật (cảm ứng, Fullscreen, Wake Lock, pull-to-refresh/
 zoom) chưa kiểm được bằng desktop Chromium; HTTPS cho LAN chưa quyết
-(D-007, ADR-0009 đề xuất A mkcert) nên PWA trên LAN qua HTTP vẫn không
+(docs/OWNER-INBOX.md/D-007, ADR-0009 đề xuất A mkcert) nên PWA trên LAN qua HTTP vẫn không
 đăng ký được service worker — chỉ localhost đầy đủ.
 
 ## 20. Plant — model, adapter, nguồn, lỗi tín hiệu (M2 §3–§6, P2.1)
@@ -1094,85 +1094,85 @@ chỉ khi unit `%`, còn lại PL-E012. Nguồn: `manual` (giá trị đặt tay
 lực từ bước kế), `const`, `ramp` tuyến tính from→to trong durationMs,
 `sine` mean/amp/periodMs (pha từ `setAtMs`), `link` đọc observable thiết bị
 khác theo topo (Kahn, id tăng dần khi hòa) — `eng = obs × scale + offset`
-(mặc định scale=1, offset=0, OQ-249). Delay line: trễ n = round(delayMs/stepMs)
-bước; lag τ, rate-limit, hysteresis (OQ-240: delay cấp phát 1 lần lúc inject).
+(mặc định scale=1, offset=0, docs/open-questions.md/OQ-249). Delay line: trễ n = round(delayMs/stepMs)
+bước; lag τ, rate-limit, hysteresis (docs/open-questions.md/OQ-240: delay cấp phát 1 lần lúc inject).
 PRNG mulberry32 + FNV-1a (bảng C): `seed_i = hash32(seed + ':' + id)`,
 spare Box–Muller nằm trong state nên snapshot/restore giữ dãy Gauss.
 Lỗi tín hiệu (§6.2): áp theo thứ tự delay → gain → offset → drift → noise →
 spike → stuck → freeze → invert → outOfRange → wireBreak — terminal thắng
-(wireBreak/outOfRange thắng stuck, OQ-241); cmd: stuckCmd → stuck → freeze →
+(wireBreak/outOfRange thắng stuck, docs/open-questions.md/OQ-241); cmd: stuckCmd → stuck → freeze →
 invert (DO) → lost thắng cuối. PlantEngine tất định: cùng seed/config/đầu
 vào → TraceHasher giống hệt (2 run độc lập, đảo thứ tự khai báo, restore
-tại T=300 — bảng D); event log là ring 100000, ghi đè im lặng (OQ-247),
+tại T=300 — bảng D); event log là ring 100000, ghi đè im lặng (docs/open-questions.md/OQ-247),
 không vào snapshot.
 
 **UNVERIFIED (chờ kiểm tay — xem `docs/verify-owner-guide.md` mục P2.1).**
 Raw clamp §3.2 (rawMin −4864/rawMax 32511) và `wireBreakRaw` mặc định 32767
 là giá trị spec chọn, chưa đối chiếu với S7 thật; tag Real ghi eng trực
-tiếp sau `Math.fround` (PL-W020 ở validate, OQ-239) chưa kiểm chứng với
+tiếp sau `Math.fround` (PL-W020 ở validate, docs/open-questions.md/OQ-239) chưa kiểm chứng với
 PLC thật; lag/rate-limit/hysteresis và delay line chưa đối chiếu với hành vi
 thiết bị thật (chỉ có bảng tính tay nội bộ). Model thật đầu tiên là
-`motor_dol` ở P2.2 (OQ-246); `fake_motor`/`fake_sensor` chỉ phục vụ test.
+`motor_dol` ở P2.2 (docs/open-questions.md/OQ-246); `fake_motor`/`fake_sensor` chỉ phục vụ test.
 
 ## 21. Plant — model `motor_dol` (M2 §7.1, P2.2)
 
 **VERIFIED (bảng tính tay A–K, ghim bằng 14 golden + unit test).** Máy trạng
 thái 5 trạng thái, 6 luật theo thứ tự 1–6, một chuyển đổi duy nhất mỗi bước
-(OQ-255); `speedPct`/`currentFb` tính theo state SAU chuyển đổi (OQ-256).
+(docs/open-questions.md/OQ-255); `speedPct`/`currentFb` tính theo state SAU chuyển đổi (docs/open-questions.md/OQ-256).
 `speedPct` tăng `100/accelTimeMs`, giảm `100/coastTimeMs` mỗi ms (rate
 limiter P2.1); `currentA = rated × (noLoad + (1−noLoad) × load × speed/100)`
 + inrush `rated × (inrushMult−1) × (1−(T−t0)/inrushMs)` trong `inrushMs` đầu,
 bằng 0 khi state ∉ {STARTING, RUNNING}. Emit mỗi bước: `runFb =
 state ∈ {RUNNING, STOPPING}`; `overloadOk = overloadNC ? (state != TRIPPED)
 : (state == TRIPPED)`; `ready = readyOk && state != TRIPPED`;
-`remote = remoteOk` (OQ-259). `tripClearedAt` mirror
-`FaultManager.clearedAtMs` (OQ-263). Golden runner: `cmd`/`fault` áp SAU
-`engine.step(t)`, `expect` kiểm sau step(t) (OQ-254); số so `|a−b| ≤ 0.01`
-mặc định (OQ-257). Snapshot/restore: `snapshot()` deep-copy state
+`remote = remoteOk` (docs/open-questions.md/OQ-259). `tripClearedAt` mirror
+`FaultManager.clearedAtMs` (docs/open-questions.md/OQ-263). Golden runner: `cmd`/`fault` áp SAU
+`engine.step(t)`, `expect` kiểm sau step(t) (docs/open-questions.md/OQ-254); số so `|a−b| ≤ 0.01`
+mặc định (docs/open-questions.md/OQ-257). Snapshot/restore: `snapshot()` deep-copy state
 (`structuredClone`) — giữ reference làm restore không tua được state
 (lỗi nền P2.1 do P2.2 phát hiện, đã sửa).
 
-**UNVERIFIED (chờ dữ liệu motor thật — S1).** `defaultRemote`/`defaultReady`
-được chấp nhận nhưng không ảnh hưởng hành vi P2.2 (OQ-259): nếu motor thật
+**UNVERIFIED (chờ dữ liệu motor thật — docs/SPIKES.md/S1).** `defaultRemote`/`defaultReady`
+được chấp nhận nhưng không ảnh hưởng hành vi P2.2 (docs/open-questions.md/OQ-259): nếu motor thật
 cho thấy ready/remote phải đọc từ tiếp điểm ngoài thì cần SCR. Ngữ nghĩa
 thời gian (start/stop/trip delay, tốc độ tăng/giảm, inrush) chỉ có bảng
 tính tay nội bộ, chưa đối chiếu với động cơ thật. `ctx.fault()`/`ctx.emit()`
-của engine cấp phát object nhỏ mỗi bước (OQ-267) — đã đo và sửa ở P2.3
+của engine cấp phát object nhỏ mỗi bước (docs/open-questions.md/OQ-267) — đã đo và sửa ở P2.3
 (commit 10, xem §22): cached fault result, applyEmit slot tái dùng, emit
 key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
 
 ## 22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)
 
 **VERIFIED (bảng tính tay A–K, ghim bằng 63 golden mới + unit test; tổng golden plant 77 incl. motor_dol 14).**
-- `motor_vfd`: speedRef ramp theo accel/decel, speedPct/currentFb mirror motor_dol; `faultNC` default true (OQ-275); 10 golden.
-- `valve_onoff`: state suy bằng eps 1e-9 (OQ-302 — 0.1 cộng 1000 lần = 99.9999999999986, không đạt đúng 100); `faultNC` default false; 10 golden.
-- `valve_ctrl`: deadband 0.5; posRef qua AO lượng tử hóa — dừng ở 79.5 thay vì 79.55 (OQ-303); 6 golden.
-- `damper` = deriveModel(valve_ctrl, strokeTimeS 30); 3 golden (không có tối thiểu §11.1, OQ-298).
-- `analog_sensor`: firstOrder theo tau, nhiễu Box-Muller seed 42 (OQ-285); 0 equipment fault; 10 golden.
+- `motor_vfd`: speedRef ramp theo accel/decel, speedPct/currentFb mirror motor_dol; `faultNC` default true (docs/open-questions.md/OQ-275); 10 golden.
+- `valve_onoff`: state suy bằng eps 1e-9 (docs/open-questions.md/OQ-302 — 0.1 cộng 1000 lần = 99.9999999999986, không đạt đúng 100); `faultNC` default false; 10 golden.
+- `valve_ctrl`: deadband 0.5; posRef qua AO lượng tử hóa — dừng ở 79.5 thay vì 79.55 (docs/open-questions.md/OQ-303); 6 golden.
+- `damper` = deriveModel(valve_ctrl, strokeTimeS 30); 3 golden (không có tối thiểu §11.1, docs/open-questions.md/OQ-298).
+- `analog_sensor`: firstOrder theo tau, nhiễu Box-Muller seed 42 (docs/open-questions.md/OQ-285); 0 equipment fault; 10 golden.
 - `switch_di`: hysteresis + offDelay chỉ giữ khi trước đó đã active (guard); 8 golden.
-- `silo_bin`: hysteresis nghiêm ngặt (bật ≥, tắt <); 0 equipment fault; named sources inflow/outflow (OQ-290); 8 golden.
-- `conveyor_simple` = deriveModel(motor_dol) + step wrapper: delay line ring buffer inline (DelayLine không JSON-serializable trong state); beltBlocked đóng băng delay line (idx đóng băng cùng buf — vật liệu replay khi idx quay lại 0..600); pullCord hardwired chặn runCmd; zeroSpeed nghiêm ngặt `<` threshold; load source thắng loadTph (`hasSource`, OQ-294); 8 golden.
-- Named sources (OQ-290): `sources?` trong instance, `StepCtx.source(name?)`/`hasSource(name?)`, resolve mỗi bước, validate link + topo chu trình PL-E020, snapshot/restore mở rộng.
-- Hiệu năng (OQ-267/OQ-297/OQ-304, đo-trước-sửa-sau): bench plant 500 thiết bị — trước fix trung vị 128 bước/s (phạm vi 120–131); sau fix trung vị 1300 bước/s (phạm vi 1207–1394) — ×10,2 nhưng vẫn dưới ngưỡng M2 §12 (≥ 5.000 bước/s, thiếu ×3,85). Đã sửa: EventLog ring buffer (`shift()` O(n) chiếm 74,7% CPU trước fix), cached `equipmentFault` result, `applyEmit` slot tái dùng, emit key tính trước, hoist `getObs` closure. Profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, còn lại rải rác) — không còn điểm nóng đơn lẻ; heap −16,18 MB PASS (< 1 MB). P2.4 (D-008/A22, 2026-11-26): sau A+B (kênh số StepCtx + bench bundle) plant trung vị 1941 bước/s (phạm vi 1840–2035), đo lại độc lập 2036 (1825–2131); ngưỡng M2 §12 hạ xuống ≥ 1.500 bước/s (min 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Vòng kín trung vị 985 (973–1021) trong phiên đo — dưới 1000 do máy chậm (PLC 0,78–0,84 ms so với 0,614 ms lúc đo 1285 PASS); ngưỡng vòng kín 1000 không đổi.
-- Synonym role (OQ-301): quy ước hậu tố mirror §7.1 (spec §7.2–§7.8 không liệt kê bảng synonym).
+- `silo_bin`: hysteresis nghiêm ngặt (bật ≥, tắt <); 0 equipment fault; named sources inflow/outflow (docs/open-questions.md/OQ-290); 8 golden.
+- `conveyor_simple` = deriveModel(motor_dol) + step wrapper: delay line ring buffer inline (DelayLine không JSON-serializable trong state); beltBlocked đóng băng delay line (idx đóng băng cùng buf — vật liệu replay khi idx quay lại 0..600); pullCord hardwired chặn runCmd; zeroSpeed nghiêm ngặt `<` threshold; load source thắng loadTph (`hasSource`, docs/open-questions.md/OQ-294); 8 golden.
+- Named sources (docs/open-questions.md/OQ-290): `sources?` trong instance, `StepCtx.source(name?)`/`hasSource(name?)`, resolve mỗi bước, validate link + topo chu trình PL-E020, snapshot/restore mở rộng.
+- Hiệu năng (docs/open-questions.md/OQ-267/OQ-297/OQ-304, đo-trước-sửa-sau): bench plant 500 thiết bị — trước fix trung vị 128 bước/s (phạm vi 120–131); sau fix trung vị 1300 bước/s (phạm vi 1207–1394) — ×10,2 nhưng vẫn dưới ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 (≥ 5.000 bước/s, thiếu ×3,85). Đã sửa: EventLog ring buffer (`shift()` O(n) chiếm 74,7% CPU trước fix), cached `equipmentFault` result, `applyEmit` slot tái dùng, emit key tính trước, hoist `getObs` closure. Profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, còn lại rải rác) — không còn điểm nóng đơn lẻ; heap −16,18 MB PASS (< 1 MB). P2.4 (docs/OWNER-INBOX.md/D-008/A22, 2026-11-26): sau A+B (kênh số StepCtx + bench bundle) plant trung vị 1941 bước/s (phạm vi 1840–2035), đo lại độc lập 2036 (1825–2131); ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 hạ xuống ≥ 1.500 bước/s (min 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Vòng kín trung vị 985 (973–1021) trong phiên đo — dưới 1000 do máy chậm (PLC 0,78–0,84 ms so với 0,614 ms lúc đo 1285 PASS); ngưỡng vòng kín 1000 không đổi.
+- Synonym role (docs/open-questions.md/OQ-301): quy ước hậu tố mirror §7.1 (spec §7.2–§7.8 không liệt kê bảng synonym).
 
-**UNVERIFIED (chờ dữ liệu thật — S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (OQ-259). Synonym OQ-301 là quy ước nội bộ, chưa có trong spec — auto-suggest P2.7 dùng quy ước này, cần xác nhận khi có I/O list thật (X-003). Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
+**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (docs/open-questions.md/OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (docs/open-questions.md/OQ-259). Synonym docs/open-questions.md/OQ-301 là quy ước nội bộ, chưa có trong spec — auto-suggest P2.7 dùng quy ước này, cần xác nhận khi có I/O list thật (docs/OWNER-INBOX.md/X-003). Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
 
 ## 23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)
 
-**VERIFIED (bảng tính tay A–D STATE §27, ghim bằng demo A–D qua CLI `vcs plant run` — commit 2).**
-- Vòng kín (M2 §5.1): một bước T: drain `post()` → faults.advance → plant → PLC scan → flush → advance. PLC thấy giá trị plant của cùng bước T (IoBus đọc thẳng TagDB); plant thấy output PLC từ bước T+dt (trễ 1 bước).
+**VERIFIED (bảng tính tay A–D docs/STATE.md/§27, ghim bằng demo A–D qua CLI `vcs plant run` — commit 2).**
+- Vòng kín (docs/specs/M2-plant-and-io-import-spec.md/§5.1): một bước T: drain `post()` → faults.advance → plant → PLC scan → flush → advance. PLC thấy giá trị plant của cùng bước T (IoBus đọc thẳng TagDB); plant thấy output PLC từ bước T+dt (trễ 1 bước).
 - TON thật: `elapsed = T − _start`, `_start` đặt ở scan đầu IN=true (scan đầu ET=0) — đã kiểm code `makeTon`. Bẫy bảng B: tính ET += dt/scan lệch 1 bước về 3100 (SAI); đúng là ET = T−110 → Q ở T=3110.
-- Action đặt ở đầu bước T (trước plant.step); expects kiểm sau bước T đầy đủ (sau scan PLC + flush) — OQ-315.
-- Scenario format (OQ-305): YAML `{ name?, simulation?: {stepMs?, plcScanMs?}, steps: [{at, set?, fault?, clear?, preset?}], expects: [{at, tags?, observables?}] }`; fault không có `when` (runner đặt `{at:'time', timeMs: at}`); tag expects so RAW, observable so eng; số |a−b| ≤ 0.01.
-- `clear` trước bước T với `atMs = T` tường minh (`PlantEngine.clearFault(id, atMs?)`, mới ở P2.4 commit 2 — additive): `clearFault` không `atMs` lấy `#simTimeMs` (trước bước T còn là T−dt) → bảng A T=2990/3000 lệch 1 bước; clear sau bước cho clearedAtMs đúng nhưng lỗi còn hiệu lực trong bước T → bảng D T=3000/3800 sai. Chỉ `atMs` tường minh thỏa cả hai (xem STATE §27 "Lệch so với plan"). Đường WS clear (`plantFaultClear`, commit 11) áp cùng quy tắc: truyền atMs = simTime orchestrator tường minh — mặc định engine T−dt làm clearedAtMs lệch 1 bước, e2e A bắt được ở `OVL_OK=FALSE at T=2990`.
-- CLI `vcs plant run` (OQ-306/307/316): exit 0 pass / 1 expect fail / 2 không chạy được / 3 sai tham số; override timing cờ CLI > scenario.simulation > project config; khi override plcScanMs, CLI ghi đè cả `config.scanPeriodMs` của controller def (nếu không SoftPlc vẫn scan theo def 100 ms, demo sai mốc); stepMs ≤ plcScanMs và plcScanMs bội stepMs, vi phạm → cảnh báo PL-W001, vẫn chạy.
-- Determinism (OQ-317): scenario A 2 lần + restore ở T=1000 → cùng hash (test `scenario.test.ts`).
+- Action đặt ở đầu bước T (trước plant.step); expects kiểm sau bước T đầy đủ (sau scan PLC + flush) — docs/open-questions.md/OQ-315.
+- Scenario format (docs/open-questions.md/OQ-305): YAML `{ name?, simulation?: {stepMs?, plcScanMs?}, steps: [{at, set?, fault?, clear?, preset?}], expects: [{at, tags?, observables?}] }`; fault không có `when` (runner đặt `{at:'time', timeMs: at}`); tag expects so RAW, observable so eng; số |a−b| ≤ 0.01.
+- `clear` trước bước T với `atMs = T` tường minh (`PlantEngine.clearFault(id, atMs?)`, mới ở P2.4 commit 2 — additive): `clearFault` không `atMs` lấy `#simTimeMs` (trước bước T còn là T−dt) → bảng A T=2990/3000 lệch 1 bước; clear sau bước cho clearedAtMs đúng nhưng lỗi còn hiệu lực trong bước T → bảng D T=3000/3800 sai. Chỉ `atMs` tường minh thỏa cả hai (xem docs/STATE.md/§27 "Lệch so với plan"). Đường WS clear (`plantFaultClear`, commit 11) áp cùng quy tắc: truyền atMs = simTime orchestrator tường minh — mặc định engine T−dt làm clearedAtMs lệch 1 bước, e2e A bắt được ở `OVL_OK=FALSE at T=2990`.
+- CLI `vcs plant run` (docs/open-questions.md/OQ-306/307/316): exit 0 pass / 1 expect fail / 2 không chạy được / 3 sai tham số; override timing cờ CLI > scenario.simulation > project config; khi override plcScanMs, CLI ghi đè cả `config.scanPeriodMs` của controller def (nếu không SoftPlc vẫn scan theo def 100 ms, demo sai mốc); stepMs ≤ plcScanMs và plcScanMs bội stepMs, vi phạm → cảnh báo PL-W001, vẫn chạy.
+- Determinism (docs/open-questions.md/OQ-317): scenario A 2 lần + restore ở T=1000 → cùng hash (test `scenario.test.ts`).
 
 **VERIFIED (hoàn thiện commit 12 — bench + hot-loop + server/UI parity).**
-- Bench vòng kín (OQ-314): `bench/closedloop.bench.ts` — 1 SoftPlc × FB_Motor §13 200× + 200 motor_dol, bước 10 ms. Commit 3: 1250 bước/s ≥ 1000 PASS (tách plant ~0,160 / PLC ~0,614 / còn lại ~0,013 ms/bước). Cuối P2.4 (commit 11): 1373 bước/s ≥ 1000 PASS (plant 0,134 / PLC 0,601 / còn lại −0,007 ms/bước). Dao động theo tải máy: các phiên chậm đo 963–985 (< 1000) với cùng code PLC — ngưỡng 1000 giữ nguyên, không hạ.
-- Làm lại vòng nóng (commit 4–5 + A+B, OQ-309/310/311, D-008/A21/A22): kênh emit/cmd tính trước (commit 4); dispatch đơn hình theo model (commit 5, fallback topo thiết bị khi DAG model có chu trình); rồi A kênh số StepCtx + B bench từ bundle esbuild. A +17,7% / B +8,0% / A+B +27,1% (cùng phiên: tsx 1527 → 1941; parent đo lại độc lập 2036). Ngưỡng plant §12 hạ 5000 → **1500 bước/s** (A22, D-008 — quyết định owner 2026-11-26: min quan sát −15%, tròn xuống trăm). Số cuối P2.4: bench plant 2706 bước/s (phiên commit 11) — ngưỡng 1500 giữ.
-- Server/UI parity (OQ-308/318): WS `plant.fault.inject` / `.clear` / `.preset` (validate schema, lỗi → WS error kèm mã PL) + `GET /api/plant` + `GET /api/sim/hash`; `PlantFaultPanel` trong tab PLC Workspace (poll 1 s, inject/preset gửi `when {at:'time', timeMs: simTimeMs}`); e2e A–D qua UI thật (mọi expects tại mọi mốc + stepCount + CLI hash == golden commit 2 + UI hash tất định khi reset + lái lại). Inspector/designer đầy đủ ở lại P2.8.
-- **Phát hiện về hash UI vs CLI (ghi lại, không phải lỗi sản phẩm):** hash UI ≠ hash CLI dù multiset (ts, handle, value) giống hệt cả 4 scenario (A: cùng 19 event, runner `ce95b887…` vs UI `541d4d92…`). Nguyên nhân: `TagDB.flush()` gộp mọi thay đổi trong bước theo handle tăng dần — runner post set trước bước nên flush cuối bước T=0 ra `[STOP_OK(h1), OVL_OK(h2), PERM(h3)]`; UI tag.write khi paused flush ngay từng write nên ra `[STOP_OK, PERM, OVL_OK]`; hasher băm theo thứ tự nhận. Không thể xen kẽ qua UI (sau bước, clock đã sang T+10; set muộn đóng dấu T+10). So hash UI == CLI cần đổi hasher/flush — tier C, chưa làm (xem STATE §27 "Lệch so với plan").
+- Bench vòng kín (docs/open-questions.md/OQ-314): `bench/closedloop.bench.ts` — 1 SoftPlc × FB_Motor §13 200× + 200 motor_dol, bước 10 ms. Commit 3: 1250 bước/s ≥ 1000 PASS (tách plant ~0,160 / PLC ~0,614 / còn lại ~0,013 ms/bước). Cuối P2.4 (commit 11): 1373 bước/s ≥ 1000 PASS (plant 0,134 / PLC 0,601 / còn lại −0,007 ms/bước). Dao động theo tải máy: các phiên chậm đo 963–985 (< 1000) với cùng code PLC — ngưỡng 1000 giữ nguyên, không hạ.
+- Làm lại vòng nóng (commit 4–5 + A+B, docs/open-questions.md/OQ-309/310/311, docs/OWNER-INBOX.md/D-008/A21/A22): kênh emit/cmd tính trước (commit 4); dispatch đơn hình theo model (commit 5, fallback topo thiết bị khi DAG model có chu trình); rồi A kênh số StepCtx + B bench từ bundle esbuild. A +17,7% / B +8,0% / A+B +27,1% (cùng phiên: tsx 1527 → 1941; parent đo lại độc lập 2036). Ngưỡng plant §12 hạ 5000 → **1500 bước/s** (docs/AMENDMENTS.md/A22, docs/OWNER-INBOX.md/D-008 — quyết định owner 2026-11-26: min quan sát −15%, tròn xuống trăm). Số cuối P2.4: bench plant 2706 bước/s (phiên commit 11) — ngưỡng 1500 giữ.
+- Server/UI parity (docs/open-questions.md/OQ-308/318): WS `plant.fault.inject` / `.clear` / `.preset` (validate schema, lỗi → WS error kèm mã PL) + `GET /api/plant` + `GET /api/sim/hash`; `PlantFaultPanel` trong tab PLC Workspace (poll 1 s, inject/preset gửi `when {at:'time', timeMs: simTimeMs}`); e2e A–D qua UI thật (mọi expects tại mọi mốc + stepCount + CLI hash == golden commit 2 + UI hash tất định khi reset + lái lại). Inspector/designer đầy đủ ở lại P2.8.
+- **Phát hiện về hash UI vs CLI (ghi lại, không phải lỗi sản phẩm):** hash UI ≠ hash CLI dù multiset (ts, handle, value) giống hệt cả 4 scenario (A: cùng 19 event, runner `ce95b887…` vs UI `541d4d92…`). Nguyên nhân: `TagDB.flush()` gộp mọi thay đổi trong bước theo handle tăng dần — runner post set trước bước nên flush cuối bước T=0 ra `[STOP_OK(h1), OVL_OK(h2), PERM(h3)]`; UI tag.write khi paused flush ngay từng write nên ra `[STOP_OK, PERM, OVL_OK]`; hasher băm theo thứ tự nhận. Không thể xen kẽ qua UI (sau bước, clock đã sang T+10; set muộn đóng dấu T+10). So hash UI == CLI cần đổi hasher/flush — tier C, chưa làm (xem docs/STATE.md/§27 "Lệch so với plan").
 
-**UNVERIFIED (chờ dữ liệu thật — S1).** Demo A–D chỉ kiểm vòng kín với FB_Motor + motor_dol; ngữ nghĩa timer/counter/layout giữ nguyên từ §15–17.
+**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Demo A–D chỉ kiểm vòng kín với FB_Motor + motor_dol; ngữ nghĩa timer/counter/layout giữ nguyên từ §15–17.
