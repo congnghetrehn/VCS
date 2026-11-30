@@ -412,6 +412,19 @@ export function ImportWizard({ lang }: { lang: Lang }) {
               })}
             </tbody>
           </table>
+          {mappingData.conflicts.length > 0 && (
+            <div data-testid="import-mapping-conflicts">
+              <strong>{t(lang, 'import.mappingConflicts')}</strong>
+              <ul>
+                {mappingData.conflicts.map((c, i) => (
+                  <li key={`${c.field}-${String(i)}`}>
+                    {c.field}
+                    {c.column !== null ? ` (${c.column})` : ''}: {c.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex gap-2">
             <button data-testid="import-apply-mapping" disabled={busy} onClick={() => void onApplyMapping()} type="button">
               {t(lang, 'import.applyMapping')}
