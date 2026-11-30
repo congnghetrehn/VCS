@@ -4026,5 +4026,12 @@ P3.1 xong rồi anh ơi, em Charmy báo anh nè: ngôn ngữ biểu thức (lexe
 PR đang mở (nhánh m3/p3.1-expr, 21 file +2344/−5), chờ CI rồi merge. Xong P3.1 thì em cho làm tiếp P3.2 (DSL + macro) ạ.
 
 ---
-Log tới thời điểm 2026-11-30 17:47 +07.
+## 2026-11-30 18:15 +07 — em Mi (PR #54 merge + P3.2 bắt đầu)
+
+P3.1 đã merge xong rồi anh ơi, em Mi báo anh nè: **PR #54** (21 file, +2344/−5), CI run #389 xanh (test 2991/2991, e2e pass). Merge commit 1531df9, develop head giờ 1531df9. Em đã tự kiểm lại qua GitHub (sha256 file khớp) rồi ạ.
+
+Và em đã cho bắt đầu luôn phase tiếp theo: **P3.2 — DSL test + macro** (schema zod 2 dạng file, loader, macro expand, `std/macros.yaml`, JSON Schema cho Monaco), nhánh m3/p3.2-dsl. Đường găng vẫn đang chạy đúng kế hoạch ạ.
+
+---
+Log tới thời điểm 2026-11-30 18:15 +07.
 ---
