@@ -769,7 +769,7 @@ Mỗi prompt kết thúc bằng: *"Chạy toàn bộ test/lint/typecheck, báo c
 2. ≥ 80 golden test + unit test theo bảng 12.2 đạt; mỗi test có `expectedFrom`.
 3. Demo `motor-interlock` chạy đúng cả 4 kịch bản qua CLI **và** qua UI (Watch table + force).
 4. Lỗi biên dịch có vị trí chính xác (±0 ký tự) cho ≥ 12 lỗi mẫu; compile báo nhiều lỗi trong một lần.
-5. Không có "bỏ qua im lặng": lệnh/từ khóa chưa hỗ trợ báo lỗi ồn ào kèm vị trí — mã `SCL-U001` cho cấu trúc biết tên nhưng chưa hỗ trợ, `SCL-T001` cho kiểu chưa biết, `SCL-P002` cho cú pháp ngoài EBNF (đã kiểm chứng bằng probe, xem `docs/acceptance/M1.md` §16.5).
+5. Không có "bỏ qua im lặng": lệnh/từ khóa chưa hỗ trợ báo lỗi ồn ào kèm vị trí — mã `SCL-U001` cho cấu trúc biết tên nhưng chưa hỗ trợ, `SCL-T001` cho kiểu chưa biết, `SCL-P002` cho cú pháp ngoài EBNF (đã kiểm chứng bằng probe, xem docs/acceptance/M1.md/§16.5).
 6. Benchmark 12.4 ≥ 1 000 scan/s với 200 FB_Motor.
 7. `docs/semantics.md` liệt kê mọi quy tắc ở mục 7.2, 8, 9 với trạng thái `VERIFIED` / `UNVERIFIED`.
 8. `snapshot()/restore()` tái lập: chạy N scan, snapshot, chạy thêm M scan (ghi kết quả), restore, chạy lại M scan → kết quả **giống hệt**.
