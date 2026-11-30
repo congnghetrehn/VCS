@@ -571,7 +571,7 @@ Monorepo, CI, schemas, TagDB, SimClock, vòng lặp mô phỏng rỗng, server +
 
 ### M1 — Soft-PLC lõi + bit logic + timer (2–3 tuần)
 Parser/IR/interpreter SCL tập con và LAD tập con; OB1; I/Q/M; TON/TOF/TP; CTU/CTD; R_TRIG/F_TRIG; SR/RS.
-**Nghiệm thu:** ≥ 60 golden test ngữ nghĩa (mục 16) pass; demo `motor-interlock`: nút start/stop + overload hoạt động đúng bằng force tag.
+**Nghiệm thu:** ≥ 80 golden test + unit test theo bảng 12.2 (mục 16) pass; demo `motor-interlock`: nút start/stop + overload hoạt động đúng bằng force tag.
 
 ### M2 — Plant Engine + thư viện thiết bị cơ bản (2–3 tuần)
 Motor DOL/VFD, van, cảm biến, switch, silo; IoBus; fault injection; import I/O list + column mapping + auto-suggest thiết bị.
