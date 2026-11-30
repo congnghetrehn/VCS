@@ -195,14 +195,16 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả nếu chọn khác:** B thì mọi thứ đọc DB theo địa chỉ tuyệt đối tiếp tục lệch tới 5 byte/DB.
 **Việc đang chờ:** ✅ Đã quyết A 2026-11-27 — chờ anh probe FB_Probe (xem `docs/verify-owner-guide.md`) · **Liên quan:** docs/open-questions.md/OQ-400, docs/specs/M1-soft-plc-spec.md/§3.4/§3.5/§9, `runtime-iec/src/std/defs.ts`, `runtime-iec/src/layout.ts`
 
-### D-011 · Thứ tự sửa docs/open-questions.md/OQ-402 (F5/F6) so với M3 · Chặn: docs/STATE.md/P3.5 (phần C&E import dùng profile — không chặn cứng) · ☐ chưa quyết
+### D-011 · Thứ tự sửa docs/open-questions.md/OQ-402 (F5/F6) so với M3 · Chặn: docs/STATE.md/P3.5 (phần C&E import dùng profile — không chặn cứng) · ✅ ĐÃ QUYẾT A 2026-11-30
 **Bối cảnh:** 2026-11-30 13:24 anh đã quyết F5 (import không profile map sai im lặng) + F6 (tag đầu số bị thêm `_`) CÓ ưu tiên sửa ở phase tiếp theo (docs/open-questions.md/OQ-402). M3 docs/STATE.md/P3.5 (C&E import) không phụ thuộc cứng: profile ghim mapping nên F5 không áp dụng; F6 xử lý bằng B10 (cùng `normalizeTagName`, docs/STATE.md/§36). Câu hỏi chỉ là THỨ TỰ.
 **Lựa chọn:**
-- [ ] A — Phase nhỏ sửa F5/F6 TRƯỚC docs/STATE.md/P3.5 (nhánh riêng, plan-first, gate riêng, rồi mới bắt đầu docs/STATE.md/P3.5). **← Đề xuất của AI.**
+- [x] A — Phase nhỏ sửa F5/F6 TRƯỚC docs/STATE.md/P3.5 (nhánh riêng, plan-first, gate riêng, rồi mới bắt đầu docs/STATE.md/P3.5). **← Đề xuất của AI.**
 - [ ] B — Sửa F5/F6 TRONG docs/STATE.md/P3.5 (commit 0 của phase, trước khi viết code C&E).
 - [ ] C — Sửa F5/F6 SAU M3 (M3 xong rồi quay lại; F5/F6 vẫn mở trong lúc M3 chạy).
+**Đã quyết 2026-11-30 21:42 +07: chọn A — sửa F5/F6 trong một phase nhỏ TRƯỚC docs/STATE.md/P3.5 (plan-first, nhánh `m3/oq402-fix`, gate riêng, rồi mới bắt đầu docs/STATE.md/P3.5).**
 **Đề xuất của AI:** A — vì F5 là map sai im lặng (nguy hiểm nhất trong các gap importer), sửa sớm thì docs/STATE.md/P3.5 dùng importers đã sửa; chi phí 1 phase nhỏ, không làm chậm đường găng (docs/STATE.md/P3.5 chạy song song với docs/STATE.md/P3.1–docs/STATE.md/P3.4).
 **Liên quan:** docs/open-questions.md/OQ-402, docs/STATE.md/§36, docs/STATE.md/P3.5
+**Việc đang chờ:** plan xong (nhánh `m3/oq402-fix`, xem docs/STATE.md/§36 mục "Sửa docs/open-questions.md/OQ-402 (F5/F6)") — implementer làm tiếp, rồi mới bắt đầu docs/STATE.md/P3.5.
 
 ## 2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật
 
