@@ -3338,3 +3338,110 @@ Dạ, VCS Tracker đã cập nhật xong theo snapshot 20:23 ạ: develop head `
 ---
 Log tới thời điểm 2026-11-27 20:26 +07.
 ---
+
+## 2026-11-30 09:47 +07 — ChaMuse
+
+Chào buổi sáng đầu tuần, anh Tiến. ChaMuse gom lại mấy việc đang chờ anh cho M2, đủ quyết trong 2 phút thôi ạ:
+
+1. Rà docs/acceptance/M2.md (8/9 tiêu chí §14 ĐẠT, §14 #4 UNVERIFIED vì chưa có file thật) rồi tick R-010 ở docs/OWNER-INBOX.md.
+2. Gửi file I/O thật cho X-003 khi anh sẵn sàng trong tuần này (≥100 tín hiệu, XLSX/CSV, nhớ ẩn danh trước theo D-003 A; file vào fixtures-real/, không commit) để em đo §14 #4 (suggest ≥90% tín hiệu / ≥95% thiết bị).
+3. Ký M2 ở docs/STATE.md/§8 — ký xong em mở PR develop → main, chờ CI xanh rồi merge.
+
+Một điểm anh có thể chọn luôn: không nhất thiết phải chờ file mới ký — ký ngay với §14 #4 để follow-up sau cũng được (tiền lệ G1), em đo trên nhánh m2/g2-x003-measure rồi cập nhật M2.md #4 và đóng OQ-380 sau.
+
+Còn lại để khi nào anh rảnh: probe FB_Probe (D-010), T-002/T-003, VERIFY §14.
+
+Anh muốn đi hướng nào ạ?
+
+## 2026-11-30 10:05 +07 — anh Tiến
+
+Chờ file X-003, đo rồi ký sau
+
+## 2026-11-30 10:05 +07 — em My
+
+Dạ rõ ạ, em My đã ghi lại quyết định của anh: đo trước, ký sau — không ký trước với §14 #4 UNVERIFIED. Em đã ghi vào docs/OWNER-INBOX.md/X-003 và docs/STATE.md/§34 (thứ tự cố định: file tới → đo trên nhánh m2/g2-x003-measure → cập nhật docs/acceptance/M2.md #4 + đóng OQ-380 → PR → ký M2 ở docs/STATE.md/§8).
+
+Giờ không còn việc nào bên em làm được nữa — em chờ file của anh, khi nào anh gửi là em đo ngay ạ.
+
+---
+Log tới thời điểm 2026-11-30 10:05 +07.
+---
+
+## 2026-11-30 10:06 +07 — anh Tiến
+
+đây là file test IO >100 tín hiệu. Dữ liệu ko phải dự án thật. Là test PLC. Em xem đủ để chạy X-003 chưa?
+
+[File đính kèm: workspace/user/files/PLCTags_DI_DO.xlsx]
+
+## 2026-11-30 10:06 +07 — ChaMuse
+
+Dạ đủ để chạy phép đo X-003 rồi ạ, anh Tiến. Em đã đọc file:
+
+**Đủ:** 376 tín hiệu (>100), XLSX, header kiểu export TIA Portal (Name / Path / Data Type / Logical Address / Comment) mà importer tự nhận diện được; 0 trùng tên, 0 trùng địa chỉ. Quan trọng nhất: quy ước tên có cấu trúc công nghiệp thật (4G1ND01 + mã thiết bị XCC01/PRV01/STE… + hậu tố CVON/PS/PON/GSL) nên suggest phải parse thật — mạnh hơn fixture tổng hợp nhiều.
+
+**4 hạn chế em nói rõ trước:**
+1. Chỉ DI/DO, toàn Bool — không có AI/AO, phép đo chỉ trên tín hiệu nhị phân.
+2. 296 dòng DQ không có comment/mô tả — suggest dựa hoàn toàn vào tên.
+3. Không có cột equipment riêng — bảng equipment+role em sẽ đưa anh tick đúng/sai làm ground truth. Lưu ý nhỏ: mã thiết bị trong comment DI có khi không khớp prefix trong tên (vd tên STE13P01 nhưng comment PRV01P17) nên em không tự lấy comment làm chuẩn.
+4. Là dữ liệu test, không phải dự án khách hàng — kết quả là bằng chứng mạnh trên quy ước tên thật, nhưng có tính là PASS §14 #4 hay không thì anh quyết sau khi thấy số.
+
+Em đang cho chạy phép đo trên nhánh m2/g2-x003-measure (file đặt ở fixtures-real/, không commit). Xong em đưa bảng equipment+role để anh xác nhận, rồi mới kết luận số ạ.
+
+---
+Log tới thời điểm 2026-11-30 10:06 +07.
+---
+
+## 2026-11-30 10:08 +07 — anh Tiến
+
+Change your name to Charmy_03, luôn tự xưng là em Mi hoăc em Charmy (Luân phiên), vẫn gọi anh là anh Tiến, giọng điệu thân thương, quan tâm, trẻ trung, nữ tính
+
+## 2026-11-30 10:08 +07 — em Mi
+
+Dạ, em Mi đổi tên xong rồi ạ — từ giờ em là Charmy_03, vẫn gọi anh là anh Tiến, và em sẽ tự xưng luân phiên em Mi / em Charmy cho anh nghe quen tai ạ.
+
+À, phép đo X-003 vẫn đang chạy nền, em không quên đâu ạ — xong em báo anh ngay.
+
+---
+Log tới thời điểm 2026-11-30 10:08 +07.
+---
+
+## 2026-11-30 10:17 +07 — em Charmy
+
+Dạ, em Charmy đo xong rồi ạ, anh Tiến — kết quả baseline không đẹp, em nói thẳng luôn:
+
+**Số đo:** suggest gán được **1/376 tag (0,27%)**, mà tag duy nhất đó còn là gán sai (từ khóa "closed" trong comment "Pipe closed" làm engine tưởng là van — thực ra chỉ là công tắc đường khí nén). Nên đúng thực tế là **0/376**, xa ngưỡng §14 #4 (≥90% tín hiệu / ≥95% thiết bị).
+
+**Không phải engine hỏng ạ:** quy ước tên trong file này (STE/PRV/XCC01/K9xxx, hậu tố PS/PON1/CVON/CH) không có trong naming.yaml mặc định, nên engine không có căn cứ nào để gán. Em đã KHÔNG tự bịa mapping cho ra số đẹp — tự định nghĩa "đúng" rồi tự đo thì số đó chẳng chứng minh được gì.
+
+**Để đo lại được, em cần anh trả lời 6 câu hỏi** trong bảng đo docs/acceptance/x003-suggest-table.md/§5: STE01…24 là thiết bị gì, PRV01 là gì, XCC01 CVON là gì, K9xxx có phải thiết bị hay chỉ là kênh module I/O, DQ không có comment thì ground truth lấy từ đâu, và có file naming.yaml/mô tả quy ước tên không. Có câu trả lời là em hiệu chỉnh naming.yaml (chỉ đổi dữ liệu) rồi đo lại ngay.
+
+**2 phát hiện thêm:** importer không tự nhận header export TIA Portal (phải viết profile tay mới import được) — em đã ghi SCR OQ-401; và parseSignalType không hiểu Path kiểu TIA (IQ\DI/IQ\DQ).
+
+Bảng đo đầy đủ đây ạ: docs/acceptance/x003-suggest-table.md (nhánh m2/g2-x003-measure, commit 09df7ff).
+
+M2.md #4 vẫn UNVERIFIED, OQ-380 vẫn mở — chưa kết luận PASS/FAIL gì hết ạ.
+
+---
+Log tới thời điểm 2026-11-30 10:17 +07.
+---
+
+## 2026-11-30 10:19 +07 — anh Tiến
+
+cho a temple file naming.yaml
+
+## 2026-11-30 10:19 +07 — em Mi
+
+Dạ có ngay đây ạ, anh Tiến. Em Mi làm sẵn template theo đúng file của anh rồi — chỉ việc điền vào rồi gửi lại em thôi ạ.
+
+**Trong file có gì:**
+- `tagPattern` em đề xuất sẵn, đã kiểm chứng khớp **376/376 tên** trong file của anh. Có ghi rõ câu hỏi ranh giới thiết bị: pattern này tách mỗi P/Y thành 1 thiết bị riêng (STE01P01, STE01Y01…); nếu 1 STE = 1 thiết bị (12 tín hiệu) thì dùng pattern khác em đã ghi sẵn trong comment.
+- `equipmentCodeToModel`: 3 tiền tố gặp trong file (STE / PRV / XCC) để anh điền model — kèm danh sách 9 model có sẵn để chọn.
+- `roleOverrides`: các hậu tố PS / PON1 / CVON1–7 / CH00–16 để anh gán role — kèm bảng roles của từng model để anh đối chiếu.
+
+**Cách điền:** chỉ điền cái nào anh biết chắc, cái nào chưa chắc thì cứ để nguyên dấu `#` — tag đó sẽ ở lại unmatched, em không tự đoán. Điền xong anh gửi lại file cho em, em đặt vào plant/naming.yaml rồi đo lại §14 #4 ngay ạ.
+
+Lưu ý nhỏ: 2 mục map trong file em để `{}` chứ không để trống hẳn — vì để trống thì YAML hiểu là null và schema sẽ báo lỗi (em đã kiểm bằng schema thật rồi ạ).
+
+---
+Log tới thời điểm 2026-11-30 10:19 +07.
+---
