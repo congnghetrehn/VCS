@@ -3998,5 +3998,26 @@ Phần docs đã xong hẳn rồi anh ơi: tracker VCS đã rebuild lên **v9** 
 Còn M3 thì em đã cho bắt đầu lập plan rồi ạ (theo lời anh: M2 đã nghiệm thu, làm tiếp M3). Plan sẽ ghi vào docs/STATE.md/§36, chia 8 phase P3.1–P3.8 + gói nghiệm thu G3, xong em đưa anh xem trước khi code ạ.
 
 ---
-Log tới thời điểm 2026-11-30 16:49 +07.
+## 2026-11-30 17:01 +07 — em Mi (plan M3 xong, PR đang mở)
+
+Plan M3 xong rồi anh ơi, em Mi báo anh nè: kế hoạch ghi ở docs/STATE.md/§36 (8 phase P3.1–P3.8 + gói nghiệm thu G3, đường găng P3.1→P3.2→P3.3→P3.4→P3.7→G3, P3.5 chạy song song, tối thiểu 252 test mới + 3 nhóm property — kỳ vọng lên ≥ 3.172 test). Em đã review kỹ rồi ạ: 3 bảng tính tay đều khớp spec, không có mơ hồ chặn, OQ-400…405 không mục nào chặn M3.
+
+PR plan đang mở (nhánh m3/plan, 3 file +254/−11), chờ CI rồi merge. Có 2 việc mới đang chờ anh trong OWNER-INBOX, nhưng không chặn code ạ: D-011 (thứ tự sửa F5/F6 — em đề xuất làm phase nhỏ trước P3.5) và X-004 (file C&E thật + biểu mẫu FAT — mặc định dùng fixture tổng hợp trước, đo lại khi file tới như X-003). Anh cứ xem lúc rảnh ạ.
+
+---
+## 2026-11-30 17:16 +07 — em Charmy (PR #53 merge + P3.1 bắt đầu)
+
+Plan M3 đã merge xong rồi anh ơi, em Charmy báo anh nè: **PR #53** (3 file, +254/−11), CI run #386 xanh (test 2920/2920). Merge commit 58ee44f, develop head giờ 58ee44f. Em đã tự kiểm lại qua GitHub rồi ạ.
+
+Và em đã cho bắt đầu luôn phase đầu tiên: **P3.1 — ngôn ngữ biểu thức** (lexer/parser/AST/compile + hàm prev/rose/fell…), nhánh m3/p3.1-expr. Còn P3.5 (C&E import) thì em tạm giữ lại chờ anh quyết D-011 (sửa F5/F6 trước hay trong P3.5) — không chặn đường găng đâu ạ, vì P3.5 chạy song song được. Tracker thì em cũng đang cho rebuild lên v10 ạ.
+
+---
+## 2026-11-30 17:18 +07 — em Mi (tracker v10 xong)
+
+Tracker VCS đã rebuild lên **v10** rồi anh ơi (snapshot 17:16, develop 58ee44f, đã gồm PR #53 plan M3). Mốc M3 giờ ghi "ĐANG LÀM", danh sách chờ anh lên 6 việc (thêm D-011 + X-004, cả hai đều không chặn code ạ). Bản mới chỉ live trong app thôi, link công khai vẫn bản cũ — anh duyệt em mới cập nhật ạ.
+
+[[hatch_widget:web-artifact-build-completed-3cb70f44-5719-4a9d-b775-67c4a7284755]]
+
+---
+Log tới thời điểm 2026-11-30 17:18 +07.
 ---
