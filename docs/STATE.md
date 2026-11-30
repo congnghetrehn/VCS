@@ -1646,15 +1646,15 @@ Lattice (chỉ các cạnh này, bắc cầu): `SInt→Int→DInt→Real→LReal
 | A21 | `Word < Word` | **lỗi SCL-T003** | — | không có thứ tự trên bit-string |
 | A22 | `NOT Byte` | `Byte` | — | bitwise → `bnot` |
 | A23 | `NOT Int` | **lỗi SCL-T003** | — | |
-| docs/AMENDMENTS.md/A24 | `-Int` | `Int` | — | `neg` |
-| docs/AMENDMENTS.md/A25 | `-Byte` | **lỗi SCL-T003** | — | |
-| docs/AMENDMENTS.md/A26 | gán `DInt := Int` | OK | giá trị `Int→DInt` | widening |
-| docs/AMENDMENTS.md/A27 | gán `Int := DInt` | **lỗi SCL-T010** | — | hint `DINT_TO_INT(...)` |
-| docs/AMENDMENTS.md/A28 | gán `Real := Int` | OK | giá trị `Int→Real` | |
-| docs/AMENDMENTS.md/A29 | gán `Int := Real` | **lỗi SCL-T010** | — | hint `REAL_TO_INT(...)/TRUNC(...)` |
-| docs/AMENDMENTS.md/A30 | gán `Word := Int` | **lỗi SCL-T010** | — | chéo họ số/bit-string → T010, hint `INT_TO_WORD(...)` |
-| docs/AMENDMENTS.md/A31 | gán `Bool := Int` | **lỗi SCL-T002** | — | không liên quan, không phải thu hẹp |
-| docs/AMENDMENTS.md/A32 | gán `Int := Bool` | **lỗi SCL-T002** | — | |
+| A24 | `-Int` | `Int` | — | `neg` |
+| A25 | `-Byte` | **lỗi SCL-T003** | — | |
+| A26 | gán `DInt := Int` | OK | giá trị `Int→DInt` | widening |
+| A27 | gán `Int := DInt` | **lỗi SCL-T010** | — | hint `DINT_TO_INT(...)` |
+| A28 | gán `Real := Int` | OK | giá trị `Int→Real` | |
+| A29 | gán `Int := Real` | **lỗi SCL-T010** | — | hint `REAL_TO_INT(...)/TRUNC(...)` |
+| A30 | gán `Word := Int` | **lỗi SCL-T010** | — | chéo họ số/bit-string → T010, hint `INT_TO_WORD(...)` |
+| A31 | gán `Bool := Int` | **lỗi SCL-T002** | — | không liên quan, không phải thu hẹp |
+| A32 | gán `Int := Bool` | **lỗi SCL-T002** | — | |
 
 **Bảng tính tay B — lower: IR JSON của một FB và một FC (tính tay, golden `fb-motor.json` / `fc-scale.json`):**
 
@@ -1826,7 +1826,7 @@ Kiểm: `1500` vừa Int 16-bit (−32768..32767); init `speed := 40000` → l�
 
 | Nhóm | File | Test mới (tên + kỳ vọng) |
 |---|---|---|
-| typecheck — lattice + kết quả (~18) | `packages/vendor-siemens/src/scl/typecheck.test.ts` | Bảng A: A1–A7/A9/A11/A13–A18/A20/A22/docs/AMENDMENTS.md/A24/docs/AMENDMENTS.md/A26/docs/AMENDMENTS.md/A28 (mỗi case 1 test: kiểu kết quả + convert chèn đúng vị trí — assert qua `types` map hoặc qua lower); A8/A10/A12/A19/A21/A23/A25/A27/A29–A32 (mỗi case 1 test: đúng mã + vị trí) |
+| typecheck — lattice + kết quả (~18) | `packages/vendor-siemens/src/scl/typecheck.test.ts` | Bảng A: A1–A7/A9/A11/A13–A18/A20/A22/A24/A26/A28 (mỗi case 1 test: kiểu kết quả + convert chèn đúng vị trí — assert qua `types` map hoặc qua lower); A8/A10/A12/A19/A21/A23/A25/A27/A29–A32 (mỗi case 1 test: đúng mã + vị trí) |
 | typecheck — lỗi kiểm tra (~16) | `packages/vendor-siemens/src/scl/typecheck.test.ts` | Bảng C: C1–C16 (mỗi case 1 test: mã + line/col/endCol chính xác + severity; C14 là warning, compile vẫn thành công) |
 | typecheck — const + FOR/CASE + TEMP (~8) | `packages/vendor-siemens/src/scl/typecheck.test.ts` | Bảng D-a (fold `VAR_CONSTANT`, không fold phép tính); D-b (label trùng trong khoảng → T005; label `1+1` hợp lệ); FOR: biến vòng lặp không phải integer → T003, `by` âm hợp lệ, `from` widening về kiểu biến; TEMP: đọc sau gán thì hết warning, đọc trong nhánh IF chỉ gán một bên vẫn warning |
 | typecheck — đệ quy + system FB (~4) | `packages/vendor-siemens/src/scl/typecheck.test.ts` | C13 (trực tiếp); đệ quy gián tiếp A→B→A → SCL-S020; gọi `TON` trong VAR → SCL-U001; gọi `#sT(IN := …)` khi `sT : TON` → SCL-U001 |
@@ -6942,3 +6942,18 @@ Khớp số đo: precision harness assert `errors 18, warnings 23, IO-E001 6, IO
 **Điểm kiểm chứng mở / follow-up (ngoài phạm vi G2, không sửa):** (1) so sánh sheet-XML của XLSX sinh lại vs file commit chưa hoàn tất (CSV + expected.yaml đã byte-identical); (2) `vcs plant run --csv` bị bỏ qua im lặng ở scenario mode (chỉ smoke mode ghi CSV) — đề xuất follow-up: báo lỗi hoặc ghi CSV thật.
 
 **Việc còn lại cho parent:** parent gate độc lập trên bản sao sạch → mở PR `m2/g2-acceptance` → `develop` → chờ CI xanh → merge (merge commit, không squash, không xóa nhánh) → báo cáo chủ sản phẩm (rà M2.md + quyết docs/OWNER-INBOX.md/X-003/ký).
+
+## §35 — Nút tải template IO list trong ImportWizard + thư mục `templates/` (PLAN, 2026-11-30)
+
+**Yêu cầu (chủ sản phẩm, 2026-11-30 13:36 +07):** phần import IO list trong app có nút cho user download template; template lưu sẵn trong mã nguồn ở thư mục `templates/` mới. Nhánh `m2/import-template-download` (từ `origin/develop` 6ae8775), chạy song song với PR nhánh `m2/g2-x003-measure` — KHÔNG chạm nhánh đó, không merge trong phiên này.
+
+**Hiểu biết (đọc code thật):** web gọi server cùng origin bằng URL tương đối `/api/...`; Vite dev proxy chỉ `/api` + `/ws` → route tải phải nằm dưới `/api` (không sửa proxy). Server build tsup ra `apps/server/dist/`; `import.meta.url` ở dev là `src/` (3 cấp tới gốc repo), ở bundle là `dist/` (2 cấp) → resolve thư mục templates bằng walk-up. ImportWizard bước 1 đã có file input + hint + i18n `import.*` (vi/en + union type). Spec docs/specs/M2-plant-and-io-import-spec.md/§8 không có khái niệm template → bổ sung UI theo yêu cầu trực tiếp, KHÔNG sửa spec.
+
+**Thiết kế (chọn):** `GET /api/import/template` trong `registerImportRoutes` — stream file `templates/io-list-template.xlsx` với `Content-Type` xlsx + `Content-Disposition: attachment`, thiếu file → 404 JSON rõ ràng. Resolve bằng helper `resolveTemplatesDir()` (walk-up tối đa 8 cấp tìm `templates/io-list-template.xlsx`) + option `templatesDir` ở `CreateServerOptions` để test tiêm thư mục. Web: anchor `<a href="/api/import/template" download>` ở bước 1, gần file input, text qua i18n.
+**Đã loại:** (1) `@fastify/static` prefix `/templates/` — cần sửa Vite proxy cho dev, không set Content-Disposition; (2) nhúng xlsx vào bundle — giòn, phình bundle, đổi file mẫu phải build lại.
+
+**Việc làm:** 1. `templates/io-list-template.xlsx` = copy byte-identical từ file đã kiểm chứng (sha256 `0fef0e1c82093d9673596be779b7e7fdb3bd64c9be56c509b579b9d19715c2eb`); 2. server route + helper + option; 3. nút web + i18n vi/en; 4. test server (inject: 200 + header + bytes khớp file đĩa; 404 khi thư mục trống) + e2e (nút hiện + download trả 200); 5. commit nhỏ; 6. parent gate bản sao sạch.
+**Mơ hồ (tier A):** tên route `/api/import/template` (theo quy ước `/api/import/*` sẵn có); tên file tải về = `io-list-template.xlsx`.
+**Follow-up (không làm ở nhánh này):** hiện có 2 bản template cùng nội dung — `templates/io-list-template.xlsx` (nhánh này, bản được phục vụ) và `docs/acceptance/io-list-template.xlsx` (nhánh đo lường, PR đang mở). Sau khi PR đo lường merge: XÓA bản `docs/acceptance/`, GIỮ bản `templates/` (đổi mọi tham chiếu trong bảng đo sang `templates/`).
+
+**Kết quả (bản sao sạch `~/.cache/vcs-tpl-gate`, `git archive HEAD` + install thật):** lint exit 0; typecheck exit 0; depcheck exit 0 (196 modules, 469 deps, 0 vi phạm); test exit 0 — **2920/2920** (132 file; 2915 gốc + 5 mới); review:cheats SẠCH (318 file); build exit 0 (server dist + web dist). Test mới: `apps/server/src/import-template.test.ts` 5/5 (200 + header + bytes khớp; 404 khi thư mục trống; 404 khi templatesDir null; `resolveTemplatesDir` từ src/ và dist/). E2E mới `apps/web/e2e/import-template.spec.ts` 1/1 cục bộ (nút hiện + download `io-list-template.xlsx` + GET 200). **Bị chặn (ngoài phạm vi, SCR docs/open-questions.md/OQ-405):** chứng minh đường bundle bằng server thật không làm được — bundle server crash lúc khởi động do exceljs dynamic require `crypto` (CÓ SẴN trên develop, đã kiểm trên bản sao sạch `origin/develop` 6ae8775, cùng lỗi); chỉ chứng minh được bằng unit test `resolveTemplatesDir` từ độ sâu dist/ (đã có trong 5 test trên). Đường chạy chính thức (`pnpm vcs serve`, tsx source) không bị ảnh hưởng. E2E đầy đủ trên bản sao sạch: exit 0 — **27 passed + 1 skipped** (4,1 phút), gồm spec mới `import-template.spec.ts`.

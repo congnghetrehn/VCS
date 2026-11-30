@@ -40,15 +40,6 @@
 | A21 | docs/open-questions.md/OQ-309 (P2.4, docs/specs/M2-plant-and-io-import-spec.md/§5.6): làm lại vòng nóng KHÔNG được đổi interface `StepCtx` | **ĐƯỢC đổi sang slot số: `EquipmentModel.step(ctx, slots)` + brand types `RoleSlot`/`ObsSlot`/`FaultSlot`/`SourceSlot`, bảng slot dựng một lần ở init từ định nghĩa model (roles/observables/faults) + key config `sources`.** Quyết bởi chủ sản phẩm 2026-11-26 13:38 +07 (docs/OWNER-INBOX.md/D-008: "Làm A+B, hạ ngưỡng theo số đạt được"). Thiết kế + bất biến hành vi (golden/determinism/demo hash giống hệt) xem docs/STATE.md/§28. | P2.4 commit 6 |
 | A22 | docs/specs/M2-plant-and-io-import-spec.md/§12: engine-alone ≥ 5.000 bước/s (500 thiết bị, bước 10 ms) | **Ngưỡng hạ xuống ≥ 1.500 bước/s (min quan sát sau A+B 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Bằng chứng: implementer commit 9 (bundle, 2026-11-26): plant [1974, 1840, 2035, 1921, 1941] trung vị 1941; parent đo lại độc lập (bản sao sạch, cài thật, 2026-11-26): [2061, 2032, 2131, 2036, 1825] trung vị 2036, min 1825 → cùng cho 1500; TC-1 KHÔNG tái hiện (2036 ≥ 2000).** Ngưỡng vòng kín ≥ 1.000 KHÔNG đổi. Quyết bởi chủ sản phẩm 2026-11-26 15:09 +07 (chọn (a) chấp nhận 1500, làm tiếp commit 10–12). | P2.4 commit 10 |
 | A23 | docs/specs/M1-soft-plc-spec.md/§3.5: instance DB layout `VAR_IN_OUT` (tham chiếu, 4 byte nội bộ không lộ) | **IN_OUT layout theo kích thước tự nhiên của kiểu khai báo, hiện field như field thường (đọc/ghi/init được).** Bằng chứng TIA 2026-11-27 (CPU 1511-1 PN): `DB_Sub.io: Int` @4.0 (2 byte), `s` @6.0. Quyết bởi chủ sản phẩm 2026-11-27 (docs/OWNER-INBOX.md/D-009 chọn A). `resolveDb` + `dbForFb` đồng bộ; bảng P không đổi. | docs/OWNER-INBOX.md/D-009 |
-| A24 | docs/specs/M1-soft-plc-spec.md/§4.4: không nêu kiểu kết quả của toán tử trừ một ngôi | `-Int` → `Int` (`neg`) | P1.3 |
-| A25 | docs/specs/M1-soft-plc-spec.md/§4.4: không nêu trừ một ngôi trên bit-string | `-Byte` → **lỗi SCL-T003** | P1.3 |
-| A26 | docs/specs/M1-soft-plc-spec.md/§4.4: widening cho phép (`SInt→Int→DInt`, `Int/DInt→Real→LReal`) | gán `DInt := Int` OK (giá trị `Int→DInt`) | P1.3 |
-| A27 | docs/specs/M1-soft-plc-spec.md/§4.4: thu hẹp phải dùng hàm chuyển đổi tường minh (lỗi SCL-T010) | gán `Int := DInt` → **lỗi SCL-T010** (hint `DINT_TO_INT(...)`) | P1.3 |
-| A28 | docs/specs/M1-soft-plc-spec.md/§4.4: widening cho phép (`Int/DInt→Real→LReal`) | gán `Real := Int` OK (giá trị `Int→Real`) | P1.3 |
-| A29 | docs/specs/M1-soft-plc-spec.md/§4.4: thu hẹp phải dùng hàm chuyển đổi tường minh (lỗi SCL-T010) | gán `Int := Real` → **lỗi SCL-T010** (hint `REAL_TO_INT(...)/TRUNC(...)`) | P1.3 |
-| A30 | docs/specs/M1-soft-plc-spec.md/§4.4: thu hẹp + chéo họ số/bit-string | gán `Word := Int` → **lỗi SCL-T010** (hint `INT_TO_WORD(...)`) | P1.3 |
-| A31 | docs/specs/M1-soft-plc-spec.md/§4.4: không nêu gán chéo họ không liên quan | gán `Bool := Int` → **lỗi SCL-T002** (không liên quan, không phải thu hẹp) | P1.3 |
-| A32 | docs/specs/M1-soft-plc-spec.md/§4.4: không nêu gán chéo họ không liên quan | gán `Int := Bool` → **lỗi SCL-T002** | P1.3 |
 
 ## B. Điều chỉnh từ M4 §2 (áp dụng khi làm M4; một phần có thể làm trước ở **P0.8**)
 
