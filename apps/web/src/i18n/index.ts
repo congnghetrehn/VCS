@@ -54,6 +54,8 @@ export const I18N_KEYS = [
   'import.step5',
   'import.chooseFile',
   'import.fileHint',
+  'import.downloadTemplate',
+  'import.downloadTemplateHint',
   'import.sheets',
   'import.detectedSheet',
   'import.headerRow',

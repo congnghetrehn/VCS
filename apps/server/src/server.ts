@@ -39,6 +39,9 @@ export interface CreateServerOptions {
   now?: () => number;
   /** Thư mục web build (mặc định apps/web/dist); test có thể trỏ thư mục tạm. */
   webDistDir?: string;
+  /** Thư mục templates/ chứa file mẫu IO list (§35); mặc định tự tìm bằng
+   *  walk-up từ vị trí file server; test có thể trỏ thư mục tạm. */
+  templatesDir?: string;
   /** Tắt logger (test); mặc định bật pino theo VCS_LOG_LEVEL. */
   silent?: boolean;
 }
@@ -158,7 +161,7 @@ export async function createServer(
   });
   // P2.8 (OQ-382): session import trong bộ nhớ — 1 store cho đời server.
   // projectDir cho validate/diff/commit đọc baseline + ghi file (commit 4).
-  registerImportRoutes(fastify, new ImportSessionStore(), dir);
+  registerImportRoutes(fastify, new ImportSessionStore(), dir, opts?.templatesDir);
   // P2.8 (commit 5): suggest/apply/tags/models/equipment (Designer).
   registerPlantRoutes(fastify, dir);
   let url = `http://${config.host}:${String(config.port)}/`;
