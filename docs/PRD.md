@@ -39,7 +39,7 @@
 - [11. Bảo mật, sở hữu trí tuệ, pháp lý](#11-bảo-mật-sở-hữu-trí-tuệ-pháp-lý)
 - [12. UX tổng quan (màn hình chính)](#12-ux-tổng-quan-màn-hình-chính)
 - [13. Lộ trình và milestone (mỗi milestone có demo + tiêu chí nghiệm thu)](#13-lộ-trình-và-milestone-mỗi-milestone-có-demo-tiêu-chí-nghiệm-thu)
-  - [M0 — Skeleton (1–2 tuần công)](#m0-skeleton-12-tuần-công)
+  - [M0 — Skeleton (4–6 ngày công)](#m0-skeleton-46-ngày-công)
   - [M1 — Soft-PLC lõi + bit logic + timer (2–3 tuần)](#m1-soft-plc-lõi-bit-logic-timer-23-tuần)
   - [M2 — Plant Engine + thư viện thiết bị cơ bản (2–3 tuần)](#m2-plant-engine-thư-viện-thiết-bị-cơ-bản-23-tuần)
   - [M3 — Test Automation + báo cáo FAT (2–3 tuần)](#m3-test-automation-báo-cáo-fat-23-tuần)
@@ -567,7 +567,7 @@ Nguyên tắc UI: dày thông tin kiểu công cụ kỹ thuật (dense), phím 
 
 ## 13. Lộ trình và milestone (mỗi milestone có demo + tiêu chí nghiệm thu)
 
-### M0 — Skeleton (1–2 tuần công)
+### M0 — Skeleton (4–6 ngày công)
 Monorepo, CI, schemas, TagDB, SimClock, vòng lặp mô phỏng rỗng, server + web tối thiểu hiển thị tag.
 **Nghiệm thu:** `pnpm test` xanh; web hiển thị danh sách tag từ `examples/`, nút Run tăng sim clock.
 
