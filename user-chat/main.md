@@ -3930,5 +3930,45 @@ Anh trả lại trình duyệt rồi ạ, em đã giao tiếp cho task cập nh�
 Anh chọn giúp em 1 trong 2 cách nhé: cách A là đóng PR #48 rồi mở PR mới từ nhánh mới (gốc develop mới, đẩy lại 36 file, CI chạy lại rồi merge) — em làm hết qua trình duyệt, anh không cần làm gì. Cách B là giữ PR #48, anh tự force-push nhánh local fe61489 từ máy anh (em sẽ đưa anh file bundle + lệnh) — giữ được số PR #48 nhưng anh phải thao tác.
 
 ---
-Log tới thời điểm 2026-11-30 15:14 +07.
+## 2026-11-30 15:26 +07 — anh Tiến
+
+Mở PR mới thay #48 (khuyên dùng)
+
+## 2026-11-30 15:26 +07 — em Mi
+
+Dạ, em mở PR mới thay #48 đây ạ: nhánh docs/tables-cleanup-v2 gốc develop mới (ddc4bae), đẩy lại 36 file (đã kiểm sha256 khớp bản local fe61489 — có 3 bản sao cũ trong thư mục staging, em đã xóa trước khi đẩy), PR body đã sửa (bỏ phần A24–A32, 12 commit, +3308/−2730), rồi đóng #48, chờ CI xanh mới merge. Em báo anh khi merge xong ạ.
+
+---
+## 2026-11-30 15:29 +07 — anh Tiến
+
+tiếp tục kết quả test DB_Probe:
+1. anh chụp lại kết quả test, lúc trước FB_SubD a ko tắt Optimized block access phần address bỏ qua ko tính phần này.
+2. DB_Probe dài 84 byte
+(ảnh: workspace/user/media_library/image/image-c65658e7.png)
+
+## 2026-11-30 15:29 +07 — em Mi
+
+Anh ơi, em đọc kỹ lại cả hai ảnh rồi ạ — giờ thì đủ và khớp nhau:
+
+- subD là multi-instance, 10 byte trong DB_Probe (a @52.0, q @54.0, ioD @56.0, s @60.0). Lần trước nó blank đúng như anh nói: FB_SubD lúc đó chưa tắt Optimized block access nên không hiện offset.
+- DB_Probe dài 84 byte, anh xác nhận đúng rồi ạ (c1 kết thúc ở CV @82.0 + 2).
+- Toàn bộ layout chốt lại: di 0.0, r 4.0, lr 8.0, bIn 16.0, qo 18.0, ro 20.0, ioD 24.0, ioR 28.0, b1/b2 32.0/32.1, i1 34.0, arr 36.0, u 44.0, subD 52.0, t1 62.0, c1 78.0, hết 84.
+- TON_TIME 16 byte (PT +4, ET +8, IN +12.1, Q +12.2); CTU_INT 6 byte (6 bit + PV +2, CV +4). Quy tắc section-chẵn vẫn đứng: IN hết 17 thì OUT bắt đầu 18.
+
+Và em phải nhận một chỗ em đọc sai ạ: ở ảnh đầu em ghi Q @64.0, nhưng phóng to lên thì rõ ràng là Q @64.2 — cả hai ảnh đều cho Q ở +12.2, IN ở +12.1. Vì vậy cái em nói lúc 14:46 là "OQ-400 ghi Q @16.2 là sai" — sai chính là em: tOn @4.0 + 12.2 = 16.2, nên OQ-400 ghi đúng. Em đã sửa lại ghi chép rồi ạ.
+
+So với nhà mình (88 byte): lệch ở qo (+2 do section), TON (16 thay vì 18), CTU (6 thay vì 10) — subD thì khớp nguyên (10 byte, offset trong giống hệt). Hai câu hỏi probe giờ đã có đủ đáp án, không còn gì chờ anh nữa ạ; phần cập nhật docs (OQ-400 + verify-owner-guide + STATE) em sẽ làm trên nhánh riêng sau khi PR dọn bảng merge, rồi mới tới phase sửa code layout.
+
+---
+## 2026-11-30 15:46 +07 — em Charmy (báo kết quả PR dọn bảng)
+
+PR mới đã merge xong ạ: **PR #49** (https://github.com/congnghetrehn/VCS/pull/49) — nhánh docs/tables-cleanup-v2 → develop, 36 file, +3308/−2730, không xung đột. CI run #376 xanh (test 2920/2920, e2e pass). Merge commit f2d35be, develop head giờ f2d35be. PR #48 đã đóng. Em đã tự kiểm lại qua GitHub: AMENDMENTS.md trên develop khớp sha256 bản local (hết ở A23, không có A24–A32), STATE.md khớp blob SHA. Em cũng đang làm mới tracker lên bản v8 (trong app, không chia sẻ link công khai mới).
+
+---
+## 2026-11-30 15:51 +07 — em Mi (tracker v8 xong)
+
+Tracker đã làm mới lên bản v8 ạ (snapshot 15:46, develop f2d35be): test 2.920, e2e 27 passed + 1 skipped, "Đang chờ anh" còn 4 việc (probe đã có đáp án nên không còn trong danh sách chờ), OQ-400 ghi dạng đã có đáp án. Bản v8 chỉ live trong app thôi ạ, link công khai vẫn phục vụ bản cũ v6.
+
+---
+Log tới thời điểm 2026-11-30 15:51 +07.
 ---
