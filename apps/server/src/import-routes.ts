@@ -5,7 +5,7 @@
 // chỉ .xlsx/.csv, cap 20 MB (vượt → 413). KHÔNG @fastify/multipart.
 // Session không tồn tại/hết hạn → 410 + hướng dẫn tải lại file.
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -49,6 +49,11 @@ import {
   type ValidateResult,
 } from '@vcs/importers';
 import { ImportSessionStore, type ImportSession } from './import-session.js';
+import {
+  TEMPLATE_CONTENT_TYPE,
+  TEMPLATE_FILENAME,
+  findTemplatesDir,
+} from './templates.js';
 
 /** Cap dung lượng file upload (OQ-383). */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -82,7 +87,46 @@ export function registerImportRoutes(
   fastify: FastifyInstance,
   store: ImportSessionStore,
   projectDir: string,
+  /**
+   * Thư mục `templates/` chứa file mẫu. undefined = tự tìm bằng walk-up
+   * từ vị trí file server (§35: dev src/ 3 cấp, bundle dist/ 2 cấp tới
+   * gốc repo); null = không có template (route trả 404); string = dùng
+   * thẳng thư mục đó (test tiêm thư mục tạm).
+   */
+  templatesDir?: string | null,
 ): void {
+  // Tải template IO list chuẩn (§35): file mẫu sống ở `templates/` gốc
+  // repo; anchor ở ImportWizard bước 1 trỏ thẳng tới đây (không cần
+  // session). Thiếu file → 404 JSON rõ ràng, không crash server.
+  fastify.get('/api/import/template', async (_req, reply) => {
+    const dir = templatesDir === undefined ? findTemplatesDir() : templatesDir;
+    const file = dir === null ? null : join(dir, TEMPLATE_FILENAME);
+    if (file === null) {
+      return errorReply(
+        reply,
+        404,
+        'không tìm thấy template IO list trong mã nguồn (thư mục templates/)',
+      );
+    }
+    let buf: Buffer;
+    try {
+      buf = await readFile(file);
+    } catch (err) {
+      if ((err as { code?: unknown }).code === 'ENOENT') {
+        return errorReply(
+          reply,
+          404,
+          `không tìm thấy file template '${TEMPLATE_FILENAME}' trong thư mục templates/`,
+        );
+      }
+      throw err;
+    }
+    return reply
+      .header('Content-Type', TEMPLATE_CONTENT_TYPE)
+      .header('Content-Disposition', `attachment; filename="${TEMPLATE_FILENAME}"`)
+      .header('Content-Length', String(buf.length))
+      .send(buf);
+  });
   // Tạo session: upload file 1 lần, server đọc workbook, trả sheet list.
   // bodyLimit riêng 30 MB (base64 của file 20 MB ≈ 27 MB) — giới hạn
   // mặc định của Fastify là 1 MB, không đủ cho upload; cap 20 MB thật
