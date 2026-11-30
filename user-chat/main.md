@@ -3970,5 +3970,33 @@ PR mới đã merge xong ạ: **PR #49** (https://github.com/congnghetrehn/VCS/p
 Tracker đã làm mới lên bản v8 ạ (snapshot 15:46, develop f2d35be): test 2.920, e2e 27 passed + 1 skipped, "Đang chờ anh" còn 4 việc (probe đã có đáp án nên không còn trong danh sách chờ), OQ-400 ghi dạng đã có đáp án. Bản v8 chỉ live trong app thôi ạ, link công khai vẫn phục vụ bản cũ v6.
 
 ---
-Log tới thời điểm 2026-11-30 15:51 +07.
+## 2026-11-30 16:25 +07 — em Charmy (PR #50 merge + PR probe đang mở)
+
+PR dọn dẹp template đã merge xong ạ: **PR #50** — xóa `docs/acceptance/io-list-template.xlsx`, giữ bản `templates/` (3 file, +3/−3), CI run #378 xanh (test 2920/2920). Merge commit 8c29920, develop head giờ 8c29920. Em đã tự kiểm lại qua GitHub (OQ-404 đã trỏ sang `templates/`).
+
+Tiếp theo em đã mở PR cập nhật docs probe (nhánh docs/probe-oq400-update — OQ-400 + verify-owner-guide + STATE, đã rebase sạch lên develop mới, checker dẫn chứng 4.566), đang chờ CI rồi merge. Em báo anh khi xong ạ.
+
+---
+## 2026-11-30 16:37 +07 — em Charmy (PR #51 merge + PR TOC §35 đang mở)
+
+PR cập nhật docs probe đã merge xong ạ: **PR #51** (OQ-400 + verify-owner-guide + STATE, 3 file, +16/−5), CI run #381 xanh (test 2920/2920). Merge commit e8cd67b, develop head giờ e8cd67b. Em đã tự kiểm lại qua GitHub (OQ-400 có "MULTI-INSTANCE" và đính chính Q @16.2 đúng).
+
+Tiện thể em đã mở luôn PR nhỏ thêm mục §35 vào Mục lục của STATE.md (nhánh docs/toc-state-35, chỉ 1 dòng — em thử chạy script TOC trên bản sao trước thì thấy nó còn viết lại cả Mục lục của M2.md và verify-owner-guide.md về dạng ngắn, nên em chỉ thêm tay đúng dòng §35 thôi ạ). Đang chờ CI rồi merge, em báo anh khi xong ạ.
+
+---
+## 2026-11-30 16:47 +07 — em Mi (PR #52 merge + tracker v9 đang rebuild)
+
+PR thêm mục §35 vào Mục lục đã merge xong ạ: **PR #52** (1 file, +1/−0), CI run #383 xanh (test 2920/2920). Merge commit ab60975, develop head giờ ab60975. Em đã tự kiểm lại qua GitHub (blob SHA của STATE.md khớp bản local).
+
+Em cũng đang cho rebuild lại tracker VCS lên v9 (snapshot 16:47, develop ab60975, đã gồm PR #49–#52) theo lệ "mỗi lần PR merge thì rebuild". Link công khai vẫn bản cũ, em không tự chia sẻ lại đâu ạ — anh duyệt mới cập nhật.
+
+---
+## 2026-11-30 16:49 +07 — em Charmy (tracker v9 xong + M3 bắt đầu)
+
+Phần docs đã xong hẳn rồi anh ơi: tracker VCS đã rebuild lên **v9** (snapshot 16:47, develop ab60975, gồm PR #49–#52, test 2.920/2.920). Bản mới chỉ live trong app thôi ạ, link công khai vẫn bản cũ — anh duyệt em mới cập nhật link.
+
+Còn M3 thì em đã cho bắt đầu lập plan rồi ạ (theo lời anh: M2 đã nghiệm thu, làm tiếp M3). Plan sẽ ghi vào docs/STATE.md/§36, chia 8 phase P3.1–P3.8 + gói nghiệm thu G3, xong em đưa anh xem trước khi code ạ.
+
+---
+Log tới thời điểm 2026-11-30 16:49 +07.
 ---
