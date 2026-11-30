@@ -100,7 +100,7 @@ Mutant sống thuộc một trong ba loại: **(a) tương đương** (đổi m�
 Đường dẫn dùng `/`; không giả định `\n`; `os.tmpdir()` thay `/tmp`; không phụ thuộc shell; khóa file Windows (đóng handle trước khi xóa); cổng < 1024 cần quyền; phân biệt hoa/thường của hệ file.
 
 ## 11. Bằng chứng khi báo cáo
-Dán **lệnh + kết quả nguyên văn** (số test, thời gian, hash). Nêu số test **mới**, mã chẩn đoán mới, các bảng timeline đã tính tay (liên kết). Tách ĐÃ CHẠY / CHƯA CHẠY / SUY ĐOÁN (SOUL §6).
+Dán **lệnh + kết quả nguyên văn** (số test, thời gian, hash). Nêu số test **mới**, mã chẩn đoán mới, các bảng timeline đã tính tay (liên kết). Tách ĐÃ CHẠY / CHƯA CHẠY / SUY ĐOÁN (docs/agent/SOUL.md/§6).
 
 ## 12. Lỗi hay gặp
 Sửa kỳ vọng cho xanh · golden sinh từ output của code · test chỉ kiểm đường vui · biên không test · mock che hành vi · sleep thật · cổng cố định · không dọn tài nguyên · hash lẫn wall time · property test không seed · mô hình tham chiếu sao chép implementation · coverage cao nhưng assert rỗng · bỏ qua Windows.
