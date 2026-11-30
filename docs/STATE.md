@@ -166,6 +166,18 @@
   - [Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)](#kết-quả-đo-implementer-điền-ở-commit-2-số-thật-từ-cli-không-ghi-trước)
   - [Kết quả implement](#kết-quả-implement-2)
 - [§35 — Nút tải template IO list trong ImportWizard + thư mục `templates/` (PLAN, 2026-11-30)](#35-nút-tải-template-io-list-trong-importwizard-thư-mục-templates-plan-2026-11-30)
+- [§36 — M3 — Test Automation, C&E, báo cáo FAT (PLAN, 2026-11-30)](#36-m3-test-automation-ce-báo-cáo-fat-plan-2026-11-30)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-5)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-10)
+  - [Phạm vi](#phạm-vi-9)
+  - [Thiết kế](#thiết-kế-9)
+  - [Bảng tính tay](#bảng-tính-tay-5)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-8)
+  - [Test target + gate](#test-target-gate-8)
+  - [Rủi ro top-3](#rủi-ro-top-3-9)
+  - [Commit plan](#commit-plan)
+  - [File mới/sửa](#file-mớisửa-8)
+  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-2)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -213,15 +225,15 @@
 | docs/STATE.md/P2.7   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #38 `411fd05` vào `develop` 2026-11-26 22:37 +07, CI xanh) | PR #38, nhánh `m2/p2.7-auto-suggest` (đã merge) | test 2845/2845, importers 97,21%, precision (a) 175/177, (b) 50/50, (c) 300/300 | xem docs/STATE.md/§31; docs/open-questions.md/OQ-361…379 đóng, docs/open-questions.md/OQ-380 mở tier C |
 | docs/STATE.md/P2.8   | ✔ xong (gate xanh local + parent re-verify trên bản sao sạch; đã merge PR #39 `1508fc5` vào `develop` 2026-11-27 02:58 +07, CI xanh) | PR #39, nhánh `m2/p2.8-ui` (đã merge) | test 2910/2910, e2e 14/14 | xem docs/STATE.md/§32; docs/open-questions.md/OQ-382…398 đóng, docs/OWNER-INBOX.md/R-010 chờ duyệt sau |
 | G2     | ☑ xong, ĐÃ KÝ 2026-11-30 (gói nghiệm thu docs/acceptance/M2.md — 9/9 ĐẠT; docs/specs/M2-plant-and-io-import-spec.md/§14 #4 đo trên dữ liệu thật docs/OWNER-INBOX.md/X-003)                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M2                                                 |
-| docs/STATE.md/P3.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P3.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| docs/STATE.md/P3.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P3.4   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | cần docs/OWNER-INBOX.md/X-004                                                         |
-| docs/STATE.md/P3.5   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | cần docs/OWNER-INBOX.md/X-004                                                         |
-| docs/STATE.md/P3.6   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P3.7   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P3.8   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
-| G3     | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M3                                                 |
+| docs/STATE.md/P3.1   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§36                                            |
+| docs/STATE.md/P3.2   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           |                                                                   |
+| docs/STATE.md/P3.3   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§36                                            |
+| docs/STATE.md/P3.4   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | cần docs/OWNER-INBOX.md/X-004                                                         |
+| docs/STATE.md/P3.5   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | cần docs/OWNER-INBOX.md/X-004                                                         |
+| docs/STATE.md/P3.6   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§36                                            |
+| docs/STATE.md/P3.7   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§36                                            |
+| docs/STATE.md/P3.8   | ☑ plan xong (plan docs/STATE.md/§36; implement chưa — chờ triển khai)                                                                                          |                                                   |                                                                                                                                                                           |                                                                   |
+| G3     | ☑ plan xong (plan docs/STATE.md/§36; nghiệm thu chưa — chờ triển khai)                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M3                                                 |
 | docs/STATE.md/P4.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
 | docs/STATE.md/P4.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
 | docs/STATE.md/P4.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
@@ -326,7 +338,7 @@ Chỉ liệt kê **ID** (chi tiết ở `docs/OWNER-INBOX.md`; câu hỏi/ giả
 
 - Chặn tiến độ: docs/OWNER-INBOX.md/T-002, docs/OWNER-INBOX.md/T-003 (nên làm sớm, quyết định khả thi M5); docs/OWNER-INBOX.md/D-001/D-004 đã xong (docs/OWNER-INBOX.md/D-001 rule `main` đã tạo, not enforced — free plan, chấp nhận; docs/OWNER-INBOX.md/D-004 server Node); docs/OWNER-INBOX.md/D-003/D-007 đã quyết 2026-11-27 (docs/OWNER-INBOX.md/D-003 A, docs/OWNER-INBOX.md/D-007 A mkcert); docs/OWNER-INBOX.md/D-002/D-006 đã quyết A 2026-11-27; docs/OWNER-INBOX.md/D-009/D-010 đã quyết A 2026-11-27 (docs/OWNER-INBOX.md/D-009 đã merge PR #41 2026-11-27; docs/OWNER-INBOX.md/D-010 probe FB_Probe ĐÃ VỀ 2026-11-30 — quy tắc đã chốt, SCR docs/open-questions.md/OQ-400 vẫn mở chờ phase sửa code layout); docs/open-questions.md/OQ-161 đã đóng 2026-11-27 (IN_OUT lồng kích thước tự nhiên, code đúng không đổi)
 - Không còn mục chặn docs/STATE.md/P0.6 (docs/open-questions.md/OQ-062 đã quyết 2026-11-24, docs/AMENDMENTS.md/A19).
-- Không chặn (duyệt sau): docs/OWNER-INBOX.md/D-005, S-001, S-002, S-003, docs/OWNER-INBOX.md/R-001, docs/OWNER-INBOX.md/R-002; docs/open-questions.md/OQ-006, docs/open-questions.md/OQ-007, docs/open-questions.md/OQ-009, docs/open-questions.md/OQ-010, docs/open-questions.md/OQ-011, docs/open-questions.md/OQ-012, docs/open-questions.md/OQ-013, docs/open-questions.md/OQ-014, docs/open-questions.md/OQ-015, docs/open-questions.md/OQ-016, docs/open-questions.md/OQ-017, docs/open-questions.md/OQ-018, docs/open-questions.md/OQ-019, docs/open-questions.md/OQ-020, docs/open-questions.md/OQ-021, docs/open-questions.md/OQ-022, docs/open-questions.md/OQ-023, docs/open-questions.md/OQ-024, docs/open-questions.md/OQ-025, docs/open-questions.md/OQ-026, docs/open-questions.md/OQ-027, docs/open-questions.md/OQ-028, docs/open-questions.md/OQ-029, docs/open-questions.md/OQ-030, docs/open-questions.md/OQ-031, docs/open-questions.md/OQ-033, docs/open-questions.md/OQ-034, docs/open-questions.md/OQ-035, docs/open-questions.md/OQ-036, docs/open-questions.md/OQ-037, docs/open-questions.md/OQ-038, docs/open-questions.md/OQ-039, docs/open-questions.md/OQ-040, docs/open-questions.md/OQ-041, docs/open-questions.md/OQ-042, docs/open-questions.md/OQ-043, docs/open-questions.md/OQ-044, docs/open-questions.md/OQ-045, docs/open-questions.md/OQ-046, docs/open-questions.md/OQ-047, docs/open-questions.md/OQ-048, docs/open-questions.md/OQ-049, docs/open-questions.md/OQ-050, docs/open-questions.md/OQ-051, docs/open-questions.md/OQ-052, docs/open-questions.md/OQ-053, docs/open-questions.md/OQ-054, docs/open-questions.md/OQ-057, docs/open-questions.md/OQ-058, docs/open-questions.md/OQ-059, docs/open-questions.md/OQ-060, docs/open-questions.md/OQ-061, docs/open-questions.md/OQ-063, docs/open-questions.md/OQ-064, docs/open-questions.md/OQ-065, docs/open-questions.md/OQ-066, docs/open-questions.md/OQ-067, docs/open-questions.md/OQ-068, docs/open-questions.md/OQ-069, docs/open-questions.md/OQ-070, docs/open-questions.md/OQ-071, docs/open-questions.md/OQ-072, docs/open-questions.md/OQ-073 (mở, xem `docs/open-questions.md`)
+- Không chặn (duyệt sau): docs/OWNER-INBOX.md/D-005, docs/OWNER-INBOX.md/D-011, docs/OWNER-INBOX.md/X-004, docs/OWNER-INBOX.md/R-011, docs/OWNER-INBOX.md/R-012, S-001, S-002, S-003, docs/OWNER-INBOX.md/R-001, docs/OWNER-INBOX.md/R-002; docs/open-questions.md/OQ-006, docs/open-questions.md/OQ-007, docs/open-questions.md/OQ-009, docs/open-questions.md/OQ-010, docs/open-questions.md/OQ-011, docs/open-questions.md/OQ-012, docs/open-questions.md/OQ-013, docs/open-questions.md/OQ-014, docs/open-questions.md/OQ-015, docs/open-questions.md/OQ-016, docs/open-questions.md/OQ-017, docs/open-questions.md/OQ-018, docs/open-questions.md/OQ-019, docs/open-questions.md/OQ-020, docs/open-questions.md/OQ-021, docs/open-questions.md/OQ-022, docs/open-questions.md/OQ-023, docs/open-questions.md/OQ-024, docs/open-questions.md/OQ-025, docs/open-questions.md/OQ-026, docs/open-questions.md/OQ-027, docs/open-questions.md/OQ-028, docs/open-questions.md/OQ-029, docs/open-questions.md/OQ-030, docs/open-questions.md/OQ-031, docs/open-questions.md/OQ-033, docs/open-questions.md/OQ-034, docs/open-questions.md/OQ-035, docs/open-questions.md/OQ-036, docs/open-questions.md/OQ-037, docs/open-questions.md/OQ-038, docs/open-questions.md/OQ-039, docs/open-questions.md/OQ-040, docs/open-questions.md/OQ-041, docs/open-questions.md/OQ-042, docs/open-questions.md/OQ-043, docs/open-questions.md/OQ-044, docs/open-questions.md/OQ-045, docs/open-questions.md/OQ-046, docs/open-questions.md/OQ-047, docs/open-questions.md/OQ-048, docs/open-questions.md/OQ-049, docs/open-questions.md/OQ-050, docs/open-questions.md/OQ-051, docs/open-questions.md/OQ-052, docs/open-questions.md/OQ-053, docs/open-questions.md/OQ-054, docs/open-questions.md/OQ-057, docs/open-questions.md/OQ-058, docs/open-questions.md/OQ-059, docs/open-questions.md/OQ-060, docs/open-questions.md/OQ-061, docs/open-questions.md/OQ-063, docs/open-questions.md/OQ-064, docs/open-questions.md/OQ-065, docs/open-questions.md/OQ-066, docs/open-questions.md/OQ-067, docs/open-questions.md/OQ-068, docs/open-questions.md/OQ-069, docs/open-questions.md/OQ-070, docs/open-questions.md/OQ-071, docs/open-questions.md/OQ-072, docs/open-questions.md/OQ-073 (mở, xem `docs/open-questions.md`)
 
 ## 6. Dữ liệu/môi trường cần có (🔑) và tình trạng
 
@@ -6959,3 +6971,213 @@ Khớp số đo: precision harness assert `errors 18, warnings 23, IO-E001 6, IO
 **Follow-up ✅ ĐÃ XONG 2026-11-30 (nhánh `docs/dedupe-io-template`):** đã XÓA bản `docs/acceptance/io-list-template.xlsx`, GIỮ bản `templates/io-list-template.xlsx` (bản được phục vụ); các tham chiếu (docs/STATE.md, docs/open-questions.md/OQ-404) đã đổi sang `templates/`.
 
 **Kết quả (bản sao sạch `~/.cache/vcs-tpl-gate`, `git archive HEAD` + install thật):** lint exit 0; typecheck exit 0; depcheck exit 0 (196 modules, 469 deps, 0 vi phạm); test exit 0 — **2920/2920** (132 file; 2915 gốc + 5 mới); review:cheats SẠCH (318 file); build exit 0 (server dist + web dist). Test mới: `apps/server/src/import-template.test.ts` 5/5 (200 + header + bytes khớp; 404 khi thư mục trống; 404 khi templatesDir null; `resolveTemplatesDir` từ src/ và dist/). E2E mới `apps/web/e2e/import-template.spec.ts` 1/1 cục bộ (nút hiện + download `io-list-template.xlsx` + GET 200). **Bị chặn (ngoài phạm vi, SCR docs/open-questions.md/OQ-405):** chứng minh đường bundle bằng server thật không làm được — bundle server crash lúc khởi động do exceljs dynamic require `crypto` (CÓ SẴN trên develop, đã kiểm trên bản sao sạch `origin/develop` 6ae8775, cùng lỗi); chỉ chứng minh được bằng unit test `resolveTemplatesDir` từ độ sâu dist/ (đã có trong 5 test trên). Đường chạy chính thức (`pnpm vcs serve`, tsx source) không bị ảnh hưởng. E2E đầy đủ trên bản sao sạch: exit 0 — **27 passed + 1 skipped** (4,1 phút), gồm spec mới `import-template.spec.ts`.
+
+## §36 — M3 — Test Automation, C&E, báo cáo FAT (PLAN, 2026-11-30)
+
+> **Prompt (M3):** "Lập KẾ HOẠCH triển khai M3 (Test Automation, C&E, báo cáo FAT) và ghi vào docs/STATE.md, CHƯA code." (chủ sản phẩm, 2026-11-30 16:49 +07 — sau khi xử lý xong phần docs/ đang làm thì cho lên plan và làm tiếp M3, M2 đã nghiệm thu).
+>
+> **Bối cảnh:** M0/M1/M2 đã ký; M2 đã lên main (PR #46, merge `ea4dbdb`). develop head `ab60975` (sau PR #52). Test 2.920/2.920, e2e 27 passed + 1 skipped. M3 = milestone #4, các phase docs/STATE.md/P3.1–docs/STATE.md/P3.8, nghiệm thu G3. Điều kiện đầu vào của spec M3 (M1 + M2 đạt nghiệm thu) đã thỏa. `docs/acceptance/M3.md` CHƯA tồn tại (tạo ở gói nghiệm thu G3, như `docs/acceptance/M2.md` của G2).
+> **Branch:** `m3/plan` (cắt từ `origin/develop` @ `ab60975` — worktree `~/.cache/vcs-m3-plan`, KHÔNG checkout cây live). Plan này chỉ ghi kế hoạch (1 commit), không code, không mở PR.
+> **Trạng thái:** ☑ plan → ☐ implement → ☐ gate → ☐ PR → ☐ merge → ☐ ký (ký là tier C, chỉ chủ sản phẩm).
+> **Phạm vi:** 8 phase docs/STATE.md/P3.1–docs/STATE.md/P3.8 theo docs/specs/M3-test-automation-spec.md/§15 (prompt mẫu) + gói nghiệm thu G3 cuối (tương tự G2: `docs/acceptance/M3.md` + demo `crusher-sequence` docs/specs/M3-test-automation-spec.md/§12.2 + mutation check docs/specs/M3-test-automation-spec.md/§12.3).
+
+### Đọc (kiểm chứng bằng code thật, không suy đoán)
+
+- Spec M3 toàn bộ (867 dòng, v0.1 2026-11-21): docs/specs/M3-test-automation-spec.md/§1–§17. Trọng tâm: docs/specs/M3-test-automation-spec.md/§12.4 (10 tiêu chí nghiệm thu, tất cả phải đạt), docs/specs/M3-test-automation-spec.md/§12.1 (252 test tối thiểu + 3 nhóm property), docs/specs/M3-test-automation-spec.md/§12.2 (demo `crusher-sequence`: 7 motor, C&E 20 hàng), docs/specs/M3-test-automation-spec.md/§12.3 (mutation, 7 toán tử, score ≥ 90% trên ≥ 100 mutant), docs/specs/M3-test-automation-spec.md/§13 (hiệu năng), docs/specs/M3-test-automation-spec.md/§14 (mã `TS-*`/`CE-*`), docs/specs/M3-test-automation-spec.md/§15 (kế hoạch 15 ngày + 8 prompt mẫu), docs/specs/M3-test-automation-spec.md/§16 (quyết định mặc định), docs/specs/M3-test-automation-spec.md/§17 (việc của chủ sản phẩm).
+- PRD: docs/PRD.md/§9 M5 (FR-501…510 — lưu ý docs/OWNER-INBOX.md/S-001: docs/PRD.md/§9 gọi M3 là "Coding (editor)", M5 mới là Test Automation; milestone M3 = Test Automation theo docs/PRD.md/§13), docs/PRD.md/§13 M3 (2–3 tuần; nghiệm thu: demo `crusher-sequence` ≥ 6 motor, C&E 20 hàng, auto-sinh ≥ 20 test, báo cáo HTML đầy đủ, cài lỗi logic → test bắt được). Quy tắc docs/PRD.md/§13 "Không bắt đầu M(n+1) khi M(n) chưa đạt nghiệm thu" — M2 đã ký nên M3 được bắt đầu.
+- AMENDMENTS: docs/AMENDMENTS.md/A6 (hooks orchestrator đã có từ M0 — docs/STATE.md/P3.3 KHÔNG vá), docs/AMENDMENTS.md/A11 (`Pacer` ở `@vcs/kernel`, M3 chỉ tái dùng), docs/AMENDMENTS.md/A13 (`parseDuration` ở `@vcs/schemas`), docs/AMENDMENTS.md/A14 (CLI commander, mỗi lệnh 1 file `commands/*.ts`), docs/AMENDMENTS.md/B6 (tách `@vcs/expr` ở docs/STATE.md/P4.1, có thể tách sớm ở docs/STATE.md/P3.1), docs/AMENDMENTS.md/C4 (runner async — thiết kế `runStepsAsync` từ docs/STATE.md/P3.4), docs/AMENDMENTS.md/D3 (`ControllerIntrospection` đã có từ docs/STATE.md/P1.4), docs/AMENDMENTS.md/D5 (chủ sở hữu tag mặc định: DO/AO → controller, DI/AI → free tới khi plant gán), docs/AMENDMENTS.md/D8 (file sinh không sửa tay), docs/AMENDMENTS.md/E1 (định tuyến M/DB — plan-first docs/STATE.md/P3.1+docs/STATE.md/P3.3), docs/AMENDMENTS.md/E7 (`examples/crusher-sequence` là ví dụ M3, chỉ thêm không đổi cũ), docs/AMENDMENTS.md/E8 (dữ liệu thật ẩn danh).
+- Code thật (đã kiểm bằng grep/ls trên worktree @ `ab60975`):
+  - `packages/kernel/src/orchestrator.ts`: `StepHooks` (`beforeExternals`/`afterStep`, dòng 19–20), `setHooks` (138), `stepOnce` (170), `stepOnceAsync` (180), `snapshotAll` (208), `restoreAll` (230), `resetAll` (278) — TẤT CẢ ĐÃ CÓ (docs/AMENDMENTS.md/A6 đúng, docs/STATE.md/P3.3 không vá orchestrator).
+  - `packages/kernel/src/pacer.ts` đã có (docs/AMENDMENTS.md/A11); `packages/schemas/src/duration.ts:73` `parseDuration` đã có (docs/AMENDMENTS.md/A13).
+  - `packages/testing` CHƯA tồn tại (M3 tạo mới); `examples/` chỉ có `hello-tags` + `motor-interlock` (`crusher-sequence` chưa có — docs/STATE.md/P3.7 tạo); `docs/acceptance/M3.md` chưa có (G3 tạo).
+  - `ControllerIntrospection`: `packages/kernel/src/component.ts:59` (docs/AMENDMENTS.md/D3).
+  - Model đủ cho demo (docs/specs/M3-test-automation-spec.md/§12.2): `motor_dol` (fault `overload`/`failToStart`/`contactorStuck`/`notReady`/`localMode`; preset `noRunFeedback`/`feedbackStuckOn`/`overloadTrip`), `motor_vfd` (`vfdTrip`/`rampFail`/`speedDeviation`/`commLoss`/`notReady`/`localMode`), `conveyor_simple` (`beltSlip`/`pullCordTrip`/`beltBlocked`), `switch_di` (kind `level_high`/`level_low`/`zero_speed`/`pull_cord`/`limit`/`generic`, source → hysteresis), `silo_bin` (`levelPct`/`inflow`/`outflow`/`initialLevelPct`), `analog_sensor`, `valve_onoff`, `valve_ctrl` — TẤT CẢ ĐÃ CÓ, demo không cần model mới (không tier C tạo model).
+  - CLI: `apps/cli/src/commands/` có `import-io`/`plant`/`suggest`/`validate`/`run`/`serve`/`ir`/`version` — CHƯA có `test`/`ce` (docs/STATE.md/P3.4/docs/STATE.md/P3.5 thêm, mỗi lệnh 1 file theo docs/AMENDMENTS.md/A14).
+  - `FB_Motor`: `examples/motor-interlock/plc/FB_Motor.scl` (docs/STATE.md/P3.7 tái dùng cho logic interlock demo).
+  - Importers: `packages/importers/src/io-list/` có `header-detect`/`mapping`/`address`/`diff`/`commit` (docs/STATE.md/P3.5 tái dùng reader cho C&E).
+  - `docs/semantics.md`: 25 lần nhắc `UNVERIFIED` — nguồn cho mục docs/specs/M3-test-automation-spec.md/§10.3 mục 2 của báo cáo FAT.
+  - `project.language` mặc định `'vi'` (`packages/schemas/src/project.ts:65`, `packages/project/src/load.ts:46`) — báo cáo mặc định tiếng Việt (docs/specs/M3-test-automation-spec.md/§16).
+
+### Tóm tắt hiểu biết (≤ 8 dòng)
+
+1. M3 biến I/O list + C&E thành bộ test chạy tự động, tất định, có bằng chứng FAT: DSL YAML (docs/specs/M3-test-automation-spec.md/§3) + biểu thức (docs/specs/M3-test-automation-spec.md/§5) + executor (docs/specs/M3-test-automation-spec.md/§6) + C&E import (docs/specs/M3-test-automation-spec.md/§7) + bindings (docs/specs/M3-test-automation-spec.md/§8) + sinh test (docs/specs/M3-test-automation-spec.md/§9) + báo cáo HTML (docs/specs/M3-test-automation-spec.md/§10).
+2. Executor chạy trên hooks orchestrator ĐÃ CÓ (docs/AMENDMENTS.md/A6): hành động đầu bước, quan sát cuối bước; `wait until` đúng cuối T → hành động kế đầu T+dt (trễ 1 bước).
+3. C&E chỉ là ý định — chạy được nhờ bindings (hệ thống đề xuất, người duyệt, chưa bind = `UNBOUND` có lý do, không bỏ qua im lặng).
+4. Sinh test tất định (golden YAML, `--check` cho CI); mỗi cause một test + test đối chứng cho `inhibit`; negative checks mặc định `scoped`.
+5. Báo cáo FAT HTML một file tự chứa, tất định theo từng byte, có truy vết requirement/C&E/I/O → test → kết quả + biểu đồ bằng chứng SVG tự vẽ.
+6. Demo `crusher-sequence` (7 motor, C&E 20 hàng) là nghiệm thu chính; mutation score ≥ 90% trên ≥ 100 mutant là kiểm chứng chất lượng bộ test.
+7. docs/STATE.md/P3.5 (C&E import) độc lập với docs/STATE.md/P3.1–docs/STATE.md/P3.4 (chỉ dùng `importers` + `schemas`) — chạy song song được; đường găng là docs/STATE.md/P3.1→docs/STATE.md/P3.2→docs/STATE.md/P3.3→docs/STATE.md/P3.4.
+8. docs/OWNER-INBOX.md/X-004 (C&E thật + biểu mẫu FAT) KHÔNG chặn code — chỉ chặn tinh chỉnh sát thực tế + ký G3 (như docs/OWNER-INBOX.md/X-003 với docs/STATE.md/P2.7).
+
+### Phạm vi
+
+**Làm:**
+- 8 phase docs/STATE.md/P3.1–docs/STATE.md/P3.8 theo docs/specs/M3-test-automation-spec.md/§15 (prompt mẫu) + G3 (bảng dưới).
+- Mỗi phase: phạm vi (mục spec), phụ thuộc, test tối thiểu (docs/specs/M3-test-automation-spec.md/§12.1), gate.
+- `docs/acceptance/M3.md` ở G3 (theo mẫu `docs/acceptance/M1.md`/`docs/acceptance/M2.md`).
+- docs/open-questions.md/OQ-406 mới (docs/AMENDMENTS.md/E1); docs/OWNER-INBOX.md/D-011 + docs/OWNER-INBOX.md/X-004 chi tiết + docs/OWNER-INBOX.md/R-011/R-012 ở OWNER-INBOX.
+
+**Không làm (ghi lại, không chạm):**
+- FR-505 (sequence template, P1), FR-507 (coverage %, P1 — nhưng `results.json` phải chứa đủ dữ liệu để M4+ tính), FR-508 (record/replay, P1), FR-510 phần pipeline CI (chỉ làm định dạng JUnit + exit code), PDF/XLSX (P1 — HTML phải in ra PDF sạch), chạy test song song nhiều worker (thiết kế sẵn, làm sau), Chế độ B / controller ngoài (M4–M5), ghi/phát lại thao tác UI.
+- Sửa code layout docs/open-questions.md/OQ-400 (phase riêng, không thuộc M3 — xem "Ảnh hưởng docs/open-questions.md/OQ-400…405" dưới).
+- Sửa docs/open-questions.md/OQ-401/403/404/405 (SCR importer/bundle — phase riêng, xem dưới); docs/open-questions.md/OQ-402 (F5/F6) theo docs/OWNER-INBOX.md/D-011.
+- Hạ ngưỡng docs/specs/M3-test-automation-spec.md/§12.4/§13, sửa golden/ngưỡng để xanh, sửa expects để xanh.
+- Ký M3, tick docs/OWNER-INBOX.md/R-011/R-012 thay chủ sản phẩm.
+
+### Thiết kế
+
+**Bảng phase (theo docs/specs/M3-test-automation-spec.md/§15 prompt mẫu — 8 phase, không chia theo 15 ngày 1–1; ngày trong spec chỉ để ước lượng):**
+
+| Phase | Phạm vi (spec) | Phụ thuộc | Test tối thiểu (docs/specs/M3-test-automation-spec.md/§12.1) | Gate |
+|---|---|---|---|---|
+| docs/STATE.md/P3.1 | Biểu thức (docs/specs/M3-test-automation-spec.md/§5): lexer/parser/AST/compile + hàm (`prev`/`rose`/`fell`/`changed`/`since`/`eng`) + `$EQ.role`/`@EQ.obs` + lỗi vị trí + gợi ý Levenshtein | — | ≥ 50 + 1 nhóm property (`parse(print(x)) = x`) | lint/typecheck/test |
+| docs/STATE.md/P3.2 | DSL + macro (docs/specs/M3-test-automation-spec.md/§3): zod schema 2 dạng file, loader, expand macro lúc load (sâu ≤ 8), `std/macros.yaml`, JSON Schema cho Monaco; thời lượng dùng `parseDuration` (docs/AMENDMENTS.md/A13) | docs/STATE.md/P3.1 (biểu thức trong `= expr` và `expect`) | ≥ 25 (schema/loader) + ≥ 10 (macro) | lint/typecheck/test |
+| docs/STATE.md/P3.3 | Executor (docs/specs/M3-test-automation-spec.md/§4 + docs/specs/M3-test-automation-spec.md/§6): `TestHost` (định tuyến E1 — docs/open-questions.md/OQ-406), `TraceStore`, `Pacer` tái dùng kernel (docs/AMENDMENTS.md/A11), `TestExecutor` máy trạng thái docs/specs/M3-test-automation-spec.md/§6.3 + monitor `within`/`never`/`stableFor`/`ordered`/`notBefore`, isolation baseline/reset/none + checkpoint/restore | docs/STATE.md/P3.1 + docs/STATE.md/P3.2 | ≥ 30 (timeline) + ≥ 10 (isolation/checkpoint) + 2 nhóm property (`within`/`never` vs mô hình tham chiếu) | lint/typecheck/test; bảng docs/specs/M3-test-automation-spec.md/§6.5 tái tạo chính xác là cổng |
+| docs/STATE.md/P3.4 | Runner + báo cáo (docs/specs/M3-test-automation-spec.md/§3.4 + docs/specs/M3-test-automation-spec.md/§10 + docs/specs/M3-test-automation-spec.md/§11.1): `TestRunner` (select/isolation/teardown luôn chạy), `RunResult` + hash, CLI `vcs test`, `results.json` + JSON Schema, `junit.xml` (XSD), báo cáo HTML tự chứa + charts SVG + i18n + print CSS | docs/STATE.md/P3.3 | ≥ 25 (báo cáo) + ≥ 10 (CLI) | lint/typecheck/test + e2e smoke CLI; HTML bất biến byte |
+| docs/STATE.md/P3.5 | C&E import (docs/specs/M3-test-automation-spec.md/§7): reader tái dùng M2, `ce-profile.yaml`, ký hiệu/delay, header đa hàng, cause/condition, mã `CE-*`, diff/commit idempotent + `scripts/gen-ce-fixture.ts` | — (chỉ `importers` + `schemas`) | ≥ 35 | lint/typecheck/test; fixture có ground truth |
+| docs/STATE.md/P3.6 | Bindings + sinh test (docs/specs/M3-test-automation-spec.md/§8 + docs/specs/M3-test-automation-spec.md/§9): `bindings.yaml` schema + resolver + suggest, generator (9.1–9.4: negative checks, inhibit + control, `--check`), mẫu motor (9.5) | docs/STATE.md/P3.5 (model C&E); chạy test sinh cần docs/STATE.md/P3.3 | ≥ 30 (resolver) + ≥ 20 (generator) + ≥ 7 (mẫu motor, mỗi mẫu 1 golden chạy thật với `motor_dol` + `FB_Motor`) | lint/typecheck/test; golden YAML tất định |
+| docs/STATE.md/P3.7 | Demo + mutation (docs/specs/M3-test-automation-spec.md/§12.2 + docs/specs/M3-test-automation-spec.md/§12.3): demo `crusher-sequence` (SCL interlock theo `FB_Motor`, equipment, C&E 20 hàng, bindings) + `scripts/mutate-scl.ts` + chạy mutation | docs/STATE.md/P3.4 + docs/STATE.md/P3.6 | Demo: sinh ≥ 20 test C&E + inhibit/control + mẫu motor, chạy ≤ 60 s wall; mutation: ≥ 100 mutant, score ≥ 90% | gate đầy đủ + mutation report; mutant sống phân loại vào `docs/mutation-notes.md` |
+| docs/STATE.md/P3.8 | UI (docs/specs/M3-test-automation-spec.md/§11.2): Test Center, C&E view, Bindings editor, soạn YAML (Monaco + JSON Schema), Report | docs/STATE.md/P3.4 (API runner); C&E view/bindings cần docs/STATE.md/P3.5/docs/STATE.md/P3.6 | e2e luồng trọn (docs/specs/M3-test-automation-spec.md/§12.4 #9) | lint/typecheck/test + test:e2e |
+| G3 | Gói nghiệm thu (docs/specs/M3-test-automation-spec.md/§12.4): `docs/acceptance/M3.md` (10 tiêu chí) + xác minh demo + mutation + chạy 3 lần cùng `resultsHash` + ký (tier C) | Tất cả | 10/10 tiêu chí ĐẠT | gate bản sao sạch đầy đủ + CI xanh |
+
+**Thứ tự + song song:** đường găng docs/STATE.md/P3.1 → docs/STATE.md/P3.2 → docs/STATE.md/P3.3 → docs/STATE.md/P3.4 → docs/STATE.md/P3.7 → G3. docs/STATE.md/P3.5 độc lập — bắt đầu cùng lúc với docs/STATE.md/P3.1, xong trước docs/STATE.md/P3.6. docs/STATE.md/P3.6 sau docs/STATE.md/P3.5 (generator cần model C&E đầy đủ; khung bindings có thể bắt đầu khi docs/STATE.md/P3.5 xong phần model). docs/STATE.md/P3.8 sau docs/STATE.md/P3.4 (khung Test Center); phần C&E view/Bindings editor sau docs/STATE.md/P3.5/docs/STATE.md/P3.6. G3 cuối cùng. Thời lượng theo spec: 15 ngày công (2–3 tuần).
+
+**Quyết định thiết kế:**
+- **D1 — docs/STATE.md/P3.3 KHÔNG vá orchestrator:** docs/AMENDMENTS.md/A6 thắng chữ docs/specs/M3-test-automation-spec.md/§6.1 ("thay đổi nhỏ cho M2") — hooks + `snapshotAll`/`restoreAll`/`resetAll`/`stepOnce` đã có từ M0 (đã kiểm code thật, xem "Đọc"). Loại: vá orchestrator theo chữ docs/specs/M3-test-automation-spec.md/§6.1 (sai — docs/AMENDMENTS.md/A6 đã giải quyết).
+- **D2 — expr ở trong `packages/testing/src/expr` (docs/specs/M3-test-automation-spec.md/§2); KHÔNG tách `@vcs/expr` ở M3:** docs/AMENDMENTS.md/B6 tách ở docs/STATE.md/P4.1. Loại: tách sớm ở docs/STATE.md/P3.1 (thêm churn đồ thị phụ thuộc + `.dependency-cruiser.cjs`, không cần cho M3).
+- **D3 — `TestHost` định tuyến theo docs/AMENDMENTS.md/E1** (xem B1 + docs/open-questions.md/OQ-406).
+- **D4 — runner thiết kế `runStepsAsync` từ docs/STATE.md/P3.4** (docs/AMENDMENTS.md/C4) nhưng chưa cài async thật (docs/STATE.md/P5.2).
+- **D5 — mutation chạy bằng tiến trình song song** (mỗi mutant 1 process, giới hạn theo số CPU), KHÔNG dùng parallel worker của runner (docs/specs/M3-test-automation-spec.md/§1.3 ngoài phạm vi).
+
+**Ảnh hưởng docs/open-questions.md/OQ-400…405 (đánh giá từng mục — kết luận: không mục nào chặn M3):**
+- **docs/open-questions.md/OQ-400** (phase sửa code layout): ngoài M3; test M3 dùng `$EQ.role`/`@EQ.obs`, không dùng địa chỉ DB tuyệt đối → layout lệch không chặn M3; báo cáo FAT liệt kê gap này ở mục ngữ nghĩa `UNVERIFIED` (docs/specs/M3-test-automation-spec.md/§10.3 mục 2).
+- **docs/open-questions.md/OQ-401** (TIA header-detect): không ảnh hưởng — C&E import theo profile (docs/specs/M3-test-automation-spec.md/§7.2) ghim sẵn sheet/hàng/cột, không dùng header-detect; đường auto-detect không profile ngoài phạm vi M3.
+- **docs/open-questions.md/OQ-402** (F5/F6): không phụ thuộc cứng — profile ghim mapping (F5 không áp dụng); F6 xử lý bằng B10 (cùng `normalizeTagName`). Nhưng chủ sản phẩm đã quyết F5/F6 CÓ ưu tiên sửa ở phase tiếp theo (2026-11-30 13:24) → docs/OWNER-INBOX.md/D-011 hỏi thứ tự (mặc định: phase nhỏ trước docs/STATE.md/P3.5).
+- **docs/open-questions.md/OQ-403** (tie-break role): không ảnh hưởng — bindings C&E không dùng `assignRoles`.
+- **docs/open-questions.md/OQ-404** (cell comment crash): docs/STATE.md/P3.5 thừa hưởng gap (cùng reader exceljs); fixture C&E sinh bằng `scripts/gen-ce-fixture.ts` không có comment nên demo không chạm; sửa docs/open-questions.md/OQ-404 là SCR riêng, không làm trong docs/STATE.md/P3.5.
+- **docs/open-questions.md/OQ-405** (bundle crash): không ảnh hưởng — M3 chạy bằng tsx source (`pnpm vcs serve`); đường bundle đã hỏng sẵn với mọi tính năng.
+
+### Bảng tính tay
+
+**Bảng 1 — docs/specs/M3-test-automation-spec.md/§6.5 tái tính tay (`MI_overload_trip`, `stepMs = plcScanMs = 10`, `startDelayMs = 500`).** Nguồn: thứ tự bước AGENTS.md/§4 (`beforeExternals` → drain `post()` → plant → controllers → `tags.flush()` → `afterStep` → `clock.advance(dt)`) + docs/specs/M3-test-automation-spec.md/§6.3 (hệ quả có chủ ý). Tính lại từng mốc, KHÔNG sao chép bảng spec rồi đối chiếu:
+
+| t (ms) | Tính tay | Khớp bảng spec? |
+|---|---|---|
+| 0 | `beforeExternals`: `pulse` đặt `START_PB=1` (post → inbox). Pha plant: `runCmd` vẫn 0 (PLC chưa scan). Scan PLC: latch `START_PB=1`, cạnh lên → `RUN_CMD=1`. `flush` → `RUN_CMD=1` | ✓ (`START_PB=1`; PLC scan: cạnh lên → `RUN_CMD=1`) |
+| 10 | Pha plant thấy `runCmd=1` (từ `flush` cuối bước 0) → `STARTING`; đếm `startDelayMs` từ đây → `RUNNING` lúc 10+500=510 | ✓ (plant thấy `runCmd=1` → `STARTING`) |
+| 100 | `pulse` hẹn nhả lúc t=100 → `beforeExternals` đặt `START_PB=0`; PLC scan: cạnh xuống, `RUN_CMD` giữ 1 (latch bởi `FB_Motor`, không phải mức) | ✓ (`START_PB=0` (nhả)) |
+| 510 | Pha plant: đủ 500 ms → `RUNNING`, `RUN_FB=1`. `afterStep(510)`: `WAIT_COND` (`RUN_FB==true`) đúng → thoát chờ; hành động kế ở đầu bước T+dt = 520 (trễ 1 bước, docs/specs/M3-test-automation-spec.md/§6.3) | ✓ (plant `RUNNING`, `RUN_FB=1`; cuối bước 510 thoát `WAIT_COND`) |
+| 520 | `beforeExternals`: `inject overload` (lệnh kế sau `wait`), rồi `expect` cùng bước (tiếp tục trong cùng bước T, docs/specs/M3-test-automation-spec.md/§6.3) → armed tại 520. Pha plant: `TRIPPED` (`OVL_OK=0`, `RUN_FB=0`). Scan PLC cùng bước: `FAULT_LAMP=1`, `RUN_CMD=0`. `afterStep(520)`: biểu thức đúng → `pass`, `timeToMs = 520−520 = 0` | ✓ (`inject` đầu bước; PLC scan cùng bước; `expect` armed 520; cuối bước đúng → `pass`, `timeToMs = 0`) |
+
+Điểm mấu chốt chứng minh bằng tính tay: `expect` armed ở 520 **trước** pha plant/PLC của bước 520 nên mới thấy hiệu ứng của chính bước đó ở `afterStep(520)` — nếu armed muộn 1 bước thì `timeToMs` sẽ là 10, không phải 0. Golden test của executor phải tái tạo **đúng** bảng này (docs/specs/M3-test-automation-spec.md/§12.4 #2).
+
+**Bảng 2 — docs/specs/M3-test-automation-spec.md/§9.1 sinh test cho C&E hàng 8 (`PS01` áp dầu thấp, `●5`).** Tính tay từ thuật toán docs/specs/M3-test-automation-spec.md/§9.1 + bảng docs/specs/M3-test-automation-spec.md/§8.2 + mặc định docs/specs/M3-test-automation-spec.md/§16:
+- Cause: `CE-008`, tag `PS01` (`switch_di`), condition `low` → stimulus `source: { equipment: PS01, active: true }` (docs/specs/M3-test-automation-spec.md/§8.2: `switch_di` + `active` → `source active:true`; cực tính low/active lấy từ params `invert` của `switch_di`).
+- Cells: `AF01 ●5`, `CR01 ●5` → cả hai `stop`, delay 5 s.
+- Tiền điều kiện: `AF01` + `CR01` đang chạy; `CR01` cần `OP01` chạy + `OIL_OK` (permissive, docs/specs/M3-test-automation-spec.md/§12.2). Setup theo `startOrder`: `OP01` → `CR01` → `AF01` (`FN01`/`BC01`/`BC02`/`BC03` không khởi động — không nằm trong effect của hàng này).
+- Negative checks (`scoped`, docs/specs/M3-test-automation-spec.md/§9.2): `OP01` đã khởi động nhưng không nằm trong effect `STOP` → `never: $OP01.runCmd == false` từ lúc áp stimulus tới hết test.
+- Steps: `log` → arm `never` (`OP01`) → stimulus `source PS01 active:true`.
+- Expects (armed tại bước stimulus `T0`): `AF01`: `within: 5500 ms` (5000+500), `notBefore: 4500 ms` (5000−500), `assert: $AF01.runCmd == false`, message `"C&E CE-008 → E-AF01 (●5)"`; `CR01`: giống hệt với `E-CR01`.
+- Kiểm thời gian: PLC trip ở `T0+5000` (delay 5 s do TON trong chương trình SCL demo — delay nằm ở PLC, test chỉ quan sát) → biểu thức đúng tại `T0+5000 ∈ [T0+4500, T0+5500]` ✓ và không trước `T0+4500` ✓ → `pass`, `timeToMs = 5000`. Nếu PLC trip ngay `T0+0` (bỏ qua delay) → `within` đạt nhưng `notBefore` FAIL tại `T0+0` — test bắt được PLC bỏ qua delay. Nếu PLC không trip → `within` fail tại `T0+5500`.
+- Hệ quả cho docs/STATE.md/P3.7: chương trình SCL demo **phải** cài delay TON 5 s/10 s theo đúng ma trận C&E (hàng 8, 12–14, 17, 18) — delay không nằm trong test sinh.
+
+**Bảng 3 — Test tối thiểu docs/specs/M3-test-automation-spec.md/§12.1 cộng dồn + ngân sách hiệu năng docs/specs/M3-test-automation-spec.md/§13.**
+
+| Nhóm (docs/specs/M3-test-automation-spec.md/§12.1) | Số tối thiểu | Thuộc phase |
+|---|---|---|
+| Lexer/parser/biểu thức | ≥ 50 | docs/STATE.md/P3.1 |
+| Schema DSL + loader | ≥ 25 | docs/STATE.md/P3.2 |
+| Macro | ≥ 10 | docs/STATE.md/P3.2 |
+| Executor timeline | ≥ 30 | docs/STATE.md/P3.3 |
+| Isolation/baseline/checkpoint/restore/teardown | ≥ 10 | docs/STATE.md/P3.3 |
+| C&E parsing | ≥ 35 | docs/STATE.md/P3.5 |
+| Binding resolver | ≥ 30 | docs/STATE.md/P3.6 |
+| Sinh test (golden, `--check`, negative, inhibit+control) | ≥ 20 | docs/STATE.md/P3.6 |
+| Mẫu motor (golden chạy thật) | ≥ 7 | docs/STATE.md/P3.6 |
+| Báo cáo | ≥ 25 | docs/STATE.md/P3.4 |
+| CLI | ≥ 10 | docs/STATE.md/P3.4 |
+| Property-based (3 nhóm) | 3 nhóm | docs/STATE.md/P3.1 (expr) + docs/STATE.md/P3.3 (`within`/`never`) + docs/STATE.md/P3.4 (báo cáo bất biến byte) |
+| **Tổng unit tối thiểu** | **≥ 252** | Baseline 2920/2920 (132 file) → kỳ vọng ≥ 3172 sau M3 (chưa tính test mới của G3) |
+
+Ngân sách hiệu năng (docs/specs/M3-test-automation-spec.md/§13): executor ≥ 200.000 kỳ vọng-đánh-giá/giây; demo `crusher-sequence` (≥ 25 test) chạy ≤ 60 s wall ở `max`; `TraceStore` ≤ 50 MB/test, cap cứng 2 triệu sự kiện đổi giá trị/test (vượt → `TS-W030` + cắt giữa); sinh báo cáo 200 test (mỗi test 4 biểu đồ) ≤ 10 s; HTML ≤ 25 MB (cảnh báo > 15 MB); `pnpm bench` lưu `bench/results.json`, hồi quy > 20% → cảnh báo CI.
+
+### Mơ hồ (phân loại)
+
+**Tier A (tự quyết, ghi lại):** tên package `@vcs/testing` + bố cục file theo docs/specs/M3-test-automation-spec.md/§2; tên file/CLI theo docs/specs/M3-test-automation-spec.md/§11.1 (trừ B4); tên fixture demo (`examples/crusher-sequence/`, `fixtures/ce-*`); port e2e (kiểm trống bằng grep trước); thứ tự commit trong mỗi phase; wording `docs/acceptance/M3.md` (theo mẫu `docs/acceptance/M1.md`/`docs/acceptance/M2.md`); tên file golden.
+
+**Tier B (mặc định của spec/AMENDMENTS + ghi lại, không mở OQ mới trừ docs/open-questions.md/OQ-406):**
+- **B1 — Định tuyến M/DB (docs/AMENDMENTS.md/E1, docs/open-questions.md/OQ-406):** `TestHost` định tuyến I/Q → TagDB; M/DB → `ControllerIntrospection` (đọc **một lần/bước/tag được tham chiếu**, cache theo bước); `set` vào M/DB đi qua `controller.write` ở đầu bước; resolver `@vcs/expr` phân biệt tag "nhanh" (I/Q) và "chậm" (M/DB). Quyết ở docs/STATE.md/P3.1 + docs/STATE.md/P3.3 (plan-first).
+- **B2 — Không tách `@vcs/expr` ở M3** (D2): expr ở trong `packages/testing/src/expr` (docs/specs/M3-test-automation-spec.md/§2); tách ở docs/STATE.md/P4.1 theo docs/AMENDMENTS.md/B6.
+- **B3 — Runner thiết kế `runStepsAsync` từ docs/STATE.md/P3.4** (docs/AMENDMENTS.md/C4); `TS-E040` chỉ cho adapter không tất định; `capabilities.snapshot=false` → `isolation: baseline` rơi về `reset` + cảnh báo (cài ở docs/STATE.md/P5.2, thiết kế từ nay).
+- **B4 — CLI gen motor:** `--all-motors` là canonical (docs/specs/M3-test-automation-spec.md/§9.5), chấp nhận `--all` làm alias (docs/specs/M3-test-automation-spec.md/§11.1 viết `--all`). Mâu thuẫn nhỏ trong spec, không chặn.
+- **B5 — Margin analog (docs/specs/M3-test-automation-spec.md/§8.2):** "1 đơn vị nhỏ nhất" = 1 đơn vị kỹ thuật (eng unit); margin = `max(2% × span, 1 eng unit)`.
+- **B6 — Danh sách `UNVERIFIED` trong báo cáo (docs/specs/M3-test-automation-spec.md/§10.3 mục 2):** report builder đọc `docs/semantics.md` ở gốc project lúc build báo cáo, trích các mục `UNVERIFIED`; file vắng → mục ghi "không có danh sách" (không phải lỗi).
+- **B7 — Mutation song song (docs/specs/M3-test-automation-spec.md/§12.3 vs docs/specs/M3-test-automation-spec.md/§1.3):** "chạy mutant song song" = spawn tiến trình song song (mỗi mutant 1 process, giới hạn theo số CPU), cap 120 s wall/mutant, báo tổng thời gian; KHÔNG dùng parallel worker của runner (ngoài phạm vi docs/specs/M3-test-automation-spec.md/§1.3).
+- **B8 — Tập negative-check `scoped` (docs/specs/M3-test-automation-spec.md/§9.1):** setup khởi động đúng tập `STOP` + chuỗi permissive của chúng, theo `startOrder`; negative checks bao phủ các thiết bị đã khởi động khác (không nằm trong effect `STOP` của hàng).
+- **B9 — Checkpoint/restore thuộc phạm vi M3** (docs/specs/M3-test-automation-spec.md/§1.2/§3.2) dù docs/PRD.md/FR-509 là P1 — spec milestone thắng PRD (repo AGENTS.md/§1).
+- **B10 — Tra tag C&E qua cùng `normalizeTagName` của M2** (tiền tố `_` cho tag bắt đầu bằng số, docs/open-questions.md/OQ-402 F6) để `"4G1..."` khớp `"_4G1..."` trong `tags.yaml`.
+- **B11 — Ngôn ngữ báo cáo mặc định `vi`** (`project.language` mặc định `'vi'`, đã kiểm code thật); dự phòng `en` (docs/specs/M3-test-automation-spec.md/§16).
+- **B12 — docs/open-questions.md/OQ-401…405 không chặn M3** (đánh giá ở mục "Ảnh hưởng" trên); docs/open-questions.md/OQ-402 theo docs/OWNER-INBOX.md/D-011.
+
+**Tier C (chặn — xem "tier C còn mở" dưới):** TC-M1…TC-M4; ký M3; docs/OWNER-INBOX.md/D-011; docs/OWNER-INBOX.md/X-004; docs/OWNER-INBOX.md/R-011/R-012 (duyệt sau); phase sửa code docs/open-questions.md/OQ-400 (riêng); S-001/2/3 (có sẵn, không chặn M3).
+
+### Test target + gate
+
+- **Vitest mới tối thiểu: ≥ 252** (Bảng 3) + 3 nhóm property-based. Baseline 2920/2920 (132 file) → kỳ vọng ≥ 3172 sau M3 (chưa tính test mới của G3).
+- **e2e mới:** docs/STATE.md/P3.8 luồng trọn (docs/specs/M3-test-automation-spec.md/§12.4 #9: import C&E → duyệt binding → sinh test → chạy → xem ma trận/biểu đồ → build báo cáo) + hồi quy e2e cũ 27 passed + 1 skipped.
+- **Gate (theo AGENTS.md/§2 — chạy thật, dán kết quả):** bản sao sạch trên home disk (`~/.cache/vcs-m3-*`, KHÔNG `/tmp` — `/tmp` nhỏ và bị xóa giữa phiên; `TMPDIR=$HOME/.cache/tmp`; `git archive` + `pnpm install --frozen-lockfile` thật): `lint && typecheck && depcheck && test && review:cheats` (+ `docs:diagnostics --check` khi thêm mã `TS-*`/`CE-*`, `docs:equipment --check`, `build`, `test:e2e`, `bench` khi phase yêu cầu). Ghi log ra file + `echo $?` từng lệnh, KHÔNG pipe qua `tail` trong chuỗi `&&`; `pnpm` qua `npx -y pnpm@10.15.0` (exec VM không có pnpm trần). Bench docs/specs/M3-test-automation-spec.md/§13: executor ≥ 200.000 eval/s; demo ≤ 60 s wall; trace ≤ 50 MB/test.
+- **Gate G3 thêm:** demo chạy 3 lần cho cùng `resultsHash` (0 test flaky, docs/specs/M3-test-automation-spec.md/§12.4 #4); mutation ≥ 100 mutant, score ≥ 90% (sau khi loại mutant tương đương đánh dấu tay, dự kiến ≤ 10%); chương trình gốc 100% PASS.
+
+### Rủi ro top-3
+
+1. **Mutation score < 90% hoặc mutant sống khó phân loại** (tương đương vs thiếu test) → giảm: chạy mutation sớm ở docs/STATE.md/P3.7 (không để cuối G3), phân loại từng mutant sống vào `docs/mutation-notes.md`, chủ sản phẩm duyệt (docs/specs/M3-test-automation-spec.md/§17 mục 6); TC-M1.
+2. **Executor sai ngữ nghĩa thời gian 1 bước** (trễ 1 bước, biên `within`, `pulse`) → giảm: bảng tính tay làm golden TRƯỚC khi code (docs/STATE.md/P3.3), docs/specs/M3-test-automation-spec.md/§6.5 tái tạo chính xác là cổng; TC-M3.
+3. **Binding resolver đúng < 85% trên demo** (docs/specs/M3-test-automation-spec.md/§12.4 #3) → giảm: fixture C&E có ground truth (`scripts/gen-ce-fixture.ts`), đo `suggest-bindings` trước khi sinh test; `bindings.expected.yaml` ghim.
+
+### Commit plan
+
+0. `plan(m3): kế hoạch milestone M3 — Test Automation, C&E, báo cáo FAT (STATE §36)` — plan này (docs/STATE.md/§36 + docs/STATE.md/§2 hàng docs/STATE.md/P3.1–docs/STATE.md/P3.8/G3 + docs/STATE.md/§5) + docs/OWNER-INBOX.md (docs/OWNER-INBOX.md/D-011, docs/OWNER-INBOX.md/X-004 chi tiết, docs/OWNER-INBOX.md/R-011/R-012, docs/OWNER-INBOX.md/§0) + docs/open-questions.md (docs/open-questions.md/OQ-406). Chỉ docs. Gate: checker bảng/dẫn chứng (xem dưới).
+
+Mỗi phase = 1 nhánh = 1 PR vào `develop` (theo luật repo), implementer tự chia commit nhỏ trong phase, mỗi commit gate xanh; parent gate độc lập trên bản sao sạch trước PR:
+
+| Phase | Nhánh | Commit gợi ý |
+|---|---|---|
+| docs/STATE.md/P3.1 | `m3/p3.1-expr` | expr (lexer/parser/compile/functions) → test ≥ 50 + property |
+| docs/STATE.md/P3.2 | `m3/p3.2-dsl` | schema/loader → macro + `std/macros.yaml` → JSON Schema; test ≥ 35 |
+| docs/STATE.md/P3.3 | `m3/p3.3-executor` | bảng tính tay làm golden trước → host/trace/pacer → executor + monitors → isolation/checkpoint |
+| docs/STATE.md/P3.4 | `m3/p3.4-runner-report` | runner/CLI + `results.json`/JUnit → HTML/charts/i18n/print |
+| docs/STATE.md/P3.5 | `m3/p3.5-ce-import` | reader/profile → parse symbols/headers/causes → validate/diff/commit + `gen-ce-fixture.ts` |
+| docs/STATE.md/P3.6 | `m3/p3.6-bindings-generate` | bindings schema/resolver/suggest → generator → mẫu motor |
+| docs/STATE.md/P3.7 | `m3/p3.7-demo-mutation` | demo `crusher-sequence` (SCL + equipment + C&E + bindings) → `mutate-scl.ts` → chạy mutation + `docs/mutation-notes.md` |
+| docs/STATE.md/P3.8 | `m3/p3.8-ui` | Test Center → C&E view → Bindings editor → soạn YAML → Report + e2e |
+| G3 | `m3/g3-acceptance` | `docs/acceptance/M3.md` (10 tiêu chí) → xác minh + ký (tier C) |
+
+### File mới/sửa
+
+| File | Đổi gì |
+|---|---|
+| docs/STATE.md/§36 | Plan này (commit 0); mỗi phase điền "Kết quả implement" vào docs/STATE.md/§36 của mình |
+| docs/STATE.md/§2 | Hàng docs/STATE.md/P3.1–docs/STATE.md/P3.8/G3 → plan xong (commit 0) → xong khi merge từng phase |
+| docs/STATE.md/§5 | Thêm docs/OWNER-INBOX.md/X-004 + docs/OWNER-INBOX.md/D-011 vào mục chờ chủ sản phẩm (commit 0) |
+| docs/OWNER-INBOX.md | docs/OWNER-INBOX.md/D-011 + docs/OWNER-INBOX.md/X-004 chi tiết + docs/OWNER-INBOX.md/R-011/R-012 + docs/OWNER-INBOX.md/§0 (commit 0) |
+| docs/open-questions.md | docs/open-questions.md/OQ-406 (commit 0); các phase sau mở OQ khi gặp mơ hồ mới |
+| `packages/testing/` (MỚI) | `src/dsl/` (schema/load/macros/std), `src/expr/` (lexer/parser/ast/compile/functions), `src/exec/` (executor/monitors/host/trace/pace), `src/runner/` (runner/results/select), `src/report/` (html/charts/i18n/json/junit), `src/ce/` (read/profile/parse/model/validate/diff/bindings/generate/templates), `fixtures/`, `test/`, `golden/` |
+| `scripts/mutate-scl.ts` (MỚI) | Chèn lỗi vào AST SCL (docs/STATE.md/P3.7) |
+| `scripts/gen-ce-fixture.ts` (MỚI) | Sinh fixture C&E có ground truth (docs/STATE.md/P3.5) |
+| `apps/cli/src/commands/test.ts` + `ce.ts` (MỚI) | `vcs test`, `vcs ce import/suggest-bindings/generate/status`, `vcs req import`, `vcs report build` (docs/STATE.md/P3.4/docs/STATE.md/P3.5) |
+| `apps/web/` | Test Center, C&E view, Bindings editor, soạn YAML, Report (docs/STATE.md/P3.8) |
+| `examples/crusher-sequence/` (MỚI) | Demo: `vcs.project.yaml` + `plc/` (SCL interlock) + `plant/` + `io/CE_matrix.xlsx` + `tests/bindings.yaml` (docs/STATE.md/P3.7) |
+| `tests/generated/ce/` + `tests/generated/motor/` (SINH) | File sinh tự động — không sửa tay (docs/AMENDMENTS.md/D8) |
+| `docs/acceptance/M3.md` (MỚI) | Gói nghiệm thu 10 tiêu chí docs/specs/M3-test-automation-spec.md/§12.4 (G3) |
+| `docs/mutation-notes.md` (MỚI) | Phân loại mutant sống (docs/STATE.md/P3.7) |
+| `docs/semantics.md` | Ghi hệ quả docs/specs/M3-test-automation-spec.md/§6.3 (trễ 1 bước, `expect` thấy hiệu ứng cùng bước) + UNVERIFIED mới nếu có (docs/STATE.md/P3.3) |
+| `docs/diagnostics.md` (SINH) | Mã `TS-*`/`CE-*` mới đăng ký ở `DiagnosticCatalog`, sinh tự động (docs/STATE.md/P3.1–docs/STATE.md/P3.5) |
+
+### OQ mới + tier C còn mở
+
+- **docs/open-questions.md/OQ-406 mới** (tier B, plan-first): định tuyến M/DB của `TestHost` (docs/AMENDMENTS.md/E1) — mặc định E1, quyết ở docs/STATE.md/P3.1 + docs/STATE.md/P3.3.
+- **TC-M1 — mutation score < 90% trên ≥ 100 mutant (hoặc > 10% mutant tương đương):** DỪNG, chủ sản phẩm duyệt từng mutant sống (docs/specs/M3-test-automation-spec.md/§17 mục 6) — không hạ ngưỡng 90%, không đánh dấu `equivalent` bừa để đủ số.
+- **TC-M2 — demo không đạt docs/specs/M3-test-automation-spec.md/§12.4 #3** (binding suggest < 85% đúng, hoặc sinh < 20 test, hoặc chạy > 60 s wall): DỪNG, không hạ ngưỡng, không sửa expects để xanh.
+- **TC-M3 — bảng thời gian tính tay (docs/specs/M3-test-automation-spec.md/§6.5 + docs/STATE.md/P3.3) không tái tạo chính xác:** DỪNG, không sửa kỳ vọng (AGENTS.md/§6) — ghi docs/open-questions.md, chờ xác nhận.
+- **TC-M4 — gate bản sao sạch đỏ sau 3 lần sửa:** DỪNG (luật chung — tìm nguyên nhân gốc, đề xuất thu hẹp).
+- **Tier C còn mở (không chặn bắt đầu M3):** ký M3 (chỉ chủ sản phẩm, docs/STATE.md/§8 + docs/OWNER-INBOX.md/§5); docs/OWNER-INBOX.md/D-011 (thứ tự sửa docs/open-questions.md/OQ-402); docs/OWNER-INBOX.md/X-004 (C&E thật + biểu mẫu FAT — chặn tinh chỉnh + ký G3, không chặn code); docs/OWNER-INBOX.md/R-011/R-012 (duyệt sau); phase sửa code docs/open-questions.md/OQ-400 (riêng, sau M3 hoặc song song — không thuộc M3); S-001/2/3 (có sẵn, không chặn M3); docs/OWNER-INBOX.md/T-002/T-003 (M5, không chặn M3).
