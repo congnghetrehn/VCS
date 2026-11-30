@@ -11,7 +11,7 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.2)
-- **Liên quan:** M0 §4, §15.9; AMENDMENTS D6, D8; PR #9
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§4, §15.9; AMENDMENTS D6, D8; PR #9
 
 ## Bối cảnh
 Mọi lỗi người dùng (YAML sai, schema sai, tag sai, WS sai, component lỗi)
