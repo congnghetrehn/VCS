@@ -440,8 +440,10 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
 
 /** Danh mục mã M3 test (docs/specs/M3-test-automation-spec.md/§14). P3.1 đăng ký
  * 4 mã do expr phát ra; P3.2 đăng ký 5 mã do DSL/loader phát ra (E003/E004/E020/
- * E021/W010); các phase sau đăng ký thêm (E010/E011/E030/E040/F001/R001/R002/
- * W020/W030, CE-*). */
+ * E021/W010); P3.3 đăng ký 6 mã do executor/host phát ra (E010/E011/F001/R001/
+ * R002/W030); các phase sau đăng ký thêm (E030/E040, CE-*).
+ * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
+ * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'TS-E001': {
     severity: 'error',
@@ -473,6 +475,31 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Lỗi cú pháp biểu thức/YAML',
     hint: 'Sửa biểu thức/YAML tại dòng/cột đã báo (xem EBNF §5.1 và mẫu §3.1).',
   },
+  'TS-E010': {
+    severity: 'error',
+    title: '`set` vào tag do plant sở hữu',
+    hint: "Ghi từ test chỉ được vào tag virtual input (owner free). Tag do plant sở hữu: dùng `inject`/`source` để tác động thiết bị thay vì `set`.",
+  },
+  'TS-E011': {
+    severity: 'error',
+    title: '`set` vào tag do PLC sở hữu',
+    hint: "Tag do PLC sở hữu (DO/AO): dùng `force` để ghi đè từ test, hoặc sửa logic PLC.",
+  },
+  'TS-F001': {
+    severity: 'error',
+    title: '`wait until` hết thời gian',
+    hint: 'Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace).',
+  },
+  'TS-R001': {
+    severity: 'error',
+    title: 'Vượt `maxSimTimeMs`',
+    hint: 'Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout).',
+  },
+  'TS-R002': {
+    severity: 'error',
+    title: 'Vượt `maxWallTimeMs`',
+    hint: 'Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`.',
+  },
   'TS-E020': {
     severity: 'error',
     title: 'Thiếu tham số macro',
@@ -487,6 +514,11 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Thời lượng không chia hết cho stepMs',
     hint: 'Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên.',
+  },
+  'TS-W030': {
+    severity: 'warning',
+    title: 'Trace bị cắt do vượt giới hạn',
+    hint: 'Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối.',
   },
 });
 
