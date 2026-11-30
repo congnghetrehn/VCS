@@ -50,7 +50,7 @@ describe('FIELD_SYNONYMS', () => {
 describe('suggestMapping — theo tên', () => {
   it('fixture: đủ 10 field, controller là PLC (không phải Station)', async () => {
     const g = await readXlsxFile('fixtures/io-list-300.xlsx');
-    const suggestions = suggestMapping(g, 6);
+    const { suggestions, conflicts } = suggestMapping(g, 6);
     const byField = new Map(suggestions.map((s) => [s.field, s]));
     expect(byField.get('tag')?.column).toBe('Tag Name');
     expect(byField.get('description')?.column).toBe('Description');
@@ -63,6 +63,8 @@ describe('suggestMapping — theo tên', () => {
     expect(byField.get('equipment')?.column).toBe('Equipment');
     expect(byField.get('station' as never)).toBeUndefined();
     for (const s of suggestions) expect(s.confidence).toBe('high');
+    // Hồi quy F5: fixture G2 không có cột COMOS, không mâu thuẫn nội dung.
+    expect(conflicts).toEqual([]);
   });
 
   it("synonym đứng trước thắng: 'PLC' thắng 'Station' cho controller", () => {
@@ -70,7 +72,7 @@ describe('suggestMapping — theo tên', () => {
       ['Station', 'PLC', 'Tag'],
       ['CR01', 'PLC1', 'M01'],
     ]);
-    const suggestions = suggestMapping(g, 1);
+    const suggestions = suggestMapping(g, 1).suggestions;
     expect(suggestions.find((s) => s.field === 'controller')?.column).toBe('PLC');
     expect(suggestions.find((s) => s.field === 'controller')?.reason).toContain('"plc"');
   });
@@ -80,15 +82,15 @@ describe('suggestMapping — theo tên', () => {
       ['Tên thiết bị', 'Mô tả', 'Loại tín hiệu', 'Địa chỉ'],
       ['M01', 'Chạy', 'DI', 'I0.0'],
     ]);
-    const byField = new Map(suggestMapping(g, 1).map((s) => [s.field, s.column]));
+    const byField = new Map(suggestMapping(g, 1).suggestions.map((s) => [s.field, s.column]));
     expect(byField.get('tag')).toBe('Tên thiết bị');
     expect(byField.get('description')).toBe('Mô tả');
     expect(byField.get('signalType')).toBe('Loại tín hiệu');
     expect(byField.get('address')).toBe('Địa chỉ');
   });
 
-  it('headerRow ngoài lưới → []', () => {
-    expect(suggestMapping(grid([['Tag']]), 99)).toEqual([]);
+  it('headerRow ngoài lưới → không gợi ý, không conflict', () => {
+    expect(suggestMapping(grid([['Tag']]), 99)).toEqual({ suggestions: [], conflicts: [] });
   });
 });
 
@@ -102,7 +104,7 @@ describe('suggestMapping — content sniffing', () => {
       ['%I0.2', '40'],
       ['E0.3:P', '50'],
     ]);
-    const suggestions = suggestMapping(g, 1);
+    const suggestions = suggestMapping(g, 1).suggestions;
     const address = suggestions.find((s) => s.field === 'address');
     expect(address?.column).toBe('Kanal');
     expect(address?.confidence).toBe('medium');
@@ -117,7 +119,7 @@ describe('suggestMapping — content sniffing', () => {
       ['O1.0', '30'],
       ['%Q0.2', '40'],
     ]);
-    const suggestions = suggestMapping(g, 1);
+    const suggestions = suggestMapping(g, 1).suggestions;
     const address = suggestions.find((s) => s.field === 'address');
     expect(address?.column).toBe('Kanal');
     expect(address?.confidence).toBe('medium');
@@ -132,7 +134,7 @@ describe('suggestMapping — content sniffing', () => {
       ['AI', 'z'],
       ['DI', 'w'],
     ]);
-    const suggestions = suggestMapping(g, 1);
+    const suggestions = suggestMapping(g, 1).suggestions;
     expect(suggestions.find((s) => s.field === 'signalType')?.column).toBe('K1');
   });
 
@@ -144,7 +146,7 @@ describe('suggestMapping — content sniffing', () => {
       [20, 100],
       [5, 80],
     ]);
-    const byField = new Map(suggestMapping(g, 1).map((s) => [s.field, s]));
+    const byField = new Map(suggestMapping(g, 1).suggestions.map((s) => [s.field, s]));
     expect(byField.get('engMin')?.column).toBe('Lo');
     expect(byField.get('engMax')?.column).toBe('Hi');
     expect(byField.get('engMin')?.reason).toContain('không phân biệt được min/max');
@@ -153,7 +155,7 @@ describe('suggestMapping — content sniffing', () => {
   it('cột ID 1..300 (chỉ 33% trong [0,100]) → không gợi ý range (OQ-334)', () => {
     const rows: (string | number | null)[][] = [['ID']];
     for (let i = 1; i <= 300; i += 1) rows.push([i]);
-    const suggestions = suggestMapping(grid(rows), 1);
+    const suggestions = suggestMapping(grid(rows), 1).suggestions;
     expect(suggestions.find((s) => s.field === 'engMin')).toBeUndefined();
     expect(suggestions.find((s) => s.field === 'engMax')).toBeUndefined();
   });
@@ -166,21 +168,108 @@ describe('suggestMapping — content sniffing', () => {
       ['I 0.0'],
       ['%I0.1:P'],
     ]);
-    const suggestions = suggestMapping(g, 1);
+    const suggestions = suggestMapping(g, 1).suggestions;
     // 2/4 khớp (I 0.0, %I0.1:P) = 50% ≤ 70% → không gợi ý
     expect(suggestions.find((s) => s.field === 'address')).toBeUndefined();
   });
 
-  it('content sniff không đảo gợi ý theo tên', () => {
+  it('gợi ý signalType theo tên bị nội dung mâu thuẫn thì bị gỡ, sniffing điền address (OQ-402 F5)', () => {
     const g = grid([
       ['Type', 'Tag'],
       ['I0.0', 'M01'],
       ['I0.1', 'M02'],
       ['Q0.0', 'M03'],
     ]);
-    const byField = new Map(suggestMapping(g, 1).map((s) => [s.field, s.column]));
-    expect(byField.get('signalType')).toBe('Type');
-    expect(byField.get('address')).toBeUndefined();
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    const byField = new Map(suggestions.map((s) => [s.field, s]));
+    // 'Type' chứa 0/3 giá trị thuộc tập kind → gợi ý theo tên bị gỡ.
+    expect(byField.get('signalType')).toBeUndefined();
+    // Sniffing điền lại: 'Type' chứa 3/3 địa chỉ → address [medium].
+    expect(byField.get('address')?.column).toBe('Type');
+    expect(byField.get('address')?.confidence).toBe('medium');
+    expect(byField.get('address')?.reason).toContain('3/3');
+    expect(byField.get('tag')?.column).toBe('Tag');
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.field).toBe('signalType');
+    expect(conflicts[0]?.column).toBe('Type');
+    expect(conflicts[0]?.matched).toBe(0);
+    expect(conflicts[0]?.total).toBe(3);
+  });
+
+  it('gợi ý address theo tên bị mâu thuẫn thì bị gỡ, sniffing điền lại từ cột khác (OQ-402 F5)', () => {
+    const g = grid([
+      ['Address', 'Kanal'],
+      ['M01', 'I0.0'],
+      ['M02', 'I0.1'],
+      ['M03', 'Q0.0'],
+    ]);
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    const byField = new Map(suggestions.map((s) => [s.field, s]));
+    expect(byField.get('address')?.column).toBe('Kanal');
+    expect(byField.get('address')?.confidence).toBe('medium');
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.field).toBe('address');
+    expect(conflicts[0]?.column).toBe('Address');
+    expect(conflicts[0]?.matched).toBe(0);
+    expect(conflicts[0]?.total).toBe(3);
+  });
+
+  it('gợi ý tag theo tên mà cột gần như không phân biệt → bị gỡ + conflict (OQ-402 F5)', () => {
+    const rows: (string | number | null)[][] = [['Tag', 'Note']];
+    for (let i = 0; i < 100; i += 1) rows.push([i === 0 ? 'OTHER' : 'SAME', 'ghi chú chung']);
+    const { suggestions, conflicts } = suggestMapping(grid(rows), 1);
+    expect(suggestions.find((s) => s.field === 'tag')).toBeUndefined();
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.field).toBe('tag');
+    expect(conflicts[0]?.column).toBe('Tag');
+    expect(conflicts[0]?.matched).toBe(2);
+    expect(conflicts[0]?.total).toBe(100);
+  });
+
+  it("synonym COMOS: 'Signal labeling (POLCID)' → tag, 'Signal data' → signalType [high] (OQ-402 F5)", () => {
+    const g = grid([
+      ['Signal name', 'Signal type', 'Signal labeling (POLCID)', 'Signal data', 'address'],
+      ['PON1', 'Hardware', '4G1ND01STE01P01_PS', 'DI', 'I0.0'],
+      ['PON1', 'Hardware', '4G1ND01STE01P02_PS', 'DO', 'I0.1'],
+      ['PON1', 'Hardware', '4G1ND01STE01P03_PS', 'AI', 'Q0.0'],
+    ]);
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    const byField = new Map(suggestions.map((s) => [s.field, s]));
+    expect(byField.get('tag')?.column).toBe('Signal labeling (POLCID)');
+    expect(byField.get('tag')?.confidence).toBe('high');
+    expect(byField.get('signalType')?.column).toBe('Signal data');
+    expect(byField.get('signalType')?.confidence).toBe('high');
+    expect(byField.get('address')?.column).toBe('address');
+    expect(conflicts).toEqual([]);
+  });
+
+  it('sniffing tag: đúng 1 cột tag-like → điền [medium] (OQ-402 F5)', () => {
+    const g = grid([
+      ['K1', 'K2'],
+      ['M01', 10],
+      ['M02', 20],
+      ['M03', 30],
+      ['M04', 40],
+    ]);
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    const tag = suggestions.find((s) => s.field === 'tag');
+    expect(tag?.column).toBe('K1');
+    expect(tag?.confidence).toBe('medium');
+    expect(conflicts).toEqual([]);
+  });
+
+  it('sniffing tag: ≥ 2 cột tag-like → không điền + conflict (OQ-402 F5)', () => {
+    const g = grid([
+      ['A', 'B'],
+      ['M01', 'N01'],
+      ['M02', 'N02'],
+      ['M03', 'N03'],
+    ]);
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    expect(suggestions.find((s) => s.field === 'tag')).toBeUndefined();
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.field).toBe('tag');
+    expect(conflicts[0]?.column).toBeNull();
   });
 });
 
@@ -207,7 +296,7 @@ describe('fill-down theo tên cột', () => {
     const g = await readCsvFile('fixtures/io-list-300.csv');
     const guess = detectHeader(g);
     expect(guess?.headerRow).toBe(6);
-    const suggestions = suggestMapping(g, guess?.headerRow ?? 6);
+    const suggestions = suggestMapping(g, guess?.headerRow ?? 6).suggestions;
     // 10 cột nhưng chỉ 9 field: Station và PLC cùng khớp controller,
     // PLC thắng (synonym 'plc' đứng trước 'station') nên Station không
     // có gợi ý — đúng theo §4.4 (station không phải field mapping).

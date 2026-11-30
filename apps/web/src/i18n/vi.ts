@@ -107,6 +107,7 @@ export const vi: Dict = {
   'import.preview': 'Xem trước (50 dòng đầu)',
   'import.totalRows': 'Tổng số dòng dữ liệu',
   'import.mapping': 'Mapping cột',
+  'import.mappingConflicts': 'Cảnh báo mapping — tên cột khớp nhưng nội dung mâu thuẫn, kiểm tra lại:',
   'import.field': 'Field',
   'import.column': 'Cột',
   'import.unassigned': '(không gán)',

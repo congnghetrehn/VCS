@@ -107,6 +107,7 @@ export const en: Dict = {
   'import.preview': 'Preview (first 50 rows)',
   'import.totalRows': 'Total data rows',
   'import.mapping': 'Column mapping',
+  'import.mappingConflicts': 'Mapping warnings — column name matched but content contradicts it, please check:',
   'import.field': 'Field',
   'import.column': 'Column',
   'import.unassigned': '(unassigned)',

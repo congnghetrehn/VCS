@@ -15,10 +15,11 @@ import {
   type ImportProfile,
   type IoCode,
   type RuleSeverity,
+  type SrcRef,
 } from '@vcs/schemas';
 import { addressBitRange, rangesOverlap } from './address.js';
 import { normalizeImport } from './normalize.js';
-import type { DeriveColumns, NormalizeOptions, NormalizedSignal } from './normalize.js';
+import type { DeriveColumns, NormalizeOptions, NormalizedSignal, TagCleanKind } from './normalize.js';
 import type { CellValue, RawGrid } from './read-csv.js';
 import type { IoRecord } from './transform.js';
 
@@ -154,12 +155,15 @@ export function validateImport(input: {
     code: IoCode | 'PL-W010',
     row: number | null,
     message: string,
+    related?: SrcRef[],
   ): void => {
     const severity = resolveSeverity(code, profile);
     if (severity === 'ignore') return;
     const loc =
       row === null ? { file: origin.file } : { file: origin.file, line: row };
-    diagnostics.push(diag(code, severity, message, loc, catalogHint(code)));
+    const d = diag(code, severity, message, loc, catalogHint(code));
+    if (related !== undefined) d.related = related;
+    diagnostics.push(d);
   };
 
   // Lọc dòng trống (IO-I001) trước khi normalize; deriveColumns lọc
@@ -195,6 +199,10 @@ export function validateImport(input: {
   if (deriveColumns !== undefined) normalizeOpts.deriveColumns = deriveColumns;
   const signals = normalizeImport(keptRecords, normalizeOpts);
 
+  // IO-W002 gom theo loại làm sạch (F6, OQ-402): thu thập trong vòng
+  // lặp, emit 1 diagnostic/loại sau vòng lặp (line = dòng đầu,
+  // related = toàn bộ dòng) thay vì 1 diagnostic/dòng gây nhiễu.
+  const cleanedByKind = new Map<TagCleanKind, { row: number; originalTag: string; tag: string }[]>();
   for (const s of signals) {
     const row = s.row;
     if (s.tag === '') {
@@ -205,8 +213,10 @@ export function validateImport(input: {
     if (s.addressError !== null) {
       emit('IO-E010', row, s.addressError);
     }
-    if (s.cleanedTag) {
-      emit('IO-W002', row, `tag '${s.originalTag}' có ký tự không chuẩn → dùng '${s.tag}'`);
+    if (s.cleanedTag && s.cleanKind !== null) {
+      const list = cleanedByKind.get(s.cleanKind) ?? [];
+      list.push({ row, originalTag: s.originalTag, tag: s.tag });
+      cleanedByKind.set(s.cleanKind, list);
     }
     if (s.address !== null) {
       const addr = s.address;
@@ -284,6 +294,28 @@ export function validateImport(input: {
       } else if (s.engMin >= s.engMax) {
         emit('IO-W040', row, `tag '${s.tag}': engMin (${String(s.engMin)}) ≥ engMax (${String(s.engMax)})`);
       }
+    }
+  }
+
+  // IO-W002 gom theo loại làm sạch (F6): 1 diagnostic/loại. Nhóm 1
+  // dòng giữ nguyên message cũ; nhóm N > 1 nêu số lượng + ví dụ, line =
+  // dòng đầu tiên, related = toàn bộ dòng của nhóm.
+  for (const [kind, rows] of cleanedByKind) {
+    const first = rows[0] as { row: number; originalTag: string; tag: string };
+    const related: SrcRef[] = rows.map((r) => ({ file: origin.file, line: r.row, col: 1 }));
+    if (rows.length === 1) {
+      emit('IO-W002', first.row, `tag '${first.originalTag}' có ký tự không chuẩn → dùng '${first.tag}'`, related);
+    } else {
+      const reason =
+        kind === 'leading-digit'
+          ? `bắt đầu bằng số → thêm '_' ở đầu`
+          : `có ký tự không chuẩn → thay bằng '_'`;
+      emit(
+        'IO-W002',
+        first.row,
+        `${String(rows.length)} tag ${reason} (vd '${first.originalTag}' → '${first.tag}'; và ${String(rows.length - 1)} dòng khác cùng lý do)`,
+        related,
+      );
     }
   }
 

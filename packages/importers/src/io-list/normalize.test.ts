@@ -14,28 +14,37 @@ import {
 import type { IoRecord } from './transform.js';
 import type { RawGrid } from './read-csv.js';
 
-/** STATE §30 bảng 3 — normalize tên tag (§8.6). */
-const TAG_CASES: { input: string; output: string; cleaned: boolean }[] = [
-  { input: ' RUN_CMD ', output: 'RUN_CMD', cleaned: false },
-  { input: 'M01 RUN FB', output: 'M01_RUN_FB', cleaned: false },
-  { input: 'M01  RUN   FB', output: 'M01_RUN_FB', cleaned: false },
-  { input: 'RUN-CMD', output: 'RUN-CMD', cleaned: false },
-  { input: 'RUN.CMD', output: 'RUN.CMD', cleaned: false },
-  { input: 'RUN!CMD', output: 'RUN_CMD', cleaned: true },
-  { input: '1RUN_CMD', output: '_1RUN_CMD', cleaned: true },
-  { input: 'RUN@CMD#1', output: 'RUN_CMD_1', cleaned: true },
-  { input: '', output: '', cleaned: false },
-  { input: 'A'.repeat(129), output: 'A'.repeat(129), cleaned: false },
-  { input: '.FOO', output: '_.FOO', cleaned: true },
+/** STATE §30 bảng 3 — normalize tên tag (§8.6). `kind` là loại làm sạch
+ *  (F6, OQ-402): null = không làm sạch. */
+const TAG_CASES: { input: string; output: string; cleaned: boolean; kind: 'leading-digit' | 'illegal-chars' | null }[] = [
+  { input: ' RUN_CMD ', output: 'RUN_CMD', cleaned: false, kind: null },
+  { input: 'M01 RUN FB', output: 'M01_RUN_FB', cleaned: false, kind: null },
+  { input: 'M01  RUN   FB', output: 'M01_RUN_FB', cleaned: false, kind: null },
+  { input: 'RUN-CMD', output: 'RUN-CMD', cleaned: false, kind: null },
+  { input: 'RUN.CMD', output: 'RUN.CMD', cleaned: false, kind: null },
+  { input: 'RUN!CMD', output: 'RUN_CMD', cleaned: true, kind: 'illegal-chars' },
+  { input: '1RUN_CMD', output: '_1RUN_CMD', cleaned: true, kind: 'leading-digit' },
+  { input: 'RUN@CMD#1', output: 'RUN_CMD_1', cleaned: true, kind: 'illegal-chars' },
+  { input: '', output: '', cleaned: false, kind: null },
+  { input: 'A'.repeat(129), output: 'A'.repeat(129), cleaned: false, kind: null },
+  { input: '.FOO', output: '_.FOO', cleaned: true, kind: 'leading-digit' },
 ];
 
 describe('normalizeTagName — bảng 3 (STATE §30)', () => {
   it.each(TAG_CASES)('$input → $output (cleaned=$cleaned)', (c) => {
-    expect(normalizeTagName(c.input)).toEqual({ tag: c.output, cleaned: c.cleaned });
+    expect(normalizeTagName(c.input)).toEqual({ tag: c.output, cleaned: c.cleaned, cleanKind: c.kind });
   });
 
   it('đủ 11 case', () => {
     expect(TAG_CASES).toHaveLength(11);
+  });
+
+  it("tag vừa có ký tự lạ vừa bắt đầu bằng số → kind 'illegal-chars' (F6, OQ-402)", () => {
+    expect(normalizeTagName('4PUMP!1')).toEqual({
+      tag: '_4PUMP_1',
+      cleaned: true,
+      cleanKind: 'illegal-chars',
+    });
   });
 
   it('property: tên đã làm sạch (không rỗng, ≤128) luôn khớp TAG_NAME_RE', () => {

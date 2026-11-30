@@ -339,7 +339,7 @@ export function registerImportRoutes(
     if (fillDownLetters.length > 0) session.grid = applyFillDown(grid, fillDownLetters);
     const filled = session.grid as RawGrid;
 
-    const autoSuggestions: MappingSuggestion[] = suggestMapping(filled, headerRow);
+    const { suggestions: autoSuggestions, conflicts: autoConflicts } = suggestMapping(filled, headerRow);
     let mappingRecord: Partial<Record<CanonicalField, string>>;
     if (userMapping !== undefined) {
       mappingRecord = userMapping;
@@ -371,6 +371,7 @@ export function registerImportRoutes(
     return {
       mapping: mappingRecord,
       suggestions: autoSuggestions,
+      conflicts: autoConflicts,
       profile,
       records: transformed.slice(0, 50),
       totalRows: transformed.length,
@@ -401,6 +402,8 @@ export function registerImportRoutes(
 
   // "Sửa nhanh" IO-W002 (bước 4, OQ-390): chấp nhận tên đã làm sạch của
   // dòng đó trong session rồi validate lại. Chỉ IO-W002, không mã khác.
+  // F6 (OQ-402): IO-W002 gom theo loại làm sạch nên quickfix chấp nhận
+  // CẢ NHÓM chứa dòng đó (line + related), không chỉ một dòng.
   fastify.post('/api/import/session/:id/quickfix', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
@@ -421,12 +424,19 @@ export function registerImportRoutes(
     if (session.validated === undefined) {
       return errorReply(reply, 400, 'chưa validate — gọi /validate trước');
     }
-    const has = session.validated.diagnostics.some((d) => d.code === 'IO-W002' && d.line === row);
-    if (!has) {
+    const group = session.validated.diagnostics.find(
+      (d) =>
+        d.code === 'IO-W002' &&
+        (d.line === row || d.related?.some((r) => r.line === row) === true),
+    );
+    if (group === undefined) {
       return errorReply(reply, 400, `dòng ${String(row)} không có cảnh báo IO-W002`);
     }
     if (session.acceptedCleanRows === undefined) session.acceptedCleanRows = new Set<number>();
-    session.acceptedCleanRows.add(row);
+    const groupRows = [group.line, ...(group.related ?? []).map((r) => r.line)];
+    for (const r of groupRows) {
+      if (r !== undefined) session.acceptedCleanRows.add(r);
+    }
     const baseline = await loadBaseline(projectDir);
     if (!baseline.ok) {
       return reply.status(400).send({ error: baseline.error, diagnostics: baseline.diagnostics ?? [] });
@@ -513,7 +523,7 @@ export function registerImportRoutes(
     const firstDataRow = session.firstDataRow as number;
     const effectiveProfile =
       session.profile ??
-      buildProfile(grid, headerRow, firstDataRow, suggestMapping(grid, headerRow), {
+      buildProfile(grid, headerRow, firstDataRow, suggestMapping(grid, headerRow).suggestions, {
         name: session.filename.replace(/\.[^.]+$/, ''),
         file: session.filename,
       });
@@ -663,14 +673,28 @@ function runValidate(session: ImportSession, baseline: Baseline): ValidateResult
 }
 
 /** Trừ IO-W002 đã chấp nhận nhanh (OQ-390) khỏi kết quả validate +
- *  điều chỉnh stats cho khớp (warnings − N, diagnosticsByCode − N). */
+ *  điều chỉnh stats cho khớp (warnings − N, diagnosticsByCode − N).
+ *  F6 (OQ-402): diagnostic IO-W002 là 1 nhóm (line = dòng đầu,
+ *  related = toàn bộ dòng) — chỉ trừ khi TẤT CẢ dòng của nhóm đã được
+ *  chấp nhận; mỗi nhóm trừ đúng 1 warning (không trừ theo số dòng). */
 function applyQuickfixAcceptance(
   validated: ValidateResult,
   accepted: Set<number> | undefined,
 ): ValidateResult {
   if (accepted === undefined || accepted.size === 0) return validated;
-  const isAccepted = (d: Diagnostic): boolean =>
-    d.code === 'IO-W002' && d.line !== undefined && accepted.has(d.line);
+  const groupRowsOf = (d: Diagnostic): number[] => {
+    const rows: number[] = [];
+    if (d.line !== undefined) rows.push(d.line);
+    for (const r of d.related ?? []) {
+      rows.push(r.line);
+    }
+    return rows;
+  };
+  const isAccepted = (d: Diagnostic): boolean => {
+    if (d.code !== 'IO-W002') return false;
+    const rows = groupRowsOf(d);
+    return rows.length > 0 && rows.every((row) => accepted.has(row));
+  };
   const removed = validated.diagnostics.filter(isAccepted);
   if (removed.length === 0) return validated;
   const diagnostics = validated.diagnostics.filter((d) => !isAccepted(d));

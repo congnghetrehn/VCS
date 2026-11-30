@@ -134,6 +134,53 @@ describe('validateImport — từng mã (§8.7)', () => {
     expect(r2.signals[0]?.tag).toBe('PUMP_1');
   });
 
+  it('IO-W002 gom nhóm: 199 dòng cùng leading-digit → 1 diagnostic, related đủ 199 dòng (OQ-402 F6)', () => {
+    const records: IoRecord[] = [];
+    for (let i = 0; i < 199; i += 1) {
+      records.push(
+        rec({
+          tag: `4G1ND01STE01P${String(i + 1).padStart(2, '0')}_PS`,
+          address: `%I${String(i)}.0`,
+          signalType: 'DI',
+        }),
+      );
+    }
+    const r = validate(records);
+    const w = r.diagnostics.filter((d) => d.code === 'IO-W002');
+    expect(w).toHaveLength(1);
+    expect(w[0]?.line).toBe(7);
+    expect(w[0]?.message).toContain('199 tag bắt đầu bằng số');
+    expect(w[0]?.message).toContain(`'4G1ND01STE01P01_PS' → '_4G1ND01STE01P01_PS'`);
+    expect(w[0]?.message).toContain('198 dòng khác cùng lý do');
+    expect(w[0]?.related).toHaveLength(199);
+    expect(w[0]?.related?.map((x) => x.line)).toEqual(records.map((_, i) => i + 7));
+    expect(r.stats.warnings).toBe(1);
+  });
+
+  it('IO-W002 gom nhóm: 2 loại làm sạch → 2 diagnostic (OQ-402 F6)', () => {
+    const r = validate([
+      rec({ tag: '4G1A', address: '%I0.0', signalType: 'DI' }),
+      rec({ tag: '4G1B', address: '%I0.1', signalType: 'DI' }),
+      rec({ tag: 'PUMP!1', address: '%I0.2', signalType: 'DI' }),
+      rec({ tag: 'PUMP@2', address: '%I0.3', signalType: 'DI' }),
+    ]);
+    const w = r.diagnostics.filter((d) => d.code === 'IO-W002');
+    expect(w).toHaveLength(2);
+    expect(w.map((d) => d.line)).toEqual([7, 9]);
+    expect(w.find((d) => d.line === 7)?.message).toContain('2 tag bắt đầu bằng số');
+    expect(w.find((d) => d.line === 9)?.message).toContain('2 tag có ký tự không chuẩn');
+    expect(w.find((d) => d.line === 7)?.related).toHaveLength(2);
+    expect(w.find((d) => d.line === 9)?.related).toHaveLength(2);
+  });
+
+  it('IO-W002 gom nhóm: 1 dòng giữ nguyên message cũ (OQ-402 F6)', () => {
+    const r = validate([rec({ tag: 'PUMP!1', address: '%I0.0', signalType: 'DI' })]);
+    const w = r.diagnostics.filter((d) => d.code === 'IO-W002');
+    expect(w).toHaveLength(1);
+    expect(w[0]?.message).toBe(`tag 'PUMP!1' có ký tự không chuẩn → dùng 'PUMP_1'`);
+    expect(w[0]?.line).toBe(7);
+  });
+
   it('IO-W003: Word byte lẻ, DWord byte không chia hết cho 4 (kể cả DB)', () => {
     const r = validate([
       rec({ tag: 'A', address: '%IW65', signalType: 'AI', engMin: 0, engMax: 100 }),
@@ -296,7 +343,7 @@ describe('validateImport — fixture 300 tín hiệu (ground truth, đã đếm 
     const firstDataRow = header?.firstDataRow ?? 7;
     expect(headerRow).toBe(6);
     expect(firstDataRow).toBe(7);
-    const suggestions = suggestMapping(grid, headerRow);
+    const suggestions = suggestMapping(grid, headerRow).suggestions;
     const profile = buildProfile(grid, headerRow, firstDataRow, suggestions, { name: 'io-list-300' });
     const mapping: Partial<Record<CanonicalField, string>> = {};
     for (const s of suggestions) mapping[s.field] = s.column;
