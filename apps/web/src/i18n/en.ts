@@ -97,6 +97,8 @@ export const en: Dict = {
   'import.step5': '5. Diff & Commit',
   'import.chooseFile': 'Pick an I/O list file (.xlsx or .csv, max 20 MB)',
   'import.fileHint': 'The file is uploaded to the server, not parsed in the browser.',
+  'import.downloadTemplate': 'Download the IO list template (.xlsx)',
+  'import.downloadTemplateHint': 'No file with the right columns yet? Download the template, fill it in, then upload it.',
   'import.sheets': 'Sheet',
   'import.detectedSheet': 'Detected sheet',
   'import.headerRow': 'Header row',

@@ -97,6 +97,8 @@ export const vi: Dict = {
   'import.step5': '5. Diff & Commit',
   'import.chooseFile': 'Chọn file I/O list (.xlsx hoặc .csv, tối đa 20 MB)',
   'import.fileHint': 'File chỉ tải lên server, không parse ở trình duyệt.',
+  'import.downloadTemplate': 'Tải template IO list (.xlsx)',
+  'import.downloadTemplateHint': 'Chưa có file đúng cột? Tải file mẫu, điền dữ liệu rồi tải lên.',
   'import.sheets': 'Sheet',
   'import.detectedSheet': 'Sheet tự nhận',
   'import.headerRow': 'Dòng header',
