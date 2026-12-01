@@ -4427,5 +4427,12 @@ Anh Tiến ơi, em Mi ghi quyết định của anh vào docs xong rồi ạ: đ
 Em đang cho mở PR ký lên develop rồi ạ, chờ CI xanh sẽ merge, rồi em làm tiếp PR lên main theo đúng lệ cũ ạ.
 
 ---
-Log tới thời điểm 2026-12-01 21:10 +07.
+## 2026-12-01 21:30 +07 — PR ký đã merge, đang mở PR lên main
+
+Anh Tiến ơi, **PR ký M3 đã merge** rồi ạ, em Charmy xác minh qua fetch với sha256 rồi: chữ ký M3 của anh đã nằm trên develop ạ.
+
+M3 giờ đủ điều kiện lên main theo lệ cũ rồi ạ, em đang cho mở PR develop lên main rồi ạ, chờ CI xanh sẽ merge luôn ạ.
+
+---
+Log tới thời điểm 2026-12-01 21:30 +07.
 ---
