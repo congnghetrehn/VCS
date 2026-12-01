@@ -15,6 +15,8 @@
 | `CE-W004` | warning | Ô chỉ có delay, không có ký hiệu | Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop. |
 | `CE-W005` | warning | Tag của cause không có trong tags.yaml | Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận. |
 | `CE-W006` | warning | Delay vượt maxSimTimeMs | Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml. |
+| `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
+| `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
 | `IO-E002` | error | Tag trống hoặc quá dài | Đặt tên tag khác rỗng, ≤ 128 ký tự, bắt đầu bằng chữ hoặc _. |
 | `IO-E003` | error | Thiếu signalType và không suy ra được từ địa chỉ | Ghi signalType (DI/DO/AI/AO) hoặc dùng địa chỉ I/Q để suy kind. |

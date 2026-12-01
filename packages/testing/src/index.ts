@@ -4,7 +4,7 @@
 // P3.4: thêm runner (§3.4 + §11.1) + report (§10).
 // P3.5: thêm ce (§7: import C&E matrix).
 export * from './exec/index.js';
-export * from './expr/index.js';
+export * from '@vcs/expr';
 export * from './dsl/index.js';
 export * from './runner/index.js';
 export * from './report/index.js';

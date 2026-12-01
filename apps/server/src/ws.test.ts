@@ -508,24 +508,40 @@ describe('WS /ws — tag.write và timeScale', () => {
     expect(delta).toMatchObject({ type: 'tags.delta', changes: [[2, 5]] });
   });
 
-  it('ghi tên lạ/M/DB → TAG-E003 (OQ-033: chỉ free tags)', async () => {
+  it('ghi tên lạ → TAG-E003; M/DB không introspection → TAG-E002 (M4 §4.2 thay OQ-033)', async () => {
     const { wsUrl } = await startServer();
     const c = await helloClient(wsUrl);
     await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
     c.send({ type: 'tag.write', name: 'NOPE', value: true });
-    const e1 = await c.waitFor(
+    const e1 = await c.waitForNew(
       (m) => m.type === 'error' && m.code === 'TAG-E003',
       5000,
       'error TAG-E003 NOPE',
     );
     expect(e1).toMatchObject({ type: 'error', code: 'TAG-E003' });
+    // P4.1 đổi kỳ vọng theo spec mới (KHÔNG phải sửa cho xanh): M4 §4.2 —
+    // M/DB không introspection là DENIED (TAG-E002). Dùng waitForNew để
+    // không nhận nhầm lỗi TAG-E003 cũ của NOPE (waitFor khớp cả message cũ).
     c.send({ type: 'tag.write', name: 'M_FLAG', value: true });
-    const e2 = await c.waitFor(
-      (m) => m.type === 'error' && m.code === 'TAG-E003',
+    const e2 = await c.waitForNew(
+      (m) => m.type === 'error' && m.code === 'TAG-E002',
       5000,
-      'error TAG-E003 M_FLAG',
+      'error TAG-E002 M_FLAG',
     );
-    expect(e2).toMatchObject({ type: 'error', code: 'TAG-E003' });
+    expect(e2).toMatchObject({ type: 'error', code: 'TAG-E002' });
+  });
+
+  it('ghi sai kiểu → TAG-E001 đồng bộ (M4 §4.2: broker validate trước quyền)', async () => {
+    const { wsUrl } = await startServer();
+    const c = await helloClient(wsUrl);
+    await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    c.send({ type: 'tag.write', name: 'PT01', value: 'x' });
+    const e = await c.waitForNew(
+      (m) => m.type === 'error' && m.code === 'TAG-E001',
+      5000,
+      'error TAG-E001 PT01',
+    );
+    expect(e).toMatchObject({ type: 'error', code: 'TAG-E001' });
   });
 
   it('timeScale 0/âm → WS-E003, giữ 1; 2.5 và max ok (OQ-041)', async () => {

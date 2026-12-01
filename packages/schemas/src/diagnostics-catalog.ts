@@ -153,6 +153,20 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã COM (M4 §15 — P4.1 chỉ đăng ký W020/W030 dùng ở broker/service; các mã COM khác đăng ký ở phase dùng tới). */
+export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'COM-W020': {
+    severity: 'warning',
+    title: 'Có controller ngoài — timeScale bị khóa 1×',
+    hint: 'Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9.',
+  },
+  'COM-W030': {
+    severity: 'warning',
+    title: 'Ghi xếp hàng thất bại lúc thực thi',
+    hint: 'Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller.',
+  },
+});
+
 /** Danh mục mã SCL (M1 §4.4, OQ-095). */
 export const SCL_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SCL-L001': {

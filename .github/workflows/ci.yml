@@ -90,6 +90,40 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+  integration:
+    name: integration (ubuntu-latest, node 22)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
+  integration-windows:
+    name: integration (windows-latest, node 22)
+    # Cùng gating với test-windows (gói A): chỉ push develop/main, chạy
+    # tay, hoặc PR nhắm vào main — job Windows đắt (hệ số ×2).
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
+
   e2e:
     name: e2e (ubuntu, node 22)
     if: github.event_name != 'schedule'

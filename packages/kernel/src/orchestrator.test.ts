@@ -946,3 +946,91 @@ describe('Orchestrator — requiresAsync (P0.8, C1)', () => {
     expect(seen.map((c) => c.name)).toContain('SW_AUTO');
   });
 });
+
+describe('applyInbox — cấm gọi trong lúc đang chạy bước (B1, OQ-410)', () => {
+  it('component gọi applyInbox trong step → SIM-E002', () => {
+    const { sim } = makeGoldenSim();
+    const sneaky = new ScriptedComponent('sneaky', () => {
+      sim.applyInbox();
+    });
+    sim.register('gateways', sneaky);
+    expect(() => {
+      sim.stepOnce();
+    }).toThrow(/SIM-E002/);
+  });
+
+  it('sau lỗi giữa bước, cờ reset — applyInbox ngoài bước vẫn chạy được', () => {
+    const { sim, tags } = makeGoldenSim();
+    const sneaky = new ScriptedComponent('sneaky', () => {
+      sim.applyInbox();
+    });
+    sim.register('gateways', sneaky);
+    expect(() => {
+      sim.stepOnce();
+    }).toThrow(/SIM-E002/);
+    // Lệnh xếp hàng trước đó vẫn còn (drain chưa chạy tới) — applyInbox
+    // ngoài bước chạy nó ngay, không ném.
+    sim.post({
+      label: 'Y',
+      run: ({ tags: t }) => {
+        t.write('BTN_START', true, 'test');
+      },
+    });
+    expect(() => {
+      sim.applyInbox();
+    }).not.toThrow();
+    expect(tags.get(0 as TagHandle)).toBe(true);
+  });
+
+  it('lệnh gọi applyInbox đệ quy trong lúc drain của bước → SIM-E001 chứa SIM-E002', () => {
+    const { sim } = makeGoldenSim();
+    const diags: { code: string; message: string }[] = [];
+    sim.on('diagnostic', (d) => diags.push({ code: d.code, message: d.message }));
+    sim.post({
+      label: 'RE',
+      run: () => {
+        sim.applyInbox();
+      },
+    });
+    // stepOnce drain lệnh RE ở đầu bước; run() gọi applyInbox khi
+    // #stepping đang bật → SIM-E002 → drain bắt thành SIM-E001.
+    sim.stepOnce();
+    expect(diags).toHaveLength(1);
+    expect(diags[0]?.code).toBe('SIM-E001');
+    expect(diags[0]?.message).toContain('SIM-E002');
+    expect(diags[0]?.message).toContain("'RE'");
+  });
+
+  it('stepOnceAsync cũng chặn (component async gọi applyInbox → SIM-E002)', async () => {
+    const { sim } = makeGoldenSim();
+    const sneaky = new ScriptedComponent('sneaky', () => {
+      sim.applyInbox();
+    });
+    sim.register('gateways', sneaky);
+    await expect(sim.stepOnceAsync()).rejects.toThrow(/SIM-E002/);
+    // Cờ đã reset sau lỗi: bước sau chạy bình thường.
+    expect(sim.stepCount).toBe(0);
+  });
+
+  it('applyInbox trong beforeExternals ĐƯỢC PHÉP (mẫu executor: set/pulse drain ngay)', () => {
+    const { sim, tags } = makeGoldenSim();
+    sim.setHooks({
+      beforeExternals: () => {
+        sim.post({
+          label: 'BE',
+          run: ({ tags: t }) => {
+            t.write('BTN_START', true, 'test');
+          },
+        });
+        // Drain ngay như executor làm ở set/pulse: lệnh sau trong cùng pha
+        // thấy giá trị mới; không ném vì beforeExternals ngoài cửa sổ chốt.
+        sim.applyInbox();
+      },
+    });
+    expect(() => {
+      sim.stepOnce();
+    }).not.toThrow();
+    expect(tags.get(0 as TagHandle)).toBe(true);
+    expect(sim.stepCount).toBe(1);
+  });
+});

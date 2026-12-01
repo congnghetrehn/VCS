@@ -5,6 +5,16 @@ export type { SimClock } from './clock.js';
 export { TagError, SimComponentError, ProjectInvalidError } from './errors.js';
 export type { TagErrorCode } from './errors.js';
 export { TagDB, validateTagValue } from './tags.js';
+export { TagBroker } from './broker.js';
+export type {
+  BrokerChange,
+  BrokerHooks,
+  BrokerTag,
+  BrokerValue,
+  TagBrokerOptions,
+  WriteFail,
+  WriteResult,
+} from './broker.js';
 export type {
   TagHandle,
   TagSource,

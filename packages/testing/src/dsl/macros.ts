@@ -18,7 +18,7 @@
 // - `$${eq}` → `$` + giá trị (như ví dụ §3.3: `$${eq}.runFb` → `$M1.runFb`).
 
 import { diag, type Diagnostic, type SrcRef } from '@vcs/schemas';
-import { suggestClosest } from '../expr/resolver.js';
+import { suggestClosest } from '@vcs/expr';
 import type { MacroDef } from './schema.js';
 
 /** Độ sâu expand macro tối đa (M3 §3.3). */
