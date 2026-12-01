@@ -4580,5 +4580,26 @@ Anh Tiến ơi, **gate độc lập P4.3 xanh hết rồi ạ**, em Mi mừng qu
 Xanh là em merge rồi làm tiếp P4.4 ạ. Anh ngủ ngon nhé ạ.
 
 ---
-Log tới thời điểm 2026-12-02 04:40 +07.
+## 2026-12-02 05:23 +07 — PR #75 mở, CI Windows đỏ 1 test, đang sửa
+
+Anh Tiến ơi, PR #75 đã mở rồi ạ, nhưng CI Windows đỏ 1 test ạ, em Charmy báo thật với anh ạ: test mapping YAML ở `adapter.test.ts:379` ạ — trên Windows đường dẫn file bị đổi dấu `/` thành `\` nên controller bị bỏ ạ, còn Linux xanh hết ạ. Em đã cho sửa rồi ạ, sửa xong em chạy lại CI rồi mới merge ạ.
+
+Anh ngủ ngon nhé ạ, mai dậy là có kết quả ạ.
+
+---
+## 2026-12-02 05:39 +07 — Lỗi Windows đã sửa, đang chạy lại CI
+
+Anh Tiến ơi, **lỗi Windows sửa xong rồi ạ**, em Mi mừng quá ạ: đúng như em đoán ạ, do đường dẫn file bị đổi dấu `/` thành `\` trên Windows ạ, giờ đã chuẩn hóa về `/` rồi ạ. Gate bên sửa xanh hết ạ, chỉ còn 1 test chập chờn cũ (OQ-055, do máy ảo tải nặng, không liên quan sửa này) ạ.
+
+Em đang cho chạy lại CI trên bản sửa rồi ạ, xanh là merge luôn ạ. Anh ngủ ngon nhé ạ.
+
+---
+## 2026-12-02 05:51 +07 — Fix vòng 1 chưa đủ, CI Windows vẫn đỏ, đang sửa vòng 2
+
+Anh Tiến ơi, em Charmy báo thật với anh ạ: bản sửa vừa rồi chưa đủ ạ, CI Windows vẫn đỏ 2 test ạ. Lần này em tìm ra đúng gốc rồi ạ: trên Windows thật, đường dẫn còn bị gắn thêm ổ đĩa D: của máy chạy nữa ạ, không chỉ đổi dấu `/` thành `\` ạ. Em đã cho sửa vòng 2 rồi ạ, sửa xong em chạy lại CI rồi mới merge ạ.
+
+Anh ngủ ngon nhé ạ, mai dậy là có kết quả ạ.
+
+---
+Log tới thời điểm 2026-12-02 05:51 +07.
 ---
