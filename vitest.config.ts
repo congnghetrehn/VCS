@@ -1,8 +1,11 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig, defaultExclude } from 'vitest/config';
 
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    // P4.1 (M4 §13.2): test tích hợp chạy riêng bằng `pnpm test:integration`,
+    // không chạy trong `pnpm test`.
+    exclude: [...defaultExclude, 'tests/integration/**'],
     environment: 'node',
     passWithNoTests: true,
     coverage: {
@@ -22,6 +25,8 @@ export default defineConfig({
         'packages/vendor-siemens/src/**': { lines: 85 },
         // P3.1, OQ-406: package testing mới, bằng kernel/schemas.
         'packages/testing/src/**': { lines: 85 },
+        // P4.1, AMENDMENTS B6: package expr tách từ testing, bằng kernel/schemas.
+        'packages/expr/src/**': { lines: 85 },
         // P2.1, OQ-251: package plant mới, bằng kernel/schemas.
         'packages/plant/src/**': { lines: 85 },
         // P2.5, §29: package importers mới, bằng kernel/schemas.
