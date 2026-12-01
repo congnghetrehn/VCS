@@ -8,15 +8,21 @@ import { readFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { equipmentFileSchema, sortDiagnostics, tagsFileSchema, type CeProfile, type Diagnostic, type EquipmentInstance, type TagDef } from '@vcs/schemas';
+import { equipmentFileSchema, sortDiagnostics, tagsFileSchema, type Bindings, type CeProfile, type Diagnostic, type EquipmentInstance, type TagDef } from '@vcs/schemas';
 import { readCsvFile, readXlsxFile, type RawGrid } from '@vcs/importers';
 import {
+  applyAcceptedSuggestions,
   applyCeCommit,
   ceMatrixSchema,
+  compareBindingsToExpected,
   diffCeMatrices,
+  emptyBindings,
+  generateMotorTests,
+  loadBindings,
   loadCeProfile,
   parseCeMatrix,
   serializeCeMatrix,
+  suggestBindings,
   validateCeMatrix,
   type CeMatrix,
 } from './index.js';
@@ -139,4 +145,81 @@ describe('fixture C&E — ground truth', () => {
     expect(diagnostics.map(diagKey)).toEqual(expected.diagnostics);
     expect(diagnostics.filter((d) => d.severity === 'error')).toHaveLength(3);
   }, 60_000);
+});
+
+describe('fixture C&E — bindings P3.6', () => {
+  async function loadMatrix(): Promise<CeMatrix> {
+    const yaml = await readFile(join(FIXTURE_DIR, 'tests', 'ce-matrix.normalized.yaml'), 'utf8');
+    return ceMatrixSchema.parse(parseYaml(yaml)) as CeMatrix;
+  }
+
+  it('suggest-bindings --check: khớp bindings.expected.yaml 42/42 (TC-P36-2, ngưỡng 85%)', async () => {
+    const { tags, equipment } = await loadCtx();
+    const matrix = await loadMatrix();
+    const suggestions = suggestBindings(matrix, { tags, equipment, matrix });
+    const applied = applyAcceptedSuggestions(emptyBindings(), suggestions);
+    const expectedText = await readFile(join(FIXTURE_DIR, 'tests', 'bindings.expected.yaml'), 'utf8');
+    const expected = loadBindings(expectedText, { tags, equipment, matrix }, 'tests/bindings.expected.yaml');
+    expect(expected.bindings).toBeDefined();
+    expect(expected.diagnostics).toEqual([]);
+    const cmp = compareBindingsToExpected(applied.bindings, expected.bindings as Bindings);
+    expect(cmp.total).toBe(42);
+    expect(cmp.matched).toBe(42);
+    expect(cmp.percent).toBeGreaterThanOrEqual(0.85);
+    expect(cmp.mismatches).toEqual([]);
+  });
+
+  it('tests/bindings.yaml: load được, setup/startOrder/permissive theo Bảng 1', async () => {
+    const { tags, equipment } = await loadCtx();
+    const matrix = await loadMatrix();
+    const text = await readFile(join(FIXTURE_DIR, 'tests', 'bindings.yaml'), 'utf8');
+    const loaded = loadBindings(text, { tags, equipment, matrix }, 'tests/bindings.yaml');
+    expect(loaded.diagnostics).toEqual([]);
+    const b = loaded.bindings as Bindings;
+    expect(b.global.setup).toEqual([{ set: { ESTOP_OK: true } }]);
+    expect(b.global.startOrder).toEqual(['FN01', 'OP01', 'BC03', 'BC02', 'BC01', 'CR01', 'AF01']);
+    expect(b.global.defaults.responseWindowMs).toBe(2000);
+    expect(b.global.defaults.toleranceMs).toBe(500);
+    expect(b.global.defaults.negativeChecks).toBe('scoped');
+    expect(b.global.defaults.startTimeout).toBe(15000);
+    expect(b.equipment['CR01']?.permissives).toEqual([{ tag: 'OP01', blockedValue: false }]);
+    expect(b.equipment['AF01']?.start).toEqual({ pulse: { tag: 'START_AF01', ms: 200 } });
+    // Mọi motor/conveyor đều có đủ start/stop/reset (7 thiết bị).
+    for (const id of ['AF01', 'CR01', 'OP01', 'FN01', 'BC01', 'BC02', 'BC03']) {
+      expect(b.equipment[id]?.start).toBeDefined();
+      expect(b.equipment[id]?.stop).toBeDefined();
+      expect(b.equipment[id]?.reset).toBeDefined();
+    }
+  });
+
+  it('tests/motor-golden/bindings.yaml: load được trên project motor-interlock, sinh đủ 10 test M01', async () => {
+    const tags = tagsFileSchema.parse(
+      parseYaml(await readFile(join(ROOT, 'examples', 'motor-interlock', 'tags', 'tags.yaml'), 'utf8')),
+    ).tags;
+    const equipment = equipmentFileSchema.parse(
+      parseYaml(await readFile(join(ROOT, 'examples', 'motor-interlock', 'plant', 'equipment.yaml'), 'utf8')),
+    );
+    const text = await readFile(join(FIXTURE_DIR, 'tests', 'motor-golden', 'bindings.yaml'), 'utf8');
+    const loaded = loadBindings(text, { tags, equipment }, 'tests/motor-golden/bindings.yaml');
+    expect(loaded.diagnostics).toEqual([]);
+    const b = loaded.bindings as Bindings;
+    // Setup KHÔNG set OVL_OK (tag plant-owned — lệch Bảng 4, xem header file).
+    expect(b.global.setup).toEqual([{ set: { STOP_OK: true, PERM: true } }]);
+    const m01 = equipment.find((e) => e.id === 'M01');
+    expect(m01).toBeDefined();
+    const { tests, unbound } = generateMotorTests(m01 as EquipmentInstance, b, { tags, equipment });
+    expect(unbound).toEqual([]);
+    expect(tests.map((t) => t.id).sort()).toEqual([
+      'M01_abort_starting',
+      'M01_contactor_stuck',
+      'M01_local_mode',
+      'M01_no_feedback',
+      'M01_start_inhibit_PERM',
+      'M01_start_inhibit_PERM_control',
+      'M01_start_inhibit_STOP_OK',
+      'M01_start_inhibit_STOP_OK_control',
+      'M01_start_stop',
+      'M01_trip_overload',
+    ]);
+  });
 });

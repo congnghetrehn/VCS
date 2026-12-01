@@ -109,6 +109,8 @@ type CompiledCommand =
       equipment: string;
       value: TagValue | CompiledExpr | undefined;
       spec: SourceSpec | undefined;
+      /** Named source (silo inflow/outflow — B29). */
+      name: string | undefined;
     }
   | { kind: 'force'; entries: { tag: string; value: TagValue }[] }
   | { kind: 'unforce'; tags: string[] }
@@ -276,6 +278,7 @@ export class TestExecutor {
           notBeforeMs: e.notBefore,
           message: e.message,
           requirement: e.requirement,
+          ceCell: e.ceCell,
         };
       }
       if ('stableFor' in e) {
@@ -290,6 +293,7 @@ export class TestExecutor {
           stableForWithinMs: e.stableFor.within,
           message: e.message,
           requirement: e.requirement,
+          ceCell: e.ceCell,
         };
       }
       if ('never' in e) {
@@ -309,6 +313,7 @@ export class TestExecutor {
           neverUntil: until,
           message: e.message,
           requirement: e.requirement,
+          ceCell: e.ceCell,
         };
       }
       if ('ordered' in e) {
@@ -327,6 +332,7 @@ export class TestExecutor {
           orderedStrict: e.ordered.strict,
           message: e.message,
           requirement: e.requirement,
+          ceCell: e.ceCell,
         };
       }
       const compiled = compileBool(e.assert, `expect '${id}'`);
@@ -338,6 +344,7 @@ export class TestExecutor {
         compiled,
         message: e.message,
         requirement: e.requirement,
+        ceCell: e.ceCell,
       };
     };
 
@@ -477,7 +484,13 @@ export class TestExecutor {
               );
               return undefined;
             }
-            return { kind: 'source', equipment: src.equipment, value: compiled, spec: undefined };
+            return {
+              kind: 'source',
+              equipment: src.equipment,
+              value: compiled,
+              spec: undefined,
+              name: src.name,
+            };
           }
           if (typeof src.value !== 'number' && typeof src.value !== 'boolean') {
             diags.push(
@@ -485,13 +498,20 @@ export class TestExecutor {
             );
             return undefined;
           }
-          return { kind: 'source', equipment: src.equipment, value: src.value, spec: undefined };
+          return {
+            kind: 'source',
+            equipment: src.equipment,
+            value: src.value,
+            spec: undefined,
+            name: src.name,
+          };
         }
         return {
           kind: 'source',
           equipment: src.equipment,
           value: undefined,
           spec: src.spec as SourceSpec,
+          name: src.name,
         };
       }
       if ('force' in step) {
@@ -912,11 +932,11 @@ export class TestExecutor {
               execDiag('TS-E005', `source của '${cmd.equipment}': giá trị phải là số hoặc bool`),
             );
           }
-          this.#host.setManual(cmd.equipment, value);
+          this.#host.setManual(cmd.equipment, value, cmd.name);
           log('source', `source ${cmd.equipment} = ${String(value)}`);
           return;
         }
-        this.#host.setSource(cmd.equipment, cmd.spec as SourceSpec);
+        this.#host.setSource(cmd.equipment, cmd.spec as SourceSpec, cmd.name);
         log('source', `source ${cmd.equipment} (spec)`);
         return;
       }

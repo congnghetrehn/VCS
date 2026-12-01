@@ -49,6 +49,8 @@ export {
   ceProfileSchema,
 } from './ce-profile.js';
 export type { CeAction, CeColumnRef, CeOrientation, CeProfile } from './ce-profile.js';
+export { bindingsActionSchema, bindingsJsonSchema, bindingsSchema } from './bindings.js';
+export type { Bindings, BindingsAction, BindingsEquipment, BindingsPermissive, BindingsStep } from './bindings.js';
 export {
   DEFAULT_EQUIPMENT_CODE_TO_MODEL,
   DEFAULT_NAMING_CONVENTION,

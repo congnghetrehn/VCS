@@ -24,13 +24,16 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import { createSimulation, type SimulationBundle } from '@vcs/kernel';
 import { defaultRegistry } from '@vcs/plant';
 import { globToRegExp, loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors } from '@vcs/schemas';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
 import {
+  buildCeResultMatrix,
   buildReportHtml,
+  ceMatrixSchema,
   computeProjectHash,
   createHostResolver,
   HTML_SIZE_WARN_BYTES,
@@ -38,12 +41,15 @@ import {
   normalizeTextForHash,
   OrchestratorTestHost,
   parseRequirementsYaml,
+  parseUnboundYaml,
   readUnverifiedList,
   runResultJsonSchema,
   syntheticTestResult,
   TestRunner,
   toJUnitXml,
+  type CeMatrix,
   type ExprType,
+  type GeneratedUnbound,
   type RunResult,
   type SimulationFactory,
   type TestHost,
@@ -385,6 +391,26 @@ export async function testCommand(
     return 3;
   }
 
+  // B36: ma trận kết quả C&E — CLI xây từ kết quả chạy + file .unbound.yaml
+  // (runner không nhận bindings). Không có ma trận → không có run.ce.
+  try {
+    const ceText = await readFile(join(dir, 'tests', 'ce-matrix.normalized.yaml'), 'utf8');
+    const ceData: unknown = parseYaml(ceText);
+    const ceParsed = ceMatrixSchema.safeParse(ceData);
+    if (ceParsed.success) {
+      let unbound: GeneratedUnbound[] = [];
+      try {
+        const unboundText = await readFile(join(dir, 'tests', 'generated', 'ce.unbound.yaml'), 'utf8');
+        unbound = parseUnboundYaml(unboundText);
+      } catch {
+        // Không có file unbound → coi như không có cell UNBOUND.
+      }
+      run.ce = buildCeResultMatrix(ceParsed.data as CeMatrix, unbound, run.tests);
+    }
+  } catch {
+    // Không có file normalized → bỏ qua.
+  }
+
   // --- In tóm tắt ---
   const s = run.summary;
   console.log(
@@ -393,6 +419,13 @@ export async function testCommand(
       `NOT_RUN ${String(s.notRun)} (sim ${String(s.simMs)} ms, wall ${String(s.wallMs)} ms)`,
   );
   console.log(`resultsHash: ${run.resultsHash}`);
+  if (run.ce !== undefined) {
+    const counts = new Map<string, number>();
+    for (const c of run.ce.cells) counts.set(c.status, (counts.get(c.status) ?? 0) + 1);
+    console.log(
+      `C&E: ${String(run.ce.cells.length)} cell — ${['PASS', 'FAIL', 'ERROR', 'UNBOUND', 'NOT_RUN', 'SKIP'].map((st) => `${st} ${String(counts.get(st) ?? 0)}`).join(', ')}`,
+    );
+  }
   for (const w of run.warnings) console.log(`${w.code}: ${w.message}`);
   for (const test of run.tests) {
     if (test.status === 'FAIL' || test.status === 'ERROR') {

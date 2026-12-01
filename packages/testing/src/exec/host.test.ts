@@ -148,6 +148,17 @@ describe('TestHost — biểu thức + history', () => {
     if (r.ok) return;
     expect(r.diagnostics[0]?.code).toBe('TS-E001');
   });
+
+  it('evaluate $EQ.role: đọc qua tag đã gán, không tra tên hiển thị (P3.6)', async () => {
+    const { host, resolver } = await makeMotorInterlockSim();
+    // RUN_FB/RUN_CMD ban đầu false — ref role phải đọc đúng tag thật.
+    for (const src of ['$M01.runFb == false', '$M01.runCmd == false']) {
+      const r = compileExpr(src, resolver);
+      expect(r.ok).toBe(true);
+      if (!r.ok) continue;
+      expect(host.evaluate(r.compiled, 0)).toBe(true);
+    }
+  });
 });
 
 describe('TestHost — resolver từ project', () => {
@@ -160,6 +171,8 @@ describe('TestHost — resolver từ project', () => {
     expect(resolver.resolveRole('M01', 'runFb')).toBeDefined();
     expect(resolver.resolveRole('M01', 'khongCo')).toBeUndefined();
     expect(resolver.resolveRole('KHONG_CO', 'runCmd')).toBeUndefined();
+    expect(resolver.resolveRoleTag('M01', 'runFb')).toBe('RUN_FB');
+    expect(resolver.resolveRoleTag('M01', 'khongCo')).toBeUndefined();
     expect(resolver.resolveObs('M01', 'state')).toEqual({ type: 'string' });
     expect(resolver.resolveObs('M01', 'speedPct')).toEqual({ type: 'number' });
     expect(resolver.resolveObs('M01', 'khongCo')).toBeUndefined();

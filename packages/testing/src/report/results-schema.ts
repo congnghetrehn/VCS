@@ -49,12 +49,20 @@ const expectationResultSchema = z.strictObject({
   ceCell: z.strictObject({ cause: z.string(), effect: z.string() }).optional(),
 });
 
-const generatedInfoSchema = z.strictObject({
-  source: z.literal('ce'),
-  matrix: z.string(),
-  row: z.number().int().positive(),
-  hash: z.string(),
-});
+const generatedInfoSchema = z.union([
+  z.strictObject({
+    source: z.literal('ce'),
+    matrix: z.string(),
+    row: z.number().int().positive(),
+    hash: z.string(),
+  }),
+  z.strictObject({
+    source: z.literal('motor'),
+    equipment: z.string(),
+    template: z.string(),
+    hash: z.string(),
+  }),
+]);
 
 const testResultSchema = z.strictObject({
   id: z.string(),

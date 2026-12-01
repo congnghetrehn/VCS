@@ -1,7 +1,9 @@
-# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5).
+# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5; P3.6 thêm kind).
+# switch_di bắt buộc có params.kind (OQ-287) thì project mới load được plant.
 - id: PS01
   model: switch_di
   controller: PLC1
+  params: { kind: level_low }
   signals: { di: PS01 }
 - id: AF01
   model: motor_vfd
@@ -42,8 +44,10 @@
 - id: LSH01
   model: switch_di
   controller: PLC1
+  params: { kind: level_high }
   signals: { di: LSH01 }
 - id: LSHH01
   model: switch_di
   controller: PLC1
+  params: { kind: level_high }
   signals: { di: LSHH01 }

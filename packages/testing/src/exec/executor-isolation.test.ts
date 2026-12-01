@@ -222,4 +222,27 @@ steps:
     expect(result.status).toBe('PASS');
     expect(result.startSimMs).toBe(1000);
   });
+
+  it('baseline: test 2 sau test 1 (motor đang chạy) thấy STOPPED — snapshot không trôi (P3.6)', async () => {
+    // Hồi quy: PlantEngine.restore từng gán tham chiếu state của snapshot làm
+    // live state — test 1 chạy motor tới RUNNING làm snapshot baseline "trôi"
+    // theo, restore lần 2 khôi phục nhầm RUNNING (runFb bật ngay t=0).
+    const first = await runYaml(`${SETUP}id: T_base_first
+steps:
+  - pulse: { tag: START_PB, ms: 100 }
+  - wait: { until: "RUN_FB == true", timeout: 2s }
+  - expect: [{ assert: "RUN_FB == true" }]
+`);
+    expect(first.result.status).toBe('PASS');
+    const { result } = await runYaml(`setup:
+  - set: { STOP_OK: false, PERM: true }
+id: T_base_second
+steps:
+  - log: "state=\${@M01.state} runFb=\${RUN_FB}"
+  - expect: [{ never: "$M01.runFb == true", for: 2s }]
+`, { executor: first.executor, sim: first.sim });
+    expect(result.status).toBe('PASS');
+    expect(result.expectations[0]?.status).toBe('pass');
+    expect(result.expectations[0]?.resolvedAtMs).toBe(2000);
+  });
 });

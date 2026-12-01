@@ -3,7 +3,7 @@
 // `serve` thuộc P0.5.
 
 import { Command } from 'commander';
-import { ceImportCommand, ceStatusCommand } from './ce.js';
+import { ceGenerateCommand, ceImportCommand, ceStatusCommand, ceSuggestBindingsCommand } from './ce.js';
 import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
@@ -13,6 +13,7 @@ import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
+import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
@@ -168,7 +169,7 @@ export function createProgram(): Command {
       },
     );
 
-  program
+  const test = program
     .command('test')
     .description('Chạy suite test tự động (M3 §11.1; exit 0 pass, 1 có FAIL, 2 có ERROR, 3 sai tham số/không load được dự án)')
     .argument('[globs...]', 'glob file test (mặc định tests/**/*.test.yaml)')
@@ -210,6 +211,24 @@ export function createProgram(): Command {
       },
     );
 
+  // `vcs test gen motor` — subcommand của `test` (commander ưu tiên tên
+  // subcommand trước `[globs...]`; đã kiểm bằng chạy CLI thật, P3.6).
+  test
+    .command('gen')
+    .description('Sinh test tự động (M3 §9; exit 0 ok kể cả mẫu unbound, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[kind]', 'loại test sinh (motor)')
+    .argument('[target]', 'equipment (vd M01) — dùng --all cho mọi motor')
+    .option('--all', 'sinh cho mọi equipment motor')
+    .action(
+      async (
+        kind: string | undefined,
+        target: string | undefined,
+        opts: { all?: boolean },
+      ) => {
+        process.exitCode = await testGenCommand(process.cwd(), kind, target, opts);
+      },
+    );
+
   const report = program.command('report').description('Lệnh liên quan tới báo cáo FAT (M3 §10)');
   report
     .command('build')
@@ -248,8 +267,25 @@ export function createProgram(): Command {
     .description('Tóm tắt ma trận C&E đã import (exit 0 ok, 2 dự án/file normalized lỗi, 3 sai tham số)')
     .argument('[dir]', 'thư mục dự án (mặc định cwd)')
     .option('--json', 'in JSON thay cho text')
-    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+    .option('--results <file>', 'file results.json để in PASS/FAIL từng cell (B37)')
+    .action(async (dir: string | undefined, opts: { json?: boolean; results?: string }) => {
       process.exitCode = await ceStatusCommand(dir, opts);
+    });
+  ce.command('suggest-bindings')
+    .description('Gợi ý bindings từ ma trận C&E (M3 §8; exit 0 ok, 1 --check chưa đạt, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--accept-confident', 'áp dụng suggestion confident (ghi tests/bindings.yaml)')
+    .option('--json', 'in JSON thay cho text')
+    .option('--check', 'so suggest với tests/bindings.expected.yaml (ngưỡng 85%, TC-P36-2)')
+    .action(async (dir: string | undefined, opts: { acceptConfident?: boolean; json?: boolean; check?: boolean }) => {
+      process.exitCode = await ceSuggestBindingsCommand(dir, opts);
+    });
+  ce.command('generate')
+    .description('Sinh test từ ma trận C&E + bindings (M3 §9; exit 0 ok kể cả UNBOUND, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await ceGenerateCommand(dir, opts);
     });
 
   return program;

@@ -223,8 +223,24 @@ export class OrchestratorTestHost implements TestHost {
 
   /** Đọc một ref theo định tuyến B1 (fast/slow/plant). */
   readRef(ref: ExprRef): TagValue {
-    if (ref.route === 'fast') return this.#readFast(ref.name);
-    if (ref.route === 'slow') return this.#readSlow(ref.name);
+    // Role ref `$EQ.role` chỉ mang tên hiển thị — đổi sang tên tag thật
+    // trước khi tra TagDB/introspection (trước P3.6, host tra thẳng
+    // '$M01.runFb' nên lỗi TS-E001; chưa test nào chạy live `$EQ.role`).
+    let name = ref.name;
+    if (name.startsWith('$')) {
+      const body = name.slice(1);
+      const dot = body.indexOf('.');
+      const tag =
+        dot < 0 ? undefined : this.resolver.resolveRoleTag(body.slice(0, dot), body.slice(dot + 1));
+      if (tag === undefined) {
+        throw new TestHostError(
+          hostDiag('TS-E001', `role '${name}' chưa gán tag — không đọc được giá trị`),
+        );
+      }
+      name = tag;
+    }
+    if (ref.route === 'fast') return this.#readFast(name);
+    if (ref.route === 'slow') return this.#readSlow(name);
     // plant: tên dạng `@EQ.obs`.
     const body = ref.name.slice(1);
     const dot = body.indexOf('.');

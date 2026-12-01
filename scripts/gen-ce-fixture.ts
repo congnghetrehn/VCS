@@ -392,12 +392,143 @@ tags:
     equipment: FN01
     role: overloadOk
     signal: { kind: DI }
+  # Tag lệnh START_/STOP_/RESET_ (M3 §12.2, P3.6): virtual input, không gán
+  # thiết bị — bindings start/stop/reset pulse cần tag tồn tại (TS-E001).
+  # Địa chỉ %I1.1…%I3.5 (không trùng tag trên).
+  - name: START_AF01
+    type: Bool
+    area: I
+    address: "%I1.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_AF01
+    type: Bool
+    area: I
+    address: "%I1.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_AF01
+    type: Bool
+    area: I
+    address: "%I1.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_CR01
+    type: Bool
+    area: I
+    address: "%I1.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_CR01
+    type: Bool
+    area: I
+    address: "%I1.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_CR01
+    type: Bool
+    area: I
+    address: "%I1.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_OP01
+    type: Bool
+    area: I
+    address: "%I1.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_OP01
+    type: Bool
+    area: I
+    address: "%I2.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_OP01
+    type: Bool
+    area: I
+    address: "%I2.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_FN01
+    type: Bool
+    area: I
+    address: "%I2.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_FN01
+    type: Bool
+    area: I
+    address: "%I2.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_FN01
+    type: Bool
+    area: I
+    address: "%I2.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC01
+    type: Bool
+    area: I
+    address: "%I2.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC01
+    type: Bool
+    area: I
+    address: "%I2.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC01
+    type: Bool
+    area: I
+    address: "%I2.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC02
+    type: Bool
+    area: I
+    address: "%I3.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC02
+    type: Bool
+    area: I
+    address: "%I3.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC02
+    type: Bool
+    area: I
+    address: "%I3.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC03
+    type: Bool
+    area: I
+    address: "%I3.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC03
+    type: Bool
+    area: I
+    address: "%I3.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC03
+    type: Bool
+    area: I
+    address: "%I3.5"
+    controller: PLC1
+    signal: { kind: DI }
 `;
 
-const EQUIPMENT_YAML = `# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5).
+const EQUIPMENT_YAML = `# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5; P3.6 thêm kind).
+# switch_di bắt buộc có params.kind (OQ-287) thì project mới load được plant.
 - id: PS01
   model: switch_di
   controller: PLC1
+  params: { kind: level_low }
   signals: { di: PS01 }
 - id: AF01
   model: motor_vfd
@@ -438,10 +569,12 @@ const EQUIPMENT_YAML = `# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 
 - id: LSH01
   model: switch_di
   controller: PLC1
+  params: { kind: level_high }
   signals: { di: LSH01 }
 - id: LSHH01
   model: switch_di
   controller: PLC1
+  params: { kind: level_high }
   signals: { di: LSHH01 }
 `;
 
@@ -482,6 +615,201 @@ effectHeaderRows:
   action: 6
 firstCauseRow: 7
 firstEffectColumn: "F"
+`;
+
+const BINDINGS_YAML = `# tests/bindings.yaml — fixtures/ce-matrix-synth (M3 §8, P3.6).
+# Bindings tay cho ma trận tổng hợp (theo Bảng 1 plan P3.6):
+# global.setup đóng permissive ESTOP_OK; startOrder theo thứ tự cột effect
+# đảo (FN01 trước, AF01 cuối); mỗi motor/conveyor có start/stop/reset
+# pulse 200ms theo quy ước tag lệnh M3 §12.2; CR01 có permissive OP01.
+global:
+  setup:
+    - set: { ESTOP_OK: true }
+  startOrder: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    negativeChecks: scoped
+    startTimeout: 15s
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    permissives:
+      - { tag: OP01, blockedValue: false }
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }
+`;
+
+const BINDINGS_EXPECTED_YAML = `# tests/bindings.expected.yaml — fixtures/ce-matrix-synth (M3 §8, P3.6).
+# Ground truth cho \`vcs ce suggest-bindings --check\` (TC-P36-2, ngưỡng 85%).
+# TÍNH TAY từ Bảng 1 plan P3.6 + luật §8.2 — không sinh từ output resolver.
+# Đếm so khớp (compareBindingsToExpected): 14 cause + 7 effect có observe
+# + 7 equipment × 3 action = 42 trường.
+# E-08 inhibit là 'blocked' (không có observe trong Bindings) và E-09 BC99
+# không tồn tại → cả hai vắng mặt (compare bỏ qua effect không observe).
+# CE-005 (ESTOP_OK thiếu polarity) và CE-014 (tag lạ) có mặt nhưng KHÔNG có
+# stimulus (UNBOUND) — để --check bắt được nếu resolver bind nhầm.
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+    provenance: suggested
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    provenance: suggested
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+    provenance: suggested
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+    provenance: suggested
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+    provenance: suggested
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+    provenance: suggested
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }
+    provenance: suggested
+causes:
+  CE-001:
+    stimulus:
+      - source: { equipment: PS01, value: true }
+    provenance: suggested
+  CE-002:
+    stimulus:
+      - source: { equipment: CT01, value: 114 }
+    provenance: suggested
+  CE-003:
+    stimulus:
+      - source: { equipment: TT01, value: 98 }
+    provenance: suggested
+  CE-004:
+    stimulus:
+      - inject: { equipment: BC01, fault: beltSlip }
+    provenance: suggested
+  CE-005: {}
+  CE-006:
+    stimulus:
+      - inject: { equipment: AF01, fault: vfdTrip }
+    provenance: suggested
+  CE-007:
+    stimulus:
+      - inject: { equipment: BC03, fault: pullCordTrip }
+    provenance: suggested
+  CE-008:
+    stimulus:
+      - inject: { equipment: OP01, preset: noRunFeedback }
+    provenance: suggested
+  CE-009:
+    stimulus:
+      - source: { equipment: LSH01, value: true }
+    provenance: suggested
+  CE-010:
+    stimulus:
+      - source: { equipment: LSHH01, value: true }
+    provenance: suggested
+  CE-011:
+    stimulus:
+      - inject: { equipment: FN01, fault: overload }
+    provenance: suggested
+  CE-012:
+    stimulus:
+      - inject: { equipment: OP01, fault: overload }
+    provenance: suggested
+  CE-013:
+    stimulus:
+      - source: { equipment: PS01, value: true }
+    provenance: suggested
+  CE-014: {}
+effects:
+  E-01:
+    observe: $AF01.runCmd == false
+    provenance: suggested
+  E-02:
+    observe: $CR01.runCmd == false
+    provenance: suggested
+  E-03:
+    observe: $BC01.runCmd == false
+    provenance: suggested
+  E-04:
+    observe: $BC02.runCmd == false
+    provenance: suggested
+  E-05:
+    observe: $BC03.runCmd == false
+    provenance: suggested
+  E-06:
+    observe: $OP01.runCmd == false
+    provenance: suggested
+  E-07:
+    observe: $FN01.runCmd == false
+    provenance: suggested
+`;
+
+const MOTOR_GOLDEN_BINDINGS_YAML = `# tests/motor-golden/bindings.yaml — fixtures/ce-matrix-synth (M3 §9.5, P3.6).
+# Bindings cho M01 theo Bảng 4 plan P3.6, map sang tag testkit
+# (examples/motor-interlock + makeMotorInterlockSim).
+# LỆCH Bảng 4: global.setup KHÔNG set OVL_OK — OVL_OK là tag plant-owned
+# (motor_dol overloadOk), set từ test → TS-E010 (phát hiện bằng test live
+# P3.6); plant mặc định OVL_OK true khi không fault.
+global:
+  setup:
+    - set: { STOP_OK: true, PERM: true }
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    negativeChecks: scoped
+    startTimeout: 15s
+equipment:
+  M01:
+    start: { pulse: { tag: START_PB, ms: 200 } }
+    stop: { set: { STOP_OK: false } }
+    reset: { pulse: { tag: RESET_PB, ms: 200 } }
+    runningExpr: $M01.runFb == true
+    stoppedExpr: $M01.runCmd == false
+    faultTag: FAULT_LAMP
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_OK, blockedValue: false }
+      - { tag: PERM, blockedValue: false }
 `;
 
 // --- Ghi file ---
@@ -635,6 +963,12 @@ export interface CeFixtureWritten {
   normalized: string;
   expectedDiagnostics: string;
   expectedErrorsDiagnostics: string;
+  /** Bindings tay (Bảng 1 plan P3.6). */
+  bindings: string;
+  /** Ground truth suggest (TC-P36-2). */
+  bindingsExpected: string;
+  /** Bindings M01 cho mẫu motor (Bảng 4 plan P3.6). */
+  motorGoldenBindings: string;
 }
 
 export async function writeCeFixture(outDir: string): Promise<CeFixtureWritten> {
@@ -694,6 +1028,16 @@ export async function writeCeFixture(outDir: string): Promise<CeFixtureWritten> 
     )}\n`,
     'utf8',
   );
+
+  // Bindings P3.6 (tay viết trong file này — không sinh từ resolver).
+  const bindingsPath = join(testsDir, 'bindings.yaml');
+  await writeFile(bindingsPath, BINDINGS_YAML, 'utf8');
+  const bindingsExpectedPath = join(testsDir, 'bindings.expected.yaml');
+  await writeFile(bindingsExpectedPath, BINDINGS_EXPECTED_YAML, 'utf8');
+  const motorGoldenDir = join(testsDir, 'motor-golden');
+  await mkdir(motorGoldenDir, { recursive: true });
+  const motorGoldenBindingsPath = join(motorGoldenDir, 'bindings.yaml');
+  await writeFile(motorGoldenBindingsPath, MOTOR_GOLDEN_BINDINGS_YAML, 'utf8');
   return {
     xlsx: xlsxPath,
     csv: csvPath,
@@ -707,6 +1051,9 @@ export async function writeCeFixture(outDir: string): Promise<CeFixtureWritten> 
     normalized: normalizedPath,
     expectedDiagnostics: expectedDiagnosticsPath,
     expectedErrorsDiagnostics: expectedErrorsDiagnosticsPath,
+    bindings: bindingsPath,
+    bindingsExpected: bindingsExpectedPath,
+    motorGoldenBindings: motorGoldenBindingsPath,
   };
 }
 
@@ -729,7 +1076,7 @@ async function main(): Promise<number> {
   const expected = buildExpectedCeMatrix();
   process.stdout.write(
     `Đã sinh fixture C&E (${String(expected.causes.length)} cause, ${String(expected.effects.length)} effect, ${String(expected.cells.length)} cell):\n` +
-      `  ${written.xlsx}\n  ${written.csv}\n  ${written.transposed}\n  ${written.errors}\n  ${written.normalized}\n  ${written.expectedDiagnostics}\n  ${written.expectedErrorsDiagnostics}\n`,
+      `  ${written.xlsx}\n  ${written.csv}\n  ${written.transposed}\n  ${written.errors}\n  ${written.normalized}\n  ${written.expectedDiagnostics}\n  ${written.expectedErrorsDiagnostics}\n  ${written.bindings}\n  ${written.bindingsExpected}\n  ${written.motorGoldenBindings}\n`,
   );
   return 0;
 }

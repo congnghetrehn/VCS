@@ -766,16 +766,25 @@ export class PlantEngine implements SimComponent {
       if (rt === undefined) {
         throw new Error(`PlantEngine.restore: snapshot chứa thiết bị lạ ${es.id} (SIM-E003).`);
       }
-      rt.state = es.state;
+      // P3.6: restore PHẢI deep-copy state — model mutate state tại chỗ mỗi
+      // bước; gán tham chiếu sẽ làm snapshot "trôi" theo live state (restore
+      // lần 2 khôi phục nhầm trạng thái đã chạy thay vì trạng thái snapshot;
+      // phát hiện khi chạy 2 test motor chung 1 executor baseline).
+      // S là JSON-serializable theo hợp đồng (như snapshot()).
+      const state = structuredClone(es.state);
+      rt.state = state;
       const ctx = this.#ctxs.get(es.id);
-      if (ctx !== undefined) ctx.state = es.state;
+      if (ctx !== undefined) ctx.state = state;
       rt.rng = { ...es.rng };
       for (let i = 0; i < rt.obs.length; i++) {
         rt.obs[i] = es.obs[rt.slotNames.obs[i] as string];
       }
       // Baseline drain = giá trị vừa restore (không phát event cũ sau restore).
       for (let i = 0; i < rt.obs.length; i++) rt.prevObs[i] = rt.obs[i];
-      rt.source = es.source ?? undefined;
+      rt.source =
+        es.source === null
+          ? undefined
+          : { ...es.source, spec: { ...es.source.spec } };
       rt.sourceValue = es.sourceValue;
       // Named sources: khôi phục theo tên (thứ tự slot giữ nguyên — slot
       // của tên đã có giữ nguyên; tên lạ trong snapshot được thêm slot mới).
