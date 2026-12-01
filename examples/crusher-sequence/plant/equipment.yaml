@@ -1,0 +1,69 @@
+# plant/equipment.yaml — examples/crusher-sequence (M3 §12.2, P3.7).
+# BIN01 silo: signals {} (level roles không nối tag — B62: level switch là
+# switch_di riêng LSH01/LSHH01, levelPct vẫn quan sát được cho test tay).
+# initialLevelPct 80 → test tay chờ lên 98% nhanh hơn.
+# P3.7: switch độc lập phải có source Bool mặc định false — source mặc định
+# const 0 (số) + threshold mặc định 0 làm hysteresisStep dao động mỗi bước
+# (onAt == offAt == x == 0 → cond lật true/false liên tục, mask PLC chập
+# chờn, motor không khởi động được). Test/C&E lái bằng source Bool true.
+- id: PS01
+  model: switch_di
+  controller: PLC1
+  params: { kind: level_low }
+  source: { kind: const, value: false }
+  signals: { di: PS01 }
+- id: AF01
+  model: motor_vfd
+  controller: PLC1
+  signals: { runCmd: AF01_RUN_CMD, runFb: AF01_RUN_FB, vfdFaultOk: AF01, speedRef: AF01_SPEED_REF, speedFb: AF01_SPEED_FB }
+- id: CR01
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: CR01_RUN_CMD, runFb: CR01_RUN_FB, overloadOk: CR01_OVL_OK }
+- id: BC01
+  model: conveyor_simple
+  controller: PLC1
+  signals: { runCmd: BC01_RUN_CMD, runFb: BC01_RUN_FB, overloadOk: BC01_OVL_OK, pullCord: BC01_PC, zeroSpeed: BC01_ZS }
+- id: BC02
+  model: conveyor_simple
+  controller: PLC1
+  signals: { runCmd: BC02_RUN_CMD, runFb: BC02_RUN_FB, overloadOk: BC02_OVL_OK, pullCord: BC02_PC, zeroSpeed: BC02_ZS }
+- id: BC03
+  model: conveyor_simple
+  controller: PLC1
+  signals: { runCmd: BC03_RUN_CMD, runFb: BC03_RUN_FB, overloadOk: BC03_OVL_OK, pullCord: BC03_PC, zeroSpeed: BC03_ZS }
+- id: OP01
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: OP01_RUN_CMD, runFb: OP01_RUN_FB, overloadOk: OP01_OVL_OK }
+- id: FN01
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: FN01_RUN_CMD, runFb: FN01_RUN_FB, overloadOk: FN01_OVL_OK }
+- id: CT01
+  model: analog_sensor
+  controller: PLC1
+  params: { engMin: 0, engMax: 200, unit: A }
+  signals: { raw: CT01 }
+- id: TT01
+  model: analog_sensor
+  controller: PLC1
+  params: { engMin: 0, engMax: 150, unit: °C }
+  signals: { raw: TT01 }
+- id: LSH01
+  model: switch_di
+  controller: PLC1
+  params: { kind: level_high }
+  source: { kind: const, value: false }
+  signals: { di: LSH01 }
+- id: LSHH01
+  model: switch_di
+  controller: PLC1
+  params: { kind: level_high }
+  source: { kind: const, value: false }
+  signals: { di: LSHH01 }
+- id: BIN01
+  model: silo_bin
+  controller: PLC1
+  params: { capacityT: 100, initialLevelPct: 80, highPct: 90, highHighPct: 97, lowPct: 10, levelLagMs: 0 }
+  signals: {}

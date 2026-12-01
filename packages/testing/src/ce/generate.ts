@@ -23,8 +23,9 @@ import {
 
 import type { TestExpect, TestStep } from '../dsl/schema.js';
 import type { TestResult, TestStatus } from '../exec/types.js';
-import type { Cell, CeMatrix, CeResultCell, CeResultMatrix } from './model.js';
+import type { Cause, Cell, CeMatrix, CeResultCell, CeResultMatrix } from './model.js';
 import {
+  findTag,
   resolveCauseStimulus,
   resolveEffectObserve,
   resolvePreconditions,
@@ -404,6 +405,114 @@ function bindingsActionToStep(action: BindingsAction): GeneratedStep {
   return { set: action.set };
 }
 
+/** Chuỗi khởi động của một thiết bị (B49): các thiết bị tiền điều kiện
+ *  (permissive chuỗi) theo thứ tự startOrder, KHÔNG gồm chính thiết bị.
+ *  Tái dùng đúng bước đi B32 bằng cách gọi `resolvePreconditions` với một
+ *  cell stop tổng hợp + cause rỗng (không loại trừ gì). Chuỗi UNBOUND
+ *  (chu trình / thiếu start / permissive tự do vắng trong setup) → trả
+ *  `unbound` để phía gọi đi UNBOUND thay vì khởi động thiếu tiền điều kiện
+ *  (motor sẽ không seal được → test pass giả hoặc fail khó hiểu). */
+export interface StartChainResult {
+  chain: string[];
+  unbound: string[];
+}
+export function resolveStartChain(eqId: string, ctx: ResolverContext): StartChainResult {
+  const effectId = `__chain_${eqId}`;
+  const cell: Cell = {
+    cause: '',
+    effect: effectId,
+    action: 'stop',
+    symbol: '',
+    src: { file: '', line: 1, col: 1 },
+  };
+  const cause: Cause = {
+    id: '',
+    description: '',
+    condition: { kind: 'state' },
+    confidence: 1,
+    reasons: [],
+  };
+  // Ma trận tối thiểu mang effect tổng hợp — bắt buộc có (kể cả khi ctx
+  // không có ma trận, như ở motor-templates): `resolvePreconditions` tìm
+  // equipment qua `matrix.effects`, không có effect thì `needed` rỗng và
+  // chuỗi trả về [] im lặng.
+  const matrix: CeMatrix = {
+    ...(ctx.matrix ?? { causes: [], cells: [] }),
+    effects: [
+      ...(ctx.matrix?.effects ?? []),
+      {
+        id: effectId,
+        verb: 'stop',
+        equipmentId: eqId,
+        description: '',
+        confidence: 1,
+        reasons: [],
+      },
+    ],
+  };
+  const pre = resolvePreconditions([cell], cause, { ...ctx, matrix });
+  return {
+    chain: pre.started.filter((id) => id !== eqId),
+    unbound: [...pre.unbound, ...pre.failed.map((f) => f.reason)],
+  };
+}
+
+/** Trễ lan truyền qua một mắt xích interlock chuỗi (B64, P3.7 — tier B,
+ *  duyệt sau ở docs/OWNER-INBOX.md/R-015): motor dừng thì runFb của nó
+ *  mới mất sau `stopDelayMs` (mặc định model motor_dol = 800 ms) rồi PLC
+ *  mới thấy permissive mất ở scan sau — đo thực tế trên demo
+ *  crusher-sequence ≈ 900 ms/mắt. 1000 ms/mắt bao cả stopDelayMs + 1
+ *  scan (100 ms) + dự phòng; plan Bảng 1 tính 100 ms/mắt là SAI (không
+ *  tính stopDelayMs) — xem D-P37-4 ở docs/STATE.md/§36. */
+export const CHAIN_LINK_MS = 1000;
+
+/** Độ sâu chuỗi của một effect (B64): số mắt permissive chuỗi từ thiết
+ *  bị của effect tới thiết bị dừng TRỰC TIẾP trong cùng hàng (0 = dừng
+ *  trực tiếp, không qua chuỗi). Đệ quy trên đồ thị permissive:
+ *  - tag cause nằm ngay trong permissive của thiết bị → 0 (vd ESTOP_OK
+ *    là permissive của mọi motor → hàng E-stop mọi effect đều 0);
+ *  - không thì 1 + min(depth của các tiền điều kiện chuỗi CÙNG dừng
+ *    trong hàng); không nối tới thiết bị nào trong hàng → 0 (thiết bị
+ *    dừng trực tiếp theo tín hiệu nội bộ PLC — vd CR01 dừng theo TON
+ *    dầu 5 s của hàng PS01, không qua permissive nào trong hàng).
+ *  Permissive tự thân (tag thuộc chính thiết bị) và tag tự do không phải
+ *  mắt xích. Chu trình đã bị B32 loại nên chỉ phòng thủ (trả 0). */
+export function chainDepth(
+  eqId: string,
+  cause: Cause,
+  rowStopEqs: ReadonlySet<string>,
+  ctx: ResolverContext,
+): number {
+  const memo = new Map<string, number>();
+  const visiting = new Set<string>();
+  const depth = (id: string): number => {
+    const cached = memo.get(id);
+    if (cached !== undefined) return cached;
+    if (visiting.has(id)) return 0;
+    visiting.add(id);
+    const permissives = ctx.bindings?.equipment[id]?.permissives ?? [];
+    if (cause.tag !== undefined && permissives.some((p) => p.tag === cause.tag)) {
+      memo.set(id, 0);
+      visiting.delete(id);
+      return 0;
+    }
+    let min = Number.POSITIVE_INFINITY;
+    for (const p of permissives) {
+      const pEq = findTag(ctx.tags, p.tag)?.equipment;
+      if (pEq === undefined || pEq === id) continue;
+      if (!rowStopEqs.has(pEq)) continue;
+      if (ctx.bindings?.equipment[pEq]?.start === undefined) continue;
+      const d = depth(pEq);
+      if (d + 1 < min) min = d + 1;
+    }
+    visiting.delete(id);
+    const result = min === Number.POSITIVE_INFINITY ? 0 : min;
+    memo.set(id, result);
+    return result;
+  };
+  return depth(eqId);
+}
+
 /** Bước khởi động thiết bị: macro chuẩn khi start là xung `START_<EQ>` và
  *  model có role runFb (Bảng 2); nếu không, dùng bindings action + wait
  *  cho tới khi chạy. Motor template luôn dùng bindings action (B38). */
@@ -597,61 +706,21 @@ export function generateCeTests(matrix: CeMatrix, bindings: Bindings, opts: Gene
       });
     }
 
-    const setup: GeneratedStep[] = [
-      ...bindings.global.setup.map((s) => bindingsStepToTestStep(s)),
-    ];
-    for (const eqId of setupStarts) setup.push(...startSteps(eqId, ctx, startTimeout, true));
+    // B51: hàng mất feedback (stimulus inject preset noRunFeedback) — trip
+    // xảy ra sau timeout phản hồi, không phải trong responseWindow: cửa sổ
+    // observe = feedbackTimeoutMs của thiết bị gây ra ± tol.
+    const isLostFeedback = stimulus.steps.some(
+      (s) => 'inject' in s && s.inject.preset === 'noRunFeedback',
+    );
+    const fbTimeout = isLostFeedback
+      ? (bindings.equipment[cause.equipmentId ?? '']?.feedbackTimeoutMs ?? 3000)
+      : undefined;
 
-    const steps: GeneratedStep[] = [{ log: `Kích cause: ${cause.description}` }];
-    if (negativeItems.length > 0) steps.push({ expect: negativeItems });
-    steps.push(...stimulus.steps.map((s) => bindingsStepToTestStep(s)));
-    for (const { equipmentId } of inhibits) {
-      steps.push(...pressStartSteps(equipmentId, ctx, true));
-    }
-    const observeItems: TestExpect[] = [];
-    const observeSpecs: { effect: string; expr: string }[] = [];
-    for (const { cell, expr } of observes) {
-      const effect = matrix.effects.find((e) => e.id === cell.effect);
-      const eqId = effect?.equipmentId ?? '';
-      const delay = cell.delayMs ?? 0;
-      const within = delay > 0 ? delay + tol : responseWindow;
-      observeItems.push({
-        within,
-        assert: expr,
-        ...(delay > 0 ? { notBefore: Math.max(0, delay - tol) } : {}),
-        message: `C&E ${cause.id} → E-${eqId} (${cell.symbol})`,
-        requirement: [cause.id],
-        ceCell: { cause: cause.id, effect: cell.effect },
-      });
-      observeSpecs.push({ effect: cell.effect, expr });
-    }
-    for (const { cell, equipmentId } of inhibits) {
-      const running = runningExprFor(equipmentId, ctx);
-      if (running === undefined) continue;
-      observeItems.push({
-        never: running,
-        for: responseWindow,
-        message: `C&E ${cause.id} → E-${equipmentId} (${cell.symbol}): khóa khởi động`,
-        requirement: [cause.id],
-        ceCell: { cause: cause.id, effect: cell.effect },
-      });
-      observeSpecs.push({ effect: cell.effect, expr: running });
-    }
-    if (observeItems.length > 0) steps.push({ expect: observeItems });
-
-    const cellsInTest = cells.filter((c) => !failedEffects.has(c.effect));
-    const hashInput = {
+    const row = cause.src?.line ?? 1;
+    const baseHash = {
       matrix: opts.matrixName,
       cause: cause.id,
-      cells: cellsInTest.map((c) => ({
-        effect: c.effect,
-        action: c.action,
-        delayMs: c.delayMs ?? 0,
-        symbol: c.symbol,
-      })),
       stimulus: stimulus.steps,
-      observes: observeSpecs,
-      preconditions: [...pre.started],
       defaults: {
         responseWindowMs: responseWindow,
         toleranceMs: tol,
@@ -659,58 +728,208 @@ export function generateCeTests(matrix: CeMatrix, bindings: Bindings, opts: Gene
         startTimeout,
       },
     };
-    const row = cause.src?.line ?? 1;
-    tests.push({
-      id: cause.id,
-      title: `C&E ${cause.id} — ${cause.description}`,
-      requirement: [cause.id],
-      isolation: 'baseline',
-      setup,
-      steps,
-      teardown: [{ clearFault: 'all' }],
-      generated: { source: 'ce', matrix: opts.matrixName, row, hash: sha256Hex(canonicalJson(hashInput)) },
-    });
 
-    // Đối chứng dương cho inhibit (§9.3): bắt buộc kèm, không áp cause.
-    if (inhibits.length > 0) {
-      const controlSteps: GeneratedStep[] = [];
-      const controlItems: TestExpect[] = [];
-      for (const { equipmentId } of inhibits) {
-        controlSteps.push(...startSteps(equipmentId, ctx, startTimeout, true));
-        const feedback = feedbackExprFor(equipmentId, ctx);
-        if (feedback !== undefined) {
-          controlItems.push({
-            within: startTimeout,
-            assert: feedback,
-            message: `Đối chứng dương ${cause.id}: ${equipmentId} khởi động được khi không có cause`,
-            requirement: [cause.id],
-          });
+    // --- Test chính: chỉ observe dừng/trip (B50: inhibit tách riêng). ---
+    if (observes.length > 0) {
+      const setup: GeneratedStep[] = [
+        ...bindings.global.setup.map((s) => bindingsStepToTestStep(s)),
+      ];
+      for (const eqId of setupStarts) setup.push(...startSteps(eqId, ctx, startTimeout, true));
+
+      const steps: GeneratedStep[] = [{ log: `Kích cause: ${cause.description}` }];
+      if (negativeItems.length > 0) steps.push({ expect: negativeItems });
+      steps.push(...stimulus.steps.map((s) => bindingsStepToTestStep(s)));
+      const observeItems: TestExpect[] = [];
+      const observeSpecs: { effect: string; expr: string }[] = [];
+      for (const { cell, expr } of observes) {
+        const effect = matrix.effects.find((e) => e.id === cell.effect);
+        const eqId = effect?.equipmentId ?? '';
+        const delay = cell.delayMs ?? 0;
+        // B64: effect dừng qua chuỗi interlock chậm thêm depth × CHAIN_LINK_MS
+        // so với thiết bị dừng trực tiếp. Cửa sổ feedbackTimeout (B51) chỉ
+        // đúng cho CHÍNH thiết bị gây ra (nó trip sau khi hết timeout);
+        // thiết bị khác dừng ngay khi runFb mất (fail-safe) — kể cả khi
+        // permissive của nó chính là tag cause — nên dùng cửa sổ dừng tức
+        // thời (responseWindow) và bỏ notBefore.
+        const depth = chainDepth(eqId, cause, stopEffects, ctx);
+        const isCauseEq = cause.equipmentId !== undefined && eqId === cause.equipmentId;
+        let within: number;
+        let notBefore: number | undefined;
+        if (fbTimeout !== undefined && isCauseEq) {
+          within = fbTimeout + tol;
+          notBefore = Math.max(0, fbTimeout - tol);
+        } else if (depth === 0) {
+          within = delay > 0 ? delay + tol : responseWindow;
+          notBefore = delay > 0 ? Math.max(0, delay - tol) : undefined;
+        } else if (fbTimeout !== undefined) {
+          within = responseWindow + depth * CHAIN_LINK_MS;
+          notBefore = undefined;
+        } else {
+          within =
+            (delay > 0 ? delay : responseWindow) + depth * CHAIN_LINK_MS + (delay > 0 ? tol : 0);
+          notBefore = delay > 0 ? Math.max(0, delay - tol) : undefined;
         }
+        observeItems.push({
+          within,
+          assert: expr,
+          ...(notBefore !== undefined ? { notBefore } : {}),
+          message: `C&E ${cause.id} → E-${eqId} (${cell.symbol})`,
+          requirement: [cause.id],
+          ceCell: { cause: cause.id, effect: cell.effect },
+        });
+        observeSpecs.push({ effect: cell.effect, expr });
       }
-      if (controlItems.length > 0) {
-        controlSteps.push({ expect: controlItems });
-        const controlHash = sha256Hex(
-          canonicalJson({
-            ...hashInput,
-            cells: inhibits.map((i) => ({
-              effect: i.cell.effect,
-              action: i.cell.action,
-              delayMs: i.cell.delayMs ?? 0,
-              symbol: i.cell.symbol,
-            })),
-            stimulus: [],
-            observes: controlItems.map((e) => ('assert' in e ? { assert: e.assert } : { assert: '' })),
-          }),
-        );
+      steps.push({ expect: observeItems });
+
+      const mainCells = cells.filter(
+        (c) => !failedEffects.has(c.effect) && c.action !== 'inhibit',
+      );
+      tests.push({
+        id: cause.id,
+        title: `C&E ${cause.id} — ${cause.description}`,
+        requirement: [cause.id],
+        isolation: 'baseline',
+        setup,
+        steps,
+        teardown: [{ clearFault: 'all' }],
+        generated: {
+          source: 'ce',
+          matrix: opts.matrixName,
+          row,
+          hash: sha256Hex(
+            canonicalJson({
+              ...baseHash,
+              cells: mainCells.map((c) => ({
+                effect: c.effect,
+                action: c.action,
+                delayMs: c.delayMs ?? 0,
+                symbol: c.symbol,
+              })),
+              observes: observeSpecs,
+              preconditions: [...pre.started],
+            }),
+          ),
+        },
+      });
+    }
+
+    // --- Test inhibit riêng từng cell (B50) + đối chứng dương (§9.3). ---
+    // Inhibit KHÔNG ở chung expect với observe dừng: nếu arm `never` ngay
+    // sau stimulus thì lệnh start tới khi TON (vd dầu 5 s) chưa hết hạn
+    // nên seal vẫn đóng → fail giả. Test inhibit chờ maxDelay sau stimulus
+    // rồi mới pressStart; đối chứng chứng minh thiết bị khởi động được khi
+    // không có cause (setup = chuỗi khởi động trừ chính thiết bị bị khóa).
+    const maxDelay = Math.max(
+      0,
+      ...cells.filter((c) => STOP_ACTIONS.has(c.action)).map((c) => c.delayMs ?? 0),
+    );
+    for (const { cell, equipmentId } of inhibits) {
+      const running = runningExprFor(equipmentId, ctx);
+      if (running === undefined) continue;
+      if (bindings.equipment[equipmentId]?.start === undefined) {
+        unbound.push({
+          cause: cause.id,
+          effect: cell.effect,
+          reason: `inhibit ${equipmentId}: thiếu binding start — không phát được lệnh khởi động để kiểm khóa`,
+        });
+        continue;
+      }
+      const chain = resolveStartChain(equipmentId, ctx);
+      if (chain.unbound.length > 0) {
+        for (const reason of chain.unbound) {
+          unbound.push({ cause: cause.id, effect: cell.effect, reason });
+        }
+        continue;
+      }
+      const inhibitSetup: GeneratedStep[] = [
+        ...bindings.global.setup.map((s) => bindingsStepToTestStep(s)),
+      ];
+      for (const eqId of chain.chain) {
+        inhibitSetup.push(...startSteps(eqId, ctx, startTimeout, true));
+      }
+      const inhibitSteps: GeneratedStep[] = [
+        { log: `Khóa khởi động ${equipmentId} khi ${cause.description}` },
+        ...stimulus.steps.map((s) => bindingsStepToTestStep(s)),
+      ];
+      if (maxDelay > 0) inhibitSteps.push({ wait: maxDelay });
+      inhibitSteps.push(...pressStartSteps(equipmentId, ctx, true));
+      inhibitSteps.push({
+        expect: [
+          {
+            never: running,
+            for: responseWindow,
+            message: `C&E ${cause.id} → E-${equipmentId} (${cell.symbol}): khóa khởi động`,
+            requirement: [cause.id],
+            ceCell: { cause: cause.id, effect: cell.effect },
+          },
+        ],
+      });
+      const inhibitCell = {
+        effect: cell.effect,
+        action: cell.action,
+        delayMs: cell.delayMs ?? 0,
+        symbol: cell.symbol,
+      };
+      tests.push({
+        id: `${cause.id}_inhibit_${equipmentId}`,
+        title: `C&E ${cause.id} — khóa khởi động ${equipmentId}`,
+        requirement: [cause.id],
+        isolation: 'baseline',
+        setup: inhibitSetup,
+        steps: inhibitSteps,
+        teardown: [{ clearFault: 'all' }],
+        generated: {
+          source: 'ce',
+          matrix: opts.matrixName,
+          row,
+          hash: sha256Hex(
+            canonicalJson({
+              ...baseHash,
+              cells: [inhibitCell],
+              observes: [{ effect: cell.effect, expr: running }],
+              preconditions: [...chain.chain],
+            }),
+          ),
+        },
+      });
+      // Đối chứng dương: không áp cause, khởi động được.
+      const feedback = feedbackExprFor(equipmentId, ctx);
+      if (feedback !== undefined) {
+        const controlSteps: GeneratedStep[] = [
+          ...startSteps(equipmentId, ctx, startTimeout, true),
+        ];
+        controlSteps.push({
+          expect: [
+            {
+              within: startTimeout,
+              assert: feedback,
+              message: `Đối chứng dương ${cause.id}: ${equipmentId} khởi động được khi không có cause`,
+              requirement: [cause.id],
+            },
+          ],
+        });
         tests.push({
-          id: `${cause.id}_control`,
-          title: `C&E ${cause.id} — đối chứng dương`,
+          id: `${cause.id}_inhibit_${equipmentId}_control`,
+          title: `C&E ${cause.id} — đối chứng dương ${equipmentId}`,
           requirement: [cause.id],
           isolation: 'baseline',
-          setup,
+          setup: inhibitSetup,
           steps: controlSteps,
           teardown: [{ clearFault: 'all' }],
-          generated: { source: 'ce', matrix: opts.matrixName, row, hash: controlHash },
+          generated: {
+            source: 'ce',
+            matrix: opts.matrixName,
+            row,
+            hash: sha256Hex(
+              canonicalJson({
+                ...baseHash,
+                cells: [inhibitCell],
+                stimulus: [],
+                observes: [{ assert: feedback }],
+                preconditions: [...chain.chain],
+              }),
+            ),
+          },
         });
       }
     }

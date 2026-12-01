@@ -1,7 +1,7 @@
 // Test mẫu motor (M3 §9.5, P3.6).
-// 8 test: 7 mẫu chạy live trên testkit M01 + 1 YAML golden cho CR01
-// (pulse START_CR01 — KHÔNG sửa testkit, B38). Bindings M01 theo plan
-// docs/STATE.md/P3.6 (Bảng 4, motor-golden).
+// 12 test: 7 mẫu chạy live trên testkit M01 + 1 YAML golden cho CR01
+// (pulse START_CR01 — KHÔNG sửa testkit, B38) + 4 hình dạng B49 (P3.7).
+// Bindings M01 theo plan docs/STATE.md/P3.6 (Bảng 4, motor-golden).
 
 import { describe, expect, it } from 'vitest';
 
@@ -209,5 +209,144 @@ describe('motor templates — YAML golden', () => {
     expect(unbound).toEqual([]);
     const file = buildMotorTestFile('CR01', [findTest(tests, 'CR01_start_stop')], CR01_BINDINGS);
     expect(serializeGeneratedTestFile(file, 'tests/bindings.yaml#CR01')).toBe(CR01_START_STOP_YAML);
+  });
+});
+
+describe('motor templates — B49 chuỗi permissive (P3.7, chỉ hình dạng YAML)', () => {
+  const M02_EQ: EquipmentInstance = {
+    id: 'M02',
+    model: 'motor_dol',
+    controller: 'PLC1',
+    signals: { runCmd: 'M02_RUN_CMD', runFb: 'M02_RUN_FB' },
+  };
+
+  function chainTags(): TagDef[] {
+    return [
+      ...MOTOR_INTERLOCK_TAGS,
+      { name: 'M01_RUN_FB', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'M01', role: 'runFb', signal: { kind: 'DI' } },
+      { name: 'M02_RUN_FB', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'M02', role: 'runFb', signal: { kind: 'DI' } },
+      { name: 'M02_RUN_CMD', type: 'Bool', area: 'Q', address: '%Q0.0', controller: 'PLC1', equipment: 'M02', role: 'runCmd', signal: { kind: 'DO' } },
+      { name: 'START_M02', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'STOP_M02', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'RESET_M02', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'M02_FAULT', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'M02', role: 'fault', signal: { kind: 'DI' } },
+    ];
+  }
+
+  function chainBindings(m01Permissives: { tag: string; blockedValue: boolean }[]): Bindings {
+    return bindingsSchema.parse({
+      global: {
+        setup: [{ set: { STOP_OK: true, PERM: true } }],
+        startOrder: ['M01', 'M02'],
+        defaults: { responseWindowMs: 2000, toleranceMs: 500, negativeChecks: 'scoped', startTimeout: '15s' },
+        exempt: [],
+        skipGenerated: [],
+      },
+      equipment: {
+        M01: {
+          start: pulse('START_PB'),
+          stop: { set: { STOP_OK: false } },
+          reset: pulse('RESET_PB'),
+          runningExpr: '$M01.runFb == true',
+          stoppedExpr: '$M01.runCmd == false',
+          faultTag: 'FAULT_LAMP',
+          feedbackTimeoutMs: 3000,
+          permissives: m01Permissives,
+        },
+        M02: {
+          start: pulse('START_M02'),
+          stop: pulse('STOP_M02'),
+          reset: pulse('RESET_M02'),
+          runningExpr: '$M02.runFb == true',
+          stoppedExpr: '$M02.runCmd == false',
+          faultTag: 'M02_FAULT',
+          feedbackTimeoutMs: 3000,
+          permissives: [{ tag: 'M01_RUN_FB', blockedValue: false }],
+        },
+      },
+      causes: {},
+      effects: {},
+    });
+  }
+
+  it('B49: startAction khởi động bao đóng trước — M02_start_stop pulse START_PB + wait M01 trước START_M02', () => {
+    const { tests, unbound } = generateMotorTests(M02_EQ, chainBindings([]), {
+      tags: chainTags(),
+      equipment: [M01_EQ, M02_EQ],
+    });
+    expect(unbound).toEqual([]);
+    const t = findTest(tests, 'M02_start_stop');
+    expect(t.steps[1]).toEqual({ pulse: { tag: 'START_PB', ms: 200 } });
+    expect(t.steps[2]).toEqual({ wait: { until: '$M01.runFb == true', timeout: 15000 } });
+    expect(t.steps[3]).toEqual({ pulse: { tag: 'START_M02', ms: 200 } });
+  });
+
+  it('B49: inhibit chuỗi — setup KHÔNG set tag chuỗi (tiền điều kiện đơn giản không start)', () => {
+    const { tests, unbound } = generateMotorTests(M02_EQ, chainBindings([]), {
+      tags: chainTags(),
+      equipment: [M01_EQ, M02_EQ],
+    });
+    expect(unbound).toEqual([]);
+    const t = findTest(tests, 'M02_start_inhibit_M01_RUN_FB');
+    expect(t.setup).toEqual([{ set: { STOP_OK: true, PERM: true } }]);
+    expect(JSON.stringify(t.setup)).not.toContain('M01_RUN_FB');
+  });
+
+  it('B49: chuỗi có chu trình (M01↔M02) → cả 7 mẫu UNBOUND với lý do chu trình', () => {
+    const { tests, unbound } = generateMotorTests(
+      M02_EQ,
+      chainBindings([{ tag: 'M02_RUN_FB', blockedValue: false }]),
+      { tags: chainTags(), equipment: [M01_EQ, M02_EQ] },
+    );
+    expect(tests).toHaveLength(0);
+    expect(unbound).toHaveLength(7);
+    for (const u of unbound) expect(u.reason).toContain('chu trình permissive');
+  });
+
+  it('B49: inhibit tự thân pullCord — setup inject pullCordTrip, không set BC01_PC', () => {
+    const BC01_EQ: EquipmentInstance = {
+      id: 'BC01',
+      model: 'conveyor_simple',
+      controller: 'PLC1',
+      signals: { runCmd: 'BC01_RUN_CMD', runFb: 'BC01_RUN_FB', pullCord: 'BC01_PC' },
+    };
+    const b = bindingsSchema.parse({
+      global: {
+        setup: [{ set: { STOP_OK: true, PERM: true } }],
+        startOrder: ['BC01'],
+        defaults: { responseWindowMs: 2000, toleranceMs: 500, negativeChecks: 'scoped', startTimeout: '15s' },
+        exempt: [],
+        skipGenerated: [],
+      },
+      equipment: {
+        BC01: {
+          start: pulse('START_BC01'),
+          stop: pulse('STOP_BC01'),
+          reset: pulse('RESET_BC01'),
+          runningExpr: '$BC01.runFb == true',
+          stoppedExpr: '$BC01.runCmd == false',
+          faultTag: 'BC01_FAULT',
+          feedbackTimeoutMs: 3000,
+          permissives: [{ tag: 'BC01_PC', blockedValue: false }],
+        },
+      },
+      causes: {},
+      effects: {},
+    });
+    const tags: TagDef[] = [
+      ...MOTOR_INTERLOCK_TAGS,
+      { name: 'BC01_PC', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'BC01', role: 'pullCord', signal: { kind: 'DI' } },
+      { name: 'BC01_RUN_CMD', type: 'Bool', area: 'Q', address: '%Q0.0', controller: 'PLC1', equipment: 'BC01', role: 'runCmd', signal: { kind: 'DO' } },
+      { name: 'BC01_RUN_FB', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'BC01', role: 'runFb', signal: { kind: 'DI' } },
+      { name: 'START_BC01', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'STOP_BC01', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'RESET_BC01', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', signal: { kind: 'DI' } },
+      { name: 'BC01_FAULT', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', equipment: 'BC01', role: 'fault', signal: { kind: 'DI' } },
+    ];
+    const { tests, unbound } = generateMotorTests(BC01_EQ, b, { tags, equipment: [BC01_EQ] });
+    expect(unbound.filter((u) => u.template === 'M.start_inhibit_BC01_PC')).toHaveLength(0);
+    const t = findTest(tests, 'BC01_start_inhibit_BC01_PC');
+    expect(t.setup[0]).toEqual({ inject: { equipment: 'BC01', fault: 'pullCordTrip' } });
+    expect(JSON.stringify(t.setup)).not.toContain('BC01_PC');
   });
 });

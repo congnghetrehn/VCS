@@ -583,6 +583,13 @@ export function resolvePreconditions(
       const pTag = findTag(ctx.tags, p.tag);
       const pEq = pTag?.equipment;
       if (pEq !== undefined) {
+        // P3.7 (delta 4 — permissive tự thân): tag thuộc CHÍNH thiết bị
+        // đang xét (vd BC01_PC của BC01, do model conveyor phát ra).
+        // Tag này do chính thiết bị lái về giá trị thường (mở) nên không
+        // cần có trong global.setup và không phải một mắt xích khởi động.
+        // KHÔNG đi vào nhánh chuỗi dưới — `visiting` đã chứa eqId nên sẽ
+        // báo chu trình giả ("chu trình permissive qua BC01 (từ BC01)").
+        if (pEq === eqId) continue;
         // Loại trừ permissive trùng tag/equipment của cause đang xét (B32)
         // và thiết bị bị khóa (phải dừng).
         if (pEq === cause.equipmentId || p.tag === cause.tag) continue;

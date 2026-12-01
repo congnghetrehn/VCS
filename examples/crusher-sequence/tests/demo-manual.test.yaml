@@ -1,0 +1,77 @@
+# Test tay demo crusher-sequence (M3 §12.2, P3.7).
+# DEMO-STARTUP-ORDER — 2 phần, 1 test (không sinh tự động):
+# (a) khởi động sai thứ tự bị khóa chuỗi, rồi khởi động đúng thứ tự
+#     FN01 → OP01 → BC03 → BC02 → BC01 → CR01 → AF01 (startOrder §12.2;
+#     BC03/BC02/BC01 bắt buộc vì D-P37-3: CR01 cần BC01 chạy) thì cả 7 chạy;
+# (b) BIN01 lên mức cao-cao → AF01 bị khóa mức (LSHH01 là switch_di
+#     riêng — B62: mức không phải permissive trong bindings, nên test tay
+#     phải tự source LSHH01 sau khi chờ levelPct >= 98).
+suite: demo-manual
+description: Manual demo tests for crusher-sequence
+config:
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    maxSimTimeMs: 600000
+    maxWallTimeMs: 60000
+tests:
+  - id: DEMO-STARTUP-ORDER
+    title: "Demo — thứ tự khởi động + khóa mức"
+    requirement: []
+    isolation: baseline
+    setup:
+      - set: { ESTOP_OK: true, STOP_AF01: true, STOP_CR01: true, STOP_BC01: true, STOP_BC02: true, STOP_BC03: true, STOP_OP01: true, STOP_FN01: true }
+    steps:
+      - log: "(a) Khởi động AF01 trước khi CR01 chạy → bị khóa chuỗi"
+      - run: { macro: std.pressStart, args: { eq: AF01 } }
+      - expect:
+        - never: $AF01.runFb == true
+          for: 2000
+          message: "DEMO-STARTUP-ORDER (a): AF01 không khởi động khi CR01 chưa chạy"
+      - log: "Khởi động đúng thứ tự FN01 → OP01 → BC03 → BC02 → BC01 → CR01 → AF01"
+      - run: { macro: std.startEquipment, args: { eq: FN01, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: OP01, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: BC03, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: BC02, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: BC01, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: CR01, timeout: 15s } }
+      - run: { macro: std.startEquipment, args: { eq: AF01, timeout: 15s } }
+      - expect:
+        - within: 15000
+          assert: $FN01.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): FN01 chạy"
+        - within: 15000
+          assert: $OP01.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): OP01 chạy"
+        - within: 15000
+          assert: $BC03.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): BC03 chạy"
+        - within: 15000
+          assert: $BC02.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): BC02 chạy"
+        - within: 15000
+          assert: $BC01.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): BC01 chạy"
+        - within: 15000
+          assert: $CR01.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): CR01 chạy"
+        - within: 15000
+          assert: $AF01.runFb == true
+          message: "DEMO-STARTUP-ORDER (a): AF01 chạy"
+      - log: "(b) BIN01 lên mức cao-cao → AF01 bị khóa mức"
+      # Dừng AF01 trước (phần (a) để nó đang chạy; `never runFb` ở dưới
+      # chỉ có nghĩa khi AF01 đang dừng — nếu không, runFb đã true sẵn
+      # từ (a) và expect fail ngay lúc arm).
+      - set: { STOP_AF01: false }
+      - wait: { until: "$AF01.runFb == false", timeout: 15000 }
+      - set: { STOP_AF01: true }
+      - source: { equipment: BIN01, spec: { kind: const, value: 1000 }, name: inflow }
+      - wait: { until: "@BIN01.levelPct >= 98", timeout: 300000 }
+      - source: { equipment: LSHH01, value: true }
+      - run: { macro: std.pressStart, args: { eq: AF01 } }
+      - expect:
+        - never: $AF01.runFb == true
+          for: 2000
+          message: "DEMO-STARTUP-ORDER (b): AF01 không khởi động khi mức cao-cao"
+    teardown:
+      - clearFault: all

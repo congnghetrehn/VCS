@@ -1,0 +1,474 @@
+# tags/tags.yaml — examples/crusher-sequence (M3 §12.2, P3.7).
+# ESTOP_OK có polarity NC (hàng 19: condition '0' → set false, conf 0.8 —
+# thiếu polarity thì UNBOUND như CE-005 ở fixture P3.5).
+# STOP_<EQ> vừa là permissive (setup đóng = true) vừa là lệnh stop
+# (pulse → false). FAULT_<EQ> do OB1 gán từ DB qFault.
+tags:
+  - name: PS01
+    type: Bool
+    area: I
+    address: "%I0.0"
+    controller: PLC1
+    equipment: PS01
+    role: di
+    signal: { kind: DI }
+  - name: CT01
+    type: Int
+    area: I
+    # P3.7: %IW10 (không %IW2) — Word chiếm 2 byte; %IW2 đè lên byte 2-3
+    # của các Bool %I2.x/%I3.x làm PLC đọc sai bit (LSHH01 %I2.0 bị đọc
+    # thành true dù TagDB = false → mask NOT LSHH01 luôn false, motor
+    # không khởi động được). Bool I dùng byte 0-5, Word dùng byte ≥ 6.
+    address: "%IW10"
+    controller: PLC1
+    equipment: CT01
+    role: raw
+    signal:
+      kind: AI
+      scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 200, unit: A }
+  - name: TT01
+    type: Int
+    area: I
+    address: "%IW12"
+    controller: PLC1
+    equipment: TT01
+    role: raw
+    signal:
+      kind: AI
+      scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 150, unit: °C }
+  - name: BC01_ZS
+    type: Bool
+    area: I
+    address: "%I0.1"
+    controller: PLC1
+    equipment: BC01
+    role: zeroSpeed
+    signal: { kind: DI }
+  - name: BC02_ZS
+    type: Bool
+    area: I
+    address: "%I0.2"
+    controller: PLC1
+    equipment: BC02
+    role: zeroSpeed
+    signal: { kind: DI }
+  - name: BC03_ZS
+    type: Bool
+    area: I
+    address: "%I0.3"
+    controller: PLC1
+    equipment: BC03
+    role: zeroSpeed
+    signal: { kind: DI }
+  - name: BC01_PC
+    type: Bool
+    area: I
+    address: "%I0.4"
+    controller: PLC1
+    equipment: BC01
+    role: pullCord
+    signal: { kind: DI }
+  - name: BC02_PC
+    type: Bool
+    area: I
+    address: "%I0.5"
+    controller: PLC1
+    equipment: BC02
+    role: pullCord
+    signal: { kind: DI }
+  - name: BC03_PC
+    type: Bool
+    area: I
+    address: "%I0.6"
+    controller: PLC1
+    equipment: BC03
+    role: pullCord
+    signal: { kind: DI }
+  - name: ESTOP_OK
+    type: Bool
+    area: I
+    address: "%I0.7"
+    controller: PLC1
+    signal: { kind: DI, polarity: NC }
+  - name: AF01
+    type: Bool
+    area: I
+    address: "%I1.0"
+    controller: PLC1
+    equipment: AF01
+    role: vfdFaultOk
+    signal: { kind: DI }
+  - name: CR01_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.1"
+    controller: PLC1
+    equipment: CR01
+    role: overloadOk
+    signal: { kind: DI }
+  - name: BC01_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.2"
+    controller: PLC1
+    equipment: BC01
+    role: overloadOk
+    signal: { kind: DI }
+  - name: BC02_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.3"
+    controller: PLC1
+    equipment: BC02
+    role: overloadOk
+    signal: { kind: DI }
+  - name: BC03_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.4"
+    controller: PLC1
+    equipment: BC03
+    role: overloadOk
+    signal: { kind: DI }
+  - name: OP01_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.5"
+    controller: PLC1
+    equipment: OP01
+    role: overloadOk
+    signal: { kind: DI }
+  - name: FN01_OVL_OK
+    type: Bool
+    area: I
+    address: "%I1.6"
+    controller: PLC1
+    equipment: FN01
+    role: overloadOk
+    signal: { kind: DI }
+  - name: LSH01
+    type: Bool
+    area: I
+    address: "%I1.7"
+    controller: PLC1
+    equipment: LSH01
+    role: di
+    signal: { kind: DI }
+  - name: LSHH01
+    type: Bool
+    area: I
+    address: "%I2.0"
+    controller: PLC1
+    equipment: LSHH01
+    role: di
+    signal: { kind: DI }
+  - name: AF01_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.1"
+    controller: PLC1
+    equipment: AF01
+    role: runFb
+    signal: { kind: DI }
+  - name: AF01_SPEED_FB
+    type: Int
+    area: I
+    address: "%IW6"
+    controller: PLC1
+    equipment: AF01
+    role: speedFb
+    signal: { kind: AI }
+  - name: CR01_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.2"
+    controller: PLC1
+    equipment: CR01
+    role: runFb
+    signal: { kind: DI }
+  - name: BC01_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.3"
+    controller: PLC1
+    equipment: BC01
+    role: runFb
+    signal: { kind: DI }
+  - name: BC02_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.4"
+    controller: PLC1
+    equipment: BC02
+    role: runFb
+    signal: { kind: DI }
+  - name: BC03_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.5"
+    controller: PLC1
+    equipment: BC03
+    role: runFb
+    signal: { kind: DI }
+  - name: OP01_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.6"
+    controller: PLC1
+    equipment: OP01
+    role: runFb
+    signal: { kind: DI }
+  - name: FN01_RUN_FB
+    type: Bool
+    area: I
+    address: "%I2.7"
+    controller: PLC1
+    equipment: FN01
+    role: runFb
+    signal: { kind: DI }
+  - name: AF01_SPEED_REF
+    type: Int
+    area: Q
+    address: "%QW2"
+    controller: PLC1
+    equipment: AF01
+    role: speedRef
+    signal: { kind: AO }
+  - name: START_AF01
+    type: Bool
+    area: I
+    address: "%I3.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_AF01
+    type: Bool
+    area: I
+    address: "%I3.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_AF01
+    type: Bool
+    area: I
+    address: "%I3.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_CR01
+    type: Bool
+    area: I
+    address: "%I3.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_CR01
+    type: Bool
+    area: I
+    address: "%I3.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_CR01
+    type: Bool
+    area: I
+    address: "%I3.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_OP01
+    type: Bool
+    area: I
+    address: "%I3.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_OP01
+    type: Bool
+    area: I
+    address: "%I3.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_OP01
+    type: Bool
+    area: I
+    address: "%I4.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_FN01
+    type: Bool
+    area: I
+    address: "%I4.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_FN01
+    type: Bool
+    area: I
+    address: "%I4.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_FN01
+    type: Bool
+    area: I
+    address: "%I4.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC01
+    type: Bool
+    area: I
+    address: "%I4.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC01
+    type: Bool
+    area: I
+    address: "%I4.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC01
+    type: Bool
+    area: I
+    address: "%I4.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC02
+    type: Bool
+    area: I
+    address: "%I4.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC02
+    type: Bool
+    area: I
+    address: "%I5.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC02
+    type: Bool
+    area: I
+    address: "%I5.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC03
+    type: Bool
+    area: I
+    address: "%I5.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC03
+    type: Bool
+    area: I
+    address: "%I5.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC03
+    type: Bool
+    area: I
+    address: "%I5.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: AF01_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.0"
+    controller: PLC1
+    equipment: AF01
+    role: runCmd
+    signal: { kind: DO }
+  - name: CR01_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.1"
+    controller: PLC1
+    equipment: CR01
+    role: runCmd
+    signal: { kind: DO }
+  - name: BC01_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.2"
+    controller: PLC1
+    equipment: BC01
+    role: runCmd
+    signal: { kind: DO }
+  - name: BC02_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.3"
+    controller: PLC1
+    equipment: BC02
+    role: runCmd
+    signal: { kind: DO }
+  - name: BC03_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.4"
+    controller: PLC1
+    equipment: BC03
+    role: runCmd
+    signal: { kind: DO }
+  - name: OP01_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.5"
+    controller: PLC1
+    equipment: OP01
+    role: runCmd
+    signal: { kind: DO }
+  - name: FN01_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.6"
+    controller: PLC1
+    equipment: FN01
+    role: runCmd
+    signal: { kind: DO }
+  - name: FAULT_AF01
+    type: Bool
+    area: Q
+    address: "%Q0.7"
+    controller: PLC1
+    equipment: AF01
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_CR01
+    type: Bool
+    area: Q
+    address: "%Q1.0"
+    controller: PLC1
+    equipment: CR01
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_BC01
+    type: Bool
+    area: Q
+    address: "%Q1.1"
+    controller: PLC1
+    equipment: BC01
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_BC02
+    type: Bool
+    area: Q
+    address: "%Q1.2"
+    controller: PLC1
+    equipment: BC02
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_BC03
+    type: Bool
+    area: Q
+    address: "%Q1.3"
+    controller: PLC1
+    equipment: BC03
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_OP01
+    type: Bool
+    area: Q
+    address: "%Q1.4"
+    controller: PLC1
+    equipment: OP01
+    role: fault
+    signal: { kind: DO }
+  - name: FAULT_FN01
+    type: Bool
+    area: Q
+    address: "%Q1.5"
+    controller: PLC1
+    equipment: FN01
+    role: fault
+    signal: { kind: DO }

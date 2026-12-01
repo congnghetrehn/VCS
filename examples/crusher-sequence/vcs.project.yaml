@@ -1,0 +1,14 @@
+# vcs.project.yaml — examples/crusher-sequence (M3 §12.2, P3.7).
+# Demo nghiệm thu chính M3: SoftPlc thật (OB1.scl + FB_Motor.scl) + plant,
+# stepMs/plcScanMs 100, seed 1.
+schemaVersion: 1
+name: Crusher Sequence
+language: vi
+seed: 1
+simulation: { stepMs: 100, plcScanMs: 100 }
+controllers:
+  - id: PLC1
+    mode: builtin
+    vendor: siemens
+    config:
+      scanPeriodMs: 100

@@ -1,0 +1,241 @@
+{
+  "schema": "mutation-report/v1",
+  "project": "/home/hatch/.cache/vcs-m3-p37/examples/crusher-sequence",
+  "sample": 100,
+  "seed": 1,
+  "totalMutants": 155,
+  "invalid": 0,
+  "equivalent": 26,
+  "killed": 72,
+  "alive": 2,
+  "error": 0,
+  "score": 0.972972972972973,
+  "threshold": 0.9,
+  "passed": true,
+  "living": [
+    {
+      "id": "M-CONST-OB1-24-1",
+      "operator": "M-CONST",
+      "file": "plc/OB1.scl",
+      "line": 24,
+      "description": "đổi hằng số 15206 → 15207",
+      "classification": "thiếu test"
+    },
+    {
+      "id": "M-CONST-OB1-45-1",
+      "operator": "M-CONST",
+      "file": "plc/OB1.scl",
+      "line": 45,
+      "description": "đổi hằng số 27648 → 27649",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-EDGE-FB_Motor-39-1",
+      "operator": "M-EDGE",
+      "file": "plc/FB_Motor.scl",
+      "line": 39,
+      "description": "bỏ phát hiện cạnh sStartEdge.Q → mức #iStart",
+      "classification": "thiếu test"
+    },
+    {
+      "id": "M-ORD-FB_Delay-28-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 28,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 28/29)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Delay-29-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 29,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 29/30)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Delay-30-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 30,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 30/31)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Delay-31-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 31,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 31/32)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Delay-32-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 32,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 32/33)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Delay-34-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Delay.scl",
+      "line": 34,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 34/35)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Motor-22-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Motor.scl",
+      "line": 22,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 22/26)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Motor-30-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Motor.scl",
+      "line": 30,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 30/31)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-FB_Motor-31-1",
+      "operator": "M-ORD",
+      "file": "plc/FB_Motor.scl",
+      "line": 31,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 31/35)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-23-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 23,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 23/31)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-32-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 32,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 32/33)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-33-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 33,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 33/34)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-34-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 34,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 34/35)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-37-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 37,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 37/45)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-51-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 51,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 51/52)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-52-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 52,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 52/54)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-57-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 57,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 57/58)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-58-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 58,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 58/60)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-64-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 64,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 64/66)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-69-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 69,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 69/70)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-70-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 70,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 70/72)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-75-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 75,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 75/76)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-82-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 82,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 82/84)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-84-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 84,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 84/87)",
+      "classification": "equivalent"
+    },
+    {
+      "id": "M-ORD-OB1-87-1",
+      "operator": "M-ORD",
+      "file": "plc/OB1.scl",
+      "line": 87,
+      "description": "đảo thứ tự 2 câu lệnh (dòng 87/88)",
+      "classification": "equivalent"
+    }
+  ]
+}

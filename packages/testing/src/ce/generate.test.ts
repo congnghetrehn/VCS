@@ -1,5 +1,6 @@
 // Test sinh test C&E (M3 §9, P3.6).
-// 20 test: golden 7 + suite 5 + negative 4 + khác 3 + result-matrix 1.
+// 30 test: golden 7 + suite 5 + negative 4 + khác 3 + result-matrix 1 +
+// resolveStartChain/B50/B51 (P3.7) 5 + chainDepth/B64 (P3.7) 5.
 // Kỳ vọng tính tay từ plan docs/STATE.md/P3.6 (Bảng 2/3) + §9; YAML golden
 // đã kiểm bằng tay từng dòng trước khi pin (CE-001/CE-013/CE-002/CE-006/CE-008).
 
@@ -16,8 +17,10 @@ import type { Cause, CeMatrix, Cell } from './model.js';
 import type { TestResult } from '../exec/types.js';
 import {
   buildCeResultMatrix,
+  chainDepth,
   generateCeTests,
   parseUnboundYaml,
+  resolveStartChain,
   type GenerateCeOptions,
 } from './generate.js';
 
@@ -414,13 +417,26 @@ tests:
           message: "Negative check: P01 không bị dừng bởi CE-013"
           requirement: [CE-013]
       - source: { equipment: PS01, value: true }
-      - run: { macro: std.pressStart, args: { eq: CR01 } }
       - expect:
         - within: 2000
           assert: $AF01.runCmd == false
           message: "C&E CE-013 → E-AF01 (●)"
           requirement: [CE-013]
           ceCell: { cause: CE-013, effect: E-AF01 }
+    teardown:
+      - clearFault: all
+    generated: { source: ce, matrix: ce, row: 1, hash: 0c551b7f779f0e3f1fdd674407c9d011b58526d8bbc3d698b02cba27b89b4c4b }
+  - id: CE-013_inhibit_CR01
+    title: "C&E CE-013 — khóa khởi động CR01"
+    requirement: [CE-013]
+    isolation: baseline
+    setup:
+      - set: { ESTOP_NO: false, PERM: true, OVL_OK: true }
+    steps:
+      - log: "Khóa khởi động CR01 khi Mức thấp — khóa CR01"
+      - source: { equipment: PS01, value: true }
+      - run: { macro: std.pressStart, args: { eq: CR01 } }
+      - expect:
         - never: $CR01.runCmd == true
           for: 2000
           message: "C&E CE-013 → E-CR01 (◆): khóa khởi động"
@@ -428,15 +444,13 @@ tests:
           ceCell: { cause: CE-013, effect: E-CR01-INH }
     teardown:
       - clearFault: all
-    generated: { source: ce, matrix: ce, row: 1, hash: 91f6a2fdb8186e1bd2f40f0b6cff5c06615a9f34341c76b0447ab06ffca1ca10 }
-  - id: CE-013_control
-    title: "C&E CE-013 — đối chứng dương"
+    generated: { source: ce, matrix: ce, row: 1, hash: 43871f62f327844307a456e2e5fb34122c0fe6e2a02adda1d22512bbdf873062 }
+  - id: CE-013_inhibit_CR01_control
+    title: "C&E CE-013 — đối chứng dương CR01"
     requirement: [CE-013]
     isolation: baseline
     setup:
       - set: { ESTOP_NO: false, PERM: true, OVL_OK: true }
-      - run: { macro: std.startEquipment, args: { eq: AF01, timeout: 15s } }
-      - run: { macro: std.startEquipment, args: { eq: P01, timeout: 15s } }
     steps:
       - run: { macro: std.startEquipment, args: { eq: CR01, timeout: 15s } }
       - expect:
@@ -446,8 +460,9 @@ tests:
           requirement: [CE-013]
     teardown:
       - clearFault: all
-    generated: { source: ce, matrix: ce, row: 1, hash: 3d24d7162906f7259ca8374d9385969a1f20f2c5e833715b8ed467bae8c1ec96 }
+    generated: { source: ce, matrix: ce, row: 1, hash: 5c7da7792be3056eab4041e788f5b10e7eccda5b1f828054642d57f8c04199c9 }
 `;
+
 const FULL_UNBOUND_YAML = `# UNBOUND — C&E ce: các cause/cell chưa sinh được test.
 # Bổ sung bindings.yaml rồi chạy lại \`vcs ce generate\`.
 - cause: CE-005
@@ -479,14 +494,35 @@ describe('generateCeTests — golden', () => {
     expect(item.notBefore).toBeUndefined();
   });
 
-  it('CE-013 inhibit: pressStart CR01 + never runCmd, kèm negative P01', () => {
+  it('CE-013 inhibit (B50): test riêng CE-013_inhibit_CR01 — pressStart + never runCmd, main không còn inhibit', () => {
     const r = generateCeTests(matrixFor('CE-013'), makeBindings(), OPTS);
     expect(r.unbound).toEqual([]);
-    expect(r.testFile.tests).toHaveLength(2);
-    const t = r.testFile.tests[0]!;
-    expect(t.id).toBe('CE-013');
-    expect(t.steps).toContainEqual({ run: { macro: 'std.pressStart', args: { eq: 'CR01' } } });
-    const observe = t.steps.find((s) => 'expect' in s && s.expect.some((e) => 'never' in e && e.never === '$CR01.runCmd == true'));
+    expect(r.testFile.tests.map((t) => t.id)).toEqual([
+      'CE-013',
+      'CE-013_inhibit_CR01',
+      'CE-013_inhibit_CR01_control',
+    ]);
+    // Main chỉ observe dừng — không pressStart, không never inhibit (B50).
+    const main = r.testFile.tests[0]!;
+    expect(main.steps).not.toContainEqual({
+      run: { macro: 'std.pressStart', args: { eq: 'CR01' } },
+    });
+    expect(JSON.stringify(main.steps)).not.toContain('$CR01.runCmd == true');
+    // Negative P01 vẫn ở main.
+    expect(main.steps).toContainEqual({
+      expect: [
+        {
+          never: '$P01.runCmd == false',
+          message: 'Negative check: P01 không bị dừng bởi CE-013',
+          requirement: ['CE-013'],
+        },
+      ],
+    });
+    // Test inhibit riêng: stimulus → pressStart → never (hàng không delay nên không có bước wait).
+    const inh = r.testFile.tests[1]!;
+    expect(inh.steps).toContainEqual({ run: { macro: 'std.pressStart', args: { eq: 'CR01' } } });
+    expect(inh.steps.some((s) => 'wait' in s)).toBe(false);
+    const observe = inh.steps.find((s) => 'expect' in s && s.expect.some((e) => 'never' in e && e.never === '$CR01.runCmd == true'));
     expect(observe).toBeDefined();
     const item = (observe as { expect: { never?: string; for?: number; ceCell?: unknown }[] }).expect.find(
       (e) => e.never === '$CR01.runCmd == true',
@@ -495,12 +531,15 @@ describe('generateCeTests — golden', () => {
     expect(item.ceCell).toEqual({ cause: 'CE-013', effect: 'E-CR01-INH' });
   });
 
-  it('CE-013 control: start CR01 + expect runFb trong 15s, không ceCell', () => {
+  it('CE-013 control (B50): CE-013_inhibit_CR01_control — start CR01 + expect runFb trong 15s, không ceCell', () => {
     const r = generateCeTests(matrixFor('CE-013'), makeBindings(), OPTS);
-    const t = r.testFile.tests[1]!;
-    expect(t.id).toBe('CE-013_control');
-    expect(t.title).toBe('C&E CE-013 — đối chứng dương');
+    const t = r.testFile.tests[2]!;
+    expect(t.id).toBe('CE-013_inhibit_CR01_control');
+    expect(t.title).toBe('C&E CE-013 — đối chứng dương CR01');
     expect(t.steps).toContainEqual({ run: { macro: 'std.startEquipment', args: { eq: 'CR01', timeout: '15s' } } });
+    // Đối chứng không áp cause và không start AF01/P01 (chuỗi của CR01 rỗng — PERM là tag tự do).
+    expect(t.steps).not.toContainEqual({ source: { equipment: 'PS01', value: true } });
+    expect(t.setup).toEqual([{ set: { ESTOP_NO: false, PERM: true, OVL_OK: true } }]);
     const observe = t.steps.find((s) => 'expect' in s);
     const item = (observe as { expect: { within?: number; assert?: string; ceCell?: unknown }[] }).expect[0]!;
     expect(item.within).toBe(15000);
@@ -540,8 +579,319 @@ describe('generateCeTests — golden', () => {
   });
 });
 
+describe('resolveStartChain + B50/B51 (P3.7)', () => {
+  it('resolveStartChain: AF01 → [P01] (permissive P01_RUN_FB); CR01 → [] (PERM tự do)', () => {
+    const ctx = { tags: TAGS, equipment: EQUIPMENT, bindings: makeBindings(), matrix: MATRIX_FULL };
+    expect(resolveStartChain('AF01', ctx)).toEqual({ chain: ['P01'], unbound: [] });
+    expect(resolveStartChain('CR01', ctx)).toEqual({ chain: [], unbound: [] });
+  });
+
+  it('resolveStartChain: chu trình A01↔B01 → unbound (kể cả khi ctx không có ma trận)', () => {
+    const b = makeBindings({
+      equipment: {
+        A01: { start: pulse('START_A01'), permissives: [{ tag: 'TAG_B01', blockedValue: false }] },
+        B01: { start: pulse('START_B01'), permissives: [{ tag: 'TAG_A01', blockedValue: false }] },
+      },
+    });
+    const ctx = {
+      tags: [
+        tag('TAG_A01', { equipment: 'A01' }),
+        tag('TAG_B01', { equipment: 'B01' }),
+        tag('START_A01', {}),
+        tag('START_B01', {}),
+      ],
+      equipment: [eq('A01', 'motor_dol'), eq('B01', 'motor_dol')],
+      bindings: b,
+    };
+    const r = resolveStartChain('A01', ctx);
+    expect(r.unbound).toHaveLength(1);
+    expect(r.unbound[0]).toContain('chu trình permissive');
+  });
+
+  it('B50: inhibit chờ maxDelay — hàng có stop delay 5000 → test inhibit có {wait: 5000} sau stimulus', () => {
+    const m: CeMatrix = {
+      causes: [
+        cause('CE-020', {
+          tag: 'PS01',
+          equipmentId: 'PS01',
+          condition: { kind: 'state', state: 'low' },
+          description: 'Mức thấp — khóa CR01 (delay 5s)',
+        }),
+      ],
+      effects: MATRIX_FULL.effects,
+      cells: [
+        { ...cell('CE-020', 'E-AF01', 'stop', 5000), symbol: '●5' },
+        { ...cell('CE-020', 'E-CR01-INH', 'inhibit'), symbol: '◆' },
+      ],
+    };
+    const r = generateCeTests(m, makeBindings(), OPTS);
+    expect(r.unbound).toEqual([]);
+    expect(r.testFile.tests.map((t) => t.id)).toEqual([
+      'CE-020',
+      'CE-020_inhibit_CR01',
+      'CE-020_inhibit_CR01_control',
+    ]);
+    const inh = r.testFile.tests[1]!;
+    expect(inh.steps).toEqual([
+      { log: 'Khóa khởi động CR01 khi Mức thấp — khóa CR01 (delay 5s)' },
+      { source: { equipment: 'PS01', value: true } },
+      { wait: 5000 },
+      { run: { macro: 'std.pressStart', args: { eq: 'CR01' } } },
+      {
+        expect: [
+          {
+            never: '$CR01.runCmd == true',
+            for: 2000,
+            message: 'C&E CE-020 → E-CR01 (◆): khóa khởi động',
+            requirement: ['CE-020'],
+            ceCell: { cause: 'CE-020', effect: 'E-CR01-INH' },
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('B51 + B64: mất feedback → chỉ thiết bị gây ra giữ within 3500 / notBefore 2500; effect chuỗi dừng ngay khi runFb mất → within 2000, không notBefore', () => {
+    const m: CeMatrix = {
+      causes: [
+        cause('CE-020', {
+          tag: 'P01_RUN_FB',
+          equipmentId: 'P01',
+          role: 'runFb',
+          condition: { kind: 'state', state: 'lostFeedback' },
+          description: 'P01 mất feedback',
+        }),
+      ],
+      effects: [
+        { id: 'E-AF01', verb: 'stop', equipmentId: 'AF01', description: 'AF01 dừng', confidence: 1, reasons: [] },
+        { id: 'E-P01', verb: 'trip', equipmentId: 'P01', description: 'P01 trip', confidence: 1, reasons: [] },
+      ],
+      cells: [cell('CE-020', 'E-AF01', 'stop'), cell('CE-020', 'E-P01', 'trip')],
+    };
+    const r = generateCeTests(m, makeBindings(), OPTS);
+    expect(r.unbound).toEqual([]);
+    expect(r.testFile.tests).toHaveLength(1);
+    const t = r.testFile.tests[0]!;
+    // Stimulus là inject preset noRunFeedback (không phải source).
+    expect(t.steps).toContainEqual({ inject: { equipment: 'P01', preset: 'noRunFeedback' } });
+    const observe = t.steps.find((s) => 'expect' in s && s.expect.some((e) => 'within' in e));
+    const items = (observe as { expect: { within?: number; notBefore?: number; assert?: string }[] }).expect;
+    expect(items).toHaveLength(2);
+    // AF01: permissive P01_RUN_FB → dừng ngay khi feedback mất (depth 0
+    // nhưng không phải thiết bị gây ra) → cửa sổ tức thời, không notBefore
+    // (B64 — hành vi cũ cho cả hai 3500/2500 làm CE-020 demo fail giả vì
+    // AF01 dừng trước notBefore 2500).
+    expect(items[0]?.assert).toBe('$AF01.runCmd == false');
+    expect(items[0]?.within).toBe(2000);
+    expect(items[0]?.notBefore).toBeUndefined();
+    // P01: chính thiết bị gây ra → chờ hết feedbackTimeout 3000 ± tol.
+    expect(items[1]?.assert).toBe('$P01.runCmd == false');
+    expect(items[1]?.within).toBe(3500);
+    expect(items[1]?.notBefore).toBe(2500);
+  });
+
+  it('B51: feedbackTimeoutMs riêng (5000) → within 5500 / notBefore 4500', () => {
+    const b = makeBindings();
+    b.equipment.P01 = { ...b.equipment.P01, feedbackTimeoutMs: 5000 };
+    const m: CeMatrix = {
+      causes: [
+        cause('CE-020', {
+          tag: 'P01_RUN_FB',
+          equipmentId: 'P01',
+          role: 'runFb',
+          condition: { kind: 'state', state: 'lostFeedback' },
+          description: 'P01 mất feedback',
+        }),
+      ],
+      effects: [
+        { id: 'E-P01', verb: 'trip', equipmentId: 'P01', description: 'P01 trip', confidence: 1, reasons: [] },
+      ],
+      cells: [cell('CE-020', 'E-P01', 'trip')],
+    };
+    const r = generateCeTests(m, b, OPTS);
+    expect(r.unbound).toEqual([]);
+    const t = r.testFile.tests[0]!;
+    const observe = t.steps.find((s) => 'expect' in s && s.expect.some((e) => 'within' in e));
+    const item = (observe as { expect: { within?: number; notBefore?: number }[] }).expect[0]!;
+    expect(item.within).toBe(5500);
+    expect(item.notBefore).toBe(4500);
+  });
+});
+
+describe('chainDepth + B64 (P3.7)', () => {
+  it('chainDepth: chuỗi demo AF01←CR01←BC01←BC02←BC03 (quá tải BC03) → depth 4/3/2/1/0', () => {
+    const ids = ['AF01', 'CR01', 'BC01', 'BC02', 'BC03'];
+    const tags: TagDef[] = ids.flatMap((id) => [
+      tag(`${id}_RUN_FB`, { equipment: id, role: 'runFb' }),
+      tag(`START_${id}`, {}),
+    ]);
+    tags.push(tag('BC03_OVL_OK', { equipment: 'BC03', role: 'overloadOk' }));
+    const b = makeBindings({
+      equipment: Object.fromEntries(
+        ids.map((id, i) => {
+          const next = ids[i + 1];
+          return [
+            id,
+            {
+              start: pulse(`START_${id}`),
+              ...(next !== undefined
+                ? { permissives: [{ tag: `${next}_RUN_FB`, blockedValue: false }] }
+                : {}),
+            },
+          ];
+        }),
+      ),
+    });
+    const ctx = { tags, equipment: ids.map((id) => eq(id, 'motor_dol')), bindings: b };
+    const c = cause('CE-005', {
+      tag: 'BC03_OVL_OK',
+      equipmentId: 'BC03',
+      role: 'overloadOk',
+      condition: { kind: 'state', state: 'fault' },
+      description: 'BC03 quá tải',
+    });
+    const row = new Set(ids);
+    expect(chainDepth('BC03', c, row, ctx)).toBe(0);
+    expect(chainDepth('BC02', c, row, ctx)).toBe(1);
+    expect(chainDepth('BC01', c, row, ctx)).toBe(2);
+    expect(chainDepth('CR01', c, row, ctx)).toBe(3);
+    expect(chainDepth('AF01', c, row, ctx)).toBe(4);
+  });
+
+  it('chainDepth: tag cause là permissive của thiết bị → 0 (E-stop: ESTOP_NO là permissive mọi motor)', () => {
+    const b = makeBindings({
+      equipment: {
+        AF01: { start: pulse('START_AF01'), permissives: [{ tag: 'ESTOP_NO', blockedValue: false }] },
+        P01: { start: pulse('START_P01'), permissives: [{ tag: 'ESTOP_NO', blockedValue: false }] },
+      },
+    });
+    const ctx = { tags: TAGS, equipment: EQUIPMENT, bindings: b };
+    const c = cause('CE-019', {
+      tag: 'ESTOP_NO',
+      condition: { kind: 'state', state: 'pressed' },
+      description: 'Nhấn ESTOP',
+    });
+    const row = new Set(['AF01', 'P01']);
+    expect(chainDepth('AF01', c, row, ctx)).toBe(0);
+    expect(chainDepth('P01', c, row, ctx)).toBe(0);
+  });
+
+  it('chainDepth: thiết bị dừng trực tiếp theo tín hiệu nội bộ PLC → 0; effect qua nó → 1 (hàng PS01: CR01 dừng theo TON dầu, AF01 qua CR01)', () => {
+    // CR01: permissive OP01/FN01/BC01 (không thiết bị nào trong hàng) → 0.
+    // AF01: permissive CR01_RUN_FB (CR01 trong hàng) → 1.
+    // (makeBindings mặc định cho AF01 permissive P01_RUN_FB — phải đổi
+    // thành CR01_RUN_FB mới đúng chuỗi demo.)
+    const b = makeBindings();
+    b.equipment.AF01 = { ...b.equipment.AF01, permissives: [{ tag: 'CR01_RUN_FB', blockedValue: false }] };
+    const ctx = { tags: TAGS, equipment: EQUIPMENT, bindings: b };
+    const c = cause('CE-008', {
+      tag: 'PS01',
+      equipmentId: 'PS01',
+      condition: { kind: 'state', state: 'low' },
+      description: 'Áp suất dầu thấp',
+    });
+    const row = new Set(['AF01', 'CR01']);
+    expect(chainDepth('CR01', c, row, ctx)).toBe(0);
+    expect(chainDepth('AF01', c, row, ctx)).toBe(1);
+  });
+
+  it('B64: hàng delay 5000 — effect trực tiếp within 5500 / notBefore 4500; effect chuỗi depth 1 within 6500 / notBefore 4500', () => {
+    const b = makeBindings();
+    b.equipment.AF01 = { ...b.equipment.AF01, permissives: [{ tag: 'CR01_RUN_FB', blockedValue: false }] };
+    const m: CeMatrix = {
+      causes: [
+        cause('CE-008', {
+          tag: 'PS01',
+          equipmentId: 'PS01',
+          condition: { kind: 'state', state: 'low' },
+          description: 'Áp suất dầu thấp 5s',
+        }),
+      ],
+      effects: MATRIX_FULL.effects,
+      cells: [
+        { ...cell('CE-008', 'E-AF01', 'stop', 5000), symbol: '●5' },
+        { ...cell('CE-008', 'E-CR01', 'stop', 5000), symbol: '●5' },
+      ],
+    };
+    const r = generateCeTests(m, b, OPTS);
+    expect(r.unbound).toEqual([]);
+    const t = r.testFile.tests[0]!;
+    const observe = t.steps.find((s) => 'expect' in s && s.expect.some((e) => 'within' in e));
+    const items = (observe as { expect: { within?: number; notBefore?: number; assert?: string }[] }).expect;
+    expect(items).toHaveLength(2);
+    // E-AF01 trước (sắp theo effect id): AF01 depth 1 → 5000 + 1000 + 500.
+    expect(items[0]?.assert).toBe('$AF01.runCmd == false');
+    expect(items[0]?.within).toBe(6500);
+    expect(items[0]?.notBefore).toBe(4500);
+    // E-CR01: dừng trực tiếp theo TON dầu → giữ Bảng 1 plan (5500/4500).
+    expect(items[1]?.assert).toBe('$CR01.runCmd == false');
+    expect(items[1]?.within).toBe(5500);
+    expect(items[1]?.notBefore).toBe(4500);
+  });
+
+  it('B64: hàng quá tải tức thời — effect chuỗi depth 2 within 4000, không notBefore', () => {
+    const m: CeMatrix = {
+      causes: [
+        cause('CE-003', {
+          tag: 'BC03_OVL_OK',
+          equipmentId: 'BC03',
+          role: 'overloadOk',
+          condition: { kind: 'state', state: 'fault' },
+          description: 'BC03 quá tải',
+        }),
+      ],
+      effects: [
+        { id: 'E-AF01', verb: 'stop', equipmentId: 'AF01', description: 'AF01 dừng', confidence: 1, reasons: [] },
+        { id: 'E-CR01', verb: 'stop', equipmentId: 'CR01', description: 'CR01 dừng', confidence: 1, reasons: [] },
+        { id: 'E-BC01', verb: 'stop', equipmentId: 'BC01', description: 'BC01 dừng', confidence: 1, reasons: [] },
+      ],
+      cells: [cell('CE-003', 'E-AF01', 'stop'), cell('CE-003', 'E-CR01', 'stop'), cell('CE-003', 'E-BC01', 'stop')],
+    };
+    // Chuỗi AF01←CR01←BC01: AF01 depth 2, CR01 depth 1, BC01 depth 0.
+    const tags: TagDef[] = [
+      ...TAGS,
+      tag('BC01_RUN_CMD', { equipment: 'BC01', role: 'runCmd' }),
+      tag('BC01_RUN_FB', { equipment: 'BC01', role: 'runFb' }),
+      tag('BC03_OVL_OK', { equipment: 'BC03', role: 'overloadOk' }),
+      tag('START_BC01', {}),
+      tag('STOP_BC01', {}),
+      tag('RESET_BC01', {}),
+    ];
+    const b = makeBindings();
+    b.equipment.AF01 = { ...b.equipment.AF01, permissives: [{ tag: 'CR01_RUN_FB', blockedValue: false }] };
+    b.equipment.CR01 = { ...b.equipment.CR01, permissives: [{ tag: 'BC01_RUN_FB', blockedValue: false }] };
+    (b.equipment as Record<string, unknown>).BC01 = {
+      start: pulse('START_BC01'),
+      stop: pulse('STOP_BC01'),
+      reset: pulse('RESET_BC01'),
+    };
+    const opts: GenerateCeOptions = {
+      ...OPTS,
+      tags,
+      equipment: [
+        ...EQUIPMENT,
+        eq('BC01', 'motor_dol', { signals: { runCmd: 'BC01_RUN_CMD', runFb: 'BC01_RUN_FB' } }),
+        eq('BC03', 'motor_dol', { signals: { overloadOk: 'BC03_OVL_OK' } }),
+      ],
+    };
+    const r = generateCeTests(m, b, opts);
+    expect(r.unbound).toEqual([]);
+    const t = r.testFile.tests[0]!;
+    const observe = t.steps.find((s) => 'expect' in s && s.expect.some((e) => 'within' in e));
+    const items = (observe as { expect: { within?: number; notBefore?: number; assert?: string }[] }).expect;
+    expect(items).toHaveLength(3);
+    const byAssert = new Map(items.map((i) => [i.assert, i]));
+    expect(byAssert.get('$BC01.runCmd == false')?.within).toBe(2000);
+    expect(byAssert.get('$BC01.runCmd == false')?.notBefore).toBeUndefined();
+    expect(byAssert.get('$CR01.runCmd == false')?.within).toBe(3000);
+    expect(byAssert.get('$CR01.runCmd == false')?.notBefore).toBeUndefined();
+    expect(byAssert.get('$AF01.runCmd == false')?.within).toBe(4000);
+    expect(byAssert.get('$AF01.runCmd == false')?.notBefore).toBeUndefined();
+  });
+});
+
 describe('generateCeTests — suite', () => {
-  it('full matrix: YAML byte-exact (6 test, 1 unbound)', () => {
+  it('full matrix: YAML byte-exact (7 test, 1 unbound)', () => {
     const r = generateCeTests(MATRIX_FULL, makeBindings(), OPTS);
     expect(r.testFile.tests.map((t) => t.id)).toEqual([
       'CE-001',
@@ -549,7 +899,8 @@ describe('generateCeTests — suite', () => {
       'CE-006',
       'CE-008',
       'CE-013',
-      'CE-013_control',
+      'CE-013_inhibit_CR01',
+      'CE-013_inhibit_CR01_control',
     ]);
     expect(r.yaml).toBe(FULL_YAML);
   });
@@ -672,7 +1023,7 @@ describe('generateCeTests — khác', () => {
   it('mọi test mang requirement [cause]', () => {
     const r = generateCeTests(MATRIX_FULL, makeBindings(), OPTS);
     for (const t of r.testFile.tests) {
-      expect(t.requirement).toEqual([t.id.replace('_control', '')]);
+      expect(t.requirement).toEqual([t.id.split('_inhibit')[0]!.replace('_control', '')]);
     }
   });
 
@@ -720,3 +1071,5 @@ describe('buildCeResultMatrix', () => {
     expect(byKey.get('CE-006|E-AF01')?.status).toBe('NOT_RUN');
   });
 });
+
+

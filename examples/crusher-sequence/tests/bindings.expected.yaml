@@ -1,0 +1,147 @@
+# tests/bindings.expected.yaml — examples/crusher-sequence (M3 §8, P3.7).
+# Ground truth cho `vcs ce suggest-bindings --check` (TC-P36-2, ngưỡng 85%).
+# TÍNH TAY từ luật §8.2 + bảng §12.2 — không sinh từ output resolver.
+# Đếm so khớp (compareBindingsToExpected): 20 cause + 7 effect có observe
+# + 7 equipment × 3 action = 48 trường.
+# E-08/E-09 inhibit là 'blocked' (không có observe trong Bindings) → vắng mặt.
+# Stimulus analog: CT01 = 110 + margin 4 (2% × span 200) = 114 (B28);
+# TT01 = 95 + margin 3 (2% × span 150) = 98.
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+    provenance: suggested
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    provenance: suggested
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+    provenance: suggested
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+    provenance: suggested
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+    provenance: suggested
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+    provenance: suggested
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }
+    provenance: suggested
+causes:
+  CE-001:
+    stimulus:
+      - inject: { equipment: AF01, fault: vfdTrip }
+    provenance: suggested
+  CE-002:
+    stimulus:
+      - inject: { equipment: CR01, fault: overload }
+    provenance: suggested
+  CE-003:
+    stimulus:
+      - inject: { equipment: BC01, fault: overload }
+    provenance: suggested
+  CE-004:
+    stimulus:
+      - inject: { equipment: BC02, fault: overload }
+    provenance: suggested
+  CE-005:
+    stimulus:
+      - inject: { equipment: BC03, fault: overload }
+    provenance: suggested
+  CE-006:
+    stimulus:
+      - inject: { equipment: FN01, fault: overload }
+    provenance: suggested
+  CE-007:
+    stimulus:
+      - inject: { equipment: OP01, fault: overload }
+    provenance: suggested
+  CE-008:
+    stimulus:
+      - source: { equipment: PS01, value: true }
+    provenance: suggested
+  CE-009:
+    stimulus:
+      - inject: { equipment: BC01, fault: pullCordTrip }
+    provenance: suggested
+  CE-010:
+    stimulus:
+      - inject: { equipment: BC02, fault: pullCordTrip }
+    provenance: suggested
+  CE-011:
+    stimulus:
+      - inject: { equipment: BC03, fault: pullCordTrip }
+    provenance: suggested
+  CE-012:
+    stimulus:
+      - inject: { equipment: BC01, fault: beltSlip }
+    provenance: suggested
+  CE-013:
+    stimulus:
+      - inject: { equipment: BC02, fault: beltSlip }
+    provenance: suggested
+  CE-014:
+    stimulus:
+      - inject: { equipment: BC03, fault: beltSlip }
+    provenance: suggested
+  CE-015:
+    stimulus:
+      - source: { equipment: LSH01, value: true }
+    provenance: suggested
+  CE-016:
+    stimulus:
+      - source: { equipment: LSHH01, value: true }
+    provenance: suggested
+  CE-017:
+    stimulus:
+      - source: { equipment: CT01, value: 114 }
+    provenance: suggested
+  CE-018:
+    stimulus:
+      - source: { equipment: TT01, value: 98 }
+    provenance: suggested
+  CE-019:
+    stimulus:
+      - set: { ESTOP_OK: false }
+    provenance: suggested
+  CE-020:
+    stimulus:
+      - inject: { equipment: OP01, preset: noRunFeedback }
+    provenance: suggested
+effects:
+  E-01:
+    observe: $AF01.runCmd == false
+    provenance: suggested
+  E-02:
+    observe: $CR01.runCmd == false
+    provenance: suggested
+  E-03:
+    observe: $BC01.runCmd == false
+    provenance: suggested
+  E-04:
+    observe: $BC02.runCmd == false
+    provenance: suggested
+  E-05:
+    observe: $BC03.runCmd == false
+    provenance: suggested
+  E-06:
+    observe: $OP01.runCmd == false
+    provenance: suggested
+  E-07:
+    observe: $FN01.runCmd == false
+    provenance: suggested
