@@ -21,7 +21,7 @@
 // - `never` + `until` mà `until` không bao giờ đúng: test chạy tới
 //   maxSimTimeMs (cửa sổ nền chưa dừng) → ERROR R001.
 
-import type { CompiledExpr } from '../expr/compile.js';
+import type { CompiledExpr } from '@vcs/expr';
 import { TestHostError, type TestHost } from './host.js';
 import type { ExpectKind, ExpectationResult, ExpStatus } from './types.js';
 
