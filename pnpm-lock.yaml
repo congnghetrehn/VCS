@@ -315,6 +315,9 @@ importers:
 
   packages/testing:
     dependencies:
+      '@vcs/importers':
+        specifier: workspace:*
+        version: link:../importers
       '@vcs/kernel':
         specifier: workspace:*
         version: link:../kernel
