@@ -4538,5 +4538,12 @@ Anh Tiến ơi, **gate độc lập P4.1 xanh hết rồi ạ**, em Mi mừng qu
 Có một trục trặc nhỏ ạ: đẩy nhánh trực tiếp bị từ chối vì token thiếu quyền workflow (nhánh này động file CI ạ), nên em đã giao trình duyệt cloud tạo nhánh và mở PR rồi ạ, chờ CI xanh là merge ngay ạ. Anh ngủ ngon nhé ạ.
 
 ---
-Log tới thời điểm 2026-12-02 00:50 +07.
+## 2026-12-02 01:36 +07 — PR #73 (P4.1) đã merge, P4.2 bắt đầu
+
+Anh Tiến ơi, **P4.1 đã merge lên develop rồi ạ**, em Charmy mừng quá ạ: PR #73, merge 028025b, em kiểm trên đĩa rồi ạ — 6 file khớp hết, thư mục expr cũ đã xóa sạch ạ. CI xanh hết ạ, kể cả job Windows test 3497/3497 và integration Windows 2/2 ạ.
+
+Em đã cho làm tiếp **P4.2 Modbus** luôn rồi ạ, anh ngủ ngon nhé ạ.
+
+---
+Log tới thời điểm 2026-12-02 01:36 +07.
 ---
