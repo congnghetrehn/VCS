@@ -15,6 +15,11 @@
 | `CE-W004` | warning | Ô chỉ có delay, không có ký hiệu | Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop. |
 | `CE-W005` | warning | Tag của cause không có trong tags.yaml | Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận. |
 | `CE-W006` | warning | Delay vượt maxSimTimeMs | Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml. |
+| `COM-E001` | error | Cấu hình/mapping/file khóa Modbus không hợp lệ | Kiểm tra comms.yaml (id/controller/port/map:), file khóa comms/modbus-<id>.lock.yaml, hoặc tag tham chiếu trong map: có tồn tại và đúng kiểu bảng không. Xem M4 §5.2, §6.3. |
+| `COM-E002` | error | Không mở được cổng Modbus TCP | Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng. |
+| `COM-E011` | error | Địa chỉ Modbus bị trùng/chồng | Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3. |
+| `COM-E012` | error | Kiểu dữ liệu không ánh xạ được sang Modbus | Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu. |
+| `COM-W002` | warning | Modbus server bind ngoài localhost | Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2). |
 | `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
 | `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
