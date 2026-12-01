@@ -4363,5 +4363,14 @@ Anh Tiến ơi, **plan G3 xong** rồi ạ, em Charmy đối chiếu xong 10 ti�
 Em đang cho đo nốt 3 chỗ đó rồi viết gói nghiệm thu ạ. 7 quyết định chờ anh duyệt trước khi ký thì em đã ghi vào Owner inbox rồi ạ, lúc xong em sẽ đưa anh duyệt một lượt ạ.
 
 ---
-Log tới thời điểm 2026-12-01 17:32 +07.
+## 2026-12-01 18:29 +07 — gói nghiệm thu G3 xong, 8/10 đạt
+
+Anh Tiến ơi, **gói nghiệm thu G3 xong** rồi ạ, em Mi kiểm trên đĩa rồi: demo chạy 3 lần đều đúng y hệt, mutation 97,3%, hiệu năng đo mới đều vượt ngưỡng ạ.
+
+Nhưng có **2 tiêu chí chưa đạt** ạ: vùng `notBefore` chưa tô trên biểu đồ, với file `junit.xml` chưa hợp lệ theo chuẩn XSD ạ. Hai chỗ này em sẽ đưa anh quyết sau khi kiểm gate xong ạ.
+
+Em đang cho kiểm gate độc lập rồi ạ.
+
+---
+Log tới thời điểm 2026-12-01 18:29 +07.
 ---
