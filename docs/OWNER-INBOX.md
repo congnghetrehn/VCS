@@ -225,6 +225,12 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 - **Còn thiếu (ghi rõ, không chặn):** e2e mẫu trên máy Windows thật chưa chạy (CI e2e chỉ chạy ubuntu); trạng thái .NET SDK + Playwright trên máy anh chưa được báo cáo. Hai mục này gộp vào mục gate Windows cho M1 ở `docs/verify-owner-guide.md` §4 khi nào anh chạy.
 
 ### T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`
+**✅ ĐÃ XONG 2026-12-01 — đo đủ E1–E7 trên máy Windows thật (log `user-chat/t-002.md`):**
+- E1 PASS 15.771,6 µs/exchange (100 lần, 0 mismatch, write + 2 cycle + read); E2 PASS ~1200 cycles/s (1207,7/1194,7/1197,6); E3 43–47 s (42.893 ms v1, 46.588 ms v4 chạy lại).
+- E4 PASS (10 xung → Count=10; input latch trễ đúng 1 cycle); E5 PASS (byte area); E6 PASS (tag `DB_Count.Count`, không ngoặc); E7 PASS (instance thứ 2 `VCS_S2_B` chạy được, 2 instance đồng thời, không `LimitReached (-33)`; trần chưa đo, chỉ biết ≥ 2).
+- -14 đã có đáp án: trial chưa xác nhận → `MemoryReset` lỗi `-14 InstanceNotRunning`; `LicenseStatus` OK → PASS. `MemoryReset` xóa chương trình (tải lại sau mỗi lần reset thành công).
+- Chi tiết: docs/spikes/S2-plcsim.md; facts API: docs/facts/plcsim-api-v6.md; guide đã cập nhật: docs/test/T-002-test-guide.md (đẩy thẳng develop).
+- **Còn thiếu (ghi rõ, không chặn):** giới hạn trần số instance chưa đo (chỉ biết ≥ 2); trial hết ~22/12/2026.
 **Mục đích:** Biết PLCSIM Advanced có làm được lockstep, tên API bulk-I/O, tốc độ và giấy phép không. **Nên làm sớm — quyết định khả thi M5 và giấy phép.**
 **Các bước (làm đúng thứ tự):**
 1. Cài PLCSIM Advanced, vào nhóm `PlcSimUsers`, tạo 1 instance, tải chương trình mẫu rất nhỏ (OB1 sao chép `%I0.0 → %Q0.0`, một bộ đếm trong DB).
