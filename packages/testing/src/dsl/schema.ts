@@ -43,6 +43,8 @@ function buildExpectSchema(duration: z.ZodType<number>) {
   const common = {
     message: z.string().optional(),
     requirement: z.array(z.string()).optional(),
+    /** Ô C&E mà expectation này chứng minh (M3 §9.1, P3.6). */
+    ceCell: z.strictObject({ cause: z.string().min(1), effect: z.string().min(1) }).optional(),
   };
   const withinSchema = z.strictObject({
     ...common,
@@ -147,6 +149,8 @@ function buildStepSchema(
           equipment: z.string().min(1),
           value: z.unknown().optional(),
           spec: z.record(z.string(), z.unknown()).optional(),
+          /** Named source (silo inflow/outflow — B29, P3.6). */
+          name: z.string().min(1).optional(),
         })
         .superRefine((v, ctx) => {
           if (v.value === undefined && v.spec === undefined) {
@@ -235,12 +239,20 @@ function buildTestSchema(
     skip: z.string().min(1, 'lý do skip không được rỗng').optional(),
     only: z.boolean().default(false),
     generated: z
-      .strictObject({
-        source: z.literal('ce'),
-        matrix: z.string(),
-        row: z.number().int().positive(),
-        hash: z.string(),
-      })
+      .union([
+        z.strictObject({
+          source: z.literal('ce'),
+          matrix: z.string(),
+          row: z.number().int().positive(),
+          hash: z.string(),
+        }),
+        z.strictObject({
+          source: z.literal('motor'),
+          equipment: z.string(),
+          template: z.string(),
+          hash: z.string(),
+        }),
+      ])
       .optional(),
   });
 }
