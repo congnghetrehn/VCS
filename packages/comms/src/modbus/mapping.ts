@@ -84,6 +84,22 @@ function tableAcceptsType(table: ModbusTable, type: DataType): boolean {
   return table === 'holding' || table === 'input';
 }
 
+/**
+ * Bảng mặc định cho ADAPTER ngoài (M4 §6.6, P4.3 — KHÁC tableForTag của
+ * server): tag I = plant → PLC nên GHI bằng coil (Bool) / holding (số);
+ * discrete/input chỉ đọc nên không dùng cho chiều ghi. Tag Q = PLC → plant
+ * nên ĐỌC theo tableForTag. M/DB giữ tableForTag (adapter bỏ qua khi chạy).
+ * Dùng làm `tableFor` cho `buildModbusMapping` ở adapter và fake PLC để hai
+ * phía khớp địa chỉ.
+ */
+export function adapterTableForTag(tag: BrokerTag): ModbusTable | null {
+  if (tag.area === 'I') {
+    if (tag.type === 'String') return null;
+    return tag.type === 'Bool' ? 'coil' : 'holding';
+  }
+  return tableForTag(tag);
+}
+
 function entryAccess(table: ModbusTable, writable: boolean): 'read' | 'read/write' {
   if ((table === 'coil' || table === 'holding') && writable) return 'read/write';
   return 'read';
@@ -153,11 +169,14 @@ export function brokerTagsForExport(defs: readonly TagDef[], controllers: readon
  * (tùy chọn). Thứ tự ưu tiên: map: ghi đè thắng file khóa; file khóa thắng
  * autoMap; autoMap chỉ gán tag chưa có vị trí. Lỗi (COM-E001/E011/E012)
  * gom hết vào diagnostics, không ném.
+ * `opts.tableFor` (P4.3): hàm chọn bảng mặc định cho autoMap — mặc định
+ * `tableForTag` (server); adapter truyền `adapterTableForTag` (§6.6).
  */
 export function buildModbusMapping(
   tags: readonly BrokerTag[],
   config: ModbusServerConfig,
   lock?: ModbusLock,
+  opts?: { tableFor?: (tag: BrokerTag) => ModbusTable | null },
 ): BuildModbusMappingResult {
   const diagnostics: Diagnostic[] = [];
   const byName = new Map<string, BrokerTag>();
@@ -294,7 +313,7 @@ export function buildModbusMapping(
     if (!inScope(tag) || placed.has(tag.name)) continue;
     if (!matchGlob(config.autoMap.include, tag.name)) continue;
     if (!config.autoMap.memory && (tag.area === 'M' || tag.area === 'DB')) continue;
-    const table = tableForTag(tag);
+    const table = (opts?.tableFor ?? tableForTag)(tag);
     if (table === null) continue;
     let regs: number;
     try {
