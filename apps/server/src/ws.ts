@@ -16,6 +16,7 @@ import {
   type ServerMessage,
   type SimState,
   type TagValue,
+  type TestProgressMessage,
 } from '@vcs/schemas';
 import type { SimulationService, TagsSnapshot } from './sim-service.js';
 
@@ -184,6 +185,17 @@ export class WsHub {
   /** Gửi diagnostics tới mọi kết nối đã hello (khi phát sinh, OQ-053). */
   broadcastDiagnostics(d: Diagnostic): void {
     this.#broadcast({ type: 'diagnostics', items: [d] });
+  }
+
+  /** P3.8 (B67): phát tiến độ chạy test tới mọi client đã hello. */
+  broadcastTestProgress(
+    jobId: string,
+    done: number,
+    total: number,
+    lastId: string,
+    lastStatus: TestProgressMessage['lastStatus'],
+  ): void {
+    this.#broadcast({ type: 'test.progress', jobId, done, total, lastId, lastStatus });
   }
 
   #broadcastState(state: SimState): void {
