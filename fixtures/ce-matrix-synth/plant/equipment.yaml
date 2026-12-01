@@ -1,0 +1,49 @@
+# plant/equipment.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5).
+- id: PS01
+  model: switch_di
+  controller: PLC1
+  signals: { di: PS01 }
+- id: AF01
+  model: motor_vfd
+  controller: PLC1
+  signals: { vfdFaultOk: AF01 }
+- id: CR01
+  model: motor_dol
+  controller: PLC1
+  signals: {}
+- id: BC01
+  model: conveyor_simple
+  controller: PLC1
+  signals: { zeroSpeed: BC01 }
+- id: BC02
+  model: conveyor_simple
+  controller: PLC1
+  signals: {}
+- id: BC03
+  model: conveyor_simple
+  controller: PLC1
+  signals: { pullCord: BC03 }
+- id: OP01
+  model: motor_dol
+  controller: PLC1
+  signals: { runFb: OP01 }
+- id: FN01
+  model: motor_dol
+  controller: PLC1
+  signals: { overloadOk: FN01 }
+- id: CT01
+  model: analog_sensor
+  controller: PLC1
+  signals: { raw: CT01 }
+- id: TT01
+  model: analog_sensor
+  controller: PLC1
+  signals: { raw: TT01 }
+- id: LSH01
+  model: switch_di
+  controller: PLC1
+  signals: { di: LSH01 }
+- id: LSHH01
+  model: switch_di
+  controller: PLC1
+  signals: { di: LSHH01 }
