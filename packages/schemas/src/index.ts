@@ -28,8 +28,8 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, IO_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
-export type { DiagnosticInfo, DiagnosticCatalog, IoCode } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
 export {
@@ -41,6 +41,16 @@ export {
 export type { SignalFaultType, FaultTarget, FaultTiming, FaultRequest, FaultInfo } from './fault.js';
 export { canonicalFieldSchema, importProfileSchema, ioCodeSchema, ruleSeveritySchema, transformStepSchema } from './import-profile.js';
 export type { CanonicalField, ImportProfile, RuleSeverity, TransformStep } from './import-profile.js';
+export {
+  DEFAULT_CE_SYMBOLS,
+  ceActionSchema,
+  ceColumnRefSchema,
+  ceOrientationSchema,
+  ceProfileSchema,
+} from './ce-profile.js';
+export type { CeAction, CeColumnRef, CeOrientation, CeProfile } from './ce-profile.js';
+export { bindingsActionSchema, bindingsJsonSchema, bindingsSchema } from './bindings.js';
+export type { Bindings, BindingsAction, BindingsEquipment, BindingsPermissive, BindingsStep } from './bindings.js';
 export {
   DEFAULT_EQUIPMENT_CODE_TO_MODEL,
   DEFAULT_NAMING_CONVENTION,
@@ -70,4 +80,4 @@ export {
   clientMessageSchema,
   serverMessageSchema,
 } from './protocol.js';
-export type { SimState, ClientMessage, ServerMessage } from './protocol.js';
+export type { SimState, ClientMessage, ServerMessage, TestProgressMessage } from './protocol.js';

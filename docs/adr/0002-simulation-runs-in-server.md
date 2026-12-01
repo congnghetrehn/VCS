@@ -11,10 +11,10 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.5)
-- **Liên quan:** M0 §8.2, §9, §16, §17 mục 4; AMENDMENTS A10, D-004; PRD 8.4; PR #12
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§8.2, §9, §16, §17 mục 4; AMENDMENTS docs/AMENDMENTS.md/A10, docs/OWNER-INBOX.md/D-004; PRD 8.4; PR #12
 
 ## Bối cảnh
-PRD nói kernel "isomorphic" và M1 §11 nhắc Web Worker; nhưng M0 cần demo
+PRD nói kernel "isomorphic" và docs/specs/M1-soft-plc-spec.md/§11 nhắc Web Worker; nhưng M0 cần demo
 end-to-end nhanh (server + web + CLI dùng chung một orchestrator), và logic
 mô phỏng không được phụ thuộc DOM/browser. Cần chọn nơi chạy mô phỏng ở M0.
 
@@ -28,7 +28,7 @@ mô phỏng không được phụ thuộc DOM/browser. Cần chọn nơi chạy 
 ## Quyết định
 Chọn **A**: mô phỏng chạy trong server Node; UI giao tiếp WebSocket theo
 schema zod chung (`@vcs/schemas/protocol`, `PROTOCOL_VERSION = 1`).
-Worker transport là **tùy chọn sau** (A10, E6, M0 §17 mục 4) — chỉ làm khi
+Worker transport là **tùy chọn sau** (docs/AMENDMENTS.md/A10, E6, docs/specs/M0-skeleton-spec.md/§17 mục 4) — chỉ làm khi
 chủ sản phẩm yêu cầu. Giao thức trừu tượng nên sau này đổi transport không
 đổi ngữ nghĩa mô phỏng.
 
@@ -40,7 +40,7 @@ chủ sản phẩm yêu cầu. Giao thức trừu tượng nên sau này đổi 
 - Việc phải làm theo: mọi tính năng mô phỏng mới viết ở `kernel`/`server`,
   không viết logic mô phỏng trong `apps/web` (web chỉ import `schemas`).
 - Cách phát hiện nếu quyết định sai: chủ sản phẩm yêu cầu chạy web độc lập
-  không cần server (M0 §17 mục 4) → khi đó mới làm Worker transport.
+  không cần server (docs/specs/M0-skeleton-spec.md/§17 mục 4) → khi đó mới làm Worker transport.
 
 ## Ghi chú xác minh
 Không có. Đã kiểm: e2e E1–E5 xanh (P0.6), `vcs serve` phục vụ web tĩnh.

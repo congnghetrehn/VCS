@@ -50,11 +50,23 @@ export interface MappingSuggestion {
   reason: string;
 }
 
+/** Gợi ý theo tên mâu thuẫn nội dung (F5, OQ-402) — server đã gỡ gợi ý
+ *  đó; wizard hiện cảnh báo để người dùng kiểm tra lại, không đoán im
+ *  lặng. `column` null khi mâu thuẫn không gắn với một cột cụ thể. */
+export interface MappingConflict {
+  field: string;
+  column: string | null;
+  reason: string;
+  matched: number | null;
+  total: number | null;
+}
+
 export type ImportRecord = Record<string, CellValue>;
 
 export interface MappingResult {
   mapping: Record<string, string>;
   suggestions: MappingSuggestion[];
+  conflicts: MappingConflict[];
   profile: { name: string };
   records: ImportRecord[];
   totalRows: number;

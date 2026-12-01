@@ -1,0 +1,15 @@
+# vcs.project.yaml — fixtures/ce-matrix-synth (M3 §7, P3.5).
+# Project tối thiểu cho fixture C&E: controller loopback + tags/equipment
+# của dây chuyền nghiền (theo §12.2 demo matrix).
+schemaVersion: 1
+name: CE Matrix Synth
+language: vi
+seed: 1
+simulation: { stepMs: 10, plcScanMs: 10 }
+controllers:
+  - id: PLC1
+    mode: builtin
+    vendor: demo
+    model: loopback
+    config:
+      loopback: [ { in: ESTOP_OK, out: AF01 } ]

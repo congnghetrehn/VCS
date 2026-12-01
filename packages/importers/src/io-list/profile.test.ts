@@ -131,7 +131,7 @@ describe('buildProfile', () => {
     const g = await readXlsxFile('fixtures/io-list-300.xlsx');
     const guess = detectHeader(g);
     expect(guess).not.toBeNull();
-    const suggestions = suggestMapping(g, guess?.headerRow ?? 6);
+    const suggestions = suggestMapping(g, guess?.headerRow ?? 6).suggestions;
     const profile = buildProfile(g, guess?.headerRow ?? 6, guess?.firstDataRow ?? 7, suggestions, {
       name: 'Fixture IO list',
     });
@@ -152,7 +152,7 @@ describe('buildProfile', () => {
   it('fixture CSV: encoding/delimiter lấy từ meta lưới đã sniff', async () => {
     const g = await readCsvFile('fixtures/io-list-300.csv');
     const guess = detectHeader(g);
-    const suggestions = suggestMapping(g, guess?.headerRow ?? 6);
+    const suggestions = suggestMapping(g, guess?.headerRow ?? 6).suggestions;
     const profile = buildProfile(g, guess?.headerRow ?? 6, guess?.firstDataRow ?? 7, suggestions, {
       name: 'Fixture CSV',
     });
@@ -163,7 +163,7 @@ describe('buildProfile', () => {
   it('profile dựng từ fixture khớp lại chính fixture (OQ-333)', async () => {
     const g = await readXlsxFile('fixtures/io-list-300.xlsx');
     const guess = detectHeader(g);
-    const suggestions = suggestMapping(g, guess?.headerRow ?? 6);
+    const suggestions = suggestMapping(g, guess?.headerRow ?? 6).suggestions;
     const profile = buildProfile(g, guess?.headerRow ?? 6, guess?.firstDataRow ?? 7, suggestions, {
       name: 'Fixture',
     });

@@ -3,12 +3,17 @@
 // `serve` thuộc P0.5.
 
 import { Command } from 'commander';
+import { ceGenerateCommand, ceImportCommand, ceStatusCommand, ceSuggestBindingsCommand } from './ce.js';
 import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
+import { reportBuildCommand } from './report.js';
+import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { serveCommand } from './serve.js';
+import { testCommand } from './test.js';
+import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
@@ -163,6 +168,125 @@ export function createProgram(): Command {
         process.exitCode = await plantRunCommand(dir, opts);
       },
     );
+
+  const test = program
+    .command('test')
+    .description('Chạy suite test tự động (M3 §11.1; exit 0 pass, 1 có FAIL, 2 có ERROR, 3 sai tham số/không load được dự án)')
+    .argument('[globs...]', 'glob file test (mặc định tests/**/*.test.yaml)')
+    .option('--tag <t>', 'chỉ chạy test có tag')
+    .option('--grep <s>', 'chỉ chạy test có id/tiêu đề chứa chuỗi')
+    .option('--requirement <id>', 'chỉ chạy test của requirement')
+    .option('--only-generated', 'chỉ chạy test sinh tự động')
+    .option('--only-manual', 'chỉ chạy test viết tay')
+    .option('--fail-fast', 'dừng sau FAIL/ERROR đầu tiên')
+    .option('--ci', 'chế độ CI (`only: true` trong file → TS-E004)')
+    .option('--seed <n>', 'ghi đè seed của project')
+    .option('--lang <vi|en>', 'ngôn ngữ báo cáo (mặc định theo project.language)')
+    .option('--operator <name>', 'người chạy (mặc định env VCS_OPERATOR)')
+    .option('--report <dir>', 'ghi báo cáo ra thư mục (report.html, results.json, junit.xml)')
+    .option('--format <list>', 'định dạng báo cáo, ngăn bằng dấu phẩy (mặc định html,json,junit)')
+    .option('--timescale <max|N>', 'tốc độ chạy (M3 chỉ hỗ trợ max)')
+    .option('--strict-unbound', 'UNBOUND cũng làm fail (exit 1)')
+    .action(
+      async (
+        globs: string[],
+        opts: {
+          tag?: string;
+          grep?: string;
+          requirement?: string;
+          onlyGenerated?: boolean;
+          onlyManual?: boolean;
+          failFast?: boolean;
+          ci?: boolean;
+          seed?: string;
+          lang?: string;
+          operator?: string;
+          report?: string;
+          format?: string;
+          timescale?: string;
+          strictUnbound?: boolean;
+        },
+      ) => {
+        process.exitCode = await testCommand(process.cwd(), globs, opts);
+      },
+    );
+
+  // `vcs test gen motor` — subcommand của `test` (commander ưu tiên tên
+  // subcommand trước `[globs...]`; đã kiểm bằng chạy CLI thật, P3.6).
+  test
+    .command('gen')
+    .description('Sinh test tự động (M3 §9; exit 0 ok kể cả mẫu unbound, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[kind]', 'loại test sinh (motor)')
+    .argument('[target]', 'equipment (vd M01) — dùng --all cho mọi motor')
+    .option('--all', 'sinh cho mọi equipment motor')
+    .action(
+      async (
+        kind: string | undefined,
+        target: string | undefined,
+        opts: { all?: boolean },
+      ) => {
+        process.exitCode = await testGenCommand(process.cwd(), kind, target, opts);
+      },
+    );
+
+  const report = program.command('report').description('Lệnh liên quan tới báo cáo FAT (M3 §10)');
+  report
+    .command('build')
+    .description('Dựng lại HTML từ results.json (exit 0 ok, 2 results.json không hợp lệ, 3 sai tham số)')
+    .argument('[file]', 'file results.json')
+    .option('--lang <vi|en>', 'ngôn ngữ báo cáo (mặc định theo results.json)')
+    .option('--out <file>', 'file HTML ra (mặc định report.html cùng thư mục results.json)')
+    .action(async (file: string | undefined, opts: { lang?: string; out?: string }) => {
+      process.exitCode = await reportBuildCommand(file, opts);
+    });
+
+  const req = program.command('req').description('Lệnh liên quan tới requirements (M3 §10.3)');
+  req
+    .command('import')
+    .description('Tạo/cập nhật tests/requirements.yaml từ CSV (exit 0 ok, 2 CSV không hợp lệ, 3 sai tham số)')
+    .argument('[file]', 'file CSV (header id,title[,source])')
+    .option('--dir <dir>', 'thư mục dự án (mặc định cwd)')
+    .action(async (file: string | undefined, opts: { dir?: string }) => {
+      process.exitCode = await reqImportCommand(file, opts);
+    });
+
+  const ce = program.command('ce').description('Lệnh liên quan tới C&E matrix (M3 §7)');
+  ce.command('import')
+    .description('Đọc C&E matrix CSV/XLSX theo ce-profile.yaml, validate + diff + commit (exit 0 ok, 1 commit bị từ chối, 2 lỗi đọc/profile/parse/validate, 3 sai tham số)')
+    .argument('[file]', 'file CSV/XLSX')
+    .option('--sheet <name>', 'tên sheet (XLSX)')
+    .option('--profile <yaml>', 'file ce-profile.yaml')
+    .option('--json', 'in JSON thay cho text')
+    .option('--commit', 'ghi tests/ce-matrix.normalized.yaml + report (cần vcs.project.yaml)')
+    .option('--report', 'chỉ validate + diff + report, không ghi normalized')
+    .option('--overwrite-manual', 'ghi đè record provenance manual (với --commit/--report)')
+    .action(async (file: string | undefined, opts: { sheet?: string; profile?: string; json?: boolean; commit?: boolean; report?: boolean; overwriteManual?: boolean }) => {
+      process.exitCode = await ceImportCommand(file, opts);
+    });
+  ce.command('status')
+    .description('Tóm tắt ma trận C&E đã import (exit 0 ok, 2 dự án/file normalized lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--json', 'in JSON thay cho text')
+    .option('--results <file>', 'file results.json để in PASS/FAIL từng cell (B37)')
+    .action(async (dir: string | undefined, opts: { json?: boolean; results?: string }) => {
+      process.exitCode = await ceStatusCommand(dir, opts);
+    });
+  ce.command('suggest-bindings')
+    .description('Gợi ý bindings từ ma trận C&E (M3 §8; exit 0 ok, 1 --check chưa đạt, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--accept-confident', 'áp dụng suggestion confident (ghi tests/bindings.yaml)')
+    .option('--json', 'in JSON thay cho text')
+    .option('--check', 'so suggest với tests/bindings.expected.yaml (ngưỡng 85%, TC-P36-2)')
+    .action(async (dir: string | undefined, opts: { acceptConfident?: boolean; json?: boolean; check?: boolean }) => {
+      process.exitCode = await ceSuggestBindingsCommand(dir, opts);
+    });
+  ce.command('generate')
+    .description('Sinh test từ ma trận C&E + bindings (M3 §9; exit 0 ok kể cả UNBOUND, 2 lỗi nạp, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await ceGenerateCommand(dir, opts);
+    });
 
   return program;
 }

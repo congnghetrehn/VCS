@@ -438,6 +438,178 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã M3 test (docs/specs/M3-test-automation-spec.md/§14). P3.1 đăng ký
+ * 4 mã do expr phát ra; P3.2 đăng ký 5 mã do DSL/loader phát ra (E003/E004/E020/
+ * E021/W010); P3.3 đăng ký 6 mã do executor/host phát ra (E010/E011/F001/R001/
+ * R002/W030); P3.4 đăng ký 2 mã: TS-W020 (runner phát khi requirement lạ) và
+ * TS-E030 (runner NHẬN để hạ generated test xuống UNBOUND theo §6.2 — bộ
+ * phát là resolver bindings ở P3.6, chưa có ở M3 này); các phase sau đăng ký
+ * thêm (E040).
+ * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
+ * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
+export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TS-E001': {
+    severity: 'error',
+    title: 'Tag/equipment/observable không tồn tại',
+    hint: 'Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo.',
+  },
+  'TS-E002': {
+    severity: 'error',
+    title: 'Role chưa gán cho thiết bị',
+    hint: "Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor).",
+  },
+  'TS-E003': {
+    severity: 'error',
+    title: 'Trùng id test',
+    hint: 'Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu).',
+  },
+  'TS-E004': {
+    severity: 'error',
+    title: '`only` trong chế độ CI',
+    hint: "Bỏ `only: true` khỏi file test hoặc chạy không có cờ --ci; `only` chỉ dùng khi chạy cục bộ.",
+  },
+  'TS-E005': {
+    severity: 'error',
+    title: 'Kiểu không khớp trong biểu thức',
+    hint: 'So sánh bool với số không được phép; kiểm tra kiểu hai phía của toán tử.',
+  },
+  'TS-E006': {
+    severity: 'error',
+    title: 'Lỗi cú pháp biểu thức/YAML',
+    hint: 'Sửa biểu thức/YAML tại dòng/cột đã báo (xem EBNF §5.1 và mẫu §3.1).',
+  },
+  'TS-E010': {
+    severity: 'error',
+    title: '`set` vào tag do plant sở hữu',
+    hint: "Ghi từ test chỉ được vào tag virtual input (owner free). Tag do plant sở hữu: dùng `inject`/`source` để tác động thiết bị thay vì `set`.",
+  },
+  'TS-E011': {
+    severity: 'error',
+    title: '`set` vào tag do PLC sở hữu',
+    hint: "Tag do PLC sở hữu (DO/AO): dùng `force` để ghi đè từ test, hoặc sửa logic PLC.",
+  },
+  'TS-F001': {
+    severity: 'error',
+    title: '`wait until` hết thời gian',
+    hint: 'Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace).',
+  },
+  'TS-R001': {
+    severity: 'error',
+    title: 'Vượt `maxSimTimeMs`',
+    hint: 'Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout).',
+  },
+  'TS-R002': {
+    severity: 'error',
+    title: 'Vượt `maxWallTimeMs`',
+    hint: 'Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`.',
+  },
+  'TS-E020': {
+    severity: 'error',
+    title: 'Thiếu tham số macro',
+    hint: 'Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`.',
+  },
+  'TS-E021': {
+    severity: 'error',
+    title: 'Macro đệ quy/quá sâu',
+    hint: 'Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn.',
+  },
+  'TS-E030': {
+    severity: 'error',
+    title: 'Binding bắt buộc bị thiếu',
+    hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
+  },
+  'TS-W010': {
+    severity: 'warning',
+    title: 'Thời lượng không chia hết cho stepMs',
+    hint: 'Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên.',
+  },
+  'TS-W020': {
+    severity: 'warning',
+    title: 'Requirement không tồn tại trong `requirements.yaml`',
+    hint: 'Khai báo requirement trong `tests/requirements.yaml` (hoặc `vcs req import`) hay bỏ `requirement` khỏi test.',
+  },
+  'TS-W030': {
+    severity: 'warning',
+    title: 'Trace bị cắt do vượt giới hạn',
+    hint: 'Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối.',
+  },
+});
+
+/** Danh mục mã import C&E matrix (M3 §7.7, P3.5). Parser phát E002/E003/E004,
+ * W002/W004/W005/W006/I001; validate phát E001/W001/W003. */
+export const CE_CODES = [
+  'CE-E001',
+  'CE-E002',
+  'CE-E003',
+  'CE-E004',
+  'CE-W001',
+  'CE-W002',
+  'CE-W003',
+  'CE-W004',
+  'CE-W005',
+  'CE-W006',
+  'CE-I001',
+] as const;
+export type CeCode = (typeof CE_CODES)[number];
+
+export const CE_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'CE-E001': {
+    severity: 'error',
+    title: 'Trùng id cause',
+    hint: 'Mỗi id cause duy nhất trong ma trận; đổi id của cause trùng.',
+  },
+  'CE-E002': {
+    severity: 'error',
+    title: 'Không đọc được vùng ma trận C&E',
+    hint: 'Kiểm tra ce-profile.yaml: vị trí header và vùng ma trận.',
+  },
+  'CE-E003': {
+    severity: 'error',
+    title: 'Ký hiệu cell không có trong bảng symbols',
+    hint: 'Kiểm tra ký hiệu trong ô; bổ sung vào symbols của ce-profile.yaml nếu là ký hiệu mới.',
+  },
+  'CE-E004': {
+    severity: 'error',
+    title: 'Delay trong ô không parse được',
+    hint: 'Kiểm tra delayPattern trong ce-profile.yaml.',
+  },
+  'CE-W001': {
+    severity: 'warning',
+    title: 'Cause không có effect nào',
+    hint: 'Cause không liên kết effect nào sẽ không sinh test; kiểm tra ma trận.',
+  },
+  'CE-W002': {
+    severity: 'warning',
+    title: 'Effect không khớp equipment nào',
+    hint: 'Gán equipmentId tay trong file normalized.',
+  },
+  'CE-W003': {
+    severity: 'warning',
+    title: 'Effect không có cause nào',
+    hint: 'Effect không được cause nào tham chiếu; kiểm tra ma trận.',
+  },
+  'CE-W004': {
+    severity: 'warning',
+    title: 'Ô chỉ có delay, không có ký hiệu',
+    hint: 'Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop.',
+  },
+  'CE-W005': {
+    severity: 'warning',
+    title: 'Tag của cause không có trong tags.yaml',
+    hint: 'Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận.',
+  },
+  'CE-W006': {
+    severity: 'warning',
+    title: 'Delay vượt maxSimTimeMs',
+    hint: 'Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml.',
+  },
+  'CE-I001': {
+    severity: 'info',
+    title: 'Dòng/cột bị bỏ qua (trống)',
+    hint: 'Dòng/cột trống trong vùng ma trận được bỏ qua.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

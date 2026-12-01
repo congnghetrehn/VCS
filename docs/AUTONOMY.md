@@ -22,7 +22,7 @@
 | **C — Dừng và hỏi** | xem mục 2 | Ghi mục **QUYẾT ĐỊNH** vào OWNER-INBOX (có lựa chọn + mặc định đề xuất + hệ quả), **chuyển sang việc khác không bị chặn**; không làm phần bị chặn | Quyết định |
 
 ## 2. Tầng C — luôn dừng và hỏi
-1. **Thay đổi spec/PRD/kiến trúc lõi** (đổi bất biến AGENTS §4, interface lõi, thứ tự bước, đồ thị phụ thuộc, tiêu chí nghiệm thu, phạm vi milestone).
+1. **Thay đổi spec/PRD/kiến trúc lõi** (đổi bất biến AGENTS.md/§4, interface lõi, thứ tự bước, đồ thị phụ thuộc, tiêu chí nghiệm thu, phạm vi milestone).
 2. **Hạ/nới** ngưỡng chất lượng (bench, mutation, coverage, lint, CI) hoặc tắt kiểm tra.
 3. **Dependency lớn**, đổi license, bản mới < 14 ngày, thêm dịch vụ ngoài/ gọi mạng.
 4. **Bảo mật/ pháp lý/ IP:** bind ngoài localhost mặc định, lưu bí mật, dữ liệu khách hàng, DLL Siemens, vượt bảo vệ know-how, điều khoản giấy phép.

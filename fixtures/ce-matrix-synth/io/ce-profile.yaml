@@ -1,0 +1,16 @@
+# io/ce-profile.yaml — fixtures/ce-matrix-synth (M3 §7.2, P3.5).
+name: ce-matrix-synth
+file: CE_matrix.xlsx
+sheet: C&E
+orientation: causesInRows
+causeColumns:
+  id: "No."
+  tag: "Tag"
+  description: "Cause"
+  condition: "Condition"
+  delay: null
+effectHeaderRows:
+  equipment: 5
+  action: 6
+firstCauseRow: 7
+firstEffectColumn: "F"

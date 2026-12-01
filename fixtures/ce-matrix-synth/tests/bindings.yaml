@@ -1,0 +1,45 @@
+# tests/bindings.yaml — fixtures/ce-matrix-synth (M3 §8, P3.6).
+# Bindings tay cho ma trận tổng hợp (theo Bảng 1 plan P3.6):
+# global.setup đóng permissive ESTOP_OK; startOrder theo thứ tự cột effect
+# đảo (FN01 trước, AF01 cuối); mỗi motor/conveyor có start/stop/reset
+# pulse 200ms theo quy ước tag lệnh M3 §12.2; CR01 có permissive OP01.
+global:
+  setup:
+    - set: { ESTOP_OK: true }
+  startOrder: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    negativeChecks: scoped
+    startTimeout: 15s
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    permissives:
+      - { tag: OP01, blockedValue: false }
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }

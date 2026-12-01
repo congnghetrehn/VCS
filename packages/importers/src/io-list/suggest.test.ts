@@ -44,7 +44,7 @@ async function fixtureInputs(): Promise<SuggestInput[]> {
   const header = detectHeader(grid);
   const headerRow = header?.headerRow ?? 6;
   const firstDataRow = header?.firstDataRow ?? 7;
-  const suggestions = suggestMapping(grid, headerRow);
+  const suggestions = suggestMapping(grid, headerRow).suggestions;
   const profile = buildProfile(grid, headerRow, firstDataRow, suggestions, { name: 'io-list-300' });
   const mapping: Record<string, string> = {};
   for (const s of suggestions) mapping[s.field] = s.column;
@@ -77,6 +77,7 @@ function mkSignal(over: Partial<NormalizedSignalType> & { tag: string }): Normal
     tagDef: null,
     derivedKind: false,
     cleanedTag: false,
+    cleanKind: null,
     peripheral: false,
     row: 1,
     address: null,

@@ -1,0 +1,47 @@
+# Thư viện macro chuẩn — @vcs/testing (M3 §3.3, P3.2).
+# Dùng trong file test qua `run: { macro: std.<tên>, args: {...} }` hoặc tên
+# trần (vd `run: pressStart ...` — tên trần tìm ở macros của file trước).
+#
+# Quy ước tag (tier B, xem docs/STATE.md/§36 + packages/testing/AGENTS.md):
+# lệnh start/stop/reset của thiết bị là tag virtual input `START_<EQ>` /
+# `STOP_<EQ>` / `RESET_<EQ>` theo M3 §12.2 (chương trình SCL demo). Ví dụ
+# bindings ở M3 §8.1 dùng dạng `CR01_START` — đó là tên tag thật của một dự
+# án ví dụ, không phải quy ước chung; khi quy ước tag thật được chốt
+# (docs/OWNER-INBOX.md/X-004 Q2), rà lại file này. Dự án dùng tên tag khác
+# thì khai báo macro riêng hoặc dùng bindings (P3.6) thay cho macro chuẩn.
+# Xung 200 ms theo ví dụ bindings M3 §8.1.
+
+pressStart:
+  params: [eq]
+  steps:
+    - pulse: { tag: "START_${eq}", ms: 200 }
+
+pressStop:
+  params: [eq]
+  steps:
+    - pulse: { tag: "STOP_${eq}", ms: 200 }
+
+resetFault:
+  params: [eq]
+  steps:
+    - pulse: { tag: "RESET_${eq}", ms: 200 }
+
+startEquipment:
+  params: [eq, timeout]
+  defaults: { timeout: 10s }
+  steps:
+    - run: { macro: std.pressStart, args: { eq: "${eq}" } }
+    - wait: { until: "$${eq}.runFb == true", timeout: "${timeout}" }
+
+stopEquipment:
+  params: [eq, timeout]
+  defaults: { timeout: 10s }
+  steps:
+    - run: { macro: std.pressStop, args: { eq: "${eq}" } }
+    - wait: { until: "$${eq}.runCmd == false", timeout: "${timeout}" }
+
+startAll:
+  params: [order, timeout]
+  defaults: { timeout: 10s }
+  steps:
+    - run: { macro: std.startEquipment, args: { eq: "${order}", timeout: "${timeout}" } }

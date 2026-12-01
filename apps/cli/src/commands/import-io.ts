@@ -39,6 +39,7 @@ import {
   type CanonicalField,
   type ImportProfile,
   type IoRecord,
+  type MappingConflict,
   type MappingSuggestion,
   type NormalizedSignal,
   type RawGrid,
@@ -198,6 +199,7 @@ export async function importIoCommand(file: string | undefined, opts?: ImportIoO
   let mappingDisplay: MappingDisplay[];
   let mappingRecord: Partial<Record<CanonicalField, string>>;
   let autoSuggestions: MappingSuggestion[] = [];
+  let autoConflicts: MappingConflict[] = [];
   if (profile !== undefined && Object.keys(profile.mapping).length > 0) {
     mappingRecord = profile.mapping;
     mappingDisplay = Object.entries(profile.mapping).map(([field, column]) => ({
@@ -208,8 +210,9 @@ export async function importIoCommand(file: string | undefined, opts?: ImportIoO
       reason: `theo profile ${profile.name}`,
     }));
   } else {
-    const suggestions: MappingSuggestion[] = suggestMapping(grid, headerRow);
+    const { suggestions, conflicts } = suggestMapping(grid, headerRow);
     autoSuggestions = suggestions;
+    autoConflicts = conflicts;
     mappingRecord = {};
     mappingDisplay = suggestions.map((s) => {
       mappingRecord[s.field] = s.column;
@@ -233,6 +236,7 @@ export async function importIoCommand(file: string | undefined, opts?: ImportIoO
       firstDataRow,
       profile,
       autoSuggestions,
+      autoConflicts,
       mappingDisplay,
       transformed,
       changed,
@@ -258,6 +262,7 @@ export async function importIoCommand(file: string | undefined, opts?: ImportIoO
           gridRows: grid.rows.length,
           totalRows: records.length,
           mapping: mappingDisplay,
+          conflicts: autoConflicts,
           preview,
           changed,
         },
@@ -277,6 +282,10 @@ export async function importIoCommand(file: string | undefined, opts?: ImportIoO
   const fieldWidth = Math.max(0, ...mappingDisplay.map((m) => m.field.length));
   for (const m of mappingDisplay) {
     console.log(`  ${m.field.padEnd(fieldWidth)} <- ${m.column} [${m.confidence}, ${m.source}] ${m.reason}`);
+  }
+  if (autoConflicts.length > 0) {
+    console.log(`Cảnh báo mapping (${String(autoConflicts.length)}):`);
+    for (const c of autoConflicts) console.log(`  ${c.field}: ${c.reason}`);
   }
   console.log(`Preview (${String(preview.length)}/${String(records.length)} bản ghi):`);
   const fields = mappingDisplay.map((m) => m.field);
@@ -376,6 +385,7 @@ interface CommitFlowInput {
   firstDataRow: number;
   profile: ImportProfile | undefined;
   autoSuggestions: MappingSuggestion[];
+  autoConflicts: MappingConflict[];
   mappingDisplay: MappingDisplay[];
   transformed: IoRecord[];
   changed: TransformChange[];
@@ -530,6 +540,7 @@ async function runCommitOrReport(input: CommitFlowInput): Promise<number> {
           gridRows: grid.rows.length,
           totalRows: input.totalRows,
           mapping: input.mappingDisplay,
+          conflicts: input.autoConflicts,
           preview: input.transformed.slice(0, 50),
           changed: input.changed,
           validate: { diagnostics: report.diagnostics, stats: report.stats },
@@ -551,6 +562,10 @@ async function runCommitOrReport(input: CommitFlowInput): Promise<number> {
     console.log(
       `Validate: ${String(validated.stats.records)} bản ghi · ${String(validated.stats.errors)} lỗi · ${String(validated.stats.warnings)} cảnh báo · ${String(validated.stats.infos)} info · ${String(validated.stats.inferredKinds)} kind suy ra · ${String(validated.stats.skippedRows)} dòng bỏ qua`,
     );
+    if (input.autoConflicts.length > 0) {
+      console.log(`Cảnh báo mapping (${String(input.autoConflicts.length)}):`);
+      for (const c of input.autoConflicts) console.log(`  ${c.field}: ${c.reason}`);
+    }
     for (const d of report.diagnostics) console.log(`  ${formatDiagnostic(d)}`);
     console.log(
       `Diff: +${String(diff.added.length)} thêm · -${String(diff.removed.length)} xóa · ${String(changedTags)} đổi · ${String(diff.unchanged.length)} không đổi · ${String(diff.skippedManual.length)} bỏ qua (manual) · ${String(diff.renamedCandidates.length)} đề xuất đổi tên`,

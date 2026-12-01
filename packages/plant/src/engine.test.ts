@@ -21,6 +21,7 @@ import {
 import {
   fakeMotorModel,
   fakeSensorModel,
+  makeMotorDolSetup,
   makeMotorSetup,
   motorTagDefs,
   runSteps,
@@ -721,6 +722,48 @@ describe('PlantEngine events / snapshot / reset (bảng D)', () => {
     const { engine } = makeMotorSetup();
     expect(() => { engine.restore({ version: 2 }); }).toThrow('SIM-E003');
     expect(() => { engine.restore(null); }).toThrow('SIM-E003');
+  });
+
+  it('restore không làm snapshot trôi: restore lần 2 sau khi chạy lại → vẫn STOPPED (P3.6)', () => {
+    // motor_dol mutate state tại chỗ; restore gán tham chiếu sẽ làm snapshot
+    // "trôi" theo live state (restore lần 2 khôi phục nhầm RUNNING).
+    const { engine, tags, handles } = makeMotorDolSetup();
+    const runCmdH = handles['runCmd'];
+    const runFbH = handles['runFb'];
+    if (runCmdH === undefined || runFbH === undefined) {
+      throw new Error('test setup thiếu role runCmd/runFb');
+    }
+    // Bước 1 lần để engine điền obs (state STOPPED) rồi mới snapshot.
+    engine.step(0, 10);
+    tags.flush();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('STOPPED');
+    const snapPlant = engine.snapshot();
+    const snapTags = tags.snapshot();
+    const runToRunning = (): void => {
+      for (let t = 10; t <= 600; t += 10) {
+        if (t === 100) tags.set(runCmdH, true, 'plc');
+        engine.step(t, 10);
+        tags.flush();
+      }
+    };
+    runToRunning();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('RUNNING');
+    engine.restore(snapPlant);
+    tags.restore(snapTags);
+    tags.flush();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('STOPPED');
+    // Chạy lại tới RUNNING: live state mutate tại chỗ — snapshot không được trôi theo.
+    runToRunning();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('RUNNING');
+    engine.restore(snapPlant);
+    tags.restore(snapTags);
+    tags.flush();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('STOPPED');
+    // Bước tiếp theo (cmd đã về false): vẫn STOPPED, runFb không bật.
+    engine.step(0, 10);
+    tags.flush();
+    expect(engine.getObservable('CR01_M01', 'state')).toBe('STOPPED');
+    expect(tags.get(runFbH)).toBe(false);
   });
 
   it('reset: chạy lại cùng kịch bản → cùng kết quả cuối', () => {

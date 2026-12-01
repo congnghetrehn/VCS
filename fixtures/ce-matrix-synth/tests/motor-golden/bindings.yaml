@@ -1,0 +1,26 @@
+# tests/motor-golden/bindings.yaml — fixtures/ce-matrix-synth (M3 §9.5, P3.6).
+# Bindings cho M01 theo Bảng 4 plan P3.6, map sang tag testkit
+# (examples/motor-interlock + makeMotorInterlockSim).
+# LỆCH Bảng 4: global.setup KHÔNG set OVL_OK — OVL_OK là tag plant-owned
+# (motor_dol overloadOk), set từ test → TS-E010 (phát hiện bằng test live
+# P3.6); plant mặc định OVL_OK true khi không fault.
+global:
+  setup:
+    - set: { STOP_OK: true, PERM: true }
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    negativeChecks: scoped
+    startTimeout: 15s
+equipment:
+  M01:
+    start: { pulse: { tag: START_PB, ms: 200 } }
+    stop: { set: { STOP_OK: false } }
+    reset: { pulse: { tag: RESET_PB, ms: 200 } }
+    runningExpr: $M01.runFb == true
+    stoppedExpr: $M01.runCmd == false
+    faultTag: FAULT_LAMP
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_OK, blockedValue: false }
+      - { tag: PERM, blockedValue: false }

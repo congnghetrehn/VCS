@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts'],
+    include: ['tests/**/*.test.ts', 'packages/*/src/**/*.test.ts', 'apps/*/src/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',
     passWithNoTests: true,
     coverage: {
@@ -20,6 +20,8 @@ export default defineConfig({
         // P1.1, OQ-088: 2 package mới, bằng kernel/schemas.
         'packages/runtime-iec/src/**': { lines: 85 },
         'packages/vendor-siemens/src/**': { lines: 85 },
+        // P3.1, OQ-406: package testing mới, bằng kernel/schemas.
+        'packages/testing/src/**': { lines: 85 },
         // P2.1, OQ-251: package plant mới, bằng kernel/schemas.
         'packages/plant/src/**': { lines: 85 },
         // P2.5, §29: package importers mới, bằng kernel/schemas.

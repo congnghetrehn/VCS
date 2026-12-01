@@ -74,7 +74,7 @@
 - [Phụ lục B — Tham chiếu nhanh S7comm cổ điển (**xác minh bằng Snap7 docs/Wireshark**, `VERIFY`)](#phụ-lục-b-tham-chiếu-nhanh-s7comm-cổ-điển-xác-minh-bằng-snap7-docswireshark-verify)
 - [Phụ lục C — Phần tử SimaticML thường gặp (**định hướng, không phải đặc tả**; bắt buộc đối chiếu XSD + mẫu thật)](#phụ-lục-c-phần-tử-simaticml-thường-gặp-định-hướng-không-phải-đặc-tả-bắt-buộc-đối-chiếu-xsd-mẫu-thật)
 
-> Thuộc dự án VCS (xem `PRD.md`: M5, FR-107, FR-605, FR-606, mục 3.2 "kiến trúc hai chế độ"; M0 §6; M1 §14, §16; M3 §6; M4 §8–9).
+> Thuộc dự án VCS (xem `PRD.md`: M5, FR-107, FR-605, FR-606, mục 3.2 "kiến trúc hai chế độ"; docs/specs/M0-skeleton-spec.md/§6; docs/specs/M1-soft-plc-spec.md/§14, docs/specs/M5-plcsim-s7-simaticml-spec.md/§16; docs/specs/M3-test-automation-spec.md/§6; docs/specs/M4-comms-and-hmi-spec.md/§8–9).
 > Phiên bản: 0.1 (2026-11-21). Thời lượng dự kiến: **4–6 tuần công**. Điều kiện đầu vào: M0–M4 đạt nghiệm thu.
 > Quy ước như các spec trước. **Lưu ý đặc biệt của M5:** phần lớn rủi ro nằm ở **sự thật về sản phẩm Siemens** (API PLCSIM Advanced, TIA Openness, SimaticML, giao thức S7). Spec này dựa trên tài liệu công khai đã tra cứu (mục 3) nhưng **AI không được viết parser/adapter từ trí nhớ**: phải bám tài liệu Siemens, XSD của Openness, tài liệu Snap7 và **file mẫu thật do chủ sản phẩm cung cấp** (mục 19). Chỗ chưa chắc gắn `VERIFY`.
 
@@ -92,7 +92,7 @@
 | S7 classic | Codec S7comm tự cài + **client adapter** `external:s7` (S7-300/400, S7-1200/1500 PUT/GET, PLCSIM) + **server gateway** (SCADA/OPC server dùng S7 classic đọc/ghi VCS) + công cụ `vcs s7 probe` | FR-606 |
 | TIA Export | Công cụ Windows (.NET) dùng **TIA Openness** xuất block/UDT/tag table/nguồn SCL + `manifest.json` | FR-107 |
 | Importer SimaticML | Nhập XML/nguồn từ TIA → `tags.yaml`, cấu trúc DB/UDT, logic (SCL, LAD, FBD) chạy được trên SoftPlc; **Compatibility Report** | FR-107 |
-| Conformance | Bộ thí nghiệm đối chiếu SoftPlc ↔ PLCSIM, đóng vòng `VERIFY` của M1 | M1 §14 |
+| Conformance | Bộ thí nghiệm đối chiếu SoftPlc ↔ PLCSIM, đóng vòng `VERIFY` của M1 | docs/specs/M1-soft-plc-spec.md/§14 |
 
 ### 1.2 P1 / P2 (không nghiệm thu)
 P1: Timespan-synchronized mode (nếu API cho phép khe thời gian cố định, mục 6.4), tải chương trình xuống PLCSIM bằng Openness (`DownloadProvider`), nhập định dạng tài liệu `.s7dcl` của TIA V21, nhập SCL/DB/UDT dạng nguồn nâng cao, S7 server hỗ trợ SZL nâng cao, TLS cho Bridge. P2: S7CommPlus (không dùng Snap7), PLCSIM V21 (bản "standard"), Rockwell/ABB (M6+), STL/GRAPH.
@@ -114,16 +114,16 @@ Với B1/B2, SCADA nói chuyện với **PLC thật/PLCSIM bằng giao thức g�
 
 | # | Chủ đề | Quyết định của M5 |
 |---|---|---|
-| 1 | Adapter bất đồng bộ | M0 §6.6: thêm `readonly asyncStep?: boolean` vào `ControllerAdapter`; orchestrator thêm `requiresAsync(): boolean`; `SimulationService` dùng `stepOnceAsync()` khi có component bất đồng bộ (lockstep) |
-| 2 | Địa chỉ tag | M0 §4.5: `address` cho phép dạng **`sym:<đường dẫn symbolic>`** (ví dụ `sym:"DB_Motor"."M01"."Start"`) cho biến DB **optimized** (không có offset tuyệt đối). `TagAddressMap` (M1) hiểu `sym:` |
+| 1 | Adapter bất đồng bộ | docs/specs/M0-skeleton-spec.md/§6.6: thêm `readonly asyncStep?: boolean` vào `ControllerAdapter`; orchestrator thêm `requiresAsync(): boolean`; `SimulationService` dùng `stepOnceAsync()` khi có component bất đồng bộ (lockstep) |
+| 2 | Địa chỉ tag | docs/specs/M0-skeleton-spec.md/§4.5: `address` cho phép dạng **`sym:<đường dẫn symbolic>`** (ví dụ `sym:"DB_Motor"."M01"."Start"`) cho biến DB **optimized** (không có offset tuyệt đối). `TagAddressMap` (M1) hiểu `sym:` |
 | 3 | M1 `compileProject` | Nhận thêm: `plc/import/**/*.xml` (SimaticML), `*.scl`/`*.db`/`*.udt` sinh bởi "Generate source" của TIA. Front-end SimaticML ở `vendor-siemens/src/simaticml/` |
 | 4 | M3 runner | `TestRunner` hỗ trợ orchestrator **bất đồng bộ** (`runStepsAsync`). `TS-E040` chỉ áp dụng cho adapter ngoài **không tất định** (`deterministic: false`: realtime/scaled); `lockstep` được phép. Adapter khai báo `capabilities.snapshot`; PLCSIM **không** hỗ trợ snapshot → `isolation: baseline` tự rơi về `reset` + cảnh báo thời gian (mục 6.8) |
-| 5 | M4 §9 "khóa 1×" | Thay bằng **khả năng khai báo**: adapter ngoài khai `timeScale: { min, max, locked }`; `external:plcsim-advanced` ở `scaled/lockstep` không khóa; `sim.state.locked` chỉ đúng khi dải không đủ |
+| 5 | docs/specs/M4-comms-and-hmi-spec.md/§9 "khóa 1×" | Thay bằng **khả năng khai báo**: adapter ngoài khai `timeScale: { min, max, locked }`; `external:plcsim-advanced` ở `scaled/lockstep` không khóa; `sim.state.locked` chỉ đúng khi dải không đủ |
 | 6 | M4 `ControllerIntrospection` cho controller ngoài | Adapter ngoài cài introspection **dựa trên cache + `watch(refs)`** (đọc trả giá trị cache, ghi xếp hàng); `TagBroker` M4 dùng được cho tag `M/DB` của PLCSIM/S7 |
 | 7 | M4 gateway | Thêm `s7Servers` vào `comms.yaml` (mục 7.6); `GatewayManager` đăng ký `s7-server` |
 | 8 | Thư mục | Thêm `tools/` (mã .NET) **ngoài** workspace pnpm; CI job Windows riêng |
 | 9 | Đồ thị phụ thuộc | Không đổi package TS: S7 trong `comms`, tia-importer trong `vendor-siemens/src/tia`, bridge-client trong `comms/src/plcsim` |
-| 10 | M1 §14 `VERIFY` | M5 mục 10 cung cấp harness + 14 thí nghiệm để đóng vòng; kết quả cập nhật `docs/semantics.md` và `expectedFrom: plcsim` |
+| 10 | docs/specs/M1-soft-plc-spec.md/§14 `VERIFY` | M5 mục 10 cung cấp harness + 14 thí nghiệm để đóng vòng; kết quả cập nhật `docs/semantics.md` và `expectedFrom: plcsim` |
 
 ---
 
@@ -276,7 +276,7 @@ controllers:
 ```
 
 ### 6.2 Ý nghĩa tag
-Như M0/M4 §9: tag `area I` = **plant → PLC**; `area Q` = **PLC → plant**. Với PLCSIM Advanced, tag I/Q có địa chỉ tuyệt đối (`%I0.0`, `%QW64`) nên **ghi/đọc theo vùng byte** là tự nhiên (giống I/O vật lý, qua `InputArea`/`OutputArea`). Tag `M/DB` (kể cả `sym:`) qua **symbolic** (`tags.read/write`), cần `tags.update` sau mỗi lần tải chương trình mới.
+Như M0/docs/specs/M4-comms-and-hmi-spec.md/§9: tag `area I` = **plant → PLC**; `area Q` = **PLC → plant**. Với PLCSIM Advanced, tag I/Q có địa chỉ tuyệt đối (`%I0.0`, `%QW64`) nên **ghi/đọc theo vùng byte** là tự nhiên (giống I/O vật lý, qua `InputArea`/`OutputArea`). Tag `M/DB` (kể cả `sym:`) qua **symbolic** (`tags.read/write`), cần `tags.update` sau mỗi lần tải chương trình mới.
 
 ### 6.3 Ảnh I/O và mã hóa
 - Adapter dựng **ảnh byte** (big-endian S7): `inputImage[0..inputBytes)` từ tag `I`, `outputImage` từ tag `Q`. Mã hóa/giải mã dùng **cùng bảng M1** (`memory.ts`): `Bool` = bit, `Byte`, `Word/Int` 2 byte BE, `DWord/DInt/Real` 4 byte BE, `LReal` 8 byte BE.
@@ -286,7 +286,7 @@ Như M0/M4 §9: tag `area I` = **plant → PLC**; `area Q` = **PLC → plant**. 
 
 ### 6.4 Chế độ đồng bộ thời gian
 
-**(a) `realtime`** — PLCSIM chạy chế độ Default, `ScaleFactor = 1`. Adapter dùng khung chung M4 §9 (vòng nền poll/ghi theo cache; `step()` đồng bộ). `timeScale` khóa 1×. Không tất định.
+**(a) `realtime`** — PLCSIM chạy chế độ Default, `ScaleFactor = 1`. Adapter dùng khung chung docs/specs/M4-comms-and-hmi-spec.md/§9 (vòng nền poll/ghi theo cache; `step()` đồng bộ). `timeScale` khóa 1×. Không tất định.
 
 **(b) `scaled`** — `ScaleFactor = timeScale` của VCS (≤ `scaled.maxFactor`): thời gian ảo của PLC chạy nhanh/chậm cùng tốc độ với đồng hồ mô phỏng, nhờ đó timer trong PLC khớp thời gian mô phỏng. Khi người dùng đổi `timeScale`, adapter gọi `time.setScale` (có hiệu lực ở cycle control point). Không tất định; độ lệch pha có thể lớn khi `scale` cao. Cảnh báo `PSA-W030` nếu `|virtualTime − simTime|` vượt ngưỡng (mặc định 200 ms).
 
@@ -298,7 +298,7 @@ Như M0/M4 §9: tag `area I` = **plant → PLC**; `area Q` = **PLC → plant**. 
 5. **Phát hiện trôi thời gian:** `virtualTimeNs` thực tế tăng `Δv` mỗi chu kỳ; nếu `Δv > plcScanMs` (chương trình nặng hơn chu kỳ ghi đè) → `PSA-W031` kèm thống kê; adapter **không** tự bù (báo cáo FAT ghi giá trị trôi).
 6. `VERIFY`: (i) hành vi `RunToNextSyncPoint` với OB chu kỳ (OB30–38) và với interrupts, (ii) quan hệ giữa thời gian ảo và chu kỳ khi `SingleStep_CT`, (iii) chế độ **"Timespan synchronized CP"** có cho phép tiến một **khoảng thời gian cố định** (hợp với `stepMs` hơn) — nếu có, đây là phương án thay thế P1 cho `cyclesPerStep`.
 
-**Hệ quả với orchestrator:** `PlcsimAdapter.asyncStep = true` ở `lockstep`; `SimulationService`/CLI/M3 dùng `stepOnceAsync`. Thứ tự một bước giữ nguyên M0 §6.7 (plant chạy trước controller; output PLC có hiệu lực ở bước T+dt).
+**Hệ quả với orchestrator:** `PlcsimAdapter.asyncStep = true` ở `lockstep`; `SimulationService`/CLI/M3 dùng `stepOnceAsync`. Thứ tự một bước giữ nguyên docs/specs/M0-skeleton-spec.md/§6.7 (plant chạy trước controller; output PLC có hiệu lực ở bước T+dt).
 
 ### 6.5 Introspection (M/DB) bằng cache
 - `ControllerIntrospection` được cài với **cache**: `read(ref)` trả giá trị cache (kèm tuổi); lần đầu đọc một `ref` → thêm vào **watch set** (tối đa `watchMax`); vòng nền (hoặc, ở lockstep, **cùng `step.run`**) đọc watch set theo lô bằng `tags.read` và cập nhật cache. `write(ref, v)` xếp hàng → gửi ở lần trao đổi kế tiếp (lockstep: trước `RunToNextSyncPoint`).
@@ -355,7 +355,7 @@ controllers:
 - Tag có **địa chỉ tuyệt đối** → ánh xạ tự động (`%I0.0` → area I; `DB5.DBW6` → DB 5 byte 6). Tag `sym:` (optimized) **không** đọc/ghi được → `S7-E010` + hướng dẫn tắt "Optimized block access" hoặc dùng `external:plcsim-advanced`/OPC UA.
 - **Ghi vào vùng I trên PLC thật**: CPU ghi đè ảnh input bằng I/O vật lý mỗi chu kỳ → với PLC thật dùng `writeInputsTo: db:<n>` (DB giao diện mô phỏng trong chương trình PLC, ánh xạ trong `mapping`) hoặc phần cứng giả lập I/O; cảnh báo `S7-W020` nếu cấu hình ghi vùng I trên CPU không phải PLCSIM. (Ghi `I` có hiệu lực/ không trên PLCSIM qua S7: `VERIFY`.)
 - Gom khối đọc theo vùng/DB liền kề; ghi chỉ khi đổi; lỗi `function refused by CPU`/`0x81 0x04` → `S7-E011` kèm checklist: bật PUT/GET (Properties → Protection & Security → Connection mechanisms), tắt Optimized block access cho từng DB, biên dịch & tải lại (việc đổi thuộc tính DB **khởi tạo lại DB**), kiểm tra mức bảo vệ, firmware mới có thể yêu cầu thêm thiết lập (`VERIFY`).
-- Khung chung adapter ngoài của M4 §9 (cache + vòng nền, `quality 'bad'` khi mất kết nối, khóa 1×, `deterministic: false`).
+- Khung chung adapter ngoài của docs/specs/M4-comms-and-hmi-spec.md/§9 (cache + vòng nền, `quality 'bad'` khi mất kết nối, khóa 1×, `deterministic: false`).
 
 ### 7.4 `vcs s7 probe`
 `vcs s7 probe <host> [--rack 0 --slot 1] [--db 1 --offset 0 --len 4]`: kết nối, in thông tin CPU (nếu có), thử đọc DB/M/I/Q mẫu, kiểm tra PDU đàm phán, và **chẩn đoán có hướng dẫn** (PUT/GET chưa bật, DB optimized, rack/slot sai, firewall/mạng). Mã thoát: 0 ok, 2 lỗi, 3 tham số.
@@ -376,7 +376,7 @@ s7Servers:
     limits: { maxConnections: 8, pduSize: 480 }
 ```
 - **Ảnh vùng:** server dựng ảnh byte cho `I`, `Q`, `M` và từng `DB<n>` từ **catalog tag** (địa chỉ tuyệt đối). Đọc: gom giá trị qua `TagBroker.readMany`, **mã hóa BE** theo kiểu tag vào ảnh rồi trả đúng đoạn yêu cầu; byte không có tag: giá trị trong **ảnh thô** (khởi tạo 0).
-- **Ghi:** giải mã đoạn byte ghi → với mỗi tag **nằm trọn** trong đoạn: `broker.write(...,'gateway')` (luật quyền M4 §4.2); ghi **một phần** tag nhiều byte → `0x05` (từ chối, không áp dụng gì — tất-cả-hoặc-không trên mỗi yêu cầu); byte không thuộc tag: theo `unmapped` (`store` lưu vào ảnh thô); ghi vào tag không `writable` → `0x03`.
+- **Ghi:** giải mã đoạn byte ghi → với mỗi tag **nằm trọn** trong đoạn: `broker.write(...,'gateway')` (luật quyền docs/specs/M4-comms-and-hmi-spec.md/§4.2); ghi **một phần** tag nhiều byte → `0x05` (từ chối, không áp dụng gì — tất-cả-hoặc-không trên mỗi yêu cầu); byte không thuộc tag: theo `unmapped` (`store` lưu vào ảnh thô); ghi vào tag không `writable` → `0x03`.
 - Khác biệt so với PLC thật (ghi rõ trong tài liệu): không có định thời chu kỳ; DB optimized không tồn tại; client dùng S7CommPlus (WinCC Professional/Unified "S7-1500 optimized") **không** kết nối được — chỉ client S7 cổ điển (Snap7, nodeS7, nhiều OPC server/ SCADA bên thứ ba) dùng được. `VERIFY` khả năng tương thích với Kepware/Ignition ở site thật.
 - Thống kê/ log vào trang Communications (M4).
 
@@ -433,12 +433,12 @@ vcs tia import <exportDir | file.xml | file.scl> [--mode symbols|logic|all] [--c
 Đầu vào chấp nhận: thư mục `export/` (có `manifest.json`), file SimaticML `.xml` lẻ, nguồn TIA `.scl/.db/.udt` ("Generate source from blocks" trong TIA UI — **không cần Openness**, dùng lại parser SCL của M1; chỉ SCL/STL, LAD/FBD không có dạng nguồn).
 
 ### 9.2 Đầu ra (tất định, ghi `--commit`)
-- `tags/tags.yaml` (M0 §4.5; `origin` ghi file/mục; `provenance: import`; `controller` từ manifest).
+- `tags/tags.yaml` (docs/specs/M0-skeleton-spec.md/§4.5; `origin` ghi file/mục; `provenance: import`; `controller` từ manifest).
 - `plc/import/<PLC>/**` — **bản gốc SimaticML/nguồn** (sao chép nguyên văn, **nguồn sự thật** cho logic; chỉ-đọc theo quy ước).
 - `plc/generated/*.scl` — **bản đọc** (SCL dựng lại từ token, mô tả LAD/FBD dạng văn bản) để review; **tái sinh được**, không sửa tay, không là nguồn sự thật.
 - `plc/organization.yaml` — ánh xạ OB (số, loại, chu kỳ nếu đọc được; mặc định cấu hình) vào `organization` của M1.
 - `reports/tia-import-<ts>.json|html` — **Compatibility Report** (mục 9.8).
-- Re-import: diff theo (tên + địa chỉ), không ghi đè trường `provenance: manual`, idempotent (như M2 §8.8).
+- Re-import: diff theo (tên + địa chỉ), không ghi đè trường `provenance: manual`, idempotent (như docs/specs/M2-plant-and-io-import-spec.md/§8.8).
 
 ### 9.3 Đọc XML (nguyên tắc chung — `simaticml/xml.ts`)
 - Trình đọc **an toàn**: cấm DTD/external entity (XXE), giới hạn kích thước (mặc định 50 MB/file) và độ sâu; không tải tài nguyên ngoài.
@@ -449,9 +449,9 @@ vcs tia import <exportDir | file.xml | file.scl> [--mode symbols|logic|all] [--c
 ### 9.4 Block và giao diện (`interface.ts`)
 - Loại block: `SW.Blocks.OB/FB/FC/GlobalDB/InstanceDB`, `SW.Types.PlcStruct`, `SW.Tags.PlcTagTable`. Ngôn ngữ (`ProgrammingLanguage`): `SCL`, `LAD`, `FBD` hỗ trợ; `STL`, `GRAPH`, `F_*` (an toàn) → `SML-U001/U002` (bỏ qua theo `--on-unsupported`).
 - **Interface**: các `Section` (`Input/Output/InOut/Static/Temp/Constant/Return`) → khai báo biến M1 (kể cả cấu trúc lồng, mảng, UDT); `Datatype` dạng chuỗi (`Bool`, `Int`, `"UDT_Name"`, `Array[0..9] of Int`...) → `DataType` của M0/M1; kiểu chưa hỗ trợ (`String`, `Variant`, `Pointer`, `DTL`...) → `SML-U010` cho biến/ block đó.
-- **`MemoryLayout`**: `Standard` → tính offset bằng thuật toán M1 §3.4 (`VERIFY` bằng thí nghiệm E11); `Optimized` → chỉ symbolic (`sym:`).
+- **`MemoryLayout`**: `Standard` → tính offset bằng thuật toán docs/specs/M1-soft-plc-spec.md/§3.4 (`VERIFY` bằng thí nghiệm E11); `Optimized` → chỉ symbolic (`sym:`).
 - **Giá trị khởi tạo**: `StartValue` → giá trị ban đầu DB/biến static.
-- **Instance DB**: `InstanceOfName` → gắn instance DB với FB (M1 §3.5).
+- **Instance DB**: `InstanceOfName` → gắn instance DB với FB (docs/specs/M1-soft-plc-spec.md/§3.5).
 - **Số block/tên** giữ nguyên để địa chỉ tuyệt đối `DBn` khớp PLC.
 
 ### 9.5 SCL (`structured-text.ts`) — tái sử dụng parser M1
@@ -461,7 +461,7 @@ vcs tia import <exportDir | file.xml | file.scl> [--mode symbols|logic|all] [--c
 Không chuyển về JSON LAD của M1 (mạng FlgNet là đồ thị tổng quát). Thuật toán:
 1. Đọc `Parts` (`Access`, `Part`, `Call`) và `Wires` → đồ thị chân (pin): mỗi `Part` có chân vào/ra (`in/out`, `en/eno`, `in1/in2`, `operand`, `pre/bit`...).
 2. Dây `Powerrail` = hằng `true`; nhiều dây vào cùng một chân điều kiện = **OR** (nhánh song song).
-3. Sắp xếp topo các `Part` theo phụ thuộc; sinh IR: `Contact`: `out = in AND value` (đảo nếu `Negated`); `Coil`: `operand := in` (đảo nếu `Negated`); `SCoil/RCoil`: có điều kiện; `PBox/NBox`: cạnh với bit nhớ (`bit`/`operand`); so sánh (`Eq/Ne/Lt/Le/Gt/Ge`), số học (`Add/Sub/Mul/Div`), `Move`, `Convert`, `Limit/Min/Max/Norm/Scale` → intrinsic M1; **hộp có EN/ENO**: khi `en = false` không thực thi, `eno = en` (M1 §5.2; `VERIFY` thí nghiệm); `Call` đến FC/FB/IEC timer/counter (`TON, TOF, TP, TONR, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS`) → `callFb/callSys` của M1 (timer/counter luôn được gọi mỗi scan).
+3. Sắp xếp topo các `Part` theo phụ thuộc; sinh IR: `Contact`: `out = in AND value` (đảo nếu `Negated`); `Coil`: `operand := in` (đảo nếu `Negated`); `SCoil/RCoil`: có điều kiện; `PBox/NBox`: cạnh với bit nhớ (`bit`/`operand`); so sánh (`Eq/Ne/Lt/Le/Gt/Ge`), số học (`Add/Sub/Mul/Div`), `Move`, `Convert`, `Limit/Min/Max/Norm/Scale` → intrinsic M1; **hộp có EN/ENO**: khi `en = false` không thực thi, `eno = en` (docs/specs/M1-soft-plc-spec.md/§5.2; `VERIFY` thí nghiệm); `Call` đến FC/FB/IEC timer/counter (`TON, TOF, TP, TONR, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS`) → `callFb/callSys` của M1 (timer/counter luôn được gọi mỗi scan).
 4. Mạng có vòng/pin chưa nối/`UId` thiếu → `SML-E010`.
 5. Mỗi mạng ghi `srcMap` (`UId` → IR node) để báo lỗi và (P1) tô sáng online.
 Lệnh Siemens chưa có trong Phụ lục A của M1 → `SML-U003 unsupported instruction <tên>`; xử lý theo `--on-unsupported`:
@@ -486,11 +486,11 @@ JSON + HTML: danh sách block (tên, số, loại, ngôn ngữ, bố cục bộ 
 ## 10. Conformance và thí nghiệm VERIFY
 
 ### 10.1 Mục tiêu
-Đóng vòng các mục `VERIFY` của M1 §14 bằng cách chạy **cùng thí nghiệm** trên SoftPlc và PLCSIM (lockstep), so sánh và cập nhật `docs/semantics.md` + golden test (`expectedFrom: plcsim`).
+Đóng vòng các mục `VERIFY` của docs/specs/M1-soft-plc-spec.md/§14 bằng cách chạy **cùng thí nghiệm** trên SoftPlc và PLCSIM (lockstep), so sánh và cập nhật `docs/semantics.md` + golden test (`expectedFrom: plcsim`).
 
 ### 10.2 Thí nghiệm
 - Mỗi thí nghiệm = **bộ nguồn SCL** (`experiments/Exx/*.scl`) + **kịch bản** (YAML: chuỗi scan với input đặt trước, tag quan sát) + **kỳ vọng của SoftPlc** (theo spec hiện hành).
-- 14 thí nghiệm khớp M1 §14: E01 INT tràn, E02 chia 0, E03 làm tròn REAL→INT + gán ngầm, E04 `NORM_X/SCALE_X` ngoài khoảng, E05 TON `PT=0` + gọi lại sau nhiều scan, E06 TP khi IN giữ true, E07 TOF IN dao động, E08 bộ đếm biên/ưu tiên, E09 `R_TRIG` scan đầu sau STOP→RUN, E10 đọc lại `%Q` trong cùng scan + thời điểm lấy `InputArea`, E11 layout DB standard, E12 độ sâu gọi/TEMP chưa khởi tạo, E13 chỉ số mảng ngoài khoảng, E14 cyclic OB không chia hết chu kỳ OB1.
+- 14 thí nghiệm khớp docs/specs/M1-soft-plc-spec.md/§14: E01 INT tràn, E02 chia 0, E03 làm tròn REAL→INT + gán ngầm, E04 `NORM_X/SCALE_X` ngoài khoảng, E05 TON `PT=0` + gọi lại sau nhiều scan, E06 TP khi IN giữ true, E07 TOF IN dao động, E08 bộ đếm biên/ưu tiên, E09 `R_TRIG` scan đầu sau STOP→RUN, E10 đọc lại `%Q` trong cùng scan + thời điểm lấy `InputArea`, E11 layout DB standard, E12 độ sâu gọi/TEMP chưa khởi tạo, E13 chỉ số mảng ngoài khoảng, E14 cyclic OB không chia hết chu kỳ OB1.
 - **Chủ sản phẩm tạo một dự án TIA** `VCS_Conformance` (hướng dẫn trong `docs/verify-experiments.md`): nhập các `.scl` bằng "External source files → Generate blocks from source", tạo DB `Exp_IO` làm giao diện (hoặc dùng tag `I/Q`), tải vào PLCSIM Advanced instance.
 - Mỗi thí nghiệm kèm **mô tả giao diện** (tag nào đặt/đọc) để harness chạy không cần sửa tay.
 
@@ -531,7 +531,7 @@ vcs conformance run <dir> ...       (mục 10)
 - **PUT/GET** không xác thực, **VCS S7 server/client** chỉ dùng trong mạng FAT cô lập; mặc định bind `127.0.0.1`; cảnh báo khi cấu hình ra ngoài.
 - **Bridge:** token HMAC khi không loopback; không log token; giới hạn khung/kết nối; (P1) TLS.
 - **Openness:** công cụ chỉ-đọc, cảnh báo trước mọi thao tác thay đổi trạng thái (`--compile`).
-- Ghi trong tài liệu: PLCSIM là **mô phỏng**, kết quả không thay thế SAT (kế thừa M3 §10).
+- Ghi trong tài liệu: PLCSIM là **mô phỏng**, kết quả không thay thế SAT (kế thừa docs/specs/M3-test-automation-spec.md/§10).
 
 ---
 
@@ -548,7 +548,7 @@ vcs conformance run <dir> ...       (mục 10)
 |---|---|
 | Codec VBP/1 (khung, JSON, nhị phân, HMAC, giới hạn, khung sai) | ≥ 40 |
 | `fake-bridge-agent` + `PlcsimAdapter` (init, ảnh I/O, diff ghi, lockstep từng bước, realtime/scaled, drift, mất kết nối/nối lại, `tags.update`, cache introspection) | ≥ 40 |
-| **Vòng kín lockstep** (fake agent dùng **SoftPlc M1** + plant `motor_dol` + `FB_Motor`): bảng thời gian tính tay giống M2 §11.4 | ≥ 4 kịch bản |
+| **Vòng kín lockstep** (fake agent dùng **SoftPlc M1** + plant `motor_dol` + `FB_Motor`): bảng thời gian tính tay giống docs/specs/M2-plant-and-io-import-spec.md/§11.4 | ≥ 4 kịch bản |
 | M3 với adapter lockstep (runner async, `isolation: reset`, báo cáo meta) | ≥ 8 |
 | S7 codec (từng PDU, chia/gộp khung, mã lỗi, `splitItems`) | ≥ 60 |
 | S7 server (đọc/ghi theo kiểu, tất-cả-hoặc-không, partial, unmapped, giới hạn) bằng client của ta **và** `python-snap7`/`nodes7` | ≥ 40 |
@@ -640,7 +640,7 @@ Xem mục 17 (tiêu chí 5–9) và `docs/plcsim-setup.md` (checklist cài đặ
 > Đọc `M5-plcsim-s7-simaticml-spec.md` mục 2, 5.3, Phụ lục A. Vá M0–M4 theo bảng mục 2 (adapter `asyncStep`, `requiresAsync()`, địa chỉ `sym:`, M3 runner async + capabilities). Cài `packages/comms/src/plcsim/vbp.ts` (codec khung + JSON + nhị phân + HMAC) và `fake-bridge-agent.ts` bằng TypeScript chạy **SoftPlc của M1** làm "PLCSIM" (hỗ trợ lockstep). Test codec ≥ 40.
 
 **P5.2 (PlcsimAdapter):**
-> Theo mục 6: adapter `external:plcsim-advanced` (ảnh I/O theo vùng, diff, 3 chế độ đồng bộ, introspection cache, lifecycle, drift). Viết **bảng thời gian tính tay** cho vòng kín lockstep với `FB_Motor` + `motor_dol` (giống M2 §11.4) trước khi code. Không giả định hành vi PLCSIM ngoài những gì mục 3, 6 nêu; mọi giả định → `docs/open-questions.md`.
+> Theo mục 6: adapter `external:plcsim-advanced` (ảnh I/O theo vùng, diff, 3 chế độ đồng bộ, introspection cache, lifecycle, drift). Viết **bảng thời gian tính tay** cho vòng kín lockstep với `FB_Motor` + `motor_dol` (giống docs/specs/M2-plant-and-io-import-spec.md/§11.4) trước khi code. Không giả định hành vi PLCSIM ngoài những gì mục 3, 6 nêu; mọi giả định → `docs/open-questions.md`.
 
 **P5.3 (Bridge Agent .NET):**
 > Theo mục 5: `tools/bridge-agent` (net48, x64): Core, Agent, Fake backend, xUnit; luồng API chuyên trách; ánh xạ lỗi; token HMAC. **Chưa** viết backend PlcSim cho tới khi người dùng cung cấp thư mục API và xác nhận tên phương thức bulk-I/O. DLL Siemens không vào repo.
@@ -676,7 +676,7 @@ Mỗi prompt kết thúc: *"Chạy test/lint/typecheck/depcheck/bench (và .NET 
 
 **Tầng T3 (live — cần PLCSIM Advanced + TIA; nghiệm thu thủ công/tự quản):**
 5. Bridge Agent (bản phù hợp V8, và V7/V6 nếu dùng) điều khiển instance thật: liệt kê, adopt/create, Run/Stop, `tags.update`, đọc/ghi vùng I/Q và symbolic (kể cả DB optimized).
-6. **Chế độ B thực thụ:** dự án `crusher-sequence` (hoặc `motor-interlock`) với chương trình **TIA thật** trong PLCSIM Advanced + plant VCS: demo A–D (M2 §11.4) cho cùng **kết quả logic** như SoftPlc ở lockstep (khác biệt có giải thích trong `compat-matrix.md`).
+6. **Chế độ B thực thụ:** dự án `crusher-sequence` (hoặc `motor-interlock`) với chương trình **TIA thật** trong PLCSIM Advanced + plant VCS: demo A–D (docs/specs/M2-plant-and-io-import-spec.md/§11.4) cho cùng **kết quả logic** như SoftPlc ở lockstep (khác biệt có giải thích trong `compat-matrix.md`).
 7. Lockstep đạt ≥ 100 bước/giây (mục 14) và chạy nhanh hơn thời gian thực; `scaled` hoạt động với `timeScale ≤ maxFactor`; `PSA-W030/W031` phát đúng khi cố ý làm chương trình nặng.
 8. **Conformance:** ≥ 10/14 thí nghiệm chạy thật và có kết quả ghi lại; mọi `DIFF` có xử lý (sửa `semantics.md`/runtime hoặc ghi chú chấp nhận); `docs/semantics.md` đổi trạng thái `VERIFIED` tương ứng; golden test đổi `expectedFrom: plcsim`.
 9. `vcs-tia-export` (V21 và, nếu dùng, V20) xuất đúng từ TIA thật (offline), bỏ qua block know-how protected có báo cáo, **không thay đổi dự án**; `vcs tia import` hoàn tất vòng *export → import → tags/logic → chạy*.

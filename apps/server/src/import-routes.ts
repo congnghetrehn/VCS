@@ -5,7 +5,7 @@
 // chỉ .xlsx/.csv, cap 20 MB (vượt → 413). KHÔNG @fastify/multipart.
 // Session không tồn tại/hết hạn → 410 + hướng dẫn tải lại file.
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -49,6 +49,11 @@ import {
   type ValidateResult,
 } from '@vcs/importers';
 import { ImportSessionStore, type ImportSession } from './import-session.js';
+import {
+  TEMPLATE_CONTENT_TYPE,
+  TEMPLATE_FILENAME,
+  findTemplatesDir,
+} from './templates.js';
 
 /** Cap dung lượng file upload (OQ-383). */
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -82,7 +87,46 @@ export function registerImportRoutes(
   fastify: FastifyInstance,
   store: ImportSessionStore,
   projectDir: string,
+  /**
+   * Thư mục `templates/` chứa file mẫu. undefined = tự tìm bằng walk-up
+   * từ vị trí file server (§35: dev src/ 3 cấp, bundle dist/ 2 cấp tới
+   * gốc repo); null = không có template (route trả 404); string = dùng
+   * thẳng thư mục đó (test tiêm thư mục tạm).
+   */
+  templatesDir?: string | null,
 ): void {
+  // Tải template IO list chuẩn (§35): file mẫu sống ở `templates/` gốc
+  // repo; anchor ở ImportWizard bước 1 trỏ thẳng tới đây (không cần
+  // session). Thiếu file → 404 JSON rõ ràng, không crash server.
+  fastify.get('/api/import/template', async (_req, reply) => {
+    const dir = templatesDir === undefined ? findTemplatesDir() : templatesDir;
+    const file = dir === null ? null : join(dir, TEMPLATE_FILENAME);
+    if (file === null) {
+      return errorReply(
+        reply,
+        404,
+        'không tìm thấy template IO list trong mã nguồn (thư mục templates/)',
+      );
+    }
+    let buf: Buffer;
+    try {
+      buf = await readFile(file);
+    } catch (err) {
+      if ((err as { code?: unknown }).code === 'ENOENT') {
+        return errorReply(
+          reply,
+          404,
+          `không tìm thấy file template '${TEMPLATE_FILENAME}' trong thư mục templates/`,
+        );
+      }
+      throw err;
+    }
+    return reply
+      .header('Content-Type', TEMPLATE_CONTENT_TYPE)
+      .header('Content-Disposition', `attachment; filename="${TEMPLATE_FILENAME}"`)
+      .header('Content-Length', String(buf.length))
+      .send(buf);
+  });
   // Tạo session: upload file 1 lần, server đọc workbook, trả sheet list.
   // bodyLimit riêng 30 MB (base64 của file 20 MB ≈ 27 MB) — giới hạn
   // mặc định của Fastify là 1 MB, không đủ cho upload; cap 20 MB thật
@@ -295,7 +339,7 @@ export function registerImportRoutes(
     if (fillDownLetters.length > 0) session.grid = applyFillDown(grid, fillDownLetters);
     const filled = session.grid as RawGrid;
 
-    const autoSuggestions: MappingSuggestion[] = suggestMapping(filled, headerRow);
+    const { suggestions: autoSuggestions, conflicts: autoConflicts } = suggestMapping(filled, headerRow);
     let mappingRecord: Partial<Record<CanonicalField, string>>;
     if (userMapping !== undefined) {
       mappingRecord = userMapping;
@@ -327,6 +371,7 @@ export function registerImportRoutes(
     return {
       mapping: mappingRecord,
       suggestions: autoSuggestions,
+      conflicts: autoConflicts,
       profile,
       records: transformed.slice(0, 50),
       totalRows: transformed.length,
@@ -357,6 +402,8 @@ export function registerImportRoutes(
 
   // "Sửa nhanh" IO-W002 (bước 4, OQ-390): chấp nhận tên đã làm sạch của
   // dòng đó trong session rồi validate lại. Chỉ IO-W002, không mã khác.
+  // F6 (OQ-402): IO-W002 gom theo loại làm sạch nên quickfix chấp nhận
+  // CẢ NHÓM chứa dòng đó (line + related), không chỉ một dòng.
   fastify.post('/api/import/session/:id/quickfix', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
@@ -377,12 +424,19 @@ export function registerImportRoutes(
     if (session.validated === undefined) {
       return errorReply(reply, 400, 'chưa validate — gọi /validate trước');
     }
-    const has = session.validated.diagnostics.some((d) => d.code === 'IO-W002' && d.line === row);
-    if (!has) {
+    const group = session.validated.diagnostics.find(
+      (d) =>
+        d.code === 'IO-W002' &&
+        (d.line === row || d.related?.some((r) => r.line === row) === true),
+    );
+    if (group === undefined) {
       return errorReply(reply, 400, `dòng ${String(row)} không có cảnh báo IO-W002`);
     }
     if (session.acceptedCleanRows === undefined) session.acceptedCleanRows = new Set<number>();
-    session.acceptedCleanRows.add(row);
+    const groupRows = [group.line, ...(group.related ?? []).map((r) => r.line)];
+    for (const r of groupRows) {
+      if (r !== undefined) session.acceptedCleanRows.add(r);
+    }
     const baseline = await loadBaseline(projectDir);
     if (!baseline.ok) {
       return reply.status(400).send({ error: baseline.error, diagnostics: baseline.diagnostics ?? [] });
@@ -469,7 +523,7 @@ export function registerImportRoutes(
     const firstDataRow = session.firstDataRow as number;
     const effectiveProfile =
       session.profile ??
-      buildProfile(grid, headerRow, firstDataRow, suggestMapping(grid, headerRow), {
+      buildProfile(grid, headerRow, firstDataRow, suggestMapping(grid, headerRow).suggestions, {
         name: session.filename.replace(/\.[^.]+$/, ''),
         file: session.filename,
       });
@@ -619,14 +673,28 @@ function runValidate(session: ImportSession, baseline: Baseline): ValidateResult
 }
 
 /** Trừ IO-W002 đã chấp nhận nhanh (OQ-390) khỏi kết quả validate +
- *  điều chỉnh stats cho khớp (warnings − N, diagnosticsByCode − N). */
+ *  điều chỉnh stats cho khớp (warnings − N, diagnosticsByCode − N).
+ *  F6 (OQ-402): diagnostic IO-W002 là 1 nhóm (line = dòng đầu,
+ *  related = toàn bộ dòng) — chỉ trừ khi TẤT CẢ dòng của nhóm đã được
+ *  chấp nhận; mỗi nhóm trừ đúng 1 warning (không trừ theo số dòng). */
 function applyQuickfixAcceptance(
   validated: ValidateResult,
   accepted: Set<number> | undefined,
 ): ValidateResult {
   if (accepted === undefined || accepted.size === 0) return validated;
-  const isAccepted = (d: Diagnostic): boolean =>
-    d.code === 'IO-W002' && d.line !== undefined && accepted.has(d.line);
+  const groupRowsOf = (d: Diagnostic): number[] => {
+    const rows: number[] = [];
+    if (d.line !== undefined) rows.push(d.line);
+    for (const r of d.related ?? []) {
+      rows.push(r.line);
+    }
+    return rows;
+  };
+  const isAccepted = (d: Diagnostic): boolean => {
+    if (d.code !== 'IO-W002') return false;
+    const rows = groupRowsOf(d);
+    return rows.length > 0 && rows.every((row) => accepted.has(row));
+  };
   const removed = validated.diagnostics.filter(isAccepted);
   if (removed.length === 0) return validated;
   const diagnostics = validated.diagnostics.filter((d) => !isAccepted(d));

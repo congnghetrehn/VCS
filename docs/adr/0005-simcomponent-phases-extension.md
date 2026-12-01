@@ -11,7 +11,7 @@
 - **Trạng thái:** đã chấp nhận
 - **Ngày:** 2026-11-24
 - **Người quyết định:** chủ sản phẩm · **Người đề xuất:** AI (P0.4)
-- **Liên quan:** M0 §6.6–6.8; OQ-021…OQ-024, OQ-029, OQ-030; PR #11
+- **Liên quan:** docs/specs/M0-skeleton-spec.md/§6.6–6.8; docs/open-questions.md/OQ-021…docs/open-questions.md/OQ-024, docs/open-questions.md/OQ-029, docs/open-questions.md/OQ-030; PR #11
 
 ## Bối cảnh
 M0 cần orchestrator chạy được plant/controller/gateway của các milestone sau
@@ -31,7 +31,7 @@ Chọn **A**: giao diện `SimComponent` tối thiểu (`id`, `step(T, dt)`,
 `reset()`, `snapshot()`/`restore()` JSON-serializable, bắt buộc);
 `ControllerAdapter` thêm `kind`/`init`/`getDiagnostics()`. Orchestrator chạy
 3 pha cố định theo thứ tự đăng ký; `createSimulation` nhận interface cấu
-trúc `SimulationProject` (OQ-030 — kernel không import `@vcs/project`).
+trúc `SimulationProject` (docs/open-questions.md/OQ-030 — kernel không import `@vcs/project`).
 Extension (`apply(ctx)`) đăng ký factory/component; `apps/cli` +
 `apps/server` tập hợp extension ở **một chỗ** (`extensions.ts`).
 Lỗi component: policy `'throw'` (mặc định; CLI) lan truyền

@@ -360,6 +360,41 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     expect(fixed.body['acceptedCleanRows']).toEqual([2]);
   });
 
+  it('quickfix IO-W002 theo nhóm (OQ-402 F6): chấp nhận 1 dòng trong nhóm 3 → cả nhóm biến mất, warnings −1', async () => {
+    const dir = await makeTempProject();
+    const { app } = await makeApp(undefined, dir);
+    const csv = [
+      'Tag Name,Type,Address,PLC',
+      '4G1A,DI,%I1.0,PLC1',
+      '4G1B,DI,%I1.1,PLC1',
+      '4G1C,DI,%I1.2,PLC1',
+      'MOTOR02,DI,%I1.3,PLC1',
+    ].join('\n');
+    const { body } = await createSession(app, 'dirty-group.csv', Buffer.from(csv, 'utf8').toString('base64'));
+    const id = body['sessionId'] as string;
+    await postJson(app, `/api/import/session/${id}/sheet`, {});
+    await postJson(app, `/api/import/session/${id}/mapping`, {});
+    const validated = await postJson(app, `/api/import/session/${id}/validate`, {});
+    expect(validated.status).toBe(200);
+    const diags = validated.body['diagnostics'] as Array<{
+      code: string;
+      line?: number;
+      related?: { line?: number }[];
+    }>;
+    const w002 = diags.filter((d) => d.code === 'IO-W002');
+    expect(w002).toHaveLength(1);
+    expect(w002[0]?.line).toBe(2);
+    expect(w002[0]?.related).toHaveLength(3);
+    const warningsBefore = (validated.body['stats'] as Record<string, number>)['warnings'] ?? 0;
+    // Chấp nhận dòng GIỮA nhóm (dòng 3) → cả nhóm được chấp nhận.
+    const fixed = await postJson(app, `/api/import/session/${id}/quickfix`, { row: 3, code: 'IO-W002' });
+    expect(fixed.status).toBe(200);
+    const diags2 = fixed.body['diagnostics'] as Array<{ code: string }>;
+    expect(diags2.some((d) => d.code === 'IO-W002')).toBe(false);
+    expect((fixed.body['stats'] as Record<string, number>)['warnings']).toBe(warningsBefore - 1);
+    expect(fixed.body['acceptedCleanRows']).toEqual([2, 3, 4]);
+  });
+
   it('diff trên fixture vs motor-interlock → added 300, removed 8, unchanged 0', async () => {
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);

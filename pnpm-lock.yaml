@@ -33,6 +33,12 @@ importers:
       '@vcs/plant':
         specifier: workspace:*
         version: link:packages/plant
+      '@vcs/testing':
+        specifier: workspace:*
+        version: link:packages/testing
+      '@vcs/vendor-siemens':
+        specifier: workspace:*
+        version: link:packages/vendor-siemens
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -111,6 +117,9 @@ importers:
       '@vcs/server':
         specifier: workspace:*
         version: link:../server
+      '@vcs/testing':
+        specifier: workspace:*
+        version: link:../../packages/testing
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens
@@ -309,6 +318,27 @@ importers:
       '@vcs/schemas':
         specifier: workspace:*
         version: link:../schemas
+
+  packages/testing:
+    dependencies:
+      '@vcs/importers':
+        specifier: workspace:*
+        version: link:../importers
+      '@vcs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@vcs/plant':
+        specifier: workspace:*
+        version: link:../plant
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/vendor-siemens:
     dependencies:

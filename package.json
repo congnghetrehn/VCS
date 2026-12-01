@@ -10,6 +10,8 @@
     "@types/node": "24.19.2",
     "@types/ws": "8.18.2",
     "@vcs/plant": "workspace:*",
+    "@vcs/testing": "workspace:*",
+    "@vcs/vendor-siemens": "workspace:*",
     "@vitest/coverage-v8": "4.1.12",
     "cross-env": "10.1.0",
     "dependency-cruiser": "18.7.2",
@@ -51,7 +53,9 @@
     "test": "cross-env NODE_OPTIONS=--expose-gc vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
     "vcs": "tsx apps/cli/src/index.ts",
-    "test:e2e": "node scripts/ensure-web-dist.mjs && playwright test"
+    "test:e2e": "node scripts/ensure-web-dist.mjs && playwright test",
+    "gen:ce-fixture": "tsx scripts/gen-ce-fixture.ts",
+    "mutate-scl": "tsx scripts/mutate-scl.ts"
   },
   "type": "module",
   "version": "0.1.0"

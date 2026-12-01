@@ -1,0 +1,39 @@
+FUNCTION_BLOCK "FB_Delay"
+VAR_INPUT
+  iOil : Bool;
+  iZsBc01 : Bool;
+  iZsBc02 : Bool;
+  iZsBc03 : Bool;
+  iCtOver : Bool;
+  iTtOver : Bool;
+END_VAR
+VAR_OUTPUT
+  qOilOk : Bool;
+  qZsBc01Ok : Bool;
+  qZsBc02Ok : Bool;
+  qZsBc03Ok : Bool;
+  qCtOk : Bool;
+  qTtOk : Bool;
+END_VAR
+VAR
+  sOil : TON;
+  sZsBc01 : TON;
+  sZsBc02 : TON;
+  sZsBc03 : TON;
+  sCt : TON;
+  sTt : TON;
+END_VAR
+BEGIN
+  #sOil(IN := #iOil, PT := T#5s);
+  #sZsBc01(IN := #iZsBc01, PT := T#10s);
+  #sZsBc02(IN := #iZsBc02, PT := T#10s);
+  #sZsBc03(IN := #iZsBc03, PT := T#10s);
+  #sCt(IN := #iCtOver, PT := T#10s);
+  #sTt(IN := #iTtOver, PT := T#5s);
+  #qOilOk := NOT #sOil.Q;
+  #qZsBc01Ok := NOT #sZsBc01.Q;
+  #qZsBc02Ok := NOT #sZsBc02.Q;
+  #qZsBc03Ok := NOT #sZsBc03.Q;
+  #qCtOk := NOT #sCt.Q;
+  #qTtOk := NOT #sTt.Q;
+END_FUNCTION_BLOCK
