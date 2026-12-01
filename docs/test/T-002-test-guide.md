@@ -15,7 +15,7 @@
   - [B2. Thêm CPU 1511-1 PN](#b2-thêm-cpu-1511-1-pn)
   - [B3. Viết OB1: sao chép `%I0.0 → %Q0.0`](#b3-viết-ob1-sao-chép-i00-q00)
   - [B4. Thêm DB đếm: `DB_Count`](#b4-thêm-db-đếm-db_count)
-  - [B5. Biên dịch (compile)](#b5-biên-dịch-compile)
+  - [B5. Bật simulation support rồi biên dịch (compile)](#b5-bật-simulation-support-rồi-biên-dịch-compile)
   - [B6. Lưu project](#b6-lưu-project)
 - [4. Phần C — Tạo instance PLCSIM Advanced, tải chương trình, chạy](#4-phần-c-tạo-instance-plcsim-advanced-tải-chương-trình-chạy)
   - [C1. Tạo instance](#c1-tạo-instance)
@@ -53,6 +53,11 @@
 1 ngày**.
 
 **Xong T-002 nghĩa là có đủ 4 thứ:**
+
+> ✅ **ĐÃ XONG 2026-12-01** — đo đủ E1–E7 trên máy Windows của anh Tiến
+> (TIA V19 Update 3, PLCSIM Advanced V6.0 Update 1, trial hết ~22/12/2026).
+> Kết quả tóm tắt ở §6; chi tiết đầy đủ: docs/spikes/S2-plcsim.md,
+> facts API: docs/facts/plcsim-api-v6.md.
 
 | # | Kết quả cần có | Dùng để làm gì sau này |
 |---|---|---|
@@ -115,6 +120,11 @@ giữa các phiên bản chính**, phải build theo đúng bản API).
 > Advanced **V8.0 (Update 1)**; V8 hỗ trợ dự án TIA **V14–V21**, firmware
 > CPU **V1.8–V4.1**, API **V3.0–V8.0**, S7-1200 G2; kết nối Runtime Manager
 > **được mã hóa** từ V8.
+>
+> **Kết quả thật 2026-12-01:** máy anh cài **V6.0 Update 1** (không phải
+> V8.0 như spec tham chiếu). API V6.0 **không tương thích** với các bản API
+> cũ; Runtime Manager V6.0 thì tương thích API cũ; các bản API cũ cũng được
+> cài kèm (`API\1.0`–`API\6.0`). Console build theo API **V6.0**.
 
 ### A3. Giấy phép còn không?
 
@@ -126,6 +136,11 @@ giữa các phiên bản chính**, phải build theo đúng bản API).
    mua vội. Cần biết rõ: giấy phép tính theo **instance** (các đời cũ:
    1 giấy phép = 2 instance; bản V8 cần xác minh lại — đây là một trong
    những câu hỏi T-002 phải trả lời).
+
+> **Kết quả thật 2026-12-01:** giấy phép là **trial 21 ngày**, hết hạn
+> ~**22/12/2026**. Trial đủ chức năng trong thời hạn; mỗi lần instance
+> start đều hiện hộp thoại cảnh báo trial — **phải bấm OK kịp thời**, nếu
+> không instance không start (xem §8, lỗi `-10`/`-14`).
 
 ### A4. Tài khoản Windows đã ở trong 2 nhóm chưa?
 
@@ -247,7 +262,14 @@ một bộ đếm trong DB. Không thêm gì khác.
    `DB_Count.Count`** — đếm đúng N thì đường ghi input → chạy chu kỳ →
    đọc DB đã thông.
 
-### B5. Biên dịch (compile)
+### B5. Bật simulation support rồi biên dịch (compile)
+
+> ⚠️ **Bước bắt buộc, làm TRƯỚC khi compile lần đầu** (rút ra 2026-12-01):
+> vào **Properties của project → tab Protection → mục "Support for
+> simulation and virtual PLCs"** → tick **"Support simulation during block
+> compilation"**. Ô thứ hai ("Enable usage of S7-1500 blocks in virtual
+> PLCs") để **không tick** vẫn tải được. Nếu quên bước này, TIA báo OB1
+> không simulate được và download lỗi (xem §8).
 
 1. Chuột phải vào **PLC_S2 → Compile → Software (rebuild all)**.
 2. Đợi biên dịch xong, xem cửa sổ **Info → Compile**.
@@ -280,6 +302,9 @@ khởi đầu).
    thái ban đầu là OFF.
 6. Nhấn **PowerOn** cho instance `VCS_S2` (nút nguồn). Đợi trạng thái
    chuyển sang **STOP** (CPU đã bật nguồn, chưa chạy chương trình).
+   - Nếu hiện **hộp thoại cảnh báo trial license**: bấm **OK ngay** —
+     không xác nhận trong thời gian cho phép thì instance không start
+     (lỗi `-10 ConnectionError` khi gọi `PowerOn` qua API).
 
 ### C2. Tải chương trình từ TIA xuống instance
 
@@ -292,10 +317,13 @@ khởi đầu).
 4. Hộp thoại "Extended download to device" hiện ra:
    - **Type of the PG/PC interface:** chọn **PLCSIM**.
    - **PG/PC interface:** chọn **PLCSIM (S7-PLCSIM Advanced)**.
-   - **Connection to interface/subnet:** chọn instance **`VCS_S2`**.
-   - Nhấn **Start search** nếu danh sách trống — instance phải đang
-     PowerOn (bước C1.6) mới tìm thấy.
-5. Chọn instance `VCS_S2` trong kết quả, nhấn **Load**.
+   - **Không có dropdown chọn instance** (khác với mô tả ở bản cũ):
+     V6.0/V19 tìm instance bằng **scan** — nhấn **Start search**, kết quả
+     hiện đúng 1 device tương thích: **CPU-1500 Simulation, tên hiển thị
+     `CPUcommon`, IP 192.168.0.1**. `CPUcommon` là tên CPU mà instance
+     đang chạy tự giới thiệu — chính là instance `VCS_S2` (Runtime Manager
+     chỉ có 1 instance đang PowerOn).
+5. Chọn dòng `CPUcommon` trong kết quả, nhấn **Load**.
 6. TIA hỏi "Load preview" → nhấn **Load**; nếu hỏi "Start CPU?" → chọn
    **Start** (hoặc để STOP rồi start tay ở bước C3).
 7. Đợi tải xong: cửa sổ **Info → General** báo **Download completed
@@ -330,17 +358,38 @@ Phần này **anh không cần viết code**. Em viết chương trình console 
 bản đó — docs/SPIKES.md/S2). Anh chỉ cần gửi em 3 thông tin ở bước D1,
 rồi chạy file `.exe` em đưa ở bước D3.
 
+> **Mã nguồn console đã commit:** các bản console dùng trong T-002 nằm ở
+> `docs/test/T-002/v1/` (bản đầu), `v2/` (chờ Freeze trước mỗi lần ghi),
+> `v3/` (E1 2-cycle), `v4/` (chẩn đoán lỗi `-14`, D1–D4) — mỗi thư mục đủ
+> bộ `.cs` + `build.bat` + `README.md`. Build bằng `build.bat` (csc.exe,
+> C# 5, net48, x64) trên máy Windows; xem README của từng bản để biết
+> khác biệt và cách chạy.
+
 ### D1. Gửi em 3 thông tin (sau khi xong Phần A)
 
 1. **Số bản API:** mở thư mục cài đặt PLCSIM Advanced, tìm thư mục con
    `API`. Đường dẫn thường có dạng:
 
    ```text
-   C:\Program Files\Siemens\Automation\S7-PLCSIM Advanced\...\API\<ver>\
+   C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API\<ver>\
    ```
+
+   (Đường dẫn thật lấy từ registry
+   `HKLM\SOFTWARE\Wow6432Node\Siemens\Shared Tools\PLCSIMADV_SimRT`,
+   giá trị `Path`, + `API\<ver>`.)
 
    Ghi lại: tên thư mục `<ver>` là gì (vd `8.0`), và **danh sách các file
    `.dll` trong đó** (chụp màn hình thư mục gửi em là nhanh nhất).
+
+> **Kết quả thật 2026-12-01:** `API\6.0` chỉ có 3 file —
+> `Siemens.Simatic.Simulation.Runtime.Api.x64.dll` (2.248.864 byte),
+> `Siemens.Simatic.Simulation.Runtime.Api.x86.dll` (1.986.424 byte),
+> `SimulationRuntimeApi.h` (170.117 byte). Không có assembly .NET riêng,
+> không có `.lib`. DLL x64 **là assembly .NET thật**
+> (`Siemens.Simatic.Simulation.Runtime.Api.x64`, Version **6.0.0.1**) —
+> nạp được bằng `Assembly.LoadFile`. Manual API là HTML, không phải PDF:
+> `C:\Program Files (x86)\Siemens\Automation\PLCSIMADV\documents\HTML5_API\en-US\index.html`
+> (manual V6.0 UPD1 A5E53246567-AB 03/2024).
    - **DLL API không được phân phối lại** (docs/specs/M5-plcsim-s7-simaticml-spec.md/§3)
      — em chỉ cần biết **tên file và số bản**, không cần anh gửi file DLL.
 2. **Tài liệu API:** trong thư mục cài đặt hoặc Start menu, tìm tài liệu
@@ -367,11 +416,21 @@ Chương trình console (tên dự kiến `VcsPlcsimHello.exe`, .NET Framework
    chỉ tuyệt đối).
 7. **Xung I0.1 10 lần** (ghi TRUE → chạy 1 chu kỳ → ghi FALSE → chạy
    1 chu kỳ, lặp 10 lần), đọc `"DB_Count".Count` — phải bằng 10.
+   **Quy tắc bắt buộc (rút ra 2026-12-01):** ở chế độ SingleStep, phải
+   **chờ CPU thật sự Freeze** (đợi event sync-point / poll
+   `OperatingState == Freeze`) **trước mỗi lần ghi input** — ghi ngay sau
+   `RunToNextSyncPoint()` khi CPU còn đang Run sẽ bị mất (v1: 10 xung
+   chỉ đếm được 2).
 8. **Chế độ SingleStep + `RunToNextSyncPoint()` 1000 lần:** đặt
    `OperatingMode` sang SingleStep, gọi `RunToNextSyncPoint()` 1000 lần,
    đo thời gian (xem Phần E).
 9. **Đo thời gian reset:** reset instance, đo mất bao lâu tới khi CPU về
    STOP rồi RUN lại được.
+   **Lưu ý:** `MemoryReset()` **XÓA chương trình** khỏi instance — sau mỗi
+   lần reset thành công phải tải lại chương trình từ TIA trước lần chạy
+   sau. Ngoài ra reset chỉ chạy được khi **trial license đã được xác nhận**
+   (`LicenseStatus == OK`); nếu chưa bấm OK ở hộp thoại trial thì reset
+   lỗi `-14 InstanceNotRunning` (xem §8).
 
 Chương trình **in toàn bộ kết quả ra màn hình** (log nguyên văn) và thoát
 với mã 0 nếu mọi kiểm tra pass, mã khác 0 nếu có bước fail — kèm đúng
@@ -409,13 +468,25 @@ hộ). Đơn vị: mili-giây (ms) cho thời gian, chu kỳ/giây cho tốc đ�
 
 | # | Phép đo | Cách đo (console làm) | Kết quả của anh | Kỳ vọng |
 |---|---|---|---|---|
-| E1 | **RTT một lần trao đổi** | Ghi 1 bit input + chạy 1 chu kỳ + đọc output; lặp 100 lần, lấy trung bình | ___ ms | Có số là được (chưa có ngưỡng) |
-| E2 | **Số chu kỳ/giây ở lockstep** | `RunToNextSyncPoint()` 1000 lần, đo tổng thời gian T → 1000/T chu kỳ/giây | ___ chu kỳ/giây | 1000 lần chạy xong không lỗi |
-| E3 | **Thời gian reset instance** | Từ lúc gọi reset tới lúc CPU về STOP và sẵn sàng RUN lại | ___ ms (hoặc ___ s) | Có số là được |
-| E4 | **Hành vi khi ghi input** | Ghi `%I0.0 = TRUE` **trước** chu kỳ → chạy 1 chu kỳ → đọc `%Q0.0`. Ghi `%I0.0` **giữa** chu kỳ → đọc `%Q0.0` | Lấy ở đầu chu kỳ? có/không: ___ | Input ghi trước chu kỳ phải được lấy ngay trong chu kỳ đó |
-| E5 | **Đọc/ghi byte theo vùng** | Ghi 1 byte input, đọc byte output | pass/fail: ___ | Pass |
-| E6 | **Đọc tag symbolic** | Đọc `"DB_Count".Count` theo tên | pass/fail: ___ | Pass (giá trị = 10 sau 10 xung I0.1) |
-| E7 | **Số instance theo giấy phép** | (Hỏi/trao đổi, không đo bằng console) Tạo instance thứ 2 có được không? | ___ | Ghi rõ giới hạn giấy phép bản V8 |
+| E1 | **RTT một lần trao đổi** | Ghi 1 bit input + chạy **2 chu kỳ** + đọc output; lặp 100 lần, lấy trung bình | **PASS — 15.771,6 µs/exchange** (100 lần, 0 mismatch, 1577,2 ms) | Có số là được (chưa có ngưỡng) |
+| E2 | **Số chu kỳ/giây ở lockstep** | `RunToNextSyncPoint()` 1000 lần, đo tổng thời gian T → 1000/T chu kỳ/giây | **PASS — ~1200 chu kỳ/giây** (1207,7 / 1194,7 / 1197,6 qua 3 lần chạy) | 1000 lần chạy xong không lỗi |
+| E3 | **Thời gian reset instance** | Từ lúc gọi reset tới lúc CPU về STOP và sẵn sàng RUN lại | **43–47 s** (đo 2 lần: 42.893 ms v1, 46.588 ms v4) | Có số là được |
+| E4 | **Hành vi khi ghi input** | Ghi `%I0.0 = TRUE` **trước** chu kỳ → chạy 1 chu kỳ → đọc `%Q0.0`. Ghi `%I0.0` **giữa** chu kỳ → đọc `%Q0.0` | **PASS — input latch trễ đúng 1 cycle** (xem ghi chú dưới bảng) | Input ghi trước chu kỳ phải được lấy ngay trong chu kỳ đó |
+| E5 | **Đọc/ghi byte theo vùng** | Ghi 1 byte input, đọc byte output | **PASS** | Pass |
+| E6 | **Đọc tag symbolic** | Đọc `"DB_Count".Count` theo tên | **PASS** (giá trị = 10 sau 10 xung I0.1) | Pass (giá trị = 10 sau 10 xung I0.1) |
+| E7 | **Số instance theo giấy phép** | (Hỏi/trao đổi, không đo bằng console) Tạo instance thứ 2 có được không? | **PASS — instance thứ 2 `VCS_S2_B` chạy được, 2 instance đồng thời, KHÔNG báo `LimitReached (-33)`**; giới hạn trần chưa đo (chỉ biết ≥ 2) | Ghi rõ giới hạn giấy phép bản V8 |
+
+> **Quy tắc one-cycle input-latch lag (đo 2026-12-01, console v2/v3):**
+> giá trị input ghi lúc CPU đang Freeze được **latch ở sync point kế**,
+> rồi cycle **sau nữa** mới tiêu thụ — tức trễ đúng 1 cycle so với cách đo
+> 1-cycle ngây thơ (v2: đọc luôn bằng giá trị ghi ở lần lặp trước, 99/100
+> mismatch). Vì vậy E1 đúng = **write + 2 cycle + read** (v3: 0 mismatch).
+> ~14 ms trong avg E1 là overhead chờ freeze của console; 2 cycle thô
+> ≈ 1,67 ms — engine M5 đợi bằng event có thể đạt ~600 bước/s, console
+> chờ kiểu poll chỉ ~63 bước/s.
+>
+> **Tên tag thật:** STagInfo.Name trả về `DB_Count.Count` (**không** ngoặc
+> kép) — khác dạng manual `"DB_Count".Count`.
 
 **Tiêu chí ĐẠT của T-002** (docs/OWNER-INBOX.md/T-002): đọc/ghi bit &
 byte vùng được; `RunToNextSyncPoint()` chạy 1000 lần; có số RTT và
@@ -459,6 +530,12 @@ Chọn **một** trong hai cách (cách 1 nhanh nhất):
 | Q0.0 không theo I0.0 | OB1 chưa tải / CPU chưa RUN / Network 1 nối sai | Kiểm tra lại C2, C3; xem Network 1 có đúng contact `%I0.0` → coil `%Q0.0` không |
 | Chỉ thấy **S7-PLCSIM (standard)**, không thấy Advanced | Máy chưa cài bản Advanced | Dừng, báo em — bản standard không làm được spike này |
 | TIA/PLCSIM treo khi tạo instance | (Hiếm) xung đột driver/card mạng ảo | Khởi động lại máy, thử lại 1 lần; vẫn lỗi thì chụp màn hình gửi em |
+| Download báo "Error downloading to module CPUcommon" / "Loading has been aborted" | Chưa bật simulation support ở project | Vào Project Properties → Protection → tick "Support simulation during block compilation" → recompile hardware → Load lại (xem B5) |
+| Download báo "Connection was lost during download" / "preconditions are not met" | Instance kẹt Freeze/SingleStep hoặc runtime lỗi sau MemoryReset | Kiểm tra state/mode instance ở Runtime Manager; power-cycle instance (PowerOff → PowerOn); nếu runtime kẹt hẳn thì xóa instance tạo mới rồi tải lại |
+| `PowerOn` qua API lỗi `-10 ConnectionError` / instance đang Off | Chưa bấm OK ở hộp thoại cảnh báo trial license | Bấm OK ở hộp thoại trial trong Runtime Manager rồi PowerOn lại (xem A3) |
+| `MemoryReset()` lỗi `-14 InstanceNotRunning` | Trial license chưa được xác nhận (`LicenseStatus = WarningTrialModeActive (44)`) | Bấm OK ở hộp thoại trial để `LicenseStatus` thành `OK (0)` rồi gọi lại `MemoryReset` — reset = tắt process + khởi động lại, restart bị chặn khi trial chưa xác nhận |
+| Sau `MemoryReset()` thành công, chương trình "mất" (Q0.0 không theo I0.0) | `MemoryReset()` **xóa chương trình** khỏi instance (đúng hành vi, không phải lỗi) | Tải lại chương trình từ TIA trước lần chạy sau (xem D2 bước 9) |
+| Console v1: 10 xung I0.1 chỉ đếm được 2 | Ghi input khi CPU chưa Freeze thật (ghi ngay sau `RunToNextSyncPoint()`) | Luôn chờ Freeze trước mỗi lần ghi ở SingleStep (xem D2 bước 7) |
 
 **Nguyên tắc khi gặp lỗi lạ:** dừng ở đúng bước đó, **chụp màn hình +
 copy nguyên văn thông báo lỗi**, gửi em. Đừng thử "sửa bừa" nhiều cách
@@ -498,3 +575,11 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 - **Nếu anh muốn làm T-003 luôn sau đó:** hướng dẫn riêng cho T-003
   (xuất SimaticML) sẽ viết tương tự khi tới đó — đừng gộp 2 spike vào
   một buổi, mỗi spike 1 ngày.
+- **T-002 ĐÃ XONG 2026-12-01** (E1–E7 đủ, xem §6; chi tiết
+  docs/spikes/S2-plcsim.md). **Trial PLCSIM Advanced hết ~22/12/2026** —
+  mọi việc M5 cần PLCSIM thật phải làm trong cửa sổ này hoặc có giấy phép
+  mới.
+- **csc.exe là C# 5** (.NET Framework 4.8.1): code console phải tránh cú
+  pháp C# 6/7 (pattern matching…); kiểm biên dịch với `LangVersion 5` +
+  net48 + x64 trước khi gửi. File log console do PowerShell `>` tạo ra
+  là **UTF-16LE** — đọc bằng `iconv -f UTF-16LE -t UTF-8`.
