@@ -179,6 +179,10 @@
   - [File mới/sửa](#file-mớisửa-8)
   - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-2)
   - [Kết quả implement](#kết-quả-implement-3)
+- [§37 — M4 — Comms (OPC UA/Modbus) + HMI (PLAN, 2026-12-01)](#37-m4-comms-opc-uamodbus-hmi-plan-2026-12-01)
+  - [Tóm tắt (11 dòng từ plan)](#tóm-tắt-11-dòng-từ-plan)
+  - [Quyết định owner về X-005 (2026-12-01 23:49, Q1 đính chính 23:52)](#quyết-định-owner-về-x-005-2026-12-01-2349-q1-đính-chính-2352)
+  - [Kết quả implement P4.1](#kết-quả-implement-p41)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -236,7 +240,7 @@
 | docs/STATE.md/P3.7   | ☑ xong (nhánh `m3/p3.7-demo-mutation`; implement 6 commit + test worktree 3409/3409; demo 114/114, mutation score 97.3%; chi tiết docs/STATE.md/§36 mục "Kết quả implement"; đã merge PR #65, fe9369d)                                                                                          |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§36                                            |
 | docs/STATE.md/P3.8   | ☑ xong (nhánh `m3/p3.8-ui`; implement 7 commit + test worktree 3446/3446; demo 114/114 qua UI, resultsHash eb5cb379… = CLI; chi tiết docs/STATE.md/§36 mục "Kết quả implement"; đã merge PR #66, 85f80fe)                                                                                          |                                                   |                                                                                                                                                                           |                                                                   |
 | G3     | ☑ ĐÃ KÝ 2026-12-01                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M3                                                 |
-| docs/STATE.md/P4.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
+| docs/STATE.md/P4.1   | ☑ xong (nhánh `m4/p4.1-foundation`; implement 8 commit + 1 commit docs (sửa SHA sau rebase); gate implementer xanh 2026-12-01 + parent gate xanh 2026-12-02 (test 3497/3497, e2e 33+1, integration 2/2, bench closedloop 1259 ≥ 1000); chi tiết docs/STATE.md/§37; chờ PR) |                                                   |                                                                                                                                                                           | plan docs/STATE.md/§37 |
 | docs/STATE.md/P4.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           |                                                                   |
 | docs/STATE.md/P4.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
 | docs/STATE.md/P4.4   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first, cần docs/OWNER-INBOX.md/X-005                                           |
@@ -7963,3 +7967,45 @@ Kiểm số: `within` 5500 = delay 5000 + tolerance 500; `notBefore` 4500 = 5000
 - **TC stops:** TC-G3-1/2/3/5 không nổ. TC-G3-4 không áp dụng (PDF/XSD đều kiểm được bằng phương pháp đáng tin — XSD kiểm được và cho kết quả FAIL thật, không phải GAP do không kiểm được).
 - **Tiếp theo:** parent gate (bản sao sạch tip cuối, full gate + đo lại demo/mutation) → PR `m3/g3-acceptance` → merge → anh duyệt 7 quyết định docs/OWNER-INBOX.md/G3 → anh ký docs/STATE.md/§8 → PR develop→main (D-001).
 **Quyết định owner (2026-12-01, docs/OWNER-INBOX.md/G3):** đồng ý hết 8 mục — mutant chấp nhận sống; X-004 giữ B; R-011–R-016 duyệt hết (B65/B66 tier B); OQ-407/408/409 giữ B27/B28; observe theo Bảng 2; notBefore chấp nhận giới hạn; gap bench chấp nhận ghi (anh nhận định máy cấu hình cao hơn sẽ chắc chắn đạt — chưa đo lại); M3 ĐÃ KÝ ở docs/STATE.md/§8.
+
+
+## §37 — M4 — Comms (OPC UA/Modbus) + HMI (PLAN, 2026-12-01)
+
+> **Prompt (M4):** "Lập plan M4 (comms/HMI) — plan-first, CHỈ plan, KHÔNG code, KHÔNG PR." (parent, 2026-12-01 23:32 +07 — ngay sau khi anh Tiến đồng ý làm tiếp M4 khi M3 đã xong).
+>
+> **Bối cảnh:** M0/M1/M2/M3 đã ký; M3 đã lên main (PR #70, merge `4060d6f`, 2026-12-01 23:26 +07). develop head `cb03d31` (merge PR #71 fix Windows). Test 3450/3450 (166 file), e2e 33 passed + 1 skipped. M4 = milestone #5, các phase docs/STATE.md/P4.1–docs/STATE.md/P4.9, nghiệm thu G4. Điều kiện đầu vào của spec M4 (M0–M3 đạt nghiệm thu) đã thỏa. Quy tắc docs/PRD.md/§13 "Không bắt đầu M(n+1) khi M(n) chưa đạt nghiệm thu" — M3 đã ký + lên main nên M4 được bắt đầu. `docs/acceptance/M4.md` CHƯA tồn tại (tạo ở gói nghiệm thu G4, như `docs/acceptance/M3.md` của G3).
+> **Plan:** `docs/plans/M4-plan.md` (PR #72, merge `eb63f0b`, 2026-12-01 23:56).
+> **Trạng thái:** ☑ plan → ☑ P4.1 implement → ☐ gate → ☐ PR → ☐ merge → ☐ ký (ký là tier C, chỉ chủ sản phẩm).
+
+### Tóm tắt (11 dòng từ plan)
+
+1. M4 = milestone #5: comms (OPC UA/Modbus server + adapter chế độ B) + HMI (designer/runtime/symbol), 9 phase docs/STATE.md/P4.1–docs/STATE.md/P4.9 + G4 (§16 spec, 18 ngày công).
+2. Nền: M3 đã ký + lên main (PR #70, `4060d6f`); test 3450/3450; P0.8 đã vá trước 7 giao diện M4/M5 — P4.1 không làm lại.
+3. P4.1 (nền, bắt đầu ngay): TagBroker + tách `@vcs/expr` + WS→broker + chốt `applyInbox` + enum `level` + quy tắc `locked` + deps node-opcua (ADR) + hạ tầng `test:integration`.
+4. P4.2 Modbus codec+server → P4.3 khung adapter + Modbus adapter → P4.4 OPC UA server (+ bench 2 000 item) → P4.5 OPC UA adapter → P4.6 GatewayManager + Communications UI.
+5. P4.7 HMI nền (song song P4.2–P4.6) → P4.8 runtime + designer → P4.9 docs/scada-integration.md + ví dụ → G4 (13 tiêu chí §17).
+6. Đường găng: P4.1 → P4.2 → P4.3 → P4.5 → G4; P4.7 song song sau P4.1.
+7. Mục tiêu test: ≥ 3914 (≥ 464 mới, §13.1); e2e ≥ 38+1; integration xanh Linux + Windows.
+8. Rủi ro lớn nhất: node-opcua pull-sampling 2 000 item (E3) — bench ở P4.4, fallback push + ADR.
+9. Tier C: X-005 (chặn nghiệm thu thật, không chặn code), kiểm tay SCADA (chặn ký G4), symbol/chuẩn HMI (chặn nội dung P4.7), S7comm (chặn phạm vi M5), giấy phép + firewall, ký M4.
+10. Tính tay: momentary nhấn < 1 bước có thể vô hình với PLC (tier B, ghi OQ + test); trễ vòng kín Chế độ B ~75 ms xấu nhất.
+11. `docs/acceptance/M4.md` chưa tồn tại — tạo ở G4. Plan đầy đủ: `docs/plans/M4-plan.md`.
+
+### Quyết định owner về X-005 (2026-12-01 23:49, Q1 đính chính 23:52)
+
+- (1) **SCADA đích: cả OPC UA và S7 comm** — công ty hiện dùng S7 comm, sắp migrate dần sang OPC UA cho digital twin. M4 làm OPC UA trước theo plan (mặc định s7-1500/ns=3/Basic256Sha256 + cờ VERIFY); S7 thuộc phạm vi M5, không thuộc M4 — **tier C4 trong plan coi như đã có đáp án** (cả 2 giao thức).
+- (2) Chưa có file tag/node id SCADA thật → làm fixture tổng hợp trước, đo lại ở G4.
+- (3) Ghi từ SCADA hiệu lực ở bước kế (không tức thì khi đang chạy) — CHẤP NHẬN cho FAT.
+- X-005 vẫn MỞ — dữ liệu thật vẫn cần trước G4 cho nghiệm thu §17 #2/#3/#4; khi anh gửi thông tin SCADA thì cả chi tiết S7 (IP/rack/slot/DB) cũng có ích cho M5 sau này, nhưng không đòi ngay. Ghi ở docs/OWNER-INBOX.md/X-005.
+
+### Kết quả implement P4.1
+
+- Nhánh `m4/p4.1-foundation` (rebase sạch lên `origin/develop` @ `eb63f0b`, tip `3e41c7d` trước commit này), 8 commit: `b598642` (tách `@vcs/expr`, AMENDMENTS B6), `c6e5c98` (TagBroker + chốt `applyInbox` + enum `level` + COM-W020/W030), `d251b04` (WS qua broker + `locked`), `53894fe` (`test:integration` + node-opcua/dompurify + ADR 0010), `6e279c5` (fix chốt `applyInbox` — xem dưới), `fc68f66` (docs OQ-410/411 + OQ-080 + STATE §37), `49427c3` (cập nhật số gate vào §37), `3e41c7d` (ghi quyết định X-005) + commit docs này (sửa danh sách SHA sau rebase + cập nhật parent gate).
+- Test mới: **49 net** (broker 34 + guard `applyInbox` 5 + level 1 + COM catalog 1 + service 6 + WS 1 + integration 2 = 50 gross, trừ 1 test cũ bị thay — `simState()` không `locked`, nay thành 3 test locked → 49 net; trong đó unit 47); tổng worktree **3497/3497 (167 file)**, `pnpm test` exit 0.
+- **Chưa đạt kỳ vọng plan ≥ 3520** (3450 + ≥ 70 mới): thực tế +47 unit (+2 integration) = 3497, thiếu 23. Các test thêm đều là gap thật (broker/service/WS/integration), không nhồi số cho đủ chỉ tiêu — parent quyết chấp nhận hay bổ sung thêm coverage.
+- Chốt `applyInbox` (B1, OQ-410) đã sửa sau khi test full đầu đỏ 81 test: bản đầu đặt cờ `#stepping` từ `beforeExternals`, nhưng executor dùng mẫu hợp pháp từ M3 — `set`/`pulse`/`checkpoint`/`restore` drain inbox trong `beforeExternals` để lệnh sau trong cùng pha thấy giá trị mới (`packages/testing/src/exec/executor.ts`, AGENTS.md §4: một bước = `beforeExternals` → drain → các pha → `afterStep`). Commit `6e279c5` thu hẹp cửa sổ chốt từ sau `beforeExternals` tới cuối bước; OQ-410 ghi rõ ranh giới này + thêm test thể hiện cả hai phía (component gọi trong pha → SIM-E002; gọi trong `beforeExternals` → được phép). Đây là tinh chỉnh ranh giới của chốt, không phải nới lỏng spec: drain giữa scan vẫn bị cấm.
+- Đổi kỳ vọng theo spec mới (ghi rõ, không phải sửa cho xanh): ghi M/DB không introspection → TAG-E002 thay TAG-E003 (M4 §4.2 thay OQ-033 cũ) — `sim-service.test.ts` + `ws.test.ts` (test WS cũ pass giả do `waitFor` khớp message cũ — đã đổi sang `waitForNew`).
+- Sai khác so với spec (ghi rõ): `TagBroker` tiêm đồng hồ wall qua `opts.now` bắt buộc (kernel cấm `Date.now`, M0 §3.6/B10 — tiền lệ Pacer); `readMany` lặp `read()` (chưa có readMany theo lô ở controller — P1, AMENDMENTS B8); `BrokerTag.owner` M/DB = `'controller-memory'`, map về `'controller'` cho `SnapshotDef`.
+- Gate implementer (bản sao sạch `~/.cache/vcs-m4-p41-gate`, tip `fb542ce`, install thật): **9/9 bước exit 0** — install, lint (0 lỗi, 87 warnings — đúng số G3, không warning mới), typecheck, depcheck, test **3497/3497** (167 file), review:cheats sạch, docs:diagnostics --check, e2e **33 passed + 1 skipped**, test:integration **2/2**. Log `~/.cache/p41-gate.log`. Lần chạy đầu bị runtime restart giết giữa bước test (bước 1–4 đã exit 0, ghi trong log); chạy tiếp từ bước 5 trên cùng bản sao, không chạy lại install. Demo CLI thật 114/114 exit 0, resultsHash `eb5cb379…` (chạy tay sau fix chốt).
+- Parent gate (bản sao sạch `~/.cache/vcs-m4-p41-parent-gate`, tip `3e41c7d`, 2026-12-02 00:49): **10/10 bước exit 0** — test **3497/3497** (167 file), e2e **33 passed + 1 skipped**, test:integration **2/2**, bench tất cả PASS (closedloop 1259 ≥ 1000). Test mới 49 net — parent CHẤP NHẬN dù plan ước ≥ 3520 (20 test expr trong ước tính chỉ di chuyển vị trí; các test thêm đều gap thật). Mục tiêu tổng M4 ≥ 3914 giữ nguyên.
+- **Tiếp theo:** PR `m4/p4.1-foundation` → develop (CI xanh, merge commit, giữ nhánh) → bắt đầu P4.2. Rebase đã xong sạch lên `eb63f0b`.
