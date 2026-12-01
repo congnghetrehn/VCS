@@ -22,6 +22,7 @@ import {
   bindingsStepToTestStep,
   feedbackExprFor,
   pressStartSteps,
+  resolveStartChain,
   runningExprFor,
   startSteps,
   type GeneratedStep,
@@ -164,12 +165,36 @@ export function generateMotorTests(
     generated: { source: 'motor', equipment: eqId, template, hash: hashFor(template, { id }) },
   });
 
+  // B49 — chuỗi khởi động (permissive chuỗi): startAction khởi động các
+  // thiết bị tiền điều kiện TRƯỚC (theo startOrder), rồi mới tới thiết bị
+  // đang xét. Không có chuỗi thì seal không đóng được (iPermissive sai) →
+  // test pass giả / fail khó hiểu. Chuỗi không xác định được (chu trình /
+  // thiếu start / permissive tự do vắng trong setup) → mọi mẫu cần start
+  // đi UNBOUND có lý do (không khởi động thiếu tiền điều kiện im lặng).
+  const chain = resolveStartChain(eqId, rctx);
+  const chainUnbound =
+    chain.unbound.length > 0 ? chain.unbound.join('; ') : undefined;
+  const chainUnboundReason = (template: string): string =>
+    `chuỗi khởi động của ${eqId} không xác định được — ${chainUnbound ?? ''} (mẫu ${template} cần start đủ tiền điều kiện)`;
+
   // Motor template dùng bindings action trực tiếp (B38) — KHÔNG macro
   // std.startEquipment (quy ước START_<EQ> chỉ kiểm bằng YAML golden).
-  const startAction = (): GeneratedStep[] => startSteps(eqId, rctx, startTimeout, false);
+  const startAction = (): GeneratedStep[] => {
+    const steps: GeneratedStep[] = [];
+    for (const id of chain.chain) steps.push(...startSteps(id, rctx, startTimeout, false));
+    steps.push(...startSteps(eqId, rctx, startTimeout, false));
+    return steps;
+  };
   // Start KHÔNG chờ phản hồi — dùng khi motor cố tình không chạy (no_feedback,
   // local_mode, abort_starting): chờ `wait until runFb` sẽ timeout và fail test.
-  const startActionNoWait = (): GeneratedStep[] => pressStartSteps(eqId, rctx, false);
+  // Chuỗi tiền điều kiện VẪN khởi động đủ và chờ phản hồi (chúng chạy bình
+  // thường) — chỉ riêng thiết bị đang xét là không chờ.
+  const startActionNoWait = (): GeneratedStep[] => {
+    const steps: GeneratedStep[] = [];
+    for (const id of chain.chain) steps.push(...startSteps(id, rctx, startTimeout, false));
+    steps.push(...pressStartSteps(eqId, rctx, false));
+    return steps;
+  };
   const running = runningExprFor(eqId, rctx);
   const feedback = feedbackExprFor(eqId, rctx);
   const stopped = stoppedExprFor(eqId, rctx);
@@ -180,7 +205,7 @@ export function generateMotorTests(
       : undefined;
 
   // M.start_stop — cần start + stop.
-  if (b?.start !== undefined && b.stop !== undefined && running !== undefined && stopped !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && b.stop !== undefined && running !== undefined && stopped !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Start ${eqId} rồi stop` },
       ...startAction(),
@@ -214,26 +239,54 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.start_stop',
-      reason: `M.start_stop cần binding start + stop (+ runningExpr/stoppedExpr suy ra được) cho ${eqId}`,
+      reason: chainUnbound !== undefined ? chainUnboundReason('M.start_stop') : `M.start_stop cần binding start + stop (+ runningExpr/stoppedExpr suy ra được) cho ${eqId}`,
     });
   }
 
   // M.start_inhibit_<perm> — cần start + permissives[] (mỗi permissive 1 test + control).
-  if (b?.start !== undefined && (b.permissives ?? []).length > 0 && running !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && (b.permissives ?? []).length > 0 && running !== undefined) {
     for (const perm of b.permissives ?? []) {
       const template = `M.start_inhibit_${perm.tag}`;
       const id = `${eqId}_start_inhibit_${perm.tag}`;
-      // Setup: global.setup nhưng permissive đang xét bị khóa (blockedValue).
-      const setup: GeneratedStep[] = bindings.global.setup.map((s) => {
-        const step = bindingsStepToTestStep(s);
-        if ('set' in step && perm.tag in step.set) {
-          return { set: { ...step.set, [perm.tag]: perm.blockedValue } };
+      // B49 — khóa permissive theo LOẠI tag (không `set` bừa — `set` vào
+      // tag plant-owned thì TS-E010):
+      // - tag tự do (không equipment: STOP_<EQ>, ESTOP_OK): `set` về
+      //   blockedValue trong setup (đường cũ).
+      // - tag chuỗi (equipment khác: vd OP01 của CR01): KHÔNG set —
+      //   setup giữ nguyên global.setup, thiết bị tiền điều kiện đơn
+      //   giản không bao giờ được khởi động.
+      // - tag tự thân (equipment chính nó: vd BC01_PC của BC01): tag do
+      //   chính model phát ra — lái nó về blockedValue bằng fault của
+      //   plant (pullCord → inject pullCordTrip); role khác chưa có cách
+      //   lái → UNBOUND có lý do.
+      const permTag = rctx.tags.find((t) => t.name === perm.tag);
+      const permEq = permTag?.equipment;
+      let setup: GeneratedStep[] = bindings.global.setup.map((s) => bindingsStepToTestStep(s));
+      if (permEq === undefined) {
+        setup = setup.map((step) => {
+          if ('set' in step && perm.tag in step.set) {
+            return { set: { ...step.set, [perm.tag]: perm.blockedValue } };
+          }
+          return step;
+        });
+        if (!setup.some((s) => 'set' in s && perm.tag in s.set)) {
+          setup.unshift({ set: { [perm.tag]: perm.blockedValue } });
         }
-        return step;
-      });
-      if (!setup.some((s) => 'set' in s && perm.tag in s.set)) {
-        setup.unshift({ set: { [perm.tag]: perm.blockedValue } });
+      } else if (permEq === eqId) {
+        if (
+          permTag?.role === 'pullCord' &&
+          model?.faults.some((f) => f.id === 'pullCordTrip') === true
+        ) {
+          setup.unshift({ inject: { equipment: eqId, fault: 'pullCordTrip' } });
+        } else {
+          unbound.push({
+            template,
+            reason: `M.start_inhibit_${perm.tag}: permissive tự thân ${perm.tag} (role ${permTag?.role ?? '?'}) không lái được về ${String(perm.blockedValue)} từ test — chưa có fault/source tương ứng`,
+          });
+          continue;
+        }
       }
+      // (permEq khác eqId: chuỗi — setup giữ nguyên, tiền điều kiện không start.)
       const steps: GeneratedStep[] = [
         { log: `Start ${eqId} khi ${perm.tag} bị khóa` },
         ...pressStartSteps(eqId, rctx, false),
@@ -265,10 +318,10 @@ export function generateMotorTests(
         base(`${id}_control`, `Motor ${eqId} — đối chứng ${perm.tag}`, template, controlSteps),
       );
     }
-  } else if (b?.start === undefined) {
+  } else if (chainUnbound !== undefined || b?.start === undefined) {
     unbound.push({
       template: 'M.start_inhibit_<perm>',
-      reason: `M.start_inhibit_<perm> cần binding start cho ${eqId}`,
+      reason: chainUnbound !== undefined ? chainUnboundReason('M.start_inhibit_<perm>') : `M.start_inhibit_<perm> cần binding start cho ${eqId}`,
     });
   } else if ((b.permissives ?? []).length === 0) {
     unbound.push({
@@ -279,7 +332,7 @@ export function generateMotorTests(
 
   // M.trip_overload — cần start + reset + fault overload.
   const hasOverload = model !== undefined && model.faults.some((f) => f.id === 'overload');
-  if (b?.start !== undefined && b.reset !== undefined && hasOverload && stopped !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && b.reset !== undefined && hasOverload && stopped !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Chạy ${eqId} rồi gây quá tải` },
       ...startAction(),
@@ -330,8 +383,10 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.trip_overload',
-      reason: hasOverload
-        ? `M.trip_overload cần binding start + reset cho ${eqId}`
+      reason: chainUnbound !== undefined
+        ? chainUnboundReason('M.trip_overload')
+        : hasOverload
+          ? `M.trip_overload cần binding start + reset cho ${eqId}`
         : `model ${equipment.model} không có fault overload — mẫu M.trip_overload không áp dụng cho ${eqId}`,
     });
   }
@@ -339,7 +394,7 @@ export function generateMotorTests(
   // M.no_feedback — cần start + preset noRunFeedback.
   const hasNoRunFeedback =
     model !== undefined && model.presets !== undefined && 'noRunFeedback' in model.presets;
-  if (b?.start !== undefined && hasNoRunFeedback && stopped !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && hasNoRunFeedback && stopped !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Chạy ${eqId} với preset noRunFeedback` },
       { inject: { equipment: eqId, preset: 'noRunFeedback' } },
@@ -365,15 +420,17 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.no_feedback',
-      reason: hasNoRunFeedback
-        ? `M.no_feedback cần binding start cho ${eqId}`
+      reason: chainUnbound !== undefined
+        ? chainUnboundReason('M.no_feedback')
+        : hasNoRunFeedback
+          ? `M.no_feedback cần binding start cho ${eqId}`
         : `model ${equipment.model} không có preset noRunFeedback — mẫu M.no_feedback không áp dụng cho ${eqId}`,
     });
   }
 
   // M.local_mode — cần start + fault localMode.
   const hasLocalMode = model !== undefined && model.faults.some((f) => f.id === 'localMode');
-  if (b?.start !== undefined && hasLocalMode && feedback !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && hasLocalMode && feedback !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Chuyển ${eqId} sang chế độ local rồi start` },
       { inject: { equipment: eqId, fault: 'localMode' } },
@@ -398,14 +455,16 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.local_mode',
-      reason: hasLocalMode
-        ? `M.local_mode cần binding start cho ${eqId}`
+      reason: chainUnbound !== undefined
+        ? chainUnboundReason('M.local_mode')
+        : hasLocalMode
+          ? `M.local_mode cần binding start cho ${eqId}`
         : `model ${equipment.model} không có fault localMode — mẫu M.local_mode không áp dụng cho ${eqId}`,
     });
   }
 
   // M.abort_starting — cần start + stop.
-  if (b?.start !== undefined && b.stop !== undefined && stopped !== undefined && feedback !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && b.stop !== undefined && stopped !== undefined && feedback !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Start ${eqId} rồi stop ngay trước khi hút` },
       ...startActionNoWait(),
@@ -429,14 +488,14 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.abort_starting',
-      reason: `M.abort_starting cần binding start + stop cho ${eqId}`,
+      reason: chainUnbound !== undefined ? chainUnboundReason('M.abort_starting') : `M.abort_starting cần binding start + stop cho ${eqId}`,
     });
   }
 
   // M.contactor_stuck — cần start + stop + fault contactorStuck.
   const hasContactorStuck =
     model !== undefined && model.faults.some((f) => f.id === 'contactorStuck');
-  if (b?.start !== undefined && b.stop !== undefined && hasContactorStuck && stopped !== undefined) {
+  if (chainUnbound === undefined && b?.start !== undefined && b.stop !== undefined && hasContactorStuck && stopped !== undefined) {
     const steps: GeneratedStep[] = [
       { log: `Chạy ${eqId}, kẹt contactor rồi stop` },
       ...startAction(),
@@ -481,8 +540,10 @@ export function generateMotorTests(
   } else {
     unbound.push({
       template: 'M.contactor_stuck',
-      reason: hasContactorStuck
-        ? `M.contactor_stuck cần binding start + stop cho ${eqId}`
+      reason: chainUnbound !== undefined
+        ? chainUnboundReason('M.contactor_stuck')
+        : hasContactorStuck
+          ? `M.contactor_stuck cần binding start + stop cho ${eqId}`
         : `model ${equipment.model} không có fault contactorStuck — mẫu M.contactor_stuck không áp dụng cho ${eqId}`,
     });
   }

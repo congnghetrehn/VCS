@@ -1,5 +1,5 @@
 // Test resolver bindings C&E (M3 §8, P3.6).
-// 35 test: stimulus 18 + observe 9 + precondition 5 + schema 2 + load 1.
+// 36 test: stimulus 18 + observe 9 + precondition 6 + schema 2 + load 1.
 // Mọi kỳ vọng tính tay từ bảng §8.2 + plan docs/STATE.md/P3.6 (Bảng 1).
 
 import { describe, expect, it } from 'vitest';
@@ -606,6 +606,27 @@ describe('resolver: precondition (B32/B33)', () => {
     const r = resolvePreconditions(matrix.cells, mustCause(matrix), ctx);
     expect(r.unbound.length).toBe(1);
     expect(r.unbound[0]).toContain('chu trình permissive');
+  });
+
+  it('permissive tự thân (P3.7 delta 4): tag của chính thiết bị không phải chuỗi — không báo chu trình', () => {
+    const b = bindingsWith({
+      equipment: {
+        BC03: {
+          start: { pulse: { tag: 'START_BC03', ms: 200 } },
+          permissives: [{ tag: 'BC03', blockedValue: false }],
+        },
+      },
+    });
+    const ctx = baseCtx(b);
+    ctx.tags.push(tag('START_BC03', {}));
+    const matrix: CeMatrix = {
+      causes: [cause('CE-001', 'PS01', { kind: 'state', state: 'low' })],
+      effects: [{ id: 'E-01', verb: 'stop', equipmentId: 'BC03', description: 'Stop BC03', confidence: 1, reasons: [] }],
+      cells: [cell('CE-001', 'E-01', 'stop')],
+    };
+    ctx.matrix = matrix;
+    const r = resolvePreconditions(matrix.cells, mustCause(matrix), ctx);
+    expect(r).toEqual({ started: ['BC03'], failed: [], unbound: [] });
   });
 
   it('thiếu binding start → cell vào failed', () => {
