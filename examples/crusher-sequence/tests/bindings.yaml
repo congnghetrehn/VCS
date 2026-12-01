@@ -1,0 +1,113 @@
+# tests/bindings.yaml — examples/crusher-sequence (M3 §8, P3.7).
+# Bindings tay cho demo §12.2. global.setup đóng permissive ESTOP_OK +
+# 7× STOP_<EQ> (STOP_<EQ> vừa là permissive vừa là lệnh stop — pulse
+# STOP_<EQ> kết thúc ở false nên motor dừng; test sau setup lại đóng).
+# startOrder = thứ tự khởi động §12.2 (FN01 trước, AF01 cuối).
+# LỆCH plan (ghi ở docs/STATE.md/P3.7 — sai khác D-P37-1): AF01/CR01 thêm
+# permissive FN01_RUN_FB — hàng 6 (FN01 overload → AF01● CR01●) bắt buộc
+# AF01/CR01 dừng khi FN01 dừng; bảng plan chỉ liệt kê CR01/OP01 cho chuỗi
+# nên thiếu FN01. Hệ quả: mẫu motor 81 → 85 (AF01 9 → 11, CR01 12 → 14),
+# suite demo 108 → 112 test.
+# LỆCH plan (sai khác D-P37-3): CR01 thêm permissive BC01_RUN_FB — spec
+# §12.2 "start condition = own permissive + downstream running": hạ nguồn
+# của CR01 là BC01 (dòng vật liệu AF01 → CR01 → BC01 → BC02 → BC03); bảng
+# plan chỉ liệt kê phụ trợ OP01/FN01 nên thiếu BC01. Không có BC01, CR01
+# không dừng khi BC01/BC02/BC03 dừng (hàng 3/4/5, 9-14). Hệ quả: mẫu motor
+# 85 → 87 (CR01 14 → 16), suite demo 112 → 114 test.
+global:
+  setup:
+    - set: { ESTOP_OK: true, STOP_AF01: true, STOP_CR01: true, STOP_BC01: true, STOP_BC02: true, STOP_BC03: true, STOP_OP01: true, STOP_FN01: true }
+  startOrder: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]
+  defaults:
+    responseWindowMs: 2000
+    toleranceMs: 500
+    negativeChecks: scoped
+    startTimeout: 15s
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+    runningExpr: $AF01.runFb == true
+    stoppedExpr: $AF01.runCmd == false
+    faultTag: FAULT_AF01
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_AF01, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+      - { tag: CR01_RUN_FB, blockedValue: false }
+      - { tag: FN01_RUN_FB, blockedValue: false }
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    runningExpr: $CR01.runFb == true
+    stoppedExpr: $CR01.runCmd == false
+    faultTag: FAULT_CR01
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_CR01, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+      - { tag: OP01_RUN_FB, blockedValue: false }
+      - { tag: FN01_RUN_FB, blockedValue: false }
+      - { tag: BC01_RUN_FB, blockedValue: false }
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+    runningExpr: $BC01.runFb == true
+    stoppedExpr: $BC01.runCmd == false
+    faultTag: FAULT_BC01
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_BC01, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+      - { tag: BC02_RUN_FB, blockedValue: false }
+      - { tag: BC01_PC, blockedValue: false }
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+    runningExpr: $BC02.runFb == true
+    stoppedExpr: $BC02.runCmd == false
+    faultTag: FAULT_BC02
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_BC02, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+      - { tag: BC03_RUN_FB, blockedValue: false }
+      - { tag: BC02_PC, blockedValue: false }
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }
+    runningExpr: $BC03.runFb == true
+    stoppedExpr: $BC03.runCmd == false
+    faultTag: FAULT_BC03
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_BC03, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+      - { tag: BC03_PC, blockedValue: false }
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+    runningExpr: $OP01.runFb == true
+    stoppedExpr: $OP01.runCmd == false
+    faultTag: FAULT_OP01
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_OP01, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+    runningExpr: $FN01.runFb == true
+    stoppedExpr: $FN01.runCmd == false
+    faultTag: FAULT_FN01
+    feedbackTimeoutMs: 3000
+    permissives:
+      - { tag: STOP_FN01, blockedValue: false }
+      - { tag: ESTOP_OK, blockedValue: false }
