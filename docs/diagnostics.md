@@ -17,10 +17,14 @@
 | `CE-W006` | warning | Delay vượt maxSimTimeMs | Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml. |
 | `COM-E001` | error | Cấu hình/mapping/file khóa Modbus không hợp lệ | Kiểm tra comms.yaml (id/controller/port/map:), file khóa comms/modbus-<id>.lock.yaml, hoặc tag tham chiếu trong map: có tồn tại và đúng kiểu bảng không. Xem M4 §5.2, §6.3. |
 | `COM-E002` | error | Không mở được cổng Modbus TCP | Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng. |
+| `COM-E003` | error | Lỗi chứng chỉ/PKI OPC UA | Kiểm tra thư mục PKI .vcs/pki/<serverId>/ (quyền ghi, chứng chỉ tự sinh, private key); xóa chứng chỉ hỏng để server tự sinh lại. Xem M4 §7.3. |
+| `COM-E004` | error | Thiếu biến môi trường mật khẩu OPC UA | Đặt biến môi trường trong users[].passwordEnv trước khi khởi động server (mật khẩu không lưu trong YAML). Xem M4 §7.3. |
+| `COM-E010` | error | Trùng NodeId OPC UA | Hai tag (ghi đè opcua.nodeId, file comms/opcua-overrides.yaml, hoặc nodeId tự sinh) trùng nhau — đổi nodeId của một tag. Xem M4 §7.1. |
 | `COM-E011` | error | Địa chỉ Modbus bị trùng/chồng | Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3. |
 | `COM-E012` | error | Kiểu dữ liệu không ánh xạ được sang Modbus | Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu. |
 | `COM-I001` | info | Client kết nối/ngắt khỏi PLC | Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6). |
 | `COM-W002` | warning | Modbus server bind ngoài localhost | Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2). |
+| `COM-W003` | warning | autoTrustClients đang bật (chỉ cho dev) | Server tự tin mọi chứng chỉ client lạ — tắt autoTrustClients khi dùng với SCADA thật, dùng quy trình Trust ở Communications. Xem M4 §7.3. |
 | `COM-W010` | warning | Tag không có mapping Modbus | Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality 'bad'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6). |
 | `COM-W011` | warning | Giá trị Modbus không tương thích kiểu tag | Giá trị đọc từ PLC không giải mã được theo kiểu tag (vd số ngoài miền Int) — kiểm tra kiểu node/tag và byteOrder. Tag giữ giá trị cũ, quality 'bad' (M4 §6.6). |
 | `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |

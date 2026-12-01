@@ -95,6 +95,13 @@ export const tagSchema = z
     provenance: z.enum(['import', 'manual']).optional(),
     equipment: z.string().optional(),
     role: z.string().optional(),
+    /** Ghi đè NodeId OPC UA cho tag (M4 §7.1 — khóa tùy chọn; schema M0 mở
+     * rộng ở P4.4; trùng nodeId → COM-E010 lúc dựng server). */
+    opcua: z
+      .object({
+        nodeId: z.string().optional(),
+      })
+      .optional(),
   })
   .superRefine((tag, ctx) => {
     const kind = tag.signal?.kind ?? null;

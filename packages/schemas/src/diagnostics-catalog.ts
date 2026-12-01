@@ -157,6 +157,7 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
  * P4.2 đăng ký E001/E002/E011/E012/W002 dùng ở codec/mapping/server/CLI;
  * P4.3 đăng ký W010/W011/I001 dùng ở adapter/client và W021 (mã mới, ngoài
  * bảng §15 — cảnh báo reset/restore không chạm PLC ngoài, xem OQ-413);
+ * P4.4 đăng ký E003/E004/E010/W003 dùng ở OPC UA server/PKI;
  * các mã COM khác đăng ký ở phase dùng tới). */
 export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'COM-E001': {
@@ -168,6 +169,21 @@ export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Không mở được cổng Modbus TCP',
     hint: 'Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng.',
+  },
+  'COM-E003': {
+    severity: 'error',
+    title: 'Lỗi chứng chỉ/PKI OPC UA',
+    hint: 'Kiểm tra thư mục PKI .vcs/pki/<serverId>/ (quyền ghi, chứng chỉ tự sinh, private key); xóa chứng chỉ hỏng để server tự sinh lại. Xem M4 §7.3.',
+  },
+  'COM-E004': {
+    severity: 'error',
+    title: 'Thiếu biến môi trường mật khẩu OPC UA',
+    hint: 'Đặt biến môi trường trong users[].passwordEnv trước khi khởi động server (mật khẩu không lưu trong YAML). Xem M4 §7.3.',
+  },
+  'COM-E010': {
+    severity: 'error',
+    title: 'Trùng NodeId OPC UA',
+    hint: 'Hai tag (ghi đè opcua.nodeId, file comms/opcua-overrides.yaml, hoặc nodeId tự sinh) trùng nhau — đổi nodeId của một tag. Xem M4 §7.1.',
   },
   'COM-E011': {
     severity: 'error',
@@ -183,6 +199,11 @@ export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Modbus server bind ngoài localhost',
     hint: 'Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2).',
+  },
+  'COM-W003': {
+    severity: 'warning',
+    title: 'autoTrustClients đang bật (chỉ cho dev)',
+    hint: 'Server tự tin mọi chứng chỉ client lạ — tắt autoTrustClients khi dùng với SCADA thật, dùng quy trình Trust ở Communications. Xem M4 §7.3.',
   },
   'COM-W010': {
     severity: 'warning',
