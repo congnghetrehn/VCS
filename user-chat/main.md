@@ -4238,5 +4238,12 @@ Anh Tiến ơi, **PR #63 (P3.5 — C&E import) đã merge xong** ạ, em Mi xác
 Và em đã cho lập plan P3.6 (bindings + sinh test) ngay rồi ạ, không dừng — plan xong em báo anh, rồi làm tiếp implement → gate → PR → merge như mọi lần ạ.
 
 ---
-Log tới thời điểm 2026-12-01 08:52 +07.
+## 2026-12-01 09:04 +07 — plan P3.6 xong, implementer bắt đầu
+
+Anh Tiến ơi, **plan P3.6 đã xong** ạ, em Charmy kiểm trên đĩa rồi: commit 40ce6e6, 3 file +187/−2, 66 test kỳ vọng (baseline 3275 → ≥3341), 18 mặc định mới B28–B45 (R-014, duyệt sau) và 1 câu hỏi mới OQ-409 — `%` analog là % span, % rated hay eng; mặc định tạm lấy như eng, chờ file C&E thật ạ. Không có gì mới chặn code ạ.
+
+Em đã cho implementer làm tiếp luôn rồi ạ — xong em tự kiểm gate rồi mở PR, không dừng ạ.
+
+---
+Log tới thời điểm 2026-12-01 09:04 +07.
 ---
