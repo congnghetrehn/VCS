@@ -4,7 +4,7 @@
 // mang COM-E001 (builder bọc thành SIM-E001, controller bị bỏ qua — OQ-025).
 
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join as posixJoin } from 'node:path/posix';
 import { z } from 'zod';
 import { parse as parseYaml } from 'yaml';
 import type { SimulationExtension } from '@vcs/kernel';
@@ -61,14 +61,17 @@ export function modbusAdapterExtension(opts: ModbusAdapterExtensionOptions = {})
               `COM-E001: adapter '${def.id}' khai mapping '${cfg.mapping}' nhưng extension không có projectDir`,
             );
           }
-          // Đường dẫn project-relative luôn dùng `/` (AGENTS.md §12): `resolve`
-          // của `node:path` trả `\\` trên Windows → `readFile` tiêm trong test
-          // (so literal `/proj/...`) trượt, factory ném COM-E001, controller bị
-          // bỏ (SIM-E001, OQ-025) — lỗi chỉ-Windows PR #75. Chuẩn hóa KẾT QUẢ
-          // resolve (không dùng `node:path/posix`: `posix.resolve` coi
-          // `C:/...` là tương đối nên sai với projectDir có ổ đĩa Windows).
-          // Node fs chấp nhận `/` trên Windows nên đọc file thật vẫn đúng.
-          const path = toPosixPath(resolve(opts.projectDir, cfg.mapping));
+          // Đường dẫn project-relative luôn dùng `/` (AGENTS.md §12). KHÔNG dùng
+          // `resolve` của `node:path`: trên Windows thật nó resolve theo ổ đĩa
+          // của CWD (`/proj` → `D:\proj\...` khi CWD ở ổ D:, CI #476) nên
+          // `readFile` tiêm trong test (so literal `/proj/...`) trượt, factory
+          // ném COM-E001, controller bị bỏ (SIM-E001, OQ-025) — lỗi
+          // chỉ-Windows PR #75 vòng 2. `posix.join` nối chuỗi tất định, không
+          // resolve theo CWD/ổ đĩa; `posix.resolve` cũng không dùng được (coi
+          // `C:/...` là tương đối). `toPosixPath` chuẩn hóa dấu `\` nếu
+          // projectDir thật trên Windows chứa `\`. Node fs chấp nhận `/`
+          // trên Windows nên đọc file thật vẫn đúng.
+          const path = toPosixPath(posixJoin(opts.projectDir, cfg.mapping));
           let text: string;
           try {
             text = await read(path);
