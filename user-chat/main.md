@@ -4291,5 +4291,14 @@ Anh Tiến ơi, **P3.6 đã merge** rồi ạ, em Charmy kiểm rồi: PR [#64](
 M3 giờ còn P3.7 (demo + mutation) → P3.8 → G3 ạ. Em đang cho lập plan P3.7 luôn rồi ạ.
 
 ---
-Log tới thời điểm 2026-12-01 11:52 +07.
+## 2026-12-01 12:07 +07 — plan P3.7 xong, implementer đang làm
+
+Anh Tiến ơi, **plan P3.7 xong** rồi ạ, em Mi kiểm trên đĩa rồi: commit `b34271b`, 2 file, 43 test kỳ vọng (3351 → ≥3394), demo 108 test theo đúng bảng spec §12.2 (20 hàng, 70 cell) ạ.
+
+Plan tìm ra 3 chỗ code cũ có thể làm demo FAIL giả (chuỗi permissive motor, inhibit chờ delay, hàng mất-feedback) — đã ghi thành mặc định B49/B50/B51 để implementer sửa đúng chỗ ạ. Không có tier C mới ạ.
+
+Em đang cho implementer làm luôn rồi ạ.
+
+---
+Log tới thời điểm 2026-12-01 12:07 +07.
 ---
