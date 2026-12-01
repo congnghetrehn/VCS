@@ -29,7 +29,7 @@ import {
   type Diagnostic,
   type SrcRef,
 } from '@vcs/schemas';
-import { parseExpr } from '../expr/parser.js';
+import { parseExpr } from '@vcs/expr';
 import { expandSteps, type MacroExpandContext } from './macros.js';
 import {
   macroDefSchema,
