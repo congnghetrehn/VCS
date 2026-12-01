@@ -1,0 +1,118 @@
+# tests/bindings.expected.yaml — fixtures/ce-matrix-synth (M3 §8, P3.6).
+# Ground truth cho `vcs ce suggest-bindings --check` (TC-P36-2, ngưỡng 85%).
+# TÍNH TAY từ Bảng 1 plan P3.6 + luật §8.2 — không sinh từ output resolver.
+# Đếm so khớp (compareBindingsToExpected): 14 cause + 7 effect có observe
+# + 7 equipment × 3 action = 42 trường.
+# E-08 inhibit là 'blocked' (không có observe trong Bindings) và E-09 BC99
+# không tồn tại → cả hai vắng mặt (compare bỏ qua effect không observe).
+# CE-005 (ESTOP_OK thiếu polarity) và CE-014 (tag lạ) có mặt nhưng KHÔNG có
+# stimulus (UNBOUND) — để --check bắt được nếu resolver bind nhầm.
+equipment:
+  AF01:
+    start: { pulse: { tag: START_AF01, ms: 200 } }
+    stop: { pulse: { tag: STOP_AF01, ms: 200 } }
+    reset: { pulse: { tag: RESET_AF01, ms: 200 } }
+    provenance: suggested
+  CR01:
+    start: { pulse: { tag: START_CR01, ms: 200 } }
+    stop: { pulse: { tag: STOP_CR01, ms: 200 } }
+    reset: { pulse: { tag: RESET_CR01, ms: 200 } }
+    provenance: suggested
+  OP01:
+    start: { pulse: { tag: START_OP01, ms: 200 } }
+    stop: { pulse: { tag: STOP_OP01, ms: 200 } }
+    reset: { pulse: { tag: RESET_OP01, ms: 200 } }
+    provenance: suggested
+  FN01:
+    start: { pulse: { tag: START_FN01, ms: 200 } }
+    stop: { pulse: { tag: STOP_FN01, ms: 200 } }
+    reset: { pulse: { tag: RESET_FN01, ms: 200 } }
+    provenance: suggested
+  BC01:
+    start: { pulse: { tag: START_BC01, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC01, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC01, ms: 200 } }
+    provenance: suggested
+  BC02:
+    start: { pulse: { tag: START_BC02, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC02, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC02, ms: 200 } }
+    provenance: suggested
+  BC03:
+    start: { pulse: { tag: START_BC03, ms: 200 } }
+    stop: { pulse: { tag: STOP_BC03, ms: 200 } }
+    reset: { pulse: { tag: RESET_BC03, ms: 200 } }
+    provenance: suggested
+causes:
+  CE-001:
+    stimulus:
+      - source: { equipment: PS01, value: true }
+    provenance: suggested
+  CE-002:
+    stimulus:
+      - source: { equipment: CT01, value: 114 }
+    provenance: suggested
+  CE-003:
+    stimulus:
+      - source: { equipment: TT01, value: 98 }
+    provenance: suggested
+  CE-004:
+    stimulus:
+      - inject: { equipment: BC01, fault: beltSlip }
+    provenance: suggested
+  CE-005: {}
+  CE-006:
+    stimulus:
+      - inject: { equipment: AF01, fault: vfdTrip }
+    provenance: suggested
+  CE-007:
+    stimulus:
+      - inject: { equipment: BC03, fault: pullCordTrip }
+    provenance: suggested
+  CE-008:
+    stimulus:
+      - inject: { equipment: OP01, preset: noRunFeedback }
+    provenance: suggested
+  CE-009:
+    stimulus:
+      - source: { equipment: LSH01, value: true }
+    provenance: suggested
+  CE-010:
+    stimulus:
+      - source: { equipment: LSHH01, value: true }
+    provenance: suggested
+  CE-011:
+    stimulus:
+      - inject: { equipment: FN01, fault: overload }
+    provenance: suggested
+  CE-012:
+    stimulus:
+      - inject: { equipment: OP01, fault: overload }
+    provenance: suggested
+  CE-013:
+    stimulus:
+      - source: { equipment: PS01, value: true }
+    provenance: suggested
+  CE-014: {}
+effects:
+  E-01:
+    observe: $AF01.runCmd == false
+    provenance: suggested
+  E-02:
+    observe: $CR01.runCmd == false
+    provenance: suggested
+  E-03:
+    observe: $BC01.runCmd == false
+    provenance: suggested
+  E-04:
+    observe: $BC02.runCmd == false
+    provenance: suggested
+  E-05:
+    observe: $BC03.runCmd == false
+    provenance: suggested
+  E-06:
+    observe: $OP01.runCmd == false
+    provenance: suggested
+  E-07:
+    observe: $FN01.runCmd == false
+    provenance: suggested
