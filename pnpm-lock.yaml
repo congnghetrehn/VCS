@@ -33,6 +33,12 @@ importers:
       '@vcs/plant':
         specifier: workspace:*
         version: link:packages/plant
+      '@vcs/testing':
+        specifier: workspace:*
+        version: link:packages/testing
+      '@vcs/vendor-siemens':
+        specifier: workspace:*
+        version: link:packages/vendor-siemens
       '@vitest/coverage-v8':
         specifier: 4.1.12
         version: 4.1.12(vitest@4.1.12)
