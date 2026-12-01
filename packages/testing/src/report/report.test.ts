@@ -98,6 +98,18 @@ describe('báo cáo HTML (§10.3)', () => {
     expect(html).toContain('"schema":"vcs-test-results/1"');
   });
 
+  it('in A4 (§10.5): @media print + @page size A4 + không cắt biểu đồ/bảng giữa trang', async () => {
+    const run = await makeRun();
+    const html = buildReportHtml(run);
+    expect(html).toContain('@media print');
+    expect(html).toContain('@page{size:A4;margin:14mm}');
+    expect(html).toContain('section{page-break-before:always}');
+    // Biểu đồ, bảng, chi tiết không bị cắt giữa hai trang in.
+    expect(html).toContain('.chart,details,table{break-inside:avoid}');
+    // Bộ lọc tương tác ẩn khi in (chỉ có ý nghĩa trên màn hình).
+    expect(html).toContain('.filters{display:none}');
+  });
+
   it('bất biến byte: cùng RunResult → cùng HTML (kể cả build 2 lần)', async () => {
     const run = await makeRun();
     const a = buildReportHtml(run, { lang: 'vi', unverified: ['UNVERIFIED. X.'] });
