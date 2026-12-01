@@ -444,7 +444,7 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
  * R002/W030); P3.4 đăng ký 2 mã: TS-W020 (runner phát khi requirement lạ) và
  * TS-E030 (runner NHẬN để hạ generated test xuống UNBOUND theo §6.2 — bộ
  * phát là resolver bindings ở P3.6, chưa có ở M3 này); các phase sau đăng ký
- * thêm (E040, CE-*).
+ * thêm (E040).
  * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
  * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
@@ -532,6 +532,81 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Trace bị cắt do vượt giới hạn',
     hint: 'Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối.',
+  },
+});
+
+/** Danh mục mã import C&E matrix (M3 §7.7, P3.5). Parser phát E002/E003/E004,
+ * W002/W004/W005/W006/I001; validate phát E001/W001/W003. */
+export const CE_CODES = [
+  'CE-E001',
+  'CE-E002',
+  'CE-E003',
+  'CE-E004',
+  'CE-W001',
+  'CE-W002',
+  'CE-W003',
+  'CE-W004',
+  'CE-W005',
+  'CE-W006',
+  'CE-I001',
+] as const;
+export type CeCode = (typeof CE_CODES)[number];
+
+export const CE_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'CE-E001': {
+    severity: 'error',
+    title: 'Trùng id cause',
+    hint: 'Mỗi id cause duy nhất trong ma trận; đổi id của cause trùng.',
+  },
+  'CE-E002': {
+    severity: 'error',
+    title: 'Không đọc được vùng ma trận C&E',
+    hint: 'Kiểm tra ce-profile.yaml: vị trí header và vùng ma trận.',
+  },
+  'CE-E003': {
+    severity: 'error',
+    title: 'Ký hiệu cell không có trong bảng symbols',
+    hint: 'Kiểm tra ký hiệu trong ô; bổ sung vào symbols của ce-profile.yaml nếu là ký hiệu mới.',
+  },
+  'CE-E004': {
+    severity: 'error',
+    title: 'Delay trong ô không parse được',
+    hint: 'Kiểm tra delayPattern trong ce-profile.yaml.',
+  },
+  'CE-W001': {
+    severity: 'warning',
+    title: 'Cause không có effect nào',
+    hint: 'Cause không liên kết effect nào sẽ không sinh test; kiểm tra ma trận.',
+  },
+  'CE-W002': {
+    severity: 'warning',
+    title: 'Effect không khớp equipment nào',
+    hint: 'Gán equipmentId tay trong file normalized.',
+  },
+  'CE-W003': {
+    severity: 'warning',
+    title: 'Effect không có cause nào',
+    hint: 'Effect không được cause nào tham chiếu; kiểm tra ma trận.',
+  },
+  'CE-W004': {
+    severity: 'warning',
+    title: 'Ô chỉ có delay, không có ký hiệu',
+    hint: 'Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop.',
+  },
+  'CE-W005': {
+    severity: 'warning',
+    title: 'Tag của cause không có trong tags.yaml',
+    hint: 'Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận.',
+  },
+  'CE-W006': {
+    severity: 'warning',
+    title: 'Delay vượt maxSimTimeMs',
+    hint: 'Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml.',
+  },
+  'CE-I001': {
+    severity: 'info',
+    title: 'Dòng/cột bị bỏ qua (trống)',
+    hint: 'Dòng/cột trống trong vùng ma trận được bỏ qua.',
   },
 });
 
