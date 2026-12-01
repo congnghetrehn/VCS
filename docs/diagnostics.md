@@ -4,6 +4,17 @@
 
 | Mã | Mức | Tiêu đề | Gợi ý |
 | --- | --- | --- | --- |
+| `CE-E001` | error | Trùng id cause | Mỗi id cause duy nhất trong ma trận; đổi id của cause trùng. |
+| `CE-E002` | error | Không đọc được vùng ma trận C&E | Kiểm tra ce-profile.yaml: vị trí header và vùng ma trận. |
+| `CE-E003` | error | Ký hiệu cell không có trong bảng symbols | Kiểm tra ký hiệu trong ô; bổ sung vào symbols của ce-profile.yaml nếu là ký hiệu mới. |
+| `CE-E004` | error | Delay trong ô không parse được | Kiểm tra delayPattern trong ce-profile.yaml. |
+| `CE-I001` | info | Dòng/cột bị bỏ qua (trống) | Dòng/cột trống trong vùng ma trận được bỏ qua. |
+| `CE-W001` | warning | Cause không có effect nào | Cause không liên kết effect nào sẽ không sinh test; kiểm tra ma trận. |
+| `CE-W002` | warning | Effect không khớp equipment nào | Gán equipmentId tay trong file normalized. |
+| `CE-W003` | warning | Effect không có cause nào | Effect không được cause nào tham chiếu; kiểm tra ma trận. |
+| `CE-W004` | warning | Ô chỉ có delay, không có ký hiệu | Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop. |
+| `CE-W005` | warning | Tag của cause không có trong tags.yaml | Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận. |
+| `CE-W006` | warning | Delay vượt maxSimTimeMs | Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml. |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
 | `IO-E002` | error | Tag trống hoặc quá dài | Đặt tên tag khác rỗng, ≤ 128 ký tự, bắt đầu bằng chữ hoặc _. |
 | `IO-E003` | error | Thiếu signalType và không suy ra được từ địa chỉ | Ghi signalType (DI/DO/AI/AO) hoặc dùng địa chỉ I/Q để suy kind. |

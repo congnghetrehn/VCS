@@ -4,6 +4,7 @@
 
 import type { TestHost } from '../exec/host.js';
 import type { ExpectationResult, StepLog, TestResult, TestStatus } from '../exec/types.js';
+import type { CeResultCell, CeResultMatrix } from '../ce/model.js';
 import type { TestConfig } from '../dsl/schema.js';
 
 /** Phiên bản schema của `results.json` (M3 §3.4/§10.6). */
@@ -93,12 +94,8 @@ export interface RunWarning {
   message: string;
 }
 
-/** Ma trận C&E (§3.4, §7.6) — mô hình đầy đủ ở P3.5; P3.4 chỉ giữ chỗ. */
-export interface CeResultMatrix {
-  causes: string[];
-  effects: string[];
-  cells: { cause: string; effect: string; status: TestStatus; test?: string }[];
-}
+/** Ma trận C&E (§3.4, §7.6) — mô hình đầy đủ ở P3.5 (`ce/model.ts`). */
+export type { CeResultCell, CeResultMatrix };
 
 /** Kết quả một lần chạy suite (M3 §3.4). */
 export interface RunResult {

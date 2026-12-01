@@ -1,0 +1,19 @@
+# io/ce-profile-transposed.yaml — fixtures/ce-matrix-synth (M3 §7.2, P3.5, B27).
+# Hướng transposed: cause theo cột, effect theo hàng. Cùng tên trường,
+# đổi trục: causeColumns = số hàng, effectHeaderRows = số cột,
+# firstCauseRow = cột cause đầu (G), firstEffectColumn = hàng effect đầu (6).
+name: ce-matrix-synth-transposed
+file: CE_matrix_transposed.xlsx
+sheet: C&E
+orientation: causesInColumns
+causeColumns:
+  id: 1
+  tag: 2
+  description: 3
+  condition: 4
+  delay: null
+effectHeaderRows:
+  equipment: 5
+  action: 6
+firstCauseRow: 7
+firstEffectColumn: "F"

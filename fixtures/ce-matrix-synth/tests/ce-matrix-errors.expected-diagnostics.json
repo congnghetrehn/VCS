@@ -1,0 +1,64 @@
+{
+  "diagnostics": [
+    {
+      "code": "CE-I001",
+      "severity": "info",
+      "line": 5,
+      "col": 7
+    },
+    {
+      "code": "CE-W002",
+      "severity": "warning",
+      "line": 5,
+      "col": 8
+    },
+    {
+      "code": "CE-W003",
+      "severity": "warning",
+      "line": 5,
+      "col": 8
+    },
+    {
+      "code": "CE-E001",
+      "severity": "error",
+      "line": 8,
+      "col": 2
+    },
+    {
+      "code": "CE-W001",
+      "severity": "warning",
+      "line": 9,
+      "col": 2
+    },
+    {
+      "code": "CE-W005",
+      "severity": "warning",
+      "line": 9,
+      "col": 2
+    },
+    {
+      "code": "CE-E003",
+      "severity": "error",
+      "line": 9,
+      "col": 6
+    },
+    {
+      "code": "CE-W001",
+      "severity": "warning",
+      "line": 10,
+      "col": 2
+    },
+    {
+      "code": "CE-E004",
+      "severity": "error",
+      "line": 10,
+      "col": 6
+    },
+    {
+      "code": "CE-W006",
+      "severity": "warning",
+      "line": 11,
+      "col": 6
+    }
+  ]
+}
