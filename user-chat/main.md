@@ -4245,5 +4245,51 @@ Anh Tiến ơi, **plan P3.6 đã xong** ạ, em Charmy kiểm trên đĩa rồi:
 Em đã cho implementer làm tiếp luôn rồi ạ — xong em tự kiểm gate rồi mở PR, không dừng ạ.
 
 ---
-Log tới thời điểm 2026-12-01 09:04 +07.
+## 2026-12-01 11:13 +07 — implementer P3.6 xong, parent gate đang chạy
+
+Anh Tiến ơi, **implementer P3.6 xong** rồi ạ, em Mi kiểm trên đĩa rồi: 6 commit, 36 file, 76 test mới, **test 3351/3351**, suggest đúng 42/42 (100%), file motor sinh chạy 10/10 PASS ạ.
+
+Có 2 điểm em ghi lại: test tìm ra 1 bug cũ từ P2.2 (`PlantEngine.restore` làm snapshot trôi) — đã sửa + có hồi quy test ạ; và 1 chỗ message observe theo Bảng 2 khác template spec §9.1 — cái này cần anh quyết cùng X-004, không chặn code ạ.
+
+Em đang cho chạy gate độc lập lại (lần này qua subagent có báo về, không để chờ thụ động như đêm qua nữa) — xong em mở PR luôn ạ.
+
+---
+## 2026-12-01 11:19 +07 — parent gate P3.6 đạt, PR đang mở
+
+Anh Tiến ơi, **gate độc lập P3.6 ĐẠT** ạ, em Charmy kiểm log rồi: các bước đều 0, test 3351/3351 (158 file). Lần này gate chạy qua subagent nên báo về ngay, không bị chậm như đêm qua nữa ạ.
+
+Em đang cho mở PR P3.6 (36 file, +6217/−33) ạ — chờ CI rồi merge, xong em làm P3.7 luôn ạ.
+
+---
+## 2026-12-01 11:35 +07 — hướng dẫn T-002 xong
+
+Anh Tiến ơi, em Mi viết xong **hướng dẫn chi tiết cho T-002** rồi ạ — file `docs/test/T-002-test-guide.md` (500 dòng, nhánh `docs/t-002-test-guide`, commit `2d50249`).
+
+Trong file có đủ: mục đích + 4 kết quả cần có, Phần A kiểm tra phiên bản/giấy phép/nhóm Windows/.NET (15 phút), Phần B tạo dự án mẫu (CPU 1511-1 PN, OB1 `%I0.0 → %Q0.0`, DB đếm), Phần C tạo instance `VCS_S2` + tải + kiểm tra bằng watch table, Phần D console C# (em viết, anh chỉ cần chạy), Phần E bảng 7 phép đo, Phần F nơi dán kết quả, bảng lỗi thường gặp + checklist cuối ạ.
+
+2 lưu ý nhỏ: tên file em để `T-002-test-guide.md` (không dấu cách, theo quy ước repo — anh gõ "T-002- test-guide.md" có dấu cách ạ); và PR của file này em mở sau khi PR P3.6 xong, vì trình duyệt đang bận mở PR P3.6 ạ.
+
+Anh làm Phần A trước nhé (15 phút) rồi gửi em 5 dòng phiên bản ở cuối Phần A ạ.
+
+---
+## 2026-12-01 11:36 +07 — đẩy T-002 thẳng lên develop
+
+Dạ vâng ạ, em Charmy đang cho đẩy file `docs/test/T-002-test-guide.md` thẳng lên develop luôn, không tạo branch mới, không PR ạ (nhánh `docs/t-002-test-guide` em bỏ sau khi đẩy xong). Xong em báo anh commit ạ.
+
+---
+## 2026-12-01 11:37 +07 — T-002 đã lên develop
+
+Anh Tiến ơi, file hướng dẫn T-002 **đã lên develop** rồi ạ, em Mi kiểm rồi: commit [`9b410b1`](https://github.com/congnghetrehn/VCS/commit/9b410b1), đúng 1 file `docs/test/T-002-test-guide.md`, 500 dòng thêm mới, nội dung khớp đúng bản em viết ạ. Nhánh tạm em xóa rồi ạ.
+
+Develop giờ là `9b410b1` — PR P3.6 vẫn mở bình thường, không ảnh hưởng gì ạ (khác file hoàn toàn).
+
+---
+## 2026-12-01 11:52 +07 — P3.6 đã merge, P3.7 bắt đầu
+
+Anh Tiến ơi, **P3.6 đã merge** rồi ạ, em Charmy kiểm rồi: PR [#64](https://github.com/congnghetrehn/VCS/pull/64), merge commit `efa499f`, CI xanh 2m52s — test 3351/3351, e2e pass ạ. File `bindings.ts` trên develop khớp đúng bản em viết ạ.
+
+M3 giờ còn P3.7 (demo + mutation) → P3.8 → G3 ạ. Em đang cho lập plan P3.7 luôn rồi ạ.
+
+---
+Log tới thời điểm 2026-12-01 11:52 +07.
 ---
