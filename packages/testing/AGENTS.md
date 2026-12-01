@@ -107,6 +107,15 @@
   `ReturnType<typeof buildStepSchema/buildExpectSchema>`. Chỉ đổi kiểu,
   không đổi hành vi runtime (test DSL P3.2 vẫn xanh).
 
+## P3.5 — C&E import (M3 §7)
+
+- `src/ce/` (mirror `dsl/`): `model.ts` (CeMatrix/CeResultMatrix + `serializeCeMatrix`/`parseCeMatrixYaml`), `schema.ts` (zod strict, `.refine` trùng id → PRJ-E003), `profile.ts` (`ceProfileSchema` ở `@vcs/schemas`, `loadCeProfile`/`saveCeProfile`), `parse.ts` (`GridView` bất biến trục — cùng code cho `causesInRows`/`causesInColumns`; merges qua `meta.merges`, cột 0-based/hàng 1-based của `parseMergeRange`), `validate.ts` (E001/W001/W003), `diff.ts` (`diffCeMatrices`, so sánh theo **giá trị** — key ổn định, không phụ thuộc thứ tự), `commit.ts` (`applyCeCommit`, không ghi `provenance: manual`), `report.ts` (`buildCeImportReport`, `ceReportToJson/Html`), `index.ts`.
+- Parser phát CE-E002/E003/E004, CE-W002/W004/W005/W006, CE-I001; validate phát CE-E001, CE-W001, CE-W003; caller gộp + `sortDiagnostics`. Lỗi → không commit, không report, exit 2 (CLI).
+- Quyết định tier B (R-013, B13–B27): `◆` → inhibit TEMP (chờ X-004 Q3); delay trần → số giây (B20); `firstEffectColumn` chữ hoặc số 1-based (B21); merged header lấy ô góc trái (B22); transposed đổi trục đối xứng, cùng tên field (B27); normalized YAML thứ tự ổn định (B26). Quyết định tier A: `maxSimTimeMs` trong `CeProfile` (mặc định 600000); header cause thử action/single header row trước rồi quét hàng phía trên; action header lạ → CE-E002; condition lạ → confidence ≤ 0.5; delay lẻ ms làm tròn; `--profile` > `<root>/io/ce-profile.yaml` > CE-E002; equipment lạ ở header 2 hàng **giữ** `equipmentId` gốc + CE-W002, confidence 0 (không bỏ dữ liệu người dùng — single-row thì `equipmentId` undefined vì không có field riêng).
+- Fixture tổng hợp `fixtures/ce-matrix-synth/` (script `scripts/gen-ce-fixture.ts`, `pnpm gen:ce-fixture`): 14 cause × 9 effect = 39 cell, diagnostics CE-W001…W005 mỗi loại ×1, 0 lỗi; CSV cùng nội dung; transposed → normalized giống trừ `src`; errors fixture 3 lỗi (E001/E003/E004) + 6 cảnh báo + 1 info, import → exit 2. Ground truth sinh bằng tay từ dữ liệu tay (không qua parser) — `tests/ce-matrix.normalized.yaml` commit kèm.
+- Mã đăng ký ở P3.5: 11 mã CE-* (xem §14). `docs/diagnostics.md` sinh lại: 102 mã.
+- *Hay sai:* `findUnregisteredCodes` quét cả comment — không viết mã CE-* chưa đăng ký trong comment; `CeResultMatrix` ở `runner/types.ts` đã thống nhất theo `ce/model.ts` (cells mang `action`/`delayMs`/`status: TestStatus`/`tests`); `pnpm install` trong worktree lỗi EPERM chown `.modules.yaml` (quirk VM — xem P3.2).
+
 ## P3.4 — runner + report (M3 §3.4 + §10 + §11.1)
 
 - Runner (`src/runner/`): `TestRunner.runSuiteAsync` (async theo thiết kế
