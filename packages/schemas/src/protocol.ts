@@ -267,11 +267,12 @@ export const commsStatusSchema = z.object({
 
 export type CommsStatus = z.infer<typeof commsStatusSchema>;
 
-/** Một mục RingLog (M4 §5.4, nguyên văn; `level` giữ string, xem OQ-077). */
+/** Một mục RingLog (M4 §5.4; `level` là enum từ P4.1, OQ-411 — thu hẹp từ
+ * string vì sender duy nhất là server của mình, chưa client nào phụ thuộc). */
 export const commsLogEntrySchema = z.object({
   tWallMs: z.number().int(),
   gateway: z.string(),
-  level: z.string(),
+  level: z.enum(['debug', 'info', 'warn', 'error']),
   kind: z.enum(['session', 'request', 'write', 'error', 'info']),
   summary: z.string(),
   detail: z.string().optional(),

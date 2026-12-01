@@ -272,4 +272,28 @@ describe('serverMessageSchema — sim.state.locked? + comms.* (P0.8, B4)', () =>
       }).success,
     ).toBe(false);
   });
+
+  it('comms.log level lạ → lỗi (enum debug|info|warn|error, OQ-411)', () => {
+    const entry = {
+      tWallMs: 1000,
+      gateway: 'opc1',
+      level: 'info',
+      kind: 'session',
+      summary: 'ok',
+    };
+    for (const level of ['debug', 'info', 'warn', 'error']) {
+      expect(
+        serverMessageSchema.safeParse({
+          type: 'comms.log',
+          entries: [{ ...entry, level }],
+        }).success,
+      ).toBe(true);
+    }
+    expect(
+      serverMessageSchema.safeParse({
+        type: 'comms.log',
+        entries: [{ ...entry, level: 'trace' }],
+      }).success,
+    ).toBe(false);
+  });
 });
