@@ -32,3 +32,20 @@ export class ModbusEncodingError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * Lỗi client Modbus TCP (P4.3, §6.5): kết nối thất bại, timeout sau hết số
+ * lần thử lại, exception từ server, hoặc khung phản hồi sai giao thức.
+ * Adapter phân biệt CONNECTION/TIMEOUT (→ nối lại) với EXCEPTION/PROTOCOL
+ * (→ diagnostic, không nối lại ngay).
+ */
+export class ModbusClientError extends Error {
+  readonly code: 'CONNECTION' | 'TIMEOUT' | 'EXCEPTION' | 'PROTOCOL';
+  readonly exception?: ModbusExceptionCode;
+  constructor(code: 'CONNECTION' | 'TIMEOUT' | 'EXCEPTION' | 'PROTOCOL', message: string, exception?: ModbusExceptionCode) {
+    super(message);
+    this.name = 'ModbusClientError';
+    this.code = code;
+    if (exception !== undefined) this.exception = exception;
+  }
+}
