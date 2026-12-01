@@ -146,7 +146,10 @@ describe('vòng kín Modbus — Chế độ B (M4 §9)', () => {
       setBool(l.bundle, 'START_PB', true);
       await driveUntil(l, () => readBool(l.bundle, 'RUN_FB'));
       // Quá tải qua plant (OVL_OK là tag plant-owned, test không set trực tiếp).
-      getPlant(l.bundle).injectFault({ target: { equipment: 'M01', fault: 'overload' } });
+      getPlant(l.bundle).injectFault({
+        target: { equipment: 'M01', fault: 'overload' },
+        when: { at: 'now' },
+      });
       // RUN_FB false trước (plant trip ngay); đợi thêm vòng PLC: OVL_OK false
       // → PLC → qFault → RUN_CMD false + FAULT_LAMP true.
       await driveUntil(
