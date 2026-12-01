@@ -4335,5 +4335,26 @@ Anh Tiến ơi, **plan P3.8 xong** rồi ạ, em Charmy kiểm trên đĩa rồi
 Có một điểm em lưu ý anh ạ: `runStepsAsync` chưa từng tồn tại trong code, nên chế độ chạy realtime trong spec §11.2 không làm được ở M3 — plan để mặc định chỉ chạy `max` và ghi chú rõ, chờ anh duyệt ở R-016 ạ. Em đang cho implement P3.8 rồi ạ.
 
 ---
-Log tới thời điểm 2026-12-01 15:10 +07.
+## 2026-12-01 16:30 +07 — implementer P3.8 xong, đang parent gate
+
+Anh Tiến ơi, **implementer P3.8 xong** rồi ạ, em Charmy kiểm trên đĩa rồi: test **3446/3446** (tăng 37 test mới), e2e 5/5, UI chạy demo cho đúng kết quả y hệt CLI ạ.
+
+Em đang cho kiểm gate độc lập rồi ạ, xong sẽ mở PR ạ.
+
+---
+## 2026-12-01 16:42 +07 — parent gate P3.8 đạt, đang mở PR
+
+Anh Tiến ơi, **parent gate P3.8 đạt** rồi ạ, em Mi kiểm độc lập trên bản sao sạch: test **3446/3446**, e2e 32/33, UI với CLI cho đúng kết quả y hệt nhau ạ.
+
+Em đang cho mở PR P3.8 lên develop rồi ạ, chờ CI xanh sẽ merge luôn ạ.
+
+---
+## 2026-12-01 17:25 +07 — P3.8 merge xong, M3 chỉ còn G3
+
+Anh Tiến ơi, **PR #66 merge xong** rồi ạ, em Mi xác minh trên develop rồi: test **3446/3446**, CI xanh, đủ 38 file ạ.
+
+M3 giờ chỉ còn **G3** nghiệm thu thôi ạ, em đang cho lập plan gói nghiệm thu rồi ạ.
+
+---
+Log tới thời điểm 2026-12-01 17:25 +07.
 ---
