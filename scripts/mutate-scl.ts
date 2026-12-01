@@ -31,7 +31,7 @@ import { promisify } from 'node:util';
 
 import { compileProject, parseScl } from '@vcs/vendor-siemens';
 import { loadProject, nodeFS } from '@vcs/project';
-import { validateRunResult, type RunResult } from '@vcs/testing';
+import { toPosixPath, validateRunResult, type RunResult } from '@vcs/testing';
 import type { TagDef } from '@vcs/schemas';
 
 const execFileAsync = promisify(execFile);
@@ -586,7 +586,10 @@ export async function listSclFiles(projectDir: string): Promise<string[]> {
         if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
         await walk(full);
       } else if (entry.isFile() && entry.name.endsWith(SCL_EXT)) {
-        out.push(relative(projectDir, full));
+        // Chuẩn hóa về POSIX: `relative` trả `\` trên Windows — `rel`
+        // nhúng vào Mutant.file / sclFiles[].path rồi so `===` với
+        // literal `/` (`plc/FB_Delay.scl`) nên `find` trượt (winfix PR #70).
+        out.push(toPosixPath(relative(projectDir, full)));
       }
     }
   };

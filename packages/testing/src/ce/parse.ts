@@ -41,6 +41,7 @@ import {
   type TagDef,
 } from '@vcs/schemas';
 import type { Cause, CeAnalogOp, CeCondition, CeMatrix, Cell, Effect } from './model.js';
+import { toPosixPath } from './posix-path.js';
 
 /** Bối cảnh tra cứu: tag + equipment đã biết trong project. */
 export interface CeParseContext {
@@ -367,7 +368,10 @@ function headerNameMatches(cell: CellValue, name: string): boolean {
 }
 
 function resolveCoords(grid: RawGrid, profile: CeProfile, diagnostics: Diagnostic[]): ResolvedCoords | null {
-  const file = grid.origin.file;
+  // Chuẩn hóa về POSIX: `grid.origin.file` là đường dẫn OS (`\` trên
+  // Windows) — nhúng nguyên vào `src.file`/diagnostics thì output lệch
+  // theo OS (winfix PR #70: YAML golden kỳ vọng `/`).
+  const file = toPosixPath(grid.origin.file);
   const maxCols = grid.rows.reduce((m, r) => Math.max(m, r.length), 0);
   const readCell = makeCellReader(grid);
   const fail = (message: string): null => {
@@ -593,7 +597,9 @@ function resolveCoords(grid: RawGrid, profile: CeProfile, diagnostics: Diagnosti
 /** Parse ma trận C&E từ lưới thô theo profile. */
 export function parseCeMatrix(grid: RawGrid, profile: CeProfile, ctx: CeParseContext): CeParseResult {
   const diagnostics: Diagnostic[] = [];
-  const file = grid.origin.file;
+  // Chuẩn hóa về POSIX như trên (winfix PR #70): `src.file` trong
+  // CeMatrix phải tất định theo OS.
+  const file = toPosixPath(grid.origin.file);
   const coords = resolveCoords(grid, profile, diagnostics);
   if (coords === null) return { matrix: null, diagnostics: sortDiagnostics(diagnostics) };
   const readCell = makeCellReader(grid);

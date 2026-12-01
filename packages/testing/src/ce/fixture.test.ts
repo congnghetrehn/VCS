@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 import { equipmentFileSchema, sortDiagnostics, tagsFileSchema, type Bindings, type CeProfile, type Diagnostic, type EquipmentInstance, type TagDef } from '@vcs/schemas';
 import { readCsvFile, readXlsxFile, type RawGrid } from '@vcs/importers';
+import { toPosixPath } from './posix-path.js';
 import {
   applyAcceptedSuggestions,
   applyCeCommit,
@@ -30,9 +31,11 @@ import {
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..');
 const FIXTURE_DIR = join(ROOT, 'fixtures', 'ce-matrix-synth');
 
-/** Đường dẫn repo-relative từ cwd (vitest chạy ở root) — cho `src.file`. */
+/** Đường dẫn repo-relative từ cwd (vitest chạy ở root) — cho `src.file`.
+ *  Chuẩn hóa về POSIX (winfix PR #70): `relative` trả `\` trên Windows,
+ *  mà YAML sinh ra (đã chuẩn hóa) + `replaceAll` so khớp đều dùng `/`. */
 function relToCwd(abs: string): string {
-  return relative(resolve(process.cwd()), abs);
+  return toPosixPath(relative(resolve(process.cwd()), abs));
 }
 
 const XLSX_REL = relToCwd(join(FIXTURE_DIR, 'io', 'CE_matrix.xlsx'));
