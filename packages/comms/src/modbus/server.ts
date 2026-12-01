@@ -206,12 +206,15 @@ export class ModbusRequestHandler {
     for (const a of addresses) {
       const hit = lookupAddress(this.#mapping, table, a);
       if (hit === undefined) return { ok: false, code: 2 };
-      const raw =
-        request.kind === 'writeSingle'
-          ? request.value
-          : request.fc === 15
-            ? request.values[a - request.address]
-            : request.values[a - request.address];
+      let raw: number | boolean;
+      if (request.kind === 'writeSingle') {
+        raw = request.value;
+      } else {
+        const v = request.values[a - request.address];
+        // Không xảy ra: decodeRequest đã kiểm values.length khớp quantity.
+        if (v === undefined) return { ok: false, code: 2 };
+        raw = v;
+      }
       touched.push({ entry: hit.entry, wordIndex: hit.wordIndex, raw });
     }
     // (2) Mọi tag chạm tới phải writable (không → readOnlyException).
