@@ -637,6 +637,27 @@ export class TestExecutor {
       return this.#emptyResult(test, suite, 'ERROR', first);
     }
     const c = compiled.compiled;
+    // TS-E040 (M4 §9): trạng thái PLC ngoài không khôi phục được — test dùng
+    // isolation baseline hoặc bước checkpoint/restore không chạy với controller
+    // ngoài. Isolation reset/none không bị chặn (reset chỉ vô hiệu cache Q,
+    // PLC ngoài vẫn chạy tiếp).
+    if (this.#host.hasExternalController()) {
+      const usesSnapshot =
+        test.isolation === 'baseline' ||
+        c.commands.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore') ||
+        c.teardown.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore');
+      if (usesSnapshot) {
+        return this.#emptyResult(
+          test,
+          suite,
+          'ERROR',
+          execDiag(
+            'TS-E040',
+            `test '${test.id}' dùng baseline/checkpoint với controller ngoài — trạng thái PLC ngoài không khôi phục được (M4 §9)`,
+          ),
+        );
+      }
+    }
     this.#prepareIsolation(test);
     const T0 = this.#host.nowMs();
     const run: RunState = {
