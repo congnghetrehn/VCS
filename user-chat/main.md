@@ -4413,5 +4413,19 @@ Anh Tiến ơi, em Mi gom 7 quyết định ký M3 ở `docs/OWNER-INBOX.md/G3` 
 Anh quyết xong em sẽ tick + ký theo đúng ý anh ạ.
 
 ---
-Log tới thời điểm 2026-12-01 19:39 +07.
+## 2026-12-01 21:07 +07 — anh đồng ý hết, em đang ký M3
+
+Anh Tiến ơi, em Charmy ghi nhận rồi ạ: anh đồng ý hết 8 mục, với mục 8 thì máy cấu hình cao hơn chắc chắn đạt ạ — em ghi rõ là nhận định của anh, chưa đo lại ạ.
+
+Em đang ghi quyết định của anh vào docs rồi ký M3 luôn ạ: tick R-011–R-016, tick 7 quyết định G3 với thêm dòng gap bench, rồi ký ở `docs/STATE.md/§8` ạ. Xong em mở PR ký, merge rồi làm tiếp PR lên main theo đúng lệ cũ ạ.
+
+---
+## 2026-12-01 21:10 +07 — ghi ký M3 xong, đang mở PR ký
+
+Anh Tiến ơi, em Mi ghi quyết định của anh vào docs xong rồi ạ: đủ 6 tick R-011–R-016, 8 tick ở mục G3, với chữ ký M3 ở `docs/STATE.md/§8` rồi ạ.
+
+Em đang cho mở PR ký lên develop rồi ạ, chờ CI xanh sẽ merge, rồi em làm tiếp PR lên main theo đúng lệ cũ ạ.
+
+---
+Log tới thời điểm 2026-12-01 21:10 +07.
 ---
