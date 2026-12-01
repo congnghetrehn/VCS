@@ -54,7 +54,7 @@ import {
   type SourceSpec,
   type TagValue,
 } from '@vcs/schemas';
-import { compileExpr, type CompiledExpr } from '../expr/compile.js';
+import { compileExpr, type CompiledExpr } from '@vcs/expr';
 import type { LoadedTest } from '../dsl/load.js';
 import type { TestConfig, TestExpect, TestStep } from '../dsl/schema.js';
 import type { TestHost } from './host.js';

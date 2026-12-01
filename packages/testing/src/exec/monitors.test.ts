@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TagValue } from '@vcs/schemas';
-import { compileExpr, type CompiledExpr } from '../expr/compile.js';
-import { makeTestResolver } from '../expr/fixtures.js';
+import { compileExpr, type CompiledExpr } from '@vcs/expr';
+import { makeTestResolver } from '@vcs/expr/test-fixtures';
 import type { TestHost } from './host.js';
 import { TestHostError } from './host.js';
 import { createMonitor, type ExpectationMonitor, type MonitorDef, type MonitorOutcome } from './monitors.js';

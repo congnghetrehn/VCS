@@ -21,7 +21,7 @@ import { createSimulation, type SimulationBundle, type SimulationExtension } fro
 import type { ControllerAdapter, ControllerConfig, ControllerDiagnostics, IoBus, IoPort, SimComponent, TagDB } from '@vcs/kernel';
 import { createTagCatalog, type TagDef, type TagValue } from '@vcs/schemas';
 import { plantExtension } from '@vcs/plant';
-import type { ExprType } from '../expr/ast.js';
+import type { ExprType } from '@vcs/expr';
 import { createHostResolver, OrchestratorTestHost, type TestHost } from './host.js';
 
 /** Tag I/Q của demo motor-interlock (examples/motor-interlock/tags/tags.yaml). */

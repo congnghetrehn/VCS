@@ -48,13 +48,13 @@ import {
   type SourceSpec,
   type TagValue,
 } from '@vcs/schemas';
-import type { ExprType } from '../expr/ast.js';
-import type { CompiledExpr, ExprRef } from '../expr/compile.js';
+import type { ExprType } from '@vcs/expr';
+import type { CompiledExpr, ExprRef } from '@vcs/expr';
 import {
   createMapResolver,
   type ExprResolver,
   type ResolvedTagInfo,
-} from '../expr/resolver.js';
+} from '@vcs/expr';
 
 /** Lỗi host mang theo Diagnostic (executor đổi thành test ERROR). */
 export class TestHostError extends Error {
