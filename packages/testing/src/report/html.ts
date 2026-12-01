@@ -12,7 +12,7 @@
 
 import type { ExpectationResult, TestResult } from '../exec/types.js';
 import type { RunResult } from '../runner/types.js';
-import { evidenceChart, valueAt, type ChartMarker, type ChartRegion } from './charts.js';
+import { expectationChartSvg, valueAt } from './charts.js';
 import { getReportStrings, type ReportStrings } from './i18n.js';
 
 /** Cảnh báo khi HTML vượt 15 MB (M3 §13: giới hạn 25 MB). */
@@ -389,39 +389,9 @@ function reportExpectationChart(
 ): string {
   const refs = [...new Set(exp.observed.map((o) => o.ref))].slice(0, 8);
   if (refs.length === 0) return '';
-  const [wFrom, wTo] = exp.window;
-  const fromMs = Math.max(0, wFrom - 1000);
   const decisionMs = exp.resolvedAtMs ?? exp.deadlineMs ?? exp.armedAtMs;
-  const toMs = wTo + 1000;
-  const markers: ChartMarker[] = [
-    { atMs: exp.armedAtMs, label: 'armed', kind: 'armed' },
-  ];
-  if (exp.deadlineMs !== undefined) {
-    markers.push({ atMs: exp.deadlineMs, label: 'deadline', kind: 'deadline' });
-  }
-  if (exp.resolvedAtMs !== undefined) {
-    markers.push({
-      atMs: exp.resolvedAtMs,
-      label: exp.status === 'pass' ? 'resolved' : 'failed',
-      kind: exp.status === 'pass' ? 'resolved' : 'failed',
-    });
-  }
-  const regions: ChartRegion[] = [];
-  if (exp.kind === 'never' && exp.status === 'fail') {
-    regions.push({
-      fromMs: exp.armedAtMs,
-      toMs: decisionMs,
-      label: 'never violated',
-      kind: 'never',
-    });
-  }
-  const svg = evidenceChart({
-    refs,
-    events: test.trace.events,
-    window: [fromMs, toMs],
-    markers,
-    regions,
-  });
+  // P3.8: SVG dùng chung expectationChartSvg (charts.ts) — HTML không đổi.
+  const svg = expectationChartSvg(test, exp);
   const rows = refs
     .map((ref) => {
       const atArmed = valueAt(test.trace.events, ref, exp.armedAtMs);
