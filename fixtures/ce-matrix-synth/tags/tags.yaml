@@ -90,3 +90,132 @@ tags:
     equipment: FN01
     role: overloadOk
     signal: { kind: DI }
+  # Tag lệnh START_/STOP_/RESET_ (M3 §12.2, P3.6): virtual input, không gán
+  # thiết bị — bindings start/stop/reset pulse cần tag tồn tại (TS-E001).
+  # Địa chỉ %I1.1…%I3.5 (không trùng tag trên).
+  - name: START_AF01
+    type: Bool
+    area: I
+    address: "%I1.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_AF01
+    type: Bool
+    area: I
+    address: "%I1.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_AF01
+    type: Bool
+    area: I
+    address: "%I1.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_CR01
+    type: Bool
+    area: I
+    address: "%I1.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_CR01
+    type: Bool
+    area: I
+    address: "%I1.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_CR01
+    type: Bool
+    area: I
+    address: "%I1.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_OP01
+    type: Bool
+    area: I
+    address: "%I1.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_OP01
+    type: Bool
+    area: I
+    address: "%I2.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_OP01
+    type: Bool
+    area: I
+    address: "%I2.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_FN01
+    type: Bool
+    area: I
+    address: "%I2.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_FN01
+    type: Bool
+    area: I
+    address: "%I2.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_FN01
+    type: Bool
+    area: I
+    address: "%I2.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC01
+    type: Bool
+    area: I
+    address: "%I2.5"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC01
+    type: Bool
+    area: I
+    address: "%I2.6"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC01
+    type: Bool
+    area: I
+    address: "%I2.7"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC02
+    type: Bool
+    area: I
+    address: "%I3.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC02
+    type: Bool
+    area: I
+    address: "%I3.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC02
+    type: Bool
+    area: I
+    address: "%I3.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: START_BC03
+    type: Bool
+    area: I
+    address: "%I3.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: STOP_BC03
+    type: Bool
+    area: I
+    address: "%I3.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: RESET_BC03
+    type: Bool
+    area: I
+    address: "%I3.5"
+    controller: PLC1
+    signal: { kind: DI }
