@@ -4434,5 +4434,19 @@ Anh Tiến ơi, **PR ký M3 đã merge** rồi ạ, em Charmy xác minh qua fetc
 M3 giờ đủ điều kiện lên main theo lệ cũ rồi ạ, em đang cho mở PR develop lên main rồi ạ, chờ CI xanh sẽ merge luôn ạ.
 
 ---
-Log tới thời điểm 2026-12-01 21:30 +07.
+## 2026-12-01 22:32 +07 — anh chọn sửa rồi merge, em đang sửa
+
+Anh Tiến ơi, em Mi nhận rồi ạ — sửa rồi mới merge ạ. PR #70 em để mở nguyên đó, chưa merge gì đâu ạ.
+
+Em đang cho sửa lỗi đường dẫn Windows rồi ạ: chuẩn hóa về `/` ở 2 chỗ rò rỉ, xong kiểm gate rồi mở PR lên develop ạ. Khi nào develop nhận bản sửa, CI của PR #70 sẽ chạy lại, xanh là em merge lên main luôn ạ.
+
+---
+## 2026-12-01 22:45 +07 — sửa lỗi Windows xong, đang kiểm gate
+
+Anh Tiến ơi, **bản sửa lỗi Windows xong** rồi ạ, em Charmy kiểm trên đĩa rồi: helper chuẩn hóa đường dẫn mới, sửa đúng 2 chỗ rò rỉ, không động file golden nào, test lên 3450/3450 ạ.
+
+Em đang cho kiểm gate độc lập rồi ạ, xanh là em mở PR lên develop ngay ạ.
+
+---
+Log tới thời điểm 2026-12-01 22:45 +07.
 ---
