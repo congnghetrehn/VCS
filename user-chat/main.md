@@ -4615,5 +4615,10 @@ Anh Tiến ơi, **P4.3 đã merge lên develop rồi ạ**, em Charmy mừng qu�
 Em đã cho làm tiếp **P4.4 OPC UA server** luôn rồi ạ, anh ngủ ngon nhé ạ.
 
 ---
-Log tới thời điểm 2026-12-02 06:21 +07.
+## 2026-12-02 06:48 +07 — Checklist buổi sáng (proactive, batched 1 lần/ngày)
+
+[Proactive — không có tin nhắn user] Em Mi gửi checklist việc chỉ anh làm được, theo hẹn "mai làm từ từ" tối qua: X-005 (P4.4 chạy fixture; SCADA policy + chi tiết S7 tùy ý), X-004 (trả lời "giữ mặc định B hết" 1 dòng hoặc gửi file thật), việc nhanh trên máy thật (Windows gate + perf-scroll 20k + kiosk P0.9 + mkcert D-007), T-003, VERIFY §14 (trial PLCSIM hết ~22/12, còn ~20 ngày). KHÔNG nhắc lại 5 chỗ § mơ hồ (số dòng đã stale, researcher đã kiểm).
+
+---
+Log tới thời điểm 2026-12-02 06:48 +07.
 ---
