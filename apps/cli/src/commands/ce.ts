@@ -7,11 +7,13 @@
 // không có project, 3 sai tham số. Mọi diagnostic lỗi → exit 2 ở mọi
 // chế độ (A5); không ghi report/commit khi import lỗi.
 
+import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { defaultRegistry } from '@vcs/plant';
 import { loadProject, nodeFS } from '@vcs/project';
-import { formatDiagnostic, hasErrors, sortDiagnostics, type CeProfile, type Diagnostic } from '@vcs/schemas';
+import { formatDiagnostic, hasErrors, sortDiagnostics, type Bindings, type CeProfile, type Diagnostic } from '@vcs/schemas';
 import {
   ImportReadError,
   readCsvFile,
@@ -19,19 +21,34 @@ import {
   type RawGrid,
 } from '@vcs/importers';
 import {
+  ACCEPT_CONFIDENCE,
   applyCeCommit,
+  applyAcceptedSuggestions,
   buildCeReport,
+  buildCeResultMatrix,
   ceMatrixSchema,
   ceReportToHtml,
   ceReportToJson,
+  compareBindingsToExpected,
   diffCeMatrices,
+  emptyBindings,
+  generateCeTests,
+  isAcceptedSuggestion,
+  loadBindings,
   loadCeProfile,
   parseCeMatrix,
   safetyNetCheck,
+  serializeBindings,
   serializeCeMatrix,
+  serializeSuggestions,
+  suggestBindings,
+  SUGGEST_MATCH_THRESHOLD,
   validateCeMatrix,
   type CeDiffResult,
   type CeMatrix,
+  type GeneratedUnbound,
+  type ResolverContext,
+  type TestResult,
 } from '@vcs/testing';
 
 export interface CeImportOptions {
@@ -346,10 +363,336 @@ async function runCeCommitOrReport(input: CeCommitFlowInput): Promise<number> {
   return refusedReason !== null ? 1 : 0;
 }
 
+// --- `vcs ce suggest-bindings` / `vcs ce generate` (P3.6, M3 §8 + §9) ---
+
+async function loadValidProject(
+  dir: string | undefined,
+  cmd: string,
+): Promise<{ projectRoot: string; model: Awaited<ReturnType<typeof loadProject>> } | null> {
+  const projectRoot = resolve(dir ?? process.cwd());
+  let model: Awaited<ReturnType<typeof loadProject>>;
+  try {
+    model = await loadProject(nodeFS(projectRoot));
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error(`vcs ce ${cmd}: không nạp được dự án ${projectRoot}: ${detail}`);
+    return null;
+  }
+  if (!model.valid) {
+    console.error(`vcs ce ${cmd}: dự án không hợp lệ ${projectRoot}:`);
+    for (const d of model.diagnostics) console.error(`  ${formatDiagnostic(d)}`);
+    return null;
+  }
+  return { projectRoot, model };
+}
+
+async function loadNormalizedMatrix(
+  projectRoot: string,
+): Promise<{ matrix: CeMatrix; text: string } | { error: string }> {
+  const rel = 'tests/ce-matrix.normalized.yaml';
+  let text: string;
+  try {
+    text = await readFile(join(projectRoot, rel), 'utf-8');
+  } catch {
+    return { error: `chưa có ${rel} — chạy \`vcs ce import <file> --commit\` trước` };
+  }
+  let data: unknown;
+  try {
+    data = parseYaml(text);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    return { error: `file ${rel} không parse được: ${detail}` };
+  }
+  const parsed = ceMatrixSchema.safeParse(data);
+  if (!parsed.success) {
+    return { error: `file ${rel} không hợp lệ — chạy lại \`vcs ce import --commit\`` };
+  }
+  return { matrix: parsed.data as CeMatrix, text };
+}
+
+async function loadBindingsFile(
+  projectRoot: string,
+  ctx: ResolverContext,
+): Promise<{ bindings: Bindings } | { missing: true } | { error: string }> {
+  const rel = 'tests/bindings.yaml';
+  let text: string;
+  try {
+    text = await readFile(join(projectRoot, rel), 'utf-8');
+  } catch {
+    return { missing: true };
+  }
+  const loaded = loadBindings(text, ctx, rel);
+  if (loaded.bindings === undefined) {
+    for (const d of loaded.diagnostics) console.error(`  ${formatDiagnostic(d)}`);
+    return { error: `file ${rel} không hợp lệ` };
+  }
+  return { bindings: loaded.bindings };
+}
+
+export interface CeSuggestBindingsOptions {
+  acceptConfident?: boolean;
+  json?: boolean;
+  /** So suggest (từ đầu) với tests/bindings.expected.yaml (TC-P36-2). */
+  check?: boolean;
+}
+
+export async function ceSuggestBindingsCommand(
+  dir: string | undefined,
+  opts?: CeSuggestBindingsOptions,
+): Promise<number> {
+  const o: CeSuggestBindingsOptions = opts ?? {};
+  const loaded = await loadValidProject(dir, 'suggest-bindings');
+  if (loaded === null) return 2;
+  const { projectRoot, model } = loaded;
+  const m = await loadNormalizedMatrix(projectRoot);
+  if ('error' in m) {
+    console.error(`vcs ce suggest-bindings: ${m.error}`);
+    return 2;
+  }
+  const ctx: ResolverContext = {
+    tags: model.tags,
+    equipment: model.plant ?? [],
+    registry: defaultRegistry,
+    matrix: m.matrix,
+  };
+  const suggestions = suggestBindings(m.matrix, ctx);
+
+  if (o.check === true) {
+    // --check: suggest từ đầu (không dùng bindings.yaml hiện có) rồi so với
+    // ground truth — đo chất lượng suggest, không đo bindings đã ghi.
+    const expectedRel = 'tests/bindings.expected.yaml';
+    let expectedText: string;
+    try {
+      expectedText = await readFile(join(projectRoot, expectedRel), 'utf-8');
+    } catch {
+      console.error(`vcs ce suggest-bindings --check: chưa có ${expectedRel}`);
+      return 2;
+    }
+    const expected = loadBindings(expectedText, ctx, expectedRel);
+    if (expected.bindings === undefined) {
+      for (const d of expected.diagnostics) console.error(`  ${formatDiagnostic(d)}`);
+      console.error(`vcs ce suggest-bindings --check: file ${expectedRel} không hợp lệ`);
+      return 2;
+    }
+    const applied = applyAcceptedSuggestions(emptyBindings(), suggestions);
+    const cmp = compareBindingsToExpected(applied.bindings, expected.bindings);
+    const pass = cmp.percent >= SUGGEST_MATCH_THRESHOLD;
+    if (o.json === true) {
+      console.log(
+        JSON.stringify(
+          {
+            threshold: SUGGEST_MATCH_THRESHOLD,
+            total: cmp.total,
+            matched: cmp.matched,
+            percent: cmp.percent,
+            pass,
+            mismatches: cmp.mismatches,
+          },
+          null,
+          2,
+        ),
+      );
+    } else {
+      console.log(
+        `suggest-bindings --check: khớp expected ${String(cmp.matched)}/${String(cmp.total)} (${(cmp.percent * 100).toFixed(1)}%, ngưỡng ${(SUGGEST_MATCH_THRESHOLD * 100).toFixed(0)}%) — ${pass ? 'ĐẠT' : 'CHƯA ĐẠT'}`,
+      );
+      for (const mm of cmp.mismatches) console.log(`  - ${mm}`);
+    }
+    return pass ? 0 : 1;
+  }
+
+  if (o.acceptConfident === true) {
+    const existing = await loadBindingsFile(projectRoot, ctx);
+    if ('error' in existing) {
+      console.error(`vcs ce suggest-bindings: ${existing.error}`);
+      return 2;
+    }
+    const applied = applyAcceptedSuggestions(
+      'bindings' in existing ? existing.bindings : emptyBindings(),
+      suggestions,
+    );
+    const rel = 'tests/bindings.yaml';
+    await mkdir(join(projectRoot, 'tests'), { recursive: true });
+    await writeFile(join(projectRoot, rel), serializeBindings(applied.bindings), 'utf8');
+    console.log(
+      `suggest-bindings: đã áp dụng ${String(applied.accepted.length)} gợi ý confident (≥ ${(ACCEPT_CONFIDENCE * 100).toFixed(0)}%) → ${rel}`,
+    );
+    return 0;
+  }
+
+  if (o.json === true) {
+    console.log(JSON.stringify(suggestions, null, 2));
+    return 0;
+  }
+  console.log(serializeSuggestions(suggestions));
+  const ceList = [...Object.values(suggestions.causes), ...Object.values(suggestions.effects)];
+  const accepted = ceList.filter((s) => isAcceptedSuggestion(s)).length;
+  const unboundCount = ceList.filter((s) => s.kind === 'unbound').length;
+  console.log(
+    `suggest-bindings: ${String(accepted)}/${String(ceList.length)} cause/effect confident · ${String(unboundCount)} chưa bind được · ${String(Object.keys(suggestions.equipment).length)} equipment có tag lệnh`,
+  );
+  return 0;
+}
+
+export interface CeGenerateOptions {
+  json?: boolean;
+}
+
+export async function ceGenerateCommand(
+  dir: string | undefined,
+  opts?: CeGenerateOptions,
+): Promise<number> {
+  const o: CeGenerateOptions = opts ?? {};
+  const loaded = await loadValidProject(dir, 'generate');
+  if (loaded === null) return 2;
+  const { projectRoot, model } = loaded;
+  const m = await loadNormalizedMatrix(projectRoot);
+  if ('error' in m) {
+    console.error(`vcs ce generate: ${m.error}`);
+    return 2;
+  }
+  const ctx: ResolverContext = {
+    tags: model.tags,
+    equipment: model.plant ?? [],
+    registry: defaultRegistry,
+    matrix: m.matrix,
+  };
+  const b = await loadBindingsFile(projectRoot, ctx);
+  if ('error' in b) {
+    console.error(`vcs ce generate: ${b.error}`);
+    return 2;
+  }
+  if ('missing' in b) {
+    console.error(
+      'vcs ce generate: chưa có tests/bindings.yaml — chạy `vcs ce suggest-bindings --accept-confident` hoặc viết tay',
+    );
+    return 2;
+  }
+  const sourceRef = `tests/ce-matrix.normalized.yaml#${createHash('sha256').update(m.text, 'utf8').digest('hex')}`;
+  const result = generateCeTests(m.matrix, b.bindings, {
+    matrixName: 'ce',
+    sourceRef,
+    tags: model.tags,
+    equipment: model.plant ?? [],
+    registry: defaultRegistry,
+    bindings: b.bindings,
+  });
+  const outDir = join(projectRoot, 'tests', 'generated');
+  await mkdir(outDir, { recursive: true });
+  await writeFile(join(outDir, 'ce.test.yaml'), result.yaml, 'utf8');
+  const written = ['tests/generated/ce.test.yaml'];
+  if (result.unbound.length > 0) {
+    await writeFile(join(outDir, 'ce.unbound.yaml'), result.unboundYaml, 'utf8');
+    written.push('tests/generated/ce.unbound.yaml');
+  }
+  if (o.json === true) {
+    console.log(
+      JSON.stringify(
+        { tests: result.testFile.tests.length, unbound: result.unbound.length, files: written, hash: result.hash },
+        null,
+        2,
+      ),
+    );
+  } else {
+    console.log(
+      `ce generate: ${String(result.testFile.tests.length)} test · ${String(result.unbound.length)} unbound → ${written.join(', ')}`,
+    );
+  }
+  // B41: exit 0 ngay cả khi có UNBOUND.
+  return 0;
+}
+
 // --- `vcs ce status` (B17: chỉ tóm tắt ma trận) ---
 
 export interface CeStatusOptions {
   json?: boolean;
+  /** Đọc results.json để in PASS/FAIL từng cell (B37). */
+  results?: string;
+}
+
+export interface CeCellStatus {
+  cause: string;
+  effect: string;
+  action: string;
+  delayMs?: number;
+  bound: boolean;
+  /** Trạng thái test của cell (chỉ khi có --results). */
+  status?: string;
+  tests: string[];
+}
+
+/** BOUND/UNBOUND từng cell (B37) — cell thuộc hàng UNBOUND cũng UNBOUND. */
+async function cellBoundInfo(
+  projectRoot: string,
+  model: Awaited<ReturnType<typeof loadProject>>,
+  matrix: CeMatrix,
+  resultsPath: string | undefined,
+): Promise<{ cells: CeCellStatus[]; noBindings: boolean } | { error: string }> {
+  const ctx: ResolverContext = {
+    tags: model.tags,
+    equipment: model.plant ?? [],
+    registry: defaultRegistry,
+    matrix,
+  };
+  let unbound: GeneratedUnbound[] = [];
+  let noBindings = false;
+  const b = await loadBindingsFile(projectRoot, ctx);
+  if ('error' in b) return { error: b.error };
+  if ('missing' in b) {
+    noBindings = true;
+    unbound = matrix.cells.map((c) => ({
+      cause: c.cause,
+      effect: c.effect,
+      reason: 'chưa có tests/bindings.yaml',
+    }));
+  } else {
+    unbound = generateCeTests(matrix, b.bindings, {
+      matrixName: 'ce',
+      sourceRef: 'tests/ce-matrix.normalized.yaml',
+      tags: model.tags,
+      equipment: model.plant ?? [],
+      registry: defaultRegistry,
+      bindings: b.bindings,
+    }).unbound;
+  }
+  const isUnbound = (cause: string, effect: string): boolean =>
+    unbound.some((u) => u.cause === cause && (u.effect === undefined || u.effect === effect));
+  let resultByCell: Map<string, { status: string; tests: string[] }> | undefined;
+  if (resultsPath !== undefined) {
+    let data: unknown;
+    try {
+      data = JSON.parse(await readFile(resultsPath, 'utf-8')) as unknown;
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return { error: `không đọc được results ${resultsPath}: ${detail}` };
+    }
+    const rec = data as Record<string, unknown>;
+    if (!Array.isArray(rec['tests'])) {
+      return { error: `file results ${resultsPath} không có tests[]` };
+    }
+    const resultMatrix = buildCeResultMatrix(matrix, unbound, rec['tests'] as TestResult[]);
+    resultByCell = new Map(
+      resultMatrix.cells.map((c) => [`${c.cause}|${c.effect}`, { status: c.status, tests: c.tests }]),
+    );
+  }
+  const cells: CeCellStatus[] = [...matrix.cells]
+    .sort((a, b2) =>
+      a.cause !== b2.cause ? (a.cause < b2.cause ? -1 : 1) : a.effect < b2.effect ? -1 : a.effect > b2.effect ? 1 : 0,
+    )
+    .map((cell) => {
+      const hit = resultByCell?.get(`${cell.cause}|${cell.effect}`);
+      const out: CeCellStatus = {
+        cause: cell.cause,
+        effect: cell.effect,
+        action: cell.action,
+        ...(cell.delayMs !== undefined ? { delayMs: cell.delayMs } : {}),
+        bound: !isUnbound(cell.cause, cell.effect),
+        tests: hit?.tests ?? [],
+      };
+      if (hit !== undefined) out.status = hit.status;
+      return out;
+    });
+  return { cells, noBindings };
 }
 
 export async function ceStatusCommand(dir: string | undefined, opts?: CeStatusOptions): Promise<number> {
@@ -398,6 +741,13 @@ export async function ceStatusCommand(dir: string | undefined, opts?: CeStatusOp
   const orphans = validateCeMatrix(matrix).diagnostics;
   const orphanCauses = orphans.filter((d) => d.code === 'CE-W001').length;
   const orphanEffects = orphans.filter((d) => d.code === 'CE-W003').length;
+  // B37: BOUND/UNBOUND từng cell (+ PASS/FAIL với --results).
+  const cellInfo = await cellBoundInfo(projectRoot, model, matrix, o.results);
+  if ('error' in cellInfo) {
+    console.error(`vcs ce status: ${cellInfo.error}`);
+    return 2;
+  }
+  const boundCount = cellInfo.cells.filter((c) => c.bound).length;
   if (o.json === true) {
     console.log(
       JSON.stringify(
@@ -410,6 +760,10 @@ export async function ceStatusCommand(dir: string | undefined, opts?: CeStatusOp
           cells: matrix.cells.length,
           orphanCauses,
           orphanEffects,
+          bound: boundCount,
+          unbound: matrix.cells.length - boundCount,
+          noBindings: cellInfo.noBindings,
+          cellStatus: cellInfo.cells,
         },
         null,
         2,
@@ -425,6 +779,14 @@ export async function ceStatusCommand(dir: string | undefined, opts?: CeStatusOp
   }
   for (const e of matrix.effects) {
     console.log(`  ${e.id} ${e.verb} ${e.equipmentId ?? '—'} — ${e.description}`);
+  }
+  console.log(
+    `  Cells: ${String(boundCount)} BOUND · ${String(matrix.cells.length - boundCount)} UNBOUND${cellInfo.noBindings ? ' (chưa có tests/bindings.yaml)' : ''}`,
+  );
+  for (const c of cellInfo.cells) {
+    console.log(
+      `  ${c.cause} → ${c.effect} (${c.action}): ${c.bound ? 'BOUND' : 'UNBOUND'}${c.status !== undefined ? ` · ${c.status}` : ''}${c.tests.length > 0 ? ` (${c.tests.join(', ')})` : ''}`,
+    );
   }
   return 0;
 }
