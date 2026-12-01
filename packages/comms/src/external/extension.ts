@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { parse as parseYaml } from 'yaml';
 import type { SimulationExtension } from '@vcs/kernel';
+import { toPosixPath } from '../posix-path.js';
 import { ModbusAdapter, modbusAdapterConfigSchema, parseTcpEndpoint } from '../modbus/adapter.js';
 import { ModbusTcpClient } from '../modbus/client.js';
 import { defaultModbusServerConfig, modbusMapOverrideSchema, type ModbusMapOverride } from '../modbus/config.js';
@@ -60,7 +61,14 @@ export function modbusAdapterExtension(opts: ModbusAdapterExtensionOptions = {})
               `COM-E001: adapter '${def.id}' khai mapping '${cfg.mapping}' nhưng extension không có projectDir`,
             );
           }
-          const path = resolve(opts.projectDir, cfg.mapping);
+          // Đường dẫn project-relative luôn dùng `/` (AGENTS.md §12): `resolve`
+          // của `node:path` trả `\\` trên Windows → `readFile` tiêm trong test
+          // (so literal `/proj/...`) trượt, factory ném COM-E001, controller bị
+          // bỏ (SIM-E001, OQ-025) — lỗi chỉ-Windows PR #75. Chuẩn hóa KẾT QUẢ
+          // resolve (không dùng `node:path/posix`: `posix.resolve` coi
+          // `C:/...` là tương đối nên sai với projectDir có ổ đĩa Windows).
+          // Node fs chấp nhận `/` trên Windows nên đọc file thật vẫn đúng.
+          const path = toPosixPath(resolve(opts.projectDir, cfg.mapping));
           let text: string;
           try {
             text = await read(path);

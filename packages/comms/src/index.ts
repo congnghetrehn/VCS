@@ -13,5 +13,6 @@ export * from './modbus/server.js';
 export * from './modbus/client.js';
 export * from './modbus/adapter.js';
 export * from './modbus/fake-plc-modbus.js';
+export * from './posix-path.js';
 export * from './external/adapter.js';
 export * from './external/extension.js';
