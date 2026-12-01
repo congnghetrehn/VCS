@@ -7,12 +7,12 @@
 - `TestHost` định tuyến ghi: I/Q → TagDB (`checkWrite('test')`); M/DB → `ControllerIntrospection.write` (xem AMENDMENTS §D).
 - *Hay sai:* quan sát trước khi PLC scan xong; thời gian wall lẫn vào `hash`; sửa file `tests/generated/**` bằng tay.
 
-## P3.1 — expr (M3 §5)
+## P3.1 — expr (M3 §5) — tách thành `@vcs/expr` ở P4.1 (AMENDMENTS B6; xem `packages/expr/src/`)
 
 - Ngôn ngữ biểu thức **thuần**, resolver tiêm vào; compile → closure, tag resolve thành chỉ số lúc compile; không `eval`, không truy cập global.
 - Lỗi có vị trí chính xác + gợi ý gần nhất (`TS-E001`, Levenshtein ≤ 3).
-- Định tuyến ref (B1/E1, xem `src/expr/resolver.ts`): `fast` = area I/Q (TagDB), `slow` = area M/DB (`ControllerIntrospection`, đọc 1 lần/bước/tag, cache theo bước — `TestHost` ở P3.3), `plant` = `@EQ.obs` (observable của plant, eng, tức thời).
-- `"..."` (nháy kép) = tên tag dạng quoted; `'...'` (nháy đơn) = string literal. `"X"` không trùng tên tag đã biết → string literal (quyết định tier B, P3.1 — xem `src/expr/compile.ts`).
+- Định tuyến ref (B1/E1, xem `packages/expr/src/resolver.ts`): `fast` = area I/Q (TagDB), `slow` = area M/DB (`ControllerIntrospection`, đọc 1 lần/bước/tag, cache theo bước — `TestHost` ở P3.3), `plant` = `@EQ.obs` (observable của plant, eng, tức thời).
+- `"..."` (nháy kép) = tên tag dạng quoted; `'...'` (nháy đơn) = string literal. `"X"` không trùng tên tag đã biết → string literal (quyết định tier B, P3.1 — xem `packages/expr/src/compile.ts`).
 - `eng(tag)`: đổi raw → eng theo `TagDef.signal.scaling`; tag không có scaling → identity. Chia cho 0 → 0 (như SCL, M1 §7.2).
 - History (`prev`/`rose`/`fell`/`changed`/`since`): mỗi lời gọi cấp 1 history slot; `evaluate()` thuần (ghi pending), `commit(nowMs)` cuối bước mới cập nhật `prev`/`changedAtMs`; `reset()` xóa history. `since(x)` so sánh giá trị hiện tại với prev ngay lúc evaluate (đổi trong bước → 0), vì `commit()` chạy sau `evaluate()`.
 - `printExpr` dạng chuẩn tối thiểu ngoặc: `not` có prec 2.5 (giữa `and`=2 và `cmp`=3) vì văn phạm `not` liên kết lỏng hơn so sánh — `a == not b` bắt buộc in `a == (not b)`, còn `not a == b` in gọn là `not (a == b)`.
@@ -50,7 +50,7 @@
 - `TestPacer` (`src/exec/pace.ts`): bọc kernel `Pacer`; `max` → Infinity;
   `realtime(timeScale)` bám wall; đồng hồ `now` do caller tiêm (file này
   không chạm wall clock — runner P3.4 tiêm).
-- `testkit.ts` (CHỈ cho test, không export từ index — như expr/fixtures):
+- `testkit.ts` (CHỈ cho test, không export từ index — như `@vcs/expr/test-fixtures`):
   fake controller cài đặt đúng phương trình FB_Motor.scl + OB1.scl, lưới
   scan như SoftPlc (scanTime = lastScan + scanPeriodMs); plant dùng model
   thật `motor_dol`. Giới hạn fake: không IR; `write()` chỉ hỗ trợ ref
