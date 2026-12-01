@@ -5,7 +5,7 @@
 
 import type { TagValue } from '@vcs/schemas';
 import { TagError } from './errors.js';
-import type { TagDB, TagHandle } from './tags.js';
+import type { Quality, TagDB, TagHandle } from './tags.js';
 
 export interface IoPort {
   readonly inputNames: readonly string[];
@@ -14,8 +14,15 @@ export interface IoPort {
   readonly outputHandles: readonly TagHandle[];
   /** Đọc input vào `target` (không cấp phát); `target` ngắn hơn số input → `RangeError`. */
   readInputsInto(target: TagValue[]): void;
+  /** Đọc output hiện tại vào `target` (không cấp phát); dùng để khởi tạo
+   * bộ đệm ghi của adapter ngoài (M4 §9 — ghi lại toàn bộ, không đè giá trị
+   * chưa chạm tới bằng mặc định). */
+  readOutputsInto(target: TagValue[]): void;
   /** Ghi output từ `src` bằng source `'plc'`; `src` ngắn hơn số output → `RangeError`. */
   writeOutputsFrom(src: ArrayLike<TagValue>): void;
+  /** Đặt quality của một output (M4 §9 — adapter báo quality giá trị PLC
+   * đưa về: good/uncertain/bad); handle lạ → `TagError`. */
+  setQuality(h: TagHandle, q: Quality): void;
 }
 
 export interface IoBus {
@@ -59,6 +66,17 @@ class TagDbIoPort implements IoPort {
     }
   }
 
+  readOutputsInto(target: TagValue[]): void {
+    if (target.length < this.outputHandles.length) {
+      throw new RangeError(
+        `readOutputsInto: target.length ${String(target.length)} < số output ${String(this.outputHandles.length)}`,
+      );
+    }
+    for (let i = 0; i < this.outputHandles.length; i++) {
+      target[i] = this.#tags.get(this.outputHandles[i] as TagHandle);
+    }
+  }
+
   writeOutputsFrom(src: ArrayLike<TagValue>): void {
     if (src.length < this.outputHandles.length) {
       throw new RangeError(
@@ -68,6 +86,10 @@ class TagDbIoPort implements IoPort {
     for (let i = 0; i < this.outputHandles.length; i++) {
       this.#tags.set(this.outputHandles[i] as TagHandle, src[i] as TagValue, 'plc');
     }
+  }
+
+  setQuality(h: TagHandle, q: Quality): void {
+    this.#tags.setQuality(h, q);
   }
 }
 
