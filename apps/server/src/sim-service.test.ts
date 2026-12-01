@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { ExternalAdapterBase } from '@vcs/comms';
 import { createSimulation, type SimulationBundle, type SimulationExtension } from '@vcs/kernel';
 import { demoExtension } from '@vcs/kernel/demo';
 import { plantExtension } from '@vcs/plant';
@@ -388,6 +389,50 @@ async function makeExternalBundle(): Promise<SimulationBundle> {
   });
 }
 
+/** Adapter ngoài thật (ExternalAdapterBase) cho test nối sink diagnostic (P4.3). */
+class SinkTestAdapter extends ExternalAdapterBase {
+  /** Phát một diagnostic qua sink để test kiểm tra service đã nối. */
+  emitTestDiag(): void {
+    this.emitWarning('COM-W011', 'test sink');
+  }
+  protected async connectTransport(): Promise<void> {}
+  protected async disconnectTransport(): Promise<void> {}
+  protected async pollOnce(): Promise<void> {}
+  protected async flushOnce(): Promise<void> {}
+}
+
+const sinkAdapterExt: SimulationExtension = {
+  id: 'test-sink-adapter',
+  apply(ctx) {
+    ctx.registerController(
+      'external:modbus',
+      (def) =>
+        new SinkTestAdapter(def.id, {
+          pollMs: 50,
+          writeMs: 20,
+          mappedInputs: new Set(),
+          mappedOutputs: new Set(),
+        }),
+    );
+  },
+};
+
+/** Bundle hello-tags + 1 adapter ngoài thật PLC2 (modbus stub). */
+async function makeSinkAdapterBundle(): Promise<SimulationBundle> {
+  const model = await loadProject(nodeFS(DIR));
+  model.config.controllers.push({
+    id: 'PLC2',
+    mode: 'external',
+    adapter: 'modbus',
+    endpoint: 'tcp://127.0.0.1:1502',
+    config: {},
+  });
+  return createSimulation(model, {
+    extensions: [demoExtension, sinkAdapterExt],
+    errorPolicy: 'isolate',
+  });
+}
+
 /** Controller introspectable stub thay demo (M/DB sống trong map) — cho test snapshot M/DB live. */
 const introspectableStubExt: SimulationExtension = {
   id: 'test-introspectable',
@@ -469,6 +514,58 @@ describe('SimulationService — locked khi có controller ngoài (M4 §9, B3, OQ
       expect(diagnostics).toHaveLength(0);
     } finally {
       service.stop();
+    }
+  });
+
+  it('reset() với controller ngoài → COM-W021; không có → không phát (P4.3)', async () => {
+    const bundle = await makeExternalBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    try {
+      service.reset();
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W021']);
+      expect(diagnostics[0]?.severity).toBe('warning');
+    } finally {
+      service.stop();
+    }
+    const bundle2 = await makeBundle();
+    const diagnostics2: Diagnostic[] = [];
+    const service2 = new SimulationService(bundle2, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics2.push(d);
+      },
+    });
+    try {
+      service2.reset();
+      expect(diagnostics2).toHaveLength(0);
+    } finally {
+      service2.stop();
+    }
+  });
+
+  it('diagnostic từ adapter ngoài (ExternalAdapterBase) tới được onDiagnostic — sink đã nối (P4.3)', async () => {
+    const bundle = await makeSinkAdapterBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    const adapter = bundle.controllers.find((c) => c.id === 'PLC2') as SinkTestAdapter | undefined;
+    expect(adapter).toBeInstanceOf(ExternalAdapterBase);
+    try {
+      adapter?.emitTestDiag();
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W011']);
+    } finally {
+      service.stop();
+      await adapter?.stop();
     }
   });
 });

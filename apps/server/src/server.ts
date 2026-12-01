@@ -12,6 +12,7 @@ import websocket from '@fastify/websocket';
 import fastifyStatic from '@fastify/static';
 import type { VerifyClientCallbackAsync } from 'ws';
 import { ProjectInvalidError, createSimulation } from '@vcs/kernel';
+import { modbusAdapterExtension } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { hasErrors } from '@vcs/schemas';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
@@ -74,8 +75,14 @@ export async function createServer(
     throw new ProjectInvalidError([...plc.diagnostics]);
   }
   const bundle = await createSimulation(model, {
-    extensions:
-      plc !== null ? [...SERVER_EXTENSIONS, plcExtension(plc.program)] : [...SERVER_EXTENSIONS],
+    // P4.3 (M4 §6.6, §9): adapter external:modbus luôn đăng ký (factory chỉ
+    // chạy khi project khai controller external modbus; projectDir để đọc
+    // file mapping khi config dùng `mapping:`).
+    extensions: [
+      ...SERVER_EXTENSIONS,
+      modbusAdapterExtension({ projectDir: dir }),
+      ...(plc !== null ? [plcExtension(plc.program)] : []),
+    ],
     errorPolicy: 'isolate',
   });
   const config = resolveServerConfig(opts?.config);

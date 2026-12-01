@@ -24,6 +24,7 @@ import {
   type TagValue,
 } from '@vcs/schemas';
 import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
+import { ExternalAdapterBase } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
 import { startPlcControllers } from './plc.js';
@@ -169,6 +170,16 @@ export class SimulationService {
     // M4 §9 (B3, OQ-080): có controller ngoài → timeScale khóa 1.
     // P5.1 sẽ đổi quy tắc này theo AMENDMENTS C5 (timeScale {min,max,locked}).
     this.#locked = bundle.controllers.some((c) => c.kind === 'external');
+    // P4.3 (M4 §9): adapter ngoài phát diagnostic qua sink riêng (factory
+    // không có kênh WS lúc build) — nối vào #onDiagnostic của service để
+    // COM-W010/W011/I001 (và COM-W021 khi restore) tới được WS.
+    for (const c of bundle.controllers) {
+      if (c instanceof ExternalAdapterBase) {
+        c.setDiagnosticSink((d) => {
+          this.#onDiagnostic?.(d);
+        });
+      }
+    }
     // defs: mọi tag trong catalog, thứ tự khai báo (OQ-033/034). Owner/
     // writable theo broker (§4.2): M/DB → owner 'controller-memory' của
     // broker, map về 'controller' cho SnapshotDef (schema WS chỉ có 3 owner).
@@ -623,6 +634,19 @@ export class SimulationService {
     this.#clearTimer();
     this.#pacer.pause();
     this.#bundle.sim.resetAll();
+    // M4 §9 (P4.3, COM-W021): reset mô phỏng KHÔNG đặt lại PLC ngoài —
+    // cảnh báo (adapter chỉ vô hiệu cache Q, PLC vẫn giữ trạng thái).
+    if (this.#locked) {
+      this.#onDiagnostic?.(
+        diag(
+          'COM-W021',
+          'warning',
+          'Reset mô phỏng không đặt lại PLC ngoài — PLC vẫn giữ trạng thái, cache Q của adapter đã vô hiệu (M4 §9)',
+          undefined,
+          COM_CATALOG.get('COM-W021')?.hint,
+        ),
+      );
+    }
     // P2.4: resetAll() flush thay đổi restore vào luồng băm — đặt hasher
     // lại SAU resetAll để hash sau reset khớp hash CLI chạy mới từ T=0.
     this.#hasher.reset();

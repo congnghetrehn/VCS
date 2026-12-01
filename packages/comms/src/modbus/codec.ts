@@ -52,8 +52,11 @@ function err(fc: number, code: ModbusExceptionCode, reason: string): DecodeReque
 }
 
 /**
- * Giải mã PDU yêu cầu. PDU rỗng → exception 3 với fc = 0 (server coi fc 0
- * là lỗi khung và đóng kết nối — không có FC để trả exception).
+ * Giải mã PDU yêu cầu. PDU rỗng → exception 3 với fc = 0.
+ * Hai lớp tách biệt (P4.3, sửa comment lệch ở gate P4.2 — code giữ nguyên):
+ * gọi trực tiếp `RequestHandler.handle()` với PDU rỗng trả khung exception
+ * [0x80, 3] (có fc 0 để trả exception); qua TCP đường này không tới được —
+ * `FrameParser` fatal khi MBAP length < 2 và server đóng kết nối.
  */
 export function decodeRequest(pdu: Uint8Array): DecodeRequestResult {
   if (pdu.length === 0) {

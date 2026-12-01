@@ -78,6 +78,22 @@ describe('tableForTag / matchGlob', () => {
     expect(tableForTag(tag('A', 'Int', 'I', 'PLC1', { kind: null, owner: 'controller' }))).toBeNull();
   });
 
+  it("P4.3 (OQ-412 điểm 13): Bool I/Q kind null (tag tự do) → coil, KHÔNG phải discrete — theo bảng §6.3 (area I/Q không ghi đè; kind null = free)", () => {
+    expect(tableForTag(tag('Free_I', 'Bool', 'I', 'PLC1', { kind: null, owner: 'free' }))).toBe('coil');
+    expect(tableForTag(tag('Free_Q', 'Bool', 'Q', 'PLC1', { kind: null, owner: 'free' }))).toBe('coil');
+    const m = mustBuild(
+      [
+        tag('Free_I', 'Bool', 'I', 'PLC1', { kind: null, owner: 'free' }),
+        tag('Free_Q', 'Bool', 'Q', 'PLC1', { kind: null, owner: 'free' }),
+      ],
+      cfg(),
+    );
+    expect(m.entries.map((e) => [e.table, e.address, e.tag])).toEqual([
+      ['coil', 0, 'Free_I'],
+      ['coil', 1, 'Free_Q'],
+    ]);
+  });
+
   it("matchGlob: '*' khớp mọi tên; 'PT_*' chỉ khớp tiền tố; '?' = 1 ký tự", () => {
     expect(matchGlob('*', 'PT_101')).toBe(true);
     expect(matchGlob('PT_*', 'PT_101')).toBe(true);

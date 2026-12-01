@@ -19,7 +19,7 @@
 
 import { createSimulation, type SimulationBundle, type SimulationExtension } from '@vcs/kernel';
 import type { ControllerAdapter, ControllerConfig, ControllerDiagnostics, IoBus, IoPort, SimComponent, TagDB } from '@vcs/kernel';
-import { createTagCatalog, type TagDef, type TagValue } from '@vcs/schemas';
+import { createTagCatalog, type ControllerDef, type TagDef, type TagValue } from '@vcs/schemas';
 import { plantExtension } from '@vcs/plant';
 import type { ExprType } from '@vcs/expr';
 import { createHostResolver, OrchestratorTestHost, type TestHost } from './host.js';
@@ -323,6 +323,10 @@ export async function makeMotorInterlockSim(opts?: {
   seed?: number;
   /** Tag thêm vào project (vd tag M/DB để test đọc chậm). */
   extraTags?: TagDef[];
+  /** Controller thêm (vd controller ngoài stub cho test TS-E040). */
+  extraControllers?: ControllerDef[];
+  /** Extension thêm (đăng ký factory cho extraControllers). */
+  extraExtensions?: SimulationExtension[];
 }): Promise<MotorInterlockSim> {
   const stepMs = opts?.stepMs ?? 10;
   const scanPeriodMs = opts?.scanPeriodMs ?? 10;
@@ -344,6 +348,7 @@ export async function makeMotorInterlockSim(opts?: {
         },
         controllers: [
           { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: { scanPeriodMs } },
+          ...(opts?.extraControllers ?? []),
         ],
       },
       tags,
@@ -358,7 +363,7 @@ export async function makeMotorInterlockSim(opts?: {
         },
       ],
     },
-    { extensions: [plantExtension(), fakeMotorExtension()] },
+    { extensions: [plantExtension(), fakeMotorExtension(), ...(opts?.extraExtensions ?? [])] },
   );
   const found = bundle.controllers.find((c) => c.id === 'PLC1');
   if (found === undefined) {

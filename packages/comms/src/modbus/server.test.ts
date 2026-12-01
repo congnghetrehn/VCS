@@ -27,7 +27,7 @@ import { decodeResponse, encodeFrame, encodeRequest, FrameParser } from './codec
 import { defaultModbusServerConfig, type ModbusServerConfig } from './config.js';
 import { buildModbusMapping, mappingAssignments } from './mapping.js';
 import type { ModbusLock } from './lock.js';
-import { ModbusTcpServer } from './server.js';
+import { ModbusRequestHandler, ModbusTcpServer } from './server.js';
 
 /** Controller stub introspectable: M/DB sống trong map (như broker.test.ts). */
 class StubController implements ControllerAdapter, ControllerIntrospection {
@@ -703,5 +703,34 @@ describe('ModbusTcpServer — khung / kết nối', () => {
         }),
     ).toThrow(/không khớp cấu hình server 'other-server'/);
     broker.stop();
+  });
+});
+
+describe('ModbusRequestHandler.handle — PDU rỗng gọi trực tiếp (P4.3)', () => {
+  it('PDU rỗng + unitId đúng → khung exception [0x80, 3] (không phải null; qua TCP đường này không tới được)', () => {
+    const { broker } = makeBroker();
+    try {
+      const built = buildModbusMapping(broker.list(), baseConfig());
+      if (!built.ok) throw new Error('fixture mapping lỗi');
+      const handler = new ModbusRequestHandler({ broker, mapping: built.mapping, config: baseConfig() });
+      const frame = handler.handle(7, 1, new Uint8Array(0));
+      expect(frame).not.toBeNull();
+      expect([...(frame as Uint8Array).slice(7)]).toEqual([0x80, 3]);
+      expect(handler.getStats().exceptions).toBe(1);
+    } finally {
+      broker.stop();
+    }
+  });
+
+  it('PDU rỗng + unitId lạ → null (không có FC để trả exception)', () => {
+    const { broker } = makeBroker();
+    try {
+      const built = buildModbusMapping(broker.list(), baseConfig());
+      if (!built.ok) throw new Error('fixture mapping lỗi');
+      const handler = new ModbusRequestHandler({ broker, mapping: built.mapping, config: baseConfig() });
+      expect(handler.handle(7, 99, new Uint8Array(0))).toBeNull();
+    } finally {
+      broker.stop();
+    }
   });
 });

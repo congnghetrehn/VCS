@@ -169,7 +169,7 @@ describe('decodeRequest — FC lạ / PDU rỗng', () => {
     }
   });
 
-  it('PDU rỗng → fc 0, exception 3 (server đóng kết nối)', () => {
+  it('PDU rỗng → fc 0, exception 3 (hai lớp: xem chú thích decodeRequest)', () => {
     expect(decodeRequest(new Uint8Array(0))).toEqual({
       ok: false,
       fc: 0,

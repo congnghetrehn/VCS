@@ -9,6 +9,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { TraceHasher, createSimulation, isIntrospectable } from '@vcs/kernel';
 import type { TagChange } from '@vcs/kernel';
+import { ExternalAdapterBase, modbusAdapterExtension } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors, parseDuration, type TagValue } from '@vcs/schemas';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
@@ -54,10 +55,23 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
     return 2;
   }
   const bundle = await createSimulation(model, {
-    extensions:
-      plc !== null ? [...CLI_EXTENSIONS, plcExtension(plc.program)] : [...CLI_EXTENSIONS],
+    // P4.3 (M4 §6.6, §9): như server — adapter external:modbus luôn đăng ký.
+    extensions: [
+      ...CLI_EXTENSIONS,
+      modbusAdapterExtension({ projectDir: dir }),
+      ...(plc !== null ? [plcExtension(plc.program)] : []),
+    ],
   });
   for (const d of bundle.diagnostics) console.log(formatDiagnostic(d));
+  // P4.3 (M4 §9): adapter ngoài phát diagnostic qua sink riêng (factory
+  // không có kênh console lúc build) — nối vào console sau createSimulation.
+  for (const c of bundle.controllers) {
+    if (c instanceof ExternalAdapterBase) {
+      c.setDiagnosticSink((d) => {
+        console.log(formatDiagnostic(d));
+      });
+    }
+  }
   // P1.7: PLC nạp ở STOP — start trước khi chạy (no-op nếu không có PLC).
   startPlcControllers(bundle);
   const hasher = new TraceHasher(bundle.sim.tags);
@@ -76,6 +90,11 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
     bundle.sim.runSteps(parsed.steps);
   } else {
     bundle.sim.runUntil(parsed.until as number);
+  }
+  // P4.3: adapter ngoài tự start vòng nền (timer thật) ở bước đầu — dừng
+  // sau khi chạy xong để CLI thoát (không thì setInterval giữ event loop).
+  for (const c of bundle.controllers) {
+    if (c instanceof ExternalAdapterBase) await c.stop();
   }
   const hash = hasher.hash();
   if (parsed.csv !== undefined) {
