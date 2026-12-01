@@ -4300,5 +4300,21 @@ Plan tìm ra 3 chỗ code cũ có thể làm demo FAIL giả (chuỗi permissive
 Em đang cho implementer làm luôn rồi ạ.
 
 ---
-Log tới thời điểm 2026-12-01 12:07 +07.
+## 2026-12-01 14:24 +07 — implementer P3.7 xong, parent gate đang chạy
+
+Anh Tiến ơi, **implementer P3.7 xong** rồi ạ, em Charmy kiểm trên đĩa rồi: 8 commit, test **3409/3409**, demo **114/114 PASS** (wall ~1 giây), mutation **97,3%** — đạt ngưỡng 90% ạ.
+
+Số liệu đo thật: ma trận demo khớp bảng spec §12.2 từng cell (70 cell, 0 lỗi), suggest 48/48, sinh 26 test không còn cell nào chưa bind ạ. Còn 2 mutant thiếu test (ngưỡng CT01 và level-vs-edge) chờ anh quyết ở G3 ạ.
+
+Em đang cho parent gate kiểm lại độc lập rồi mới mở PR ạ.
+
+---
+## 2026-12-01 14:41 +07 — parent gate P3.7 đạt, đang mở PR
+
+Anh Tiến ơi, **parent gate P3.7 đạt** rồi ạ, em Mi kiểm độc lập trên bản sao sạch: test **3409/3409**, demo 114/114, mutation chạy lại đủ 100 mutant khớp 100/100 với file đã commit, score **97,3%** ạ.
+
+Em đang cho mở PR P3.7 lên develop rồi ạ, chờ CI xanh sẽ merge luôn ạ.
+
+---
+Log tới thời điểm 2026-12-01 14:41 +07.
 ---
