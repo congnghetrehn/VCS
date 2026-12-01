@@ -155,6 +155,8 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
 
 /** Danh mục mã COM (M4 §15 — P4.1 đăng ký W020/W030 dùng ở broker/service;
  * P4.2 đăng ký E001/E002/E011/E012/W002 dùng ở codec/mapping/server/CLI;
+ * P4.3 đăng ký W010/W011/I001 dùng ở adapter/client và W021 (mã mới, ngoài
+ * bảng §15 — cảnh báo reset/restore không chạm PLC ngoài, xem OQ-413);
  * các mã COM khác đăng ký ở phase dùng tới). */
 export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'COM-E001': {
@@ -182,15 +184,35 @@ export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Modbus server bind ngoài localhost',
     hint: 'Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2).',
   },
+  'COM-W010': {
+    severity: 'warning',
+    title: 'Tag không có mapping Modbus',
+    hint: 'Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality \'bad\'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6).',
+  },
+  'COM-W011': {
+    severity: 'warning',
+    title: 'Giá trị Modbus không tương thích kiểu tag',
+    hint: 'Giá trị đọc từ PLC không giải mã được theo kiểu tag (vd số ngoài miền Int) — kiểm tra kiểu node/tag và byteOrder. Tag giữ giá trị cũ, quality \'bad\' (M4 §6.6).',
+  },
   'COM-W020': {
     severity: 'warning',
     title: 'Có controller ngoài — timeScale bị khóa 1×',
     hint: 'Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9.',
   },
+  'COM-W021': {
+    severity: 'warning',
+    title: 'Reset/khôi phục không đặt lại PLC ngoài',
+    hint: 'Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413.',
+  },
   'COM-W030': {
     severity: 'warning',
     title: 'Ghi xếp hàng thất bại lúc thực thi',
     hint: 'Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller.',
+  },
+  'COM-I001': {
+    severity: 'info',
+    title: 'Client kết nối/ngắt khỏi PLC',
+    hint: 'Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6).',
   },
 });
 
@@ -484,8 +506,8 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
  * E021/W010); P3.3 đăng ký 6 mã do executor/host phát ra (E010/E011/F001/R001/
  * R002/W030); P3.4 đăng ký 2 mã: TS-W020 (runner phát khi requirement lạ) và
  * TS-E030 (runner NHẬN để hạ generated test xuống UNBOUND theo §6.2 — bộ
- * phát là resolver bindings ở P3.6, chưa có ở M3 này); các phase sau đăng ký
- * thêm (E040).
+ * phát là resolver bindings ở P3.6, chưa có ở M3 này); P4.3 đăng ký TS-E040
+ * (executor phát khi test dùng baseline/checkpoint với controller ngoài).
  * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
  * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
@@ -558,6 +580,11 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Binding bắt buộc bị thiếu',
     hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
+  },
+  'TS-E040': {
+    severity: 'error',
+    title: 'Baseline/checkpoint không dùng được với controller ngoài',
+    hint: 'Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin).',
   },
   'TS-W010': {
     severity: 'warning',
