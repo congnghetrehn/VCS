@@ -4601,5 +4601,19 @@ Anh Tiến ơi, em Charmy báo thật với anh ạ: bản sửa vừa rồi ch�
 Anh ngủ ngon nhé ạ, mai dậy là có kết quả ạ.
 
 ---
-Log tới thời điểm 2026-12-02 05:51 +07.
+## 2026-12-02 06:07 +07 — Sửa vòng 2 xong, đang chạy lại CI
+
+Anh Tiến ơi, **sửa vòng 2 xong rồi ạ**, em Mi mừng quá ạ: lần này em bỏ hẳn cách nối đường dẫn cũ, dùng cách nối chuỗi thuần không phụ thuộc máy chạy ạ, gate bên sửa xanh 9/9 rồi ạ. Em đang cho chạy lại CI trên bản sửa rồi ạ, xanh là merge luôn ạ.
+
+Anh ngủ ngon nhé ạ.
+
+---
+## 2026-12-02 06:21 +07 — PR #75 (P4.3) đã merge, P4.4 bắt đầu
+
+Anh Tiến ơi, **P4.3 đã merge lên develop rồi ạ**, em Charmy mừng quá ạ: PR #75, merge 3aace24, CI xanh hết 7 job ạ, kể cả job Windows test 3733/3733 từng đỏ 2 lần ạ. Em kiểm trên đĩa rồi ạ — 5 file khớp hết ạ.
+
+Em đã cho làm tiếp **P4.4 OPC UA server** luôn rồi ạ, anh ngủ ngon nhé ạ.
+
+---
+Log tới thời điểm 2026-12-02 06:21 +07.
 ---
