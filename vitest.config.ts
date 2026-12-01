@@ -31,6 +31,8 @@ export default defineConfig({
         'packages/plant/src/**': { lines: 85 },
         // P2.5, §29: package importers mới, bằng kernel/schemas.
         'packages/importers/src/**': { lines: 85 },
+        // P4.2, §13.1: package comms mới, bằng kernel/schemas.
+        'packages/comms/src/**': { lines: 85 },
       },
     },
   },

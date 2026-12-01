@@ -153,8 +153,35 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
-/** Danh mục mã COM (M4 §15 — P4.1 chỉ đăng ký W020/W030 dùng ở broker/service; các mã COM khác đăng ký ở phase dùng tới). */
+/** Danh mục mã COM (M4 §15 — P4.1 đăng ký W020/W030 dùng ở broker/service;
+ * P4.2 đăng ký E001/E002/E011/E012/W002 dùng ở codec/mapping/server/CLI;
+ * các mã COM khác đăng ký ở phase dùng tới). */
 export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'COM-E001': {
+    severity: 'error',
+    title: 'Cấu hình/mapping/file khóa Modbus không hợp lệ',
+    hint: 'Kiểm tra comms.yaml (id/controller/port/map:), file khóa comms/modbus-<id>.lock.yaml, hoặc tag tham chiếu trong map: có tồn tại và đúng kiểu bảng không. Xem M4 §5.2, §6.3.',
+  },
+  'COM-E002': {
+    severity: 'error',
+    title: 'Không mở được cổng Modbus TCP',
+    hint: 'Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng.',
+  },
+  'COM-E011': {
+    severity: 'error',
+    title: 'Địa chỉ Modbus bị trùng/chồng',
+    hint: 'Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3.',
+  },
+  'COM-E012': {
+    severity: 'error',
+    title: 'Kiểu dữ liệu không ánh xạ được sang Modbus',
+    hint: "Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu.",
+  },
+  'COM-W002': {
+    severity: 'warning',
+    title: 'Modbus server bind ngoài localhost',
+    hint: 'Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2).',
+  },
   'COM-W020': {
     severity: 'warning',
     title: 'Có controller ngoài — timeScale bị khóa 1×',
