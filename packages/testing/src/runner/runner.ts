@@ -31,6 +31,7 @@ import type {
   RunResult,
   RunSelection,
   RunWarning,
+  TestProgress,
   TestRunnerMetaInput,
   TestRunnerOptions,
   UnboundItem,
@@ -90,12 +91,14 @@ export class TestRunner {
   readonly #metaInput: TestRunnerMetaInput;
   readonly #wallNow: () => number;
   readonly #requirements: RequirementDef[];
+  readonly #onProgress: TestRunnerOptions['onProgress'];
 
   constructor(opts: TestRunnerOptions) {
     this.#factory = opts.factory;
     this.#metaInput = opts.meta;
     this.#wallNow = opts.wallNow ?? (() => Date.now());
     this.#requirements = opts.requirements ?? [];
+    this.#onProgress = opts.onProgress;
   }
 
   async runSuiteAsync(
@@ -165,6 +168,9 @@ export class TestRunner {
       list.push(entry);
       byProgram.set(entry.program, list);
     }
+    // B67: tiến độ = số test đã chạy / số test sẽ chạy (preMade không tính).
+    const total = toRun.length;
+    let done = 0;
     for (const program of programs) {
       if (stopped) break;
       const list = byProgram.get(program);
@@ -189,6 +195,8 @@ export class TestRunner {
               seed,
             }),
           );
+          done += 1;
+          await this.#reportProgress({ done, total, lastId: test.id, lastStatus: 'NOT_RUN' });
           continue;
         }
         const wallStart = this.#wallNow();
@@ -216,6 +224,8 @@ export class TestRunner {
           });
         }
         results.push(result);
+        done += 1;
+        await this.#reportProgress({ done, total, lastId: result.id, lastStatus: result.status });
         if (selection.failFast === true && (result.status === 'FAIL' || result.status === 'ERROR')) {
           stopped = true;
         }
@@ -276,6 +286,11 @@ export class TestRunner {
       warnings,
       resultsHash: computeResultsHash(results),
     };
+  }
+
+  /** Gọi hook tiến độ (B67) — hook chỉ quan sát, không chạm kết quả. */
+  async #reportProgress(p: TestProgress): Promise<void> {
+    await this.#onProgress?.(p);
   }
 
   #matchesSelection(test: LoadedTest, selection: RunSelection): boolean {

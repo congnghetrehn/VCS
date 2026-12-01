@@ -221,6 +221,61 @@ describe('TestRunner — chạy suite', () => {
     expect(r.tests[0]?.seed).toBe(1); // testkit sim cố định seed 1 (factory test)
   });
 
+  it('onProgress (B67): gọi sau mỗi test đã chạy, đúng thứ tự, hash không đổi', async () => {
+    const p1 = loadProgram(suiteYaml('s1', [PASS_ITEM]), 'a.test.yaml');
+    const p2 = loadProgram(suiteYaml('s2', [FAIL_ITEM]), 'b.test.yaml');
+    const seen: Array<{ done: number; total: number; lastId: string; lastStatus: string }> = [];
+    const withHook = new TestRunner({
+      factory: makeFactory(),
+      meta: {
+        project: 'motor-interlock',
+        vcsVersion: '0.1.0',
+        seed: 1,
+        sim: { stepMs: 10, plcScanMs: 10, timeScale: 'max' },
+        lang: 'vi',
+      },
+      wallNow: () => FIXED_WALL,
+      onProgress: (p) => {
+        seen.push({ done: p.done, total: p.total, lastId: p.lastId, lastStatus: p.lastStatus });
+      },
+    });
+    const rHook = await withHook.runSuiteAsync([p1, p2]);
+    expect(seen).toEqual([
+      { done: 1, total: 2, lastId: 'T_start_ok', lastStatus: 'PASS' },
+      { done: 2, total: 2, lastId: 'T_no_start', lastStatus: 'FAIL' },
+    ]);
+    // TC-P38-3: hook chỉ quan sát — kết quả + hash y hệt lần chạy không hook.
+    const rPlain = await makeRunner(makeFactory()).runSuiteAsync([p1, p2]);
+    expect(rHook.resultsHash).toBe(rPlain.resultsHash);
+    expect(rHook.tests.map((t) => `${t.id}:${t.status}`)).toEqual(
+      rPlain.tests.map((t) => `${t.id}:${t.status}`),
+    );
+  });
+
+  it('onProgress (B67): fail-fast — NOT_RUN sau điểm dừng vẫn báo đủ total', async () => {
+    const p = loadProgram(suiteYaml('s', [FAIL_ITEM, PASS_ITEM]), 's.test.yaml');
+    const seen: Array<{ done: number; total: number; lastId: string; lastStatus: string }> = [];
+    const runner = new TestRunner({
+      factory: makeFactory(),
+      meta: {
+        project: 'motor-interlock',
+        vcsVersion: '0.1.0',
+        seed: 1,
+        sim: { stepMs: 10, plcScanMs: 10, timeScale: 'max' },
+        lang: 'vi',
+      },
+      wallNow: () => FIXED_WALL,
+      onProgress: (p) => {
+        seen.push({ done: p.done, total: p.total, lastId: p.lastId, lastStatus: p.lastStatus });
+      },
+    });
+    await runner.runSuiteAsync([p], { failFast: true });
+    expect(seen).toEqual([
+      { done: 1, total: 2, lastId: 'T_no_start', lastStatus: 'FAIL' },
+      { done: 2, total: 2, lastId: 'T_start_ok', lastStatus: 'NOT_RUN' },
+    ]);
+  });
+
   it('preMade (file không nạp được) đi vào tóm tắt + hash', async () => {
     const pre: TestResult = syntheticTestResult({
       id: 'load:tests/bad.test.yaml',
