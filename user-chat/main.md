@@ -4372,5 +4372,21 @@ Nhưng có **2 tiêu chí chưa đạt** ạ: vùng `notBefore` chưa tô trên 
 Em đang cho kiểm gate độc lập rồi ạ.
 
 ---
-Log tới thời điểm 2026-12-01 18:29 +07.
+## 2026-12-01 19:14 +07 — parent gate G3 đỏ ở bench, đang ghi gap
+
+Anh Tiến ơi, **parent gate G3 đỏ ở đúng một chỗ: bench closedloop** ạ, em Charmy kiểm log rồi: chạy 3 lần đều dưới ngưỡng 1000 một chút (919–962), trong khi implementer đo cùng code thì đạt 1273–1366 ạ. Lần đầu còn bị nhiễm do bên kiểm tự để sót một process chạy nền, em đã ghi rõ trong báo cáo rồi ạ.
+
+Mọi thứ khác đều xanh ạ: demo 3 lần đúng y hệt, mutation 97,3%, hiệu năng §13 đạt, và 2 tiêu chí chưa đạt (#6, #7) em kiểm độc lập thấy đúng ạ.
+
+Chỗ bench này là ngưỡng của M2, không phải tiêu chí nghiệm thu M3, nên gói nghiệm thu vẫn giữ **8/10** ạ. Em đang ghi gap này vào gói nghiệm thu cho rõ ràng rồi mới mở PR ạ, không hạ ngưỡng gì đâu ạ.
+
+---
+## 2026-12-01 19:16 +07 — ghi gap bench xong, đang mở PR G3
+
+Anh Tiến ơi, em Mi ghi gap bench vào gói nghiệm thu rồi ạ, với lại em vừa rebase nhánh G3 lên develop mới nhất để giữ cả phần đóng T-002 của anh nữa ạ.
+
+Em đang cho mở PR G3 lên develop rồi ạ, chờ CI xanh sẽ merge luôn ạ.
+
+---
+Log tới thời điểm 2026-12-01 19:16 +07.
 ---
