@@ -80,4 +80,4 @@ export {
   clientMessageSchema,
   serverMessageSchema,
 } from './protocol.js';
-export type { SimState, ClientMessage, ServerMessage } from './protocol.js';
+export type { SimState, ClientMessage, ServerMessage, TestProgressMessage } from './protocol.js';

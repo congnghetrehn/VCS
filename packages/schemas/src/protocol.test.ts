@@ -131,6 +131,39 @@ describe('serverMessageSchema', () => {
       serverMessageSchema.safeParse({ type: 'error', code: 'WS-E002', message: 'busy' }).success,
     ).toBe(true);
   });
+
+  it('test.progress (P3.8, B67) hợp lệ; trạng thái lạ → lỗi', () => {
+    expect(
+      serverMessageSchema.safeParse({
+        type: 'test.progress',
+        jobId: 'job-1',
+        done: 3,
+        total: 114,
+        lastId: 'CE-001',
+        lastStatus: 'PASS',
+      }).success,
+    ).toBe(true);
+    expect(
+      serverMessageSchema.safeParse({
+        type: 'test.progress',
+        jobId: 'job-1',
+        done: 3,
+        total: 114,
+        lastId: 'CE-001',
+        lastStatus: 'RUNNING',
+      }).success,
+    ).toBe(false);
+    expect(
+      serverMessageSchema.safeParse({
+        type: 'test.progress',
+        jobId: '',
+        done: 0,
+        total: 0,
+        lastId: '',
+        lastStatus: 'PASS',
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe('serverMessageSchema — sim.state.locked? + comms.* (P0.8, B4)', () => {
