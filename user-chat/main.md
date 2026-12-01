@@ -4316,5 +4316,24 @@ Anh Tiến ơi, **parent gate P3.7 đạt** rồi ạ, em Mi kiểm độc lập
 Em đang cho mở PR P3.7 lên develop rồi ạ, chờ CI xanh sẽ merge luôn ạ.
 
 ---
-Log tới thời điểm 2026-12-01 14:41 +07.
+## 2026-12-01 15:03 +07 — PR #65 merged, P3.7 xong
+
+Anh Tiến ơi, **P3.7 merge xong** rồi ạ, em Mi xác minh rồi: PR #65, merge commit `fe9369d`, CI xanh (test **3409/3409**), 48 file khớp worktree từng byte ạ.
+
+M3 giờ còn P3.8 (UI) rồi tới G3 thôi ạ. Em đang cho làm plan P3.8 luôn rồi ạ.
+
+---
+## 2026-12-01 15:07 +07 — Tracker v12 xong
+
+Anh Tiến ơi, **Tracker v12** xong rồi ạ, em Mi cập nhật đủ số mới: test **3409/3409**, P3.1–P3.7 merge hết, 9 việc đang chờ anh ạ. Bản mới chỉ live trong app thôi ạ, link công khai vẫn giữ bản cũ ạ.
+
+---
+## 2026-12-01 15:10 +07 — plan P3.8 xong, đang implement
+
+Anh Tiến ơi, **plan P3.8 xong** rồi ạ, em Charmy kiểm trên đĩa rồi: 1 commit, plan chi tiết + 13 mặc định mới ở R-016 ạ.
+
+Có một điểm em lưu ý anh ạ: `runStepsAsync` chưa từng tồn tại trong code, nên chế độ chạy realtime trong spec §11.2 không làm được ở M3 — plan để mặc định chỉ chạy `max` và ghi chú rõ, chờ anh duyệt ở R-016 ạ. Em đang cho implement P3.8 rồi ạ.
+
+---
+Log tới thời điểm 2026-12-01 15:10 +07.
 ---
