@@ -19,8 +19,12 @@
 | `COM-E002` | error | Không mở được cổng Modbus TCP | Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng. |
 | `COM-E011` | error | Địa chỉ Modbus bị trùng/chồng | Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3. |
 | `COM-E012` | error | Kiểu dữ liệu không ánh xạ được sang Modbus | Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu. |
+| `COM-I001` | info | Client kết nối/ngắt khỏi PLC | Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6). |
 | `COM-W002` | warning | Modbus server bind ngoài localhost | Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2). |
+| `COM-W010` | warning | Tag không có mapping Modbus | Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality 'bad'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6). |
+| `COM-W011` | warning | Giá trị Modbus không tương thích kiểu tag | Giá trị đọc từ PLC không giải mã được theo kiểu tag (vd số ngoài miền Int) — kiểm tra kiểu node/tag và byteOrder. Tag giữ giá trị cũ, quality 'bad' (M4 §6.6). |
 | `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
+| `COM-W021` | warning | Reset/khôi phục không đặt lại PLC ngoài | Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413. |
 | `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
 | `IO-E002` | error | Tag trống hoặc quá dài | Đặt tên tag khác rỗng, ≤ 128 ký tự, bắt đầu bằng chữ hoặc _. |
@@ -104,6 +108,7 @@
 | `TS-E020` | error | Thiếu tham số macro | Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`. |
 | `TS-E021` | error | Macro đệ quy/quá sâu | Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn. |
 | `TS-E030` | error | Binding bắt buộc bị thiếu | Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR. |
+| `TS-E040` | error | Baseline/checkpoint không dùng được với controller ngoài | Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin). |
 | `TS-F001` | error | `wait until` hết thời gian | Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace). |
 | `TS-R001` | error | Vượt `maxSimTimeMs` | Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout). |
 | `TS-R002` | error | Vượt `maxWallTimeMs` | Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`. |
