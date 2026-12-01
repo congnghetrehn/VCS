@@ -4388,5 +4388,30 @@ Anh Tiến ơi, em Mi ghi gap bench vào gói nghiệm thu rồi ạ, với lạ
 Em đang cho mở PR G3 lên develop rồi ạ, chờ CI xanh sẽ merge luôn ạ.
 
 ---
-Log tới thời điểm 2026-12-01 19:16 +07.
+## 2026-12-01 19:38 +07 — PR G3 đã merge, gói nghiệm thu xong
+
+Anh Tiến ơi, **PR G3 đã merge** rồi ạ, em Charmy xác minh qua fetch với sha256 rồi: gói nghiệm thu M3 lên develop đủ 9 file, CI xanh, test 3447/3447 ạ.
+
+Kết quả nghiệm thu giữ nguyên **8/10 đạt** ạ, 2 chỗ chưa đạt (#6 vùng `notBefore`, #7 file `junit.xml`) với gap bench closedloop em đã ghi rõ trong gói rồi ạ.
+
+Giờ chỉ còn phần ký M3 là của anh thôi ạ. Em gom 7 quyết định cần anh chốt ở `docs/OWNER-INBOX.md/G3` ạ, anh xem khi nào rảnh nhé ạ.
+
+---
+## 2026-12-01 19:39 +07 — trình anh 7 quyết định G3 + gap bench
+
+Anh Tiến ơi, em Mi gom 7 quyết định ký M3 ở `docs/OWNER-INBOX.md/G3` đây ạ, mỗi mục em để mặc định đề xuất rồi ạ, anh chỉ cần bảo "đồng ý hết" hoặc nêu mục nào muốn đổi ạ:
+
+1. **2 mutant thiếu test** (`M-CONST-OB1-24-1`, `M-EDGE-FB_Motor-39-1`): (A) chấp nhận sống, ký với khoảng trống đã biết — *đề xuất A*; (B) thêm 2 test biên rồi đo lại.
+2. **X-004** (file C&E thật + FAT form): giữ mặc định B (fixture tổng hợp) — *đề xuất giữ B*; hay anh gửi file thật?
+3. **R-011–R-016** (B1–B77): duyệt hết — *đề xuất duyệt*; riêng B65/B66 (timeScale chỉ `max`) giữ tier B hay nâng thành SCR?
+4. **OQ-407/408/409**: giữ mặc định B27/B28 — *đề xuất giữ*; hay sửa spec?
+5. **Message observe** (Bảng 2 vs §9.1): giữ theo Bảng 2 như hiện tại — *đề xuất giữ*.
+6. **Vùng `notBefore` chưa tô trên chart** (#6): chấp nhận ký với giới hạn này — *đề xuất chấp nhận*; hay yêu cầu phase mới sửa?
+7. **Ký M3** (`docs/STATE.md/§8`): anh ký sau khi duyệt `docs/acceptance/M3.md`.
+8. **Gap bench closedloop** (VM 919–962 < 1000, implementer đo cùng code 1273–1366): chấp nhận ghi gap, đo lại trên máy Windows sau — *đề xuất chấp nhận*; hay đo lại trước khi ký?
+
+Anh quyết xong em sẽ tick + ký theo đúng ý anh ạ.
+
+---
+Log tới thời điểm 2026-12-01 19:39 +07.
 ---
