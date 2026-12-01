@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { evidenceChart, valueAt } from './charts.js';
+import { evidenceChart, expectationChartSvg, valueAt } from './charts.js';
+import type { ExpectationResult, TestResult } from '../exec/types.js';
 
 const EVENTS = [
   { t: 0, ref: 'RUN_CMD', value: false },
@@ -81,5 +82,63 @@ describe('evidenceChart (§10.4)', () => {
     expect(valueAt(EVENTS, 'RUN_CMD', 9999)).toBe(false);
     expect(valueAt(EVENTS, 'NOPE', 100)).toBeUndefined();
     expect(valueAt(EVENTS, 'SPEED', 50)).toBe(0);
+  });
+});
+
+describe('expectationChartSvg (P3.8)', () => {
+  const TEST = {
+    id: 'T1',
+    trace: { events: EVENTS, truncated: false, dropped: 0, limit: 0 },
+  } as unknown as TestResult;
+
+  it('within pass: refs từ observed, marker armed/deadline/resolved', () => {
+    const exp = {
+      id: 'E1',
+      kind: 'within',
+      expr: 'RUN_CMD == false',
+      status: 'pass',
+      armedAtMs: 520,
+      resolvedAtMs: 520,
+      deadlineMs: 620,
+      timeToMs: 0,
+      observed: [{ ref: 'RUN_CMD', value: false, atMs: 520 }],
+      window: [520, 520],
+    } as unknown as ExpectationResult;
+    const svg = expectationChartSvg(TEST, exp);
+    expect(svg).toContain('<svg');
+    expect(svg).toContain('RUN_CMD');
+    expect(svg).toContain('armed');
+    expect(svg).toContain('deadline');
+    expect(svg).toContain('resolved');
+  });
+
+  it('never fail: vùng vi phạm + marker failed', () => {
+    const exp = {
+      id: 'E2',
+      kind: 'never',
+      expr: 'RUN_CMD == true',
+      status: 'fail',
+      armedAtMs: 0,
+      resolvedAtMs: 520,
+      observed: [{ ref: 'RUN_CMD', value: true, atMs: 520 }],
+      window: [0, 520],
+    } as unknown as ExpectationResult;
+    const svg = expectationChartSvg(TEST, exp);
+    expect(svg).toContain('never violated');
+    expect(svg).toContain('failed');
+    expect(svg).toContain('fill="#cf222e"');
+  });
+
+  it('không có ref quan sát → chuỗi rỗng', () => {
+    const exp = {
+      id: 'E3',
+      kind: 'assert',
+      expr: 'true',
+      status: 'pass',
+      armedAtMs: 0,
+      observed: [],
+      window: [0, 0],
+    } as unknown as ExpectationResult;
+    expect(expectationChartSvg(TEST, exp)).toBe('');
   });
 });

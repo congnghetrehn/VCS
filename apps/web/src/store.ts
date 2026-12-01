@@ -37,6 +37,8 @@ export const FLASH_MS = 800;
 
 export type PlcValuesMessage = Extract<ServerMessage, { type: 'plc.values' }>;
 
+export type TestProgressMessage = Extract<ServerMessage, { type: 'test.progress' }>;
+
 export interface SimStoreState {
   defs: SnapshotDef[];
   values: Map<number, TagValue>;
@@ -82,6 +84,10 @@ export interface SimStoreState {
   wakeLockSupported: boolean;
   /** P0.9 — PWA: Wake Lock đang giữ không. */
   wakeLockHeld: boolean;
+
+  /** P3.8 — tiến độ chạy test gần nhất qua WS `test.progress`. */
+  testProgress: TestProgressMessage | null;
+  setTestProgress(msg: TestProgressMessage): void;
 
   setUpdateAvailable(value: boolean): void;
   setKiosk(value: boolean): void;
@@ -165,6 +171,7 @@ export const useSimStore = create<SimStoreState>()((set) => ({
   kiosk: false,
   wakeLockSupported: false,
   wakeLockHeld: false,
+  testProgress: null,
 
   applySnapshot(msg) {
     const values = new Map<number, TagValue>();
@@ -296,6 +303,12 @@ export const useSimStore = create<SimStoreState>()((set) => ({
   // P0.9 — PWA (state thuần, không gọi mạng ở đây).
   setUpdateAvailable(value) {
     set({ updateAvailable: value });
+    scheduleRender();
+  },
+
+  // P3.8 — tiến độ chạy test qua WS (chỉ quan sát, không chạm kết quả).
+  setTestProgress(msg) {
+    set({ testProgress: msg });
     scheduleRender();
   },
 

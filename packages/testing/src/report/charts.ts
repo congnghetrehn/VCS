@@ -5,6 +5,7 @@
 // thay đổi bool; analog chỉ giảm mẫu theo 100 ms).
 
 import type { TraceEvent } from '../exec/trace.js';
+import type { ExpectationResult, TestResult } from '../exec/types.js';
 import type { TagValue } from '@vcs/schemas';
 
 export interface ChartMarker {
@@ -221,4 +222,43 @@ export function evidenceChart(opts: EvidenceChartOptions): string {
 
   parts.push('</svg>');
   return parts.join('\n');
+}
+
+/**
+ * SVG bằng chứng cho MỘT kỳ vọng (P3.8): refs = các ref đã quan sát của
+ * kỳ vọng (tối đa 8), cửa sổ = exp.window ± 1000 ms, marker armed /
+ * deadline / resolved-or-failed, vùng `never` vi phạm. Y hệt logic
+ * `reportExpectationChart` ở html.ts (P3.4) — html.ts dùng lại hàm này để
+ * HTML báo cáo không đổi từng byte. Không có ref quan sát → chuỗi rỗng.
+ */
+export function expectationChartSvg(test: TestResult, exp: ExpectationResult): string {
+  const refs = [...new Set(exp.observed.map((o) => o.ref))].slice(0, 8);
+  if (refs.length === 0) return '';
+  const [wFrom, wTo] = exp.window;
+  const fromMs = Math.max(0, wFrom - 1000);
+  const decisionMs = exp.resolvedAtMs ?? exp.deadlineMs ?? exp.armedAtMs;
+  const toMs = wTo + 1000;
+  const markers: ChartMarker[] = [
+    { atMs: exp.armedAtMs, label: 'armed', kind: 'armed' },
+  ];
+  if (exp.deadlineMs !== undefined) {
+    markers.push({ atMs: exp.deadlineMs, label: 'deadline', kind: 'deadline' });
+  }
+  if (exp.resolvedAtMs !== undefined) {
+    markers.push({
+      atMs: exp.resolvedAtMs,
+      label: exp.status === 'pass' ? 'resolved' : 'failed',
+      kind: exp.status === 'pass' ? 'resolved' : 'failed',
+    });
+  }
+  const regions: ChartRegion[] = [];
+  if (exp.kind === 'never' && exp.status === 'fail') {
+    regions.push({
+      fromMs: exp.armedAtMs,
+      toMs: decisionMs,
+      label: 'never violated',
+      kind: 'never',
+    });
+  }
+  return evidenceChart({ refs, events: test.trace.events, window: [fromMs, toMs], markers, regions });
 }

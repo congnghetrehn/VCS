@@ -21,6 +21,8 @@ import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
+import { registerCeRoutes } from './ce-routes.js';
+import { registerTestRoutes } from './test-routes.js';
 import { SimulationService } from './sim-service.js';
 import { WsHub } from './ws.js';
 
@@ -164,6 +166,10 @@ export async function createServer(
   registerImportRoutes(fastify, new ImportSessionStore(), dir, opts?.templatesDir);
   // P2.8 (commit 5): suggest/apply/tags/models/equipment (Designer).
   registerPlantRoutes(fastify, dir);
+  // P3.8 (M3 §11.2): chạy test + lấy kết quả + biểu đồ qua API.
+  registerTestRoutes(fastify, dir, { hub });
+  // P3.8 (M3 §11.2): C&E import/bindings/generate/try/validate qua API.
+  registerCeRoutes(fastify, dir);
   let url = `http://${config.host}:${String(config.port)}/`;
   let started = false;
   let stopped = false;

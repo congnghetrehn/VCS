@@ -146,6 +146,20 @@ export interface TestRunnerOptions {
   wallNow?: (() => number) | undefined;
   /** Requirement đã nạp từ `tests/requirements.yaml` (vắng → không truy vết). */
   requirements?: RequirementDef[] | undefined;
+  /**
+   * Hook tiến độ (P3.8, B67): gọi sau mỗi test đã chạy xong (kể cả
+   * NOT_RUN sau fail-fast). CHỈ quan sát — không được đổi kết quả/hash
+   * (TC-P38-3); runner `await` hook để caller kịp xả WS giữa các test.
+   */
+  onProgress?: ((p: TestProgress) => void | Promise<void>) | undefined;
+}
+
+/** Một nhịp tiến độ chạy suite (P3.8, B67) — mirror ở `test.progress`. */
+export interface TestProgress {
+  done: number;
+  total: number;
+  lastId: string;
+  lastStatus: TestStatus;
 }
 
 export type { ExpectationResult, StepLog, TestConfig, TestResult, TestStatus };

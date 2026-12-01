@@ -1,5 +1,5 @@
 // @vcs/testing — báo cáo FAT M3 §10 (P3.4).
-export { evidenceChart, valueAt } from './charts.js';
+export { evidenceChart, expectationChartSvg, valueAt } from './charts.js';
 export type { ChartMarker, ChartRegion, EvidenceChartOptions } from './charts.js';
 export { buildReportHtml, HTML_SIZE_WARN_BYTES, testAnchorId } from './html.js';
 export type { BuildReportHtmlOptions } from './html.js';

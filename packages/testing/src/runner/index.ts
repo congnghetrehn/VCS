@@ -12,6 +12,7 @@ export type {
   RunSummary,
   RunWarning,
   SimulationFactory,
+  TestProgress,
   TestRunnerMetaInput,
   TestRunnerOptions,
   UnboundItem,

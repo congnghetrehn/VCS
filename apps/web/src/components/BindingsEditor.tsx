@@ -1,0 +1,174 @@
+// Bindings editor (P3.8, M3 §11.2, B72/B73): sửa bindings.yaml bằng tay,
+// validate qua server, lưu (400 khi sai schema — không ghi), gợi ý +
+// áp dụng (chỉ các gợi ý đã chấp nhận), thử khởi động thiết bị trên host
+// dùng một lần (B73 — chỉ kiểm tra "motor chạy được").
+
+import { useEffect, useState } from 'react';
+import { CeApiError, createCeClient, type CeSuggestionsWire } from '../api/ce.js';
+import { useSimSnapshot } from '../store.js';
+import { t, type Lang } from '../i18n/index.js';
+import { YamlEditor } from './YamlEditor.js';
+
+const ceClient = createCeClient();
+
+export function BindingsEditor({ lang }: { lang: Lang }) {
+  const tagNames = useSimSnapshot().defs.map((d) => d.name);
+  const [yaml, setYaml] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<CeSuggestionsWire | null>(null);
+  const [tryEquipment, setTryEquipment] = useState('FN01');
+  const [tryResult, setTryResult] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadBindings(): Promise<void> {
+      try {
+        const res = await ceClient.getBindings();
+        if (!cancelled) setYaml(res.yaml);
+      } catch {
+        if (!cancelled) setYaml('');
+      }
+    }
+    void loadBindings();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function validate() {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const res = await ceClient.validateCe('bindings', yaml);
+      setMessage(
+        res.ok
+          ? t(lang, 'ce.bindingsValid')
+          : res.diagnostics.map((d) => `${d.code}: ${d.message}`).join('\n'),
+      );
+    } catch (err) {
+      setError(err instanceof CeApiError ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await ceClient.saveBindings(yaml);
+      setMessage(t(lang, 'ce.bindingsSaved'));
+    } catch (err) {
+      setError(
+        err instanceof CeApiError
+          ? err.diagnostics !== undefined
+            ? err.diagnostics.map((d) => `${d.code}: ${d.message}`).join('\n')
+            : err.message
+          : String(err),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function suggest() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await ceClient.getSuggest();
+      setSuggestions(res.suggestions);
+    } catch (err) {
+      setError(err instanceof CeApiError ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function apply() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await ceClient.applyBindings();
+      setYaml(res.yaml);
+      setMessage(`${t(lang, 'ce.applied')}: ${res.accepted.join(', ') || '—'}`);
+    } catch (err) {
+      setError(err instanceof CeApiError ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function tryStart() {
+    setBusy(true);
+    setError(null);
+    setTryResult(null);
+    try {
+      const res = await ceClient.tryEquipment(tryEquipment);
+      setTryResult(`${res.status} (${String(res.wallMs)} ms)${res.detail !== undefined ? ` — ${res.detail}` : ''}`);
+    } catch (err) {
+      setError(err instanceof CeApiError ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const suggestCount =
+    suggestions === null
+      ? 0
+      : Object.keys(suggestions.causes).length +
+        Object.keys(suggestions.effects).length +
+        Object.values(suggestions.equipment).reduce((n, per) => n + Object.keys(per).length, 0);
+
+  return (
+    <div className="border-t pt-2" data-testid="bindings-editor">
+      <h3 className="font-bold">{t(lang, 'ce.bindings')}</h3>
+      <p className="text-gray-500">{t(lang, 'ce.bindingsHint')}</p>
+      <YamlEditor lang={lang} kind="bindings" value={yaml} onChange={setYaml} completionWords={tagNames} />
+      <div>
+        <button type="button" data-testid="bindings-validate" disabled={busy} onClick={() => { void validate(); }}>
+          {t(lang, 'ce.validate')}
+        </button>
+        <button type="button" data-testid="bindings-save" disabled={busy} onClick={() => { void save(); }}>
+          {t(lang, 'ce.save')}
+        </button>
+        <button type="button" data-testid="bindings-suggest" disabled={busy} onClick={() => { void suggest(); }}>
+          {t(lang, 'ce.suggest')}
+        </button>
+        <button type="button" data-testid="bindings-apply" disabled={busy} onClick={() => { void apply(); }}>
+          {t(lang, 'ce.apply')}
+        </button>
+      </div>
+      {suggestions !== null && (
+        <p data-testid="bindings-suggest-count">
+          {t(lang, 'ce.suggestCount')}: {String(suggestCount)}
+        </p>
+      )}
+      <div>
+        <label>
+          {t(lang, 'ce.tryEquipment')}
+          <input
+            data-testid="bindings-try-equipment"
+            value={tryEquipment}
+            onChange={(e) => {
+              setTryEquipment(e.target.value);
+            }}
+          />
+        </label>
+        <button type="button" data-testid="bindings-try" disabled={busy} onClick={() => { void tryStart(); }}>
+          {t(lang, 'ce.try')}
+        </button>
+        {tryResult !== null && <p data-testid="bindings-try-result">{tryResult}</p>}
+      </div>
+      {message !== null && <p className="text-green-700 dark:text-green-400">{message}</p>}
+      {error !== null && (
+        <p className="text-red-700 dark:text-red-400" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

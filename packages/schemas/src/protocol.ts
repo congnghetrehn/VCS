@@ -220,6 +220,22 @@ const plcValuesSchema = z.object({
   values: z.array(z.tuple([z.number().int(), tagValueSchema])),
 });
 
+/**
+ * P3.8 (M3 §11.2, B67): tiến độ chạy test — server phát khi chạy suite
+ * qua API (`TestRunner.onProgress`). Trạng thái test mirror kiểu
+ * `TestStatus` của @vcs/testing (schemas không phụ thuộc testing).
+ */
+const testProgressSchema = z.object({
+  type: z.literal('test.progress'),
+  jobId: z.string().min(1),
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+  lastId: z.string(),
+  lastStatus: z.enum(['PASS', 'FAIL', 'ERROR', 'SKIP', 'UNBOUND', 'NOT_RUN']),
+});
+
+export type TestProgressMessage = z.infer<typeof testProgressSchema>;
+
 /** Thống kê gateway (M4 §5.3, nguyên văn). */
 export const gatewayStatsSchema = z.object({
   state: z.enum(['stopped', 'starting', 'running', 'error']),
@@ -279,6 +295,7 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   diagnosticsMessageSchema,
   errorMessageSchema,
   plcValuesSchema,
+  testProgressSchema,
   commsStatusSchema,
   commsLogSchema,
 ]);
