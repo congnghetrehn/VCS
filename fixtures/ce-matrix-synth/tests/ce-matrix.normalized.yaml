@@ -1,0 +1,648 @@
+causes:
+  - id: CE-001
+    tag: PS01
+    equipmentId: PS01
+    role: di
+    description: PS low
+    condition:
+      kind: state
+      state: low
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'low'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 7
+      col: 2
+  - id: CE-002
+    tag: CT01
+    equipmentId: CT01
+    role: raw
+    description: CT high
+    condition:
+      kind: analog
+      op: ">"
+      value: 110
+      unit: "%"
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition so sánh '> 110%'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 8
+      col: 2
+  - id: CE-003
+    tag: TT01
+    equipmentId: TT01
+    role: raw
+    description: TT high
+    condition:
+      kind: analog
+      op: ">"
+      value: 95
+      unit: °C
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition so sánh '> 95 °C'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 9
+      col: 2
+  - id: CE-004
+    tag: BC01
+    equipmentId: BC01
+    role: zeroSpeed
+    description: BC01 low speed
+    condition:
+      kind: state
+      state: low
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'low'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 10
+      col: 2
+  - id: CE-005
+    tag: ESTOP_OK
+    description: E-Stop
+    condition:
+      kind: state
+      state: "false"
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword '0'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 2
+  - id: CE-006
+    tag: AF01
+    equipmentId: AF01
+    role: vfdFaultOk
+    description: AF01 fault
+    condition:
+      kind: state
+      state: fault
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'fault'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 12
+      col: 2
+  - id: CE-007
+    tag: BC03
+    equipmentId: BC03
+    role: pullCord
+    description: BC03 pull cord
+    condition:
+      kind: state
+      state: active
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'pressed'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 2
+  - id: CE-008
+    tag: OP01
+    equipmentId: OP01
+    role: runFb
+    description: OP01 lost feedback
+    condition:
+      kind: state
+      state: lostFeedback
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'mất feedback'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 14
+      col: 2
+  - id: CE-009
+    tag: LSH01
+    equipmentId: LSH01
+    role: di
+    description: LSH01 high
+    condition:
+      kind: state
+      state: active
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'high'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 15
+      col: 2
+  - id: CE-010
+    tag: LSHH01
+    equipmentId: LSHH01
+    role: di
+    description: LSHH01 high
+    condition:
+      kind: state
+      state: active
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'high'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 2
+  - id: CE-011
+    tag: FN01
+    equipmentId: FN01
+    role: overloadOk
+    description: FN01 overload
+    condition:
+      kind: state
+      state: fault
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'overload'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 17
+      col: 2
+  - id: CE-012
+    tag: OP01
+    equipmentId: OP01
+    role: runFb
+    description: OP01 overload
+    condition:
+      kind: state
+      state: fault
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'overload'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 18
+      col: 2
+  - id: CE-013
+    tag: PS01
+    equipmentId: PS01
+    role: di
+    description: PS low
+    condition:
+      kind: state
+      state: low
+    confidence: 1
+    reasons:
+      - tag khớp tags.yaml
+      - condition keyword 'low'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 19
+      col: 2
+  - id: CE-014
+    tag: UNKNOWN_TAG
+    description: Unknown
+    condition:
+      kind: state
+      state: low
+    confidence: 0.5
+    reasons:
+      - tag không có trong tags.yaml
+      - condition keyword 'low'
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 20
+      col: 2
+effects:
+  - id: E-01
+    verb: stop
+    equipmentId: AF01
+    description: Stop AF01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 6
+  - id: E-02
+    verb: stop
+    equipmentId: CR01
+    description: Stop CR01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 7
+  - id: E-03
+    verb: stop
+    equipmentId: BC01
+    description: Stop BC01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 8
+  - id: E-04
+    verb: stop
+    equipmentId: BC02
+    description: Stop BC02
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 9
+  - id: E-05
+    verb: stop
+    equipmentId: BC03
+    description: Stop BC03
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 10
+  - id: E-06
+    verb: stop
+    equipmentId: OP01
+    description: Stop OP01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 11
+  - id: E-07
+    verb: stop
+    equipmentId: FN01
+    description: Stop FN01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 12
+  - id: E-08
+    verb: inhibit
+    equipmentId: CR01
+    description: Inhibit CR01
+    confidence: 1
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 13
+  - id: E-09
+    verb: stop
+    equipmentId: BC99
+    description: Stop BC99
+    confidence: 0
+    reasons:
+      - header 2 hàng
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 5
+      col: 14
+cells:
+  - cause: CE-001
+    effect: E-01
+    action: stop
+    delayMs: 5000
+    symbol: ●5
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 7
+      col: 6
+  - cause: CE-001
+    effect: E-02
+    action: stop
+    delayMs: 5000
+    symbol: ●5
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 7
+      col: 7
+  - cause: CE-002
+    effect: E-01
+    action: stop
+    delayMs: 10000
+    symbol: ●10
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 8
+      col: 6
+  - cause: CE-002
+    effect: E-02
+    action: stop
+    delayMs: 10000
+    symbol: ●10
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 8
+      col: 7
+  - cause: CE-003
+    effect: E-01
+    action: stop
+    delayMs: 5000
+    symbol: ●5
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 9
+      col: 6
+  - cause: CE-003
+    effect: E-02
+    action: stop
+    delayMs: 5000
+    symbol: ●5
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 9
+      col: 7
+  - cause: CE-004
+    effect: E-01
+    action: stop
+    delayMs: 10000
+    symbol: ●10
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 10
+      col: 6
+  - cause: CE-004
+    effect: E-02
+    action: stop
+    delayMs: 10000
+    symbol: ●10
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 10
+      col: 7
+  - cause: CE-004
+    effect: E-03
+    action: stop
+    delayMs: 10000
+    symbol: ●10
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 10
+      col: 8
+  - cause: CE-005
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 6
+  - cause: CE-005
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 7
+  - cause: CE-005
+    effect: E-03
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 8
+  - cause: CE-005
+    effect: E-04
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 9
+  - cause: CE-005
+    effect: E-05
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 10
+  - cause: CE-005
+    effect: E-06
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 11
+  - cause: CE-005
+    effect: E-07
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 11
+      col: 12
+  - cause: CE-006
+    effect: E-01
+    action: trip
+    symbol: T
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 12
+      col: 6
+  - cause: CE-007
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 6
+  - cause: CE-007
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 7
+  - cause: CE-007
+    effect: E-03
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 8
+  - cause: CE-007
+    effect: E-04
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 9
+  - cause: CE-007
+    effect: E-05
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 13
+      col: 10
+  - cause: CE-008
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 14
+      col: 6
+  - cause: CE-008
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 14
+      col: 7
+  - cause: CE-008
+    effect: E-06
+    action: trip
+    symbol: T
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 14
+      col: 11
+  - cause: CE-009
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 15
+      col: 6
+  - cause: CE-009
+    effect: E-02
+    action: stop
+    delayMs: 5000
+    symbol: 5s
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 15
+      col: 7
+  - cause: CE-010
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 6
+  - cause: CE-010
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 7
+  - cause: CE-010
+    effect: E-03
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 8
+  - cause: CE-010
+    effect: E-04
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 9
+  - cause: CE-010
+    effect: E-05
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 16
+      col: 10
+  - cause: CE-011
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 17
+      col: 6
+  - cause: CE-011
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 17
+      col: 7
+  - cause: CE-011
+    effect: E-07
+    action: trip
+    symbol: T
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 17
+      col: 12
+  - cause: CE-012
+    effect: E-01
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 18
+      col: 6
+  - cause: CE-012
+    effect: E-02
+    action: stop
+    symbol: ●
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 18
+      col: 7
+  - cause: CE-012
+    effect: E-06
+    action: trip
+    symbol: T
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 18
+      col: 11
+  - cause: CE-013
+    effect: E-08
+    action: inhibit
+    symbol: I
+    src:
+      file: fixtures/ce-matrix-synth/io/CE_matrix.xlsx
+      line: 19
+      col: 13

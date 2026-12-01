@@ -1,0 +1,34 @@
+{
+  "diagnostics": [
+    {
+      "code": "CE-W002",
+      "severity": "warning",
+      "line": 5,
+      "col": 14
+    },
+    {
+      "code": "CE-W003",
+      "severity": "warning",
+      "line": 5,
+      "col": 14
+    },
+    {
+      "code": "CE-W004",
+      "severity": "warning",
+      "line": 15,
+      "col": 7
+    },
+    {
+      "code": "CE-W001",
+      "severity": "warning",
+      "line": 20,
+      "col": 2
+    },
+    {
+      "code": "CE-W005",
+      "severity": "warning",
+      "line": 20,
+      "col": 2
+    }
+  ]
+}
