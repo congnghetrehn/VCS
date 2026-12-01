@@ -38,6 +38,7 @@ export interface ExpectationMonitor {
   readonly expr: string;
   readonly message: string | undefined;
   readonly requirement: readonly string[] | undefined;
+  readonly ceCell: { cause: string; effect: string } | undefined;
   readonly armedAtMs: number;
   readonly deadlineMs: number | undefined;
   /** Chặn: test chưa kết thúc khi monitor này còn chạy. */
@@ -64,6 +65,8 @@ export interface MonitorDef {
   expr: string;
   message?: string | undefined;
   requirement?: readonly string[] | undefined;
+  /** Ô C&E mà kỳ vọng này chứng minh (M3 §9.1, P3.6). */
+  ceCell?: { cause: string; effect: string } | undefined;
   /** Biểu thức chính (assert/within/never/stableFor); ordered: undefined. */
   compiled?: CompiledExpr | undefined;
   /** Ordered: các biểu thức sự kiện theo thứ tự. */
@@ -83,6 +86,7 @@ abstract class BaseMonitor implements ExpectationMonitor {
   readonly expr: string;
   readonly message: string | undefined;
   readonly requirement: readonly string[] | undefined;
+  readonly ceCell: { cause: string; effect: string } | undefined;
   readonly armedAtMs: number;
   readonly blocking: boolean;
   readonly background: boolean;
@@ -96,6 +100,7 @@ abstract class BaseMonitor implements ExpectationMonitor {
     this.expr = def.expr;
     this.message = def.message;
     this.requirement = def.requirement;
+    this.ceCell = def.ceCell;
     this.armedAtMs = armedAtMs;
     this.blocking = blocking;
     this.background = background;
@@ -130,6 +135,7 @@ abstract class BaseMonitor implements ExpectationMonitor {
       ...(this.deadlineMs !== undefined ? { deadlineMs: this.deadlineMs } : {}),
       ...(outcome.timeToMs !== undefined ? { timeToMs: outcome.timeToMs } : {}),
       ...(this.requirement !== undefined ? { requirement: [...this.requirement] } : {}),
+      ...(this.ceCell !== undefined ? { ceCell: { ...this.ceCell } } : {}),
     };
     return result;
   }
