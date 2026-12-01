@@ -3,6 +3,7 @@
 // `serve` thuộc P0.5.
 
 import { Command } from 'commander';
+import { ceImportCommand, ceStatusCommand } from './ce.js';
 import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
@@ -228,6 +229,27 @@ export function createProgram(): Command {
     .option('--dir <dir>', 'thư mục dự án (mặc định cwd)')
     .action(async (file: string | undefined, opts: { dir?: string }) => {
       process.exitCode = await reqImportCommand(file, opts);
+    });
+
+  const ce = program.command('ce').description('Lệnh liên quan tới C&E matrix (M3 §7)');
+  ce.command('import')
+    .description('Đọc C&E matrix CSV/XLSX theo ce-profile.yaml, validate + diff + commit (exit 0 ok, 1 commit bị từ chối, 2 lỗi đọc/profile/parse/validate, 3 sai tham số)')
+    .argument('[file]', 'file CSV/XLSX')
+    .option('--sheet <name>', 'tên sheet (XLSX)')
+    .option('--profile <yaml>', 'file ce-profile.yaml')
+    .option('--json', 'in JSON thay cho text')
+    .option('--commit', 'ghi tests/ce-matrix.normalized.yaml + report (cần vcs.project.yaml)')
+    .option('--report', 'chỉ validate + diff + report, không ghi normalized')
+    .option('--overwrite-manual', 'ghi đè record provenance manual (với --commit/--report)')
+    .action(async (file: string | undefined, opts: { sheet?: string; profile?: string; json?: boolean; commit?: boolean; report?: boolean; overwriteManual?: boolean }) => {
+      process.exitCode = await ceImportCommand(file, opts);
+    });
+  ce.command('status')
+    .description('Tóm tắt ma trận C&E đã import (exit 0 ok, 2 dự án/file normalized lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án (mặc định cwd)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await ceStatusCommand(dir, opts);
     });
 
   return program;
