@@ -35,6 +35,12 @@ export interface ExprResolver {
    * hasEquipment trước).
    */
   resolveRole(equip: string, role: string): ResolvedTagInfo | undefined;
+  /**
+   * Tên tag đang gán cho role (để host đọc giá trị lúc chạy — ref
+   * `$EQ.role` chỉ mang tên hiển thị, không tra được trong TagDB).
+   * Trả undefined khi role chưa gán hoặc thiết bị không tồn tại.
+   */
+  resolveRoleTag(equip: string, role: string): string | undefined;
   /** Observable của plant. Trả undefined khi thiết bị/observable không tồn tại. */
   resolveObs(equip: string, obs: string): ResolvedObsInfo | undefined;
   hasEquipment(equip: string): boolean;
@@ -97,6 +103,7 @@ export function createMapResolver(data: MapResolverData): ExprResolver {
       if (tagName === undefined) return undefined;
       return data.tags[tagName];
     },
+    resolveRoleTag: (equip, role) => data.roles[`${equip}.${role}`],
     resolveObs: (equip, obs) => {
       const type = data.obs[`${equip}.${obs}`];
       return type === undefined ? undefined : { type };
