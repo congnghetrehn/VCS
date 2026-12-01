@@ -147,14 +147,14 @@ const unboundItemSchema = z.strictObject({
 const runWarningSchema = z.strictObject({ code: z.string(), message: z.string() });
 
 const ceResultMatrixSchema = z.strictObject({
-  causes: z.array(z.string()),
-  effects: z.array(z.string()),
   cells: z.array(
     z.strictObject({
       cause: z.string(),
       effect: z.string(),
+      action: z.string(),
+      delayMs: z.number().int().nonnegative().optional(),
       status: z.enum(['PASS', 'FAIL', 'ERROR', 'SKIP', 'UNBOUND', 'NOT_RUN']),
-      test: z.string().optional(),
+      tests: z.array(z.string()),
     }),
   ),
 });

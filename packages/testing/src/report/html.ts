@@ -238,21 +238,26 @@ export function buildReportHtml(run: RunResult, opts: BuildReportHtmlOptions = {
   }
   parts.push('</section>');
 
-  // --- 5. Ma trận C&E (§10.3 mục 5) — P3.5 điền; P3.4 bỏ qua khi vắng. ---
+  // --- 5. Ma trận C&E (§10.3 mục 5) — P3.5: model đầy đủ (ce/model.ts);
+  // cause/effect suy từ cells (sắp xếp ổn định); P3.4 bỏ qua khi vắng. ---
   if (run.ce !== undefined) {
+    const ce = run.ce;
+    const causes = [...new Set(ce.cells.map((c) => c.cause))].sort();
+    const effects = [...new Set(ce.cells.map((c) => c.effect))].sort();
     parts.push('<section>');
     parts.push(`<h2>C&amp;E matrix</h2>`);
     parts.push('<table><thead><tr><th></th>');
-    for (const effect of run.ce.effects) parts.push(`<th>${esc(effect)}</th>`);
+    for (const effect of effects) parts.push(`<th>${esc(effect)}</th>`);
     parts.push('</tr></thead><tbody>');
-    for (const cause of run.ce.causes) {
+    for (const cause of causes) {
       parts.push(`<tr><td>${esc(cause)}</td>`);
-      for (const effect of run.ce.effects) {
-        const cell = run.ce.cells.find((c) => c.cause === cause && c.effect === effect);
+      for (const effect of effects) {
+        const cell = ce.cells.find((c) => c.cause === cause && c.effect === effect);
         if (cell === undefined) {
           parts.push('<td></td>');
         } else {
-          const link = cell.test !== undefined ? `<a href="#${testAnchorId(cell.test)}">${esc(cell.status)}</a>` : esc(cell.status);
+          const firstTest = cell.tests[0];
+          const link = firstTest !== undefined ? `<a href="#${testAnchorId(firstTest)}">${esc(cell.status)}</a>` : esc(cell.status);
           parts.push(`<td><span class="badge badge-${cell.status}">${link}</span></td>`);
         }
       }
