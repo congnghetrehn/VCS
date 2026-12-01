@@ -226,7 +226,9 @@ function waitClose(socket: Socket, timeoutMs = 2000): Promise<boolean> {
       resolve(true);
       return;
     }
-    const timer = setTimeout(() => resolve(false), timeoutMs);
+    const timer = setTimeout(() => {
+      resolve(false);
+    }, timeoutMs);
     socket.on('close', () => {
       clearTimeout(timer);
       resolve(true);
@@ -688,7 +690,7 @@ describe('ModbusTcpServer — khung / kết nối', () => {
     await ctx.server.stop();
   });
 
-  it('mapping sai serverId → ModbusServerError COM-E001', async () => {
+  it('mapping sai serverId → ModbusServerError COM-E001', () => {
     const { broker } = makeBroker();
     const built = buildModbusMapping(broker.list(), baseConfig());
     if (!built.ok) throw new Error('fixture mapping lỗi');

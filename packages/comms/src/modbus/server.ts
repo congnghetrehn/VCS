@@ -210,8 +210,8 @@ export class ModbusRequestHandler {
         request.kind === 'writeSingle'
           ? request.value
           : request.fc === 15
-            ? (request.values as readonly boolean[])[a - request.address] as boolean
-            : (request.values as readonly number[])[a - request.address] as number;
+            ? request.values[a - request.address]
+            : request.values[a - request.address];
       touched.push({ entry: hit.entry, wordIndex: hit.wordIndex, raw });
     }
     // (2) Mọi tag chạm tới phải writable (không → readOnlyException).
@@ -270,8 +270,8 @@ export class ModbusRequestHandler {
     }
     const pdu =
       request.kind === 'writeSingle'
-        ? encodeWriteSingleResponse(request.fc as 5 | 6, request.address, request.value)
-        : encodeWriteMultipleResponse(request.fc as 15 | 16, request.address, request.values.length);
+        ? encodeWriteSingleResponse(request.fc, request.address, request.value)
+        : encodeWriteMultipleResponse(request.fc, request.address, request.values.length);
     return { ok: true, pdu };
   }
 }
