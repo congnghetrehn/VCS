@@ -13,6 +13,9 @@ import { PlantDesigner } from './components/PlantDesigner.js';
 import { PlcWorkspace } from './components/PlcWorkspace.js';
 import { SimBar } from './components/SimBar.js';
 import { TagManager } from './components/TagManager.js';
+import { TestCenter } from './components/TestCenter.js';
+import { CeView } from './components/CeView.js';
+import type { RunResultWire } from './api/test.js';
 import { effectiveLang, useSimSnapshot, useSimStore, type Theme } from './store.js';
 import { t, type Lang } from './i18n/index.js';
 import { wakeLockAvailable } from './pwa.js';
@@ -52,7 +55,13 @@ export function App() {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const clientRef = useRef<WsClient | null>(null);
-  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'plant'>('tags');
+  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'plant' | 'test' | 'ce'>('tags');
+  // P3.8 — job test + kết quả gần nhất (C&E view đọc kết quả; Test Center
+  // giữ lại khi chuyển view) + grep khởi đầu cho Test Center khi mở test
+  // từ một ô C&E.
+  const [lastJobId, setLastJobId] = useState<string | null>(null);
+  const [lastResults, setLastResults] = useState<RunResultWire | null>(null);
+  const [testGrep, setTestGrep] = useState('');
 
   useEffect(() => {
     const store = useSimStore.getState();
@@ -90,6 +99,9 @@ export function App() {
             break;
           case 'plc.values':
             st.applyPlcValues(msg);
+            break;
+          case 'test.progress':
+            st.setTestProgress(msg);
             break;
           case 'error':
             st.setLastError(`${msg.code}: ${msg.message}`);
@@ -280,7 +292,7 @@ export function App() {
           clientRef.current?.timeScale(v);
         }}
       />
-      {!s.kiosk && (
+      {!s.kiosk ? (
         <nav aria-label="views" className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700">
           <button
             data-testid="nav-tags"
@@ -322,10 +334,74 @@ export function App() {
           >
             {t(lang, 'nav.plant')}
           </button>
+          <button
+            data-testid="nav-test"
+            onClick={() => {
+              setView('test');
+            }}
+            type="button"
+            className={view === 'test' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.test')}
+          </button>
+          <button
+            data-testid="nav-ce"
+            onClick={() => {
+              setView('ce');
+            }}
+            type="button"
+            className={view === 'ce' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.ce')}
+          </button>
+        </nav>
+      ) : (
+        // B77 — kiosk chỉ hiện Test Center + C&E view.
+        <nav aria-label="views" className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700">
+          <button
+            data-testid="nav-test"
+            onClick={() => {
+              setView('test');
+            }}
+            type="button"
+            className={view === 'test' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.test')}
+          </button>
+          <button
+            data-testid="nav-ce"
+            onClick={() => {
+              setView('ce');
+            }}
+            type="button"
+            className={view === 'ce' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.ce')}
+          </button>
         </nav>
       )}
       {view === 'import' ? (
         <ImportWizard lang={lang} />
+      ) : view === 'test' ? (
+        <TestCenter
+          lang={lang}
+          initialGrep={testGrep}
+          initialJobId={lastJobId}
+          initialResults={lastResults}
+          onJobDone={(jobId, results) => {
+            setLastJobId(jobId);
+            setLastResults(results);
+          }}
+        />
+      ) : view === 'ce' ? (
+        <CeView
+          lang={lang}
+          lastJobId={lastJobId}
+          onOpenTest={(testId) => {
+            setTestGrep(testId);
+            setView('test');
+          }}
+        />
       ) : view === 'plant' ? (
         <>
           <PlantDesigner lang={lang} />
