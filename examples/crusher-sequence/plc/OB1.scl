@@ -1,0 +1,89 @@
+ORGANIZATION_BLOCK "Main"
+VAR
+  // Mặt nạ interlock từng motor (tham số hóa theo C&E §12.2 — mỗi mask
+  // là một Bool: permissive riêng + hạ nguồn đang chạy + phụ trợ + mức).
+  mAf01 : Bool;
+  mCr01 : Bool;
+  mBc01 : Bool;
+  mBc02 : Bool;
+  mBc03 : Bool;
+  mOp01 : Bool;
+  mFn01 : Bool;
+END_VAR
+BEGIN
+  // --- Trễ interlock (FB_Delay — TON KHÔNG gọi được trực tiếp trong OB1:
+  // interpreter cần instance DB cho TON, OB không có; xem docs/STATE.md/P3.7
+  // sai khác D-P37-2) ---
+  // Dầu thấp 5 s → CR01 mất OIL_OK (hàng 8); zero-speed 10 s/máy (hàng 12–14);
+  // dòng CR01 > 110% 10 s (hàng 17: 110 eng = 110/200*27648 = 15206 raw);
+  // nhiệt vòng bi CR01 > 95 °C 5 s (hàng 18: 95 °C = 95/150*27648 = 17510 raw).
+  // Gọi FB_Delay TRƯỚC khi tính mask và gọi FB_Motor trong cùng scan
+  // (B50: test inhibit chờ maxDelay rồi mới pressStart; nếu trễ tính sau
+  // FB, seal kịp hút ở scan +5000 rồi mới nhả ở +5100 → `never` fail giả).
+  "FB_Delay_DB"(iOil := "PS01", iZsBc01 := "BC01_ZS", iZsBc02 := "BC02_ZS",
+                 iZsBc03 := "BC03_ZS", iCtOver := "CT01" > 15206,
+                 iTtOver := "TT01" > 17510);
+
+  // --- Mặt nạ interlock ---
+  // LSH01 cao → chỉ khóa AF01 (hàng 15); LSHH01 cao-cao → khóa 5 máy (hàng 16).
+  // FN01 là permissive của AF01/CR01 (hàng 6: FN01 overload → AF01● CR01●).
+  // STOP_<EQ> không nằm trong mask — nó là iStopOk riêng của FB_Motor.
+  #mFn01 := "ESTOP_OK";
+  #mOp01 := "ESTOP_OK";
+  #mBc03 := "ESTOP_OK" AND "BC03_PC" AND "FB_Delay_DB".qZsBc03Ok AND (NOT "LSHH01");
+  #mBc02 := "ESTOP_OK" AND "BC02_PC" AND "FB_Delay_DB".qZsBc02Ok AND "BC03_RUN_FB" AND (NOT "LSHH01");
+  #mBc01 := "ESTOP_OK" AND "BC01_PC" AND "FB_Delay_DB".qZsBc01Ok AND "BC02_RUN_FB" AND (NOT "LSHH01");
+  #mCr01 := "ESTOP_OK" AND "OP01_RUN_FB" AND "FN01_RUN_FB" AND "BC01_RUN_FB" AND "FB_Delay_DB".qOilOk AND "FB_Delay_DB".qCtOk AND "FB_Delay_DB".qTtOk AND (NOT "LSHH01");
+  #mAf01 := "ESTOP_OK" AND "CR01_RUN_FB" AND "FN01_RUN_FB" AND (NOT "LSH01") AND (NOT "LSHH01");
+
+  // Tốc độ đặt AF01: 100% cố định (motor_vfd bắt buộc role speedRef;
+  // demo không đổi tốc độ — target = speedRef nên phải > 0 thì AF01
+  // mới chạy và runFb mới lên, không thì FB_Motor báo mất feedback).
+  // Ghi RAW 27648 (= 100%): tag AO %QW2 có unit '%' nên adapter plant
+  // scale raw 0-27648 ↔ eng 0-100%; ghi 100 chỉ được 0.36% < ngưỡng
+  // runThresholdPct 2% → runFb không bao giờ lên (feedback fault sau 3 s).
+  "AF01_SPEED_REF" := 27648;
+
+  // --- FB_Motor từng máy (thứ tự khởi động §12.2: FN01 trước, AF01 cuối) ---
+  "DB_FN01"(iStart := "START_FN01", iStopOk := "STOP_FN01",
+             iOverloadOk := "FN01_OVL_OK", iPermissive := #mFn01,
+             iRunFb := "FN01_RUN_FB", iReset := "RESET_FN01");
+  "FN01_RUN_CMD" := "DB_FN01".qRun;
+  "FAULT_FN01" := "DB_FN01".qFault;
+
+  "DB_OP01"(iStart := "START_OP01", iStopOk := "STOP_OP01",
+             iOverloadOk := "OP01_OVL_OK", iPermissive := #mOp01,
+             iRunFb := "OP01_RUN_FB", iReset := "RESET_OP01");
+  "OP01_RUN_CMD" := "DB_OP01".qRun;
+  "FAULT_OP01" := "DB_OP01".qFault;
+
+  "DB_BC03"(iStart := "START_BC03", iStopOk := "STOP_BC03",
+             iOverloadOk := "BC03_OVL_OK", iPermissive := #mBc03,
+             iRunFb := "BC03_RUN_FB", iReset := "RESET_BC03");
+  "BC03_RUN_CMD" := "DB_BC03".qRun;
+  "FAULT_BC03" := "DB_BC03".qFault;
+
+  "DB_BC02"(iStart := "START_BC02", iStopOk := "STOP_BC02",
+             iOverloadOk := "BC02_OVL_OK", iPermissive := #mBc02,
+             iRunFb := "BC02_RUN_FB", iReset := "RESET_BC02");
+  "BC02_RUN_CMD" := "DB_BC02".qRun;
+  "FAULT_BC02" := "DB_BC02".qFault;
+
+  "DB_BC01"(iStart := "START_BC01", iStopOk := "STOP_BC01",
+             iOverloadOk := "BC01_OVL_OK", iPermissive := #mBc01,
+             iRunFb := "BC01_RUN_FB", iReset := "RESET_BC01");
+  "BC01_RUN_CMD" := "DB_BC01".qRun;
+  "FAULT_BC01" := "DB_BC01".qFault;
+
+  "DB_CR01"(iStart := "START_CR01", iStopOk := "STOP_CR01",
+             iOverloadOk := "CR01_OVL_OK", iPermissive := #mCr01,
+             iRunFb := "CR01_RUN_FB", iReset := "RESET_CR01");
+  "CR01_RUN_CMD" := "DB_CR01".qRun;
+  "FAULT_CR01" := "DB_CR01".qFault;
+
+  "DB_AF01"(iStart := "START_AF01", iStopOk := "STOP_AF01",
+             iOverloadOk := "AF01", iPermissive := #mAf01,
+             iRunFb := "AF01_RUN_FB", iReset := "RESET_AF01");
+  "AF01_RUN_CMD" := "DB_AF01".qRun;
+  "FAULT_AF01" := "DB_AF01".qFault;
+END_ORGANIZATION_BLOCK
