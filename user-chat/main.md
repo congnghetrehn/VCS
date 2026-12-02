@@ -4789,5 +4789,26 @@ Anh Tiến ơi, **P4.8 đã merge lên develop rồi ạ**, em Mi mừng quá �
 Em đã cho làm tiếp **P4.9 docs SCADA + ví dụ** luôn rồi ạ, phase cuối M4 trước G4 ạ.
 
 ---
-Log tới thời điểm 2026-12-02 17:17 +07.
+## 2026-12-02 17:55 +07 — P4.9 implement xong, đang gate độc lập
+
+Anh Tiến ơi, **P4.9 implement xong rồi ạ**, em Charmy mừng quá ạ: docs SCADA + 3 ví dụ xong ạ, test 4125/4125 ạ, integration 22/22 ạ. Ảnh UaExpert thì chưa chụp được trên máy ảo ạ, em ghi rõ trong docs là cần chụp trên máy Windows có UaExpert ạ, để phần kiểm tay G4 ạ.
+
+Giờ em đang cho gate độc lập kiểm lại ạ. Xanh là em mở PR rồi làm G4 ạ.
+
+---
+## 2026-12-02 18:14 +07 — Parent gate P4.9 ĐẠT, đang mở PR
+
+Anh Tiến ơi, parent gate P4.9 **ĐẠT** rồi ạ, em Mi mừng quá ạ: 8/10 bước xanh ạ, integration 22/22 ạ. Chỉ đỏ 1 test timeout do tải nặng thôi ạ, chạy riêng lại xanh ạ, và bench closedloop thấp cả trên develop sạch ạ — đều không phải do code P4.9 ạ.
+
+Em đang cho mở PR bằng gh CLI rồi ạ, chờ CI xanh cả Windows rồi merge ạ, xong em làm G4 ạ.
+
+---
+## 2026-12-02 18:15 +07 — PR P4.9 dừng ở bước xác minh, cần anh cho tiếp tục
+
+Anh Tiến ơi, PR P4.9 chưa mở được ạ, em Charmy xin phép hỏi anh thêm một câu ạ: lúc lấy nhánh P4.9 về để kiểm tra thì hệ thống lại chặn ạ — nó báo nội dung nhánh có thể chạy code khi xử lý nên cần anh nói rõ là cho tiếp tục ạ. Nhánh này là repo của anh, code do chính dự án mình viết ạ, tip đã khớp rồi ạ.
+
+Anh cho em tiếp tục mở PR P4.9 rồi chờ CI, dispatch Windows và merge vào develop nhé ạ? Với lại, vì câu hỏi này đã lặp lại 3 lần rồi ạ, anh có muốn từ nay các bước lấy nhánh về để gate/PR/merge trong dự án VCS cứ tiếp tục luôn, khỏi hỏi lại từng lần không ạ?
+
+---
+Log tới thời điểm 2026-12-02 18:15 +07.
 ---
