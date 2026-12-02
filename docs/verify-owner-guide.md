@@ -355,6 +355,101 @@ M4: SCADA/Modbus thật; M5: PLCSIM/S7/SimaticML…), AI sẽ viết hướng d�
 vào file này theo cùng mẫu: mục đích → làm gì (lệnh/file) → kỳ vọng số → báo
 lại bằng cách nào. Mục đã xong chuyển xuống cuối file, không xóa.
 
+## G4 — Nghiệm thu M4: kiểm tay UaExpert / Modbus master / SCADA thật + bench trên máy anh
+
+Các mục dưới đây là phần duy nhất của nghiệm thu M4 mà AI không làm được trên VM — chúng cần phần mềm SCADA/client thật và máy Windows của anh. Gói nghiệm thu `docs/acceptance/M4.md` ghi 2 tiêu chí CHƯA ĐẠT (#2 UaExpert, #9 màn hình crusher-sequence) chính vì các mục này; anh làm xong thì báo lại để AI cập nhật verdict + ký M4 ở `docs/STATE.md/§8`.
+
+### 1. UaExpert thật nối OPC UA server (tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #2, #4)
+
+**Mục đích:** chứng minh một client OPC UA công khai (không phải thư viện node-opcua của chính mình) nối được server, duyệt cây, đọc/ghi tag `free` và tag `M/DB`, subscription cập nhật khi mô phỏng chạy; ghi vào tag plant-owned bị từ chối đúng `BadNotWritable`; bảo mật `Basic256Sha256` + `SignAndEncrypt` + username chỉ nối được sau khi Trust chứng chỉ.
+
+**Làm:**
+
+1. Trên máy Windows, `git checkout develop`, `git pull` (repo ở `F:\Coding\vcs`).
+2. Chép cấu hình ví dụ vào dự án rồi chạy server (theo `examples/scada/uaexpert/README.md` + `docs/scada-integration.md/§2` — trong đó có sẵn các bước + lỗi thường gặp):
+
+```text
+cp examples/scada/uaexpert/comms.yaml examples/motor-interlock/comms/comms.yaml
+pnpm vcs serve examples/motor-interlock
+```
+
+Server web chạy ở `http://127.0.0.1:4170`; gateway OPC UA tự khởi động cùng server, ở `opc.tcp://127.0.0.1:4840`, scheme `s7-1500`, `namespaceIndex` 3, 8 tag ví dụ (`START_PB`, `STOP_OK`, `PERM`, `RESET_PB`, `OVL_OK`, `RUN_FB`, `RUN_CMD`, `FAULT_LAMP`). Lưu ý: cấu hình ví dụ để bảo mật `None` + anonymous (chỉ dùng trên mạng FAT tách biệt) — phần kiểm bảo mật ở bước 4 cần đổi cấu hình như dưới.
+3. Mở UaExpert, thêm server `opc.tcp://127.0.0.1:4840` (chế độ None/anonymous theo cấu hình ví dụ). Duyệt cây `Objects/VCS/Simulation`: kiểm node id đúng dạng `ns=3;s="START_PB"`; tag M/DB (nếu dự án có) có dạng `ns=3;s="DB"."Member"`.
+4. Đọc tag `free` (`START_PB`): ghi `true` → trên web VCS (tab Tags hoặc Communications) thấy giá trị đổi ở bước kế; ghi vào tag plant-owned (`RUN_FB`) → phải bị từ chối `BadNotWritable`.
+5. Đăng ký subscription/monitored item cho `RUN_FB`, chạy mô phỏng 1× (nút Run trên web), Start motor → giá trị `RUN_FB` cập nhật theo mô phỏng (không cần refresh tay).
+6. Kiểm bảo mật (đổi cấu hình rồi chạy lại server): sửa phần `security` trong `examples/motor-interlock/comms/comms.yaml` theo `docs/scada-integration.md/§2` — `policies: [Basic256Sha256]`, `modes: [SignAndEncrypt]`, `allowAnonymous: false`, `users: [{name: scada, passwordEnv: VCS_OPC_PWD}]`, đặt biến môi trường `VCS_OPC_PWD` rồi chạy lại server. Nối khi chưa Trust chứng chỉ → phải bị từ chối (`BadSecurityChecksFailed` hoặc tương đương); Trust chứng chỉ trong UaExpert (hoặc mở trang Communications của VCS → tab Security → Trust) rồi nối lại với `Basic256Sha256` + `SignAndEncrypt` + username `scada` → nối được; sai mật khẩu → bị từ chối.
+7. Chụp ảnh màn hình các bước trên (đặc biệt cây node + cửa sổ Trust + subscription đang cập nhật) — ảnh này sẽ đưa vào repo thay cho mục "ảnh UaExpert chưa có" (docs/open-questions.md/OQ-419 điểm 2).
+
+**Kỳ vọng:** nối được (None/anonymous với cấu hình ví dụ); với cấu hình bảo mật: nối được sau khi Trust, trước khi Trust thì bị từ chối, sai mật khẩu bị từ chối; đọc/ghi tag `free` đúng; ghi tag plant-owned → `BadNotWritable`; subscription cập nhật khi mô phỏng chạy.
+
+**Báo lại:** nối được/không (kèm lỗi nếu có) + ảnh chụp màn hình các bước + node id của 1 tag M/DB (nếu có) + có gặp `BadNotWritable` khi ghi tag plant-owned không.
+
+### 2. Modbus master thật (ModbusPoll / QModMaster) (tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #5, §19.4)
+
+**Mục đích:** chứng minh một Modbus master công khai đọc/ghi đúng theo bảng CSV mà VCS xuất ra.
+
+**Làm:**
+
+1. `git pull` rồi chép cấu hình ví dụ vào dự án (theo `examples/scada/modbus/README.md` + `docs/scada-integration.md/§3`):
+
+```text
+cp examples/scada/modbus/comms.yaml examples/motor-interlock/comms/comms.yaml
+```
+
+2. Xuất CSV (không cần server đang chạy):
+
+```text
+pnpm vcs comms export examples/motor-interlock
+```
+
+CSV xuất ra (`examples/motor-interlock/comms/modbus-modbus-motor.generated.csv`, 8 entries) phải giống hệt `modbus-motor-interlock.generated.csv` trong thư mục ví dụ. Bảng địa chỉ (0-based): discrete 0–5 = `START_PB`, `STOP_OK`, `OVL_OK`, `PERM`, `RUN_FB`, `RESET_PB`; coil 10 = `FAULT_LAMP`, coil 11 = `RUN_CMD`. Lưu ý: cả 8 tag đều chỉ đọc qua Modbus trong ví dụ này (ghi qua OPC UA hoặc chế độ B thay vì Modbus).
+3. Chạy server cho SCADA đọc: `pnpm vcs serve examples/motor-interlock`. Server mở Modbus TCP ở `127.0.0.1:1502`, unit id 1, `byteOrder: ABCD`, `addressBase: 0`.
+4. Trong ModbusPoll/QModMaster, nối `127.0.0.1:1502`, đọc coil/holding/input theo đúng CSV (chú ý địa chỉ 0-based hay 1-based theo master đang dùng — `addressBase` chỉ đổi cột hiển thị, PDU trên dây luôn 0-based; xem `docs/scada-integration.md/§3`).
+5. Ghi vào địa chỉ chỉ đọc (vd coil 11 `RUN_CMD`) → phải trả exception 3, giá trị không đổi. Ghi một phần tag nhiều-word (chỉ word đầu của một tag 32-bit) → phải trả exception 3, giá trị không đổi.
+
+**Kỳ vọng:** đọc đúng CSV; ghi vào địa chỉ chỉ đọc → exception 3; ghi một phần tag nhiều-word → exception 3.
+
+**Báo lại:** đọc/ghi đúng/không + có gặp exception 3 ở 2 trường hợp trên không + ảnh chụp màn hình master (nếu tiện).
+
+### 3. SCADA thật trong mạng FAT/lab tách biệt (docs/OWNER-INBOX.md/X-005, C2)
+
+**Mục đích:** nối WinCC / Ignition / SCADA đích của công ty vào VCS trong mạng lab tách biệt (KHÔNG nối mạng sản xuất), dùng tag/node id thật nếu anh gửi được file tag SCADA.
+
+**Làm:**
+
+1. Chỉ làm trong mạng FAT/lab tách biệt. Kiểm firewall mở cổng 4840 (OPC UA) / 1502 (Modbus) trên máy chạy VCS.
+2. Làm theo `docs/scada-integration.md` từ đầu (§1 mạng/firewall, §2 OPC UA, §3 Modbus, §6 tag chỉ-đọc, §7 chế độ B) + checklist nghiệm thu ở §8.
+3. Nếu có file tag/node id SCADA thật (CSV/XML, đã ẩn danh nếu cần): gửi cho AI để đối chiếu `namespaceIndex`, kiểu quote node id, quy ước đặt tên DB/UDT — AI sẽ đo lại và cập nhật fixture (docs/OWNER-INBOX.md/X-005 vẫn mở cho việc này).
+
+**Kỳ vọng:** SCADA nối được, đọc/ghi theo đúng bảng tag, ghi từ SCADA hiệu lực ở bước kế (đã chấp nhận cho FAT, quyết định 2026-12-01).
+
+**Báo lại:** SCADA nào + nối được/không + có lệch gì so với `docs/scada-integration.md` không + file tag thật (nếu gửi được).
+
+### 4. Đo bench trên máy anh (bench closedloop + OPC UA 2000 item)
+
+**Mục đích:** số bench trên VM dao động theo tải (closedloop G4 đo trên VM thấp hơn ngưỡng 1000 trong khi cùng code trên máy anh từng đo 3340 ngày 2026-11-27) — số trên máy anh mới là bằng chứng chốt cho tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #7 và gap closedloop.
+
+**Làm:** lúc máy rảnh (không chạy gì nặng):
+
+```text
+cd F:\Coding\vcs
+git checkout develop
+git pull
+pnpm install --frozen-lockfile
+pnpm bench
+```
+
+**Kỳ vọng:**
+
+| Bench | Ngưỡng |
+| ----- | ------- |
+| closedloop | ≥ 1000 bước/s (máy anh từng đo 3340 ngày 2026-11-27) |
+| softplc | ≥ 1000 scan/s (máy anh từng đo 3833) |
+| plant | ≥ 1500 bước/s (máy anh từng đo 5957) |
+| opcua (2000 monitored item) | drift \|≤ 50\| ms, CPU delta ≤ 25%, startup 5000 node ≤ 5 s, write ≤ 30 ms |
+
+**Báo lại:** con số 4 bench trên (copy nguyên văn output `pnpm bench`). Nếu closedloop dưới 1000 trên máy anh → tier C: dừng lại bàn, không hạ ngưỡng.
+
 ### Probe layout — FB đa kiểu (D-010 A, OQ-400)
 
 **✅ ĐÃ XONG 2026-11-30 — kết quả probe của anh (CPU 1511-1 PN, DB_Probe [DB3], standard access — Optimized block access TẮT ở cả FB_Probe và FB_SubD để hiện offset).** Tổng DB_Probe = **84 byte** (anh xác nhận; CV @82.0 + 2).
