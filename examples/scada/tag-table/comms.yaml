@@ -1,0 +1,42 @@
+# comms.yaml — ví dụ bảng tag SCADA (M4 §5.1).
+# Hợp của hai ví dụ uaexpert + modbus: cùng một dự án
+# examples/motor-interlock phục vụ cả OPC UA lẫn Modbus.
+# Chép file này thành <dự án>/comms/comms.yaml rồi chạy
+# `vcs serve <dự án>` (cả hai server) hoặc
+# `vcs comms export <dự án>` (chỉ xuất CSV Modbus, không cần server).
+opcuaServers:
+  - id: opcua-motor
+    controller: PLC1
+    enabled: true
+    host: 127.0.0.1
+    port: 4840
+    path: ""
+    applicationName: VCS Motor Interlock
+    nodeIdScheme: s7-1500
+    namespaceIndex: 3
+    expose:
+      areas: [I, Q]
+      include: "*"
+      exclude: []
+    security:
+      policies: [None]
+      modes: [None]
+      allowAnonymous: true
+      users: []
+      autoTrustClients: false
+modbusServers:
+  - id: modbus-motor
+    controller: PLC1
+    enabled: true
+    host: 127.0.0.1
+    port: 1502
+    unitIds: [1]
+    byteOrder: ABCD
+    addressBase: 0
+    gapPolicy: zero
+    readOnlyException: 3
+    autoMap:
+      include: "*"
+      memory: true
+    map:
+      - { tag: FAULT_LAMP, table: coil, address: 10 }
