@@ -1,0 +1,418 @@
+// Sanitizer SVG theo allowlist (M4 §11.8).
+// Thuần, không I/O, không phụ thuộc DOM/parser ngoài — parser XML/SVG
+// thu nhỏ tự viết (chỉ đủ cho fragment SVG của symbol). Vi phạm → HMI-E005,
+// symbol không được render.
+//
+// Quyết định tier B (ghi docs/open-questions.md/OQ-417):
+// - `class` được phép (vô hại khi <style> bị cấm); id trùng trong một
+//   symbol không kiểm (use href="#id" chỉ cần trỏ đúng id có sẵn).
+// - `data-*` lạ được phép (vô hại); chỉ các data-* đã biết (data-show,
+//   data-fill-state, data-level, data-level-min/max, data-rotate,
+//   data-blink-state) được kiểm giá trị.
+// - Text chỉ khoảng trắng giữa các phần tử bị bỏ khi chuẩn hóa đầu ra;
+//   comment/PI bị bỏ; DOCTYPE bị cấm (có thể định nghĩa entity).
+
+import { diag, type Diagnostic } from '@vcs/schemas';
+import { COLOR_TOKENS, HEX_COLOR_RE, SYMBOL_NAME_RE } from './schemas.js';
+
+/** Phần tử SVG được phép (§11.8). */
+export const ALLOWED_SVG_ELEMENTS: ReadonlySet<string> = new Set([
+  'svg',
+  'g',
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'line',
+  'polyline',
+  'polygon',
+  'text',
+  'tspan',
+  'defs',
+  'linearGradient',
+  'radialGradient',
+  'stop',
+  'clipPath',
+  'use',
+]);
+
+/** Thuộc tính SVG được phép (§11.8): hình học, style chuẩn, id/class, href. */
+export const ALLOWED_SVG_ATTRS: ReadonlySet<string> = new Set([
+  'id',
+  'class',
+  'x',
+  'y',
+  'width',
+  'height',
+  'rx',
+  'ry',
+  'cx',
+  'cy',
+  'r',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'points',
+  'd',
+  'transform',
+  'viewBox',
+  'preserveAspectRatio',
+  'fill',
+  'stroke',
+  'stroke-width',
+  'stroke-dasharray',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'opacity',
+  'fill-opacity',
+  'stroke-opacity',
+  'font-size',
+  'font-family',
+  'font-weight',
+  'text-anchor',
+  'alignment-baseline',
+  'dominant-baseline',
+  'clip-path',
+  'clip-rule',
+  'fill-rule',
+  'href',
+  'xlink:href',
+  'gradientUnits',
+  'gradientTransform',
+  'offset',
+  'stop-color',
+  'stop-opacity',
+]);
+
+/** Thuộc tính data-* điều khiển trạng thái (§11.5). */
+const DATA_SHOW_ATTRS = new Set(['data-show', 'data-blink-state']);
+const DATA_SINGLE_NAME_ATTRS = new Set(['data-level', 'data-rotate']);
+
+export interface SvgAttr {
+  name: string;
+  value: string;
+}
+export interface SvgNode {
+  name: string;
+  attrs: SvgAttr[];
+  children: (SvgNode | string)[];
+}
+
+export type SanitizeResult = { ok: true; svg: string } | { ok: false; diagnostics: Diagnostic[] };
+
+function hmiE005(message: string): Diagnostic {
+  return diag(
+    'HMI-E005',
+    'error',
+    message,
+    undefined,
+    'Bỏ phần tử/thuộc tính cấm khỏi SVG — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8.',
+  );
+}
+
+function isHmiColor(value: string): boolean {
+  return (COLOR_TOKENS as readonly string[]).includes(value) || HEX_COLOR_RE.test(value);
+}
+
+/** Giải mã thực thể XML (&amp; &lt; &gt; &quot; &apos; &#NN; &#xNN;). */
+function decodeEntities(raw: string): string {
+  return raw.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g, (whole, body: string) => {
+    switch (body) {
+      case 'amp':
+        return '&';
+      case 'lt':
+        return '<';
+      case 'gt':
+        return '>';
+      case 'quot':
+        return '"';
+      case 'apos':
+        return "'";
+      default: {
+        const num = body.startsWith('#x') ? Number.parseInt(body.slice(2), 16) : Number.parseInt(body.slice(1), 10);
+        if (!Number.isFinite(num) || num < 0 || num > 0x10ffff) throw new Error(`thực thể số không hợp lệ '&${body};'`);
+        return String.fromCodePoint(num);
+      }
+    }
+  });
+}
+
+class SvgParseError extends Error {}
+
+interface Parser {
+  input: string;
+  pos: number;
+}
+
+function peek(parser: Parser): string {
+  return parser.input[parser.pos] ?? '';
+}
+
+function startsWith(parser: Parser, text: string): boolean {
+  return parser.input.startsWith(text, parser.pos);
+}
+
+function parseName(parser: Parser): string {
+  const match = /^[A-Za-z][A-Za-z0-9_.:-]*/.exec(parser.input.slice(parser.pos));
+  if (match === null) throw new SvgParseError('tên phần tử/thuộc tính không hợp lệ');
+  parser.pos += match[0].length;
+  return match[0];
+}
+
+function skipWhitespace(parser: Parser): void {
+  while (/\s/.test(peek(parser))) parser.pos += 1;
+}
+
+/** Đọc tới khi gặp `end` (không gồm `end`); hết chuỗi trước → lỗi. */
+function readUntil(parser: Parser, end: string): string {
+  const idx = parser.input.indexOf(end, parser.pos);
+  if (idx === -1) throw new SvgParseError(`không tìm thấy '${end}'`);
+  const text = parser.input.slice(parser.pos, idx);
+  parser.pos = idx + end.length;
+  return text;
+}
+
+function parseAttrValue(parser: Parser): string {
+  const quote = peek(parser);
+  if (quote !== '"' && quote !== "'") throw new SvgParseError('giá trị thuộc tính phải đặt trong dấu ngoặc');
+  parser.pos += 1;
+  const raw = readUntil(parser, quote);
+  if (/[<&]/.test(raw.replace(/&(amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);/g, ''))) {
+    throw new SvgParseError('giá trị thuộc tính chứa ký tự < hoặc & không hợp lệ');
+  }
+  try {
+    return decodeEntities(raw);
+  } catch (error) {
+    throw new SvgParseError(error instanceof Error ? error.message : 'thực thể không hợp lệ');
+  }
+}
+
+function parseElement(parser: Parser): SvgNode {
+  parser.pos += 1; // '<'
+  const name = parseName(parser);
+  const attrs: SvgAttr[] = [];
+  for (;;) {
+    skipWhitespace(parser);
+    const ch = peek(parser);
+    if (ch === '/') {
+      if (parser.input[parser.pos + 1] !== '>') throw new SvgParseError(`thẻ <${name}> đóng sai cú pháp`);
+      parser.pos += 2;
+      return { name, attrs, children: [] };
+    }
+    if (ch === '>') {
+      parser.pos += 1;
+      const children = parseChildren(parser, name);
+      return { name, attrs, children };
+    }
+    if (ch === '') throw new SvgParseError(`thẻ <${name}> không đóng`);
+    const attrName = parseName(parser);
+    skipWhitespace(parser);
+    if (peek(parser) !== '=') throw new SvgParseError(`thuộc tính '${attrName}' thiếu '='`);
+    parser.pos += 1;
+    skipWhitespace(parser);
+    attrs.push({ name: attrName, value: parseAttrValue(parser) });
+  }
+}
+
+function parseText(parser: Parser): string {
+  const start = parser.pos;
+  while (parser.pos < parser.input.length && peek(parser) !== '<') parser.pos += 1;
+  const raw = parser.input.slice(start, parser.pos);
+  if (raw.includes('&')) {
+    if (/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(raw)) {
+      throw new SvgParseError('thực thể không hợp lệ trong văn bản');
+    }
+    try {
+      return decodeEntities(raw);
+    } catch (error) {
+      throw new SvgParseError(error instanceof Error ? error.message : 'thực thể không hợp lệ');
+    }
+  }
+  return raw;
+}
+
+/**
+ * Đọc các nút con tới khi gặp thẻ đóng `</stopTag>` (tiêu thụ thẻ đóng) hoặc
+ * hết chuỗi (lỗi nếu stopTag đặt ra). Thẻ đóng lạ → lỗi.
+ */
+function parseChildren(parser: Parser, stopTag: string | null): (SvgNode | string)[] {
+  const children: (SvgNode | string)[] = [];
+  for (;;) {
+    if (parser.pos >= parser.input.length) {
+      if (stopTag === null) return children;
+      throw new SvgParseError(`thẻ <${stopTag}> không đóng`);
+    }
+    if (startsWith(parser, '</')) {
+      parser.pos += 2;
+      const name = parseName(parser);
+      skipWhitespace(parser);
+      if (peek(parser) !== '>') throw new SvgParseError('thẻ đóng sai cú pháp');
+      parser.pos += 1;
+      if (stopTag === null) throw new SvgParseError(`thẻ đóng thừa </${name}>`);
+      if (name !== stopTag) throw new SvgParseError(`thẻ đóng </${name}> không khớp <${stopTag}>`);
+      return children;
+    }
+    if (startsWith(parser, '<!--')) {
+      parser.pos += 4;
+      readUntil(parser, '-->');
+      continue;
+    }
+    if (startsWith(parser, '<?')) {
+      parser.pos += 2;
+      readUntil(parser, '?>');
+      continue;
+    }
+    if (startsWith(parser, '<![CDATA[')) {
+      parser.pos += 9;
+      const text = readUntil(parser, ']]>');
+      if (text.trim() !== '') children.push(text);
+      continue;
+    }
+    if (startsWith(parser, '<!DOCTYPE') || startsWith(parser, '<!doctype')) {
+      throw new SvgParseError('DOCTYPE bị cấm trong SVG symbol (có thể định nghĩa entity)');
+    }
+    if (startsWith(parser, '<!')) throw new SvgParseError('khai báo <!...> không hỗ trợ trong SVG symbol');
+    if (peek(parser) === '<') {
+      children.push(parseElement(parser));
+      continue;
+    }
+    const text = parseText(parser);
+    if (text.trim() !== '') children.push(text);
+  }
+}
+
+/**
+ * Parse fragment SVG thành cây. Chuỗi rỗng → cây rỗng (validate ở tầng gọi).
+ * Nút gốc có thể là text (thoát khi serialize). Lỗi cú pháp → diagnostic
+ * HMI-E005 duy nhất.
+ */
+export type ParseSvgResult = { ok: true; nodes: (SvgNode | string)[] } | { ok: false; diagnostics: Diagnostic[] };
+export function parseSvgFragment(svg: string): ParseSvgResult {
+  const parser: Parser = { input: svg, pos: 0 };
+  try {
+    const nodes = parseChildren(parser, null);
+    return { ok: true, nodes };
+  } catch (error) {
+    const message = error instanceof SvgParseError ? error.message : 'SVG không parse được';
+    return { ok: false, diagnostics: [hmiE005(`SVG không parse được: ${message}`)] };
+  }
+}
+
+function validateDataAttr(name: string, value: string, diagnostics: Diagnostic[]): void {
+  if (DATA_SHOW_ATTRS.has(name)) {
+    const parts = value.split('|').map((part) => part.trim());
+    for (const part of parts) {
+      if (!SYMBOL_NAME_RE.test(part)) {
+        diagnostics.push(hmiE005(`thuộc tính '${name}="${value}"' chứa tên trạng thái không hợp lệ '${part}'`));
+      }
+    }
+    return;
+  }
+  if (DATA_SINGLE_NAME_ATTRS.has(name)) {
+    if (!SYMBOL_NAME_RE.test(value.trim())) {
+      diagnostics.push(hmiE005(`thuộc tính '${name}="${value}"' phải là tên input của symbol`));
+    }
+    return;
+  }
+  if (name === 'data-fill-state') {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(value) as unknown;
+    } catch {
+      diagnostics.push(hmiE005(`thuộc tính 'data-fill-state' không phải JSON hợp lệ: '${value}'`));
+      return;
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      diagnostics.push(hmiE005(`thuộc tính 'data-fill-state' phải là object trạng thái → màu`));
+      return;
+    }
+    for (const [state, color] of Object.entries(parsed)) {
+      if (!SYMBOL_NAME_RE.test(state)) diagnostics.push(hmiE005(`'data-fill-state' chứa tên trạng thái không hợp lệ '${state}'`));
+      if (typeof color !== 'string' || !isHmiColor(color)) {
+        diagnostics.push(hmiE005(`'data-fill-state': màu của trạng thái '${state}' không hợp lệ ('${String(color)}')`));
+      }
+    }
+    return;
+  }
+  if (name === 'data-level-min' || name === 'data-level-max') {
+    if (value.trim() === '' || !Number.isFinite(Number(value))) {
+      diagnostics.push(hmiE005(`thuộc tính '${name}="${value}"' phải là số`));
+    }
+    return;
+  }
+}
+
+function validateAttr(elementName: string, attr: SvgAttr, diagnostics: Diagnostic[]): void {
+  const lower = attr.name.toLowerCase();
+  if (lower.startsWith('on')) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' bị cấm trên <${elementName}> (trình xử lý sự kiện)`));
+    return;
+  }
+  if (lower === 'style') {
+    diagnostics.push(hmiE005(`thuộc tính 'style' bị cấm trên <${elementName}>`));
+    return;
+  }
+  if (!ALLOWED_SVG_ATTRS.has(attr.name) && !attr.name.startsWith('data-')) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' không nằm trong allowlist trên <${elementName}>`));
+    return;
+  }
+  const value = attr.value.trim();
+  const valueLower = value.toLowerCase();
+  if (valueLower.includes('javascript:') || valueLower.includes('data:')) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa URI bị cấm ('${attr.value}')`));
+    return;
+  }
+  if ((attr.name === 'href' || attr.name === 'xlink:href') && !value.startsWith('#')) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chỉ được trỏ tới id nội bộ ('#id'), nhận được '${attr.value}'`));
+    return;
+  }
+  if (attr.name.startsWith('data-')) validateDataAttr(attr.name, attr.value, diagnostics);
+}
+
+function validateNode(node: SvgNode, diagnostics: Diagnostic[]): void {
+  if (!ALLOWED_SVG_ELEMENTS.has(node.name)) {
+    diagnostics.push(hmiE005(`phần tử <${node.name}> bị cấm trong SVG symbol`));
+    return;
+  }
+  for (const attr of node.attrs) validateAttr(node.name, attr, diagnostics);
+  for (const child of node.children) {
+    if (typeof child !== 'string') validateNode(child, diagnostics);
+  }
+}
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escapeText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export function serializeSvgNodes(nodes: readonly (SvgNode | string)[]): string {
+  return nodes.map((node) => (typeof node === 'string' ? escapeText(node) : serializeSvgNode(node))).join('');
+}
+
+function serializeSvgNode(node: SvgNode): string {
+  const attrs = node.attrs.map((attr) => ` ${attr.name}="${escapeAttr(attr.value)}"`).join('');
+  if (node.children.length === 0) return `<${node.name}${attrs}/>`;
+  const inner = node.children.map((child) => (typeof child === 'string' ? escapeText(child) : serializeSvgNode(child))).join('');
+  return `<${node.name}${attrs}>${inner}</${node.name}>`;
+}
+
+/**
+ * Sanitize một fragment SVG: parse → kiểm allowlist → chuẩn hóa (bỏ comment/
+ * PI, text chỉ khoảng trắng; phần tử rỗng viết dạng tự đóng). Trả về chuỗi
+ * SVG tất định (cùng đầu vào → cùng đầu ra).
+ */
+export function sanitizeSymbolSvg(svg: string): SanitizeResult {
+  if (svg.trim() === '') return { ok: false, diagnostics: [hmiE005('SVG của symbol rỗng')] };
+  const parsed = parseSvgFragment(svg);
+  if (!parsed.ok) return parsed;
+  const diagnostics: Diagnostic[] = [];
+  for (const node of parsed.nodes) {
+    if (typeof node !== 'string') validateNode(node, diagnostics);
+  }
+  if (diagnostics.length > 0) return { ok: false, diagnostics };
+  return { ok: true, svg: serializeSvgNodes(parsed.nodes) };
+}
