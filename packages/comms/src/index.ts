@@ -2,6 +2,7 @@
 // P4.2: chỉ Modbus codec + server + mapping/CSV/lock (OPC UA ở P4.4).
 // P4.3: thêm Modbus client + adapter ngoài + fake PLC (fixture test vòng kín).
 // P4.4: thêm OPC UA server + PKI (node-opcua).
+// P4.5: thêm OPC UA client adapter + fake PLC (fixture test vòng kín).
 
 export * from './modbus/codec.js';
 export * from './modbus/config.js';
@@ -22,3 +23,6 @@ export * from './opcua/mapping.js';
 export * from './opcua/nodeid.js';
 export * from './opcua/pki.js';
 export * from './opcua/server.js';
+export * from './opcua/compat.js';
+export * from './opcua/adapter.js';
+export * from './opcua/fake-plc-opcua.js';

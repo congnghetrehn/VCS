@@ -424,6 +424,15 @@ export abstract class ExternalAdapterBase implements ControllerAdapter {
     }
   }
 
+  /** Đặt quality cho tag I (vd ghi sang PLC bị chặn — M4 §8.2.4). */
+  protected setInputQuality(name: string, q: Quality): void {
+    const port = this.#port;
+    if (port === undefined) return;
+    const i = port.inputNames.indexOf(name);
+    if (i < 0) return;
+    port.setQuality(port.inputHandles[i] as TagHandle, q);
+  }
+
   /** Phát diagnostic cảnh báo/thông tin (subclass dùng cho lỗi mã hóa ghi...). */
   protected emitWarning(code: 'COM-W010' | 'COM-W011' | 'COM-I001' | 'COM-W021', message: string): void {
     this.#emitDiag(code, message);
