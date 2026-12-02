@@ -29,3 +29,9 @@ Chốt: VCS ưu tiên thực hiện trên TIA V21 Update 3 + PLCSIM Advanced V8,
 
 ## 2026-12-02 13:49 +07 — em Mi
 Dạ rõ ạ, em Mi đã giao làm spec framework mở rộng theo phiên bản + cập nhật tài liệu/test (V21 bắt buộc, V19 hỗ trợ) trên nhánh riêng m5/version-framework (worktree ~/.cache/vcs-m5-ver-framework, từ develop a75b5f6), không chạm cây live, không merge/mở PR vội — xong em Mi kiểm lại rồi mới trình anh ạ.
+
+## 2026-12-02 14:05 +07 — em Charmy (sự cố + khôi phục)
+Bên làm spec version-framework bị gián đoạn do daemon restart (agent lỗi, không resume được). Em Charmy đã kiểm lại: công việc KHÔNG mất — worktree ~/.cache/vcs-m5-ver-framework, nhánh m5/version-framework còn nguyên: spec mới docs/specs/version-framework-spec.md (507 dòng), sửa AMENDMENTS (C10), OWNER-INBOX (D-012), STATE, open-questions (OQ-415–OQ-419), T-002/T-003 (+117/+112 dòng), golden schema + test (trường version? optional). Gate dở: typecheck + depcheck xanh, lint lần 1 đỏ (chưa rõ nguyên nhân, lint lần 2 chưa xong), test đang chạy thì gián đoạn (có 1 dòng × A19 ở typecheck.test.ts — chưa kết luận, cần kiểm có phải flake không). Em Charmy đã giao agent mới tiếp nốt: rà soát diff, chạy lại gate đủ, kiểm A19, commit + push nhánh (không merge, không mở PR).
+
+## 2026-12-02 14:17 +07 — em Mi (agent thay thế cũng chết, parent tự làm tiếp)
+Agent thay thế (4274afc1) cũng chết do daemon restart lúc đang chạy lint. Em Mi tự làm tiếp, không giao lại nữa ạ. Đã kiểm: worktree còn nguyên; phát hiện nhánh cũ dựa trên develop a75b5f6 (trước PR #78/#79) nên OQ-415–417 đã bị P4.5–P4.7 dùng — may là các hàng OQ mới đã ghi 419–423 (không đụng), chỉ thiếu OQ-418 (để trống, tránh đụng P4.8 đang làm song song). Đã commit 6fe6665, rebase lên origin/develop e8e698e (xong, giải quyết 2 conflict ở docs/STATE.md + docs/open-questions.md bằng cách giữ cả hai phía), sửa 1 tham chiếu OQ dạng rút gọn trong spec. Đang chạy gate (lint đang chạy).
