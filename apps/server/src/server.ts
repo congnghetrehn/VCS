@@ -28,6 +28,8 @@ import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
+import { HmiStore } from './hmi-store.js';
+import { hmiTagTypeOf, registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
@@ -256,6 +258,28 @@ export async function createServer(
     manager,
     ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
     allowedOrigins: config.allowedOrigins,
+  });
+  // P4.8 (M4 §11.9): REST HMI.* — màn hình ở <project>/<files.hmi>/screens.
+  const hmiEquipment: Record<string, Record<string, string>> = {};
+  for (const inst of model.plant ?? []) {
+    hmiEquipment[inst.id] = { ...(inst.signals ?? {}) };
+  }
+  const hmiTags: Record<string, import('@vcs/hmi').HmiTagInfo> = {};
+  for (const t of service.broker.list()) {
+    hmiTags[t.name] = {
+      type: hmiTagTypeOf(t.type),
+      area: t.area,
+      ...(t.scaling !== undefined ? { scaling: t.scaling } : {}),
+      writable: t.writable,
+    };
+  }
+  registerHmiRoutes(fastify, {
+    store: new HmiStore(dir, model.config.files.hmi),
+    tags: hmiTags,
+    equipment: hmiEquipment,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+    ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
   });
   let url = `http://${config.host}:${String(config.port)}/`;
   let started = false;

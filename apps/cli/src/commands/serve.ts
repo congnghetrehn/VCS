@@ -19,6 +19,8 @@ export interface ServeOptions {
   silent?: boolean;
   /** P4.6: chạy server không khởi động comms (gateway). */
   noComms?: boolean;
+  /** P4.8: server chỉ đọc HMI (PUT/DELETE /api/hmi/* → 403). */
+  hmiReadonly?: boolean;
 }
 
 export interface ServeHandle {
@@ -109,6 +111,7 @@ function parseServeOptions(opts?: ServeOptions): ReturnType<typeof resolveServer
     }
     input.host = o.host;
   }
+  if (o.hmiReadonly === true) input.hmiReadonly = true;
   try {
     return resolveServerConfig(input);
   } catch (err) {

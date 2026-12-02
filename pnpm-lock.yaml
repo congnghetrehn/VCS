@@ -168,6 +168,9 @@ importers:
       '@vcs/comms':
         specifier: workspace:*
         version: link:../../packages/comms
+      '@vcs/hmi':
+        specifier: workspace:*
+        version: link:../../packages/hmi
       '@vcs/importers':
         specifier: workspace:*
         version: link:../../packages/importers

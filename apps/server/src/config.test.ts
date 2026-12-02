@@ -71,6 +71,15 @@ describe('resolveServerConfig', () => {
     expect(c.port).toBe(4170);
     expect(c.host).toBe('127.0.0.1');
   });
+
+  it('hmiReadonly: env VCS_HMI_READONLY=1 → true; 0/false → không đặt; cờ CLI thắng env', () => {
+    expect(resolveServerConfig(undefined, {}).hmiReadonly).toBeUndefined();
+    expect(resolveServerConfig(undefined, { VCS_HMI_READONLY: '1' }).hmiReadonly).toBe(true);
+    expect(resolveServerConfig(undefined, { VCS_HMI_READONLY: 'true' }).hmiReadonly).toBe(true);
+    expect(resolveServerConfig(undefined, { VCS_HMI_READONLY: '0' }).hmiReadonly).toBeUndefined();
+    expect(resolveServerConfig(undefined, { VCS_HMI_READONLY: 'false' }).hmiReadonly).toBeUndefined();
+    expect(resolveServerConfig({ hmiReadonly: false }, { VCS_HMI_READONLY: '1' }).hmiReadonly).toBe(false);
+  });
 });
 
 describe('isOriginAllowed (OQ-036)', () => {
