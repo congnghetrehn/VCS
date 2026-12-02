@@ -51,10 +51,14 @@ describe('modbusServerConfigSchema', () => {
     expect(c.readOnlyException).toBe(2);
   });
 
-  it('từ chối: id rỗng, thiếu controller, port 0/65536, byteOrder lạ, addressBase 2, readOnlyException 1, unitIds rỗng/[256]', () => {
+  it('chấp nhận port 0 (hệ điều hành cấp cổng — mẫu §13.2, P4.6)', () => {
+    const c = modbusServerConfigSchema.parse({ id: 'm', controller: 'PLC1', port: 0 });
+    expect(c.port).toBe(0);
+  });
+
+  it('từ chối: id rỗng, thiếu controller, port 65536, byteOrder lạ, addressBase 2, readOnlyException 1, unitIds rỗng/[256]', () => {
     expect(() => modbusServerConfigSchema.parse({ id: '', controller: 'PLC1' })).toThrow();
     expect(() => modbusServerConfigSchema.parse({ id: 'm' })).toThrow();
-    expect(() => modbusServerConfigSchema.parse({ id: 'm', controller: 'PLC1', port: 0 })).toThrow();
     expect(() => modbusServerConfigSchema.parse({ id: 'm', controller: 'PLC1', port: 65536 })).toThrow();
     expect(() => modbusServerConfigSchema.parse({ id: 'm', controller: 'PLC1', byteOrder: 'GHEF' })).toThrow();
     expect(() => modbusServerConfigSchema.parse({ id: 'm', controller: 'PLC1', addressBase: 2 })).toThrow();

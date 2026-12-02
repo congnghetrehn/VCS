@@ -79,5 +79,17 @@ export {
   simStateSchema,
   clientMessageSchema,
   serverMessageSchema,
+  gatewayStatsSchema,
+  commsStatusSchema,
+  commsLogSchema,
+  commsLogEntrySchema,
 } from './protocol.js';
-export type { SimState, ClientMessage, ServerMessage, TestProgressMessage } from './protocol.js';
+export type {
+  SimState,
+  ClientMessage,
+  ServerMessage,
+  TestProgressMessage,
+  GatewayStats,
+  CommsStatus,
+  CommsLogEntry,
+} from './protocol.js';

@@ -48,7 +48,9 @@ export type ModbusServerEvent =
   | { kind: 'unknown-unit'; unitId: number; txId: number }
   | { kind: 'frame-error'; remote: string; reason: string }
   | { kind: 'connection-limit'; remote: string }
-  | { kind: 'warning'; diagnostic: Diagnostic };
+  | { kind: 'warning'; diagnostic: Diagnostic }
+  /** Một khung yêu cầu đã giải mã xong (P4.6 RingLog verbose — chỉ ghi khi bật verbose). */
+  | { kind: 'request'; txId: number; unitId: number; fc: number };
 
 export interface ModbusServerStats {
   requestsByFc: Record<number, number>;
@@ -110,6 +112,7 @@ export class ModbusRequestHandler {
     const fc = decoded.ok ? decoded.request.fc : decoded.fc;
     if (decoded.ok) {
       this.#requestsByFc[decoded.request.fc] = (this.#requestsByFc[decoded.request.fc] ?? 0) + 1;
+      this.#onEvent?.({ kind: 'request', txId, unitId, fc });
     }
     if (!this.#config.unitIds.includes(unitId)) {
       this.#onEvent?.({ kind: 'unknown-unit', unitId, txId });
