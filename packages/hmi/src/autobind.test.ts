@@ -18,6 +18,20 @@ describe('autobindInputs (§11.5)', () => {
     });
   });
 
+  it('P4.8 (F2): motor/motor_vfd bind ready ← ready (§11.5); không có role thì bỏ trống', () => {
+    expect(autobindInputs('motor', 'M1', { runFb: 'RUN_M1', ready: 'READY_M1' })).toEqual({
+      run: '$M1.runFb',
+      ready: '$M1.ready',
+    });
+    expect(autobindInputs('motor_vfd', 'M1', { runFb: 'RUN_M1', speedFb: 'SPD_M1', ready: 'READY_M1' })).toEqual({
+      run: '$M1.runFb',
+      speed: '$M1.speedFb',
+      ready: '$M1.ready',
+    });
+    // Không có role ready → không bind ready (không lỗi).
+    expect(autobindInputs('motor', 'CR01', CRUSHER_ROLES)).not.toHaveProperty('ready');
+  });
+
   it('motor.fault fallback: faultTag → vfdFaultOk → không có thì bỏ trống', () => {
     expect(autobindInputs('motor', 'M1', { faultTag: 'FAULT_M1' })).toEqual({ fault: '$M1.faultTag' });
     expect(autobindInputs('motor', 'M1', { vfdFaultOk: 'VFD_OK_M1' })).toEqual({ fault: 'not $M1.vfdFaultOk' });

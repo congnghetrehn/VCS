@@ -63,18 +63,27 @@ export function createHmiResolver(tags: Readonly<Record<string, HmiTagInfo>>, eq
 
 const HISTORY_FNS: ReadonlySet<string> = new Set(['prev', 'rose', 'fell', 'changed', 'since']);
 
-function hmiE004(message: string, file: string | undefined, line: number | undefined, col: number | undefined): Diagnostic {
+function hmiE004(
+  message: string,
+  file: string | undefined,
+  line: number | undefined,
+  col: number | undefined,
+  hint?: string,
+): Diagnostic {
   // exactOptionalPropertyTypes: chỉ đưa vào loc những trường có giá trị.
   const loc: { file?: string; line?: number; col?: number } = {};
   if (file !== undefined) loc.file = file;
   if (line !== undefined) loc.line = line;
   if (col !== undefined) loc.col = col;
+  // P4.8 (F1): giữ hint gốc của @vcs/expr khi có (nối thêm trỏ §11.3);
+  // không có hint gốc thì dùng hint cố định trỏ §11.3.
   return diag(
     'HMI-E004',
     'error',
     message,
     loc,
-    'Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since).',
+    hint ??
+      'Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since).',
   );
 }
 
@@ -85,6 +94,10 @@ function mapExprDiagnostics(diagnostics: readonly Diagnostic[], label: string | 
       d.file,
       d.line,
       d.col,
+      // P4.8 (F1): giữ hint gốc của lỗi expr (vd TS-E005) thay vì bỏ đi.
+      d.hint === undefined
+        ? undefined
+        : `${d.hint} Xem thêm docs/specs/M4-comms-and-hmi-spec.md/§11.3.`,
     ),
   );
 }

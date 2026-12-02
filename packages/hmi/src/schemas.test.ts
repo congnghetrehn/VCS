@@ -58,6 +58,15 @@ describe('widget (§11.2)', () => {
     expect(HmiScreenSchema.safeParse(widgetScreen({ ...base, w: 0, type: 'rect', fill: 'token:bg', stroke: '#112233', strokeWidth: 1 })).success).toBe(false);
   });
 
+  it('P4.8 (F3): id widget biên — 1 ký tự được, 64 ký tự được, 65 ký tự lỗi', () => {
+    const ok = (id: string): boolean =>
+      HmiScreenSchema.safeParse(widgetScreen({ ...base, id, type: 'rect', fill: 'token:bg', stroke: 'token:border', strokeWidth: 1 })).success;
+    expect(ok('w')).toBe(true);
+    expect(ok('a'.repeat(64))).toBe(true);
+    expect(ok('a'.repeat(65))).toBe(false);
+    expect(ok('')).toBe(false);
+  });
+
   it('màu: token hợp lệ, hex #rgb/#rrggbb hợp lệ, tên màu tự do → lỗi', () => {
     const ok = (fill: string): boolean =>
       HmiScreenSchema.safeParse(widgetScreen({ ...base, type: 'rect', fill, stroke: 'token:border', strokeWidth: 1 })).success;

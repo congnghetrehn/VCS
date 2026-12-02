@@ -98,6 +98,19 @@ describe('compileHmiExpr (§11.3)', () => {
     }
   });
 
+  it('P4.8 (F1): lỗi kiểu TS-E005 → HMI-E004 GIỮ hint gốc của @vcs/expr', () => {
+    // '-NAME': toán tử '-' cần số, NAME là string → TS-E005 kèm hint
+    // "Dùng '-' cho biểu thức số, hoặc bỏ dấu trừ." — hint phải còn sau
+    // khi map sang HMI-E004 (trước P4.8 bị thay bằng hint cố định §11.3).
+    const result = compileHmiExpr('-NAME', resolver);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.diagnostics[0]?.code).toBe('HMI-E004');
+      expect(result.diagnostics[0]?.hint).toContain("Dùng '-' cho biểu thức số, hoặc bỏ dấu trừ.");
+      expect(result.diagnostics[0]?.hint).toContain('§11.3');
+    }
+  });
+
   it('hàm cho phép: abs/min/max/round chạy đúng (round chỉ 1 đối số)', () => {
     const result = compileHmiExpr('round(abs(SPEED - 10.6))', resolver);
     expect(result.ok).toBe(true);

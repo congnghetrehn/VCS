@@ -1,0 +1,203 @@
+// Test designer HMI thuần (M4 §11.7, P4.8).
+import { describe, expect, it } from 'vitest';
+import {
+  DESIGNER_UNDO_LIMIT,
+  applyEdit,
+  canRedo,
+  canUndo,
+  computeProblems,
+  createDesigner,
+  newWidgetId,
+  redo,
+  selectWidgets,
+  snapValue,
+  undo,
+  type DesignerState,
+} from './designer.js';
+import { STANDARD_SYMBOL_MAP } from './symbols.js';
+import type { HmiScreen, HmiWidget } from './schemas.js';
+
+function rect(id: string, x = 0, y = 0, w = 100, h = 50): HmiWidget {
+  return { id, type: 'rect', x, y, w, h, fill: 'token:bg', stroke: 'token:border', strokeWidth: 1 };
+}
+
+function screen(widgets: HmiWidget[]): HmiScreen {
+  return { schemaVersion: 1, id: 'main', title: 'Chính', size: { w: 1280, h: 720 }, widgets };
+}
+
+const CTX = {
+  tags: { START_PB: { type: 'bool', area: 'I' as const }, RUN_CMD: { type: 'bool', area: 'Q' as const, writable: false } },
+  equipment: {},
+  symbols: STANDARD_SYMBOL_MAP,
+};
+
+describe('applyEdit + undo/redo', () => {
+  it('add → undo → redo; không có gì để undo/redo thì giữ nguyên', () => {
+    let s = createDesigner(screen([]));
+    expect(canUndo(s)).toBe(false);
+    expect(canRedo(s)).toBe(false);
+    s = applyEdit(s, { kind: 'add', widget: rect('r1') });
+    expect(s.screen.widgets).toHaveLength(1);
+    expect(canUndo(s)).toBe(true);
+    const undone = undo(s);
+    expect(undone.screen.widgets).toHaveLength(0);
+    expect(canRedo(undone)).toBe(true);
+    expect(redo(undone).screen.widgets).toHaveLength(1);
+    expect(undo(undone)).toBe(undone);
+  });
+
+  it('edit mới xóa future (redo sau edit mới không được)', () => {
+    let s = createDesigner(screen([]));
+    s = applyEdit(s, { kind: 'add', widget: rect('r1') });
+    s = undo(s);
+    s = applyEdit(s, { kind: 'add', widget: rect('r2') });
+    expect(canRedo(s)).toBe(false);
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r2']);
+  });
+
+  it('past tối đa 200 (bỏ cũ nhất)', () => {
+    let s = createDesigner(screen([]));
+    for (let i = 0; i < DESIGNER_UNDO_LIMIT + 5; i += 1) {
+      s = applyEdit(s, { kind: 'setTitle', title: `T${String(i)}` });
+    }
+    expect(s.past.length).toBe(DESIGNER_UNDO_LIMIT);
+    expect(s.screen.title).toBe(`T${String(DESIGNER_UNDO_LIMIT + 4)}`);
+  });
+
+  it('edit không đổi gì → không đẩy history', () => {
+    const s0 = createDesigner(screen([rect('r1')]));
+    const s1 = applyEdit(s0, { kind: 'move', ids: ['r1'], dx: 0, dy: 0 });
+    expect(s1).toBe(s0);
+    expect(s1.past).toHaveLength(0);
+  });
+
+  it('edit vi phạm schema (w âm) → giữ nguyên state', () => {
+    const s0 = createDesigner(screen([rect('r1')]));
+    const s1 = applyEdit(s0, { kind: 'resize', id: 'r1', w: -5, h: 10 });
+    expect(s1).toBe(s0);
+  });
+});
+
+describe('thao tác widget', () => {
+  it('move: di chuyển theo dx/dy; widget locked không di chuyển', () => {
+    let s = createDesigner(screen([rect('r1', 10, 10), { ...rect('r2', 0, 0), locked: true }]));
+    s = applyEdit(s, { kind: 'move', ids: ['r1', 'r2'], dx: 5, dy: -3 });
+    const r1 = s.screen.widgets.find((w) => w.id === 'r1');
+    const r2 = s.screen.widgets.find((w) => w.id === 'r2');
+    expect([r1?.x, r1?.y]).toEqual([15, 7]);
+    expect([r2?.x, r2?.y]).toEqual([0, 0]);
+  });
+
+  it('delete + duplicate (id mới + lệch 20px)', () => {
+    let s = createDesigner(screen([rect('r1', 10, 10), rect('r2')]));
+    s = applyEdit(s, { kind: 'delete', ids: ['r2'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r1']);
+    s = applyEdit(s, { kind: 'duplicate', ids: ['r1'] });
+    const ids = s.screen.widgets.map((w) => w.id);
+    expect(ids).toEqual(['r1', 'r1_copy']);
+    const copy = s.screen.widgets.find((w) => w.id === 'r1_copy');
+    expect([copy?.x, copy?.y]).toEqual([30, 30]);
+  });
+
+  it('group ≥2 widget → group (con tọa độ tương đối); ungroup trả lại tuyệt đối', () => {
+    let s = createDesigner(screen([rect('r1', 10, 20), rect('r2', 50, 60, 80, 40)]));
+    s = applyEdit(s, { kind: 'group', ids: ['r1', 'r2'] });
+    expect(s.screen.widgets).toHaveLength(1);
+    const g = s.screen.widgets[0];
+    expect(g?.type).toBe('group');
+    if (g?.type === 'group') {
+      expect([g.x, g.y, g.w, g.h]).toEqual([10, 20, 120, 80]);
+      expect(g.children.map((c) => [c.id, c.x, c.y])).toEqual([['r1', 0, 0], ['r2', 40, 40]]);
+    }
+    const gid = s.screen.widgets[0]?.id ?? '';
+    s = applyEdit(s, { kind: 'ungroup', id: gid });
+    expect(s.screen.widgets.map((w) => [w.id, w.x, w.y])).toEqual([['r1', 10, 20], ['r2', 50, 60]]);
+  });
+
+  it('group <2 widget → không đổi', () => {
+    const s0 = createDesigner(screen([rect('r1')]));
+    expect(applyEdit(s0, { kind: 'group', ids: ['r1'] })).toBe(s0);
+  });
+
+  it('toFront/toBack đổi thứ tự z; lock đặt cờ', () => {
+    let s = createDesigner(screen([rect('r1'), rect('r2'), rect('r3')]));
+    s = applyEdit(s, { kind: 'toFront', ids: ['r1'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r2', 'r3', 'r1']);
+    s = applyEdit(s, { kind: 'toBack', ids: ['r1'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r1', 'r2', 'r3']);
+    s = applyEdit(s, { kind: 'lock', ids: ['r2'], locked: true });
+    expect(s.screen.widgets.find((w) => w.id === 'r2')?.locked).toBe(true);
+  });
+
+  it('setProp đổi thuộc tính; setTitle/setSize đổi màn hình', () => {
+    let s = createDesigner(screen([rect('r1')]));
+    s = applyEdit(s, { kind: 'setProp', id: 'r1', patch: { fill: 'token:run', opacity: 0.5 } });
+    const r1 = s.screen.widgets[0];
+    expect(r1?.type === 'rect' ? r1.fill : undefined).toBe('token:run');
+    expect(r1?.opacity).toBe(0.5);
+    s = applyEdit(s, { kind: 'setTitle', title: 'Mới' });
+    s = applyEdit(s, { kind: 'setSize', w: 800, h: 600 });
+    expect(s.screen.title).toBe('Mới');
+    expect(s.screen.size).toEqual({ w: 800, h: 600 });
+  });
+
+  it('paste: id mới khi trùng, lệch 20px', () => {
+    let s = createDesigner(screen([rect('r1', 10, 10)]));
+    s = applyEdit(s, { kind: 'paste', widgets: [rect('r1', 0, 0), rect('r9', 5, 5)] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r1', 'r1_2', 'r9']);
+    expect(s.screen.widgets[1]?.x).toBe(20);
+  });
+
+  it('replace: nạp màn hình khác (import), có history', () => {
+    let s = createDesigner(screen([rect('r1')]));
+    const other = screen([rect('x1')]);
+    s = applyEdit(s, { kind: 'replace', screen: other });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['x1']);
+    expect(canUndo(s)).toBe(true);
+  });
+});
+
+describe('newWidgetId / snapValue / selectWidgets', () => {
+  it('id chưa dùng → giữ; trùng → _2, _3…', () => {
+    const s = screen([rect('r1'), rect('r1_2')]);
+    expect(newWidgetId(s, 'r1')).toBe('r1_3');
+    expect(newWidgetId(s, 'new')).toBe('new');
+  });
+
+  it('snap: làm tròn theo lưới khi bật; tắt → giữ nguyên', () => {
+    expect(snapValue(13, 10, true)).toBe(10);
+    expect(snapValue(17, 10, true)).toBe(20);
+    expect(snapValue(13, 10, false)).toBe(13);
+  });
+
+  it('selectWidgets chỉ giữ id có thật', () => {
+    const s = selectWidgets(createDesigner(screen([rect('r1')])), ['r1', 'nope']);
+    expect(s.selection).toEqual(['r1']);
+  });
+});
+
+describe('computeProblems', () => {
+  it('button tag lạ → HMI-E002 kèm widgetId; tag không writable → HMI-W002', () => {
+    const s = screen([
+      { id: 'b1', type: 'button', x: 0, y: 0, w: 80, h: 30, mode: 'momentary', tag: 'NOPE' },
+      { id: 'b2', type: 'button', x: 0, y: 40, w: 80, h: 30, mode: 'momentary', tag: 'RUN_CMD' },
+    ]);
+    const problems = computeProblems(s, CTX);
+    expect(problems.map((p) => p.diagnostic.code)).toEqual(['HMI-E002', 'HMI-W002']);
+    expect(problems[0]?.widgetId).toBe('b1');
+    expect(problems[1]?.widgetId).toBe('b2');
+  });
+
+  it('trùng id → HMI-E006 kèm widgetId; ngoài khung → HMI-W001', () => {
+    const s = screen([rect('r1'), rect('r1'), { ...rect('r2', 2000, 0), id: 'r2' }]);
+    const problems = computeProblems(s, CTX);
+    const codes = problems.map((p) => p.diagnostic.code);
+    expect(codes).toContain('HMI-E006');
+    expect(codes).toContain('HMI-W001');
+    expect(problems.find((p) => p.diagnostic.code === 'HMI-E006')?.widgetId).toBe('r1');
+  });
+
+  it('màn hình sạch → không vấn đề', () => {
+    expect(computeProblems(screen([rect('r1')]), CTX)).toEqual([]);
+  });
+});

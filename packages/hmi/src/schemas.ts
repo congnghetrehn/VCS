@@ -4,7 +4,7 @@
 //
 // Quyết định tier B (ghi docs/open-questions.md/OQ-417):
 // - Object `.strict()`: khóa lạ → HMI-E001 (không lặng lẽ bỏ qua).
-// - Widget id: /^[A-Za-z0-9][A-Za-z0-9_-]{1,64}$/ (spec chỉ ghim id màn hình).
+// - Widget id: /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/ (spec chỉ ghim id màn hình).
 // - `dash`: chuỗi cú pháp SVG stroke-dasharray. `props`: giá trị JSON vô hướng.
 // - `decimals` mặc định 2; `size` màn hình mặc định 1280×720; `size` symbol
 //   mặc định 48×48; `inputs` symbol mặc định [].
@@ -14,8 +14,10 @@ import { z } from 'zod';
 
 /** Id màn hình/symbol: §11.1. */
 export const SCREEN_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
-/** Id widget: spec không ghim — dùng dạng rộng hơn id màn hình (tier B). */
-export const WIDGET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,64}$/;
+/** Id widget: spec không ghim — dùng dạng rộng hơn id màn hình (tier B).
+ * P4.8 (F3): `{0,63}` để khớp message "(≤ 64 ký tự)" và SCREEN_ID_RE
+ * (tổng 1–64 ký tự); trước đây `{1,64}` cho phép 2–65 ký tự. */
+export const WIDGET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 /** Tên input/state của symbol: định danh đơn. */
 export const SYMBOL_NAME_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
