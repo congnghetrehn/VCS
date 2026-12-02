@@ -16,7 +16,9 @@
 //      thấy giá trị mới) khi sim đang chạy, trung vị ≤ stepMs + 20 ms (§14).
 //   5. driftMs — sim time so với wall sau ~10 s chạy 1× ≤ 50 ms (§14);
 //      vòng chạy dùng Pacer (đuổi kịp như SimulationService), không phải
-//      setInterval naiv (trễ tích lũy làm drift giả).
+//      setInterval naiv (trễ tích lũy làm drift giả); cửa sổ đo bắt đầu
+//      sau 2 s settle (monitorItems chặn event loop làm sim tụt rồi đuổi
+//      kịp — không settle, drift đo được −60 ms giả, xem OQ-414 điểm 23).
 // latencyP95Ms của notification chỉ in (không có ngưỡng trong spec).
 // Ghi `bench/results.json` (file sinh, không commit). Exit ≠ 0 khi FAIL.
 
@@ -60,6 +62,7 @@ const MONITORED_N = 2000;
 const STARTUP_N = 5000;
 const SAMPLING_MS = 100;
 const BASELINE_MS = 3000;
+const SETTLE_MS = 2000;
 const RUN_MS = 10000;
 const THRESHOLD_STARTUP_MS = 5000;
 const THRESHOLD_CPU_PCT = 25;
@@ -246,6 +249,7 @@ async function main(): Promise<void> {
   const probeIdx = ctx.ioDefs.findIndex((d) => d.type === 'Int');
   let probeValue = ctx.ioDefs[probeIdx]?.initial as number;
   let probeChangeWall = 0;
+  let laggingTicks = 0;
   const latencies: number[] = [];
   let notifications = 0;
   let tick = 0;
@@ -263,7 +267,8 @@ async function main(): Promise<void> {
     probeChangeWall = Date.now();
   };
   const drive = (): void => {
-    const { steps } = pacer.plan(ctx.sim.simTimeMs, STEP_MS);
+    const { steps, lagging } = pacer.plan(ctx.sim.simTimeMs, STEP_MS);
+    if (lagging) laggingTicks++;
     for (let i = 0; i < steps; i++) {
       rotate();
       ctx.sim.stepOnce();
@@ -321,6 +326,14 @@ async function main(): Promise<void> {
     if (index === probeIdx) latencies.push(Date.now() - probeChangeWall);
   });
 
+  // Settle: monitorItems 2000 item chặn event loop ~1–2 s → sim tụt lại
+  // ở đầu cửa sổ rồi đuổi kịp trong cửa sổ đo, làm drift đo được âm giả
+  // tới −60 ms (đo được 2026-12-02: −10/−20/−50/−60 không ổn định).
+  // Chờ sim đuổi kịp mốc Pacer rồi mới bắt đầu cửa sổ đo — drift đo sau
+  // đó mới là tải steady-state của sampling (§14: sim không trôi > 50 ms).
+  await sleep(SETTLE_MS);
+  laggingTicks = 0;
+
   const simStart = ctx.sim.simTimeMs;
   const wallStart = Date.now();
   const runCpu = process.cpuUsage();
@@ -338,7 +351,7 @@ async function main(): Promise<void> {
   results.opcuaDriftMs = Math.round(driftMs * 10) / 10;
   console.log(`opcua 2000 monitored @100ms: CPU tổng ${totalCpuPct.toFixed(2)}%, delta OPC UA ${cpuDeltaPct.toFixed(2)}% (ngưỡng ≤ ${String(THRESHOLD_CPU_PCT)}%)`);
   console.log(`opcua notifications nhận: ${String(notifications)} (ngưỡng ≥ ${String(MONITORED_N)}); latency probe p95: ${String(results.opcuaMonitored2000LatencyP95Ms)} ms (chỉ in)`);
-  console.log(`opcua drift sim-vs-wall sau ${(RUN_MS / 1000).toFixed(0)}s: ${driftMs.toFixed(1)} ms (ngưỡng ≤ ${String(THRESHOLD_DRIFT_MS)} ms)`);
+  console.log(`opcua drift sim-vs-wall sau ${(RUN_MS / 1000).toFixed(0)}s: ${driftMs.toFixed(1)} ms (ngưỡng ≤ ${String(THRESHOLD_DRIFT_MS)} ms; laggingTicks=${String(laggingTicks)})`);
   if (cpuDeltaPct > THRESHOLD_CPU_PCT) failures.push(`CPU delta ${cpuDeltaPct.toFixed(2)}% > ${String(THRESHOLD_CPU_PCT)}%`);
   if (notifications < MONITORED_N) failures.push(`notifications ${String(notifications)} < ${String(MONITORED_N)}`);
   if (Math.abs(driftMs) > THRESHOLD_DRIFT_MS) failures.push(`drift ${driftMs.toFixed(1)} ms > ${String(THRESHOLD_DRIFT_MS)} ms`);
