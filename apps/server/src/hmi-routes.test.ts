@@ -75,11 +75,19 @@ const SCREEN = {
 };
 
 describe('REST HMI (M4 §11.9)', () => {
-  it('GET /api/hmi rỗng lúc đầu; PUT → GET lại đúng màn hình + etag; list có entry', async () => {
+  it('GET /api/hmi lúc đầu có màn hình mẫu overview; PUT → GET lại đúng màn hình + etag; list có cả hai', async () => {
     const server = await startServer();
-    const empty = await req(server, 'GET', 'api/hmi');
-    expect(empty.status).toBe(200);
-    expect(empty.body).toEqual({ screens: [], errors: [] });
+    // Ví dụ motor-interlock nay ship kèm hmi/screens/overview.json (P4.8).
+    const initial = await req(server, 'GET', 'api/hmi');
+    expect(initial.status).toBe(200);
+    const initialScreens = initial.body['screens'] as Array<{ id: string; title: string; etag: string }>;
+    expect(initialScreens).toHaveLength(1);
+    expect(initialScreens[0]?.id).toBe('overview');
+    expect(initialScreens[0]?.title).toBe('Motor Interlock — Overview');
+    expect(initialScreens[0]?.etag).toMatch(/^[0-9a-f]{64}$/);
+    const ov = await req(server, 'GET', 'api/hmi/screens/overview');
+    expect(ov.status).toBe(200);
+    expect((ov.body['screen'] as { id: string }).id).toBe('overview');
     const put = await req(server, 'PUT', 'api/hmi/screens/main', { screen: SCREEN });
     expect(put.status).toBe(200);
     expect(put.body).toMatchObject({ id: 'main', created: true });
@@ -90,7 +98,8 @@ describe('REST HMI (M4 §11.9)', () => {
     expect(get.status).toBe(200);
     expect(get.body).toEqual({ screen: SCREEN, etag });
     const list = await req(server, 'GET', 'api/hmi');
-    expect(list.body).toEqual({ screens: [{ id: 'main', title: 'Chính', etag }], errors: [] });
+    const ids = (list.body['screens'] as Array<{ id: string }>).map((s) => s.id).sort();
+    expect(ids).toEqual(['main', 'overview']);
   });
 
   it('PUT ifMatch đúng → ok; ifMatch sai → 412 kèm etag hiện tại; không ifMatch → ghi đè', async () => {
@@ -112,6 +121,7 @@ describe('REST HMI (M4 §11.9)', () => {
 
   it('PUT màn hình lỗi → 400 kèm diagnostics (button tag lạ HMI-E002; lamp expr lạ HMI-E004; symbol lạ HMI-E003)', async () => {
     const server = await startServer();
+    const before = await req(server, 'GET', 'api/hmi');
     const badTag = await req(server, 'PUT', 'api/hmi/screens/main', {
       screen: { ...SCREEN, widgets: [{ id: 'b1', type: 'button', x: 0, y: 0, w: 80, h: 30, mode: 'momentary', tag: 'NOPE' }] },
     });
@@ -129,8 +139,8 @@ describe('REST HMI (M4 §11.9)', () => {
     });
     expect(badSymbol.status).toBe(400);
     expect((badSymbol.body['diagnostics'] as Array<{ code: string }>)[0]?.code).toBe('HMI-E003');
-    // Không ghi file nào khi lỗi.
-    expect((await req(server, 'GET', 'api/hmi')).body).toEqual({ screens: [], errors: [] });
+    // Không ghi file nào khi lỗi (list vẫn như lúc đầu: chỉ overview mẫu).
+    expect((await req(server, 'GET', 'api/hmi')).body).toEqual(before.body);
   });
 
   it('PUT id URL khác screen.id → 400; thiếu screen → 400', async () => {
