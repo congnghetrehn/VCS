@@ -17,6 +17,12 @@ export default defineConfig({
   // tiếp ở package.json). fastify/@fastify/*/pino cũng external: chúng là
   // dep của @vcs/server (được bundle qua noExternal), không phải dep trực
   // tiếp của CLI nên tsup sẽ bundle cả cây fastify (avvio require động).
-  external: ['yaml', 'fastify', '@fastify/websocket', '@fastify/static', 'pino'],
+  // proper-lockfile: optional peer của @ster5/global-mutex (dep của
+  // node-opcua, kéo vào qua @vcs/comms) — import động trong try/catch,
+  // không có trong node_modules; esbuild không resolve được ở bundle-time
+  // (xem apps/server/tsup.config.ts + docs/open-questions.md/OQ-414
+  // điểm 24). Runtime: import thất bại → global-mutex rơi về native
+  // lock provider — đúng hành vi bộ test đang chạy.
+  external: ['yaml', 'fastify', '@fastify/websocket', '@fastify/static', 'pino', 'proper-lockfile'],
   noExternal: [/^@vcs\//],
 });
