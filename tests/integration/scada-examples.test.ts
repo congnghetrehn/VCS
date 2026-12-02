@@ -65,7 +65,7 @@ function parseCsv(text: string): Array<Record<string, string>> {
   const header = parseCsvLine(lines[0] as string);
   return lines.slice(1).map((l) => {
     const cells = parseCsvLine(l);
-    return Object.fromEntries(header.map((h, i) => [h, cells[i] ?? ''])) as Record<string, string>;
+    return Object.fromEntries(header.map((h, i) => [h, cells[i] ?? '']));
   });
 }
 
@@ -109,8 +109,8 @@ describe('examples/scada — comms.yaml parse được', () => {
       nodeIdScheme: 's7-1500',
       namespaceIndex: 3,
     });
-    expect(s?.security?.policies).toEqual(['None']);
-    expect(s?.security?.allowAnonymous).toBe(true);
+    expect(s?.security.policies).toEqual(['None']);
+    expect(s?.security.allowAnonymous).toBe(true);
   });
 
   it('modbus: 1 server Modbus (modbus-motor, 1502, unit 1, ABCD, map FAULT_LAMP coil 10)', async () => {
@@ -209,7 +209,7 @@ describe('examples/scada — CSV đã commit khớp code thật', () => {
 describe('examples/scada — tags.csv và tài liệu', () => {
   it('tags.csv: mọi tag tồn tại trong tags.yaml; địa chỉ Modbus + nodeId OPC UA khớp CSV đã xuất', async () => {
     const tagsYaml = await readFile(join(MOTOR, 'tags', 'tags.yaml'), 'utf8');
-    const tagNames = new Set([...tagsYaml.matchAll(/^  - name: (\S+)$/gm)].map((m) => m[1] as string));
+    const tagNames = new Set([...tagsYaml.matchAll(/^ {2}- name: (\S+)$/gm)].map((m) => m[1] as string));
     expect(tagNames.size).toBe(8);
     const table = parseCsv(await readFile(join(SCADA, 'tag-table', 'tags.csv'), 'utf8'));
     expect(table).toHaveLength(8);
