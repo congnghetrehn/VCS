@@ -141,9 +141,12 @@ describe('parseSvgFragment', () => {
     if (parsed.ok) {
       expect(parsed.nodes).toHaveLength(1);
       const g = parsed.nodes[0];
-      expect(g?.name).toBe('g');
-      expect(g?.attrs).toEqual([{ name: 'id', value: 'a' }]);
-      expect(g?.children).toHaveLength(2);
+      expect(typeof g).not.toBe('string');
+      if (typeof g !== 'string' && g !== undefined) {
+        expect(g.name).toBe('g');
+        expect(g.attrs).toEqual([{ name: 'id', value: 'a' }]);
+        expect(g.children).toHaveLength(2);
+      }
     }
   });
 });

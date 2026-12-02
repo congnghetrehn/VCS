@@ -48,7 +48,7 @@ describe('compileHmiExpr (§11.3)', () => {
     if (result.ok) {
       expect(result.compiled.type).toBe('bool');
       expect(result.compiled.refs.map((r) => r.name)).toEqual(['RUN_FB', '$CR01.overloadOk']);
-      expect(result.compiled.evaluate({ values: [true, true] })).toBe(true);
+      expect(result.compiled.evaluate({ nowMs: 0, values: [true, true] })).toBe(true);
     }
   });
 
@@ -57,7 +57,7 @@ describe('compileHmiExpr (§11.3)', () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.compiled.type).toBe('number');
-      expect(result.compiled.evaluate({ values: [13824] })).toBeCloseTo(50);
+      expect(result.compiled.evaluate({ nowMs: 0, values: [13824] })).toBeCloseTo(50);
     }
   });
 
@@ -101,7 +101,7 @@ describe('compileHmiExpr (§11.3)', () => {
   it('hàm cho phép: abs/min/max/round chạy đúng (round chỉ 1 đối số)', () => {
     const result = compileHmiExpr('round(abs(SPEED - 10.6))', resolver);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.compiled.evaluate({ values: [5] })).toBe(6);
+    if (result.ok) expect(result.compiled.evaluate({ nowMs: 0, values: [5] })).toBe(6);
   });
 });
 
@@ -189,7 +189,7 @@ describe('compileScreenBindings (§11.3)', () => {
       size: { w: 1280, h: 720 },
       widgets: [
         { id: 'lamp1', type: 'lamp', x: 0, y: 0, w: 40, h: 40, on: 'RUN_FB', onColor: 'token:run', offColor: 'token:stop', shape: 'circle' },
-        { id: 'num1', type: 'numeric', x: 50, y: 0, w: 100, h: 30, value: 'SPEED', mode: 'display', fontSize: 14, align: 'right' },
+        { id: 'num1', type: 'numeric', x: 50, y: 0, w: 100, h: 30, value: 'SPEED', decimals: 2, mode: 'display', fontSize: 14, align: 'right' },
         { id: 'm1', type: 'symbol', x: 200, y: 0, w: 48, h: 48, symbol: 'motor', equipment: 'CR01', inputs: { run: '$CR01.runFb', fault: 'not $CR01.overloadOk' } },
         { id: 'btn1', type: 'button', x: 300, y: 0, w: 80, h: 30, mode: 'momentary', tag: 'RUN_CMD' },
         { id: 'g1', type: 'group', x: 0, y: 100, w: 200, h: 100, children: [

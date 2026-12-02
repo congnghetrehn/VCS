@@ -43,7 +43,11 @@ export function buildHmiResolverData(
 ): MapResolverData {
   const resolvedTags: Record<string, { type: ExprType; area: MemArea; scaling?: Scaling }> = {};
   for (const [name, info] of Object.entries(tags)) {
-    resolvedTags[name] = { type: info.type, area: info.area ?? 'I', scaling: info.scaling };
+    resolvedTags[name] = {
+      type: info.type,
+      area: info.area ?? 'I',
+      ...(info.scaling !== undefined ? { scaling: info.scaling } : {}),
+    };
   }
   const roles: Record<string, string> = {};
   for (const [equip, roleMap] of Object.entries(equipment)) {
@@ -60,11 +64,16 @@ export function createHmiResolver(tags: Readonly<Record<string, HmiTagInfo>>, eq
 const HISTORY_FNS: ReadonlySet<string> = new Set(['prev', 'rose', 'fell', 'changed', 'since']);
 
 function hmiE004(message: string, file: string | undefined, line: number | undefined, col: number | undefined): Diagnostic {
+  // exactOptionalPropertyTypes: chỉ đưa vào loc những trường có giá trị.
+  const loc: { file?: string; line?: number; col?: number } = {};
+  if (file !== undefined) loc.file = file;
+  if (line !== undefined) loc.line = line;
+  if (col !== undefined) loc.col = col;
   return diag(
     'HMI-E004',
     'error',
     message,
-    { file, line, col },
+    loc,
     'Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since).',
   );
 }
@@ -283,7 +292,13 @@ function collectScreenBindings(
       if (info !== undefined) {
         const key = `${routeOfArea(info.area)}:${widget.tag}`;
         if (!refMap.has(key)) {
-          refMap.set(key, { index: refMap.size, name: widget.tag, type: info.type, route: routeOfArea(info.area), scaling: info.scaling });
+          refMap.set(key, {
+            index: refMap.size,
+            name: widget.tag,
+            type: info.type,
+            route: routeOfArea(info.area),
+            ...(info.scaling !== undefined ? { scaling: info.scaling } : {}),
+          });
         }
       }
     }
@@ -368,7 +383,8 @@ export function resolveSymbolState(states: readonly CompiledSymbolState[], input
     let result: TagValue;
     try {
       const values = state.compiled.refs.map((ref) => lookupInputValue(ref, inputValues));
-      result = state.compiled.evaluate({ values });
+      // Biểu thức HMI không có hàm lịch sử nên nowMs không dùng — truyền 0.
+      result = state.compiled.evaluate({ nowMs: 0, values });
     } catch {
       continue;
     }

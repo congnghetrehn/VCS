@@ -284,9 +284,10 @@ function parseChildren(parser: Parser, stopTag: string | null): (SvgNode | strin
 
 /**
  * Parse fragment SVG thành cây. Chuỗi rỗng → cây rỗng (validate ở tầng gọi).
- * Lỗi cú pháp → diagnostic HMI-E005 duy nhất.
+ * Nút gốc có thể là text (thoát khi serialize). Lỗi cú pháp → diagnostic
+ * HMI-E005 duy nhất.
  */
-export type ParseSvgResult = { ok: true; nodes: SvgNode[] } | { ok: false; diagnostics: Diagnostic[] };
+export type ParseSvgResult = { ok: true; nodes: (SvgNode | string)[] } | { ok: false; diagnostics: Diagnostic[] };
 export function parseSvgFragment(svg: string): ParseSvgResult {
   const parser: Parser = { input: svg, pos: 0 };
   try {
@@ -388,8 +389,8 @@ function escapeText(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function serializeSvgNodes(nodes: readonly SvgNode[]): string {
-  return nodes.map(serializeSvgNode).join('');
+export function serializeSvgNodes(nodes: readonly (SvgNode | string)[]): string {
+  return nodes.map((node) => (typeof node === 'string' ? escapeText(node) : serializeSvgNode(node))).join('');
 }
 
 function serializeSvgNode(node: SvgNode): string {
@@ -409,7 +410,9 @@ export function sanitizeSymbolSvg(svg: string): SanitizeResult {
   const parsed = parseSvgFragment(svg);
   if (!parsed.ok) return parsed;
   const diagnostics: Diagnostic[] = [];
-  for (const node of parsed.nodes) validateNode(node, diagnostics);
+  for (const node of parsed.nodes) {
+    if (typeof node !== 'string') validateNode(node, diagnostics);
+  }
   if (diagnostics.length > 0) return { ok: false, diagnostics };
   return { ok: true, svg: serializeSvgNodes(parsed.nodes) };
 }

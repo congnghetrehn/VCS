@@ -45,6 +45,146 @@ export type HmiColor = z.infer<typeof colorSchema>;
 /** Biểu thức HMI (§11.3): chuỗi không rỗng. */
 export const exprSchema = z.string().min(1, 'biểu thức không được rỗng');
 
+/**
+ * Kiểu widget HMI — định nghĩa thủ công (không dùng z.infer) vì widget
+ * `group` đệ quy: z.infer trên discriminatedUnion đệ quy làm TS không suy
+ * luận được (TS7022/TS7024). Schema zod bên dưới phải khớp các interface này.
+ */
+export interface HmiWidgetBase {
+  id: string;
+  name?: string | undefined;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rotation?: number | undefined;
+  visible?: string | undefined;
+  opacity?: number | undefined;
+  locked?: boolean | undefined;
+  tooltip?: string | undefined;
+}
+export interface HmiFillRule {
+  when: string;
+  fill: HmiColor;
+}
+export interface HmiStrokeRule {
+  when: string;
+  stroke: HmiColor;
+}
+export interface HmiPoint {
+  x: number;
+  y: number;
+}
+export interface HmiRectWidget extends HmiWidgetBase {
+  type: 'rect';
+  fill: HmiColor;
+  stroke: HmiColor;
+  strokeWidth: number;
+  radius?: number | undefined;
+  fillRules?: HmiFillRule[] | undefined;
+}
+export interface HmiEllipseWidget extends HmiWidgetBase {
+  type: 'ellipse';
+  fill: HmiColor;
+  stroke: HmiColor;
+  strokeWidth: number;
+  radius?: number | undefined;
+  fillRules?: HmiFillRule[] | undefined;
+}
+export interface HmiLineWidget extends HmiWidgetBase {
+  type: 'line';
+  points: HmiPoint[];
+  stroke: HmiColor;
+  strokeWidth: number;
+  dash?: string | undefined;
+  strokeRules?: HmiStrokeRule[] | undefined;
+}
+export interface HmiPolylineWidget extends HmiWidgetBase {
+  type: 'polyline';
+  points: HmiPoint[];
+  stroke: HmiColor;
+  strokeWidth: number;
+  dash?: string | undefined;
+  strokeRules?: HmiStrokeRule[] | undefined;
+}
+export interface HmiTextWidget extends HmiWidgetBase {
+  type: 'text';
+  text: string;
+  fontSize: number;
+  align: 'left' | 'center' | 'right';
+  fontWeight: 'normal' | 'bold';
+  fill: HmiColor;
+  textExpr?: string | undefined;
+}
+export interface HmiLampWidget extends HmiWidgetBase {
+  type: 'lamp';
+  on: string;
+  onColor: HmiColor;
+  offColor: HmiColor;
+  blinkWhen?: string | undefined;
+  shape: 'circle' | 'square';
+  label?: string | undefined;
+}
+export interface HmiButtonWidget extends HmiWidgetBase {
+  type: 'button';
+  label?: string | undefined;
+  mode: 'momentary' | 'toggle' | 'set' | 'reset' | 'pulse' | 'navigate';
+  tag?: string | undefined;
+  value?: boolean | number | string | undefined;
+  pulseMs?: number | undefined;
+  target?: string | undefined;
+  confirm?: boolean | undefined;
+  enabled?: string | undefined;
+  activeWhen?: string | undefined;
+}
+export interface HmiNumericWidget extends HmiWidgetBase {
+  type: 'numeric';
+  value: string;
+  decimals: number;
+  unit?: string | undefined;
+  mode: 'display' | 'input';
+  tag?: string | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
+  fontSize: number;
+  align: 'left' | 'center' | 'right';
+}
+export interface HmiBarWidget extends HmiWidgetBase {
+  type: 'bar';
+  value: string;
+  min: number;
+  max: number;
+  orientation: 'horizontal' | 'vertical';
+  unit?: string | undefined;
+  showValue: boolean;
+  thresholds?: { at: number; color: HmiColor }[] | undefined;
+}
+export interface HmiSymbolWidget extends HmiWidgetBase {
+  type: 'symbol';
+  symbol: string;
+  inputs: Record<string, string>;
+  equipment?: string | undefined;
+  props?: Record<string, boolean | number | string> | undefined;
+  label?: string | undefined;
+  onClick?: { navigate: string } | { write: { tag: string; value: boolean | number | string } } | undefined;
+}
+export interface HmiGroupWidget extends HmiWidgetBase {
+  type: 'group';
+  children: HmiWidget[];
+}
+export type HmiWidget =
+  | HmiRectWidget
+  | HmiEllipseWidget
+  | HmiLineWidget
+  | HmiPolylineWidget
+  | HmiTextWidget
+  | HmiLampWidget
+  | HmiButtonWidget
+  | HmiNumericWidget
+  | HmiBarWidget
+  | HmiSymbolWidget
+  | HmiGroupWidget;
+
 const widgetBaseFields = {
   id: z.string().regex(WIDGET_ID_RE, 'id widget phải bắt đầu bằng chữ/số, chỉ gồm chữ/số/_/- (≤ 64 ký tự)'),
   name: z.string().min(1).optional(),
@@ -232,7 +372,6 @@ export const HmiWidgetSchema = z.discriminatedUnion('type', [
   symbolWidgetSchema,
   groupSchema,
 ]);
-export type HmiWidget = z.infer<typeof HmiWidgetSchema>;
 
 /** Màn hình HMI (§11.1–§11.2): thứ tự mảng widgets = thứ tự z. */
 export const HmiScreenSchema = z

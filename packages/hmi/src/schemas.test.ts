@@ -85,7 +85,7 @@ describe('widget (§11.2)', () => {
   it('lamp: thiếu on → lỗi; blinkWhen rỗng → lỗi', () => {
     const lamp = { ...base, type: 'lamp', on: 'TAG1', onColor: 'token:run', offColor: 'token:stop', shape: 'circle' };
     expect(HmiScreenSchema.safeParse(widgetScreen(lamp)).success).toBe(true);
-    const { on: _on, ...noOn } = lamp;
+    const noOn = { ...base, type: 'lamp', onColor: 'token:run', offColor: 'token:stop', shape: 'circle' };
     expect(HmiScreenSchema.safeParse(widgetScreen(noOn)).success).toBe(false);
     expect(HmiScreenSchema.safeParse(widgetScreen({ ...lamp, blinkWhen: '' })).success).toBe(false);
   });
