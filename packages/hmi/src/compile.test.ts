@@ -7,6 +7,7 @@ import {
   compileScreenBindings,
   compileSymbolStates,
   createHmiResolver,
+  hmiTagTypeOf,
   resolveSymbolState,
   type HmiTagInfo,
 } from './compile.js';
@@ -143,6 +144,16 @@ describe('buildHmiResolverData', () => {
     expect(data.obs).toEqual({});
     expect(data.tags['NAME']?.area).toBe('I');
     expect(data.tags['SPEED']?.scaling?.engMax).toBe(100);
+  });
+});
+
+describe('hmiTagTypeOf (P4.8)', () => {
+  it('Bool → bool, String → string, còn lại (Int/Real/Time/…) → number', () => {
+    expect(hmiTagTypeOf('Bool')).toBe('bool');
+    expect(hmiTagTypeOf('String')).toBe('string');
+    for (const t of ['Int', 'DInt', 'Real', 'LReal', 'Time', 'Byte', 'Word', 'UInt'] as const) {
+      expect(hmiTagTypeOf(t)).toBe('number');
+    }
   });
 });
 

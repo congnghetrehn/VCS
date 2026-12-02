@@ -22,8 +22,11 @@ import {
   type ExprType,
   type MapResolverData,
 } from '@vcs/expr';
-import { diag, type Diagnostic, type MemArea, type Scaling, type TagValue } from '@vcs/schemas';
+import { diag, type DataType, type Diagnostic, type MemArea, type Scaling, type TagValue } from '@vcs/schemas';
 import type { HmiScreen, HmiSymbol, HmiWidget } from './schemas.js';
+
+/** Re-export kiểu expr dùng ở runtime (runtime import từ './compile.js'). */
+export type { CompiledExpr, ExprRef, ExprResolver } from '@vcs/expr';
 
 /** Thông tin tag cho HMI: kiểu + vùng + scaling (cho hàm eng) + quyền ghi. */
 export interface HmiTagInfo {
@@ -31,6 +34,13 @@ export interface HmiTagInfo {
   area?: MemArea;
   scaling?: Scaling;
   writable?: boolean;
+}
+
+/** Map DataType (schemas) → kiểu expr HMI (Bool → bool, String → string, còn lại → number). */
+export function hmiTagTypeOf(dataType: DataType): ExprType {
+  if (dataType === 'Bool') return 'bool';
+  if (dataType === 'String') return 'string';
+  return 'number';
 }
 
 /** `equipment` dạng đã có ở `GET /api/project`: id → role → tên tag. */
