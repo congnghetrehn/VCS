@@ -427,7 +427,7 @@ CSV xuất ra (`examples/motor-interlock/comms/modbus-modbus-motor.generated.csv
 
 ### 4. Đo bench trên máy anh (bench closedloop + OPC UA 2000 item)
 
-**Mục đích:** số bench trên VM dao động theo tải (closedloop G4 đo trên VM thấp hơn ngưỡng 1000 trong khi cùng code trên máy anh từng đo 3340 ngày 2026-11-27) — số trên máy anh mới là bằng chứng chốt cho tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #7 và gap closedloop.
+**Mục đích:** số bench trên VM dao động theo tải (closedloop trên VM dao động theo tải: P4.8/P4.9 đo 920–985 dưới ngưỡng 1000, G4 đo 1286 PASS lúc máy yên; cùng code trên máy anh từng đo 3340 ngày 2026-11-27) — số trên máy anh mới là bằng chứng chốt cho tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #7 và gap closedloop.
 
 **Làm:** lúc máy rảnh (không chạy gì nặng):
 
