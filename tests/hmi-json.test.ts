@@ -22,7 +22,11 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 describe('check-hmi-json (P4.8)', () => {
   it('tìm thấy màn hình mẫu motor-interlock và không có lỗi', () => {
-    const files = findHmiScreenFiles(ROOT);
+    // findHmiScreenFiles trả đường dẫn tuyệt đối theo OS (dấu `\` trên
+    // Windows) nên chuẩn hóa về `/` trước khi so sánh literal — tiền lệ
+    // P4.3 (xem check-hmi-json.ts:41); nếu không, endsWith luôn false
+    // chỉ trên Windows (dispatch PR #80).
+    const files = findHmiScreenFiles(ROOT).map((f) => f.split('\\').join('/'));
     expect(files.some((f) => f.endsWith('examples/motor-interlock/hmi/screens/overview.json'))).toBe(true);
     const result = checkHmiJson(ROOT);
     expect(result.failures).toEqual([]);
