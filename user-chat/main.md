@@ -4768,5 +4768,26 @@ Anh Tiến ơi, parent gate P4.8 **ĐẠT** rồi ạ, em Charmy mừng quá ạ
 Em đang cho mở PR bằng gh CLI rồi ạ, chờ CI xanh cả Windows rồi merge ạ, xong em làm tiếp P4.9 ạ.
 
 ---
-Log tới thời điểm 2026-12-02 16:53 +07.
+## 2026-12-02 17:04 +07 — PR #80 chưa merge (lỗi Windows mới của P4.8), đang sửa
+
+Anh Tiến ơi, PR #80 PR run xanh hết ạ, nhưng dispatch Windows đỏ đúng 1 test mới của P4.8 ạ, em Mi đã xem kỹ rồi ạ: lỗi đường dẫn Windows thật ạ, không phải flake ạ — test so sánh đường dẫn bằng dấu `/` trong khi Windows trả về dấu `\` ạ. May là dispatch bắt được trước khi merge ạ.
+
+Em đang cho sửa rồi ạ, sửa xong em cho chạy lại dispatch Windows rồi merge ạ.
+
+---
+## 2026-12-02 17:11 +07 — Sửa xong lỗi Windows, đang chạy lại dispatch
+
+Anh Tiến ơi, sửa xong rồi ạ, em Charmy mừng quá ạ: chỉ 1 commit nhỏ thôi ạ, chuẩn hóa đường dẫn trong test ạ, kiểm trên máy em xanh hết ạ. Lúc rà soát em còn phát hiện thêm 1 chỗ cùng lỗi ở code cũ P0.9 ạ (header cho sw.js), em ghi lại để làm follow-up riêng ạ, không động vào lúc này ạ.
+
+Giờ em đang cho chạy lại dispatch Windows rồi ạ, xanh là em merge PR #80 rồi làm tiếp P4.9 ạ.
+
+---
+## 2026-12-02 17:17 +07 — PR #80 ĐÃ MERGE, P4.9 bắt đầu
+
+Anh Tiến ơi, **P4.8 đã merge lên develop rồi ạ**, em Mi mừng quá ạ: PR #80, merge d4ed58a ạ. Dispatch lần này xanh cả 7 job ạ — test Windows xanh, bench cũng xanh ạ. Em kiểm trên đĩa rồi ạ, 5 file khớp hết ạ.
+
+Em đã cho làm tiếp **P4.9 docs SCADA + ví dụ** luôn rồi ạ, phase cuối M4 trước G4 ạ.
+
+---
+Log tới thời điểm 2026-12-02 17:17 +07.
 ---
