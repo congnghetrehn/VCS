@@ -4843,5 +4843,24 @@ Anh Tiến ơi, xong một nấc lớn rồi ạ: **PR #81 merge rồi ạ, M4 �
 Giờ em đang làm **G4 gói nghiệm thu M4** ạ — 13 tiêu chí, ghi nốt con flake mới vào OQ-055, đo lại bench ạ. Xong em trình anh ký ạ.
 
 ---
-Log tới thời điểm 2026-12-02 19:16 +07.
+## 2026-12-02 19:32 +07 — G4 implement xong, verdict 11/13, đang gate độc lập
+
+Anh Tiến ơi, gói nghiệm thu M4 xong rồi ạ, em Charmy kể anh nghe ạ: **11/13 tiêu chí đạt ạ**, 2 cái chưa đạt đều là phần kiểm tay thôi ạ (chưa nối UaExpert thật, chưa có màn hình crusher-sequence), không phải lỗi code ạ. Hay nhất là bench closedloop lần này **đạt 1286** ạ — máy yên một cái là nó lên ngay ạ, đúng như em đoán là do tải nặng hôm qua ạ.
+
+Giờ em đang cho gate độc lập kiểm lại từng con số trong gói ạ, xong em mở PR rồi trình anh ký ạ.
+
+---
+## 2026-12-02 19:46 +07 — Parent gate G4 ĐẠT, verdict 11/13 giữ nguyên, đang sửa 4 lỗi chữ nhỏ
+
+Anh Tiến ơi, gate độc lập xong rồi ạ, em Mi báo anh ạ: **ĐẠT 9/10 ạ**, verdict 11/13 giữ nguyên ạ, bench closedloop lần này **1348 PASS** ạ. Chỉ đỏ đúng con flake cũ thôi ạ, chạy riêng xanh ạ.
+
+Gate còn bắt được 4 lỗi chữ nhỏ ạ, trong đó có 1 câu viết sai dễ làm anh hiểu nhầm là G4 fail closedloop ạ — em đang cho sửa nốt rồi mở PR ạ.
+
+---
+## 2026-12-02 19:50 +07 — Sửa xong 4 lỗi chữ, đang mở PR G4
+
+Anh Tiến ơi, 4 lỗi chữ sửa xong rồi ạ, em Charmy thở phào một cái ạ — agent còn đếm lại từng con số cho chắc ạ (22 test, 41 khóa, đúng y như gate nói ạ). Giờ em đang cho mở PR G4 rồi ạ, chờ CI xanh cả Windows rồi merge ạ, xong em trình anh ký M4 ạ.
+
+---
+Log tới thời điểm 2026-12-02 19:50 +07.
 ---
