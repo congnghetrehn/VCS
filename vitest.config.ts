@@ -33,6 +33,8 @@ export default defineConfig({
         'packages/importers/src/**': { lines: 85 },
         // P4.2, §13.1: package comms mới, bằng kernel/schemas.
         'packages/comms/src/**': { lines: 85 },
+        // P4.7, §13.1: package hmi mới, bằng kernel/schemas.
+        'packages/hmi/src/**': { lines: 85 },
       },
     },
   },
