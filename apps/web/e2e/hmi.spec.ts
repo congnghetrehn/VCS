@@ -61,12 +61,12 @@ test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ 
   const tagsPage = await context.newPage();
   await tagsPage.goto(BASE);
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('false');
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
   await expect(page.getByTestId('hmi-screen-select')).toHaveValue('overview');
-  await expect(page.getByText('Motor Interlock — Overview')).toBeVisible();
+  await expect(page.getByTestId('hmi-runtime').getByText('Motor Interlock — Overview')).toBeVisible();
   const startBtn = page.getByTestId('hmi-button-btn-start');
   await expect(startBtn).toBeVisible();
   await expect(startBtn).toBeEnabled();
@@ -76,9 +76,9 @@ test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ 
   // Giữ START → START_PB true; nhả → false (server cũng tự nhả khi WS đóng).
   await startBtn.hover();
   await page.mouse.down();
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('true', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
   await page.mouse.up();
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('false', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
 
   await tagsPage.close();
 });
@@ -90,7 +90,7 @@ test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11
   const tagsPage = await context.newPage();
   await tagsPage.goto(BASE);
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('false');
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -100,16 +100,16 @@ test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11
   // pointercancel (trình duyệt ngắt cử chỉ) cũng phải nhả.
   await startBtn.hover();
   await page.mouse.down();
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('true', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
   await startBtn.dispatchEvent('pointercancel');
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('false', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
 
   // Blur cửa sổ khi đang giữ cũng phải nhả (không chờ pointerup).
   await startBtn.hover();
   await page.mouse.down();
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('true', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('false', { timeout: 5000 });
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
   await page.mouse.up();
 
   await tagsPage.close();

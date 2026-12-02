@@ -312,7 +312,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
       ) : null}
 
       <div style={{ display: 'flex', gap: 12 }}>
-        <div>
+        <div style={{ flexShrink: 0, width: 200 }}>
           <h3>{t(lang, 'hmi.designer.palette')}</h3>
           {['rect', 'text', 'lamp', 'button', 'numeric', 'bar'].map((kind) => (
             <button key={kind} type="button" data-testid={`hmi-palette-${kind}`} onClick={() => { addWidget(kind); }}>
@@ -342,7 +342,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
           ) : null}
         </div>
 
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           {testMode ? (
             <div data-testid="hmi-test-runtime">
               <HmiRuntime
@@ -401,7 +401,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
           )}
         </div>
 
-        <div>
+        <div style={{ flexShrink: 0, width: 280 }}>
           <h3>{t(lang, 'hmi.designer.properties')}</h3>
           {selectedWidget === undefined ? (
             <p>{t(lang, 'hmi.designer.noSelection')}</p>
