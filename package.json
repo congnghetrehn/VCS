@@ -10,6 +10,7 @@
     "@types/node": "24.19.2",
     "@types/ws": "8.18.2",
     "@vcs/comms": "workspace:*",
+    "@vcs/hmi": "workspace:*",
     "@vcs/plant": "workspace:*",
     "@vcs/server": "workspace:*",
     "@vcs/testing": "workspace:*",
@@ -46,6 +47,7 @@
   "scripts": {
     "bench": "node bench/run-all-benches.mjs",
     "build": "turbo run build",
+    "check:hmi-json": "tsx scripts/check-hmi-json.ts",
     "depcheck": "depcruise --validate .dependency-cruiser.cjs packages apps",
     "dev": "turbo run dev",
     "docs:diagnostics": "tsx scripts/gen-diagnostics.ts",

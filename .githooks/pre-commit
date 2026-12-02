@@ -1,0 +1,8 @@
+#!/bin/sh
+# Chặn commit khi JSON màn hình HMI bị sửa tay (M4 §11.1, P4.8).
+# Kích hoạt một lần: git config core.hooksPath .githooks
+# CI chạy cùng kiểm tra qua tests/hmi-json.test.ts nên hook chỉ là lớp
+# phòng thủ sớm; bỏ qua lặng lẽ khi chưa cài node_modules.
+if [ -x node_modules/.bin/tsx ]; then
+  node_modules/.bin/tsx scripts/check-hmi-json.ts || exit 1
+fi
