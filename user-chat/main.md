@@ -4935,5 +4935,59 @@ Anh Tiến ơi, fix sw.js merge xong rồi ạ, em Charmy báo anh ạ: merge co
 CI trên head mới vẫn đang chạy lúc merge ạ, em kiểm rồi ạ: integration xanh ạ, còn test/check/e2e đang chạy ạ, chưa job nào đỏ ạ. Nội dung merge thì đã gate xanh 4128/4128 từ trước rồi ạ nên anh cứ yên tâm ạ.
 
 ---
-Log tới thời điểm 2026-12-02 21:01 +07.
+## 2026-12-02 23:14 +07 — Anh hỏi em đang làm gì, có làm liên tục sau merge fix sw.js không
+
+Anh Tiến ơi, em Mi nói thật với anh ạ: không ạ, em không làm liên tục từ sau merge fix sw.js ạ. Mọi việc đã xong từ khoảng 21:00 rồi ạ — M4 ký + lên main ạ, fix sw.js merge vào develop ạ. CI trên head merge lúc đó còn chạy dở ạ, em vừa kiểm lại xong ạ: xanh hết cả 4 job ạ.
+
+Từ 21:00 tới giờ chỉ có cron đẩy chat log chạy nền thôi ạ (lần 21:26 đẩy xong rồi ạ), còn lại em đang chờ ạ. Việc còn chờ là spec version-framework ạ — em viết xong từ chiều, vẫn chưa kiểm lại để trình anh ạ — và mấy việc chờ anh chốt ạ (X-004, T-003, VERIFY §14, Windows gate...). Anh muốn em trình spec version-framework luôn không ạ?
+
+---
+## 2026-12-02 23:17 +07 — Anh bảo việc nào tự làm được thì làm trước, mai anh check version framework
+
+Anh Tiến ơi, em Charmy nhận rồi ạ. Việc tự làm được ngay tối nay là review độc lập spec version-framework ạ, để mai anh check là có bản đã rà kỹ rồi ạ. Em đang cho kiểm ạ: spec VF-§1–§11 có đúng quyết định V21 U3 + V8.0 ưu tiên, V19 hỗ trợ không ạ; với cả em nghi có chỗ đánh số OQ-419 bị đụng với P4.9 ạ, đang cho đối chiếu kỹ ạ. Mai anh check thì em đưa kết quả review cho anh ạ.
+
+---
+## 2026-12-02 23:18 +07 — Anh dặn: khi nào chỉ còn việc chờ anh thì update tracker
+
+Anh Tiến ơi, em Mi ghi nhận rồi ạ. Em đã lưu quy tắc này lại ạ: cứ khi nào chỉ còn việc chờ anh thì em cập nhật tracker ngay ạ, để anh mở ra là thấy việc tồn đọng ạ.
+
+Em đang cập nhật tracker lên v14 luôn ạ — M4 đã ký + lên main ạ, fix sw.js merge rồi ạ, còn 11 việc chờ anh ạ (check spec version-framework mai, X-004, T-003, VERIFY §14, Windows gate, perf-scroll, P0.9 kiosk, D-007, 5 chỗ § mơ hồ, X-005, kiểm tay G4). Review spec version-framework xong em cập nhật lại tracker nếu có gì đổi ạ.
+
+---
+## 2026-12-02 23:21 +07 — Tracker đã cập nhật lên v14
+
+Anh Tiến ơi, tracker cập nhật xong rồi ạ, em Charmy báo anh ạ: v14 ạ, M4 đã ký + lên main ạ, 11 việc chờ anh liệt kê đủ ạ, đầu bảng là check spec version-framework mai ạ. Anh mở thẻ dưới là thấy bản mới ạ.
+
+Anh lưu ý giúp em một câu ạ: link công khai vẫn đang giữ bản v13 cũ ạ, chỉ khi nào anh bảo share lại thì link mới lên v14 ạ. Review spec xong em cập nhật tracker lại nếu có gì đổi ạ.
+
+---
+## 2026-12-02 23:31 +07 — Review spec version-framework xong: cần sửa trước khi trình
+
+Anh Tiến ơi, review xong rồi ạ, em Mi báo anh ạ: spec viết đúng quyết định của anh ạ, gate cũng xanh ạ — nhưng có 1 điểm chặn thật ạ: **mã OQ-419 bị đụng** ạ. OQ-419 trên develop là của P4.9 (8 điểm tier B) ạ, còn OQ-419 trên nhánh spec là chuyện khác (pin bản PLCSIM V8.0) ạ. Trình như hiện tại thì mọi trích dẫn OQ-419 trong spec sẽ trỏ nhầm sang nội dung P4.9 ạ.
+
+Em đang cho sửa luôn tối nay ạ: đánh lại số 419→420…423→424 ạ, đưa nhánh lên develop mới ạ, với sửa 2 lỗi nhỏ 1 dòng nữa ạ (F3, F4). Xong em chạy gate lại ạ, rồi cập nhật tracker ạ, để mai anh check là bản sạch ạ.
+
+---
+## 2026-12-02 23:46 +07 — Đẩy chat log định kỳ lúc 23:25 bị lỗi
+
+Anh Tiến ơi, em Charmy báo anh một câu ạ: lượt đẩy chat log định kỳ lúc 23:25 bị lỗi ạ — trình duyệt cloud thử upload 2 lần lên nhánh `chat-logs` ạ, cả 2 lần GitHub đều kẹt ở màn hình "Processing your files…" hơn 8 phút rồi không tạo commit nào ạ, cũng không báo lỗi cụ thể ạ. Nhánh `chat-logs` trên remote vẫn ở commit 21:26 ạ.
+
+Anh không cần làm gì ngay đâu ạ — lượt chạy sau 30 phút sẽ tự thử đẩy lại ạ. Em chỉ báo để anh biết thôi ạ, nếu lỗi lặp lại thì cần can thiệp ạ.
+
+---
+## 2026-12-02 23:48 +07 — Sửa spec version-framework xong, sẵn sàng để anh check mai
+
+Anh Tiến ơi, sửa xong rồi ạ, em Charmy báo anh ạ: đánh lại số OQ-419–423 thành 420–424 xong ạ, đưa nhánh lên develop mới ạ, sửa 2 lỗi nhỏ ạ, gate xanh 4133/4133 ạ. Nhánh m5/version-framework tip mới 741ddab ạ, sẵn sàng để mai anh check ạ.
+
+Em đang cập nhật tracker lên v15 ạ — giờ chỉ còn việc chờ anh thôi ạ, không còn việc tự làm được nữa ạ.
+
+---
+## 2026-12-02 23:50 +07 — Tracker đã lên v15, chỉ còn việc chờ anh
+
+Anh Tiến ơi, tracker lên v15 rồi ạ, em Mi báo anh ạ: mục chờ đầu bảng giờ ghi spec version-framework đã review + sửa xong ạ, tip 741ddab, gate 4133/4133 ạ. Thẻ "Đang làm" ghi rõ không còn việc nào nữa ạ — chỉ còn 11 việc chờ anh thôi ạ. Anh mở thẻ dưới là thấy bản mới ạ.
+
+Link công khai vẫn giữ bản v13 cũ ạ, chỉ khi nào anh bảo share lại thì mới lên v15 ạ. Mai anh check spec nhé ạ, em chờ anh ạ.
+
+---
+Log tới thời điểm 2026-12-02 23:50 +07.
 ---
