@@ -157,6 +157,15 @@ export class WsClient {
    * P4.8 (§11.6): ghi tag; `opts.momentary` — server nhả (ghi false) khi
    * WS đóng; `opts.pulseMs` — server tự ghi false sau pulseMs ms.
    */
+  /**
+   * P4.8 (§11.6): đổi danh sách subscribe tag — runtime HMI gửi refs của
+   * màn hình đang mở; rời màn hình gửi lại '*'. Nối lại: WsClient tự gửi
+   * lại '*' ở onopen, runtime gửi lại refs khi thấy connected.
+   */
+  subscribeTags(names: string[] | '*'): boolean {
+    return this.send({ type: 'tags.subscribe', names });
+  }
+
   writeTag(name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): boolean {
     return this.send({
       type: 'tag.write',
