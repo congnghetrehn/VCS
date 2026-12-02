@@ -33,6 +33,14 @@ interface Connection {
   /** P1.7 (OQ-206): Watch PLC — refs theo thứ tự đăng ký + giá trị đã gửi
    * gần nhất (LWW: chỉ gửi ref đổi). */
   plcWatch: { refs: string[]; last: Map<number, TagValue> } | null;
+  /**
+   * P4.8 (§11.6): tag momentary đang giữ (đã ghi true lúc nhấn) — nhả
+   * (ghi false) khi kết nối đóng. Ghi theo từng kết nối: hai tab cùng giữ
+   * một tag thì tab đóng sau nhả tag (ghi chú ở OQ-418).
+   */
+  heldMomentary: Set<string>;
+  /** P4.8 (§11.6): timer nhả pulse (tag → timer wall). */
+  pulseTimers: Map<string, ReturnType<typeof setTimeout>>;
 }
 
 export interface WsHubOptions {
@@ -97,13 +105,21 @@ export class WsHub {
         socket.close(1013, 'too many connections');
         return;
       }
-      const conn: Connection = { socket, greeted: false, sub: null, plcWatch: null };
+      const conn: Connection = {
+        socket,
+        greeted: false,
+        sub: null,
+        plcWatch: null,
+        heldMomentary: new Set(),
+        pulseTimers: new Map(),
+      };
       this.#connections.add(conn);
       this.#fastify.log.info('ws: kết nối mới');
       socket.on('message', (data) => {
         this.#onMessage(conn, data);
       });
       socket.on('close', () => {
+        this.#releaseHeld(conn);
         this.#connections.delete(conn);
         this.#fastify.log.info('ws: kết nối đóng');
       });
@@ -127,6 +143,7 @@ export class WsHub {
       this.#interval = undefined;
     }
     for (const conn of [...this.#connections]) {
+      this.#releaseHeld(conn);
       try {
         conn.socket.close(1001, 'server stopping');
       } catch {
@@ -134,6 +151,20 @@ export class WsHub {
       }
     }
     this.#connections.clear();
+  }
+
+  /**
+   * P4.8 (§11.6): nhả mọi tag đang giữ của một kết nối — momentary ghi
+   * false, pulse đang chờ cũng ghi false ngay (không đợi timer). Best
+   * effort: ghi lỗi (tag đã xóa) thì bỏ qua, không làm sập hub.
+   */
+  #releaseHeld(conn: Connection): void {
+    for (const timer of conn.pulseTimers.values()) clearTimeout(timer);
+    conn.pulseTimers.clear();
+    for (const name of conn.heldMomentary) {
+      this.#service.tagWrite(name, false);
+    }
+    conn.heldMomentary.clear();
   }
 
   /** Một tick: sim.state (khi RUNNING hoặc khi đổi) + tags.delta (nếu có). */
@@ -429,6 +460,25 @@ export class WsHub {
     const r = this.#service.tagWrite(msg.name, msg.value);
     if (!r.ok) {
       this.#sendError(conn, r.code ?? 'TAG-E003', r.message ?? 'tag.write lỗi');
+      return;
+    }
+    // P4.8 (§11.6): momentary — nhớ tag đang giữ để nhả khi WS đóng.
+    if (msg.momentary === true) {
+      if (msg.value === true) conn.heldMomentary.add(msg.name);
+      else conn.heldMomentary.delete(msg.name);
+    }
+    // P4.8 (§11.6): pulse — hẹn giờ nhả (timer wall); ghi đè pulse cũ
+    // của cùng tag (nhấn lại trong lúc đang xung thì đếm lại từ đầu).
+    if (msg.pulseMs !== undefined && msg.value === true) {
+      const old = conn.pulseTimers.get(msg.name);
+      if (old !== undefined) clearTimeout(old);
+      conn.pulseTimers.set(
+        msg.name,
+        setTimeout(() => {
+          conn.pulseTimers.delete(msg.name);
+          this.#service.tagWrite(msg.name, false);
+        }, msg.pulseMs),
+      );
     }
   }
 

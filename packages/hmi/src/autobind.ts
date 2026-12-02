@@ -41,9 +41,14 @@ type AutobindFn = (equipId: string, roles: EquipmentRoles) => Record<string, str
 
 const AUTOBIND_TABLE: Readonly<Record<string, AutobindFn>> = {
   motor: (id, roles) =>
-    bind({ run: roleExpr(id, roles, 'runFb'), fault: faultExpr(id, roles) }),
+    bind({ run: roleExpr(id, roles, 'runFb'), fault: faultExpr(id, roles), ready: roleExpr(id, roles, 'ready') }),
   motor_vfd: (id, roles) =>
-    bind({ run: roleExpr(id, roles, 'runFb'), fault: faultExpr(id, roles), speed: roleExpr(id, roles, 'speedFb') }),
+    bind({
+      run: roleExpr(id, roles, 'runFb'),
+      fault: faultExpr(id, roles),
+      speed: roleExpr(id, roles, 'speedFb'),
+      ready: roleExpr(id, roles, 'ready'),
+    }),
   valve_onoff: (id, roles) =>
     bind({ open: roleExpr(id, roles, 'openLs'), closed: roleExpr(id, roles, 'closedLs') }),
   valve_ctrl: (id, roles) => bind({ pos: roleExpr(id, roles, 'posFb') }),

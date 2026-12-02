@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TagValue } from '@vcs/schemas';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel.js';
 import { Communications } from './components/Communications.js';
+import { HmiView } from './components/HmiView.js';
 import { EquipmentInspector } from './components/EquipmentInspector.js';
 import { EventLog } from './components/EventLog.js';
 import { ImportWizard } from './components/ImportWizard.js';
@@ -56,7 +57,7 @@ export function App() {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const clientRef = useRef<WsClient | null>(null);
-  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'plant' | 'test' | 'ce' | 'comms'>('tags');
+  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'plant' | 'test' | 'ce' | 'comms' | 'hmi'>('tags');
   // P3.8 — job test + kết quả gần nhất (C&E view đọc kết quả; Test Center
   // giữ lại khi chuyển view) + grep khởi đầu cho Test Center khi mở test
   // từ một ô C&E.
@@ -371,6 +372,16 @@ export function App() {
           >
             {t(lang, 'nav.comms')}
           </button>
+          <button
+            data-testid="nav-hmi"
+            onClick={() => {
+              setView('hmi');
+            }}
+            type="button"
+            className={view === 'hmi' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.hmi')}
+          </button>
         </nav>
       ) : (
         // B77 — kiosk chỉ hiện Test Center + C&E view.
@@ -455,6 +466,8 @@ export function App() {
         />
       ) : view === 'comms' ? (
         <Communications lang={lang} />
+      ) : view === 'hmi' ? (
+        <HmiView getClient={() => clientRef.current} lang={lang} />
       ) : (
         <PlcWorkspace
           lang={lang}

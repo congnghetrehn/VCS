@@ -158,6 +158,34 @@ describe('WsClient', () => {
     client.stop();
   });
 
+  it('writeTag với opts momentary/pulseMs gửi đúng JSON (P4.8, §11.6)', () => {
+    const sockets: FakeWebSocket[] = [];
+    const client = new WsClient('ws://x/ws', () => {
+      const s = new FakeWebSocket();
+      sockets.push(s);
+      return s;
+    }, {
+      onMessage: () => {},
+      onConnectionChange: () => {},
+    });
+    client.connect();
+    sockets[0]?.open();
+    expect(client.writeTag('START_PB', true, { momentary: true })).toBe(true);
+    expect(sockets[0]?.sent.at(-1)).toBe(
+      JSON.stringify({ type: 'tag.write', name: 'START_PB', value: true, momentary: true }),
+    );
+    expect(client.writeTag('JOG', true, { pulseMs: 250 })).toBe(true);
+    expect(sockets[0]?.sent.at(-1)).toBe(
+      JSON.stringify({ type: 'tag.write', name: 'JOG', value: true, pulseMs: 250 }),
+    );
+    // Không opts → JSON cũ (tương thích client cũ, PROTOCOL_VERSION vẫn 1).
+    expect(client.writeTag('BTN_START', true)).toBe(true);
+    expect(sockets[0]?.sent.at(-1)).toBe(
+      JSON.stringify({ type: 'tag.write', name: 'BTN_START', value: true }),
+    );
+    client.stop();
+  });
+
   it('send khi chưa mở → false, không xếp hàng (OQ-059)', () => {
     const sockets: FakeWebSocket[] = [];
     const client = new WsClient('ws://x/ws', () => {

@@ -57,6 +57,18 @@ const tagWriteSchema = z.object({
   type: z.literal('tag.write'),
   name: z.string(),
   value: tagValueSchema,
+  /**
+   * P4.8 (§11.6): nút momentary — server ghi nhớ tag đang giữ để nhả
+   * (ghi false) khi kết nối WS đóng, tránh nút kẹt true khi client mất mạng.
+   * Chỉ có nghĩa khi value = true; nhả tường minh (value = false) xóa khỏi
+   * danh sách giữ. Tùy chọn — client cũ không gửi vẫn chạy như trước.
+   */
+  momentary: z.boolean().optional(),
+  /**
+   * P4.8 (§11.6): xung — server tự ghi false sau pulseMs ms (timer wall).
+   * Chỉ có nghĩa khi value = true. Tùy chọn — client cũ không gửi vẫn chạy.
+   */
+  pulseMs: z.number().int().min(1).max(60_000).optional(),
 });
 
 /** P1.7 (OQ-206): Watch PLC — đăng ký danh sách ref cần theo dõi. */
