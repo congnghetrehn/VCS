@@ -4636,5 +4636,14 @@ Em đã giao trình duyệt mở PR rồi ạ, chờ CI xanh cả Windows rồi 
 [[hatch_widget:widget-8de9ebb3-8f71-4206-af62-daabb27877de]]
 
 ---
-Log tới thời điểm 2026-12-02 08:16 +07.
+## 2026-12-02 08:25 +07 — Anh hỏi vì sao PR vẫn cần browser UI
+
+**Anh Tiến:** a tưởng em có key ssh rồi thì ko cần chờ PR trên browser UI chứ Charmy ơi
+
+**Em Charmy:** Đính chính: SSH bị proxy VM chặn, em dùng HTTPS + gh (congnghetrehn). `gh pr create`/`gh pr merge` làm được từ VM; cái chờ là CI chứ không phải browser. Browser là thói quen từ hồi tháng 11 chưa có gh + lệnh của anh lúc đó. PR #76 browser mở xong 08:17. Đề xuất: để browser làm nốt #76, từ PR sau dùng gh CLI; dispatch Windows bằng gh chưa chắc (token thiếu scope workflow) — nếu chặn thì vẫn nhờ browser. Anh chọn: để browser làm nốt PR #76, từ PR sau dùng gh CLI.
+
+**Ghi nhớ:** quyết định 2026-12-02 08:27 đã lưu vào MEMORY.md (PR từ P4.5 dùng gh CLI; upload file web UI vẫn cloud browser).
+
+---
+Log tới thời điểm 2026-12-02 08:27 +07.
 ---
