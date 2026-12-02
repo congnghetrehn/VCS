@@ -495,7 +495,7 @@ dùng; VF chưa dùng mã nào trong code). Ghi docs/open-questions.md/OQ-423
 
 **Tiêu chí nghiệm thu của spec này (không phải của M5):** (1) spec VF
 được review + merge; (2) golden schema có trường `version` + test xanh;
-(3) T-002/T-003 có nhánh V21; (4) OQ-419–OQ-423 đã ghi; (5) không có
+(3) T-002/T-003 có nhánh V21; (4) docs/open-questions.md/OQ-419–docs/open-questions.md/OQ-423 đã ghi; (5) không có
 code vendor mới nào (ABB/Rockwell) được thêm — kiểm bằng diff.
 
 ## 11. Quyết định mặc định
