@@ -1,7 +1,7 @@
 // Ánh xạ kiểu/quyền/trạng thái OPC UA — @vcs/comms (M4 §7.2, §7.4).
 // Thuần (không I/O): bảng tra được server dùng lúc dựng node và lúc ghi.
 
-import { DataType, StatusCodes } from 'node-opcua';
+import { DataType, StatusCodes, type StatusCode } from 'node-opcua';
 import type { DataType as TagDataType } from '@vcs/schemas';
 import type { Quality, WriteFail } from '@vcs/kernel';
 
@@ -28,7 +28,7 @@ export function opcuaDataType(type: TagDataType): DataType {
 }
 
 /** Chất lượng broker → StatusCode đọc (M4 §7.2). */
-export function qualityToStatusCode(quality: Quality): StatusCodes {
+export function qualityToStatusCode(quality: Quality): StatusCode {
   switch (quality) {
     case 'good':
       return StatusCodes.Good;
@@ -40,7 +40,7 @@ export function qualityToStatusCode(quality: Quality): StatusCodes {
 }
 
 /** Kết quả broker.write → StatusCode ghi (M4 §7.4). */
-export function writeFailureToStatusCode(code: WriteFail): StatusCodes {
+export function writeFailureToStatusCode(code: WriteFail): StatusCode {
   switch (code) {
     case 'DENIED':
     case 'UNSUPPORTED':

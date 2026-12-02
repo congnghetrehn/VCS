@@ -6,7 +6,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { getHostname } from 'node-opcua';
+import { getHostname, type OPCUACertificateManager } from 'node-opcua';
 import { convertPEMtoDER, exploreCertificate } from 'node-opcua-crypto';
 import {
   CERT_VALIDITY_DAYS,
@@ -19,7 +19,6 @@ import {
   rejectCertificateFile,
   requiredCertDns,
   trustCertificateFile,
-  type OPCUACertificateManager,
 } from './pki.js';
 
 const managers: OPCUACertificateManager[] = [];

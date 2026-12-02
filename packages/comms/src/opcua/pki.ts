@@ -22,6 +22,11 @@ import { toPosixPath } from '../posix-path.js';
 /** Hiệu lực chứng chỉ tự sinh: 5 năm (§7.3). */
 export const CERT_VALIDITY_DAYS = 365 * 5;
 
+/** applicationUri của server: urn:<hostname>:vcs:<serverId> (§7.3). */
+export function serverApplicationUri(serverId: string, hostname?: string): string {
+  return `urn:${hostname ?? getHostname()}:vcs:${serverId}`;
+}
+
 /** Đường dẫn PKI (dạng posix, `/`) để hiển thị/log. */
 export interface PkiPaths {
   root: string;
@@ -101,7 +106,7 @@ export async function ensureServerCertificate(
   await cm.initialize();
   const { hostname: h, ips } = currentHostnames(opts.hostname);
   const dns = requiredCertDns(opts.hostname);
-  const applicationUri = `urn:${h}:vcs:${opts.serverId}`;
+  const applicationUri = serverApplicationUri(opts.serverId, h);
   const makeParams = {
     applicationUri,
     dns: [...new Set([...dns, ...ips])].sort(),
@@ -188,15 +193,16 @@ export async function readListedCertificate(filePath: string, fileName: string):
     const info = exploreCertificate(der);
     const san = info.tbsCertificate.extensions?.subjectAltName;
     const uri = san?.['uniformResourceIdentifier'];
-    return {
+    const entry: ListedCertificate = {
       file: fileName,
       // makeSHA1Thumbprint trả Buffer 20 byte → hex hoa (40 ký tự).
       thumbprint: makeSHA1Thumbprint(der).toString('hex').toUpperCase(),
       subject: formatSubject(info.tbsCertificate.subject as unknown as Record<string, unknown>),
-      applicationUri: Array.isArray(uri) ? uri[0] : undefined,
       notAfter: info.tbsCertificate.validity.notAfter.toISOString(),
       receivedAtMs: stat.mtimeMs,
     };
+    if (Array.isArray(uri) && uri[0] !== undefined) entry.applicationUri = uri[0];
+    return entry;
   } catch {
     return null;
   }

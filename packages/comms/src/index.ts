@@ -1,6 +1,7 @@
 // @vcs/comms — truyền thông M4 (OPC UA / Modbus TCP).
 // P4.2: chỉ Modbus codec + server + mapping/CSV/lock (OPC UA ở P4.4).
 // P4.3: thêm Modbus client + adapter ngoài + fake PLC (fixture test vòng kín).
+// P4.4: thêm OPC UA server + PKI (node-opcua).
 
 export * from './modbus/codec.js';
 export * from './modbus/config.js';
@@ -16,3 +17,8 @@ export * from './modbus/fake-plc-modbus.js';
 export * from './posix-path.js';
 export * from './external/adapter.js';
 export * from './external/extension.js';
+export * from './opcua/config.js';
+export * from './opcua/mapping.js';
+export * from './opcua/nodeid.js';
+export * from './opcua/pki.js';
+export * from './opcua/server.js';
