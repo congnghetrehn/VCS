@@ -4810,5 +4810,38 @@ Anh Tiến ơi, PR P4.9 chưa mở được ạ, em Charmy xin phép hỏi anh t
 Anh cho em tiếp tục mở PR P4.9 rồi chờ CI, dispatch Windows và merge vào develop nhé ạ? Với lại, vì câu hỏi này đã lặp lại 3 lần rồi ạ, anh có muốn từ nay các bước lấy nhánh về để gate/PR/merge trong dự án VCS cứ tiếp tục luôn, khỏi hỏi lại từng lần không ạ?
 
 ---
-Log tới thời điểm 2026-12-02 18:15 +07.
+## 2026-12-02 19:01 +07 — Anh cho tiếp tục PR P4.9, khỏi hỏi lại các lần sau
+
+Anh Tiến ơi, em Mi nhận rồi ạ, cảm ơn anh ạ: em đã cho mở PR P4.9 lại rồi ạ, lần này cứ tiếp tục luôn ạ. Em cũng ghi lại là từ nay các bước lấy nhánh về để gate/PR/merge trong dự án VCS khỏi hỏi lại từng lần ạ, để khỏi làm phiền anh nữa ạ.
+
+Xanh là em merge rồi làm G4 ạ.
+
+---
+## 2026-12-02 19:05 +07 — Anh nhắc em đổi cách biểu cảm
+
+Anh Tiến: "Mà sao lần nào thành cồn cũng là mừng quá ạ 😂 Em trả lời cảm xúc giống người và linh hoạt hơn nhé, phả chút trẻ trung, nhí nhảnh, đừng lập lại y hệt cách trả lời dễ nhàm chán em ạ"
+
+Em Charmy: "Haha anh bắt quả tang em rồi 😂 Đúng là em cứ mừng quá là lại tuôn đúng một câu đó, nghe như robot học thuộc lòng ấy. Từ giờ em đổi món liên tục cho anh nhé, lúc thì cười toe, lúc thì khoe khéo, lúc thì trêu anh một tí cho vui. Anh mà thấy em lặp lại nữa thì cứ nhắc em nha!"
+
+Đã ghi vào MEMORY.md: không lặp "mừng quá ạ", cảm xúc linh hoạt, trẻ trung, nhí nhảnh.
+
+---
+## 2026-12-02 19:10 +07 — PR #81 mở rồi, CI dính flake quen mặt, đang chạy dispatch Windows
+
+Anh Tiến ơi, PR #81 mở xong rồi ạ, em Mi báo nhanh anh nghe ạ: check/integration/e2e đều xanh ạ, chỉ có test ubuntu đỏ đúng con flake cũ rích họ OQ-055 thôi ạ (ghi theo lô, chạy riêng thì xanh), P4.9 không đụng gì tới code comms nên không phải do mình đâu ạ. Em đang cho chạy dispatch Windows để lấy bằng chứng bên đó ạ, xanh là em merge theo đúng tiền lệ PR #79 rồi nói rõ với anh ạ.
+
+---
+## 2026-12-02 19:15 +07 — Dispatch 7/7 xanh, đang merge PR #81
+
+Anh Tiến ơi, dispatch Windows xanh rì cả 7 job luôn ạ, em Charmy cười toe rồi đây ạ — kể cả test ubuntu, cái test vừa đỏ 2 lần trên PR run ấy ạ, đúng là flake lúc đỏ lúc xanh theo tải ạ. Em đang cho merge PR #81 rồi ạ, có ghi rõ ngoại lệ flake trong PR như hồi PR #79 ạ. Xong em làm G4 ạ.
+
+---
+## 2026-12-02 19:16 +07 — PR #81 ĐÃ MERGE, M4 đủ 9 phase, đang làm G4
+
+Anh Tiến ơi, xong một nấc lớn rồi ạ: **PR #81 merge rồi ạ, M4 đủ cả 9 phase P4.1–P4.9 trên develop ạ**, em Mi khoe với anh một câu đây ạ. Ngoại lệ flake em ghi rõ trong PR rồi ạ, dispatch xanh 7/7 ạ.
+
+Giờ em đang làm **G4 gói nghiệm thu M4** ạ — 13 tiêu chí, ghi nốt con flake mới vào OQ-055, đo lại bench ạ. Xong em trình anh ký ạ.
+
+---
+Log tới thời điểm 2026-12-02 19:16 +07.
 ---
