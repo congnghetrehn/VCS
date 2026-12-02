@@ -51,7 +51,7 @@
 > Nguồn sự thật về V21 vs V19:
 > `~/workspace/research_notes/tia-portal-v21-vs-v19-20261202-0353/report.md`
 > (nghiên cứu 2026-12-02, nguồn Siemens là chính; những điểm chưa xác minh
-> được ghi rõ ở docs/open-questions.md/OQ-419–docs/open-questions.md/OQ-423).
+> được ghi rõ ở docs/open-questions.md/OQ-420–docs/open-questions.md/OQ-424).
 
 ## 1. Mục tiêu và phạm vi
 
@@ -98,7 +98,7 @@
   `TiaVersion ∈ {17,18,19,20,21}` nhưng chỉ V19/V21 có bằng chứng đo
   (T-002/T-003) và có trong matrix bắt buộc.
 - **TIA V21.1:** không phải bản chính cho tới khi owner quyết
-  (docs/open-questions.md/OQ-422). Registry ghi `21.1` ở trạng thái
+  (docs/open-questions.md/OQ-423). Registry ghi `21.1` ở trạng thái
   `planned`, không `supported`.
 - **Tự động migrate project TIA** từ version này sang version khác
   (M5 §8.5: không tự động hóa ở M5). VCS không bao giờ mở project V19
@@ -138,10 +138,10 @@
 
 | # | TIA Portal | PLCSIM Advanced | Firmware S7-1500 | TIA Openness | SimaticML | Mức hỗ trợ |
 |---|---|---|---|---|---|---|
-| 1 | **V21 Update 3** | **V8.0** (mặc định pin Update 1 — docs/open-questions.md/OQ-419) | V4.1 | V21 (16 assembly, token mới) | Engineering V21 | **primary** |
+| 1 | **V21 Update 3** | **V8.0** (mặc định pin Update 1 — docs/open-questions.md/OQ-420) | V4.1 | V21 (16 assembly, token mới) | Engineering V21 | **primary** |
 | 2 | V19 Update 3 | V6.0 Update 1 | V3.1 | V19 (`Siemens.Engineering.dll` monolithic) | Engineering V19 | **supported** (hồi quy) |
 | 3 | V21 Update 3 | V6.0 | V4.1 | V21 | V21 | **unsupported** — PLCSIM V6.0 chỉ tới TIA V14–V19 / FW V1.8–V3.1, không mô phỏng được project V21 |
-| 4 | V19 Update 3 | V8.0 | V3.1 | V19 | V19 | **supported khi đo xong** — V8.0 hỗ trợ project TIA V14–V21, nhưng phải chạy lại T-002 trên V8.0 với project V19 (docs/open-questions.md/OQ-421 liên quan API; test 9 trong checklist nghiên cứu) |
+| 4 | V19 Update 3 | V8.0 | V3.1 | V19 | V19 | **planned** (→ supported khi đo xong) — V8.0 hỗ trợ project TIA V14–V21, nhưng phải chạy lại T-002 trên V8.0 với project V19 (docs/open-questions.md/OQ-422 liên quan API; test 9 trong checklist nghiên cứu) |
 | 5 | V21 Update 3 | V8.0 | V4.1 | V19 | V21 | **unsupported** — binary Openness V19 không chạy trên TIA V21 (Siemens: bắt buộc rebuild) |
 
 - **VF-3.4.** Hàng 3 và 5 là **lỗi cấu hình**, không phải fallback im
@@ -285,7 +285,7 @@
   thì báo BRG-E020 (theo docs/specs/M5-plcsim-s7-simaticml-spec.md/§5.6)
   kèm hướng dẫn nâng cấp — không tự chạy bản v6 với project V21.
 - **VF-5.9.** API V6.0 client có chạy trên runtime V8.0 không là **chưa
-  xác minh** (docs/open-questions.md/OQ-421): V8.0 nói hỗ trợ API
+  xác minh** (docs/open-questions.md/OQ-422): V8.0 nói hỗ trợ API
   V3.0–V8.0, nhưng chưa có câu Siemens nào nêu đích danh client V6.0.
   Cho tới khi T-002 nhánh V21 đo xong, launcher **ưu tiên exe đúng bản
   API của runtime** (v8 trên V8.0) và ghi rõ trong log bản API đang dùng;
@@ -413,7 +413,7 @@
 
 Các mã dưới đây là **đề xuất của spec này, CHƯA đăng ký** vào
 `DiagnosticCatalog` (docs/AMENDMENTS.md/D6: mã mới phải đăng ký trước khi
-dùng; VF chưa dùng mã nào trong code). Ghi docs/open-questions.md/OQ-423
+dùng; VF chưa dùng mã nào trong code). Ghi docs/open-questions.md/OQ-424
 để chốt mã trước khi P5.1/P5.3 dùng. Không sửa `docs/diagnostics.md`
 (file sinh tự động) trong task này.
 
@@ -490,12 +490,12 @@ dùng; VF chưa dùng mã nào trong code). Ghi docs/open-questions.md/OQ-423
 | `VersionSelector` (mặc định V21, chọn V19, VER-E001, VER-E002, detect-vs-cấu hình) | ≥ 8 test (T1, fake registry) | Viết ở P5.1/P5.3 cùng adapter; spec này chỉ ghim hành vi |
 | Registry ↔ `docs/compat-matrix.md` khớp nhau | 1 test đối chiếu | Chạy ở CI; hai file lệch nhau → fail |
 | SimaticML V19 vs V21 (header, `BlockTypeSupervisions` v3/v4, `ST`, NVT) | ≥ 6 fixture × 2 version | Fixture tổng hợp sau khi có mẫu thật (T-003 nhánh V21) |
-| Conformance E01–E14 × 2 version | 28 ô ma trận | T3, P5.9; nghiệm thu một phần ≥ 10/14 **mỗi version** (M5 §10.4 áp dụng cho từng version, không gộp) |
+| Conformance E01–E14 × 2 version | 28 ô ma trận | T3, P5.9; nghiệm thu một phần ≥ 10/14 **mỗi version** (M5 §17 tiêu chí 8 áp dụng cho từng version, không gộp) |
 | T-002 nhánh V21 + T-003 nhánh V21 (live, thủ công) | 2 guide | docs/test/T-002-test-guide.md/§11, docs/test/T-003-test-guide.md/§11 |
 
 **Tiêu chí nghiệm thu của spec này (không phải của M5):** (1) spec VF
 được review + merge; (2) golden schema có trường `version` + test xanh;
-(3) T-002/T-003 có nhánh V21; (4) docs/open-questions.md/OQ-419–docs/open-questions.md/OQ-423 đã ghi; (5) không có
+(3) T-002/T-003 có nhánh V21; (4) docs/open-questions.md/OQ-420–docs/open-questions.md/OQ-424 đã ghi; (5) không có
 code vendor mới nào (ABB/Rockwell) được thêm — kiểm bằng diff.
 
 ## 11. Quyết định mặc định
@@ -503,9 +503,9 @@ code vendor mới nào (ABB/Rockwell) được thêm — kiểm bằng diff.
 | # | Vấn đề | Mặc định đã dùng |
 |---|---|---|
 | VF-D1 | Bản chính | TIA V21 Update 3 + PLCSIM Advanced V8.0 (quyết định owner 2026-12-02) |
-| VF-D2 | Pin PLCSIM V8.0 | **V8.0 Update 1** cho tới khi owner quyết khác (docs/open-questions.md/OQ-419) |
-| VF-D3 | V21.1 | Không phải bản chính; ghi `planned` (docs/open-questions.md/OQ-422) |
+| VF-D2 | Pin PLCSIM V8.0 | **V8.0 Update 1** cho tới khi owner quyết khác (docs/open-questions.md/OQ-420) |
+| VF-D3 | V21.1 | Không phải bản chính; ghi `planned` (docs/open-questions.md/OQ-423) |
 | VF-D4 | Version mặc định khi cấu hình thiếu | V21, kèm cảnh báo một lần cho project cũ (VF-4.4) |
 | VF-D5 | Fallback khi version không hỗ trợ | Dừng + diagnostic, cấm fallback im lặng (VF-4.5) |
 | VF-D6 | Golden thiếu `version` | Vẫn hợp lệ (golden cũ); khuyến nghị gắn nhãn khi sinh mới (VF-7.2) |
-| VF-D7 | Mã diagnostic VER-* | Chỉ đề xuất, chưa đăng ký (docs/open-questions.md/OQ-423) |
+| VF-D7 | Mã diagnostic VER-* | Chỉ đề xuất, chưa đăng ký (docs/open-questions.md/OQ-424) |

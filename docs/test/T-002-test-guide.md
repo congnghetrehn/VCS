@@ -623,16 +623,16 @@ trên V8.0" để đối chiếu.
 Làm lại Phần A với bản V21:
 
 - **A1'.** TIA Portal **V21 Update 3** (ghi đúng Update; nếu máy cài
-  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-422, V21.1 chưa
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 chưa
   phải bản chính). Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng
   **V4.1** (V19 là V3.1).
 - **A2'.** **S7-PLCSIM Advanced V8.0** (pin mặc định **Update 1** — xem
-  docs/open-questions.md/OQ-419). Ghi đúng Update. Vẫn phân biệt bản
+  docs/open-questions.md/OQ-420). Ghi đúng Update. Vẫn phân biệt bản
   **Advanced** với **S7-PLCSIM V21 (standard)** — standard không có API,
   không dùng được.
 - **A3'.** Giấy phép PLCSIM Advanced V8.0: trial 21 ngày hay giấy phép
   mua? Giấy phép V6.0 cũ có được nâng cấp qua SUS không (xem
-  docs/open-questions.md/OQ-420 — nếu chưa rõ thì ghi "chưa xác minh",
+  docs/open-questions.md/OQ-421 — nếu chưa rõ thì ghi "chưa xác minh",
   đừng đoán).
 - **A4'/A5'.** Nhóm `PlcSimUsers` / `Siemens TIA Openness` và .NET/card
   mạng ảo: kiểm tra lại như Phần A (nhóm Windows độc lập phiên bản,
@@ -659,7 +659,7 @@ Làm lại Phần A với bản V21:
   trước khi anh chạy nhánh V21 — anh **không tự sửa** đường dẫn trong
   console v4. Gửi em kết quả A1'/A2' trước như D1.
 - **Câu hỏi riêng nhánh V21 (ghi vào bảng kết quả):** client build theo
-  API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-421)?
+  API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-422)?
   Thử **sau** khi console API 8.0 đã chạy được — không thử trước để khỏi
   lẫn lỗi.
 

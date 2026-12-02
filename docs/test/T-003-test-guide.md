@@ -627,7 +627,7 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 Làm lại Phần A với bản V21:
 
 - **A1'.** TIA Portal **V21 Update 3** (ghi đúng Update; nếu máy cài
-  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-422).
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423).
   Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng **V4.1**.
 - **A2'/A3'.** Nhóm `Siemens TIA Openness` và giấy phép TIA: kiểm tra
   lại như Phần A (nhóm Windows độc lập phiên bản, nhưng kiểm lại cho
