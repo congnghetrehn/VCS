@@ -4645,5 +4645,19 @@ Em đã giao trình duyệt mở PR rồi ạ, chờ CI xanh cả Windows rồi 
 **Ghi nhớ:** quyết định 2026-12-02 08:27 đã lưu vào MEMORY.md (PR từ P4.5 dùng gh CLI; upload file web UI vẫn cloud browser).
 
 ---
-Log tới thời điểm 2026-12-02 08:27 +07.
+## 2026-12-02 08:58 +07 — PR #76 CI đỏ ở e2e, em đang cho sửa
+
+Anh Tiến ơi, PR #76 mở xong rồi ạ, nhưng CI đỏ 1 job ạ, em Mi báo anh thật ạ: check/test 3811/integration 12/12 đều xanh ạ, chỉ job e2e đỏ vì bước build server lỗi thiếu gói `proper-lockfile` ạ — do node-opcua kéo theo ạ, lỗi này tất định chứ không phải flake ạ. Em đã kiểm lại bằng gh rồi ạ.
+
+Em đang cho sửa đúng gốc trên nhánh P4.4 rồi ạ, xong em chạy lại CI rồi mới merge ạ, anh yên tâm nhé ạ.
+
+---
+## 2026-12-02 09:20 +07 — Sửa xong CI đỏ, đang chờ CI chạy lại
+
+Anh Tiến ơi, sửa xong rồi ạ, em Charmy báo anh ạ: lỗi do gói `proper-lockfile` chỉ là optional peer của node-opcua, lúc build server esbuild đòi resolve mà không có ạ. Bên em sửa bằng cách external nó ra ạ (theo đúng tiền lệ gói yaml), không thêm dep thật đâu ạ, vì thêm dep sẽ đổi đường chạy runtime sang chỗ chưa test ạ. Gate sau sửa xanh 10/10, e2e chạy local cũng xanh 33 passed ạ.
+
+CI đang chạy lại rồi ạ (integration đã xanh), em đang cho theo dõi ạ, xanh hết là em merge rồi làm tiếp P4.5 ạ. Có 1 phát hiện nhỏ không chặn: file dist không load trực tiếp được do sshpk, cùng họ lỗi OQ-405 đã biết trên develop ạ, không ảnh hưởng CI hay đường chạy chính thức đâu ạ.
+
+---
+Log tới thời điểm 2026-12-02 09:20 +07.
 ---
