@@ -23,3 +23,9 @@ Kết luận: VCS KHÔNG dùng được luôn với V21. TIA V19+V21 cài song s
 
 ## 2026-12-02 11:02 +07 — em Charmy
 Trang đánh giá "TIA V21 vs V19 cho VCS" đã xong (artifact tia-v21-vs-v19-cho-vcs, audit đạt, không lỗi console). Nội dung: kết luận ngắn, bảng verdict 7 lĩnh vực, 2 việc bắt buộc + bẫy PLCSIM V6/V8 không song song, bảng đối chiếu V19↔V21, chi tiết §1–§6 kèm nguồn Siemens, ánh xạ vào VCS (Exporter T-003, Bridge Agent M5, T-002, OQ-400, comms M4, licence), checklist 16 test có lọc theo lĩnh vực, phần giữ nguyên, 9 câu hỏi chưa kiểm chứng, mục Nguồn.
+
+## 2026-12-02 13:49 +07 — anh Tiến (QUYẾT ĐỊNH)
+Chốt: VCS ưu tiên thực hiện trên TIA V21 Update 3 + PLCSIM Advanced V8, và cho phép chạy cả trên V19 (user có thể chọn phiên bản TIA Portal khi làm virtual commissioning). Nguyên lý tương tự sau này khi mở rộng thêm các version TIA Portal khác và các dòng PLC khác (ABB, Rockwell, ...). Trước mắt viết spec cho framework mở rộng theo phiên bản từ idea này, và update các tài liệu/test bao gồm TIA V19 và V21 (V21 là bắt buộc).
+
+## 2026-12-02 13:49 +07 — em Mi
+Dạ rõ ạ, em Mi đã giao làm spec framework mở rộng theo phiên bản + cập nhật tài liệu/test (V21 bắt buộc, V19 hỗ trợ) trên nhánh riêng m5/version-framework (worktree ~/.cache/vcs-m5-ver-framework, từ develop a75b5f6), không chạm cây live, không merge/mở PR vội — xong em Mi kiểm lại rồi mới trình anh ạ.
