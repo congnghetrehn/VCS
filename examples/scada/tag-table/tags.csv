@@ -1,0 +1,9 @@
+tag,area,address,type,modbus_table,modbus_address0,modbus_addressDisplay,modbus_fc,opcua_nodeId,opcua_browsePath,access,description
+OVL_OK,I,%I0.2,Bool,discrete,2,2,2,"ns=3;s=""OVL_OK""",PLC1/Inputs/OVL_OK,read,"Tiếp điểm quá tải OK, thường đóng NC (true = bình thường); plant sở hữu, SCADA chỉ đọc"
+PERM,I,%I0.3,Bool,discrete,3,3,2,"ns=3;s=""PERM""",PLC1/Inputs/PERM,readwrite,Cho phép chạy (permissive)
+RESET_PB,I,%I0.5,Bool,discrete,5,5,2,"ns=3;s=""RESET_PB""",PLC1/Inputs/RESET_PB,readwrite,Nút nhấn Reset lỗi
+RUN_FB,I,%I0.4,Bool,discrete,4,4,2,"ns=3;s=""RUN_FB""",PLC1/Inputs/RUN_FB,read,Phản hồi motor đang chạy (plant sở hữu, SCADA chỉ đọc)
+START_PB,I,%I0.0,Bool,discrete,0,0,2,"ns=3;s=""START_PB""",PLC1/Inputs/START_PB,readwrite,Nút nhấn Start
+STOP_OK,I,%I0.1,Bool,discrete,1,1,2,"ns=3;s=""STOP_OK""",PLC1/Inputs/STOP_OK,readwrite,"Tiếp điểm Stop OK, thường đóng NC (true = bình thường)"
+FAULT_LAMP,Q,%Q0.1,Bool,coil,10,10,1,"ns=3;s=""FAULT_LAMP""",PLC1/Outputs/FAULT_LAMP,read,Đèn báo lỗi (PLC sở hữu, SCADA chỉ đọc)
+RUN_CMD,Q,%Q0.0,Bool,coil,11,11,1,"ns=3;s=""RUN_CMD""",PLC1/Outputs/RUN_CMD,read,Lệnh chạy motor (PLC sở hữu, SCADA chỉ đọc)
