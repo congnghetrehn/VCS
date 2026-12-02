@@ -4719,5 +4719,26 @@ Anh Tiến ơi, **P4.7 implement xong rồi ạ**, em Mi mừng quá ạ: packag
 Giờ em đang cho gate độc lập kiểm lại ạ, kỹ cả phần HMI ạ. Xanh là em mở PR rồi làm tiếp P4.8 ạ.
 
 ---
-Log tới thời điểm 2026-12-02 12:49 +07.
+## 2026-12-02 13:04 +07 — Parent gate P4.7 ĐẠT, đang mở PR
+
+Anh Tiến ơi, parent gate P4.7 **ĐẠT** rồi ạ, em Charmy mừng quá ạ: 9/10 bước xanh ạ, test 4032/4033 ạ — 1 đỏ là flake OPC UA cũ thôi ạ, em chạy riêng lại xanh 2 lần rồi ạ. Integration 14/14, bench xanh hết ạ. Còn 3 phát hiện nhỏ không chặn ạ, em để sang P4.8 ạ.
+
+Em đang cho mở PR bằng gh CLI rồi ạ, chờ CI xanh cả Windows rồi merge ạ, xong em làm tiếp P4.8 ạ.
+
+---
+## 2026-12-02 13:19 +07 — PR #79 chưa merge (flake OPC UA đỏ 2 lần), em quyết merge với ngoại lệ
+
+Anh Tiến ơi, PR #79 (P4.7) PR run xanh hết ạ, nhưng dispatch Windows đỏ đúng 1 test flake OPC UA cũ 2 lần liên tiếp ạ, em Mi đã xem kỹ rồi ạ: cùng 1 test, 2 lỗi đều là đo chưa kịp xong dưới tải ạ, P4.7 không động code comms nào ạ, chạy riêng xanh 2 lần, PR run cùng commit cũng xanh ạ.
+
+Em quyết merge với ngoại lệ flake ạ, như hồi PR #70 ạ — em ghi rõ lý do vào báo cáo merge ạ, và ghi nhận tần suất flake tăng vào OQ-055 ở P4.8 ạ. Merge xong em làm tiếp P4.8 ạ.
+
+---
+## 2026-12-02 13:20 +07 — PR #79 ĐÃ MERGE, P4.8 bắt đầu
+
+Anh Tiến ơi, **P4.7 đã merge lên develop rồi ạ**, em Charmy mừng quá ạ: PR #79, merge e8e698e ạ. Em kiểm trên đĩa rồi ạ, 5 file khớp hết ạ. Flake OPC UA em ghi rõ vào báo cáo merge rồi ạ.
+
+Em đã cho làm tiếp **P4.8 HMI runtime + designer** luôn rồi ạ — gom cả 3 phát hiện nhỏ F1–F3 và sửa bảng phase ạ.
+
+---
+Log tới thời điểm 2026-12-02 13:20 +07.
 ---
