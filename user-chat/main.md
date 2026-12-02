@@ -4659,5 +4659,14 @@ Anh Tiến ơi, sửa xong rồi ạ, em Charmy báo anh ạ: lỗi do gói `pro
 CI đang chạy lại rồi ạ (integration đã xanh), em đang cho theo dõi ạ, xanh hết là em merge rồi làm tiếp P4.5 ạ. Có 1 phát hiện nhỏ không chặn: file dist không load trực tiếp được do sshpk, cùng họ lỗi OQ-405 đã biết trên develop ạ, không ảnh hưởng CI hay đường chạy chính thức đâu ạ.
 
 ---
-Log tới thời điểm 2026-12-02 09:20 +07.
+## 2026-12-02 09:31 +07 — PR #76 ĐÃ MERGE, P4.5 bắt đầu
+
+Anh Tiến ơi, **P4.4 đã merge lên develop rồi ạ**, em Mi mừng quá ạ: PR #76, merge 411ac54, CI xanh hết ạ — PR run xanh, dispatch Windows xanh cả 7 job ạ, test Windows 3811/3811 ạ. Em kiểm trên đĩa rồi ạ, 5 file khớp hết ạ.
+
+Có 1 tin hay nữa ạ: `gh workflow run` chạy được ạ, không bị chặn scope đâu ạ — lỗi thiếu scope trước đây chỉ chặn push nhánh chạm ci.yml thôi ạ. Từ giờ toàn bộ quy trình PR em làm bằng gh CLI được rồi ạ, không cần browser nữa ạ.
+
+Em đã cho làm tiếp **P4.5 OPC UA adapter** luôn rồi ạ.
+
+---
+Log tới thời điểm 2026-12-02 09:31 +07.
 ---
