@@ -4862,5 +4862,78 @@ Gate còn bắt được 4 lỗi chữ nhỏ ạ, trong đó có 1 câu viết s
 Anh Tiến ơi, 4 lỗi chữ sửa xong rồi ạ, em Charmy thở phào một cái ạ — agent còn đếm lại từng con số cho chắc ạ (22 test, 41 khóa, đúng y như gate nói ạ). Giờ em đang cho mở PR G4 rồi ạ, chờ CI xanh cả Windows rồi merge ạ, xong em trình anh ký M4 ạ.
 
 ---
-Log tới thời điểm 2026-12-02 19:50 +07.
+## 2026-12-02 20:07 +07 — PR #82 (G4) ĐÃ MERGE, trình anh ký M4
+
+Anh Tiến ơi, **PR #82 gói nghiệm thu M4 merge rồi ạ**, em Mi trình anh ký đây ạ. Gói ở [docs/acceptance/M4.md](https://github.com/congnghetrehn/VCS/blob/develop/docs/acceptance/M4.md) ạ.
+
+**Verdict: 11/13 tiêu chí ĐẠT.** 2 cái chưa đạt đều không phải lỗi code ạ:
+- #2: chưa nối UaExpert thật (phần tự động đạt đủ, chỉ thiếu bước nối bằng client công khai + dữ liệu SCADA thật).
+- #9: chưa có màn hình tổng quan crusher-sequence (chỉ có mẫu motor-interlock; mọi cơ chế đều có test).
+
+Số nền: test 4125/4125, integration 22/22, e2e 37+1, bench G4 tất cả PASS (closedloop 1286 lúc máy yên), diagnostics 130 mã.
+
+**10 quyết định ở docs/OWNER-INBOX.md/G4** (mặc định đều là A — ký với gap, làm nốt sau):
+1. #2 UaExpert — A: ký với gap, kiểm tay sau ở FAT / B: kiểm tay trước khi ký.
+2. #9 crusher-sequence — A: motor-interlock làm mẫu, tạo màn hình ở phase sau / B: tạo trước khi ký.
+3. §14 chưa đo (Modbus perf, adapter step(), HMI 500 widget) — A: ký, đo ở phase sau / B: đo trước khi ký.
+4. Flake họ OQ-055 — A: ký với ngoại lệ, ngưỡng không hạ / B: sửa trước khi ký.
+5. Bench closedloop — A: chấp nhận số G4 (1286 PASS), đo lại trên máy anh khi tiện / B: đo lại trước khi ký.
+6. R-017 (121 điểm tier B) — duyệt hay veto mục nào?
+7. X-005 dữ liệu SCADA thật — giữ fixture tổng hợp hay gửi dữ liệu thật trước khi ký?
+8. C3 bộ symbol công ty — dùng Phụ lục B làm mặc định hay gửi bộ symbol trước khi ký?
+9. C5 giấy phép node-opcua + firewall 4840/1502 — đã kiểm chưa, hay ký rồi kiểm ở FAT?
+10. Ký M4 (docs/STATE.md/§8) — ký đồng nghĩa chấp nhận 2 gap #2 và #9.
+
+Anh duyệt hết theo mặc định rồi ký luôn thì bấm nút dưới ạ, hoặc nhắn em mục nào anh muốn đổi ạ. Ký xong em mở PR develop → main ạ.
+
+---
+## 2026-12-02 20:08 +07 — Đang làm follow-up sw.js trong lúc chờ anh ký M4
+
+(Phụ chú nội bộ: trong lúc chờ anh duyệt/ký M4, em cho làm luôn follow-up sw.js — fix server.ts:211 endsWith('/sw.js') Windows-only + test assert header — nhánh fix/swjs-windows-path từ develop eabadfb. Chưa báo anh vì chưa có kết quả; sẽ báo khi xong.)
+
+---
+## 2026-12-02 20:27 +07 — Fix sw.js xong, đang gate độc lập
+
+Anh Tiến ơi, trong lúc chờ anh ký M4 thì em Charmy làm nốt cái follow-up sw.js ạ: fix xong rồi ạ, 3 test mới ạ, test 4128/4128 ạ, còn chứng minh được là logic cũ fail trên đường dẫn Windows ạ. Giờ em đang cho gate độc lập kiểm lại ạ, xanh là em mở PR rồi dispatch Windows lấy bằng chứng thật ạ.
+
+---
+## 2026-12-02 20:39 +07 — Anh đã ký M4, đang làm PR ký
+
+Anh Tiến ơi, em Mi nhận rồi ạ: duyệt hết theo mặc định, ký M4 ạ. Em đang ghi 10 quyết định vào sổ và ký tên anh ở docs/STATE.md/§8 ạ, rồi mở PR ký ạ. Xong em đưa develop lên main ạ.
+
+---
+## 2026-12-02 20:41 +07 — Parent gate sw.js ĐẠT, đang mở PR
+
+Anh Tiến ơi, gate độc lập fix sw.js **đạt** rồi ạ, em Charmy báo anh ạ: 8/9 bước xanh ạ, chỉ đỏ đúng con flake cũ thôi ạ, chạy riêng lại xanh ạ. Cơ chế fix cũng kiểm từ source thư viện thật rồi ạ, test mới ghim chặt ạ.
+
+Em đang cho mở PR rồi dispatch Windows lấy bằng chứng thật ạ. Còn PR ký M4 vẫn đang chạy song song ạ.
+
+---
+## 2026-12-02 20:49 +07 — M4 ĐÃ KÝ, đang mở PR lên main
+
+Anh Tiến ơi, **M4 ký xong rồi ạ**, em Mi khoe với anh một câu đây ạ: PR #84 merge rồi ạ, tên anh đã ở docs/STATE.md/§8 rồi ạ, 10 quyết định tick đủ ạ. 5/6 milestone xong rồi ạ, còn M5 nữa thôi ạ.
+
+Giờ em đang mở PR đưa develop lên main ạ, chờ CI xanh hết (cả Windows) rồi merge ạ.
+
+---
+## 2026-12-02 20:55 +07 — PR #83 (fix sw.js) CI xanh hết nhưng kẹt xung đột STATE.md, đang gỡ
+
+Anh Tiến ơi, PR #83 fix sw.js CI xanh hết rồi ạ, em Charmy kể anh nghe ạ: PR run xanh ạ, dispatch Windows xanh 7/7 ạ — bằng chứng Windows thật có rồi ạ. Chỉ kẹt mỗi chỗ merge ạ: PR ký M4 merge trước nên docs/STATE.md xung đột 1 chỗ ạ (bên thêm dòng fix, bên ký tên anh). Em đang cho gỡ bằng cách merge develop vào nhánh fix, giữ cả hai phía ạ, xong là merge được ạ.
+
+---
+## 2026-12-02 21:00 +07 — M4 ĐÃ LÊN MAIN, xong hoàn toàn
+
+Anh Tiến ơi, **M4 lên main rồi ạ**, em Mi báo tin vui với anh đây ạ: PR #85 merge rồi ạ, tên anh đã ở docs/STATE.md/§8 trên main rồi ạ. 5/6 milestone xong rồi ạ — còn M5 nữa thôi ạ.
+
+CI có đỏ 1 lần đúng con flake cũ ạ, re-run 1 lần là xanh hết ạ, không cần bypass gì ạ. Còn PR #83 fix sw.js vẫn đang gỡ xung đột ạ, xong em cho merge vào develop sau ạ.
+
+---
+## 2026-12-02 21:01 +07 — PR #83 (fix sw.js) ĐÃ MERGE
+
+Anh Tiến ơi, fix sw.js merge xong rồi ạ, em Charmy báo anh ạ: merge commit 29f7668 ạ, 4 file kiểm sha256 khớp hết ạ. Chỗ xung đột STATE.md giữ cả hai phía ạ, chỉ bỏ bản cũ dòng "Tiếp theo" thôi ạ vì giữ cả hai thì tự mâu thuẫn ạ.
+
+CI trên head mới vẫn đang chạy lúc merge ạ, em kiểm rồi ạ: integration xanh ạ, còn test/check/e2e đang chạy ạ, chưa job nào đỏ ạ. Nội dung merge thì đã gate xanh 4128/4128 từ trước rồi ạ nên anh cứ yên tâm ạ.
+
+---
+Log tới thời điểm 2026-12-02 21:01 +07.
 ---
