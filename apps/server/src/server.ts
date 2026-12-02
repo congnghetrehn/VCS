@@ -23,13 +23,14 @@ import {
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { diag, hasErrors } from '@vcs/schemas';
+import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
 import { HmiStore } from './hmi-store.js';
-import { hmiTagTypeOf, registerHmiRoutes } from './hmi-routes.js';
+import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
@@ -264,7 +265,7 @@ export async function createServer(
   for (const inst of model.plant ?? []) {
     hmiEquipment[inst.id] = { ...(inst.signals ?? {}) };
   }
-  const hmiTags: Record<string, import('@vcs/hmi').HmiTagInfo> = {};
+  const hmiTags: Record<string, HmiTagInfo> = {};
   for (const t of service.broker.list()) {
     hmiTags[t.name] = {
       type: hmiTagTypeOf(t.type),

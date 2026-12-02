@@ -185,10 +185,3 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     return { ok: !validation.diagnostics.some((d) => d.severity === 'error'), diagnostics: validation.diagnostics };
   });
 }
-
-/** Map DataType (schemas) → kiểu expr HMI (Bool → bool, String → string, còn lại → number). */
-export function hmiTagTypeOf(dataType: string): HmiTagInfo['type'] {
-  if (dataType === 'Bool') return 'bool';
-  if (dataType === 'String') return 'string';
-  return 'number';
-}

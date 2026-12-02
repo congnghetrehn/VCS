@@ -4,7 +4,7 @@
 // Thuần, không I/O, không thời gian thật: `nowMs` do caller tiêm vào
 // (web dùng Date.now() lúc render; test truyền số cố định nên tất định).
 
-import type { TagValue } from '@vcs/schemas';
+import type { Diagnostic, TagValue } from '@vcs/schemas';
 import {
   compileScreenBindings,
   compileSymbolStates,
@@ -64,7 +64,7 @@ export function refTagName(ref: ExprRef, resolver: ExprResolver): string | undef
 
 export type BuildRuntimeModelResult =
   | { ok: true; model: RuntimeModel }
-  | { ok: false; diagnostics: import('@vcs/schemas').Diagnostic[] };
+  | { ok: false; diagnostics: Diagnostic[] };
 
 /**
  * Biên dịch một màn hình thành mô hình runtime (§11.3: biên dịch một lần

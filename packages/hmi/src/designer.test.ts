@@ -12,7 +12,6 @@ import {
   selectWidgets,
   snapValue,
   undo,
-  type DesignerState,
 } from './designer.js';
 import { STANDARD_SYMBOL_MAP } from './symbols.js';
 import type { HmiScreen, HmiWidget } from './schemas.js';
@@ -26,7 +25,7 @@ function screen(widgets: HmiWidget[]): HmiScreen {
 }
 
 const CTX = {
-  tags: { START_PB: { type: 'bool', area: 'I' as const }, RUN_CMD: { type: 'bool', area: 'Q' as const, writable: false } },
+  tags: { START_PB: { type: 'bool' as const, area: 'I' as const }, RUN_CMD: { type: 'bool' as const, area: 'Q' as const, writable: false } },
   equipment: {},
   symbols: STANDARD_SYMBOL_MAP,
 };

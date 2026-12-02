@@ -20,7 +20,7 @@ export type { WsHubOptions } from './ws.js';
 export { resolveServerConfig, isOriginAllowed, DEFAULT_SERVER_CONFIG } from './config.js';
 export type { ServerConfig, ServerConfigInput } from './config.js';
 export { HmiStore, hmiEtag, HMI_MAX_SCREEN_BYTES } from './hmi-store.js';
-export { registerHmiRoutes, hmiTagTypeOf } from './hmi-routes.js';
+export { registerHmiRoutes } from './hmi-routes.js';
 export type { HmiRoutesOptions } from './hmi-routes.js';
 export { registerRestRoutes } from './routes.js';
 export type { ProjectInfo, PlcRoutesContext } from './routes.js';
