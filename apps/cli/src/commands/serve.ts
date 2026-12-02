@@ -17,6 +17,8 @@ export interface ServeOptions {
   open?: boolean;
   /** Tắt logger (test dùng; CLI luôn log). */
   silent?: boolean;
+  /** P4.6: chạy server không khởi động comms (gateway). */
+  noComms?: boolean;
 }
 
 export interface ServeHandle {
@@ -26,7 +28,11 @@ export interface ServeHandle {
 
 async function startServer(dir: string, opts?: ServeOptions): Promise<RunningServer> {
   const config = parseServeOptions(opts);
-  const server = await createServer(dir, { config, silent: opts?.silent ?? false });
+  const server = await createServer(dir, {
+    config,
+    silent: opts?.silent ?? false,
+    noComms: opts?.noComms ?? false,
+  });
   await server.start();
   return server;
 }

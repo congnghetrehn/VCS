@@ -3,9 +3,30 @@
 // lại lúc dựng address space (resolveNodeId). Ghi đè nodeId đến từ tags.yaml
 // (opcua.nodeId) hoặc file comms/opcua-overrides.yaml; trùng nodeId → COM-E010.
 
-import { diag, type Diagnostic } from '@vcs/schemas';
+import { diag, type Diagnostic, type MemArea } from '@vcs/schemas';
 
 export type NodeIdScheme = 's7-1500' | 'vcs';
+
+/** Tên thư mục area trong cây browse (cả 2 scheme, §7.1). */
+export const AREA_FOLDER_NAMES: Record<MemArea, string> = {
+  I: 'Inputs',
+  Q: 'Outputs',
+  M: 'Memory',
+  DB: 'DataBlocks',
+};
+
+/** Đường dẫn browse của một tag trong cây Objects (P4.6, cho UI/CSV):
+ * s7-1500 → `PLC1/Outputs/DB_Motor/RUN_CMD`; vcs → `VCS/PLC1/Outputs/START_PB`. */
+export function opcuaBrowsePath(
+  scheme: NodeIdScheme,
+  controller: string,
+  area: MemArea,
+  tagName: string,
+): string {
+  const areaFolder = AREA_FOLDER_NAMES[area];
+  if (scheme === 's7-1500') return `${controller}/${areaFolder}/${splitTagSegments(tagName).join('/')}`;
+  return `VCS/${controller}/${areaFolder}/${tagName}`;
+}
 
 /** Tách tên tag thành các đoạn theo '.' (DB_Motor.M01.Start → 3 đoạn). */
 export function splitTagSegments(tagName: string): string[] {

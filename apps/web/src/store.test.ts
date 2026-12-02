@@ -1,6 +1,7 @@
 // Test store — snapshot, delta LWW, lọc, flash (plan STATE §13, OQ-070).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  COMMS_LOG_CAP,
   FLASH_MS,
   selectFilteredIndices,
   useSimStore,
@@ -181,5 +182,57 @@ describe('store PLC (P1.7)', () => {
     s.setPlcDiagnostics([{ code: 'SCL-T001', severity: 'error', message: 'x' }]);
     expect(useSimStore.getState().plcDiagnostics).toHaveLength(1);
     expect(useSimStore.getState().plcDiagnostics[0]?.code).toBe('SCL-T001');
+  });
+});
+
+describe('store comms (P4.6)', () => {
+  const gw = (id: string, state: 'running' | 'stopped') => ({
+    id,
+    kind: 'modbus-server' as const,
+    state,
+    stats: { state, clients: 1, reads: 5, writes: 0, errors: 0 },
+    endpoints: ['tcp://127.0.0.1:1502'],
+    warnings: [],
+    configSummary: { kind: 'modbus-server' as const, unitIds: [1], byteOrder: 'ABCD', controller: 'PLC1' },
+  });
+
+  it('setCommsList lưu gateways + adapters', () => {
+    const s = useSimStore.getState();
+    s.setCommsList({ gateways: [gw('mb1', 'running')], adapters: [] });
+    expect(useSimStore.getState().commsGateways).toHaveLength(1);
+    expect(useSimStore.getState().commsGateways[0]?.id).toBe('mb1');
+  });
+
+  it('applyCommsStatus cập nhật state/stats của gateway đã biết, bỏ qua gateway lạ', () => {
+    const s = useSimStore.getState();
+    s.setCommsList({ gateways: [gw('mb1', 'running')], adapters: [] });
+    s.applyCommsStatus({
+      type: 'comms.status',
+      gateways: [
+        { id: 'mb1', kind: 'modbus-server', stats: { state: 'stopped', clients: 0, reads: 5, writes: 0, errors: 0 }, endpoints: [] },
+        { id: 'la', kind: 'modbus-server', stats: { state: 'running', clients: 0, reads: 0, writes: 0, errors: 0 }, endpoints: [] },
+      ],
+    });
+    const after = useSimStore.getState().commsGateways;
+    expect(after).toHaveLength(1);
+    expect(after[0]?.state).toBe('stopped');
+    expect(after[0]?.stats.clients).toBe(0);
+  });
+
+  it('appendCommsLog thêm mục, cắt cũ nhất khi vượt COMMS_LOG_CAP', () => {
+    const s = useSimStore.getState();
+    s.setCommsList({ gateways: [], adapters: [] });
+    const many = Array.from({ length: COMMS_LOG_CAP + 5 }, (_, i) => ({
+      tWallMs: i,
+      gateway: 'mb1',
+      level: 'info' as const,
+      kind: 'info' as const,
+      summary: `mục ${String(i)}`,
+    }));
+    s.appendCommsLog({ type: 'comms.log', entries: many });
+    const log = useSimStore.getState().commsLog;
+    expect(log).toHaveLength(COMMS_LOG_CAP);
+    expect(log[0]?.summary).toBe('mục 5');
+    expect(log.at(-1)?.summary).toBe(`mục ${String(COMMS_LOG_CAP + 4)}`);
   });
 });

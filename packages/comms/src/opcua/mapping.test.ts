@@ -6,6 +6,7 @@ import { DataType, StatusCodes } from 'node-opcua';
 import {
   coerceWriteValue,
   opcuaDataType,
+  opcuaMappingToCsv,
   qualityToStatusCode,
   writeFailureToStatusCode,
 } from './mapping.js';
@@ -92,5 +93,20 @@ describe('coerceWriteValue (§7.4)', () => {
   it('String chỉ nhận string', () => {
     expect(coerceWriteValue('String', 'abc')).toEqual({ ok: true, value: 'abc' });
     expect(coerceWriteValue('String', 42)).toEqual({ ok: false, code: 'TYPE' });
+  });
+});
+
+describe('opcuaMappingToCsv (P4.6)', () => {
+  it('header + 1 hàng, LF, quote khi có dấu phẩy', () => {
+    const csv = opcuaMappingToCsv([
+      { nodeId: 'ns=3;s="DB_Motor"."RUN_CMD"', browsePath: 'PLC1/Outputs/DB_Motor/RUN_CMD', tag: 'DB_Motor.RUN_CMD', dataType: 'Boolean', access: 'readwrite', controller: 'PLC1' },
+      { nodeId: 'ns=3;s="A,B"', browsePath: 'PLC1/Inputs/A,B', tag: 'A,B', dataType: 'Boolean', access: 'read', controller: 'PLC1' },
+    ]);
+    const lines = csv.split('\n');
+    expect(lines[0]).toBe('nodeId,browsePath,tag,dataType,access,controller');
+    // nodeId chứa dấu " → phải quote + nhân đôi dấu ".
+    expect(lines[1]).toBe('"ns=3;s=""DB_Motor"".""RUN_CMD""",PLC1/Outputs/DB_Motor/RUN_CMD,DB_Motor.RUN_CMD,Boolean,readwrite,PLC1');
+    expect(lines[2]).toBe('"ns=3;s=""A,B""","PLC1/Inputs/A,B","A,B",Boolean,read,PLC1');
+    expect(csv).not.toContain('\r');
   });
 });

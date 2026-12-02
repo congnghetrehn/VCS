@@ -31,7 +31,7 @@ import { diag, type Diagnostic, type MemArea, type TagDef } from '@vcs/schemas';
 import type { BrokerTag, TagBroker } from '@vcs/kernel';
 import { matchGlob } from '../modbus/mapping.js';
 import { toPosixPath } from '../posix-path.js';
-import { buildNodeIdMap, simulationNodeId, splitTagSegments } from './nodeid.js';
+import { AREA_FOLDER_NAMES, buildNodeIdMap, opcuaBrowsePath, simulationNodeId, splitTagSegments } from './nodeid.js';
 import { coerceWriteValue, opcuaDataType, qualityToStatusCode, writeFailureToStatusCode } from './mapping.js';
 import {
   effectiveNamespaceIndex,
@@ -86,14 +86,6 @@ export const DEFAULT_SIM_STATE: SimStateSnapshot = {
   timeScale: 1,
 };
 
-/** Tên thư mục area trong cây browse (cả 2 scheme, §7.1). */
-export const AREA_FOLDER_NAMES: Record<MemArea, string> = {
-  I: 'Inputs',
-  Q: 'Outputs',
-  M: 'Memory',
-  DB: 'DataBlocks',
-};
-
 export type OpcUaServerEvent =
   | { kind: 'started'; endpoint: string }
   | { kind: 'stopped' }
@@ -106,6 +98,8 @@ export interface OpcUaServerOptions {
   config: OpcUaServerConfig;
   /** Thư mục gốc dự án (tuyệt đối) — gốc cho .vcs/pki/<id>/ và comms/opcua-overrides.yaml. */
   projectDir: string;
+  /** Gốc PKI (tuyệt đối, dạng posix) — mặc định <projectDir>/.vcs/pki; GatewayManager truyền ctx.pki.root. */
+  pkiRoot?: string;
   /** TagDefs của project (chỉ cần opcua.nodeId từng tag); bỏ trống → không có ghi đè tags.yaml. */
   tagDefs?: readonly TagDef[];
   /** Ghi đè NodeId đã resolve (P4.6 đọc file); bỏ trống → server tự đọc comms/opcua-overrides.yaml. */
@@ -115,6 +109,8 @@ export interface OpcUaServerOptions {
   projectHasErrorDiagnostics?: boolean;
   /** Nguồn trạng thái mô phỏng cho Objects/VCS/Simulation (P4.6 nối SimulationService; mặc định stopped/0/0/1). */
   simState?: () => SimStateSnapshot;
+  /** Móc ghi log verbose (P4.6 RingLog): gọi mỗi lần đọc/ghi một tag qua subscription/pull. */
+  onRequest?: (e: { kind: 'read' | 'write'; tag: string }) => void;
   onDiagnostic?: (d: Diagnostic) => void;
   onEvent?: (e: OpcUaServerEvent) => void;
 }
@@ -135,6 +131,8 @@ export class OpcUaServerError extends Error {
 export interface MappingRow {
   tag: string;
   nodeId: string;
+  /** Đường dẫn browse trong cây Objects (P4.6, cho UI/CSV). */
+  browsePath: string;
   dataType: string;
   accessLevel: 'read' | 'readwrite';
   area: MemArea;
@@ -161,11 +159,13 @@ export class OpcUaServer {
   readonly #broker: TagBroker;
   readonly #config: OpcUaServerConfig;
   readonly #projectDir: string;
+  readonly #pkiRoot: string;
   readonly #tagDefs: readonly TagDef[];
   readonly #overridesOpt: OpcUaMappingOverride[] | undefined;
   readonly #readFile: (path: string) => Promise<string>;
   readonly #projectHasErrorDiagnostics: boolean;
   readonly #simState: () => SimStateSnapshot;
+  readonly #onRequest: ((e: { kind: 'read' | 'write'; tag: string }) => void) | undefined;
   readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
   readonly #onEvent: ((e: OpcUaServerEvent) => void) | undefined;
 
@@ -189,11 +189,13 @@ export class OpcUaServer {
     this.#broker = opts.broker;
     this.#config = opts.config;
     this.#projectDir = toPosixPath(opts.projectDir);
+    this.#pkiRoot = toPosixPath(opts.pkiRoot ?? join(this.#projectDir, '.vcs/pki'));
     this.#tagDefs = opts.tagDefs ?? [];
     this.#overridesOpt = opts.overrides;
     this.#readFile = opts.readFile ?? ((p: string) => fs.readFile(p, 'utf8'));
     this.#projectHasErrorDiagnostics = opts.projectHasErrorDiagnostics ?? false;
     this.#simState = opts.simState ?? (() => DEFAULT_SIM_STATE);
+    this.#onRequest = opts.onRequest;
     this.#onDiagnostic = opts.onDiagnostic;
     this.#onEvent = opts.onEvent;
   }
@@ -243,6 +245,7 @@ export class OpcUaServer {
       rows.push({
         tag: tag.name,
         nodeId,
+        browsePath: opcuaBrowsePath(this.#config.nodeIdScheme, tag.controller, tag.area, tag.name),
         dataType: tag.type,
         accessLevel: tag.writable ? 'readwrite' : 'read',
         area: tag.area,
@@ -416,7 +419,7 @@ export class OpcUaServer {
     }
     this.#nodeIds = nodeIds;
     // 4. PKI (§7.3).
-    const pkiRoot = join(this.#projectDir, '.vcs/pki', cfg.id);
+    const pkiRoot = join(this.#pkiRoot, cfg.id);
     const cm = createCertificateManager(pkiRoot, {
       autoTrustClients: cfg.security.autoTrustClients,
     });
@@ -747,6 +750,7 @@ export class OpcUaServer {
 
   #readDataValue(tag: BrokerTag): DataValue {
     this.#reads++;
+    this.#onRequest?.({ kind: 'read', tag: tag.name });
     const v = this.#broker.read(tag.name);
     return new DataValue({
       value: new Variant({ dataType: opcuaDataType(tag.type), value: v.value }),
@@ -757,6 +761,7 @@ export class OpcUaServer {
   }
 
   #writeValue(tag: BrokerTag, dataValue: DataValue): StatusCode {
+    this.#onRequest?.({ kind: 'write', tag: tag.name });
     const raw: unknown = dataValue.value.value;
     const coerced = coerceWriteValue(tag.type, raw);
     if (!coerced.ok) {

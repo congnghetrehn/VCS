@@ -59,7 +59,8 @@ export const opcuaServerConfigSchema = z
     controller: z.string().min(1),
     enabled: z.boolean().default(true),
     host: z.string().default('127.0.0.1'),
-    port: z.number().int().min(1).max(65535).default(4840),
+    /** Cổng TCP; 0 = hệ điều hành cấp cổng (mẫu §13.2 cho test — server.port đọc lại cổng thật). */
+    port: z.number().int().min(0).max(65535).default(4840),
     path: z.string().default(''),
     applicationName: z.string().default('VCS OPC UA Server'),
     nodeIdScheme: z.enum(['s7-1500', 'vcs']).default('s7-1500'),

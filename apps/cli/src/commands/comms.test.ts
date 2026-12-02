@@ -166,11 +166,11 @@ describe('vcs comms export', () => {
     }
   });
 
-  it('comms.yaml sai schema (port 0) → exit 2', async () => {
+  it('comms.yaml sai schema (port 65536) → exit 2', async () => {
     const dir = await makeProject(`modbusServers:
   - id: modbus1
     controller: PLC1
-    port: 0
+    port: 65536
 `);
     try {
       expect(await commsExportCommand(dir)).toBe(2);

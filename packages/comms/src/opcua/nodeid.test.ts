@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildNodeIdMap,
   isValidNodeIdString,
+  opcuaBrowsePath,
   s71500NodeId,
   simulationNodeId,
   splitTagSegments,
@@ -164,5 +165,26 @@ describe('buildNodeIdMap', () => {
     expect(r.diagnostics).toHaveLength(1);
     expect(r.diagnostics[0]?.code).toBe('COM-E001');
     expect(r.nodeIds.size).toBe(0);
+  });
+});
+
+describe('opcuaBrowsePath (P4.6)', () => {
+  it('s7-1500: Q + tag DB → PLC1/Outputs/DB_Motor/RUN_CMD', () => {
+    expect(opcuaBrowsePath('s7-1500', 'PLC1', 'Q', 'DB_Motor.RUN_CMD')).toBe(
+      'PLC1/Outputs/DB_Motor/RUN_CMD',
+    );
+  });
+
+  it('s7-1500: I + tag đơn → PLC1/Inputs/START_PB', () => {
+    expect(opcuaBrowsePath('s7-1500', 'PLC1', 'I', 'START_PB')).toBe('PLC1/Inputs/START_PB');
+  });
+
+  it('vcs: có tiền tố VCS/', () => {
+    expect(opcuaBrowsePath('vcs', 'PLC1', 'Q', 'START_PB')).toBe('VCS/PLC1/Outputs/START_PB');
+  });
+
+  it('M/DB → Memory/DataBlocks', () => {
+    expect(opcuaBrowsePath('s7-1500', 'PLC1', 'M', 'M_Flag')).toBe('PLC1/Memory/M_Flag');
+    expect(opcuaBrowsePath('s7-1500', 'PLC1', 'DB', 'DB_Motor')).toBe('PLC1/DataBlocks/DB_Motor');
   });
 });

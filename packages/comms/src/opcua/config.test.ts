@@ -101,8 +101,8 @@ describe('ràng buộc security (§7.3)', () => {
     expect(ok.success).toBe(true);
   });
 
-  it('port ngoài 1..65535 → lỗi', () => {
-    expect(opcuaServerConfigSchema.safeParse({ id: 's', controller: 'PLC1', port: 0 }).success).toBe(false);
+  it('port 0 = cổng do OS cấp (P4.6, theo §13.2); port ngoài 0..65535 → lỗi', () => {
+    expect(opcuaServerConfigSchema.safeParse({ id: 's', controller: 'PLC1', port: 0 }).success).toBe(true);
     expect(opcuaServerConfigSchema.safeParse({ id: 's', controller: 'PLC1', port: 65536 }).success).toBe(false);
   });
 });

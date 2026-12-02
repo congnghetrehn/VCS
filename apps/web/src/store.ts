@@ -9,6 +9,14 @@ import { create } from 'zustand';
 import type { ServerMessage, SimState, TagValue } from '@vcs/schemas';
 import type { Lang } from './i18n/index.js';
 import type { ConnectionStatus } from './ws-client.js';
+import type {
+  CommsAdapterWire,
+  CommsGatewayWire,
+  CommsLogEntryWire,
+} from './api/comms.js';
+
+/** Số mục log comms tối đa giữ trong store (hiển thị mới nhất trước). */
+export const COMMS_LOG_CAP = 200;
 
 export type SnapshotDef = Extract<
   ServerMessage,
@@ -38,6 +46,10 @@ export const FLASH_MS = 800;
 export type PlcValuesMessage = Extract<ServerMessage, { type: 'plc.values' }>;
 
 export type TestProgressMessage = Extract<ServerMessage, { type: 'test.progress' }>;
+
+export type CommsStatusMessage = Extract<ServerMessage, { type: 'comms.status' }>;
+
+export type CommsLogMessage = Extract<ServerMessage, { type: 'comms.log' }>;
 
 export interface SimStoreState {
   defs: SnapshotDef[];
@@ -88,6 +100,20 @@ export interface SimStoreState {
   /** P3.8 — tiến độ chạy test gần nhất qua WS `test.progress`. */
   testProgress: TestProgressMessage | null;
   setTestProgress(msg: TestProgressMessage): void;
+
+  /** P4.6 — danh sách gateway đầy đủ (REST GET /api/comms/gateways). */
+  commsGateways: CommsGatewayWire[];
+  /** P4.6 — adapter ngoài (REST GET /api/comms/gateways). */
+  commsAdapters: CommsAdapterWire[];
+  /** P4.6 — log comms (mới nhất cuối, tối đa COMMS_LOG_CAP mục). */
+  commsLog: CommsLogEntryWire[];
+  setCommsList(list: { gateways: CommsGatewayWire[]; adapters: CommsAdapterWire[] }): void;
+  /** WS `comms.status`: cập nhật state/stats/endpoints của gateway đã biết. */
+  applyCommsStatus(msg: CommsStatusMessage): void;
+  /** WS `comms.log`: thêm mục mới, cắt cũ nhất khi vượt COMMS_LOG_CAP. */
+  appendCommsLog(msg: CommsLogMessage): void;
+  /** Xóa toàn bộ log comms trong store (sau POST /api/comms/log/clear). */
+  clearCommsLog(): void;
 
   setUpdateAvailable(value: boolean): void;
   setKiosk(value: boolean): void;
@@ -172,6 +198,9 @@ export const useSimStore = create<SimStoreState>()((set) => ({
   wakeLockSupported: false,
   wakeLockHeld: false,
   testProgress: null,
+  commsGateways: [],
+  commsAdapters: [],
+  commsLog: [],
 
   applySnapshot(msg) {
     const values = new Map<number, TagValue>();
@@ -309,6 +338,48 @@ export const useSimStore = create<SimStoreState>()((set) => ({
   // P3.8 — tiến độ chạy test qua WS (chỉ quan sát, không chạm kết quả).
   setTestProgress(msg) {
     set({ testProgress: msg });
+    scheduleRender();
+  },
+
+  // P4.6 — comms: danh sách REST + cập nhật trạng thái/log qua WS.
+  setCommsList(list) {
+    set({ commsGateways: list.gateways, commsAdapters: list.adapters });
+    scheduleRender();
+  },
+
+  applyCommsStatus(msg) {
+    const byId = new Map(msg.gateways.map((g) => [g.id, g]));
+    set((s) => ({
+      commsGateways: s.commsGateways.map((g) => {
+        const fresh = byId.get(g.id);
+        if (fresh === undefined) return g;
+        return { ...g, state: fresh.stats.state, stats: fresh.stats, endpoints: fresh.endpoints };
+      }),
+    }));
+    scheduleRender();
+  },
+
+  appendCommsLog(msg) {
+    set((s) => {
+      // Dedupe theo (tWallMs, gateway, summary): mục đã có từ REST history
+      // không hiện 2 lần khi WS đẩy lại cùng mục.
+      const seen = new Set(s.commsLog.map((e) => `${String(e.tWallMs)}|${e.gateway}|${e.summary}`));
+      const fresh = msg.entries.filter((e) => {
+        const key = `${String(e.tWallMs)}|${e.gateway}|${e.summary}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (fresh.length === 0) return s;
+      const next = [...s.commsLog, ...fresh];
+      if (next.length > COMMS_LOG_CAP) next.splice(0, next.length - COMMS_LOG_CAP);
+      return { commsLog: next };
+    });
+    scheduleRender();
+  },
+
+  clearCommsLog() {
+    set({ commsLog: [] });
     scheduleRender();
   },
 

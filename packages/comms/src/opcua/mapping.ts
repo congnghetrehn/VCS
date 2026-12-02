@@ -27,6 +27,36 @@ export function opcuaDataType(type: TagDataType): DataType {
   return OPCUA_DATA_TYPES[type];
 }
 
+/** Một hàng CSV xuất node OPC UA (M4 §10.1: `nodeId, browsePath, tag, dataType, access, controller`). */
+export interface OpcuaCsvRow {
+  nodeId: string;
+  browsePath: string;
+  tag: string;
+  dataType: string;
+  access: 'read' | 'readwrite';
+  controller: string;
+}
+
+export const OPCUA_CSV_HEADER = 'nodeId,browsePath,tag,dataType,access,controller';
+
+function csvCell(value: string): string {
+  if (value.includes(',') || value.includes('"') || value.includes('\n') || value.includes('\r')) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+/** Serialize hàng mapping OPC UA thành CSV (kết thúc bằng newline, LF). */
+export function opcuaMappingToCsv(rows: readonly OpcuaCsvRow[]): string {
+  const lines = [OPCUA_CSV_HEADER];
+  for (const r of rows) {
+    lines.push(
+      [r.nodeId, r.browsePath, r.tag, r.dataType, r.access, r.controller].map(csvCell).join(','),
+    );
+  }
+  return `${lines.join('\n')}\n`;
+}
+
 /** Chất lượng broker → StatusCode đọc (M4 §7.2). */
 export function qualityToStatusCode(quality: Quality): StatusCode {
   switch (quality) {

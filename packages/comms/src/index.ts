@@ -23,6 +23,8 @@ export * from './opcua/mapping.js';
 export * from './opcua/nodeid.js';
 export * from './opcua/pki.js';
 export * from './opcua/server.js';
+export * from './gateway/log.js';
+export * from './gateway/manager.js';
 export * from './opcua/compat.js';
 export * from './opcua/adapter.js';
 export * from './opcua/fake-plc-opcua.js';
