@@ -9,6 +9,7 @@
 // now() tiêm vào để test dùng đồng hồ giả.
 
 import {
+  COM_CATALOG,
   diag,
   PRJ_CATALOG,
   type DataType,
@@ -22,7 +23,8 @@ import {
   type TagDef,
   type TagValue,
 } from '@vcs/schemas';
-import { Pacer, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
+import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
+import { ExternalAdapterBase } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
 import { startPlcControllers } from './plc.js';
@@ -103,22 +105,16 @@ export interface SimulationServiceOptions {
 
 const DIAG_CODE_RE = /^([A-Z]{2,4}-[EW]\d{3})/;
 
-/** Nguồn được phép ghi theo owner (M0 §6.2 quy tắc 6). */
-const ALLOWED_SOURCES_TEXT: Record<'plant' | 'controller' | 'free', string> = {
-  plant: 'plant, system',
-  controller: 'plc, system',
-  free: 'test, hmi, gateway, system',
-};
-
-/** Giá trị mặc định khi TagDef không có initial — cùng quy tắc TagDB. */
-function defaultInitial(type: DataType): TagValue {
-  if (type === 'Bool') return false;
-  if (type === 'String') return '';
-  return 0;
-}
-
 export class SimulationService {
   readonly #bundle: SimulationBundle;
+  readonly #broker: TagBroker;
+  /** M4 §9 (B3): true khi có controller ngoài — timeScale khóa 1, sim.state.locked. */
+  readonly #locked: boolean;
+
+  /** TagBroker của mô phỏng — GatewayManager (P4.6) dùng để đọc/ghi tag. */
+  get broker(): TagBroker {
+    return this.#broker;
+  }
   readonly #pacer: Pacer;
   readonly #now: () => number;
   readonly #sliceBudgetMs: number;
@@ -129,7 +125,7 @@ export class SimulationService {
   readonly #catalogDefs: readonly TagDef[];
   readonly #handleToDefIndex = new Map<TagHandle, number>();
   readonly #nameToDefIndex = new Map<string, number>();
-  readonly #delta = new Map<TagHandle, TagValue>();
+  readonly #delta = new Map<number, TagValue>();
   readonly #queue: Array<() => void> = [];
   readonly #unsubscribers: Array<() => void> = [];
   /** P2.4 (OQ-318): băm luồng TagChange cho `GET /api/sim/hash` — 1 hasher
@@ -158,40 +154,76 @@ export class SimulationService {
       timeScale: 1,
       sliceBudgetMs: this.#sliceBudgetMs,
     });
-    // defs: mọi tag trong catalog, thứ tự khai báo (OQ-033/034). Tag I/Q có
-    // handle TagDB (chỉ số handle trùng chỉ số defs với hello-tags, nhưng
-    // không giả định — map tường minh qua #handleToDefIndex).
+    // Broker (M4 §4): defs + đọc/ghi/subscribe qua broker; đồng hồ wall
+    // của service (mặc định Date.now, test tiêm giả) làm tsWallMs.
+    this.#broker = new TagBroker(bundle, { now: this.#now });
+    this.#broker.attach({
+      post: (cmd) => {
+        this.#bundle.sim.post(cmd);
+      },
+      applyIfIdle: () => {
+        if (this.#state !== 'RUNNING') {
+          this.#bundle.sim.applyInbox();
+          this.#bundle.tags.flush();
+        }
+      },
+      isRunning: () => this.#state === 'RUNNING',
+      onDiagnostic: (d) => {
+        this.#onDiagnostic?.(d);
+      },
+    });
+    // M4 §9 (B3, OQ-080): có controller ngoài → timeScale khóa 1.
+    // P5.1 sẽ đổi quy tắc này theo AMENDMENTS C5 (timeScale {min,max,locked}).
+    this.#locked = bundle.controllers.some((c) => c.kind === 'external');
+    // P4.3 (M4 §9): adapter ngoài phát diagnostic qua sink riêng (factory
+    // không có kênh WS lúc build) — nối vào #onDiagnostic của service để
+    // COM-W010/W011/I001 (và COM-W021 khi restore) tới được WS.
+    for (const c of bundle.controllers) {
+      if (c instanceof ExternalAdapterBase) {
+        c.setDiagnosticSink((d) => {
+          this.#onDiagnostic?.(d);
+        });
+      }
+    }
+    // defs: mọi tag trong catalog, thứ tự khai báo (OQ-033/034). Owner/
+    // writable theo broker (§4.2): M/DB → owner 'controller-memory' của
+    // broker, map về 'controller' cho SnapshotDef (schema WS chỉ có 3 owner).
     const catalog = bundle.project.catalog.all();
     this.#catalogDefs = catalog;
-    this.#defs = catalog.map((def, i) => {
-      const h = bundle.tags.handle(def.name);
-      let owner: SnapshotDef['owner'];
-      if (h !== undefined) {
-        owner = bundle.tags.owner(h);
-        this.#handleToDefIndex.set(h, i);
-      } else {
-        // M/DB không có handle: owner 'controller', không ghi được (OQ-033).
-        owner = 'controller';
-      }
-      this.#nameToDefIndex.set(def.name, i);
+    this.#defs = this.#broker.list().map((t, i) => {
+      const h = bundle.tags.handle(t.name);
+      if (h !== undefined) this.#handleToDefIndex.set(h, i);
+      this.#nameToDefIndex.set(t.name, i);
       const d: SnapshotDef = {
-        name: def.name,
-        type: def.type,
-        area: def.area,
-        address: def.address,
-        controller: def.controller,
-        owner,
-        // UI chỉ ghi được tag free qua 'hmi' (checkWrite).
-        writable: owner === 'free',
+        name: t.name,
+        type: t.type,
+        area: t.area,
+        address: t.address,
+        controller: t.controller,
+        owner: t.owner === 'controller-memory' ? 'controller' : t.owner,
+        writable: t.writable,
       };
-      if (def.description !== undefined) d.description = def.description;
+      if (t.description !== undefined) d.description = t.description;
       return d;
     });
-    // Một subscriber '*' duy nhất gom thay đổi vào bộ đệm last-write-wins
-    // theo handle (M0 §8.2); hub phát theo nhịp 10 Hz.
+    // Một subscriber '*' duy nhất gom thay đổi I/Q vào bộ đệm
+    // last-write-wins theo CHỈ SỐ DEFS (M0 §8.2); hub phát theo nhịp 10 Hz.
     this.#unsubscribers.push(
       bundle.tags.subscribe('*', (batch) => {
-        for (const c of batch) this.#delta.set(c.handle, c.newValue);
+        for (const c of batch) {
+          const idx = this.#handleToDefIndex.get(c.handle);
+          if (idx !== undefined) this.#delta.set(idx, c.newValue);
+        }
+      }),
+    );
+    // Thay đổi M/DB từ broker.subscribe('*') (thăm dò theo nhu cầu §4.3)
+    // cũng vào cùng bộ đệm delta, theo chỉ số defs.
+    this.#unsubscribers.push(
+      this.#broker.subscribe('*', (changes) => {
+        for (const c of changes) {
+          const idx = this.#nameToDefIndex.get(c.name);
+          if (idx !== undefined) this.#delta.set(idx, c.value);
+        }
       }),
     );
     this.#hasher = new TraceHasher(bundle.tags);
@@ -263,6 +295,9 @@ export class SimulationService {
         faultCount: d.faults.reduce((n, f) => n + f.count, 0),
       };
     }
+    // M4 §9 (B3, OQ-080): có controller ngoài → khóa timeScale 1.
+    // Chỉ gửi khi locked (optional, additive — client cũ bỏ qua).
+    if (this.#locked) base.locked = true;
     return base;
   }
 
@@ -474,12 +509,10 @@ export class SimulationService {
     }
   }
   snapshot(): TagsSnapshot {
-    const values: TagValue[] = this.#defs.map((d, i) => {
-      const def = this.#catalogDefs[i] as TagDef;
-      const h = this.#bundle.tags.handle(d.name);
-      if (h !== undefined) return this.#bundle.tags.get(h);
-      return def.initial !== undefined ? def.initial : defaultInitial(def.type);
-    });
+    // Giá trị qua broker (§4.1): I/Q từ TagDB, M/DB từ introspection
+    // (không đọc được → bad + initial/mặc định — cùng giá trị cũ khi
+    // demo không introspectable, nhưng live khi có controller thật).
+    const values: TagValue[] = this.#defs.map((d) => this.#broker.read(d.name).value);
     return { defs: this.#defs, values, simTimeMs: this.#bundle.sim.simTimeMs };
   }
 
@@ -489,11 +522,7 @@ export class SimulationService {
    */
   drainDelta(): Array<readonly [number, TagValue]> {
     if (this.#delta.size === 0) return [];
-    const out: Array<readonly [number, TagValue]> = [];
-    for (const [h, v] of this.#delta) {
-      const idx = this.#handleToDefIndex.get(h);
-      if (idx !== undefined) out.push([idx, v]);
-    }
+    const out: Array<readonly [number, TagValue]> = [...this.#delta.entries()];
     out.sort((a, b) => a[0] - b[0]);
     this.#delta.clear();
     return out;
@@ -610,6 +639,19 @@ export class SimulationService {
     this.#clearTimer();
     this.#pacer.pause();
     this.#bundle.sim.resetAll();
+    // M4 §9 (P4.3, COM-W021): reset mô phỏng KHÔNG đặt lại PLC ngoài —
+    // cảnh báo (adapter chỉ vô hiệu cache Q, PLC vẫn giữ trạng thái).
+    if (this.#locked) {
+      this.#onDiagnostic?.(
+        diag(
+          'COM-W021',
+          'warning',
+          'Reset mô phỏng không đặt lại PLC ngoài — PLC vẫn giữ trạng thái, cache Q của adapter đã vô hiệu (M4 §9)',
+          undefined,
+          COM_CATALOG.get('COM-W021')?.hint,
+        ),
+      );
+    }
     // P2.4: resetAll() flush thay đổi restore vào luồng băm — đặt hasher
     // lại SAU resetAll để hash sau reset khớp hash CLI chạy mới từ T=0.
     this.#hasher.reset();
@@ -629,6 +671,25 @@ export class SimulationService {
         message: `timeScale phải là số > 0 hoặc 'max', nhận '${String(x)}'`,
       };
     }
+    // M4 §9 (B3, OQ-080): có controller ngoài → timeScale khóa 1; giá trị
+    // khác bị từ chối (WS-E003) + diagnostic COM-W020. P5.1 đổi quy tắc
+    // này theo AMENDMENTS C5.
+    if (this.#locked && x !== 1) {
+      this.#onDiagnostic?.(
+        diag(
+          'COM-W020',
+          'warning',
+          `timeScale ${x === 'max' ? "'max'" : String(x)} bị từ chối — mô phỏng có controller ngoài nên timeScale bị khóa 1×`,
+          undefined,
+          COM_CATALOG.get('COM-W020')?.hint,
+        ),
+      );
+      return {
+        ok: false,
+        code: 'WS-E003',
+        message: 'timeScale bị khóa 1× khi có controller ngoài (M4 §9)',
+      };
+    }
     this.#timeScale = x;
     this.#pacer.setTimeScale(x);
     this.#emitState();
@@ -636,54 +697,37 @@ export class SimulationService {
   }
 
   /**
-   * Ghi tag từ UI (M0 §8.2): checkWrite(h, 'hmi') → ok thì post() (hiệu
-   * lực đầu bước kế; tạm dừng thì applyInbox + flush để UI thấy ngay, D4);
-   * denied → TAG-E002; tên không tồn tại hoặc M/DB → TAG-E003 (OQ-033).
-   * Lỗi kiểu/khoảng (TAG-E001) phát sinh trong drain → diagnostic SIM-E001
-   * theo OQ-021 (validateTagValue đầy đủ chờ P0.8).
+   * Ghi tag từ UI (M4 §4.2, qua TagBroker): luật ghi §4.2, validate
+   * kiểu/khoảng đồng bộ (TAG-E001 — P0.8 validateTagValue đã chốt, không
+   * còn chờ drain như OQ-021); hiệu lực đầu bước kế, tạm dừng thì
+   * applyInbox + flush để UI thấy ngay (D4). M/DB không introspection →
+   * DENIED (TAG-E002) — OQ-033 cũ ("M/DB không ghi được → TAG-E003") bị
+   * M4 §2 hàng 4 thay thế: writable theo broker, lỗi là từ chối quyền.
    */
   tagWrite(name: string, value: TagValue): ServiceResult {
-    const def = this.#bundle.project.catalog.get(name);
-    if (def === undefined || (def.area !== 'I' && def.area !== 'Q')) {
-      return {
-        ok: false,
-        code: 'TAG-E003',
-        message: `tag '${name}' không tồn tại trong TagDB`,
-      };
+    const r = this.#broker.write(name, value, 'hmi');
+    if (r.ok) return { ok: true };
+    switch (r.code) {
+      case 'NOT_FOUND':
+        return { ok: false, code: 'TAG-E003', message: r.message };
+      case 'DENIED':
+        return { ok: false, code: 'TAG-E002', message: r.message };
+      case 'TYPE':
+      case 'RANGE':
+        return { ok: false, code: 'TAG-E001', message: r.message };
+      case 'UNSUPPORTED':
+        // Không tới được (broker attach ở constructor) — lỗi nội bộ, ồn ào.
+        return { ok: false, code: 'SIM-E001', message: r.message };
     }
-    const h = this.#bundle.tags.handle(name);
-    if (h === undefined) {
-      return { ok: false, code: 'TAG-E003', message: `tag '${name}' không tồn tại` };
-    }
-    if (this.#bundle.tags.checkWrite(h, 'hmi') === 'denied') {
-      const owner = this.#bundle.tags.owner(h);
-      return {
-        ok: false,
-        code: 'TAG-E002',
-        message:
-          `tag '${name}' thuộc owner '${owner}', nguồn 'hmi' không được ghi ` +
-          `(cho phép: ${ALLOWED_SOURCES_TEXT[owner]})`,
-      };
-    }
-    this.#bundle.sim.post({
-      label: `tag.write ${name}`,
-      run: () => {
-        this.#bundle.tags.write(h, value, 'hmi');
-      },
-    });
-    if (this.#state !== 'RUNNING') {
-      this.#bundle.sim.applyInbox();
-      this.#bundle.tags.flush();
-    }
-    return { ok: true };
   }
 
-  /** Dừng vòng chạy + hủy subscriber; idempotent. */
+  /** Dừng vòng chạy + hủy subscriber + dừng broker (timer thăm dò M/DB); idempotent. */
   stop(): void {
     if (this.#stopped) return;
     this.#stopped = true;
     this.#clearTimer();
     this.#pacer.pause();
+    this.#broker.stop();
     for (const unsub of this.#unsubscribers) unsub();
     this.#unsubscribers.length = 0;
   }

@@ -1,4 +1,4 @@
-// Chạy lần lượt 5 bench (M0 §12.4 + M2 §12), in tóm tắt, exit 1 nếu bất kỳ
+// Chạy lần lượt 6 bench (M0 §12.4 + M2 §12 + M4 §14), in tóm tắt, exit 1 nếu bất kỳ
 // bench nào FAIL. Dùng Node thay cho chuỗi `&&` trong script `bench` của
 // package.json: `&&` dừng ở bench đầu tiên FAIL (plant FAIL vs ≥ 5000 từ
 // P2.3) nên các bench sau không bao giờ chạy — P2.4 commit 3 phát hiện khi
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Bench §12 đo bằng bundle; bench M0 giữ tsx (OQ-324).
-const BENCHES_TSX = ['tagdb', 'orchestrator', 'softplc'];
+const BENCHES_TSX = ['tagdb', 'orchestrator', 'softplc', 'opcua'];
 const BENCHES_BUNDLED = ['plant', 'closedloop'];
 
 // Spawn node + CLI của tsx thay vì shim node_modules/.bin/tsx[.cmd]: cùng lỗi

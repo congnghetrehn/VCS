@@ -1,0 +1,158 @@
+// E2E HMI (§13.3, P4.8).
+// Spawn server riêng trên bản sao tạm examples/motor-interlock (đã có
+// hmi/screens/overview.json) ở cổng 4174.
+// #1 runtime: màn hình overview render + nút START momentary ghi START_PB
+//   true khi giữ, false khi nhả (quan sát qua tab Tags ở trang thứ 2).
+// #2 designer: thêm widget text → sửa nhãn → Publish → runtime thấy widget
+//   mới; xóa widget → Publish → runtime không còn widget đó.
+import { spawn, type ChildProcess } from 'node:child_process';
+import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const PORT = 4174;
+const BASE = `http://127.0.0.1:${String(PORT)}`;
+
+let server: ChildProcess | undefined;
+let tmpDir: string | undefined;
+
+async function waitForHealth(timeoutMs = 30_000): Promise<void> {
+  const start = Date.now();
+  for (;;) {
+    try {
+      const res = await fetch(`${BASE}/api/health`);
+      if (res.ok) return;
+    } catch {
+      // Chưa lên — thử lại.
+    }
+    if (Date.now() - start > timeoutMs) throw new Error('server hmi không lên');
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+test.beforeAll(async () => {
+  tmpDir = await mkdtemp(join(tmpdir(), 'p48-e2e-'));
+  await cp('examples/motor-interlock', tmpDir, { recursive: true });
+  server = spawn('pnpm', ['vcs', 'serve', tmpDir, '--port', String(PORT)], {
+    cwd: process.cwd(),
+    stdio: 'ignore',
+    detached: true,
+  });
+  await waitForHealth();
+});
+
+test.afterAll(async () => {
+  if (server !== undefined && server.pid !== undefined) {
+    process.kill(-server.pid, 'SIGTERM');
+    server = undefined;
+  }
+  if (tmpDir !== undefined) {
+    await rm(tmpDir, { recursive: true, force: true });
+    tmpDir = undefined;
+  }
+});
+
+test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ page, context }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+
+  // Trang thứ 2 quan sát giá trị tag qua tab Tags.
+  const tagsPage = await context.newPage();
+  await tagsPage.goto(BASE);
+  await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
+
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await expect(page.getByTestId('hmi-screen-select')).toHaveValue('overview');
+  await expect(page.getByTestId('hmi-runtime').getByText('Motor Interlock — Overview')).toBeVisible();
+  const startBtn = page.getByTestId('hmi-button-btn-start');
+  await expect(startBtn).toBeVisible();
+  await expect(startBtn).toBeEnabled();
+  await expect(page.getByTestId('hmi-button-btn-stop')).toBeVisible();
+  await expect(page.getByTestId('hmi-button-btn-reset')).toBeVisible();
+
+  // Giữ START → START_PB true; nhả → false (server cũng tự nhả khi WS đóng).
+  await startBtn.hover();
+  await page.mouse.down();
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
+  await page.mouse.up();
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
+
+  await tagsPage.close();
+});
+
+test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11.6)', async ({ page, context }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+
+  const tagsPage = await context.newPage();
+  await tagsPage.goto(BASE);
+  await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
+
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  const startBtn = page.getByTestId('hmi-button-btn-start');
+  await expect(startBtn).toBeEnabled();
+
+  // pointercancel (trình duyệt ngắt cử chỉ) cũng phải nhả.
+  await startBtn.hover();
+  await page.mouse.down();
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
+  await startBtn.dispatchEvent('pointercancel');
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
+
+  // Blur cửa sổ khi đang giữ cũng phải nhả (không chờ pointerup).
+  await startBtn.hover();
+  await page.mouse.down();
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('TRUE', { timeout: 5000 });
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE', { timeout: 5000 });
+  await page.mouse.up();
+
+  await tagsPage.close();
+});
+
+test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publish → hết', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  await page.getByTestId('hmi-palette-text').click();
+  await expect(page.getByTestId('hmi-widget-frame-text')).toBeVisible();
+  // Chọn widget mới (góc trái-trên canvas, ngoài vùng title/panel).
+  await page.getByTestId('hmi-canvas').click({ position: { x: 20, y: 15 } });
+  await expect(page.getByTestId('hmi-selection-info')).toContainText('text');
+  await page.getByTestId('hmi-prop-text').fill('E2E-DESIGNER');
+  await expect(page.getByTestId('hmi-canvas')).toContainText('E2E-DESIGNER');
+
+  const put1 = page.waitForResponse(
+    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+  );
+  await page.getByTestId('hmi-publish').click();
+  await put1;
+  await page.getByTestId('hmi-designer-exit').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await expect(page.getByText('E2E-DESIGNER')).toBeVisible();
+
+  // Dọn: xóa widget vừa thêm rồi Publish lại.
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+  await page.getByTestId('hmi-canvas').click({ position: { x: 20, y: 15 } });
+  await expect(page.getByTestId('hmi-selection-info')).toContainText('text');
+  await page.getByTestId('hmi-delete').click();
+  await expect(page.getByTestId('hmi-widget-frame-text')).toHaveCount(0);
+  const put2 = page.waitForResponse(
+    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+  );
+  await page.getByTestId('hmi-publish').click();
+  await put2;
+  await page.getByTestId('hmi-designer-exit').click();
+  await expect(page.getByText('E2E-DESIGNER')).toHaveCount(0);
+});

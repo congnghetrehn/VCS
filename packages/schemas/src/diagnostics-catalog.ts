@@ -153,6 +153,90 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã COM (M4 §15 — P4.1 đăng ký W020/W030 dùng ở broker/service;
+ * P4.2 đăng ký E001/E002/E011/E012/W002 dùng ở codec/mapping/server/CLI;
+ * P4.3 đăng ký W010/W011/I001 dùng ở adapter/client và W021 (mã mới, ngoài
+ * bảng §15 — cảnh báo reset/restore không chạm PLC ngoài, xem OQ-413);
+ * P4.4 đăng ký E003/E004/E010/W003 dùng ở OPC UA server/PKI;
+ * các mã COM khác đăng ký ở phase dùng tới). */
+export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'COM-E001': {
+    severity: 'error',
+    title: 'Cấu hình/mapping/file khóa Modbus không hợp lệ',
+    hint: 'Kiểm tra comms.yaml (id/controller/port/map:), file khóa comms/modbus-<id>.lock.yaml, hoặc tag tham chiếu trong map: có tồn tại và đúng kiểu bảng không. Xem M4 §5.2, §6.3.',
+  },
+  'COM-E002': {
+    severity: 'error',
+    title: 'Không mở được cổng Modbus TCP',
+    hint: 'Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng.',
+  },
+  'COM-E003': {
+    severity: 'error',
+    title: 'Lỗi chứng chỉ/PKI OPC UA',
+    hint: 'Kiểm tra thư mục PKI .vcs/pki/<serverId>/ (quyền ghi, chứng chỉ tự sinh, private key); xóa chứng chỉ hỏng để server tự sinh lại. Xem M4 §7.3.',
+  },
+  'COM-E004': {
+    severity: 'error',
+    title: 'Thiếu biến môi trường mật khẩu OPC UA',
+    hint: 'Đặt biến môi trường trong users[].passwordEnv trước khi khởi động server (mật khẩu không lưu trong YAML). Xem M4 §7.3.',
+  },
+  'COM-E010': {
+    severity: 'error',
+    title: 'Trùng NodeId OPC UA',
+    hint: 'Hai tag (ghi đè opcua.nodeId, file comms/opcua-overrides.yaml, hoặc nodeId tự sinh) trùng nhau — đổi nodeId của một tag. Xem M4 §7.1.',
+  },
+  'COM-E011': {
+    severity: 'error',
+    title: 'Địa chỉ Modbus bị trùng/chồng',
+    hint: 'Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3.',
+  },
+  'COM-E012': {
+    severity: 'error',
+    title: 'Kiểu dữ liệu không ánh xạ được sang Modbus',
+    hint: "Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu.",
+  },
+  'COM-W002': {
+    severity: 'warning',
+    title: 'Modbus server bind ngoài localhost',
+    hint: 'Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2).',
+  },
+  'COM-W003': {
+    severity: 'warning',
+    title: 'autoTrustClients đang bật (chỉ cho dev)',
+    hint: 'Server tự tin mọi chứng chỉ client lạ — tắt autoTrustClients khi dùng với SCADA thật, dùng quy trình Trust ở Communications. Xem M4 §7.3.',
+  },
+  'COM-W010': {
+    severity: 'warning',
+    title: 'Tag không có mapping Modbus',
+    hint: 'Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality \'bad\'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6).',
+  },
+  'COM-W011': {
+    severity: 'warning',
+    title: 'Giá trị Modbus không tương thích kiểu tag',
+    hint: 'Giá trị đọc từ PLC không giải mã được theo kiểu tag (vd số ngoài miền Int) — kiểm tra kiểu node/tag và byteOrder. Tag giữ giá trị cũ, quality \'bad\' (M4 §6.6).',
+  },
+  'COM-W020': {
+    severity: 'warning',
+    title: 'Có controller ngoài — timeScale bị khóa 1×',
+    hint: 'Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9.',
+  },
+  'COM-W021': {
+    severity: 'warning',
+    title: 'Reset/khôi phục không đặt lại PLC ngoài',
+    hint: 'Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413.',
+  },
+  'COM-W030': {
+    severity: 'warning',
+    title: 'Ghi xếp hàng thất bại lúc thực thi',
+    hint: 'Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller.',
+  },
+  'COM-I001': {
+    severity: 'info',
+    title: 'Client kết nối/ngắt khỏi PLC',
+    hint: 'Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6).',
+  },
+});
+
 /** Danh mục mã SCL (M1 §4.4, OQ-095). */
 export const SCL_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SCL-L001': {
@@ -443,8 +527,8 @@ export const IO_CATALOG: DiagnosticCatalog = defineDiagnostics({
  * E021/W010); P3.3 đăng ký 6 mã do executor/host phát ra (E010/E011/F001/R001/
  * R002/W030); P3.4 đăng ký 2 mã: TS-W020 (runner phát khi requirement lạ) và
  * TS-E030 (runner NHẬN để hạ generated test xuống UNBOUND theo §6.2 — bộ
- * phát là resolver bindings ở P3.6, chưa có ở M3 này); các phase sau đăng ký
- * thêm (E040).
+ * phát là resolver bindings ở P3.6, chưa có ở M3 này); P4.3 đăng ký TS-E040
+ * (executor phát khi test dùng baseline/checkpoint với controller ngoài).
  * Lưu ý: TS-F001 là "fail" của test (không phải ERROR) nhưng severity trong
  * catalog chỉ có error/warning/info — executor ánh xạ mã này thành FAIL. */
 export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
@@ -517,6 +601,11 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Binding bắt buộc bị thiếu',
     hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
+  },
+  'TS-E040': {
+    severity: 'error',
+    title: 'Baseline/checkpoint không dùng được với controller ngoài',
+    hint: 'Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin).',
   },
   'TS-W010': {
     severity: 'warning',
@@ -610,8 +699,78 @@ export const CE_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã HMI (M4 §15, P4.7). P4.7 đăng ký đủ 8 mã dùng ở schema/
+ * validate/compile/sanitizer của `@vcs/hmi` (§11.2, §11.5, §11.8). */
+export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'HMI-E001': {
+    severity: 'error',
+    title: 'JSON màn hình/symbol không hợp lệ',
+    hint: 'Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối).',
+  },
+  'HMI-E002': {
+    severity: 'error',
+    title: 'Tag không tồn tại',
+    hint: 'Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường).',
+  },
+  'HMI-E003': {
+    severity: 'error',
+    title: 'Symbol không tồn tại',
+    hint: 'Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án.',
+  },
+  'HMI-E004': {
+    severity: 'error',
+    title: 'Biểu thức lỗi (cú pháp/role/equipment)',
+    hint: 'Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since); $EQ.role phải gán trong equipment.',
+  },
+  'HMI-E005': {
+    severity: 'error',
+    title: 'Symbol vi phạm sanitizer',
+    hint: 'Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8.',
+  },
+  'HMI-E006': {
+    severity: 'error',
+    title: 'Trùng widget id',
+    hint: 'Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng.',
+  },
+  'HMI-W001': {
+    severity: 'warning',
+    title: 'Widget ngoài khung màn hình',
+    hint: 'Kéo widget vào trong khung (x ≥ 0, y ≥ 0, x+w ≤ chiều rộng, y+h ≤ chiều cao màn hình).',
+  },
+  'HMI-W002': {
+    severity: 'warning',
+    title: 'Điều khiển gắn với tag không writable',
+    hint: 'Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6).',
+  },
+  /** Mã import/export của designer (P4.8, brief: HMI-EXPORT-*). Spec §15
+   * không liệt kê các mã này — tier B, ghi docs/open-questions.md/OQ-418:
+   * import/export file màn hình/symbol ở client cần mã riêng để báo lỗi
+   * đúng chỗ (quá lớn / JSON hỏng / sai schema / lệch id đích). */
+  'HMI-EXPORT-001': {
+    severity: 'error',
+    title: 'File import màn hình/symbol vượt giới hạn 2 MB',
+    hint: 'File màn hình/symbol HMI tối đa 2 MB (docs/specs/M4-comms-and-hmi-spec.md/§11.8); chia nhỏ màn hình hoặc bỏ trường thừa.',
+  },
+  'HMI-EXPORT-002': {
+    severity: 'error',
+    title: 'File import không phải JSON hợp lệ',
+    hint: 'File import phải là JSON hợp lệ do designer/API xuất ra; kiểm tra lại nội dung file.',
+  },
+  'HMI-EXPORT-003': {
+    severity: 'error',
+    title: 'File import không đúng schema màn hình/symbol',
+    hint: 'Sửa file theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối).',
+  },
+  'HMI-EXPORT-004': {
+    severity: 'error',
+    title: 'Id trong file import khác id đích',
+    hint: 'File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
- * (OQ-107); P2.6 thêm I cho mã info IO-I001. */
-export const DIAGNOSTIC_CODE_RE = /\b[A-Z]{2,4}-[EILPSTWU]\d{3}\b/g;
+ * (OQ-107); P2.6 thêm I cho mã info IO-I001; P4.8 thêm HMI-EXPORT-NNN
+ * (mã import/export của designer, dạng dài hơn mẫu chuẩn). */
+export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3})\b/g;

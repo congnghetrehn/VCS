@@ -1,6 +1,6 @@
 // Test DiagnosticCatalog (M0 §4.1).
 import { describe, expect, it } from 'vitest';
-import { IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
+import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
 
 describe('PRJ_CATALOG', () => {
   it('chứa đủ mã M0 §4.5', () => {
@@ -164,5 +164,52 @@ describe('PL-W010 (M2 §9.4, P2.6, OQ-359)', () => {
   it('PL_CATALOG có PL-W010 warning (spec đã định nghĩa, P2.6 đăng ký)', () => {
     expect(PL_CATALOG.get('PL-W010')?.severity).toBe('warning');
     expect(PL_CATALOG.get('PL-W010')?.title).toContain('re-import');
+  });
+});
+
+describe('COM_CATALOG (M4 §15, P4.1)', () => {
+  it('COM-W020 + COM-W030 là warning, có title + hint', () => {
+    for (const code of ['COM-W020', 'COM-W030']) {
+      const info = COM_CATALOG.get(code);
+      expect(info, code).toBeDefined();
+      expect(info?.severity).toBe('warning');
+      expect(info?.title.length).toBeGreaterThan(0);
+      expect(info?.hint?.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('HMI_CATALOG (M4 §15, P4.7)', () => {
+  it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002) + 4 mã HMI-EXPORT-* (P4.8)', () => {
+    expect(HMI_CATALOG.codes()).toEqual([
+      'HMI-E001',
+      'HMI-E002',
+      'HMI-E003',
+      'HMI-E004',
+      'HMI-E005',
+      'HMI-E006',
+      'HMI-EXPORT-001',
+      'HMI-EXPORT-002',
+      'HMI-EXPORT-003',
+      'HMI-EXPORT-004',
+      'HMI-W001',
+      'HMI-W002',
+    ]);
+  });
+
+  it('mức độ theo spec §15: E* error, W* warning; mỗi mã có title + hint', () => {
+    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
+    }
+    for (const code of ['HMI-EXPORT-001', 'HMI-EXPORT-002', 'HMI-EXPORT-003', 'HMI-EXPORT-004']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
+    }
+    for (const code of ['HMI-W001', 'HMI-W002']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('warning');
+    }
+    for (const [code, info] of HMI_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
+    }
   });
 });

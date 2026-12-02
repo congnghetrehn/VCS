@@ -48,13 +48,13 @@ import {
   type SourceSpec,
   type TagValue,
 } from '@vcs/schemas';
-import type { ExprType } from '../expr/ast.js';
-import type { CompiledExpr, ExprRef } from '../expr/compile.js';
+import type { ExprType } from '@vcs/expr';
+import type { CompiledExpr, ExprRef } from '@vcs/expr';
 import {
   createMapResolver,
   type ExprResolver,
   type ResolvedTagInfo,
-} from '../expr/resolver.js';
+} from '@vcs/expr';
 
 /** Lỗi host mang theo Diagnostic (executor đổi thành test ERROR). */
 export class TestHostError extends Error {
@@ -121,6 +121,12 @@ export interface TestHost {
   unforce(name: string): void;
   controllerAction(id: string | undefined, action: 'start' | 'stop' | 'reset'): void;
   hasController(id: string): boolean;
+  /**
+   * Có controller ngoài (kind 'external', M4 §9) không — executor chặn
+   * baseline/checkpoint (TS-E040) vì trạng thái PLC ngoài không khôi phục
+   * được; isolation reset/none vẫn chạy.
+   */
+  hasExternalController(): boolean;
   /** Controller introspectable (đọc/ghi/force M/DB) theo thứ tự đăng ký. */
   introspectableControllers(): (ControllerAdapter & ControllerIntrospection)[];
 }
@@ -199,6 +205,10 @@ export class OrchestratorTestHost implements TestHost {
 
   hasController(id: string): boolean {
     return this.#controllers.some((c) => c.id === id);
+  }
+
+  hasExternalController(): boolean {
+    return this.#controllers.some((c) => c.kind === 'external');
   }
 
   beginStep(): void {

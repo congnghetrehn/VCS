@@ -1,0 +1,9 @@
+nodeId,browsePath,tag,dataType,access,controller
+"ns=3;s=""OVL_OK""",PLC1/Inputs/OVL_OK,OVL_OK,Bool,read,PLC1
+"ns=3;s=""PERM""",PLC1/Inputs/PERM,PERM,Bool,readwrite,PLC1
+"ns=3;s=""RESET_PB""",PLC1/Inputs/RESET_PB,RESET_PB,Bool,readwrite,PLC1
+"ns=3;s=""RUN_FB""",PLC1/Inputs/RUN_FB,RUN_FB,Bool,read,PLC1
+"ns=3;s=""START_PB""",PLC1/Inputs/START_PB,START_PB,Bool,readwrite,PLC1
+"ns=3;s=""STOP_OK""",PLC1/Inputs/STOP_OK,STOP_OK,Bool,readwrite,PLC1
+"ns=3;s=""FAULT_LAMP""",PLC1/Outputs/FAULT_LAMP,FAULT_LAMP,Bool,read,PLC1
+"ns=3;s=""RUN_CMD""",PLC1/Outputs/RUN_CMD,RUN_CMD,Bool,read,PLC1

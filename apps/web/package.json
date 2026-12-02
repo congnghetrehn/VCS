@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@tanstack/react-virtual": "3.14.26",
+    "@vcs/hmi": "workspace:*",
     "@vcs/schemas": "workspace:*",
     "monaco-editor": "0.57.0",
     "react": "19.3.1",

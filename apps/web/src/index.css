@@ -17,3 +17,78 @@
 .flash {
   animation: vcs-flash 0.8s ease-out;
 }
+
+/* Token màu HMI (M4 §11.2/§11.8, P4.8): widget dùng token:run/... →
+   var(--hmi-*). `default`: màu rực cho trạng thái; `isa101` (class
+   .hmi-standard-isa101 trên root runtime): nền xám nhạt, màu rực chỉ cho
+   bất thường. Dark mode qua class .dark trên <html> (OQ-064). */
+:root {
+  --hmi-run: #16a34a;
+  --hmi-stop: #dc2626;
+  --hmi-fault: #dc2626;
+  --hmi-warn: #d97706;
+  --hmi-ok: #16a34a;
+  --hmi-info: #2563eb;
+  --hmi-bg: #ffffff;
+  --hmi-fg: #111827;
+  --hmi-muted: #6b7280;
+  --hmi-border: #d1d5db;
+  --hmi-accent: #2563eb;
+}
+
+.dark {
+  --hmi-run: #22c55e;
+  --hmi-stop: #ef4444;
+  --hmi-fault: #ef4444;
+  --hmi-warn: #f59e0b;
+  --hmi-ok: #22c55e;
+  --hmi-info: #60a5fa;
+  --hmi-bg: #111827;
+  --hmi-fg: #f9fafb;
+  --hmi-muted: #9ca3af;
+  --hmi-border: #374151;
+  --hmi-accent: #60a5fa;
+}
+
+.hmi-standard-isa101 {
+  --hmi-run: #6b7280;
+  --hmi-stop: #6b7280;
+  --hmi-ok: #6b7280;
+  --hmi-bg: #e5e7eb;
+  --hmi-fg: #1f2937;
+  --hmi-border: #9ca3af;
+  --hmi-accent: #374151;
+}
+
+.dark .hmi-standard-isa101 {
+  --hmi-run: #9ca3af;
+  --hmi-stop: #9ca3af;
+  --hmi-ok: #9ca3af;
+  --hmi-bg: #1f2937;
+  --hmi-fg: #e5e7eb;
+  --hmi-border: #4b5563;
+  --hmi-accent: #d1d5db;
+}
+
+/* Nhấp nháy cho lamp blinkWhen / symbol blink (tôn trọng reduced-motion). */
+@keyframes hmi-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.hmi-blink {
+  animation: hmi-blink 1s steps(2, start) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hmi-blink {
+    animation: none;
+  }
+}
+
+/* Nút HMI đang ở trạng thái active (activeWhen true). */
+.hmi-button-active {
+  outline: 2px solid var(--hmi-accent);
+  outline-offset: 1px;
+}

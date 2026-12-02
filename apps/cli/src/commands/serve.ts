@@ -17,6 +17,10 @@ export interface ServeOptions {
   open?: boolean;
   /** Tắt logger (test dùng; CLI luôn log). */
   silent?: boolean;
+  /** P4.6: chạy server không khởi động comms (gateway). */
+  noComms?: boolean;
+  /** P4.8: server chỉ đọc HMI (PUT/DELETE /api/hmi/* → 403). */
+  hmiReadonly?: boolean;
 }
 
 export interface ServeHandle {
@@ -26,7 +30,11 @@ export interface ServeHandle {
 
 async function startServer(dir: string, opts?: ServeOptions): Promise<RunningServer> {
   const config = parseServeOptions(opts);
-  const server = await createServer(dir, { config, silent: opts?.silent ?? false });
+  const server = await createServer(dir, {
+    config,
+    silent: opts?.silent ?? false,
+    noComms: opts?.noComms ?? false,
+  });
   await server.start();
   return server;
 }
@@ -103,6 +111,7 @@ function parseServeOptions(opts?: ServeOptions): ReturnType<typeof resolveServer
     }
     input.host = o.host;
   }
+  if (o.hmiReadonly === true) input.hmiReadonly = true;
   try {
     return resolveServerConfig(input);
   } catch (err) {

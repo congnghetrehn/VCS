@@ -4,6 +4,7 @@
 
 import { Command } from 'commander';
 import { ceGenerateCommand, ceImportCommand, ceStatusCommand, ceSuggestBindingsCommand } from './ce.js';
+import { commsExportCommand, commsLockCommand } from './comms.js';
 import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
@@ -80,8 +81,13 @@ export function createProgram(): Command {
     .option('--port <n>', 'cổng lắng nghe (mặc định 4170, env VCS_PORT)')
     .option('--host <h>', 'host bind (mặc định 127.0.0.1, env VCS_HOST)')
     .option('--open', 'mở trình duyệt sau khi khởi động')
+    .option('--no-comms', 'chạy server không khởi động comms (gateway Modbus/OPC UA)')
+    .option('--hmi-readonly', 'server chỉ đọc HMI (chặn PUT/DELETE /api/hmi/*)')
     .action(
-      async (dir: string | undefined, opts: { port?: string; host?: string; open?: boolean }) => {
+      async (
+        dir: string | undefined,
+        opts: { port?: string; host?: string; open?: boolean; noComms?: boolean; hmiReadonly?: boolean },
+      ) => {
         process.exitCode = await serveCommand(dir, opts);
       },
     );
@@ -286,6 +292,36 @@ export function createProgram(): Command {
     .option('--json', 'in JSON thay cho text')
     .action(async (dir: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await ceGenerateCommand(dir, opts);
+    });
+
+  const comms = program.command('comms').description('Lệnh liên quan tới truyền thông Modbus (M4 §6.3)');
+  comms
+    .command('export')
+    .description(
+      'Xuất mapping Modbus ra CSV (exit 0 ok, 2 lỗi dự án/file comms/mapping, 3 sai tham số)',
+    )
+    .argument('[dir]', 'thư mục dự án')
+    .option('--server <id>', 'chỉ xuất server này (mặc định: mọi server)')
+    .option('--out <file>', 'file CSV đích (chỉ với 1 server)')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: { server?: string; out?: string; json?: boolean },
+      ) => {
+        process.exitCode = await commsExportCommand(dir, opts);
+      },
+    );
+  comms
+    .command('lock')
+    .description(
+      'Khóa địa chỉ Modbus vào file lock (exit 0 ok, 2 lỗi dự án/file comms/mapping/khóa, 3 sai tham số)',
+    )
+    .argument('[dir]', 'thư mục dự án')
+    .option('--server <id>', 'chỉ khóa server này (mặc định: mọi server)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: { server?: string; json?: boolean }) => {
+      process.exitCode = await commsLockCommand(dir, opts);
     });
 
   return program;

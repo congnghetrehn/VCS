@@ -1,4 +1,4 @@
-// @vcs/testing — ngôn ngữ biểu thức M3 §5 (public API của expr).
+// @vcs/expr — ngôn ngữ biểu thức M3 §5 (public API của expr; tách từ packages/testing/src/expr ở P4.1, AMENDMENTS B6).
 export { printExpr } from './ast.js';
 export type { BinaryOp, ExprNode, ExprType } from './ast.js';
 export { compileAst, compileExpr, rawToEng } from './compile.js';

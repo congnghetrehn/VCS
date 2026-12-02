@@ -5,6 +5,7 @@
 // Bind mặc định 127.0.0.1; --host 0.0.0.0 in cảnh báo ở lệnh serve.
 
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -12,12 +13,24 @@ import websocket from '@fastify/websocket';
 import fastifyStatic from '@fastify/static';
 import type { VerifyClientCallbackAsync } from 'ws';
 import { ProjectInvalidError, createSimulation } from '@vcs/kernel';
+import {
+  GatewayManager,
+  RingLog,
+  parseCommsFile,
+  pkiPaths,
+  modbusAdapterExtension,
+  type CommsFile,
+} from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
-import { hasErrors } from '@vcs/schemas';
+import { diag, hasErrors } from '@vcs/schemas';
+import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
+import { registerCommsRoutes } from './comms-routes.js';
+import { HmiStore } from './hmi-store.js';
+import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
@@ -46,12 +59,17 @@ export interface CreateServerOptions {
   templatesDir?: string;
   /** Tắt logger (test); mặc định bật pino theo VCS_LOG_LEVEL. */
   silent?: boolean;
+  /** P4.6: không khởi động comms (manager rỗng — không gateway nào được
+   *  tạo; adapter ngoài vẫn chạy vì là controller của mô phỏng). */
+  noComms?: boolean;
 }
 
 export interface RunningServer {
   fastify: FastifyInstance;
   service: SimulationService;
   hub: WsHub;
+  /** P4.6: GatewayManager (rỗng khi --no-comms hoặc thiếu comms.yaml). */
+  manager: GatewayManager;
   config: ReturnType<typeof resolveServerConfig>;
   url: string;
   start(): Promise<void>;
@@ -74,8 +92,14 @@ export async function createServer(
     throw new ProjectInvalidError([...plc.diagnostics]);
   }
   const bundle = await createSimulation(model, {
-    extensions:
-      plc !== null ? [...SERVER_EXTENSIONS, plcExtension(plc.program)] : [...SERVER_EXTENSIONS],
+    // P4.3 (M4 §6.6, §9): adapter external:modbus luôn đăng ký (factory chỉ
+    // chạy khi project khai controller external modbus; projectDir để đọc
+    // file mapping khi config dùng `mapping:`).
+    extensions: [
+      ...SERVER_EXTENSIONS,
+      modbusAdapterExtension({ projectDir: dir }),
+      ...(plc !== null ? [plcExtension(plc.program)] : []),
+    ],
     errorPolicy: 'isolate',
   });
   const config = resolveServerConfig(opts?.config);
@@ -113,6 +137,66 @@ export async function createServer(
     maxMessageBytes: config.maxPayloadBytes,
   });
   hub.registerRoutes();
+  // P4.6 (M4 §5.3/§10): GatewayManager — đọc comms.yaml; thiếu file →
+  // manager rỗng (không gateway); sai nội dung → dừng khởi động (exit 2).
+  // --no-comms → manager rỗng (adapter ngoài vẫn chạy, là controller sim).
+  const commsRel = model.config.files.comms;
+  let commsFile: CommsFile | undefined;
+  if (opts?.noComms !== true) {
+    const commsAbs = join(dir, ...commsRel.split('/'));
+    let text: string | undefined;
+    try {
+      text = await readFile(commsAbs, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new ProjectInvalidError([
+          diag(
+            'COM-E001',
+            'error',
+            `không đọc được file comms '${commsRel}': ${err instanceof Error ? err.message : String(err)}`,
+            undefined,
+            'Kiểm tra quyền đọc file comms.yaml.',
+          ),
+        ]);
+      }
+    }
+    if (text !== undefined) {
+      const parsed = parseCommsFile(text, commsRel);
+      if (!parsed.ok) throw new ProjectInvalidError(parsed.diagnostics);
+      commsFile = parsed.file;
+    }
+  }
+  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [] }, {
+    broker: service.broker,
+    bundle,
+    log: new RingLog(),
+    pki: pkiPaths(join(dir, '.vcs', 'pki')),
+    projectDir: dir,
+    commsPath: commsRel,
+    tagDefs: model.catalog.all(),
+    projectHasErrorDiagnostics: hasErrors(model.diagnostics),
+    emitDiagnostic: (d) => {
+      hub.broadcastDiagnostics(d);
+    },
+    // SimState → node Objects/VCS/Simulation (§7.1): state chữ thường,
+    // timeScale 'max' → achievedScale (0 → 1).
+    simState: () => {
+      const s = service.simState();
+      return {
+        state: s.state === 'RUNNING' ? 'running' : s.state === 'PAUSED' ? 'paused' : 'stopped',
+        simTimeMs: s.simTimeMs,
+        stepCount: s.stepCount,
+        timeScale: s.timeScale === 'max' ? (s.achievedScale > 0 ? s.achievedScale : 1) : s.timeScale,
+      };
+    },
+    onStatusChange: () => {
+      hub.broadcastCommsStatusNow();
+    },
+    onLogEntries: (entries) => {
+      hub.broadcastCommsLog(entries);
+    },
+  });
+  hub.attachComms(manager);
   const webDistDir =
     opts?.webDistDir ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist');
   const hasWebBuild = existsSync(join(webDistDir, 'index.html'));
@@ -170,6 +254,34 @@ export async function createServer(
   registerTestRoutes(fastify, dir, { hub });
   // P3.8 (M3 §11.2): C&E import/bindings/generate/try/validate qua API.
   registerCeRoutes(fastify, dir);
+  // P4.6 (M4 §10.1): REST comms.* qua GatewayManager.
+  registerCommsRoutes(fastify, {
+    manager,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+  });
+  // P4.8 (M4 §11.9): REST HMI.* — màn hình ở <project>/<files.hmi>/screens.
+  const hmiEquipment: Record<string, Record<string, string>> = {};
+  for (const inst of model.plant ?? []) {
+    hmiEquipment[inst.id] = { ...(inst.signals ?? {}) };
+  }
+  const hmiTags: Record<string, HmiTagInfo> = {};
+  for (const t of service.broker.list()) {
+    hmiTags[t.name] = {
+      type: hmiTagTypeOf(t.type),
+      area: t.area,
+      ...(t.scaling !== undefined ? { scaling: t.scaling } : {}),
+      writable: t.writable,
+    };
+  }
+  registerHmiRoutes(fastify, {
+    store: new HmiStore(dir, model.config.files.hmi),
+    tags: hmiTags,
+    equipment: hmiEquipment,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+    ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
+  });
   let url = `http://${config.host}:${String(config.port)}/`;
   let started = false;
   let stopped = false;
@@ -177,6 +289,7 @@ export async function createServer(
     fastify,
     service,
     hub,
+    manager,
     config,
     get url() {
       return url;
@@ -194,10 +307,20 @@ export async function createServer(
         'vcs server đang chạy',
       );
       hub.start();
+      // P4.6: khởi động gateway đã enabled; lỗi từng gateway đã cô lập
+      // trong startAll (gateway lỗi → error, các gateway khác vẫn chạy).
+      const startedGateways = await manager.startAll();
+      for (const r of startedGateways.filter((x) => !x.ok)) {
+        fastify.log.warn(
+          { gateway: r.id, code: r.code },
+          `comms: gateway '${r.id}' khởi động lỗi: ${r.message ?? ''}`,
+        );
+      }
     },
     async stop() {
       if (stopped) return;
       stopped = true;
+      await manager.stopAll();
       service.stop();
       hub.stop();
       await fastify.close();

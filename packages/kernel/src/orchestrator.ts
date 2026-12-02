@@ -81,6 +81,12 @@ export class SimulationOrchestrator {
   readonly #faulted = new Set<string>();
   #inbox: ExternalCommand[] = [];
   #hooks: StepHooks | undefined;
+  /** True từ sau `beforeExternals` tới cuối bước (drain + các pha + afterStep);
+   * `beforeExternals` chạy NGOÀI cửa sổ này: executor drain inbox ở đó
+   * (set/pulse/checkpoint/restore) để lệnh sau trong cùng pha thấy giá trị
+   * mới — mẫu hợp pháp, xem executor.ts. applyInbox() ném SIM-E002 khi cờ
+   * này bật (B1, OQ-410). */
+  #stepping = false;
   #stepCount = 0;
   readonly #listeners = new Map<keyof SimEvents, Set<(payload: never) => void>>();
 
@@ -147,8 +153,18 @@ export class SimulationOrchestrator {
   /**
    * Chạy các lệnh đang chờ ngay (không bước sim) — dùng khi mô phỏng tạm dừng
    * (AMENDMENTS D4): lệnh có hiệu lực ngay thay vì chờ bước kế.
+   * CẤM gọi trong lúc đang chạy bước (B1, OQ-410) → ném `SIM-E002`.
+   * "Trong bước" ở đây tính từ sau `beforeExternals`: hook đó là pha dành
+   * cho lệnh ngoài, executor drain inbox ở đó một cách hợp pháp; chốt chỉ
+   * cấm drain giữa scan (drain của bước, các pha, `afterStep`).
    */
   applyInbox(): void {
+    if (this.#stepping) {
+      throw simError(
+        'SIM-E002',
+        'applyInbox: cấm gọi trong lúc đang chạy bước — chỉ gọi khi mô phỏng tạm dừng (PAUSED/IDLE)',
+      );
+    }
     this.#drainInbox(this.clock.nowMs());
   }
 
@@ -170,20 +186,34 @@ export class SimulationOrchestrator {
   stepOnce(): void {
     const T = this.clock.nowMs();
     const dt = this.#stepMs;
+    // beforeExternals chạy NGOÀI cửa sổ chốt (B1, OQ-410): executor drain
+    // inbox ở đó (set/pulse/checkpoint/restore) để lệnh sau trong cùng pha
+    // thấy giá trị mới; chốt chỉ cấm drain giữa scan.
     this.#hooks?.beforeExternals?.(T);
-    this.#drainInbox(T);
-    this.#runPhasesSync(T, dt);
-    this.#finishStep(T, dt);
+    this.#stepping = true;
+    try {
+      this.#drainInbox(T);
+      this.#runPhasesSync(T, dt);
+      this.#finishStep(T, dt);
+    } finally {
+      this.#stepping = false;
+    }
   }
 
   /** Giống `stepOnce` nhưng `await` kết quả từng component, tuần tự. */
   async stepOnceAsync(): Promise<void> {
     const T = this.clock.nowMs();
     const dt = this.#stepMs;
+    // Xem stepOnce: beforeExternals ngoài cửa sổ chốt (B1, OQ-410).
     this.#hooks?.beforeExternals?.(T);
-    this.#drainInbox(T);
-    await this.#runPhasesAsync(T, dt);
-    this.#finishStep(T, dt);
+    this.#stepping = true;
+    try {
+      this.#drainInbox(T);
+      await this.#runPhasesAsync(T, dt);
+      this.#finishStep(T, dt);
+    } finally {
+      this.#stepping = false;
+    }
   }
 
   /** `n` phải int ≥ 0 (sai → `RangeError`); n = 0 là no-op (OQ-023). */

@@ -1,7 +1,7 @@
 // Test TestHost — @vcs/testing (M3 §6.1–§6.2, AMENDMENTS E1, OQ-406, P3.3).
 import { describe, expect, it } from 'vitest';
 
-import { compileExpr } from '../expr/compile.js';
+import { compileExpr } from '@vcs/expr';
 import { TestHostError } from './host.js';
 import { makeMotorInterlockSim } from './testkit.js';
 

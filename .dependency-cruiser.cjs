@@ -78,7 +78,7 @@ module.exports = {
       from: { path: PKG('testing') },
       to: {
         path: '^packages/',
-        pathNot: ALLOWED('schemas', 'kernel', 'plant', 'runtime-iec', 'importers', 'testing'),
+        pathNot: ALLOWED('schemas', 'kernel', 'plant', 'runtime-iec', 'importers', 'testing', 'expr'),
       },
     },
     {

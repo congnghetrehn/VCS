@@ -6,11 +6,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { ExternalAdapterBase } from '@vcs/comms';
 import { createSimulation, type SimulationBundle, type SimulationExtension } from '@vcs/kernel';
 import { demoExtension } from '@vcs/kernel/demo';
 import { plantExtension } from '@vcs/plant';
 import { loadProject, nodeFS } from '@vcs/project';
-import type { Diagnostic } from '@vcs/schemas';
+import type { Diagnostic, TagValue } from '@vcs/schemas';
 import { SimulationService } from './sim-service.js';
 
 const DIR = join(fileURLToPath(new URL('../../..', import.meta.url)), 'examples', 'hello-tags');
@@ -95,6 +96,22 @@ describe('SimulationService — trạng thái và snapshot', () => {
       // DI free: ghi được; DO controller: không.
       expect(snap.defs[0]).toMatchObject({ owner: 'free', writable: true });
       expect(snap.defs[3]).toMatchObject({ owner: 'controller', writable: false });
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('snapshot M/DB live khi controller introspectable (M4 §4.1)', async () => {
+    const bundle = await makeBundle([introspectableStubExt]);
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      const snap = service.snapshot();
+      const idx = snap.defs.findIndex((d) => d.name === 'M_CNT');
+      expect(idx).toBe(8);
+      expect(snap.defs[idx]).toMatchObject({ owner: 'controller', writable: true });
+      expect(snap.values[idx]).toBe(42);
+      // M_FLAG không có trong mem stub → bad + mặc định false.
+      expect(snap.values[7]).toBe(false);
     } finally {
       service.stop();
     }
@@ -261,15 +278,45 @@ describe('SimulationService — tag.write', () => {
     }
   });
 
-  it('ghi tag controller → TAG-E002; tên lạ/M/DB → TAG-E003', async () => {
+  it('ghi tag controller → TAG-E002; tên lạ → TAG-E003; M/DB không introspection → TAG-E002 (M4 §4.2 thay OQ-033)', async () => {
     const bundle = await makeBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
     try {
       expect(service.tagWrite('LAMP_RUN', false)).toMatchObject({ ok: false, code: 'TAG-E002' });
       expect(service.tagWrite('SCAN_CNT', 1)).toMatchObject({ ok: false, code: 'TAG-E002' });
       expect(service.tagWrite('NOPE', true)).toMatchObject({ ok: false, code: 'TAG-E003' });
-      expect(service.tagWrite('M_FLAG', true)).toMatchObject({ ok: false, code: 'TAG-E003' });
-      expect(service.tagWrite('DB1_VAL', 1)).toMatchObject({ ok: false, code: 'TAG-E003' });
+      // P4.1 đổi kỳ vọng theo spec mới (KHÔNG phải sửa cho xanh): M4 §4.2 —
+      // M/DB không introspection là DENIED (TAG-E002), không còn là
+      // "không tồn tại" (TAG-E003, OQ-033 cũ bị §2 hàng 4 thay thế).
+      expect(service.tagWrite('M_FLAG', true)).toMatchObject({ ok: false, code: 'TAG-E002' });
+      expect(service.tagWrite('DB1_VAL', 1)).toMatchObject({ ok: false, code: 'TAG-E002' });
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('ghi sai kiểu/ngoài khoảng → TAG-E001 đồng bộ (P0.8 validateTagValue, không chờ drain)', async () => {
+    const bundle = await makeBundle();
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.tagWrite('BTN_START', 'x')).toMatchObject({ ok: false, code: 'TAG-E001' });
+      // Kiểm kiểu TRƯỚC quyền (§4.2): SCAN_CNT là AO (controller-owned)
+      // nhưng giá trị ngoài khoảng vẫn báo RANGE, không phải DENIED.
+      expect(service.tagWrite('SCAN_CNT', 2 ** 31)).toMatchObject({ ok: false, code: 'TAG-E001' });
+      expect(bundle.tags.read('BTN_START').value).toBe(false);
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('ghi M/DB khi controller introspectable → ok + snapshot thấy giá trị mới (M4 §4.2)', async () => {
+    const bundle = await makeBundle([introspectableStubExt]);
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.tagWrite('M_CNT', 7)).toEqual({ ok: true });
+      const snap = service.snapshot();
+      expect(snap.defs[8]).toMatchObject({ owner: 'controller', writable: true });
+      expect(snap.values[8]).toBe(7);
     } finally {
       service.stop();
     }
@@ -309,14 +356,216 @@ describe('SimulationService — lỗi trong lát (OQ-052)', () => {
   });
 });
 
-describe('SimulationService — sim.state.locked? (P0.8, B4)', () => {
-  it('simState() không chứa key locked (P0.8 không phát; P4.1 sẽ sửa test này)', async () => {
+/** Controller ngoài stub (kind 'external') cho test locked (M4 §9, B3). */
+const externalStubExt: SimulationExtension = {
+  id: 'test-external',
+  apply(ctx) {
+    ctx.registerController('external:opcua', () => ({
+      kind: 'external' as const,
+      id: 'EXT1',
+      init: () => Promise.resolve(),
+      step: () => undefined,
+      reset: () => undefined,
+      snapshot: () => ({}),
+      restore: () => undefined,
+      getDiagnostics: () => ({ state: 'RUN', scanCount: 0, lastScanSimMs: 0, faults: [] }),
+    }));
+  },
+};
+
+/** Bundle hello-tags + 1 controller ngoài EXT1 (opcua stub). */
+async function makeExternalBundle(): Promise<SimulationBundle> {
+  const model = await loadProject(nodeFS(DIR));
+  model.config.controllers.push({
+    id: 'EXT1',
+    mode: 'external',
+    adapter: 'opcua',
+    endpoint: 'opc.tcp://127.0.0.1:4840',
+    config: {},
+  });
+  return createSimulation(model, {
+    extensions: [demoExtension, externalStubExt],
+    errorPolicy: 'isolate',
+  });
+}
+
+/** Adapter ngoài thật (ExternalAdapterBase) cho test nối sink diagnostic (P4.3). */
+class SinkTestAdapter extends ExternalAdapterBase {
+  /** Phát một diagnostic qua sink để test kiểm tra service đã nối. */
+  emitTestDiag(): void {
+    this.emitWarning('COM-W011', 'test sink');
+  }
+  protected async connectTransport(): Promise<void> {}
+  protected async disconnectTransport(): Promise<void> {}
+  protected async pollOnce(): Promise<void> {}
+  protected async flushOnce(): Promise<void> {}
+}
+
+const sinkAdapterExt: SimulationExtension = {
+  id: 'test-sink-adapter',
+  apply(ctx) {
+    ctx.registerController(
+      'external:modbus',
+      (def) =>
+        new SinkTestAdapter(def.id, {
+          pollMs: 50,
+          writeMs: 20,
+          mappedInputs: new Set(),
+          mappedOutputs: new Set(),
+        }),
+    );
+  },
+};
+
+/** Bundle hello-tags + 1 adapter ngoài thật PLC2 (modbus stub). */
+async function makeSinkAdapterBundle(): Promise<SimulationBundle> {
+  const model = await loadProject(nodeFS(DIR));
+  model.config.controllers.push({
+    id: 'PLC2',
+    mode: 'external',
+    adapter: 'modbus',
+    endpoint: 'tcp://127.0.0.1:1502',
+    config: {},
+  });
+  return createSimulation(model, {
+    extensions: [demoExtension, sinkAdapterExt],
+    errorPolicy: 'isolate',
+  });
+}
+
+/** Controller introspectable stub thay demo (M/DB sống trong map) — cho test snapshot M/DB live. */
+const introspectableStubExt: SimulationExtension = {
+  id: 'test-introspectable',
+  apply(ctx) {
+    const mem = new Map<string, TagValue>([['M_CNT', 42]]);
+    ctx.registerController('builtin:demo', () => ({
+      kind: 'builtin' as const,
+      id: 'PLC1',
+      init: () => Promise.resolve(),
+      step: () => undefined,
+      reset: () => undefined,
+      snapshot: () => ({}),
+      restore: () => undefined,
+      getDiagnostics: () => ({ state: 'RUN', scanCount: 0, lastScanSimMs: 0, faults: [] }),
+      read: (ref: string) => {
+        if (!mem.has(ref)) throw new Error(`stub: không biết ref '${ref}'`);
+        return mem.get(ref) as TagValue;
+      },
+      write: (ref: string, v: TagValue) => {
+        mem.set(ref, v);
+      },
+      force: (ref: string, v: TagValue) => {
+        mem.set(ref, v);
+      },
+      unforce: () => undefined,
+      listForces: () => [],
+      start: () => undefined,
+      stop: () => undefined,
+    }));
+  },
+};
+
+describe('SimulationService — locked khi có controller ngoài (M4 §9, B3, OQ-080)', () => {
+  it('không controller ngoài → simState() không có key locked; setTimeScale(2) ok', async () => {
     const bundle = await makeBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
     try {
       expect('locked' in service.simState()).toBe(false);
+      expect(service.setTimeScale(2)).toEqual({ ok: true });
+      expect(service.timeScale).toBe(2);
     } finally {
       service.stop();
+    }
+  });
+
+  it('có controller ngoài → simState().locked = true; setTimeScale(2)/max → WS-E003 + COM-W020, giữ 1', async () => {
+    const bundle = await makeExternalBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    try {
+      expect(service.simState()).toMatchObject({ locked: true, timeScale: 1 });
+      expect(service.setTimeScale(2)).toMatchObject({ ok: false, code: 'WS-E003' });
+      expect(service.timeScale).toBe(1);
+      expect(service.setTimeScale('max')).toMatchObject({ ok: false, code: 'WS-E003' });
+      expect(service.timeScale).toBe(1);
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W020', 'COM-W020']);
+      expect(diagnostics[0]?.severity).toBe('warning');
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('có controller ngoài → setTimeScale(1) vẫn ok (không phát COM-W020)', async () => {
+    const bundle = await makeExternalBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    try {
+      expect(service.setTimeScale(1)).toEqual({ ok: true });
+      expect(diagnostics).toHaveLength(0);
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('reset() với controller ngoài → COM-W021; không có → không phát (P4.3)', async () => {
+    const bundle = await makeExternalBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    try {
+      service.reset();
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W021']);
+      expect(diagnostics[0]?.severity).toBe('warning');
+    } finally {
+      service.stop();
+    }
+    const bundle2 = await makeBundle();
+    const diagnostics2: Diagnostic[] = [];
+    const service2 = new SimulationService(bundle2, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics2.push(d);
+      },
+    });
+    try {
+      service2.reset();
+      expect(diagnostics2).toHaveLength(0);
+    } finally {
+      service2.stop();
+    }
+  });
+
+  it('diagnostic từ adapter ngoài (ExternalAdapterBase) tới được onDiagnostic — sink đã nối (P4.3)', async () => {
+    const bundle = await makeSinkAdapterBundle();
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    const adapter = bundle.controllers.find((c) => c.id === 'PLC2') as SinkTestAdapter | undefined;
+    expect(adapter).toBeInstanceOf(ExternalAdapterBase);
+    try {
+      adapter?.emitTestDiag();
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W011']);
+    } finally {
+      service.stop();
+      await adapter?.stop();
     }
   });
 });

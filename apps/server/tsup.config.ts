@@ -15,6 +15,13 @@ export default defineConfig({
   // __require trong bundle ESM ném lỗi, shims không sửa được; để yaml
   // external, runtime resolve từ node_modules của app (khai báo dep trực
   // tiếp ở package.json).
-  external: ['yaml'],
+  // proper-lockfile: optional peer của @ster5/global-mutex (dep của
+  // node-opcua, kéo vào qua @vcs/comms) — chỉ được import động trong
+  // try/catch, KHÔNG có trong node_modules vì không package nào khai báo
+  // nó; esbuild không resolve được import động này ở bundle-time (CI #483:
+  // `Could not resolve "proper-lockfile"`) nên phải để external. Runtime:
+  // import thất bại → global-mutex tự rơi về native lock provider — đúng
+  // hành vi bộ test đang chạy (xem docs/open-questions.md/OQ-414 điểm 24).
+  external: ['yaml', 'proper-lockfile'],
   noExternal: [/^@vcs\//],
 });

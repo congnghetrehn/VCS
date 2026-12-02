@@ -14,6 +14,12 @@ export interface ServerConfig {
   maxPayloadBytes: number;
   /** Origin cho phép thêm ngoài localhost (khớp chính xác). */
   allowedOrigins: string[];
+  /** Token quản trị cho POST /api/comms/* (§10.1, env VCS_ADMIN_TOKEN).
+   * Không đặt → không yêu cầu token (mạng nội bộ tin cậy). */
+  adminToken?: string;
+  /** Chỉ đọc HMI (P4.8, §11.9, env VCS_HMI_READONLY / --hmi-readonly):
+   * PUT/DELETE /api/hmi/* → 403. */
+  hmiReadonly?: boolean;
 }
 
 export interface ServerConfigInput {
@@ -24,6 +30,8 @@ export interface ServerConfigInput {
   maxConnections?: number | undefined;
   maxPayloadBytes?: number | undefined;
   allowedOrigins?: string[] | undefined;
+  adminToken?: string | undefined;
+  hmiReadonly?: boolean | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -84,6 +92,12 @@ export function resolveServerConfig(
       .map((s) => s.trim())
       .filter((s) => s !== '');
   }
+  const envAdminToken = env['VCS_ADMIN_TOKEN'];
+  if (envAdminToken !== undefined && envAdminToken !== '') out.adminToken = envAdminToken;
+  const envHmiReadonly = env['VCS_HMI_READONLY'];
+  if (envHmiReadonly !== undefined && envHmiReadonly !== '') {
+    if (envHmiReadonly !== '0' && envHmiReadonly.toLowerCase() !== 'false') out.hmiReadonly = true;
+  }
   const o: ServerConfigInput = input ?? {};
   if (o.port !== undefined) {
     if (!Number.isInteger(o.port) || o.port < 0 || o.port > 65535) {
@@ -114,6 +128,8 @@ export function resolveServerConfig(
     out.maxPayloadBytes = o.maxPayloadBytes;
   }
   if (o.allowedOrigins !== undefined) out.allowedOrigins = [...o.allowedOrigins];
+  if (o.adminToken !== undefined) out.adminToken = o.adminToken;
+  if (o.hmiReadonly !== undefined) out.hmiReadonly = o.hmiReadonly;
   return out;
 }
 

@@ -15,6 +15,33 @@
 | `CE-W004` | warning | Ô chỉ có delay, không có ký hiệu | Dùng action mặc định stop; ghi ký hiệu rõ nếu không phải stop. |
 | `CE-W005` | warning | Tag của cause không có trong tags.yaml | Khai báo tag trong tags.yaml hoặc sửa tag trong ma trận. |
 | `CE-W006` | warning | Delay vượt maxSimTimeMs | Giảm delay hoặc tăng maxSimTimeMs trong ce-profile.yaml. |
+| `COM-E001` | error | Cấu hình/mapping/file khóa Modbus không hợp lệ | Kiểm tra comms.yaml (id/controller/port/map:), file khóa comms/modbus-<id>.lock.yaml, hoặc tag tham chiếu trong map: có tồn tại và đúng kiểu bảng không. Xem M4 §5.2, §6.3. |
+| `COM-E002` | error | Không mở được cổng Modbus TCP | Đổi port trong comms.yaml (modbusServers[].port) hoặc dừng tiến trình đang chiếm cổng. |
+| `COM-E003` | error | Lỗi chứng chỉ/PKI OPC UA | Kiểm tra thư mục PKI .vcs/pki/<serverId>/ (quyền ghi, chứng chỉ tự sinh, private key); xóa chứng chỉ hỏng để server tự sinh lại. Xem M4 §7.3. |
+| `COM-E004` | error | Thiếu biến môi trường mật khẩu OPC UA | Đặt biến môi trường trong users[].passwordEnv trước khi khởi động server (mật khẩu không lưu trong YAML). Xem M4 §7.3. |
+| `COM-E010` | error | Trùng NodeId OPC UA | Hai tag (ghi đè opcua.nodeId, file comms/opcua-overrides.yaml, hoặc nodeId tự sinh) trùng nhau — đổi nodeId của một tag. Xem M4 §7.1. |
+| `COM-E011` | error | Địa chỉ Modbus bị trùng/chồng | Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3. |
+| `COM-E012` | error | Kiểu dữ liệu không ánh xạ được sang Modbus | Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu. |
+| `COM-I001` | info | Client kết nối/ngắt khỏi PLC | Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6). |
+| `COM-W002` | warning | Modbus server bind ngoài localhost | Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2). |
+| `COM-W003` | warning | autoTrustClients đang bật (chỉ cho dev) | Server tự tin mọi chứng chỉ client lạ — tắt autoTrustClients khi dùng với SCADA thật, dùng quy trình Trust ở Communications. Xem M4 §7.3. |
+| `COM-W010` | warning | Tag không có mapping Modbus | Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality 'bad'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6). |
+| `COM-W011` | warning | Giá trị Modbus không tương thích kiểu tag | Giá trị đọc từ PLC không giải mã được theo kiểu tag (vd số ngoài miền Int) — kiểm tra kiểu node/tag và byteOrder. Tag giữ giá trị cũ, quality 'bad' (M4 §6.6). |
+| `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
+| `COM-W021` | warning | Reset/khôi phục không đặt lại PLC ngoài | Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413. |
+| `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
+| `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
+| `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |
+| `HMI-E003` | error | Symbol không tồn tại | Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án. |
+| `HMI-E004` | error | Biểu thức lỗi (cú pháp/role/equipment) | Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since); $EQ.role phải gán trong equipment. |
+| `HMI-E005` | error | Symbol vi phạm sanitizer | Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8. |
+| `HMI-E006` | error | Trùng widget id | Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng. |
+| `HMI-EXPORT-001` | error | File import màn hình/symbol vượt giới hạn 2 MB | File màn hình/symbol HMI tối đa 2 MB (docs/specs/M4-comms-and-hmi-spec.md/§11.8); chia nhỏ màn hình hoặc bỏ trường thừa. |
+| `HMI-EXPORT-002` | error | File import không phải JSON hợp lệ | File import phải là JSON hợp lệ do designer/API xuất ra; kiểm tra lại nội dung file. |
+| `HMI-EXPORT-003` | error | File import không đúng schema màn hình/symbol | Sửa file theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
+| `HMI-EXPORT-004` | error | Id trong file import khác id đích | File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác. |
+| `HMI-W001` | warning | Widget ngoài khung màn hình | Kéo widget vào trong khung (x ≥ 0, y ≥ 0, x+w ≤ chiều rộng, y+h ≤ chiều cao màn hình). |
+| `HMI-W002` | warning | Điều khiển gắn với tag không writable | Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6). |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
 | `IO-E002` | error | Tag trống hoặc quá dài | Đặt tên tag khác rỗng, ≤ 128 ký tự, bắt đầu bằng chữ hoặc _. |
 | `IO-E003` | error | Thiếu signalType và không suy ra được từ địa chỉ | Ghi signalType (DI/DO/AI/AO) hoặc dùng địa chỉ I/Q để suy kind. |
@@ -97,6 +124,7 @@
 | `TS-E020` | error | Thiếu tham số macro | Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`. |
 | `TS-E021` | error | Macro đệ quy/quá sâu | Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn. |
 | `TS-E030` | error | Binding bắt buộc bị thiếu | Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR. |
+| `TS-E040` | error | Baseline/checkpoint không dùng được với controller ngoài | Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin). |
 | `TS-F001` | error | `wait until` hết thời gian | Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace). |
 | `TS-R001` | error | Vượt `maxSimTimeMs` | Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout). |
 | `TS-R002` | error | Vượt `maxWallTimeMs` | Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`. |
