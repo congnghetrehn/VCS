@@ -131,7 +131,7 @@ export async function ensureServerCertificate(
       reason: 'chưa có chứng chỉ — tự sinh mới (5 năm)',
     };
   }
-  const missing = dns.filter((d) => !certSanDns(existingPem as string).includes(d));
+  const missing = dns.filter((d) => !certSanDns(existingPem).includes(d));
   if (missing.length > 0) {
     // Giữ nguyên private key (chỉ xóa file cert) như
     // OPCUAServer.regenerateSelfSignedCertificate() của node-opcua.

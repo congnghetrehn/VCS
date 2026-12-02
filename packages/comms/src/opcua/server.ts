@@ -18,11 +18,11 @@ import {
   OPCUAServer,
   RegisterServerMethod,
   SecurityPolicy,
-  StatusCode,
   StatusCodes,
   UserTokenType,
   Variant,
   type INamespace,
+  type StatusCode,
   type OPCUACertificateManager,
   type UAObject,
   type UAVariable,
@@ -395,7 +395,7 @@ export class OpcUaServer {
     if (diagnostics.length > 0) {
       const code = diagnostics.some((d) => d.code === 'COM-E010') ? 'COM-E010' : 'COM-E001';
       throw new OpcUaServerError(
-        code as OpcUaServerErrorCode,
+        code,
         `OPC UA server '${cfg.id}': ${diagnostics.map((d) => d.message).join('; ')}`,
         diagnostics,
       );
@@ -522,12 +522,12 @@ export class OpcUaServer {
     this.#server = server;
     server.on('session_activated', () => {
       const clients = server.currentSessionCount;
-      this.#emitDiagnostic('COM-I001', 'info', `OPC UA client kết nối tới server '${cfg.id}' (${clients} session)`);
+      this.#emitDiagnostic('COM-I001', 'info', `OPC UA client kết nối tới server '${cfg.id}' (${String(clients)} session)`);
       this.#onEvent?.({ kind: 'client-connected', clients });
     });
     server.on('session_closed', () => {
       const clients = server.currentSessionCount;
-      this.#emitDiagnostic('COM-I001', 'info', `OPC UA client ngắt khỏi server '${cfg.id}' (${clients} session)`);
+      this.#emitDiagnostic('COM-I001', 'info', `OPC UA client ngắt khỏi server '${cfg.id}' (${String(clients)} session)`);
       this.#onEvent?.({ kind: 'client-disconnected', clients });
     });
     try {
@@ -557,12 +557,12 @@ export class OpcUaServer {
     if (code === 'EADDRINUSE' || code === 'EACCES') {
       return new OpcUaServerError(
         'COM-E002',
-        `OPC UA server '${this.#config.id}' không mở được cổng ${this.#config.port}: ${e.message}`,
+        `OPC UA server '${this.#config.id}' không mở được cổng ${String(this.#config.port)}: ${e.message}`,
         [
           diag(
             'COM-E002',
             'error',
-            `OPC UA server '${this.#config.id}' không mở được cổng ${this.#config.port}: ${e.message}`,
+            `OPC UA server '${this.#config.id}' không mở được cổng ${String(this.#config.port)}: ${e.message}`,
             undefined,
             'Đổi port trong comms.yaml (opcuaServers[].port) hoặc dừng tiến trình đang chiếm cổng.',
           ),
@@ -646,14 +646,16 @@ export class OpcUaServer {
 
   #buildAddressSpace(server: OPCUAServer): void {
     const cfg = this.#config;
+    // addressSpace tồn tại sau initialize() — nhưng kiểu node-opcua là
+    // AddressSpace | null nên vẫn giữ guard null (chỉ null, không undefined).
     const addressSpace = server.engine.addressSpace;
-    if (addressSpace === undefined || addressSpace === null) {
+    if (addressSpace === null) {
       throw new OpcUaServerError('COM-E001', `OPC UA server '${cfg.id}': không có address space sau initialize`);
     }
     const nsIndex = effectiveNamespaceIndex(cfg);
     // Đăng ký namespace giữ chỗ để namespace thật rơi đúng chỉ số N (§7.1).
     for (let i = 2; i < nsIndex; i++) {
-      addressSpace.registerNamespace(`urn:vcs:placeholder:${i}`);
+      addressSpace.registerNamespace(`urn:vcs:placeholder:${String(i)}`);
     }
     const ns: INamespace = addressSpace.registerNamespace(effectiveNamespaceUri(cfg));
     const objects = addressSpace.rootFolder.objects;
@@ -699,7 +701,7 @@ export class OpcUaServer {
         dataType,
         value: {
           timestamped_get: () => this.#readDataValue(tag),
-          timestamped_set: async (dataValue: DataValue) => this.#writeValue(tag, dataValue),
+          timestamped_set: (dataValue: DataValue) => Promise.resolve(this.#writeValue(tag, dataValue)),
         },
         accessLevel: access,
         userAccessLevel: access,
@@ -754,8 +756,8 @@ export class OpcUaServer {
     });
   }
 
-  async #writeValue(tag: BrokerTag, dataValue: DataValue): Promise<StatusCode> {
-    const raw = dataValue.value?.value as unknown;
+  #writeValue(tag: BrokerTag, dataValue: DataValue): StatusCode {
+    const raw: unknown = dataValue.value.value;
     const coerced = coerceWriteValue(tag.type, raw);
     if (!coerced.ok) {
       this.#errors++;

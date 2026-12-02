@@ -18,6 +18,7 @@ import {
   UserTokenType,
   Variant,
   type ClientSession,
+  type DataValue,
 } from 'node-opcua';
 import { createTagCatalog, type ProjectConfig, type TagDef, type TagValue } from '@vcs/schemas';
 import {
@@ -38,6 +39,11 @@ import type {
 import { defaultOpcUaServerConfig, OpcUaServer, type OpcUaServerConfig } from '@vcs/comms';
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function readValue(session: ClientSession, nodeId: string): Promise<DataValue> {
+  // readVariableValue đã deprecated trong node-opcua 2.189.0 — dùng read().
+  return session.read({ nodeId, attributeId: AttributeIds.Value });
+}
 
 /** Controller stub introspectable: M/DB sống trong map (như broker.test.ts). */
 class StubController implements ControllerAdapter, ControllerIntrospection {
@@ -227,16 +233,16 @@ afterEach(async () => {
 describe('OPC UA qua node-opcua client (tích hợp)', () => {
   it('đọc/ghi vòng kín qua broker', async () => {
     const session = await connectPlain(ctx);
-    const dv = await session.readVariableValue('ns=3;s="AI_Temp"');
-    expect(dv.value?.value).toBe(25);
-    expect(dv.statusCode?.value).toBe(StatusCodes.Good.value);
+    const dv = await readValue(session, 'ns=3;s="AI_Temp"');
+    expect(dv.value.value).toBe(25);
+    expect(dv.statusCode.value).toBe(StatusCodes.Good.value);
     const rc = await session.write({
       nodeId: 'ns=3;s="Free_Int"',
       attributeId: AttributeIds.Value,
       value: { value: new Variant({ dataType: DataType.Int16, value: 55 }) },
     });
     expect(rc.value).toBe(StatusCodes.Good.value);
-    expect((await session.readVariableValue('ns=3;s="Free_Int"')).value?.value).toBe(55);
+    expect((await readValue(session, 'ns=3;s="Free_Int"')).value.value).toBe(55);
     // Ghi qua OPC UA thấy ở broker ngay (sim không chạy → applyIfIdle).
     expect(ctx.broker.read('Free_Int').value).toBe(55);
     await session.close();
@@ -257,25 +263,25 @@ describe('OPC UA qua node-opcua client (tích hợp)', () => {
   it('namespaceIndex thật = 3 khi client browse (không chỉ chuỗi tự sinh)', async () => {
     const session = await connectPlain(ctx);
     const res = await session.browse('ns=0;i=85');
-    const names = (res.references ?? []).map((r) => r.browseName?.name ?? '');
+    const names = (res.references ?? []).map((r) => r.browseName.name);
     expect(names).toContain('PLC1');
     // Folder có nodeId số tự sinh — đi xuống theo browseName, không đoán chuỗi.
-    const plc1 = (res.references ?? []).find((r) => r.browseName?.name === 'PLC1');
+    const plc1 = (res.references ?? []).find((r) => r.browseName.name === 'PLC1');
     if (plc1 === undefined) throw new Error('không thấy folder PLC1');
     const plc1Res = await session.browse(plc1.nodeId.toString());
-    const inputsRef = (plc1Res.references ?? []).find((r) => r.browseName?.name === 'Inputs');
+    const inputsRef = (plc1Res.references ?? []).find((r) => r.browseName.name === 'Inputs');
     if (inputsRef === undefined) throw new Error('không thấy folder Inputs');
     // NodeId của folder Inputs phải thuộc namespace 3 (namespaceIndex thật).
     expect(inputsRef.nodeId.namespace).toBe(3);
     const inputs = await session.browse(inputsRef.nodeId.toString());
-    expect((inputs.references ?? []).map((r) => r.browseName?.name ?? '')).toContain('DI_Start');
+    expect((inputs.references ?? []).map((r) => r.browseName.name)).toContain('DI_Start');
     await session.close();
   }, 20000);
 
   it('endpoint bảo mật: SignAndEncrypt + username, sai mật khẩu bị chặn', async () => {
     secureCtx = await startCtx(true);
     const session = await connectSecure(secureCtx);
-    expect((await session.readVariableValue('ns=3;s="AI_Temp"')).value?.value).toBe(25);
+    expect((await readValue(session, 'ns=3;s="AI_Temp"')).value.value).toBe(25);
     await session.close();
     const client = OPCUAClient.create({
       endpointMustExist: false,

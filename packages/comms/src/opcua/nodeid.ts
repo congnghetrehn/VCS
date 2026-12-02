@@ -19,17 +19,17 @@ function escapeSegment(seg: string): string {
 /** s7-1500: `ns=<n>;s="seg1"."seg2"` — mỗi đoạn tên tag đặt trong ngoặc kép. */
 export function s71500NodeId(namespaceIndex: number, tagName: string): string {
   const segs = splitTagSegments(tagName);
-  return `ns=${namespaceIndex};s=${segs.map((s) => `"${escapeSegment(s)}"`).join('.')}`;
+  return `ns=${String(namespaceIndex)};s=${segs.map((s) => `"${escapeSegment(s)}"`).join('.')}`;
 }
 
 /** vcs: `ns=<n>;s=<controller>.<tagName>` (không trích dẫn đoạn). */
 export function vcsNodeId(namespaceIndex: number, controller: string, tagName: string): string {
-  return `ns=${namespaceIndex};s=${controller}.${tagName}`;
+  return `ns=${String(namespaceIndex)};s=${controller}.${tagName}`;
 }
 
 /** Node chẩn đoán mô phỏng, thư mục Objects/VCS/Simulation (M4 §7.1). */
 export function simulationNodeId(namespaceIndex: number, name: string): string {
-  return `ns=${namespaceIndex};s=VCS.Simulation.${name}`;
+  return `ns=${String(namespaceIndex)};s=VCS.Simulation.${name}`;
 }
 
 /** Kiểm tra chuỗi nodeId ghi đè: `ns=<n>;s=<chuỗi>` hoặc `ns=<n>;i=<số>`. */

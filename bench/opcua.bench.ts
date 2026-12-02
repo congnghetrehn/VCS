@@ -127,7 +127,7 @@ function makeDefs(n: number): TagDef[] {
       name: `DI_${String(i).padStart(4, '0')}`,
       type: 'Bool',
       area: 'I',
-      address: `%I${Math.floor(i / 8)}.${i % 8}`,
+      address: `%I${String(Math.floor(i / 8))}.${String(i % 8)}`,
       controller: 'PLC1',
       signal: { kind: 'DI' },
       initial: i % 2 === 0,
@@ -138,7 +138,7 @@ function makeDefs(n: number): TagDef[] {
       name: `DO_${String(i).padStart(4, '0')}`,
       type: 'Bool',
       area: 'Q',
-      address: `%Q${Math.floor(i / 8)}.${i % 8}`,
+      address: `%Q${String(Math.floor(i / 8))}.${String(i % 8)}`,
       controller: 'PLC1',
       signal: { kind: 'DO' },
       initial: false,
@@ -149,14 +149,14 @@ function makeDefs(n: number): TagDef[] {
       name: `AI_${String(i).padStart(4, '0')}`,
       type: 'Int',
       area: 'I',
-      address: `%IW${64 + i * 2}`,
+      address: `%IW${String(64 + i * 2)}`,
       controller: 'PLC1',
       signal: { kind: 'AI' },
       initial: i,
     });
   }
   for (let i = 0; i < nM; i++) {
-    defs.push({ name: `M_${String(i).padStart(4, '0')}`, type: 'DInt', area: 'M', address: `%MD${i * 4}`, controller: 'PLC1' });
+    defs.push({ name: `M_${String(i).padStart(4, '0')}`, type: 'DInt', area: 'M', address: `%MD${String(i * 4)}`, controller: 'PLC1' });
   }
   defs.push({ name: 'W_Probe', type: 'Int', area: 'I', address: '%IW9000', controller: 'PLC1', initial: 0 });
   return defs;
@@ -231,8 +231,8 @@ async function main(): Promise<void> {
   await ctx5k.server.start();
   const startupMs = performance.now() - t0;
   results.opcuaStartup5000Ms = Math.round(startupMs * 10) / 10;
-  console.log(`opcua startup 5000 nodes: ${results.opcuaStartup5000Ms} ms (ngưỡng ≤ ${THRESHOLD_STARTUP_MS})`);
-  if (startupMs > THRESHOLD_STARTUP_MS) failures.push(`startup ${startupMs.toFixed(0)} ms > ${THRESHOLD_STARTUP_MS}`);
+  console.log(`opcua startup 5000 nodes: ${String(results.opcuaStartup5000Ms)} ms (ngưỡng ≤ ${String(THRESHOLD_STARTUP_MS)})`);
+  if (startupMs > THRESHOLD_STARTUP_MS) failures.push(`startup ${startupMs.toFixed(0)} ms > ${String(THRESHOLD_STARTUP_MS)}`);
   await ctx5k.server.stop();
   await fs.rm(ctx5k.projectDir, { recursive: true, force: true });
 
@@ -244,7 +244,6 @@ async function main(): Promise<void> {
   const handles = Array.from({ length: ioCount }, (_, i) => i as TagHandle);
   // Probe: AI_0000 (Int đầu tiên) — tăng mỗi bước, đo latency notification.
   const probeIdx = ctx.ioDefs.findIndex((d) => d.type === 'Int');
-  const probeName = ctx.ioDefs[probeIdx]?.name as string;
   let probeValue = ctx.ioDefs[probeIdx]?.initial as number;
   let probeChangeWall = 0;
   const latencies: number[] = [];
@@ -287,7 +286,7 @@ async function main(): Promise<void> {
   const baseWall = performance.now();
   await sleep(BASELINE_MS);
   const baselineCpuPct = cpuPct(baseCpu, baseWall);
-  console.log(`opcua baseline CPU (sim-only, ${BASELINE_MS} ms): ${baselineCpuPct.toFixed(2)}% một core`);
+  console.log(`opcua baseline CPU (sim-only, ${String(BASELINE_MS)} ms): ${baselineCpuPct.toFixed(2)}% một core`);
 
   // Subscription 2000 item @100 ms.
   const client0 = OPCUAClient.create({ endpointMustExist: false });
@@ -308,7 +307,7 @@ async function main(): Promise<void> {
     .map((d) => ctx.server.getNodeId(d.name))
     .filter((s): s is string => s !== undefined)
     .map((s) => ({ nodeId: s, attributeId: AttributeIds.Value }));
-  if (nodeIds.length !== MONITORED_N) throw new Error(`bench: mong đợi ${MONITORED_N} nodeId, có ${nodeIds.length}`);
+  if (nodeIds.length !== MONITORED_N) throw new Error(`bench: mong đợi ${String(MONITORED_N)} nodeId, có ${String(nodeIds.length)}`);
   sub = sub0;
   const group = await sub0.monitorItems(
     nodeIds,
@@ -337,12 +336,12 @@ async function main(): Promise<void> {
   results.opcuaMonitored2000Notifications = notifications;
   results.opcuaMonitored2000LatencyP95Ms = Math.round(p95(latencies) * 10) / 10;
   results.opcuaDriftMs = Math.round(driftMs * 10) / 10;
-  console.log(`opcua 2000 monitored @100ms: CPU tổng ${totalCpuPct.toFixed(2)}%, delta OPC UA ${cpuDeltaPct.toFixed(2)}% (ngưỡng ≤ ${THRESHOLD_CPU_PCT}%)`);
-  console.log(`opcua notifications nhận: ${notifications} (ngưỡng ≥ ${MONITORED_N}); latency probe p95: ${results.opcuaMonitored2000LatencyP95Ms} ms (chỉ in)`);
-  console.log(`opcua drift sim-vs-wall sau ${(RUN_MS / 1000).toFixed(0)}s: ${driftMs.toFixed(1)} ms (ngưỡng ≤ ${THRESHOLD_DRIFT_MS} ms)`);
-  if (cpuDeltaPct > THRESHOLD_CPU_PCT) failures.push(`CPU delta ${cpuDeltaPct.toFixed(2)}% > ${THRESHOLD_CPU_PCT}%`);
-  if (notifications < MONITORED_N) failures.push(`notifications ${notifications} < ${MONITORED_N}`);
-  if (Math.abs(driftMs) > THRESHOLD_DRIFT_MS) failures.push(`drift ${driftMs.toFixed(1)} ms > ${THRESHOLD_DRIFT_MS} ms`);
+  console.log(`opcua 2000 monitored @100ms: CPU tổng ${totalCpuPct.toFixed(2)}%, delta OPC UA ${cpuDeltaPct.toFixed(2)}% (ngưỡng ≤ ${String(THRESHOLD_CPU_PCT)}%)`);
+  console.log(`opcua notifications nhận: ${String(notifications)} (ngưỡng ≥ ${String(MONITORED_N)}); latency probe p95: ${String(results.opcuaMonitored2000LatencyP95Ms)} ms (chỉ in)`);
+  console.log(`opcua drift sim-vs-wall sau ${(RUN_MS / 1000).toFixed(0)}s: ${driftMs.toFixed(1)} ms (ngưỡng ≤ ${String(THRESHOLD_DRIFT_MS)} ms)`);
+  if (cpuDeltaPct > THRESHOLD_CPU_PCT) failures.push(`CPU delta ${cpuDeltaPct.toFixed(2)}% > ${String(THRESHOLD_CPU_PCT)}%`);
+  if (notifications < MONITORED_N) failures.push(`notifications ${String(notifications)} < ${String(MONITORED_N)}`);
+  if (Math.abs(driftMs) > THRESHOLD_DRIFT_MS) failures.push(`drift ${driftMs.toFixed(1)} ms > ${String(THRESHOLD_DRIFT_MS)} ms`);
 
   // 3. Write latency khi sim đang chạy (ghi W_Probe, chờ broker.read thấy).
   const writeLatencies: number[] = [];
@@ -354,7 +353,7 @@ async function main(): Promise<void> {
       attributeId: AttributeIds.Value,
       value: { value: new Variant({ dataType: DataType.Int16, value: v }) },
     });
-    if (rc.value !== 0) throw new Error(`bench: write W_Probe trả ${rc.value}, mong đợi Good`);
+    if (rc.value !== 0) throw new Error(`bench: write W_Probe trả ${String(rc.value)}, mong đợi Good`);
     for (;;) {
       if (ctx.broker.read('W_Probe').value === v) break;
       if (Date.now() - w0 > 500) throw new Error('bench: write W_Probe không hiệu lực sau 500 ms');
@@ -364,8 +363,8 @@ async function main(): Promise<void> {
   }
   const writeMedian = median(writeLatencies);
   results.opcuaWriteLatencyMedianMs = Math.round(writeMedian * 10) / 10;
-  console.log(`opcua write latency (trung vị 20 lần): ${writeMedian.toFixed(1)} ms (ngưỡng ≤ ${THRESHOLD_WRITE_MS} ms)`);
-  if (writeMedian > THRESHOLD_WRITE_MS) failures.push(`write latency ${writeMedian.toFixed(1)} ms > ${THRESHOLD_WRITE_MS} ms`);
+  console.log(`opcua write latency (trung vị 20 lần): ${writeMedian.toFixed(1)} ms (ngưỡng ≤ ${String(THRESHOLD_WRITE_MS)} ms)`);
+  if (writeMedian > THRESHOLD_WRITE_MS) failures.push(`write latency ${writeMedian.toFixed(1)} ms > ${String(THRESHOLD_WRITE_MS)} ms`);
 
   } finally {
     if (timer !== undefined) clearInterval(timer);

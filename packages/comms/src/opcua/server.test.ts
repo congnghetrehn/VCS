@@ -247,16 +247,16 @@ async function browsePath(session: ClientSession, segments: string[]): Promise<s
   let nodeId = 'ns=0;i=85';
   for (const seg of segments) {
     const res = await session.browse(nodeId);
-    const ref = (res.references ?? []).find((r) => r.browseName?.name === seg);
+    const ref = (res.references ?? []).find((r) => r.browseName.name === seg);
     if (ref === undefined) return [];
     nodeId = ref.nodeId.toString();
   }
   const res = await session.browse(nodeId);
-  return (res.references ?? []).map((r) => r.browseName?.name ?? '');
+  return (res.references ?? []).map((r) => r.browseName.name ?? '');
 }
 
 function valueOf(dv: DataValue): unknown {
-  return dv.value?.value;
+  return dv.value.value;
 }
 
 afterEach(async () => {
@@ -440,7 +440,7 @@ describe('đọc/ghi qua client thật (§7.2, §7.4)', () => {
     expect(valueOf(await readValue(session, 'ns=3;s="M_Real"'))).toBeCloseTo(1.5, 5);
     expect(valueOf(await readValue(session, 'ns=3;s="DB_Motor"."M01"."Start"'))).toBe(false);
     const dv = await readValue(session, 'ns=3;s="AI_Temp"');
-    expect(dv.statusCode?.value).toBe(StatusCodes.Good.value);
+    expect(dv.statusCode.value).toBe(StatusCodes.Good.value);
     expect(dv.sourceTimestamp).toBeInstanceOf(Date);
   }, 30000);
 
@@ -627,7 +627,7 @@ describe('bảo mật + phiên (§7.3)', () => {
         userName: 'scada',
         password: 'mat-khau-dung',
       });
-      expect(valueOf(await session.readVariableValue('ns=3;s="DI_Start"'))).toBe(true);
+      expect(valueOf(await readValue(session, 'ns=3;s="DI_Start"'))).toBe(true);
       await session.close();
       await expect(
         client.createSession({ type: UserTokenType.UserName, userName: 'scada', password: 'sai' }),
