@@ -59,6 +59,29 @@ describe('clientMessageSchema', () => {
     ).toBe(false);
   });
 
+  it('P4.8 (§11.6): tag.write chấp nhận momentary/pulseMs tùy chọn; pulseMs ngoài [1,60000] → lỗi', () => {
+    expect(
+      clientMessageSchema.safeParse({
+        type: 'tag.write', name: 'BTN', value: true, momentary: true,
+      }).success,
+    ).toBe(true);
+    expect(
+      clientMessageSchema.safeParse({
+        type: 'tag.write', name: 'BTN', value: true, pulseMs: 250,
+      }).success,
+    ).toBe(true);
+    expect(
+      clientMessageSchema.safeParse({
+        type: 'tag.write', name: 'BTN', value: true, pulseMs: 0,
+      }).success,
+    ).toBe(false);
+    expect(
+      clientMessageSchema.safeParse({
+        type: 'tag.write', name: 'BTN', value: true, pulseMs: 60_001,
+      }).success,
+    ).toBe(false);
+  });
+
   it('type lạ → lỗi', () => {
     expect(clientMessageSchema.safeParse({ type: 'nope' }).success).toBe(false);
   });

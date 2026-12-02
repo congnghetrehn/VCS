@@ -1,0 +1,9 @@
+table,address0,addressDisplay(addressBase),fc,tag,type,regs,access,unit,scaleRaw→Eng,controller
+discrete,0,0,2,START_PB,Bool,1,read,,,PLC1
+discrete,1,1,2,STOP_OK,Bool,1,read,,,PLC1
+discrete,2,2,2,OVL_OK,Bool,1,read,,,PLC1
+discrete,3,3,2,PERM,Bool,1,read,,,PLC1
+discrete,4,4,2,RUN_FB,Bool,1,read,,,PLC1
+discrete,5,5,2,RESET_PB,Bool,1,read,,,PLC1
+coil,10,10,1,FAULT_LAMP,Bool,1,read,,,PLC1
+coil,11,11,1,RUN_CMD,Bool,1,read,,,PLC1

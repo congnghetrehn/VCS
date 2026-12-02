@@ -180,7 +180,7 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
 });
 
 describe('HMI_CATALOG (M4 §15, P4.7)', () => {
-  it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002)', () => {
+  it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002) + 4 mã HMI-EXPORT-* (P4.8)', () => {
     expect(HMI_CATALOG.codes()).toEqual([
       'HMI-E001',
       'HMI-E002',
@@ -188,6 +188,10 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
       'HMI-E004',
       'HMI-E005',
       'HMI-E006',
+      'HMI-EXPORT-001',
+      'HMI-EXPORT-002',
+      'HMI-EXPORT-003',
+      'HMI-EXPORT-004',
       'HMI-W001',
       'HMI-W002',
     ]);
@@ -195,6 +199,9 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
 
   it('mức độ theo spec §15: E* error, W* warning; mỗi mã có title + hint', () => {
     for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
+    }
+    for (const code of ['HMI-EXPORT-001', 'HMI-EXPORT-002', 'HMI-EXPORT-003', 'HMI-EXPORT-004']) {
       expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
     }
     for (const code of ['HMI-W001', 'HMI-W002']) {

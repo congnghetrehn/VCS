@@ -23,11 +23,14 @@ import {
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { diag, hasErrors } from '@vcs/schemas';
+import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
+import { HmiStore } from './hmi-store.js';
+import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
@@ -71,6 +74,20 @@ export interface RunningServer {
   url: string;
   start(): Promise<void>;
   stop(): Promise<void>;
+}
+
+/**
+ * File tĩnh nào không được HTTP cache giữ (P0.9, OQ-223): sw.js + manifest.
+ * `path` là đường dẫn file tuyệt đối trên đĩa do @fastify/static truyền vào
+ * setHeaders (metadata.path của @fastify/send — xem send.js normalizePath:
+ * `path = normalize(join(root, path))`, dùng dấu phân cách của OS).
+ * Trên Windows đường dẫn dùng `\` nên so sánh literal `/sw.js` trượt —
+ * lỗi Windows-only (OQ-418 điểm 11); chuẩn hóa về `/` trước khi so sánh
+ * (cùng idiom P4.8 ở tests/hmi-json.test.ts:26).
+ */
+export function isNoCacheStaticPath(path: string): boolean {
+  const posixPath = path.split('\\').join('/');
+  return posixPath.endsWith('/sw.js') || posixPath.endsWith('/manifest.webmanifest');
 }
 
 export async function createServer(
@@ -205,7 +222,7 @@ export async function createServer(
       // bản SW mới đăng ký chậm/mất, cập nhật PWA không tới được user.
       // @fastify/static setHeaders nhận FastifyReply (không phải raw res).
       setHeaders: (reply, path) => {
-        if (path.endsWith('/sw.js') || path.endsWith('/manifest.webmanifest')) {
+        if (isNoCacheStaticPath(path)) {
           reply.header('Cache-Control', 'no-cache');
         }
       },
@@ -256,6 +273,28 @@ export async function createServer(
     manager,
     ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
     allowedOrigins: config.allowedOrigins,
+  });
+  // P4.8 (M4 §11.9): REST HMI.* — màn hình ở <project>/<files.hmi>/screens.
+  const hmiEquipment: Record<string, Record<string, string>> = {};
+  for (const inst of model.plant ?? []) {
+    hmiEquipment[inst.id] = { ...(inst.signals ?? {}) };
+  }
+  const hmiTags: Record<string, HmiTagInfo> = {};
+  for (const t of service.broker.list()) {
+    hmiTags[t.name] = {
+      type: hmiTagTypeOf(t.type),
+      area: t.area,
+      ...(t.scaling !== undefined ? { scaling: t.scaling } : {}),
+      writable: t.writable,
+    };
+  }
+  registerHmiRoutes(fastify, {
+    store: new HmiStore(dir, model.config.files.hmi),
+    tags: hmiTags,
+    equipment: hmiEquipment,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+    ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
   });
   let url = `http://${config.host}:${String(config.port)}/`;
   let started = false;

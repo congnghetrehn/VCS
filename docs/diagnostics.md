@@ -36,6 +36,10 @@
 | `HMI-E004` | error | Biểu thức lỗi (cú pháp/role/equipment) | Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since); $EQ.role phải gán trong equipment. |
 | `HMI-E005` | error | Symbol vi phạm sanitizer | Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8. |
 | `HMI-E006` | error | Trùng widget id | Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng. |
+| `HMI-EXPORT-001` | error | File import màn hình/symbol vượt giới hạn 2 MB | File màn hình/symbol HMI tối đa 2 MB (docs/specs/M4-comms-and-hmi-spec.md/§11.8); chia nhỏ màn hình hoặc bỏ trường thừa. |
+| `HMI-EXPORT-002` | error | File import không phải JSON hợp lệ | File import phải là JSON hợp lệ do designer/API xuất ra; kiểm tra lại nội dung file. |
+| `HMI-EXPORT-003` | error | File import không đúng schema màn hình/symbol | Sửa file theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
+| `HMI-EXPORT-004` | error | Id trong file import khác id đích | File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác. |
 | `HMI-W001` | warning | Widget ngoài khung màn hình | Kéo widget vào trong khung (x ≥ 0, y ≥ 0, x+w ≤ chiều rộng, y+h ≤ chiều cao màn hình). |
 | `HMI-W002` | warning | Điều khiển gắn với tag không writable | Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6). |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |

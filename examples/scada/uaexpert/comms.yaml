@@ -1,0 +1,25 @@
+# comms.yaml — ví dụ OPC UA cho UaExpert (M4 §5.1, §7).
+# Dùng với dự án examples/motor-interlock: chép file này thành
+# <dự án>/comms/comms.yaml rồi chạy `vcs serve <dự án>`.
+# (Đường dẫn comms mặc định là comms/comms.yaml — xem `files.comms`
+# trong vcs.project.yaml; có thể đổi đường dẫn đó thay vì chép file.)
+opcuaServers:
+  - id: opcua-motor
+    controller: PLC1
+    enabled: true
+    host: 127.0.0.1
+    port: 4840
+    path: ""
+    applicationName: VCS Motor Interlock
+    nodeIdScheme: s7-1500
+    namespaceIndex: 3
+    expose:
+      areas: [I, Q]
+      include: "*"
+      exclude: []
+    security:
+      policies: [None]
+      modes: [None]
+      allowAnonymous: true
+      users: []
+      autoTrustClients: false

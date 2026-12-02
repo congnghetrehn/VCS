@@ -742,10 +742,35 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Điều khiển gắn với tag không writable',
     hint: 'Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6).',
   },
+  /** Mã import/export của designer (P4.8, brief: HMI-EXPORT-*). Spec §15
+   * không liệt kê các mã này — tier B, ghi docs/open-questions.md/OQ-418:
+   * import/export file màn hình/symbol ở client cần mã riêng để báo lỗi
+   * đúng chỗ (quá lớn / JSON hỏng / sai schema / lệch id đích). */
+  'HMI-EXPORT-001': {
+    severity: 'error',
+    title: 'File import màn hình/symbol vượt giới hạn 2 MB',
+    hint: 'File màn hình/symbol HMI tối đa 2 MB (docs/specs/M4-comms-and-hmi-spec.md/§11.8); chia nhỏ màn hình hoặc bỏ trường thừa.',
+  },
+  'HMI-EXPORT-002': {
+    severity: 'error',
+    title: 'File import không phải JSON hợp lệ',
+    hint: 'File import phải là JSON hợp lệ do designer/API xuất ra; kiểm tra lại nội dung file.',
+  },
+  'HMI-EXPORT-003': {
+    severity: 'error',
+    title: 'File import không đúng schema màn hình/symbol',
+    hint: 'Sửa file theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối).',
+  },
+  'HMI-EXPORT-004': {
+    severity: 'error',
+    title: 'Id trong file import khác id đích',
+    hint: 'File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác.',
+  },
 });
 
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
- * (OQ-107); P2.6 thêm I cho mã info IO-I001. */
-export const DIAGNOSTIC_CODE_RE = /\b[A-Z]{2,4}-[EILPSTWU]\d{3}\b/g;
+ * (OQ-107); P2.6 thêm I cho mã info IO-I001; P4.8 thêm HMI-EXPORT-NNN
+ * (mã import/export của designer, dạng dài hơn mẫu chuẩn). */
+export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3})\b/g;

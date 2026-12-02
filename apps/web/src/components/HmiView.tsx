@@ -1,0 +1,228 @@
+// HmiView (M4 §11.6–§11.8, P4.8): màn hình HMI — danh sách màn hình, runtime
+// (xem/chạy, client-only) và designer (sửa bản nháp, Publish tường minh).
+// Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/plant.
+import { useEffect, useMemo, useState } from 'react';
+import { hmiTagTypeOf, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
+import { useSimSnapshot } from '../store.js';
+import type { WsClient } from '../ws-client.js';
+import { createHmiClient, type HmiScreenEntryWire } from '../api/hmi.js';
+import { createImportClient } from '../api/import.js';
+import { HmiRuntime } from './HmiRuntime.js';
+import { HmiDesigner } from './HmiDesigner.js';
+import { t, type Lang } from '../i18n/index.js';
+
+export interface HmiViewProps {
+  getClient: () => WsClient | null;
+  lang: Lang;
+}
+
+export function HmiView({ getClient, lang }: HmiViewProps) {
+  const snap = useSimSnapshot();
+  const api = useMemo(() => createHmiClient(), []);
+  const importApi = useMemo(() => createImportClient(), []);
+  const [list, setList] = useState<ReadonlyArray<HmiScreenEntryWire> | null>(null);
+  const [symbols, setSymbols] = useState<Readonly<Record<string, HmiSymbol>> | null>(null);
+  const [equipment, setEquipment] = useState<HmiEquipmentMap>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [screen, setScreen] = useState<{ screen: HmiScreen; etag: string } | null>(null);
+  const [mode, setMode] = useState<'run' | 'design'>('run');
+  const [error, setError] = useState<string | null>(null);
+  const [newId, setNewId] = useState('');
+  const [deleteArmed, setDeleteArmed] = useState(false);
+
+  const tags = useMemo(() => {
+    const out: Record<string, HmiTagInfo> = {};
+    for (const def of snap.defs) {
+      out[def.name] = { type: hmiTagTypeOf(def.type), area: def.area, writable: def.writable };
+    }
+    return out;
+  }, [snap.defs]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load(): Promise<void> {
+      try {
+        const [listRes, symbolsRes, plant] = await Promise.all([
+          api.listScreens(),
+          api.listSymbols(),
+          importApi.getPlant(),
+        ]);
+        if (cancelled) return;
+        setList(listRes.screens);
+        setSymbols(Object.fromEntries(symbolsRes.symbols.map((s) => [s.id, s])));
+        setEquipment(Object.fromEntries(plant.equipment.map((e) => [e.id, e.signals])));
+        setError(null);
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, importApi]);
+
+  useEffect(() => {
+    if (selectedId === null && list !== null && list.length > 0) {
+      setSelectedId(list[0]?.id ?? null);
+    }
+  }, [list, selectedId]);
+
+  useEffect(() => {
+    if (selectedId === null) {
+      setScreen(null);
+      return;
+    }
+    let cancelled = false;
+    async function load(id: string): Promise<void> {
+      try {
+        const res = await api.getScreen(id);
+        if (!cancelled) {
+          setScreen(res);
+          setError(null);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setScreen(null);
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      }
+    }
+    void load(selectedId);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, selectedId]);
+
+  const createScreen = async (): Promise<void> => {
+    const id = newId.trim();
+    if (id === '') return;
+    try {
+      const blank: HmiScreen = { schemaVersion: 1, id, title: id, size: { w: 1280, h: 720 }, widgets: [] };
+      const res = await api.putScreen(blank);
+      setList((prev) => [...(prev ?? []), { id, title: id, etag: res.etag }]);
+      setSelectedId(id);
+      setScreen({ screen: blank, etag: res.etag });
+      setMode('design');
+      setNewId('');
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const deleteScreen = async (): Promise<void> => {
+    if (selectedId === null) return;
+    try {
+      await api.deleteScreen(selectedId);
+      setList((prev) => (prev ?? []).filter((s) => s.id !== selectedId));
+      setSelectedId(null);
+      setScreen(null);
+      setDeleteArmed(false);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return (
+    <div data-testid="hmi-view">
+      <h2>{t(lang, 'hmi.title')}</h2>
+      {error !== null ? <div data-testid="hmi-error">{error}</div> : null}
+      {list === null ? (
+        <p>{t(lang, 'hmi.loading')}</p>
+      ) : list.length === 0 ? (
+        <p data-testid="hmi-empty">{t(lang, 'hmi.empty')}</p>
+      ) : (
+        <div>
+          <select
+            data-testid="hmi-screen-select"
+            value={selectedId ?? ''}
+            onChange={(e) => {
+              setSelectedId(e.target.value);
+              setMode('run');
+            }}
+          >
+            {list.map((s) => (
+              <option key={s.id} value={s.id}>{`${s.title} (${s.id})`}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            data-testid="hmi-mode-run"
+            disabled={mode === 'run'}
+            onClick={() => { setMode('run'); }}
+          >
+            {t(lang, 'hmi.run')}
+          </button>
+          <button
+            type="button"
+            data-testid="hmi-mode-design"
+            disabled={mode === 'design'}
+            onClick={() => { setMode('design'); }}
+          >
+            {t(lang, 'hmi.design')}
+          </button>
+          <button
+            type="button"
+            data-testid="hmi-delete-screen"
+            onClick={() => {
+              if (deleteArmed) void deleteScreen();
+              else setDeleteArmed(true);
+            }}
+          >
+            {deleteArmed ? t(lang, 'hmi.delete.sure') : t(lang, 'hmi.delete')}
+          </button>
+        </div>
+      )}
+      <div>
+        <input
+          data-testid="hmi-new-id"
+          value={newId}
+          placeholder={t(lang, 'hmi.create.placeholder')}
+          onChange={(e) => { setNewId(e.target.value); }}
+        />
+        <button type="button" data-testid="hmi-create-screen" disabled={newId.trim() === ''} onClick={() => void createScreen()}>
+          {t(lang, 'hmi.create')}
+        </button>
+      </div>
+      {screen !== null && symbols !== null ? (
+        mode === 'run' ? (
+          <HmiRuntime
+            screen={screen.screen}
+            symbols={symbols}
+            tags={tags}
+            equipment={equipment}
+            defs={snap.defs}
+            values={snap.values}
+            connected={snap.connection === 'connected'}
+            getClient={getClient}
+            lang={lang}
+            onNavigate={(id) => {
+              if (list?.some((s) => s.id === id) === true) setSelectedId(id);
+            }}
+          />
+        ) : (
+          <HmiDesigner
+            key={`${screen.screen.id}:${screen.etag}`}
+            screen={screen.screen}
+            etag={screen.etag}
+            symbols={symbols}
+            tags={tags}
+            equipment={equipment}
+            defs={snap.defs}
+            values={snap.values}
+            connected={snap.connection === 'connected'}
+            getClient={getClient}
+            lang={lang}
+            onPublished={(next, nextEtag) => {
+              setScreen({ screen: next, etag: nextEtag });
+              setList((prev) => (prev ?? []).map((s) => (s.id === next.id ? { ...s, title: next.title, etag: nextEtag } : s)));
+            }}
+            onExit={() => { setMode('run'); }}
+          />
+        )
+      ) : null}
+    </div>
+  );
+}

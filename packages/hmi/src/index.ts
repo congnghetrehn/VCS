@@ -6,6 +6,9 @@
 // (gộp cả ba bước kiểm). Symbol: parseHmiSymbol → validateSymbol.
 export * from './autobind.js';
 export * from './compile.js';
+export * from './controls.js';
+export * from './designer.js';
+export * from './runtime.js';
 export * from './sanitize.js';
 export * from './schemas.js';
 export * from './stringify.js';
