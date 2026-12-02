@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
 import { serializeTags } from '@vcs/importers';
-import { serverMessageSchema, type ServerMessage, type TagDef } from '@vcs/schemas';
+import { serverMessageSchema, type ServerMessage, type TagDef, type TagValue } from '@vcs/schemas';
 import { createServer, type RunningServer } from './server.js';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -604,6 +604,115 @@ describe('WS /ws — tag.write và timeScale', () => {
       'state lagging',
     );
     expect(lag).toMatchObject({ type: 'sim.state', lagging: true, stepCount: 0 });
+  });
+});
+
+describe('WS /ws — HMI momentary/pulse (P4.8, §11.6)', () => {
+  /** Đọc giá trị hiện tại của một tag bằng snapshot mới (subscribe lại). */
+  async function snapshotValue(c: TestClient, name: string): Promise<TagValue | undefined> {
+    c.send({ type: 'tags.subscribe', names: '*' });
+    const snap = await c.waitForNew((m) => m.type === 'tags.snapshot', 5000, 'snapshot mới');
+    if (snap.type !== 'tags.snapshot') return undefined;
+    const i = snap.defs.findIndex((d) => d.name === name);
+    return i < 0 ? undefined : snap.values[i];
+  }
+
+  /** Delta có thay đổi tag tại index i thành v? */
+  function hasChange(m: ServerMessage, i: number, v: TagValue): boolean {
+    return m.type === 'tags.delta' && m.changes.some(([j, val]) => j === i && val === v);
+  }
+
+  it('B4: momentary true→false trước 1 bước → PLC không thấy sườn lên (RUN_CMD giữ false); nhấn giữ 1 bước → RUN_CMD true', async () => {
+    let nowMs = 0;
+    const { wsUrl } = await startServer({ dir: MOTOR, now: () => nowMs });
+    const c = await helloClient(wsUrl);
+    await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    c.send({ type: 'tags.subscribe', names: '*' });
+    await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot');
+    // Thứ tự defs theo tags.yaml: 0 START_PB, 1 STOP_OK, 2 OVL_OK, 3 PERM,
+    // 4 RUN_FB, 5 RESET_PB, 6 RUN_CMD, 7 FAULT_LAMP.
+    // Bật điều kiện cho phép chạy (NC, true = bình thường). OVL_OK KHÔNG
+    // ghi từ HMI được (plant sở hữu — ghi bị DENIED TAG-E002); plant tự
+    // emit true (NC, chưa trip) từ bước đầu tiên (plant chạy trước PLC).
+    for (const name of ['STOP_OK', 'PERM']) {
+      c.send({ type: 'tag.write', name, value: true });
+      await c.waitForNew((m) => m.type === 'tags.delta', 5000, `delta ${name}`);
+    }
+    // Nhấn + nhả trong cùng khoảng dừng (chưa bước nào chạy).
+    c.send({ type: 'tag.write', name: 'START_PB', value: true, momentary: true });
+    c.send({ type: 'tag.write', name: 'START_PB', value: false, momentary: true });
+    await c.waitForNew((m) => hasChange(m, 0, false), 5000, 'delta START_PB false');
+    // Chạy 5 bước (stepMs 100) — PLC chỉ thấy START_PB = false cả 5 bước.
+    c.send({ type: 'sim.command', cmd: 'run' });
+    await c.waitFor((m) => m.type === 'sim.state' && m.state === 'RUNNING', 5000, 'state RUNNING');
+    nowMs = 500;
+    await c.waitFor(
+      (m) => m.type === 'sim.state' && m.simTimeMs === 500 && m.stepCount === 5,
+      5000,
+      'state 500/5',
+    );
+    expect(c.messages.some((m) => hasChange(m, 6, true))).toBe(false);
+    expect(await snapshotValue(c, 'RUN_CMD')).toBe(false);
+    // Đối chứng: nhấn giữ sang 1 bước → sườn lên thấy được → RUN_CMD true.
+    // Khi RUNNING, write chỉ áp ở beforeExternals của bước kế nên phải
+    // tăng đồng hồ giả TRƯỚC khi đợi delta/state.
+    c.send({ type: 'tag.write', name: 'START_PB', value: true, momentary: true });
+    nowMs = 600;
+    await c.waitFor(
+      (m) => m.type === 'sim.state' && m.simTimeMs === 600 && m.stepCount === 6,
+      5000,
+      'state 600/6',
+    );
+    expect(await snapshotValue(c, 'START_PB')).toBe(true);
+    expect(await snapshotValue(c, 'RUN_CMD')).toBe(true);
+  });
+
+  it('momentary: WS đóng khi đang giữ → server tự nhả (ghi false)', async () => {
+    const { wsUrl } = await startServer();
+    const a = await helloClient(wsUrl);
+    await a.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    a.send({ type: 'tags.subscribe', names: '*' });
+    await a.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot');
+    a.send({ type: 'tag.write', name: 'BTN_START', value: true, momentary: true });
+    await a.waitForNew((m) => hasChange(m, 0, true), 5000, 'delta BTN_START true');
+    a.close();
+    await a.waitForClose(5000);
+    // Đợi server xử lý đóng + nhả (applyInbox khi IDLE là đồng bộ trong
+    // handler close; thêm nhịp tick cho chắc).
+    await new Promise((r) => setTimeout(r, 300));
+    const b = await helloClient(wsUrl);
+    await b.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    expect(await snapshotValue(b, 'BTN_START')).toBe(false);
+  });
+
+  it('pulse: server tự ghi false sau pulseMs', async () => {
+    const { wsUrl } = await startServer();
+    const c = await helloClient(wsUrl);
+    await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    c.send({ type: 'tags.subscribe', names: '*' });
+    await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot');
+    c.send({ type: 'tag.write', name: 'BTN_START', value: true, pulseMs: 500 });
+    // pulseMs phải > nhịp tick 100 ms: delta true cần một tick để xả trước
+    // khi timer nhả, nếu không LWW gộp mất giá trị true (chỉ còn false).
+    await c.waitForNew((m) => hasChange(m, 0, true), 5000, 'delta true');
+    await c.waitForNew((m) => hasChange(m, 0, false), 5000, 'delta false sau pulse');
+  });
+
+  it('B6: nhấn toggle 2 lần đọc cùng một giá trị → chỉ đảo một lần (cùng ghi true, không về false)', async () => {
+    // Toggle ở client (controls.ts) đọc giá trị hiện tại MỘT lần: hai lần
+    // nhấn nhanh trong cùng bước cùng tính ra true → server chỉ thấy hai
+    // write giống nhau, giá trị cuối vẫn true (không đảo qua lại).
+    const { wsUrl } = await startServer();
+    const c = await helloClient(wsUrl);
+    await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    c.send({ type: 'tags.subscribe', names: '*' });
+    await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot');
+    c.send({ type: 'tag.write', name: 'BTN_START', value: true });
+    c.send({ type: 'tag.write', name: 'BTN_START', value: true });
+    await c.waitForNew((m) => hasChange(m, 0, true), 5000, 'delta true');
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await snapshotValue(c, 'BTN_START')).toBe(true);
+    expect(c.messages.some((m) => hasChange(m, 0, false))).toBe(false);
   });
 });
 

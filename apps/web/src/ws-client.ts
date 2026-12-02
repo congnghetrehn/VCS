@@ -153,8 +153,18 @@ export class WsClient {
     return this.send({ type: 'sim.timeScale', value });
   }
 
-  writeTag(name: string, value: TagValue): boolean {
-    return this.send({ type: 'tag.write', name, value });
+  /**
+   * P4.8 (§11.6): ghi tag; `opts.momentary` — server nhả (ghi false) khi
+   * WS đóng; `opts.pulseMs` — server tự ghi false sau pulseMs ms.
+   */
+  writeTag(name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): boolean {
+    return this.send({
+      type: 'tag.write',
+      name,
+      value,
+      ...(opts?.momentary !== undefined ? { momentary: opts.momentary } : {}),
+      ...(opts?.pulseMs !== undefined ? { pulseMs: opts.pulseMs } : {}),
+    });
   }
 
   /** P1.7 — PLC Watch (OQ-206/216). */
