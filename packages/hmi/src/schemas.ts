@@ -1,0 +1,385 @@
+// Schema zod cho màn hình/widget/symbol HMI (M4 §11.1–§11.2, §11.5).
+// Thuần, không I/O. Schema chỉ kiểm cấu trúc; kiểm ngữ nghĩa (trùng id,
+// biểu thức, tag, symbol, ngoài khung) ở validate.ts — mã HMI-* (§15).
+//
+// Quyết định tier B (ghi docs/open-questions.md/OQ-417):
+// - Object `.strict()`: khóa lạ → HMI-E001 (không lặng lẽ bỏ qua).
+// - Widget id: /^[A-Za-z0-9][A-Za-z0-9_-]{1,64}$/ (spec chỉ ghim id màn hình).
+// - `dash`: chuỗi cú pháp SVG stroke-dasharray. `props`: giá trị JSON vô hướng.
+// - `decimals` mặc định 2; `size` màn hình mặc định 1280×720; `size` symbol
+//   mặc định 48×48; `inputs` symbol mặc định [].
+
+import { diag, type Diagnostic } from '@vcs/schemas';
+import { z } from 'zod';
+
+/** Id màn hình/symbol: §11.1. */
+export const SCREEN_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+/** Id widget: spec không ghim — dùng dạng rộng hơn id màn hình (tier B). */
+export const WIDGET_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{1,64}$/;
+/** Tên input/state của symbol: định danh đơn. */
+export const SYMBOL_NAME_RE = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+
+/** Token màu §11.2 (ánh xạ biến CSS theo theme/standard ở runtime P4.8). */
+export const COLOR_TOKENS = [
+  'token:run',
+  'token:stop',
+  'token:fault',
+  'token:warn',
+  'token:ok',
+  'token:info',
+  'token:bg',
+  'token:fg',
+  'token:muted',
+  'token:border',
+  'token:accent',
+] as const;
+export const HEX_COLOR_RE = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/;
+
+/** Màu: token hoặc hex (#rgb/#rrggbb). */
+export const colorSchema = z.union([
+  z.enum(COLOR_TOKENS),
+  z.string().regex(HEX_COLOR_RE, 'màu phải là token (token:run, ...) hoặc hex (#rgb/#rrggbb)'),
+]);
+export type HmiColor = z.infer<typeof colorSchema>;
+
+/** Biểu thức HMI (§11.3): chuỗi không rỗng. */
+export const exprSchema = z.string().min(1, 'biểu thức không được rỗng');
+
+const widgetBaseFields = {
+  id: z.string().regex(WIDGET_ID_RE, 'id widget phải bắt đầu bằng chữ/số, chỉ gồm chữ/số/_/- (≤ 64 ký tự)'),
+  name: z.string().min(1).optional(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number().positive('chiều rộng widget phải > 0'),
+  h: z.number().positive('chiều cao widget phải > 0'),
+  rotation: z.number().optional(),
+  visible: exprSchema.optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  locked: z.boolean().optional(),
+  tooltip: z.string().optional(),
+};
+
+const fillRuleSchema = z
+  .object({ when: exprSchema, fill: colorSchema })
+  .strict();
+const strokeRuleSchema = z
+  .object({ when: exprSchema, stroke: colorSchema })
+  .strict();
+const pointSchema = z.object({ x: z.number(), y: z.number() }).strict();
+
+const rectSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('rect'),
+    fill: colorSchema,
+    stroke: colorSchema,
+    strokeWidth: z.number().min(0),
+    radius: z.number().min(0).optional(),
+    fillRules: z.array(fillRuleSchema).optional(),
+  })
+  .strict();
+
+const ellipseSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('ellipse'),
+    fill: colorSchema,
+    stroke: colorSchema,
+    strokeWidth: z.number().min(0),
+    radius: z.number().min(0).optional(),
+    fillRules: z.array(fillRuleSchema).optional(),
+  })
+  .strict();
+
+const lineSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('line'),
+    points: z.array(pointSchema).min(2, 'đường cần ít nhất 2 điểm'),
+    stroke: colorSchema,
+    strokeWidth: z.number().min(0),
+    dash: z.string().optional(),
+    strokeRules: z.array(strokeRuleSchema).optional(),
+  })
+  .strict();
+
+const polylineSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('polyline'),
+    points: z.array(pointSchema).min(2, 'đường cần ít nhất 2 điểm'),
+    stroke: colorSchema,
+    strokeWidth: z.number().min(0),
+    dash: z.string().optional(),
+    strokeRules: z.array(strokeRuleSchema).optional(),
+  })
+  .strict();
+
+const textSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('text'),
+    text: z.string(),
+    fontSize: z.number().positive(),
+    align: z.enum(['left', 'center', 'right']),
+    fontWeight: z.enum(['normal', 'bold']),
+    fill: colorSchema,
+    textExpr: exprSchema.optional(),
+  })
+  .strict();
+
+const lampSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('lamp'),
+    on: exprSchema,
+    onColor: colorSchema,
+    offColor: colorSchema,
+    blinkWhen: exprSchema.optional(),
+    shape: z.enum(['circle', 'square']),
+    label: z.string().optional(),
+  })
+  .strict();
+
+const buttonModeSchema = z.enum(['momentary', 'toggle', 'set', 'reset', 'pulse', 'navigate']);
+const buttonSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('button'),
+    label: z.string().optional(),
+    mode: buttonModeSchema,
+    tag: z.string().min(1).optional(),
+    value: z.union([z.boolean(), z.number(), z.string()]).optional(),
+    pulseMs: z.number().int().positive().optional(),
+    target: z.string().regex(SCREEN_ID_RE).optional(),
+    confirm: z.boolean().optional(),
+    enabled: exprSchema.optional(),
+    activeWhen: exprSchema.optional(),
+  })
+  .strict();
+
+const numericSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('numeric'),
+    value: exprSchema,
+    decimals: z.number().int().min(0).default(2),
+    unit: z.string().optional(),
+    mode: z.enum(['display', 'input']),
+    tag: z.string().min(1).optional(),
+    min: z.number().optional(),
+    max: z.number().optional(),
+    fontSize: z.number().positive(),
+    align: z.enum(['left', 'center', 'right']),
+  })
+  .strict();
+
+const barSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('bar'),
+    value: exprSchema,
+    min: z.number(),
+    max: z.number(),
+    orientation: z.enum(['horizontal', 'vertical']),
+    unit: z.string().optional(),
+    showValue: z.boolean(),
+    thresholds: z.array(z.object({ at: z.number(), color: colorSchema }).strict()).optional(),
+  })
+  .strict()
+  .refine((b) => b.max > b.min, { message: 'bar: max phải lớn hơn min' });
+
+const onClickSchema = z.union([
+  z.object({ navigate: z.string().regex(SCREEN_ID_RE) }).strict(),
+  z
+    .object({ write: z.object({ tag: z.string().min(1), value: z.union([z.boolean(), z.number(), z.string()]) }).strict() })
+    .strict(),
+]);
+
+const symbolWidgetSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('symbol'),
+    symbol: z.string().min(1),
+    inputs: z.record(z.string(), exprSchema).default({}),
+    equipment: z.string().min(1).optional(),
+    props: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).optional(),
+    label: z.string().optional(),
+    onClick: onClickSchema.optional(),
+  })
+  .strict();
+
+/** Widget nhóm: children là widget, tọa độ tương đối (§11.2). */
+const groupSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('group'),
+    children: z.array(z.lazy((): z.ZodType<HmiWidget> => HmiWidgetSchema)),
+  })
+  .strict();
+
+/** Widget HMI (P0, §11.2): phân biệt theo `type`. */
+export const HmiWidgetSchema = z.discriminatedUnion('type', [
+  rectSchema,
+  ellipseSchema,
+  lineSchema,
+  polylineSchema,
+  textSchema,
+  lampSchema,
+  buttonSchema,
+  numericSchema,
+  barSchema,
+  symbolWidgetSchema,
+  groupSchema,
+]);
+export type HmiWidget = z.infer<typeof HmiWidgetSchema>;
+
+/** Màn hình HMI (§11.1–§11.2): thứ tự mảng widgets = thứ tự z. */
+export const HmiScreenSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    id: z.string().regex(SCREEN_ID_RE, 'id màn hình phải bắt đầu bằng chữ/số thường, chỉ gồm chữ thường/số/_/- (≤ 64 ký tự)'),
+    title: z.string().min(1),
+    size: z
+      .object({ w: z.number().positive(), h: z.number().positive() })
+      .strict()
+      .default({ w: 1280, h: 720 }),
+    background: colorSchema.optional(),
+    grid: z.object({ size: z.number().positive(), snap: z.boolean() }).strict().optional(),
+    widgets: z.array(HmiWidgetSchema),
+  })
+  .strict();
+export type HmiScreen = z.infer<typeof HmiScreenSchema>;
+
+/** Input của symbol (§11.5): `default` phải đúng `type`. */
+export const HmiSymbolInputSchema = z
+  .object({
+    name: z.string().regex(SYMBOL_NAME_RE),
+    type: z.enum(['bool', 'number', 'string']),
+    default: z.union([z.boolean(), z.number(), z.string()]),
+  })
+  .strict()
+  .refine(
+    (input) =>
+      (input.type === 'bool' && typeof input.default === 'boolean') ||
+      (input.type === 'number' && typeof input.default === 'number') ||
+      (input.type === 'string' && typeof input.default === 'string'),
+    { message: 'default của input phải đúng kiểu đã khai báo' },
+  );
+
+/** Một trạng thái của symbol: `when` là biểu thức trên input (§11.5). */
+export const HmiSymbolStateSchema = z
+  .object({ name: z.string().regex(SYMBOL_NAME_RE), when: exprSchema })
+  .strict();
+
+/** Symbol (§11.5): `states` ưu tiên trên→dưới, ít nhất 1 trạng thái. */
+export const HmiSymbolSchema = z
+  .object({
+    id: z.string().regex(SCREEN_ID_RE),
+    title: z.string().min(1),
+    category: z.string().min(1),
+    size: z
+      .object({ w: z.number().positive(), h: z.number().positive() })
+      .strict()
+      .default({ w: 48, h: 48 }),
+    inputs: z.array(HmiSymbolInputSchema).default([]),
+    states: z.array(HmiSymbolStateSchema).min(1, 'symbol cần ít nhất 1 trạng thái'),
+    svg: z.string().min(1),
+  })
+  .strict()
+  .superRefine((symbol, ctx) => {
+    const inputNames = new Set<string>();
+    for (const input of symbol.inputs) {
+      if (inputNames.has(input.name)) {
+        ctx.addIssue({ code: 'custom', message: `trùng tên input '${input.name}'`, path: ['inputs'] });
+      }
+      inputNames.add(input.name);
+    }
+    const stateNames = new Set<string>();
+    for (const state of symbol.states) {
+      if (stateNames.has(state.name)) {
+        ctx.addIssue({ code: 'custom', message: `trùng tên trạng thái '${state.name}'`, path: ['states'] });
+      }
+      stateNames.add(state.name);
+    }
+  });
+export type HmiSymbol = z.infer<typeof HmiSymbolSchema>;
+export type HmiSymbolInput = z.infer<typeof HmiSymbolInputSchema>;
+export type HmiSymbolState = z.infer<typeof HmiSymbolStateSchema>;
+
+/** `hmi/hmi.yaml` (§11.1): `standard` mặc định `default` (plan B10). */
+export const HmiConfigSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    startScreen: z.string().regex(SCREEN_ID_RE),
+    theme: z.enum(['auto', 'light', 'dark']).default('auto'),
+    standard: z.enum(['default', 'isa101']).default('default'),
+  })
+  .strict();
+export type HmiConfig = z.infer<typeof HmiConfigSchema>;
+
+/** Làm phẳng issue lồng của zod v4 (invalid_union chứa `errors` lồng nhau). */
+function flattenZodIssues(issue: unknown, out: { path: (string | number)[]; message: string }[]): void {
+  if (typeof issue !== 'object' || issue === null) return;
+  const record = issue as { path?: unknown; message?: unknown; errors?: unknown };
+  if (Array.isArray(record.errors)) {
+    for (const group of record.errors) {
+      if (Array.isArray(group)) for (const sub of group) flattenZodIssues(sub, out);
+    }
+    return;
+  }
+  const path = Array.isArray(record.path) ? (record.path as (string | number)[]) : [];
+  out.push({ path, message: typeof record.message === 'string' ? record.message : 'giá trị không hợp lệ' });
+}
+
+function formatPath(path: readonly (string | number)[]): string {
+  let out = '';
+  for (const part of path) {
+    if (typeof part === 'number') out += `[${String(part)}]`;
+    else out += out === '' ? part : `.${part}`;
+  }
+  return out;
+}
+
+/**
+ * Chuyển lỗi zod thành diagnostics HMI-E001 (một diagnostic/lỗi, kèm
+ * đường dẫn JSON trong message để designer nhảy tới đúng chỗ).
+ */
+export function zodIssuesToDiagnostics(error: z.ZodError, what: string): Diagnostic[] {
+  const flat: { path: (string | number)[]; message: string }[] = [];
+  for (const issue of error.issues) flattenZodIssues(issue, flat);
+  return flat.map((issue) => {
+    const where = formatPath(issue.path);
+    return diag(
+      'HMI-E001',
+      'error',
+      where === '' ? `${what}: ${issue.message}` : `${what}: ${where}: ${issue.message}`,
+      undefined,
+      'Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2.',
+    );
+  });
+}
+
+/** Parse JSON màn hình đã parse sẵn (unknown) thành HmiScreen. */
+export type ParseScreenResult = { ok: true; screen: HmiScreen } | { ok: false; diagnostics: Diagnostic[] };
+export function parseHmiScreen(value: unknown): ParseScreenResult {
+  const parsed = HmiScreenSchema.safeParse(value);
+  if (parsed.success) return { ok: true, screen: parsed.data };
+  return { ok: false, diagnostics: zodIssuesToDiagnostics(parsed.error, 'màn hình') };
+}
+
+/** Parse symbol đã parse sẵn (unknown) thành HmiSymbol. */
+export type ParseSymbolResult = { ok: true; symbol: HmiSymbol } | { ok: false; diagnostics: Diagnostic[] };
+export function parseHmiSymbol(value: unknown): ParseSymbolResult {
+  const parsed = HmiSymbolSchema.safeParse(value);
+  if (parsed.success) return { ok: true, symbol: parsed.data };
+  return { ok: false, diagnostics: zodIssuesToDiagnostics(parsed.error, 'symbol') };
+}
+
+/** Parse `hmi.yaml` đã parse sẵn (unknown) thành HmiConfig. */
+export type ParseConfigResult = { ok: true; config: HmiConfig } | { ok: false; diagnostics: Diagnostic[] };
+export function parseHmiConfig(value: unknown): ParseConfigResult {
+  const parsed = HmiConfigSchema.safeParse(value);
+  if (parsed.success) return { ok: true, config: parsed.data };
+  return { ok: false, diagnostics: zodIssuesToDiagnostics(parsed.error, 'hmi.yaml') };
+}
