@@ -81,8 +81,12 @@ export function createProgram(): Command {
     .option('--port <n>', 'cổng lắng nghe (mặc định 4170, env VCS_PORT)')
     .option('--host <h>', 'host bind (mặc định 127.0.0.1, env VCS_HOST)')
     .option('--open', 'mở trình duyệt sau khi khởi động')
+    .option('--no-comms', 'chạy server không khởi động comms (gateway Modbus/OPC UA)')
     .action(
-      async (dir: string | undefined, opts: { port?: string; host?: string; open?: boolean }) => {
+      async (
+        dir: string | undefined,
+        opts: { port?: string; host?: string; open?: boolean; noComms?: boolean },
+      ) => {
         process.exitCode = await serveCommand(dir, opts);
       },
     );

@@ -12,12 +12,14 @@ import {
   clientMessageSchema,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type CommsLogEntry,
   type Diagnostic,
   type ServerMessage,
   type SimState,
   type TagValue,
   type TestProgressMessage,
 } from '@vcs/schemas';
+import type { GatewayManager } from '@vcs/comms';
 import type { SimulationService, TagsSnapshot } from './sim-service.js';
 
 /** readyState của ws.WebSocket khi mở (tránh import runtime gói `ws`). */
@@ -53,6 +55,9 @@ export class WsHub {
   readonly #connections = new Set<Connection>();
   #interval: ReturnType<typeof setInterval> | undefined;
   #lastBroadcastState: string | undefined;
+  /** P4.6: GatewayManager cho comms.status/comms.log (undefined khi --no-comms). */
+  #comms: GatewayManager | undefined;
+  #lastCommsStatusWallMs = 0;
 
   constructor(fastify: FastifyInstance, service: SimulationService, opts: WsHubOptions) {
     this.#fastify = fastify;
@@ -64,6 +69,24 @@ export class WsHub {
 
   get connectionCount(): number {
     return this.#connections.size;
+  }
+
+  /** P4.6: nối GatewayManager — status phát ngay khi đổi + tối đa 1 lần/s ở tick. */
+  attachComms(manager: GatewayManager): void {
+    this.#comms = manager;
+  }
+
+  /** Gửi comms.status hiện tại tới mọi kết nối đã hello. */
+  broadcastCommsStatusNow(): void {
+    if (this.#comms === undefined) return;
+    this.#lastCommsStatusWallMs = Date.now();
+    this.#broadcast({ type: 'comms.status', ...this.#comms.statusSnapshot() });
+  }
+
+  /** Gửi mục log comms mới tới mọi kết nối đã hello. */
+  broadcastCommsLog(entries: CommsLogEntry[]): void {
+    if (this.#comms === undefined || entries.length === 0) return;
+    this.#broadcast({ type: 'comms.log', entries });
   }
 
   registerRoutes(): void {
@@ -162,6 +185,11 @@ export class WsHub {
           });
         }
       }
+    }
+    // P4.6: comms.status tối đa 1 lần/s ở tick (đổi trạng thái phát ngay
+    // qua broadcastCommsStatusNow từ GatewayManager.onStatusChange).
+    if (this.#comms !== undefined && Date.now() - this.#lastCommsStatusWallMs >= 1000) {
+      this.broadcastCommsStatusNow();
     }
   }
 
@@ -332,6 +360,10 @@ export class WsHub {
       project,
       sim: this.#service.simState(),
     });
+    // P4.6: trạng thái comms hiện tại gửi ngay sau welcome.
+    if (this.#comms !== undefined) {
+      this.#send(conn, { type: 'comms.status', ...this.#comms.statusSnapshot() });
+    }
     // OQ-053: diagnostics của project (nếu có) gửi ngay sau welcome.
     const items = this.#service.projectDiagnostics;
     if (items.length > 0) {

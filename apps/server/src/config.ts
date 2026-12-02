@@ -14,6 +14,9 @@ export interface ServerConfig {
   maxPayloadBytes: number;
   /** Origin cho phép thêm ngoài localhost (khớp chính xác). */
   allowedOrigins: string[];
+  /** Token quản trị cho POST /api/comms/* (§10.1, env VCS_ADMIN_TOKEN).
+   * Không đặt → không yêu cầu token (mạng nội bộ tin cậy). */
+  adminToken?: string;
 }
 
 export interface ServerConfigInput {
@@ -24,6 +27,7 @@ export interface ServerConfigInput {
   maxConnections?: number | undefined;
   maxPayloadBytes?: number | undefined;
   allowedOrigins?: string[] | undefined;
+  adminToken?: string | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -84,6 +88,8 @@ export function resolveServerConfig(
       .map((s) => s.trim())
       .filter((s) => s !== '');
   }
+  const envAdminToken = env['VCS_ADMIN_TOKEN'];
+  if (envAdminToken !== undefined && envAdminToken !== '') out.adminToken = envAdminToken;
   const o: ServerConfigInput = input ?? {};
   if (o.port !== undefined) {
     if (!Number.isInteger(o.port) || o.port < 0 || o.port > 65535) {
@@ -114,6 +120,7 @@ export function resolveServerConfig(
     out.maxPayloadBytes = o.maxPayloadBytes;
   }
   if (o.allowedOrigins !== undefined) out.allowedOrigins = [...o.allowedOrigins];
+  if (o.adminToken !== undefined) out.adminToken = o.adminToken;
   return out;
 }
 

@@ -110,6 +110,11 @@ export class SimulationService {
   readonly #broker: TagBroker;
   /** M4 §9 (B3): true khi có controller ngoài — timeScale khóa 1, sim.state.locked. */
   readonly #locked: boolean;
+
+  /** TagBroker của mô phỏng — GatewayManager (P4.6) dùng để đọc/ghi tag. */
+  get broker(): TagBroker {
+    return this.#broker;
+  }
   readonly #pacer: Pacer;
   readonly #now: () => number;
   readonly #sliceBudgetMs: number;
