@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { join as posixJoin } from 'node:path/posix';
 import { z } from 'zod';
 import { parse as parseYaml } from 'yaml';
-import { DataType } from 'node-opcua';
+import type { DataType } from 'node-opcua';
 import type { SimulationExtension } from '@vcs/kernel';
 import type { DataType as TagDataType } from '@vcs/schemas';
 import { toPosixPath } from '../posix-path.js';

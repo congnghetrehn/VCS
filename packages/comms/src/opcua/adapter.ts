@@ -18,7 +18,6 @@ import { z } from 'zod';
 import {
   AccessLevelFlag,
   AttributeIds,
-  DataType,
   MessageSecurityMode,
   OPCUACertificateManager,
   OPCUAClient,
@@ -29,21 +28,17 @@ import {
   type ClientMonitoredItemGroup,
   type ClientSession,
   type ClientSubscription,
+  type DataType,
   type DataValue,
   type OPCUAClientOptions,
   type StatusCode,
   type Variant,
 } from 'node-opcua';
 import type { TagValue, DataType as TagDataType } from '@vcs/schemas';
-import type { ControllerDiagnostics, Quality } from '@vcs/kernel';
+import type { ControllerDiagnostics } from '@vcs/kernel';
 import { ExternalAdapterBase, type ExternalAdapterOptions } from '../external/adapter.js';
 import { coerceWriteValue, opcuaDataType } from './mapping.js';
-import {
-  isLosslessOpcuaConversion,
-  opcuaDataTypeFromAttributeValue,
-  opcuaDataTypeFromName,
-  tagValueToVariant,
-} from './compat.js';
+import { isLosslessOpcuaConversion, opcuaDataTypeFromAttributeValue, tagValueToVariant } from './compat.js';
 
 /** Cấu hình adapter trong `ControllerDef.config` (endpoint lấy từ `def.endpoint`). */
 export const opcuaAdapterConfigSchema = z.object({
@@ -216,8 +211,8 @@ export class OpcuaAdapter extends ExternalAdapterBase {
       ...(opts.setIntervalFn !== undefined ? { setIntervalFn: opts.setIntervalFn } : {}),
       ...(opts.clearIntervalFn !== undefined ? { clearIntervalFn: opts.clearIntervalFn } : {}),
     });
-    const parsed = parseOpcuaEndpoint(opts.endpoint);
-    void parsed; // endpoint đầy đủ dùng cho client.connect; parse chỉ để validate
+    // endpoint đầy đủ dùng cho client.connect; parse chỉ để validate.
+    parseOpcuaEndpoint(opts.endpoint);
     this.#endpoint = opts.endpoint;
     this.#securityMode = MODE_MAP[opts.securityMode ?? 'None'] as MessageSecurityMode;
     this.#securityPolicy = POLICY_MAP[opts.securityPolicy ?? 'Basic256Sha256'] as SecurityPolicy;
@@ -302,7 +297,9 @@ export class OpcuaAdapter extends ExternalAdapterBase {
         client.connect(this.#endpoint),
         new Promise<never>((_resolve, reject) => {
           timer = setTimeout(
-            () => reject(new Error(`hết thời gian nối ${String(this.#connectTimeoutMs)} ms tới '${this.#endpoint}'`)),
+            () => {
+              reject(new Error(`hết thời gian nối ${String(this.#connectTimeoutMs)} ms tới '${this.#endpoint}'`));
+            },
             this.#connectTimeoutMs,
           );
         }),
@@ -410,8 +407,9 @@ export class OpcuaAdapter extends ExternalAdapterBase {
     this.#rttMaxMs = Math.max(this.#rttMaxMs, rtt);
     const confirmed: { name: string; value: TagValue }[] = [];
     for (let i = 0; i < toWrite.length; i += 1) {
-      const w = toWrite[i] as { tag: string; nodeId: string; value: TagValue };
-      const rc = results[i] as StatusCode | undefined;
+      const w = toWrite[i];
+      if (w === undefined) continue; // phòng thủ: thiếu phần tử → giữ dirty để thử lại
+      const rc = results[i];
       if (rc === undefined) continue; // phòng thủ: thiếu kết quả → giữ dirty để thử lại
       if (rc.isGood()) {
         confirmed.push({ name: w.tag, value: w.value });

@@ -45,8 +45,45 @@ export function opcuaDataTypeName(dataType: DataType): string {
   return `DataType(${String(dataType)})`;
 }
 
-/** Các giá trị số của enum DataType (để kiểm tra tính hợp lệ). */
-const KNOWN_DATA_TYPES = new Set(Object.values(DataType).filter((v): v is number => typeof v === 'number'));
+/**
+ * Số → DataType, viết tường minh đủ 26 giá trị của enum (dùng để dịch
+ * attribute DataType vốn trả về NodeId "ns=0;i=N"). Tham chiếu trực tiếp
+ * thành viên enum — không assertion số→enum, không so enum↔number.
+ */
+const DATA_TYPE_BY_NUMBER: Readonly<Record<number, DataType | undefined>> = {
+  0: DataType.Null,
+  1: DataType.Boolean,
+  2: DataType.SByte,
+  3: DataType.Byte,
+  4: DataType.Int16,
+  5: DataType.UInt16,
+  6: DataType.Int32,
+  7: DataType.UInt32,
+  8: DataType.Int64,
+  9: DataType.UInt64,
+  10: DataType.Float,
+  11: DataType.Double,
+  12: DataType.String,
+  13: DataType.DateTime,
+  14: DataType.Guid,
+  15: DataType.ByteString,
+  16: DataType.XmlElement,
+  17: DataType.NodeId,
+  18: DataType.ExpandedNodeId,
+  19: DataType.StatusCode,
+  20: DataType.QualifiedName,
+  21: DataType.LocalizedText,
+  22: DataType.ExtensionObject,
+  23: DataType.DataValue,
+  24: DataType.Variant,
+  25: DataType.DiagnosticInfo,
+};
+
+/** Số nguyên → DataType khi số đó là một giá trị enum hợp lệ. */
+function dataTypeFromNumber(n: number): DataType | undefined {
+  if (!Number.isInteger(n)) return undefined;
+  return DATA_TYPE_BY_NUMBER[n];
+}
 
 /**
  * Attribute `DataType` của một node trả về NodeId của kiểu (vd chuỗi
@@ -54,19 +91,18 @@ const KNOWN_DATA_TYPES = new Set(Object.values(DataType).filter((v): v is number
  * enum DataType. Trả undefined khi không dịch được (kiểu lạ/không phải NodeId).
  */
 export function opcuaDataTypeFromAttributeValue(value: unknown): DataType | undefined {
-  if (typeof value === 'number' && Number.isInteger(value) && KNOWN_DATA_TYPES.has(value)) {
-    return value as DataType;
+  if (typeof value === 'number') {
+    return dataTypeFromNumber(value);
   }
   if (typeof value === 'string') {
     const m = /^ns=\d+;i=(\d+)$/.exec(value);
     if (m === null) return undefined;
-    const n = Number(m[1]);
-    return KNOWN_DATA_TYPES.has(n) ? (n as DataType) : undefined;
+    return dataTypeFromNumber(Number(m[1]));
   }
   if (typeof value === 'object' && value !== null) {
     const v = (value as { value?: unknown }).value;
-    if (typeof v === 'number' && Number.isInteger(v) && KNOWN_DATA_TYPES.has(v)) {
-      return v as DataType;
+    if (typeof v === 'number') {
+      return dataTypeFromNumber(v);
     }
   }
   return undefined;
