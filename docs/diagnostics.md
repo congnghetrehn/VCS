@@ -30,6 +30,14 @@
 | `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
 | `COM-W021` | warning | Reset/khôi phục không đặt lại PLC ngoài | Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413. |
 | `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
+| `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
+| `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |
+| `HMI-E003` | error | Symbol không tồn tại | Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án. |
+| `HMI-E004` | error | Biểu thức lỗi (cú pháp/role/equipment) | Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since); $EQ.role phải gán trong equipment. |
+| `HMI-E005` | error | Symbol vi phạm sanitizer | Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8. |
+| `HMI-E006` | error | Trùng widget id | Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng. |
+| `HMI-W001` | warning | Widget ngoài khung màn hình | Kéo widget vào trong khung (x ≥ 0, y ≥ 0, x+w ≤ chiều rộng, y+h ≤ chiều cao màn hình). |
+| `HMI-W002` | warning | Điều khiển gắn với tag không writable | Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6). |
 | `IO-E001` | error | Trùng tag (không phân biệt hoa/thường) | Đổi tên một trong các tag trùng. |
 | `IO-E002` | error | Tag trống hoặc quá dài | Đặt tên tag khác rỗng, ≤ 128 ký tự, bắt đầu bằng chữ hoặc _. |
 | `IO-E003` | error | Thiếu signalType và không suy ra được từ địa chỉ | Ghi signalType (DI/DO/AI/AO) hoặc dùng địa chỉ I/Q để suy kind. |

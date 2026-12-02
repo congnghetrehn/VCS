@@ -699,6 +699,51 @@ export const CE_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã HMI (M4 §15, P4.7). P4.7 đăng ký đủ 8 mã dùng ở schema/
+ * validate/compile/sanitizer của `@vcs/hmi` (§11.2, §11.5, §11.8). */
+export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'HMI-E001': {
+    severity: 'error',
+    title: 'JSON màn hình/symbol không hợp lệ',
+    hint: 'Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối).',
+  },
+  'HMI-E002': {
+    severity: 'error',
+    title: 'Tag không tồn tại',
+    hint: 'Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường).',
+  },
+  'HMI-E003': {
+    severity: 'error',
+    title: 'Symbol không tồn tại',
+    hint: 'Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án.',
+  },
+  'HMI-E004': {
+    severity: 'error',
+    title: 'Biểu thức lỗi (cú pháp/role/equipment)',
+    hint: 'Sửa biểu thức theo docs/specs/M4-comms-and-hmi-spec.md/§11.3 (tập con: không @EQ.obs, không prev/rose/fell/changed/since); $EQ.role phải gán trong equipment.',
+  },
+  'HMI-E005': {
+    severity: 'error',
+    title: 'Symbol vi phạm sanitizer',
+    hint: 'Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8.',
+  },
+  'HMI-E006': {
+    severity: 'error',
+    title: 'Trùng widget id',
+    hint: 'Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng.',
+  },
+  'HMI-W001': {
+    severity: 'warning',
+    title: 'Widget ngoài khung màn hình',
+    hint: 'Kéo widget vào trong khung (x ≥ 0, y ≥ 0, x+w ≤ chiều rộng, y+h ≤ chiều cao màn hình).',
+  },
+  'HMI-W002': {
+    severity: 'warning',
+    title: 'Điều khiển gắn với tag không writable',
+    hint: 'Tag đích do controller/plant sở hữu nên nút/ô nhập bị vô hiệu; ghi từ HMI chỉ được vào tag free (xem docs/specs/M4-comms-and-hmi-spec.md/§11.6).',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

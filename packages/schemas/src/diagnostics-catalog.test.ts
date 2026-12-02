@@ -1,6 +1,6 @@
 // Test DiagnosticCatalog (M0 §4.1).
 import { describe, expect, it } from 'vitest';
-import { COM_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
+import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
 
 describe('PRJ_CATALOG', () => {
   it('chứa đủ mã M0 §4.5', () => {
@@ -175,6 +175,34 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
       expect(info?.severity).toBe('warning');
       expect(info?.title.length).toBeGreaterThan(0);
       expect(info?.hint?.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('HMI_CATALOG (M4 §15, P4.7)', () => {
+  it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002)', () => {
+    expect(HMI_CATALOG.codes()).toEqual([
+      'HMI-E001',
+      'HMI-E002',
+      'HMI-E003',
+      'HMI-E004',
+      'HMI-E005',
+      'HMI-E006',
+      'HMI-W001',
+      'HMI-W002',
+    ]);
+  });
+
+  it('mức độ theo spec §15: E* error, W* warning; mỗi mã có title + hint', () => {
+    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
+    }
+    for (const code of ['HMI-W001', 'HMI-W002']) {
+      expect(HMI_CATALOG.get(code)?.severity, code).toBe('warning');
+    }
+    for (const [code, info] of HMI_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
     }
   });
 });
