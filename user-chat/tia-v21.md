@@ -1,0 +1,25 @@
+# Trao đổi: TIA Portal V21 vs V19 cho VCS
+
+## 2026-12-02 10:53 +07 — anh Tiến
+thảo luận: giờ mình đang test chủ yếu với TIA v19 . Nhưng sắp tới cty anh có thể dùng cả v21 song song (với các dự án mới) thế thì dự án VCS có dùng được luôn ko? Có phải làm lại các test nào trên thiết bị thật và có thể ảnh hưởng đến hệ thống hiện tại (do thay đổi kết quả phép đo address, mở ra thêm khả năng về API, openness,...)? Em nghiên cứu thêm về TIA v21 vs v19 để có đánh giá chuẩn nhé
+
+## 2026-12-02 10:53 +07 — em Charmy
+Em đang nghiên cứu TIA V21 so với V19 và rà lại những chỗ trong VCS đang dựa vào V19 để xem dùng song song có được không ạ. (Đã giao audit local repo + deep research web; audit local xong 10:55, deep research vẫn đang chạy.)
+
+## 2026-12-02 10:57 +07 — anh Tiến
+nếu định hướng nâng cấp lên v21 là chủ đạo thì các test sau này nên dùng ngay TIA v19 hay v21?
+
+## 2026-12-02 10:57 +07 — em Charmy
+Dạ, nếu V21 là hướng chủ đạo thì em Charmy khuyên dùng V21 ngay cho mọi test mới ạ, V19 chỉ giữ làm baseline hồi quy cho dự án cũ thôi ạ.
+
+Vì M5 chưa có một dòng code nào nên giờ chuyển sang V21 không tốn công làm lại ạ, mà làm thẳng Bridge Agent theo PLCSIM V8 và Exporter theo Openness V21 thì sau này khỏi port lại ạ. Các phép đo mới (T-002 trên PLCSIM V8, T-003 xuất SimaticML V21, probe layout FB_Probe OQ-400 trên V21, E01–E14 khi tới P5.9) đều phải đo trên V21 mới đại diện cho dự án mới ạ, đo trên V19 rồi suy ra V21 là không chắc ạ. Với lại trial PLCSIM V6.0 của anh hết hạn khoảng 22/12/2026 nên rig V19 cũng không ở lại lâu được đâu ạ.
+
+V19 vẫn giữ, nhưng chỉ để kiểm spot-check thôi ạ: file SimaticML/tag export từ dự án V19 cũ vẫn import được, golden timeline cũ vẫn xanh, và tuyệt đối đừng mở dự án V19 của khách bằng V21 chỉ để test ạ, sợ nó migrate file rồi không quay lại được ạ, chỗ này em Charmy đang chờ kết quả tra cứu chính thức để đối chiếu ạ.
+
+Còn một điều kiện tiên quyết ạ: trước khi chốt, anh kiểm giúp em là công ty đã có license TIA V21 + PLCSIM Advanced V8 chưa ạ, vì nếu chưa có license thì test V21 chưa chạy được, lúc đó cứ chạy tiếp V19 cho M4, song song chuẩn bị rig V21 ạ.
+
+## 2026-12-02 10:57 +07 — em Mi (kết quả nghiên cứu V21 vs V19)
+Kết luận: VCS KHÔNG dùng được luôn với V21. TIA V19+V21 cài song song được, project V19 lên V21 một chiều (không quay lại, chỉ mở bản copy). Openness V19 phải build lại riêng cho V21 (Siemens.Engineering.dll monolithic không còn, V21 tách 16 assembly, token mới, một số API reworked). PLCSIM Advanced V6.0 không mô phỏng được V21/FW V4.1, cần lên V8.0 — và V6+V8 KHÔNG cài song song được trên cùng 1 PC (cài V8 sẽ thay V6; muốn giữ V6 nguyên vẹn cần máy/VM thứ 2, hoặc lên V8 rồi test lại dự án V19 trên V8). SimaticML: parser tolerant thì có thể qua, parser strict/XSD-pin hoặc round-trip verbatim sẽ rớt ở version header và BlockTypeSupervisions v3→v4. DB layout rules theo tài liệu Siemens không đổi, nhưng offset optimized không được đảm bảo giống nhau nên phải đo lại. S7comm/OPC UA protocol dùng được như cũ, cần test lại chứng chỉ OPC UA GDS Push và G2. Chi tiết đầy đủ + checklist 16 test trong trang TIA V21 vs V19 cho VCS (artifact tia-v21-vs-v19-cho-vcs). Lưu ý V21.1 đã công bố 19/11/2026, là nối tiếp dòng V21 chứ không phải major mới.
+
+## 2026-12-02 11:02 +07 — em Charmy
+Trang đánh giá "TIA V21 vs V19 cho VCS" đã xong (artifact tia-v21-vs-v19-cho-vcs, audit đạt, không lỗi console). Nội dung: kết luận ngắn, bảng verdict 7 lĩnh vực, 2 việc bắt buộc + bẫy PLCSIM V6/V8 không song song, bảng đối chiếu V19↔V21, chi tiết §1–§6 kèm nguồn Siemens, ánh xạ vào VCS (Exporter T-003, Bridge Agent M5, T-002, OQ-400, comms M4, licence), checklist 16 test có lọc theo lĩnh vực, phần giữ nguyên, 9 câu hỏi chưa kiểm chứng, mục Nguồn.
