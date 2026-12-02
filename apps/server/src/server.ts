@@ -76,6 +76,20 @@ export interface RunningServer {
   stop(): Promise<void>;
 }
 
+/**
+ * File tĩnh nào không được HTTP cache giữ (P0.9, OQ-223): sw.js + manifest.
+ * `path` là đường dẫn file tuyệt đối trên đĩa do @fastify/static truyền vào
+ * setHeaders (metadata.path của @fastify/send — xem send.js normalizePath:
+ * `path = normalize(join(root, path))`, dùng dấu phân cách của OS).
+ * Trên Windows đường dẫn dùng `\` nên so sánh literal `/sw.js` trượt —
+ * lỗi Windows-only (OQ-418 điểm 11); chuẩn hóa về `/` trước khi so sánh
+ * (cùng idiom P4.8 ở tests/hmi-json.test.ts:26).
+ */
+export function isNoCacheStaticPath(path: string): boolean {
+  const posixPath = path.split('\\').join('/');
+  return posixPath.endsWith('/sw.js') || posixPath.endsWith('/manifest.webmanifest');
+}
+
 export async function createServer(
   dir: string,
   opts?: CreateServerOptions,
@@ -208,7 +222,7 @@ export async function createServer(
       // bản SW mới đăng ký chậm/mất, cập nhật PWA không tới được user.
       // @fastify/static setHeaders nhận FastifyReply (không phải raw res).
       setHeaders: (reply, path) => {
-        if (path.endsWith('/sw.js') || path.endsWith('/manifest.webmanifest')) {
+        if (isNoCacheStaticPath(path)) {
           reply.header('Cache-Control', 'no-cache');
         }
       },
