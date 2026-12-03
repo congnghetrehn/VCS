@@ -9,6 +9,8 @@
 
 import { COM_CATALOG, diag, type Diagnostic, type TagValue } from '@vcs/schemas';
 import type {
+  AdapterCapabilities,
+  AdapterTimeScale,
   ControllerAdapter,
   ControllerConfig,
   ControllerDiagnostics,
@@ -55,6 +57,17 @@ export interface ExternalAdapterOptions {
   /** Timer wall — mặc định setInterval/clearInterval toàn cục; test tiêm scheduler tay. */
   setIntervalFn?: (cb: () => void, ms: number) => unknown;
   clearIntervalFn?: (id: unknown) => void;
+  /**
+   * C5 (M5 §2 hàng 5): dải timeScale adapter cho phép. Vắng = khóa 1×
+   * (`{ min: 1, max: 1, locked: true }`, luật M4 §9). `locked: true`
+   * yêu cầu `min === max` (khai báo mâu thuẫn → RangeError).
+   */
+  timeScale?: AdapterTimeScale;
+  /**
+   * C4 (M5 §2 hàng 4, §6.8): khả năng adapter. Vắng =
+   * `{ snapshot: false, deterministic: false }` (hành vi M4).
+   */
+  capabilities?: AdapterCapabilities;
 }
 
 /** Snapshot của adapter ngoài (M4 §9): chỉ `lastSent` — trạng thái PLC
@@ -64,9 +77,42 @@ export interface ExternalAdapterSnapshot {
   lastSent: Record<string, TagValue>;
 }
 
+/**
+ * C5 (M5 §2 hàng 5): kiểm tra dải timeScale khai báo. Vắng → khóa 1×
+ * (luật M4 §9). `min` phải hữu hạn > 0, `max` hữu hạn ≥ `min`,
+ * `locked: true` yêu cầu `min === max` (khai báo mâu thuẫn → RangeError).
+ */
+export function validateTimeScale(ts: AdapterTimeScale | undefined): AdapterTimeScale {
+  if (ts === undefined) return { min: 1, max: 1, locked: true };
+  if (!Number.isFinite(ts.min) || ts.min <= 0) {
+    throw new RangeError(`timeScale.min phải là số hữu hạn > 0, nhận ${String(ts.min)}`);
+  }
+  if (!Number.isFinite(ts.max) || ts.max < ts.min) {
+    throw new RangeError(
+      `timeScale.max phải là số hữu hạn ≥ min (${ts.min}), nhận ${String(ts.max)}`,
+    );
+  }
+  if (ts.locked && ts.min !== ts.max) {
+    throw new RangeError(
+      `timeScale.locked yêu cầu min === max, nhận min=${ts.min}, max=${ts.max}`,
+    );
+  }
+  return { min: ts.min, max: ts.max, locked: ts.locked };
+}
+
 export abstract class ExternalAdapterBase implements ControllerAdapter {
   readonly kind = 'external' as const;
   readonly asyncStep = false;
+  /**
+   * C5 (M5 §2 hàng 5): dải timeScale khai báo — mặc định khóa 1×
+   * (luật M4 §9: mọi adapter ngoài đều khóa 1× cho tới khi khai báo khác).
+   */
+  readonly timeScale: AdapterTimeScale;
+  /**
+   * C4 (M5 §2 hàng 4): khả năng adapter — mặc định không snapshot/không
+   * tất định (hành vi M4: trạng thái PLC ngoài không khôi phục được).
+   */
+  readonly capabilities: AdapterCapabilities;
   readonly id: string;
   readonly #pollMs: number;
   readonly #writeMs: number;
@@ -114,6 +160,8 @@ export abstract class ExternalAdapterBase implements ControllerAdapter {
     if (opts.writeMs !== undefined && (!Number.isInteger(opts.writeMs) || opts.writeMs < 1)) {
       throw new RangeError(`ExternalAdapterBase: writeMs phải là số nguyên ≥ 1, nhận ${String(opts.writeMs)}`);
     }
+    this.timeScale = validateTimeScale(opts.timeScale);
+    this.capabilities = opts.capabilities ?? { snapshot: false, deterministic: false };
     this.id = id;
     this.#pollMs = opts.pollMs ?? 50;
     this.#writeMs = opts.writeMs ?? 20;

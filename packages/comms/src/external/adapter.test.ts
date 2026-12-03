@@ -376,3 +376,40 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
     expect(() => new FakeTransport('PLC2', { writeMs: -1 })).toThrow(RangeError);
   });
 });
+
+describe('ExternalAdapterBase — timeScale/capabilities (P5.1a, C4/C5)', () => {
+  it('mặc định: timeScale khóa 1×, capabilities không snapshot/không tất định (hành vi M4)', () => {
+    const a = new FakeTransport('PLC2', {});
+    expect(a.timeScale).toEqual({ min: 1, max: 1, locked: true });
+    expect(a.capabilities).toEqual({ snapshot: false, deterministic: false });
+  });
+
+  it('khai báo timeScale rộng + capabilities tất định/snapshot → giữ nguyên', () => {
+    const a = new FakeTransport('PLC2', {
+      timeScale: { min: 0.5, max: 4, locked: false },
+      capabilities: { snapshot: true, deterministic: true },
+    });
+    expect(a.timeScale).toEqual({ min: 0.5, max: 4, locked: false });
+    expect(a.capabilities).toEqual({ snapshot: true, deterministic: true });
+  });
+
+  it('timeScale khóa một điểm khác 1 (min === max, locked) → hợp lệ', () => {
+    const a = new FakeTransport('PLC2', { timeScale: { min: 2, max: 2, locked: true } });
+    expect(a.timeScale).toEqual({ min: 2, max: 2, locked: true });
+  });
+
+  it('timeScale sai → RangeError: min ≤ 0, max < min, locked mà min !== max', () => {
+    expect(() => new FakeTransport('PLC2', { timeScale: { min: 0, max: 1, locked: true } })).toThrow(
+      RangeError,
+    );
+    expect(() => new FakeTransport('PLC2', { timeScale: { min: 2, max: 1, locked: false } })).toThrow(
+      RangeError,
+    );
+    expect(
+      () => new FakeTransport('PLC2', { timeScale: { min: 1, max: 2, locked: true } }),
+    ).toThrow(RangeError);
+    expect(
+      () => new FakeTransport('PLC2', { timeScale: { min: Number.NaN, max: 1, locked: true } }),
+    ).toThrow(RangeError);
+  });
+});
