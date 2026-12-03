@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>VCS.Bridge.Agent</AssemblyName>
+    <RootNamespace>VCS.Bridge.Agent</RootNamespace>
+    <Description>Bridge Agent exe: VBP/1 TCP server nối PlcsimAdapter với PLC (M5 §5, P5.3).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VCS.Bridge.Core\VCS.Bridge.Core.csproj" />
+    <ProjectReference Include="..\VCS.Bridge.Fake\VCS.Bridge.Fake.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Config mẫu đi kèm exe. -->
+    <None Include="bridge-agent.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
