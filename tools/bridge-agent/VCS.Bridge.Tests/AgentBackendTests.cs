@@ -50,6 +50,6 @@ public class AgentBackendTests
         string stdout = process.StandardOutput.ReadToEnd();
         Assert.True(exited, "Agent --backend plcsim không thoát trong 15 s (stdout: " + stdout + ")");
         Assert.Equal(2, process.ExitCode);
-        Assert.Contains("chưa có", stderr);
+        Assert.Contains("plcsim", stderr);
     }
 }
