@@ -17,6 +17,7 @@ import type {
   IoBus,
   IoPort,
   Quality,
+  StepResult,
   TagHandle,
 } from '@vcs/kernel';
 
@@ -102,7 +103,13 @@ export function validateTimeScale(ts: AdapterTimeScale | undefined): AdapterTime
 
 export abstract class ExternalAdapterBase implements ControllerAdapter {
   readonly kind = 'external' as const;
-  readonly asyncStep = false;
+  /**
+   * C1 (M5 §6.4): subclass lockstep ghi đè thành `true` (bước async).
+   * Khai báo kiểu `boolean` thay vì literal `false` để subclass override
+   * được (P5.2 — `readonly asyncStep = false` suy ra literal type `false`,
+   * subclass gán `true` sẽ lỗi TS2420).
+   */
+  readonly asyncStep: boolean = false;
   /**
    * C5 (M5 §2 hàng 5): dải timeScale khai báo — mặc định khóa 1×
    * (luật M4 §9: mọi adapter ngoài đều khóa 1× cho tới khi khai báo khác).
@@ -244,8 +251,10 @@ export abstract class ExternalAdapterBase implements ControllerAdapter {
   /**
    * Bước đồng bộ (§9): đọc I → ghi nhận thay đổi; ghi Q từ cache (chỉ khi
    * đổi); đặt quality Q. Vòng nền tự start ở bước đầu tiên (xem đầu file).
+   * Kiểu trả StepResult (như SimComponent): adapter lockstep (P5.2) trả
+   * Promise, adapter đồng bộ trả void.
    */
-  step(simTimeMs: number, dtMs: number): void {
+  step(simTimeMs: number, dtMs: number): StepResult {
     const port = this.#port;
     if (port === undefined) return;
     if (dtMs === 0) return;
@@ -291,7 +300,7 @@ export abstract class ExternalAdapterBase implements ControllerAdapter {
    * poll mới) và hủy ghi I đang chờ (bước kế phát hiện lại thay đổi so với
    * lastSent). Cảnh báo COM-W021 do SimulationService phát (nó có kênh WS).
    */
-  reset(): void {
+  reset(): StepResult {
     this.#qFresh.fill(false);
     this.#qQuality.fill('bad');
     this.#dirtyValues.clear();
@@ -551,15 +560,23 @@ export abstract class ExternalAdapterBase implements ControllerAdapter {
     }
   }
 
-  #emitDiag(code: 'COM-W010' | 'COM-W011' | 'COM-I001' | 'COM-W021', message: string): void {
-    const info = COM_CATALOG.get(code);
-    const d = diag(code, info?.severity ?? 'warning', message, undefined, info?.hint);
+  /**
+   * Phát một Diagnostic bất kỳ qua sink (hoặc giữ vào hàng chờ nếu chưa có
+   * sink — flush ở `setDiagnosticSink`). Subclass dùng cho mã ngoài họ COM-*
+   * (vd PSA-* của PlcsimAdapter, M5 §6.8); mã COM-* vẫn đi qua `#emitDiag`.
+   */
+  protected emitDiagnostic(d: Diagnostic): void {
     if (this.#onDiagnostic !== undefined) {
       this.#onDiagnostic(d);
     } else {
-      // Chưa có sink (vd init trong createSimulation, trước khi service/CLI
-      // nối) — giữ lại, flush ở setDiagnosticSink.
       this.#pendingDiags.push(d);
     }
+  }
+
+  #emitDiag(code: 'COM-W010' | 'COM-W011' | 'COM-I001' | 'COM-W021', message: string): void {
+    const info = COM_CATALOG.get(code);
+    this.emitDiagnostic(
+      diag(code, info?.severity ?? 'warning', message, undefined, info?.hint),
+    );
   }
 }

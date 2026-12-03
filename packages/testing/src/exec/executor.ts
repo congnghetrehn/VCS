@@ -811,12 +811,12 @@ export class TestExecutor {
     if (test.isolation === 'baseline') {
       if (this.#isSnapshotlessDeterministic()) {
         this.#recordBaselineFallback(test);
-        this.#host.resetAll();
+        await this.#host.resetAllAsync();
         await this.#warmupAsync();
         return;
       }
       if (this.#baseline === undefined) {
-        this.#host.resetAll();
+        await this.#host.resetAllAsync();
         await this.#warmupAsync();
         this.#baseline = this.#host.snapshotAll();
       }
@@ -824,7 +824,7 @@ export class TestExecutor {
       return;
     }
     if (test.isolation === 'reset') {
-      this.#host.resetAll();
+      await this.#host.resetAllAsync();
       await this.#warmupAsync();
       return;
     }
