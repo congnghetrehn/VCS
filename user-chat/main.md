@@ -5258,6 +5258,31 @@ Em đang chạy parent gate P5.3 trên tip remote `7bde40a` đây ạ (bản sao
 
 Em Mi báo ạ: Tracker đã lên v33 rồi ạ (snapshot 18:19) — ci.yml ghi đã lên nhánh (commit `7bde40a`) ạ, thẻ M5 đổi trạng thái "P5.3 chờ parent gate" ạ, kèm ghi chú browser thay nội dung ci.yml trực tiếp trong web editor ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 18:32 +07 — Parent gate P5.3 ĐẠT, đang mở PR
+
+Em Charmy báo cáo ạ: **parent gate P5.3 ĐẠT ạ**, không có điểm code nào cần sửa ạ. Gate chạy độc lập trên bản sao sạch ạ:
+- lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ; **test 4334/4334** ạ (0 lỗi, lần này không flake ạ); **integration 44/44** ạ (7 test dotnet chạy thật ạ); **dotnet test net8.0 140/140** ạ; dotnet build net48 + net8.0 sạch ạ.
+- 10 mục kiểm chứng đều qua ạ: job `dotnet-test` gating đúng ạ (chưa từng chạy trên CI — dispatch bắt buộc phải thấy nó xanh ạ); test chéo ngôn ngữ chạy thật, không mock ạ; 3 bug mã hóa sym đã sửa + test byte-exact ghim ạ; BRG-E015/E002/E010 có throw site + test ở .NET ạ; OQ-426/427 đóng có cơ sở ạ; STATE wording P5.2 sửa đủ kèm mệnh đề while-loop/B3 ạ; D3 đúng trong code ạ.
+- Một ghi chú nhỏ không chặn ạ: chưa có test cho đường `--backend plcsim` → exit 2 ạ — em gộp vào follow-up P5.4 ạ.
+
+Em đang mở PR P5.3 đây ạ, rồi dispatch Windows rồi merge ạ. Tracker em đang cập nhật lên v34 ạ.
+
+## 2026-12-03 18:35 +07 — Tracker cập nhật lên v34 xong
+
+Em Mi báo ạ: Tracker đã lên v34 rồi ạ (snapshot 18:32) — parent gate P5.3 ghi ĐẠT ạ, thẻ M5 đổi trạng thái "P5.3 chờ merge" ạ, kèm ghi chú thiếu test `--backend plcsim` sẽ thêm ở follow-up P5.4 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+## 2026-12-03 18:53 +07 — P5.3 ĐÃ MERGE (PR #92), P5.5 bắt đầu
+
+Em Charmy báo cáo ạ: **P5.3 đã merge xong ạ** — PR #92, merge commit `841d2f1` (18:49) ạ. CI xanh cả chuỗi ạ: run PR 47097050220 xanh sau 1 lần chạy lại ạ (flake OQ-055 adapter ạ); dispatch 47098020789 xanh **8/8 job** sau 1 lần chạy lại ạ (flake Windows EBUSY mutate-scl đã biết ạ); **job `dotnet-test` mới chạy lần đầu trên CI và xanh ngay lần đầu ạ** (cả net48 + net8.0 ạ); CI trên merge head 47099652774 xanh ngay lần đầu, 7 job ạ. Develop nay là `841d2f1`, test **4334** ạ. sha256 khớp ạ.
+
+Hàng STATE §2 P5.3 + §38 mục 18 vẫn mang wording tiền-merge ạ — em gộp vào nhánh P5.5 sửa luôn ạ (kèm test follow-up `--backend plcsim` → exit 2 ạ).
+
+Và **P5.5 bắt đầu rồi ạ** (nhánh `m5/p5.5-s7`, từ `841d2f1` ạ): S7 codec/client/server/probe ạ, T1/T2 làm được ngay không cần anh ạ. Tracker em đang cập nhật lên v35 ạ.
+
+## 2026-12-03 18:55 +07 — Tracker cập nhật lên v35 xong
+
+Em Mi báo ạ: Tracker đã lên v35 rồi ạ (snapshot 18:53) — P5.3 ghi đã merge PR #92 ạ, thẻ M5 đổi trạng thái "P5.3 đã merge — P5.5 đang làm" ạ, kèm ghi chú 2 chỗ wording STATE sẽ sửa gộp trong nhánh P5.5 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 18:22 +07.
+Log tới thời điểm 2026-12-03 18:55 +07.
 ---
