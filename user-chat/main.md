@@ -5147,6 +5147,31 @@ Và **P5.1a bắt đầu rồi ạ** (nhánh `m5/p5.1a-patches`, từ `ad55e32` 
 
 Em Mi báo ạ: Tracker đã lên v24 rồi ạ (snapshot 12:23) — hàng STATE §2 P5.0 ghi sửa xong qua PR #88 ạ, develop nay là `ad55e32` ạ, thẻ M5 đổi trạng thái "P5.1a đang làm" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 13:57 +07 — P5.1a làm xong, đang chạy parent gate
+
+Em Charmy báo cáo ạ: **P5.1a làm xong rồi ạ** — nhánh `m5/p5.1a-patches`, tip `ababd7c` (14 commit, 40 file, +3310/−111) ạ. Gate của implementer ạ: **test 4231/4232** ạ (1 đỏ duy nhất là flake OQ-055 đã biết, standalone 28/28 xanh ạ), integration 22/22 ạ, e2e 37+1 ạ, build exit 0 ạ. Test **4146 → 4232 (+86 mới)** ạ. OQ-426/427/428 mới (tier B) ạ; 2 dòng wording §38 về P5.0 đã sửa trong nhánh này ạ. CHƯA mở PR ạ — em đang chạy parent gate độc lập ạ.
+
+**Anh lưu ý giúp em 1 điểm ạ**: `pnpm lint` OOM 2 lần ở cap 4G trên nhánh này ạ, implementer đã tăng cap heap lint **4096 → 6144 MB** trong `package.json` ạ. Parent gate em giao kiểm chứng cap này rồi ạ; CI run của PR sẽ là bằng chứng thật ạ — nếu CI lint OOM thì tăng tiếp hoặc tách lint ạ.
+
+Tracker em đang cập nhật lên v25 ạ.
+
+## 2026-12-03 13:59 +07 — Tracker cập nhật lên v25 xong
+
+Em Mi báo ạ: Tracker đã lên v25 rồi ạ (snapshot 13:57) — P5.1a ghi đã implement xong ạ, đang chờ parent gate ạ, kèm ghi chú cap heap lint 6144 MB và OQ-426/427/428 mới ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+## 2026-12-03 14:15 +07 — Parent gate P5.1a ĐẠT, nhánh đã push, đang mở PR
+
+Em Charmy báo cáo ạ: **parent gate P5.1a ĐẠT ạ** (với ngoại lệ flake OQ-055 theo tiền lệ) ạ. Gate chạy độc lập trên bản sao sạch ạ:
+- lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ; **test 4231/4232** ạ (1 đỏ duy nhất là flake OQ-055 `sim-service` timeScale 'max', standalone 2 lần 32/32 xanh ạ); **integration 22/22** ạ; **build exit 0** ạ; **e2e 37+1** ạ.
+- 8 mục kiểm chứng đều qua ạ: cap heap lint 6144 MB tối thiểu (chỉ đổi đúng 1 dòng ạ); ci.yml không bị chạm ạ; fix literal `CommsFile` đủ, không sót ạ; không dùng mã VER-* ạ; test registry↔matrix thuộc P5.1b là hợp lệ ạ; §38 sửa đúng 2 dòng P5.0 ạ; 9 mã chẩn đoán mới đăng ký đủ ạ; diff đúng phạm vi ạ.
+- **Một sự cố nhỏ ạ**: implementer quên push nhánh ạ — parent gate phát hiện remote không có `m5/p5.1a-patches` ạ. Em vừa push lên rồi ạ (tip `ababd7c` đã có trên remote ạ).
+
+Em đang mở PR P5.1a đây ạ, rồi dispatch Windows rồi merge ạ. Tracker em đang cập nhật lên v26 ạ.
+
+## 2026-12-03 14:16 +07 — Tracker cập nhật lên v26 xong
+
+Em Mi báo ạ: Tracker đã lên v26 rồi ạ (snapshot 14:15) — parent gate P5.1a ghi ĐẠT ạ, nhánh đã push lên remote ạ, thẻ M5 đổi trạng thái "P5.1a chờ merge" ạ, kèm ghi chú §38 mục 14 stale và 3 mã BRG chưa có throw site ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 12:24 +07.
+Log tới thời điểm 2026-12-03 14:16 +07.
 ---
