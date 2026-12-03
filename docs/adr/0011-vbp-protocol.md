@@ -67,6 +67,11 @@ phía — phía .NET cài lại theo đúng đặc tả này ở P5.3):
 10. **Đặt tên:** hàm khung VBP mang tiền tố `Vbp` (`encodeVbpFrame` /
     `decodeVbpFrame`) vì `encodeFrame`/`decodeFrame` đã có ở codec Modbus —
     `export *` từ hai module sẽ lặng lẽ loại tên trùng.
+11. **Instance trên khung nhị phân:** khung 0x10/0x11 mang instanceId ở đầu
+    payload — `u32 idLen | id UTF-8`, rồi payload riêng của lệnh (§7/§8)
+    — một kết nối TCP phục vụ nhiều instance; thiếu id hoặc id lạ →
+    BRG-E001 (thiếu) / BRG-E012 (không tồn tại, đáp JSON lỗi cùng
+    requestId).
 
 ## Hệ quả
 

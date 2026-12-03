@@ -7,6 +7,9 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
+  "devDependencies": {
+    "@vcs/runtime-iec": "workspace:*"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
