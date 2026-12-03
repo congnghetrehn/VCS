@@ -11,8 +11,8 @@
 // Identity SZL nói rõ là mô phỏng, KHÔNG giả danh CPU Siemens thật.
 
 import { createServer, type Server, type Socket } from 'node:net';
-import { validateTagValue, type BrokerValue, type TagBroker, type TagValue } from '@vcs/kernel';
-import { type Diagnostic } from '@vcs/schemas';
+import { validateTagValue, type BrokerValue, type TagBroker } from '@vcs/kernel';
+import { type Diagnostic, type TagValue } from '@vcs/schemas';
 import {
   buildConnectConfirm,
   buildCpuInfoSzlPayload,
@@ -69,7 +69,12 @@ export const DEFAULT_S7_SERVER_IDENTITY: Omit<S7ServerIdentity, 'moduleName'> = 
   cpuState: 'run',
 };
 
-export interface S7ServerConfig {
+/**
+ * Cấu hình runtime của S7 server (khác `S7ServerConfig` trong
+ * gateway/manager.ts — đó là schema file comms.yaml; gateway map sang đây
+ * ở bước wiring, kèm `enabled`).
+ */
+export interface S7ServerRuntimeConfig {
   id: string;
   controller: string;
   host: string;
@@ -131,7 +136,7 @@ interface StoreBit {
 export class S7RequestHandler {
   readonly #broker: TagBroker;
   readonly #mapping: S7Mapping;
-  readonly #config: S7ServerConfig;
+  readonly #config: S7ServerRuntimeConfig;
   readonly #identity: S7ServerIdentity;
   readonly #onEvent: ((e: S7ServerEvent) => void) | undefined;
   readonly #requestsByFn: Record<number, number> = {};
@@ -142,7 +147,7 @@ export class S7RequestHandler {
   constructor(opts: {
     broker: TagBroker;
     mapping: S7Mapping;
-    config: S7ServerConfig;
+    config: S7ServerRuntimeConfig;
     onEvent?: (e: S7ServerEvent) => void;
   }) {
     this.#broker = opts.broker;
@@ -360,7 +365,7 @@ export class S7RequestHandler {
     // (cùng cách Modbus server xử lý — xem modbus/server.ts).
     const codes: number[] = [];
     for (const v of validated) {
-      let code = S7_RETURN.OK;
+      let code: number = S7_RETURN.OK;
       for (const w of v.writes) {
         const res = this.#broker.write(w.name, w.value, 'gateway');
         if (!res.ok) {
@@ -468,7 +473,7 @@ export class S7RequestHandler {
 
   #handleSzl(pdu: Uint8Array, pduRef: number): Uint8Array {
     const { szlId, index } = parseReadSzlRequest(pdu);
-    let payload = new Uint8Array(0);
+    let payload: Uint8Array = new Uint8Array(0);
     let errorCode = 0;
     if (index !== 0) {
       errorCode = 1;
@@ -500,7 +505,7 @@ export class S7RequestHandler {
 export interface S7TcpServerOptions {
   broker: TagBroker;
   mapping: S7Mapping;
-  config: S7ServerConfig;
+  config: S7ServerRuntimeConfig;
   onEvent?: (e: S7ServerEvent) => void;
   /** Đồng hồ wall — mặc định Date.now (comms được dùng thời gian thật, B10). */
   now?: () => number;
@@ -509,7 +514,7 @@ export interface S7TcpServerOptions {
 /** S7 TCP server — vỏ `node:net` quanh S7RequestHandler (§7.6). */
 export class S7TcpServer {
   readonly #handler: S7RequestHandler;
-  readonly #config: S7ServerConfig;
+  readonly #config: S7ServerRuntimeConfig;
   readonly #onEvent: ((e: S7ServerEvent) => void) | undefined;
   readonly #now: () => number;
   #server: Server | undefined;
@@ -677,6 +682,6 @@ export class S7TcpServer {
 
   #onSocketClosed(socket: Socket, remote: string, reason?: string): void {
     if (!this.#sockets.delete(socket)) return;
-    this.#onEvent?.({ kind: 'disconnect', remote, reason });
+    this.#onEvent?.({ kind: 'disconnect', remote, ...(reason !== undefined ? { reason } : {}) });
   }
 }

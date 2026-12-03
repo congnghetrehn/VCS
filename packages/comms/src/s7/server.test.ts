@@ -43,7 +43,7 @@ import {
   type S7WriteItem,
 } from './codec.js';
 import { buildS7Mapping } from './mapping.js';
-import { S7RequestHandler, S7TcpServer, type S7ServerConfig } from './server.js';
+import { S7RequestHandler, S7TcpServer, type S7ServerRuntimeConfig } from './server.js';
 import { S7TcpClient } from './client.js';
 
 /** Controller stub introspectable: M/DB sống trong map (như modbus/server.test.ts). */
@@ -163,7 +163,7 @@ function makeBroker(ds: TagDef[] = defs()): { broker: TagBroker; stub: StubContr
   return { broker, stub };
 }
 
-function baseConfig(overrides: Partial<S7ServerConfig> = {}): S7ServerConfig {
+function baseConfig(overrides: Partial<S7ServerRuntimeConfig> = {}): S7ServerRuntimeConfig {
   return {
     id: 's7-1',
     controller: 'PLC1',
@@ -176,7 +176,7 @@ function baseConfig(overrides: Partial<S7ServerConfig> = {}): S7ServerConfig {
   };
 }
 
-function makeHandler(cfg: S7ServerConfig = baseConfig(), ds: TagDef[] = defs()): {
+function makeHandler(cfg: S7ServerRuntimeConfig = baseConfig(), ds: TagDef[] = defs()): {
   handler: S7RequestHandler;
   broker: TagBroker;
   stub: StubController;
@@ -517,7 +517,7 @@ describe('S7TcpServer + S7TcpClient (TCP thật)', () => {
     client = undefined;
   });
 
-  async function start(cfg: S7ServerConfig = baseConfig()): Promise<number> {
+  async function start(cfg: S7ServerRuntimeConfig = baseConfig()): Promise<number> {
     const { broker } = makeBroker();
     const built = buildS7Mapping(broker.list(), cfg.id, cfg.controller);
     if (!built.ok) throw new Error('fixture mapping lỗi');
