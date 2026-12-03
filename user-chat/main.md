@@ -5091,6 +5091,62 @@ Em Charmy làm luôn đây ạ: đang merge PR plan (nhánh `m5/plan` → develo
 
 Em Mi báo ạ: Tracker đã lên v20 rồi ạ (snapshot 10:46) — plan M5 ghi đã được anh duyệt ạ, thẻ milestone M5 đổi trạng thái "đang làm P5.0" ạ, mục "Đang làm (phía AI)" ghi đang merge PR plan + triển khai P5.0 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 11:35 +07 — Plan merge xong, P5.0 làm xong, đang chạy parent gate
+
+Em Charmy báo cáo ạ, cả 2 giai đoạn xong rồi ạ:
+
+- **Plan merge xong ạ**: PR #86 merge 10:52 ạ (merge `da5f533`), CI xanh ngay lần đầu ạ, không rerun ạ. Em kiểm trên origin/develop rồi ạ: plan có mặt ạ, STATE §38 mới ạ, hàng P5.0 ở §2 dòng 262 ạ.
+- **P5.0 làm xong ạ**: nhánh `m5/p5.0-layout`, tip `7c0607c` (7 commit, đã push) ạ. Gate của implementer: **4146/4146** ạ (205 file, +18 test ròng) ạ, lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ. OQ-400 đã đóng ạ, OQ-425 mới (tier B, 5 điểm cần probe ở P5.9/E11) ạ. CHƯA mở PR ạ — em đang chạy parent gate độc lập ạ (bản sao sạch + integration + e2e + kiểm chứng bằng chứng) ạ.
+
+**Anh lưu ý giúp em 1 điểm quan trọng ạ** — P5.0 thay tổng của D-009 (quyết định anh duyệt 2026-11-27) ở phần tổng ạ, vì tổng D-009 tính theo §3.4 cũ (trước probe 2026-11-30) ạ. Tổng mới theo 5 quy tắc probe + golden khớp TIA ạ:
+- DB_Sub **7** (D-009: 8), DB_Motor **33** (D-009: 38), FB_T **8** (D-009: 6), FB_X **6** (D-009: 4), FB_Latch_DB **7** (D-009: 6), FB_Inc_DB **2** (không đổi) ạ.
+- Phần field-level của D-009 giữ nguyên ạ. Kèm 2 đính chính ạ: subD là **9 byte** (không phải 10 — span 52..61 tới t1 @62) ạ, và chữ "TIA mỗi Bool 1 byte" trong OQ-400 gốc là **sai** (Bool vẫn gói bit trong section) ạ.
+
+Parent gate em giao kiểm chứng độc lập bằng chứng này rồi ạ (probe + golden) — xong em báo, rồi mới mở PR P5.0 ạ. Tracker em đang cập nhật lên v21 ạ.
+
+## 2026-12-03 11:37 +07 — Tracker cập nhật lên v21 xong
+
+Em Mi báo ạ: Tracker đã lên v21 rồi ạ (snapshot 11:35) — plan M5 ghi đã merge qua PR #86 ạ (develop nay là `da5f533`) ạ; P5.0 ghi đã implement xong, đang chờ parent gate ạ, kèm ghi chú tổng D-009 bị thay theo probe ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+## 2026-12-03 11:52 +07 — Parent gate P5.0 ĐẠT, đang mở PR
+
+Em Charmy báo cáo ạ: **parent gate P5.0 ĐẠT ạ** — không có điểm nào cần sửa ạ. Gate chạy độc lập trên bản sao sạch ạ:
+- lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ; **test 4146/4146** (205 file) ạ, khớp implementer ạ, không flake ạ; **integration 22/22** ạ; **e2e 37 passed + 1 skipped** ạ.
+- **D-009 kiểm chứng đủ bằng chứng ạ**: tính tay lại 6/6 tổng mới từ 5 quy tắc probe + bằng chứng TIA ạ (DB_Sub 7, DB_Motor 33, FB_T 8, FB_X 6, FB_Latch_DB 7, FB_Inc_DB 2) ạ. Đính chính subD 9 byte đúng ạ (field 52..60, byte 61 là đệm tới t1 @62) ạ; chữ "TIA mỗi Bool 1 byte" xác nhận là sai ạ (Bool gói bit trong section) ạ; field-level D-009 giữ nguyên ạ. Mấy giả định chưa probe đã ghi vào OQ-425, hẹn kiểm ở P5.9/E11 ạ — xử lý đúng, không phải lỗ hổng chặn gate ạ.
+- Fix test snapshot đúng ạ (giữ nguyên ý đồ test, chỉ cập nhật độ dài đúng) ạ; diff đúng phạm vi ạ (20 file, toàn layout/golden/docs) ạ.
+
+Em đang mở PR P5.0 đây ạ (mô tả PR ghi rõ vụ thay tổng D-009 để anh xem ạ), rồi dispatch lấy bằng chứng Windows rồi merge ạ. Tracker em đang cập nhật lên v22 ạ.
+
+## 2026-12-03 11:54 +07 — Tracker cập nhật lên v22 xong
+
+Em Mi báo ạ: Tracker đã lên v22 rồi ạ (snapshot 11:52) — parent gate P5.0 ghi ĐẠT ạ, đang mở PR P5.0 rồi dispatch Windows và merge ạ, thẻ M5 đổi trạng thái "P5.0 chờ merge" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+## 2026-12-03 12:18 +07 — P5.0 ĐÃ MERGE (PR #87)
+
+Em Charmy báo cáo ạ: **P5.0 đã merge xong ạ** — PR #87, merge commit `ac473fa` (12:10) ạ. CI xanh cả chuỗi ạ: run PR 47038535087 xanh ạ; dispatch 47039417736 xanh **7/7 job** (đủ bằng chứng Windows) ạ; CI trên merge head 47040660003 xanh ạ. Develop nay là `ac473fa`, test **4146/4146** ạ. sha256 của `layout.ts`/`defs.ts` khớp tip ạ.
+
+Một điểm nhỏ em đang sửa ạ: hàng STATE §2 P5.0 vẫn mang wording tiền-merge ("chờ PR + parent gate") ạ — em làm PR docs nhỏ riêng để cập nhật ạ, không chặn P5.1a ạ.
+
+Còn run push develop 47030987346 (sau merge plan PR #86) từng đỏ ở job test cả ubuntu lẫn Windows ạ — em kiểm log rồi ạ, đúng là **flake OQ-055 đã biết** ạ (adapter batch-write, `rttMsAvg` null, 4127/4128) ạ; develop đã xanh lại ở `ac473fa` ạ, không cần hành động ạ.
+
+Tiếp theo em làm P5.1a luôn ạ (không cần anh) ạ. Tracker em đang cập nhật lên v23 ạ.
+
+## 2026-12-03 12:20 +07 — Tracker cập nhật lên v23 xong
+
+Em Mi báo ạ: Tracker đã lên v23 rồi ạ (snapshot 12:18) — P5.0 ghi đã merge qua PR #87 ạ, đủ 3 CI run xanh ạ, thẻ M5 đổi trạng thái "P5.0 đã merge — P5.1a sắp làm" ạ. Ghi chú hàng STATE §2 P5.0 đang sửa wording và run flake 47030987346 cũng có mặt ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+## 2026-12-03 12:23 +07 — Hàng STATE P5.0 sửa xong, P5.1a bắt đầu
+
+Em Charmy báo cáo ạ: PR #88 merge xong ạ (merge `ad55e32`, 12:22, CI run 47041735700 xanh) ạ — hàng STATE §2 P5.0 giờ ghi đúng "đã merge PR #87" rồi ạ. Develop nay là `ad55e32` ạ, em kiểm rồi ạ.
+
+Còn 2 dòng wording tiền-merge ở §38 (dòng 8127 và 8138) ạ — em gộp vào nhánh P5.1a sửa luôn ạ, khỏi làm thêm PR riêng ạ.
+
+Và **P5.1a bắt đầu rồi ạ** (nhánh `m5/p5.1a-patches`, từ `ad55e32` ạ): patch M0–M4 C1/C4/C5/C6/C7/C8 + codec VBP/1 + fake-bridge-agent ạ, không dùng mã VER-* ạ. Xong em chạy parent gate rồi mở PR ạ. Tracker em đang cập nhật lên v24 ạ.
+
+## 2026-12-03 12:24 +07 — Tracker cập nhật lên v24 xong
+
+Em Mi báo ạ: Tracker đã lên v24 rồi ạ (snapshot 12:23) — hàng STATE §2 P5.0 ghi sửa xong qua PR #88 ạ, develop nay là `ad55e32` ạ, thẻ M5 đổi trạng thái "P5.1a đang làm" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 10:48 +07.
+Log tới thời điểm 2026-12-03 12:24 +07.
 ---
