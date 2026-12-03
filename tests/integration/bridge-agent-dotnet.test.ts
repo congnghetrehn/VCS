@@ -52,6 +52,11 @@ describe.skipIf(!dotnet)('bridge-agent-dotnet (.NET agent ↔ TS client)', () =>
   let port = 0;
   let client: BridgeClient | undefined;
 
+  function mustClient(): BridgeClient {
+    if (client === undefined) throw new Error('BridgeClient chưa nối (beforeAll chưa chạy xong)');
+    return client;
+  }
+
   beforeAll(async () => {
     if (!dotnet) return;
     const env = {
@@ -118,7 +123,9 @@ describe.skipIf(!dotnet)('bridge-agent-dotnet (.NET agent ↔ TS client)', () =>
     if (agent && !agent.killed) {
       agent.kill();
       await new Promise<void>((resolve) => {
-        agent?.once('exit', () => resolve());
+        agent?.once('exit', () => {
+          resolve();
+        });
         setTimeout(resolve, 5000);
       });
     }
@@ -126,97 +133,104 @@ describe.skipIf(!dotnet)('bridge-agent-dotnet (.NET agent ↔ TS client)', () =>
   });
 
   it('manager.info trả fake/vbp/1', async () => {
-    const info = await client!.managerInfo();
+    const c = mustClient();
+    const info = await c.managerInfo();
     expect(info.backend).toBe('fake');
     expect(info.apiVersion).toBe('vbp/1');
     expect(info.agentVersion.length).toBeGreaterThan(0);
   });
 
   it('vòng đời instance qua wire', async () => {
-    const id = await client!.instanceCreate('plc-dotnet-1', 10);
+    const c = mustClient();
+    const id = await c.instanceCreate('plc-dotnet-1', 10);
     expect(id).toBe('plc-dotnet-1');
-    const created = await client!.instanceState('plc-dotnet-1');
+    const created = await c.instanceState('plc-dotnet-1');
     expect(created.state).toBe('created');
     expect(created.virtualTimeNs).toBe('0');
     expect(created.scanCount).toBe(0);
 
-    await client!.instancePowerOn('plc-dotnet-1');
-    expect((await client!.instanceState('plc-dotnet-1')).state).toBe('stopped');
-    await client!.instanceRun('plc-dotnet-1');
-    expect((await client!.instanceState('plc-dotnet-1')).state).toBe('running');
+    await c.instancePowerOn('plc-dotnet-1');
+    expect((await c.instanceState('plc-dotnet-1')).state).toBe('stopped');
+    await c.instanceRun('plc-dotnet-1');
+    expect((await c.instanceState('plc-dotnet-1')).state).toBe('running');
 
-    const list = await client!.instanceList();
+    const list = await c.instanceList();
     expect(list.some((i) => i.id === 'plc-dotnet-1')).toBe(true);
 
-    await client!.instanceDestroy('plc-dotnet-1');
-    await expect(client!.instanceState('plc-dotnet-1')).rejects.toMatchObject({ code: 'BRG-E012' });
+    await c.instanceDestroy('plc-dotnet-1');
+    await expect(c.instanceState('plc-dotnet-1')).rejects.toMatchObject({ code: 'BRG-E012' });
   });
 
   it('io.exchange + step chạy latch + counter', async () => {
-    await client!.instanceCreate('plc-dotnet-2', 10);
-    await client!.instancePowerOn('plc-dotnet-2');
-    await client!.instanceRun('plc-dotnet-2');
+    const c = mustClient();
+    await c.instanceCreate('plc-dotnet-2', 10);
+    await c.instancePowerOn('plc-dotnet-2');
+    await c.instanceRun('plc-dotnet-2');
 
-    const layout = await client!.ioLayout('plc-dotnet-2');
+    const layout = await c.ioLayout('plc-dotnet-2');
     expect(layout.inputBytes).toBe(1);
     expect(layout.outputBytes).toBe(1);
 
-    const exchanged = await client!.exchangeIo('plc-dotnet-2', new Uint8Array([0x01]));
+    const exchanged = await c.exchangeIo('plc-dotnet-2', new Uint8Array([0x01]));
     expect(Array.from(exchanged.input)).toEqual([0x01]);
     expect(Array.from(exchanged.output)).toEqual([0x00]);
 
     // IN_START đã bật qua ảnh → 1 scan: RUN=true, CNT=1, virtualTime 10 ms.
-    const stepped = await client!.step('plc-dotnet-2', 1, []);
+    const stepped = await c.step('plc-dotnet-2', 1, []);
     expect(stepped.virtualTimeNs).toBe(10_000_000n);
     expect(stepped.reads).toEqual([]);
-    const values = await client!.tagsRead('plc-dotnet-2', ['RUN', 'CNT']);
+    const values = await c.tagsRead('plc-dotnet-2', ['RUN', 'CNT']);
     expect(values.get('RUN')).toBe(true);
     expect(values.get('CNT')).toBe(1);
-    expect(await client!.timeGetSystemTime()).toBe(10_000_000n);
-    await client!.instanceDestroy('plc-dotnet-2');
+    expect(await c.timeGetSystemTime()).toBe(10_000_000n);
+    await c.instanceDestroy('plc-dotnet-2');
   });
 
   it('step với writes symbolic + đọc lại sau scan', async () => {
-    await client!.instanceCreate('plc-dotnet-3', 10);
-    await client!.instancePowerOn('plc-dotnet-3');
-    await client!.instanceRun('plc-dotnet-3');
+    const c = mustClient();
+    await c.instanceCreate('plc-dotnet-3', 10);
+    await c.instancePowerOn('plc-dotnet-3');
+    await c.instanceRun('plc-dotnet-3');
     const writes: VbpSymValue[] = [{ name: 'IN_START', typeTag: 0, value: true }];
-    const stepped = await client!.step('plc-dotnet-3', 2, writes);
+    const stepped = await c.step('plc-dotnet-3', 2, writes);
     expect(stepped.virtualTimeNs).toBe(20_000_000n);
     expect(stepped.reads).toHaveLength(1);
     expect(stepped.reads[0]?.name).toBe('IN_START');
     expect(stepped.reads[0]?.value).toBe(true);
-    const values = await client!.tagsRead('plc-dotnet-3', ['RUN', 'CNT']);
+    const values = await c.tagsRead('plc-dotnet-3', ['RUN', 'CNT']);
     expect(values.get('RUN')).toBe(true);
     expect(values.get('CNT')).toBe(2);
-    await client!.instanceDestroy('plc-dotnet-3');
+    await c.instanceDestroy('plc-dotnet-3');
   });
 
   it('tags + mem read/write vòng tròn', async () => {
-    await client!.instanceCreate('plc-dotnet-4', 10);
-    await client!.instancePowerOn('plc-dotnet-4');
-    await client!.instanceRun('plc-dotnet-4');
-    await client!.tagsWrite('plc-dotnet-4', { CNT: 42 });
-    expect(await client!.memRead('plc-dotnet-4', 'CNT')).toBe(42);
-    await client!.memWrite('plc-dotnet-4', 'CNT', 7);
-    expect((await client!.tagsRead('plc-dotnet-4', ['CNT'])).get('CNT')).toBe(7);
-    await client!.instanceDestroy('plc-dotnet-4');
+    const c = mustClient();
+    await c.instanceCreate('plc-dotnet-4', 10);
+    await c.instancePowerOn('plc-dotnet-4');
+    await c.instanceRun('plc-dotnet-4');
+    await c.tagsWrite('plc-dotnet-4', { CNT: 42 });
+    expect(await c.memRead('plc-dotnet-4', 'CNT')).toBe(42);
+    await c.memWrite('plc-dotnet-4', 'CNT', 7);
+    expect((await c.tagsRead('plc-dotnet-4', ['CNT'])).get('CNT')).toBe(7);
+    await c.instanceDestroy('plc-dotnet-4');
   });
 
   it('lỗi: instance lạ E012, tag lạ E013, sai kiểu E014', async () => {
-    await client!.instanceCreate('plc-dotnet-5', 10);
-    await expect(client!.instanceState('khong-co')).rejects.toMatchObject({ code: 'BRG-E012' });
-    await expect(client!.tagsRead('plc-dotnet-5', ['KHONG_CO'])).rejects.toMatchObject({ code: 'BRG-E013' });
-    await expect(client!.tagsWrite('plc-dotnet-5', { CNT: 1.5 })).rejects.toMatchObject({ code: 'BRG-E014' });
-    await expect(client!.tagsWrite('plc-dotnet-5', { IN_START: 'khong phai bool' })).rejects.toMatchObject({
+    const c = mustClient();
+    await c.instanceCreate('plc-dotnet-5', 10);
+    await expect(c.instanceState('khong-co')).rejects.toMatchObject({ code: 'BRG-E012' });
+    await expect(c.tagsRead('plc-dotnet-5', ['KHONG_CO'])).rejects.toMatchObject({ code: 'BRG-E013' });
+    await expect(c.tagsWrite('plc-dotnet-5', { CNT: 1.5 })).rejects.toMatchObject({ code: 'BRG-E014' });
+    await expect(c.tagsWrite('plc-dotnet-5', { IN_START: 'khong phai bool' })).rejects.toMatchObject({
       code: 'BRG-E014',
     });
-    await client!.instanceDestroy('plc-dotnet-5');
+    await c.instanceDestroy('plc-dotnet-5');
   });
 
   it('run khi chưa power-on → BRG-E011', async () => {
-    await client!.instanceCreate('plc-dotnet-6', 10);
-    await expect(client!.instanceRun('plc-dotnet-6')).rejects.toMatchObject({ code: 'BRG-E011' });
-    await client!.instanceDestroy('plc-dotnet-6');
+    const c = mustClient();
+    await c.instanceCreate('plc-dotnet-6', 10);
+    await expect(c.instanceRun('plc-dotnet-6')).rejects.toMatchObject({ code: 'BRG-E011' });
+    await c.instanceDestroy('plc-dotnet-6');
   });
 });
