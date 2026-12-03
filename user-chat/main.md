@@ -5184,6 +5184,18 @@ Và **P5.2 bắt đầu rồi ạ** (nhánh `m5/p5.2-plcsim-adapter`, từ `26fe
 
 Em Mi báo ạ: Tracker đã lên v27 rồi ạ (snapshot 14:31) — P5.1a ghi đã merge qua PR #89 ạ, đủ 3 CI run xanh ạ, thẻ M5 đổi trạng thái "P5.1a đã merge — P5.2 đang làm" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 15:49 +07 — Sửa slug TOC merge xong (PR #90), spec version-framework vẫn chờ anh
+
+Em Charmy báo ạ: sửa bug slug TOC merge xong rồi ạ — PR #90 (merge `fbf2e97`, 15:02) ạ, 377/1157 link Mục lục sửa đúng ạ, scan 0 lệch ạ. Tracker đã lên v28 ạ. P5.2 vẫn đang làm ạ, chưa có gì mới ạ.
+
+Còn 1 việc chờ anh hôm nay ạ: check spec version-framework (nhánh `m5/version-framework`, tip `1a605d1`) ạ. Anh muốn xem luôn bây giờ hay để mai ạ?
+
+User: Để mai check
+
+## 2026-12-03 15:50 +07 — Anh để mai check spec version-framework
+
+Em Mi trả lời ạ: Dạ, vậy mai anh check giúp em nhé ạ. Spec vẫn ở nhánh `m5/version-framework`, tip `1a605d1` ạ — em không đụng vào, không merge, không mở PR ạ. Mai anh rảnh lúc nào thì nhắn em ạ, em chuẩn bị sẵn phần trình bày ạ.
+
 ---
-Log tới thời điểm 2026-12-03 14:32 +07.
+Log tới thời điểm 2026-12-03 15:50 +07.
 ---
