@@ -515,10 +515,7 @@ export function buildConnectConfirm(request: Uint8Array, maxTpduSize: number): U
 // ---------------------------------------------------------------------------
 
 /** Build Setup communication request (Job): đàm phán maxAmq + pduLength. */
-export function buildSetupCommRequest(
-  opts: { maxAmqCaller: number; maxAmqCallee: number; pduLength: number },
-  pduRef: number,
-): Uint8Array {
+export function buildSetupCommRequest(opts: S7SetupParams, pduRef: number): Uint8Array {
   const param = new Uint8Array(8);
   param[0] = S7_FUNCTION.SETUP_COMMUNICATION;
   param[2] = (opts.maxAmqCaller >> 8) & 0xff;
@@ -531,6 +528,27 @@ export function buildSetupCommRequest(
   pdu.set(s7JobHeader(pduRef, 8, 0), 0);
   pdu.set(param, 10);
   return wrapS7Pdu(pdu);
+}
+
+/** Parse Setup communication request (phía server, từ S7 PDU đã unwrap). */
+export function parseSetupCommRequest(pdu: Uint8Array): S7SetupParams & { pduRef: number } {
+  const h = parseS7Header(pdu);
+  if (h.rosctr !== S7_ROSCTR.JOB) {
+    throw new S7CodecError('PROTOCOL', `Setup request sai ROSCTR (nhận ${String(h.rosctr)}, cần 1 Job)`);
+  }
+  if (h.paramLen !== 8 || h.dataLen !== 0) {
+    throw new S7CodecError('FRAME', `Setup request sai độ dài param/data (${String(h.paramLen)}/${String(h.dataLen)}, cần 8/0)`);
+  }
+  const param = pdu.slice(h.headerLen, h.headerLen + 8);
+  if (param[0] !== S7_FUNCTION.SETUP_COMMUNICATION) {
+    throw new S7CodecError('PROTOCOL', `Setup request sai function (nhận 0x${(param[0] as number).toString(16)}, cần 0xF0)`);
+  }
+  return {
+    pduRef: h.pduRef,
+    maxAmqCaller: (((param[2] as number) << 8) | (param[3] as number)) & 0xffff,
+    maxAmqCallee: (((param[4] as number) << 8) | (param[5] as number)) & 0xffff,
+    pduLength: (((param[6] as number) << 8) | (param[7] as number)) & 0xffff,
+  };
 }
 
 /** Parse Setup communication response (AckData): trả giá trị đã đàm phán. */
@@ -614,6 +632,33 @@ export function decodeS7VarItem(bytes: Uint8Array): S7VarItem {
     transportSize: bytes[3] as number,
     length: (((bytes[4] as number) << 8) | (bytes[5] as number)) & 0xffff,
   };
+}
+
+export interface S7SetupParams {
+  maxAmqCaller: number;
+  maxAmqCallee: number;
+  pduLength: number;
+}
+
+/** Build Setup communication response (AckData): header 12 byte + param 8 byte. */
+export function buildSetupCommResponse(pduRef: number, params: S7SetupParams): Uint8Array {
+  const param = new Uint8Array(8);
+  param[0] = S7_FUNCTION.SETUP_COMMUNICATION;
+  param[2] = (params.maxAmqCaller >> 8) & 0xff;
+  param[3] = params.maxAmqCaller & 0xff;
+  param[4] = (params.maxAmqCallee >> 8) & 0xff;
+  param[5] = params.maxAmqCallee & 0xff;
+  param[6] = (params.pduLength >> 8) & 0xff;
+  param[7] = params.pduLength & 0xff;
+  const pdu = new Uint8Array(12 + param.length);
+  pdu[0] = 0x32;
+  pdu[1] = S7_ROSCTR.ACK_DATA;
+  pdu[4] = (pduRef >> 8) & 0xff;
+  pdu[5] = pduRef & 0xff;
+  pdu[6] = (param.length >> 8) & 0xff;
+  pdu[7] = param.length & 0xff;
+  pdu.set(param, 12);
+  return wrapS7Pdu(pdu);
 }
 
 // ---------------------------------------------------------------------------
@@ -1004,8 +1049,10 @@ export function parseReadSzlRequest(pdu: Uint8Array): { pduRef: number; szlId: n
 
 /**
  * Build Read SZL response (Userdata): header 10 byte + param 12 byte
- * (`00 01 12 08 12 44 01 <seqNo> 00 <lastDataUnit> 0000`) + data
+ * (`00 01 12 08 12 44 01 <seqNo> 00 <lastDataUnit> <errorCode 2>`) + data
  * (`FF 09 <len> <szlId> <index> <payload>`). `lastDataUnit` 0 = hết.
+ * `errorCode` ≠ 0 → client từ chối (SZL không có / index sai — tier B,
+ * mã 0x0001 chung, chưa kiểm chứng với CPU thật).
  */
 export function buildReadSzlResponse(
   pduRef: number,
@@ -1013,6 +1060,7 @@ export function buildReadSzlResponse(
   szlId: number,
   index: number,
   payload: Uint8Array,
+  errorCode = 0,
 ): Uint8Array {
   const param = new Uint8Array(12);
   param[1] = 0x01;
@@ -1022,7 +1070,9 @@ export function buildReadSzlResponse(
   param[5] = 0x44;
   param[6] = S7_SZL_READ_SUBFUNCTION;
   param[7] = sequenceNumber & 0xff;
-  // param[8] data unit ref = 0; param[9] last data unit = 0 (hết); param[10..11] error = 0.
+  // param[8] data unit ref = 0; param[9] last data unit = 0 (hết).
+  param[10] = (errorCode >> 8) & 0xff;
+  param[11] = errorCode & 0xff;
   const data = new Uint8Array(8 + payload.length);
   data[0] = 0xff;
   data[1] = 0x09;

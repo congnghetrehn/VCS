@@ -333,6 +333,7 @@ export class S7TcpClient {
       const parser = new S7FrameParser();
       const timer = setTimeout(() => {
         socket.off('data', onData);
+        socket.off('close', onClose);
         reject(new S7ClientError('CONNECTION', `không nhận được COTP CC từ ${this.#host}:${String(this.#port)} trong ${String(this.#timeoutMs)} ms`));
       }, this.#timeoutMs);
       const onData = (chunk: Buffer): void => {
@@ -340,6 +341,7 @@ export class S7TcpClient {
         if (pushed.fatal !== undefined) {
           clearTimeout(timer);
           socket.off('data', onData);
+          socket.off('close', onClose);
           reject(new S7ClientError('PROTOCOL', `COTP handshake lỗi: ${pushed.fatal}`));
           return;
         }
@@ -347,6 +349,7 @@ export class S7TcpClient {
         if (frame === undefined) return;
         clearTimeout(timer);
         socket.off('data', onData);
+        socket.off('close', onClose);
         try {
           parseConnectConfirm(frame);
           resolve();
@@ -354,10 +357,17 @@ export class S7TcpClient {
           reject(toS7ClientError(err, 'COTP handshake'));
         }
       };
+      const onClose = (): void => {
+        clearTimeout(timer);
+        socket.off('data', onData);
+        reject(new S7ClientError('CONNECTION', `kết nối tới ${this.#host}:${String(this.#port)} bị đóng trong lúc handshake (TSAP bị từ chối hoặc quá số kết nối)`));
+      };
       socket.on('data', onData);
+      socket.once('close', onClose);
       socket.once('error', (err) => {
         clearTimeout(timer);
         socket.off('data', onData);
+        socket.off('close', onClose);
         reject(new S7ClientError('CONNECTION', `COTP handshake lỗi socket: ${err.message}`));
       });
       socket.write(Buffer.from(buildConnectRequest(this.#rack, this.#slot)));

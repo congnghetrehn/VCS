@@ -8,6 +8,8 @@
 export * from './s7/codec.js';
 export * from './s7/errors.js';
 export * from './s7/client.js';
+export * from './s7/mapping.js';
+export * from './s7/server.js';
 
 export * from './modbus/codec.js';
 export * from './modbus/config.js';

@@ -15,6 +15,7 @@ import {
   buildReadVarRequest,
   buildReadVarResponse,
   buildSetupCommRequest,
+  buildSetupCommResponse,
   buildSzlFollowupRequest,
   buildWriteVarRequest,
   buildWriteVarResponse,
@@ -30,6 +31,7 @@ import {
   parseReadSzlResponse,
   parseReadVarRequest,
   parseReadVarResponse,
+  parseSetupCommRequest,
   parseSetupCommResponse,
   parseWriteVarRequest,
   parseWriteVarResponse,
@@ -204,6 +206,26 @@ describe('Setup communication (F0)', () => {
       maxAmqCaller: 1,
       maxAmqCallee: 1,
       pduLength: 480,
+    });
+  });
+
+  it('buildSetupCommResponse ∘ parseSetupCommResponse (phía server)', () => {
+    const resp = buildSetupCommResponse(9, { maxAmqCaller: 1, maxAmqCallee: 1, pduLength: 480 });
+    expect(parseSetupCommResponse(resp)).toEqual({
+      pduRef: 9,
+      maxAmqCaller: 1,
+      maxAmqCallee: 1,
+      pduLength: 480,
+    });
+  });
+
+  it('parseSetupCommRequest đọc đúng tham số xin đàm phán', () => {
+    const req = buildSetupCommRequest({ maxAmqCaller: 1, maxAmqCallee: 1, pduLength: 960 }, 3);
+    expect(parseSetupCommRequest(unwrapS7Frame(req) as Uint8Array)).toEqual({
+      pduRef: 3,
+      maxAmqCaller: 1,
+      maxAmqCallee: 1,
+      pduLength: 960,
     });
   });
 
@@ -435,6 +457,11 @@ describe('SZL (Userdata 07)', () => {
       asName: '', moduleName: '', copyright: '', serialNumber: '', moduleTypeName: '',
     }));
     resp[28] = 0x01; // param error code low byte: offset 7+10+11
+    expect(() => parseReadSzlResponse(resp)).toThrow(S7CodecError);
+  });
+
+  it('buildReadSzlResponse errorCode 1 → parse ném lỗi (SZL không hỗ trợ)', () => {
+    const resp = buildReadSzlResponse(1, 0, 0x9999, 0, new Uint8Array(0), 1);
     expect(() => parseReadSzlResponse(resp)).toThrow(S7CodecError);
   });
 
