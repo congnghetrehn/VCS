@@ -5209,6 +5209,19 @@ CHƯA mở PR ạ — em đang chạy parent gate độc lập ạ (bản sao s�
 
 Em Mi báo ạ: Tracker đã lên v29 rồi ạ (snapshot 16:20) — P5.2 ghi đã implement xong + đã push ạ, đang chờ parent gate ạ, kèm OQ-429/430/431 mới và 5 mã PSA mới ạ. Việc check spec version-framework ghi đã dời sang 04/12 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 16:45 +07 — Parent gate P5.2 ĐẠT, đang mở PR
+
+Em Charmy báo cáo ạ: **parent gate P5.2 ĐẠT ạ** (với ngoại lệ flake OQ-055 theo tiền lệ) ạ. Gate chạy độc lập trên bản sao sạch ạ:
+- lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ; **test 4332/4334** ạ (2 đỏ đều là flake OQ-055, standalone 54/54 xanh ạ); **integration 37/37** ạ; **e2e 37+1** ạ.
+- 10 mục kiểm chứng đều qua ạ: sai khác cyclesPerStep có thật + while-loop đúng ạ; mở rộng khung tối thiểu ạ; `stop()` → DISCONNECTED khớp spec ạ; 4 bug debug vòng kín đều có fix + test ạ; vòng kín assert đúng delay 2 bước ạ; BRG-E002/E010 có throw site ạ; không dùng mã VER-* ạ; 3 wording tiền-merge sửa đủ ạ; merge PR #90 sạch ạ; diff đúng phạm vi ạ.
+- Một ghi chú nhỏ không chặn ạ: §38 mục 17 chưa nêu rõ lựa chọn while-loop / việc B3 bị đảo ngược ạ (chỉ viện dẫn OQ-429) ạ — em gộp vào nhánh P5.3 thêm 1 mệnh đề ạ.
+
+Em đang mở PR P5.2 đây ạ, rồi dispatch Windows rồi merge ạ. Tracker em đang cập nhật lên v30 ạ.
+
+## 2026-12-03 16:46 +07 — Tracker cập nhật lên v30 xong
+
+Em Mi báo ạ: Tracker đã lên v30 rồi ạ (snapshot 16:45) — parent gate P5.2 ghi ĐẠT ạ, thẻ M5 đổi trạng thái "P5.2 chờ merge" ạ, kèm ghi chú §38 mục 17 sẽ bổ sung trong nhánh P5.3 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 16:22 +07.
+Log tới thời điểm 2026-12-03 16:46 +07.
 ---
