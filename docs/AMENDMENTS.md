@@ -6,7 +6,7 @@
 - [B. Điều chỉnh từ M4 §2 (áp dụng khi làm M4; một phần có thể làm trước ở **P0.8**)](#b-điều-chỉnh-từ-m4-2-áp-dụng-khi-làm-m4-một-phần-có-thể-làm-trước-ở-p08)
 - [C. Điều chỉnh từ M5 §2 (áp dụng khi làm M5; một phần có thể làm trước ở **P0.8**)](#c-điều-chỉnh-từ-m5-2-áp-dụng-khi-làm-m5-một-phần-có-thể-làm-trước-ở-p08)
 - [D. Làm rõ bổ sung (không đổi hành vi, tránh AI hiểu sai)](#d-làm-rõ-bổ-sung-không-đổi-hành-vi-tránh-ai-hiểu-sai)
-- [E. Điểm hở đã phát hiện — cần quyết định (kèm đề xuất mặc định)](#e-điểm-hở-đã-phát-hiện-cần-quyết-định-kèm-đề-xuất-mặc-định)
+- [E. Điểm hở đã phát hiện — cần quyết định (kèm đề xuất mặc định)](#e-điểm-hở-đã-phát-hiện--cần-quyết-định-kèm-đề-xuất-mặc-định)
 
 > **Quy tắc:** các spec được viết lần lượt (PRD → M1 → M2 → M3 → M0 → M4 → M5), nên spec sau điều chỉnh spec trước. Ở mỗi điểm dưới đây, **sổ này thắng** nội dung cũ. Khi bắt đầu một milestone, AI đọc mục của milestone đó.
 > Cột "Khi nào" = prompt/milestone **áp dụng**. Mục **D** là làm rõ bổ sung và **E** là điểm hở cần quyết định (có đề xuất mặc định).

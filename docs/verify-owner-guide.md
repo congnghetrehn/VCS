@@ -3,20 +3,25 @@
 ## Mục lục
 
 - [Trạng thái](#trạng-thái)
-- [M1 — Soft-PLC](#m1-soft-plc)
+- [M1 — Soft-PLC](#m1--soft-plc)
   - [1. Bench trên máy anh](#1-bench-trên-máy-anh)
   - [2. Rà `docs/semantics.md` §15–§16](#2-rà-docssemanticsmd-1516)
-  - [3. VERIFY docs/specs/M1-soft-plc-spec.md/§14 với PLCSIM + mã thật](#3-verify-14-với-plcsim-mã-thật)
+  - [3. VERIFY §14 với PLCSIM + mã thật](#3-verify-14-với-plcsim--mã-thật)
   - [4. Gate trên máy Windows thật](#4-gate-trên-máy-windows-thật)
-  - [5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng](#5-quyết-oq-161-layout-in_out-của-multi-instance-lồng)
-  - [6. Phán docs/specs/M1-soft-plc-spec.md/§16.5 — giữ mã lỗi tách riêng hay gom về U001? — ✅ ĐÃ QUYẾT A 2026-11-27](#6-phán-165-giữ-mã-lỗi-tách-riêng-hay-gom-về-u001-đã-quyết-a-2026-11-27)
+  - [5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng](#5-quyết-oq-161--layout-in_out-của-multi-instance-lồng)
+  - [6. Phán §16.5 — giữ mã lỗi tách riêng hay gom về U001? — ✅ ĐÃ QUYẾT A 2026-11-27](#6-phán-165--giữ-mã-lỗi-tách-riêng-hay-gom-về-u001---đã-quyết-a-2026-11-27)
   - [7. Ký M1](#7-ký-m1)
   - [Quan sát (không phải lỗi)](#quan-sát-không-phải-lỗi)
-- [P0.9 — Kiosk trên tablet thật + HTTPS cho LAN (D-007)](#p09-kiosk-trên-tablet-thật-https-cho-lan-d-007)
+- [P0.9 — Kiosk trên tablet thật + HTTPS cho LAN (D-007)](#p09--kiosk-trên-tablet-thật--https-cho-lan-d-007)
   - [1. Kiosk trên tablet thật](#1-kiosk-trên-tablet-thật)
-  - [2. Quyết D-007 — HTTPS cho truy cập LAN — ✅ ĐÃ QUYẾT A 2026-11-27 (mkcert)](#2-quyết-d-007-https-cho-truy-cập-lan-đã-quyết-a-2026-11-27-mkcert)
+  - [2. Quyết D-007 — HTTPS cho truy cập LAN — ✅ ĐÃ QUYẾT A 2026-11-27 (mkcert)](#2-quyết-d-007--https-cho-truy-cập-lan---đã-quyết-a-2026-11-27-mkcert)
 - [Các mục verify sau này](#các-mục-verify-sau-này)
-  - [Probe layout — FB đa kiểu (D-010 A, OQ-400)](#probe-layout-fb-đa-kiểu-d-010-a-oq-400)
+- [G4 — Nghiệm thu M4: kiểm tay UaExpert / Modbus master / SCADA thật + bench trên máy anh](#g4--nghiệm-thu-m4-kiểm-tay-uaexpert--modbus-master--scada-thật--bench-trên-máy-anh)
+  - [1. UaExpert thật nối OPC UA server (tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #2, #4)](#1-uaexpert-thật-nối-opc-ua-server-tiêu-chí-docsspecsm4-comms-and-hmi-specmd17-2-4)
+  - [2. Modbus master thật (ModbusPoll / QModMaster) (tiêu chí docs/specs/M4-comms-and-hmi-spec.md/§17 #5, §19.4)](#2-modbus-master-thật-modbuspoll--qmodmaster-tiêu-chí-docsspecsm4-comms-and-hmi-specmd17-5-194)
+  - [3. SCADA thật trong mạng FAT/lab tách biệt (docs/OWNER-INBOX.md/X-005, C2)](#3-scada-thật-trong-mạng-fatlab-tách-biệt-docsowner-inboxmdx-005-c2)
+  - [4. Đo bench trên máy anh (bench closedloop + OPC UA 2000 item)](#4-đo-bench-trên-máy-anh-bench-closedloop--opc-ua-2000-item)
+  - [Probe layout — FB đa kiểu (D-010 A, OQ-400)](#probe-layout--fb-đa-kiểu-d-010-a-oq-400)
 
 > File sống: AI ghi vào đây hướng dẫn chi tiết cho mọi việc chỉ chủ sản phẩm làm
 > được (kiến thức điều khiển, máy thật, PLCSIM/TIA, quyết định). Mỗi mục tự đủ
