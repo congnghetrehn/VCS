@@ -2643,7 +2643,7 @@ M3 (biên min): ghi `"C1".CV := −32768` trước scan, CD cạnh lên → CV g
 | 110 | T | F | F | F | 6 | TRUE | FALSE | CU lên |
 N4 (PV=0): CV=0 → QU=**TRUE** (`0 ≥ 0`) và QD=**TRUE** (`0 ≤ 0`) cùng lúc; CU cạnh lên → CV=1, QU=TRUE, QD=FALSE.
 
-**Bảng O — layout instance DB std block (§3.4; Bool gói theo bit, ≥2 byte bắt đầu ở offset chẵn, tổng làm tròn lên chẵn):**
+**Bảng O — layout instance DB std block (§3.4; Bool gói theo bit, ≥2 byte bắt đầu ở offset chẵn, thứ tự field theo TIA — sửa ở P5.0, docs/open-questions.md/OQ-400):**
 
 | Block | Fields (offset) | Size |
 |---|---|---|
@@ -2651,26 +2651,26 @@ N4 (PV=0): CV=0 → QU=**TRUE** (`0 ≥ 0`) và QD=**TRUE** (`0 ≤ 0`) cùng l�
 | F_TRIG | `CLK@0.0`, `Q@0.1`, `_m@0.2` | 2 |
 | SR | `S1@0.0`, `R@0.1`, `Q1@0.2` | 2 |
 | RS | `S@0.0`, `R1@0.1`, `Q1@0.2` | 2 |
-| TON | `IN@0.0`, `PT@2`, `Q@6.0`, `ET@8`, `_start@12`, `_running@16.0`, `_prevIn@16.1` | 18 |
-| TOF | như TON | 18 |
-| TP | như TON | 18 |
-| TONR | `IN@0.0`, `R@0.1`, `PT@2`, `Q@6.0`, `ET@8`, `_start@12`, `_running@16.0`, `_prevIn@16.1`, `_accum@18` | 22 |
-| CTU | `CU@0.0`, `R@0.1`, `PV@2`, `QU@4.0`, `CV@6`, `_prevCU@8.0` | 10 |
-| CTD | `CD@0.0`, `LD@0.1`, `PV@2`, `QD@4.0`, `CV@6`, `_prevCD@8.0` | 10 |
-| CTUD | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `PV@2`, `QU@4.0`, `QD@4.1`, `CV@6`, `_prevCU@8.0`, `_prevCD@8.1` | 10 |
-Ví dụ tính tay (TON): IN Bool byte 0 bit 0; PT Time (4 byte) cần offset chẵn → 2..5; Q Bool byte 6 bit 0; ET Time → offset chẵn 8..11; `_start` DInt → 12..15; `_running`/`_prevIn` Bool gói chung byte 16 (bit 0/1); tổng 17 byte → làm tròn chẵn = **18**. Nếu `layoutStruct` tính khác bảng này → đó là bug (của layout hoặc của bảng), báo và sửa theo §3.4 — **không** sửa bảng cho khớp code (AGENTS.md/§6).
+| TON | `_start@0`, `PT@4`, `ET@8`, `_running@12.0`, `IN@12.1`, `Q@12.2`, `_prevIn@12.3`, `_reserved0@13`, `_reserved1@14`, `_reserved2@15` | 16 |
+| TOF | như TON | 16 |
+| TP | như TON | 16 |
+| TONR | `_start@0`, `PT@4`, `ET@8`, `_running@12.0`, `IN@12.1`, `Q@12.2`, `R@12.3`, `_prevIn@12.4`, `_reserved0@13`, `_reserved1@14`, `_reserved2@15`, `_accum@16` | 20 |
+| CTU | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `QU@0.4`, `QD@0.5`, `_prevCU@0.6`, `PV@2`, `CV@4` | 6 |
+| CTD | `CU@0.0` (ẩn), `CD@0.1`, `R@0.2` (ẩn), `LD@0.3`, `QU@0.4` (ẩn), `QD@0.5`, `_prevCD@0.6`, `PV@2`, `CV@4` | 6 |
+| CTUD | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `QU@0.4`, `QD@0.5`, `_prevCU@0.6`, `_prevCD@0.7`, `PV@2`, `CV@4` | 6 |
+Ví dụ tính tay (TON): `_start` DInt @0..3; PT Time @4..7; ET Time @8..11; byte 12: `_running` bit 0, `IN` bit 1, `Q` bit 2, `_prevIn` bit 3; 3 byte dự trữ @13..15; tổng **16**. TONR thêm `R` bit 3 → `_prevIn` dời sang bit 4, `_accum` DInt @16..19; tổng **20**. Nếu `layoutStruct` tính khác bảng này → đó là bug (của layout hoặc của bảng), báo và sửa theo §3.4 — **không** sửa bảng cho khớp code (AGENTS.md/§6).
 
-**Bảng P — multi-instance lồng (docs/open-questions.md/OQ-161, ghim hành vi hiện tại):** FB `FB_Motor` (VAR_INPUT `iStart: Bool`; VAR_OUTPUT `qRun: Bool`; VAR `tOn: TON; cCount: CTU; sub: FB_Sub;`) với `FB_Sub` (VAR_INPUT `a: Int`; VAR_OUTPUT `q: Bool`; VAR_IN_OUT `io: Int`; VAR `s: Bool`). Layout DB top-level của `FB_Motor` (resolveDb §3.5: input + output + IN_OUT-slot + static, theo thứ tự khai báo):
+**Bảng P — multi-instance lồng (docs/open-questions.md/OQ-161 + docs/open-questions.md/OQ-400, khớp TIA — sửa ở P5.0):** FB `FB_Motor` (VAR_INPUT `iStart: Bool`; VAR_OUTPUT `qRun: Bool`; VAR `tOn: TON; cCount: CTU; sub: FB_Sub;`) với `FB_Sub` (VAR_INPUT `a: Int`; VAR_OUTPUT `q: Bool`; VAR_IN_OUT `io: Int`; VAR `s: Bool`). Layout DB top-level của `FB_Motor` (resolveDb §3.5: 4 section IN/OUT/IN_OUT/VAR, mỗi section bắt đầu ở byte chẵn, tổng không làm tròn chẵn, theo thứ tự khai báo):
 
 | Vùng | Offset tuyệt đối | Ghi chú |
 |---|---|---|
-| `iStart` | `0.0` | Bool |
-| `qRun` | `0.1` | Bool (gói chung byte 0) |
-| `tOn` (TON, size 18) | `2..19` | struct bắt đầu ở offset chẵn; trong vùng: `IN@+0.0`, `PT@+2`, `Q@+6.0`, `ET@+8`, `_start@+12`, `_running@+16.0`, `_prevIn@+16.1` |
-| `cCount` (CTU, size 10) | `20..29` | trong vùng: `CU@+0.0`, `R@+0.1`, `PV@+2`, `QU@+4.0`, `CV@+6`, `_prevCU@+8.0` |
-| `sub` (FB_Sub, size 8) | `30..37` | trong vùng (theo `fbInterfaceStruct` hiện tại — IN_OUT kích thước tự nhiên): `a@+0`, `q@+2.0`, `io@+4`, `s@+6.0` |
-| **Tổng size** | **38** | chẵn |
-Nếu docs/open-questions.md/OQ-161 sau này quyết IN_OUT lồng cũng là slot DInt 4 byte: `sub.io` thành slot `@+4..7`, `s@+8.0`, sub size 10, **tổng 40** — test bảng P lúc đó đổi kỳ vọng kèm SCR (không phải sửa lén).
+| `iStart` | `0.0` | Bool (section IN) |
+| `qRun` | `2.0` | Bool (section OUT bắt đầu ở byte chẵn) |
+| `tOn` (TON, size 16) | `4..19` | struct bắt đầu ở offset chẵn; trong vùng: `_start@+0`, `PT@+4`, `ET@+8`, `_running@+12.0`, `IN@+12.1`, `Q@+12.2`, `_prevIn@+12.3`, `_reserved0..2@+13..15` |
+| `cCount` (CTU, size 6) | `20..25` | trong vùng: `CU@+0.0`, `CD@+0.1` (ẩn), `R@+0.2`, `LD@+0.3` (ẩn), `QU@+0.4`, `QD@+0.5` (ẩn), `_prevCU@+0.6`, `PV@+2`, `CV@+4` |
+| `sub` (FB_Sub, size 7) | `26..32` | trong vùng (theo `fbInterfaceStruct` — IN_OUT kích thước tự nhiên, section chẵn): `a@+0`, `q@+2.0`, `io@+4`, `s@+6.0` |
+| **Tổng size** | **33** | không làm tròn chẵn (TIA) |
+Số cũ (38) tính theo §3.4 cũ (flat-packing + làm tròn chẵn, D-009) — đã thay bằng 33 ở P5.0 theo probe docs/open-questions.md/OQ-400.
 
 **Test (mục tiêu: ≥ 80 test mới; tổng ≥ 1646 = 1566 + 80):**
 

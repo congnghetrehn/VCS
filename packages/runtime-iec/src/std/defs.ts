@@ -11,10 +11,12 @@
 //   `_running` @+12.0, IN @+12.1, Q @+12.2, `_prevIn` @+12.3, 3 byte
 //   dự trữ @+13..15 (nội dung chưa biết — probe chỉ chốt field kế @+16;
 //   OQ-425). TOF/TP cùng layout 16 byte (cùng bộ field theo M1 §9.3).
-// - TONR (`TONR_TIME`, 20 byte): như TON + `_accum` DInt @+16 (OQ-425).
+// - TONR (`TONR_TIME`, 20 byte): như TON + R @+12.3 + `_accum` DInt @+16
+//   (OQ-425).
 // - CTU/CTD/CTUD (`*_INT`, 6 byte): 6 bit CU/CD/R/LD/QU/QD gói chung
-//   byte +0 (thứ tự theo probe CTU_INT), `_prevCU`/`_prevCD` @+1,
-//   PV @+2, CV @+4. CD/LD/QD của CTU và CU/R/QU của CTD là field CÓ
+//   byte +0 (thứ tự theo probe CTU_INT), `_prevCU`/`_prevCD` gói chung
+//   byte +0 (@+0.6/@+0.7), PV @+2, CV @+4. CD/LD/QD của CTU và CU/R/QU
+//   của CTD là field CÓ
 //   trong kiểu dữ liệu TIA nhưng KHÔNG phải tham số của lệnh (M1 §9.4)
 //   nên để `hidden` — không gọi được từ SCL, chỉ chiếm bit đúng vị trí
 //   để PV/CV rơi đúng offset. Counter chỉ biến thể Int ở P1.5 (OQ-168

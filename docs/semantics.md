@@ -324,14 +324,18 @@ thì `%MB0 = 0x12`, `%MB1 = 0x34`, `%MD0 = 0x12340000`; ghi Real `0.1` thì
 như DInt ms (cùng encoding, khác kiểu khai báo). `Real` luôn ép `Math.fround`,
 `DWord`/`UDInt` ép `>>> 0` khi ghi (AGENTS.md/§4).
 
-**VERIFIED.** Layout DB/struct đúng 6 quy tắc §3.4: Bool gói bit trong byte,
-chuỗi Bool liên tiếp dùng chung byte, gặp phần tử không-Bool thì đóng byte;
-Byte/SInt/USInt 1 byte không căn; kiểu ≥ 2 byte bắt đầu chẵn; Struct/UDT/Array
-bắt đầu chẵn + kết thúc chẵn; tổng kích thước làm tròn chẵn. DB dùng thẳng
-`layoutStruct` (DB = struct). `FieldInfo.byteOffset`/`bitOffset` là tuyệt đối
-trong struct gốc; với array, `elem` là layout của **một** phần tử (phần tử i
-ở `byteOffset + i * elem.size`, riêng array Bool thì phần tử i ở bit i).
-`size` của FieldInfo tính bằng byte, riêng Bool = 1 (bit).
+**VERIFIED.** Layout DB/struct đúng M1 §3.4 (sửa ở P5.0, docs/open-questions.md/OQ-400,
+probe FB_Probe 2026-11-30): Bool gói bit trong byte, chuỗi Bool liên tiếp dùng
+chung byte, gặp phần tử không-Bool thì đóng byte; Byte/SInt/USInt 1 byte không
+căn; kiểu ≥ 2 byte bắt đầu chẵn; Struct/UDT/Array bắt đầu chẵn + kết thúc chẵn
+(tổng struct làm tròn chẵn); **tổng DB KHÔNG làm tròn chẵn**; instance DB của FB
+có 4 section IN/OUT/IN_OUT/VAR, **mỗi section bắt đầu ở byte chẵn, Bool gói bit
+chỉ trong section**; struct FB lồng (multi-instance) có kích thước đúng nội dung.
+`layoutStruct` (struct/UDT, làm tròn chẵn), `layoutDb` (DB phẳng, đúng nội dung),
+`layoutFbDb` (instance DB theo section, đúng nội dung). `FieldInfo.byteOffset`/
+`bitOffset` là tuyệt đối trong struct gốc; với array, `elem` là layout của **một**
+phần tử (phần tử i ở `byteOffset + i * elem.size`, riêng array Bool thì phần tử i
+ở bit i). `size` của FieldInfo tính bằng byte, riêng Bool = 1 (bit).
 
 **UNVERIFIED (docs/open-questions.md/OQ-084, `VERIFY` §3.4 quy tắc 4).** LReal căn theo offset chẵn,
 không căn 8 ("S7 không yêu cầu căn 8"). Chờ xác minh PLCSIM thí nghiệm E11
@@ -359,7 +363,7 @@ wrap/chuẩn hóa là việc của interpreter trước khi ghi (§7.2).
 `DataType`: cùng `%IW64` có thể là Int, Word hoặc Real tùy khai báo ở lúc
 đọc. Không có dạng 64-bit tuyệt đối (`%ML` không tồn tại trong §3.3).
 
-**VERIFIED (TIA, 2026-11-27 — docs/open-questions.md/OQ-161 đóng; docs/open-questions.md/OQ-399/OQ-400 SCR).** Layout instance DB trên TIA Portal (CPU 1511-1 PN, optimized, đo từ DB_Motor/DB_Sub): **IN_OUT = kích thước tự nhiên ở cả hai mức** — lồng (`sub.io: Int` @30.0, 2 byte, `s` @32.0) và top-level (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0). `fbInterfaceStruct` (lồng) đã đúng; `resolveDb` top-level **đã sửa ở docs/OWNER-INBOX.md/D-009 (docs/AMENDMENTS.md/A23)**: IN_OUT kích thước tự nhiên, hiện field; DB_Sub 8 byte (7 nội dung + làm tròn chẵn §3.4(6)) vs TIA 7 byte — lệch 1 byte đuôi, xem docs/open-questions.md/OQ-400. **UNVERIFIED/lệch (docs/open-questions.md/OQ-400):** 6 quy tắc §3.4 không khớp layout optimized của TIA — Bool interface: TIA mỗi Bool 1 byte + căn chẵn (qRun @2.0, không gói bit); TON_TIME 16 byte (TIA) vs 18 (nhà mình); CTU_INT 6 byte (TIA, có CD/LD/QD) vs 10 (nhà mình); tổng DB_Motor 33 vs 38 byte, DB_Sub 7 vs 8 byte. Mọi thứ đọc DB theo địa chỉ tuyệt đối (HMI/SCADA/S7 comms) sẽ lệch offset tới khi sửa.
+**VERIFIED (TIA, 2026-11-27 — docs/open-questions.md/OQ-161 đóng; docs/open-questions.md/OQ-399/OQ-400 SCR; sửa code ở P5.0, 2026-12-03).** Layout instance DB trên TIA Portal (CPU 1511-1 PN, standard access, đo từ DB_Motor/DB_Sub + probe FB_Probe 2026-11-30): **IN_OUT = kích thước tự nhiên ở cả hai mức** — lồng (`sub.io: Int` @30.0, 2 byte, `s` @32.0) và top-level (`DB_Sub.io: Int` @4.0, 2 byte, `s` @6.0). `resolveDb` top-level **đã sửa ở docs/OWNER-INBOX.md/D-009 (docs/AMENDMENTS.md/A23)**: IN_OUT kích thước tự nhiên, hiện field. P5.0 sửa tiếp theo docs/open-questions.md/OQ-400 (5 quy tắc probe): mỗi section IN/OUT/IN_OUT/VAR bắt đầu ở byte chẵn (qRun @2.0, qo @18.0 trong DB_Probe); Bool gói bit CHỈ trong section (b1/b2 @32.0/32.1); TON_TIME 16 byte (PT @+4, ET @+8, IN @+12.1, Q @+12.2); CTU_INT 6 byte (CU/CD/R/LD/QU/QD @+0.0–0.5, PV @+2, CV @+4); tổng DB KHÔNG làm tròn chẵn. Kết quả khớp TIA: DB_Probe 84 byte, DB_Motor 33 byte, DB_Sub 7 byte (golden `layout.test.ts` + `softplc-std.test.ts` P-S7). Chữ "TIA mỗi Bool 1 byte" trong bản gốc OQ-400 là SAI (đã đính chính trong OQ-400): Bool vẫn gói bit trong section, khoảng lệch qRun @2.0 là do ranh giới section. Điểm còn mở sau P5.0: xem docs/open-questions.md/OQ-425 (nội dung byte 13–15 của TON_TIME, TOF/TP/TONR, thứ tự bit CTD_INT, kích thước UDT).
 
 **VERIFIED (docs/open-questions.md/OQ-085/090).** `parseAddress`: chấp nhận chữ thường + chuẩn hóa
 hoa, trim khoảng trắng, không `%` cũng parse được; `DB0` → throw;
@@ -716,16 +720,19 @@ Golden: bảng A–P (docs/STATE.md/§20), test `softplc-std.test.ts` (34 scan) 
 `std/handlers.test.ts` + `std/defs.test.ts` + pipeline `softplc-std.test.ts`
 (P-docs/SPIKES.md/S1…P-S8) — mọi kỳ vọng tính tay, `expectedFrom: 'spec'`.
 
-**VERIFIED (layout, bảng O).** Mỗi block có layout cố định qua
-`layoutStruct`: R_TRIG/F_TRIG `CLK@0.0, Q@0.1, _m@0.2` (2 byte);
+**VERIFIED (layout, bảng O — sửa ở P5.0, docs/open-questions.md/OQ-400).** Mỗi block có
+layout cố định qua `layoutStruct` (thứ tự TIA, `layoutOrder` trong `defs.ts`):
+R_TRIG/F_TRIG `CLK@0.0, Q@0.1, _m@0.2` (2 byte);
 SR `S1@0.0, R@0.1, Q1@0.2`, RS `S@0.0, R1@0.1, Q1@0.2` (2 byte);
-TON/TOF/TP `IN@0.0, PT@2, Q@6.0, ET@8, _start@12, _running@16.0,
-_prevIn@16.1` (18 byte); TONR thêm `R@0.1, _accum@18` (22 byte);
-CTU `CU@0.0, R@0.1, PV@2, QU@4.0, CV@6, _prevCU@8.0` (10 byte);
-CTD `CD@0.0, LD@0.1, PV@2, QD@4.0, CV@6, _prevCD@8.0` (10 byte);
-CTUD `CU@0.0, CD@0.1, R@0.2, LD@0.3, PV@2, QU@4.0, QD@4.1, CV@6,
-_prevCU@8.0, _prevCD@8.1` (10 byte). Field ẩn (`_m`, `_start`,
-`_running`, `_prevIn`, `_accum`, `_prevCU`, `_prevCD`) chiếm byte
+TON/TOF/TP `_start@0, PT@4, ET@8, _running@12.0, IN@12.1, Q@12.2,
+_prevIn@12.3, _reserved0..2@13..15` (16 byte); TONR: như TON nhưng thêm `R@12.3`
+→ `_prevIn@12.4`, cộng `_accum@16` (20 byte); CTU `CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5,
+_prevCU@0.6, PV@2, CV@4` (6 byte); CTD `CU@0.0, CD@0.1, R@0.2, LD@0.3,
+QU@0.4, QD@0.5, _prevCD@0.6, PV@2, CV@4` (6 byte); CTUD `CU@0.0, CD@0.1,
+R@0.2, LD@0.3, QU@0.4, QD@0.5, _prevCU@0.6, _prevCD@0.7, PV@2, CV@4`
+(6 byte). CD/LD/QD của CTU và CU/R/QU của CTD là field CÓ trong kiểu dữ liệu
+TIA nhưng KHÔNG phải tham số lệnh (M1 §9.4) nên để ẩn. Field ẩn (`_m`, `_start`,
+`_running`, `_prevIn`, `_accum`, `_prevCU`, `_prevCD`, `_reserved0..2`) chiếm byte
 trong layout nhưng **không truy cập được từ SCL** (`"T1"._start` →
 SCL-T005, docs/open-questions.md/OQ-163 — kiểm ở mọi cấp, kể cả lồng trong struct cha);
 `IrDb.fields` chỉ chứa field công khai, `size` tính cả ẩn.
@@ -734,8 +741,8 @@ SCL-T005, docs/open-questions.md/OQ-163 — kiểm ở mọi cấp, kể cả l�
 block và `DATA_BLOCK "T1" "TON"` (tên FB trong ngoặc kép, EBNF §4.2);
 `VAR_TEMP`, `VAR_INPUT`/`VAR_OUTPUT`/`VAR_IN_OUT`, kiểu trả FC, phần
 tử mảng, field struct/UDT/DB → **SCL-T004**. Multi-instance std qua
-`fbInterfaceStruct` (bảng P: FB_Motor DB 38 byte, xem §15 UNVERIFIED /
-docs/open-questions.md/OQ-161 — IN_OUT lồng vẫn mở).
+`fbInterfaceStruct` (bảng P: FB_Motor DB 33 byte = TIA sau P5.0;
+xem docs/open-questions.md/OQ-400/OQ-425).
 
 **VERIFIED (lời gọi, docs/open-questions.md/OQ-175/181).** Chỉ dạng statement: local `#sT(...)`
 và global `"T1"(...)` → IR `callSys {fn, instance, inArgs, outArgs}`;

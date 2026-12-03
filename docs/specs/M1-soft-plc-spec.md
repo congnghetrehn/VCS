@@ -159,20 +159,25 @@ Quy tắc phụ thuộc: `runtime-iec` **không** import `vendor-siemens`. `vend
 
 Địa chỉ không có `%` (kiểu `I0.0`, `Q0.0`, `M0.0`) cũng parse được (theo cách TIA hiển thị), chuẩn hóa nội bộ thành dạng `%`.
 
-### 3.4 Layout DB / Struct (standard access) — `layout.ts` `VERIFY`
-Thuật toán mặc định:
-1. Bool: gói theo bit trong byte; chuỗi Bool liên tiếp dùng chung byte; khi gặp phần tử không phải Bool → kết thúc byte hiện tại.
+### 3.4 Layout DB / Struct (standard access) — `layout.ts`
+Thuật toán (sửa ở P5.0 theo probe FB_Probe 2026-11-30,
+docs/open-questions.md/OQ-400 — DB_Probe 84 byte, DB_Motor TIA 33 byte,
+DB_Sub TIA 7 byte, CPU 1511-1 PN, standard access):
+1. Bool: gói theo bit trong byte; chuỗi Bool liên tiếp dùng chung byte; khi gặp phần tử không phải Bool → kết thúc byte hiện tại. Gói bit KHÔNG vượt ranh giới section của FB (quy tắc 7).
 2. Byte/SInt/USInt: 1 byte, không cần căn chẵn.
 3. Word/Int/UInt/DWord/DInt/UDInt/Real/Time (≥ 2 byte): bắt đầu ở **offset chẵn**.
 4. LReal: offset chẵn (S7 không yêu cầu căn 8) `VERIFY`.
-5. Struct/UDT/Array: bắt đầu ở offset chẵn, kết thúc ở offset chẵn (padding). Array of Bool: gói bit `VERIFY`.
-6. Tổng kích thước DB làm tròn lên chẵn.
+5. Struct/UDT/Array: bắt đầu ở offset chẵn, kết thúc ở offset chẵn (padding); tổng kích thước làm tròn lên chẵn. Array of Bool: gói bit `VERIFY`.
+6. Tổng kích thước DB (instance DB hoặc global DB) KHÔNG làm tròn chẵn (= byte cuối nội dung).
+7. Instance DB của FB (§3.5): 4 section VAR_INPUT / VAR_OUTPUT / VAR_IN_OUT / VAR(static) theo thứ tự khai báo; MỖI section bắt đầu ở byte chẵn; Bool gói bit CHỈ trong section.
+8. Struct instance FB lồng (multi-instance) có kích thước đúng nội dung (không làm tròn chẵn như struct thường) — DB_Motor 33 byte chứng minh: `sub` 7 byte, không phải 8.
+9. System block (bảng O, docs/STATE.md/§20): TON_TIME/TOF_TIME/TP_TIME 16 byte (nội bộ 4 byte + PT @+4 + ET @+8 + bit @+12: IN @+12.1, Q @+12.2); TONR_TIME 20 byte (như TON + `_accum` @+16); CTU_INT/CTD_INT/CTUD_INT 6 byte (6 bit CU/CD/R/LD/QU/QD @+0 + PV @+2 + CV @+4).
 
 Trả về `FieldInfo { name, type, byteOffset, bitOffset?, size }`. M1 chỉ cần layout đúng và truy cập đúng; export địa chỉ tuyệt đối cho Snap7 là việc sau, nhưng layout phải đúng ngay để khỏi sửa.
 
 ### 3.5 Instance DB và multi-instance
-- Mỗi FB được gọi với instance DB (`"FB_Motor_DB"`) có layout = `VAR_INPUT + VAR_OUTPUT + VAR_IN_OUT (kích thước tự nhiên, hiện field) + VAR(static)` theo thứ tự khai báo.
-- Multi-instance: FB con khai báo trong `VAR` (static) của FB cha → layout lồng trong instance DB của cha.
+- Mỗi FB được gọi với instance DB (`"FB_Motor_DB"`) có layout = `VAR_INPUT + VAR_OUTPUT + VAR_IN_OUT (kích thước tự nhiên, hiện field) + VAR(static)` theo thứ tự khai báo; mỗi section bắt đầu ở byte chẵn, tổng DB không làm tròn chẵn (§3.4 quy tắc 6–7).
+- Multi-instance: FB con khai báo trong `VAR` (static) của FB cha → layout lồng trong instance DB của cha; struct FB lồng có kích thước đúng nội dung (§3.4 quy tắc 8).
 - System FB (`TON`, `CTU`, `R_TRIG`...) khai báo trong `VAR` như một kiểu: `sT : TON;` → vùng con có layout định nghĩa trong `std/*.ts` (gồm trường công khai + trường nội bộ ẩn như `_startTime`, `_state`).
 
 ---
