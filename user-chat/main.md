@@ -5037,5 +5037,28 @@ Còn 1 chỗ nhỏ cần anh quyết ạ: `docs/specs/M5-plcsim-s7-simaticml-spe
 Em Charmy báo ạ: Tracker đã lên v16 rồi ạ (snapshot 09:12 hôm nay) — spec version-framework ghi đúng V21.0 Hotfix 1 + PLCSIM V8.0 bản gốc ạ, tip 07133dd, gate 4132/4133, OQ-420/423 đã đóng ạ, còn mở OQ-421/422/424 ạ. Câu hỏi nhỏ về M5 spec §3 dòng 136 em cũng ghi vào tracker rồi ạ. Các số khác giữ nguyên ạ (M4 lên main, develop 29f7668, test 4128/4128, 11 việc chờ anh) ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
 ---
-Log tới thời điểm 2026-12-03 09:14 +07.
+## 2026-12-03 09:29 +07 — Anh chọn sửa M5 spec §3 luôn trên nhánh version-framework
+
+Anh chọn "Sửa luôn trên nhánh version-framework" ạ.
+
+Em Mi đã giao sửa `docs/specs/M5-plcsim-s7-simaticml-spec.md/§3` dòng 136 trên nhánh `m5/version-framework` theo pin mới ạ (V21.0 Hotfix 1 + PLCSIM V8.0 bản gốc), kèm 1 dòng changelog ở STATE §4 ạ. Em dặn kỹ ạ: không viết câu nào phủ nhận sự tồn tại của Update 3/Update 1 ạ (đính chính của anh là về bản pin, không phải về availability) — chỗ nào không chắc thì để nguyên và báo lại ạ. Xong gate + push em báo lại ạ, rồi em cập nhật tracker ạ.
+
+---
+## 2026-12-03 09:41 +07 — M5 §3 sửa xong, Tracker v17 xong, anh dặn cứ làm tiếp phần khác
+
+Anh nhắn: OQ-421/422/424 anh chưa kiểm chứng được, em cứ làm tiếp các phần khác nhé, khi nào bị dừng vì chờ anh thì anh sẽ nhảy vào giải quyết ạ.
+
+Em Charmy báo cáo ạ:
+
+- **M5 §3 sửa xong ạ**: tip mới `1a605d1` (đã push, em kiểm remote khớp rồi ạ). Dòng 136 giữ câu tra cứu availability ("đã có Update 3, 10/2026", "V8.0 (Update 1)") và thêm câu pin "bản pin của VCS: TIA V21.0 Hotfix 1 + PLCSIM Advanced V8.0 (bản gốc)" ạ — không có câu nào phủ nhận Update 3/Update 1 tồn tại ạ. Gate ĐÃ CHẠY: 4132/4133 ạ, 1 fail là flake OQ-055 (manager.test.ts:605, timeout), chạy lại standalone 24/24 xanh ạ. Vẫn KHÔNG merge, KHÔNG mở PR ạ.
+- **Tracker đã lên v17 ạ** (snapshot 09:40) — ghi nhận M5 §3 đã giải quyết ạ, không còn câu hỏi chờ quyết trong mục version-framework ạ, chỉ còn chờ anh check spec ạ. Link public vẫn bản cũ ạ.
+- **Rõ ạ, em làm tiếp đây ạ**: em đã giao soạn **plan M5** rồi ạ (nhánh `m5/plan`, plan-first, chỉ soạn plan thôi ạ) — plan mang OQ-421/422/424 là mở, không chặn việc soạn ạ; khi nào kẹt vì chờ anh thì em báo ạ. Tracker em đang cập nhật lên v18 để ghi phần M5 planning đang làm ạ.
+
+---
+## 2026-12-03 09:42 +07 — Tracker cập nhật lên v18 xong
+
+Em Mi báo ạ: Tracker đã lên v18 rồi ạ (snapshot 09:42) — mục "Đang làm (phía AI)" nay ghi đang soạn plan M5 ạ (nhánh m5/plan, plan-first, chưa implement/merge/PR ạ), kèm ghi chú anh nhắn 09:40 là cứ làm tiếp, không chờ ạ. Thẻ milestone M5 cũng đổi trạng thái "đang soạn plan" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+---
+Log tới thời điểm 2026-12-03 09:42 +07.
 ---
