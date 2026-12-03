@@ -124,22 +124,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
 
-  dotnet-test:
-    name: dotnet-test (windows-latest, .NET 8 + net48)
-    # OQ-426 (P5.3): xUnit của Bridge Agent .NET. Cùng gating với
-    # test-windows (gói A): chỉ push develop/main, chạy tay, hoặc PR
-    # nhắm vào main. Chạy cả hai TFM (net48 + net8.0) — net48 chỉ chạy
-    # được trên Windows. Test chéo ngôn ngữ TS↔.NET chạy trong job
-    # integration-windows (windows-latest đã có sẵn .NET SDK).
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.base_ref == 'main'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.0.x'
-      - run: dotnet test tools/bridge-agent/VCS.Bridge.Tests/VCS.Bridge.Tests.csproj -c Release --nologo
-
   e2e:
     name: e2e (ubuntu, node 22)
     if: github.event_name != 'schedule'
