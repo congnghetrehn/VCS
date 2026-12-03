@@ -5315,6 +5315,19 @@ Em đang mở PR P5.5 đây ạ, rồi dispatch Windows rồi merge ạ. Tracker
 
 Em Mi báo ạ: Tracker đã lên v37 rồi ạ (snapshot 20:49) — parent gate P5.5 ghi ĐẠT ạ, thẻ M5 đổi trạng thái "P5.5 chờ merge" ạ, cảnh báo dotnet chưa chạy đã gỡ ạ (approval timeout không tái diễn ạ). Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 21:01 +07 — PR #93 chưa merge (lỗi thật ở job dotnet-test), đang sửa
+
+Em Charmy báo cáo ạ: PR #93 mở rồi ạ, nhưng **chưa merge được** ạ — dispatch đỏ 1 job ạ.
+- PR CI 47119847164 xanh ngay lần đầu ạ; dispatch 47120616898 xanh **7/8 job** ạ, chỉ job `dotnet-test` đỏ ạ.
+- Nguyên nhân là lỗi thật, không phải flake ạ: test mới `--backend plcsim` assert chuỗi "chưa có" trong stderr ạ, nhưng console .NET trên Windows CI không phải UTF-8 nên dấu tiếng Việt bị mất ạ ("chưa có" thành "chua có ?" ạ) — cả 2 TFM fail cùng 1 test (140/141 ạ). Trên VM Linux console là UTF-8 nên parent gate không bắt được ạ.
+- Cách sửa em đã chọn ạ (phương án nhỏ nhất): đổi assert trong test sang chuỗi ASCII-only ("plcsim" ạ), giữ nguyên message tiếng Việt trong code sản phẩm ạ. Em đang cho sửa + chạy lại dotnet local + push + dispatch lại rồi merge ạ.
+
+Anh không cần làm gì thêm ạ. Tracker em đang cập nhật lên v38 ạ.
+
+## 2026-12-03 21:05 +07 — Tracker cập nhật lên v38 xong
+
+Em Mi báo ạ: Tracker đã lên v38 rồi ạ (snapshot 21:01) — PR #93 ghi MỞ, CHƯA MERGE ạ, thẻ M5 đổi trạng thái "P5.5 chờ sửa lỗi test" ạ, mục đang làm ghi rõ chuỗi việc đang sửa theo phương án A ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 20:50 +07.
+Log tới thời điểm 2026-12-03 21:05 +07.
 ---
