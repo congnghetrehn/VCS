@@ -807,7 +807,10 @@ describe('layout — property vs mô hình tham chiếu (M5 §13.1, 1 nhóm)', (
         for (const sec of sections) {
           if (sec.length === 0) continue;
           const first = a.fields[idx];
-          if (seenNonEmpty) expect(first?.byteOffset % 2).toBe(0);
+          if (seenNonEmpty) {
+            expect(first).toBeDefined();
+            expect(first!.byteOffset % 2).toBe(0);
+          }
           seenNonEmpty = true;
           idx += sec.length;
         }
