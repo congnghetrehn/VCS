@@ -19,6 +19,7 @@ export * from './posix-path.js';
 export * from './external/adapter.js';
 export * from './external/extension.js';
 export * from './external/introspection-cache.js';
+export * from './plcsim/vbp.js';
 export * from './opcua/config.js';
 export * from './opcua/mapping.js';
 export * from './opcua/nodeid.js';
