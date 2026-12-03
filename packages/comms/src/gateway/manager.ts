@@ -21,6 +21,7 @@ import {
 import type { ControllerDiagnostics, SimulationBundle, TagBroker } from '@vcs/kernel';
 import { ExternalAdapterBase } from '../external/adapter.js';
 import { OpcuaAdapter } from '../opcua/adapter.js';
+import { PlcsimAdapter } from '../plcsim/adapter.js';
 import { buildModbusMapping, type ModbusMapping } from '../modbus/mapping.js';
 import { modbusMappingToCsv } from '../modbus/csv.js';
 import {
@@ -110,7 +111,7 @@ export interface GatewayListItem {
 
 export interface AdapterListItem {
   id: string;
-  kind: 'modbus-adapter' | 'opcua-adapter';
+  kind: 'modbus-adapter' | 'opcua-adapter' | 'plcsim-adapter';
   state: string;
   diagnostics: ControllerDiagnostics;
 }
@@ -689,7 +690,12 @@ export class GatewayManager {
       if (!(c instanceof ExternalAdapterBase)) continue;
       adapters.push({
         id: c.id,
-        kind: c instanceof OpcuaAdapter ? 'opcua-adapter' : 'modbus-adapter',
+        kind:
+          c instanceof PlcsimAdapter
+            ? 'plcsim-adapter'
+            : c instanceof OpcuaAdapter
+              ? 'opcua-adapter'
+              : 'modbus-adapter',
         state: c.getDiagnostics().state,
         diagnostics: c.getDiagnostics(),
       });

@@ -824,6 +824,35 @@ export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã PLCSIM adapter (M5 §6, P5.2). */
+export const PSA_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PSA-E003': {
+    severity: 'error',
+    title: 'Tag I/Q vượt khỏi ảnh I/O',
+    hint: 'Địa chỉ tuyệt đối của tag nằm ngoài inputBytes/outputBytes đã khai báo (hoặc ngoài kích thước vùng nhớ PLCSIM báo qua io.layout); tăng inputBytes/outputBytes hoặc sửa địa chỉ tag.',
+  },
+  'PSA-W010': {
+    severity: 'warning',
+    title: 'Tag M/DB không có trong tag list của PLCSIM',
+    hint: 'Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update.',
+  },
+  'PSA-W030': {
+    severity: 'warning',
+    title: 'Trôi thời gian ở chế độ scaled',
+    hint: 'Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale.',
+  },
+  'PSA-W031': {
+    severity: 'warning',
+    title: 'Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep',
+    hint: 'virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo.',
+  },
+  'PSA-I010': {
+    severity: 'info',
+    title: 'Đã tải lại tag list sau download',
+    hint: 'Adapter nhận event tagListUpdated hoặc trạng thái Stop→Run nên đã gọi tags.update và xóa cache introspection.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

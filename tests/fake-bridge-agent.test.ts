@@ -5,6 +5,8 @@
 import net from 'node:net';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FakeBridgeAgent } from '../packages/comms/test/fixtures/fake-bridge-agent.js';
+import type { IrProgram } from '@vcs/runtime-iec';
+import type { TagDef } from '@vcs/schemas';
 import {
   VBP_FLAG_ERROR,
   VBP_FRAME_TYPE,
@@ -246,6 +248,9 @@ describe('FakeBridgeAgent — registry instance', () => {
   });
 
   it('adopt → destroy adopted → BRG-E012; destroy instance thường → ok; state sau destroy → BRG-E012', async () => {
+    // Adopt nhận instance ĐÃ tồn tại (do TIA tạo — mô phỏng bằng create rồi
+    // adopt); chưa tồn tại → BRG-E012, không tạo mới.
+    await client.cmd({ cmd: 'instance.create', id: 'ext-1' });
     await client.cmd({ cmd: 'instance.adopt', id: 'ext-1' });
     const d1 = await client.cmd({ cmd: 'instance.destroy', id: 'ext-1' });
     expect(d1.ok).toBe(false);
@@ -256,6 +261,14 @@ describe('FakeBridgeAgent — registry instance', () => {
     const s = await client.cmd({ cmd: 'instance.state', id: 'plc-1' });
     expect(s.ok).toBe(false);
     expect(s.body['code']).toBe('BRG-E012');
+  });
+
+  it('adopt instance chưa tồn tại → BRG-E012 (không tạo mới)', async () => {
+    const r = await client.cmd({ cmd: 'instance.adopt', id: 'khong-co' });
+    expect(r.ok).toBe(false);
+    expect(r.body['code']).toBe('BRG-E012');
+    const list = await client.cmd({ cmd: 'instance.list' });
+    expect((list.body['instances'] as unknown[]).length).toBe(0);
   });
 
   it('state instance không tồn tại → BRG-E012', async () => {
@@ -376,5 +389,124 @@ describe('FakeBridgeAgent — tags/mem/io/step (SoftPlc thật)', () => {
     const s1 = await client.stepRun('plc-1', 5, [{ name: 'IN_START', value: true }]);
     const s2 = await client.stepRun('plc-2', 5, [{ name: 'IN_START', value: true }]);
     expect(s1).toEqual(s2);
+  });
+});
+
+describe('FakeBridgeAgent — lệnh mới P5.2 (manager.info/time/power-off/reset/setProgram)', () => {
+  let agent: FakeBridgeAgent;
+  let client: VbpTestClient;
+
+  beforeEach(async () => {
+    agent = new FakeBridgeAgent();
+    const port = await agent.listen(0);
+    client = await VbpTestClient.connect(port);
+    await client.hello();
+    await client.cmd({ cmd: 'instance.create', id: 'plc-1' });
+    await client.cmd({ cmd: 'instance.power-on', id: 'plc-1' });
+    await client.cmd({ cmd: 'instance.run', id: 'plc-1' });
+  });
+
+  afterEach(() => {
+    client.close();
+    return agent.close();
+  });
+
+  it('manager.info → agentVersion fake-0.1.0, backend fake, apiVersion vbp/1', async () => {
+    const r = await client.cmd({ cmd: 'manager.info' });
+    expect(r.ok).toBe(true);
+    expect(r.body).toMatchObject({
+      agentVersion: 'fake-0.1.0',
+      backend: 'fake',
+      apiVersion: 'vbp/1',
+    });
+  });
+
+  it('time.setMode/setScale/setMinCycle nhận giá trị hợp lệ; getSystemTime = max virtualTime các instance', async () => {
+    const m = await client.cmd({ cmd: 'time.setMode', mode: 'singleStepCT' });
+    expect(m.ok).toBe(true);
+    const s = await client.cmd({ cmd: 'time.setScale', factor: 2 });
+    expect(s.ok).toBe(true);
+    const c = await client.cmd({ cmd: 'time.setMinCycle', ns: '10000000' });
+    expect(c.ok).toBe(true);
+    const t0 = await client.cmd({ cmd: 'time.getSystemTime' });
+    expect(t0.body).toMatchObject({ virtualTimeNs: '0' });
+    await client.stepRun('plc-1', 3, []);
+    const t1 = await client.cmd({ cmd: 'time.getSystemTime' });
+    expect(t1.body).toMatchObject({ virtualTimeNs: '30000000' });
+  });
+
+  it('time.setMode thiếu mode / setScale factor ≤ 0 / setMinCycle ns < 0 → BRG-E001', async () => {
+    for (const bad of [
+      { cmd: 'time.setMode' },
+      { cmd: 'time.setScale', factor: 0 },
+      { cmd: 'time.setScale', factor: -1 },
+      { cmd: 'time.setMinCycle', ns: '-1' },
+    ]) {
+      const r = await client.cmd(bad);
+      expect(r.ok).toBe(false);
+      expect(r.body['code']).toBe('BRG-E001');
+    }
+  });
+
+  it('instance.power-off: running → created; run sau power-off → BRG-E011', async () => {
+    const off = await client.cmd({ cmd: 'instance.power-off', id: 'plc-1' });
+    expect(off.ok).toBe(true);
+    expect(off.body).toMatchObject({ state: 'created' });
+    const run = await client.cmd({ cmd: 'instance.run', id: 'plc-1' });
+    expect(run.ok).toBe(false);
+    expect(run.body['code']).toBe('BRG-E011');
+  });
+
+  it('instance.reset: stop → cold reset → power-on → run; scanCount/virtualTime/CNT về 0', async () => {
+    await client.stepRun('plc-1', 3, [{ name: 'IN_START', value: true }]);
+    const before = await client.cmd({ cmd: 'instance.state', id: 'plc-1' });
+    expect(before.body).toMatchObject({ scanCount: 3, virtualTimeNs: '30000000' });
+    const r = await client.cmd({ cmd: 'instance.reset', id: 'plc-1' });
+    expect(r.ok).toBe(true);
+    expect(r.body).toMatchObject({ state: 'running', scanCount: 0, virtualTimeNs: '0' });
+    const cnt = await client.cmd({ cmd: 'tags.read', id: 'plc-1', refs: ['CNT'] });
+    expect(cnt.body['values']).toEqual([{ ref: 'CNT', value: 0 }]);
+    await client.stepRun('plc-1', 1, []);
+    const after = await client.cmd({ cmd: 'instance.state', id: 'plc-1' });
+    expect(after.body).toMatchObject({ scanCount: 1, virtualTimeNs: '10000000' });
+  });
+
+  it('setProgram: instance tạo sau chạy chương trình mới; instance cũ giữ chương trình cũ', async () => {
+    const alwaysOn: IrProgram = {
+      blocks: [
+        {
+          id: 'OB1',
+          kind: 'OB',
+          name: 'OB1',
+          number: 1,
+          interface: { input: [], output: [], inout: [], static: [], temp: [] },
+          body: [
+            {
+              op: 'assign',
+              target: { k: 'abs', area: 'Q', byte: 0, bit: 0, width: 8, type: 'Bool' },
+              value: { op: 'const', type: 'Bool', value: true },
+            },
+          ],
+        },
+      ],
+      dbs: [],
+      udts: [],
+      organization: [{ ob: 1, block: 'OB1' }],
+    };
+    const alwaysOnTags: TagDef[] = [
+      { name: 'RUN', type: 'Bool', area: 'Q', address: '%Q0.0', controller: 'PLC1', signal: { kind: 'DO' } },
+    ];
+    agent.setProgram(alwaysOn, alwaysOnTags);
+    await client.cmd({ cmd: 'instance.create', id: 'plc-2' });
+    await client.cmd({ cmd: 'instance.power-on', id: 'plc-2' });
+    await client.cmd({ cmd: 'instance.run', id: 'plc-2' });
+    const list = await client.cmd({ cmd: 'tags.list', id: 'plc-2' });
+    expect(list.body['tags']).toEqual([{ name: 'RUN', type: 'Bool', address: '%Q0.0' }]);
+    await client.stepRun('plc-2', 1, []);
+    const run = await client.cmd({ cmd: 'tags.read', id: 'plc-2', refs: ['RUN'] });
+    expect(run.body['values']).toEqual([{ ref: 'RUN', value: true }]);
+    // Instance cũ (plc-1) giữ chương trình latch + 4 tag mẫu.
+    const oldList = await client.cmd({ cmd: 'tags.list', id: 'plc-1' });
+    expect((oldList.body['tags'] as unknown[]).length).toBe(4);
   });
 });

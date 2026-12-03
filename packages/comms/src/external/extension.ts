@@ -13,6 +13,11 @@ import type { DataType as TagDataType } from '@vcs/schemas';
 import { toPosixPath } from '../posix-path.js';
 import { ModbusAdapter, modbusAdapterConfigSchema, parseTcpEndpoint } from '../modbus/adapter.js';
 import { ModbusTcpClient } from '../modbus/client.js';
+import { BridgeClient } from '../plcsim/bridge-client.js';
+import {
+  PlcsimAdapter,
+  plcsimAdapterConfigSchema,
+} from '../plcsim/adapter.js';
 import { defaultModbusServerConfig, modbusMapOverrideSchema, type ModbusMapOverride } from '../modbus/config.js';
 import { adapterTableForTag, brokerTagsForExport, buildModbusMapping } from '../modbus/mapping.js';
 import { DEFAULT_NAMESPACE_INDEX } from '../opcua/config.js';
@@ -329,6 +334,74 @@ export function opcuaAdapterExtension(opts: OpcuaAdapterExtensionOptions = {}): 
           ...(opts.setIntervalFn !== undefined ? { setIntervalFn: opts.setIntervalFn } : {}),
           ...(opts.clearIntervalFn !== undefined ? { clearIntervalFn: opts.clearIntervalFn } : {}),
         });
+      });
+    },
+  };
+}
+
+export interface PlcsimAdapterExtensionOptions {
+  /** Timer wall cho adapter — mặc định setInterval/clearInterval toàn cục. */
+  setIntervalFn?: (cb: () => void, ms: number) => unknown;
+  clearIntervalFn?: (id: unknown) => void;
+  /** Đọc biến môi trường (mặc định process.env). Test tiêm trực tiếp. */
+  readEnv?: (name: string) => string | undefined;
+}
+
+/**
+ * Extension đăng ký adapter external:plcsim-advanced — @vcs/comms (M5 §6, P5.2).
+ * Factory: endpoint (def.endpoint) + config (zod) → BridgeClient + PlcsimAdapter.
+ * Token HMAC đọc từ biến môi trường lúc dựng (tokenEnv; thiếu → COM-E001
+ * fail-loud như mật khẩu OPC UA P4.5). Không có tokenEnv → hello không auth
+ * (loopback cho phép theo §5.3; fake agent bắt buộc auth nên test luôn đặt token).
+ * Lỗi cấu hình → ném Error mang COM-E001 (builder bọc thành SIM-E001 — OQ-025).
+ */
+export function plcsimAdapterExtension(opts: PlcsimAdapterExtensionOptions = {}): SimulationExtension {
+  const readEnv = opts.readEnv ?? ((name: string) => process.env[name]);
+  return {
+    id: 'plcsim-adapter',
+    apply(ctx) {
+      ctx.registerController('external:plcsim-advanced', (def, c) => {
+        if (def.mode !== 'external') {
+          throw new Error(`COM-E001: factory external:plcsim-advanced nhận controller mode '${def.mode}'`);
+        }
+        const { host, port } = parseTcpEndpoint(def.endpoint);
+        const parsed = plcsimAdapterConfigSchema.safeParse(def.config);
+        if (!parsed.success) {
+          throw new Error(
+            `COM-E001: cấu hình adapter plcsim '${def.id}' không hợp lệ: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+          );
+        }
+        const cfg = parsed.data;
+        let token: string | undefined;
+        if (cfg.tokenEnv !== undefined) {
+          const value = readEnv(cfg.tokenEnv);
+          if (value === undefined || value === '') {
+            throw new Error(
+              `COM-E001: adapter '${def.id}' cần biến môi trường '${cfg.tokenEnv}' cho token Bridge Agent (chưa đặt)`,
+            );
+          }
+          token = value;
+        }
+        const tags = c.project.catalog.all().filter((t) => t.controller === def.id);
+        const client = new BridgeClient({
+          host,
+          port,
+          connectTimeoutMs: cfg.timeouts.connectMs,
+          commandTimeoutMs: cfg.timeouts.commandMs,
+          ...(token !== undefined ? { token } : {}),
+        });
+        const adapter = new PlcsimAdapter(def.id, {
+          client,
+          config: cfg,
+          endpoint: def.endpoint,
+          tags,
+          ...(opts.setIntervalFn !== undefined ? { setIntervalFn: opts.setIntervalFn } : {}),
+          ...(opts.clearIntervalFn !== undefined ? { clearIntervalFn: opts.clearIntervalFn } : {}),
+        });
+        client.setOnEvent((ev) => {
+          void adapter.handleBridgeEvent(ev);
+        });
+        return adapter;
       });
     },
   };

@@ -95,6 +95,12 @@ export interface TestHost {
   snapshotAll(): SimSnapshot;
   restoreAll(s: SimSnapshot): void;
   resetAll(): void;
+  /**
+   * C1 (M5 §6.8, P5.2): reset bất đồng bộ — dùng khi `requiresAsync()`
+   * (adapter lockstep có `reset()` trả Promise; `resetAll()` đồng bộ ném
+   * SIM-E002 trong trường hợp đó).
+   */
+  resetAllAsync(): Promise<void>;
   startControllers(): void;
   /** Đầu bước: xóa cache đọc tag chậm của bước trước. */
   beginStep(): void;
@@ -217,6 +223,12 @@ export class OrchestratorTestHost implements TestHost {
   resetAll(): void {
     this.#slowCache.clear();
     this.#sim.resetAll();
+    this.startControllers();
+  }
+
+  async resetAllAsync(): Promise<void> {
+    this.#slowCache.clear();
+    await this.#sim.resetAllAsync();
     this.startControllers();
   }
 
@@ -518,7 +530,7 @@ export class OrchestratorTestHost implements TestHost {
           hostDiag('TS-E001', `controller '${target.id}' không hỗ trợ start/stop (không introspectable)`),
         );
       }
-      target.stop();
+      void target.stop();
       return;
     }
     // reset = cold reset rồi start lại (về RUN). Executor P3.3 chỉ chạy

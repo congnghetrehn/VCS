@@ -113,6 +113,7 @@ class FakeInstance {
   readonly id: string;
   readonly plc: SoftPlc;
   readonly tagMap: TagAddressMap;
+  readonly tags: TagDef[];
   readonly scanPeriodMs: number;
   /** Kích thước ảnh I/Q = kích thước vùng nhớ thật của PLC (từ snapshot). */
   readonly inputBytes: number;
@@ -123,11 +124,12 @@ class FakeInstance {
   virtualTimeNs = 0n;
   simTimeMs = 0;
 
-  constructor(id: string, scanPeriodMs = 10) {
+  constructor(id: string, scanPeriodMs = 10, program: IrProgram = buildFakeProgram(), tags: TagDef[] = FAKE_TAGS) {
     this.id = id;
     this.scanPeriodMs = scanPeriodMs;
-    this.tagMap = buildTagAddressMap(FAKE_TAGS);
-    this.plc = new SoftPlc(buildFakeProgram(), this.tagMap, { id, scanPeriodMs });
+    this.tags = tags;
+    this.tagMap = buildTagAddressMap(tags);
+    this.plc = new SoftPlc(program, this.tagMap, { id, scanPeriodMs });
     const snap = this.plc.snapshot();
     this.inputBytes = snap.memI.length;
     this.outputBytes = snap.memQ.length;
@@ -199,6 +201,13 @@ export class FakeBridgeAgent {
   #port = 0;
   /** Lỗi giao thức đã đóng kết nối (cho test quan sát). */
   readonly protocolErrors: Error[] = [];
+  /** Chương trình mẫu cho instance tạo sau (mặc định latch + FAKE_TAGS). */
+  #program: IrProgram = buildFakeProgram();
+  #programTags: TagDef[] = FAKE_TAGS;
+  /** Chế độ thời gian đã set qua time.setMode (fake chỉ ghi lại, không ép). */
+  #timeMode = 'default';
+  #scaleFactor = 1;
+  #minCycleNs = 0n;
 
   constructor(opts: FakeBridgeAgentOptions = {}) {
     this.#secret = opts.secret ?? 'fake-secret';
@@ -217,6 +226,27 @@ export class FakeBridgeAgent {
 
   getInstance(id: string): FakeInstanceInfo | undefined {
     return this.#instances.get(id)?.info();
+  }
+
+  /**
+   * Đổi chương trình mẫu cho các instance tạo SAU lệnh này (P5.2: vòng kín
+   * chạy FB_Motor thật thay vì latch mẫu). Instance đã tạo giữ chương trình cũ.
+   */
+  setProgram(program: IrProgram, tags: TagDef[]): void {
+    this.#program = program;
+    this.#programTags = tags;
+  }
+
+  get timeMode(): string {
+    return this.#timeMode;
+  }
+
+  get scaleFactor(): number {
+    return this.#scaleFactor;
+  }
+
+  get minCycleNs(): bigint {
+    return this.#minCycleNs;
   }
 
   listen(port = 0): Promise<number> {
@@ -357,6 +387,13 @@ export class FakeBridgeAgent {
         }
         return { protocol: 'vbp/1' };
       }
+      case 'manager.info': {
+        return {
+          agentVersion: 'fake-0.1.0',
+          backend: 'fake',
+          apiVersion: 'vbp/1',
+        };
+      }
       case 'instance.create': {
         const id = cmd['id'];
         if (typeof id !== 'string' || id.length === 0) {
@@ -366,7 +403,7 @@ export class FakeBridgeAgent {
           throw new CommandError('BRG-E001', `instance đã tồn tại: ${id}`);
         }
         const scanPeriodMs = typeof cmd['scanPeriodMs'] === 'number' ? cmd['scanPeriodMs'] : 10;
-        const inst = new FakeInstance(id, scanPeriodMs);
+        const inst = new FakeInstance(id, scanPeriodMs, this.#program, this.#programTags);
         this.#instances.set(id, inst);
         return { id };
       }
@@ -375,12 +412,13 @@ export class FakeBridgeAgent {
         if (typeof id !== 'string' || id.length === 0) {
           throw new CommandError('BRG-E001', 'instance.adopt thiếu id (string)');
         }
-        if (this.#instances.has(id)) {
-          throw new CommandError('BRG-E001', `instance đã tồn tại: ${id}`);
+        // Adopt = nhận instance ĐÃ tồn tại (do TIA/Control Panel tạo) — không
+        // tạo mới; chưa có → BRG-E012 (đúng ý đồ adopt: instance phải có sẵn).
+        const inst = this.#instances.get(id);
+        if (inst === undefined) {
+          throw new CommandError('BRG-E012', `instance không tồn tại: ${id}`);
         }
-        const inst = new FakeInstance(id);
         inst.adopted = true;
-        this.#instances.set(id, inst);
         return { id, adopted: true };
       }
       case 'instance.list': {
@@ -402,6 +440,13 @@ export class FakeBridgeAgent {
         inst.powered = true;
         return infoJson(inst.info());
       }
+      case 'instance.power-off': {
+        const inst = this.#requireInstance(cmd['id']);
+        inst.plc.stop();
+        inst.running = false;
+        inst.powered = false;
+        return infoJson(inst.info());
+      }
       case 'instance.run': {
         const inst = this.#requireInstance(cmd['id']);
         if (!inst.powered) throw new CommandError('BRG-E011', `instance chưa power-on: ${inst.id}`);
@@ -415,11 +460,58 @@ export class FakeBridgeAgent {
         inst.running = false;
         return infoJson(inst.info());
       }
+      case 'instance.reset': {
+        // Stop → PowerOff → cold reset → PowerOn → Run (kết thúc ở running).
+        const inst = this.#requireInstance(cmd['id']);
+        inst.plc.stop();
+        inst.running = false;
+        inst.powered = false;
+        inst.plc.reset();
+        inst.virtualTimeNs = 0n;
+        inst.simTimeMs = 0;
+        inst.powered = true;
+        inst.plc.start();
+        inst.running = true;
+        return infoJson(inst.info());
+      }
+      case 'time.setMode': {
+        const mode = cmd['mode'];
+        if (typeof mode !== 'string' || mode.length === 0) {
+          throw new CommandError('BRG-E001', 'time.setMode cần mode (string)');
+        }
+        this.#timeMode = mode;
+        return {};
+      }
+      case 'time.setScale': {
+        const factor = cmd['factor'];
+        if (typeof factor !== 'number' || !(factor > 0)) {
+          throw new CommandError('BRG-E001', 'time.setScale cần factor là số > 0');
+        }
+        this.#scaleFactor = factor;
+        return {};
+      }
+      case 'time.setMinCycle': {
+        const ns = cmd['ns'];
+        if (typeof ns !== 'string' && typeof ns !== 'number') {
+          throw new CommandError('BRG-E001', 'time.setMinCycle cần ns (string | number)');
+        }
+        const value = BigInt(ns);
+        if (value < 0n) throw new CommandError('BRG-E001', 'time.setMinCycle: ns phải >= 0');
+        this.#minCycleNs = value;
+        return {};
+      }
+      case 'time.getSystemTime': {
+        // VirtualTime lớn nhất giữa các instance (0 khi chưa có instance).
+        let max = 0n;
+        for (const inst of this.#instances.values()) {
+          if (inst.virtualTimeNs > max) max = inst.virtualTimeNs;
+        }
+        return { virtualTimeNs: max.toString() };
+      }
       case 'tags.list': {
-        // Chỉ kiểm instance tồn tại (không dùng dữ liệu của nó).
-        this.#requireInstance(cmd['id']);
+        const inst = this.#requireInstance(cmd['id']);
         return {
-          tags: FAKE_TAGS.map((t) => ({ name: t.name, type: t.type, address: t.address })),
+          tags: inst.tags.map((t) => ({ name: t.name, type: t.type, address: t.address })),
         };
       }
       case 'tags.update': {
@@ -531,7 +623,9 @@ export class FakeBridgeAgent {
     // STEP (0x11).
     const { cycles, writes } = decodeStepRequest(rest);
     if (!inst.running) throw new CommandError('BRG-E011', `instance chưa chạy: ${inst.id}`);
-    for (const w of writes) inst.plc.write(w.name, w.value);
+    // Ghi symbolic qua #writeTag: TagError → BRG-E013/E014 (JSON error), không
+    // để TagError thoát ra làm sập handler kết nối (P5.2).
+    for (const w of writes) this.#writeTag(inst, w.name, w.value);
     inst.runScans(cycles);
     const reads = writes.map((w) => ({ name: w.name, typeTag: w.typeTag, value: inst.plc.read(w.name) }));
     return encodeVbpFrame(

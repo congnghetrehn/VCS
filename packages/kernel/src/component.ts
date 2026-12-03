@@ -100,7 +100,13 @@ export interface ControllerIntrospection {
   listForces(): { ref: string; value: TagValue }[];
   /** RUN/STOP. */
   start(): void;
-  stop(): void;
+  /**
+   * STOP: CPU dừng. Adapter nào cần I/O mạng để dừng/teardown (vd
+   * PlcsimAdapter: instanceStop + đọc output cuối + ngắt transport) được
+   * trả Promise — caller đồng bộ (M3 host) cứ gọi rồi bỏ qua, caller
+   * async (test, GatewayManager.reconnectAdapter) await được.
+   */
+  stop(): void | Promise<void>;
   /**
    * C6 (M5 §2 hàng 6, §6.5): đăng ký ref để adapter ngoài đọc nền theo lô
    * (cache + watch set). Tùy chọn — SoftPlc không cài (đọc trực tiếp bộ
