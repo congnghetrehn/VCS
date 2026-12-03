@@ -3,6 +3,11 @@
 // P4.3: thêm Modbus client + adapter ngoài + fake PLC (fixture test vòng kín).
 // P4.4: thêm OPC UA server + PKI (node-opcua).
 // P4.5: thêm OPC UA client adapter + fake PLC (fixture test vòng kín).
+// P5.5: thêm S7 codec + client (server + adapter ở các commit sau).
+
+export * from './s7/codec.js';
+export * from './s7/errors.js';
+export * from './s7/client.js';
 
 export * from './modbus/codec.js';
 export * from './modbus/config.js';

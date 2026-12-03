@@ -547,7 +547,7 @@ export function parseSetupCommResponse(frame: Uint8Array): {
     throw new S7CodecError('PROTOCOL', `Setup response sai ROSCTR (nhận ${String(h.rosctr)}, cần 3 AckData)`);
   }
   if (h.errClass !== 0 || h.errCode !== 0) {
-    throw new S7CodecError('PROTOCOL', `Setup communication bị từ chối (err 0x${h.errClass.toString(16)} 0x${h.errCode.toString(16)})`);
+    throw new S7HeaderError(h.errClass, h.errCode, 'Setup communication');
   }
   if (h.paramLen !== 8 || h.dataLen !== 0) {
     throw new S7CodecError('FRAME', `Setup response sai độ dài param/data (${String(h.paramLen)}/${String(h.dataLen)}, cần 8/0)`);
