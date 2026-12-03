@@ -1,5 +1,15 @@
 # VcsPlcsimHelloV2 — T-002 Spike S2 console (v2: wait-for-freeze)
 
+## Mục lục
+
+- [What changed in v2 (vs v1)](#what-changed-in-v2-vs-v1)
+- [Ground truth](#ground-truth)
+- [Build (on the Windows machine)](#build-on-the-windows-machine)
+- [Run](#run)
+- [Known UNVERIFIED items (and how the console degrades)](#known-unverified-items-and-how-the-console-degrades)
+- [Notes on the test flow](#notes-on-the-test-flow)
+- [Status](#status)
+
 C# console for the T-002 "PLCSIM Advanced hello" spike. It attaches to the
 existing instance **VCS_S2** (CPU 1511-1 PN) and checks, against the
 S7-PLCSIM Advanced **API V6.0**:

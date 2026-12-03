@@ -11,7 +11,7 @@
 - [7. Web và CLI](#7-web-và-cli)
 - [8. Lỗi và chẩn đoán](#8-lỗi-và-chẩn-đoán)
 - [9. Test, bench và CI](#9-test-bench-và-ci)
-- [10. Thêm package / extension / lệnh CLI](#10-thêm-package-extension-lệnh-cli)
+- [10. Thêm package / extension / lệnh CLI](#10-thêm-package--extension--lệnh-cli)
 - [11. Những gì M0 KHÔNG có (thuộc milestone sau)](#11-những-gì-m0-không-có-thuộc-milestone-sau)
 
 Tài liệu này mô tả kiến trúc **đã triển khai** ở M0 (P0.1–P0.6). Mọi khẳng định trỏ về

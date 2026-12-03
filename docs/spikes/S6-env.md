@@ -2,9 +2,9 @@
 
 ## Mục lục
 
-- [1. Máy VM (AI) — 2026-11-24](#1-máy-vm-ai-2026-11-24)
+- [1. Máy VM (AI) — 2026-11-24](#1-máy-vm-ai--2026-11-24)
 - [2. Quirk phát hiện trên VM (xem OQ-007)](#2-quirk-phát-hiện-trên-vm-xem-oq-007)
-- [3. Đã xong (T-001 — chủ sản phẩm chạy trên máy Windows, 2026-11-24 22:45 +07, báo trong chat)](#3-đã-xong-t-001-chủ-sản-phẩm-chạy-trên-máy-windows-2026-11-24-2245-07-báo-trong-chat)
+- [3. Đã xong (T-001 — chủ sản phẩm chạy trên máy Windows, 2026-11-24 22:45 +07, báo trong chat)](#3-đã-xong-t-001--chủ-sản-phẩm-chạy-trên-máy-windows-2026-11-24-2245-07-báo-trong-chat)
 
 > Mẫu theo `docs/SPIKES.md` §docs/SPIKES.md/S6. Đây mới là kết quả trên **Linux VM của AI** —
 > phần chạy trên **máy Windows của chủ sản phẩm (docs/OWNER-INBOX.md/T-001) đã xong 2026-11-24** (xem mục 3).

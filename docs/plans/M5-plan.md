@@ -2,19 +2,19 @@
 
 ## Mục lục
 
-- [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
-- [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng)
-- [Phạm vi](#phạm-vi)
-- [Thiết kế](#thiết-kế)
-- [Bảng tính tay](#bảng-tính-tay)
-- [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
-- [Test target + gate](#test-target--gate)
-- [Rủi ro top-3](#rủi-ro-top-3)
-- [File mới/sửa](#file-mớisửa)
-- [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở)
-- [Tóm tắt đưa vào STATE.md (≤ 15 dòng)](#tóm-tắt-đưa-vào-statemd--15-dòng)
-- [Phụ lục A — Điểm dừng đã định (khi nào em dừng và gọi anh)](#phụ-lục-a--điểm-dừng-đã-định-khi-nào-em-dừng-và-gọi-anh)
-- [Phụ lục B — Câu hỏi cho anh (tối đa 3 câu mỗi lượt)](#phụ-lục-b--câu-hỏi-cho-anh-tối-đa-3-câu-mỗi-lượt)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng)
+  - [Phạm vi](#phạm-vi)
+  - [Thiết kế](#thiết-kế)
+  - [Bảng tính tay](#bảng-tính-tay)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
+  - [Test target + gate](#test-target--gate)
+  - [Rủi ro top-3](#rủi-ro-top-3)
+  - [File mới/sửa](#file-mớisửa)
+  - [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở)
+  - [Tóm tắt đưa vào STATE.md (≤ 15 dòng)](#tóm-tắt-đưa-vào-statemd--15-dòng)
+  - [Phụ lục A — Điểm dừng đã định (khi nào em dừng và gọi anh)](#phụ-lục-a--điểm-dừng-đã-định-khi-nào-em-dừng-và-gọi-anh)
+  - [Phụ lục B — Câu hỏi cho anh (tối đa 3 câu mỗi lượt)](#phụ-lục-b--câu-hỏi-cho-anh-tối-đa-3-câu-mỗi-lượt)
 
 > **Prompt (M5):** "Soạn plan cho milestone M5 (plan-first, chỉ soạn plan, KHÔNG implement code, KHÔNG merge, KHÔNG mở PR)." (parent, 2026-12-03 09:41 +07 — ngay sau khi anh Tiến nhắn OQ-421/422/424 chưa kiểm chứng được, cứ làm tiếp các phần khác.)
 >
