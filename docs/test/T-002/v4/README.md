@@ -1,5 +1,14 @@
 # VcsPlcsimHelloV4 — T-002 Spike S2 console (v4: MemoryReset -14 DIAGNOSIS)
 
+## Mục lục
+
+- [Safety — read first](#safety--read-first)
+- [Ground truth](#ground-truth)
+- [Build (on the Windows machine)](#build-on-the-windows-machine)
+- [Run](#run)
+- [What v4 does NOT do](#what-v4-does-not-do)
+- [Status](#status)
+
 Minimal diagnostic console for the **only** open problem of T-002:
 `MemoryReset(60000)` threw `SimulationRuntimeException` Error Code **-14
 `InstanceNotRunning`** in v2 *and* v3, while the **identical** call in v1
