@@ -5328,6 +5328,42 @@ Anh không cần làm gì thêm ạ. Tracker em đang cập nhật lên v38 ạ.
 
 Em Mi báo ạ: Tracker đã lên v38 rồi ạ (snapshot 21:01) — PR #93 ghi MỞ, CHƯA MERGE ạ, thẻ M5 đổi trạng thái "P5.5 chờ sửa lỗi test" ạ, mục đang làm ghi rõ chuỗi việc đang sửa theo phương án A ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 21:36 +07 — Anh hỏi P5.1 và P5.4 sao không thấy
+
+Em Charmy trả lời ạ: có trong plan ạ, nhưng chưa làm được nên chưa thấy ạ.
+- **P5.1 tách thành 2 ạ**: P5.1a (vá M0–M4 + codec VBP/1 + fake agent) đã xong, merge PR #89 ạ. Còn **P5.1b** (VersionSelector + registry + compat-matrix) đang **chờ OQ-424/D-013** ạ — mã VER-* chưa được quyết ạ, đang park theo lệnh anh ạ. Khi anh check spec version-framework (mai 04/12 ạ) thì OQ-424 sẽ được quyết, lúc đó P5.1b mới mở được ạ.
+- **P5.4** (backend PlcSim V8 + live) đang **chờ X-006 + T-002 V21 E8/E9 + OQ-421** (licence SUS) ạ — cần rig PLCSIM V8.0 thật + dữ liệu thật, chưa có nên chưa làm được ạ.
+- Vì vậy thứ tự làm là P5.0 → P5.1a → P5.2 → P5.3 → P5.5 ạ — P5.5 làm được ngay vì S7 T1/T2 không cần dữ liệu thật ạ, nên nó nhảy lên trước P5.4 ạ.
+
+## 2026-12-03 21:39 +07 — PR #93 đã merge, merge-head CI đang chạy lại
+
+Em Mi báo cáo ạ: **PR #93 đã merge rồi ạ** (merge `d9bcd3b`, 21:29 ạ) ạ. Fix 1 dòng assert ASCII-only đã chữa đúng lỗi ạ — dispatch mới 47125025763 xanh **8/8** ạ, job `dotnet-test` xanh cả 2 TFM ạ; PR CI 47124201460 xanh ạ; sha256 khớp 2/2 ạ.
+- Còn 1 điểm nhỏ ạ: merge-head CI 47127226811 còn đỏ job test-ubuntu sau 1 lần chạy lại ạ (lần 1: `ws.test.ts` B4 momentary timing — pass khi chạy lại ạ; lần chạy lại: flake OQ-055 adapter ạ). Em đang cho chạy lại thêm 1 lần nữa ạ, và sẽ báo anh kết quả ạ.
+- Dotnet local chưa chạy được do approval timeout lần 2 ạ — nhưng job `dotnet-test` trên CI đã xanh nên không chặn gì ạ.
+
+Tracker em đang cập nhật lên v39 ạ.
+
+## 2026-12-03 21:42 +07 — Tracker cập nhật lên v39 xong (đang sửa 1 đoạn mâu thuẫn trong thẻ M5)
+
+Em Charmy báo ạ: Tracker đã lên v39 rồi ạ (snapshot 21:39) — PR #93 ghi ĐÃ MERGE ạ, thẻ M5 đổi trạng thái "P5.5 đã merge" ạ, develop cập nhật `d9bcd3b` ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+- Một điểm nhỏ ạ: lúc kiểm lại, thẻ M5 còn sót 1 đoạn trạng thái tiền-merge mâu thuẫn (viết dispatch cũ đỏ và "đang sửa… → merge" như thể chưa xong ạ). Em đang cho sửa đoạn đó sang quá khứ ạ — việc sửa và merge đã xong, chỉ còn chạy lại merge-head CI ạ.
+
+## 2026-12-03 21:43 +07 — Sửa xong đoạn mâu thuẫn trong thẻ M5
+
+Em Mi báo ạ: đoạn trạng thái tiền-merge trong thẻ M5 đã sửa xong ạ — giờ thẻ viết đúng trình tự ạ: dispatch cũ đỏ → fix `0a11935` đã push → dispatch mới xanh 8/8 → PR #93 đã merge ạ. Kiểm lại không còn cụm cũ nào ạ. Chỉ còn 2 việc đang làm được ghi ạ: chạy lại merge-head CI và cập nhật wording P5.5 ở phase sau ạ.
+
+## 2026-12-03 21:43 +07 — Merge-head CI xanh, P5.5 hoàn tất
+
+Em Charmy báo cáo ạ: merge-head CI 47127226811 **xanh toàn bộ** rồi ạ — job test-ubuntu chạy lại pass **4532/4532** ạ (0 failed ạ), không còn fail B4 cũng không còn fail OQ-055 ạ; các job khác đều xanh ạ. **P5.5 hoàn tất ạ** — PR #93 merge `d9bcd3b`, develop `d9bcd3b` ạ.
+- Ghi chú nhỏ ạ: B4 momentary chập chờn 1 lần (pass khi chạy lại ạ) — em theo dõi, chưa ghi thành họ flake mới ạ. STATE §2 P5.5 + §38 mục 19 vẫn wording tiền-merge, sửa gộp ở phase sau ạ.
+- Giờ không còn phase nào làm được ngay ạ — P5.1b chờ OQ-424/D-013 ạ, P5.4/P5.6/P5.7/P5.8/P5.9-live chờ X-006/X-007/X-008/T-002-V21/T-003 ạ. Việc tiếp theo là anh check spec version-framework (mai 04/12 ạ).
+
+Tracker em đang cập nhật lên v40 ạ.
+
+## 2026-12-03 21:46 +07 — Tracker cập nhật lên v40 xong
+
+Em Mi báo ạ: Tracker đã lên v40 rồi ạ (snapshot 21:43) — merge-head CI ghi XANH TOÀN BỘ ạ, thẻ M5 đổi trạng thái "P5.5 đã xong" ạ, mục đang làm ghi rõ không còn phase nào làm được ngay ạ (chỉ còn việc chờ anh: check spec version-framework mai 04/12 ạ). Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 21:05 +07.
+Log tới thời điểm 2026-12-03 21:46 +07.
 ---
