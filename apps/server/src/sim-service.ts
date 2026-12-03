@@ -24,7 +24,7 @@ import {
   type TagValue,
 } from '@vcs/schemas';
 import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
-import { ExternalAdapterBase } from '@vcs/comms';
+import { ExternalAdapterBase, PlcsimAdapter } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
 import { startPlcControllers } from './plc.js';
@@ -786,6 +786,7 @@ export class SimulationService {
         }
         this.#timeScale = range.max;
         this.#pacer.setTimeScale(range.max);
+        this.#notifyPlcsimTimeScale(range.max);
         this.#emitState();
         return { ok: true };
       }
@@ -803,8 +804,18 @@ export class SimulationService {
     }
     this.#timeScale = x;
     this.#pacer.setTimeScale(x);
+    // P5.2 (M5 §6.4b): báo factor số cho adapter PLCSIM (scaled); 'max'
+    // không có factor số nên adapter giữ factor cũ (trôi sẽ cảnh báo W030).
+    if (typeof x === 'number') this.#notifyPlcsimTimeScale(x);
     this.#emitState();
     return { ok: true };
+  }
+
+  /** P5.2 (M5 §6.4b): báo factor mới cho mọi adapter PLCSIM (chế độ scaled). */
+  #notifyPlcsimTimeScale(factor: number): void {
+    for (const c of this.#bundle.controllers) {
+      if (c instanceof PlcsimAdapter) c.setTimeScale(factor);
+    }
   }
 
   /** Từ chối timeScale → diagnostic COM-W020 (dùng chung các nhánh). */

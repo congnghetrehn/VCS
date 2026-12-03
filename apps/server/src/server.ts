@@ -19,6 +19,7 @@ import {
   parseCommsFile,
   pkiPaths,
   modbusAdapterExtension,
+  plcsimAdapterExtension,
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -112,6 +113,9 @@ export async function createServer(
     extensions: [
       ...SERVER_EXTENSIONS,
       modbusAdapterExtension({ projectDir: dir }),
+      // P5.2 (M5 §6): adapter external:plcsim-advanced luôn đăng ký (factory
+      // chỉ chạy khi project khai controller external plcsim-advanced).
+      plcsimAdapterExtension(),
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
     errorPolicy: 'isolate',
