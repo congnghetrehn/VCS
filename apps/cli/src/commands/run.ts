@@ -9,7 +9,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { TraceHasher, createSimulation, isIntrospectable } from '@vcs/kernel';
 import type { TagChange } from '@vcs/kernel';
-import { ExternalAdapterBase, modbusAdapterExtension, plcsimAdapterExtension } from '@vcs/comms';
+import { ExternalAdapterBase, modbusAdapterExtension, plcsimAdapterExtension, s7AdapterExtension } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors, parseDuration, type TagValue } from '@vcs/schemas';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
@@ -61,6 +61,8 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
       modbusAdapterExtension({ projectDir: dir }),
       // P5.2 (M5 §6): như server — adapter external:plcsim-advanced luôn đăng ký.
       plcsimAdapterExtension(),
+      // P5.5 (M5 §7.3): như server — adapter external:s7 luôn đăng ký.
+      s7AdapterExtension({ projectDir: dir }),
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
   });
