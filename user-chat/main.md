@@ -5060,5 +5060,25 @@ Em Charmy báo cáo ạ:
 Em Mi báo ạ: Tracker đã lên v18 rồi ạ (snapshot 09:42) — mục "Đang làm (phía AI)" nay ghi đang soạn plan M5 ạ (nhánh m5/plan, plan-first, chưa implement/merge/PR ạ), kèm ghi chú anh nhắn 09:40 là cứ làm tiếp, không chờ ạ. Thẻ milestone M5 cũng đổi trạng thái "đang soạn plan" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
 ---
-Log tới thời điểm 2026-12-03 09:42 +07.
+## 2026-12-03 10:00 +07 — Plan M5 soạn xong, em rà xong, chờ anh duyệt
+
+Em Charmy báo cáo ạ: **plan M5 soạn xong ạ** — `docs/plans/M5-plan.md` (261 dòng), nhánh `m5/plan`, commit `18da2a9` (đã push) ạ. Gate ĐÃ CHẠY: 4127/4128 ạ, 1 fail là flake OQ-055 quen thuộc ạ, chạy lại standalone 26/26 xanh ạ.
+
+Em rà kỹ rồi ạ, không có lỗi chặn ạ:
+- Phase P5.0–P5.9 + G5 ạ, bám sát spec M5 §16 ạ; mục tiêu test ≥4617 ạ (4128 + 475 mới + 9 VF + 5 golden `version`) ạ.
+- Vụ mơ hồ B1 em đối chiếu đúng spec thật ạ: M5 §8.4 ghi "V21 rồi V20" ạ, còn framework nói "V21 rồi V19" ạ — plan lấy mặc định V21 rồi V19 ạ, V20 chỉ ghi registry `planned` ạ.
+- Bảng tính tay lockstep đúng ạ: trễ đúng 2 bước từ tác động tới plant phản ứng ạ, seal `FB_Motor` latch — dừng bằng `STOP_OK = 0` ạ.
+- 3 câu hỏi Phụ lục B (mã VER-*, licence SUS, lịch T-002 V21/T-003) em để đó ạ, chỉ hỏi khi tới điểm dừng thôi ạ, đúng ý anh ạ.
+
+**5 phase làm được ngay khi anh duyệt, không cần anh ạ**: P5.0 (sửa layout DB theo OQ-400), P5.1a (VBP + fake agent), P5.2 (adapter PLCSIM), P5.3 (Bridge Core/Fake), P5.5 (S7 T1/T2) ạ. Còn 1 ghi chú nhỏ ạ: script TOC có thể sai slug (gạch nối đôi) — em ghi lại để kiểm sau, không sửa trong plan ạ.
+
+Anh duyệt plan nhé ạ — duyệt xong em làm P5.0 luôn hay để đó ạ? Tracker em đang cập nhật lên v19 ạ.
+
+---
+## 2026-12-03 10:00 +07 — Tracker cập nhật lên v19 xong
+
+Em Mi báo ạ: Tracker đã lên v19 rồi ạ (snapshot 10:00) — plan M5 ghi xong, chờ anh duyệt ạ; thẻ milestone M5 đổi trạng thái "chờ duyệt plan" ạ, ghi rõ 5 phase làm được ngay khi duyệt ạ (P5.0, P5.1a, P5.2, P5.3, P5.5) ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+---
+Log tới thời điểm 2026-12-03 10:00 +07.
 ---
