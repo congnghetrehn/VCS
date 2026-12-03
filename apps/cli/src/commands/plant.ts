@@ -347,9 +347,12 @@ async function plantSmoke(
     });
   }
   if (parsed.steps !== undefined) {
-    bundle.sim.runSteps(parsed.steps);
+    // C1 (M5): sim async (adapter lockstep) → đường runStepsAsync.
+    if (bundle.sim.requiresAsync()) await bundle.sim.runStepsAsync(parsed.steps);
+    else bundle.sim.runSteps(parsed.steps);
   } else {
-    bundle.sim.runUntil(parsed.until as number);
+    if (bundle.sim.requiresAsync()) await bundle.sim.runUntilAsync(parsed.until as number);
+    else bundle.sim.runUntil(parsed.until as number);
   }
   const hash = hasher.hash();
   if (parsed.csv !== undefined) {
