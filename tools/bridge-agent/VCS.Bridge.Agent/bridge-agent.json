@@ -1,0 +1,1 @@
+{"apiVersion":"vbp/1","backend":"fake","commandTimeoutMs":5000,"destroyOnExit":false,"listenHost":"127.0.0.1","listenPort":4850,"logFile":"","logLevel":"info","tokenEnv":"VCS_BRIDGE_TOKEN"}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>VCS.Bridge.Core</AssemblyName>
+    <RootNamespace>VCS.Bridge.Core</RootNamespace>
+    <Description>Bridge Agent Core: giao thức VBP/1, hàng đợi lệnh, IBackend (M5 §5, P5.3).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- JSON cho cả hai TFM (net8.0 có sẵn in-box nhưng package 8.0.5
+         type-forward về implementation in-box; net48 cần package thật). -->
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+</Project>
