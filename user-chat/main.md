@@ -5009,5 +5009,33 @@ Anh Tiến ơi, chào buổi sáng ạ, em Mi báo cáo nhanh với anh ạ:
 Hôm nay chờ anh nhất là check spec version-framework ạ (cần anh xác nhận V8.0 Update 1 ạ), còn lại là mấy việc cũ ạ (X-004, T-003, VERIFY §14, Windows gate...). Anh cứ từ từ ạ, em chờ anh ạ.
 
 ---
-Log tới thời điểm 2026-12-03 06:06 +07.
+## 2026-12-03 08:57 +07 — Anh chốt version chính xác: TIA V21.0 Hotfix 1, PLCSIM Advanced V8.0
+
+Anh nhắn version chính xác là TIA Portal v21.0 hotfix1, PLCSIM Advanced v8.0 ạ.
+
+Em Charmy ghi nhận ạ: bản primary là **V21.0 Hotfix 1 (không phải Update 3 như quyết định hôm qua)** và **PLCSIM V8.0 bản gốc (không phải Update 1)** ạ. Hai câu hỏi được trả lời luôn ạ: OQ-420 (pin V8.0 — đáp án: bản gốc) và OQ-423 (V21.1 — đáp án: không, là V21.0 Hotfix 1) ạ.
+
+Em đã giao cập nhật spec version-framework trên nhánh `m5/version-framework` theo đúng 2 bản này ạ (spec, AMENDMENTS C10, D-012, STATE §38, đóng OQ-420/OQ-423, sửa guide T-002/T-003 §11 nếu ghi sai), chạy gate rồi push ạ — vẫn KHÔNG merge, KHÔNG mở PR, chờ anh check ạ. Xong em báo lại ạ.
+
+Còn mở ạ: OQ-421 (licence SUS), OQ-422 (API 6.0 trên runtime V8.0 — đo ở T-002 nhánh V21), OQ-424 (mã VER-*).
+
+---
+## 2026-12-03 09:12 +07 — Spec version-framework cập nhật xong theo version chính xác
+
+Em Mi báo cáo ạ: spec đã cập nhật xong theo V21.0 Hotfix 1 + PLCSIM V8.0 bản gốc ạ.
+
+- **Tip mới `07133dd`** ạ (đã push, em kiểm remote khớp rồi ạ), 7 file đổi, +46/−40 ạ: spec VF, AMENDMENTS C10, D-012, STATE §38 + §2 + changelog §4, guide T-002/T-003 §11, open-questions ạ.
+- **Gate ĐÃ CHẠY: 4132/4133 ạ** — 1 fail là flake OQ-055 quen thuộc ạ (adapter.test.ts:269, `rttMsAvg` null), chạy lại standalone 26/26 xanh ạ, không sửa kỳ vọng test ạ. Lint/typecheck/depcheck/review:cheats/diagnostics đều exit 0 ạ.
+- **OQ-420 và OQ-423 đã đóng ạ** (pin V8.0 bản gốc; V21.0 Hotfix 1, không phải V21.1) ạ. Còn mở: OQ-421 (licence SUS), OQ-422 (API 6.0 trên runtime V8.0), OQ-424 (mã VER-*) ạ.
+- Vẫn KHÔNG merge, KHÔNG mở PR ạ — chờ anh check ạ. Tracker em đang cập nhật lên v16 ạ.
+
+Còn 1 chỗ nhỏ cần anh quyết ạ: `docs/specs/M5-plcsim-s7-simaticml-spec.md/§3` dòng 136 vẫn ghi "TIA V21 (đã có Update 3, 10/2026)" + "V8.0 (Update 1)" ạ — sửa theo pin mới luôn hay để lại sửa sau cùng M5 ạ? Em đề xuất sửa luôn ạ, vì cùng một sự thật về version ạ.
+
+---
+## 2026-12-03 09:14 +07 — Tracker cập nhật lên v16 xong
+
+Em Charmy báo ạ: Tracker đã lên v16 rồi ạ (snapshot 09:12 hôm nay) — spec version-framework ghi đúng V21.0 Hotfix 1 + PLCSIM V8.0 bản gốc ạ, tip 07133dd, gate 4132/4133, OQ-420/423 đã đóng ạ, còn mở OQ-421/422/424 ạ. Câu hỏi nhỏ về M5 spec §3 dòng 136 em cũng ghi vào tracker rồi ạ. Các số khác giữ nguyên ạ (M4 lên main, develop 29f7668, test 4128/4128, 11 việc chờ anh) ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+---
+Log tới thời điểm 2026-12-03 09:14 +07.
 ---
