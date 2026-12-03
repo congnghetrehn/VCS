@@ -14,6 +14,14 @@
 
 import type { TagValue } from '@vcs/schemas';
 
+/** Hẹp union `update()` về mảng entry (Array.isArray hẹp về any[] nên
+ * không dùng trực tiếp — gây no-unsafe-assignment). */
+function isEntryArray(
+  values: ReadonlyMap<string, TagValue> | readonly { ref: string; value: TagValue }[],
+): values is readonly { ref: string; value: TagValue }[] {
+  return Array.isArray(values);
+}
+
 export interface CachedRefValue {
   value: TagValue;
   /** ms từ lần `update()` gần nhất của ref này. */
@@ -105,9 +113,9 @@ export class IntrospectionCache {
   /** Làm mới cache bằng giá trị vừa đọc theo lô (đánh dấu thời điểm now()). */
   update(values: ReadonlyMap<string, TagValue> | readonly { ref: string; value: TagValue }[]): void {
     const now = this.#now();
-    // Array.isArray trước: `instanceof Map` không hẹp được ReadonlyMap
-    // (interface) nên nhánh else vẫn mang kiểu Map → lỗi TS2322.
-    const entries: { ref: string; value: TagValue }[] = Array.isArray(values)
+    // Array.isArray hẹp về any[] (gây no-unsafe-assignment) nên dùng
+    // predicate riêng để hẹp đúng kiểu mảng entry.
+    const entries: { ref: string; value: TagValue }[] = isEntryArray(values)
       ? [...values]
       : [...values.entries()].map(([ref, value]) => ({ ref, value }));
     for (const { ref, value } of entries) {

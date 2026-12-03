@@ -55,7 +55,9 @@ class VbpTestClient {
   static connect(port: number): Promise<VbpTestClient> {
     return new Promise((resolve, reject) => {
       const socket = net.connect(port, '127.0.0.1');
-      socket.once('connect', () => resolve(new VbpTestClient(socket)));
+      socket.once('connect', () => {
+        resolve(new VbpTestClient(socket));
+      });
       socket.once('error', reject);
     });
   }
@@ -66,7 +68,9 @@ class VbpTestClient {
       this.#socket.write(frame, (err) => {
         if (err) reject(err);
       });
-      setTimeout(() => reject(new Error(`timeout chờ response ${String(id)}`)), 5000).unref();
+      setTimeout(() => {
+        reject(new Error(`timeout chờ response ${String(id)}`));
+      }, 5000).unref();
     });
   }
 

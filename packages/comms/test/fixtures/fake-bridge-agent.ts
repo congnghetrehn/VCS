@@ -202,7 +202,9 @@ export class FakeBridgeAgent {
 
   constructor(opts: FakeBridgeAgentOptions = {}) {
     this.#secret = opts.secret ?? 'fake-secret';
-    this.#server = net.createServer((socket) => this.#handleConnection(socket));
+    this.#server = net.createServer((socket) => {
+      this.#handleConnection(socket);
+    });
   }
 
   get port(): number {
@@ -230,7 +232,9 @@ export class FakeBridgeAgent {
 
   close(): Promise<void> {
     return new Promise((resolve) => {
-      this.#server.close(() => resolve());
+      this.#server.close(() => {
+        resolve();
+      });
     });
   }
 
@@ -412,7 +416,8 @@ export class FakeBridgeAgent {
         return infoJson(inst.info());
       }
       case 'tags.list': {
-        const inst = this.#requireInstance(cmd['id']);
+        // Chỉ kiểm instance tồn tại (không dùng dữ liệu của nó).
+        this.#requireInstance(cmd['id']);
         return {
           tags: FAKE_TAGS.map((t) => ({ name: t.name, type: t.type, address: t.address })),
         };

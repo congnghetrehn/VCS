@@ -89,12 +89,12 @@ export function validateTimeScale(ts: AdapterTimeScale | undefined): AdapterTime
   }
   if (!Number.isFinite(ts.max) || ts.max < ts.min) {
     throw new RangeError(
-      `timeScale.max phải là số hữu hạn ≥ min (${ts.min}), nhận ${String(ts.max)}`,
+      `timeScale.max phải là số hữu hạn ≥ min (${String(ts.min)}), nhận ${String(ts.max)}`,
     );
   }
   if (ts.locked && ts.min !== ts.max) {
     throw new RangeError(
-      `timeScale.locked yêu cầu min === max, nhận min=${ts.min}, max=${ts.max}`,
+      `timeScale.locked yêu cầu min === max, nhận min=${String(ts.min)}, max=${String(ts.max)}`,
     );
   }
   return { min: ts.min, max: ts.max, locked: ts.locked };

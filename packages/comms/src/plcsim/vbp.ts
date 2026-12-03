@@ -286,7 +286,7 @@ export function encodeSymValue(typeTag: VbpSymTypeTag, value: TagValue): Buffer 
       return b;
     }
     default:
-      throw new RangeError(`typeTag sym không hợp lệ: ${String(typeTag as number)}`);
+      throw new RangeError(`typeTag sym không hợp lệ: ${String(typeTag)}`);
   }
 }
 

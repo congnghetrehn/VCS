@@ -262,7 +262,7 @@ describe('sym value', () => {
           const b = encodeSymValue(tag as 0 | 1 | 2 | 3, v);
           const { value, nextOffset } = decodeSymValue(tag, b, 0);
           expect(nextOffset).toBe(b.length);
-          if (tag === VBP_SYM_TYPE.REAL && Number.isNaN(v as number)) {
+          if (tag === VBP_SYM_TYPE.REAL && Number.isNaN(v)) {
             expect(value as number).toBeNaN();
           } else {
             expect(value).toBe(v);
