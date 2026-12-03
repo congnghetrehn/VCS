@@ -131,7 +131,7 @@ export async function s7ProbeCommand(host: string | undefined, opts: S7ProbeOpti
     port: params.port,
     rack: params.rack,
     slot: params.slot,
-    reads: {} as Record<string, unknown>,
+    reads: {},
   };
   const lines: string[] = [`S7 probe ${host}:${String(params.port)} (rack ${String(params.rack)}, slot ${String(params.slot)})`];
   try {

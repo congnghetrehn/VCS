@@ -589,7 +589,7 @@ export class S7TcpServer {
     this.#server = undefined;
     if (server === undefined) return;
     await new Promise<void>((resolve) => {
-      server.close(() => resolve());
+      server.close(() => { resolve(); });
     });
   }
 

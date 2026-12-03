@@ -5,9 +5,8 @@
 // String bị loại khỏi mapping (M1 chưa hỗ trợ String — OQ-087).
 
 import { diag, type DataType, type Diagnostic } from '@vcs/schemas';
-import { sizeOf } from '@vcs/runtime-iec';
 import type { BrokerTag } from '@vcs/kernel';
-import { parseS7Address, type S7Area } from './codec.js';
+import { parseS7Address, s7TypeSizeBytes, type S7Area } from './codec.js';
 
 export interface S7MapEntry {
   tag: string;
@@ -96,7 +95,7 @@ export function buildS7Mapping(
       );
       continue;
     }
-    const size = sizeOf(tag.type);
+    const size = s7TypeSizeBytes(tag.type);
     if (size === undefined) {
       diagnostics.push(
         diag(

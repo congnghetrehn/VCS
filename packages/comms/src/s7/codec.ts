@@ -178,7 +178,12 @@ export function s7ItemAddressBytes(byte: number, bit: number): Uint8Array {
 // >>> 0; Time = ms nguyên như DInt — AGENTS.md §4).
 // ---------------------------------------------------------------------------
 
-/** Kích thước byte của kiểu (String không có kích thước cố định ở M1 — OQ-087). */
+/**
+ * Kích thước byte của kiểu (String không có kích thước cố định ở M1 — OQ-087).
+ * Bảng này trùng giá trị với `TYPE_INFO` ở runtime-iec (M1 §3.1) một cách
+ * có chủ ý: comms `src` KHÔNG được import runtime-iec (luật comms-deps),
+ * nên S7 tự mang bảng của mình; đổi kích thước kiểu ở M1 thì đổi cả hai.
+ */
 export function s7TypeSizeBytes(type: DataType): number | undefined {
   switch (type) {
     case 'Bool':

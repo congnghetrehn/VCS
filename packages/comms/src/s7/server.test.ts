@@ -6,7 +6,7 @@
 //   Q: DO_Run %Q0.0 (read-only) | AO_Speed %QW64 (DInt -70000, read-only)
 //   M: M_Flag %M0.0 | M_Flag2 %M0.1 | M_Count %MW2 (DInt 70000) | M_Real %MD6 (1.5)
 //   DB1: DB_Word DB1.DBW0 (=0x1234) | DB_Bit DB1.DBX2.0
-import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import { Socket } from 'node:net';
 import { createTagCatalog, type ProjectConfig, type TagDef, type TagValue } from '@vcs/schemas';
 import {
@@ -564,7 +564,7 @@ describe('S7TcpServer + S7TcpClient (TCP thật)', () => {
     const socket = new Socket();
     await new Promise<void>((resolve, reject) => {
       socket.once('error', reject);
-      socket.connect(port, '127.0.0.1', () => resolve());
+      socket.connect(port, '127.0.0.1', () => { resolve(); });
     });
     // CR đúng như snap7 3.7.0 gửi: C1, C2 rồi C0 cuối.
     const cr = Buffer.from([
@@ -572,7 +572,7 @@ describe('S7TcpServer + S7TcpClient (TCP thật)', () => {
       0xc1, 0x02, 0x01, 0x00, 0xc2, 0x02, 0x01, 0x01, 0xc0, 0x01, 0x0a,
     ]);
     const cc = await new Promise<Buffer>((resolve, reject) => {
-      socket.once('data', (d: Buffer) => resolve(d));
+      socket.once('data', (d: Buffer) => { resolve(d); });
       socket.once('error', reject);
       socket.write(cr);
     });

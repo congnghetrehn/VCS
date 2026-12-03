@@ -343,7 +343,7 @@ describe('S7Adapter — vòng kín với S7 server thật', () => {
     // initial true không chứng minh được gì). Q thuộc owner 'controller' nên
     // test phải ghi bằng nguồn 'system'.
     setBool(h.db, 'DO_Run', false, 'system');
-    await waitFor(() => dbBool(h.db, 'DO_Run') === true, h.adapter);
+    await waitFor(() => dbBool(h.db, 'DO_Run'), h.adapter);
     expect(h.adapter.state).toBe('CONNECTED');
     expect(h.db.read('DO_Run').quality).toBe('good');
   });
@@ -376,11 +376,11 @@ describe('S7Adapter — vòng kín với S7 server thật', () => {
   it('introspection read tag chưa cache → ném; force/unforce → ném; listForces []', async () => {
     const h = await makeHarness();
     expect(() => h.adapter.read('M_Flag')).toThrow(/chưa có giá trị cache/);
-    expect(() => h.adapter.force('M_Flag', true)).toThrow(/không hỗ trợ qua S7 classic/);
-    expect(() => h.adapter.unforce('M_Flag')).toThrow(/không hỗ trợ qua S7 classic/);
+    expect(() => { h.adapter.force('M_Flag', true); }).toThrow(/không hỗ trợ qua S7 classic/);
+    expect(() => { h.adapter.unforce('M_Flag'); }).toThrow(/không hỗ trợ qua S7 classic/);
     expect(h.adapter.listForces()).toEqual([]);
-    expect(() => h.adapter.write('DI_Start', true)).toThrow(/ghi qua TagDB/);
-    expect(() => h.adapter.write('M_KhongCo', 1)).toThrow(/không biết tag M\/DB/);
+    expect(() => { h.adapter.write('DI_Start', true); }).toThrow(/ghi qua TagDB/);
+    expect(() => { h.adapter.write('M_KhongCo', 1); }).toThrow(/không biết tag M\/DB/);
   });
 
   it("tag sym: → S7-E010 (lúc dựng); tag String/I-Q không map → COM-W010 ở init", async () => {
@@ -441,7 +441,7 @@ describe('S7Adapter — vòng kín với S7 server thật', () => {
     // khi đang CONNECTED; chờ giá trị true là vô nghĩa vì initial đã true.
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     await h.server.stop();
-    await waitFor(() => dbBool(h.db, 'DO_Run') === false && h.adapter.state === 'DISCONNECTED', h.adapter);
+    await waitFor(() => !dbBool(h.db, 'DO_Run') && h.adapter.state === 'DISCONNECTED', h.adapter);
     expect(h.adapter.state).toBe('DISCONNECTED');
     expect(h.db.read('DO_Run').quality).toBe('bad');
   });
@@ -483,7 +483,7 @@ describe('S7Adapter — S7-E011 (CPU từ chối Setup)', () => {
       });
     });
     await new Promise<void>((resolve) => {
-      server.listen(0, '127.0.0.1', () => resolve());
+      server.listen(0, '127.0.0.1', () => { resolve(); });
     });
     const addr = server.address();
     if (addr === null || typeof addr === 'string') throw new Error('không lấy được cổng fake');
@@ -526,7 +526,7 @@ describe('S7Adapter — S7-E011 (CPU từ chối Setup)', () => {
     expect(connections).toBeGreaterThanOrEqual(2);
     expect(diags.filter((d) => d.code === 'S7-E011')).toHaveLength(1);
     await new Promise<void>((resolve) => {
-      server.close(() => resolve());
+      server.close(() => { resolve(); });
     });
   });
 });

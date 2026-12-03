@@ -17,7 +17,6 @@ import {
   s7ReadItemBytes,
   S7FrameParser,
   unwrapS7Frame,
-  type S7VarItem,
   type S7WriteItem,
 } from './codec.js';
 import { S7ClientError } from './errors.js';
@@ -139,7 +138,7 @@ function startFakeServer(opts: FakeOpts = {}): Promise<{
         requests,
         close: () =>
           new Promise<void>((res) => {
-            server.close(() => res());
+            server.close(() => { res(); });
           }),
       });
     });

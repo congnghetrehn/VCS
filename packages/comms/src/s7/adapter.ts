@@ -10,11 +10,9 @@
 
 import { z } from 'zod';
 import { S7_CATALOG, diag, type DataType, type Diagnostic, type TagDef, type TagValue } from '@vcs/schemas';
-import { sizeOf } from '@vcs/runtime-iec';
 import type {
   ControllerDiagnostics,
   ControllerIntrospection,
-  StepResult,
 } from '@vcs/kernel';
 import { ExternalAdapterBase, type ExternalAdapterOptions } from '../external/adapter.js';
 import { IntrospectionCache } from '../external/introspection-cache.js';
@@ -22,16 +20,16 @@ import {
   decodeS7Value,
   encodeS7Value,
   parseS7Address,
-  s7ItemByteLength,
   s7ReadItemBits,
   s7ReadItemBytes,
+  s7TypeSizeBytes,
   type S7Area,
   type S7ReadItemResult,
   type S7VarItem,
   type S7WriteItem,
 } from './codec.js';
-import { S7ClientError, S7CodecError } from './errors.js';
-import type { S7ClientEvent, S7TcpClient } from './client.js';
+import { S7CodecError } from './errors.js';
+import type { S7ClientEvent } from './client.js';
 
 /** Cấu hình adapter trong `ControllerDef.config` (endpoint lấy từ `def.endpoint`). */
 export const s7AdapterConfigSchema = z.object({
@@ -193,7 +191,7 @@ export class S7Adapter extends ExternalAdapterBase implements ControllerIntrospe
       if (parsed === undefined) {
         throw new Error(`COM-E001: tag '${t.name}' có địa chỉ S7 không hợp lệ ('${t.address}')`);
       }
-      const size = sizeOf(t.type);
+      const size = s7TypeSizeBytes(t.type);
       if (size === undefined) {
         throw new Error(`COM-E001: tag '${t.name}' kiểu '${t.type}' không có kích thước S7`);
       }

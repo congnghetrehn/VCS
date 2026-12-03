@@ -793,7 +793,7 @@ export class GatewayManager {
         m.#addErrorGateway(cfg.id, 's7-server', 'COM-E001', message);
         continue;
       }
-      const gw = await m.#buildS7Gateway(cfg);
+      const gw = m.#buildS7Gateway(cfg);
       m.#gateways.set(cfg.id, gw);
     }
     return m;

@@ -392,7 +392,7 @@ export class S7TcpClient {
     return new Promise((resolve, reject) => {
       const pending: Pending = {
         build,
-        decode: decode as (frame: Uint8Array) => unknown,
+        decode,
         attemptsLeft: this.#retries,
         timer: undefined,
         pduRef: 0,

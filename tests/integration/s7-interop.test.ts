@@ -187,7 +187,7 @@ function nodes7Write(conn: NodeS7, items: string | string[], values: unknown): P
 
 function nodes7Drop(conn: NodeS7): Promise<void> {
   return new Promise((resolve) => {
-    conn.dropConnection(() => resolve());
+    conn.dropConnection(() => { resolve(); });
   });
 }
 
@@ -288,8 +288,8 @@ describe.skipIf(SNAP7_PYTHONPATH === undefined)('S7 interop — python-snap7 (cl
         [script.pathname, String(port)],
         { timeout: 15000, env: { ...process.env, PYTHONPATH: SNAP7_PYTHONPATH as string } },
         (err, stdout, stderr) => {
-          if (err !== null) reject(new Error(`snap7 script lỗi: ${err.message}\n${String(stderr)}`));
-          else resolve({ stdout: String(stdout), stderr: String(stderr) });
+          if (err !== null) reject(new Error(`snap7 script lỗi: ${err.message}\n${stderr}`));
+          else resolve({ stdout, stderr });
         },
       );
     });

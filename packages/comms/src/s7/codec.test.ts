@@ -43,8 +43,6 @@ import {
   s7ReadItemBytes,
   s7ResponseTransport,
   S7FrameParser,
-  S7_RETURN,
-  S7_TRANSPORT,
   splitItems,
   unwrapS7Frame,
   wrapS7Pdu,
@@ -103,12 +101,15 @@ describe('encode/decode S7VarItem', () => {
     expect(hex(encodeS7VarItem(item))).toBe('12 0a 10 01 00 01 01 2c 84 00 03 25');
   });
 
-  it.each([
-    [{ area: 'I', db: 0, byte: 0, bit: 0, transportSize: 2, length: 4 } as S7VarItem],
-    [{ area: 'Q', db: 0, byte: 10, bit: 3, transportSize: 1, length: 5 } as S7VarItem],
-    [{ area: 'M', db: 0, byte: 255, bit: 0, transportSize: 4, length: 2 } as S7VarItem],
-    [{ area: 'DB', db: 65535, byte: 65535, bit: 7, transportSize: 8, length: 1 } as S7VarItem],
-  ])('encode∘decode giữ nguyên item %o', (item) => {
+  // Bảng có kiểu tường minh (không `as S7VarItem` từng mục — lint cấm
+  // assertion thừa; không kiểu thì `area` widen thành string).
+  const varItems: [S7VarItem][] = [
+    [{ area: 'I', db: 0, byte: 0, bit: 0, transportSize: 2, length: 4 }],
+    [{ area: 'Q', db: 0, byte: 10, bit: 3, transportSize: 1, length: 5 }],
+    [{ area: 'M', db: 0, byte: 255, bit: 0, transportSize: 4, length: 2 }],
+    [{ area: 'DB', db: 65535, byte: 65535, bit: 7, transportSize: 8, length: 1 }],
+  ];
+  it.each(varItems)('encode∘decode giữ nguyên item %o', (item) => {
     expect(decodeS7VarItem(encodeS7VarItem(item))).toEqual(item);
   });
 
@@ -642,7 +643,7 @@ describe('property: encode∘decode', () => {
         ),
         fc.integer({ min: 0, max: 65535 }),
         (items, pduRef) => {
-          const req = buildReadVarRequest(items as S7VarItem[], pduRef);
+          const req = buildReadVarRequest(items, pduRef);
           expect(parseReadVarRequest(unwrapS7Frame(req) as Uint8Array)).toEqual({
             pduRef,
             items,
