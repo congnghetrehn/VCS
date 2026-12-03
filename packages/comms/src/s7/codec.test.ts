@@ -24,6 +24,7 @@ import {
   encodeS7Value,
   encodeS7VarItem,
   parseConnectConfirm,
+  parseCotpParams,
   parseCpuInfoSzl,
   parseCpuStateSzl,
   parseOrderCodeSzl,
@@ -169,6 +170,39 @@ describe('COTP connect', () => {
     const req = buildConnectRequest(0, 1);
     const cc = buildConnectConfirm(req, 256);
     expect(parseConnectConfirm(cc)).toEqual({ tpduSize: 256 });
+  });
+
+  it('parseCotpParams: thứ tự snap7 (C1, C2, C0) đọc đúng dst TSAP + TPDU (hồi quy P5.5)', () => {
+    // CR đúng như snap7 3.7.0 gửi: C1, C2 rồi C0 cuối (khác client ta/nodes7:
+    // C0 đầu). Đọc dst TSAP ở vị trí cố định 20/21 sai thành 0x010A → server
+    // từ chối — interop snap7 bắt được.
+    const snap7Cr = Uint8Array.from([
+      0x03, 0x00, 0x00, 0x16, 0x11, 0xe0, 0x00, 0x00, 0x00, 0x01, 0x00,
+      0xc1, 0x02, 0x01, 0x00, // src TSAP 0x0100
+      0xc2, 0x02, 0x01, 0x01, // dst TSAP 0x0101
+      0xc0, 0x01, 0x0a, // TPDU size 1024 (giá trị ở byte 21)
+    ]);
+    expect(parseCotpParams(snap7Cr)).toEqual({
+      srcTsap: 0x0100,
+      dstTsap: 0x0101,
+      tpduSizeAt: 21,
+      tpduSize: 1024,
+    });
+    const cc = buildConnectConfirm(snap7Cr, 256);
+    expect(cc[5]).toBe(0xd0);
+    expect(parseConnectConfirm(cc)).toEqual({ tpduSize: 256 });
+    // CC chỉ đổi kiểu PDU + mã TPDU size — C1/C2 giữ nguyên từng byte.
+    expect(cc.slice(11, 19)).toEqual(snap7Cr.slice(11, 19));
+  });
+
+  it('buildConnectConfirm: CR không có C0 → giữ nguyên khung (không lỗi)', () => {
+    const crNoC0 = Uint8Array.from([
+      0x03, 0x00, 0x00, 0x13, 0x11, 0xe0, 0x00, 0x00, 0x00, 0x01, 0x00,
+      0xc1, 0x02, 0x01, 0x00, 0xc2, 0x02, 0x01, 0x01,
+    ]);
+    const cc = buildConnectConfirm(crNoC0, 1024);
+    expect(cc[5]).toBe(0xd0);
+    expect(cc.slice(11)).toEqual(crNoC0.slice(11));
   });
 
   it('parseConnectConfirm sai kiểu PDU → S7CodecError', () => {

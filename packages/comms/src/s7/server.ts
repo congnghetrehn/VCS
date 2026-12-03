@@ -24,6 +24,7 @@ import {
   buildWriteVarResponse,
   decodeS7Value,
   encodeS7Value,
+  parseCotpParams,
   parseReadSzlRequest,
   parseReadVarRequest,
   parseS7Header,
@@ -662,12 +663,19 @@ export class S7TcpServer {
    * đóng kết nối không trả lời — như CPU thật). Trả phase tiếp theo.
    */
   #handleCotp(socket: Socket, frame: Uint8Array, remote: string): 'cotp' | 'ready' {
-    if (frame.length < 22 || frame[5] !== 0xe0) {
+    if (frame.length < 18 || frame[5] !== 0xe0) {
       this.#onEvent?.({ kind: 'frame-error', remote, reason: 'khung đầu tiên không phải COTP CR' });
       socket.destroy();
       return 'cotp';
     }
-    const dstTsap = (((frame[20] as number) << 8) | (frame[21] as number)) & 0xffff;
+    // Dst TSAP lấy bằng quét tham số TLV (thứ tự thay đổi theo client —
+    // snap7 để C2 ở giữa, không phải cuối; đọc vị trí cố định sai → từ chối).
+    const { dstTsap } = parseCotpParams(frame);
+    if (dstTsap === undefined) {
+      this.#onEvent?.({ kind: 'frame-error', remote, reason: 'COTP CR thiếu tham số dst TSAP (C2)' });
+      socket.destroy();
+      return 'cotp';
+    }
     const rack = ((dstTsap - 0x100) >> 5) & 0x07;
     const slot = (dstTsap - 0x100) & 0x1f;
     const accepted = this.#config.rackSlot.some(([r, s]) => r === rack && s === slot);

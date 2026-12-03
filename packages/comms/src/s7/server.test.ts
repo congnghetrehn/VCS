@@ -7,6 +7,7 @@
 //   M: M_Flag %M0.0 | M_Flag2 %M0.1 | M_Count %MW2 (DInt 70000) | M_Real %MD6 (1.5)
 //   DB1: DB_Word DB1.DBW0 (=0x1234) | DB_Bit DB1.DBX2.0
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { Socket } from 'node:net';
 import { createTagCatalog, type ProjectConfig, type TagDef, type TagValue } from '@vcs/schemas';
 import {
   ManualClock,
@@ -28,6 +29,7 @@ import {
   buildReadVarRequest,
   buildSetupCommRequest,
   buildWriteVarRequest,
+  parseConnectConfirm,
   parseCpuInfoSzl,
   parseCpuStateSzl,
   parseOrderCodeSzl,
@@ -556,6 +558,28 @@ describe('S7TcpServer + S7TcpClient (TCP thật)', () => {
     await server.start();
     return server.port;
   }
+
+  it('CR thứ tự snap7 (C1, C2, C0) vẫn được chấp nhận + CC trả đúng (hồi quy P5.5)', async () => {
+    const port = await start();
+    const socket = new Socket();
+    await new Promise<void>((resolve, reject) => {
+      socket.once('error', reject);
+      socket.connect(port, '127.0.0.1', () => resolve());
+    });
+    // CR đúng như snap7 3.7.0 gửi: C1, C2 rồi C0 cuối.
+    const cr = Buffer.from([
+      0x03, 0x00, 0x00, 0x16, 0x11, 0xe0, 0x00, 0x00, 0x00, 0x01, 0x00,
+      0xc1, 0x02, 0x01, 0x00, 0xc2, 0x02, 0x01, 0x01, 0xc0, 0x01, 0x0a,
+    ]);
+    const cc = await new Promise<Buffer>((resolve, reject) => {
+      socket.once('data', (d: Buffer) => resolve(d));
+      socket.once('error', reject);
+      socket.write(cr);
+    });
+    expect(cc[5]).toBe(0xd0);
+    expect(parseConnectConfirm(new Uint8Array(cc))).toEqual({ tpduSize: 1024 });
+    socket.destroy();
+  });
 
   it('client nối + đọc AI_Temp + ghi M_Count qua TCP', async () => {
     const port = await start();

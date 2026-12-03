@@ -466,6 +466,45 @@ export function buildConnectRequest(rack: number, slot: number): Uint8Array {
   ]);
 }
 
+/**
+ * Quét tham số TLV của COTP CR/CC (bắt đầu byte 11: [mã, độ dài, giá trị…]).
+ * Các client gửi tham số theo thứ tự khác nhau (client của ta: C0, C1, C2;
+ * snap7: C1, C2, C0; nodes7: C0, C1, C2) — KHÔNG được đọc ở vị trí cố định
+ * (hồi quy interop snap7 P5.5: đọc dst TSAP ở byte 20/21 sai → từ chối).
+ * Tham số lạ → bỏ qua theo độ dài. Trả vị trí + giá trị của C0/C1/C2.
+ */
+export interface CotpParams {
+  /** Vị trí byte giá trị của tham số TPDU size (C0, 1 byte) — undefined nếu không có. */
+  tpduSizeAt?: number;
+  /** TPDU size đề nghị (2^code) — undefined nếu không có C0. */
+  tpduSize?: number;
+  /** Src TSAP (C1, 2 byte) — undefined nếu không có. */
+  srcTsap?: number;
+  /** Dst TSAP (C2, 2 byte) — undefined nếu không có. */
+  dstTsap?: number;
+}
+
+export function parseCotpParams(frame: Uint8Array): CotpParams {
+  const out: CotpParams = {};
+  let i = 11; // Sau TPKT (4) + COTP header (7).
+  while (i + 1 < frame.length) {
+    const code = frame[i] as number;
+    const len = frame[i + 1] as number;
+    if (len === 0 || i + 2 + len > frame.length) break; // Tham số cắt cụt → dừng.
+    const valueAt = i + 2;
+    if (code === 0xc0 && len === 1) {
+      out.tpduSizeAt = valueAt;
+      out.tpduSize = 1 << (frame[valueAt] as number);
+    } else if (code === 0xc1 && len === 2) {
+      out.srcTsap = (((frame[valueAt] as number) << 8) | (frame[valueAt + 1] as number)) & 0xffff;
+    } else if (code === 0xc2 && len === 2) {
+      out.dstTsap = (((frame[valueAt] as number) << 8) | (frame[valueAt + 1] as number)) & 0xffff;
+    }
+    i += 2 + len;
+  }
+  return out;
+}
+
 /** Parse COTP Connection Confirm: kiểm tra D0 + độ dài, trả TPDU size đã đàm phán. */
 export function parseConnectConfirm(frame: Uint8Array): { tpduSize: number } {
   if (frame.length < 22) {
@@ -484,29 +523,32 @@ export function parseConnectConfirm(frame: Uint8Array): { tpduSize: number } {
   if (frame[5] !== 0xd0) {
     throw new S7CodecError('PROTOCOL', `COTP Confirm sai kiểu PDU (nhận 0x${(frame[5] as number).toString(16)}, cần 0xD0)`);
   }
-  // TPDU size ở param C0: tìm `C0 01 <size>`.
-  for (let i = 11; i + 2 < frame.length; i += 1) {
-    if (frame[i] === 0xc0 && frame[i + 1] === 0x01) {
-      return { tpduSize: 1 << (frame[i + 2] as number) };
-    }
+  // TPDU size ở param C0: quét tham số (thứ tự thay đổi theo client).
+  const { tpduSize } = parseCotpParams(frame);
+  if (tpduSize === undefined) {
+    throw new S7CodecError('PROTOCOL', 'COTP Confirm thiếu tham số TPDU size (C0)');
   }
-  throw new S7CodecError('PROTOCOL', 'COTP Confirm thiếu tham số TPDU size (C0)');
+  return { tpduSize };
 }
 
 /**
  * Build COTP Connection Confirm (phía server): đổi CR thành CC, TPDU size =
  * min(đề nghị, max của ta) — làm tròn xuống lũy thừa 2 gần nhất.
+ * Vị trí C0 tìm bằng quét tham số (thứ tự thay đổi theo client — snap7 để
+ * C0 cuối); CR không có C0 thì giữ nguyên (peer dùng mặc định của nó).
  */
 export function buildConnectConfirm(request: Uint8Array, maxTpduSize: number): Uint8Array {
-  if (request.length < 22 || request[5] !== 0xe0) {
-    throw new S7CodecError('FRAME', 'Connection Request không hợp lệ (cần COTP CR 22 byte)');
+  if (request.length < 18 || request[5] !== 0xe0) {
+    throw new S7CodecError('FRAME', 'Connection Request không hợp lệ (cần COTP CR ≥ 18 byte)');
   }
   const out = Uint8Array.from(request);
   out[5] = 0xd0; // CR → CC
-  const proposed = 1 << (request[13] as number);
-  const negotiated = Math.min(proposed, maxTpduSize);
-  const code = Math.max(7, Math.floor(Math.log2(negotiated))); // TPDU tối thiểu 128
-  out[13] = code & 0xff;
+  const params = parseCotpParams(request);
+  if (params.tpduSizeAt !== undefined && params.tpduSize !== undefined) {
+    const negotiated = Math.min(params.tpduSize, maxTpduSize);
+    const code = Math.max(7, Math.floor(Math.log2(negotiated))); // TPDU tối thiểu 128
+    out[params.tpduSizeAt] = code & 0xff;
+  }
   return out;
 }
 
