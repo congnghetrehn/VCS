@@ -5196,6 +5196,19 @@ User: Để mai check
 
 Em Mi trả lời ạ: Dạ, vậy mai anh check giúp em nhé ạ. Spec vẫn ở nhánh `m5/version-framework`, tip `1a605d1` ạ — em không đụng vào, không merge, không mở PR ạ. Mai anh rảnh lúc nào thì nhắn em ạ, em chuẩn bị sẵn phần trình bày ạ.
 
+## 2026-12-03 16:20 +07 — P5.2 làm xong, đang chạy parent gate
+
+Em Charmy báo cáo ạ: **P5.2 làm xong rồi ạ** — nhánh `m5/p5.2-plcsim-adapter`, tip `f6a2393` (6 commit, đã push) ạ. Kèm theo ạ: nhánh đã merge develop (PR #90 sửa slug TOC) vào, sạch, không xung đột ạ.
+- Gate của implementer ạ: **test 4332/4334** ạ (2 đỏ đều là flake OQ-055 đã biết, cả hai standalone xanh khi chạy lại ạ); **integration 37/37** ạ (+15 mới: vòng kín lockstep 5 + M3 lockstep 10) ạ; **e2e 37+1** ạ. Test **4232 → 4334 (+102 mới)** ạ.
+- OQ-429/430/431 mới (tier B) ạ; 5 mã PSA mới (tổng diagnostics 144) ạ. BRG-E002/E010 nay có throw site + test ạ; E015 vẫn chưa có throw site client-side (thuộc P5.4) ạ. Không dùng mã VER-* ạ.
+- **Sai khác đáng chú ý ạ**: `cyclesPerStep: auto` — plan B3 bị ngược so với spec §6.4(c) ạ, nên P5.2 làm while-loop ạ (đã ghi vào STATE §38 mục 17) ạ. Lúc debug vòng kín tìm ra 4 bug và sửa luôn ạ (token, stop lockstep, fake adopt, drift lockstep) ạ. 3 wording tiền-merge (hàng §2 P5.1a, §38 mục 14/16) đã sửa xong trong nhánh này ạ.
+
+CHƯA mở PR ạ — em đang chạy parent gate độc lập ạ (bản sao sạch + kiểm chứng 10 mục, gồm cả vụ cyclesPerStep và 4 bug kia) ạ. Tracker em đang cập nhật lên v29 ạ.
+
+## 2026-12-03 16:22 +07 — Tracker cập nhật lên v29 xong
+
+Em Mi báo ạ: Tracker đã lên v29 rồi ạ (snapshot 16:20) — P5.2 ghi đã implement xong + đã push ạ, đang chờ parent gate ạ, kèm OQ-429/430/431 mới và 5 mã PSA mới ạ. Việc check spec version-framework ghi đã dời sang 04/12 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 15:50 +07.
+Log tới thời điểm 2026-12-03 16:22 +07.
 ---
