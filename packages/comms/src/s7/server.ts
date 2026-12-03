@@ -415,7 +415,9 @@ export class S7RequestHandler {
           return fail(S7_RETURN.INVALID_ADDRESS);
         } else {
           // Bit chưa map (kể cả khi byte chứa tag Bool ở bit khác).
-          if (this.#isUnknownDb(item)) return fail(S7_RETURN.OBJECT_NOT_FOUND);
+          // DB chưa có tag VÀ chưa có byte store: ở chế độ store/ignore vẫn
+          // theo unmapped (store tạo DB thô mới — cần cho writeInputsTo=db:N);
+          // chỉ chế độ error mới trả 0x0A.
           if (this.#config.unmapped === 'error') return fail(S7_RETURN.OBJECT_NOT_FOUND);
           if (this.#config.unmapped === 'store') {
             storeBits.push({ area: item.area, db: item.db, byte, bit, value: bitVal });
@@ -430,7 +432,7 @@ export class S7RequestHandler {
     for (let b = 0; b < n; b += 1) {
       const covs = lookupS7Bytes(this.#mapping, item.area, item.db, item.byte + b);
       if (covs.length === 0) {
-        if (this.#isUnknownDb(item)) return fail(S7_RETURN.OBJECT_NOT_FOUND);
+        // Byte chưa map: theo unmapped (xem chú thích ở nhánh ghi bit).
         if (this.#config.unmapped === 'error') return fail(S7_RETURN.OBJECT_NOT_FOUND);
         if (this.#config.unmapped === 'store') {
           storeBytes.push({ area: item.area, db: item.db, byte: item.byte + b, value: item.data[b] as number });

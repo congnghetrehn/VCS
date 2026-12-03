@@ -853,6 +853,25 @@ export const PSA_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã S7 (M5 §15, P5.5). */
+export const S7_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'S7-E010': {
+    severity: 'error',
+    title: "Tag sym: không hỗ trợ qua S7 classic",
+    hint: "S7 classic chỉ đọc/ghi theo địa chỉ tuyệt đối; đổi tag sang địa chỉ tuyệt đối (%I/%Q/%M/DBx.DB...) trong tags.yaml, hoặc chờ P5.7 (SimaticML importer) để dùng tên symbolic.",
+  },
+  'S7-E011': {
+    severity: 'error',
+    title: 'CPU từ chối kết nối S7 (PUT/GET chưa bật)',
+    hint: 'Bật PUT/GET trong TIA Portal (CPU → Protection & Security → Connection mechanisms → Permit access with PUT/GET communication from remote partner), kiểm tra rack/slot, và tắt optimized block access cho DB cần đọc/ghi (hoặc dùng DB chuẩn).',
+  },
+  'S7-W020': {
+    severity: 'warning',
+    title: 'Ghi input I trên CPU thật (không phải PLCSIM)',
+    hint: 'Ghi I chỉ có nghĩa khi CPU là PLCSIM (writeInputsTo: image); trên CPU thật, chuyển ghi sang DB bằng writeInputsTo: db:<n> trong mapping file, hoặc ghi tag M/DB thay cho I.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

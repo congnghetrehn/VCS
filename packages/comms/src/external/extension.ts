@@ -13,6 +13,8 @@ import type { DataType as TagDataType } from '@vcs/schemas';
 import { toPosixPath } from '../posix-path.js';
 import { ModbusAdapter, modbusAdapterConfigSchema, parseTcpEndpoint } from '../modbus/adapter.js';
 import { ModbusTcpClient } from '../modbus/client.js';
+import { S7Adapter, s7AdapterConfigSchema, type S7MappingOverride } from '../s7/adapter.js';
+import { S7TcpClient } from '../s7/client.js';
 import { BridgeClient } from '../plcsim/bridge-client.js';
 import {
   PlcsimAdapter,
@@ -402,6 +404,150 @@ export function plcsimAdapterExtension(opts: PlcsimAdapterExtensionOptions = {})
           void adapter.handleBridgeEvent(ev);
         });
         return adapter;
+      });
+    },
+  };
+}
+
+export interface S7AdapterExtensionOptions {
+  /** Thư mục gốc project — bắt buộc khi config dùng `mapping:` file. */
+  projectDir?: string;
+  /** Đọc file (mặc định fs). Test tiêm trực tiếp. */
+  readFile?: (path: string) => Promise<string>;
+  /** Timer wall cho adapter — mặc định setInterval/clearInterval toàn cục. */
+  setIntervalFn?: (cb: () => void, ms: number) => unknown;
+  clearIntervalFn?: (id: unknown) => void;
+}
+
+/**
+ * Định dạng file mapping YAML (M5 §7.3): `{map: [{tag, area, db, byte, bit}]}`
+ * — ghi đè địa chỉ PLC của tag (mặc định dùng địa chỉ tuyệt đối trong tags.yaml).
+ * Tag I có map: DB sẽ ghi vào DB đó khi `writeInputsTo: db:<n>` (db phải khớp N).
+ */
+export const s7MappingFileSchema = z.object({
+  map: z
+    .array(
+      z.object({
+        tag: z.string().min(1),
+        area: z.enum(['I', 'Q', 'M', 'DB']),
+        db: z.number().int().min(0).max(65535).default(0),
+        byte: z.number().int().min(0).max(65535),
+        bit: z.number().int().min(0).max(7).default(0),
+      }),
+    )
+    .default([]),
+});
+
+export type S7MappingFile = z.output<typeof s7MappingFileSchema>;
+
+/**
+ * Extension đăng ký adapter external:s7 — @vcs/comms (M5 §7.3, P5.5).
+ * Factory: endpoint (def.endpoint) + config (zod) + file mapping (YAML, tương
+ * đối projectDir) → S7TcpClient + S7Adapter. Lỗi cấu hình → ném Error mang
+ * COM-E001 (builder bọc thành SIM-E001, controller bị bỏ qua — OQ-025).
+ */
+export function s7AdapterExtension(opts: S7AdapterExtensionOptions = {}): SimulationExtension {
+  const read = opts.readFile ?? ((p: string) => readFile(p, 'utf8'));
+  return {
+    id: 's7-adapter',
+    apply(ctx) {
+      ctx.registerController('external:s7', async (def, c) => {
+        if (def.mode !== 'external') {
+          throw new Error(`COM-E001: factory external:s7 nhận controller mode '${def.mode}'`);
+        }
+        const { host, port } = parseTcpEndpoint(def.endpoint);
+        const parsed = s7AdapterConfigSchema.safeParse(def.config);
+        if (!parsed.success) {
+          throw new Error(
+            `COM-E001: cấu hình adapter s7 '${def.id}' không hợp lệ: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+          );
+        }
+        const cfg = parsed.data;
+        const allTags = c.project.catalog.all();
+        const overrides = new Map<string, S7MappingOverride>();
+        if (cfg.mapping !== undefined) {
+          if (opts.projectDir === undefined) {
+            throw new Error(
+              `COM-E001: adapter '${def.id}' khai mapping '${cfg.mapping}' nhưng extension không có projectDir`,
+            );
+          }
+          // Đường dẫn project-relative luôn dùng `posix.join` + `toPosixPath`
+          // (bài học Windows P4.3, CI #476 — KHÔNG dùng `node:path` resolve).
+          const path = toPosixPath(posixJoin(opts.projectDir, cfg.mapping));
+          let text: string;
+          try {
+            text = await read(path);
+          } catch (err) {
+            throw new Error(
+              `COM-E001: không đọc được file mapping '${cfg.mapping}' của adapter '${def.id}': ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
+          let data: unknown;
+          try {
+            data = parseYaml(text);
+          } catch (err) {
+            throw new Error(
+              `COM-E001: file mapping '${cfg.mapping}' sai cú pháp YAML: ${err instanceof Error ? err.message : String(err)}`,
+            );
+          }
+          const fileParsed = s7MappingFileSchema.safeParse(data);
+          if (!fileParsed.success) {
+            throw new Error(
+              `COM-E001: file mapping '${cfg.mapping}' không đúng schema: ${fileParsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+            );
+          }
+          for (const m of fileParsed.data.map) {
+            const tag = allTags.find((t) => t.name === m.tag);
+            if (tag === undefined) {
+              throw new Error(
+                `COM-E001: mapping S7 của adapter '${def.id}' nhắc tag '${m.tag}' không có trong catalog`,
+              );
+            }
+            if (tag.controller !== def.id) {
+              throw new Error(
+                `COM-E001: mapping S7 của adapter '${def.id}' nhắc tag '${m.tag}' không thuộc controller '${def.id}'`,
+              );
+            }
+            if (overrides.has(m.tag)) {
+              throw new Error(
+                `COM-E001: tag '${m.tag}' xuất hiện 2 lần trong file mapping của adapter '${def.id}'`,
+              );
+            }
+            // Tag I chuyển ghi sang DB: override phải là DB với db khớp N.
+            if (tag.area === 'I' && cfg.writeInputsTo !== 'image') {
+              const wantDb = Number(cfg.writeInputsTo.slice(3));
+              if (m.area !== 'DB' || m.db !== wantDb) {
+                throw new Error(
+                  `COM-E001: mapping của tag I '${m.tag}' phải là DB${String(wantDb)} vì writeInputsTo=${cfg.writeInputsTo}`,
+                );
+              }
+            }
+            overrides.set(m.tag, { area: m.area, db: m.db, byte: m.byte, bit: m.bit });
+          }
+        }
+        const tags = allTags.filter((t) => t.controller === def.id);
+        const unsupportedTags = tags.filter((t) => t.address.startsWith('sym:')).map((t) => t.name);
+        const client = new S7TcpClient({
+          host,
+          port,
+          rack: cfg.rack,
+          slot: cfg.slot,
+          requestedPdu: cfg.pduSize,
+          timeoutMs: cfg.timeoutMs,
+          retries: cfg.retries,
+        });
+        return new S7Adapter(def.id, {
+          client,
+          tags,
+          config: cfg,
+          mappingOverrides: overrides,
+          unsupportedTags,
+          pollMs: cfg.pollMs,
+          writeMs: cfg.writeMs,
+          onDisconnect: cfg.onDisconnect,
+          ...(opts.setIntervalFn !== undefined ? { setIntervalFn: opts.setIntervalFn } : {}),
+          ...(opts.clearIntervalFn !== undefined ? { clearIntervalFn: opts.clearIntervalFn } : {}),
+        });
       });
     },
   };

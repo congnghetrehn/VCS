@@ -95,7 +95,7 @@ export class S7TcpClient {
   readonly #requestedPdu: number;
   readonly #timeoutMs: number;
   readonly #retries: number;
-  readonly #onEvent: ((e: S7ClientEvent) => void) | undefined;
+  #onEvent: ((e: S7ClientEvent) => void) | undefined;
   #socket: Socket | undefined;
   #parser = new S7FrameParser();
   #pduRef = 0;
@@ -150,6 +150,11 @@ export class S7TcpClient {
 
   get stats(): { requests: number; timeouts: number; retried: number; queued: number } {
     return { requests: this.#requests, timeouts: this.#timeouts, retried: this.#retried, queued: this.#queue.length };
+  }
+
+  /** Gắn/đổi kênh sự kiện (adapter nối sau khi dựng — như BridgeClient.setOnEvent). */
+  setOnEvent(cb: ((e: S7ClientEvent) => void) | undefined): void {
+    this.#onEvent = cb;
   }
 
   /**

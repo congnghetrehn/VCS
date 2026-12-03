@@ -36,6 +36,8 @@ export interface S7Mapping {
   imageSizes: { I: number; Q: number; M: number; DB: ReadonlyMap<number, number> };
   /** Tag String bị bỏ qua (M1 chưa hỗ trợ String — OQ-087). */
   skippedStrings: readonly string[];
+  /** Tag `sym:` bị bỏ qua (S7 classic không hỗ trợ symbolic — S7-E010 phía client). */
+  skippedSymbolic: readonly string[];
   /**
    * Tra cứu nhanh (area, db, byte) → mọi entry phủ byte đó (một byte có thể
    * chứa nhiều tag Bool ở các bit khác nhau).
@@ -54,7 +56,9 @@ export function s7ByteKey(area: S7Area, db: number, byte: number): string {
 /**
  * Dựng bảng S7 từ BrokerTag[] + controller của server.
  * Lỗi gom hết vào diagnostics, không ném: địa chỉ tag không parse được
- * (COM-E001), hai tag chồng địa chỉ (COM-E011).
+ * (COM-E001), hai tag chồng địa chỉ (COM-E011). Tag String / `sym:` được
+ * bỏ qua (ghi vào skippedStrings / skippedSymbolic) thay vì lỗi — chúng là
+ * địa chỉ/kiểu hợp lệ trong catalog, chỉ không phục vụ được qua S7 classic.
  */
 export function buildS7Mapping(
   tags: readonly BrokerTag[],
@@ -64,6 +68,7 @@ export function buildS7Mapping(
   const diagnostics: Diagnostic[] = [];
   const entries: S7MapEntry[] = [];
   const skippedStrings: string[] = [];
+  const skippedSymbolic: string[] = [];
   const imageSizes = { I: 0, Q: 0, M: 0, DB: new Map<number, number>() };
   const byteIndex = new Map<string, S7ByteCoverage[]>();
   const inScope = (t: BrokerTag): boolean => controller === '*' || t.controller === controller;
@@ -72,6 +77,10 @@ export function buildS7Mapping(
     if (!inScope(tag)) continue;
     if (tag.type === 'String') {
       skippedStrings.push(tag.name);
+      continue;
+    }
+    if (tag.address.startsWith('sym:')) {
+      skippedSymbolic.push(tag.name);
       continue;
     }
     const parsed = parseS7Address(tag.address);
@@ -155,7 +164,7 @@ export function buildS7Mapping(
   if (diagnostics.length > 0) return { ok: false, diagnostics };
   return {
     ok: true,
-    mapping: { serverId, entries, imageSizes, skippedStrings, byteIndex },
+    mapping: { serverId, entries, imageSizes, skippedStrings, skippedSymbolic, byteIndex },
   };
 }
 

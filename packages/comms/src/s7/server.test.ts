@@ -212,6 +212,19 @@ describe('buildS7Mapping', () => {
     expect(built.mapping.entries.some((e) => e.tag === 'Str_Tag')).toBe(false);
   });
 
+  it("tag sym: bị loại khỏi mapping (ghi skippedSymbolic), mapping vẫn ok", () => {
+    const { broker } = makeBroker();
+    const built = buildS7Mapping(
+      [...broker.list(), { name: 'SYM_Tag', type: 'Bool', area: 'M', address: 'sym:Motor1.Run', controller: 'PLC1', kind: null, owner: 'controller-memory', writable: false }],
+      's7-1',
+      'PLC1',
+    );
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.mapping.skippedSymbolic).toEqual(['SYM_Tag']);
+    expect(built.mapping.entries.some((e) => e.tag === 'SYM_Tag')).toBe(false);
+  });
+
   it('hai tag chồng địa chỉ → COM-E011', () => {
     const { broker } = makeBroker([
       ...defs(),
@@ -425,6 +438,24 @@ describe('S7RequestHandler: Write (all-or-nothing)', () => {
     const item: S7WriteItem = { ...s7ReadItemBytes('M', 0, 100, 1), data: new Uint8Array([0xab]) };
     const wresp = handler.handle(unwrapS7Frame(buildWriteVarRequest([item], 30)) as Uint8Array);
     expect(parseWriteVarResponse(wresp as Uint8Array, 1)).toEqual({ pduRef: 30, returnCodes: [0x0a] });
+  });
+
+  it("unmapped=store: ghi bit DB9.DBX0.0 (DB chưa có tag) → 0xFF, đọc lại ra 1", () => {
+    // Hồi quy: trước đây ghi vào DB chưa tồn tại luôn trả 0x0A dù store —
+    // làm hỏng writeInputsTo=db:N của adapter (P5.5).
+    const { handler } = makeHandler();
+    const item: S7WriteItem = { ...s7ReadItemBits('DB', 9, 0, 0, 1), data: new Uint8Array([0x01]) };
+    const wresp = handler.handle(unwrapS7Frame(buildWriteVarRequest([item], 31)) as Uint8Array);
+    expect(parseWriteVarResponse(wresp as Uint8Array, 1)).toEqual({ pduRef: 31, returnCodes: [0xff] });
+    const rresp = handler.handle(unwrapS7Frame(buildReadVarRequest([s7ReadItemBytes('DB', 9, 0, 1)], 32)) as Uint8Array);
+    expect([...(parseReadVarResponse(rresp as Uint8Array, 1).items[0]?.data ?? [])]).toEqual([0x01]);
+  });
+
+  it("unmapped=error: ghi bit DB9.DBX0.0 (DB chưa có tag) → 0x0A", () => {
+    const { handler } = makeHandler(baseConfig({ unmapped: 'error' }));
+    const item: S7WriteItem = { ...s7ReadItemBits('DB', 9, 0, 0, 1), data: new Uint8Array([0x01]) };
+    const wresp = handler.handle(unwrapS7Frame(buildWriteVarRequest([item], 33)) as Uint8Array);
+    expect(parseWriteVarResponse(wresp as Uint8Array, 1)).toEqual({ pduRef: 33, returnCodes: [0x0a] });
   });
 
   it('ghi DB1.DBW0 = 0x5678 → 0xFF, stub đổi', () => {

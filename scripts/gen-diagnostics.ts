@@ -9,13 +9,13 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CE_CATALOG, COM_CATALOG, DIAGNOSTIC_CODE_RE, HMI_CATALOG, IO_CATALOG, LAD_CATALOG, PL_CATALOG, PRJ_CATALOG, PSA_CATALOG, SCL_CATALOG, TS_CATALOG, BRG_CATALOG } from '@vcs/schemas';
+import { CE_CATALOG, COM_CATALOG, DIAGNOSTIC_CODE_RE, HMI_CATALOG, IO_CATALOG, LAD_CATALOG, PL_CATALOG, PRJ_CATALOG, PSA_CATALOG, SCL_CATALOG, TS_CATALOG, BRG_CATALOG, S7_CATALOG } from '@vcs/schemas';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'diagnostics.md');
 
-/** Toàn bộ catalog (M0 + SCL + LAD + PL + IO + TS + CE + HMI + BRG) — gộp để sinh và kiểm mã chưa đăng ký. */
-const CATALOGS = [PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG];
+/** Toàn bộ catalog (M0 + SCL + LAD + PL + IO + TS + CE + HMI + BRG + PSA + S7) — gộp để sinh và kiểm mã chưa đăng ký. */
+const CATALOGS = [PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG];
 
 function hasCode(code: string): boolean {
   return CATALOGS.some((c) => c.has(code));
