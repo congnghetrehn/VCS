@@ -96,6 +96,11 @@
 | `PRJ-E014` | error | Giá trị khởi tạo không đúng kiểu/khoảng | Bool nhận boolean; kiểu số nhận number trong khoảng của kiểu đó. |
 | `PRJ-W001` | warning | Khóa lạ trong YAML | Kiểm tra chính tả khóa; khóa lạ bị bỏ qua. |
 | `PRJ-W002` | warning | Không có tags.yaml | Tạo file tags (mặc định tags/tags.yaml) hoặc chấp nhận dự án không có tag. |
+| `PSA-E003` | error | Tag I/Q vượt khỏi ảnh I/O | Địa chỉ tuyệt đối của tag nằm ngoài inputBytes/outputBytes đã khai báo (hoặc ngoài kích thước vùng nhớ PLCSIM báo qua io.layout); tăng inputBytes/outputBytes hoặc sửa địa chỉ tag. |
+| `PSA-I010` | info | Đã tải lại tag list sau download | Adapter nhận event tagListUpdated hoặc trạng thái Stop→Run nên đã gọi tags.update và xóa cache introspection. |
+| `PSA-W010` | warning | Tag M/DB không có trong tag list của PLCSIM | Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update. |
+| `PSA-W030` | warning | Trôi thời gian ở chế độ scaled | Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale. |
+| `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
 | `SCL-L001` | error | Lỗi từ vựng SCL | Kiểm tra ký tự tại vị trí đã báo; đóng comment (* *) và dấu nháy "...". |
 | `SCL-P001` | error | Thiếu ';' cuối statement | Thêm ';' cuối statement tại vị trí đã báo. |
 | `SCL-P002` | error | Lỗi cú pháp SCL | Sửa theo "expected ..." tại vị trí đã báo. |
