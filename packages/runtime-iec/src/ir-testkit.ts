@@ -18,7 +18,7 @@ import type {
   IrVar,
   PrimitiveType,
 } from './ir.js';
-import { layoutStruct, type FieldDecl, type FieldType } from './layout.js';
+import { layoutStruct, layoutDb, layoutFbDb, type FieldDecl, type FieldType } from './layout.js';
 import { sizeOf } from './types.js';
 
 /** Chuyển IrType → FieldType (cho layoutStruct). */
@@ -31,6 +31,8 @@ function irTypeToFieldType(t: IrType): FieldType {
     kind: 'struct',
     ...(t.name !== undefined ? { name: t.name } : {}),
     fields: t.fields.map((f) => ({ name: f.name, type: irTypeToFieldType(f.type) })),
+    // Struct instance FB: giữ ranh giới section (M1 §3.5, P5.0 — OQ-400).
+    ...(t.sectionBreaks !== undefined ? { sectionBreaks: t.sectionBreaks } : {}),
   };
 }
 
@@ -50,14 +52,15 @@ export function structType(name: string, decls: { name: string; type: IrType }[]
   };
 }
 
-/** IrDb từ danh sách khai báo (hỗ trợ struct/array lồng — khác dbForFb chỉ scalar). */
+/** IrDb từ danh sách khai báo (hỗ trợ struct/array lồng — khác dbForFb chỉ scalar).
+ * DB global: tổng không làm tròn chẵn (M1 §3.4 quy tắc 8, P5.0). */
 export function dbFromDecls(
   dbName: string,
   decls: { name: string; type: IrType; init?: number | boolean }[],
   fbName?: string,
 ): IrDb {
   const byName = new Map(decls.map((d) => [d.name, d]));
-  const layout = layoutStruct(decls.map((d) => ({ name: d.name, type: irTypeToFieldType(d.type) })));
+  const layout = layoutDb(decls.map((d) => ({ name: d.name, type: irTypeToFieldType(d.type) })));
   const fields: IrField[] = layout.fields.map((f) => {
     const decl = byName.get(f.name) as { name: string; type: IrType; init?: number | boolean };
     return {
@@ -303,8 +306,9 @@ export function prog(
   return { blocks, dbs, udts: [], organization };
 }
 
-/** DB instance cho một FB (layout §3.5, A23: input + output + IN_OUT kích
- * thước tự nhiên, hiện field + static; chỉ kiểu scalar). */
+/** DB instance cho một FB (layout §3.5, A23 + P5.0/OQ-400: input + output
+ * + IN_OUT kích thước tự nhiên, hiện field + static; mỗi section bắt đầu
+ * ở byte chẵn, tổng không làm tròn chẵn; chỉ kiểu scalar). */
 function elemFieldType(t: IrType): FieldType {
   if (typeof t !== 'string') {
     throw new Error('ir-testkit: dbForFb chỉ hỗ trợ field scalar');
@@ -313,12 +317,17 @@ function elemFieldType(t: IrType): FieldType {
 }
 
 export function dbForFb(fbName: string, dbName: string, intf: IrInterface): IrDb {
-  const vars = [...intf.input, ...intf.output, ...intf.inout, ...intf.static];
-  const decls: FieldDecl[] = vars.map((varDecl) => ({
+  const toDecl = (varDecl: { name: string; type: IrType }): FieldDecl => ({
     name: varDecl.name,
     type: elemFieldType(varDecl.type),
-  }));
-  const layout = layoutStruct(decls);
+  });
+  const sections: FieldDecl[][] = [
+    intf.input.map(toDecl),
+    intf.output.map(toDecl),
+    intf.inout.map(toDecl),
+    intf.static.map(toDecl),
+  ];
+  const layout = layoutFbDb(sections);
   const fields: IrField[] = layout.fields.map((f) => {
     if (f.type.kind !== 'elem') {
       throw new Error('ir-testkit: dbForFb chỉ hỗ trợ field scalar');

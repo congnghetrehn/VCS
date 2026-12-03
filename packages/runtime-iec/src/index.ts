@@ -3,7 +3,7 @@ export { TYPE_INFO, sizeOf, isIntegerType, isFloatType, isBitStringType } from '
 export type { TypeInfo } from './types.js';
 export { MemoryArea, DbStore } from './memory.js';
 export type { MemoryScalarType } from './memory.js';
-export { layoutStruct } from './layout.js';
+export { layoutStruct, layoutDb, layoutFbDb } from './layout.js';
 export type { FieldType, FieldDecl, FieldInfo, StructLayout } from './layout.js';
 export type {
   PrimitiveType,

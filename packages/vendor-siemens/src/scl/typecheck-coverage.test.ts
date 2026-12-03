@@ -250,7 +250,9 @@ describe('DB — resolveDb + checkDbInit', () => {
     const db = result.dbs.get('db_s');
     expect(db).toBeDefined();
     expect(db?.fbName).toBe('FB_S');
-    // i: Bool byte 0 bit 0; st: Int byte 2 (căn chẵn, size 2); b: Bool byte 4 bit 0 → size 6.
+    // P5.0/OQ-400: i: Bool byte 0 bit 0 (IN); st: Int byte 2 (VAR bắt đầu
+    // chẵn, size 2); b: Bool byte 4 bit 0 → nội dung hết byte 4, tổng
+    // KHÔNG làm tròn → size 5 (trước P5.0: 6).
     expect(db?.fields.map((f) => [f.name, f.byteOffset, f.size])).toEqual([
       ['i', 0, 1],
       ['st', 2, 2],
@@ -258,7 +260,7 @@ describe('DB — resolveDb + checkDbInit', () => {
     ]);
     expect(db?.fields.find((f) => f.name === 'i')?.bitOffset).toBe(0);
     expect(db?.fields.find((f) => f.name === 'b')?.bitOffset).toBe(0);
-    expect(db?.size).toBe(6);
+    expect(db?.size).toBe(5);
   });
 
   it('DB dạng "fbname" có IN_OUT → kích thước tự nhiên, field hiện (đọc được)', () => {
@@ -267,39 +269,39 @@ describe('DB — resolveDb + checkDbInit', () => {
     expectNoErrors(result);
     const db = result.dbs.get('db_t');
     expect(db).toBeDefined();
-    // a byte 0 bit 0; q byte 0 bit 1; io: Int byte 2 (căn chẵn, 2B);
-    // st: Int byte 4, size 2 → tổng 6 (A23 — trước đây slot DInt 4 byte ẩn, size 8).
+    // P5.0/OQ-400 (section bắt đầu chẵn): a byte 0 bit 0 (IN);
+    // q byte 2 bit 0 (OUT bắt đầu chẵn); io: Int byte 4 (IN_OUT);
+    // st: Int byte 6 (VAR) → tổng 8 (trước P5.0: q byte 0 bit 1, tổng 6).
     expect(db?.fields.map((f) => [f.name, f.byteOffset, f.size])).toEqual([
       ['a', 0, 1],
-      ['q', 0, 1],
-      ['io', 2, 2],
-      ['st', 4, 2],
+      ['q', 2, 1],
+      ['io', 4, 2],
+      ['st', 6, 2],
     ]);
     expect(db?.fields.find((f) => f.name === 'io')?.type).toBe('Int');
-    expect(db?.size).toBe(6);
+    expect(db?.size).toBe(8);
     const ok = checkSrc(
       `${src}\nORGANIZATION_BLOCK "Main"\nVAR_TEMP\n  n : Int;\nEND_VAR\nBEGIN\n  #n := "DB_T".io;\nEND_ORGANIZATION_BLOCK`,
     );
     expectNoErrors(ok.result);
   });
 
-  it('DB_Sub layout: IN_OUT Int @4, size 8 (A23)', () => {
+  it('DB_Sub layout: IN_OUT Int @4, size 7 (A23 + P5.0/OQ-400: không làm tròn)', () => {
     const src = `${FB_SUB}\nDATA_BLOCK "DB_Sub" "FB_Sub"\nBEGIN\nEND_DATA_BLOCK`;
     const { result } = checkSrc(src);
     expectNoErrors(result);
     const db = result.dbs.get('db_sub');
     expect(db).toBeDefined();
     // a: Int byte 0 (2B); q: Bool byte 2 bit 0; io: Int byte 4 (căn chẵn, 2B);
-    // s: Bool byte 6 bit 0 → nội dung hết byte 6, quy tắc §3.4(6) làm tròn
-    // chẵn → size 8. TIA đo 7 byte nội dung, cùng offsets — lệch 1 byte
-    // đuôi thuộc OQ-400, không phải lỗi phase này.
+    // s: Bool byte 6 bit 0 → nội dung hết byte 6, tổng KHÔNG làm tròn
+    // (P5.0/OQ-400) → size 7 = TIA.
     expect(db?.fields.map((f) => [f.name, f.byteOffset, f.size])).toEqual([
       ['a', 0, 2],
       ['q', 2, 1],
       ['io', 4, 2],
       ['s', 6, 1],
     ]);
-    expect(db?.size).toBe(8);
+    expect(db?.size).toBe(7);
   });
 
   it('"DB_Sub".io đọc + ghi được như field thường (A23)', () => {

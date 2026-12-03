@@ -211,7 +211,7 @@ END_ORGANIZATION_BLOCK`,
 });
 
 describe('pipeline std — multi-instance + out-arg (P-S7…P-S8)', () => {
-  it('P-S7 FB_Motor đa instance (bảng P): DB 38 byte, chạy thật — expectedFrom: spec', () => {
+  it('P-S7 FB_Motor đa instance (bảng P): DB 33 byte = TIA, chạy thật — expectedFrom: spec (P5.0/OQ-400)', () => {
     const src = `FUNCTION_BLOCK "FB_Sub"
 VAR_INPUT
   a : Int;
@@ -259,16 +259,17 @@ BEGIN
 END_ORGANIZATION_BLOCK`;
     const { program, diagnostics } = compileSclProgram(src, 'Motor.scl');
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    // Bảng P (OQ-161 ghim hành vi hiện tại): iStart 0.0, qRun 0.1,
-    // tOn 2..19, cCount 20..29, sub 30..37 — tổng 38 byte.
+    // Bảng P (P5.0/OQ-400, khớp TIA — OQ-161: sub.io @30.0, s @32.0):
+    // iStart 0.0, qRun 2.0, tOn 4..19 (16B), cCount 20..25 (6B),
+    // sub 26..32 (7B) — tổng 33 byte.
     const db = program.dbs.find((d) => d.name === 'DB_Motor');
-    expect(db?.size).toBe(38);
+    expect(db?.size).toBe(33);
     expect(db?.fields.map((f) => [f.name, f.byteOffset])).toEqual([
       ['iStart', 0],
-      ['qRun', 0],
-      ['tOn', 2],
+      ['qRun', 2],
+      ['tOn', 4],
       ['cCount', 20],
-      ['sub', 30],
+      ['sub', 26],
     ]);
     const plc = new SoftPlc(program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
     plc.start();
@@ -314,9 +315,10 @@ BEGIN
 END_ORGANIZATION_BLOCK`;
     const { program, diagnostics } = compileSclProgram(src, 'Sub.scl');
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    // DB_Sub: a @0 (2B), q @2.0, io @4 (2B), s @6.0 → size 8 (§3.4(6)).
+    // DB_Sub: a @0 (2B), q @2.0, io @4 (2B), s @6.0 → size 7 = TIA
+    // (P5.0/OQ-400: tổng DB không làm tròn chẵn).
     const db = program.dbs.find((d) => d.name === 'DB_Sub');
-    expect(db?.size).toBe(8);
+    expect(db?.size).toBe(7);
     expect(db?.fields.find((f) => f.name === 'io')?.init).toBe(5);
     const plc = new SoftPlc(program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
     plc.start();
@@ -363,5 +365,152 @@ END_ORGANIZATION_BLOCK`,
         expect(plc.read('%Q0.1')).toBe(true);
       }
     }
+  });
+});
+
+describe('pipeline std — golden DB_Probe 84 byte qua SCL (P5.0/OQ-400)', () => {
+  // Nguồn SCL mô phỏng đúng FB_Probe đã probe ở TIA (DB_Probe [DB3],
+  // CPU 1511-1 PN, standard access, Optimized block access TẮT):
+  // IN di/r/lr/bIn; OUT qo/ro; IN_OUT ioD/ioR; VAR b1/b2/i1/arr/u/subD/t1/c1.
+  const FB_PROBE = `FUNCTION_BLOCK "FB_SubD"
+VAR_INPUT
+  a : Int;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+END_VAR
+VAR_IN_OUT
+  ioD : DInt;
+END_VAR
+VAR
+  s : Bool;
+END_VAR
+BEGIN
+END_FUNCTION_BLOCK
+
+TYPE "UDT_Probe"
+STRUCT
+  x : Int;
+  y : Bool;
+  z : DInt;
+END_STRUCT;
+END_TYPE
+
+FUNCTION_BLOCK "FB_Probe"
+VAR_INPUT
+  di : DInt;
+  r : Real;
+  lr : LReal;
+  bIn : Bool;
+END_VAR
+VAR_OUTPUT
+  qo : Bool;
+  ro : Real;
+END_VAR
+VAR_IN_OUT
+  ioD : DInt;
+  ioR : Real;
+END_VAR
+VAR
+  b1 : Bool;
+  b2 : Bool;
+  i1 : Int;
+  arr : Array[0..3] of Int;
+  u : "UDT_Probe";
+  subD : "FB_SubD";
+  t1 : TON;
+  c1 : CTU;
+END_VAR
+BEGIN
+END_FUNCTION_BLOCK
+
+DATA_BLOCK "DB_Probe" "FB_Probe"
+BEGIN
+END_DATA_BLOCK`;
+
+  it('DB_Probe: tổng 84 byte, mọi field top-level khớp offset probe', () => {
+    const { program, diagnostics } = compileSclProgram(FB_PROBE, 'Probe.scl');
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const db = program.dbs.find((d) => d.name === 'DB_Probe');
+    expect(db?.size).toBe(84);
+    expect(db?.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null, f.size])).toEqual([
+      ['di', 0, null, 4],
+      ['r', 4, null, 4],
+      ['lr', 8, null, 8],
+      ['bIn', 16, 0, 1],
+      ['qo', 18, 0, 1],
+      ['ro', 20, null, 4],
+      ['ioD', 24, null, 4],
+      ['ioR', 28, null, 4],
+      ['b1', 32, 0, 1],
+      ['b2', 32, 1, 1],
+      ['i1', 34, null, 2],
+      ['arr', 36, null, 8],
+      ['u', 44, null, 8],
+      ['subD', 52, null, 9],
+      ['t1', 62, null, 16],
+      ['c1', 78, null, 6],
+    ]);
+    // Offset lồng là TƯƠNG ĐỐI với đầu vùng chứa (interpreter cộng dồn):
+    // u: x@+0, y@+2.0, z@+4; subD: a@+0, q@+2.0, ioD@+4 (DInt, 4B),
+    // s@+8.0 — khớp probe (s tuyệt đối @60.0).
+    const structFields = (name: string): [string, number, number | null][] => {
+      const f = db?.fields.find((x) => x.name === name);
+      if (f === undefined || typeof f.type === 'string' || f.type.kind !== 'struct') return [];
+      return f.type.fields.map((x) => [x.name, x.byteOffset, x.bitOffset ?? null]);
+    };
+    expect(structFields('u')).toEqual([
+      ['x', 0, null],
+      ['y', 2, 0],
+      ['z', 4, null],
+    ]);
+    expect(structFields('subD')).toEqual([
+      ['a', 0, null],
+      ['q', 2, 0],
+      ['ioD', 4, null],
+      ['s', 8, 0],
+    ]);
+    // t1 TON_TIME: PT@+4, ET@+8, IN@+12.1, Q@+12.2; c1 CTU_INT:
+    // CU@+0.0, CD@+0.1, R@+0.2, LD@+0.3, QU@+0.4, QD@+0.5, PV@+2, CV@+4.
+    expect(structFields('t1')).toEqual([
+      ['_start', 0, null],
+      ['PT', 4, null],
+      ['ET', 8, null],
+      ['_running', 12, 0],
+      ['IN', 12, 1],
+      ['Q', 12, 2],
+      ['_prevIn', 12, 3],
+      ['_reserved0', 13, null],
+      ['_reserved1', 14, null],
+      ['_reserved2', 15, null],
+    ]);
+    expect(structFields('c1')).toEqual([
+      ['CU', 0, 0],
+      ['CD', 0, 1],
+      ['R', 0, 2],
+      ['LD', 0, 3],
+      ['QU', 0, 4],
+      ['QD', 0, 5],
+      ['_prevCU', 0, 6],
+      ['PV', 2, null],
+      ['CV', 4, null],
+    ]);
+    // subD mang sectionBreaks để layout tính lại vẫn đúng khi lồng.
+    const subD = db?.fields.find((x) => x.name === 'subD');
+    if (subD !== undefined && typeof subD.type !== 'string' && subD.type.kind === 'struct') {
+      expect(subD.type.sectionBreaks).toEqual(['q', 'ioD', 's']);
+    } else {
+      throw new Error('subD không phải struct');
+    }
+    // Smoke: SoftPlc cấp phát DB 84 byte, đọc/ghi đúng offset tuyệt đối
+    // (t1.PT @62+4=66, c1.CV @78+4=82).
+    const plc = new SoftPlc(program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
+    plc.start();
+    plc.write('"DB_Probe".di', 42);
+    expect(plc.read('"DB_Probe".di')).toBe(42);
+    plc.write('"DB_Probe".t1.PT', 5000);
+    expect(plc.read('"DB_Probe".t1.PT')).toBe(5000);
+    plc.write('"DB_Probe".c1.CV', 7);
+    expect(plc.read('"DB_Probe".c1.CV')).toBe(7);
   });
 });

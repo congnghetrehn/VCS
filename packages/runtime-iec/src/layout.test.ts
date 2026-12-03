@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import type { FieldDecl, FieldInfo, FieldType } from './layout.js';
-import { layoutStruct } from './layout.js';
+import { layoutStruct, layoutDb, layoutFbDb } from './layout.js';
+import { getStdBlockDef } from './std/defs.js';
+import type { PrimitiveType } from './ir.js';
 
 const elem = (
   type:
@@ -354,6 +356,478 @@ describe('layout — property (fast-check, seed cố định)', () => {
         }
       }),
       { seed: 20261124, numRuns: 100 },
+    );
+  });
+});
+
+describe('layoutFbDb — section FB (M1 §3.5, P5.0/OQ-400)', () => {
+  it('FB_T: a@0.0, q@2.0, io@4, st@6, size 8 (section bắt đầu chẵn)', () => {
+    const l = layoutFbDb([
+      [{ name: 'a', type: elem('Bool') }],
+      [{ name: 'q', type: elem('Bool') }],
+      [{ name: 'io', type: elem('Int') }],
+      [{ name: 'st', type: elem('Int') }],
+    ]);
+    expect(l.size).toBe(8);
+    expect(l.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null])).toEqual([
+      ['a', 0, 0],
+      ['q', 2, 0],
+      ['io', 4, null],
+      ['st', 6, null],
+    ]);
+  });
+
+  it('FB_Sub: a@0, q@2.0, io@4, s@6.0, size 7 = TIA (không làm tròn)', () => {
+    const l = layoutFbDb([
+      [{ name: 'a', type: elem('Int') }],
+      [{ name: 'q', type: elem('Bool') }],
+      [{ name: 'io', type: elem('Int') }],
+      [{ name: 's', type: elem('Bool') }],
+    ]);
+    expect(l.size).toBe(7);
+    expect(l.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null])).toEqual([
+      ['a', 0, null],
+      ['q', 2, 0],
+      ['io', 4, null],
+      ['s', 6, 0],
+    ]);
+  });
+
+  it('FB_Inc: chỉ IN_OUT [cnt Int] → cnt@0, size 2 (section rỗng không chiếm chỗ)', () => {
+    const l = layoutFbDb([[], [], [{ name: 'cnt', type: elem('Int') }], []]);
+    expect(l.size).toBe(2);
+    expect(l.fields).toHaveLength(1);
+    expect(l.fields[0]?.byteOffset).toBe(0);
+  });
+
+  it('Bool không gói xuyên section: IN 9 Bool + OUT 1 Bool → c1@2.0, size 3', () => {
+    const bools = (prefix: string, n: number): FieldDecl[] =>
+      Array.from({ length: n }, (_, i) => ({ name: `${prefix}${String(i + 1)}`, type: elem('Bool') }));
+    const l = layoutFbDb([bools('b', 9), bools('c', 1), [], []]);
+    expect(l.size).toBe(3);
+    expect(l.fields[8]?.byteOffset).toBe(1);
+    expect(l.fields[8]?.bitOffset).toBe(0);
+    expect(l.fields[9]?.byteOffset).toBe(2);
+    expect(l.fields[9]?.bitOffset).toBe(0);
+  });
+
+  it('section rỗng giữa: IN [iStart] + OUT [] + IN_OUT [io] → io@2 (không lệch)', () => {
+    const l = layoutFbDb([
+      [{ name: 'iStart', type: elem('Bool') }],
+      [],
+      [{ name: 'io', type: elem('Int') }],
+      [],
+    ]);
+    expect(l.size).toBe(4);
+    expect(l.fields.map((f) => [f.name, f.byteOffset])).toEqual([
+      ['iStart', 0],
+      ['io', 2],
+    ]);
+  });
+});
+
+describe('layoutDb — tổng DB không làm tròn chẵn (M1 §3.4 quy tắc 8, P5.0)', () => {
+  it('{speed: Int, run: Bool} → size 3 (UDT tương đương vẫn 4 — chỉ DB mới exact)', () => {
+    const l = layoutDb([
+      { name: 'speed', type: elem('Int') },
+      { name: 'run', type: elem('Bool') },
+    ]);
+    expect(l.size).toBe(3);
+    expect(layoutStruct([
+      { name: 'speed', type: elem('Int') },
+      { name: 'run', type: elem('Bool') },
+    ]).size).toBe(4);
+  });
+
+  it('{b: Bool} → size 1 (layoutStruct vẫn 2)', () => {
+    expect(layoutDb([{ name: 'b', type: elem('Bool') }]).size).toBe(1);
+    expect(layoutStruct([{ name: 'b', type: elem('Bool') }]).size).toBe(2);
+  });
+
+  it('{x: Word, b1..b9: Bool, y: Byte} → size 5 (layoutStruct 6)', () => {
+    const bool = (name: string): FieldDecl => ({ name, type: elem('Bool') });
+    const fields: FieldDecl[] = [
+      { name: 'x', type: elem('Word') },
+      ...Array.from({ length: 9 }, (_, i) => bool(`b${String(i + 1)}`)),
+      { name: 'y', type: elem('Byte') },
+    ];
+    expect(layoutDb(fields).size).toBe(5);
+    expect(layoutStruct(fields).size).toBe(6);
+  });
+});
+
+/** Struct kiểu std block (TON/CTU/…) từ def — thứ tự field = thứ tự layout TIA. */
+function stdStruct(name: string): FieldType {
+  const def = getStdBlockDef(name);
+  if (def === undefined) throw new Error(`không có std block ${name}`);
+  return {
+    kind: 'struct',
+    name: def.name,
+    fields: def.layout.map((f) => ({
+      name: f.name,
+      type: { kind: 'elem', type: f.type as PrimitiveType },
+    })),
+  };
+}
+
+describe('layout — golden DB_Probe 84 byte (probe FB_Probe 2026-11-30, OQ-400)', () => {
+  const udtProbe: FieldType = {
+    kind: 'struct',
+    name: 'UDT_Probe',
+    fields: [
+      { name: 'x', type: elem('Int') },
+      { name: 'y', type: elem('Bool') },
+      { name: 'z', type: elem('DInt') },
+    ],
+  };
+  // FB_SubD: IN a:Int; OUT q:Bool; IN_OUT ioD:DInt; VAR s:Bool.
+  const fbSubD: FieldType = {
+    kind: 'struct',
+    name: 'FB_SubD',
+    fields: [
+      { name: 'a', type: elem('Int') },
+      { name: 'q', type: elem('Bool') },
+      { name: 'ioD', type: elem('DInt') },
+      { name: 's', type: elem('Bool') },
+    ],
+    sectionBreaks: ['q', 'ioD', 's'],
+  };
+  const probe = layoutFbDb([
+    [
+      { name: 'di', type: elem('DInt') },
+      { name: 'r', type: elem('Real') },
+      { name: 'lr', type: elem('LReal') },
+      { name: 'bIn', type: elem('Bool') },
+    ],
+    [
+      { name: 'qo', type: elem('Bool') },
+      { name: 'ro', type: elem('Real') },
+    ],
+    [
+      { name: 'ioD', type: elem('DInt') },
+      { name: 'ioR', type: elem('Real') },
+    ],
+    [
+      { name: 'b1', type: elem('Bool') },
+      { name: 'b2', type: elem('Bool') },
+      { name: 'i1', type: elem('Int') },
+      { name: 'arr', type: { kind: 'array', elem: elem('Int'), lo: 0, hi: 3 } },
+      { name: 'u', type: udtProbe },
+      { name: 'subD', type: fbSubD },
+      { name: 't1', type: stdStruct('TON') },
+      { name: 'c1', type: stdStruct('CTU') },
+    ],
+  ]);
+
+  it('tổng 84 byte, mọi field khớp offset probe', () => {
+    expect(probe.size).toBe(84);
+    expect(probe.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null, f.size])).toEqual([
+      ['di', 0, null, 4],
+      ['r', 4, null, 4],
+      ['lr', 8, null, 8],
+      ['bIn', 16, 0, 1],
+      ['qo', 18, 0, 1],
+      ['ro', 20, null, 4],
+      ['ioD', 24, null, 4],
+      ['ioR', 28, null, 4],
+      ['b1', 32, 0, 1],
+      ['b2', 32, 1, 1],
+      ['i1', 34, null, 2],
+      ['arr', 36, null, 8],
+      ['u', 44, null, 8],
+      ['subD', 52, null, 9],
+      ['t1', 62, null, 16],
+      ['c1', 78, null, 6],
+    ]);
+  });
+
+  it('UDT_Probe lồng: x@44, y@46.0, z@48, size 8', () => {
+    const u = probe.fields.find((f) => f.name === 'u');
+    expect(u?.fields?.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null])).toEqual([
+      ['x', 44, null],
+      ['y', 46, 0],
+      ['z', 48, null],
+    ]);
+  });
+
+  it('subD lồng: a@52, q@54.0, ioD@56, s@60.0, size 9 (probe ghi "10 byte" là span 52..61 tới t1@62)', () => {
+    const subD = probe.fields.find((f) => f.name === 'subD');
+    expect(subD?.size).toBe(9);
+    expect(subD?.fields?.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null])).toEqual([
+      ['a', 52, null],
+      ['q', 54, 0],
+      ['ioD', 56, null],
+      ['s', 60, 0],
+    ]);
+  });
+
+  it('t1 TON_TIME lồng: PT@66, ET@70, IN@74.1, Q@74.2, size 16', () => {
+    const t1 = probe.fields.find((f) => f.name === 't1');
+    expect(t1?.size).toBe(16);
+    const byName = new Map((t1?.fields ?? []).map((f) => [f.name, f]));
+    expect([byName.get('PT')?.byteOffset, byName.get('ET')?.byteOffset]).toEqual([66, 70]);
+    expect([byName.get('IN')?.byteOffset, byName.get('IN')?.bitOffset]).toEqual([74, 1]);
+    expect([byName.get('Q')?.byteOffset, byName.get('Q')?.bitOffset]).toEqual([74, 2]);
+    expect(byName.get('_start')?.byteOffset).toBe(62);
+  });
+
+  it('c1 CTU_INT lồng: CU@78.0, CD@78.1, R@78.2, LD@78.3, QU@78.4, QD@78.5, PV@80, CV@82, size 6', () => {
+    const c1 = probe.fields.find((f) => f.name === 'c1');
+    expect(c1?.size).toBe(6);
+    expect(c1?.fields?.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null])).toEqual([
+      ['CU', 78, 0],
+      ['CD', 78, 1],
+      ['R', 78, 2],
+      ['LD', 78, 3],
+      ['QU', 78, 4],
+      ['QD', 78, 5],
+      ['_prevCU', 78, 6],
+      ['PV', 80, null],
+      ['CV', 82, null],
+    ]);
+  });
+});
+
+describe('layout — golden DB_Motor 33 byte (bảng P, TIA — OQ-161/OQ-400)', () => {
+  it('iStart@0.0, qRun@2.0, tOn@4 (16B), cCount@20 (6B), sub@26 (7B), tổng 33', () => {
+    const fbSub: FieldType = {
+      kind: 'struct',
+      name: 'FB_Sub',
+      fields: [
+        { name: 'a', type: elem('Int') },
+        { name: 'q', type: elem('Bool') },
+        { name: 'io', type: elem('Int') },
+        { name: 's', type: elem('Bool') },
+      ],
+      sectionBreaks: ['q', 'io', 's'],
+    };
+    const l = layoutFbDb([
+      [{ name: 'iStart', type: elem('Bool') }],
+      [{ name: 'qRun', type: elem('Bool') }],
+      [],
+      [
+        { name: 'tOn', type: stdStruct('TON') },
+        { name: 'cCount', type: stdStruct('CTU') },
+        { name: 'sub', type: fbSub },
+      ],
+    ]);
+    expect(l.size).toBe(33);
+    expect(l.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null, f.size])).toEqual([
+      ['iStart', 0, 0, 1],
+      ['qRun', 2, 0, 1],
+      ['tOn', 4, null, 16],
+      ['cCount', 20, null, 6],
+      ['sub', 26, null, 7],
+    ]);
+    // Đối chiếu OQ-161: sub.io @30.0, s @32.0 (tuyệt đối).
+    const sub = l.fields.find((f) => f.name === 'sub');
+    const byName = new Map((sub?.fields ?? []).map((f) => [f.name, f]));
+    expect(byName.get('io')?.byteOffset).toBe(30);
+    expect(byName.get('s')?.byteOffset).toBe(32);
+    expect(byName.get('s')?.bitOffset).toBe(0);
+  });
+});
+
+/**
+ * Mô hình tham chiếu độc lập cho layout phẳng: viết lại từ chữ §3.4
+ * (hai lượt — lượt 1 tính (căn, cỡ) từng field, lượt 2 đặt field theo
+ * con trỏ (byte, bit) tường minh), không dùng chung code với layout.ts.
+ * Chỉ dùng để đối chiếu trong property test; sự thật gốc là golden TIA.
+ */
+interface RefPlacement {
+  name: string;
+  byteOffset: number;
+  bitOffset?: number;
+  size: number;
+}
+function refSizeOf(t: FieldType): number {
+  if (t.kind === 'elem') {
+    if (t.type === 'Bool') return 1;
+    const sizes: Record<string, number> = {
+      Byte: 1, SInt: 1, USInt: 1, Word: 2, Int: 2, UInt: 2,
+      DWord: 4, DInt: 4, UDInt: 4, Real: 4, Time: 4, LReal: 8,
+    };
+    const s = sizes[t.type];
+    if (s === undefined) throw new Error(`ref: kiểu lạ ${t.type}`);
+    return s;
+  }
+  if (t.kind === 'array') {
+    const n = t.hi - t.lo + 1;
+    if (t.elem.kind === 'struct') return n * refStructSize(t.elem);
+    if (t.elem.kind === 'elem' && t.elem.type === 'Bool') {
+      const b = Math.ceil(n / 8);
+      return b % 2 === 1 ? b + 1 : b;
+    }
+    const e = refSizeOf(t.elem);
+    const total = n * e;
+    return total % 2 === 1 ? total + 1 : total;
+  }
+  return refStructSize(t);
+}
+function refStructSize(t: Extract<FieldType, { kind: 'struct' }>): number {
+  const placed = refPlace(t.fields, 0);
+  const end = placed.end;
+  if (t.sectionBreaks !== undefined) return end;
+  return end % 2 === 1 ? end + 1 : end;
+}
+function refPlace(
+  fields: readonly FieldDecl[],
+  base: number,
+): { end: number; placements: RefPlacement[] } {
+  let byte = base;
+  let bit = -1; // -1 = không có byte Bool đang mở; 0..7 = bit kế tiếp
+  const placements: RefPlacement[] = [];
+  const closeBits = (): void => {
+    if (bit >= 0) {
+      byte += 1;
+      bit = -1;
+    }
+  };
+  const alignEven = (): void => {
+    if (byte % 2 === 1) byte += 1;
+  };
+  // Nhóm section: tính từ field đầu của mỗi section (chỉ dùng cho struct
+  // có sectionBreaks — truyền qua tham số riêng ở refPlaceSections).
+  for (const field of fields) {
+    const t = field.type;
+    if (t.kind === 'elem' && t.type === 'Bool') {
+      if (bit < 0) {
+        bit = 0;
+      }
+      placements.push({ name: field.name, byteOffset: byte, bitOffset: bit, size: 1 });
+      bit += 1;
+      if (bit === 8) {
+        byte += 1;
+        bit = -1;
+      }
+    } else {
+      closeBits();
+      const size = refSizeOf(t);
+      // Struct/array luôn bắt đầu chẵn (như layout.ts); kiểu ≥ 2 byte cũng vậy.
+      if (t.kind !== 'elem' || size >= 2) alignEven();
+      placements.push({ name: field.name, byteOffset: byte, size });
+      byte += size;
+    }
+  }
+  closeBits();
+  return { end: byte, placements };
+}
+
+describe('layout — property vs mô hình tham chiếu (M5 §13.1, 1 nhóm)', () => {
+  const arrayInt: FieldType = { kind: 'array', elem: elem('Int'), lo: 0, hi: 2 };
+  const arrayBool: FieldType = { kind: 'array', elem: elem('Bool'), lo: 0, hi: 5 };
+  const nestedStruct: FieldType = {
+    kind: 'struct',
+    fields: [
+      { name: 'a', type: elem('Bool') },
+      { name: 'b', type: elem('Word') },
+    ],
+  };
+  const fieldTypeArb = fc.oneof(
+    fc.constant(elem('Bool')),
+    fc.constant(elem('Byte')),
+    fc.constant(elem('Word')),
+    fc.constant(elem('Int')),
+    fc.constant(elem('DWord')),
+    fc.constant(elem('Real')),
+    fc.constant(elem('LReal')),
+    fc.constant(elem('Time')),
+    fc.constant(arrayInt),
+    fc.constant(arrayBool),
+    fc.constant(nestedStruct),
+  );
+  const structArb = fc
+    .array(fieldTypeArb, { maxLength: 6 })
+    .map((types) => types.map((type, i) => ({ name: `f${String(i)}`, type })));
+
+  it('layoutStruct khớp mô hình tham chiếu (offset/bit/size + tổng chẵn)', () => {
+    fc.assert(
+      fc.property(structArb, (fields) => {
+        const got = layoutStruct(fields);
+        const ref = refPlace(fields, 0);
+        const refSize = ref.end % 2 === 1 ? ref.end + 1 : ref.end;
+        expect(got.size).toBe(refSize);
+        expect(got.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null, f.size])).toEqual(
+          ref.placements.map((p) => [p.name, p.byteOffset, p.bitOffset ?? null, p.size]),
+        );
+      }),
+      { seed: 20261203, numRuns: 200 },
+    );
+  });
+
+  it('layoutDb khớp mô hình tham chiếu với tổng đúng nội dung (không làm tròn)', () => {
+    fc.assert(
+      fc.property(structArb, (fields) => {
+        const got = layoutDb(fields);
+        const ref = refPlace(fields, 0);
+        expect(got.size).toBe(ref.end);
+        expect(got.fields.map((f) => [f.name, f.byteOffset, f.bitOffset ?? null, f.size])).toEqual(
+          ref.placements.map((p) => [p.name, p.byteOffset, p.bitOffset ?? null, p.size]),
+        );
+      }),
+      { seed: 20261203, numRuns: 200 },
+    );
+  });
+
+  it('layoutFbDb: mỗi section bắt đầu chẵn, Bool không gói xuyên section, tổng đúng nội dung, tất định', () => {
+    const flatArb = fc
+      .array(fieldTypeArb, { maxLength: 8 })
+      .map((types) => types.map((type, i) => ({ name: `f${String(i)}`, type })));
+    const cutsArb = fc
+      .tuple(
+        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 0, max: 8 }),
+      )
+      .map(([a, b, c]) => [a, b, c].sort((x, y) => x - y));
+    fc.assert(
+      fc.property(fc.tuple(flatArb, cutsArb), ([fields, cuts]) => {
+        const [c0 = 0, c1 = 0, c2 = 0] = cuts;
+        const sections: FieldDecl[][] = [
+          fields.slice(0, c0),
+          fields.slice(c0, c1),
+          fields.slice(c1, c2),
+          fields.slice(c2),
+        ];
+        const a = layoutFbDb(sections);
+        const b = layoutFbDb(sections);
+        expect(a).toEqual(b);
+        // Tổng = byte cuối nội dung (trừ DB rỗng).
+        if (a.fields.length > 0) {
+          const ends = a.fields.map(
+            (f) => f.byteOffset + (f.type.kind === 'elem' && f.type.type === 'Bool' ? 1 : f.size),
+          );
+          expect(a.size).toBe(Math.max(...ends));
+        } else {
+          expect(a.size).toBe(0);
+        }
+        // Field đầu của mỗi section (trừ section đầu tiên có field) ở offset chẵn.
+        let idx = 0;
+        let seenNonEmpty = false;
+        for (const sec of sections) {
+          if (sec.length === 0) continue;
+          const first = a.fields[idx];
+          if (seenNonEmpty) expect(first?.byteOffset % 2).toBe(0);
+          seenNonEmpty = true;
+          idx += sec.length;
+        }
+        // Hai Bool ở hai section khác nhau không chung byte.
+        const byName = new Map(a.fields.map((f) => [f.name, f]));
+        const byteSection = new Map<number, number>();
+        sections.forEach((sec, si) => {
+          for (const decl of sec) {
+            if (decl.type.kind === 'elem' && decl.type.type === 'Bool') {
+              const f = byName.get(decl.name);
+              if (f !== undefined) {
+                const prev = byteSection.get(f.byteOffset);
+                if (prev !== undefined) expect(prev).toBe(si);
+                byteSection.set(f.byteOffset, si);
+              }
+            }
+          }
+        });
+      }),
+      { seed: 20261203, numRuns: 200 },
     );
   });
 });

@@ -1,13 +1,24 @@
-// Định nghĩa system block — @vcs/runtime-iec (M1 §9, P1.5).
+// Định nghĩa system block — @vcs/runtime-iec (M1 §9, P1.5; layout sửa ở
+// P5.0 theo probe FB_Probe 2026-11-30, docs/open-questions.md/OQ-400).
 // MỘT NGUỒN SỰ THẬT duy nhất cho cả hai phía (OQ-162): typecheck/lower
 // lấy interface (tên + kiểu + tham số bắt buộc) và layout instance DB;
 // handler lấy offsets các field (cả ẩn). Layout tính bằng `layoutStruct`
 // (§3.4) MỘT LẦN lúc nạp module, không tính lại lúc chạy scan.
-// Thứ tự field = input + output + hidden (theo M1 §9); `_prevIn` có mặt
-// ở cả 4 timer dù TON/TONR không đọc nó — thống nhất một bộ hidden theo
-// dòng "Nội bộ: `_start`, `_running`, `_prevIn`" ở M1 §9.3, và nhờ Bool
-// packing nó không tốn thêm byte nào (chung byte 16 với `_running`).
-// Counter chỉ biến thể Int ở P1.5 (OQ-168 — không có cú pháp chọn DInt).
+//
+// Thứ tự layout (P5.0) KHÔNG còn là input + output + hidden: timer/
+// counter theo đúng layout TIA (xem `layoutOrder` từng block):
+// - TON/TOF/TP (`TON_TIME`, 16 byte): `_start` DInt @+0, PT @+4, ET @+8,
+//   `_running` @+12.0, IN @+12.1, Q @+12.2, `_prevIn` @+12.3, 3 byte
+//   dự trữ @+13..15 (nội dung chưa biết — probe chỉ chốt field kế @+16;
+//   OQ-425). TOF/TP cùng layout 16 byte (cùng bộ field theo M1 §9.3).
+// - TONR (`TONR_TIME`, 20 byte): như TON + `_accum` DInt @+16 (OQ-425).
+// - CTU/CTD/CTUD (`*_INT`, 6 byte): 6 bit CU/CD/R/LD/QU/QD gói chung
+//   byte +0 (thứ tự theo probe CTU_INT), `_prevCU`/`_prevCD` @+1,
+//   PV @+2, CV @+4. CD/LD/QD của CTU và CU/R/QU của CTD là field CÓ
+//   trong kiểu dữ liệu TIA nhưng KHÔNG phải tham số của lệnh (M1 §9.4)
+//   nên để `hidden` — không gọi được từ SCL, chỉ chiếm bit đúng vị trí
+//   để PV/CV rơi đúng offset. Counter chỉ biến thể Int ở P1.5 (OQ-168
+//   — không có cú pháp chọn DInt).
 
 import type { IrField, IrInterface, IrVar, PrimitiveType } from '../ir.js';
 import { layoutStruct, type FieldDecl } from '../layout.js';
@@ -49,13 +60,17 @@ export interface StdBlockDef {
   size: number;
 }
 
-/** Định nghĩa thô (chưa layout) — thứ tự field = thứ tự trong bảng O. */
+/** Định nghĩa thô (chưa layout) — thứ tự field trong `input`/`output`/
+ * `hidden` là thứ tự interface (M1 §9); `layoutOrder` (nếu có) là thứ tự
+ * tính layout instance DB theo TIA (OQ-400) — tên phải có đủ trong ba
+ * danh sách trên, không thừa không thiếu. */
 const DEFS: readonly {
   name: StdBlockName;
   kind: StdBlockKind;
   input: StdFieldDecl[];
   output: StdFieldDecl[];
   hidden: StdFieldDecl[];
+  layoutOrder?: readonly string[];
 }[] = [
   {
     name: 'R_TRIG',
@@ -106,7 +121,13 @@ const DEFS: readonly {
       { name: '_start', type: 'DInt', hidden: true },
       { name: '_running', type: 'Bool', hidden: true },
       { name: '_prevIn', type: 'Bool', hidden: true },
+      // Byte 13..15 của TON_TIME: nội dung chưa biết (probe chỉ chốt
+      // field kế @+16) — giữ chỗ để size = 16 (OQ-425).
+      { name: '_reserved0', type: 'Byte', hidden: true },
+      { name: '_reserved1', type: 'Byte', hidden: true },
+      { name: '_reserved2', type: 'Byte', hidden: true },
     ],
+    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', '_prevIn', '_reserved0', '_reserved1', '_reserved2'],
   },
   {
     name: 'TOF',
@@ -123,7 +144,11 @@ const DEFS: readonly {
       { name: '_start', type: 'DInt', hidden: true },
       { name: '_running', type: 'Bool', hidden: true },
       { name: '_prevIn', type: 'Bool', hidden: true },
+      { name: '_reserved0', type: 'Byte', hidden: true },
+      { name: '_reserved1', type: 'Byte', hidden: true },
+      { name: '_reserved2', type: 'Byte', hidden: true },
     ],
+    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', '_prevIn', '_reserved0', '_reserved1', '_reserved2'],
   },
   {
     name: 'TP',
@@ -140,7 +165,11 @@ const DEFS: readonly {
       { name: '_start', type: 'DInt', hidden: true },
       { name: '_running', type: 'Bool', hidden: true },
       { name: '_prevIn', type: 'Bool', hidden: true },
+      { name: '_reserved0', type: 'Byte', hidden: true },
+      { name: '_reserved1', type: 'Byte', hidden: true },
+      { name: '_reserved2', type: 'Byte', hidden: true },
     ],
+    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', '_prevIn', '_reserved0', '_reserved1', '_reserved2'],
   },
   {
     name: 'TONR',
@@ -158,8 +187,13 @@ const DEFS: readonly {
       { name: '_start', type: 'DInt', hidden: true },
       { name: '_running', type: 'Bool', hidden: true },
       { name: '_prevIn', type: 'Bool', hidden: true },
+      { name: '_reserved0', type: 'Byte', hidden: true },
+      { name: '_reserved1', type: 'Byte', hidden: true },
+      { name: '_reserved2', type: 'Byte', hidden: true },
       { name: '_accum', type: 'DInt', hidden: true },
     ],
+    // Lõi 16 byte như TON + _accum @+16 → 20 byte (OQ-425: chưa probe).
+    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', 'R', '_prevIn', '_reserved0', '_reserved1', '_reserved2', '_accum'],
   },
   {
     name: 'CTU',
@@ -173,7 +207,15 @@ const DEFS: readonly {
       { name: 'QU', type: 'Bool' },
       { name: 'CV', type: 'Int' },
     ],
-    hidden: [{ name: '_prevCU', type: 'Bool', hidden: true }],
+    hidden: [
+      // CD/LD/QD: có trong kiểu CTU_INT của TIA (probe OQ-400) nhưng
+      // không phải tham số lệnh CTU (M1 §9.4) → hidden, chỉ chiếm bit.
+      { name: 'CD', type: 'Bool', hidden: true },
+      { name: 'LD', type: 'Bool', hidden: true },
+      { name: 'QD', type: 'Bool', hidden: true },
+      { name: '_prevCU', type: 'Bool', hidden: true },
+    ],
+    layoutOrder: ['CU', 'CD', 'R', 'LD', 'QU', 'QD', '_prevCU', 'PV', 'CV'],
   },
   {
     name: 'CTD',
@@ -187,7 +229,15 @@ const DEFS: readonly {
       { name: 'QD', type: 'Bool' },
       { name: 'CV', type: 'Int' },
     ],
-    hidden: [{ name: '_prevCD', type: 'Bool', hidden: true }],
+    hidden: [
+      // CU/R/QU: có trong kiểu CTD_INT (giả định cùng thứ tự bit với
+      // CTU_INT đã probe — OQ-425) nhưng không phải tham số lệnh CTD.
+      { name: 'CU', type: 'Bool', hidden: true },
+      { name: 'R', type: 'Bool', hidden: true },
+      { name: 'QU', type: 'Bool', hidden: true },
+      { name: '_prevCD', type: 'Bool', hidden: true },
+    ],
+    layoutOrder: ['CU', 'CD', 'R', 'LD', 'QU', 'QD', '_prevCD', 'PV', 'CV'],
   },
   {
     name: 'CTUD',
@@ -208,11 +258,27 @@ const DEFS: readonly {
       { name: '_prevCU', type: 'Bool', hidden: true },
       { name: '_prevCD', type: 'Bool', hidden: true },
     ],
+    layoutOrder: ['CU', 'CD', 'R', 'LD', 'QU', 'QD', '_prevCU', '_prevCD', 'PV', 'CV'],
   },
 ];
 
 function buildDef(raw: (typeof DEFS)[number]): StdBlockDef {
-  const all: StdFieldDecl[] = [...raw.input, ...raw.output, ...raw.hidden];
+  const declared: StdFieldDecl[] = [...raw.input, ...raw.output, ...raw.hidden];
+  // Thứ tự tính layout: layoutOrder (TIA) nếu có, không thì input +
+  // output + hidden như trước. Kiểm tra đủ tên, không tên lạ.
+  const all: StdFieldDecl[] =
+    raw.layoutOrder !== undefined
+      ? raw.layoutOrder.map((name) => {
+          const decl = declared.find((f) => f.name === name);
+          if (decl === undefined) {
+            throw new Error(`std defs: layoutOrder của '${raw.name}' có tên lạ '${name}'`);
+          }
+          return decl;
+        })
+      : declared;
+  if (raw.layoutOrder !== undefined && all.length !== declared.length) {
+    throw new Error(`std defs: layoutOrder của '${raw.name}' thiếu field`);
+  }
   const fieldDecls: FieldDecl[] = all.map((f) => ({ name: f.name, type: { kind: 'elem', type: f.type } }));
   const laid = layoutStruct(fieldDecls);
   const byName = new Map(all.map((f) => [f.name.toLowerCase(), f]));
