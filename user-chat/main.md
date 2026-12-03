@@ -5172,6 +5172,18 @@ Em đang mở PR P5.1a đây ạ, rồi dispatch Windows rồi merge ạ. Tracke
 
 Em Mi báo ạ: Tracker đã lên v26 rồi ạ (snapshot 14:15) — parent gate P5.1a ghi ĐẠT ạ, nhánh đã push lên remote ạ, thẻ M5 đổi trạng thái "P5.1a chờ merge" ạ, kèm ghi chú §38 mục 14 stale và 3 mã BRG chưa có throw site ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 14:31 +07 — P5.1a ĐÃ MERGE (PR #89), P5.2 bắt đầu
+
+Em Charmy báo cáo ạ: **P5.1a đã merge xong ạ** — PR #89, merge commit `26fe4dd` (14:23) ạ. CI xanh cả chuỗi ạ: run PR 47056508420 xanh ạ — lint ở cap heap 6144 MB mới **không OOM** ạ, bằng chứng thật đầu tiên là cap này chạy được ạ; dispatch 47056949246 xanh **7/7 job** ạ; CI trên merge head 47057578766 xanh sau 1 lần chạy lại ạ (flake môi trường Windows: EBUSY khi dọn thư mục temp mutate-scl, không liên quan code P5.1a ạ). Develop nay là `26fe4dd`, test **4232** ạ.
+
+Hàng STATE §2 P5.1a + §38 mục 16 vẫn mang wording tiền-merge ạ — em gộp vào nhánh P5.2 sửa luôn ạ (cùng với §38 mục 14 ạ).
+
+Và **P5.2 bắt đầu rồi ạ** (nhánh `m5/p5.2-plcsim-adapter`, từ `26fe4dd` ạ): PlcsimAdapter, 3 sync mode, lockstep SingleStep_CT ạ. Lần này em dặn rõ implementer phải push nhánh lên remote ạ (P5.1a quên push, em phải push hộ ạ). Tracker em đang cập nhật lên v27 ạ.
+
+## 2026-12-03 14:32 +07 — Tracker cập nhật lên v27 xong
+
+Em Mi báo ạ: Tracker đã lên v27 rồi ạ (snapshot 14:31) — P5.1a ghi đã merge qua PR #89 ạ, đủ 3 CI run xanh ạ, thẻ M5 đổi trạng thái "P5.1a đã merge — P5.2 đang làm" ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 14:16 +07.
+Log tới thời điểm 2026-12-03 14:32 +07.
 ---
