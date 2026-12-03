@@ -177,3 +177,46 @@ export function lookupS7Bytes(
 ): readonly S7ByteCoverage[] {
   return mapping.byteIndex.get(s7ByteKey(area, db, byte)) ?? [];
 }
+
+/** Địa chỉ S7 hiển thị cho một entry mapping (DB1.DBX2.0, %Q0.0, %IW64…). */
+export function s7EntryAddress(e: {
+  area: string;
+  db: number;
+  byte: number;
+  bit: number;
+  type: string;
+  sizeBytes: number;
+}): string {
+  if (e.area === 'DB') {
+    if (e.type === 'Bool') return `DB${String(e.db)}.DBX${String(e.byte)}.${String(e.bit)}`;
+    const letter = e.sizeBytes === 1 ? 'B' : e.sizeBytes === 2 ? 'W' : 'D';
+    return `DB${String(e.db)}.DB${letter}${String(e.byte)}`;
+  }
+  if (e.type === 'Bool') return `%${e.area}${String(e.byte)}.${String(e.bit)}`;
+  const letter = e.sizeBytes === 1 ? 'B' : e.sizeBytes === 2 ? 'W' : 'D';
+  return `%${e.area}${letter}${String(e.byte)}`;
+}
+
+/**
+ * Mapping S7 → CSV (cho exportCsv của GatewayManager; cùng mẫu Modbus/OPC UA).
+ * Cột: address,area,db,byte,bit,tag,type,access,controller.
+ */
+export function s7MappingToCsv(mapping: S7Mapping): string {
+  const lines = ['address,area,db,byte,bit,tag,type,access,controller'];
+  for (const e of mapping.entries) {
+    lines.push(
+      [
+        s7EntryAddress(e),
+        e.area,
+        String(e.db),
+        String(e.byte),
+        String(e.bit),
+        e.tag,
+        e.type,
+        e.writable ? 'read/write' : 'read',
+        e.controller,
+      ].join(','),
+    );
+  }
+  return lines.join('\n') + '\n';
+}
