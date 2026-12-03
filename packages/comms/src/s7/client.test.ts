@@ -18,9 +18,10 @@ import {
   S7FrameParser,
   unwrapS7Frame,
   type S7VarItem,
+  type S7WriteItem,
 } from './codec.js';
 import { S7ClientError } from './errors.js';
-import { S7TcpClient, toS7ClientError } from './client.js';
+import { S7TcpClient, toS7ClientError, type S7TcpClientOptions } from './client.js';
 import { S7HeaderError, S7CodecError } from './errors.js';
 
 interface FakeOpts {
@@ -147,16 +148,16 @@ function startFakeServer(opts: FakeOpts = {}): Promise<{
 
 describe('S7TcpClient constructor', () => {
   it.each([
-    [{ host: '127.0.0.1', port: 0 }, 'port'],
-    [{ host: '127.0.0.1', port: 65536 }, 'port'],
-    [{ host: '127.0.0.1', rack: 8 }, 'rack'],
-    [{ host: '127.0.0.1', slot: 32 }, 'slot'],
-    [{ host: '127.0.0.1', requestedPdu: 239 }, 'requestedPdu'],
-    [{ host: '127.0.0.1', requestedPdu: 961 }, 'requestedPdu'],
-    [{ host: '127.0.0.1', timeoutMs: 0 }, 'timeoutMs'],
-    [{ host: '127.0.0.1', retries: -1 }, 'retries'],
-  ])('%o → RangeError', (opts) => {
-    expect(() => new S7TcpClient(opts as never)).toThrow(RangeError);
+    { host: '127.0.0.1', port: 0 },
+    { host: '127.0.0.1', port: 65536 },
+    { host: '127.0.0.1', rack: 8 },
+    { host: '127.0.0.1', slot: 32 },
+    { host: '127.0.0.1', requestedPdu: 239 },
+    { host: '127.0.0.1', requestedPdu: 961 },
+    { host: '127.0.0.1', timeoutMs: 0 },
+    { host: '127.0.0.1', retries: -1 },
+  ] as S7TcpClientOptions[])('%o → RangeError', (opts) => {
+    expect(() => new S7TcpClient(opts)).toThrow(RangeError);
   });
 });
 
@@ -238,12 +239,12 @@ describe('S7TcpClient read/write', () => {
   });
 
   it('writeVar 1 item: trả mã 0xFF', async () => {
-    const item: S7VarItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: new Uint8Array([0x12, 0x34]) };
+    const item: S7WriteItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: new Uint8Array([0x12, 0x34]) };
     expect(await client.writeVar([item])).toEqual([0xff]);
   });
 
-  it('writeVar item thiếu data → PROTOCOL, không gửi request', async () => {
-    const item = s7ReadItemBytes('DB', 1, 0, 2);
+  it('writeVar data không khớp độ dài item → PROTOCOL, không gửi request', async () => {
+    const item: S7WriteItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: new Uint8Array([0x12]) };
     await expect(client.writeVar([item])).rejects.toMatchObject({ kind: 'PROTOCOL' });
     expect(fake.requests.filter((r) => r.kind === 'write')).toHaveLength(0);
   });

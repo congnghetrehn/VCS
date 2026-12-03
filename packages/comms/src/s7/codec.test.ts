@@ -47,6 +47,7 @@ import {
   wrapS7Pdu,
   parseS7Address,
   type S7VarItem,
+  type S7WriteItem,
 } from './codec.js';
 import { S7CodecError, S7HeaderError } from './errors.js';
 
@@ -302,7 +303,7 @@ describe('Read Var (04)', () => {
 
 describe('Write Var (05)', () => {
   it('build∘parse request 1 item (DB1.DBW0 = 0x1234)', () => {
-    const item: S7VarItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: bytes(0x12, 0x34) };
+    const item: S7WriteItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: bytes(0x12, 0x34) };
     const req = buildWriteVarRequest([item], 9);
     const parsed = parseWriteVarRequest(unwrapS7Frame(req) as Uint8Array);
     expect(parsed.pduRef).toBe(9);
@@ -319,10 +320,15 @@ describe('Write Var (05)', () => {
   });
 
   it('data section ghi byte: 00 04 <len bit> <data> (nodes7/Snap7)', () => {
-    const item: S7VarItem = { ...s7ReadItemBytes('Q', 0, 0, 2), data: bytes(0x00, 0xff) };
+    const item: S7WriteItem = { ...s7ReadItemBytes('Q', 0, 0, 2), data: bytes(0x00, 0xff) };
     const req = buildWriteVarRequest([item], 1);
     // Data section bắt đầu sau header 10 + param 14 = offset 7+10+14 = 31 trong frame.
     expect([...req.slice(31, 37)]).toEqual([0x00, 0x04, 0x00, 0x10, 0x00, 0xff]);
+  });
+
+  it('data không khớp độ dài item → S7CodecError', () => {
+    const item: S7WriteItem = { ...s7ReadItemBytes('DB', 1, 0, 2), data: bytes(0x12) };
+    expect(() => buildWriteVarRequest([item], 1)).toThrow(S7CodecError);
   });
 
   it('build∘parse response (mã từng item)', () => {

@@ -35,6 +35,7 @@ import {
   type S7OrderCode,
   type S7ReadItemResult,
   type S7VarItem,
+  type S7WriteItem,
 } from './codec.js';
 import { S7CodecError, S7HeaderError, S7ClientError } from './errors.js';
 
@@ -229,14 +230,9 @@ export class S7TcpClient {
     return out;
   }
 
-  /** Ghi nhiều biến (tự chia nhóm vừa PDU; item nào thiếu data → lỗi PROTOCOL). */
-  async writeVar(items: readonly S7VarItem[]): Promise<number[]> {
+  /** Ghi nhiều biến (tự chia nhóm vừa PDU; data mỗi item phải khớp độ dài item). */
+  async writeVar(items: readonly S7WriteItem[]): Promise<number[]> {
     if (items.length === 0) return [];
-    for (const item of items) {
-      if (item.data === undefined) {
-        throw new S7ClientError('PROTOCOL', 'item ghi thiếu data (cần encodeS7Value trước)');
-      }
-    }
     const groups = splitItems(
       items.map((i) => ({ requestDataBytes: s7ItemByteLength(i), responseDataBytes: 1 })),
       this.#pduSize,
@@ -244,7 +240,7 @@ export class S7TcpClient {
     );
     const out: number[] = [];
     for (const g of groups) {
-      const groupItems = g.map((i) => items[i] as S7VarItem);
+      const groupItems = g.map((i) => items[i] as S7WriteItem);
       const res = await this.#request(
         (pduRef) => buildWriteVarRequest(groupItems, pduRef),
         (frame) => parseWriteVarResponse(frame, groupItems.length),

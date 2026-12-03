@@ -817,6 +817,13 @@ export function buildWriteVarRequest(items: readonly S7WriteItem[], pduRef: numb
   const chunks: Uint8Array[] = [];
   let dataLen = 0;
   items.forEach((item, i) => {
+    const expected = s7ItemByteLength(item);
+    if (item.data.length !== expected) {
+      throw new S7CodecError(
+        'PROTOCOL',
+        `Write Var item ${String(i)}: data ${String(item.data.length)} byte, cần ${String(expected)} byte theo item (transport ${String(item.transportSize)} × ${String(item.length)})`,
+      );
+    }
     const isBit = item.transportSize === S7_TRANSPORT.BIT;
     const transport = s7WriteDataTransport(isBit);
     const header = new Uint8Array(4);
