@@ -5222,6 +5222,18 @@ Em đang mở PR P5.2 đây ạ, rồi dispatch Windows rồi merge ạ. Tracker
 
 Em Mi báo ạ: Tracker đã lên v30 rồi ạ (snapshot 16:45) — parent gate P5.2 ghi ĐẠT ạ, thẻ M5 đổi trạng thái "P5.2 chờ merge" ạ, kèm ghi chú §38 mục 17 sẽ bổ sung trong nhánh P5.3 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-03 17:13 +07 — P5.2 ĐÃ MERGE (PR #91), P5.3 bắt đầu
+
+Em Charmy báo cáo ạ: **P5.2 đã merge xong ạ** — PR #91, merge commit `b626a19` (17:02) ạ. CI xanh cả chuỗi ạ: run PR 47079286489 xanh ạ; dispatch 47080058154 xanh **7/7 job** sau 1 lần chạy lại ạ (flake Windows EBUSY mutate-scl đã biết ạ); CI trên merge head 47081991121 xanh sau 1 lần chạy lại 2 job ạ (flake OQ-055 ubuntu + EBUSY windows ạ). Develop nay là `b626a19`, test **4334** ạ. sha256 khớp ạ — tiện thể em xin lỗi anh một lỗi nhỏ của em ạ: brief em đưa ghi nhầm đường dẫn `client.ts`, file thật là `bridge-client.ts` ạ, agent đã phát hiện và kiểm chứng đúng file ạ.
+
+Hàng STATE §2 P5.2 + §38 mục 17 vẫn mang wording tiền-merge ạ — em gộp vào nhánh P5.3 sửa luôn ạ (kèm mệnh đề while-loop/B3 ạ).
+
+Và **P5.3 bắt đầu rồi ạ** (nhánh `m5/p5.3-bridge-agent`, từ `b626a19` ạ): Bridge Agent .NET Core + Fake ONLY ạ, không làm PlcSim backend thật ạ. Tracker em đang cập nhật lên v31 ạ.
+
+## 2026-12-03 17:15 +07 — Tracker cập nhật lên v31 xong
+
+Em Mi báo ạ: Tracker đã lên v31 rồi ạ (snapshot 17:13) — P5.2 ghi đã merge PR #91 ạ, thẻ M5 đổi trạng thái "P5.2 đã merge — P5.3 đang làm" ạ, kèm ghi chú 2 chỗ wording STATE sẽ sửa gộp trong nhánh P5.3 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
 ---
-Log tới thời điểm 2026-12-03 16:46 +07.
+Log tới thời điểm 2026-12-03 17:15 +07.
 ---
