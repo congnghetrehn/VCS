@@ -270,7 +270,7 @@ export const commsStatusSchema = z.object({
   gateways: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(['opcua-server', 'modbus-server']),
+      kind: z.enum(['opcua-server', 'modbus-server', 's7-server']),
       stats: gatewayStatsSchema,
       endpoints: z.array(z.string()),
     }),

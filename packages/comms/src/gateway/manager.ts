@@ -42,7 +42,7 @@ import { serverApplicationUri, type ListedCertificate, type PkiPaths } from '../
 import { toPosixPath } from '../posix-path.js';
 import type { RingLog, RingLogQuery } from './log.js';
 
-export type GatewayKind = 'opcua-server' | 'modbus-server';
+export type GatewayKind = 'opcua-server' | 'modbus-server' | 's7-server';
 export type GatewayState = GatewayStats['state'];
 
 export interface GatewayResult {
@@ -104,7 +104,8 @@ export interface GatewayListItem {
         applicationUri: string;
         controller: string;
       }
-    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string };
+    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string }
+    | { kind: 's7-server'; host: string; port: number };
 }
 
 export interface AdapterListItem {
@@ -136,10 +137,27 @@ export interface GatewayContext {
   writeFile?: (path: string, content: string) => Promise<void>;
 }
 
-/** File comms.yaml đầy đủ (Modbus + OPC UA, §5.1). */
+/**
+ * Cấu hình S7 server (P5.1a, C7 — chỉ khung: chưa có server thật, P5.5).
+ * Server S7 thật (ISO-on-TCP, cổng mặc định 102) cài đặt ở P5.5; ở P5.1a
+ * mỗi mục chỉ đăng ký ErrorGateway để UI thấy lý do (COM-E001).
+ */
+export const s7ServerConfigSchema = z.object({
+  id: z.string().min(1),
+  /** startAll bỏ qua server disabled (như Modbus/OPC UA). */
+  enabled: z.boolean().default(true),
+  host: z.string().default('127.0.0.1'),
+  /** Cổng TCP; 0 = hệ điều hành cấp cổng (như Modbus/OPC UA). */
+  port: z.number().int().min(0).max(65535).default(102),
+});
+
+export type S7ServerConfig = z.output<typeof s7ServerConfigSchema>;
+
+/** File comms.yaml đầy đủ (Modbus + OPC UA + S7 khung, §5.1). */
 export const commsFileSchema = z.object({
   modbusServers: z.array(modbusServerConfigSchema).default([]),
   opcuaServers: z.array(opcuaServerConfigSchema).default([]),
+  s7Servers: z.array(s7ServerConfigSchema).default([]),
 });
 
 export type CommsFile = z.output<typeof commsFileSchema>;
@@ -190,7 +208,7 @@ export function parseCommsFile(text: string, source: string): ParseCommsFileResu
   const diagnostics: Diagnostic[] = [];
   const ids = new Set<string>();
   const endpoints = new Set<string>();
-  for (const s of [...parsed.data.modbusServers, ...parsed.data.opcuaServers]) {
+  for (const s of [...parsed.data.modbusServers, ...parsed.data.opcuaServers, ...parsed.data.s7Servers]) {
     if (ids.has(s.id)) {
       diagnostics.push(
         diag(
@@ -568,7 +586,7 @@ export function upsertOpcuaOverrideInYaml(text: string, edit: OpcuaOverrideEdit)
 export class GatewayManager {
   readonly #ctx: GatewayContext;
   readonly #gateways = new Map<string, ProtocolGateway>();
-  readonly #configs = new Map<string, ModbusServerConfig | OpcUaServerConfig>();
+  readonly #configs = new Map<string, ModbusServerConfig | OpcUaServerConfig | S7ServerConfig>();
   readonly #warnings = new Map<string, Diagnostic[]>();
   readonly #readFile: (path: string) => Promise<string>;
   readonly #writeFile: (path: string, content: string) => Promise<void>;
@@ -604,6 +622,17 @@ export class GatewayManager {
         continue;
       }
       m.#gateways.set(cfg.id, m.#buildOpcuaGateway(cfg));
+    }
+    // C7 (P5.1a): S7 server chưa cài đặt (P5.5) — chỉ giữ chỗ ErrorGateway
+    // để UI thấy lý do; không lưu config (không có server thật để cấu hình).
+    for (const cfg of file.s7Servers) {
+      m.#configs.set(cfg.id, cfg);
+      m.#addErrorGateway(
+        cfg.id,
+        's7-server',
+        'COM-E001',
+        `S7 server '${cfg.id}': s7-server chưa cài đặt (P5.5)`,
+      );
     }
     return m;
   }
@@ -646,6 +675,12 @@ export class GatewayManager {
             byteOrder: cfg.byteOrder,
             controller: cfg.controller,
           },
+        });
+      } else if (gw.kind === 's7-server' && cfg !== undefined && 'port' in cfg) {
+        // C7 (P5.1a): ErrorGateway giữ chỗ — phải có mặt trong list() để UI thấy lý do.
+        gateways.push({
+          ...base,
+          configSummary: { kind: 's7-server', host: cfg.host, port: cfg.port },
         });
       }
     }

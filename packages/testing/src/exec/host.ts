@@ -84,6 +84,13 @@ export interface TestHost {
   nowMs(): number;
   setHooks(hooks: StepHooks | undefined): void;
   stepOnce(): void;
+  /**
+   * C1 (M5 §2 hàng 1): một bước bất đồng bộ — dùng khi `requiresAsync()`
+   * (có controller `asyncStep`, vd adapter lockstep PLCSIM ở P5.2).
+   */
+  stepOnceAsync(): Promise<void>;
+  /** C1: true khi sim cần đường async (có controller `asyncStep`). */
+  requiresAsync(): boolean;
   applyInbox(): void;
   snapshotAll(): SimSnapshot;
   restoreAll(s: SimSnapshot): void;
@@ -127,6 +134,20 @@ export interface TestHost {
    * được; isolation reset/none vẫn chạy.
    */
   hasExternalController(): boolean;
+  /**
+   * C4 (M5 §2 hàng 4, §6.8): có adapter ngoài KHÔNG tất định
+   * (`capabilities.deterministic !== true`) không — chỉ với những adapter
+   * này TS-E040 mới chặn baseline/checkpoint. Adapter không khai báo
+   * capabilities được coi là không tất định (hành vi M4).
+   */
+  hasNonDeterministicExternal(): boolean;
+  /**
+   * C4 (M5 §6.8): có adapter ngoài KHÔNG snapshot
+   * (`capabilities.snapshot !== true`) không — adapter tất định nhưng
+   * không snapshot + isolation baseline → hạ về reset + cảnh báo TS-W031
+   * (không chặn). Adapter không khai báo được coi là không snapshot.
+   */
+  hasSnapshotlessExternal(): boolean;
   /** Controller introspectable (đọc/ghi/force M/DB) theo thứ tự đăng ký. */
   introspectableControllers(): (ControllerAdapter & ControllerIntrospection)[];
 }
@@ -170,6 +191,14 @@ export class OrchestratorTestHost implements TestHost {
     this.#sim.stepOnce();
   }
 
+  async stepOnceAsync(): Promise<void> {
+    await this.#sim.stepOnceAsync();
+  }
+
+  requiresAsync(): boolean {
+    return this.#sim.requiresAsync();
+  }
+
   applyInbox(): void {
     this.#sim.applyInbox();
   }
@@ -209,6 +238,18 @@ export class OrchestratorTestHost implements TestHost {
 
   hasExternalController(): boolean {
     return this.#controllers.some((c) => c.kind === 'external');
+  }
+
+  hasNonDeterministicExternal(): boolean {
+    return this.#controllers.some(
+      (c) => c.kind === 'external' && c.capabilities?.deterministic !== true,
+    );
+  }
+
+  hasSnapshotlessExternal(): boolean {
+    return this.#controllers.some(
+      (c) => c.kind === 'external' && c.capabilities?.snapshot !== true,
+    );
   }
 
   beginStep(): void {

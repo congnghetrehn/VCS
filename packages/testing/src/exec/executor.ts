@@ -186,11 +186,23 @@ export class TestExecutor {
   /** Baseline dùng chung cho cả suite (tạo một lần, lười). */
   #baseline: SimSnapshot | undefined;
   #run: RunState | undefined;
+  /** Cảnh báo tích lũy trong lần chạy (vd TS-W031) — runner lấy qua `takeWarnings()`. */
+  #warnings: Diagnostic[] = [];
 
   constructor(opts: TestExecutorOptions) {
     this.#host = opts.host;
     this.#config = opts.config;
     this.#wallNow = opts.wallNow;
+  }
+
+  /**
+   * Lấy + xóa cảnh báo tích lũy (runner đưa vào `RunWarning[]` mức suite).
+   * Không đổi TestResult/schema — cảnh báo sống ở mức lần chạy.
+   */
+  takeWarnings(): Diagnostic[] {
+    const out = this.#warnings;
+    this.#warnings = [];
+    return out;
   }
 
   // ---------------------------------------------------------------- compile
@@ -630,35 +642,97 @@ export class TestExecutor {
   // ------------------------------------------------------------------- run
 
   runTest(test: LoadedTest, suite: string): TestResult {
-    if (test.skip !== undefined) return this.#emptyResult(test, suite, 'SKIP');
+    const prep = this.#prepareRun(test, suite);
+    if (!prep.ok) return prep.result;
+    const run = this.#startRun(prep.compiled, test, suite);
+    try {
+      while (run.state !== 'DONE') {
+        this.#host.stepOnce();
+      }
+    } finally {
+      this.#endRun();
+    }
+    return this.#assembleResult(run);
+  }
+
+  /**
+   * Như `runTest` nhưng lái bước bằng `stepOnceAsync` (C1, M5 §2 hàng 1):
+   * dùng khi host `requiresAsync()` (có controller asyncStep, vd adapter
+   * lockstep PLCSIM ở P5.2). Hook trước/sau bước vẫn đồng bộ như đường sync.
+   */
+  async runTestAsync(test: LoadedTest, suite: string): Promise<TestResult> {
+    const prep = await this.#prepareRunAsync(test, suite);
+    if (!prep.ok) return prep.result;
+    const run = this.#startRun(prep.compiled, test, suite);
+    try {
+      while (run.state !== 'DONE') {
+        await this.#host.stepOnceAsync();
+      }
+    } finally {
+      this.#endRun();
+    }
+    return this.#assembleResult(run);
+  }
+
+  /** Compile + chặn TS-E040 + cô lập (đồng bộ). Lỗi → kết quả ERROR, không chạy. */
+  #prepareRun(
+    test: LoadedTest,
+    suite: string,
+  ): { ok: true; compiled: CompiledTest } | { ok: false; result: TestResult } {
+    if (test.skip !== undefined) return { ok: false, result: this.#emptyResult(test, suite, 'SKIP') };
     const compiled = this.compileTest(test);
     if (!compiled.ok) {
       const first = compiled.diagnostics[0] as Diagnostic;
-      return this.#emptyResult(test, suite, 'ERROR', first);
+      return { ok: false, result: this.#emptyResult(test, suite, 'ERROR', first) };
     }
-    const c = compiled.compiled;
-    // TS-E040 (M4 §9): trạng thái PLC ngoài không khôi phục được — test dùng
-    // isolation baseline hoặc bước checkpoint/restore không chạy với controller
-    // ngoài. Isolation reset/none không bị chặn (reset chỉ vô hiệu cache Q,
-    // PLC ngoài vẫn chạy tiếp).
-    if (this.#host.hasExternalController()) {
-      const usesSnapshot =
-        test.isolation === 'baseline' ||
-        c.commands.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore') ||
-        c.teardown.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore');
-      if (usesSnapshot) {
-        return this.#emptyResult(
-          test,
-          suite,
-          'ERROR',
-          execDiag(
-            'TS-E040',
-            `test '${test.id}' dùng baseline/checkpoint với controller ngoài — trạng thái PLC ngoài không khôi phục được (M4 §9)`,
-          ),
-        );
-      }
+    const blocked = this.#snapshotBlockReason(test, compiled.compiled);
+    if (blocked !== undefined) {
+      return { ok: false, result: this.#emptyResult(test, suite, 'ERROR', blocked) };
     }
     this.#prepareIsolation(test);
+    return { ok: true, compiled: compiled.compiled };
+  }
+
+  /** Như `#prepareRun` nhưng warmup cô lập chạy async. */
+  async #prepareRunAsync(
+    test: LoadedTest,
+    suite: string,
+  ): Promise<{ ok: true; compiled: CompiledTest } | { ok: false; result: TestResult }> {
+    if (test.skip !== undefined) return { ok: false, result: this.#emptyResult(test, suite, 'SKIP') };
+    const compiled = this.compileTest(test);
+    if (!compiled.ok) {
+      const first = compiled.diagnostics[0] as Diagnostic;
+      return { ok: false, result: this.#emptyResult(test, suite, 'ERROR', first) };
+    }
+    const blocked = this.#snapshotBlockReason(test, compiled.compiled);
+    if (blocked !== undefined) {
+      return { ok: false, result: this.#emptyResult(test, suite, 'ERROR', blocked) };
+    }
+    await this.#prepareIsolationAsync(test);
+    return { ok: true, compiled: compiled.compiled };
+  }
+
+  /**
+   * TS-E040 (M4 §9, thu hẹp ở M5 §6.8/C4): chỉ adapter ngoài KHÔNG tất
+   * định mới chặn baseline/checkpoint. Adapter tất định chạy được cả hai
+   * (checkpoint/restore với snapshot=false vẫn cho chạy — restore ồn qua
+   * COM-W021 của adapter, không chặn ở đây).
+   */
+  #snapshotBlockReason(test: LoadedTest, c: CompiledTest): Diagnostic | undefined {
+    if (!this.#host.hasNonDeterministicExternal()) return undefined;
+    const usesSnapshot =
+      test.isolation === 'baseline' ||
+      c.commands.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore') ||
+      c.teardown.some((cmd) => cmd.kind === 'checkpoint' || cmd.kind === 'restore');
+    if (!usesSnapshot) return undefined;
+    return execDiag(
+      'TS-E040',
+      `test '${test.id}' dùng baseline/checkpoint với controller ngoài không tất định — trạng thái PLC ngoài không khôi phục được (M4 §9, M5 §6.8)`,
+    );
+  }
+
+  /** Dựng RunState + gắn hooks (dùng chung cho runTest/runTestAsync). */
+  #startRun(c: CompiledTest, test: LoadedTest, suite: string): RunState {
     const T0 = this.#host.nowMs();
     const run: RunState = {
       test,
@@ -693,27 +767,29 @@ export class TestExecutor {
       wallStart: this.#wallNow?.(),
     };
     this.#run = run;
-    try {
-      this.#host.setHooks({
-        beforeExternals: (T) => {
-          this.#onBeforeExternals(T);
-        },
-        afterStep: (T) => {
-          this.#onAfterStep(T);
-        },
-      });
-      while (run.state !== 'DONE') {
-        this.#host.stepOnce();
-      }
-    } finally {
-      this.#host.setHooks(undefined);
-      this.#run = undefined;
-    }
-    return this.#assembleResult(run);
+    this.#host.setHooks({
+      beforeExternals: (T) => {
+        this.#onBeforeExternals(T);
+      },
+      afterStep: (T) => {
+        this.#onAfterStep(T);
+      },
+    });
+    return run;
+  }
+
+  /** Gỡ hooks + xóa run đang chạy (dùng chung cho runTest/runTestAsync). */
+  #endRun(): void {
+    this.#host.setHooks(undefined);
+    this.#run = undefined;
   }
 
   #prepareIsolation(test: LoadedTest): void {
     if (test.isolation === 'baseline') {
+      if (this.#isSnapshotlessDeterministic()) {
+        this.#fallbackBaselineToReset(test);
+        return;
+      }
       if (this.#baseline === undefined) {
         this.#host.resetAll();
         this.#warmup();
@@ -730,10 +806,66 @@ export class TestExecutor {
     // 'none': giữ nguyên trạng thái test trước.
   }
 
+  /** Như `#prepareIsolation` nhưng warmup chạy async (cho runTestAsync). */
+  async #prepareIsolationAsync(test: LoadedTest): Promise<void> {
+    if (test.isolation === 'baseline') {
+      if (this.#isSnapshotlessDeterministic()) {
+        this.#recordBaselineFallback(test);
+        this.#host.resetAll();
+        await this.#warmupAsync();
+        return;
+      }
+      if (this.#baseline === undefined) {
+        this.#host.resetAll();
+        await this.#warmupAsync();
+        this.#baseline = this.#host.snapshotAll();
+      }
+      this.#host.restoreAll(this.#baseline);
+      return;
+    }
+    if (test.isolation === 'reset') {
+      this.#host.resetAll();
+      await this.#warmupAsync();
+      return;
+    }
+    // 'none': giữ nguyên trạng thái test trước.
+  }
+
+  /**
+   * Adapter ngoài tất định nhưng không snapshot (C4, M5 §6.8): baseline
+   * không khôi phục được trạng thái PLC ngoài nên hạ về reset.
+   */
+  #isSnapshotlessDeterministic(): boolean {
+    return this.#host.hasSnapshotlessExternal() && !this.#host.hasNonDeterministicExternal();
+  }
+
+  /** Hạ baseline về reset + ghi TS-W031 (đồng bộ). */
+  #fallbackBaselineToReset(test: LoadedTest): void {
+    this.#recordBaselineFallback(test);
+    this.#host.resetAll();
+    this.#warmup();
+  }
+
+  /** Ghi cảnh báo TS-W031 (baseline hạ về reset — dùng chung 2 đường). */
+  #recordBaselineFallback(test: LoadedTest): void {
+    this.#warnings.push(
+      execDiag(
+        'TS-W031',
+        `test '${test.id}': isolation baseline hạ về reset — adapter ngoài tất định nhưng không snapshot (M5 §6.8)`,
+      ),
+    );
+  }
+
   /** Chạy warmupMs (không hooks — hooks chỉ đặt cho test + teardown). */
   #warmup(): void {
     const n = Math.ceil(this.#config.baseline.warmupMs / this.#host.stepMs);
     for (let i = 0; i < n; i += 1) this.#host.stepOnce();
+  }
+
+  /** Như `#warmup` nhưng bước async (cho runTestAsync). */
+  async #warmupAsync(): Promise<void> {
+    const n = Math.ceil(this.#config.baseline.warmupMs / this.#host.stepMs);
+    for (let i = 0; i < n; i += 1) await this.#host.stepOnceAsync();
   }
 
   // ------------------------------------------------------------- step hooks

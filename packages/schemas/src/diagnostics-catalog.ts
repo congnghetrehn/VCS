@@ -602,10 +602,14 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Binding bắt buộc bị thiếu',
     hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
   },
+  /** P5.1a thu hẹp (AMENDMENTS C4): chỉ adapter ngoài KHÔNG tất định
+   * (`capabilities.deterministic !== true`); adapter tất định (vd lockstep
+   * PLCSIM) chạy baseline/checkpoint bình thường. Adapter tất định nhưng
+   * không snapshot + isolation baseline → TS-W031 (hạ về reset). */
   'TS-E040': {
     severity: 'error',
-    title: 'Baseline/checkpoint không dùng được với controller ngoài',
-    hint: 'Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin).',
+    title: 'Baseline/checkpoint không dùng được với controller ngoài không tất định',
+    hint: 'Adapter ngoài không tất định (vd OPC UA/Modbus realtime) không khôi phục được trạng thái PLC nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy (M4 §9, M5 §6.8); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin/tất định).',
   },
   'TS-W010': {
     severity: 'warning',
@@ -621,6 +625,13 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Trace bị cắt do vượt giới hạn',
     hint: 'Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối.',
+  },
+  /** P5.1a (AMENDMENTS C4): adapter tất định nhưng không snapshot +
+   * isolation baseline → hạ về reset (chỉ cảnh báo, không chặn). */
+  'TS-W031': {
+    severity: 'warning',
+    title: 'Isolation baseline hạ về reset (adapter không snapshot)',
+    hint: 'Adapter ngoài tất định nhưng không khôi phục được snapshot nên isolation baseline hạ về reset; test vẫn chạy nhưng trạng thái PLC ngoài không quay về baseline — dùng adapter có snapshot (capabilities.snapshot: true) nếu cần baseline.',
   },
 });
 
@@ -765,6 +776,51 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Id trong file import khác id đích',
     hint: 'File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác.',
+  },
+});
+
+/** Danh mục mã bridge (giao thức VBP/1 giữa VCS và Bridge Agent, M5 §6.2,
+ * P5.1a). Các mã lỗi riêng của backend PlcSim (P5.4) chưa đăng ký ở đây. */
+export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'BRG-E001': {
+    severity: 'error',
+    title: 'Frame VBP/1 hỏng hoặc lệnh không hợp lệ',
+    hint: 'Frame phải đúng định dạng VBP/1 (u32 length BE | u8 type | u32 requestId | u8 flags | payload, tối đa 4 MB); lệnh JSON sai schema hoặc auth hello (HMAC) sai → kiểm tra phía Bridge Agent.',
+  },
+  'BRG-E002': {
+    severity: 'error',
+    title: 'Lệch phiên bản giao thức VBP/1',
+    hint: 'Bridge Agent báo phiên bản giao thức khác VBP/1; cập nhật Bridge Agent hoặc VCS về cùng phiên bản giao thức.',
+  },
+  'BRG-E010': {
+    severity: 'error',
+    title: 'Lệnh VBP/1 quá thời gian chờ',
+    hint: 'Bridge Agent không trả lời trong thời gian chờ; kiểm tra Bridge Agent còn chạy và instance PLCSIM còn sống.',
+  },
+  'BRG-E011': {
+    severity: 'error',
+    title: 'Instance PLCSIM chưa chạy',
+    hint: 'Instance chưa power-on/run; gọi instance.power-on / run trước khi gửi lệnh.',
+  },
+  'BRG-E012': {
+    severity: 'error',
+    title: 'Instance PLCSIM không tồn tại',
+    hint: 'Instance id không có trong registry; tạo instance (instance.create) hoặc kiểm tra id.',
+  },
+  'BRG-E013': {
+    severity: 'error',
+    title: 'Tag không tồn tại trong instance',
+    hint: 'Tag không có trong tagMap của instance; kiểm tra tên tag hoặc tải lại tag list (tags.update).',
+  },
+  'BRG-E014': {
+    severity: 'error',
+    title: 'Kiểu tag không khớp',
+    hint: 'Giá trị ghi không khớp kiểu tag (Bool/Int/Real/String); kiểm tra kiểu trong tagMap.',
+  },
+  'BRG-E015': {
+    severity: 'error',
+    title: 'Tag list đã cũ (stale)',
+    hint: 'Tag list của instance đã thay đổi sau download; gọi tags.update để tải lại trước khi đọc/ghi tag.',
   },
 });
 

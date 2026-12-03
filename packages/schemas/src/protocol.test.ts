@@ -229,6 +229,8 @@ describe('serverMessageSchema — sim.state.locked? + comms.* (P0.8, B4)', () =>
         type: 'comms.status',
         gateways: [
           { id: 'opc1', kind: 'opcua-server', stats, endpoints: ['opc.tcp://127.0.0.1:4840'] },
+          // C7 (P5.1a): kind s7-server hợp lệ (ErrorGateway giữ chỗ).
+          { id: 's7-1', kind: 's7-server', stats, endpoints: [] },
         ],
       }).success,
     ).toBe(true);
@@ -251,7 +253,9 @@ describe('serverMessageSchema — sim.state.locked? + comms.* (P0.8, B4)', () =>
     expect(
       serverMessageSchema.safeParse({
         type: 'comms.status',
-        gateways: [{ ...gw, kind: 's7-server' }],
+        // C7 (P5.1a): 's7-server' giờ là kind hợp lệ nên ví dụ kind lạ
+        // phải là kind không tồn tại ('ftp-server').
+        gateways: [{ ...gw, kind: 'ftp-server' }],
       }).success,
     ).toBe(false);
   });
