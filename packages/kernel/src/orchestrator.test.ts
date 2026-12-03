@@ -945,6 +945,39 @@ describe('Orchestrator — requiresAsync (P0.8, C1)', () => {
     expect(sim.simTimeMs).toBe(10);
     expect(seen.map((c) => c.name)).toContain('SW_AUTO');
   });
+
+  it('runStepsAsync với adapter async → đủ số bước, thứ tự await', async () => {
+    const { sim } = emptySim();
+    const stub = new StubAdapter('async1', true, true);
+    sim.register('controllers', stub);
+    await sim.runStepsAsync(3);
+    expect(stub.stepCalls).toBe(3);
+    expect(sim.stepCount).toBe(3);
+    expect(sim.simTimeMs).toBe(30);
+  });
+
+  it('runStepsAsync(0) là no-op; n âm/không nguyên → RangeError', async () => {
+    const { sim } = emptySim();
+    await sim.runStepsAsync(0);
+    expect(sim.stepCount).toBe(0);
+    await expect(sim.runStepsAsync(-1)).rejects.toThrow(RangeError);
+    await expect(sim.runStepsAsync(1.5)).rejects.toThrow(RangeError);
+  });
+
+  it('runUntilAsync với adapter async → dừng khi đủ target', async () => {
+    const { sim } = emptySim();
+    const stub = new StubAdapter('async1', true, true);
+    sim.register('controllers', stub);
+    await sim.runUntilAsync(25);
+    expect(stub.stepCalls).toBe(3);
+    expect(sim.simTimeMs).toBe(30);
+  });
+
+  it('runUntilAsync target không hữu hạn → RangeError', async () => {
+    const { sim } = emptySim();
+    await expect(sim.runUntilAsync(Number.NaN)).rejects.toThrow(RangeError);
+    await expect(sim.runUntilAsync(Number.POSITIVE_INFINITY)).rejects.toThrow(RangeError);
+  });
 });
 
 describe('applyInbox — cấm gọi trong lúc đang chạy bước (B1, OQ-410)', () => {
