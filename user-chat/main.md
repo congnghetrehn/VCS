@@ -5080,5 +5080,17 @@ Anh duyệt plan nhé ạ — duyệt xong em làm P5.0 luôn hay để đó ạ
 Em Mi báo ạ: Tracker đã lên v19 rồi ạ (snapshot 10:00) — plan M5 ghi xong, chờ anh duyệt ạ; thẻ milestone M5 đổi trạng thái "chờ duyệt plan" ạ, ghi rõ 5 phase làm được ngay khi duyệt ạ (P5.0, P5.1a, P5.2, P5.3, P5.5) ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
 ---
-Log tới thời điểm 2026-12-03 10:00 +07.
+## 2026-12-03 10:46 +07 — Anh duyệt plan, làm P5.0 luôn
+
+Anh chọn "Duyệt plan, làm P5.0 luôn" ạ.
+
+Em Charmy làm luôn đây ạ: đang merge PR plan (nhánh `m5/plan` → develop, kèm hàng P5.0 mới ở STATE §2 + tóm tắt plan ở §38) rồi triển khai P5.0 ạ (nhánh `m5/p5.0-layout` — sửa layout DB theo 5 quy tắc OQ-400 đã chốt bằng probe FB_Probe) ạ. Xong gate em báo lại ạ, rồi em chạy parent gate độc lập trước khi mở PR P5.0 ạ. Tracker em đang cập nhật lên v20 ạ.
+
+---
+## 2026-12-03 10:48 +07 — Tracker cập nhật lên v20 xong
+
+Em Mi báo ạ: Tracker đã lên v20 rồi ạ (snapshot 10:46) — plan M5 ghi đã được anh duyệt ạ, thẻ milestone M5 đổi trạng thái "đang làm P5.0" ạ, mục "Đang làm (phía AI)" ghi đang merge PR plan + triển khai P5.0 ạ. Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
+
+---
+Log tới thời điểm 2026-12-03 10:48 +07.
 ---
