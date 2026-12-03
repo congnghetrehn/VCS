@@ -594,8 +594,8 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 
 ## 11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0
 
-> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02): VCS ưu tiên TIA V21
-> Update 3 + PLCSIM Advanced V8.0, đồng thời hỗ trợ TIA V19. Phần 1–10
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính version 2026-12-03): VCS ưu tiên TIA V21.0 Hotfix 1
+> + PLCSIM Advanced V8.0 (bản gốc), đồng thời hỗ trợ TIA V19. Phần 1–10
 > trên là nhánh V19 (đã đo xong 2026-12-01 trên PLCSIM V6.0 Update 1).
 > Mục này là nhánh V21 — **bắt buộc** trước khi VCS tuyên bố hỗ trợ V21.
 > Chạy lại **toàn bộ** T-002 (Phần A–F) trên rig V21, không tái dùng kết
@@ -622,12 +622,12 @@ trên V8.0" để đối chiếu.
 
 Làm lại Phần A với bản V21:
 
-- **A1'.** TIA Portal **V21 Update 3** (ghi đúng Update; nếu máy cài
-  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 chưa
-  phải bản chính). Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng
+- **A1'.** TIA Portal **V21.0 Hotfix 1** (ghi đúng bản anh thấy; nếu máy cài
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không
+  phải bản chính — đã đóng 2026-12-03). Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng
   **V4.1** (V19 là V3.1).
-- **A2'.** **S7-PLCSIM Advanced V8.0** (pin mặc định **Update 1** — xem
-  docs/open-questions.md/OQ-420). Ghi đúng Update. Vẫn phân biệt bản
+- **A2'.** **S7-PLCSIM Advanced V8.0** (bản gốc, không Update 1 — xem
+  docs/open-questions.md/OQ-420, đã đóng 2026-12-03). Ghi đúng bản anh thấy. Vẫn phân biệt bản
   **Advanced** với **S7-PLCSIM V21 (standard)** — standard không có API,
   không dùng được.
 - **A3'.** Giấy phép PLCSIM Advanced V8.0: trial 21 ngày hay giấy phép
@@ -681,8 +681,8 @@ Làm lại Phần A với bản V21:
 | Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
 |---|---|
 | Cách giữ rig V19 (§11.1) | (a) máy/VM thứ hai / (b) nâng cấp lên V8.0 |
-| TIA Portal | V21 Update __ (ghi rõ; V21.1 thì ghi V21.1) |
-| PLCSIM Advanced | V8.0 Update __ (pin mặc định Update 1) |
+| TIA Portal | V21.0 Hotfix 1 (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
+| PLCSIM Advanced | V8.0 (bản gốc; ghi rõ nếu là Update 1) |
 | Firmware CPU 1511-1 PN | V__ |
 | Giấy phép V8.0 | trial 21 ngày (hết __) / giấy phép mua / SUS từ V6.0 (ghi rõ) |
 | E1 RTT exchange | __ µs (100 lần, __ mismatch) |

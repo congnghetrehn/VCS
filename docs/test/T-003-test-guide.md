@@ -613,8 +613,8 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 
 ## 11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21
 
-> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02): VCS ưu tiên TIA V21
-> Update 3 + PLCSIM Advanced V8.0, đồng thời hỗ trợ TIA V19. Phần 1–10
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính version 2026-12-03): VCS ưu tiên TIA V21.0 Hotfix 1
+> + PLCSIM Advanced V8.0 (bản gốc), đồng thời hỗ trợ TIA V19. Phần 1–10
 > trên là nhánh V19 (TIA V19 Update 3). Mục này là nhánh V21 —
 > **bắt buộc** trước khi importer tuyên bố hỗ trợ SimaticML V21: cần bộ
 > ≥ 10 file SimaticML xuất từ V21 + XSD V21
@@ -626,8 +626,8 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 
 Làm lại Phần A với bản V21:
 
-- **A1'.** TIA Portal **V21 Update 3** (ghi đúng Update; nếu máy cài
-  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423).
+- **A1'.** TIA Portal **V21.0 Hotfix 1** (ghi đúng bản anh thấy; nếu máy cài
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không phải bản chính — đã đóng 2026-12-03).
   Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng **V4.1**.
 - **A2'/A3'.** Nhóm `Siemens TIA Openness` và giấy phép TIA: kiểm tra
   lại như Phần A (nhóm Windows độc lập phiên bản, nhưng kiểm lại cho
@@ -702,7 +702,7 @@ với V19.
 
 | Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
 |---|---|
-| TIA Portal | V21 Update __ (ghi rõ; V21.1 thì ghi V21.1) |
+| TIA Portal | V21.0 Hotfix 1 (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
 | `Base.dll` + `Step7.dll` | có/không — File version __ |
 | Thư mục XSD V21 | đường dẫn __ / không thấy |
 | Firmware CPU 1511-1 PN | V__ |

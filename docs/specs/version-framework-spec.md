@@ -34,12 +34,17 @@
 - [11. Quyết định mặc định](#11-quyết-định-mặc-định)
 
 > **Trạng thái:** spec v0.1 (2026-12-02). Quyết định owner 2026-12-02 13:49 +07
-> (side chat tia-v21): VCS ưu tiên TIA Portal **V21 Update 3 + PLCSIM
-> Advanced V8.0**, đồng thời hỗ trợ **TIA V19** (người dùng chọn phiên bản
+> (side chat tia-v21): VCS ưu tiên TIA Portal **V21.0 Hotfix 1 + PLCSIM
+> Advanced V8.0 (bản gốc)**, đồng thời hỗ trợ **TIA V19** (người dùng chọn phiên bản
 > TIA Portal khi làm virtual commissioning). Nguyên lý tương tự áp dụng khi
 > mở rộng thêm version TIA khác và dòng PLC khác (ABB, Rockwell, ...) sau
 > này — spec này chỉ thiết kế **điểm mở rộng**, KHÔNG implement ABB/Rockwell
 > (PRD M7+ chưa có spec — docs/AMENDMENTS.md/D7).
+>
+> **Đính chính 2026-12-03 08:57 +07 (tin nhắn owner):** bản chính xác là
+> TIA Portal **V21.0 Hotfix 1** + PLCSIM Advanced **V8.0 (bản gốc, không
+> Update 1)** — thay "V21 Update 3" / "V8.0 Update 1" ở quyết định
+> 2026-12-02. Mọi chỗ trong spec này đã cập nhật theo bản chính xác này.
 >
 > Spec này là **lớp trên** của các spec vendor: nó không thay thế
 > docs/specs/M5-plcsim-s7-simaticml-spec.md (Siemens),
@@ -97,9 +102,9 @@
   thu, không test live ở milestone này; M5 spec đã dự tính
   `TiaVersion ∈ {17,18,19,20,21}` nhưng chỉ V19/V21 có bằng chứng đo
   (T-002/T-003) và có trong matrix bắt buộc.
-- **TIA V21.1:** không phải bản chính cho tới khi owner quyết
-  (docs/open-questions.md/OQ-423). Registry ghi `21.1` ở trạng thái
-  `planned`, không `supported`.
+- **TIA V21.1:** không phải bản chính — owner đã chốt **V21.0 Hotfix 1**
+  làm bản chính ngày 2026-12-03 (docs/open-questions.md/OQ-423 ĐÃ ĐÓNG).
+  Registry ghi `21.1` ở trạng thái `planned`, không `supported`.
 - **Tự động migrate project TIA** từ version này sang version khác
   (M5 §8.5: không tự động hóa ở M5). VCS không bao giờ mở project V19
   bằng TIA V21 để "nâng cấp hộ" — project V19 chỉ mở bằng TIA V19.
@@ -109,7 +114,7 @@
 | Khái niệm | Định nghĩa |
 |---|---|
 | **Vendor** | Hãng / dòng PLC: `siemens`, `abb`, `rockwell`, ... Một vendor có nhiều version. Vendor `siemens` là vendor duy nhất có adapter ở milestone này. |
-| **VendorVersion** | Một phiên bản cụ thể của vendor, ghi bằng chuỗi có kiểm dạng (vd `tia-21.0.3`, `plcsim-8.0.1`, `fw-4.1`). Không dùng enum cứng — version mới không được bắt sửa schema (xem docs/specs/version-framework-spec.md/§7.2). |
+| **VendorVersion** | Một phiên bản cụ thể của vendor, ghi bằng chuỗi có kiểm dạng (vd `tia-21.0`, `plcsim-8.0`, `fw-4.1`). Không dùng enum cứng — version mới không được bắt sửa schema (xem docs/specs/version-framework-spec.md/§7.2). |
 | **Capability** | Một khả năng của adapter ở một version: `export`, `import-symbols`, `import-logic`, `lockstep`, `s7-classic`, `opcua-server`, ... Mỗi adapter khai báo capability theo version; capability thiếu thì **báo lỗi ồn ào**, không giả vờ có. |
 | **Adapter** | Một cài đặt `ControllerAdapter` (M0) hoặc công cụ ngoài (exporter, Bridge Agent) gắn với **một vendor + một version** (vd `plcsim-advanced` API v8, `tia-export` V21). Adapter không tự chọn version — `VersionSelector` chọn. |
 | **VersionSelector** | Thành phần duy nhất được phép chọn adapter theo version: nhận `VendorVersion` yêu cầu + registry + môi trường đã phát hiện (runtime đã cài), trả về adapter khớp hoặc diagnostic (docs/specs/version-framework-spec.md/§4). |
@@ -138,11 +143,11 @@
 
 | # | TIA Portal | PLCSIM Advanced | Firmware S7-1500 | TIA Openness | SimaticML | Mức hỗ trợ |
 |---|---|---|---|---|---|---|
-| 1 | **V21 Update 3** | **V8.0** (mặc định pin Update 1 — docs/open-questions.md/OQ-420) | V4.1 | V21 (16 assembly, token mới) | Engineering V21 | **primary** |
+| 1 | **V21.0 Hotfix 1** | **V8.0** (bản gốc — docs/open-questions.md/OQ-420 đã đóng 2026-12-03) | V4.1 | V21 (16 assembly, token mới) | Engineering V21 | **primary** |
 | 2 | V19 Update 3 | V6.0 Update 1 | V3.1 | V19 (`Siemens.Engineering.dll` monolithic) | Engineering V19 | **supported** (hồi quy) |
-| 3 | V21 Update 3 | V6.0 | V4.1 | V21 | V21 | **unsupported** — PLCSIM V6.0 chỉ tới TIA V14–V19 / FW V1.8–V3.1, không mô phỏng được project V21 |
+| 3 | V21.0 Hotfix 1 | V6.0 | V4.1 | V21 | V21 | **unsupported** — PLCSIM V6.0 chỉ tới TIA V14–V19 / FW V1.8–V3.1, không mô phỏng được project V21 |
 | 4 | V19 Update 3 | V8.0 | V3.1 | V19 | V19 | **planned** (→ supported khi đo xong) — V8.0 hỗ trợ project TIA V14–V21, nhưng phải chạy lại T-002 trên V8.0 với project V19 (docs/open-questions.md/OQ-422 liên quan API; test 9 trong checklist nghiên cứu) |
-| 5 | V21 Update 3 | V8.0 | V4.1 | V19 | V21 | **unsupported** — binary Openness V19 không chạy trên TIA V21 (Siemens: bắt buộc rebuild) |
+| 5 | V21.0 Hotfix 1 | V8.0 | V4.1 | V19 | V21 | **unsupported** — binary Openness V19 không chạy trên TIA V21 (Siemens: bắt buộc rebuild) |
 
 - **VF-3.4.** Hàng 3 và 5 là **lỗi cấu hình**, không phải fallback im
   lặng: `VersionSelector` phải từ chối kèm diagnostic
@@ -370,7 +375,7 @@
   `version` (log, không fail) — implement ở P5.9 cùng conformance runner,
   chưa có ở task này (task này chỉ thêm schema + test). Dạng ngắn trong
   golden (`V21`, `8.0`, `V4.1`) là cách viết tắt của dạng đầy đủ trong
-  registry (§2, vd `tia-21.0.3`); khi đối chiếu hai dạng thì chuẩn hóa qua
+  registry (§2, vd `tia-21.0`); khi đối chiếu hai dạng thì chuẩn hóa qua
   `compat-matrix.yaml`, không so sánh chuỗi trực tiếp.
 - **VF-7.3.** Conformance report (`vcs conformance run`,
   docs/specs/M5-plcsim-s7-simaticml-spec.md/§10.3) **bắt buộc** ghi
@@ -502,9 +507,9 @@ code vendor mới nào (ABB/Rockwell) được thêm — kiểm bằng diff.
 
 | # | Vấn đề | Mặc định đã dùng |
 |---|---|---|
-| VF-D1 | Bản chính | TIA V21 Update 3 + PLCSIM Advanced V8.0 (quyết định owner 2026-12-02) |
-| VF-D2 | Pin PLCSIM V8.0 | **V8.0 Update 1** cho tới khi owner quyết khác (docs/open-questions.md/OQ-420) |
-| VF-D3 | V21.1 | Không phải bản chính; ghi `planned` (docs/open-questions.md/OQ-423) |
+| VF-D1 | Bản chính | TIA V21.0 Hotfix 1 + PLCSIM Advanced V8.0 bản gốc (quyết định owner 2026-12-02, đính chính version 2026-12-03) |
+| VF-D2 | Pin PLCSIM V8.0 | **V8.0 bản gốc** — owner chốt 2026-12-03 (docs/open-questions.md/OQ-420 ĐÃ ĐÓNG) |
+| VF-D3 | V21.1 | Không phải bản chính — owner chốt V21.0 Hotfix 1 (docs/open-questions.md/OQ-423 ĐÃ ĐÓNG 2026-12-03); ghi `planned` |
 | VF-D4 | Version mặc định khi cấu hình thiếu | V21, kèm cảnh báo một lần cho project cũ (VF-4.4) |
 | VF-D5 | Fallback khi version không hỗ trợ | Dừng + diagnostic, cấm fallback im lặng (VF-4.5) |
 | VF-D6 | Golden thiếu `version` | Vẫn hợp lệ (golden cũ); khuyến nghị gắn nhãn khi sinh mới (VF-7.2) |
