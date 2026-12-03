@@ -847,7 +847,11 @@ function externalExtWith(
 
 /** Bundle hello-tags + N controller ngoài (mỗi cái một adapter + khai báo riêng). */
 async function makeMultiExternalBundle(
-  specs: { id: string; adapter: string; ext: SimulationExtension }[],
+  specs: {
+    id: string;
+    adapter: 'opcua' | 'modbus' | 's7' | 'plcsim-advanced';
+    ext: SimulationExtension;
+  }[],
 ): Promise<SimulationBundle> {
   const model = await loadProject(nodeFS(DIR));
   for (const s of specs) {
@@ -901,8 +905,8 @@ describe('SimulationService — timeScale giao nhau (P5.1a, C5)', () => {
       { id: 'EXT1', adapter: 'opcua', ext: externalExtWith('opcua', {}, 'test-ts-a') },
       {
         id: 'EXT2',
-        adapter: 'opcua2',
-        ext: externalExtWith('opcua2', { timeScale: { min: 0.5, max: 4, locked: false } }, 'test-ts-b'),
+        adapter: 's7',
+        ext: externalExtWith('s7', { timeScale: { min: 0.5, max: 4, locked: false } }, 'test-ts-b'),
       },
     ]);
     const service = new SimulationService(bundle, { now: () => 0 });
@@ -924,8 +928,8 @@ describe('SimulationService — timeScale giao nhau (P5.1a, C5)', () => {
       },
       {
         id: 'EXT2',
-        adapter: 'opcua2',
-        ext: externalExtWith('opcua2', { timeScale: { min: 2, max: 2, locked: true } }, 'test-ts-c2'),
+        adapter: 's7',
+        ext: externalExtWith('s7', { timeScale: { min: 2, max: 2, locked: true } }, 'test-ts-c2'),
       },
     ]);
     expect(() => new SimulationService(bundle, { now: () => 0 })).toThrow(RangeError);

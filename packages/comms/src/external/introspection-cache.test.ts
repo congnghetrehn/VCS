@@ -1,5 +1,6 @@
 // Test IntrospectionCache — @vcs/comms (M5 §6.5, C6).
 import { describe, expect, it } from 'vitest';
+import type { TagValue } from '@vcs/schemas';
 import { IntrospectionCache } from './introspection-cache.js';
 
 function manualNow(start = 1000): { now: () => number; advance: (ms: number) => void } {
@@ -55,7 +56,7 @@ describe('IntrospectionCache — read/update', () => {
     const clock = manualNow(1000);
     const cache = new IntrospectionCache({ now: clock.now });
     cache.update(
-      new Map([
+      new Map<string, TagValue>([
         ['A', 1],
         ['B', true],
       ]),

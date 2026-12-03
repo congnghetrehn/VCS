@@ -180,7 +180,7 @@ export async function createServer(
       commsFile = parsed.file;
     }
   }
-  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [] }, {
+  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [], s7Servers: [] }, {
     broker: service.broker,
     bundle,
     log: new RingLog(),

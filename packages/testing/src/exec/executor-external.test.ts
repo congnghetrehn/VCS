@@ -23,11 +23,13 @@ import { makeMotorInterlockSim } from './testkit.js';
 class StubExternalAdapter implements ControllerAdapter {
   readonly kind = 'external' as const;
   readonly id: string;
-  readonly capabilities: AdapterCapabilities | undefined;
+  // Optional theo interface (exactOptionalPropertyTypes: `| undefined` ở
+  // đây sẽ lỗi TS2420) — chỉ gán khi opts có giá trị, vắng = hành vi M4.
+  readonly capabilities?: AdapterCapabilities;
   readonly asyncStep: boolean;
   constructor(id: string, opts: { capabilities?: AdapterCapabilities; asyncStep?: boolean } = {}) {
     this.id = id;
-    this.capabilities = opts.capabilities;
+    if (opts.capabilities !== undefined) this.capabilities = opts.capabilities;
     this.asyncStep = opts.asyncStep ?? false;
   }
   init(): Promise<void> {

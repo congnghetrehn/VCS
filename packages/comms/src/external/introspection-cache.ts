@@ -105,10 +105,11 @@ export class IntrospectionCache {
   /** Làm mới cache bằng giá trị vừa đọc theo lô (đánh dấu thời điểm now()). */
   update(values: ReadonlyMap<string, TagValue> | readonly { ref: string; value: TagValue }[]): void {
     const now = this.#now();
-    const entries: Iterable<{ ref: string; value: TagValue }> =
-      values instanceof Map
-        ? [...values.entries()].map(([ref, value]) => ({ ref, value }))
-        : values;
+    // Array.isArray trước: `instanceof Map` không hẹp được ReadonlyMap
+    // (interface) nên nhánh else vẫn mang kiểu Map → lỗi TS2322.
+    const entries: { ref: string; value: TagValue }[] = Array.isArray(values)
+      ? [...values]
+      : [...values.entries()].map(([ref, value]) => ({ ref, value }));
     for (const { ref, value } of entries) {
       this.#values.set(ref, { value, updatedMs: now });
     }

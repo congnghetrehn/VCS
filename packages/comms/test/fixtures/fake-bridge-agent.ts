@@ -170,6 +170,18 @@ export interface FakeBridgeAgentOptions {
 
 type JsonResult = Record<string, unknown>;
 
+/** FakeInstanceInfo → JsonResult (literal mới có index signature ngầm —
+ * interface không có index signature nên trả trực tiếp sẽ lỗi TS2322). */
+function infoJson(info: FakeInstanceInfo): JsonResult {
+  return {
+    id: info.id,
+    state: info.state,
+    adopted: info.adopted,
+    scanCount: info.scanCount,
+    virtualTimeNs: info.virtualTimeNs,
+  };
+}
+
 /** Lỗi lệnh (đáp JSON lỗi, không đóng kết nối) — khác VbpProtocolError (đóng). */
 class CommandError extends Error {
   readonly code: string;
@@ -368,7 +380,7 @@ export class FakeBridgeAgent {
         return { id, adopted: true };
       }
       case 'instance.list': {
-        return { instances: [...this.#instances.values()].map((i) => i.info()) };
+        return { instances: [...this.#instances.values()].map((i) => infoJson(i.info())) };
       }
       case 'instance.destroy': {
         const inst = this.#requireInstance(cmd['id']);
@@ -379,25 +391,25 @@ export class FakeBridgeAgent {
         return { id: inst.id };
       }
       case 'instance.state': {
-        return this.#requireInstance(cmd['id']).info();
+        return infoJson(this.#requireInstance(cmd['id']).info());
       }
       case 'instance.power-on': {
         const inst = this.#requireInstance(cmd['id']);
         inst.powered = true;
-        return inst.info();
+        return infoJson(inst.info());
       }
       case 'instance.run': {
         const inst = this.#requireInstance(cmd['id']);
         if (!inst.powered) throw new CommandError('BRG-E011', `instance chưa power-on: ${inst.id}`);
         inst.plc.start();
         inst.running = true;
-        return inst.info();
+        return infoJson(inst.info());
       }
       case 'instance.stop': {
         const inst = this.#requireInstance(cmd['id']);
         inst.plc.stop();
         inst.running = false;
-        return inst.info();
+        return infoJson(inst.info());
       }
       case 'tags.list': {
         const inst = this.#requireInstance(cmd['id']);
