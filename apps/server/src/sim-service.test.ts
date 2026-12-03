@@ -819,3 +819,178 @@ describe('SimulationService — plant + hash (P2.4, OQ-318)', () => {
     }
   });
 });
+
+/** Controller ngoài stub khai báo timeScale/asyncStep (P5.1a, C1/C5). */
+function externalExtWith(
+  adapter: string,
+  opts: { timeScale?: { min: number; max: number; locked: boolean }; asyncStep?: boolean },
+  tag: string,
+): SimulationExtension {
+  return {
+    id: tag,
+    apply(ctx) {
+      ctx.registerController(`external:${adapter}`, (def) => ({
+        kind: 'external' as const,
+        id: def.id,
+        ...(opts.timeScale !== undefined ? { timeScale: opts.timeScale } : {}),
+        ...(opts.asyncStep !== undefined ? { asyncStep: opts.asyncStep } : {}),
+        init: () => Promise.resolve(),
+        step: () => (opts.asyncStep === true ? Promise.resolve() : undefined),
+        reset: () => undefined,
+        snapshot: () => ({}),
+        restore: () => undefined,
+        getDiagnostics: () => ({ state: 'RUN', scanCount: 0, lastScanSimMs: 0, faults: [] }),
+      }));
+    },
+  };
+}
+
+/** Bundle hello-tags + N controller ngoài (mỗi cái một adapter + khai báo riêng). */
+async function makeMultiExternalBundle(
+  specs: { id: string; adapter: string; ext: SimulationExtension }[],
+): Promise<SimulationBundle> {
+  const model = await loadProject(nodeFS(DIR));
+  for (const s of specs) {
+    model.config.controllers.push({
+      id: s.id,
+      mode: 'external',
+      adapter: s.adapter,
+      endpoint: 'opc.tcp://127.0.0.1:4840',
+      config: {},
+    });
+  }
+  return createSimulation(model, {
+    extensions: [demoExtension, ...specs.map((s) => s.ext)],
+    errorPolicy: 'isolate',
+  });
+}
+
+describe('SimulationService — timeScale giao nhau (P5.1a, C5)', () => {
+  it('một adapter khai [0.5, 4] → không locked; 0.5/4 ok; 0.2/8 → WS-E003 + COM-W020; max → 4', async () => {
+    const bundle = await makeMultiExternalBundle([
+      {
+        id: 'EXT1',
+        adapter: 'opcua',
+        ext: externalExtWith('opcua', { timeScale: { min: 0.5, max: 4, locked: false } }, 'test-ts-wide'),
+      },
+    ]);
+    const diagnostics: Diagnostic[] = [];
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      onDiagnostic: (d) => {
+        diagnostics.push(d);
+      },
+    });
+    try {
+      expect('locked' in service.simState()).toBe(false);
+      expect(service.setTimeScale(0.5)).toEqual({ ok: true });
+      expect(service.setTimeScale(4)).toEqual({ ok: true });
+      expect(service.setTimeScale(0.2)).toMatchObject({ ok: false, code: 'WS-E003' });
+      expect(service.setTimeScale(8)).toMatchObject({ ok: false, code: 'WS-E003' });
+      expect(service.timeScale).toBe(4);
+      expect(service.setTimeScale('max')).toEqual({ ok: true });
+      expect(service.timeScale).toBe(4);
+      expect(diagnostics.map((d) => d.code)).toEqual(['COM-W020', 'COM-W020']);
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('giao [1, 1] ∩ [0.5, 4] = [1, 1] → locked; setTimeScale(2) bị từ chối', async () => {
+    const bundle = await makeMultiExternalBundle([
+      { id: 'EXT1', adapter: 'opcua', ext: externalExtWith('opcua', {}, 'test-ts-a') },
+      {
+        id: 'EXT2',
+        adapter: 'opcua2',
+        ext: externalExtWith('opcua2', { timeScale: { min: 0.5, max: 4, locked: false } }, 'test-ts-b'),
+      },
+    ]);
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.simState()).toMatchObject({ locked: true, timeScale: 1 });
+      expect(service.setTimeScale(2)).toMatchObject({ ok: false, code: 'WS-E003' });
+      expect(service.setTimeScale(1)).toEqual({ ok: true });
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('khai báo mâu thuẫn [1, 1] ∩ [2, 2] → constructor ném RangeError (fail-loud)', async () => {
+    const bundle = await makeMultiExternalBundle([
+      {
+        id: 'EXT1',
+        adapter: 'opcua',
+        ext: externalExtWith('opcua', { timeScale: { min: 1, max: 1, locked: true } }, 'test-ts-c1'),
+      },
+      {
+        id: 'EXT2',
+        adapter: 'opcua2',
+        ext: externalExtWith('opcua2', { timeScale: { min: 2, max: 2, locked: true } }, 'test-ts-c2'),
+      },
+    ]);
+    expect(() => new SimulationService(bundle, { now: () => 0 })).toThrow(RangeError);
+  });
+});
+
+describe('SimulationService — đường async (P5.1a, C1)', () => {
+  it('adapter asyncStep → requiresAsync true; stepAsync chạy, step đồng bộ ném SIM-E002', async () => {
+    const bundle = await makeMultiExternalBundle([
+      {
+        id: 'EXT1',
+        adapter: 'opcua',
+        ext: externalExtWith('opcua', { asyncStep: true }, 'test-async-ext'),
+      },
+    ]);
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.requiresAsync).toBe(true);
+      expect(await service.stepAsync(3)).toEqual({ ok: true });
+      expect(bundle.sim.simTimeMs).toBe(30);
+      // step() đồng bộ bắt lỗi trong try/catch → trả {ok:false} (không ném).
+      expect(service.step(1)).toMatchObject({ ok: false, code: 'SIM-E002' });
+      expect(await service.stepAsync(0)).toMatchObject({ ok: false, code: 'WS-E003' });
+    } finally {
+      service.stop();
+    }
+  });
+
+  it('sim đồng bộ → requiresAsync false; stepAsync vẫn chạy (đường chung)', async () => {
+    const bundle = await makeBundle();
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.requiresAsync).toBe(false);
+      expect(await service.stepAsync(2)).toEqual({ ok: true });
+      expect(bundle.sim.simTimeMs).toBe(20);
+    } finally {
+      service.stop();
+    }
+  });
+
+  it("vòng tự động với adapter async + timeScale max → simTime tăng (qua #loopAsync)", async () => {
+    const bundle = await makeMultiExternalBundle([
+      {
+        id: 'EXT1',
+        adapter: 'opcua',
+        // Dải rộng để 'max' được chấp nhận (quy về 10); không khai báo
+        // thì mặc định khóa 1× và 'max' bị từ chối (đúng luật C5).
+        ext: externalExtWith(
+          'opcua',
+          { asyncStep: true, timeScale: { min: 1, max: 10, locked: false } },
+          'test-async-loop',
+        ),
+      },
+    ]);
+    const service = new SimulationService(bundle);
+    // Đồng hồ thật (mặc định Date.now): Pacer chỉ "đến hạn" khi wall chạy —
+    // now đóng băng () => 0 thì lát nào cũng plan 0 bước.
+    try {
+      expect(service.setTimeScale('max')).toEqual({ ok: true });
+      service.run();
+      await new Promise((r) => setTimeout(r, 60));
+      expect(bundle.sim.simTimeMs).toBeGreaterThan(0);
+      service.pause();
+    } finally {
+      service.stop();
+    }
+  });
+});
