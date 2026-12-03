@@ -320,13 +320,14 @@ describe('lowerFile — OB số + DB/UDT trực tiếp', () => {
     expect(program.blocks.map((b) => b.name)).toEqual(['FB_X']);
     expect(program.dbs).toHaveLength(1);
     expect(program.dbs[0]?.fbName).toBe('FB_X');
-    // IN: Bool byte 0 bit 0; Q: Bool byte 0 bit 1; IO: Int byte 2 (2B) → size 4 (A23).
+    // P5.0/OQ-400: IN: Bool byte 0 bit 0; Q: Bool byte 2 bit 0 (OUT bắt đầu
+    // chẵn); IO: Int byte 4 (IN_OUT, 2B) → size 6 (trước P5.0: 4).
     expect(program.dbs[0]?.fields.map((f) => [f.name, f.byteOffset, f.size])).toEqual([
       ['IN', 0, 1],
-      ['Q', 0, 1],
-      ['IO', 2, 2],
+      ['Q', 2, 1],
+      ['IO', 4, 2],
     ]);
-    expect(program.dbs[0]?.size).toBe(4);
+    expect(program.dbs[0]?.size).toBe(6);
   });
 });
 

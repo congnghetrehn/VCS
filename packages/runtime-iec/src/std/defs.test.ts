@@ -1,5 +1,7 @@
-// Test defs std block — bảng O (STATE §20), tính tay từ M1 §3.4.
-// expectedFrom: 'spec' (OQ-174).
+// Test defs std block — bảng O (STATE §20), tính tay từ M1 §3.4/§9.
+// P5.0 (OQ-400, probe FB_Probe 2026-11-30): TON/TOF/TP 16 byte,
+// TONR 20 byte, CTU/CTD/CTUD 6 byte; R_TRIG/SR/RS 1 byte.
+// expectedFrom: 'spec' (OQ-174) — riêng offset/bit TIA lấy từ probe.
 
 import { describe, expect, it } from 'vitest';
 import type { IrField } from '../ir.js';
@@ -34,7 +36,7 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     ]);
   });
 
-  it('R_TRIG: CLK@0.0, Q@0.1, _m@0.2 (ẩn), size 2', () => {
+  it('R_TRIG: CLK@0.0, Q@0.1, _m@0.2 (ẩn), size 2 (giữ nguyên P5.0 — không có bằng chứng probe)', () => {
     const def = getStdBlockDef('R_TRIG');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -45,7 +47,7 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     expect(def?.size).toBe(2);
   });
 
-  it('F_TRIG: CLK@0.0, Q@0.1, _m@0.2 (ẩn), size 2', () => {
+  it('F_TRIG: CLK@0.0, Q@0.1, _m@0.2 (ẩn), size 2 (giữ nguyên P5.0 — không có bằng chứng probe)', () => {
     const def = getStdBlockDef('F_TRIG');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -56,7 +58,7 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     expect(def?.size).toBe(2);
   });
 
-  it('SR: S1@0.0, R@0.1, Q1@0.2, size 2 (không hidden)', () => {
+  it('SR: S1@0.0, R@0.1, Q1@0.2, size 2 (giữ nguyên P5.0; không hidden)', () => {
     const def = getStdBlockDef('SR');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -68,7 +70,7 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     expect(def?.hidden).toEqual([]);
   });
 
-  it('RS: S@0.0, R1@0.1, Q1@0.2, size 2 (không hidden)', () => {
+  it('RS: S@0.0, R1@0.1, Q1@0.2, size 2 (giữ nguyên P5.0; không hidden)', () => {
     const def = getStdBlockDef('RS');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -80,81 +82,93 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     expect(def?.hidden).toEqual([]);
   });
 
-  it('TON: IN@0.0, PT@2, Q@6.0, ET@8, _start@12, _running@16.0, _prevIn@16.1, size 18', () => {
+  it('TON: _start@0, PT@4, ET@8, _running@12.0, IN@12.1, Q@12.2, _prevIn@12.3, _reserved0..2@13..15, size 16 (P5.0/OQ-400)', () => {
     const def = getStdBlockDef('TON');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
-      ['IN', 'Bool', 0, 0, 1, false],
-      ['PT', 'Time', 2, null, 4, false],
-      ['Q', 'Bool', 6, 0, 1, false],
+      ['_start', 'DInt', 0, null, 4, true],
+      ['PT', 'Time', 4, null, 4, false],
       ['ET', 'Time', 8, null, 4, false],
-      ['_start', 'DInt', 12, null, 4, true],
-      ['_running', 'Bool', 16, 0, 1, true],
-      ['_prevIn', 'Bool', 16, 1, 1, true],
+      ['_running', 'Bool', 12, 0, 1, true],
+      ['IN', 'Bool', 12, 1, 1, false],
+      ['Q', 'Bool', 12, 2, 1, false],
+      ['_prevIn', 'Bool', 12, 3, 1, true],
+      ['_reserved0', 'Byte', 13, null, 1, true],
+      ['_reserved1', 'Byte', 14, null, 1, true],
+      ['_reserved2', 'Byte', 15, null, 1, true],
     ]);
-    expect(def?.size).toBe(18);
+    expect(def?.size).toBe(16);
   });
 
-  it('TOF: layout như TON, size 18', () => {
+  it('TOF: layout như TON, size 16 (P5.0)', () => {
     const def = getStdBlockDef('TOF');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual(compact(getStdBlockDef('TON')?.layout ?? []));
-    expect(def?.size).toBe(18);
+    expect(def?.size).toBe(16);
   });
 
-  it('TP: layout như TON, size 18', () => {
+  it('TP: layout như TON, size 16 (P5.0)', () => {
     const def = getStdBlockDef('TP');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual(compact(getStdBlockDef('TON')?.layout ?? []));
-    expect(def?.size).toBe(18);
+    expect(def?.size).toBe(16);
   });
 
-  it('TONR: thêm R@0.1 và _accum@18, size 22', () => {
+  it('TONR: lõi như TON + R@12.3, _accum@16, size 20 (P5.0/OQ-425)', () => {
     const def = getStdBlockDef('TONR');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
-      ['IN', 'Bool', 0, 0, 1, false],
-      ['R', 'Bool', 0, 1, 1, false],
-      ['PT', 'Time', 2, null, 4, false],
-      ['Q', 'Bool', 6, 0, 1, false],
+      ['_start', 'DInt', 0, null, 4, true],
+      ['PT', 'Time', 4, null, 4, false],
       ['ET', 'Time', 8, null, 4, false],
-      ['_start', 'DInt', 12, null, 4, true],
-      ['_running', 'Bool', 16, 0, 1, true],
-      ['_prevIn', 'Bool', 16, 1, 1, true],
-      ['_accum', 'DInt', 18, null, 4, true],
+      ['_running', 'Bool', 12, 0, 1, true],
+      ['IN', 'Bool', 12, 1, 1, false],
+      ['Q', 'Bool', 12, 2, 1, false],
+      ['R', 'Bool', 12, 3, 1, false],
+      ['_prevIn', 'Bool', 12, 4, 1, true],
+      ['_reserved0', 'Byte', 13, null, 1, true],
+      ['_reserved1', 'Byte', 14, null, 1, true],
+      ['_reserved2', 'Byte', 15, null, 1, true],
+      ['_accum', 'DInt', 16, null, 4, true],
     ]);
-    expect(def?.size).toBe(22);
+    expect(def?.size).toBe(20);
   });
 
-  it('CTU: CU@0.0, R@0.1, PV@2, QU@4.0, CV@6, _prevCU@8.0, size 10', () => {
+  it('CTU: CU@0.0, CD@0.1(ẩn), R@0.2, LD@0.3(ẩn), QU@0.4, QD@0.5(ẩn), _prevCU@0.6, PV@2, CV@4, size 6 (P5.0/OQ-400)', () => {
     const def = getStdBlockDef('CTU');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
       ['CU', 'Bool', 0, 0, 1, false],
-      ['R', 'Bool', 0, 1, 1, false],
+      ['CD', 'Bool', 0, 1, 1, true],
+      ['R', 'Bool', 0, 2, 1, false],
+      ['LD', 'Bool', 0, 3, 1, true],
+      ['QU', 'Bool', 0, 4, 1, false],
+      ['QD', 'Bool', 0, 5, 1, true],
+      ['_prevCU', 'Bool', 0, 6, 1, true],
       ['PV', 'Int', 2, null, 2, false],
-      ['QU', 'Bool', 4, 0, 1, false],
-      ['CV', 'Int', 6, null, 2, false],
-      ['_prevCU', 'Bool', 8, 0, 1, true],
+      ['CV', 'Int', 4, null, 2, false],
     ]);
-    expect(def?.size).toBe(10);
+    expect(def?.size).toBe(6);
   });
 
-  it('CTD: CD@0.0, LD@0.1, PV@2, QD@4.0, CV@6, _prevCD@8.0, size 10', () => {
+  it('CTD: CU@0.0(ẩn), CD@0.1, R@0.2(ẩn), LD@0.3, QU@0.4(ẩn), QD@0.5, _prevCD@0.6, PV@2, CV@4, size 6 (P5.0/OQ-425)', () => {
     const def = getStdBlockDef('CTD');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
-      ['CD', 'Bool', 0, 0, 1, false],
-      ['LD', 'Bool', 0, 1, 1, false],
+      ['CU', 'Bool', 0, 0, 1, true],
+      ['CD', 'Bool', 0, 1, 1, false],
+      ['R', 'Bool', 0, 2, 1, true],
+      ['LD', 'Bool', 0, 3, 1, false],
+      ['QU', 'Bool', 0, 4, 1, true],
+      ['QD', 'Bool', 0, 5, 1, false],
+      ['_prevCD', 'Bool', 0, 6, 1, true],
       ['PV', 'Int', 2, null, 2, false],
-      ['QD', 'Bool', 4, 0, 1, false],
-      ['CV', 'Int', 6, null, 2, false],
-      ['_prevCD', 'Bool', 8, 0, 1, true],
+      ['CV', 'Int', 4, null, 2, false],
     ]);
-    expect(def?.size).toBe(10);
+    expect(def?.size).toBe(6);
   });
 
-  it('CTUD: CU@0.0, CD@0.1, R@0.2, LD@0.3, PV@2, QU@4.0, QD@4.1, CV@6, _prevCU@8.0, _prevCD@8.1, size 10', () => {
+  it('CTUD: CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5, _prevCU@0.6, _prevCD@0.7, PV@2, CV@4, size 6 (P5.0/OQ-400)', () => {
     const def = getStdBlockDef('CTUD');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -162,14 +176,14 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
       ['CD', 'Bool', 0, 1, 1, false],
       ['R', 'Bool', 0, 2, 1, false],
       ['LD', 'Bool', 0, 3, 1, false],
+      ['QU', 'Bool', 0, 4, 1, false],
+      ['QD', 'Bool', 0, 5, 1, false],
+      ['_prevCU', 'Bool', 0, 6, 1, true],
+      ['_prevCD', 'Bool', 0, 7, 1, true],
       ['PV', 'Int', 2, null, 2, false],
-      ['QU', 'Bool', 4, 0, 1, false],
-      ['QD', 'Bool', 4, 1, 1, false],
-      ['CV', 'Int', 6, null, 2, false],
-      ['_prevCU', 'Bool', 8, 0, 1, true],
-      ['_prevCD', 'Bool', 8, 1, 1, true],
+      ['CV', 'Int', 4, null, 2, false],
     ]);
-    expect(def?.size).toBe(10);
+    expect(def?.size).toBe(6);
   });
 
   it("stdBlockInterface('TON'): input/output đúng, không IN_OUT/temp", () => {

@@ -17,7 +17,20 @@ export type PrimitiveType = Exclude<DataType, 'String'>;
 export type IrType =
   | PrimitiveType
   | { kind: 'array'; elem: IrType; lo: number; hi: number }
-  | { kind: 'struct'; name?: string; fields: IrField[] };
+  | {
+      kind: 'struct';
+      name?: string;
+      fields: IrField[];
+      /**
+       * Tên các field bắt đầu một section mới của FB (M1 §3.5, P5.0,
+       * OQ-400): chỉ struct instance FB mới có (do `fbInterfaceStruct`
+       * đặt). Layout tính lại từ `fields` + `sectionBreaks` phải cho đúng
+       * offsets đã lưu (section bắt đầu chẵn, kích thước đúng nội dung).
+       * Struct thường/UDT không có field này. `irToJson` sẽ ghi field này
+       * khi có (chỉ xuất hiện ở kiểu của biến static kiểu FB).
+       */
+      sectionBreaks?: string[];
+    };
 
 export interface IrField {
   name: string;
