@@ -35,6 +35,7 @@ import {
   upsertOpcuaOverrideInYaml,
   type CommsFile,
   type GatewayContext,
+  type S7ServerConfig,
 } from './manager.js';
 
 class StubController implements ControllerAdapter, ControllerIntrospection {
@@ -178,8 +179,12 @@ function modbusCfg(id = 'modbus1', overrides: Partial<ModbusServerConfig> = {}):
   return { ...defaultModbusServerConfig(id, 'PLC1'), port: 0, ...overrides };
 }
 
-function commsFile(modbus: ModbusServerConfig[] = [modbusCfg()], opcua: ReturnType<typeof defaultOpcUaServerConfig>[] = []): CommsFile {
-  return { modbusServers: modbus, opcuaServers: opcua };
+function commsFile(
+  modbus: ModbusServerConfig[] = [modbusCfg()],
+  opcua: ReturnType<typeof defaultOpcUaServerConfig>[] = [],
+  s7: S7ServerConfig[] = [],
+): CommsFile {
+  return { modbusServers: modbus, opcuaServers: opcua, s7Servers: s7 };
 }
 
 interface ManagerHarness {
@@ -324,6 +329,41 @@ describe('parseCommsFile', () => {
     );
     expect(r.ok).toBe(true);
   });
+
+  // C7 (P5.1a): khung s7Servers — parse + mặc định + kiểm trùng.
+  it('s7Servers hợp lệ: mặc định host 127.0.0.1, port 102', () => {
+    const r = parseCommsFile('s7Servers:\n  - id: s7-1\n', 'comms/comms.yaml');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.file.s7Servers).toEqual([{ id: 's7-1', enabled: true, host: '127.0.0.1', port: 102 }]);
+    expect(r.file.modbusServers).toEqual([]);
+    expect(r.file.opcuaServers).toEqual([]);
+  });
+
+  it('trùng id giữa s7 và Modbus → COM-E001', () => {
+    const r = parseCommsFile(
+      'modbusServers:\n  - id: dup\n    controller: PLC1\ns7Servers:\n  - id: dup\n',
+      'comms/comms.yaml',
+    );
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.diagnostics.some((d) => d.message.includes('trùng id'))).toBe(true);
+  });
+
+  it('trùng (host, port) giữa hai s7 → COM-E001; port 0 không tính trùng', () => {
+    const dup = parseCommsFile(
+      's7Servers:\n  - id: s7-1\n    port: 102\n  - id: s7-2\n    port: 102\n',
+      'comms/comms.yaml',
+    );
+    expect(dup.ok).toBe(false);
+    if (dup.ok) return;
+    expect(dup.diagnostics.some((d) => d.message.includes('trùng cổng'))).toBe(true);
+    const zero = parseCommsFile(
+      's7Servers:\n  - id: s7-1\n    port: 0\n  - id: s7-2\n    port: 0\n',
+      'comms/comms.yaml',
+    );
+    expect(zero.ok).toBe(true);
+  });
 });
 
 describe('upsertModbusMapInYaml / upsertOpcuaOverrideInYaml', () => {
@@ -431,6 +471,24 @@ describe('GatewayManager vòng đời', () => {
     expect(started.find((r) => r.id === 'mb-x')?.ok).toBe(false);
     expect(h.mgr.list().gateways.find((g) => g.id === 'mb-x')?.state).toBe('error');
     expect(h.diagnostics.some((d) => d.code === 'COM-E001' && d.message.includes('PLC_KHONG_CO'))).toBe(true);
+  });
+
+  // C7 (P5.1a): s7Servers chỉ là khung — ErrorGateway giữ chỗ trong list(),
+  // start → COM-E001 "chưa cài đặt (P5.5)", gateway khác vẫn chạy.
+  it('s7Servers → ErrorGateway (COM-E001, P5.5) trong list(); gateway khác vẫn chạy', async () => {
+    const h = await track(
+      await makeManager(
+        commsFile([modbusCfg('mb-ok')], [], [{ id: 's7-1', enabled: true, host: '127.0.0.1', port: 102 }]),
+      ),
+    );
+    const s7 = h.mgr.list().gateways.find((g) => g.id === 's7-1');
+    expect(s7?.kind).toBe('s7-server');
+    expect(s7?.state).toBe('error');
+    expect(s7?.configSummary).toEqual({ kind: 's7-server', host: '127.0.0.1', port: 102 });
+    const started = await h.mgr.startAll();
+    expect(started.find((r) => r.id === 'mb-ok')?.ok).toBe(true);
+    expect(started.find((r) => r.id === 's7-1')).toMatchObject({ ok: false, code: 'COM-E001' });
+    expect(h.diagnostics.some((d) => d.code === 'COM-E001' && d.message.includes('chưa cài đặt (P5.5)'))).toBe(true);
   });
 
   it('mapping + exportCsv Modbus: đúng hàng autoMap, tên file chuẩn', async () => {
