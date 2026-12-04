@@ -5376,6 +5376,48 @@ Spec đây ạ: [version-framework-spec.md](https://github.com/congnghetrehn/VCS
 
 Anh duyệt xong em merge spec ạ, đóng OQ-424 ạ, mở P5.1b (VersionSelector + registry + compat-matrix) ạ. OQ-421/422 (licence SUS, API 6.0) vẫn park ạ, hôm nay em không hỏi ạ.
 
+## 2026-12-04 22:27 +07 — Anh gửi ảnh TIA V21 + PLCSIM V8.0 Upd1, hỏi cách check version bằng cmd
+
+Em Mi đã đọc 2 ảnh ạ. Ghi nhận: PLCSIM Advanced **V8.0 Upd1** đã cài ạ (tiêu đề Control Panel ghi rõ ạ); ALM có license PLCSIM Advanced 8.0 Floating/Unlimited/Unlimited + bộ TIA V21.0 Floating/Unlimited ạ. Em đã lưu vào memory ạ.
+
+Trả lời nhanh 2 thắc mắc của anh ạ:
+- **ALM ghi 8.0, Control Panel ghi Upd1 — không mâu thuẫn ạ:** license Siemens cấp theo họ major.minor (8.0) ạ, 1 license 8.0 dùng cho bản gốc + mọi update của 8.0 ạ. ALM trả lời "họ version nào được cấp phép", Control Panel trả lời "build nào đang cài" ạ. TIA cũng vậy ạ: license "21.0" dùng chung cho mọi Hotfix/Update của V21.0 ạ.
+- **TIA không thấy update mấy:** ALM chỉ hiện họ 21.0 ạ, muốn biết chính xác Hotfix/Update phải đọc file exe ạ — 3 lệnh dưới ạ.
+
+Nhưng có 1 điểm quan trọng ạ: bản PLCSIM anh cài là **Upd1**, còn bản pin trong spec version-framework (VF-D1/VF-D2, theo đính chính của anh 03/12) là **V8.0 bản gốc (không Update 1)** ạ. Vì rig thật của anh là Upd1 ạ, em đề xuất **dời pin sang V8.0 Update 1** cho khớp thực tế ạ — anh chốt luôn trong buổi check spec hôm nay nhé ạ.
+
+Anh chạy 3 lệnh này trong cmd ạ (copy-paste từng dòng ạ), rồi dán kết quả cho em ạ — em sẽ nói chính xác TIA đang ở Hotfix/Update nào ạ:
+
+```
+powershell -NoProfile -Command "(Get-Item 'C:\Program Files\Siemens\Automation\Portal V21\Bin\Siemens.Automation.Portal.exe').VersionInfo | Format-List FileVersion, ProductVersion"
+powershell -NoProfile -Command "Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -match 'TIA Portal|PLCSIM Advanced' } | Select-Object DisplayName, DisplayVersion | Format-Table -AutoSize"
+dir "C:\Program Files (x86)\Common Files\Siemens\PLCSIMADV\API"
+```
+
+Lệnh 1 cho version thật của TIA Portal ạ (FileVersion là căn cứ ạ); lệnh 2 liệt kê version hiển thị của cả 2 phần mềm ạ; lệnh 3 xem thư mục API có những bản nào ạ (8.0? 6.0? — dữ liệu cho OQ-422 ạ). Nếu lệnh nào báo lỗi đường dẫn thì anh gửi em lỗi đó ạ, em chỉ đường khác ạ.
+
+Thêm 1 ý nhỏ ạ: license V8.0 đã có trong ALM rồi ạ, nghĩa là phần chặn mua sắm/rig của **OQ-421 (licence SUS)** coi như xong về mặt thực tế ạ. Anh cho em biết 1 dòng ạ: license V8.0 này anh lấy qua SUS từ V6.0, hay mua riêng ạ? Để em đóng OQ-421 cho đúng ạ.
+
+## 2026-12-04 22:32 +07 — Kết quả 3 lệnh check version (TIA 2100.0.121.1, PLCSIM V8.0 Upd1, API đủ 3.0–8.0)
+
+Em Charmy đọc kết quả rồi ạ, có 2 cái chắc và 1 cái chưa chắc ạ:
+
+**ĐÃ CHẠY — PLCSIM = V8.0 Update 1, chắc chắn ạ:** cả 3 nguồn khớp nhau ạ — Control Panel ghi "V8.0 Upd1" ạ, uninstall ghi "SIMATIC S7-PLCSIM Advanced V8.0_Upd1" ạ, DisplayVersion 08.00.0001 trên cả 3 component ạ. Đây là bản đã cài, không còn nghi ngờ ạ.
+
+**ĐÃ CHẠY — thư mục API có đủ 3.0–8.0, gồm cả 6.0 và 8.0 ạ:** tiền đề của OQ-422 (API\6.0 đi kèm runtime V8.0) giờ **xác nhận trên máy thật của anh** ạ — trước đây chỉ có nguồn thứ ba nói vậy ạ. Nhưng chạy client v6 trên runtime V8.0 có được không thì vẫn phải đo ở T-002 nhánh V21 (E8/E9) ạ, thư mục tồn tại chưa chứng minh chạy được ạ.
+
+**SUY ĐOÁN — TIA 2100.0.121.1 = họ V21.0, nhưng chưa biết là Hotfix/Update nào ạ:** số 2100.0.121.1 là số build nội bộ của file exe ạ, không map trực tiếp sang mức Hotfix/Update ạ. Scheme kỹ thuật của Siemens là 21.0.x.y — số thứ 3 là update, số thứ 4 là hotfix ạ (21.0.0.1 = Hotfix 1, 21.0.1.0 = Update 1 ạ).【7491557395622906704†L119-L127】 Cách chắc chắn nhất ạ: mở TIA Portal → **Help > Installed software**, nó liệt kê từng sản phẩm kèm version và mức update ạ.【7491557395622906704†L139-L141】
+
+Hệ quả cho buổi check spec hôm nay ạ: bản pin hiện tại (TIA Hotfix 1 + PLCSIM bản gốc) đang lệch với rig thật ạ — PLCSIM đã chắc là Upd1 ạ, TIA chờ anh check nốt ạ. Với cả Siemens nói rõ **Update 1 thay thế Hotfix 1** ạ,【8054119300876207654†L55-L57】 nên pin Hotfix 1 coi như đã lỗi thời ạ. Em đề xuất **dời pin theo đúng bản đã cài** (PLCSIM V8.0 Update 1 + TIA theo kết quả Help > Installed software) ạ.
+
+Anh mở TIA Portal → Help > Installed software rồi chụp ảnh gửi em nhé ạ (chỉ cần dòng version của STEP 7 / TIA Portal ạ). Tiện thể cho em xin 1 dòng OQ-421 ạ: license V8.0 này anh lấy qua SUS từ V6.0, hay mua riêng ạ? Có 2 thứ đó là em sửa pin 1 lần rồi anh duyệt spec luôn ạ.
+
+## 2026-12-04 22:36 +07 — Ảnh Installed software + hỏi V21 vs Update 3, có nên update, sửa nhiều code/docs không; license mua riêng trên máy mới
+
+User gửi ảnh Help > Installed software (mọi mục chỉ "Version V21", không mức update) và hỏi: TIA V21 và V21 Update 3 khác nhau những điểm gì? License cho phép cài Update 3 (đã có bộ cài) — có nên update? Có phải sửa nhiều trong code/docs VCS không? Tin nhắn tiếp theo: bộ license mua riêng, setup trên một máy hoàn toàn mới.
+
+Em Mi trả lời ạ: TIA đang là **V21.0 base (21.0.0.0)** ạ (Installed software liệt kê cả version lẫn mức update, không có mức nào = chưa cài update nào ạ). Update 3 là gói cumulative (Update 1 + Update 2 + Update 2 HF1 + phần sửa 10/2026), bảo trì không phải tính năng mới (tính năng lớn của V21 đã có trong base), mang sửa lỗi + ổn định + security mới nhất + device/firmware mới vào catalog; project tương thích trong nội bộ V21; Update 1 thay thế Hotfix 1; Update 3 là update mới nhất còn được hỗ trợ; V21.1 khác (tính năng mới + đổi license, OQ-423 đã quyết không phải bản chính). Danh sách item cụ thể nằm trong ReadMe_TIA_V21_UPD3_enUS.pdf kèm bộ cài — em chưa đọc được, anh gửi PDF thì em trích. Đề xuất: **nên update ngay** (license cho phép + có bộ cài; T-002 V21/T-003 chưa đo nên update trước rồi đo 1 lần; pin thành "TIA V21 Update 3 + PLCSIM V8.0 Update 1", quay lại đúng quyết định gốc 02/12). Lưu ý khi cài: đóng TIA + tool dùng component trước; cài xong kiểm lại bằng Help > Installed software. Code VCS: gần như bằng 0 (không hardcode mức update; golden version? nhận V21/V21.0; Openness assembly vẫn 21.0.0.0; P5.6 chưa làm). Docs: 1 commit nhỏ sửa pin trên nhánh version-framework, cỡ lần 03/12 (7 file: spec VF-D1/VF-D2 + matrix §3.2, M5 §3 dòng 136, AMENDMENTS C10, D-012, STATE §38 + changelog, guide T-002/T-003 §11, open-questions) + đóng OQ-421 (license mua riêng trên máy mới, không dùng SUS từ V6.0). Thứ tự: anh chốt update trước → em sửa pin 1 lần → anh duyệt spec sau (đừng duyệt khi pin còn cũ).
+
 ---
-Log tới thời điểm 2026-12-04 14:47 +07.
+Log tới thời điểm 2026-12-04 22:36 +07.
 ---
