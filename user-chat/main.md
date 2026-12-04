@@ -5364,6 +5364,18 @@ Tracker em đang cập nhật lên v40 ạ.
 
 Em Mi báo ạ: Tracker đã lên v40 rồi ạ (snapshot 21:43) — merge-head CI ghi XANH TOÀN BỘ ạ, thẻ M5 đổi trạng thái "P5.5 đã xong" ạ, mục đang làm ghi rõ không còn phase nào làm được ngay ạ (chỉ còn việc chờ anh: check spec version-framework mai 04/12 ạ). Các số khác giữ nguyên ạ. Link public vẫn bản cũ ạ, em không chia sẻ lại ạ.
 
+## 2026-12-04 14:47 +07 — Nhắc anh check spec version-framework (hẹn hôm nay)
+
+Em Charmy nhắc ạ: hôm nay là ngày anh hẹn check spec version-framework ạ (hôm qua anh nhắn "Để mai check" ạ). Spec vẫn nguyên trên nhánh `m5/version-framework`, tip `1a605d1` ạ — em vừa kiểm remote khớp, chưa merge, chưa mở PR ạ.
+
+Spec đây ạ: [version-framework-spec.md](https://github.com/congnghetrehn/VCS/blob/m5/version-framework/docs/specs/version-framework-spec.md) (516 dòng ạ). Anh đọc **§11 trước** ạ — quyết định mặc định VF-D1–D7 ạ (bản chính V21.0 Hotfix 1 + V8.0 gốc ạ; mặc định V21 khi thiếu cấu hình ạ; fallback ồn ào, cấm fallback im lặng ạ; golden thiếu version vẫn hợp lệ ạ) — rồi §8 mã VER-* đề xuất ạ, §3.2 ma trận tương thích V19+V21 ạ, §7.3 ma trận conformance E01–E14 ạ (mọi ô đều "cần đo", chưa phải kết quả ạ). Gate đã chạy cho tip này ạ.
+
+2 quyết định nhỏ trong 1 tin ạ, anh chỉ cần trả lời 1 dòng ạ:
+1. **Duyệt spec v0.1** như hiện tại (hoặc ghi chú sửa ạ).
+2. **OQ-424: chốt 3 mã VER-*** làm mã cuối để đăng ký catalog ạ — VER-E001 (version không hỗ trợ ạ), VER-E002 (mismatch version ạ), VER-W001 (version mới hơn đã biết ạ). Mặc định em đề xuất: **chấp nhận theo đề xuất** ạ.
+
+Anh duyệt xong em merge spec ạ, đóng OQ-424 ạ, mở P5.1b (VersionSelector + registry + compat-matrix) ạ. OQ-421/422 (licence SUS, API 6.0) vẫn park ạ, hôm nay em không hỏi ạ.
+
 ---
-Log tới thời điểm 2026-12-03 21:46 +07.
+Log tới thời điểm 2026-12-04 14:47 +07.
 ---
