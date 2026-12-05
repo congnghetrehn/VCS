@@ -5442,6 +5442,18 @@ Em Charmy đã giao merge spec ạ: agent merge nhánh m5/version-framework (tip
 
 Agent tracker báo xong ạ: tracker v41 (snapshot 05/12/2026 08:16) đã gồm quyết định bổ sung 08:17 — pin chốt (TIA V21.0 base + PLCSIM V8.0 Upd1, commit bdd92ca), spec ĐÃ DUYỆT 2026-12-05 08:17, merge đang chạy, P5.1b mở sau merge; OQ-421 đóng, OQ-424 đóng (VER-* chốt); OQ-422 tiền đề xác nhận. Số việc chờ anh giảm 11 → 10. Không share lại link public (vẫn serve v13) ạ. Em Mi báo anh ngắn gọn + trình thẻ tracker ạ. Merge agent vẫn đang chạy (chưa có handoff) ạ.
 
+## 2026-12-05 09:17 +07 — Merge PR #94 xong (develop c5428bb, đã tự verify), P5.1b bắt đầu làm
+
+Merge agent báo xong ạ: PR #94 merged, merge commit **c5428bb** trên develop (2026-12-05 01:54Z). Gate nhánh: test 4537/4537, integration 47/47, e2e 37+1, build exit 0; PR run 47462950671 SUCCESS; dispatch 47462954098 7/8 (test-ubuntu đỏ 2 lần vì flake OQ-055, merge theo tiền lệ có ghi comment PR); merge-head CI 47464302062 SUCCESS sau 2 rerun (flake ws.test.ts B4 + OQ-055). Conflict: STATE §38 trên nhánh (Version Framework) vs develop (M5) → mục framework thành §39 mới; dòng P5.5 §2 + §38 item 19 đã sửa thành merged wording (việc tồn từ P5.5, xong luôn trong merge này ạ).
+
+Em Charmy tự verify ạ: develop tip = c5428bb; sha256 spec (0f7553f0…) + schema.ts (7a1043be…) khớp tip 450c2ee cả hai phía; OQ-424 "✅ ĐÃ ĐÓNG 2026-12-05" trên develop. D-013: KHÔNG có entry riêng trong OWNER-INBOX.md (chỉ là tham chiếu trong plan Phụ lục A) — quyết định VER-* đã ghi trong OQ-424 closure + D-012, P5.1b ghi D-013 trong nhánh của nó ạ. Flake ws.test.ts B4 xuất hiện lần 2 → em ghi nhận thành họ flake đã biết (cùng nhóm timing OQ-055) trong MEMORY.md ạ.
+
+Đã giao P5.1b implement (nhánh m5/p5.1b-registry: registry + compat-matrix.yaml + docs/compat-matrix.md + VersionSelector, đăng ký VER-E001/E002/W001 vào catalog, cập nhật plan theo framework đã merge, ghi D-013, kiểm tra §38 item 17) và cập nhật tracker lên v42 ạ.
+
+## 2026-12-05 09:22 +07 — Tracker v42 cập nhật xong (spec đã merge PR #94, P5.1b đang làm)
+
+Agent tracker báo xong ạ: tracker v42 (snapshot 09:17) — spec ĐÃ MERGE PR #94 (c5428bb), test 4537/4537, integration 47/47, e2e 37+1, diagnostics 147; P5.1b ĐANG LÀM (nhánh m5/p5.1b-registry); OQ-421 + OQ-424 đóng, OQ-422 tiền đề xác nhận; STATE §39 mới = Version Framework; việc chờ anh đúng 10 mục. Không share lại link public (vẫn serve v13) ạ. Em Mi báo anh ngắn gọn + trình thẻ tracker ạ. P5.1b implement vẫn đang chạy (chưa có handoff) ạ.
+
 ---
-Log tới thời điểm 2026-12-05 08:20 +07.
+Log tới thời điểm 2026-12-05 09:22 +07.
 ---
