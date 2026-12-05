@@ -99,6 +99,25 @@ export type {
 export { locFrom } from './scl/ast.js';
 // LAD (M1 §5, P1.6): schema JSON + validate + lower → IR chung với SCL.
 export { parseLadBlock, ladBlockSchema, BOX_FNS } from './lad/schema.js';
+// Versions (M5, P5.1b): registry + VersionSelector (VF-§3/§4).
+export {
+  parseRegistryYaml,
+  parseTiaVersion,
+  tiaVersionsMatch,
+  plcsimApiMajor,
+} from './versions/registry.js';
+export type {
+  RegistryEntry,
+  SupportLevel,
+  VersionRegistry,
+  ParsedTiaVersion,
+} from './versions/registry.js';
+export { selectVersion, legacyProjectWarning } from './versions/selector.js';
+export type {
+  VersionRequest,
+  DetectedEnvironment,
+  VersionSelection,
+} from './versions/selector.js';
 export type { LadBlock, LadNetwork, LadElement, LadOperand, LadConst, LadInterface, LadInterfaceDecl, BoxFn } from './lad/schema.js';
 export { validateLad } from './lad/validate.js';
 export type { ValidatedLad, ValidatedNetwork, ValidatedElement, ValidatedBox, ResolvedOperand, BoxInput, BoxOutput, ValidateLadOptions } from './lad/validate.js';
