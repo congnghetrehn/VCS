@@ -1,6 +1,6 @@
 // Test DiagnosticCatalog (M0 §4.1).
 import { describe, expect, it } from 'vitest';
-import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
+import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, VER_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
 
 describe('PRJ_CATALOG', () => {
   it('chứa đủ mã M0 §4.5', () => {
@@ -175,6 +175,22 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
       expect(info?.severity).toBe('warning');
       expect(info?.title.length).toBeGreaterThan(0);
       expect(info?.hint?.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓNG)', () => {
+  it('chứa đủ 3 mã VER-* (E001/E002/W001)', () => {
+    expect(VER_CATALOG.codes()).toEqual(['VER-E001', 'VER-E002', 'VER-W001']);
+  });
+
+  it('mức độ: E001/E002 error, W001 warning; mỗi mã có title + hint', () => {
+    expect(VER_CATALOG.get('VER-E001')?.severity).toBe('error');
+    expect(VER_CATALOG.get('VER-E002')?.severity).toBe('error');
+    expect(VER_CATALOG.get('VER-W001')?.severity).toBe('warning');
+    for (const [code, info] of VER_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
     }
   });
 });

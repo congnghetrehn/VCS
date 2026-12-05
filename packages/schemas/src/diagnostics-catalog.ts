@@ -872,6 +872,29 @@ export const S7_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã version (docs/specs/version-framework-spec.md/§8, P5.1b).
+ * Mã chốt 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG, owner
+ * "Duyệt spec + chốt VER-* theo đề xuất"). VER-E001/E002 do VersionSelector
+ * phát (P5.1b); VER-W001 do importer phát khi gặp file mới hơn version đã
+ * biết (P5.7/P5.8) — đăng ký trước theo docs/AMENDMENTS.md/D6. */
+export const VER_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'VER-E001': {
+    severity: 'error',
+    title: 'Version yêu cầu không có adapter / không được hỗ trợ',
+    hint: 'Đặt tiaVersion thành một version có sẵn trong docs/compat-matrix.md (19 hoặc 21), hoặc thêm adapter cho version mới theo docs/specs/version-framework-spec.md/§9 (thêm hàng matrix + adapter + đo T-002/T-003).',
+  },
+  'VER-E002': {
+    severity: 'error',
+    title: 'Mismatch version giữa các thành phần',
+    hint: 'Đổi các thành phần về cùng một version theo docs/compat-matrix.md (vd TIA V21 đi với PLCSIM V8.0; exporter V21 đi với TIA V21); không tự sửa cấu hình cho khớp runtime.',
+  },
+  'VER-W001': {
+    severity: 'warning',
+    title: 'Version mới hơn version đã biết',
+    hint: 'Importer thử đọc version-tolerant; kết quả có thể thiếu phần tử mới của version đó. Cập nhật registry (docs/compat-matrix.yaml) + đo T-002/T-003 nhánh version mới khi có thể.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

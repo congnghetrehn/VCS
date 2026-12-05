@@ -148,6 +148,9 @@
 | `TS-W020` | warning | Requirement không tồn tại trong `requirements.yaml` | Khai báo requirement trong `tests/requirements.yaml` (hoặc `vcs req import`) hay bỏ `requirement` khỏi test. |
 | `TS-W030` | warning | Trace bị cắt do vượt giới hạn | Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối. |
 | `TS-W031` | warning | Isolation baseline hạ về reset (adapter không snapshot) | Adapter ngoài tất định nhưng không khôi phục được snapshot nên isolation baseline hạ về reset; test vẫn chạy nhưng trạng thái PLC ngoài không quay về baseline — dùng adapter có snapshot (capabilities.snapshot: true) nếu cần baseline. |
+| `VER-E001` | error | Version yêu cầu không có adapter / không được hỗ trợ | Đặt tiaVersion thành một version có sẵn trong docs/compat-matrix.md (19 hoặc 21), hoặc thêm adapter cho version mới theo docs/specs/version-framework-spec.md/§9 (thêm hàng matrix + adapter + đo T-002/T-003). |
+| `VER-E002` | error | Mismatch version giữa các thành phần | Đổi các thành phần về cùng một version theo docs/compat-matrix.md (vd TIA V21 đi với PLCSIM V8.0; exporter V21 đi với TIA V21); không tự sửa cấu hình cho khớp runtime. |
+| `VER-W001` | warning | Version mới hơn version đã biết | Importer thử đọc version-tolerant; kết quả có thể thiếu phần tử mới của version đó. Cập nhật registry (docs/compat-matrix.yaml) + đo T-002/T-003 nhánh version mới khi có thể. |
 | `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
 | `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'. |

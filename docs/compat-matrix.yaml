@@ -1,0 +1,93 @@
+# Compatibility matrix — registry version (docs/specs/version-framework-spec.md/§3).
+# Nguồn sự thật máy đọc được; docs/compat-matrix.md là bản con người đọc —
+# hai file phải khớp nhau (test đối chiếu ở
+# packages/vendor-siemens/src/versions/matrix.test.ts, VF-§10).
+# Mỗi hàng = một tổ hợp TIA Portal + PLCSIM Advanced + firmware + Openness +
+# SimaticML. `capabilities` là khả năng của TỔ HỢP version theo matrix,
+# không phải trạng thái implement của VCS (xem docs/STATE.md).
+# `measuredBy` ghi bằng chứng đo — registry không được nói dối (VF-3.3):
+# chỉ ghi primary/supported khi đã có bằng chứng đo; chưa đo thì planned.
+version: 1
+entries:
+  - id: siemens-tia-21.0-plcsim-8.0
+    vendor: siemens
+    tia: V21.0
+    tiaDetail: V21.0 (bản gốc, 21.0.0.0)
+    plcsim: "8.0"
+    plcsimDetail: V8.0 Update 1
+    firmware: V4.1
+    openness: V21
+    opennessDetail: V21 (16 assembly, token mới)
+    simaticml: Engineering V21
+    supportLevel: primary
+    capabilities: [export, import-symbols, import-logic, lockstep]
+    requires:
+      - TIA Portal V21.0 + .NET Framework 4.8 + nhóm "Siemens TIA Openness" (exporter)
+      - PLCSIM Advanced V8.0 Update 1 + nhóm "PlcSimUsers" (Bridge Agent)
+    knownLimitations: []
+    measuredBy: "Cài đặt đo 2026-12-04 (TIA V21.0 base + PLCSIM V8.0 Update 1 trên máy thật); conformance E01–E14 chưa chạy (P5.9)"
+  - id: siemens-tia-19-plcsim-6.0
+    vendor: siemens
+    tia: V19
+    tiaDetail: V19 Update 3
+    plcsim: "6.0"
+    plcsimDetail: V6.0 Update 1
+    firmware: V3.1
+    openness: V19
+    opennessDetail: V19 (Siemens.Engineering.dll monolithic)
+    simaticml: Engineering V19
+    supportLevel: supported
+    capabilities: [export, import-symbols, import-logic, lockstep]
+    requires:
+      - TIA Portal V19 Update 3 + .NET Framework 4.8 + nhóm "Siemens TIA Openness" (exporter)
+      - PLCSIM Advanced V6.0 Update 1 + nhóm "PlcSimUsers" (Bridge Agent)
+    knownLimitations: []
+    measuredBy: "T-002 V19 đo E1–E7 2026-12-01 (PLCSIM V6.0 Update 1 + TIA V19 Update 3); T-003 spike chưa chạy; conformance E01–E14 chưa chạy (P5.9)"
+  - id: siemens-tia-21.0-plcsim-6.0
+    vendor: siemens
+    tia: V21.0
+    tiaDetail: V21.0 (bản gốc, 21.0.0.0)
+    plcsim: "6.0"
+    plcsimDetail: V6.0
+    firmware: V4.1
+    openness: V21
+    opennessDetail: V21 (16 assembly, token mới)
+    simaticml: Engineering V21
+    supportLevel: unsupported
+    capabilities: []
+    requires: []
+    knownLimitations:
+      - PLCSIM V6.0 chỉ tới TIA V14–V19 / FW V1.8–V3.1, không mô phỏng được project V21
+    measuredBy: "Siemens: PLCSIM V6.0 không mô phỏng V21/FW V4.1 (nghiên cứu 2026-12-02)"
+  - id: siemens-tia-19-plcsim-8.0
+    vendor: siemens
+    tia: V19
+    tiaDetail: V19 Update 3
+    plcsim: "8.0"
+    plcsimDetail: V8.0
+    firmware: V3.1
+    openness: V19
+    opennessDetail: V19 (Siemens.Engineering.dll monolithic)
+    simaticml: Engineering V19
+    supportLevel: planned
+    capabilities: []
+    requires: []
+    knownLimitations:
+      - V8.0 hỗ trợ project TIA V14–V21, nhưng phải chạy lại T-002 trên V8.0 với project V19 (docs/open-questions.md/OQ-422 liên quan API)
+    measuredBy: "chưa đo — cần T-002 V21 E9 (project V19 trên V8.0)"
+  - id: siemens-tia-21.0-openness-19
+    vendor: siemens
+    tia: V21.0
+    tiaDetail: V21.0 (bản gốc, 21.0.0.0)
+    plcsim: "8.0"
+    plcsimDetail: V8.0
+    firmware: V4.1
+    openness: V19
+    opennessDetail: V19 (Siemens.Engineering.dll monolithic)
+    simaticml: Engineering V21
+    supportLevel: unsupported
+    capabilities: []
+    requires: []
+    knownLimitations:
+      - "binary Openness V19 không chạy trên TIA V21 (Siemens: bắt buộc rebuild)"
+    measuredBy: "Siemens: Openness V19 monolithic không chạy trên V21 (nghiên cứu 2026-12-02)"
