@@ -31,6 +31,13 @@
 - [8. Xử lý lỗi thường gặp](#8-xử-lý-lỗi-thường-gặp)
 - [9. Checklist cuối](#9-checklist-cuối)
 - [10. Ghi chú](#10-ghi-chú)
+- [11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21](#11-nhánh-v21-bắt-buộc--chạy-lại-t-003-trên-tia-v21)
+  - [11.1 Phần A' — Kiểm tra phiên bản V21](#111-phần-a--kiểm-tra-phiên-bản-v21)
+  - [11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#112-phần-b--tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
+  - [11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)](#113-phần-c--xuất-nguồn-scl-bằng-tia-ui-như-phần-c)
+  - [11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)](#114-phần-d--exporter-build-theo-dll-v21-song-song-bản-v19)
+  - [11.5 Phần E' — Đo và đối chiếu V19 vs V21](#115-phần-e--đo-và-đối-chiếu-v19-vs-v21)
+  - [11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)](#116-bảng-ghi-kết-quả-nhánh-v21-chép-bảng-này-đừng-sửa-bảng-v19)
 
 > **Đối tượng:** anh Tiến — đã có TIA Portal V19 Update 3 và PLCSIM
 > Advanced V6.0 Update 1 trên máy Windows (đo ở docs/OWNER-INBOX.md/T-002),
@@ -602,3 +609,108 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
   pháp C# 6/7 (pattern matching…); kiểm biên dịch với `LangVersion 5` +
   net48 + x64 trước khi gửi. File log console do PowerShell `>` tạo ra
   là **UTF-16LE** — đọc bằng `iconv -f UTF-16LE -t UTF-8`.
+
+
+## 11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21
+
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính 2026-12-03, dời pin 2026-12-05): VCS ưu tiên TIA V21.0 (bản gốc, 21.0.0.0)
+> + PLCSIM Advanced V8.0 Update 1, đồng thời hỗ trợ TIA V19. Phần 1–10
+> trên là nhánh V19 (TIA V19 Update 3). Mục này là nhánh V21 —
+> **bắt buộc** trước khi importer tuyên bố hỗ trợ SimaticML V21: cần bộ
+> ≥ 10 file SimaticML xuất từ V21 + XSD V21
+> (docs/specs/M5-plcsim-s7-simaticml-spec.md/§9.3, §13.2). Chạy lại
+> **toàn bộ** T-003 (Phần A–F) trên TIA V21, không tái dùng file V19 để
+> kết luận cho V21.
+
+### 11.1 Phần A' — Kiểm tra phiên bản V21
+
+Làm lại Phần A với bản V21:
+
+- **A1'.** TIA Portal **V21.0 (bản gốc)** (ghi đúng bản anh thấy; nếu máy cài
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không phải bản chính — đã đóng 2026-12-03).
+  Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng **V4.1**.
+- **A2'/A3'.** Nhóm `Siemens TIA Openness` và giấy phép TIA: kiểm tra
+  lại như Phần A (nhóm Windows độc lập phiên bản, nhưng kiểm lại cho
+  chắc sau khi cài đặt mới).
+- **A4'.** Tìm DLL Openness V21 — **KHÁC V19, đọc kỹ:**
+  - Thư mục: `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\`
+    (layout `PublicAPI` đổi ở V21 — thêm `net48`).
+  - **KHÔNG còn file `Siemens.Engineering.dll` monolithic.** Thay vào
+    đó là 16 assembly version `21.0.0.0`, token mới
+    `29bfe5fdf4ba5d3b`; exporter V21 cần ít nhất
+    **`Siemens.Engineering.Base.dll`** + **`Siemens.Engineering.Step7.dll`**.
+    Ghi lại: hai file này có không, File version bao nhiêu.
+  - Tìm file **`.xsd`** (schema SimaticML) trong thư mục cài TIA V21
+    (gõ `*.xsd` ở `C:\Program Files\Siemens\Automation\Portal V21\`).
+    **Vị trí `Schemas\` ở V21 chưa xác minh** — ghi đúng đường dẫn anh
+    tìm thấy, không thấy thì ghi "không thấy", đừng đoán.
+  - Registry key Openness V21:
+    `HKEY_LOCAL_MACHINE\SOFTWARE\Siemens\Automation\Openness\21.0\PublicAPI\21.0.0.0\net48\`
+    (chỉ ghi nhận có/không khi em hỏi thêm — không cần tự mở registry
+    nếu anh không quen).
+
+### 11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)
+
+- Tạo project **mới** trên TIA V21 (tên gợi ý `VCS_S3_Openness_V21`,
+  file `.ap21`), làm lại Phần B với **cùng nội dung** (UDT `UDT_Motor`,
+  `DB_Config`/`DB_Alarm` standard, `FB_Motor` SCL + DB instance
+  optimized, `FC_Calc` SCL, `OB1`/`FB_Valve` LAD, bảng tag
+  `Tags_Default`, CPU 1511-1 PN **FW V4.1**, bật simulation support,
+  compile).
+- **TUYỆT ĐỐI KHÔNG mở project V19 (`VCS_S3_Openness`, `.ap19`) bằng
+  TIA V21 để "tái dùng"**: TIA V21 sẽ migrate project lên V21 một chiều,
+  không quay lại được. Muốn đối chiếu V19/V21 thì tạo project V21 mới
+  với cùng nội dung, không phải cùng file.
+
+### 11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)
+
+Làm lại Phần C trên project V21 (xuất `FB_Motor.scl`, `FC_Calc.scl` bằng
+"Generate source from blocks"). Ghi lại nếu TIA V21 đổi tên menu/nút so
+với V19.
+
+### 11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)
+
+- Em viết exporter **bản V21 riêng** (song song bản V19, không sửa bản
+  V19): tham chiếu `Base.dll` + `Step7.dll` ở `PublicAPI\V21\net48`,
+  `Copy Local: False`. Anh chạy như D3, với project `.ap21`:
+  ```powershell
+  .\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
+  ```
+- Xuất đủ **10 file SimaticML V21** (cùng danh sách Phần D) + ghi
+  `manifest.json` (trường `tiaVersion` phải là V21).
+- **Ghi chú cho em (gửi kèm kết quả):** lần đầu chạy, TIA V21 có hỏi
+  cấp quyền Openness lại không (firewall key đổi thành `AllowList` từ
+  V21 — app chỉ cần phê duyệt một lần cho mọi version ≥ V21).
+
+### 11.5 Phần E' — Đo và đối chiếu V19 vs V21
+
+- Đếm file `.xml` trong `VCS_S3_Export_V21` — phải đủ **10**.
+- **Đối chiếu (em làm, anh chỉ cần gửi đủ file cả hai nhánh):** diff
+  XML V19 vs V21 của **cùng một project nội dung** — xem khác nhau ở
+  đâu trước: `Engineering version` / `DocumentInfo` (header),
+  `BlockTypeSupervisions` (`.../v3` ở V20 → `.../v4` ở V21), giá trị
+  `ProgrammingLanguage` mới `ST`, phần tử NVT (named value data types)
+  nếu có. Ghi kết quả diff vào `docs/facts/simaticml-v21.md` (mới).
+- **Kiểm tra import chéo (chỉ làm khi em hướng dẫn):** file V19 import
+  vào TIA V21 được không, file V21 import vào TIA V19 thì sao — ghi
+  đúng kết quả, không tự strip header version để "lừa" TIA import được
+  (docs/specs/version-framework-spec.md/§6.4).
+- 10 file SimaticML V21 + XSD V21 đưa vào kho fixture riêng (không
+  commit dữ liệu nhạy cảm — như Phần F).
+
+### 11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)
+
+| Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
+|---|---|
+| TIA Portal | V21.0 (bản gốc) (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
+| `Base.dll` + `Step7.dll` | có/không — File version __ |
+| Thư mục XSD V21 | đường dẫn __ / không thấy |
+| Firmware CPU 1511-1 PN | V__ |
+| Project V21 | `VCS_S3_Openness_V21.ap21` (mới, không phải migrate từ `.ap19`) |
+| Exporter V21 | PASS/FAIL — số file `.xml`: __ / 10 |
+| Lần đầu chạy có hỏi quyền Openness lại không | có/không |
+| Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
+| Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
+
+- Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-003", ghi rõ
+  "nhánh V21").
