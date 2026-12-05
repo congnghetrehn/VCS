@@ -3,8 +3,8 @@
 ## Mục lục
 
 - [1. Ba tầng quyết định](#1-ba-tầng-quyết-định)
-- [2. Tầng C — luôn dừng và hỏi](#2-tầng-c-luôn-dừng-và-hỏi)
-- [3. Không bao giờ chờ — chỉ ghi lại và đi tiếp](#3-không-bao-giờ-chờ-chỉ-ghi-lại-và-đi-tiếp)
+- [2. Tầng C — luôn dừng và hỏi](#2-tầng-c--luôn-dừng-và-hỏi)
+- [3. Không bao giờ chờ — chỉ ghi lại và đi tiếp](#3-không-bao-giờ-chờ--chỉ-ghi-lại-và-đi-tiếp)
 - [4. Vòng làm việc tự chủ (mỗi phiên)](#4-vòng-làm-việc-tự-chủ-mỗi-phiên)
 - [5. Quy tắc nhánh và PR](#5-quy-tắc-nhánh-và-pr)
 - [6. Giữ cho chủ sản phẩm ít việc nhất](#6-giữ-cho-chủ-sản-phẩm-ít-việc-nhất)

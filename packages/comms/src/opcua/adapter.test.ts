@@ -32,7 +32,7 @@ async function waitFor(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitFor timeout (adapter ${adapter.state})`);
     await sleep(5);
   }
@@ -49,7 +49,7 @@ async function waitForLoop(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     fake.scan(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitForLoop timeout (adapter ${adapter.state})`);
     await sleep(5);
@@ -388,7 +388,7 @@ describe('OpcuaAdapter — vòng kín với FakePlcOpcua', () => {
     const t0 = Date.now();
     while (h.adapter.state !== 'CONNECTING' && h.adapter.state !== 'DISCONNECTED') {
       T += 10;
-      h.adapter.step(T, 10);
+      await h.adapter.step(T, 10);
       if (Date.now() - t0 > 5000) throw new Error('adapter không start vòng nền');
       await sleep(5);
     }
@@ -441,7 +441,7 @@ describe('OpcuaAdapter — vòng kín với FakePlcOpcua', () => {
     const t0 = Date.now();
     while (Date.now() - t0 < 5000) {
       T += 10;
-      bad.adapter.step(T, 10);
+      await bad.adapter.step(T, 10);
       expect(bad.adapter.state).not.toBe('CONNECTED');
       await sleep(5);
     }
@@ -531,7 +531,7 @@ describe('opcuaAdapterExtension — factory qua createSimulation', () => {
     const t0 = Date.now();
     while (adapter.state !== 'CONNECTED') {
       T += 10;
-      adapter.step(T, 10);
+      await adapter.step(T, 10);
       if (Date.now() - t0 > 5000) throw new Error('adapter explicit không nối được');
       await sleep(5);
     }

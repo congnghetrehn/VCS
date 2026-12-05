@@ -9,7 +9,7 @@
 import type { Diagnostic } from '@vcs/schemas';
 import { diag, SCL_CATALOG, sortDiagnostics } from '@vcs/schemas';
 import type { IrBlock, IrDb, IrExpr, IrField, IrInterface, IrLValue, IrStmt, IrType, IrUdt, IrVar, PrimitiveType, SrcRef } from '@vcs/runtime-iec';
-import { isBitStringType, isFloatType, isIntegerType, layoutStruct, stdBlockInterface, getStdBlockDef } from '@vcs/runtime-iec';
+import { isBitStringType, isFloatType, isIntegerType, layoutStruct, layoutDb, layoutFbDb, stdBlockInterface, getStdBlockDef } from '@vcs/runtime-iec';
 import type { FieldDecl, FieldType, TagAddr, TagAddressMap } from '@vcs/runtime-iec';
 import type {
   CallExpr,
@@ -567,6 +567,9 @@ export function irTypeToFieldType(t: IrType): FieldType {
     kind: 'struct',
     ...(t.name !== undefined ? { name: t.name } : {}),
     fields: t.fields.map((f) => ({ name: f.name, type: irTypeToFieldType(f.type) })),
+    // Struct instance FB: giữ ranh giới section để layout tính lại đúng
+    // (M1 §3.5, P5.0 — OQ-400).
+    ...(t.sectionBreaks !== undefined ? { sectionBreaks: t.sectionBreaks } : {}),
   };
 }
 
@@ -606,17 +609,93 @@ export function layoutIrFields(decls: readonly LayoutFieldDecl[]): { fields: IrF
   return { fields, size: layout.size };
 }
 
+/**
+ * Tính layout cho một DB global (`DATA_BLOCK ... STRUCT`): như
+ * `layoutIrFields` nhưng tổng KHÔNG làm tròn chẵn (M1 §3.4 quy tắc 8,
+ * P5.0 — OQ-400). Struct/UDT vẫn dùng `layoutIrFields` (làm tròn chẵn).
+ */
+export function layoutIrDbFields(decls: readonly LayoutFieldDecl[]): { fields: IrField[]; size: number } {
+  const fieldDecls: FieldDecl[] = decls.map((d) => ({ name: d.name, type: irTypeToFieldType(d.type) }));
+  const layout = layoutDb(fieldDecls);
+  const fields = layout.fields.map((info, i) => {
+    const decl = decls[i];
+    if (decl === undefined) throw new Error('layoutIrDbFields: thiếu decl');
+    const f: IrField = {
+      name: decl.name,
+      type: decl.type,
+      byteOffset: info.byteOffset,
+      size: info.size,
+    };
+    if (info.bitOffset !== undefined) f.bitOffset = info.bitOffset;
+    if (decl.init !== undefined) f.init = decl.init;
+    if (decl.hidden === true) f.hidden = true;
+    return f;
+  });
+  return { fields, size: layout.size };
+}
+
+/**
+ * Tính layout instance DB của một FB từ 4 section (M1 §3.5, P5.0):
+ * mỗi section bắt đầu ở byte chẵn, Bool gói bit chỉ trong section, tổng
+ * không làm tròn chẵn. Trả IrField[] + size như `layoutIrFields`.
+ */
+export function layoutIrSections(
+  sections: readonly (readonly LayoutFieldDecl[])[],
+): { fields: IrField[]; size: number } {
+  const flat: LayoutFieldDecl[] = sections.flat();
+  const fieldSections = sections.map((section) =>
+    section.map((d) => ({ name: d.name, type: irTypeToFieldType(d.type) })),
+  );
+  const layout = layoutFbDb(fieldSections);
+  const fields = layout.fields.map((info, i) => {
+    const decl = flat[i];
+    if (decl === undefined) throw new Error('layoutIrSections: thiếu decl');
+    const f: IrField = {
+      name: decl.name,
+      type: decl.type,
+      byteOffset: info.byteOffset,
+      size: info.size,
+    };
+    if (info.bitOffset !== undefined) f.bitOffset = info.bitOffset;
+    if (decl.init !== undefined) f.init = decl.init;
+    if (decl.hidden === true) f.hidden = true;
+    return f;
+  });
+  return { fields, size: layout.size };
+}
+
 /** Struct type của interface một FB (input+output+inout+static, theo §3.5).
- * Được xuất cho LAD (OQ-190). */
+ * Được xuất cho LAD (OQ-190). Layout theo section (P5.0): mỗi section
+ * bắt đầu ở byte chẵn, kích thước đúng nội dung; `sectionBreaks` giữ
+ * ranh giới section để khi struct này lồng trong FB cha, layout tính lại
+ * vẫn đúng (OQ-400: sub 7 byte, `sub.io` @+4, `s` @+6.0). */
 export function fbInterfaceStruct(iface: IrInterface): IrType {
-  const decls: LayoutFieldDecl[] = [
-    ...iface.input,
-    ...iface.output,
-    ...iface.inout,
-    ...iface.static,
-  ].map((v) => ({ name: v.name, type: v.type, ...(v.init !== undefined ? { init: v.init } : {}) }));
-  const { fields } = layoutIrFields(decls);
-  return { kind: 'struct', fields };
+  const toDecl = (v: IrVar): LayoutFieldDecl => ({
+    name: v.name,
+    type: v.type,
+    ...(v.init !== undefined ? { init: v.init } : {}),
+  });
+  const sections: LayoutFieldDecl[][] = [
+    iface.input.map(toDecl),
+    iface.output.map(toDecl),
+    iface.inout.map(toDecl),
+    iface.static.map(toDecl),
+  ];
+  const { fields } = layoutIrSections(sections);
+  const breaks: string[] = [];
+  let seenFirst = false;
+  for (const section of sections) {
+    if (section.length === 0) continue;
+    const first = section[0];
+    if (first === undefined) continue;
+    if (seenFirst) breaks.push(first.name);
+    seenFirst = true;
+  }
+  return {
+    kind: 'struct',
+    fields,
+    ...(breaks.length > 0 ? { sectionBreaks: breaks } : {}),
+  };
 }
 
 /** BlockSymbols từ IrBlock đã biên dịch (ctx) — dùng tra cứu call chéo file.
@@ -1145,30 +1224,16 @@ class Typechecker {
     if (block.fbName !== undefined) {
       const stdDef = getStdBlockDef(block.fbName);
       if (stdDef !== undefined) {
-        // Instance DB của system block (OQ-163): layout trên toàn bộ field
-        // (public + hidden) qua layoutIrFields; `fields` chỉ public (lọc
+        // Instance DB của system block (OQ-163): layout LẤY THẲNG từ
+        // `stdDef` (thứ tự TIA, P5.0 — KHÔNG tính lại từ input+output+
+        // hidden vì thứ tự đó cho layout cũ); `fields` chỉ public (lọc
         // hidden như tiền lệ lọc IN_OUT ở OQ-125); `size` gồm hidden;
         // `fbName` giữ tên std (lower phân biệt bằng SYSTEM_FB_NAMES).
-        const decls: LayoutFieldDecl[] = [...stdDef.input, ...stdDef.output, ...stdDef.hidden].map(
-          (f): LayoutFieldDecl => ({
-            name: f.name,
-            type: f.type,
-            ...(f.hidden === true ? { hidden: true } : {}),
-          }),
-        );
-        let laid: { fields: IrField[]; size: number };
-        try {
-          laid = layoutIrFields(decls);
-        } catch (e) {
-          this.err(
-            'SCL-T005',
-            block.loc,
-            `không tính được layout DB '${block.name}': ${e instanceof Error ? e.message : 'lỗi layout'}`,
-          );
-          return undefined;
-        }
-        const fields = laid.fields.filter((f) => f.hidden !== true);
-        const db: IrDb = { id: block.name, name: block.name, fbName: stdDef.name, fields, size: laid.size };
+        // Sao chép field để IrDb không giữ chung object với def dùng chung.
+        const fields = stdDef.layout
+          .filter((f) => f.hidden !== true)
+          .map((f) => ({ ...f }));
+        const db: IrDb = { id: block.name, name: block.name, fbName: stdDef.name, fields, size: stdDef.size };
         this.dbs.set(key, db);
         return db;
       }
@@ -1179,23 +1244,24 @@ class Typechecker {
       }
       const iface = this.lookupInterface(block.fbName, false);
       if (iface === undefined) return undefined;
-      // Layout instance DB (§3.5, OQ-399/A23): VAR_INPUT + VAR_OUTPUT +
-      // VAR_IN_OUT (kích thước tự nhiên, hiện field) + VAR(static),
-      // theo thứ tự khai báo.
+      // Layout instance DB (§3.5, OQ-399/A23, P5.0/OQ-400): VAR_INPUT +
+      // VAR_OUTPUT + VAR_IN_OUT (kích thước tự nhiên, hiện field) +
+      // VAR(static), theo thứ tự khai báo; mỗi section bắt đầu ở byte
+      // chẵn, tổng không làm tròn chẵn.
       const toDecl = (v: IrVar): LayoutFieldDecl => ({
         name: v.name,
         type: v.type,
         ...(v.init !== undefined ? { init: v.init } : {}),
       });
-      const decls: LayoutFieldDecl[] = [
-        ...iface.input.map(toDecl),
-        ...iface.output.map(toDecl),
-        ...iface.inout.map(toDecl),
-        ...iface.static.map(toDecl),
+      const sections: LayoutFieldDecl[][] = [
+        iface.input.map(toDecl),
+        iface.output.map(toDecl),
+        iface.inout.map(toDecl),
+        iface.static.map(toDecl),
       ];
       let laid: { fields: IrField[]; size: number };
       try {
-        laid = layoutIrFields(decls);
+        laid = layoutIrSections(sections);
       } catch (e) {
         this.err(
           'SCL-T005',
@@ -1242,7 +1308,8 @@ class Typechecker {
     }
     let laid: { fields: IrField[]; size: number };
     try {
-      laid = layoutIrFields(decls);
+      // DB global: tổng không làm tròn chẵn (M1 §3.4 quy tắc 8, P5.0).
+      laid = layoutIrDbFields(decls);
     } catch (e) {
       this.err(
         'SCL-T005',

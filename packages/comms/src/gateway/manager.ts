@@ -21,6 +21,10 @@ import {
 import type { ControllerDiagnostics, SimulationBundle, TagBroker } from '@vcs/kernel';
 import { ExternalAdapterBase } from '../external/adapter.js';
 import { OpcuaAdapter } from '../opcua/adapter.js';
+import { PlcsimAdapter } from '../plcsim/adapter.js';
+import { S7Adapter } from '../s7/adapter.js';
+import { buildS7Mapping, s7EntryAddress, s7MappingToCsv, type S7Mapping } from '../s7/mapping.js';
+import { S7TcpServer, type S7ServerEvent, type S7ServerRuntimeConfig } from '../s7/server.js';
 import { buildModbusMapping, type ModbusMapping } from '../modbus/mapping.js';
 import { modbusMappingToCsv } from '../modbus/csv.js';
 import {
@@ -42,7 +46,7 @@ import { serverApplicationUri, type ListedCertificate, type PkiPaths } from '../
 import { toPosixPath } from '../posix-path.js';
 import type { RingLog, RingLogQuery } from './log.js';
 
-export type GatewayKind = 'opcua-server' | 'modbus-server';
+export type GatewayKind = 'opcua-server' | 'modbus-server' | 's7-server';
 export type GatewayState = GatewayStats['state'];
 
 export interface GatewayResult {
@@ -84,6 +88,18 @@ export type UnifiedMappingRow =
       access: 'read' | 'readwrite';
       area: string;
       controller: string;
+    }
+  | {
+      kind: 's7';
+      address: string;
+      area: string;
+      db: number;
+      byte: number;
+      bit: number;
+      tag: string;
+      type: string;
+      access: 'read' | 'read/write';
+      controller: string;
     };
 
 export interface GatewayListItem {
@@ -104,12 +120,20 @@ export interface GatewayListItem {
         applicationUri: string;
         controller: string;
       }
-    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string };
+    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string }
+    | {
+        kind: 's7-server';
+        host: string;
+        port: number;
+        controller: string;
+        rackSlot: readonly (readonly [number, number])[];
+        unmapped: 'store' | 'ignore' | 'error';
+      };
 }
 
 export interface AdapterListItem {
   id: string;
-  kind: 'modbus-adapter' | 'opcua-adapter';
+  kind: 'modbus-adapter' | 'opcua-adapter' | 'plcsim-adapter' | 's7-adapter';
   state: string;
   diagnostics: ControllerDiagnostics;
 }
@@ -136,10 +160,42 @@ export interface GatewayContext {
   writeFile?: (path: string, content: string) => Promise<void>;
 }
 
-/** File comms.yaml đầy đủ (Modbus + OPC UA, §5.1). */
+/**
+ * Cấu hình S7 server (M5 §7.6, P5.5 — server thật ISO-on-TCP, cổng mặc định 102).
+ * `controller: '*'` phục vụ mọi controller; `rackSlot` là TSAP chấp nhận
+ * (mặc định [[0, 1]] PG); `unmapped: 'store'` lưu byte chưa map vào image thô.
+ */
+export const s7ServerConfigSchema = z.object({
+  id: z.string().min(1),
+  /** Controller phục vụ ('*' = mọi controller, như Modbus autoMap include '*'). */
+  controller: z.string().min(1).default('*'),
+  /** startAll bỏ qua server disabled (như Modbus/OPC UA). */
+  enabled: z.boolean().default(true),
+  host: z.string().default('127.0.0.1'),
+  /** Cổng TCP; 0 = hệ điều hành cấp cổng (như Modbus/OPC UA). */
+  port: z.number().int().min(0).max(65535).default(102),
+  /** TSAP chấp nhận — cặp (rack, slot); ít nhất 1 mục. */
+  rackSlot: z
+    .array(z.tuple([z.number().int().min(0).max(7), z.number().int().min(0).max(31)]))
+    .min(1)
+    .default([[0, 1]]),
+  /** Byte chưa map khi ghi: store (lưu image thô) | ignore | error (0x0A). */
+  unmapped: z.enum(['store', 'ignore', 'error']).default('store'),
+  limits: z
+    .object({
+      maxConnections: z.number().int().min(1).max(64).default(8),
+      pduSize: z.number().int().min(240).max(960).default(480),
+    })
+    .default({ maxConnections: 8, pduSize: 480 }),
+});
+
+export type S7ServerConfig = z.output<typeof s7ServerConfigSchema>;
+
+/** File comms.yaml đầy đủ (Modbus + OPC UA + S7 khung, §5.1). */
 export const commsFileSchema = z.object({
   modbusServers: z.array(modbusServerConfigSchema).default([]),
   opcuaServers: z.array(opcuaServerConfigSchema).default([]),
+  s7Servers: z.array(s7ServerConfigSchema).default([]),
 });
 
 export type CommsFile = z.output<typeof commsFileSchema>;
@@ -190,7 +246,7 @@ export function parseCommsFile(text: string, source: string): ParseCommsFileResu
   const diagnostics: Diagnostic[] = [];
   const ids = new Set<string>();
   const endpoints = new Set<string>();
-  for (const s of [...parsed.data.modbusServers, ...parsed.data.opcuaServers]) {
+  for (const s of [...parsed.data.modbusServers, ...parsed.data.opcuaServers, ...parsed.data.s7Servers]) {
     if (ids.has(s.id)) {
       diagnostics.push(
         diag(
@@ -481,6 +537,129 @@ class OpcuaGateway implements ProtocolGateway {
   }
 }
 
+/** Vỏ ProtocolGateway quanh S7TcpServer + mapping (M5 §7.6, P5.5). */
+class S7Gateway implements ProtocolGateway {
+  readonly id: string;
+  readonly kind = 's7-server' as const;
+  readonly #server: S7TcpServer;
+  readonly #mapping: S7Mapping;
+  readonly #config: S7ServerConfig;
+  readonly #log: RingLog;
+  readonly #emitDiagnostic: (d: Diagnostic) => void;
+  readonly #onStatusChange: (() => void) | undefined;
+  #state: GatewayState = 'stopped';
+  #startedAtWallMs: number | undefined;
+  #lastError: string | undefined;
+
+  constructor(opts: {
+    server: S7TcpServer;
+    mapping: S7Mapping;
+    config: S7ServerConfig;
+    log: RingLog;
+    emitDiagnostic: (d: Diagnostic) => void;
+    onStatusChange?: () => void;
+  }) {
+    this.id = opts.config.id;
+    this.#server = opts.server;
+    this.#mapping = opts.mapping;
+    this.#config = opts.config;
+    this.#log = opts.log;
+    this.#emitDiagnostic = opts.emitDiagnostic;
+    this.#onStatusChange = opts.onStatusChange;
+  }
+
+  get config(): S7ServerConfig {
+    return this.#config;
+  }
+
+  async start(): Promise<GatewayResult> {
+    if (this.#state === 'running') return { ok: true };
+    this.#state = 'starting';
+    this.#onStatusChange?.();
+    try {
+      await this.#server.start();
+    } catch (err) {
+      const code = err instanceof Error && 'code' in err ? String((err as { code: unknown }).code) : 'COM-E002';
+      const message = err instanceof Error ? err.message : String(err);
+      this.#state = 'error';
+      this.#lastError = message;
+      const d = diag(
+        code === 'COM-E001' || code === 'COM-E002' ? code : 'COM-E002',
+        'error',
+        message,
+        undefined,
+        'Đổi port trong comms.yaml (s7Servers[].port) hoặc dừng tiến trình đang chiếm cổng.',
+      );
+      this.#emitDiagnostic(d);
+      this.#log.push({ gateway: this.id, level: 'error', kind: 'error', summary: message });
+      this.#onStatusChange?.();
+      return { ok: false, code: d.code, message };
+    }
+    this.#state = 'running';
+    this.#startedAtWallMs = Date.now();
+    this.#lastError = undefined;
+    this.#log.push({
+      gateway: this.id,
+      level: 'info',
+      kind: 'info',
+      summary: `S7 server '${this.id}' đang chạy (${this.endpoints()[0] ?? ''})`,
+    });
+    this.#onStatusChange?.();
+    return { ok: true };
+  }
+
+  async stop(): Promise<GatewayResult> {
+    if (this.#state === 'stopped') return { ok: true };
+    await this.#server.stop();
+    this.#state = 'stopped';
+    this.#startedAtWallMs = undefined;
+    this.#log.push({ gateway: this.id, level: 'info', kind: 'info', summary: `S7 server '${this.id}' đã dừng` });
+    this.#onStatusChange?.();
+    return { ok: true };
+  }
+
+  status(): GatewayStats {
+    const s = this.#server.getStats();
+    const reads = s.requestsByFn[0x04] ?? 0; // READ_VAR.
+    const writes = s.requestsByFn[0x05] ?? 0; // WRITE_VAR.
+    const out: GatewayStats = {
+      state: this.#state,
+      clients: s.connections,
+      reads,
+      writes,
+      errors: s.errors,
+    };
+    if (this.#startedAtWallMs !== undefined) out.startedAtWallMs = this.#startedAtWallMs;
+    if (this.#lastError !== undefined) out.lastError = this.#lastError;
+    return out;
+  }
+
+  endpoints(): string[] {
+    const port = this.#server.port !== 0 ? this.#server.port : this.#config.port;
+    return [`tcp://${this.#config.host}:${String(port)}`];
+  }
+
+  mappingRows(): UnifiedMappingRow[] {
+    return this.#mapping.entries.map((e) => ({
+      kind: 's7' as const,
+      address: s7EntryAddress(e),
+      area: e.area,
+      db: e.db,
+      byte: e.byte,
+      bit: e.bit,
+      tag: e.tag,
+      type: e.type,
+      access: e.writable ? ('read/write' as const) : ('read' as const),
+      controller: e.controller,
+    }));
+  }
+
+  /** Mapping hiện tại (cho export CSV). */
+  mappingForExport(): S7Mapping {
+    return this.#mapping;
+  }
+}
+
 /** Chỉnh một dòng map Modbus: upsert hoặc xóa khỏi `map:` của server. */
 export type ModbusMapEdit =
   | { tag: string; table: ModbusTable; address: number }
@@ -568,7 +747,7 @@ export function upsertOpcuaOverrideInYaml(text: string, edit: OpcuaOverrideEdit)
 export class GatewayManager {
   readonly #ctx: GatewayContext;
   readonly #gateways = new Map<string, ProtocolGateway>();
-  readonly #configs = new Map<string, ModbusServerConfig | OpcUaServerConfig>();
+  readonly #configs = new Map<string, ModbusServerConfig | OpcUaServerConfig | S7ServerConfig>();
   readonly #warnings = new Map<string, Diagnostic[]>();
   readonly #readFile: (path: string) => Promise<string>;
   readonly #writeFile: (path: string, content: string) => Promise<void>;
@@ -604,6 +783,18 @@ export class GatewayManager {
         continue;
       }
       m.#gateways.set(cfg.id, m.#buildOpcuaGateway(cfg));
+    }
+    // S7 server thật (M5 §7.6, P5.5): dựng mapping từ catalog + S7TcpServer;
+    // controller không tồn tại → ErrorGateway (như Modbus/OPC UA).
+    for (const cfg of file.s7Servers) {
+      m.#configs.set(cfg.id, cfg);
+      if (cfg.controller !== '*' && !controllerIds.has(cfg.controller)) {
+        const message = `S7 server '${cfg.id}': controller '${cfg.controller}' không tồn tại trong project`;
+        m.#addErrorGateway(cfg.id, 's7-server', 'COM-E001', message);
+        continue;
+      }
+      const gw = m.#buildS7Gateway(cfg);
+      m.#gateways.set(cfg.id, gw);
     }
     return m;
   }
@@ -647,6 +838,18 @@ export class GatewayManager {
             controller: cfg.controller,
           },
         });
+      } else if (gw.kind === 's7-server' && cfg !== undefined && 'rackSlot' in cfg) {
+        gateways.push({
+          ...base,
+          configSummary: {
+            kind: 's7-server',
+            host: cfg.host,
+            port: cfg.port,
+            controller: cfg.controller,
+            rackSlot: [...cfg.rackSlot.map(([r, s]) => [r, s] as const)],
+            unmapped: cfg.unmapped,
+          },
+        });
       }
     }
     const adapters: AdapterListItem[] = [];
@@ -654,7 +857,14 @@ export class GatewayManager {
       if (!(c instanceof ExternalAdapterBase)) continue;
       adapters.push({
         id: c.id,
-        kind: c instanceof OpcuaAdapter ? 'opcua-adapter' : 'modbus-adapter',
+        kind:
+          c instanceof PlcsimAdapter
+            ? 'plcsim-adapter'
+            : c instanceof OpcuaAdapter
+              ? 'opcua-adapter'
+              : c instanceof S7Adapter
+                ? 's7-adapter'
+                : 'modbus-adapter',
         state: c.getDiagnostics().state,
         diagnostics: c.getDiagnostics(),
       });
@@ -725,6 +935,10 @@ export class GatewayManager {
     if (gw.kind === 'modbus-server') {
       const modbus = gw as ModbusGateway;
       return { filename: `modbus-${id}.generated.csv`, csv: modbusMappingToCsv(modbus.mappingForExport()) };
+    }
+    if (gw.kind === 's7-server') {
+      const s7 = gw as S7Gateway;
+      return { filename: `s7-${id}.generated.csv`, csv: s7MappingToCsv(s7.mappingForExport()) };
     }
     const rows = gw.mappingRows().filter((r): r is Extract<UnifiedMappingRow, { kind: 'opcua' }> => r.kind === 'opcua');
     const csvRows: OpcuaCsvRow[] = rows.map((r) => ({
@@ -817,6 +1031,11 @@ export class GatewayManager {
   async updateMapping(id: string, edit: ModbusMapEdit | OpcuaOverrideEdit): Promise<UpdateMappingResult> {
     const gw = this.#gateways.get(id);
     if (gw === undefined) return { ok: false, code: 'COM-E001', message: `không có gateway id '${id}'` };
+    if (gw.kind === 's7-server') {
+      // Mapping S7 suy ra từ catalog (M5 §7.6) — không sửa tại chỗ như
+      // Modbus/OPC UA; muốn đổi địa chỉ thì sửa tags.yaml rồi restart.
+      return { ok: false, code: 'COM-E001', message: `S7 server '${id}': mapping suy ra từ catalog, không sửa tại chỗ` };
+    }
     if (gw.kind === 'modbus-server') {
       return this.#updateModbusMapping(id, edit as ModbusMapEdit);
     }
@@ -922,6 +1141,86 @@ export class GatewayManager {
     };
     const server = new ModbusTcpServer({ broker: this.#ctx.broker, mapping: built.mapping, config: cfg, onEvent });
     return new ModbusGateway({
+      server,
+      mapping: built.mapping,
+      config: cfg,
+      log,
+      emitDiagnostic: this.#handleGatewayDiagnostic(cfg.id),
+      ...(this.#ctx.onStatusChange !== undefined ? { onStatusChange: this.#ctx.onStatusChange } : {}),
+    });
+  }
+
+  #buildS7Gateway(cfg: S7ServerConfig): ProtocolGateway {
+    const built = buildS7Mapping(this.#ctx.broker.list(), cfg.id, cfg.controller);
+    if (!built.ok) {
+      const message = built.diagnostics.map((d) => d.message).join('; ');
+      this.#addErrorGateway(cfg.id, 's7-server', 'COM-E001', message);
+      return this.#gateways.get(cfg.id) as ProtocolGateway;
+    }
+    const runtime: S7ServerRuntimeConfig = {
+      id: cfg.id,
+      controller: cfg.controller,
+      host: cfg.host,
+      port: cfg.port,
+      rackSlot: cfg.rackSlot,
+      unmapped: cfg.unmapped,
+      limits: cfg.limits,
+    };
+    const log = this.#ctx.log;
+    const onEvent = (e: S7ServerEvent): void => {
+      switch (e.kind) {
+        case 'connect':
+          log.push({ gateway: cfg.id, level: 'info', kind: 'session', summary: `S7 client kết nối (${e.remote})` });
+          break;
+        case 'disconnect':
+          log.push({
+            gateway: cfg.id,
+            level: 'info',
+            kind: 'session',
+            summary: `S7 client ngắt (${e.remote}${e.reason !== undefined ? ` — ${e.reason}` : ''})`,
+          });
+          break;
+        case 'rejected-tsap':
+          log.push({
+            gateway: cfg.id,
+            level: 'warn',
+            kind: 'info',
+            summary: `S7 TSAP lạ rack ${String(e.rack)} slot ${String(e.slot)} (${e.remote}) — không trả lời`,
+          });
+          break;
+        case 'frame-error':
+          log.push({ gateway: cfg.id, level: 'error', kind: 'error', summary: `S7 khung lỗi (${e.remote}): ${e.reason}` });
+          break;
+        case 'connection-limit':
+          log.push({ gateway: cfg.id, level: 'warn', kind: 'info', summary: `S7 vượt giới hạn kết nối (${e.remote})` });
+          break;
+        case 'warning':
+          this.#handleGatewayDiagnostic(cfg.id)(e.diagnostic);
+          break;
+        case 'request':
+          log.push({
+            gateway: cfg.id,
+            level: 'debug',
+            kind: 'request',
+            summary: `S7 fn=0x${e.fn.toString(16)} pduRef=${String(e.pduRef)}`,
+          });
+          break;
+      }
+    };
+    const server = new S7TcpServer({ broker: this.#ctx.broker, mapping: built.mapping, config: runtime, onEvent });
+    // Tag String / sym: bị loại khỏi mapping — báo COM-W010 để UI thấy.
+    for (const name of [...built.mapping.skippedStrings, ...built.mapping.skippedSymbolic]) {
+      this.#handleGatewayDiagnostic(cfg.id)(
+        diag(
+          'COM-W010',
+          'warning',
+          `S7 server '${cfg.id}': tag '${name}' không phục vụ qua S7 (String/sym: chưa hỗ trợ)`,
+          undefined,
+          'Bỏ tag khỏi controller hoặc đổi địa chỉ/kiểu nếu cần phục vụ qua S7.',
+        ),
+      );
+    }
+    return new S7Gateway({
       server,
       mapping: built.mapping,
       config: cfg,

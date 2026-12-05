@@ -4,7 +4,7 @@
 // message từ {error:{code,message}} của server).
 import type { FetchFn } from './test.js';
 
-export type CommsGatewayKind = 'opcua-server' | 'modbus-server';
+export type CommsGatewayKind = 'opcua-server' | 'modbus-server' | 's7-server';
 export type CommsGatewayState = 'stopped' | 'starting' | 'running' | 'error';
 
 export interface CommsGatewayStatsWire {
@@ -34,7 +34,8 @@ export interface CommsGatewayWire {
         applicationUri: string;
         controller: string;
       }
-    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string };
+    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string }
+    | { kind: 's7-server'; host: string; port: number };
 }
 
 export interface CommsAdapterWire {

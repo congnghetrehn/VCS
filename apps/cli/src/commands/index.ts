@@ -12,6 +12,7 @@ import { reportBuildCommand } from './report.js';
 import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
+import { s7ProbeCommand } from './s7.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
@@ -323,6 +324,29 @@ export function createProgram(): Command {
     .action(async (dir: string | undefined, opts: { server?: string; json?: boolean }) => {
       process.exitCode = await commsLockCommand(dir, opts);
     });
+
+  const s7 = program.command('s7').description('Lệnh liên quan tới S7 classic (M5 §7.4)');
+  s7.command('probe')
+    .description(
+      'Chẩn đoán kết nối S7 (chỉ đọc): SZL + đọc thử DB/M/I (exit 0 ok, 2 lỗi kết nối/CPU, 3 sai tham số)',
+    )
+    .argument('<host>', 'địa chỉ CPU (vd 192.168.0.1)')
+    .option('--rack <n>', 'rack (mặc định 0)')
+    .option('--slot <n>', 'slot (mặc định 1)')
+    .option('--port <n>', 'cổng TCP (mặc định 102)')
+    .option('--timeout <ms>', 'timeout mỗi yêu cầu (mặc định 1000)')
+    .option('--db <n>', 'DB đọc thử (mặc định 1)')
+    .option('--offset <n>', 'offset trong DB (mặc định 0)')
+    .option('--len <n>', 'số byte đọc thử trong DB (mặc định 4, tối đa 240)')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        host: string,
+        opts: { rack?: string; slot?: string; port?: string; timeout?: string; db?: string; offset?: string; len?: string; json?: boolean },
+      ) => {
+        process.exitCode = await s7ProbeCommand(host, opts);
+      },
+    );
 
   return program;
 }

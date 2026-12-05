@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>VCS.Bridge.Tests</AssemblyName>
+    <RootNamespace>VCS.Bridge.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <!-- Runner 2.x mới nhất là 2.8.2 (không có runner 2.9.x); chạy được với xunit 2.9.2. -->
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VCS.Bridge.Core\VCS.Bridge.Core.csproj" />
+    <ProjectReference Include="..\VCS.Bridge.Fake\VCS.Bridge.Fake.csproj" />
+    <ProjectReference Include="..\VCS.Bridge.Agent\VCS.Bridge.Agent.csproj" />
+  </ItemGroup>
+
+</Project>

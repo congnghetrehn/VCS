@@ -483,7 +483,7 @@ describe('std blocks — lower callSys (P1.5, OQ-162)', () => {
     });
   });
 
-  it('"T1"(IN := ..., PT := ...) → callSys global + DB T1 size 18', () => {
+  it('"T1"(IN := ..., PT := ...) → callSys global + DB T1 size 16 (P5.0/OQ-400)', () => {
     const src = `DATA_BLOCK "T1" "TON"\nBEGIN\nEND_DATA_BLOCK\nORGANIZATION_BLOCK "Main"\nVAR_TEMP\n  x : Bool;\nEND_VAR\nBEGIN\n  "T1"(IN := #x, PT := T#1s);\nEND_ORGANIZATION_BLOCK`;
     const { program } = lowerOk(src);
     const ob = blockByName(program, 'Main');
@@ -502,6 +502,6 @@ describe('std blocks — lower callSys (P1.5, OQ-162)', () => {
     expect(program.dbs).toHaveLength(1);
     expect(program.dbs[0]?.name).toBe('T1');
     expect(program.dbs[0]?.fbName).toBe('TON');
-    expect(program.dbs[0]?.size).toBe(18);
+    expect(program.dbs[0]?.size).toBe(16);
   });
 });

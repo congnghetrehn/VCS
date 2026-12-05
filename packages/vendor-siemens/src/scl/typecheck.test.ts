@@ -400,17 +400,17 @@ describe('std blocks — typecheck (P1.5, OQ-162/163/171/175/181)', () => {
     expect(errors, JSON.stringify(result.diagnostics)).toEqual([]);
   });
 
-  it('DATA_BLOCK "T1" "TON" → IrDb theo bảng O: field public + size 18', () => {
+  it('DATA_BLOCK "T1" "TON" → IrDb theo bảng O: field public + size 16 (P5.0/OQ-400)', () => {
     const { result } = checkSrc(DB_T1_TON);
     const db = result.dbs.get('t1');
     expect(db).toBeDefined();
     expect(db?.fbName).toBe('TON');
-    expect(db?.size).toBe(18);
+    expect(db?.size).toBe(16);
     expect(db?.fields.map((f) => [f.name, f.byteOffset, f.bitOffset, f.size])).toEqual([
-      ['IN', 0, 0, 1],
-      ['PT', 2, undefined, 4],
-      ['Q', 6, 0, 1],
+      ['PT', 4, undefined, 4],
       ['ET', 8, undefined, 4],
+      ['IN', 12, 1, 1],
+      ['Q', 12, 2, 1],
     ]);
   });
 
@@ -418,12 +418,12 @@ describe('std blocks — typecheck (P1.5, OQ-162/163/171/175/181)', () => {
     const { result } = checkSrc(`DATA_BLOCK "C1" "CTU"\nBEGIN\nEND_DATA_BLOCK`);
     const db = result.dbs.get('c1');
     expect(db?.fbName).toBe('CTU');
-    expect(db?.size).toBe(10);
+    expect(db?.size).toBe(6);
     expect(db?.fields.map((f) => [f.name, f.type])).toEqual([
       ['CU', 'Bool'],
       ['R', 'Bool'],
-      ['PV', 'Int'],
       ['QU', 'Bool'],
+      ['PV', 'Int'],
       ['CV', 'Int'],
     ]);
   });

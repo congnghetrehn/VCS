@@ -8,178 +8,178 @@
 - [3. Việc đang dở (cho phiên sau)](#3-việc-đang-dở-cho-phiên-sau)
 - [4. Quyết định và giả định gần đây](#4-quyết-định-và-giả-định-gần-đây)
 - [5. Đang chờ chủ sản phẩm](#5-đang-chờ-chủ-sản-phẩm)
-- [6. Dữ liệu/môi trường cần có (🔑) và tình trạng](#6-dữ-liệumôi-trường-cần-có-và-tình-trạng)
+- [6. Dữ liệu/môi trường cần có (🔑) và tình trạng](#6-dữ-liệumôi-trường-cần-có--và-tình-trạng)
 - [7. Rủi ro đang theo dõi](#7-rủi-ro-đang-theo-dõi)
 - [8. Ký duyệt milestone](#8-ký-duyệt-milestone)
-- [9. Ghi chú (10 dòng — đọc & nội hóa, 2026-11-24)](#9-ghi-chú-10-dòng-đọc-nội-hóa-2026-11-24)
-- [10. Kế hoạch P0.3 — @vcs/kernel dữ liệu + @vcs/test-utils (plan-first, 2026-11-24)](#10-kế-hoạch-p03-vcskernel-dữ-liệu-vcstest-utils-plan-first-2026-11-24)
-- [11. Kế hoạch P0.4 — Orchestrator + builder + demo controller + CLI (plan-first, 2026-11-24)](#11-kế-hoạch-p04-orchestrator-builder-demo-controller-cli-plan-first-2026-11-24)
-- [12. Kế hoạch P0.5 — Server: REST/WS/SimulationService + `vcs serve` (plan-first, 2026-11-24)](#12-kế-hoạch-p05-server-restwssimulationservice-vcs-serve-plan-first-2026-11-24)
-- [13. Kế hoạch P0.6 — Web + Playwright e2e (plan-first, 2026-11-24)](#13-kế-hoạch-p06-web-playwright-e2e-plan-first-2026-11-24)
-- [14. Kế hoạch P0.7 — Tài liệu, ADR, hardening, kiểm Windows (plan-first, 2026-11-24)](#14-kế-hoạch-p07-tài-liệu-adr-hardening-kiểm-windows-plan-first-2026-11-24)
-- [Kết quả triển khai P0.7 (2026-11-24, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p07-2026-11-24-xong-local-chưa-mở-pr)
-- [15. Kế hoạch P0.8 — Vá trước giao diện M4/M5: applyInbox, validateTagValue, files.comms/hmi, protocol additive, asyncStep/requiresAsync, sym: (plan-first, 2026-11-24)](#15-kế-hoạch-p08-vá-trước-giao-diện-m4m5-applyinbox-validatetagvalue-filescommshmi-protocol-additive-asyncsteprequiresasync-sym-plan-first-2026-11-24)
-- [16. Kế hoạch P1.1 — runtime-iec: types/memory/layout + vendor-siemens: address (plan-first, 2026-11-25)](#16-kế-hoạch-p11-runtime-iec-typesmemorylayout-vendor-siemens-address-plan-first-2026-11-25)
-- [17. Kế hoạch P1.2 — Lexer + parser SCL (Chevrotain) (plan-first, 2026-11-25)](#17-kế-hoạch-p12-lexer-parser-scl-chevrotain-plan-first-2026-11-25)
-- [Kết quả triển khai P1.2 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p12-2026-11-25-xong-local-chưa-mở-pr)
-- [18. Kế hoạch P1.3 — Typecheck + lower AST→IR + `vcs ir dump` (plan-first, 2026-11-25)](#18-kế-hoạch-p13-typecheck-lower-astir-vcs-ir-dump-plan-first-2026-11-25)
-- [Kết quả triển khai P1.3 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p13-2026-11-25-xong-local-chưa-mở-pr)
+- [9. Ghi chú (10 dòng — đọc & nội hóa, 2026-11-24)](#9-ghi-chú-10-dòng--đọc--nội-hóa-2026-11-24)
+- [10. Kế hoạch P0.3 — @vcs/kernel dữ liệu + @vcs/test-utils (plan-first, 2026-11-24)](#10-kế-hoạch-p03--vcskernel-dữ-liệu--vcstest-utils-plan-first-2026-11-24)
+- [11. Kế hoạch P0.4 — Orchestrator + builder + demo controller + CLI (plan-first, 2026-11-24)](#11-kế-hoạch-p04--orchestrator--builder--demo-controller--cli-plan-first-2026-11-24)
+- [12. Kế hoạch P0.5 — Server: REST/WS/SimulationService + `vcs serve` (plan-first, 2026-11-24)](#12-kế-hoạch-p05--server-restwssimulationservice--vcs-serve-plan-first-2026-11-24)
+- [13. Kế hoạch P0.6 — Web + Playwright e2e (plan-first, 2026-11-24)](#13-kế-hoạch-p06--web--playwright-e2e-plan-first-2026-11-24)
+- [14. Kế hoạch P0.7 — Tài liệu, ADR, hardening, kiểm Windows (plan-first, 2026-11-24)](#14-kế-hoạch-p07--tài-liệu-adr-hardening-kiểm-windows-plan-first-2026-11-24)
+- [Kết quả triển khai P0.7 (2026-11-24, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p07-2026-11-24-xong-local--chưa-mở-pr)
+- [15. Kế hoạch P0.8 — Vá trước giao diện M4/M5: applyInbox, validateTagValue, files.comms/hmi, protocol additive, asyncStep/requiresAsync, sym: (plan-first, 2026-11-24)](#15-kế-hoạch-p08--vá-trước-giao-diện-m4m5-applyinbox-validatetagvalue-filescommshmi-protocol-additive-asyncsteprequiresasync-sym-plan-first-2026-11-24)
+- [16. Kế hoạch P1.1 — runtime-iec: types/memory/layout + vendor-siemens: address (plan-first, 2026-11-25)](#16-kế-hoạch-p11--runtime-iec-typesmemorylayout--vendor-siemens-address-plan-first-2026-11-25)
+- [17. Kế hoạch P1.2 — Lexer + parser SCL (Chevrotain) (plan-first, 2026-11-25)](#17-kế-hoạch-p12--lexer--parser-scl-chevrotain-plan-first-2026-11-25)
+- [Kết quả triển khai P1.2 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p12-2026-11-25-xong-local--chưa-mở-pr)
+- [18. Kế hoạch P1.3 — Typecheck + lower AST→IR + `vcs ir dump` (plan-first, 2026-11-25)](#18-kế-hoạch-p13--typecheck--lower-astir--vcs-ir-dump-plan-first-2026-11-25)
+- [Kết quả triển khai P1.3 (2026-11-25, xong local — CHƯA mở PR)](#kết-quả-triển-khai-p13-2026-11-25-xong-local--chưa-mở-pr)
   - [Lệch so với plan](#lệch-so-với-plan)
   - [Sửa bug phát hiện khi viết test (nguyên nhân gốc, không sửa kỳ vọng)](#sửa-bug-phát-hiện-khi-viết-test-nguyên-nhân-gốc-không-sửa-kỳ-vọng)
-  - [Chưa làm / rủi ro còn lại](#chưa-làm-rủi-ro-còn-lại)
-- [19. Kế hoạch P1.4 — Interpreter + scheduler + SoftPlc (plan-first, 2026-11-25)](#19-kế-hoạch-p14-interpreter-scheduler-softplc-plan-first-2026-11-25)
-- [20. Kế hoạch P1.5 — System blocks: R_TRIG/F_TRIG, SR/RS, TON/TOF/TP/TONR, CTU/CTD/CTUD (plan-first, 2026-11-25)](#20-kế-hoạch-p15-system-blocks-r_trigf_trig-srrs-tontoftptonr-ctuctdctud-plan-first-2026-11-25)
-- [21. P1.6 — LAD: schema + validate + lower → IR (plan, 2026-11-25)](#21-p16-lad-schema-validate-lower-ir-plan-2026-11-25)
-- [22. P1.7 — Golden runner + demo motor-interlock + UI Watch + bench (plan, 2026-11-25)](#22-p17-golden-runner-demo-motor-interlock-ui-watch-bench-plan-2026-11-25)
-- [23. P0.9 — PWA shell + ADR HTTPS cho LAN (plan, 2026-11-25)](#23-p09-pwa-shell-adr-https-cho-lan-plan-2026-11-25)
-- [24. P2.1 — Nền plant: schemas, rng, adapter, source, FaultManager, PlantEngine, EventLog (plan, 2026-11-26)](#24-p21-nền-plant-schemas-rng-adapter-source-faultmanager-plantengine-eventlog-plan-2026-11-26)
-- [25. P2.2 — model `motor_dol` (plan)](#25-p22-model-motor_dol-plan)
+  - [Chưa làm / rủi ro còn lại](#chưa-làm--rủi-ro-còn-lại)
+- [19. Kế hoạch P1.4 — Interpreter + scheduler + SoftPlc (plan-first, 2026-11-25)](#19-kế-hoạch-p14--interpreter--scheduler--softplc-plan-first-2026-11-25)
+- [20. Kế hoạch P1.5 — System blocks: R_TRIG/F_TRIG, SR/RS, TON/TOF/TP/TONR, CTU/CTD/CTUD (plan-first, 2026-11-25)](#20-kế-hoạch-p15--system-blocks-r_trigf_trig-srrs-tontoftptonr-ctuctdctud-plan-first-2026-11-25)
+- [21. P1.6 — LAD: schema + validate + lower → IR (plan, 2026-11-25)](#21-p16--lad-schema--validate--lower--ir-plan-2026-11-25)
+- [22. P1.7 — Golden runner + demo motor-interlock + UI Watch + bench (plan, 2026-11-25)](#22-p17--golden-runner--demo-motor-interlock--ui-watch--bench-plan-2026-11-25)
+- [23. P0.9 — PWA shell + ADR HTTPS cho LAN (plan, 2026-11-25)](#23-p09--pwa-shell--adr-https-cho-lan-plan-2026-11-25)
+- [24. P2.1 — Nền plant: schemas, rng, adapter, source, FaultManager, PlantEngine, EventLog (plan, 2026-11-26)](#24-p21--nền-plant-schemas-rng-adapter-source-faultmanager-plantengine-eventlog-plan-2026-11-26)
+- [25. P2.2 — model `motor_dol` (plan)](#25-p22--model-motor_dol-plan)
   - [Đọc](#đọc)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng)
   - [Phạm vi](#phạm-vi)
   - [Thiết kế](#thiết-kế)
-  - [Bảng tính tay (quy ước chung — OQ-254)](#bảng-tính-tay-quy-ước-chung-oq-254)
+  - [Bảng tính tay (quy ước chung — OQ-254)](#bảng-tính-tay-quy-ước-chung--oq-254)
   - [Test target](#test-target)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
   - [Rủi ro top-3](#rủi-ro-top-3)
   - [Kết quả triển khai](#kết-quả-triển-khai)
-- [26. P2.3 — các model còn lại (plan)](#26-p23-các-model-còn-lại-plan)
+- [26. P2.3 — các model còn lại (plan)](#26-p23--các-model-còn-lại-plan)
   - [Đọc](#đọc-1)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-1)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-1)
   - [Phạm vi](#phạm-vi-1)
   - [Thiết kế](#thiết-kế-1)
-  - [Bảng tính tay A–K (script tham chiếu độc lập `/tmp/p23-ref.mjs` — chỉ cài luật spec, không import code repo; giá trị dưới đây là output của script, implementer dùng làm kỳ vọng golden)](#bảng-tính-tay-ak-script-tham-chiếu-độc-lập-tmpp23-refmjs-chỉ-cài-luật-spec-không-import-code-repo-giá-trị-dưới-đây-là-output-của-script-implementer-dùng-làm-kỳ-vọng-golden)
+  - [Bảng tính tay A–K (script tham chiếu độc lập `/tmp/p23-ref.mjs` — chỉ cài luật spec, không import code repo; giá trị dưới đây là output của script, implementer dùng làm kỳ vọng golden)](#bảng-tính-tay-ak-script-tham-chiếu-độc-lập-tmpp23-refmjs--chỉ-cài-luật-spec-không-import-code-repo-giá-trị-dưới-đây-là-output-của-script-implementer-dùng-làm-kỳ-vọng-golden)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-1)
-  - [Test target + gate](#test-target-gate)
+  - [Test target + gate](#test-target--gate)
   - [Rủi ro top-3](#rủi-ro-top-3-1)
   - [Kết quả triển khai](#kết-quả-triển-khai-1)
   - [Lệch so với plan](#lệch-so-với-plan-1)
   - [File (mới/sửa)](#file-mớisửa)
-- [27. P2.4 — vòng kín + CLI `plant run` + làm lại vòng nóng (plan)](#27-p24-vòng-kín-cli-plant-run-làm-lại-vòng-nóng-plan)
+- [27. P2.4 — vòng kín + CLI `plant run` + làm lại vòng nóng (plan)](#27-p24--vòng-kín--cli-plant-run--làm-lại-vòng-nóng-plan)
   - [Đọc](#đọc-2)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-2)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-2)
   - [Phạm vi](#phạm-vi-2)
   - [Thiết kế](#thiết-kế-2)
-  - [Bảng tính tay A–D (kịch bản vòng kín — kỳ vọng cho demo + golden CLI)](#bảng-tính-tay-ad-kịch-bản-vòng-kín-kỳ-vọng-cho-demo-golden-cli)
+  - [Bảng tính tay A–D (kịch bản vòng kín — kỳ vọng cho demo + golden CLI)](#bảng-tính-tay-ad-kịch-bản-vòng-kín--kỳ-vọng-cho-demo--golden-cli)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-2)
-  - [Test target + gate](#test-target-gate-1)
+  - [Test target + gate](#test-target--gate-1)
   - [Rủi ro top-3](#rủi-ro-top-3-2)
   - [Kết quả triển khai](#kết-quả-triển-khai-2)
   - [Lệch so với plan](#lệch-so-với-plan-2)
   - [File (mới/sửa)](#file-mớisửa-1)
-- [28. P2.4 (tiếp) — D-008: làm A+B, hạ ngưỡng theo số đạt được (plan, 2026-11-26)](#28-p24-tiếp-d-008-làm-ab-hạ-ngưỡng-theo-số-đạt-được-plan-2026-11-26)
+- [28. P2.4 (tiếp) — D-008: làm A+B, hạ ngưỡng theo số đạt được (plan, 2026-11-26)](#28-p24-tiếp--d-008-làm-ab-hạ-ngưỡng-theo-số-đạt-được-plan-2026-11-26)
   - [Đọc](#đọc-3)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-3)
-  - [Bảng tính tay (thời gian/bước; 1 bước = 500 thiết bị)](#bảng-tính-tay-thời-gianbước-1-bước-500-thiết-bị)
-  - [Thiết kế A — kênh số cho StepCtx (commit 6)](#thiết-kế-a-kênh-số-cho-stepctx-commit-6)
-  - [Đo sau A (commit 7) — điểm quyết định, không phải tier C](#đo-sau-a-commit-7-điểm-quyết-định-không-phải-tier-c)
-  - [Thiết kế B — bench từ JS biên dịch (commit 8)](#thiết-kế-b-bench-từ-js-biên-dịch-commit-8)
-  - [Đo sau B (commit 9) — tính ngưỡng mới](#đo-sau-b-commit-9-tính-ngưỡng-mới)
-  - [Hạ ngưỡng (commit 10) — chỉ sau khi đo, commit riêng](#hạ-ngưỡng-commit-10-chỉ-sau-khi-đo-commit-riêng)
-  - [Commit 11–12 (= commit 7–8 cũ của §27, đổi số để nối tiếp — tham chiếu, không plan lại)](#commit-1112-commit-78-cũ-của-27-đổi-số-để-nối-tiếp-tham-chiếu-không-plan-lại)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-3)
+  - [Bảng tính tay (thời gian/bước; 1 bước = 500 thiết bị)](#bảng-tính-tay-thời-gianbước-1-bước--500-thiết-bị)
+  - [Thiết kế A — kênh số cho StepCtx (commit 6)](#thiết-kế-a--kênh-số-cho-stepctx-commit-6)
+  - [Đo sau A (commit 7) — điểm quyết định, không phải tier C](#đo-sau-a-commit-7--điểm-quyết-định-không-phải-tier-c)
+  - [Thiết kế B — bench từ JS biên dịch (commit 8)](#thiết-kế-b--bench-từ-js-biên-dịch-commit-8)
+  - [Đo sau B (commit 9) — tính ngưỡng mới](#đo-sau-b-commit-9--tính-ngưỡng-mới)
+  - [Hạ ngưỡng (commit 10) — chỉ sau khi đo, commit riêng](#hạ-ngưỡng-commit-10--chỉ-sau-khi-đo-commit-riêng)
+  - [Commit 11–12 (= commit 7–8 cũ của §27, đổi số để nối tiếp — tham chiếu, không plan lại)](#commit-1112--commit-78-cũ-của-27-đổi-số-để-nối-tiếp--tham-chiếu-không-plan-lại)
   - [Điểm quyết định tier C (tóm tắt)](#điểm-quyết-định-tier-c-tóm-tắt)
-  - [Gate + PR](#gate-pr)
+  - [Gate + PR](#gate--pr)
   - [File (mới/sửa)](#file-mớisửa-2)
-  - [OQ mới (OQ-320…326) + tier C còn mở](#oq-mới-oq-320326-tier-c-còn-mở)
-  - [Kết quả commit 10 — hạ ngưỡng plant §12 xuống 1500 (2026-11-26)](#kết-quả-commit-10-hạ-ngưỡng-plant-12-xuống-1500-2026-11-26)
-  - [Kết quả commit 11 — server tối thiểu + PlantFaultPanel + e2e parity (2026-11-26)](#kết-quả-commit-11-server-tối-thiểu-plantfaultpanel-e2e-parity-2026-11-26)
-  - [Kết quả commit 12 — docs §23 hoàn thiện (2026-11-26)](#kết-quả-commit-12-docs-23-hoàn-thiện-2026-11-26)
-  - [Kết quả commit 13 — ci.yml: rebase lên gói A của develop (2026-11-26, parent fix trước PR)](#kết-quả-commit-13-ciyml-rebase-lên-gói-a-của-develop-2026-11-26-parent-fix-trước-pr)
-- [29. P2.5 — đọc CSV/XLSX + mapping + transform (plan, 2026-11-26)](#29-p25-đọc-csvxlsx-mapping-transform-plan-2026-11-26)
+  - [OQ mới (OQ-320…326) + tier C còn mở](#oq-mới-oq-320326--tier-c-còn-mở)
+  - [Kết quả commit 10 — hạ ngưỡng plant §12 xuống 1500 (2026-11-26)](#kết-quả-commit-10--hạ-ngưỡng-plant-12-xuống-1500-2026-11-26)
+  - [Kết quả commit 11 — server tối thiểu + PlantFaultPanel + e2e parity (2026-11-26)](#kết-quả-commit-11--server-tối-thiểu--plantfaultpanel--e2e-parity-2026-11-26)
+  - [Kết quả commit 12 — docs §23 hoàn thiện (2026-11-26)](#kết-quả-commit-12--docs-23-hoàn-thiện-2026-11-26)
+  - [Kết quả commit 13 — ci.yml: rebase lên gói A của develop (2026-11-26, parent fix trước PR)](#kết-quả-commit-13--ciyml-rebase-lên-gói-a-của-develop-2026-11-26-parent-fix-trước-pr)
+- [29. P2.5 — đọc CSV/XLSX + mapping + transform (plan, 2026-11-26)](#29-p25--đọc-csvxlsx--mapping--transform-plan-2026-11-26)
   - [Đọc](#đọc-4)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-4)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-4)
   - [Phạm vi](#phạm-vi-3)
   - [Thiết kế](#thiết-kế-3)
-  - [Bảng tính tay (sniff / header / transform — kiểm bằng test, không sao chép từ implementation)](#bảng-tính-tay-sniff-header-transform-kiểm-bằng-test-không-sao-chép-từ-implementation)
+  - [Bảng tính tay (sniff / header / transform — kiểm bằng test, không sao chép từ implementation)](#bảng-tính-tay-sniff--header--transform--kiểm-bằng-test-không-sao-chép-từ-implementation)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-3)
-  - [Test target + gate](#test-target-gate-2)
+  - [Test target + gate](#test-target--gate-2)
   - [Rủi ro top-3](#rủi-ro-top-3-3)
   - [Kết quả triển khai](#kết-quả-triển-khai-3)
-  - [Commit plan (nhỏ, theo thứ tự — implementer làm tiếp)](#commit-plan-nhỏ-theo-thứ-tự-implementer-làm-tiếp)
-  - [File (mới/sửa) — dự kiến](#file-mớisửa-dự-kiến)
-  - [OQ mới (OQ-327…340) + tier C còn mở](#oq-mới-oq-327340-tier-c-còn-mở)
-- [§30 — P2.6 — Chuẩn hóa địa chỉ / validate / diff & commit (PLAN)](#30-p26-chuẩn-hóa-địa-chỉ-validate-diff-commit-plan)
+  - [Commit plan (nhỏ, theo thứ tự — implementer làm tiếp)](#commit-plan-nhỏ-theo-thứ-tự--implementer-làm-tiếp)
+  - [File (mới/sửa) — dự kiến](#file-mớisửa--dự-kiến)
+  - [OQ mới (OQ-327…340) + tier C còn mở](#oq-mới-oq-327340--tier-c-còn-mở)
+- [§30 — P2.6 — Chuẩn hóa địa chỉ / validate / diff & commit (PLAN)](#30--p26--chuẩn-hóa-địa-chỉ--validate--diff--commit-plan)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-5)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-5)
   - [Phạm vi](#phạm-vi-4)
   - [Thiết kế](#thiết-kế-4)
   - [Bảng tính tay](#bảng-tính-tay)
   - [Mơ hồ (tier A/B/C)](#mơ-hồ-tier-abc)
-  - [Test target + gate](#test-target-gate-3)
+  - [Test target + gate](#test-target--gate-3)
   - [Rủi ro (top 3)](#rủi-ro-top-3-4)
-  - [Kết quả triển khai (điền sau khi implement — commit 7)](#kết-quả-triển-khai-điền-sau-khi-implement-commit-7)
+  - [Kết quả triển khai (điền sau khi implement — commit 7)](#kết-quả-triển-khai-điền-sau-khi-implement--commit-7)
   - [Commit plan (7 commit, mỗi commit gate xanh)](#commit-plan-7-commit-mỗi-commit-gate-xanh)
   - [File mới/sửa](#file-mớisửa-3)
-  - [OQ mới (OQ-341…360) + tier C còn mở](#oq-mới-oq-341360-tier-c-còn-mở)
-- [§31 — P2.7 — Auto-suggest thiết bị (§9) + CLI `vcs suggest` (PLAN)](#31-p27-auto-suggest-thiết-bị-9-cli-vcs-suggest-plan)
+  - [OQ mới (OQ-341…360) + tier C còn mở](#oq-mới-oq-341360--tier-c-còn-mở)
+- [§31 — P2.7 — Auto-suggest thiết bị (§9) + CLI `vcs suggest` (PLAN)](#31--p27--auto-suggest-thiết-bị-9--cli-vcs-suggest-plan)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-1)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-6)
-  - [X-003 — trạng thái và ranh giới chặn (đọc trước khi implement)](#x-003-trạng-thái-và-ranh-giới-chặn-đọc-trước-khi-implement)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-6)
+  - [X-003 — trạng thái và ranh giới chặn (đọc trước khi implement)](#x-003--trạng-thái-và-ranh-giới-chặn-đọc-trước-khi-implement)
   - [Phạm vi](#phạm-vi-5)
   - [Thiết kế](#thiết-kế-5)
   - [Bảng tính tay](#bảng-tính-tay-1)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-4)
-  - [Test target + gate](#test-target-gate-4)
+  - [Test target + gate](#test-target--gate-4)
   - [Rủi ro top-3](#rủi-ro-top-3-5)
   - [Commit plan (7 commit, mỗi commit gate xanh)](#commit-plan-7-commit-mỗi-commit-gate-xanh-1)
   - [File mới/sửa](#file-mớisửa-4)
-  - [OQ mới (OQ-361…380) + tier C còn mở](#oq-mới-oq-361380-tier-c-còn-mở)
-  - [Kết quả triển khai (điền sau khi implement — commit 6)](#kết-quả-triển-khai-điền-sau-khi-implement-commit-6)
-- [§32 — P2.8 — UI: import wizard, Tag Manager, Plant Designer, Simulation inspector (PLAN)](#32-p28-ui-import-wizard-tag-manager-plant-designer-simulation-inspector-plan)
+  - [OQ mới (OQ-361…380) + tier C còn mở](#oq-mới-oq-361380--tier-c-còn-mở)
+  - [Kết quả triển khai (điền sau khi implement — commit 6)](#kết-quả-triển-khai-điền-sau-khi-implement--commit-6)
+- [§32 — P2.8 — UI: import wizard, Tag Manager, Plant Designer, Simulation inspector (PLAN)](#32--p28--ui-import-wizard-tag-manager-plant-designer-simulation-inspector-plan)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-2)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-7)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-7)
   - [Phạm vi](#phạm-vi-6)
   - [Thiết kế](#thiết-kế-6)
   - [Bảng tính tay](#bảng-tính-tay-2)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-5)
-  - [Test target + gate](#test-target-gate-5)
+  - [Test target + gate](#test-target--gate-5)
   - [Rủi ro top-3](#rủi-ro-top-3-6)
   - [Commit plan (9 commit, mỗi commit gate xanh)](#commit-plan-9-commit-mỗi-commit-gate-xanh)
   - [File mới/sửa](#file-mớisửa-5)
-  - [OQ mới (OQ-382…398) + tier C còn mở](#oq-mới-oq-382398-tier-c-còn-mở)
+  - [OQ mới (OQ-382…398) + tier C còn mở](#oq-mới-oq-382398--tier-c-còn-mở)
   - [Kết quả implement](#kết-quả-implement)
-- [§33 — D-009 — resolveDb: IN_OUT top-level theo kích thước tự nhiên (PLAN)](#33-d-009-resolvedb-in_out-top-level-theo-kích-thước-tự-nhiên-plan)
+- [§33 — D-009 — resolveDb: IN_OUT top-level theo kích thước tự nhiên (PLAN)](#33--d-009--resolvedb-in_out-top-level-theo-kích-thước-tự-nhiên-plan)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-3)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-8)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-8)
   - [Phạm vi](#phạm-vi-7)
   - [Thiết kế](#thiết-kế-7)
   - [Bảng tính tay](#bảng-tính-tay-3)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-6)
-  - [Test target + gate](#test-target-gate-6)
+  - [Test target + gate](#test-target--gate-6)
   - [Rủi ro top-3](#rủi-ro-top-3-7)
   - [Commit plan (5 commit, mỗi commit gate xanh)](#commit-plan-5-commit-mỗi-commit-gate-xanh)
   - [File mới/sửa](#file-mớisửa-6)
-  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở)
+  - [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở)
   - [Kết quả implement](#kết-quả-implement-1)
-- [§34 — G2 — Gói nghiệm thu M2 (§14 #8 follow-up + docs/acceptance/M2.md) (PLAN)](#34-g2-gói-nghiệm-thu-m2-14-8-follow-up-docsacceptancem2md-plan)
+- [§34 — G2 — Gói nghiệm thu M2 (§14 #8 follow-up + docs/acceptance/M2.md) (PLAN)](#34--g2--gói-nghiệm-thu-m2-14-8-follow-up--docsacceptancem2md-plan)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-4)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-9)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-9)
   - [Phạm vi](#phạm-vi-8)
   - [Thiết kế](#thiết-kế-8)
   - [Bảng tính tay](#bảng-tính-tay-4)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-7)
-  - [Test target + gate](#test-target-gate-7)
+  - [Test target + gate](#test-target--gate-7)
   - [Rủi ro top-3](#rủi-ro-top-3-8)
   - [Commit plan (6 commit, mỗi commit gate xanh)](#commit-plan-6-commit-mỗi-commit-gate-xanh)
   - [File mới/sửa](#file-mớisửa-7)
-  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-1)
-  - [Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)](#kết-quả-đo-implementer-điền-ở-commit-2-số-thật-từ-cli-không-ghi-trước)
+  - [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở-1)
+  - [Kết quả đo (implementer điền ở commit 2 — số thật từ CLI, không ghi trước)](#kết-quả-đo-implementer-điền-ở-commit-2--số-thật-từ-cli-không-ghi-trước)
   - [Kết quả implement](#kết-quả-implement-2)
-- [§35 — Nút tải template IO list trong ImportWizard + thư mục `templates/` (PLAN, 2026-11-30)](#35-nút-tải-template-io-list-trong-importwizard-thư-mục-templates-plan-2026-11-30)
-- [§36 — M3 — Test Automation, C&E, báo cáo FAT (PLAN, 2026-11-30)](#36-m3-test-automation-ce-báo-cáo-fat-plan-2026-11-30)
+- [§35 — Nút tải template IO list trong ImportWizard + thư mục `templates/` (PLAN, 2026-11-30)](#35--nút-tải-template-io-list-trong-importwizard--thư-mục-templates-plan-2026-11-30)
+- [§36 — M3 — Test Automation, C&E, báo cáo FAT (PLAN, 2026-11-30)](#36--m3--test-automation-ce-báo-cáo-fat-plan-2026-11-30)
   - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán-5)
-  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết-8-dòng-10)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng-10)
   - [Phạm vi](#phạm-vi-9)
   - [Thiết kế](#thiết-kế-9)
   - [Bảng tính tay](#bảng-tính-tay-5)
   - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại-8)
-  - [Test target + gate](#test-target-gate-8)
+  - [Test target + gate](#test-target--gate-8)
   - [Rủi ro top-3](#rủi-ro-top-3-9)
   - [Commit plan](#commit-plan)
   - [File mới/sửa](#file-mớisửa-8)
-  - [OQ mới + tier C còn mở](#oq-mới-tier-c-còn-mở-2)
+  - [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở-2)
   - [Kết quả implement](#kết-quả-implement-3)
-- [§37 — M4 — Comms (OPC UA/Modbus) + HMI (PLAN, 2026-12-01)](#37-m4-comms-opc-uamodbus-hmi-plan-2026-12-01)
+- [§37 — M4 — Comms (OPC UA/Modbus) + HMI (PLAN, 2026-12-01)](#37--m4--comms-opc-uamodbus--hmi-plan-2026-12-01)
   - [Tóm tắt (11 dòng từ plan)](#tóm-tắt-11-dòng-từ-plan)
   - [Quyết định owner về X-005 (2026-12-01 23:49, Q1 đính chính 23:52)](#quyết-định-owner-về-x-005-2026-12-01-2349-q1-đính-chính-2352)
   - [Kết quả implement P4.1](#kết-quả-implement-p41)
@@ -191,6 +191,7 @@
   - [Kết quả implement P4.7](#kết-quả-implement-p47)
   - [Kết quả implement P4.8](#kết-quả-implement-p48)
   - [Kết quả implement G4](#kết-quả-implement-g4)
+- [§38 — M5 — PLCSIM + S7 + SimaticML (PLAN, 2026-12-03)](#38--m5--plcsim--s7--simaticml-plan-2026-12-03)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -258,16 +259,16 @@
 | docs/STATE.md/P4.8   | ☑ đã merge PR #80 (merge `d4ed58a`; nhánh `m4/p4.8-hmi-runtime-designer`, 12 commit + 1 commit fix Windows-only `73064c6`; gate implementer 10/12 trên bản sao sạch (test 4123/4125, 2 flake OQ-055; e2e 37 passed/1 skipped; bench closedloop FAIL cả trên develop — nhiễu tải, không hạ ngưỡng); parent gate 10/11 (test 4125/4125); test mới 92, tổng 4125; chi tiết docs/STATE.md/§37) |                                                   |                                                                                                                                                                           |                                                                   |
 | docs/STATE.md/P4.9   | ☑ đã merge PR #81 (merge `22647d4`; nhánh `m4/p4.9-scada-integration-docs`, 3 commit; parent gate 8/10 trên bản sao sạch (test 4124/4125, 1 flake timeout `manager.test.ts:605` đã xác minh 24/24; integration 22/22; bench closedloop 962 FAIL, develop sạch cùng cửa sổ cũng 965 FAIL — nhiễu tải, không hồi quy, không hạ ngưỡng); PR run 46877067008 chỉ đỏ đúng flake adapter batch-write 2 lần, dispatch 46878479317 xanh 7/7, merge với ngoại lệ flake theo tiền lệ PR #79; test mới 8 integration, tổng 4125 unit + 22 integration; chi tiết docs/STATE.md/§37) |                                                   |                                                                                                                                                                           |                                                                   |
 | G4     | ☑ implement xong, chờ PR + ký (nhánh `m4/g4-acceptance`; gate bản sao sạch 10/10 (test 4125/4125, integration 22/22, bench tất cả PASS incl. closedloop 1286); docs/acceptance/M4.md 11/13 ĐẠT, #2/#9 CHƯA ĐẠT; chi tiết docs/STATE.md/§37)                                                                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M4                                                 |
-| docs/STATE.md/P5.1   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first; VersionSelector (docs/specs/version-framework-spec.md/§4) cài ở đây                                                      |
-| docs/STATE.md/P5.2   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P5.3   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | Build theo version v6/v7/v8; launcher chọn theo runtime (docs/specs/version-framework-spec.md/§5) |
-| docs/STATE.md/P5.4   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | V21 bắt buộc (TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1), V19 hỗ trợ; cần docs/OWNER-INBOX.md/X-006 |
-| docs/STATE.md/P5.5   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
-| docs/STATE.md/P5.6   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | V21 bắt buộc (TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1), V19 hỗ trợ; cần docs/OWNER-INBOX.md/X-006 |
-| docs/STATE.md/P5.7   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | SimaticML V21 bắt buộc + V19 hồi quy; cần docs/OWNER-INBOX.md/X-007 |
-| docs/STATE.md/P5.8   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first; importer version-tolerant V19/V21 (docs/specs/version-framework-spec.md/§6); cần docs/OWNER-INBOX.md/X-007 |
-| docs/STATE.md/P5.9   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | Ma trận E01–E14 × 2 version (V19/V21); cần docs/OWNER-INBOX.md/X-008 |
-| G5     | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M5                                                 |
+| docs/STATE.md/P5.0   | ☑ xong — đã merge (PR #87, merge ac473fa; gate 6/6: lint 0 lỗi/91 warnings baseline, typecheck, depcheck, test 4146/4146 (205 file), review:cheats SẠCH, docs:diagnostics --check khớp; test mới 18 ròng, tổng 4146; OQ-400 đóng, OQ-425 mở; chi tiết docs/STATE.md/§38)                                                                                                                                                         |                                                   |                                                                                                                                                                           | phase riêng OQ-400, xong trước P5.7; sửa layout DB theo OQ-400 (M1 §3.4/§3.5 + layout.ts/defs.ts + golden, 5 quy tắc probe FB_Probe); xem docs/STATE.md/§38 |
+| docs/STATE.md/P5.1   | ✅ ĐÃ XONG — merged PR #89 (merge 26fe4dd, 2026-12-03 14:23; CI PR + dispatch 7/7 + merge-head xanh). Nhánh m5/p5.1a-patches, 14 commit; gate 4231/4232 (1 flake OQ-055 standalone 28/28); test mới 86 ròng, tổng 4232; OQ-426/427/428 mở; chi tiết docs/STATE.md/§38                                                                                                                                                         |                                                   |                                                                                                                                                                           | P5.1b mở sau khi framework merge (docs/open-questions.md/OQ-424 đã đóng 2026-12-05)                                                      |
+| docs/STATE.md/P5.2   | ✅ ĐÃ XONG — merged PR #91 (merge b626a19, 2026-12-03 17:02; PR CI 47079286489 + dispatch 47080058154 7/7 + merge-head CI 47081991121 xanh sau 1 rerun Windows EBUSY flake; test 4334/4334; integration 37/37; e2e 37+1; OQ-429/430/431 mở; chi tiết docs/STATE.md/§38)                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
+| docs/STATE.md/P5.3   | ✅ ĐÃ XONG — merged PR #92 (merge 841d2f1, 2026-12-03 18:49; PR CI 47097050220 + dispatch 47098020789 8/8 + merge-head CI 47099652774 xanh; dotnet-test job chạy lần đầu trên CI và XANH ngay lần đầu, net48+net8.0; gate implementer: test 4334/4334, integration 44/44 (+7 dotnet), xUnit .NET 140/140 net8.0, net48 build sạch; OQ-426/427 đóng; chi tiết docs/STATE.md/§38) |                                                   |                                                                                                                                                                           |                                                                   |
+| docs/STATE.md/P5.4   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | V21 bắt buộc (TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1), V19 hỗ trợ; cần docs/OWNER-INBOX.md/X-006                                                         |
+| docs/STATE.md/P5.5   | ✅ ĐÃ XONG — merged PR #93 (merge d9bcd3b, 2026-12-03 21:29; parent gate ĐẠT: test 4532/4532, integration 47/47, e2e 37+1, dotnet 141/141; merge-head CI 47127226811 xanh; chi tiết docs/STATE.md/§38) |                                                   |                                                                                                                                                                           | ⚠ plan-first                                                      |
+| docs/STATE.md/P5.6   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | V21 bắt buộc (TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1), V19 hỗ trợ; cần docs/OWNER-INBOX.md/X-006                                                         |
+| docs/STATE.md/P5.7   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | SimaticML V21 bắt buộc + V19 hồi quy; cần docs/OWNER-INBOX.md/X-007                                                         |
+| docs/STATE.md/P5.8   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | ⚠ plan-first; importer version-tolerant V19/V21 (docs/specs/version-framework-spec.md/§6); cần docs/OWNER-INBOX.md/X-007                                           |
+| docs/STATE.md/P5.9   | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | Ma trận E01–E14 × 2 version (V19/V21); cần docs/OWNER-INBOX.md/X-008                                                         || G5     | ☐ chưa                                                                                                                                                         |                                                   |                                                                                                                                                                           | gói nghiệm thu M5                                                 |
 
 Trạng thái: ☐ chưa · ◐ đang làm · ✔ xong (gate xanh + đã kiểm) · ✖ bị chặn (nêu lý do)
 
@@ -346,10 +347,10 @@ Trạng thái: ☐ chưa · ◐ đang làm · ✔ xong (gate xanh + đã kiểm)
 | 2026-11-27 | docs/OWNER-INBOX.md/D-010 — chủ sản phẩm quyết A: probe thêm 1 FB đa kiểu trên TIA (FB_Probe: DInt/Real/LReal/Array/UDT/nhiều Bool) để chốt quy tắc căn tổng quát rồi mới viết lại §3.4/defs + golden (SCR docs/open-questions.md/OQ-400); hướng dẫn probe ở `docs/verify-owner-guide.md`. | OWNER-INBOX docs/OWNER-INBOX.md/D-010; docs/open-questions.md/OQ-400 |
 | 2026-11-30 | Probe FB_Probe ĐÃ VỀ (2 ảnh DB_Probe [DB3], CPU 1511-1 PN, standard access — Optimized block access TẮT ở cả FB_Probe và FB_SubD; tổng DB_Probe 84 byte, anh xác nhận). Layout TIA: di @0.0, r @4.0, lr @8.0, bIn @16.0, qo @18.0, ro @20.0, ioD @24.0, ioR @28.0, b1/b2 @32.0/32.1, i1 @34.0, arr @36.0, u @44.0 (x @44.0, y @46.0, z @48.0), subD @52.0 (a @52.0, q @54.0, ioD @56.0, s @60.0) = 10 byte, t1 TON_TIME @62.0 (PT @66.0, ET @70.0, IN @74.1, Q @74.2) = 16 byte, c1 CTU_INT @78.0 (CU–QD @78.0–78.5, PV @80.0, CV @82.0) = 6 byte. Quy tắc chốt: (1) mỗi section IN/OUT/IN_OUT/VAR bắt đầu ở byte CHẴN (IN hết 17 → OUT bắt đầu 18) — section-based thắng; (2) trong section Bool vẫn gói bit; (3) TON_TIME 16 byte, CTU_INT 6 byte; (4) tổng DB KHÔNG làm tròn chẵn (DB_Motor 33, DB_Sub 7); (5) subD khớp y hệt nhà mình (10 byte). Đính chính: (a) ảnh đầu không hiện offset subD vì FB_SubD chưa tắt Optimized — subD là MULTI-INSTANCE, không phải 0 byte/single instance; (b) đọc Q @64.0 ở ảnh đầu là SAI — Q @64.2, IN @64.1; chữ 'Q @16.2' trong docs/open-questions.md/OQ-400 là ĐÚNG (nhận định lúc 14:46 rằng mục này sai đã thu hồi). So với nhà mình (layoutStruct): 88 vs 84 — lệch qo +2, TON 18→16, CTU 10→6; subD khớp. Follow-up (phase riêng sau, KHÔNG làm trong nhánh này): viết lại docs/specs/M1-soft-plc-spec.md/§3.4/defs + golden theo 5 quy tắc trên; SCR docs/open-questions.md/OQ-400 vẫn MỞ cho phase đó. Chi tiết ở docs/open-questions.md/OQ-400 + docs/verify-owner-guide.md (mục Probe layout). | docs/OWNER-INBOX.md/D-010; docs/open-questions.md/OQ-400; docs/verify-owner-guide.md |
 | 2026-12-02 | **VCS ưu tiên TIA V21 Update 3 + PLCSIM Advanced V8.0, đồng thời hỗ trợ TIA V19** (người dùng chọn phiên bản TIA Portal khi làm virtual commissioning; nguyên lý tương tự khi mở rộng thêm version TIA khác và dòng PLC khác — chỉ thiết kế điểm mở rộng, KHÔNG implement ABB/Rockwell). Hệ quả: spec mới docs/specs/version-framework-spec.md (VF-§1–§11); golden schema thêm trường `version?` optional; T-002/T-003 thêm nhánh V21 bắt buộc; PLCSIM V6.0/V8.0 KHÔNG cài song song được trên cùng 1 PC (cài V8.0 thay V6.0) — môi trường V19+V6.0 nguyên vẹn chỉ giữ trên máy/VM thứ hai. | docs/OWNER-INBOX.md/D-012; docs/AMENDMENTS.md/C10; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-420–docs/open-questions.md/OQ-424 |
-| 2026-12-03 | **Đính chính version V21/V8.0 (tin nhắn owner 08:57 +07):** bản chính xác là **TIA Portal V21.0 Hotfix 1 + PLCSIM Advanced V8.0 (bản gốc, không Update 1)** — thay "V21 Update 3" / "V8.0 Update 1" ở quyết định 2026-12-02. docs/open-questions.md/OQ-420 (pin V8.0) và docs/open-questions.md/OQ-423 (V21.1) ĐÃ ĐÓNG. Cập nhật trên nhánh `m5/version-framework` (spec VF, docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012, docs/STATE.md/§38, guide T-002/T-003 §11); KHÔNG merge/PR. Lưu ý: docs/specs/M5-plcsim-s7-simaticml-spec.md/§3 vẫn ghi "V21 (đã có Update 3)" + "V8.0 (Update 1)" — đã sửa theo quyết định owner 09:29 (xem dòng 2026-12-03 mới). | docs/OWNER-INBOX.md/D-012; docs/AMENDMENTS.md/C10; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-420; docs/open-questions.md/OQ-423 |
+| 2026-12-03 | **Đính chính version V21/V8.0 (tin nhắn owner 08:57 +07):** bản chính xác là **TIA Portal V21.0 Hotfix 1 + PLCSIM Advanced V8.0 (bản gốc, không Update 1)** — thay "V21 Update 3" / "V8.0 Update 1" ở quyết định 2026-12-02. docs/open-questions.md/OQ-420 (pin V8.0) và docs/open-questions.md/OQ-423 (V21.1) ĐÃ ĐÓNG. Cập nhật trên nhánh `m5/version-framework` (spec VF, docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012, docs/STATE.md/§39, guide T-002/T-003 §11); KHÔNG merge/PR. Lưu ý: docs/specs/M5-plcsim-s7-simaticml-spec.md/§3 vẫn ghi "V21 (đã có Update 3)" + "V8.0 (Update 1)" — đã sửa theo quyết định owner 09:29 (xem dòng 2026-12-03 mới). | docs/OWNER-INBOX.md/D-012; docs/AMENDMENTS.md/C10; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-420; docs/open-questions.md/OQ-423 |
 
 | 2026-12-03 | **Sửa docs/specs/M5-plcsim-s7-simaticml-spec.md/§3 theo quyết định owner 09:29 +07 (Sửa luôn trên nhánh version-framework):** hàng Phiên bản giữ nguyên câu tra cứu về availability (đã có Update 3, 10/2026; V8.0 (Update 1)) — đính chính chỉ nói về bản pin, không phủ nhận Update 3/Update 1 tồn tại — và thêm câu pin: bản pin của VCS là **TIA V21.0 Hotfix 1 + PLCSIM Advanced V8.0 (bản gốc)**. Sửa trên nhánh `m5/version-framework`, KHÔNG merge/PR. | docs/specs/M5-plcsim-s7-simaticml-spec.md/§3; docs/specs/version-framework-spec.md/VF-D1 |
-| 2026-12-05 | **Dời pin version-framework (quyết định owner 07:59 +07 — "Giữ V21.0 base, không update"):** pin mới **TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1** — đúng bản đã cài trên máy anh (đo 2026-12-04: TIA base qua Help > Installed software; PLCSIM Upd1 xác nhận 3 nguồn khớp). Supersedes pin Hotfix 1 + V8.0 bản gốc (đính chính 2026-12-03). docs/open-questions.md/OQ-421 ĐÃ ĐÓNG (license mua riêng trên máy mới, không dùng SUS); docs/open-questions.md/OQ-420 xem ghi chú supersession; docs/open-questions.md/OQ-422 tiền đề ĐÃ XÁC NHẬN (API\6.0 có trong runtime V8.0), hành vi runtime vẫn mở chờ T-002 V21 E8/E9. Cập nhật trên nhánh `m5/version-framework` (spec VF, docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012, docs/STATE.md/§38, guide T-002/T-003 §11); KHÔNG merge/PR — spec approval vẫn chờ owner. | docs/OWNER-INBOX.md/D-012; docs/AMENDMENTS.md/C10; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-421; docs/open-questions.md/OQ-420 |
+| 2026-12-05 | **Dời pin version-framework (quyết định owner 07:59 +07 — "Giữ V21.0 base, không update"):** pin mới **TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1** — đúng bản đã cài trên máy anh (đo 2026-12-04: TIA base qua Help > Installed software; PLCSIM Upd1 xác nhận 3 nguồn khớp). Supersedes pin Hotfix 1 + V8.0 bản gốc (đính chính 2026-12-03). docs/open-questions.md/OQ-421 ĐÃ ĐÓNG (license mua riêng trên máy mới, không dùng SUS); docs/open-questions.md/OQ-420 xem ghi chú supersession; docs/open-questions.md/OQ-422 tiền đề ĐÃ XÁC NHẬN (API\6.0 có trong runtime V8.0), hành vi runtime vẫn mở chờ T-002 V21 E8/E9. Cập nhật trên nhánh `m5/version-framework` (spec VF, docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012, docs/STATE.md/§39, guide T-002/T-003 §11); KHÔNG merge/PR — spec approval vẫn chờ owner. | docs/OWNER-INBOX.md/D-012; docs/AMENDMENTS.md/C10; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-421; docs/open-questions.md/OQ-420 |
 | 2026-12-05 | **Spec version-framework v0.1 ĐÃ DUYỆT (owner 08:17 +07 — "Duyệt spec + chốt VER-* theo đề xuất"):** 3 mã VER-* là mã cuối — VER-E001 (unsupported version), VER-E002 (version mismatch), VER-W001 (known newer version); docs/open-questions.md/OQ-424 ĐÃ ĐÓNG. Pin TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1 (dời pin cùng ngày, xem dòng trên). Merge đang chạy (nhánh `m5/version-framework` → develop); P5.1b mở sau khi merge xong. | docs/OWNER-INBOX.md/D-012; docs/specs/version-framework-spec.md; docs/open-questions.md/OQ-424 |
 ## 5. Đang chờ chủ sản phẩm
 
@@ -2646,7 +2647,7 @@ M3 (biên min): ghi `"C1".CV := −32768` trước scan, CD cạnh lên → CV g
 | 110 | T | F | F | F | 6 | TRUE | FALSE | CU lên |
 N4 (PV=0): CV=0 → QU=**TRUE** (`0 ≥ 0`) và QD=**TRUE** (`0 ≤ 0`) cùng lúc; CU cạnh lên → CV=1, QU=TRUE, QD=FALSE.
 
-**Bảng O — layout instance DB std block (§3.4; Bool gói theo bit, ≥2 byte bắt đầu ở offset chẵn, tổng làm tròn lên chẵn):**
+**Bảng O — layout instance DB std block (§3.4; Bool gói theo bit, ≥2 byte bắt đầu ở offset chẵn, thứ tự field theo TIA — sửa ở P5.0, docs/open-questions.md/OQ-400):**
 
 | Block | Fields (offset) | Size |
 |---|---|---|
@@ -2654,26 +2655,26 @@ N4 (PV=0): CV=0 → QU=**TRUE** (`0 ≥ 0`) và QD=**TRUE** (`0 ≤ 0`) cùng l�
 | F_TRIG | `CLK@0.0`, `Q@0.1`, `_m@0.2` | 2 |
 | SR | `S1@0.0`, `R@0.1`, `Q1@0.2` | 2 |
 | RS | `S@0.0`, `R1@0.1`, `Q1@0.2` | 2 |
-| TON | `IN@0.0`, `PT@2`, `Q@6.0`, `ET@8`, `_start@12`, `_running@16.0`, `_prevIn@16.1` | 18 |
-| TOF | như TON | 18 |
-| TP | như TON | 18 |
-| TONR | `IN@0.0`, `R@0.1`, `PT@2`, `Q@6.0`, `ET@8`, `_start@12`, `_running@16.0`, `_prevIn@16.1`, `_accum@18` | 22 |
-| CTU | `CU@0.0`, `R@0.1`, `PV@2`, `QU@4.0`, `CV@6`, `_prevCU@8.0` | 10 |
-| CTD | `CD@0.0`, `LD@0.1`, `PV@2`, `QD@4.0`, `CV@6`, `_prevCD@8.0` | 10 |
-| CTUD | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `PV@2`, `QU@4.0`, `QD@4.1`, `CV@6`, `_prevCU@8.0`, `_prevCD@8.1` | 10 |
-Ví dụ tính tay (TON): IN Bool byte 0 bit 0; PT Time (4 byte) cần offset chẵn → 2..5; Q Bool byte 6 bit 0; ET Time → offset chẵn 8..11; `_start` DInt → 12..15; `_running`/`_prevIn` Bool gói chung byte 16 (bit 0/1); tổng 17 byte → làm tròn chẵn = **18**. Nếu `layoutStruct` tính khác bảng này → đó là bug (của layout hoặc của bảng), báo và sửa theo §3.4 — **không** sửa bảng cho khớp code (AGENTS.md/§6).
+| TON | `_start@0`, `PT@4`, `ET@8`, `_running@12.0`, `IN@12.1`, `Q@12.2`, `_prevIn@12.3`, `_reserved0@13`, `_reserved1@14`, `_reserved2@15` | 16 |
+| TOF | như TON | 16 |
+| TP | như TON | 16 |
+| TONR | `_start@0`, `PT@4`, `ET@8`, `_running@12.0`, `IN@12.1`, `Q@12.2`, `R@12.3`, `_prevIn@12.4`, `_reserved0@13`, `_reserved1@14`, `_reserved2@15`, `_accum@16` | 20 |
+| CTU | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `QU@0.4`, `QD@0.5`, `_prevCU@0.6`, `PV@2`, `CV@4` | 6 |
+| CTD | `CU@0.0` (ẩn), `CD@0.1`, `R@0.2` (ẩn), `LD@0.3`, `QU@0.4` (ẩn), `QD@0.5`, `_prevCD@0.6`, `PV@2`, `CV@4` | 6 |
+| CTUD | `CU@0.0`, `CD@0.1`, `R@0.2`, `LD@0.3`, `QU@0.4`, `QD@0.5`, `_prevCU@0.6`, `_prevCD@0.7`, `PV@2`, `CV@4` | 6 |
+Ví dụ tính tay (TON): `_start` DInt @0..3; PT Time @4..7; ET Time @8..11; byte 12: `_running` bit 0, `IN` bit 1, `Q` bit 2, `_prevIn` bit 3; 3 byte dự trữ @13..15; tổng **16**. TONR thêm `R` bit 3 → `_prevIn` dời sang bit 4, `_accum` DInt @16..19; tổng **20**. Nếu `layoutStruct` tính khác bảng này → đó là bug (của layout hoặc của bảng), báo và sửa theo §3.4 — **không** sửa bảng cho khớp code (AGENTS.md/§6).
 
-**Bảng P — multi-instance lồng (docs/open-questions.md/OQ-161, ghim hành vi hiện tại):** FB `FB_Motor` (VAR_INPUT `iStart: Bool`; VAR_OUTPUT `qRun: Bool`; VAR `tOn: TON; cCount: CTU; sub: FB_Sub;`) với `FB_Sub` (VAR_INPUT `a: Int`; VAR_OUTPUT `q: Bool`; VAR_IN_OUT `io: Int`; VAR `s: Bool`). Layout DB top-level của `FB_Motor` (resolveDb §3.5: input + output + IN_OUT-slot + static, theo thứ tự khai báo):
+**Bảng P — multi-instance lồng (docs/open-questions.md/OQ-161 + docs/open-questions.md/OQ-400, khớp TIA — sửa ở P5.0):** FB `FB_Motor` (VAR_INPUT `iStart: Bool`; VAR_OUTPUT `qRun: Bool`; VAR `tOn: TON; cCount: CTU; sub: FB_Sub;`) với `FB_Sub` (VAR_INPUT `a: Int`; VAR_OUTPUT `q: Bool`; VAR_IN_OUT `io: Int`; VAR `s: Bool`). Layout DB top-level của `FB_Motor` (resolveDb §3.5: 4 section IN/OUT/IN_OUT/VAR, mỗi section bắt đầu ở byte chẵn, tổng không làm tròn chẵn, theo thứ tự khai báo):
 
 | Vùng | Offset tuyệt đối | Ghi chú |
 |---|---|---|
-| `iStart` | `0.0` | Bool |
-| `qRun` | `0.1` | Bool (gói chung byte 0) |
-| `tOn` (TON, size 18) | `2..19` | struct bắt đầu ở offset chẵn; trong vùng: `IN@+0.0`, `PT@+2`, `Q@+6.0`, `ET@+8`, `_start@+12`, `_running@+16.0`, `_prevIn@+16.1` |
-| `cCount` (CTU, size 10) | `20..29` | trong vùng: `CU@+0.0`, `R@+0.1`, `PV@+2`, `QU@+4.0`, `CV@+6`, `_prevCU@+8.0` |
-| `sub` (FB_Sub, size 8) | `30..37` | trong vùng (theo `fbInterfaceStruct` hiện tại — IN_OUT kích thước tự nhiên): `a@+0`, `q@+2.0`, `io@+4`, `s@+6.0` |
-| **Tổng size** | **38** | chẵn |
-Nếu docs/open-questions.md/OQ-161 sau này quyết IN_OUT lồng cũng là slot DInt 4 byte: `sub.io` thành slot `@+4..7`, `s@+8.0`, sub size 10, **tổng 40** — test bảng P lúc đó đổi kỳ vọng kèm SCR (không phải sửa lén).
+| `iStart` | `0.0` | Bool (section IN) |
+| `qRun` | `2.0` | Bool (section OUT bắt đầu ở byte chẵn) |
+| `tOn` (TON, size 16) | `4..19` | struct bắt đầu ở offset chẵn; trong vùng: `_start@+0`, `PT@+4`, `ET@+8`, `_running@+12.0`, `IN@+12.1`, `Q@+12.2`, `_prevIn@+12.3`, `_reserved0..2@+13..15` |
+| `cCount` (CTU, size 6) | `20..25` | trong vùng: `CU@+0.0`, `CD@+0.1` (ẩn), `R@+0.2`, `LD@+0.3` (ẩn), `QU@+0.4`, `QD@+0.5` (ẩn), `_prevCU@+0.6`, `PV@+2`, `CV@+4` |
+| `sub` (FB_Sub, size 7) | `26..32` | trong vùng (theo `fbInterfaceStruct` — IN_OUT kích thước tự nhiên, section chẵn): `a@+0`, `q@+2.0`, `io@+4`, `s@+6.0` |
+| **Tổng size** | **33** | không làm tròn chẵn (TIA) |
+Số cũ (38) tính theo §3.4 cũ (flat-packing + làm tròn chẵn, D-009) — đã thay bằng 33 ở P5.0 theo probe docs/open-questions.md/OQ-400.
 
 **Test (mục tiêu: ≥ 80 test mới; tổng ≥ 1646 = 1566 + 80):**
 
@@ -8122,12 +8123,37 @@ Kiểm số: `within` 5500 = delay 5000 + tolerance 500; `notBefore` 4500 = 5000
 - **Tiếp theo:** PR `m4/g4-acceptance` đã merge (PR #82, `eabadfb`); anh đã ký M4 2026-12-02 → PR ký (nhánh `m4/sign-m4`) → develop → PR develop → main theo docs/OWNER-INBOX.md/D-001 (CI xanh rồi merge).
 - **Follow-up sw.js (fix/swjs-windows-path, từ `origin/develop` @ `eabadfb`, merge PR #82 G4):** sửa lỗi Windows-only ở `apps/server/src/server.ts:211` (OQ-418 điểm 11): `setHeaders` của @fastify/static nhận `metadata.path` là đường dẫn tuyệt đối trên đĩa (@fastify/static index.js:541, @fastify/send lib/send.js normalizePath: `path = normalize(join(root, path))`, dùng dấu phân cách của OS) — trên Windows dùng `\` nên `endsWith('/sw.js')` luôn false, header no-cache cho sw.js/manifest không được set. Sửa: trích helper thuần export được `isNoCacheStaticPath(path)` (chuẩn hóa `\` → `/` trước khi so sánh, cùng idiom P4.8) + dùng trong setHeaders; test mới `apps/server/src/server-static.test.ts` (3 test: helper với đường dẫn POSIX + Windows, HTTP qua server thật với webDistDir tạm — sw.js/manifest có no-cache, asset thường không). Đã chứng minh test đỏ với logic cũ (test Windows fail) rồi xanh sau sửa. Đóng điểm 11 OQ-418 (phần phát hiện ngoài phạm vi). e2e KHÔNG chạy (diff không chạm web/WS; E7.1/E7.5 trên Linux không phân biệt được lỗi này — bằng chứng Windows lấy ở dispatch sau PR).
 
-## §38 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)
+## §38 — M5 — PLCSIM + S7 + SimaticML (PLAN, 2026-12-03)
+
+1. M5 = milestone #6 (cuối): Bridge Agent PLCSIM + S7 classic + TIA Export + importer SimaticML + conformance, 9 phase P5.1–P5.9 + phase riêng P5.0 (OQ-400) + G5 (§16 spec, 26 ngày công ≈ 5 tuần).
+2. Nền: M4 đã ký + lên main (PR #85, `1e73b04`); test 4128/4128; P0.8 đã vá trước `asyncStep`/`sym:` — P5.1 không làm lại.
+3. Điều kiện: plan dựa trên spec version-framework (đã merge vào develop; nhánh `m5/version-framework`, spec v0.1 ĐÃ DUYỆT 2026-12-05) — pin TIA V21.0 (bản gốc) + PLCSIM V8.0 Update 1, V19 U3 + V6.0 U1 hỗ trợ.
+4. P5.0 (riêng, làm ngay, song song): sửa layout DB theo OQ-400 (5 quy tắc probe FB_Probe) — ĐÃ XONG + ĐÃ MERGE 2026-12-03 (PR #87, merge ac473fa; mục 15).
+5. P5.1a (làm ngay): vá M0–M4 (C1/C4/C5/C6/C7/C8) + codec VBP/1 + fake-bridge-agent (SoftPlc). P5.1b (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG 2026-12-05 — VER-* chốt; mở sau khi framework merge): registry + `VersionSelector` + `compat-matrix`.
+6. P5.2 adapter PLCSIM (3 chế độ, lockstep SingleStep_CT) → P5.3 Bridge Agent .NET (Core + Fake; CHƯA backend PlcSim) → P5.4 backend V8 + live (chờ X-006 + T-002 V21 + OQ-421).
+7. P5.5 S7 codec/client/server/probe (T1/T2 làm ngay; live chờ X-005) → P5.6 TIA export V21 rồi V19 (chờ X-006).
+8. P5.7 importer symbols → P5.8 importer logic (cả hai chờ X-007 + T-003; thiếu mẫu → dừng, không bịa XML).
+9. P5.9 conformance E01–E14 × 2 version (≥ 10/14 mỗi version) + UI + tài liệu + bench → G5 (11 tiêu chí §17).
+10. Mục tiêu test: ≥ 4617 (475 mới §13.1 + 9 VF + 5 golden `version` đã có trên nhánh framework); `dotnet test` xanh (CI Windows).
+11. Tier C: D-013 (mã VER-* đã chốt — docs/open-questions.md/OQ-424 ĐÃ ĐÓNG 2026-12-05), OQ-422 (API 6.0 trên V8.0 — đo T-002 V21 E8/E9), X-006/X-007/X-008, X-005 phần S7, M5 §19 mục 5/6/8, ký M5. (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG 2026-12-05 — license mua riêng; framework đã merge.) Không tier C nào chặn P5.0/P5.1a/P5.2/P5.3/P5.5(T1/T2).
+12. Tính tay: vòng kín lockstep trễ đúng 2 bước từ tác động tới plant phản ứng; PLC chỉ thấy input latch đầu chu kỳ; seal `FB_Motor` latch — dừng bằng `STOP_OK = 0`.
+13. Rủi ro lớn nhất: sự thật API PLCSIM chưa xác minh (D3 — backend chỉ viết khi có manual thật); SimaticML thật khác Phụ lục C (C5 — không mẫu thì dừng); lockstep/reset chậm trên PLCSIM thật (R3 — đo sớm ở P5.4, không hạ ngưỡng).
+14. `docs/acceptance/M5.md` chưa tồn tại — tạo ở G5. Plan đầy đủ: `docs/plans/M5-plan.md` (nhánh `m5/plan`, tip `18da2a9`; đã duyệt 2026-12-03 10:46, đã merge PR #86 (merge da5f533, 2026-12-03 10:52)).
+15. **P5.0 ĐÃ XONG + ĐÃ MERGE 2026-12-03 (nhánh `m5/p5.0-layout`, 6 commit — 5 commit code/docs + 1 commit STATE này; PR #87, merge ac473fa; STATE §2 wording follow-up PR #88, merge ad55e32):** sửa layout DB theo 5 quy tắc probe FB_Probe (docs/open-questions.md/OQ-400): `layout.ts` thêm `layoutDb` (tổng exact) + `layoutFbDb` (4 section, mỗi section bắt đầu chẵn, Bool gói bit chỉ trong section) + `sectionBreaks` trên IrType struct; `defs.ts` TON/TOF/TP 16 byte, TONR 20 byte, CTU/CTD/CTUD 6 byte (CD/LD/QD của CTU và CU/R/QU của CTD hidden — có trong kiểu TIA nhưng không phải tham số lệnh, M1 §9.4); `resolveDb` theo section; golden DB_Probe 84 byte (khớp từng offset probe, test SCL end-to-end `softplc-std.test.ts` + smoke SoftPlc đọc/ghi t1.PT/c1.CV), DB_Motor 33 byte, DB_Sub 7 byte; `db-motor.json` DB 4→3 (UDT giữ 4); property layout vs mô hình tham chiếu (M5 §13.1, seed 20261203, 200 run × 3). **D-009 bị thay ở phần TỔNG:** tổng D-009 (DB_Sub 8, DB_Motor 38, FB_T 6, FB_X 4, FB_Latch_DB 6) tính theo §3.4 cũ (flat-packing + làm tròn chẵn) trước probe 2026-11-30; tổng mới (DB_Sub 7, DB_Motor 33, FB_T 8, FB_X 6, FB_Latch_DB 7, FB_Inc_DB 2) theo 5 quy tắc probe + bằng chứng TIA; phần field-level của D-009 (IN_OUT kích thước tự nhiên) giữ nguyên. Struct/UDT thường VẪN làm tròn chẵn (UDT_Motor 4 byte) — chỉ DB và struct instance FB là exact; đính chính: subD 9 byte (chữ '10 byte' trong ảnh probe là span 52..61 tới t1 @62). **Gate 6/6 (worktree, log `/tmp/p5.0-gate/`):** lint 0 lỗi (91 warnings = baseline; lần đầu 92 do `first!` trong test mới — đã bỏ, eslint file 0 warning), typecheck (lần đầu đỏ TS18048 `first?.byteOffset` — đã sửa), depcheck, test **4146/4146 (205 file, 329 s)** — lần đầu 4145/4146 do `softplc-snapshot.test.ts` (DB_X 1 byte nên `bytes: [0]` thành đúng độ dài; fixture sai độ dài đổi thành `[0, 0]` + assert `[0]` không throw, giữ nguyên ý đồ test), review:cheats SẠCH (519 file), docs:diagnostics --check khớp. **Test mới 18 ròng** (4128 → 4146): `layout.test.ts` +17 (golden DB_Probe/DB_Motor + `layoutDb`/`layoutFbDb` + property) và `softplc-std.test.ts` +1 (DB_Probe qua SCL); `defs.test.ts` viết lại bảng O, net 0; `softplc-snapshot.test.ts` net 0 (chỉ đổi fixture). **OQ-400 ĐÓNG** (code + golden + spec §3.4/§3.5 đã sửa); **OQ-425 MỞ (tier B):** byte dự trữ TON 13–15, TOF/TP/TONR, thứ tự bit CTD_INT, UDT có làm tròn chẵn không, R_TRIG/SR/RS 2 byte — kiểm ở P5.9/E11. Không flake OQ-055 trong gate này.
+16. **P5.1a ĐÃ XONG — merged PR #89 (merge `26fe4dd`, 2026-12-03 14:23; CI PR 47056508420 + dispatch 47056949246 7/7 + merge-head CI 47057578766 xanh sau 1 rerun Windows EBUSY flake):** vá M0–M4 (C1/C4/C5/C6/C7/C8) + codec VBP/1 + fake-bridge-agent. C1: `runStepsAsync`/`runUntilAsync` (kernel) + `runSliceAsync`/`stepAsync` (sim-service) + `runTestAsync` (testing) + CLI run/plant dùng đường async khi `requiresAsync()`; C4: TS-E040 chỉ cho adapter không tất định + snapshot=false + baseline → rơi về reset + TS-W031; C5: `timeScale {min, max, locked}` + `capabilities {snapshot, deterministic}` khai báo, giao nhau, mâu thuẫn → RangeError; C6: `watch(refs)` + `IntrospectionCache` (chưa nối vào adapter — P5.2); C7: `s7Servers` trong comms.yaml + ErrorGateway `s7-server` COM-E001 (server thật ở P5.5); C8: `tools/` + README (job CI Windows dotnet-test dời sang P5.3 — OQ-426); VBP/1 (`packages/comms/src/plcsim/vbp.ts`, ADR 0011) + fake agent TS trên SoftPlc thật (`packages/comms/test/fixtures/fake-bridge-agent.ts`, devDep `@vcs/runtime-iec` — OQ-428). **Gate implementer vòng 3 (worktree, log `~/.cache/vcs-m5-p5.1a-logs/gate.log`):** install 0, lint 0 (0 lỗi, 91 warnings = baseline), typecheck 0, depcheck 0, test **4231/4232 (208 file)** — 1 flake OQ-055 (`manager.test.ts` OPC UA updateMapping timeout 5000ms, standalone 28/28 xanh), review:cheats SẠCH, docs:diagnostics --check khớp (139 mã), integration **22/22**, `pnpm build` 0, e2e **37 passed/1 skipped**. **Test mới 86 ròng** (4146 → 4232): VBP codec 37 + fake agent 15 + IntrospectionCache 10 + executor-external 6 + sim-service 6 + orchestrator async 4 + adapter timeScale 4 + gateway C7 4. **OQ-426/427/428 MỞ (tier B).** Không dùng mã VER-* (OQ-424/D-013, P5.1b). Sửa sau gate vòng 1: literal CommsFile ở `apps/server/src/server.ts:183` thiếu `s7Servers` làm 62 test + integration + e2e ngã (`file.s7Servers is not iterable`) + 10 lỗi typecheck — sửa commit c892563; vòng 2 thêm 12 lỗi lint + `protocol.test.ts` dùng `s7-server` làm kind lạ — sửa commit 5005e1e; P5.1a làm eslint vượt cap heap 4G (develop sạch `ad55e32` lint xanh 0 lỗi/91 warnings) — tăng cap lint 4096 → 6144 MB ở `package.json` (commit 94a9df0; 5120 MB cũng đủ, chọn 6144 để có dư cho phase sau).
+
+17. **P5.2 ĐÃ XONG — merged PR #91 (merge `b626a19`, 2026-12-03 17:02; PR CI 47079286489 + dispatch 47080058154 7/7 + merge-head CI 47081991121 xanh sau 1 rerun Windows EBUSY flake):** **cyclesPerStep: auto — lựa chọn while-loop:** mỗi lần nối (contact) với PLC chạy đúng 1 cycle; stepMs > plcScanMs → nhiều contact/step, thời gian ảo theo sim đúng 1:1, không cảnh báo; plan B3 (`auto = round(plcScanMs/stepMs)`) bị đảo ngược so với spec §6.4(c) ("mỗi plcScanMs... step.run {cycles: 1}") — chi tiết đầy đủ ở OQ-429.  PlcsimAdapter `external:plcsim-advanced` (docs/specs/M5-plcsim-s7-simaticml-spec.md/§6): ảnh I/O theo byte area (BE, bảng M1), 3 sync mode, lockstep SingleStep_CT (3 frame: io.exchange → step → io.exchange), `cyclesPerStep: auto` (OQ-429), introspection cache M/DB + watch set, lifecycle adopt/create, drift PSA-W030/PSA-W031, disconnect/reconnect, `getDiagnostics()`; M3 `isolation: reset` qua `TestHost.resetAllAsync()` mới. **Mã PSA mới (5, docs/diagnostics.md tổng 144):** PSA-E003/W010/W030/W031/I010. **BRG:** E002/E010 có throw site trong BridgeClient (hello sai protocol / timeout lệnh) + test; E015 KHÔNG có throw site client-side — agent trả về, adapter chỉ map qua (P5.4). Không dùng mã VER-* (OQ-424/D-013). **Gate implementer (log `~/.cache/vcs-m5-p5.2-logs/gate2-*.log`):** install 0 (lần đầu 255 EPERM chown `node_modules/.modules.yaml` — fix `chown root:root` 3 file như P4.7), lint 0 (0 lỗi, 91 warnings = baseline), typecheck 0, depcheck 0, test **4332/4334 (211 file)** — 2 flake OQ-055 (manager.test.ts updateMapping timeout + opcua adapter.test.ts batch-write `rttMsAvg` null :269; cả hai standalone xanh khi chạy lại, KHÔNG sửa kỳ vọng), review:cheats SẠCH, docs:diagnostics --check khớp (144 mã), integration **37/37 (8 file)**, e2e **37 passed/1 skipped**. **Test mới 102 ròng** (4232 → 4334): io-image + bridge-client 58 + adapter 37 + fake-agent 7; integration +15 (22 → 37): vòng kín lockstep 5 (FB_Motor thật ↔ motor_dol, Bảng 1) + M3 lockstep 10. **OQ-429/430/431 MỞ (tier B).** **4 bug tìm ra lúc debug vòng kín:** (1) integration thiếu token → fake bắt hello auth đóng socket, adapter retry hết connectMs 5s rồi fault/isolate — fix: cấp token qua `readEnv` ở test; (2) `stop()` lockstep không ngắt transport (base `#started=false` → `super.stop()` return sớm) → socket còn mở → `agent.close()` treo 10s — fix: `disconnectTransport()` trực tiếp trong `stop()`; (3) fake `instance.adopt` ngược ngữ nghĩa (lỗi khi đã tồn tại, tạo mới khi chưa có) — fix: adopt nhận instance đã có, chưa có → BRG-E012; (4) drift lockstep lệch +dtMs (so virtualTime sau scan với T đầu bước) — fix: so với sim time cuối bước `T+dt`. **Thay đổi ngoài phạm vi P5.2 (có lý do, ghi rõ):** `ExternalAdapterBase.step()/reset(): void` → `StepResult` (khớp `SimComponent`; khung chính thức hỗ trợ step async) — kéo theo ~30 call site test cũ thêm `await`/`void`; `ControllerIntrospection.stop(): void` → `void | Promise<void>` (stop cần I/O mạng); `stop()` xong state là DISCONNECTED (đã ngắt transport), không phải STOP. **Chưa làm / follow-up:** fake không có auto-scan ở realtime (chỉ kiểm nối/poll/ghi ảnh, không kiểm hiệu ứng scan — mục test-support cho P5.3); M3 runner không báo adapter khi đổi timeScale (chỉ sim-service WS có hook — P5.2 thêm `PlcsimAdapter.setTimeScale` + nối vào `sim-service.setTimeScale`).
+18. **P5.3 ĐÃ XONG — merged PR #92 (merge `841d2f1`, 2026-12-03 18:49; PR CI 47097050220 xanh sau 1 rerun OQ-055 flake + dispatch 47098020789 8/8 xanh sau 1 rerun Windows EBUSY flake + merge-head CI 47099652774 xanh ngay lần đầu, 7 jobs; job `dotnet-test` chạy lần đầu trên CI và XANH ngay lần đầu, net48+net8.0):** Bridge Agent .NET Core + Fake (multi-target net48;net8.0, LangVersion 11; ADR 0012): Core (VBP/1 codec, HMAC hello, hàng đợi lệnh + timeout BRG-E010, IBackend, TCP server max 4 clients, diag.log/stats) + Fake (bộ nhớ I/Q/M, tag symbolic, JSON logic DSL, lockstep giả; E015 qua ReplaceTags) + Agent exe (bridge-agent.json, chọn backend, token HMAC; backend plcsim báo lỗi + exit 2, D3). Không dùng mã VER-* (OQ-424/D-013). **Gate implementer (log `~/.cache/vcs-m5-p5.3-logs/gate-*.log`):** install 0, lint 0 (0 lỗi, 91 warnings = baseline), typecheck 0, depcheck 0, test **4334/4334 (211 file)**, review:cheats SẠCH, docs:diagnostics --check khớp (144 mã, không thêm mã mới), integration **44/44 (9 file)** (+7 test dotnet mới, 37 → 44); xUnit .NET **140/140 net8.0** (Release, 1 s; gồm 3 test byte-exact ghim đúng byte TS gửi), net48 build sạch 4/4 project (test net48 chỉ chạy trên Windows — CI Windows job dotnet-test). **OQ-426/427 ĐÓNG.** **Bug tìm ra nhờ test chéo ngôn ngữ:** (1) DispatchBinary gọi DecodeStepPayload trên phần payload đã cắt id → step parse rác, server đóng nối; (2) HandleClientAsync break chỉ thoát foreach, không thoát vòng đọc → server treo thay vì đóng socket; (3) port .NET mã hóa sym sai 3 chỗ so với TS + ADR 0011 (list count / độ dài tên / độ dài String u32 thay vì u16 — Int i32/Real f32 đã đúng) — round-trip thuần .NET không bắt được vì sai cùng chiều; bài học: codec hai phía cần test byte-exact theo phía còn lại. **Sai khác nhỏ so với fake TS:** tags.update phía .NET trả {count} (fake TS trả {}) — client bỏ qua field thừa. **Follow-up đã xong ở P5.5:** test xUnit `--backend plcsim` → exit 2 (`tools/bridge-agent/VCS.Bridge.Tests/AgentBackendTests.cs`, 1 test mới, chạy lọc net8.0 PASS 1/1; full suite net8.0 CHƯA CHẠY lại sau khi thêm — parent gate kiểm); job dotnet-test đã chạy trên CI ở PR #92 và XANH ngay lần đầu. **Chưa làm:** e2e không chạy (không chạm UI/server); test net48 chỉ kiểm trên CI Windows.
+19. **P5.5 ĐÃ XONG — merged PR #93 (merge `d9bcd3b`, 2026-12-03 21:29; PR CI 47119847164 + dispatch 47125025763 8/8 + merge-head CI 47127226811 xanh):** S7 codec/client/server/probe + gateway thật + `vcs s7 probe` (docs/specs/M5-plcsim-s7-simaticml-spec.md/§7, T1/T2). Codec `packages/comms/src/s7/codec.ts` (TPKT/COTP/S7 PDU, F0/04/05, SZL 0x0011/0x001C/0x0424, `S7FrameParser`, `splitItems` ≤ 20 item/PDU) + `errors.ts` (S7CodecError/S7HeaderError/S7ClientError/S7ServerError) — **91 test** (≥ 60, gồm property encode∘decode + golden byte tính tay). Client `s7/client.ts` (`S7TcpClient`: COTP CR→CC + Setup F0 đàm phán PDU, FIFO queue, pduRef, timeout 1000 ms + retries 2, `readSzl` follow-up tối đa 100 fragment) — **26 test** (fake TCP server trong file). Server `s7/server.ts` + `s7/mapping.ts` (`S7RequestHandler` thuần + `S7TcpServer` net: TSAP theo rackSlot, Setup min(yêu cầu, limits.pduSize), đọc phủ giá trị LIVE từ broker lên image thô, ghi tất-cả-hoặc-không — lỗi validation ở item nào → MỌI item trả mã lỗi đầu tiên, không ghi gì; SZL identity mô phỏng rõ ràng, KHÔNG giả danh CPU Siemens) — **44 test** (≥ 40). Adapter `s7/adapter.ts` (`external:s7`, `S7Adapter extends ExternalAdapterBase` + `ControllerIntrospection`: gom Q theo area+db gap ≤ 4, pollOnce + watch set M/DB, flushOnce ghi I từng tag — KHÔNG gom ghi; `sym:` → S7-E010, CPU từ chối 0x81/0x04 → S7-E011 một lần mỗi lần nối, ghi I trên CPU thật → S7-W020 một lần mỗi lần nối; `cpuKind: real|plcsim` mặc định real; `writeInputsTo: image|db:<n>`; force/unforce ném "không hỗ trợ qua S7 classic — dùng bảng force của TIA") + `s7AdapterExtension` (mapping file YAML, COM-E001 khi cấu hình sai) — **23 test** (≥ 20). Gateway thật `s7-server` (thay ErrorGateway C7: `s7ServerConfigSchema` controller/`rackSlot [[0,1]]`/`unmapped store`/`limits {maxConnections 8, pduSize 480}`, `S7Gateway`, CSV `s7-<id>.generated.csv`, updateMapping → COM-E001) + CLI `vcs s7 probe` (M5 §7.4, B6: chỉ đọc, exit 0 ok / 2 lỗi nối-CPU-protocol / 3 tham số sai; `--json`) — **probe 11 test** (≥ 8), manager **31 test**. **Diagnostics 147 mã** (S7-E010/E011/S7-W020 mới, `docs/diagnostics.md` regen). **Interop 3/3 PASS** (`tests/integration/s7-interop.test.ts`): nodes7 0.3.18 (devDep test-only) đọc/ghi DB1/M/I/Q; python-snap7 3.7.0 (user-site, test-only) đọc/ghi + get_cpu_info/state — cả hai là client độc lập nói chuyện với server VCS. **Bug thật do interop bắt được:** server đọc dst TSAP ở byte cố định 20/21 + `buildConnectConfirm` đọc C0 ở byte 13 — snap7 gửi tham số COTP theo thứ tự C1, C2, C0 nên dst thành 0x010A → server từ chối nối ("Connection closed by peer"). Sửa: `parseCotpParams()` quét TLV (codec.ts), `#handleCotp` + `buildConnectConfirm` + `parseConnectConfirm` dùng nó; test hồi quy codec (CR snap7-order + CR không C0) + server TCP (socket thô gửi CR snap7-order → CC đúng). **2 bug server do test adapter bắt được:** (1) `buildS7Mapping` từ chối cả mapping khi gặp tag `sym:` (COM-E001) — sửa: server BỎ QUA tag `sym:` (`skippedSymbolic`, như String), adapter đã phát S7-E010; (2) ghi DB chưa có tag luôn trả 0x0A kể cả `unmapped: store` — sửa: đường ghi bỏ short-circuit DB lạ, byte chưa map theo `unmapped` (store tạo DB thô theo nhu cầu); đường đọc giữ 0x0A. **Quyết định tier B (P5.5):** PDU yêu cầu 960, lấy min(yêu cầu, partner); server đàm phán min(yêu cầu, limits.pduSize); mỗi item ≤ PDU−18 byte; đọc DB không tag + không byte store → 0x0A, đọc I/Q/M vượt cuối image → 0; ghi một phần tag nhiều byte → 0x05, ghi tag không writable → 0x03, ghi tag chưa map + `unmapped: error` → 0x0A; String (OQ-087, M1 không có size) khỏi auto-mapping + COM-W010; SZL lạ → param errorCode 1 (mã 0x0001 chưa kiểm chứng với CPU thật); probe lỗi từng item (vd DB 0x0A) → cảnh báo, exit vẫn 0; `docs/plcsim-setup.md` CHƯA tồn tại (thuộc P5.4) nên ghi chú PDU B5 ở OQ-432 + mục này thay vì file đó; KHÔNG gom ghi adapter (ghi từng tag); interop test-only, KHÔNG đưa dep ngoài vào sản phẩm. Không dùng mã VER-* (OQ-424/D-013). **OQ-432/433/434 MỞ (tier B).** **Follow-up P5.3 đã xong trong nhánh này:** wording §2 P5.3 + §38 mục 18 về trạng thái đã merge + test xUnit `--backend plcsim` → exit 2 (xem mục 18). **Gate implementer (log `~/.cache/vcs-m5-p5.5-logs/`):** install 0; lint 0 (0 lỗi, 91 warnings = baseline — vòng 1: 32 lỗi lint + 2 lỗi depcheck, đã sửa ở commit `8593c3f`); typecheck 0; depcheck 0; test **4532/4532 (216 file)** (+198 so với baseline 4334: unit S7 184 = codec 91 + client 26 + server 44 + adapter 23, probe 11, manager +3); review:cheats SẠCH; docs:diagnostics --check khớp (147 mã); integration **47/47 (10 file)** (+3 interop); `pnpm build` 0; e2e **37 passed/1 skipped**. **dotnet test CHƯA CHẠY đầy đủ:** test mới `AgentBackendTests` chạy lọc net8.0 PASS 1/1 (log `dotnet-backend-test.log`), nhưng approval của runtime cho lệnh `dotnet test` timed out nên KHÔNG chạy lại full suite — parent gate chạy `dotnet test` (net8.0 + build net48) và xác nhận tổng kỳ vọng 141/141 (140 cũ + 1 mới).
+
+## §39 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)
+
+**Ghi chú merge 2026-12-05:** trên nhánh `m5/version-framework` mục này là §38; sau khi merge vào develop thành §39 vì §38 đã là M5 (PLAN, 2026-12-03). Các trích dẫn tới docs/STATE.md/§38 cho mục version-framework (vd docs/OWNER-INBOX.md/D-012) đã đổi thành §39; các dòng changelog 2026-12-03/2026-12-05 ghi §38 là trạng thái trên nhánh lúc đó.
 
 **Quyết định owner 2026-12-02 13:49 +07 (side chat tia-v21):** VCS ưu tiên TIA Portal **V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1**, đồng thời hỗ trợ **TIA V19** (người dùng chọn phiên bản TIA Portal khi làm virtual commissioning). Nguyên lý tương tự khi mở rộng thêm version TIA khác và dòng PLC khác (ABB, Rockwell, ...) sau này — chỉ thiết kế điểm mở rộng, KHÔNG implement ABB/Rockwell. Ghi ở docs/STATE.md/§4, docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012. **Đính chính 2026-12-03 08:57 +07 (tin nhắn owner):** bản chính xác là TIA Portal **V21.0 Hotfix 1** + PLCSIM Advanced **V8.0 (bản gốc, không Update 1)**; docs/open-questions.md/OQ-420/OQ-423 ĐÃ ĐÓNG. **Dời pin 2026-12-05 07:59 +07 (quyết định owner — "Giữ V21.0 base, không update"):** pin nay là TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1, đúng bản đã cài (đo 2026-12-04); supersedes đính chính 2026-12-03; docs/open-questions.md/OQ-421 ĐÃ ĐÓNG.
 
 **Kế hoạch (plan-first):**
-1. Spec mới docs/specs/version-framework-spec.md (VF-§1–§11): Vendor/VendorVersion/Capability/Adapter/VersionSelector; registry + compatibility matrix (V19+V21 bắt buộc); chọn version (UI/CLI/API, mặc định V21, fallback ồn ào); build adapter theo version (Openness V19 vs V21, PLCSIM API v6 vs v8, launcher theo runtime); SimaticML version-tolerant + version header; golden/conformance gắn nhãn version; diagnostic đề xuất VER-* (chưa đăng ký catalog); điểm mở rộng vendor mới ở mức interface/registry.
+1. Spec mới docs/specs/version-framework-spec.md (VF-§1–§11): Vendor/VendorVersion/Capability/Adapter/VersionSelector; registry + compatibility matrix (V19+V21 bắt buộc); chọn version (UI/CLI/API, mặc định V21, fallback ồn ào); build adapter theo version (Openness V19 vs V21, PLCSIM API v6 vs v8, launcher theo runtime); SimaticML version-tolerant + version header; golden/conformance gắn nhãn version; diagnostic VER-* ĐÃ CHỐT 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG; đăng ký catalog khi P5.1b dùng trong code); điểm mở rộng vendor mới ở mức interface/registry.
 2. Golden schema: thêm trường `version?` OPTIONAL (`tiaVersion`/`plcsimVersion`/`firmware`, chuỗi tự do có kiểm dạng) + test parse/giữ/không có; KHÔNG sửa kỳ vọng/golden hiện có.
 3. Cập nhật docs/STATE.md/§2 (hàng P5.4/P5.6/P5.7/P5.9: V21 bắt buộc, V19 hồi quy), docs/AMENDMENTS.md/C10, docs/OWNER-INBOX.md/D-012, docs/open-questions.md/OQ-420–OQ-424.
 4. Guide T-002/T-003: thêm nhánh V21 bắt buộc song song V19 (T-002 trên PLCSIM V8.0 + bẫy V6/V8 không song song + `API\8.0`; T-003 project `.ap21` + `PublicAPI\V21\net48` + ≥10 file SimaticML V21 + XSD V21); chỉ bổ sung, KHÔNG viết lại guide.
@@ -8136,7 +8162,7 @@ Kiểm số: `within` 5500 = delay 5000 + tolerance 500; `notBefore` 4500 = 5000
 
 **Mơ hồ phân tầng:**
 - Tầng A (đã quyết, làm ngay): V21.0 (bản gốc) là bản chính (dời pin 2026-12-05 — trước đó Hotfix 1 theo đính chính 2026-12-03, trước nữa ghi "V21 Update 3" theo quyết định 2026-12-02), V19 hỗ trợ; ghi quyết định bằng docs/AMENDMENTS.md/C10 (KHÔNG dùng A24 — A24–A32 đã là mã case lattice ở Bảng A docs/STATE.md/§18, AMENDMENTS dừng ở A23; dùng C10 vì đây là điều chỉnh M5 §2).
-- Tầng B (mặc định đã dùng, ghi OQ + duyệt sau): docs/open-questions.md/OQ-420 ĐÃ ĐÓNG 2026-12-03 — pin PLCSIM Advanced **V8.0 bản gốc** (không Update 1), **supersede 2026-12-05: pin nay là V8.0 Update 1** (đúng bản đã cài); docs/open-questions.md/OQ-423 ĐÃ ĐÓNG 2026-12-03 — V21.1 KHÔNG phải bản chính, bản chính là **V21.0 (bản gốc)**; mã VER-* chỉ đề xuất trong spec VF, chưa đăng ký `DiagnosticCatalog` (docs/open-questions.md/OQ-424 — xem spec VF §8); trường `version` của golden là chuỗi tự do có kiểm dạng `V<major>[.<minor>]`/`V<x.y>` thay vì enum cứng (để vendor/version tương lai không phải sửa schema).
+- Tầng B (mặc định đã dùng, ghi OQ + duyệt sau): docs/open-questions.md/OQ-420 ĐÃ ĐÓNG 2026-12-03 — pin PLCSIM Advanced **V8.0 bản gốc** (không Update 1), **supersede 2026-12-05: pin nay là V8.0 Update 1** (đúng bản đã cài); docs/open-questions.md/OQ-423 ĐÃ ĐÓNG 2026-12-03 — V21.1 KHÔNG phải bản chính, bản chính là **V21.0 (bản gốc)**; mã VER-* ĐÃ CHỐT 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG — VER-E001/VER-E002/VER-W001 là mã cuối; đăng ký `DiagnosticCatalog` khi P5.1b/P5.3 dùng trong code — xem spec VF §8); trường `version` của golden là chuỗi tự do có kiểm dạng `V<major>[.<minor>]`/`V<x.y>` thay vì enum cứng (để vendor/version tương lai không phải sửa schema).
 - Tầng C (chặn việc thật, không chặn spec này): client API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-422); phạm vi import SimaticML của V21.0 (chỉ có câu Siemens cho V21.1) — cả hai chờ đo thật trên máy anh (nhánh V21 của T-002/T-003), không suy đoán trong spec. (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG 2026-12-05: license V8.0 mua riêng trên máy mới, không dùng SUS.)
 
-**Đã loại:** (1) Implement adapter ABB/Rockwell — ngoài phạm vi, chỉ thiết kế interface/registry (PRD M7+ chưa có spec, docs/AMENDMENTS.md/D7). (2) Sửa M5 spec §3/§5.5/§8.4/§9.3 — spec M5 đã dự tính trước `TiaVersion ∈ {17..21}` / `PlcSimApiVersion ∈ {6,7,8}` và đã cập nhật V21/V8.0 ở §3 (a75b5f6); VF spec mới là lớp trên, M5 giữ nguyên làm spec của riêng Siemens. (3) Bắt buộc V21.1 — owner chốt V21.0 (bản gốc) (dời pin 2026-12-05; trước đó Hotfix 1, đính chính 2026-12-03); V21.1 không phải bản chính (docs/open-questions.md/OQ-423 ĐÃ ĐÓNG). (4) Đăng ký mã VER-* vào catalog ngay — chưa chắc mã cuối, chỉ đề xuất + OQ (docs/AMENDMENTS.md/D6: mã mới phải đăng ký trước khi dùng; VF chưa dùng mã trong code).
+**Đã loại:** (1) Implement adapter ABB/Rockwell — ngoài phạm vi, chỉ thiết kế interface/registry (PRD M7+ chưa có spec, docs/AMENDMENTS.md/D7). (2) Sửa M5 spec §3/§5.5/§8.4/§9.3 — spec M5 đã dự tính trước `TiaVersion ∈ {17..21}` / `PlcSimApiVersion ∈ {6,7,8}` và đã cập nhật V21/V8.0 ở §3 (a75b5f6); VF spec mới là lớp trên, M5 giữ nguyên làm spec của riêng Siemens. (3) Bắt buộc V21.1 — owner chốt V21.0 (bản gốc) (dời pin 2026-12-05; trước đó Hotfix 1, đính chính 2026-12-03); V21.1 không phải bản chính (docs/open-questions.md/OQ-423 ĐÃ ĐÓNG). (4) Đăng ký mã VER-* vào catalog ngay trong spec này — mã đã chốt 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG), nhưng đăng ký khi P5.1b/P5.3 dùng mã trong code (docs/AMENDMENTS.md/D6).

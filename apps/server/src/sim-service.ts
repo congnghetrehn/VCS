@@ -24,7 +24,7 @@ import {
   type TagValue,
 } from '@vcs/schemas';
 import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
-import { ExternalAdapterBase } from '@vcs/comms';
+import { ExternalAdapterBase, PlcsimAdapter } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
 import { startPlcControllers } from './plc.js';
@@ -108,8 +108,15 @@ const DIAG_CODE_RE = /^([A-Z]{2,4}-[EW]\d{3})/;
 export class SimulationService {
   readonly #bundle: SimulationBundle;
   readonly #broker: TagBroker;
-  /** M4 §9 (B3): true khi có controller ngoài — timeScale khóa 1, sim.state.locked. */
-  readonly #locked: boolean;
+  /** C5 (M5 §2 hàng 5): true khi có controller ngoài — reset phát COM-W021. */
+  readonly #hasExternal: boolean;
+  /**
+   * C5 (M5 §2 hàng 5): giao dải timeScale các adapter ngoài khai báo.
+   * `undefined` = không có adapter ngoài (không ràng buộc). Không khai báo
+   * = `{min: 1, max: 1}` (luật M4 §9: khóa 1×). Giao rỗng (khai báo mâu
+   * thuẫn) → RangeError ở constructor (fail-loud, không khóa im lặng).
+   */
+  readonly #timeScaleRange: { min: number; max: number } | undefined;
 
   /** TagBroker của mô phỏng — GatewayManager (P4.6) dùng để đọc/ghi tag. */
   get broker(): TagBroker {
@@ -172,9 +179,28 @@ export class SimulationService {
         this.#onDiagnostic?.(d);
       },
     });
-    // M4 §9 (B3, OQ-080): có controller ngoài → timeScale khóa 1.
-    // P5.1 sẽ đổi quy tắc này theo AMENDMENTS C5 (timeScale {min,max,locked}).
-    this.#locked = bundle.controllers.some((c) => c.kind === 'external');
+    // C5 (M5 §2 hàng 5): giao dải timeScale các adapter ngoài. Không có
+    // adapter ngoài → không ràng buộc; adapter không khai báo → khóa 1×
+    // (luật M4 §9, B3/OQ-080).
+    const externals = bundle.controllers.filter((c) => c.kind === 'external');
+    this.#hasExternal = externals.length > 0;
+    if (externals.length > 0) {
+      let min = 0;
+      let max = Number.POSITIVE_INFINITY;
+      for (const c of externals) {
+        const ts = c.timeScale ?? { min: 1, max: 1, locked: true };
+        min = Math.max(min, ts.min);
+        max = Math.min(max, ts.max);
+      }
+      if (min > max) {
+        throw new RangeError(
+          `timeScale các adapter ngoài mâu thuẫn (giao rỗng: min=${String(min)} > max=${String(max)}) — kiểm tra khai báo timeScale của controller ngoài`,
+        );
+      }
+      this.#timeScaleRange = { min, max };
+    } else {
+      this.#timeScaleRange = undefined;
+    }
     // P4.3 (M4 §9): adapter ngoài phát diagnostic qua sink riêng (factory
     // không có kênh WS lúc build) — nối vào #onDiagnostic của service để
     // COM-W010/W011/I001 (và COM-W021 khi restore) tới được WS.
@@ -295,10 +321,18 @@ export class SimulationService {
         faultCount: d.faults.reduce((n, f) => n + f.count, 0),
       };
     }
-    // M4 §9 (B3, OQ-080): có controller ngoài → khóa timeScale 1.
-    // Chỉ gửi khi locked (optional, additive — client cũ bỏ qua).
-    if (this.#locked) base.locked = true;
+    // C5 (M5 §2 hàng 5): locked khi dải timeScale là một điểm duy nhất
+    // (vd khóa 1× của M4). Chỉ gửi khi locked (optional, additive — client
+    // cũ bỏ qua). Không có adapter ngoài → không locked.
+    if (this.#timeScaleRange !== undefined && this.#timeScaleRange.min === this.#timeScaleRange.max) {
+      base.locked = true;
+    }
     return base;
+  }
+
+  /** C1 (M5): true khi sim cần đường async (có controller asyncStep). */
+  get requiresAsync(): boolean {
+    return this.#bundle.sim.requiresAsync();
   }
 
   /**
@@ -585,6 +619,39 @@ export class SimulationService {
     }
   }
 
+  /** Chạy một lát bất đồng bộ (C1, M5): như runSlice nhưng await từng bước. */
+  async runSliceAsync(): Promise<void> {
+    if (this.#state !== 'RUNNING') return;
+    this.#inSlice = true;
+    try {
+      const stepMs = this.#bundle.project.config.simulation.stepMs;
+      const plan = this.#pacer.plan(this.#bundle.sim.simTimeMs, stepMs);
+      this.#setLagging(plan.lagging);
+      if (plan.steps === Number.POSITIVE_INFINITY) {
+        // 'max': chạy tới khi hết ngân sách lát. Ngân sách đo bằng wall
+        // clock THẬT (Date.now), không phải now() đã tiêm cho Pacer —
+        // now() giả trong test có thể đứng yên và gây lặp vô hạn.
+        const started = Date.now();
+        while (Date.now() - started < this.#sliceBudgetMs) {
+          await this.#bundle.sim.stepOnceAsync();
+        }
+      } else if (plan.steps > 0) {
+        await this.#bundle.sim.runStepsAsync(plan.steps);
+      }
+      // achievedScale trong sim.state tính SAU lát (S1 ghi chú): hỏi lại
+      // plan() với sim time mới (due ≈ 0 nên không đặt lại mốc). Chỉ lấy
+      // achievedScale ở lần hỏi này — lagging lấy từ lần plan đầu (lần
+      // hỏi lại sau khi đặt lại mốc luôn trả lagging=false).
+      const after = this.#pacer.plan(this.#bundle.sim.simTimeMs, stepMs);
+      this.#achievedScale = after.achievedScale;
+    } catch (err) {
+      this.#handleSliceError(err);
+    } finally {
+      this.#inSlice = false;
+      this.#drainQueue();
+    }
+  }
+
   run(): void {
     if (this.#state === 'RUNNING') return; // no-op (OQ-040)
     this.#state = 'RUNNING';
@@ -634,6 +701,37 @@ export class SimulationService {
     return { ok: true };
   }
 
+  /** step(n) bất đồng bộ (C1, M5): như step nhưng await từng bước. */
+  async stepAsync(n = 1): Promise<ServiceResult> {
+    if (this.#state === 'RUNNING') {
+      return {
+        ok: false,
+        code: 'WS-E002',
+        message: 'step bị bỏ qua khi đang RUNNING — pause trước khi step, hoặc dùng run.',
+      };
+    }
+    if (!Number.isInteger(n) || n < 1) {
+      return {
+        ok: false,
+        code: 'WS-E003',
+        message: `step: steps phải là số nguyên ≥ 1, nhận '${String(n)}'`,
+      };
+    }
+    try {
+      // P1.7: step khi dừng cũng phải scan PLC (start trước, no-op nếu đã RUN).
+      startPlcControllers(this.#bundle);
+      await this.#bundle.sim.runStepsAsync(n);
+    } catch (err) {
+      this.#handleSliceError(err);
+      return {
+        ok: false,
+        code: codeOf(err),
+        message: err instanceof Error ? err.message : String(err),
+      };
+    }
+    return { ok: true };
+  }
+
   /** reset được gọi ở mọi trạng thái (OQ-040): dừng vòng chạy rồi reset. */
   reset(): void {
     this.#clearTimer();
@@ -641,7 +739,7 @@ export class SimulationService {
     this.#bundle.sim.resetAll();
     // M4 §9 (P4.3, COM-W021): reset mô phỏng KHÔNG đặt lại PLC ngoài —
     // cảnh báo (adapter chỉ vô hiệu cache Q, PLC vẫn giữ trạng thái).
-    if (this.#locked) {
+    if (this.#hasExternal) {
       this.#onDiagnostic?.(
         diag(
           'COM-W021',
@@ -671,29 +769,66 @@ export class SimulationService {
         message: `timeScale phải là số > 0 hoặc 'max', nhận '${String(x)}'`,
       };
     }
-    // M4 §9 (B3, OQ-080): có controller ngoài → timeScale khóa 1; giá trị
-    // khác bị từ chối (WS-E003) + diagnostic COM-W020. P5.1 đổi quy tắc
-    // này theo AMENDMENTS C5.
-    if (this.#locked && x !== 1) {
-      this.#onDiagnostic?.(
-        diag(
-          'COM-W020',
-          'warning',
-          `timeScale ${x === 'max' ? "'max'" : String(x)} bị từ chối — mô phỏng có controller ngoài nên timeScale bị khóa 1×`,
-          undefined,
-          COM_CATALOG.get('COM-W020')?.hint,
-        ),
-      );
-      return {
-        ok: false,
-        code: 'WS-E003',
-        message: 'timeScale bị khóa 1× khi có controller ngoài (M4 §9)',
-      };
+    // C5 (M5 §2 hàng 5): số phải nằm trong giao dải [min, max] của các
+    // adapter ngoài (không có adapter ngoài → không ràng buộc). 'max' chỉ
+    // chấp nhận khi dải có độ rộng (min < max) và quy về max (số).
+    // Ngoài dải → từ chối (WS-E003) + diagnostic COM-W020.
+    const range = this.#timeScaleRange;
+    if (range !== undefined) {
+      if (x === 'max') {
+        if (range.min === range.max) {
+          this.#emitTimeScaleRejected(x, `mô phỏng có controller ngoài nên timeScale bị khóa ${String(range.min)}×`);
+          return {
+            ok: false,
+            code: 'WS-E003',
+            message: `timeScale bị khóa ${String(range.min)}× khi có controller ngoài`,
+          };
+        }
+        this.#timeScale = range.max;
+        this.#pacer.setTimeScale(range.max);
+        this.#notifyPlcsimTimeScale(range.max);
+        this.#emitState();
+        return { ok: true };
+      }
+      if (x < range.min || x > range.max) {
+        this.#emitTimeScaleRejected(
+          x,
+          `ngoài dải cho phép [${String(range.min)}, ${String(range.max)}] của controller ngoài`,
+        );
+        return {
+          ok: false,
+          code: 'WS-E003',
+          message: `timeScale ${String(x)} ngoài dải cho phép [${String(range.min)}, ${String(range.max)}] của controller ngoài`,
+        };
+      }
     }
     this.#timeScale = x;
     this.#pacer.setTimeScale(x);
+    // P5.2 (M5 §6.4b): báo factor số cho adapter PLCSIM (scaled); 'max'
+    // không có factor số nên adapter giữ factor cũ (trôi sẽ cảnh báo W030).
+    if (typeof x === 'number') this.#notifyPlcsimTimeScale(x);
     this.#emitState();
     return { ok: true };
+  }
+
+  /** P5.2 (M5 §6.4b): báo factor mới cho mọi adapter PLCSIM (chế độ scaled). */
+  #notifyPlcsimTimeScale(factor: number): void {
+    for (const c of this.#bundle.controllers) {
+      if (c instanceof PlcsimAdapter) c.setTimeScale(factor);
+    }
+  }
+
+  /** Từ chối timeScale → diagnostic COM-W020 (dùng chung các nhánh). */
+  #emitTimeScaleRejected(x: number | 'max', message: string): void {
+    this.#onDiagnostic?.(
+      diag(
+        'COM-W020',
+        'warning',
+        `timeScale ${x === 'max' ? "'max'" : String(x)} bị từ chối — ${message}`,
+        undefined,
+        COM_CATALOG.get('COM-W020')?.hint,
+      ),
+    );
   }
 
   /**
@@ -755,7 +890,19 @@ export class SimulationService {
 
   #loop(): void {
     if (this.#state !== 'RUNNING' || this.#stopped) return;
+    // C1 (M5): sim async → lát chạy bất đồng bộ (không chặn timer).
+    if (this.#bundle.sim.requiresAsync()) {
+      void this.#loopAsync();
+      return;
+    }
     this.runSlice();
+    this.#schedule();
+  }
+
+  /** Như #loop nhưng await lát async rồi mới đặt timer kế. */
+  async #loopAsync(): Promise<void> {
+    if (this.#state !== 'RUNNING' || this.#stopped) return;
+    await this.runSliceAsync();
     this.#schedule();
   }
 

@@ -48,8 +48,44 @@ export interface ControllerAdapter extends SimComponent {
    * caller phải dùng `stepOnceAsync`; vắng hoặc false = đồng bộ.
    */
   readonly asyncStep?: boolean;
+  /**
+   * C5 (M5 §2 hàng 5, AMENDMENTS C5): dải timeScale adapter cho phép.
+   * Vắng = `{ min: 1, max: 1, locked: true }` (luật M4 §9: khóa 1×).
+   * `locked: true` đồng nghĩa `min === max` (một điểm duy nhất).
+   */
+  readonly timeScale?: AdapterTimeScale;
+  /**
+   * C4 (M5 §2 hàng 4, §6.8): khả năng của adapter ngoài. Vắng =
+   * `{ snapshot: false, deterministic: false }` (hành vi M4: trạng thái
+   * PLC ngoài không khôi phục được, chạy realtime không tất định).
+   */
+  readonly capabilities?: AdapterCapabilities;
   init(cfg: ControllerConfig, io: IoBus): Promise<void>;
   getDiagnostics(): ControllerDiagnostics;
+}
+
+/**
+ * C5 (M5 §2 hàng 5): dải timeScale một adapter ngoài khai báo.
+ * `locked` = adapter yêu cầu một tỉ lệ cố định (khi đó `min === max`).
+ */
+export interface AdapterTimeScale {
+  /** Tỉ lệ nhỏ nhất cho phép (> 0). */
+  min: number;
+  /** Tỉ lệ lớn nhất cho phép (≥ min). */
+  max: number;
+  /** true = tỉ lệ bị khóa một điểm (min === max). */
+  locked: boolean;
+}
+
+/**
+ * C4 (M5 §2 hàng 4, §6.8): khả năng của adapter ngoài, M3 runner và
+ * SimulationService đọc để quyết định cô lập test + khóa timeScale.
+ */
+export interface AdapterCapabilities {
+  /** true = snapshot()/restore() khôi phục được cả trạng thái PLC ngoài. */
+  snapshot: boolean;
+  /** true = chạy tất định (vd lockstep) — TS-E040 không áp dụng. */
+  deterministic: boolean;
 }
 
 /**
@@ -64,7 +100,19 @@ export interface ControllerIntrospection {
   listForces(): { ref: string; value: TagValue }[];
   /** RUN/STOP. */
   start(): void;
-  stop(): void;
+  /**
+   * STOP: CPU dừng. Adapter nào cần I/O mạng để dừng/teardown (vd
+   * PlcsimAdapter: instanceStop + đọc output cuối + ngắt transport) được
+   * trả Promise — caller đồng bộ (M3 host) cứ gọi rồi bỏ qua, caller
+   * async (test, GatewayManager.reconnectAdapter) await được.
+   */
+  stop(): void | Promise<void>;
+  /**
+   * C6 (M5 §2 hàng 6, §6.5): đăng ký ref để adapter ngoài đọc nền theo lô
+   * (cache + watch set). Tùy chọn — SoftPlc không cài (đọc trực tiếp bộ
+   * nhớ); adapter ngoài cài (vd PlcsimAdapter ở P5.2).
+   */
+  watch?(refs: readonly string[]): void;
 }
 
 export function isIntrospectable(
@@ -80,4 +128,11 @@ export function isIntrospectable(
     typeof candidate.start === 'function' &&
     typeof candidate.stop === 'function'
   );
+}
+
+/** C6 (M5 §6.5): true khi introspection cài `watch(refs)` (đọc nền theo lô). */
+export function isWatchable(
+  c: ControllerAdapter & ControllerIntrospection,
+): c is ControllerAdapter & ControllerIntrospection & Required<Pick<ControllerIntrospection, 'watch'>> {
+  return typeof c.watch === 'function';
 }

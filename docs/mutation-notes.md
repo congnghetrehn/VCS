@@ -1,5 +1,10 @@
 # Mutation notes — demo crusher-sequence (M3 §12.3, P3.7)
 
+## Mục lục
+
+- [Bảng phân loại](#bảng-phân-loại)
+- [Ghi chú](#ghi-chú)
+
 Nguồn sự thật duy nhất cho việc phân loại mutant sống (B56). Mỗi mutant
 sống trong mẫu 100 phải có một dòng trong bảng dưới đây, với phân loại:
 

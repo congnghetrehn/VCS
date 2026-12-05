@@ -32,7 +32,7 @@ async function waitFor(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitFor timeout (adapter ${adapter.state})`);
     await sleep(5);
   }
@@ -49,7 +49,7 @@ async function waitForLoop(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     fake.scan(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitForLoop timeout (adapter ${adapter.state})`);
     await sleep(5);

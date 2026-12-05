@@ -10,15 +10,16 @@ describe('dbForFb', () => {
       [],
     );
     const db = dbForFb('FB_T', 'DB_T', fb.interface);
-    // a byte 0 bit 0; q byte 0 bit 1; io: Int byte 2 (căn chẵn, 2B);
-    // st: Int byte 4, size 2 → tổng 6 (trước A23: slot DInt 4 byte ẩn, size 8).
+    // P5.0/OQ-400 (section bắt đầu chẵn, tổng không làm tròn): a byte 0
+    // bit 0 (IN); q byte 2 bit 0 (OUT bắt đầu chẵn); io: Int byte 4 (IN_OUT);
+    // st: Int byte 6 (VAR) → tổng 8 (trước P5.0: q byte 0 bit 1, tổng 6).
     expect(db.fields.map((f) => [f.name, f.byteOffset, f.size])).toEqual([
       ['a', 0, 1],
-      ['q', 0, 1],
-      ['io', 2, 2],
-      ['st', 4, 2],
+      ['q', 2, 1],
+      ['io', 4, 2],
+      ['st', 6, 2],
     ]);
-    expect(db.size).toBe(6);
+    expect(db.size).toBe(8);
     expect(db.fbName).toBe('FB_T');
   });
 });

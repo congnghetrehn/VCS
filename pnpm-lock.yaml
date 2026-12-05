@@ -81,6 +81,9 @@ importers:
       node-opcua:
         specifier: 2.189.0
         version: 2.189.0
+      nodes7:
+        specifier: 0.3.18
+        version: 0.3.18
       prettier:
         specifier: 3.9.10
         version: 3.9.10
@@ -290,6 +293,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@vcs/runtime-iec':
+        specifier: workspace:*
+        version: link:../runtime-iec
 
   packages/expr:
     dependencies:
@@ -3596,6 +3603,9 @@ packages:
   node-releases@2.0.65:
     resolution: {integrity: sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA==}
     engines: {node: '>=18'}
+
+  nodes7@0.3.18:
+    resolution: {integrity: sha512-o5nnekjzX5tisE0oKxhddu4dbhhMVXcmYd0AqA3zDSBJFQ8iZYQAePehe/jL5VLE0lYJb+El8WrpVzgzxSQq7w==}
 
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
@@ -8561,6 +8571,8 @@ snapshots:
       - proper-lockfile
 
   node-releases@2.0.65: {}
+
+  nodes7@0.3.18: {}
 
   normalize-path@3.0.0: {}
 

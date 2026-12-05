@@ -19,6 +19,8 @@ import {
   parseCommsFile,
   pkiPaths,
   modbusAdapterExtension,
+  plcsimAdapterExtension,
+  s7AdapterExtension,
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -112,6 +114,13 @@ export async function createServer(
     extensions: [
       ...SERVER_EXTENSIONS,
       modbusAdapterExtension({ projectDir: dir }),
+      // P5.2 (M5 §6): adapter external:plcsim-advanced luôn đăng ký (factory
+      // chỉ chạy khi project khai controller external plcsim-advanced).
+      plcsimAdapterExtension(),
+      // P5.5 (M5 §7.3): adapter external:s7 luôn đăng ký (factory chỉ chạy
+      // khi project khai controller external s7; projectDir để đọc file
+      // mapping khi config dùng `mapping:`).
+      s7AdapterExtension({ projectDir: dir }),
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
     errorPolicy: 'isolate',
@@ -180,7 +189,7 @@ export async function createServer(
       commsFile = parsed.file;
     }
   }
-  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [] }, {
+  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [], s7Servers: [] }, {
     broker: service.broker,
     bundle,
     log: new RingLog(),
