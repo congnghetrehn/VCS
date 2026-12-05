@@ -5454,6 +5454,26 @@ Em Charmy tự verify ạ: develop tip = c5428bb; sha256 spec (0f7553f0…) + sc
 
 Agent tracker báo xong ạ: tracker v42 (snapshot 09:17) — spec ĐÃ MERGE PR #94 (c5428bb), test 4537/4537, integration 47/47, e2e 37+1, diagnostics 147; P5.1b ĐANG LÀM (nhánh m5/p5.1b-registry); OQ-421 + OQ-424 đóng, OQ-422 tiền đề xác nhận; STATE §39 mới = Version Framework; việc chờ anh đúng 10 mục. Không share lại link public (vẫn serve v13) ạ. Em Mi báo anh ngắn gọn + trình thẻ tracker ạ. P5.1b implement vẫn đang chạy (chưa có handoff) ạ.
 
+## 2026-12-05 09:55 +07 — P5.1b implement xong (tip a1508ed, gate 4574/4575), parent gate đang chạy
+
+Implementer P5.1b báo xong ạ: nhánh m5/p5.1b-registry, tip **a1508ed913bc1d4c326b7a9a58e21474a572009f**, đã push (ls-remote khớp). 3 commit, 17 file +1048/−38. Registry (compat-matrix.yaml 5 hàng + compat-matrix.md), VersionSelector (mặc định V21, VER-E001/E002, cảnh báo project cũ, auto chọn API mới nhất), VER-E001/E002/W001 đăng ký catalog → diagnostics 147→150 mã. D-013 thêm vào OWNER-INBOX.md; OQ-428 đóng; plan M5 cập nhật pin + framework đã merge; STATE §2 P5.1b + §39. Test mới 38 (4537→4575). Gate implementer: test 4574/4575 (1 flake OQ-055 manager.test.ts, standalone 31/31), integration 47/47, e2e 37+1, lint/typecheck/depcheck/review:cheats/diagnostics exit 0; build CHƯA CHẠY (không đổi lockfile). 5 lỗi thật tìm ra lúc làm đã sửa (YAML quote, selector message, availablePlcsimVersions, find() theo thứ tự, lint/typecheck).
+
+Em Charmy đã giao parent gate độc lập ạ (bản sao sạch ~/.cache/vcs-p5.1b-gate, full gate + 7 verifications a–g); xong parent gate thì mở PR #95 → dispatch → merge ạ. Sau P5.1b không còn phase nào startable nếu không có anh (P5.4/P5.6/P5.7/P5.8/P5.9-live chờ X-006/X-007/X-008/T-002-V21/T-003) ạ.
+
+## 2026-12-05 10:07 +07 — Anh hỏi T-002/T-003 guide đã update theo TIA V21 + PLCSIM V8 chưa; nếu chưa thì update sau P5.1b
+
+User hỏi: T-002-test-guide.md và T-003-test-guide.md đã update theo TIA V21 và PLCSIM V8 chưa? Nếu chưa thì update luôn sau khi xong P5.1b.
+
+Em Mi kiểm trên develop (c5428bb) ạ: RỒI ạ — cả hai guide đều có §11 nhánh V21, đã merge PR #94, pin đúng bản mới (TIA V21.0 bản gốc + PLCSIM V8.0 Update 1, dời pin 2026-12-05). T-002 §11: 11.1 bẫy V6/V8 không cài song song, A' check version, B' project V21 mới, C'/D' instance V8.0 + console API 8.0, E' đo lại E1–E7 + E8 mới (Runtime Manager mã hóa từ V8.0) + E9 mới (project V19 FW V3.1 trên instance V8.0), bảng kết quả V21 riêng; OQ-422 trong 11.4 (thử API 6.0 sau khi console API 8.0 chạy được). T-003 §11: A'–E', cần ≥10 file SimaticML V21 + XSD V21, bảng kết quả riêng. Chưa xong là phép đo thật (anh chạy T-002 V21/T-003 V21) — guide chỉ là hướng dẫn. Sau P5.1b em kiểm lại một lần nữa, lệch pin thì sửa luôn (guide đi thẳng develop, không PR). Parent gate P5.1b vẫn đang chạy (kiểm subagent.list: running, active 38s trước lúc kiểm) — không bị ảnh hưởng bởi tin nhắn ngắt ạ.
+
+## 2026-12-05 10:16 +07 — Parent gate P5.1b ĐẠT; PR #95 đang mở/merge; X-005…X-008 thiếu chi tiết (anh chỉ ra)
+
+Anh hỏi 10:13: OWNER-INBOX.md/X-005 X-006 X-007 X-008 đề cập nhưng không thấy chi tiết phần cần cung cấp thông tin gì (như X-003 X-004).
+
+Em Charmy kiểm trên develop (c5428bb): ĐÚNG — X-005 chỉ có 1 dòng checklist + đoạn quyết định 2026-12-01 23:49 (3 đề xuất Phụ lục B), X-006/X-007/X-008 chỉ có 1 dòng checklist trong §3; không có mục "Cần anh cung cấp" như X-003/X-004. Căn cứ đã đọc: plan M5 C4/C5/C6, P5.4/P5.6/P5.7/P5.8/P5.9, spec M5 §10.2 (VCS_Conformance) + §14, STATE §38. Sẽ viết 4 mục chi tiết (Bối cảnh / Cần anh cung cấp / Cách AI dùng / Đề xuất / Việc đang chờ / Liên quan) + sửa dòng checklist X-005 "cần trước P4.4" đã lỗi thời — SAU KHI PR #95 merge (tránh đụng TOC với D-013 mà PR #95 thêm vào cùng file; plan trên nhánh P5.1b đã sửa pin, trên develop vẫn còn "Hotfix 1" ở C4).
+
+Parent gate P5.1b ĐẠT (handoff 10:15:44): test 4574/4575 (1 flake OQ-055 adapter.test.ts:269, standalone 26/26 ×2), integration 47/47, e2e 37+1, diagnostics 150, verifications a–g PASS; lần chạy gate đầu bị SIGTERM giữa lint, đã chạy lại đủ 8 bước. Merge agent đã spawn (PR #95 → dispatch → chờ xanh → merge commit → verify sha256 selector.ts/compat-matrix.yaml/diagnostics.md vs tip a1508ed). Tracker v43 sau khi merge.
+
 ---
-Log tới thời điểm 2026-12-05 09:22 +07.
+Log tới thời điểm 2026-12-05 10:16 +07.
 ---
