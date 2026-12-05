@@ -30,12 +30,12 @@
 - [8. Xử lý lỗi thường gặp](#8-xử-lý-lỗi-thường-gặp)
 - [9. Checklist cuối](#9-checklist-cuối)
 - [10. Ghi chú](#10-ghi-chú)
-- [11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0](#11-nhánh-v21-bắt-buộc-chạy-lại-t-002-trên-plcsim-advanced-v80)
+- [11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0](#11-nhánh-v21-bắt-buộc--chạy-lại-t-002-trên-plcsim-advanced-v80)
   - [11.1 Bẫy phải biết trước: V6.0 và V8.0 KHÔNG cài song song được](#111-bẫy-phải-biết-trước-v60-và-v80-không-cài-song-song-được)
-  - [11.2 Phần A' — Kiểm tra phiên bản V21](#112-phần-a-kiểm-tra-phiên-bản-v21)
-  - [11.3 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#113-phần-b-tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
-  - [11.4 Phần C'/D' — Instance V8.0 + console theo API 8.0](#114-phần-cd-instance-v80-console-theo-api-80)
-  - [11.5 Phần E' — Đo lại E1–E7 + 2 phép đo mới](#115-phần-e-đo-lại-e1e7-2-phép-đo-mới)
+  - [11.2 Phần A' — Kiểm tra phiên bản V21](#112-phần-a--kiểm-tra-phiên-bản-v21)
+  - [11.3 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#113-phần-b--tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
+  - [11.4 Phần C'/D' — Instance V8.0 + console theo API 8.0](#114-phần-cd--instance-v80--console-theo-api-80)
+  - [11.5 Phần E' — Đo lại E1–E7 + 2 phép đo mới](#115-phần-e--đo-lại-e1e7--2-phép-đo-mới)
   - [11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)](#116-bảng-ghi-kết-quả-nhánh-v21-chép-bảng-này-đừng-sửa-bảng-v19)
 
 > **Đối tượng:** anh Tiến — đã từng mở DB trong TIA Portal để xem layout

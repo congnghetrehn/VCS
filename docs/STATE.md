@@ -192,6 +192,7 @@
   - [Kết quả implement P4.8](#kết-quả-implement-p48)
   - [Kết quả implement G4](#kết-quả-implement-g4)
 - [§38 — M5 — PLCSIM + S7 + SimaticML (PLAN, 2026-12-03)](#38--m5--plcsim--s7--simaticml-plan-2026-12-03)
+- [§39 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)](#39--version-framework-tia-v21-ưu-tiên--v19-hỗ-trợ--mở-rộng-vendor-plan-2026-12-02)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 

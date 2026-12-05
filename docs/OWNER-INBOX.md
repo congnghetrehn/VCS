@@ -15,6 +15,7 @@
   - [D-009 · Sửa OQ-125 theo bằng chứng TIA — ✅ ĐÃ QUYẾT 2026-11-27: chọn A](#d-009--sửa-oq-125-theo-bằng-chứng-tia---đã-quyết-2026-11-27-chọn-a)
   - [D-010 · Lệch layout so với TIA — hướng xử lý — ✅ ĐÃ QUYẾT 2026-11-27: chọn A](#d-010--lệch-layout-so-với-tia--hướng-xử-lý---đã-quyết-2026-11-27-chọn-a)
   - [D-011 · Thứ tự sửa docs/open-questions.md/OQ-402 (F5/F6) so với M3 · Chặn: docs/STATE.md/P3.5 (phần C&E import dùng profile — không chặn cứng) · ✅ ĐÃ QUYẾT A 2026-11-30](#d-011--thứ-tự-sửa-docsopen-questionsmdoq-402-f5f6-so-với-m3--chặn-docsstatemdp35-phần-ce-import-dùng-profile--không-chặn-cứng---đã-quyết-a-2026-11-30)
+  - [D-012 · VCS ưu tiên TIA V21.0 (bản gốc) + PLCSIM Advanced V8.0 Update 1, hỗ trợ TIA V19 — ✅ ĐÃ QUYẾT 2026-12-02](#d-012--vcs-ưu-tiên-tia-v210-bản-gốc--plcsim-advanced-v80-update-1-hỗ-trợ-tia-v19---đã-quyết-2026-12-02)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
   - [T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07](#t-001--spike-s6--kiểm-môi-trường-windows--chặn-p01--ước-tính-30-phút--cần-máy-windows-của-anh---đã-xong-2026-11-24-2302-07)
   - [T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`](#t-002--spike-s2--plcsim-advanced-hello--chặn-m5-p54p56--ước-tính-1-ngày--cần-plcsim-advanced--giấy-phép-nhóm-plcsimusers)
@@ -26,7 +27,8 @@
 - [4. THAY ĐỔI SPEC / LỚN (S)](#4-thay-đổi-spec--lớn-s)
   - [S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13](#s-001--prd-9-dùng-m1m8-cho-lĩnh-vực-chức-năng-trùng-số-milestone-m0m5-spec-change-request--nguồn-docs-audit-4-scr-001-prd-9-vs-13)
   - [S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002](#s-002--số-golden-test-m1-prd-13-nói--60-m1-16-nói--80--nguồn-docs-audit-4-scr-002)
-  - [S-003 · Thời lượng M0: PRD §13 nói 1–2 tuần, M0 spec nói 4–6 ngày công · Nguồn: docs-audit §4 SCR-003](#s-003--thời-lượng-m0-prd-13-nói-12-tuần-m0-spec-nói-46-ngày-công--nguồn-docs-audit-4-scr-003)- [5. KÝ DUYỆT MILESTONE (K)](#5-ký-duyệt-milestone-k)
+  - [S-003 · Thời lượng M0: PRD §13 nói 1–2 tuần, M0 spec nói 4–6 ngày công · Nguồn: docs-audit §4 SCR-003](#s-003--thời-lượng-m0-prd-13-nói-12-tuần-m0-spec-nói-46-ngày-công--nguồn-docs-audit-4-scr-003)
+- [5. KÝ DUYỆT MILESTONE (K)](#5-ký-duyệt-milestone-k)
 - [6. DUYỆT SAU (R) — AI đã chọn mặc định, anh có quyền veto](#6-duyệt-sau-r--ai-đã-chọn-mặc-định-anh-có-quyền-veto)
 - [7. Lịch sử (đã xử lý)](#7-lịch-sử-đã-xử-lý)
 

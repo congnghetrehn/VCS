@@ -31,12 +31,12 @@
 - [8. Xử lý lỗi thường gặp](#8-xử-lý-lỗi-thường-gặp)
 - [9. Checklist cuối](#9-checklist-cuối)
 - [10. Ghi chú](#10-ghi-chú)
-- [11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21](#11-nhánh-v21-bắt-buộc-chạy-lại-t-003-trên-tia-v21)
-  - [11.1 Phần A' — Kiểm tra phiên bản V21](#111-phần-a-kiểm-tra-phiên-bản-v21)
-  - [11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#112-phần-b-tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
-  - [11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)](#113-phần-c-xuất-nguồn-scl-bằng-tia-ui-như-phần-c)
-  - [11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)](#114-phần-d-exporter-build-theo-dll-v21-song-song-bản-v19)
-  - [11.5 Phần E' — Đo và đối chiếu V19 vs V21](#115-phần-e-đo-và-đối-chiếu-v19-vs-v21)
+- [11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21](#11-nhánh-v21-bắt-buộc--chạy-lại-t-003-trên-tia-v21)
+  - [11.1 Phần A' — Kiểm tra phiên bản V21](#111-phần-a--kiểm-tra-phiên-bản-v21)
+  - [11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#112-phần-b--tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
+  - [11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)](#113-phần-c--xuất-nguồn-scl-bằng-tia-ui-như-phần-c)
+  - [11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)](#114-phần-d--exporter-build-theo-dll-v21-song-song-bản-v19)
+  - [11.5 Phần E' — Đo và đối chiếu V19 vs V21](#115-phần-e--đo-và-đối-chiếu-v19-vs-v21)
   - [11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)](#116-bảng-ghi-kết-quả-nhánh-v21-chép-bảng-này-đừng-sửa-bảng-v19)
 
 > **Đối tượng:** anh Tiến — đã có TIA Portal V19 Update 3 và PLCSIM
