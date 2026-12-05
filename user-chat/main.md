@@ -5418,6 +5418,30 @@ User gửi ảnh Help > Installed software (mọi mục chỉ "Version V21", kh�
 
 Em Mi trả lời ạ: TIA đang là **V21.0 base (21.0.0.0)** ạ (Installed software liệt kê cả version lẫn mức update, không có mức nào = chưa cài update nào ạ). Update 3 là gói cumulative (Update 1 + Update 2 + Update 2 HF1 + phần sửa 10/2026), bảo trì không phải tính năng mới (tính năng lớn của V21 đã có trong base), mang sửa lỗi + ổn định + security mới nhất + device/firmware mới vào catalog; project tương thích trong nội bộ V21; Update 1 thay thế Hotfix 1; Update 3 là update mới nhất còn được hỗ trợ; V21.1 khác (tính năng mới + đổi license, OQ-423 đã quyết không phải bản chính). Danh sách item cụ thể nằm trong ReadMe_TIA_V21_UPD3_enUS.pdf kèm bộ cài — em chưa đọc được, anh gửi PDF thì em trích. Đề xuất: **nên update ngay** (license cho phép + có bộ cài; T-002 V21/T-003 chưa đo nên update trước rồi đo 1 lần; pin thành "TIA V21 Update 3 + PLCSIM V8.0 Update 1", quay lại đúng quyết định gốc 02/12). Lưu ý khi cài: đóng TIA + tool dùng component trước; cài xong kiểm lại bằng Help > Installed software. Code VCS: gần như bằng 0 (không hardcode mức update; golden version? nhận V21/V21.0; Openness assembly vẫn 21.0.0.0; P5.6 chưa làm). Docs: 1 commit nhỏ sửa pin trên nhánh version-framework, cỡ lần 03/12 (7 file: spec VF-D1/VF-D2 + matrix §3.2, M5 §3 dòng 136, AMENDMENTS C10, D-012, STATE §38 + changelog, guide T-002/T-003 §11, open-questions) + đóng OQ-421 (license mua riêng trên máy mới, không dùng SUS từ V6.0). Thứ tự: anh chốt update trước → em sửa pin 1 lần → anh duyệt spec sau (đừng duyệt khi pin còn cũ).
 
+## 2026-12-05 07:59 +07 — Anh chốt: giữ V21.0 base, không update lên Update 3
+
+User chọn "Giữ V21.0 base, không update" ạ.
+
+Em Charmy trả lời ạ: dạ, giữ nguyên bản base ạ — pin mới thành **"TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1"**, đúng bản đã cài trên máy anh ạ. Lưu ý nhỏ thôi ạ: bản base sẽ không nhận thêm security update nữa (chỉ update mới nhất mới có ạ), nhưng Update 3 vẫn nằm đó, đổi ý thì cài 1 lần là xong, không mất gì ạ. Em đã giao việc sửa pin trên nhánh m5/version-framework ạ (7 file, đóng OQ-421, ghi supersession OQ-420 + xác nhận tiền đề OQ-422, chạy gate + push ạ); xong em trình spec cho anh duyệt với pin đã sửa ạ. OQ-424 (VER-*) vẫn mở, đi cùng gói duyệt spec ạ.
+
+## 2026-12-05 08:16 +07 — Pin update xong (commit bdd92ca, đã verify + push), trình spec duyệt lại với pin mới
+
+Subagent pin update báo xong ạ: commit **bdd92ca** "docs(version-framework): pin TIA V21.0 base + PLCSIM V8.0 Update 1, close OQ-421" trên nhánh m5/version-framework, 8 files +44/−42 (chỉ docs). Gate: install/lint/typecheck/depcheck/review:cheats/diagnostics exit 0; test 4132/4133 (1 flake OQ-055 adapter.test.ts:269, standalone 26/26); build/integration/e2e CHƯA CHẠY (diff chỉ docs). OQ-421 đóng; OQ-420 ghi supersession; OQ-422 tiền đề xác nhận, hành vi runtime vẫn mở. Không merge, không PR.
+
+Em Mi tự verify ạ: remote tip = bdd92ca4145b50768d7d78dec2771e00247c657a khớp local; git show stat khớp 8 files +44/−42; VF-D1 = "TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1"; matrix §3.2 dòng 1 primary đúng pin mới; OQ-421 "✅ ĐÃ ĐÓNG 2026-12-05". Ghi chú subagent: anchor D-012 giữ kiểu single-hyphen (nhánh dựa trên develop trước PR #90) — merge sang develop sẽ chuẩn hóa lại, không đổi trong commit này.
+
+Đã giao cập nhật tracker lên v41 ạ (pin chốt + commit bdd92ca + spec sẵn sàng duyệt). Em Mi trình spec duyệt lại với pin đã sửa ạ, kèm 2 lựa chọn: "Duyệt spec + chốt VER-* theo đề xuất" / "Anh xem lại spec trước đã".
+
+## 2026-12-05 08:17 +07 — Anh duyệt spec + chốt VER-* theo đề xuất; merge đang chạy
+
+User chọn "Duyệt spec + chốt VER-* theo đề xuất" ạ.
+
+Em Charmy đã giao merge spec ạ: agent merge nhánh m5/version-framework (tip bdd92ca) vào develop — đóng OQ-424 trên nhánh trước (3 mã VER-* chốt cuối), merge origin/develop (nhánh đang tụt sau develop từ 02/12, các PR #89–#93 chưa có), giải conflict giữ cả hai phía, chuẩn hóa TOC theo PR #90, chạy FULL gate (kỳ vọng test ~4537 = develop 4532 + 5 golden version tests) + pnpm build, push, mở PR bằng gh CLI, dispatch CI chờ tất cả jobs xanh, merge commit, verify sha256. P5.1b mở sau khi merge verify xong (không tự mở trong agent merge ạ). Đã nhắn bổ sung cho agent tracker v41 (spec đã duyệt, merge đang chạy) ạ. Memory đã cập nhật (spec APPROVED 2026-12-05 08:17, OQ-424 đóng trong merge) ạ.
+
+## 2026-12-05 08:20 +07 — Tracker v41 cập nhật xong (spec đã duyệt + merge đang chạy)
+
+Agent tracker báo xong ạ: tracker v41 (snapshot 05/12/2026 08:16) đã gồm quyết định bổ sung 08:17 — pin chốt (TIA V21.0 base + PLCSIM V8.0 Upd1, commit bdd92ca), spec ĐÃ DUYỆT 2026-12-05 08:17, merge đang chạy, P5.1b mở sau merge; OQ-421 đóng, OQ-424 đóng (VER-* chốt); OQ-422 tiền đề xác nhận. Số việc chờ anh giảm 11 → 10. Không share lại link public (vẫn serve v13) ạ. Em Mi báo anh ngắn gọn + trình thẻ tracker ạ. Merge agent vẫn đang chạy (chưa có handoff) ạ.
+
 ---
-Log tới thời điểm 2026-12-04 22:36 +07.
+Log tới thời điểm 2026-12-05 08:20 +07.
 ---
