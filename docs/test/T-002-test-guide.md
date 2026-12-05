@@ -594,8 +594,8 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
 
 ## 11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0
 
-> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính version 2026-12-03): VCS ưu tiên TIA V21.0 Hotfix 1
-> + PLCSIM Advanced V8.0 (bản gốc), đồng thời hỗ trợ TIA V19. Phần 1–10
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính 2026-12-03, dời pin 2026-12-05): VCS ưu tiên TIA V21.0 (bản gốc, 21.0.0.0)
+> + PLCSIM Advanced V8.0 Update 1, đồng thời hỗ trợ TIA V19. Phần 1–10
 > trên là nhánh V19 (đã đo xong 2026-12-01 trên PLCSIM V6.0 Update 1).
 > Mục này là nhánh V21 — **bắt buộc** trước khi VCS tuyên bố hỗ trợ V21.
 > Chạy lại **toàn bộ** T-002 (Phần A–F) trên rig V21, không tái dùng kết
@@ -622,18 +622,17 @@ trên V8.0" để đối chiếu.
 
 Làm lại Phần A với bản V21:
 
-- **A1'.** TIA Portal **V21.0 Hotfix 1** (ghi đúng bản anh thấy; nếu máy cài
+- **A1'.** TIA Portal **V21.0 (bản gốc)** (ghi đúng bản anh thấy; nếu máy cài
   V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không
   phải bản chính — đã đóng 2026-12-03). Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng
   **V4.1** (V19 là V3.1).
-- **A2'.** **S7-PLCSIM Advanced V8.0** (bản gốc, không Update 1 — xem
-  docs/open-questions.md/OQ-420, đã đóng 2026-12-03). Ghi đúng bản anh thấy. Vẫn phân biệt bản
+- **A2'.** **S7-PLCSIM Advanced V8.0 Update 1** (đúng bản đã cài — xem
+  docs/open-questions.md/OQ-420, đã đóng 2026-12-03, supersede 2026-12-05). Ghi đúng bản anh thấy. Vẫn phân biệt bản
   **Advanced** với **S7-PLCSIM V21 (standard)** — standard không có API,
   không dùng được.
 - **A3'.** Giấy phép PLCSIM Advanced V8.0: trial 21 ngày hay giấy phép
-  mua? Giấy phép V6.0 cũ có được nâng cấp qua SUS không (xem
-  docs/open-questions.md/OQ-421 — nếu chưa rõ thì ghi "chưa xác minh",
-  đừng đoán).
+  mua? (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG 2026-12-05: license mua riêng trên máy mới,
+  không dùng SUS — ghi đúng loại license anh thấy).
 - **A4'/A5'.** Nhóm `PlcSimUsers` / `Siemens TIA Openness` và .NET/card
   mạng ảo: kiểm tra lại như Phần A (nhóm Windows độc lập phiên bản,
   nhưng kiểm lại cho chắc sau khi cài đặt mới).
@@ -681,10 +680,10 @@ Làm lại Phần A với bản V21:
 | Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
 |---|---|
 | Cách giữ rig V19 (§11.1) | (a) máy/VM thứ hai / (b) nâng cấp lên V8.0 |
-| TIA Portal | V21.0 Hotfix 1 (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
-| PLCSIM Advanced | V8.0 (bản gốc; ghi rõ nếu là Update 1) |
+| TIA Portal | V21.0 (bản gốc) (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
+| PLCSIM Advanced | V8.0 Update 1 (ghi rõ nếu khác bản này) |
 | Firmware CPU 1511-1 PN | V__ |
-| Giấy phép V8.0 | trial 21 ngày (hết __) / giấy phép mua / SUS từ V6.0 (ghi rõ) |
+| Giấy phép V8.0 | giấy phép mua riêng (đã xác nhận 2026-12-05 — docs/open-questions.md/OQ-421 ĐÃ ĐÓNG) / trial 21 ngày (hết __) |
 | E1 RTT exchange | __ µs (100 lần, __ mismatch) |
 | E2 cycles/s lockstep | __ / __ / __ |
 | E3 thời gian reset | __ ms |
