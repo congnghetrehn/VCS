@@ -5495,3 +5495,17 @@ Agent tidy báo 11:13: **PR #97 MERGED** (merge c884d7f, nhánh docs/x-inbox-tid
 ---
 Log tới thời điểm 2026-12-05 11:13 +07.
 ---
+
+## 2026-12-08 13:01 +07 — Nhắc X-006 (proactive, user chưa viết từ 05/12)
+
+Em Mi nhắn nhắc nhẹ: trong 10 việc chờ anh (tracker v43), X-006 là bước gọn nhất để mở lại các phase tiếp theo — chỉ cần xác nhận mấy điểm trên máy V21 mới + kết quả T-002 V21 E8/E9; hỏi anh có muốn gửi checklist chi tiết không.
+
+## 2026-12-08 13:37 +07 — Anh đồng ý, gửi checklist X-006
+
+User: "Có. Gửi a checklist"
+
+Em Charmy gửi checklist X-006 lấy từ docs/OWNER-INBOX.md/X-006 trên develop c884d7f: rig V21 đã cài xong 04/12 (không hỏi lại); còn 4 câu — (1) kết quả T-002 V21 E8/E9 theo docs/test/T-002-test-guide.md/§11, mặc định B (chưa chạy); (2) nhóm Siemens TIA Openness + PlcSimUsers + Virtual Ethernet Adapter + IP instance, mặc định B; (3) đường dẫn repo clone trên máy mới, mặc định B; (4) thử bridge agent .NET (Fake backend) khi P5.4 viết xong docs/plcsim-setup.md, mặc định B. Đề xuất: chạy T-002 V21 trước — phép đo duy nhất chốt docs/open-questions.md/OQ-422; câu 2–4 xác nhận nhanh cùng lúc.
+
+---
+Log tới thời điểm 2026-12-08 13:37 +07.
+---
