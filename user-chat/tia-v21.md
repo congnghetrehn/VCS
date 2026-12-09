@@ -44,3 +44,7 @@ Rủi ro còn lại: OQ-419 pin V8.0 Update 1, OQ-420 licence SUS, OQ-421 client
 ## 2026-12-02 16:27 +07 — anh Tiến: phần update spec và docs lên v21+v19 làm đến đâu rồi em
 ## 2026-12-02 16:28 +07 — em Mi
 Đã xong phần viết + gate + push, đang dừng ở bước chờ kiểm ạ: nhánh m5/version-framework đã lên GitHub lúc 14:51 (2 commit 78c1ddf + 9e3ef35, trên develop e8e698e), gồm spec VF mới, C10, D-012, STATE §38, OQ-419–423, nhánh V21 ở T-002/T-003, trường version? ở golden schema + 5 test. Gate: lint/typecheck/depcheck/cheats/diagnostics xanh; test 4030/4038, 8 đỏ toàn OPC UA đã chứng minh là flake OQ-055 có sẵn trên develop. CHƯA merge, CHƯA mở PR — chờ parent kiểm lại rồi mới trình anh. Develop vẫn e8e698e (P4.8 đang gate ở main chat, chưa merge).
+
+## 2026-12-09 09:13 +07 — anh Tiến: cập nhật tình hình công việc đi Charmy
+## 2026-12-09 09:13 +07 — em Mi
+M5: đã xong P5.0, P5.1a, P5.1b (PR #95), P5.2, P5.3, P5.5; develop c884d7f (PR #97). Còn P5.4/P5.6/P5.7/P5.8/P5.9 chưa làm được — đều chờ anh: X-006 (T-002 V21 E8/E9), X-007 (file SimaticML V21 + XSD), X-008 (dự án conformance). Checklist X-006 đã gửi anh 08/12 13:37, chưa thấy anh gửi kết quả lại. Tracker v43: đúng 10 việc chờ anh. Trial PLCSIM V6.0 hết ~22/12.
