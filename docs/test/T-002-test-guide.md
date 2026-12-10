@@ -679,20 +679,41 @@ Làm lại Phần A với bản V21:
 
 | Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
 |---|---|
-| Cách giữ rig V19 (§11.1) | (a) máy/VM thứ hai / (b) nâng cấp lên V8.0 |
-| TIA Portal | V21.0 (bản gốc) (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
-| PLCSIM Advanced | V8.0 Update 1 (ghi rõ nếu khác bản này) |
-| Firmware CPU 1511-1 PN | V__ |
+| Cách giữ rig V19 (§11.1) | (a) máy thứ hai — máy mới hoàn toàn (rig V21 khác máy với rig V19) |
+| TIA Portal | V21.0 (bản gốc) |
+| PLCSIM Advanced | V8.0 Update 1 |
+| Instance | `VCS_2` (ID=0, CPUType CPU1511) |
+| API | 8.0.0.1 (assembly `Siemens.Simatic.Simulation.Runtime.Api.x64`, Version=8.0.0.1; Manager Version=524288 = 8.0.0.0) |
+| Ngày chạy console v5 | 2026-12-10 15:20 (log `ket-qua-s2-v5.txt`, S01–S12: 13 PASS, 0 FAIL) |
+| Firmware CPU 1511-1 PN | chưa ghi (không xác nhận trong lần chạy này) |
+| Tên project V21 | chưa ghi (không xác nhận trong lần chạy này) |
 | Giấy phép V8.0 | giấy phép mua riêng (đã xác nhận 2026-12-05 — docs/open-questions.md/OQ-421 ĐÃ ĐÓNG) / trial 21 ngày (hết __) |
-| E1 RTT exchange | __ µs (100 lần, __ mismatch) |
-| E2 cycles/s lockstep | __ / __ / __ |
-| E3 thời gian reset | __ ms |
-| E4 input latch | PASS/FAIL (ghi chi tiết nếu khác V19) |
-| E5 byte area | PASS/FAIL |
-| E6 tag symbolic | PASS/FAIL |
-| E7 2 instance | PASS/FAIL |
-| E8 remote/encrypted Runtime Manager | PASS/FAIL/chưa thử (local) |
-| E9 project V19 trên V8.0 | PASS/FAIL/không áp dụng (cách (a)) |
+| E1 RTT exchange | **15.635,6 µs** (100 lần, 0 mismatch; 1563,6 ms) |
+| E2 cycles/s lockstep | **5618,0 cycles/s** (1 lần chạy: 1000x `RunToNextSyncPoint` trong 178 ms, avg 178,0 µs/cycle) |
+| E3 thời gian reset | **3.530 ms** (`MemoryReset` + settle về Stop; chương trình bị xóa, cần tải lại từ TIA) |
+| E4 input latch | PASS (10 xung → Count=10; input latch trễ đúng 1 cycle như V19) |
+| E5 byte area | PASS (byte area round trip) |
+| E6 tag symbolic | PASS (tag `DB_Count.Count`, Count cuối = 10) |
+| E7 2 instance | CHƯA ĐO (cần tạo instance thứ 2) |
+| E8 remote/encrypted Runtime Manager | local — chưa thử remote |
+| E9 project V19 trên V8.0 | không áp dụng (rig mới, cách (a)) |
+
+- **So với V19 (docs/test/T-002-test-guide.md/§6):** E1 gần như giống hệt
+  (~15,6 ms so với ~15,8 ms); E2 nhanh ~4,7x (5618 so với ~1200);
+  E3 nhanh ~12x (3,5 s so với ~45 s).
+- **CAVEAT (ghi rõ, SUY ĐOÁN / chưa tách được):** rig V21 là máy mới hoàn
+  toàn, khác máy với rig V19 — các delta trên gộp cả phiên bản runtime +
+  phần cứng, **KHÔNG được quy cho riêng API version**. Muốn tách riêng
+  ảnh hưởng của phiên bản thì phải đo cùng một máy.
+- Giả định "API 8.0 giữ nguyên mặt .NET như 6.0" **ĐÃ ĐƯỢC XÁC NHẬN** bởi
+  lần chạy này: console v5 (late-bound qua reflection) bind đủ mọi member
+  đã dùng ở V19 (`SimulationRuntimeManager`, `IInstance`, `IIOArea`,
+  `PowerOn`/`Run`/`MemoryReset`/`UpdateTagList`/`ReadInt16`/`RunToNextSyncPoint`/`RegisterOnSyncPointReachedEvent`/`WaitForOnSyncPointReachedEvent`,
+  `InputArea`/`OutputArea` mỗi vùng 32768 byte) — xem
+  docs/facts/plcsim-api-v8.md.
+- docs/open-questions.md/OQ-422 (client build API 6.0 có chạy trên runtime
+  V8.0 không) **VẪN MỞ** — lần chạy này dùng console v5 là client API 8.0,
+  không trả lời OQ-422.
 
 - Kết quả đo được ghi thành facts mới **`docs/facts/plcsim-api-v8.md`**
   (F-xxx riêng cho V8.0) — **không sửa** `docs/facts/plcsim-api-v6.md`
