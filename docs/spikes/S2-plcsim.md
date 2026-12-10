@@ -12,7 +12,7 @@
 - [Kết luận](#kết-luận)
 - [Quyết định đề xuất](#quyết-định-đề-xuất)
 - [Việc tiếp theo](#việc-tiếp-theo)
-- [Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E6)](#nhánh-v21--chạy-lại-trên-plcsim-advanced-v80-2026-12-10-e1e6)
+- [Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E7 + OQ-422)](#nhánh-v21--chạy-lại-trên-plcsim-advanced-v80-2026-12-10-e1e7--oq-422)
 
 ## Câu hỏi
 
@@ -114,7 +114,7 @@ kép) — khác dạng manual `"DB_Count".Count`.
 - Các bài học đã ghi vào docs/test/T-002-test-guide.md (§0, A2, A3, B5,
   C1, C2, D1, D2, §6, §8, §10).
 
-## Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E6)
+## Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E7 + OQ-422)
 
 Chạy lại T-002 trên rig V21 theo docs/test/T-002-test-guide.md/§11
 (quyết định docs/OWNER-INBOX.md/D-012). Rig V21 là **máy mới hoàn toàn**,
@@ -159,24 +159,47 @@ chỉ mất 3,5 s (V19: 43–47 s).
 
 **CAVEAT (SUY ĐOÁN / chưa tách được):** rig V21 là máy mới hoàn toàn,
 khác máy với rig V19 — delta E2 (~4,7x) và E3 (~12x) gộp cả phiên bản
-runtime + phần cứng, **KHÔNG được quy cho riêng API version**. Muốn tách
-riêng ảnh hưởng của phiên bản thì phải đo cùng một máy.
+runtime + phần cứng, **KHÔNG được quy cho riêng API version**. Biến
+"bản API client" đã được tách riêng bằng phép đo có kiểm soát dưới đây
+(v3b vs v5 trên cùng rig) và **KHÔNG phải nguyên nhân** — còn lại
+phiên bản runtime và/hoặc phần cứng (SUY ĐOÁN, chưa tách được 2 biến
+này vì cần đo cùng một máy với 2 runtime).
 
-**Kết luận nhánh V21 (chưa đóng):** E1–E7 đã đo đủ 2026-12-10, lockstep
-+ API 8.0 làm được như V19 (thậm chí nhanh hơn nhiều ở E2/E3, với caveat
-trên). Còn thiếu E8/E9 (E8: local — chưa thử remote; E9: không áp dụng).
-docs/open-questions.md/OQ-422 (client build
-API 6.0 có chạy trên runtime V8.0 không) **VẪN MỞ** — lần chạy này dùng
-console v5 là client API 8.0, không trả lời OQ-422.
+### OQ-422: client API 6.0 trên runtime V8.0 — ĐÁP ÁN: CÓ (2026-12-10)
+
+Sau khi console API 8.0 (v5) đã chạy được, anh chạy thêm console v3b
+(docs/test/T-002/v3b/, bản sao trung thực của v3, client API 6.0,
+default instance `VCS_2`) lúc 15:58 ngày 2026-12-10 trên cùng rig,
+cùng instance `VCS_2` (đã tải lại chương trình sau S12 của v5).
+Kết quả: nạp assembly `Siemens.Simatic.Simulation.Runtime.Api.x64`
+Version **6.0.0.1** từ `API\6.0`, Manager `Version` = 524288
+(= 8.0.0.0) — tức client 6.0 nhìn thấy runtime 8.0; S01–S12:
+**13 PASS, 0 FAIL, overall PASS** (1 warning lành tính ở S04, như
+v5). E1 **15.680,8 µs** (100 lần, 0 mismatch, 1568,1 ms),
+E2 **5319,1 cycles/s** (1000x trong 188 ms),
+E3 **3.554 ms** (`MemoryReset` + settle về Stop, chương trình bị xóa
+như thường). Chi tiết: docs/facts/plcsim-api-v8.md/F-022.
+
+**So sánh có kiểm soát v3b (client 6.0) vs v5 (client 8.0), cùng
+rig/instance, chỉ khác bản API client:** E1 +0,3%, E2 −5,3%,
+E3 +0,7% — gần y hệt, cỡ nhiễu giữa các lần chạy. **SUY ĐOÁN:**
+bản API client KHÔNG phải nguyên nhân khiến E2/E3 nhanh hơn V19;
+còn lại phiên bản runtime V8.0 và/hoặc phần cứng máy mới (chưa tách
+được, vì muốn tách 2 biến này phải đo cùng một máy với 2 runtime).
+
+**Kết luận nhánh V21 (đo đủ — E1–E7 + OQ-422):** E1–E7 đã đo đủ
+2026-12-10, lockstep + API 8.0 làm được như V19 (thậm chí nhanh hơn
+nhiều ở E2/E3, với caveat trên). docs/open-questions.md/OQ-422
+**ĐÃ ĐÓNG 2026-12-10 — ĐÁP ÁN: CÓ**: client build API 6.0 chạy đủ
+trên runtime V8.0 (console v3b, S01–S12 13 PASS, 0 FAIL). Còn lại
+E8/E9 (E8: local — chưa thử remote; E9: không áp dụng).
 
 ### Việc còn lại nhánh V21
 
 - E8: thử nối remote tới Runtime Manager V8.0 (mã hóa từ V8.0) nếu cần;
   không thì ghi "local — chưa thử remote".
 - E9: không áp dụng trên rig mới (cách (a)); chỉ đo khi chọn cách (b).
-- OQ-422: thử client build API 6.0 trên runtime V8.0 **sau** khi console
-  API 8.0 đã chạy được (giờ đã chạy được) — đo riêng, không lẫn với
-  kết quả v5.
+- OQ-422: **ĐÃ ĐÓNG 2026-12-10 — CÓ** (console v3b, xem mục trên).
 
 ## Kết luận
 
