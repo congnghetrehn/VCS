@@ -139,7 +139,7 @@ tính ở S04: spelling tag `DB_Count.Count`, giống V19).
 | E4 | Hành vi khi ghi input (10 xung I0.1 → Count) | **PASS — 10/10**; input latch trễ đúng 1 cycle như V19 | giống V19 |
 | E5 | Đọc/ghi byte theo vùng | **PASS** | giống V19 |
 | E6 | Đọc tag symbolic | **PASS** — `DB_Count.Count`, Count cuối = 10 | giống V19 |
-| E7 | Số instance theo giấy phép | **CHƯA ĐO** (cần tạo instance thứ 2) | V19: ≥ 2 |
+| E7 | Số instance theo giấy phép | **PASS** — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`; giới hạn trần chưa đo (chỉ biết ≥ 2) | V19: ≥ 2 |
 | E8 | Remote/encrypted Runtime Manager | **CHƯA ĐO** — chạy local ("local — chưa thử remote") | — |
 | E9 | Project V19 (FW V3.1) trên V8.0 | **KHÔNG ÁP DỤNG** (rig mới, cách (a) ở §11.1) | — |
 
@@ -162,15 +162,15 @@ khác máy với rig V19 — delta E2 (~4,7x) và E3 (~12x) gộp cả phiên b�
 runtime + phần cứng, **KHÔNG được quy cho riêng API version**. Muốn tách
 riêng ảnh hưởng của phiên bản thì phải đo cùng một máy.
 
-**Kết luận nhánh V21 (chưa đóng):** E1–E6 đã đo xong 2026-12-10, lockstep
+**Kết luận nhánh V21 (chưa đóng):** E1–E7 đã đo đủ 2026-12-10, lockstep
 + API 8.0 làm được như V19 (thậm chí nhanh hơn nhiều ở E2/E3, với caveat
-trên). Còn thiếu E7/E8/E9. docs/open-questions.md/OQ-422 (client build
+trên). Còn thiếu E8/E9 (E8: local — chưa thử remote; E9: không áp dụng).
+docs/open-questions.md/OQ-422 (client build
 API 6.0 có chạy trên runtime V8.0 không) **VẪN MỞ** — lần chạy này dùng
 console v5 là client API 8.0, không trả lời OQ-422.
 
 ### Việc còn lại nhánh V21
 
-- E7: tạo instance thứ 2 trên rig V21, xem có `LimitReached (-33)` không.
 - E8: thử nối remote tới Runtime Manager V8.0 (mã hóa từ V8.0) nếu cần;
   không thì ghi "local — chưa thử remote".
 - E9: không áp dụng trên rig mới (cách (a)); chỉ đo khi chọn cách (b).

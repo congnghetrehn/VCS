@@ -694,7 +694,7 @@ Làm lại Phần A với bản V21:
 | E4 input latch | PASS (10 xung → Count=10; input latch trễ đúng 1 cycle như V19) |
 | E5 byte area | PASS (byte area round trip) |
 | E6 tag symbolic | PASS (tag `DB_Count.Count`, Count cuối = 10) |
-| E7 2 instance | CHƯA ĐO (cần tạo instance thứ 2) |
+| E7 2 instance | **PASS — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`**; giới hạn trần chưa đo (chỉ biết ≥ 2) |
 | E8 remote/encrypted Runtime Manager | local — chưa thử remote |
 | E9 project V19 trên V8.0 | không áp dụng (rig mới, cách (a)) |
 
