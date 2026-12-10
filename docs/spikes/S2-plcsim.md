@@ -12,6 +12,7 @@
 - [Kết luận](#kết-luận)
 - [Quyết định đề xuất](#quyết-định-đề-xuất)
 - [Việc tiếp theo](#việc-tiếp-theo)
+- [Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E6)](#nhánh-v21--chạy-lại-trên-plcsim-advanced-v80-2026-12-10-e1e6)
 
 ## Câu hỏi
 
@@ -112,6 +113,70 @@ kép) — khác dạng manual `"DB_Count".Count`.
 - Trial: **bấm OK kịp thời** mỗi khi instance start (xem -10/-14 ở trên).
 - Các bài học đã ghi vào docs/test/T-002-test-guide.md (§0, A2, A3, B5,
   C1, C2, D1, D2, §6, §8, §10).
+
+## Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E6)
+
+Chạy lại T-002 trên rig V21 theo docs/test/T-002-test-guide.md/§11
+(quyết định docs/OWNER-INBOX.md/D-012). Rig V21 là **máy mới hoàn toàn**,
+khác máy với rig V19: TIA V21.0 (bản gốc, 21.0.0.0), PLCSIM Advanced V8.0
+Update 1, giấy phép mua riêng (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG),
+instance `VCS_2` (ID=0, CPUType CPU1511), API 8.0.0.1. Anh đã xong
+C1'–C3' (tạo instance, tải chương trình, watch table kiểm tay OK) rồi chạy
+console v5 (docs/test/T-002/v5/, từ v3, API 8.0, default instance `VCS_2`)
+lúc 15:20 ngày 2026-12-10, thư mục chạy
+`Z:\PLC_Projects\VCS_tests\Test_T-002\`.
+
+### Kết quả V21
+
+Console v5: **S01–S12: 13 PASS, 0 FAIL, overall PASS** (1 warning lành
+tính ở S04: spelling tag `DB_Count.Count`, giống V19).
+
+| # | Phép đo | Kết quả V21 | So với V19 |
+|---|---|---|---|
+| E1 | RTT một lần trao đổi (write + 2 cycle + read, 100 lần) | **PASS — 15.635,6 µs/exchange** (0 mismatch, 1563,6 ms) | ~15,8 ms — gần như giống hệt |
+| E2 | Số chu kỳ/giây ở lockstep (`RunToNextSyncPoint()` 1000 lần) | **PASS — 5618,0 cycles/s** (178 ms, avg 178,0 µs/cycle) | ~1200 — nhanh ~4,7x |
+| E3 | Thời gian reset instance (`MemoryReset` + settle về Stop) | **3.530 ms** | 43–47 s — nhanh ~12x |
+| E4 | Hành vi khi ghi input (10 xung I0.1 → Count) | **PASS — 10/10**; input latch trễ đúng 1 cycle như V19 | giống V19 |
+| E5 | Đọc/ghi byte theo vùng | **PASS** | giống V19 |
+| E6 | Đọc tag symbolic | **PASS** — `DB_Count.Count`, Count cuối = 10 | giống V19 |
+| E7 | Số instance theo giấy phép | **PASS** — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`; giới hạn trần chưa đo (chỉ biết ≥ 2) | V19: ≥ 2 |
+| E8 | Remote/encrypted Runtime Manager | **CHƯA ĐO** — chạy local ("local — chưa thử remote") | — |
+| E9 | Project V19 (FW V3.1) trên V8.0 | **KHÔNG ÁP DỤNG** (rig mới, cách (a) ở §11.1) | — |
+
+**Giả định "API 8.0 giữ nguyên mặt .NET như 6.0" ĐÃ ĐƯỢC XÁC NHẬN:**
+console v5 (late-bound qua reflection) bind đủ mọi member đã dùng ở V19
+(`SimulationRuntimeManager`, `IInstance`, `IIOArea`,
+`PowerOn`/`Run`/`MemoryReset`/`UpdateTagList`/`ReadInt16`/`RunToNextSyncPoint`/`RegisterOnSyncPointReachedEvent`/`WaitForOnSyncPointReachedEvent`,
+`InputArea`/`OutputArea` mỗi vùng 32768 byte); assembly
+`Siemens.Simatic.Simulation.Runtime.Api.x64` Version=8.0.0.1, Manager
+Version=524288 (8.0.0.0), Port=0. Tag list V21 vẫn 16 tag, cùng danh sách
+như V19 (`Tag_1`..`Tag_5`, `DB_Count`, `DB_Count.Count`,
+`IEC_Counter_0_DB` + 8 trường). Chi tiết: docs/facts/plcsim-api-v8.md.
+
+**`MemoryReset()` vẫn XÓA chương trình** trên V8.0 (S12 PASS rồi báo
+program lost) → phải tải lại từ TIA trước lần chạy sau. Lần này reset
+chỉ mất 3,5 s (V19: 43–47 s).
+
+**CAVEAT (SUY ĐOÁN / chưa tách được):** rig V21 là máy mới hoàn toàn,
+khác máy với rig V19 — delta E2 (~4,7x) và E3 (~12x) gộp cả phiên bản
+runtime + phần cứng, **KHÔNG được quy cho riêng API version**. Muốn tách
+riêng ảnh hưởng của phiên bản thì phải đo cùng một máy.
+
+**Kết luận nhánh V21 (chưa đóng):** E1–E7 đã đo đủ 2026-12-10, lockstep
++ API 8.0 làm được như V19 (thậm chí nhanh hơn nhiều ở E2/E3, với caveat
+trên). Còn thiếu E8/E9 (E8: local — chưa thử remote; E9: không áp dụng).
+docs/open-questions.md/OQ-422 (client build
+API 6.0 có chạy trên runtime V8.0 không) **VẪN MỞ** — lần chạy này dùng
+console v5 là client API 8.0, không trả lời OQ-422.
+
+### Việc còn lại nhánh V21
+
+- E8: thử nối remote tới Runtime Manager V8.0 (mã hóa từ V8.0) nếu cần;
+  không thì ghi "local — chưa thử remote".
+- E9: không áp dụng trên rig mới (cách (a)); chỉ đo khi chọn cách (b).
+- OQ-422: thử client build API 6.0 trên runtime V8.0 **sau** khi console
+  API 8.0 đã chạy được (giờ đã chạy được) — đo riêng, không lẫn với
+  kết quả v5.
 
 ## Kết luận
 
