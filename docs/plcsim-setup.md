@@ -35,9 +35,7 @@
 
 ## Còn chờ
 
-- Đường dẫn repo clone trên máy mới (X-006 mục 3): đang clone, chưa có
-  đường dẫn — ghi sau khi xong.
-- Chạy thử Bridge Agent trên máy mới (X-006 mục 4): thử ở T3, sau khi
-  P5.4 xong.
+- Đường dẫn repo clone trên máy mới (X-006 mục 3): ✅ `F:\Coding\vcs` (xác nhận 2026-12-10, nhánh `develop`).
+- Chạy thử Bridge Agent trên máy mới (X-006 mục 4): thử ở T3, sau khi P5.4 xong.
 - E8 remote: local — chưa thử remote; E9: không áp dụng (rig mới,
   cách (a)).
