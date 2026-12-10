@@ -702,12 +702,12 @@ với V19.
 
 | Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
 |---|---|
-| TIA Portal | V21.0 (bản gốc) (ghi đúng bản anh thấy; V21.1 thì ghi V21.1) |
-| `Base.dll` + `Step7.dll` | có/không — File version __ |
-| Thư mục XSD V21 | đường dẫn __ / không thấy |
-| Firmware CPU 1511-1 PN | V__ |
-| Project V21 | `VCS_S3_Openness_V21.ap21` (mới, không phải migrate từ `.ap19`) |
-| Exporter V21 | PASS/FAIL — số file `.xml`: __ / 10 |
+| TIA Portal | V21.0 (bản gốc) — 21.0.0.0, FileVersion 2100.0.121.1 |
+| `Base.dll` + `Step7.dll` | CÓ — File version **2100.0.121.1** cả hai (29/10/2025; `Base.dll` 1.469 KB, `Step7.dll` 495 KB), thư mục `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\` (ghi 2026-12-10) |
+| Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
+| Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
+| Project V21 | CHƯA TẠO — Phần B' chưa làm (`VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
+| Exporter V21 | CHƯA CHẠY — số file `.xml`: __ / 10 |
 | Lần đầu chạy có hỏi quyền Openness lại không | có/không |
 | Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
 | Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
