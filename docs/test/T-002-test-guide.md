@@ -661,6 +661,20 @@ Làm lại Phần A với bản V21:
   API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-422)?
   Thử **sau** khi console API 8.0 đã chạy được — không thử trước để khỏi
   lẫn lỗi.
+- **ĐÁP ÁN OQ-422 — CÓ (đo 2026-12-10 15:58, docs/open-questions.md/OQ-422
+  ĐÃ ĐÓNG):** console v3b (docs/test/T-002/v3b/, bản sao trung thực của
+  v3, client API 6.0, instance `VCS_2`) chạy đủ trên runtime V8.0:
+  nạp assembly `Siemens.Simatic.Simulation.Runtime.Api.x64` Version
+  **6.0.0.1** từ `API\6.0`, Manager `Version` báo 524288 (= 8.0.0.0),
+  S01–S12: **13 PASS, 0 FAIL**. E1 **15.680,8 µs** (0 mismatch),
+  E2 **5319,1 cycles/s** (1000x trong 188 ms), E3 **3.554 ms** — gần y
+  hệt console v5 (client API 8.0, cùng rig/instance: 15.635,6 µs /
+  5618,0 cycles/s / 3.530 ms; chênh +0,3% / −5,3% / +0,7%, cỡ nhiễu
+  giữa các lần chạy). **Suy ra (SUY ĐOÁN, so sánh có kiểm soát trên
+  cùng rig, chỉ khác bản API client): bản API client KHÔNG phải nguyên
+  nhân khiến E2/E3 nhanh hơn V19 — còn lại phiên bản runtime và/hoặc
+  phần cứng.** `MemoryReset()` qua client 6.0 cũng chạy được (3.554 ms)
+  và vẫn xóa chương trình như thường — tải lại từ TIA trước lần sau.
 
 ### 11.5 Phần E' — Đo lại E1–E7 + 2 phép đo mới
 
