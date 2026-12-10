@@ -696,11 +696,11 @@ Làm lại Phần A với bản V21:
 | Cách giữ rig V19 (§11.1) | (a) máy thứ hai — máy mới hoàn toàn (rig V21 khác máy với rig V19) |
 | TIA Portal | V21.0 (bản gốc) |
 | PLCSIM Advanced | V8.0 Update 1 |
-| Instance | `VCS_2` (ID=0, CPUType CPU1511) |
+| Instance | `VCS_2` (ID=0, CPUType CPU1511, IP 192.168.0.1) |
 | API | 8.0.0.1 (assembly `Siemens.Simatic.Simulation.Runtime.Api.x64`, Version=8.0.0.1; Manager Version=524288 = 8.0.0.0) |
 | Ngày chạy console v5 | 2026-12-10 15:20 (log `ket-qua-s2-v5.txt`, S01–S12: 13 PASS, 0 FAIL) |
-| Firmware CPU 1511-1 PN | chưa ghi (không xác nhận trong lần chạy này) |
-| Tên project V21 | chưa ghi (không xác nhận trong lần chạy này) |
+| Firmware CPU 1511-1 PN | V4.1 |
+| Tên project V21 | `VCS_S2_Hello` (tạo mới trên V21, không migrate từ V19) |
 | Giấy phép V8.0 | giấy phép mua riêng (đã xác nhận 2026-12-05 — docs/open-questions.md/OQ-421 ĐÃ ĐÓNG) / trial 21 ngày (hết __) |
 | E1 RTT exchange | **15.635,6 µs** (100 lần, 0 mismatch; 1563,6 ms) |
 | E2 cycles/s lockstep | **5618,0 cycles/s** (1 lần chạy: 1000x `RunToNextSyncPoint` trong 178 ms, avg 178,0 µs/cycle) |
@@ -726,8 +726,10 @@ Làm lại Phần A với bản V21:
   `InputArea`/`OutputArea` mỗi vùng 32768 byte) — xem
   docs/facts/plcsim-api-v8.md.
 - docs/open-questions.md/OQ-422 (client build API 6.0 có chạy trên runtime
-  V8.0 không) **VẪN MỞ** — lần chạy này dùng console v5 là client API 8.0,
-  không trả lời OQ-422.
+  V8.0 không) **ĐÃ ĐÓNG 2026-12-10 — ĐÁP ÁN: CÓ** — console v3b (client API
+  6.0, assembly 6.0.0.1) chạy 15:58, S01–S12 13 PASS, 0 FAIL (E1 15.680,8
+  µs, E2 5319,1 cycles/s, E3 3.554 ms — gần y hệt console v5); xem
+  docs/test/T-002/v3b/ và docs/test/T-002-test-guide.md/§11.4.
 
 - Kết quả đo được ghi thành facts mới **`docs/facts/plcsim-api-v8.md`**
   (F-xxx riêng cho V8.0) — **không sửa** `docs/facts/plcsim-api-v6.md`
