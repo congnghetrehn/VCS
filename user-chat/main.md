@@ -5527,3 +5527,11 @@ Em Charmy: chốt chạy trên PLCSIM V8 (rig V21, instance VCS_2, IP 192.168.0.
 ---
 Log tới thời điểm 2026-12-11 14:06 +07.
 ---
+
+## 2026-12-11 15:00 +07 — Backup cron 14:56 lỗi (exit 123), đã sửa race với file probe P5.7
+
+Cron backup-vcs-tree 14:56 lỗi exit 123 (2 lần) do race với file probe tạm __probe-*.ts của gate P5.7 đang chạy — sha256sum báo file không tồn tại giữa lúc tính hash. Em Charmy sửa scripts/backup-vcs.sh: loại __probe-*.ts khỏi bước tính hash (kèm comment ghi lý do), chạy thử lại thì qua được bước hash, snapshot mới vcs-20261211-075921.tar.gz ghi lúc 14:59. Nhưng tar vẫn exit 1 ("file changed as we read it") vì gate P5.7 đang ghi cây live — snapshot vẫn lưu được, kiểm tar -tzf cả 2 snapshot mới nhất đều OK (exit 0), dữ liệu an toàn. Do set -e nên .last-hash chưa cập nhật (vẫn 14:26), lần cron sau sẽ hash lại và snapshot lại — sẽ xanh khi gate xong. Không cần anh làm gì.
+
+---
+Log tới thời điểm 2026-12-11 15:00 +07.
+---
