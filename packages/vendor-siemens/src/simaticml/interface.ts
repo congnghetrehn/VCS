@@ -38,6 +38,8 @@ export interface SimaticMember {
   name: string;
   /** Chuỗi `Datatype` gốc (vd `Bool`, `"UDT_Motor"`, `Array[0..9] of Int`). */
   datatype: string;
+  /** Địa chỉ logic của tag-table (`LogicalAddress`, vd `%I0.0`); chỉ tag-table có. */
+  address?: string;
   /** Member hệ thống của OB (`Informative="true"` — vd `Initial_Call`): không phải biến thật. */
   informative: boolean;
   /** Chuỗi `<StartValue>` gốc (chưa parse theo kiểu). */
@@ -362,6 +364,66 @@ function parseSection(
 }
 
 /**
+ * Đọc các hàng `<SW.Tags.PlcTag>` trong `<ObjectList>` của tag-table thành
+ * section tên `'Tags'` (members `{name, datatype: DataTypeName, address:
+ * LogicalAddress}` — P5.7, commit 7; trước đó parseSimaticBlock chỉ đọc
+ * `<Interface><Sections>` nên tag-table rỗng).
+ */
+function parseTagTable(
+  objectList: XmlNode,
+  source: string,
+  diagnostics: Diagnostic[],
+): SimaticSection {
+  const members: SimaticMember[] = [];
+  for (const row of objectList.children) {
+    if (row.localName !== 'SW.Tags.PlcTag') {
+      diagnostics.push(
+        smlDiag(
+          'SML-W001',
+          `Phần tử lạ <${row.localName}> trong <ObjectList> của tag-table (file '${source}') — bỏ qua`,
+          source,
+          row,
+        ),
+      );
+      continue;
+    }
+    const attrList = childByLocalName(row, 'AttributeList');
+    if (attrList === undefined) {
+      diagnostics.push(
+        smlDiag('SML-W001', `Tag thiếu <AttributeList> trong file '${source}' — bỏ qua tag này`, source, row),
+      );
+      continue;
+    }
+    const nameNode = childByLocalName(attrList, 'Name');
+    const name = nameNode !== undefined ? textOf(nameNode) : '';
+    if (name === '') {
+      diagnostics.push(
+        smlDiag('SML-W001', `Tag thiếu <Name> trong file '${source}' — bỏ qua tag này`, source, row),
+      );
+      continue;
+    }
+    const typeNode = childByLocalName(attrList, 'DataTypeName');
+    const datatype = typeNode !== undefined ? textOf(typeNode) : '';
+    if (datatype === '') {
+      diagnostics.push(
+        smlDiag('SML-U010', `Tag '${name}' thiếu DataTypeName trong file '${source}' — bỏ qua tag này`, source, row),
+      );
+      continue;
+    }
+    const addrNode = childByLocalName(attrList, 'LogicalAddress');
+    const address = addrNode !== undefined ? textOf(addrNode) : '';
+    if (address === '') {
+      diagnostics.push(
+        smlDiag('SML-W001', `Tag '${name}' thiếu LogicalAddress trong file '${source}' — bỏ qua tag này`, source, row),
+      );
+      continue;
+    }
+    members.push({ name, datatype, address, informative: false, setPoint: false, children: [] });
+  }
+  return { name: 'Tags', members };
+}
+
+/**
  * Parse một file SimaticML đã đọc (`ParsedXml`) thành `SimaticBlock`.
  * Ném `Error` khi file không chứa element SW.* nào (không phải file SimaticML).
  * Ngôn ngữ không hỗ trợ (STL/GRAPH/…) → `SML-U001` (logic để P5.8);
@@ -478,6 +540,12 @@ export function parseSimaticBlock(doc: ParsedXml): { block: SimaticBlock; diagno
           );
         }
       }
+    }
+  }
+  if (kind === 'PlcTagTable') {
+    const objectList = childByLocalName(swNode, 'ObjectList');
+    if (objectList !== undefined) {
+      block.sections.push(parseTagTable(objectList, source, diagnostics));
     }
   }
   return { block, diagnostics };

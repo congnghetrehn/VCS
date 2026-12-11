@@ -154,11 +154,21 @@ describe('parseSimaticBlock', () => {
     expect(block.memoryLayout).toBeUndefined();
   });
 
-  it('Tags_Fixture: PlcTagTable, ten dung', () => {
-    const { block } = parseFixture('tags-basic.xml');
+  it('Tags_Fixture: PlcTagTable, 4 tag + dia chi (commit 7)', () => {
+    const { block, diagnostics } = parseFixture('tags-basic.xml');
     expect(block.kind).toBe('PlcTagTable');
     expect(block.name).toBe('Tags_Fixture');
-    expect(block.sections).toEqual([]);
+    expect(diagnostics).toEqual([]);
+    expect(block.sections).toHaveLength(1);
+    expect(block.sections[0]?.name).toBe('Tags');
+    expect(
+      (block.sections[0]?.members ?? []).map((m) => [m.name, m.datatype, m.address]),
+    ).toEqual([
+      ['Btn_Start', 'Bool', '%I0.0'],
+      ['Lamp_Run', 'Bool', '%Q0.0'],
+      ['Count_SP', 'Int', '%MW20'],
+      ['Speed_SP', 'Real', '%MD20'],
+    ]);
   });
 
   it('FB STL: SML-U001, symbols van doc duoc', () => {
