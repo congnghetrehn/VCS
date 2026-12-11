@@ -209,7 +209,14 @@ SimaticML** (xem Phần E).
 1. **Add new device** → **Controllers** → **SIMATIC S7-1500** →
    **CPU** → **CPU 1511-1 PN** (chọn đúng firmware anh thấy ở bước A1).
 2. Device name để mặc định **`PLC_1`** (exporter ở Phần D sẽ tìm đúng
-   tên này — nếu anh đổi tên thì báo em tên mới).
+   tên này — nếu anh đổi tên thì báo em tên mới). **Lưu ý — `PLC_1` là
+   tên CPU (device item) bên trong station, không phải tên station:**
+   Openness đọc `Project.Devices[].Name` thì được tên station (vd
+   `S7-1500/ET200MP station_1`, tên mặc định TIA đặt khi thêm CPU) —
+   tên station khác `PLC_1` là bình thường, không cần đổi; exporter
+   (bản v2 trở đi) tìm CPU `PLC_1` trong `Device.Items` của station rồi
+   mới lấy software. TIA đặt tên PLC software theo tên CPU item, không
+   theo tên station.
 3. **Không** cần cấu hình IP hay tải chương trình xuống PLC ở spike này
    (T-003 chỉ xuất file, không chạy PLC).
 
@@ -715,7 +722,7 @@ với V19.
 
 - Chạy đầu 2026-12-11 11:05 đã chứng minh: build.bat OK (exe chạy, CLR 4.0.30319, x64); assembly `Siemens.Engineering.Base` + `Step7` Version 21.0.0.0, PublicKeyToken `29bfe5fdf4ba5d3b`; bind được `TiaPortal`, enum `TiaPortalMode` với `WithoutUserInterface = 0`, `GetProcesses()` → `IList`, `TiaPortalProcess.Attach()` (1 tiến trình TIA đang chạy). Lỗi duy nhất là quyền nhóm — sửa bằng cách kiểm tra `net localgroup "Siemens TIA Openness"` + `whoami /groups`, rồi đăng xuất/đăng nhập lại Windows và chạy lại (xem log chat T-003).
 - Chạy lần 2, 2026-12-11 11:15: quyền nhóm ĐÃ THÔNG — Attach thành công. Dừng mới ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`: không đọc được Path của project đang mở trong TIA nên exporter dừng trước khi xuất (0/10, không có manifest.json/xml — out dir chưa được ghi gì). Cách sửa: đóng hẳn TIA rồi chạy lại để exporter mở project headless (không giao diện).
-- Chạy lần 3, 2026-12-11 11:20: dry-run PASS (nhóm, DLL, file project tồn tại, 0 tiến trình TIA); mở project headless OK — T3X-01 ĐÃ XÁC NHẬN (`TiaPortal(TiaPortalMode)` + `ProjectComposition.Open(FileInfo)`); `Project.Devices` + `Name` cũng bind được (liệt kê 1 device). Dừng mới: device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` (guide §3/B2) — đổi tên device thành `PLC_1` trong TIA (chuột phải → Rename, Ctrl+S, đóng TIA) rồi chạy lại; KHÔNG dùng `--plc` với tên đó vì chứa `/` sẽ làm hỏng đường dẫn xuất. 11:24 anh gửi ảnh: cây project hiện `PLC_1 [CPU 1511-1 PN]` — tên trong UI đúng; đang chờ chạy lại sau khi lưu (Ctrl+S) + đóng TIA để xác nhận Openness thấy `PLC_1` (exporter mở file .ap21 trên đĩa, chưa lưu thì vẫn tên cũ).
+- Chạy lần 3, 2026-12-11 11:20: dry-run PASS (nhóm, DLL, file project tồn tại, 0 tiến trình TIA); mở project headless OK — T3X-01 ĐÃ XÁC NHẬN (`TiaPortal(TiaPortalMode)` + `ProjectComposition.Open(FileInfo)`); `Project.Devices` + `Name` cũng bind được (liệt kê 1 device). Dừng mới: device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` (guide §3/B2) — đổi tên device thành `PLC_1` trong TIA (chuột phải → Rename, Ctrl+S, đóng TIA) rồi chạy lại; KHÔNG dùng `--plc` với tên đó vì chứa `/` sẽ làm hỏng đường dẫn xuất. 11:24 anh gửi ảnh: cây project hiện `PLC_1 [CPU 1511-1 PN]` — tên trong UI đúng; đang chờ chạy lại sau khi lưu (Ctrl+S) + đóng TIA để xác nhận Openness thấy `PLC_1` (exporter mở file .ap21 trên đĩa, chưa lưu thì vẫn tên cũ). **Chẩn đoán lại 2026-12-11 11:26: anh đúng — `PLC_1` đã đặt đúng từ lúc tạo project. Openness đọc đúng chỗ khác: `Project.Devices[].Name` là tên STATION (`S7-1500/ET200MP station_1`, tên mặc định TIA đặt khi thêm CPU), còn `PLC_1` là tên CPU DeviceItem bên trong station; TIA đặt tên PLC software theo tên CPU item, không theo tên station (nguồn: https://plcware.io/en/docs/create-devices-hardware-network — `CreateWithItem(typeId, "PLC_1", "Station_1")`). Lỗi ở exporter v1 (so tên station với `PLC_1`), không phải ở project — v2 sửa bằng cách tìm CPU `PLC_1` trong `Device.Items` rồi mới lấy software; guide §3/B2 đã sửa chú thích cho đúng.**
 
 - Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-003", ghi rõ
   "nhánh V21").
