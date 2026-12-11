@@ -182,6 +182,7 @@ describe('dbToTags — onUnsupported', () => {
         },
       ],
       source: 'test.xml',
+      networks: [],
     };
     const result = dbToTags(block, CTX, OPTS);
     expect(result.status).toBe('SKIPPED');
@@ -200,6 +201,7 @@ describe('dbToTags — onUnsupported', () => {
         },
       ],
       source: 'test.xml',
+      networks: [],
     };
     const result = dbToTags(block, CTX, OPTS);
     expect(result.status).toBe('SKIPPED');

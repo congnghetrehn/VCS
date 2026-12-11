@@ -129,7 +129,7 @@ export type { SimaticFile, SimaticManifest, ImportMode, ImportSimaticMLOptions, 
 export { parseSimaticXml } from './simaticml/xml.js';
 export type { ParsedXml, XmlNode } from './simaticml/xml.js';
 export { parseSimaticBlock, parseDatatype, datatypeToFieldType, datatypeToIrType, memberToFieldType, udtFieldsMap, parseStartValue, engineeringVersionOf } from './simaticml/interface.js';
-export type { SimaticBlock, SimaticMember, SimaticSection, SimaticDatatype, SimaticBlockKind, MemoryLayoutKind } from './simaticml/interface.js';
+export type { SimaticBlock, SimaticMember, SimaticSection, SimaticNetwork, SimaticDatatype, SimaticBlockKind, MemoryLayoutKind } from './simaticml/interface.js';
 export { tagTableToTags, dbToTags, signalKindFor, absDbAddress, tagNameForLeaf, detectTableOverlaps, MAX_IMPORT_TAGS } from './simaticml/tags.js';
 export type { TagGenOptions, TagGenContext, DbModel, DbTagsResult, OnUnsupported } from './simaticml/tags.js';
 export { mergeImportedTags, mergeWithIoList, canonicalAddressKey } from './simaticml/merge.js';

@@ -117,4 +117,21 @@ describe('parseSimaticXml', () => {
     const list = doc.root.children[0] as { children: { text?: string }[] };
     expect(list.children.map((c) => c.text)).toEqual(['A', 'B', 'C']);
   });
+
+  it('thu tu file duoc giu giua cac tag khac nhau (P5.8 — token StructuredText)', () => {
+    // fast-xml-parser (không preserveOrder) nhóm con theo tên tag; toNode
+    // phải khôi phục thứ tự file bằng line/col (không thì dựng SCL sai).
+    const text = `<Document><Seq><Access UId="1" /><Blank UId="2" /><Token UId="3" /><Blank UId="4" /><Access UId="5" /><Token UId="6" /></Seq></Document>`;
+    const doc = parseSimaticXml(text, 'x.xml');
+    const seq = doc.root.children[0];
+    expect(seq?.children.map((c) => c.attrs['UId'])).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(seq?.children.map((c) => c.localName)).toEqual([
+      'Access',
+      'Blank',
+      'Token',
+      'Blank',
+      'Access',
+      'Token',
+    ]);
+  });
 });

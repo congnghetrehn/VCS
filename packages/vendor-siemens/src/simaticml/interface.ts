@@ -55,6 +55,19 @@ export interface SimaticSection {
   members: SimaticMember[];
 }
 
+/** Một mạng logic trong block (một `SW.Blocks.CompileUnit` trong `<ObjectList>`).
+ * P5.8 — logic mode: `source` là node nội dung (`<StructuredText>` hoặc
+ * `<FlgNet>`); `undefined` khi `<NetworkSource />` rỗng (B3 — bỏ qua lặng lẽ,
+ * đếm vào report). */
+export interface SimaticNetwork {
+  /** Chỉ số CompileUnit trong file (0-based, theo thứ tự xuất hiện). */
+  index: number;
+  /** Ngôn ngữ của CompileUnit (ưu tiên hơn ngôn ngữ cấp block); undefined khi không ghi. */
+  language?: string;
+  /** Node nội dung mạng: `<StructuredText>` hoặc `<FlgNet>`. */
+  source?: XmlNode;
+}
+
 export interface SimaticBlock {
   kind: SimaticBlockKind;
   name: string;
@@ -69,6 +82,8 @@ export interface SimaticBlock {
   /** InstanceDB: loại (`InstanceOfType`, vd `FB`). */
   instanceOfType?: string;
   sections: SimaticSection[];
+  /** Các mạng logic của block (P5.8); rỗng với DB/UDT/tag-table. */
+  networks: SimaticNetwork[];
   /** Thuộc tính `ID` của element SW.* (hex). */
   id?: string;
   /** Tên file nguồn. */
@@ -85,8 +100,9 @@ const BLOCK_ELEMENTS: Readonly<Record<string, SimaticBlockKind>> = {
   'SW.Tags.PlcTagTable': 'PlcTagTable',
 };
 
-/** Ngôn ngữ logic hỗ trợ ở symbols mode (M5 §9.4); `DB` là marker của file DB. */
-const SUPPORTED_LANGUAGES: ReadonlySet<string> = new Set(['SCL', 'LAD', 'FBD', 'DB']);
+/** Ngôn ngữ logic hỗ trợ ở symbols mode (M5 §9.4); `DB` là marker của file DB.
+ * `ST` ≡ `SCL` (B4 — OQ-447): cùng parser M1, không U001. */
+const SUPPORTED_LANGUAGES: ReadonlySet<string> = new Set(['SCL', 'ST', 'LAD', 'FBD', 'DB']);
 
 /** Kiểu nguyên thủy Siemens → `DataType` của VCS (M5 §9.4). */
 const PRIMITIVE_TYPES: Readonly<Record<string, DataType>> = {
@@ -462,6 +478,7 @@ export function parseSimaticBlock(doc: ParsedXml): { block: SimaticBlock; diagno
     kind,
     name,
     sections: [],
+    networks: [],
     source,
   };
   if (swNode.id !== undefined) block.id = swNode.id;
@@ -548,7 +565,73 @@ export function parseSimaticBlock(doc: ParsedXml): { block: SimaticBlock; diagno
       block.sections.push(parseTagTable(objectList, source, diagnostics));
     }
   }
+  // Các mạng logic (P5.8): CompileUnit trong <ObjectList>; DB/UDT/tag-table
+  // không có CompileUnit nên networks rỗng.
+  block.networks = parseNetworks(swNode, source, block.language, diagnostics);
   return { block, diagnostics };
+}
+
+/**
+ * Đọc các `SW.Blocks.CompileUnit` trong `<ObjectList>` thành `SimaticNetwork[]`.
+ * Ngôn ngữ lấy từ CompileUnit (ưu tiên) rồi cấp block. `<NetworkSource />`
+ * rỗng → network không có `source` (B3 — bỏ qua lặng lẽ, đếm vào report).
+ * Phần tử lạ trong NetworkSource → W001, không đoán cấu trúc (VF-§6.4).
+ */
+function parseNetworks(
+  swNode: XmlNode,
+  source: string,
+  blockLanguage: string | undefined,
+  diagnostics: Diagnostic[],
+): SimaticNetwork[] {
+  const networks: SimaticNetwork[] = [];
+  const objectList = childByLocalName(swNode, 'ObjectList');
+  if (objectList === undefined) return networks;
+  let index = 0;
+  for (const child of objectList.children) {
+    if (child.localName !== 'SW.Blocks.CompileUnit') continue;
+    const cuAttrList = childByLocalName(child, 'AttributeList');
+    let language = blockLanguage;
+    let sourceNode: XmlNode | undefined;
+    if (cuAttrList !== undefined) {
+      const langNode = childByLocalName(cuAttrList, 'ProgrammingLanguage');
+      if (langNode !== undefined && textOf(langNode) !== '') language = textOf(langNode);
+      const netSource = childByLocalName(cuAttrList, 'NetworkSource');
+      if (netSource !== undefined) {
+        const content = netSource.children.filter(
+          (c) => c.localName === 'StructuredText' || c.localName === 'FlgNet',
+        );
+        if (content.length > 1) {
+          diagnostics.push(
+            smlDiag(
+              'SML-W001',
+              `CompileUnit ${String(index)} (file '${source}') có ${String(content.length)} nội dung mạng — chỉ lấy phần tử đầu tiên`,
+              source,
+              netSource,
+            ),
+          );
+        }
+        sourceNode = content[0];
+        for (const c of netSource.children) {
+          if (c.localName !== 'StructuredText' && c.localName !== 'FlgNet') {
+            diagnostics.push(
+              smlDiag(
+                'SML-W001',
+                `Phần tử lạ <${c.localName}> trong <NetworkSource> của CompileUnit ${String(index)} (file '${source}') — bỏ qua`,
+                source,
+                c,
+              ),
+            );
+          }
+        }
+      }
+    }
+    const network: SimaticNetwork = { index };
+    if (language !== undefined) network.language = language;
+    if (sourceNode !== undefined) network.source = sourceNode;
+    networks.push(network);
+    index += 1;
+  }
+  return networks;
 }
 
 /** Version `Engineering version` của file (vd `V21`); `undefined` khi không có. */

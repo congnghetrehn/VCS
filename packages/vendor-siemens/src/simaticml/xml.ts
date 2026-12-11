@@ -152,6 +152,18 @@ function toNode(name: string, value: unknown, starts: readonly number[], depth: 
       node.children.push(toNode(k, v, starts, depth + 1));
     }
   }
+  // Khôi phục thứ tự file (P5.8): fast-xml-parser (không preserveOrder) nhóm
+  // con theo tên tag trong object, nên `children` mất thứ tự giữa các tag
+  // khác nhau (vd token StructuredText Access/Blank/Token bị xếp nhóm lại —
+  // dựng SCL sai). Mọi element đều có line/col từ metadata (captureMetaData)
+  // nên sắp xếp theo vị trí là đúng thứ tự file; cùng tên tag thì thứ tự
+  // vốn đã đúng nên sort ổn định giữ nguyên.
+  node.children.sort((a, b) => {
+    const al = a.line ?? Number.POSITIVE_INFINITY;
+    const bl = b.line ?? Number.POSITIVE_INFINITY;
+    if (al !== bl) return al - bl;
+    return (a.col ?? Number.POSITIVE_INFINITY) - (b.col ?? Number.POSITIVE_INFINITY);
+  });
   return node;
 }
 
