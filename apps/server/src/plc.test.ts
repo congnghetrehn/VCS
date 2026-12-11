@@ -2,18 +2,21 @@
 // Client `ws` thật trên port: 0, project demo examples/motor-interlock
 // (sim DỪNG — ghi PLC qua introspection không cần scan chạy).
 
-import { cp, mkdtemp, readFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
 import { serverMessageSchema, type ServerMessage } from '@vcs/schemas';
 import { createServer, type RunningServer } from './server.js';
+import { discoverPlcFiles, loadPlcProgram } from './plc.js';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const MOTOR = join(ROOT, 'examples', 'motor-interlock');
 const HELLO_TAGS = join(ROOT, 'examples', 'hello-tags');
+const SML_FIXTURES = join(ROOT, 'packages', 'vendor-siemens', 'src', 'simaticml', '__fixtures__');
 
 const servers: RunningServer[] = [];
 const clients: TestClient[] = [];
@@ -342,5 +345,27 @@ describe('REST /api/plc/* (OQ-208)', () => {
     const b = (await build.json()) as { ok: boolean; diagnostics: Array<{ severity: string }> };
     expect(b.ok).toBe(false);
     expect(b.diagnostics.some((d) => d.severity === 'error')).toBe(true);
+  });
+});
+
+describe('plc/import (P5.8, C2)', () => {
+  it('chi co plc/import/*.xml -> discover + loadPlcProgram tra program (khong null)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-plc-import-'));
+    try {
+      const importDir = join(dir, 'plc', 'import');
+      await mkdir(importDir, { recursive: true });
+      for (const name of ['fb-pump.xml', 'fc-add.xml', 'ob-main.xml']) {
+        await writeFile(join(importDir, name), readFileSync(join(SML_FIXTURES, name), 'utf8'), 'utf8');
+      }
+      const files = await discoverPlcFiles(dir);
+      expect(files.map((f) => basename(f)).sort()).toEqual(['fb-pump.xml', 'fc-add.xml', 'ob-main.xml']);
+      const loaded = await loadPlcProgram(dir, []);
+      expect(loaded).not.toBeNull();
+      expect(loaded?.program.blocks.map((b) => b.name).sort()).toEqual(['FB_Pump', 'FC_Add', 'Main']);
+      expect(loaded?.program.organization).toEqual([{ ob: 1, block: 'Main' }]);
+      expect(loaded?.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

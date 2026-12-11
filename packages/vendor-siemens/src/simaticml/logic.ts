@@ -821,8 +821,15 @@ export function logicBlockToIr(block: SimaticBlock, ctx: LogicContext): LogicBlo
     );
     return result;
   }
-  // Block không có mạng nào: IrBlock rỗng (chỉ interface).
+  // Block không có mạng nào: IrBlock rỗng (chỉ interface) + SCL skeleton.
   if (block.networks.length === 0) {
+    const language = normalizeLogicLanguage(block.language);
+    if (language === undefined) {
+      result.diagnostics.push(
+        smlDiag('SML-U001', `Block '${block.name}': ngôn ngữ '${block.language ?? '?'}' chưa hỗ trợ trong logic — bỏ block`, block.source),
+      );
+      return result;
+    }
     result.irBlock = {
       id: block.name,
       kind: block.kind as 'OB' | 'FC' | 'FB',
@@ -831,6 +838,7 @@ export function logicBlockToIr(block: SimaticBlock, ctx: LogicContext): LogicBlo
       interface: iface,
       body: [],
     };
+    result.generatedScl = language === 'SCL' ? wrapSclBlock(block, '').text : renderIrAsScl(block.name, []);
     result.status = 'converted';
     return result;
   }
