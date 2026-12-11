@@ -11,6 +11,8 @@ import { getStdBlockDef, type IrBlock, type IrDb, type IrLValue, type IrType, ty
 import { parseDatatype, parseStartValue, type SimaticBlock, type SimaticDatatype, type SimaticMember } from './interface.js';
 import { layoutIrDbFields, layoutIrFields, layoutIrSections, type LayoutFieldDecl } from '../scl/typecheck.js';
 import { createLogicContext, logicBlockToIr, type LogicBlockResult, type LogicResult } from './logic.js';
+
+export type { LogicResult } from './logic.js';
 import type { OnUnsupported } from './tags.js';
 
 export interface ConvertedSimatic {
@@ -256,9 +258,34 @@ export function simaticBlocksToLogic(
   const diagnostics: Diagnostic[] = [...converted.diagnostics];
   const resolveUdt: UdtResolver = (name) => converted.udtTypes.get(name);
   const memberType = (m: SimaticMember): IrType | undefined => memberToIrType(m, resolveUdt);
+  // Resolve global từ DB đã convert (tên DB → dbField; field theo path,
+  // tên chuẩn hóa theo layout) rồi mới tới resolveGlobal của caller (tags).
+  const dbByName = new Map(converted.dbs.map((d) => [d.name.toLowerCase(), d]));
+  const dbResolve = (components: readonly string[]): { ref: IrLValue; type: IrType } | undefined => {
+    const first = components[0];
+    if (first === undefined) return undefined;
+    const db = dbByName.get(first.toLowerCase());
+    if (db === undefined) return undefined;
+    const path: string[] = [];
+    let fields = db.fields;
+    let type: IrType | undefined;
+    for (const seg of components.slice(1)) {
+      const f = fields.find((x) => x.name.toLowerCase() === seg.toLowerCase());
+      if (f === undefined) return undefined;
+      path.push(f.name);
+      type = f.type;
+      fields = typeof f.type === 'object' && f.type.kind === 'struct' ? f.type.fields : [];
+    }
+    if (type === undefined) {
+      type = { kind: 'struct', name: db.fbName ?? db.name, fields: db.fields };
+    }
+    return { ref: { k: 'dbField', db: db.name, path }, type };
+  };
   const resolveGlobal =
-    opts.resolveGlobal ??
-    ((): { ref: IrLValue; type: IrType } | undefined => undefined);
+    opts.resolveGlobal !== undefined
+      ? (components: readonly string[]): { ref: IrLValue; type: IrType } | undefined =>
+          dbResolve(components) ?? opts.resolveGlobal?.(components)
+      : dbResolve;
   const { ctx, diagnostics: ctxDiags } = createLogicContext(blocks, {
     onUnsupported: opts.onUnsupported,
     udtTypes: converted.udtTypes,

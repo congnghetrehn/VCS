@@ -2,8 +2,10 @@
 // Pure (không import node:, không Date.now — timestamp do CLI truyền hoặc
 // lấy từ manifest.exportedAtUtc).
 import { diag, SML_CATALOG, sortDiagnostics, type Diagnostic, type TagDef } from '@vcs/schemas';
+import { buildTagAddressMap, type IrLValue, type IrType, type PrimitiveType, type TagAddr } from '@vcs/runtime-iec';
 import { parseSimaticXml } from './xml.js';
 import { engineeringVersionOf, parseSimaticBlock, type SimaticBlock } from './interface.js';
+import { simaticBlocksToLogic, type LogicResult } from './convert.js';
 import { dbToTags, MAX_IMPORT_TAGS, tagTableToTags, type DbModel, type OnUnsupported } from './tags.js';
 import { mergeImportedTags, mergeWithIoList, type TagConflict } from './merge.js';
 import { REPORT_NOTES, type CompatibilityReport, type ReportBlock, type ReportBlockStatus } from './report.js';
@@ -43,6 +45,8 @@ export interface ImportSimaticMLResult {
   report: CompatibilityReport;
   dbs: DbModel[];
   organization: { ob: number; block: string }[];
+  /** P5.8 (mode logic/all): kết quả convert logic (undefined ở mode symbols). */
+  logic?: LogicResult;
 }
 
 function smlDiag(code: string, message: string, source: string): Diagnostic {
@@ -75,11 +79,70 @@ function verifyManifestHashes(
   }
 }
 
+/** Độ rộng truy cập tuyệt đối theo kiểu tag (giống scl/lower.ts widthForTagType). */
+function widthForTagType(type: PrimitiveType, bit: boolean): 8 | 16 | 32 | 64 {
+  if (bit) return 8;
+  switch (type) {
+    case 'Byte':
+    case 'SInt':
+    case 'USInt':
+      return 8;
+    case 'Word':
+    case 'Int':
+    case 'UInt':
+      return 16;
+    case 'DWord':
+    case 'DInt':
+    case 'UDInt':
+    case 'Real':
+    case 'Time':
+      return 32;
+    case 'LReal':
+      return 64;
+    case 'Bool':
+      return 8;
+  }
+}
+
+/** TagAddr → IrLValue tuyệt đối (giống scl/lower.ts tagRefToIr). */
+function tagAddrToIr(tag: TagAddr): IrLValue {
+  const type: IrType = tag.type;
+  const width = widthForTagType(tag.type, tag.bit !== undefined);
+  const bit = tag.bit !== undefined ? { bit: tag.bit } : {};
+  if (tag.area === 'DB') {
+    return { k: 'absDb', db: tag.db as number, byte: tag.byte, ...bit, width, type };
+  }
+  return { k: 'abs', area: tag.area, byte: tag.byte, ...bit, width, type };
+}
+
+/**
+ * Dựng resolveGlobal cho logic từ tags đã sinh (P5.8): tag PLC 1 thành phần
+ * → abs/absDb; tag `sym:` và kiểu String không phân giải được → undefined
+ * (lowerer báo SML-E010 ồn ào). Tên tra không phân biệt hoa/thường.
+ */
+export function buildTagResolveGlobal(tags: readonly TagDef[]): {
+  resolveGlobal: (components: readonly string[]) => { ref: IrLValue; type: IrType } | undefined;
+  tagMap: ReadonlyMap<string, TagAddr>;
+} {
+  const usable = tags.filter((t) => t.type !== 'String' && !/^sym:/i.test(t.address.trim()));
+  const tagMap = buildTagAddressMap(usable);
+  const byLower = new Map<string, TagAddr>();
+  for (const [name, addr] of tagMap) {
+    const key = name.toLowerCase();
+    if (!byLower.has(key)) byLower.set(key, addr);
+  }
+  const resolveGlobal = (components: readonly string[]): { ref: IrLValue; type: IrType } | undefined => {
+    if (components.length !== 1) return undefined;
+    const first = components[0] as string;
+    const addr = byLower.get(first.toLowerCase());
+    if (addr === undefined) return undefined;
+    return { ref: tagAddrToIr(addr), type: addr.type };
+  };
+  return { resolveGlobal, tagMap };
+}
+
 export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimaticMLOptions): ImportSimaticMLResult {
   const mode = opts.mode ?? 'symbols';
-  if (mode !== 'symbols') {
-    throw new Error(`importSimaticML: mode '${mode}' chưa có (P5.8) — P5.7 chỉ hỗ trợ mode symbols`);
-  }
   const onUnsupported = opts.onUnsupported ?? 'skip';
   if (opts.verifyHashes === true && opts.manifest !== undefined) {
     verifyManifestHashes(files, opts.manifest, opts.hashes);
@@ -212,6 +275,29 @@ export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimat
     throw new Error(`importSimaticML: ${String(finalTags.length)} tag vượt giới hạn ${String(MAX_IMPORT_TAGS)} — thu hẹp đợt import`);
   }
 
+  // 6. Logic (mode logic/all, P5.8): convert FB/FC/OB → IrBlock.
+  let logic: LogicResult | undefined;
+  if (mode === 'logic' || mode === 'all') {
+    const { resolveGlobal, tagMap } = buildTagResolveGlobal(finalTags);
+    logic = simaticBlocksToLogic(
+      kept.map((k) => k.block),
+      { onUnsupported, resolveGlobal, tags: tagMap },
+    );
+    diagnostics.push(...logic.diagnostics);
+    // Cập nhật report blocks FB/FC/OB theo kết quả logic (symbols mode giữ OK).
+    const logicByName = new Map(logic.blocks.map((b) => [b.block.toLowerCase(), b]));
+    for (const rb of reportBlocks) {
+      if (rb.kind !== 'FB' && rb.kind !== 'FC' && rb.kind !== 'OB') continue;
+      const lr = logicByName.get(rb.name.toLowerCase());
+      if (lr === undefined) continue;
+      rb.status = lr.status === 'converted' ? 'OK' : lr.status === 'partial' ? 'PARTIAL' : 'SKIPPED';
+      rb.notes = [
+        `logic: ${String(lr.networksConverted)}/${String(lr.networksTotal)} networks`,
+        ...lr.unsupported.map((u) => `unsupported: ${u}`),
+      ];
+    }
+  }
+
   const sortedDiagnostics = sortDiagnostics(diagnostics);
   const metrics = {
     files: files.length,
@@ -221,6 +307,19 @@ export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimat
     partial: reportBlocks.filter((b) => b.status === 'PARTIAL').length,
     warnings: sortedDiagnostics.filter((d) => d.severity === 'warning').length,
     errors: sortedDiagnostics.filter((d) => d.severity === 'error').length,
+    ...(logic !== undefined
+      ? {
+          logicBlocks: logic.metrics.blocksTotal,
+          logicConverted: logic.metrics.blocksConverted + logic.metrics.blocksPartial,
+          logicNetworks: logic.metrics.networksConverted,
+          logicSclLines: logic.metrics.sclLines,
+          logicRate:
+            logic.metrics.blocksTotal > 0
+              ? Math.round(((logic.metrics.blocksConverted + logic.metrics.blocksPartial) / logic.metrics.blocksTotal) * 100) / 100
+              : 0,
+          logicUnsupported: logic.metrics.unsupported,
+        }
+      : {}),
   };
   const report: CompatibilityReport = {
     generatedAt: opts.generatedAt ?? opts.manifest?.exportedAtUtc ?? '',
@@ -237,5 +336,12 @@ export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimat
         ? opts.manifest.files.map((f) => ({ path: f.path, sha256: f.sha256 }))
         : files.map((f) => ({ path: f.path, sha256: opts.hashes?.get(f.path) ?? '' })),
   };
-  return { tags: finalTags, diagnostics: sortedDiagnostics, report, dbs, organization };
+  return {
+    tags: finalTags,
+    diagnostics: sortedDiagnostics,
+    report,
+    dbs,
+    organization,
+    ...(logic !== undefined ? { logic } : {}),
+  };
 }

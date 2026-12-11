@@ -20,7 +20,8 @@ import { parseScl } from './parser.js';
 import { compileSclProgram, createCompileContext, programFromCtx } from './compile.js';
 import { parseSimaticXml } from '../simaticml/xml.js';
 import { parseSimaticBlock, type SimaticBlock } from '../simaticml/interface.js';
-import { simaticBlocksToIr } from '../simaticml/convert.js';
+import { simaticBlocksToIr, simaticBlocksToLogic } from '../simaticml/convert.js';
+import { buildTagResolveGlobal } from '../simaticml/import.js';
 
 /** Một file nguồn của project: đường dẫn (dùng làm fileName trong
  * diagnostic + sắp xếp thứ tự biên dịch) + nội dung text. */
@@ -120,12 +121,36 @@ export function compileProject(
   }
   const converted = simaticBlocksToIr(simaticBlocks);
   diagnostics.push(...converted.diagnostics);
+  // 1b. Logic (C3, P5.8): convert FB/FC/OB import → IrBlock (resolve global
+  // từ tags.yaml; DB resolve từ dbs đã convert trong simaticBlocksToLogic).
+  const { resolveGlobal, tagMap } = buildTagResolveGlobal(opts.tags);
+  const logic = simaticBlocksToLogic(simaticBlocks, { onUnsupported: 'skip', resolveGlobal, tags: tagMap });
+  diagnostics.push(...logic.diagnostics);
   // 2. E020 (pre-scan): tên import trùng viết tay → viết tay thắng, KHÔNG
   // inject bản import (registry cũng chỉ xây từ bản được inject, để tag
   // sym: không trỏ vào layout đã bị loại). SML-E020 là error nên caller
   // dừng ồn ào (hasErrors) — chương trình không tới được runtime.
   const handwritten = scanHandwrittenNames(files);
   const blockSource = new Map(simaticBlocks.map((b) => [b.name.toLowerCase(), b.source]));
+  const excludedLogic = new Set<string>();
+  for (const block of simaticBlocks) {
+    // P5.8: FC/OB logic cũng tham gia E020 (P5.7 chỉ FB — interface FB
+    // import dùng layout InstanceDB). Block logic trùng viết tay → bỏ
+    // IrBlock import, giữ bản viết tay.
+    if (
+      (block.kind === 'FB' || block.kind === 'FC' || block.kind === 'OB') &&
+      handwritten.blocks.has(block.name.toLowerCase())
+    ) {
+      diagnostics.push(
+        smlDiag(
+          'SML-E020',
+          `Block '${block.name}' import trùng block viết tay — giữ bản viết tay, bỏ bản import`,
+          block.source,
+        ),
+      );
+      excludedLogic.add(block.name.toLowerCase());
+    }
+  }
   const injectedDbs: IrDb[] = [];
   const injectedUdts: IrUdt[] = [];
   for (const db of converted.dbs) {
@@ -146,20 +171,6 @@ export function compileProject(
     }
     injectedUdts.push(udt);
   }
-  for (const block of simaticBlocks) {
-    // Chỉ FB: interface FB import dùng layout InstanceDB — FB viết tay
-    // thắng thì layout đó sai. FC/OB import chưa đóng góp gì ở P5.7
-    // (logic để P5.8) nên trùng tên không báo ở đây.
-    if (block.kind === 'FB' && handwritten.blocks.has(block.name.toLowerCase())) {
-      diagnostics.push(
-        smlDiag(
-          'SML-E020',
-          `Block '${block.name}' import trùng block viết tay — giữ bản viết tay, interface FB import bị bỏ`,
-          block.source,
-        ),
-      );
-    }
-  }
   const dbNumbers = new Map<string, number>();
   for (const db of injectedDbs) {
     if (db.number !== undefined) dbNumbers.set(db.name.toLowerCase(), db.number);
@@ -173,6 +184,12 @@ export function compileProject(
   }
   for (const udt of injectedUdts) {
     ctx.udts.set(udt.name.toLowerCase(), udt);
+  }
+  // 3b. Inject IrBlock logic đã import (P5.8, C3) — trước SCL/LAD viết tay
+  // để block viết tay gọi được block import; trùng tên (E020) thì bỏ.
+  for (const irBlock of logic.irBlocks) {
+    if (excludedLogic.has(irBlock.name.toLowerCase())) continue;
+    ctx.blocks.set(irBlock.name.toLowerCase(), irBlock);
   }
   const sclFiles = files.filter((f) => f.path.endsWith('.scl')).sort(byPath);
   const ladFiles = files.filter((f) => f.path.endsWith('.lad.json')).sort(byPath);

@@ -60,8 +60,22 @@ describe('importSimaticML — full synthetic set', () => {
 });
 
 describe('importSimaticML — mode', () => {
-  it.each(['logic', 'all'] as const)("mode '%s' -> throw (P5.8)", (mode) => {
-    expect(() => importSimaticML(loadFiles(), { ...OPTS, mode })).toThrow(/P5\.8/);
+  it("mode 'symbols' (mac dinh): khong co logic", () => {
+    const result = importSimaticML(loadFiles(), OPTS);
+    expect(result.logic).toBeUndefined();
+    expect(result.report.metrics.logicBlocks).toBeUndefined();
+  });
+
+  it.each(['logic', 'all'] as const)("mode '%s': 3 block logic converted (khong co network), tags van du o mode all", (mode) => {
+    const result = importSimaticML(loadFiles(), { ...OPTS, mode });
+    expect(result.logic?.metrics.blocksTotal).toBe(3);
+    expect(result.logic?.metrics.blocksConverted).toBe(3);
+    expect(result.logic?.metrics.blocksSkipped).toBe(0);
+    expect(result.logic?.metrics.networksTotal).toBe(0);
+    expect(result.logic?.irBlocks).toHaveLength(3);
+    expect(result.report.metrics.logicBlocks).toBe(3);
+    expect(result.report.metrics.logicRate).toBe(1);
+    if (mode === 'all') expect(result.tags).toHaveLength(19);
   });
 });
 
