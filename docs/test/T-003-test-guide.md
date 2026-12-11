@@ -714,8 +714,8 @@ với V19.
 | `Base.dll` + `Step7.dll` | CÓ — File version **2100.0.121.1** cả hai (29/10/2025; `Base.dll` 1.469 KB, `Step7.dll` 495 KB), thư mục `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\` (ghi 2026-12-10) |
 | Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
 | Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
-| Project V21 | CHƯA TẠO — Phần B' chưa làm (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
-| Exporter V21 | FAIL 0/10 — chạy lần 2, 11:15: Attach OK nhưng dừng ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`; chạy lần 3, 11:20: dry-run PASS, mở project headless OK (T3X-01 đã xác nhận), nhưng device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` — đổi tên device thành `PLC_1` trong TIA rồi chạy lại (xem ghi chú dưới) |
+| Project V21 | **ĐÃ TẠO** — `VCS_S3_Openness_V21.ap21` mới trên V21, không migrate từ `.ap19` (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\`); cây project hiện `PLC_1 [CPU 1511-1 PN]`, firmware V4.1 |
+| Exporter V21 | FAIL 0/10 — chạy lần 2, 11:15: Attach OK nhưng dừng ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`; chạy lần 3, 11:20: dry-run PASS, mở project headless OK (T3X-01 đã xác nhận), nhưng v1 so tên station (`S7-1500/ET200MP station_1`) với `PLC_1` nên dừng — chẩn đoán 11:26: `PLC_1` là tên CPU DeviceItem, không phải tên station; **v2 (1.1.0, commit 9e0dae2) sửa bằng cách tìm CPU trong `Device.Items`, đã gửi anh 11:30, CHƯA BIÊN DỊCH + CHƯA CHẠY — đang chờ chạy lại** (xem ghi chú dưới) |
 | Lần đầu chạy có hỏi quyền Openness lại không | chưa tới bước đó (fail ở Attach) |
 | Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
 | Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
