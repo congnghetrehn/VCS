@@ -5543,3 +5543,21 @@ User (side chat T-003): side chat đã xong, nhờ update bên Main chat bản t
 ---
 Log tới thời điểm 2026-12-11 16:49 +07.
 ---
+
+## 2026-12-11 19:54 +07 — Plan P5.8 soạn xong (proactive), chờ anh duyệt tier C
+
+Em Charmy nhắn proactive: plan P5.8 (461 dòng, nhánh m5/p5.8-logic, commit 47d08c0, chưa push/merge) đã soạn xong — importer mode logic (SCL token→text→parser M1 + FlgNet LAD/FBD→IR). Plan bắt 2 điểm từ file thật: mẫu logic rất mỏng (chỉ Contact/Coil/Call + 3 câu SCL, không timer/counter/STL/FBD) và F-010 ghi sai FB_Valve là SCL trong khi file thật là LAD (đã đính chính trong plan; em kiểm lại trước khi gửi: FB_Valve.xml ghi ProgrammingLanguage>LAD ×4, OB1 cũng LAD, SCL chỉ có FB_Motor + FC_Calc). Còn 3 câu tier C chờ anh chốt, mặc định đề xuất A cả 3.
+
+---
+Log tới thời điểm 2026-12-11 19:54 +07.
+---
+
+## 2026-12-11 20:16 +07 — Anh duyệt plan P5.8, chọn A cả 3 câu tier C — implement đang chạy
+
+User: "Duyệt plan P5.8, chọn A cả 3 câu tier C".
+
+Em Mi ghi duyệt vào plan (trạng thái + §10 + §11 dòng 2), commit 56f3337, push nhánh m5/p5.8-logic lên origin (git ls-remote xác nhận 56f3337). Cho implementer chạy trên nhánh m5/p5.8-logic theo đúng plan (tier C A/A/A: C1 fixture tổng hợp + follow-up mẫu giàu, C2 nối plc/import vào vcs run trong P5.8, C3 render SCL đơn giản cho LAD/FBD); tự gate + mở PR, KHÔNG merge — parent gate độc lập kiểm tra rồi merge sau. Em báo anh khi PR mở.
+
+---
+Log tới thời điểm 2026-12-11 20:16 +07.
+---
