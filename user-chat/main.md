@@ -5517,3 +5517,13 @@ Em Mi nhắn proactive: exporter T-003 V21 v1 đã commit vào develop (c334ba8)
 ---
 Log tới thời điểm 2026-12-11 08:51 +07.
 ---
+
+## 2026-12-11 14:06 +07 — VERIFY §14: anh chọn chạy trên PLCSIM V8, kit đã lên develop (2344a84)
+
+User 14:06: gửi ảnh thẻ VERIFY §14 (27 thí nghiệm PLCSIM, trial hết ~22/12/2026), hỏi "hướng dẫn a làm bước này". User 14:06:58: "thực hiện với PLCSIM v8".
+
+Em Charmy: chốt chạy trên PLCSIM V8 (rig V21, instance VCS_2, IP 192.168.0.1) — không cần rig V19 trial, hạn 22/12 không còn liên quan. Chuẩn bị kit docs/test/verify-14/v1/ (README + 10 file .scl: DB_VRF 67 tag, 4 FB Arith/Timers/Counters/EdgeMem, FC DivZero #2 / ArrayOob #13 / Ret #18, chuỗi FC_D01..D30 cho #12, DB layout chuẩn optimized-OFF cho #11). Kiểm chéo: BEGIN/END đủ ở mọi file, mọi tham chiếu DB_VRF đều khớp tag, 33 FC gọi đúng định nghĩa; TOC script chạy 8 mục. Commit thẳng develop 2344a84 (theo lệ test-guide, worktree riêng, không chạm cây live P5.7), push lên origin/develop đã xác nhận bằng git ls-remote, dọn worktree. Hướng dẫn anh: tạo project VCS_VERIFY_V21 ở Z:\PLC\VCS-projects\, CPU 1511-1 PN FW V4.1, import .scl → generate blocks, gọi FB trong OB1, watch table W_VRF, download xuống VCS_2; chạy batch A an toàn → B đổi chế độ CPU (#9 STOP→RUN, #14 OB35) → C (#2/#12/#13 chạy riêng từng cái, có thể STOP CPU — đó chính là kết quả cần ghi). Lưu ý: file .scl CHƯA BIÊN DỊCH trong TIA (chưa có TIA ở VM), anh compile trong TIA, lỗi nào báo em sửa.
+
+---
+Log tới thời điểm 2026-12-11 14:06 +07.
+---
