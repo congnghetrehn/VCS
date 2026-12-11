@@ -3,3 +3,4 @@
 # T-002 console: build.bat phải giữ CRLF — cmd.exe không chạy được file .bat LF
 # (lỗi 2026-12-01 14:44: "installed. was unexpected at this time").
 docs/test/T-002/*/build.bat text eol=crlf
+docs/test/T-003/*/build.bat text eol=crlf
