@@ -709,8 +709,10 @@ Làm lại Phần A với bản V21:
 | E5 byte area | PASS (byte area round trip) |
 | E6 tag symbolic | PASS (tag `DB_Count.Count`, Count cuối = 10) |
 | E7 2 instance | **PASS — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`**; giới hạn trần chưa đo (chỉ biết ≥ 2) |
-| E8 remote/encrypted Runtime Manager | local — chưa thử remote |
-| E9 project V19 trên V8.0 | không áp dụng (rig mới, cách (a)) |
+| E8 remote/encrypted Runtime Manager | local — chưa thử remote (CHỐT 2026-12-11: chỉ dùng local, không cần đo remote) |
+| E9 project V19 trên V8.0 | không áp dụng (rig mới, cách (a)) — ĐÃ ĐÓNG 2026-12-11 |
+
+- **T-002 ĐÃ ĐÓNG 2026-12-11 (quyết định owner 13:59 +07):** E1–E7 đo đủ V21, OQ-422 đóng (CÓ), E8 chốt local, E9 N/A cách (a).
 
 - **So với V19 (docs/test/T-002-test-guide.md/§6):** E1 gần như giống hệt
   (~15,6 ms so với ~15,8 ms); E2 nhanh ~4,7x (5618 so với ~1200);

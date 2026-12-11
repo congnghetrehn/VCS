@@ -140,8 +140,8 @@ tính ở S04: spelling tag `DB_Count.Count`, giống V19).
 | E5 | Đọc/ghi byte theo vùng | **PASS** | giống V19 |
 | E6 | Đọc tag symbolic | **PASS** — `DB_Count.Count`, Count cuối = 10 | giống V19 |
 | E7 | Số instance theo giấy phép | **PASS** — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`; giới hạn trần chưa đo (chỉ biết ≥ 2) | V19: ≥ 2 |
-| E8 | Remote/encrypted Runtime Manager | **CHƯA ĐO** — chạy local ("local — chưa thử remote") | — |
-| E9 | Project V19 (FW V3.1) trên V8.0 | **KHÔNG ÁP DỤNG** (rig mới, cách (a) ở §11.1) | — |
+| E8 | Remote/encrypted Runtime Manager | **CHỐT 2026-12-11** — chỉ dùng local ("local — chưa thử remote"), không cần đo remote | — |
+| E9 | Project V19 (FW V3.1) trên V8.0 | **KHÔNG ÁP DỤNG** (rig mới, cách (a) ở §11.1) — ĐÃ ĐÓNG 2026-12-11 | — |
 
 **Giả định "API 8.0 giữ nguyên mặt .NET như 6.0" ĐÃ ĐƯỢC XÁC NHẬN:**
 console v5 (late-bound qua reflection) bind đủ mọi member đã dùng ở V19
@@ -191,14 +191,12 @@ còn lại phiên bản runtime V8.0 và/hoặc phần cứng máy mới (chưa 
 2026-12-10, lockstep + API 8.0 làm được như V19 (thậm chí nhanh hơn
 nhiều ở E2/E3, với caveat trên). docs/open-questions.md/OQ-422
 **ĐÃ ĐÓNG 2026-12-10 — ĐÁP ÁN: CÓ**: client build API 6.0 chạy đủ
-trên runtime V8.0 (console v3b, S01–S12 13 PASS, 0 FAIL). Còn lại
-E8/E9 (E8: local — chưa thử remote; E9: không áp dụng).
+trên runtime V8.0 (console v3b, S01–S12 13 PASS, 0 FAIL). T-002 ĐÃ ĐÓNG 2026-12-11: E8 chốt local, E9 N/A cách (a).
 
 ### Việc còn lại nhánh V21
 
-- E8: thử nối remote tới Runtime Manager V8.0 (mã hóa từ V8.0) nếu cần;
-  không thì ghi "local — chưa thử remote".
-- E9: không áp dụng trên rig mới (cách (a)); chỉ đo khi chọn cách (b).
+- E8: ✅ ĐÃ CHỐT 2026-12-11 — chỉ dùng local ("local — chưa thử remote"), không cần đo remote.
+- E9: ✅ KHÔNG ÁP DỤNG — rig mới (cách (a)); T-002 ĐÃ ĐÓNG 2026-12-11.
 - OQ-422: **ĐÃ ĐÓNG 2026-12-10 — CÓ** (console v3b, xem mục trên).
 
 ## Kết luận
