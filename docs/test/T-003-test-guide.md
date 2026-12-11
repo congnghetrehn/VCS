@@ -708,13 +708,14 @@ với V19.
 | Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
 | Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
 | Project V21 | CHƯA TẠO — Phần B' chưa làm (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
-| Exporter V21 | FAIL 0/10 — chạy đầu 2026-12-11 11:05 (token không có nhóm `Siemens TIA Openness`); chạy lần 2, 11:15: Attach OK nhưng dừng ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)` — chưa xuất file nào, chưa có manifest.json (xem ghi chú dưới) |
+| Exporter V21 | FAIL 0/10 — chạy lần 2, 11:15: Attach OK nhưng dừng ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`; chạy lần 3, 11:20: dry-run PASS, mở project headless OK (T3X-01 đã xác nhận), nhưng device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` — đổi tên device thành `PLC_1` trong TIA rồi chạy lại (xem ghi chú dưới) |
 | Lần đầu chạy có hỏi quyền Openness lại không | chưa tới bước đó (fail ở Attach) |
 | Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
 | Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
 
 - Chạy đầu 2026-12-11 11:05 đã chứng minh: build.bat OK (exe chạy, CLR 4.0.30319, x64); assembly `Siemens.Engineering.Base` + `Step7` Version 21.0.0.0, PublicKeyToken `29bfe5fdf4ba5d3b`; bind được `TiaPortal`, enum `TiaPortalMode` với `WithoutUserInterface = 0`, `GetProcesses()` → `IList`, `TiaPortalProcess.Attach()` (1 tiến trình TIA đang chạy). Lỗi duy nhất là quyền nhóm — sửa bằng cách kiểm tra `net localgroup "Siemens TIA Openness"` + `whoami /groups`, rồi đăng xuất/đăng nhập lại Windows và chạy lại (xem log chat T-003).
 - Chạy lần 2, 2026-12-11 11:15: quyền nhóm ĐÃ THÔNG — Attach thành công. Dừng mới ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`: không đọc được Path của project đang mở trong TIA nên exporter dừng trước khi xuất (0/10, không có manifest.json/xml — out dir chưa được ghi gì). Cách sửa: đóng hẳn TIA rồi chạy lại để exporter mở project headless (không giao diện).
+- Chạy lần 3, 2026-12-11 11:20: dry-run PASS (nhóm, DLL, file project tồn tại, 0 tiến trình TIA); mở project headless OK — T3X-01 ĐÃ XÁC NHẬN (`TiaPortal(TiaPortalMode)` + `ProjectComposition.Open(FileInfo)`); `Project.Devices` + `Name` cũng bind được (liệt kê 1 device). Dừng mới: device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` (guide §3/B2) — đổi tên device thành `PLC_1` trong TIA (chuột phải → Rename, Ctrl+S, đóng TIA) rồi chạy lại; KHÔNG dùng `--plc` với tên đó vì chứa `/` sẽ làm hỏng đường dẫn xuất.
 
 - Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-003", ghi rõ
   "nhánh V21").
