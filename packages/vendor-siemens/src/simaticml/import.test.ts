@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { TagDef } from '@vcs/schemas';
-import { importSimaticML, type SimaticFile, type SimaticManifest } from './import.js';
+import { importSimaticML, buildTagResolveGlobal, type SimaticFile, type SimaticManifest } from './import.js';
 
 const FULL_FILES = ['tags-basic.xml', 'udt-pump.xml', 'db-settings.xml', 'db-flags.xml', 'db-pump-inst.xml', 'fb-pump.xml', 'fc-add.xml', 'ob-main.xml'];
 
@@ -76,6 +76,36 @@ describe('importSimaticML — mode', () => {
     expect(result.report.metrics.logicBlocks).toBe(3);
     expect(result.report.metrics.logicRate).toBe(1);
     if (mode === 'all') expect(result.tags).toHaveLength(19);
+  });
+});
+
+describe('buildTagResolveGlobal', () => {
+  const TAGS: TagDef[] = [
+    { name: 'Start_PB', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC_1' },
+    { name: 'Speed_SP', type: 'Real', area: 'M', address: '%MD10', controller: 'PLC_1' },
+    { name: 'Name_Str', type: 'String', area: 'M', address: '%MB20', controller: 'PLC_1' },
+    { name: 'Db_Sym', type: 'Bool', area: 'DB', address: 'sym:"DB_X"."Go"', controller: 'PLC_1' },
+  ];
+
+  it('tag PLC 1 thanh phan -> abs (khong phan biet hoa/thuong)', () => {
+    const { resolveGlobal } = buildTagResolveGlobal(TAGS);
+    expect(resolveGlobal(['Start_PB'])).toEqual({
+      ref: { k: 'abs', area: 'I', byte: 0, bit: 0, width: 8, type: 'Bool' },
+      type: 'Bool',
+    });
+    expect(resolveGlobal(['start_pb'])?.ref).toEqual({ k: 'abs', area: 'I', byte: 0, bit: 0, width: 8, type: 'Bool' });
+    expect(resolveGlobal(['Speed_SP'])).toEqual({
+      ref: { k: 'abs', area: 'M', byte: 10, width: 32, type: 'Real' },
+      type: 'Real',
+    });
+  });
+
+  it('tag String / sym: / nhieu thanh phan / ten la -> undefined (E010 o lowerer)', () => {
+    const { resolveGlobal } = buildTagResolveGlobal(TAGS);
+    expect(resolveGlobal(['Name_Str'])).toBeUndefined();
+    expect(resolveGlobal(['Db_Sym'])).toBeUndefined();
+    expect(resolveGlobal(['Start_PB', 'Sub'])).toBeUndefined();
+    expect(resolveGlobal(['Khong_Co'])).toBeUndefined();
   });
 });
 

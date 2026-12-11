@@ -750,12 +750,12 @@ export function renderIrAsScl(blockName: string, body: readonly IrStmt[]): strin
         break;
       }
       case 'callSys': {
-        const inst = s.instance !== undefined ? `${ref(s.instance)}, ` : '';
-        const args = [
+        const parts = [
+          ...(s.instance !== undefined ? [ref(s.instance)] : []),
           ...s.inArgs.map(([n, v]) => `${n} := ${expr(v)}`),
           ...s.outArgs.map(([n, v]) => `${n} => ${ref(v)}`),
         ];
-        lines.push(`${indent}${s.fn}(${inst}${args.join(', ')});`);
+        lines.push(`${indent}${s.fn}(${parts.join(', ')});`);
         break;
       }
     }

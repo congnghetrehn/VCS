@@ -43,6 +43,29 @@ describe('reportToHtml', () => {
     expect(html).toContain('Main');
     expect(html).toContain('DB_Settings');
   });
+
+  it('metrics logic -> section Logic + bang U003 (P5.8)', () => {
+    const report = sampleReport();
+    report.metrics = {
+      ...report.metrics,
+      logicBlocks: 4,
+      logicConverted: 4,
+      logicNetworks: 6,
+      logicSclLines: 42,
+      logicRate: 1,
+      logicUnsupported: ['Call TON_X'],
+    };
+    const html = reportToHtml(report);
+    expect(html).toContain('<h2>Logic</h2>');
+    expect(html).toContain('Blocks: 4');
+    expect(html).toContain('Rate: 1');
+    expect(html).toContain('Unsupported (SML-U003)');
+    expect(html).toContain('Call TON_X');
+  });
+
+  it('khong co metrics logic -> khong co section Logic', () => {
+    expect(reportToHtml(sampleReport())).not.toContain('<h2>Logic</h2>');
+  });
 });
 
 describe('REPORT_NOTES', () => {

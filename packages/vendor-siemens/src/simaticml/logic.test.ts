@@ -4,7 +4,7 @@ import type { IrLValue, IrType } from '@vcs/runtime-iec';
 import { parseSimaticBlock, type SimaticBlock } from './interface.js';
 import { parseSimaticXml } from './xml.js';
 import { simaticBlocksToIr, simaticBlocksToLogic, memberToIrType } from './convert.js';
-import { createLogicContext, logicBlockToIr, simaticInterfaceToIr, wrapSclBlock, type LogicOptions } from './logic.js';
+import { createLogicContext, logicBlockToIr, renderIrAsScl, simaticInterfaceToIr, wrapSclBlock, type LogicOptions } from './logic.js';
 
 /** Parse một doc SimaticML tối thiểu thành SimaticBlock. */
 function parseDoc(xml: string): SimaticBlock {
@@ -388,5 +388,78 @@ describe('simaticBlocksToLogic — tập hợp + std InstanceDB', () => {
       const { fields } = t1Type;
       expect(fields).not.toEqual([]);
     }
+  });
+});
+
+describe('renderIrAsScl', () => {
+  it('if/callFb/callFc/callSys/convert/intrinsic/case/for/while -> SCL don gian', () => {
+    const body = [
+      { op: 'assign', target: { k: 'local', name: 'A' }, value: { op: 'const', type: 'Int', value: 1 } },
+      {
+        op: 'if',
+        cond: { op: 'load', type: 'Bool', ref: { k: 'local', name: 'A' } },
+        then: [{ op: 'assign', target: { k: 'local', name: 'B' }, value: { op: 'convert', from: 'Int', to: 'Real', a: { op: 'const', type: 'Int', value: 2 } } }],
+        elsif: [],
+        else: [{ op: 'assign', target: { k: 'local', name: 'B' }, value: { op: 'intrinsic', fn: 'MIN', type: 'Int', args: [{ op: 'const', type: 'Int', value: 3 }] } }],
+      },
+      {
+        op: 'callFb',
+        instance: { k: 'dbField', db: 'DB_Motor_Inst', path: [] },
+        block: 'FB_Motor',
+        inArgs: [['Start', { op: 'const', type: 'Bool', value: true }]],
+        outArgs: [['Running', { k: 'local', name: 'Motor_Run' }]],
+        inoutArgs: [],
+      },
+      {
+        op: 'callFc',
+        block: 'FC_Calc',
+        args: [['A', { op: 'const', type: 'Int', value: 3 }]],
+        ret: { k: 'local', name: 'Tag_6' },
+      },
+      { op: 'callSys', fn: 'TON', instance: { k: 'dbField', db: 'DB_TON1', path: [] }, inArgs: [], outArgs: [] },
+      {
+        op: 'case',
+        sel: { op: 'const', type: 'Int', value: 1 },
+        arms: [{ labels: [1], body: [{ op: 'exit' }] }],
+        else: [{ op: 'return' }],
+      },
+      {
+        op: 'for',
+        var: 'I',
+        from: { op: 'const', type: 'Int', value: 0 },
+        to: { op: 'const', type: 'Int', value: 9 },
+        body: [{ op: 'continue' }],
+      },
+      { op: 'while', cond: { op: 'const', type: 'Bool', value: false }, body: [] },
+    ] as never;
+    const scl = renderIrAsScl('Main', body);
+    expect(scl).toContain('// Generated SCL (simple render) for LAD/FBD block "Main"');
+    expect(scl).toContain('#A := 1;');
+    expect(scl).toContain('IF #A THEN');
+    expect(scl).toContain('Real_TO_Int(2)');
+    expect(scl).toContain('MIN(3)');
+    expect(scl).toContain('"DB_Motor_Inst"("FB_Motor", Start := TRUE, Running => #Motor_Run);');
+    expect(scl).toContain('#Tag_6 := FC_Calc(A := 3);');
+    expect(scl).toContain('TON("DB_TON1");');
+    expect(scl).toContain('CASE 1 OF');
+    expect(scl).toContain('FOR #I := 0 TO 9 DO');
+    expect(scl).toContain('WHILE FALSE DO');
+    expect(scl).toContain('EXIT;');
+    expect(scl).toContain('RETURN;');
+    expect(scl).toContain('CONTINUE;');
+  });
+});
+
+describe('logicBlockToIr — onUnsupported fail', () => {
+  it('STL + fail -> throw SML-U001', () => {
+    const block = fbDoc(
+      'FB_STL',
+      `<Section Name="Input" /><Section Name="Output" /><Section Name="InOut" /><Section Name="Static" /><Section Name="Temp" /><Section Name="Constant" />`,
+      compileUnit('<STL></STL>', 'STL'),
+      'STL',
+    );
+    const { ctx } = createLogicContext([block], logicOpts({ onUnsupported: 'fail' }));
+    if (ctx === undefined) throw new Error('không tạo được ctx');
+    expect(() => logicBlockToIr(block, ctx)).toThrow(/SML-U001/);
   });
 });
