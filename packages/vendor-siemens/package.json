@@ -4,6 +4,7 @@
     "@vcs/schemas": "workspace:*",
     "chevrotain": "13.2.0",
     "fast-xml-parser": "5.12.1",
+    "fast-xml-validator": "1.4.4",
     "zod": "4.6.7"
   },
   "exports": {

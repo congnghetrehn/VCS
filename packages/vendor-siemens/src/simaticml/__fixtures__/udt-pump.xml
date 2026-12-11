@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Types.PlcStruct ID="0">
+    <AttributeList>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="None">
+            <Member Name="Go" Datatype="Bool" />
+            <Member Name="Stop" Datatype="Bool" />
+            <Member Name="Active" Datatype="Bool" />
+            <Member Name="Alarm" Datatype="Bool" />
+            <Member Name="Level" Datatype="Real" />
+          </Section>
+        </Sections>
+      </Interface>
+      <Name>UDT_Pump</Name>
+    </AttributeList>
+  </SW.Types.PlcStruct>
+</Document>

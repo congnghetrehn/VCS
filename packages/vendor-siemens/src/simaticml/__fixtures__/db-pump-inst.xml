@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Document>
+  <Engineering version="V21" />
+  <SW.Blocks.InstanceDB ID="0">
+    <AttributeList>
+      <InstanceOfName>FB_Pump</InstanceOfName>
+      <InstanceOfType>FB</InstanceOfType>
+      <Interface>
+        <Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5">
+          <Section Name="Input">
+            <Member Name="Go" Datatype="Bool" />
+            <Member Name="Stop" Datatype="Bool" />
+            <Member Name="Enable" Datatype="Bool" />
+          </Section>
+          <Section Name="Output">
+            <Member Name="Active" Datatype="Bool" />
+          </Section>
+          <Section Name="InOut" />
+          <Section Name="Static">
+            <Member Name="Latch" Datatype="Bool" />
+          </Section>
+        </Sections>
+      </Interface>
+      <Name>DB_Pump_Inst</Name>
+      <Number>3</Number>
+      <ProgrammingLanguage>DB</ProgrammingLanguage>
+    </AttributeList>
+  </SW.Blocks.InstanceDB>
+</Document>
