@@ -1,0 +1,1666 @@
+// ============================================================================
+// VcsTiaExport.cs -- T-003 Spike S3 "TIA Openness export" console, VERSION 2
+// (V21 branch, docs/test/T-003-test-guide.md section 11.4).
+//
+// Exports the 10 sample objects of project VCS_S3_Openness_V21 (.ap21)
+// Example run (paths on anh Tien's machine, updated 2026-12-11):
+//   copy docs/test/T-003/v2/ to Z:\PLC\VCS-tests\VCS_S3_Export_Console\
+//   .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21
+// The program itself takes --project / --out arguments; no path
+// is hard-coded in the logic below.
+// to SimaticML XML + manifest.json, read-only, via TIA Openness V21.
+// Target: TIA Portal V21.0 base (21.0.0.0) + Openness assemblies
+//   Siemens.Engineering.Base.dll + Siemens.Engineering.Step7.dll
+//   File version 2100.0.121.1, in
+//   C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\
+// .NET Framework 4.8, platform x64, C# 5 only -- the csc.exe on the
+// Windows machine is the old C# 5 compiler; NO C# 6/7 syntax anywhere
+// in this file (no ?. , no $"", no nameof, no pattern matching, no
+// expression-bodied members, no out var, no exception filters).
+//
+// DESIGN (same approach as the T-002 v5 console): the program is FULLY
+// LATE-BOUND via reflection. It never names a Siemens type directly in
+// source (grep for "Siemens." finds only comments and string literals),
+// so it compiles with only /reference: flags and loads the assemblies
+// at run time with Assembly.LoadFile. Every Siemens member used is
+// resolved by name at run time and logged with [BIND]; a missing
+// REQUIRED member aborts with exit code 2 naming the exact member --
+// that log line is the signal the binding assumption is wrong. Send
+// the whole console output back plus the TIA Openness Function Manual
+// and the binding will be fixed. Do NOT guess member names.
+//
+// API names used, and where they come from:
+//   FROM THE SPEC / GUIDE (docs/specs/M5-plcsim-s7-simaticml-spec.md
+//   section 8, docs/test/T-003-test-guide.md section 5/D2):
+//     * TiaPortal (type), TiaPortal.GetProcesses(), Attach,
+//       WithoutUserInterface (mode value), PlcBlock.Export(FileInfo,
+//       ExportOptions), BlockGroup.Groups, PlcType, PlcTagTable,
+//       ExportOptions, TypeIdentifier (MLFB concept).
+//   VERIFY (needed to navigate the object model, NOT named in the spec
+//   or guide -- each is marked VERIFY-T3X-nn below and in README.md;
+//   the first run's [BIND] log will prove or disprove each one):
+//     * VERIFY-T3X-01: TiaPortalMode enum type + constructor
+//       TiaPortal(TiaPortalMode) + Projects.Open(FileInfo).
+//       CONFIRMED by run 2026-12-11 11:20 (dry-run PASS, headless open OK).
+//     * VERIFY-T3X-02 (CORRECTED 2026-12-11): TiaPortal.Projects,
+//       Project.Devices, Device.Items, and the Name property.
+//       Project.Devices are STATIONS: Device.Name is the STATION name
+//       (run 2026-12-11 11:20 found "S7-1500/ET200MP station_1"),
+//       NOT the PLC name. The PLC name ("PLC_1") is the Name of the
+//       CPU DeviceItem inside the station (Device.Items). TIA names
+//       the PLC software after the CPU's device item, not the station
+//       (Openness CreateWithItem(typeId, cpuItemName, stationName)).
+//       v2 finds the PLC by scanning Device.Items for Name == --plc.
+//     * VERIFY-T3X-03: the PLC software object is found by a structural
+//       scan: the DeviceItem (or one of its properties) that exposes a
+//       BlockGroup property; the BlockGroup property itself.
+//     * VERIFY-T3X-04: BlockGroup.Blocks (Groups is spec-named).
+//     * VERIFY-T3X-05: UDT container properties PlcTypes / PlcTypeGroup /
+//       TypeGroup and tag-table container properties TagTables /
+//       PlcTagTables on the software object (tried in that order).
+//     * VERIFY-T3X-06: the Export(FileInfo, ExportOptions) method on
+//       PlcType / PlcTagTable objects (spec section 8.2 names Export
+//       for blocks; v2 assumes the same method exports UDTs and tag
+//       tables and fails loudly if it does not exist on those types).
+//     * VERIFY-T3X-07: online detection via a boolean IsOnline property
+//       on the software object, then on the device. If no such property
+//       exists, v2 WARNS and proceeds; an online TIA will then fail the
+//       exports and the log will show it.
+//     * VERIFY-T3X-08: block metadata properties Name / Number /
+//       ProgrammingLanguage (names taken from the XML attributes in
+//       guide section 6/E2, not confirmed as .NET API members);
+//       hardware properties Type / TypeIdentifier / FirmwareVersion;
+//       [STAThread] on Main (Openness is COM-based; STA is the
+//       conservative apartment choice -- confirm against the manual).
+//     * VERIFY-T3X-09: registry value name "Path" under the Openness
+//       key named in guide section 11.1. The registry is only a
+//       fallback; the primary path is the confirmed install folder.
+//     * VERIFY-T3X-10: ExportOptions is constructed with a parameterless
+//       constructor (v2 resolves the options type from the Export
+//       method signature itself; if it needs arguments, v2 fails loudly).
+//
+// What it does (guide section 5/D2, spec section 8.2):
+//   * --dry-run first: Windows group "Siemens TIA Openness", DLLs exist
+//     + FileVersion, assembly loads, TiaPortal binds, TIA processes,
+//     project file exists. No project is opened.
+//   * Attach to the running TIA if exactly one TIA process runs AND it
+//     has our project open; otherwise open the project headless
+//     (WithoutUserInterface), never Save, close when done. If TIA runs
+//     with a different project (or several TIA processes run), v2 FAILS
+//     with a clear message instead of guessing.
+//   * Read-only, absolutely: no Save / Import / Download / Compile.
+//     TIA online (if detectable, VERIFY-T3X-07) -> stop at once with
+//     TIA-E010. A know-how protected or otherwise unexportable object
+//     -> skip + manifest skipped[] (TIA-W010), never bypass protection.
+//     v2 does NOT pre-detect protection (no verified member name for
+//     it); it relies on Export throwing, which is exactly what the
+//     optional E9 test (FB_Protected) exercises.
+//   * Export the 10 objects, write manifest.json (spec section 8.3),
+//     print one [PASS]/[FAIL] line per object and a summary; exit 0
+//     only if all 10 files were exported.
+//
+// Build (on the Windows machine, no .NET SDK needed):  build.bat
+//   (csc.exe shipped with .NET Framework 4.8.1; /reference: to the two
+//   Siemens DLLs -- csc never copies referenced assemblies, so this is
+//   Copy Local: False by construction; no Siemens DLL is ever copied
+//   into the repo or next to the exe by this build.)
+//
+// Ground truth: D1 answers measured on the user's machine 2026-12-10
+// (guide section 11.6): TIA V21.0 base, Base.dll 1,469 KB +
+// Step7.dll 495 KB, File version 2100.0.121.1 both, no SimaticML .xsd
+// found, account in group "Siemens TIA Openness", dotnet --list-sdks
+// empty (no .NET SDK -- build with csc.exe).
+//
+// STATUS: v2 -- fixes the v1 PLC lookup (see VERIFY-T3X-02 above). v1
+// runs 2026-12-11 on the Windows machine: run 1 FAIL (group token),
+// run 2 FAIL (Attach OK, T3X-02 Path unreadable), run 3 FAIL 0/10
+// (dry-run PASS, headless open OK, T3X-01 CONFIRMED) -- v1 looked for
+// a Device named PLC_1, but Devices[].Name is the STATION name
+// ("S7-1500/ET200MP station_1"); PLC_1 is the CPU DeviceItem inside
+// it. v2 selects the station containing the PLC_1 DeviceItem. v2 is
+// NOT COMPILED / NOT RUN anywhere yet (no csc.exe on the Linux VM).
+// Send back the whole console output (ket-qua-s3-v21.txt) +
+// manifest.json + the 10 .xml.
+// ============================================================================
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text;
+using Microsoft.Win32;
+
+namespace VcsTiaExport
+{
+    internal static class Program
+    {
+        // ---- Fixed T-003 parameters ---------------------------------------
+        private const string ExporterVersion = "1.1.0";
+        private const string TiaVersion = "V21";
+        private const string ExpectedDllFileVersion = "2100.0.121.1";
+        private const string BaseDllFileName = "Siemens.Engineering.Base.dll";
+        private const string Step7DllFileName = "Siemens.Engineering.Step7.dll";
+        private const string DefaultPublicApiDir =
+            @"C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48";
+        // Registry key named in guide section 11.1 (the VALUE name "Path"
+        // is VERIFY-T3X-09 -- the guide names the key only).
+        private const string OpennessRegistryKeyPath =
+            @"SOFTWARE\Siemens\Automation\Openness\21.0\PublicAPI\21.0.0.0\net48";
+        private const string OpennessGroupName = "Siemens TIA Openness";
+
+        // ---- CLI state ------------------------------------------------------
+        private static string _projectPath;
+        private static string _projectFullPath;
+        private static string _plcName = "PLC_1";
+        private static string _outDir;
+        private static bool _dryRun;
+
+        // ---- Run state ------------------------------------------------------
+        private static int _fails;
+        private static int _warns;
+        private static bool _bootstrapFailed;
+        private static bool _completed;
+        private static bool _exportStarted;
+        private static string _publicApiDir;
+        private static string _baseDllPath;
+        private static string _step7DllPath;
+        private static readonly List<ManifestFile> _exported = new List<ManifestFile>();
+        private static readonly List<ManifestSkipped> _skipped = new List<ManifestSkipped>();
+        private static readonly List<string> _warnings = new List<string>();
+
+        // ---- Reflection-bound Siemens members ------------------------------
+        private static Assembly _asmBase;
+        private static Assembly _asmStep7;
+        private static Type _tiaPortalType;       // TiaPortal (spec 8.2)
+        private static Type _tiaPortalModeType;   // TiaPortalMode (VERIFY-T3X-01)
+        private static object _withoutUiMode;     // TiaPortalMode.WithoutUserInterface (spec 8.2)
+        private static MethodInfo _miGetProcesses; // TiaPortal.GetProcesses() (spec 8.2)
+
+        private static object _tiaPortal;         // attached or opened TiaPortal
+        private static bool _openedByUs;          // true: we opened headless, we close it
+        private static object _project;           // Project object
+        private static object _device;            // Station Device object containing the PLC CPU item (v2)
+        private static object _plcItem;           // CPU DeviceItem named --plc (v2 fix, VERIFY-T3X-02)
+        private static object _software;          // PLC software object (VERIFY-T3X-03)
+        private static List<object> _allBlocks;   // blocks found by recursive traversal
+        private static readonly Dictionary<Type, MethodInfo> _exportMethods =
+            new Dictionary<Type, MethodInfo>();
+
+        // ==================================================================
+        // Entry point
+        // ==================================================================
+        [STAThread] // VERIFY-T3X-08: Openness is COM-based; STA is the
+        // conservative apartment choice. Confirm against the Function Manual.
+        private static int Main(string[] args)
+        {
+            Log("INFO", "VcsTiaExport v2 -- T-003 Spike S3 exporter, TIA V21 "
+                + "(exporterVersion " + ExporterVersion + ", tiaVersion " + TiaVersion + ")");
+            Log("INFO", "started (local time): " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            Log("INFO", "process: " + (Environment.Is64BitProcess ? "x64" : "x86")
+                + ", CLR: " + Environment.Version + ", OS: " + Environment.OSVersion);
+            if (!Environment.Is64BitProcess)
+            {
+                Fail("BOOT", "not a 64-bit process -- rebuild with /platform:x64 "
+                    + "and run the x64 exe.");
+                _bootstrapFailed = true;
+                PrintSummary();
+                return 2;
+            }
+
+            if (!ParseArgs(args))
+            {
+                PrintUsage();
+                return 2;
+            }
+            if (_dryRun)
+            {
+                Log("INFO", "mode: --dry-run (environment checks only; no project is opened).");
+            }
+            Log("INFO", "project: " + _projectFullPath);
+            Log("INFO", "plc: \"" + _plcName + "\"");
+            Log("INFO", "out: " + _outDir);
+
+            try
+            {
+                _publicApiDir = ResolvePublicApiDir();
+                _baseDllPath = Path.Combine(_publicApiDir, BaseDllFileName);
+                _step7DllPath = Path.Combine(_publicApiDir, Step7DllFileName);
+                CheckDlls();
+                if (_dryRun)
+                {
+                    DryRunChecks();
+                    _completed = true;
+                }
+                else
+                {
+                    LoadAssemblies();
+                    BindCore();
+                    AttachOrOpen();
+                    FindPlcAndSoftware();
+                    CheckOnline();
+                    ExportAll();
+                    _completed = true;
+                }
+            }
+            catch (BootstrapException ex)
+            {
+                Fail("BOOT", ex.Message);
+                _bootstrapFailed = true;
+            }
+            catch (AbortRunException ex)
+            {
+                Fail("ABORT", ex.Message);
+            }
+            catch (Exception ex)
+            {
+                Fail("UNHANDLED", DescribeException(ex));
+            }
+            finally
+            {
+                CleanupPortal();
+            }
+
+            // The manifest is written whenever the export phase started
+            // (even with skips, even if a binding failure aborted it
+            // mid-way), so the user can always send it back with the log.
+            if (!_dryRun && (_completed || _exportStarted))
+            {
+                try { WriteManifest(); }
+                catch (Exception ex)
+                {
+                    Fail("MANIFEST", "could not write manifest.json: " + DescribeException(ex));
+                }
+            }
+
+            PrintSummary();
+            if (_bootstrapFailed) return 2;
+            if (_dryRun) return (_fails == 0 && _completed) ? 0 : 1;
+            return (_fails == 0 && _completed && _exported.Count == 10) ? 0 : 1;
+        }
+
+        private static void PrintUsage()
+        {
+            Console.WriteLine("usage: VcsTiaExport.exe --project <file.ap21> --plc <name> --out <dir> [--dry-run]");
+            Console.WriteLine("  --project  full path to the TIA V21 project (.ap21)");
+            Console.WriteLine("  --plc      PLC CPU DeviceItem name in the project (default: PLC_1)");
+            Console.WriteLine("  --out      output folder for the 10 SimaticML .xml files + manifest.json");
+            Console.WriteLine("  --dry-run  check the environment only (group, DLLs, TIA processes,");
+            Console.WriteLine("             project file); do not open or attach to TIA");
+            Console.WriteLine("  --help     print this usage");
+            Console.WriteLine("Exit codes: 0 = all 10 files exported (or dry-run checks passed),");
+            Console.WriteLine("  1 = run failed or incomplete (< 10 files), 2 = usage/bootstrap error.");
+        }
+
+        private static bool ParseArgs(string[] args)
+        {
+            if (args == null) return false;
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i];
+                if (a == "--help" || a == "-h" || a == "/?")
+                {
+                    PrintUsage();
+                    Environment.Exit(0);
+                    return false; // unreachable, keeps the compiler quiet
+                }
+                else if (a == "--dry-run")
+                {
+                    _dryRun = true;
+                }
+                else if (a == "--project" || a == "--plc" || a == "--out")
+                {
+                    if (i + 1 >= args.Length || string.IsNullOrEmpty(args[i + 1]))
+                    {
+                        Console.WriteLine("[FAIL] USAGE option " + a + " needs a value.");
+                        return false;
+                    }
+                    i++;
+                    if (a == "--project") _projectPath = args[i];
+                    else if (a == "--plc") _plcName = args[i];
+                    else _outDir = args[i];
+                }
+                else
+                {
+                    Console.WriteLine("[FAIL] USAGE unknown argument: " + a);
+                    return false;
+                }
+            }
+            if (string.IsNullOrEmpty(_projectPath) || string.IsNullOrEmpty(_outDir))
+            {
+                Console.WriteLine("[FAIL] USAGE --project and --out are required.");
+                return false;
+            }
+            if (string.IsNullOrEmpty(_plcName))
+            {
+                Console.WriteLine("[FAIL] USAGE --plc must not be empty.");
+                return false;
+            }
+            try { _projectFullPath = Path.GetFullPath(_projectPath); }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[FAIL] USAGE bad --project path: " + ex.Message);
+                return false;
+            }
+            if (!_projectFullPath.EndsWith(".ap21", StringComparison.OrdinalIgnoreCase))
+            {
+                Warn("USAGE", "project file does not end with .ap21 (" + _projectFullPath
+                    + ") -- continuing; TIA will fail loudly if the file is not a V21 project.");
+            }
+            try { _outDir = Path.GetFullPath(_outDir); }
+            catch (Exception ex)
+            {
+                Console.WriteLine("[FAIL] USAGE bad --out path: " + ex.Message);
+                return false;
+            }
+            return true;
+        }
+
+        // ==================================================================
+        // Logging ([PASS]/[FAIL]/[WARN]/[INFO]/[BIND]/[DRY] lines, console only)
+        // ==================================================================
+        private static void Log(string kind, string text)
+        {
+            Console.WriteLine("[" + kind + "] " + text);
+        }
+
+        private static void Pass(string id, string detail) { Log("PASS", id + " " + detail); }
+        private static void Fail(string id, string detail) { _fails++; Log("FAIL", id + " " + detail); }
+
+        private static void Warn(string id, string detail)
+        {
+            _warns++;
+            _warnings.Add(id + ": " + detail);
+            Log("WARN", id + " " + detail);
+        }
+
+        private static void Info(string id, string detail) { Log("INFO", id + " " + detail); }
+
+        private static string DescribeException(Exception ex)
+        {
+            Exception inner = ex;
+            while (inner is TargetInvocationException && inner.InnerException != null)
+                inner = inner.InnerException;
+            string s = inner.GetType().FullName + ": " + inner.Message;
+            foreach (string prop in new[] { "RuntimeErrorCode", "ErrorCode" })
+            {
+                try
+                {
+                    PropertyInfo p = inner.GetType().GetProperty(prop);
+                    if (p != null) s += " [" + prop + "=" + p.GetValue(inner, null) + "]";
+                }
+                catch { /* ignore: best effort only */ }
+            }
+            return s;
+        }
+
+        private sealed class AbortRunException : Exception
+        {
+            public AbortRunException(string message) : base(message) { }
+        }
+
+        private sealed class BootstrapException : Exception
+        {
+            public BootstrapException(string message) : base(message) { }
+        }
+
+        private static void Abort(string id, string detail)
+        {
+            throw new AbortRunException(id + " " + detail);
+        }
+
+        private static void PrintSummary()
+        {
+            Log("INFO", "--- summary ---");
+            Log("INFO", "exported: " + _exported.Count + " / 10 file(s)");
+            Log("INFO", "skipped: " + _skipped.Count + " object(s)");
+            foreach (ManifestSkipped s in _skipped)
+                Log("INFO", "  skipped: " + s.Name + " -- " + s.Reason);
+            Log("INFO", "warnings: " + _warns + ", failures: " + _fails);
+            if (_dryRun)
+            {
+                Log("INFO", "overall: " + ((_fails == 0 && _completed) ? "PASS" : "FAIL")
+                    + " (dry-run)");
+            }
+            else
+            {
+                Log("INFO", "overall: " + ((_fails == 0 && _completed && _exported.Count == 10) ? "PASS" : "FAIL")
+                    + " (" + _exported.Count + "/10 files, " + _fails + " failure(s), "
+                    + _warns + " warning(s))");
+            }
+        }
+
+        // ==================================================================
+        // Reflection helpers (all Siemens access goes through these)
+        // ==================================================================
+        private static Type FindTypeBySimpleName(Assembly asm, string simpleName)
+        {
+            Type found = null;
+            int matches = 0;
+            Type[] types = null;
+            try { types = asm.GetTypes(); }
+            catch (ReflectionTypeLoadException ex) { types = ex.Types; }
+            if (types == null) return null;
+            foreach (Type t in types)
+            {
+                if (t == null) continue;
+                if (t.Name == simpleName)
+                {
+                    matches++;
+                    if (found == null) found = t;
+                }
+            }
+            if (matches > 1)
+                Warn("BIND", "type name '" + simpleName + "' is ambiguous in "
+                    + asm.GetName().Name + " (" + matches + " matches); using "
+                    + found.FullName + ".");
+            return found;
+        }
+
+        private static Type FindTypeAcrossAssemblies(string simpleName)
+        {
+            Type t = null;
+            if (_asmBase != null) t = FindTypeBySimpleName(_asmBase, simpleName);
+            if (t != null) return t;
+            if (_asmStep7 != null) t = FindTypeBySimpleName(_asmStep7, simpleName);
+            return t;
+        }
+
+        private static MethodInfo TryStaticMethod(Type type, string name, params Type[] args)
+        {
+            if (type == null) return null;
+            try { return type.GetMethod(name, args); } catch { return null; }
+        }
+
+        private static MethodInfo NeedStaticMethod(Type type, string name, params Type[] args)
+        {
+            MethodInfo m = TryStaticMethod(type, name, args);
+            if (m == null)
+                throw new BootstrapException("static method not found: "
+                    + (type == null ? "?" : type.FullName) + "." + name
+                    + "(" + JoinTypeNames(args) + ")");
+            Log("BIND", DescribeMethod(m));
+            return m;
+        }
+
+        private static MethodInfo TryMethod(Type type, string name, params Type[] args)
+        {
+            if (type == null) return null;
+            try { return type.GetMethod(name, args); } catch { return null; }
+        }
+
+        private static PropertyInfo TryProperty(Type type, string name)
+        {
+            if (type == null) return null;
+            try { return type.GetProperty(name); } catch { return null; }
+        }
+
+        private static bool TryGetPropertyValue(object obj, string name, out object value)
+        {
+            value = null;
+            if (obj == null) return false;
+            try
+            {
+                PropertyInfo p = obj.GetType().GetProperty(name);
+                if (p == null) return false;
+                value = p.GetValue(obj, null);
+                return true;
+            }
+            catch { return false; }
+        }
+
+        private static object NeedPropertyValue(object obj, string name, string what)
+        {
+            object value;
+            if (!TryGetPropertyValue(obj, name, out value))
+                throw new BootstrapException("property not found or unreadable: "
+                    + obj.GetType().FullName + "." + name + " (" + what + ")");
+            return value;
+        }
+
+        private static string TryGetStringProperty(object obj, string name)
+        {
+            object value;
+            if (!TryGetPropertyValue(obj, name, out value)) return null;
+            return value as string;
+        }
+
+        private static bool? TryReadBoolProperty(object obj, string name)
+        {
+            object value;
+            if (!TryGetPropertyValue(obj, name, out value)) return null;
+            if (value is bool) return (bool)value;
+            return null;
+        }
+
+        private static object InvokeUnwrap(MethodInfo m, object target, params object[] args)
+        {
+            try { return m.Invoke(target, args); }
+            catch (TargetInvocationException tie) { throw tie.InnerException ?? tie; }
+        }
+
+        private static string JoinTypeNames(Type[] types)
+        {
+            var names = new List<string>();
+            foreach (Type t in types) names.Add(t == null ? "?" : t.Name);
+            return string.Join(", ", names.ToArray());
+        }
+
+        private static string DescribeMethod(MethodInfo m)
+        {
+            ParameterInfo[] ps = m.GetParameters();
+            var types = new Type[ps.Length];
+            for (int i = 0; i < ps.Length; i++) types[i] = ps[i].ParameterType;
+            return "method " + m.DeclaringType.FullName + "." + m.Name + "("
+                + JoinTypeNames(types) + ") -> " + m.ReturnType.Name;
+        }
+
+        private static List<object> EnumerateObjects(object collection)
+        {
+            var list = new List<object>();
+            if (collection == null) return list;
+            if (collection is string) return list;
+            IEnumerable enumerable = collection as IEnumerable;
+            if (enumerable == null) return list;
+            foreach (object element in enumerable)
+            {
+                if (element != null) list.Add(element);
+            }
+            return list;
+        }
+
+        // ==================================================================
+        // DLL resolution + loading + core binding
+        // ==================================================================
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        private static extern bool SetDllDirectory(string lpPathName);
+
+        private static string ResolvePublicApiDir()
+        {
+            string env = Environment.GetEnvironmentVariable("TIA_PUBLICAPI_DIR");
+            if (!string.IsNullOrEmpty(env) && File.Exists(Path.Combine(env, BaseDllFileName)))
+            {
+                Info("BOOT", "PublicAPI dir from TIA_PUBLICAPI_DIR: " + env);
+                return env;
+            }
+            if (File.Exists(Path.Combine(DefaultPublicApiDir, BaseDllFileName)))
+            {
+                Info("BOOT", "PublicAPI dir (confirmed install folder): " + DefaultPublicApiDir);
+                return DefaultPublicApiDir;
+            }
+            // Fallback only: registry key named in guide section 11.1.
+            // VERIFY-T3X-09: the value name "Path" is NOT in the guide.
+            try
+            {
+                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(OpennessRegistryKeyPath))
+                {
+                    if (key != null)
+                    {
+                        object v = key.GetValue("Path");
+                        string s = v as string;
+                        if (!string.IsNullOrEmpty(s) && File.Exists(Path.Combine(s, BaseDllFileName)))
+                        {
+                            Info("BOOT", "PublicAPI dir from registry: " + s
+                                + " (VERIFY-T3X-09: value name 'Path' is not in the guide)");
+                            return s;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Warn("BOOT", "registry read failed (" + ex.Message + "); using default path.");
+            }
+            return DefaultPublicApiDir;
+        }
+
+        private static void CheckDlls()
+        {
+            if (!File.Exists(_baseDllPath))
+            {
+                Fail("BOOT", "Openness DLL not found: " + _baseDllPath);
+                throw new BootstrapException("missing " + BaseDllFileName
+                    + " at " + _publicApiDir + " -- is TIA Portal V21 installed?");
+            }
+            if (!File.Exists(_step7DllPath))
+            {
+                Fail("BOOT", "Openness DLL not found: " + _step7DllPath);
+                throw new BootstrapException("missing " + Step7DllFileName
+                    + " at " + _publicApiDir + " -- is TIA Portal V21 installed?");
+            }
+            CheckOneDllVersion(_baseDllPath, BaseDllFileName);
+            CheckOneDllVersion(_step7DllPath, Step7DllFileName);
+        }
+
+        private static void CheckOneDllVersion(string path, string fileName)
+        {
+            try
+            {
+                FileVersionInfo info = FileVersionInfo.GetVersionInfo(path);
+                string v = info.FileVersion;
+                Log("INFO", fileName + " FileVersion: " + v + " (expected " + ExpectedDllFileVersion + ")");
+                if (v != ExpectedDllFileVersion)
+                {
+                    Warn("BOOT", fileName + " FileVersion is " + v + ", expected "
+                        + ExpectedDllFileVersion + " (TIA V21.0 base) -- continuing; "
+                        + "the DLL is still V21 Openness, but record the version in the log.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Warn("BOOT", "cannot read FileVersion of " + fileName + ": " + ex.Message);
+            }
+        }
+
+        private static void LoadAssemblies()
+        {
+            string dir = Path.GetDirectoryName(_baseDllPath);
+            try { SetDllDirectory(dir); Info("BOOT", "SetDllDirectory(" + dir + ") ok."); }
+            catch (Exception ex) { Warn("BOOT", "SetDllDirectory failed (" + ex.Message + ")."); }
+            try
+            {
+                _asmBase = Assembly.LoadFile(_baseDllPath);
+                Log("BIND", "assembly: " + _asmBase.GetName().FullName);
+            }
+            catch (Exception ex)
+            {
+                throw new BootstrapException("cannot load " + BaseDllFileName + ": " + DescribeException(ex));
+            }
+            try
+            {
+                _asmStep7 = Assembly.LoadFile(_step7DllPath);
+                Log("BIND", "assembly: " + _asmStep7.GetName().FullName);
+            }
+            catch (Exception ex)
+            {
+                Warn("BIND", "Assembly.LoadFile failed for " + Step7DllFileName + " ("
+                    + DescribeException(ex) + "); continuing -- Base.dll may resolve it "
+                    + "via SetDllDirectory. If binding fails below, this is the first suspect.");
+                _asmStep7 = null;
+            }
+        }
+
+        private static void BindCore()
+        {
+            Log("BIND", "--- core binding ---");
+            _tiaPortalType = FindTypeAcrossAssemblies("TiaPortal");
+            if (_tiaPortalType == null)
+                throw new BootstrapException("type not found: TiaPortal "
+                    + "(spec section 8.2; searched " + BaseDllFileName + " and "
+                    + Step7DllFileName + " by simple name)");
+            Log("BIND", "type " + _tiaPortalType.FullName);
+
+            // VERIFY-T3X-01: the enum type + constructor are not named in
+            // the spec; only the mode VALUE WithoutUserInterface is.
+            _tiaPortalModeType = FindTypeAcrossAssemblies("TiaPortalMode");
+            if (_tiaPortalModeType == null || !_tiaPortalModeType.IsEnum)
+                throw new BootstrapException("enum type not found: TiaPortalMode "
+                    + "(VERIFY-T3X-01; needed to open a project headless)");
+            Log("BIND", "enum " + _tiaPortalModeType.FullName);
+            try
+            {
+                _withoutUiMode = Enum.Parse(_tiaPortalModeType, "WithoutUserInterface");
+                Log("BIND", "enum TiaPortalMode.WithoutUserInterface = "
+                    + Convert.ToInt32(_withoutUiMode));
+            }
+            catch (Exception ex)
+            {
+                throw new BootstrapException("enum value not found: "
+                    + "TiaPortalMode.WithoutUserInterface (" + ex.Message + ")");
+            }
+
+            _miGetProcesses = NeedStaticMethod(_tiaPortalType, "GetProcesses", Type.EmptyTypes);
+            Log("BIND", "--- core binding ok ---");
+        }
+
+        // ==================================================================
+        // Environment checks (--dry-run)
+        // ==================================================================
+        private static bool? CheckOpennessGroup(out string userName)
+        {
+            userName = "?";
+            try
+            {
+                WindowsIdentity ident = WindowsIdentity.GetCurrent();
+                if (ident != null) userName = ident.Name;
+                WindowsPrincipal principal = new WindowsPrincipal(ident);
+                return principal.IsInRole(OpennessGroupName);
+            }
+            catch (Exception ex)
+            {
+                Warn("DRY", "group check threw (" + ex.Message + "); treating as inconclusive.");
+                return null;
+            }
+        }
+
+        private static void DryRunChecks()
+        {
+            Log("DRY", "--- dry-run environment checks ---");
+            string userName;
+            bool? inGroup = CheckOpennessGroup(out userName);
+            Log("DRY", "current user: " + userName);
+            if (inGroup == true)
+            {
+                Log("DRY", "PASS group: user is in \"" + OpennessGroupName + "\".");
+            }
+            else if (inGroup == false)
+            {
+                Fail("DRY", "user is NOT in group \"" + OpennessGroupName + "\" "
+                    + "(or the token does not carry it). Add the account to the group "
+                    + "in lusrmgr.msc and LOG OFF / LOG ON Windows, then re-run. "
+                    + "Openness calls will fail with access denied until then.");
+                return;
+            }
+            else
+            {
+                Warn("DRY", "group membership could not be determined; continuing -- "
+                    + "the Openness call itself is the real test.");
+            }
+
+            Log("DRY", "PASS dll: " + BaseDllFileName + " + " + Step7DllFileName
+                + " present in " + _publicApiDir + ".");
+
+            LoadAssemblies();
+            BindCore();
+
+            List<object> processes = ListTiaProcesses();
+            Log("DRY", "TIA processes running: " + processes.Count
+                + (processes.Count == 0 ? " (exporter will open the project headless)"
+                    : processes.Count == 1 ? " (exporter will try to attach)"
+                    : " (v2 cannot choose between several TIA processes -- see README)"));
+            if (processes.Count > 1)
+                Warn("DRY", "more than one TIA process is running; the real run will "
+                    + "FAIL rather than attach to the wrong one. Leave only one TIA running.");
+
+            if (!File.Exists(_projectFullPath))
+            {
+                Fail("DRY", "project file not found: " + _projectFullPath);
+                return;
+            }
+            Log("DRY", "PASS project: file exists: " + _projectFullPath + ".");
+            Log("DRY", "--- dry-run done ---");
+        }
+
+        private static List<object> ListTiaProcesses()
+        {
+            object raw = InvokeUnwrap(_miGetProcesses, null);
+            List<object> processes = EnumerateObjects(raw);
+            foreach (object p in processes)
+            {
+                Info("DRY", "TIA process object: " + p.GetType().FullName);
+            }
+            return processes;
+        }
+
+        // ==================================================================
+        // Attach to a running TIA, or open the project headless
+        // ==================================================================
+        private static void AttachOrOpen()
+        {
+            List<object> processes = ListTiaProcesses();
+            Info("ATTACH", "TIA processes running: " + processes.Count + ".");
+            if (processes.Count == 0)
+            {
+                OpenHeadless();
+                return;
+            }
+            if (processes.Count > 1)
+            {
+                Abort("ATTACH", processes.Count + " TIA processes are running; v2 cannot "
+                    + "choose which one to attach to. Leave only one TIA running "
+                    + "(or close TIA so the exporter opens the project headless), "
+                    + "then re-run.");
+                return;
+            }
+            object process = processes[0];
+            Info("ATTACH", "attaching to the running TIA (" + process.GetType().FullName + ")...");
+            MethodInfo attach = TryMethod(process.GetType(), "Attach", Type.EmptyTypes);
+            if (attach == null)
+                throw new BootstrapException("method not found: Attach() on "
+                    + process.GetType().FullName + " (spec section 8.2)");
+            Log("BIND", DescribeMethod(attach));
+            try
+            {
+                _tiaPortal = InvokeUnwrap(attach, process);
+            }
+            catch (Exception ex)
+            {
+                Abort("ATTACH", "Attach() failed: " + DescribeException(ex));
+                return;
+            }
+            if (_tiaPortal == null) Abort("ATTACH", "Attach() returned null.");
+            _openedByUs = false;
+            Info("ATTACH", "attached; not closing TIA afterwards (spec section 8.2).");
+            FindProjectInAttachedPortal();
+        }
+
+        private static void OpenHeadless()
+        {
+            // VERIFY-T3X-01: constructor shape + Projects.Open are not in
+            // the spec; only the WithoutUserInterface value is.
+            ConstructorInfo ctor = _tiaPortalType.GetConstructor(new Type[] { _tiaPortalModeType });
+            if (ctor == null)
+                throw new BootstrapException("constructor not found: TiaPortal(TiaPortalMode) "
+                    + "(VERIFY-T3X-01)");
+            Log("BIND", "constructor TiaPortal(TiaPortalMode)");
+            Info("OPEN", "opening project headless (WithoutUserInterface): " + _projectFullPath);
+            try
+            {
+                _tiaPortal = ctor.Invoke(new object[] { _withoutUiMode });
+            }
+            catch (Exception ex)
+            {
+                Abort("OPEN", "new TiaPortal(WithoutUserInterface) failed: " + DescribeException(ex));
+                return;
+            }
+            if (_tiaPortal == null) Abort("OPEN", "new TiaPortal(WithoutUserInterface) returned null.");
+            _openedByUs = true;
+
+            object projects = NeedPropertyValue(_tiaPortal, "Projects", "VERIFY-T3X-01/02");
+            MethodInfo open = TryMethod(projects.GetType(), "Open", new Type[] { typeof(FileInfo) });
+            if (open == null)
+                throw new BootstrapException("method not found: Projects.Open(FileInfo) on "
+                    + projects.GetType().FullName + " (VERIFY-T3X-01)");
+            Log("BIND", DescribeMethod(open));
+            try
+            {
+                _project = InvokeUnwrap(open, projects, new FileInfo(_projectFullPath));
+            }
+            catch (Exception ex)
+            {
+                Abort("OPEN", "Projects.Open failed: " + DescribeException(ex)
+                    + " -- hint: is the project already open in another TIA, or locked?");
+                return;
+            }
+            if (_project == null) Abort("OPEN", "Projects.Open returned null.");
+            Info("OPEN", "project opened headless; it will be closed WITHOUT saving when done.");
+        }
+
+        private static void FindProjectInAttachedPortal()
+        {
+            object projects = NeedPropertyValue(_tiaPortal, "Projects", "VERIFY-T3X-01/02");
+            List<object> openProjects = EnumerateObjects(projects);
+            Info("ATTACH", "open projects in the running TIA: " + openProjects.Count + ".");
+            bool pathReadable = false;
+            foreach (object p in openProjects)
+            {
+                string path = TryGetStringProperty(p, "Path");
+                if (path != null)
+                {
+                    pathReadable = true;
+                    Info("ATTACH", "open project: " + path);
+                    try
+                    {
+                        if (string.Equals(Path.GetFullPath(path), _projectFullPath,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            _project = p;
+                            Info("ATTACH", "found our project in the running TIA.");
+                            return;
+                        }
+                    }
+                    catch { /* path compare failed; keep looking */ }
+                }
+            }
+            if (!pathReadable)
+                throw new BootstrapException("cannot read the Path of the open projects "
+                    + "(VERIFY-T3X-02) -- cannot verify the running TIA has our project "
+                    + "open. Close TIA and re-run so the exporter opens the project headless.");
+            Abort("ATTACH", "the running TIA does not have our project open ("
+                + _projectFullPath + "). Open the project in TIA and re-run, or close "
+                + "TIA so the exporter opens it headless.");
+        }
+
+        private static void CleanupPortal()
+        {
+            if (_tiaPortal == null) return;
+            if (!_openedByUs)
+            {
+                Info("CLEANUP", "attached to a running TIA -- leaving it open (spec section 8.2).");
+                _tiaPortal = null;
+                return;
+            }
+            // We opened it headless: close it WITHOUT saving. Never call
+            // Save -- there is no Save call anywhere in this program.
+            IDisposable disposable = _tiaPortal as IDisposable;
+            if (disposable != null)
+            {
+                try
+                {
+                    disposable.Dispose();
+                    Info("CLEANUP", "headless TiaPortal closed (no save).");
+                }
+                catch (Exception ex)
+                {
+                    Warn("CLEANUP", "Dispose of the headless TiaPortal failed: " + DescribeException(ex));
+                }
+            }
+            else
+            {
+                Warn("CLEANUP", "headless TiaPortal object is not IDisposable; "
+                    + "cannot close it explicitly -- the process should exit with the console. "
+                    + "Check Task Manager for a leftover TIA process if the project stays locked.");
+            }
+            _tiaPortal = null;
+        }
+
+        // ==================================================================
+        // Find the PLC device + software object + online check
+        // ==================================================================
+        private static void FindPlcAndSoftware()
+        {
+            // v2 fix (VERIFY-T3X-02, corrected 2026-12-11): Project.Devices
+            // are STATIONS, and Device.Name is the STATION name -- NOT the
+            // PLC name. Evidence: run 2026-12-11 11:20 listed Devices found:
+            // "S7-1500/ET200MP station_1" while the TIA project tree shows
+            // "PLC_1 [CPU 1511-1 PN]" (the name was set correctly when the
+            // project was created). The PLC name ("PLC_1") is the Name of
+            // the CPU DeviceItem INSIDE the station (Device.Items). Source:
+            // Openness CreateWithItem(typeId, cpuItemName, stationName) --
+            // TIA names the PLC software after the CPU's device item, not
+            // the station. So: scan every station, scan its DeviceItems,
+            // and select the station that contains a DeviceItem named --plc.
+            // Never guess: several matches -> FAIL naming all of them;
+            // no match -> FAIL with the full device/item tree.
+            object devices = NeedPropertyValue(_project, "Devices", "VERIFY-T3X-02");
+            List<object> deviceList = EnumerateObjects(devices);
+            var matches = new List<object>();       // stations containing the PLC item
+            var matchItems = new List<object>();    // the matching CPU DeviceItems
+            var treeLines = new List<string>();
+            bool anyItemsReadable = false;
+            foreach (object d in deviceList)
+            {
+                string deviceName = TryGetStringProperty(d, "Name");
+                string deviceLabel = deviceName ?? "<no Name>";
+                Log("PLC", "station: \"" + deviceLabel + "\" (" + d.GetType().FullName + ").");
+                treeLines.Add("station \"" + deviceLabel + "\" (" + d.GetType().FullName + ")");
+                object items = null;
+                if (!TryGetPropertyValue(d, "Items", out items) || items == null)
+                {
+                    Warn("PLC", "station \"" + deviceLabel + "\" has no readable Items "
+                        + "property (VERIFY-T3X-02) -- skipped.");
+                    continue;
+                }
+                List<object> itemList = EnumerateObjects(items);
+                if (itemList.Count > 0) anyItemsReadable = true;
+                foreach (object item in itemList)
+                {
+                    string itemName = TryGetStringProperty(item, "Name");
+                    string itemLabel = itemName ?? "<no Name>";
+                    Log("PLC", "  item: \"" + itemLabel + "\" (" + item.GetType().FullName + ").");
+                    treeLines.Add("  item \"" + itemLabel + "\" (" + item.GetType().FullName + ")");
+                    if (itemName != null && string.Equals(itemName, _plcName, StringComparison.OrdinalIgnoreCase)
+                        && !matches.Contains(d))
+                    {
+                        matches.Add(d);
+                        matchItems.Add(item);
+                    }
+                }
+            }
+            if (matches.Count > 1)
+            {
+                var stations = new List<string>();
+                foreach (object m in matches)
+                {
+                    stations.Add("\"" + (TryGetStringProperty(m, "Name") ?? "<no Name>") + "\"");
+                }
+                Abort("PLC", "more than one station contains a CPU DeviceItem named \""
+                    + _plcName + "\": " + string.Join(", ", stations.ToArray())
+                    + ". Rename one of them (guide section 3/B2) and re-run -- "
+                    + "the exporter never guesses which PLC to export.");
+                return;
+            }
+            if (matches.Count == 0)
+            {
+                string detail = "No station contains a CPU DeviceItem named \"" + _plcName + "\".";
+                if (!anyItemsReadable)
+                {
+                    detail += " No Device.Items could be read at all (VERIFY-T3X-02) -- "
+                        + "the Items property may be named differently; send the log back.";
+                }
+                detail += " Device/item tree:\n" + string.Join("\n", treeLines.ToArray())
+                    + "\nThe CPU DeviceItem must be named " + _plcName
+                    + " (guide section 3/B2).";
+                Abort("PLC", detail);
+                return;
+            }
+            _device = matches[0];
+            _plcItem = matchItems[0];
+            Info("PLC", "PLC item found: \"" + _plcName + "\" ("
+                + _plcItem.GetType().FullName + ") in station \""
+                + (TryGetStringProperty(_device, "Name") ?? "<no Name>") + "\" ("
+                + _device.GetType().FullName + ").");
+            _software = FindSoftwareObject(_device);
+            if (_software == null)
+            {
+                throw new BootstrapException("PLC software object not found under device \""
+                    + _plcName + "\" (VERIFY-T3X-03): no DeviceItem (nor any of its "
+                    + "properties) exposes a BlockGroup property. Send the [BIND] log "
+                    + "back so the navigation can be fixed against the Function Manual.");
+            }
+            Info("PLC", "software object: " + _software.GetType().FullName + ".");
+        }
+
+        private static object FindSoftwareObject(object device)
+        {
+            object items = NeedPropertyValue(device, "Items", "VERIFY-T3X-02");
+            List<object> itemList = EnumerateObjects(items);
+            var itemTypes = new List<string>();
+            foreach (object item in itemList)
+            {
+                Type itemType = item.GetType();
+                itemTypes.Add(itemType.FullName);
+                // Case 1: the item itself exposes BlockGroup.
+                if (TryProperty(itemType, "BlockGroup") != null)
+                {
+                    Log("BIND", "software object is the DeviceItem itself (" + itemType.FullName + ").");
+                    return item;
+                }
+                // Case 2: one of the item's properties yields an object
+                // that exposes BlockGroup. The property name is logged --
+                // it is data from the real API, not an assumption.
+                PropertyInfo[] props = null;
+                try { props = itemType.GetProperties(); } catch { props = null; }
+                if (props == null) continue;
+                foreach (PropertyInfo prop in props)
+                {
+                    if (prop.GetIndexParameters().Length > 0) continue;
+                    object value = null;
+                    try { value = prop.GetValue(item, null); } catch { continue; }
+                    if (value == null) continue;
+                    if (TryProperty(value.GetType(), "BlockGroup") != null)
+                    {
+                        Log("BIND", "software object found via " + itemType.FullName
+                            + "." + prop.Name + " -> " + value.GetType().FullName + ".");
+                        return value;
+                    }
+                }
+            }
+            Log("BIND", "DeviceItems scanned (" + itemList.Count + "): "
+                + string.Join(", ", itemTypes.ToArray()));
+            return null;
+        }
+
+        private static void CheckOnline()
+        {
+            // VERIFY-T3X-07: a single guessed property name; if it does
+            // not exist, v2 WARNS and proceeds -- an online TIA will fail
+            // the exports below and the log will show it.
+            bool? online = TryReadBoolProperty(_software, "IsOnline");
+            if (online == null) online = TryReadBoolProperty(_device, "IsOnline");
+            if (online == true)
+            {
+                Abort("TIA-E010", "TIA is ONLINE (detected via the VERIFY-T3X-07 "
+                    + "IsOnline probe). Switch TIA to Offline and re-run. "
+                    + "The exporter never exports while online (spec section 8.2). "
+                    + "If this detection is a false positive, send the log back.");
+                return;
+            }
+            if (online == false)
+            {
+                Info("ONLINE", "online probe: IsOnline=false -- proceeding.");
+            }
+            else
+            {
+                Warn("ONLINE", "online state could not be determined (no IsOnline "
+                    + "property on the software object or the device -- VERIFY-T3X-07). "
+                    + "Proceeding; make sure TIA is Offline. If TIA is online, the "
+                    + "exports below will fail and the log will show it.");
+            }
+        }
+
+        private static string ReadHardwareString(object device, string[] candidates, string fieldLabel)
+        {
+            foreach (string name in candidates)
+            {
+                object value;
+                if (TryGetPropertyValue(device, name, out value) && value != null)
+                {
+                    string s = value as string;
+                    if (s != null && s.Length > 0) return s;
+                    string conv = null;
+                    try { conv = Convert.ToString(value); } catch { conv = null; }
+                    if (!string.IsNullOrEmpty(conv) && conv != value.GetType().FullName) return conv;
+                }
+            }
+            Warn("PLC", fieldLabel + " could not be read from the device object "
+                + "(VERIFY-T3X-08) -- recording \"unknown\".");
+            return "unknown";
+        }
+
+        private static string ReadOrderNumber(object device)
+        {
+            // TypeIdentifier / MLFB (spec section 8.2).
+            object value;
+            if (TryGetPropertyValue(device, "TypeIdentifier", out value) && value != null)
+            {
+                string s = value as string;
+                if (!string.IsNullOrEmpty(s)) return s;
+                try
+                {
+                    string conv = Convert.ToString(value);
+                    if (!string.IsNullOrEmpty(conv)) return conv;
+                }
+                catch { /* fall through to GetAttribute */ }
+            }
+            // Fallback: IEngineeringObject.GetAttribute("TypeIdentifier")
+            // (VERIFY-T3X-08 -- the member name is not in the spec).
+            try
+            {
+                MethodInfo getAttr = TryMethod(device.GetType(), "GetAttribute",
+                    new Type[] { typeof(string) });
+                if (getAttr != null)
+                {
+                    object result = InvokeUnwrap(getAttr, device, "TypeIdentifier");
+                    string s = result as string;
+                    if (!string.IsNullOrEmpty(s)) return s;
+                    if (result != null)
+                    {
+                        string conv = Convert.ToString(result);
+                        if (!string.IsNullOrEmpty(conv)) return conv;
+                    }
+                }
+            }
+            catch { /* fall through to unknown */ }
+            Warn("PLC", "orderNumber (TypeIdentifier/MLFB) could not be read "
+                + "(VERIFY-T3X-08) -- recording \"unknown\".");
+            return "unknown";
+        }
+
+        // ==================================================================
+        // Export the 10 objects
+        // ==================================================================
+        private sealed class ExportTarget
+        {
+            public string Kind;
+            public string Name;
+            public string RelPath;
+            public ExportTarget(string kind, string name, string relPath)
+            {
+                Kind = kind;
+                Name = name;
+                RelPath = relPath;
+            }
+        }
+
+        private sealed class ManifestFile
+        {
+            public string Path;
+            public string Sha256;
+            public string Kind;
+            public string BlockType;
+            public string Language;
+            public int? Number;
+            public string Name;
+        }
+
+        private sealed class ManifestSkipped
+        {
+            public string Name;
+            public string Reason;
+            public ManifestSkipped(string name, string reason)
+            {
+                Name = name;
+                Reason = reason;
+            }
+        }
+
+        private static List<ExportTarget> BuildTargetList()
+        {
+            string plc = _plcName;
+            var list = new List<ExportTarget>();
+            string[] blocks = new string[]
+            {
+                "OB1", "FB_Motor", "FB_Valve", "FC_Calc",
+                "DB_Config", "DB_Alarm", "DB_Motor_Inst", "DB_Valve_Inst"
+            };
+            foreach (string b in blocks)
+                list.Add(new ExportTarget("block", b, "plc/" + plc + "/blocks/" + b + ".xml"));
+            list.Add(new ExportTarget("type", "UDT_Motor", "plc/" + plc + "/types/UDT_Motor.xml"));
+            list.Add(new ExportTarget("tagTable", "Tags_Default", "plc/" + plc + "/tags/Tags_Default.xml"));
+            return list;
+        }
+
+        private static void ExportAll()
+        {
+            _exportStarted = true;
+            Directory.CreateDirectory(_outDir);
+            Info("EXPORT", "output folder: " + _outDir);
+            object blockGroup = NeedPropertyValue(_software, "BlockGroup", "VERIFY-T3X-03");
+            _allBlocks = CollectBlocks(blockGroup);
+            var blockNames = new List<string>();
+            foreach (object b in _allBlocks)
+            {
+                string n = TryGetStringProperty(b, "Name");
+                if (n != null) blockNames.Add(n);
+            }
+            Info("EXPORT", "blocks found by recursive traversal (BlockGroup.Groups): "
+                + _allBlocks.Count + " -- " + string.Join(", ", blockNames.ToArray()));
+
+            foreach (ExportTarget target in BuildTargetList())
+            {
+                ExportOne(target);
+            }
+            Info("EXPORT", "exported " + _exported.Count + " / 10, skipped " + _skipped.Count + ".");
+        }
+
+        private static List<object> CollectBlocks(object group)
+        {
+            var acc = new List<object>();
+            var visited = new List<object>();
+            CollectBlocksRecursive(group, acc, visited, 0);
+            return acc;
+        }
+
+        private static void CollectBlocksRecursive(object group, List<object> acc,
+            List<object> visited, int depth)
+        {
+            if (group == null || depth > 32) return;
+            foreach (object v in visited)
+            {
+                if (object.ReferenceEquals(v, group)) return;
+            }
+            visited.Add(group);
+            // Blocks in this group (VERIFY-T3X-04; Groups is spec-named).
+            object blocks;
+            if (TryGetPropertyValue(group, "Blocks", out blocks))
+            {
+                foreach (object b in EnumerateObjects(blocks)) acc.Add(b);
+            }
+            else
+            {
+                Warn("EXPORT", "BlockGroup object " + group.GetType().FullName
+                    + " has no Blocks property (VERIFY-T3X-04) -- only Groups will be scanned.");
+            }
+            object groups = NeedPropertyValue(group, "Groups", "spec section 8.2");
+            foreach (object sub in EnumerateObjects(groups))
+            {
+                CollectBlocksRecursive(sub, acc, visited, depth + 1);
+            }
+        }
+
+        private static object FindBlock(string name)
+        {
+            foreach (object b in _allBlocks)
+            {
+                string n = TryGetStringProperty(b, "Name");
+                if (n != null && string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) return b;
+            }
+            return null;
+        }
+
+        private static object ScanNamedContainer(object container, string wantedName,
+            List<string> seenNames, int depth)
+        {
+            if (container == null || depth < 0) return null;
+            if (container is string) return null;
+            string name = TryGetStringProperty(container, "Name");
+            if (name != null)
+            {
+                if (seenNames != null && seenNames.Count < 200) seenNames.Add(name);
+                if (name == wantedName) return container;
+            }
+            IEnumerable enumerable = container as IEnumerable;
+            if (enumerable != null)
+            {
+                foreach (object element in enumerable)
+                {
+                    object found = ScanNamedContainer(element, wantedName, seenNames, depth - 1);
+                    if (found != null) return found;
+                }
+                return null;
+            }
+            // Not a collection: descend into child-collection properties
+            // (VERIFY names -- the container may be a group object).
+            foreach (string prop in new[] { "Types", "TagTables", "Groups", "Blocks" })
+            {
+                object child;
+                if (TryGetPropertyValue(container, prop, out child) && child != null)
+                {
+                    object found = ScanNamedContainer(child, wantedName, seenNames, depth - 1);
+                    if (found != null) return found;
+                }
+            }
+            return null;
+        }
+
+        private static object FindInSoftwareContainers(string wantedName, string[] candidates,
+            string what)
+        {
+            var seenNames = new List<string>();
+            bool anyCandidate = false;
+            foreach (string candidate in candidates)
+            {
+                object container;
+                if (!TryGetPropertyValue(_software, candidate, out container) || container == null)
+                    continue;
+                anyCandidate = true;
+                Log("BIND", what + " container found via software property " + candidate
+                    + " (" + container.GetType().FullName + ").");
+                object found = ScanNamedContainer(container, wantedName, seenNames, 3);
+                if (found != null) return found;
+            }
+            if (!anyCandidate)
+            {
+                throw new BootstrapException("no " + what + " container found on "
+                    + _software.GetType().FullName + " (tried properties: "
+                    + string.Join(", ", candidates) + "; VERIFY-T3X-05). Send the "
+                    + "[BIND] log back so the navigation can be fixed.");
+            }
+            Info("EXPORT", what + " names seen while looking for \"" + wantedName + "\": "
+                + (seenNames.Count == 0 ? "<none readable>" : string.Join(", ", seenNames.ToArray())));
+            return null;
+        }
+
+        private static object FindTargetObject(ExportTarget target)
+        {
+            if (target.Kind == "block") return FindBlock(target.Name);
+            if (target.Kind == "type")
+                return FindInSoftwareContainers(target.Name,
+                    new[] { "PlcTypes", "PlcTypeGroup", "TypeGroup" }, "UDT");
+            return FindInSoftwareContainers(target.Name,
+                new[] { "TagTables", "PlcTagTables" }, "tag table");
+        }
+
+        private static MethodInfo ResolveExportMethod(object target)
+        {
+            Type type = target.GetType();
+            MethodInfo cached;
+            if (_exportMethods.TryGetValue(type, out cached)) return cached;
+            MethodInfo chosen = null;
+            foreach (MethodInfo m in type.GetMethods())
+            {
+                if (m.Name != "Export") continue;
+                ParameterInfo[] ps = m.GetParameters();
+                if (ps.Length != 2) continue;
+                if (!ps[0].ParameterType.IsAssignableFrom(typeof(FileInfo))) continue;
+                if (chosen == null) chosen = m;
+                // Prefer the signature whose options type is named
+                // ExportOptions (spec section 8.2).
+                if (ps[1].ParameterType.Name == "ExportOptions") { chosen = m; break; }
+            }
+            if (chosen == null)
+                throw new BootstrapException("Export(FileInfo, ExportOptions) not found on "
+                    + type.FullName + " (VERIFY-T3X-06; spec section 8.2 names Export "
+                    + "for blocks). If UDTs/tag tables export differently, send the "
+                    + "[BIND] log back with the methods this type does expose.");
+            ParameterInfo[] chosenPs = chosen.GetParameters();
+            if (chosenPs[1].ParameterType.Name != "ExportOptions")
+            {
+                Warn("EXPORT", "Export on " + type.FullName + " takes options of type "
+                    + chosenPs[1].ParameterType.FullName + ", not ExportOptions "
+                    + "(spec section 8.2) -- using it anyway; VERIFY-T3X-06.");
+            }
+            Log("BIND", DescribeMethod(chosen));
+            _exportMethods[type] = chosen;
+            return chosen;
+        }
+
+        private static void ExportOne(ExportTarget target)
+        {
+            object obj = null;
+            MethodInfo export = null;
+            Type optionsType = null;
+            try
+            {
+                obj = FindTargetObject(target);
+                if (obj != null)
+                {
+                    export = ResolveExportMethod(obj);
+                    optionsType = export.GetParameters()[1].ParameterType;
+                }
+            }
+            catch (BootstrapException ex)
+            {
+                // Binding failure for this object: record it in skipped[],
+                // then abort the run (exit 2) -- the tool is wrong, not the
+                // project. The manifest is still written (see Main), so the
+                // partial result + this reason reach the user.
+                _skipped.Add(new ManifestSkipped(target.Name, "BOOT: " + ex.Message));
+                throw;
+            }
+            if (obj == null)
+            {
+                _skipped.Add(new ManifestSkipped(target.Name,
+                    "not found in project (expected " + target.Kind + " \"" + target.Name
+                    + "\" under PLC \"" + _plcName + "\")"));
+                Warn("EXPORT", "SKIP " + target.Name + ": not found in the project -- "
+                    + "check guide section 3/Part B (was the sample project built as specified?).");
+                return;
+            }
+            Info("EXPORT", "exporting " + target.Kind + " \"" + target.Name + "\" ("
+                + obj.GetType().FullName + ") -> " + target.RelPath);
+            object options = null;
+            try
+            {
+                // VERIFY-T3X-10: parameterless construction.
+                options = Activator.CreateInstance(optionsType);
+            }
+            catch (Exception ex)
+            {
+                _skipped.Add(new ManifestSkipped(target.Name, "BOOT: cannot construct "
+                    + optionsType.FullName + " (ExportOptions) with a parameterless "
+                    + "constructor (VERIFY-T3X-10): " + DescribeException(ex)));
+                throw new BootstrapException("cannot construct " + optionsType.FullName
+                    + " (ExportOptions) with a parameterless constructor (VERIFY-T3X-10): "
+                    + DescribeException(ex));
+            }
+            string destPath = Path.Combine(_outDir,
+                target.RelPath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(destPath));
+            var dest = new FileInfo(destPath);
+            try
+            {
+                InvokeUnwrap(export, obj, dest, options);
+            }
+            catch (Exception ex)
+            {
+                // Per-object failure -> skip + manifest (TIA-W010), never
+                // bypass protection, never abort the other objects.
+                _skipped.Add(new ManifestSkipped(target.Name, "TIA-W010: " + DescribeException(ex)));
+                Warn("EXPORT", "SKIP " + target.Name + " (TIA-W010): Export threw: "
+                    + DescribeException(ex) + " -- if this is a know-how protected block, "
+                    + "skipping is the correct behaviour; otherwise send the log back.");
+                return;
+            }
+            dest.Refresh();
+            if (!dest.Exists || dest.Length == 0)
+            {
+                _skipped.Add(new ManifestSkipped(target.Name,
+                    "TIA-W010: Export returned without error but no file was written "
+                    + "(missing/empty: " + destPath + ")"));
+                Warn("EXPORT", "SKIP " + target.Name + " (TIA-W010): no file was written.");
+                return;
+            }
+            string sha = ComputeNormalizedSha256(destPath);
+            string language = TryGetStringProperty(obj, "ProgrammingLanguage");
+            int? number = null;
+            object numObj;
+            if (TryGetPropertyValue(obj, "Number", out numObj) && numObj != null)
+            {
+                try { number = Convert.ToInt32(numObj); } catch { number = null; }
+            }
+            _exported.Add(new ManifestFile
+            {
+                Path = target.RelPath,
+                Sha256 = sha,
+                Kind = target.Kind,
+                BlockType = obj.GetType().Name,
+                Language = language,
+                Number = number,
+                Name = target.Name
+            });
+            Pass("EXPORT", target.Name + " -> " + target.RelPath
+                + " (" + dest.Length + " bytes, sha256 " + sha.Substring(0, 12) + "...).");
+        }
+
+        // ==================================================================
+        // Normalised SHA-256 (spec section 8.3: strip BOM, LF)
+        // ==================================================================
+        private static string ComputeNormalizedSha256(string filePath)
+        {
+            byte[] raw = File.ReadAllBytes(filePath);
+            string text;
+            int offset = 0;
+            Encoding encoding = new UTF8Encoding(false);
+            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
+            {
+                offset = 3;
+                encoding = new UTF8Encoding(false);
+            }
+            else if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
+            {
+                offset = 2;
+                encoding = Encoding.Unicode; // UTF-16LE
+            }
+            else if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
+            {
+                offset = 2;
+                encoding = Encoding.BigEndianUnicode; // UTF-16BE
+            }
+            try
+            {
+                text = encoding.GetString(raw, offset, raw.Length - offset);
+            }
+            catch (Exception ex)
+            {
+                Warn("HASH", "cannot decode " + filePath + " as text (" + ex.Message
+                    + "); hashing the raw bytes instead.");
+                return HashBytes(raw);
+            }
+            if (text.Length > 0 && text[0] == '\uFEFF') text = text.Substring(1);
+            text = text.Replace("\r\n", "\n").Replace("\r", "\n");
+            return HashBytes(new UTF8Encoding(false).GetBytes(text));
+        }
+
+        private static string HashBytes(byte[] bytes)
+        {
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(bytes);
+                var sb = new StringBuilder(hash.Length * 2);
+                foreach (byte b in hash) sb.Append(b.ToString("x2"));
+                return sb.ToString();
+            }
+        }
+
+        // ==================================================================
+        // manifest.json (spec section 8.3) -- hand-rolled JSON, net48 has
+        // no System.Text.Json; no third-party dependency is added.
+        // ==================================================================
+        private static string JsonEscape(string s)
+        {
+            var sb = new StringBuilder(s.Length + 2);
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '\\': sb.Append("\\\\"); break;
+                    case '"': sb.Append("\\\""); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    default:
+                        if (c < 0x20) sb.Append("\\u" + ((int)c).ToString("x4"));
+                        else sb.Append(c);
+                        break;
+                }
+            }
+            return sb.ToString();
+        }
+
+        private static string JsonStr(string s)
+        {
+            if (s == null) return "null";
+            return "\"" + JsonEscape(s) + "\"";
+        }
+
+        private static string JsonInt(int? v)
+        {
+            if (v == null) return "null";
+            return v.Value.ToString();
+        }
+
+        private static void WriteManifest()
+        {
+            string deviceType = ReadHardwareString(_device, new[] { "Type" }, "plc.type");
+            string orderNumber = ReadOrderNumber(_device);
+            string firmware = ReadHardwareString(_device,
+                new[] { "FirmwareVersion", "Firmware" }, "plc.firmware");
+            Info("PLC", "manifest plc info: name=\"" + _plcName + "\", type=\"" + deviceType
+                + "\", orderNumber=\"" + orderNumber + "\", firmware=\"" + firmware + "\""
+                + " (ip: not read in v2 -- spec section 8.3 marks it optional).");
+
+            var sb = new StringBuilder();
+            sb.Append("{\n");
+            sb.Append("  \"exporterVersion\": " + JsonStr(ExporterVersion) + ",\n");
+            sb.Append("  \"tiaVersion\": " + JsonStr(TiaVersion) + ",\n");
+            sb.Append("  \"exportedAtUtc\": "
+                + JsonStr(DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss") + "Z") + ",\n");
+            sb.Append("  \"project\": {\n");
+            sb.Append("    \"name\": " + JsonStr(Path.GetFileNameWithoutExtension(_projectFullPath)) + ",\n");
+            sb.Append("    \"path\": " + JsonStr(_projectFullPath) + "\n");
+            sb.Append("  },\n");
+            sb.Append("  \"plc\": {\n");
+            sb.Append("    \"name\": " + JsonStr(_plcName) + ",\n");
+            sb.Append("    \"type\": " + JsonStr(deviceType) + ",\n");
+            sb.Append("    \"orderNumber\": " + JsonStr(orderNumber) + ",\n");
+            sb.Append("    \"firmware\": " + JsonStr(firmware) + "\n");
+            sb.Append("  },\n");
+            sb.Append("  \"options\": {\n");
+            sb.Append("    \"plc\": " + JsonStr(_plcName) + ",\n");
+            sb.Append("    \"project\": " + JsonStr(_projectFullPath) + ",\n");
+            sb.Append("    \"dryRun\": false\n");
+            sb.Append("  },\n");
+            sb.Append("  \"files\": [");
+            for (int i = 0; i < _exported.Count; i++)
+            {
+                ManifestFile f = _exported[i];
+                if (i > 0) sb.Append(",");
+                sb.Append("\n    {\n");
+                sb.Append("      \"path\": " + JsonStr(f.Path) + ",\n");
+                sb.Append("      \"sha256\": " + JsonStr(f.Sha256) + ",\n");
+                sb.Append("      \"kind\": " + JsonStr(f.Kind) + ",\n");
+                sb.Append("      \"blockType\": " + JsonStr(f.BlockType) + ",\n");
+                sb.Append("      \"language\": " + JsonStr(f.Language) + ",\n");
+                sb.Append("      \"name\": " + JsonStr(f.Name) + ",\n");
+                sb.Append("      \"number\": " + JsonInt(f.Number) + "\n");
+                sb.Append("    }");
+            }
+            if (_exported.Count > 0) sb.Append("\n  ");
+            sb.Append("],\n");
+            sb.Append("  \"skipped\": [");
+            for (int i = 0; i < _skipped.Count; i++)
+            {
+                ManifestSkipped s = _skipped[i];
+                if (i > 0) sb.Append(",");
+                sb.Append("\n    {\n");
+                sb.Append("      \"name\": " + JsonStr(s.Name) + ",\n");
+                sb.Append("      \"reason\": " + JsonStr(s.Reason) + "\n");
+                sb.Append("    }");
+            }
+            if (_skipped.Count > 0) sb.Append("\n  ");
+            sb.Append("],\n");
+            sb.Append("  \"warnings\": [");
+            for (int i = 0; i < _warnings.Count; i++)
+            {
+                if (i > 0) sb.Append(",");
+                sb.Append("\n    " + JsonStr(_warnings[i]));
+            }
+            if (_warnings.Count > 0) sb.Append("\n  ");
+            sb.Append("]\n");
+            sb.Append("}\n");
+
+            string manifestPath = Path.Combine(_outDir, "manifest.json");
+            File.WriteAllText(manifestPath, sb.ToString(), new UTF8Encoding(false));
+            Pass("MANIFEST", "manifest.json written: " + manifestPath
+                + " (" + _exported.Count + " file(s), " + _skipped.Count + " skipped).");
+        }
+    }
+}
