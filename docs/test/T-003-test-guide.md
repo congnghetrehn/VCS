@@ -652,7 +652,7 @@ Làm lại Phần A với bản V21:
 ### 11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)
 
 - Tạo project **mới** trên TIA V21 (tên gợi ý `VCS_S3_Openness_V21`,
-  file `.ap21`), làm lại Phần B với **cùng nội dung** (UDT `UDT_Motor`,
+  file `.ap21`, đặt ở `Z:\PLC\VCS-projects\`), làm lại Phần B với **cùng nội dung** (UDT `UDT_Motor`,
   `DB_Config`/`DB_Alarm` standard, `FB_Motor` SCL + DB instance
   optimized, `FC_Calc` SCL, `OB1`/`FB_Valve` LAD, bảng tag
   `Tags_Default`, CPU 1511-1 PN **FW V4.1**, bật simulation support,
@@ -673,8 +673,9 @@ với V19.
 - Em viết exporter **bản V21 riêng** (song song bản V19, không sửa bản
   V19): tham chiếu `Base.dll` + `Step7.dll` ở `PublicAPI\V21\net48`,
   `Copy Local: False`. Anh chạy như D3, với project `.ap21`:
+  Chép `docs/test/T-003/v1/` sang `Z:\PLC\VCS-tests\VCS_S3_Export_Console\` rồi chạy `build.bat` ở đó, sau đó chạy:
   ```powershell
-  .\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
+  .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
   ```
 - Xuất đủ **10 file SimaticML V21** (cùng danh sách Phần D) + ghi
   `manifest.json` (trường `tiaVersion` phải là V21).
@@ -684,7 +685,7 @@ với V19.
 
 ### 11.5 Phần E' — Đo và đối chiếu V19 vs V21
 
-- Đếm file `.xml` trong `VCS_S3_Export_V21` — phải đủ **10**.
+- Đếm file `.xml` trong `Z:\PLC\VCS-tests\VCS_S3_Export_V21` — phải đủ **10**.
 - **Đối chiếu (em làm, anh chỉ cần gửi đủ file cả hai nhánh):** diff
   XML V19 vs V21 của **cùng một project nội dung** — xem khác nhau ở
   đâu trước: `Engineering version` / `DocumentInfo` (header),
@@ -706,7 +707,7 @@ với V19.
 | `Base.dll` + `Step7.dll` | CÓ — File version **2100.0.121.1** cả hai (29/10/2025; `Base.dll` 1.469 KB, `Step7.dll` 495 KB), thư mục `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\` (ghi 2026-12-10) |
 | Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
 | Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
-| Project V21 | CHƯA TẠO — Phần B' chưa làm (`VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
+| Project V21 | CHƯA TẠO — Phần B' chưa làm (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
 | Exporter V21 | CHƯA CHẠY — số file `.xml`: __ / 10 |
 | Lần đầu chạy có hỏi quyền Openness lại không | có/không |
 | Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |

@@ -80,19 +80,19 @@ thư mục exe. File `.exe` và DLL Siemens **không được commit vào repo**
 (xem dưới).
 
 ```powershell
-cd F:\Coding\VCS_S3_Export_Console
-.\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
+cd Z:\PLC\VCS-tests\VCS_S3_Export_Console
+.\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
 ```
 
 Kiểm tra môi trường trước mà không mở project (khuyên chạy trước một
 lần, theo docs/test/T-003-test-guide.md/§5/D2 bước 1):
 
 ```powershell
-.\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 --dry-run > ket-qua-s3-v21-dryrun.txt 2>&1
+.\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 --dry-run > ket-qua-s3-v21-dryrun.txt 2>&1
 ```
 
 Sau khi chạy xong, mở `ket-qua-s3-v21.txt`, xem dòng cuối: **PASS**
-hay **FAIL**, và đếm file `.xml` trong `F:\Coding\VCS_S3_Export_V21`
+hay **FAIL**, và đếm file `.xml` trong `Z:\PLC\VCS-tests\VCS_S3_Export_V21`
 — phải đủ **10**. Gửi em toàn bộ file `ket-qua-s3-v21.txt` +
 `manifest.json` + 10 file `.xml` (xem docs/test/T-003-test-guide.md/§7/Phần F).
 
@@ -168,9 +168,9 @@ Theo docs/specs/M5-plcsim-s7-simaticml-spec.md/§8.3:
   "exporterVersion": "1.0.0",
   "tiaVersion": "V21",
   "exportedAtUtc": "2026-12-10T10:00:00Z",
-  "project": { "name": "VCS_S3_Openness_V21", "path": "F:\\Coding\\..." },
+  "project": { "name": "VCS_S3_Openness_V21", "path": "Z:\\PLC\\VCS-projects\\..." },
   "plc": { "name": "PLC_1", "type": "...", "orderNumber": "...", "firmware": "..." },
-  "options": { "plc": "PLC_1", "project": "F:\\Coding\\...", "dryRun": false },
+  "options": { "plc": "PLC_1", "project": "Z:\\PLC\\VCS-projects\\...", "dryRun": false },
   "files": [
     { "path": "plc/PLC_1/blocks/OB1.xml", "sha256": "...", "kind": "block",
       "blockType": "...", "language": "LAD", "name": "OB1", "number": 1 }

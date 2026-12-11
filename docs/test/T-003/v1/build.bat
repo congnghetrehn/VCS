@@ -33,10 +33,10 @@ if errorlevel 1 goto :buildfail
 echo [OK] Built VcsTiaExport.exe (x64, .NET Framework 4.8, C# 5, TIA V21 Openness).
 echo.
 echo Run --dry-run first (checks the environment, does not open TIA):
-echo   .\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 --dry-run ^> ket-qua-s3-v21-dryrun.txt 2^>^&1
+echo   .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 --dry-run ^> ket-qua-s3-v21-dryrun.txt 2^>^&1
 echo.
 echo Then the real export (TIA must be Offline):
-echo   .\VcsTiaExport.exe --project F:\Coding\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out F:\Coding\VCS_S3_Export_V21 ^> ket-qua-s3-v21.txt 2^>^&1
+echo   .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 ^> ket-qua-s3-v21.txt 2^>^&1
 echo.
 echo Then send back ket-qua-s3-v21.txt + manifest.json + the 10 .xml files.
 echo NOTE: the first run may show a TIA dialog asking to allow Openness

@@ -3,6 +3,11 @@
 // (V21 branch, docs/test/T-003-test-guide.md section 11.4).
 //
 // Exports the 10 sample objects of project VCS_S3_Openness_V21 (.ap21)
+// Example run (paths on anh Tien's machine, updated 2026-12-11):
+//   copy docs/test/T-003/v1/ to Z:\PLC\VCS-tests\VCS_S3_Export_Console\
+//   .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21
+// The program itself takes --project / --out arguments; no path
+// is hard-coded in the logic below.
 // to SimaticML XML + manifest.json, read-only, via TIA Openness V21.
 // Target: TIA Portal V21.0 base (21.0.0.0) + Openness assemblies
 //   Siemens.Engineering.Base.dll + Siemens.Engineering.Step7.dll
