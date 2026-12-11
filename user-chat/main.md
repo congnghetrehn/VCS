@@ -5509,3 +5509,11 @@ Em Charmy gửi checklist X-006 lấy từ docs/OWNER-INBOX.md/X-006 trên devel
 ---
 Log tới thời điểm 2026-12-08 13:37 +07.
 ---
+
+## 2026-12-11 08:51 +07 — Exporter T-003 V21 v1 đã lên develop (c334ba8)
+
+Em Mi nhắn proactive: exporter T-003 V21 v1 đã commit vào develop (c334ba8) — đủ 3 file VcsTiaExport.cs + build.bat + README.md trong docs/test/T-003/v1/, kèm dòng bảo vệ CRLF cho build.bat trong .gitattributes. Mạng VM ra GitHub sáng nay lỗi lúc đầu (curl 56, thử 2 lần) nên push chưa lên; em Mi kiểm lại thì mạng đã thông, đẩy lại thành công — origin/develop giờ là c334ba8, anh git pull từ F:\Coding\vcs là có ngay. 3 file giống hệt bản gửi anh hôm qua trong chat T-003. Việc chờ anh vẫn chỉ còn B' (tạo project VCS_S3_Openness_V21 rồi build + chạy exporter), làm lúc nào tiện cũng được.
+
+---
+Log tới thời điểm 2026-12-11 08:51 +07.
+---
