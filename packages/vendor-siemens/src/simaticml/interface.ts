@@ -5,6 +5,7 @@
 // + version của file, không đoán cấu trúc (VF-§6.1/§6.4).
 import { diag, SML_CATALOG, type Diagnostic, type TagValue } from '@vcs/schemas';
 import type { DataType } from '@vcs/schemas';
+import { getStdBlockDef } from '@vcs/runtime-iec';
 import type { FieldType } from '@vcs/runtime-iec';
 import type { IrType } from '@vcs/runtime-iec';
 import {
@@ -187,6 +188,12 @@ export function parseDatatype(
   }
   if (KNOWN_UNSUPPORTED_TYPES.has(text)) {
     return { ok: false, reason: `kiểu '${text}' chưa hỗ trợ (SML-U010)` };
+  }
+  // P5.8: tên hộp chuẩn không ngoặc (vd Static TON — multi-instance) →
+  // kiểu 'udt' để caller lấy struct từ def layout (convert.ts fallback).
+  const stdDef = getStdBlockDef(text);
+  if (stdDef !== undefined) {
+    return { ok: true, datatype: { kind: 'udt', name: stdDef.name } };
   }
   return { ok: false, reason: `kiểu '${text}' không nhận diện được (không phải kiểu nguyên thủy, không phải "UDT", không phải Array[...])` };
 }

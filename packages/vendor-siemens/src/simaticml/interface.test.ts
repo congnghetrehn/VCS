@@ -58,8 +58,8 @@ describe('parseDatatype', () => {
     if (!result.ok) expect(result.reason).toMatch(/SML-U010/);
   });
 
-  it('TON (ten khong trich dan, khong phai kieu co ban) -> khong nhan dien duoc', () => {
-    expect(parseDatatype('TON').ok).toBe(false);
+  it('TON (ten hop chuan khong trich dan) -> udt de lay struct tu def layout (P5.8)', () => {
+    expect(parseDatatype('TON')).toEqual({ ok: true, datatype: { kind: 'udt', name: 'TON' } });
   });
 
   it('chuoi rong -> khong hop le', () => {

@@ -136,8 +136,10 @@ export { mergeImportedTags, mergeWithIoList, canonicalAddressKey } from './simat
 export type { TagConflict, MergeResult } from './simaticml/merge.js';
 export { reportToJson, reportToHtml, escapeHtml, REPORT_NOTES } from './simaticml/report.js';
 export type { CompatibilityReport, ReportBlock, ReportBlockStatus, ReportMetrics, ReportConflict } from './simaticml/report.js';
-export { simaticBlocksToIr } from './simaticml/convert.js';
-export type { ConvertedSimatic } from './simaticml/convert.js';
+export { simaticBlocksToIr, simaticBlocksToLogic, memberToIrType } from './simaticml/convert.js';
+export type { ConvertedSimatic, SimaticLogicConvertOptions } from './simaticml/convert.js';
+export { simaticInterfaceToIr, createLogicContext, logicBlockToIr, wrapSclBlock, renderIrAsScl } from './simaticml/logic.js';
+export type { LogicBlockResult, LogicBlockStatus, LogicMetrics, LogicResult, LogicOptions, LogicContext } from './simaticml/logic.js';
 export { reconstructSclText } from './simaticml/structured-text.js';
 export type { ReconstructSclResult } from './simaticml/structured-text.js';
 export { parseFlgNet, classifyWire, pinDirection, boxSpecFor, FIXED_PARTS } from './simaticml/flgnet.js';

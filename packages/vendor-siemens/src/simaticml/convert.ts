@@ -4,15 +4,21 @@
 // DB/UDT (theo hành vi mặc định `skip` của tags.ts — convert không có
 // --on-unsupported riêng). DB thiếu <Number> → SML-W001 + bỏ (cần số DB
 // cho registry sym:). InstanceDB thiếu FB → SML-W001 + bỏ, không đoán offset.
+// P5.8: InstanceDB của hộp chuẩn (TON/…) → IrDb từ def layout; member kiểu
+// hộp chuẩn → struct từ def layout (multi-instance).
 import { diag, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
-import type { IrDb, IrType, IrUdt } from '@vcs/runtime-iec';
+import { getStdBlockDef, type IrBlock, type IrDb, type IrLValue, type IrType, type IrUdt, type TagAddressMap } from '@vcs/runtime-iec';
 import { parseDatatype, parseStartValue, type SimaticBlock, type SimaticDatatype, type SimaticMember } from './interface.js';
 import { layoutIrDbFields, layoutIrFields, layoutIrSections, type LayoutFieldDecl } from '../scl/typecheck.js';
+import { createLogicContext, logicBlockToIr, type LogicBlockResult, type LogicResult } from './logic.js';
+import type { OnUnsupported } from './tags.js';
 
 export interface ConvertedSimatic {
   udts: IrUdt[];
   dbs: IrDb[];
   diagnostics: Diagnostic[];
+  /** Kiểu IR của các UDT (tên → IrType) — dùng cho logic (interface/lowerer). */
+  udtTypes: ReadonlyMap<string, IrType>;
 }
 
 function smlDiag(code: string, message: string, source: string): Diagnostic {
@@ -33,13 +39,22 @@ function datatypeToIrTypeResolved(dt: SimaticDatatype, resolveUdt: UdtResolver):
       if (elem === undefined) return undefined;
       return { kind: 'array', elem, lo: dt.lo, hi: dt.hi };
     }
-    case 'udt':
-      return resolveUdt(dt.name);
+    case 'udt': {
+      const resolved = resolveUdt(dt.name);
+      if (resolved !== undefined) return resolved;
+      // Fallback P5.8: member kiểu hộp chuẩn (vd Static TON — multi-instance)
+      // → struct từ def layout (offset tương đối từ đầu hộp).
+      const def = getStdBlockDef(dt.name);
+      if (def !== undefined) {
+        return { kind: 'struct', name: def.name, fields: def.layout };
+      }
+      return undefined;
+    }
   }
 }
 
 /** Member → IrType (struct inline qua layoutIrFields để offset lồng đúng). */
-function memberToIrType(m: SimaticMember, resolveUdt: UdtResolver): IrType | undefined {
+export function memberToIrType(m: SimaticMember, resolveUdt: UdtResolver): IrType | undefined {
   if (m.children.length > 0) {
     const decls = membersToIrDecls(m.children, resolveUdt);
     if (decls === undefined) return undefined;
@@ -161,6 +176,19 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
       }
       const fb = block.instanceOfName !== undefined ? fbs.get(block.instanceOfName.toLowerCase()) : undefined;
       if (fb === undefined) {
+        // P5.8: InstanceDB của hộp chuẩn (TON/…) → IrDb từ def layout.
+        const stdDef = block.instanceOfName !== undefined ? getStdBlockDef(block.instanceOfName) : undefined;
+        if (stdDef !== undefined) {
+          dbs.push({
+            id: block.name,
+            name: block.name,
+            number: block.number,
+            ...(block.instanceOfName !== undefined ? { fbName: block.instanceOfName } : {}),
+            fields: stdDef.layout,
+            size: stdDef.size,
+          });
+          continue;
+        }
         diagnostics.push(
           smlDiag(
             'SML-W001',
@@ -202,5 +230,83 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
     }
     // FB/FC/OB/PlcTagTable: không sinh IR (logic để P5.8).
   }
-  return { udts, dbs, diagnostics };
+  return { udts, dbs, diagnostics, udtTypes };
+}
+
+/** Tùy chọn convert logic (P5.8). */
+export interface SimaticLogicConvertOptions {
+  onUnsupported: OnUnsupported;
+  /** Resolve biến global (tag table / DB) — import.ts dựng từ tags đã sinh. */
+  resolveGlobal?: (components: readonly string[]) => { ref: IrLValue; type: IrType } | undefined;
+  /** Tag map cho `compileScl` (`"NAME"` → địa chỉ). */
+  tags?: TagAddressMap;
+}
+
+/**
+ * Convert logic của các block FB/FC/OB thành IrBlock (P5.8).
+ * UDT/DB lấy từ `simaticBlocksToIr` (gồm InstanceDB hộp chuẩn); interface
+ * dựng từ sections; SCL biên dịch bằng pipeline M1; LAD/FBD hạ FlgNet.
+ * Block lỗi → SKIPPED (diagnostics ghi rõ), không đoán, không im lặng.
+ */
+export function simaticBlocksToLogic(
+  blocks: readonly SimaticBlock[],
+  opts: SimaticLogicConvertOptions,
+): LogicResult {
+  const converted = simaticBlocksToIr(blocks);
+  const diagnostics: Diagnostic[] = [...converted.diagnostics];
+  const resolveUdt: UdtResolver = (name) => converted.udtTypes.get(name);
+  const memberType = (m: SimaticMember): IrType | undefined => memberToIrType(m, resolveUdt);
+  const resolveGlobal =
+    opts.resolveGlobal ??
+    ((): { ref: IrLValue; type: IrType } | undefined => undefined);
+  const { ctx, diagnostics: ctxDiags } = createLogicContext(blocks, {
+    onUnsupported: opts.onUnsupported,
+    udtTypes: converted.udtTypes,
+    udts: converted.udts,
+    dbs: converted.dbs,
+    resolveGlobal,
+    ...(opts.tags !== undefined ? { tags: opts.tags } : {}),
+    memberType,
+  });
+  diagnostics.push(...ctxDiags);
+  if (ctx === undefined) {
+    return {
+      irBlocks: [],
+      generatedScl: [],
+      diagnostics,
+      blocks: [],
+      metrics: {
+        blocksConverted: 0,
+        blocksSkipped: 0,
+        blocksPartial: 0,
+        blocksTotal: 0,
+        networksConverted: 0,
+        networksTotal: 0,
+        sclLines: 0,
+        unsupported: [],
+      },
+    };
+  }
+  const results: LogicBlockResult[] = [];
+  const irBlocks: IrBlock[] = [];
+  const generatedScl: { block: string; scl: string }[] = [];
+  for (const block of blocks) {
+    if (block.kind !== 'FB' && block.kind !== 'FC' && block.kind !== 'OB') continue;
+    const r = logicBlockToIr(block, ctx);
+    results.push(r);
+    diagnostics.push(...r.diagnostics);
+    if (r.irBlock !== undefined) irBlocks.push(r.irBlock);
+    if (r.generatedScl !== undefined) generatedScl.push({ block: block.name, scl: r.generatedScl });
+  }
+  const metrics = {
+    blocksConverted: results.filter((r) => r.status === 'converted').length,
+    blocksSkipped: results.filter((r) => r.status === 'skipped').length,
+    blocksPartial: results.filter((r) => r.status === 'partial').length,
+    blocksTotal: results.length,
+    networksConverted: results.reduce((n, r) => n + r.networksConverted, 0),
+    networksTotal: results.reduce((n, r) => n + r.networksTotal, 0),
+    sclLines: results.reduce((n, r) => n + r.sclLines, 0),
+    unsupported: [...new Set(results.flatMap((r) => r.unsupported))].sort(),
+  };
+  return { irBlocks, generatedScl, diagnostics, blocks: results, metrics };
 }
