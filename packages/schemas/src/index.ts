@@ -28,7 +28,7 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';

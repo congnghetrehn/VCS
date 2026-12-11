@@ -126,6 +126,12 @@
 | `SIM-E002` | error | Component bất đồng bộ trong đường đồng bộ | Chuyển component sang đường async (asyncStep), hoặc viết lại thành đồng bộ. |
 | `SIM-E003` | error | Snapshot không tương thích | Snapshot được tạo bởi phiên bản khác; chạy lại từ đầu hoặc migrate snapshot. |
 | `SIM-W001` | warning | Không có runtime đăng ký cho controller | Đăng ký runtime/adapter cho controller đó, hoặc đổi mode của controller. |
+| `SML-E020` | error | Trùng tên block trong đợt import | Hai block khác file có cùng tên (không phân biệt hoa/thường); chỉ block đầu tiên được giữ. Đổi tên block trong TIA rồi export lại. |
+| `SML-U001` | warning | Ngôn ngữ lập trình chưa hỗ trợ | Chỉ SCL/LAD/FBD (và DB) được hỗ trợ ở symbols mode; symbols (interface) vẫn import được, logic của block để P5.8. Đổi ngôn ngữ block trong TIA hoặc chờ P5.8. |
+| `SML-U002` | warning | Loại block chưa hỗ trợ | Loại block này chưa có trong danh mục symbols mode (M5 §9.4). Block bị bỏ qua; ghi open-question nếu cần hỗ trợ loại block này. |
+| `SML-U010` | warning | Kiểu dữ liệu chưa hỗ trợ | Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. |
+| `SML-W001` | warning | Phần tử/thuộc tính SimaticML không nhận diện được | Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser. |
+| `SML-W020` | warning | Xung đột tag khi import/merge | Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại. |
 | `TAG-E001` | error | Ghi tag sai kiểu/ngoài khoảng | Ghi giá trị đúng kiểu và trong khoảng của tag. |
 | `TAG-E002` | error | Vi phạm quyền sở hữu tag | Chỉ owner của tag mới được ghi; ghi từ bên ngoài phải qua checkWrite + post(). |
 | `TAG-E003` | error | Tag không tồn tại | Kiểm tra tên tag trong TagCatalog. |
