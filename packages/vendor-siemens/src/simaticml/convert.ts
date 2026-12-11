@@ -1,0 +1,206 @@
+// Convert SimaticBlock → IR (UDT/DB) — @vcs/vendor-siemens (M5 §9, P5.7, C3).
+// Chỉ symbols: UDT → IrUdt, GlobalDB/InstanceDB → IrDb; FB/FC/OB/PlcTagTable
+// không sinh IR (logic để P5.8). Member kiểu chưa hỗ trợ → SML-U010 + bỏ
+// DB/UDT (theo hành vi mặc định `skip` của tags.ts — convert không có
+// --on-unsupported riêng). DB thiếu <Number> → SML-W001 + bỏ (cần số DB
+// cho registry sym:). InstanceDB thiếu FB → SML-W001 + bỏ, không đoán offset.
+import { diag, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
+import type { IrDb, IrType, IrUdt } from '@vcs/runtime-iec';
+import { parseDatatype, parseStartValue, type SimaticBlock, type SimaticDatatype, type SimaticMember } from './interface.js';
+import { layoutIrDbFields, layoutIrFields, layoutIrSections, type LayoutFieldDecl } from '../scl/typecheck.js';
+
+export interface ConvertedSimatic {
+  udts: IrUdt[];
+  dbs: IrDb[];
+  diagnostics: Diagnostic[];
+}
+
+function smlDiag(code: string, message: string, source: string): Diagnostic {
+  return diag(code, SML_CATALOG.get(code)?.severity ?? 'warning', message, { file: source }, SML_CATALOG.get(code)?.hint);
+}
+
+type UdtResolver = (name: string) => IrType | undefined;
+
+/** `SimaticDatatype` → `IrType`, UDT resolve qua resolver (đệ quy, có cycle detection ở caller). */
+function datatypeToIrTypeResolved(dt: SimaticDatatype, resolveUdt: UdtResolver): IrType | undefined {
+  switch (dt.kind) {
+    case 'primitive':
+      // 'String' là DataType nhưng không phải IrType — không biểu diễn được ở IR.
+      if (dt.type === 'String') return undefined;
+      return dt.type;
+    case 'array': {
+      const elem = datatypeToIrTypeResolved(dt.elem, resolveUdt);
+      if (elem === undefined) return undefined;
+      return { kind: 'array', elem, lo: dt.lo, hi: dt.hi };
+    }
+    case 'udt':
+      return resolveUdt(dt.name);
+  }
+}
+
+/** Member → IrType (struct inline qua layoutIrFields để offset lồng đúng). */
+function memberToIrType(m: SimaticMember, resolveUdt: UdtResolver): IrType | undefined {
+  if (m.children.length > 0) {
+    const decls = membersToIrDecls(m.children, resolveUdt);
+    if (decls === undefined) return undefined;
+    const { fields } = layoutIrFields(decls);
+    return { kind: 'struct', name: m.name, fields };
+  }
+  const parsed = parseDatatype(m.datatype);
+  if (!parsed.ok) return undefined;
+  return datatypeToIrTypeResolved(parsed.datatype, resolveUdt);
+}
+
+function membersToIrDecls(
+  members: readonly SimaticMember[],
+  resolveUdt: UdtResolver,
+): LayoutFieldDecl[] | undefined {
+  const decls: LayoutFieldDecl[] = [];
+  for (const m of members) {
+    const type = memberToIrType(m, resolveUdt);
+    if (type === undefined) return undefined;
+    const decl: LayoutFieldDecl = { name: m.name, type };
+    if (m.startValue !== undefined && typeof type === 'string') {
+      const initial = parseStartValue(m.startValue, type);
+      if (initial !== undefined && typeof initial !== 'string') decl.init = initial;
+    }
+    decls.push(decl);
+  }
+  return decls;
+}
+
+/** UDT → IrType với cycle detection (UDT tự tham chiếu vòng → U010, bỏ UDT). */
+function buildUdtTypes(
+  blocks: readonly SimaticBlock[],
+  diagnostics: Diagnostic[],
+): Map<string, IrType> {
+  const byName = new Map<string, SimaticBlock>();
+  for (const b of blocks) {
+    if (b.kind === 'PlcStruct') byName.set(b.name, b);
+  }
+  const types = new Map<string, IrType>();
+  const resolving = new Set<string>();
+  const resolve = (name: string): IrType | undefined => {
+    const existing = types.get(name);
+    if (existing !== undefined) return existing;
+    const block = byName.get(name);
+    if (block === undefined) return undefined;
+    if (resolving.has(name)) {
+      diagnostics.push(
+        smlDiag('SML-U010', `UDT '${name}' tự tham chiếu vòng — bỏ UDT này`, block.source),
+      );
+      return undefined;
+    }
+    resolving.add(name);
+    const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolve);
+    resolving.delete(name);
+    if (decls === undefined) {
+      diagnostics.push(
+        smlDiag(
+          'SML-U010',
+          `UDT '${name}' có member kiểu chưa hỗ trợ hoặc tham chiếu UDT thiếu — bỏ UDT này`,
+          block.source,
+        ),
+      );
+      return undefined;
+    }
+    const { fields } = layoutIrFields(decls);
+    const type: IrType = { kind: 'struct', name, fields };
+    types.set(name, type);
+    return type;
+  };
+  for (const name of byName.keys()) {
+    resolve(name);
+  }
+  return types;
+}
+
+export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSimatic {
+  const diagnostics: Diagnostic[] = [];
+  const udtTypes = buildUdtTypes(blocks, diagnostics);
+  const udts: IrUdt[] = [];
+  const dbs: IrDb[] = [];
+  const fbs = new Map<string, SimaticBlock>();
+  for (const b of blocks) {
+    if (b.kind === 'FB') fbs.set(b.name.toLowerCase(), b);
+  }
+  const resolveUdt: UdtResolver = (name) => udtTypes.get(name);
+  for (const block of blocks) {
+    if (block.kind === 'PlcStruct') {
+      if (!udtTypes.has(block.name)) continue; // Đã báo U010 trong buildUdtTypes.
+      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt);
+      if (decls === undefined) continue; // Đã báo U010.
+      const { fields, size } = layoutIrFields(decls);
+      udts.push({ id: block.name, name: block.name, fields, size });
+      continue;
+    }
+    if (block.kind === 'GlobalDB') {
+      if (block.number === undefined) {
+        diagnostics.push(
+          smlDiag('SML-W001', `DB '${block.name}' thiếu <Number> — không convert sang IR (cần số DB cho registry sym:)`, block.source),
+        );
+        continue;
+      }
+      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt);
+      if (decls === undefined) {
+        diagnostics.push(
+          smlDiag('SML-U010', `DB '${block.name}' có member kiểu chưa hỗ trợ hoặc tham chiếu UDT thiếu — bỏ DB này`, block.source),
+        );
+        continue;
+      }
+      const { fields, size } = layoutIrDbFields(decls);
+      dbs.push({ id: block.name, name: block.name, number: block.number, fields, size });
+      continue;
+    }
+    if (block.kind === 'InstanceDB') {
+      if (block.number === undefined) {
+        diagnostics.push(
+          smlDiag('SML-W001', `DB '${block.name}' thiếu <Number> — không convert sang IR (cần số DB cho registry sym:)`, block.source),
+        );
+        continue;
+      }
+      const fb = block.instanceOfName !== undefined ? fbs.get(block.instanceOfName.toLowerCase()) : undefined;
+      if (fb === undefined) {
+        diagnostics.push(
+          smlDiag(
+            'SML-W001',
+            `InstanceDB '${block.name}' tham chiếu FB '${block.instanceOfName ?? '?'}' không có trong đợt import — bỏ qua, không đoán offset`,
+            block.source,
+          ),
+        );
+        continue;
+      }
+      const names = ['Input', 'Output', 'InOut', 'Static'];
+      const sections: LayoutFieldDecl[][] = [[], [], [], []];
+      let ok = true;
+      for (const section of fb.sections) {
+        const idx = names.indexOf(section.name);
+        if (idx < 0) continue;
+        const decls = membersToIrDecls(section.members, resolveUdt);
+        if (decls === undefined) {
+          ok = false;
+          break;
+        }
+        (sections[idx] as LayoutFieldDecl[]).push(...decls);
+      }
+      if (!ok) {
+        diagnostics.push(
+          smlDiag('SML-U010', `InstanceDB '${block.name}' (FB '${fb.name}') có member kiểu chưa hỗ trợ hoặc tham chiếu UDT thiếu — bỏ DB này`, block.source),
+        );
+        continue;
+      }
+      const { fields, size } = layoutIrSections(sections);
+      dbs.push({
+        id: block.name,
+        name: block.name,
+        number: block.number,
+        ...(block.instanceOfName !== undefined ? { fbName: block.instanceOfName } : {}),
+        fields,
+        size,
+      });
+      continue;
+    }
+    // FB/FC/OB/PlcTagTable: không sinh IR (logic để P5.8).
+  }
+  return { udts, dbs, diagnostics };
+}

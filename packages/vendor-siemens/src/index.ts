@@ -136,3 +136,5 @@ export { mergeImportedTags, mergeWithIoList, canonicalAddressKey } from './simat
 export type { TagConflict, MergeResult } from './simaticml/merge.js';
 export { reportToJson, reportToHtml, escapeHtml, REPORT_NOTES } from './simaticml/report.js';
 export type { CompatibilityReport, ReportBlock, ReportBlockStatus, ReportMetrics, ReportConflict } from './simaticml/report.js';
+export { simaticBlocksToIr } from './simaticml/convert.js';
+export type { ConvertedSimatic } from './simaticml/convert.js';
