@@ -1,0 +1,156 @@
+DATA_BLOCK "DB_VRF"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR
+    // #1 INT overflow
+    r1_int : Int;
+    // #2 div by zero (FC_VRF_DivZero)
+    r2_int : Int;
+    r2_dint : DInt;
+    // #3 REAL_TO_INT round-half-even
+    r3_a : Int;
+    r3_b : Int;
+    r3_c : Int;
+    // #4 NORM_X / SCALE_X
+    r4_norm : Real;
+    r4_scale : Int;
+    // #15 power / unary minus
+    r15_pow : Real;
+    r15_uminus : Real;
+    // #26 operator precedence
+    r26_a : Int;
+    r26_b : Int;
+    r26_c : Int;
+    r26_d : Bool;
+    // #18 FC return value
+    r18_ret : Int;
+    // Timers #5-7, #22 : user-driven inputs
+    tim_enCall : Bool;
+    tim_inOsc : Bool;
+    tp_in : Bool;
+    tof_in : Bool;
+    tonr_in : Bool;
+    tonr_r : Bool;
+    // Timers : outputs
+    ton0_q : Bool;
+    ton0_et : Time;
+    ton_q : Bool;
+    ton_et : Time;
+    tonNc_q : Bool;
+    tonNc_et : Time;
+    tp_q : Bool;
+    tp_et : Time;
+    tof_q : Bool;
+    tof_et : Time;
+    tonr_q : Bool;
+    tonr_et : Time;
+    // Counters #8 : user-driven inputs
+    ctu_cu : Bool;
+    ctu_r : Bool;
+    ctu_pv : Int;
+    ctd_cd : Bool;
+    ctd_ld : Bool;
+    ctd_pv : Int;
+    ctud_cu : Bool;
+    ctud_cd : Bool;
+    ctud_r : Bool;
+    ctud_ld : Bool;
+    ctud_pv : Int;
+    // Counters : outputs
+    ctu_q : Bool;
+    ctu_cv : Int;
+    ctd_q : Bool;
+    ctd_cv : Int;
+    ctud_qu : Bool;
+    ctud_qd : Bool;
+    ctud_cv : Int;
+    // #9 R_TRIG
+    clkHeld : Bool;
+    r9_qSeen : Bool;
+    r9_reset : Bool;
+    // #10 PIQ read-back
+    r10_read : Bool;
+    // #13 array out of bounds (array lives in this DB)
+    r13_arr : ARRAY[0..4] OF Int;
+    r13_read5 : Int;
+    r13_readNeg : Int;
+    r13_a0 : Int;
+    r13_a1 : Int;
+    r13_a2 : Int;
+    r13_a3 : Int;
+    r13_a4 : Int;
+    // #12 call depth
+    r12_mid : Bool;
+    r12_deep : Bool;
+    // #14 cyclic OB vs OB1
+    ob1Count : DInt;
+    ob35Count : DInt;
+END_VAR
+BEGIN
+    r1_int := 0;
+    r2_int := 0;
+    r2_dint := 0;
+    r3_a := 0;
+    r3_b := 0;
+    r3_c := 0;
+    r4_norm := 0.0;
+    r4_scale := 0;
+    r15_pow := 0.0;
+    r15_uminus := 0.0;
+    r26_a := 0;
+    r26_b := 0;
+    r26_c := 0;
+    r26_d := FALSE;
+    r18_ret := 0;
+    tim_enCall := TRUE;
+    tim_inOsc := FALSE;
+    tp_in := FALSE;
+    tof_in := FALSE;
+    tonr_in := FALSE;
+    tonr_r := FALSE;
+    ton0_q := FALSE;
+    ton0_et := T#0S;
+    ton_q := FALSE;
+    ton_et := T#0S;
+    tonNc_q := FALSE;
+    tonNc_et := T#0S;
+    tp_q := FALSE;
+    tp_et := T#0S;
+    tof_q := FALSE;
+    tof_et := T#0S;
+    tonr_q := FALSE;
+    tonr_et := T#0S;
+    ctu_cu := FALSE;
+    ctu_r := FALSE;
+    ctu_pv := 0;
+    ctd_cd := FALSE;
+    ctd_ld := FALSE;
+    ctd_pv := 0;
+    ctud_cu := FALSE;
+    ctud_cd := FALSE;
+    ctud_r := FALSE;
+    ctud_ld := FALSE;
+    ctud_pv := 0;
+    ctu_q := FALSE;
+    ctu_cv := 0;
+    ctd_q := FALSE;
+    ctd_cv := 0;
+    ctud_qu := FALSE;
+    ctud_qd := FALSE;
+    ctud_cv := 0;
+    clkHeld := FALSE;
+    r9_qSeen := FALSE;
+    r9_reset := FALSE;
+    r10_read := FALSE;
+    r13_read5 := 0;
+    r13_readNeg := 0;
+    r13_a0 := 0;
+    r13_a1 := 0;
+    r13_a2 := 0;
+    r13_a3 := 0;
+    r13_a4 := 0;
+    r12_mid := FALSE;
+    r12_deep := FALSE;
+    ob1Count := 0;
+    ob35Count := 0;
+END_DATA_BLOCK

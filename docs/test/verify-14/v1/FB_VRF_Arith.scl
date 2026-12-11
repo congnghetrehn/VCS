@@ -1,0 +1,51 @@
+FUNCTION_BLOCK "FB_VRF_Arith"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+    en : Bool;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+    tInt : Int;
+    tReal : Real;
+END_VAR
+VAR_TEMP
+END_VAR
+BEGIN
+    IF #en THEN
+        // #1 INT overflow: 32767 + 1 -> expect -32768, CPU keeps running
+        #tInt := 32767;
+        #tInt := #tInt + 1;
+        "DB_VRF".r1_int := #tInt;
+
+        // #3 REAL_TO_INT round-half-even: 2.5 -> 2, 3.5 -> 4, -2.5 -> -2
+        #tReal := 2.5;
+        "DB_VRF".r3_a := REAL_TO_INT(#tReal);
+        #tReal := 3.5;
+        "DB_VRF".r3_b := REAL_TO_INT(#tReal);
+        #tReal := -2.5;
+        "DB_VRF".r3_c := REAL_TO_INT(#tReal);
+
+        // #4 NORM_X / SCALE_X, VALUE out of range: expect NO clamping
+        // NORM_X(0, 150, 100) -> 1.5 ; SCALE_X(0, 1.5, 100) -> 150
+        #tReal := 150.0;
+        "DB_VRF".r4_norm := NORM_X(MIN := 0.0, VALUE := #tReal, MAX := 100.0);
+        #tReal := 1.5;
+        "DB_VRF".r4_scale := SCALE_X(MIN := 0, VALUE := #tReal, MAX := 100);
+
+        // #15 power associativity: 2**3**2 -> 512 if right-assoc, 64 if left
+        "DB_VRF".r15_pow := 2.0 ** 3.0 ** 2.0;
+        // unary minus vs power: (-2)**2 = 4 vs -(2**2) = -4
+        "DB_VRF".r15_uminus := -2.0 ** 2.0;
+
+        // #26 operator precedence
+        // 2 + 3*4 = 14 ; 10 - 4 - 3 = 3 (left assoc)
+        "DB_VRF".r26_a := 2 + 3 * 4;
+        "DB_VRF".r26_b := 10 - 4 - 3;
+        // MOD/DIV before + : (7 MOD 3) + (10 DIV 3) = 1 + 3 = 4
+        "DB_VRF".r26_c := 7 MOD 3 + 10 DIV 3;
+        // AND before OR: (TRUE AND FALSE) OR TRUE = TRUE
+        "DB_VRF".r26_d := TRUE AND FALSE OR TRUE;
+    END_IF;
+END_FUNCTION_BLOCK

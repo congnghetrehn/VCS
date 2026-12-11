@@ -1,0 +1,31 @@
+FUNCTION "FC_VRF_ArrayOob" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR_TEMP
+    idx : Int;
+END_VAR
+BEGIN
+    // #13 array index out of bounds (array is DB_VRF.r13_arr[0..4]).
+    // Expect per VCS default: read -> type default (0) + ARRAY_RANGE,
+    // write -> ignored + ARRAY_RANGE, CPU keeps running.
+    // If the CPU goes to STOP instead, THAT is the result to record.
+    // Run this call LAST in OB1, on its own, and remove the call
+    // before continuing.
+    #idx := 5;
+    "DB_VRF".r13_read5 := "DB_VRF".r13_arr[#idx];
+    #idx := -1;
+    "DB_VRF".r13_readNeg := "DB_VRF".r13_arr[#idx];
+
+    // Write out of bounds, then read back 0..4 to check for corruption.
+    #idx := 5;
+    "DB_VRF".r13_arr[#idx] := 99;
+    "DB_VRF".r13_a0 := "DB_VRF".r13_arr[0];
+    "DB_VRF".r13_a1 := "DB_VRF".r13_arr[1];
+    "DB_VRF".r13_a2 := "DB_VRF".r13_arr[2];
+    "DB_VRF".r13_a3 := "DB_VRF".r13_arr[3];
+    "DB_VRF".r13_a4 := "DB_VRF".r13_arr[4];
+END_FUNCTION

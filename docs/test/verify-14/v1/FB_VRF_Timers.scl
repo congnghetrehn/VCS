@@ -1,0 +1,57 @@
+FUNCTION_BLOCK "FB_VRF_Timers"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+    en : Bool;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+    ton0 : TON;
+    ton1 : TON;
+    tonNc : TON;
+    tp1 : TP;
+    tof1 : TOF;
+    tonr1 : TONR;
+END_VAR
+VAR_TEMP
+END_VAR
+BEGIN
+    IF #en THEN
+        // #5a TON with PT = T#0s: expect Q = IN immediately, ET = 0
+        #ton0(IN := "DB_VRF".tim_inOsc, PT := T#0S);
+        "DB_VRF".ton0_q := #ton0.Q;
+        "DB_VRF".ton0_et := #ton0.ET;
+
+        // #5b TON, PT = T#5s, IN oscillates (user toggles tim_inOsc)
+        #ton1(IN := "DB_VRF".tim_inOsc, PT := T#5S);
+        "DB_VRF".ton_q := #ton1.Q;
+        "DB_VRF".ton_et := #ton1.ET;
+
+        // #5c TON NOT called for a while: call is skipped while
+        // tim_enCall = FALSE. Expect ET frozen, then JUMPS on re-call.
+        IF "DB_VRF".tim_enCall THEN
+            #tonNc(IN := "DB_VRF".tim_inOsc, PT := T#10S);
+        END_IF;
+        "DB_VRF".tonNc_q := #tonNc.Q;
+        "DB_VRF".tonNc_et := #tonNc.ET;
+
+        // #6 TP, PT = T#3s, IN held TRUE past the pulse:
+        // expect NO retrigger; ET stays at PT until IN drops
+        #tp1(IN := "DB_VRF".tp_in, PT := T#3S);
+        "DB_VRF".tp_q := #tp1.Q;
+        "DB_VRF".tp_et := #tp1.ET;
+
+        // #7 TOF, PT = T#3s: rising edge mid-count cancels counting
+        // (ET back to 0, Q = TRUE)
+        #tof1(IN := "DB_VRF".tof_in, PT := T#3S);
+        "DB_VRF".tof_q := #tof1.Q;
+        "DB_VRF".tof_et := #tof1.ET;
+
+        // #22 TONR, PT = T#1s: expect NO clamp of ET at PT
+        // (ET = 1200ms when IN drops after passing PT = 1000ms)
+        #tonr1(IN := "DB_VRF".tonr_in, R := "DB_VRF".tonr_r, PT := T#1S);
+        "DB_VRF".tonr_q := #tonr1.Q;
+        "DB_VRF".tonr_et := #tonr1.ET;
+    END_IF;
+END_FUNCTION_BLOCK

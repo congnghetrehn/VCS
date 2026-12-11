@@ -1,0 +1,172 @@
+# VERIFY §14 — Kit chạy trên PLCSIM V8 (v1)
+
+## Mục lục
+
+- [1. Rig và project](#1-rig-và-project)
+- [2. Chuẩn bị](#2-chuẩn-bị)
+- [3. Thứ tự chạy](#3-thứ-tự-chạy)
+- [4. Bảng 27 mục](#4-bảng-27-mục)
+- [5. Mục kiểm tra biên dịch (không cần chạy)](#5-mục-kiểm-tra-biên-dịch-không-cần-chạy)
+- [6. Mục xem trong TIA / LAD / VCS (không cần PLCSIM chạy)](#6-mục-xem-trong-tia--lad--vcs-không-cần-plcsim-chạy)
+- [7. Cách báo lại](#7-cách-báo-lại)
+- [8. File trong kit](#8-file-trong-kit)
+
+Kit chạy 27 thí nghiệm VERIFY trong `docs/verify-experiments-draft.md`
+(14 mục `docs/specs/M1-soft-plc-spec.md/§14` + 13 mục ngoài) trên rig V21:
+**TIA Portal V21.0 base + PLCSIM Advanced V8.0 Update 1**,
+instance `VCS_2` (IP 192.168.0.1, FW V4.1).
+
+**Không cần rig V19 trial** — hạn trial ~22/12/2026 không còn liên quan,
+vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` không bị chạm.
+
+## 1. Rig và project
+
+- Rig: máy mới, TIA V21.0 base (21.0.0.0) + PLCSIM Advanced V8.0 Update 1.
+- Instance PLCSIM: `VCS_2` (đã có từ T-002 V21), IP 192.168.0.1.
+- Project mới: `VCS_VERIFY_V21` ở `Z:\PLC\VCS-projects\`
+  (không dùng chung project `VCS_S2_Hello`).
+- CPU: S7-1511-1 PN, FW V4.1 (cùng loại CPU đã dùng cho probe layout).
+- Nguồn sự thật: `docs/verify-experiments-draft.md`
+  (cột "Hành vi hiện tại (mặc định)") + `docs/verify-owner-guide.md/§3`.
+
+## 2. Chuẩn bị
+
+1. TIA V21 → tạo project `VCS_VERIFY_V21` ở `Z:\PLC\VCS-projects\`,
+   thêm CPU S7-1511-1 PN (FW V4.1).
+2. Import 10 file `.scl` trong thư mục này: TIA → *External source files* →
+   *Add new external file* (chọn cả 10 file) → chuột phải từng file →
+   *Generate blocks from source*. File `.scl` là ASCII, LF — TIA import
+   bình thường. Nếu TIA báo lỗi ở dòng `VAR_*` rỗng thì báo em, em sửa mẫu.
+3. Mở `Main [OB1]`, thêm các dòng gọi (khi chèn lệnh gọi FB, TIA hỏi tạo
+   instance DB — đặt tên như dưới, *Single instance DB*):
+
+```scl
+"DB_VRF_Arith"(en := TRUE);
+"DB_VRF_Timers"(en := TRUE);
+"DB_VRF_Counters"(en := TRUE);
+"DB_VRF_EdgeMem"(en := TRUE);
+"DB_VRF".r18_ret := "FC_VRF_Ret"();
+"DB_VRF".ob1Count := "DB_VRF".ob1Count + 1;
+// Batch C — CHI CHAY RIENG TUNG CAI, xem muc 3 (co the STOP CPU):
+// "FC_VRF_DivZero"();   // #2
+// "FC_VRF_ArrayOob"(); // #13
+// "FC_D01"();           // #12
+```
+
+4. Tạo watch table `W_VRF`, thêm các tag `DB_VRF` (đủ các nhóm: `r1_*`,
+   `r3_*`, `r4_*`, `r15_*`, `r26_*`, `r18_ret`, `tim_*`, `ton*_q/et`,
+   `tp_*/tof_*/tonr_*`, `ctu_*/ctd_*/ctud_*`, `clkHeld`, `r9_qSeen`,
+   `r10_read`, `r13_*`, `r12_*`, `ob1Count`, `ob35Count`).
+5. Compile toàn bộ project (phải sạch) → download xuống instance `VCS_2` →
+   chuyển CPU sang RUN → mở watch table, bấm monitor.
+6. OB35 chỉ thêm khi làm #14 (xem bảng mục 4).
+
+## 3. Thứ tự chạy
+
+- **Batch A — an toàn, chạy một lượt:** #1, #3, #4, #5, #6, #7, #8, #10,
+  #15, #18, #22, #26. Chỉ đọc kết quả trong watch table, không cần STOP CPU.
+- **Batch B — cần đổi chế độ CPU:** #9 (STOP→RUN), #14 (thêm OB35),
+  #19 (đọc `ob1Count` sau 10s).
+- **Batch C — có thể STOP CPU, chạy riêng từng cái, cuối buổi:**
+  #2, #12, #13. Mỗi lần chỉ bật **một** dòng gọi trong OB1 (bỏ comment 1
+  dòng, compile, download, chạy, ghi kết quả), rồi comment lại dòng đó
+  trước khi chạy cái tiếp theo. Nếu CPU STOP thì **đó chính là kết quả**
+  (ghi lại), chuyển CPU về RUN lại là xong — không cần sửa gì thêm.
+
+## 4. Bảng 27 mục
+
+Điền cột "Kết quả thật" rồi gửi lại file này (hoặc chụp watch table).
+Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
+
+| # | Làm | Kỳ vọng (mặc định VCS) | Kết quả thật |
+|---|---|---|---|
+| 1 | Đọc `r1_int` sau khi FB chạy | `-32768`, CPU vẫn RUN | |
+| 2 | Bật dòng `"FC_VRF_DivZero"();` RIÊNG, chạy, đọc `r2_int`, `r2_dint` + trạng thái CPU | `0` + `DIV_ZERO`, vẫn RUN | |
+| 3 | Đọc `r3_a`, `r3_b`, `r3_c` | `2`, `4`, `-2` (round-half-even) | |
+| 4 | Đọc `r4_norm`, `r4_scale` | `1.5`, `150` (không kẹp) | |
+| 5a | `tim_inOsc := TRUE` → đọc `ton0_q`, `ton0_et` (PT=0) | `Q=TRUE` ngay, `ET=0` | |
+| 5b | Bật/tắt `tim_inOsc` mỗi ~2s → đọc `ton_q`, `ton_et` (PT=5s) | Q lên sau 5s IN liên tục; ET đếm theo IN | |
+| 5c | `tim_inOsc=TRUE` vài giây → `tim_enCall=FALSE` ~10s (đọc `tonNc_et` — phải đứng yên) → `tim_enCall=TRUE` lại | `tonNc_et` nhảy tới (đóng băng lúc không gọi) | |
+| 6 | `tp_in=TRUE` giữ >3s → đọc `tp_q`, `tp_et` (PT=3s) | Q tắt sau 3s, ET giữ 3s tới khi IN xuống; không kích lại | |
+| 7 | `tof_in`: TRUE→FALSE (đang đếm 3s) → TRUE giữa chừng → đọc `tof_q`, `tof_et` | Đếm hủy, `ET=0`, `Q=TRUE` | |
+| 8 | CTU: `ctu_pv=32767`, `ctu_r` TRUE rồi FALSE, xung `ctu_cu` → đọc `ctu_cv`, `ctu_q`. CTD: `ctd_pv=-32768`, `ctd_ld`, xung `ctd_cd` → đọc `ctd_cv`. CTUD: `ctud_r`+`ctud_ld` cùng lúc; `ctud_cu`+`ctud_cd` cùng cạnh → đọc `ctud_cv` | CV kẹp `32767`/`-32768`; R thắng LD và thắng đếm cùng scan; CU+CD cùng cạnh → CV không đổi | |
+| 9 | CPU STOP → `clkHeld=TRUE` (watch table) → CPU RUN → đọc `r9_qSeen`. Rồi `r9_reset` TRUE→FALSE, CPU STOP, `clkHeld` vẫn TRUE, CPU RUN → đọc `r9_qSeen` | Lần 1: `TRUE` (Q xung ở scan đầu). Lần 2: `FALSE` (giữ `_m`) | |
+| 10 | Đọc `r10_read` sau khi FB chạy | `TRUE` (đọc `%Q0.0` ngay sau khi ghi trong cùng scan) | |
+| 11 | Mở `DB_VRF_Layout` trong TIA, ghi offset từng tag (không cần chạy) | LReal căn chẵn (không căn 8); Array of Bool gói bit, bắt đầu/kết thúc chẵn | |
+| 12 | Bật dòng `"FC_D01"();` RIÊNG, chạy, đọc `r12_mid`, `r12_deep` + trạng thái CPU | VCS: lỗi `CALL_DEPTH` ở sâu 24. Ghi CPU dừng ở sâu bao nhiêu (mid? deep? STOP?) | |
+| 13 | Bật dòng `"FC_VRF_ArrayOob"();` RIÊNG, chạy, đọc `r13_read5`, `r13_readNeg`, `r13_a0..a4` + trạng thái CPU | Đọc → `0` + `ARRAY_RANGE`; ghi → bỏ qua; `a0..a4` vẫn `0` | |
+| 14 | Thêm OB *Cyclic interrupt* (OB35, cycle 100ms) với 1 dòng `"DB_VRF".ob35Count := "DB_VRF".ob35Count + 1;`, chạy 60s, đọc `ob1Count`, `ob35Count` | OB35 chạy khi `floor((t-phase)/period)` tăng, tối đa 1 lần/scan | |
+| 15 | Đọc `r15_pow`, `r15_uminus` | `512` (kết hợp phải); `-4` hay `4` — ghi số thật | |
+| 16 | Kiểm tra biên dịch — xem mục 5 | Chỉ Int/DInt/Byte/Word/DWord cho `BOOL_TO_*`; `X_TO_Y` SInt/USInt/UInt/UDInt/Time chưa nhận | |
+| 17 | Kiểm tra biên dịch — xem mục 5 | Cho phép gán input của instance FB từ ngoài | |
+| 18 | Đọc `r18_ret` | `42` (FC trả giá trị bằng cách gán tên FC) | |
+| 19 | Chạy 10s, đọc `ob1Count` → chu kỳ scan trung bình | Lưới đều `lastScanTime + k*period`, scan đầu ở 10ms khi period 10 | |
+| 20 | Xem số DB trong cây project TIA, đối chiếu thứ tự `load()` của VCS (1..n theo id sắp xếp) | DB numbers 1..n theo id sắp xếp | |
+| 21 | Sau #1 tràn: CPU vẫn RUN (đã thấy ở #1). OV không đọc trực tiếp được bằng SCL — thử cuộn OV trong LAD sau khối ADD, hoặc ghi "không quan sát được, CPU không STOP" | Tràn Int chỉ đặt `ov` (không fault); `CONV_RANGE` khi convert ngoài khoảng | |
+| 22 | `tonr_in=TRUE` >1s rồi FALSE → đọc `tonr_et`; `tonr_r=TRUE` reset | `ET` KHÔNG clamp ở PT (vd ~2000ms nếu giữ 2s, PT=1000ms) | |
+| 23 | Làm tay trong LAD — xem mục 6 | `pos`/`neg` ≡ edge; RLO sau box theo bảng OQ-184; box toán chỉ chạy khi EN | |
+| 24 | Làm tay trong LAD — xem mục 6 | Instance DB phải khai bằng SCL trước (OQ-214) | |
+| 25 | Kiểm tra biên dịch — xem mục 5 | Comment không lồng; đơn vị lạ → SCL-L001 | |
+| 26 | Đọc `r26_a`, `r26_b`, `r26_c`, `r26_d` | `14`, `3`, `4`, `TRUE` | |
+| 27 | Kiểm trong VCS, không cần PLCSIM — xem mục 6 | Xem semantics §§1–10 (M0) | |
+
+## 5. Mục kiểm tra biên dịch (không cần chạy)
+
+Làm trong một FC scratch (vd `FC_VRF_Probe`, **không** gọi từ OB1),
+compile rồi ghi mã lỗi thật:
+
+- **#3b (gán ngầm):** `rInt : Int; rReal : Real;` rồi `rInt := rReal;`
+  → kỳ vọng lỗi biên dịch `T010` (strict).
+- **#16 (tập convert):** thử từng dòng `BOOL_TO_SInt(TRUE)`,
+  `BOOL_TO_USInt(TRUE)`, `BOOL_TO_UInt(TRUE)`, `BOOL_TO_UDInt(TRUE)`,
+  `INT_TO_SINT(1)`, `INT_TO_USINT(1)`, `INT_TO_UINT(1)`,
+  `INT_TO_UDINT(1)`, `INT_TO_TIME(1)`, `TIME_TO_INT(T#1S)` — ghi dòng
+  nào compile được, dòng nào lỗi + mã lỗi.
+- **#17 (gán input FB từ ngoài):** trong OB1, thêm dòng
+  `"DB_VRF_Timers".en := FALSE;` (ngoài lệnh gọi FB) → compile được
+  hay lỗi? Ghi kết quả rồi **xóa dòng đó**.
+- **#25 (comment + literal lạ):** `(* outer (* inner *) rest *)` rồi
+  `T#1X` → ghi mã lỗi thật (kỳ vọng `SCL-L001`).
+
+## 6. Mục xem trong TIA / LAD / VCS (không cần PLCSIM chạy)
+
+- **#11:** mở `DB_VRF_Layout` trong TIA → cột Offset → ghi offset từng
+  tag vào bảng mục 4. Kiểm tra thêm: thuộc tính *Optimized block
+  access* của DB này phải là **OFF** (chuẩn) — nếu lúc import nó bật
+  thì tắt tay rồi đọc lại offset. Lưu ý: probe P5.0 đã đo layout thật
+  (DB_Motor 33 byte, DB_Sub 7 byte) — mục này xác nhận lại bằng struct mới.
+- **#19:** `ob1Count` sau 10s cho chu kỳ scan trung bình; quan sát thêm
+  cycle time trong *Online > CPU diagnostics* nếu cần.
+- **#20:** đối chiếu số DB trong cây project với thứ tự `load()` của VCS.
+- **#23 (LAD, làm tay):** 3 network: (a) tiếp điểm `--\|P\|--` so với
+  `R_TRIG`; (b) hộp CTUD → cuộn `--( QU )--` (RLO sau box?);
+  (c) hộp TON với `EN=FALSE` — timer có chạy không.
+- **#24 (LAD, làm tay):** tạo FB bằng LAD, gọi nó trong OB1, ghi TIA tạo
+  instance DB nào + layout của nó.
+- **#27 (VCS, không cần PLCSIM):** seed (chạy demo 2 lần → trace hash
+  giống hệt), trễ 1 bước controller→plant, thứ tự `tags.delta`, thứ tự
+  đăng ký extension trùng, faulted component sau `restoreAll()` — chạy
+  trong VCS rồi báo kết quả.
+
+## 7. Cách báo lại
+
+Điền cột "Kết quả thật" trong bảng mục 4 (+ kết quả mục 5, 6) rồi gửi
+lại file này cho em, hoặc chụp watch table + ghi chú từng mục khác
+kỳ vọng. Mục nào khác kỳ vọng → em viết SCR vào
+`docs/open-questions.md` → `AMENDMENTS.md` → sửa code/golden → gate lại.
+
+## 8. File trong kit
+
+| File | Nội dung |
+|---|---|
+| `README.md` | File này: setup + bảng 27 mục + cách báo lại |
+| `VRF_DB.scl` | `DB_VRF`: toàn bộ tag kết quả + tag điều khiển |
+| `FB_VRF_Arith.scl` | #1, #3, #4, #15, #26 |
+| `FB_VRF_Timers.scl` | #5, #6, #7, #22 |
+| `FB_VRF_Counters.scl` | #8 |
+| `FB_VRF_EdgeMem.scl` | #9, #10 |
+| `FC_VRF_DivZero.scl` | #2 (chạy riêng, cuối OB1) |
+| `FC_VRF_ArrayOob.scl` | #13 (chạy riêng, cuối OB1) |
+| `FC_VRF_Chain.scl` | #12 (chuỗi FC_D01..FC_D30) |
+| `FC_VRF_Ret.scl` | #18 |
+| `DB_VRF_Layout.scl` | #11 (DB chuẩn, optimized OFF) |

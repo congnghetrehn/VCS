@@ -1,0 +1,29 @@
+FUNCTION "FC_VRF_DivZero" : Void
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR_TEMP
+    tInt : Int;
+    tDivI : Int;
+    tDint : DInt;
+    tDivD : DInt;
+END_VAR
+BEGIN
+    // #2 INT / DINT divide by zero.
+    // Expect: result 0 + DIV_ZERO, CPU KEEPS RUNNING.
+    // If the CPU goes to STOP instead, THAT is the result to record
+    // (and the VCS default is wrong -> SCR). Run this call LAST in
+    // OB1, on its own, and remove the call before continuing.
+    #tDivI := 0;
+    #tInt := 100;
+    #tInt := #tInt / #tDivI;
+    "DB_VRF".r2_int := #tInt;
+
+    #tDivD := 0;
+    #tDint := 100;
+    #tDint := #tDint / #tDivD;
+    "DB_VRF".r2_dint := #tDint;
+END_FUNCTION
