@@ -895,6 +895,44 @@ export const VER_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã SimaticML importer (M5 §9, P5.7 — mode `symbols`).
+ * SML-U001/U002/U010 là mã "chưa hỗ trợ" (M5 §9.1/§9.6): symbols vẫn
+ * import được (interface không phụ thuộc ngôn ngữ logic — OQ-440),
+ * chỉ logic/block-type/datatype đó bị bỏ hoặc làm stub theo
+ * `--on-unsupported`. */
+export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SML-W001': {
+    severity: 'warning',
+    title: 'Phần tử/thuộc tính SimaticML không nhận diện được',
+    hint: 'Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser.',
+  },
+  'SML-W020': {
+    severity: 'warning',
+    title: 'Xung đột tag khi import/merge',
+    hint: 'Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại.',
+  },
+  'SML-E020': {
+    severity: 'error',
+    title: 'Trùng tên block trong đợt import',
+    hint: 'Hai block khác file có cùng tên (không phân biệt hoa/thường); chỉ block đầu tiên được giữ. Đổi tên block trong TIA rồi export lại.',
+  },
+  'SML-U001': {
+    severity: 'warning',
+    title: 'Ngôn ngữ lập trình chưa hỗ trợ',
+    hint: 'Chỉ SCL/LAD/FBD (và DB) được hỗ trợ ở symbols mode; symbols (interface) vẫn import được, logic của block để P5.8. Đổi ngôn ngữ block trong TIA hoặc chờ P5.8.',
+  },
+  'SML-U002': {
+    severity: 'warning',
+    title: 'Loại block chưa hỗ trợ',
+    hint: 'Loại block này chưa có trong danh mục symbols mode (M5 §9.4). Block bị bỏ qua; ghi open-question nếu cần hỗ trợ loại block này.',
+  },
+  'SML-U010': {
+    severity: 'warning',
+    title: 'Kiểu dữ liệu chưa hỗ trợ',
+    hint: 'Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

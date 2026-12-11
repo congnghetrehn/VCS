@@ -13,6 +13,7 @@ import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { s7ProbeCommand } from './s7.js';
+import { tiaImportCommand } from './tia-import.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
@@ -345,6 +346,35 @@ export function createProgram(): Command {
         opts: { rack?: string; slot?: string; port?: string; timeout?: string; db?: string; offset?: string; len?: string; json?: boolean },
       ) => {
         process.exitCode = await s7ProbeCommand(host, opts);
+      },
+    );
+
+  const tia = program.command('tia').description('Lệnh liên quan tới TIA Portal / SimaticML (M5 §9)');
+  tia
+    .command('import')
+    .description(
+      'Import SimaticML mode symbols từ thư mục export TIA (exit 0 ok, 1 commit bị từ chối, 2 lỗi, 3 sai tham số)',
+    )
+    .requiredOption('--from <dir>', 'thư mục export TIA (chứa *.xml + manifest.json)')
+    .option('--mode <mode>', 'mode import: symbols (mặc định) | logic | all (logic/all chưa có, P5.8)', 'symbols')
+    .option('--controller <id>', 'controller gán cho tag import (mặc định: controller đầu tiên của project)')
+    .option('--merge-io <file>', 'CSV I/O list chuẩn hóa để merge (xung đột địa chỉ/tên → SML-W020, I/O list thắng)')
+    .option('--on-unsupported <mode>', 'cách xử lý phần chưa hỗ trợ: skip (mặc định) | stub | fail', 'skip')
+    .option('--commit', 'ghi tags.yaml + plc/import/** + organization.yaml (cần vcs.project.yaml)')
+    .option('--report', 'chỉ ghi Compatibility Report, không ghi tags.yaml')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (opts: {
+        from?: string;
+        mode?: string;
+        controller?: string;
+        mergeIo?: string;
+        onUnsupported?: string;
+        commit?: boolean;
+        report?: boolean;
+        json?: boolean;
+      }) => {
+        process.exitCode = await tiaImportCommand(opts);
       },
     );
 

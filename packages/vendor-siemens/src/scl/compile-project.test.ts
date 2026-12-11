@@ -186,3 +186,122 @@ END_ORGANIZATION_BLOCK`;
     expect(diagnostics.some((d) => d.code === 'LAD-S001' && d.file === 'plc/x.lad.json')).toBe(true);
   });
 });
+
+describe('compileProject — SimaticML front-end (P5.7, C3)', () => {
+  const SML_DIR = fileURLToPath(new URL('../simaticml/__fixtures__/', import.meta.url));
+  function readSml(name: string): ProjectSourceFile {
+    return { path: `plc/import/${name}`, text: readFileSync(`${SML_DIR}${name}`, 'utf-8') };
+  }
+  const SML_FILES = [
+    'tags-basic.xml',
+    'udt-pump.xml',
+    'db-settings.xml',
+    'db-flags.xml',
+    'db-pump-inst.xml',
+    'fb-pump.xml',
+    'fc-add.xml',
+    'ob-main.xml',
+  ].map(readSml);
+
+  it('DB/UDT import -> IrDb/IrUdt + OB vao organization; tag sym: ha thanh absDb', () => {
+    const tags: TagDef[] = [
+      { name: 'Pump_Go', type: 'Bool', area: 'DB', address: 'sym:"DB_Pump_Inst"."Go"', controller: 'PLC1' },
+      { name: 'Settings_Level', type: 'Real', area: 'DB', address: 'DB1.DBD2', controller: 'PLC1' },
+    ];
+    const obUse = `ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Pump_Go" := TRUE;
+  "Settings_Level" := 1.5;
+END_ORGANIZATION_BLOCK`;
+    const { program, diagnostics, imported } = compileProject(
+      [{ path: 'plc/OB1.scl', text: obUse }],
+      { tags, simaticFiles: SML_FILES },
+    );
+    expect(diagnostics).toEqual([]);
+    expect(imported).toEqual({ blocks: 8, dbs: 3, udts: 1, tags: 15 });
+    expect(program.dbs.map((d) => [d.name, d.number, d.size])).toEqual([
+      ['DB_Flags', 2, 1],
+      ['DB_Pump_Inst', 3, 5],
+      ['DB_Settings', 1, 14],
+    ]);
+    const settings = program.dbs.find((d) => d.name === 'DB_Settings') as { fields: { name: string; byteOffset: number; init?: number | boolean }[] };
+    expect(settings.fields.map((f) => [f.name, f.byteOffset])).toEqual([
+      ['Pump', 0],
+      ['Flow_SP', 6],
+      ['Cycles', 10],
+    ]);
+    expect(settings.fields.find((f) => f.name === 'Flow_SP')?.init).toBe(250.5);
+    expect(program.dbs.find((d) => d.name === 'DB_Pump_Inst')?.fbName).toBe('FB_Pump');
+    expect(program.udts.map((u) => [u.name, u.size])).toEqual([['UDT_Pump', 6]]);
+    expect(program.organization).toEqual([{ ob: 1, block: 'Main' }]);
+    const ob1 = program.blocks.find((b) => b.id === 'Main');
+    expect(ob1).toBeDefined();
+    const json = JSON.stringify(ob1);
+    expect(json).toContain('"k":"absDb","db":3');
+    expect(json).toContain('"k":"absDb","db":1');
+  });
+
+  it('XML loi cu phap -> throw (on ao, khong phai diagnostic)', () => {
+    expect(() =>
+      compileProject([], { tags: [], simaticFiles: [{ path: 'plc/import/bad.xml', text: '<Document><unclosed>' }] }),
+    ).toThrow(/XML không hợp lệ/);
+  });
+
+  it('E020: DB viet tay thang (ghi de ban import)', () => {
+    const handDb = `DATA_BLOCK "DB_Settings"
+STRUCT
+  Dummy : Bool;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK`;
+    const { program, diagnostics } = compileProject(
+      [{ path: 'plc/DB_Settings.scl', text: handDb }],
+      { tags: [], simaticFiles: [readSml('udt-pump.xml'), readSml('db-settings.xml')] },
+    );
+    expect(diagnostics.map((d) => d.code)).toContain('SML-E020');
+    const db = program.dbs.find((d) => d.name === 'DB_Settings');
+    expect(db?.fields.map((f) => f.name)).toEqual(['Dummy']);
+  });
+
+  it('E020: FB viet tay thang', () => {
+    const handFb = `FUNCTION_BLOCK "FB_Pump"
+VAR_INPUT
+  Go : Bool;
+END_VAR
+BEGIN
+  "Go" := FALSE;
+END_FUNCTION_BLOCK`;
+    const { diagnostics } = compileProject(
+      [{ path: 'plc/FB_Pump.scl', text: handFb }],
+      { tags: [], simaticFiles: [readSml('fb-pump.xml')] },
+    );
+    expect(diagnostics.map((d) => d.code)).toContain('SML-E020');
+  });
+
+  it('InstanceDB thieu FB -> SML-W001 + bo DB', () => {
+    const { program, diagnostics, imported } = compileProject(
+      [],
+      { tags: [], simaticFiles: [readSml('db-pump-inst.xml')] },
+    );
+    expect(diagnostics.map((d) => d.code)).toContain('SML-W001');
+    expect(program.dbs).toEqual([]);
+    expect(imported).toEqual({ blocks: 1, dbs: 0, udts: 0, tags: 0 });
+  });
+
+  it('UDT tu tham chieu vong -> SML-U010 + bo UDT', () => {
+    const udtA = `<Document><Engineering version="V21" /><SW.Types.PlcStruct ID="0"><AttributeList><Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="None"><Member Name="B" Datatype="&quot;UDT_B&quot;" /></Section></Sections></Interface><Name>UDT_A</Name></AttributeList></SW.Types.PlcStruct></Document>`;
+    const udtB = `<Document><Engineering version="V21" /><SW.Types.PlcStruct ID="0"><AttributeList><Interface><Sections xmlns="http://www.siemens.com/automation/Openness/SW/Interface/v5"><Section Name="None"><Member Name="A" Datatype="&quot;UDT_A&quot;" /></Section></Sections></Interface><Name>UDT_B</Name></AttributeList></SW.Types.PlcStruct></Document>`;
+    const { program, diagnostics } = compileProject(
+      [],
+      {
+        tags: [],
+        simaticFiles: [
+          { path: 'plc/import/udt-a.xml', text: udtA },
+          { path: 'plc/import/udt-b.xml', text: udtB },
+        ],
+      },
+    );
+    expect(diagnostics.map((d) => d.code)).toContain('SML-U010');
+    expect(program.udts).toEqual([]);
+  });
+});

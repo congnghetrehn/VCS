@@ -85,6 +85,9 @@ export interface IrBlock {
 export interface IrDb {
   id: string;
   name: string;
+  /** Số DB theo TIA (vd DB_Config = 1); undefined → SoftPlc gán theo thứ tự
+   * id (OQ-136). Cần để tag chuẩn `DB<n>.*` trỏ đúng DB sau import (P5.7, C2). */
+  number?: number;
   fbName?: string;
   fields: IrField[];
   size: number;

@@ -5,11 +5,20 @@
 
 import type { TagDef } from '@vcs/schemas';
 import { describe, expect, it } from 'vitest';
+import type { IrDb, IrField } from './ir.js';
+import type { FieldInfo } from './layout.js';
+import { layoutDb } from './layout.js';
 import {
   buildTagAddressMap,
   canonicalRef,
   defaultTagValue,
+  leavesFromFieldInfos,
+  leavesFromIrFields,
   parsePlcRef,
+  parseSymbolicAddress,
+  symbolicAddress,
+  symbolicDbsFromProgram,
+  type SymbolicDbDef,
   type TagAddressMap,
 } from './tagmap.js';
 
@@ -166,5 +175,252 @@ describe('parsePlcRef — đường lỗi + dạng DB/LReal', () => {
     expect(canonicalRef(parsePlcRef('DB1.DBX2.0', MAP), MAP)).toBe('DB1.DBX2.0');
     expect(canonicalRef(parsePlcRef('DB1_VAL', MAP), MAP)).toBe('DB1.DBW0');
     expect(canonicalRef(parsePlcRef('DB1_FLAG', MAP), MAP)).toBe('DB1.DBX2.0');
+  });
+});
+
+describe('symbolicAddress / parseSymbolicAddress (P5.7, C2)', () => {
+  it('sym:"DB"."a"."b"', () => {
+    expect(symbolicAddress('DB_Motor_Inst', ['Start'])).toBe('sym:"DB_Motor_Inst"."Start"');
+    expect(symbolicAddress('DB_Config', ['Motor', 'Speed'])).toBe('sym:"DB_Config"."Motor"."Speed"');
+  });
+
+  it('parse: dung -> [DB, ...path]; sai cu phap -> undefined; khong phai sym: -> undefined', () => {
+    expect(parseSymbolicAddress('sym:"DB_A"."Go"')).toEqual(['DB_A', 'Go']);
+    expect(parseSymbolicAddress('sym:"DB_A"."M"."S"')).toEqual(['DB_A', 'M', 'S']);
+    expect(parseSymbolicAddress('SYM:"DB_A"."Go"')).toEqual(['DB_A', 'Go']);
+    expect(parseSymbolicAddress('sym:foo')).toBeUndefined();
+    expect(parseSymbolicAddress('sym:"DB_A"')).toEqual(['DB_A']);
+    expect(parseSymbolicAddress('sym:"DB_A".')).toBeUndefined();
+    expect(parseSymbolicAddress('sym:"DB_A"."Go')).toBeUndefined();
+    expect(parseSymbolicAddress('DB1.DBW0')).toBeUndefined();
+    expect(parseSymbolicAddress('')).toBeUndefined();
+  });
+
+  it('ten chua dau . trong ngoac kep duoc giu nguyen', () => {
+    expect(parseSymbolicAddress('sym:"DB_A"."a.b"')).toEqual(['DB_A', 'a.b']);
+  });
+});
+
+describe('leavesFromFieldInfos (P5.7, C2)', () => {
+  it('struct long: path dotted, offset tuyet doi', () => {
+    const laid = layoutDb([
+      { name: 'Motor', type: { kind: 'struct', name: 'UDT_Motor', fields: [
+        { name: 'Cmd_Start', type: { kind: 'elem', type: 'Bool' } },
+        { name: 'Cmd_Stop', type: { kind: 'elem', type: 'Bool' } },
+        { name: 'Speed', type: { kind: 'elem', type: 'Real' } },
+      ] } },
+      { name: 'Count', type: { kind: 'elem', type: 'DInt' } },
+    ]);
+    // Real chi can offset CHAN (M1 §3.4 quy tac 3) — khong can 4 byte:
+    // Speed @2 (khong phai @4), Count @6, DB size 10 (khong phai 16).
+    expect(leavesFromFieldInfos(laid.fields, []).map((l) => [l.path.join('.'), l.byteOffset, l.bitOffset ?? null, l.type])).toEqual([
+      ['Motor.Cmd_Start', 0, 0, 'Bool'],
+      ['Motor.Cmd_Stop', 0, 1, 'Bool'],
+      ['Motor.Speed', 2, null, 'Real'],
+      ['Count', 6, null, 'DInt'],
+    ]);
+  });
+
+  it('array Int + array Bool: chi so theo lo, Bool goi bit', () => {
+    const laid = layoutDb([
+      { name: 'Samples', type: { kind: 'array', elem: { kind: 'elem', type: 'Int' }, lo: 0, hi: 2 } },
+      { name: 'Flags', type: { kind: 'array', elem: { kind: 'elem', type: 'Bool' }, lo: 1, hi: 3 } },
+    ]);
+    expect(leavesFromFieldInfos(laid.fields, []).map((l) => [l.path.join('.'), l.byteOffset, l.bitOffset ?? null])).toEqual([
+      ['Samples[0]', 0, null],
+      ['Samples[1]', 2, null],
+      ['Samples[2]', 4, null],
+      ['Flags[1]', 6, 0],
+      ['Flags[2]', 6, 1],
+      ['Flags[3]', 6, 2],
+    ]);
+  });
+});
+
+describe('leavesFromIrFields (P5.7, C2)', () => {
+  it('struct: offset long cong don theo struct cha', () => {
+    const fields: IrField[] = [
+      {
+        name: 'Motor',
+        type: { kind: 'struct', fields: [
+          { name: 'Cmd_Start', type: 'Bool', byteOffset: 0, bitOffset: 0, size: 1 },
+          { name: 'Speed', type: 'Real', byteOffset: 4, size: 4 },
+        ] },
+        byteOffset: 0,
+        size: 8,
+      },
+      { name: 'Count', type: 'DInt', byteOffset: 8, size: 4 },
+    ];
+    expect(leavesFromIrFields(fields, [], 0).map((l) => [l.path.join('.'), l.byteOffset, l.bitOffset ?? null, l.type])).toEqual([
+      ['Motor.Cmd_Start', 0, 0, 'Bool'],
+      ['Motor.Speed', 4, null, 'Real'],
+      ['Count', 8, null, 'DInt'],
+    ]);
+  });
+
+  it('array Int [1..2]: chi so hien thi theo lo, offset theo phan tu', () => {
+    const fields: IrField[] = [
+      { name: 'Samples', type: { kind: 'array', elem: 'Int', lo: 1, hi: 2 }, byteOffset: 0, size: 4 },
+    ];
+    expect(leavesFromIrFields(fields, [], 0).map((l) => [l.path.join('.'), l.byteOffset])).toEqual([
+      ['Samples[1]', 0],
+      ['Samples[2]', 2],
+    ]);
+  });
+});
+
+describe('buildTagAddressMap — sym: (P5.7, C2)', () => {
+  const REGISTRY: SymbolicDbDef[] = [
+    {
+      name: 'DB_Motor_Inst',
+      number: 3,
+      leaves: [
+        { path: ['Start'], byteOffset: 0, bitOffset: 0, type: 'Bool' },
+        { path: ['Running'], byteOffset: 2, bitOffset: 0, type: 'Bool' },
+        { path: ['Speed'], byteOffset: 4, type: 'Real' },
+      ],
+    },
+  ];
+
+  it('tag sym: duoc phan giai qua registry (offset model)', () => {
+    const map = buildTagAddressMap(
+      [
+        tag('DB_Motor_Inst.Start', 'Bool', 'DB', 'sym:"DB_Motor_Inst"."Start"'),
+        tag('DB_Motor_Inst.Running', 'Bool', 'DB', 'sym:"DB_Motor_Inst"."Running"'),
+        tag('DB_Motor_Inst.Speed', 'Real', 'DB', 'sym:"DB_Motor_Inst"."Speed"'),
+      ],
+      { symbolicDbs: REGISTRY },
+    );
+    expect(map.get('DB_Motor_Inst.Start')).toEqual({ area: 'DB', byte: 0, bit: 0, db: 3, type: 'Bool' });
+    expect(map.get('DB_Motor_Inst.Running')).toEqual({ area: 'DB', byte: 2, bit: 0, db: 3, type: 'Bool' });
+    expect(map.get('DB_Motor_Inst.Speed')).toEqual({ area: 'DB', byte: 4, db: 3, type: 'Real' });
+  });
+
+  it('sym: khong co trong registry -> throw (khong doan offset)', () => {
+    expect(() =>
+      buildTagAddressMap([tag('X', 'Bool', 'DB', 'sym:"DB_NoSuch"."Go"')], { symbolicDbs: REGISTRY }),
+    ).toThrow(/không có trong registry/);
+    expect(() =>
+      buildTagAddressMap([tag('X', 'Bool', 'DB', 'sym:"DB_Motor_Inst"."Go"')], { symbolicDbs: REGISTRY }),
+    ).toThrow(/không có trong registry/);
+  });
+
+  it('sym: khong co registry -> throw; sym: sai cu phap -> throw', () => {
+    expect(() =>
+      buildTagAddressMap([tag('X', 'Bool', 'DB', 'sym:"DB_Motor_Inst"."Start"')]),
+    ).toThrow(/không có trong registry/);
+    expect(() =>
+      buildTagAddressMap([tag('X', 'Bool', 'DB', 'sym:foo')], { symbolicDbs: REGISTRY }),
+    ).toThrow(/sai cú pháp/);
+  });
+
+  it('tag tuyet doi van nhu cu khi co registry', () => {
+    const map = buildTagAddressMap([tag('A', 'Bool', 'I', '%I0.0')], { symbolicDbs: REGISTRY });
+    expect(map.get('A')).toEqual({ area: 'I', byte: 0, bit: 0, type: 'Bool' });
+  });
+});
+
+describe('parsePlcRef — sym: (P5.7, C2)', () => {
+  const REGISTRY: SymbolicDbDef[] = [
+    {
+      name: 'DB_Motor_Inst',
+      number: 3,
+      leaves: [{ path: ['Start'], byteOffset: 0, bitOffset: 0, type: 'Bool' }],
+    },
+  ];
+  const SYM_MAP = buildTagAddressMap(
+    [tag('DB_Motor_Inst.Start', 'Bool', 'DB', 'sym:"DB_Motor_Inst"."Start"')],
+    { symbolicDbs: REGISTRY },
+  );
+
+  it('sym:"DB"."field" -> {k: tag} theo ten dotted', () => {
+    expect(parsePlcRef('sym:"DB_Motor_Inst"."Start"', SYM_MAP)).toEqual({
+      k: 'tag',
+      name: 'DB_Motor_Inst.Start',
+    });
+  });
+
+  it('khong phan biet hoa/thuong khi tra ten', () => {
+    expect(parsePlcRef('sym:"db_motor_inst"."start"', SYM_MAP)).toEqual({
+      k: 'tag',
+      name: 'DB_Motor_Inst.Start',
+    });
+  });
+
+  it('sym: khong co tag tuong ung -> RangeError', () => {
+    expect(() => parsePlcRef('sym:"DB_Motor_Inst"."Stop"', SYM_MAP)).toThrow(RangeError);
+    expect(() => parsePlcRef('sym:foo', SYM_MAP)).toThrow(RangeError);
+  });
+
+  it('canonicalRef: tag sym: -> DB3.DBX0.0', () => {
+    expect(canonicalRef(parsePlcRef('sym:"DB_Motor_Inst"."Start"', SYM_MAP), SYM_MAP)).toBe('DB3.DBX0.0');
+  });
+});
+
+describe('symbolicDbsFromProgram (P5.7, C2)', () => {
+  it('DB -> def (ten, so TIA, leaves tu IrField)', () => {
+    const program = {
+      dbs: [
+        {
+          id: 'DB_Config',
+          name: 'DB_Config',
+          fields: [
+            { name: 'Flag', type: 'Bool', byteOffset: 0, bitOffset: 0, size: 1 },
+            { name: 'Val', type: 'Real', byteOffset: 4, size: 4 },
+          ],
+          size: 8,
+        } as IrDb,
+      ],
+    };
+    const defs = symbolicDbsFromProgram(program, new Map([['db_config', 1]]));
+    expect(defs).toEqual([
+      {
+        name: 'DB_Config',
+        number: 1,
+        leaves: [
+          { path: ['Flag'], byteOffset: 0, bitOffset: 0, type: 'Bool' },
+          { path: ['Val'], byteOffset: 4, type: 'Real' },
+        ],
+      },
+    ]);
+  });
+
+  it('DB khong co so trong map -> throw', () => {
+    const program = { dbs: [{ id: 'DB_X', name: 'DB_X', fields: [], size: 0 } as IrDb] };
+    expect(() => symbolicDbsFromProgram(program, new Map())).toThrow(/không có số/);
+  });
+});
+
+describe('leavesFrom* mang long (P5.7, C2)', () => {
+  it('leavesFromFieldInfos: Array[0..1] of Array[0..1] of Int', () => {
+    const inner: FieldInfo = {
+      name: 'Grid',
+      type: { kind: 'array', elem: { kind: 'elem', type: 'Int' }, lo: 0, hi: 1 },
+      byteOffset: 0,
+      size: 4,
+      elem: { name: 'Grid', type: { kind: 'elem', type: 'Int' }, byteOffset: 0, size: 2 },
+      count: 2,
+    };
+    const fields: FieldInfo[] = [
+      { name: 'Grid', type: { kind: 'array', elem: { kind: 'array', elem: { kind: 'elem', type: 'Int' }, lo: 0, hi: 1 }, lo: 0, hi: 1 }, byteOffset: 0, size: 8, elem: inner, count: 2 },
+    ];
+    expect(leavesFromFieldInfos(fields, []).map((l) => [l.path.join('.'), l.byteOffset, l.type])).toEqual([
+      ['Grid[0][0]', 0, 'Int'],
+      ['Grid[0][1]', 2, 'Int'],
+      ['Grid[1][0]', 4, 'Int'],
+      ['Grid[1][1]', 6, 'Int'],
+    ]);
+  });
+
+  it('leavesFromIrFields: Array[0..1] of Array[0..1] of Int', () => {
+    const fields: IrField[] = [
+      { name: 'Grid', type: { kind: 'array', elem: { kind: 'array', elem: 'Int', lo: 0, hi: 1 }, lo: 0, hi: 1 }, byteOffset: 0, size: 8 },
+    ];
+    expect(leavesFromIrFields(fields, [], 0).map((l) => [l.path.join('.'), l.byteOffset, l.type])).toEqual([
+      ['Grid[0][0]', 0, 'Int'],
+      ['Grid[0][1]', 2, 'Int'],
+      ['Grid[1][0]', 4, 'Int'],
+      ['Grid[1][1]', 6, 'Int'],
+    ]);
   });
 });

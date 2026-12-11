@@ -123,3 +123,18 @@ export { validateLad } from './lad/validate.js';
 export type { ValidatedLad, ValidatedNetwork, ValidatedElement, ValidatedBox, ResolvedOperand, BoxInput, BoxOutput, ValidateLadOptions } from './lad/validate.js';
 export { lowerLad, compileLad, compileLadBlock } from './lad/lower.js';
 export type { CompileLadOptions, CompileLadResult } from './lad/lower.js';
+// SimaticML import, mode symbols (M5 §9, P5.7).
+export { importSimaticML } from './simaticml/import.js';
+export type { SimaticFile, SimaticManifest, ImportMode, ImportSimaticMLOptions, ImportSimaticMLResult } from './simaticml/import.js';
+export { parseSimaticXml } from './simaticml/xml.js';
+export type { ParsedXml, XmlNode } from './simaticml/xml.js';
+export { parseSimaticBlock, parseDatatype, datatypeToFieldType, datatypeToIrType, memberToFieldType, udtFieldsMap, parseStartValue, engineeringVersionOf } from './simaticml/interface.js';
+export type { SimaticBlock, SimaticMember, SimaticSection, SimaticDatatype, SimaticBlockKind, MemoryLayoutKind } from './simaticml/interface.js';
+export { tagTableToTags, dbToTags, signalKindFor, absDbAddress, tagNameForLeaf, detectTableOverlaps, MAX_IMPORT_TAGS } from './simaticml/tags.js';
+export type { TagGenOptions, TagGenContext, DbModel, DbTagsResult, OnUnsupported } from './simaticml/tags.js';
+export { mergeImportedTags, mergeWithIoList, canonicalAddressKey } from './simaticml/merge.js';
+export type { TagConflict, MergeResult } from './simaticml/merge.js';
+export { reportToJson, reportToHtml, escapeHtml, REPORT_NOTES } from './simaticml/report.js';
+export type { CompatibilityReport, ReportBlock, ReportBlockStatus, ReportMetrics, ReportConflict } from './simaticml/report.js';
+export { simaticBlocksToIr } from './simaticml/convert.js';
+export type { ConvertedSimatic } from './simaticml/convert.js';

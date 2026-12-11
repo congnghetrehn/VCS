@@ -36,8 +36,8 @@ export {
 } from './arithmetic.js';
 export { createIntrinsicRegistry } from './intrinsics.js';
 export type { IntrinsicFn, IntrinsicRegistry } from './intrinsics.js';
-export { buildTagAddressMap, parsePlcRef, canonicalRef } from './tagmap.js';
-export type { TagAddr, TagAddressMap, ParsedRef } from './tagmap.js';
+export { buildTagAddressMap, parsePlcRef, canonicalRef, symbolicAddress, parseSymbolicAddress, leavesFromFieldInfos, leavesFromIrFields, symbolicDbsFromProgram } from './tagmap.js';
+export type { TagAddr, TagAddressMap, ParsedRef, SymbolicLeaf, SymbolicDbDef, BuildTagAddressMapOptions } from './tagmap.js';
 export { Interpreter, createFrame, initDbStore } from './interpreter.js';
 export type {
   Frame,
@@ -48,7 +48,7 @@ export type {
   SysCallHandler,
   PlcMemory,
 } from './interpreter.js';
-export { SoftPlc } from './softplc.js';
+export { SoftPlc, dbNumbersForProgram } from './softplc.js';
 export type { SoftPlcConfig, ScanInfo, SoftPlcSnapshot } from './softplc.js';
 export { softPlcExtension } from './extension.js';
 // P1.5 — system block (M1 §9).
