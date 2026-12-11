@@ -138,3 +138,9 @@ export { reportToJson, reportToHtml, escapeHtml, REPORT_NOTES } from './simaticm
 export type { CompatibilityReport, ReportBlock, ReportBlockStatus, ReportMetrics, ReportConflict } from './simaticml/report.js';
 export { simaticBlocksToIr } from './simaticml/convert.js';
 export type { ConvertedSimatic } from './simaticml/convert.js';
+export { reconstructSclText } from './simaticml/structured-text.js';
+export type { ReconstructSclResult } from './simaticml/structured-text.js';
+export { parseFlgNet, classifyWire, pinDirection, boxSpecFor, FIXED_PARTS } from './simaticml/flgnet.js';
+export type { FlgNode, FlgNodeKind, FlgAccess, FlgWire, FlgEnd, PinGraph, ParseFlgNetResult, FlgBoxKind, FlgBoxSpec, ClassifiedWire } from './simaticml/flgnet.js';
+export { lowerPinGraph, isKnownIntrinsic, SML_UNSUPPORTED_SENTINEL } from './simaticml/flgnet-lower.js';
+export type { FlgLowerContext, LoweredNetwork, LowerFlgNetResult } from './simaticml/flgnet-lower.js';

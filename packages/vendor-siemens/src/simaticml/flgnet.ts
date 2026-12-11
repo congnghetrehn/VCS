@@ -160,10 +160,18 @@ export function pinDirection(node: FlgNode, pin: string): 'in' | 'out' | 'target
     if (p === 'en') return 'in';
     if (p === 'eno') return 'out';
     const param = node.params?.find((x) => x.name.toLowerCase() === p);
-    if (param === undefined) return undefined;
-    if (param.section === 'Return') return 'out';
-    if (param.section === 'Output') return 'out';
-    return 'in';
+    if (param !== undefined) {
+      if (param.section === 'Return') return 'out';
+      if (param.section === 'Output') return 'out';
+      return 'in';
+    }
+    // Call tới hộp chuẩn (vd TON qua CallInfo BlockType SFB): pin theo def.
+    const def = getStdBlockDef(node.name);
+    if (def !== undefined) {
+      if (def.input.some((f) => f.name.toLowerCase() === p)) return 'in';
+      if (def.output.some((f) => f.name.toLowerCase() === p)) return 'out';
+    }
+    return undefined;
   }
   const upper = node.name.toUpperCase();
   if (upper === 'CONTACT') {
@@ -272,6 +280,9 @@ export interface ClassifiedWire {
   /** Các biến nhận giá trị (IdentCon khi wire có nguồn chắc chắn — vd Call
    * Running → Motor_Run ở OB1 mạng 1, wire 37). */
   varSinks: string[];
+  /** Wire chạm tới pin của một Part lạ (không phân loại được) — kiểm tra
+   * nguồn được hoãn cho lowerer (báo SML-U003), parser không đoán. */
+  hasUnknownPin: boolean;
 }
 
 /**
@@ -296,6 +307,7 @@ export function classifyWire(wire: FlgWire, nodes: ReadonlyMap<string, FlgNode>)
     inPins: [],
     targets: [],
     varSinks: [],
+    hasUnknownPin: false,
   };
   let definiteSource: FlgEnd | undefined;
   const identUids: string[] = [];
@@ -323,6 +335,7 @@ export function classifyWire(wire: FlgWire, nodes: ReadonlyMap<string, FlgNode>)
       const unknownBox =
         node.kind === 'part' && !FIXED_PARTS.has(node.name.toUpperCase()) && boxSpecFor(node.name) === undefined;
       if (!unknownBox) result.badPins.push({ uid: end.uid, pin: end.pin });
+      else result.hasUnknownPin = true;
       continue;
     }
     if (dir === 'out') {
@@ -385,7 +398,18 @@ export function parseFlgNet(net: XmlNode, source: string): ParseFlgNetResult {
           const pin = attrOf(neg, 'Name');
           if (pin !== undefined && pin !== '') negated.add(pin.toLowerCase());
         }
-        nodes.set(uid, { uid, kind: 'part', name, negated });
+        const partNode: FlgNode = { uid, kind: 'part', name, negated };
+        // Hộp chuẩn dạng Part (vd TON) mang Instance DB (cùng hình dạng Call).
+        const instanceNode = childByLocalName(child, 'Instance');
+        if (instanceNode !== undefined) {
+          const instance = parseInstance(instanceNode);
+          if (instance === undefined) {
+            error(`Part '${name}' (UId ${uid}) có Instance không đọc được trong file '${source}'`, child);
+            continue;
+          }
+          partNode.instance = instance;
+        }
+        nodes.set(uid, partNode);
       } else if (child.localName === 'Call') {
         const callInfo = childByLocalName(child, 'CallInfo');
         if (callInfo === undefined) {
@@ -501,6 +525,11 @@ export function parseFlgNet(net: XmlNode, source: string): ParseFlgNetResult {
     }
     for (const bad of c.badPins) {
       error(`Wire ${wire.uid} trỏ tới pin '${bad.pin}' không tồn tại ở node UId ${bad.uid} (file '${source}')`);
+    }
+    if (c.hasUnknownPin) {
+      // Wire chạm tới pin của Part lạ: không phân loại được nguồn — hoãn
+      // cho lowerer (báo SML-U003 theo --on-unsupported), không đoán ở đây.
+      continue;
     }
     if (c.definiteSources > 1) {
       error(`Wire ${wire.uid} có ${String(c.definiteSources)} nguồn (file '${source}') — một wire chỉ có 1 nguồn (Powerrail/Access/pin out)`);

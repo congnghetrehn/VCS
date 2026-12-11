@@ -289,3 +289,37 @@ describe('pinDirection và boxSpecFor', () => {
     expect(boxSpecFor('Add')?.kind).toBe('math');
   });
 });
+
+describe('parseFlgNet — Part Instance và Call hộp chuẩn (P5.8 lowerer)', () => {
+  it('Part TON mang Instance → node.instance đọc được (cùng hình dạng Call)', () => {
+    const { graph, diagnostics } = parse(
+      `<Parts><Part Name="TON" UId="21"><Instance Scope="GlobalVariable" UId="22"><Component Name="DB_TON1" /></Instance></Part></Parts><Wires>${wire('23', `${rail()}${nameCon('21', 'en')}`)}</Wires>`,
+    );
+    expect(diagnostics).toEqual([]);
+    expect(graph?.nodes.get('21')?.instance).toEqual({ scope: 'GlobalVariable', name: 'DB_TON1' });
+  });
+
+  it('Call SFB tới TON: pin in/pt/q/et theo std def (không cần Parameter)', () => {
+    const { graph, diagnostics } = parse(
+      `<Parts>${acc('21', 'Start_PB')}${acc('22', 'Q_Out')}<Call UId="23"><CallInfo Name="TON" BlockType="SFB"><Instance Scope="GlobalVariable" UId="24"><Component Name="DB_TON1" /></Instance></CallInfo></Call></Parts><Wires>${wire('25', `${rail()}${nameCon('23', 'en')}`)}${wire('26', `${ident('21')}${nameCon('23', 'in')}`)}${wire('27', `${nameCon('23', 'q')}${ident('22')}`)}</Wires>`,
+    );
+    expect(diagnostics).toEqual([]);
+    const call = graph?.nodes.get('23');
+    expect(call).toBeDefined();
+    if (call === undefined) return;
+    expect(pinDirection(call, 'in')).toBe('in');
+    expect(pinDirection(call, 'pt')).toBe('in');
+    expect(pinDirection(call, 'q')).toBe('out');
+    expect(pinDirection(call, 'et')).toBe('out');
+    expect(pinDirection(call, 'foo')).toBeUndefined();
+  });
+
+  it('wire chạm tới pin của Part lạ → hasUnknownPin, parse vẫn trả graph (lowerer báo U003)', () => {
+    const { graph, diagnostics } = parse(
+      `<Parts>${acc('21', 'A')}${part('22', 'FooBox')}${part('23', 'Coil')}</Parts><Wires>${wire('24', `${rail()}${nameCon('22', 'en')}${nameCon('23', 'in')}`)}${wire('25', `${ident('21')}${nameCon('22', 'in')}`)}${wire('26', `${nameCon('22', 'out')}${nameCon('23', 'in')}`)}${wire('27', `${nameCon('23', 'operand')}${ident('21')}`)}</Wires>`,
+    );
+    expect(graph).toBeDefined();
+    expect(diagnostics).toEqual([]);
+    expect(graph?.wires).toHaveLength(4);
+  });
+});
