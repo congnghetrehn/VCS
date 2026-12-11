@@ -708,10 +708,12 @@ với V19.
 | Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
 | Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
 | Project V21 | CHƯA TẠO — Phần B' chưa làm (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21` mới, không phải migrate từ `.ap19`) |
-| Exporter V21 | CHƯA CHẠY — số file `.xml`: __ / 10 |
-| Lần đầu chạy có hỏi quyền Openness lại không | có/không |
+| Exporter V21 | FAIL 0/10 — chạy đầu 2026-12-11 11:05 (user `NDT-VMWARE\ducti`, token không có nhóm `Siemens TIA Openness`: dry-run FAIL + Attach lỗi `EngineeringSecurityException`); build OK, DLL 2100.0.121.1, core binding OK (xem dưới) |
+| Lần đầu chạy có hỏi quyền Openness lại không | chưa tới bước đó (fail ở Attach) |
 | Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
 | Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
+
+- Chạy đầu 2026-12-11 11:05 đã chứng minh: build.bat OK (exe chạy, CLR 4.0.30319, x64); assembly `Siemens.Engineering.Base` + `Step7` Version 21.0.0.0, PublicKeyToken `29bfe5fdf4ba5d3b`; bind được `TiaPortal`, enum `TiaPortalMode` với `WithoutUserInterface = 0`, `GetProcesses()` → `IList`, `TiaPortalProcess.Attach()` (1 tiến trình TIA đang chạy). Lỗi duy nhất là quyền nhóm — sửa bằng cách kiểm tra `net localgroup "Siemens TIA Openness"` + `whoami /groups`, rồi đăng xuất/đăng nhập lại Windows và chạy lại (xem log chat T-003).
 
 - Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-003", ghi rõ
   "nhánh V21").
