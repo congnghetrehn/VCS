@@ -11,7 +11,9 @@
 // KHÔNG có trong `parseAddress` nên cross-test loại trừ nó.
 
 import type { TagDef, TagValue } from '@vcs/schemas';
-import type { PrimitiveType } from './ir.js';
+import type { IrDb, IrField, PrimitiveType } from './ir.js';
+import type { FieldInfo } from './layout.js';
+import { sizeOf } from './types.js';
 
 /** Một tag đã phân giải thành vị trí trong bộ nhớ PLC. */
 export interface TagAddr {
@@ -30,6 +32,257 @@ export type ParsedRef =
   | { k: 'absDb'; db: number; byte: number; bit?: number; width: 8 | 16 | 32 | 64; type: PrimitiveType }
   | { k: 'dbField'; db: string; path: string[] }
   | { k: 'tag'; name: string };
+
+// --- C2: symbolic DB (P5.7) ---
+
+/** Một lá của cây field DB — đường dẫn dotted + offset trong DB. */
+export interface SymbolicLeaf {
+  /** Đường dẫn từ gốc DB: `['Motor', 'Speed']` hoặc `['Samples[0]']`. */
+  path: string[];
+  byteOffset: number;
+  bitOffset?: number;
+  type: PrimitiveType;
+}
+
+/** Một DB đã biết layout (số TIA + các lá) — nguồn phân giải `sym:`. */
+export interface SymbolicDbDef {
+  name: string;
+  /** Số DB theo TIA (vd DB_Config = 1) — KHÔNG phải số theo thứ tự id. */
+  number: number;
+  leaves: SymbolicLeaf[];
+}
+
+/** Dựng địa chỉ symbolic: `sym:"DB_Motor_Inst"."Start"`. */
+export function symbolicAddress(db: string, path: readonly string[]): string {
+  return `sym:"${db}"${path.map((p) => `."${p}"`).join('')}`;
+}
+
+/**
+ * Parse `sym:"DB"."field"[."sub"]` → `[DB, field, sub]` (dấu `.` trong
+ * ngoặc kép thuộc về tên). Sai cú pháp / không phải `sym:` → `undefined`.
+ */
+export function parseSymbolicAddress(address: string): string[] | undefined {
+  const trimmed = address.trim();
+  const m = /^sym:/i.exec(trimmed);
+  if (m === null) return undefined;
+  const rest = trimmed.slice(m[0].length);
+  if (rest === '') return undefined;
+  const segments: string[] = [];
+  let i = 0;
+  while (i < rest.length) {
+    if (rest[i] !== '"') return undefined;
+    const close = rest.indexOf('"', i + 1);
+    if (close < 0) return undefined;
+    const seg = rest.slice(i + 1, close);
+    if (seg === '') return undefined;
+    segments.push(seg);
+    i = close + 1;
+    if (i === rest.length) break;
+    if (rest[i] !== '.') return undefined;
+    i += 1;
+    if (i === rest.length) return undefined;
+  }
+  return segments.length > 0 ? segments : undefined;
+}
+
+function symbolicRegistry(dbs: readonly SymbolicDbDef[]): Map<string, { db: number; leaf: SymbolicLeaf }> {
+  const reg = new Map<string, { db: number; leaf: SymbolicLeaf }>();
+  for (const db of dbs) {
+    for (const leaf of db.leaves) {
+      reg.set(`${db.name}.${leaf.path.join('.')}`.toLowerCase(), { db: db.number, leaf });
+    }
+  }
+  return reg;
+}
+
+/**
+ * Các lá của cây `FieldInfo` (layoutDb/layoutFbDb/layoutStruct): offset
+ * của field lồng là TUYỆT ĐỐI trong DB gốc; chỉ phần tử array-of-struct
+ * mới có offset tương đối (tính từ đầu phần tử) nên cần `baseByte`.
+ * Array hiển thị theo `lo + i`; Bool gói bit (phần tử i ở bit i của mảng).
+ */
+export function leavesFromFieldInfos(
+  fields: readonly FieldInfo[],
+  path: readonly string[],
+  baseByte = 0,
+): SymbolicLeaf[] {
+  const out: SymbolicLeaf[] = [];
+  for (const f of fields) {
+    const p = [...path, f.name];
+    if (f.type.kind === 'struct') {
+      out.push(...leavesFromFieldInfos(f.fields ?? [], p, baseByte));
+      continue;
+    }
+    if (f.type.kind === 'array') {
+      const elem = f.elem;
+      if (elem === undefined) {
+        throw new Error(`leavesFromFieldInfos: array '${f.name}' thiếu elem info`);
+      }
+      const count = f.count ?? f.type.hi - f.type.lo + 1;
+      if (elem.type.kind === 'struct') {
+        const elemSize = elem.size;
+        for (let j = 0; j < count; j += 1) {
+          const elemPath = [...path, `${f.name}[${String(f.type.lo + j)}]`];
+          out.push(...leavesFromFieldInfos(elem.fields ?? [], elemPath, baseByte + f.byteOffset + j * elemSize));
+        }
+        continue;
+      }
+      if (elem.type.kind === 'elem' && elem.type.type === 'Bool') {
+        for (let j = 0; j < count; j += 1) {
+          out.push({
+            path: [...path, `${f.name}[${String(f.type.lo + j)}]`],
+            byteOffset: baseByte + f.byteOffset + (j >> 3),
+            bitOffset: j & 7,
+            type: 'Bool',
+          });
+        }
+        continue;
+      }
+      if (elem.type.kind === 'array') {
+        // Mảng lồng: mỗi phần tử là một mảng con — đệ quy theo phần tử.
+        const elemSize = elem.size;
+        for (let j = 0; j < count; j += 1) {
+          out.push(
+            ...leavesFromFieldInfos(
+              [{ ...elem, name: `${f.name}[${String(f.type.lo + j)}]`, byteOffset: baseByte + f.byteOffset + j * elemSize }],
+              path,
+              0,
+            ),
+          );
+        }
+        continue;
+      }
+      if (elem.type.type === 'String') {
+        // layoutDb đã chặn String ở layout time; tới đây là bất biến bị phá.
+        throw new Error(`leavesFromFieldInfos: array '${f.name}' chứa String chưa hỗ trợ`);
+      }
+      const elemSize = elem.size;
+      for (let j = 0; j < count; j += 1) {
+        out.push({
+          path: [...path, `${f.name}[${String(f.type.lo + j)}]`],
+          byteOffset: baseByte + f.byteOffset + j * elemSize,
+          type: elem.type.type,
+        });
+      }
+      continue;
+    }
+    if (f.type.type === 'String') {
+      // layoutDb đã chặn String ở layout time; tới đây là bất biến bị phá.
+      throw new Error(`leavesFromFieldInfos: field '${f.name}' kiểu String chưa hỗ trợ`);
+    }
+    out.push({
+      path: p,
+      byteOffset: baseByte + f.byteOffset,
+      ...(f.bitOffset !== undefined ? { bitOffset: f.bitOffset } : {}),
+      type: f.type.type,
+    });
+  }
+  return out;
+}
+
+/**
+ * Các lá của cây `IrField`: offset của field lồng là TƯƠNG ĐỐI với đầu
+ * struct/phần tử cha nên cộng dồn `baseByte`. Array struct: kích thước
+ * phần tử = `f.size / count`; array nguyên thủy: `sizeOf(elem)`.
+ */
+export function leavesFromIrFields(
+  fields: readonly IrField[],
+  path: readonly string[],
+  baseByte = 0,
+): SymbolicLeaf[] {
+  const out: SymbolicLeaf[] = [];
+  for (const f of fields) {
+    const p = [...path, f.name];
+    const absByte = baseByte + f.byteOffset;
+    const t = f.type;
+    if (typeof t === 'object' && t.kind === 'struct') {
+      out.push(...leavesFromIrFields(t.fields, p, absByte));
+      continue;
+    }
+    if (typeof t === 'object') {
+      const count = t.hi - t.lo + 1;
+      const elem = t.elem;
+      if (typeof elem === 'object' && elem.kind === 'struct') {
+        const elemSize = f.size / count;
+        for (let j = 0; j < count; j += 1) {
+          out.push(
+            ...leavesFromIrFields(
+              elem.fields,
+              [...path, `${f.name}[${String(t.lo + j)}]`],
+              absByte + j * elemSize,
+            ),
+          );
+        }
+        continue;
+      }
+      if (elem === 'Bool') {
+        for (let j = 0; j < count; j += 1) {
+          out.push({
+            path: [...path, `${f.name}[${String(t.lo + j)}]`],
+            byteOffset: absByte + (j >> 3),
+            bitOffset: j & 7,
+            type: 'Bool',
+          });
+        }
+        continue;
+      }
+      if (typeof elem === 'object') {
+        // Mảng lồng: mỗi phần tử là một mảng con — đệ quy theo phần tử.
+        const elemSize = f.size / count;
+        for (let j = 0; j < count; j += 1) {
+          out.push(
+            ...leavesFromIrFields(
+              [{ name: `${f.name}[${String(t.lo + j)}]`, type: elem, byteOffset: absByte + j * elemSize, size: elemSize }],
+              path,
+              0,
+            ),
+          );
+        }
+        continue;
+      }
+      const elemSize = sizeOf(elem);
+      if (elemSize === undefined) {
+        throw new Error(`leavesFromIrFields: array '${f.name}' có elem không rõ kích thước`);
+      }
+      for (let j = 0; j < count; j += 1) {
+        out.push({
+          path: [...path, `${f.name}[${String(t.lo + j)}]`],
+          byteOffset: absByte + j * elemSize,
+          type: elem,
+        });
+      }
+      continue;
+    }
+    out.push({
+      path: p,
+      byteOffset: absByte,
+      ...(f.bitOffset !== undefined ? { bitOffset: f.bitOffset } : {}),
+      type: t,
+    });
+  }
+  return out;
+}
+
+/**
+ * Dựng registry symbolic từ program IR: mỗi DB lấy số TIA từ `dbNumbers`
+ * (key = tên DB lowercase). DB thiếu số → throw (không đoán số).
+ */
+export function symbolicDbsFromProgram(
+  program: { dbs: readonly IrDb[] },
+  dbNumbers: ReadonlyMap<string, number>,
+): SymbolicDbDef[] {
+  const defs: SymbolicDbDef[] = [];
+  for (const db of program.dbs) {
+    const number = dbNumbers.get(db.name.toLowerCase());
+    if (number === undefined) {
+      throw new Error(`symbolicDbsFromProgram: DB '${db.name}' không có số trong map (cần số TIA)`);
+    }
+    defs.push({ name: db.name, number, leaves: leavesFromIrFields(db.fields, []) });
+  }
+  return defs;
+}
+
+// --- /C2 ---
 
 const LETTER_WIDTH: Record<string, 8 | 16 | 32 | 64> = { B: 8, W: 16, D: 32, L: 64 };
 
@@ -112,12 +365,34 @@ function parseDbRef(ref: string): DbParts {
   return { db, byte, width: LETTER_WIDTH[letter] as 8 | 16 | 32 | 64 };
 }
 
-/** Parse một địa chỉ TagDef (`%I0.0`, `%MW10`, `DB1.DBW4`, ...) thành
- * TagAddr; `sym:` → throw chưa hỗ trợ (P5.7, OQ-137). */
-function parseTagAddress(address: string, type: PrimitiveType): TagAddr {
+/** Parse một địa chỉ TagDef (`%I0.0`, `%MW10`, `DB1.DBW4`, `sym:"DB"."f"`)
+ * thành TagAddr; `sym:` phân giải qua registry (thiếu registry/entry hoặc
+ * sai cú pháp → throw, không đoán offset). */
+function parseTagAddress(
+  address: string,
+  type: PrimitiveType,
+  registry?: ReadonlyMap<string, { db: number; leaf: SymbolicLeaf }>,
+): TagAddr {
   const trimmed = address.trim();
   if (/^sym:/i.test(trimmed)) {
-    throw new Error(`TagAddressMap: địa chỉ sym: '${address}' chưa hỗ trợ (P5.7)`);
+    const segments = parseSymbolicAddress(trimmed);
+    if (segments === undefined || segments.length < 2) {
+      throw new Error(`TagAddressMap: địa chỉ sym: '${address}' sai cú pháp (dạng sym:"DB"."field"[."sub"])`);
+    }
+    if (registry === undefined) {
+      throw new Error(`TagAddressMap: địa chỉ sym: '${address}' không có trong registry (chưa nạp DB symbols)`);
+    }
+    const hit = registry.get(segments.join('.').toLowerCase());
+    if (hit === undefined) {
+      throw new Error(`TagAddressMap: địa chỉ sym: '${address}' không có trong registry (DB/field chưa import)`);
+    }
+    return {
+      area: 'DB',
+      byte: hit.leaf.byteOffset,
+      ...(hit.leaf.bitOffset !== undefined ? { bit: hit.leaf.bitOffset } : {}),
+      db: hit.db,
+      type,
+    };
   }
   const upper = trimmed.toUpperCase();
   if (upper.startsWith('DB') || upper.startsWith('%DB')) {
@@ -139,26 +414,36 @@ function parseTagAddress(address: string, type: PrimitiveType): TagAddr {
   };
 }
 
+export interface BuildTagAddressMapOptions {
+  /** Registry DB symbols (từ `symbolicDbsFromProgram`) — bắt buộc nếu có tag `sym:`. */
+  symbolicDbs?: readonly SymbolicDbDef[];
+}
+
 /**
  * Dựng map từ TagDef: dùng `address` + `type` đã khai báo (không diễn giải
  * lại kiểu theo OQ-110 — tag khai báo kiểu tường minh). Tên tag trùng
- * (đúng case) → throw ồn ào.
+ * (đúng case) → throw ồn ào. Tag `sym:` phân giải qua `opts.symbolicDbs`.
  */
-export function buildTagAddressMap(tags: readonly TagDef[]): TagAddressMap {
+export function buildTagAddressMap(
+  tags: readonly TagDef[],
+  opts?: BuildTagAddressMapOptions,
+): TagAddressMap {
   const map = new Map<string, TagAddr>();
+  const registry = opts?.symbolicDbs !== undefined ? symbolicRegistry(opts.symbolicDbs) : undefined;
   for (const tag of tags) {
     if (map.has(tag.name)) {
       throw new Error(`TagAddressMap: trùng tên tag '${tag.name}'`);
     }
-    map.set(tag.name, parseTagAddress(tag.address, tag.type as PrimitiveType));
+    map.set(tag.name, parseTagAddress(tag.address, tag.type as PrimitiveType, registry));
   }
   return map;
 }
 
 /**
  * Parse một ref: `%I0.0`, `%MW10`, `%MD0`, `%Q0.0`, `%M0.0`, `DB1.DBW4`,
- * `DB1.DBX0.0`, `"DB_Name".field[.sub]`, tên tag symbolic (tra map).
- * `#name`/`sym:` → throw; sai cú pháp/không tìm thấy → `RangeError` nêu ref.
+ * `DB1.DBX0.0`, `"DB_Name".field[.sub]`, `sym:"DB".field` (→ tên tag
+ * dotted), tên tag symbolic (tra map). `#name` → throw; `sym:` sai cú
+ * pháp/không tìm thấy tag → `RangeError` nêu ref.
  */
 export function parsePlcRef(ref: string, tagMap: TagAddressMap): ParsedRef {
   const trimmed = ref.trim();
@@ -167,7 +452,21 @@ export function parsePlcRef(ref: string, tagMap: TagAddressMap): ParsedRef {
     throw new RangeError(`parsePlcRef: ref '${ref}' dùng #name — dùng tên tag hoặc địa chỉ tuyệt đối`);
   }
   if (/^sym:/i.test(trimmed)) {
-    throw new RangeError(`parsePlcRef: ref '${ref}' dạng sym: chưa hỗ trợ (P5.7)`);
+    const segments = parseSymbolicAddress(trimmed);
+    if (segments === undefined || segments.length < 2) {
+      failRange(ref, 'dạng sym: phải là sym:"DB"."field"[."sub"]');
+    }
+    const dotted = segments.join('.');
+    if (tagMap.has(dotted)) {
+      return { k: 'tag', name: dotted };
+    }
+    const lower = dotted.toLowerCase();
+    for (const key of tagMap.keys()) {
+      if (key.toLowerCase() === lower) {
+        return { k: 'tag', name: key };
+      }
+    }
+    failRange(ref, `không tìm thấy tag sym: '${dotted}'`);
   }
   if (trimmed.startsWith('"')) {
     const close = trimmed.indexOf('"', 1);

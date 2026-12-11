@@ -34,7 +34,7 @@ import {
 import { DbStore, MemoryArea, type MemoryScalarType } from './memory.js';
 import { createStdSysCalls } from './std/handlers.js';
 import type { SysCallHandler } from './interpreter.js';
-import { buildTagAddressMap, canonicalRef, parsePlcRef, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
+import { buildTagAddressMap, canonicalRef, parsePlcRef, symbolicDbsFromProgram, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
 import { sizeOf } from './types.js';
 
 export interface SoftPlcConfig {
@@ -265,6 +265,40 @@ const FAULT_CODES: ReadonlySet<string> = new Set<string>([
   'SYS_UNSUPPORTED',
 ]);
 
+/**
+ * Số DB (TIA) theo tên lowercase: số tường minh (`IrDb.number`) được giữ;
+ * DB không có số lấy số dương nhỏ nhất chưa dùng, theo thứ tự id (OQ-136
+ * khi không có số tường minh nào). Trùng số / số < 1 / không nguyên → RangeError.
+ */
+export function dbNumbersForProgram(program: IrProgram): Map<string, number> {
+  const sortedDbs = [...program.dbs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const used = new Set<number>();
+  for (const db of sortedDbs) {
+    if (db.number !== undefined) {
+      if (!Number.isInteger(db.number) || db.number < 1) {
+        throw new RangeError(`softplc: DB '${db.name}' có số ${String(db.number)} không hợp lệ (phải là số nguyên >= 1)`);
+      }
+      if (used.has(db.number)) {
+        throw new RangeError(`softplc: trùng số DB ${String(db.number)} (DB '${db.name}')`);
+      }
+      used.add(db.number);
+    }
+  }
+  let next = 1;
+  const numbers = new Map<string, number>();
+  for (const db of sortedDbs) {
+    if (db.number !== undefined) {
+      numbers.set(db.name.toLowerCase(), db.number);
+      continue;
+    }
+    while (used.has(next)) next += 1;
+    numbers.set(db.name.toLowerCase(), next);
+    used.add(next);
+    next += 1;
+  }
+  return numbers;
+}
+
 export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   readonly id: string;
   readonly kind = 'builtin' as const;
@@ -349,7 +383,9 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       throw new Error(`softplc: init gọi 2 lần (controller '${cfg.id}')`);
     }
     this.#initialized = true;
-    const tagMap = buildTagAddressMap(cfg.tags);
+    // Registry sym: từ program IR (số DB TIA) — tag sym: phân giải qua đó (P5.7, C2).
+    const registry = symbolicDbsFromProgram(this.#program, dbNumbersForProgram(this.#program));
+    const tagMap = buildTagAddressMap(cfg.tags, { symbolicDbs: registry });
     this.#scanPeriodMs = cfg.scanPeriodMs;
     // Build lại bộ nhớ + interpreter theo map mới (tag có thể trỏ tới địa
     // chỉ mà chương trình IR không dùng tới — vẫn phải đủ chỗ).
@@ -709,13 +745,11 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   /** Dựng bộ nhớ + interpreter + binding OB từ program + tagMap; reset trạng thái lập lịch. */
   #setupProgram(program: IrProgram, tagMap: TagAddressMap): void {
     const sortedDbs = [...program.dbs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const dbNumbers = new Map<string, number>();
-    const dbNumberSet = new Set<number>();
+    const dbNumbers = dbNumbersForProgram(program);
+    const dbNumberSet = new Set<number>(dbNumbers.values());
     const dbs = new Map<string, DbStore>();
-    sortedDbs.forEach((db, idx) => {
-      const number = idx + 1;
-      dbNumbers.set(db.name.toLowerCase(), number);
-      dbNumberSet.add(number);
+    sortedDbs.forEach((db) => {
+      const number = dbNumbers.get(db.name.toLowerCase()) as number;
       const store = new DbStore(number, db.size);
       initDbStore(store, db.fields, 0);
       dbs.set(db.name.toLowerCase(), store);

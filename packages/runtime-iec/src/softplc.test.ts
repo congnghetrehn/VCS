@@ -33,7 +33,7 @@ import {
   structType,
   v,
 } from './ir-testkit.js';
-import type { SoftPlc } from './softplc.js';
+import { dbNumbersForProgram, type SoftPlc } from './softplc.js';
 
 function counterProgram(): { ob: IrBlock } {
   const ob = obBlock('Main', 1, [
@@ -419,5 +419,72 @@ describe('load/init/force — đường biên', () => {
     const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
     await plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: ioDefs() }, io);
     expect(() => { plc.force('"DB_X".run', 5); }).toThrow(/TAG-E001/);
+  });
+});
+
+describe('dbNumbersForProgram + init sym: (P5.7, C2)', () => {
+  it('so tuong minh giu nguyen; thieu so lay so duong nho nhat chua dung theo id', () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const dbB = dbFromDecls('DB_B', [{ name: 'Val', type: 'Int' }]);
+    dbB.number = 1;
+    const dbC = dbFromDecls('DB_C', [{ name: 'X', type: 'Int' }]);
+    const numbers = dbNumbersForProgram(prog([], [dbA, dbB, dbC]));
+    expect(numbers.get('db_a')).toBe(3);
+    expect(numbers.get('db_b')).toBe(1);
+    expect(numbers.get('db_c')).toBe(2);
+  });
+
+  it('khong so nao -> 1..n theo id (OQ-136, hoi quy)', () => {
+    const dbX = dbFromDecls('DB_X', [{ name: 'A', type: 'Bool' }]);
+    const dbY = dbFromDecls('DB_Y', [{ name: 'B', type: 'Bool' }]);
+    const numbers = dbNumbersForProgram(prog([], [dbY, dbX]));
+    expect(numbers.get('db_x')).toBe(1);
+    expect(numbers.get('db_y')).toBe(2);
+  });
+
+  it('trung so / so 0 / so am / khong nguyen -> RangeError', () => {
+    const dup1 = dbFromDecls('DB_1', [{ name: 'A', type: 'Bool' }]);
+    dup1.number = 2;
+    const dup2 = dbFromDecls('DB_2', [{ name: 'B', type: 'Bool' }]);
+    dup2.number = 2;
+    expect(() => dbNumbersForProgram(prog([], [dup1, dup2]))).toThrow(RangeError);
+    const zero = dbFromDecls('DB_Z', [{ name: 'A', type: 'Bool' }]);
+    zero.number = 0;
+    expect(() => dbNumbersForProgram(prog([], [zero]))).toThrow(RangeError);
+    const neg = dbFromDecls('DB_N', [{ name: 'A', type: 'Bool' }]);
+    neg.number = -1;
+    expect(() => dbNumbersForProgram(prog([], [neg]))).toThrow(RangeError);
+    const frac = dbFromDecls('DB_F', [{ name: 'A', type: 'Bool' }]);
+    frac.number = 1.5;
+    expect(() => dbNumbersForProgram(prog([], [frac]))).toThrow(RangeError);
+  });
+
+  it('init() voi tag sym: -> DB3 dung (quy tac cu 1..n se throw DB 3 khong ton tai)', async () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const dbB = dbFromDecls('DB_B', [{ name: 'Val', type: 'Int' }]);
+    dbB.number = 1;
+    const ob = obBlock('Main', 1, []);
+    const plc = makePlc(prog([ob], [dbA, dbB], [{ ob: 1, block: 'Main' }]));
+    const clock = new ManualClock();
+    const tags = new TagDB(ioDefs(), clock);
+    const io = new TagDbIoBus(tags);
+    const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
+    const symTag: TagDef = { name: 'DB_A.Flag', type: 'Bool', area: 'DB', address: 'sym:"DB_A"."Flag"', controller: 'PLC1' };
+    await plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: [...ioDefs(), symTag] }, io);
+  });
+
+  it('init() voi tag sym: tro DB khong ton tai -> throw (khong co trong registry)', () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const ob = obBlock('Main', 1, []);
+    const plc = makePlc(prog([ob], [dbA], [{ ob: 1, block: 'Main' }]));
+    const clock = new ManualClock();
+    const tags = new TagDB(ioDefs(), clock);
+    const io = new TagDbIoBus(tags);
+    const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
+    const symTag: TagDef = { name: 'DB_NoSuch.Flag', type: 'Bool', area: 'DB', address: 'sym:"DB_NoSuch"."Flag"', controller: 'PLC1' };
+    expect(() => plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: [...ioDefs(), symTag] }, io)).toThrow(/không có trong registry/);
   });
 });
