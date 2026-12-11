@@ -115,10 +115,20 @@ describe('vcs tia import — tham số', () => {
     expect(err).toContain('thiếu --from');
   });
 
-  it('--mode logic → exit 2 (chưa có, P5.8)', async () => {
-    const { code, err } = await runCaptured({ from: '.', mode: 'logic' });
-    expect(code).toBe(2);
-    expect(err).toContain('P5.8');
+  it("--mode logic → exit 0, report co metrics logic (P5.8)", async () => {
+    const p = await makeProject();
+    try {
+      const { code, out } = await runCaptured({ from: p.exportDir, mode: 'logic' });
+      expect(code).toBe(0);
+      expect(out).toContain('Logic: 3 block');
+      const report = await readReportJson(p.root);
+      const metrics = report['metrics'] as Record<string, number>;
+      expect(metrics['logicBlocks']).toBe(3);
+      expect(metrics['logicConverted']).toBe(3);
+      expect(metrics['logicRate']).toBe(1);
+    } finally {
+      await p.cleanup();
+    }
   });
 
   it('--mode sai → exit 3', async () => {
@@ -196,6 +206,22 @@ describe('vcs tia import — dry-run + commit', () => {
       // XML copy verbatim (byte-identical với fixture).
       const copied = await readFile(join(p.root, 'plc', 'import', 'ob-main.xml'), 'utf8');
       expect(copied).toBe(await readFile(join(FIXTURE_DIR, 'ob-main.xml'), 'utf8'));
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+  it('--commit --mode all: exit 0, plc/generated co SCL cho 3 block logic', async () => {
+    const p = await makeProject();
+    try {
+      const { code, out } = await runCaptured({ from: p.exportDir, mode: 'all', commit: true });
+      expect(code).toBe(0);
+      expect(out).toContain('Logic: 3 block');
+      const genDir = join(p.root, 'plc', 'generated');
+      const names = (await readdir(genDir)).sort();
+      expect(names).toEqual(['FB_Pump.scl', 'FC_Add.scl', 'Main.scl']);
+      const main = await readFile(join(genDir, 'Main.scl'), 'utf8');
+      expect(main).toContain('Generated SCL (simple render)');
     } finally {
       await p.cleanup();
     }

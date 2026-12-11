@@ -1,5 +1,5 @@
-// Lệnh `vcs tia import` — @vcs/cli (M5 §9, P5.7).
-// Import SimaticML (mode symbols) từ thư mục export TIA (XML + manifest.json).
+// Lệnh `vcs tia import` — @vcs/cli (M5 §9, P5.7/P5.8).
+// Import SimaticML (mode symbols/logic/all) từ thư mục export TIA (XML + manifest.json).
 // Mặc định dry-run + ghi Compatibility Report; --commit ghi tags.yaml +
 // plc/import/** + organization.yaml (cần vcs.project.yaml).
 // Exit: 0 ok, 1 commit bị từ chối (có error), 2 lỗi, 3 sai tham số (mirror import-io).
@@ -133,10 +133,6 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
     console.error(`vcs tia import: --mode phải là symbols|logic|all (nhận '${mode}')`);
     return 3;
   }
-  if (mode !== 'symbols') {
-    console.error(`vcs tia import: mode '${mode}' chưa có (P5.8) — P5.7 chỉ hỗ trợ mode symbols`);
-    return 2;
-  }
   const onUnsupported = o.onUnsupported ?? 'skip';
   if (onUnsupported !== 'skip' && onUnsupported !== 'stub' && onUnsupported !== 'fail') {
     console.error(`vcs tia import: --on-unsupported phải là skip|stub|fail (nhận '${onUnsupported}')`);
@@ -233,7 +229,7 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
   try {
     result = importSimaticML(files, {
       controller,
-      mode: 'symbols',
+      mode,
       onUnsupported,
       ...(projectRoot !== null ? { existingTags: oldTags } : {}),
       ...(ioListTags !== undefined ? { ioListTags } : {}),
@@ -283,6 +279,11 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
         ? '[]\n'
         : result.organization.map((ob) => `- ob: ${String(ob.ob)}\n  block: ${ob.block}\n`).join('');
     toWrite.push({ rel: 'plc/organization.yaml', content: orgLines });
+    // P5.8 (C3): generated SCL cho block logic (SCL dựng lại + render đơn
+    // giản cho LAD/FBD) — file sinh, không sửa tay.
+    for (const g of result.logic?.generatedScl ?? []) {
+      toWrite.push({ rel: `plc/generated/${g.block}.scl`, content: `${g.scl}\n` });
+    }
   }
   await mkdir(join(outRoot, 'reports'), { recursive: true });
   await writeFile(join(outRoot, reportJsonRel), reportToJson(result.report), 'utf8');
@@ -301,7 +302,7 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
         {
           from: o.from,
           controller,
-          mode: 'symbols',
+          mode,
           onUnsupported,
           metrics: m,
           diagnostics: result.diagnostics,
@@ -315,6 +316,9 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
     );
   } else {
     console.log(`Import: ${String(m.files)} file · ${String(m.blocks)} block · ${String(m.tags)} tag · ${String(m.skipped)} bỏ qua · ${String(m.partial)} một phần · ${String(m.warnings)} cảnh báo · ${String(m.errors)} lỗi`);
+    if (m.logicBlocks !== undefined) {
+      console.log(`Logic: ${String(m.logicBlocks)} block · ${String(m.logicConverted ?? 0)} converted · ${String(m.logicNetworks ?? 0)} networks · ${String(m.logicSclLines ?? 0)} dòng SCL · tỉ lệ ${m.logicRate !== undefined ? String(m.logicRate) : '—'}`);
+    }
     for (const d of result.diagnostics) console.log(`  ${formatDiagnostic(d)}`);
     if (result.organization.length > 0) {
       console.log(`Organization: ${result.organization.map((ob) => `OB${String(ob.ob)}=${ob.block}`).join(', ')}`);

@@ -217,7 +217,10 @@ END_ORGANIZATION_BLOCK`;
       [{ path: 'plc/OB1.scl', text: obUse }],
       { tags, simaticFiles: SML_FILES },
     );
-    expect(diagnostics).toEqual([]);
+    // P5.8: OB import 'Main' trùng OB viết tay → SML-E020, viết tay thắng
+    // (E020 pre-scan mở rộng sang FB/FC/OB logic); phần còn lại giữ nguyên.
+    expect(diagnostics.map((d) => d.code)).toEqual(['SML-E020']);
+    expect(diagnostics[0]?.message).toContain("Block 'Main' import trùng block viết tay");
     expect(imported).toEqual({ blocks: 8, dbs: 3, udts: 1, tags: 15 });
     expect(program.dbs.map((d) => [d.name, d.number, d.size])).toEqual([
       ['DB_Flags', 2, 1],
@@ -276,6 +279,35 @@ END_FUNCTION_BLOCK`;
       { tags: [], simaticFiles: [readSml('fb-pump.xml')] },
     );
     expect(diagnostics.map((d) => d.code)).toContain('SML-E020');
+  });
+
+  it('logic import (P5.8, C3): IrBlock FB/FC/OB vao program.blocks + organization', () => {
+    const { program, diagnostics } = compileProject(
+      [],
+      { tags: [], simaticFiles: [readSml('fb-pump.xml'), readSml('fc-add.xml'), readSml('ob-main.xml')] },
+    );
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(program.blocks.map((b) => b.name).sort()).toEqual(['FB_Pump', 'FC_Add', 'Main']);
+    expect(program.blocks.find((b) => b.name === 'Main')?.kind).toBe('OB');
+    expect(program.organization).toEqual([{ ob: 1, block: 'Main' }]);
+  });
+
+  it('E020: FC viet tay thang (P5.8 — pre-scan mo rong sang FC/OB)', () => {
+    const handFc = `FUNCTION "FC_Add" : Int
+VAR_INPUT
+  A : Int;
+  B : Int;
+END_VAR
+BEGIN
+  #FC_Add := #A + #B;
+END_FUNCTION`;
+    const { program, diagnostics } = compileProject(
+      [{ path: 'plc/FC_Add.scl', text: handFc }],
+      { tags: [], simaticFiles: [readSml('fc-add.xml')] },
+    );
+    expect(diagnostics.map((d) => d.code)).toContain('SML-E020');
+    // Ban viet tay thang: body co 1 assign (ban import rong).
+    expect(program.blocks.find((b) => b.name === 'FC_Add')?.body).toHaveLength(1);
   });
 
   it('InstanceDB thieu FB -> SML-W001 + bo DB', () => {

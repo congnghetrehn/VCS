@@ -895,11 +895,14 @@ export const VER_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
-/** Danh mục mã SimaticML importer (M5 §9, P5.7 — mode `symbols`).
+/** Danh mục mã SimaticML importer (M5 §9, P5.7 mode `symbols` + P5.8 mode `logic`).
  * SML-U001/U002/U010 là mã "chưa hỗ trợ" (M5 §9.1/§9.6): symbols vẫn
  * import được (interface không phụ thuộc ngôn ngữ logic — OQ-440),
  * chỉ logic/block-type/datatype đó bị bỏ hoặc làm stub theo
- * `--on-unsupported`. */
+ * `--on-unsupported`. Ở mode `logic`, U001/U002/U010 bỏ CẢ BLOCK
+ * (không có interface để import riêng — OQ-440 bổ sung P5.8).
+ * SML-E010 là lỗi cấu trúc mạng FlgNet (P5.8); SML-U003 là lệnh
+ * (Part/Call) chưa hỗ trợ trong logic (P5.8). */
 export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SML-W001': {
     severity: 'warning',
@@ -911,6 +914,11 @@ export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Xung đột tag khi import/merge',
     hint: 'Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại.',
   },
+  'SML-E010': {
+    severity: 'error',
+    title: 'Mạng FlgNet không hợp lệ',
+    hint: 'Mạng LAD/FBD có cấu trúc không hạ được thành IR: chu trình trong đồ thị pin, pin bắt buộc chưa nối, wire có nhiều nguồn, hoặc instance DB của hộp/call thiếu. Sửa mạng trong TIA (xóa chu trình, nối đủ pin, khai instance DB) rồi export lại.',
+  },
   'SML-E020': {
     severity: 'error',
     title: 'Trùng tên block trong đợt import',
@@ -919,17 +927,22 @@ export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'SML-U001': {
     severity: 'warning',
     title: 'Ngôn ngữ lập trình chưa hỗ trợ',
-    hint: 'Chỉ SCL/LAD/FBD (và DB) được hỗ trợ ở symbols mode; symbols (interface) vẫn import được, logic của block để P5.8. Đổi ngôn ngữ block trong TIA hoặc chờ P5.8.',
+    hint: 'Chỉ SCL/ST, LAD, FBD (và DB) được hỗ trợ; ST được coi như SCL. Ở symbols mode, symbols (interface) vẫn import được, logic của block để P5.8. Ở logic mode, block bị bỏ theo --on-unsupported. Đổi ngôn ngữ block trong TIA hoặc chờ phiên bản sau.',
   },
   'SML-U002': {
     severity: 'warning',
     title: 'Loại block chưa hỗ trợ',
-    hint: 'Loại block này chưa có trong danh mục symbols mode (M5 §9.4). Block bị bỏ qua; ghi open-question nếu cần hỗ trợ loại block này.',
+    hint: 'Loại block này chưa có trong danh mục (M5 §9.4). Ở symbols mode block bị bỏ qua; ở logic mode block bị bỏ theo --on-unsupported. Ghi open-question nếu cần hỗ trợ loại block này.',
+  },
+  'SML-U003': {
+    severity: 'warning',
+    title: 'Lệnh chưa hỗ trợ trong logic',
+    hint: 'Part (hộp/lệnh LAD/FBD) hoặc Call trong mạng FlgNet, hoặc lời gọi trong SCL, chưa có trong bảng lệnh P5.8 (M1 §3 + §5.1 BoxFn + std lib — xem docs/open-questions.md/OQ-445). Với --on-unsupported skip: bỏ block; stub: thay bằng callSys __SML_UNSUPPORTED__ (phát RuntimeFault SYS_UNSUPPORTED mỗi scan, output bool = false, Coil không ghi); fail: dừng import.',
   },
   'SML-U010': {
     severity: 'warning',
     title: 'Kiểu dữ liệu chưa hỗ trợ',
-    hint: 'Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import.',
+    hint: 'Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. Ở logic mode, block chứa kiểu này bị bỏ cả block.',
   },
 });
 

@@ -23,6 +23,7 @@ function randomDb(types: readonly (typeof TYPES)[number][]): SimaticBlock {
     memoryLayout: 'Standard',
     sections: [{ name: 'Static', members }],
     source: 'prop.xml',
+    networks: [],
   };
 }
 

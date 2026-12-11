@@ -58,8 +58,8 @@ describe('parseDatatype', () => {
     if (!result.ok) expect(result.reason).toMatch(/SML-U010/);
   });
 
-  it('TON (ten khong trich dan, khong phai kieu co ban) -> khong nhan dien duoc', () => {
-    expect(parseDatatype('TON').ok).toBe(false);
+  it('TON (ten hop chuan khong trich dan) -> udt de lay struct tu def layout (P5.8)', () => {
+    expect(parseDatatype('TON')).toEqual({ ok: true, datatype: { kind: 'udt', name: 'TON' } });
   });
 
   it('chuoi rong -> khong hop le', () => {
@@ -253,5 +253,82 @@ describe('datatypeToFieldType / memberToFieldType', () => {
     if (fieldType?.kind === 'struct') {
       expect(fieldType.fields.map((f) => f.name)).toEqual(['A', 'B']);
     }
+  });
+});
+
+describe('parseSimaticBlock — networks (P5.8)', () => {
+  function docWithNetworks(units: string, language = 'SCL'): ReturnType<typeof parseSimaticBlock> {
+    const doc = parseSimaticXml(
+      `<Document><Engineering version="V21" /><SW.Blocks.FB ID="1"><AttributeList><Name>FB_X</Name><Number>1</Number><ProgrammingLanguage>${language}</ProgrammingLanguage></AttributeList><ObjectList>${units}</ObjectList></SW.Blocks.FB></Document>`,
+      'x.xml',
+    );
+    return parseSimaticBlock(doc);
+  }
+
+  const unit = (id: string, inner: string, language?: string): string =>
+    `<SW.Blocks.CompileUnit ID="${id}"><AttributeList><NetworkSource>${inner}</NetworkSource>${language !== undefined ? `<ProgrammingLanguage>${language}</ProgrammingLanguage>` : ''}</AttributeList></SW.Blocks.CompileUnit>`;
+
+  it('FB SCL: 1 network StructuredText, ngôn ngữ từ CompileUnit', () => {
+    const { block, diagnostics } = docWithNetworks(
+      unit('2', '<StructuredText><Token Text=";" UId="21" /></StructuredText>', 'SCL'),
+    );
+    expect(diagnostics).toEqual([]);
+    expect(block.networks).toHaveLength(1);
+    expect(block.networks[0]?.index).toBe(0);
+    expect(block.networks[0]?.language).toBe('SCL');
+    expect(block.networks[0]?.source?.localName).toBe('StructuredText');
+  });
+
+  it('OB LAD: 3 networks — 2 FlgNet + 1 NetworkSource rỗng (B3)', () => {
+    const { block } = docWithNetworks(
+      unit('2', '<FlgNet><Parts /></FlgNet>', 'LAD') +
+        unit('3', '<FlgNet><Parts /></FlgNet>', 'LAD') +
+        `<SW.Blocks.CompileUnit ID="4"><AttributeList><NetworkSource /><ProgrammingLanguage>LAD</ProgrammingLanguage></AttributeList></SW.Blocks.CompileUnit>`,
+      'LAD',
+    );
+    expect(block.networks).toHaveLength(3);
+    expect(block.networks.map((n) => n.source?.localName)).toEqual(['FlgNet', 'FlgNet', undefined]);
+    expect(block.networks[2]?.language).toBe('LAD');
+  });
+
+  it('ngôn ngữ CompileUnit ưu tiên hơn cấp block', () => {
+    const { block } = docWithNetworks(unit('2', '<FlgNet><Parts /></FlgNet>', 'FBD'), 'LAD');
+    expect(block.networks[0]?.language).toBe('FBD');
+    expect(block.language).toBe('LAD');
+  });
+
+  it('ST không U001 (ST ≡ SCL — OQ-447/B4)', () => {
+    const { block, diagnostics } = docWithNetworks(
+      unit('2', '<StructuredText />', 'ST'),
+      'ST',
+    );
+    expect(diagnostics.map((d) => d.code)).not.toContain('SML-U001');
+    expect(block.language).toBe('ST');
+    expect(block.networks[0]?.language).toBe('ST');
+  });
+
+  it('DB: networks rỗng', () => {
+    const doc = parseSimaticXml(
+      `<Document><SW.Blocks.GlobalDB ID="1"><AttributeList><Name>DB_X</Name><Number>1</Number><ProgrammingLanguage>DB</ProgrammingLanguage></AttributeList></SW.Blocks.GlobalDB></Document>`,
+      'x.xml',
+    );
+    const { block } = parseSimaticBlock(doc);
+    expect(block.networks).toEqual([]);
+  });
+
+  it('phần tử lạ trong NetworkSource → W001, vẫn lấy StructuredText', () => {
+    const { block, diagnostics } = docWithNetworks(
+      unit('2', '<StructuredText><Token Text=";" UId="21" /></StructuredText><Weird />', 'SCL'),
+    );
+    expect(block.networks[0]?.source?.localName).toBe('StructuredText');
+    expect(diagnostics.map((d) => d.code)).toContain('SML-W001');
+  });
+
+  it('2 nội dung mạng trong 1 NetworkSource → W001, lấy phần tử đầu', () => {
+    const { block, diagnostics } = docWithNetworks(
+      unit('2', '<StructuredText /><FlgNet />', 'SCL'),
+    );
+    expect(block.networks[0]?.source?.localName).toBe('StructuredText');
+    expect(diagnostics.map((d) => d.code)).toContain('SML-W001');
   });
 });

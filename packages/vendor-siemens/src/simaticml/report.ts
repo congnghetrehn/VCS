@@ -25,6 +25,15 @@ export interface ReportMetrics {
   partial: number;
   warnings: number;
   errors: number;
+  /** P5.8 (mode logic/all): số block logic / đã convert / mạng / dòng SCL. */
+  logicBlocks?: number;
+  logicConverted?: number;
+  logicNetworks?: number;
+  logicSclLines?: number;
+  /** Tỉ lệ convert logic (0..1, làm tròn 2 chữ số) — undefined khi không chạy logic. */
+  logicRate?: number;
+  /** Lệnh chưa hỗ trợ gặp trong logic (SML-U003, đã dedup + sort). */
+  logicUnsupported?: string[];
 }
 
 export interface ReportConflict {
@@ -50,7 +59,7 @@ export interface CompatibilityReport {
 export const REPORT_NOTES: readonly string[] = [
   'Offset chuẩn (standard DB) theo M1 §3.4 — chưa đo kiểm trên TIA V21 (VERIFY E11).',
   'Chỉ kiểm chứng với file export TIA V21 (Engineering version V21); V19 chưa kiểm chứng (OQ-435).',
-  'Chỉ import symbols (interface/tag); logic (SCL/LAD/FBD) để P5.8.',
+  'Logic (SCL/LAD/FBD) import từ P5.8 (mode logic/all); STL/GRAPH/... chưa hỗ trợ (SML-U001).',
   'Không có XSD SimaticML (F-007) — parser dựa vào mẫu file thật.',
 ];
 
@@ -80,6 +89,15 @@ export function reportToHtml(report: CompatibilityReport): string {
     .join('\n');
   const notes = report.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('\n');
   const m = report.metrics;
+  const logicSection =
+    m.logicBlocks !== undefined
+      ? `<h2>Logic</h2>
+<p>Blocks: ${String(m.logicBlocks)} · Converted: ${String(m.logicConverted ?? 0)} · Networks: ${String(m.logicNetworks ?? 0)} · SCL lines: ${String(m.logicSclLines ?? 0)} · Rate: ${m.logicRate !== undefined ? String(m.logicRate) : '—'}</p>
+${(m.logicUnsupported ?? []).length > 0 ? `<p>Unsupported (SML-U003):</p>
+<ul>
+${(m.logicUnsupported ?? []).map((u) => `<li>${escapeHtml(u)}</li>`).join('\n')}
+</ul>` : ''}`
+      : '';
   return `<!DOCTYPE html>
 <html lang="vi">
 <head><meta charset="utf-8"><title>Compatibility Report — SimaticML import</title></head>
@@ -92,6 +110,7 @@ export function reportToHtml(report: CompatibilityReport): string {
 <tr><th>Name</th><th>Number</th><th>Kind</th><th>Language</th><th>Layout</th><th>Status</th><th>Tags</th><th>Source</th><th>Notes</th></tr>
 ${rows}
 </table>
+${logicSection}
 <h2>Warnings</h2>
 <ul>
 ${warnings}
