@@ -5561,3 +5561,27 @@ Em Mi ghi duyệt vào plan (trạng thái + §10 + §11 dòng 2), commit 56f333
 ---
 Log tới thời điểm 2026-12-11 20:16 +07.
 ---
+
+## 2026-12-11 21:57 +07 — P5.8 implement xong, PR #101 mở — parent gate đang chạy
+
+Implementer báo xong 21:57: PR #101 (m5/p5.8-logic → develop, head 93bf2dc, 13 commit: 2 plan + 11 implement), KHÔNG merge. Tự gate: lint/depcheck/typecheck/review:cheats/diagnostics-check xanh; unit 4835/4836 (1 fail duy nhất flake OQ-055 đã biết, chạy riêng 57/57 xanh); integration 49/49; test mới 126 unit + property + 2 file local-only file thật; diagnostics 156 → 158 (SML-E010, SML-U003); F-010 đính chính; ADR-0013. Em Charmy kiểm lại: PR OPEN, MERGEABLE, head khớp 93bf2dc, origin/develop vẫn 5adf559; mergeStateStatus UNSTABLE — parent gate sẽ xác định job nào đỏ/pending. Đã cho parent gate chạy độc lập trên bản sao sạch (gate đủ + CI merge-head xanh mới merge bằng merge commit). Báo anh khi có kết quả.
+
+---
+Log tới thời điểm 2026-12-11 21:57 +07.
+---
+
+## 2026-12-11 22:15 +07 — Parent gate P5.8 ĐẠT, PR #101 MERGED — Tracker v48 đang rebuild
+
+Parent gate báo ĐẠT 22:15: bản sao sạch lint/typecheck/depcheck xanh, unit 4834 passed + 1 fail flake B4 đã biết (rerun 38/38 xanh) + 1 skipped, integration 47 passed + 2 skipped local-only, review:cheats SẠCH, diagnostics-check khớp 158 mã; CI merge-head run 48807939850 success (UNSTABLE lúc 21:57 chỉ vì 3 job còn pending, không job nào đỏ). PR #101 MERGED 22:13:42 (merge 89fd9c4); STATE hậu-merge d54424f. Em Mi kiểm lại: PR MERGED, origin/develop đã ở d54424f; sửa nốt dòng stale STATE §38 mục 20 ("P5.7 ĐANG LÀM" → "P5.7 ĐÃ XONG, PR #100") commit a347b63 thẳng develop, đã push + ls-remote xác nhận. Tracker v48 (P5.8 ĐÃ XONG, P5.9 tiếp theo, chờ 8 việc) đang rebuild, báo anh khi xong.
+
+---
+Log tới thời điểm 2026-12-11 22:15 +07.
+---
+
+## 2026-12-11 22:21 +07 — Tracker lên v48 (P5.8 ĐÃ XONG)
+
+Tracker v48 xong, snapshot thứ Sáu 11/12 lúc 22:13, develop a347b63: P5.8 ghi ĐÃ XONG (PR #101, merge 89fd9c4, test 4836, diagnostics 158); P5.9 tiếp theo (live vẫn chờ X-008); danh sách chờ anh giữ nguyên 8 việc. Đã kiểm đối chiếu: không còn dòng nào ghi P5.8 đang làm, lịch sử v44–v47 còn nguyên; harness audit nav 200, không lỗi console, mobile pass. Link public vẫn hiện bản cũ, không re-share. Còn sót 2 chỗ cũ (ngoài phạm vi v48, để lần rebuild sau): thẻ X-006 vẫn ghi đường dẫn repo F:\Coding\vcs (đúng ra Z:\PLC\VCS), 2 thẻ OQ cũ vẫn ghi "OQ-422 vẫn mở" dù OQ-422 đã đóng 10/12 qua PR #99.
+
+---
+Log tới thời điểm 2026-12-11 22:21 +07.
+---
