@@ -5585,3 +5585,11 @@ Tracker v48 xong, snapshot thứ Sáu 11/12 lúc 22:13, develop a347b63: P5.8 gh
 ---
 Log tới thời điểm 2026-12-11 22:21 +07.
 ---
+
+## 2026-12-12 07:29 +07 — Dashboard refresh sửa lại số P5.8 (bản rebuild sáng dùng develop cũ)
+
+Cron refresh-vcs-dashboard 07:20 rebuild dashboard lên snapshot 07:22 nhưng dùng develop local cũ 5adf559 (chưa fetch sau merge P5.8) nên vẫn hiển thị P5.7 (test 4.710, PR #100). Em Mi kiểm lại: origin/develop đã là a347b63, STATE §2 xác nhận P5.8 ĐÃ MERGE (PR #101, merge 89fd9c4, test 4836, diagnostics 158); inspection xác nhận dashboard đang hiển thị snapshot P5.7, P5.8 vẫn ghi "Chờ gate". Đã cập nhật local develop lên a347b63 và edit lại dashboard: snapshot 12/12 07:30, headline 4.834/4.836, develop a347b63, P5.8 ĐÃ MERGE (PR #101), diagnostics 158, đường dẫn repo sửa thành Z:\PLC\VCS, biểu đồ thêm điểm P5.8 = 4.836. Link public vẫn hiện bản cũ (chưa share lại). Lưu ý nhỏ: entry goal timeline + nhật ký 12/12 mà worker sáng nay nói đã ghi thì em không tìm thấy file nào chứa — không có bản ghi sai cần sửa.
+
+---
+Log tới thời điểm 2026-12-12 07:29 +07.
+---
