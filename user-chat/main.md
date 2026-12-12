@@ -5593,3 +5593,11 @@ Cron refresh-vcs-dashboard 07:20 rebuild dashboard lên snapshot 07:22 nhưng d�
 ---
 Log tới thời điểm 2026-12-12 07:29 +07.
 ---
+
+## 2026-12-12 08:54 +07 — Plan P5.6 soạn sẵn chờ duyệt (proactive)
+
+Em Charmy trình plan P5.6 (586 dòng, nhánh m5/p5.6-tia-export, commit 8f4a052, chưa push chưa PR — đã kiểm chứng file + nhánh + ls-remote trống). Chọn P5.6 vì làm tiếp được ngay nhất: P5.4 kẹt API bulk-I/O chưa chứng minh, P5.9 live chờ X-008, exporter T-003 v5 PASS 10/10 trên rig thật nên P5.6 chỉ productize, X-006 mục 4 không chặn. Phát hiện: exporter bind Openness bằng reflection nên CI build được không cần DLL TIA; manifest v5 lệch spec §8.3 ở 4 chỗ (nặng nhất OB1 ghi "OB1" thay vì Main). 3 câu tier C, đề xuất A cả 3: (1) V19 ship V21 trước + UNVERIFIED; (2) manifest schema v2 sửa 4 lệch; (3) mặc định xuất toàn bộ PLC. Đính kèm file plan, chờ anh duyệt.
+
+---
+Log tới thời điểm 2026-12-12 08:54 +07.
+---
