@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Tests chi net8.0 + chi tham chieu Core: chay khong can TIA/DLL/Windows
+         (docs/plans/P5.6-plan.md/§7). Ghi de TargetFrameworks cua props. -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <AssemblyName>VCS.TiaExport.Tests</AssemblyName>
+    <RootNamespace>VCS.TiaExport.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <!-- Runner 2.x moi nhat la 2.8.2; chay duoc voi xunit 2.9.2 (nhu bridge-agent). -->
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VCS.TiaExport.Core\VCS.TiaExport.Core.csproj" />
+  </ItemGroup>
+
+</Project>
