@@ -5601,3 +5601,11 @@ Em Charmy trình plan P5.6 (586 dòng, nhánh m5/p5.6-tia-export, commit 8f4a052
 ---
 Log tới thời điểm 2026-12-12 08:54 +07.
 ---
+
+## 2026-12-13 08:53 +07 — Kit VERIFY §14 sửa lỗi compile trước khi anh import TIA (proactive)
+
+Em Mi soi lại kit VERIFY §14 (docs/test/verify-14/v1/, commit 2344a84) và bắt lỗi compile gần như chắc chắn: FB_VRF_Timers khai `ton0 : TON`, FB_VRF_Counters khai `ctu1 : CTU` — tên IEC generic, TIA dùng TON_TIME/CTU_INT (probe FB_Probe đã đo t1 TON_TIME 16 byte, c1 CTU_INT 6 byte). Đã sửa sẵn thành zip đính kèm, ngữ nghĩa 27 mục không đổi: (1) 9 khai báo timer/counter sang tên kiểu TIA; (2) bỏ section VAR_* rỗng; (3) FC_VRF_Ret thành `#FC_VRF_Ret := 42;`; (4) chain FC_D30 trước FC_D01 (callee trước caller); (5) README ghi thứ tự generate VRF_DB.scl trước tiên. Em đã kiểm tĩnh bản sửa: kiểu cũ hết sạch, 9 khai báo mới đúng, chain BEGIN/END 30/30. CHƯA CHẠY: compile TIA V21 thật (VM không có TIA). Chưa đẩy lên develop, chờ anh gật đầu (test-guide commit thẳng develop, anh pull ở Z:\PLC\VCS).
+
+---
+Log tới thời điểm 2026-12-13 08:53 +07.
+---
