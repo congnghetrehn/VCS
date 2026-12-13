@@ -4,14 +4,10 @@ VERSION : 0.1
 VAR_INPUT
     en : Bool;
 END_VAR
-VAR_OUTPUT
-END_VAR
 VAR
-    ctu1 : CTU;
-    ctd1 : CTD;
-    ctud1 : CTUD;
-END_VAR
-VAR_TEMP
+    ctu1 : CTU_INT;
+    ctd1 : CTD_INT;
+    ctud1 : CTUD_INT;
 END_VAR
 BEGIN
     IF #en THEN

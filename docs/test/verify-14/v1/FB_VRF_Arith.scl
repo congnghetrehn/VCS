@@ -4,13 +4,9 @@ VERSION : 0.1
 VAR_INPUT
     en : Bool;
 END_VAR
-VAR_OUTPUT
-END_VAR
 VAR
     tInt : Int;
     tReal : Real;
-END_VAR
-VAR_TEMP
 END_VAR
 BEGIN
     IF #en THEN

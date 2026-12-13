@@ -34,9 +34,17 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
 1. TIA V21 → tạo project `VCS_VERIFY_V21` ở `Z:\PLC\VCS-projects\`,
    thêm CPU S7-1511-1 PN (FW V4.1).
 2. Import 10 file `.scl` trong thư mục này: TIA → *External source files* →
-   *Add new external file* (chọn cả 10 file) → chuột phải từng file →
-   *Generate blocks from source*. File `.scl` là ASCII, LF — TIA import
-   bình thường. Nếu TIA báo lỗi ở dòng `VAR_*` rỗng thì báo em, em sửa mẫu.
+   *Add new external file* (chọn cả 10 file). **Generate theo đúng thứ tự
+   này** (block được tham chiếu phải tồn tại trước block tham chiếu nó —
+   các FB/FC đều đọc/ghi `"DB_VRF"`): chuột phải từng file →
+   *Generate blocks from source*, lần lượt: `VRF_DB.scl` trước tiên, rồi
+   `DB_VRF_Layout.scl`, sau đó 8 file còn lại theo thứ tự bất kỳ.
+   File `.scl` là ASCII, LF — TIA import bình thường.
+   (Bản sửa 2026-12-13, chưa compile trong TIA: kiểu timer/counter đổi
+   sang tên kiểu TIA `TON_TIME`/`TP_TIME`/`TOF_TIME`/`TONR_TIME`/
+   `CTU_INT`/`CTD_INT`/`CTUD_INT`; bỏ các section `VAR_*` rỗng; chuỗi
+   `FC_D01..FC_D30` liệt kê ngược `FC_D30` trước; `FC_VRF_Ret` gán
+   `#FC_VRF_Ret := 42;`. Ngữ nghĩa 27 mục không đổi.)
 3. Mở `Main [OB1]`, thêm các dòng gọi (khi chèn lệnh gọi FB, TIA hỏi tạo
    instance DB — đặt tên như dưới, *Single instance DB*):
 

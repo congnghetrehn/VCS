@@ -4,17 +4,13 @@ VERSION : 0.1
 VAR_INPUT
     en : Bool;
 END_VAR
-VAR_OUTPUT
-END_VAR
 VAR
-    ton0 : TON;
-    ton1 : TON;
-    tonNc : TON;
-    tp1 : TP;
-    tof1 : TOF;
-    tonr1 : TONR;
-END_VAR
-VAR_TEMP
+    ton0 : TON_TIME;
+    ton1 : TON_TIME;
+    tonNc : TON_TIME;
+    tp1 : TP_TIME;
+    tof1 : TOF_TIME;
+    tonr1 : TONR_TIME;
 END_VAR
 BEGIN
     IF #en THEN
