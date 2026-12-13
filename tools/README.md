@@ -17,12 +17,13 @@ tools/
     VCS.Bridge.PlcSim/    # backend PLCSIM thật — CHƯA viết (xem C3/C4)
     VCS.Bridge.Tests/     # xUnit (≥ 40 test, gồm cross-language agent giả ↔ client TS)
     Directory.Build.props
-  tia-export/         # P5.6 — vcs-tia-export (net48, chỉ-đọc)
-    VCS.TiaExport/        # manifest chuẩn §8.3, build theo TiaVersion (V21 rồi V19)
-    VCS.TiaExport.Tests/  # ≥ 15 test (manifest/exporter contract)
+  tia-export/         # P5.6 — vcs-tia-export (net48, chỉ-đọc, ĐÃ CÓ MÃ)
+    VCS.TiaExport.Core/   # thuần C# 5: manifest schema v2/hash/CLI/lọc/đặt tên
+    VCS.TiaExport/        # exe adapter Openness reflection, một binary một version
+    VCS.TiaExport.Tests/  # xUnit net8.0, 46 test contract (không cần TIA)
 ```
 
-## Trạng thái (P5.3 — Bridge Agent .NET Core + Fake ĐÃ CÓ MÃ)
+## Trạng thái (P5.3 Bridge Agent + P5.6 tia-export ĐÃ CÓ MÃ)
 
 Bridge Agent .NET Core + Fake đã viết ở P5.3 (nhánh `m5/p5.3-bridge-agent`):
 `VCS.Bridge.Core` (VBP/1, hàng đợi lệnh, `IBackend`, auth HMAC, server TCP),
@@ -68,3 +69,12 @@ sandbox chuyển ra egress proxy — chạy `dotnet test` với
   code TypeScript vẫn là công dân hạng nhất đa nền tảng.
 - Mọi lời gọi API Siemens đi qua **một luồng chuyên trách** (hàng đợi lệnh,
   không song song) — xem M5 §5.
+
+Exporter `tools/tia-export/` đã viết ở P5.6 (nhánh
+`m5/p5.6-tia-export`, productize prototype T-003 v5 PASS 10/10 rig
+V21): Core thuần C# 5 (`net48;net8.0`, 46 test xUnit net8) + exe
+adapter Openness reflection net48, props riêng (không dùng chung
+bridge-agent vì chuẩn C# 5 cho `csc.exe` trên máy không dotnet SDK).
+Build không cần DLL Siemens; `build.bat` ra một
+`vcs-tia-export-v21.exe` duy nhất (bản V19 build được, UNVERIFIED —
+OQ-449). Hướng dẫn + checklist live T3: `docs/tia-export.md`.
