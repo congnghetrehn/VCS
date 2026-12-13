@@ -137,6 +137,8 @@
 | `TAG-E001` | error | Ghi tag sai kiểu/ngoài khoảng | Ghi giá trị đúng kiểu và trong khoảng của tag. |
 | `TAG-E002` | error | Vi phạm quyền sở hữu tag | Chỉ owner của tag mới được ghi; ghi từ bên ngoài phải qua checkWrite + post(). |
 | `TAG-E003` | error | Tag không tồn tại | Kiểm tra tên tag trong TagCatalog. |
+| `TIA-E010` | error | TIA đang online, không xuất được | Chuyển TIA Portal sang Offline (ngắt kết nối online với PLC/PLCSIM) rồi chạy lại vcs-tia-export; exporter chỉ đọc và không bao giờ xuất khi đang online. |
+| `TIA-W010` | warning | Đối tượng bị bỏ qua khi xuất (know-how protected / không xuất được) | Block/UDT/bảng tag bị bỏ qua và ghi vào manifest.json skipped[] kèm lý do nguyên văn; exporter không bao giờ cố vượt bảo vệ know-how. Nếu không phải block protected, gửi log [BIND]/[WARN] kèm manifest để kiểm tra. |
 | `TS-E001` | error | Tag/equipment/observable không tồn tại | Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo. |
 | `TS-E002` | error | Role chưa gán cho thiết bị | Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor). |
 | `TS-E003` | error | Trùng id test | Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu). |

@@ -4,3 +4,4 @@
 # (lỗi 2026-12-01 14:44: "installed. was unexpected at this time").
 docs/test/T-002/*/build.bat text eol=crlf
 docs/test/T-003/*/build.bat text eol=crlf
+tools/tia-export/build.bat text eol=crlf

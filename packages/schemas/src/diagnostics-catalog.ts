@@ -872,6 +872,24 @@ export const S7_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã TIA export (M5 §8/§15, P5.6). TIA-E010 do exporter
+ * phát khi phát hiện TIA đang online (probe IsOnline chưa chứng minh
+ * — docs/facts/simaticml-v21.md/O-001, tài liệu bắt buộc Offline thủ
+ * công); TIA-W010 khi một đối tượng bị bỏ qua (know-how protected
+ * hoặc Export ném lỗi) và ghi vào manifest skipped[]. */
+export const TIA_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TIA-E010': {
+    severity: 'error',
+    title: 'TIA đang online, không xuất được',
+    hint: 'Chuyển TIA Portal sang Offline (ngắt kết nối online với PLC/PLCSIM) rồi chạy lại vcs-tia-export; exporter chỉ đọc và không bao giờ xuất khi đang online.',
+  },
+  'TIA-W010': {
+    severity: 'warning',
+    title: 'Đối tượng bị bỏ qua khi xuất (know-how protected / không xuất được)',
+    hint: 'Block/UDT/bảng tag bị bỏ qua và ghi vào manifest.json skipped[] kèm lý do nguyên văn; exporter không bao giờ cố vượt bảo vệ know-how. Nếu không phải block protected, gửi log [BIND]/[WARN] kèm manifest để kiểm tra.',
+  },
+});
+
 /** Danh mục mã version (docs/specs/version-framework-spec.md/§8, P5.1b).
  * Mã chốt 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG, owner
  * "Duyệt spec + chốt VER-* theo đề xuất"). VER-E001/E002 do VersionSelector

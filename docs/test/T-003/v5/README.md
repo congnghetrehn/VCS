@@ -321,11 +321,10 @@ commit ở 9e0dae2, v3 và v4 chưa commit.)
 
 ## Trạng thái
 
-**v5 — CHƯA CHẠY, CHƯA BIÊN DỊCH ở đâu cả.** Code được viết trên VM
-Linux không có `csc.exe` / .NET Framework / DLL Siemens, nên không thể
-biên dịch hay chạy thử tại đây. Lần chạy đầu tiên của v5 trên máy
-Windows của anh Tiến — build bằng `build.bat` rồi chạy lệnh ở mục
-[Chạy](#chạy) — chính là một phần của T-003 §11.4.
+**v5 — ĐÃ CHẠY PASS 10/10 trên rig V21 thật 2026-12-11 13:04**
+(OB1 = `Main`, `Tags_Default` qua `TagTableGroup`, sha256 khớp 10/10;
+docs/facts/simaticml-v21.md/F-004). P5.6 đã productize v5 thành
+`tools/tia-export/` — thư mục này giữ nguyên làm bằng chứng.
 
 **Bằng chứng từ các lần chạy ngày 2026-12-11** (log
 `ket-qua-s3-v21*.txt`, đã ghi vào docs/test/T-003-test-guide.md/§11.6):

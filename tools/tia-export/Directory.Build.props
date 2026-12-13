@@ -1,0 +1,25 @@
+<Project>
+  <!-- Thuoc tinh chung cho tools/tia-export (P5.6, docs/plans/P5.6-plan.md/§4).
+       RIENG cua tia-export, KHONG dung chung voi bridge-agent: Core + exe phai
+       bien dich duoc bang csc.exe net48 C# 5 tren may khong co dotnet SDK,
+       nen LangVersion 5 + nullable/implicit usings TAT. Multi-target
+       net48;net8.0 cho phan thuan de dotnet test chay net8 tren Linux/CI;
+       exe ghi de chi net48, Tests ghi de chi net8.0 (trong .csproj tung
+       project). Khong tham chieu DLL Siemens o day: adapter bind Openness
+       bang reflection luc chay (ke thua prototype T-003 v5 da PASS 10/10). -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>5</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Authors>VCS</Authors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference assemblies de bien dich target net48 tren Linux (may khong
+         co .NET Framework targeting pack); chi dung luc bien dich, khong
+         chay sang consumer (PrivateAssets="All"). Cung cach bridge-agent. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

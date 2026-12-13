@@ -139,6 +139,13 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet test tools/bridge-agent/VCS.Bridge.Tests/VCS.Bridge.Tests.csproj -c Release --nologo
+      # P5.6: tia-export contract tests (net8, Core only, no TIA needed)
+      # + build both exes net48 (reflection-bound, no Siemens DLL at
+      # build time). V19 build proves it compiles; support UNVERIFIED
+      # until run on a real V19 rig (OQ-449).
+      - run: dotnet test tools/tia-export/VCS.TiaExport.Tests/VCS.TiaExport.Tests.csproj -c Release --nologo
+      - run: dotnet build tools/tia-export/VCS.TiaExport/VCS.TiaExport.csproj -c Release --nologo
+      - run: dotnet build tools/tia-export/VCS.TiaExport/VCS.TiaExport.csproj -c Release -p:TiaExportVersion=19 --nologo
 
   e2e:
     name: e2e (ubuntu, node 22)
