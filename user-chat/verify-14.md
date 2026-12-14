@@ -211,3 +211,32 @@ Cái này là phát hiện thứ hai lệch VCS anh ạ, cảm ơn anh đo kỹ.
 Em Mi ghi kết quả #5a/5b/6/7/22 vào README và mở SCR docs/open-questions.md/OQ-456, đẩy lên develop rồi (eab32bd). Chưa sửa code, chờ anh quyết cùng OQ-455 một lượt cho gọn.
 
 Tiếp #5c timer không được gọi nhé anh: tim_inOsc=TRUE, chờ 3 giây, ghi tonNc_et; rồi tim_enCall=FALSE, chờ 10 giây (ghi lại tonNc_et, kỳ vọng đứng yên); rồi tim_enCall=TRUE, đọc tonNc_q/tonNc_et — kỳ vọng ET nhảy vọt tới PT=10s và Q=TRUE. Xong tim_inOsc=FALSE giúp em.
+
+## 2026-12-14 09:59 +07 — user
+
+tim_inOsc=TRUE, chờ 3 giây, ghi tonNc_et = 3xxx ms
+tim_enCall=FALSE thì tonNc_et vẫn chạy tới max 10s
+[2 ảnh: tim_enCall=FALSE, tonNc_et=T#9S_153MS rồi T#10S, tonNc_q=TRUE]
+
+## 2026-12-14 09:59 +07 — assistant (em Charmy)
+
+Phát hiện thứ ba anh ạ, và cái này hay: tim_enCall=FALSE, tức lời gọi #tonNc(...) bị bỏ qua hẳn, mà tonNc_et vẫn chạy 3xxx ms → T#9S_153MS → T#10S, tonNc_q tự lên TRUE. Nghĩa là ET/Q trong instance DB của timer hệ thống S7-1500 được cập nhật sống theo thời gian thực, không cần gọi block. VCS hiện đóng băng ET/Q khi không gọi, chỉ "nhảy" ở lần gọi tiếp theo — khác nhau đúng ở ca đọc member instance mà không gọi, như kit này làm.
+
+Em Charmy ghi vào README + mở SCR docs/open-questions.md/OQ-457, đẩy lên develop rồi (9960564). Ba SCR OQ-455/456/457 em để anh quyết một lượt sau Batch A cho gọn, chưa sửa code mục nào.
+
+Anh trả tim_inOsc=FALSE, tim_enCall=TRUE giúp em, rồi sang #8 counter theo trình tự CTUD nhé:
+1. ctud_pv=32767 → ctud_ld=TRUE (đọc ctud_cv) → ctud_ld=FALSE → xung ctud_cu TRUE rồi FALSE → đọc ctud_cv.
+2. ctud_pv=-32768 → ctud_ld=TRUE → ctud_ld=FALSE → xung ctud_cd → đọc ctud_cv.
+3. ctud_pv=123, ctud_r=TRUE và ctud_ld=TRUE cùng lúc → đọc ctud_cv, rồi trả cả hai FALSE.
+4. ctud_cu và ctud_cd cùng TRUE rồi cùng FALSE → đọc ctud_cv.
+Anh gửi em 4 giá trị ctud_cv là kết luận được #8 ạ.
+
+## 2026-12-14 10:00 +07 — assistant (em Mi)
+
+Anh ơi, trước khi anh chạy bước 3–4 của #8, em Mi phải sửa cách làm một chút — trình tự em vừa gửi có chỗ đo không ra kết luận được, lỗi của em ạ. Em sửa luôn README và đẩy lên develop rồi (916a82a), anh khỏi pull lại, cứ làm theo dưới đây.
+
+Bước 3 (ưu tiên R/LD) không cần đặt "cùng lúc": anh đặt ctud_pv=123 trước, rồi ctud_r=TRUE (đọc ctud_cv, phải về 0), sau đó mới ctud_ld=TRUE trong lúc ctud_r vẫn TRUE. ctud_cv giữ 0 là R thắng LD, nhảy lên 123 là LD thắng. Ngược lại, nếu đặt LD trước rồi R sau thì CV=0 chỉ chứng minh R reset được, không chứng minh ưu tiên. Xong trả cả hai về FALSE.
+
+Bước 4 (CU+CD cùng cạnh) mới là chỗ khó: nếu anh bấm modify ctud_cu=TRUE rồi mới modify ctud_cd=TRUE bằng hai lần bấm riêng, CPU thấy hai cạnh ở hai scan khác nhau, CV tăng 1 rồi giảm 1, kết quả cuối không đổi — trông y hệt "cùng cạnh thì giữ nguyên" nhưng không chứng minh được gì. Anh điền sẵn Modify value=TRUE cho cả hai dòng, chọn cả hai dòng (Ctrl+click), rồi bấm Modify all selected values một lần duy nhất; trả về FALSE cũng làm một lần như vậy. Kể cả thế, em vẫn ghi kết quả bước 4 là SUY ĐOÁN về tính đồng thời của một lần modify-all, chưa phải bằng chứng chắc chắn hai cạnh rơi vào cùng một scan — anh cứ báo em cách anh bấm kèm giá trị ctud_cv trước/sau, em ghi đúng mức bằng chứng đó vào README, không kết luận quá tay.
+
+Bước 1–2 (kẹp biên trên/dưới bằng LD nạp PV) giữ nguyên như em vừa gửi ạ.
