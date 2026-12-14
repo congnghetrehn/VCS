@@ -402,3 +402,14 @@ các DB được sinh ra từ FB đều ko cho sửa em ah
 Đúng vậy anh ạ, đó là cách TIA hoạt động chứ không phải lỗi project của anh: DB_VRF và DB_VRF_Layout là global DB nên sửa trực tiếp được; 4 DB còn lại là instance DB, cấu trúc của chúng lấy nguyên từ FB tương ứng nên TIA khóa không cho sửa trong DB editor — muốn đổi gì phải sửa ở FB rồi instance tự cập nhật theo. Riêng Stat_Bit là member nội bộ của system block R_TRIG nên cả trong FB cũng khóa Retain ở Non-retain.
 
 Tin tốt là phép đo #9 mặc định không cần sửa instance DB chút nào anh ạ: anh chỉ tick Retain cho clkHeld trong DB_VRF (global DB, sửa được), compile, download, rồi chạy trình tự: RUN, clkHeld=TRUE kiểm r9_qSeen=TRUE; r9_reset TRUE→FALSE; STOP→RUN; đọc clkHeld và r9_qSeen. Cấu hình Retain cho Stat_Bit mình để sau, nếu cần em sẽ sửa khai báo VAR RETAIN trong file SCL của kit cho anh import lại.
+
+## 2026-12-14 14:52 +07 — user
+
+kết quả #9
+[3 ảnh: RUN clkHeld=TRUE r9_qSeen=TRUE; STOP clkHeld=TRUE r9_qSeen=FALSE; RUN lại clkHeld=TRUE r9_qSeen=TRUE]
+
+## 2026-12-14 14:52 +07 — assistant (em Mi)
+
+Kết quả #9 rõ ràng anh ạ, và là phát hiện lệch thứ tư: clkHeld giữ TRUE qua STOP nhờ Retain như mình thiết kế, r9_qSeen đã xóa về FALSE trước STOP, vậy mà RUN lại thì r9_qSeen lên TRUE — bộ nhớ cạnh của R_TRIG mặc định bị reset ở warm restart, nên cạnh được thấy lại ở scan đầu. VCS hiện giữ bộ nhớ cạnh khi start nên sẽ không có xung Q này. Em Mi ghi vào README + mở SCR docs/open-questions.md/OQ-463, đẩy lên develop rồi (3e8a99d).
+
+Còn một mục Batch B là #14 OB35 nhé anh: Program blocks → Add new block → Organization block → Cyclic interrupt, đặt cycle time 100 ms (OB35), chèn SCL network một dòng: "DB_VRF".ob35Count := "DB_VRF".ob35Count + 1; Compile, download, CPU RUN, chờ 60 giây rồi đọc ob35Count và ob1Count gửi em — kỳ vọng ob35Count khoảng 600.
