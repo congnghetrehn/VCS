@@ -413,3 +413,222 @@ kết quả #9
 Kết quả #9 rõ ràng anh ạ, và là phát hiện lệch thứ tư: clkHeld giữ TRUE qua STOP nhờ Retain như mình thiết kế, r9_qSeen đã xóa về FALSE trước STOP, vậy mà RUN lại thì r9_qSeen lên TRUE — bộ nhớ cạnh của R_TRIG mặc định bị reset ở warm restart, nên cạnh được thấy lại ở scan đầu. VCS hiện giữ bộ nhớ cạnh khi start nên sẽ không có xung Q này. Em Mi ghi vào README + mở SCR docs/open-questions.md/OQ-463, đẩy lên develop rồi (3e8a99d).
 
 Còn một mục Batch B là #14 OB35 nhé anh: Program blocks → Add new block → Organization block → Cyclic interrupt, đặt cycle time 100 ms (OB35), chèn SCL network một dòng: "DB_VRF".ob35Count := "DB_VRF".ob35Count + 1; Compile, download, CPU RUN, chờ 60 giây rồi đọc ob35Count và ob1Count gửi em — kỳ vọng ob35Count khoảng 600.
+
+## 2026-12-14 15:16 +07 — user
+
+[ảnh: ob1Count=50056, ob35Count=617]
+
+## 2026-12-14 15:16 +07 — assistant (em Charmy)
+
+#14 đạt anh ạ — ob35Count=617 với cycle 100 ms tức khoảng 61,7 giây từ lúc RUN, khớp chu kỳ đặt, ob1Count=50056 trong cùng khoảng. Em Charmy ghi cả #14 và #20 (số DB 1–6 theo thứ tự tạo, thấy trong ảnh cây project của anh lúc nãy) vào README, đẩy lên develop rồi (e0f77dc). Batch B xong hết.
+
+Giờ sang nhóm kiểm tra không cần chạy, nhẹ nhàng thôi anh: #11 anh mở DB_VRF_Layout chụp giúp em toàn bộ bảng tag kèm cột Offset — em đối chiếu căn lề LReal và Array of Bool. Nếu cột Offset chưa hiện, anh chuột phải tiêu đề cột bật Offset lên nhé, DB này là standard access nên phải có offset.
+
+## 2026-12-14 15:18 +07 — user
+
+[ảnh DB_VRF_Layout: b1 0.0, b2 0.1, w1 2.0, i1 4.0, lr1 LReal 6.0, b3 14.0, arrB Array[0..7] of Bool 16.0, by1 18.0, r1 Real 20.0, st1 Struct 24.0]
+
+## 2026-12-14 15:18 +07 — assistant (em Mi)
+
+Ảnh này đã trả lời phần chính của #11 rồi anh ạ: lr1 LReal ở offset 6.0 — căn chẵn chứ không căn 8, chiếm 6–13, b3 ở 14.0 ngay sau. arrB ở 16.0 và by1 ở 18.0 cho thấy mảng 8 Bool gói trong 1 byte rồi đệm tới chẵn. Đúng kỳ vọng VCS cả hai điểm.
+
+Anh mở rộng thêm hai dòng arrB và st1 (bấm mũi tên) chụp giúp em offset từng phần tử bên trong nhé, em ghi nốt cho trọn #11.
+
+## 2026-12-14 15:18 +07 — user
+
+[ảnh DB_VRF_Layout mở rộng: arrB[0..7] 16.0–16.7, st1.a 24.0, st1.b 26.0]
+
+## 2026-12-14 15:19 +07 — assistant (em Charmy)
+
+#11 trọn vẹn rồi anh ạ — arrB[0..7] gói bit 16.0–16.7, st1.a ở 24.0, st1.b ở 26.0. Em Charmy ghi vào README, đẩy lên develop (f9eaee4), kèm một file mới FC_VRF_Probe.scl cho mục biên dịch #3b và #16 để anh khỏi gõ tay.
+
+Anh git pull, import FC_VRF_Probe.scl như các file trước, generate block rồi compile, chụp giúp em danh sách lỗi nhé. File này cố ý chứa gán ngầm Real→Int và 10 dòng convert BOOL_TO_*/INT_TO_* — dòng nào TIA báo lỗi, dòng nào qua, đó là đáp án #3b/#16. Không cần download, không gọi từ OB1 đâu anh.
+
+## 2026-12-14 15:21 +07 — user
+
+[ảnh compile FC_VRF_Probe: 1 error Invalid assignment, 1 warning sign/accuracy]
+
+## 2026-12-14 15:21 +07 — assistant (em Mi)
+
+Đáp án gọn luôn anh ạ: chỉ 1 error "Invalid assignment" — đó là dòng gán ngầm Real→Int, #3b khớp strict của VCS. Cả 10 dòng convert còn lại đều compile qua, chỉ 1 warning về dấu/độ chính xác. Nghĩa là tập convert của TIA rộng hơn VCS đang nhận, em Mi ghi SCR docs/open-questions.md/OQ-464, đẩy lên develop rồi (f487fb9).
+
+Tiếp #17 nhé anh: trong OB1 SCL network, anh thêm tạm một dòng "DB_VRF_Timers".run := FALSE; rồi compile — qua hay lỗi anh chụp em, xong xóa dòng đó đi. Rồi #25: anh dán vào FC_VRF_Probe hai dòng (* outer (* inner *) rest *) và một dòng gán #vTime := T#1X; compile chụp lỗi giúp em.
+
+## 2026-12-14 15:22 +07 — user
+
+[ảnh OB1 dòng 12 "DB_VRF_Timers".run := FALSE; compile 0 error 1 warning]
+
+## 2026-12-14 15:23 +07 — assistant (em Charmy)
+
+#17 đạt anh ạ — gán input của instance FB từ ngoài lời gọi compile được, 0 error, khớp kỳ vọng VCS. Em Charmy ghi vào README, đẩy lên develop rồi (d207c19). Anh xóa dòng 12 đó đi giúp em nhé, kẻo download sau này timers bị tắt run.
+
+Giờ #25 trong FC_VRF_Probe: anh thêm (* outer (* inner *) rest *) và #vTime := T#1X; rồi compile chụp lỗi giúp em.
+
+## 2026-12-14 15:25 +07 — user
+
+#25
+[ảnh FC_VRF_Probe: comment lồng dòng 17 không lỗi; T#1X dòng 18 lỗi Invalid constant T#1, Tag X not defined]
+
+## 2026-12-14 15:25 +07 — assistant (em Mi)
+
+#25 có phát hiện nữa anh ạ: dòng comment lồng (* outer (* inner *) rest *) không hề báo lỗi, cả dòng xanh là comment — TIA cho comment lồng nhau, VCS hiện kỳ vọng không lồng. Còn T#1X bị từ chối đúng như kỳ vọng. Em Mi ghi SCR docs/open-questions.md/OQ-465, đẩy lên develop rồi (ace2e42). Anh xóa hai dòng probe đó đi giúp em nhé.
+
+Giờ Batch C, chạy riêng từng cái một và có thể STOP CPU anh nhé — STOP cũng là kết quả. Trước hết kiểm trong W_VRF: in_zeroI=0, in_zeroD=0. Rồi #2: bỏ comment dòng "FC_VRF_DivZero"(); trong OB1 (chỉ dòng đó), compile, download, RUN, đọc r2_int, r2_dint và trạng thái CPU gửi em. Nếu CPU STOP, anh chụp thêm diagnostic buffer giúp em.
+
+## 2026-12-14 15:31 +07 — user
+
+a compile OB1 thì báo lỗi ở FC_VRF_Probe
+[ảnh: FC_VRF_Probe Invalid assignment; r2_dint=0 in_zeroI=0]
+
+## 2026-12-14 15:31 +07 — assistant (em Charmy)
+
+Đúng rồi anh ạ, compile toàn project sẽ dính lỗi cố ý trong FC_VRF_Probe. Anh xóa hẳn block FC_VRF_Probe trong Program blocks giúp em (chuột phải → Delete), nó xong nhiệm vụ #3b/#16/#25 rồi, không cần giữ. Xóa xong compile lại OB1, download, RUN, đọc r2_int/r2_dint và trạng thái CPU nhé anh.
+
+## 2026-12-14 15:33 +07 — user
+
+[ảnh: r2_int=0 r2_dint=0 in_zeroI=0 in_zeroD=0, CPU RUN]
+
+## 2026-12-14 15:33 +07 — assistant (em Mi)
+
+#2 đạt anh ạ — chia cho 0 ở runtime cho r2_int=0, r2_dint=0, CPU vẫn RUN xanh, không STOP. Khớp kỳ vọng VCS. Em Mi ghi vào README, đẩy lên develop rồi (247cda5).
+
+Tiếp #13 array ngoài biên nhé anh: comment lại dòng FC_VRF_DivZero, bỏ comment dòng "FC_VRF_ArrayOob"();, kiểm in_idxHi=5, in_idxLo=-1 trong W_VRF, compile, download, RUN, đọc r13_read5, r13_readNeg, r13_a0..a4 và trạng thái CPU gửi em.
+
+## 2026-12-14 15:39 +07 — user
+
+trạng thái lúc trước compile : ok. Download xong PLC bị lỗi error ko RUN đc
+[ảnh: in_idxHi=5 in_idxLo=-1; PLCSIM VCS_2]
+
+## 2026-12-14 15:39 +07 — assistant (em Charmy)
+
+Vậy #13 khác hẳn #2 anh ạ — array ngoài biên làm CPU lỗi, không RUN được, trong khi chia cho 0 thì CPU vẫn chạy. Đây là kết quả quan trọng, anh đừng cố RUN lại vội nhé.
+
+Anh chụp giúp em hai thứ: một là diagnostic buffer (Online & diagnostics → Diagnostics → Diagnostic buffer, chụp các dòng sự kiện mới nhất), hai là các tag r13_read5, r13_readNeg, r13_a0..a4 trong W_VRF. Em ghi đúng mã lỗi và giá trị trước khi mình gỡ dòng FC_VRF_ArrayOob ra.
+
+## 2026-12-14 15:41 +07 — user
+
+Online & diagnostics ở đâu nhỉ
+[ảnh cây project]
+
+## 2026-12-14 15:41 +07 — assistant (em Mi)
+
+Ngay trong ảnh của anh luôn ạ: dưới PLC_1 [CPU 1511-1 PN], dòng thứ hai là Online & diagnostics. Anh nhấp đúp vào đó, cửa sổ mở ra chọn mục Diagnostics ở cột trái, rồi Diagnostic buffer, chụp các dòng sự kiện mới nhất giúp em nhé.
+
+## 2026-12-14 15:44 +07 — user
+
+sự kiện mới nhất từ 2:25pm, trong khi giờ là 3:43pm (ko có sự kiện gần đây khi test #2 và #13)
+[ảnh diagnostic buffer: Area length error in FC 1, Programming error (OB start event) CPU changes to STOP]
+
+## 2026-12-14 15:44 +07 — assistant (em Charmy)
+
+Sự kiện đó chính là của #13 đấy anh ạ, chỉ là đồng hồ trong PLCSIM lệch giờ máy anh thôi: chuỗi STOP → WARM RESTART → STARTUP → RUN rồi ngay sau đó "Area length error in FC 1" và CPU chuyển STOP — FC1 chính là FC_VRF_ArrayOob, lỗi truy cập ngoài vùng array. Test #2 không có sự kiện vì chia cho 0 không gây lỗi hệ thống, đúng như mình thấy CPU vẫn RUN.
+
+Anh nhấp vào dòng sự kiện số 2 "Area length error in FC 1" chụp phần chi tiết phía dưới giúp em, kèm các tag r13_read5, r13_readNeg, r13_a0..a4 trong W_VRF nhé. Xong mình comment lại dòng FC_VRF_ArrayOob, download lại để CPU RUN bình thường rồi sang #12.
+
+## 2026-12-14 15:46 +07 — user
+
+[ảnh chi tiết sự kiện Area length error FC1 Event ID 16#02:2522; r13_* đều 0]
+
+## 2026-12-14 15:47 +07 — assistant (em Mi)
+
+Em Mi ghi xong #13 anh ạ: đọc arr[5] gây Area length error ở FC1, Event ID 16#02:2522, rồi Programming error đưa CPU về STOP vì project không có OB121; r13_* đều 0 vì fault ngay lệnh đọc đầu tiên. Đây là lệch quan trọng nhất buổi nay so với VCS, vì VCS hiện chỉ ghi fault ARRAY_RANGE rồi chạy tiếp — máy thật thì dừng. Em mở SCR docs/open-questions.md/OQ-466, đẩy lên develop rồi (79dcb6b).
+
+Anh comment lại dòng FC_VRF_ArrayOob, compile, download, RUN cho CPU về bình thường, rồi mình làm nốt Batch C với #12 chuỗi gọi sâu: bỏ comment dòng "FC_D01"();, compile, download, RUN, đọc r12_mid, r12_deep và trạng thái CPU gửi em nhé.
+
+## 2026-12-14 15:52 +07 — user
+
+#12. CPU bị stop sau khi download
+[ảnh: r12_mid=TRUE, r12_deep=FALSE, CPU STOP]
+
+## 2026-12-14 15:52 +07 — assistant (em Charmy)
+
+#12 cũng STOP anh ạ — r12_mid=TRUE nghĩa là chuỗi gọi tới được FC_D15, r12_deep=FALSE nghĩa là chưa tới FC_D30, CPU dừng đâu đó giữa độ sâu 16–30. Anh chụp giúp em diagnostic buffer sự kiện mới nhất kèm chi tiết như lần #13 nhé, để em ghi đúng lỗi và độ sâu CPU cho phép. Xong mình comment lại dòng FC_D01, download lại cho CPU RUN bình thường.
+
+## 2026-12-14 15:53 +07 — user
+
+[ảnh diagnostic buffer: Block stack nesting depth exceeded in FC 9, Programming error CPU STOP]
+
+## 2026-12-14 15:53 +07 — assistant (em Mi)
+
+Lỗi ghi rõ luôn anh ạ: "Block stack nesting depth exceeded in FC 9" rồi Programming error đưa CPU về STOP. Em Mi suy đoán FC9 là FC_D23, vì kit generate chuỗi ngược từ FC_D30 nên số block chạy FC2 cho D30 tới FC31 cho D01, khớp DivZero là FC32 và Ret là FC33 như mình đã thấy — nếu đúng, CPU dừng khi D23 gọi D24, tức giới hạn lồng nhau 24 mức tính cả OB1, khớp ngưỡng CALL_DEPTH 24 của VCS. Anh kiểm giúp em trong cây Program blocks xem FC_D23 có đúng là [FC9] không nhé, để em ghi chắc chắn thay vì suy đoán.
+
+Anh comment lại dòng FC_D01, download, RUN cho CPU về bình thường giúp em. Batch C vậy là xong cả ba: #2 chạy tiếp, #13 và #12 đều STOP.
+
+## 2026-12-14 15:54 +07 — user
+
+đúng rồi em
+[ảnh FC_D23 [FC9]]
+
+## 2026-12-14 15:54 +07 — assistant (em Charmy)
+
+Chắc chắn rồi anh ạ — FC_D23 đúng là FC9, CPU dừng ở độ sâu lồng 24 tính cả OB1, khớp ngưỡng VCS. Em Charmy ghi #12 vào README, đẩy lên develop rồi (5178963).
+
+Vậy là 27 mục VERIFY chỉ còn LAD #23/#24 cần tay anh trong TIA, #27 là phần VCS em tự kiểm, và #21 OV chưa quan sát trực tiếp. Anh muốn làm LAD luôn hay nghỉ để em tổng kết buổi đo và gom 6 SCR OQ-455/456/457/463/464/465/466 thành một lượt quyết định cho anh?
+
+## 2026-12-14 15:55 +07 — user
+
+Làm LAD #23/#24 luôn
+
+## 2026-12-14 15:55 +07 — assistant (em Mi)
+
+Dạ, mình làm từng network một cho khỏi rối anh nhé. #23a trước: anh tạo FC mới tên FC_VRF_Lad, ngôn ngữ LAD. Trong Network 1, anh chèn tiếp điểm cạnh lên --|P|-- (Bit logic → Scan operand for positive signal edge), operand là "DB_VRF".clkHeld, bit nhớ cạnh TIA hỏi thì chọn "DB_VRF".r9_reset, rồi nối cuộn dây --( )-- operand "DB_VRF".r10_read ở cuối network. Compile, download, RUN, rồi trong W_VRF đặt clkHeld=FALSE, sau đó TRUE, đọc r10_read; giữ clkHeld=TRUE vài giây đọc lại — kỳ vọng r10_read chỉ TRUE một scan lúc cạnh lên nên khi anh đọc sẽ thấy FALSE, và đó là dấu hiệu P contact hoạt động như R_TRIG. Anh chụp network LAD gửi em trước khi download cũng được ạ.
+
+## 2026-12-14 15:59 +07 — user
+
+tiếp điểm cạnh lên ở đâu nhỉ? a cũng ko thấy DB_VFR trong list khi tạo empty box
+[ảnh Network 1: tiếp điểm thường + empty box IN/OUT]
+
+## 2026-12-14 15:59 +07 — assistant (em Charmy)
+
+Anh xóa empty box đó đi giúp em nhé — empty box là để gọi block/hàm, không phải chỗ chọn DB. Tiếp điểm cạnh lên nằm ở cột Instructions bên phải màn hình: Bit logic operations → biểu tượng --|P|-- tên "Scan operand for positive signal edge", anh kéo nó vào thay tiếp điểm thường hiện tại, hoặc chọn tiếp điểm rồi chuột phải tìm Change instruction.
+
+Operand thì anh nhấp vào chữ <??.?> phía trên tiếp điểm và gõ thẳng "DB_VRF".clkHeld, TIA sẽ tự gợi ý khi gõ tới dấu chấm. Bit nhớ cạnh phía dưới tiếp điểm gõ "DB_VRF".r9_reset. Cuộn dây cuối network lấy ở Bit logic operations → --( )-- Assignment, operand "DB_VRF".r10_read. Xong anh chụp lại network em xem nhé.
+
+## 2026-12-14 16:04 +07 — user
+
+[ảnh Network 1 LAD: P contact DB_VRF.clkHeld / r9_reset, coil DB_VRF.r10_read]
+
+## 2026-12-14 16:04 +07 — assistant (em Mi)
+
+Network đúng rồi anh ạ, gọn đẹp luôn. Còn một bước: FC này chưa được gọi nên chưa chạy. Anh vào OB1 SCL network thêm dòng "FC_VRF_Lad"(); ở cuối, sau các dòng gọi FB, rồi compile, download, RUN. Sau đó trong W_VRF: clkHeld=FALSE, rồi clkHeld=TRUE, đọc r10_read ngay và sau vài giây giữ TRUE — kỳ vọng đều FALSE vì xung P chỉ dài một scan, cuộn dây ghi đè r10_read mỗi scan. Nếu r10_read đứng TRUE khi clkHeld giữ TRUE thì P contact không hoạt động như R_TRIG, đó mới là bất ngờ cần ghi.
+
+## 2026-12-14 16:06 +07 — assistant (em Charmy)
+
+Anh ơi khoan download theo cách em vừa gửi nhé — em Charmy soi lại thấy phép đo đó kết luận yếu: r10_read bị FB_VRF_EdgeMem ghi TRUE mỗi scan cho #10, bit nhớ r9_reset lại là lệnh xóa của #9, và xung P chỉ dài một scan nên đọc FALSE không phân biệt được không kích với kích đúng. Em sửa trình tự #23a trong README và đẩy lên develop rồi (71e376b).
+
+Cách đo cho ra kết luận, dùng tag riêng và chốt kết quả lại:
+1. Trong DB_VRF thêm hai tag Bool lad_mem và lad_seen, Retain để tắt.
+2. Network LAD: tiếp điểm P operand "DB_VRF".clkHeld, bit nhớ cạnh "DB_VRF".lad_mem, cuối network dùng cuộn Set --(S)-- operand "DB_VRF".lad_seen thay cuộn thường — Set chốt TRUE lại để anh đọc được.
+3. Trong OB1 SCL thêm dòng gọi "FC_VRF_Lad"(); sau dòng DB_VRF_EdgeMem.
+4. Compile, download, RUN. Trong W_VRF thêm hai tag lad_mem, lad_seen: clkHeld=FALSE, lad_seen=FALSE; clkHeld=TRUE → lad_seen lên TRUE giữ nguyên; lad_seen=FALSE trong lúc clkHeld vẫn TRUE, chờ vài giây → lad_seen giữ FALSE; clkHeld=FALSE rồi TRUE lại → lad_seen lên TRUE lần nữa.
+
+Ba quan sát đó mới đủ kết luận tiếp điểm P tương đương R_TRIG anh ạ.
+
+## 2026-12-14 16:14 +07 — user
+
+a sửa lại FC_VFR_Lad thế này ok chưa? OB1 là ảnh 2
+[ảnh: P contact clkHeld/lad_mem, cuộn thường lad_seen; OB1 gọi FC_VRF_Lad dòng 5]
+
+## 2026-12-14 16:14 +07 — assistant (em Mi)
+
+Gần đúng rồi anh ạ, OB1 chuẩn luôn. Còn một chỗ: cuộn cuối network của anh vẫn là cuộn thường --( )--, cần đổi thành cuộn Set --(S)-- để chốt lad_seen=TRUE lại. Anh chọn cuộn dây, chuột phải Change instruction rồi chọn Set output trong Bit logic operations, operand giữ nguyên "DB_VRF".lad_seen. Đổi xong compile, download, RUN rồi chạy ba quan sát như em gửi nhé: clkHeld FALSE→TRUE lad_seen lên TRUE; xóa lad_seen khi clkHeld còn TRUE thì giữ FALSE; clkHeld FALSE→TRUE lại lad_seen lên TRUE.
+
+## 2026-12-14 16:22 +07 — user
+
+test a thấy ok
+[4 ảnh: clkHeld FALSE lad_seen FALSE; TRUE lad_seen TRUE; xóa lad_seen khi clkHeld TRUE giữ FALSE; TRUE lại lad_seen TRUE]
+
+## 2026-12-14 16:22 +07 — assistant (em Charmy)
+
+Ok thật anh ạ, đủ ba quan sát: cạnh lên kích Set chốt TRUE, giữ mức không kích lại, cạnh lên lần hai tái kích. #23a kết luận tiếp điểm P tương đương R_TRIG, em Charmy ghi vào README, đẩy lên develop rồi (bf0b275).
+
+Sang #23b hộp CTUD và RLO sau box nhé anh: thêm hai tag Bool lad_eno, lad_qu vào DB_VRF. Trong FC_VRF_Lad thêm Network 2, chèn hộp CTUD (Counters → CTUD), TIA hỏi instance DB thì để nó tự tạo. Nối CU="DB_VRF".clkHeld, CD=FALSE, R=FALSE, LD=FALSE, PV=2; chân QU nối cuộn thường "DB_VRF".lad_qu; chân ENO nối cuộn thường "DB_VRF".lad_eno. Compile, download, RUN, rồi xung clkHeld FALSE→TRUE hai lần, đọc lad_qu và lad_eno gửi em — kỳ vọng lad_qu lên TRUE sau xung thứ hai, lad_eno TRUE suốt khi EN có điện.
+
+## 2026-12-14 16:26 +07 — user
+
+a ko thấy chân ENO
+[ảnh Network 2 CTUD IEC_Counter_0_DB DB7, CU clkHeld, QU coil lad_qu]
+
+## 2026-12-14 16:26 +07 — assistant (em Mi)
+
+Không có ENO thật anh ạ — hộp counter IEC trong LAD không có chân EN/ENO, chân QU chính là đầu ra RLO nối thẳng ra cuộn dây như anh đang nối. Đó cũng là một phần đáp án #23b luôn. Anh bỏ qua tag lad_eno, compile, download, RUN, xung clkHeld FALSE→TRUE hai lần rồi đọc lad_qu giúp em: kỳ vọng xung đầu lad_qu còn FALSE, xung thứ hai lên TRUE vì CV đạt PV=2.
