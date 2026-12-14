@@ -274,6 +274,8 @@ export function refreshLiveTimer(
 ): void {
   if (!isTimerStruct(fields)) return;
   const f = (n: string): IrField => timerField(fields, n) as IrField;
+  // Layout đầy đủ có thể vượt store của DB khai báo tay nhỏ — bỏ qua.
+  if (base + f('_reserved0').byteOffset + 1 > store.sizeBytes) return;
   const kind = readMemValue(store, base + f('_reserved0').byteOffset, f('_reserved0'));
   if (typeof kind !== 'number' || kind < 1 || kind > 4) return;
   const running = readMemValue(store, base + f('_running').byteOffset, f('_running'));

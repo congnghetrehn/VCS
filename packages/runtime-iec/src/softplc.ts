@@ -416,6 +416,42 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   start(): void {
     if (this.#state === 'RUN') return;
+    // Warm restart (OQ-463, đo TIA #9): DB non-retentive về start value,
+    // field retain giữ nguyên — gồm bộ nhớ cạnh _m của R_TRIG/F_TRIG.
+    // M area giữ nguyên (retentive range chưa đo — phase sau).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store === undefined) continue;
+      const saved: { base: number; bytes: Uint8Array }[] = [];
+      const savedBits: { byte: number; bit: number; value: boolean }[] = [];
+      const collect = (fields: readonly IrField[], base: number): void => {
+        for (const field of fields) {
+          if (field.retain === true && field.type === 'Bool') {
+            savedBits.push({
+              byte: base + field.byteOffset,
+              bit: field.bitOffset ?? 0,
+              value: store.getBit(base + field.byteOffset, field.bitOffset ?? 0),
+            });
+          } else if (field.retain === true) {
+            saved.push({
+              base: base + field.byteOffset,
+              bytes: store.snapshot().slice(base + field.byteOffset, base + field.byteOffset + field.size),
+            });
+          } else if (typeof field.type !== 'string' && field.type.kind === 'struct') {
+            collect(field.type.fields, base + field.byteOffset);
+          }
+        }
+      };
+      collect(db.fields, 0);
+      store.restore(new Uint8Array(store.sizeBytes));
+      initDbStore(store, db.fields, 0);
+      for (const region of saved) {
+        const bytes = store.snapshot();
+        bytes.set(region.bytes, region.base);
+        store.restore(bytes);
+      }
+      for (const b of savedBits) store.setBit(b.byte, b.bit, b.value);
+    }
     this.#state = 'RUN';
     // Rebase lưới (OQ-154): acc cũ thuộc lưới cũ nên xóa cùng lúc.
     this.#accMs = 0;
