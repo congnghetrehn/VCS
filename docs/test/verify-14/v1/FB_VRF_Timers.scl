@@ -2,7 +2,7 @@ FUNCTION_BLOCK "FB_VRF_Timers"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
 VAR_INPUT
-    en : Bool;
+    run : Bool;
 END_VAR
 VAR
     ton0 : TON_TIME;
@@ -13,7 +13,7 @@ VAR
     tonr1 : TONR_TIME;
 END_VAR
 BEGIN
-    IF #en THEN
+    IF #run THEN
         // #5a TON with PT = T#0s: expect Q = IN immediately, ET = 0
         #ton0(IN := "DB_VRF".tim_inOsc, PT := T#0S);
         "DB_VRF".ton0_q := #ton0.Q;

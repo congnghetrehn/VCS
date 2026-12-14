@@ -2,14 +2,14 @@ FUNCTION_BLOCK "FB_VRF_Arith"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
 VAR_INPUT
-    en : Bool;
+    run : Bool;
 END_VAR
 VAR
     tInt : Int;
     tReal : Real;
 END_VAR
 BEGIN
-    IF #en THEN
+    IF #run THEN
         // #1 INT overflow: 32767 + 1 -> expect -32768, CPU keeps running
         #tInt := 32767;
         #tInt := #tInt + 1;
@@ -39,8 +39,9 @@ BEGIN
         // 2 + 3*4 = 14 ; 10 - 4 - 3 = 3 (left assoc)
         "DB_VRF".r26_a := 2 + 3 * 4;
         "DB_VRF".r26_b := 10 - 4 - 3;
-        // MOD/DIV before + : (7 MOD 3) + (10 DIV 3) = 1 + 3 = 4
-        "DB_VRF".r26_c := 7 MOD 3 + 10 DIV 3;
+        // MOD and / before + : (7 MOD 3) + (10 / 3) = 1 + 3 = 4
+        // (TIA SCL has no DIV operator - compile 2026-12-14)
+        "DB_VRF".r26_c := 7 MOD 3 + 10 / 3;
         // AND before OR: (TRUE AND FALSE) OR TRUE = TRUE
         "DB_VRF".r26_d := TRUE AND FALSE OR TRUE;
     END_IF;

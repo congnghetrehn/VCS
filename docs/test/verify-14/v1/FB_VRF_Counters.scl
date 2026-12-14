@@ -2,7 +2,7 @@ FUNCTION_BLOCK "FB_VRF_Counters"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
 VAR_INPUT
-    en : Bool;
+    run : Bool;
 END_VAR
 VAR
     ctu1 : CTU_INT;
@@ -10,15 +10,15 @@ VAR
     ctud1 : CTUD_INT;
 END_VAR
 BEGIN
-    IF #en THEN
+    IF #run THEN
         // #8 CTU: CV clamps at 32767 (PV = 32767, pulse CU, watch CV/Q)
         #ctu1(CU := "DB_VRF".ctu_cu, R := "DB_VRF".ctu_r, PV := "DB_VRF".ctu_pv);
-        "DB_VRF".ctu_q := #ctu1.Q;
+        "DB_VRF".ctu_q := #ctu1.QU;
         "DB_VRF".ctu_cv := #ctu1.CV;
 
         // #8 CTD: CV clamps at -32768 (PV = -32768, pulse CD)
         #ctd1(CD := "DB_VRF".ctd_cd, LD := "DB_VRF".ctd_ld, PV := "DB_VRF".ctd_pv);
-        "DB_VRF".ctd_q := #ctd1.Q;
+        "DB_VRF".ctd_q := #ctd1.QD;
         "DB_VRF".ctd_cv := #ctd1.CV;
 
         // #8 CTUD: R beats LD and beats counting in same scan;

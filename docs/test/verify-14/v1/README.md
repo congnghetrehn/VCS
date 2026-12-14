@@ -40,19 +40,26 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
    *Generate blocks from source*, lần lượt: `VRF_DB.scl` trước tiên, rồi
    `DB_VRF_Layout.scl`, sau đó 8 file còn lại theo thứ tự bất kỳ.
    File `.scl` là ASCII, LF — TIA import bình thường.
-   (Bản sửa 2026-12-13, chưa compile trong TIA: kiểu timer/counter đổi
-   sang tên kiểu TIA `TON_TIME`/`TP_TIME`/`TOF_TIME`/`TONR_TIME`/
-   `CTU_INT`/`CTD_INT`/`CTUD_INT`; bỏ các section `VAR_*` rỗng; chuỗi
-   `FC_D01..FC_D30` liệt kê ngược `FC_D30` trước; `FC_VRF_Ret` gán
-   `#FC_VRF_Ret := 42;`. Ngữ nghĩa 27 mục không đổi.)
+   (Bản sửa 2026-12-13: kiểu timer/counter đổi sang tên kiểu TIA
+   `TON_TIME`/`TP_TIME`/`TOF_TIME`/`TONR_TIME`/`CTU_INT`/`CTD_INT`/
+   `CTUD_INT`; bỏ các section `VAR_*` rỗng; chuỗi `FC_D01..FC_D30`
+   liệt kê ngược `FC_D30` trước; `FC_VRF_Ret` gán `#FC_VRF_Ret := 42;`.
+   Bản sửa 2026-12-14 sau lần import TIA thật đầu tiên (4 FB lỗi):
+   input `en` đổi tên thành `run` — `EN` là chân hệ thống của block,
+   `#en` không phải tag cục bộ nên TIA báo "Tag #en not defined";
+   đọc counter qua `#ctu1.QU` / `#ctd1.QD` (member của cấu trúc
+   `CTU_INT`/`CTD_INT` là `QU`/`QD`, không phải `Q`); #26 dùng
+   `10 / 3` thay `10 DIV 3` — SCL của TIA không có toán tử `DIV`
+   (chỉ có `/` và `MOD`). Ngữ nghĩa 27 mục không đổi; bản sửa này
+   CHƯA compile lại trong TIA.)
 3. Mở `Main [OB1]`, thêm các dòng gọi (khi chèn lệnh gọi FB, TIA hỏi tạo
    instance DB — đặt tên như dưới, *Single instance DB*):
 
 ```scl
-"DB_VRF_Arith"(en := TRUE);
-"DB_VRF_Timers"(en := TRUE);
-"DB_VRF_Counters"(en := TRUE);
-"DB_VRF_EdgeMem"(en := TRUE);
+"DB_VRF_Arith"(run := TRUE);
+"DB_VRF_Timers"(run := TRUE);
+"DB_VRF_Counters"(run := TRUE);
+"DB_VRF_EdgeMem"(run := TRUE);
 "DB_VRF".r18_ret := "FC_VRF_Ret"();
 "DB_VRF".ob1Count := "DB_VRF".ob1Count + 1;
 // Batch C — CHI CHAY RIENG TUNG CAI, xem muc 3 (co the STOP CPU):
@@ -131,7 +138,7 @@ compile rồi ghi mã lỗi thật:
   `INT_TO_UDINT(1)`, `INT_TO_TIME(1)`, `TIME_TO_INT(T#1S)` — ghi dòng
   nào compile được, dòng nào lỗi + mã lỗi.
 - **#17 (gán input FB từ ngoài):** trong OB1, thêm dòng
-  `"DB_VRF_Timers".en := FALSE;` (ngoài lệnh gọi FB) → compile được
+  `"DB_VRF_Timers".run := FALSE;` (ngoài lệnh gọi FB) → compile được
   hay lỗi? Ghi kết quả rồi **xóa dòng đó**.
 - **#25 (comment + literal lạ):** `(* outer (* inner *) rest *)` rồi
   `T#1X` → ghi mã lỗi thật (kỳ vọng `SCL-L001`).

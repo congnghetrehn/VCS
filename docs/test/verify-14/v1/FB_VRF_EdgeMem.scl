@@ -2,13 +2,13 @@ FUNCTION_BLOCK "FB_VRF_EdgeMem"
 { S7_Optimized_Access := 'TRUE' }
 VERSION : 0.1
 VAR_INPUT
-    en : Bool;
+    run : Bool;
 END_VAR
 VAR
     rtrig1 : R_TRIG;
 END_VAR
 BEGIN
-    IF #en THEN
+    IF #run THEN
         // #9 R_TRIG on first scan after STOP->RUN with CLK already TRUE.
         // Q pulses for one scan only, so latch it into a sticky flag
         // the user can read from the watch table.
