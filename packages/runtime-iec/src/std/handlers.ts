@@ -298,12 +298,13 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
         writeField(view, fStart, nowMs);
         writeField(view, fRunning, true);
       }
-      const et = readNum(view, fAccum) + (nowMs - readNum(view, fStart));
+      // ET kẹp ở PT (OQ-456, đo TIA: IN giữ 2s PT=1s → ET=T#1S).
+      const et = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
       writeOut(view, fET, et, outArgs);
       writeOut(view, fQ, et >= pt, outArgs);
     } else if (readBool(view, fRunning)) {
       // IN xuống: cộng dồn thời gian đã chạy rồi dừng (giữ `_accum`).
-      const accum = readNum(view, fAccum) + (nowMs - readNum(view, fStart));
+      const accum = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
       writeField(view, fAccum, accum);
       writeField(view, fRunning, false);
       writeOut(view, fET, accum, outArgs);
