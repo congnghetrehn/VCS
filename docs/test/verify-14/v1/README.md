@@ -52,8 +52,17 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
    `10 / 3` thay `10 DIV 3` — SCL của TIA không có toán tử `DIV`
    (chỉ có `/` và `MOD`). Ngữ nghĩa 27 mục không đổi; bản sửa này
    CHƯA compile lại trong TIA.)
-3. Mở `Main [OB1]`, thêm các dòng gọi (khi chèn lệnh gọi FB, TIA hỏi tạo
-   instance DB — đặt tên như dưới, *Single instance DB*):
+3. Tạo 4 instance DB trước (dán lệnh gọi FB vào SCL không tự tạo DB):
+   *Program blocks* → *Add new block* → *Data block*, đặt tên
+   `DB_VRF_Arith`, *Type* chọn *Instance DB*, *Instance of* chọn
+   `FB_VRF_Arith` → OK. Lặp lại cho `DB_VRF_Timers` / `FB_VRF_Timers`,
+   `DB_VRF_Counters` / `FB_VRF_Counters`, `DB_VRF_EdgeMem` /
+   `FB_VRF_EdgeMem`.
+4. Mở `Main [OB1]` — Main mặc định là LAD, không đổi cả block sang SCL
+   được, nhưng chèn được một network SCL vào block LAD: chuột phải lên
+   thanh tiêu đề *Network 1* → *Insert SCL network*, rồi dán các dòng
+   gọi dưới vào network SCL đó (network LAD trống còn lại xóa đi cũng
+   được):
 
 ```scl
 "DB_VRF_Arith"(run := TRUE);
@@ -68,13 +77,13 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
 // "FC_D01"();           // #12
 ```
 
-4. Tạo watch table `W_VRF`, thêm các tag `DB_VRF` (đủ các nhóm: `r1_*`,
+5. Tạo watch table `W_VRF`, thêm các tag `DB_VRF` (đủ các nhóm: `r1_*`,
    `r3_*`, `r4_*`, `r15_*`, `r26_*`, `r18_ret`, `tim_*`, `ton*_q/et`,
    `tp_*/tof_*/tonr_*`, `ctu_*/ctd_*/ctud_*`, `clkHeld`, `r9_qSeen`,
    `r10_read`, `r13_*`, `r12_*`, `ob1Count`, `ob35Count`).
-5. Compile toàn bộ project (phải sạch) → download xuống instance `VCS_2` →
+6. Compile toàn bộ project (phải sạch) → download xuống instance `VCS_2` →
    chuyển CPU sang RUN → mở watch table, bấm monitor.
-6. OB35 chỉ thêm khi làm #14 (xem bảng mục 4).
+7. OB35 chỉ thêm khi làm #14 (xem bảng mục 4).
 
 ## 3. Thứ tự chạy
 
