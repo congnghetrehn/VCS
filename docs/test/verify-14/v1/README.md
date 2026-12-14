@@ -140,7 +140,7 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | # | Làm | Kỳ vọng (mặc định VCS) | Kết quả thật |
 |---|---|---|---|
 | 1 | Đọc `r1_int` sau khi FB chạy | `-32768`, CPU vẫn RUN | **ĐÃ ĐO 2026-12-14: `-32768`, CPU RUN (`ob1Count=84402` lúc chụp) — khớp** |
-| 2 | Bật dòng `"FC_VRF_DivZero"();` RIÊNG, chạy, đọc `r2_int`, `r2_dint` + trạng thái CPU | `0` + `DIV_ZERO`, vẫn RUN | |
+| 2 | Bật dòng `"FC_VRF_DivZero"();` RIÊNG, chạy, đọc `r2_int`, `r2_dint` + trạng thái CPU | `0` + `DIV_ZERO`, vẫn RUN | **ĐÃ ĐO 2026-12-14: chia cho 0 runtime (`in_zeroI=in_zeroD=0`) cho `r2_int=0`, `r2_dint=0`, CPU vẫn RUN, không STOP — khớp kỳ vọng VCS** |
 | 3 | Đọc `r3_a`, `r3_b`, `r3_c` | `2`, `4`, `-2` (round-half-even) | **ĐÃ ĐO 2026-12-14: `2`, `4`, `-2` — khớp** |
 | 4 | Đọc `r4_norm`, `r4_scale` | `1.5`, `150` (không kẹp) | **ĐÃ ĐO 2026-12-14: `1.5`, `150` — khớp, không kẹp** |
 | 5a | `tim_inOsc := TRUE` → đọc `ton0_q`, `ton0_et` (PT=0) | `Q=TRUE` ngay, `ET=0` | **ĐÃ ĐO 2026-12-14: `ton0_q=TRUE`, `ton0_et=T#0MS` — khớp** |
