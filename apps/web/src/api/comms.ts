@@ -40,7 +40,7 @@ export interface CommsGatewayWire {
 
 export interface CommsAdapterWire {
   id: string;
-  kind: 'modbus-adapter' | 'opcua-adapter';
+  kind: 'modbus-adapter' | 'opcua-adapter' | 'plcsim-adapter' | 's7-adapter';
   state: string;
   diagnostics: {
     state: string;
@@ -175,6 +175,9 @@ export interface CommsClient {
   rejectCertificate(id: string, file: string): Promise<{ id: string; ok: boolean }>;
   deleteCertificate(id: string, folder: 'trusted' | 'rejected', file: string): Promise<{ id: string; ok: boolean }>;
   reconnectAdapter(id: string): Promise<{ id: string; ok: boolean }>;
+  getAdapters(): Promise<{ adapters: CommsAdapterWire[] }>;
+  cpuCommand(id: string, action: 'run' | 'stop' | 'reset'): Promise<{ id: string; ok: boolean; action: string }>;
+  updateAdapterTags(id: string): Promise<{ id: string; ok: boolean; missingTags: string[] }>;
 }
 
 export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
@@ -208,5 +211,10 @@ export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
       fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}/delete`, jsonInit({ folder, file })),
     reconnectAdapter: (id) =>
       fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/reconnect`, jsonInit({})),
+    getAdapters: () => fetchJson(fetchFn, '/api/comms/adapters'),
+    cpuCommand: (id, action) =>
+      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/cpu`, jsonInit({ action })),
+    updateAdapterTags: (id) =>
+      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/tags/update`, jsonInit({})),
   };
 }

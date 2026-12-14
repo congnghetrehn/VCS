@@ -1,0 +1,17 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  r1 : Real;
+  r2 : Real;
+  r3 : Real;
+  i1 : Int;
+  i2 : Int;
+  i3 : Int;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Exp_IO".i1 := REAL_TO_INT("Exp_IO".r1);
+  "Exp_IO".i2 := REAL_TO_INT("Exp_IO".r2);
+  "Exp_IO".i3 := REAL_TO_INT("Exp_IO".r3);
+END_ORGANIZATION_BLOCK

@@ -1,0 +1,18 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  b1 : Bool;
+  b2 : Bool;
+  w1 : Word;
+  i1 : Int;
+  lr1 : LReal;
+  b3 : Bool;
+  by1 : Byte;
+  r1 : Real;
+  sum : Int;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Exp_IO".sum := "Exp_IO".i1 + 1;
+END_ORGANIZATION_BLOCK

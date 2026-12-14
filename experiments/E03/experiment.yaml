@@ -1,0 +1,21 @@
+id: E03
+title: "Làm tròn REAL_TO_INT tại .5"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 3
+kitRef: "#3"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: r1, type: Real}, {name: r2, type: Real}, {name: r3, type: Real}]
+  observe: [{name: i1, type: Int}, {name: i2, type: Int}, {name: i3, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 1
+  steps:
+    - scan: 1
+      set: {r1: 2.5, r2: 3.5, r3: -2.5}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {i1: 2, i2: 4, i3: -2}
+notes: "Kỳ vọng SoftPlc nguyên văn semantics §15: roundHalfEven 2.5->2, 3.5->4, -2.5->-2 (phân biệt half-away 3,4,-3 và truncate 2,3,-2). Gán ngầm Int:=Real là mục compile tay kit #3b, không tính ô."

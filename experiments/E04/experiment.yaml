@@ -1,0 +1,25 @@
+id: E04
+title: "NORM_X/SCALE_X ngoài khoảng"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 4
+kitRef: "#4"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: x, type: Real}]
+  observe: [{name: n, type: Real}, {name: s, type: Real}]
+scenario:
+  scanMs: 10
+  scans: 2
+  steps:
+    - scan: 1
+      set: {x: 150.0}
+    - scan: 2
+      set: {x: -50.0}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {n: 1.5, s: 300.0}
+    - scan: 2
+      values: {n: -0.5, s: -100.0}
+notes: "Tính tay: NORM_X không kẹp: 150/100=1.5, -50/100=-0.5; SCALE_X 0..200: 300, -100 (semantics §15)."

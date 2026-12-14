@@ -1,0 +1,27 @@
+id: E13
+title: "Chỉ số mảng ngoài khoảng đọc/ghi"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 13
+kitRef: "#13"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: idx, type: Int}]
+  observe: [{name: val, type: Int}, {name: arr0, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 2
+  steps:
+    - scan: 1
+      set: {idx: 1}
+    - scan: 2
+      set: {idx: 9}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {val: 20, arr0: 10}
+    - scan: 2
+      values: {val: 0, arr0: 10}
+      faults: [ARRAY_RANGE]
+stopGroup: true
+notes: "Tính tay semantics §15: idx1 val20, ghi arr[1]=99 không đổi arr0; idx9 đọc 0 + ARRAY_RANGE, ghi bỏ qua arr0 vẫn10. Fault delta một mã/scan. Live nhóm STOP."

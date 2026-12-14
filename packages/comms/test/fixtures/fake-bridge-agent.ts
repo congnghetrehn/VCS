@@ -17,7 +17,14 @@
 // sở hữu của agent nên destroy không thấy nó — tier B, OQ-427).
 
 import net from 'node:net';
-import { SoftPlc, buildTagAddressMap, type IrProgram, type TagAddressMap } from '@vcs/runtime-iec';
+import {
+  SoftPlc,
+  buildTagAddressMap,
+  dbNumbersForProgram,
+  symbolicDbsFromProgram,
+  type IrProgram,
+  type TagAddressMap,
+} from '@vcs/runtime-iec';
 import type { TagDef, TagValue } from '@vcs/schemas';
 import {
   VBP_FLAG_ERROR,
@@ -128,7 +135,11 @@ class FakeInstance {
     this.id = id;
     this.scanPeriodMs = scanPeriodMs;
     this.tags = tags;
-    this.tagMap = buildTagAddressMap(tags);
+    // Registry symbolic từ chương trình để tag sym:"Exp_IO"."x" (conformance
+    // P5.9a) giải được; chương trình mặc định không có DB nên không đổi hành vi.
+    this.tagMap = buildTagAddressMap(tags, {
+      symbolicDbs: symbolicDbsFromProgram(program, dbNumbersForProgram(program)),
+    });
     this.plc = new SoftPlc(program, this.tagMap, { id, scanPeriodMs });
     const snap = this.plc.snapshot();
     this.inputBytes = snap.memI.length;
@@ -226,6 +237,13 @@ export class FakeBridgeAgent {
 
   getInstance(id: string): FakeInstanceInfo | undefined {
     return this.#instances.get(id)?.info();
+  }
+
+  /** Fault SoftPlc của instance (code + count) — cho harness conformance T1. */
+  getInstanceFaults(id: string): Array<{ code: string; count: number }> {
+    const inst = this.#instances.get(id);
+    if (inst === undefined) return [];
+    return inst.plc.getDiagnostics().faults.map((f) => ({ code: f.code, count: f.count }));
   }
 
   /**
@@ -602,17 +620,10 @@ export class FakeBridgeAgent {
       if (input.length > inst.inputBytes) {
         throw new CommandError('BRG-E001', `ảnh input ${String(input.length)} byte vượt kích thước vùng I ${String(inst.inputBytes)}`);
       }
-      for (let i = 0; i < input.length; i++) {
-        inst.plc.write(`%IB${String(i)}`, input[i] as number);
-      }
-      const out = Buffer.alloc(inst.outputBytes);
-      for (let i = 0; i < inst.outputBytes; i++) {
-        out[i] = inst.plc.read(`%QB${String(i)}`) as number;
-      }
-      const inEcho = Buffer.alloc(inst.inputBytes);
-      for (let i = 0; i < inst.inputBytes; i++) {
-        inEcho[i] = inst.plc.read(`%IB${String(i)}`) as number;
-      }
+      // Ảnh thô bulk (M5 §14 RTT): không parse ref từng byte.
+      inst.plc.writeInputImage(input);
+      const out = Buffer.from(inst.plc.readImage('Q'));
+      const inEcho = Buffer.from(inst.plc.readImage('I'));
       return encodeVbpFrame(
         VBP_FRAME_TYPE.IO_EXCHANGE,
         frame.requestId,

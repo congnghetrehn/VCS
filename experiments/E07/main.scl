@@ -1,0 +1,33 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  i : Bool;
+  q : Bool;
+  et : Time;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+FUNCTION_BLOCK "FB_ExpTof"
+VAR_INPUT
+  i : Bool;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+  et : Time;
+END_VAR
+VAR
+  t : TOF;
+END_VAR
+BEGIN
+  #t(IN := #i, PT := T#30ms);
+  #q := #t.Q;
+  #et := #t.ET;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpTof_DB" "FB_ExpTof"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "FB_ExpTof_DB"(i := "Exp_IO".i);
+  "Exp_IO".q := "FB_ExpTof_DB".q;
+  "Exp_IO".et := "FB_ExpTof_DB".et;
+END_ORGANIZATION_BLOCK

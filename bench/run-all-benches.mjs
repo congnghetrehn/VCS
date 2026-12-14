@@ -1,4 +1,4 @@
-// Chạy lần lượt 6 bench (M0 §12.4 + M2 §12 + M4 §14), in tóm tắt, exit 1 nếu bất kỳ
+// Chạy lần lượt 9 bench (M0 §12.4 + M2 §12 + M4 §14 + M5 §14), in tóm tắt, exit 1 nếu bất kỳ
 // bench nào FAIL. Dùng Node thay cho chuỗi `&&` trong script `bench` của
 // package.json: `&&` dừng ở bench đầu tiên FAIL (plant FAIL vs ≥ 5000 từ
 // P2.3) nên các bench sau không bao giờ chạy — P2.4 commit 3 phát hiện khi
@@ -9,7 +9,8 @@
 // Dual path (D-008 B, commit 8, OQ-324): plant + closedloop chạy bằng node
 // thuần từ bundle esbuild (`bench/dist/<tên>.bench.mjs`, build trước,
 // fail-fast nếu bundle lỗi) — đo như production; tagdb/orchestrator/softplc
-// GIỮ tsx (baseline M0 không đổi cách đo). Runner truyền `VCS_REPO_ROOT`
+// GIỮ tsx (baseline M0 không đổi cách đo); opcua (M4 §14) + bridge/s7/tia
+// (M5 §14, P5.9a) cũng qua tsx. Runner truyền `VCS_REPO_ROOT`
 // cho bench bundle (OQ-325) vì bundle ở `bench/dist/` tính ROOT sai qua
 // `import.meta.url`.
 
@@ -19,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Bench §12 đo bằng bundle; bench M0 giữ tsx (OQ-324).
-const BENCHES_TSX = ['tagdb', 'orchestrator', 'softplc', 'opcua'];
+const BENCHES_TSX = ['tagdb', 'orchestrator', 'softplc', 'opcua', 'bridge', 's7', 'tia'];
 const BENCHES_BUNDLED = ['plant', 'closedloop'];
 
 // Spawn node + CLI của tsx thay vì shim node_modules/.bin/tsx[.cmd]: cùng lỗi

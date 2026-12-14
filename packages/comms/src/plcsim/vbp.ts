@@ -106,12 +106,12 @@ export function encodeVbpFrame(
   if (payload.length > VBP_MAX_PAYLOAD_BYTES) {
     throw badFrame(`payload VBP dài ${String(payload.length)} vượt tối đa ${String(VBP_MAX_PAYLOAD_BYTES)}`);
   }
-  const out = Buffer.alloc(VBP_HEADER_BYTES + payload.length);
+  const out = Buffer.allocUnsafe(VBP_HEADER_BYTES + payload.length); // ghi đủ mọi byte dưới
   out.writeUInt32BE(6 + payload.length, 0);
   out.writeUInt8(type, 4);
   out.writeUInt32BE(requestId, 5);
   out.writeUInt8(flags, 9);
-  Buffer.from(payload).copy(out, VBP_HEADER_BYTES);
+  out.set(payload, VBP_HEADER_BYTES);
   return out;
 }
 
@@ -156,7 +156,7 @@ export class VbpFrameParser {
   #buf: Buffer = Buffer.alloc(0);
 
   feed(chunk: Buffer): VbpFrame[] {
-    this.#buf = Buffer.concat([this.#buf, chunk]);
+    this.#buf = this.#buf.length === 0 ? chunk : Buffer.concat([this.#buf, chunk]);
     const frames: VbpFrame[] = [];
     for (;;) {
       if (this.#buf.length < 4) return frames;
@@ -392,11 +392,11 @@ export function encodeSymWriteAuto(name: string, value: TagValue): Buffer {
 // ---------------------------------------------------------------------------
 
 export function encodeIoExchange(input: Uint8Array, output: Uint8Array): Buffer {
-  const out = Buffer.alloc(8 + input.length + output.length);
+  const out = Buffer.allocUnsafe(8 + input.length + output.length); // ghi đủ mọi byte dưới
   out.writeUInt32BE(input.length, 0);
-  Buffer.from(input).copy(out, 4);
+  out.set(input, 4);
   out.writeUInt32BE(output.length, 4 + input.length);
-  Buffer.from(output).copy(out, 8 + input.length);
+  out.set(output, 8 + input.length);
   return out;
 }
 

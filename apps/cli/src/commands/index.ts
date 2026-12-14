@@ -14,6 +14,7 @@ import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { s7ProbeCommand } from './s7.js';
 import { tiaImportCommand } from './tia-import.js';
+import { conformanceRunCommand } from './conformance.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
@@ -375,6 +376,47 @@ export function createProgram(): Command {
         json?: boolean;
       }) => {
         process.exitCode = await tiaImportCommand(opts);
+      },
+    );
+
+  const conformance = program
+    .command('conformance')
+    .description('Conformance E01–E14 SoftPlc ↔ PLCSIM (M5 §10)');
+  conformance
+    .command('run')
+    .description(
+      'Chạy thí nghiệm conformance lockstep (exit 0 PASS đủ, 1 có DIFF/ERROR, 2 lỗi tham số/môi trường)',
+    )
+    .argument('[dir]', 'thư mục experiments (chứa E01…E14)')
+    .option('--experiments <list>', 'tập thí nghiệm, ngăn bằng dấu phẩy (vd E01,E05)')
+    .option('--target <target>', 'fake (T1, mặc định) | plcsim (live P5.9b)', 'fake')
+    .option('--instance <name>', 'tên instance PLCSIM (bắt buộc với --target plcsim)')
+    .option('--endpoint <url>', 'endpoint Bridge Agent tcp://host:port (--target plcsim)')
+    .option('--compare <mode>', 'builtin: so với trace SoftPlc thay vì kỳ vọng tính tay')
+    .option('--out <dir>', 'ghi conformance.json + conformance.html vào thư mục')
+    .option('--version <v>', 'nhãn version cho ô matrix (mặc định V21)')
+    .option('--write-golden <dir>', 'sinh golden YAML từ trace vào thư mục')
+    .option('--matrix <file>', 'cập nhật vùng conformance trong compat-matrix.md (chỉ plcsim)')
+    .option('--check-matrix', 'chỉ kiểm matrix khớp, không ghi (với --matrix)')
+    .option('--capabilities <list>', 'điều kiện dự án có sẵn, ngăn bằng dấu phẩy (vd OB35)')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: {
+          experiments?: string;
+          target?: string;
+          instance?: string;
+          endpoint?: string;
+          compare?: string;
+          out?: string;
+          version?: string;
+          writeGolden?: string;
+          matrix?: string;
+          checkMatrix?: boolean;
+          capabilities?: string;
+        },
+      ) => {
+        process.exitCode = await conformanceRunCommand(dir, opts);
       },
     );
 
