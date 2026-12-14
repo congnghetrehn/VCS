@@ -114,7 +114,6 @@ const {
   Xor,
   Not,
   Mod,
-  Div,
   BoolLiteral,
   TimeLiteral,
   TypedLiteral,
@@ -1286,12 +1285,6 @@ export class SclParser extends EmbeddedActionsParser {
             return 'MOD';
           },
         },
-        {
-          ALT: () => {
-            this.CONSUME(Div);
-            return 'DIV';
-          },
-        },
       ]);
       const right = this.SUBRULE1(this.unary);
       left = this.ACTION((): SclExpr | undefined => {
@@ -1303,36 +1296,53 @@ export class SclParser extends EmbeddedActionsParser {
   });
 
   private unary = this.RULE('unary', (): SclExpr | undefined => {
-    const ops: { op: '+' | '-' | 'NOT'; loc: SrcLoc }[] = [];
+    // NOT là unary duy nhất ở tầng này; dấu +/- gắn vào cơ số của `**`
+    // trong `power` (OQ-455: TIA từ chối `-2.0 ** 2.0` vì cơ số âm,
+    // tức parse thành `(-2.0) ** 2.0`, không phải `-(2.0 ** 2.0)`).
+    const ops: SrcLoc[] = [];
+    this.MANY(() => {
+      const tok = this.CONSUME(Not);
+      this.ACTION(() => {
+        ops.push(this.tokLoc(tok));
+      });
+    });
+    const base = this.SUBRULE(this.power);
+    return this.ACTION((): SclExpr | undefined => {
+      if (base === undefined) return undefined;
+      let node: SclExpr = base;
+      for (let i = ops.length - 1; i >= 0; i--) {
+        const loc = ops[i];
+        if (loc === undefined) continue;
+        node = { kind: 'unary', op: 'NOT', operand: node, loc: locFrom(loc, node.loc) };
+      }
+      return node;
+    });
+  });
+
+  /** Primary có dấu +/- tùy chọn (cơ số/số mũ của `**`, OQ-455). */
+  private signedPrimary = this.RULE('signedPrimary', (): SclExpr | undefined => {
+    const ops: { op: '+' | '-'; loc: SrcLoc }[] = [];
     this.MANY(() => {
       this.OR([
         {
           ALT: () => {
-            const t = this.CONSUME(Plus);
+            const tok = this.CONSUME(Plus);
             this.ACTION(() => {
-              ops.push({ op: '+', loc: this.tokLoc(t) });
+              ops.push({ op: '+', loc: this.tokLoc(tok) });
             });
           },
         },
         {
           ALT: () => {
-            const t = this.CONSUME(Minus);
+            const tok = this.CONSUME(Minus);
             this.ACTION(() => {
-              ops.push({ op: '-', loc: this.tokLoc(t) });
-            });
-          },
-        },
-        {
-          ALT: () => {
-            const t = this.CONSUME(Not);
-            this.ACTION(() => {
-              ops.push({ op: 'NOT', loc: this.tokLoc(t) });
+              ops.push({ op: '-', loc: this.tokLoc(tok) });
             });
           },
         },
       ]);
     });
-    const base = this.SUBRULE(this.power);
+    const base = this.SUBRULE(this.primary);
     return this.ACTION((): SclExpr | undefined => {
       if (base === undefined) return undefined;
       let node: SclExpr = base;
@@ -1346,17 +1356,17 @@ export class SclParser extends EmbeddedActionsParser {
   });
 
   private power = this.RULE('power', (): SclExpr | undefined => {
-    const base = this.SUBRULE(this.primary);
-    let exp: SclExpr | undefined;
-    this.OPTION(() => {
+    // `**` kết hợp TRÁI (OQ-455, đo TIA: 2**3**2 = (2**3)**2 = 64).
+    let left = this.SUBRULE(this.signedPrimary);
+    this.MANY(() => {
       this.CONSUME(Power);
-      exp = this.SUBRULE(this.unary);
+      const right = this.SUBRULE1(this.signedPrimary);
+      left = this.ACTION((): SclExpr | undefined => {
+        if (left === undefined || right === undefined) return undefined;
+        return { kind: 'binary', op: '**', left, right, loc: locFrom(left.loc, right.loc) };
+      });
     });
-    return this.ACTION((): SclExpr | undefined => {
-      if (base === undefined) return undefined;
-      if (exp === undefined) return base;
-      return { kind: 'binary', op: '**', left: base, right: exp, loc: locFrom(base.loc, exp.loc) };
-    });
+    return left;
   });
 
   private primary = this.RULE('primary', (): SclExpr | undefined => {

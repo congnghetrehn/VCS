@@ -292,7 +292,7 @@ describe('binaryResultType', () => {
     ['- Real+Int → Real', '-', 'Real', 'Int', 'Real'],
     ['* LReal+Real → LReal', '*', 'LReal', 'Real', 'LReal'],
     ['/ DInt/Int → DInt', '/', 'DInt', 'Int', 'DInt'],
-    ['DIV Int/DInt → DInt', 'DIV', 'Int', 'DInt', 'DInt'],
+    ['/ Int/DInt → DInt', '/', 'Int', 'DInt', 'DInt'],
     ['+ Time+Time → Time', '+', 'Time', 'Time', 'Time'],
     ['- Time-Time → Time', '-', 'Time', 'Time', 'Time'],
   ] as const)('%s: %s %s %s → %s', (_name, op, lt, rt, expected) => {
@@ -458,13 +458,13 @@ describe('evalConst', () => {
   it('chia nguyên cắt về 0, chia thực giữ thập phân', () => {
     expect(evalConst(bin('/', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
     expect(evalConst(bin('/', lit('int', -7), lit('int', 2)), emptyScope())).toEqual({ value: -3 });
-    expect(evalConst(bin('DIV', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
+    expect(evalConst(bin('/', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
     expect(evalConst(bin('/', lit('real', 7.5), lit('int', 2)), emptyScope())).toEqual({ value: 3.75 });
   });
 
-  it('chia 0 → error (cả / DIV MOD)', () => {
+  it('chia 0 → error (cả / MOD)', () => {
     expect(hasError(evalConst(bin('/', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
-    expect(hasError(evalConst(bin('DIV', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
+    expect(hasError(evalConst(bin('/', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
     expect(hasError(evalConst(bin('MOD', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
   });
 

@@ -245,7 +245,7 @@ Ghi chú:
 | 1 | `( )` |
 | 2 | `**` |
 | 3 | unary `+`, `-`, `NOT` |
-| 4 | `*`, `/`, `MOD`, `DIV` |
+| 4 | `*`, `/`, `MOD` |
 | 5 | `+`, `-` |
 | 6 | `<`, `>`, `<=`, `>=` |
 | 7 | `=`, `<>` |
@@ -253,7 +253,7 @@ Ghi chú:
 | 9 | `XOR` |
 | 10 | `OR` |
 
-`AND/OR/XOR/NOT` áp dụng cho Bool (logic) **và** Byte/Word/DWord (bitwise) tùy kiểu toán hạng. Hai vế khác loại → lỗi kiểu.
+`**` kết hợp **trái** và dấu unary `+`/`-` gắn vào cơ số (`-2.0 ** 2.0` là `(-2.0) ** 2.0`); không có toán tử `DIV` infix (OQ-455, đo TIA V21 2026-12-14 — xem docs/AMENDMENTS.md/C11). `AND/OR/XOR/NOT` áp dụng cho Bool (logic) **và** Byte/Word/DWord (bitwise) tùy kiểu toán hạng. Hai vế khác loại → lỗi kiểu.
 
 ### 4.4 Type check (`typecheck.ts`)
 

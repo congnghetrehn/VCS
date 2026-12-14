@@ -293,7 +293,7 @@ function binaryResult(op: string, lt: IrType, rt: IrType): BinCheck {
     if (numericBitMismatch(lt, rt)) return { code: 'SCL-T002' };
     return { code: 'SCL-T003' };
   }
-  // '+', '-', '*', '/', 'DIV': số học.
+  // '+', '-', '*', '/': số học (không có DIV infix — OQ-455).
   if (typeof lt === 'string' && lt === 'Time' && typeof rt === 'string' && rt === 'Time') {
     if (op === '+' || op === '-') return { type: 'Time' };
     return { code: 'SCL-T003' };
@@ -371,7 +371,7 @@ export function constFitsRange(value: number, target: PrimitiveType): boolean {
 /**
  * Tính giá trị hằng: chỉ literal + unary/binary trên hằng + ref tới
  * VAR_CONSTANT (đã tính trước). Ref khác, call, abs → lỗi T008.
- * `/`/`DIV` trên hai số nguyên cắt về 0 (như §4.4); `MOD` dấu theo số bị
+ * `/` trên hai số nguyên cắt về 0 (như §4.4); `MOD` dấu theo số bị
  * chia (như JS `%`).
  */
 export function evalConst(
@@ -446,7 +446,7 @@ export function evalConst(
       if (op === '+') return { value: a + b };
       if (op === '-') return { value: a - b };
       if (op === '*') return { value: a * b };
-      if (op === '/' || op === 'DIV') {
+      if (op === '/') {
         if (b === 0) return { error: 'chia cho 0' };
         return { value: Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : a / b };
       }
