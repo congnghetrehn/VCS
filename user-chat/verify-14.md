@@ -251,3 +251,128 @@ Bước 1–2 (kẹp biên trên/dưới bằng LD nạp PV) giữ nguyên như 
 Anh đặt nhầm tag PV rồi ạ — trong ảnh ctu_pv=32767, còn ctud_pv vẫn =0, nên ctud_ld nạp 0 vào CV, xung CU sau đó chỉ đưa CV 0→1 chứ không ở biên trên để đo kẹp. Mà dòng ctud_cv còn nằm dưới ctu_cv, ngoài khung ảnh, nên anh không thấy nó đổi.
 
 Anh làm lại bước 1 giúp em nhé: ctud_pv=32767 (modify), ctud_ld=TRUE rồi đọc ctud_cv (cuộn xuống dưới ctu_cv; kỳ vọng 32767), ctud_ld=FALSE, xung ctud_cu TRUE rồi FALSE, đọc lại ctud_cv — giữ 32767 là kẹp, nhảy -32768 là wrap.
+
+## 2026-12-14 10:58 +07 — user
+
+ok rồi. Ctud_cv giữ 32767
+[2 ảnh: ctud_pv=32767 ctud_ld=TRUE ctud_cv=32767 ctud_qu=TRUE; sau xung CU ctud_cv vẫn 32767]
+
+## 2026-12-14 10:58 +07 — assistant (em Mi)
+
+Đúng rồi anh ạ — LD nạp ctud_cv=32767, xung CU xong vẫn giữ 32767, không wrap xuống -32768: counter kẹp biên trên, khớp kỳ vọng VCS. ctud_qu=TRUE cũng đúng vì CV>=PV. Em Mi ghi nhận bước 1 của #8.
+
+Bước 2 biên dưới nhé anh: ctud_pv=-32768 → ctud_ld=TRUE (đọc ctud_cv, kỳ vọng -32768) → ctud_ld=FALSE → xung ctud_cd TRUE rồi FALSE → đọc ctud_cv: giữ -32768 là kẹp, nhảy 32767 là wrap.
+
+## 2026-12-14 11:01 +07 — user
+
+8.2 ok kẹp
+[2 ảnh: ctud_pv=-32768 ctud_ld=TRUE ctud_cv=-32768; sau xung CD ctud_cv vẫn -32768]
+
+## 2026-12-14 11:01 +07 — assistant (em Charmy)
+
+Kẹp biên dưới luôn anh ạ — ctud_cv=-32768, xung CD xong vẫn -32768, không wrap. #8 bước 1–2 khớp kỳ vọng VCS cả hai biên. Em Charmy ghi nhận.
+
+Bước 3 ưu tiên R/LD theo cách đo mới nhé anh: ctud_pv=123 → ctud_r=TRUE (đọc ctud_cv, phải về 0) → giữ nguyên ctud_r=TRUE, đặt thêm ctud_ld=TRUE → đọc ctud_cv: giữ 0 là R thắng LD, nhảy 123 là LD thắng. Đọc xong trả cả ctud_r và ctud_ld về FALSE giúp em.
+
+## 2026-12-14 11:03 +07 — user
+
+8.3
+[2 ảnh: ctud_pv=123 ctud_r=TRUE ctud_cv=0; thêm ctud_ld=TRUE trong lúc r=TRUE, ctud_cv vẫn 0]
+
+## 2026-12-14 11:03 +07 — assistant (em Mi)
+
+8.3 kết luận được rồi anh ạ — ctud_r=TRUE đưa ctud_cv về 0, rồi ctud_ld=TRUE trong lúc R vẫn TRUE mà CV giữ nguyên 0, không nhảy 123: R thắng LD, khớp kỳ vọng VCS. Em Mi ghi nhận.
+
+Anh trả ctud_r và ctud_ld về FALSE, rồi bước 4 cuối của #8 nhé: CV đang 0. Điền Modify value=TRUE cho cả ctud_cu và ctud_cd, chọn cả hai dòng bằng Ctrl+click, bấm Modify all selected values một lần; đọc ctud_cv; rồi trả cả hai về FALSE cũng bằng một lần modify-all, đọc lại ctud_cv. Kỳ vọng CV giữ 0. Anh báo em cách bấm kèm số trước/sau nhé, em ghi đúng mức bằng chứng.
+
+## 2026-12-14 11:07 +07 — user
+
+ồ khi a trả ctud_r và ctud_ld về FALSE thì ctud_cv = 123 chứ ko về 0
+[ảnh: ctud_r=FALSE ctud_ld=FALSE ctud_pv=123 ctud_cv=123]
+
+## 2026-12-14 11:08 +07 — assistant (em Charmy)
+
+Không phải lỗi đâu anh, mà là thêm một chi tiết ngữ nghĩa nữa: LD là tín hiệu MỨC, không phải cạnh. Lúc cả R và LD cùng TRUE, R thắng nên CV=0. Anh trả R về FALSE trước, trong lúc LD còn TRUE ở scan trung gian đó, LD nạp ngay PV=123 vào CV; sau đó LD về FALSE thì CV giữ 123. Nếu trả LD FALSE trước rồi mới R thì CV đã giữ 0.
+
+Em Charmy ghi #8 bước 1–3 kèm chi tiết LD mức này vào README, đẩy lên develop rồi (d66f46e).
+
+Bước 4 mình lấy luôn CV=123 làm điểm bắt đầu đã biết anh ạ, khỏi reset: điền Modify value=TRUE cho cả ctud_cu và ctud_cd, Ctrl+click chọn hai dòng, Modify all selected values một lần, đọc ctud_cv; rồi trả cả hai FALSE bằng một lần modify-all, đọc lại. Kỳ vọng CV giữ 123.
+
+## 2026-12-14 11:11 +07 — user
+
+ok . Cv giữ 123
+[2 ảnh: ctud_cu=ctud_cd=TRUE ctud_cv=123; trả FALSE ctud_cv vẫn 123]
+
+## 2026-12-14 11:11 +07 — assistant (em Mi)
+
+#8 xong cả 4 bước anh ạ — CV giữ 123 khi CU+CD cùng lên và cùng xuống bằng modify-all. Em Mi ghi vào README với đúng mức bằng chứng: khớp kỳ vọng, tính đồng thời cùng một scan là SUY ĐOÁN của modify-all, đẩy lên develop rồi (45da369).
+
+Vậy Batch A xong hết: khớp phần lớn, lệch 3 mục đã thành SCR OQ-455/456/457. Sang Batch B nhé anh, làm #19 trước cho nhẹ: ghi ob1Count hiện tại, chờ đúng 10 giây, ghi lại ob1Count, gửi em hai số để tính chu kỳ scan trung bình.
+
+Rồi #9 cạnh nhớ qua STOP/RUN: (1) CPU STOP, đặt clkHeld=TRUE trong lúc STOP, CPU RUN, đọc r9_qSeen; (2) r9_reset=TRUE rồi FALSE để xóa r9_qSeen (clkHeld giữ TRUE), CPU STOP, CPU RUN lại, đọc r9_qSeen lần hai. Lần 1 kỳ vọng TRUE, lần 2 kỳ vọng FALSE nếu bộ nhớ cạnh được giữ qua STOP/RUN.
+
+## 2026-12-14 11:17 +07 — user
+
+#19
+[2 ảnh: ob1Count=4067621 rồi 4074296 sau 10s]
+
+## 2026-12-14 11:17 +07 — assistant (em Mi)
+
+#19 xong anh ạ — ob1Count tăng 4067621 → 4074296 trong 10 giây, tức 6675 scan, chu kỳ trung bình khoảng 1,50 ms. PLCSIM chạy OB1 tự do theo tải chứ không theo lưới cố định như VCS, nên số này là mốc tham chiếu tải nhẹ của kit thôi. Em Mi ghi vào README, đẩy lên develop rồi (589d5ea).
+
+Giờ #9 nhé anh: (1) CPU STOP, đặt clkHeld=TRUE trong lúc STOP, CPU RUN, đọc r9_qSeen; (2) r9_reset=TRUE rồi FALSE để xóa r9_qSeen (clkHeld giữ TRUE), CPU STOP, CPU RUN lại, đọc r9_qSeen lần hai.
+
+## 2026-12-14 11:20 +07 — user
+
+a gửi lại lần 2 để e xem
+[2 ảnh: ob1Count=4150424 rồi 4157157]
+
+## 2026-12-14 11:20 +07 — assistant (em Charmy)
+
+Lần 2 khớp lần 1 anh ạ — 4150424 → 4157157, tăng 6733 scan trong 10 giây, chu kỳ khoảng 1,49 ms, so với lần 1 là 6675 scan, 1,50 ms. Hai lần đo sát nhau nên mốc ~1,5 ms/scan của kit trên PLCSIM là tin được. Em Charmy cập nhật README cả hai lần đo, đẩy lên develop rồi (47b8979).
+
+Anh sang #9 giúp em nhé: CPU STOP, clkHeld=TRUE trong lúc STOP, CPU RUN, đọc r9_qSeen; rồi r9_reset TRUE→FALSE, STOP, RUN lại, đọc r9_qSeen lần hai.
+
+## 2026-12-14 11:22 +07 — user
+
+#9
+[2 ảnh: clkHeld monitor FALSE, modify TRUE chưa áp; r9_qSeen=FALSE, r9_reset=FALSE]
+
+## 2026-12-14 11:22 +07 — assistant (em Mi)
+
+Anh ơi, trong ảnh clkHeld ở cột Monitor vẫn FALSE, cột Modify mới điền TRUE thôi — tức giá trị chưa được áp xuống CPU. Anh chọn dòng clkHeld rồi bấm nút tia sét Modify selected values, kiểm cột Monitor chuyển TRUE, rồi mới chuyển CPU sang RUN và đọc r9_qSeen giúp em nhé.
+
+Nếu CPU đang STOP mà modify không ăn, anh cứ báo em, mình đổi thứ tự: RUN trước, đặt clkHeld=TRUE, rồi làm lại vòng STOP/RUN theo cách khác.
+
+## 2026-12-14 11:25 +07 — user
+
+khi a chỉnh clkHeld=TRUE rôi RUN Plc, nó lại nhảy về False
+[2 ảnh: clkHeld=TRUE r9_qSeen=TRUE; sau STOP/RUN clkHeld=FALSE r9_qSeen=FALSE]
+
+## 2026-12-14 11:25 +07 — assistant (em Charmy)
+
+Đó là hành vi warm restart của S7-1500 anh ạ, không phải anh bấm sai: STOP→RUN khởi tạo lại mọi tag non-retentive về start value, mà DB_VRF của kit không đặt Retain, nên clkHeld và r9_qSeen đều về FALSE. Ảnh đầu của anh cho thấy đặt clkHeld=TRUE khi đang RUN thì r9_qSeen lên TRUE, cạnh được thấy bình thường; chỉ là trình tự #9 như kit viết đo không ra vì dữ liệu bị reset giữa chừng. Lỗi thiết kế kit của em, em ghi vào README và đẩy lên develop rồi (04a132c).
+
+Muốn đo #9 cho ra kết luận, anh giúp em đặt Retain nhé: mở DB_VRF, tick cột Retain cho clkHeld và r9_qSeen; mở DB_VRF_EdgeMem, tick Retain cho instance (để bộ nhớ cạnh của R_TRIG được giữ); compile, download lại (TIA sẽ hỏi reinitialize, cứ đồng ý). Xong chạy lại: clkHeld=TRUE khi RUN, kiểm r9_qSeen=TRUE; r9_reset TRUE→FALSE xóa r9_qSeen; CPU STOP rồi RUN; đọc r9_qSeen — FALSE là bộ nhớ cạnh giữ qua warm restart, TRUE là bị reset.
+
+## 2026-12-14 11:31 +07 — user
+
+retain cho instance là ở đâu? Có phải đặt R_TRIG retain ko?
+[ảnh DB_VRF_EdgeMem: Input run, Static rtrig1 R_TRIG, cột Retain trống]
+
+## 2026-12-14 11:31 +07 — assistant (em Mi)
+
+Đúng rồi anh ạ, chính là dòng rtrig1 ở mục Static, hàng 6 trong ảnh của anh: tick ô cột Retain của dòng đó. Bộ nhớ cạnh của R_TRIG nằm trong instance rtrig1 nên giữ nó là đủ, dòng run ở Input không cần tick. Nếu ô Retain của rtrig1 bị xám, anh bấm mũi tên mở rộng rtrig1 rồi tick Retain cho member bên trong giúp em.
+
+Xong anh compile, download lại, rồi chạy trình tự #9 như em vừa gửi nhé.
+
+## 2026-12-14 11:35 +07 — user
+
+của a rtrig1 bị xám hết
+[ảnh: rtrig1 mở rộng CLK/Q/Stat_Bit, cột Retain xám]
+
+## 2026-12-14 11:35 +07 — assistant (em Charmy)
+
+Anh thử tick ô Retain ở dòng Stat_Bit (hàng 13) giúp em nhé — đó chính là bit nhớ cạnh của R_TRIG, giữ mình nó là đủ, CLK/Q không cần. Trong ảnh ô của Stat_Bit trông trắng hơn các ô xám phía trên nên có thể tick được.
+
+Nếu Stat_Bit cũng xám nốt thì TIA không cho sửa Retain của multi-instance trong DB editor, phải khai trong FB. Khi đó anh mở FB_VRF_EdgeMem, sửa VAR thành VAR RETAIN cho dòng rtrig1, generate lại block, compile, download. Anh thử Stat_Bit trước rồi báo em nhé.

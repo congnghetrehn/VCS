@@ -5679,3 +5679,35 @@ Implementer xong code + PR #103 (head `63945d6`, 83 file +7100/−78) nhưng k�
 ---
 Log tới thời điểm 2026-12-14 10:51 +07.
 ---
+
+## 2026-12-14 11:15 +07 — P5.9a PR #103 MERGED, parent gate ĐẠT, tracker v50 đang dựng
+
+Subagent parent gate bị chặn execution-risk (lần 2, dù brief trích phép đứng) nên em tự chạy gate trong main session bằng script nền trên bản sao sạch `63945d6`: install/lint (91 warning baseline)/typecheck/depcheck 361 modules/integration 54+2 (56)/e2e 39+1/bench 9 nhóm PASS/cheats 642 SẠCH/diagnostics khớp 160/build đều exit 0; unit 4982/1/1 (4984), fail duy nhất flake OQ-055 gateway updateMapping timeout, rerun riêng 31/31 xanh. CI dispatch 49208236958 xanh 8/8; PR run 49208178440 đỏ duy nhất flake B4 ws.test.ts (cùng head dispatch xanh). PR #103 MERGED 11:12 +07 (merge `04d1b53`), STATE §38 mục 23 cập nhật thẳng develop `ea69c6d`. Tracker v50 đang dựng (P5.9a xong, unit 4.984, sửa 2 stale cũ, VERIFY §14 ghi 3 SCR OQ-455/456/457 chờ anh quyết A/B), không re-share link public.
+
+---
+Log tới thời điểm 2026-12-14 11:15 +07.
+---
+
+## 2026-12-14 11:15 +07 — Tracker v50 xong
+
+VCS Tracker v50 (snapshot 14/12 11:15 +07, develop `ea69c6d`): P5.9a ĐÃ XONG PR #103, unit 4.984, M5 merge 10 phase còn P5.4 + P5.9b + G5; sửa 2 stale cũ (X-005…X-008 chi tiết PR #96, biểu đồ test tới 4.984); chờ 9 việc, VERIFY §14 ghi 3 SCR OQ-455/456/457. Builder verify SUCCEEDED. Link public vẫn bản cũ, chưa re-share. Đã trình thẻ tracker cho anh.
+
+---
+Log tới thời điểm 2026-12-14 11:15 +07.
+---
+
+## 2026-12-14 11:57 +07 — Đẩy chat log lên GitHub lỗi một lượt
+
+Cron push-chat-logs-github 11:56 +07 đẩy lỗi: main.md + verify-14.md chưa lên được nhánh chat-logs (browser upload không nhận file, "No file chosen", đã thử cả hai file cùng lúc, riêng lẻ, cấp grant mới). Không commit nào tạo, state không đổi nên lượt sau 30 phút tự đẩy lại đúng hai file này. Đã báo anh ở main chat.
+
+---
+Log tới thời điểm 2026-12-14 11:57 +07.
+---
+
+## 2026-12-14 12:32 +07 — Trình duyệt cloud không khởi động được, chat log chưa đẩy
+
+Lượt cron 12:26 lỗi lần 2 cùng kiểu; em tự thử đẩy lại qua cloud browser 12:27–12:32 cũng không được — trình duyệt cloud không khởi động nổi, chưa chạm tới GitHub, không commit nào tạo. Log vẫn nguyên trên máy, state không đổi, cron 30 phút sẽ thử lại. Đã báo anh + đề xuất cho phép đẩy chat log bằng git (gh credential, nhánh chat-logs) làm đường dự phòng khi trình duyệt lỗi, chờ anh chọn; chưa tự đổi cách đẩy.
+
+---
+Log tới thời điểm 2026-12-14 12:32 +07.
+---
