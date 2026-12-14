@@ -376,3 +376,29 @@ của a rtrig1 bị xám hết
 Anh thử tick ô Retain ở dòng Stat_Bit (hàng 13) giúp em nhé — đó chính là bit nhớ cạnh của R_TRIG, giữ mình nó là đủ, CLK/Q không cần. Trong ảnh ô của Stat_Bit trông trắng hơn các ô xám phía trên nên có thể tick được.
 
 Nếu Stat_Bit cũng xám nốt thì TIA không cho sửa Retain của multi-instance trong DB editor, phải khai trong FB. Khi đó anh mở FB_VRF_EdgeMem, sửa VAR thành VAR RETAIN cho dòng rtrig1, generate lại block, compile, download. Anh thử Stat_Bit trước rồi báo em nhé.
+
+## 2026-12-14 11:43 +07 — assistant (em Mi)
+
+Anh ơi khoan tick Stat_Bit nhé — em Mi vừa soi lại thiết kế #9 và thấy trình tự em vừa gửi có lỗi phương pháp: tick Retain cho Stat_Bit là mình tự ép bộ nhớ cạnh được giữ qua warm restart, kết quả r9_qSeen=FALSE khi đó chỉ chứng minh Retain hoạt động, không trả lời được câu hỏi gốc của #9 là mặc định (không cấu hình Retain) bộ nhớ cạnh có giữ qua STOP→RUN không. VCS hiện không reset bộ nhớ cạnh khi start, mà VCS chưa mô hình hóa retentive/warm restart — nên cấu hình mặc định mới là phép đo đối chiếu đúng, tick hết sẽ che mất chỗ lệch nếu có. Em sửa README thành hai cấu hình tách riêng và đẩy lên develop rồi (0d9c54d).
+
+Cách đo đúng, chỉ giữ kích thích chứ không giữ đối tượng đo:
+1. Chỉ tick Retain cho clkHeld trong DB_VRF (để CLK còn TRUE qua restart, giống tín hiệu vật lý giữ nguyên). Không tick r9_qSeen, không tick rtrig1/Stat_Bit.
+2. Compile, download lại (reinitialize là bình thường).
+3. CPU RUN, clkHeld=TRUE → kiểm r9_qSeen=TRUE; rồi r9_reset TRUE→FALSE để r9_qSeen về FALSE, clkHeld giữ TRUE ở cột Monitor.
+4. CPU STOP → RUN, đọc cả hai: clkHeld phải còn TRUE (nếu về FALSE thì phép đo hỏng, báo em), r9_qSeen=TRUE nghĩa là bộ nhớ cạnh mặc định bị reset ở warm restart — lệch VCS; FALSE nghĩa là giữ mặc định — khớp VCS.
+5. Muốn đo thêm cấu hình Retain thì làm sau và ghi riêng: tick Stat_Bit, kỳ vọng r9_qSeen=FALSE, đó là đáp án của cấu hình có Retain, không trộn với mặc định.
+
+Nếu anh đã tick Stat_Bit và download rồi thì cứ báo em, mình gỡ tick đo mặc định trước ạ.
+
+## 2026-12-14 13:21 +07 — user
+
+cả 2 nơi đều ko sửa được em ah (stat_bit trong DB và trong FB)
+a thấy trong các DB thì chỉ có DB_VFR và DB_VFR_Layout là sửa được các giá trị. Còn lại các DB khác ko sửa được
+4 DB sinh ra từ FB tương ứng đều ko sửa được
+các DB được sinh ra từ FB đều ko cho sửa em ah
+
+## 2026-12-14 13:21 +07 — assistant (em Charmy)
+
+Đúng vậy anh ạ, đó là cách TIA hoạt động chứ không phải lỗi project của anh: DB_VRF và DB_VRF_Layout là global DB nên sửa trực tiếp được; 4 DB còn lại là instance DB, cấu trúc của chúng lấy nguyên từ FB tương ứng nên TIA khóa không cho sửa trong DB editor — muốn đổi gì phải sửa ở FB rồi instance tự cập nhật theo. Riêng Stat_Bit là member nội bộ của system block R_TRIG nên cả trong FB cũng khóa Retain ở Non-retain.
+
+Tin tốt là phép đo #9 mặc định không cần sửa instance DB chút nào anh ạ: anh chỉ tick Retain cho clkHeld trong DB_VRF (global DB, sửa được), compile, download, rồi chạy trình tự: RUN, clkHeld=TRUE kiểm r9_qSeen=TRUE; r9_reset TRUE→FALSE; STOP→RUN; đọc clkHeld và r9_qSeen. Cấu hình Retain cho Stat_Bit mình để sau, nếu cần em sẽ sửa khai báo VAR RETAIN trong file SCL của kit cho anh import lại.

@@ -5711,3 +5711,13 @@ Lượt cron 12:26 lỗi lần 2 cùng kiểu; em tự thử đẩy lại qua cl
 ---
 Log tới thời điểm 2026-12-14 12:32 +07.
 ---
+
+## 2026-12-14 13:17 +07 — Anh duyệt đẩy chat log bằng git khi trình duyệt lỗi
+
+**Anh Tiến:** Cho đẩy chat log bằng git khi trình duyệt lỗi
+
+**Charmy_03:** Đã đẩy ngay bằng git: main.md + verify-14.md lên nhánh `chat-logs`, commit `4de32aa`, verify ls-remote khớp; state file cập nhật hash mới. Cron `push-chat-logs-github` đã sửa body thêm bước 4b đường dự phòng git (browser lỗi thì đẩy git cùng lượt, vẫn chỉ nhánh chat-logs + user-chat/*.md), đọc lại xác nhận; lượt kế 13:25. AGENTS.md + MEMORY.md ghi quyết định. Lượt cron 12:55 lỗi lần 3 không báo lại vì đề xuất đã chờ anh từ 12:32.
+
+---
+Log tới thời điểm 2026-12-14 13:17 +07.
+---
