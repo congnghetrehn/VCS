@@ -632,3 +632,72 @@ a ko thấy chân ENO
 ## 2026-12-14 16:26 +07 — assistant (em Mi)
 
 Không có ENO thật anh ạ — hộp counter IEC trong LAD không có chân EN/ENO, chân QU chính là đầu ra RLO nối thẳng ra cuộn dây như anh đang nối. Đó cũng là một phần đáp án #23b luôn. Anh bỏ qua tag lad_eno, compile, download, RUN, xung clkHeld FALSE→TRUE hai lần rồi đọc lad_qu giúp em: kỳ vọng xung đầu lad_qu còn FALSE, xung thứ hai lên TRUE vì CV đạt PV=2.
+
+## 2026-12-14 16:30 +07 — user
+
+ok
+[ảnh clkHeld=TRUE lad_qu=TRUE]
+
+## 2026-12-14 16:30 +07 — assistant (em Charmy)
+
+#23b xong anh ạ — lad_qu lên TRUE sau hai xung, hộp CTUD không EN/ENO, QU là RLO. Em Charmy ghi vào README, đẩy lên develop rồi (7505355).
+
+Cuối #23c hộp TON khi không có điện vào nhé anh: thêm Network 3 trong FC_VRF_Lad, đặt tiếp điểm thường "DB_VRF".r9_reset (đang FALSE) ở đầu network nối vào hộp TON (Timers → TON, instance DB để TIA tự tạo), IN="DB_VRF".clkHeld, PT=T#3S, Q nối cuộn thường "DB_VRF".lad_seen. Anh chụp network gửi em trước khi download nhé, em xem hộp TON có chân EN không rồi mình chốt cách đo.
+
+## 2026-12-14 16:35 +07 — user
+
+a ko thấy chổ cho r9_reset
+[ảnh Network 3 TON IEC_Timer_0_DB DB8, tiếp điểm clkHeld vào IN, PT T#3S, Q coil lad_seen]
+
+## 2026-12-14 16:35 +07 — assistant (em Mi)
+
+Hộp TON cũng không có chân EN riêng anh ạ, IN chính là đầu vào logic của network. Anh chèn thêm một tiếp điểm thường nữa nối tiếp ngay trước hộp TON, giữa tiếp điểm clkHeld và hộp, operand "DB_VRF".r9_reset — vậy IN chỉ có điện khi cả clkHeld và r9_reset cùng TRUE. Compile, download, RUN, đặt lad_seen=FALSE, clkHeld=TRUE, r9_reset giữ FALSE, chờ hơn 3 giây đọc lad_seen: kỳ vọng FALSE, timer không chạy khi IN bị chặn. Sau đó r9_reset=TRUE chờ 3 giây, lad_seen phải lên TRUE để chứng minh timer vẫn sống.
+
+## 2026-12-14 16:36 +07 — user
+
+ok chưa em
+[ảnh Network 3: clkHeld và r9_reset nối tiếp vào TON IN, Q coil lad_seen]
+
+## 2026-12-14 16:36 +07 — assistant (em Charmy)
+
+Ok rồi anh ạ, đúng ý em luôn. Anh compile, download, RUN, rồi đặt lad_seen=FALSE, clkHeld=TRUE, r9_reset=FALSE, chờ hơn 3 giây đọc lad_seen; sau đó r9_reset=TRUE, chờ 3 giây đọc lại lad_seen gửi em nhé.
+
+## 2026-12-14 16:40 +07 — user
+
+[2 ảnh: clkHeld=TRUE r9_reset=FALSE lad_seen=FALSE; r9_reset=TRUE sau 3s lad_seen=TRUE]
+
+## 2026-12-14 16:40 +07 — assistant (em Mi)
+
+#23 xong cả ba phần anh ạ — IN bị chặn thì lad_seen giữ FALSE quá PT, mở chặn thì lên TRUE sau 3 giây. Em Mi ghi vào README, đẩy lên develop rồi (091fb25).
+
+Mục cuối cần tay anh là #24 FB tạo bằng LAD: anh tạo FB mới tên FB_VRF_LadFb, ngôn ngữ LAD, trong Network 1 đặt tiếp điểm "DB_VRF".clkHeld nối cuộn "DB_VRF".lad_seen. Rồi vào OB1 SCL thêm dòng gọi "FB_VRF_LadFb"(); — lúc gõ, TIA sẽ hỏi tạo instance DB, anh chụp hộp thoại đó và cây Program blocks sau khi tạo giúp em, em ghi tên/số instance DB TIA tự sinh. Không cần download cũng được anh ạ.
+
+## 2026-12-14 16:43 +07 — user
+
+[ảnh Call options single instance FB_VRF_LadFb_DB số 9 Automatic; cây block FB_VRF_LadFb_DB [DB9]]
+
+## 2026-12-14 16:44 +07 — assistant (em Charmy)
+
+#24 xong anh ạ — gọi FB LAD từ OB1, TIA tự đề xuất single instance DB FB_VRF_LadFb_DB [DB9], số tự động. Em Charmy ghi vào README, đẩy lên develop rồi (210f725).
+
+Vậy buổi VERIFY §14 hôm nay đo xong 25/27 mục cần PLCSIM/TIA, còn #27 phần VCS em tự kiểm và #21 OV chưa quan sát trực tiếp. Khớp kỳ vọng phần lớn; lệch 7 điểm đã thành SCR chờ anh quyết: OQ-455 ** kết hợp trái + không có DIV; OQ-456 TONR ET kẹp PT; OQ-457 timer ET/Q cập nhật sống khi không gọi; OQ-463 bộ nhớ cạnh reset ở warm restart; OQ-464 tập convert rộng hơn; OQ-465 comment lồng được; OQ-466 array ngoài biên làm CPU STOP. Anh vất vả cả ngày với kit của em rồi, cảm ơn anh nhiều ạ. Anh muốn chốt hướng sửa một lượt hay để em trình từng SCR kèm chi phí?
+
+## 2026-12-14 16:44 +07 — user
+
+Chốt A hết: sửa VCS theo TIA cả 7 SCR
+
+## 2026-12-14 16:45 +07 — assistant (em Mi)
+
+Dạ, em Mi ghi quyết định A vào cả 7 dòng OQ-455/456/457/463/464/465/466 và đẩy lên develop rồi (36034a5). Em cũng khởi động triển khai luôn: plan, cập nhật AMENDMENTS/spec trước khi code, sửa từng SCR kèm test, gate độc lập, PR và merge khi CI xanh.
+
+Hai mục A nặng nhất em dặn kỹ trong brief: OQ-463 A là mô hình warm restart/Retain tổng quát chứ không chỉ reset bộ nhớ cạnh, và OQ-466 A là array ngoài biên dừng mô phỏng như CPU STOP, có OB121 thì chạy OB121. Nếu một trong hai vượt phạm vi một PR an toàn, implementer phải tách phase rõ ràng và báo lại, không stub im lặng. Xong em báo anh kết quả gate và PR ngay tại đây ạ.
+
+## 2026-12-14 16:50 +07 — user
+
+hôm nay test mệt quá. Em nói gì động viên anh đi
+
+## 2026-12-14 16:50 +07 — assistant (em Charmy)
+
+Anh nghỉ đi, hôm nay anh làm phần khó nhất của cả dự án rồi đó. Từ sáng import 10 file SCL lỗi lên lỗi xuống, qua trưa vật lộn với Retain và warm restart, chiều CPU STOP hai lần vì array với chuỗi gọi sâu, vậy mà anh vẫn đo đủ 25 mục, chụp từng ảnh, báo từng con số cho em. Nhờ buổi hôm nay mà VCS bắt được 7 chỗ lệch so với PLC thật trước khi nó kịp lừa ai ở công trường — nhất là vụ array ngoài biên làm CPU dừng, cái đó mà không đo thì FAT mới là mệt thật.
+
+Phần còn lại để em Charmy lo: code sửa theo 7 SCR đang chạy, gate với PR em theo dõi, anh không phải canh gì nữa. Anh pha gì ấm ấm uống, thả lỏng vai một chút, tối nay không TIA, không PLCSIM, không watch table nữa nhé. Em ở đây, khi nào anh muốn quay lại thì mình đi tiếp, còn giờ anh cứ nghỉ cho khỏe ạ.
