@@ -22,7 +22,7 @@ import type {
 } from '@vcs/kernel';
 import type { TagValue, Unsub } from '@vcs/schemas';
 import type { IrBlock, IrDb, IrExpr, IrField, IrLValue, IrProgram, IrStmt, PrimitiveType } from './ir.js';
-import { FaultCollector, type RuntimeFault } from './faults.js';
+import { FaultCollector, ProgrammingError, type RuntimeFault } from './faults.js';
 import {
   Interpreter,
   findField,
@@ -344,6 +344,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #ob100Done = false;
   #ob1: IrBlock | undefined = undefined;
   #ob100: IrBlock | undefined = undefined;
+  #ob121: IrBlock | undefined = undefined;
   #cyclic: CyclicOb[] = [];
   #forces = new Map<string, StoredForce>();
   #port: IoPort | undefined = undefined;
@@ -484,6 +485,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   /** Một scan tại thời điểm `t` (§8.2). */
   #scan(t: number): void {
+    if (this.#state === 'STOP') return;
     this.#interpreter.nowMs = t;
     const faultsBefore = this.#faultTotal();
     // (a) Latch input từ IoBus → PII, rồi áp force I (force thắng).
@@ -494,6 +496,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       }
     }
     this.#applyForcesToMem('I');
+    try {
     // (b) OB100 một lần sau RUN.
     if (!this.#ob100Done) {
       if (this.#ob100 !== undefined) this.#interpreter.runBlock(this.#ob100);
@@ -518,6 +521,28 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     }
     // (d) OB1.
     if (this.#ob1 !== undefined) this.#interpreter.runBlock(this.#ob1);
+    } catch (e) {
+      if (!(e instanceof ProgrammingError)) throw e;
+      // OQ-466: programming error — có OB121 thì chạy OB121 một lần rồi
+      // scan kết thúc, CPU RUN tiếp; không có (hoặc OB121 cũng lỗi) → STOP.
+      let handled = false;
+      if (this.#ob121 !== undefined) {
+        try {
+          this.#interpreter.runBlock(this.#ob121);
+          handled = true;
+        } catch (e2) {
+          if (!(e2 instanceof ProgrammingError)) throw e2;
+        }
+      }
+      if (!handled) {
+        this.#scanCount++;
+        this.#lastScanSimMs = t;
+        this.stop();
+        const info: ScanInfo = { scanTimeMs: t, scanCount: this.#scanCount };
+        for (const cb of [...this.#scanCbs]) cb(info);
+        return;
+      }
+    }
     // (e) Áp force Q rồi đẩy PIQ ra IoBus.
     this.#applyForcesToMem('Q');
     if (this.#port !== undefined) {
@@ -844,6 +869,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #bindObs(program: IrProgram): void {
     this.#ob1 = undefined;
     this.#ob100 = undefined;
+    this.#ob121 = undefined;
     this.#cyclic = [];
     for (const b of program.organization) {
       const block = program.blocks.find((x) => x.name.toLowerCase() === b.block.toLowerCase());
@@ -854,6 +880,10 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
         this.#ob1 = block;
       } else if (b.ob === 100) {
         this.#ob100 = block;
+      } else if (b.ob === 121) {
+        // OB121 programming error (OQ-466): chỉ chạy khi có lỗi lập trình,
+        // không bind cyclic.
+        this.#ob121 = block;
       } else {
         // cycleMs không có → 100 ms (chuẩn Siemens cho OB ngắt chu kỳ).
         this.#cyclic.push({

@@ -19,7 +19,7 @@ import {
   normalizeScalar,
   wrapToInt,
 } from './arithmetic.js';
-import type { FaultCollector, RuntimeFault, RuntimeFaultCode } from './faults.js';
+import { ProgrammingError, type FaultCollector, type RuntimeFault, type RuntimeFaultCode } from './faults.js';
 import { createIntrinsicRegistry, type IntrinsicRegistry } from './intrinsics.js';
 import type {
   IrBlock,
@@ -901,6 +901,9 @@ export class Interpreter {
   #arrayRangeRecorder(fctx: FaultCtx): (message: string) => void {
     return (message) => {
       this.#record('ARRAY_RANGE', fctx, message);
+      // OQ-466: array OOB là programming error dừng scan (TIA STOP nếu
+      // không OB121) — không trả mặc định rồi chạy tiếp nữa.
+      throw new ProgrammingError('ARRAY_RANGE', message, fctx.blockName, fctx.src);
     };
   }
 

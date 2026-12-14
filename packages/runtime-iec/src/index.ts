@@ -23,7 +23,7 @@ export type {
   IrStmt,
 } from './ir.js';
 // P1.4 — interpreter + SoftPlc (M1 §7–§8, §10).
-export { FaultCollector } from './faults.js';
+export { FaultCollector, ProgrammingError } from './faults.js';
 export type { RuntimeFault, RuntimeFaultCode } from './faults.js';
 export {
   wrapInt16,

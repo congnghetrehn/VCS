@@ -17,6 +17,24 @@ export type RuntimeFaultCode =
   | 'SCAN_OVERRUN'
   | 'SYS_UNSUPPORTED';
 
+/**
+ * Lỗi lập trình dừng CPU (OQ-466, đo TIA: array OOB → Area length
+ * error → Programming error → STOP nếu không có OB121). Interpreter
+ * ném lỗi này tại điểm fault; SoftPlc quyết định chạy OB121 hay STOP.
+ */
+export class ProgrammingError extends Error {
+  readonly code: RuntimeFaultCode;
+  readonly blockName?: string;
+  readonly src?: SrcRef;
+  constructor(code: RuntimeFaultCode, message: string, blockName?: string, src?: SrcRef) {
+    super(message);
+    this.name = 'ProgrammingError';
+    this.code = code;
+    if (blockName !== undefined) this.blockName = blockName;
+    if (src !== undefined) this.src = src;
+  }
+}
+
 export interface RuntimeFault {
   code: RuntimeFaultCode;
   blockName?: string;
