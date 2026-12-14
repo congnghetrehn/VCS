@@ -193,9 +193,8 @@ END_ORGANIZATION_BLOCK`,
       if (i === 13) {
         expect(plc.read('"C1".CV')).toBe(1);
         expect(plc.read('"T1".Q')).toBe(true);
-        // ET không kẹp PT (công thức §9.3 ET=_accum+(now−_start)):
-        // IN chạy t=200..1400 → _accum=1200.
-        expect(plc.read('"T1".ET')).toBe(1200);
+        // ET kẹp PT (OQ-456, đo TIA): IN chạy t=200..1400 → ET=1000.
+        expect(plc.read('"T1".ET')).toBe(1000);
       }
       if (i === 14) {
         expect(plc.read('"T1".Q')).toBe(false);

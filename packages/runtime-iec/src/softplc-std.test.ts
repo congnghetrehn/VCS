@@ -123,7 +123,7 @@ describe('golden scan — R_TRIG / F_TRIG (bảng J)', () => {
     expect(plc.read('"T1".Q')).toBe(false);
   });
 
-  it('J5 R_TRIG STOP→RUN giữ _m: CLK=true → Q=false (OQ-164) — expectedFrom: spec', () => {
+  it('J5 R_TRIG STOP→RUN reset _m: CLK=true → Q=true (OQ-463, đo TIA) — expectedFrom: spec', () => {
     const plc = mkPlc([edgeCall('R_TRIG', mBit(0, 0))], [stdDb('T1', 'R_TRIG')], 10);
     plc.write('%M0.0', true);
     plc.step(0, 10);
@@ -132,7 +132,8 @@ describe('golden scan — R_TRIG / F_TRIG (bảng J)', () => {
     plc.start();
     plc.write('%M0.0', true);
     plc.step(0, 10);
-    expect(plc.read('"T1".Q')).toBe(false);
+    // Warm restart reset _m non-retentive (OQ-463): cạnh lên lại.
+    expect(plc.read('"T1".Q')).toBe(true);
   });
 });
 
