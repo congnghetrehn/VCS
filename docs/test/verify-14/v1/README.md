@@ -87,11 +87,35 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
 // "FC_D01"();           // #12
 ```
 
-5. Tạo watch table `W_VRF`, thêm các tag `DB_VRF` (đủ các nhóm: `r1_*`,
-   `r3_*`, `r4_*`, `r15_*`, `r26_*`, `r18_ret`, `tim_*`, `ton*_q/et`,
-   `tp_*/tof_*/tonr_*`, `ctu_*/ctd_*/ctud_*`, `clkHeld`, `r9_qSeen`,
-   `r10_read`, `r13_*`, `r12_*`, `ob1Count`, `ob35Count`,
-   `in_zeroI`, `in_zeroD`, `in_idxHi`, `in_idxLo`).
+5. Tạo watch table `W_VRF` chứa **toàn bộ 71 tag của `DB_VRF`**:
+   cây project → `PLC_1` → *Watch and force tables* → *Add new watch
+   table* → đổi tên thành `W_VRF`. Cách thêm nhanh nhất: mở `DB_VRF`
+   trong *Program blocks*, chọn toàn bộ dòng tag trong bảng khai báo
+   (click dòng đầu, Shift+click dòng cuối), kéo thả sang cửa sổ watch
+   table. Kéo thả không được thì gõ từng dòng dạng `"DB_VRF".r1_int`
+   (gõ tới dấu chấm TIA tự gợi ý tên tag). Danh sách đầy đủ, theo nhóm:
+   - Kết quả số học: `r1_int`, `r2_int`, `r2_dint`, `r3_a`, `r3_b`,
+     `r3_c`, `r4_norm`, `r4_scale`, `r15_pow`, `r15_uminus`, `r26_a`,
+     `r26_b`, `r26_c`, `r26_d`, `r18_ret`
+   - Đầu vào Batch C (kiểm trước khi chạy): `in_zeroI`, `in_zeroD`,
+     `in_idxHi`, `in_idxLo`
+   - Timer — đầu vào anh sửa ở cột *Modify value*: `tim_enCall`,
+     `tim_inOsc`, `tp_in`, `tof_in`, `tonr_in`, `tonr_r`; đầu ra chỉ
+     đọc: `ton0_q`, `ton0_et`, `ton_q`, `ton_et`, `tonNc_q`,
+     `tonNc_et`, `tp_q`, `tp_et`, `tof_q`, `tof_et`, `tonr_q`,
+     `tonr_et`
+   - Counter — đầu vào anh sửa: `ctu_cu`, `ctu_r`, `ctu_pv`, `ctd_cd`,
+     `ctd_ld`, `ctd_pv`, `ctud_cu`, `ctud_cd`, `ctud_r`, `ctud_ld`,
+     `ctud_pv`; đầu ra chỉ đọc: `ctu_q`, `ctu_cv`, `ctd_q`, `ctd_cv`,
+     `ctud_qu`, `ctud_qd`, `ctud_cv`
+   - Edge/PIQ/mảng/call-depth/đếm scan: `clkHeld`, `r9_qSeen`,
+     `r9_reset`, `r10_read`, `r13_arr` (mở rộng 5 phần tử
+     `r13_arr[0..4]`), `r13_read5`, `r13_readNeg`, `r13_a0`,
+     `r13_a1`, `r13_a2`, `r13_a3`, `r13_a4`, `r12_mid`, `r12_deep`,
+     `ob1Count`, `ob35Count`
+   Tag đầu vào sửa bằng cột *Modify value* rồi bấm nút modify (biểu
+   tượng tia sét / *Modify all selected values*); tag kết quả chỉ đọc
+   ở cột *Monitor value* sau khi bấm *Monitor all* (kính lúp).
 6. Compile toàn bộ project (phải sạch) → download xuống instance `VCS_2` →
    chuyển CPU sang RUN → mở watch table, bấm monitor.
 7. OB35 chỉ thêm khi làm #14 (xem bảng mục 4).
