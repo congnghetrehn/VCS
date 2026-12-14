@@ -11,13 +11,15 @@ BEGIN
     // If the CPU goes to STOP instead, THAT is the result to record.
     // Run this call LAST in OB1, on its own, and remove the call
     // before continuing.
-    #idx := 5;
+    // Index from DB: a compile-time-known out-of-bounds index is
+    // rejected ("indexes must not exceed", TIA compile 2026-12-14).
+    #idx := "DB_VRF".in_idxHi;
     "DB_VRF".r13_read5 := "DB_VRF".r13_arr[#idx];
-    #idx := -1;
+    #idx := "DB_VRF".in_idxLo;
     "DB_VRF".r13_readNeg := "DB_VRF".r13_arr[#idx];
 
     // Write out of bounds, then read back 0..4 to check for corruption.
-    #idx := 5;
+    #idx := "DB_VRF".in_idxHi;
     "DB_VRF".r13_arr[#idx] := 99;
     "DB_VRF".r13_a0 := "DB_VRF".r13_arr[0];
     "DB_VRF".r13_a1 := "DB_VRF".r13_arr[1];

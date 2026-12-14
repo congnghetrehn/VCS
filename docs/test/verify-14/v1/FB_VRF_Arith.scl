@@ -32,8 +32,13 @@ BEGIN
 
         // #15 power associativity: 2**3**2 -> 512 if right-assoc, 64 if left
         "DB_VRF".r15_pow := 2.0 ** 3.0 ** 2.0;
-        // unary minus vs power: (-2)**2 = 4 vs -(2**2) = -4
-        "DB_VRF".r15_uminus := -2.0 ** 2.0;
+        // unary minus vs power: TIA compile 2026-12-14 REJECTED
+        // -2.0 ** 2.0 with "Negative base specified for power
+        // operation" - i.e. TIA binds the unary minus to the base,
+        // (-2.0) ** 2.0, and refuses a negative constant base.
+        // That compile result IS the #15b answer; line stays off so
+        // Batch A can run. r15_uminus remains 0.
+        // "DB_VRF".r15_uminus := -2.0 ** 2.0;
 
         // #26 operator precedence
         // 2 + 3*4 = 14 ; 10 - 4 - 3 = 3 (left assoc)

@@ -50,8 +50,18 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
    đọc counter qua `#ctu1.QU` / `#ctd1.QD` (member của cấu trúc
    `CTU_INT`/`CTD_INT` là `QU`/`QD`, không phải `Q`); #26 dùng
    `10 / 3` thay `10 DIV 3` — SCL của TIA không có toán tử `DIV`
-   (chỉ có `/` và `MOD`). Ngữ nghĩa 27 mục không đổi; bản sửa này
-   CHƯA compile lại trong TIA.)
+   (chỉ có `/` và `MOD`).
+   Bản sửa 2026-12-14 lần 2, sau compile project thật: TIA kiểm tra
+   hằng lúc biên dịch nên #2 (chia cho hằng 0) và #13 (chỉ số mảng
+   ngoài khoảng biết trước) bị lỗi compile — hai mục này nay đọc
+   số chia / chỉ số từ tag DB `in_zeroI`/`in_zeroD`/`in_idxHi`/
+   `in_idxLo` (giá trị khởi tạo 0/0/5/-1, kiểm trong watch table
+   trước Batch C). #15b `-2.0 ** 2.0` bị TIA từ chối lúc compile
+   ("Negative base specified for power operation") — tức dấu trừ
+   đơn gắn vào cơ số, `(-2.0) ** 2.0`; đó chính là kết quả #15b,
+   dòng đó để comment, `r15_uminus` giữ 0. Cảnh báo còn lại khi
+   compile (tràn hằng #1, mất chính xác `**`) là kỳ vọng, không sửa.
+   Ngữ nghĩa 27 mục không đổi; bản sửa này CHƯA compile lại trong TIA.)
 3. Tạo 4 instance DB trước (dán lệnh gọi FB vào SCL không tự tạo DB):
    *Program blocks* → *Add new block* → *Data block*, đặt tên
    `DB_VRF_Arith`, *Type* chọn *Instance DB*, *Instance of* chọn
@@ -80,7 +90,8 @@ vì toàn bộ 27 mục chạy trên V8 bản quyền. Project `VCS_S2_Hello` kh
 5. Tạo watch table `W_VRF`, thêm các tag `DB_VRF` (đủ các nhóm: `r1_*`,
    `r3_*`, `r4_*`, `r15_*`, `r26_*`, `r18_ret`, `tim_*`, `ton*_q/et`,
    `tp_*/tof_*/tonr_*`, `ctu_*/ctd_*/ctud_*`, `clkHeld`, `r9_qSeen`,
-   `r10_read`, `r13_*`, `r12_*`, `ob1Count`, `ob35Count`).
+   `r10_read`, `r13_*`, `r12_*`, `ob1Count`, `ob35Count`,
+   `in_zeroI`, `in_zeroD`, `in_idxHi`, `in_idxLo`).
 6. Compile toàn bộ project (phải sạch) → download xuống instance `VCS_2` →
    chuyển CPU sang RUN → mở watch table, bấm monitor.
 7. OB35 chỉ thêm khi làm #14 (xem bảng mục 4).
@@ -120,7 +131,7 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | 12 | Bật dòng `"FC_D01"();` RIÊNG, chạy, đọc `r12_mid`, `r12_deep` + trạng thái CPU | VCS: lỗi `CALL_DEPTH` ở sâu 24. Ghi CPU dừng ở sâu bao nhiêu (mid? deep? STOP?) | |
 | 13 | Bật dòng `"FC_VRF_ArrayOob"();` RIÊNG, chạy, đọc `r13_read5`, `r13_readNeg`, `r13_a0..a4` + trạng thái CPU | Đọc → `0` + `ARRAY_RANGE`; ghi → bỏ qua; `a0..a4` vẫn `0` | |
 | 14 | Thêm OB *Cyclic interrupt* (OB35, cycle 100ms) với 1 dòng `"DB_VRF".ob35Count := "DB_VRF".ob35Count + 1;`, chạy 60s, đọc `ob1Count`, `ob35Count` | OB35 chạy khi `floor((t-phase)/period)` tăng, tối đa 1 lần/scan | |
-| 15 | Đọc `r15_pow`, `r15_uminus` | `512` (kết hợp phải); `-4` hay `4` — ghi số thật | |
+| 15 | Đọc `r15_pow` (`r15_uminus` giữ 0, xem ghi chú mục 2) | `512` (kết hợp phải) hay `64`; #15b đã có đáp án compile: TIA gắn dấu trừ vào cơ số và từ chối cơ số âm hằng | |
 | 16 | Kiểm tra biên dịch — xem mục 5 | Chỉ Int/DInt/Byte/Word/DWord cho `BOOL_TO_*`; `X_TO_Y` SInt/USInt/UInt/UDInt/Time chưa nhận | |
 | 17 | Kiểm tra biên dịch — xem mục 5 | Cho phép gán input của instance FB từ ngoài | |
 | 18 | Đọc `r18_ret` | `42` (FC trả giá trị bằng cách gán tên FC) | |

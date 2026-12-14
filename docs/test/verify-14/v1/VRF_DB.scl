@@ -7,6 +7,14 @@ VAR
     // #2 div by zero (FC_VRF_DivZero)
     r2_int : Int;
     r2_dint : DInt;
+    // Runtime inputs: TIA rejects compile-time-known zero divisor /
+    // out-of-bounds index (compile 2026-12-14), so #2/#13 read these
+    // DB tags instead of constants. Start values set in BEGIN below;
+    // check them in the watch table before running Batch C.
+    in_zeroI : Int;
+    in_zeroD : DInt;
+    in_idxHi : Int;
+    in_idxLo : Int;
     // #3 REAL_TO_INT round-half-even
     r3_a : Int;
     r3_b : Int;
@@ -90,6 +98,10 @@ BEGIN
     r1_int := 0;
     r2_int := 0;
     r2_dint := 0;
+    in_zeroI := 0;
+    in_zeroD := 0;
+    in_idxHi := 5;
+    in_idxLo := -1;
     r3_a := 0;
     r3_b := 0;
     r3_c := 0;
