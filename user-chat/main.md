@@ -5653,3 +5653,11 @@ Tracker `vcs-tracker` rebuild v49 (snapshot 22:15, develop `3cd14bb`), kiểm đ
 ---
 Log tới thời điểm 2026-12-13 22:19 +07.
 ---
+
+## 2026-12-14 08:49 +07 — Plan P5.9 soạn sẵn chờ duyệt (proactive)
+
+Em Mi soạn sẵn plan P5.9 (526 dòng, đính kèm) — phase cuối M5. Điểm chính kiểm từ code thật trên develop: phần live chờ X-008 + P5.4, nhưng harness conformance, UI thẻ PLCSIM/S7, trang TIA Import, docs, bench làm ngay được với fake agent + SoftPlc. Plan tách P5.9a (T1, merge ngay, test mới ≥110 unit + ≥6 integration + ≥2 e2e + 3 bench) và P5.9b (live 28 ô ×2 version). Ba câu tier C Phụ lục B, đề xuất A cả ba: (1) tách P5.9a/P5.9b; (2) tái dùng kit VERIFY §14 27 mục + project VCS_VERIFY_V21 làm nền E01–E14, 13 mục ngoài giữ chạy tay, thay vì VCS_Conformance riêng; (3) V21-only cho G5, cột V19 ghi planned (trial hết ~22/12). Plan chưa commit/push, chờ duyệt mới lên nhánh m5/p5.9-conformance.
+
+---
+Log tới thời điểm 2026-12-14 08:49 +07.
+---
