@@ -13,6 +13,7 @@ import type { TagValue } from '@vcs/schemas';
 import type { IrField } from '../ir.js';
 import {
   readMemValue,
+  TIMER_KIND_MARKER,
   writeMemValue,
   type DbView,
   type Ref,
@@ -98,6 +99,22 @@ function writeOut(
   if (ref !== undefined) ref.set(value);
 }
 
+/**
+ * Lưu IN/PT (+ marker loại) vào instance timer khi gọi (OQ-457): đọc
+ * member ET/Q lúc không gọi tính sống từ các giá trị lần gọi cuối này.
+ */
+function storeTimerInputs(
+  view: DbView,
+  fields: ReadonlyMap<string, IrField>,
+  kind: string,
+  inVal: boolean,
+  pt: number,
+): void {
+  writeField(view, mustField(fields, 'IN'), inVal);
+  writeField(view, mustField(fields, 'PT'), pt);
+  writeField(view, mustField(fields, '_reserved0'), TIMER_KIND_MARKER[kind] ?? 0);
+}
+
 function makeRTrig(def: StdBlockDef): SysCallHandler {
   const fields = fieldMap(def);
   const fQ = mustField(fields, 'Q');
@@ -160,6 +177,7 @@ function makeTon(def: StdBlockDef): SysCallHandler {
     const view = mustInstance(instance, 'TON');
     const inVal = reqBool(inArgs, 'IN', 'TON');
     const pt = Math.max(reqNum(inArgs, 'PT', 'TON'), 0);
+    storeTimerInputs(view, fields, 'TON', inVal, pt);
     if (pt <= 0) {
       // PT ≤ 0: Q = IN ngay, ET = 0 (stateless).
       writeOut(view, fQ, inVal, outArgs);
@@ -194,6 +212,7 @@ function makeTof(def: StdBlockDef): SysCallHandler {
     const view = mustInstance(instance, 'TOF');
     const inVal = reqBool(inArgs, 'IN', 'TOF');
     const pt = Math.max(reqNum(inArgs, 'PT', 'TOF'), 0);
+    storeTimerInputs(view, fields, 'TOF', inVal, pt);
     const prevIn = readBool(view, fPrevIn);
     if (inVal) {
       // IN lên giữa chừng → hủy đếm, ET = 0 (retrigger, bảng F).
@@ -236,6 +255,7 @@ function makeTp(def: StdBlockDef): SysCallHandler {
     const view = mustInstance(instance, 'TP');
     const inVal = reqBool(inArgs, 'IN', 'TP');
     const pt = Math.max(reqNum(inArgs, 'PT', 'TP'), 0);
+    storeTimerInputs(view, fields, 'TP', inVal, pt);
     const prevIn = readBool(view, fPrevIn);
     let running = readBool(view, fRunning);
     if (inVal && !prevIn && !running) {
@@ -277,6 +297,7 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
     const inVal = reqBool(inArgs, 'IN', 'TONR');
     const r = optBool(inArgs, 'R', 'TONR');
     const pt = Math.max(reqNum(inArgs, 'PT', 'TONR'), 0);
+    storeTimerInputs(view, fields, 'TONR', inVal, pt);
     if (r) {
       // R thắng IN cùng scan (OQ-166).
       writeOut(view, fET, 0, outArgs);

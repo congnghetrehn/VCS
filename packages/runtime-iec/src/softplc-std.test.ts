@@ -326,7 +326,7 @@ describe('golden scan — TON (bảng A–D)', () => {
     expect(trace[16]).toEqual([1000, true]);
   });
 
-  it('D1 TON không được gọi vài scan: ET "nhảy" theo timestamp (OQ-169) — expectedFrom: spec', () => {
+  it('D1 TON không được gọi vài scan: ET/Q cập nhật sống khi đọc (OQ-457, đo TIA) — expectedFrom: spec', () => {
     const call = timerCall('TON', 2000);
     const stmts: IrStmt[] = [
       ifStmt(load(mBit(0, 1), 'Bool'), [call]),
@@ -344,7 +344,8 @@ describe('golden scan — TON (bảng A–D)', () => {
       timerOuts,
     );
     expect(trace[1]).toEqual([0, false]);
-    for (let i = 2; i <= 14; i++) expect(trace[i]).toEqual([0, false]);
+    // ET sống dù không gọi (OQ-457): scan i đọc ET=(i-1)*100.
+    for (let i = 2; i <= 14; i++) expect(trace[i]).toEqual([(i - 1) * 100, false]);
     expect(trace[15]).toEqual([1400, false]);
     expect(trace[21]).toEqual([2000, true]);
   });

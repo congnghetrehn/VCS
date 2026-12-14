@@ -34,6 +34,7 @@ import type {
   SrcRef,
 } from './ir.js';
 import type { DbStore, MemoryArea, MemoryScalarType } from './memory.js';
+import { getStdBlockDef } from './std/defs.js';
 import { sizeOf } from './types.js';
 
 /** Tham chiếu tới một vị trí ghi được (dùng cho IN_OUT và `callSys`). */
@@ -239,6 +240,100 @@ export function initDbStore(store: DbStore, fields: readonly IrField[], base: nu
   }
 }
 
+/** Marker loại timer trong `_reserved0` (handler ghi khi gọi, OQ-457). */
+export const TIMER_KIND_MARKER: Readonly<Record<string, number>> = {
+  TON: 1,
+  TOF: 2,
+  TP: 3,
+  TONR: 4,
+};
+
+function timerField(fields: readonly IrField[], name: string): IrField | undefined {
+  return fields.find((f) => f.name === name);
+}
+
+/** Struct có hình timer hệ thống (field ẩn _start/_running/_reserved0 + IN/PT/ET/Q). */
+export function isTimerStruct(fields: readonly IrField[]): boolean {
+  return ['_start', '_running', '_reserved0', 'IN', 'PT', 'ET', 'Q'].every(
+    (n) => timerField(fields, n) !== undefined,
+  );
+}
+
+/**
+ * Cập nhật sống ET/Q của một instance timer theo thời gian (OQ-457, đo
+ * TIA: không gọi block mà đọc #ton.ET/Q vẫn thấy ET chạy tới PT, Q lên).
+ * Chỉ khi timer đang chạy (_running) và marker loại đã được handler ghi;
+ * IN/PT lấy từ lần gọi cuối (handler lưu vào instance). Gọi đều cho
+ * cùng kết quả vì handler ghi đúng giá trị tại cùng nowMs.
+ */
+export function refreshLiveTimer(
+  store: DbStore,
+  fields: readonly IrField[],
+  base: number,
+  nowMs: number,
+): void {
+  if (!isTimerStruct(fields)) return;
+  const f = (n: string): IrField => timerField(fields, n) as IrField;
+  const kind = readMemValue(store, base + f('_reserved0').byteOffset, f('_reserved0'));
+  if (typeof kind !== 'number' || kind < 1 || kind > 4) return;
+  const running = readMemValue(store, base + f('_running').byteOffset, f('_running'));
+  if (running !== true) return;
+  const start = readMemValue(store, base + f('_start').byteOffset, f('_start'));
+  const ptRaw = readMemValue(store, base + f('PT').byteOffset, f('PT'));
+  const inVal = readMemValue(store, base + f('IN').byteOffset, f('IN'));
+  if (typeof start !== 'number' || typeof ptRaw !== 'number') return;
+  const pt = Math.max(ptRaw, 0);
+  const elapsed = nowMs - start;
+  let et: number;
+  let q: boolean;
+  let stopRunning = false;
+  if (kind === 1) {
+    // TON
+    et = Math.min(elapsed, pt);
+    q = elapsed >= pt;
+  } else if (kind === 2) {
+    // TOF
+    et = Math.min(elapsed, pt);
+    q = elapsed < pt;
+    stopRunning = elapsed >= pt;
+  } else if (kind === 3) {
+    // TP
+    if (elapsed >= pt) {
+      et = inVal === true ? pt : 0;
+      q = false;
+      stopRunning = true;
+    } else {
+      et = elapsed;
+      q = true;
+    }
+  } else {
+    // TONR: ET kẹp PT (OQ-456), _accum chỉ chốt khi IN xuống ở lần gọi.
+    const fAccum = timerField(fields, '_accum');
+    const accum =
+      fAccum === undefined ? 0 : readMemValue(store, base + fAccum.byteOffset, fAccum);
+    et = Math.min((typeof accum === 'number' ? accum : 0) + elapsed, pt);
+    q = et >= pt;
+  }
+  writeMemValue(store, base + f('ET').byteOffset, f('ET'), et);
+  writeMemValue(store, base + f('Q').byteOffset, f('Q'), q);
+  if (stopRunning) writeMemValue(store, base + f('_running').byteOffset, f('_running'), false);
+}
+
+/** Quét đệ quy một DB, refresh mọi struct timer (cho watch/introspection). */
+export function refreshLiveTimersInDb(
+  store: DbStore,
+  fields: readonly IrField[],
+  base: number,
+  nowMs: number,
+): void {
+  refreshLiveTimer(store, fields, base, nowMs);
+  for (const field of fields) {
+    if (typeof field.type !== 'string' && field.type.kind === 'struct') {
+      refreshLiveTimersInDb(store, field.type.fields, base + field.byteOffset, nowMs);
+    }
+  }
+}
+
 /** CompiledRef gốc: chỉ đọc/ghi scalar, các điều hướng còn lại throw. */
 function baseRef(
   type: IrType,
@@ -303,6 +398,7 @@ function viewFieldRef(
   type: IrType,
   recordArrayRange: (message: string) => void,
   precomputed?: { offset: number; field: IrField },
+  onRead?: (frame: Frame) => void,
 ): CompiledRef {
   /** Đi theo path tới field lá: trả store + offset tuyệt đối + field. */
   const resolve = (frame: Frame): { store: DbStore; offset: number; field: IrField } => {
@@ -329,6 +425,7 @@ function viewFieldRef(
   };
   if (typeof type === 'string') {
     return baseRef(type, (frame) => {
+      onRead?.(frame);
       const target = resolve(frame);
       return readMemValue(target.store, target.offset, target.field);
     }, (frame, v) => {
@@ -982,6 +1079,37 @@ export class Interpreter {
     return ref;
   }
 
+  /**
+   * Callback refresh timer sống (OQ-457) khi đọc ET/Q của struct timer:
+   * đi theo path cha trong view runtime rồi refresh tại base đó.
+   * undefined nếu field cuối không phải ET/Q hoặc cha không hình timer.
+   */
+  #timerRefresh(
+    viewOf: (frame: Frame) => DbView,
+    path: readonly string[],
+    parentFields: readonly IrField[] | undefined,
+  ): ((frame: Frame) => void) | undefined {
+    const last = path[path.length - 1];
+    if (last !== 'ET' && last !== 'Q') return undefined;
+    if (parentFields === undefined || !isTimerStruct(parentFields)) return undefined;
+    const parentPath = path.slice(0, -1);
+    return (frame) => {
+      let view = viewOf(frame);
+      for (const name of parentPath) {
+        const field = findField(view.fields, name);
+        if (field === undefined || typeof field.type === 'string' || field.type.kind !== 'struct') {
+          return;
+        }
+        view = {
+          store: view.store,
+          fields: field.type.fields,
+          base: view.base + field.byteOffset,
+        };
+      }
+      refreshLiveTimer(view.store, view.fields, view.base, this.nowMs);
+    };
+  }
+
   /** Biên dịch một LValue thành CompiledRef (tạo một lần, dùng mỗi scan). */
   compileLValue(lv: IrLValue, info: BlockInfo, fctx: FaultCtx): CompiledRef {
     const recordArrayRange = this.#arrayRangeRecorder(fctx);
@@ -1004,10 +1132,12 @@ export class Interpreter {
             firstInfo.section === 'static');
         if (inInstance) {
           let type = firstInfo.type;
+          let parentFields: readonly IrField[] | undefined;
           for (const name of lv.path.slice(1)) {
             if (typeof type === 'string' || type.kind !== 'struct') {
               throw new Error(`interpreter: field '${name}' không phải struct`);
             }
+            parentFields = type.fields;
             const sub = findField(type.fields, name);
             if (sub === undefined) {
               throw new Error(`interpreter: không tìm thấy field '${name}'`);
@@ -1015,17 +1145,19 @@ export class Interpreter {
             type = sub.type;
           }
           const rootFields = this.#instanceFieldsByFb.get(info.block.name.toLowerCase());
+          const viewOf = (frame: Frame): DbView => {
+            if (frame.instance === undefined) {
+              throw new Error(`interpreter: block '${info.block.name}' không có instance DB`);
+            }
+            return frame.instance;
+          };
           return viewFieldRef(
-            (frame) => {
-              if (frame.instance === undefined) {
-                throw new Error(`interpreter: block '${info.block.name}' không có instance DB`);
-              }
-              return frame.instance;
-            },
+            viewOf,
             lv.path,
             type,
             recordArrayRange,
             rootFields !== undefined ? resolvePathOffset(rootFields, lv.path) : undefined,
+            this.#timerRefresh(viewOf, lv.path, parentFields),
           );
         }
         // Struct local trong frame.
@@ -1054,7 +1186,9 @@ export class Interpreter {
         }
         let type: IrType | undefined;
         let fields = db.fields;
+        let parentFields: readonly IrField[] = db.fields;
         for (const name of lv.path) {
+          parentFields = fields;
           const field = findField(fields, name);
           if (field === undefined) {
             throw new Error(`interpreter: không tìm thấy field '${name}' trong DB '${lv.db}'`);
@@ -1066,12 +1200,20 @@ export class Interpreter {
           // Path rỗng: cả DB (chỉ dùng làm instance FB — resolve riêng).
           throw new Error(`interpreter: dbField '${lv.db}' không có path — dùng làm instance`);
         }
+        const viewOf = (): DbView => ({ store, fields: db.fields, base: 0 });
+        // DB instance timer: fields public đã lọc hidden — refresh dùng
+        // layout đầy đủ của std def (OQ-457).
+        const stdLayout =
+          lv.path.length === 1 && db.fbName !== undefined
+            ? getStdBlockDef(db.fbName)?.layout
+            : undefined;
         return viewFieldRef(
-          () => ({ store, fields: db.fields, base: 0 }),
+          viewOf,
           lv.path,
           type,
           recordArrayRange,
           resolvePathOffset(db.fields, lv.path),
+          this.#timerRefresh(viewOf, lv.path, stdLayout ?? parentFields),
         );
       }
       case 'abs': {

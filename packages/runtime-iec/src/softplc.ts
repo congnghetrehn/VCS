@@ -27,11 +27,13 @@ import {
   Interpreter,
   findField,
   initDbStore,
+  refreshLiveTimersInDb,
   readMemValue,
   writeMemValue,
   type PlcMemory,
 } from './interpreter.js';
 import { DbStore, MemoryArea, type MemoryScalarType } from './memory.js';
+import { getStdBlockDef } from './std/defs.js';
 import { createStdSysCalls } from './std/handlers.js';
 import type { SysCallHandler } from './interpreter.js';
 import { buildTagAddressMap, canonicalRef, parsePlcRef, symbolicDbsFromProgram, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
@@ -544,6 +546,18 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   // ---------------------------------------------------------- Introspection
 
   read(ref: string): TagValue {
+    // ET/Q timer cập nhật sống kể cả khi không gọi (OQ-457).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store !== undefined) {
+        const stdLayout =
+          db.fbName !== undefined ? getStdBlockDef(db.fbName)?.layout : undefined;
+        refreshLiveTimersInDb(store, stdLayout ?? db.fields, 0, this.#interpreter.nowMs);
+        if (stdLayout !== undefined) {
+          refreshLiveTimersInDb(store, db.fields, 0, this.#interpreter.nowMs);
+        }
+      }
+    }
     const parsed = parsePlcRef(ref, this.#tagMap);
     const key = canonicalRef(parsed, this.#tagMap);
     const forced = this.#forces.get(key);
