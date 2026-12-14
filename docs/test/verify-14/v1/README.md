@@ -165,7 +165,7 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | 22 | `tonr_in=TRUE` >1s rồi FALSE → đọc `tonr_et`; `tonr_r=TRUE` reset | `ET` KHÔNG clamp ở PT (vd ~2000ms nếu giữ 2s, PT=1000ms) | **ĐÃ ĐO 2026-12-14: `tonr_et=T#1S` (=PT, KẸP ở PT dù IN giữ 2s; IN xuống giá trị không đổi), `tonr_q=TRUE`; reset `tonr_r` đưa ET về `T#0MS` — LỆCH kỳ vọng VCS không kẹp → SCR docs/open-questions.md/OQ-456** |
 | 23 | Làm tay trong LAD — xem mục 6 | `pos`/`neg` ≡ edge; RLO sau box theo bảng OQ-184; box toán chỉ chạy khi EN | |
 | 24 | Làm tay trong LAD — xem mục 6 | Instance DB phải khai bằng SCL trước (OQ-214) | |
-| 25 | Kiểm tra biên dịch — xem mục 5 | Comment không lồng; đơn vị lạ → SCL-L001 | |
+| 25 | Kiểm tra biên dịch — xem mục 5 | Comment không lồng; đơn vị lạ → SCL-L001 | **ĐÃ ĐO 2026-12-14: `(* outer (* inner *) rest *)` compile KHÔNG lỗi — TIA cho comment lồng nhau (khác kỳ vọng VCS không lồng) → SCR docs/open-questions.md/OQ-465; `T#1X` lỗi "Invalid constant T#1" + "Tag X not defined" — literal sai đơn vị bị từ chối** |
 | 26 | Đọc `r26_a`, `r26_b`, `r26_c`, `r26_d` | `14`, `3`, `4`, `TRUE` | **ĐÃ ĐO 2026-12-14: `14`, `3`, `4`, `TRUE` — khớp (với `/` thay `DIV`, xem OQ-455)** |
 | 27 | Kiểm trong VCS, không cần PLCSIM — xem mục 6 | Xem semantics §§1–10 (M0) | |
 
