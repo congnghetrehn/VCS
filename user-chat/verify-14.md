@@ -240,3 +240,14 @@ Bước 3 (ưu tiên R/LD) không cần đặt "cùng lúc": anh đặt ctud_pv=
 Bước 4 (CU+CD cùng cạnh) mới là chỗ khó: nếu anh bấm modify ctud_cu=TRUE rồi mới modify ctud_cd=TRUE bằng hai lần bấm riêng, CPU thấy hai cạnh ở hai scan khác nhau, CV tăng 1 rồi giảm 1, kết quả cuối không đổi — trông y hệt "cùng cạnh thì giữ nguyên" nhưng không chứng minh được gì. Anh điền sẵn Modify value=TRUE cho cả hai dòng, chọn cả hai dòng (Ctrl+click), rồi bấm Modify all selected values một lần duy nhất; trả về FALSE cũng làm một lần như vậy. Kể cả thế, em vẫn ghi kết quả bước 4 là SUY ĐOÁN về tính đồng thời của một lần modify-all, chưa phải bằng chứng chắc chắn hai cạnh rơi vào cùng một scan — anh cứ báo em cách anh bấm kèm giá trị ctud_cv trước/sau, em ghi đúng mức bằng chứng đó vào README, không kết luận quá tay.
 
 Bước 1–2 (kẹp biên trên/dưới bằng LD nạp PV) giữ nguyên như em vừa gửi ạ.
+
+## 2026-12-14 10:53 +07 — user
+
+8.1. ctud_cv ko thấy thay đổi ở xung ctud_cu
+[2 ảnh: ctu_pv=32767, ctud_pv=0, ctud_ld TRUE rồi FALSE, ctu_cv=0]
+
+## 2026-12-14 10:53 +07 — assistant (em Charmy)
+
+Anh đặt nhầm tag PV rồi ạ — trong ảnh ctu_pv=32767, còn ctud_pv vẫn =0, nên ctud_ld nạp 0 vào CV, xung CU sau đó chỉ đưa CV 0→1 chứ không ở biên trên để đo kẹp. Mà dòng ctud_cv còn nằm dưới ctu_cv, ngoài khung ảnh, nên anh không thấy nó đổi.
+
+Anh làm lại bước 1 giúp em nhé: ctud_pv=32767 (modify), ctud_ld=TRUE rồi đọc ctud_cv (cuộn xuống dưới ctu_cv; kỳ vọng 32767), ctud_ld=FALSE, xung ctud_cu TRUE rồi FALSE, đọc lại ctud_cv — giữ 32767 là kẹp, nhảy -32768 là wrap.
