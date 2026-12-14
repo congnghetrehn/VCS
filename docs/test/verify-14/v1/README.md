@@ -143,11 +143,11 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | 2 | Bật dòng `"FC_VRF_DivZero"();` RIÊNG, chạy, đọc `r2_int`, `r2_dint` + trạng thái CPU | `0` + `DIV_ZERO`, vẫn RUN | |
 | 3 | Đọc `r3_a`, `r3_b`, `r3_c` | `2`, `4`, `-2` (round-half-even) | **ĐÃ ĐO 2026-12-14: `2`, `4`, `-2` — khớp** |
 | 4 | Đọc `r4_norm`, `r4_scale` | `1.5`, `150` (không kẹp) | **ĐÃ ĐO 2026-12-14: `1.5`, `150` — khớp, không kẹp** |
-| 5a | `tim_inOsc := TRUE` → đọc `ton0_q`, `ton0_et` (PT=0) | `Q=TRUE` ngay, `ET=0` | |
-| 5b | Bật/tắt `tim_inOsc` mỗi ~2s → đọc `ton_q`, `ton_et` (PT=5s) | Q lên sau 5s IN liên tục; ET đếm theo IN | |
+| 5a | `tim_inOsc := TRUE` → đọc `ton0_q`, `ton0_et` (PT=0) | `Q=TRUE` ngay, `ET=0` | **ĐÃ ĐO 2026-12-14: `ton0_q=TRUE`, `ton0_et=T#0MS` — khớp** |
+| 5b | Bật/tắt `tim_inOsc` mỗi ~2s → đọc `ton_q`, `ton_et` (PT=5s) | Q lên sau 5s IN liên tục; ET đếm theo IN | **ĐÃ ĐO 2026-12-14: `ton_q=TRUE`, `ton_et=T#5S` — khớp** |
 | 5c | `tim_inOsc=TRUE` vài giây → `tim_enCall=FALSE` ~10s (đọc `tonNc_et` — phải đứng yên) → `tim_enCall=TRUE` lại | `tonNc_et` nhảy tới (đóng băng lúc không gọi) | |
-| 6 | `tp_in=TRUE` giữ >3s → đọc `tp_q`, `tp_et` (PT=3s) | Q tắt sau 3s, ET giữ 3s tới khi IN xuống; không kích lại | |
-| 7 | `tof_in`: TRUE→FALSE (đang đếm 3s) → TRUE giữa chừng → đọc `tof_q`, `tof_et` | Đếm hủy, `ET=0`, `Q=TRUE` | |
+| 6 | `tp_in=TRUE` giữ >3s → đọc `tp_q`, `tp_et` (PT=3s) | Q tắt sau 3s, ET giữ 3s tới khi IN xuống; không kích lại | **ĐÃ ĐO 2026-12-14: `tp_in=TRUE` giữ, `tp_q=FALSE`, `tp_et=T#3S` — khớp, không kích lại** |
+| 7 | `tof_in`: TRUE→FALSE (đang đếm 3s) → TRUE giữa chừng → đọc `tof_q`, `tof_et` | Đếm hủy, `ET=0`, `Q=TRUE` | **ĐÃ ĐO 2026-12-14: IN lên lại giữa chừng `tof_q=TRUE`, `tof_et=T#0MS`; IN xuống >3s `tof_q=FALSE`, `tof_et=T#3S` — khớp** |
 | 8 | Đo kẹp biên bằng CTUD (`LD` nạp `PV` vào `CV`; `PV` của CTU chỉ là ngưỡng bật `Q`, `R` đưa `CV` về 0 nên trình tự CTU cũ chỉ cho `CV=1`, không đo được kẹp): (1) biên trên `ctud_pv=32767` → `ctud_ld=TRUE` (đọc `ctud_cv`) → `ctud_ld=FALSE` → xung `ctud_cu` → đọc `ctud_cv`; (2) biên dưới `ctud_pv=-32768` → `ctud_ld=TRUE` → `ctud_ld=FALSE` → xung `ctud_cd` → đọc `ctud_cv`; (3) ưu tiên `ctud_pv=123`, `ctud_r`+`ctud_ld` cùng TRUE → đọc `ctud_cv` rồi trả cả hai FALSE; (4) `ctud_cu`+`ctud_cd` cùng cạnh từ CV đã biết → đọc `ctud_cv`. CTD giữ nguyên: `ctd_pv=-32768`, `ctd_ld`, xung `ctd_cd` → đọc `ctd_cv` | CV kẹp `32767`/`-32768` (không wrap); R thắng LD (`CV=0`, không phải 123); CU+CD cùng cạnh → CV không đổi | |
 | 9 | CPU STOP → `clkHeld=TRUE` (watch table) → CPU RUN → đọc `r9_qSeen`. Rồi `r9_reset` TRUE→FALSE, CPU STOP, `clkHeld` vẫn TRUE, CPU RUN → đọc `r9_qSeen` | Lần 1: `TRUE` (Q xung ở scan đầu). Lần 2: `FALSE` (giữ `_m`) | |
 | 10 | Đọc `r10_read` sau khi FB chạy | `TRUE` (đọc `%Q0.0` ngay sau khi ghi trong cùng scan) | **ĐÃ ĐO 2026-12-14: `TRUE` — khớp** |
@@ -162,7 +162,7 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | 19 | Chạy 10s, đọc `ob1Count` → chu kỳ scan trung bình | Lưới đều `lastScanTime + k*period`, scan đầu ở 10ms khi period 10 | |
 | 20 | Xem số DB trong cây project TIA, đối chiếu thứ tự `load()` của VCS (1..n theo id sắp xếp) | DB numbers 1..n theo id sắp xếp | |
 | 21 | Sau #1 tràn: CPU vẫn RUN (đã thấy ở #1). OV không đọc trực tiếp được bằng SCL — thử cuộn OV trong LAD sau khối ADD, hoặc ghi "không quan sát được, CPU không STOP" | Tràn Int chỉ đặt `ov` (không fault); `CONV_RANGE` khi convert ngoài khoảng | **ĐÃ ĐO một phần 2026-12-14: CPU vẫn RUN sau tràn #1; OV chưa quan sát** |
-| 22 | `tonr_in=TRUE` >1s rồi FALSE → đọc `tonr_et`; `tonr_r=TRUE` reset | `ET` KHÔNG clamp ở PT (vd ~2000ms nếu giữ 2s, PT=1000ms) | |
+| 22 | `tonr_in=TRUE` >1s rồi FALSE → đọc `tonr_et`; `tonr_r=TRUE` reset | `ET` KHÔNG clamp ở PT (vd ~2000ms nếu giữ 2s, PT=1000ms) | **ĐÃ ĐO 2026-12-14: `tonr_et=T#1S` (=PT, KẸP ở PT dù IN giữ 2s; IN xuống giá trị không đổi), `tonr_q=TRUE`; reset `tonr_r` đưa ET về `T#0MS` — LỆCH kỳ vọng VCS không kẹp → SCR docs/open-questions.md/OQ-456** |
 | 23 | Làm tay trong LAD — xem mục 6 | `pos`/`neg` ≡ edge; RLO sau box theo bảng OQ-184; box toán chỉ chạy khi EN | |
 | 24 | Làm tay trong LAD — xem mục 6 | Instance DB phải khai bằng SCL trước (OQ-214) | |
 | 25 | Kiểm tra biên dịch — xem mục 5 | Comment không lồng; đơn vị lạ → SCL-L001 | |
