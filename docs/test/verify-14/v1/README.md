@@ -198,8 +198,15 @@ compile rồi ghi mã lỗi thật:
   cycle time trong *Online > CPU diagnostics* nếu cần.
 - **#20:** đối chiếu số DB trong cây project với thứ tự `load()` của VCS.
 - **#23 (LAD, làm tay):** 3 network: (a) tiếp điểm `--\|P\|--` so với
-  `R_TRIG`; (b) hộp CTUD → cuộn `--( QU )--` (RLO sau box?);
-  (c) hộp TON với `EN=FALSE` — timer có chạy không.
+  `R_TRIG` — đo bằng tag riêng + chốt: thêm `lad_mem`, `lad_seen` (Bool)
+  vào `DB_VRF`; P contact operand `clkHeld`, bit nhớ `lad_mem`, cuối
+  network cuộn Set `--(S)--` vào `lad_seen`; gọi FC LAD từ OB1.
+  `clkHeld` FALSE→TRUE thì `lad_seen` lên TRUE giữ nguyên; xóa
+  `lad_seen` khi `clkHeld` còn TRUE thì giữ FALSE (cạnh, không theo
+  mức); `clkHeld` FALSE→TRUE lại thì `lad_seen` lên TRUE (tái kích).
+  Không dùng `r10_read` (bị #10 ghi TRUE mỗi scan) hay `r9_reset`
+  (lệnh xóa của #9) cho phép đo này. (b) hộp CTUD → cuộn `--( QU )--`
+  (RLO sau box?); (c) hộp TON với `EN=FALSE` — timer có chạy không.
 - **#24 (LAD, làm tay):** tạo FB bằng LAD, gọi nó trong OB1, ghi TIA tạo
   instance DB nào + layout của nó.
 - **#27 (VCS, không cần PLCSIM):** seed (chạy demo 2 lần → trace hash
