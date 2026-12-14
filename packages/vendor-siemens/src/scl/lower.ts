@@ -73,7 +73,6 @@ const BIN_FN: Record<string, 'add' | 'sub' | 'mul' | 'div' | 'mod' | 'eq' | 'ne'
   '-': 'sub',
   '*': 'mul',
   '/': 'div',
-  DIV: 'div',
   MOD: 'mod',
   '=': 'eq',
   '<>': 'ne',

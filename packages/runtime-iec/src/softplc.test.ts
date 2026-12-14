@@ -115,6 +115,28 @@ describe('load/start/stop/reset', () => {
     expect(plc.getDiagnostics().state).toBe('STOP');
   });
 
+  it('warm restart STOP→RUN: non-retain về start value, retain giữ (OQ-463)', () => {
+    const ob = obBlock('Main', 1, []);
+    const db = dbFromDecls('DB_W', [
+      { name: 'a', type: 'Int', init: 5 },
+      { name: 'b', type: 'Int', init: 7, retain: true },
+      { name: 'c', type: 'Bool' },
+      { name: 'd', type: 'Bool', retain: true },
+    ]);
+    const plc = makePlc(prog([ob], [db], [{ ob: 1, block: 'Main' }]));
+    plc.start();
+    plc.write('"DB_W".a', 99);
+    plc.write('"DB_W".b', 42);
+    plc.write('"DB_W".c', true);
+    plc.write('"DB_W".d', true);
+    plc.stop();
+    plc.start();
+    expect(plc.read('"DB_W".a')).toBe(5);
+    expect(plc.read('"DB_W".b')).toBe(42);
+    expect(plc.read('"DB_W".c')).toBe(false);
+    expect(plc.read('"DB_W".d')).toBe(true);
+  });
+
   it("stop đẩy Q=0 ra IoBus ngay (outputsOnStop 'zero')", async () => {
     const ob = obBlock('Main', 1, [assign(abs('Q', 0, 'Bool', 0), bool(true))]);
     const { plc, tags } = await plcWithIo([ob], 'zero');

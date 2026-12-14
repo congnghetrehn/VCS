@@ -149,16 +149,19 @@ describe('comment + ký tự lạ', () => {
     expect(d?.col).toBe(7);
   });
 
-  it('comment lồng: chỉ khớp tới *) đầu tiên, *) thừa → SCL-L001 (D6, OQ-096)', () => {
-    const src = '(* outer (* inner *) *)';
-    const { diagnostics } = tokenizeScl(src, 'T.scl');
+  it('comment lồng nhau đếm độ sâu, không lỗi (OQ-465 — đo TIA V21)', () => {
+    // Kỳ vọng cũ D6/OQ-096 (không lồng) đổi chủ đích theo SCR OQ-465 A.
+    const src = '(* outer (* inner *) rest *) #x := 1;';
+    const { tokens, diagnostics } = tokenizeScl(src, 'T.scl');
+    expect(diagnostics).toHaveLength(0);
+    expect(tokens.map((t) => t.type)).toContain('ColonEquals');
+  });
+
+  it('comment lồng thiếu đóng một cấp → SCL-L001 tại (* đầu (OQ-465)', () => {
+    const { diagnostics } = tokenizeScl('(* outer (* inner *)', 'T.scl');
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe('SCL-L001');
-    expect(diagnostics[0]?.line).toBe(1);
-    // `*)` thừa bắt đầu ở cột 22: `(* outer (* inner *) *)`
-    // (đếm: `(*`=1-2, ` outer `=3-9, `(*`=10-11, ` inner `=12-18, `*)`=19-20,
-    // ` `=21, `*)`=22-23).
-    expect(diagnostics[0]?.col).toBe(22);
+    expect(diagnostics[0]?.col).toBe(1);
   });
 });
 

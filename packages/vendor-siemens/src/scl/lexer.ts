@@ -200,22 +200,36 @@ const White = createToken({
 const BlockComment = createToken({
   name: 'BlockComment',
   label: "'(* comment *)'",
-  // Không lồng (OQ-096): khớp tới `*)` đầu tiên. Không đóng → payload { closed: false },
-  // tokenizeScl báo SCL-L001 tại vị trí `(*`.
+  // Lồng nhau đếm độ sâu (OQ-465, đo TIA V21 2026-12-14: comment lồng
+  // compile không lỗi — thay OQ-096 không lồng). Không đóng đủ độ sâu
+  // → payload { closed: false }, tokenizeScl báo SCL-L001 tại `(*` đầu.
   // Comment có thể nhiều dòng → line_breaks để lexer đếm dòng đúng.
   line_breaks: true,
   pattern: (text: string, offset: number): CustomPatternMatcherReturn | null => {
     if (!text.startsWith('(*', offset)) return null;
-    const end = text.indexOf('*)', offset + 2);
-    const result: CustomPatternMatcherReturn =
-      end === -1 ? [text.slice(offset)] : [text.slice(offset, end + 2)];
-    result.payload = { closed: end !== -1 };
+    let depth = 0;
+    let i = offset;
+    while (i < text.length) {
+      if (text.startsWith('(*', i)) {
+        depth++;
+        i += 2;
+      } else if (text.startsWith('*)', i)) {
+        depth--;
+        i += 2;
+        if (depth === 0) break;
+      } else {
+        i++;
+      }
+    }
+    const closed = depth === 0;
+    const result: CustomPatternMatcherReturn = [text.slice(offset, closed ? i : text.length)];
+    result.payload = { closed };
     return result;
   },
 });
 const StrayCommentEnd = createToken({
   name: 'StrayCommentEnd',
-  // `*)` thừa (từ comment lồng, OQ-096) → SCL-L001, bỏ token.
+  // `*)` thừa ngoài comment → SCL-L001, bỏ token.
   pattern: /\*\)/,
   label: "'*)'",
 });

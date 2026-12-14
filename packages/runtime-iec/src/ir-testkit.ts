@@ -56,13 +56,13 @@ export function structType(name: string, decls: { name: string; type: IrType }[]
  * DB global: tổng không làm tròn chẵn (M1 §3.4 quy tắc 8, P5.0). */
 export function dbFromDecls(
   dbName: string,
-  decls: { name: string; type: IrType; init?: number | boolean }[],
+  decls: { name: string; type: IrType; init?: number | boolean; retain?: boolean }[],
   fbName?: string,
 ): IrDb {
   const byName = new Map(decls.map((d) => [d.name, d]));
   const layout = layoutDb(decls.map((d) => ({ name: d.name, type: irTypeToFieldType(d.type) })));
   const fields: IrField[] = layout.fields.map((f) => {
-    const decl = byName.get(f.name) as { name: string; type: IrType; init?: number | boolean };
+    const decl = byName.get(f.name) as { name: string; type: IrType; init?: number | boolean; retain?: boolean };
     return {
       name: f.name,
       type: decl.type,
@@ -70,6 +70,7 @@ export function dbFromDecls(
       ...(f.bitOffset !== undefined ? { bitOffset: f.bitOffset } : {}),
       size: f.size,
       ...(decl.init !== undefined ? { init: decl.init } : {}),
+      ...(decl.retain !== undefined ? { retain: decl.retain } : {}),
     };
   });
   return {

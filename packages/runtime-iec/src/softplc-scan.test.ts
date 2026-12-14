@@ -975,21 +975,46 @@ describe('bảng E — số học §7.2 (qua chương trình OB thật)', () => 
     expect(plc.read('%MW10')).toBe(0);
   });
 
-  it('E13: đọc/ghi mảng ngoài khoảng → 0, bỏ qua; ARRAY_RANGE ×2', () => {
+  it('E13: mảng ngoài khoảng → STOP + ARRAY_RANGE (OQ-466, đo TIA)', () => {
     const ob = obBlock(
       'Main',
       1,
       [
         assign(abs('M', 0, 'Int'), load({ k: 'index', base: local('a'), index: num(5) }, 'Int')),
-        assign({ k: 'index', base: local('a'), index: num(5) }, num(7)),
-        assign(abs('M', 2, 'Int'), load({ k: 'index', base: local('a'), index: num(0) }, 'Int')),
+        assign(abs('M', 2, 'Int'), num(7)),
       ],
       [v('a', { kind: 'array', elem: 'Int', lo: 0, hi: 3 })],
     );
     const plc = scanOnce(prog([ob], [], [{ ob: 1, block: 'Main' }]));
+    expect(plc.getDiagnostics().state).toBe('STOP');
     expect(plc.read('%MW0')).toBe(0);
     expect(plc.read('%MW2')).toBe(0);
-    expect(faultCount(plc, 'ARRAY_RANGE')).toBe(2);
+    expect(faultCount(plc, 'ARRAY_RANGE')).toBe(1);
+  });
+
+  it('OQ-466: có OB121 → chạy OB121, CPU RUN tiếp scan sau', () => {
+    const ob = obBlock(
+      'Main',
+      1,
+      [
+        assign(abs('M', 0, 'Int'), bin('add', load(abs('M', 0, 'Int'), 'Int'), num(1), 'Int')),
+        assign(abs('M', 2, 'Int'), load({ k: 'index', base: local('a'), index: num(5) }, 'Int')),
+      ],
+      [v('a', { kind: 'array', elem: 'Int', lo: 0, hi: 3 })],
+    );
+    const ob121 = obBlock('ProgErr', 121, [assign(abs('M', 4, 'Int'), num(99))]);
+    const plc = makePlc(
+      prog([ob, ob121], [], [
+        { ob: 1, block: 'Main' },
+        { ob: 121, block: 'ProgErr' },
+      ]),
+    );
+    plc.start();
+    runSteps(plc, 3);
+    expect(plc.getDiagnostics().state).toBe('RUN');
+    expect(plc.read('%MW0')).toBe(3);
+    expect(plc.read('%MW4')).toBe(99);
+    expect(faultCount(plc, 'ARRAY_RANGE')).toBe(3);
   });
 
   it('E14: FOR bao hàm 2 đầu — 1..3 → 3 lần, 3..1 BY −1 → 3, 5..1 BY 1 → 0, 32766..32767 → 2', () => {

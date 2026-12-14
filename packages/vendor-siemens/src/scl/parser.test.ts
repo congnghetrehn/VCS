@@ -100,8 +100,8 @@ describe('bảng B — ưu tiên toán tử', () => {
     ['#a = #b AND #c <> #d', ['AND', ['=', '#a', '#b'], ['<>', '#c', '#d']]],
     ['#a < #b = #c', ['=', ['<', '#a', '#b'], '#c']],
     ['-#a + #b', ['+', ['-', '#a'], '#b']],
-    ['-2 ** 2', ['-', ['**', 2, 2]]],
-    ['2 ** 3 ** 2', ['**', 2, ['**', 3, 2]]],
+    ['-2 ** 2', ['**', ['-', 2], 2]],
+    ['2 ** 3 ** 2', ['**', ['**', 2, 3], 2]],
     ['#a + #b - #c', ['-', ['+', '#a', '#b'], '#c']],
     ['#a / #b MOD #c', ['MOD', ['/', '#a', '#b'], '#c']],
     ['NOT NOT #a', ['NOT', ['NOT', '#a']]],
@@ -111,13 +111,14 @@ describe('bảng B — ưu tiên toán tử', () => {
     expect(exprShape(exprOfAssign(src))).toEqual(expected);
   });
 
-  it('-2 ** 2 = -(2 ** 2) (mũ chặt hơn unary)', () => {
-    // Gốc là unary `-`, toán hạng là `2 ** 2` (không phải `(-2) ** 2`).
-    expect(exprShape(exprOfAssign('-2 ** 2'))).toEqual(['-', ['**', 2, 2]]);
+  it('-2 ** 2 = (-2) ** 2 (dấu gắn cơ số, OQ-455 — đo TIA)', () => {
+    // Kỳ vọng cũ OQ-092 (-(2**2)) đổi chủ đích: TIA từ chối `-2.0 ** 2.0`
+    // vì cơ số âm hằng, chứng tỏ parse thành `(-2.0) ** 2.0`.
+    expect(exprShape(exprOfAssign('-2 ** 2'))).toEqual(['**', ['-', 2], 2]);
   });
 
-  it('2 ** 3 ** 2 kết hợp phải (OQ-092)', () => {
-    expect(exprShape(exprOfAssign('2 ** 3 ** 2'))).toEqual(['**', 2, ['**', 3, 2]]);
+  it('2 ** 3 ** 2 kết hợp trái (OQ-455 — đo TIA: 64)', () => {
+    expect(exprShape(exprOfAssign('2 ** 3 ** 2'))).toEqual(['**', ['**', 2, 3], 2]);
   });
 });
 
@@ -529,15 +530,19 @@ END_FUNCTION_BLOCK`;
     at(src, 'SCL-U001', 3, 7);
   });
 
-  it('D6: comment lồng `(* outer (* inner *) *)` → 1 SCL-L001 tại (3,24); assign sau vẫn parse', () => {
-    // Lưu ý: bản plan `(* a (* b *) c *)` còn tạo thêm P002 từ ident `c` thừa
-    // (hành vi đúng: `c` sau `*)` đầu tiên là token rác) — test dùng dạng sạch.
+  it('D6: comment lồng `(* outer (* inner *) *)` parse sạch (OQ-465)', () => {
+    // Kỳ vọng cũ (1 SCL-L001 tại *) thừa) đổi chủ đích theo SCR OQ-465 A:
+    // TIA cho comment lồng nhau, đo 2026-12-14.
     const src = ob('  (* outer (* inner *) *)\n  #y := 2;');
     const r = parseScl(src, 'T.scl');
-    expect(r.diagnostics.map((d) => d.code)).toEqual(['SCL-L001']);
-    at(src, 'SCL-L001', 3, 24);
+    expect(r.diagnostics).toHaveLength(0);
     expect(obBody(r.ast)).toHaveLength(1);
     expect(obBody(r.ast)[0]?.kind).toBe('assign');
+  });
+
+  it('DIV infix → lỗi cú pháp (OQ-455 — TIA không có toán tử DIV)', () => {
+    const r = parseScl(ob('  #y := 7 DIV 3;'), 'T.scl');
+    expect(r.diagnostics.length).toBeGreaterThan(0);
   });
 
   it('D7a: `%X0.0` → SCL-L001 tại (3,3)', () => {

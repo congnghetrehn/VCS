@@ -293,7 +293,7 @@ function binaryResult(op: string, lt: IrType, rt: IrType): BinCheck {
     if (numericBitMismatch(lt, rt)) return { code: 'SCL-T002' };
     return { code: 'SCL-T003' };
   }
-  // '+', '-', '*', '/', 'DIV': số học.
+  // '+', '-', '*', '/': số học (không có DIV infix — OQ-455).
   if (typeof lt === 'string' && lt === 'Time' && typeof rt === 'string' && rt === 'Time') {
     if (op === '+' || op === '-') return { type: 'Time' };
     return { code: 'SCL-T003' };
@@ -371,7 +371,7 @@ export function constFitsRange(value: number, target: PrimitiveType): boolean {
 /**
  * Tính giá trị hằng: chỉ literal + unary/binary trên hằng + ref tới
  * VAR_CONSTANT (đã tính trước). Ref khác, call, abs → lỗi T008.
- * `/`/`DIV` trên hai số nguyên cắt về 0 (như §4.4); `MOD` dấu theo số bị
+ * `/` trên hai số nguyên cắt về 0 (như §4.4); `MOD` dấu theo số bị
  * chia (như JS `%`).
  */
 export function evalConst(
@@ -446,7 +446,7 @@ export function evalConst(
       if (op === '+') return { value: a + b };
       if (op === '-') return { value: a - b };
       if (op === '*') return { value: a * b };
-      if (op === '/' || op === 'DIV') {
+      if (op === '/') {
         if (b === 0) return { error: 'chia cho 0' };
         return { value: Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : a / b };
       }
@@ -483,9 +483,31 @@ const CONVERTIBLE_TYPES: ReadonlySet<string> = new Set([
   'LREAL',
 ]);
 
-/** `BOOL_TO_*` chỉ chấp nhận INT/DINT/BYTE/WORD/DWORD (OQ-115 — "bảng VERIFY"
- * §7.3 không tồn tại trong spec, mặc định hẹp). */
-const BOOL_TO_TARGETS: ReadonlySet<string> = new Set(['INT', 'DINT', 'BYTE', 'WORD', 'DWORD']);
+/** `BOOL_TO_*` chấp nhận INT/DINT/BYTE/WORD/DWORD (OQ-115) +
+ * SINT/USINT/UINT/UDINT (OQ-464 — đo compile TIA V21 2026-12-14). */
+const BOOL_TO_TARGETS: ReadonlySet<string> = new Set([
+  'INT',
+  'DINT',
+  'BYTE',
+  'WORD',
+  'DWORD',
+  'SINT',
+  'USINT',
+  'UINT',
+  'UDINT',
+]);
+
+/** Convert bổ sung đúng tập đã chứng minh compile ở TIA (OQ-464):
+ * INT_TO_SINT/USINT/UINT/UDINT/TIME + TIME_TO_INT. Không mở toàn bộ
+ * tổ hợp X_TO_Y chưa đo. */
+const EXTRA_CONVERTS: ReadonlySet<string> = new Set([
+  'INT_TO_SINT',
+  'INT_TO_USINT',
+  'INT_TO_UINT',
+  'INT_TO_UDINT',
+  'INT_TO_TIME',
+  'TIME_TO_INT',
+]);
 
 const NAMED_INTRINSICS: ReadonlySet<string> = new Set([
   'ABS',
@@ -526,7 +548,12 @@ export function classifyIntrinsic(name: string): IntrinsicInfo | undefined {
     if (to === undefined) return undefined;
     return { kind: 'convert', from: 'Bool', to };
   }
-  if (!CONVERTIBLE_TYPES.has(fromName) || !CONVERTIBLE_TYPES.has(toName)) return undefined;
+  if (
+    !EXTRA_CONVERTS.has(upper) &&
+    (!CONVERTIBLE_TYPES.has(fromName) || !CONVERTIBLE_TYPES.has(toName))
+  ) {
+    return undefined;
+  }
   const from = CANONICAL_ELEM[fromName.toLowerCase()];
   const to = CANONICAL_ELEM[toName.toLowerCase()];
   if (from === undefined || to === undefined) return undefined;

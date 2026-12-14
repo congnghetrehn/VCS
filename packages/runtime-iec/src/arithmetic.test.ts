@@ -143,6 +143,18 @@ describe('convertChecked (E9–E10, E17)', () => {
     expect(convertChecked('DInt', 'Int', 32768)).toEqual({ value: 0, fault: 'CONV_RANGE' });
   });
 
+  it('OQ-464: convert mới — biên tràn dấu/khoảng', () => {
+    expect(convertChecked('Bool', 'SInt', true)).toEqual({ value: 1 });
+    expect(convertChecked('Bool', 'UDInt', true)).toEqual({ value: 1 });
+    expect(convertChecked('Int', 'USInt', 255)).toEqual({ value: 255 });
+    expect(convertChecked('Int', 'USInt', -1)).toEqual({ value: 0, fault: 'CONV_RANGE' });
+    expect(convertChecked('Int', 'UInt', -1)).toEqual({ value: 0, fault: 'CONV_RANGE' });
+    expect(convertChecked('Int', 'UDInt', -1)).toEqual({ value: 0, fault: 'CONV_RANGE' });
+    expect(convertChecked('Int', 'Time', 1000)).toEqual({ value: 1000 });
+    expect(convertChecked('Time', 'Int', 1000)).toEqual({ value: 1000 });
+    expect(convertChecked('Time', 'Int', 40000)).toEqual({ value: 0, fault: 'CONV_RANGE' });
+  });
+
   it('Bool↔số: true→1, khác 0→true', () => {
     expect(convertChecked('Bool', 'Int', true)).toEqual({ value: 1 });
     expect(convertChecked('Bool', 'Int', false)).toEqual({ value: 0 });

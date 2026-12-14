@@ -28,4 +28,4 @@ expected:
       values: {q: false}
     - scan: 4
       values: {q: true}
-notes: "Tính tay: _m khởi tạo false sau load/reset -> scan đầu CLK true Q=true; giữ true Q=false; xuống rồi lên Q=true. STOP->RUN giữ _m là ca tay kit #9 (OQ-164) — harness reset lạnh."
+notes: "Tính tay: _m khởi tạo false sau load/reset -> scan đầu CLK true Q=true; giữ true Q=false; xuống rồi lên Q=true. STOP->RUN reset _m non-retentive là ca kit #9 đã đo (OQ-463) — harness reset lạnh."

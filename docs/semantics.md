@@ -772,10 +772,18 @@ bị bỏ qua; xung kết thúc + IN vẫn true → ET giữ PT', Q=false, **kh�
 kích lại cho tới khi IN xuống rồi lên; xung kết thúc + IN false → ET=0
 ngay trong scan đó. TONR: IN xuống → `_accum` giữ, `_running=false`;
 IN lên lại → đếm tiếp từ `_accum`; R thắng IN cùng scan; PT=0 → Q=IN,
-ET=0, `_accum` giữ 0. **TONR ET không kẹp PT** (công thức §9.3
-`ET=_accum+(now−_start)`): P-docs/SPIKES.md/S6 ghim ET=1200 khi IN xuống sau khi đã
-vượt PT=1000 — bảng I không có hàng vượt PT nên điểm này chờ đối
-chiếu docs/SPIKES.md/S1 (xem UNVERIFIED dưới).
+ET=0, `_accum` giữ 0. **TONR ET kẹp PT** (OQ-456, đo TIA V21 2026-12-14: IN giữ 2s PT=1s →
+ET=T#1S; kỳ vọng cũ ET vượt PT đổi chủ đích, golden
+`timer-tonr-over-pt`). **ET/Q timer cập nhật sống khi không gọi**
+(OQ-457, đo TIA: đọc member instance/watch thấy ET chạy tới PT và Q
+lên dù block không được gọi; handler lưu IN/PT + marker loại vào
+`_reserved0`, đọc ET/Q tính lại theo `nowMs` scan hiện tại — TP/TOF/
+TONR áp cùng nguyên tắc là SUY ĐOÁN từ TON đã đo). **Warm restart**
+(OQ-463): STOP→RUN đưa DB non-retentive về start value (gồm `_m` cạnh),
+field `retain` giữ; khai báo Retain từ nguồn SCL/SimaticML chưa có bằng
+chứng format — phase sau (docs/open-questions.md/OQ-467); M area giữ
+nguyên. **Array OOB** (OQ-466, đo TIA): programming error dừng scan —
+có OB121 thì chạy OB121 rồi RUN tiếp, không có thì STOP.
 
 **VERIFIED (counter, bảng L–N, docs/open-questions.md/OQ-168/177).** Chỉ biến thể **Int**
 (PV/CV Int, không có DInt — spec §9.4 nói "biến thể DInt theo tham số

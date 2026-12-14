@@ -1,5 +1,5 @@
 id: arith-power
-description: "Lũy thừa ** kết hợp phải: 2**3=8, 2**10=1024, 3**2=9, 2**3**2=512"
+description: "Lũy thừa ** kết hợp trái (OQ-455, đo TIA): 2**3=8, 2**10=1024, 3**2=9, 2**3**2=64"
 expectedFrom: spec
 config: { scanPeriodMs: 10 }
 sources:
@@ -23,4 +23,4 @@ sources:
 organization: [{ ob: 1 }]
 steps:
   - { t: 0, expect: { '"DB_R".Z': 0, '"DB_R".W': 0, "%MW10": 0, "%MW12": 0 } }
-  - { t: 10, expect: { '"DB_R".Z': { approx: 8.0 }, '"DB_R".W': { approx: 1024.0 }, "%MW10": 512, "%MW12": 9 } }
+  - { t: 10, expect: { '"DB_R".Z': { approx: 8.0 }, '"DB_R".W': { approx: 1024.0 }, "%MW10": 64, "%MW12": 9 } }

@@ -199,7 +199,7 @@ export interface UnaryExpr {
 }
 export interface BinaryExpr {
   kind: 'binary';
-  op: string; // '+', '-', '*', '/', 'MOD', 'DIV', '=', '<>', '<', '>', '<=', '>=', 'AND', 'XOR', 'OR', '**'
+  op: string; // '+', '-', '*', '/', 'MOD', '=', '<>', '<', '>', '<=', '>=', 'AND', 'XOR', 'OR', '**'
   left: SclExpr;
   right: SclExpr;
   loc: SrcLoc;

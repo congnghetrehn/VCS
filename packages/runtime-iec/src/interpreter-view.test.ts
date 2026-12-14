@@ -85,7 +85,7 @@ describe('FB static mảng/struct (viewFieldRef)', () => {
     expect(mem.m.read('Int', 0)).toBe(6);
   });
 
-  it('static mảng OOB: ghi #arr[9] → ARRAY_RANGE, đọc #arr[9] → 0 + fault', () => {
+  it('static mảng OOB: ghi #arr[9] → ProgrammingError ARRAY_RANGE (OQ-466)', () => {
     const fb = fbBlock(
       'FB_Arr',
       iface([], [], [], [v('arr', INT_ARR_0_2)], []),
@@ -100,13 +100,15 @@ describe('FB static mảng/struct (viewFieldRef)', () => {
     const ob = obBlock('Main', 1, [callFbStmt('FB_Arr', dbField('DB_Arr', []), [], [], [])]);
     const program = prog([ob, fb], [db], [{ ob: 1, block: 'Main' }]);
     const { interp, mem, faults } = makeInterpreter(program, [db]);
-    interp.runBlock(ob);
-    // FaultCollector gom theo code+block+src nên 2 lần OOB → 1 entry, count 2.
+    // Dừng ngay tại ghi OOB đầu tiên (OQ-466): fault 1 lần, lệnh sau không chạy.
+    expect(() => {
+      interp.runBlock(ob);
+    }).toThrow(/ngoài \[0\.\.2\]/);
     const rangeFaults = faults.faults().filter((f) => f.code === 'ARRAY_RANGE');
     expect(rangeFaults).toHaveLength(1);
-    expect(rangeFaults[0]?.count).toBe(2);
+    expect(rangeFaults[0]?.count).toBe(1);
     expect(mem.m.read('Int', 0)).toBe(0);
-    expect(mem.m.read('Int', 2)).toBe(5);
+    expect(mem.m.read('Int', 2)).toBe(0);
   });
 
   it('static struct: #cfg.speed := 1500 → MW0 = 1500', () => {

@@ -22,16 +22,18 @@ import type {
 } from '@vcs/kernel';
 import type { TagValue, Unsub } from '@vcs/schemas';
 import type { IrBlock, IrDb, IrExpr, IrField, IrLValue, IrProgram, IrStmt, PrimitiveType } from './ir.js';
-import { FaultCollector, type RuntimeFault } from './faults.js';
+import { FaultCollector, ProgrammingError, type RuntimeFault } from './faults.js';
 import {
   Interpreter,
   findField,
   initDbStore,
+  refreshLiveTimersInDb,
   readMemValue,
   writeMemValue,
   type PlcMemory,
 } from './interpreter.js';
 import { DbStore, MemoryArea, type MemoryScalarType } from './memory.js';
+import { getStdBlockDef } from './std/defs.js';
 import { createStdSysCalls } from './std/handlers.js';
 import type { SysCallHandler } from './interpreter.js';
 import { buildTagAddressMap, canonicalRef, parsePlcRef, symbolicDbsFromProgram, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
@@ -342,6 +344,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #ob100Done = false;
   #ob1: IrBlock | undefined = undefined;
   #ob100: IrBlock | undefined = undefined;
+  #ob121: IrBlock | undefined = undefined;
   #cyclic: CyclicOb[] = [];
   #forces = new Map<string, StoredForce>();
   #port: IoPort | undefined = undefined;
@@ -413,6 +416,42 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   start(): void {
     if (this.#state === 'RUN') return;
+    // Warm restart (OQ-463, đo TIA #9): DB non-retentive về start value,
+    // field retain giữ nguyên — gồm bộ nhớ cạnh _m của R_TRIG/F_TRIG.
+    // M area giữ nguyên (retentive range chưa đo — phase sau).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store === undefined) continue;
+      const saved: { base: number; bytes: Uint8Array }[] = [];
+      const savedBits: { byte: number; bit: number; value: boolean }[] = [];
+      const collect = (fields: readonly IrField[], base: number): void => {
+        for (const field of fields) {
+          if (field.retain === true && field.type === 'Bool') {
+            savedBits.push({
+              byte: base + field.byteOffset,
+              bit: field.bitOffset ?? 0,
+              value: store.getBit(base + field.byteOffset, field.bitOffset ?? 0),
+            });
+          } else if (field.retain === true) {
+            saved.push({
+              base: base + field.byteOffset,
+              bytes: store.snapshot().slice(base + field.byteOffset, base + field.byteOffset + field.size),
+            });
+          } else if (typeof field.type !== 'string' && field.type.kind === 'struct') {
+            collect(field.type.fields, base + field.byteOffset);
+          }
+        }
+      };
+      collect(db.fields, 0);
+      store.restore(new Uint8Array(store.sizeBytes));
+      initDbStore(store, db.fields, 0);
+      for (const region of saved) {
+        const bytes = store.snapshot();
+        bytes.set(region.bytes, region.base);
+        store.restore(bytes);
+      }
+      for (const b of savedBits) store.setBit(b.byte, b.bit, b.value);
+    }
     this.#state = 'RUN';
     // Rebase lưới (OQ-154): acc cũ thuộc lưới cũ nên xóa cùng lúc.
     this.#accMs = 0;
@@ -482,6 +521,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   /** Một scan tại thời điểm `t` (§8.2). */
   #scan(t: number): void {
+    if (this.#state === 'STOP') return;
     this.#interpreter.nowMs = t;
     const faultsBefore = this.#faultTotal();
     // (a) Latch input từ IoBus → PII, rồi áp force I (force thắng).
@@ -492,6 +532,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       }
     }
     this.#applyForcesToMem('I');
+    try {
     // (b) OB100 một lần sau RUN.
     if (!this.#ob100Done) {
       if (this.#ob100 !== undefined) this.#interpreter.runBlock(this.#ob100);
@@ -516,6 +557,28 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     }
     // (d) OB1.
     if (this.#ob1 !== undefined) this.#interpreter.runBlock(this.#ob1);
+    } catch (e) {
+      if (!(e instanceof ProgrammingError)) throw e;
+      // OQ-466: programming error — có OB121 thì chạy OB121 một lần rồi
+      // scan kết thúc, CPU RUN tiếp; không có (hoặc OB121 cũng lỗi) → STOP.
+      let handled = false;
+      if (this.#ob121 !== undefined) {
+        try {
+          this.#interpreter.runBlock(this.#ob121);
+          handled = true;
+        } catch (e2) {
+          if (!(e2 instanceof ProgrammingError)) throw e2;
+        }
+      }
+      if (!handled) {
+        this.#scanCount++;
+        this.#lastScanSimMs = t;
+        this.stop();
+        const info: ScanInfo = { scanTimeMs: t, scanCount: this.#scanCount };
+        for (const cb of [...this.#scanCbs]) cb(info);
+        return;
+      }
+    }
     // (e) Áp force Q rồi đẩy PIQ ra IoBus.
     this.#applyForcesToMem('Q');
     if (this.#port !== undefined) {
@@ -544,6 +607,18 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   // ---------------------------------------------------------- Introspection
 
   read(ref: string): TagValue {
+    // ET/Q timer cập nhật sống kể cả khi không gọi (OQ-457).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store !== undefined) {
+        const stdLayout =
+          db.fbName !== undefined ? getStdBlockDef(db.fbName)?.layout : undefined;
+        refreshLiveTimersInDb(store, stdLayout ?? db.fields, 0, this.#interpreter.nowMs);
+        if (stdLayout !== undefined) {
+          refreshLiveTimersInDb(store, db.fields, 0, this.#interpreter.nowMs);
+        }
+      }
+    }
     const parsed = parsePlcRef(ref, this.#tagMap);
     const key = canonicalRef(parsed, this.#tagMap);
     const forced = this.#forces.get(key);
@@ -830,6 +905,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #bindObs(program: IrProgram): void {
     this.#ob1 = undefined;
     this.#ob100 = undefined;
+    this.#ob121 = undefined;
     this.#cyclic = [];
     for (const b of program.organization) {
       const block = program.blocks.find((x) => x.name.toLowerCase() === b.block.toLowerCase());
@@ -840,6 +916,10 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
         this.#ob1 = block;
       } else if (b.ob === 100) {
         this.#ob100 = block;
+      } else if (b.ob === 121) {
+        // OB121 programming error (OQ-466): chỉ chạy khi có lỗi lập trình,
+        // không bind cyclic.
+        this.#ob121 = block;
       } else {
         // cycleMs không có → 100 ms (chuẩn Siemens cho OB ngắt chu kỳ).
         this.#cyclic.push({

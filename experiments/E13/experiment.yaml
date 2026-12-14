@@ -21,7 +21,7 @@ expected:
     - scan: 1
       values: {val: 20, arr0: 10}
     - scan: 2
-      values: {val: 0, arr0: 10}
+      values: {val: 20, arr0: 10}
       faults: [ARRAY_RANGE]
 stopGroup: true
-notes: "Tính tay semantics §15: idx1 val20, ghi arr[1]=99 không đổi arr0; idx9 đọc 0 + ARRAY_RANGE, ghi bỏ qua arr0 vẫn10. Fault delta một mã/scan. Live nhóm STOP."
+notes: "OQ-466 đo TIA: idx1 val20; idx9 đọc OOB -> ARRAY_RANGE + programming error STOP (không OB121), val giữ 20, lệnh sau không chạy. Live nhóm STOP."

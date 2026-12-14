@@ -414,7 +414,7 @@ describe('validate LAD — box toán/so sánh/MOVE/CONVERT', () => {
     expect(codes(b)).toContain('LAD-T004');
   });
 
-  it('CONVERT Time → Int không được (TIME_TO_INT ngoài bảng SCL) → LAD-T003', () => {
+  it('CONVERT Bool → Real không được (BOOL_TO_REAL ngoài bảng SCL) → LAD-T003', () => {
     const b = obBlock(
       [
         {
@@ -423,13 +423,13 @@ describe('validate LAD — box toán/so sánh/MOVE/CONVERT', () => {
             {
               t: 'box',
               fn: 'CONVERT',
-              inputs: { IN: { const: 3000, type: 'Time' } },
+              inputs: { IN: { const: true, type: 'Bool' } },
               outputs: { OUT: { local: '#nOut' } },
             },
           ],
         },
       ],
-      { temp: [{ name: 'nOut', type: 'Int' }] },
+      { temp: [{ name: 'nOut', type: 'Real' }] },
     );
     expect(codes(b)).toContain('LAD-T003');
   });

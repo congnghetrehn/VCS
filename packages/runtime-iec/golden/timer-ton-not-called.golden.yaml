@@ -1,5 +1,5 @@
 id: timer-ton-not-called
-description: "TON không được gọi vài scan (bảng D1, OQ-169): ET nhảy theo timestamp khi gọi lại"
+description: "TON không được gọi vài scan (OQ-457, đo TIA): ET/Q cập nhật sống khi đọc member, ET=1300 tại t=1500 dù không gọi từ t=300"
 expectedFrom: spec
 config: { scanPeriodMs: 100 }
 sources:
@@ -22,7 +22,7 @@ steps:
   - { t: 0, set: { "%M0.1": true }, expect: { "%M1.0": false, '"T1".ET': 0 } }
   - { t: 100, expect: { "%M1.0": false, '"T1".ET': 0 } }
   - { t: 200, set: { "%M0.0": true }, expect: { "%M1.0": false, '"T1".ET': 0 } }
-  - { t: 300, set: { "%M0.1": false }, expect: { "%M1.0": false, '"T1".ET': 0 } }
-  - { t: 1500, expect: { "%M1.0": false, '"T1".ET': 0 } }
+  - { t: 300, set: { "%M0.1": false }, expect: { "%M1.0": false, '"T1".ET': 100 } }
+  - { t: 1500, expect: { "%M1.0": false, '"T1".ET': 1300 } }
   - { t: 1600, set: { "%M0.1": true }, expect: { "%M1.0": false, '"T1".ET': 1400 } }
   - { t: 2200, expect: { "%M1.0": true, '"T1".ET': 2000 } }

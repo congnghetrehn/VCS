@@ -245,7 +245,7 @@ Ghi chú:
 | 1 | `( )` |
 | 2 | `**` |
 | 3 | unary `+`, `-`, `NOT` |
-| 4 | `*`, `/`, `MOD`, `DIV` |
+| 4 | `*`, `/`, `MOD` |
 | 5 | `+`, `-` |
 | 6 | `<`, `>`, `<=`, `>=` |
 | 7 | `=`, `<>` |
@@ -253,7 +253,7 @@ Ghi chú:
 | 9 | `XOR` |
 | 10 | `OR` |
 
-`AND/OR/XOR/NOT` áp dụng cho Bool (logic) **và** Byte/Word/DWord (bitwise) tùy kiểu toán hạng. Hai vế khác loại → lỗi kiểu.
+`**` kết hợp **trái** và dấu unary `+`/`-` gắn vào cơ số (`-2.0 ** 2.0` là `(-2.0) ** 2.0`); không có toán tử `DIV` infix (OQ-455, đo TIA V21 2026-12-14 — xem docs/AMENDMENTS.md/C11). `AND/OR/XOR/NOT` áp dụng cho Bool (logic) **và** Byte/Word/DWord (bitwise) tùy kiểu toán hạng. Hai vế khác loại → lỗi kiểu.
 
 ### 4.4 Type check (`typecheck.ts`)
 
@@ -482,9 +482,9 @@ Trường công khai: `IN: Bool, PT: Time, Q: Bool, ET: Time`. Nội bộ: `_sta
   - Khi xung kết thúc và `IN` false: `ET=0`.
 - **TONR** — retentive on-delay (`IN, R, PT, Q, ET`):
   - `R` true: `ET=0; Q=false; _accum=0; _running=false`.
-  - `IN` true: nếu cạnh lên `_start=now; _running=true`; `ET = _accum + (now − _start)`; `Q = ET ≥ PT`.
-  - `IN` false và `_running`: `_accum = _accum + (now − _start)`; `_running=false`; `ET=_accum`; `Q = ET ≥ PT`.
-- Tất cả timer: `ET` và `Q` phải được cập nhật **mỗi lần gọi** (mỗi scan), kể cả không có cạnh. Nếu timer không được gọi trong một scan (nằm trong nhánh IF không chạy) thì trạng thái **đóng băng** `VERIFY` (trên PLC thật: timer IEC tính theo `RT_TIMESTAMP` khi được gọi nên khi gọi lại sẽ "nhảy" tới thời gian đã trôi) — **M1 theo hành vi timestamp**: lần gọi tiếp theo dùng `now − _start` thực tế, nên có thể thấy `Q` đổi ngay khi gọi lại. Ghi chú trong `semantics.md`.
+  - `IN` true: nếu cạnh lên `_start=now; _running=true`; `ET = min(_accum + (now − _start), PT)` (kẹp PT — OQ-456, đo TIA); `Q = ET ≥ PT`.
+  - `IN` false và `_running`: `_accum = min(_accum + (now − _start), PT)`; `_running=false`; `ET=_accum`; `Q = ET ≥ PT`.
+- Tất cả timer: `ET` và `Q` cập nhật mỗi lần gọi, và **cập nhật sống theo thời gian thực kể cả scan không gọi** khi đọc member instance (`#ton.ET`/`#ton.Q`, watch) — OQ-457, đo TIA 2026-12-14 (ET chạy tới PT, Q lên dù block không được gọi). Handler lưu IN/PT lần gọi cuối vào instance để tính sống.
 
 ### 9.4 Counter IEC (`PV, CV` kiểu Int mặc định; biến thể DInt theo tham số kiểu)
 - **CTU**: cạnh lên `CU` (dùng `_prevCU`): nếu `CV < max` thì `CV+=1`. `R` true: `CV=0` (R ưu tiên). `QU = CV ≥ PV`.
