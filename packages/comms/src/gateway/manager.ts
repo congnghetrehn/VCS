@@ -1023,6 +1023,50 @@ export class GatewayManager {
     }
   }
 
+  /** Lệnh CPU PLCSIM từ UI (P5.9a): chỉ adapter plcsim; khác → lỗi rõ. */
+  async cpuCommand(id: string, action: 'run' | 'stop' | 'reset'): Promise<GatewayResult> {
+    const adapter = this.#findAdapter(id);
+    if (adapter === undefined) {
+      return { ok: false, code: 'COM-E001', message: `không có adapter ngoài id '${id}'` };
+    }
+    if (!(adapter instanceof PlcsimAdapter)) {
+      return {
+        ok: false,
+        code: 'COM-E001',
+        message: `adapter '${id}' không phải PLCSIM Advanced — lệnh CPU run/stop/reset chỉ áp dụng cho PLCSIM`,
+      };
+    }
+    try {
+      await adapter.cpuCommand(action);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, code: 'COM-E001', message: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  /** Cập nhật tag list PLCSIM từ UI (P5.9a): chỉ plcsim + đang nối. */
+  async refreshAdapterTags(
+    id: string,
+  ): Promise<GatewayResult & { missingTags?: string[] }> {
+    const adapter = this.#findAdapter(id);
+    if (adapter === undefined) {
+      return { ok: false, code: 'COM-E001', message: `không có adapter ngoài id '${id}'` };
+    }
+    if (!(adapter instanceof PlcsimAdapter)) {
+      return {
+        ok: false,
+        code: 'COM-E001',
+        message: `adapter '${id}' không phải PLCSIM Advanced — cập nhật tag list chỉ áp dụng cho PLCSIM`,
+      };
+    }
+    try {
+      const r = await adapter.refreshTagList();
+      return { ok: true, missingTags: r.missingTags };
+    } catch (err) {
+      return { ok: false, code: 'COM-E001', message: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   /**
    * Sửa mapping tại chỗ (§10.2): ghi lại comms.yaml (Modbus `map:`) hoặc
    * comms/opcua-overrides.yaml (OPC UA nodeId), kiểm trùng trước khi ghi,

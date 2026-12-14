@@ -588,6 +588,57 @@ export class PlcsimAdapter extends ExternalAdapterBase implements ControllerIntr
   }
 
   /**
+   * Lệnh CPU từ UI (P5.9a, M5 §11.2): run/stop KHÔNG teardown adapter
+   * (khác stop() của khung). Chưa nối agent: run khởi động vòng nền để
+   * nối lại; stop/reset ném lỗi tường minh — không báo thành công giả.
+   */
+  async cpuCommand(action: 'run' | 'stop' | 'reset'): Promise<void> {
+    if (action === 'run') {
+      this.#wantRun = true;
+      if (!this.#connected) {
+        this.start();
+        return;
+      }
+      await this.#timed(() => this.#client.instanceRun(this.#instanceId));
+      await this.#waitForState('running', this.#cfg.timeouts.connectMs);
+      this.#instanceRunning = true;
+      await this.#refreshTags();
+      return;
+    }
+    if (!this.#connected) {
+      throw new Error(
+        `adapter PLCSIM '${this.id}' chưa nối Bridge Agent — không ${action === 'stop' ? 'STOP' : 'RESET'} được CPU instance '${this.#instanceId}'`,
+      );
+    }
+    if (action === 'stop') {
+      this.#wantRun = false;
+      this.#pendingLifecycle = undefined;
+      await this.#timed(() => this.#client.instanceStop(this.#instanceId));
+      this.#instanceRunning = false;
+      const ex = await this.#timed(() =>
+        this.#client.exchangeIo(this.#instanceId, new Uint8Array(0), this.#cfg.timeouts.commandMs),
+      );
+      this.#applyOutputs(ex.output);
+      return;
+    }
+    await this.reset();
+    if (this.getDiagnostics().info?.['connected'] !== true) {
+      throw new Error(`RESET instance '${this.#instanceId}' lỗi — xem fault BRG-E001 của adapter '${this.id}'`);
+    }
+  }
+
+  /** Cập nhật tag list theo yêu cầu UI (P5.9a): chưa nối → lỗi tường minh. */
+  async refreshTagList(): Promise<{ missingTags: string[] }> {
+    if (!this.#connected) {
+      throw new Error(
+        `adapter PLCSIM '${this.id}' chưa nối Bridge Agent — không cập nhật được tag list của instance '${this.#instanceId}'`,
+      );
+    }
+    await this.#refreshTags();
+    return { missingTags: [...this.#missingTags] };
+  }
+
+  /**
    * Event từ Bridge Agent (nối qua client.setOnEvent ở extension).
    * `tagListUpdated` → tags.update + xóa cache + PSA-I010 (B9).
    */

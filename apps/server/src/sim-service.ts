@@ -116,7 +116,7 @@ export class SimulationService {
    * = `{min: 1, max: 1}` (luật M4 §9: khóa 1×). Giao rỗng (khai báo mâu
    * thuẫn) → RangeError ở constructor (fail-loud, không khóa im lặng).
    */
-  readonly #timeScaleRange: { min: number; max: number } | undefined;
+  readonly #timeScaleRange: { min: number; max: number; locked: boolean; reason: string } | undefined;
 
   /** TagBroker của mô phỏng — GatewayManager (P4.6) dùng để đọc/ghi tag. */
   get broker(): TagBroker {
@@ -197,7 +197,16 @@ export class SimulationService {
           `timeScale các adapter ngoài mâu thuẫn (giao rỗng: min=${String(min)} > max=${String(max)}) — kiểm tra khai báo timeScale của controller ngoài`,
         );
       }
-      this.#timeScaleRange = { min, max };
+      const locked = min === max;
+      const ids = externals.map((c) => c.id).join(', ');
+      this.#timeScaleRange = {
+        min,
+        max,
+        locked,
+        reason: locked
+          ? `timeScale bị khóa ${String(min)}× bởi controller ngoài (${ids})`
+          : `dải timeScale giao nhau của controller ngoài (${ids})`,
+      };
     } else {
       this.#timeScaleRange = undefined;
     }
@@ -324,8 +333,9 @@ export class SimulationService {
     // C5 (M5 §2 hàng 5): locked khi dải timeScale là một điểm duy nhất
     // (vd khóa 1× của M4). Chỉ gửi khi locked (optional, additive — client
     // cũ bỏ qua). Không có adapter ngoài → không locked.
-    if (this.#timeScaleRange !== undefined && this.#timeScaleRange.min === this.#timeScaleRange.max) {
-      base.locked = true;
+    if (this.#timeScaleRange !== undefined) {
+      base.timeScaleRange = { ...this.#timeScaleRange };
+      if (this.#timeScaleRange.locked) base.locked = true;
     }
     return base;
   }

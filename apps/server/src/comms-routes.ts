@@ -21,6 +21,7 @@ const mappingEditSchema = z.union([
   z.object({ tag: z.string().min(1), remove: z.literal(true) }),
 ]);
 
+const cpuSchema = z.object({ action: z.enum(['run', 'stop', 'reset']) });
 const verboseSchema = z.object({ gateway: z.string().min(1), on: z.boolean() });
 const pkiFileSchema = z.object({ file: z.string().min(1) });
 const pkiDeleteSchema = z.object({ folder: z.enum(['trusted', 'rejected']), file: z.string().min(1) });
@@ -242,6 +243,38 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
       return;
     }
     return { id, ok: true };
+  });
+
+  // P5.9a (M5 §11.2): thẻ PLCSIM/S7 đọc adapters; lệnh CPU + cập nhật tag list.
+  fastify.get('/api/comms/adapters', () => ({ adapters: manager.list().adapters }));
+
+  fastify.post('/api/comms/adapters/:id/cpu', async (req, reply) => {
+    if (!requireAdmin(req, reply)) return;
+    const id = (req.params as { id: string }).id;
+    const parsed = cpuSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(reply, 400, 'COM-E001', 'body lệnh CPU sai: cần {action: run|stop|reset}');
+      return;
+    }
+    const r = await manager.cpuCommand(id, parsed.data.action);
+    if (!r.ok) {
+      const status = r.message?.includes('không có adapter') === true ? 404 : 400;
+      sendError(reply, status, r.code ?? 'COM-E001', r.message ?? 'lệnh CPU lỗi');
+      return;
+    }
+    return { id, ok: true, action: parsed.data.action };
+  });
+
+  fastify.post('/api/comms/adapters/:id/tags/update', async (req, reply) => {
+    if (!requireAdmin(req, reply)) return;
+    const id = (req.params as { id: string }).id;
+    const r = await manager.refreshAdapterTags(id);
+    if (!r.ok) {
+      const status = r.message?.includes('không có adapter') === true ? 404 : 400;
+      sendError(reply, status, r.code ?? 'COM-E001', r.message ?? 'cập nhật tag list lỗi');
+      return;
+    }
+    return { id, ok: true, missingTags: r.missingTags ?? [] };
   });
 
   fastify.post('/api/comms/adapters/:id/reconnect', async (req, reply) => {

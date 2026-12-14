@@ -495,6 +495,8 @@ export class S7Adapter extends ExternalAdapterBase implements ControllerIntrospe
       info: {
         ...(base.info ?? {}),
         connected: this.#client.connected,
+        pduSize: this.#config.pduSize,
+        itemCount: this.#entryByTag.size,
         readRanges: this.#readRanges.length,
         watchSize: this.#cache.watchedRefs().length,
         queuedWrites: this.#cache.queuedCount,

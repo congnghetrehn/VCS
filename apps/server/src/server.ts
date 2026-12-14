@@ -31,6 +31,7 @@ import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
+import { registerTiaRoutes } from './tia-routes.js';
 import { HmiStore } from './hmi-store.js';
 import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
@@ -280,6 +281,12 @@ export async function createServer(
   // P4.6 (M4 §10.1): REST comms.* qua GatewayManager.
   registerCommsRoutes(fastify, {
     manager,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+  });
+  // P5.9a (M5 §11.2): REST TIA Import (dry-run report + commit như CLI).
+  registerTiaRoutes(fastify, {
+    projectDir: dir,
     ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
     allowedOrigins: config.allowedOrigins,
   });

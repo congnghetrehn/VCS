@@ -6,6 +6,7 @@
 import { formatSimTime } from '../format.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
+import { simBarRange } from '../adapter-cards.js';
 
 const TIME_SCALES: Array<{ value: number | 'max'; label: string }> = [
   { value: 0.1, label: '0.1×' },
@@ -87,6 +88,18 @@ export function SimBar({ lang, onCommand, onTimeScale }: SimBarProps) {
           ))}
         </select>
       </label>
+      {(() => {
+        const range = simBarRange(sim?.timeScaleRange);
+        if (range.kind === 'none') return null;
+        return (
+          <span data-testid="sim-timescale-range" title={range.reason ?? ''}>
+            {range.kind === 'locked'
+              ? `${t(lang, 'sim.timeScaleLocked')} ${String(range.min)}×`
+              : `${t(lang, 'sim.timeScaleRange')}: ${String(range.min)}×–${String(range.max)}×`}
+            {range.reason !== undefined ? ` (${range.reason})` : ''}
+          </span>
+        );
+      })()}
       <span>
         {t(lang, 'sim.simTime')}:{' '}
         <span data-testid="sim-time">{formatSimTime(sim?.simTimeMs ?? 0)}</span>
