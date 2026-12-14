@@ -1,0 +1,17 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  idx : Int;
+  val : Int;
+  arr0 : Int;
+  arr : ARRAY[0..3] OF Int;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Exp_IO".arr[0] := 10;
+  "Exp_IO".arr[1] := 20;
+  "Exp_IO".val := "Exp_IO".arr["Exp_IO".idx];
+  "Exp_IO".arr["Exp_IO".idx] := 99;
+  "Exp_IO".arr0 := "Exp_IO".arr[0];
+END_ORGANIZATION_BLOCK

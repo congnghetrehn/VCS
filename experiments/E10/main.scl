@@ -1,0 +1,14 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  i : Bool;
+  q : Bool;
+  echo : Bool;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  %Q0.0 := "Exp_IO".i;
+  "Exp_IO".echo := %Q0.0;
+  "Exp_IO".q := %Q0.0;
+END_ORGANIZATION_BLOCK

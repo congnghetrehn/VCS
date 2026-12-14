@@ -1,0 +1,39 @@
+id: E07
+title: "TOF IN dao động trong lúc đếm"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 7
+kitRef: "#7"
+semanticsRef: docs/semantics.md/§16
+sclFiles: [main.scl]
+interface:
+  set: [{name: i, type: Bool}]
+  observe: [{name: q, type: Bool}, {name: et, type: Time}]
+scenario:
+  scanMs: 10
+  scans: 7
+  steps:
+    - scan: 1
+      set: {i: true}
+    - scan: 2
+      set: {i: false}
+    - scan: 3
+      set: {i: true}
+    - scan: 4
+      set: {i: false}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: true, et: 0}
+    - scan: 2
+      values: {q: true, et: 0}
+    - scan: 3
+      values: {q: true, et: 0}
+    - scan: 4
+      values: {q: true, et: 0}
+    - scan: 5
+      values: {q: true, et: 10}
+    - scan: 6
+      values: {q: true, et: 20}
+    - scan: 7
+      values: {q: false, et: 30}
+notes: "Tính tay: IN true Q=true ET0; cạnh xuống scan2 bắt đầu đếm ET0; IN lên scan3 hủy đếm ET0; cạnh xuống scan4 đếm lại 0/10/20, scan7 ET=PT30 Q=false."

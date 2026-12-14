@@ -1,0 +1,33 @@
+id: E06
+title: "TP IN giữ true sau hết xung"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 6
+kitRef: "#6"
+semanticsRef: docs/semantics.md/§16
+sclFiles: [main.scl]
+interface:
+  set: [{name: i, type: Bool}]
+  observe: [{name: q, type: Bool}, {name: et, type: Time}]
+scenario:
+  scanMs: 10
+  scans: 6
+  steps:
+    - scan: 1
+      set: {i: true}
+    - scan: 6
+      set: {i: false}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: true, et: 0}
+    - scan: 2
+      values: {q: true, et: 10}
+    - scan: 3
+      values: {q: true, et: 20}
+    - scan: 4
+      values: {q: false, et: 30}
+    - scan: 5
+      values: {q: false, et: 30}
+    - scan: 6
+      values: {q: false, et: 0}
+notes: "Tính tay scan10ms PT30: xung scan1-3 ET0/10/20; scan4 hết xung Q=false ET giữ PT=30 khi IN còn true, không kích lại scan5; scan6 IN false ET=0 (semantics §16)."

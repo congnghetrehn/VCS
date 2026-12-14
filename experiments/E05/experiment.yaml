@@ -1,0 +1,33 @@
+id: E05
+title: "TON PT=0 + không gọi vài scan rồi gọi lại"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 5
+kitRef: "#5a/#5c"
+semanticsRef: docs/semantics.md/§16
+sclFiles: [main.scl]
+interface:
+  set: [{name: run, type: Bool}, {name: i, type: Bool}]
+  observe: [{name: q, type: Bool}, {name: et, type: Time}]
+scenario:
+  scanMs: 10
+  scans: 5
+  steps:
+    - scan: 1
+      set: {run: true, i: true}
+    - scan: 2
+      set: {run: false}
+    - scan: 5
+      set: {run: true}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: true, et: 0}
+    - scan: 2
+      values: {q: true, et: 0}
+    - scan: 3
+      values: {q: true, et: 0}
+    - scan: 4
+      values: {q: true, et: 0}
+    - scan: 5
+      values: {q: true, et: 0}
+notes: "Tính tay plan §5: PT=0 -> Q=IN=true ET=0 scan1; scan2-4 không gọi FB, q/et qua Exp_IO đóng băng true/0; scan5 gọi lại vẫn true/0. Live #5c đã thấy ET/Q cập nhật sống khi không gọi (SCR OQ-457) — harness ghi DIFF nếu khác, không sửa kỳ vọng."

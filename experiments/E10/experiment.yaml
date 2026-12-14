@@ -1,0 +1,25 @@
+id: E10
+title: "Đọc lại %Q trong cùng scan"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 10
+kitRef: "#10"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: i, type: Bool}]
+  observe: [{name: q, type: Bool}, {name: echo, type: Bool}]
+scenario:
+  scanMs: 10
+  scans: 2
+  steps:
+    - scan: 1
+      set: {i: true}
+    - scan: 2
+      set: {i: false}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: true, echo: true}
+    - scan: 2
+      values: {q: false, echo: false}
+notes: "Tính tay: ghi %Q thấy ngay trong cùng scan (process image semantics §15); echo=q=i từng scan. Thời điểm lấy InputArea live đối chiếu qua kit #10."

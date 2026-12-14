@@ -1,0 +1,53 @@
+id: E08
+title: "CTUD biên/ưu tiên R>LD>đếm, CU+CD cùng cạnh"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 8
+kitRef: "#8"
+semanticsRef: docs/semantics.md/§16
+sclFiles: [main.scl]
+interface:
+  set: [{name: cu, type: Bool}, {name: cd, type: Bool}, {name: r, type: Bool}, {name: ld, type: Bool}]
+  observe: [{name: qu, type: Bool}, {name: qd, type: Bool}, {name: cv, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 9
+  steps:
+    - scan: 1
+      set: {cu: true}
+    - scan: 2
+      set: {cu: false}
+    - scan: 3
+      set: {cu: true, cd: true}
+    - scan: 4
+      set: {cu: false, cd: false}
+    - scan: 5
+      set: {r: true, cu: true}
+    - scan: 6
+      set: {r: false, cu: false}
+    - scan: 7
+      set: {ld: true, cu: true}
+    - scan: 8
+      set: {ld: false, cu: false}
+    - scan: 9
+      set: {cu: true}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {qu: false, qd: false, cv: 1}
+    - scan: 2
+      values: {qu: false, qd: false, cv: 1}
+    - scan: 3
+      values: {qu: false, qd: false, cv: 1}
+    - scan: 4
+      values: {qu: false, qd: false, cv: 1}
+    - scan: 5
+      values: {qu: false, qd: true, cv: 0}
+    - scan: 6
+      values: {qu: false, qd: true, cv: 0}
+    - scan: 7
+      values: {qu: true, qd: false, cv: 3}
+    - scan: 8
+      values: {qu: true, qd: false, cv: 3}
+    - scan: 9
+      values: {qu: true, qd: false, cv: 4}
+notes: "Tính tay semantics §16: CU cạnh CV1; CU+CD cùng cạnh tăng rồi giảm CV1; R thắng CU CV0 QD true; LD thắng CU CV=PV3 QU true; CU nữa CV4."

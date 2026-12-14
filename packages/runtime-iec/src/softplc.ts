@@ -587,6 +587,28 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       .sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
   }
 
+  /**
+   * Ảnh process image I/Q dạng byte (bản sao) — đường io.exchange của
+   * Bridge Agent/fake (M5 §14): tránh parse ref từng byte. Force không áp
+   * lên ảnh thô (force là lớp phủ read/write theo ref).
+   */
+  readImage(area: 'I' | 'Q'): Uint8Array {
+    return (area === 'I' ? this.#mem.i : this.#mem.q).snapshot();
+  }
+
+  /** Ghi ảnh input thô (độ dài phải bằng kích thước vùng I). */
+  writeInputImage(bytes: Uint8Array): void {
+    if (bytes.length > this.#mem.i.sizeBytes) {
+      throw new RangeError(
+        `writeInputImage: ${String(bytes.length)} byte vượt vùng I ${String(this.#mem.i.sizeBytes)} byte`,
+      );
+    }
+    const full = new Uint8Array(this.#mem.i.sizeBytes);
+    full.set(this.#mem.i.snapshot());
+    full.set(bytes);
+    this.#mem.i.restore(full);
+  }
+
   getDiagnostics(): ControllerDiagnostics {
     return {
       state: this.#state,

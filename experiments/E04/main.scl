@@ -1,0 +1,13 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  x : Real;
+  n : Real;
+  s : Real;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Exp_IO".n := NORM_X(0.0, "Exp_IO".x, 100.0);
+  "Exp_IO".s := SCALE_X(0.0, "Exp_IO".n, 200.0);
+END_ORGANIZATION_BLOCK

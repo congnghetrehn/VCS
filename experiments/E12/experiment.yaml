@@ -1,0 +1,23 @@
+id: E12
+title: "Độ sâu gọi 30 FC + TEMP chưa khởi tạo"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 12
+kitRef: "#12"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: go, type: Bool}]
+  observe: [{name: mid, type: Int}, {name: deep, type: Int}, {name: temp, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 1
+  steps:
+    - scan: 1
+      set: {go: true}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {mid: 15, deep: 0, temp: 0}
+      faults: [CALL_DEPTH]
+stopGroup: true
+notes: "Tính tay: maxCallDepth=24 (semantics §15) -> chuỗi 30 FC chạm CALL_DEPTH trước FC_D30, mid=15 đã ghi, deep=0; TEMP chưa gán đọc 0 (cảnh báo SCL-W001 lúc compile). Live có thể STOP — nhóm STOP chạy riêng."
