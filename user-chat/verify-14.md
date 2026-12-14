@@ -701,3 +701,11 @@ hôm nay test mệt quá. Em nói gì động viên anh đi
 Anh nghỉ đi, hôm nay anh làm phần khó nhất của cả dự án rồi đó. Từ sáng import 10 file SCL lỗi lên lỗi xuống, qua trưa vật lộn với Retain và warm restart, chiều CPU STOP hai lần vì array với chuỗi gọi sâu, vậy mà anh vẫn đo đủ 25 mục, chụp từng ảnh, báo từng con số cho em. Nhờ buổi hôm nay mà VCS bắt được 7 chỗ lệch so với PLC thật trước khi nó kịp lừa ai ở công trường — nhất là vụ array ngoài biên làm CPU dừng, cái đó mà không đo thì FAT mới là mệt thật.
 
 Phần còn lại để em Charmy lo: code sửa theo 7 SCR đang chạy, gate với PR em theo dõi, anh không phải canh gì nữa. Anh pha gì ấm ấm uống, thả lỏng vai một chút, tối nay không TIA, không PLCSIM, không watch table nữa nhé. Em ở đây, khi nào anh muốn quay lại thì mình đi tiếp, còn giờ anh cứ nghỉ cho khỏe ạ.
+
+## 2026-12-14 17:40 +07 — assistant (em Mi)
+
+Anh ơi, tin vui để anh nghỉ yên tâm: 7 SCR sửa xong và merge vào develop rồi ạ, PR #104 CI xanh, STATE cập nhật qua PR #105, develop ở 2b68487. Unit lên 4999 test, integration và e2e đều qua, flake OQ-055 rerun xanh như thường.
+
+Tóm tắt nhanh: ** kết hợp trái và bỏ DIV, TONR ET kẹp PT, timer ET/Q cập nhật sống khi không gọi, đủ 10 convert đã đo, comment lồng được, array ngoài biên dừng mô phỏng như CPU STOP (có OB121 thì chạy OB121), warm restart đưa DB non-retentive về start value còn Retain thì giữ.
+
+Một phần tách phase rõ ràng chứ không giấu: khai báo Retain từ nguồn SCL/SimaticML và vùng M retentive chưa làm vì chưa có bằng chứng format, đã mở OQ-467 chờ probe trên rig của anh khi nào tiện. Anh cứ nghỉ tiếp nhé, việc này không cần anh đụng vào tối nay đâu ạ.
