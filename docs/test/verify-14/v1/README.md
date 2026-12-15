@@ -167,7 +167,7 @@ Mục nào khác kỳ vọng → em viết SCR vào `docs/open-questions.md`.
 | 24 | Làm tay trong LAD — xem mục 6 | Instance DB phải khai bằng SCL trước (OQ-214) | **ĐÃ ĐO 2026-12-14: gọi FB LAD từ OB1, TIA tự đề xuất single instance DB `FB_VRF_LadFb_DB` [DB9] số tự động — instance DB phải có trước khi gọi, TIA tạo hộ lúc gọi** |
 | 25 | Kiểm tra biên dịch — xem mục 5 | Comment không lồng; đơn vị lạ → SCL-L001 | **ĐÃ ĐO 2026-12-14: `(* outer (* inner *) rest *)` compile KHÔNG lỗi — TIA cho comment lồng nhau (khác kỳ vọng VCS không lồng) → SCR docs/open-questions.md/OQ-465; `T#1X` lỗi "Invalid constant T#1" + "Tag X not defined" — literal sai đơn vị bị từ chối** |
 | 26 | Đọc `r26_a`, `r26_b`, `r26_c`, `r26_d` | `14`, `3`, `4`, `TRUE` | **ĐÃ ĐO 2026-12-14: `14`, `3`, `4`, `TRUE` — khớp (với `/` thay `DIV`, xem OQ-455)** |
-| 27 | Kiểm trong VCS, không cần PLCSIM — xem mục 6 | Xem semantics §§1–10 (M0) | |
+| 27 | Kiểm trong VCS, không cần PLCSIM — xem mục 6 | Xem semantics §§1–10 (M0) | **ĐÃ KIỂM 2026-12-15 trên bản sao sạch develop `2b68487`, cả 5 tiểu mục khớp kỳ vọng (chi tiết mục 6): (a) demo seed 1 chạy 2 lần trace hash giống hệt `9abb7249…85b93`; (b) trễ 1 bước controller→plant đúng timeline T=10/T=20; (c) `tags.delta` xếp theo handle tăng dần + LWW; (d) extension trùng key: factory đăng ký sau ghi đè factory trước, không lỗi/cảnh báo; (e) faulted component giữ nguyên sau `restoreAll()` và bị bỏ qua ở bước sau** |
 
 ## 5. Mục kiểm tra biên dịch (không cần chạy)
 
@@ -213,6 +213,38 @@ compile rồi ghi mã lỗi thật:
   giống hệt), trễ 1 bước controller→plant, thứ tự `tags.delta`, thứ tự
   đăng ký extension trùng, faulted component sau `restoreAll()` — chạy
   trong VCS rồi báo kết quả.
+  **Kết quả ĐÃ CHẠY 2026-12-15** (bản sao sạch develop `2b68487`, test
+  đích danh từng mục, tất cả exit 0; không chạy full gate):
+  (a) demo `createSimulation` + `demoExtension`, seed 1, cùng
+  `BTN_START=true`, 20 bước, 2 lần độc lập → hash giống hệt
+  `9abb72496b7ab57f8d3301761bfe8a07ff4498164604f022a17286c812885b93`;
+  `packages/plant/src/determinism.test.ts` (3 test) xác nhận cùng
+  seed/config → hash giống, đảo thứ tự khai báo equipment → hash
+  giống, seed khác + noise → hash khác; property orchestrator hai sim
+  cùng cấu hình + cùng chuỗi post → hash giống hệt.
+  (b) `packages/kernel/src/orchestrator.test.ts` "PLC thấy giá trị
+  plant cùng bước; plant thấy output PLC ở T+dt": T=10 plant đọc
+  `LAMP_RUN=false`, T=20 đọc `true`; `packages/plant/src/extension.test.ts`
+  xác nhận PlantEngine thật đăng ký pha plant. CHƯA có test
+  end-to-end PlantEngine thật + controller thật trong một sim — bằng
+  chứng hiện tại ghép hai test trên (SUY ĐOÁN: cùng cơ chế thứ tự pha
+  cố định nên trễ 1 bước áp dụng như nhau).
+  (c) `packages/kernel/src/tags.test.ts` flush phát theo handle tăng
+  dần không theo thứ tự ghi; `apps/server/src/ws.test.ts` delta LWW
+  `[[0,true],[3,true],[6,20]]`; script kiểm bổ sung ghi ngược chỉ số
+  3→2→0 rồi ghi lại tag 3 → `drainDelta()` trả `[[0,true],[2,true],[3,2]]`
+  (xếp tăng dần + giữ giá trị cuối).
+  (d) hai extension cùng đăng ký `builtin:demo`: mảng `[A,B]` chỉ
+  factory B được gọi, `[B,A]` chỉ factory A được gọi — factory đăng
+  ký sau ghi đè factory trước (`Map.set`), không lỗi, không cảnh báo.
+  CHƯA có test trong repo bao phủ trực tiếp trùng key; bằng chứng là
+  script kiểm chạy trên bản sao.
+  (e) `orchestrator.test.ts` "restoreAll khôi phục danh sách faulted
+  từ snapshot": sim a faulted `boom` → snapshot `faulted=['boom']` →
+  restore sang sim b vẫn `['boom']`, bước sau component không được
+  gọi step nữa.
+  Lưu ý: `docs/semantics.md` §§1/3/7/9/10 còn ghi UNVERIFIED cho các
+  điểm này — chưa cập nhật trong lượt ghi kết quả #27.
 
 ## 7. Cách báo lại
 
