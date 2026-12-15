@@ -5767,3 +5767,39 @@ Log tới thời điểm 2026-12-15 08:45 +07.
 ---
 Log tới thời điểm 2026-12-15 08:50 +07.
 ---
+
+## 2026-12-15 09:14 +07 — Live T3 P5.6 PASS trên rig, vòng kín đang chạy
+
+**Anh Tiến:** kết quả Live T3 P5.6: build ok, dry run pass, export pass, ok, .ap21 ko đổi, attached zip + 2 log.
+
+**Charmy_03:** Đối chiếu log (UTF-16): dry-run 09:02 PASS exit 0, DLL 2100.0.121.1, nhóm Openness PASS; export 09:03 PASS exported 10 skipped 0 exit 0, 8 block + UDT_Motor + Tags_Default, cảnh báo 4 = O-001/O-002 đã biết. Zip khớp: manifest schemaVersion 2, 10 files, OB name "Main", skipped []. Vòng kín import --mode all đối chiếu 26 tag + golden trace đang chạy trên VM. Nhắc anh phần bridge agent + probe OQ-467 khi sẵn sàng.
+
+---
+Log tới thời điểm 2026-12-15 09:14 +07.
+---
+
+## 2026-12-15 09:16 +07 — Vòng kín live T3 ĐẠT, ghi docs develop 32d95d8
+
+Vòng kín: import --mode all đúng 26 tag symbols, golden trace Motor_Run=1, Tag_6=13, Opened=1, faults rỗng. Lệch tích hợp: CLI import chỉ đọc *.xml tầng trên, chưa đọc bố cục lồng plc/PLC_1/... của exporter (exit 2 khi import nguyên trạng; làm phẳng thì sạch) → mở OQ-468 tier B, mặc định CLI đọc theo manifest files[].path. Ghi kết quả vào docs/tia-export.md/§7 + STATE P5.6 row, push develop 32d95d8. Đã báo anh; chờ kết quả bridge agent + probe OQ-467.
+
+---
+Log tới thời điểm 2026-12-15 09:16 +07.
+---
+
+## 2026-12-15 09:18 +07 — VERIFY #27 xong, Tracker cập nhật v53
+
+Việc sáng tự làm: VERIFY §14 #27 (VCS tự kiểm) ĐÃ XONG trên develop 2b68487, ghi README kit commit 3f1e143. Tracker v52 sáng nay đã cũ vì live T3 vừa xong → rebuild v53 (develop 32d95d8, bỏ live T3 khỏi chờ, thêm ghi chú OQ-468), không re-share. #21 OV vẫn chưa quan sát trực tiếp. Đã báo anh ngắn gọn.
+
+---
+Log tới thời điểm 2026-12-15 09:18 +07.
+---
+
+## 2026-12-15 09:20 +07 — Rig chưa có .NET SDK; Tracker v53 xong
+
+**Anh Tiến:** test X-006 mục 4: dotnet không trả SDK ("No .NET SDKs were found"), hỏi cài bản .NET bao nhiêu. Kèm ảnh chụp PowerShell.
+
+**Charmy_03:** Kiểm Directory.Build.props: có Microsoft.NETFramework.ReferenceAssemblies.net48 nên chỉ cần cài .NET 8 SDK x64 là build được cả net48+net8.0; chạy exe net48 dùng .NET Framework 4.8 có sẵn trong Windows. Hướng dẫn tải dotnet.microsoft.com/download/dotnet/8.0 bản SDK x64, mở PowerShell mới, chạy lại build + exe net48. Tracker v53 xong, đặt card, link public vẫn bản cũ.
+
+---
+Log tới thời điểm 2026-12-15 09:20 +07.
+---
