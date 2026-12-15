@@ -6137,3 +6137,47 @@ Anh chạy lại qualify: BRG-E023 sau 15s. Nguyên nhân thật: Call bind over
 ---
 Log tới thời điểm 2026-12-15 14:25 +07.
 ---
+
+## 2026-12-15 14:31 +07 — PR #110 merge
+
+CI xanh, merge PR #110 (Call chọn overload khớp args). Hướng dẫn anh pull/build/agent/qualify lại.
+
+---
+Log tới thời điểm 2026-12-15 14:31 +07.
+---
+
+## 2026-12-15 14:34 +07 — 194 tags; đọc tag TypeMismatch; anh hỏi sao không test trước
+
+**Anh Tiến:** lỗi tiếp. Em ko test trc được các lỗi ah?
+
+**Charmy_03:** Giải thích: VM không có PLCSIM runtime Siemens nên chỉ test fake seam; API thật chỉ lộ trên rig. Lỗi vòng này: đoán Int16 khi đọc không hint → TypeMismatch -29. Sửa vòng 5 PR #111: đọc theo PrimitiveDataType thật từ STagInfo. Đang chờ CI.
+
+---
+Log tới thời điểm 2026-12-15 14:34 +07.
+---
+
+## 2026-12-15 14:40 +07 — PR #111 merge
+
+CI xanh, merge PR #111 (đọc tag theo PrimitiveDataType). Hướng dẫn anh pull/build/agent/qualify.
+
+---
+Log tới thời điểm 2026-12-15 14:40 +07.
+---
+
+## 2026-12-15 14:42-14:48 +07 — Đọc tag đúng; ghi tag suy kiểu; PR #112 merge
+
+Qualify: 194 tags, type thật Struct/Int16/Bool/Float, read before đúng; ghi lỗi BRG-E014 type rỗng. Sửa PR #112 suy kiểu ghi từ PrimitiveDataType, CI xanh, merge. Hướng dẫn anh vòng pull/build/agent/qualify.
+
+---
+Log tới thời điểm 2026-12-15 14:48 +07.
+---
+
+## 2026-12-15 14:52 +07 — Qualify P5.4 live PASS toàn bộ
+
+**Anh Tiến:** lần này ngon hết rồi Charmy ơi :D
+
+Kết quả: 194 tags, đọc/ghi DB_RetProbe đúng 4242/true/3.25/-7, ioLayout/exchange 1024/1024, lockstep 1000 bước 2161ms = 462,7 bước/s (mục tiêu 300), timeScale 2x/1x OK, scanCount 1000. Ghi docs/plcsim-setup.md/§6, develop 5166a92. P5.4 live qualify xong phần chính; còn instance thử create/destroy, String, lag, 0,5x, thẻ UI. M5 còn X-008 → P5.9b live → G5.
+
+---
+Log tới thời điểm 2026-12-15 14:52 +07.
+---
