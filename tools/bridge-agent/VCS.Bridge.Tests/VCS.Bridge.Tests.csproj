@@ -22,6 +22,7 @@
     <ProjectReference Include="..\VCS.Bridge.Core\VCS.Bridge.Core.csproj" />
     <ProjectReference Include="..\VCS.Bridge.Fake\VCS.Bridge.Fake.csproj" />
     <ProjectReference Include="..\VCS.Bridge.Agent\VCS.Bridge.Agent.csproj" />
+    <ProjectReference Include="..\VCS.Bridge.PlcSim\VCS.Bridge.PlcSim.csproj" />
   </ItemGroup>
 
 </Project>

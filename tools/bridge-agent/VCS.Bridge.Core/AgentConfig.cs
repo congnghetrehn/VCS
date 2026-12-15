@@ -21,6 +21,13 @@ public class AgentConfig
     public string LogLevel { get; set; } = "info";
     /// <summary>Đường dẫn file log (rỗng = chỉ log ra console).</summary>
     public string LogFile { get; set; } = "";
+    /// <summary>Backend plcsim: thư mục API\&lt;ver&gt; (mặc định "8.0", P5.4 tier C câu 1).</summary>
+    public string PlcsimApiVersion { get; set; } = "8.0";
+    /// <summary>Backend plcsim: đường dẫn DLL API ghi đè (rỗng = registry).</summary>
+    public string PlcsimApiDllPath { get; set; } = "";
+    /// <summary>Backend plcsim: kích thước ảnh I/O exchange (byte, mặc định 1024).</summary>
+    public int PlcsimIoInputBytes { get; set; } = 1024;
+    public int PlcsimIoOutputBytes { get; set; } = 1024;
 
     /// <summary>
     /// Đọc file config (JSON). File không tồn tại → mặc định.
@@ -77,7 +84,25 @@ public class AgentConfig
         }
         cfg.LogLevel = VbpJson.GetString(root, "logLevel", cfg.LogLevel);
         cfg.LogFile = VbpJson.GetString(root, "logFile", cfg.LogFile);
+        cfg.PlcsimApiVersion = VbpJson.GetString(root, "plcsimApiVersion", cfg.PlcsimApiVersion);
+        cfg.PlcsimApiDllPath = VbpJson.GetString(root, "plcsimApiDllPath", cfg.PlcsimApiDllPath);
+        cfg.PlcsimIoInputBytes = ReadPositiveInt(root, "plcsimIoInputBytes", cfg.PlcsimIoInputBytes);
+        cfg.PlcsimIoOutputBytes = ReadPositiveInt(root, "plcsimIoOutputBytes", cfg.PlcsimIoOutputBytes);
         return cfg;
+    }
+
+    private static int ReadPositiveInt(JsonElement root, string name, int fallback)
+    {
+        long? v = VbpJson.GetInt64(root, name);
+        if (!v.HasValue)
+        {
+            return fallback;
+        }
+        if (v.Value <= 0 || v.Value > 32768)
+        {
+            throw new InvalidOperationException(name + " phải trong 1..32768, nhận " + v.Value);
+        }
+        return (int)v.Value;
     }
 
     /// <summary>Token HMAC lấy từ biến môi trường (null = chưa cấu hình token).</summary>
