@@ -484,7 +484,24 @@ public class PlcSimBackend : IBackend, IDisposable
     private void WriteTag(Entry e, SymValue w)
     {
         string name = ResolveName(e, w.Name);
-        switch (w.Type)
+        // tags.write VBP/1 không mang type: suy từ PrimitiveDataType thật.
+        string type = w.Type;
+        if (string.IsNullOrEmpty(type))
+        {
+            string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
+            type = prim.Contains("Bool") ? "Bool"
+                : prim.Contains("Float") || prim.Contains("Real") ? "Real"
+                : prim.Contains("String") ? "String"
+                : prim.Contains("Int") || prim.Contains("Word") ? "Int"
+                : "";
+            if (type == "")
+            {
+                throw new BridgeError("BRG-E014",
+                    "kiểu tag chưa hỗ trợ ghi: PrimitiveDataType=" + prim + " (" + w.Name
+                    + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
+            }
+        }
+        switch (type)
         {
             case "Bool":
                 e.Instance.WriteBool(name, Convert.ToBoolean(w.Value));
