@@ -121,16 +121,16 @@ docs/verify-experiments.md/§5):
   `[BIND]` required đủ; gửi `probe-p54.txt` nguyên văn để chốt
   candidate (create/destroy/Stop/PowerOff/ScaleFactor/min-cycle/
   SystemTime/typed tag/STagInfo/EOperatingMode).
-- [ ] Agent thật `--backend plcsim` net48: log `lắng nghe
+- [x] Agent thật (ĐÃ CHẠY 2026-12-15: log lắng nghe đúng tiếng Việt, instances.list thấy VCS_2, adopt OK; create/destroy instance thử CHƯA CHẠY) `--backend plcsim` net48: log `lắng nghe
   127.0.0.1:4850 (backend plcsim)` đúng tiếng Việt; `instances.list`
   thấy `VCS_2`, adopt; create instance thử `VCS_P54` nếu member có →
   PowerOn/Stop/Run/PowerOff/destroy; adopt không destroy được;
   cấm MemoryReset, giữ nguyên chương trình `VCS_2`.
-- [ ] Tags/I-Q: `tags.update`+`tags.list` khớp project; đọc/ghi
+- [x] Tags/I-Q (ĐÃ CHẠY 2026-12-15: 194 tags, type thật Int16/Bool/Float/Struct, đọc/ghi DB_RetProbe đúng 4242/true/3.25/-7, ioLayout 1024/1024, exchange đủ; String + lag 1 cycle CHƯA CHẠY riêng): `tags.update`+`tags.list` khớp project; đọc/ghi
   symbolic Bool/Int/Real/String gồm DB optimized, tên có ngoặc kép
   khớp qua chuẩn hóa; ghi ảnh input → đọc output đúng tính tay, kiểm
   lag 1 cycle F-014 qua agent.
-- [ ] Lockstep đo mục 7 (`plcScanMs=10`, ≥1000 bước, ngưỡng ≥100
+- [x] Lockstep đo mục 7 (ĐÃ CHẠY 2026-12-15: 1000 bước 2161 ms = 462,7 bước/s, vượt mục tiêu 300; instance.reset 8,8-9,4 s chương trình giữ nguyên; timeScale 2x rồi về 1x OK, 0,5x CHƯA CHẠY) (`plcScanMs=10`, ≥1000 bước, ngưỡng ≥100
   bước/s, mục tiêu ≥300) + `instance.reset` đo thời gian, chương
   trình còn nguyên; scaled 2×/0,5× nếu ScaleFactor bind được.
 - [ ] Bridge Agent nối được instance (mục 5); thẻ PLCSIM trên UI hiện
@@ -143,7 +143,7 @@ docs/verify-experiments.md/§5):
   buổi (docs/verify-experiments.md/§4–§6); gửi `conformance.json` +
   log để đối chiếu matrix/semantics/golden. Ngưỡng G5: ≥ 10/14 ô V21;
   cột V19 `planned — chưa đo (trial hết 22/12/2026)`.
-- [ ] Đo lockstep (mục 7) và ghi số đo + điều kiện đo vào file này.
+- [x] Đo lockstep (mục 7): 462,7 bước/s trên rig V21, instance VCS_2 adopt, plcScanMs mặc định, 2026-12-15.
 - [ ] Mọi DIFF/lỗi: ghi nguyên văn, xử lý theo
   docs/verify-experiments.md/§7 (SCR), không sửa kỳ vọng tại chỗ.
 
