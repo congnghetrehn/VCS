@@ -6207,3 +6207,19 @@ Triển khai ngay: script sinh nguồn gộp + harness mapping sel + test VM + g
 ---
 Log tới thời điểm 2026-12-15 15:04 +07.
 ---
+
+## 2026-12-15 15:30 +07 — PR #113 merge chương trình gộp; đóng kit mới
+
+Chương trình gộp 17 file experiments/merged, harness ghi sel + mapping eXX_, gate xanh (flake OQ-055 rerun), develop b792066. Đóng lại kit conformance.cjs bản mới gửi anh kèm bước rig.
+
+---
+Log tới thời điểm 2026-12-15 15:30 +07.
+---
+
+## 2026-12-15 15:39 +07 — Kit v2 sửa README + runbook conformance
+
+Rà lại kit 15:31: README cũ thiếu --endpoint, sai đường dẫn, thiếu --capabilities OB35. Đóng kit v2 + runbook từng bước; lưu ý download thay chương trình VERIFY trong VCS_2, cần anh ok.
+
+---
+Log tới thời điểm 2026-12-15 15:39 +07.
+---
