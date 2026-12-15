@@ -13,6 +13,8 @@ public class PlcSimOptions
     public string ApiDllPath { get; set; } = "";
     public int IoInputBytes { get; set; } = 1024;
     public int IoOutputBytes { get; set; } = 1024;
+    /// <summary>Chờ tag list đầy sau UpdateTagList bất đồng bộ (ms).</summary>
+    public int TagListTimeoutMs { get; set; } = 15000;
 }
 
 public static class PlcSimConfig

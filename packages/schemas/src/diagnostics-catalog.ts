@@ -837,6 +837,11 @@ export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Thiếu quyền Windows cho PLCSIM Advanced',
     hint: 'Tài khoản chạy Bridge Agent cần thuộc nhóm PlcSimUsers (và Siemens TIA Openness khi dùng tia-export); thêm vào nhóm rồi đăng nhập lại.',
   },
+  'BRG-E023': {
+    severity: 'error',
+    title: 'Tag list PLCSIM rỗng sau khi chờ UpdateTagList',
+    hint: 'UpdateTagList của PLCSIM Advanced bất đồng bộ; Bridge Agent đã chờ hết thời gian cấu hình mà tag list vẫn rỗng — kiểm tra chương trình đã download vào instance chưa, CPU có đang RUN không, rồi gọi tags.update lại.',
+  },
 });
 
 /** Danh mục mã PLCSIM adapter (M5 §6, P5.2). */

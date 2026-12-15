@@ -41,8 +41,11 @@ public class PlcSimBackendTests
         public void Run(uint timeoutMs) { Calls.Add("Run"); OperatingState = 5; }
         public void Stop() { Calls.Add("Stop"); OperatingState = 3; }
         public void PowerOff() { Calls.Add("PowerOff"); OperatingState = 1; }
+        public int TagListDelayPolls;
         public void UpdateTagList() => Calls.Add("UpdateTagList");
-        public IReadOnlyList<string> TagNames => Tags.Keys.ToList();
+        // Live 2026-12-15: TagInfos rỗng ngay sau UpdateTagList, đầy dần.
+        public IReadOnlyList<string> TagNames =>
+            TagListDelayPolls-- > 0 ? new List<string>() : Tags.Keys.ToList();
         public short ReadInt16(string name) => Convert.ToInt16(Tags[name]);
         public bool ReadBool(string name) => Convert.ToBoolean(Tags[name]);
         public int ReadInt32(string name) => Convert.ToInt32(Tags[name]);
@@ -210,6 +213,26 @@ public class PlcSimBackendTests
         Assert.Equal(2, backend.UpdateTagList("VCS_2"));
         Dictionary<string, object?> reads = backend.ReadTags("VCS_2", new[] { "\"DB_Count\".\"Count\"" });
         Assert.Equal(7L, reads["\"DB_Count\".\"Count\""]);
+    }
+
+    [Fact]
+    public void Tags_UpdateWaitsForAsyncTagList()
+    {
+        (PlcSimBackend backend, FakeApi api) = Make();
+        api.Instances["VCS_2"].TagListDelayPolls = 3;
+        backend.AdoptInstance("VCS_2");
+        Assert.Equal(2, backend.UpdateTagList("VCS_2"));
+    }
+
+    [Fact]
+    public void Tags_UpdateEmptyAfterTimeout_ThrowsBrgE023()
+    {
+        FakeApi api = new FakeApi();
+        api.Instances["VCS_2"] = new FakeInstance { Name = "VCS_2", OperatingState = 5, TagListDelayPolls = int.MaxValue };
+        PlcSimBackend backend = new PlcSimBackend(api, new PlcSimOptions { TagListTimeoutMs = 200 });
+        backend.AdoptInstance("VCS_2");
+        BridgeError ex = Assert.Throws<BridgeError>(() => backend.UpdateTagList("VCS_2"));
+        Assert.Equal("BRG-E023", ex.Code);
     }
 
     [Fact]

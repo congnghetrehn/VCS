@@ -15,6 +15,7 @@
 | `BRG-E020` | error | API PLCSIM không tương thích hoặc thiếu member | Bridge Agent không nạp/bind được API PLCSIM Advanced (thiếu DLL, sai plcsimApiVersion, chạy bản net8.0 thay vì net48 x64, hoặc member API chưa chứng minh); chạy Bridge Agent với --backend plcsim --probe để xem báo cáo bind và kiểm tra cấu hình. |
 | `BRG-E021` | error | Giấy phép PLCSIM hoặc vượt hạn mức instance | Runtime PLCSIM Advanced từ chối vì giấy phép/hạn mức instance; thông báo gốc của runtime được giữ nguyên văn trong lỗi — kiểm tra giấy phép và số instance đang chạy. |
 | `BRG-E022` | error | Thiếu quyền Windows cho PLCSIM Advanced | Tài khoản chạy Bridge Agent cần thuộc nhóm PlcSimUsers (và Siemens TIA Openness khi dùng tia-export); thêm vào nhóm rồi đăng nhập lại. |
+| `BRG-E023` | error | Tag list PLCSIM rỗng sau khi chờ UpdateTagList | UpdateTagList của PLCSIM Advanced bất đồng bộ; Bridge Agent đã chờ hết thời gian cấu hình mà tag list vẫn rỗng — kiểm tra chương trình đã download vào instance chưa, CPU có đang RUN không, rồi gọi tags.update lại. |
 | `CE-E001` | error | Trùng id cause | Mỗi id cause duy nhất trong ma trận; đổi id của cause trùng. |
 | `CE-E002` | error | Không đọc được vùng ma trận C&E | Kiểm tra ce-profile.yaml: vị trí header và vùng ma trận. |
 | `CE-E003` | error | Ký hiệu cell không có trong bảng symbols | Kiểm tra ký hiệu trong ô; bổ sung vào symbols của ce-profile.yaml nếu là ký hiệu mới. |
