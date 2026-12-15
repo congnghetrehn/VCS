@@ -170,6 +170,21 @@ Rig V21, project mẫu `VCS_S3_Openness_V21` (đã có sẵn):
    xuất lại — kỳ vọng 9 file + 1 skipped `TIA-W010`, exit 0. Chỉ làm
    khi tiện; không tự ý sửa project mẫu nếu không muốn.
 
+**Kết quả live T3 2026-12-15 (rig V21, chủ sản phẩm chạy):** build
+ok; `--dry-run` 09:02 +07 `overall: PASS (dry-run)` exit 0 (nhóm
+`Siemens TIA Openness` PASS, DLL 2100.0.121.1); xuất thật 09:03 +07
+`overall: PASS`, exported 10, skipped 0, exit 0 — 8 block + 1 UDT
+`UDT_Motor` + 1 bảng `Tags_Default`, `Main.xml`, manifest
+`schemaVersion: 2`, OB `files[].name` = `"Main"`; thời gian sửa
+`.ap21` không đổi (không Save). Cảnh báo 4 đều là O-001/O-002 đã
+biết. Vòng kín trên VM: import `--mode all` đúng **26 tag symbols**,
+golden trace 1 scan khớp `Motor_Run=1, Tag_6=13, Opened=1`, faults
+rỗng. Một lệch tích hợp lộ ra: CLI import chỉ đọc `*.xml` tầng trên
+cùng của `--from`, chưa đọc bố cục lồng `plc/PLC_1/{blocks,types,tags}/`
+của exporter — vòng kín phải làm phẳng thư mục trước khi import;
+ghi docs/open-questions.md/OQ-468. Mục 7 (protected) chưa chạy,
+không chặn.
+
 ## 8. Giới hạn đã biết (chưa chứng minh)
 
 Ghi thẳng, không che (chi tiết docs/plans/P5.6-plan.md/§5,
