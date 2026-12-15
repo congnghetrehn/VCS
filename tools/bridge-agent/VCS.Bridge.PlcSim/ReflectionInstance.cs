@@ -160,8 +160,7 @@ internal class ReflectionInstance : IPlcSimInstance
         }
     }
 
-    // Candidate VERIFY(P5.4-live): manual V6.0 có Stop() (Table 7-55);
-    // PowerOff chưa có bằng chứng tên.
+    // F-023: Stop(UInt32)/PowerOff(UInt32) có thật trên API 8.0.
     public void Stop() => Call("Stop", 60000u);
     public void PowerOff() => Call("PowerOff", 60000u);
 
@@ -190,15 +189,15 @@ internal class ReflectionInstance : IPlcSimInstance
     }
 
     public short ReadInt16(string name) => Convert.ToInt16(Call("ReadInt16", name));
-    // Candidate typed R/W theo pattern manual (ReadBool Table 7-87…).
+    // F-023: typed R/W có thật; Real là ReadFloat/WriteFloat.
     public bool ReadBool(string name) => Convert.ToBoolean(Call("ReadBool", name));
     public int ReadInt32(string name) => Convert.ToInt32(Call("ReadInt32", name));
-    public float ReadReal(string name) => Convert.ToSingle(Call("ReadReal", name));
+    public float ReadReal(string name) => Convert.ToSingle(Call("ReadFloat", name)); // F-023: tên thật ReadFloat
     public string ReadString(string name) => Convert.ToString(Call("ReadString", name)) ?? "";
     public void WriteBool(string name, bool value) => Call("WriteBool", name, value);
     public void WriteInt16(string name, short value) => Call("WriteInt16", name, value);
     public void WriteInt32(string name, int value) => Call("WriteInt32", name, value);
-    public void WriteReal(string name, float value) => Call("WriteReal", name, value);
+    public void WriteReal(string name, float value) => Call("WriteFloat", name, value); // F-023
     public void WriteString(string name, string value) => Call("WriteString", name, value);
 
     public IPlcSimIoArea InputArea => new ReflectionIoArea(GetProp("InputArea")!, "InputArea");
@@ -213,14 +212,23 @@ internal class ReflectionInstance : IPlcSimInstance
         {
             return true;
         }
-        // SOnSyncPointReachedResult: OK = nhận được; Timeout/DoesNotExist = false.
-        string s = Convert.ToString(r) ?? "";
-        return s == "OK" || Convert.ToInt32(r) == 0;
+        // Trả về SOnSyncPointReachedResult (struct, F-023): đọc field
+        // kiểu ERuntimeErrorCode nếu có; không đọc được thì coi như đã
+        // tới sync point (hàm chờ đã trả về). Cấu trúc struct chờ dump
+        // --probe vòng sau xác nhận.
+        foreach (FieldInfo f in r.GetType().GetFields())
+        {
+            if (f.FieldType.Name.Contains("RuntimeErrorCode"))
+            {
+                return Convert.ToInt32(f.GetValue(r)) == 0;
+            }
+        }
+        return true;
     }
 
     public void RunToNextSyncPoint() => Call("RunToNextSyncPoint");
 
-    // Candidate VERIFY(P5.4-live).
+    // F-023: ScaleFactor Double, OverwrittenMinimalCycleTime_ns Int64.
     public void SetScaleFactor(double factor)
     {
         PropertyInfo? p = FindProperty("ScaleFactor");
@@ -251,8 +259,17 @@ internal class ReflectionInstance : IPlcSimInstance
             throw PlcSimErrors.MissingMember("IInstance.SystemTime",
                 "Thời gian ảo hệ thống chưa đọc được; backend dùng tích lũy cycles×scanPeriod.");
         }
-        return Convert.ToInt64(p.GetValue(_inst));
+        object? v = p.GetValue(_inst);
+        // F-023: SystemTime là DateTime, không phải số nguyên ns.
+        if (v is DateTime dt)
+        {
+            return dt.Ticks * 100L;
+        }
+        return Convert.ToInt64(v);
     }
+
+    /// <summary>Hủy đăng ký instance (F-023: IInstance.UnregisterInstance()).</summary>
+    public void Unregister() => Call("UnregisterInstance");
 
     public void Dispose()
     {

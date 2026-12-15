@@ -116,7 +116,7 @@ docs/verify-experiments.md/§5):
   Advanced / firmware CPU vào log buổi chạy (đối chiếu pin mục 1).
 - [ ] Instance `VCS_2` chạy, IP 192.168.0.1, card ảo enable, CPU RUN
   với project đã compile sạch (mục 2).
-- [ ] Probe trước: `VCS.Bridge.Agent.exe --backend plcsim --probe > probe-p54.txt 2>&1`
+- [x] Probe trước (ĐÃ CHẠY 2026-12-15, overall PASS, F-023): `VCS.Bridge.Agent.exe --backend plcsim --probe > probe-p54.txt 2>&1`
   (build bằng kit offline `--source` như 2026-12-15) — kỳ vọng exit 0,
   `[BIND]` required đủ; gửi `probe-p54.txt` nguyên văn để chốt
   candidate (create/destroy/Stop/PowerOff/ScaleFactor/min-cycle/

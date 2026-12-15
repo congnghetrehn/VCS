@@ -20,7 +20,6 @@ public class ReflectionPlcSimApi : IPlcSimApi
     private readonly PropertyInfo _registeredInfo;
     private readonly PropertyInfo? _versionProp;
     private readonly MethodInfo? _createCandidate;
-    private readonly MethodInfo? _destroyCandidate;
     private bool _requiredOk = true;
 
     public string RuntimeVersion { get; private set; } = "unknown";
@@ -59,15 +58,17 @@ public class ReflectionPlcSimApi : IPlcSimApi
         if (_versionProp != null)
         {
             object? v = _versionProp.GetValue(null);
-            RuntimeVersion = v is int iv ? FormatVersion(iv) : Convert.ToString(v) ?? "unknown";
+            // Version là UInt32 (probe 2026-12-15: 524288 = 8.0.0.0).
+            RuntimeVersion = v != null && v.GetType().IsPrimitive
+                ? FormatVersion(unchecked((int)Convert.ToUInt32(v)))
+                : Convert.ToString(v) ?? "unknown";
             _report.Add("[BIND] SimulationRuntimeManager.Version = " + v + " (" + RuntimeVersion + ")");
         }
-        // Candidate create/destroy — VERIFY(P5.4-live): tên chưa chứng minh,
-        // --probe dump member manager để chốt; thiếu → BRG-E020 khi gọi.
-        _createCandidate = OptionalStatic("CreateInstance", typeof(string))
-            ?? OptionalStatic("RegisterInstance", typeof(string));
-        _destroyCandidate = OptionalStatic("UnregisterInstance", typeof(string))
-            ?? OptionalStatic("DestroyInstance", typeof(string));
+        // Probe rig 2026-12-15 (F-023): tạo instance là
+        // RegisterInstance(String) -> IInstance; CreateInstance không có.
+        // Hủy là IInstance.UnregisterInstance() (instance method),
+        // manager không có UnregisterInstance/DestroyInstance.
+        _createCandidate = OptionalStatic("RegisterInstance", typeof(string));
         foreach (string line in _report)
         {
             log?.Info(line);
@@ -166,8 +167,8 @@ public class ReflectionPlcSimApi : IPlcSimApi
     {
         if (_createCandidate == null)
         {
-            throw PlcSimErrors.MissingMember("SimulationRuntimeManager.CreateInstance/RegisterInstance",
-                "Tạo instance bằng PLCSIM Control Panel/TIA rồi instance.adopt; gửi log --probe để chốt tên member thật.");
+            throw PlcSimErrors.MissingMember("SimulationRuntimeManager.RegisterInstance",
+                "Tạo instance bằng PLCSIM Control Panel/TIA rồi instance.adopt; gửi log --probe.");
         }
         object? inst;
         try
@@ -193,23 +194,14 @@ public class ReflectionPlcSimApi : IPlcSimApi
 
     public void Destroy(IPlcSimInstance instance)
     {
-        if (_destroyCandidate == null)
+        // F-023: hủy qua IInstance.UnregisterInstance() trên chính instance.
+        if (instance is ReflectionInstance ri)
         {
-            throw PlcSimErrors.MissingMember("SimulationRuntimeManager.UnregisterInstance/DestroyInstance",
-                "Hủy instance bằng PLCSIM Control Panel; gửi log --probe để chốt tên member thật.");
+            ri.Unregister();
+            return;
         }
-        try
-        {
-            object? r = _destroyCandidate.Invoke(null, new object[] { instance.Name });
-            if (r is int code)
-            {
-                PlcSimErrors.CheckRuntimeError(code, _destroyCandidate.Name + "(" + instance.Name + ")");
-            }
-        }
-        catch (TargetInvocationException ex)
-        {
-            throw MapInvocation(ex, _destroyCandidate.Name + "(" + instance.Name + ")");
-        }
+        throw PlcSimErrors.MissingMember("IInstance.UnregisterInstance",
+            "Hủy instance bằng PLCSIM Control Panel; gửi log --probe.");
     }
 
     internal static BridgeError MapInvocation(TargetInvocationException ex, string operation)
@@ -247,7 +239,7 @@ public class ReflectionPlcSimApi : IPlcSimApi
         foreach (string typeName in new[]
         {
             "SimulationRuntimeManager", "IInstance", "IIOArea", "STagInfo",
-            "SInstanceInfo", "EOperatingMode", "EOperatingState", "ERuntimeErrorCode",
+            "SInstanceInfo", "SOnSyncPointReachedResult", "EOperatingMode", "EOperatingState", "ERuntimeErrorCode",
         })
         {
             Type? t = _asm.GetType(Ns + "." + typeName);
