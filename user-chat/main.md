@@ -5803,3 +5803,161 @@ Log tới thời điểm 2026-12-15 09:18 +07.
 ---
 Log tới thời điểm 2026-12-15 09:20 +07.
 ---
+
+## 2026-12-15 09:27 +07 — Rig offline, build bridge agent lỗi NU1301; gửi kit offline
+
+**Anh Tiến:** build bridge agent báo lỗi NU1301 không tải được nuget.org; máy TIA V21 không kết nối internet, hỏi có phải lý do và cách khắc phục không cần internet.
+
+**Charmy_03:** Đúng lý do: restore cần 11 gói NuGet (ReferenceAssemblies + System.Text.Json và phụ thuộc). Đóng kit offline: 11 .nupkg + exe build sẵn net48/net8.0 + README; đã tự kiểm build với cache rỗng + chỉ nguồn local → exit 0 cả hai bản. Anh giải nén vào Z:\PLC\VCS-tests\bridge-kit, build kèm --source thư mục nuget-local, chạy exe net48 --backend fake.
+
+---
+Log tới thời điểm 2026-12-15 09:27 +07.
+---
+
+## 2026-12-15 09:30 +07 — Bridge agent build thành công trên rig offline
+
+**Anh Tiến:** build thành công rồi em (ảnh: Build succeeded 0 Warning 0 Error, cả net48+net8.0, restore từ nuget-local).
+
+**Charmy_03:** Xác nhận; bước tiếp chạy exe net48 --backend fake, kỳ vọng log khởi động nghe 127.0.0.1:4850, để 10 giây chụp rồi Ctrl+C. Xong phần này là X-006 mục 4 phần Fake đóng, còn probe OQ-467.
+
+---
+Log tới thời điểm 2026-12-15 09:30 +07.
+---
+
+## 2026-12-15 09:31 +07 — Sửa runbook probe OQ-467 trước khi anh chạy
+
+Rà lại probe bắt 3 chỗ sai, đã sửa vào runbook: DB_RetProbe giữ tick Optimized block access (standard access không đặt Retain từng tag); FB_RetProbe khai Static trong bảng interface, cột Retain chọn Retentive, file nguồn DB là .db, FB là .scl; trước tia-export mục C phải Ctrl+S + Offline + đóng TIA. Đã báo anh mở bản mới khi tới probe.
+
+---
+Log tới thời điểm 2026-12-15 09:31 +07.
+---
+
+## 2026-12-15 09:32 +07 — Anh nhắc cập nhật runbook mục 2 với bridge-kit
+
+**Anh Tiến:** em phải update phần 2 với bridge-kit chứ
+
+**Charmy_03:** Đúng, mục 2 còn viết build thường cần mạng. Đã sửa: cài .NET 8 SDK x64 nếu chưa có, giải nén kit vào Z:\PLC\VCS-tests\bridge-kit, build kèm --source nuget-local, dự phòng exe prebuilt. Gửi lại runbook.
+
+---
+Log tới thời điểm 2026-12-15 09:32 +07.
+---
+
+## 2026-12-15 09:34 +07 — Bridge agent chạy trên rig, X-006 mục 4 phần Fake xong
+
+**Anh Tiến:** bridge agent đã khởi động, lỗi font chữ "l?ng nghe" (ảnh: INFO listening 127.0.0.1:4850 backend fake).
+
+**Charmy_03:** Xác nhận X-006 mục 4 phần Fake đóng; lỗi font là codepage console, ghi nhận sửa sau. Ghi docs/plcsim-setup.md/§5 + OWNER-INBOX X-006, push develop. Anh Ctrl+C rồi sang probe OQ-467 theo runbook mới.
+
+---
+Log tới thời điểm 2026-12-15 09:34 +07.
+---
+
+## 2026-12-15 09:43 +07 — Sửa runbook probe mục D trước khi anh đo
+
+Rà lại mục D bắt 2 chỗ sai, đã sửa: nút Retain nằm trong PLC tag table (Default tag table → Retain), đặt 128 byte MB0–MB127; đo %MW100=12345 / %MW200=2222 thay MW0/MW20 (MB0/MB1 có thể là system/clock byte). Thêm --include blocks vào lệnh tia-export mục C. Đã báo anh.
+
+---
+Log tới thời điểm 2026-12-15 09:43 +07.
+---
+
+## 2026-12-15 09:45 +07 — Probe OQ-467 mục B: format VAR RETAIN đã có bằng chứng
+
+**Anh Tiến:** B. Generate source SCL (gửi DB_RetProbe.db + FB_RetProbe.scl).
+
+**Charmy_03:** Đọc file: DB có NON_RETAIN cấp block + VAR RETAIN {r_bool, r_int, r_real} + VAR {n_int}; FB VAR RETAIN {stat_ret} + VAR {stat_norm}. Format khai báo Retain trong nguồn SCL V21 đã chứng minh. Lưu ý start value r_int=123 không xuất hiện trong nguồn. Anh tiếp mục C (Ctrl+S, đóng TIA, tia-export --include blocks) và D (Retain 128 byte, MW100/MW200).
+
+---
+Log tới thời điểm 2026-12-15 09:45 +07.
+---
+
+## 2026-12-15 09:48 +07 — Probe mục C export PASS, chờ thư mục XML
+
+**Anh Tiến:** C. SimaticML qua tia-export (gửi ket-qua-oq467.txt).
+
+**Charmy_03:** Log PASS: exported 2 (DB_RetProbe 2677B, FB_RetProbe 3979B), skipped 0, cảnh báo O-001/O-002 đã biết. Nhờ anh nén thư mục OQ467-xml gửi để đọc format Retain trong XML; anh làm tiếp mục D song song.
+
+---
+Log tới thời điểm 2026-12-15 09:48 +07.
+---
+
+## 2026-12-15 09:48 +07 — Probe mục C: SimaticML Remanence="Retain"
+
+Anh gửi OQ467-xml.zip. Đọc XML: Member retentive có thuộc tính Remanence="Retain" (r_bool/r_int/r_real, stat_ret), tag thường không có thuộc tính. Format Retain cả SCL lẫn SimaticML đã có bằng chứng; còn mục D đo M retentive.
+
+---
+Log tới thời điểm 2026-12-15 09:48 +07.
+---
+
+## 2026-12-15 09:50 +07 — Probe mục D: hộp thoại Retain memory đang 0 byte
+
+**Anh Tiến:** mục D (ảnh hộp thoại Retain memory, Number of memory bytes starting at MB0 = 0, available 221812).
+
+**Charmy_03:** Hướng dẫn: đổi ô đầu thành 128, OK, compile, download VCS_2, RUN, watch table đặt %MW100=12345 %MW200=2222, STOP→RUN đọc lại.
+
+---
+Log tới thời điểm 2026-12-15 09:50 +07.
+---
+
+## 2026-12-15 09:54 +07 — Anh hỏi MW100/MW200 để Hex hay DEC
+
+**Anh Tiến:** %MW100 và %MW200 a để Hex hay DEC?
+
+**Charmy_03:** DEC, gõ thẳng 12345 và 2222.
+
+---
+Log tới thời điểm 2026-12-15 09:54 +07.
+---
+
+## 2026-12-15 09:56 +07 — Ảnh watch table MW100/MW200, cần anh xác nhận cột
+
+Anh gửi 2 ảnh watch table DEC: MW100 12345/12345 cả hai ảnh; MW200 ảnh 1 là 2222/0, ảnh 2 là 0/2222. Chưa rõ cột nào Monitor/Modify và ảnh nào trước/sau STOP→RUN nên hỏi anh xác nhận, không tự kết luận.
+
+---
+Log tới thời điểm 2026-12-15 09:56 +07.
+---
+
+## 2026-12-15 09:57 +07 — Probe mục D đạt, buổi rig trọn vẹn
+
+**Anh Tiến:** chụp lại watch table có tiêu đề cột: Monitor %MW100=12345, %MW200=0, CPU RUN. Kết quả ok.
+
+**Charmy_03:** Probe OQ-467 trọn: VAR RETAIN (SCL), Remanence="Retain" (SimaticML), M retentive 128B giữ MW100/xóa MW200. Ghi OQ-467 develop dddd67c, Tracker v54 đang cập nhật. Tổng kết buổi rig 3/3 xong, hỏi bước tiếp: triển khai Retain / plan P5.4 / nghỉ.
+
+---
+Log tới thời điểm 2026-12-15 09:57 +07.
+---
+
+## 2026-12-15 09:58 +07 — Anh chọn triển khai Retain, soạn plan
+
+**Anh Tiến:** Triển khai khai báo Retain luôn, em soạn plan
+
+**Charmy_03:** Đã giao soạn plan Retain (khảo sát parser SCL, importer SimaticML, IrField.retain, vùng M; 3 câu tier C mặc định A). Xong em trình anh duyệt một dòng như mọi lần.
+
+---
+Log tới thời điểm 2026-12-15 09:58 +07.
+---
+
+## 2026-12-15 09:59 +07 — Plan Retain xong, trình 3 câu tier C
+
+Plan 239 dòng (proactivity/Retain-plan.md): nối 3 đường khai báo vào lõi warm restart sẵn có; SCL VAR RETAIN + NON_RETAIN cấp block, SimaticML Remanence, M retentive range; fixture mẫu thật, golden MW100/MW200; chưa đo → diagnostic + OQ. Tier C: (1) gộp cả 3 một phase A; (2) M range khai YAML simulation.retentiveMBytes mặc định 0 A; (3) cú pháp chưa đo diagnostic rõ A. Đã trình anh kèm options duyệt A cả 3.
+
+---
+Log tới thời điểm 2026-12-15 09:59 +07.
+---
+
+## 2026-12-15 09:59 +07 — Tracker v54 xong
+
+Tracker v54: buổi rig 3/3 ĐÃ XONG, danh sách chờ còn 8 việc, link public vẫn bản cũ. Đã đặt card cho anh; plan Retain vẫn chờ anh duyệt.
+
+---
+Log tới thời điểm 2026-12-15 09:59 +07.
+---
+
+## 2026-12-15 10:00 +07 — Anh duyệt plan Retain A/A/A, triển khai bắt đầu
+
+**Anh Tiến:** Duyệt plan Retain, chọn A cả 3 câu tier C
+
+**Charmy_03:** Đã giao triển khai nhánh m5/retain-decl: commit plan, implement 3 đường khai báo, gate đủ, PR vào develop, CI dispatch; parent gate độc lập trước merge. Anh nghỉ, xong em báo.
+
+---
+Log tới thời điểm 2026-12-15 10:00 +07.
+---
