@@ -62,7 +62,7 @@ trạng thái rig hiện tại ghi ở từng mục):
 - [ ] Compile project trong TIA (sạch) → download xuống instance →
   CPU RUN → kiểm tra bằng watch table trước khi nối VCS
   (docs/verify-experiments.md/§3 cho project conformance).
-- [ ] Bridge Agent: xem mục 5 — **chưa thử trên máy mới**
+- [x] Bridge Agent backend Fake: **đã build + chạy trên rig 2026-12-15** (mục 5); điều khiển instance thật chờ P5.4
   (docs/OWNER-INBOX.md/X-006 mục 4).
 
 ## 3. Nhóm quyền (X-006 mục 2)
@@ -90,7 +90,13 @@ trạng thái rig hiện tại ghi ở từng mục):
 ## 5. Bridge Agent (X-006 mục 4 — còn chờ)
 
 - Chạy thử Bridge Agent trên máy mới (docs/OWNER-INBOX.md/X-006 mục 4):
-  **chưa làm** — thử ở T3, sau khi docs/STATE.md/P5.4 (backend PlcSim
+  **phần backend Fake ĐÃ XONG 2026-12-15** — rig cài .NET 8 SDK, build
+  cả net48 + net8.0 0 Warning/0 Error, exe net48 `--backend fake` lắng
+  nghe `127.0.0.1:4850`. Rig **không có internet**: restore NuGet phải
+  dùng kit offline (11 gói .nupkg local, build kèm `--source` thư mục
+  gói) — giữ cách này cho P5.4. Log console tiếng Việt hiện `l?ng nghe`
+  (codepage console, lỗi hiển thị nhỏ, chưa sửa). Phần điều khiển
+  instance thật thử ở T3 sau khi docs/STATE.md/P5.4 (backend PlcSim
   thật) xong. API bulk-I/O chưa chứng minh thì không bịa
   (docs/plans/P5.9-plan.md/§3, ngoài phạm vi P5.9).
 - Điều kiện mở P5.9b live: X-006 mục 4 xong + backend P5.4 +
@@ -143,8 +149,8 @@ docs/verify-experiments.md/§5):
 - Đường dẫn repo trên máy mới (X-006 mục 3): ✅ `Z:\PLC\VCS`
   (dời từ `F:\Coding\vcs` ngày 2026-12-11), project
   `Z:\PLC\VCS-projects`, test `Z:\PLC\VCS-tests`.
-- Chạy thử Bridge Agent trên máy mới (X-006 mục 4): thử ở T3, sau khi
-  P5.4 xong (mục 5).
+- Bridge Agent backend Fake trên rig: ✅ 2026-12-15 (mục 5); điều
+  khiển instance thật thử ở T3, sau khi P5.4 xong.
 - Lockstep thật: chưa đo (mục 7).
 - Conformance E01–E14 × V21 bằng harness: chưa đo (P5.9b);
   docs/compat-matrix.md vùng conformance.
