@@ -148,7 +148,9 @@ describe('bảng A — scan timing (lưới đều, OQ-130)', () => {
       { ob: 100, block: 'Init' },
       { ob: 1, block: 'Main' },
     ]);
-    const plc = makePlc(program, { scanPeriodMs: 20 });
+    // retentiveMBytes 4: MW2 thuộc vùng retentive nên OB100 cộng dồn qua restart
+    // (mặc định 0 byte OQ-467 sẽ xóa MW2 trước OB100 → 1).
+    const plc = makePlc(program, { scanPeriodMs: 20, retentiveMBytes: 4 });
     plc.start();
     runSteps(plc, 6); // scan tại 20,40,60
     expect(plc.read('%MW2')).toBe(1);

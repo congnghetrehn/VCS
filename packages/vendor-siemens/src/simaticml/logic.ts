@@ -169,7 +169,11 @@ export function simaticInterfaceToIr(
         );
         return { diagnostics };
       }
-      const v: { name: string; type: IrType; init?: number | boolean } = { name: m.name, type };
+      const v: { name: string; type: IrType; init?: number | boolean; retain?: boolean } = {
+        name: m.name,
+        type,
+      };
+      if (m.remanence === 'Retain' && target === 'static') v.retain = true;
       if (m.startValue !== undefined && typeof type === 'string') {
         const initial = parseStartValue(m.startValue, type);
         if (initial !== undefined && typeof initial !== 'string') v.init = initial;

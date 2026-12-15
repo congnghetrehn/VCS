@@ -74,6 +74,12 @@ const Var = keyword('Var', 'VAR');
 const VarTemp = keyword('VarTemp', 'VAR_TEMP');
 const VarConstant = keyword('VarConstant', 'VAR_CONSTANT');
 const EndVar = keyword('EndVar', 'END_VAR');
+// Retain (OQ-467, đo generate source TIA V21): `VAR RETAIN` là hai token,
+// `NON_RETAIN` cấp block DB. Biến tên `retain` trần thành keyword (như mọi
+// từ khóa khác); `#retain` vẫn là LocalVar.
+const Retain = keyword('Retain', 'RETAIN');
+const NonRetain = keyword('NonRetain', 'NON_RETAIN');
+const Version = keyword('Version', 'VERSION');
 const If = keyword('If', 'IF');
 const Then = keyword('Then', 'THEN');
 const Elsif = keyword('Elsif', 'ELSIF');
@@ -160,6 +166,13 @@ const GlobalVar = createToken({
   pattern: /"[^"\r\n]*"/,
   label: "'\"global name\"'",
 });
+// Chuỗi nháy đơn: chỉ xuất hiện trong attrs generate-source
+// ({ S7_Optimized_Access := 'TRUE' } — OQ-467); SCL M1 không có String.
+const StringLiteral = createToken({
+  name: 'StringLiteral',
+  pattern: /'[^'\r\n]*'/,
+  label: "'string literal'",
+});
 
 // --- Toán tử / dấu tách (nhiều ký tự trước một ký tự: := trước :, ** trước *) ---
 const ColonEquals = punct('ColonEquals', ':=');
@@ -185,6 +198,8 @@ const Equals = punct('Equals', '=');
 const Less = punct('Less', '<');
 const Greater = punct('Greater', '>');
 const Ampersand = punct('Ampersand', '&');
+const LBrace = punct('LBrace', '{');
+const RBrace = punct('RBrace', '}');
 
 // --- Comment ---
 const LineComment = createToken({
@@ -265,6 +280,9 @@ const allTokens: TokenType[] = [
   VarTemp,
   VarConstant,
   EndVar,
+  NonRetain,
+  Retain,
+  Version,
   Var,
   EndIf,
   If,
@@ -303,6 +321,7 @@ const allTokens: TokenType[] = [
   AbsAddress,
   LocalVar,
   GlobalVar,
+  StringLiteral,
   Identifier,
   ColonEquals,
   Power,
@@ -327,6 +346,8 @@ const allTokens: TokenType[] = [
   Less,
   Greater,
   Ampersand,
+  LBrace,
+  RBrace,
   White,
 ];
 
@@ -352,6 +373,9 @@ export const SclTokens = {
   VarTemp,
   VarConstant,
   EndVar,
+  Retain,
+  NonRetain,
+  Version,
   If,
   Then,
   Elsif,
@@ -389,6 +413,7 @@ export const SclTokens = {
   AbsAddress,
   LocalVar,
   GlobalVar,
+  StringLiteral,
   Identifier,
   ColonEquals,
   Power,
@@ -413,6 +438,8 @@ export const SclTokens = {
   Less,
   Greater,
   Ampersand,
+  LBrace,
+  RBrace,
   LineComment,
   BlockComment,
   StrayCommentEnd,

@@ -150,6 +150,7 @@ export async function createSimulation(
           def,
           stepMs: project.config.simulation.stepMs,
           scanPeriodMs,
+          retentiveMBytes: project.config.simulation.retentiveMBytes,
           tags: project.catalog.byController(def.id),
         },
         io,

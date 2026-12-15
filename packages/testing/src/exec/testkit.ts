@@ -339,7 +339,7 @@ export async function makeMotorInterlockSim(opts?: {
         name: 'Motor Interlock',
         language: 'vi',
         seed,
-        simulation: { stepMs, plcScanMs: scanPeriodMs, timeScale: 1 },
+        simulation: { stepMs, plcScanMs: scanPeriodMs, timeScale: 1, retentiveMBytes: 0 },
         files: {
           tags: 'tags/tags.yaml',
           comms: 'comms/comms.yaml',

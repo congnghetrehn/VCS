@@ -58,6 +58,12 @@ export interface SoftPlcConfig {
    * adapter ngoài). `Interpreter` không đổi: không truyền → SYS_UNSUPPORTED.
    */
   sysCalls?: Map<string, SysCallHandler>;
+  /**
+   * Số byte vùng M retentive từ MB0 qua warm restart (OQ-467, đo TIA V21:
+   * mặc định 0; 128 → MW100 giữ, MW200 về 0). `init(cfg)` ghi đè bằng
+   * `simulation.retentiveMBytes` khi có.
+   */
+  retentiveMBytes?: number;
 }
 
 export interface ScanInfo {
@@ -331,6 +337,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     { sysCalls: this.#sysCalls },
   );
   #scanPeriodMs: number;
+  #retentiveMBytes: number;
   readonly #maxScansPerStep: number;
   readonly #faultPolicy: 'continue' | 'stop';
   readonly #maxCallDepth: number;
@@ -363,6 +370,12 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     this.#maxCallDepth = cfg.maxCallDepth ?? 24;
     this.#maxLoopIterations = cfg.maxLoopIterations ?? 10_000;
     this.#outputsOnStop = cfg.outputsOnStop ?? 'zero';
+    this.#retentiveMBytes = cfg.retentiveMBytes ?? 0;
+    if (!Number.isInteger(this.#retentiveMBytes) || this.#retentiveMBytes < 0) {
+      throw new RangeError(
+        `softplc: retentiveMBytes phải là số nguyên >= 0, nhận ${String(cfg.retentiveMBytes)}`,
+      );
+    }
     if (cfg.sysCalls !== undefined) this.#sysCalls = cfg.sysCalls;
     this.#setupProgram(program, tagMap);
   }
@@ -386,6 +399,14 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       throw new Error(`softplc: init gọi 2 lần (controller '${cfg.id}')`);
     }
     this.#initialized = true;
+    if (cfg.retentiveMBytes !== undefined) {
+      if (!Number.isInteger(cfg.retentiveMBytes) || cfg.retentiveMBytes < 0) {
+        throw new RangeError(
+          `softplc: retentiveMBytes phải là số nguyên >= 0, nhận ${String(cfg.retentiveMBytes)}`,
+        );
+      }
+      this.#retentiveMBytes = cfg.retentiveMBytes;
+    }
     // Registry sym: từ program IR (số DB TIA) — tag sym: phân giải qua đó (P5.7, C2).
     const registry = symbolicDbsFromProgram(this.#program, dbNumbersForProgram(this.#program));
     const tagMap = buildTagAddressMap(cfg.tags, { symbolicDbs: registry });
@@ -418,7 +439,8 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     if (this.#state === 'RUN') return;
     // Warm restart (OQ-463, đo TIA #9): DB non-retentive về start value,
     // field retain giữ nguyên — gồm bộ nhớ cạnh _m của R_TRIG/F_TRIG.
-    // M area giữ nguyên (retentive range chưa đo — phase sau).
+    // Vùng M (OQ-467, đo 2026-12-15): giữ [0, retentiveMBytes), xóa phần
+    // còn lại; mặc định 0 byte đúng TIA (xóa toàn bộ M).
     for (const db of this.#program.dbs) {
       const store = this.#mem.dbs.get(db.name.toLowerCase());
       if (store === undefined) continue;
@@ -451,6 +473,11 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
         store.restore(bytes);
       }
       for (const b of savedBits) store.setBit(b.byte, b.bit, b.value);
+    }
+    if (this.#retentiveMBytes < this.#mem.m.sizeBytes) {
+      const bytes = this.#mem.m.snapshot();
+      bytes.fill(0, this.#retentiveMBytes);
+      this.#mem.m.restore(bytes);
     }
     this.#state = 'RUN';
     // Rebase lưới (OQ-154): acc cũ thuộc lưới cũ nên xóa cùng lúc.

@@ -27,6 +27,23 @@ describe('projectSchema — mặc định', () => {
     if (r.success) expect(r.data.simulation.plcScanMs).toBe(20);
   });
 
+  it('retentiveMBytes mặc định 0, khai 128 được giữ (OQ-467)', () => {
+    const def = projectSchema.safeParse(BASE);
+    expect(def.success).toBe(true);
+    if (def.success) expect(def.data.simulation.retentiveMBytes).toBe(0);
+    const r = projectSchema.safeParse({ ...BASE, simulation: { retentiveMBytes: 128 } });
+    expect(r.success).toBe(true);
+    if (r.success) expect(r.data.simulation.retentiveMBytes).toBe(128);
+  });
+
+  it('retentiveMBytes âm → lỗi PRJ-E007', () => {
+    const r = projectSchema.safeParse({ ...BASE, simulation: { retentiveMBytes: -1 } });
+    expect(r.success).toBe(false);
+    if (!r.success) {
+      expect(r.error.issues.some((i) => zodIssueParams(i).diagnosticCode === 'PRJ-E007')).toBe(true);
+    }
+  });
+
   it("timeScale 'max' được chấp nhận", () => {
     const r = projectSchema.safeParse({ ...BASE, simulation: { timeScale: 'max' } });
     expect(r.success).toBe(true);

@@ -39,6 +39,8 @@ export interface SymbolInfo {
   type: IrType;
   init?: number | boolean;
   fbType?: string;
+  /** Khai trong VAR RETAIN (OQ-467) — chỉ FB static hợp lệ. */
+  retain?: boolean;
 }
 
 export interface BlockSymbols {
@@ -607,6 +609,8 @@ export interface LayoutFieldDecl {
   /** Field nội bộ của system block (OQ-163): có trong layout, không truy
    * cập được từ SCL — `layoutIrFields` chép sang IrField. */
   hidden?: boolean;
+  /** Retentive (OQ-467) — chép sang IrField.retain khi layout. */
+  retain?: boolean;
 }
 
 /**
@@ -631,6 +635,7 @@ export function layoutIrFields(decls: readonly LayoutFieldDecl[]): { fields: IrF
     if (info.bitOffset !== undefined) f.bitOffset = info.bitOffset;
     if (decl.init !== undefined) f.init = decl.init;
     if (decl.hidden === true) f.hidden = true;
+    if (decl.retain === true) f.retain = true;
     return f;
   });
   return { fields, size: layout.size };
@@ -656,6 +661,7 @@ export function layoutIrDbFields(decls: readonly LayoutFieldDecl[]): { fields: I
     if (info.bitOffset !== undefined) f.bitOffset = info.bitOffset;
     if (decl.init !== undefined) f.init = decl.init;
     if (decl.hidden === true) f.hidden = true;
+    if (decl.retain === true) f.retain = true;
     return f;
   });
   return { fields, size: layout.size };
@@ -686,6 +692,7 @@ export function layoutIrSections(
     if (info.bitOffset !== undefined) f.bitOffset = info.bitOffset;
     if (decl.init !== undefined) f.init = decl.init;
     if (decl.hidden === true) f.hidden = true;
+    if (decl.retain === true) f.retain = true;
     return f;
   });
   return { fields, size: layout.size };
@@ -701,6 +708,7 @@ export function fbInterfaceStruct(iface: IrInterface): IrType {
     name: v.name,
     type: v.type,
     ...(v.init !== undefined ? { init: v.init } : {}),
+    ...(v.retain === true ? { retain: true } : {}),
   });
   const sections: LayoutFieldDecl[][] = [
     iface.input.map(toDecl),
@@ -734,6 +742,7 @@ function blockSymbolsFromIr(ir: IrBlock): BlockSymbols {
   const add = (section: Section, v: IrVar): void => {
     const sym: SymbolInfo = { name: v.name, section, type: v.type };
     if (v.init !== undefined) sym.init = v.init;
+    if (v.retain === true) sym.retain = true;
     vars.set(v.name.toLowerCase(), sym);
   };
   ir.interface.input.forEach((v) => {
@@ -763,6 +772,7 @@ function sectionOf(kind: string): Section {
     case 'VAR_IN_OUT':
       return 'inout';
     case 'VAR':
+    case 'VAR_RETAIN':
       return 'static';
     case 'VAR_TEMP':
       return 'temp';
@@ -1124,6 +1134,13 @@ class Typechecker {
       // Lượt 1: phân giải kiểu mọi khai báo (kèm T009 trùng tên, T001...).
       for (const section of block.varSections) {
         const sec = sectionOf(section.kind);
+        if (section.kind === 'VAR_RETAIN' && block.kind !== 'FB') {
+          this.err(
+            'SCL-U001',
+            section.loc,
+            `VAR RETAIN chỉ dùng trong FB (static) hoặc DATA_BLOCK — không dùng trong ${block.kind} '${block.name}'`,
+          );
+        }
         for (const decl of section.decls) {
           const lower = decl.name.toLowerCase();
           if (syms.vars.has(lower)) {
@@ -1147,6 +1164,7 @@ class Typechecker {
           }
           const sym: SymbolInfo = { name: decl.name, section: sec, type: resolved.type };
           if (resolved.fbType !== undefined) sym.fbType = resolved.fbType;
+          if (section.kind === 'VAR_RETAIN' && block.kind === 'FB') sym.retain = true;
           syms.vars.set(lower, sym);
         }
       }
@@ -1279,6 +1297,7 @@ class Typechecker {
         name: v.name,
         type: v.type,
         ...(v.init !== undefined ? { init: v.init } : {}),
+        ...(v.retain === true ? { retain: true } : {}),
       });
       const sections: LayoutFieldDecl[][] = [
         iface.input.map(toDecl),
@@ -1306,7 +1325,24 @@ class Typechecker {
       this.checkDbInit(block, db);
       return db;
     }
-    const fields = block.fields ?? [];
+    // Dạng generate-source (OQ-467): field từ VAR/VAR RETAIN sections;
+    // section khác trong DB → SCL-U001 (không đoán nghĩa).
+    const sectionFields: { field: VarDecl; retain: boolean }[] = [];
+    for (const section of block.sections ?? []) {
+      if (section.kind !== 'VAR' && section.kind !== 'VAR_RETAIN') {
+        this.err(
+          'SCL-U001',
+          section.loc,
+          `${section.kind} không dùng trong DATA_BLOCK '${block.name}' — chỉ VAR/VAR RETAIN`,
+        );
+        continue;
+      }
+      for (const field of section.decls) {
+        sectionFields.push({ field, retain: section.kind === 'VAR_RETAIN' });
+      }
+    }
+    const fields = block.fields ?? sectionFields.map((x) => x.field);
+    const retainByName = new Map(sectionFields.map((x) => [x.field.name.toLowerCase(), x.retain]));
     const decls: LayoutFieldDecl[] = [];
     const seen = new Set<string>();
     for (const field of fields) {
@@ -1323,6 +1359,7 @@ class Typechecker {
         continue;
       }
       const decl: LayoutFieldDecl = { name: field.name, type: resolved.type };
+      if (retainByName.get(lower) === true) decl.retain = true;
       decls.push(decl);
       if (field.init !== undefined) {
         const r = evalConst(field.init, EMPTY_SYMBOLS);
@@ -2810,6 +2847,7 @@ export function interfaceFromSymbols(syms: BlockSymbols): IrInterface {
       if (sym.section !== section) continue;
       const v: IrVar = { name: sym.name, type: sym.type };
       if (sym.init !== undefined) v.init = sym.init;
+      if (sym.retain === true) v.retain = true;
       out.push(v);
     }
     return out;
