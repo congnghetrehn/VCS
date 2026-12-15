@@ -240,9 +240,7 @@ public class PlcSimBackend : IBackend, IDisposable
     public int UpdateTagList(string id) => OnApi(() =>
     {
         Entry e = Require(id);
-        e.Instance.UpdateTagList();
-        e.TagNames = new HashSet<string>(e.Instance.TagNames);
-        e.TagListLoaded = true;
+        RefreshTagList(e);
         BackendEvent?.Invoke(this, new BackendEventArgs { Event = "tagListUpdated" });
         return e.TagNames.Count;
     });
@@ -252,9 +250,7 @@ public class PlcSimBackend : IBackend, IDisposable
         Entry e = Require(id);
         if (!e.TagListLoaded)
         {
-            e.Instance.UpdateTagList();
-            e.TagNames = new HashSet<string>(e.Instance.TagNames);
-            e.TagListLoaded = true;
+            RefreshTagList(e);
         }
         List<TagInfo> result = new List<TagInfo>();
         foreach (string name in e.TagNames)
@@ -401,13 +397,40 @@ public class PlcSimBackend : IBackend, IDisposable
         };
     }
 
+
+    // Live rig 2026-12-15: UpdateTagList() bất đồng bộ — TagInfos rỗng
+    // khi đọc ngay sau lệnh, tag list chỉ đầy sau đó. Chờ poll tới khi
+    // có tag (timeout rõ ràng, không trả 0 im lặng).
+    private void RefreshTagList(Entry e)
+    {
+        e.Instance.UpdateTagList();
+        int timeoutMs = Math.Max(0, _options.TagListTimeoutMs);
+        int waited = 0;
+        while (true)
+        {
+            e.TagNames = new HashSet<string>(e.Instance.TagNames);
+            if (e.TagNames.Count > 0)
+            {
+                e.TagListLoaded = true;
+                return;
+            }
+            if (waited >= timeoutMs)
+            {
+                throw new BridgeError("BRG-E023",
+                    "tag list của instance vẫn rỗng sau " + timeoutMs
+                    + " ms chờ UpdateTagList — kiểm tra chương trình đã download vào instance chưa, "
+                    + "CPU có đang RUN không, rồi gọi tags.update lại.");
+            }
+            Thread.Sleep(100);
+            waited += 100;
+        }
+    }
+
     private string ResolveName(Entry e, string requested)
     {
         if (!e.TagListLoaded)
         {
-            e.Instance.UpdateTagList();
-            e.TagNames = new HashSet<string>(e.Instance.TagNames);
-            e.TagListLoaded = true;
+            RefreshTagList(e);
         }
         string? resolved = PlcSimNames.Resolve(requested, e.TagNames);
         if (resolved == null)
