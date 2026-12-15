@@ -137,6 +137,57 @@ describe('load/start/stop/reset', () => {
     expect(plc.read('"DB_W".d')).toBe(true);
   });
 
+  it('M retentive 128 byte (OQ-467, số đo rig): MW100=12345 giữ, MW200=2222 về 0', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 100, 'Int'), load(abs('M', 100, 'Int'), 'Int')),
+      assign(abs('M', 200, 'Int'), load(abs('M', 200, 'Int'), 'Int')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 128 });
+    plc.start();
+    plc.write('%MW100', 12345);
+    plc.write('%MW200', 2222);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MW100')).toBe(12345);
+    expect(plc.read('%MW200')).toBe(0);
+  });
+
+  it('M retentive mặc định 0 byte: warm restart xóa toàn bộ M (đúng TIA mặc định)', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 100, 'Int'), load(abs('M', 100, 'Int'), 'Int')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]));
+    plc.start();
+    plc.write('%MW100', 12345);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MW100')).toBe(0);
+  });
+
+  it('M retentive biên byte 127/128 với range 128', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 128, 'Byte'), load(abs('M', 128, 'Byte'), 'Byte')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 128 });
+    plc.start();
+    plc.write('%MB127', 0xaa);
+    plc.write('%MB128', 0xbb);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MB127')).toBe(0xaa);
+    expect(plc.read('%MB128')).toBe(0);
+  });
+
+  it('retentiveMBytes âm/không nguyên → RangeError', () => {
+    const ob = obBlock('Main', 1, []);
+    expect(() => makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: -1 })).toThrow(
+      RangeError,
+    );
+    expect(() => makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 1.5 })).toThrow(
+      RangeError,
+    );
+  });
+
   it("stop đẩy Q=0 ra IoBus ngay (outputsOnStop 'zero')", async () => {
     const ob = obBlock('Main', 1, [assign(abs('Q', 0, 'Bool', 0), bool(true))]);
     const { plc, tags } = await plcWithIo([ob], 'zero');

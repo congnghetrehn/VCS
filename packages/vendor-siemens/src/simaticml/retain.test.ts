@@ -2,12 +2,13 @@
 // fixture db-retprobe.xml/fb-retprobe.xml rút từ export thật của
 // DB_RetProbe/FB_RetProbe (bỏ DocumentInfo/ObjectList).
 import { readFileSync } from 'node:fs';
+import type { Diagnostic } from '@vcs/schemas';
 import { describe, expect, it } from 'vitest';
 import { simaticBlocksToIr } from './convert.js';
 import { parseSimaticBlock, type SimaticBlock } from './interface.js';
 import { parseSimaticXml } from './xml.js';
 
-function parseFixture(name: string): { block: SimaticBlock; diagnostics: { code: string }[] } {
+function parseFixture(name: string): { block: SimaticBlock; diagnostics: Diagnostic[] } {
   return parseSimaticBlock(parseSimaticXml(readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), 'utf8'), name));
 }
 

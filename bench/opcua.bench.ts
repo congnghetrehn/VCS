@@ -191,7 +191,7 @@ async function buildCtx(n: number, serverId: string): Promise<BenchCtx> {
     name: 'OPC UA Bench Fixture',
     language: 'vi',
     seed: 1,
-    simulation: { stepMs: STEP_MS, plcScanMs: STEP_MS, timeScale: 1 },
+    simulation: { stepMs: STEP_MS, plcScanMs: STEP_MS, timeScale: 1, retentiveMBytes: 0 },
     files: { tags: 'tags/tags.yaml', comms: 'comms/comms.yaml', hmi: 'hmi/', plant: 'plant/equipment.yaml' },
     controllers: [{ id: 'PLC1', mode: 'builtin', vendor: 'demo', model: 'stub', config: {} }],
   };

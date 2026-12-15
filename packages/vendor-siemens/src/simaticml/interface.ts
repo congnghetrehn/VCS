@@ -45,6 +45,8 @@ export interface SimaticMember {
   informative: boolean;
   /** Chuỗi `<StartValue>` gốc (chưa parse theo kiểu). */
   startValue?: string;
+  /** Thuộc tính `Remanence` gốc (OQ-467: đo được `"Retain"`; vắng = non-retain). */
+  remanence?: string;
   /** `BooleanAttribute SetPoint` (chỉ ghi nhận, P5.7 không dùng). */
   setPoint: boolean;
   /** Member lồng inline (struct viết trực tiếp, không qua UDT). */
@@ -332,6 +334,8 @@ function parseMember(
     setPoint: false,
     children,
   };
+  const remanence = attrOf(node, 'Remanence');
+  if (remanence !== undefined) member.remanence = remanence;
   const startValueNode = childByLocalName(node, 'StartValue');
   if (startValueNode !== undefined) {
     const value = textOf(startValueNode);

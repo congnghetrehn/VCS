@@ -175,7 +175,7 @@ function buildProject(): SimulationProject {
     name: 'Closed-loop bench',
     language: 'vi',
     seed: 42,
-    simulation: { stepMs: STEP_MS, plcScanMs: PLC_SCAN_MS, timeScale: 1 },
+    simulation: { stepMs: STEP_MS, plcScanMs: PLC_SCAN_MS, timeScale: 1, retentiveMBytes: 0 },
     files: {
       tags: 'tags/tags.yaml',
       comms: 'comms/comms.yaml',

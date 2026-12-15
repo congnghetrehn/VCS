@@ -88,6 +88,9 @@ const {
   VarTemp,
   VarConstant,
   EndVar,
+  Retain,
+  NonRetain,
+  Version,
   If,
   Then,
   Elsif,
@@ -122,6 +125,7 @@ const {
   AbsAddress,
   LocalVar,
   GlobalVar,
+  StringLiteral,
   Identifier,
   ColonEquals,
   Power,
@@ -146,6 +150,8 @@ const {
   Less,
   Greater,
   Ampersand,
+  LBrace,
+  RBrace,
 } = SclTokens;
 const FunctionTok = SclTokens.Function;
 const ArrayTok = SclTokens.Array;
@@ -429,6 +435,48 @@ export class SclParser extends EmbeddedActionsParser {
     ]);
   });
 
+  /**
+   * Header generate-source (OQ-467, đo TIA V21): attrs `{ Tên := 'giá trị' }`
+   * + `VERSION : 0.1`, cả hai tùy chọn. Nội dung attrs không đoán nghĩa
+   * (S7_Optimized_Access không đổi layout VCS — layout theo §3.4/§3.5);
+   * dạng attrs khác mẫu đã đo → lỗi cú pháp rõ.
+   */
+  private blockHeader = this.RULE('blockHeader', (): void => {
+    this.OPTION(() => {
+      this.CONSUME(LBrace);
+      this.MANY_SEP({
+        SEP: Comma,
+        DEF: () => {
+          this.CONSUME(Identifier);
+          this.CONSUME(ColonEquals);
+          this.OR([
+            { ALT: () => this.CONSUME(StringLiteral) },
+            { ALT: () => this.CONSUME(BoolLiteral) },
+            { ALT: () => this.CONSUME(IntLiteral) },
+            { ALT: () => this.CONSUME1(Identifier) },
+          ]);
+        },
+      });
+      this.CONSUME(RBrace);
+    });
+    this.OPTION1(() => {
+      this.CONSUME(Version);
+      this.CONSUME(Colon);
+      this.OR1([
+        { ALT: () => this.CONSUME(RealLiteral) },
+        {
+          ALT: () => {
+            this.CONSUME1(IntLiteral);
+            this.OPTION2(() => {
+              this.CONSUME(Dot);
+              this.CONSUME2(IntLiteral);
+            });
+          },
+        },
+      ]);
+    });
+  });
+
   private varSections = this.RULE('varSections', (): VarSection[] => {
     const out: VarSection[] = [];
     this.MANY(() => {
@@ -441,6 +489,7 @@ export class SclParser extends EmbeddedActionsParser {
   private obBlock = this.RULE('obBlock', (): ObBlock | undefined => {
     const kw = this.CONSUME(OrganizationBlock);
     const name = this.SUBRULE(this.blockName);
+    this.SUBRULE(this.blockHeader);
     const varSections = this.SUBRULE(this.varSections);
     this.CONSUME(Begin);
     const body = this.SUBRULE(this.stmtList);
@@ -465,6 +514,7 @@ export class SclParser extends EmbeddedActionsParser {
       this.CONSUME(Colon);
       returnType = this.SUBRULE(this.type);
     });
+    this.SUBRULE(this.blockHeader);
     const varSections = this.SUBRULE(this.varSections);
     this.CONSUME(Begin);
     const body = this.SUBRULE(this.stmtList);
@@ -486,6 +536,7 @@ export class SclParser extends EmbeddedActionsParser {
   private fbBlock = this.RULE('fbBlock', (): FbBlock | undefined => {
     const kw = this.CONSUME(FunctionBlock);
     const name = this.SUBRULE(this.blockName);
+    this.SUBRULE(this.blockHeader);
     const varSections = this.SUBRULE(this.varSections);
     this.CONSUME(Begin);
     const body = this.SUBRULE(this.stmtList);
@@ -528,8 +579,11 @@ export class SclParser extends EmbeddedActionsParser {
   private dbBlock = this.RULE('dbBlock', (): DbBlock | undefined => {
     const kw = this.CONSUME(DataBlock);
     const name = this.SUBRULE(this.blockName);
+    this.SUBRULE(this.blockHeader);
     let fbName: string | undefined;
     let fields: VarDecl[] | undefined;
+    let sections: VarSection[] | undefined;
+    let nonRetain = false;
     this.OR([
       {
         ALT: () => {
@@ -553,12 +607,46 @@ export class SclParser extends EmbeddedActionsParser {
           fields = list;
         },
       },
+      {
+        // Dạng generate-source (OQ-467): [NON_RETAIN] (VAR|VAR RETAIN ...)+.
+        // `RETAIN` cấp block chưa đo format → SCL-U001, không đoán (tier C A).
+        ALT: () => {
+          this.OPTION(() => {
+            this.OR1([
+              {
+                ALT: () => {
+                  this.CONSUME(NonRetain);
+                  nonRetain = true;
+                },
+              },
+              {
+                ALT: () => {
+                  const t = this.CONSUME(Retain);
+                  this.ACTION(() => {
+                    this.addDiag(
+                      'SCL-U001',
+                      this.tokLoc(t),
+                      'RETAIN cấp block chưa hỗ trợ (chưa đo format TIA — OQ-467); dùng VAR RETAIN từng nhóm field',
+                    );
+                  });
+                },
+              },
+            ]);
+          });
+          const list: VarSection[] = [];
+          this.MANY1(() => {
+            const sec = this.SUBRULE(this.varSection);
+            if (sec !== undefined) list.push(sec);
+          });
+          sections = list;
+        },
+      },
     ]);
     let init: SclAssign[] | undefined;
-    this.OPTION(() => {
+    this.OPTION1(() => {
       this.CONSUME(Begin);
       const list: SclAssign[] = [];
-      this.MANY1(() => {
+      this.MANY2(() => {
         const item = this.SUBRULE(this.dbInit);
         if (item !== undefined) list.push(item);
       });
@@ -574,6 +662,8 @@ export class SclParser extends EmbeddedActionsParser {
       };
       if (fbName !== undefined) block.fbName = fbName;
       if (fields !== undefined) block.fields = fields;
+      if (sections !== undefined) block.sections = sections;
+      if (nonRetain) block.nonRetain = true;
       if (init !== undefined) block.init = init;
       return block;
     });
@@ -615,6 +705,13 @@ export class SclParser extends EmbeddedActionsParser {
       {
         ALT: () => {
           const t = this.CONSUME(Var);
+          this.CONSUME(Retain);
+          return { kind: 'VAR_RETAIN' as const, tok: t };
+        },
+      },
+      {
+        ALT: () => {
+          const t = this.CONSUME1(Var);
           return { kind: 'VAR' as const, tok: t };
         },
       },

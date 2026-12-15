@@ -29,6 +29,8 @@ export interface ControllerConfig {
   stepMs: number;
   /** `def.config.scanPeriodMs ?? simulation.plcScanMs`. */
   scanPeriodMs: number;
+  /** `simulation.retentiveMBytes` (OQ-467): byte M retentive từ MB0. */
+  retentiveMBytes?: number;
   /** Mọi tag thuộc controller này (I/Q/M/DB), thứ tự như file. */
   tags: readonly TagDef[];
 }

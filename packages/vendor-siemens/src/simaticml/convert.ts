@@ -71,12 +71,45 @@ export function memberToIrType(m: SimaticMember, resolveUdt: UdtResolver): IrTyp
 function membersToIrDecls(
   members: readonly SimaticMember[],
   resolveUdt: UdtResolver,
+  diagnostics?: Diagnostic[],
+  source?: string,
 ): LayoutFieldDecl[] | undefined {
   const decls: LayoutFieldDecl[] = [];
   for (const m of members) {
     const type = memberToIrType(m, resolveUdt);
     if (type === undefined) return undefined;
     const decl: LayoutFieldDecl = { name: m.name, type };
+    // Remanence (OQ-467): chỉ "Retain" đã đo; giá trị khác → W001 +
+    // non-retain, không đoán. Member lồng có Remanence → W001 chưa hỗ trợ
+    // (struct/UDT retentive từng field chưa đo mẫu).
+    if (m.remanence === 'Retain') {
+      decl.retain = true;
+    } else if (m.remanence !== undefined && diagnostics !== undefined) {
+      diagnostics.push(
+        smlDiag(
+          'SML-W001',
+          `Member '${m.name}' có Remanence="${m.remanence}" chưa đo (chỉ "Retain" đã chứng minh — OQ-467) — coi như non-retain`,
+          source ?? '',
+        ),
+      );
+    }
+    if (diagnostics !== undefined) {
+      const walk = (members: readonly SimaticMember[]): void => {
+        for (const child of members) {
+          if (child.remanence !== undefined) {
+            diagnostics.push(
+              smlDiag(
+                'SML-W001',
+                `Member lồng '${child.name}' có Remanence="${child.remanence}" — retentive trong struct/UDT chưa hỗ trợ (chưa đo mẫu, OQ-467), bỏ qua thuộc tính này`,
+                source ?? '',
+              ),
+            );
+          }
+          walk(child.children);
+        }
+      };
+      walk(m.children);
+    }
     if (m.startValue !== undefined && typeof type === 'string') {
       const initial = parseStartValue(m.startValue, type);
       if (initial !== undefined && typeof initial !== 'string') decl.init = initial;
@@ -109,7 +142,7 @@ function buildUdtTypes(
       return undefined;
     }
     resolving.add(name);
-    const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolve);
+    const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolve, diagnostics, block.source);
     resolving.delete(name);
     if (decls === undefined) {
       diagnostics.push(
@@ -145,7 +178,7 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
   for (const block of blocks) {
     if (block.kind === 'PlcStruct') {
       if (!udtTypes.has(block.name)) continue; // Đã báo U010 trong buildUdtTypes.
-      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt);
+      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt, diagnostics, block.source);
       if (decls === undefined) continue; // Đã báo U010.
       const { fields, size } = layoutIrFields(decls);
       udts.push({ id: block.name, name: block.name, fields, size });
@@ -158,7 +191,7 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
         );
         continue;
       }
-      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt);
+      const decls = membersToIrDecls(block.sections.flatMap((s) => s.members), resolveUdt, diagnostics, block.source);
       if (decls === undefined) {
         diagnostics.push(
           smlDiag('SML-U010', `DB '${block.name}' có member kiểu chưa hỗ trợ hoặc tham chiếu UDT thiếu — bỏ DB này`, block.source),
@@ -206,7 +239,7 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
       for (const section of fb.sections) {
         const idx = names.indexOf(section.name);
         if (idx < 0) continue;
-        const decls = membersToIrDecls(section.members, resolveUdt);
+        const decls = membersToIrDecls(section.members, resolveUdt, diagnostics, block.source);
         if (decls === undefined) {
           ok = false;
           break;

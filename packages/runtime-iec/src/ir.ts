@@ -45,9 +45,9 @@ export interface IrField {
   /** Field nội bộ của system block (M1 §9, P1.5 — OQ-163): có trong layout
    * (chiếm byte) nhưng không truy cập được từ SCL (`"T1"._start` → SCL-T005). */
   hidden?: boolean;
-  /** Retentive (OQ-463): giữ giá trị qua warm restart STOP→RUN; field
-   * không retain về start value. Khai báo từ nguồn SCL/SimaticML là
-   * phase sau (chưa có bằng chứng format) — lõi IR/runtime trước. */
+  /** Retentive (OQ-463/OQ-467): giữ giá trị qua warm restart STOP→RUN;
+   * field không retain về start value. Khai báo: SCL `VAR RETAIN`,
+   * SimaticML `Remanence="Retain"` (đo rig V21 2026-12-15). */
   retain?: boolean;
 }
 
@@ -55,6 +55,8 @@ export interface IrVar {
   name: string;
   type: IrType;
   init?: number | boolean;
+  /** Retentive (OQ-467): chỉ có nghĩa ở static của FB → instance DB field. */
+  retain?: boolean;
 }
 
 export interface IrInterface {

@@ -779,10 +779,15 @@ ET=T#1S; kỳ vọng cũ ET vượt PT đổi chủ đích, golden
 lên dù block không được gọi; handler lưu IN/PT + marker loại vào
 `_reserved0`, đọc ET/Q tính lại theo `nowMs` scan hiện tại — TP/TOF/
 TONR áp cùng nguyên tắc là SUY ĐOÁN từ TON đã đo). **Warm restart**
-(OQ-463): STOP→RUN đưa DB non-retentive về start value (gồm `_m` cạnh),
-field `retain` giữ; khai báo Retain từ nguồn SCL/SimaticML chưa có bằng
-chứng format — phase sau (docs/open-questions.md/OQ-467); M area giữ
-nguyên. **Array OOB** (OQ-466, đo TIA): programming error dừng scan —
+(OQ-463/OQ-467, đo rig V21 2026-12-15): STOP→RUN đưa DB non-retentive
+về start value (gồm `_m` cạnh), field `retain` giữ. Khai báo: SCL
+`VAR RETAIN` (FB static/DB; DB generate-source có `NON_RETAIN` cấp
+block + attrs/VERSION), SimaticML `Remanence="Retain"` trên Member.
+Vùng M: giữ `[0, simulation.retentiveMBytes)` byte từ MB0, xóa phần
+còn lại — mặc định 0 byte đúng TIA (đo: đặt 128 thì MW100=12345 giữ,
+MW200=2222 về 0). `RETAIN` cấp block, `Remanence` giá trị lạ, Retain
+trong struct/UDT lồng, SIMATIC timer/counter retentive: chưa đo →
+diagnostic rõ, không đoán (docs/open-questions.md/OQ-469). **Array OOB** (OQ-466, đo TIA): programming error dừng scan —
 có OB121 thì chạy OB121 rồi RUN tiếp, không có thì STOP.
 
 **VERIFIED (counter, bảng L–N, docs/open-questions.md/OQ-168/177).** Chỉ biến thể **Int**
