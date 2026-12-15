@@ -5,6 +5,7 @@
 // Dùng: bridge-agent [--config <path>] [--listen <host:port>] [--backend fake]
 // Token HMAC lấy từ biến môi trường chỉ bởi tokenEnv (mặc định VCS_BRIDGE_TOKEN).
 using System.Net.Sockets;
+using System.Text;
 using VCS.Bridge.Core;
 using VCS.Bridge.Fake;
 
@@ -14,6 +15,18 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        // Console Windows mặc định không phải UTF-8 → log tiếng Việt hiện
+        // "l?ng nghe" (rig 2026-12-15). Đặt UTF-8; redirect pipe/file có
+        // thể ném IOException → bỏ qua, không crash agent.
+        try
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+        }
+        catch (IOException)
+        {
+            // Giữ encoding mặc định.
+        }
+
         string? configPath = null;
         string? listenOverride = null;
         string? backendOverride = null;
