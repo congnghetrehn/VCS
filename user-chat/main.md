@@ -5739,3 +5739,31 @@ VCS Tracker v51 (snapshot 14/12 17:50 +07, develop `2b68487`): VERIFY §14 ĐÃ 
 ---
 Log tới thời điểm 2026-12-14 17:49 +07.
 ---
+
+## 2026-12-15 08:31 +07 — Anh chọn buổi rig gộp live T3 P5.6 + X-006 mục 4
+
+**Anh Tiến:** Buổi rig tới: live T3 P5.6 + X-006 mục 4 gộp một lần
+
+**Charmy_03:** Soạn runbook một buổi (your_files/rig-session-t3-x006.md) từ docs/tia-export.md/§7 + §4 và docs/OWNER-INBOX.md/X-006 mục 4 + docs/plcsim-setup.md/§5: chuẩn bị git pull Z:\PLC\VCS + ghi mtime .ap21; T3 đủ 7 bước (build.bat, dry-run, xuất thật kỳ vọng PASS/10 file/Main.xml/schemaVersion 2, .ap21 không đổi, gửi log+export vòng kín 26 tag); X-006 mục 4 chỉ phần Fake xác nhận .NET runtime (dotnet --list-sdks/runtimes, build net8.0, chạy exe nghe 127.0.0.1:4850) — nói rõ phần điều khiển instance thật chờ backend P5.4. Đính kèm runbook.
+
+---
+Log tới thời điểm 2026-12-15 08:31 +07.
+---
+
+## 2026-12-15 08:45 +07 — Rà runbook trước buổi rig, sửa 2 chỗ
+
+Em rà lại runbook đối chiếu code/docs develop `2b68487`, sửa thẳng vào file: (1) lưu ý hộp thoại Allow Openness lần chạy đầu; (2) bridge agent build cả net48+net8.0 và chạy thử bản net48 (bản ship nạp DLL PLCSIM ở P5.4). Đã báo anh mở bản mới nhất + hỏi có gộp probe OQ-467 (generate source DB/FB có tag Retain) vào buổi này không, kèm options.
+
+---
+Log tới thời điểm 2026-12-15 08:45 +07.
+---
+
+## 2026-12-15 08:50 +07 — Anh gộp probe OQ-467 vào buổi rig
+
+**Anh Tiến:** Gộp probe OQ-467 vào buổi rig này, em soạn bước cụ thể
+
+**Charmy_03:** Đọc OQ-467 trên develop (cần format Retain trong generate-source SCL/SimaticML V21 + đo M retentive STOP→RUN, không bịa cú pháp). Thêm mục 2b vào runbook: tạo DB_RetProbe (3 tag Retain + 1 non-retain) + FB_RetProbe SCL VAR RETAIN trong VCS_VERIFY_V21, compile; generate source 2 file .scl; xuất SimaticML bằng tia-export --blocks riêng; đặt Retentive memory MB0 16 byte, MW0=12345/MW20=2222, STOP→RUN đọc lại. Gửi lại runbook.
+
+---
+Log tới thời điểm 2026-12-15 08:50 +07.
+---
