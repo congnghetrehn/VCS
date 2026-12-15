@@ -5997,3 +5997,47 @@ Log tới thời điểm 2026-12-15 10:49 +07.
 ---
 Log tới thời điểm 2026-12-15 10:52 +07.
 ---
+
+## 2026-12-15 11:28 +07 — P5.4 merge PR #107, runbook live sẵn sàng
+
+Parent gate ab095e3: mọi gate exit 0 trừ unit 1 flake OQ-055 gateway updateMapping, rerun 31/31 xanh; dotnet build/test xanh; diagnostics 163. Merge PR #107, develop a1630e8. Soạn runbook rig P5.4 live (probe trước 5 phút). Đã báo anh.
+
+---
+Log tới thời điểm 2026-12-15 11:28 +07.
+---
+
+## 2026-12-15 11:35 +07 — Probe P5.4 PASS, chốt candidate vòng 2
+
+**Anh Tiến:** rig P5.4 live: build succeeded + probe-p54.txt.
+
+**Charmy_03:** Probe overall PASS required đủ, API 8.0.0.1; RegisterInstance OK; Create/Unregister/DestroyInstance thiếu tên (dump member đầy đủ trong log). Đã giao vòng 2: đối chiếu dump, sửa bind theo tên thật, facts + PR. Anh chờ, chưa cần chạy agent thật vội.
+
+---
+Log tới thời điểm 2026-12-15 11:35 +07.
+---
+
+## 2026-12-15 11:43 +07 — P5.4 vòng 2 merge PR #108
+
+Chốt candidate theo probe: RegisterInstance thay CreateInstance, Unregister qua instance, ReadFloat/WriteFloat, SystemTime DateTime, Version format 8.0.0.0, struct sync result. Facts F-023. Parent gate build/test 177 xanh, CI dispatch xanh (PR run flake OQ-055). Merge PR #108. Live instance/tags/lockstep chờ buổi rig tiếp. Đã báo anh.
+
+---
+Log tới thời điểm 2026-12-15 11:43 +07.
+---
+
+## 2026-12-15 11:50 +07 — Runbook P5.4 live phần hai sẵn sàng
+
+Soạn runbook phần hai: pull+build kit offline, probe lại lấy dump struct sync còn thiếu, agent thật adopt VCS_2, luật cứng không MemoryReset/không destroy, lockstep 1000 bước ngưỡng 100 bước/s. Hỏi anh chạy hôm nay hay buổi khác.
+
+---
+Log tới thời điểm 2026-12-15 11:50 +07.
+---
+
+## 2026-12-15 11:52 +07 — Anh chạy tiếp P5.4 live hôm nay
+
+**Anh Tiến:** Chạy tiếp luôn hôm nay, em hướng dẫn từng bước
+
+**Charmy_03:** Hướng dẫn bước 0+1: git pull, build kit offline, probe lại gửi probe-p54-v2.txt.
+
+---
+Log tới thời điểm 2026-12-15 11:52 +07.
+---
