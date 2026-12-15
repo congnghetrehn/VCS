@@ -40,6 +40,8 @@ public interface IPlcSimInstance : IDisposable
 
     void UpdateTagList();
     IReadOnlyList<string> TagNames { get; }
+    /// <summary>Tag kèm tên kiểu nguyên thủy từ STagInfo (PrimitiveDataType/DataType dạng chuỗi).</summary>
+    IReadOnlyList<PlcSimTagInfo> TagInfos { get; }
     short ReadInt16(string name);
     // Candidate typed tag R/W — chỉ ReadInt16 đã chứng minh (F-006).
     bool ReadBool(string name);
@@ -82,4 +84,12 @@ public interface IPlcSimApi
     IReadOnlyList<string> ProbeReport();
     /// <summary>true nếu mọi member required bind được.</summary>
     bool RequiredMembersOk { get; }
+}
+
+/// <summary>Một tag từ STagInfo: tên + tên enum kiểu (chưa map số, chỉ chuỗi).</summary>
+public class PlcSimTagInfo
+{
+    public string Name { get; set; } = "";
+    public string PrimitiveType { get; set; } = "";
+    public string DataType { get; set; } = "";
 }

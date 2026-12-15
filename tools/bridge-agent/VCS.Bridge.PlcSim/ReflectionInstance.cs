@@ -2,6 +2,7 @@
 // F-006/F-010/F-011; candidate typed R/W + Stop/PowerOff/ScaleFactor/
 // min-cycle/SystemTime bind thử theo tên pattern của manual V6.0
 // (docs/test/T-002/v5/README.md) — thiếu → BRG-E020, không đoán thêm.
+using System.Linq;
 using System.Reflection;
 using VCS.Bridge.Core;
 
@@ -187,27 +188,37 @@ internal class ReflectionInstance : IPlcSimInstance
 
     public void UpdateTagList() => Call("UpdateTagList");
 
-    public IReadOnlyList<string> TagNames
+    public IReadOnlyList<PlcSimTagInfo> TagInfos
     {
         get
         {
             object? raw = GetProp("TagInfos");
-            List<string> names = new List<string>();
+            List<PlcSimTagInfo> infos = new List<PlcSimTagInfo>();
             if (raw is System.Collections.IEnumerable items)
             {
                 foreach (object item in items)
                 {
                     Type t = item.GetType();
-                    object? n = t.GetProperty("Name")?.GetValue(item) ?? t.GetField("Name")?.GetValue(item);
+                    object? Field(string n) =>
+                        t.GetProperty(n)?.GetValue(item) ?? t.GetField(n)?.GetValue(item);
+                    object? n = Field("Name");
                     if (n != null)
                     {
-                        names.Add(Convert.ToString(n) ?? "");
+                        infos.Add(new PlcSimTagInfo
+                        {
+                            Name = Convert.ToString(n) ?? "",
+                            PrimitiveType = Convert.ToString(Field("PrimitiveDataType")) ?? "",
+                            DataType = Convert.ToString(Field("DataType")) ?? "",
+                        });
                     }
                 }
             }
-            return names;
+            return infos;
         }
     }
+
+    public IReadOnlyList<string> TagNames =>
+        TagInfos.Select(t => t.Name).ToList();
 
     public short ReadInt16(string name) => Convert.ToInt16(Call("ReadInt16", name));
     // F-023: typed R/W có thật; Real là ReadFloat/WriteFloat.

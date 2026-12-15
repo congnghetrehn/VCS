@@ -46,6 +46,15 @@ public class PlcSimBackendTests
         // Live 2026-12-15: TagInfos rỗng ngay sau UpdateTagList, đầy dần.
         public IReadOnlyList<string> TagNames =>
             TagListDelayPolls-- > 0 ? new List<string>() : Tags.Keys.ToList();
+        public IReadOnlyList<PlcSimTagInfo> TagInfos =>
+            TagListDelayPolls-- > 0
+                ? new List<PlcSimTagInfo>()
+                : Tags.Select(kv => new PlcSimTagInfo
+                {
+                    Name = kv.Key,
+                    PrimitiveType = kv.Value is bool ? "Bool" : "Int16",
+                    DataType = kv.Value is bool ? "Bool" : "Int",
+                }).ToList();
         public short ReadInt16(string name) => Convert.ToInt16(Tags[name]);
         public bool ReadBool(string name) => Convert.ToBoolean(Tags[name]);
         public int ReadInt32(string name) => Convert.ToInt32(Tags[name]);
