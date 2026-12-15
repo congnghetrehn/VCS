@@ -87,10 +87,31 @@ internal class ReflectionInstance : IPlcSimInstance
             throw PlcSimErrors.MissingMember("IInstance." + name,
                 "Chưa chứng minh trên rig; gửi log --probe để chốt tên member thật.");
         }
-        // Cắt args theo số tham số overload đã bind (vd Stop() vs Stop(UInt32)).
-        int n = m.GetParameters().Length;
-        object[] callArgs = new object[n];
-        Array.Copy(args, callArgs, Math.Min(n, args.Length));
+        // Live 2026-12-15: UpdateTagList có 4 overload; bind overload
+        // nhiều tham số nhất rồi truyền null khiến lệnh không làm gì,
+        // tag list rỗng mãi. Ưu tiên overload khớp đúng số args; thiếu
+        // args thì điền giá trị mặc định theo kiểu, không truyền null
+        // cho value type/enum.
+        MethodInfo chosen = m;
+        foreach (MethodInfo cand in _type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (cand.Name == name && cand.GetParameters().Length == args.Length)
+            {
+                chosen = cand;
+                break;
+            }
+        }
+        ParameterInfo[] pars = chosen.GetParameters();
+        object[] callArgs = new object[pars.Length];
+        for (int i = 0; i < pars.Length; i++)
+        {
+            callArgs[i] = i < args.Length
+                ? args[i]
+                : (pars[i].ParameterType.IsValueType
+                    ? Activator.CreateInstance(pars[i].ParameterType)!
+                    : null!);
+        }
+        m = chosen;
         try
         {
             return m.Invoke(_inst, callArgs);
