@@ -1,0 +1,12 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+ORGANIZATION_BLOCK "Cyclic35"
+BEGIN
+  IF "Exp_IO".sel = 14 THEN
+"Exp_IO".e14_cyclic := "Exp_IO".e14_cyclic + 1;
+  END_IF;
+END_ORGANIZATION_BLOCK
+
+FUNCTION "FC_E14"
+BEGIN
+"Exp_IO".e14_scans := "Exp_IO".e14_scans + 1;
+END_FUNCTION

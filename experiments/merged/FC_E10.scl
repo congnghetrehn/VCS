@@ -1,0 +1,7 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E10"
+BEGIN
+%Q0.0 := "Exp_IO".e10_i;
+  "Exp_IO".e10_echo := %Q0.0;
+  "Exp_IO".e10_q := %Q0.0;
+END_FUNCTION

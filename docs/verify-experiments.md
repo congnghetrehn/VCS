@@ -107,21 +107,16 @@ Rig và pin version: docs/plcsim-setup.md (TIA Portal V21.0 bản gốc
 `Z:\PLC\VCS`, project `Z:\PLC\VCS-projects`, test/kết quả
 `Z:\PLC\VCS-tests`.
 
-1. **Dùng lại project kit `VCS_VERIFY_V21`** ở `Z:\PLC\VCS-projects\`
-   (CPU S7-1511-1 PN, FW V4.1). Nếu chưa có, tạo theo
-   docs/test/verify-14/v1/README.md/§1–§2: import 10 file `.scl` của
-   kit qua *External source files → Add new external file*, generate
-   theo thứ tự `VRF_DB.scl` trước, rồi `DB_VRF_Layout.scl`, sau đó 8
-   file còn lại; tạo 4 instance DB (`DB_VRF_Arith`, `DB_VRF_Timers`,
-   `DB_VRF_Counters`, `DB_VRF_EdgeMem`); chèn network SCL gọi FB vào
-   `Main [OB1]` đúng như README kit. Không chạm project `VCS_S2_Hello`.
-2. **Thêm giao diện harness `Exp_IO` + block của thí nghiệm:** import
-   các file `.scl` trong `experiments/E01…E14/` bằng cùng đường
-   *External source files → Generate blocks from source*. DB giao diện
-   `Exp_IO` (hoặc tag I/Q nếu thí nghiệm khai vậy) và danh sách tag
-   đặt/đọc lấy **đúng từ manifest trong `experiment.yaml`** của từng
-   thí nghiệm — không tự đổi tên/kiểu tag. Lệch tên/kiểu so với manifest
-   thì harness phải báo lỗi rõ (mục 6), không chạy nửa vời.
+1. **Project `VCS_Conformance`** (CPU S7-1511-1 PN, FW V4.1) — một
+   chương trình gộp duy nhất cho cả 14 thí nghiệm (plan duyệt A/A/A
+   2026-12-15): nguồn sinh sẵn ở `experiments/merged/` bởi
+   `scripts/gen-conformance-merged.ts`, hướng dẫn import trong
+   `experiments/merged/README.md`. Không chạm project `VCS_S2_Hello`.
+2. **Import nguồn gộp:** *External source files → Add new external
+   file* theo thứ tự `Exp_IO.scl`, `FC_E01.scl`…`FC_E14.scl`,
+   `Main.scl`, rồi *Generate blocks from source*. `Exp_IO` chung mang
+   tag tiền tố phẳng `e01_a`… và field `sel` chọn thí nghiệm;
+   harness tự ghi sel sau reset. Không sửa tay nguồn sinh.
 3. **OB35 cho E14:** thêm OB *Cyclic interrupt* OB35 theo khai báo
    `requires` của E14 (kit #14 dùng cycle 100 ms,
    docs/test/verify-14/v1/README.md/§4). Thiếu OB35 → E14 `NOT_RUN`,
@@ -137,10 +132,8 @@ Rig và pin version: docs/plcsim-setup.md (TIA Portal V21.0 bản gốc
    `in_zeroI`/`in_zeroD`/`in_idxHi`/`in_idxLo` trong watch table
    `W_VRF` (giá trị khởi tạo 0/0/5/−1) như
    docs/test/verify-14/v1/README.md/§2.
-6. **Bridge Agent** phải đang chạy và nối được instance trước khi chạy
-   `--target plcsim` (docs/OWNER-INBOX.md/X-006 mục 4 — còn chờ, thuộc
-   docs/STATE.md/P5.4; checklist ở docs/plcsim-setup.md). Chưa có
-   backend PlcSim thật thì chỉ chạy được `--target fake`.
+6. **Bridge Agent** phải đang chạy `--backend plcsim` trước khi chạy
+   `--target plcsim` (P5.4 live PASS 2026-12-15, docs/plcsim-setup.md/§6).
 
 ## 4. Chạy harness
 

@@ -1,0 +1,27 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION_BLOCK "FB_ExpTp"
+VAR_INPUT
+  i : Bool;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+  et : Time;
+END_VAR
+VAR
+  t : TP;
+END_VAR
+BEGIN
+  #t(IN := #i, PT := T#30ms);
+  #q := #t.Q;
+  #et := #t.ET;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpTp_DB" "FB_ExpTp"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_E06"
+BEGIN
+"FB_ExpTp_DB"(i := "Exp_IO".e06_i);
+  "Exp_IO".e06_q := "FB_ExpTp_DB".q;
+  "Exp_IO".e06_et := "FB_ExpTp_DB".et;
+END_FUNCTION

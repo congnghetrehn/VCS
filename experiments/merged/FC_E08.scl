@@ -1,0 +1,33 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION_BLOCK "FB_ExpCtud"
+VAR_INPUT
+  cu : Bool;
+  cd : Bool;
+  r : Bool;
+  ld : Bool;
+END_VAR
+VAR_OUTPUT
+  qu : Bool;
+  qd : Bool;
+  cv : Int;
+END_VAR
+VAR
+  c : CTUD;
+END_VAR
+BEGIN
+  #c(CU := #cu, CD := #cd, R := #r, LD := #ld, PV := 3);
+  #qu := #c.QU;
+  #qd := #c.QD;
+  #cv := #c.CV;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpCtud_DB" "FB_ExpCtud"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_E08"
+BEGIN
+"FB_ExpCtud_DB"(cu := "Exp_IO".e08_cu, cd := "Exp_IO".e08_cd, r := "Exp_IO".e08_r, ld := "Exp_IO".e08_ld);
+  "Exp_IO".e08_qu := "FB_ExpCtud_DB".qu;
+  "Exp_IO".e08_qd := "FB_ExpCtud_DB".qd;
+  "Exp_IO".e08_cv := "FB_ExpCtud_DB".cv;
+END_FUNCTION
