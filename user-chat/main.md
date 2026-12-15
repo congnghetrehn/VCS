@@ -6093,3 +6093,47 @@ Log tới thời điểm 2026-12-15 13:52 +07.
 ---
 Log tới thời điểm 2026-12-15 13:53 +07.
 ---
+
+## 2026-12-15 13:57 +07 — E01 qua reset, lỗi tag Exp_IO (đúng kỳ vọng, chờ X-008)
+
+Anh chạy lại: reset qua, ERROR BRG-E013 tag Exp_IO.a không tồn tại vì VCS_2 đang nạp project VERIFY, chưa có project conformance X-008. Đóng qualify.cjs (instances/adopt/tags/read-write DB_RetProbe/ioLayout/lockstep 1000/timeScale) gửi anh chạy qualify P5.4 live.
+
+---
+Log tới thời điểm 2026-12-15 13:57 +07.
+---
+
+## 2026-12-15 14:09 +07 — Anh hỏi nguồn 2 file kit; qualify chạy 10 phút chưa xong
+
+**Anh Tiến:** 2 file conformance.cjs và qualify.cjs này em viết hay lấy ở đâu? A thấy chạy qualify 10p rồi chưa xong
+
+**Charmy_03:** Nói rõ: conformance.cjs = harness sẵn trong repo đóng gói + entry mỏng em viết; qualify.cjs = em vừa viết trưa nay dùng BridgeClient của repo, chỉ là script đo, chưa qua gate/PR. Qualify treo 10 phút: Ctrl+C, gửi qualify-out.txt dở + ảnh log agent để xem dừng ở bước nào.
+
+---
+Log tới thời điểm 2026-12-15 14:09 +07.
+---
+
+## 2026-12-15 14:11 +07 — Qualify lỗi tags rỗng; sửa vòng 3
+
+**Anh Tiến:** File conformance là harness có sẵn trong repo vcs hay ở đâu? Nếu là repo vcs thì cũng là em viết lúc trước (kèm qualify-out.txt + ảnh agent).
+
+**Charmy_03:** Đúng, conformance trong repo VCS do em viết ở P5.9a, qualify viết trưa nay. Qualify không treo: manager/instances/state OK, tags total 0 sau tags.update nên đọc tag lỗi BRG-E013. UpdateTagList nhiều khả năng bất đồng bộ, code đọc TagInfos ngay nên rỗng. Đang sửa vòng 3: chờ tag list đầy có timeout, gate, PR, merge; xong anh pull + build lại + chạy qualify tiếp.
+
+---
+Log tới thời điểm 2026-12-15 14:11 +07.
+---
+
+## 2026-12-15 14:19 +07 — PR #109 merge, develop 1e7f850
+
+CI dispatch xanh, merge PR #109 (chờ tag list, BRG-E023, diagnostics 164, dotnet 179). Hướng dẫn anh: Ctrl+C agent, git pull, build kit offline, chạy lại agent + qualify.
+
+---
+Log tới thời điểm 2026-12-15 14:19 +07.
+---
+
+## 2026-12-15 14:25 +07 — Tag list vẫn rỗng; nguyên nhân overload null
+
+Anh chạy lại qualify: BRG-E023 sau 15s. Nguyên nhân thật: Call bind overload UpdateTagList 3 tham số rồi truyền null,null,null. Sửa vòng 4 PR #110: chọn overload khớp số args. Đang chờ CI.
+
+---
+Log tới thời điểm 2026-12-15 14:25 +07.
+---
