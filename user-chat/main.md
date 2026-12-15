@@ -6223,3 +6223,11 @@ Rà lại kit 15:31: README cũ thiếu --endpoint, sai đường dẫn, thiếu
 ---
 Log tới thời điểm 2026-12-15 15:39 +07.
 ---
+
+## 2026-12-15 19:47 +07 — Runbook conformance v2 sửa bước OB35
+
+Rà runbook: Cyclic35 đã là OB, không tạo OB35 thứ hai gọi như FC. Bản v2: Properties Cyclic35 Number=35, chu kỳ 100ms, chụp trước compile; bổ sung đưa CPU về RUN sau nhóm STOP + cd trước agent.
+
+---
+Log tới thời điểm 2026-12-15 19:47 +07.
+---
