@@ -6181,3 +6181,29 @@ Kết quả: 194 tags, đọc/ghi DB_RetProbe đúng 4242/true/3.25/-7, ioLayout
 ---
 Log tới thời điểm 2026-12-15 14:52 +07.
 ---
+
+## 2026-12-15 15:02 +07 — Anh hỏi chạy tiếp conformance
+
+**Anh Tiến:** thế ko chạy tiếp conformance ah em?
+
+**Charmy_03:** Conformance cần chương trình Exp_IO nạp vào VCS_2 (X-008); mỗi thí nghiệm E01-E14 tự định nghĩa Exp_IO+Main nên không import chung một project được. Hai đường: chạy E01 trước ngay (import 1 file, compile, download, harness) hoặc em soạn plan gộp 14 thí nghiệm một chương trình selector. Gửi options.
+
+---
+Log tới thời điểm 2026-12-15 15:02 +07.
+---
+
+## 2026-12-15 15:03 +07 — Plan gộp conformance
+
+Anh chọn soạn plan gộp. Plan ~/workspace/proactivity/conformance-merged-plan.md: Exp_IO chung namespace tiền tố, field sel + CASE Main, script sinh nguồn, harness mapping, test VM trước rig. Ba câu tier C A/A/A gửi anh chốt.
+
+---
+Log tới thời điểm 2026-12-15 15:03 +07.
+---
+
+## 2026-12-15 15:04 +07 — Anh chốt A/A/A plan gộp conformance
+
+Triển khai ngay: script sinh nguồn gộp + harness mapping sel + test VM + gate/PR/merge.
+
+---
+Log tới thời điểm 2026-12-15 15:04 +07.
+---
