@@ -4,6 +4,7 @@
 // Lockstep: Step chạy đúng `cycles` sync point ở SingleStep_C; lag
 // 1 cycle của PLC thật (F-014) lộ rõ, không bù lặng (tier C câu 3 = A).
 using System.Collections.Concurrent;
+using System.Linq;
 using VCS.Bridge.Core;
 
 namespace VCS.Bridge.PlcSim;
@@ -25,6 +26,7 @@ public class PlcSimBackend : IBackend, IDisposable
         public long ScanCount;
         public long VirtualTimeNs;
         public HashSet<string> TagNames = new HashSet<string>();
+        public Dictionary<string, PlcSimTagInfo> TagTypes = new Dictionary<string, PlcSimTagInfo>();
         public bool TagListLoaded;
     }
 
@@ -255,9 +257,9 @@ public class PlcSimBackend : IBackend, IDisposable
         List<TagInfo> result = new List<TagInfo>();
         foreach (string name in e.TagNames)
         {
-            // Kiểu/địa chỉ của STagInfo chưa chứng minh (chỉ Name, F-012)
-            // → Type để trống thay vì đoán; adapter dùng kiểu từ sym khi ghi.
-            result.Add(new TagInfo { Name = name, Type = "", Address = "" });
+            // Type = tên PrimitiveDataType thật từ STagInfo (live 2026-12-15).
+            string type = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
+            result.Add(new TagInfo { Name = name, Type = type, Address = "" });
         }
         result.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
         return (IReadOnlyList<TagInfo>)result;
@@ -408,7 +410,8 @@ public class PlcSimBackend : IBackend, IDisposable
         int waited = 0;
         while (true)
         {
-            e.TagNames = new HashSet<string>(e.Instance.TagNames);
+            e.TagTypes = e.Instance.TagInfos.ToDictionary(t => t.Name, t => t);
+            e.TagNames = new HashSet<string>(e.TagTypes.Keys);
             if (e.TagNames.Count > 0)
             {
                 e.TagListLoaded = true;
@@ -451,13 +454,31 @@ public class PlcSimBackend : IBackend, IDisposable
             case "Real": return (double)e.Instance.ReadReal(name);
             case "String": return e.Instance.ReadString(name);
             case "Int":
+                return (long)e.Instance.ReadInt16(name);
             case null:
             case "":
-                // Chỉ ReadInt16 đã chứng minh (F-006); Int VBP/1 đọc qua Int16.
-                return (long)e.Instance.ReadInt16(name);
+                // Không hint: theo PrimitiveDataType thật của tag.
+                // Live 2026-12-15: đoán Int16 cho mọi tag → TypeMismatch (-29).
+                return ReadByTagType(e, name, requested);
             default:
                 throw new BridgeError("BRG-E014", "kiểu tag không hỗ trợ đọc: " + typeHint + " (" + requested + ")");
         }
+    }
+
+
+    private object? ReadByTagType(Entry e, string name, string requested)
+    {
+        string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
+        string data = ti?.DataType ?? "";
+        string t = prim + "/" + data;
+        if (t.Contains("Bool")) return e.Instance.ReadBool(name);
+        if (t.Contains("Float") || t.Contains("Real")) return (double)e.Instance.ReadReal(name);
+        if (t.Contains("String")) return e.Instance.ReadString(name);
+        if (t.Contains("Int32") || t.Contains("DInt") || t.Contains("UInt32")) return (long)e.Instance.ReadInt32(name);
+        if (t.Contains("Int16") || t.Contains("Int") || t.Contains("Word")) return (long)e.Instance.ReadInt16(name);
+        throw new BridgeError("BRG-E014",
+            "kiểu tag chưa hỗ trợ đọc: PrimitiveDataType=" + prim + " DataType=" + data
+            + " (" + requested + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
     }
 
     private void WriteTag(Entry e, SymValue w)
@@ -476,7 +497,8 @@ public class PlcSimBackend : IBackend, IDisposable
                 break;
             case "Int":
                 long v = Convert.ToInt64(w.Value);
-                if (v < short.MinValue || v > short.MaxValue)
+                string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti2) ? ti2.PrimitiveType : "";
+                if (prim.Contains("32") || v < short.MinValue || v > short.MaxValue)
                 {
                     e.Instance.WriteInt32(name, (int)v);
                 }
