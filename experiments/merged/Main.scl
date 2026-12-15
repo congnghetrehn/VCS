@@ -1,0 +1,20 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  CASE "Exp_IO".sel OF
+    1: "FC_E01"();
+    2: "FC_E02"();
+    3: "FC_E03"();
+    4: "FC_E04"();
+    5: "FC_E05"();
+    6: "FC_E06"();
+    7: "FC_E07"();
+    8: "FC_E08"();
+    9: "FC_E09"();
+    10: "FC_E10"();
+    11: "FC_E11"();
+    12: "FC_E12"();
+    13: "FC_E13"();
+    14: "FC_E14"();
+  END_CASE;
+END_ORGANIZATION_BLOCK

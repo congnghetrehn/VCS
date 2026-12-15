@@ -65,7 +65,8 @@
     "vcs": "tsx apps/cli/src/index.ts",
     "test:e2e": "node scripts/ensure-web-dist.mjs && playwright test",
     "gen:ce-fixture": "tsx scripts/gen-ce-fixture.ts",
-    "mutate-scl": "tsx scripts/mutate-scl.ts"
+    "mutate-scl": "tsx scripts/mutate-scl.ts",
+    "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts"
   },
   "type": "module",
   "version": "0.1.0"

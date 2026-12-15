@@ -6,7 +6,25 @@
 
 import { BridgeClient } from '@vcs/comms';
 import type { ConformanceTarget } from './runner.js';
-import { ConformanceError, type ConformanceValue } from './schema.js';
+import {
+  ConformanceError,
+  type ConformanceValue,
+  type LoadedExperiment,
+} from './schema.js';
+
+/** Tag chương trình gộp: Exp_IO.eXX_<tag> (X-008, plan A/A/A 2026-12-15). */
+export function mergedTag(expId: string, name: string): string {
+  return `Exp_IO.${expId.toLowerCase()}_${name}`;
+}
+
+/** Số sel của thí nghiệm E01..E14 -> 1..14. */
+export function experimentSel(expId: string): number {
+  const n = Number(expId.slice(1));
+  if (!Number.isInteger(n) || n < 1 || n > 14) {
+    throw new ConformanceError('CONF-001', `id thí nghiệm không hợp lệ: ${expId}`);
+  }
+  return n;
+}
 
 export interface PlcsimTargetOptions {
   /** Endpoint Bridge Agent, vd tcp://127.0.0.1:4850. */
@@ -48,6 +66,7 @@ export class PlcsimTarget implements ConformanceTarget {
   readonly #connectTimeoutMs: number;
   readonly #commandTimeoutMs: number;
   #client: BridgeClient | undefined;
+  #expId = '';
 
   constructor(opts: PlcsimTargetOptions) {
     if (opts.endpoint === undefined || opts.endpoint === '') {
@@ -73,21 +92,27 @@ export class PlcsimTarget implements ConformanceTarget {
     this.#commandTimeoutMs = opts.commandTimeoutMs ?? 10000;
   }
 
-  async prepare(): Promise<void> {
-    // Chương trình nạp từ TIA — harness không compile tại đây.
+  async prepare(exp: LoadedExperiment): Promise<void> {
+    // Chương trình gộp nạp từ TIA (experiments/merged) — harness
+    // không compile tại đây.
+    this.#expId = exp.def.id;
     const client = await this.#ensureClient();
-    // Adopt instance có sẵn (chương trình nạp từ TIA), reset về đầu:
+    // Adopt instance có sẵn, reset về đầu:
     // stop → powerOff → cold reset → powerOn → run (instance.reset).
     await client.instanceAdopt(this.instance);
     await client.instanceReset(this.instance);
     await client.tagsUpdate(this.instance);
+    // Chọn thí nghiệm trong chương trình gộp trước scan đầu.
+    await client.tagsWrite(this.instance, {
+      'Exp_IO.sel': experimentSel(exp.def.id),
+    });
   }
 
   async setTags(values: Readonly<Record<string, ConformanceValue>>): Promise<void> {
     const client = await this.#ensureClient();
     const writes: Record<string, ConformanceValue> = {};
     for (const [name, value] of Object.entries(values)) {
-      writes[`Exp_IO.${name}`] = value;
+      writes[mergedTag(this.#expId, name)] = value;
     }
     await client.tagsWrite(this.instance, writes);
   }
@@ -98,13 +123,13 @@ export class PlcsimTarget implements ConformanceTarget {
     const client = await this.#ensureClient();
     await client.step(this.instance, 1, []);
     const state = await client.instanceState(this.instance);
-    const read = await client.tagsRead(this.instance, observe.map((n) => `Exp_IO.${n}`));
+    const read = await client.tagsRead(this.instance, observe.map((n) => mergedTag(this.#expId, n)));
     const values: Record<string, ConformanceValue> = {};
     for (const name of observe) {
-      const v = read.get(`Exp_IO.${name}`);
+      const v = read.get(mergedTag(this.#expId, name));
       if (v === undefined) {
         throw new Error(
-          `Bridge Agent không trả tag Exp_IO.${name} — kiểm tra Exp_IO trong project TIA + tags.update (BRG-E013/E015)`,
+          `Bridge Agent không trả tag ${mergedTag(this.#expId, name)} — kiểm tra chương trình gộp experiments/merged đã download + tags.update (BRG-E013/E015)`,
         );
       }
       values[name] = v;

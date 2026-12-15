@@ -1,0 +1,5 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E01"
+BEGIN
+"Exp_IO".e01_q := "Exp_IO".e01_a + 1;
+END_FUNCTION
