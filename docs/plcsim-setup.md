@@ -87,18 +87,18 @@ trạng thái rig hiện tại ghi ở từng mục):
   không loopback (docs/specs/M5-plcsim-s7-simaticml-spec.md/§18).
   Không mở ra mạng ngoài khi chưa có quyết định riêng.
 
-## 5. Bridge Agent (X-006 mục 4 — còn chờ)
+## 5. Bridge Agent (X-006 mục 4 — Fake xong, live PlcSim chờ T3)
 
 - Chạy thử Bridge Agent trên máy mới (docs/OWNER-INBOX.md/X-006 mục 4):
   **phần backend Fake ĐÃ XONG 2026-12-15** — rig cài .NET 8 SDK, build
   cả net48 + net8.0 0 Warning/0 Error, exe net48 `--backend fake` lắng
   nghe `127.0.0.1:4850`. Rig **không có internet**: restore NuGet phải
   dùng kit offline (11 gói .nupkg local, build kèm `--source` thư mục
-  gói) — giữ cách này cho P5.4. Log console tiếng Việt hiện `l?ng nghe`
-  (codepage console, lỗi hiển thị nhỏ, chưa sửa). Phần điều khiển
-  instance thật thử ở T3 sau khi docs/STATE.md/P5.4 (backend PlcSim
-  thật) xong. API bulk-I/O chưa chứng minh thì không bịa
-  (docs/plans/P5.9-plan.md/§3, ngoài phạm vi P5.9).
+  gói) — giữ cách này cho P5.4 (không thêm NuGet mới). Lỗi font log
+  `l?ng nghe` đã sửa ở P5.4 (console UTF-8). Backend PlcSim thật đã
+  code xong (reflection bind, `--backend plcsim`, `--probe` dump
+  member, config `plcsimApiVersion` mặc định "8.0"); điều khiển
+  instance thật qualify ở buổi T3 mục 6.
 - Điều kiện mở P5.9b live: X-006 mục 4 xong + backend P5.4 +
   docs/OWNER-INBOX.md/X-008 (dự án conformance — nay là tái dùng
   `VCS_VERIFY_V21` + `Exp_IO`, docs/verify-experiments.md/§1 C2).
@@ -116,6 +116,23 @@ docs/verify-experiments.md/§5):
   Advanced / firmware CPU vào log buổi chạy (đối chiếu pin mục 1).
 - [ ] Instance `VCS_2` chạy, IP 192.168.0.1, card ảo enable, CPU RUN
   với project đã compile sạch (mục 2).
+- [ ] Probe trước: `VCS.Bridge.Agent.exe --backend plcsim --probe > probe-p54.txt 2>&1`
+  (build bằng kit offline `--source` như 2026-12-15) — kỳ vọng exit 0,
+  `[BIND]` required đủ; gửi `probe-p54.txt` nguyên văn để chốt
+  candidate (create/destroy/Stop/PowerOff/ScaleFactor/min-cycle/
+  SystemTime/typed tag/STagInfo/EOperatingMode).
+- [ ] Agent thật `--backend plcsim` net48: log `lắng nghe
+  127.0.0.1:4850 (backend plcsim)` đúng tiếng Việt; `instances.list`
+  thấy `VCS_2`, adopt; create instance thử `VCS_P54` nếu member có →
+  PowerOn/Stop/Run/PowerOff/destroy; adopt không destroy được;
+  cấm MemoryReset, giữ nguyên chương trình `VCS_2`.
+- [ ] Tags/I-Q: `tags.update`+`tags.list` khớp project; đọc/ghi
+  symbolic Bool/Int/Real/String gồm DB optimized, tên có ngoặc kép
+  khớp qua chuẩn hóa; ghi ảnh input → đọc output đúng tính tay, kiểm
+  lag 1 cycle F-014 qua agent.
+- [ ] Lockstep đo mục 7 (`plcScanMs=10`, ≥1000 bước, ngưỡng ≥100
+  bước/s, mục tiêu ≥300) + `instance.reset` đo thời gian, chương
+  trình còn nguyên; scaled 2×/0,5× nếu ScaleFactor bind được.
 - [ ] Bridge Agent nối được instance (mục 5); thẻ PLCSIM trên UI hiện
   trạng thái agent/instance, version runtime/API, sync mode, drift,
   RTT (docs/specs/M5-plcsim-s7-simaticml-spec.md/§11.2) — trạng thái

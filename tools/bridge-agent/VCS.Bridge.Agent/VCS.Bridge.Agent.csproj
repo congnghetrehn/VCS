@@ -4,12 +4,18 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>VCS.Bridge.Agent</AssemblyName>
     <RootNamespace>VCS.Bridge.Agent</RootNamespace>
-    <Description>Bridge Agent exe: VBP/1 TCP server nối PlcsimAdapter với PLC (M5 §5, P5.3).</Description>
+    <Description>Bridge Agent exe: VBP/1 TCP server nối PlcsimAdapter với PLC (M5 §5, P5.3/P5.4).</Description>
+  </PropertyGroup>
+
+  <!-- Bản net48 là bản ship/rig: DLL API PLCSIM chỉ có x64 (F-001). -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\VCS.Bridge.Core\VCS.Bridge.Core.csproj" />
     <ProjectReference Include="..\VCS.Bridge.Fake\VCS.Bridge.Fake.csproj" />
+    <ProjectReference Include="..\VCS.Bridge.PlcSim\VCS.Bridge.PlcSim.csproj" />
   </ItemGroup>
 
   <ItemGroup>

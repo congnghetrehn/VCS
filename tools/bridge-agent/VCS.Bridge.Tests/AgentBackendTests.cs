@@ -1,6 +1,7 @@
-// Test backend agent chưa có (M5 §5.7, D3 — follow-up parent gate P5.3).
-// Spawn agent thật với --backend plcsim → exit 2 + stderr chứa "chưa có"
-// (không chạy lén bằng fake). Test chạy cả net48 (Windows, exe) lẫn
+// Test backend plcsim khi không nạp được API (P5.4): spawn agent thật
+// --backend plcsim → exit 2 + stderr chứa BRG-E020 (net8.0: cần net48;
+// net48 không có PLCSIM: không tìm thấy DLL). Không chạy lén bằng fake.
+// Test chạy cả net48 (Windows, exe) lẫn
 // net8.0 (dotnet CLI + dll); cả hai đều nằm cạnh test assembly vì Tests
 // đã ProjectReference Agent.
 using System.Diagnostics;
@@ -11,7 +12,7 @@ namespace VCS.Bridge.Tests;
 public class AgentBackendTests
 {
     [Fact]
-    public void BackendPlcsim_Exits2_WithNotYetMessage()
+    public void BackendPlcsim_Exits2_WithBrgE020()
     {
         string dir = AppContext.BaseDirectory;
         string dll = Path.Combine(dir, "VCS.Bridge.Agent.dll");
@@ -50,6 +51,6 @@ public class AgentBackendTests
         string stdout = process.StandardOutput.ReadToEnd();
         Assert.True(exited, "Agent --backend plcsim không thoát trong 15 s (stdout: " + stdout + ")");
         Assert.Equal(2, process.ExitCode);
-        Assert.Contains("plcsim", stderr);
+        Assert.Contains("BRG-E020", stderr);
     }
 }

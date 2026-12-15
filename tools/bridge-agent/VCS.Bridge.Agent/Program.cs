@@ -1,12 +1,13 @@
 // Entry point Bridge Agent (M5 §5.7): đọc cấu hình, chọn backend, chạy server.
-// Backend "plcsim" chưa có ở P5.3 (D3 — P5.4, cần X-006 + T-002 V21 E8/E9):
-// yêu cầu plcsim → lỗi rõ ràng + thoát mã 2 (không chạy lén bằng fake).
-// Backend "fake" là backend duy nhất ở P5.3.
-// Dùng: bridge-agent [--config <path>] [--listen <host:port>] [--backend fake]
+// Backend "plcsim" (P5.4): bind API PLCSIM Advanced bằng reflection, chỉ
+// bản net48 x64; --probe in báo cáo bind + dump member rồi thoát.
+// Dùng: bridge-agent [--config <path>] [--listen <host:port>] [--backend fake|plcsim] [--probe]
 // Token HMAC lấy từ biến môi trường chỉ bởi tokenEnv (mặc định VCS_BRIDGE_TOKEN).
 using System.Net.Sockets;
+using System.Text;
 using VCS.Bridge.Core;
 using VCS.Bridge.Fake;
+using VCS.Bridge.PlcSim;
 
 namespace VCS.Bridge.Agent;
 
@@ -14,9 +15,22 @@ public static class Program
 {
     public static int Main(string[] args)
     {
+        // Console Windows mặc định không phải UTF-8 → log tiếng Việt hiện
+        // "l?ng nghe" (rig 2026-12-15). Đặt UTF-8; redirect pipe/file có
+        // thể ném IOException → bỏ qua, không crash agent.
+        try
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+        }
+        catch (IOException)
+        {
+            // Giữ encoding mặc định.
+        }
+
         string? configPath = null;
         string? listenOverride = null;
         string? backendOverride = null;
+        bool probe = false;
         for (int i = 0; i < args.Length; i++)
         {
             if (args[i] == "--config" && i + 1 < args.Length)
@@ -31,13 +45,18 @@ public static class Program
             {
                 backendOverride = args[++i];
             }
+            else if (args[i] == "--probe")
+            {
+                probe = true;
+            }
             else if (args[i] == "--help" || args[i] == "-h")
             {
                 Console.WriteLine("VCS Bridge Agent (VBP/1)");
-                Console.WriteLine("Dùng: bridge-agent [--config <path>] [--listen <host:port>] [--backend fake]");
+                Console.WriteLine("Dùng: bridge-agent [--config <path>] [--listen <host:port>] [--backend fake|plcsim] [--probe]");
                 Console.WriteLine("  --config   đường dẫn bridge-agent.json (mặc định: cạnh exe, rồi thư mục hiện tại)");
                 Console.WriteLine("  --listen   ghi đè listenHost:listenPort (vd 127.0.0.1:0 = OS cấp cổng)");
-                Console.WriteLine("  --backend  fake (P5.3) | plcsim (P5.4, chưa có)");
+                Console.WriteLine("  --backend  fake | plcsim (PLCSIM Advanced thật, bản net48 x64)");
+                Console.WriteLine("  --probe    với --backend plcsim: in báo cáo bind + dump member API rồi thoát");
                 Console.WriteLine("Token HMAC: biến môi trường theo tokenEnv trong config (mặc định VCS_BRIDGE_TOKEN).");
                 return 0;
             }
@@ -81,23 +100,57 @@ public static class Program
             config.Backend = backendOverride;
         }
 
+        BridgeLogger log = new BridgeLogger(config.LogLevel, string.IsNullOrEmpty(config.LogFile) ? null : config.LogFile);
+
         IBackend backend;
         if (config.Backend == "fake")
         {
+            if (probe)
+            {
+                Console.Error.WriteLine("--probe chỉ dùng với --backend plcsim.");
+                return 2;
+            }
             backend = new FakeBackend();
         }
         else if (config.Backend == "plcsim")
         {
-            Console.Error.WriteLine("Backend \"plcsim\" chưa có ở P5.3 (D3 — thuộc P5.4, cần X-006 + T-002 V21 E8/E9). Chạy với --backend fake.");
-            return 2;
+            PlcSimOptions options = new PlcSimOptions
+            {
+                ApiVersion = config.PlcsimApiVersion,
+                ApiDllPath = config.PlcsimApiDllPath,
+                IoInputBytes = config.PlcsimIoInputBytes,
+                IoOutputBytes = config.PlcsimIoOutputBytes,
+            };
+            ReflectionPlcSimApi api;
+            try
+            {
+                string dllPath = PlcSimConfig.ResolveDllPath(options, ReadRegistryPath(), File.Exists);
+                api = new ReflectionPlcSimApi(dllPath, log);
+            }
+            catch (BridgeError ex)
+            {
+                Console.Error.WriteLine(ex.Message);
+                return 2;
+            }
+            if (probe)
+            {
+                foreach (string line in api.ProbeReport())
+                {
+                    Console.WriteLine(line);
+                }
+                Console.WriteLine(api.RequiredMembersOk
+                    ? "[PROBE] overall: PASS (required đủ)"
+                    : "[PROBE] overall: FAIL (thiếu member required)");
+                return api.RequiredMembersOk ? 0 : 2;
+            }
+            backend = new PlcSimBackend(api, options, log);
         }
         else
         {
-            Console.Error.WriteLine("Backend không rõ: \"" + config.Backend + "\" (chỉ có fake ở P5.3; plcsim thuộc P5.4).");
+            Console.Error.WriteLine("Backend không rõ: \"" + config.Backend + "\" (chỉ có fake | plcsim).");
             return 2;
         }
 
-        BridgeLogger log = new BridgeLogger(config.LogLevel, string.IsNullOrEmpty(config.LogFile) ? null : config.LogFile);
         AgentServer server = new AgentServer(backend, config, log);
         ManualResetEventSlim stopSignal = new ManualResetEventSlim(false);
         Console.CancelKeyPress += (sender, e) =>
@@ -150,5 +203,25 @@ public static class Program
         server.Dispose();
         log.Info("VCS Bridge Agent đã dừng");
         return 0;
+    }
+
+    /// <summary>Đọc Path từ registry PLCSIMADV_SimRT (F-002); null nếu không có.</summary>
+    private static string? ReadRegistryPath()
+    {
+        if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(
+                System.Runtime.InteropServices.OSPlatform.Windows))
+        {
+            return null;
+        }
+        try
+        {
+            using Microsoft.Win32.RegistryKey? key =
+                Microsoft.Win32.Registry.LocalMachine.OpenSubKey(PlcSimConfig.RegistryKey);
+            return key?.GetValue("Path") as string;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

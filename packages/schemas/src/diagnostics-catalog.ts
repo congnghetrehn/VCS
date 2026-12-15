@@ -780,7 +780,7 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
 });
 
 /** Danh mục mã bridge (giao thức VBP/1 giữa VCS và Bridge Agent, M5 §6.2,
- * P5.1a). Các mã lỗi riêng của backend PlcSim (P5.4) chưa đăng ký ở đây. */
+ * P5.1a). BRG-E020/E021/E022 của backend PlcSim đăng ký ở P5.4. */
 export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'BRG-E001': {
     severity: 'error',
@@ -821,6 +821,21 @@ export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Tag list đã cũ (stale)',
     hint: 'Tag list của instance đã thay đổi sau download; gọi tags.update để tải lại trước khi đọc/ghi tag.',
+  },
+  'BRG-E020': {
+    severity: 'error',
+    title: 'API PLCSIM không tương thích hoặc thiếu member',
+    hint: 'Bridge Agent không nạp/bind được API PLCSIM Advanced (thiếu DLL, sai plcsimApiVersion, chạy bản net8.0 thay vì net48 x64, hoặc member API chưa chứng minh); chạy Bridge Agent với --backend plcsim --probe để xem báo cáo bind và kiểm tra cấu hình.',
+  },
+  'BRG-E021': {
+    severity: 'error',
+    title: 'Giấy phép PLCSIM hoặc vượt hạn mức instance',
+    hint: 'Runtime PLCSIM Advanced từ chối vì giấy phép/hạn mức instance; thông báo gốc của runtime được giữ nguyên văn trong lỗi — kiểm tra giấy phép và số instance đang chạy.',
+  },
+  'BRG-E022': {
+    severity: 'error',
+    title: 'Thiếu quyền Windows cho PLCSIM Advanced',
+    hint: 'Tài khoản chạy Bridge Agent cần thuộc nhóm PlcSimUsers (và Siemens TIA Openness khi dùng tia-export); thêm vào nhóm rồi đăng nhập lại.',
   },
 });
 
