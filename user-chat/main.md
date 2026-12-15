@@ -6041,3 +6041,55 @@ Log tới thời điểm 2026-12-15 11:50 +07.
 ---
 Log tới thời điểm 2026-12-15 11:52 +07.
 ---
+
+## 2026-12-15 13:38 +07 — Probe v2 PASS, struct sync chốt
+
+**Anh Tiến:** kết quả test (probe-p54-v2.txt).
+
+**Charmy_03:** Probe PASS, struct SOnSyncPointReachedResult = ErrorCode + SystemTime DateTime khớp code. Version in 0.8.0.0 (ngược byte, lỗi hiển thị nhỏ ghi nhận). Hướng dẫn bước 2: VCS_2 RUN, chạy agent --backend plcsim, chụp log.
+
+---
+Log tới thời điểm 2026-12-15 13:38 +07.
+---
+
+## 2026-12-15 13:40 +07 — Agent plcsim thật chạy, log tiếng Việt đúng
+
+Anh gửi ảnh: agent --backend plcsim bind OK, "lắng nghe 127.0.0.1:4850 (backend plcsim)" đúng dấu. Bước điều khiển qua VCS cần Node/deps trên rig offline nên hỏi anh kiểm node --version + thư mục node_modules trước khi đi tiếp.
+
+---
+Log tới thời điểm 2026-12-15 13:40 +07.
+---
+
+## 2026-12-15 13:41 +07 — Rig chưa có Node; đóng kit conformance portable
+
+**Anh Tiến:** máy a chưa có node rồi (node không nhận diện, không node_modules).
+
+**Charmy_03:** Đóng kit offline: node.exe portable 22 + conformance.cjs bundle từ develop 98e0c82 (đã tự kiểm chạy độc lập; bundle CLI dist gốc lỗi dynamic require nên đóng gói riêng harness). Anh giải nén Z:\PLC\VCS-tests\vcs-node-kit, chạy E01 target plcsim instance VCS_2 trước, gửi conformance.json.
+
+---
+Log tới thời điểm 2026-12-15 13:41 +07.
+---
+
+## 2026-12-15 13:49 +07 — Conformance thiếu --endpoint
+
+Anh chạy kit: harness báo cần --endpoint tcp://<host>:<port> của Bridge Agent, chưa tạo conformance.json. Em gửi lệnh bổ sung --endpoint tcp://127.0.0.1:4850.
+
+---
+Log tới thời điểm 2026-12-15 13:49 +07.
+---
+
+## 2026-12-15 13:52 +07 — E01 live đầu tiên ERROR timeout VBP 5000ms
+
+Anh chạy E01 target plcsim: ERROR BRG-E010 lệnh VBP quá 5000ms, conformance.json ghi ERROR 1. Nghi reset/adopt lần đầu lâu hơn timeout cấu hình agent. Nhờ anh chụp cửa sổ agent + hướng dẫn nâng commandTimeoutMs trong bridge-agent.json cạnh exe rồi khởi động lại agent.
+
+---
+Log tới thời điểm 2026-12-15 13:52 +07.
+---
+
+## 2026-12-15 13:53 +07 — Reset VCS_2 xong 9387ms, chỉ thiếu timeout
+
+Ảnh log agent: hello vcs-conformance OK, instance.reset VCS_2 xong 9387ms chương trình giữ nguyên; harness timeout 5000ms nên ngắt trước. Hướng dẫn nâng commandTimeoutMs 60000, restart agent, chạy lại E01.
+
+---
+Log tới thời điểm 2026-12-15 13:53 +07.
+---
