@@ -430,6 +430,7 @@ class Lowerer {
     syms: BlockSymbols,
   ): IrExpr {
     const resultType = this.typeOf(expr);
+    let effectiveArgs = args;
     if (
       info.kind === 'intrinsic' &&
       (info.fn === 'NORM_X' || info.fn === 'SCALE_X') &&
@@ -438,13 +439,13 @@ class Lowerer {
       const named = new Map(
         args.filter((a) => a.kind === 'named').map((a) => [a.name.toUpperCase(), a]),
       );
-      args = ['MIN', 'VALUE', 'MAX'].map((n) => {
+      effectiveArgs = ['MIN', 'VALUE', 'MAX'].map((n) => {
         const a = named.get(n);
         if (a === undefined) throw new Error(`lower: ${info.fn} thiếu ${n} — typecheck phải chặn`);
         return { kind: 'positional' as const, value: a.value, loc: a.loc };
       });
     }
-    const positional = args.filter((a) => a.kind === 'positional');
+    const positional = effectiveArgs.filter((a) => a.kind === 'positional');
     if (info.kind === 'convert') {
       if (positional.length !== 1 || positional[0] === undefined) {
         throw new Error(`lower: hàm '${name}' cần đúng 1 tham số vị trí — typecheck phải chặn (T004)`);

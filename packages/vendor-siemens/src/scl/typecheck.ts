@@ -1863,6 +1863,7 @@ class Typechecker {
       return 'DInt';
     }
     const fn = info.fn;
+    let effectiveArgs = args;
     // TIA SCL: NORM_X/SCALE_X goi tham so dat ten MIN/VALUE/MAX (live 2026-12-16).
     if ((fn === 'NORM_X' || fn === 'SCALE_X') && args.some((a) => a.kind === 'named')) {
       const order = ['MIN', 'VALUE', 'MAX'];
@@ -1873,10 +1874,10 @@ class Typechecker {
         this.err('SCL-T004', callLoc, `hàm '${fn}' cần đúng MIN, VALUE, MAX`);
         return undefined;
       }
-      args = order.map((n) => ({ kind: 'positional' as const, value: named.get(n)!.value, loc: named.get(n)!.loc }));
+      effectiveArgs = order.map((n) => ({ kind: 'positional' as const, value: named.get(n)!.value, loc: named.get(n)!.loc }));
     }
-    const positional = args.filter((a) => a.kind === 'positional');
-    if (positional.length !== args.length) {
+    const positional = effectiveArgs.filter((a) => a.kind === 'positional');
+    if (positional.length !== effectiveArgs.length) {
       this.err('SCL-T004', callLoc, `intrinsic '${fn}' chỉ nhận tham số vị trí`);
       return undefined;
     }
