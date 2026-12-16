@@ -6257,3 +6257,11 @@ Kiểm: mọi FC thiếu : Void, Exp_IO STRUCT thay VAR. Sửa generator + SoftP
 ---
 Log tới thời điểm 2026-12-16 09:47 +07.
 ---
+
+## 2026-12-16 09:58 +07 — PR #115 merged, anh pull import lại
+
+CI 8/8 xanh, merge develop f4f35db. Hướng dẫn anh pull, xóa external source cũ trong project, import lại Exp_IO → FC_E01..E14 → Main rồi generate từng file.
+
+---
+Log tới thời điểm 2026-12-16 09:58 +07.
+---
