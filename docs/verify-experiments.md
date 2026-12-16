@@ -116,11 +116,20 @@ Rig và pin version: docs/plcsim-setup.md (TIA Portal V21.0 bản gốc
    file* theo thứ tự `Exp_IO.scl`, `FC_E01.scl`…`FC_E14.scl`,
    `Main.scl`, rồi *Generate blocks from source*. `Exp_IO` chung mang
    tag tiền tố phẳng `e01_a`… và field `sel` chọn thí nghiệm;
-   harness tự ghi sel sau reset. Không sửa tay nguồn sinh.
-3. **OB35 cho E14:** thêm OB *Cyclic interrupt* OB35 theo khai báo
-   `requires` của E14 (kit #14 dùng cycle 100 ms,
-   docs/test/verify-14/v1/README.md/§4). Thiếu OB35 → E14 `NOT_RUN`,
-   các thí nghiệm khác vẫn chạy.
+   harness tự ghi sel sau reset. Không sửa tay nguồn sinh. Chương
+   trình gộp đã chạy trace từng sel=1..14 trên SoftPlc (T1,
+   `apps/cli/src/conformance/merged.test.ts`): 14/14 khớp
+   `expected.trace` gồm mã fault nhóm STOP; E11 chỉ khớp giá trị
+   (offset layout đo riêng kit #11), E14 `cyclic=0` là kỳ vọng T1
+   (SoftPlc không lập lịch cyclic OB) — chu kỳ OB35 thật đo live.
+3. **OB35 cho E14:** `Cyclic35` sinh trong `FC_E14.scl` **đã là**
+   Organization Block — **không** tạo OB35 thứ hai, không gọi
+   `Cyclic35` như FC (OB không gọi được, lỗi compile). Chuột phải
+   khối `Cyclic35` trong *Program blocks* → *Properties*: đặt
+   Number = 35 nếu TIA cho sửa, chu kỳ cyclic 100 ms, phase offset
+   0; chụp màn hình Properties trước khi compile. TIA không cho đổi
+   số/không hiện mục chu kỳ thì dừng, chụp nguyên trạng. Thiếu cấu
+   hình OB35 → E14 `NOT_RUN`, các thí nghiệm khác vẫn chạy.
 4. **Compile toàn bộ project, phải sạch** trước khi download. Cảnh báo
    đã biết khi compile kit (tràn hằng #1, mất chính xác `**`) là kỳ
    vọng, không sửa — docs/test/verify-14/v1/README.md/§2. Lỗi compile
