@@ -1243,7 +1243,12 @@ class Typechecker {
         this.currentSymbols = prevSyms;
       }
       // Kiểu trả của FC (để lower + kiểm tra call dùng).
-      if (block.kind === 'FC' && block.returnType !== undefined) {
+      if (
+        block.kind === 'FC' &&
+        block.returnType !== undefined &&
+        // TIA SCL: FUNCTION "X" : Void = FC không trả về (live 2026-12-16).
+        !(block.returnType.kind === 'named' && block.returnType.name.toLowerCase() === 'void')
+      ) {
         const rt = this.resolveTypeNode(block.returnType, syms, 'other');
         if (rt !== undefined) {
           if (rt.fbType !== undefined) {

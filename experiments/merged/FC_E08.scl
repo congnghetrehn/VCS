@@ -24,7 +24,7 @@ DATA_BLOCK "FB_ExpCtud_DB" "FB_ExpCtud"
 BEGIN
 END_DATA_BLOCK
 
-FUNCTION "FC_E08"
+FUNCTION "FC_E08" : Void
 BEGIN
 "FB_ExpCtud_DB"(cu := "Exp_IO".e08_cu, cd := "Exp_IO".e08_cd, r := "Exp_IO".e08_r, ld := "Exp_IO".e08_ld);
   "Exp_IO".e08_qu := "FB_ExpCtud_DB".qu;

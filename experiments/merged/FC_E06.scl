@@ -19,7 +19,7 @@ DATA_BLOCK "FB_ExpTp_DB" "FB_ExpTp"
 BEGIN
 END_DATA_BLOCK
 
-FUNCTION "FC_E06"
+FUNCTION "FC_E06" : Void
 BEGIN
 "FB_ExpTp_DB"(i := "Exp_IO".e06_i);
   "Exp_IO".e06_q := "FB_ExpTp_DB".q;
