@@ -95,7 +95,7 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
       // kit VERIFY FB_VRF_EdgeMem co thuoc tinh nay).
       .replace(
         'FUNCTION_BLOCK "FB_ExpEdge"\n',
-        "FUNCTION_BLOCK \"FB_ExpEdge\"\n{ S7_Optimized_Access := 'TRUE' }\n",
+        "FUNCTION_BLOCK \"FB_ExpEdge\"\n{ S7_Optimized_Access := 'TRUE' }\nVERSION : 0.1\n",
       );
     const decls = b.mainDecls === '' ? '' : `${b.mainDecls}\n`;
     const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`
