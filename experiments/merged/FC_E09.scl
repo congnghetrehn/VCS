@@ -1,5 +1,6 @@
 // SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
 FUNCTION_BLOCK "FB_ExpEdge"
+{ S7_Optimized_Access := 'TRUE' }
 VAR_INPUT
   clk : Bool;
 END_VAR
