@@ -4,33 +4,40 @@
 
 - [0. T-003 là gì, xong thì được cái gì](#0-t-003-là-gì-xong-thì-được-cái-gì)
 - [1. Cần chuẩn bị trước khi bắt đầu](#1-cần-chuẩn-bị-trước-khi-bắt-đầu)
-- [2. Phần A — Kiểm tra phiên bản đã cài](#2-phần-a-kiểm-tra-phiên-bản-đã-cài)
+- [2. Phần A — Kiểm tra phiên bản đã cài](#2-phần-a--kiểm-tra-phiên-bản-đã-cài)
   - [A1. TIA Portal là bản mấy?](#a1-tia-portal-là-bản-mấy)
   - [A2. Tài khoản Windows đã ở trong nhóm `Siemens TIA Openness` chưa?](#a2-tài-khoản-windows-đã-ở-trong-nhóm-siemens-tia-openness-chưa)
   - [A3. Giấy phép TIA còn không?](#a3-giấy-phép-tia-còn-không)
   - [A4. Tìm DLL Openness và thư mục XSD](#a4-tìm-dll-openness-và-thư-mục-xsd)
   - [A5. Kiểm tra .NET](#a5-kiểm-tra-net)
-- [3. Phần B — Tạo dự án mẫu trong TIA Portal](#3-phần-b-tạo-dự-án-mẫu-trong-tia-portal)
+- [3. Phần B — Tạo dự án mẫu trong TIA Portal](#3-phần-b--tạo-dự-án-mẫu-trong-tia-portal)
   - [B1. Tạo project mới](#b1-tạo-project-mới)
   - [B2. Thêm CPU 1511-1 PN](#b2-thêm-cpu-1511-1-pn)
   - [B3. Tạo UDT `UDT_Motor`](#b3-tạo-udt-udt_motor)
   - [B4. Tạo DB standard `DB_Config` (GlobalDB, truy cập Standard)](#b4-tạo-db-standard-db_config-globaldb-truy-cập-standard)
   - [B5. Tạo DB standard thứ hai `DB_Alarm` (GlobalDB, Standard)](#b5-tạo-db-standard-thứ-hai-db_alarm-globaldb-standard)
-  - [B6. Viết `FB_Motor` bằng SCL + DB instance optimized](#b6-viết-fb_motor-bằng-scl-db-instance-optimized)
+  - [B6. Viết `FB_Motor` bằng SCL + DB instance optimized](#b6-viết-fb_motor-bằng-scl--db-instance-optimized)
   - [B7. Viết `FC_Calc` bằng SCL](#b7-viết-fc_calc-bằng-scl)
   - [B8. Viết `OB1` và `FB_Valve` bằng LAD](#b8-viết-ob1-và-fb_valve-bằng-lad)
   - [B9. Tạo bảng tag `Tags_Default`](#b9-tạo-bảng-tag-tags_default)
   - [B10. Bật simulation support rồi biên dịch (compile)](#b10-bật-simulation-support-rồi-biên-dịch-compile)
-- [4. Phần C — Xuất nguồn SCL bằng TIA UI (không cần Openness)](#4-phần-c-xuất-nguồn-scl-bằng-tia-ui-không-cần-openness)
-- [5. Phần D — Chương trình exporter C# (em viết, anh chạy)](#5-phần-d-chương-trình-exporter-c-em-viết-anh-chạy)
+- [4. Phần C — Xuất nguồn SCL bằng TIA UI (không cần Openness)](#4-phần-c--xuất-nguồn-scl-bằng-tia-ui-không-cần-openness)
+- [5. Phần D — Chương trình exporter C# (em viết, anh chạy)](#5-phần-d--chương-trình-exporter-c-em-viết-anh-chạy)
   - [D1. Gửi em 4 thông tin (sau khi xong Phần A)](#d1-gửi-em-4-thông-tin-sau-khi-xong-phần-a)
-  - [D2. Em viết chương trình — nó làm gì?](#d2-em-viết-chương-trình-nó-làm-gì)
+  - [D2. Em viết chương trình — nó làm gì?](#d2-em-viết-chương-trình--nó-làm-gì)
   - [D3. Anh chạy chương trình như thế nào?](#d3-anh-chạy-chương-trình-như-thế-nào)
-- [6. Phần E — Các phép đo và bảng ghi kết quả](#6-phần-e-các-phép-đo-và-bảng-ghi-kết-quả)
-- [7. Phần F — Dán kết quả về đâu](#7-phần-f-dán-kết-quả-về-đâu)
+- [6. Phần E — Các phép đo và bảng ghi kết quả](#6-phần-e--các-phép-đo-và-bảng-ghi-kết-quả)
+- [7. Phần F — Dán kết quả về đâu](#7-phần-f--dán-kết-quả-về-đâu)
 - [8. Xử lý lỗi thường gặp](#8-xử-lý-lỗi-thường-gặp)
 - [9. Checklist cuối](#9-checklist-cuối)
 - [10. Ghi chú](#10-ghi-chú)
+- [11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21](#11-nhánh-v21-bắt-buộc--chạy-lại-t-003-trên-tia-v21)
+  - [11.1 Phần A' — Kiểm tra phiên bản V21](#111-phần-a--kiểm-tra-phiên-bản-v21)
+  - [11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#112-phần-b--tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
+  - [11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)](#113-phần-c--xuất-nguồn-scl-bằng-tia-ui-như-phần-c)
+  - [11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)](#114-phần-d--exporter-build-theo-dll-v21-song-song-bản-v19)
+  - [11.5 Phần E' — Đo và đối chiếu V19 vs V21](#115-phần-e--đo-và-đối-chiếu-v19-vs-v21)
+  - [11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)](#116-bảng-ghi-kết-quả-nhánh-v21-chép-bảng-này-đừng-sửa-bảng-v19)
 
 > **Đối tượng:** anh Tiến — đã có TIA Portal V19 Update 3 và PLCSIM
 > Advanced V6.0 Update 1 trên máy Windows (đo ở docs/OWNER-INBOX.md/T-002),
@@ -202,7 +209,14 @@ SimaticML** (xem Phần E).
 1. **Add new device** → **Controllers** → **SIMATIC S7-1500** →
    **CPU** → **CPU 1511-1 PN** (chọn đúng firmware anh thấy ở bước A1).
 2. Device name để mặc định **`PLC_1`** (exporter ở Phần D sẽ tìm đúng
-   tên này — nếu anh đổi tên thì báo em tên mới).
+   tên này — nếu anh đổi tên thì báo em tên mới). **Lưu ý — `PLC_1` là
+   tên CPU (device item) bên trong station, không phải tên station:**
+   Openness đọc `Project.Devices[].Name` thì được tên station (vd
+   `S7-1500/ET200MP station_1`, tên mặc định TIA đặt khi thêm CPU) —
+   tên station khác `PLC_1` là bình thường, không cần đổi; exporter
+   (bản v2 trở đi) tìm CPU `PLC_1` trong `Device.Items` của station rồi
+   mới lấy software. TIA đặt tên PLC software theo tên CPU item, không
+   theo tên station.
 3. **Không** cần cấu hình IP hay tải chương trình xuống PLC ở spike này
    (T-003 chỉ xuất file, không chạy PLC).
 
@@ -602,3 +616,118 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
   pháp C# 6/7 (pattern matching…); kiểm biên dịch với `LangVersion 5` +
   net48 + x64 trước khi gửi. File log console do PowerShell `>` tạo ra
   là **UTF-16LE** — đọc bằng `iconv -f UTF-16LE -t UTF-8`.
+
+
+## 11. Nhánh V21 (bắt buộc) — chạy lại T-003 trên TIA V21
+
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính 2026-12-03, dời pin 2026-12-05): VCS ưu tiên TIA V21.0 (bản gốc, 21.0.0.0)
+> + PLCSIM Advanced V8.0 Update 1, đồng thời hỗ trợ TIA V19. Phần 1–10
+> trên là nhánh V19 (TIA V19 Update 3). Mục này là nhánh V21 —
+> **bắt buộc** trước khi importer tuyên bố hỗ trợ SimaticML V21: cần bộ
+> ≥ 10 file SimaticML xuất từ V21 + XSD V21
+> (docs/specs/M5-plcsim-s7-simaticml-spec.md/§9.3, §13.2). Chạy lại
+> **toàn bộ** T-003 (Phần A–F) trên TIA V21, không tái dùng file V19 để
+> kết luận cho V21.
+
+### 11.1 Phần A' — Kiểm tra phiên bản V21
+
+Làm lại Phần A với bản V21:
+
+- **A1'.** TIA Portal **V21.0 (bản gốc)** (ghi đúng bản anh thấy; nếu máy cài
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không phải bản chính — đã đóng 2026-12-03).
+  Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng **V4.1**.
+- **A2'/A3'.** Nhóm `Siemens TIA Openness` và giấy phép TIA: kiểm tra
+  lại như Phần A (nhóm Windows độc lập phiên bản, nhưng kiểm lại cho
+  chắc sau khi cài đặt mới).
+- **A4'.** Tìm DLL Openness V21 — **KHÁC V19, đọc kỹ:**
+  - Thư mục: `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\`
+    (layout `PublicAPI` đổi ở V21 — thêm `net48`).
+  - **KHÔNG còn file `Siemens.Engineering.dll` monolithic.** Thay vào
+    đó là 16 assembly version `21.0.0.0`, token mới
+    `29bfe5fdf4ba5d3b`; exporter V21 cần ít nhất
+    **`Siemens.Engineering.Base.dll`** + **`Siemens.Engineering.Step7.dll`**.
+    Ghi lại: hai file này có không, File version bao nhiêu.
+  - Tìm file **`.xsd`** (schema SimaticML) trong thư mục cài TIA V21
+    (gõ `*.xsd` ở `C:\Program Files\Siemens\Automation\Portal V21\`).
+    **Vị trí `Schemas\` ở V21 chưa xác minh** — ghi đúng đường dẫn anh
+    tìm thấy, không thấy thì ghi "không thấy", đừng đoán.
+  - Registry key Openness V21:
+    `HKEY_LOCAL_MACHINE\SOFTWARE\Siemens\Automation\Openness\21.0\PublicAPI\21.0.0.0\net48\`
+    (chỉ ghi nhận có/không khi em hỏi thêm — không cần tự mở registry
+    nếu anh không quen).
+
+### 11.2 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)
+
+- Tạo project **mới** trên TIA V21 (tên gợi ý `VCS_S3_Openness_V21`,
+  file `.ap21`, đặt ở `Z:\PLC\VCS-projects\`), làm lại Phần B với **cùng nội dung** (UDT `UDT_Motor`,
+  `DB_Config`/`DB_Alarm` standard, `FB_Motor` SCL + DB instance
+  optimized, `FC_Calc` SCL, `OB1`/`FB_Valve` LAD, bảng tag
+  `Tags_Default`, CPU 1511-1 PN **FW V4.1**, bật simulation support,
+  compile).
+- **TUYỆT ĐỐI KHÔNG mở project V19 (`VCS_S3_Openness`, `.ap19`) bằng
+  TIA V21 để "tái dùng"**: TIA V21 sẽ migrate project lên V21 một chiều,
+  không quay lại được. Muốn đối chiếu V19/V21 thì tạo project V21 mới
+  với cùng nội dung, không phải cùng file.
+
+### 11.3 Phần C' — Xuất nguồn SCL bằng TIA UI (như Phần C)
+
+Làm lại Phần C trên project V21 (xuất `FB_Motor.scl`, `FC_Calc.scl` bằng
+"Generate source from blocks"). Ghi lại nếu TIA V21 đổi tên menu/nút so
+với V19.
+
+### 11.4 Phần D' — Exporter build theo DLL V21 (song song bản V19)
+
+- Em viết exporter **bản V21 riêng** (song song bản V19, không sửa bản
+  V19): tham chiếu `Base.dll` + `Step7.dll` ở `PublicAPI\V21\net48`,
+  `Copy Local: False`. Anh chạy như D3, với project `.ap21`:
+  Chép `docs/test/T-003/v1/` sang `Z:\PLC\VCS-tests\VCS_S3_Export_Console\` rồi chạy `build.bat` ở đó, sau đó chạy:
+  ```powershell
+  .\VcsTiaExport.exe --project Z:\PLC\VCS-projects\VCS_S3_Openness_V21\VCS_S3_Openness_V21.ap21 --plc PLC_1 --out Z:\PLC\VCS-tests\VCS_S3_Export_V21 > ket-qua-s3-v21.txt 2>&1
+  ```
+- Xuất đủ **10 file SimaticML V21** (cùng danh sách Phần D) + ghi
+  `manifest.json` (trường `tiaVersion` phải là V21).
+- **Ghi chú cho em (gửi kèm kết quả):** lần đầu chạy, TIA V21 có hỏi
+  cấp quyền Openness lại không (firewall key đổi thành `AllowList` từ
+  V21 — app chỉ cần phê duyệt một lần cho mọi version ≥ V21).
+
+### 11.5 Phần E' — Đo và đối chiếu V19 vs V21
+
+- Đếm file `.xml` trong `Z:\PLC\VCS-tests\VCS_S3_Export_V21` — phải đủ **10**.
+- **Đối chiếu (em làm, anh chỉ cần gửi đủ file cả hai nhánh):** diff
+  XML V19 vs V21 của **cùng một project nội dung** — xem khác nhau ở
+  đâu trước: `Engineering version` / `DocumentInfo` (header),
+  `BlockTypeSupervisions` (`.../v3` ở V20 → `.../v4` ở V21), giá trị
+  `ProgrammingLanguage` mới `ST`, phần tử NVT (named value data types)
+  nếu có. Ghi kết quả diff vào `docs/facts/simaticml-v21.md` (mới).
+- **Kiểm tra import chéo (chỉ làm khi em hướng dẫn):** file V19 import
+  vào TIA V21 được không, file V21 import vào TIA V19 thì sao — ghi
+  đúng kết quả, không tự strip header version để "lừa" TIA import được
+  (docs/specs/version-framework-spec.md/§6.4).
+- 10 file SimaticML V21 + XSD V21 đưa vào kho fixture riêng (không
+  commit dữ liệu nhạy cảm — như Phần F).
+
+### 11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)
+
+| Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
+|---|---|
+| TIA Portal | V21.0 (bản gốc) — 21.0.0.0, FileVersion 2100.0.121.1 |
+| `Base.dll` + `Step7.dll` | CÓ — File version **2100.0.121.1** cả hai (29/10/2025; `Base.dll` 1.469 KB, `Step7.dll` 495 KB), thư mục `C:\Program Files\Siemens\Automation\Portal V21\PublicAPI\V21\net48\` (ghi 2026-12-10) |
+| Thư mục XSD V21 | **Không thấy SimaticML .xsd** (tìm `*SimaticML*.xsd` đệ quy dưới `Portal V21\`, 2026-12-10; có nhiều .xsd khác: TCI-Primitives, SymbolPrinterSettings, CatalogBinder, Common-Primitives, GSDML-DeviceProfile v1.0–v2.35) |
+| Firmware CPU 1511-1 PN | V4.1 (đã xác nhận ở X-006 / T-002 V21) |
+| Project V21 | **ĐÃ TẠO** — `VCS_S3_Openness_V21.ap21` mới trên V21, không migrate từ `.ap19` (`Z:\PLC\VCS-projects\VCS_S3_Openness_V21\`); cây project hiện `PLC_1 [CPU 1511-1 PN]`, firmware V4.1 |
+| Exporter V21 | FAIL 0/10 — chạy lần 2, 11:15: Attach OK nhưng dừng ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`; chạy lần 3, 11:20: dry-run PASS, mở project headless OK (T3X-01 đã xác nhận), nhưng v1 so tên station (`S7-1500/ET200MP station_1`) với `PLC_1` nên dừng — chẩn đoán 11:26: `PLC_1` là tên CPU DeviceItem, không phải tên station; **v2 (1.1.0, commit 9e0dae2) sửa bằng cách tìm CPU trong `Device.Items`, đã gửi anh 11:30, CHƯA BIÊN DỊCH + CHƯA CHẠY — đang chờ chạy lại** (xem ghi chú dưới) |
+| Lần đầu chạy có hỏi quyền Openness lại không | chưa tới bước đó (fail ở Attach) |
+| Diff V19 vs V21 (em điền sau khi nhận file) | header: __; `BlockTypeSupervisions`: __; `ST`/NVT: __ |
+| Import chéo V19→V21 / V21→V19 | __ / __ (chỉ khi em hướng dẫn) |
+
+- Chạy đầu 2026-12-11 11:05 đã chứng minh: build.bat OK (exe chạy, CLR 4.0.30319, x64); assembly `Siemens.Engineering.Base` + `Step7` Version 21.0.0.0, PublicKeyToken `29bfe5fdf4ba5d3b`; bind được `TiaPortal`, enum `TiaPortalMode` với `WithoutUserInterface = 0`, `GetProcesses()` → `IList`, `TiaPortalProcess.Attach()` (1 tiến trình TIA đang chạy). Lỗi duy nhất là quyền nhóm — sửa bằng cách kiểm tra `net localgroup "Siemens TIA Openness"` + `whoami /groups`, rồi đăng xuất/đăng nhập lại Windows và chạy lại (xem log chat T-003).
+- Chạy lần 2, 2026-12-11 11:15: quyền nhóm ĐÃ THÔNG — Attach thành công. Dừng mới ở `BOOT cannot read the Path of the open projects (VERIFY-T3X-02)`: không đọc được Path của project đang mở trong TIA nên exporter dừng trước khi xuất (0/10, không có manifest.json/xml — out dir chưa được ghi gì). Cách sửa: đóng hẳn TIA rồi chạy lại để exporter mở project headless (không giao diện).
+- Chạy lần 3, 2026-12-11 11:20: dry-run PASS (nhóm, DLL, file project tồn tại, 0 tiến trình TIA); mở project headless OK — T3X-01 ĐÃ XÁC NHẬN (`TiaPortal(TiaPortalMode)` + `ProjectComposition.Open(FileInfo)`); `Project.Devices` + `Name` cũng bind được (liệt kê 1 device). Dừng mới: device tên `S7-1500/ET200MP station_1`, không phải `PLC_1` (guide §3/B2) — đổi tên device thành `PLC_1` trong TIA (chuột phải → Rename, Ctrl+S, đóng TIA) rồi chạy lại; KHÔNG dùng `--plc` với tên đó vì chứa `/` sẽ làm hỏng đường dẫn xuất. 11:24 anh gửi ảnh: cây project hiện `PLC_1 [CPU 1511-1 PN]` — tên trong UI đúng; đang chờ chạy lại sau khi lưu (Ctrl+S) + đóng TIA để xác nhận Openness thấy `PLC_1` (exporter mở file .ap21 trên đĩa, chưa lưu thì vẫn tên cũ). **Chẩn đoán lại 2026-12-11 11:26: anh đúng — `PLC_1` đã đặt đúng từ lúc tạo project. Openness đọc đúng chỗ khác: `Project.Devices[].Name` là tên STATION (`S7-1500/ET200MP station_1`, tên mặc định TIA đặt khi thêm CPU), còn `PLC_1` là tên CPU DeviceItem bên trong station; TIA đặt tên PLC software theo tên CPU item, không theo tên station (nguồn: https://plcware.io/en/docs/create-devices-hardware-network — `CreateWithItem(typeId, "PLC_1", "Station_1")`). Lỗi ở exporter v1 (so tên station với `PLC_1`), không phải ở project — v2 sửa bằng cách tìm CPU `PLC_1` trong `Device.Items` rồi mới lấy software; guide §3/B2 đã sửa chú thích cho đúng.**
+- Chạy v2 lần 4, 2026-12-11 11:35 FAIL 0/10: dry-run PASS (nhóm, DLL, 0 TIA process, file tồn tại); export mở headless OK; `[PLC] station "S7-1500/ET200MP station_1" (DeviceImpl)`, chỉ thấy 1 item `Rail_0` (DeviceItemImpl) — CPU `PLC_1` KHÔNG phải item trực tiếp của station mà là module cắm vào rack, nằm sâu hơn qua `DeviceItem.Items`. Lỗi ở v2 (chỉ duyệt 1 tầng `Device.Items`); v3 sửa bằng cách duyệt cây đệ quy toàn bộ station → rack → CPU → interface.
+- Chạy v3 lần 5, 2026-12-11 11:46 FAIL 0/10: cây đệ quy ĐÃ HIỆN ĐẦY ĐỦ (9 node): station `S7-1500/ET200MP station_1` → `Rail_0` → `PLC_1` (TÌM THẤY ở `station/Rail_0/PLC_1`) → `Card reader/writer_1`, `CPU display_1`, `OPC UA_1`, `PROFINET interface_1` → `Port_1`, `Port_2`. **T3X-02 ĐÃ XÁC NHẬN** (DeviceItem.Items đệ quy). Dừng mới: T3X-03 — không DeviceItem nào (kể cả property của nó) expose `BlockGroup`; software object phải lấy qua service `GetService<SoftwareContainer>()` rồi `.Software` → `PlcSoftware`, không phải qua property `BlockGroup` trực tiếp trên item. v4 sửa theo hướng đó.
+- Chạy v4 lần 6, 2026-12-11 11:55 **8/10 FILE** — T3X-03 ĐÃ XÁC NHẬN (`GetService<SoftwareContainer>` ở assembly Base → `.Software` = `PlcSoftware`); xuất được FB_Motor, FB_Valve, FC_Calc, DB_Config, DB_Alarm, DB_Motor_Inst, DB_Valve_Inst, UDT_Motor; manifest.json đã ghi. **Kiểm Part E′ (em tự kiểm trên file anh gửi): cả 8 file đều là XML well-formed, root `<Document>`, `<Engineering version="V21"/>`, đúng phần tử SW.* (FB×2, FC, GlobalDB×2, InstanceDB×2, PlcStruct); sha256 (bỏ BOM, CRLF→LF) khớp manifest 8/8.** Thiếu 2: (1) OB1 — project có block tên `Main` (chính là OB1, Number=1), exporter chỉ tìm tên "OB1" nên skip; (2) Tags_Default — v4 thử sai tên property (TagTables/PlcTagTables), tên đúng là `TagTableGroup` trên PlcSoftware. v5 sửa cả hai. Quan sát nhỏ: manifest ghi `"language": null` cho mọi block (chưa đọc được ngôn ngữ lập trình) và plc type/orderNumber/firmware vẫn "unknown" (T3X-08, chỉ warning).
+- Chạy lần 7, 2026-12-11 12:05 — CHẠY NHẦM BẢN v4: log dòng 1 ghi `VcsTiaExport v4 (exporterVersion 1.3.0)`, manifest cũng 1.3.0; kết quả y hệt lần 6 (8/10, thiếu OB1 + Tags_Default) vì vẫn là code cũ — thư mục console trên máy anh chưa được chép đè bằng v5 (hoặc chưa chạy `build.bat` để build lại exe). Đang chờ chạy lại bằng v5 (dòng 1 log phải ghi `v5 / 1.4.0`).
+- Chạy v5 lần 8, 2026-12-11 13:04 **PASS 10/10, 0 skipped, 0 failures** (4 warnings) — **T-003 NHÁNH V21 XUẤT ĐỦ**. OB1 khớp bằng kiểu OB + Number==1: `Main` (Number=1, `Siemens.Engineering.SW.Blocks.OB`, LAD, ProgramCycle) → OB1.xml (11.289 byte); Tags_Default tìm thấy qua `TagTableGroup` (`PlcTagTableSystemGroup`, 1 bảng) → Tags_Default.xml (6.888 byte). **T3X-04, T3X-05, T3X-06, T3X-03b ĐÃ XÁC NHẬN** bằng lần chạy này. **Kiểm Part E′ (em tự kiểm trên file anh gửi): đủ 10 file; cả 10 đều XML well-formed, root `<Document>`, `<Engineering version="V21"/>`, đúng SW.* (OB, FB×2, FC, GlobalDB×2, InstanceDB×2, PlcStruct, PlcTagTable); sha256 (bỏ BOM, CRLF→LF) khớp manifest 10/10; nội dung thật: Tags_Default có 8 tag (Start_PB Bool %I0.0, Stop_PB Bool %I0.1, Perm_OK Bool %M0.0, Motor_Run Bool %Q0.0, Tag_5 Int %MW10, Tag_6 Int %MW12, Reset_PB Bool %I0.2, Speed_SP Real %MD10); FB_Motor SCL + CompileUnit; OB1 LAD. Còn mở: T3X-07 (IsOnline không đọc được — warn), T3X-08 (plc type/orderNumber/firmware "unknown" — warn; lưu ý: manifest ghi `language: null` nhưng trong XML có `ProgrammingLanguage` đầy đủ — exporter đọc sai chỗ, không phải dữ liệu thiếu), T3X-09 (không còn cần — headless open đã chạy), T3X-10 (ExportOptions — đã dùng thành công ở cả 3 loại export). Chưa làm: diff V19-vs-V21 (cần chạy nhánh V19 — chưa có baseline), kiểm import chéo (chỉ khi hướng dẫn), đưa 10 file vào kho fixture riêng (đã chép vào `fixtures-real/T-003-V21/`, gitignored).
+
+- Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-003", ghi rõ
+  "nhánh V21").

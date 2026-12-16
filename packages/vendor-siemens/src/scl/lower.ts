@@ -73,7 +73,6 @@ const BIN_FN: Record<string, 'add' | 'sub' | 'mul' | 'div' | 'mod' | 'eq' | 'ne'
   '-': 'sub',
   '*': 'mul',
   '/': 'div',
-  DIV: 'div',
   MOD: 'mod',
   '=': 'eq',
   '<>': 'ne',
@@ -431,7 +430,22 @@ class Lowerer {
     syms: BlockSymbols,
   ): IrExpr {
     const resultType = this.typeOf(expr);
-    const positional = args.filter((a) => a.kind === 'positional');
+    let effectiveArgs = args;
+    if (
+      info.kind === 'intrinsic' &&
+      (info.fn === 'NORM_X' || info.fn === 'SCALE_X') &&
+      args.some((a) => a.kind === 'named')
+    ) {
+      const named = new Map(
+        args.filter((a) => a.kind === 'named').map((a) => [a.name.toUpperCase(), a]),
+      );
+      effectiveArgs = ['MIN', 'VALUE', 'MAX'].map((n) => {
+        const a = named.get(n);
+        if (a === undefined) throw new Error(`lower: ${info.fn} thiếu ${n} — typecheck phải chặn`);
+        return { kind: 'positional' as const, value: a.value, loc: a.loc };
+      });
+    }
+    const positional = effectiveArgs.filter((a) => a.kind === 'positional');
     if (info.kind === 'convert') {
       if (positional.length !== 1 || positional[0] === undefined) {
         throw new Error(`lower: hàm '${name}' cần đúng 1 tham số vị trí — typecheck phải chặn (T004)`);

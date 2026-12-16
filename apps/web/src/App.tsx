@@ -11,6 +11,7 @@ import { HmiView } from './components/HmiView.js';
 import { EquipmentInspector } from './components/EquipmentInspector.js';
 import { EventLog } from './components/EventLog.js';
 import { ImportWizard } from './components/ImportWizard.js';
+import { TiaImport } from './components/TiaImport.js';
 import { PlantDesigner } from './components/PlantDesigner.js';
 import { PlcWorkspace } from './components/PlcWorkspace.js';
 import { SimBar } from './components/SimBar.js';
@@ -57,7 +58,7 @@ export function App() {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const clientRef = useRef<WsClient | null>(null);
-  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'plant' | 'test' | 'ce' | 'comms' | 'hmi'>('tags');
+  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'tia' | 'plant' | 'test' | 'ce' | 'comms' | 'hmi'>('tags');
   // P3.8 — job test + kết quả gần nhất (C&E view đọc kết quả; Test Center
   // giữ lại khi chuyển view) + grep khởi đầu cho Test Center khi mở test
   // từ một ô C&E.
@@ -333,6 +334,16 @@ export function App() {
             {t(lang, 'nav.import')}
           </button>
           <button
+            data-testid="nav-tia"
+            onClick={() => {
+              setView('tia');
+            }}
+            type="button"
+            className={view === 'tia' ? 'font-bold underline' : undefined}
+          >
+            {t(lang, 'nav.tia')}
+          </button>
+          <button
             data-testid="nav-plant"
             onClick={() => {
               setView('plant');
@@ -408,7 +419,9 @@ export function App() {
           </button>
         </nav>
       )}
-      {view === 'import' ? (
+      {view === 'tia' ? (
+        <TiaImport lang={lang} />
+      ) : view === 'import' ? (
         <ImportWizard lang={lang} />
       ) : view === 'test' ? (
         <TestCenter

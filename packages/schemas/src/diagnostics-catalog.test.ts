@@ -1,6 +1,6 @@
 // Test DiagnosticCatalog (M0 §4.1).
 import { describe, expect, it } from 'vitest';
-import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
+import { COM_CATALOG, HMI_CATALOG, IO_CATALOG, PL_CATALOG, PRJ_CATALOG, SCL_CATALOG, VER_CATALOG, TIA_CATALOG, defineDiagnostics } from './diagnostics-catalog.js';
 
 describe('PRJ_CATALOG', () => {
   it('chứa đủ mã M0 §4.5', () => {
@@ -179,6 +179,22 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
   });
 });
 
+describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓNG)', () => {
+  it('chứa đủ 3 mã VER-* (E001/E002/W001)', () => {
+    expect(VER_CATALOG.codes()).toEqual(['VER-E001', 'VER-E002', 'VER-W001']);
+  });
+
+  it('mức độ: E001/E002 error, W001 warning; mỗi mã có title + hint', () => {
+    expect(VER_CATALOG.get('VER-E001')?.severity).toBe('error');
+    expect(VER_CATALOG.get('VER-E002')?.severity).toBe('error');
+    expect(VER_CATALOG.get('VER-W001')?.severity).toBe('warning');
+    for (const [code, info] of VER_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
+    }
+  });
+});
+
 describe('HMI_CATALOG (M4 §15, P4.7)', () => {
   it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002) + 4 mã HMI-EXPORT-* (P4.8)', () => {
     expect(HMI_CATALOG.codes()).toEqual([
@@ -208,6 +224,21 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
       expect(HMI_CATALOG.get(code)?.severity, code).toBe('warning');
     }
     for (const [code, info] of HMI_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('TIA_CATALOG (M5 §8/§15, P5.6)', () => {
+  it('chứa đủ 2 mã TIA-* (E010 online, W010 bỏ qua đối tượng)', () => {
+    expect(TIA_CATALOG.codes()).toEqual(['TIA-E010', 'TIA-W010']);
+  });
+
+  it('mức độ: E010 error, W010 warning; mỗi mã có title + hint', () => {
+    expect(TIA_CATALOG.get('TIA-E010')?.severity).toBe('error');
+    expect(TIA_CATALOG.get('TIA-W010')?.severity).toBe('warning');
+    for (const [code, info] of TIA_CATALOG.entries()) {
       expect(info.title.length, code).toBeGreaterThan(0);
       expect(info.hint?.length, code).toBeGreaterThan(0);
     }

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Exe chi net48 x64 (Openness la .NET Framework - VF-5.3).
+         Mot binary mot version (VF-5.1): mac dinh V21;
+         dotnet build -p:TiaExportVersion=19 de build ban V19 (UNVERIFIED,
+         OQ-449). Tren may khong dotnet SDK dung build.bat (csc C# 5,
+         mot exe duy nhat, khong can DLL Siemens luc build). -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>VCS.TiaExport</RootNamespace>
+    <Description>vcs-tia-export: xuat SimaticML chi-doc tu TIA Portal bang Openness (reflection), manifest schema v2 (M5 §8, P5.6).</Description>
+    <TiaExportVersion Condition="'$(TiaExportVersion)' == ''">21</TiaExportVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TiaExportVersion)' == '21'">
+    <AssemblyName>vcs-tia-export-v21</AssemblyName>
+    <DefineConstants>$(DefineConstants);TIA_V21</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TiaExportVersion)' == '19'">
+    <AssemblyName>vcs-tia-export-v19</AssemblyName>
+    <DefineConstants>$(DefineConstants);TIA_V19</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VCS.TiaExport.Core\VCS.TiaExport.Core.csproj" />
+  </ItemGroup>
+
+</Project>

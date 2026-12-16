@@ -3,13 +3,13 @@
 ## Mục lục
 
 - [1. Các loại test và khi nào dùng](#1-các-loại-test-và-khi-nào-dùng)
-- [2. Golden timeline tính tay — quy trình bắt buộc](#2-golden-timeline-tính-tay-quy-trình-bắt-buộc)
+- [2. Golden timeline tính tay — quy trình bắt buộc](#2-golden-timeline-tính-tay--quy-trình-bắt-buộc)
 - [3. Table-driven và đặt tên](#3-table-driven-và-đặt-tên)
 - [4. Property-based](#4-property-based)
 - [5. Tất định](#5-tất-định)
 - [6. Thời gian, bất đồng bộ, mạng](#6-thời-gian-bất-đồng-bộ-mạng)
 - [7. Mutation và phân loại mutant sống](#7-mutation-và-phân-loại-mutant-sống)
-- [8. Chất lượng assertion — tự hỏi](#8-chất-lượng-assertion-tự-hỏi)
+- [8. Chất lượng assertion — tự hỏi](#8-chất-lượng-assertion--tự-hỏi)
 - [9. Benchmark có kỷ luật](#9-benchmark-có-kỷ-luật)
 - [10. Đa nền tảng](#10-đa-nền-tảng)
 - [11. Bằng chứng khi báo cáo](#11-bằng-chứng-khi-báo-cáo)

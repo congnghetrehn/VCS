@@ -8,12 +8,19 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   createCommsClient,
   exportUrl,
+  type CommsAdapterWire,
   type CommsGatewayWire,
   type CommsMappingRowWire,
   type CommsPkiWire,
 } from '../api/comms.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimStore, useSimSnapshot } from '../store.js';
+import {
+  displayNum,
+  plcsimCardState,
+  s7CardState,
+  type AgentState,
+} from '../adapter-cards.js';
 
 const STATE_DOT: Record<string, string> = {
   running: '●',
@@ -224,10 +231,10 @@ export function Communications({ lang }: { lang: Lang }) {
           {error}
         </p>
       )}
-      {s.commsGateways.length === 0 && s.commsAdapters.length === 0 ? (
+      {s.commsGateways.length === 0 && s.commsAdapters.length === 0 && (
         <p data-testid="comms-empty">{t(lang, 'comms.empty')}</p>
-      ) : (
-        <>
+      )}
+      <>
           <div className="flex flex-wrap gap-2" data-testid="comms-gateways">
             {s.commsGateways.map((gw) => (
               <article
@@ -246,7 +253,7 @@ export function Communications({ lang }: { lang: Lang }) {
                     {STATE_DOT[gw.state] ?? '?'} {gw.id}
                   </span>{' '}
                   <span className="text-sm text-gray-500">
-                    ({gw.kind === 'opcua-server' ? 'OPC UA' : 'Modbus'})
+                    ({gw.kind === 'opcua-server' ? 'OPC UA' : gw.kind === 's7-server' ? 'S7 server' : 'Modbus'})
                   </span>
                 </button>
                 <p className="text-sm">
@@ -286,33 +293,87 @@ export function Communications({ lang }: { lang: Lang }) {
               </article>
             ))}
           </div>
-          {s.commsAdapters.length > 0 && (
-            <div className="mt-2" data-testid="comms-adapters">
-              <h3>{t(lang, 'comms.adapters')}</h3>
-              <ul>
-                {s.commsAdapters.map((a) => (
-                  <li key={a.id} data-testid={`comms-adapter-${a.id}`}>
-                    {a.id} ({a.kind === 'opcua-adapter' ? 'OPC UA' : 'Modbus'}) — {a.state} · scan{' '}
-                    {a.diagnostics.scanCount}
-                    <button
-                      data-testid={`comms-reconnect-${a.id}`}
-                      disabled={busy === `ad-${a.id}`}
-                      onClick={() => {
-                        void runAction(`ad-${a.id}`, async () => {
-                          await api.reconnectAdapter(a.id);
-                          const list = await api.getGateways();
-                          s.setCommsList(list);
-                        });
-                      }}
-                      type="button"
-                    >
-                      {t(lang, 'comms.reconnect')}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+          <div className="mt-2" data-testid="comms-adapters">
+            <h3>{t(lang, 'comms.adapters')}</h3>
+            <div className="flex flex-wrap gap-2">
+              {(s.commsAdapters.filter((a) => a.kind === 'plcsim-adapter').length > 0
+                ? s.commsAdapters.filter((a) => a.kind === 'plcsim-adapter')
+                : [undefined]
+              ).map((a) => (
+                <PlcsimCard
+                  key={a?.id ?? 'plcsim-none'}
+                  lang={lang}
+                  adapter={a}
+                  busy={busy}
+                  onCpu={(id, action) => {
+                    void runAction(`cpu-${id}-${action}`, async () => {
+                      await api.cpuCommand(id, action);
+                      const out = await api.getAdapters();
+                      const st = useSimStore.getState();
+                      st.setCommsList({ gateways: st.commsGateways, adapters: out.adapters });
+                    });
+                  }}
+                  onUpdateTags={(id) => {
+                    void runAction(`tags-${id}`, async () => {
+                      await api.updateAdapterTags(id);
+                      const out = await api.getAdapters();
+                      const st = useSimStore.getState();
+                      st.setCommsList({ gateways: st.commsGateways, adapters: out.adapters });
+                    });
+                  }}
+                  onReconnect={(id) => {
+                    void runAction(`ad-${id}`, async () => {
+                      await api.reconnectAdapter(id);
+                      const list = await api.getGateways();
+                      s.setCommsList(list);
+                    });
+                  }}
+                />
+              ))}
+              {(s.commsAdapters.filter((a) => a.kind === 's7-adapter').length > 0
+                ? s.commsAdapters.filter((a) => a.kind === 's7-adapter')
+                : [undefined]
+              ).map((a) => (
+                <S7Card
+                  key={a?.id ?? 's7-none'}
+                  lang={lang}
+                  adapter={a}
+                  busy={busy}
+                  onCpu={() => undefined}
+                  onUpdateTags={() => undefined}
+                  onReconnect={(id) => {
+                    void runAction(`ad-${id}`, async () => {
+                      await api.reconnectAdapter(id);
+                      const list = await api.getGateways();
+                      s.setCommsList(list);
+                    });
+                  }}
+                />
+              ))}
             </div>
-          )}
+            {s.commsAdapters
+              .filter((a) => a.kind !== 'plcsim-adapter' && a.kind !== 's7-adapter')
+              .map((a) => (
+                <p key={a.id} data-testid={`comms-adapter-${a.id}`}>
+                  {a.id} ({a.kind === 'opcua-adapter' ? 'OPC UA' : 'Modbus'}) — {a.state} · scan{' '}
+                  {a.diagnostics.scanCount}
+                  <button
+                    data-testid={`comms-reconnect-${a.id}`}
+                    disabled={busy === `ad-${a.id}`}
+                    onClick={() => {
+                      void runAction(`ad-${a.id}`, async () => {
+                        await api.reconnectAdapter(a.id);
+                        const list = await api.getGateways();
+                        s.setCommsList(list);
+                      });
+                    }}
+                    type="button"
+                  >
+                    {t(lang, 'comms.reconnect')}
+                  </button>
+                </p>
+              ))}
+          </div>
           {selected !== undefined && (
             <div className="mt-2">
               <div className="flex gap-2 border-b border-gray-300 dark:border-gray-700" role="tablist">
@@ -650,8 +711,186 @@ export function Communications({ lang }: { lang: Lang }) {
               )}
             </div>
           )}
+      </>
+    </section>
+  );
+}
+
+// --- Thẻ PLCSIM Advanced + S7 (P5.9a, M5 §11.2) ---
+// Chưa cấu hình adapter / chưa nối agent → trạng thái tường minh, không
+// hiện số giả (field thiếu hiện '—' qua displayNum).
+
+function agentText(lang: Lang, agent: AgentState): string {
+  if (agent === 'connected') return t(lang, 'comms.agent.connected');
+  if (agent === 'not-connected') return t(lang, 'comms.agent.notConnected');
+  return t(lang, 'comms.agent.noAdapter');
+}
+
+interface AdapterCardProps {
+  lang: Lang;
+  adapter: CommsAdapterWire | undefined;
+  busy: string | null;
+  onCpu: (id: string, action: 'run' | 'stop' | 'reset') => void;
+  onUpdateTags: (id: string) => void;
+  onReconnect: (id: string) => void;
+}
+
+function PlcsimCard({ lang, adapter, busy, onCpu, onUpdateTags, onReconnect }: AdapterCardProps) {
+  const c = plcsimCardState(adapter);
+  const id = adapter?.id ?? 'plcsim';
+  return (
+    <article
+      data-testid={`comms-plcsim-card-${id}`}
+      className="border border-gray-300 p-2 dark:border-gray-700"
+    >
+      <h3>
+        {t(lang, 'comms.plcsim.title')}
+        {adapter !== undefined ? ` — ${adapter.id}` : ''}
+      </h3>
+      <p data-testid={`comms-plcsim-agent-${id}`} className={c.connected ? undefined : 'text-amber-600'}>
+        {agentText(lang, c.agent)}
+        {adapter !== undefined ? ` · ${adapter.state}` : ''}
+      </p>
+      {adapter !== undefined && (
+        <>
+          <p className="text-sm">
+            {t(lang, 'comms.plcsim.instance')}: {c.instanceId ?? '—'} ·{' '}
+            {t(lang, 'comms.plcsim.endpoint')}: {c.endpoint ?? '—'} ·{' '}
+            {t(lang, 'comms.plcsim.sync')}: {c.sync ?? '—'} ·{' '}
+            {t(lang, 'comms.plcsim.operatingMode')}: {c.operatingMode ?? '—'}
+          </p>
+          <p className="text-sm">
+            {t(lang, 'comms.plcsim.version')}: {c.connected ? (c.plcsimVersion ?? '—') : '—'} ·{' '}
+            {t(lang, 'comms.plcsim.apiVersion')}: {c.connected ? (c.apiVersion ?? '—') : '—'} ·{' '}
+            {t(lang, 'comms.plcsim.scaleFactor')}: {displayNum(c.scaleFactor, '×')}
+          </p>
+          <p className="text-sm">
+            {t(lang, 'comms.plcsim.drift')}: {c.connected ? displayNum(c.driftMs, ' ms') : '—'} ·{' '}
+            {t(lang, 'comms.plcsim.rtt')}:{' '}
+            {c.connected ? `${displayNum(c.rttMsAvg)} / ${displayNum(c.rttMsMax, ' ms')}` : '—'} ·{' '}
+            {t(lang, 'comms.plcsim.virtualTime')}:{' '}
+            {c.connected ? displayNum(c.virtualTimeMs, ' ms') : '—'} ·{' '}
+            {t(lang, 'comms.plcsim.cycle')}: {c.connected ? displayNum(c.cycleCount) : '—'}
+          </p>
+          {c.missingTags.length > 0 && (
+            <p data-testid={`comms-plcsim-missing-${id}`} role="alert" className="text-sm text-amber-600">
+              {t(lang, 'comms.plcsim.missingTags')}: {c.missingTags.join(', ')}
+            </p>
+          )}
+          {adapter.diagnostics.faults.map((f) => (
+            <p key={f.code} className="text-sm text-red-600">
+              {f.code} ×{f.count}: {f.message}
+            </p>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button
+              data-testid={`comms-plcsim-run-${id}`}
+              disabled={!c.canRun || busy !== null}
+              onClick={() => {
+                onCpu(id, 'run');
+              }}
+              type="button"
+            >
+              {t(lang, 'comms.plcsim.run')}
+            </button>
+            <button
+              data-testid={`comms-plcsim-stop-${id}`}
+              disabled={!c.canStopReset || busy !== null}
+              onClick={() => {
+                onCpu(id, 'stop');
+              }}
+              type="button"
+            >
+              {t(lang, 'comms.plcsim.cpuStop')}
+            </button>
+            <button
+              data-testid={`comms-plcsim-reset-${id}`}
+              disabled={!c.canStopReset || busy !== null}
+              onClick={() => {
+                onCpu(id, 'reset');
+              }}
+              type="button"
+            >
+              {t(lang, 'comms.plcsim.reset')}
+            </button>
+            <button
+              data-testid={`comms-plcsim-tags-${id}`}
+              disabled={!c.canUpdateTags || busy !== null}
+              onClick={() => {
+                onUpdateTags(id);
+              }}
+              type="button"
+            >
+              {t(lang, 'comms.plcsim.updateTags')}
+            </button>
+            <button
+              data-testid={`comms-reconnect-${id}`}
+              disabled={busy !== null}
+              onClick={() => {
+                onReconnect(id);
+              }}
+              type="button"
+            >
+              {t(lang, 'comms.reconnect')}
+            </button>
+          </div>
         </>
       )}
-    </section>
+    </article>
+  );
+}
+
+function S7Card({ lang, adapter, busy, onReconnect }: AdapterCardProps) {
+  const c = s7CardState(adapter);
+  const id = adapter?.id ?? 's7';
+  return (
+    <article
+      data-testid={`comms-s7-card-${id}`}
+      className="border border-gray-300 p-2 dark:border-gray-700"
+    >
+      <h3>
+        {t(lang, 'comms.s7.title')}
+        {adapter !== undefined ? ` — ${adapter.id}` : ''}
+      </h3>
+      <p data-testid={`comms-s7-agent-${id}`} className={c.connected ? undefined : 'text-amber-600'}>
+        {agentText(lang, c.agent)}
+        {adapter !== undefined ? ` · ${adapter.state}` : ''}
+      </p>
+      {adapter !== undefined && (
+        <>
+          <p className="text-sm">
+            {t(lang, 'comms.s7.pdu')}: {displayNum(c.pduSize)} · {t(lang, 'comms.s7.items')}:{' '}
+            {displayNum(c.itemCount)} · {t(lang, 'comms.s7.readRanges')}: {displayNum(c.readRanges)}{' '}
+            · {t(lang, 'comms.s7.watch')}: {displayNum(c.watchSize)} ·{' '}
+            {t(lang, 'comms.s7.queuedWrites')}: {displayNum(c.queuedWrites)}
+          </p>
+          {c.faults.map((f) => (
+            <p key={f.code} data-testid={`comms-s7-fault-${id}-${f.code}`} className="text-sm text-red-600">
+              {f.code} ×{f.count}: {f.message}
+            </p>
+          ))}
+          {c.checklistKeys.length > 0 && (
+            <div data-testid={`comms-s7-checklist-${id}`}>
+              <p className="text-sm font-bold">{t(lang, 'comms.s7.checklist')}</p>
+              <ul className="list-inside list-disc text-sm">
+                {c.checklistKeys.map((k) => (
+                  <li key={k}>{t(lang, k)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <button
+            data-testid={`comms-reconnect-${id}`}
+            disabled={busy !== null}
+            onClick={() => {
+              onReconnect(id);
+            }}
+            type="button"
+          >
+            {t(lang, 'comms.reconnect')}
+          </button>
+        </>
+      )}
+    </article>
   );
 }

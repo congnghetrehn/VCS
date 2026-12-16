@@ -5,7 +5,7 @@
 - [0. Trước khi bắt đầu](#0-trước-khi-bắt-đầu)
 - [1. Tổng quan](#1-tổng-quan)
 - [2. OPC UA](#2-opc-ua)
-  - [2.1 NodeId — chọn scheme khớp tag SCADA](#21-nodeid-chọn-scheme-khớp-tag-scada)
+  - [2.1 NodeId — chọn scheme khớp tag SCADA](#21-nodeid--chọn-scheme-khớp-tag-scada)
   - [2.2 Bảo mật và PKI](#22-bảo-mật-và-pki)
   - [2.3 Kiểm tra bằng UaExpert](#23-kiểm-tra-bằng-uaexpert)
   - [2.4 Lỗi thường gặp](#24-lỗi-thường-gặp)
@@ -13,12 +13,12 @@
 - [4. Tốc độ mô phỏng khi SCADA tham gia](#4-tốc-độ-mô-phỏng-khi-scada-tham-gia)
 - [5. Ghi từ SCADA](#5-ghi-từ-scada)
 - [6. Tag chỉ đọc và tag SCADA được ghi](#6-tag-chỉ-đọc-và-tag-scada-được-ghi)
-- [7. Chế độ B — VCS làm plant cho PLC thật](#7-chế-độ-b-vcs-làm-plant-cho-plc-thật)
+- [7. Chế độ B — VCS làm plant cho PLC thật](#7-chế-độ-b--vcs-làm-plant-cho-plc-thật)
   - [7.1 Cấu hình](#71-cấu-hình)
   - [7.2 Hành vi và giới hạn](#72-hành-vi-và-giới-hạn)
 - [8. Checklist nghiệm thu với SCADA thật](#8-checklist-nghiệm-thu-với-scada-thật)
-- [Phụ lục A — Lệnh và route tham chiếu](#phụ-lục-a-lệnh-và-route-tham-chiếu)
-- [Phụ lục B — Ánh xạ kiểu và mã chẩn đoán](#phụ-lục-b-ánh-xạ-kiểu-và-mã-chẩn-đoán)
+- [Phụ lục A — Lệnh và route tham chiếu](#phụ-lục-a--lệnh-và-route-tham-chiếu)
+- [Phụ lục B — Ánh xạ kiểu và mã chẩn đoán](#phụ-lục-b--ánh-xạ-kiểu-và-mã-chẩn-đoán)
 
 Hướng dẫn nối SCADA (OPC UA client, Modbus TCP master) tới VCS để chạy
 FAT/virtual commissioning: cấu hình server, xuất bảng tag, nối UaExpert,

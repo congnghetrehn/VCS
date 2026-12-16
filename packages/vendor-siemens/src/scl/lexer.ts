@@ -74,6 +74,12 @@ const Var = keyword('Var', 'VAR');
 const VarTemp = keyword('VarTemp', 'VAR_TEMP');
 const VarConstant = keyword('VarConstant', 'VAR_CONSTANT');
 const EndVar = keyword('EndVar', 'END_VAR');
+// Retain (OQ-467, đo generate source TIA V21): `VAR RETAIN` là hai token,
+// `NON_RETAIN` cấp block DB. Biến tên `retain` trần thành keyword (như mọi
+// từ khóa khác); `#retain` vẫn là LocalVar.
+const Retain = keyword('Retain', 'RETAIN');
+const NonRetain = keyword('NonRetain', 'NON_RETAIN');
+const Version = keyword('Version', 'VERSION');
 const If = keyword('If', 'IF');
 const Then = keyword('Then', 'THEN');
 const Elsif = keyword('Elsif', 'ELSIF');
@@ -160,6 +166,13 @@ const GlobalVar = createToken({
   pattern: /"[^"\r\n]*"/,
   label: "'\"global name\"'",
 });
+// Chuỗi nháy đơn: chỉ xuất hiện trong attrs generate-source
+// ({ S7_Optimized_Access := 'TRUE' } — OQ-467); SCL M1 không có String.
+const StringLiteral = createToken({
+  name: 'StringLiteral',
+  pattern: /'[^'\r\n]*'/,
+  label: "'string literal'",
+});
 
 // --- Toán tử / dấu tách (nhiều ký tự trước một ký tự: := trước :, ** trước *) ---
 const ColonEquals = punct('ColonEquals', ':=');
@@ -185,6 +198,8 @@ const Equals = punct('Equals', '=');
 const Less = punct('Less', '<');
 const Greater = punct('Greater', '>');
 const Ampersand = punct('Ampersand', '&');
+const LBrace = punct('LBrace', '{');
+const RBrace = punct('RBrace', '}');
 
 // --- Comment ---
 const LineComment = createToken({
@@ -200,22 +215,36 @@ const White = createToken({
 const BlockComment = createToken({
   name: 'BlockComment',
   label: "'(* comment *)'",
-  // Không lồng (OQ-096): khớp tới `*)` đầu tiên. Không đóng → payload { closed: false },
-  // tokenizeScl báo SCL-L001 tại vị trí `(*`.
+  // Lồng nhau đếm độ sâu (OQ-465, đo TIA V21 2026-12-14: comment lồng
+  // compile không lỗi — thay OQ-096 không lồng). Không đóng đủ độ sâu
+  // → payload { closed: false }, tokenizeScl báo SCL-L001 tại `(*` đầu.
   // Comment có thể nhiều dòng → line_breaks để lexer đếm dòng đúng.
   line_breaks: true,
   pattern: (text: string, offset: number): CustomPatternMatcherReturn | null => {
     if (!text.startsWith('(*', offset)) return null;
-    const end = text.indexOf('*)', offset + 2);
-    const result: CustomPatternMatcherReturn =
-      end === -1 ? [text.slice(offset)] : [text.slice(offset, end + 2)];
-    result.payload = { closed: end !== -1 };
+    let depth = 0;
+    let i = offset;
+    while (i < text.length) {
+      if (text.startsWith('(*', i)) {
+        depth++;
+        i += 2;
+      } else if (text.startsWith('*)', i)) {
+        depth--;
+        i += 2;
+        if (depth === 0) break;
+      } else {
+        i++;
+      }
+    }
+    const closed = depth === 0;
+    const result: CustomPatternMatcherReturn = [text.slice(offset, closed ? i : text.length)];
+    result.payload = { closed };
     return result;
   },
 });
 const StrayCommentEnd = createToken({
   name: 'StrayCommentEnd',
-  // `*)` thừa (từ comment lồng, OQ-096) → SCL-L001, bỏ token.
+  // `*)` thừa ngoài comment → SCL-L001, bỏ token.
   pattern: /\*\)/,
   label: "'*)'",
 });
@@ -251,6 +280,9 @@ const allTokens: TokenType[] = [
   VarTemp,
   VarConstant,
   EndVar,
+  NonRetain,
+  Retain,
+  Version,
   Var,
   EndIf,
   If,
@@ -289,6 +321,7 @@ const allTokens: TokenType[] = [
   AbsAddress,
   LocalVar,
   GlobalVar,
+  StringLiteral,
   Identifier,
   ColonEquals,
   Power,
@@ -313,6 +346,8 @@ const allTokens: TokenType[] = [
   Less,
   Greater,
   Ampersand,
+  LBrace,
+  RBrace,
   White,
 ];
 
@@ -338,6 +373,9 @@ export const SclTokens = {
   VarTemp,
   VarConstant,
   EndVar,
+  Retain,
+  NonRetain,
+  Version,
   If,
   Then,
   Elsif,
@@ -375,6 +413,7 @@ export const SclTokens = {
   AbsAddress,
   LocalVar,
   GlobalVar,
+  StringLiteral,
   Identifier,
   ColonEquals,
   Power,
@@ -399,6 +438,8 @@ export const SclTokens = {
   Less,
   Greater,
   Ampersand,
+  LBrace,
+  RBrace,
   LineComment,
   BlockComment,
   StrayCommentEnd,

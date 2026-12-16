@@ -2,7 +2,7 @@
 
 ## Mục lục
 
-- [1. Nguyên tắc nền: lõi thuần + vỏ I/O mỏng](#1-nguyên-tắc-nền-lõi-thuần-vỏ-io-mỏng)
+- [1. Nguyên tắc nền: lõi thuần + vỏ I/O mỏng](#1-nguyên-tắc-nền-lõi-thuần--vỏ-io-mỏng)
 - [2. CLI (`apps/cli`, commander)](#2-cli-appscli-commander)
 - [3. Importer (I/O list, C&E, SimaticML, bảng tag)](#3-importer-io-list-ce-simaticml-bảng-tag)
 - [4. Generator (test, báo cáo, docgen, JSON HMI)](#4-generator-test-báo-cáo-docgen-json-hmi)

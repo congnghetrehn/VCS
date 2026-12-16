@@ -338,18 +338,18 @@ describe('số học qua interpreter (bảng E, mức IR)', () => {
     expect(mem.m.getBit(0, 0)).toBe(true);
   });
 
-  it('E13: đọc/ghi mảng ngoài khoảng → ARRAY_RANGE, đọc 0, ghi bỏ qua', () => {
-    const { mem, faultsOf } = runOnce(
-      [
-        assign(abs('M', 0, 'Int'), load({ k: 'index', base: local('a'), index: num(5) }, 'Int')),
-        assign({ k: 'index', base: local('a'), index: num(5) }, num(7)),
-        assign(abs('M', 2, 'Int'), load({ k: 'index', base: local('a'), index: num(0) }, 'Int')),
-      ],
-      [v('a', { kind: 'array', elem: 'Int', lo: 0, hi: 3 })],
-    );
-    expect(mem.m.read('Int', 0)).toBe(0);
-    expect(mem.m.read('Int', 2)).toBe(0);
-    expect(faultsOf('ARRAY_RANGE')).toBe(2);
+  it('E13: mảng ngoài khoảng → ProgrammingError ARRAY_RANGE dừng ngay (OQ-466)', () => {
+    // Kỳ vọng cũ (đọc 0/ghi bỏ qua/chạy tiếp) đổi chủ đích theo SCR
+    // OQ-466 A: TIA STOP khi array OOB không OB121.
+    expect(() =>
+      runOnce(
+        [
+          assign(abs('M', 0, 'Int'), load({ k: 'index', base: local('a'), index: num(5) }, 'Int')),
+          assign(abs('M', 2, 'Int'), num(7)),
+        ],
+        [v('a', { kind: 'array', elem: 'Int', lo: 0, hi: 3 })],
+      ),
+    ).toThrow(/ngoài \[0\.\.3\]/);
   });
 });
 

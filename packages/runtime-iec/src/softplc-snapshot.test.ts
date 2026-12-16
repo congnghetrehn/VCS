@@ -179,7 +179,7 @@ describe('bảng F — snapshot/restore', () => {
       name: 'F8',
       language: 'vi',
       seed: 1,
-      simulation: { stepMs: 10, plcScanMs: 10, timeScale: 1 },
+      simulation: { stepMs: 10, plcScanMs: 10, timeScale: 1, retentiveMBytes: 0 },
       files: { tags: 'tags/tags.yaml', comms: 'comms/comms.yaml', hmi: 'hmi/', plant: 'plant/equipment.yaml' },
       controllers: [{ id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} }],
     };
@@ -307,7 +307,10 @@ describe('restore sai hình — ma trận', () => {
       /không tồn tại/,
     );
     const dbName = snap.dbs[0]?.name as string;
-    expect(() => { plc.restore({ ...snap, dbs: [{ name: dbName, bytes: [0] }] }); }).toThrow(
+    // P5.0 (OQ-400): DB_X (FB_X chỉ có 1 Bool OUT) đúng 1 byte — `bytes: [0]`
+    // là đúng độ dài (khôi phục được), trường hợp sai độ dài là `[0, 0]`.
+    expect(() => { plc.restore({ ...snap, dbs: [{ name: dbName, bytes: [0] }] }); }).not.toThrow();
+    expect(() => { plc.restore({ ...snap, dbs: [{ name: dbName, bytes: [0, 0] }] }); }).toThrow(
       /sai độ dài/,
     );
   });

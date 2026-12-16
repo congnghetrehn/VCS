@@ -424,6 +424,16 @@ export class WsHub {
           );
           return;
         }
+        // C1 (M5): sim async (adapter lockstep) → step bất đồng bộ; sim
+        // đồng bộ giữ đường step() cũ (đồng bộ, test WS dựa vào đó).
+        if (service.requiresAsync) {
+          void service.stepAsync(msg.steps ?? 1).then((r) => {
+            if (!r.ok) {
+              this.#sendError(conn, r.code ?? 'SIM-E001', r.message ?? 'step lỗi');
+            }
+          });
+          break;
+        }
         const r = service.step(msg.steps ?? 1);
         if (!r.ok) {
           this.#sendError(conn, r.code ?? 'SIM-E001', r.message ?? 'step lỗi');

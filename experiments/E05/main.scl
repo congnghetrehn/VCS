@@ -1,0 +1,36 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  run : Bool;
+  i : Bool;
+  q : Bool;
+  et : Time;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+FUNCTION_BLOCK "FB_ExpTon"
+VAR_INPUT
+  i : Bool;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+  et : Time;
+END_VAR
+VAR
+  t : TON;
+END_VAR
+BEGIN
+  #t(IN := #i, PT := T#0ms);
+  #q := #t.Q;
+  #et := #t.ET;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpTon_DB" "FB_ExpTon"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  IF "Exp_IO".run THEN
+    "FB_ExpTon_DB"(i := "Exp_IO".i);
+    "Exp_IO".q := "FB_ExpTon_DB".q;
+    "Exp_IO".et := "FB_ExpTon_DB".et;
+  END_IF;
+END_ORGANIZATION_BLOCK

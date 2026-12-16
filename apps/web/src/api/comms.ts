@@ -4,7 +4,7 @@
 // message từ {error:{code,message}} của server).
 import type { FetchFn } from './test.js';
 
-export type CommsGatewayKind = 'opcua-server' | 'modbus-server';
+export type CommsGatewayKind = 'opcua-server' | 'modbus-server' | 's7-server';
 export type CommsGatewayState = 'stopped' | 'starting' | 'running' | 'error';
 
 export interface CommsGatewayStatsWire {
@@ -34,12 +34,13 @@ export interface CommsGatewayWire {
         applicationUri: string;
         controller: string;
       }
-    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string };
+    | { kind: 'modbus-server'; unitIds: number[]; byteOrder: string; controller: string }
+    | { kind: 's7-server'; host: string; port: number };
 }
 
 export interface CommsAdapterWire {
   id: string;
-  kind: 'modbus-adapter' | 'opcua-adapter';
+  kind: 'modbus-adapter' | 'opcua-adapter' | 'plcsim-adapter' | 's7-adapter';
   state: string;
   diagnostics: {
     state: string;
@@ -174,6 +175,9 @@ export interface CommsClient {
   rejectCertificate(id: string, file: string): Promise<{ id: string; ok: boolean }>;
   deleteCertificate(id: string, folder: 'trusted' | 'rejected', file: string): Promise<{ id: string; ok: boolean }>;
   reconnectAdapter(id: string): Promise<{ id: string; ok: boolean }>;
+  getAdapters(): Promise<{ adapters: CommsAdapterWire[] }>;
+  cpuCommand(id: string, action: 'run' | 'stop' | 'reset'): Promise<{ id: string; ok: boolean; action: string }>;
+  updateAdapterTags(id: string): Promise<{ id: string; ok: boolean; missingTags: string[] }>;
 }
 
 export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
@@ -207,5 +211,10 @@ export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
       fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}/delete`, jsonInit({ folder, file })),
     reconnectAdapter: (id) =>
       fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/reconnect`, jsonInit({})),
+    getAdapters: () => fetchJson(fetchFn, '/api/comms/adapters'),
+    cpuCommand: (id, action) =>
+      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/cpu`, jsonInit({ action })),
+    updateAdapterTags: (id) =>
+      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/tags/update`, jsonInit({})),
   };
 }

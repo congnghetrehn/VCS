@@ -17,7 +17,20 @@ export type PrimitiveType = Exclude<DataType, 'String'>;
 export type IrType =
   | PrimitiveType
   | { kind: 'array'; elem: IrType; lo: number; hi: number }
-  | { kind: 'struct'; name?: string; fields: IrField[] };
+  | {
+      kind: 'struct';
+      name?: string;
+      fields: IrField[];
+      /**
+       * Tên các field bắt đầu một section mới của FB (M1 §3.5, P5.0,
+       * OQ-400): chỉ struct instance FB mới có (do `fbInterfaceStruct`
+       * đặt). Layout tính lại từ `fields` + `sectionBreaks` phải cho đúng
+       * offsets đã lưu (section bắt đầu chẵn, kích thước đúng nội dung).
+       * Struct thường/UDT không có field này. `irToJson` sẽ ghi field này
+       * khi có (chỉ xuất hiện ở kiểu của biến static kiểu FB).
+       */
+      sectionBreaks?: string[];
+    };
 
 export interface IrField {
   name: string;
@@ -32,12 +45,18 @@ export interface IrField {
   /** Field nội bộ của system block (M1 §9, P1.5 — OQ-163): có trong layout
    * (chiếm byte) nhưng không truy cập được từ SCL (`"T1"._start` → SCL-T005). */
   hidden?: boolean;
+  /** Retentive (OQ-463/OQ-467): giữ giá trị qua warm restart STOP→RUN;
+   * field không retain về start value. Khai báo: SCL `VAR RETAIN`,
+   * SimaticML `Remanence="Retain"` (đo rig V21 2026-12-15). */
+  retain?: boolean;
 }
 
 export interface IrVar {
   name: string;
   type: IrType;
   init?: number | boolean;
+  /** Retentive (OQ-467): chỉ có nghĩa ở static của FB → instance DB field. */
+  retain?: boolean;
 }
 
 export interface IrInterface {
@@ -72,6 +91,9 @@ export interface IrBlock {
 export interface IrDb {
   id: string;
   name: string;
+  /** Số DB theo TIA (vd DB_Config = 1); undefined → SoftPlc gán theo thứ tự
+   * id (OQ-136). Cần để tag chuẩn `DB<n>.*` trỏ đúng DB sau import (P5.7, C2). */
+  number?: number;
   fbName?: string;
   fields: IrField[];
   size: number;

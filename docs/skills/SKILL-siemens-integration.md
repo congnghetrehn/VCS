@@ -5,9 +5,9 @@
 - [1. Quy trình bắt buộc (5 bước)](#1-quy-trình-bắt-buộc-5-bước)
 - [2. PLCSIM Advanced (Bridge Agent)](#2-plcsim-advanced-bridge-agent)
 - [3. TIA Openness và SimaticML](#3-tia-openness-và-simaticml)
-- [4. S7comm cổ điển / Snap7](#4-s7comm-cổ-điển-snap7)
+- [4. S7comm cổ điển / Snap7](#4-s7comm-cổ-điển--snap7)
 - [5. OPC UA node id kiểu S7-1500](#5-opc-ua-node-id-kiểu-s7-1500)
-- [6. Mẫu sổ sự thật `docs/facts/<chủ-đề>.md`](#6-mẫu-sổ-sự-thật-docsfactsmd)
+- [6. Mẫu sổ sự thật `docs/facts/<chủ-đề>.md`](#6-mẫu-sổ-sự-thật-docsfactschủ-đềmd)
 - [7. Lỗi hay gặp](#7-lỗi-hay-gặp)
 - [8. Checklist tự kiểm](#8-checklist-tự-kiểm)
 

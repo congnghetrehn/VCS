@@ -21,6 +21,7 @@ export function softPlcExtension(
     maxLoopIterations?: number;
     maxScansPerStep?: number;
     outputsOnStop?: SoftPlcConfig['outputsOnStop'];
+    retentiveMBytes?: SoftPlcConfig['retentiveMBytes'];
   },
 ): SimulationExtension {
   return {
@@ -40,6 +41,7 @@ export function softPlcExtension(
             ? { maxScansPerStep: opts.maxScansPerStep }
             : {}),
           ...(opts?.outputsOnStop !== undefined ? { outputsOnStop: opts.outputsOnStop } : {}),
+          ...(opts?.retentiveMBytes !== undefined ? { retentiveMBytes: opts.retentiveMBytes } : {}),
         });
       });
     },

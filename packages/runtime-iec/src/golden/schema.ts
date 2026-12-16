@@ -48,6 +48,20 @@ export const goldenYamlSchema = z.strictObject({
   description: z.string().optional(),
   /** Nguồn của kỳ vọng (§12.1): mặc định 'spec'; 'plcsim' là chuẩn vàng. */
   expectedFrom: z.enum(['spec', 'siemens-docs', 'plcsim']).optional(),
+  /** Version đã đo ra golden này (docs/specs/version-framework-spec.md/§7).
+   * OPTIONAL, additive: golden cũ không có trường này vẫn hợp lệ.
+   * Chuỗi tự do CÓ kiểm dạng (không enum cứng) để version/vendor tương
+   * lai không phải sửa schema. Khi expectedFrom='plcsim' thì NÊN có. */
+  version: z
+    .strictObject({
+      /** TIA Portal, vd "V21", "V19". */
+      tiaVersion: z.string().regex(/^V\d+(\.\d+)?$/).optional(),
+      /** PLCSIM Advanced, vd "8.0", "6.0". */
+      plcsimVersion: z.string().regex(/^\d+\.\d+$/).optional(),
+      /** Firmware CPU, vd "V4.1", "V3.1". */
+      firmware: z.string().regex(/^V\d+\.\d+(\.\d+)?$/).optional(),
+    })
+    .optional(),
   config: z
     .strictObject({ scanPeriodMs: z.number().int().positive().optional() })
     .optional(),

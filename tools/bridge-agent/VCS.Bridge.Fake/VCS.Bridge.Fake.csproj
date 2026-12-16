@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>VCS.Bridge.Fake</AssemblyName>
+    <RootNamespace>VCS.Bridge.Fake</RootNamespace>
+    <Description>Bridge Agent Fake backend: bộ nhớ I/Q/M + logic JSON (M5 §5, P5.3).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VCS.Bridge.Core\VCS.Bridge.Core.csproj" />
+  </ItemGroup>
+
+</Project>

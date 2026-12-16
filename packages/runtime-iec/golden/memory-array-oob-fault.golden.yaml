@@ -1,5 +1,5 @@
 id: memory-array-oob-fault
-description: "Đọc arr[5] ngoài [0..4] -> 0 + fault ARRAY_RANGE; scan sau không fault mới khi không đọc nữa"
+description: "Đọc arr[5] ngoài [0..4] -> fault ARRAY_RANGE + CPU STOP (OQ-466, đo TIA); scan sau không chạy nữa"
 expectedFrom: spec
 config: { scanPeriodMs: 10 }
 sources:

@@ -1,0 +1,5 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E02" : Void
+BEGIN
+"Exp_IO".e02_q := "Exp_IO".e02_a / "Exp_IO".e02_b;
+END_FUNCTION

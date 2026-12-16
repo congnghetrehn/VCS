@@ -1,0 +1,15 @@
+DATA_BLOCK "Exp_IO"
+STRUCT
+  scans : Int;
+  cyclic : Int;
+END_STRUCT;
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "Exp_IO".scans := "Exp_IO".scans + 1;
+END_ORGANIZATION_BLOCK
+ORGANIZATION_BLOCK "Cyclic35"
+BEGIN
+  "Exp_IO".cyclic := "Exp_IO".cyclic + 1;
+END_ORGANIZATION_BLOCK

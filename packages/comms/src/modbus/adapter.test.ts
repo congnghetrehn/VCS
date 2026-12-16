@@ -32,7 +32,7 @@ async function waitFor(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitFor timeout (adapter ${adapter.state})`);
     await sleep(5);
   }
@@ -49,7 +49,7 @@ async function waitForLoop(
   let T = 0;
   while (!fn()) {
     T += 10;
-    adapter.step(T, 10);
+    await adapter.step(T, 10);
     fake.scan(T, 10);
     if (Date.now() - t0 > timeoutMs) throw new Error(`waitForLoop timeout (adapter ${adapter.state})`);
     await sleep(5);
@@ -310,7 +310,7 @@ describe('modbusAdapterExtension — factory qua createSimulation', () => {
       name: 'Modbus Adapter Factory',
       language: 'vi',
       seed: 1,
-      simulation: { stepMs: 10, plcScanMs: 10, timeScale: 1 },
+      simulation: { stepMs: 10, plcScanMs: 10, timeScale: 1, retentiveMBytes: 0 },
       files: { tags: 'tags/tags.yaml', comms: 'comms/comms.yaml', hmi: 'hmi/', plant: 'plant/equipment.yaml' },
       controllers,
     };

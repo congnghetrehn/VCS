@@ -215,6 +215,18 @@ describe('std handlers — TONR (M1 §9.3)', () => {
     expect(call(2100, true)).toEqual([0, false]);
   });
 
+  it('ET kẹp ở PT khi IN giữ quá PT (OQ-456 — đo TIA)', () => {
+    const h = handler('TONR');
+    const { view, store } = viewFor('TONR');
+    const call = (nowMs: number, inVal: boolean): [number, boolean] => {
+      h(view, args([['IN', inVal], ['PT', 1000]]), noOut(), nowMs);
+      return [readOut(store, 'TONR', 'ET') as number, readOut(store, 'TONR', 'Q') as boolean];
+    };
+    expect(call(0, true)).toEqual([0, false]);
+    expect(call(2000, true)).toEqual([1000, true]);
+    expect(call(3000, false)).toEqual([1000, true]);
+  });
+
   it('PT=0: Q=IN, ET=0, _accum giữ 0 (bảng I3)', () => {
     const h = handler('TONR');
     const { view, store } = viewFor('TONR');

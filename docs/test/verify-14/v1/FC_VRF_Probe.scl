@@ -1,0 +1,28 @@
+FUNCTION "FC_VRF_Probe" : Int
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_TEMP
+    rInt : Int;
+    rReal : Real;
+    vSInt : SInt;
+    vUSInt : USInt;
+    vUInt : UInt;
+    vUDInt : UDInt;
+    vTime : Time;
+END_VAR
+BEGIN
+    // #3b implicit Real -> Int assignment (expect compile error)
+    #rInt := #rReal;
+    // #16 convert set: which lines compile, which error
+    #vSInt := BOOL_TO_SINT(TRUE);
+    #vUSInt := BOOL_TO_USINT(TRUE);
+    #vUInt := BOOL_TO_UINT(TRUE);
+    #vUDInt := BOOL_TO_UDINT(TRUE);
+    #vSInt := INT_TO_SINT(1);
+    #vUSInt := INT_TO_USINT(1);
+    #vUInt := INT_TO_UINT(1);
+    #vUDInt := INT_TO_UDINT(1);
+    #vTime := INT_TO_TIME(1);
+    #rInt := TIME_TO_INT(T#1S);
+    "FC_VRF_Probe" := #rInt;
+END_FUNCTION

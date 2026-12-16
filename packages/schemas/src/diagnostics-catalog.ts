@@ -602,10 +602,14 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Binding bắt buộc bị thiếu',
     hint: 'Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR.',
   },
+  /** P5.1a thu hẹp (AMENDMENTS C4): chỉ adapter ngoài KHÔNG tất định
+   * (`capabilities.deterministic !== true`); adapter tất định (vd lockstep
+   * PLCSIM) chạy baseline/checkpoint bình thường. Adapter tất định nhưng
+   * không snapshot + isolation baseline → TS-W031 (hạ về reset). */
   'TS-E040': {
     severity: 'error',
-    title: 'Baseline/checkpoint không dùng được với controller ngoài',
-    hint: 'Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin).',
+    title: 'Baseline/checkpoint không dùng được với controller ngoài không tất định',
+    hint: 'Adapter ngoài không tất định (vd OPC UA/Modbus realtime) không khôi phục được trạng thái PLC nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy (M4 §9, M5 §6.8); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin/tất định).',
   },
   'TS-W010': {
     severity: 'warning',
@@ -621,6 +625,13 @@ export const TS_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Trace bị cắt do vượt giới hạn',
     hint: 'Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối.',
+  },
+  /** P5.1a (AMENDMENTS C4): adapter tất định nhưng không snapshot +
+   * isolation baseline → hạ về reset (chỉ cảnh báo, không chặn). */
+  'TS-W031': {
+    severity: 'warning',
+    title: 'Isolation baseline hạ về reset (adapter không snapshot)',
+    hint: 'Adapter ngoài tất định nhưng không khôi phục được snapshot nên isolation baseline hạ về reset; test vẫn chạy nhưng trạng thái PLC ngoài không quay về baseline — dùng adapter có snapshot (capabilities.snapshot: true) nếu cần baseline.',
   },
 });
 
@@ -765,6 +776,211 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'error',
     title: 'Id trong file import khác id đích',
     hint: 'File import phải có cùng id với màn hình/symbol đích; đổi id trong file hoặc chọn đích khác.',
+  },
+});
+
+/** Danh mục mã bridge (giao thức VBP/1 giữa VCS và Bridge Agent, M5 §6.2,
+ * P5.1a). BRG-E020/E021/E022 của backend PlcSim đăng ký ở P5.4. */
+export const BRG_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'BRG-E001': {
+    severity: 'error',
+    title: 'Frame VBP/1 hỏng hoặc lệnh không hợp lệ',
+    hint: 'Frame phải đúng định dạng VBP/1 (u32 length BE | u8 type | u32 requestId | u8 flags | payload, tối đa 4 MB); lệnh JSON sai schema hoặc auth hello (HMAC) sai → kiểm tra phía Bridge Agent.',
+  },
+  'BRG-E002': {
+    severity: 'error',
+    title: 'Lệch phiên bản giao thức VBP/1',
+    hint: 'Bridge Agent báo phiên bản giao thức khác VBP/1; cập nhật Bridge Agent hoặc VCS về cùng phiên bản giao thức.',
+  },
+  'BRG-E010': {
+    severity: 'error',
+    title: 'Lệnh VBP/1 quá thời gian chờ',
+    hint: 'Bridge Agent không trả lời trong thời gian chờ; kiểm tra Bridge Agent còn chạy và instance PLCSIM còn sống.',
+  },
+  'BRG-E011': {
+    severity: 'error',
+    title: 'Instance PLCSIM chưa chạy',
+    hint: 'Instance chưa power-on/run; gọi instance.power-on / run trước khi gửi lệnh.',
+  },
+  'BRG-E012': {
+    severity: 'error',
+    title: 'Instance PLCSIM không tồn tại',
+    hint: 'Instance id không có trong registry; tạo instance (instance.create) hoặc kiểm tra id.',
+  },
+  'BRG-E013': {
+    severity: 'error',
+    title: 'Tag không tồn tại trong instance',
+    hint: 'Tag không có trong tagMap của instance; kiểm tra tên tag hoặc tải lại tag list (tags.update).',
+  },
+  'BRG-E014': {
+    severity: 'error',
+    title: 'Kiểu tag không khớp',
+    hint: 'Giá trị ghi không khớp kiểu tag (Bool/Int/Real/String); kiểm tra kiểu trong tagMap.',
+  },
+  'BRG-E015': {
+    severity: 'error',
+    title: 'Tag list đã cũ (stale)',
+    hint: 'Tag list của instance đã thay đổi sau download; gọi tags.update để tải lại trước khi đọc/ghi tag.',
+  },
+  'BRG-E020': {
+    severity: 'error',
+    title: 'API PLCSIM không tương thích hoặc thiếu member',
+    hint: 'Bridge Agent không nạp/bind được API PLCSIM Advanced (thiếu DLL, sai plcsimApiVersion, chạy bản net8.0 thay vì net48 x64, hoặc member API chưa chứng minh); chạy Bridge Agent với --backend plcsim --probe để xem báo cáo bind và kiểm tra cấu hình.',
+  },
+  'BRG-E021': {
+    severity: 'error',
+    title: 'Giấy phép PLCSIM hoặc vượt hạn mức instance',
+    hint: 'Runtime PLCSIM Advanced từ chối vì giấy phép/hạn mức instance; thông báo gốc của runtime được giữ nguyên văn trong lỗi — kiểm tra giấy phép và số instance đang chạy.',
+  },
+  'BRG-E022': {
+    severity: 'error',
+    title: 'Thiếu quyền Windows cho PLCSIM Advanced',
+    hint: 'Tài khoản chạy Bridge Agent cần thuộc nhóm PlcSimUsers (và Siemens TIA Openness khi dùng tia-export); thêm vào nhóm rồi đăng nhập lại.',
+  },
+  'BRG-E023': {
+    severity: 'error',
+    title: 'Tag list PLCSIM rỗng sau khi chờ UpdateTagList',
+    hint: 'UpdateTagList của PLCSIM Advanced bất đồng bộ; Bridge Agent đã chờ hết thời gian cấu hình mà tag list vẫn rỗng — kiểm tra chương trình đã download vào instance chưa, CPU có đang RUN không, rồi gọi tags.update lại.',
+  },
+});
+
+/** Danh mục mã PLCSIM adapter (M5 §6, P5.2). */
+export const PSA_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PSA-E003': {
+    severity: 'error',
+    title: 'Tag I/Q vượt khỏi ảnh I/O',
+    hint: 'Địa chỉ tuyệt đối của tag nằm ngoài inputBytes/outputBytes đã khai báo (hoặc ngoài kích thước vùng nhớ PLCSIM báo qua io.layout); tăng inputBytes/outputBytes hoặc sửa địa chỉ tag.',
+  },
+  'PSA-W010': {
+    severity: 'warning',
+    title: 'Tag M/DB không có trong tag list của PLCSIM',
+    hint: 'Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update.',
+  },
+  'PSA-W030': {
+    severity: 'warning',
+    title: 'Trôi thời gian ở chế độ scaled',
+    hint: 'Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale.',
+  },
+  'PSA-W031': {
+    severity: 'warning',
+    title: 'Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep',
+    hint: 'virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo.',
+  },
+  'PSA-I010': {
+    severity: 'info',
+    title: 'Đã tải lại tag list sau download',
+    hint: 'Adapter nhận event tagListUpdated hoặc trạng thái Stop→Run nên đã gọi tags.update và xóa cache introspection.',
+  },
+});
+
+/** Danh mục mã S7 (M5 §15, P5.5). */
+export const S7_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'S7-E010': {
+    severity: 'error',
+    title: "Tag sym: không hỗ trợ qua S7 classic",
+    hint: "S7 classic chỉ đọc/ghi theo địa chỉ tuyệt đối; đổi tag sang địa chỉ tuyệt đối (%I/%Q/%M/DBx.DB...) trong tags.yaml, hoặc chờ P5.7 (SimaticML importer) để dùng tên symbolic.",
+  },
+  'S7-E011': {
+    severity: 'error',
+    title: 'CPU từ chối kết nối S7 (PUT/GET chưa bật)',
+    hint: 'Bật PUT/GET trong TIA Portal (CPU → Protection & Security → Connection mechanisms → Permit access with PUT/GET communication from remote partner), kiểm tra rack/slot, và tắt optimized block access cho DB cần đọc/ghi (hoặc dùng DB chuẩn).',
+  },
+  'S7-W020': {
+    severity: 'warning',
+    title: 'Ghi input I trên CPU thật (không phải PLCSIM)',
+    hint: 'Ghi I chỉ có nghĩa khi CPU là PLCSIM (writeInputsTo: image); trên CPU thật, chuyển ghi sang DB bằng writeInputsTo: db:<n> trong mapping file, hoặc ghi tag M/DB thay cho I.',
+  },
+});
+
+/** Danh mục mã TIA export (M5 §8/§15, P5.6). TIA-E010 do exporter
+ * phát khi phát hiện TIA đang online (probe IsOnline chưa chứng minh
+ * — docs/facts/simaticml-v21.md/O-001, tài liệu bắt buộc Offline thủ
+ * công); TIA-W010 khi một đối tượng bị bỏ qua (know-how protected
+ * hoặc Export ném lỗi) và ghi vào manifest skipped[]. */
+export const TIA_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TIA-E010': {
+    severity: 'error',
+    title: 'TIA đang online, không xuất được',
+    hint: 'Chuyển TIA Portal sang Offline (ngắt kết nối online với PLC/PLCSIM) rồi chạy lại vcs-tia-export; exporter chỉ đọc và không bao giờ xuất khi đang online.',
+  },
+  'TIA-W010': {
+    severity: 'warning',
+    title: 'Đối tượng bị bỏ qua khi xuất (know-how protected / không xuất được)',
+    hint: 'Block/UDT/bảng tag bị bỏ qua và ghi vào manifest.json skipped[] kèm lý do nguyên văn; exporter không bao giờ cố vượt bảo vệ know-how. Nếu không phải block protected, gửi log [BIND]/[WARN] kèm manifest để kiểm tra.',
+  },
+});
+
+/** Danh mục mã version (docs/specs/version-framework-spec.md/§8, P5.1b).
+ * Mã chốt 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG, owner
+ * "Duyệt spec + chốt VER-* theo đề xuất"). VER-E001/E002 do VersionSelector
+ * phát (P5.1b); VER-W001 do importer phát khi gặp file mới hơn version đã
+ * biết (P5.7/P5.8) — đăng ký trước theo docs/AMENDMENTS.md/D6. */
+export const VER_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'VER-E001': {
+    severity: 'error',
+    title: 'Version yêu cầu không có adapter / không được hỗ trợ',
+    hint: 'Đặt tiaVersion thành một version có sẵn trong docs/compat-matrix.md (19 hoặc 21), hoặc thêm adapter cho version mới theo docs/specs/version-framework-spec.md/§9 (thêm hàng matrix + adapter + đo T-002/T-003).',
+  },
+  'VER-E002': {
+    severity: 'error',
+    title: 'Mismatch version giữa các thành phần',
+    hint: 'Đổi các thành phần về cùng một version theo docs/compat-matrix.md (vd TIA V21 đi với PLCSIM V8.0; exporter V21 đi với TIA V21); không tự sửa cấu hình cho khớp runtime.',
+  },
+  'VER-W001': {
+    severity: 'warning',
+    title: 'Version mới hơn version đã biết',
+    hint: 'Importer thử đọc version-tolerant; kết quả có thể thiếu phần tử mới của version đó. Cập nhật registry (docs/compat-matrix.yaml) + đo T-002/T-003 nhánh version mới khi có thể.',
+  },
+});
+
+/** Danh mục mã SimaticML importer (M5 §9, P5.7 mode `symbols` + P5.8 mode `logic`).
+ * SML-U001/U002/U010 là mã "chưa hỗ trợ" (M5 §9.1/§9.6): symbols vẫn
+ * import được (interface không phụ thuộc ngôn ngữ logic — OQ-440),
+ * chỉ logic/block-type/datatype đó bị bỏ hoặc làm stub theo
+ * `--on-unsupported`. Ở mode `logic`, U001/U002/U010 bỏ CẢ BLOCK
+ * (không có interface để import riêng — OQ-440 bổ sung P5.8).
+ * SML-E010 là lỗi cấu trúc mạng FlgNet (P5.8); SML-U003 là lệnh
+ * (Part/Call) chưa hỗ trợ trong logic (P5.8). */
+export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SML-W001': {
+    severity: 'warning',
+    title: 'Phần tử/thuộc tính SimaticML không nhận diện được',
+    hint: 'Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser.',
+  },
+  'SML-W020': {
+    severity: 'warning',
+    title: 'Xung đột tag khi import/merge',
+    hint: 'Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại.',
+  },
+  'SML-E010': {
+    severity: 'error',
+    title: 'Mạng FlgNet không hợp lệ',
+    hint: 'Mạng LAD/FBD có cấu trúc không hạ được thành IR: chu trình trong đồ thị pin, pin bắt buộc chưa nối, wire có nhiều nguồn, hoặc instance DB của hộp/call thiếu. Sửa mạng trong TIA (xóa chu trình, nối đủ pin, khai instance DB) rồi export lại.',
+  },
+  'SML-E020': {
+    severity: 'error',
+    title: 'Trùng tên block trong đợt import',
+    hint: 'Hai block khác file có cùng tên (không phân biệt hoa/thường); chỉ block đầu tiên được giữ. Đổi tên block trong TIA rồi export lại.',
+  },
+  'SML-U001': {
+    severity: 'warning',
+    title: 'Ngôn ngữ lập trình chưa hỗ trợ',
+    hint: 'Chỉ SCL/ST, LAD, FBD (và DB) được hỗ trợ; ST được coi như SCL. Ở symbols mode, symbols (interface) vẫn import được, logic của block để P5.8. Ở logic mode, block bị bỏ theo --on-unsupported. Đổi ngôn ngữ block trong TIA hoặc chờ phiên bản sau.',
+  },
+  'SML-U002': {
+    severity: 'warning',
+    title: 'Loại block chưa hỗ trợ',
+    hint: 'Loại block này chưa có trong danh mục (M5 §9.4). Ở symbols mode block bị bỏ qua; ở logic mode block bị bỏ theo --on-unsupported. Ghi open-question nếu cần hỗ trợ loại block này.',
+  },
+  'SML-U003': {
+    severity: 'warning',
+    title: 'Lệnh chưa hỗ trợ trong logic',
+    hint: 'Part (hộp/lệnh LAD/FBD) hoặc Call trong mạng FlgNet, hoặc lời gọi trong SCL, chưa có trong bảng lệnh P5.8 (M1 §3 + §5.1 BoxFn + std lib — xem docs/open-questions.md/OQ-445). Với --on-unsupported skip: bỏ block; stub: thay bằng callSys __SML_UNSUPPORTED__ (phát RuntimeFault SYS_UNSUPPORTED mỗi scan, output bool = false, Coil không ghi); fail: dừng import.',
+  },
+  'SML-U010': {
+    severity: 'warning',
+    title: 'Kiểu dữ liệu chưa hỗ trợ',
+    hint: 'Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. Ở logic mode, block chứa kiểu này bị bỏ cả block.',
   },
 });
 

@@ -292,7 +292,7 @@ describe('binaryResultType', () => {
     ['- Real+Int → Real', '-', 'Real', 'Int', 'Real'],
     ['* LReal+Real → LReal', '*', 'LReal', 'Real', 'LReal'],
     ['/ DInt/Int → DInt', '/', 'DInt', 'Int', 'DInt'],
-    ['DIV Int/DInt → DInt', 'DIV', 'Int', 'DInt', 'DInt'],
+    ['/ Int/DInt → DInt', '/', 'Int', 'DInt', 'DInt'],
     ['+ Time+Time → Time', '+', 'Time', 'Time', 'Time'],
     ['- Time-Time → Time', '-', 'Time', 'Time', 'Time'],
   ] as const)('%s: %s %s %s → %s', (_name, op, lt, rt, expected) => {
@@ -458,13 +458,13 @@ describe('evalConst', () => {
   it('chia nguyên cắt về 0, chia thực giữ thập phân', () => {
     expect(evalConst(bin('/', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
     expect(evalConst(bin('/', lit('int', -7), lit('int', 2)), emptyScope())).toEqual({ value: -3 });
-    expect(evalConst(bin('DIV', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
+    expect(evalConst(bin('/', lit('int', 7), lit('int', 2)), emptyScope())).toEqual({ value: 3 });
     expect(evalConst(bin('/', lit('real', 7.5), lit('int', 2)), emptyScope())).toEqual({ value: 3.75 });
   });
 
-  it('chia 0 → error (cả / DIV MOD)', () => {
+  it('chia 0 → error (cả / MOD)', () => {
     expect(hasError(evalConst(bin('/', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
-    expect(hasError(evalConst(bin('DIV', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
+    expect(hasError(evalConst(bin('/', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
     expect(hasError(evalConst(bin('MOD', lit('int', 1), lit('int', 0)), emptyScope()))).toBe(true);
   });
 
@@ -585,6 +585,16 @@ describe('classifyIntrinsic', () => {
     ['BOOL_TO_BYTE → convert', 'BOOL_TO_BYTE', { kind: 'convert', from: 'Bool', to: 'Byte' }],
     ['BOOL_TO_WORD → convert', 'BOOL_TO_WORD', { kind: 'convert', from: 'Bool', to: 'Word' }],
     ['BOOL_TO_DWORD → convert', 'BOOL_TO_DWORD', { kind: 'convert', from: 'Bool', to: 'DWord' }],
+    ['BOOL_TO_SINT → convert (OQ-464)', 'BOOL_TO_SINT', { kind: 'convert', from: 'Bool', to: 'SInt' }],
+    ['BOOL_TO_USINT → convert (OQ-464)', 'BOOL_TO_USINT', { kind: 'convert', from: 'Bool', to: 'USInt' }],
+    ['BOOL_TO_UINT → convert (OQ-464)', 'BOOL_TO_UINT', { kind: 'convert', from: 'Bool', to: 'UInt' }],
+    ['BOOL_TO_UDINT → convert (OQ-464)', 'BOOL_TO_UDINT', { kind: 'convert', from: 'Bool', to: 'UDInt' }],
+    ['INT_TO_SINT → convert (OQ-464)', 'INT_TO_SINT', { kind: 'convert', from: 'Int', to: 'SInt' }],
+    ['INT_TO_USINT → convert (OQ-464)', 'INT_TO_USINT', { kind: 'convert', from: 'Int', to: 'USInt' }],
+    ['INT_TO_UINT → convert (OQ-464)', 'INT_TO_UINT', { kind: 'convert', from: 'Int', to: 'UInt' }],
+    ['INT_TO_UDINT → convert (OQ-464)', 'INT_TO_UDINT', { kind: 'convert', from: 'Int', to: 'UDInt' }],
+    ['INT_TO_TIME → convert (OQ-464)', 'INT_TO_TIME', { kind: 'convert', from: 'Int', to: 'Time' }],
+    ['TIME_TO_INT → convert (OQ-464)', 'TIME_TO_INT', { kind: 'convert', from: 'Time', to: 'Int' }],
     ['ROUND → roundConvert round', 'ROUND', { kind: 'roundConvert', mode: 'round' }],
     ['TRUNC → roundConvert trunc', 'TRUNC', { kind: 'roundConvert', mode: 'trunc' }],
     ['ABS → intrinsic', 'ABS', { kind: 'intrinsic', fn: 'ABS' }],
@@ -606,10 +616,8 @@ describe('classifyIntrinsic', () => {
 
   it.each([
     ['BOOL_TO_REAL (không trong tập hẹp)', 'BOOL_TO_REAL'],
-    ['BOOL_TO_SINT', 'BOOL_TO_SINT'],
     ['BOOL_TO_LREAL', 'BOOL_TO_LREAL'],
     ['SINT_TO_INT (SInt không có trong tập)', 'SINT_TO_INT'],
-    ['INT_TO_SINT', 'INT_TO_SINT'],
     ['USINT_TO_UINT', 'USINT_TO_UINT'],
     ['TIME_TO_DINT', 'TIME_TO_DINT'],
     ['tên lạ', 'FOO'],

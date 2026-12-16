@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>VCS.TiaExport.Core</AssemblyName>
+    <RootNamespace>VCS.TiaExport.Core</RootNamespace>
+    <Description>vcs-tia-export Core thuan: manifest schema v2, hash chuan hoa, parse CLI, loc/ dat ten file, ma thoat (M5 §8, P5.6). Khong chua hang so rieng version TIA (VF-5.2).</Description>
+  </PropertyGroup>
+
+</Project>

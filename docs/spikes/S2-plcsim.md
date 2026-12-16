@@ -12,6 +12,7 @@
 - [Kết luận](#kết-luận)
 - [Quyết định đề xuất](#quyết-định-đề-xuất)
 - [Việc tiếp theo](#việc-tiếp-theo)
+- [Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E7 + OQ-422)](#nhánh-v21--chạy-lại-trên-plcsim-advanced-v80-2026-12-10-e1e7--oq-422)
 
 ## Câu hỏi
 
@@ -112,6 +113,91 @@ kép) — khác dạng manual `"DB_Count".Count`.
 - Trial: **bấm OK kịp thời** mỗi khi instance start (xem -10/-14 ở trên).
 - Các bài học đã ghi vào docs/test/T-002-test-guide.md (§0, A2, A3, B5,
   C1, C2, D1, D2, §6, §8, §10).
+
+## Nhánh V21 — chạy lại trên PLCSIM Advanced V8.0 (2026-12-10, E1–E7 + OQ-422)
+
+Chạy lại T-002 trên rig V21 theo docs/test/T-002-test-guide.md/§11
+(quyết định docs/OWNER-INBOX.md/D-012). Rig V21 là **máy mới hoàn toàn**,
+khác máy với rig V19: TIA V21.0 (bản gốc, 21.0.0.0), PLCSIM Advanced V8.0
+Update 1, giấy phép mua riêng (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG),
+instance `VCS_2` (ID=0, CPUType CPU1511), API 8.0.0.1. Anh đã xong
+C1'–C3' (tạo instance, tải chương trình, watch table kiểm tay OK) rồi chạy
+console v5 (docs/test/T-002/v5/, từ v3, API 8.0, default instance `VCS_2`)
+lúc 15:20 ngày 2026-12-10, thư mục chạy
+`Z:\PLC_Projects\VCS_tests\Test_T-002\`.
+
+### Kết quả V21
+
+Console v5: **S01–S12: 13 PASS, 0 FAIL, overall PASS** (1 warning lành
+tính ở S04: spelling tag `DB_Count.Count`, giống V19).
+
+| # | Phép đo | Kết quả V21 | So với V19 |
+|---|---|---|---|
+| E1 | RTT một lần trao đổi (write + 2 cycle + read, 100 lần) | **PASS — 15.635,6 µs/exchange** (0 mismatch, 1563,6 ms) | ~15,8 ms — gần như giống hệt |
+| E2 | Số chu kỳ/giây ở lockstep (`RunToNextSyncPoint()` 1000 lần) | **PASS — 5618,0 cycles/s** (178 ms, avg 178,0 µs/cycle) | ~1200 — nhanh ~4,7x |
+| E3 | Thời gian reset instance (`MemoryReset` + settle về Stop) | **3.530 ms** | 43–47 s — nhanh ~12x |
+| E4 | Hành vi khi ghi input (10 xung I0.1 → Count) | **PASS — 10/10**; input latch trễ đúng 1 cycle như V19 | giống V19 |
+| E5 | Đọc/ghi byte theo vùng | **PASS** | giống V19 |
+| E6 | Đọc tag symbolic | **PASS** — `DB_Count.Count`, Count cuối = 10 | giống V19 |
+| E7 | Số instance theo giấy phép | **PASS** — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`; giới hạn trần chưa đo (chỉ biết ≥ 2) | V19: ≥ 2 |
+| E8 | Remote/encrypted Runtime Manager | **CHỐT 2026-12-11** — chỉ dùng local ("local — chưa thử remote"), không cần đo remote | — |
+| E9 | Project V19 (FW V3.1) trên V8.0 | **KHÔNG ÁP DỤNG** (rig mới, cách (a) ở §11.1) — ĐÃ ĐÓNG 2026-12-11 | — |
+
+**Giả định "API 8.0 giữ nguyên mặt .NET như 6.0" ĐÃ ĐƯỢC XÁC NHẬN:**
+console v5 (late-bound qua reflection) bind đủ mọi member đã dùng ở V19
+(`SimulationRuntimeManager`, `IInstance`, `IIOArea`,
+`PowerOn`/`Run`/`MemoryReset`/`UpdateTagList`/`ReadInt16`/`RunToNextSyncPoint`/`RegisterOnSyncPointReachedEvent`/`WaitForOnSyncPointReachedEvent`,
+`InputArea`/`OutputArea` mỗi vùng 32768 byte); assembly
+`Siemens.Simatic.Simulation.Runtime.Api.x64` Version=8.0.0.1, Manager
+Version=524288 (8.0.0.0), Port=0. Tag list V21 vẫn 16 tag, cùng danh sách
+như V19 (`Tag_1`..`Tag_5`, `DB_Count`, `DB_Count.Count`,
+`IEC_Counter_0_DB` + 8 trường). Chi tiết: docs/facts/plcsim-api-v8.md.
+
+**`MemoryReset()` vẫn XÓA chương trình** trên V8.0 (S12 PASS rồi báo
+program lost) → phải tải lại từ TIA trước lần chạy sau. Lần này reset
+chỉ mất 3,5 s (V19: 43–47 s).
+
+**CAVEAT (SUY ĐOÁN / chưa tách được):** rig V21 là máy mới hoàn toàn,
+khác máy với rig V19 — delta E2 (~4,7x) và E3 (~12x) gộp cả phiên bản
+runtime + phần cứng, **KHÔNG được quy cho riêng API version**. Biến
+"bản API client" đã được tách riêng bằng phép đo có kiểm soát dưới đây
+(v3b vs v5 trên cùng rig) và **KHÔNG phải nguyên nhân** — còn lại
+phiên bản runtime và/hoặc phần cứng (SUY ĐOÁN, chưa tách được 2 biến
+này vì cần đo cùng một máy với 2 runtime).
+
+### OQ-422: client API 6.0 trên runtime V8.0 — ĐÁP ÁN: CÓ (2026-12-10)
+
+Sau khi console API 8.0 (v5) đã chạy được, anh chạy thêm console v3b
+(docs/test/T-002/v3b/, bản sao trung thực của v3, client API 6.0,
+default instance `VCS_2`) lúc 15:58 ngày 2026-12-10 trên cùng rig,
+cùng instance `VCS_2` (đã tải lại chương trình sau S12 của v5).
+Kết quả: nạp assembly `Siemens.Simatic.Simulation.Runtime.Api.x64`
+Version **6.0.0.1** từ `API\6.0`, Manager `Version` = 524288
+(= 8.0.0.0) — tức client 6.0 nhìn thấy runtime 8.0; S01–S12:
+**13 PASS, 0 FAIL, overall PASS** (1 warning lành tính ở S04, như
+v5). E1 **15.680,8 µs** (100 lần, 0 mismatch, 1568,1 ms),
+E2 **5319,1 cycles/s** (1000x trong 188 ms),
+E3 **3.554 ms** (`MemoryReset` + settle về Stop, chương trình bị xóa
+như thường). Chi tiết: docs/facts/plcsim-api-v8.md/F-022.
+
+**So sánh có kiểm soát v3b (client 6.0) vs v5 (client 8.0), cùng
+rig/instance, chỉ khác bản API client:** E1 +0,3%, E2 −5,3%,
+E3 +0,7% — gần y hệt, cỡ nhiễu giữa các lần chạy. **SUY ĐOÁN:**
+bản API client KHÔNG phải nguyên nhân khiến E2/E3 nhanh hơn V19;
+còn lại phiên bản runtime V8.0 và/hoặc phần cứng máy mới (chưa tách
+được, vì muốn tách 2 biến này phải đo cùng một máy với 2 runtime).
+
+**Kết luận nhánh V21 (đo đủ — E1–E7 + OQ-422):** E1–E7 đã đo đủ
+2026-12-10, lockstep + API 8.0 làm được như V19 (thậm chí nhanh hơn
+nhiều ở E2/E3, với caveat trên). docs/open-questions.md/OQ-422
+**ĐÃ ĐÓNG 2026-12-10 — ĐÁP ÁN: CÓ**: client build API 6.0 chạy đủ
+trên runtime V8.0 (console v3b, S01–S12 13 PASS, 0 FAIL). T-002 ĐÃ ĐÓNG 2026-12-11: E8 chốt local, E9 N/A cách (a).
+
+### Việc còn lại nhánh V21
+
+- E8: ✅ ĐÃ CHỐT 2026-12-11 — chỉ dùng local ("local — chưa thử remote"), không cần đo remote.
+- E9: ✅ KHÔNG ÁP DỤNG — rig mới (cách (a)); T-002 ĐÃ ĐÓNG 2026-12-11.
+- OQ-422: **ĐÃ ĐÓNG 2026-12-10 — CÓ** (console v3b, xem mục trên).
 
 ## Kết luận
 

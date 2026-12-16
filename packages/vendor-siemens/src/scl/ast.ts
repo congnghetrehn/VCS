@@ -64,12 +64,16 @@ export interface DbBlock {
   name: string;
   fbName?: string; // DATA_BLOCK name "fbname" (không có STRUCT)
   fields?: VarDecl[]; // DATA_BLOCK name STRUCT ... END_STRUCT
+  /** Dạng generate-source (OQ-467): [NON_RETAIN] (VAR|VAR RETAIN ... END_VAR)+ */
+  sections?: VarSection[];
+  /** `NON_RETAIN` cấp block (mặc định cả DB non-retentive — đo OQ-467). */
+  nonRetain?: boolean;
   init?: SclAssign[]; // DATA_BLOCK ... BEGIN { init } (OQ-093)
   loc: SrcLoc;
 }
 
 export interface VarSection {
-  kind: 'VAR_INPUT' | 'VAR_OUTPUT' | 'VAR_IN_OUT' | 'VAR' | 'VAR_TEMP' | 'VAR_CONSTANT';
+  kind: 'VAR_INPUT' | 'VAR_OUTPUT' | 'VAR_IN_OUT' | 'VAR' | 'VAR_RETAIN' | 'VAR_TEMP' | 'VAR_CONSTANT';
   decls: VarDecl[];
   loc: SrcLoc;
 }
@@ -199,7 +203,7 @@ export interface UnaryExpr {
 }
 export interface BinaryExpr {
   kind: 'binary';
-  op: string; // '+', '-', '*', '/', 'MOD', 'DIV', '=', '<>', '<', '>', '<=', '>=', 'AND', 'XOR', 'OR', '**'
+  op: string; // '+', '-', '*', '/', 'MOD', '=', '<>', '<', '>', '<=', '>=', 'AND', 'XOR', 'OR', '**'
   left: SclExpr;
   right: SclExpr;
   loc: SrcLoc;

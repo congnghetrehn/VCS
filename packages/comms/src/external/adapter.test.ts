@@ -17,7 +17,7 @@ async function waitFor(fn: () => boolean, adapter?: FakeTransport, timeoutMs = 5
   while (!fn()) {
     if (adapter !== undefined) {
       T += 10;
-      adapter.step(T, 10);
+      await adapter.step(T, 10);
     }
     if (Date.now() - t0 > timeoutMs) throw new Error('waitFor timeout');
     await new Promise((r) => setTimeout(r, 5));
@@ -188,7 +188,7 @@ describe('ExternalAdapterBase — init/step', () => {
     adapters.push(h.adapter);
     h.adapter.plcQ.set('OUT1', true);
     h.adapter.plcQ.set('OUT2', 42);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     await waitFor(() => h.db.read('OUT1').value === true, h.adapter);
     expect(h.db.read('OUT2').value).toBe(42);
@@ -201,11 +201,11 @@ describe('ExternalAdapterBase — init/step', () => {
   it('step(): I đổi → flush ghi sang PLC; đã gửi thì không ghi lại', async () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     h.db.set((h.db.handle('IN1') as TagHandle), true, 'test');
     h.db.set((h.db.handle('IN2') as TagHandle), 99, 'test');
-    h.adapter.step(10, 10);
+    await h.adapter.step(10, 10);
     await waitFor(() => h.adapter.plcI.get('IN1') === true && h.adapter.plcI.get('IN2') === 99, h.adapter);
     const calls = h.adapter.flushCalls;
     await new Promise((r) => setTimeout(r, 50));
@@ -216,10 +216,10 @@ describe('ExternalAdapterBase — init/step', () => {
   it('step(): tag I chưa map (IN3) đổi cũng không ghi sang PLC', async () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     h.db.set((h.db.handle('IN3') as TagHandle), true, 'test');
-    h.adapter.step(10, 10);
+    await h.adapter.step(10, 10);
     await new Promise((r) => setTimeout(r, 50));
     expect(h.adapter.plcI.has('IN3')).toBe(false);
   });
@@ -228,11 +228,11 @@ describe('ExternalAdapterBase — init/step', () => {
     const fresh = new FakeTransport('PLC2', { mappedInputs: new Set(), mappedOutputs: new Set() });
     adapters.push(fresh);
     expect(() => {
-      fresh.step(0, 10);
+      void fresh.step(0, 10);
     }).not.toThrow();
     const h = await makeHarness();
     adapters.push(h.adapter);
-    h.adapter.step(0, 0);
+    await h.adapter.step(0, 0);
     expect(h.adapter.state).toBe('STOP');
   });
 });
@@ -243,13 +243,13 @@ describe('ExternalAdapterBase — mất kết nối / nối lại', () => {
     adapters.push(h.adapter);
     h.adapter.plcQ.set('OUT1', true);
     h.adapter.plcQ.set('OUT2', 5);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.db.read('OUT1').value === true, h.adapter);
     // Chặn nối lại để trạng thái DISCONNECTED ổn định khi assert.
     h.adapter.failConnectAlways = true;
     h.adapter.failPollOnce = true;
     await waitFor(() => h.adapter.state === 'DISCONNECTED', h.adapter);
-    h.adapter.step(100, 10);
+    await h.adapter.step(100, 10);
     expect(h.db.read('OUT1').value).toBe(true);
     expect(h.db.read('OUT2').value).toBe(5);
     expect(h.db.read('OUT1').quality).toBe('uncertain');
@@ -262,13 +262,13 @@ describe('ExternalAdapterBase — mất kết nối / nối lại', () => {
     adapters.push(h.adapter);
     h.adapter.plcQ.set('OUT1', true);
     h.adapter.plcQ.set('OUT2', 5);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.db.read('OUT1').value === true, h.adapter);
     // Chặn nối lại để trạng thái DISCONNECTED ổn định khi assert.
     h.adapter.failConnectAlways = true;
     h.adapter.failPollOnce = true;
     await waitFor(() => h.adapter.state === 'DISCONNECTED', h.adapter);
-    h.adapter.step(100, 10);
+    await h.adapter.step(100, 10);
     expect(h.db.read('OUT1').value).toBe(false);
     expect(h.db.read('OUT2').value).toBe(0);
     expect(h.db.read('OUT1').quality).toBe('bad');
@@ -277,10 +277,10 @@ describe('ExternalAdapterBase — mất kết nối / nối lại', () => {
   it('nối lại: sau DISCONNECTED, connect lại thành công → CONNECTED + ghi lại toàn bộ input', async () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     h.db.set((h.db.handle('IN1') as TagHandle), true, 'test');
-    h.adapter.step(10, 10);
+    await h.adapter.step(10, 10);
     await waitFor(() => h.adapter.plcI.get('IN1') === true, h.adapter);
     h.adapter.failPollOnce = true;
     // Trạng thái DISCONNECTED có thể chỉ tồn tại <10ms (nối lại ngay ở tick
@@ -294,7 +294,7 @@ describe('ExternalAdapterBase — mất kết nối / nối lại', () => {
     // ghi lại toàn bộ (cả IN1 không đổi).
     h.db.set((h.db.handle('IN2') as TagHandle), 123, 'test');
     h.adapter.plcI.clear();
-    h.adapter.step(20, 10);
+    await h.adapter.step(20, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     await waitFor(() => h.adapter.plcI.get('IN1') === true && h.adapter.plcI.get('IN2') === 123, h.adapter);
   });
@@ -303,7 +303,7 @@ describe('ExternalAdapterBase — mất kết nối / nối lại', () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
     h.adapter.failConnectAlways = true;
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await new Promise((r) => setTimeout(r, 50));
     expect(h.adapter.state).toBe('CONNECTING');
     expect(h.adapter.connectCalls).toBeGreaterThanOrEqual(2);
@@ -316,10 +316,10 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
   it('snapshot/restore: nạp lại lastSent + COM-W021; snapshot lạ → ném', async () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.adapter.state === 'CONNECTED', h.adapter);
     h.db.set((h.db.handle('IN1') as TagHandle), true, 'test');
-    h.adapter.step(10, 10);
+    await h.adapter.step(10, 10);
     await waitFor(() => h.adapter.plcI.get('IN1') === true, h.adapter);
     const snap = h.adapter.snapshot();
     expect(snap.kind).toBe('external');
@@ -329,7 +329,7 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
     expect(h.diags.map((d) => d.code)).toEqual(['COM-W021']);
     // Sau restore, IN1=true (hiện tại) khác lastSent=false → step ghi nhận đổi.
     h.adapter.plcI.delete('IN1');
-    h.adapter.step(20, 10);
+    await h.adapter.step(20, 10);
     await waitFor(() => h.adapter.plcI.get('IN1') === true, h.adapter);
     expect(() => {
       h.adapter.restore({ kind: 'builtin' });
@@ -340,13 +340,13 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
     const h = await makeHarness();
     adapters.push(h.adapter);
     h.adapter.plcQ.set('OUT1', true);
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     await waitFor(() => h.db.read('OUT1').value === true, h.adapter);
-    h.adapter.reset();
+    await h.adapter.reset();
     // Ngăn poll làm mới cache trong lúc kiểm (đồng bộ — không có race).
     h.adapter.plcQ.delete('OUT1');
     h.db.set((h.db.handle('OUT1') as TagHandle), false, 'plc');
-    h.adapter.step(10, 10);
+    await h.adapter.step(10, 10);
     expect(h.db.read('OUT1').value).toBe(false);
     expect(h.db.read('OUT1').quality).toBe('bad');
     // Poll mới lại cập nhật Q.
@@ -366,7 +366,7 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
     expect(timers.timers.size).toBe(0);
     expect(h.adapter.state).toBe('STOP');
     // Sau stop tường minh, step() không tự start lại.
-    h.adapter.step(0, 10);
+    await h.adapter.step(0, 10);
     expect(timers.timers.size).toBe(0);
     expect(h.adapter.state).toBe('STOP');
   });
@@ -374,5 +374,42 @@ describe('ExternalAdapterBase — snapshot/reset/stop', () => {
   it('constructor validate: pollMs/writeMs sai → RangeError', () => {
     expect(() => new FakeTransport('PLC2', { pollMs: 0 })).toThrow(RangeError);
     expect(() => new FakeTransport('PLC2', { writeMs: -1 })).toThrow(RangeError);
+  });
+});
+
+describe('ExternalAdapterBase — timeScale/capabilities (P5.1a, C4/C5)', () => {
+  it('mặc định: timeScale khóa 1×, capabilities không snapshot/không tất định (hành vi M4)', () => {
+    const a = new FakeTransport('PLC2', {});
+    expect(a.timeScale).toEqual({ min: 1, max: 1, locked: true });
+    expect(a.capabilities).toEqual({ snapshot: false, deterministic: false });
+  });
+
+  it('khai báo timeScale rộng + capabilities tất định/snapshot → giữ nguyên', () => {
+    const a = new FakeTransport('PLC2', {
+      timeScale: { min: 0.5, max: 4, locked: false },
+      capabilities: { snapshot: true, deterministic: true },
+    });
+    expect(a.timeScale).toEqual({ min: 0.5, max: 4, locked: false });
+    expect(a.capabilities).toEqual({ snapshot: true, deterministic: true });
+  });
+
+  it('timeScale khóa một điểm khác 1 (min === max, locked) → hợp lệ', () => {
+    const a = new FakeTransport('PLC2', { timeScale: { min: 2, max: 2, locked: true } });
+    expect(a.timeScale).toEqual({ min: 2, max: 2, locked: true });
+  });
+
+  it('timeScale sai → RangeError: min ≤ 0, max < min, locked mà min !== max', () => {
+    expect(() => new FakeTransport('PLC2', { timeScale: { min: 0, max: 1, locked: true } })).toThrow(
+      RangeError,
+    );
+    expect(() => new FakeTransport('PLC2', { timeScale: { min: 2, max: 1, locked: false } })).toThrow(
+      RangeError,
+    );
+    expect(
+      () => new FakeTransport('PLC2', { timeScale: { min: 1, max: 2, locked: true } }),
+    ).toThrow(RangeError);
+    expect(
+      () => new FakeTransport('PLC2', { timeScale: { min: Number.NaN, max: 1, locked: true } }),
+    ).toThrow(RangeError);
   });
 });

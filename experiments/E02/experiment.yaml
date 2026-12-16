@@ -1,0 +1,27 @@
+id: E02
+title: "Chia nguyên cho 0"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 2
+kitRef: "#2"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: a, type: Int}, {name: b, type: Int}]
+  observe: [{name: q, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 2
+  steps:
+    - scan: 1
+      set: {a: 7, b: 0}
+    - scan: 2
+      set: {b: 2}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: 0}
+      faults: [DIV_ZERO]
+    - scan: 2
+      values: {q: 3}
+stopGroup: true
+notes: "Tính tay: chia 0 -> 0 + fault DIV_ZERO, CPU không STOP ở SoftPlc (OQ-133); 7/2 cắt về 0 = 3. Live chạy riêng nhóm STOP."

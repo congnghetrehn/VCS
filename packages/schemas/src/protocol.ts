@@ -18,6 +18,16 @@ export const simStateSchema = z.object({
   /** B4 (M4 §2 hàng 4): khóa điều khiển khi có controller ngoài. Optional,
    * additive — server P0.8 không bao giờ gửi trường này (OQ-080). */
   locked: z.boolean().optional(),
+  /** P5.9a (M5 §11.2): giao dải timeScale của controller ngoài + lý do
+   * khóa — additive, chỉ có khi project có controller ngoài. */
+  timeScaleRange: z
+    .object({
+      min: z.number(),
+      max: z.number(),
+      locked: z.boolean(),
+      reason: z.string().optional(),
+    })
+    .optional(),
   /** P1.7 (OQ-207): thống kê SoftPlc khi project có plc/ — additive, chỉ
    * có khi có controller introspectable `builtin:siemens`. */
   plc: z
@@ -270,7 +280,7 @@ export const commsStatusSchema = z.object({
   gateways: z.array(
     z.object({
       id: z.string(),
-      kind: z.enum(['opcua-server', 'modbus-server']),
+      kind: z.enum(['opcua-server', 'modbus-server', 's7-server']),
       stats: gatewayStatsSchema,
       endpoints: z.array(z.string()),
     }),

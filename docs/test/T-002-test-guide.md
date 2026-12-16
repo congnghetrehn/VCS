@@ -4,32 +4,39 @@
 
 - [0. T-002 là gì, xong thì được cái gì](#0-t-002-là-gì-xong-thì-được-cái-gì)
 - [1. Cần chuẩn bị trước khi bắt đầu](#1-cần-chuẩn-bị-trước-khi-bắt-đầu)
-- [2. Phần A — Kiểm tra phiên bản đã cài](#2-phần-a-kiểm-tra-phiên-bản-đã-cài)
+- [2. Phần A — Kiểm tra phiên bản đã cài](#2-phần-a--kiểm-tra-phiên-bản-đã-cài)
   - [A1. TIA Portal là bản mấy?](#a1-tia-portal-là-bản-mấy)
   - [A2. PLCSIM Advanced là bản mấy? Có phải bản Advanced không?](#a2-plcsim-advanced-là-bản-mấy-có-phải-bản-advanced-không)
   - [A3. Giấy phép còn không?](#a3-giấy-phép-còn-không)
   - [A4. Tài khoản Windows đã ở trong 2 nhóm chưa?](#a4-tài-khoản-windows-đã-ở-trong-2-nhóm-chưa)
   - [A5. Kiểm tra .NET và card mạng ảo](#a5-kiểm-tra-net-và-card-mạng-ảo)
-- [3. Phần B — Tạo dự án mẫu trong TIA Portal](#3-phần-b-tạo-dự-án-mẫu-trong-tia-portal)
+- [3. Phần B — Tạo dự án mẫu trong TIA Portal](#3-phần-b--tạo-dự-án-mẫu-trong-tia-portal)
   - [B1. Tạo project mới](#b1-tạo-project-mới)
   - [B2. Thêm CPU 1511-1 PN](#b2-thêm-cpu-1511-1-pn)
-  - [B3. Viết OB1: sao chép `%I0.0 → %Q0.0`](#b3-viết-ob1-sao-chép-i00-q00)
+  - [B3. Viết OB1: sao chép `%I0.0 → %Q0.0`](#b3-viết-ob1-sao-chép-i00--q00)
   - [B4. Thêm DB đếm: `DB_Count`](#b4-thêm-db-đếm-db_count)
   - [B5. Bật simulation support rồi biên dịch (compile)](#b5-bật-simulation-support-rồi-biên-dịch-compile)
   - [B6. Lưu project](#b6-lưu-project)
-- [4. Phần C — Tạo instance PLCSIM Advanced, tải chương trình, chạy](#4-phần-c-tạo-instance-plcsim-advanced-tải-chương-trình-chạy)
+- [4. Phần C — Tạo instance PLCSIM Advanced, tải chương trình, chạy](#4-phần-c--tạo-instance-plcsim-advanced-tải-chương-trình-chạy)
   - [C1. Tạo instance](#c1-tạo-instance)
   - [C2. Tải chương trình từ TIA xuống instance](#c2-tải-chương-trình-từ-tia-xuống-instance)
   - [C3. Chạy CPU và kiểm tra bằng mắt](#c3-chạy-cpu-và-kiểm-tra-bằng-mắt)
-- [5. Phần D — Chương trình console C# (em viết, anh chạy)](#5-phần-d-chương-trình-console-c-em-viết-anh-chạy)
+- [5. Phần D — Chương trình console C# (em viết, anh chạy)](#5-phần-d--chương-trình-console-c-em-viết-anh-chạy)
   - [D1. Gửi em 3 thông tin (sau khi xong Phần A)](#d1-gửi-em-3-thông-tin-sau-khi-xong-phần-a)
-  - [D2. Em viết chương trình — nó làm gì?](#d2-em-viết-chương-trình-nó-làm-gì)
+  - [D2. Em viết chương trình — nó làm gì?](#d2-em-viết-chương-trình--nó-làm-gì)
   - [D3. Anh chạy chương trình như thế nào?](#d3-anh-chạy-chương-trình-như-thế-nào)
-- [6. Phần E — Các phép đo và bảng ghi kết quả](#6-phần-e-các-phép-đo-và-bảng-ghi-kết-quả)
-- [7. Phần F — Dán kết quả về đâu](#7-phần-f-dán-kết-quả-về-đâu)
+- [6. Phần E — Các phép đo và bảng ghi kết quả](#6-phần-e--các-phép-đo-và-bảng-ghi-kết-quả)
+- [7. Phần F — Dán kết quả về đâu](#7-phần-f--dán-kết-quả-về-đâu)
 - [8. Xử lý lỗi thường gặp](#8-xử-lý-lỗi-thường-gặp)
 - [9. Checklist cuối](#9-checklist-cuối)
 - [10. Ghi chú](#10-ghi-chú)
+- [11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0](#11-nhánh-v21-bắt-buộc--chạy-lại-t-002-trên-plcsim-advanced-v80)
+  - [11.1 Bẫy phải biết trước: V6.0 và V8.0 KHÔNG cài song song được](#111-bẫy-phải-biết-trước-v60-và-v80-không-cài-song-song-được)
+  - [11.2 Phần A' — Kiểm tra phiên bản V21](#112-phần-a--kiểm-tra-phiên-bản-v21)
+  - [11.3 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)](#113-phần-b--tạo-dự-án-mẫu-mới-trên-v21-không-mở-project-v19-bằng-v21)
+  - [11.4 Phần C'/D' — Instance V8.0 + console theo API 8.0](#114-phần-cd--instance-v80--console-theo-api-80)
+  - [11.5 Phần E' — Đo lại E1–E7 + 2 phép đo mới](#115-phần-e--đo-lại-e1e7--2-phép-đo-mới)
+  - [11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)](#116-bảng-ghi-kết-quả-nhánh-v21-chép-bảng-này-đừng-sửa-bảng-v19)
 
 > **Đối tượng:** anh Tiến — đã từng mở DB trong TIA Portal để xem layout
 > (DB_Motor, DB_Sub, DB_Probe, CPU 1511-1 PN), nhưng **chưa từng tạo dự án,
@@ -583,3 +590,151 @@ Tick khi xong từng mục (copy checklist này vào tin nhắn cuối gửi em 
   pháp C# 6/7 (pattern matching…); kiểm biên dịch với `LangVersion 5` +
   net48 + x64 trước khi gửi. File log console do PowerShell `>` tạo ra
   là **UTF-16LE** — đọc bằng `iconv -f UTF-16LE -t UTF-8`.
+
+
+## 11. Nhánh V21 (bắt buộc) — chạy lại T-002 trên PLCSIM Advanced V8.0
+
+> Quyết định docs/OWNER-INBOX.md/D-012 (2026-12-02, đính chính 2026-12-03, dời pin 2026-12-05): VCS ưu tiên TIA V21.0 (bản gốc, 21.0.0.0)
+> + PLCSIM Advanced V8.0 Update 1, đồng thời hỗ trợ TIA V19. Phần 1–10
+> trên là nhánh V19 (đã đo xong 2026-12-01 trên PLCSIM V6.0 Update 1).
+> Mục này là nhánh V21 — **bắt buộc** trước khi VCS tuyên bố hỗ trợ V21.
+> Chạy lại **toàn bộ** T-002 (Phần A–F) trên rig V21, không tái dùng kết
+> quả V19 để kết luận cho V21.
+
+### 11.1 Bẫy phải biết trước: V6.0 và V8.0 KHÔNG cài song song được
+
+Siemens (manual PLCSIM Advanced): "When you install S7-PLCSIM Advanced,
+you update any earlier version to the current version." — cài V8.0 sẽ
+**thay thế V6.0** trên cùng một PC. Chọn **một** trong hai cách trước khi
+bắt đầu:
+
+- **(a) Máy/VM thứ hai cho V21+V8.0** (khuyến nghị nếu cần giữ rig V19+V6.0
+  nguyên vẹn cho dự án cũ — vd trial V6.0 còn hạn tới ~22/12/2026).
+- **(b) Nâng cấp máy hiện tại lên V8.0**, rồi **đo lại cả project V19
+  trên V8.0** (V8.0 hỗ trợ project TIA V14–V21 — nhưng phải đo lại, không
+  giả định; xem test 9 trong checklist nghiên cứu V21 vs V19).
+
+Ghi rõ đã chọn (a) hay (b) vào bảng kết quả §11.6. Nếu chọn (b) thì kết
+quả V19 cũ (Phần E) vẫn giữ nguyên làm baseline, và thêm một cột "V19
+trên V8.0" để đối chiếu.
+
+### 11.2 Phần A' — Kiểm tra phiên bản V21
+
+Làm lại Phần A với bản V21:
+
+- **A1'.** TIA Portal **V21.0 (bản gốc)** (ghi đúng bản anh thấy; nếu máy cài
+  V21.1 thì ghi rõ V21.1 — xem docs/open-questions.md/OQ-423, V21.1 không
+  phải bản chính — đã đóng 2026-12-03). Firmware CPU 1511-1 PN khi thêm thiết bị: kỳ vọng
+  **V4.1** (V19 là V3.1).
+- **A2'.** **S7-PLCSIM Advanced V8.0 Update 1** (đúng bản đã cài — xem
+  docs/open-questions.md/OQ-420, đã đóng 2026-12-03, supersede 2026-12-05). Ghi đúng bản anh thấy. Vẫn phân biệt bản
+  **Advanced** với **S7-PLCSIM V21 (standard)** — standard không có API,
+  không dùng được.
+- **A3'.** Giấy phép PLCSIM Advanced V8.0: trial 21 ngày hay giấy phép
+  mua? (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG 2026-12-05: license mua riêng trên máy mới,
+  không dùng SUS — ghi đúng loại license anh thấy).
+- **A4'/A5'.** Nhóm `PlcSimUsers` / `Siemens TIA Openness` và .NET/card
+  mạng ảo: kiểm tra lại như Phần A (nhóm Windows độc lập phiên bản,
+  nhưng kiểm lại cho chắc sau khi cài đặt mới).
+
+### 11.3 Phần B' — Tạo dự án mẫu mới trên V21 (KHÔNG mở project V19 bằng V21)
+
+- Tạo project **mới** trên TIA V21 (tên gợi ý `VCS_S2_V21`), làm lại
+  Phần B (CPU 1511-1 PN **FW V4.1**, OB1 sao chép `%I0.0 → %Q0.0`,
+  `DB_Count`, bật simulation support, compile).
+- **TUYỆT ĐỐI KHÔNG mở project V19 (`VCS_S2`, `.ap19`) bằng TIA V21 để
+  "tái dùng"**: TIA V21 sẽ migrate project lên V21 một chiều, không quay
+  lại được — project gốc V19 sẽ mất. Muốn đối chiếu V19/V21 thì tạo
+  project V21 mới với **cùng nội dung** (cùng OB1/DB), không phải cùng
+  file.
+
+### 11.4 Phần C'/D' — Instance V8.0 + console theo API 8.0
+
+- Tạo instance từ project V21, tải chương trình, chạy (làm lại Phần C).
+- Console C#: **console v4 hardcode đường dẫn `API\6.0`**
+  (`docs/test/T-002/v4/VcsPlcsimHelloV4.cs:85`) — **KHÔNG chạy được
+  trên máy chỉ có V8.0** (thư mục là `API\8.0`). Em sẽ viết console mới
+  (hoặc tham số hóa đường dẫn theo version) build theo **API 8.0**
+  trước khi anh chạy nhánh V21 — anh **không tự sửa** đường dẫn trong
+  console v4. Gửi em kết quả A1'/A2' trước như D1.
+- **Câu hỏi riêng nhánh V21 (ghi vào bảng kết quả):** client build theo
+  API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-422)?
+  Thử **sau** khi console API 8.0 đã chạy được — không thử trước để khỏi
+  lẫn lỗi.
+- **ĐÁP ÁN OQ-422 — CÓ (đo 2026-12-10 15:58, docs/open-questions.md/OQ-422
+  ĐÃ ĐÓNG):** console v3b (docs/test/T-002/v3b/, bản sao trung thực của
+  v3, client API 6.0, instance `VCS_2`) chạy đủ trên runtime V8.0:
+  nạp assembly `Siemens.Simatic.Simulation.Runtime.Api.x64` Version
+  **6.0.0.1** từ `API\6.0`, Manager `Version` báo 524288 (= 8.0.0.0),
+  S01–S12: **13 PASS, 0 FAIL**. E1 **15.680,8 µs** (0 mismatch),
+  E2 **5319,1 cycles/s** (1000x trong 188 ms), E3 **3.554 ms** — gần y
+  hệt console v5 (client API 8.0, cùng rig/instance: 15.635,6 µs /
+  5618,0 cycles/s / 3.530 ms; chênh +0,3% / −5,3% / +0,7%, cỡ nhiễu
+  giữa các lần chạy). **Suy ra (SUY ĐOÁN, so sánh có kiểm soát trên
+  cùng rig, chỉ khác bản API client): bản API client KHÔNG phải nguyên
+  nhân khiến E2/E3 nhanh hơn V19 — còn lại phiên bản runtime và/hoặc
+  phần cứng.** `MemoryReset()` qua client 6.0 cũng chạy được (3.554 ms)
+  và vẫn xóa chương trình như thường — tải lại từ TIA trước lần sau.
+
+### 11.5 Phần E' — Đo lại E1–E7 + 2 phép đo mới
+
+- Đo lại **đủ E1–E7** trên V8.0 (RTT exchange, cycles/s lockstep, thời
+  gian reset, input latch, byte area, tag symbolic, 2 instance). Ghi
+  kết quả vào **bảng riêng** (§11.6) — không ghi đè bảng V19.
+- **E8 (mới).** Kết nối Runtime Manager **được mã hóa từ V8.0**: nếu
+  console/agent nối **remote** (không phải localhost) thì thử đường
+  remote trên V8.0 và ghi kết quả; dùng local thì ghi "local — chưa thử
+  remote".
+- **E9 (mới).** Project **V19 (FW V3.1)** tải lên instance V8.0 (chỉ
+  khi chọn cách (b) ở §11.1): có chạy được không, có khác gì so với
+  trên V6.0 không.
+
+### 11.6 Bảng ghi kết quả nhánh V21 (chép bảng này, đừng sửa bảng V19)
+
+| Mục | Kết quả V21 (ghi đúng số/bản anh thấy) |
+|---|---|
+| Cách giữ rig V19 (§11.1) | (a) máy thứ hai — máy mới hoàn toàn (rig V21 khác máy với rig V19) |
+| TIA Portal | V21.0 (bản gốc) |
+| PLCSIM Advanced | V8.0 Update 1 |
+| Instance | `VCS_2` (ID=0, CPUType CPU1511, IP 192.168.0.1) |
+| API | 8.0.0.1 (assembly `Siemens.Simatic.Simulation.Runtime.Api.x64`, Version=8.0.0.1; Manager Version=524288 = 8.0.0.0) |
+| Ngày chạy console v5 | 2026-12-10 15:20 (log `ket-qua-s2-v5.txt`, S01–S12: 13 PASS, 0 FAIL) |
+| Firmware CPU 1511-1 PN | V4.1 |
+| Tên project V21 | `VCS_S2_Hello` (tạo mới trên V21, không migrate từ V19) |
+| Giấy phép V8.0 | giấy phép mua riêng (đã xác nhận 2026-12-05 — docs/open-questions.md/OQ-421 ĐÃ ĐÓNG) / trial 21 ngày (hết __) |
+| E1 RTT exchange | **15.635,6 µs** (100 lần, 0 mismatch; 1563,6 ms) |
+| E2 cycles/s lockstep | **5618,0 cycles/s** (1 lần chạy: 1000x `RunToNextSyncPoint` trong 178 ms, avg 178,0 µs/cycle) |
+| E3 thời gian reset | **3.530 ms** (`MemoryReset` + settle về Stop; chương trình bị xóa, cần tải lại từ TIA) |
+| E4 input latch | PASS (10 xung → Count=10; input latch trễ đúng 1 cycle như V19) |
+| E5 byte area | PASS (byte area round trip) |
+| E6 tag symbolic | PASS (tag `DB_Count.Count`, Count cuối = 10) |
+| E7 2 instance | **PASS — instance thứ 2 `VCS_2_B` (S7-1500) lên STOP song song với `VCS_2`, KHÔNG báo `LimitReached (-33)`**; giới hạn trần chưa đo (chỉ biết ≥ 2) |
+| E8 remote/encrypted Runtime Manager | local — chưa thử remote (CHỐT 2026-12-11: chỉ dùng local, không cần đo remote) |
+| E9 project V19 trên V8.0 | không áp dụng (rig mới, cách (a)) — ĐÃ ĐÓNG 2026-12-11 |
+
+- **T-002 ĐÃ ĐÓNG 2026-12-11 (quyết định owner 13:59 +07):** E1–E7 đo đủ V21, OQ-422 đóng (CÓ), E8 chốt local, E9 N/A cách (a).
+
+- **So với V19 (docs/test/T-002-test-guide.md/§6):** E1 gần như giống hệt
+  (~15,6 ms so với ~15,8 ms); E2 nhanh ~4,7x (5618 so với ~1200);
+  E3 nhanh ~12x (3,5 s so với ~45 s).
+- **CAVEAT (ghi rõ, SUY ĐOÁN / chưa tách được):** rig V21 là máy mới hoàn
+  toàn, khác máy với rig V19 — các delta trên gộp cả phiên bản runtime +
+  phần cứng, **KHÔNG được quy cho riêng API version**. Muốn tách riêng
+  ảnh hưởng của phiên bản thì phải đo cùng một máy.
+- Giả định "API 8.0 giữ nguyên mặt .NET như 6.0" **ĐÃ ĐƯỢC XÁC NHẬN** bởi
+  lần chạy này: console v5 (late-bound qua reflection) bind đủ mọi member
+  đã dùng ở V19 (`SimulationRuntimeManager`, `IInstance`, `IIOArea`,
+  `PowerOn`/`Run`/`MemoryReset`/`UpdateTagList`/`ReadInt16`/`RunToNextSyncPoint`/`RegisterOnSyncPointReachedEvent`/`WaitForOnSyncPointReachedEvent`,
+  `InputArea`/`OutputArea` mỗi vùng 32768 byte) — xem
+  docs/facts/plcsim-api-v8.md.
+- docs/open-questions.md/OQ-422 (client build API 6.0 có chạy trên runtime
+  V8.0 không) **ĐÃ ĐÓNG 2026-12-10 — ĐÁP ÁN: CÓ** — console v3b (client API
+  6.0, assembly 6.0.0.1) chạy 15:58, S01–S12 13 PASS, 0 FAIL (E1 15.680,8
+  µs, E2 5319,1 cycles/s, E3 3.554 ms — gần y hệt console v5); xem
+  docs/test/T-002/v3b/ và docs/test/T-002-test-guide.md/§11.4.
+
+- Kết quả đo được ghi thành facts mới **`docs/facts/plcsim-api-v8.md`**
+  (F-xxx riêng cho V8.0) — **không sửa** `docs/facts/plcsim-api-v6.md`
+  (bằng chứng V19 giữ nguyên).
+- Dán kết quả về như Phần F (ID "docs/OWNER-INBOX.md/T-002", ghi rõ
+  "nhánh V21").

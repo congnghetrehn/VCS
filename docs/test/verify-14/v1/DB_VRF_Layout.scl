@@ -1,0 +1,34 @@
+DATA_BLOCK "DB_VRF_Layout"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+VAR
+    // #11 standard-access DB layout: struct mixing Bool / Byte /
+    // Word / Int / LReal / ARRAY of Bool / Real / nested STRUCT.
+    // After import, read the offsets from TIA's DB view (no run
+    // needed) and compare with the VCS layout rules:
+    // LReal even-aligned (not 8-aligned), Array of Bool bit-packed
+    // with even start/end. Also check the nested STRUCT boundary.
+    b1 : Bool;
+    b2 : Bool;
+    w1 : Word;
+    i1 : Int;
+    lr1 : LReal;
+    b3 : Bool;
+    arrB : ARRAY[0..7] OF Bool;
+    by1 : Byte;
+    r1 : Real;
+    st1 : STRUCT
+        a : Bool;
+        b : Int;
+    END_STRUCT;
+END_VAR
+BEGIN
+    b1 := FALSE;
+    b2 := FALSE;
+    w1 := 0;
+    i1 := 0;
+    lr1 := 0.0;
+    b3 := FALSE;
+    by1 := 0;
+    r1 := 0.0;
+END_DATA_BLOCK

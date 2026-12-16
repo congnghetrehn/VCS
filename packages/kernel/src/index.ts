@@ -31,12 +31,14 @@ export type { IoPort, IoBus } from './iobus.js';
 export { TraceHasher } from './hasher.js';
 export type { Phase, StepResult, SimComponent } from './component.js';
 export type {
+  AdapterCapabilities,
+  AdapterTimeScale,
   ControllerAdapter,
   ControllerConfig,
   ControllerDiagnostics,
   ControllerIntrospection,
 } from './component.js';
-export { isIntrospectable } from './component.js';
+export { isIntrospectable, isWatchable } from './component.js';
 export { SimulationOrchestrator } from './orchestrator.js';
 export type {
   StepHooks,

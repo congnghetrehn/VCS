@@ -4,6 +4,18 @@
 
 | Mã | Mức | Tiêu đề | Gợi ý |
 | --- | --- | --- | --- |
+| `BRG-E001` | error | Frame VBP/1 hỏng hoặc lệnh không hợp lệ | Frame phải đúng định dạng VBP/1 (u32 length BE | u8 type | u32 requestId | u8 flags | payload, tối đa 4 MB); lệnh JSON sai schema hoặc auth hello (HMAC) sai → kiểm tra phía Bridge Agent. |
+| `BRG-E002` | error | Lệch phiên bản giao thức VBP/1 | Bridge Agent báo phiên bản giao thức khác VBP/1; cập nhật Bridge Agent hoặc VCS về cùng phiên bản giao thức. |
+| `BRG-E010` | error | Lệnh VBP/1 quá thời gian chờ | Bridge Agent không trả lời trong thời gian chờ; kiểm tra Bridge Agent còn chạy và instance PLCSIM còn sống. |
+| `BRG-E011` | error | Instance PLCSIM chưa chạy | Instance chưa power-on/run; gọi instance.power-on / run trước khi gửi lệnh. |
+| `BRG-E012` | error | Instance PLCSIM không tồn tại | Instance id không có trong registry; tạo instance (instance.create) hoặc kiểm tra id. |
+| `BRG-E013` | error | Tag không tồn tại trong instance | Tag không có trong tagMap của instance; kiểm tra tên tag hoặc tải lại tag list (tags.update). |
+| `BRG-E014` | error | Kiểu tag không khớp | Giá trị ghi không khớp kiểu tag (Bool/Int/Real/String); kiểm tra kiểu trong tagMap. |
+| `BRG-E015` | error | Tag list đã cũ (stale) | Tag list của instance đã thay đổi sau download; gọi tags.update để tải lại trước khi đọc/ghi tag. |
+| `BRG-E020` | error | API PLCSIM không tương thích hoặc thiếu member | Bridge Agent không nạp/bind được API PLCSIM Advanced (thiếu DLL, sai plcsimApiVersion, chạy bản net8.0 thay vì net48 x64, hoặc member API chưa chứng minh); chạy Bridge Agent với --backend plcsim --probe để xem báo cáo bind và kiểm tra cấu hình. |
+| `BRG-E021` | error | Giấy phép PLCSIM hoặc vượt hạn mức instance | Runtime PLCSIM Advanced từ chối vì giấy phép/hạn mức instance; thông báo gốc của runtime được giữ nguyên văn trong lỗi — kiểm tra giấy phép và số instance đang chạy. |
+| `BRG-E022` | error | Thiếu quyền Windows cho PLCSIM Advanced | Tài khoản chạy Bridge Agent cần thuộc nhóm PlcSimUsers (và Siemens TIA Openness khi dùng tia-export); thêm vào nhóm rồi đăng nhập lại. |
+| `BRG-E023` | error | Tag list PLCSIM rỗng sau khi chờ UpdateTagList | UpdateTagList của PLCSIM Advanced bất đồng bộ; Bridge Agent đã chờ hết thời gian cấu hình mà tag list vẫn rỗng — kiểm tra chương trình đã download vào instance chưa, CPU có đang RUN không, rồi gọi tags.update lại. |
 | `CE-E001` | error | Trùng id cause | Mỗi id cause duy nhất trong ma trận; đổi id của cause trùng. |
 | `CE-E002` | error | Không đọc được vùng ma trận C&E | Kiểm tra ce-profile.yaml: vị trí header và vùng ma trận. |
 | `CE-E003` | error | Ký hiệu cell không có trong bảng symbols | Kiểm tra ký hiệu trong ô; bổ sung vào symbols của ce-profile.yaml nếu là ký hiệu mới. |
@@ -88,6 +100,14 @@
 | `PRJ-E014` | error | Giá trị khởi tạo không đúng kiểu/khoảng | Bool nhận boolean; kiểu số nhận number trong khoảng của kiểu đó. |
 | `PRJ-W001` | warning | Khóa lạ trong YAML | Kiểm tra chính tả khóa; khóa lạ bị bỏ qua. |
 | `PRJ-W002` | warning | Không có tags.yaml | Tạo file tags (mặc định tags/tags.yaml) hoặc chấp nhận dự án không có tag. |
+| `PSA-E003` | error | Tag I/Q vượt khỏi ảnh I/O | Địa chỉ tuyệt đối của tag nằm ngoài inputBytes/outputBytes đã khai báo (hoặc ngoài kích thước vùng nhớ PLCSIM báo qua io.layout); tăng inputBytes/outputBytes hoặc sửa địa chỉ tag. |
+| `PSA-I010` | info | Đã tải lại tag list sau download | Adapter nhận event tagListUpdated hoặc trạng thái Stop→Run nên đã gọi tags.update và xóa cache introspection. |
+| `PSA-W010` | warning | Tag M/DB không có trong tag list của PLCSIM | Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update. |
+| `PSA-W030` | warning | Trôi thời gian ở chế độ scaled | Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale. |
+| `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
+| `S7-E010` | error | Tag sym: không hỗ trợ qua S7 classic | S7 classic chỉ đọc/ghi theo địa chỉ tuyệt đối; đổi tag sang địa chỉ tuyệt đối (%I/%Q/%M/DBx.DB...) trong tags.yaml, hoặc chờ P5.7 (SimaticML importer) để dùng tên symbolic. |
+| `S7-E011` | error | CPU từ chối kết nối S7 (PUT/GET chưa bật) | Bật PUT/GET trong TIA Portal (CPU → Protection & Security → Connection mechanisms → Permit access with PUT/GET communication from remote partner), kiểm tra rack/slot, và tắt optimized block access cho DB cần đọc/ghi (hoặc dùng DB chuẩn). |
+| `S7-W020` | warning | Ghi input I trên CPU thật (không phải PLCSIM) | Ghi I chỉ có nghĩa khi CPU là PLCSIM (writeInputsTo: image); trên CPU thật, chuyển ghi sang DB bằng writeInputsTo: db:<n> trong mapping file, hoặc ghi tag M/DB thay cho I. |
 | `SCL-L001` | error | Lỗi từ vựng SCL | Kiểm tra ký tự tại vị trí đã báo; đóng comment (* *) và dấu nháy "...". |
 | `SCL-P001` | error | Thiếu ';' cuối statement | Thêm ';' cuối statement tại vị trí đã báo. |
 | `SCL-P002` | error | Lỗi cú pháp SCL | Sửa theo "expected ..." tại vị trí đã báo. |
@@ -110,9 +130,19 @@
 | `SIM-E002` | error | Component bất đồng bộ trong đường đồng bộ | Chuyển component sang đường async (asyncStep), hoặc viết lại thành đồng bộ. |
 | `SIM-E003` | error | Snapshot không tương thích | Snapshot được tạo bởi phiên bản khác; chạy lại từ đầu hoặc migrate snapshot. |
 | `SIM-W001` | warning | Không có runtime đăng ký cho controller | Đăng ký runtime/adapter cho controller đó, hoặc đổi mode của controller. |
+| `SML-E010` | error | Mạng FlgNet không hợp lệ | Mạng LAD/FBD có cấu trúc không hạ được thành IR: chu trình trong đồ thị pin, pin bắt buộc chưa nối, wire có nhiều nguồn, hoặc instance DB của hộp/call thiếu. Sửa mạng trong TIA (xóa chu trình, nối đủ pin, khai instance DB) rồi export lại. |
+| `SML-E020` | error | Trùng tên block trong đợt import | Hai block khác file có cùng tên (không phân biệt hoa/thường); chỉ block đầu tiên được giữ. Đổi tên block trong TIA rồi export lại. |
+| `SML-U001` | warning | Ngôn ngữ lập trình chưa hỗ trợ | Chỉ SCL/ST, LAD, FBD (và DB) được hỗ trợ; ST được coi như SCL. Ở symbols mode, symbols (interface) vẫn import được, logic của block để P5.8. Ở logic mode, block bị bỏ theo --on-unsupported. Đổi ngôn ngữ block trong TIA hoặc chờ phiên bản sau. |
+| `SML-U002` | warning | Loại block chưa hỗ trợ | Loại block này chưa có trong danh mục (M5 §9.4). Ở symbols mode block bị bỏ qua; ở logic mode block bị bỏ theo --on-unsupported. Ghi open-question nếu cần hỗ trợ loại block này. |
+| `SML-U003` | warning | Lệnh chưa hỗ trợ trong logic | Part (hộp/lệnh LAD/FBD) hoặc Call trong mạng FlgNet, hoặc lời gọi trong SCL, chưa có trong bảng lệnh P5.8 (M1 §3 + §5.1 BoxFn + std lib — xem docs/open-questions.md/OQ-445). Với --on-unsupported skip: bỏ block; stub: thay bằng callSys __SML_UNSUPPORTED__ (phát RuntimeFault SYS_UNSUPPORTED mỗi scan, output bool = false, Coil không ghi); fail: dừng import. |
+| `SML-U010` | warning | Kiểu dữ liệu chưa hỗ trợ | Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. Ở logic mode, block chứa kiểu này bị bỏ cả block. |
+| `SML-W001` | warning | Phần tử/thuộc tính SimaticML không nhận diện được | Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser. |
+| `SML-W020` | warning | Xung đột tag khi import/merge | Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại. |
 | `TAG-E001` | error | Ghi tag sai kiểu/ngoài khoảng | Ghi giá trị đúng kiểu và trong khoảng của tag. |
 | `TAG-E002` | error | Vi phạm quyền sở hữu tag | Chỉ owner của tag mới được ghi; ghi từ bên ngoài phải qua checkWrite + post(). |
 | `TAG-E003` | error | Tag không tồn tại | Kiểm tra tên tag trong TagCatalog. |
+| `TIA-E010` | error | TIA đang online, không xuất được | Chuyển TIA Portal sang Offline (ngắt kết nối online với PLC/PLCSIM) rồi chạy lại vcs-tia-export; exporter chỉ đọc và không bao giờ xuất khi đang online. |
+| `TIA-W010` | warning | Đối tượng bị bỏ qua khi xuất (know-how protected / không xuất được) | Block/UDT/bảng tag bị bỏ qua và ghi vào manifest.json skipped[] kèm lý do nguyên văn; exporter không bao giờ cố vượt bảo vệ know-how. Nếu không phải block protected, gửi log [BIND]/[WARN] kèm manifest để kiểm tra. |
 | `TS-E001` | error | Tag/equipment/observable không tồn tại | Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo. |
 | `TS-E002` | error | Role chưa gán cho thiết bị | Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor). |
 | `TS-E003` | error | Trùng id test | Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu). |
@@ -124,13 +154,17 @@
 | `TS-E020` | error | Thiếu tham số macro | Truyền đủ tham số của macro (xem `params` trong định nghĩa macro) hoặc khai báo giá trị mặc định trong `defaults`. |
 | `TS-E021` | error | Macro đệ quy/quá sâu | Macro không được gọi lại chính nó (trực tiếp hay gián tiếp); độ sâu expand tối đa 8 — tách macro thành các bước nhỏ hơn. |
 | `TS-E030` | error | Binding bắt buộc bị thiếu | Bổ sung binding bắt buộc trong tests/bindings.yaml (xem M3 §8); test sinh tự động thiếu binding trở thành UNBOUND thay vì ERROR. |
-| `TS-E040` | error | Baseline/checkpoint không dùng được với controller ngoài | Trạng thái PLC ngoài không khôi phục được nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy với controller ngoài (M4 §9); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin). |
+| `TS-E040` | error | Baseline/checkpoint không dùng được với controller ngoài không tất định | Adapter ngoài không tất định (vd OPC UA/Modbus realtime) không khôi phục được trạng thái PLC nên test dùng isolation baseline hoặc bước checkpoint/restore không chạy (M4 §9, M5 §6.8); đổi isolation sang reset/none và bỏ checkpoint/restore, hoặc chạy test ở chế độ A (controller builtin/tất định). |
 | `TS-F001` | error | `wait until` hết thời gian | Tăng `timeout` của `wait until`, hoặc kiểm tra điều kiện chờ có bao giờ đúng không (xem trace). |
 | `TS-R001` | error | Vượt `maxSimTimeMs` | Tăng `maxSimTimeMs` trong config, hoặc rút ngắn test (giảm `wait`/timeout). |
 | `TS-R002` | error | Vượt `maxWallTimeMs` | Tăng `maxWallTimeMs` trong config, hoặc chạy ở `timeScale max`. |
 | `TS-W010` | warning | Thời lượng không chia hết cho stepMs | Chọn thời lượng là bội của stepMs (mặc định 10 ms), ví dụ 500ms thay cho 505ms; giá trị sẽ bị làm tròn lên. |
 | `TS-W020` | warning | Requirement không tồn tại trong `requirements.yaml` | Khai báo requirement trong `tests/requirements.yaml` (hoặc `vcs req import`) hay bỏ `requirement` khỏi test. |
 | `TS-W030` | warning | Trace bị cắt do vượt giới hạn | Giảm số tag trong `config.trace.tags` hoặc tăng `sampleObservablesMs`; trace đã cắt phần giữa, giữ đầu + cuối. |
+| `TS-W031` | warning | Isolation baseline hạ về reset (adapter không snapshot) | Adapter ngoài tất định nhưng không khôi phục được snapshot nên isolation baseline hạ về reset; test vẫn chạy nhưng trạng thái PLC ngoài không quay về baseline — dùng adapter có snapshot (capabilities.snapshot: true) nếu cần baseline. |
+| `VER-E001` | error | Version yêu cầu không có adapter / không được hỗ trợ | Đặt tiaVersion thành một version có sẵn trong docs/compat-matrix.md (19 hoặc 21), hoặc thêm adapter cho version mới theo docs/specs/version-framework-spec.md/§9 (thêm hàng matrix + adapter + đo T-002/T-003). |
+| `VER-E002` | error | Mismatch version giữa các thành phần | Đổi các thành phần về cùng một version theo docs/compat-matrix.md (vd TIA V21 đi với PLCSIM V8.0; exporter V21 đi với TIA V21); không tự sửa cấu hình cho khớp runtime. |
+| `VER-W001` | warning | Version mới hơn version đã biết | Importer thử đọc version-tolerant; kết quả có thể thiếu phần tử mới của version đó. Cập nhật registry (docs/compat-matrix.yaml) + đo T-002/T-003 nhánh version mới khi có thể. |
 | `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
 | `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'. |

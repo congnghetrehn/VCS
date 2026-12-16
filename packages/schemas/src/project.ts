@@ -37,6 +37,9 @@ const simulationSchema = z
     stepMs: z.number().int().default(10),
     plcScanMs: z.number().int().optional(),
     timeScale: z.union([z.number().positive(), z.literal('max')]).default(1),
+    // Vùng M retentive từ MB0 (OQ-467, đo TIA V21: mặc định 0 byte;
+    // đặt 128 → MW100 giữ, MW200 về 0 qua STOP→RUN).
+    retentiveMBytes: z.number().int().default(0),
   })
   .superRefine((sim, ctx) => {
     if (sim.stepMs < 1) {
@@ -44,6 +47,14 @@ const simulationSchema = z
         code: 'custom',
         path: ['stepMs'],
         message: 'stepMs phải là số nguyên ≥ 1',
+        params: { diagnosticCode: 'PRJ-E007' },
+      });
+    }
+    if (sim.retentiveMBytes < 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['retentiveMBytes'],
+        message: 'retentiveMBytes phải là số nguyên ≥ 0',
         params: { diagnosticCode: 'PRJ-E007' },
       });
     }
@@ -64,7 +75,7 @@ export const projectSchema = z
     name: z.string().min(1),
     language: z.enum(['vi', 'en']).default('vi'),
     seed: z.number().int().default(1),
-    simulation: simulationSchema.default({ stepMs: 10, plcScanMs: 10, timeScale: 1 }),
+    simulation: simulationSchema.default({ stepMs: 10, plcScanMs: 10, timeScale: 1, retentiveMBytes: 0 }),
     files: z
       .object({
         tags: z.string().default('tags/tags.yaml'),
@@ -104,7 +115,7 @@ export type ProjectConfigInput = z.input<typeof projectSchema>;
 export const PROJECT_SHAPE: YamlShape = {
   keys: ['schemaVersion', 'name', 'language', 'seed', 'simulation', 'files', 'controllers'],
   children: {
-    simulation: { keys: ['stepMs', 'plcScanMs', 'timeScale'] },
+    simulation: { keys: ['stepMs', 'plcScanMs', 'timeScale', 'retentiveMBytes'] },
     files: { keys: ['tags', 'comms', 'hmi', 'plant'] },
     controllers: {
       items: {

@@ -4,7 +4,7 @@
 
 - [1. Mục tiêu, phạm vi, topologies](#1-mục-tiêu-phạm-vi-topologies)
   - [1.1 Trong phạm vi (P0)](#11-trong-phạm-vi-p0)
-  - [1.2 P1 / P2 (không nghiệm thu)](#12-p1-p2-không-nghiệm-thu)
+  - [1.2 P1 / P2 (không nghiệm thu)](#12-p1--p2-không-nghiệm-thu)
   - [1.3 Ngoài phạm vi](#13-ngoài-phạm-vi)
   - [1.4 Ba topology (quan trọng khi nối SCADA)](#14-ba-topology-quan-trọng-khi-nối-scada)
 - [2. Đối chiếu và điều chỉnh so với M0–M4](#2-đối-chiếu-và-điều-chỉnh-so-với-m0m4)
@@ -29,7 +29,7 @@
   - [6.8 Snapshot và cô lập test (M3)](#68-snapshot-và-cô-lập-test-m3)
 - [7. S7 classic: codec, client adapter, server, probe](#7-s7-classic-codec-client-adapter-server-probe)
   - [7.1 Phạm vi giao thức](#71-phạm-vi-giao-thức)
-  - [7.2 Codec (`s7/codec.ts`) — tham chiếu nhanh ở Phụ lục B](#72-codec-s7codects-tham-chiếu-nhanh-ở-phụ-lục-b)
+  - [7.2 Codec (`s7/codec.ts`) — tham chiếu nhanh ở Phụ lục B](#72-codec-s7codects--tham-chiếu-nhanh-ở-phụ-lục-b)
   - [7.3 Client adapter `external:s7`](#73-client-adapter-externals7)
   - [7.4 `vcs s7 probe`](#74-vcs-s7-probe)
   - [7.5 Cache/Introspection](#75-cacheintrospection)
@@ -43,10 +43,10 @@
 - [9. Importer SimaticML (`vcs tia import`)](#9-importer-simaticml-vcs-tia-import)
   - [9.1 Chế độ và đầu vào](#91-chế-độ-và-đầu-vào)
   - [9.2 Đầu ra (tất định, ghi `--commit`)](#92-đầu-ra-tất-định-ghi---commit)
-  - [9.3 Đọc XML (nguyên tắc chung — `simaticml/xml.ts`)](#93-đọc-xml-nguyên-tắc-chung-simaticmlxmlts)
+  - [9.3 Đọc XML (nguyên tắc chung — `simaticml/xml.ts`)](#93-đọc-xml-nguyên-tắc-chung--simaticmlxmlts)
   - [9.4 Block và giao diện (`interface.ts`)](#94-block-và-giao-diện-interfacets)
-  - [9.5 SCL (`structured-text.ts`) — tái sử dụng parser M1](#95-scl-structured-textts-tái-sử-dụng-parser-m1)
-  - [9.6 LAD/FBD (`flgnet.ts`, `lower.ts`) — compile **dataflow** trực tiếp sang IR](#96-ladfbd-flgnetts-lowerts-compile-dataflow-trực-tiếp-sang-ir)
+  - [9.5 SCL (`structured-text.ts`) — tái sử dụng parser M1](#95-scl-structured-textts--tái-sử-dụng-parser-m1)
+  - [9.6 LAD/FBD (`flgnet.ts`, `lower.ts`) — compile **dataflow** trực tiếp sang IR](#96-ladfbd-flgnetts-lowerts--compile-dataflow-trực-tiếp-sang-ir)
   - [9.7 Bảng tag và hợp nhất với I/O list](#97-bảng-tag-và-hợp-nhất-với-io-list)
   - [9.8 Compatibility Report](#98-compatibility-report)
   - [9.9 M1 tích hợp](#99-m1-tích-hợp)
@@ -57,22 +57,22 @@
   - [10.4 Nghiệm thu một phần](#104-nghiệm-thu-một-phần)
 - [11. CLI và UI](#11-cli-và-ui)
   - [11.1 CLI](#111-cli)
-  - [11.2 UI (trang Communications mở rộng + trang PLC)](#112-ui-trang-communications-mở-rộng-trang-plc)
+  - [11.2 UI (trang Communications mở rộng + trang PLC)](#112-ui-trang-communications-mở-rộng--trang-plc)
 - [12. Bảo mật, giấy phép, pháp lý](#12-bảo-mật-giấy-phép-pháp-lý)
 - [13. Chiến lược test (phân tầng theo hạ tầng)](#13-chiến-lược-test-phân-tầng-theo-hạ-tầng)
   - [13.1 Số lượng tối thiểu (T1/T2)](#131-số-lượng-tối-thiểu-t1t2)
   - [13.2 Fixture SimaticML](#132-fixture-simaticml)
-  - [13.3 Live (T3) — danh mục nghiệm thu thủ công/tự quản](#133-live-t3-danh-mục-nghiệm-thu-thủ-côngtự-quản)
+  - [13.3 Live (T3) — danh mục nghiệm thu thủ công/tự quản](#133-live-t3--danh-mục-nghiệm-thu-thủ-côngtự-quản)
 - [14. Hiệu năng (mục tiêu; đo ở T1 bằng fake agent và T3 bằng PLCSIM thật)](#14-hiệu-năng-mục-tiêu-đo-ở-t1-bằng-fake-agent-và-t3-bằng-plcsim-thật)
 - [15. Mã chẩn đoán](#15-mã-chẩn-đoán)
 - [16. Kế hoạch triển khai và prompt cho AI](#16-kế-hoạch-triển-khai-và-prompt-cho-ai)
   - [Prompt mẫu](#prompt-mẫu)
 - [17. Tiêu chí nghiệm thu M5](#17-tiêu-chí-nghiệm-thu-m5)
 - [18. Quyết định mặc định (để AI không dừng hỏi)](#18-quyết-định-mặc-định-để-ai-không-dừng-hỏi)
-- [19. Việc của chủ sản phẩm (song song — quyết định thành bại của M5)](#19-việc-của-chủ-sản-phẩm-song-song-quyết-định-thành-bại-của-m5)
-- [Phụ lục A — VBP/1 (tóm tắt thông điệp)](#phụ-lục-a-vbp1-tóm-tắt-thông-điệp)
-- [Phụ lục B — Tham chiếu nhanh S7comm cổ điển (**xác minh bằng Snap7 docs/Wireshark**, `VERIFY`)](#phụ-lục-b-tham-chiếu-nhanh-s7comm-cổ-điển-xác-minh-bằng-snap7-docswireshark-verify)
-- [Phụ lục C — Phần tử SimaticML thường gặp (**định hướng, không phải đặc tả**; bắt buộc đối chiếu XSD + mẫu thật)](#phụ-lục-c-phần-tử-simaticml-thường-gặp-định-hướng-không-phải-đặc-tả-bắt-buộc-đối-chiếu-xsd-mẫu-thật)
+- [19. Việc của chủ sản phẩm (song song — quyết định thành bại của M5)](#19-việc-của-chủ-sản-phẩm-song-song--quyết-định-thành-bại-của-m5)
+- [Phụ lục A — VBP/1 (tóm tắt thông điệp)](#phụ-lục-a--vbp1-tóm-tắt-thông-điệp)
+- [Phụ lục B — Tham chiếu nhanh S7comm cổ điển (**xác minh bằng Snap7 docs/Wireshark**, `VERIFY`)](#phụ-lục-b--tham-chiếu-nhanh-s7comm-cổ-điển-xác-minh-bằng-snap7-docswireshark-verify)
+- [Phụ lục C — Phần tử SimaticML thường gặp (**định hướng, không phải đặc tả**; bắt buộc đối chiếu XSD + mẫu thật)](#phụ-lục-c--phần-tử-simaticml-thường-gặp-định-hướng-không-phải-đặc-tả-bắt-buộc-đối-chiếu-xsd--mẫu-thật)
 
 > Thuộc dự án VCS (xem `PRD.md`: M5, FR-107, FR-605, FR-606, mục 3.2 "kiến trúc hai chế độ"; docs/specs/M0-skeleton-spec.md/§6; docs/specs/M1-soft-plc-spec.md/§14, docs/specs/M5-plcsim-s7-simaticml-spec.md/§16; docs/specs/M3-test-automation-spec.md/§6; docs/specs/M4-comms-and-hmi-spec.md/§8–9).
 > Phiên bản: 0.1 (2026-11-21). Thời lượng dự kiến: **4–6 tuần công**. Điều kiện đầu vào: M0–M4 đạt nghiệm thu.
@@ -133,7 +133,7 @@ Các điểm sau lấy từ tài liệu/ trang công khai của Siemens và cộ
 
 | Chủ đề | Điều đã biết |
 |---|---|
-| Phiên bản | TIA Portal **V21** (đã có Update 3, 10/2026) và **S7-PLCSIM Advanced V8.0 (Update 1)**; V8 hỗ trợ dự án TIA **V14–V21**, firmware CPU **V1.8–V4.1**, hỗ trợ API **V3.0–V8.0**, **S7-1200 G2**; kết nối Runtime Manager **được mã hóa** từ V8. Có thêm **S7-PLCSIM V21 (standard)** — không phải sản phẩm có API co-simulation |
+| Phiên bản | TIA Portal **V21** (đã có Update 3, 10/2026) và **S7-PLCSIM Advanced V8.0 (Update 1)**; **bản pin của VCS: TIA V21.0 (bản gốc, 21.0.0.0) + PLCSIM Advanced V8.0 Update 1** (quyết định owner 2026-12-02, đính chính 2026-12-03, dời pin 2026-12-05 — đúng bản đã cài; docs/specs/version-framework-spec.md/VF-D1); V8 hỗ trợ dự án TIA **V14–V21**, firmware CPU **V1.8–V4.1**, hỗ trợ API **V3.0–V8.0**, **S7-1200 G2**; kết nối Runtime Manager **được mã hóa** từ V8. Có thêm **S7-PLCSIM V21 (standard)** — không phải sản phẩm có API co-simulation |
 | API | PLCSIM Advanced có API **.NET và C++**; `ISimulationRuntimeManager`, `IInstance` (PowerOn/Off, Run/Stop, `UpdateTagList`, đọc/ghi theo tên tag hoặc theo vùng `EArea`, `InputArea`/`OutputArea`). Các worker .NET đã công bố của bên thứ ba dùng **.NET Framework 4.8**; API **không tương thích giữa các phiên bản chính** → phải build theo phiên bản API (V6/V7/V8). DLL API nằm ở thư mục cài đặt (`...\PLCSIMADV\API\<ver>\`) và **không được phân phối lại** |
 | Thời gian ảo | `OperatingMode` (Default và nhóm **SingleStep**: C, CT, P, CP, CPT, "Timespan synchronized CP"), `RunToNextSyncPoint()`, sự kiện `OnSyncPointReached`, `ScaleFactor` (0…1000, thời gian ảo nhanh/chậm so với thời gian thật), `OverwrittenMinimalCycleTime_ns`, `GetSystemTime()` (thời gian ảo). Thay đổi có hiệu lực ở **cycle control point** |
 | Quyền Windows | Người dùng phải thuộc nhóm **`Siemens TIA Openness`** (Openness) và **`PlcSimUsers`** (PLCSIM) |

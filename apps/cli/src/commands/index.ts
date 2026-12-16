@@ -12,6 +12,9 @@ import { reportBuildCommand } from './report.js';
 import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
+import { s7ProbeCommand } from './s7.js';
+import { tiaImportCommand } from './tia-import.js';
+import { conformanceRunCommand } from './conformance.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
@@ -323,6 +326,99 @@ export function createProgram(): Command {
     .action(async (dir: string | undefined, opts: { server?: string; json?: boolean }) => {
       process.exitCode = await commsLockCommand(dir, opts);
     });
+
+  const s7 = program.command('s7').description('Lệnh liên quan tới S7 classic (M5 §7.4)');
+  s7.command('probe')
+    .description(
+      'Chẩn đoán kết nối S7 (chỉ đọc): SZL + đọc thử DB/M/I (exit 0 ok, 2 lỗi kết nối/CPU, 3 sai tham số)',
+    )
+    .argument('<host>', 'địa chỉ CPU (vd 192.168.0.1)')
+    .option('--rack <n>', 'rack (mặc định 0)')
+    .option('--slot <n>', 'slot (mặc định 1)')
+    .option('--port <n>', 'cổng TCP (mặc định 102)')
+    .option('--timeout <ms>', 'timeout mỗi yêu cầu (mặc định 1000)')
+    .option('--db <n>', 'DB đọc thử (mặc định 1)')
+    .option('--offset <n>', 'offset trong DB (mặc định 0)')
+    .option('--len <n>', 'số byte đọc thử trong DB (mặc định 4, tối đa 240)')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        host: string,
+        opts: { rack?: string; slot?: string; port?: string; timeout?: string; db?: string; offset?: string; len?: string; json?: boolean },
+      ) => {
+        process.exitCode = await s7ProbeCommand(host, opts);
+      },
+    );
+
+  const tia = program.command('tia').description('Lệnh liên quan tới TIA Portal / SimaticML (M5 §9)');
+  tia
+    .command('import')
+    .description(
+      'Import SimaticML mode symbols từ thư mục export TIA (exit 0 ok, 1 commit bị từ chối, 2 lỗi, 3 sai tham số)',
+    )
+    .requiredOption('--from <dir>', 'thư mục export TIA (chứa *.xml + manifest.json)')
+    .option('--mode <mode>', 'mode import: symbols (mặc định) | logic | all (logic/all chưa có, P5.8)', 'symbols')
+    .option('--controller <id>', 'controller gán cho tag import (mặc định: controller đầu tiên của project)')
+    .option('--merge-io <file>', 'CSV I/O list chuẩn hóa để merge (xung đột địa chỉ/tên → SML-W020, I/O list thắng)')
+    .option('--on-unsupported <mode>', 'cách xử lý phần chưa hỗ trợ: skip (mặc định) | stub | fail', 'skip')
+    .option('--commit', 'ghi tags.yaml + plc/import/** + organization.yaml (cần vcs.project.yaml)')
+    .option('--report', 'chỉ ghi Compatibility Report, không ghi tags.yaml')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (opts: {
+        from?: string;
+        mode?: string;
+        controller?: string;
+        mergeIo?: string;
+        onUnsupported?: string;
+        commit?: boolean;
+        report?: boolean;
+        json?: boolean;
+      }) => {
+        process.exitCode = await tiaImportCommand(opts);
+      },
+    );
+
+  const conformance = program
+    .command('conformance')
+    .description('Conformance E01–E14 SoftPlc ↔ PLCSIM (M5 §10)');
+  conformance
+    .command('run')
+    .description(
+      'Chạy thí nghiệm conformance lockstep (exit 0 PASS đủ, 1 có DIFF/ERROR, 2 lỗi tham số/môi trường)',
+    )
+    .argument('[dir]', 'thư mục experiments (chứa E01…E14)')
+    .option('--experiments <list>', 'tập thí nghiệm, ngăn bằng dấu phẩy (vd E01,E05)')
+    .option('--target <target>', 'fake (T1, mặc định) | plcsim (live P5.9b)', 'fake')
+    .option('--instance <name>', 'tên instance PLCSIM (bắt buộc với --target plcsim)')
+    .option('--endpoint <url>', 'endpoint Bridge Agent tcp://host:port (--target plcsim)')
+    .option('--compare <mode>', 'builtin: so với trace SoftPlc thay vì kỳ vọng tính tay')
+    .option('--out <dir>', 'ghi conformance.json + conformance.html vào thư mục')
+    .option('--version <v>', 'nhãn version cho ô matrix (mặc định V21)')
+    .option('--write-golden <dir>', 'sinh golden YAML từ trace vào thư mục')
+    .option('--matrix <file>', 'cập nhật vùng conformance trong compat-matrix.md (chỉ plcsim)')
+    .option('--check-matrix', 'chỉ kiểm matrix khớp, không ghi (với --matrix)')
+    .option('--capabilities <list>', 'điều kiện dự án có sẵn, ngăn bằng dấu phẩy (vd OB35)')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: {
+          experiments?: string;
+          target?: string;
+          instance?: string;
+          endpoint?: string;
+          compare?: string;
+          out?: string;
+          version?: string;
+          writeGolden?: string;
+          matrix?: string;
+          checkMatrix?: boolean;
+          capabilities?: string;
+        },
+      ) => {
+        process.exitCode = await conformanceRunCommand(dir, opts);
+      },
+    );
 
   return program;
 }

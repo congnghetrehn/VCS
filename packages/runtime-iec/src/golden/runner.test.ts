@@ -102,6 +102,41 @@ describe('parseGoldenYaml', () => {
     expect(c.expectedFrom).toBe('plcsim');
   });
 
+  it('version V21/V8.0/FW V4.1 được giữ (docs/specs/version-framework-spec.md/§7)', () => {
+    const c = parseGoldenYaml(
+      'id: x\nsources:\n  - { file: a.scl, text: "x" }\nsteps:\n  - { t: 0 }\nexpectedFrom: plcsim\nversion: { tiaVersion: V21, plcsimVersion: "8.0", firmware: V4.1 }\n',
+    );
+    expect(c.version).toEqual({ tiaVersion: 'V21', plcsimVersion: '8.0', firmware: 'V4.1' });
+  });
+
+  it('version vắng mặt vẫn hợp lệ (golden cũ, không sửa kỳ vọng)', () => {
+    const c = parseGoldenYaml('id: x\nsources:\n  - { file: a.scl, text: "x" }\nsteps:\n  - { t: 0 }\nexpectedFrom: plcsim\n');
+    expect(c.version).toBeUndefined();
+  });
+
+  it('version từng phần được giữ (chỉ tiaVersion)', () => {
+    const c = parseGoldenYaml(
+      'id: x\nsources:\n  - { file: a.scl, text: "x" }\nsteps:\n  - { t: 0 }\nversion: { tiaVersion: V19 }\n',
+    );
+    expect(c.version).toEqual({ tiaVersion: 'V19' });
+  });
+
+  it('version sai dạng → GoldenError (tiaVersion phải dạng V<major>)', () => {
+    expect(() =>
+      parseGoldenYaml(
+        'id: x\nsources:\n  - { file: a.scl, text: "x" }\nsteps:\n  - { t: 0 }\nversion: { tiaVersion: "21" }\n',
+      ),
+    ).toThrow(GoldenError);
+  });
+
+  it('version sai dạng → GoldenError (firmware phải dạng V<x.y>)', () => {
+    expect(() =>
+      parseGoldenYaml(
+        'id: x\nsources:\n  - { file: a.scl, text: "x" }\nsteps:\n  - { t: 0 }\nversion: { firmware: "4.1" }\n',
+      ),
+    ).toThrow(GoldenError);
+  });
+
   it('YAML không parse được → GoldenError', () => {
     expect(() => parseGoldenYaml('id: [không đóng', 'bad.yaml')).toThrow(GoldenError);
   });

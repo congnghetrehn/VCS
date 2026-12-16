@@ -1,0 +1,7 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E03" : Void
+BEGIN
+"Exp_IO".e03_i1 := REAL_TO_INT("Exp_IO".e03_r1);
+  "Exp_IO".e03_i2 := REAL_TO_INT("Exp_IO".e03_r2);
+  "Exp_IO".e03_i3 := REAL_TO_INT("Exp_IO".e03_r3);
+END_FUNCTION

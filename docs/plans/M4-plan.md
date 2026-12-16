@@ -2,19 +2,19 @@
 
 ## Mục lục
 
-- [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
-- [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng)
-- [Phạm vi](#phạm-vi)
-- [Thiết kế](#thiết-kế)
-- [Bảng tính tay](#bảng-tính-tay)
-- [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
-- [Test target + gate](#test-target--gate)
-- [Rủi ro top-3](#rủi-ro-top-3)
-- [File mới/sửa](#file-mớisửa)
-- [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở)
-- [Tóm tắt đưa vào STATE.md (≤ 15 dòng)](#tóm-tắt-đưa-vào-statemd--15-dòng)
-- [Phụ lục A — Đề xuất nội dung chi tiết X-005](#phụ-lục-a--đề-xuất-nội-dung-chi-tiết-x-005)
-- [Phụ lục B — Câu hỏi cho anh ngày mai (2026-12-02)](#phụ-lục-b--câu-hỏi-cho-anh-ngày-mai-2026-12-02)
+  - [Đọc (kiểm chứng bằng code thật, không suy đoán)](#đọc-kiểm-chứng-bằng-code-thật-không-suy-đoán)
+  - [Tóm tắt hiểu biết (≤ 8 dòng)](#tóm-tắt-hiểu-biết--8-dòng)
+  - [Phạm vi](#phạm-vi)
+  - [Thiết kế](#thiết-kế)
+  - [Bảng tính tay](#bảng-tính-tay)
+  - [Mơ hồ (phân loại)](#mơ-hồ-phân-loại)
+  - [Test target + gate](#test-target--gate)
+  - [Rủi ro top-3](#rủi-ro-top-3)
+  - [File mới/sửa](#file-mớisửa)
+  - [OQ mới + tier C còn mở](#oq-mới--tier-c-còn-mở)
+  - [Tóm tắt đưa vào STATE.md (≤ 15 dòng)](#tóm-tắt-đưa-vào-statemd--15-dòng)
+  - [Phụ lục A — Đề xuất nội dung chi tiết X-005](#phụ-lục-a--đề-xuất-nội-dung-chi-tiết-x-005)
+  - [Phụ lục B — Câu hỏi cho anh ngày mai (2026-12-02)](#phụ-lục-b--câu-hỏi-cho-anh-ngày-mai-2026-12-02)
 
 > **Prompt (M4):** "Lập plan M4 (comms/HMI) — plan-first, CHỈ plan, KHÔNG code, KHÔNG PR." (parent, 2026-12-01 23:32 +07 — ngay sau khi anh Tiến đồng ý làm tiếp M4 khi M3 đã xong).
 >

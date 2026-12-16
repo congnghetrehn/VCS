@@ -1,0 +1,6 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E04" : Void
+BEGIN
+"Exp_IO".e04_n := NORM_X(MIN := 0.0, VALUE := "Exp_IO".e04_x, MAX := 100.0);
+  "Exp_IO".e04_s := SCALE_X(MIN := 0.0, VALUE := "Exp_IO".e04_n, MAX := 200.0);
+END_FUNCTION

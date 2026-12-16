@@ -33,7 +33,7 @@ import {
   structType,
   v,
 } from './ir-testkit.js';
-import type { SoftPlc } from './softplc.js';
+import { dbNumbersForProgram, type SoftPlc } from './softplc.js';
 
 function counterProgram(): { ob: IrBlock } {
   const ob = obBlock('Main', 1, [
@@ -113,6 +113,79 @@ describe('load/start/stop/reset', () => {
     plc.stop();
     plc.stop();
     expect(plc.getDiagnostics().state).toBe('STOP');
+  });
+
+  it('warm restart STOP→RUN: non-retain về start value, retain giữ (OQ-463)', () => {
+    const ob = obBlock('Main', 1, []);
+    const db = dbFromDecls('DB_W', [
+      { name: 'a', type: 'Int', init: 5 },
+      { name: 'b', type: 'Int', init: 7, retain: true },
+      { name: 'c', type: 'Bool' },
+      { name: 'd', type: 'Bool', retain: true },
+    ]);
+    const plc = makePlc(prog([ob], [db], [{ ob: 1, block: 'Main' }]));
+    plc.start();
+    plc.write('"DB_W".a', 99);
+    plc.write('"DB_W".b', 42);
+    plc.write('"DB_W".c', true);
+    plc.write('"DB_W".d', true);
+    plc.stop();
+    plc.start();
+    expect(plc.read('"DB_W".a')).toBe(5);
+    expect(plc.read('"DB_W".b')).toBe(42);
+    expect(plc.read('"DB_W".c')).toBe(false);
+    expect(plc.read('"DB_W".d')).toBe(true);
+  });
+
+  it('M retentive 128 byte (OQ-467, số đo rig): MW100=12345 giữ, MW200=2222 về 0', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 100, 'Int'), load(abs('M', 100, 'Int'), 'Int')),
+      assign(abs('M', 200, 'Int'), load(abs('M', 200, 'Int'), 'Int')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 128 });
+    plc.start();
+    plc.write('%MW100', 12345);
+    plc.write('%MW200', 2222);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MW100')).toBe(12345);
+    expect(plc.read('%MW200')).toBe(0);
+  });
+
+  it('M retentive mặc định 0 byte: warm restart xóa toàn bộ M (đúng TIA mặc định)', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 100, 'Int'), load(abs('M', 100, 'Int'), 'Int')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]));
+    plc.start();
+    plc.write('%MW100', 12345);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MW100')).toBe(0);
+  });
+
+  it('M retentive biên byte 127/128 với range 128', () => {
+    const ob = obBlock('Main', 1, [
+      assign(abs('M', 128, 'Byte'), load(abs('M', 128, 'Byte'), 'Byte')),
+    ]);
+    const plc = makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 128 });
+    plc.start();
+    plc.write('%MB127', 0xaa);
+    plc.write('%MB128', 0xbb);
+    plc.stop();
+    plc.start();
+    expect(plc.read('%MB127')).toBe(0xaa);
+    expect(plc.read('%MB128')).toBe(0);
+  });
+
+  it('retentiveMBytes âm/không nguyên → RangeError', () => {
+    const ob = obBlock('Main', 1, []);
+    expect(() => makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: -1 })).toThrow(
+      RangeError,
+    );
+    expect(() => makePlc(prog([ob], [], [{ ob: 1, block: 'Main' }]), { retentiveMBytes: 1.5 })).toThrow(
+      RangeError,
+    );
   });
 
   it("stop đẩy Q=0 ra IoBus ngay (outputsOnStop 'zero')", async () => {
@@ -419,5 +492,72 @@ describe('load/init/force — đường biên', () => {
     const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
     await plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: ioDefs() }, io);
     expect(() => { plc.force('"DB_X".run', 5); }).toThrow(/TAG-E001/);
+  });
+});
+
+describe('dbNumbersForProgram + init sym: (P5.7, C2)', () => {
+  it('so tuong minh giu nguyen; thieu so lay so duong nho nhat chua dung theo id', () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const dbB = dbFromDecls('DB_B', [{ name: 'Val', type: 'Int' }]);
+    dbB.number = 1;
+    const dbC = dbFromDecls('DB_C', [{ name: 'X', type: 'Int' }]);
+    const numbers = dbNumbersForProgram(prog([], [dbA, dbB, dbC]));
+    expect(numbers.get('db_a')).toBe(3);
+    expect(numbers.get('db_b')).toBe(1);
+    expect(numbers.get('db_c')).toBe(2);
+  });
+
+  it('khong so nao -> 1..n theo id (OQ-136, hoi quy)', () => {
+    const dbX = dbFromDecls('DB_X', [{ name: 'A', type: 'Bool' }]);
+    const dbY = dbFromDecls('DB_Y', [{ name: 'B', type: 'Bool' }]);
+    const numbers = dbNumbersForProgram(prog([], [dbY, dbX]));
+    expect(numbers.get('db_x')).toBe(1);
+    expect(numbers.get('db_y')).toBe(2);
+  });
+
+  it('trung so / so 0 / so am / khong nguyen -> RangeError', () => {
+    const dup1 = dbFromDecls('DB_1', [{ name: 'A', type: 'Bool' }]);
+    dup1.number = 2;
+    const dup2 = dbFromDecls('DB_2', [{ name: 'B', type: 'Bool' }]);
+    dup2.number = 2;
+    expect(() => dbNumbersForProgram(prog([], [dup1, dup2]))).toThrow(RangeError);
+    const zero = dbFromDecls('DB_Z', [{ name: 'A', type: 'Bool' }]);
+    zero.number = 0;
+    expect(() => dbNumbersForProgram(prog([], [zero]))).toThrow(RangeError);
+    const neg = dbFromDecls('DB_N', [{ name: 'A', type: 'Bool' }]);
+    neg.number = -1;
+    expect(() => dbNumbersForProgram(prog([], [neg]))).toThrow(RangeError);
+    const frac = dbFromDecls('DB_F', [{ name: 'A', type: 'Bool' }]);
+    frac.number = 1.5;
+    expect(() => dbNumbersForProgram(prog([], [frac]))).toThrow(RangeError);
+  });
+
+  it('init() voi tag sym: -> DB3 dung (quy tac cu 1..n se throw DB 3 khong ton tai)', async () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const dbB = dbFromDecls('DB_B', [{ name: 'Val', type: 'Int' }]);
+    dbB.number = 1;
+    const ob = obBlock('Main', 1, []);
+    const plc = makePlc(prog([ob], [dbA, dbB], [{ ob: 1, block: 'Main' }]));
+    const clock = new ManualClock();
+    const tags = new TagDB(ioDefs(), clock);
+    const io = new TagDbIoBus(tags);
+    const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
+    const symTag: TagDef = { name: 'DB_A.Flag', type: 'Bool', area: 'DB', address: 'sym:"DB_A"."Flag"', controller: 'PLC1' };
+    await plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: [...ioDefs(), symTag] }, io);
+  });
+
+  it('init() voi tag sym: tro DB khong ton tai -> throw (khong co trong registry)', () => {
+    const dbA = dbFromDecls('DB_A', [{ name: 'Flag', type: 'Bool' }]);
+    dbA.number = 3;
+    const ob = obBlock('Main', 1, []);
+    const plc = makePlc(prog([ob], [dbA], [{ ob: 1, block: 'Main' }]));
+    const clock = new ManualClock();
+    const tags = new TagDB(ioDefs(), clock);
+    const io = new TagDbIoBus(tags);
+    const def: ControllerDef = { id: 'PLC1', mode: 'builtin', vendor: 'siemens', config: {} };
+    const symTag: TagDef = { name: 'DB_NoSuch.Flag', type: 'Bool', area: 'DB', address: 'sym:"DB_NoSuch"."Flag"', controller: 'PLC1' };
+    expect(() => plc.init({ id: 'PLC1', def, stepMs: 10, scanPeriodMs: 10, tags: [...ioDefs(), symTag] }, io)).toThrow(/không có trong registry/);
   });
 });

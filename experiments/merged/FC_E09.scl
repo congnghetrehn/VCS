@@ -1,0 +1,26 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION_BLOCK "FB_ExpEdge"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+VAR_INPUT
+  clk : Bool;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+END_VAR
+VAR
+  rtrig1 : R_TRIG;
+END_VAR
+BEGIN
+  #rtrig1(CLK := #clk);
+  #q := #rtrig1.Q;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpEdge_DB" "FB_ExpEdge"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_E09" : Void
+BEGIN
+"FB_ExpEdge_DB"(clk := "Exp_IO".e09_clk);
+  "Exp_IO".e09_q := "FB_ExpEdge_DB".q;
+END_FUNCTION

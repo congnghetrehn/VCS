@@ -9,7 +9,7 @@ import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { TraceHasher, createSimulation, isIntrospectable } from '@vcs/kernel';
 import type { TagChange } from '@vcs/kernel';
-import { ExternalAdapterBase, modbusAdapterExtension } from '@vcs/comms';
+import { ExternalAdapterBase, modbusAdapterExtension, plcsimAdapterExtension, s7AdapterExtension } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors, parseDuration, type TagValue } from '@vcs/schemas';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
@@ -59,6 +59,10 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
     extensions: [
       ...CLI_EXTENSIONS,
       modbusAdapterExtension({ projectDir: dir }),
+      // P5.2 (M5 §6): như server — adapter external:plcsim-advanced luôn đăng ký.
+      plcsimAdapterExtension(),
+      // P5.5 (M5 §7.3): như server — adapter external:s7 luôn đăng ký.
+      s7AdapterExtension({ projectDir: dir }),
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
   });
@@ -83,13 +87,16 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
   }
   let scanCount: number | undefined;
   if (parsed.scans !== undefined) {
-    const r = runUntilScans(bundle, parsed.scans);
+    const r = await runUntilScans(bundle, parsed.scans);
     if (r.error !== undefined) return r.error === 'no-plc' ? 3 : 2;
     scanCount = r.scans;
   } else if (parsed.steps !== undefined) {
-    bundle.sim.runSteps(parsed.steps);
+    // C1 (M5): sim async (adapter lockstep) → đường runStepsAsync.
+    if (bundle.sim.requiresAsync()) await bundle.sim.runStepsAsync(parsed.steps);
+    else bundle.sim.runSteps(parsed.steps);
   } else {
-    bundle.sim.runUntil(parsed.until as number);
+    if (bundle.sim.requiresAsync()) await bundle.sim.runUntilAsync(parsed.until as number);
+    else bundle.sim.runUntil(parsed.until as number);
   }
   // P4.3: adapter ngoài tự start vòng nền (timer thật) ở bước đầu — dừng
   // sau khi chạy xong để CLI thoát (không thì setInterval giữ event loop).
@@ -198,11 +205,12 @@ function parseRunOptions(opts?: RunOptions): ParsedRunOptions | undefined {
 }
 
 /** P1.7 (OQ-203): chạy từng bước cho tới khi SoftPlc đủ N scan.
- * `no-plc` → caller exit 3; `cap` → caller exit 2 (không bao giờ treo). */
-function runUntilScans(
+ * `no-plc` → caller exit 3; `cap` → caller exit 2 (không bao giờ treo).
+ * C1 (M5): sim async → từng bước bằng runStepsAsync. */
+async function runUntilScans(
   bundle: Awaited<ReturnType<typeof createSimulation>>,
   target: number,
-): { scans: number; error?: undefined } | { scans?: undefined; error: 'no-plc' | 'cap' } {
+): Promise<{ scans: number; error?: undefined } | { scans?: undefined; error: 'no-plc' | 'cap' }> {
   const plc = bundle.controllers.find((c) => isIntrospectable(c));
   if (plc === undefined) {
     console.error('vcs run: --scans cần project có plc/ (không tìm thấy PLC)');
@@ -217,7 +225,8 @@ function runUntilScans(
       );
       return { error: 'cap' };
     }
-    bundle.sim.runSteps(1);
+    if (bundle.sim.requiresAsync()) await bundle.sim.runStepsAsync(1);
+    else bundle.sim.runSteps(1);
     steps++;
   }
   return { scans: plc.getDiagnostics().scanCount };

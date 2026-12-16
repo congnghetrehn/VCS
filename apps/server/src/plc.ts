@@ -25,8 +25,9 @@ function byName(a: string, b: string): number {
 
 /**
  * Liệt kê file PLC: `.scl` trước (theo tên tăng dần), rồi `.lad.json`
- * (theo tên tăng dần, LAD sau SCL — OQ-202). Trả đường dẫn tuyệt đối.
- * Không có thư mục plc/ → [].
+ * (theo tên tăng dần, LAD sau SCL — OQ-202), rồi `plc/import/**\/*.xml`
+ * đệ quy (P5.8, C2 — nối SimaticML import vào `vcs run`). Trả đường dẫn
+ * tuyệt đối. Không có thư mục plc/ → [].
  */
 export async function discoverPlcFiles(dir: string): Promise<string[]> {
   const plcDir = join(dir, 'plc');
@@ -39,7 +40,28 @@ export async function discoverPlcFiles(dir: string): Promise<string[]> {
   const names = entries.filter((e) => e.isFile()).map((e) => e.name);
   const scl = names.filter((n) => n.endsWith('.scl')).sort(byName);
   const lad = names.filter((n) => n.endsWith('.lad.json')).sort(byName);
-  return [...scl, ...lad].map((n) => join(plcDir, n));
+  const importXml = await discoverImportXml(plcDir);
+  return [...scl, ...lad].map((n) => join(plcDir, n)).concat(importXml);
+}
+
+/** Liệt kê đệ quy `plc/import` (mọi file `.xml` con, tên tăng dần, không phân biệt hoa/thường). */
+async function discoverImportXml(plcDir: string): Promise<string[]> {
+  const out: string[] = [];
+  const walk = async (dirPath: string): Promise<void> => {
+    let entries;
+    try {
+      entries = await readdir(dirPath, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const full = join(dirPath, e.name);
+      if (e.isDirectory()) await walk(full);
+      else if (e.isFile() && e.name.toLowerCase().endsWith('.xml')) out.push(full);
+    }
+  };
+  await walk(join(plcDir, 'import'));
+  return out.sort(byName);
 }
 
 export interface PlcLoadResult {
@@ -75,8 +97,21 @@ export async function compilePlcDir(
     text = text.replace(/\r\n?/g, '\n');
     sources.push({ path: basename(f), text });
   }
-  const { program, diagnostics } = compileProject(sources, { tags: [...tags] });
-  return { program, diagnostics, files };
+  // P5.8 (C2): SimaticML import — file XML đọc tương tự, truyền simaticFiles.
+  const importFiles = await discoverImportXml(plcDir);
+  const simaticFiles: ProjectSourceFile[] = [];
+  for (const f of importFiles) {
+    let text = await readFile(f, 'utf8');
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    text = text.replace(/\r\n?/g, '\n');
+    simaticFiles.push({ path: f.slice(plcDir.length + 1).replace(/\\/g, '/'), text });
+  }
+  const allFiles = files.concat(importFiles);
+  const { program, diagnostics } = compileProject(sources, {
+    tags: [...tags],
+    ...(simaticFiles.length > 0 ? { simaticFiles } : {}),
+  });
+  return { program, diagnostics, files: allFiles };
 }
 
 function emptyProgram(): IrProgram {
@@ -86,6 +121,7 @@ function emptyProgram(): IrProgram {
 /**
  * Nạp + biên dịch plc/ của project. Không có file PLC → null (project
  * không PLC chạy như cũ). Tags từ catalog để giải tên "NAME" (OQ-198).
+ * P5.8 (C2): chỉ có `plc/import/*.xml` cũng trả program (không null).
  */
 export async function loadPlcProgram(
   dir: string,

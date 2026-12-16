@@ -1,0 +1,38 @@
+id: E14
+title: "Cyclic OB35 chu kỳ không chia hết OB1"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 14
+kitRef: "#14"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: []
+  observe: [{name: scans, type: Int}, {name: cyclic, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 10
+  steps: []
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {scans: 1, cyclic: 0}
+    - scan: 2
+      values: {scans: 2, cyclic: 0}
+    - scan: 3
+      values: {scans: 3, cyclic: 0}
+    - scan: 4
+      values: {scans: 4, cyclic: 0}
+    - scan: 5
+      values: {scans: 5, cyclic: 0}
+    - scan: 6
+      values: {scans: 6, cyclic: 0}
+    - scan: 7
+      values: {scans: 7, cyclic: 0}
+    - scan: 8
+      values: {scans: 8, cyclic: 0}
+    - scan: 9
+      values: {scans: 9, cyclic: 0}
+    - scan: 10
+      values: {scans: 10, cyclic: 0}
+requires: [OB35]
+notes: "requires OB35 (B4/OQ-461): thiếu cyclic OB trong project -> NOT_RUN. T1 builtin/fake không có organization cyclic nên cyclic=0, scans đếm 1..10; live P5.9b đối chiếu chu kỳ OB35 100ms mặc định với OB1 10ms."

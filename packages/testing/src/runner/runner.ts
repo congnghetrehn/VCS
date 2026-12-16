@@ -154,6 +154,9 @@ export class TestRunner {
 
     // 3. Chạy: một host cho cả lần chạy, một executor cho mỗi file.
     let host: TestHost | undefined;
+    // Cảnh báo executor tích lũy trong lần chạy (vd TS-W031, C4) — gộp vào
+    // warnings mức suite ở bước 4.
+    const executorWarnings: RunWarning[] = [];
     const getHost = async (): Promise<TestHost> => {
       if (host === undefined) {
         const opts: CreateHostOptions = { seed };
@@ -200,8 +203,16 @@ export class TestRunner {
           continue;
         }
         const wallStart = this.#wallNow();
-        const result = executor.runTest(test, program.suite);
+        // C1 (M5): host cần async (adapter lockstep) → lái bằng runTestAsync.
+        const result = h.requiresAsync()
+          ? await executor.runTestAsync(test, program.suite)
+          : executor.runTest(test, program.suite);
         result.wallMs = this.#wallNow() - wallStart;
+        // C4 (M5 §6.8): cảnh báo executor (vd TS-W031 baseline hạ về reset)
+        // → cảnh báo mức lần chạy.
+        for (const w of executor.takeWarnings()) {
+          executorWarnings.push({ code: w.code, message: w.message });
+        }
         // Test sinh ra mà thiếu binding/role → UNBOUND có lý do (tier B).
         if (
           result.status === 'ERROR' &&
@@ -234,6 +245,7 @@ export class TestRunner {
 
     // 4. Truy vết requirement + cảnh báo TS-W020 cho requirement lạ.
     const warnings: RunWarning[] = [];
+    warnings.push(...executorWarnings);
     const requirementTraces = this.#traceRequirements(results, warnings);
 
     // 5. Sắp xếp ổn định + tóm tắt + hash.

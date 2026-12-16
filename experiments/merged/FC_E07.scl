@@ -1,0 +1,27 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION_BLOCK "FB_ExpTof"
+VAR_INPUT
+  i : Bool;
+END_VAR
+VAR_OUTPUT
+  q : Bool;
+  et : Time;
+END_VAR
+VAR
+  t : TOF_TIME;
+END_VAR
+BEGIN
+  #t(IN := #i, PT := T#30ms);
+  #q := #t.Q;
+  #et := #t.ET;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_ExpTof_DB" "FB_ExpTof"
+BEGIN
+END_DATA_BLOCK
+
+FUNCTION "FC_E07" : Void
+BEGIN
+"FB_ExpTof_DB"(i := "Exp_IO".e07_i);
+  "Exp_IO".e07_q := "FB_ExpTof_DB".q;
+  "Exp_IO".e07_et := "FB_ExpTof_DB".et;
+END_FUNCTION

@@ -99,8 +99,50 @@ export type {
 export { locFrom } from './scl/ast.js';
 // LAD (M1 §5, P1.6): schema JSON + validate + lower → IR chung với SCL.
 export { parseLadBlock, ladBlockSchema, BOX_FNS } from './lad/schema.js';
+// Versions (M5, P5.1b): registry + VersionSelector (VF-§3/§4).
+export {
+  parseRegistryYaml,
+  parseTiaVersion,
+  tiaVersionsMatch,
+  plcsimApiMajor,
+} from './versions/registry.js';
+export type {
+  RegistryEntry,
+  SupportLevel,
+  VersionRegistry,
+  ParsedTiaVersion,
+} from './versions/registry.js';
+export { selectVersion, legacyProjectWarning } from './versions/selector.js';
+export type {
+  VersionRequest,
+  DetectedEnvironment,
+  VersionSelection,
+} from './versions/selector.js';
 export type { LadBlock, LadNetwork, LadElement, LadOperand, LadConst, LadInterface, LadInterfaceDecl, BoxFn } from './lad/schema.js';
 export { validateLad } from './lad/validate.js';
 export type { ValidatedLad, ValidatedNetwork, ValidatedElement, ValidatedBox, ResolvedOperand, BoxInput, BoxOutput, ValidateLadOptions } from './lad/validate.js';
 export { lowerLad, compileLad, compileLadBlock } from './lad/lower.js';
 export type { CompileLadOptions, CompileLadResult } from './lad/lower.js';
+// SimaticML import, mode symbols (M5 §9, P5.7).
+export { importSimaticML } from './simaticml/import.js';
+export type { SimaticFile, SimaticManifest, ImportMode, ImportSimaticMLOptions, ImportSimaticMLResult } from './simaticml/import.js';
+export { parseSimaticXml } from './simaticml/xml.js';
+export type { ParsedXml, XmlNode } from './simaticml/xml.js';
+export { parseSimaticBlock, parseDatatype, datatypeToFieldType, datatypeToIrType, memberToFieldType, udtFieldsMap, parseStartValue, engineeringVersionOf } from './simaticml/interface.js';
+export type { SimaticBlock, SimaticMember, SimaticSection, SimaticNetwork, SimaticDatatype, SimaticBlockKind, MemoryLayoutKind } from './simaticml/interface.js';
+export { tagTableToTags, dbToTags, signalKindFor, absDbAddress, tagNameForLeaf, detectTableOverlaps, MAX_IMPORT_TAGS } from './simaticml/tags.js';
+export type { TagGenOptions, TagGenContext, DbModel, DbTagsResult, OnUnsupported } from './simaticml/tags.js';
+export { mergeImportedTags, mergeWithIoList, canonicalAddressKey } from './simaticml/merge.js';
+export type { TagConflict, MergeResult } from './simaticml/merge.js';
+export { reportToJson, reportToHtml, escapeHtml, REPORT_NOTES } from './simaticml/report.js';
+export type { CompatibilityReport, ReportBlock, ReportBlockStatus, ReportMetrics, ReportConflict } from './simaticml/report.js';
+export { simaticBlocksToIr, simaticBlocksToLogic, memberToIrType } from './simaticml/convert.js';
+export type { ConvertedSimatic, SimaticLogicConvertOptions } from './simaticml/convert.js';
+export { simaticInterfaceToIr, createLogicContext, logicBlockToIr, wrapSclBlock, renderIrAsScl } from './simaticml/logic.js';
+export type { LogicBlockResult, LogicBlockStatus, LogicMetrics, LogicResult, LogicOptions, LogicContext } from './simaticml/logic.js';
+export { reconstructSclText } from './simaticml/structured-text.js';
+export type { ReconstructSclResult } from './simaticml/structured-text.js';
+export { parseFlgNet, classifyWire, pinDirection, boxSpecFor, FIXED_PARTS } from './simaticml/flgnet.js';
+export type { FlgNode, FlgNodeKind, FlgAccess, FlgWire, FlgEnd, PinGraph, ParseFlgNetResult, FlgBoxKind, FlgBoxSpec, ClassifiedWire } from './simaticml/flgnet.js';
+export { lowerPinGraph, isKnownIntrinsic, SML_UNSUPPORTED_SENTINEL } from './simaticml/flgnet-lower.js';
+export type { FlgLowerContext, LoweredNetwork, LowerFlgNetResult } from './simaticml/flgnet-lower.js';

@@ -84,10 +84,23 @@ export interface TestHost {
   nowMs(): number;
   setHooks(hooks: StepHooks | undefined): void;
   stepOnce(): void;
+  /**
+   * C1 (M5 §2 hàng 1): một bước bất đồng bộ — dùng khi `requiresAsync()`
+   * (có controller `asyncStep`, vd adapter lockstep PLCSIM ở P5.2).
+   */
+  stepOnceAsync(): Promise<void>;
+  /** C1: true khi sim cần đường async (có controller `asyncStep`). */
+  requiresAsync(): boolean;
   applyInbox(): void;
   snapshotAll(): SimSnapshot;
   restoreAll(s: SimSnapshot): void;
   resetAll(): void;
+  /**
+   * C1 (M5 §6.8, P5.2): reset bất đồng bộ — dùng khi `requiresAsync()`
+   * (adapter lockstep có `reset()` trả Promise; `resetAll()` đồng bộ ném
+   * SIM-E002 trong trường hợp đó).
+   */
+  resetAllAsync(): Promise<void>;
   startControllers(): void;
   /** Đầu bước: xóa cache đọc tag chậm của bước trước. */
   beginStep(): void;
@@ -127,6 +140,20 @@ export interface TestHost {
    * được; isolation reset/none vẫn chạy.
    */
   hasExternalController(): boolean;
+  /**
+   * C4 (M5 §2 hàng 4, §6.8): có adapter ngoài KHÔNG tất định
+   * (`capabilities.deterministic !== true`) không — chỉ với những adapter
+   * này TS-E040 mới chặn baseline/checkpoint. Adapter không khai báo
+   * capabilities được coi là không tất định (hành vi M4).
+   */
+  hasNonDeterministicExternal(): boolean;
+  /**
+   * C4 (M5 §6.8): có adapter ngoài KHÔNG snapshot
+   * (`capabilities.snapshot !== true`) không — adapter tất định nhưng
+   * không snapshot + isolation baseline → hạ về reset + cảnh báo TS-W031
+   * (không chặn). Adapter không khai báo được coi là không snapshot.
+   */
+  hasSnapshotlessExternal(): boolean;
   /** Controller introspectable (đọc/ghi/force M/DB) theo thứ tự đăng ký. */
   introspectableControllers(): (ControllerAdapter & ControllerIntrospection)[];
 }
@@ -170,6 +197,14 @@ export class OrchestratorTestHost implements TestHost {
     this.#sim.stepOnce();
   }
 
+  async stepOnceAsync(): Promise<void> {
+    await this.#sim.stepOnceAsync();
+  }
+
+  requiresAsync(): boolean {
+    return this.#sim.requiresAsync();
+  }
+
   applyInbox(): void {
     this.#sim.applyInbox();
   }
@@ -191,6 +226,12 @@ export class OrchestratorTestHost implements TestHost {
     this.startControllers();
   }
 
+  async resetAllAsync(): Promise<void> {
+    this.#slowCache.clear();
+    await this.#sim.resetAllAsync();
+    this.startControllers();
+  }
+
   startControllers(): void {
     for (const c of this.#controllers) {
       if (isIntrospectable(c)) c.start();
@@ -209,6 +250,18 @@ export class OrchestratorTestHost implements TestHost {
 
   hasExternalController(): boolean {
     return this.#controllers.some((c) => c.kind === 'external');
+  }
+
+  hasNonDeterministicExternal(): boolean {
+    return this.#controllers.some(
+      (c) => c.kind === 'external' && c.capabilities?.deterministic !== true,
+    );
+  }
+
+  hasSnapshotlessExternal(): boolean {
+    return this.#controllers.some(
+      (c) => c.kind === 'external' && c.capabilities?.snapshot !== true,
+    );
   }
 
   beginStep(): void {
@@ -477,7 +530,7 @@ export class OrchestratorTestHost implements TestHost {
           hostDiag('TS-E001', `controller '${target.id}' không hỗ trợ start/stop (không introspectable)`),
         );
       }
-      target.stop();
+      void target.stop();
       return;
     }
     // reset = cold reset rồi start lại (về RUN). Executor P3.3 chỉ chạy

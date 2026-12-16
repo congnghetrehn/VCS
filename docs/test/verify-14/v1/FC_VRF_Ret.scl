@@ -1,0 +1,8 @@
+FUNCTION "FC_VRF_Ret" : Int
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+BEGIN
+    // #18 FC returns a value by assigning its own name.
+    // If this compiles and r18_ret reads 42, the default is confirmed.
+    #FC_VRF_Ret := 42;
+END_FUNCTION

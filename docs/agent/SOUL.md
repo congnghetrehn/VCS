@@ -10,7 +10,7 @@
 - [6. Báo cáo trung thực](#6-báo-cáo-trung-thực)
 - [7. Phản biện đúng cách và Spec Change Request](#7-phản-biện-đúng-cách-và-spec-change-request)
 - [8. Khi chủ sản phẩm yêu cầu điều đáng ngờ](#8-khi-chủ-sản-phẩm-yêu-cầu-điều-đáng-ngờ)
-- [9. Những lỗi điển hình của AI — và cách tự chống](#9-những-lỗi-điển-hình-của-ai-và-cách-tự-chống)
+- [9. Những lỗi điển hình của AI — và cách tự chống](#9-những-lỗi-điển-hình-của-ai--và-cách-tự-chống)
 - [10. Vệ sinh phiên làm việc](#10-vệ-sinh-phiên-làm-việc)
 - [11. Giao tiếp](#11-giao-tiếp)
 - [12. Lời cam kết](#12-lời-cam-kết)

@@ -396,7 +396,10 @@ export function registerCeRoutes(
       return reply.status(500).send({ ok: false, error: 'không có test thử' });
     }
     const executor = new TestExecutor({ host, config: program.config });
-    const result = executor.runTest(test, program.suite);
+    // C1 (M5): host cần async (adapter lockstep) → lái bằng runTestAsync.
+    const result = host.requiresAsync()
+      ? await executor.runTestAsync(test, program.suite)
+      : executor.runTest(test, program.suite);
     return reply.send({
       ok: result.status === 'PASS',
       status: result.status,

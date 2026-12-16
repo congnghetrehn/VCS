@@ -224,6 +224,17 @@ export class SimulationOrchestrator {
     for (let i = 0; i < n; i++) this.stepOnce();
   }
 
+  /**
+   * Như `runSteps` nhưng `await` từng bước (C1, M5 §2 hàng 1): dùng khi
+   * `requiresAsync()` — component bất đồng bộ (vd adapter lockstep).
+   */
+  async runStepsAsync(n: number): Promise<void> {
+    if (!Number.isInteger(n) || n < 0) {
+      throw new RangeError(`runStepsAsync(n): n phải là số nguyên ≥ 0, nhận ${String(n)}`);
+    }
+    for (let i = 0; i < n; i++) await this.stepOnceAsync();
+  }
+
   /** Chạy khi `nowMs < target`; có thể vượt target < stepMs (OQ-023). */
   runUntil(simTimeMs: number): void {
     if (!Number.isFinite(simTimeMs)) {
@@ -232,6 +243,16 @@ export class SimulationOrchestrator {
       );
     }
     while (this.clock.nowMs() < simTimeMs) this.stepOnce();
+  }
+
+  /** Như `runUntil` nhưng `await` từng bước (C1, M5 §2 hàng 1). */
+  async runUntilAsync(simTimeMs: number): Promise<void> {
+    if (!Number.isFinite(simTimeMs)) {
+      throw new RangeError(
+        `runUntilAsync(target): target phải là số hữu hạn, nhận ${String(simTimeMs)}`,
+      );
+    }
+    while (this.clock.nowMs() < simTimeMs) await this.stepOnceAsync();
   }
 
   /** Hộp thư không rỗng → ném `SIM-E003` ("có lệnh đang chờ"). */

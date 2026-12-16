@@ -19,6 +19,8 @@ import {
   parseCommsFile,
   pkiPaths,
   modbusAdapterExtension,
+  plcsimAdapterExtension,
+  s7AdapterExtension,
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -29,6 +31,7 @@ import { SERVER_EXTENSIONS } from './extensions.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
+import { registerTiaRoutes } from './tia-routes.js';
 import { HmiStore } from './hmi-store.js';
 import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
@@ -76,6 +79,20 @@ export interface RunningServer {
   stop(): Promise<void>;
 }
 
+/**
+ * File tĩnh nào không được HTTP cache giữ (P0.9, OQ-223): sw.js + manifest.
+ * `path` là đường dẫn file tuyệt đối trên đĩa do @fastify/static truyền vào
+ * setHeaders (metadata.path của @fastify/send — xem send.js normalizePath:
+ * `path = normalize(join(root, path))`, dùng dấu phân cách của OS).
+ * Trên Windows đường dẫn dùng `\` nên so sánh literal `/sw.js` trượt —
+ * lỗi Windows-only (OQ-418 điểm 11); chuẩn hóa về `/` trước khi so sánh
+ * (cùng idiom P4.8 ở tests/hmi-json.test.ts:26).
+ */
+export function isNoCacheStaticPath(path: string): boolean {
+  const posixPath = path.split('\\').join('/');
+  return posixPath.endsWith('/sw.js') || posixPath.endsWith('/manifest.webmanifest');
+}
+
 export async function createServer(
   dir: string,
   opts?: CreateServerOptions,
@@ -98,6 +115,13 @@ export async function createServer(
     extensions: [
       ...SERVER_EXTENSIONS,
       modbusAdapterExtension({ projectDir: dir }),
+      // P5.2 (M5 §6): adapter external:plcsim-advanced luôn đăng ký (factory
+      // chỉ chạy khi project khai controller external plcsim-advanced).
+      plcsimAdapterExtension(),
+      // P5.5 (M5 §7.3): adapter external:s7 luôn đăng ký (factory chỉ chạy
+      // khi project khai controller external s7; projectDir để đọc file
+      // mapping khi config dùng `mapping:`).
+      s7AdapterExtension({ projectDir: dir }),
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
     errorPolicy: 'isolate',
@@ -166,7 +190,7 @@ export async function createServer(
       commsFile = parsed.file;
     }
   }
-  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [] }, {
+  const manager = await GatewayManager.create(commsFile ?? { modbusServers: [], opcuaServers: [], s7Servers: [] }, {
     broker: service.broker,
     bundle,
     log: new RingLog(),
@@ -208,7 +232,7 @@ export async function createServer(
       // bản SW mới đăng ký chậm/mất, cập nhật PWA không tới được user.
       // @fastify/static setHeaders nhận FastifyReply (không phải raw res).
       setHeaders: (reply, path) => {
-        if (path.endsWith('/sw.js') || path.endsWith('/manifest.webmanifest')) {
+        if (isNoCacheStaticPath(path)) {
           reply.header('Cache-Control', 'no-cache');
         }
       },
@@ -257,6 +281,12 @@ export async function createServer(
   // P4.6 (M4 §10.1): REST comms.* qua GatewayManager.
   registerCommsRoutes(fastify, {
     manager,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    allowedOrigins: config.allowedOrigins,
+  });
+  // P5.9a (M5 §11.2): REST TIA Import (dry-run report + commit như CLI).
+  registerTiaRoutes(fastify, {
+    projectDir: dir,
     ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
     allowedOrigins: config.allowedOrigins,
   });

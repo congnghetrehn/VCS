@@ -1,0 +1,25 @@
+id: E01
+title: "INT tràn 32767+1"
+specRef: docs/specs/M1-soft-plc-spec.md/§14 mục 1
+kitRef: "#1"
+semanticsRef: docs/semantics.md/§15
+sclFiles: [main.scl]
+interface:
+  set: [{name: a, type: Int}]
+  observe: [{name: q, type: Int}]
+scenario:
+  scanMs: 10
+  scans: 2
+  steps:
+    - scan: 1
+      set: {a: 32767}
+    - scan: 2
+      set: {a: 32766}
+expected:
+  source: spec
+  trace:
+    - scan: 1
+      values: {q: -32768}
+    - scan: 2
+      values: {q: 32767}
+notes: "Tính tay: Int 16-bit bù hai wrap 32767+1=-32768, không fault (semantics §15). PLCSIM kẹp/STOP sẽ là DIFF."

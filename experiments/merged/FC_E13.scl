@@ -1,0 +1,9 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+FUNCTION "FC_E13" : Void
+BEGIN
+"Exp_IO".e13_arr[0] := 10;
+  "Exp_IO".e13_arr[1] := 20;
+  "Exp_IO".e13_val := "Exp_IO".e13_arr["Exp_IO".e13_idx];
+  "Exp_IO".e13_arr["Exp_IO".e13_idx] := 99;
+  "Exp_IO".e13_arr0 := "Exp_IO".e13_arr[0];
+END_FUNCTION

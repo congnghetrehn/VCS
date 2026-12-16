@@ -1,0 +1,23 @@
+<Project>
+  <!-- Thuộc tính chung cho mọi project Bridge Agent (P5.3).
+       Multi-target net48;net8.0: net48 là bản ship theo plan/tools/README
+       (exe sẽ nạp DLL PLCSIM .NET Framework ở P5.4); net8.0 để chạy
+       `dotnet test` trên Linux (VM/CI ubuntu) và kiểm chứng chéo.
+       C# 11, nullable + implicit usings bật; cú pháp bảo thủ (không dùng
+       `required`, collection expression, Span) để biên dịch được cả net48. -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>11</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Authors>VCS</Authors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Reference assemblies để biên dịch target net48 trên Linux
+         (máy không có .NET Framework targeting pack); chỉ dùng lúc
+         biên dịch, không chảy sang consumer (PrivateAssets="All"). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />
+  </ItemGroup>
+</Project>

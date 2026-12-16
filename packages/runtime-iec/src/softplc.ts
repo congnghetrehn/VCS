@@ -22,19 +22,21 @@ import type {
 } from '@vcs/kernel';
 import type { TagValue, Unsub } from '@vcs/schemas';
 import type { IrBlock, IrDb, IrExpr, IrField, IrLValue, IrProgram, IrStmt, PrimitiveType } from './ir.js';
-import { FaultCollector, type RuntimeFault } from './faults.js';
+import { FaultCollector, ProgrammingError, type RuntimeFault } from './faults.js';
 import {
   Interpreter,
   findField,
   initDbStore,
+  refreshLiveTimersInDb,
   readMemValue,
   writeMemValue,
   type PlcMemory,
 } from './interpreter.js';
 import { DbStore, MemoryArea, type MemoryScalarType } from './memory.js';
+import { getStdBlockDef } from './std/defs.js';
 import { createStdSysCalls } from './std/handlers.js';
 import type { SysCallHandler } from './interpreter.js';
-import { buildTagAddressMap, canonicalRef, parsePlcRef, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
+import { buildTagAddressMap, canonicalRef, parsePlcRef, symbolicDbsFromProgram, type ParsedRef, type TagAddressMap, type TagAddr } from './tagmap.js';
 import { sizeOf } from './types.js';
 
 export interface SoftPlcConfig {
@@ -56,6 +58,12 @@ export interface SoftPlcConfig {
    * adapter ngoài). `Interpreter` không đổi: không truyền → SYS_UNSUPPORTED.
    */
   sysCalls?: Map<string, SysCallHandler>;
+  /**
+   * Số byte vùng M retentive từ MB0 qua warm restart (OQ-467, đo TIA V21:
+   * mặc định 0; 128 → MW100 giữ, MW200 về 0). `init(cfg)` ghi đè bằng
+   * `simulation.retentiveMBytes` khi có.
+   */
+  retentiveMBytes?: number;
 }
 
 export interface ScanInfo {
@@ -265,6 +273,40 @@ const FAULT_CODES: ReadonlySet<string> = new Set<string>([
   'SYS_UNSUPPORTED',
 ]);
 
+/**
+ * Số DB (TIA) theo tên lowercase: số tường minh (`IrDb.number`) được giữ;
+ * DB không có số lấy số dương nhỏ nhất chưa dùng, theo thứ tự id (OQ-136
+ * khi không có số tường minh nào). Trùng số / số < 1 / không nguyên → RangeError.
+ */
+export function dbNumbersForProgram(program: IrProgram): Map<string, number> {
+  const sortedDbs = [...program.dbs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const used = new Set<number>();
+  for (const db of sortedDbs) {
+    if (db.number !== undefined) {
+      if (!Number.isInteger(db.number) || db.number < 1) {
+        throw new RangeError(`softplc: DB '${db.name}' có số ${String(db.number)} không hợp lệ (phải là số nguyên >= 1)`);
+      }
+      if (used.has(db.number)) {
+        throw new RangeError(`softplc: trùng số DB ${String(db.number)} (DB '${db.name}')`);
+      }
+      used.add(db.number);
+    }
+  }
+  let next = 1;
+  const numbers = new Map<string, number>();
+  for (const db of sortedDbs) {
+    if (db.number !== undefined) {
+      numbers.set(db.name.toLowerCase(), db.number);
+      continue;
+    }
+    while (used.has(next)) next += 1;
+    numbers.set(db.name.toLowerCase(), next);
+    used.add(next);
+    next += 1;
+  }
+  return numbers;
+}
+
 export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   readonly id: string;
   readonly kind = 'builtin' as const;
@@ -295,6 +337,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     { sysCalls: this.#sysCalls },
   );
   #scanPeriodMs: number;
+  #retentiveMBytes: number;
   readonly #maxScansPerStep: number;
   readonly #faultPolicy: 'continue' | 'stop';
   readonly #maxCallDepth: number;
@@ -308,6 +351,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #ob100Done = false;
   #ob1: IrBlock | undefined = undefined;
   #ob100: IrBlock | undefined = undefined;
+  #ob121: IrBlock | undefined = undefined;
   #cyclic: CyclicOb[] = [];
   #forces = new Map<string, StoredForce>();
   #port: IoPort | undefined = undefined;
@@ -326,6 +370,12 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     this.#maxCallDepth = cfg.maxCallDepth ?? 24;
     this.#maxLoopIterations = cfg.maxLoopIterations ?? 10_000;
     this.#outputsOnStop = cfg.outputsOnStop ?? 'zero';
+    this.#retentiveMBytes = cfg.retentiveMBytes ?? 0;
+    if (!Number.isInteger(this.#retentiveMBytes) || this.#retentiveMBytes < 0) {
+      throw new RangeError(
+        `softplc: retentiveMBytes phải là số nguyên >= 0, nhận ${String(cfg.retentiveMBytes)}`,
+      );
+    }
     if (cfg.sysCalls !== undefined) this.#sysCalls = cfg.sysCalls;
     this.#setupProgram(program, tagMap);
   }
@@ -349,7 +399,17 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       throw new Error(`softplc: init gọi 2 lần (controller '${cfg.id}')`);
     }
     this.#initialized = true;
-    const tagMap = buildTagAddressMap(cfg.tags);
+    if (cfg.retentiveMBytes !== undefined) {
+      if (!Number.isInteger(cfg.retentiveMBytes) || cfg.retentiveMBytes < 0) {
+        throw new RangeError(
+          `softplc: retentiveMBytes phải là số nguyên >= 0, nhận ${String(cfg.retentiveMBytes)}`,
+        );
+      }
+      this.#retentiveMBytes = cfg.retentiveMBytes;
+    }
+    // Registry sym: từ program IR (số DB TIA) — tag sym: phân giải qua đó (P5.7, C2).
+    const registry = symbolicDbsFromProgram(this.#program, dbNumbersForProgram(this.#program));
+    const tagMap = buildTagAddressMap(cfg.tags, { symbolicDbs: registry });
     this.#scanPeriodMs = cfg.scanPeriodMs;
     // Build lại bộ nhớ + interpreter theo map mới (tag có thể trỏ tới địa
     // chỉ mà chương trình IR không dùng tới — vẫn phải đủ chỗ).
@@ -377,6 +437,48 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   start(): void {
     if (this.#state === 'RUN') return;
+    // Warm restart (OQ-463, đo TIA #9): DB non-retentive về start value,
+    // field retain giữ nguyên — gồm bộ nhớ cạnh _m của R_TRIG/F_TRIG.
+    // Vùng M (OQ-467, đo 2026-12-15): giữ [0, retentiveMBytes), xóa phần
+    // còn lại; mặc định 0 byte đúng TIA (xóa toàn bộ M).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store === undefined) continue;
+      const saved: { base: number; bytes: Uint8Array }[] = [];
+      const savedBits: { byte: number; bit: number; value: boolean }[] = [];
+      const collect = (fields: readonly IrField[], base: number): void => {
+        for (const field of fields) {
+          if (field.retain === true && field.type === 'Bool') {
+            savedBits.push({
+              byte: base + field.byteOffset,
+              bit: field.bitOffset ?? 0,
+              value: store.getBit(base + field.byteOffset, field.bitOffset ?? 0),
+            });
+          } else if (field.retain === true) {
+            saved.push({
+              base: base + field.byteOffset,
+              bytes: store.snapshot().slice(base + field.byteOffset, base + field.byteOffset + field.size),
+            });
+          } else if (typeof field.type !== 'string' && field.type.kind === 'struct') {
+            collect(field.type.fields, base + field.byteOffset);
+          }
+        }
+      };
+      collect(db.fields, 0);
+      store.restore(new Uint8Array(store.sizeBytes));
+      initDbStore(store, db.fields, 0);
+      for (const region of saved) {
+        const bytes = store.snapshot();
+        bytes.set(region.bytes, region.base);
+        store.restore(bytes);
+      }
+      for (const b of savedBits) store.setBit(b.byte, b.bit, b.value);
+    }
+    if (this.#retentiveMBytes < this.#mem.m.sizeBytes) {
+      const bytes = this.#mem.m.snapshot();
+      bytes.fill(0, this.#retentiveMBytes);
+      this.#mem.m.restore(bytes);
+    }
     this.#state = 'RUN';
     // Rebase lưới (OQ-154): acc cũ thuộc lưới cũ nên xóa cùng lúc.
     this.#accMs = 0;
@@ -446,6 +548,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
 
   /** Một scan tại thời điểm `t` (§8.2). */
   #scan(t: number): void {
+    if (this.#state === 'STOP') return;
     this.#interpreter.nowMs = t;
     const faultsBefore = this.#faultTotal();
     // (a) Latch input từ IoBus → PII, rồi áp force I (force thắng).
@@ -456,6 +559,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
       }
     }
     this.#applyForcesToMem('I');
+    try {
     // (b) OB100 một lần sau RUN.
     if (!this.#ob100Done) {
       if (this.#ob100 !== undefined) this.#interpreter.runBlock(this.#ob100);
@@ -480,6 +584,28 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     }
     // (d) OB1.
     if (this.#ob1 !== undefined) this.#interpreter.runBlock(this.#ob1);
+    } catch (e) {
+      if (!(e instanceof ProgrammingError)) throw e;
+      // OQ-466: programming error — có OB121 thì chạy OB121 một lần rồi
+      // scan kết thúc, CPU RUN tiếp; không có (hoặc OB121 cũng lỗi) → STOP.
+      let handled = false;
+      if (this.#ob121 !== undefined) {
+        try {
+          this.#interpreter.runBlock(this.#ob121);
+          handled = true;
+        } catch (e2) {
+          if (!(e2 instanceof ProgrammingError)) throw e2;
+        }
+      }
+      if (!handled) {
+        this.#scanCount++;
+        this.#lastScanSimMs = t;
+        this.stop();
+        const info: ScanInfo = { scanTimeMs: t, scanCount: this.#scanCount };
+        for (const cb of [...this.#scanCbs]) cb(info);
+        return;
+      }
+    }
     // (e) Áp force Q rồi đẩy PIQ ra IoBus.
     this.#applyForcesToMem('Q');
     if (this.#port !== undefined) {
@@ -508,6 +634,18 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   // ---------------------------------------------------------- Introspection
 
   read(ref: string): TagValue {
+    // ET/Q timer cập nhật sống kể cả khi không gọi (OQ-457).
+    for (const db of this.#program.dbs) {
+      const store = this.#mem.dbs.get(db.name.toLowerCase());
+      if (store !== undefined) {
+        const stdLayout =
+          db.fbName !== undefined ? getStdBlockDef(db.fbName)?.layout : undefined;
+        refreshLiveTimersInDb(store, stdLayout ?? db.fields, 0, this.#interpreter.nowMs);
+        if (stdLayout !== undefined) {
+          refreshLiveTimersInDb(store, db.fields, 0, this.#interpreter.nowMs);
+        }
+      }
+    }
     const parsed = parsePlcRef(ref, this.#tagMap);
     const key = canonicalRef(parsed, this.#tagMap);
     const forced = this.#forces.get(key);
@@ -549,6 +687,28 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     return [...this.#forces.entries()]
       .map(([ref, f]) => ({ ref, value: f.value }))
       .sort((a, b) => (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0));
+  }
+
+  /**
+   * Ảnh process image I/Q dạng byte (bản sao) — đường io.exchange của
+   * Bridge Agent/fake (M5 §14): tránh parse ref từng byte. Force không áp
+   * lên ảnh thô (force là lớp phủ read/write theo ref).
+   */
+  readImage(area: 'I' | 'Q'): Uint8Array {
+    return (area === 'I' ? this.#mem.i : this.#mem.q).snapshot();
+  }
+
+  /** Ghi ảnh input thô (độ dài phải bằng kích thước vùng I). */
+  writeInputImage(bytes: Uint8Array): void {
+    if (bytes.length > this.#mem.i.sizeBytes) {
+      throw new RangeError(
+        `writeInputImage: ${String(bytes.length)} byte vượt vùng I ${String(this.#mem.i.sizeBytes)} byte`,
+      );
+    }
+    const full = new Uint8Array(this.#mem.i.sizeBytes);
+    full.set(this.#mem.i.snapshot());
+    full.set(bytes);
+    this.#mem.i.restore(full);
   }
 
   getDiagnostics(): ControllerDiagnostics {
@@ -709,13 +869,11 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   /** Dựng bộ nhớ + interpreter + binding OB từ program + tagMap; reset trạng thái lập lịch. */
   #setupProgram(program: IrProgram, tagMap: TagAddressMap): void {
     const sortedDbs = [...program.dbs].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    const dbNumbers = new Map<string, number>();
-    const dbNumberSet = new Set<number>();
+    const dbNumbers = dbNumbersForProgram(program);
+    const dbNumberSet = new Set<number>(dbNumbers.values());
     const dbs = new Map<string, DbStore>();
-    sortedDbs.forEach((db, idx) => {
-      const number = idx + 1;
-      dbNumbers.set(db.name.toLowerCase(), number);
-      dbNumberSet.add(number);
+    sortedDbs.forEach((db) => {
+      const number = dbNumbers.get(db.name.toLowerCase()) as number;
       const store = new DbStore(number, db.size);
       initDbStore(store, db.fields, 0);
       dbs.set(db.name.toLowerCase(), store);
@@ -774,6 +932,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
   #bindObs(program: IrProgram): void {
     this.#ob1 = undefined;
     this.#ob100 = undefined;
+    this.#ob121 = undefined;
     this.#cyclic = [];
     for (const b of program.organization) {
       const block = program.blocks.find((x) => x.name.toLowerCase() === b.block.toLowerCase());
@@ -784,6 +943,10 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
         this.#ob1 = block;
       } else if (b.ob === 100) {
         this.#ob100 = block;
+      } else if (b.ob === 121) {
+        // OB121 programming error (OQ-466): chỉ chạy khi có lỗi lập trình,
+        // không bind cyclic.
+        this.#ob121 = block;
       } else {
         // cycleMs không có → 100 ms (chuẩn Siemens cho OB ngắt chu kỳ).
         this.#cyclic.push({

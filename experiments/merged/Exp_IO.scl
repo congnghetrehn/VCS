@@ -1,0 +1,62 @@
+// SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
+DATA_BLOCK "Exp_IO"
+VAR
+  sel : Int;
+  e01_a : Int;
+  e01_q : Int;
+  e02_a : Int;
+  e02_b : Int;
+  e02_q : Int;
+  e03_r1 : Real;
+  e03_r2 : Real;
+  e03_r3 : Real;
+  e03_i1 : Int;
+  e03_i2 : Int;
+  e03_i3 : Int;
+  e04_x : Real;
+  e04_n : Real;
+  e04_s : Real;
+  e05_run : Bool;
+  e05_i : Bool;
+  e05_q : Bool;
+  e05_et : Time;
+  e06_i : Bool;
+  e06_q : Bool;
+  e06_et : Time;
+  e07_i : Bool;
+  e07_q : Bool;
+  e07_et : Time;
+  e08_cu : Bool;
+  e08_cd : Bool;
+  e08_r : Bool;
+  e08_ld : Bool;
+  e08_qu : Bool;
+  e08_qd : Bool;
+  e08_cv : Int;
+  e09_clk : Bool;
+  e09_q : Bool;
+  e10_i : Bool;
+  e10_q : Bool;
+  e10_echo : Bool;
+  e11_b1 : Bool;
+  e11_b2 : Bool;
+  e11_w1 : Word;
+  e11_i1 : Int;
+  e11_lr1 : LReal;
+  e11_b3 : Bool;
+  e11_by1 : Byte;
+  e11_r1 : Real;
+  e11_sum : Int;
+  e12_go : Bool;
+  e12_mid : Int;
+  e12_deep : Int;
+  e12_temp : Int;
+  e13_idx : Int;
+  e13_val : Int;
+  e13_arr0 : Int;
+  e13_arr : ARRAY[0..3] OF Int;
+  e14_scans : Int;
+  e14_cyclic : Int;
+END_VAR
+BEGIN
+END_DATA_BLOCK
