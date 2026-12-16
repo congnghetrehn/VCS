@@ -91,3 +91,32 @@ export function formatValue(v: ConformanceValue | undefined): string {
   }
   return String(v);
 }
+
+/** E14 live: so tuong doi — scans tang dan, cyclic khong giam va tang >=1. */
+export function compareE14Relative(target: Trace): CompareResult {
+  const diffs: DiffEntry[] = [];
+  let prevScans = -Infinity;
+  let prevCyclic = -Infinity;
+  let firstCyclic: number | undefined;
+  let lastCyclic = 0;
+  for (const s of target) {
+    const scans = s.values['scans'];
+    const cyclic = s.values['cyclic'];
+    if (typeof scans !== 'number' || scans <= prevScans) {
+      diffs.push({ scan: s.scan, tag: 'scans', builtin: 'tang dan', target: scans });
+    }
+    if (typeof cyclic !== 'number' || cyclic < prevCyclic) {
+      diffs.push({ scan: s.scan, tag: 'cyclic', builtin: 'khong giam', target: cyclic });
+    }
+    if (typeof scans === 'number') prevScans = scans;
+    if (typeof cyclic === 'number') {
+      firstCyclic ??= cyclic;
+      prevCyclic = cyclic;
+      lastCyclic = cyclic;
+    }
+  }
+  if (firstCyclic === undefined || lastCyclic - firstCyclic < 1) {
+    diffs.push({ scan: target.length, tag: 'cyclic', builtin: 'tang >=1', target: lastCyclic });
+  }
+  return { status: diffs.length === 0 ? 'PASS' : 'DIFF', diffs, diffCount: diffs.length };
+}

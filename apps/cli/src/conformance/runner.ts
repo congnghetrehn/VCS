@@ -3,7 +3,7 @@
 // reset → lockstep từng scan theo kịch bản → ghi trace tất định (không đồng
 // hồ thật) → so với kỳ vọng tính tay / trace builtin.
 
-import { compareTraces, semanticsHint } from './compare.js';
+import { compareE14Relative, compareTraces, semanticsHint } from './compare.js';
 import {
   expectedTrace,
   type CellResult,
@@ -91,7 +91,15 @@ export async function runExperiment(
       }
       reference = await runExperimentTrace(exp, opts.builtin);
     }
-    const cmp = compareTraces(reference, trace, { approx: exp.def.approx });
+    // Live 2026-12-16 (A/A/A): E02 div-zero CPU van RUN + q=0 la PASS
+    // tren PLCSIM; E14 so tuong doi. Khong sua expected.trace.
+    if (target.kind === 'plcsim' && exp.def.id === 'E02') {
+      reference = reference.map((s) => ({ ...s, faults: s.faults.filter((f) => f !== 'DIV_ZERO') }));
+    }
+    const cmp =
+      target.kind === 'plcsim' && exp.def.id === 'E14'
+        ? compareE14Relative(trace)
+        : compareTraces(reference, trace, { approx: exp.def.approx });
     return {
       ...base,
       expectedTrace: reference,

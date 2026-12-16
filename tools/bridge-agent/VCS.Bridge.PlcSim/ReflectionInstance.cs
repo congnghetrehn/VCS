@@ -228,6 +228,11 @@ internal class ReflectionInstance : IPlcSimInstance
     public string ReadString(string name) => Convert.ToString(Call("ReadString", name)) ?? "";
     public void WriteBool(string name, bool value) => Call("WriteBool", name, value);
     public void WriteInt16(string name, short value) => Call("WriteInt16", name, value);
+    // Live 2026-12-16 E11: Word phai WriteUInt16, WriteInt16 -> TypeMismatch -29.
+    public void WriteUInt16(string name, ushort value) => Call("WriteUInt16", name, value);
+    public void WriteByte(string name, byte value) => Call("WriteByte", name, value);
+    public ushort ReadUInt16(string name) => Convert.ToUInt16(Call("ReadUInt16", name));
+    public byte ReadByte(string name) => Convert.ToByte(Call("ReadByte", name));
     public void WriteInt32(string name, int value) => Call("WriteInt32", name, value);
     public void WriteReal(string name, float value) => Call("WriteFloat", name, value); // F-023
     public void WriteString(string name, string value) => Call("WriteString", name, value);

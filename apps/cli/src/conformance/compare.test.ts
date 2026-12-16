@@ -110,3 +110,23 @@ describe('semanticsHint + formatValue', () => {
     expect(formatValue(undefined)).toBe('(thiếu)');
   });
 });
+
+import { compareE14Relative } from './compare.js';
+describe('compareE14Relative', () => {
+  it('scans tang, cyclic tang >=1 -> PASS', () => {
+    const t = [16, 42, 70].map((scans, i) => ({
+      scan: i + 1,
+      values: { scans, cyclic: i === 0 ? 0 : 1 },
+      faults: [],
+    }));
+    expect(compareE14Relative(t).status).toBe('PASS');
+  });
+  it('cyclic khong tang -> DIFF', () => {
+    const t = [1, 2].map((scans, i) => ({
+      scan: i + 1,
+      values: { scans, cyclic: 0 },
+      faults: [],
+    }));
+    expect(compareE14Relative(t).status).toBe('DIFF');
+  });
+});
