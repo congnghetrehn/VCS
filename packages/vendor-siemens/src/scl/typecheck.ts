@@ -121,6 +121,11 @@ export const SYSTEM_FB_NAMES: ReadonlySet<string> = new Set([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  // Ten kieu TIA SCL (live rig 2026-12-16).
+  'TON_TIME',
+  'TP_TIME',
+  'TOF_TIME',
+  'CTUD_INT',
 ]);
 
 /** Cạnh widening trực tiếp (§4.4 — chỉ đúng các cạnh liệt kê, không thêm). */
@@ -1858,8 +1863,21 @@ class Typechecker {
       return 'DInt';
     }
     const fn = info.fn;
-    const positional = args.filter((a) => a.kind === 'positional');
-    if (positional.length !== args.length) {
+    let effectiveArgs = args;
+    // TIA SCL: NORM_X/SCALE_X goi tham so dat ten MIN/VALUE/MAX (live 2026-12-16).
+    if ((fn === 'NORM_X' || fn === 'SCALE_X') && args.some((a) => a.kind === 'named')) {
+      const order = ['MIN', 'VALUE', 'MAX'];
+      const named = new Map(
+        args.filter((a) => a.kind === 'named').map((a) => [a.name.toUpperCase(), a]),
+      );
+      if (args.length !== 3 || order.some((n) => !named.has(n))) {
+        this.err('SCL-T004', callLoc, `hàm '${fn}' cần đúng MIN, VALUE, MAX`);
+        return undefined;
+      }
+      effectiveArgs = order.map((n) => ({ kind: 'positional' as const, value: named.get(n)!.value, loc: named.get(n)!.loc }));
+    }
+    const positional = effectiveArgs.filter((a) => a.kind === 'positional');
+    if (positional.length !== effectiveArgs.length) {
       this.err('SCL-T004', callLoc, `intrinsic '${fn}' chỉ nhận tham số vị trí`);
       return undefined;
     }

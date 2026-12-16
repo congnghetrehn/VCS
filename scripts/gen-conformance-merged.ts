@@ -85,9 +85,17 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
           : p,
       )
       .join('\n\n')
-      .replace(/FUNCTION "([^"]+)"\nBEGIN/g, 'FUNCTION "$1" : Void\nBEGIN');
+      .replace(/FUNCTION "([^"]+)"\nBEGIN/g, 'FUNCTION "$1" : Void\nBEGIN')
+      // TIA ten kieu timer/counter (kit VERIFY da import that): TON->TON_TIME...
+      .replace(/: TON;/g, ': TON_TIME;')
+      .replace(/: TP;/g, ': TP_TIME;')
+      .replace(/: TOF;/g, ': TOF_TIME;')
+      .replace(/: CTUD;/g, ': CTUD_INT;');
     const decls = b.mainDecls === '' ? '' : `${b.mainDecls}\n`;
-    const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`;
+    const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`
+      // TIA: NORM_X/SCALE_X tham so dat ten (live rig 2026-12-16, E04 loi vi tri).
+      .replace(/NORM_X\(([^,]+), ([^,]+), ([^)]+)\)/g, 'NORM_X(MIN := $1, VALUE := $2, MAX := $3)')
+      .replace(/SCALE_X\(([^,]+), ([^,]+), ([^)]+)\)/g, 'SCALE_X(MIN := $1, VALUE := $2, MAX := $3)');
     fcFiles.push({
       name: `FC_${id}.scl`,
       text: `${HEADER}${body === '' ? '' : `${body}\n\n`}${fc}\n`,
