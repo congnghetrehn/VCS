@@ -90,7 +90,13 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
       .replace(/: TON;/g, ': TON_TIME;')
       .replace(/: TP;/g, ': TP_TIME;')
       .replace(/: TOF;/g, ': TOF_TIME;')
-      .replace(/: CTUD;/g, ': CTUD_INT;');
+      .replace(/: CTUD;/g, ': CTUD_INT;')
+      // R_TRIG chi hop le trong FB optimized access (live rig 2026-12-16, E09;
+      // kit VERIFY FB_VRF_EdgeMem co thuoc tinh nay).
+      .replace(
+        'FUNCTION_BLOCK "FB_ExpEdge"\n',
+        "FUNCTION_BLOCK \"FB_ExpEdge\"\n{ S7_Optimized_Access := 'TRUE' }\n",
+      );
     const decls = b.mainDecls === '' ? '' : `${b.mainDecls}\n`;
     const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`
       // TIA: NORM_X/SCALE_X tham so dat ten (live rig 2026-12-16, E04 loi vi tri).
