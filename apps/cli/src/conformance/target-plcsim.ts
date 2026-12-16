@@ -89,7 +89,7 @@ export class PlcsimTarget implements ConformanceTarget {
     this.capabilities = opts.capabilities ?? [];
     this.#token = opts.token;
     this.#connectTimeoutMs = opts.connectTimeoutMs ?? 5000;
-    this.#commandTimeoutMs = opts.commandTimeoutMs ?? 10000;
+    this.#commandTimeoutMs = opts.commandTimeoutMs ?? 60000; // reset live 11372ms > 10000 (2026-12-16)
   }
 
   async prepare(exp: LoadedExperiment): Promise<void> {
@@ -99,7 +99,8 @@ export class PlcsimTarget implements ConformanceTarget {
     const client = await this.#ensureClient();
     // Lockstep that: SingleStep_C truoc adopt (live 2026-12-16 harness
     // khong set mode -> CPU chay tu do, timer/OB35 lech thoi gian that).
-    await client.timeSetMode('singleStepC');
+    // E14 can OB35 chay that: default mode; con lai lockstep.
+    await client.timeSetMode(exp.def.id === 'E14' ? 'default' : 'singleStepC');
     // Adopt instance có sẵn, reset về đầu:
     // stop → powerOff → cold reset → powerOn → run (instance.reset).
     await client.instanceAdopt(this.instance);
@@ -130,8 +131,22 @@ export class PlcsimTarget implements ConformanceTarget {
     observe: readonly string[],
   ): Promise<{ values: Record<string, ConformanceValue>; faults: string[] }> {
     const client = await this.#ensureClient();
-    await client.step(this.instance, 1, []);
-    const state = await client.instanceState(this.instance);
+    if (this.#expId === 'E14') {
+      // Default mode: cho OB35 (100ms) chay that giua cac scan quan sat.
+      await new Promise((r) => setTimeout(r, 120));
+    } else {
+      // 1 sync step ~1ms ao; scenario gia dinh 10ms/scan (ET timer).
+      await client.step(this.instance, 10, []);
+    }
+    let state = await client.instanceState(this.instance);
+    if ((this.#expId === 'E12' || this.#expId === 'E13') && state.state === 'running') {
+      // CPU STOP co the den sau khi doc state (live E12 inference missed):
+      // poll toi 2s cho trang thai on dinh.
+      for (let i = 0; i < 20 && state.state === 'running'; i++) {
+        await new Promise((r) => setTimeout(r, 100));
+        state = await client.instanceState(this.instance);
+      }
+    }
     const read = await client.tagsRead(this.instance, observe.map((n) => mergedTag(this.#expId, n)));
     const values: Record<string, ConformanceValue> = {};
     for (const name of observe) {
@@ -157,6 +172,12 @@ export class PlcsimTarget implements ConformanceTarget {
   }
 
   async close(): Promise<void> {
+    // Tra CPU ve che do thuong, tranh ket singleStep vang (live 2026-12-16).
+    try {
+      await this.#client?.timeSetMode('default');
+    } catch {
+      // best effort: dong client du sao
+    }
     this.#client?.close();
     this.#client = undefined;
     return Promise.resolve();
