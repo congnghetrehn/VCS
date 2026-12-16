@@ -6239,3 +6239,21 @@ SoftPlc trace chương trình gộp đúng 14/14 sel, sửa README OB35 trong re
 ---
 Log tới thời điểm 2026-12-16 09:21 +07.
 ---
+
+## 2026-12-16 09:39 +07 — Anh tạo project VCS_Conformance, hỏi đặt IP ở đâu
+
+Hướng dẫn: Device configuration, chọn cổng PROFINET X1, Properties > PROFINET interface [X1] > Ethernet addresses, IP 192.168.0.1 subnet 255.255.255.0.
+
+---
+Log tới thời điểm 2026-12-16 09:39 +07.
+---
+
+## 2026-12-16 09:47 +07 — FC_E01 lỗi cú pháp TIA; sửa FUNCTION : Void + Exp_IO VAR
+
+**Anh Tiến:** FC_E01.scl bị lỗi rồi em. Em ktra luôn các file khác còn lỗi ko.
+
+Kiểm: mọi FC thiếu : Void, Exp_IO STRUCT thay VAR. Sửa generator + SoftPlc chấp nhận Void, PR #115 chờ CI. Bảo anh dừng import, chờ pull bản mới, xóa external source lỗi rồi import lại.
+
+---
+Log tới thời điểm 2026-12-16 09:47 +07.
+---
