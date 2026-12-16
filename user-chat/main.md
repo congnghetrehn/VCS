@@ -6231,3 +6231,11 @@ Rà runbook: Cyclic35 đã là OB, không tạo OB35 thứ hai gọi như FC. B�
 ---
 Log tới thời điểm 2026-12-15 19:47 +07.
 ---
+
+## 2026-12-16 09:21 +07 — PR #114 merge trace gộp 14/14
+
+SoftPlc trace chương trình gộp đúng 14/14 sel, sửa README OB35 trong repo. CI flake OQ-055 rerun xanh, merge PR #114.
+
+---
+Log tới thời điểm 2026-12-16 09:21 +07.
+---
