@@ -1,6 +1,7 @@
 // Test REST TIA Import + adapters PLCSIM/S7 (P5.9a, M5 §11.2).
 // Server thật trên bản sao hello-tags; export fixture = tags-basic.xml
 // tổng hợp sẵn có của vendor-siemens (không file TIA thật).
+import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -125,6 +126,30 @@ describe('REST /api/tia/import (P5.9a)', () => {
     expect((r.body['commit'] as { applied: boolean }).applied).toBe(false);
     await expect(stat(join(project, 'reports'))).rejects.toThrow();
     await expect(stat(join(project, 'plc'))).rejects.toThrow();
+  });
+
+
+  it('OQ-468: bố cục lồng plc/PLC_1/tags/ + manifest → dry-run 200 như thư mục phẳng', async () => {
+    const project = await makeProject();
+    const exportDir = await mkdtemp(join(tmpdir(), 'p59-export-nested-'));
+    tmpDirs.push(exportDir);
+    await mkdir(join(exportDir, 'plc', 'PLC_1', 'tags'), { recursive: true });
+    await cp(TAGS_BASIC, join(exportDir, 'plc', 'PLC_1', 'tags', 'tags-basic.xml'));
+    const content = await readFile(join(exportDir, 'plc', 'PLC_1', 'tags', 'tags-basic.xml'), 'utf8');
+    const sha256 = createHash('sha256')
+      .update(content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n'), 'utf8')
+      .digest('hex');
+    await writeFile(
+      join(exportDir, 'manifest.json'),
+      JSON.stringify({ files: [{ path: 'plc/PLC_1/tags/tags-basic.xml', sha256 }] }),
+      'utf8',
+    );
+    const server = await startServer(project);
+    const r = await postJson(server, 'api/tia/import', { dir: exportDir, mode: 'symbols' });
+    expect(r.status).toBe(200);
+    const report = r.body['report'] as { metrics: { files: number; tags: number } };
+    expect(report.metrics.files).toBe(1);
+    expect(report.metrics.tags).toBe(14);
   });
 
   it('commit: ghi tags.yaml + plc/import + organization + reports như CLI --commit', async () => {
