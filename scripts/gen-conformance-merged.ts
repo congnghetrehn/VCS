@@ -121,7 +121,7 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
   ).join('\n');
   files.push({
     name: 'Main.scl',
-    text: `${HEADER}ORGANIZATION_BLOCK "Main"\nBEGIN\n  CASE "Exp_IO".sel OF\n${cases}\n  END_CASE;\nEND_ORGANIZATION_BLOCK\n`,
+    text: `${HEADER}ORGANIZATION_BLOCK "Main"\nVAR_TEMP\n  pad : ARRAY[0..19] OF Byte;\nEND_VAR\nBEGIN\n  CASE "Exp_IO".sel OF\n${cases}\n  END_CASE;\nEND_ORGANIZATION_BLOCK\n`,
   });
   files.push({ name: 'README.md', text: readme() });
   return files;
