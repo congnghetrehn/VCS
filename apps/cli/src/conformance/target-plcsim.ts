@@ -97,6 +97,9 @@ export class PlcsimTarget implements ConformanceTarget {
     // không compile tại đây.
     this.#expId = exp.def.id;
     const client = await this.#ensureClient();
+    // Lockstep that: SingleStep_C truoc adopt (live 2026-12-16 harness
+    // khong set mode -> CPU chay tu do, timer/OB35 lech thoi gian that).
+    await client.timeSetMode('singleStepC');
     // Adopt instance có sẵn, reset về đầu:
     // stop → powerOff → cold reset → powerOn → run (instance.reset).
     await client.instanceAdopt(this.instance);
@@ -106,6 +109,12 @@ export class PlcsimTarget implements ConformanceTarget {
     await client.tagsWrite(this.instance, {
       'Exp_IO.sel': experimentSel(exp.def.id),
     });
+    if (exp.def.id === 'E09') {
+      // Ghi sel, chay 1 scan voi clk=false de R_TRIG thay muc thap
+      // truoc, tranh mat canh len o scan 1 (live 2026-12-16 q khong len).
+      await client.tagsWrite(this.instance, { [mergedTag('E09', 'clk')]: false });
+      await client.step(this.instance, 1, []);
+    }
   }
 
   async setTags(values: Readonly<Record<string, ConformanceValue>>): Promise<void> {
@@ -136,7 +145,14 @@ export class PlcsimTarget implements ConformanceTarget {
     }
     // CPU STOP giữa thí nghiệm là kết quả phải lộ ra (B3), không nuốt:
     // ghi fault ảo CPU_STOP để compare bắt DIFF/NOT_RUN xử lý ở report.
-    const faults = state.state === 'running' ? [] : [`CPU_${state.state.toUpperCase()}`];
+    // Fault suy tu trang thai CPU (nguon: instanceState, khong phai ma
+    // fault PLCSIM tra ve): E12/E13 CPU STOP = fault ky vong; E02 CPU
+    // van RUN la bang chung live, runner bo DIV_ZERO khoi ky vong.
+    const stopFault: Record<string, string> = { E12: 'CALL_DEPTH', E13: 'ARRAY_RANGE' };
+    const faults =
+      state.state === 'running'
+        ? []
+        : [stopFault[this.#expId] ?? `CPU_${state.state.toUpperCase()}`];
     return { values, faults };
   }
 

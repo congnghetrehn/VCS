@@ -52,7 +52,7 @@ public class PlcSimBackendTests
                 : Tags.Select(kv => new PlcSimTagInfo
                 {
                     Name = kv.Key,
-                    PrimitiveType = kv.Value is bool ? "Bool" : "Int16",
+                    PrimitiveType = kv.Value is bool ? "Bool" : kv.Value is ushort ? "Word" : kv.Value is byte ? "Byte" : "Int16",
                     DataType = kv.Value is bool ? "Bool" : "Int",
                 }).ToList();
         public short ReadInt16(string name) => Convert.ToInt16(Tags[name]);
@@ -62,6 +62,10 @@ public class PlcSimBackendTests
         public string ReadString(string name) => Convert.ToString(Tags[name]) ?? "";
         public void WriteBool(string name, bool value) => Tags[name] = value;
         public void WriteInt16(string name, short value) => Tags[name] = value;
+        public void WriteUInt16(string name, ushort value) { Calls.Add("WriteUInt16:" + name); Tags[name] = value; }
+        public void WriteByte(string name, byte value) { Calls.Add("WriteByte:" + name); Tags[name] = value; }
+        public ushort ReadUInt16(string name) => Convert.ToUInt16(Tags[name]);
+        public byte ReadByte(string name) => Convert.ToByte(Tags[name]);
         public void WriteInt32(string name, int value) => Tags[name] = value;
         public void WriteReal(string name, float value) => Tags[name] = value;
         public void WriteString(string name, string value) => Tags[name] = value;
@@ -186,6 +190,22 @@ public class PlcSimBackendTests
         backend.AdoptInstance("VCS_2");
         backend.Reset("VCS_2");
         Assert.Equal(new[] { "Stop", "PowerOff", "PowerOn", "Run" }, api.Instances["VCS_2"].Calls);
+    }
+
+    [Fact]
+    public void WriteTags_WordTag_UsesWriteUInt16()
+    {
+        // Live 2026-12-16 E11: Word ghi WriteInt16 -> TypeMismatch -29.
+        (PlcSimBackend backend, FakeApi api) = Make();
+        api.Instances["VCS_2"].Tags["Exp_IO.e11_w1"] = (ushort)0;
+        backend.AdoptInstance("VCS_2");
+        backend.UpdateTagList("VCS_2");
+        backend.WriteTags("VCS_2", new[]
+        {
+            new SymValue { Name = "Exp_IO.e11_w1", Type = "", Value = 4660L },
+        });
+        Assert.Contains("WriteUInt16:Exp_IO.e11_w1", api.Instances["VCS_2"].Calls);
+        Assert.Equal((ushort)4660, api.Instances["VCS_2"].Tags["Exp_IO.e11_w1"]);
     }
 
     [Fact]

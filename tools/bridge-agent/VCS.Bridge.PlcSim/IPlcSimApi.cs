@@ -50,6 +50,10 @@ public interface IPlcSimInstance : IDisposable
     string ReadString(string name);
     void WriteBool(string name, bool value);
     void WriteInt16(string name, short value);
+    void WriteUInt16(string name, ushort value);
+    void WriteByte(string name, byte value);
+    ushort ReadUInt16(string name);
+    byte ReadByte(string name);
     void WriteInt32(string name, int value);
     void WriteReal(string name, float value);
     void WriteString(string name, string value);

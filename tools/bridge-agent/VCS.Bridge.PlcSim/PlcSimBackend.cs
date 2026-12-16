@@ -475,7 +475,9 @@ public class PlcSimBackend : IBackend, IDisposable
         if (t.Contains("Float") || t.Contains("Real")) return (double)e.Instance.ReadReal(name);
         if (t.Contains("String")) return e.Instance.ReadString(name);
         if (t.Contains("Int32") || t.Contains("DInt") || t.Contains("UInt32")) return (long)e.Instance.ReadInt32(name);
-        if (t.Contains("Int16") || t.Contains("Int") || t.Contains("Word")) return (long)e.Instance.ReadInt16(name);
+        if (t.Contains("Word") || t.Contains("UInt16")) return (long)e.Instance.ReadUInt16(name);
+        if (t.Contains("Byte")) return (long)e.Instance.ReadByte(name);
+        if (t.Contains("Int16") || t.Contains("Int")) return (long)e.Instance.ReadInt16(name);
         throw new BridgeError("BRG-E014",
             "kiểu tag chưa hỗ trợ đọc: PrimitiveDataType=" + prim + " DataType=" + data
             + " (" + requested + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
@@ -492,7 +494,7 @@ public class PlcSimBackend : IBackend, IDisposable
             type = prim.Contains("Bool") ? "Bool"
                 : prim.Contains("Float") || prim.Contains("Real") ? "Real"
                 : prim.Contains("String") ? "String"
-                : prim.Contains("Int") || prim.Contains("Word") ? "Int"
+                : prim.Contains("Int") || prim.Contains("Word") || prim.Contains("Byte") ? "Int"
                 : "";
             if (type == "")
             {
@@ -515,7 +517,15 @@ public class PlcSimBackend : IBackend, IDisposable
             case "Int":
                 long v = Convert.ToInt64(w.Value);
                 string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti2) ? ti2.PrimitiveType : "";
-                if (prim.Contains("32") || v < short.MinValue || v > short.MaxValue)
+                if (prim.Contains("Word") || prim.Contains("UInt16"))
+                {
+                    e.Instance.WriteUInt16(name, (ushort)v);
+                }
+                else if (prim.Contains("Byte"))
+                {
+                    e.Instance.WriteByte(name, (byte)v);
+                }
+                else if (prim.Contains("32") || v < short.MinValue || v > short.MaxValue)
                 {
                     e.Instance.WriteInt32(name, (int)v);
                 }
