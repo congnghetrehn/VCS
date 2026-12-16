@@ -20,6 +20,11 @@ export interface ServerConfig {
   /** Chỉ đọc HMI (P4.8, §11.9, env VCS_HMI_READONLY / --hmi-readonly):
    * PUT/DELETE /api/hmi/* → 403. */
   hmiReadonly?: boolean;
+  /** TLS cho LAN (D-007, ADR-0009: mkcert; env VCS_TLS_CERT/VCS_TLS_KEY).
+   * Cả hai cùng đặt → server chạy HTTPS; không đặt → HTTP như cũ.
+   * Chỉ đặt một trong hai → lỗi cấu hình, không chạy im lặng HTTP. */
+  tlsCertPath?: string;
+  tlsKeyPath?: string;
 }
 
 export interface ServerConfigInput {
@@ -32,6 +37,8 @@ export interface ServerConfigInput {
   allowedOrigins?: string[] | undefined;
   adminToken?: string | undefined;
   hmiReadonly?: boolean | undefined;
+  tlsCertPath?: string | undefined;
+  tlsKeyPath?: string | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -98,6 +105,10 @@ export function resolveServerConfig(
   if (envHmiReadonly !== undefined && envHmiReadonly !== '') {
     if (envHmiReadonly !== '0' && envHmiReadonly.toLowerCase() !== 'false') out.hmiReadonly = true;
   }
+  const envTlsCert = env['VCS_TLS_CERT'];
+  if (envTlsCert !== undefined && envTlsCert !== '') out.tlsCertPath = envTlsCert;
+  const envTlsKey = env['VCS_TLS_KEY'];
+  if (envTlsKey !== undefined && envTlsKey !== '') out.tlsKeyPath = envTlsKey;
   const o: ServerConfigInput = input ?? {};
   if (o.port !== undefined) {
     if (!Number.isInteger(o.port) || o.port < 0 || o.port > 65535) {
@@ -130,12 +141,21 @@ export function resolveServerConfig(
   if (o.allowedOrigins !== undefined) out.allowedOrigins = [...o.allowedOrigins];
   if (o.adminToken !== undefined) out.adminToken = o.adminToken;
   if (o.hmiReadonly !== undefined) out.hmiReadonly = o.hmiReadonly;
+  if (o.tlsCertPath !== undefined) out.tlsCertPath = o.tlsCertPath;
+  if (o.tlsKeyPath !== undefined) out.tlsKeyPath = o.tlsKeyPath;
+  if ((out.tlsCertPath === undefined) !== (out.tlsKeyPath === undefined)) {
+    throw new Error(
+      'VCS_TLS_CERT/VCS_TLS_KEY: phải đặt cả hai (cert + key mkcert) hoặc không đặt cả hai; ' +
+        `hiện cert=${out.tlsCertPath === undefined ? 'chưa đặt' : 'đã đặt'}, ` +
+        `key=${out.tlsKeyPath === undefined ? 'chưa đặt' : 'đã đặt'}`,
+    );
+  }
   return out;
 }
 
 /**
  * Origin được phép bắt tay WS (OQ-036): rỗng (client không trình duyệt),
- * `http://localhost:*` / `http://127.0.0.1:*` mọi cổng, hoặc khớp chính xác
+ * `http(s)://localhost:*` / `http(s)://127.0.0.1:*` mọi cổng, hoặc khớp chính xác
  * một origin trong danh sách cho phép. Còn lại → từ chối.
  */
 export function isOriginAllowed(
@@ -143,6 +163,6 @@ export function isOriginAllowed(
   allowedOrigins: readonly string[],
 ): boolean {
   if (origin === undefined || origin === '') return true;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
   return allowedOrigins.includes(origin);
 }

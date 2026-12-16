@@ -83,3 +83,14 @@ describe('header no-cache qua HTTP (server thật, webDistDir tạm)', () => {
     expect(asset.headers.get('cache-control') ?? '').not.toContain('no-cache');
   });
 });
+
+describe('TLS D-007 (ADR-0009)', () => {
+  it('cert/key cấu hình mà file không tồn tại → createServer ném nêu VCS_TLS_CERT, không rơi về HTTP', async () => {
+    await expect(
+      createServer(HELLO_TAGS, {
+        config: { port: 0, tlsCertPath: 'khong-ton-tai.pem', tlsKeyPath: 'khong-ton-tai-key.pem' },
+        silent: true,
+      }),
+    ).rejects.toThrow('VCS_TLS_CERT/VCS_TLS_KEY');
+  });
+});
