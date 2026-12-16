@@ -127,8 +127,27 @@ export async function createServer(
     errorPolicy: 'isolate',
   });
   const config = resolveServerConfig(opts?.config);
+  // D-007 (ADR-0009): có VCS_TLS_CERT + VCS_TLS_KEY → HTTPS (mkcert cho LAN,
+  // PWA/tablet cần secure context); không cấu hình → HTTP như cũ. Đọc file
+  // lỗi → dừng khởi động nêu rõ đường dẫn, không âm thầm rơi về HTTP.
+  let tls: { cert: Buffer; key: Buffer } | undefined;
+  if (config.tlsCertPath !== undefined && config.tlsKeyPath !== undefined) {
+    try {
+      tls = {
+        cert: await readFile(config.tlsCertPath),
+        key: await readFile(config.tlsKeyPath),
+      };
+    } catch (err) {
+      throw new Error(
+        `VCS_TLS_CERT/VCS_TLS_KEY: không đọc được cert '${config.tlsCertPath}' / key '${config.tlsKeyPath}': ` +
+          `${err instanceof Error ? err.message : String(err)} — kiểm tra đường dẫn file mkcert đã tạo.`,
+      );
+    }
+  }
+  const scheme = tls !== undefined ? 'https' : 'http';
   const fastify = Fastify({
     logger: opts?.silent === true ? false : { level: config.logLevel },
+    ...(tls !== undefined ? { https: tls } : {}),
   });
   const verifyClient: VerifyClientCallbackAsync = (info, cb) => {
     // OQ-036: Origin lạ → từ chối handshake HTTP 403 + log.
@@ -312,7 +331,7 @@ export async function createServer(
     allowedOrigins: config.allowedOrigins,
     ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
   });
-  let url = `http://${config.host}:${String(config.port)}/`;
+  let url = `${scheme}://${config.host}:${String(config.port)}/`;
   let started = false;
   let stopped = false;
   return {
@@ -331,7 +350,7 @@ export async function createServer(
       const address = fastify.server.address();
       const actualPort =
         typeof address === 'object' && address !== null ? address.port : config.port;
-      url = `http://${config.host}:${String(actualPort)}/`;
+      url = `${scheme}://${config.host}:${String(actualPort)}/`;
       fastify.log.info(
         { host: config.host, port: actualPort, project: model.config.name },
         'vcs server đang chạy',

@@ -44,5 +44,10 @@ cài CA root mkcert lên từng tablet.
 - Việc phải làm theo (khi docs/OWNER-INBOX.md/D-007 quyết A): server đọc `VCS_TLS_CERT` /
   `VCS_TLS_KEY` (hoặc tương đương) khi có, vẫn mặc định HTTP + bind
   `127.0.0.1` khi không cấu hình; ghi lại cách cài root CA lên tablet kiosk.
+  **Đã triển khai phần server (2026-12-16):** đặt cả hai env → HTTPS, thiếu
+  một trong hai hoặc file không đọc được → dừng khởi động nêu rõ lỗi, không
+  âm thầm rơi về HTTP; không đặt → HTTP như cũ. Phần còn lại trên máy thật:
+  `mkcert -install`, tạo cert cho IP LAN, cài root CA lên tablet
+  (docs/verify-owner-guide.md/P0.9).
 - Cách phát hiện nếu quyết định sai: PWA không đăng ký được trên tablet
   LAN dù đã làm theo hướng dẫn → xem lại lựa chọn B.

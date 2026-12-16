@@ -316,7 +316,7 @@ pull-to-refresh/zoom.
    (hoặc demo motor-interlock), mở trên tablet cùng mạng LAN… **nhưng** lưu ý:
    PWA qua HTTP trên LAN **không** đăng ký được service worker (mục 2 dưới)
    — để kiểm kiosk đầy đủ (offline + cài đặt), mở trên chính máy server
-   (`http://127.0.0.1:4170/?kiosk=1`) hoặc chờ triển khai mkcert xong (docs/OWNER-INBOX.md/D-007 đã quyết A, chưa triển khai TLS).
+   (`http://127.0.0.1:4170/?kiosk=1`) hoặc dùng HTTPS mkcert theo mục 2 (phần server đã triển khai 2026-12-16).
 2. Mở `http://127.0.0.1:4170/?kiosk=1` trên tablet (hoặc trình duyệt máy anh
    giả lập): header (chọn ngôn ngữ, đổi theme, tab Tags/PLC) phải **ẩn**;
    chỉ còn thanh kiosk với nút Fullscreen/Thoát.
@@ -343,12 +343,19 @@ offline + cài đặt (service worker chỉ chạy trên HTTPS/localhost).
 
 **✅ ĐÃ QUYẾT 2026-11-27: chọn A (mkcert).** ADR-0009 đã cập nhật trạng thái đã quyết. Lựa chọn B (reverse proxy) giữ làm phương án dự phòng — nếu triển khai mkcert xong mà tablet vẫn không đăng ký được SW dù đã cài CA thì xem lại B.
 
-**Việc tiếp theo (chưa làm — việc riêng sau P0.9, không trong P0.9):**
-1. `mkcert -install` 1 lần trên máy chủ.
-2. `mkcert <tên-máy/IP-LAN>` tạo cert cho tên-máy/IP-LAN.
-3. Server đọc cert/key qua env (`VCS_TLS_CERT`/`VCS_TLS_KEY` hoặc tương đương) khi được cấu hình — mặc định vẫn HTTP + bind `127.0.0.1`.
-4. Cài CA root mkcert lên từng tablet 1 lần.
-5. Gia hạn cert theo chu kỳ mkcert.
+**Phần server đã triển khai (2026-12-16):** đặt cả `VCS_TLS_CERT` +
+`VCS_TLS_KEY` → server chạy HTTPS; thiếu một trong hai hoặc file không đọc
+được → dừng khởi động nêu rõ lỗi; không đặt → HTTP + bind `127.0.0.1` như cũ.
+
+**Việc còn lại trên máy thật (khi dùng tablet qua LAN):**
+1. Cài mkcert trên máy chủ, chạy `mkcert -install` 1 lần.
+2. `mkcert <IP-LAN-của-máy-chủ>` tạo cert (ra 2 file `.pem`: cert + `-key.pem`).
+3. Đặt env `VCS_TLS_CERT=<đường dẫn cert>` và `VCS_TLS_KEY=<đường dẫn key>`,
+   chạy `vcs serve <project> --host 0.0.0.0`; log phải in URL `https://...`.
+4. Cài CA root mkcert lên từng tablet 1 lần (file rootCA.pem trong thư mục
+   `mkcert -CAROOT`), rồi mở `https://<IP-LAN>:4170/?kiosk=1` trên tablet:
+   không cảnh báo chứng chỉ, PWA cài được, service worker đăng ký được.
+5. Gia hạn cert theo chu kỳ mkcert (tạo lại ở bước 2 khi hết hạn/đổi IP).
 WS đã tự chọn `wss:` khi `https:` nên không sửa code web.
 
 ---
