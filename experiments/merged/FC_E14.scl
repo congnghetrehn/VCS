@@ -1,10 +1,10 @@
 // SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
-ORGANIZATION_BLOCK "Cyclic35"
+FUNCTION "FC_E14Cyc" : Void
 BEGIN
   IF "Exp_IO".sel = 14 THEN
 "Exp_IO".e14_cyclic := "Exp_IO".e14_cyclic + 1;
   END_IF;
-END_ORGANIZATION_BLOCK
+END_FUNCTION
 
 FUNCTION "FC_E14" : Void
 BEGIN
