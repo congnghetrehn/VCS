@@ -284,3 +284,10 @@ ngưỡng G5 ≥10/14).
   kiểu Word khi ghi).
 
 Runbook buổi rig: docs/test/conformance-live-runbook.md.
+
+### Đo lại 2026-12-16 chiều (kit v4): PASS 12/14
+
+PASS: E01, E02, E03, E04, E05, E08, E09, E10, E11, E12, E13, E14.
+DIFF: E06, E07 (ET timer theo thời gian thật, lệch ~10 ms so với
+mô hình scan 10 ms; hai lần chạy lệch khác nhau 1 ms).
+Đạt ngưỡng G5 ≥10/14 ô V21. CPU sau E12/E13 STOP đúng kỳ vọng.
