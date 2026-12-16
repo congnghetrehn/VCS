@@ -266,3 +266,21 @@ phần (CPU vẫn RUN sau tràn #1, OV chưa quan sát), #22 lệch (ET TONR k�
   (bước/giây — docs/plcsim-setup.md); mọi ô V19.
 - PLCSIM là mô phỏng: kết quả conformance không thay thế SAT
   (docs/specs/M5-plcsim-s7-simaticml-spec.md/§12).
+
+## 10. Kết quả live P5.9b 2026-12-16 (V21, VCS_2)
+
+Harness `--target plcsim`, chương trình gộp `experiments/merged`,
+project `VCS_Conformance`: **PASS 6, DIFF 7, ERROR 1** (chưa đạt
+ngưỡng G5 ≥10/14).
+
+- PASS: E01, E03, E04, E05, E08, E10.
+- DIFF E06/E07: ET/Q timer theo thời gian thật, lệch bước mô phỏng.
+- DIFF E09: R_TRIG q không lên trong trace.
+- DIFF E14: OB35 cyclic đếm đúng nhịp 100 ms; scans theo vòng quét
+  tự do nên lệch số tuyệt đối.
+- DIFF E02/E12/E13: giá trị khớp toàn bộ; harness không nhận mã fault
+  từ PLCSIM. CPU thật: E02 vẫn RUN, E12 STOP+error, E13 STOP+error.
+- ERROR E11: ghi tag Word bị TypeMismatch -29 (bridge chưa hỗ trợ
+  kiểu Word khi ghi).
+
+Runbook buổi rig: docs/test/conformance-live-runbook.md.
