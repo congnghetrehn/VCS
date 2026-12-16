@@ -17,7 +17,7 @@ DATA_BLOCK "FB_ExpEdge_DB" "FB_ExpEdge"
 BEGIN
 END_DATA_BLOCK
 
-FUNCTION "FC_E09"
+FUNCTION "FC_E09" : Void
 BEGIN
 "FB_ExpEdge_DB"(clk := "Exp_IO".e09_clk);
   "Exp_IO".e09_q := "FB_ExpEdge_DB".q;

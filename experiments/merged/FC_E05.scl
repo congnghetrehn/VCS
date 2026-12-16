@@ -19,7 +19,7 @@ DATA_BLOCK "FB_ExpTon_DB" "FB_ExpTon"
 BEGIN
 END_DATA_BLOCK
 
-FUNCTION "FC_E05"
+FUNCTION "FC_E05" : Void
 BEGIN
 IF "Exp_IO".e05_run THEN
     "FB_ExpTon_DB"(i := "Exp_IO".e05_i);

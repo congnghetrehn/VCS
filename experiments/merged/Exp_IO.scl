@@ -1,6 +1,6 @@
 // SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
 DATA_BLOCK "Exp_IO"
-STRUCT
+VAR
   sel : Int;
   e01_a : Int;
   e01_q : Int;
@@ -57,6 +57,6 @@ STRUCT
   e13_arr : ARRAY[0..3] OF Int;
   e14_scans : Int;
   e14_cyclic : Int;
-END_STRUCT;
+END_VAR
 BEGIN
 END_DATA_BLOCK

@@ -1,5 +1,5 @@
 // SINH TỰ ĐỘNG bởi scripts/gen-conformance-merged.ts — không sửa tay.
-FUNCTION "FC_E11"
+FUNCTION "FC_E11" : Void
 BEGIN
 "Exp_IO".e11_sum := "Exp_IO".e11_i1 + 1;
 END_FUNCTION

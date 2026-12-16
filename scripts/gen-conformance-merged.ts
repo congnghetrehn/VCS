@@ -84,9 +84,10 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
             )
           : p,
       )
-      .join('\n\n');
+      .join('\n\n')
+      .replace(/FUNCTION "([^"]+)"\nBEGIN/g, 'FUNCTION "$1" : Void\nBEGIN');
     const decls = b.mainDecls === '' ? '' : `${b.mainDecls}\n`;
-    const fc = `FUNCTION "FC_${id}"\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`;
+    const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`;
     fcFiles.push({
       name: `FC_${id}.scl`,
       text: `${HEADER}${body === '' ? '' : `${body}\n\n`}${fc}\n`,
@@ -94,7 +95,7 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
   }
   files.push({
     name: 'Exp_IO.scl',
-    text: `${HEADER}DATA_BLOCK "Exp_IO"\nSTRUCT\n${allFields.join('\n')}\nEND_STRUCT;\nBEGIN\nEND_DATA_BLOCK\n`,
+    text: `${HEADER}DATA_BLOCK "Exp_IO"\nVAR\n${allFields.join('\n')}\nEND_VAR\nBEGIN\nEND_DATA_BLOCK\n`,
   });
   files.push(...fcFiles);
   const cases = EXPERIMENT_IDS.map(
