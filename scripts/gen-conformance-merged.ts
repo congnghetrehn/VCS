@@ -91,6 +91,10 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
       .replace(/: TP;/g, ': TP_TIME;')
       .replace(/: TOF;/g, ': TOF_TIME;')
       .replace(/: CTUD;/g, ': CTUD_INT;')
+      // E09: doi ten instance R_TRIG e -> rtrig1 nhu kit VERIFY (live 2026-12-16).
+      .replace('  e : R_TRIG;', '  rtrig1 : R_TRIG;')
+      .replace('#e(CLK := #clk);', '#rtrig1(CLK := #clk);')
+      .replace('#q := #e.Q;', '#q := #rtrig1.Q;')
       // R_TRIG chi hop le trong FB optimized access (live rig 2026-12-16, E09;
       // kit VERIFY FB_VRF_EdgeMem co thuoc tinh nay).
       .replace(
