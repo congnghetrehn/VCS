@@ -85,7 +85,12 @@ export function generateMerged(sources: ReadonlyMap<string, string>): MergedFile
           : p,
       )
       .join('\n\n')
-      .replace(/FUNCTION "([^"]+)"\nBEGIN/g, 'FUNCTION "$1" : Void\nBEGIN');
+      .replace(/FUNCTION "([^"]+)"\nBEGIN/g, 'FUNCTION "$1" : Void\nBEGIN')
+      // TIA ten kieu timer/counter (kit VERIFY da import that): TON->TON_TIME...
+      .replace(/: TON;/g, ': TON_TIME;')
+      .replace(/: TP;/g, ': TP_TIME;')
+      .replace(/: TOF;/g, ': TOF_TIME;')
+      .replace(/: CTUD;/g, ': CTUD_INT;');
     const decls = b.mainDecls === '' ? '' : `${b.mainDecls}\n`;
     const fc = `FUNCTION "FC_${id}" : Void\n${decls}BEGIN\n${b.mainBody}\nEND_FUNCTION`;
     fcFiles.push({

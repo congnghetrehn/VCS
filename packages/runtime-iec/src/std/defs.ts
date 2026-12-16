@@ -312,13 +312,22 @@ const BY_NAME = new Map<string, StdBlockDef>();
 for (const raw of DEFS) {
   BY_NAME.set(raw.name, buildDef(raw));
 }
+// Ten kieu TIA SCL (kit VERIFY import that tren rig V21, live 2026-12-16):
+// TON_TIME/TP_TIME/TOF_TIME/CTUD_INT la cung block voi TON/TP/TOF/CTUD.
+const TIA_TYPE_ALIASES: Readonly<Record<string, string>> = {
+  TON_TIME: 'TON',
+  TP_TIME: 'TP',
+  TOF_TIME: 'TOF',
+  CTUD_INT: 'CTUD',
+};
 
 /** Đủ 11 block, key hoa ('TON', …). */
 export const STD_BLOCKS: ReadonlyMap<string, StdBlockDef> = BY_NAME;
 
 /** Tra cứu không phân biệt hoa/thường; không có → `undefined`. */
 export function getStdBlockDef(name: string): StdBlockDef | undefined {
-  return BY_NAME.get(name.toUpperCase());
+  const upper = name.toUpperCase();
+  return BY_NAME.get(TIA_TYPE_ALIASES[upper] ?? upper);
 }
 
 /**

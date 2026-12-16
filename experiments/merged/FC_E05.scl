@@ -8,7 +8,7 @@ VAR_OUTPUT
   et : Time;
 END_VAR
 VAR
-  t : TON;
+  t : TON_TIME;
 END_VAR
 BEGIN
   #t(IN := #i, PT := T#0ms);

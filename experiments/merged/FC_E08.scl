@@ -12,7 +12,7 @@ VAR_OUTPUT
   cv : Int;
 END_VAR
 VAR
-  c : CTUD;
+  c : CTUD_INT;
 END_VAR
 BEGIN
   #c(CU := #cu, CD := #cd, R := #r, LD := #ld, PV := 3);

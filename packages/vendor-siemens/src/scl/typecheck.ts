@@ -121,6 +121,11 @@ export const SYSTEM_FB_NAMES: ReadonlySet<string> = new Set([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  // Ten kieu TIA SCL (live rig 2026-12-16).
+  'TON_TIME',
+  'TP_TIME',
+  'TOF_TIME',
+  'CTUD_INT',
 ]);
 
 /** Cạnh widening trực tiếp (§4.4 — chỉ đúng các cạnh liệt kê, không thêm). */
