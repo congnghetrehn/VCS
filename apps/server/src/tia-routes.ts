@@ -150,18 +150,6 @@ export function registerTiaRoutes(fastify: FastifyInstance, opts: TiaRoutesOptio
       );
       return null;
     }
-    const xmlNames = entries.filter((n) => n.toLowerCase().endsWith('.xml')).sort();
-    if (xmlNames.length === 0) {
-      sendError(reply, 400, `thư mục export '${parsed.data.dir}' không có file .xml nào`);
-      return null;
-    }
-    const files: SimaticFile[] = [];
-    const hashes = new Map<string, string>();
-    for (const name of xmlNames) {
-      const content = await readFile(join(dir, name), 'utf8');
-      files.push({ path: name, content });
-      hashes.set(name, normalizedSha256(content));
-    }
     let manifest: SimaticManifest | undefined;
     if (entries.includes('manifest.json')) {
       try {
@@ -178,6 +166,34 @@ export function registerTiaRoutes(fastify: FastifyInstance, opts: TiaRoutesOptio
         );
         return null;
       }
+    }
+    // OQ-468: đọc theo manifest (bố cục lồng plc/<PLC>/{blocks,types,tags}/);
+    // không manifest thì giữ tương thích thư mục phẳng.
+    const xmlPaths =
+      manifest !== undefined
+        ? manifest.files.map((f) => f.path.replace(/\\/g, '/')).filter((n) => n.toLowerCase().endsWith('.xml'))
+        : entries.filter((n) => n.toLowerCase().endsWith('.xml')).sort();
+    if (xmlPaths.length === 0) {
+      sendError(reply, 400, `thư mục export '${parsed.data.dir}' không có file .xml nào`);
+      return null;
+    }
+    const files: SimaticFile[] = [];
+    const hashes = new Map<string, string>();
+    for (const name of xmlPaths) {
+      const abs = resolve(dir, name);
+      if (abs !== dir && !abs.startsWith(dir + sep)) {
+        sendError(reply, 400, `manifest liệt kê đường dẫn ngoài thư mục export: '${name}'`);
+        return null;
+      }
+      let content: string;
+      try {
+        content = await readFile(abs, 'utf8');
+      } catch {
+        sendError(reply, 400, `manifest liệt kê '${name}' nhưng không đọc được trong thư mục export`);
+        return null;
+      }
+      files.push({ path: name, content });
+      hashes.set(name, normalizedSha256(content));
     }
     const model = await loadProject(nodeFS(opts.projectDir));
     if (!model.valid) {

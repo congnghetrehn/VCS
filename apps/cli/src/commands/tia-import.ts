@@ -6,7 +6,7 @@
 
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors, tagSchema, type TagDef } from '@vcs/schemas';
 import { readCsvFile, serializeTags } from '@vcs/importers';
@@ -148,18 +148,6 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
     console.error(`vcs tia import: không đọc được thư mục --from '${o.from}'`);
     return 2;
   }
-  const xmlNames = entries.filter((n) => n.toLowerCase().endsWith('.xml')).sort();
-  if (xmlNames.length === 0) {
-    console.error(`vcs tia import: thư mục '${o.from}' không có file .xml nào`);
-    return 2;
-  }
-  const files: SimaticFile[] = [];
-  const hashes = new Map<string, string>();
-  for (const name of xmlNames) {
-    const content = await readFile(join(fromDir, name), 'utf8');
-    files.push({ path: name, content });
-    hashes.set(name, normalizedSha256(content));
-  }
   let manifest: SimaticManifest | undefined;
   if (entries.includes('manifest.json')) {
     try {
@@ -173,6 +161,35 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
     }
   } else {
     console.error('vcs tia import: cảnh báo: không có manifest.json — bỏ qua kiểm tra hash');
+  }
+  // OQ-468: exporter ghi bố cục lồng `plc/<PLC>/{blocks,types,tags}/` và
+  // manifest liệt kê đường dẫn tương đối — đọc theo manifest khi có;
+  // không manifest thì giữ tương thích thư mục phẳng (*.xml tầng trên).
+  const xmlPaths =
+    manifest !== undefined
+      ? manifest.files.map((f) => f.path.replace(/\\/g, '/')).filter((n) => n.toLowerCase().endsWith('.xml'))
+      : entries.filter((n) => n.toLowerCase().endsWith('.xml')).sort();
+  if (xmlPaths.length === 0) {
+    console.error(`vcs tia import: thư mục '${o.from}' không có file .xml nào`);
+    return 2;
+  }
+  const files: SimaticFile[] = [];
+  const hashes = new Map<string, string>();
+  for (const name of xmlPaths) {
+    const abs = resolve(fromDir, name);
+    if (abs !== fromDir && !abs.startsWith(fromDir + sep)) {
+      console.error(`vcs tia import: manifest liệt kê đường dẫn ngoài thư mục export: '${name}'`);
+      return 2;
+    }
+    let content: string;
+    try {
+      content = await readFile(abs, 'utf8');
+    } catch {
+      console.error(`vcs tia import: manifest liệt kê '${name}' nhưng không đọc được trong thư mục export`);
+      return 2;
+    }
+    files.push({ path: name, content });
+    hashes.set(name, normalizedSha256(content));
   }
 
   // 2. Tìm project (đi lên từ --from) — --commit cần project.
