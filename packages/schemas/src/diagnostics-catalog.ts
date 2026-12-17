@@ -232,8 +232,8 @@ export const COM_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
   'COM-I001': {
     severity: 'info',
-    title: 'Client kết nối/ngắt khỏi PLC',
-    hint: 'Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6).',
+    title: 'Kết nối/ngắt kết nối comms',
+    hint: 'Thông tin kết nối/ngắt của adapter client (Modbus/OPC UA/S7/PLCSIM) tới PLC, hoặc client tới OPC UA server. Ngắt bất ngờ → adapter tự nối lại (M4 §6.6).',
   },
 });
 
