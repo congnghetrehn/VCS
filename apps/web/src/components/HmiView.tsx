@@ -2,8 +2,8 @@
 // (xem/chạy, client-only) và designer (sửa bản nháp, Publish tường minh).
 // Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/plant.
 import { useEffect, useMemo, useState } from 'react';
-import { hmiTagTypeOf, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
-import { useSimSnapshot } from '../store.js';
+import { hmiTagTypeOf, type HmiConfig, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
+import { useSimSnapshot, useSimStore } from '../store.js';
 import type { WsClient } from '../ws-client.js';
 import { createHmiClient, type HmiScreenEntryWire } from '../api/hmi.js';
 import { createImportClient } from '../api/import.js';
@@ -21,6 +21,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
   const api = useMemo(() => createHmiClient(), []);
   const importApi = useMemo(() => createImportClient(), []);
   const [list, setList] = useState<ReadonlyArray<HmiScreenEntryWire> | null>(null);
+  const [config, setConfig] = useState<HmiConfig | null>(null);
   const [symbols, setSymbols] = useState<Readonly<Record<string, HmiSymbol>> | null>(null);
   const [equipment, setEquipment] = useState<HmiEquipmentMap>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,13 +43,20 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
     let cancelled = false;
     async function load(): Promise<void> {
       try {
-        const [listRes, symbolsRes, plant] = await Promise.all([
+        const [listRes, configRes, symbolsRes, plant] = await Promise.all([
           api.listScreens(),
+          api.getConfig(),
           api.listSymbols(),
           importApi.getPlant(),
         ]);
         if (cancelled) return;
         setList(listRes.screens);
+        setConfig(configRes.config);
+        // hmi.yaml theme (OQ-418 điểm 3): light/dark áp ngay; auto giữ
+        // lựa chọn hiện tại của người dùng.
+        if (configRes.config !== null && configRes.config.theme !== 'auto') {
+          useSimStore.getState().setTheme(configRes.config.theme);
+        }
         setSymbols(Object.fromEntries(symbolsRes.symbols.map((s) => [s.id, s])));
         setEquipment(Object.fromEntries(plant.equipment.map((e) => [e.id, e.signals])));
         setError(null);
@@ -64,9 +72,13 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
 
   useEffect(() => {
     if (selectedId === null && list !== null && list.length > 0) {
-      setSelectedId(list[0]?.id ?? null);
+      // startScreen từ hmi.yaml thắng màn hình đầu danh sách (nếu có).
+      const start = config?.startScreen;
+      setSelectedId(
+        start !== undefined && list.some((s) => s.id === start) ? start : (list[0]?.id ?? null),
+      );
     }
-  }, [list, selectedId]);
+  }, [list, selectedId, config]);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -198,6 +210,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
             connected={snap.connection === 'connected'}
             getClient={getClient}
             lang={lang}
+            standard={config?.standard}
             onNavigate={(id) => {
               if (list?.some((s) => s.id === id) === true) setSelectedId(id);
             }}
