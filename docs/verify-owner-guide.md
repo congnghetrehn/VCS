@@ -491,3 +491,7 @@ pnpm bench
 **Kỳ vọng:** `lr: LReal` (8 byte) cho biết căn 8 hay căn 4; `arr` (4×Int) cho biết mảng căn/kích thước; `u` cho biết UDT lồng căn thế nào; `ioD`/`ioR` xác nhận IN_OUT DInt/Real cũng kích thước tự nhiên (dự kiến 4 byte mỗi cái); `subD.ioD` xác nhận IN_OUT lồng kiểu DInt cũng tự nhiên.
 
 **Báo lại:** ảnh Details view của DB_Probe + "Optimized block access: có/không" + độ dài DB (xem ở Properties của DB nếu có).
+
+## Perf-scroll 20k máy thật — ĐÃ ĐO 2026-12-17
+
+Kit offline (develop `bb77606`, Edge thật, headless 1280×720): FPS không nhóm **56,7 PASS**, có nhóm **59,0 PASS** (ngưỡng 50). Giới hạn VM 30,7/24,3 đã khép bằng số máy thật.
