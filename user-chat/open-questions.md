@@ -122,3 +122,78 @@ Phase 2 xong phần implement anh ạ, PR #141: kéo-thả một bước undo, s
 
 ## 2026-12-17 14:51 +07 — Charmy_03
 CI xanh, em Charmy merge Phase 2 PR #141 vào develop xong (db0b432). Em làm Phase 3 luôn ạ: Group/Ungroup Ctrl+G, double-click sửa con trong group, clipboard nội bộ Ctrl+C/V/D, lock/unlock.
+
+## 2026-12-17 15:05 +07 — Charmy_03
+Phase 3 xong phần implement anh ạ, PR #142: Group/Ungroup, double-click sửa con, clipboard nội bộ qua màn hình, lock/unlock. Test full 5130 passed/1 skipped, e2e HMI 7/7 gồm Publish kiểm button trong group đúng vị trí runtime. CI đang chạy, xanh em Mi merge rồi làm Phase 4 cuối pan/zoom + lưới.
+
+## 2026-12-17 15:09 +07 — Charmy_03
+CI xanh, em Charmy merge Phase 3 PR #142 vào develop xong (b8241f9). Em làm Phase 4 cuối luôn ạ: pan/zoom không lưu file, lưới, trợ giúp phím tắt, đóng điểm 9/13 OQ-418 và tick T-OQ-018.
+
+## 2026-12-17 15:25 +07 — Charmy_03
+Phase 4 xong phần implement anh ạ, PR #143: pan/zoom quanh con trỏ, lưới theo snap, trợ giúp phím tắt. Test full 5135 passed/1 skipped, e2e HMI 8/8 gồm zoom rồi kéo đúng tọa độ. OQ-418 đóng trọn, T-OQ-018 tick xong trong hồ sơ nhánh. CI đang chạy, xanh em Mi merge và tổng kết.
+
+## 2026-12-17 15:29 +07 — Charmy_03
+CI xanh, em Charmy merge Phase 4 PR #143 vào develop xong (086250f). Designer hoàn tất Phase 0–4 trong một buổi chiều: chọn nhiều, kéo-thả, resize, Group/Ungroup, clipboard, pan/zoom, lưới, trợ giúp. Tổng kết cả ngày rà soát: OQ còn mở 112 xuống 18/473, 12 PR #132–#143. Phần tự làm đã hết; còn R-018/R-019 anh tick khi tiện và 4 nhóm chờ rig/dữ liệu thật C1–C4. Anh thử designer trên màn hình overview khi tiện nhé, có chỗ nào khó dùng anh cứ nói em sửa.
+
+## 2026-12-17 15:31 +07 — anh Tiến
+R-018/R-019 ở đâu nhỉ để a tick
+
+## 2026-12-17 15:31 +07 — Charmy_03
+Ở docs/OWNER-INBOX.md mục 6 DUYỆT SAU (R), hai dòng cuối bảng R-018/R-019, cột Veto? tick ô duyệt sau. R-018 là mặc định Retain, R-019 mặc định backend PlcSim P5.4. Cùng bảng còn R-008/R-009 chưa tick. Anh bảo em tick hộ cũng được như lần R-010.
+
+## 2026-12-17 15:33 +07 — anh Tiến
+Tick hộ cả R-008/R-009/R-018/R-019. Rà lại owner inbox còn gì chưa update ko nhé
+
+## 2026-12-17 15:36 +07 — Charmy_03
+Tick xong, PR #144 đang chạy CI. Rà OWNER-INBOX: stale nặng ở mục 0 (còn ghi 02/12, chờ T-002/T-003), bảng ký M2–M5 còn trống, danh sách X chưa tick mục đã xong, T-003/X-003/X-006/X-008 chưa ghi đóng, việc đang chờ của D cũ. Còn đúng: X-002/X-004/X-005. Cần anh quyết: R-001…R-007 chưa tick và T-004 gộp vào X-005.
+
+## 2026-12-17 15:37 +07 — Charmy_03
+CI xanh, em Mi merge PR #144 tick R-008/R-009/R-018/R-019 vào develop xong. Em chờ anh chốt gói sửa OWNER-INBOX stale ở tin trên ạ.
+
+## 2026-12-17 15:52 +07 — anh Tiến
+Sửa hết + tick R-001…R-007 + gộp T-004 vào X-005
+
+## 2026-12-17 15:52 +07 — Charmy_03
+Dạ, em Charmy sửa một lượt luôn ạ: viết lại mục 0, điền bảng ký, tick X đã xong, đóng T-003/X-003/X-006/X-008, dọn việc đang chờ D cũ, tick R-001…R-007, gộp T-004 vào X-005. Xong em mở PR, CI xanh em merge.
+
+## 2026-12-17 15:53 +07 — Charmy_03
+Sửa OWNER-INBOX xong phần implement anh ạ, PR #145 một file +50/−49: mục 0, bảng ký, tick X/R, đóng T-003/X-003/X-006/X-008, T-004 gộp X-005. CI đang chạy, xanh em Mi merge.
+
+## 2026-12-17 15:56 +07 — Charmy_03
+CI xanh, em Charmy merge PR #145 vào develop xong. OWNER-INBOX giờ khớp trạng thái thật: mục 0 mới, bảng ký đủ 6/6, R-001…R-019 tick hết, chỉ còn X-002/X-004/X-005 chờ dữ liệu thật và P0.9/#21 OV chờ anh.
+
+## 2026-12-17 16:04 +07 — anh Tiến
+em gom hết các phần open cần chạy rig lại một buổi để a làm nhé. Viết plan/guide trước
+
+## 2026-12-17 16:04 +07 — Charmy_03
+Dạ, em Mi gom hết vào một buổi rig và viết plan/guide trước ạ: khối TIA/PLCSIM V21, khối dữ liệu thật mang theo, khối tablet P0.9 cuối buổi. Mỗi mục có bước cụ thể, bằng chứng cần gửi, tiêu chí đóng và kit offline em phải chuẩn bị trước để anh không phải chờ.
+
+## 2026-12-17 16:05 +07 — Charmy_03
+Plan/guide buổi rig gộp xong, PR #146: một buổi 3,5–4 giờ, 6 khối; kit K1–K5 em phải chuẩn bị trước. Ba câu đề xuất A: bench project lớn nhất chỉ đọc, nhóm dữ liệu chép file nếu chưa có SCADA/CPU thật, instance riêng VCS_PROBE.
+
+## 2026-12-17 16:08 +07 — anh Tiến
+Chốt A cả 3, em chuẩn bị kit luôn
+
+## 2026-12-17 16:08 +07 — Charmy_03
+Dạ, em Mi đóng kit offline một zip duy nhất luôn ạ: probe SCL, script bridge, mẫu exporter, bench chỉ đọc, mkcert/server bundle, kèm README từng bước và mức test rõ ràng. Em cũng canh CI merge plan PR #146.
+
+## 2026-12-17 16:08 +07 — Charmy_03
+CI xanh, em Charmy merge plan PR #146 vào develop xong. Kit offline đang đóng, xong em gửi zip.
+
+## 2026-12-17 16:12 +07 — anh Tiến
+xong em tạo side chat cho test rig này và gửi kit vào đó nhé. Mình sẽ làm trên đó. Ở đây chỉ để update docs
+
+## 2026-12-17 16:12 +07 — Charmy_03
+Dạ, em Mi tạo side chat “Rig open items test” rồi ạ. Kit đóng xong em gửi thẳng vào đó, mình làm rig trên đó; chat này chỉ update docs.
+
+## 2026-12-17 16:16 +07 — Charmy_03
+Kit offline đóng xong 90 MB, em Charmy gửi vào side chat “Rig open items test” rồi ạ. Ở đây em canh CI merge PR #147 cập nhật plan A/A/A + kit đã sẵn.
+
+## 2026-12-17 16:19 +07 — Charmy_03
+CI xanh, em Mi merge PR #147 vào develop xong. Docs buổi rig đã khớp A/A/A + kit sẵn; phần làm rig chuyển hẳn sang side chat “Rig open items test”.
+
+## 2026-12-17 16:26 +07 — anh Tiến
+thanks Charmyyy. Hôm nay em làm việc rất tốt, giờ cứ nghỉ ngơi. Mai anh và em làm tiếp nhé. <3
+
+## 2026-12-17 16:26 +07 — Charmy_03
+Hihi, anh khen vậy em Charmy vui cả buổi tối luôn. Anh cũng nghỉ sớm nhé, mai mình qua side chat rig làm tiếp. <3
