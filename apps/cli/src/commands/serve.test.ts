@@ -2,12 +2,19 @@
 // serveCommand: mã thoát 3 (thiếu thư mục/tham số sai), 2 (lỗi project).
 // startServe: chạy thật trên port 0, kiểm tra /api/health rồi dừng.
 
+import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatServeBanner, serveCommand, startServe, type ServeHandle } from './serve.js';
+import {
+  browserOpenCommand,
+  formatServeBanner,
+  serveCommand,
+  startServe,
+  type ServeHandle,
+} from './serve.js';
 import { VERSION } from './version.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -55,6 +62,62 @@ describe('formatServeBanner', () => {
       `vcs ${VERSION} server đang chạy tại http://127.0.0.1:1234/ (project: demo)`,
     );
   });
+});
+
+describe('browserOpenCommand — lệnh mở trình duyệt theo platform (OQ-043, T-OQ-019)', () => {
+  it('win32 → cmd /c start, darwin → open, linux → xdg-open', () => {
+    const url = 'http://127.0.0.1:4170/';
+    expect(browserOpenCommand('win32', url)).toEqual({
+      cmd: 'cmd',
+      args: ['/c', 'start', '', url],
+    });
+    expect(browserOpenCommand('darwin', url)).toEqual({ cmd: 'open', args: [url] });
+    expect(browserOpenCommand('linux', url)).toEqual({ cmd: 'xdg-open', args: [url] });
+  });
+});
+
+describe('serveCommand — SIGTERM dừng sạch exit 0 (OQ-050, T-OQ-019)', () => {
+  it.skipIf(process.platform === 'win32')(
+    'spawn CLI serve thật, SIGTERM sau banner → exit 0',
+    async () => {
+      const tsx = join(ROOT, 'node_modules', '.bin', 'tsx');
+      const child = spawn(
+        tsx,
+        [join(ROOT, 'apps', 'cli', 'src', 'index.ts'), 'serve', HELLO_TAGS, '--port', '0'],
+        { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      let out = '';
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            reject(new Error(`timeout chờ banner; out=${out}`));
+          }, 30000);
+          child.stdout.on('data', (d: Buffer) => {
+            out += d.toString('utf8');
+            if (out.includes('server đang chạy tại')) {
+              clearTimeout(timer);
+              resolve();
+            }
+          });
+          child.once('error', reject);
+          child.once('exit', (code) => {
+            clearTimeout(timer);
+            reject(new Error(`CLI thoát sớm code=${String(code)}; out=${out}`));
+          });
+        });
+        const exited = new Promise<number | null>((resolve) => {
+          child.once('exit', (code) => {
+            resolve(code);
+          });
+        });
+        child.kill('SIGTERM');
+        expect(await exited).toBe(0);
+      } finally {
+        if (child.exitCode === null) child.kill('SIGKILL');
+      }
+    },
+    40000,
+  );
 });
 
 describe('startServe — chạy thật', () => {

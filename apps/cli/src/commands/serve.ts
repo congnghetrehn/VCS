@@ -131,11 +131,19 @@ function parseServeOptions(opts?: ServeOptions): ReturnType<typeof resolveServer
   }
 }
 
+/** Lệnh mở trình duyệt theo platform (OQ-043, T-OQ-019) — thuần để test. */
+export function browserOpenCommand(
+  platform: NodeJS.Platform,
+  url: string,
+): { cmd: string; args: string[] } {
+  if (platform === 'win32') return { cmd: 'cmd', args: ['/c', 'start', '', url] };
+  if (platform === 'darwin') return { cmd: 'open', args: [url] };
+  return { cmd: 'xdg-open', args: [url] };
+}
+
 /** Mở trình duyệt hệ thống (OQ-043); lỗi → cảnh báo, server vẫn chạy. */
 function openBrowser(url: string): void {
-  const platform = process.platform;
-  const cmd = platform === 'win32' ? 'cmd' : platform === 'darwin' ? 'open' : 'xdg-open';
-  const args = platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  const { cmd, args } = browserOpenCommand(process.platform, url);
   try {
     const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
     child.unref();

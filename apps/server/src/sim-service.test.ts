@@ -170,6 +170,26 @@ describe('SimulationService — trạng thái và snapshot', () => {
     }
   });
 
+  it('pause khi IDLE/PAUSED + run khi RUNNING là no-op (OQ-040, T-OQ-019)', async () => {
+    const bundle = await makeBundle();
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.state).toBe('IDLE');
+      service.pause();
+      expect(service.state).toBe('IDLE');
+      expect(service.stepCount).toBe(0);
+      service.run();
+      service.run();
+      expect(service.state).toBe('RUNNING');
+      service.pause();
+      expect(service.state).toBe('PAUSED');
+      service.pause();
+      expect(service.state).toBe('PAUSED');
+    } finally {
+      service.stop();
+    }
+  });
+
   it('reset về IDLE/0 + xóa delta (OQ-035)', async () => {
     const bundle = await makeBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
