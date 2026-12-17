@@ -51,3 +51,20 @@ em nhắc lại OQ-55 có vấn đề gì nhỉ? Flake là gì? A thấy bị d�
 
 ## 2026-12-17 11:56 +07 — Charmy_03
 Flake là test lúc xanh lúc đỏ trên cùng một code, không tất định, thường do thời gian/mạng/tải máy. OQ-055 gốc là chuyện đo drift event loop, đã đóng 24/11; từ 02/12 các test OPC UA đỏ thất thường bị ghi nối vào cùng mã này thành "họ OQ-055" và dùng làm ngoại lệ khi merge, nên nó dính xuyên suốt mà không ai sở hữu việc sửa gốc. Thủ phạm chính là test batch-write: chờ PLC giả nhận dữ liệu rồi kiểm tra ngay số đo rtt/dirtyCount, trong khi phía client chưa kịp ghi nhận hoàn thành dưới tải; cộng thêm vài test timeout 5 giây dùng mạng/timer thật. Em đã mở task T-OQ-020 và cho sửa song song: chờ đúng điều kiện hoàn thành thay vì kiểm tra ngay, rà sleep cố định, chạy lặp nhiều lần + full suite chứng minh, rồi ghi vào OQ-055 là từ nay không dùng ngoại lệ flake cho các test này nữa ạ.
+
+## 2026-12-17 12:31 +07 — Charmy_03
+Đợt 3a xong phần implement anh ạ: PR #134 đóng OQ-401/403/404, còn mở 22/473. Số X-003 chính W1/W2 vẫn 199/199 không đổi; biến thể W1a trước đây "199 gán" nhưng gán sai chiều, nay thành 36 gán đúng + 163 chưa gán có lý do hòa điểm, em ghi rõ trong hồ sơ acceptance. CI đang chạy, em Charmy canh xanh rồi merge.
+
+Hai điểm em nói thẳng: lint toàn repo trên VM bị OOM nên local chưa chạy đủ, CI sẽ chạy thay; và flake OQ-055 lần này đỏ tới 4 test OPC UA trong full suite, đúng lý do em đang cho sửa gốc song song ở T-OQ-020 ạ.
+
+## 2026-12-17 12:35 +07 — Charmy_03
+CI xanh hết, em Mi merge PR #134 vào develop xong (b2b335b), còn mở 22/473 OQ. Em làm tiếp đợt 3b: T-OQ-013 bundle dist chạy được, T-OQ-014 runner vcs test dừng adapter, T-OQ-015 REST hmi.yaml, T-OQ-016 CLI vcs bridge/tia report. Sửa flake OQ-055 vẫn chạy song song ạ.
+
+## 2026-12-17 12:36 +07 — Charmy_03
+Sửa flake OQ-055 xong phần implement anh ạ, PR #135. Ba chữ ký đều có nguyên nhân rõ: batch-write kiểm tra diagnostics trước khi client ghi hoàn thành; test mạng OPC UA chạy thật 1,5–4,6 giây/test dưới tải nên trần 5 giây nằm ngay trong dải đo; sim slice 8ms phụ thuộc tải máy. Cách sửa: chờ đúng điều kiện cuối, trần test mạng 30 giây chỉ làm giới hạn treo (điều kiện chờ vẫn phải đạt), sim slice giả lập thời gian tất định giữ nguyên ngưỡng >100. Kiểm chứng: tái hiện được lỗi trước sửa, sau sửa 2 file comms lặp 10/10 lượt xanh, test full 5060 passed/1 skipped không còn fail flake. Em Charmy đã gộp develop mới vào nhánh sạch, CI đang chạy, xanh em merge và từ nay đỏ lại là lỗi thật phải điều tra, không dùng ngoại lệ nữa ạ.
+
+## 2026-12-17 12:40 +07 — Charmy_03
+CI xanh hết, em Mi merge PR #135 vào develop xong (922eb20). Điểm flake OQ-055 coi như đóng: T-OQ-020 tick xong, hồ sơ ghi rõ không dùng ngoại lệ nữa. Đợt 3b vẫn đang làm, xong em gộp develop mới vào nhánh đó rồi mới merge ạ.
+
+## 2026-12-17 12:54 +07 — Charmy_03
+Đợt 3b xong phần implement anh ạ: PR #136, T-OQ-013…016 xong, OQ còn mở 22 xuống 20/473. Test full 5082 passed/1 skipped, build + smoke dist xanh, không dính flake OQ-055 lần này. Em Charmy đã gộp develop mới (gồm bản sửa flake) vào nhánh sạch, CI đang chạy, xanh em merge. Sau đợt này phần tự làm còn T-OQ-017 snap7 trên CI (phải qua browser vì token thiếu quyền workflow), backlog designer/test khóa, còn lại chờ rig/dữ liệu và R-018/R-019 anh tick ạ.
