@@ -82,6 +82,8 @@ export const I18N_KEYS = [
   'hmi.designer.problems.empty',
   'hmi.designer.conflict.reload',
   'hmi.designer.conflict.overwrite',
+  'hmi.designer.multiSelection',
+  'hmi.designer.canvasLabel',
   'hmi.palette.rect',
   'hmi.palette.text',
   'hmi.palette.lamp',

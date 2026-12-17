@@ -198,7 +198,7 @@ lại trạng thái nửa vời dùng được sai:
   duplicate trong group + locked nhất quán ở `packages/hmi/src/designer.ts`
   + test thuần. Chưa đổi UI. Đây là phase chống "mở Group là sinh màn
   hình sai im lặng".
-- **Phase 1 — chọn nhiều + bàn phím:** hình học thuần (bbox, intersect,
+- **Phase 1 — chọn nhiều + bàn phím:** ✅ implement 2026-12-17 trên nhánh `feat/designer-phase1` (PR vào develop, gate trong PR): `hmi-designer-geometry.ts` (bbox/intersect/toLogical/nudge/toggle/merge/topLevelAncestor), Shift+click + rubber-band (Shift cộng thêm), panel chọn nhiều theo bbox, phím mũi tên (1/Shift 10 px)/Delete/Ctrl+A/Z/Y/Esc có guard ô nhập liệu, e2e rubber-band+nudge+undo+Delete. Hình học thuần (bbox, intersect,
   toggle chọn, `toLogical` chưa viewport), Shift+click, rubber-band,
   panel chọn nhiều, phím mũi tên/Delete/Ctrl+A/Z/Y, focus management.
   E2E: kéo khung chọn 2 widget → nudge → vị trí đổi đúng, undo trả lại.

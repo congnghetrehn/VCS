@@ -88,6 +88,8 @@ export const vi: Dict = {
   'hmi.designer.problems.empty': 'Không có vấn đề.',
   'hmi.designer.conflict.reload': 'Tải lại bản publish',
   'hmi.designer.conflict.overwrite': 'Ghi đè',
+  'hmi.designer.multiSelection': 'widget đã chọn',
+  'hmi.designer.canvasLabel': 'Canvas designer: Shift+click hoặc kéo khung để chọn nhiều, phím mũi tên dịch chuyển, Delete xóa, Ctrl+A chọn hết, Ctrl+Z/Y hoàn tác/làm lại',
   'hmi.palette.rect': 'Hình chữ nhật',
   'hmi.palette.text': 'Chữ',
   'hmi.palette.lamp': 'Đèn',

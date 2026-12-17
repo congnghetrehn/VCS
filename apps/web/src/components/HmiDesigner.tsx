@@ -35,6 +35,19 @@ import {
   parseHmiImport,
   saveDraft,
 } from '../api/hmi-designer.js';
+import {
+  boundingBox,
+  isEditableTarget,
+  mergeSelection,
+  nudgeDelta,
+  rectFromPoints,
+  toggleSelection,
+  toLogical,
+  topLevelAncestorId,
+  widgetsInRect,
+  type Point,
+  type Rect,
+} from '../api/hmi-designer-geometry.js';
 import type { WsClient } from '../ws-client.js';
 import { t, type Lang } from '../i18n/index.js';
 
@@ -89,11 +102,19 @@ export function HmiDesigner(props: HmiDesignerProps) {
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState<string | null>(null);
   const [snap, setSnap] = useState(true);
+  // Rubber-band chọn nhiều (Phase 1): điểm bắt đầu/hiện tại tọa độ logic.
+  const [band, setBand] = useState<{ start: Point; current: Point; additive: boolean } | null>(null);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const draftScreen = designer.screen;
-  const selectedId = designer.selection[0];
+  const selection = designer.selection;
+  const selectedId = selection.length === 1 ? selection[0] : undefined;
+  const selectedAbs = useMemo(
+    () => absoluteWidgets(draftScreen).filter((w) => selection.includes(w.id)),
+    [draftScreen, selection],
+  );
+  const selectionBox = useMemo(() => boundingBox(selectedAbs), [selectedAbs]);
   const selected = useMemo(
     () => absoluteWidgets(draftScreen).find((w) => w.id === selectedId),
     [draftScreen, selectedId],
@@ -129,6 +150,43 @@ export function HmiDesigner(props: HmiDesignerProps) {
     }, AUTOSAVE_MS);
     return () => { clearTimeout(timer); };
   }, [draftScreen, etag]);
+
+  // Phím tắt designer (Phase 1, plan §3.5): không cướp phím khi đang gõ
+  // trong input/textarea/select/contentEditable, không ăn ở Test mode.
+  useEffect(() => {
+    if (testMode) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (isEditableTarget(e.target as { tagName?: string; isContentEditable?: boolean } | null)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        setDesigner((d) => undo(d));
+      } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        setDesigner((d) => redo(d));
+      } else if (mod && key === 'a') {
+        e.preventDefault();
+        setDesigner((d) => selectWidgets(d, d.screen.widgets.map((w) => w.id)));
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selection.length > 0) {
+          e.preventDefault();
+          setDesigner((d) => applyEdit(d, { kind: 'delete', ids: [...d.selection] }));
+        }
+      } else if (e.key === 'Escape') {
+        setBand(null);
+        setDesigner((d) => selectWidgets(d, []));
+      } else {
+        const delta = nudgeDelta(e.key, e.shiftKey);
+        if (delta !== null && selection.length > 0) {
+          e.preventDefault();
+          setDesigner((d) => applyEdit(d, { kind: 'move', ids: [...d.selection], dx: delta.x, dy: delta.y }));
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); };
+  }, [testMode, selection]);
 
   const apply = (edit: Parameters<typeof applyEdit>[1]): void => {
     setDesigner((d) => applyEdit(d, edit));
@@ -215,14 +273,49 @@ export function HmiDesigner(props: HmiDesignerProps) {
     }
   };
 
-  const onCanvasClick = (e: React.MouseEvent): void => {
+  const logicalPoint = (e: React.PointerEvent): Point | null => {
     const el = canvasRef.current;
-    if (el === null) return;
-    const rect = el.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * draftScreen.size.w;
-    const y = ((e.clientY - rect.top) / rect.height) * draftScreen.size.h;
-    const hit = hitTestWidget(draftScreen, x, y);
-    setDesigner((d) => selectWidgets(d, hit === null ? [] : [hit]));
+    if (el === null) return null;
+    return toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size);
+  };
+
+  // Chọn bằng chuột (Phase 1): click chọn đơn (con trong group quy về group
+  // cấp cao nhất), Shift+click bật/tắt, kéo từ nền trống = rubber-band chọn
+  // widget cấp cao nhất giao khung (Shift+kéo cộng thêm vào tập chọn).
+  const onCanvasPointerDown = (e: React.PointerEvent): void => {
+    if (e.button !== 0) return;
+    canvasRef.current?.focus();
+    const point = logicalPoint(e);
+    if (point === null) return;
+    const hit = hitTestWidget(draftScreen, point.x, point.y);
+    if (hit !== null) {
+      const topId = topLevelAncestorId(draftScreen.widgets, hit);
+      setDesigner((d) => selectWidgets(d, e.shiftKey ? toggleSelection(d.selection, topId) : [topId]));
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setBand({ start: point, current: point, additive: e.shiftKey });
+  };
+
+  const onCanvasPointerMove = (e: React.PointerEvent): void => {
+    if (band === null) return;
+    const point = logicalPoint(e);
+    if (point !== null) setBand({ ...band, current: point });
+  };
+
+  const onCanvasPointerUp = (e: React.PointerEvent): void => {
+    if (band === null) return;
+    const point = logicalPoint(e) ?? band.current;
+    const rect: Rect = rectFromPoints(band.start, point);
+    const additive = band.additive;
+    setBand(null);
+    // Kéo dưới 3 px logic coi như click nền trống: bỏ chọn (Shift giữ nguyên).
+    if (rect.w < 3 && rect.h < 3) {
+      if (!additive) setDesigner((d) => selectWidgets(d, []));
+      return;
+    }
+    const ids = widgetsInRect(draftScreen.widgets, rect);
+    setDesigner((d) => selectWidgets(d, additive ? mergeSelection(d.selection, ids) : ids));
   };
 
   const setProp = (patch: Record<string, unknown>): void => {
@@ -324,18 +417,18 @@ export function HmiDesigner(props: HmiDesignerProps) {
               {symbol.title}
             </button>
           ))}
-          {selectedId !== undefined ? (
+          {selection.length > 0 ? (
             <div>
-              <button type="button" data-testid="hmi-duplicate" onClick={() => { apply({ kind: 'duplicate', ids: [selectedId] }); }}>
+              <button type="button" data-testid="hmi-duplicate" onClick={() => { apply({ kind: 'duplicate', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.duplicate')}
               </button>
-              <button type="button" data-testid="hmi-delete" onClick={() => { apply({ kind: 'delete', ids: [selectedId] }); }}>
+              <button type="button" data-testid="hmi-delete" onClick={() => { apply({ kind: 'delete', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.delete')}
               </button>
-              <button type="button" data-testid="hmi-to-front" onClick={() => { apply({ kind: 'toFront', ids: [selectedId] }); }}>
+              <button type="button" data-testid="hmi-to-front" onClick={() => { apply({ kind: 'toFront', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.toFront')}
               </button>
-              <button type="button" data-testid="hmi-to-back" onClick={() => { apply({ kind: 'toBack', ids: [selectedId] }); }}>
+              <button type="button" data-testid="hmi-to-back" onClick={() => { apply({ kind: 'toBack', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.toBack')}
               </button>
             </div>
@@ -361,8 +454,13 @@ export function HmiDesigner(props: HmiDesignerProps) {
             <div
               ref={canvasRef}
               data-testid="hmi-canvas"
-              style={{ position: 'relative' }}
-              onClick={onCanvasClick}
+              tabIndex={0}
+              aria-label={t(lang, 'hmi.designer.canvasLabel')}
+              style={{ position: 'relative', touchAction: 'none' }}
+              onPointerDown={onCanvasPointerDown}
+              onPointerMove={onCanvasPointerMove}
+              onPointerUp={onCanvasPointerUp}
+              onPointerCancel={() => { setBand(null); }}
             >
               <div style={{ pointerEvents: 'none' }}>
                 <HmiRuntime
@@ -387,12 +485,47 @@ export function HmiDesigner(props: HmiDesignerProps) {
                     top: `${String((w.y / draftScreen.size.h) * 100)}%`,
                     width: `${String((w.w / draftScreen.size.w) * 100)}%`,
                     height: `${String((w.h / draftScreen.size.h) * 100)}%`,
-                    border: w.id === selectedId ? '2px solid var(--hmi-accent)' : '1px dashed transparent',
+                    border: selection.includes(w.id) ? '2px solid var(--hmi-accent)' : '1px dashed transparent',
                     pointerEvents: 'none',
                   }}
                 />
               ))}
-              {selected !== undefined ? (
+              {selectionBox !== null && selection.length > 1 ? (
+                <div
+                  data-testid="hmi-selection-bbox"
+                  style={{
+                    position: 'absolute',
+                    left: `${String((selectionBox.x / draftScreen.size.w) * 100)}%`,
+                    top: `${String((selectionBox.y / draftScreen.size.h) * 100)}%`,
+                    width: `${String((selectionBox.w / draftScreen.size.w) * 100)}%`,
+                    height: `${String((selectionBox.h / draftScreen.size.h) * 100)}%`,
+                    border: '1px solid var(--hmi-accent)',
+                    pointerEvents: 'none',
+                  }}
+                />
+              ) : null}
+              {band !== null ? (
+                <div
+                  data-testid="hmi-rubber-band"
+                  style={{
+                    position: 'absolute',
+                    left: `${String((rectFromPoints(band.start, band.current).x / draftScreen.size.w) * 100)}%`,
+                    top: `${String((rectFromPoints(band.start, band.current).y / draftScreen.size.h) * 100)}%`,
+                    width: `${String((rectFromPoints(band.start, band.current).w / draftScreen.size.w) * 100)}%`,
+                    height: `${String((rectFromPoints(band.start, band.current).h / draftScreen.size.h) * 100)}%`,
+                    border: '1px dashed var(--hmi-accent)',
+                    pointerEvents: 'none',
+                  }}
+                />
+              ) : null}
+              {selection.length > 1 ? (
+                <div data-testid="hmi-selection-info">
+                  {String(selection.length)} {t(lang, 'hmi.designer.multiSelection')}: {selection.join(', ')}
+                  {selectionBox !== null
+                    ? ` (${String(Math.round(selectionBox.x))}, ${String(Math.round(selectionBox.y))})`
+                    : ''}
+                </div>
+              ) : selected !== undefined ? (
                 <div data-testid="hmi-selection-info">
                   {selected.id} ({String(Math.round(selected.x))}, {String(Math.round(selected.y))})
                 </div>
@@ -403,7 +536,18 @@ export function HmiDesigner(props: HmiDesignerProps) {
 
         <div style={{ flexShrink: 0, width: 280 }}>
           <h3>{t(lang, 'hmi.designer.properties')}</h3>
-          {selectedWidget === undefined ? (
+          {selection.length > 1 && selectionBox !== null ? (
+            <div data-testid="hmi-props-multi">
+              <p>
+                {String(selection.length)} {t(lang, 'hmi.designer.multiSelection')}: {selection.join(', ')}
+              </p>
+              {numField('x', Math.round(selectionBox.x), (n) => { apply({ kind: 'move', ids: [...selection], dx: n - selectionBox.x, dy: 0 }); }, 'hmi-prop-x', true)}
+              {numField('y', Math.round(selectionBox.y), (n) => { apply({ kind: 'move', ids: [...selection], dx: 0, dy: n - selectionBox.y }); }, 'hmi-prop-y', true)}
+              <p>
+                w {String(Math.round(selectionBox.w))} × h {String(Math.round(selectionBox.h))}
+              </p>
+            </div>
+          ) : selectedWidget === undefined ? (
             <p>{t(lang, 'hmi.designer.noSelection')}</p>
           ) : (
             <div data-testid="hmi-props">
