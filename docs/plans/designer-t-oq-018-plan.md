@@ -1,7 +1,7 @@
 # Kế hoạch designer HMI tương tác đầy đủ (T-OQ-018, đóng điểm 9/13 của docs/open-questions.md/OQ-418)
 
 > Plan độc lập, soạn 2026-12-17 theo lựa chọn của anh Tiến (lập plan luôn).
-> Trạng thái: ⏳ CHỜ DUYỆT — 3 câu tier C ở Phụ lục B; chưa implement.
+> Trạng thái: ✅ ĐÃ DUYỆT 2026-12-17 13:36 +07 — anh Tiến chốt **A cả 3 câu** Phụ lục B (Q1 group cấp cao nhất + resize co giãn children; Q2 clipboard nội bộ phiên; Q3 pan/zoom không lưu vào file màn hình); implement Phase 0→4 theo plan.
 > Nền đã kiểm: `origin/develop` = `62d9a82` (PR #137 merge, OQ còn mở 19/473).
 > Nguồn: docs/plans/open-questions-resolution-todo.md/T-OQ-018,
 > docs/open-questions.md/OQ-418 điểm 9/13, docs/specs/M4-comms-and-hmi-spec.md/§11.2 + docs/specs/M4-comms-and-hmi-spec.md/§11.7.
