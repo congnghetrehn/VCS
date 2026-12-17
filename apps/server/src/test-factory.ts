@@ -4,6 +4,7 @@
 // project cho mỗi job (factory mới mỗi job) để test bundle độc lập
 // với bundle đang chạy live.
 
+import { ExternalAdapterBase } from '@vcs/comms';
 import { createSimulation, type SimulationBundle } from '@vcs/kernel';
 import { defaultRegistry } from '@vcs/plant';
 import { loadProject, nodeFS } from '@vcs/project';
@@ -35,9 +36,17 @@ function obsTypeOfKey(key: string): ExprType {
 
 export function createServerSimulationFactory(projectDir: string): SimulationFactory {
   let bundlePromise: Promise<SimulationBundle> | undefined;
+  let bundle: SimulationBundle | undefined;
   let host: TestHost | undefined;
   return {
     name: `server:${projectDir}`,
+    // OQ-413 điểm 14: dừng adapter ngoài sau job (factory mới mỗi job).
+    dispose: async () => {
+      if (bundle === undefined) return;
+      for (const c of bundle.controllers) {
+        if (c instanceof ExternalAdapterBase) await c.stop();
+      }
+    },
     createHost: async ({ seed }) => {
       if (host !== undefined) return host;
       if (bundlePromise === undefined) {
@@ -50,27 +59,28 @@ export function createServerSimulationFactory(projectDir: string): SimulationFac
               `không nạp được chương trình PLC: ${plc.diagnostics.map((d) => formatDiagnostic(d)).join('; ')}`,
             );
           }
-          const bundle = await createSimulation(project, {
+          const created = await createSimulation(project, {
             extensions:
               plc !== null
                 ? [...SERVER_EXTENSIONS, plcExtension(plc.program)]
                 : [...SERVER_EXTENSIONS],
           });
-          startPlcControllers(bundle);
-          return bundle;
+          bundle = created;
+          startPlcControllers(created);
+          return created;
         })();
       }
-      const bundle = await bundlePromise;
+      const loadedBundle = await bundlePromise;
       const obsTypes: Record<string, ExprType> = {};
-      for (const eq of bundle.project.plant ?? []) {
+      for (const eq of loadedBundle.project.plant ?? []) {
         const def = defaultRegistry.get(eq.model);
         if (def === undefined) continue;
         for (const o of def.observables) {
           obsTypes[`${eq.id}.${o.key}`] = obsTypeOfKey(o.key);
         }
       }
-      const resolver = createHostResolver(bundle, obsTypes);
-      host = new OrchestratorTestHost(bundle, { resolver });
+      const resolver = createHostResolver(loadedBundle, obsTypes);
+      host = new OrchestratorTestHost(loadedBundle, { resolver });
       return host;
     },
   };

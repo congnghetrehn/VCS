@@ -75,6 +75,19 @@ const SCREEN = {
 };
 
 describe('REST HMI (M4 §11.9)', () => {
+  it('GET /api/hmi/config đọc hmi.yaml (startScreen/theme/standard)', async () => {
+    const server = await startServer();
+    const res = await req(server, 'GET', 'api/hmi/config');
+    expect(res.status).toBe(200);
+    expect(res.body['config']).toEqual({
+      schemaVersion: 1,
+      startScreen: 'overview',
+      theme: 'auto',
+      standard: 'default',
+    });
+    expect(res.body['errors']).toEqual([]);
+  });
+
   it('GET /api/hmi lúc đầu có màn hình mẫu overview; PUT → GET lại đúng màn hình + etag; list có cả hai', async () => {
     const server = await startServer();
     // Ví dụ motor-interlock nay ship kèm hmi/screens/overview.json (P4.8).

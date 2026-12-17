@@ -12,11 +12,14 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
 import {
   SCREEN_ID_RE,
+  parseHmiConfig,
   parseScreenJson,
   parseSymbolJson,
   stringifyScreen,
+  type HmiConfig,
   type HmiScreen,
   type HmiSymbol,
 } from '@vcs/hmi';
@@ -158,6 +161,34 @@ export class HmiStore {
     if (!current.ok) return false;
     await rm(this.#screenPath(id), { force: true });
     return true;
+  }
+
+  /**
+   * Cấu hình `hmi/hmi.yaml` (§11.1, OQ-418 điểm 3): vắng file →
+   * config null, không lỗi (web dùng mặc định); file sai → config
+   * null + diagnostics (không im lặng).
+   */
+  async readConfig(): Promise<{ config: HmiConfig | null; errors: Diagnostic[] }> {
+    let text: string;
+    try {
+      text = await readFile(join(this.#dir, 'hmi.yaml'), 'utf8');
+    } catch {
+      return { config: null, errors: [] };
+    }
+    let value: unknown;
+    try {
+      value = parseYaml(text) as unknown;
+    } catch (err) {
+      return {
+        config: null,
+        errors: [hmiE001(`hmi.yaml không parse được: ${err instanceof Error ? err.message : String(err)}`, 'hmi/hmi.yaml')],
+      };
+    }
+    const parsed = parseHmiConfig(value);
+    if (!parsed.ok) {
+      return { config: null, errors: parsed.diagnostics.map((d) => ({ ...d, file: 'hmi/hmi.yaml' })) };
+    }
+    return { config: parsed.config, errors: [] };
   }
 
   /** Symbol dự án (hmi/symbols/*.json); file lỗi được báo, không im lặng. */

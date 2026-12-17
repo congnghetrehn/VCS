@@ -48,7 +48,7 @@ export interface HmiRuntimeProps {
   lang: Lang;
   onNavigate?: (screenId: string) => void;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
-  standard?: 'default' | 'isa101';
+  standard?: ('default' | 'isa101') | undefined;
   /** Tiêm nowMs cho test; mặc định tick 100 ms nội bộ (data-rotate). */
   nowMs?: number;
 }

@@ -1,5 +1,6 @@
 // REST HMI — @vcs/server (M4 §11.9, P4.8).
 // GET /api/hmi (danh sách màn hình) — công khai.
+// GET /api/hmi/config (hmi.yaml: startScreen/theme/standard) — công khai.
 // GET /api/hmi/screens/:id — công khai; 404 khi chưa có.
 // PUT /api/hmi/screens/:id {screen, ifMatch?} — Origin + Bearer như comms
 // (§10.1); màn hình phải validate đầy đủ (schema → autobind → compile →
@@ -89,6 +90,10 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
   fastify.get('/api/hmi', async () => {
     const { screens, errors } = await store.listScreens();
     return { screens, errors };
+  });
+
+  fastify.get('/api/hmi/config', async () => {
+    return store.readConfig();
   });
 
   fastify.get('/api/hmi/screens/:id', async (req, reply) => {

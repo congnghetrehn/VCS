@@ -355,3 +355,36 @@ describe('hash helpers', () => {
     );
   });
 });
+
+describe('TestRunner — dispose factory (OQ-413 điểm 14)', () => {
+  it('gọi dispose sau khi chạy xong để dừng adapter ngoài', async () => {
+    let disposed = 0;
+    const base = makeFactory();
+    const factory: SimulationFactory = {
+      ...base,
+      dispose: () => {
+        disposed += 1;
+        return Promise.resolve();
+      },
+    };
+    const p = loadProgram(suiteYaml('s', [PASS_ITEM]), 's.test.yaml');
+    const r = await makeRunner(factory).runSuiteAsync([p]);
+    expect(r.summary.pass).toBe(1);
+    expect(disposed).toBe(1);
+  });
+
+  it('vẫn gọi dispose khi createHost ném lỗi', async () => {
+    let disposed = 0;
+    const factory: SimulationFactory = {
+      name: 'boom',
+      createHost: () => Promise.reject(new Error('không tạo được host')),
+      dispose: () => {
+        disposed += 1;
+        return Promise.resolve();
+      },
+    };
+    const p = loadProgram(suiteYaml('s', [PASS_ITEM]), 's.test.yaml');
+    await expect(makeRunner(factory).runSuiteAsync([p])).rejects.toThrow('không tạo được host');
+    expect(disposed).toBe(1);
+  });
+});

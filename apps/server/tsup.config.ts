@@ -22,6 +22,12 @@ export default defineConfig({
   // `Could not resolve "proper-lockfile"`) nên phải để external. Runtime:
   // import thất bại → global-mutex tự rơi về native lock provider — đúng
   // hành vi bộ test đang chạy (xem docs/open-questions.md/OQ-414 điểm 24).
-  external: ['yaml', 'proper-lockfile'],
+  // exceljs (dep của @vcs/importers) + node-opcua/-crypto (dep của
+  // @vcs/comms): cây CJS dùng require động (exceljs → require('crypto'),
+  // sshpk trong cây node-opcua → require('assert')) — bundle ESM crash
+  // lúc load module (docs/open-questions.md/OQ-405, OQ-414 điểm 24).
+  // External như yaml; runtime resolve từ node_modules của app (khai
+  // báo dep trực tiếp cùng version ở package.json).
+  external: ['yaml', 'proper-lockfile', 'exceljs', 'node-opcua', 'node-opcua-crypto'],
   noExternal: [/^@vcs\//],
 });

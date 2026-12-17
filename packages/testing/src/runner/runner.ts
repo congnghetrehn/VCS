@@ -106,6 +106,20 @@ export class TestRunner {
     selection: RunSelection = {},
     preMade: TestResult[] = [],
   ): Promise<RunResult> {
+    try {
+      return await this.#runSuiteInner(programs, selection, preMade);
+    } finally {
+      // OQ-413 điểm 14: luôn dọn factory (dừng adapter ngoài) kể cả khi
+      // chạy ném lỗi — không thì vòng nền giữ event loop, CLI treo.
+      await this.#factory.dispose?.();
+    }
+  }
+
+  async #runSuiteInner(
+    programs: TestProgram[],
+    selection: RunSelection = {},
+    preMade: TestResult[] = [],
+  ): Promise<RunResult> {
     const runStartWall = this.#wallNow();
     const seed = selection.seed ?? this.#metaInput.seed;
 

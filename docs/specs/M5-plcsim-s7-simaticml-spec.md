@@ -510,10 +510,10 @@ Cần **PLCSIM Advanced thật** + dự án TIA do chủ sản phẩm tạo (m�
 
 ### 11.1 CLI
 ```
-vcs bridge ping|info|instances|run|stop|reset  [--endpoint tcp://127.0.0.1:4850]
+vcs bridge ping|info|instances|run|stop|reset  [--endpoint tcp://127.0.0.1:4850] [--instance <id>] [--token <token>|env VCS_BRIDGE_TOKEN] [--json]
 vcs s7 probe <host> ...
 vcs tia import <path> ...           (mục 9)
-vcs tia report <dir>                (mở/ xuất báo cáo)
+vcs tia report <dir> [--mode symbols|logic|all] [--controller <id>] [--json]  (chỉ xuất Compatibility Report, không ghi tags/logic)
 vcs conformance run <dir> ...       (mục 10)
 ```
 ### 11.2 UI (trang Communications mở rộng + trang PLC)

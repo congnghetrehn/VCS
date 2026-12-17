@@ -53,6 +53,7 @@ describe('createHmiClient', () => {
       const key = `${method} ${url}`;
       const routes: Record<string, { status: number; body: unknown }> = {
         'GET /api/hmi': { status: 200, body: { screens: [{ id: 'main', title: 'Chính', etag: 'abc' }], errors: [] } },
+        'GET /api/hmi/config': { status: 200, body: { config: { schemaVersion: 1, startScreen: 'main', theme: 'dark', standard: 'isa101' }, errors: [] } },
         'GET /api/hmi/screens/main': { status: 200, body: { screen: SCREEN, etag: 'abc' } },
         'PUT /api/hmi/screens/main': { status: 200, body: { id: 'main', etag: 'abc', created: true } },
         'DELETE /api/hmi/screens/main': { status: 200, body: { ok: true, id: 'main' } },
@@ -65,6 +66,7 @@ describe('createHmiClient', () => {
     };
     const client = createHmiClient(fetchFn);
     expect(await client.listScreens()).toEqual({ screens: [{ id: 'main', title: 'Chính', etag: 'abc' }], errors: [] });
+    expect(await client.getConfig()).toEqual({ config: { schemaVersion: 1, startScreen: 'main', theme: 'dark', standard: 'isa101' }, errors: [] });
     expect(await client.getScreen('main')).toEqual({ screen: SCREEN, etag: 'abc' });
     expect(await client.putScreen(SCREEN, 'abc')).toEqual({ id: 'main', etag: 'abc', created: true });
     expect(await client.deleteScreen('main')).toEqual({ ok: true, id: 'main' });
@@ -72,6 +74,7 @@ describe('createHmiClient', () => {
     expect(await client.validate(SCREEN)).toEqual({ ok: true, diagnostics: [] });
     expect(seen).toEqual([
       'GET /api/hmi',
+      'GET /api/hmi/config',
       'GET /api/hmi/screens/main',
       'PUT /api/hmi/screens/main',
       'DELETE /api/hmi/screens/main',

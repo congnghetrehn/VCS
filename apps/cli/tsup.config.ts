@@ -23,6 +23,19 @@ export default defineConfig({
   // (xem apps/server/tsup.config.ts + docs/open-questions.md/OQ-414
   // điểm 24). Runtime: import thất bại → global-mutex rơi về native
   // lock provider — đúng hành vi bộ test đang chạy.
-  external: ['yaml', 'fastify', '@fastify/websocket', '@fastify/static', 'pino', 'proper-lockfile'],
+  // exceljs + node-opcua/-crypto external cùng lý do bundle crash
+  // dynamic-require như apps/server/tsup.config.ts (OQ-405/OQ-414-24);
+  // dep trực tiếp cùng version ở package.json của CLI.
+  external: [
+    'yaml',
+    'fastify',
+    '@fastify/websocket',
+    '@fastify/static',
+    'pino',
+    'proper-lockfile',
+    'exceljs',
+    'node-opcua',
+    'node-opcua-crypto',
+  ],
   noExternal: [/^@vcs\//],
 });
