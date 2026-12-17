@@ -193,6 +193,7 @@
   - [Kết quả implement G4](#kết-quả-implement-g4)
 - [§38 — M5 — PLCSIM + S7 + SimaticML (PLAN, 2026-12-03)](#38--m5--plcsim--s7--simaticml-plan-2026-12-03)
 - [§39 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)](#39--version-framework-tia-v21-ưu-tiên--v19-hỗ-trợ--mở-rộng-vendor-plan-2026-12-02)
+- [§40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)](#40--designer-hmi-tương-tác-đầy-đủ-t-oq-018-2026-12-17)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8182,3 +8183,7 @@ Kiểm số: `within` 5500 = delay 5000 + tolerance 500; `notBefore` 4500 = 5000
 - Tầng C (chặn việc thật, không chặn spec này): client API 6.0 có chạy trên runtime V8.0 không (docs/open-questions.md/OQ-422); phạm vi import SimaticML của V21.0 (chỉ có câu Siemens cho V21.1) — cả hai chờ đo thật trên máy anh (nhánh V21 của T-002/T-003), không suy đoán trong spec. (docs/open-questions.md/OQ-421 ĐÃ ĐÓNG 2026-12-05: license V8.0 mua riêng trên máy mới, không dùng SUS.)
 
 **Đã loại:** (1) Implement adapter ABB/Rockwell — ngoài phạm vi, chỉ thiết kế interface/registry (PRD M7+ chưa có spec, docs/AMENDMENTS.md/D7). (2) Sửa M5 spec §3/§5.5/§8.4/§9.3 — spec M5 đã dự tính trước `TiaVersion ∈ {17..21}` / `PlcSimApiVersion ∈ {6,7,8}` và đã cập nhật V21/V8.0 ở §3 (a75b5f6); VF spec mới là lớp trên, M5 giữ nguyên làm spec của riêng Siemens. (3) Bắt buộc V21.1 — owner chốt V21.0 (bản gốc) (dời pin 2026-12-05; trước đó Hotfix 1, đính chính 2026-12-03); V21.1 không phải bản chính (docs/open-questions.md/OQ-423 ĐÃ ĐÓNG). (4) Đăng ký mã VER-* vào catalog ngay trong spec này — mã đã chốt 2026-12-05 (docs/open-questions.md/OQ-424 ĐÃ ĐÓNG), ĐÃ ĐĂNG KÝ ở P5.1b (docs/AMENDMENTS.md/D6).
+
+## §40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)
+
+Plan docs/plans/designer-t-oq-018-plan.md (anh Tiến duyệt 2026-12-17 13:36 +07, chốt A cả 3 câu: Q1 group cấp cao nhất + resize co giãn children, Q2 clipboard nội bộ phiên, Q3 pan/zoom không lưu vào file màn hình) đã implement đủ Phase 0–4, mỗi phase một PR gate xanh mới merge: Phase 0 sửa nền group (htmlControls offset, move khử trùng, duplicate trong group, locked nhất quán), Phase 1 chọn nhiều + bàn phím, Phase 2 kéo-thả + resize 8 tay nắm, Phase 3 Group/Ungroup + clipboard + lock, Phase 4 pan/zoom (Ctrl+cuộn quanh con trỏ, Space/nút giữa pan, nút vừa khung, clamp 0,25–4) + render lưới theo `screen.grid` + trợ giúp phím tắt `?`. Mọi thao tác chuột đi qua `toLogical(..., viewport)` duy nhất trong `apps/web/src/api/hmi-designer-geometry.ts`, có unit test tính tay + e2e kéo/chọn/resize dưới zoom. Đóng điểm 9/13 của docs/open-questions.md/OQ-418 (điểm cuối còn mở → OQ-418 đóng trọn) và tick docs/plans/open-questions-resolution-todo.md/T-OQ-018. Ngoài phạm vi còn ghi trong plan: xoay widget (P1), align/distribute, kéo từ palette, pinch cảm ứng, thêm loại widget palette ellipse/line/polyline (task riêng nếu cần).

@@ -39,6 +39,7 @@ import {
   saveDraft,
 } from '../api/hmi-designer.js';
 import {
+  FIT_VIEWPORT,
   RESIZE_HANDLES,
   ancestorIds,
   boundingBox,
@@ -46,6 +47,7 @@ import {
   isEditableTarget,
   mergeSelection,
   nudgeDelta,
+  panViewport,
   rectFromPoints,
   resizeHandlePoint,
   resizeRect,
@@ -54,9 +56,11 @@ import {
   toggleSelection,
   toLogical,
   widgetsInRect,
+  zoomViewportAt,
   type Point,
   type Rect,
   type ResizeHandle,
+  type Viewport,
 } from '../api/hmi-designer-geometry.js';
 import type { WsClient } from '../ws-client.js';
 import { t, type Lang } from '../i18n/index.js';
@@ -140,6 +144,12 @@ export function HmiDesigner(props: HmiDesignerProps) {
   // trước); rỗng = cấp ngoài. Group lồng có sẵn từ JSON vào sâu được, Esc
   // thoát từng cấp.
   const [enteredPath, setEnteredPath] = useState<string[]>([]);
+  // Viewport pan/zoom (Phase 4, Q3 A): view state thuần, không lưu vào
+  // JSON màn hình; mở designer luôn vừa khung. Pan đang kéo + Space giữ.
+  const [viewport, setViewport] = useState<Viewport>(FIT_VIEWPORT);
+  const [pan, setPan] = useState<{ pointerId: number; startClient: Point; startViewport: Viewport } | null>(null);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   // Clipboard phiên nằm ngoài React (module) — tick để nút Dán cập nhật.
   const [, setClipboardTick] = useState(0);
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -301,6 +311,29 @@ export function HmiDesigner(props: HmiDesignerProps) {
       if (isEditableTarget(e.target as { tagName?: string; isContentEditable?: boolean } | null)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+      // Trợ giúp '?' (Phase 4): mở/đóng; đang mở thì chỉ Esc/'?' ăn phím.
+      if (!mod && e.key === '?') {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
+        return;
+      }
+      if (helpOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setHelpOpen(false);
+        }
+        return;
+      }
+      // Space giữ để pan (Phase 4): chỉ khi focus ở canvas/body, không
+      // cướp Space kích hoạt nút toolbar đang focus.
+      if (e.code === 'Space' && !mod) {
+        const target = e.target as HTMLElement | null;
+        if (target === canvasRef.current || target?.tagName === 'BODY') {
+          e.preventDefault();
+          if (!e.repeat) setSpaceDown(true);
+          return;
+        }
+      }
       if (mod && key === 'z' && !e.shiftKey) {
         e.preventDefault();
         setDesigner((d) => undo(d));
@@ -349,9 +382,46 @@ export function HmiDesigner(props: HmiDesignerProps) {
         }
       }
     };
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') setSpaceDown(false);
+    };
+    const onBlur = (): void => { setSpaceDown(false); };
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); };
-  }, [testMode, selection, drag, band, contextWidgets, effectiveEnteredPath, canGroup, canUngroup, draftScreen, allLocked]);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [testMode, selection, drag, band, contextWidgets, effectiveEnteredPath, canGroup, canUngroup, draftScreen, allLocked, helpOpen]);
+
+  // Ctrl+cuộn zoom quanh con trỏ (Phase 4, plan §3.4): listener native
+  // non-passive để preventDefault chặn zoom trang; cuộn thường không zoom.
+  useEffect(() => {
+    if (testMode) return;
+    const el = canvasRef.current;
+    if (el === null) return;
+    const onWheel = (e: WheelEvent): void => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const anchor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      // deltaY -100 (cuộn lên 1 nấc) → phóng ×1,1; +100 → thu ÷1,1.
+      const factor = Math.pow(1.1, -e.deltaY / 100);
+      setViewport((vp) => zoomViewportAt(vp, anchor, factor));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => { el.removeEventListener('wheel', onWheel); };
+  }, [testMode]);
+
+  const zoomBy = (factor: number): void => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const anchor = rect === undefined
+      ? { x: 0, y: 0 }
+      : { x: rect.width / 2, y: rect.height / 2 };
+    setViewport((vp) => zoomViewportAt(vp, anchor, factor));
+  };
 
   const addWidget = (kind: string): void => {
     const base = kind.startsWith('symbol:') ? kind.slice('symbol:'.length) : kind;
@@ -438,7 +508,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
   const logicalPoint = (e: React.PointerEvent): Point | null => {
     const el = canvasRef.current;
     if (el === null) return null;
-    return toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size);
+    return toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size, viewport);
   };
 
   // Chọn + kéo bằng chuột (Phase 1+2+3): click chọn đơn theo cấp đang sửa
@@ -447,6 +517,19 @@ export function HmiDesigner(props: HmiDesignerProps) {
   // rubber-band chọn widget cùng cấp giao khung (Shift+kéo cộng thêm).
   // Click trúng widget ngoài group đang sửa → thoát group, chọn widget đó.
   const onCanvasPointerDown = (e: React.PointerEvent): void => {
+    // Pan (Phase 4): Space+kéo trái hoặc nút giữa chuột — không chọn/kéo
+    // widget, chỉ dịch viewport.
+    if (e.button === 1 || (e.button === 0 && spaceDown)) {
+      e.preventDefault();
+      canvasRef.current?.focus();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setPan({
+        pointerId: e.pointerId,
+        startClient: { x: e.clientX, y: e.clientY },
+        startViewport: viewport,
+      });
+      return;
+    }
     if (e.button !== 0) return;
     // Chặn native drag/chọn văn bản của trình duyệt cướp cử chỉ kéo
     // (pointercancel giữa chừng khi kéo tập chọn).
@@ -482,6 +565,8 @@ export function HmiDesigner(props: HmiDesignerProps) {
 
   // Tay nắm resize trên bbox chọn: kéo preview, commit resizeMany lúc thả.
   const onHandlePointerDown = (handle: ResizeHandle) => (e: React.PointerEvent): void => {
+    // Space/nút giữa: để sự kiện nổi lên canvas pan, không resize.
+    if (spaceDown || e.button === 1) return;
     if (e.button !== 0 || selectionBox === null) return;
     e.preventDefault();
     e.stopPropagation();
@@ -496,6 +581,14 @@ export function HmiDesigner(props: HmiDesignerProps) {
   };
 
   const onCanvasPointerMove = (e: React.PointerEvent): void => {
+    if (pan !== null && e.pointerId === pan.pointerId) {
+      setViewport(panViewport(
+        pan.startViewport,
+        e.clientX - pan.startClient.x,
+        e.clientY - pan.startClient.y,
+      ));
+      return;
+    }
     const point = logicalPoint(e);
     if (point === null) return;
     if (band !== null) {
@@ -521,6 +614,10 @@ export function HmiDesigner(props: HmiDesignerProps) {
   };
 
   const onCanvasPointerUp = (e: React.PointerEvent): void => {
+    if (pan !== null && e.pointerId === pan.pointerId) {
+      setPan(null);
+      return;
+    }
     if (drag !== null && e.pointerId === drag.pointerId) {
       const finished = drag;
       setDrag(null);
@@ -572,7 +669,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
   const onCanvasDoubleClick = (e: React.MouseEvent): void => {
     const el = canvasRef.current;
     if (el === null) return;
-    const point = toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size);
+    const point = toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size, viewport);
     const hit = hitTestWidget(draftScreen, point.x, point.y);
     if (hit === null) return;
     const targetId = childOnPath(draftScreen.widgets, enteredId ?? null, hit);
@@ -690,7 +787,30 @@ export function HmiDesigner(props: HmiDesignerProps) {
           <input type="checkbox" data-testid="hmi-snap" checked={snap} onChange={(e) => { setSnap(e.target.checked); }} />
           {t(lang, 'hmi.designer.snap')}
         </label>
+        <button type="button" data-testid="hmi-zoom-out" onClick={() => { zoomBy(1 / 1.25); }}>
+          {t(lang, 'hmi.designer.zoomOut')}
+        </button>
+        <span data-testid="hmi-zoom-level">{String(Math.round(viewport.scale * 100))}%</span>
+        <button type="button" data-testid="hmi-zoom-in" onClick={() => { zoomBy(1.25); }}>
+          {t(lang, 'hmi.designer.zoomIn')}
+        </button>
+        <button type="button" data-testid="hmi-zoom-fit" onClick={() => { setViewport(FIT_VIEWPORT); }}>
+          {t(lang, 'hmi.designer.zoomFit')}
+        </button>
+        <button type="button" data-testid="hmi-help" onClick={() => { setHelpOpen(true); }}>
+          {t(lang, 'hmi.designer.help')}
+        </button>
       </div>
+
+      {helpOpen ? (
+        <div data-testid="hmi-help-dialog" role="dialog" aria-label={t(lang, 'hmi.designer.help.title')}>
+          <h3>{t(lang, 'hmi.designer.help.title')}</h3>
+          <p style={{ whiteSpace: 'pre-line' }}>{t(lang, 'hmi.designer.help.body')}</p>
+          <button type="button" data-testid="hmi-help-close" onClick={() => { setHelpOpen(false); }}>
+            {t(lang, 'hmi.designer.help.close')}
+          </button>
+        </div>
+      ) : null}
 
       {error !== null ? <div data-testid="hmi-designer-error">{error}</div> : null}
       {conflict !== null ? (
@@ -774,12 +894,32 @@ export function HmiDesigner(props: HmiDesignerProps) {
               data-testid="hmi-canvas"
               tabIndex={0}
               aria-label={t(lang, 'hmi.designer.canvasLabel')}
-              style={{ position: 'relative', touchAction: 'none', userSelect: 'none' }}
+              style={{
+                position: 'relative',
+                aspectRatio: `${String(draftScreen.size.w)} / ${String(draftScreen.size.h)}`,
+                overflow: 'hidden',
+                touchAction: 'none',
+                userSelect: 'none',
+                cursor: pan !== null ? 'grabbing' : spaceDown ? 'grab' : undefined,
+              }}
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
+              onPointerCancel={() => { setDrag(null); setBand(null); setPan(null); }}
               onDoubleClick={onCanvasDoubleClick}
             >
+              {/* Stage trong hệ transform viewport (Phase 4): runtime +
+                  lưới + khung chọn/tay nắm/rubber-band cùng một hệ tọa độ
+                  logic; viền/tay nắm chia cho scale để không phình. */}
+              <div
+                data-testid="hmi-stage"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  transform: `translate(${String(viewport.tx)}px, ${String(viewport.ty)}px) scale(${String(viewport.scale)})`,
+                  transformOrigin: '0 0',
+                }}
+              >
               <div style={{ pointerEvents: 'none' }}>
                 <HmiRuntime
                   screen={draftScreen}
@@ -793,6 +933,23 @@ export function HmiDesigner(props: HmiDesignerProps) {
                   lang={lang}
                 />
               </div>
+              {snap ? (
+                <div
+                  data-testid="hmi-grid"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    pointerEvents: 'none',
+                    backgroundImage:
+                      'linear-gradient(to right, var(--hmi-border) 1px, transparent 1px), '
+                      + 'linear-gradient(to bottom, var(--hmi-border) 1px, transparent 1px)',
+                    backgroundSize:
+                      `${String((gridSize / draftScreen.size.w) * 100)}% `
+                      + `${String((gridSize / draftScreen.size.h) * 100)}%`,
+                    opacity: 0.5,
+                  }}
+                />
+              ) : null}
               {absWidgets.map((w) => {
                 const frame = previewRectOf(w);
                 return (
@@ -806,10 +963,10 @@ export function HmiDesigner(props: HmiDesignerProps) {
                       width: `${String((frame.w / draftScreen.size.w) * 100)}%`,
                       height: `${String((frame.h / draftScreen.size.h) * 100)}%`,
                       border: selection.includes(w.id)
-                        ? '2px solid var(--hmi-accent)'
+                        ? `${String(2 / viewport.scale)}px solid var(--hmi-accent)`
                         : w.id === enteredId
-                          ? '1px dashed var(--hmi-accent)'
-                          : '1px dashed transparent',
+                          ? `${String(1 / viewport.scale)}px dashed var(--hmi-accent)`
+                          : `${String(1 / viewport.scale)}px dashed transparent`,
                       pointerEvents: 'none',
                     }}
                   />
@@ -824,7 +981,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
                     top: `${String((displayBox.y / draftScreen.size.h) * 100)}%`,
                     width: `${String((displayBox.w / draftScreen.size.w) * 100)}%`,
                     height: `${String((displayBox.h / draftScreen.size.h) * 100)}%`,
-                    border: '1px solid var(--hmi-accent)',
+                    border: `${String(1 / viewport.scale)}px solid var(--hmi-accent)`,
                     pointerEvents: 'none',
                   }}
                 />
@@ -841,11 +998,11 @@ export function HmiDesigner(props: HmiDesignerProps) {
                         position: 'absolute',
                         left: `${String((point.x / draftScreen.size.w) * 100)}%`,
                         top: `${String((point.y / draftScreen.size.h) * 100)}%`,
-                        width: 10,
-                        height: 10,
+                        width: 10 / viewport.scale,
+                        height: 10 / viewport.scale,
                         transform: 'translate(-50%, -50%)',
                         background: 'var(--hmi-accent)',
-                        border: '1px solid var(--hmi-bg, #fff)',
+                        border: `${String(1 / viewport.scale)}px solid var(--hmi-bg, #fff)`,
                         cursor: HANDLE_CURSORS[handle],
                         touchAction: 'none',
                       }}
@@ -862,11 +1019,12 @@ export function HmiDesigner(props: HmiDesignerProps) {
                     top: `${String((rectFromPoints(band.start, band.current).y / draftScreen.size.h) * 100)}%`,
                     width: `${String((rectFromPoints(band.start, band.current).w / draftScreen.size.w) * 100)}%`,
                     height: `${String((rectFromPoints(band.start, band.current).h / draftScreen.size.h) * 100)}%`,
-                    border: '1px dashed var(--hmi-accent)',
+                    border: `${String(1 / viewport.scale)}px dashed var(--hmi-accent)`,
                     pointerEvents: 'none',
                   }}
                 />
               ) : null}
+              </div>
             </div>
           )}
           {/* Thông tin chọn nằm NGOÀI canvas: trong canvas nó làm chiều cao
