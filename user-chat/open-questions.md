@@ -104,3 +104,21 @@ CI PR plan đỏ 1 test anh ạ: ws.test.ts B4 momentary, đúng flake còn lạ
 
 ## 2026-12-17 13:45 +07 — Charmy_03
 Chạy lại xanh hết, em Charmy merge plan PR #138 vào develop xong (8291c22). Em làm Phase 0 sửa nền group luôn ạ: offset runtime, move khử trùng, duplicate trong group, locked nhất quán, kèm test tái hiện từng lỗi.
+
+## 2026-12-17 13:59 +07 — Charmy_03
+Phase 0 xong phần implement anh ạ, PR #139: sửa đủ 4 lỗi nền group, test tái hiện đỏ trước xanh sau, test full 5095 passed/1 skipped. CI đang chạy, xanh em Mi merge rồi làm Phase 1 chọn nhiều + bàn phím.
+
+## 2026-12-17 14:03 +07 — Charmy_03
+CI xanh, em Charmy merge Phase 0 PR #139 vào develop xong (d57118f). Em làm Phase 1 luôn ạ: chọn nhiều Shift+click/rubber-band, phím mũi tên/Delete/Ctrl+A/Z/Y, kèm test hình học thuần và e2e.
+
+## 2026-12-17 14:19 +07 — Charmy_03
+Phase 1 xong phần implement anh ạ, PR #140: chọn nhiều Shift+click/rubber-band, panel nhóm, bàn phím đủ, e2e HMI local 4/4. Test full 5104 passed, 1 timeout comms-routes dưới tải VM chạy lại riêng 13/13 xanh. CI đang chạy, xanh em Mi merge rồi làm Phase 2 kéo-thả + resize.
+
+## 2026-12-17 14:22 +07 — Charmy_03
+Phase 1 CI xanh, em Charmy merge PR #140 vào develop xong (9dfb8cd). Chọn nhiều + bàn phím đã vào thật, e2e HMI 4/4. Em làm Phase 2 luôn ạ: kéo-thả, snap, 8 tay nắm resize, resize group co giãn children theo A anh chốt.
+
+## 2026-12-17 14:47 +07 — Charmy_03
+Phase 2 xong phần implement anh ạ, PR #141: kéo-thả một bước undo, snap theo grid màn hình, 8 tay nắm resize, resize group co giãn children. Test full 5117 passed/1 skipped, e2e HMI 5/5. CI đang chạy, xanh em Mi merge rồi làm Phase 3 Group/Ungroup + clipboard.
+
+## 2026-12-17 14:51 +07 — Charmy_03
+CI xanh, em Charmy merge Phase 2 PR #141 vào develop xong (db0b432). Em làm Phase 3 luôn ạ: Group/Ungroup Ctrl+G, double-click sửa con trong group, clipboard nội bộ Ctrl+C/V/D, lock/unlock.
