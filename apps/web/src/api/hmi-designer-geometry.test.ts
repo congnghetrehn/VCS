@@ -1,4 +1,4 @@
-// Test hình học thuần designer (T-OQ-018 Phase 1). Số kỳ vọng tính tay.
+// Test hình học thuần designer (T-OQ-018 Phase 1+2). Số kỳ vọng tính tay.
 import { describe, expect, it } from 'vitest';
 import {
   boundingBox,
@@ -7,6 +7,10 @@ import {
   nudgeDelta,
   rectFromPoints,
   rectsIntersect,
+  resizeHandlePoint,
+  resizeRect,
+  scaleRectWithin,
+  snapMoveDelta,
   toggleSelection,
   toLogical,
   topLevelAncestorId,
@@ -105,5 +109,72 @@ describe('toLogical / nudge / editable', () => {
     expect(isEditableTarget({ tagName: 'DIV', isContentEditable: true })).toBe(true);
     expect(isEditableTarget({ tagName: 'DIV' })).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
+  });
+});
+
+describe('Phase 2 — snap bbox / resizeRect / scaleRectWithin', () => {
+  it('snapMoveDelta snap vị trí bbox, giữ khoảng cách tương đối trong cụm', () => {
+    // Bbox (60,330); kéo thô (+13,-7) → đích (73,323) snap lưới 10 →
+    // (70,320) nên delta thật (+10,-10).
+    expect(snapMoveDelta({ x: 60, y: 330, w: 300, h: 56 }, 13, -7, 10, true)).toEqual({ x: 10, y: -10 });
+    // Alt tắt snap (enabled=false) hoặc lưới 0 → giữ nguyên delta thô.
+    expect(snapMoveDelta({ x: 60, y: 330, w: 300, h: 56 }, 13, -7, 10, false)).toEqual({ x: 13, y: -7 });
+    expect(snapMoveDelta({ x: 60, y: 330, w: 300, h: 56 }, 13, -7, 0, true)).toEqual({ x: 13, y: -7 });
+  });
+
+  it('resizeRect 8 tay nắm: cạnh đối diện đứng yên', () => {
+    // Khung gốc (100,50,80,40): trái 100, phải 180, trên 50, dưới 90.
+    const r = { x: 100, y: 50, w: 80, h: 40 };
+    expect(resizeRect(r, 'nw', -10, -5)).toEqual({ x: 90, y: 45, w: 90, h: 45 });
+    expect(resizeRect(r, 'n', 0, -10)).toEqual({ x: 100, y: 40, w: 80, h: 50 });
+    expect(resizeRect(r, 'ne', 10, -5)).toEqual({ x: 100, y: 45, w: 90, h: 45 });
+    expect(resizeRect(r, 'e', 10, 0)).toEqual({ x: 100, y: 50, w: 90, h: 40 });
+    expect(resizeRect(r, 'se', 10, 5)).toEqual({ x: 100, y: 50, w: 90, h: 45 });
+    expect(resizeRect(r, 's', 0, 5)).toEqual({ x: 100, y: 50, w: 80, h: 45 });
+    expect(resizeRect(r, 'sw', -10, 5)).toEqual({ x: 90, y: 50, w: 90, h: 45 });
+    expect(resizeRect(r, 'w', -10, 0)).toEqual({ x: 90, y: 50, w: 90, h: 40 });
+  });
+
+  it('resizeRect không nhỏ hơn min 4×4, không lật khung', () => {
+    const r = { x: 100, y: 50, w: 80, h: 40 };
+    // Kéo se quá tay về trái/trên: chặn ở 4×4 neo góc nw.
+    expect(resizeRect(r, 'se', -100, -100)).toEqual({ x: 100, y: 50, w: 4, h: 4 });
+    // Kéo nw qua cạnh phải/dưới: chặn ở 4×4 neo góc se (180,90).
+    expect(resizeRect(r, 'nw', 100, 100)).toEqual({ x: 176, y: 86, w: 4, h: 4 });
+  });
+
+  it('resizeRect snap cạnh đang kéo theo lưới', () => {
+    const r = { x: 100, y: 50, w: 80, h: 40 };
+    // se (+13,+7): phải 193→190 (w=90), dưới 97→100 (h=50).
+    expect(resizeRect(r, 'se', 13, 7, { snapSize: 10 })).toEqual({ x: 100, y: 50, w: 90, h: 50 });
+    // w (-13): trái 87→90 (w=90).
+    expect(resizeRect(r, 'w', -13, 0, { snapSize: 10 })).toEqual({ x: 90, y: 50, w: 90, h: 40 });
+  });
+
+  it('resizeRect Shift giữ tỉ lệ, neo cạnh/góc đối diện', () => {
+    const r = { x: 100, y: 50, w: 80, h: 40 }; // tỉ lệ 2:1
+    // se kéo ngang +20 (trục chính x): 100×50, neo góc nw.
+    expect(resizeRect(r, 'se', 20, 0, { keepAspect: true })).toEqual({ x: 100, y: 50, w: 100, h: 50 });
+    // nw kéo +20 (thu hẹp): hệ số 60/80=0,75 → 60×30, neo góc se (180,90).
+    expect(resizeRect(r, 'nw', 20, 0, { keepAspect: true })).toEqual({ x: 120, y: 60, w: 60, h: 30 });
+    // e kéo +20: 100×50, neo cạnh trái, giãn đối xứng quanh tâm y=70 → y=45.
+    expect(resizeRect(r, 'e', 20, 0, { keepAspect: true })).toEqual({ x: 100, y: 45, w: 100, h: 50 });
+  });
+
+  it('scaleRectWithin ánh xạ widget con theo tỉ lệ bbox', () => {
+    // Bbox hai nút (60,330,300,56) phóng ×2 cả hai trục → (60,330,600,112).
+    const from = { x: 60, y: 330, w: 300, h: 56 };
+    const to = { x: 60, y: 330, w: 600, h: 112 };
+    expect(scaleRectWithin({ x: 60, y: 330, w: 140, h: 56 }, from, to)).toEqual({ x: 60, y: 330, w: 280, h: 112 });
+    // Nút thứ hai x=220: 60 + (220-60)×2 = 380.
+    expect(scaleRectWithin({ x: 220, y: 330, w: 140, h: 56 }, from, to)).toEqual({ x: 380, y: 330, w: 280, h: 112 });
+  });
+
+  it('resizeHandlePoint: góc/cạnh/giữa', () => {
+    const r = { x: 100, y: 50, w: 80, h: 40 };
+    expect(resizeHandlePoint(r, 'nw')).toEqual({ x: 100, y: 50 });
+    expect(resizeHandlePoint(r, 'n')).toEqual({ x: 140, y: 50 });
+    expect(resizeHandlePoint(r, 'se')).toEqual({ x: 180, y: 90 });
+    expect(resizeHandlePoint(r, 'w')).toEqual({ x: 100, y: 70 });
   });
 });

@@ -214,3 +214,59 @@ test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nu
   await expect(page.getByTestId('hmi-widget-frame-btn-start')).toBeVisible();
   await expect(page.getByTestId('hmi-widget-frame-btn-stop')).toBeVisible();
 });
+
+test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọn, mỗi thao tác một undo', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  const canvas = page.getByTestId('hmi-canvas');
+  // Đo lại bounding box trước mỗi lần kéo: layout có thể dịch khi panel/
+  // trạng thái nháp đổi, tọa độ logic kỳ vọng vẫn giữ nguyên.
+  const drag = async (x1: number, y1: number, x2: number, y2: number): Promise<void> => {
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('không lấy được bounding box canvas');
+    const at = (lx: number, ly: number): { x: number; y: number } => ({
+      x: box.x + (lx / 1280) * box.width,
+      y: box.y + (ly / 720) * box.height,
+    });
+    const from = at(x1, y1);
+    const to = at(x2, y2);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const info = page.getByTestId('hmi-selection-info');
+
+  // Kéo btn-start (60,330,140,56) từ tâm (130,358) thêm (+40,+20) logic;
+  // snap lưới 10 giữ nguyên lượng này → (100,350). Một Ctrl+Z trả về.
+  await drag(130, 358, 170, 378);
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('(100, 350)');
+  await page.keyboard.press('Control+z');
+  await expect(info).toContainText('(60, 330)');
+
+  // Resize tay nắm se tại góc (200,386) kéo (+30,+14): cạnh phải 230 snap
+  // 230, cạnh dưới 400 snap 400 → w=170, h=70. Một Ctrl+Z trả 140×56.
+  await expect(page.getByTestId('hmi-resize-handle-se')).toBeVisible();
+  await drag(200, 386, 230, 400);
+  await expect(page.getByTestId('hmi-prop-w')).toHaveValue('170');
+  await expect(page.getByTestId('hmi-prop-h')).toHaveValue('70');
+  await page.keyboard.press('Control+z');
+  await expect(page.getByTestId('hmi-prop-w')).toHaveValue('140');
+  await expect(page.getByTestId('hmi-prop-h')).toHaveValue('56');
+
+  // Rubber-band chọn btn-start+btn-stop rồi kéo một nút trong tập chọn:
+  // cả cụm dịch (+20,0), bbox x 60 → 80; một Ctrl+Z trả lại.
+  await drag(50, 320, 370, 390);
+  await expect(info).toContainText('2');
+  await expect(info).toContainText('(60, 330)');
+  await drag(130, 358, 150, 358);
+  await expect(info).toContainText('(80, 330)');
+  await page.keyboard.press('Control+z');
+  await expect(info).toContainText('(60, 330)');
+});

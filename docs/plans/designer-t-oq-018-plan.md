@@ -202,10 +202,14 @@ lại trạng thái nửa vời dùng được sai:
   toggle chọn, `toLogical` chưa viewport), Shift+click, rubber-band,
   panel chọn nhiều, phím mũi tên/Delete/Ctrl+A/Z/Y, focus management.
   E2E: kéo khung chọn 2 widget → nudge → vị trí đổi đúng, undo trả lại.
-- **Phase 2 — kéo-thả + resize:** pointer drag preview/commit một undo,
-  snap bbox + Alt tắt snap, 8 tay nắm resize (đơn + bbox nhiều theo Q1),
-  Esc/pointercancel hủy. E2E: kéo widget đổi x/y đúng lượng, resize góc
-  đổi w/h, một Ctrl+Z trả về trước kéo.
+- **Phase 2 — kéo-thả + resize:** ✅ implement 2026-12-17 trên nhánh
+  `feat/designer-phase2` (PR vào develop, gate trong PR): pointer drag
+  preview/commit một undo, snap bbox theo `screen.grid.size` + Alt tắt
+  snap, 8 tay nắm resize (đơn + bbox nhiều, group co giãn children theo
+  Q1 A, fontSize giữ nguyên; locked/con cháu locked đứng yên),
+  Shift giữ tỉ lệ, Esc/pointercancel hủy preview. E2E: kéo widget đổi
+  x/y đúng lượng, resize góc đổi w/h, kéo tập chọn, mỗi thao tác một
+  Ctrl+Z trả về trước kéo.
 - **Phase 3 — Group/Ungroup + clipboard:** nút + phím tắt group/ungroup,
   vào-trong-group (double-click/Esc) theo Q1, clipboard nội bộ Ctrl+C/V/D
   theo Q2, lock/unlock trên UI. E2E: chọn 2 → Group → kéo cả cụm →
