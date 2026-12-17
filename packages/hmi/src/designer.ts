@@ -26,10 +26,24 @@ export interface DesignerState {
   future: HmiScreen[];
 }
 
+/** Khung chữ nhật tọa độ logic (bbox chọn / đích resize). */
+export interface DesignerBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export type DesignerEdit =
   | { kind: 'add'; widget: HmiWidget }
   | { kind: 'move'; ids: string[]; dx: number; dy: number }
   | { kind: 'resize'; id: string; w: number; h: number }
+  /**
+   * Resize bbox chọn nhiều (Phase 2, Q1 A): mọi widget trong ids được ánh
+   * xạ theo tỉ lệ từ bbox `from` sang `to`; group co giãn children theo
+   * tỉ lệ (fontSize giữ nguyên). Một edit = một bước undo.
+   */
+  | { kind: 'resizeMany'; ids: string[]; from: DesignerBox; to: DesignerBox }
   | { kind: 'setProp'; id: string; patch: Record<string, unknown> }
   | { kind: 'delete'; ids: string[] }
   | { kind: 'duplicate'; ids: string[] }
@@ -122,6 +136,85 @@ function deleteWidgets(widgets: HmiWidget[], ids: ReadonlySet<string>): HmiWidge
   return out;
 }
 
+/**
+ * Co giãn một widget theo hệ số từng trục (tọa độ tương đối trong group):
+ * x/y/w/h nhân hệ số, group đệ quy children. Thuộc tính khác (fontSize…)
+ * giữ nguyên — Q1 A: font không phóng theo cụm.
+ */
+function scaleWidget(w: HmiWidget, sx: number, sy: number): HmiWidget {
+  const scaled: HmiWidget = { ...w, x: w.x * sx, y: w.y * sy, w: w.w * sx, h: w.h * sy };
+  if (scaled.type === 'group') {
+    return { ...scaled, children: scaled.children.map((c) => scaleWidget(c, sx, sy)) };
+  }
+  return scaled;
+}
+
+/**
+ * Đặt widget vào khung mới; group co giãn children theo tỉ lệ khung
+ * mới/cũ (Phase 2, Q1 A) thay vì chỉ đổi khung như trước.
+ */
+function resizeWidgetTo(w: HmiWidget, box: DesignerBox): HmiWidget {
+  if (w.type !== 'group' || w.w <= 0 || w.h <= 0) return { ...w, ...box };
+  const sx = box.w / w.w;
+  const sy = box.h / w.h;
+  return { ...w, ...box, children: w.children.map((c) => scaleWidget(c, sx, sy)) };
+}
+
+/**
+ * Resize một widget theo id (kể cả con trong group — khung group giữ
+ * nguyên). Locked (chính nó hoặc con cháu, với group) chặn resize như
+ * move/delete Phase 0.
+ */
+function resizeOne(widgets: HmiWidget[], id: string, w: number, h: number): HmiWidget[] {
+  return widgets.map((widget) => {
+    if (widget.id === id) {
+      if (hasLockedSelfOrDescendant(widget)) return widget;
+      return resizeWidgetTo(widget, { x: widget.x, y: widget.y, w, h });
+    }
+    if (widget.type === 'group') return { ...widget, children: resizeOne(widget.children, id, w, h) };
+    return widget;
+  });
+}
+
+/**
+ * Resize bbox chọn nhiều: widget được chọn ánh xạ theo tỉ lệ from→to
+ * (tọa độ tuyệt đối, đổi lại tương đối theo cha). Chọn cả tổ tiên lẫn con
+ * thì chỉ tổ tiên co giãn (con đã co theo group). Widget locked hoặc
+ * group chứa con cháu locked đứng yên, phần còn lại vẫn co giãn.
+ */
+function resizeManyWidgets(
+  widgets: HmiWidget[],
+  ids: ReadonlySet<string>,
+  from: DesignerBox,
+  to: DesignerBox,
+  offsetX: number,
+  offsetY: number,
+  ancestorResizing: boolean,
+): HmiWidget[] {
+  const sx = to.w / from.w;
+  const sy = to.h / from.h;
+  return widgets.map((w) => {
+    const resizing = !ancestorResizing && ids.has(w.id) && !hasLockedSelfOrDescendant(w);
+    if (resizing) {
+      const absX = offsetX + w.x;
+      const absY = offsetY + w.y;
+      return resizeWidgetTo(w, {
+        x: to.x + (absX - from.x) * sx - offsetX,
+        y: to.y + (absY - from.y) * sy - offsetY,
+        w: w.w * sx,
+        h: w.h * sy,
+      });
+    }
+    if (w.type === 'group') {
+      return {
+        ...w,
+        children: resizeManyWidgets(w.children, ids, from, to, offsetX + w.x, offsetY + w.y, ancestorResizing),
+      };
+    }
+    return w;
+  });
+}
+
 function findTopLevelIndex(widgets: readonly HmiWidget[], id: string): number {
   return widgets.findIndex((w) => w.id === id);
 }
@@ -137,10 +230,14 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
       return next;
     }
     case 'resize': {
-      // Locked chặn resize như move/delete (Phase 0); mở khóa rồi mới đổi.
-      next.widgets = mapWidgets(next.widgets, (w) =>
-        w.id === edit.id && w.locked !== true ? { ...w, w: edit.w, h: edit.h } : w,
-      );
+      // Locked chặn resize như move/delete (Phase 0); group co giãn
+      // children theo tỉ lệ (Phase 2, Q1 A).
+      next.widgets = resizeOne(next.widgets, edit.id, edit.w, edit.h);
+      return next;
+    }
+    case 'resizeMany': {
+      if (edit.from.w <= 0 || edit.from.h <= 0 || edit.to.w <= 0 || edit.to.h <= 0) return screen;
+      next.widgets = resizeManyWidgets(next.widgets, new Set(edit.ids), edit.from, edit.to, 0, 0, false);
       return next;
     }
     case 'setProp': {

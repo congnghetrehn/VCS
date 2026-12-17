@@ -117,15 +117,19 @@ export interface WidgetHit {
   y: number;
   w: number;
   h: number;
+  /** Cờ locked của chính widget (preview kéo: locked đứng yên). */
+  locked: boolean;
+  /** Id group cha trực tiếp; undefined ở cấp cao nhất. */
+  parentId?: string | undefined;
 }
 
 /** Vị trí tuyệt đối của mọi widget (group cộng dồn offset), theo thứ tự vẽ. */
 export function absoluteWidgets(screen: HmiScreen): WidgetHit[] {
   const out: WidgetHit[] = [];
-  const walk = (widgets: readonly HmiWidget[], ox: number, oy: number): void => {
+  const walk = (widgets: readonly HmiWidget[], ox: number, oy: number, parentId?: string): void => {
     for (const w of widgets) {
-      out.push({ id: w.id, x: ox + w.x, y: oy + w.y, w: w.w, h: w.h });
-      if (w.type === 'group') walk(w.children, ox + w.x, oy + w.y);
+      out.push({ id: w.id, x: ox + w.x, y: oy + w.y, w: w.w, h: w.h, locked: w.locked === true, parentId });
+      if (w.type === 'group') walk(w.children, ox + w.x, oy + w.y, w.id);
     }
   };
   walk(screen.widgets, 0, 0);

@@ -1,6 +1,6 @@
-// Hình học thuần cho designer HMI tương tác (T-OQ-018 Phase 1, plan §3.1/§3.4).
-// Không DOM: mọi hàm nhận số/plain object để unit test tính tay được.
-// Phase 4 (pan/zoom) mở rộng toLogical bằng viewport; Phase 1 chưa viewport.
+// Hình học thuần cho designer HMI tương tác (T-OQ-018 Phase 1+2, plan
+// §3.1/§3.2/§3.4). Không DOM: mọi hàm nhận số/plain object để unit test
+// tính tay được. Phase 4 (pan/zoom) mở rộng toLogical bằng viewport.
 
 export interface Point {
   x: number;
@@ -133,4 +133,115 @@ export function isEditableTarget(
   if (target.isContentEditable === true) return true;
   const tag = target.tagName?.toUpperCase();
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+}
+
+/**
+ * Snap độ dịch kéo theo bbox chung (plan §3.2): snap vị trí bbox sau khi
+ * dịch, không snap từng widget — khoảng cách tương đối trong cụm giữ
+ * nguyên. Alt tắt snap ở UI bằng cách truyền enabled=false.
+ */
+export function snapMoveDelta(box: Rect, dx: number, dy: number, gridSize: number, enabled: boolean): Point {
+  if (!enabled || gridSize <= 0) return { x: dx, y: dy };
+  return {
+    x: Math.round((box.x + dx) / gridSize) * gridSize - box.x,
+    y: Math.round((box.y + dy) / gridSize) * gridSize - box.y,
+  };
+}
+
+/** Tám tay nắm resize trên bbox chọn (plan §3.2). */
+export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+export const RESIZE_HANDLES: readonly ResizeHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+
+export interface ResizeOptions {
+  /** Kích thước tối thiểu px logic (mặc định 4×4, plan §3.2). */
+  minW?: number;
+  minH?: number;
+  /** Lưới snap cạnh đang kéo; 0/không truyền = không snap. */
+  snapSize?: number;
+  /** Shift: giữ tỉ lệ w/h gốc, neo cạnh/góc đối diện. */
+  keepAspect?: boolean;
+}
+
+/**
+ * Resize một khung theo tay nắm + độ dịch chuột (dx, dy px logic).
+ * Cạnh đối diện tay nắm đứng yên; snap áp lên cạnh đang kéo; không nhỏ
+ * hơn min (cạnh đang kéo bị chặn lại, không lật khung).
+ */
+export function resizeRect(rect: Rect, handle: ResizeHandle, dx: number, dy: number, opts: ResizeOptions = {}): Rect {
+  const minW = opts.minW ?? 4;
+  const minH = opts.minH ?? 4;
+  const snapSize = opts.snapSize ?? 0;
+  const snapEdge = (v: number): number => (snapSize > 0 ? Math.round(v / snapSize) * snapSize : v);
+  const movesW = handle.includes('w');
+  const movesE = handle.includes('e');
+  const movesN = handle.includes('n');
+  const movesS = handle.includes('s');
+  let left = rect.x;
+  let right = rect.x + rect.w;
+  let top = rect.y;
+  let bottom = rect.y + rect.h;
+  if (movesW) left = snapEdge(left + dx);
+  if (movesE) right = snapEdge(right + dx);
+  if (movesN) top = snapEdge(top + dy);
+  if (movesS) bottom = snapEdge(bottom + dy);
+  if (right - left < minW) {
+    if (movesW) left = right - minW;
+    else right = left + minW;
+  }
+  if (bottom - top < minH) {
+    if (movesN) top = bottom - minH;
+    else bottom = top + minH;
+  }
+  const w = right - left;
+  const h = bottom - top;
+  if (opts.keepAspect !== true || rect.w <= 0 || rect.h <= 0) {
+    return { x: left, y: top, w, h };
+  }
+  // Giữ tỉ lệ: hệ số lấy từ trục kéo chính (độ dịch tương đối lớn hơn khi
+  // kéo góc; tay nắm cạnh chỉ có một trục). Neo cạnh đối diện; trục không
+  // kéo (tay nắm cạnh) giãn đối xứng quanh tâm.
+  const movesX = movesW || movesE;
+  const movesY = movesN || movesS;
+  let scale: number;
+  if (movesX && movesY) {
+    scale = Math.abs(dx) / rect.w >= Math.abs(dy) / rect.h ? w / rect.w : h / rect.h;
+  } else if (movesX) {
+    scale = w / rect.w;
+  } else {
+    scale = h / rect.h;
+  }
+  scale = Math.max(scale, minW / rect.w, minH / rect.h);
+  const nextW = rect.w * scale;
+  const nextH = rect.h * scale;
+  return {
+    x: movesW ? rect.x + rect.w - nextW : movesE ? rect.x : rect.x + (rect.w - nextW) / 2,
+    y: movesN ? rect.y + rect.h - nextH : movesS ? rect.y : rect.y + (rect.h - nextH) / 2,
+    w: nextW,
+    h: nextH,
+  };
+}
+
+/**
+ * Ánh xạ một khung con từ bbox cũ sang bbox mới theo tỉ lệ (resize bbox
+ * chọn nhiều, plan §3.2/Q1): vị trí + kích thước nhân hệ số từng trục.
+ */
+export function scaleRectWithin(rect: Rect, from: Rect, to: Rect): Rect {
+  if (from.w <= 0 || from.h <= 0) return { ...rect };
+  const sx = to.w / from.w;
+  const sy = to.h / from.h;
+  return {
+    x: to.x + (rect.x - from.x) * sx,
+    y: to.y + (rect.y - from.y) * sy,
+    w: rect.w * sx,
+    h: rect.h * sy,
+  };
+}
+
+/** Điểm neo của tay nắm trên khung (để vẽ tay nắm ở UI). */
+export function resizeHandlePoint(rect: Rect, handle: ResizeHandle): Point {
+  return {
+    x: handle.includes('w') ? rect.x : handle.includes('e') ? rect.x + rect.w : rect.x + rect.w / 2,
+    y: handle.includes('n') ? rect.y : handle.includes('s') ? rect.y + rect.h : rect.y + rect.h / 2,
+  };
 }

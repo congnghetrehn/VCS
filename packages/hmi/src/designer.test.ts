@@ -282,3 +282,98 @@ describe('computeProblems', () => {
     expect(computeProblems(screen([rect('r1')]), CTX)).toEqual([]);
   });
 });
+
+describe('Phase 2 — resize group/bbox co giãn children (T-OQ-018, Q1 A)', () => {
+  // Group (100,50,200,100); con r1 tương đối (10,5,100,50), text t1
+  // tương đối (20,60,80,20) fontSize 14. Tính tay, không chép implementation.
+  function groupedWithText(): HmiWidget {
+    return {
+      id: 'g1', type: 'group', x: 100, y: 50, w: 200, h: 100,
+      children: [
+        rect('r1', 10, 5),
+        { id: 't1', type: 'text', x: 20, y: 60, w: 80, h: 20, text: 'Nhãn', fontSize: 14, align: 'left', fontWeight: 'normal', fill: 'token:fg' },
+      ],
+    };
+  }
+  function groupOf(s: ReturnType<typeof createDesigner>): Extract<HmiWidget, { type: 'group' }> {
+    const g = s.screen.widgets.find((w) => w.id === 'g1');
+    if (g?.type !== 'group') throw new Error('không thấy group g1');
+    return g;
+  }
+
+  it('resize group: children co giãn theo tỉ lệ, fontSize giữ nguyên', () => {
+    let s = createDesigner(screen([groupedWithText()]));
+    // 200×100 → 400×50: sx=2, sy=0,5.
+    s = applyEdit(s, { kind: 'resize', id: 'g1', w: 400, h: 50 });
+    const g = groupOf(s);
+    expect([g.x, g.y, g.w, g.h]).toEqual([100, 50, 400, 50]);
+    // r1: (10×2, 5×0,5, 100×2, 50×0,5) = (20, 2.5, 200, 25).
+    expect(g.children[0]).toMatchObject({ id: 'r1', x: 20, y: 2.5, w: 200, h: 25 });
+    // t1: (40, 30, 160, 10), fontSize vẫn 14 (Q1 A).
+    expect(g.children[1]).toMatchObject({ id: 't1', x: 40, y: 30, w: 160, h: 10, fontSize: 14 });
+  });
+
+  it('resizeMany hai widget theo bbox: ánh xạ tỉ lệ, một bước undo', () => {
+    let s = createDesigner(screen([rect('r1', 0, 0), rect('r2', 200, 0)]));
+    // Bbox (0,0,300,50) → (0,0,600,100): sx=sy=2.
+    s = applyEdit(s, {
+      kind: 'resizeMany', ids: ['r1', 'r2'],
+      from: { x: 0, y: 0, w: 300, h: 50 }, to: { x: 0, y: 0, w: 600, h: 100 },
+    });
+    expect(s.screen.widgets.map((w) => [w.id, w.x, w.y, w.w, w.h])).toEqual([
+      ['r1', 0, 0, 200, 100],
+      ['r2', 400, 0, 200, 100],
+    ]);
+    // Một Ctrl+Z trả về nguyên trạng trước resize.
+    s = undo(s);
+    expect(s.screen.widgets.map((w) => [w.id, w.x, w.y, w.w, w.h])).toEqual([
+      ['r1', 0, 0, 100, 50],
+      ['r2', 200, 0, 100, 50],
+    ]);
+  });
+
+  it('resizeMany kèm group: children co theo; widget locked đứng yên', () => {
+    const locked = { ...rect('r9', 400, 50), locked: true };
+    let s = createDesigner(screen([groupedWithText(), locked]));
+    // Bbox bao group (100,50,200,100) + r9 (400,50,100,50) = (100,50,400,100).
+    // Kéo bbox thành (100,50,800,200): sx=sy=2.
+    s = applyEdit(s, {
+      kind: 'resizeMany', ids: ['g1', 'r9'],
+      from: { x: 100, y: 50, w: 400, h: 100 }, to: { x: 100, y: 50, w: 800, h: 200 },
+    });
+    const g = groupOf(s);
+    expect([g.x, g.y, g.w, g.h]).toEqual([100, 50, 400, 200]);
+    expect(g.children[0]).toMatchObject({ id: 'r1', x: 20, y: 10, w: 200, h: 100 });
+    // Locked không dịch/co dù nằm trong tập chọn.
+    expect(s.screen.widgets.find((w) => w.id === 'r9')).toMatchObject({ x: 400, y: 50, w: 100, h: 50 });
+  });
+
+  it('resize group chứa con locked → group đứng yên (như delete Phase 0)', () => {
+    const g0 = groupedWithText();
+    if (g0.type !== 'group') throw new Error('fixture sai');
+    const withLocked: HmiWidget = {
+      ...g0,
+      children: g0.children.map((c) => (c.id === 'r1' ? { ...c, locked: true } : c)),
+    };
+    const s0 = createDesigner(screen([withLocked]));
+    const s1 = applyEdit(s0, { kind: 'resize', id: 'g1', w: 400, h: 200 });
+    expect(s1).toBe(s0);
+    const s2 = applyEdit(s0, {
+      kind: 'resizeMany', ids: ['g1'],
+      from: { x: 100, y: 50, w: 200, h: 100 }, to: { x: 100, y: 50, w: 400, h: 200 },
+    });
+    expect(s2).toBe(s0);
+  });
+
+  it('resizeMany bbox đích/nguồn không hợp lệ → giữ nguyên state', () => {
+    const s0 = createDesigner(screen([rect('r1')]));
+    expect(applyEdit(s0, {
+      kind: 'resizeMany', ids: ['r1'],
+      from: { x: 0, y: 0, w: 100, h: 50 }, to: { x: 0, y: 0, w: 0, h: 50 },
+    })).toBe(s0);
+    expect(applyEdit(s0, {
+      kind: 'resizeMany', ids: ['r1'],
+      from: { x: 0, y: 0, w: 0, h: 50 }, to: { x: 0, y: 0, w: 100, h: 50 },
+    })).toBe(s0);
+  });
+});
