@@ -245,3 +245,48 @@ export function resizeHandlePoint(rect: Rect, handle: ResizeHandle): Point {
     y: handle.includes('n') ? rect.y : handle.includes('s') ? rect.y + rect.h : rect.y + rect.h / 2,
   };
 }
+
+/**
+ * Con trực tiếp của `parentId` nằm trên đường tới widget `id` (Phase 3,
+ * vào-trong-group): parentId null = cấp cao nhất. Click trúng cháu sâu
+ * trong group đang sửa → chọn con trực tiếp của group đó; id không thuộc
+ * cây của parentId → null (click ra ngoài group đang sửa).
+ */
+export function childOnPath(
+  widgets: readonly WidgetNode[],
+  parentId: string | null,
+  id: string,
+): string | null {
+  const contains = (node: WidgetNode): boolean =>
+    node.id === id || (node.children?.some(contains) ?? false);
+  let siblings: readonly WidgetNode[] = widgets;
+  if (parentId !== null) {
+    const findParent = (nodes: readonly WidgetNode[]): WidgetNode | undefined => {
+      for (const node of nodes) {
+        if (node.id === parentId) return node;
+        const hit = node.children !== undefined ? findParent(node.children) : undefined;
+        if (hit !== undefined) return hit;
+      }
+      return undefined;
+    };
+    const parent = findParent(widgets);
+    if (parent === undefined || parent.id === id) return null;
+    siblings = parent.children ?? [];
+  }
+  return siblings.find(contains)?.id ?? null;
+}
+
+/** Chuỗi tổ tiên của widget id (cấp cao nhất trước, không gồm chính nó). */
+export function ancestorIds(widgets: readonly WidgetNode[], id: string): string[] {
+  const walk = (nodes: readonly WidgetNode[], trail: string[]): string[] | null => {
+    for (const node of nodes) {
+      if (node.id === id) return trail;
+      if (node.children !== undefined) {
+        const hit = walk(node.children, [...trail, node.id]);
+        if (hit !== null) return hit;
+      }
+    }
+    return null;
+  };
+  return walk(widgets, []) ?? [];
+}

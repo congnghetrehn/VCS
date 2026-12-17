@@ -1,7 +1,9 @@
 // Test hình học thuần designer (T-OQ-018 Phase 1+2). Số kỳ vọng tính tay.
 import { describe, expect, it } from 'vitest';
 import {
+  ancestorIds,
   boundingBox,
+  childOnPath,
   isEditableTarget,
   mergeSelection,
   nudgeDelta,
@@ -176,5 +178,36 @@ describe('Phase 2 — snap bbox / resizeRect / scaleRectWithin', () => {
     expect(resizeHandlePoint(r, 'n')).toEqual({ x: 140, y: 50 });
     expect(resizeHandlePoint(r, 'se')).toEqual({ x: 180, y: 90 });
     expect(resizeHandlePoint(r, 'w')).toEqual({ x: 100, y: 70 });
+  });
+});
+
+describe('childOnPath / ancestorIds (Phase 3 vào-trong-group)', () => {
+  // Cây: g1[r1, g2[r3]], top. Tính tay theo cấu trúc.
+  const tree = [
+    { id: 'g1', type: 'group', children: [
+      { id: 'r1', type: 'rect' },
+      { id: 'g2', type: 'group', children: [{ id: 'r3', type: 'rect' }] },
+    ] },
+    { id: 'top', type: 'rect' },
+  ];
+
+  it('cấp ngoài: trúng cháu sâu → quy về group cấp cao nhất', () => {
+    expect(childOnPath(tree, null, 'r3')).toBe('g1');
+    expect(childOnPath(tree, null, 'top')).toBe('top');
+    expect(childOnPath(tree, null, 'khong-co')).toBeNull();
+  });
+
+  it('trong g1: trúng r3 → chọn g2 (con trực tiếp); trúng top → null (ra ngoài)', () => {
+    expect(childOnPath(tree, 'g1', 'r3')).toBe('g2');
+    expect(childOnPath(tree, 'g1', 'r1')).toBe('r1');
+    expect(childOnPath(tree, 'g1', 'top')).toBeNull();
+    expect(childOnPath(tree, 'g1', 'g1')).toBeNull();
+    expect(childOnPath(tree, 'g2', 'r3')).toBe('r3');
+  });
+
+  it('ancestorIds: chuỗi tổ tiên cấp cao nhất trước', () => {
+    expect(ancestorIds(tree, 'r3')).toEqual(['g1', 'g2']);
+    expect(ancestorIds(tree, 'top')).toEqual([]);
+    expect(ancestorIds(tree, 'khong-co')).toEqual([]);
   });
 });

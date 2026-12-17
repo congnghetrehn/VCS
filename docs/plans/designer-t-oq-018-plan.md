@@ -210,11 +210,15 @@ lại trạng thái nửa vời dùng được sai:
   Shift giữ tỉ lệ, Esc/pointercancel hủy preview. E2E: kéo widget đổi
   x/y đúng lượng, resize góc đổi w/h, kéo tập chọn, mỗi thao tác một
   Ctrl+Z trả về trước kéo.
-- **Phase 3 — Group/Ungroup + clipboard:** nút + phím tắt group/ungroup,
-  vào-trong-group (double-click/Esc) theo Q1, clipboard nội bộ Ctrl+C/V/D
-  theo Q2, lock/unlock trên UI. E2E: chọn 2 → Group → kéo cả cụm →
-  Publish → runtime đúng vị trí (kể cả button trong group); Ungroup trả
-  lại; copy/paste id mới không trùng.
+- **Phase 3 — Group/Ungroup + clipboard:** ✅ implement 2026-12-17 trên
+  nhánh `feat/designer-phase3` (PR vào develop, gate trong PR): nút +
+  Ctrl+G/Ctrl+Shift+G (Q1 A không lồng group mới, lõi thuần chặn), double-
+  click vào trong group sửa con + Esc/click ngoài thoát, clipboard nội bộ
+  phiên Ctrl+C/V/D (Q2 A, tọa độ tuyệt đối, offset dán dồn 20/40/60),
+  lock/unlock UI, selection sau group/ungroup/duplicate/paste do lõi đặt.
+  E2E: chọn 2 → Group → kéo cả cụm → vào trong kéo con → copy/paste →
+  Publish → runtime button trong group đúng vị trí; Ungroup trả lại;
+  lock chặn kéo/xóa; clipboard sống qua thoát/vào designer.
 - **Phase 4 — pan/zoom + lưới + trợ giúp:** viewport transform, Ctrl+cuộn
   zoom quanh con trỏ, Space/giữa chuột pan, nút vừa khung, render lưới,
   dialog `?` phím tắt, i18n/ARIA hoàn thiện. E2E: zoom rồi kéo widget vẫn

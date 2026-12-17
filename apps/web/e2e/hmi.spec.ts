@@ -270,3 +270,179 @@ test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọ
   await page.keyboard.press('Control+z');
   await expect(info).toContainText('(60, 330)');
 });
+
+test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con → copy/paste → Publish → Ungroup', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  const canvas = page.getByTestId('hmi-canvas');
+  const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('không lấy được bounding box canvas');
+    return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };
+  };
+  const drag = async (x1: number, y1: number, x2: number, y2: number): Promise<void> => {
+    const from = await at(x1, y1);
+    const to = await at(x2, y2);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const info = page.getByTestId('hmi-selection-info');
+
+  // Rubber-band chọn btn-start+btn-stop rồi Group: group (60,330) 300×56.
+  await drag(50, 320, 370, 390);
+  await expect(info).toContainText('2');
+  await expect(page.getByTestId('hmi-group')).toBeEnabled();
+  await page.getByTestId('hmi-group').click();
+  await expect(page.getByTestId('hmi-widget-frame-group')).toBeVisible();
+  await expect(info).toContainText('group');
+  await expect(info).toContainText('(60, 330)');
+  await expect(page.getByTestId('hmi-group')).toBeDisabled();
+  await expect(page.getByTestId('hmi-ungroup')).toBeEnabled();
+
+  // Kéo cả cụm +20 → group (80,330), button con đi theo.
+  await drag(130, 358, 150, 358);
+  await expect(info).toContainText('(80, 330)');
+
+  // Double-click vào group: sửa con btn-start (tuyệt đối 80,330), kéo con
+  // +10 → (90,330); Esc thoát ra chọn lại group; undo trả con về chỗ cũ.
+  const dbl = await at(150, 358);
+  await page.mouse.dblclick(dbl.x, dbl.y);
+  await expect(page.getByTestId('hmi-entered-group')).toContainText('group');
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('(80, 330)');
+  await drag(150, 358, 160, 358);
+  await expect(info).toContainText('(90, 330)');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('hmi-entered-group')).toHaveCount(0);
+  await expect(info).toContainText('group');
+  await expect(info).toContainText('(80, 330)');
+  await page.keyboard.press('Control+z');
+
+  // Copy/paste group: dán lần 1 group_2 tại (100,350), lần 2 group_3 tại
+  // (120,370) — offset dồn, id không trùng. Xóa cả hai bản dán.
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  await expect(info).toContainText('group_2');
+  await expect(info).toContainText('(100, 350)');
+  await page.keyboard.press('Control+v');
+  await expect(info).toContainText('group_3');
+  await expect(info).toContainText('(120, 370)');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-group_3')).toHaveCount(0);
+  const pasteClick = await at(110, 360);
+  await page.mouse.click(pasteClick.x, pasteClick.y);
+  await expect(info).toContainText('group_2');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-group_2')).toHaveCount(0);
+
+  // Publish: runtime button trong group đúng vị trí tuyệt đối (80/1280,
+  // 240/1280 bề ngang) — khóa lỗi offset htmlControls Phase 0.
+  const put1 = page.waitForResponse(
+    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+  );
+  await page.getByTestId('hmi-publish').click();
+  await put1;
+  await page.getByTestId('hmi-designer-exit').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  const runtimeBox = await page.getByTestId('hmi-runtime').boundingBox();
+  const startBox = await page.getByTestId('hmi-button-btn-start').boundingBox();
+  const stopBox = await page.getByTestId('hmi-button-btn-stop').boundingBox();
+  if (runtimeBox === null || startBox === null || stopBox === null) throw new Error('thiếu bounding box runtime');
+  expect(Math.abs((startBox.x - runtimeBox.x) / runtimeBox.width - 80 / 1280)).toBeLessThan(0.01);
+  expect(Math.abs((stopBox.x - runtimeBox.x) / runtimeBox.width - 240 / 1280)).toBeLessThan(0.01);
+
+  // Dọn: vào lại designer, Ungroup bằng phím tắt, nudge cụm về (60,330),
+  // Publish khôi phục màn hình gốc cho test khác.
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+  const groupClick = await at(150, 358);
+  await page.mouse.click(groupClick.x, groupClick.y);
+  await expect(info).toContainText('group');
+  await page.keyboard.press('Control+Shift+g');
+  await expect(info).toContainText('2');
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('(80, 330)');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(info).toContainText('(60, 330)');
+  const put2 = page.waitForResponse(
+    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+  );
+  await page.getByTestId('hmi-publish').click();
+  await put2;
+  await page.getByTestId('hmi-designer-exit').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+});
+
+test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua thoát/vào designer', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  const canvas = page.getByTestId('hmi-canvas');
+  const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('không lấy được bounding box canvas');
+    return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };
+  };
+  const drag = async (x1: number, y1: number, x2: number, y2: number): Promise<void> => {
+    const from = await at(x1, y1);
+    const to = await at(x2, y2);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  };
+  const info = page.getByTestId('hmi-selection-info');
+
+  // Chọn btn-reset (380,330), khóa: kéo không đi, Delete không xóa.
+  const reset = await at(450, 358);
+  await page.mouse.click(reset.x, reset.y);
+  await expect(info).toContainText('btn-reset');
+  await page.getByTestId('hmi-lock').click();
+  await expect(page.getByTestId('hmi-lock')).toHaveText('Mở khóa');
+  await drag(450, 358, 480, 358);
+  await expect(info).toContainText('(380, 330)');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-btn-reset')).toBeVisible();
+
+  // Mở khóa: kéo +10 được, undo trả lại; chép rồi thoát designer.
+  await page.getByTestId('hmi-lock').click();
+  await expect(page.getByTestId('hmi-lock')).toHaveText('Khóa');
+  await drag(450, 358, 460, 358);
+  await expect(info).toContainText('(390, 330)');
+  await page.keyboard.press('Control+z');
+  await expect(info).toContainText('(380, 330)');
+  await page.keyboard.press('Control+c');
+  await page.getByTestId('hmi-designer-exit').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+
+  // Vào lại designer cùng phiên: clipboard còn, dán btn-reset_2 (400,350);
+  // Ctrl+D nhân bản tiếp (420,370); xóa cả hai bản sao.
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+  await expect(page.getByTestId('hmi-paste')).toBeEnabled();
+  await page.getByTestId('hmi-paste').click();
+  await expect(info).toContainText('btn-reset_2');
+  await expect(info).toContainText('(400, 350)');
+  await page.keyboard.press('Control+d');
+  await expect(info).toContainText('btn-reset_2_copy');
+  await expect(info).toContainText('(420, 370)');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-btn-reset_2_copy')).toHaveCount(0);
+  const pasteClick = await at(470, 378);
+  await page.mouse.click(pasteClick.x, pasteClick.y);
+  await expect(info).toContainText('btn-reset_2');
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-btn-reset_2')).toHaveCount(0);
+});

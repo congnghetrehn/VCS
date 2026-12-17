@@ -1,9 +1,14 @@
 // Test client fetch HMI + helper designer — @vcs/web (P4.8, M4 §11.9).
 import { describe, expect, it } from 'vitest';
-import { stringifyScreen, type HmiScreen } from '@vcs/hmi';
+import { applyEdit, createDesigner, stringifyScreen, type HmiScreen, type HmiWidget } from '@vcs/hmi';
 import { HmiApiError, createHmiClient } from './hmi.js';
 import {
+  clearDesignerClipboard,
   clearDraft,
+  collectClipboardWidgets,
+  copySelectionToClipboard,
+  designerClipboardPaste,
+  hasDesignerClipboard,
   exportHmiScreen,
   loadDraft,
   parseHmiImport,
@@ -155,5 +160,68 @@ describe('parseHmiImport / exportHmiScreen', () => {
   it('vượt 2 MB → HMI-EXPORT-001', () => {
     const big = `{"schemaVersion":1,"id":"main","title":"${'x'.repeat(2 * 1024 * 1024)}","size":{"w":1,"h":1},"widgets":[]}`;
     expect(parseHmiImport(big)).toMatchObject({ ok: false, code: 'HMI-EXPORT-001' });
+  });
+});
+
+describe('clipboard nội bộ phiên (Phase 3, Q2 A)', () => {
+  // Group g1 tại (100,50), con r1 tương đối (10,5) → tuyệt đối (110,55).
+  const groupedScreen: HmiScreen = {
+    schemaVersion: 1, id: 'main', title: 'Chính', size: { w: 1280, h: 720 },
+    widgets: [
+      {
+        id: 'g1', type: 'group', x: 100, y: 50, w: 200, h: 100,
+        children: [
+          { id: 'r1', type: 'rect', x: 10, y: 5, w: 80, h: 40, fill: 'token:bg', stroke: 'token:border', strokeWidth: 1 },
+          { id: 'r2', type: 'rect', x: 110, y: 5, w: 80, h: 40, fill: 'token:bg', stroke: 'token:border', strokeWidth: 1 },
+        ],
+      },
+      { id: 'top', type: 'rect', x: 400, y: 50, w: 80, h: 40, fill: 'token:bg', stroke: 'token:border', strokeWidth: 1 },
+    ],
+  };
+
+  it('chép con trong group → tọa độ tuyệt đối; chọn cả group lẫn con chỉ lấy group', () => {
+    const child = collectClipboardWidgets(groupedScreen, ['r1']);
+    expect(child.map((w) => [w.id, w.x, w.y])).toEqual([['r1', 110, 55]]);
+    const both = collectClipboardWidgets(groupedScreen, ['g1', 'r1', 'top']);
+    expect(both.map((w) => w.id)).toEqual(['g1', 'top']);
+    expect(collectClipboardWidgets(groupedScreen, [])).toEqual([]);
+  });
+
+  it('copy → paste offset 20/40/60, clone sâu, chép lại reset offset, clear hết', () => {
+    clearDesignerClipboard();
+    expect(hasDesignerClipboard()).toBe(false);
+    expect(designerClipboardPaste()).toBeNull();
+    expect(copySelectionToClipboard(groupedScreen, ['r1'])).toBe(1);
+    expect(hasDesignerClipboard()).toBe(true);
+    const p1 = designerClipboardPaste();
+    expect(p1?.offset).toBe(20);
+    expect(p1?.widgets.map((w) => [w.id, w.x, w.y])).toEqual([['r1', 110, 55]]);
+    // Sửa bản dán không đụng clipboard.
+    if (p1 !== null && p1.widgets[0] !== undefined) p1.widgets[0].x = 999;
+    const p2 = designerClipboardPaste();
+    expect(p2?.offset).toBe(40);
+    expect(p2?.widgets[0]?.x).toBe(110);
+    // Chép lại → offset quay về 20.
+    expect(copySelectionToClipboard(groupedScreen, ['top'])).toBe(1);
+    expect(designerClipboardPaste()?.offset).toBe(20);
+    // Chép rỗng giữ clipboard cũ.
+    expect(copySelectionToClipboard(groupedScreen, [])).toBe(0);
+    expect(hasDesignerClipboard()).toBe(true);
+    clearDesignerClipboard();
+    expect(hasDesignerClipboard()).toBe(false);
+  });
+
+  it('dán sang màn hình khác cùng phiên: id giữ khi không trùng, vị trí + offset', () => {
+    clearDesignerClipboard();
+    copySelectionToClipboard(groupedScreen, ['g1']);
+    const paste = designerClipboardPaste();
+    if (paste === null) throw new Error('clipboard rỗng');
+    const other: HmiScreen = { schemaVersion: 1, id: 'other', title: 'Khác', size: { w: 800, h: 600 }, widgets: [] };
+    const s = applyEdit(createDesigner(other), { kind: 'paste', widgets: paste.widgets, offset: paste.offset });
+    expect(s.selection).toEqual(['g1']);
+    const g: HmiWidget | undefined = s.screen.widgets[0];
+    expect([g?.x, g?.y]).toEqual([120, 70]);
+    expect(g?.type === 'group' ? g.children.map((c) => c.id) : []).toEqual(['r1', 'r2']);
+    clearDesignerClipboard();
   });
 });
