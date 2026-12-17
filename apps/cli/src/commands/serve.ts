@@ -10,6 +10,7 @@ import { stat } from 'node:fs/promises';
 import { ProjectInvalidError } from '@vcs/kernel';
 import { formatDiagnostic } from '@vcs/schemas';
 import { createServer, resolveServerConfig, type RunningServer } from '@vcs/server';
+import { VERSION } from './version.js';
 
 export interface ServeOptions {
   port?: string;
@@ -37,6 +38,11 @@ async function startServer(dir: string, opts?: ServeOptions): Promise<RunningSer
   });
   await server.start();
   return server;
+}
+
+/** Banner khởi động serve — kèm version CLI (OQ-051, T-OQ-004). */
+export function formatServeBanner(url: string, projectName: string): string {
+  return `vcs ${VERSION} server đang chạy tại ${url} (project: ${projectName})`;
 }
 
 /** Khởi động server (không chờ signal) — dùng cho test và `serveCommand`. */
@@ -78,9 +84,7 @@ export async function serveCommand(dir: string | undefined, opts?: ServeOptions)
       'vcs serve: cảnh báo — bind 0.0.0.0 mở server ra toàn mạng; M0 không có xác thực, chỉ dùng trên máy cục bộ/mạng tin cậy.',
     );
   }
-  console.log(
-    `vcs server đang chạy tại ${server.url} (project: ${server.service.snapshotProject().name})`,
-  );
+  console.log(formatServeBanner(server.url, server.service.snapshotProject().name));
   if (opts?.open === true) {
     openBrowser(server.url);
   }

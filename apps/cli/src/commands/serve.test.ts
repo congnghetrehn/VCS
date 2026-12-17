@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { serveCommand, startServe, type ServeHandle } from './serve.js';
+import { formatServeBanner, serveCommand, startServe, type ServeHandle } from './serve.js';
+import { VERSION } from './version.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 const HELLO_TAGS = join(ROOT, 'examples', 'hello-tags');
@@ -45,6 +46,14 @@ describe('serveCommand — mã thoát', () => {
       'version: 1\ntags:\n  - name: X\n    type: WrongType\n',
     );
     expect(await serveCommand(dir, {})).toBe(2);
+  });
+});
+
+describe('formatServeBanner', () => {
+  it('banner kèm version CLI (OQ-051)', () => {
+    expect(formatServeBanner('http://127.0.0.1:1234/', 'demo')).toBe(
+      `vcs ${VERSION} server đang chạy tại http://127.0.0.1:1234/ (project: demo)`,
+    );
   });
 });
 
