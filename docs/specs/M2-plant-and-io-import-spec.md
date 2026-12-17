@@ -543,7 +543,7 @@ Tất cả bước là **hàm thuần** (input → output + diagnostics), chạy
 
 ### 8.2 Đọc file (FR-102)
 - **CSV**: tự nhận encoding (UTF-8, UTF-8 BOM, Windows-1252; thử UTF-16 nếu có BOM), dấu phân tách (`, ; \t |`) bằng thống kê nhất quán số cột trên 20 dòng đầu; hỗ trợ dấu nháy kép, xuống dòng trong ô.
-- **XLSX**: liệt kê sheet (kèm số dòng/cột), cho chọn sheet; ô công thức lấy **giá trị cache**; ô merge: giá trị của ô đầu điền cho vùng merge theo cấu hình `fillDownColumns` (mặc định bật cho cột `station/area` nếu phát hiện merge dọc); bỏ qua dòng/cột ẩn (tùy chọn, mặc định bỏ qua dòng ẩn).
+- **XLSX**: liệt kê sheet (kèm số dòng/cột), cho chọn sheet; ô công thức lấy **giá trị cache**; ô merge: giá trị của ô đầu điền cho vùng merge theo cấu hình `fillDownColumns` (mặc định bật cho cột `station/area` nếu phát hiện merge dọc); bỏ qua dòng/cột ẩn (tùy chọn, mặc định bỏ qua dòng ẩn). Cell comment (kể cả layout openpyxl `xl/comments/comment<N>.xml`, docs/open-questions.md/OQ-404) không làm crash import: part comment bị bỏ qua khi đọc vì không chứa dữ liệu I/O.
 - Kích thước: hỗ trợ ≥ 20 000 dòng; đọc streaming ở server; trả về trang đầu (50 dòng) để xem trước.
 
 ### 8.3 Nhận diện header và gợi ý mapping

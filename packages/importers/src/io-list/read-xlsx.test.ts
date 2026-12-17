@@ -3,6 +3,7 @@
 // file thật ngoài fixture io-list-300.xlsx.
 
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import {
   applyFillDown,
@@ -203,3 +204,51 @@ describe('applyFillDown', () => {
     expect(applyFillDown(noMerges, ['A'])).toBe(noMerges);
   });
 });
+
+describe('readXlsxBuffer — cell comment (OQ-404)', () => {
+  function buildWithNote(wb: ExcelJS.Workbook): void {
+    const ws = wb.addWorksheet('IO List');
+    ws.addRow(['Tag Name', 'Description', 'Type', 'Address']);
+    ws.addRow(['M01_RUN_CMD', 'Motor run', 'DO', '%Q0.0']);
+    ws.getCell('A1').note = 'Tên tag theo quy ước dự án';
+    ws.getCell('B2').note = 'Ghi chú dòng dữ liệu';
+  }
+
+  it('comment dạng exceljs/Excel (xl/comments1.xml) đọc bình thường', async () => {
+    const grid = await readXlsxBuffer(await toBuffer(buildWithNote));
+    expect(grid.rows[0]).toEqual(['Tag Name', 'Description', 'Type', 'Address']);
+    expect(grid.rows[1]).toEqual(['M01_RUN_CMD', 'Motor run', 'DO', '%Q0.0']);
+  });
+
+  it('comment dạng openpyxl (xl/comments/comment1.xml) không crash, đọc như file không comment', async () => {
+    // openpyxl ghi comments vào xl/comments/comment1.xml + rel
+    // Target="/xl/comments/comment1.xml" Id="comments"; exceljs chỉ
+    // nhận xl/comments<N>.xml nên crash "reading 'comments'" (OQ-404,
+    // tái hiện bằng file openpyxl thật 2026-12-17). Fixture này biến
+    // đổi file exceljs thành đúng layout openpyxl để khóa hồi quy.
+    const native = await toBuffer(buildWithNote);
+    const zip = await JSZip.loadAsync(native);
+    const commentEntry = Object.keys(zip.files).find((n) => /^xl\/comments\d+\.xml$/.test(n));
+    expect(commentEntry).toBeDefined();
+    const commentXml = await zip.file(commentEntry as string)?.async('string');
+    zip.remove(commentEntry as string);
+    zip.file('xl/comments/comment1.xml', commentXml as string);
+    for (const name of Object.keys(zip.files)) {
+      if (!name.endsWith('.rels') && name !== '[Content_Types].xml') continue;
+      const xml = await zip.file(name)?.async('string');
+      if (xml === undefined) continue;
+      zip.file(
+        name,
+        xml
+          .replaceAll('../comments1.xml', '/xl/comments/comment1.xml')
+          .replaceAll('/xl/comments1.xml', '/xl/comments/comment1.xml')
+          .replaceAll('comments1.xml', 'comments/comment1.xml'),
+      );
+    }
+    const openpyxlStyle = await zip.generateAsync({ type: 'uint8array' });
+    const grid = await readXlsxBuffer(openpyxlStyle);
+    expect(grid.rows[0]).toEqual(['Tag Name', 'Description', 'Type', 'Address']);
+    expect(grid.rows[1]).toEqual(['M01_RUN_CMD', 'Motor run', 'DO', '%Q0.0']);
+  });
+});
+
