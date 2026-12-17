@@ -68,3 +68,39 @@ CI xanh hết, em Mi merge PR #135 vào develop xong (922eb20). Điểm flake OQ
 
 ## 2026-12-17 12:54 +07 — Charmy_03
 Đợt 3b xong phần implement anh ạ: PR #136, T-OQ-013…016 xong, OQ còn mở 22 xuống 20/473. Test full 5082 passed/1 skipped, build + smoke dist xanh, không dính flake OQ-055 lần này. Em Charmy đã gộp develop mới (gồm bản sửa flake) vào nhánh sạch, CI đang chạy, xanh em merge. Sau đợt này phần tự làm còn T-OQ-017 snap7 trên CI (phải qua browser vì token thiếu quyền workflow), backlog designer/test khóa, còn lại chờ rig/dữ liệu và R-018/R-019 anh tick ạ.
+
+## 2026-12-17 12:58 +07 — Charmy_03
+CI xanh, em Mi merge PR #136 vào develop xong (9aa2e04), còn mở 20/473 OQ. Em làm tiếp đợt 4: T-OQ-019 test khóa bổ sung và chuẩn bị T-OQ-017 đưa python-snap7 + smoke dist lên CI. File ci.yml em sẽ đưa qua browser như quy định cũ, và chỉ đóng OQ-434 khi CI chứng minh snap7 chạy thật chứ không còn skip ạ.
+
+## 2026-12-17 13:22 +07 — Charmy_03
+Đợt 4 xong phần implement anh ạ: PR #137, T-OQ-019 đủ 6 test khóa, test interop snap7 đã biết FAIL rõ khi thiếu trên CI. python-snap7 3.7.0 kiểm chứng cài và chạy interop thật ở local. Em Charmy đang đưa ci.yml lên nhánh qua browser, CI xanh chứng minh snap7 chạy thật thì em tick T-OQ-017, đóng OQ-434 rồi merge. Một điểm nói thẳng: test full có 1 timeout comms-routes dưới tải VM, chạy lại riêng 13/13 xanh, không sửa kỳ vọng ạ.
+
+## 2026-12-17 13:23 +07 — Charmy_03
+ci.yml lên nhánh xong anh ạ, commit a5a9e2a đúng 1 file +12 dòng, PR #137 đã cập nhật. Em Mi đang canh CI, xanh là em tick T-OQ-017, đóng OQ-434 rồi merge.
+
+## 2026-12-17 13:27 +07 — Charmy_03
+CI xanh hết anh ạ, gồm integration với VCS_REQUIRE_SNAP7=1 nên snap7 đã chạy thật trên CI chứ không skip, e2e có smoke dist cũng xanh. Em Charmy đã tick T-OQ-017 và đóng OQ-434 trong hồ sơ, đẩy lên PR #137, canh lượt CI cuối xanh rồi merge. Sau đợt này OQ còn mở 19/473.
+
+## 2026-12-17 13:32 +07 — Charmy_03
+Merge PR #137 vào develop xong anh ạ (62d9a82). Tổng kết rà soát hôm nay: OQ còn mở 112 xuống 19/473, 6 PR #132–#137 đều CI xanh mới merge. Phần tự làm nhỏ đã hết. Còn lại: backlog designer T-OQ-018 là phase riêng khá lớn, R-018/R-019 chờ anh tick khi tiện, và 4 nhóm chờ rig/dữ liệu thật C1–C4. Em Mi đề xuất để designer sau, ưu tiên buổi rig gộp C1 khi anh có máy; anh muốn em lập plan designer luôn thì em làm ạ.
+
+## 2026-12-17 13:33 +07 — anh Tiến
+Lập plan designer T-OQ-018 luôn
+
+## 2026-12-17 13:33 +07 — Charmy_03
+Dạ, em Charmy lập plan designer luôn ạ. Em khảo sát hiện trạng designer trong code trước, rồi chia phase nhỏ kèm tối đa 3 câu hỏi cần anh chốt, plan xong em trình anh duyệt rồi mới implement.
+
+## 2026-12-17 13:35 +07 — Charmy_03
+Plan designer xong anh ạ, PR #138 docs-only. Tin tốt: lõi thuần đã có từ P4.8 (group/ungroup/paste/undo), schema đã có group nên không đổi schema, thiếu chủ yếu wiring UI. Có 1 lỗi tiềm ẩn phải sửa trước khi mở Group: button/numeric trong group render lệch offset ở runtime. Plan chia 5 phase, mỗi phase 1 PR. Ba câu cần anh chốt, em đề xuất A cả ba: Q1 group cấp cao nhất + resize co giãn children; Q2 clipboard nội bộ phiên; Q3 pan/zoom không lưu vào file màn hình.
+
+## 2026-12-17 13:36 +07 — anh Tiến
+Chốt A cả 3 câu, làm luôn
+
+## 2026-12-17 13:36 +07 — Charmy_03
+Dạ, em Charmy ghi quyết định A cả 3 vào plan rồi ạ. CI của PR plan xanh em merge, rồi implement Phase 0 sửa nền group trước, từng phase một PR như plan.
+
+## 2026-12-17 13:41 +07 — Charmy_03
+CI PR plan đỏ 1 test anh ạ: ws.test.ts B4 momentary, đúng flake còn lại đã biết, PR này chỉ sửa docs nên không liên quan. Em Mi chạy lại job đó, xanh em merge plan rồi làm Phase 0. Flake B4 này em ghi vào danh sách sửa gốc sau, cùng họ với OQ-055 vừa sửa.
+
+## 2026-12-17 13:45 +07 — Charmy_03
+Chạy lại xanh hết, em Charmy merge plan PR #138 vào develop xong (8291c22). Em làm Phase 0 sửa nền group luôn ạ: offset runtime, move khử trùng, duplicate trong group, locked nhất quán, kèm test tái hiện từng lỗi.
