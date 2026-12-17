@@ -248,7 +248,9 @@ pnpm test:e2e    # kỳ vọng: 14/14
 pnpm bench       # như mục 1
 ```
 
-Tiền lệ M0: máy anh chạy 439/439 sau fix docs/open-questions.md/OQ-074 (docs/OWNER-INBOX.md/T-001 ✅ ĐÃ XONG 2026-11-24). Còn lại ở mục này: e2e trên máy Windows thật chưa chạy + trạng thái .NET SDK/Playwright chưa báo cáo. Nếu test Windows đỏ, chụp log gửi AI — đừng sửa test để cho xanh.
+Tiền lệ M0: máy anh chạy 439/439 sau fix docs/open-questions.md/OQ-074 (docs/OWNER-INBOX.md/T-001 ✅ ĐÃ XONG 2026-11-24). Nếu test Windows đỏ, chụp log gửi AI — đừng sửa test để cho xanh.
+
+**✅ ĐÃ ĐÓNG 2026-12-17 — gate trọn trên máy Windows thật của anh PASS.** Máy dự án không internet, máy có internet không cài được pnpm (IT policy) nên chạy bằng kit offline (node.exe portable + bản copy repo, Edge có sẵn, giải nén ở `C:\vcs-windows-gate-kit-v4`): lint PASS, typecheck PASS, typecheck-web PASS, build-web PASS; unit 5036 PASS ở vòng chính + 143 PASS khi chạy lại đúng phần fail (75 tags/heap + 68 spawn CLI — fail vòng đầu do kit thiếu shim `pnpm`/`.bin/tsx` và `--expose-gc` không tới worker, không phải lỗi sản phẩm); e2e Edge 35 PASS + `plant-closedloop` A–D 4/4 PASS khi chạy lại (1 skipped). Ghi nhận trung thực: một lần chạy lại thừa bản cũ thấy e2e p38 đỏ 1 lần (34 PASS, 2 FAIL gồm lỗi pnpm đã vá) — quan sát flake, chưa tái hiện ở vòng chốt.
 
 ### 5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng
 
