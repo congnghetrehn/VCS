@@ -153,9 +153,18 @@ importers:
       commander:
         specifier: 15.1.0
         version: 15.1.0
+      exceljs:
+        specifier: 4.4.0
+        version: 4.4.0
       fastify:
         specifier: 5.12.8
         version: 5.12.8
+      node-opcua:
+        specifier: 2.189.0
+        version: 2.189.0
+      node-opcua-crypto:
+        specifier: 6.2.5
+        version: 6.2.5
       pino:
         specifier: 10.4.0
         version: 10.4.0
@@ -201,9 +210,18 @@ importers:
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens
+      exceljs:
+        specifier: 4.4.0
+        version: 4.4.0
       fastify:
         specifier: 5.12.8
         version: 5.12.8
+      node-opcua:
+        specifier: 2.189.0
+        version: 2.189.0
+      node-opcua-crypto:
+        specifier: 6.2.5
+        version: 6.2.5
       pino:
         specifier: 10.4.0
         version: 10.4.0
