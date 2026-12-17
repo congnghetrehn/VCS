@@ -213,13 +213,25 @@ describe('SimulationService — trạng thái và snapshot', () => {
 
   it("timeScale 'max': lát chạy tới hết ngân sách 8 ms (không lặp vô hạn)", async () => {
     const bundle = await makeBundle();
-    const nowMs = 0;
-    const service = new SimulationService(bundle, { now: () => nowMs });
+    // Ngân sách lát đo bằng wallNow tiêm vào: mỗi lần hỏi đồng hồ tiến
+    // 0,05 ms (mô phỏng một bước tốn 0,05 ms wall) → lát 8 ms chạy
+    // ~159 bước tất định. Trước đây test đo bằng Date.now thật nên số
+    // bước trong 8 ms phụ thuộc tải máy (89 bước khi suite song song —
+    // flake họ OQ-055); ngưỡng > 100 bước giữ nguyên.
+    let wallMs = 0;
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      wallNow: () => {
+        wallMs += 0.05;
+        return wallMs;
+      },
+    });
     try {
       service.run();
       service.setTimeScale('max');
       service.runSlice();
       expect(service.stepCount).toBeGreaterThan(100);
+      expect(service.stepCount).toBeLessThan(200);
       expect(service.state).toBe('RUNNING');
     } finally {
       service.stop();

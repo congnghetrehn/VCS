@@ -241,6 +241,13 @@ async function makeManager(
   return { mgr, log, diagnostics, files: fs.files, projectDir, tmpRoot, bundle, broker };
 }
 
+// Test gateway mạng thật (OPC UA start/restart + PKI, Modbus cổng bị
+// chiếm) đo 2,9–4,6 s/test khi chạy song song 3 file trên VM 1,5 CPU
+// (2026-12-17) — trần mặc định 5 s của Vitest nằm trong dải đo thật nên
+// updateMapping OPC UA đỏ theo tải (họ OQ-055). Trần 30 s chỉ là giới
+// hạn treo; mọi await vẫn phải hoàn thành và assert giữ nguyên.
+const NETWORK_TEST_TIMEOUT_MS = 30_000;
+
 const managers: GatewayManager[] = [];
 const tmpRoots: string[] = [];
 
@@ -267,7 +274,7 @@ function rawFc3(port: number): Promise<{ pdu: Uint8Array | undefined; timedOut: 
     const timer = setTimeout(() => {
       socket.destroy();
       resolve({ pdu: undefined, timedOut: true, socket });
-    }, 2000);
+    }, 10_000);
     socket.on('data', (chunk: Buffer) => {
       const r = parser.push(new Uint8Array(chunk));
       if (r.frames.length > 0) {
@@ -433,7 +440,7 @@ describe('upsertModbusMapInYaml / upsertOpcuaOverrideInYaml', () => {
   });
 });
 
-describe('GatewayManager vòng đời', () => {
+describe('GatewayManager vòng đời', { timeout: NETWORK_TEST_TIMEOUT_MS }, () => {
   it('list() ban đầu: 1 Modbus stopped; startAll → running; stopAll → stopped', async () => {
     const h = await track(await makeManager(commsFile()));
     expect(h.mgr.list().gateways).toHaveLength(1);
@@ -700,7 +707,7 @@ describe('GatewayManager vòng đời', () => {
   });
 });
 
-describe('GatewayManager + OPC UA', () => {
+describe('GatewayManager + OPC UA', { timeout: NETWORK_TEST_TIMEOUT_MS }, () => {
   it('OPC UA: start/stop, mapping + exportCsv có browsePath', async () => {
     const h = await track(
       await makeManager(commsFile([], [{ ...defaultOpcUaServerConfig('ua1', 'PLC1'), port: 0 }])),
