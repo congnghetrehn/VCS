@@ -17,6 +17,8 @@
   - [D-011 · Thứ tự sửa docs/open-questions.md/OQ-402 (F5/F6) so với M3 · Chặn: docs/STATE.md/P3.5 (phần C&E import dùng profile — không chặn cứng) · ✅ ĐÃ QUYẾT A 2026-11-30](#d-011--thứ-tự-sửa-docsopen-questionsmdoq-402-f5f6-so-với-m3--chặn-docsstatemdp35-phần-ce-import-dùng-profile--không-chặn-cứng---đã-quyết-a-2026-11-30)
   - [D-012 · VCS ưu tiên TIA V21.0 (bản gốc) + PLCSIM Advanced V8.0 Update 1, hỗ trợ TIA V19 — ✅ ĐÃ QUYẾT 2026-12-02](#d-012--vcs-ưu-tiên-tia-v210-bản-gốc--plcsim-advanced-v80-update-1-hỗ-trợ-tia-v19---đã-quyết-2026-12-02)
   - [D-013 · Chốt mã VER-* theo đề xuất VF-§8 — ✅ ĐÃ QUYẾT 2026-12-05](#d-013--chốt-mã-ver--theo-đề-xuất-vf-8---đã-quyết-2026-12-05)
+  - [D-014 · Tab Security sửa policy/mode qua UI hay read-only? (OQ-416 điểm 13) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-014--tab-security-sửa-policymode-qua-ui-hay-read-only-oq-416-điểm-13---đã-quyết-a-2026-12-17-1110-07)
+  - [D-015 · Cam kết spec `--compile` / `--include sources` của tia-export (OQ-453) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-015--cam-kết-spec---compile----include-sources-của-tia-export-oq-453---đã-quyết-a-2026-12-17-1110-07)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
   - [T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07](#t-001--spike-s6--kiểm-môi-trường-windows--chặn-p01--ước-tính-30-phút--cần-máy-windows-của-anh---đã-xong-2026-11-24-2302-07)
   - [T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`](#t-002--spike-s2--plcsim-advanced-hello--chặn-m5-p54p56--ước-tính-1-ngày--cần-plcsim-advanced--giấy-phép-nhóm-plcsimusers)
@@ -226,6 +228,20 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả:** P5.1b đăng ký `VER_CATALOG` vào `packages/schemas/src/diagnostics-catalog.ts` + sinh lại `docs/diagnostics.md` (147 → 150 mã); `VersionSelector` phát VER-E001 (version không có trong matrix / hàng `planned` / vendor lạ) và VER-E002 (tổ hợp unsupported / mismatch detected-vs-configured); VER-W001 do importer phát khi gặp file SimaticML mới hơn version đã biết (P5.7/P5.8) — P5.1b chỉ đăng ký, chưa phát.
 **Việc đang chờ:** không còn — P5.1b đang implement (nhánh `m5/p5.1b-registry`). **Liên quan:** docs/specs/version-framework-spec.md/§8, docs/STATE.md/§39, docs/plans/M5-plan.md/Phụ lục A (D-013), docs/open-questions.md/OQ-424
 
+### D-014 · Tab Security sửa policy/mode qua UI hay read-only? (OQ-416 điểm 13) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07
+**Bối cảnh:** Rà soát open questions 2026-12-17 đóng 15/16 điểm docs/open-questions.md/OQ-416 (duyệt R-017 2026-12-02); điểm 13 còn lại: tab Security hiện **read-only**, đổi policy/mode bằng `comms.yaml` + restart. Sửa qua UI là bề mặt bảo mật mới (tier C) nên cần anh quyết.
+**Lựa chọn:**
+- [x] A — **Giữ read-only (anh Tiến chốt 2026-12-17 11:10 +07):** đổi policy/mode bằng `comms.yaml` + restart. Tránh bề mặt sửa bảo mật qua UI khi chưa có auth đầy đủ; cấu hình bằng file đã đủ cho FAT.
+- [ ] B — Làm edit qua UI: cần `VCS_ADMIN_TOKEN` bắt buộc + audit + restart gateway; thêm machinery + rủi ro bảo mật.
+**✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07 (anh Tiến):** tab Security giữ read-only, đổi policy/mode bằng `comms.yaml` + restart; không làm edit qua UI/auth/audit. Spec M4 §10.2 + docs/scada-integration.md đã căn chữ; docs/open-questions.md/OQ-416 ĐÓNG TRỌN.
+
+### D-015 · Cam kết spec `--compile` / `--include sources` của tia-export (OQ-453) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07
+**Bối cảnh:** Spec docs/specs/M5-plcsim-s7-simaticml-spec.md/§8.2 cho phép opt-in `--compile` và `--include sources/hw`, nhưng Openness API compile/GenerateSource chưa được chứng minh trên rig; sản phẩm hiện **từ chối ồn ào exit 2** (không sai im lặng, không đổi trạng thái project TIA của anh). Đổi cam kết spec là tier C nên cần anh quyết.
+**Lựa chọn:**
+- [x] A — **Sửa spec §8.2 gác thành "chưa hỗ trợ, từ chối ồn ào" (anh Tiến chốt 2026-12-17 11:10 +07):** khớp sản phẩm hiện tại, spec hết lệch, không chạm project thật.
+- [ ] B — Giữ cam kết: probe Openness API compile/GenerateSource trên rig rồi implement (thêm việc rig + rủi ro compile chạm project thật).
+**✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07 (anh Tiến):** sửa spec M5 §8.2 gác `--compile`/`--include sources`/`hw` thành chưa hỗ trợ, khớp exporter hiện tại (`--compile` exit 2; `sources` skipped + warning exit 1, không file giả; `hw` chỉ metadata manifest). Không implement/probe compile. docs/open-questions.md/OQ-453 ĐÓNG.
+
 ## 2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật
 
 ### T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07
@@ -361,7 +377,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 2. Cách tạo dự án: (A) anh tạo từ đầu theo `docs/verify-experiments.md` (P5.9 viết): nhập các `.scl` bằng "External source files → Generate blocks from source", tạo DB `Exp_IO` làm giao diện (hoặc dùng tag `I/Q`), tải vào PLCSIM Advanced instance → AI chạy harness `vcs conformance run`; (B) anh muốn mẫu `.zap` trước → báo AI, P5.9 ghi cách lấy mẫu vào `docs/verify-experiments.md` (AI không tự xuất `.zap` được — mẫu phải tạo bằng TIA trên máy anh). **Mặc định: A.**
 **Cách AI dùng:** dự án `VCS_Conformance` → harness `vcs conformance run` (reset → lockstep → áp kịch bản theo scan → ghi trace → so sánh SoftPlc vs PLCSIM từng scan/tag → `conformance.json/html` + golden YAML `expectedFrom: plcsim`); mỗi `DIFF` kèm gợi ý sửa `docs/semantics.md` (không tự sửa runtime); `docs/compat-matrix.md` cập nhật tự động.
 **Đề xuất của AI:** (A) cho cả hai câu — V21 trước theo pin, tạo theo guide (không cần `.zap` vì guide ghi đủ từng bước nhập `.scl` + DB `Exp_IO`).
-**Việc đang chờ:** ☐ chương trình gộp đã sinh sẵn `experiments/merged/` (plan A/A/A 2026-12-15) — chờ anh import vào project `VCS_Conformance`, đặt Properties khối `Cyclic35` (đã là OB — Number=35 nếu TIA cho sửa, chu kỳ 100 ms, phase 0, chụp trước compile; không tạo OB35 thứ hai), download `VCS_2`, chạy harness live P5.9b; trace chương trình gộp từng sel=1..14 trên SoftPlc (T1) đã chạy 14/14 khớp expected (2026-12-16, `apps/cli/src/conformance/merged.test.ts`); harness T1 (chạy với fake agent + SoftPlc) KHÔNG bị chặn, làm được ở P5.9 trước khi dự án tới · **Liên quan:** docs/plans/M5-plan.md/C6, docs/specs/M5-plcsim-s7-simaticml-spec.md/§10.2, docs/specs/M5-plcsim-s7-simaticml-spec.md/§19 mục 3, docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 tiêu chí 8, docs/STATE.md/§38 mục 9
+**Việc đang chờ:** ✅ **ĐÃ CHẠY live P5.9b 2026-12-16** — chương trình gộp import/download `VCS_2`, harness conformance V21 **PASS 12/14**, DIFF E06/E07 timer chấp nhận khi ký M5 (docs/verify-experiments.md/§10); trace chương trình gộp từng sel=1..14 trên SoftPlc (T1) đã chạy 14/14 khớp expected (2026-12-16, `apps/cli/src/conformance/merged.test.ts`); harness T1 (chạy với fake agent + SoftPlc) KHÔNG bị chặn, làm được ở P5.9 trước khi dự án tới · **Liên quan:** docs/plans/M5-plan.md/C6, docs/specs/M5-plcsim-s7-simaticml-spec.md/§10.2, docs/specs/M5-plcsim-s7-simaticml-spec.md/§19 mục 3, docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 tiêu chí 8, docs/STATE.md/§38 mục 9
 
 > Ghi chú: file `.github/pull_request_template.md` KHÔNG có mục X mới — chủ sản phẩm đã cung cấp file gốc, AI đã đưa nguyên văn lên nhánh `chore/docs-bootstrap` (commit "docs: add PR template", 1.421 byte, byte-identical).
 
