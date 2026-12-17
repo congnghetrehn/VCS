@@ -88,6 +88,8 @@ export const en: Dict = {
   'hmi.designer.problems.empty': 'No problems.',
   'hmi.designer.conflict.reload': 'Reload published version',
   'hmi.designer.conflict.overwrite': 'Overwrite',
+  'hmi.designer.multiSelection': 'widgets selected',
+  'hmi.designer.canvasLabel': 'Designer canvas: Shift+click or drag a frame to select multiple, arrow keys nudge, Delete removes, Ctrl+A selects all, Ctrl+Z/Y undo/redo',
   'hmi.palette.rect': 'Rectangle',
   'hmi.palette.text': 'Text',
   'hmi.palette.lamp': 'Lamp',

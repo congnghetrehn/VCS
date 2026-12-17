@@ -156,3 +156,61 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
   await page.getByTestId('hmi-designer-exit').click();
   await expect(page.getByText('E2E-DESIGNER')).toHaveCount(0);
 });
+
+test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nudge → undo → Delete/undo', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  // Tọa độ logic màn hình 1280×720 → client theo bounding box canvas.
+  const canvas = page.getByTestId('hmi-canvas');
+  const box = await canvas.boundingBox();
+  if (box === null) throw new Error('không lấy được bounding box canvas');
+  const at = (lx: number, ly: number): { x: number; y: number } => ({
+    x: box.x + (lx / 1280) * box.width,
+    y: box.y + (ly / 720) * box.height,
+  });
+
+  // Kéo khung (50,320)→(370,390): giao btn-start (60,330,140,56) và
+  // btn-stop (220,330,140,56); btn-reset bắt đầu x=380 nên không bị chọn.
+  const from = at(50, 320);
+  const to = at(370, 390);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+  const info = page.getByTestId('hmi-selection-info');
+  await expect(info).toContainText('2');
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('btn-stop');
+  await expect(info).toContainText('(60, 330)');
+  await expect(page.getByTestId('hmi-props-multi')).toBeVisible();
+
+  // Shift+click tâm btn-reset (450,358) cộng thêm, Shift+click lại bỏ ra.
+  const reset = at(450, 358);
+  await page.keyboard.down('Shift');
+  await page.mouse.click(reset.x, reset.y);
+  await page.keyboard.up('Shift');
+  await expect(info).toContainText('3');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(reset.x, reset.y);
+  await page.keyboard.up('Shift');
+  await expect(info).toContainText('2');
+
+  // Nudge Shift+→ = +10 px: bbox x 60 → 70; Ctrl+Z trả lại 60.
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(info).toContainText('(70, 330)');
+  await page.keyboard.press('Control+z');
+  await expect(info).toContainText('(60, 330)');
+
+  // Delete xóa cả hai, Ctrl+Z khôi phục.
+  await page.keyboard.press('Delete');
+  await expect(page.getByTestId('hmi-widget-frame-btn-start')).toHaveCount(0);
+  await expect(page.getByTestId('hmi-widget-frame-btn-stop')).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(page.getByTestId('hmi-widget-frame-btn-start')).toBeVisible();
+  await expect(page.getByTestId('hmi-widget-frame-btn-stop')).toBeVisible();
+});
