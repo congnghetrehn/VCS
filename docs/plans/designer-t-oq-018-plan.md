@@ -188,7 +188,12 @@ move, locked, duplicate trong group, resize group theo Q1).
 Mỗi phase một PR vào `develop`, gate xanh mới merge, không phase nào để
 lại trạng thái nửa vời dùng được sai:
 
-- **Phase 0 — sửa nền group (nhỏ, làm trước):** sửa `htmlControls` cộng
+- **Phase 0 — sửa nền group (nhỏ, làm trước):** ✅ implement 2026-12-17
+  trên nhánh `feat/designer-phase0` (PR vào develop, gate trong PR):
+  `htmlControlAbsolutePositions` cộng offset group cho button/numeric,
+  move khử trùng tổ tiên/con, duplicate giữ cấp cha, locked chặn
+  move/resize/delete (group chứa con locked không bị xóa). Resize group
+  co giãn children theo Q1 A thuộc Phase 2 như bảng mục 7. Sửa `htmlControls` cộng
   offset group (lỗi tiềm ẩn 1) + test; khử trùng move tổ tiên/con +
   duplicate trong group + locked nhất quán ở `packages/hmi/src/designer.ts`
   + test thuần. Chưa đổi UI. Đây là phase chống "mở Group là sinh màn

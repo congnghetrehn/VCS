@@ -86,11 +86,38 @@ function mapWidgets(widgets: HmiWidget[], fn: (w: HmiWidget) => HmiWidget): HmiW
   });
 }
 
-function filterWidgets(widgets: HmiWidget[], keep: (w: HmiWidget) => boolean): HmiWidget[] {
+/** Widget hoặc bất kỳ con cháu nào đang locked. */
+function hasLockedSelfOrDescendant(w: HmiWidget): boolean {
+  if (w.locked === true) return true;
+  return w.type === 'group' && w.children.some(hasLockedSelfOrDescendant);
+}
+
+/**
+ * Move khử trùng tổ tiên/con (Phase 0): tổ tiên đã dịch thì con giữ tọa độ
+ * tương đối (không cộng dx/dy lần hai). Tổ tiên locked đứng yên thì con
+ * được chọn vẫn dịch tương đối trong group.
+ */
+function moveWidgets(widgets: HmiWidget[], ids: ReadonlySet<string>, dx: number, dy: number, ancestorMoving: boolean): HmiWidget[] {
+  return widgets.map((w) => {
+    const moving = !ancestorMoving && ids.has(w.id) && w.locked !== true;
+    const next = moving ? { ...w, x: w.x + dx, y: w.y + dy } : w;
+    if (next.type === 'group') {
+      return { ...next, children: moveWidgets(next.children, ids, dx, dy, ancestorMoving || moving) };
+    }
+    return next;
+  });
+}
+
+/**
+ * Delete tôn trọng locked (Phase 0): widget locked không bị xóa; group
+ * chứa con cháu locked cũng được giữ nguyên (xóa group sẽ xóa cả con
+ * locked). Con unlocked được chọn riêng trong group vẫn xóa được.
+ */
+function deleteWidgets(widgets: HmiWidget[], ids: ReadonlySet<string>): HmiWidget[] {
   const out: HmiWidget[] = [];
   for (const w of widgets) {
-    if (!keep(w)) continue;
-    out.push(w.type === 'group' ? { ...w, children: filterWidgets(w.children, keep) } : w);
+    if (ids.has(w.id) && !hasLockedSelfOrDescendant(w)) continue;
+    out.push(w.type === 'group' ? { ...w, children: deleteWidgets(w.children, ids) } : w);
   }
   return out;
 }
@@ -106,14 +133,14 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
       next.widgets.push(structuredClone(edit.widget));
       return next;
     case 'move': {
-      const ids = new Set(edit.ids);
-      next.widgets = mapWidgets(next.widgets, (w) =>
-        ids.has(w.id) && w.locked !== true ? { ...w, x: w.x + edit.dx, y: w.y + edit.dy } : w,
-      );
+      next.widgets = moveWidgets(next.widgets, new Set(edit.ids), edit.dx, edit.dy, false);
       return next;
     }
     case 'resize': {
-      next.widgets = mapWidgets(next.widgets, (w) => (w.id === edit.id ? { ...w, w: edit.w, h: edit.h } : w));
+      // Locked chặn resize như move/delete (Phase 0); mở khóa rồi mới đổi.
+      next.widgets = mapWidgets(next.widgets, (w) =>
+        w.id === edit.id && w.locked !== true ? { ...w, w: edit.w, h: edit.h } : w,
+      );
       return next;
     }
     case 'setProp': {
@@ -121,13 +148,11 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
       return next;
     }
     case 'delete': {
-      const ids = new Set(edit.ids);
-      next.widgets = filterWidgets(next.widgets, (w) => !ids.has(w.id));
+      next.widgets = deleteWidgets(next.widgets, new Set(edit.ids));
       return next;
     }
     case 'duplicate': {
       const ids = new Set(edit.ids);
-      const clones: HmiWidget[] = [];
       const used = new Set(allWidgets(next).map((w) => w.id));
       const freshId = (base: string): string => {
         if (!used.has(base)) {
@@ -149,12 +174,26 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
         }
         return copy;
       };
-      for (const w of allWidgets(next)) {
-        if (!ids.has(w.id)) continue;
-        const copy = reid(w);
-        clones.push({ ...copy, x: copy.x + DUPLICATE_OFFSET, y: copy.y + DUPLICATE_OFFSET });
-      }
-      next.widgets.push(...clones);
+      // Bản sao ở cùng cấp cha, ngay sau bản gốc (Phase 0): con trong group
+      // không nhảy lên cấp cao nhất. Chọn cả tổ tiên lẫn con thì chỉ nhân
+      // bản tổ tiên — con đã có bản sao bên trong bản sao group.
+      const duplicateIn = (widgets: HmiWidget[], ancestorDuplicated: boolean): HmiWidget[] => {
+        const out: HmiWidget[] = [];
+        for (const w of widgets) {
+          const duplicated = !ancestorDuplicated && ids.has(w.id);
+          const kept =
+            w.type === 'group'
+              ? { ...w, children: duplicateIn(w.children, ancestorDuplicated || duplicated) }
+              : w;
+          out.push(kept);
+          if (duplicated) {
+            const copy = reid(w);
+            out.push({ ...copy, x: copy.x + DUPLICATE_OFFSET, y: copy.y + DUPLICATE_OFFSET });
+          }
+        }
+        return out;
+      };
+      next.widgets = duplicateIn(next.widgets, false);
       return next;
     }
     case 'group': {
