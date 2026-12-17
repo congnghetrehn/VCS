@@ -111,9 +111,7 @@ module.exports = {
     moduleSystems: ['cjs', 'es6', 'tsd'],
   },
 };
-// Ghi chú (OQ-006): quy tắc "chỉ import qua exports (index.ts), cấm import file nội bộ
-// xuyên package" chưa ép được bằng dependency-cruiser — rule theo đường dẫn đã resolve
-// không phân biệt được import nội bộ cùng package (./b.ts) với import sâu xuyên package
-// (../../kernel/src/foo.ts), vì cả hai đều resolve về packages/<pkg>/src/*.ts.
-// Tạm thời dựa vào review + check-cheats; sẽ bổ sung rule riêng khi có cách phân biệt
-// (ví dụ rule theo đường dẫn nguồn thô) ở P0.2.
+// Ghi chú (OQ-006, đã đóng 2026-12-17 T-OQ-008): quy tắc "chỉ import qua
+// exports, cấm import file nội bộ xuyên package" ép bằng check-cheats
+// (rule deep-cross-package-import quét đường dẫn nguồn thô), vì
+// dependency-cruiser chỉ thấy đường dẫn đã resolve.

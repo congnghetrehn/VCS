@@ -10,5 +10,12 @@
   ],
   "eslint-disable": [],
   "console": [],
-  "time-random": []
+  "time-random": [],
+  "deep-cross-package-import": [
+    {
+      "file": "apps/cli/src/conformance/target-fake.ts",
+      "max": 1,
+      "reason": "OQ-006/T-OQ-008 ngoại lệ có chủ đích: FakeBridgeAgent là fixture test-only của @vcs/comms (không export), conformance --target fake import thẳng fixture như integration test; đã ghi rõ trong comment đầu file. Không phải import src nội bộ."
+    }
+  ]
 }
