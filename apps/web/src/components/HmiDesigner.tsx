@@ -29,7 +29,10 @@ import { createHmiClient, HmiApiError } from '../api/hmi.js';
 import {
   absoluteWidgets,
   clearDraft,
+  copySelectionToClipboard,
+  designerClipboardPaste,
   exportHmiScreen,
+  hasDesignerClipboard,
   hitTestWidget,
   loadDraft,
   parseHmiImport,
@@ -37,7 +40,9 @@ import {
 } from '../api/hmi-designer.js';
 import {
   RESIZE_HANDLES,
+  ancestorIds,
   boundingBox,
+  childOnPath,
   isEditableTarget,
   mergeSelection,
   nudgeDelta,
@@ -48,7 +53,6 @@ import {
   snapMoveDelta,
   toggleSelection,
   toLogical,
-  topLevelAncestorId,
   widgetsInRect,
   type Point,
   type Rect,
@@ -132,6 +136,12 @@ export function HmiDesigner(props: HmiDesignerProps) {
   const [band, setBand] = useState<{ start: Point; current: Point; additive: boolean } | null>(null);
   // Kéo di chuyển/resize (Phase 2): preview cục bộ, commit lúc pointerup.
   const [drag, setDrag] = useState<DragState | null>(null);
+  // Vào-trong-group (Phase 3, Q1 A): chuỗi group đang sửa con (cấp cao nhất
+  // trước); rỗng = cấp ngoài. Group lồng có sẵn từ JSON vào sâu được, Esc
+  // thoát từng cấp.
+  const [enteredPath, setEnteredPath] = useState<string[]>([]);
+  // Clipboard phiên nằm ngoài React (module) — tick để nút Dán cập nhật.
+  const [, setClipboardTick] = useState(0);
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
@@ -175,6 +185,57 @@ export function HmiDesigner(props: HmiDesignerProps) {
     return selectedId === undefined ? undefined : find(draftScreen.widgets);
   }, [draftScreen, selectedId]);
 
+  const widgetById = useMemo(() => {
+    const map = new Map<string, HmiWidget>();
+    const walk = (widgets: readonly HmiWidget[]): void => {
+      for (const w of widgets) {
+        map.set(w.id, w);
+        if (w.type === 'group') walk(w.children);
+      }
+    };
+    walk(draftScreen.widgets);
+    return map;
+  }, [draftScreen]);
+  // Chuỗi group đang sửa chỉ còn hiệu lực khi từng cấp vẫn là group lồng
+  // đúng cha (group bị xóa/bỏ nhóm/undo thì tự rút về cấp còn đúng).
+  const effectiveEnteredPath = useMemo(() => {
+    const out: string[] = [];
+    let siblings: readonly HmiWidget[] = draftScreen.widgets;
+    for (const id of enteredPath) {
+      const hit = siblings.find((w) => w.id === id);
+      if (hit === undefined || hit.type !== 'group') break;
+      out.push(id);
+      siblings = hit.children;
+    }
+    return out;
+  }, [draftScreen, enteredPath]);
+  const enteredId = effectiveEnteredPath[effectiveEnteredPath.length - 1];
+  const contextWidgets = useMemo<readonly HmiWidget[]>(() => {
+    if (enteredId === undefined) return draftScreen.widgets;
+    const group = widgetById.get(enteredId);
+    return group?.type === 'group' ? group.children : draftScreen.widgets;
+  }, [draftScreen, enteredId, widgetById]);
+  const contextAbs = useMemo(
+    () => absWidgets.filter((w) => w.parentId === enteredId),
+    [absWidgets, enteredId],
+  );
+  const selectedWidgets = selection
+    .map((id) => widgetById.get(id))
+    .filter((w): w is HmiWidget => w !== undefined);
+  // Q1 A: chỉ nhóm ≥2 widget cấp cao nhất, không lồng group mới.
+  const canGroup =
+    enteredId === undefined &&
+    selection.length >= 2 &&
+    selectedWidgets.length === selection.length &&
+    selectedWidgets.every((w) => w.type !== 'group') &&
+    selection.every((id) => draftScreen.widgets.some((w) => w.id === id));
+  const canUngroup =
+    enteredId === undefined &&
+    selection.length === 1 &&
+    selectedWidgets[0]?.type === 'group' &&
+    draftScreen.widgets.some((w) => w.id === selection[0]);
+  const allLocked = selectedWidgets.length > 0 && selectedWidgets.every((w) => w.locked === true);
+
   const problems = useMemo(
     () => computeProblems(draftScreen, { tags, equipment, symbols }),
     [draftScreen, tags, equipment, symbols],
@@ -193,7 +254,46 @@ export function HmiDesigner(props: HmiDesignerProps) {
     return () => { clearTimeout(timer); };
   }, [draftScreen, etag]);
 
-  // Phím tắt designer (Phase 1, plan §3.5): không cướp phím khi đang gõ
+  const apply = (edit: Parameters<typeof applyEdit>[1]): void => {
+    setDesigner((d) => applyEdit(d, edit));
+  };
+
+  // Thao tác Phase 3: group/ungroup/clipboard/lock (nút + phím tắt dùng
+  // chung). Selection sau edit do lõi thuần đặt (group mới/con/bản dán).
+  const doGroup = (): void => {
+    if (canGroup) apply({ kind: 'group', ids: [...selection] });
+  };
+  const doUngroup = (): void => {
+    const id = selection[0];
+    if (canUngroup && id !== undefined) apply({ kind: 'ungroup', id });
+  };
+  const doCopy = (): void => {
+    if (copySelectionToClipboard(draftScreen, selection) > 0) {
+      setClipboardTick((v) => v + 1);
+    }
+  };
+  const doPaste = (): void => {
+    const paste = designerClipboardPaste();
+    if (paste === null) return;
+    // Dán ở cấp cao nhất (tọa độ tuyệt đối trong clipboard) — thoát group
+    // đang sửa để thấy bản dán.
+    setEnteredPath([]);
+    apply({ kind: 'paste', widgets: paste.widgets, offset: paste.offset });
+  };
+  const doDuplicate = (): void => {
+    if (selection.length > 0) apply({ kind: 'duplicate', ids: [...selection] });
+  };
+  const toggleLock = (): void => {
+    if (selection.length > 0) apply({ kind: 'lock', ids: [...selection], locked: !allLocked });
+  };
+  const exitGroupLevel = (): void => {
+    const exited = effectiveEnteredPath[effectiveEnteredPath.length - 1];
+    if (exited === undefined) return;
+    setEnteredPath(effectiveEnteredPath.slice(0, -1));
+    setDesigner((d) => selectWidgets(d, [exited]));
+  };
+
+  // Phím tắt designer (Phase 1+3, plan §3.5): không cướp phím khi đang gõ
   // trong input/textarea/select/contentEditable, không ăn ở Test mode.
   useEffect(() => {
     if (testMode) return;
@@ -209,7 +309,22 @@ export function HmiDesigner(props: HmiDesignerProps) {
         setDesigner((d) => redo(d));
       } else if (mod && key === 'a') {
         e.preventDefault();
-        setDesigner((d) => selectWidgets(d, d.screen.widgets.map((w) => w.id)));
+        setDesigner((d) => selectWidgets(d, contextWidgets.map((w) => w.id)));
+      } else if (mod && key === 'c') {
+        e.preventDefault();
+        doCopy();
+      } else if (mod && key === 'v') {
+        e.preventDefault();
+        doPaste();
+      } else if (mod && key === 'd') {
+        e.preventDefault();
+        doDuplicate();
+      } else if (mod && key === 'g' && e.shiftKey) {
+        e.preventDefault();
+        doUngroup();
+      } else if (mod && key === 'g') {
+        e.preventDefault();
+        doGroup();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selection.length > 0) {
           e.preventDefault();
@@ -221,6 +336,8 @@ export function HmiDesigner(props: HmiDesignerProps) {
         if (drag !== null || band !== null) {
           setDrag(null);
           setBand(null);
+        } else if (effectiveEnteredPath.length > 0) {
+          exitGroupLevel();
         } else {
           setDesigner((d) => selectWidgets(d, []));
         }
@@ -234,26 +351,23 @@ export function HmiDesigner(props: HmiDesignerProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => { window.removeEventListener('keydown', onKey); };
-  }, [testMode, selection, drag, band]);
-
-  const apply = (edit: Parameters<typeof applyEdit>[1]): void => {
-    setDesigner((d) => applyEdit(d, edit));
-  };
+  }, [testMode, selection, drag, band, contextWidgets, effectiveEnteredPath, canGroup, canUngroup, draftScreen, allLocked]);
 
   const addWidget = (kind: string): void => {
     const base = kind.startsWith('symbol:') ? kind.slice('symbol:'.length) : kind;
     const id = newWidgetId(draftScreen, base);
+    const addAndSelect = (widget: HmiWidget): void => {
+      setEnteredPath([]);
+      setDesigner((d) => selectWidgets(applyEdit(d, { kind: 'add', widget }), [id]));
+    };
     if (kind.startsWith('symbol:')) {
       const symbol = symbols[base];
       if (symbol === undefined) return;
-      apply({
-        kind: 'add',
-        widget: { id, type: 'symbol', x: 10, y: 10, w: symbol.size.w, h: symbol.size.h, symbol: base, inputs: {} },
-      });
+      addAndSelect({ id, type: 'symbol', x: 10, y: 10, w: symbol.size.w, h: symbol.size.h, symbol: base, inputs: {} });
       return;
     }
     const widget = widgetDefaults(kind, id, 10, 10);
-    if (widget !== null) apply({ kind: 'add', widget });
+    if (widget !== null) addAndSelect(widget);
   };
 
   const publish = async (force: boolean): Promise<void> => {
@@ -327,10 +441,11 @@ export function HmiDesigner(props: HmiDesignerProps) {
     return toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size);
   };
 
-  // Chọn + kéo bằng chuột (Phase 1+2): click chọn đơn (con trong group quy
-  // về group cấp cao nhất), Shift+click bật/tắt, kéo widget/tập chọn di
-  // chuyển, kéo từ nền trống = rubber-band chọn widget cấp cao nhất giao
-  // khung (Shift+kéo cộng thêm vào tập chọn).
+  // Chọn + kéo bằng chuột (Phase 1+2+3): click chọn đơn theo cấp đang sửa
+  // (ngoài group: quy về group cấp cao nhất; trong group: con trực tiếp),
+  // Shift+click bật/tắt, kéo widget/tập chọn di chuyển, kéo từ nền trống =
+  // rubber-band chọn widget cùng cấp giao khung (Shift+kéo cộng thêm).
+  // Click trúng widget ngoài group đang sửa → thoát group, chọn widget đó.
   const onCanvasPointerDown = (e: React.PointerEvent): void => {
     if (e.button !== 0) return;
     // Chặn native drag/chọn văn bản của trình duyệt cướp cử chỉ kéo
@@ -341,7 +456,12 @@ export function HmiDesigner(props: HmiDesignerProps) {
     if (point === null) return;
     const hit = hitTestWidget(draftScreen, point.x, point.y);
     if (hit !== null) {
-      const topId = topLevelAncestorId(draftScreen.widgets, hit);
+      let topId = childOnPath(draftScreen.widgets, enteredId ?? null, hit);
+      if (topId === null) {
+        // Ngoài group đang sửa: thoát ra cấp ngoài rồi chọn như thường.
+        setEnteredPath([]);
+        topId = childOnPath(draftScreen.widgets, null, hit) ?? hit;
+      }
       if (e.shiftKey) {
         setDesigner((d) => selectWidgets(d, toggleSelection(d.selection, topId)));
         return;
@@ -423,13 +543,45 @@ export function HmiDesigner(props: HmiDesignerProps) {
     const rect: Rect = rectFromPoints(band.start, point);
     const additive = band.additive;
     setBand(null);
-    // Kéo dưới 3 px logic coi như click nền trống: bỏ chọn (Shift giữ nguyên).
+    // Kéo dưới 3 px logic coi như click nền trống: bỏ chọn (Shift giữ
+    // nguyên); click ngoài khung group đang sửa thì thoát group.
     if (rect.w < 3 && rect.h < 3) {
-      if (!additive) setDesigner((d) => selectWidgets(d, []));
+      if (!additive) {
+        const enteredAbs = enteredId === undefined
+          ? undefined
+          : absWidgets.find((w) => w.id === enteredId);
+        if (
+          enteredAbs !== undefined &&
+          (point.x < enteredAbs.x || point.x > enteredAbs.x + enteredAbs.w ||
+            point.y < enteredAbs.y || point.y > enteredAbs.y + enteredAbs.h)
+        ) {
+          exitGroupLevel();
+        } else {
+          setDesigner((d) => selectWidgets(d, []));
+        }
+      }
       return;
     }
-    const ids = widgetsInRect(draftScreen.widgets, rect);
+    const ids = widgetsInRect(contextAbs, rect);
     setDesigner((d) => selectWidgets(d, additive ? mergeSelection(d.selection, ids) : ids));
+  };
+
+  // Double-click vào group → vào trong sửa con (Q1 A): chọn con trực tiếp
+  // bị trúng; group lồng có sẵn vào sâu thêm một cấp. Double-click widget
+  // thường không làm gì thêm (đã chọn ở pointerdown).
+  const onCanvasDoubleClick = (e: React.MouseEvent): void => {
+    const el = canvasRef.current;
+    if (el === null) return;
+    const point = toLogical(e.clientX, e.clientY, el.getBoundingClientRect(), draftScreen.size);
+    const hit = hitTestWidget(draftScreen, point.x, point.y);
+    if (hit === null) return;
+    const targetId = childOnPath(draftScreen.widgets, enteredId ?? null, hit);
+    if (targetId === null) return;
+    const target = widgetById.get(targetId);
+    if (target?.type !== 'group') return;
+    setEnteredPath([...effectiveEnteredPath, targetId]);
+    const childId = childOnPath(draftScreen.widgets, targetId, hit);
+    setDesigner((d) => selectWidgets(d, childId !== null ? [childId] : []));
   };
 
   // Khung preview của một widget trong lúc kéo: widget được chọn (kể cả con
@@ -441,11 +593,16 @@ export function HmiDesigner(props: HmiDesignerProps) {
   );
   const previewRectOf = (w: (typeof absWidgets)[number]): Rect => {
     if (drag === null || !drag.active) return w;
-    let topId = w.id;
-    for (let parent = parentById.get(topId); parent !== undefined; parent = parentById.get(topId)) {
-      topId = parent;
+    // Widget bị kéo là chính nó hoặc tổ tiên được chọn gần nhất (kéo group
+    // thì con đi theo; kéo con trong group thì chỉ con + cháu của nó).
+    let topId: string | undefined;
+    for (let cur: string | undefined = w.id; cur !== undefined; cur = parentById.get(cur)) {
+      if (drag.ids.includes(cur)) {
+        topId = cur;
+        break;
+      }
     }
-    if (!drag.ids.includes(topId)) return w;
+    if (topId === undefined) return w;
     if (drag.kind === 'move') {
       const top = absWidgets.find((a) => a.id === topId);
       if (top?.locked === true) return w;
@@ -561,9 +718,26 @@ export function HmiDesigner(props: HmiDesignerProps) {
               {symbol.title}
             </button>
           ))}
+          <div>
+            <button type="button" data-testid="hmi-paste" disabled={!hasDesignerClipboard()} onClick={doPaste}>
+              {t(lang, 'hmi.designer.paste')}
+            </button>
+          </div>
           {selection.length > 0 ? (
             <div>
-              <button type="button" data-testid="hmi-duplicate" onClick={() => { apply({ kind: 'duplicate', ids: [...selection] }); }}>
+              <button type="button" data-testid="hmi-group" disabled={!canGroup} onClick={doGroup}>
+                {t(lang, 'hmi.designer.group')}
+              </button>
+              <button type="button" data-testid="hmi-ungroup" disabled={!canUngroup} onClick={doUngroup}>
+                {t(lang, 'hmi.designer.ungroup')}
+              </button>
+              <button type="button" data-testid="hmi-copy" onClick={doCopy}>
+                {t(lang, 'hmi.designer.copy')}
+              </button>
+              <button type="button" data-testid="hmi-lock" onClick={toggleLock}>
+                {t(lang, allLocked ? 'hmi.designer.unlock' : 'hmi.designer.lock')}
+              </button>
+              <button type="button" data-testid="hmi-duplicate" onClick={doDuplicate}>
                 {t(lang, 'hmi.designer.duplicate')}
               </button>
               <button type="button" data-testid="hmi-delete" onClick={() => { apply({ kind: 'delete', ids: [...selection] }); }}>
@@ -604,6 +778,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
               onPointerDown={onCanvasPointerDown}
               onPointerMove={onCanvasPointerMove}
               onPointerUp={onCanvasPointerUp}
+              onDoubleClick={onCanvasDoubleClick}
             >
               <div style={{ pointerEvents: 'none' }}>
                 <HmiRuntime
@@ -630,7 +805,11 @@ export function HmiDesigner(props: HmiDesignerProps) {
                       top: `${String((frame.y / draftScreen.size.h) * 100)}%`,
                       width: `${String((frame.w / draftScreen.size.w) * 100)}%`,
                       height: `${String((frame.h / draftScreen.size.h) * 100)}%`,
-                      border: selection.includes(w.id) ? '2px solid var(--hmi-accent)' : '1px dashed transparent',
+                      border: selection.includes(w.id)
+                        ? '2px solid var(--hmi-accent)'
+                        : w.id === enteredId
+                          ? '1px dashed var(--hmi-accent)'
+                          : '1px dashed transparent',
                       pointerEvents: 'none',
                     }}
                   />
@@ -692,6 +871,11 @@ export function HmiDesigner(props: HmiDesignerProps) {
           )}
           {/* Thông tin chọn nằm NGOÀI canvas: trong canvas nó làm chiều cao
               canvas đổi khi chọn, méo ánh xạ tọa độ logic giữa lúc kéo. */}
+          {!testMode && enteredId !== undefined ? (
+            <div data-testid="hmi-entered-group">
+              {t(lang, 'hmi.designer.insideGroup')}: {effectiveEnteredPath.join(' / ')} ({t(lang, 'hmi.designer.insideGroup.hint')})
+            </div>
+          ) : null}
           {!testMode && selection.length > 1 ? (
             <div data-testid="hmi-selection-info">
               {String(selection.length)} {t(lang, 'hmi.designer.multiSelection')}: {selection.join(', ')}
@@ -724,8 +908,8 @@ export function HmiDesigner(props: HmiDesignerProps) {
           ) : (
             <div data-testid="hmi-props">
               <p>{selectedWidget.id} ({selectedWidget.type})</p>
-              {numField('x', selectedWidget.x, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: n - selectedWidget.x, dy: 0 }); }, 'hmi-prop-x', true)}
-              {numField('y', selectedWidget.y, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: 0, dy: n - selectedWidget.y }); }, 'hmi-prop-y', true)}
+              {numField('x', selected?.x ?? selectedWidget.x, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: n - (selected?.x ?? selectedWidget.x), dy: 0 }); }, 'hmi-prop-x', true)}
+              {numField('y', selected?.y ?? selectedWidget.y, (n) => { apply({ kind: 'move', ids: [selectedWidget.id], dx: 0, dy: n - (selected?.y ?? selectedWidget.y) }); }, 'hmi-prop-y', true)}
               {numField('w', selectedWidget.w, (n) => { apply({ kind: 'resize', id: selectedWidget.id, w: n, h: selectedWidget.h }); }, 'hmi-prop-w', true)}
               {numField('h', selectedWidget.h, (n) => { apply({ kind: 'resize', id: selectedWidget.id, w: selectedWidget.w, h: n }); }, 'hmi-prop-h', true)}
               {selectedWidget.type === 'text' ? (
@@ -825,7 +1009,10 @@ export function HmiDesigner(props: HmiDesignerProps) {
                   type="button"
                   data-testid={`hmi-problem-${String(i)}`}
                   onClick={() => {
-                    if (p.widgetId !== undefined) setDesigner((d) => selectWidgets(d, [p.widgetId as string]));
+                    if (p.widgetId !== undefined) {
+                      setEnteredPath(ancestorIds(draftScreen.widgets, p.widgetId));
+                      setDesigner((d) => selectWidgets(d, [p.widgetId as string]));
+                    }
                   }}
                 >
                   {`${p.diagnostic.code}: ${p.diagnostic.message}`}

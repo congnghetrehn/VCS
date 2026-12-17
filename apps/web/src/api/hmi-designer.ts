@@ -6,6 +6,7 @@
 // - HMI-EXPORT-003: JSON không đúng schema màn hình/symbol.
 // - HMI-EXPORT-004: id trong file khác id đích.
 import {
+  DUPLICATE_OFFSET,
   parseHmiScreen,
   parseScreenJson,
   stringifyScreen,
@@ -145,4 +146,65 @@ export function hitTestWidget(screen: HmiScreen, x: number, y: number): string |
     (w) => x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h,
   );
   return hits.length > 0 ? (hits[hits.length - 1]?.id ?? null) : null;
+}
+
+/**
+ * Gom widget cho clipboard (Phase 3, Q2 A): clone sâu theo tập chọn, tọa độ
+ * đổi sang TUYỆT ĐỐI để dán ở cấp cao nhất màn hình khác vẫn đúng vị trí
+ * nhìn thấy (con trong group chép riêng không nhảy về gốc tọa độ tương
+ * đối). Chọn cả tổ tiên lẫn con thì chỉ lấy tổ tiên.
+ */
+export function collectClipboardWidgets(screen: HmiScreen, ids: readonly string[]): HmiWidget[] {
+  const wanted = new Set(ids);
+  const out: HmiWidget[] = [];
+  const walk = (widgets: readonly HmiWidget[], ox: number, oy: number, ancestorPicked: boolean): void => {
+    for (const w of widgets) {
+      const picked = !ancestorPicked && wanted.has(w.id);
+      if (picked) {
+        out.push({ ...structuredClone(w), x: ox + w.x, y: oy + w.y });
+      } else if (w.type === 'group') {
+        walk(w.children, ox + w.x, oy + w.y, ancestorPicked);
+      }
+    }
+  };
+  walk(screen.widgets, 0, 0, false);
+  return out;
+}
+
+// Clipboard nội bộ phiên trình duyệt (Q2 A): sống trong module nên qua
+// được chuyển màn hình/designer trong cùng phiên, đóng tab là mất. Không
+// đọc/ghi clipboard hệ thống, không xin quyền.
+let sessionClipboard: HmiWidget[] | null = null;
+let pasteSerial = 0;
+
+/** Chép tập chọn vào clipboard phiên; trả số widget đã chép (0 = giữ cũ). */
+export function copySelectionToClipboard(screen: HmiScreen, ids: readonly string[]): number {
+  const widgets = collectClipboardWidgets(screen, ids);
+  if (widgets.length === 0) return 0;
+  sessionClipboard = widgets;
+  pasteSerial = 0;
+  return widgets.length;
+}
+
+export function hasDesignerClipboard(): boolean {
+  return sessionClipboard !== null && sessionClipboard.length > 0;
+}
+
+/**
+ * Lấy nội dung dán kế tiếp: clone sâu (sửa bản dán không đụng clipboard)
+ * + offset tăng dần 20/40/60… khi dán liên tiếp cùng một lần chép.
+ */
+export function designerClipboardPaste(): { widgets: HmiWidget[]; offset: number } | null {
+  if (!hasDesignerClipboard() || sessionClipboard === null) return null;
+  pasteSerial += 1;
+  return {
+    widgets: structuredClone(sessionClipboard),
+    offset: DUPLICATE_OFFSET * pasteSerial,
+  };
+}
+
+/** Xóa clipboard phiên (test cách ly; UI không gọi). */
+export function clearDesignerClipboard(): void {
+  sessionClipboard = null;
+  pasteSerial = 0;
 }

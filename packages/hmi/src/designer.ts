@@ -52,7 +52,12 @@ export type DesignerEdit =
   | { kind: 'toFront'; ids: string[] }
   | { kind: 'toBack'; ids: string[] }
   | { kind: 'lock'; ids: string[]; locked: boolean }
-  | { kind: 'paste'; widgets: HmiWidget[] }
+  /**
+   * Dán widget (tọa độ tuyệt đối, cấp cao nhất) lệch `offset` px; mặc định
+   * DUPLICATE_OFFSET. Clipboard phiên truyền offset tăng dần khi dán liên
+   * tiếp để bản dán không chồng khít (Phase 3, Q2 A).
+   */
+  | { kind: 'paste'; widgets: HmiWidget[]; offset?: number }
   | { kind: 'setTitle'; title: string }
   | { kind: 'setSize'; w: number; h: number }
   | { kind: 'replace'; screen: HmiScreen };
@@ -219,34 +224,40 @@ function findTopLevelIndex(widgets: readonly HmiWidget[], id: string): number {
   return widgets.findIndex((w) => w.id === id);
 }
 
-function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
+interface EditResult {
+  screen: HmiScreen;
+  /** Tập chọn mới sau edit (group/ungroup/duplicate/paste); vắng = giữ nguyên. */
+  selection?: string[];
+}
+
+function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): EditResult {
   const next = cloneScreen(screen);
   switch (edit.kind) {
     case 'add':
       next.widgets.push(structuredClone(edit.widget));
-      return next;
+      return { screen: next };
     case 'move': {
       next.widgets = moveWidgets(next.widgets, new Set(edit.ids), edit.dx, edit.dy, false);
-      return next;
+      return { screen: next };
     }
     case 'resize': {
       // Locked chặn resize như move/delete (Phase 0); group co giãn
       // children theo tỉ lệ (Phase 2, Q1 A).
       next.widgets = resizeOne(next.widgets, edit.id, edit.w, edit.h);
-      return next;
+      return { screen: next };
     }
     case 'resizeMany': {
-      if (edit.from.w <= 0 || edit.from.h <= 0 || edit.to.w <= 0 || edit.to.h <= 0) return screen;
+      if (edit.from.w <= 0 || edit.from.h <= 0 || edit.to.w <= 0 || edit.to.h <= 0) return { screen };
       next.widgets = resizeManyWidgets(next.widgets, new Set(edit.ids), edit.from, edit.to, 0, 0, false);
-      return next;
+      return { screen: next };
     }
     case 'setProp': {
       next.widgets = mapWidgets(next.widgets, (w) => (w.id === edit.id ? { ...w, ...edit.patch } : w));
-      return next;
+      return { screen: next };
     }
     case 'delete': {
       next.widgets = deleteWidgets(next.widgets, new Set(edit.ids));
-      return next;
+      return { screen: next };
     }
     case 'duplicate': {
       const ids = new Set(edit.ids);
@@ -274,6 +285,7 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
       // Bản sao ở cùng cấp cha, ngay sau bản gốc (Phase 0): con trong group
       // không nhảy lên cấp cao nhất. Chọn cả tổ tiên lẫn con thì chỉ nhân
       // bản tổ tiên — con đã có bản sao bên trong bản sao group.
+      const copyIds: string[] = [];
       const duplicateIn = (widgets: HmiWidget[], ancestorDuplicated: boolean): HmiWidget[] => {
         const out: HmiWidget[] = [];
         for (const w of widgets) {
@@ -285,18 +297,23 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
           out.push(kept);
           if (duplicated) {
             const copy = reid(w);
+            copyIds.push(copy.id);
             out.push({ ...copy, x: copy.x + DUPLICATE_OFFSET, y: copy.y + DUPLICATE_OFFSET });
           }
         }
         return out;
       };
       next.widgets = duplicateIn(next.widgets, false);
-      return next;
+      return { screen: next, selection: copyIds };
     }
     case 'group': {
       const ids = new Set(edit.ids);
       const picked = next.widgets.filter((w) => ids.has(w.id));
-      if (picked.length < 2) return screen;
+      // Q1 A: group chỉ tạo ở cấp cao nhất và không lồng group mới — tập
+      // chọn chứa group có sẵn (hoặc con trong group) thì không làm gì.
+      if (picked.length < 2 || picked.length !== ids.size || picked.some((w) => w.type === 'group')) {
+        return { screen };
+      }
       const gx = Math.min(...picked.map((w) => w.x));
       const gy = Math.min(...picked.map((w) => w.y));
       const groupId = newWidgetId(next, 'group');
@@ -310,33 +327,43 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
         children: picked.map((w) => ({ ...w, x: w.x - gx, y: w.y - gy })),
       };
       next.widgets = [...next.widgets.filter((w) => !ids.has(w.id)), group];
-      return next;
+      return { screen: next, selection: [groupId] };
     }
     case 'ungroup': {
       const index = findTopLevelIndex(next.widgets, edit.id);
-      if (index < 0) return screen;
+      if (index < 0) return { screen };
       const group = next.widgets[index];
-      if (group === undefined || group.type !== 'group') return screen;
+      if (group === undefined || group.type !== 'group') return { screen };
       const children = group.children.map((c) => ({ ...c, x: c.x + group.x, y: c.y + group.y }));
       next.widgets = [...next.widgets.slice(0, index), ...children, ...next.widgets.slice(index + 1)];
-      return next;
+      return { screen: next, selection: children.map((c) => c.id) };
     }
-    case 'toFront': {
-      const ids = new Set(edit.ids);
-      const picked = next.widgets.filter((w) => ids.has(w.id));
-      next.widgets = [...next.widgets.filter((w) => !ids.has(w.id)), ...picked];
-      return next;
-    }
+    case 'toFront':
     case 'toBack': {
+      // Đổi z trong cùng cấp cha: con trong group đang sửa cũng đổi thứ tự
+      // với anh em của nó, không nhảy cấp. Chọn cả tổ tiên lẫn con thì chỉ
+      // tổ tiên đổi z (con giữ thứ tự trong group).
       const ids = new Set(edit.ids);
-      const picked = next.widgets.filter((w) => ids.has(w.id));
-      next.widgets = [...picked, ...next.widgets.filter((w) => !ids.has(w.id))];
-      return next;
+      const front = edit.kind === 'toFront';
+      const reorder = (widgets: HmiWidget[], ancestorPicked: boolean): HmiWidget[] => {
+        const mapped = widgets.map((w) => {
+          const picked = !ancestorPicked && ids.has(w.id);
+          return w.type === 'group'
+            ? { ...w, children: reorder(w.children, ancestorPicked || picked) }
+            : w;
+        });
+        if (ancestorPicked) return mapped;
+        const picked = mapped.filter((w) => ids.has(w.id));
+        const rest = mapped.filter((w) => !ids.has(w.id));
+        return front ? [...rest, ...picked] : [...picked, ...rest];
+      };
+      next.widgets = reorder(next.widgets, false);
+      return { screen: next };
     }
     case 'lock': {
       const ids = new Set(edit.ids);
       next.widgets = mapWidgets(next.widgets, (w) => (ids.has(w.id) ? { ...w, locked: edit.locked } : w));
-      return next;
+      return { screen: next };
     }
     case 'paste': {
       const used = new Set(allWidgets(next).map((w) => w.id));
@@ -358,17 +385,19 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
         if (copy.type === 'group') return { ...copy, children: copy.children.map(reid) };
         return copy;
       };
-      next.widgets.push(...edit.widgets.map((w) => ({ ...reid(w), x: w.x + DUPLICATE_OFFSET, y: w.y + DUPLICATE_OFFSET })));
-      return next;
+      const offset = edit.offset ?? DUPLICATE_OFFSET;
+      const pasted = edit.widgets.map((w) => ({ ...reid(w), x: w.x + offset, y: w.y + offset }));
+      next.widgets.push(...pasted);
+      return { screen: next, selection: pasted.map((w) => w.id) };
     }
     case 'setTitle':
       next.title = edit.title;
-      return next;
+      return { screen: next };
     case 'setSize':
       next.size = { w: edit.w, h: edit.h };
-      return next;
+      return { screen: next };
     case 'replace':
-      return cloneScreen(edit.screen);
+      return { screen: cloneScreen(edit.screen) };
   }
 }
 
@@ -378,20 +407,25 @@ function applyEditToScreen(screen: HmiScreen, edit: DesignerEdit): HmiScreen {
  * cũ vào past (tối đa 200, bỏ cũ nhất), xóa future.
  */
 export function applyEdit(state: DesignerState, edit: DesignerEdit): DesignerState {
-  const candidate = applyEditToScreen(state.screen, edit);
+  const result = applyEditToScreen(state.screen, edit);
+  const candidate = result.screen;
   if (sameScreen(candidate, state.screen)) return state;
   if (!parseHmiScreen(candidate).ok) return state;
   const past = [...state.past, cloneScreen(state.screen)];
   if (past.length > DESIGNER_UNDO_LIMIT) past.splice(0, past.length - DESIGNER_UNDO_LIMIT);
-  return { screen: candidate, selection: state.selection, past, future: [] };
+  // Tập chọn không bao giờ trỏ tới widget đã bị xóa/thay màn hình.
+  const known = new Set(allWidgets(candidate).map((w) => w.id));
+  const selection = (result.selection ?? state.selection).filter((id) => known.has(id));
+  return { screen: candidate, selection, past, future: [] };
 }
 
 export function undo(state: DesignerState): DesignerState {
   const prev = state.past[state.past.length - 1];
   if (prev === undefined) return state;
+  const knownPrev = new Set(allWidgets(prev).map((w) => w.id));
   return {
     screen: cloneScreen(prev),
-    selection: state.selection,
+    selection: state.selection.filter((id) => knownPrev.has(id)),
     past: state.past.slice(0, -1),
     future: [cloneScreen(state.screen), ...state.future],
   };
@@ -400,9 +434,10 @@ export function undo(state: DesignerState): DesignerState {
 export function redo(state: DesignerState): DesignerState {
   const next = state.future[0];
   if (next === undefined) return state;
+  const knownNext = new Set(allWidgets(next).map((w) => w.id));
   return {
     screen: cloneScreen(next),
-    selection: state.selection,
+    selection: state.selection.filter((id) => knownNext.has(id)),
     past: [...state.past, cloneScreen(state.screen)],
     future: state.future.slice(1),
   };

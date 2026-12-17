@@ -377,3 +377,89 @@ describe('Phase 2 — resize group/bbox co giãn children (T-OQ-018, Q1 A)', () 
     })).toBe(s0);
   });
 });
+
+describe('Phase 3 — group/clipboard/lock (T-OQ-018, Q1 A + Q2 A)', () => {
+  function grouped(): HmiWidget {
+    return {
+      id: 'g1', type: 'group', x: 100, y: 50, w: 200, h: 100,
+      children: [rect('r1', 10, 5), rect('r2', 40, 5)],
+    };
+  }
+
+  it('group chọn group mới; ungroup chọn các con vừa trả ra', () => {
+    let s = createDesigner(screen([rect('r1', 10, 20), rect('r2', 50, 60, 80, 40), rect('r3', 300, 20)]));
+    s = selectWidgets(s, ['r1', 'r2']);
+    s = applyEdit(s, { kind: 'group', ids: ['r1', 'r2'] });
+    expect(s.selection).toEqual(['group']);
+    s = applyEdit(s, { kind: 'ungroup', id: 'group' });
+    expect(s.selection).toEqual(['r1', 'r2']);
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r3', 'r1', 'r2']);
+  });
+
+  it('group không lồng mới (Q1 A): tập chọn chứa group hoặc con trong group → không đổi', () => {
+    const s0 = createDesigner(screen([grouped(), rect('top', 400, 50)]));
+    expect(applyEdit(s0, { kind: 'group', ids: ['g1', 'top'] })).toBe(s0);
+    expect(applyEdit(s0, { kind: 'group', ids: ['r1', 'top'] })).toBe(s0);
+    expect(applyEdit(s0, { kind: 'group', ids: ['r1', 'r2'] })).toBe(s0);
+  });
+
+  it('duplicate/paste chọn bản sao/bản dán; paste offset tăng dần không chồng khít', () => {
+    let s = createDesigner(screen([rect('r1', 10, 10)]));
+    s = applyEdit(s, { kind: 'duplicate', ids: ['r1'] });
+    expect(s.selection).toEqual(['r1_copy']);
+    // Clipboard chép r1 tại (10,10): dán lần 1 offset 20 → (30,30) id r1_2;
+    // dán lần 2 offset 40 → (50,50) id r1_3 (tính tay).
+    s = applyEdit(s, { kind: 'paste', widgets: [rect('r1', 10, 10)], offset: 20 });
+    expect(s.selection).toEqual(['r1_2']);
+    expect([s.screen.widgets.at(-1)?.x, s.screen.widgets.at(-1)?.y]).toEqual([30, 30]);
+    s = applyEdit(s, { kind: 'paste', widgets: [rect('r1', 10, 10)], offset: 40 });
+    expect(s.selection).toEqual(['r1_3']);
+    expect([s.screen.widgets.at(-1)?.x, s.screen.widgets.at(-1)?.y]).toEqual([50, 50]);
+  });
+
+  it('paste group: id group + con đều mới khi trùng, chọn group dán', () => {
+    let s = createDesigner(screen([grouped()]));
+    s = applyEdit(s, { kind: 'paste', widgets: [grouped()], offset: 20 });
+    expect(s.selection).toEqual(['g1_2']);
+    const pasted = s.screen.widgets[1];
+    expect([pasted?.x, pasted?.y]).toEqual([120, 70]);
+    expect(pasted?.type === 'group' ? pasted.children.map((c) => c.id) : []).toEqual(['r1_2', 'r2_2']);
+  });
+
+  it('delete/undo/redo tỉa tập chọn trỏ tới widget không còn tồn tại', () => {
+    let s = createDesigner(screen([rect('r1'), rect('r2', 200, 0)]));
+    s = selectWidgets(s, ['r1', 'r2']);
+    s = applyEdit(s, { kind: 'delete', ids: ['r1'] });
+    expect(s.selection).toEqual(['r2']);
+    s = undo(s);
+    expect(s.selection).toEqual(['r2']);
+    s = selectWidgets(s, ['r1']);
+    s = redo(s); // r1 lại bị xóa ở màn hình redo
+    expect(s.selection).toEqual([]);
+  });
+
+  it('toFront/toBack đổi z trong cùng cấp cha (con trong group không nhảy cấp)', () => {
+    let s = createDesigner(screen([grouped(), rect('top', 400, 50)]));
+    s = applyEdit(s, { kind: 'toFront', ids: ['r1'] });
+    let g = s.screen.widgets[0];
+    expect(g?.type === 'group' ? g.children.map((c) => c.id) : []).toEqual(['r2', 'r1']);
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['g1', 'top']);
+    s = applyEdit(s, { kind: 'toBack', ids: ['r1'] });
+    g = s.screen.widgets[0];
+    expect(g?.type === 'group' ? g.children.map((c) => c.id) : []).toEqual(['r1', 'r2']);
+  });
+
+  it('lock/unlock nhiều widget; locked vẫn chọn + mở khóa được, move bị chặn', () => {
+    let s = createDesigner(screen([rect('r1', 10, 10), rect('r2', 200, 10)]));
+    s = applyEdit(s, { kind: 'lock', ids: ['r1', 'r2'], locked: true });
+    expect(s.screen.widgets.map((w) => w.locked)).toEqual([true, true]);
+    s = selectWidgets(s, ['r1']);
+    expect(s.selection).toEqual(['r1']);
+    const moved = applyEdit(s, { kind: 'move', ids: ['r1'], dx: 10, dy: 0 });
+    expect(moved).toBe(s);
+    s = applyEdit(s, { kind: 'lock', ids: ['r1'], locked: false });
+    expect(s.screen.widgets[0]?.locked).toBe(false);
+    s = applyEdit(s, { kind: 'move', ids: ['r1'], dx: 10, dy: 0 });
+    expect(s.screen.widgets[0]?.x).toBe(20);
+  });
+});
