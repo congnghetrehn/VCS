@@ -58,7 +58,7 @@
 
 - [x] **T-OQ-B1** · OQ nguồn: 416-13 · **ĐÃ QUYẾT A 2026-12-17 11:10 +07 (docs/OWNER-INBOX.md/D-014):** Security read-only, đổi policy bằng comms.yaml + restart; spec M4/scada-integration đã căn chữ, OQ-416 đóng trọn. Loại: owner.
 - [x] **T-OQ-B2** · OQ nguồn: 453 · **ĐÃ QUYẾT A 2026-12-17 11:10 +07 (docs/OWNER-INBOX.md/D-015):** spec M5 §8.2 gác `--compile`/sources/hw thành chưa hỗ trợ khớp exporter; OQ-453 đóng, không probe/implement. Loại: owner.
-- [ ] **T-OQ-B3** · OQ nguồn: R-018/R-019 (+ R-008/R-009 vệ sinh) · Chờ anh tick duyệt-sau hàng loạt khi tiện; không chặn đóng hồ sơ phần đã đo. Loại: owner.
+- [x] **T-OQ-B3** · OQ nguồn: R-018/R-019 (+ R-008/R-009 vệ sinh) · Chờ anh tick duyệt-sau hàng loạt khi tiện; không chặn đóng hồ sơ phần đã đo. Loại: owner.
 
 ## C. Việc chờ rig / dữ liệu thật — 5 mục, chưa lập task triển khai
 
