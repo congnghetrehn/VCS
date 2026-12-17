@@ -153,6 +153,27 @@ describe('migrateProject', () => {
     });
   });
 
+  it('bảng tiêm: chuỗi migrate 0→1→2 áp đủ, applied ghi thứ tự (T-OQ-009)', () => {
+    const table = [
+      { from: 0, to: 1, apply: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 1 }) },
+      { from: 1, to: 2, apply: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 2 }) },
+    ];
+    expect(migrateProject({ schemaVersion: 0, name: 'X' }, table)).toEqual({
+      doc: { schemaVersion: 2, name: 'X' },
+      applied: [1, 2],
+    });
+  });
+
+  it('migration không tiến triển / chu trình → dừng, không treo (T-OQ-009)', () => {
+    const stuck = [{ from: 1, to: 1, apply: (d: Record<string, unknown>) => d }];
+    expect(migrateProject({ schemaVersion: 1 }, stuck).applied).toEqual([]);
+    const cycle = [
+      { from: 1, to: 2, apply: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 2 }) },
+      { from: 2, to: 1, apply: (d: Record<string, unknown>) => ({ ...d, schemaVersion: 1 }) },
+    ];
+    expect(migrateProject({ schemaVersion: 1 }, cycle).applied).toEqual([2, 1]);
+  });
+
   it('doc không phải object → trả nguyên', () => {
     expect(migrateProject('nope')).toEqual({ doc: 'nope', applied: [] });
     expect(migrateProject(null)).toEqual({ doc: null, applied: [] });

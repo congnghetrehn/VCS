@@ -13,16 +13,25 @@ export interface Migration {
 /** Bảng migrate theo phiên bản schema. Rỗng ở M0. */
 export const migrations: Migration[] = [];
 
-export function migrateProject(doc: unknown): { doc: unknown; applied: number[] } {
+/** Áp chuỗi migration theo schemaVersion. `table` tiêm được cho test
+ *  (seam T-OQ-009); mặc định bảng thật `migrations` (rỗng ở M0).
+ *  Migration không tiến triển (to === from) hoặc chu trình → dừng, không treo. */
+export function migrateProject(
+  doc: unknown,
+  table: readonly Migration[] = migrations,
+): { doc: unknown; applied: number[] } {
   if (typeof doc !== 'object' || doc === null || Array.isArray(doc)) {
     return { doc, applied: [] };
   }
   let current: Record<string, unknown> = doc as Record<string, unknown>;
   const applied: number[] = [];
+  const visited = new Set<number>();
   for (;;) {
     const version = typeof current.schemaVersion === 'number' ? current.schemaVersion : 0;
-    const m = migrations.find((x) => x.from === version);
-    if (m === undefined) break;
+    if (visited.has(version)) break;
+    visited.add(version);
+    const m = table.find((x) => x.from === version);
+    if (m === undefined || m.to === version) break;
     current = m.apply({ ...current });
     applied.push(m.to);
   }
