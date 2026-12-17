@@ -22,6 +22,7 @@
   - [3. SCADA thật trong mạng FAT/lab tách biệt (docs/OWNER-INBOX.md/X-005, C2)](#3-scada-thật-trong-mạng-fatlab-tách-biệt-docsowner-inboxmdx-005-c2)
   - [4. Đo bench trên máy anh (bench closedloop + OPC UA 2000 item)](#4-đo-bench-trên-máy-anh-bench-closedloop--opc-ua-2000-item)
   - [Probe layout — FB đa kiểu (D-010 A, OQ-400)](#probe-layout--fb-đa-kiểu-d-010-a-oq-400)
+- [Perf-scroll 20k máy thật — ĐÃ ĐO 2026-12-17](#perf-scroll-20k-máy-thật--đã-đo-2026-12-17)
 
 > File sống: AI ghi vào đây hướng dẫn chi tiết cho mọi việc chỉ chủ sản phẩm làm
 > được (kiến thức điều khiển, máy thật, PLCSIM/TIA, quyết định). Mỗi mục tự đủ
@@ -363,6 +364,12 @@ WS đã tự chọn `wss:` khi `https:` nên không sửa code web.
 ---
 
 ## Các mục verify sau này
+
+**Buổi rig gộp (2026-12-17):** mọi phần open cần rig/máy thật (C1–C4 +
+#21 OV + P0.9) đã gom vào một buổi theo
+`docs/plans/rig-session-open-items-plan.md` — lịch trình, kit offline em
+chuẩn bị trước, guide từng mục, bảng thu bằng chứng. Anh chỉ cần duyệt
+lịch + trả lời 3 câu hỏi ở mục 9 của plan trước buổi.
 
 Mỗi khi có việc mới chỉ chủ sản phẩm làm được (M2: I/O list thật, C&E thật;
 M4: SCADA/Modbus thật; M5: PLCSIM/S7/SimaticML…), AI sẽ viết hướng dẫn chi tiết
