@@ -1,7 +1,11 @@
 # Plan/guide buổi rig gộp — mọi phần open cần rig/máy thật
 
-> Trạng thái: ⏳ CHỜ ANH DUYỆT lịch + 3 câu hỏi mục 9. Nguồn: anh Tiến yêu cầu
-> 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
+> Trạng thái: ✅ Anh Tiến chốt A/A/A mục 9 + chuẩn bị kit luôn 2026-12-17
+> 16:08 (bench project lớn nhất chỉ đọc; nhóm dữ liệu chép file nếu chưa
+> có SCADA/CPU thật; instance riêng `VCS_PROBE`). Kit offline đã đóng
+> gói `vcs-rig-open-kit.zip` (K1–K5 + node portable + phiếu thu),
+> fake/dry-run trên VM, chưa chạy TIA/PLCSIM thật. Nguồn: anh Tiến yêu
+> cầu 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
 > Rig: TIA Portal V21.0 base (21.0.0.0) + PLCSIM Advanced V8.0 Update 1,
 > instance `VCS_2` IP 192.168.0.1, repo `Z:\PLC\VCS`, project
 > `Z:\PLC\VCS-projects`, rig **offline** (không internet, không Node cài sẵn)
@@ -33,8 +37,12 @@
 - [8. Rủi ro, fallback, sau buổi](#8-rủi-ro-fallback-sau-buổi)
 - [9. Câu hỏi cho anh Tiến](#9-câu-hỏi-cho-anh-tiến)
 
-> Trạng thái: ⏳ CHỜ ANH DUYỆT lịch + 3 câu hỏi mục 9. Nguồn: anh Tiến yêu cầu
-> 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
+> Trạng thái: ✅ Anh Tiến chốt A/A/A mục 9 + chuẩn bị kit luôn 2026-12-17
+> 16:08 (bench project lớn nhất chỉ đọc; nhóm dữ liệu chép file nếu chưa
+> có SCADA/CPU thật; instance riêng `VCS_PROBE`). Kit offline đã đóng
+> gói `vcs-rig-open-kit.zip` (K1–K5 + node portable + phiếu thu),
+> fake/dry-run trên VM, chưa chạy TIA/PLCSIM thật. Nguồn: anh Tiến yêu
+> cầu 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
 > Rig: TIA Portal V21.0 base (21.0.0.0) + PLCSIM Advanced V8.0 Update 1,
 > instance `VCS_2` IP 192.168.0.1, repo `Z:\PLC\VCS`, project
 > `Z:\PLC\VCS-projects`, rig **offline** (không internet, không Node cài sẵn)
@@ -72,11 +80,11 @@ không ảnh hưởng.
 
 | Kit | Nội dung | Trạng thái |
 |---|---|---|
-| K1 probe SCL | 1 project nguồn `.scl` gộp: DB layout (TON/TOF/TP/TONR/CTD/R_TRIG/UDT lồng), timer không gọi (TP/TOF/TONR), tràn Int + LAD OV, Retain các dạng chạy được | **CHƯA CÓ — em viết + fake-test trước** |
-| K2 bridge probe | Bridge agent exe đóng gói offline (.NET) + script chạy chuỗi 430/473/472, tự ghi log JSON | Agent có sẵn `tools/bridge-agent`; **script chuỗi + đóng gói CHƯA CÓ** |
-| K3 exporter | `vcs-tia-export` exe + project mẫu nhóm lồng/protected dựng sẵn (nguồn import) | Exe có sẵn `tools/tia-export`; **project mẫu CHƯA CÓ** |
-| K4 bench | Script đo bench project thật (thời gian export/import/tag count) | **CHƯA CÓ** |
-| K5 tablet | mkcert exe offline + server bundle chạy không cần cài Node/pnpm | **CHƯA ĐÓNG GÓI** |
+| K1 probe SCL | 1 project nguồn `.scl` gộp: DB layout (TON/TOF/TP/TONR/CTD/R_TRIG/UDT lồng), timer không gọi (TP/TOF/TONR), tràn Int + LAD OV, Retain các dạng chạy được | ✅ Đã viết, diff kit VERIFY, chưa import TIA thật |
+| K2 bridge probe | Bridge agent exe đóng gói offline (.NET) + script chạy chuỗi 430/473/472, tự ghi log JSON | Agent có sẵn `tools/bridge-agent`; ✅ Script chuỗi xong, fake-test VM; agent build offline trên rig |
+| K3 exporter | `vcs-tia-export` exe + project mẫu nhóm lồng/protected dựng sẵn (nguồn import) | Exe có sẵn `tools/tia-export`; ✅ Nguồn mẫu xong; exe build trên rig bằng build.bat |
+| K4 bench | Script đo bench project thật (thời gian export/import/tag count) | ✅ Xong, dry-run VM |
+| K5 tablet | mkcert exe offline + server bundle chạy không cần cài Node/pnpm | ✅ Đã đóng gói, test VM HTTP/HTTPS 200 |
 | K6 phiếu thu | Bảng mục 7 in sẵn dạng file điền số | Trong plan này |
 
 Mọi kit: ghi rõ nguồn gốc (code sản phẩm đã gate hay script đo một lần),
