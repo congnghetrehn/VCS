@@ -37,12 +37,20 @@ export function normalizeColumnName(name: string): string {
  *  (OQ-402 F5): 'signallabelingpolcid' → tag (đặt trước 'signalname' để
  *  cột tag thật thắng cột hậu tố trên form COMOS) và 'signaldata' →
  *  signalType (đặt đầu để cột kind thật thắng 'Signal type' chứa
- *  'Hardware'); cả hai đều là tên cột nguyên văn từ file thật v2. */
+ *  'Hardware'); cả hai đều là tên cột nguyên văn từ file thật v2.
+ *  Thêm synonym export TIA Portal tag table (OQ-401, tên cột nguyên văn
+ *  từ file thật X-003): 'name' → tag (đặt SAU 'signalname' để cột tag
+ *  thật thắng cột Name chung chung khi cả hai cùng có mặt),
+ *  'logicaladdress' → address, 'commentequipment'/'comment' →
+ *  description. 'Data Type' (Bool/Int...) KHÔNG map vào signalType —
+ *  đó là kiểu dữ liệu, không phải kind; cột 'Path' (IQ\DI/IQ\DQ) được
+ *  content sniffing nhận diện signalType, không cần synonym 'path'
+ *  chung chung. */
 export const FIELD_SYNONYMS: Record<CanonicalField, readonly string[]> = {
-  tag: ['tag', 'tagname', 'signallabelingpolcid', 'tagno', 'signal', 'signalname', 'kks', 'kennzeichen', 'bezeichnung', 'tenthietbi', 'matinhieu', 'tentinhieu'],
-  description: ['description', 'desc', 'service', 'beschreibung', 'mota', 'noidung'],
+  tag: ['tag', 'tagname', 'signallabelingpolcid', 'tagno', 'signal', 'signalname', 'name', 'kks', 'kennzeichen', 'bezeichnung', 'tenthietbi', 'matinhieu', 'tentinhieu'],
+  description: ['description', 'desc', 'commentequipment', 'comment', 'service', 'beschreibung', 'mota', 'noidung'],
   signalType: ['signaldata', 'type', 'signaltype', 'iotype', 'io', 'signalart', 'loaitinhieu', 'loai'],
-  address: ['address', 'addr', 'plcaddress', 'adresse', 'diachi', 'absoluteaddress'],
+  address: ['address', 'logicaladdress', 'addr', 'plcaddress', 'adresse', 'diachi', 'absoluteaddress'],
   controller: ['plc', 'cpu', 'controller', 'station', 'steuerung', 'trambien'],
   engMin: ['rangelo', 'min', 'lrv', 'spanlow', 'messbereichvon'],
   engMax: ['rangehi', 'max', 'urv', 'spanhigh', 'messbereichbis'],
@@ -110,16 +118,21 @@ export interface SuggestMappingResult {
  *  không cỡ B/W/D, không %) KHÔNG tính là địa chỉ. */
 const ADDRESS_RE = /^%?(P?[IQEMABO][BWD]\d+(\.\d+)?|P?[IQEMABO]\d+\.\d+|DB\d+\.DB[WDXB]\d+(\.\d+)?)$/i;
 
-function looksLikeAddress(value: string): boolean {
+export function looksLikeAddress(value: string): boolean {
   const v = value.replace(/\s+/g, '').replace(/:P$/i, '');
   return v !== '' && ADDRESS_RE.test(v);
 }
 
 /** Tập signalType §8.3 + dạng Đức DE/DA/AE/AA (xuất hiện trong ví dụ
  *  transform §8.4). */
-const SIGNAL_TYPE_VALUES = new Set(['DI', 'DO', 'AI', 'AO', 'DE', 'DA', 'AE', 'AA']);
+const SIGNAL_TYPE_VALUES = new Set([
+  'DI', 'DO', 'AI', 'AO', 'DE', 'DA', 'AE', 'AA',
+  // Dạng Siemens DQ/AQ + giá trị cột Path của export TIA Portal
+  // tag table (OQ-401): IQ\DI, IQ\DQ, IQ\AI, IQ\AQ.
+  'DQ', 'AQ', 'IQ\\DI', 'IQ\\DQ', 'IQ\\AI', 'IQ\\AQ',
+]);
 
-function looksLikeSignalType(value: string): boolean {
+export function looksLikeSignalType(value: string): boolean {
   return SIGNAL_TYPE_VALUES.has(value.trim().toUpperCase());
 }
 

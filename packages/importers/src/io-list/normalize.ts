@@ -51,7 +51,16 @@ export function parseSignalType(value: CellValue): SignalKind | null {
       return 'AI';
     case 'AO':
     case 'AA':
+    case 'AQ':
+    case 'IQ\\AQ':
       return 'AO';
+    case 'DQ':
+    case 'IQ\\DQ':
+      return 'DO';
+    case 'IQ\\DI':
+      return 'DI';
+    case 'IQ\\AI':
+      return 'AI';
     default:
       return null;
   }

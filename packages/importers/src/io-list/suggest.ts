@@ -394,12 +394,73 @@ export interface AssignedSignal {
 export interface AssignRolesResult {
   assigned: AssignedSignal[];
   unassigned: GroupedSignal[];
+  /** Tín hiệu hòa điểm cao nhất giữa role đối nghịch mà không có bằng
+   *  chứng phân biệt (OQ-403) — không gán, chờ roleOverrides. */
+  ambiguous: AmbiguousSignal[];
+}
+
+/** Một tín hiệu bị chặn gán vì hòa điểm role đối nghịch (OQ-403). */
+export interface AmbiguousSignal {
+  signal: GroupedSignal;
+  /** Các role đối nghịch hòa điểm (sort A–Z để tất định). */
+  roles: string[];
+  score: number;
+}
+
+/** Cặp role đối nghịch ngữ nghĩa: gán nhầm một trong hai là đảo ngược
+ *  điều khiển (mở↔đóng, thấp↔cao) — hòa điểm không từ phân biệt thì
+ *  không được tie-break A–Z gán bừa (OQ-403, phát hiện F7 X-003:
+ *  163 PON1 "Valve ON/OFF" bị gán closeCmd). */
+const OPPOSING_ROLE_PAIRS: readonly (readonly [string, string])[] = [
+  ['openCmd', 'closeCmd'],
+  ['openLs', 'closedLs'],
+  ['levelLow', 'levelHigh'],
+  ['levelLow', 'levelHighHigh'],
+];
+
+/** Phán quyết hòa điểm đối nghịch: null khi bằng chứng không
+ *  phân biệt được; ngược lại role được ưu tiên gán. Bằng chứng phân
+ *  biệt: synonym/override chỉ một bên có (hoặc exact thắng boundary),
+ *  hoặc từ khóa mô tả RIÊNG của một role (không nằm trong descKeywords
+ *  của role đối nghịch — vd 'open' riêng của openCmd, còn 'valve' là
+ *  từ chung của cả hai nên không phân biệt). Cả hai cùng có từ riêng
+ *  (mô tả chứa cả 'open' lẫn 'close') cũng là ambiguous. */
+function opposingTieVerdict(
+  pairA: { role: string; reasons: string[] },
+  pairB: { role: string; reasons: string[] },
+  roleA: RoleDef,
+  roleB: RoleDef,
+): string | null {
+  const synonymRank = (reasons: string[]): number => {
+    if (reasons.some((r) => r.startsWith('role override') || r.startsWith('exact synonym'))) return 2;
+    if (reasons.some((r) => r.startsWith('boundary synonym'))) return 1;
+    return 0;
+  };
+  const rankA = synonymRank(pairA.reasons);
+  const rankB = synonymRank(pairB.reasons);
+  if (rankA !== rankB) return rankA > rankB ? pairA.role : pairB.role;
+  const keywordOf = (reasons: string[]): string | null => {
+    const reason = reasons.find((r) => r.startsWith('description keyword '));
+    return reason === undefined ? null : reason.slice('description keyword '.length);
+  };
+  const ka = keywordOf(pairA.reasons);
+  const kb = keywordOf(pairB.reasons);
+  const specific = (keyword: string | null, opposing: RoleDef): boolean =>
+    keyword !== null &&
+    !opposing.descKeywords.some((k) => normalizeDescText(k) === normalizeDescText(keyword));
+  const specificA = specific(ka, roleB);
+  const specificB = specific(kb, roleA);
+  if (specificA && !specificB) return pairA.role;
+  if (specificB && !specificA) return pairB.role;
+  return null;
 }
 
 /** Gán role tham lam (bước 4): xét mọi cặp (tín hiệu, role) ≥ 0.4 theo
  *  điểm giảm dần, hòa điểm → tên tag asc rồi row asc (thêm role asc làm
  *  tie-break cuối — cùng tín hiệu, cùng điểm, khác role); mỗi tín hiệu
- *  và mỗi role tối đa 1 lần. */
+ *  và mỗi role tối đa 1 lần. Ngoại lệ OQ-403: hòa điểm cao nhất giữa
+ *  role đối nghịch (openCmd/closeCmd...) mà không có bằng chứng phân
+ *  biệt → không gán, ghi vào `ambiguous` chờ roleOverrides. */
 export function assignRoles(
   group: SignalGroup,
   model: EquipmentModel,
@@ -422,9 +483,53 @@ export function assignRoles(
       }
     }
   });
-  pairs.sort(
+  // Chặn hòa điểm đối nghịch (OQ-403): tín hiệu có điểm cao nhất hòa
+  // giữa hai role đối nghịch mà bằng chứng không phân biệt được thì
+  // loại khỏi greedy — để unassigned + ambiguous, không gán bừa.
+  const ambiguous: AmbiguousSignal[] = [];
+  const ambiguousSignals = new Set<number>();
+  /** Role được ưu tiên khi hòa điểm đối nghịch nhưng có bằng chứng
+   *  phân biệt — greedy phải chọn role này, không tie-break A–Z. */
+  const preferredRoleBySignal = new Map<number, string>();
+  const pairsBySignal = new Map<number, Pair[]>();
+  for (const pair of pairs) {
+    const list = pairsBySignal.get(pair.signalIdx) ?? [];
+    list.push(pair);
+    pairsBySignal.set(pair.signalIdx, list);
+  }
+  for (const [signalIdx, signalPairs] of pairsBySignal) {
+    const maxScore = Math.max(...signalPairs.map((x) => x.score));
+    const tied = signalPairs.filter((x) => Math.abs(x.score - maxScore) <= SUGGEST_EPS);
+    for (const [roleA, roleB] of OPPOSING_ROLE_PAIRS) {
+      const pairA = tied.find((x) => x.role === roleA);
+      const pairB = tied.find((x) => x.role === roleB);
+      if (pairA === undefined || pairB === undefined) continue;
+      const roleDefA = model.roles.find((r) => r.role === roleA);
+      const roleDefB = model.roles.find((r) => r.role === roleB);
+      if (roleDefA === undefined || roleDefB === undefined) continue;
+      const verdict = opposingTieVerdict(pairA, pairB, roleDefA, roleDefB);
+      if (verdict !== null) {
+        preferredRoleBySignal.set(signalIdx, verdict);
+        continue;
+      }
+      const signal = group.signals[signalIdx];
+      if (signal === undefined) continue;
+      ambiguousSignals.add(signalIdx);
+      ambiguous.push({ signal, roles: [roleA, roleB].sort(compareStr), score: maxScore });
+      break;
+    }
+  }
+  ambiguous.sort(
+    (a, b) => compareStr(a.signal.input.tag, b.signal.input.tag) || a.signal.input.row - b.signal.input.row,
+  );
+  const assignablePairs = pairs.filter((x) => !ambiguousSignals.has(x.signalIdx));
+  assignablePairs.sort(
     (a, b) =>
       b.score - a.score ||
+      (a.signalIdx === b.signalIdx
+        ? (preferredRoleBySignal.get(a.signalIdx) === a.role ? -1 : 0) -
+          (preferredRoleBySignal.get(b.signalIdx) === b.role ? -1 : 0)
+        : 0) ||
       compareStr(
         group.signals[a.signalIdx]?.input.tag ?? '',
         group.signals[b.signalIdx]?.input.tag ?? '',
@@ -436,7 +541,7 @@ export function assignRoles(
   const usedSignals = new Set<number>();
   const usedRoles = new Set<string>();
   const assigned: AssignedSignal[] = [];
-  for (const p of pairs) {
+  for (const p of assignablePairs) {
     if (usedSignals.has(p.signalIdx) || usedRoles.has(p.role)) continue;
     usedSignals.add(p.signalIdx);
     usedRoles.add(p.role);
@@ -453,7 +558,7 @@ export function assignRoles(
   }
   const unassigned = group.signals.filter((_, i) => !usedSignals.has(i));
   assigned.sort((a, b) => compareStr(a.input.tag, b.input.tag) || a.input.row - b.input.row);
-  return { assigned, unassigned };
+  return { assigned, unassigned, ambiguous };
 }
 
 /** Confidence thiết bị (bước 5, OQ-361): 0.5×clamp(rawModelScore,0,1) +
@@ -756,6 +861,7 @@ export function suggest(
     signal: GroupedSignal;
     model: EquipmentModel;
     assigned: AssignedSignal[];
+    ambiguous?: AmbiguousSignal;
   }> = [];
   for (const group of groups) {
     const scores = scoreModel(group, convention, registry);
@@ -763,7 +869,7 @@ export function suggest(
     if (best === undefined) continue;
     const model = registry.get(best.model);
     if (model === undefined) continue;
-    const { assigned, unassigned } = assignRoles(group, model, convention);
+    const { assigned, unassigned, ambiguous } = assignRoles(group, model, convention);
     const requiredRoles = model.roles.filter((r) => r.optional !== true);
     const assignedRoles = new Set(assigned.map((a) => a.role));
     const missingRequiredRoles = requiredRoles
@@ -809,10 +915,29 @@ export function suggest(
         assignedByTag.set(a.input.tag, { role: a.role, row: a.input.row });
       }
     }
-    for (const s of unassigned) pendingUnassigned.push({ signal: s, model, assigned });
+    const ambiguousBySignal = new Map(ambiguous.map((a) => [a.signal, a]));
+    for (const s of unassigned) {
+      const amb = ambiguousBySignal.get(s);
+      pendingUnassigned.push({
+        signal: s,
+        model,
+        assigned,
+        ...(amb !== undefined ? { ambiguous: amb } : {}),
+      });
+    }
   }
   // Bước 6 mồ côi (OQ-378): lý do cho từng tag không gán được.
-  for (const { signal, model, assigned } of pendingUnassigned) {
+  for (const { signal, model, assigned, ambiguous } of pendingUnassigned) {
+    if (ambiguous !== undefined) {
+      unassignedTags.push({
+        tag: signal.input.tag,
+        row: signal.input.row,
+        reasons: [
+          `hòa điểm role đối nghịch ${ambiguous.roles.join('/')} @${ambiguous.score.toFixed(2)} — không có từ phân biệt, cần override (roleOverrides)`,
+        ],
+      });
+      continue;
+    }
     let bestRole: string | null = null;
     let bestScore = -Infinity;
     for (const role of model.roles) {

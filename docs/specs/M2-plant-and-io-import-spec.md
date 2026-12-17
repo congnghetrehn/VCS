@@ -543,7 +543,7 @@ Tất cả bước là **hàm thuần** (input → output + diagnostics), chạy
 
 ### 8.2 Đọc file (FR-102)
 - **CSV**: tự nhận encoding (UTF-8, UTF-8 BOM, Windows-1252; thử UTF-16 nếu có BOM), dấu phân tách (`, ; \t |`) bằng thống kê nhất quán số cột trên 20 dòng đầu; hỗ trợ dấu nháy kép, xuống dòng trong ô.
-- **XLSX**: liệt kê sheet (kèm số dòng/cột), cho chọn sheet; ô công thức lấy **giá trị cache**; ô merge: giá trị của ô đầu điền cho vùng merge theo cấu hình `fillDownColumns` (mặc định bật cho cột `station/area` nếu phát hiện merge dọc); bỏ qua dòng/cột ẩn (tùy chọn, mặc định bỏ qua dòng ẩn).
+- **XLSX**: liệt kê sheet (kèm số dòng/cột), cho chọn sheet; ô công thức lấy **giá trị cache**; ô merge: giá trị của ô đầu điền cho vùng merge theo cấu hình `fillDownColumns` (mặc định bật cho cột `station/area` nếu phát hiện merge dọc); bỏ qua dòng/cột ẩn (tùy chọn, mặc định bỏ qua dòng ẩn). Cell comment (kể cả layout openpyxl `xl/comments/comment<N>.xml`, docs/open-questions.md/OQ-404) không làm crash import: part comment bị bỏ qua khi đọc vì không chứa dữ liệu I/O.
 - Kích thước: hỗ trợ ≥ 20 000 dòng; đọc streaming ở server; trả về trang đầu (50 dòng) để xem trước.
 
 ### 8.3 Nhận diện header và gợi ý mapping
@@ -553,17 +553,18 @@ Tất cả bước là **hàm thuần** (input → output + diagnostics), chạy
 
 | field | synonyms |
 |---|---|
-| `tag` | tag, tagname, tagno, signal, signalname, kks, kennzeichen, bezeichnung, tenthietbi, matin hieu, tentin hieu |
-| `description` | description, desc, service, beschreibung, mota, noidung |
+| `tag` | tag, tagname, tagno, signal, signalname, name, kks, kennzeichen, bezeichnung, tenthietbi, matin hieu, tentin hieu |
+| `description` | description, desc, commentequipment, comment, service, beschreibung, mota, noidung |
 | `signalType` | type, signaltype, iotype, io, signalart, loaitinhieu, loai |
-| `address` | address, addr, plcaddress, adresse, diachi, absoluteaddress |
+| `address` | address, logicaladdress, addr, plcaddress, adresse, diachi, absoluteaddress |
 | `controller` | plc, cpu, controller, station, steuerung, trambien |
 | `engMin`/`engMax` | rangelo/rangehi, min/max, lrv/urv, spanlow/spanhigh, messbereichvon/bis |
 | `unit` | unit, eu, einheit, donvi |
 | `equipment` | equipment, device, parent, owner, anlage, thietbi |
 | `polarity` | no/nc, polarity, contact, ruhearbeit |
 | `rack/slot/channel/module` | rack, slot, channel, ch, kanal, module, baugruppe |
-- **Content sniffing** để xác nhận/đảo gợi ý: cột chứa >70% giá trị khớp regex địa chỉ → `address`; chứa tập {DI,DO,AI,AO,...} → `signalType`; cột số có giá trị gần 0..100/4..20 → có thể là range.
+- **Content sniffing** để xác nhận/đảo gợi ý: cột chứa >70% giá trị khớp regex địa chỉ → `address`; chứa tập {DI,DO,AI,AO,DQ,AQ,IQ\DI,IQ\DQ,...} → `signalType`; cột số có giá trị gần 0..100/4..20 → có thể là range. Dò header cũng dùng bằng chứng nội dung: dòng có 2 khớp synonym + ≥ 1 cột bằng chứng địa chỉ/kind (>70%) được nhận làm header (docs/open-questions.md/OQ-401).
+- **Export TIA Portal tag table** (`Name / Path / Data Type / Logical Address / Comment / Equipment`, docs/open-questions.md/OQ-401): import không cần profile tay — `Name`→tag, `Logical Address`→address, `Comment / Equipment`→description theo synonym; cột `Path` (`IQ\DI`/`IQ\DQ`) → signalType qua content sniffing + `parseSignalType` hiểu trực tiếp (không cần transform map); `Data Type` (Bool/Int) là kiểu dữ liệu, không map vào signalType.
 - Gợi ý mapping trả về `{ field, column, confidence, reason }[]`; UI cho sửa; lưu thành `import-profile.yaml` để dùng lại (khớp profile theo tên sheet + bộ header).
 
 ### 8.4 Transform (có thể cấu hình)
@@ -659,6 +660,7 @@ interface SuggestResult { suggestions: Suggestion[]; unassignedTags: { tag: stri
 - `+0.2` nếu `description` chứa `descKeywords` của role (vi/en/de, không dấu, không phân biệt hoa/thường).
 - `+0.2` nếu `signalType` (kind) khớp kind của role; `−0.5` nếu **không khớp kind** (ví dụ AI không thể là `runCmd`).
 - Mỗi role chỉ gán cho tối đa 1 tín hiệu: giải bằng ghép tham lam theo điểm giảm dần (ổn định theo tên tag khi hòa điểm). Tín hiệu không đạt ≥ 0.4 → vào `unassignedTags` của nhóm.
+- **Hòa điểm role đối nghịch (docs/open-questions.md/OQ-403):** điểm cao nhất của một tín hiệu hòa giữa hai role đối nghịch ngữ nghĩa (`openCmd`/`closeCmd`, `openLs`/`closedLs`, `levelLow`/`levelHigh`/`levelHighHigh`) mà bằng chứng không phân biệt được (cùng từ khóa chung, không synonym/override riêng) → **không gán**, vào `unassignedTags` với lý do "hòa điểm role đối nghịch … cần override" — cấm tie-break A–Z gán đảo ngược im lặng. Có bằng chứng riêng (synonym/override, từ khóa riêng của một role) → gán role có bằng chứng đó.
 
 **Bước 5 — Confidence thiết bị** = `0.5 × điểm model chuẩn hóa + 0.5 × trung bình confidence role` (trừ `0.15` cho mỗi role bắt buộc còn thiếu). Phân loại `confident / review / unmatched`.
 
