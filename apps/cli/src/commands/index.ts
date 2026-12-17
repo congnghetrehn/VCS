@@ -14,6 +14,7 @@ import { suggestCommand } from './suggest.js';
 import { runCommand } from './run.js';
 import { s7ProbeCommand } from './s7.js';
 import { tiaImportCommand } from './tia-import.js';
+import { bridgeCommand } from './bridge.js';
 import { conformanceRunCommand } from './conformance.js';
 import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
@@ -376,6 +377,43 @@ export function createProgram(): Command {
         json?: boolean;
       }) => {
         process.exitCode = await tiaImportCommand(opts);
+      },
+    );
+
+  tia
+    .command('report')
+    .description(
+      'Chỉ xuất Compatibility Report từ thư mục export TIA, không ghi tags/logic (exit như tia import)',
+    )
+    .argument('<dir>', 'thư mục export TIA (chứa *.xml + manifest.json)')
+    .option('--mode <mode>', 'mode import: symbols (mặc định) | logic | all', 'symbols')
+    .option('--controller <id>', 'controller gán cho tag import (mặc định: controller đầu tiên của project)')
+    .option('--on-unsupported <mode>', 'cách xử lý phần chưa hỗ trợ: skip (mặc định) | stub | fail', 'skip')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        dir: string,
+        opts: { mode?: string; controller?: string; onUnsupported?: string; json?: boolean },
+      ) => {
+        process.exitCode = await tiaImportCommand({ from: dir, report: true, ...opts });
+      },
+    );
+
+  const bridge = program
+    .command('bridge')
+    .description('Bridge Agent PLCSIM Advanced qua VBP/1 (M5 §11.1)');
+  bridge
+    .argument('<action>', 'ping | info | instances | run | stop | reset')
+    .option('--endpoint <url>', 'endpoint Bridge Agent (mặc định tcp://127.0.0.1:4850)')
+    .option('--instance <id>', 'instance PLCSIM (bắt buộc với run/stop/reset)')
+    .option('--token <token>', 'token HMAC (hoặc env VCS_BRIDGE_TOKEN; không log)')
+    .option('--json', 'in JSON thay cho text')
+    .action(
+      async (
+        action: string,
+        opts: { endpoint?: string; instance?: string; token?: string; json?: boolean },
+      ) => {
+        process.exitCode = await bridgeCommand(action, opts);
       },
     );
 
