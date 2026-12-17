@@ -352,6 +352,7 @@ id: MI_overload_trip
 title: Overload khi đang chạy → RUN_CMD về 0 và FAULT_LAMP lên
 requirement: [FAT-1.1]
 steps:
+  - setup: [{ set: { STOP_OK: true, PERM: true } }]   # đóng permissive trước khi start (OQ-407)
   - pulse: { tag: START_PB, ms: 100 }
   - wait: { until: "RUN_FB == true", timeout: 2s }
   - inject: { equipment: M01, fault: overload }
@@ -405,6 +406,16 @@ delayPattern: "(\\d+(?:[.,]\\d+)?)\\s*(ms|s|sec|m|min)?"   # ký hiệu kèm del
 ```
 Cú pháp ô cho phép: `X`, `X10` (10 s mặc định), `X 10s`, `X/10s`, `T 2min`, chỉ `5s` (dùng loại mặc định `stop` — cảnh báo `CE-W004`).
 
+**Hướng transposed (`orientation: causesInColumns`, B27 — docs/open-questions.md/OQ-408):** cause theo **cột**, effect theo **hàng**; **cùng tên trường, đổi trục**: `causeColumns` là **số hàng** thuộc tính cause (`id/tag/description/condition/delay` → hàng), `effectHeaderRows.equipment/action` (hoặc `single`) là **số cột** header effect, `firstCauseRow` là **cột cause đầu** (số hoặc chữ cột), `firstEffectColumn` là **hàng effect đầu**, `lastEffectColumn` là hàng effect cuối. Ví dụ profile transposed (fixture `ce-profile-transposed.yaml`):
+
+```yaml
+orientation: causesInColumns
+causeColumns: { id: 1, tag: 2, description: 3, condition: 4, delay: null }  # số HÀNG
+effectHeaderRows: { equipment: 5, action: 6 }   # số CỘT
+firstCauseRow: 7          # cột cause đầu
+firstEffectColumn: "F"    # hàng effect đầu (F = 6)
+```
+
 ### 7.3 Phân tích header cột (effect)
 - Tách động từ + đối tượng: từ điển động từ (vi/en/de, không dấu, không phân biệt hoa/thường):
 
@@ -423,7 +434,7 @@ Cú pháp ô cho phép: `X`, `X10` (10 s mặc định), `X 10s`, `X/10s`, `T 2m
 - `id`: từ cột `id` hoặc `CE-<số hàng>`.
 - `tag`: tra `tags.yaml` → thiết bị + role (có thể trống).
 - `condition` (chuỗi tự do) → cấu trúc `{ kind, op?, value?, unit?, state? }`:
-  - So sánh số: `> 90`, `<= 10 %`, `LT01 > 90%` → `{kind: 'analog', op, value}`.
+  - So sánh số: `> 90`, `<= 10 %`, `LT01 > 90%` → `{kind: 'analog', op, value}`. **Dấu `%` hiểu là giá trị eng trực tiếp** (B28 — docs/open-questions.md/OQ-409): `LT01 > 110%` → ngưỡng **110** (đơn vị eng), **không** phải % span hay % định mức; file C&E dùng % span phải quy đổi về eng trước khi import. Đối chiếu lại khi có C&E thật (docs/OWNER-INBOX.md/X-004).
   - Trạng thái: bảng từ khóa → `state`: `active|triggered|pressed|on|high|đã kích|ausgelöst` → `active`; `overload|trip|fault|lỗi|quá tải|störung` → `fault`; `low|thấp|niedrig` → `low`; `lost|mất|no feedback|mất phản hồi` → `lostFeedback`; `0|false|off|not ok` → `false`; `1|true|ok` → `true`.
 - Cause cuối cùng: `Cause { id, tag?, equipmentId?, role?, description, condition, confidence, reasons[] }`.
 
@@ -496,7 +507,7 @@ Zod schema + JSON Schema xuất cho editor; mọi tag/equipment/macro được k
 | Thiết bị/role của cause | Điều kiện | Stimulus sinh ra |
 |---|---|---|
 | `switch_di` (mọi `kind`) | `active`/mặc định | `source: { equipment, active: true }` (trigger) |
-| `analog_sensor` | `analog` (`> v`, `< v`) | `source: { equipment, value: v ± margin }` với `margin = max(2% × span, 1 đơn vị nhỏ nhất)` (tham số `analogMargin`, mặc định 2%) |
+| `analog_sensor` | `analog` (`> v`, `< v`) | `source: { equipment, value: v ± margin }` với `margin = max(2% × span, 1 đơn vị nhỏ nhất)` (tham số `analogMargin`, mặc định 2%); `v` là giá trị eng trực tiếp kể cả khi condition ghi `%` (B28, mục 7.4 — vd `> 110%` → threshold 110, source 114 khi span 200) |
 | `silo_bin` | `high`/`low` | `source` mức bằng `highPct+1` / `lowPct−1` (qua `inflow/outflow` hoặc đặt `initialLevel` ở setup; ưu tiên `setLevel` nếu model cung cấp, mặc định đặt `mass` qua `source`) |
 | `motor_*` | `fault` | `inject: { equipment, fault: overload \| vfdTrip }` |
 | `motor_*` (role `runFb`) | `lostFeedback` | `inject: { equipment, preset: noRunFeedback }` |

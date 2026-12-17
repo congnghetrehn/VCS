@@ -607,7 +607,7 @@ vcs serve <dir> [--port 4170] [--host 127.0.0.1] [--open]
 ### 8.2 `apps/server`
 **Cấu hình** (biến môi trường + cờ CLI): `VCS_PORT=4170`, `VCS_HOST=127.0.0.1`, `VCS_LOG_LEVEL=info`, `VCS_UI_RATE_HZ=10`.
 
-**REST** (tối thiểu): `GET /api/health` → `{ok:true, version}`; `GET /api/project` → `{ name, language, stepMs, controllers[], tagCount, diagnostics[] }`; production: phục vụ web build tĩnh (`@fastify/static`, fallback `index.html`).
+**REST** (tối thiểu): `GET /api/health` → `{ok:true, version}`; `GET /api/project` → `{ name, language, stepMs, controllers[], tagCount, diagnostics[] }`; production: phục vụ web build tĩnh (`@fastify/static`, **không fallback SPA** — đường lạ trả 404 để lộ lỗi gõ URL; thêm fallback khi web có URL routing thật, docs/open-questions.md/OQ-057 quyết 2026-12-17).
 
 **SimulationService** (`sim-service.ts`): sở hữu `SimulationBundle` + vòng chạy:
 - Trạng thái `IDLE | RUNNING | PAUSED` (+ `lagging: boolean`, `achievedScale`, `timeScale`), `simTimeMs`, `stepCount`.

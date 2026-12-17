@@ -80,9 +80,9 @@ namespace VCS.TiaExport.Core
                 else if (a == "--skip-protected") o.SkipProtected = true;
                 else if (a == "--compile")
                 {
-                    return Error("--compile is not supported in P5.6: the compile API is "
+                    return Error("--compile is not supported: the compile API is "
                         + "not proven on a real rig and compiling changes project state "
-                        + "(OQ-453). Compile in TIA Portal, then re-run the export.");
+                        + "(OQ-453, decided A 2026-12-17). Compile in TIA Portal, then re-run the export.");
                 }
                 else if (a == "--tia-version" || a == "--pid" || a == "--project"
                     || a == "--plc" || a == "--out" || a == "--include" || a == "--blocks")

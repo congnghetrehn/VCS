@@ -15,8 +15,9 @@ export const simStateSchema = z.object({
   timeScale: z.union([z.number(), z.literal('max')]),
   lagging: z.boolean(),
   achievedScale: z.number(),
-  /** B4 (M4 §2 hàng 4): khóa điều khiển khi có controller ngoài. Optional,
-   * additive — server P0.8 không bao giờ gửi trường này (OQ-080). */
+  /** C5 (M5 §2 hàng 5, OQ-080 đã đóng): khóa điều khiển khi giao dải
+   * timeScale adapter ngoài là một điểm duy nhất. Optional, additive —
+   * server chỉ gửi khi locked=true. */
   locked: z.boolean().optional(),
   /** P5.9a (M5 §11.2): giao dải timeScale của controller ngoài + lý do
    * khóa — additive, chỉ có khi project có controller ngoài. */
