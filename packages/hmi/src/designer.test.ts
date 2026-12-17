@@ -156,6 +156,88 @@ describe('thao tác widget', () => {
   });
 });
 
+describe('Phase 0 — nền group (T-OQ-018)', () => {
+  // Group tại (100,50), con r1 tương đối (10,5) → tuyệt đối (110,55);
+  // con r2 tương đối (40,5). Tính tay, không chép từ implementation.
+  function grouped(): HmiWidget {
+    return {
+      id: 'g1', type: 'group', x: 100, y: 50, w: 200, h: 100,
+      children: [rect('r1', 10, 5), rect('r2', 40, 5)],
+    };
+  }
+  function groupOf(s: ReturnType<typeof createDesigner>): Extract<HmiWidget, { type: 'group' }> {
+    const g = s.screen.widgets.find((w) => w.id === 'g1');
+    if (g?.type !== 'group') throw new Error('không thấy group g1');
+    return g;
+  }
+
+  it('move chọn cả group lẫn con → con chỉ dịch một lần theo group', () => {
+    let s = createDesigner(screen([grouped()]));
+    s = applyEdit(s, { kind: 'move', ids: ['g1', 'r1'], dx: 10, dy: 20 });
+    const g = groupOf(s);
+    expect([g.x, g.y]).toEqual([110, 70]);
+    // Tọa độ tương đối của con giữ nguyên → tuyệt đối (120,75), không phải (130,95).
+    expect(g.children.map((c) => [c.id, c.x, c.y])).toEqual([['r1', 10, 5], ['r2', 40, 5]]);
+  });
+
+  it('move group locked + con được chọn → group đứng yên, con dịch tương đối', () => {
+    let s = createDesigner(screen([{ ...grouped(), locked: true }]));
+    s = applyEdit(s, { kind: 'move', ids: ['g1', 'r1'], dx: 10, dy: 20 });
+    const g = groupOf(s);
+    expect([g.x, g.y]).toEqual([100, 50]);
+    expect(g.children.map((c) => [c.id, c.x, c.y])).toEqual([['r1', 20, 25], ['r2', 40, 5]]);
+  });
+
+  it('duplicate con trong group → bản sao ở cùng group, lệch 20px tương đối', () => {
+    let s = createDesigner(screen([grouped(), rect('top', 0, 300)]));
+    s = applyEdit(s, { kind: 'duplicate', ids: ['r1'] });
+    // Không widget mới ở cấp cao nhất.
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['g1', 'top']);
+    const g = groupOf(s);
+    expect(g.children.map((c) => [c.id, c.x, c.y])).toEqual([
+      ['r1', 10, 5],
+      ['r1_copy', 30, 25],
+      ['r2', 40, 5],
+    ]);
+  });
+
+  it('duplicate cả group lẫn con → chỉ một bản sao group (con không nhân đôi thêm)', () => {
+    let s = createDesigner(screen([grouped()]));
+    s = applyEdit(s, { kind: 'duplicate', ids: ['g1', 'r1'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['g1', 'g1_copy']);
+    const copy = s.screen.widgets[1];
+    expect(copy?.type === 'group' ? copy.children.map((c) => c.id) : []).toEqual(['r1_copy', 'r2_copy']);
+    expect([copy?.x, copy?.y]).toEqual([120, 70]);
+    expect(groupOf(s).children.map((c) => c.id)).toEqual(['r1', 'r2']);
+  });
+
+  it('locked chặn delete và resize (không chỉ move); mở khóa xong mới xóa được', () => {
+    const locked = { ...rect('r1', 10, 10), locked: true };
+    let s = createDesigner(screen([locked, rect('r2', 0, 100)]));
+    s = applyEdit(s, { kind: 'resize', id: 'r1', w: 200, h: 90 });
+    expect(s.screen.widgets[0]).toMatchObject({ w: 100, h: 50 });
+    s = applyEdit(s, { kind: 'delete', ids: ['r1', 'r2'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['r1']);
+    s = applyEdit(s, { kind: 'lock', ids: ['r1'], locked: false });
+    s = applyEdit(s, { kind: 'delete', ids: ['r1'] });
+    expect(s.screen.widgets).toHaveLength(0);
+  });
+
+  it('delete group chứa con locked → group được giữ; xóa riêng con unlocked trong group vẫn được', () => {
+    const g = grouped();
+    if (g.type !== 'group') throw new Error('fixture sai');
+    const withLocked: HmiWidget = {
+      ...g,
+      children: g.children.map((c) => (c.id === 'r1' ? { ...c, locked: true } : c)),
+    };
+    let s = createDesigner(screen([withLocked]));
+    s = applyEdit(s, { kind: 'delete', ids: ['g1'] });
+    expect(s.screen.widgets.map((w) => w.id)).toEqual(['g1']);
+    s = applyEdit(s, { kind: 'delete', ids: ['r1', 'r2'] });
+    expect(groupOf(s).children.map((c) => c.id)).toEqual(['r1']);
+  });
+});
+
 describe('newWidgetId / snapValue / selectWidgets', () => {
   it('id chưa dùng → giữ; trùng → _2, _3…', () => {
     const s = screen([rect('r1'), rect('r1_2')]);

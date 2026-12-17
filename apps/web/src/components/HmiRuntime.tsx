@@ -109,6 +109,28 @@ function effectiveStroke(
   return widget.stroke;
 }
 
+/**
+ * Vị trí tuyệt đối của điều khiển HTML (button/numeric) theo id: cộng dồn
+ * offset mọi group tổ tiên (Phase 0 T-OQ-018 — trước đây đệ quy không cộng
+ * offset nên button/numeric trong group lệch đúng bằng offset group).
+ */
+export function htmlControlAbsolutePositions(
+  widgets: readonly HmiWidget[],
+): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  const walk = (list: readonly HmiWidget[], ox: number, oy: number): void => {
+    for (const widget of list) {
+      if (widget.type === 'group') {
+        walk(widget.children, ox + widget.x, oy + widget.y);
+      } else if (widget.type === 'button' || widget.type === 'numeric') {
+        out.set(widget.id, { x: ox + widget.x, y: oy + widget.y });
+      }
+    }
+  };
+  walk(widgets, 0, 0);
+  return out;
+}
+
 export function HmiRuntime(props: HmiRuntimeProps) {
   const { screen, symbols, tags, equipment, defs, values, connected, getClient, lang } = props;
   const [tickMs, setTickMs] = useState(0);
@@ -429,17 +451,21 @@ function HmiRuntimeView(props: RuntimeViewProps) {
     }
   };
 
-  const htmlControls = (widgets: readonly HmiWidget[]): React.ReactNode[] => {
+  const htmlControls = (
+    widgets: readonly HmiWidget[],
+    positions: ReadonlyMap<string, { x: number; y: number }>,
+  ): React.ReactNode[] => {
     const out: React.ReactNode[] = [];
     for (const widget of widgets) {
       if (widget.type === 'group') {
-        out.push(...htmlControls(widget.children));
+        out.push(...htmlControls(widget.children, positions));
         continue;
       }
       const state = byId.get(widget.id);
       const unknown = state?.unknown === true || !props.connected;
-      const left = `${String((widget.x / w) * 100)}%`;
-      const top = `${String((widget.y / h) * 100)}%`;
+      const pos = positions.get(widget.id) ?? { x: widget.x, y: widget.y };
+      const left = `${String((pos.x / w) * 100)}%`;
+      const top = `${String((pos.y / h) * 100)}%`;
       const width = `${String((widget.w / w) * 100)}%`;
       const height = `${String((widget.h / h) * 100)}%`;
       if (widget.type === 'button') {
@@ -560,7 +586,7 @@ function HmiRuntimeView(props: RuntimeViewProps) {
         <rect x={0} y={0} width={w} height={h} fill={tokenColorVar('token:bg')} />
         {model.screen.widgets.map((widget) => renderWidget(widget, byId.get(widget.id)))}
       </svg>
-      {htmlControls(model.screen.widgets)}
+      {htmlControls(model.screen.widgets, htmlControlAbsolutePositions(model.screen.widgets))}
     </div>
   );
 }
