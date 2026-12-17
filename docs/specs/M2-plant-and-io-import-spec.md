@@ -553,17 +553,18 @@ Tất cả bước là **hàm thuần** (input → output + diagnostics), chạy
 
 | field | synonyms |
 |---|---|
-| `tag` | tag, tagname, tagno, signal, signalname, kks, kennzeichen, bezeichnung, tenthietbi, matin hieu, tentin hieu |
-| `description` | description, desc, service, beschreibung, mota, noidung |
+| `tag` | tag, tagname, tagno, signal, signalname, name, kks, kennzeichen, bezeichnung, tenthietbi, matin hieu, tentin hieu |
+| `description` | description, desc, commentequipment, comment, service, beschreibung, mota, noidung |
 | `signalType` | type, signaltype, iotype, io, signalart, loaitinhieu, loai |
-| `address` | address, addr, plcaddress, adresse, diachi, absoluteaddress |
+| `address` | address, logicaladdress, addr, plcaddress, adresse, diachi, absoluteaddress |
 | `controller` | plc, cpu, controller, station, steuerung, trambien |
 | `engMin`/`engMax` | rangelo/rangehi, min/max, lrv/urv, spanlow/spanhigh, messbereichvon/bis |
 | `unit` | unit, eu, einheit, donvi |
 | `equipment` | equipment, device, parent, owner, anlage, thietbi |
 | `polarity` | no/nc, polarity, contact, ruhearbeit |
 | `rack/slot/channel/module` | rack, slot, channel, ch, kanal, module, baugruppe |
-- **Content sniffing** để xác nhận/đảo gợi ý: cột chứa >70% giá trị khớp regex địa chỉ → `address`; chứa tập {DI,DO,AI,AO,...} → `signalType`; cột số có giá trị gần 0..100/4..20 → có thể là range.
+- **Content sniffing** để xác nhận/đảo gợi ý: cột chứa >70% giá trị khớp regex địa chỉ → `address`; chứa tập {DI,DO,AI,AO,DQ,AQ,IQ\DI,IQ\DQ,...} → `signalType`; cột số có giá trị gần 0..100/4..20 → có thể là range. Dò header cũng dùng bằng chứng nội dung: dòng có 2 khớp synonym + ≥ 1 cột bằng chứng địa chỉ/kind (>70%) được nhận làm header (docs/open-questions.md/OQ-401).
+- **Export TIA Portal tag table** (`Name / Path / Data Type / Logical Address / Comment / Equipment`, docs/open-questions.md/OQ-401): import không cần profile tay — `Name`→tag, `Logical Address`→address, `Comment / Equipment`→description theo synonym; cột `Path` (`IQ\DI`/`IQ\DQ`) → signalType qua content sniffing + `parseSignalType` hiểu trực tiếp (không cần transform map); `Data Type` (Bool/Int) là kiểu dữ liệu, không map vào signalType.
 - Gợi ý mapping trả về `{ field, column, confidence, reason }[]`; UI cho sửa; lưu thành `import-profile.yaml` để dùng lại (khớp profile theo tên sheet + bộ header).
 
 ### 8.4 Transform (có thể cấu hình)

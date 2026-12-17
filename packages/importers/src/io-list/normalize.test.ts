@@ -72,6 +72,12 @@ describe('parseSignalType / parsePolarity', () => {
     ['AE', 'AI'],
     ['AA', 'AO'],
     ['di', 'DI'],
+    ['IQ\\DI', 'DI'],
+    ['IQ\\DQ', 'DO'],
+    ['IQ\\AI', 'AI'],
+    ['IQ\\AQ', 'AO'],
+    ['DQ', 'DO'],
+    ['AQ', 'AO'],
     ['xx', null],
     ['', null],
   ])('%s → %s', (input, kind) => {

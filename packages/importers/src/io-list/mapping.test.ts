@@ -89,6 +89,23 @@ describe('suggestMapping — theo tên', () => {
     expect(byField.get('address')).toBe('Địa chỉ');
   });
 
+  it('header TIA Portal (OQ-401): Name→tag, Path→signalType (sniff IQ\\DI), Logical Address→address, Comment/Equipment→description; Data Type không map', () => {
+    const g = grid([
+      ['Name', 'Path', 'Data Type', 'Logical Address', 'Comment / Equipment', 'Hmi Visible'],
+      ['DI_4G1ND01_P01_PS', 'IQ\\DI', 'Bool', '%I0.0', 'Pressure switch', 'True'],
+      ['DQ_4G1ND01_Y01_PON1', 'IQ\\DQ', 'Bool', '%Q3.0', null, 'True'],
+      ['DI_4G1ND01_P02_PS', 'IQ\\DI', 'Bool', '%I0.1', 'Pressure switch 2', 'True'],
+    ]);
+    const { suggestions, conflicts } = suggestMapping(g, 1);
+    const byField = new Map(suggestions.map((x) => [x.field, x]));
+    expect(byField.get('tag')?.column).toBe('Name');
+    expect(byField.get('signalType')?.column).toBe('Path');
+    expect(byField.get('address')?.column).toBe('Logical Address');
+    expect(byField.get('description')?.column).toBe('Comment / Equipment');
+    expect(suggestions.map((x) => x.column)).not.toContain('Data Type');
+    expect(conflicts).toEqual([]);
+  });
+
   it('headerRow ngoài lưới → không gợi ý, không conflict', () => {
     expect(suggestMapping(grid([['Tag']]), 99)).toEqual({ suggestions: [], conflicts: [] });
   });
