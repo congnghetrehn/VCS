@@ -60,7 +60,7 @@ export interface SimaticSection {
 
 /** Một mạng logic trong block (một `SW.Blocks.CompileUnit` trong `<ObjectList>`).
  * P5.8 — logic mode: `source` là node nội dung (`<StructuredText>` hoặc
- * `<FlgNet>`); `undefined` khi `<NetworkSource />` rỗng (B3 — bỏ qua lặng lẽ,
+ * `<FlgNet>`); `undefined` khi `<NetworkSource />` rỗng (B3 — bỏ qua, đếm networksEmpty (OQ-447),
  * đếm vào report). */
 export interface SimaticNetwork {
   /** Chỉ số CompileUnit trong file (0-based, theo thứ tự xuất hiện). */
@@ -585,7 +585,7 @@ export function parseSimaticBlock(doc: ParsedXml): { block: SimaticBlock; diagno
 /**
  * Đọc các `SW.Blocks.CompileUnit` trong `<ObjectList>` thành `SimaticNetwork[]`.
  * Ngôn ngữ lấy từ CompileUnit (ưu tiên) rồi cấp block. `<NetworkSource />`
- * rỗng → network không có `source` (B3 — bỏ qua lặng lẽ, đếm vào report).
+ * rỗng → network không có `source` (B3 — bỏ qua, đếm networksEmpty vào report (OQ-447)).
  * Phần tử lạ trong NetworkSource → W001, không đoán cấu trúc (VF-§6.4).
  */
 function parseNetworks(

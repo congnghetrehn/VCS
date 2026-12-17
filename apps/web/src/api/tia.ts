@@ -35,6 +35,7 @@ export interface TiaReportWire {
     logicBlocks?: number | undefined;
     logicConverted?: number | undefined;
     logicNetworks?: number | undefined;
+    logicNetworksEmpty?: number | undefined;
     logicSclLines?: number | undefined;
     logicRate?: number | undefined;
     logicUnsupported?: string[] | undefined;

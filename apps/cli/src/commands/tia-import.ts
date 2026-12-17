@@ -334,7 +334,7 @@ export async function tiaImportCommand(opts?: TiaImportOptions): Promise<number>
   } else {
     console.log(`Import: ${String(m.files)} file · ${String(m.blocks)} block · ${String(m.tags)} tag · ${String(m.skipped)} bỏ qua · ${String(m.partial)} một phần · ${String(m.warnings)} cảnh báo · ${String(m.errors)} lỗi`);
     if (m.logicBlocks !== undefined) {
-      console.log(`Logic: ${String(m.logicBlocks)} block · ${String(m.logicConverted ?? 0)} converted · ${String(m.logicNetworks ?? 0)} networks · ${String(m.logicSclLines ?? 0)} dòng SCL · tỉ lệ ${m.logicRate !== undefined ? String(m.logicRate) : '—'}`);
+      console.log(`Logic: ${String(m.logicBlocks)} block · ${String(m.logicConverted ?? 0)} converted · ${String(m.logicNetworks ?? 0)} networks · ${String(m.logicNetworksEmpty ?? 0)} mạng rỗng · ${String(m.logicSclLines ?? 0)} dòng SCL · tỉ lệ ${m.logicRate !== undefined ? String(m.logicRate) : '—'}`);
     }
     for (const d of result.diagnostics) console.log(`  ${formatDiagnostic(d)}`);
     if (result.organization.length > 0) {

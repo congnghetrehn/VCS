@@ -301,7 +301,7 @@ describe('simaticBlocksToLogic — LAD/FlgNet', () => {
     expect(r.diagnostics.map((d) => d.code)).toContain('SML-U001');
   });
 
-  it('<NetworkSource /> rỗng → bỏ qua lặng lẽ, block converted rỗng', () => {
+  it('<NetworkSource /> rỗng → bỏ qua, đếm networksEmpty (OQ-447), block converted rỗng', () => {
     const block = obDoc(
       'Main',
       `<Section Name="Input" /><Section Name="Temp" /><Section Name="Constant" />`,
@@ -315,6 +315,7 @@ describe('simaticBlocksToLogic — LAD/FlgNet', () => {
     expect(r.irBlock?.body).toEqual([]);
     expect(r.networksConverted).toBe(0);
     expect(r.networksTotal).toBe(1);
+    expect(r.networksEmpty).toBe(1);
   });
 });
 
@@ -354,6 +355,7 @@ describe('simaticBlocksToLogic — tập hợp + std InstanceDB', () => {
     expect(result.metrics.blocksConverted).toBe(3);
     expect(result.metrics.blocksSkipped).toBe(0);
     expect(result.metrics.networksConverted).toBe(3);
+    expect(result.metrics.networksEmpty).toBe(0);
     expect(result.irBlocks).toHaveLength(3);
     expect(result.generatedScl).toHaveLength(3);
     expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
