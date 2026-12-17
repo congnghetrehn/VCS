@@ -125,6 +125,12 @@ export interface CreateHostOptions {
 export interface SimulationFactory {
   readonly name: string;
   createHost(opts: CreateHostOptions): Promise<TestHost>;
+  /**
+   * Dọn tài nguyên sau lần chạy (OQ-413 điểm 14): runner gọi trong
+   * `finally` sau `runSuiteAsync` — factory thật dừng adapter ngoài
+   * (vòng nền timer thật) để process CLI thoát, như `vcs run`.
+   */
+  dispose?: (() => Promise<void>) | undefined;
 }
 
 /** Lựa chọn test khi chạy (CLI `vcs test`, §11.1). */
