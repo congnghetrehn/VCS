@@ -34,7 +34,7 @@
 | `COM-E010` | error | Trùng NodeId OPC UA | Hai tag (ghi đè opcua.nodeId, file comms/opcua-overrides.yaml, hoặc nodeId tự sinh) trùng nhau — đổi nodeId của một tag. Xem M4 §7.1. |
 | `COM-E011` | error | Địa chỉ Modbus bị trùng/chồng | Hai tag (map:, file khóa, hoặc autoMap) chiếm chung địa chỉ trong một bảng — đổi address của một tag sang vùng trống. Xem M4 §6.3. |
 | `COM-E012` | error | Kiểu dữ liệu không ánh xạ được sang Modbus | Tag kiểu 'String' không có bảng Modbus (M4 §6.2) — bỏ tag khỏi map:/autoMap hoặc đổi kiểu. |
-| `COM-I001` | info | Client kết nối/ngắt khỏi PLC | Thông tin kết nối Modbus client tới PLC (địa chỉ, lần thử). Ngắt bất ngờ → adapter tự nối lại (M4 §6.6). |
+| `COM-I001` | info | Kết nối/ngắt kết nối comms | Thông tin kết nối/ngắt của adapter client (Modbus/OPC UA/S7/PLCSIM) tới PLC, hoặc client tới OPC UA server. Ngắt bất ngờ → adapter tự nối lại (M4 §6.6). |
 | `COM-W002` | warning | Modbus server bind ngoài localhost | Chỉ bind ngoài localhost khi SCADA ở máy khác thực sự cần; kiểm tra firewall (M4 §5.2). |
 | `COM-W003` | warning | autoTrustClients đang bật (chỉ cho dev) | Server tự tin mọi chứng chỉ client lạ — tắt autoTrustClients khi dùng với SCADA thật, dùng quy trình Trust ở Communications. Xem M4 §7.3. |
 | `COM-W010` | warning | Tag không có mapping Modbus | Tag không có entry trong mapping (map:/autoMap) nên không trao đổi qua Modbus; tag giữ quality 'bad'. Thêm tag vào map: trong comms.yaml hoặc bật autoMap (M4 §6.6). |

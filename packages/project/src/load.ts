@@ -17,6 +17,7 @@ import {
   tagsFileSchema,
   type Diagnostic,
   type EquipmentInstance,
+  type Migration,
   type ProjectConfig,
   type TagCatalog,
   type TagDef,
@@ -55,7 +56,15 @@ export const EMPTY_PROJECT_CONFIG: ProjectConfig = {
   controllers: [],
 };
 
-export async function loadProject(fs: ProjectFS): Promise<ProjectModel> {
+export interface LoadProjectOptions {
+  /** Bảng migration tiêm cho test (seam T-OQ-009); mặc định bảng thật. */
+  migrations?: readonly Migration[];
+}
+
+export async function loadProject(
+  fs: ProjectFS,
+  opts?: LoadProjectOptions,
+): Promise<ProjectModel> {
   const diagnostics: Diagnostic[] = [];
   const files: { path: string; sha256: string }[] = [];
   let config: ProjectConfig = EMPTY_PROJECT_CONFIG;
@@ -76,17 +85,17 @@ export async function loadProject(fs: ProjectFS): Promise<ProjectModel> {
   } else {
     const text = await fs.readText(projectPath);
     files.push({ path: projectPath, sha256: hashText(text) });
+    // OQ-011 (T-OQ-009): migrate tài liệu THÔ trước validate và dùng kết
+    // quả — schemaVersion cũ được nâng lên 1 rồi mới kiểm schema; vẫn ≠ 1
+    // sau migrate → PRJ-E006 ở dưới.
     const parsed = parseYamlWithSchema(projectPath, text, projectSchema, {
       shape: PROJECT_SHAPE,
+      transform: (plain) => migrateProject(plain, opts?.migrations).doc,
     });
     diagnostics.push(...parsed.diagnostics);
     if (parsed.value !== undefined) {
       config = parsed.value;
       if (config.schemaVersion !== 1) {
-        // Bảng migrations rỗng ở M0 nên không áp được gì; khi bảng có
-        // migrate thật (M1+), phải migrate tài liệu thô TRƯỚC khi validate
-        // schema (xem ghi chú ở migrateProject).
-        migrateProject(parsed.value);
         diagnostics.push(
           diag(
             'PRJ-E006',

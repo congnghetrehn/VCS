@@ -256,7 +256,12 @@ export function parseYamlWithSchema<T>(
   file: string,
   text: string,
   schema: ZodType<T>,
-  opts?: { shape?: YamlShape },
+  opts?: {
+    shape?: YamlShape;
+    /** Biến đổi tài liệu thô trước validate (vd migrate schemaVersion,
+     *  OQ-011/T-OQ-009). Kiểm khóa lạ vẫn theo tài liệu gốc (vị trí thật). */
+    transform?: (plain: unknown) => unknown;
+  },
 ): ParseYamlResult<T> {
   const normalized = normalizeText(text);
   const diagnostics: Diagnostic[] = [];
@@ -317,7 +322,8 @@ export function parseYamlWithSchema<T>(
     return { diagnostics: sortDiagnostics(diagnostics), locate };
   }
 
-  const result = schema.safeParse(plain);
+  const transformed = opts?.transform !== undefined ? opts.transform(plain) : plain;
+  const result = schema.safeParse(transformed);
   if (!result.success) {
     for (const raw of result.error.issues) {
       const issue = raw as unknown as ZodIssueLike;
@@ -328,7 +334,7 @@ export function parseYamlWithSchema<T>(
       const d = diag(
         code,
         PRJ_CATALOG.get(code)?.severity ?? 'error',
-        friendlyMessage(issue, valueAtPath(plain, issue.path)),
+        friendlyMessage(issue, valueAtPath(transformed, issue.path)),
         pos,
         PRJ_CATALOG.get(code)?.hint,
       );

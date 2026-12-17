@@ -107,6 +107,52 @@ describe('loadProject — lỗi', () => {
     expect(model.diagnostics.some((d) => d.code === 'PRJ-E006')).toBe(true);
   });
 
+  it('migrate thô trước validate: schemaVersion 0 + migration tiêm → valid, config đã nâng (OQ-011)', async () => {
+    const old = PROJECT.replace('schemaVersion: 1', 'schemaVersion: 0').replace(
+      'name: Hello Tags',
+      'oldName: Hello Tags',
+    );
+    const model = await loadProject(fsWith(old, TAGS), {
+      migrations: [
+        {
+          from: 0,
+          to: 1,
+          apply: (d) => ({ ...d, schemaVersion: 1, name: d.oldName }),
+        },
+      ],
+    });
+    expect(model.valid).toBe(true);
+    expect(model.config.schemaVersion).toBe(1);
+    expect(model.config.name).toBe('Hello Tags');
+    expect(model.diagnostics.some((d) => d.code === 'PRJ-E006')).toBe(false);
+  });
+
+  it('migrate xong vẫn ≠ 1 → PRJ-E006 (OQ-011)', async () => {
+    const model = await loadProject(
+      fsWith(PROJECT.replace('schemaVersion: 1', 'schemaVersion: 0'), TAGS),
+      {
+        migrations: [
+          { from: 0, to: 2, apply: (d) => ({ ...d, schemaVersion: 2 }) },
+        ],
+      },
+    );
+    expect(model.valid).toBe(false);
+    expect(model.diagnostics.some((d) => d.code === 'PRJ-E006')).toBe(true);
+  });
+
+  it('migration cho doc không hợp lệ → PRJ-E003, valid=false (OQ-011)', async () => {
+    const model = await loadProject(
+      fsWith(PROJECT.replace('schemaVersion: 1', 'schemaVersion: 0'), TAGS),
+      {
+        migrations: [
+          { from: 0, to: 1, apply: (d) => ({ ...d, schemaVersion: 1, name: 42 }) },
+        ],
+      },
+    );
+    expect(model.valid).toBe(false);
+    expect(model.diagnostics.some((d) => d.code === 'PRJ-E003')).toBe(true);
+  });
+
   it('stepMs 0 → PRJ-E007', async () => {
     const bad = PROJECT.replace('stepMs: 10', 'stepMs: 0');
     const model = await loadProject(fsWith(bad, TAGS));

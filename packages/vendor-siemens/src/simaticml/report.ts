@@ -29,6 +29,8 @@ export interface ReportMetrics {
   logicBlocks?: number;
   logicConverted?: number;
   logicNetworks?: number;
+  /** Số mạng `<NetworkSource />` rỗng đã bỏ qua (OQ-447, T-OQ-006). */
+  logicNetworksEmpty?: number;
   logicSclLines?: number;
   /** Tỉ lệ convert logic (0..1, làm tròn 2 chữ số) — undefined khi không chạy logic. */
   logicRate?: number;
@@ -92,7 +94,7 @@ export function reportToHtml(report: CompatibilityReport): string {
   const logicSection =
     m.logicBlocks !== undefined
       ? `<h2>Logic</h2>
-<p>Blocks: ${String(m.logicBlocks)} · Converted: ${String(m.logicConverted ?? 0)} · Networks: ${String(m.logicNetworks ?? 0)} · SCL lines: ${String(m.logicSclLines ?? 0)} · Rate: ${m.logicRate !== undefined ? String(m.logicRate) : '—'}</p>
+<p>Blocks: ${String(m.logicBlocks)} · Converted: ${String(m.logicConverted ?? 0)} · Networks: ${String(m.logicNetworks ?? 0)} · Empty networks: ${String(m.logicNetworksEmpty ?? 0)} · SCL lines: ${String(m.logicSclLines ?? 0)} · Rate: ${m.logicRate !== undefined ? String(m.logicRate) : '—'}</p>
 ${(m.logicUnsupported ?? []).length > 0 ? `<p>Unsupported (SML-U003):</p>
 <ul>
 ${(m.logicUnsupported ?? []).map((u) => `<li>${escapeHtml(u)}</li>`).join('\n')}

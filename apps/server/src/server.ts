@@ -24,7 +24,7 @@ import {
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
-import { diag, hasErrors } from '@vcs/schemas';
+import { diag, hasErrors, type Diagnostic } from '@vcs/schemas';
 import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
@@ -69,6 +69,9 @@ export interface CreateServerOptions {
 
 export interface RunningServer {
   fastify: FastifyInstance;
+  /** Diagnostic warning lúc khởi động (project/PLC/simulation) — đã log
+   *  warn trong createServer; CLI serve in lại cho người dùng (OQ-045). */
+  startupWarnings: Diagnostic[];
   service: SimulationService;
   hub: WsHub;
   /** P4.6: GatewayManager (rỗng khi --no-comms hoặc thiếu comms.yaml). */
@@ -91,6 +94,24 @@ export interface RunningServer {
 export function isNoCacheStaticPath(path: string): boolean {
   const posixPath = path.split('\\').join('/');
   return posixPath.endsWith('/sw.js') || posixPath.endsWith('/manifest.webmanifest');
+}
+
+/** Gom diagnostic warning khởi động, khử trùng lặp (OQ-045, T-OQ-005). */
+export function collectStartupWarnings(
+  ...lists: readonly (readonly Diagnostic[])[]
+): Diagnostic[] {
+  const seen = new Set<string>();
+  const out: Diagnostic[] = [];
+  for (const list of lists) {
+    for (const d of list) {
+      if (d.severity !== 'warning') continue;
+      const key = [d.code, d.message, d.file ?? '', String(d.line ?? ''), String(d.col ?? '')].join('|');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(d);
+    }
+  }
+  return out;
 }
 
 export async function createServer(
@@ -149,6 +170,19 @@ export async function createServer(
     logger: opts?.silent === true ? false : { level: config.logLevel },
     ...(tls !== undefined ? { https: tls } : {}),
   });
+  // OQ-045 (T-OQ-005): warning không chặn khởi động nhưng không im lặng —
+  // log từng diagnostic (code + message, không giá trị tag).
+  const startupWarnings = collectStartupWarnings(
+    model.diagnostics,
+    plc?.diagnostics ?? [],
+    bundle.diagnostics,
+  );
+  for (const d of startupWarnings) {
+    fastify.log.warn(
+      { code: d.code, file: d.file, line: d.line, col: d.col },
+      `diagnostic warning lúc khởi động: ${d.code}: ${d.message}`,
+    );
+  }
   const verifyClient: VerifyClientCallbackAsync = (info, cb) => {
     // OQ-036: Origin lạ → từ chối handshake HTTP 403 + log.
     const origin = info.origin;
@@ -336,6 +370,7 @@ export async function createServer(
   let stopped = false;
   return {
     fastify,
+    startupWarnings,
     service,
     hub,
     manager,

@@ -293,6 +293,7 @@ export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimat
       rb.status = lr.status === 'converted' ? 'OK' : lr.status === 'partial' ? 'PARTIAL' : 'SKIPPED';
       rb.notes = [
         `logic: ${String(lr.networksConverted)}/${String(lr.networksTotal)} networks`,
+        ...(lr.networksEmpty > 0 ? [`empty networks: ${String(lr.networksEmpty)}`] : []),
         ...lr.unsupported.map((u) => `unsupported: ${u}`),
       ];
     }
@@ -312,6 +313,7 @@ export function importSimaticML(files: readonly SimaticFile[], opts: ImportSimat
           logicBlocks: logic.metrics.blocksTotal,
           logicConverted: logic.metrics.blocksConverted + logic.metrics.blocksPartial,
           logicNetworks: logic.metrics.networksConverted,
+          logicNetworksEmpty: logic.metrics.networksEmpty,
           logicSclLines: logic.metrics.sclLines,
           logicRate:
             logic.metrics.blocksTotal > 0

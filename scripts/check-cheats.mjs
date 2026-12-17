@@ -11,7 +11,7 @@
  * Mục allow-list không có `reason` là lỗi. Vượt `max` thì toàn bộ phát hiện của file đó bị tính lại.
  */
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
-import { join, extname, relative } from 'node:path';
+import { join, extname, relative, posix } from 'node:path';
 
 const ROOT = process.cwd();
 const args = new Set(process.argv.slice(2));
@@ -82,6 +82,31 @@ for (const d of SCAN_DIRS) {
   if (existsSync(abs)) walk(abs, files);
 }
 
+// OQ-006 (T-OQ-008): cấm import sâu xuyên package — quét đường dẫn nguồn
+// thô (dependency-cruiser chỉ thấy đường dẫn đã resolve nên không phân biệt
+// được import nội bộ cùng package với import sâu xuyên package).
+// - `@vcs/<pkg>/<sub>` chỉ được phép với subpath có trong exports thật:
+//   @vcs/kernel/demo, @vcs/expr/test-fixtures.
+// - Import tương đối resolve sang package/app khác → lỗi (ngoại lệ có chủ
+//   đích phải khai trong check-cheats.allow.json kèm lý do).
+const ALLOWED_DEEP_IMPORTS = new Set(['@vcs/kernel/demo', '@vcs/expr/test-fixtures']);
+const IMPORT_SPEC_RE = /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
+const PKG_OF = /^(packages|apps)\/([^/]+)\//;
+
+function deepImportViolation(rel, spec) {
+  if (!/^(packages|apps)\//.test(rel)) return false;
+  if (spec.startsWith('@vcs/')) {
+    return spec.split('/').length > 2 && !ALLOWED_DEEP_IMPORTS.has(spec);
+  }
+  if (spec.startsWith('./') || spec.startsWith('../')) {
+    const resolved = posix.normalize(posix.join(posix.dirname(rel), spec));
+    const own = PKG_OF.exec(rel);
+    const target = PKG_OF.exec(resolved);
+    return own !== null && target !== null && `${own[1]}/${own[2]}` !== `${target[1]}/${target[2]}`;
+  }
+  return false;
+}
+
 const findings = [];
 for (const abs of files) {
   const rel = toPosix(relative(ROOT, abs));
@@ -96,6 +121,24 @@ for (const abs of files) {
       if (rule.skipComments && isCommentLine(line)) continue;
       if (rule.re.test(line)) {
         findings.push({ rule: rule.id, sev: rule.sev, file: rel, line: i + 1, text: line.trim().slice(0, 160), hint: rule.hint });
+      }
+    }
+  }
+  if (isTs(rel)) {
+    for (let i = 0; i < lines.length; i += 1) {
+      const line = lines[i];
+      if (isCommentLine(line)) continue;
+      for (const m of line.matchAll(IMPORT_SPEC_RE)) {
+        if (deepImportViolation(rel, m[1])) {
+          findings.push({
+            rule: 'deep-cross-package-import',
+            sev: 'error',
+            file: rel,
+            line: i + 1,
+            text: line.trim().slice(0, 160),
+            hint: 'Import xuyên package chỉ qua exports (@vcs/<pkg>, @vcs/kernel/demo, @vcs/expr/test-fixtures); không import file nội bộ package khác (OQ-006).',
+          });
+        }
       }
     }
   }

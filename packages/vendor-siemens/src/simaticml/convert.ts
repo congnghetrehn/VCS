@@ -342,6 +342,7 @@ export function simaticBlocksToLogic(
         blocksTotal: 0,
         networksConverted: 0,
         networksTotal: 0,
+        networksEmpty: 0,
         sclLines: 0,
         unsupported: [],
       },
@@ -365,6 +366,7 @@ export function simaticBlocksToLogic(
     blocksTotal: results.length,
     networksConverted: results.reduce((n, r) => n + r.networksConverted, 0),
     networksTotal: results.reduce((n, r) => n + r.networksTotal, 0),
+    networksEmpty: results.reduce((n, r) => n + r.networksEmpty, 0),
     sclLines: results.reduce((n, r) => n + r.sclLines, 0),
     unsupported: [...new Set(results.flatMap((r) => r.unsupported))].sort(),
   };

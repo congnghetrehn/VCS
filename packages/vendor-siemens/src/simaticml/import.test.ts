@@ -72,6 +72,8 @@ describe('importSimaticML — mode', () => {
     expect(result.logic?.metrics.blocksConverted).toBe(3);
     expect(result.logic?.metrics.blocksSkipped).toBe(0);
     expect(result.logic?.metrics.networksTotal).toBe(0);
+    expect(result.logic?.metrics.networksEmpty).toBe(0);
+    expect(result.report.metrics.logicNetworksEmpty).toBe(0);
     expect(result.logic?.irBlocks).toHaveLength(3);
     expect(result.report.metrics.logicBlocks).toBe(3);
     expect(result.report.metrics.logicRate).toBe(1);

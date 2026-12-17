@@ -8,8 +8,9 @@
 import { spawn } from 'node:child_process';
 import { stat } from 'node:fs/promises';
 import { ProjectInvalidError } from '@vcs/kernel';
-import { formatDiagnostic } from '@vcs/schemas';
+import { formatDiagnostic, type Diagnostic } from '@vcs/schemas';
 import { createServer, resolveServerConfig, type RunningServer } from '@vcs/server';
+import { VERSION } from './version.js';
 
 export interface ServeOptions {
   port?: string;
@@ -25,6 +26,8 @@ export interface ServeOptions {
 
 export interface ServeHandle {
   url: string;
+  /** Diagnostic warning lúc khởi động (OQ-045) — serveCommand in ra console. */
+  startupWarnings: Diagnostic[];
   stop(): Promise<void>;
 }
 
@@ -39,11 +42,17 @@ async function startServer(dir: string, opts?: ServeOptions): Promise<RunningSer
   return server;
 }
 
+/** Banner khởi động serve — kèm version CLI (OQ-051, T-OQ-004). */
+export function formatServeBanner(url: string, projectName: string): string {
+  return `vcs ${VERSION} server đang chạy tại ${url} (project: ${projectName})`;
+}
+
 /** Khởi động server (không chờ signal) — dùng cho test và `serveCommand`. */
 export async function startServe(dir: string, opts?: ServeOptions): Promise<ServeHandle> {
   const server = await startServer(dir, opts);
   return {
     url: server.url,
+    startupWarnings: server.startupWarnings,
     async stop() {
       await server.stop();
     },
@@ -78,9 +87,11 @@ export async function serveCommand(dir: string | undefined, opts?: ServeOptions)
       'vcs serve: cảnh báo — bind 0.0.0.0 mở server ra toàn mạng; M0 không có xác thực, chỉ dùng trên máy cục bộ/mạng tin cậy.',
     );
   }
-  console.log(
-    `vcs server đang chạy tại ${server.url} (project: ${server.service.snapshotProject().name})`,
-  );
+  // OQ-045 (T-OQ-005): warning vẫn chạy nhưng phải lộ ra ở CLI.
+  if (opts?.silent !== true) {
+    for (const d of server.startupWarnings) console.warn(formatDiagnostic(d));
+  }
+  console.log(formatServeBanner(server.url, server.service.snapshotProject().name));
   if (opts?.open === true) {
     openBrowser(server.url);
   }

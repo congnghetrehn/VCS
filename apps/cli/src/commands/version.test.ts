@@ -1,4 +1,7 @@
 // Test `vcs version` + khung lệnh (M0 §8.1).
+// Khóa VERSION === apps/cli/package.json.version (OQ-031, T-OQ-004):
+// bump một nơi quên nơi kia → test đỏ.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createProgram } from './index.js';
 import { VERSION, versionCommand } from './version.js';
@@ -10,6 +13,12 @@ describe('vcs version', () => {
       expect(versionCommand()).toBe(0);
       expect(spy).toHaveBeenCalledWith(`vcs ${VERSION}`);
       expect(VERSION).toBe('0.1.0');
+      const pkg: unknown = JSON.parse(
+        readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+      );
+      const pkgVersion =
+        typeof pkg === 'object' && pkg !== null && 'version' in pkg ? pkg.version : undefined;
+      expect(VERSION).toBe(pkgVersion);
     } finally {
       spy.mockRestore();
     }

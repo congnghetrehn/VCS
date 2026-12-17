@@ -51,6 +51,7 @@ describe('reportToHtml', () => {
       logicBlocks: 4,
       logicConverted: 4,
       logicNetworks: 6,
+      logicNetworksEmpty: 2,
       logicSclLines: 42,
       logicRate: 1,
       logicUnsupported: ['Call TON_X'],
@@ -58,6 +59,7 @@ describe('reportToHtml', () => {
     const html = reportToHtml(report);
     expect(html).toContain('<h2>Logic</h2>');
     expect(html).toContain('Blocks: 4');
+    expect(html).toContain('Empty networks: 2');
     expect(html).toContain('Rate: 1');
     expect(html).toContain('Unsupported (SML-U003)');
     expect(html).toContain('Call TON_X');

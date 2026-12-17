@@ -60,6 +60,8 @@ export interface LogicBlockResult {
   unsupported: string[];
   networksConverted: number;
   networksTotal: number;
+  /** Số mạng `<NetworkSource />` rỗng đã bỏ qua (OQ-447, T-OQ-006). */
+  networksEmpty: number;
   /** Số dòng SCL (text dựng lại) của block — để cộng vào metrics. */
   sclLines: number;
   /** `${networkIndex}:${uid}` → chỉ số câu lệnh IR trong body của block. */
@@ -73,6 +75,8 @@ export interface LogicMetrics {
   blocksTotal: number;
   networksConverted: number;
   networksTotal: number;
+  /** Tổng số mạng rỗng đã bỏ qua (OQ-447, T-OQ-006). */
+  networksEmpty: number;
   sclLines: number;
   unsupported: string[];
 }
@@ -815,6 +819,7 @@ export function logicBlockToIr(block: SimaticBlock, ctx: LogicContext): LogicBlo
     unsupported: [],
     networksConverted: 0,
     networksTotal: block.networks.length,
+    networksEmpty: 0,
     sclLines: 0,
     srcMap: {},
   };
@@ -864,7 +869,11 @@ export function logicBlockToIr(block: SimaticBlock, ctx: LogicContext): LogicBlo
       failed = true;
       break;
     }
-    if (net.source === undefined) continue; // B3: <NetworkSource /> rỗng — bỏ qua lặng lẽ.
+    if (net.source === undefined) {
+      // B3/OQ-447: <NetworkSource /> rỗng — bỏ qua nhưng đếm vào report.
+      result.networksEmpty += 1;
+      continue;
+    }
     if (language === 'SCL') {
       const lowered = lowerSclNetwork(block, net.index, net.source, ctx, result);
       result.sclLines += lowered.sclLines;

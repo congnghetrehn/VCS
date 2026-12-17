@@ -2,12 +2,13 @@
 // serveCommand: mã thoát 3 (thiếu thư mục/tham số sai), 2 (lỗi project).
 // startServe: chạy thật trên port 0, kiểm tra /api/health rồi dừng.
 
-import { cp, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { serveCommand, startServe, type ServeHandle } from './serve.js';
+import { formatServeBanner, serveCommand, startServe, type ServeHandle } from './serve.js';
+import { VERSION } from './version.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 const HELLO_TAGS = join(ROOT, 'examples', 'hello-tags');
@@ -48,6 +49,14 @@ describe('serveCommand — mã thoát', () => {
   });
 });
 
+describe('formatServeBanner', () => {
+  it('banner kèm version CLI (OQ-051)', () => {
+    expect(formatServeBanner('http://127.0.0.1:1234/', 'demo')).toBe(
+      `vcs ${VERSION} server đang chạy tại http://127.0.0.1:1234/ (project: demo)`,
+    );
+  });
+});
+
 describe('startServe — chạy thật', () => {
   it('khởi động trên port 0, /api/health ok, dừng sạch', async () => {
     const handle = await startServe(HELLO_TAGS, { port: '0', silent: true });
@@ -59,6 +68,21 @@ describe('startServe — chạy thật', () => {
     await handle.stop();
     handles.splice(handles.indexOf(handle), 1);
     await expect(fetch(`${handle.url}api/health`)).rejects.toThrow();
+  });
+});
+
+describe('startServe — warning khởi động (OQ-045, T-OQ-005)', () => {
+  it('project có PRJ-W001 (khóa lạ) vẫn chạy + startupWarnings chứa mã', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-warn-'));
+    await cp(HELLO_TAGS, dir, { recursive: true });
+    const projectPath = join(dir, 'vcs.project.yaml');
+    const text = await readFile(projectPath, 'utf8');
+    await writeFile(projectPath, text.replace('name: Hello Tags', 'nmae: Hello Tags\nname: Hello Tags'));
+    const handle = await startServe(dir, { port: '0', silent: true });
+    handles.push(handle);
+    expect(handle.startupWarnings.map((d) => d.code)).toContain('PRJ-W001');
+    const res = await fetch(`${handle.url}api/health`);
+    expect(res.status).toBe(200);
   });
 });
 

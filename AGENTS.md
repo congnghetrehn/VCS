@@ -28,7 +28,7 @@ dotnet test tools/...        # chỉ khi có .NET SDK (Windows)
 **Cấm tạo symlink tay trong `node_modules`** (docs/open-questions.md/OQ-012, quyết 2026-12-17): gate local chỉ tin khi link do pnpm tạo; nghi ngờ linking thì kiểm bằng bản sao sạch + `pnpm install --frozen-lockfile`/CI, không vá link bằng tay.
 
 ## 3. Cấu trúc và phụ thuộc (ép bằng dependency-cruiser)
-`schemas` ← `kernel`, `project`, `expr` ← `runtime-iec`, `plant`, `comms`, `hmi` ← `vendor-siemens`, `importers`, `testing` ← `apps/{server,cli}`; `apps/web` chỉ import `schemas`, `expr`, `hmi`. Chi tiết: M0 §3.5 và `docs/AMENDMENTS.md`. Package nội bộ **JIT** (`exports` → `src/index.ts`); cấm import xuyên package bằng đường dẫn tương đối.
+`schemas` ← `kernel`, `project`, `expr` ← `runtime-iec`, `plant`, `comms`, `hmi` ← `vendor-siemens`, `importers`, `testing` ← `apps/{server,cli}`; `apps/web` chỉ import `schemas`, `expr`, `hmi`. Chi tiết: M0 §3.5 và `docs/AMENDMENTS.md`. Package nội bộ **JIT** (`exports` → `src/index.ts`); cấm import xuyên package bằng đường dẫn tương đối và cấm import sâu `@vcs/<pkg>/<sub>` ngoài exports (`@vcs/kernel/demo`, `@vcs/expr/test-fixtures`) — ép bằng `review:cheats` rule `deep-cross-package-import` (OQ-006).
 
 ## 4. Bất biến lõi (vi phạm = lỗi nghiêm trọng)
 **Thời gian và bước mô phỏng**

@@ -179,6 +179,15 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
   });
 });
 
+describe('COM-I001 (OQ-414 điểm 22, T-OQ-007)', () => {
+  it('hint tổng quát cho mọi adapter + OPC UA server, không chỉ Modbus client', () => {
+    const info = COM_CATALOG.get('COM-I001');
+    expect(info?.severity).toBe('info');
+    expect(info?.hint).toContain('OPC UA');
+    expect(info?.hint).not.toContain('Modbus client');
+  });
+});
+
 describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓNG)', () => {
   it('chứa đủ 3 mã VER-* (E001/E002/W001)', () => {
     expect(VER_CATALOG.codes()).toEqual(['VER-E001', 'VER-E002', 'VER-W001']);
