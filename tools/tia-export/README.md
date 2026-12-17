@@ -45,7 +45,7 @@ Core không chứa hằng số riêng version (VF-5.2, có test tĩnh grep).
 ## Luật
 
 - Chỉ-đọc tuyệt đối: không Save/Import/Download/Compile
-  (`--compile` bị từ chối exit 2 — OQ-453).
+  (`--compile` chưa hỗ trợ, bị từ chối exit 2 — docs/OWNER-INBOX.md/D-015 quyết A 2026-12-17).
 - Know-how protected: bỏ qua + `TIA-W010`, không bao giờ cố vượt.
 - DLL Siemens và dữ liệu dự án thật **không** vào repo; DLL chỉ nằm
   trên máy chạy TIA, nạp lúc chạy qua `Assembly.LoadFile`

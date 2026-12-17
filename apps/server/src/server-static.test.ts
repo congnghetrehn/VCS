@@ -81,6 +81,11 @@ describe('header no-cache qua HTTP (server thật, webDistDir tạm)', () => {
     const asset = await fetch(`${server.url}assets/app.js`);
     expect(asset.status).toBe(200);
     expect(asset.headers.get('cache-control') ?? '').not.toContain('no-cache');
+
+    // OQ-057 (quyết 2026-12-17): không fallback SPA tới khi web có URL
+    // routing thật — đường lạ trả 404 để lộ lỗi gõ URL, không trả index.html.
+    const unknown = await fetch(`${server.url}duong-la`);
+    expect(unknown.status).toBe(404);
   });
 });
 

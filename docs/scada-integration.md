@@ -134,6 +134,7 @@ SCADA đã có sẵn tag trỏ tới PLC thật phải dùng được ngay → c
   `localhost`, các IP cục bộ. **IP đổi không tạo lại chứng chỉ**
   (tạo lại làm vỡ trust của SCADA); tạo lại + cảnh báo khi hostname
   thiếu khỏi SAN (xem docs/open-questions.md/OQ-414 điểm 7).
+- **Policy/mode read-only trên UI:** tab Security chỉ hiển thị; đổi policy/mode bằng `comms.yaml` rồi khởi động lại server (docs/OWNER-INBOX.md/D-014, quyết A 2026-12-17).
 - **Quy trình tin cậy:** client lạ kết nối → chứng chỉ vào
   `rejected/`; trang Communications → tab Security hiện danh sách
   (thumbprint, subject, applicationUri, thời điểm) với nút

@@ -132,9 +132,11 @@ với plant thật (không có plant ở M0); suy từ thứ tự pha cố đị
 **VERIFIED.** `ts` của tag = `clock.nowMs()` lúc ghi. `flush()` với 5 000 tag,
 0 thay đổi ≤ 50 µs; với 1 000 thay đổi + 1 sub ≤ 1 ms (bench §12.4, P0.3).
 
-**VERIFIED (docs/open-questions.md/OQ-014).** `TagDBOptions` mặc định cả `validate` và
-`enforceOwnership` đều `true`; caller bench/production truyền tường minh
-`false` (`tags.ts`: "Mặc định cả hai true (docs/open-questions.md/OQ-014)").
+**VERIFIED (docs/open-questions.md/OQ-014, quyết 2026-12-17).** `TagDBOptions` mặc định cả
+`validate` và `enforceOwnership` đều `true` và **giữ bật ở mọi môi trường**
+(bench/production không truyền `false` — chỉ test đơn vị kiểm nhánh tắt);
+bench đã đạt ngưỡng khi bật nên không tắt kiểm tra để lấy tốc độ. Muốn tắt
+sau này phải mở OQ mới kèm số đo (không hạ ngưỡng/tắt kiểm tra lặng lẽ).
 
 ## 5. Quyền sở hữu tag
 
@@ -301,11 +303,13 @@ biên để bắt lệch.
 (default `'hmi/'`) chỉ là schema + default — `loadProject` chưa đọc hai file
 này, hash project (chỉ gồm file đã đọc) không đổi.
 
-**VERIFIED (docs/open-questions.md/OQ-076/077/080).** Giao thức additive, `PROTOCOL_VERSION` giữ 1:
-`sim.state.locked?` (optional), message `comms.status` (envelope theo docs/specs/M4-comms-and-hmi-spec.md/§5.3)
-và `comms.log` (mục RingLog theo docs/specs/M4-comms-and-hmi-spec.md/§5.4, `level: string`). Server P0.8
-**không phát** message mới nào, web không đổi; quy tắc khi nào `locked = true`
-(M4 vs M5/C5) chưa quyết — do P4.1/P5.1 quyết.
+**VERIFIED (docs/open-questions.md/OQ-076/077/080, C5 đã triển khai P5.1a).** Giao thức additive,
+`PROTOCOL_VERSION` giữ 1: `sim.state.locked?` (optional), message
+`comms.status` (envelope theo docs/specs/M4-comms-and-hmi-spec.md/§5.3) và `comms.log`
+(mục RingLog theo docs/specs/M4-comms-and-hmi-spec.md/§5.4, `level: string`). Quy tắc C5:
+`locked = true` khi giao dải `timeScale` của adapter ngoài là **một điểm
+duy nhất** (`min === max`); không khai báo = khóa 1× (luật M4 là trường
+hợp riêng) — server chỉ gửi `locked` khi khóa (optional, additive).
 
 **VERIFIED (docs/open-questions.md/OQ-078).** `requiresAsync()` = true khi và chỉ khi có ≥ 1 component
 đã đăng ký là `ControllerAdapter` với `asyncStep === true`. Component trả
@@ -1157,10 +1161,12 @@ mặc định (docs/open-questions.md/OQ-257). Snapshot/restore: `snapshot()` de
 được chấp nhận nhưng không ảnh hưởng hành vi P2.2 (docs/open-questions.md/OQ-259): nếu motor thật
 cho thấy ready/remote phải đọc từ tiếp điểm ngoài thì cần SCR. Ngữ nghĩa
 thời gian (start/stop/trip delay, tốc độ tăng/giảm, inrush) chỉ có bảng
-tính tay nội bộ, chưa đối chiếu với động cơ thật. `ctx.fault()`/`ctx.emit()`
-của engine cấp phát object nhỏ mỗi bước (docs/open-questions.md/OQ-267) — đã đo và sửa ở P2.3
-(commit 10, xem §22): cached fault result, applyEmit slot tái dùng, emit
-key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
+tính tay nội bộ, chưa đối chiếu với động cơ thật.
+
+**VERIFIED (docs/open-questions.md/OQ-267, đóng 2026-12-17).** Cấp phát object nhỏ mỗi bước
+của `ctx.fault()`/`ctx.emit()` đã đo và sửa ở P2.3 (commit 10, xem §22):
+cached fault result, applyEmit slot tái dùng, emit key tính trước; bench
+plant cải thiện ×10,2 sau fix.
 
 ## 22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)
 
@@ -1177,7 +1183,7 @@ key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
 - Hiệu năng (docs/open-questions.md/OQ-267/OQ-297/OQ-304, đo-trước-sửa-sau): bench plant 500 thiết bị — trước fix trung vị 128 bước/s (phạm vi 120–131); sau fix trung vị 1300 bước/s (phạm vi 1207–1394) — ×10,2 nhưng vẫn dưới ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 (≥ 5.000 bước/s, thiếu ×3,85). Đã sửa: EventLog ring buffer (`shift()` O(n) chiếm 74,7% CPU trước fix), cached `equipmentFault` result, `applyEmit` slot tái dùng, emit key tính trước, hoist `getObs` closure. Profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, còn lại rải rác) — không còn điểm nóng đơn lẻ; heap −16,18 MB PASS (< 1 MB). P2.4 (docs/OWNER-INBOX.md/D-008/A22, 2026-11-26): sau A+B (kênh số StepCtx + bench bundle) plant trung vị 1941 bước/s (phạm vi 1840–2035), đo lại độc lập 2036 (1825–2131); ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 hạ xuống ≥ 1.500 bước/s (min 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Vòng kín trung vị 985 (973–1021) trong phiên đo — dưới 1000 do máy chậm (PLC 0,78–0,84 ms so với 0,614 ms lúc đo 1285 PASS); ngưỡng vòng kín 1000 không đổi.
 - Synonym role (docs/open-questions.md/OQ-301): quy ước hậu tố mirror §7.1 (spec §7.2–§7.8 không liệt kê bảng synonym).
 
-**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (docs/open-questions.md/OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (docs/open-questions.md/OQ-259). Synonym docs/open-questions.md/OQ-301 là quy ước nội bộ, chưa có trong spec — auto-suggest P2.7 dùng quy ước này, cần xác nhận khi có I/O list thật (docs/OWNER-INBOX.md/X-003). Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
+**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (docs/open-questions.md/OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (docs/open-questions.md/OQ-259). Synonym docs/open-questions.md/OQ-301 là quy ước nội bộ đã chốt (đóng 2026-12-17): hậu tố mirror §7.1 làm nguồn synonym cho §7.2–§7.8; docs/OWNER-INBOX.md/X-003 đã đo 199/199 phủ 2 role, bổ sung synonym khi gặp I/O list thật của model khác là việc tier B thường kỳ. Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
 
 ## 23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)
 

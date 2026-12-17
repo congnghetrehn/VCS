@@ -105,7 +105,7 @@ export const valveCtrlModel: EquipmentModel<ValveCtrlParams, ValveCtrlState> = {
   ],
   docs: {
     transitions: [
-      'target = |posRef − pos| > deadband ? clamp(posRef, 0, 100) : pos (dừng trong deadband — bảng C: 79.55, không đạt 80).',
+      'target = |posRef − pos| > deadband ? clamp(posRef, 0, 100) : pos (dừng trong deadband — bảng C: 79.5 do AO lượng tử hóa, không đạt 80; OQ-303).',
       'pos đuổi target bằng rate limiter 100/(strokeTimeS×1000); posFb = lag(pos, lagMs).',
       'positionerFail: posFb đóng băng + target latch tại giá trị lúc fault bật (OQ-282).',
       'signalLoss: posRef hiệu dụng = failPosition (hold → pos hiện tại, close → 0, open → 100) — OQ-283.',

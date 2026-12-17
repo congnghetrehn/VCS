@@ -38,28 +38,29 @@ Quyết định C3 (docs/plans/P5.9-plan.md/Phụ lục B, 2026-12-14):
 nghiệm thu G5 theo **V21-only**, ngưỡng ≥ 10/14 ô V21
 (docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 tiêu chí 8); cột V19 ghi
 `planned — chưa đo (trial hết 22/12/2026)` cho tới khi rig/license V19
-có lại. Ô V21 `chưa đo` nghĩa là harness `--target plcsim` chưa chạy
-live (P5.9b chờ docs/OWNER-INBOX.md/X-008 + docs/STATE.md/P5.4) —
-kết quả `--target fake` (SoftPlc) và kết quả đo tay bằng watch table
-(docs/test/verify-14/v1/README.md/§4) **không** điền vào các ô này.
+có lại. Ô V21 đã đo live ngày 2026-12-16 (P5.9b, instance `VCS_2`):
+**PASS 12/14** (E01–E05, E08–E14), **DIFF E06/E07** (ET timer thời
+gian thật lệch ~10 ms — chủ sản phẩm chấp nhận khi ký M5, không sửa
+kỳ vọng); chi tiết docs/verify-experiments.md/§10. Kết quả
+`--target fake` (SoftPlc) và đo tay watch table không điền vào ô này.
 
 <!-- conformance:start -->
 | Thí nghiệm | Nội dung | V21 (TIA V21.0 + PLCSIM V8.0 Update 1) | V19 (TIA V19 + PLCSIM V6.0) |
 |---|---|---|---|
-| E01 | INT tràn | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E02 | DINT/INT chia 0 | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E03 | Làm tròn REAL→INT + gán ngầm | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E04 | `NORM_X`/`SCALE_X` ngoài khoảng | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E05 | TON `PT=0` + gọi lại sau nhiều scan | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E06 | TP khi IN giữ true | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E07 | TOF IN dao động | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E08 | Bộ đếm biên/ưu tiên | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E09 | `R_TRIG` scan đầu sau STOP→RUN | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E10 | Đọc lại `%Q` trong cùng scan | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E11 | Layout DB standard | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E12 | Độ sâu gọi / TEMP chưa khởi tạo | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E13 | Chỉ số mảng ngoài khoảng | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
-| E14 | Cyclic OB không chia hết chu kỳ OB1 | chưa đo | planned — chưa đo (trial hết 22/12/2026) |
+| E01 | INT tràn | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E02 | DINT/INT chia 0 | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E03 | Làm tròn REAL→INT + gán ngầm | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E04 | `NORM_X`/`SCALE_X` ngoài khoảng | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E05 | TON `PT=0` + gọi lại sau nhiều scan | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E06 | TP khi IN giữ true | DIFF (2026-12-16, chấp nhận) | planned — chưa đo (trial hết 22/12/2026) |
+| E07 | TOF IN dao động | DIFF (2026-12-16, chấp nhận) | planned — chưa đo (trial hết 22/12/2026) |
+| E08 | Bộ đếm biên/ưu tiên | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E09 | `R_TRIG` scan đầu sau STOP→RUN | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E10 | Đọc lại `%Q` trong cùng scan | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E11 | Layout DB standard | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E12 | Độ sâu gọi / TEMP chưa khởi tạo | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E13 | Chỉ số mảng ngoài khoảng | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
+| E14 | Cyclic OB không chia hết chu kỳ OB1 | PASS (2026-12-16) | planned — chưa đo (trial hết 22/12/2026) |
 <!-- conformance:end -->
 
 Trạng thái ô khi đã đo: `PASS` / `DIFF` / `NOT_RUN` (kèm lý do) /
@@ -70,7 +71,8 @@ nghĩa qua SCR (docs/open-questions.md).
 ## Ngày đo và bằng chứng
 
 - Hàng 1 (primary): cài đặt đo 2026-12-04 (TIA V21.0 base + PLCSIM V8.0 Update 1
-  trên máy thật); conformance E01–E14 chưa chạy (P5.9).
+  trên máy thật); conformance E01–E14 live 2026-12-16 PASS 12/14,
+  DIFF E06/E07 (docs/verify-experiments.md/§10).
 - Hàng 2 (supported): T-002 V19 đo E1–E7 2026-12-01 (PLCSIM V6.0 Update 1 +
   TIA V19 Update 3); T-003 spike chưa chạy; conformance E01–E14 chưa chạy (P5.9).
 - Hàng 3 (unsupported): Siemens — PLCSIM V6.0 không mô phỏng V21/FW V4.1
