@@ -68,6 +68,7 @@ export {
   truncateToSeparator,
 } from './io-list/suggest.js';
 export type {
+  AmbiguousSignal,
   AssignedSignal,
   AssignRolesResult,
   GroupedSignal,

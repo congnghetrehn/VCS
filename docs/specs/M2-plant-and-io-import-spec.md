@@ -660,6 +660,7 @@ interface SuggestResult { suggestions: Suggestion[]; unassignedTags: { tag: stri
 - `+0.2` nếu `description` chứa `descKeywords` của role (vi/en/de, không dấu, không phân biệt hoa/thường).
 - `+0.2` nếu `signalType` (kind) khớp kind của role; `−0.5` nếu **không khớp kind** (ví dụ AI không thể là `runCmd`).
 - Mỗi role chỉ gán cho tối đa 1 tín hiệu: giải bằng ghép tham lam theo điểm giảm dần (ổn định theo tên tag khi hòa điểm). Tín hiệu không đạt ≥ 0.4 → vào `unassignedTags` của nhóm.
+- **Hòa điểm role đối nghịch (docs/open-questions.md/OQ-403):** điểm cao nhất của một tín hiệu hòa giữa hai role đối nghịch ngữ nghĩa (`openCmd`/`closeCmd`, `openLs`/`closedLs`, `levelLow`/`levelHigh`/`levelHighHigh`) mà bằng chứng không phân biệt được (cùng từ khóa chung, không synonym/override riêng) → **không gán**, vào `unassignedTags` với lý do "hòa điểm role đối nghịch … cần override" — cấm tie-break A–Z gán đảo ngược im lặng. Có bằng chứng riêng (synonym/override, từ khóa riêng của một role) → gán role có bằng chứng đó.
 
 **Bước 5 — Confidence thiết bị** = `0.5 × điểm model chuẩn hóa + 0.5 × trung bình confidence role` (trừ `0.15` cho mỗi role bắt buộc còn thiếu). Phân loại `confident / review / unmatched`.
 
