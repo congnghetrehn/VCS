@@ -94,8 +94,15 @@ export interface PlantSnapshotData {
 }
 
 export interface SimulationServiceOptions {
-  /** Đồng hồ wall (mặc định Date.now); test tiêm đồng hồ giả. */
+  /** Đồng hồ wall cho Pacer (mặc định Date.now); test tiêm đồng hồ giả. */
   now?: () => number;
+  /**
+   * Đồng hồ wall riêng cho ngân sách lát 'max' (mặc định Date.now).
+   * Tách khỏi now() của Pacer: now() giả có thể đứng yên (gây lặp vô hạn
+   * nếu dùng chung), còn wallNow giả trong test tiến đều theo mỗi lần
+   * hỏi để đo ngân sách tất định, không phụ thuộc tải máy (OQ-055).
+   */
+  wallNow?: () => number;
   /** Ngân sách wall một lát, ms (mặc định 8). */
   sliceBudgetMs?: number;
   onState?: (s: SimState) => void;
@@ -124,6 +131,7 @@ export class SimulationService {
   }
   readonly #pacer: Pacer;
   readonly #now: () => number;
+  readonly #wallNow: () => number;
   readonly #sliceBudgetMs: number;
   readonly #onState: ((s: SimState) => void) | undefined;
   readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
@@ -153,6 +161,7 @@ export class SimulationService {
   constructor(bundle: SimulationBundle, opts?: SimulationServiceOptions) {
     this.#bundle = bundle;
     this.#now = opts?.now ?? Date.now;
+    this.#wallNow = opts?.wallNow ?? Date.now;
     this.#sliceBudgetMs = opts?.sliceBudgetMs ?? 8;
     this.#onState = opts?.onState;
     this.#onDiagnostic = opts?.onDiagnostic;
@@ -605,11 +614,10 @@ export class SimulationService {
       const plan = this.#pacer.plan(this.#bundle.sim.simTimeMs, stepMs);
       this.#setLagging(plan.lagging);
       if (plan.steps === Number.POSITIVE_INFINITY) {
-        // 'max': chạy tới khi hết ngân sách lát. Ngân sách đo bằng wall
-        // clock THẬT (Date.now), không phải now() đã tiêm cho Pacer —
-        // now() giả trong test có thể đứng yên và gây lặp vô hạn.
-        const started = Date.now();
-        while (Date.now() - started < this.#sliceBudgetMs) {
+        // 'max': chạy tới khi hết ngân sách lát, đo bằng wallNow (mặc
+        // định Date.now thật; test tiêm đồng hồ tiến đều — xem options).
+        const started = this.#wallNow();
+        while (this.#wallNow() - started < this.#sliceBudgetMs) {
           this.#bundle.sim.stepOnce();
         }
       } else if (plan.steps > 0) {
@@ -638,11 +646,9 @@ export class SimulationService {
       const plan = this.#pacer.plan(this.#bundle.sim.simTimeMs, stepMs);
       this.#setLagging(plan.lagging);
       if (plan.steps === Number.POSITIVE_INFINITY) {
-        // 'max': chạy tới khi hết ngân sách lát. Ngân sách đo bằng wall
-        // clock THẬT (Date.now), không phải now() đã tiêm cho Pacer —
-        // now() giả trong test có thể đứng yên và gây lặp vô hạn.
-        const started = Date.now();
-        while (Date.now() - started < this.#sliceBudgetMs) {
+        // 'max': như runSlice — ngân sách lát đo bằng wallNow.
+        const started = this.#wallNow();
+        while (this.#wallNow() - started < this.#sliceBudgetMs) {
           await this.#bundle.sim.stepOnceAsync();
         }
       } else if (plan.steps > 0) {
