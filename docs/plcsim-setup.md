@@ -6,10 +6,11 @@
 - [2. Checklist cài đặt từ đầu](#2-checklist-cài-đặt-từ-đầu)
 - [3. Nhóm quyền (X-006 mục 2)](#3-nhóm-quyền-x-006-mục-2)
 - [4. Mạng và IP instance](#4-mạng-và-ip-instance)
-- [5. Bridge Agent (X-006 mục 4 — còn chờ)](#5-bridge-agent-x-006-mục-4--còn-chờ)
+- [5. Bridge Agent (X-006 mục 4 — Fake xong, live PlcSim đã qualify)](#5-bridge-agent-x-006-mục-4--fake-xong-live-plcsim-đã-qualify)
 - [6. Checklist T3 live](#6-checklist-t3-live)
-- [7. Lockstep — chưa đo](#7-lockstep--chưa-đo)
+- [7. Lockstep — đã đo 2026-12-15](#7-lockstep--đã-đo-2026-12-15)
 - [8. Còn chờ](#8-còn-chờ)
+- [9. S7 PDU và VirtualTime (docs/open-questions.md/OQ-432/OQ-473)](#9-s7-pdu-và-virtualtime-docsopen-questionsmdoq-432oq-473)
 
 > Checklist cài đặt/T3 theo docs/specs/M5-plcsim-s7-simaticml-spec.md/§13.3
 > và docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 (tiêu chí 5, 7, 10);
@@ -62,8 +63,7 @@ trạng thái rig hiện tại ghi ở từng mục):
 - [ ] Compile project trong TIA (sạch) → download xuống instance →
   CPU RUN → kiểm tra bằng watch table trước khi nối VCS
   (docs/verify-experiments.md/§3 cho project conformance).
-- [x] Bridge Agent backend Fake: **đã build + chạy trên rig 2026-12-15** (mục 5); điều khiển instance thật chờ P5.4
-  (docs/OWNER-INBOX.md/X-006 mục 4).
+- [x] Bridge Agent backend Fake + PlcSim thật: **đã build + chạy + qualify live trên rig 2026-12-15** (mục 5–7).
 
 ## 3. Nhóm quyền (X-006 mục 2)
 
@@ -87,7 +87,7 @@ trạng thái rig hiện tại ghi ở từng mục):
   không loopback (docs/specs/M5-plcsim-s7-simaticml-spec.md/§18).
   Không mở ra mạng ngoài khi chưa có quyết định riêng.
 
-## 5. Bridge Agent (X-006 mục 4 — Fake xong, live PlcSim chờ T3)
+## 5. Bridge Agent (X-006 mục 4 — Fake xong, live PlcSim đã qualify)
 
 - Chạy thử Bridge Agent trên máy mới (docs/OWNER-INBOX.md/X-006 mục 4):
   **phần backend Fake ĐÃ XONG 2026-12-15** — rig cài .NET 8 SDK, build
@@ -99,9 +99,8 @@ trạng thái rig hiện tại ghi ở từng mục):
   code xong (reflection bind, `--backend plcsim`, `--probe` dump
   member, config `plcsimApiVersion` mặc định "8.0"); điều khiển
   instance thật qualify ở buổi T3 mục 6.
-- Điều kiện mở P5.9b live: X-006 mục 4 xong + backend P5.4 +
-  docs/OWNER-INBOX.md/X-008 (dự án conformance — nay là tái dùng
-  `VCS_VERIFY_V21` + `Exp_IO`, docs/verify-experiments.md/§1 C2).
+- P5.9b live **đã chạy 2026-12-16**: conformance V21 PASS 12/14,
+  DIFF E06/E07 (docs/verify-experiments.md/§10).
 - Khi thử: liệt kê instance, adopt/create, Run/Stop/Reset,
   `tags.update`, đọc/ghi I/Q và symbolic kể cả DB optimized
   (docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 tiêu chí 5). Ghi kết
@@ -138,38 +137,50 @@ docs/verify-experiments.md/§5):
   RTT (docs/specs/M5-plcsim-s7-simaticml-spec.md/§11.2) — trạng thái
   chưa nối phải lộ rõ, không hiện số giả.
 - [ ] Exporter live T3 nếu chưa chạy: docs/tia-export.md/§7.
-- [ ] Conformance P5.9b: chạy harness `--target plcsim --instance
-  VCS_2` theo đợt an toàn → E09/E14 → E02/E12/E13 riêng từng cái cuối
-  buổi (docs/verify-experiments.md/§4–§6); gửi `conformance.json` +
-  log để đối chiếu matrix/semantics/golden. Ngưỡng G5: ≥ 10/14 ô V21;
-  cột V19 `planned — chưa đo (trial hết 22/12/2026)`.
+- [x] Conformance P5.9b **ĐÃ CHẠY 2026-12-16** (`--target plcsim
+  --instance VCS_2`): PASS 12/14 (≥ ngưỡng G5 10/14), DIFF E06/E07
+  timer thời gian thật — chấp nhận khi ký M5; cột V19
+  `planned — chưa đo (trial hết 22/12/2026)`.
 - [x] Đo lockstep (mục 7): 462,7 bước/s trên rig V21, instance VCS_2 adopt, plcScanMs mặc định, 2026-12-15.
 - [ ] Mọi DIFF/lỗi: ghi nguyên văn, xử lý theo
   docs/verify-experiments.md/§7 (SCR), không sửa kỳ vọng tại chỗ.
 
-## 7. Lockstep — chưa đo
+## 7. Lockstep — đã đo 2026-12-15
 
-- **Chưa đo** trên PLCSIM thật: số bước lockstep/giây hiện **chưa có
-  số đo nào** — không ghi số suy từ fake agent/SoftPlc.
-- Ngưỡng spec (mục tiêu, không phải số đo):
-  docs/specs/M5-plcsim-s7-simaticml-spec.md/§14 — tối thiểu
-  ≥ 100 bước/giây ở `plcScanMs = 10`, mục tiêu ≥ 300 bước/giây; đo ở
-  docs/STATE.md/P5.4 live qualification, P5.9b đối chiếu
-  (docs/plans/P5.9-plan.md/§3 mục 14).
-- Khi đo, ghi vào đây: ngày, máy, version TIA/PLCSIM/API, project,
-  `plcScanMs`, số bước/giây đo được, drift/RTT kèm theo. Dưới
-  100 bước/giây: không tự hạ ngưỡng — ghi vào G5 chờ chủ sản phẩm
-  quyết (docs/plans/P5.9-plan.md/Phụ lục A).
+- **ĐÃ ĐO trên PLCSIM thật 2026-12-15** (rig V21, instance `VCS_2`
+  adopt, `plcScanMs = 10`): 1000 bước trong 2161 ms = **462,7
+  bước/s** — vượt ngưỡng tối thiểu ≥ 100 và mục tiêu ≥ 300 bước/s
+  (docs/specs/M5-plcsim-s7-simaticml-spec.md/§14); `instance.reset`
+  8,8–9,4 s, chương trình giữ nguyên; timeScale 2x rồi về 1x OK,
+  **0,5x CHƯA CHẠY** (docs/open-questions.md/OQ-473 phần còn mở).
+- VirtualTime của step lockstep = **tích lũy `cycles × scanPeriod`**
+  (tất định theo số cycle, quyết docs/open-questions.md/OQ-473-4
+  ngày 2026-12-17); `SystemTime` của PLCSIM chỉ dùng cho
+  `time.getSystemTime`, không thay VirtualTime của step.
 
 ## 8. Còn chờ
 
 - Đường dẫn repo trên máy mới (X-006 mục 3): ✅ `Z:\PLC\VCS`
   (dời từ `F:\Coding\vcs` ngày 2026-12-11), project
   `Z:\PLC\VCS-projects`, test `Z:\PLC\VCS-tests`.
-- Bridge Agent backend Fake trên rig: ✅ 2026-12-15 (mục 5); điều
-  khiển instance thật thử ở T3, sau khi P5.4 xong.
-- Lockstep thật: chưa đo (mục 7).
-- Conformance E01–E14 × V21 bằng harness: chưa đo (P5.9b);
-  docs/compat-matrix.md vùng conformance.
+- Bridge Agent Fake + PlcSim thật trên rig: ✅ qualify live
+  2026-12-15 (mục 5–7); create/destroy instance thử + String tag
+  chưa chạy riêng (docs/open-questions.md/OQ-473).
+- Lockstep thật: ✅ 462,7 bước/s (mục 7); 0,5x chưa chạy.
+- Conformance E01–E14 × V21: ✅ PASS 12/14 ngày 2026-12-16
+  (docs/compat-matrix.md vùng conformance).
 - E8 remote: local — chưa thử remote; E9: không áp dụng (rig mới,
   cách (a)).
+
+## 9. S7 PDU và VirtualTime (docs/open-questions.md/OQ-432/OQ-473)
+
+- **PDU đàm phán (cơ chế đã chốt, docs/open-questions.md/OQ-432 phần 1):**
+  client VCS xin PDU **960**, lấy `min(yêu cầu, partner)`; server S7
+  của VCS đàm phán `min(yêu cầu, limits.pduSize)` với mặc định
+  **480**; mỗi request gom **≤ 20 item/PDU**, mỗi item
+  **≤ PDU − 18 byte** (`splitItems`). PDU đàm phán thực tế + giới
+  hạn item trên CPU S7 thật **chưa probe** (docs/OWNER-INBOX.md/X-005,
+  docs/plans/open-questions-resolution-todo.md/T-OQ-C2).
+- **VirtualTime (docs/open-questions.md/OQ-473-4):** xem mục 7 —
+  tích lũy `cycles × scanPeriod` cho step lockstep; `SystemTime`
+  chỉ cho `time.getSystemTime`.
