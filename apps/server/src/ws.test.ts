@@ -34,6 +34,7 @@ async function startServer(opts?: {
   now?: () => number;
   dir?: string;
   webDistDir?: string;
+  logStream?: NodeJS.WritableStream;
 }): Promise<{
   server: RunningServer;
   wsUrl: string;
@@ -41,7 +42,8 @@ async function startServer(opts?: {
 }> {
   const server = await createServer(opts?.dir ?? HELLO_TAGS, {
     config: { port: 0 },
-    silent: true,
+    silent: opts?.logStream === undefined,
+    ...(opts?.logStream !== undefined ? { logStream: opts.logStream } : {}),
     ...(opts?.now !== undefined ? { now: opts.now } : {}),
     ...(opts?.webDistDir !== undefined ? { webDistDir: opts.webDistDir } : {}),
   });
@@ -1244,5 +1246,32 @@ describe('WS plant.manual.set / plant.source.set (P2.8, OQ-388)', () => {
     expect(err).toMatchObject({ type: 'error', code: 'WS-E003' });
     c.send({ type: 'tags.subscribe', names: '*' });
     await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot sau lỗi schema');
+  });
+});
+
+describe('WS /ws — log không chứa giá trị tag (OQ-046, T-OQ-019)', () => {
+  it('tag.write PT01=31337: log có kết nối WS nhưng không có giá trị/nội dung message', async () => {
+    const { Writable } = await import('node:stream');
+    let logText = '';
+    const stream = new Writable({
+      write(chunk: Buffer, _enc, cb) {
+        logText += chunk.toString('utf8');
+        cb();
+      },
+    });
+    const { wsUrl } = await startServer({ logStream: stream });
+    const c = await helloClient(wsUrl);
+    await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
+    c.send({ type: 'tags.subscribe', names: '*' });
+    await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot');
+    c.send({ type: 'tag.write', name: 'PT01', value: 31337 });
+    await c.waitFor(
+      (m) => m.type === 'tags.delta' && m.changes.some(([i, v]) => i === 2 && v === 31337),
+      5000,
+      'delta PT01=31337',
+    );
+    expect(logText).toContain('ws: kết nối mới');
+    expect(logText).not.toContain('31337');
+    expect(logText).not.toContain('tag.write');
   });
 });

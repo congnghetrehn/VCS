@@ -1,6 +1,8 @@
 // Test interop S7 — @vcs/comms server ↔ client độc lập (M5 §7, §13.1, D5).
 // nodes7 (devDep, chạy mọi nơi incl. CI) + python-snap7 (chạy khi import
-// được, `skipIf` khi không có — CI không cài pip snap7, xem OQ-434).
+// được, `skipIf` khi không có ở local; CI đặt VCS_REQUIRE_SNAP7=1 sau khi
+// pip install python-snap7 — thiếu snap7 khi đó là FAIL rõ, không skip
+// im lặng, OQ-434/T-OQ-017).
 // Fixture: S7TcpServer thật (TagBroker + StubController) trên cổng OS cấp.
 import { execFile, execFileSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -228,6 +230,7 @@ function snap7PythonPath(): string | undefined {
 }
 
 const SNAP7_PYTHONPATH = snap7PythonPath();
+const REQUIRE_SNAP7 = process.env['VCS_REQUIRE_SNAP7'] === '1';
 
 describe('S7 interop — nodes7 (client độc lập)', () => {
   it('đọc DB1/M/I/Q khớp giá trị server', async () => {
@@ -278,7 +281,18 @@ describe('S7 interop — nodes7 (client độc lập)', () => {
   });
 });
 
-describe.skipIf(SNAP7_PYTHONPATH === undefined)('S7 interop — python-snap7 (client độc lập)', () => {
+describe('S7 interop — VCS_REQUIRE_SNAP7 (OQ-434, T-OQ-017)', () => {
+  it('VCS_REQUIRE_SNAP7=1 thì snap7 phải import được (không skip im lặng)', () => {
+    if (REQUIRE_SNAP7) {
+      expect(
+        SNAP7_PYTHONPATH,
+        'VCS_REQUIRE_SNAP7=1 nhưng python3 không import được snap7 — CI phải pip install python-snap7 trước',
+      ).not.toBeUndefined();
+    }
+  });
+});
+
+describe.skipIf(SNAP7_PYTHONPATH === undefined && !REQUIRE_SNAP7)('S7 interop — python-snap7 (client độc lập)', () => {
   it('đọc/ghi + CPU info/state khớp server', async () => {
     const { port } = await makeServer();
     const script = new URL('./s7-interop-snap7.py', import.meta.url);

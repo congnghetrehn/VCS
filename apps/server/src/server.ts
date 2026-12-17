@@ -62,6 +62,8 @@ export interface CreateServerOptions {
   templatesDir?: string;
   /** Tắt logger (test); mặc định bật pino theo VCS_LOG_LEVEL. */
   silent?: boolean;
+  /** Stream nhận log pino (test kiểm nội dung log — OQ-046); mặc định stdout. */
+  logStream?: NodeJS.WritableStream;
   /** P4.6: không khởi động comms (manager rỗng — không gateway nào được
    *  tạo; adapter ngoài vẫn chạy vì là controller của mô phỏng). */
   noComms?: boolean;
@@ -167,7 +169,13 @@ export async function createServer(
   }
   const scheme = tls !== undefined ? 'https' : 'http';
   const fastify = Fastify({
-    logger: opts?.silent === true ? false : { level: config.logLevel },
+    logger:
+      opts?.silent === true
+        ? false
+        : {
+            level: config.logLevel,
+            ...(opts?.logStream !== undefined ? { stream: opts.logStream } : {}),
+          },
     ...(tls !== undefined ? { https: tls } : {}),
   });
   // OQ-045 (T-OQ-005): warning không chặn khởi động nhưng không im lặng —
