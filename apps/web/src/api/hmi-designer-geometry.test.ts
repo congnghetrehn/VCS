@@ -1,12 +1,15 @@
 // Test hình học thuần designer (T-OQ-018 Phase 1+2). Số kỳ vọng tính tay.
 import { describe, expect, it } from 'vitest';
 import {
+  FIT_VIEWPORT,
   ancestorIds,
   boundingBox,
   childOnPath,
+  clampViewportScale,
   isEditableTarget,
   mergeSelection,
   nudgeDelta,
+  panViewport,
   rectFromPoints,
   rectsIntersect,
   resizeHandlePoint,
@@ -17,6 +20,7 @@ import {
   toLogical,
   topLevelAncestorId,
   widgetsInRect,
+  zoomViewportAt,
 } from './hmi-designer-geometry.js';
 
 describe('rectFromPoints / rectsIntersect / boundingBox', () => {
@@ -209,5 +213,65 @@ describe('childOnPath / ancestorIds (Phase 3 vào-trong-group)', () => {
     expect(ancestorIds(tree, 'r3')).toEqual(['g1', 'g2']);
     expect(ancestorIds(tree, 'top')).toEqual([]);
     expect(ancestorIds(tree, 'khong-co')).toEqual([]);
+  });
+});
+
+describe('Phase 4 — viewport pan/zoom (plan §3.4, Q3 A)', () => {
+  // Canvas vùng nhìn 640×360 tại (100,50), màn hình logic 1280×720:
+  // ở vừa khung, 1 px client = 2 px logic.
+  const rect = { left: 100, top: 50, width: 640, height: 360 };
+  const size = { w: 1280, h: 720 };
+
+  it('toLogical qua viewport: zoom ×2 + pan dịch đúng', () => {
+    // Viewport scale=2, tx=-320, ty=-180 (zoom quanh tâm canvas 320,180).
+    // Điểm logic (640,360) (tâm màn hình) hiển thị tại client:
+    // x = 100 + (-320) + 2*(640/1280)*640 = 420; y = 50 + (-180) + 2*(360/720)*360 = 230.
+    const vp = { scale: 2, tx: -320, ty: -180 };
+    expect(toLogical(420, 230, rect, size, vp)).toEqual({ x: 640, y: 360 });
+    // Góc trái-trên logic (0,0) hiển thị tại (100-320, 50-180) = (-220,-130).
+    expect(toLogical(-220, -130, rect, size, vp)).toEqual({ x: 0, y: 0 });
+    // Kéo chuột +40 px client ở scale 2 = +40 logic (40/2 px fit ×2 logic/px):
+    // từ tâm (420,230) tới (460,230) → logic x 640 → 680.
+    expect(toLogical(460, 230, rect, size, vp)).toEqual({ x: 680, y: 360 });
+  });
+
+  it('toLogical mặc định FIT_VIEWPORT khớp công thức cũ', () => {
+    expect(FIT_VIEWPORT).toEqual({ scale: 1, tx: 0, ty: 0 });
+    expect(toLogical(260, 215, rect, size, FIT_VIEWPORT)).toEqual({ x: 320, y: 330 });
+  });
+
+  it('zoomViewportAt: điểm neo đứng yên, tx/ty tính tay', () => {
+    // Vừa khung, zoom ×2 quanh offset (320,180): tx = 320-2*320 = -320,
+    // ty = 180-2*180 = -180.
+    expect(zoomViewportAt(FIT_VIEWPORT, { x: 320, y: 180 }, 2)).toEqual({ scale: 2, tx: -320, ty: -180 });
+    // Zoom tiếp ×2 quanh góc (0,0): scale 4, tx = 0-2*(0+320) = -640.
+    expect(zoomViewportAt({ scale: 2, tx: -320, ty: -180 }, { x: 0, y: 0 }, 2))
+      .toEqual({ scale: 4, tx: -640, ty: -360 });
+    // Thu nhỏ ×0,5 quanh tâm từ viewport ×2 về đúng vừa khung.
+    expect(zoomViewportAt({ scale: 2, tx: -320, ty: -180 }, { x: 320, y: 180 }, 0.5))
+      .toEqual({ scale: 1, tx: 0, ty: 0 });
+  });
+
+  it('zoom clamp 0,25–4, tx/ty theo hệ số hiệu dụng sau clamp', () => {
+    expect(clampViewportScale(10)).toBe(4);
+    expect(clampViewportScale(0.1)).toBe(0.25);
+    // Đã ở scale 4, zoom thêm ×2 quanh (320,180): scale giữ 4, không dịch.
+    expect(zoomViewportAt({ scale: 4, tx: -960, ty: -540 }, { x: 320, y: 180 }, 2))
+      .toEqual({ scale: 4, tx: -960, ty: -540 });
+    // Scale 2 zoom ×4 quanh (320,180) → clamp 4, hệ số hiệu dụng 2:
+    // tx = 320-2*(320+320) = -960, ty = 180-2*(180+180) = -540.
+    expect(zoomViewportAt({ scale: 2, tx: -320, ty: -180 }, { x: 320, y: 180 }, 4))
+      .toEqual({ scale: 4, tx: -960, ty: -540 });
+    // Thu quá nhỏ: scale 0,5 ×0,1 → clamp 0,25, hệ số hiệu dụng 0,5:
+    // tx = 320-0,5*(320-160) = 240 (viewport gốc tx=160, ty=90).
+    expect(zoomViewportAt({ scale: 0.5, tx: 160, ty: 90 }, { x: 320, y: 180 }, 0.1))
+      .toEqual({ scale: 0.25, tx: 240, ty: 135 });
+  });
+
+  it('panViewport dịch tx/ty, giữ scale; toLogical sau pan khớp', () => {
+    const vp = panViewport({ scale: 2, tx: -320, ty: -180 }, 40, -20);
+    expect(vp).toEqual({ scale: 2, tx: -280, ty: -200 });
+    // Tâm logic (640,360) sau pan hiển thị tại (420+40, 230-20) = (460,210).
+    expect(toLogical(460, 210, rect, size, vp)).toEqual({ x: 640, y: 360 });
   });
 });

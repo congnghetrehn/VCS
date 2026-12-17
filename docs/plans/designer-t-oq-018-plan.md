@@ -1,7 +1,7 @@
 # Kế hoạch designer HMI tương tác đầy đủ (T-OQ-018, đóng điểm 9/13 của docs/open-questions.md/OQ-418)
 
 > Plan độc lập, soạn 2026-12-17 theo lựa chọn của anh Tiến (lập plan luôn).
-> Trạng thái: ✅ ĐÃ DUYỆT 2026-12-17 13:36 +07 — anh Tiến chốt **A cả 3 câu** Phụ lục B (Q1 group cấp cao nhất + resize co giãn children; Q2 clipboard nội bộ phiên; Q3 pan/zoom không lưu vào file màn hình); implement Phase 0→4 theo plan.
+> Trạng thái: ✅ ĐÃ DUYỆT 2026-12-17 13:36 +07 — anh Tiến chốt **A cả 3 câu** Phụ lục B (Q1 group cấp cao nhất + resize co giãn children; Q2 clipboard nội bộ phiên; Q3 pan/zoom không lưu vào file màn hình); implement Phase 0→4 theo plan. **HOÀN TẤT 2026-12-17**: Phase 0–3 đã merge (PR #139–#142), Phase 4 pan/zoom + lưới + trợ giúp `?` trên nhánh `feat/designer-phase4` (PR vào develop, gate trong PR); đóng điểm 9/13 của docs/open-questions.md/OQ-418 (điểm cuối còn mở → OQ-418 đóng trọn) + tick T-OQ-018.
 > Nền đã kiểm: `origin/develop` = `62d9a82` (PR #137 merge, OQ còn mở 19/473).
 > Nguồn: docs/plans/open-questions-resolution-todo.md/T-OQ-018,
 > docs/open-questions.md/OQ-418 điểm 9/13, docs/specs/M4-comms-and-hmi-spec.md/§11.2 + docs/specs/M4-comms-and-hmi-spec.md/§11.7.
@@ -219,11 +219,17 @@ lại trạng thái nửa vời dùng được sai:
   E2E: chọn 2 → Group → kéo cả cụm → vào trong kéo con → copy/paste →
   Publish → runtime button trong group đúng vị trí; Ungroup trả lại;
   lock chặn kéo/xóa; clipboard sống qua thoát/vào designer.
-- **Phase 4 — pan/zoom + lưới + trợ giúp:** viewport transform, Ctrl+cuộn
-  zoom quanh con trỏ, Space/giữa chuột pan, nút vừa khung, render lưới,
-  dialog `?` phím tắt, i18n/ARIA hoàn thiện. E2E: zoom rồi kéo widget vẫn
-  đúng tọa độ logic; reset về vừa khung. Phase này đóng điểm 9/13 của
-  docs/open-questions.md/OQ-418 + tick T-OQ-018 + cập nhật STATE.
+- **Phase 4 — pan/zoom + lưới + trợ giúp:** ✅ implement 2026-12-17 trên
+  nhánh `feat/designer-phase4` (PR vào develop, gate trong PR): viewport
+  thuần `{scale, tx, ty}` clamp 0,25–4 (Q3 A không lưu vào file màn hình,
+  mở lại vừa khung), Ctrl+cuộn zoom quanh con trỏ + nút zoom/vừa khung,
+  Space+kéo/nút giữa chuột pan, render lưới theo `screen.grid.size` khi
+  snap bật, dialog `?` phím tắt, viền/tay nắm chia cho scale. Mọi
+  chọn/kéo/rubber-band/resize đi qua `toLogical(..., viewport)` duy nhất.
+  E2E: lưới theo snap, trợ giúp `?`, Ctrl+cuộn 161% rồi kéo đúng +20 px
+  logic, Space pan dịch stage đúng lượng, zoom 125% rubber-band +
+  resize đúng, vừa khung reset. Phase này đóng điểm 9/13 của
+  docs/open-questions.md/OQ-418 + tick T-OQ-018 + cập nhật STATE §40.
 
 Thứ tự này cố ý đưa pan/zoom cuối: nó chạm mọi phép đổi tọa độ, làm sau
 khi kéo/chọn đã ổn định trên hệ tọa độ fit hiện tại thì rủi ro hồi quy

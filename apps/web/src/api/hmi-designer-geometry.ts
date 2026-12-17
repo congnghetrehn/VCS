@@ -1,6 +1,6 @@
-// Hình học thuần cho designer HMI tương tác (T-OQ-018 Phase 1+2, plan
+// Hình học thuần cho designer HMI tương tác (T-OQ-018 Phase 1+2+4, plan
 // §3.1/§3.2/§3.4). Không DOM: mọi hàm nhận số/plain object để unit test
-// tính tay được. Phase 4 (pan/zoom) mở rộng toLogical bằng viewport.
+// tính tay được.
 
 export interface Point {
   x: number;
@@ -90,18 +90,61 @@ export function topLevelAncestorId(widgets: readonly WidgetNode[], id: string): 
 }
 
 /**
- * Tọa độ client → tọa độ logic màn hình (canvas scale-to-fit, chưa
- * viewport). rect là bounding rect của canvas trên màn hình.
+ * Viewport pan/zoom của designer (Phase 4, plan §3.4, Q3 A): chỉ là view
+ * state, KHÔNG lưu vào JSON màn hình; mở designer luôn về FIT_VIEWPORT.
+ * scale nhân trên khung scale-to-fit; tx/ty là độ dịch px client của góc
+ * trái-trên stage so với góc canvas. Ánh xạ logic → client:
+ *   client = rect.left + tx + scale * (logical.x / screen.w) * rect.width
+ */
+export interface Viewport {
+  scale: number;
+  tx: number;
+  ty: number;
+}
+
+export const FIT_VIEWPORT: Viewport = { scale: 1, tx: 0, ty: 0 };
+export const MIN_VIEWPORT_SCALE = 0.25;
+export const MAX_VIEWPORT_SCALE = 4;
+
+export function clampViewportScale(scale: number): number {
+  return Math.min(MAX_VIEWPORT_SCALE, Math.max(MIN_VIEWPORT_SCALE, scale));
+}
+
+/**
+ * Zoom quanh một điểm neo (offset px client tính từ góc canvas): điểm
+ * logic dưới con trỏ đứng yên. factor > 1 phóng to, < 1 thu nhỏ; scale
+ * clamp 0,25–4 và tx/ty tính theo hệ số hiệu dụng sau clamp.
+ */
+export function zoomViewportAt(viewport: Viewport, anchor: Point, factor: number): Viewport {
+  const scale = clampViewportScale(viewport.scale * factor);
+  const effective = scale / viewport.scale;
+  return {
+    scale,
+    tx: anchor.x - effective * (anchor.x - viewport.tx),
+    ty: anchor.y - effective * (anchor.y - viewport.ty),
+  };
+}
+
+/** Pan: dịch stage theo độ dịch chuột px client. */
+export function panViewport(viewport: Viewport, dx: number, dy: number): Viewport {
+  return { scale: viewport.scale, tx: viewport.tx + dx, ty: viewport.ty + dy };
+}
+
+/**
+ * Tọa độ client → tọa độ logic màn hình qua viewport (mặc định vừa khung).
+ * rect là bounding rect của khung canvas (vùng nhìn) trên màn hình.
+ * Mọi hit-test/kéo/rubber-band/resize đều đi qua hàm này (plan §3.4).
  */
 export function toLogical(
   clientX: number,
   clientY: number,
   rect: { left: number; top: number; width: number; height: number },
   screenSize: { w: number; h: number },
+  viewport: Viewport = FIT_VIEWPORT,
 ): Point {
   return {
-    x: ((clientX - rect.left) / rect.width) * screenSize.w,
-    y: ((clientY - rect.top) / rect.height) * screenSize.h,
+    x: (((clientX - rect.left - viewport.tx) / viewport.scale) / rect.width) * screenSize.w,
+    y: (((clientY - rect.top - viewport.ty) / viewport.scale) / rect.height) * screenSize.h,
   };
 }
 

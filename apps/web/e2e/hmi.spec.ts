@@ -446,3 +446,118 @@ test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua tho�
   await page.keyboard.press('Delete');
   await expect(page.getByTestId('hmi-widget-frame-btn-reset_2')).toHaveCount(0);
 });
+
+test('E2E HMI designer Phase 4: lưới + trợ giúp + zoom/pan, kéo/chọn/resize đúng tọa độ dưới viewport', async ({ page }) => {
+  await page.goto(BASE);
+  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await page.getByTestId('nav-hmi').click();
+  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
+  await page.getByTestId('hmi-mode-design').click();
+  await expect(page.getByTestId('hmi-designer')).toBeVisible();
+
+  const canvas = page.getByTestId('hmi-canvas');
+  const stage = page.getByTestId('hmi-stage');
+  const info = page.getByTestId('hmi-selection-info');
+  // Logic → client qua bounding box stage (đã gồm pan/zoom): đúng ở mọi
+  // viewport, không tự chế công thức riêng trong test.
+  const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
+    const box = await stage.boundingBox();
+    if (box === null) throw new Error('không lấy được bounding box stage');
+    return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };
+  };
+  const dragLogic = async (x1: number, y1: number, x2: number, y2: number): Promise<void> => {
+    const from = await at(x1, y1);
+    const to = await at(x2, y2);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+  };
+
+  // Lưới hiện khi snap bật, tắt snap thì lưới ẩn.
+  await expect(page.getByTestId('hmi-grid')).toBeVisible();
+  await page.getByTestId('hmi-snap').uncheck();
+  await expect(page.getByTestId('hmi-grid')).toHaveCount(0);
+  await page.getByTestId('hmi-snap').check();
+  await expect(page.getByTestId('hmi-grid')).toBeVisible();
+
+  // Trợ giúp '?': mở bằng phím, Esc đóng; nút trợ giúp cũng mở được.
+  await canvas.press('?');
+  await expect(page.getByTestId('hmi-help-dialog')).toBeVisible();
+  await expect(page.getByTestId('hmi-help-dialog')).toContainText('Ctrl+cuộn chuột');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('hmi-help-dialog')).toHaveCount(0);
+  await page.getByTestId('hmi-help').click();
+  await expect(page.getByTestId('hmi-help-dialog')).toBeVisible();
+  await page.getByTestId('hmi-help-close').click();
+  await expect(page.getByTestId('hmi-help-dialog')).toHaveCount(0);
+
+  // Vừa khung ban đầu 100%. Ctrl+cuộn lên 5 nấc tại tâm btn-start:
+  // hệ số 1,1^5 ≈ 1,61 → 161%.
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('100%');
+  const startCenter = await at(130, 358);
+  await page.mouse.move(startCenter.x, startCenter.y);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -500);
+  await page.keyboard.up('Control');
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('161%');
+
+  // Kéo btn-start thêm đúng +20 px logic dưới zoom: snap đưa bbox
+  // 60 → 80; một Ctrl+Z trả lại. (Tọa độ client lấy qua stage box.)
+  await dragLogic(130, 358, 150, 358);
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('(80, 330)');
+  await page.keyboard.press('Control+z');
+  await expect(info).toContainText('(60, 330)');
+
+  // Space+kéo pan +60/+30 px client: stage dịch đúng lượng đó, mức zoom
+  // giữ nguyên; nút Vừa khung reset về 100% và stage khớp canvas.
+  const stageBefore = await stage.boundingBox();
+  const canvasBox = await canvas.boundingBox();
+  if (stageBefore === null || canvasBox === null) throw new Error('thiếu bounding box pan');
+  await canvas.focus();
+  await page.keyboard.down('Space');
+  await page.mouse.move(canvasBox.x + canvasBox.width / 2, canvasBox.y + canvasBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(canvasBox.x + canvasBox.width / 2 + 60, canvasBox.y + canvasBox.height / 2 + 30, { steps: 5 });
+  await page.mouse.up();
+  await page.keyboard.up('Space');
+  const stageAfter = await stage.boundingBox();
+  if (stageAfter === null) throw new Error('thiếu bounding box stage sau pan');
+  expect(Math.abs(stageAfter.x - stageBefore.x - 60)).toBeLessThan(2);
+  expect(Math.abs(stageAfter.y - stageBefore.y - 30)).toBeLessThan(2);
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('161%');
+  await page.getByTestId('hmi-zoom-fit').click();
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('100%');
+  const stageFit = await stage.boundingBox();
+  if (stageFit === null) throw new Error('thiếu bounding box stage vừa khung');
+  expect(Math.abs(stageFit.x - canvasBox.x)).toBeLessThan(2);
+  expect(Math.abs(stageFit.width - canvasBox.width)).toBeLessThan(2);
+
+  // Zoom nút ×1,25 quanh tâm → 125%: rubber-band vẫn chọn đúng 2 nút,
+  // resize tay nắm se vẫn ra w=170/h=70 như ở vừa khung.
+  await page.getByTestId('hmi-zoom-in').click();
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('125%');
+  // Bắt đầu khung ở (180,320): điểm trống còn trong vùng nhìn khi zoom
+  // quanh tâm (mép trái logic đã ra ngoài khung); khung tới (370,390)
+  // vẫn giao btn-start + btn-stop, không giao btn-reset (x=380).
+  await dragLogic(180, 320, 370, 390);
+  await expect(info).toContainText('2');
+  await expect(info).toContainText('btn-start');
+  await expect(info).toContainText('btn-stop');
+  // Click nền trống bỏ chọn nhiều trước (click widget trong tập chọn giữ
+  // nguyên tập để kéo cả cụm), rồi chọn đơn btn-start để resize.
+  const emptyClick = await at(640, 600);
+  await page.mouse.click(emptyClick.x, emptyClick.y);
+  const startClick = await at(130, 358);
+  await page.mouse.click(startClick.x, startClick.y);
+  await expect(info).toContainText('btn-start');
+  await expect(page.getByTestId('hmi-prop-w')).toHaveValue('140');
+  await dragLogic(200, 386, 230, 400);
+  await expect(page.getByTestId('hmi-prop-w')).toHaveValue('170');
+  await expect(page.getByTestId('hmi-prop-h')).toHaveValue('70');
+  await page.keyboard.press('Control+z');
+  await expect(page.getByTestId('hmi-prop-w')).toHaveValue('140');
+  await page.getByTestId('hmi-zoom-fit').click();
+  await expect(page.getByTestId('hmi-zoom-level')).toHaveText('100%');
+});
