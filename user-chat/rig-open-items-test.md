@@ -521,3 +521,28 @@ Thấy log `listening on 127.0.0.1:4850` thì để nguyên cửa sổ đó, qua
 `..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --probe-file Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48\probe.txt --new-tag K2_NewTag`
 
 Script dừng chờ Enter ở bước `taglist` thì anh thêm `K2_NewTag` Int vào cuối `DB_RIG`, compile + download, CPU RUN rồi nhấn Enter ạ.
+
+## 2026-12-18 14:00 +07 — anh Tiến
+[ảnh K2: PASS 3 / FAIL 2 / SKIP 2; kèm k2-result.json + k2-result.txt]
+kết quả cuối K2 đây em
+
+## 2026-12-18 14:00 +07 — Charmy_03
+Em Mi đọc kỹ `k2-result.json` rồi anh ạ, tóm tắt thật như sau:
+
+- **io-bytes PASS**: layout 4096/4096, ghi/đọc byte cuối offset 4095 khớp, đã khôi phục.
+- **timescale PASS**: đặt 0.5, tỉ lệ sim/wall đo 0,398 trong dung sai, đã khôi phục 1.0.
+- **create-destroy PASS một phần**: tạo và destroy `VCS_PROBE_TMP` sạch, nhưng power-on lỗi `OutOfMemory` mã −73 (instance thứ ba), nên chưa chứng minh được run instance phụ.
+- **lag-lockstep FAIL kỳ vọng, nhưng số đo rõ**: lag = **0 cycle** trong singleStepC — ghi `lagIn` rồi step một cycle là `lagOut` đổi ngay trong cùng cycle, scanDelta đúng 10/10. Kỳ vọng mặc định 1 của script là sai cho mode này, số thật là 0.
+- **taglist FAIL là lỗi script của em**: tag mới hiện trong list với tên đầy đủ `DB_RIG.K2_NewTag` (2215 → 2216 sau `tags.update`, có event `tagListUpdated`), nhưng script lại đọc tên trần `K2_NewTag` nên lỗi BRG-E013 cả trước và sau update. Bằng chứng chưa sạch cho OQ-430.
+- **string-tag SKIP**: `tags.list` không có tag kiểu String nào, dù `DB_RIG_Str.strTag` tồn tại trong chương trình.
+- **ct-candidate SKIP**: probe không cho thấy member CT trong EOperatingMode.
+
+Mình chạy lại riêng hai bước chưa sạch, theo đúng luật chỉ retest phần fail:
+
+1. String trước, không cần TIA:
+   `..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --only=string-tag --string-tag DB_RIG_Str.strTag`
+2. Taglist với tên đầy đủ: chạy
+   `..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --only=taglist --new-tag DB_RIG.K2_NewTag2`
+   Script dừng chờ Enter thì anh thêm `K2_NewTag2` Int vào cuối `DB_RIG`, compile + download, CPU RUN rồi nhấn Enter.
+
+Xong anh gửi lại `k2-result.json` mới và kèm `probe.txt` trong thư mục net48 giúp em kiểm phần CT ạ.
