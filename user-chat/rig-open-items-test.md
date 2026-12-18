@@ -158,3 +158,146 @@ Có dùng anh ạ — cuối buổi em đối chiếu ảnh + file kết quả �
 Thư mục `results\` trên rig anh chỉ để nguyên cho các script K2/K4 tự ghi file kết quả vào đó thôi; cuối buổi anh zip cả thư mục đó gửi em một lần. Ảnh chụp tay thì khỏi bỏ vào nữa cho đỡ mất thời gian của anh nhé.
 
 Mình quay lại bước đang dở: tạo 4 instance DB + dán SCL vào OB1 + compile rebuild all, xong anh báo em kết quả ạ.
+
+## 2026-12-18 10:41 +07 — anh Tiến
+[ảnh compile: Compiling finished (errors: 0; warnings: 3) — FB_RIG_Ov "Value of constant outside the permitted range", CPU display không password, "Inputs or outputs are used that do not exist in the configured ..."; mọi block compiled successfully]
+xong
+
+## 2026-12-18 10:41 +07 — Charmy_03
+Compile **0 error, 3 warning** — sạch đúng kỳ vọng luôn anh ạ. Em Mi đọc 3 warning đều là loại đã dự kiến: tràn hằng `32767+1` ở `FB_RIG_Ov` (thí nghiệm #21), CPU display không password (không liên quan), và "Inputs or outputs are used that do not exist in the configured..." — chính là địa chỉ I/Q vượt process image cấu hình của `FB_RIG_Io`, bằng chứng cho mục ioBytes sau này. Em lưu ảnh này là `09-compile-0-errors-3-warnings` rồi ạ.
+
+Trước khi download, mình lấy luôn số layout (không cần RUN): anh mở **`DB_RIG_Layout`** trong Program blocks, bấm mũi tên mở rộng hết các member lồng (`st1`, `udt1`, `ton1`…`ctd1`) rồi chụp cột **Offset** gửi em — bảng dài thì chụp 2 ảnh cuộn xuống cũng được ạ. Em đối chiếu với bảng kỳ vọng: điểm chính là `di1` @6 hay @8, `lr1` @10, `arrB` @20, `s_end` @120.
+
+Xong phần layout mình tạo watch table `W_RIG` với 15 tag đầu cho timer/OV/scanCount trước, các tag Retain/String/Io thêm sau theo từng mục cho đỡ gõ một lượt 29 dòng ạ.
+
+## 2026-12-18 10:44 +07 — anh Tiến
+[3 ảnh DB_RIG_Layout offset mở rộng hết: b1 0.0 … s_end 116.0]
+
+## 2026-12-18 10:44 +07 — Charmy_03
+Số layout đẹp lắm anh, em Charmy đối chiếu xong rồi ạ: **khớp kỳ vọng gần như toàn bộ** — `di1` @6.0 (căn chẵn, không căn 4), `lr1` @10.0, `arrB` @20.0, `st1` @24.0, `udt1` @30.0, TON/TOF/TP đều 16 byte với IN/Q ở +12.1/+12.2.
+
+Chỉ có **một chỗ lệch, mà lệch này là phát hiện thật**: `tonr1` @88.0 nhưng `ctu1` ở **104.0** chứ không phải 108 như kỳ vọng, và trong `tonr1` không hề có member `R`. Nghĩa là **TONR_TIME chỉ 16 byte như TON**, không phải 20 byte như giả định VCS hiện tại — cái này em sẽ sửa vào code/docs sau buổi rig. Kéo theo `ctd1` @110.0, `s_end` @116.0, tổng DB **118 byte**. Em lưu 3 ảnh là `10/11/12-layout-offset` và ghi bảng số thật rồi ạ.
+
+Giờ tạo watch table nhé anh: cây project → `PLC_1` → **Watch and force tables → Add new watch table**, đổi tên thành **`W_RIG`**, gõ 15 dòng này vào cột *Name* (gõ tới dấu chấm TIA tự gợi ý, anh chọn đúng tag):
+
+```text
+"DB_RIG".enCall
+"DB_RIG".tpIn
+"DB_RIG".tofIn
+"DB_RIG".tonrIn
+"DB_RIG".tonrR
+"DB_RIG".tpQ
+"DB_RIG".tpEt
+"DB_RIG".tofQ
+"DB_RIG".tofEt
+"DB_RIG".tonrQ
+"DB_RIG".tonrEt
+"DB_RIG".ovRun
+"DB_RIG".ovResult
+"DB_RIG".ovSeen
+"DB_RIG".scanCount
+```
+
+Gõ xong anh chụp watch table gửi em, mình sang bước download: tắt tạm `VCS_2`, scan chọn target, chụp màn hình trước khi Load như đã chốt ạ.
+
+## 2026-12-18 10:49 +07 — anh Tiến
+[ảnh watch table W_RIG đủ 15 tag enCall…scanCount]
+watch table
+
+## 2026-12-18 10:49 +07 — Charmy_03
+Watch table đủ 15 tag, đúng thứ tự luôn anh ạ. Em Mi lưu ảnh là `13-watch-table-w-rig` rồi. Giờ tới bước download, mình làm đúng trình tự đã chốt để không chọn nhầm target nhé:
+
+1. Bấm **Ctrl+S** lưu project.
+2. Sang **PLCSIM Control Panel**, bấm nút nguồn **tắt tạm `VCS_2`** (chỉ nút nguồn ở hàng `VCS_2`, **không bấm X**). Chụp màn hình danh sách instance lúc đó gửi em — kỳ vọng chỉ còn `VCS_PROBE` đang active.
+3. Quay lại TIA, chuột phải **`PLC_1` → Download to device → Hardware and software (only changes)**.
+4. Hộp thoại *Extended download to device*: **Type of the PG/PC interface** chọn **PLCSIM**, **PG/PC interface** chọn **PLCSIM (S7-PLCSIM Advanced)** như các buổi trước, bấm **Start search**.
+5. **Dừng ở đó, chụp màn hình kết quả scan gửi em trước khi bấm Load** ạ. Em kiểm chỉ có một device duy nhất (là `VCS_PROBE`, vì `VCS_2` đang tắt) rồi anh mới Load.
+
+Nếu mục chọn interface hiện khác mô tả của em, anh cứ chụp nguyên hộp thoại gửi em, đừng chọn bừa nhé.
+
+## 2026-12-18 10:51 +07 — anh Tiến
+[ảnh PLCSIM: VCS_2 xám tắt nguồn, VCS_PROBE active STOP /192.168.0.1; ảnh Extended download: Type PN/IE, PG/PC interface PLCSIM, configured PLC_1 192.168.0.2, scan "1 compatible devices of 1 accessible devices found", CPUcommon 192.168.0.2]
+
+## 2026-12-18 10:51 +07 — Charmy_03
+Đúng như mình tính luôn anh: `VCS_2` đã tắt xám, scan chỉ thấy **1 device duy nhất** — "1 compatible devices of 1 accessible devices found", target `CPUcommon` ở `192.168.0.2`. Không còn khả năng chọn nhầm nữa, anh **bấm Load** được rồi ạ. Em Charmy lưu hai ảnh là `14-plcsim-vcs2-off` và `15-extended-download-scan` nhé.
+
+Ở màn hình *Load preview* tiếp theo: anh kiểm các dòng đều là Load/Start module bình thường rồi bấm **Load**; nếu TIA hỏi *Start CPU* thì chọn **Start**. Có hộp thoại lạ nào ngoài hai dạng đó thì chụp gửi em trước khi chọn ạ.
+
+Download xong anh làm giúp em ba việc một lượt:
+1. Sang PLCSIM Control Panel, **bật nguồn lại `VCS_2`**, chụp danh sách instance — kỳ vọng `VCS_PROBE / 192.168.0.2` RUN xanh và `VCS_2 / 192.168.0.1` về STOP như trạng thái gốc.
+2. Mở watch table `W_RIG`, bấm **Monitor all** (kính lúp).
+3. Chụp watch table gửi em — em kiểm `scanCount` có tăng và các tag timer/OV đang ở giá trị đầu ạ.
+
+## 2026-12-18 10:54 +07 — anh Tiến
+[ảnh PLCSIM: VCS_2 STOP vàng /192.168.0.1, VCS_PROBE RUN xanh /192.168.0.2; ảnh W_RIG Monitor: mọi tag FALSE/T#0MS/0, scanCount 39095]
+
+## 2026-12-18 10:54 +07 — Charmy_03
+Hoàn hảo anh ơi: **`VCS_PROBE` RUN xanh ở 192.168.0.2**, `VCS_2` đã bật lại về STOP/`192.168.0.1` đúng trạng thái gốc, watch monitor thấy `scanCount` = 39095 đang chạy, mọi tag timer/OV ở giá trị đầu FALSE/0. Em Mi lưu hai ảnh là `16-plcsim-probe-run` và `17-watch-monitor-initial` ạ. Download lần đầu coi như đóng đẹp.
+
+Giờ đo **timer không gọi (OQ-457)** — TP/TOF/TONR PT=10s, bật 3 giây rồi ngừng gọi, xem ET/Q có tự cập nhật sống như TON đã đo 14/12 hay đóng băng. Cách Modify trong watch: gõ `TRUE`/`FALSE` vào cột *Modify value*, tick ô ở cột tia sét của dòng đó, rồi bấm nút **Modify all selected values** trên toolbar; nhiều dòng thì điền + tick hết rồi bấm một lần.
+
+1. **Chuẩn bị:** Modify `tonrR`=TRUE, rồi Modify lại `tonrR`=FALSE (reset TONR). Sau đó một lượt: `tpIn`=FALSE, `tonrIn`=FALSE, `tofIn`=TRUE, `enCall`=TRUE. Chờ 2 giây — kỳ vọng `tofQ`=TRUE, `tofEt`=T#0MS.
+2. **t=0:** bấm giờ, đồng thời Modify một lượt `tpIn`=TRUE, `tonrIn`=TRUE, `tofIn`=FALSE. Giữ nguyên `enCall`=TRUE.
+3. **t≈3s:** Modify `enCall`=FALSE. Từ đây không timer nào được gọi nữa. Chụp watch.
+4. Chụp watch tiếp ở **t≈5, 7, 9, 11, 13s** (lệch vài trăm ms không sao, anh ghi giúp em mốc thật nếu lệch nhiều). Đọc chính là `tpEt/tpQ`, `tofEt/tofQ`, `tonrEt/tonrQ`.
+5. **t≈13s:** Modify `enCall`=TRUE lại, chụp watch ngay. Rồi reset: `tpIn`/`tofIn`/`tonrIn`=FALSE, `tonrR`=TRUE rồi FALSE.
+
+Kỳ vọng nếu timer sống: TP/TOF Q=TRUE tới t=10s rồi FALSE, ET tăng tới 10s; TONR ET tăng qua 10s, Q=TRUE từ t=10s. Nếu đóng băng: ET đứng quanh 3s. Anh gửi em cả loạt ảnh sau khi đo xong một lượt nhé.
+
+## 2026-12-18 10:59 +07 — anh Tiến
+[ảnh chuẩn bị: enCall/tofIn TRUE, tofQ TRUE, ET 0; ảnh sau: enCall vẫn TRUE, tp/tof/tonr ET đều T#8S_806MS, tpQ/tofQ TRUE, tonrQ FALSE]
+b3: encall vẫn TRUE sau 3s
+
+## 2026-12-18 10:59 +07 — Charmy_03
+Em Charmy thấy rồi anh: ảnh chuẩn bị đúng (`tofQ`=TRUE, ET=0), nhưng ảnh sau ET đã 8,806s mà `enCall` vẫn TRUE — tức timer vẫn được gọi suốt, vòng này chưa đo được phần "không gọi" ạ. Không sao, mình chạy lại một vòng sạch, em đổi cách thao tác để bước t=3s chỉ còn đúng một cú bấm:
+
+1. **Reset:** giữ `enCall`=TRUE, Modify một lượt `tpIn`=FALSE, `tonrIn`=FALSE, `tofIn`=TRUE, `tonrR`=TRUE; chờ 1 giây rồi Modify `tonrR`=FALSE. Kiểm `tpEt/tofEt/tonrEt` về T#0MS, `tofQ`=TRUE.
+2. **t=0:** Modify một lượt `tpIn`=TRUE, `tonrIn`=TRUE, `tofIn`=FALSE và bấm giờ cùng lúc.
+3. **Ngay sau đó:** bỏ tick các dòng vừa Modify, điền sẵn `enCall` ở cột Modify value là `FALSE` và tick ô tia sét của riêng dòng `enCall` — **chưa bấm Modify vội**.
+4. **t≈3s:** chỉ bấm nút **Modify all selected values** một cái. Kiểm nhanh `enCall` ở cột Monitor phải chuyển FALSE, rồi chụp watch.
+5. Chụp tiếp ở **t≈5, 7, 9, 11, 13s**; t≈13s Modify `enCall`=TRUE lại và chụp ngay.
+
+Anh gửi em loạt ảnh vòng này nhé. Nếu ở bước 4 Monitor vẫn không chuyển FALSE thì anh chụp luôn màn hình lúc đó, em xem cơ chế Modify đang kẹt ở đâu ạ.
+
+## 2026-12-18 11:08 +07 — anh Tiến
+[3 ảnh: reset ET=0 tofQ TRUE; enCall FALSE ET 6,361s tpQ/tofQ TRUE tonrQ FALSE; enCall FALSE ET 10s tpQ/tofQ FALSE tonrQ TRUE]
+a ko kịp chụp 1 2 giây đâu. Vì còn chụp, chọn vùng, paste. Phải 10s a mới bấm chụp đc 1 lần. Ảnh 3 là ảnh cuối, giờ các trạng thái đều dừng như vậy (chỉ scan đếm)
+
+## 2026-12-18 11:08 +07 — Charmy_03
+Không cần chụp dày đâu anh, ba ảnh này **đủ đóng OQ-457 rồi** ạ — em Mi xin lỗi đã bày mốc 2 giây một ảnh, không thực tế với thao tác chụp-chọn-paste của anh. Bằng chứng nằm ngay ở hai ảnh cuối: lúc `enCall`=FALSE, ET của cả ba timer đang 6,361s với `tpQ`/`tofQ`=TRUE, `tonrQ`=FALSE; sau đó vẫn `enCall`=FALSE mà ET tự chạy tới 10s và Q lật đúng tại PT — TP/TOF về FALSE, TONR lên TRUE. Vậy **TP/TOF/TONR đều cập nhật sống khi không được gọi, giống TON đã đo 14/12**. Em lưu ảnh `20/21/22-timer` và ghi kết quả rồi ạ; `tonrEt` dừng ở đúng T#10S em cũng ghi nhận riêng.
+
+Mình reset rồi sang **#21 OV phần SCL** nhé anh:
+1. Modify một lượt: `enCall`=TRUE, `tpIn`=FALSE, `tofIn`=FALSE, `tonrIn`=FALSE, `tonrR`=TRUE; chờ 1 giây, Modify `tonrR`=FALSE.
+2. Modify `ovRun`=TRUE, chụp watch — kỳ vọng `ovResult` = **−32768** (32767+1 tràn Int) và CPU vẫn RUN xanh, không STOP.
+3. Modify `ovRun`=FALSE lại.
+
+Xong phần SCL mình mới làm mạng LAD ADD để quan sát cờ OV/ENO ạ.
+
+## 2026-12-18 11:10 +07 — anh Tiến
+[ảnh W_RIG + PLCSIM: ovRun TRUE, ovResult -32768, ovSeen FALSE, VCS_PROBE RUN xanh /192.168.0.2, VCS_2 STOP /192.168.0.1]
+
+## 2026-12-18 11:10 +07 — Charmy_03
+Phần SCL của #21 xong anh ạ: `ovRun`=TRUE cho **`ovResult` = −32768** đúng tràn Int 32767+1, CPU `VCS_PROBE` vẫn RUN xanh không STOP. Em Charmy lưu ảnh `23-ov-scl-result` rồi. Anh Modify `ovRun`=FALSE lại giúp em nhé.
+
+Giờ phần quan sát cờ OV bằng LAD — em nói trước là em chưa từng tạo mạng này trên TIA thật, tên chân/menu có thể khác mô tả, chỗ nào khác anh chụp gửi em:
+
+1. **Thêm 2 tag vào DB:** mở `DB_RIG` trong Program blocks, thêm 2 dòng cuối bảng: `ovSrc` kiểu **Int**, `ovLadOut` kiểu **Int**. Bấm Ctrl+S.
+2. **Thêm vào watch:** ở `W_RIG` thêm 2 dòng `"DB_RIG".ovSrc` và `"DB_RIG".ovLadOut`.
+3. **Tạo mạng LAD:** mở `Main [OB1]` → **Add new network**. Ở khung *Instructions* bên phải, mục **Math functions** → kéo khối **ADD** vào network, đặt kiểu dữ liệu trên khối là **Int**. Nối chân **IN1** ← `"DB_RIG".ovSrc`, **IN2** ← hằng `1`, **OUT** → `"DB_RIG".ovLadOut`, chân **EN** nối vào thanh nguồn bên trái.
+4. **Chân ENO:** kéo một **Assignment coil** (*Bit logic operations*) vào, nối **ENO** của ADD tới cuộn dây đó, operand của cuộn là `"DB_RIG".ovSeen`. Nếu khối ADD không hiện chân ENO, anh bấm mũi tên mở rộng ở góc khối; vẫn không có thì chụp khối ADD + menu chuột phải của nó gửi em — xác nhận "không quan sát được" cũng là kết quả đóng mục này ạ.
+
+Xong anh chụp mạng LAD gửi em kiểm dây nối trước khi compile/download nhé.
+
+## 2026-12-18 11:18 +07 — anh Tiến
+[ảnh Network 3 LAD: ADD Int, EN từ thanh nguồn, IN1 "DB_RIG".ovSrc, IN2 1, OUT "DB_RIG".ovLadOut, ENO nối cuộn "DB_RIG".ovSeen]
+xong LAD. em giải thích network này cho a nghe
+
+## 2026-12-18 11:18 +07 — Charmy_03
+Dạ, network này anh nối đúng ý em rồi ạ, em Mi giải thích từng phần nhé:
+
+- Thanh dọc bên trái là nguồn, nối thẳng vào **EN** nên khối ADD được chạy **mọi chu kỳ quét OB1**, không điều kiện.
+- **IN1** là `"DB_RIG".ovSrc` (anh sẽ Modify trong watch), **IN2** là hằng `1`, khối cộng theo kiểu **Int** và ghi kết quả ra **OUT** → `"DB_RIG".ovLadOut`. Tức là mỗi scan CPU tính `ovLadOut := ovSrc + 1`.
+- Điểm mấu chốt là chân **ENO** nối tới cuộn `"DB_RIG".ovSeen`: với lệnh toán học, ENO báo "lệnh chạy không lỗi". Không tràn thì ENO = TRUE nên `ovSeen` = TRUE; **tràn số (overflow) thì ENO sụp xuống FALSE** nên `ovSeen` = FALSE. Tên tag hơi ngược một chút: `ovSeen` FALSE mới là dấu hiệu đã tràn ạ.
+- Vì vậy phép đo là: đặt `ovSrc` = 100 thì kỳ vọng `ovLadOut` = 101 và `ovSeen` = TRUE (đối chứng không tràn); đặt `ovSrc` = 32767 thì `ovLadOut` = −32768 và nếu `ovSeen` chuyển FALSE, mình đã quan sát được cờ OV qua ENO — đúng cái #21 còn thiếu. Nếu `ovSeen` vẫn TRUE khi tràn, kết luận là ENO không phản ánh OV, cũng là đáp án.
+
+Em lưu ảnh mạng LAD là `24-lad-add-int-eno` rồi ạ. Giờ anh compile **Software (only changes)** rồi download lại: lần này hai instance đang cùng active nhưng IP đã tách `.1`/`.2`, anh chụp màn hình scan trong Extended download gửi em kiểm chọn đúng dòng `192.168.0.2` trước khi Load nhé. Load preview nếu hỏi Stop module hay khởi tạo lại DB thì anh chụp gửi em luôn ạ.
