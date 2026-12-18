@@ -39,3 +39,40 @@ Tiếp theo mình chụp trạng thái gốc rồi tạo instance riêng, anh l�
 3. Tạo xong chụp lại màn hình danh sách instance, gửi em cả hai ảnh (trước + sau).
 
 Nếu lúc tạo nó hỏi IP hoặc báo lỗi license/giới hạn số instance thì anh dừng ở đó, chụp nguyên văn gửi em — mình không tự download đè `VCS_2` đâu ạ.
+
+## 2026-12-18 08:30 +07 — anh Tiến
+[2 ảnh PLCSIM Advanced: trước 1 instance VCS_2 / 192.168.0.1; sau 2 instance VCS_2 + VCS_PROBE cùng / 192.168.0.1, cả hai icon vàng]
+2 instance cùng ip em ah. A có nên xoá vcs_2 cho khỏi trùng (instance ko mất, có thể khởi tạo sau)
+
+## 2026-12-18 08:30 +07 — Charmy_03
+Em Mi đề xuất **không xoá `VCS_2`** anh ạ. Xoá active instance thì tạo lại được thật, nhưng chương trình + trạng thái đang nạp trong nó mất, cuối buổi mình phải tạo lại và download lại để khôi phục — đúng cái việc instance riêng sinh ra để tránh. Cả hai đang icon vàng (STOP) chứ chưa RUN xanh, em ghi nhận trạng thái gốc này ạ; anh lưu 2 ảnh vào `results\` giúp em nhé.
+
+IP trùng lúc này chưa phải vấn đề: instance mới hiện IP mặc định `192.168.0.1` — hồi 01/12 hai instance `VCS_S2`/`VCS_S2_B` cũng cùng hiện `.1` như vậy. IP thật của CPU do hardware config trong project quyết định, nên mình đặt project probe là **`192.168.0.2`** là tách khỏi `VCS_2`.
+
+Chỗ em chưa chắc (SUY ĐOÁN): lúc download, màn hình Extended download có phân biệt rõ hai instance để chọn đúng `VCS_PROBE` hay không. Cách kiểm an toàn: tới bước download anh chụp màn hình scan gửi em **trước khi bấm Load**; nếu không phân biệt được thì mình dừng ở đó rồi mới tính tắt/xoá `VCS_2`, không download mù ạ.
+
+Anh chốt giúp em một trong hai hướng dưới đây. Nếu theo hướng giữ `VCS_2` (em đề xuất), anh tạo project luôn: TIA V21 → *Create new project*, tên **`VCS_RIG_PROBE`**, thư mục `Z:\PLC\VCS-projects\`, thêm CPU **S7-1511-1 PN, FW V4.1**, vào *PROFINET interface [X1] → Ethernet addresses* đặt IP **`192.168.0.2`**, subnet `255.255.255.0`, không router/DHCP, rồi chụp màn hình IP gửi em kiểm ạ.
+[lựa chọn: Giữ VCS_2, đặt IP probe 192.168.0.2 / Xoá VCS_2 luôn cho khỏi trùng]
+
+## 2026-12-18 08:32 +07 — anh Tiến
+nhưng làm sao để đặt ip 192.168.0.2 cho instance VCS_PROBE?
+
+## 2026-12-18 08:32 +07 — Charmy_03
+Câu này đúng chỗ khó nè anh: **IP không đặt trong PLCSIM Control Panel** ạ. Control Panel chỉ hiện IP mà instance đang mang; IP được đặt trong **hardware config của project TIA**, và instance nhận IP đó khi mình download hardware xuống. Nên trình tự là:
+
+1. Trong project `VCS_RIG_PROBE`, mở *Device view*, bấm vào CPU, ở tab *Properties* phía dưới chọn **PROFINET interface [X1] → Ethernet addresses**, đặt **IP address `192.168.0.2`**, subnet mask `255.255.255.0`, bỏ chọn router/DHCP nếu đang bật. Anh chụp màn hình này gửi em kiểm nhé.
+2. Import/generate/compile như bình thường, chưa download vội.
+3. **Ngay trước lần download đầu tiên**: anh bấm nút nguồn tắt tạm `VCS_2` trong PLCSIM Control Panel (chỉ PowerOff, **không bấm X xoá**). Lúc đó scan trong hộp thoại *Extended download* chỉ còn thấy một device duy nhất là `VCS_PROBE`, không còn cảnh hai device cùng `.1` để chọn nhầm. Anh chụp màn hình scan gửi em trước khi bấm *Load* ạ.
+4. Download xong, Control Panel phải hiện `VCS_PROBE / 192.168.0.2`. Anh bật nguồn lại `VCS_2`, nó về đúng trạng thái gốc STOP/`192.168.0.1`, chương trình trong nó không bị đụng tới.
+
+Vậy là không cần xoá `VCS_2`, chỉ tắt tạm vài phút lúc download đầu để chọn target cho chắc thôi ạ. Em Charmy cũng nói rõ phần chưa đo: mình chưa từng download khi có hai instance cùng lúc trên rig này, nên bước chụp màn hình scan ở mục 3 là để kiểm thật trước khi Load, nếu scan hiện khác dự kiến thì dừng lại gửi em xem.
+
+## 2026-12-18 08:33 +07 — anh Tiến
+Giữ VCS_2, đặt IP probe 192.168.0.2
+
+## 2026-12-18 08:33 +07 — Charmy_03
+Chốt vậy nhé anh, em Mi ghi nhận: giữ `VCS_2`, probe dùng `192.168.0.2`, tắt tạm `VCS_2` chỉ lúc download đầu tiên.
+
+Giờ anh tạo project giúp em một lượt: TIA V21 → *Create new project* → tên **`VCS_RIG_PROBE`**, thư mục `Z:\PLC\VCS-projects\` → thêm CPU **S7-1511-1 PN, FW V4.1** → *Device view*, bấm CPU, tab *Properties* → **PROFINET interface [X1] → Ethernet addresses** → IP **`192.168.0.2`**, subnet `255.255.255.0`, không router/DHCP.
+
+Xong anh chụp màn hình Ethernet addresses gửi em, mình sang bước import 10 file SCL trong `k1-probe\scl\` ạ.
