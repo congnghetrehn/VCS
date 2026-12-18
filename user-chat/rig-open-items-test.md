@@ -76,3 +76,85 @@ Chốt vậy nhé anh, em Mi ghi nhận: giữ `VCS_2`, probe dùng `192.168.0.2
 Giờ anh tạo project giúp em một lượt: TIA V21 → *Create new project* → tên **`VCS_RIG_PROBE`**, thư mục `Z:\PLC\VCS-projects\` → thêm CPU **S7-1511-1 PN, FW V4.1** → *Device view*, bấm CPU, tab *Properties* → **PROFINET interface [X1] → Ethernet addresses** → IP **`192.168.0.2`**, subnet `255.255.255.0`, không router/DHCP.
 
 Xong anh chụp màn hình Ethernet addresses gửi em, mình sang bước import 10 file SCL trong `k1-probe\scl\` ạ.
+
+## 2026-12-18 09:03 +07 — anh Tiến
+[ảnh Ethernet addresses: Set IP address in the project, IP 192.168.0.2, subnet 255.255.255.0, Use router không tick, không DHCP]
+
+## 2026-12-18 09:03 +07 — Charmy_03
+Chuẩn luôn anh: **192.168.0.2 / 255.255.255.0**, không router, không DHCP. Em Charmy xác nhận phần IP xong, anh bấm Ctrl+S lưu project nhé.
+
+Giờ import nguồn K1 ạ:
+
+1. Trong cây project, mở **`PLC_1` → External source files → Add new external file**, chọn cả **10 file** trong `Z:\PLC\VCS-tests\vcs-rig-open-kit\k1-probe\scl\` (từ `01_UDT_RIG.scl` tới `10_DB_RIG_IoBuf.scl`).
+2. Generate từng file đúng thứ tự: chuột phải từng file → **Generate blocks from source**, lần lượt **01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 → 10**, và **09_FB_RIG_Io cuối cùng** (file 09 chạm địa chỉ I/Q nên để cuối, nó lỗi cũng không chặn các file trước).
+3. File nào lỗi generate: anh chụp nguyên văn cửa sổ Info, ghi tên file, rồi sang file tiếp theo nếu không phụ thuộc (02 phụ thuộc 01; 05/06/07/09 phụ thuộc 04). Đừng sửa tay từng lỗi trên rig, gửi em gộp sửa một lượt ạ.
+
+Generate xong anh chụp cây **Program blocks** gửi em xem, mình tạo instance DB + gắn vào OB1 tiếp nhé.
+
+## 2026-12-18 09:05 +07 — anh Tiến
+[ảnh Info: 03_DB_RIG_Layout2.scl 4 Errors — Data type R_TRIG is not allowed here; F_TRIG is not allowed here; SR is unknown; RS is unknown]
+scl 03 bị lỗi
+
+## 2026-12-18 09:05 +07 — Charmy_03
+Lỗi này đúng nhóm cấu trúc chưa từng import thật mà kit đã dự phòng ở README-K1 mục 8 anh ạ, không phải anh làm sai đâu. Em Mi đọc kết quả là: **R_TRIG/F_TRIG không được khai làm member của global DB** (chúng chỉ sống dạng multi-instance trong FB, như kit VERIFY đã đo), còn **SR/RS không phải tên kiểu SCL** mà TIA nhận. Bản thân 4 dòng lỗi này là bằng chứng đo rồi, anh lưu ảnh vào `results\` và ghi phiếu thu giúp em nhé. Vậy là 01/02 đã generate qua, đúng không anh?
+
+Mình áp fallback: bỏ 4 kiểu đó khỏi file 03, giữ lại phần String để vẫn đo được. Anh mở file `Z:\PLC\VCS-tests\vcs-rig-open-kit\k1-probe\scl\03_DB_RIG_Layout2.scl` bằng Notepad, xoá toàn bộ nội dung cũ và dán bản này vào, lưu lại:
+
+```scl
+DATA_BLOCK "DB_RIG_Layout2"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+VAR
+    str1 : String[8];
+    s_str : Int;
+END_VAR
+BEGIN
+    s_str := 0;
+END_DATA_BLOCK
+```
+
+Xong quay lại TIA, chuột phải `03_DB_RIG_Layout2.scl` → **Generate blocks from source** lại (TIA hỏi reload file đã sửa thì chọn Yes). Kỳ vọng: `str1` ở offset 0.0, `s_str` ở 10.0 nếu String[8] đúng 10 byte.
+
+Generate 03 xong anh đi tiếp **04 → 05 → 06 → 07 → 08 → 10**, cuối cùng mới **09**. File nào lỗi nữa anh chụp nguyên văn gửi em như vừa rồi, mình xử từng file một ạ. Phần size R_TRIG/F_TRIG/SR/RS em ghi là chưa đo được bằng global DB, để đợt sau đo qua FB multi-instance, không chặn buổi hôm nay.
+
+## 2026-12-18 09:11 +07 — anh Tiến
+[ảnh hộp thoại Add external source: Conflicts while adding a new external source — Replace the existing external source?]
+a sửa file scl 03, save và generate thì vẫn ra lỗi cũ. Mở file scl03 trên TIA thì thấy vẫn là nội dung file cũ. Như vậy TIA ko đọc thẳng từ file trên ổ cứng mà copy vào bộ nhớ chương trình. A phải add lại external file và replace file cũ mới update bản mới sửa. Sau đó generate lại block thì ok rồi
+
+## 2026-12-18 09:11 +07 — Charmy_03
+Anh bắt đúng bệnh luôn, em Charmy cảm ơn anh — bài học này em ghi lại để cập nhật vào README kit: **TIA copy external source vào project, sửa file trên đĩa không tự cập nhật; muốn nạp bản sửa phải Add new external file lại và chọn Replace the existing external source**, như ảnh anh chụp. Em dặn thiếu bước này, làm anh mất một vòng generate lỗi cũ, em xin lỗi anh nhé.
+
+Vậy file 03 bản rút gọn (chỉ còn String) đã generate OK rồi ạ. Anh đi tiếp giúp em **04 → 05 → 06 → 07 → 08 → 10**, cuối cùng **09_FB_RIG_Io**. File nào lỗi anh chụp nguyên văn cửa sổ Info gửi em; generate hết thì chụp cây **Program blocks** nhé, mình tạo instance DB và gắn OB1 tiếp ạ.
+
+## 2026-12-18 09:13 +07 — anh Tiến
+[ảnh DB_RIG_Layout2: str1 String[8] offset 0.0, s_str Int offset 10.0; ảnh Program blocks: FB_RIG_Io, FB_RIG_Ov, FB_RIG_Retain, FB_RIG_TimersNc, DB_RIG, DB_RIG_IoBuf, DB_RIG_Layout, DB_RIG_Layout2, DB_RIG_Str]
+import xong
+
+## 2026-12-18 09:13 +07 — Charmy_03
+Ngon quá anh, import xong trọn vẹn luôn ạ. Em Mi ghi nhận hai kết quả: **`String[8]` đúng 10 byte** (`str1` @0.0, `s_str` @10.0 — khớp kỳ vọng), và cả 10 file đều generate được, kể cả `09_FB_RIG_Io` chạm địa chỉ I/Q. Anh lưu hai ảnh này vào `results\` giúp em nhé.
+
+Tiếp theo mình tạo instance DB và gắn vào OB1, rồi compile luôn trước khi gõ watch table ạ:
+
+1. **Program blocks → Add new block → Data block**: tên `DB_RIG_TimersNc`, *Type* chọn **Instance DB**, *Instance of* chọn `FB_RIG_TimersNc` → OK. Lặp lại 3 lần nữa: `DB_RIG_Ov`/`FB_RIG_Ov`, `DB_RIG_Retain`/`FB_RIG_Retain`, `DB_RIG_Io`/`FB_RIG_Io`.
+2. Mở **Main [OB1]**, chuột phải thanh tiêu đề *Network 1* → **Insert SCL network**, dán đoạn này (dòng gọi Io để comment trước, compile qua rồi mình mở sau ở mục ioBytes):
+
+```scl
+"DB_RIG_TimersNc"(run := TRUE);
+"DB_RIG_Ov"(run := TRUE);
+"DB_RIG_Retain"(run := TRUE);
+"DB_RIG".scanCount := "DB_RIG".scanCount + 1;
+"DB_RIG".lagOut := "DB_RIG".lagIn;
+// "DB_RIG_Io"(run := TRUE);
+```
+
+3. Compile: chuột phải `PLC_1` → **Compile → Software (rebuild all)**. Cảnh báo tràn hằng ở `06_FB_RIG_Ov` (32767+1) là kỳ vọng của thí nghiệm #21, không sửa ạ. Lỗi khác thì anh chụp nguyên văn toàn bộ danh sách lỗi gửi em; compile sạch thì báo em số warning, mình tạo watch table `W_RIG` tiếp nhé.
+
+## 2026-12-18 09:17 +07 — anh Tiến
+thư mục result em có sử dụng gì sau này ko? Ảnh có cần đặt tên cẩn thận ko? Vì a đưa ảnh vào đó hơi mất time
+
+## 2026-12-18 09:17 +07 — Charmy_03
+Có dùng anh ạ — cuối buổi em đối chiếu ảnh + file kết quả để đóng từng OQ và ghi docs, nên bằng chứng phải giữ. Nhưng **anh không cần tự lưu hay đặt tên ảnh nữa đâu**: cứ chụp gửi vào chat như đang làm, em Charmy tự lưu và đặt tên phía em. Em vừa lưu xong 8 ảnh sáng nay theo thứ tự `01-node-version` tới `08-program-blocks-import-done` rồi ạ.
+
+Thư mục `results\` trên rig anh chỉ để nguyên cho các script K2/K4 tự ghi file kết quả vào đó thôi; cuối buổi anh zip cả thư mục đó gửi em một lần. Ảnh chụp tay thì khỏi bỏ vào nữa cho đỡ mất thời gian của anh nhé.
+
+Mình quay lại bước đang dở: tạo 4 instance DB + dán SCL vào OB1 + compile rebuild all, xong anh báo em kết quả ạ.
