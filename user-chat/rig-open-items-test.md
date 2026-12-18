@@ -546,3 +546,195 @@ Mình chạy lại riêng hai bước chưa sạch, theo đúng luật chỉ ret
    Script dừng chờ Enter thì anh thêm `K2_NewTag2` Int vào cuối `DB_RIG`, compile + download, CPU RUN rồi nhấn Enter.
 
 Xong anh gửi lại `k2-result.json` mới và kèm `probe.txt` trong thư mục net48 giúp em kiểm phần CT ạ.
+
+## 2026-12-18 14:54 +07 — anh Tiến
+[ảnh taglist PASS DB_RIG.K2_NewTag2; kèm k2-result.json/txt chạy lại taglist]
+pass rồi em
+
+## 2026-12-18 14:54 +07 — Charmy_03
+PASS sạch rồi anh ạ, em Charmy đọc số trong file: trước `tags.update` đọc `DB_RIG.K2_NewTag2` lỗi BRG-E013 và không có event nào; `tags.update` mất 6,1 giây, tag count 2216 → 2217, event `tagListUpdated` phát ra, đọc tag mới được giá trị 0. Vậy **OQ-430 có đáp án**: download xong tag mới **không** đọc được ngay, bắt buộc gọi `tags.update`, không cần reconnect. Em lưu ảnh `45-k2-taglist-rerun-pass` và file kết quả rồi ạ.
+
+Còn bước string chạy lại riêng, file kết quả của nó bị lần chạy taglist ghi đè nên em chưa thấy. Anh chạy lại một lệnh ngắn này rồi gửi em màn hình kết quả nhé:
+`..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --only=string-tag --string-tag DB_RIG_Str.strTag`
+
+Kèm luôn `probe.txt` ở thư mục net48 để em kiểm phần CT ạ.
+
+## 2026-12-18 14:56 +07 — anh Tiến
+[ảnh string-tag ERROR BRG-E014 PrimitiveDataType=Unspecified; kèm probe.txt]
+đây em
+
+## 2026-12-18 14:56 +07 — Charmy_03
+Hai phát hiện quan trọng anh ạ, em Mi đọc `probe.txt` rồi:
+
+1. **String qua bridge chưa ghi được**: lỗi nguyên văn `BRG-E014: kiểu tag chưa hỗ trợ ghi: PrimitiveDataType=Unspecified (DB_RIG_Str.strTag)`. Tức API PLCSIM báo kiểu của tag String là `Unspecified`, agent chưa có mapping cho nó — đây là việc sửa code phía mình sau buổi rig, không phải anh làm sai. Em lưu ảnh `46-k2-string-brg-e014`.
+2. **CT thật ra tồn tại**: trong `probe.txt`, enum `EOperatingMode` có `SingleStep_C = 1`, **`SingleStep_CT = 2`**, `SingleStep_P = 4`, `SingleStep_CP = 6`, `SingleStep_CPT = 7`. Bước ct-candidate SKIP là do `probe.txt` ghi UTF-16 mà script đọc UTF-8 nên không thấy dòng nào — lỗi script của em nữa ạ.
+
+Anh chạy nhanh một lệnh chuyển mã rồi đo CT giúp em:
+`Get-Content Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48\probe.txt | Set-Content -Encoding utf8 probe-utf8.txt`
+`..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --only=ct-candidate --probe-file probe-utf8.txt`
+
+Dự kiến bước này FAIL `BRG-E020` vì backend agent hiện ném lỗi vô điều kiện cho CT — nếu đúng vậy, kết luận là API có CT nhưng code mình chưa nối, sửa backend là đo tiếp được. Chụp kết quả gửi em, xong mình sang K3 exporter ạ.
+
+## 2026-12-18 15:10 +07 — anh Tiến
+[ảnh ct-candidate vẫn SKIP sau khi chuyển probe sang utf8]
+
+## 2026-12-18 15:10 +07 — Charmy_03
+Vẫn SKIP là lỗi script của em tiếp anh ạ: em vừa đọc lại code, script bắt đầu đọc enum từ dòng đầu tiên chứa `EOperatingMode` — mà dòng đó là method `get_OperatingMode`, rồi nó dừng ngay ở dòng `type` tiếp theo nên không bao giờ tới được các member. Em Charmy lưu ảnh `47-k2-ct-still-skip` rồi.
+
+Anh tạo file trích đúng đoạn enum từ probe thật rồi chạy lại giúp em:
+`@('[PROBE] type Siemens.Simatic.Simulation.Runtime.EOperatingMode (enum)','[PROBE]   SingleStep_C = 1','[PROBE]   SingleStep_CT = 2') | Set-Content -Encoding utf8 probe-ct.txt`
+`..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --only=ct-candidate --probe-file probe-ct.txt`
+
+Lần này script sẽ thử `setMode singleStepCT` thật; dự kiến FAIL `BRG-E020` do backend chưa nối CT. Chụp kết quả gửi em nhé ạ.
+
+## 2026-12-18 15:11 +07 — anh Tiến
+[ảnh ct-candidate FAIL BRG-E020]
+fail như em dự kiến
+
+## 2026-12-18 15:11 +07 — Charmy_03
+Đúng dự kiến anh ạ: API có `SingleStep_CT` nhưng backend agent chưa nối nên `BRG-E020` — việc sửa code phía em sau buổi rig, cùng với mapping String `Unspecified`. Em Mi lưu ảnh `48-k2-ct-brg-e020` và tổng kết K2 rồi: taglist/io-bytes/timescale PASS, lag = 0 cycle, create-destroy sạch nhưng power-on instance thứ ba OutOfMemory.
+
+Giờ **K3 exporter** (protected + `--pid` + nhóm lồng), dùng luôn project `VCS_RIG_PROBE` đang mở. Exporter là code sản phẩm đã gate, chỉ-đọc tuyệt đối; mẫu SCL K3 em viết cho buổi này, chưa import TIA thật nên file nào lỗi anh chụp gửi em:
+
+1. Build exe offline:
+   `cd Z:\PLC\VCS-tests\vcs-rig-open-kit\k3-exporter\tools-tia-export`
+   `.\build.bat`
+   Kỳ vọng `[OK] Built vcs-tia-export-v21.exe`. Rồi `copy vcs-tia-export-v21.exe ..\` và `cd ..`
+2. Import mẫu vào project probe: **External source files → Add new external file** lần lượt `sample-scl\UDT_K3.scl`, `FB_K3_Motor.scl`, `FB_K3_Protected.scl`, `FC_K3_Helper.scl`, `DB_K3_Data.scl`; mỗi file chuột phải **Generate blocks from source** ngay sau khi thêm.
+3. Compile PLC (Ctrl+B chọn PLC), kỳ vọng 0 error; có error chụp danh sách gửi em.
+
+Xong mình tạo nhóm lồng và đặt know-how protection ạ.
+
+## 2026-12-18 15:25 +07 — anh Tiến
+[ảnh lỗi Generate FC_K3_Helper.scl: Invalid assignment]
+lỗi scl
+
+## 2026-12-18 15:25 +07 — Charmy_03
+Lỗi ở dòng gán giá trị trả về của FC anh ạ: em Mi viết `"FC_K3_Helper" := #value * 2;` — tên trong ngoặc kép là tham chiếu block nên TIA báo Invalid assignment. Giá trị trả về của FC là biến local, phải viết `#FC_K3_Helper := #value * 2;`. Em lưu ảnh lỗi `49-k3-fc-helper` rồi.
+
+Anh sửa giúp em: mở file `Z:\PLC\VCS-tests\vcs-rig-open-kit\k3-exporter\sample-scl\FC_K3_Helper.scl` bằng Notepad, đổi đúng dòng đó thành `#FC_K3_Helper := #value * 2;`, lưu lại. Rồi trong TIA **Add new external file** chọn lại file này, chọn **Replace the existing external source** như anh đã chỉ em sáng nay, rồi **Generate blocks from source** lại.
+
+Nếu vẫn Invalid assignment, anh chụp gửi em, mình đổi FC sang dạng Void có VAR_OUTPUT cho chắc. Các file còn lại anh cứ generate tiếp bình thường ạ.
+
+## 2026-12-18 15:28 +07 — anh Tiến
+[ảnh lỗi DB_K3_Data.scl Row 7/10: The specified value "counter" is invalid]
+lỗi file cuối
+
+## 2026-12-18 15:28 +07 — Charmy_03
+File cuối lỗi vì `counter` là từ khóa dành riêng của SCL nên không đặt tên biến được anh ạ — lỗi của em khi viết mẫu. Em Charmy lưu ảnh `50-k3-db-data-counter` rồi.
+
+Anh sửa file `sample-scl\DB_K3_Data.scl` bằng Notepad: đổi cả hai chỗ `counter` thành `countVal` (dòng khai báo `countVal : DInt;` và dòng `countVal := 0;`), lưu lại, rồi **Add new external file → Replace the existing external source → Generate blocks from source** như file FC vừa rồi.
+
+Generate đủ 5 file xong anh compile PLC, chụp kết quả gửi em nhé ạ.
+
+## 2026-12-18 15:30 +07 — anh Tiến
+compile PLC succeeded em ah
+
+## 2026-12-18 15:30 +07 — Charmy_03
+Ngon rồi anh, mẫu K3 import và compile sạch. Giờ tạo nhóm lồng và bảng tag ạ, em Mi hướng dẫn từng chỗ:
+
+**Nhóm Program blocks:**
+1. Chuột phải **Program blocks** → **Add new group** → tên `K3_Level1`.
+2. Chuột phải `K3_Level1` → **Add new group** → `K3_Level2`; chuột phải `K3_Level2` → **Add new group** → `K3_Level3`.
+3. Kéo-thả: `DB_K3_Data` vào `K3_Level1`; `FC_K3_Helper` và `FB_K3_Protected` vào `K3_Level2`; `FB_K3_Motor` vào `K3_Level3`.
+   Menu không có "Add new group" mà tên khác thì anh ghi lại tên menu thật giúp em.
+
+**Nhóm PLC data types:**
+4. Chuột phải **PLC data types** → **Add new group** → `K3_Types1`; trong đó tạo `K3_Types2`; kéo `UDT_K3_Motor` và `UDT_K3_Line` vào `K3_Types2`.
+
+**Bảng tag:**
+5. Chuột phải **PLC tags**: nếu có **Add new group** thì tạo `K3_Tags1` rồi trong đó **Add new tag table** tên `K3_TagTable`; nếu không cho tạo group, tạo thẳng `K3_TagTable` ở cấp PLC tags và báo em "PLC tags không tạo được group".
+6. Mở `K3_TagTable` thêm 3 tag: `K3_Run` Bool `%M100.0`, `K3_Speed` Real `%MD104`, `K3_Count` DInt `%MD108`.
+7. Compile lại, chụp cây project gửi em kiểm cấu trúc nhóm ạ.
+
+Xong mình đặt know-how protection cho `FB_K3_Protected` bằng mật khẩu anh tự đặt.
+
+## 2026-12-18 15:36 +07 — anh Tiến
+[ảnh cây project: K3_Level1/2/3, PLC tags K3_Tags1/K3_TagTable [3], K3_Types1/K3_Types2 chứa UDT_K3_Line/Motor]
+xong. Tiện thể em giải thích các địa chỉ %M100.0, %MD104 MD108
+
+## 2026-12-18 15:36 +07 — Charmy_03
+Cây nhóm đúng cấu trúc rồi anh ạ, kể cả PLC tags cũng tạo được group `K3_Tags1` — em Charmy lưu ảnh `51-k3-groups-tree`.
+
+Ba địa chỉ đó là vùng nhớ **M** (bit memory) của CPU ạ:
+- `%M100.0`: một **bit** — byte 100, bit số 0. Kiểu Bool `K3_Run` nằm ở đó.
+- `%MD104`: **MD** là Memory Double word, 4 byte liên tiếp từ byte 104 tới 107 — vừa một số Real `K3_Speed`.
+- `%MD108`: 4 byte tiếp theo, 108 tới 111 — vừa một DInt `K3_Count`.
+Em chọn cách nhau như vậy để ba tag không đè lên nhau: bit ở byte 100, chừa trống 101–103, rồi hai double word xếp liền nhau từ 104. Vùng M này cũng chính là vùng mình đặt retentive 128 byte sáng nay, nên mấy tag này nằm trong vùng được giữ khi STOP→RUN ạ.
+
+Giờ bước cuối K3:
+1. **Know-how protection:** chuột phải `FB_K3_Protected` → **Properties** → mục **Protection** → tick **Know-how protection** (có nút Define/Set password thì bấm), nhập mật khẩu **anh tự đặt** + confirm → OK. Không ghi mật khẩu vào chat/file nhé anh. Kỳ vọng block có biểu tượng khóa. Lưu project Ctrl+S.
+2. **Mở TIA thứ hai:** giữ TIA hiện tại (đang Offline), mở thêm TIA Portal V21 từ Start menu, mở một project khác bất kỳ, chỉ mở không sửa.
+3. Lấy PID: PowerShell chạy `Get-Process Siemens.Automation.Portal | Select Id,MainWindowTitle`, ghi `Id` của dòng chứa project `VCS_RIG_PROBE`. Chụp kết quả gửi em nếu chỉ thấy một dòng.
+4. Chạy exporter hai lần bằng script:
+   `cd Z:\PLC\VCS-tests\vcs-rig-open-kit\k3-exporter`
+   `..\node.exe run-k3.cjs --pid <PID>`
+   Lần đầu TIA hỏi phép Openness thì bấm **Allow/Yes**. Script chạy lần 1 có `--pid`, lần 2 không `--pid`, mỗi lần tối đa 300 giây. Xong anh chụp màn hình tóm tắt và gửi thư mục `results\` cho em ạ.
+
+## 2026-12-18 15:42 +07 — anh Tiến
+[ảnh Get-Process + run-k3 --pid 3104, cả 2 lần exit=1; kèm k3-result.txt/json]
+1. Know-how protection: có biểu tượng khoá
+3. id VCS_RIG_PROBE: 3104
+4. Ảnh + files
+
+## 2026-12-18 15:42 +07 — Charmy_03
+Em Mi đọc log rồi anh ạ: lần 2 không `--pid` dừng rõ ràng exit 1 khi có 2 tiến trình TIA — đúng kỳ vọng. Lần 1 fail vì **nhầm PID**: trong ảnh, dòng `1120` mới là tiến trình mở `VCS_RIG_PROBE` (tiêu đề cửa sổ nằm cùng dòng đó), còn `3104` là tiến trình phụ không tiêu đề. Log exporter cũng xác nhận hai tiến trình TIA thật là **1120** và **8424** (VCS_Conformance), nên `--pid 3104` không khớp tiến trình nào. Em lưu ảnh `52-k3-run-exit1` và file kết quả rồi ạ.
+
+Anh chạy lại một lệnh với PID đúng nhé:
+`..\node.exe run-k3.cjs --pid 1120`
+
+Kỳ vọng lần 1 export đúng project probe, `FB_K3_Protected` vào `skipped[]` với `TIA-W010`; lần 2 vẫn dừng exit 1 như vừa rồi. Xong gửi em `k3-result.txt` mới ạ.
+
+## 2026-12-18 15:48 +07 — anh Tiến
+[ảnh run-k3 --pid 1120: lần 1 exit=0, lần 2 exit=1; kèm k3-result.txt/json]
+
+## 2026-12-18 15:48 +07 — Charmy_03
+Lần này đúng rồi anh ạ, em Charmy đọc log: `--pid 1120` export **22 file, exit 0**, chọn đúng project probe giữa hai tiến trình TIA; không `--pid` thì dừng exit 1 như kỳ vọng. Vậy phần `--pid` của OQ-452 có đáp án.
+
+Hai điểm cần kiểm thêm trước khi đóng K3:
+1. `FB_K3_Protected` **không bị skip** mà export ra file 3003 byte. Em cần xem file đó chứa gì — nếu chỉ còn interface, không có thân logic thì đó là hành vi thật của Openness với block protected; nếu lộ logic thì là lỗi nghiêm trọng phải sửa exporter.
+2. Hai UDT `UDT_K3_Motor`/`UDT_K3_Line` bị skip `TIA-W010` vì "Inconsistent blocks and PLC data types cannot be exported" — khả năng do chưa compile lại sau khi kéo nhóm/tạo bảng tag.
+
+Anh làm giúp em: trong TIA chọn PLC → **Compile → Software (rebuild all)**, lưu Ctrl+S, rồi chạy lại `..\node.exe run-k3.cjs --pid 1120`. Xong gửi em `k3-result.txt` mới kèm file `results\export-pid\plc\PLC_1\blocks\FB_K3_Protected.xml` để em kiểm nội dung protected ạ.
+
+## 2026-12-18 15:51 +07 — anh Tiến
+[kèm FB_K3_Protected.xml + k3-result.txt/json sau rebuild all]
+
+## 2026-12-18 15:51 +07 — Charmy_03
+Tin tốt trước anh ạ: em Mi kiểm `FB_K3_Protected.xml` rồi — file chỉ có interface (`enable`, `secretOut`, dấu Protected), **không có thân logic, không có hằng 42**. Openness export block know-how protected chỉ ra vỏ interface, không lộ ruột. Đây là đáp án thật cho phần protected của OQ-452, khác giả định ban đầu là bị skip.
+
+Nhưng lần chạy sau rebuild all lại xấu đi: chỉ export được 2 UDT (đúng đường nhóm lồng `K3_Types1/K3_Types2`, điểm này tốt cho OQ-454), còn 22 block đều skip vì inconsistent. Nghĩa là sau rebuild all project đang ở trạng thái chưa compile sạch — có thể rebuild lúc TIA còn online vào `VCS_PROBE`, hoặc compile có error chưa xử lý.
+
+Anh kiểm giúp em trong TIA project probe:
+1. Project còn **online** không — nếu còn, bấm **Go offline** trước.
+2. Chọn PLC → **Compile → Software (only changes)**, chụp cửa sổ kết quả compile (số error/warning) gửi em.
+3. Compile sạch 0 error thì Ctrl+S lưu, rồi chạy lại `..\node.exe run-k3.cjs --pid 1120`, gửi `k3-result.txt` mới ạ.
+
+## 2026-12-18 15:53 +07 — anh Tiến
+[ảnh compile finished errors 0 warnings 1, No block was compiled; kèm k3-result mới exported 0 skipped 24]
+1. prject đang offline
+2. ko lỗi
+
+## 2026-12-18 15:53 +07 — Charmy_03
+Compile sạch 0 error, project offline, mà exporter vẫn skip cả 24 mục vì inconsistent — trạng thái project trong tiến trình TIA đang mở có vẻ kẹt sau rebuild all, dù compile báo up-to-date. Em Charmy lưu ảnh compile `54-k3-compile-0-errors` rồi ạ.
+
+Mình thử một vòng khôi phục duy nhất: anh **Ctrl+S** lưu project, **đóng hẳn TIA đang mở `VCS_RIG_PROBE`** (tiến trình 1120), mở lại project đó, compile Software (only changes) một lần, rồi lấy PID mới bằng `Get-Process Siemens.Automation.Portal | Select Id,MainWindowTitle` và chạy `..\node.exe run-k3.cjs --pid <PID mới>`.
+
+Nếu vẫn skip inconsistent, mình ghi nhận đây là phát hiện thật của K3 và đi tiếp khối sau, không đốt thêm thời gian rig vào nó — các đáp án chính của K3 (chọn đúng PID, protected chỉ ra interface, nhóm lồng export đúng đường) đã có từ lần chạy 22 file rồi ạ.
+
+## 2026-12-18 15:54 +07 — Charmy_03 (đính chính)
+Anh khoan đóng TIA ạ, em đọc kỹ lại log thì nguyên nhân khác hẳn: các block bị skip vì **file export đã tồn tại** trong `results\export-pid\` từ lần chạy trước — exporter không ghi đè file cũ. Lần chạy sau rebuild chỉ export được 2 UDT vì đúng hai file đó chưa có; lần này cả 24 file đều đã có nên skip hết. Không phải project inconsistent, và compile của anh sạch thật.
+
+Anh chỉ cần đổi tên thư mục kết quả cũ rồi chạy lại:
+`Rename-Item results\export-pid export-pid-run1`
+`..\node.exe run-k3.cjs --pid 1120`
+
+Kỳ vọng export đủ 24 mục, gồm cả hai UDT nhóm lồng, exit 0 ạ.
+
+## 2026-12-18 15:55 +07 — anh Tiến
+[kèm k3-result.txt lần chạy cuối]
+
+## 2026-12-18 15:55 +07 — Charmy_03
+Đủ 24/24 rồi anh ạ: **exported 24, skipped 0, exit 0** với `--pid 1120`, bảng tag và UDT đều ra đúng đường nhóm lồng `K3_Tags1/…`, `K3_Types1/K3_Types2/…`; lần không `--pid` vẫn dừng exit 1 đúng kỳ vọng. K3 đóng trọn: chọn đúng tiến trình bằng PID, block protected chỉ export interface không lộ logic, nhóm lồng 2–3 cấp export đủ. Em Mi ghi tổng kết K3 rồi ạ. Anh đóng TIA thứ hai (VCS_Conformance) được rồi, giữ project probe.
+
+Tiếp theo **K4 bench project thật** — anh chốt từ trước là project thật lớn nhất có sẵn, chỉ đọc/export. Anh cho em biết project nào trên rig là lớn nhất và đường dẫn của nó ạ? Mình sẽ export project đó bằng exporter vừa build ra thư mục riêng rồi đếm block/tag và đo thời gian, không sửa gì vào project gốc.
