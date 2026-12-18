@@ -1,11 +1,14 @@
 # Plan/guide buổi rig gộp — mọi phần open cần rig/máy thật
 
-> Trạng thái: ✅ Anh Tiến chốt A/A/A mục 9 + chuẩn bị kit luôn 2026-12-17
-> 16:08 (bench project lớn nhất chỉ đọc; nhóm dữ liệu chép file nếu chưa
-> có SCADA/CPU thật; instance riêng `VCS_PROBE`). Kit offline đã đóng
-> gói `vcs-rig-open-kit.zip` (K1–K5 + node portable + phiếu thu),
-> fake/dry-run trên VM, chưa chạy TIA/PLCSIM thật. Nguồn: anh Tiến yêu
-> cầu 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
+> Trạng thái: ✅ K1–K3 ĐÃ CHẠY rig thật 2026-12-18 (layout/timer/OV/
+> Retain/String/ioBytes, bridge, exporter — số đo ghi ở
+> docs/open-questions.md/OQ-425, docs/open-questions.md/OQ-430,
+> docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454,
+> docs/open-questions.md/OQ-457, docs/open-questions.md/OQ-469,
+> docs/open-questions.md/OQ-472, docs/open-questions.md/OQ-473 và
+> docs/STATE.md/§41). K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang
+> tuần sau** (anh Tiến 2026-12-18 17:04). Anh Tiến chốt A/A/A mục 9
+> 2026-12-17 16:08; kit offline `vcs-rig-open-kit.zip` (K1–K5).
 > Rig: TIA Portal V21.0 base (21.0.0.0) + PLCSIM Advanced V8.0 Update 1,
 > instance `VCS_2` IP 192.168.0.1, repo `Z:\PLC\VCS`, project
 > `Z:\PLC\VCS-projects`, rig **offline** (không internet, không Node cài sẵn)
@@ -37,12 +40,15 @@
 - [8. Rủi ro, fallback, sau buổi](#8-rủi-ro-fallback-sau-buổi)
 - [9. Câu hỏi cho anh Tiến](#9-câu-hỏi-cho-anh-tiến)
 
-> Trạng thái: ✅ Anh Tiến chốt A/A/A mục 9 + chuẩn bị kit luôn 2026-12-17
-> 16:08 (bench project lớn nhất chỉ đọc; nhóm dữ liệu chép file nếu chưa
-> có SCADA/CPU thật; instance riêng `VCS_PROBE`). Kit offline đã đóng
-> gói `vcs-rig-open-kit.zip` (K1–K5 + node portable + phiếu thu),
-> fake/dry-run trên VM, chưa chạy TIA/PLCSIM thật. Nguồn: anh Tiến yêu
-> cầu 2026-12-17 16:04, sau rà soát open questions (còn mở 18/473).
+> Trạng thái: ✅ K1–K3 ĐÃ CHẠY rig thật 2026-12-18 (layout/timer/OV/
+> Retain/String/ioBytes, bridge, exporter — số đo ghi ở
+> docs/open-questions.md/OQ-425, docs/open-questions.md/OQ-430,
+> docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454,
+> docs/open-questions.md/OQ-457, docs/open-questions.md/OQ-469,
+> docs/open-questions.md/OQ-472, docs/open-questions.md/OQ-473 và
+> docs/STATE.md/§41). K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang
+> tuần sau** (anh Tiến 2026-12-18 17:04). Anh Tiến chốt A/A/A mục 9
+> 2026-12-17 16:08; kit offline `vcs-rig-open-kit.zip` (K1–K5).
 > Rig: TIA Portal V21.0 base (21.0.0.0) + PLCSIM Advanced V8.0 Update 1,
 > instance `VCS_2` IP 192.168.0.1, repo `Z:\PLC\VCS`, project
 > `Z:\PLC\VCS-projects`, rig **offline** (không internet, không Node cài sẵn)
