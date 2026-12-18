@@ -738,3 +738,26 @@ Kỳ vọng export đủ 24 mục, gồm cả hai UDT nhóm lồng, exit 0 ạ.
 Đủ 24/24 rồi anh ạ: **exported 24, skipped 0, exit 0** với `--pid 1120`, bảng tag và UDT đều ra đúng đường nhóm lồng `K3_Tags1/…`, `K3_Types1/K3_Types2/…`; lần không `--pid` vẫn dừng exit 1 đúng kỳ vọng. K3 đóng trọn: chọn đúng tiến trình bằng PID, block protected chỉ export interface không lộ logic, nhóm lồng 2–3 cấp export đủ. Em Mi ghi tổng kết K3 rồi ạ. Anh đóng TIA thứ hai (VCS_Conformance) được rồi, giữ project probe.
 
 Tiếp theo **K4 bench project thật** — anh chốt từ trước là project thật lớn nhất có sẵn, chỉ đọc/export. Anh cho em biết project nào trên rig là lớn nhất và đường dẫn của nó ạ? Mình sẽ export project đó bằng exporter vừa build ra thư mục riêng rồi đếm block/tag và đo thời gian, không sửa gì vào project gốc.
+
+## 2026-12-18 17:04 +07 — anh Tiến
+em update kết quả vào các docs đi. K4 và k5 sang tuần anh mới test tiếp được
+
+## 2026-12-18 17:04 +07 — Charmy_03
+Dạ anh, em Charmy đang cập nhật toàn bộ kết quả K1–K3 hôm nay vào docs đây ạ: đóng các OQ có bằng chứng (OQ-430, OQ-457, #21 OV, OQ-469 phần chạy, phần đã đo của OQ-452/454/472/473), ghi ba việc sửa code sau rig (TONR 16 byte, mapping String bridge, nối CT backend), và ghi rõ K4 bench + K5 tablet **chưa chạy, hoãn sang tuần sau** theo ý anh. Xong em mở PR, CI xanh thì merge develop và báo anh số PR cùng danh sách OQ còn mở ạ.
+
+Hôm nay anh chạy rig từ sáng tới chiều, đóng được K1–K3 với một đống số thật — anh nghỉ ngơi đi nhé, phần còn lại để em lo ạ.
+
+## 2026-12-18 17:04 +07 — anh Tiến
+Duyệt, em làm tiếp docs + PR + merge develop khi CI xanh
+
+## 2026-12-18 17:04 +07 — Charmy_03
+Dạ, em Mi làm tiếp ngay đây ạ: cập nhật docs từ bằng chứng K1–K3, mở PR và merge develop khi CI xanh, xong em báo anh số PR và danh sách OQ còn mở.
+
+## 2026-12-18 17:07 +07 — anh Tiến
+Cho phép tiếp tục xử lý nội dung vừa fetch: worktree từ origin/develop, sửa docs, commit, PR bằng gh, merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-18 17:07 +07 — Charmy_03
+Dạ, em Charmy làm tiếp ngay với phê duyệt của anh ạ. Xong PR và merge em báo lại đầy đủ.
+
+## 2026-12-18 17:12 +07 — Charmy_03 (báo cáo docs)
+Đã cập nhật docs và merge xong ạ. PR #148, merge commit de30391 trên develop, CI xanh. Đóng trọn OQ-430, OQ-452, OQ-454, OQ-457 và #21 OV. Còn mở 12/473: 105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473. Ba việc sửa code T-OQ-021 TONR 16 byte, T-OQ-022 mapping String bridge, T-OQ-023 nối CT. K4/K5 ghi rõ chưa chạy, hoãn sang tuần sau.
