@@ -46,9 +46,9 @@
 Nhãn: **D** QUYẾT ĐỊNH · **T** KIỂM THẬT (PLCSIM/TIA/SCADA/phần cứng) · **X** DỮ LIỆU CẦN CÓ · **S** THAY ĐỔI SPEC/LỚN · **K** KÝ DUYỆT milestone · **R** DUYỆT SAU (tầng B)
 
 ## 0. Tóm tắt (AI cập nhật mỗi lần ghi)
-- Trạng thái 2026-12-17: **6/6 milestone M0–M5 đã ký** (M5 ký 2026-12-16, conformance V21 12/14), `main` ở `a461a0c`; HMI designer hoàn tất Phase 0–4 (PR #138–#143); rà soát open question 2026-12-17 đưa số OQ còn mở từ 112 xuống **18/473** (phần còn lại chờ rig/dữ liệu thật).
-- Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9), VERIFY §14 #21 OV quan sát trực tiếp. Không mục D nào đang mở; R-001…R-019 đã tick duyệt-sau/chấp nhận hết (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
-- Cập nhật lần cuối: 2026-12-17 (rà soát + sửa stale toàn file; lịch sử chi tiết ở docs/STATE.md/§4).
+- Trạng thái 2026-12-18: **6/6 milestone M0–M5 đã ký** (M5 ký 2026-12-16, conformance V21 12/14), `main` ở `a461a0c`; HMI designer hoàn tất Phase 0–4 (PR #138–#143); rà soát 2026-12-17 đưa OQ còn mở 112→18/473; buổi rig 2026-12-18 (K1–K3) đóng thêm docs/open-questions.md/OQ-430, docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454, docs/open-questions.md/OQ-457 và #21 OV → còn **12/473** (105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473). Ba việc sửa code sau rig: TONR_TIME 16 byte, mapping String qua bridge, nối CT backend. K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang tuần sau** (anh Tiến 2026-12-18 17:04).
+- Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9, K5 hoãn sang tuần sau), K4 bench project thật (hoãn sang tuần sau). #21 OV đã đóng 2026-12-18 (tràn wrap −32768, CPU RUN, ENO không phản ánh tràn). Không mục D nào đang mở; R-001…R-019 đã tick duyệt-sau/chấp nhận hết (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
+- Cập nhật lần cuối: 2026-12-18 (kết quả rig K1–K3; chi tiết docs/STATE.md/§41).
 - Nhãn/milestone GitHub (II.7): CHƯA CHẠY — GitHub MCP không có tool tạo nhãn/milestone; cần làm qua giao diện GitHub hoặc chủ sản phẩm. Không tự đổi branch protection (docs/OWNER-INBOX.md/D-001).
 
 ---

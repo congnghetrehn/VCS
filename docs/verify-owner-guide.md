@@ -365,11 +365,13 @@ WS đã tự chọn `wss:` khi `https:` nên không sửa code web.
 
 ## Các mục verify sau này
 
-**Buổi rig gộp (2026-12-17):** mọi phần open cần rig/máy thật (C1–C4 +
-#21 OV + P0.9) đã gom vào một buổi theo
-`docs/plans/rig-session-open-items-plan.md` — lịch trình, kit offline em
-chuẩn bị trước, guide từng mục, bảng thu bằng chứng. Anh chỉ cần duyệt
-lịch + trả lời 3 câu hỏi ở mục 9 của plan trước buổi.
+**Buổi rig gộp (2026-12-18):** K1–K3 ĐÃ CHẠY trên rig thật theo
+`docs/plans/rig-session-open-items-plan.md` — #21 OV đóng (tràn Int
+wrap −32768, CPU vẫn RUN, ENO của ADD Int không phản ánh tràn);
+OQ-430/452/454/457 đóng; số đo chi tiết ở docs/STATE.md/§41. K4 bench
+project thật + K5 tablet/mkcert P0.9 **CHƯA CHẠY — hoãn sang tuần
+sau** (anh Tiến 2026-12-18 17:04); hướng dẫn hai khối đó giữ nguyên
+trong plan/kit để chạy tiếp.
 
 Mỗi khi có việc mới chỉ chủ sản phẩm làm được (M2: I/O list thật, C&E thật;
 M4: SCADA/Modbus thật; M5: PLCSIM/S7/SimaticML…), AI sẽ viết hướng dẫn chi tiết

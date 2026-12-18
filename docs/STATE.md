@@ -194,6 +194,7 @@
 - [§38 — M5 — PLCSIM + S7 + SimaticML (PLAN, 2026-12-03)](#38--m5--plcsim--s7--simaticml-plan-2026-12-03)
 - [§39 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)](#39--version-framework-tia-v21-ưu-tiên--v19-hỗ-trợ--mở-rộng-vendor-plan-2026-12-02)
 - [§40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)](#40--designer-hmi-tương-tác-đầy-đủ-t-oq-018-2026-12-17)
+- [§41 — Buổi rig gộp 2026-12-18: K1–K3 đã chạy, K4/K5 hoãn sang tuần sau](#41--buổi-rig-gộp-2026-12-18-k1k3-đã-chạy-k4k5-hoãn-sang-tuần-sau)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8187,3 +8188,50 @@ Kiểm số: `within` 5500 = delay 5000 + tolerance 500; `notBefore` 4500 = 5000
 ## §40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)
 
 Plan docs/plans/designer-t-oq-018-plan.md (anh Tiến duyệt 2026-12-17 13:36 +07, chốt A cả 3 câu: Q1 group cấp cao nhất + resize co giãn children, Q2 clipboard nội bộ phiên, Q3 pan/zoom không lưu vào file màn hình) đã implement đủ Phase 0–4, mỗi phase một PR gate xanh mới merge: Phase 0 sửa nền group (htmlControls offset, move khử trùng, duplicate trong group, locked nhất quán), Phase 1 chọn nhiều + bàn phím, Phase 2 kéo-thả + resize 8 tay nắm, Phase 3 Group/Ungroup + clipboard + lock, Phase 4 pan/zoom (Ctrl+cuộn quanh con trỏ, Space/nút giữa pan, nút vừa khung, clamp 0,25–4) + render lưới theo `screen.grid` + trợ giúp phím tắt `?`. Mọi thao tác chuột đi qua `toLogical(..., viewport)` duy nhất trong `apps/web/src/api/hmi-designer-geometry.ts`, có unit test tính tay + e2e kéo/chọn/resize dưới zoom. Đóng điểm 9/13 của docs/open-questions.md/OQ-418 (điểm cuối còn mở → OQ-418 đóng trọn) và tick docs/plans/open-questions-resolution-todo.md/T-OQ-018. Ngoài phạm vi còn ghi trong plan: xoay widget (P1), align/distribute, kéo từ palette, pinch cảm ứng, thêm loại widget palette ellipse/line/polyline (task riêng nếu cần).
+
+## §41 — Buổi rig gộp 2026-12-18: K1–K3 đã chạy, K4/K5 hoãn sang tuần sau
+
+Rig TIA Portal V21.0 base + PLCSIM Advanced V8.0 Update 1, instance riêng
+`VCS_PROBE` (192.168.0.2, project `VCS_RIG_PROBE`), không đè `VCS_2`.
+Plan: docs/plans/rig-session-open-items-plan.md. Anh Tiến ra lệnh ghi
+docs 2026-12-18 17:04 và hoãn K4/K5 sang tuần sau.
+
+**K1 (TIA/PLCSIM):** layout khớp kỳ vọng trừ **TONR_TIME = 16 byte**
+(tonr1 @88, PT 92, ET 96, IN 100.1, Q 100.2, không member R hiện trong
+DB, ctu1 @104, tổng DB 118) thay giả định 20 byte — SCR/việc sửa code
+docs/plans/open-questions-resolution-todo.md/T-OQ-021, chưa sửa code;
+String[8] = 10 byte; R_TRIG/F_TRIG không khai member global DB, SR/RS
+không phải kiểu SCL, size chưa đo (docs/open-questions.md/OQ-425 còn
+mở một phần). docs/open-questions.md/OQ-457 đóng: TP/TOF/TONR cập
+nhật sống khi không gọi (enCall=FALSE ET 6,361→10s, Q lật đúng tại
+PT, tonrEt dừng T#10S). #21 OV đóng: tràn Int wrap −32768, CPU vẫn
+RUN, ENO của LAD ADD Int không phản ánh tràn (ovSeen vẫn TRUE ở
+ovSrc=32767). docs/open-questions.md/OQ-469 phần chạy đóng: DB tag /
+CTU / TONR / M retentive 128 byte giữ nguyên qua STOP 10s→RUN
+(retVal=12345, retBool=TRUE, retCtuCv=5, retTonrEt=T#5S_752MS,
+retM=43981); tick đúng chỗ trong FB, instance DB cột Retain xám; phần
+format file còn mở. String/ioBytes phần TIA xong: watch chọn None ở
+vị trí bit đưa nguyên chuỗi, DB editor Modify được; %IB1024/%QB1024/
+%IB2047 đều nhận, ghi %QB1024=165 đọc I=0 CPU RUN.
+
+**K2 (bridge, nguồn rig dd53853):** docs/open-questions.md/OQ-430
+đóng — download xong tag mới không đọc được (BRG-E013), bắt buộc
+`tags.update` (6,1s, 2216→2217, event tagListUpdated), không cần
+reconnect. ioBytes 4096/4096 offset 4095 PASS; timescale 0,5 tỉ lệ
+sim/wall 0,398 PASS; lag SingleStep_C = 0 cycle; create/destroy
+instance phụ sạch nhưng power-on instance thứ ba OutOfMemory −73;
+String qua bridge lỗi BRG-E014 PrimitiveDataType=Unspecified (chưa
+mapping, T-OQ-022); API có SingleStep_CT=2 nhưng backend BRG-E020
+chưa nối (T-OQ-023, docs/open-questions.md/OQ-472 còn mở một phần).
+
+**K3 (exporter):** docs/open-questions.md/OQ-452 đóng — `--pid` chọn
+đúng tiến trình giữa 2 TIA, không `--pid` dừng exit 1; block know-how
+protected export chỉ interface, không thân logic. docs/open-questions.md/OQ-454
+đóng — nhóm lồng blocks/types/tags export đủ 24 file, skipped 0.
+Exporter không ghi đè file cũ (skip TIA-W010 "file already exists").
+
+**Chưa chạy:** K4 bench project thật (docs/open-questions.md/OQ-462-B7)
+và K5 tablet/mkcert P0.9 — hoãn sang tuần sau. OQ còn mở **12/473**:
+105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473. Ba việc
+sửa code sau rig: TONR 16 byte, mapping String bridge, nối CT backend
+(T-OQ-021/022/023).
