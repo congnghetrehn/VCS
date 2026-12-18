@@ -301,3 +301,67 @@ Dạ, network này anh nối đúng ý em rồi ạ, em Mi giải thích từng 
 - Vì vậy phép đo là: đặt `ovSrc` = 100 thì kỳ vọng `ovLadOut` = 101 và `ovSeen` = TRUE (đối chứng không tràn); đặt `ovSrc` = 32767 thì `ovLadOut` = −32768 và nếu `ovSeen` chuyển FALSE, mình đã quan sát được cờ OV qua ENO — đúng cái #21 còn thiếu. Nếu `ovSeen` vẫn TRUE khi tràn, kết luận là ENO không phản ánh OV, cũng là đáp án.
 
 Em lưu ảnh mạng LAD là `24-lad-add-int-eno` rồi ạ. Giờ anh compile **Software (only changes)** rồi download lại: lần này hai instance đang cùng active nhưng IP đã tách `.1`/`.2`, anh chụp màn hình scan trong Extended download gửi em kiểm chọn đúng dòng `192.168.0.2` trước khi Load nhé. Load preview nếu hỏi Stop module hay khởi tạo lại DB thì anh chụp gửi em luôn ạ.
+
+## 2026-12-18 11:29 +07 — anh Tiến
+[ảnh Load preview: PLC_1 Ready for loading, Simulated module, Different modules FW V4.1, Data block re-initialization Keep actual values, Consistent download]
+giờ a download nó ra thẳng mục Load preview luôn, ko có chọn device. Có lẽ vẫn kết nối với PLC cũ
+
+## 2026-12-18 11:29 +07 — Charmy_03
+Đúng rồi anh, TIA đang giữ kết nối online với đúng `PLC_1` của project này — tức `VCS_PROBE` ở `.2` — nên nó bỏ qua bước scan chọn device và vào thẳng Load preview. Các dòng trong ảnh đều bình thường: *Simulated module*, *Different modules* firmware V4.1 khớp, DB giữ **Keep actual values** (tag cũ giữ giá trị, tag mới `ovSrc`/`ovLadOut` khởi tạo 0), *Consistent download*. Anh bấm **Load** được rồi ạ, em Charmy lưu ảnh này là `25-load-preview-lad`.
+
+Load xong nếu TIA hỏi Start CPU thì chọn **Start**, kiểm `VCS_PROBE` về RUN xanh. Rồi mình đo luôn trong watch `W_RIG` (bấm Monitor all lại nếu cần):
+
+1. Modify `ovSrc` = **100**, chụp watch — kỳ vọng `ovLadOut` = 101, `ovSeen` = TRUE.
+2. Modify `ovSrc` = **32767**, chụp watch — kỳ vọng `ovLadOut` = −32768, và điểm cần xem là `ovSeen` có sụp xuống FALSE không.
+
+Anh gửi em hai ảnh đó nhé, vậy là #21 có đáp án trọn vẹn ạ.
+
+## 2026-12-18 11:32 +07 — anh Tiến
+[ảnh ovSrc=100 ovLadOut=101 ovSeen TRUE; ảnh ovSrc=32767 ovLadOut=-32768 ovSeen TRUE]
+1. OK
+2. OvSeen ko về FALSE
+
+## 2026-12-18 11:32 +07 — Charmy_03
+Đúng như anh thấy ạ, và đó chính là đáp án của #21: `ovSrc`=32767 cho `ovLadOut` = −32768 nhưng **`ovSeen` vẫn TRUE** — ENO của khối ADD Int trong LAD **không phản ánh tràn số**, nên cờ OV không quan sát được qua ENO/cuộn dây theo cách này. Cộng với phần SCL trước đó (tràn wrap −32768, CPU không STOP), #21 coi như có đáp án trọn vẹn rồi anh ạ. Em Mi lưu ảnh `26/27-ov-lad` và ghi kết quả rồi.
+
+Tiếp theo **Retain dạng chạy (OQ-469)**. Phần này tick tay trong TIA, em chưa chắc giao diện hiện thế nào nên mình làm từng chỗ và chụp lại:
+
+1. **DB tag:** mở `DB_RIG`, tìm cột **Retain**, tick cho đúng 2 tag `retVal` và `retBool`. Chụp bảng khai báo chỗ hai tag đó.
+2. **Counter/timer:** mở instance DB `DB_RIG_Retain`, tìm cột Retain, tick cho `ctuRet` và `tonrRet` nếu TIA cho. Không tick được từng member thì chụp màn hình gửi em, đừng cố chế cách khác vội.
+3. **M retentive:** `PLC_1` → **PLC tags**, tìm nút **Retentive memory** trên toolbar, đặt số byte retentive = **128**. Rồi trong bảng tag mặc định tạo tag `retM`, kiểu **Word**, địa chỉ `%MW0`. Chụp màn hình chỗ đặt 128 byte giúp em.
+
+Ba chỗ đó xong anh gửi em ảnh, mình compile/download rồi ghi giá trị đo STOP→RUN ạ.
+
+## 2026-12-18 11:36 +07 — anh Tiến
+[ảnh DB_RIG: retVal Int Retain tick, retBool Bool Retain tick]
+DB_RIG_Retain này sinh ra từ FC_RIG_Retain nên a ko sửa được retain. Hôm trước đã bảo em
+
+## 2026-12-18 11:36 +07 — Charmy_03
+Anh nhắc đúng, em Charmy xin lỗi — hôm VERIFY 14/12 anh đã chỉ cho em là instance DB sinh từ FB thì không sửa trực tiếp được, vậy mà em lại dặn anh vào `DB_RIG_Retain` tick. Phần DB tag thì xong rồi ạ: `retVal`/`retBool` đã tick Retain, em lưu ảnh `28-db-rig-retain` rồi.
+
+Chỗ đúng để tick cho counter/timer là **trong chính FB**: anh mở **`FB_RIG_Retain`** trong Program blocks, ở bảng khai báo biến mục **VAR** sẽ có hai dòng `ctuRet` (CTU_INT) và `tonrRet` (TONR_TIME) — anh tick cột **Retain** cho hai dòng đó rồi chụp gửi em. Instance DB `DB_RIG_Retain` sẽ nhận theo khai báo của FB khi compile/download lại ạ.
+
+Nếu trong FB cột Retain cũng xám không tick được, anh chụp nguyên bảng khai báo gửi em, đó cũng là kết quả đo. Xong phần này mình làm tiếp M retentive 128 byte + tag `retM` `%MW0` ạ.
+
+## 2026-12-18 11:37 +07 — anh Tiến
+[ảnh DB_RIG_Retain instance DB: ctuRet CTU_INT, tonrRet TONR_TIME, cột Retain xám không tick được]
+
+## 2026-12-18 11:37 +07 — Charmy_03
+Ảnh này đúng là instance DB `DB_RIG_Retain` với cột Retain xám hết anh ạ, em Mi lưu là `29-instance-db-retain-greyed` — đây là bằng chứng dạng tick trực tiếp trong instance DB không làm được.
+
+Anh mở giúp em **`FB_RIG_Retain`** (block FB, không phải DB) trong Program blocks nhé: bảng khai báo biến của FB, mục **Static/VAR** có hai dòng `ctuRet` và `tonrRet`, anh tick cột **Retain** ở hai dòng đó rồi chụp gửi em ạ.
+
+## 2026-12-18 11:39 +07 — anh Tiến
+[ảnh FB_RIG_Retain: ctuRet CTU_INT Retain, tonrRet TONR_TIME Retain; ảnh DB_RIG_Retain vẫn xám, icon đỏ]
+a quay lại DB_RIG_Retain ko thấy đổi sang retain nhỉ. Hay phải compile FB_RIG_Retain ?
+
+## 2026-12-18 11:39 +07 — Charmy_03
+Đúng rồi anh, phải compile thì instance DB mới cập nhật theo khai báo FB — icon đỏ ở `DB_RIG_Retain` trong ảnh thứ hai chính là dấu hiệu block đang không nhất quán chờ compile ạ. Trong FB anh đặt đúng rồi: `ctuRet` và `tonrRet` đều **Retain**, em Charmy lưu ảnh `30-fb-retain` và `31-instance-db-before-compile` rồi.
+
+Trước khi compile một lượt, anh làm nốt phần M retentive để download một lần luôn nhé:
+1. `PLC_1` → **PLC tags** → nút **Retentive memory** trên toolbar → đặt **128** byte → OK. Chụp màn hình chỗ đặt giúp em.
+2. Trong bảng tag mặc định tạo tag **`retM`**, kiểu **Word**, địa chỉ **`%MW0`**.
+3. Ở watch `W_RIG` thêm 7 dòng: `"DB_RIG".retVal`, `"DB_RIG".retBool`, `"DB_RIG".retCu`, `"DB_RIG".retIn`, `"DB_RIG".retCtuCv`, `"DB_RIG".retTonrEt`, `%MW0`.
+4. Compile **Software (only changes)**, mở lại `DB_RIG_Retain` chụp cột Retain gửi em kiểm đã đổi chưa, rồi download (Load preview chụp gửi em nếu có dòng lạ).
+
+Xong mình ghi giá trị và đo STOP→RUN ạ.
