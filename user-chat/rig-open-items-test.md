@@ -365,3 +365,159 @@ Trước khi compile một lượt, anh làm nốt phần M retentive để down
 4. Compile **Software (only changes)**, mở lại `DB_RIG_Retain` chụp cột Retain gửi em kiểm đã đổi chưa, rồi download (Load preview chụp gửi em nếu có dòng lạ).
 
 Xong mình ghi giá trị và đo STOP→RUN ạ.
+
+## 2026-12-18 13:10 +07 — anh Tiến
+[ảnh Retain memory: Number of memory bytes starting at MB0: 128; SIMATIC timers T0: 0; counters C0: 0; Currently available retain memory 221598 bytes]
+1. Em giải thích chô 128 byte này cho anh
+
+## 2026-12-18 13:10 +07 — Charmy_03
+Dạ anh, hộp thoại này khai vùng nhớ **M được giữ lại (retentive)** ạ, em Mi giải thích từng dòng:
+
+- **128 byte từ MB0**: nghĩa là 128 byte đầu của vùng nhớ M — từ `MB0` tới `MB127` — được CPU giữ nguyên giá trị khi STOP→RUN và khi mất nguồn/bật lại. Phần M còn lại ngoài 128 byte này sẽ bị xoá về 0 ở mỗi lần khởi động. Tag `retM` của mình ở `%MW0` nằm ngay đầu vùng này nên sẽ được giữ, đúng cái mình cần đo.
+- Hai dòng **SIMATIC timers/counters = 0**: đó là timer/counter kiểu cũ của S7 (vùng T/C), mình không dùng nên để 0.
+- **221598 byte** là tổng ngân sách bộ nhớ retain còn trống của CPU — vùng M retentive này và các tag DB tick Retain như `retVal`/`ctuRet` đều ăn vào ngân sách đó. 128 byte là rất nhỏ so với ngân sách nên không lo thiếu ạ.
+
+Anh bấm **OK** nhé, em lưu ảnh này là `32-retain-memory-128` rồi. Tiếp theo: tạo tag `retM` Word `%MW0` trong bảng tag mặc định, thêm 7 dòng Retain vào watch `W_RIG` (`retVal`, `retBool`, `retCu`, `retIn`, `retCtuCv`, `retTonrEt`, `%MW0`), compile Software (only changes), chụp lại cột Retain của `DB_RIG_Retain` sau compile, rồi download ạ.
+
+## 2026-12-18 13:19 +07 — anh Tiến
+[ảnh DB_RIG_Retain sau compile: ctuRet/tonrRet Retain đã tick; ảnh Load preview: Data block re-initialization, Action Re-initialize]
+
+## 2026-12-18 13:19 +07 — Charmy_03
+Compile xong instance DB đã nhận Retain cho `ctuRet`/`tonrRet` rồi anh ạ, đúng như anh đoán phải compile mới đổi. Em Charmy lưu ảnh `33-instance-db-retain-after-compile` nhé.
+
+Load preview lần này Action là **Re-initialize** — DB sẽ về start value khi download. Chấp nhận được anh ạ, vì mình chưa ghi giá trị đo; download xong mình mới ghi, nên baseline sạch càng tốt. Anh bấm **Load**, TIA hỏi Start CPU thì chọn **Start**, kiểm `VCS_PROBE` RUN xanh.
+
+Rồi ghi giá trị đo trong watch `W_RIG` (Monitor all lại nếu cần):
+1. Modify một lượt: `retVal` = **12345**, `retBool` = **TRUE**, `%MW0` = **43981** (tức 16#ABCD; nếu ô nhập nhận hex anh gõ `16#ABCD` cũng được, báo em cách đã nhập).
+2. Nháy `retCu`: Modify **TRUE** rồi **FALSE**, lặp lại đủ **5 lần** — kỳ vọng `retCtuCv` = 5.
+3. Modify `retIn` = **TRUE**, chờ khoảng **5 giây**, Modify `retIn` = **FALSE** — kỳ vọng `retTonrEt` ≈ T#5S.
+4. Chụp watch gửi em (giá trị trước STOP), mình mới STOP→RUN ạ. Nhớ không MemoryReset, không download lại giữa chừng nhé anh.
+
+## 2026-12-18 13:24 +07 — anh Tiến
+[ảnh W_RIG trước STOP: retVal 12345, retBool TRUE, retCu FALSE, retIn FALSE, retCtuCv 5, retTonrEt T#5S_752MS, retM %MW0 43981]
+
+## 2026-12-18 13:24 +07 — Charmy_03
+Giá trị trước STOP đủ và đẹp luôn anh: `retVal`=12345, `retBool`=TRUE, `retCtuCv`=5, `retTonrEt`=5,752s, `retM`=43981. Em Mi lưu ảnh `35-retain-values-before-stop` rồi ạ.
+
+Trước khi STOP anh **bỏ tick cột tia sét** ở các dòng 18, 19, 20, 21, 24 giúp em, để sau RUN mình không lỡ tay Modify ghi đè mất bằng chứng retain. Rồi:
+
+1. Chọn `PLC_1` trong cây project, bấm nút **Stop** trên toolbar TIA (ô vuông đỏ) hoặc menu **Online → Stop**; TIA hỏi xác nhận thì chọn Yes/OK. Kiểm `VCS_PROBE` chuyển STOP vàng trong PLCSIM Control Panel.
+2. Chờ **10 giây**.
+3. Bấm nút **Run** (tam giác xanh) hoặc **Online → Start**, chờ CPU về RUN xanh.
+4. Quay lại watch `W_RIG`, bấm **Monitor all** lại nếu monitor bị ngắt, **không bấm Modify**, chụp watch gửi em.
+
+Em sẽ đối chiếu 5 giá trị sau RUN với ảnh trước STOP này ạ.
+
+## 2026-12-18 13:28 +07 — anh Tiến
+[ảnh W_RIG sau STOP→RUN: retVal 12345, retBool TRUE, retCtuCv 5, retTonrEt T#5S_752MS, retM 43981]
+
+## 2026-12-18 13:28 +07 — Charmy_03
+Giữ nguyên cả 5 giá trị luôn anh ạ: `retVal`=12345, `retBool`=TRUE, `retCtuCv`=5, `retTonrEt`=5,752s, `retM`=43981 — y hệt trước STOP. Vậy **cả bốn dạng Retain đều giữ được qua STOP→RUN**: DB tag, counter CTU, timer TONR và vùng M retentive. Em Charmy lưu ảnh `36-retain-after-stop-run` và ghi kết quả OQ-469 phần chạy rồi ạ.
+
+Phần cuối của K1 là **String + ioBytes (OQ-473)**:
+1. Thêm vào watch `W_RIG` 6 dòng: `"DB_RIG_Str".strTag`, `"DB_RIG_Str".strEcho`, `"DB_RIG".enIo`, `"DB_RIG".ioIn1024`, `"DB_RIG".ioIn2047`, `"DB_RIG".ioOutVal`.
+2. Monitor xem `strTag` có hiện `VCS_RIG_PROBE` không, rồi Modify `strTag` thành `HELLO_RIG` (ô Modify value gõ nguyên `HELLO_RIG`, TIA đòi dấu nháy thì gõ `'HELLO_RIG'`), chụp watch gửi em.
+3. Vào `PLC_1` → **PLC tags** → bảng tag mặc định, thêm tay 3 tag: `ioI1024` Byte `%IB1024`, `ioQ1024` Byte `%QB1024`, `ioI2047` Byte `%IB2047`. Địa chỉ nào TIA từ chối thì chụp nguyên văn lỗi gửi em — giới hạn process image cũng là kết quả đo ạ.
+
+Xong hai việc đó mình mở dòng gọi `DB_RIG_Io` trong OB1, compile/download và bật `enIo` đo byte I/Q ạ.
+
+## 2026-12-18 13:30 +07 — anh Tiến
+[ảnh gợi ý watch: strTag[1], strTag[2]… kiểu Char]
+"DB_RIG_Str".strTag yêu cầu nhập từng char trong array muốn monitor
+
+## 2026-12-18 13:30 +07 — Charmy_03
+Đúng rồi anh, watch table của TIA không monitor String nguyên chuỗi mà bắt tách từng Char — em Mi ghi nhận luôn, đây cũng là một quan sát thật của buổi đo. Anh bỏ qua hai dòng `strTag`/`strEcho` trong watch, không cần nhập từng char đâu ạ; phần đọc/ghi String nguyên chuỗi sẽ đo qua bridge agent ở khối K2.
+
+Thay vào đó anh kiểm String trong DB editor giúp em: mở **`DB_RIG_Str`** trong Program blocks, bấm nút **Monitor** (kính lúp / Go online) trên toolbar của DB, chụp bảng có cột giá trị online — kỳ vọng `strTag` hiện `VCS_RIG_PROBE`. Nếu sửa được giá trị online tại đó, anh thử đổi thành `HELLO_RIG` rồi chụp lại; không sửa được thì chụp nguyên màn hình gửi em, mình ghi nhận giới hạn đó.
+
+Các dòng `enIo`, `ioIn1024`, `ioIn2047`, `ioOutVal` anh vẫn thêm vào watch như cũ, và thêm 3 tag I/Q trong bảng PLC tags nhé ạ.
+
+## 2026-12-18 13:37 +07 — anh Tiến
+[ảnh DB_RIG_Str Monitor value 'VCS_RIG_PROBE'; ảnh sau modify 'HELLO_RIG'; ảnh watch strTag/strEcho String, enIo FALSE, ioIn1024/ioIn2047/ioOutVal 0]
+1. Modify được trên DB editor em ah. (Ảnh 1 2)
+Trên watch W_RIG thì a vẫn đưa strTag/strEcho nếu chọn value None ở vị trí bit (ảnh 3)
+
+## 2026-12-18 13:37 +07 — Charmy_03
+Hay quá anh, vậy String đo được cả hai đường: DB editor Monitor thấy `VCS_RIG_PROBE` và Modify thành `HELLO_RIG` được, còn watch thì chọn **None** ở vị trí bit là đưa nguyên chuỗi vào được — em Charmy ghi cả hai cách này vào kết quả, lưu ảnh `38/39/40-string`. Anh giữ nguyên `HELLO_RIG` nhé, lát khối K2 bridge sẽ đọc lại chuỗi này để đối chiếu.
+
+Giờ phần ioBytes:
+1. `PLC_1` → **PLC tags** → bảng tag mặc định, thêm 3 tag: `ioI1024` Byte `%IB1024`, `ioQ1024` Byte `%QB1024`, `ioI2047` Byte `%IB2047`. Chụp bảng tag gửi em; địa chỉ nào bị từ chối chụp nguyên văn lỗi.
+2. Mở `Main [OB1]`, bỏ comment dòng `// "DB_RIG_Io"(run:= TRUE);` thành `"DB_RIG_Io"(run:= TRUE);`, compile Software (only changes) rồi download, Start CPU nếu TIA hỏi.
+3. Trong watch Modify `enIo` = **TRUE**, `ioOutVal` = **165**, chụp watch — em xem `ioIn1024`/`ioIn2047` đọc được gì và CPU có còn RUN không ạ.
+
+## 2026-12-18 13:43 +07 — anh Tiến
+[ảnh watch: enIo TRUE, ioIn1024 0, ioIn2047 0, ioOutVal 165, CPU RUN]
+
+## 2026-12-18 13:43 +07 — Charmy_03
+ioBytes phần TIA xong anh ạ: `enIo`=TRUE, ghi `%QB1024`=165, đọc `%IB1024`/`%IB2047` đều 0 (không có tín hiệu vật lý nên 0 là đúng), CPU vẫn RUN không lỗi — địa chỉ byte 1024 và 2047 dùng được trong chương trình. Em Mi lưu ảnh `41-io-enio-true` rồi. Anh xác nhận giúp em bước bảng PLC tags: 3 tag `ioI1024`/`ioQ1024`/`ioI2047` TIA có nhận cả ba không, hay từ chối địa chỉ nào ạ?
+
+Giờ sang **K2 bridge**. Nói rõ provenance như thường lệ: `k2-bridge-probe.cjs` là script đo một lần em viết 17/12, đã chạy fake trên VM (6 PASS, bước CT FAIL đúng kỳ vọng), **chưa chạy PLCSIM thật** — đây là vòng live đầu tiên, bước nào lỗi mình chạy lại riêng bước đó. Agent prebuilt cũ không dùng được nên phải build offline trên rig:
+
+1. Mở PowerShell, chạy:
+   `cd Z:\PLC\VCS\tools\bridge-agent`
+   `dotnet build VCS.Bridge.Agent\VCS.Bridge.Agent.csproj --source Z:\PLC\VCS-tests\vcs-rig-open-kit\k2-bridge\nuget-local`
+2. Kỳ vọng `Build succeeded`, 0 Error. Chụp màn hình kết quả gửi em; lỗi thì chụp nguyên văn dòng lỗi đầu tiên.
+3. Kiểm file: `ls VCS.Bridge.Agent\bin\Debug\net48\VCS.Bridge.PlcSim.dll` — phải có file này cạnh exe, không có nghĩa là nguồn repo trên rig còn cũ ạ.
+
+## 2026-12-18 13:44 +07 — anh Tiến
+3 tag ioI1024/ioQ1024/ioI2047 đều nhận ok cả
+
+## 2026-12-18 13:44 +07 — Charmy_03
+Dạ, em Charmy ghi nhận cả ba địa chỉ `%IB1024`, `%QB1024`, `%IB2047` đều được TIA nhận vào bảng tag — vậy K1 đóng trọn rồi anh ạ: layout, timer, OV, Retain, String, ioBytes phần TIA đều có số thật.
+
+Anh cứ build agent K2 theo ba bước em vừa gửi, xong chụp kết quả gửi em nhé.
+
+## 2026-12-18 13:46 +07 — anh Tiến
+[ảnh PowerShell: Build succeeded 0 Warning 0 Error; VCS.Bridge.PlcSim.dll 50688 byte]
+build succeeded
+
+## 2026-12-18 13:46 +07 — Charmy_03
+Build sạch luôn anh, có cả `VCS.Bridge.PlcSim.dll` cạnh exe — nguồn repo trên rig đủ mới. Em Mi lưu ảnh `42-bridge-build` rồi ạ. Tiếp theo:
+
+1. Chép config K2 cạnh exe và chạy probe:
+   `Copy-Item Z:\PLC\VCS-tests\vcs-rig-open-kit\k2-bridge\bridge-agent.k2.json Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48\bridge-agent.json`
+   `cd Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48`
+   `.\VCS.Bridge.Agent.exe --backend plcsim --probe > probe.txt`
+   `type probe.txt`
+   Chụp phần cuối output gửi em, kỳ vọng dòng `[PROBE] overall: PASS`.
+2. Mở **một cửa sổ PowerShell riêng** chạy agent, để nguyên suốt buổi:
+   `cd Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48`
+   `.\VCS.Bridge.Agent.exe --backend plcsim --config .\bridge-agent.json`
+   Kỳ vọng log `listening on 127.0.0.1:4850 (backend plcsim)`.
+3. Ở cửa sổ đầu chạy script đo:
+   `cd Z:\PLC\VCS-tests\vcs-rig-open-kit\k2-bridge`
+   `..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --probe-file Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48\probe.txt --new-tag K2_NewTag`
+
+Lưu ý bước đầu `taglist` script sẽ dừng chờ Enter: lúc đó anh sang TIA thêm tag **`K2_NewTag`** kiểu Int vào cuối `DB_RIG`, compile + download, chờ CPU RUN rồi quay lại PowerShell nhấn Enter. Các bước sau script tự chạy, anh chỉ chờ; bước `timescale` chờ khoảng 20 giây. Script ghi kết quả vào `k2-bridge\results\`, xong anh chụp màn hình tóm tắt cuối gửi em ạ.
+
+## 2026-12-18 13:47 +07 — anh Tiến
+à hôm nay a chưa git pull develop. Có cần update repo và build lại ko em?
+
+## 2026-12-18 13:47 +07 — Charmy_03
+Không cần đâu anh ạ. Em Charmy vừa kiểm phía em: code `tools/bridge-agent` trên develop lần sửa gần nhất chỉ là một commit test (`0a11935`, kiểm chuỗi ASCII trong test), không đổi hành vi agent; các PR hôm qua 17/12 đều là docs/plan/designer, không chạm bridge-agent. Bản anh vừa build đã có `VCS.Bridge.PlcSim.dll` nên đủ mới để đo K2, pull về build lại chỉ tốn thời gian của anh.
+
+Anh chạy thêm một lệnh ghi lại mốc nguồn giúp em là đủ: `git -C Z:\PLC\VCS log -1 --oneline`, chụp hoặc gõ lại dòng đó gửi em kèm kết quả probe ạ.
+
+## 2026-12-18 13:49 +07 — anh Tiến
+dd53853 (HEAD -> develop, origin/develop) docs(perf): perf-scroll 20k may that PASS 56.7/59.0
+
+## 2026-12-18 13:49 +07 — Charmy_03
+Mốc `dd53853` ngày 17/12 là đủ mới rồi anh ạ — sau mốc đó develop chỉ thêm docs plan buổi rig, code agent không đổi. Em Mi ghi mốc nguồn này vào kết quả K2.
+
+Anh chạy tiếp probe, mở cửa sổ agent riêng và chạy script K2 như em gửi ở tin trước nhé ạ.
+
+## 2026-12-18 13:52 +07 — anh Tiến
+[ảnh probe: InvalidErrorCode = -1; [PROBE] overall: PASS (required đủ)]
+
+## 2026-12-18 13:52 +07 — Charmy_03
+Probe PASS rồi anh ạ, em Charmy lưu ảnh `43-bridge-probe-pass`. Giờ anh mở cửa sổ PowerShell riêng chạy agent:
+
+`cd Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48`
+`.\VCS.Bridge.Agent.exe --backend plcsim --config .\bridge-agent.json`
+
+Thấy log `listening on 127.0.0.1:4850` thì để nguyên cửa sổ đó, quay lại cửa sổ đầu chạy script:
+
+`cd Z:\PLC\VCS-tests\vcs-rig-open-kit\k2-bridge`
+`..\node.exe k2-bridge-probe.cjs --instance VCS_PROBE --probe-file Z:\PLC\VCS\tools\bridge-agent\VCS.Bridge.Agent\bin\Debug\net48\probe.txt --new-tag K2_NewTag`
+
+Script dừng chờ Enter ở bước `taglist` thì anh thêm `K2_NewTag` Int vào cuối `DB_RIG`, compile + download, CPU RUN rồi nhấn Enter ạ.
