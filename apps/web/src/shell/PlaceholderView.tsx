@@ -6,6 +6,7 @@ import { t, type Lang } from '../i18n/index.js';
 import type { RouteEntry } from '../registry/registry.js';
 import type { Router } from '../router/router-core.js';
 import { Link } from '../router/router-react.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
 
 export interface PlaceholderViewProps {
   router: Router<RouteEntry>;
@@ -27,7 +28,8 @@ export function PlaceholderView({ router, route, lang, subPath }: PlaceholderVie
       <p className="mt-2">{t(lang, 'shell.placeholder.title')}</p>
       {route.phase !== undefined && (
         <p className="mt-2" data-testid="placeholder-phase">
-          {t(lang, 'shell.placeholder.phase')}: <strong>{route.phase}</strong>
+          {t(lang, 'shell.placeholder.phase')}:{' '}
+          <StatusBadge kind="info" lang={lang} label={route.phase} />
         </p>
       )}
       {route.next !== undefined && (
