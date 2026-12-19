@@ -68,7 +68,8 @@
     "mutate-scl": "tsx scripts/mutate-scl.ts",
     "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts",
     "smoke:dist": "node scripts/smoke-dist.mjs",
-    "check:parity": "node scripts/check-parity.mjs"
+    "check:parity": "node scripts/check-parity.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs"
   },
   "type": "module",
   "version": "0.1.0"

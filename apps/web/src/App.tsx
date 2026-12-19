@@ -12,6 +12,8 @@ import { wakeLockAvailable } from './pwa.js';
 import type { RouteEntry } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
+import { CommandPalette, ShortcutHelp } from './shell/CommandPalette.js';
+import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
 import { TokenDialog } from './shell/TokenDialog.js';
@@ -87,6 +89,30 @@ export function App() {
       : null;
   const isLegacy = legacyView !== null || (s.kiosk && location.pathname === '/');
   useShellKiosk(s.kiosk, !isLegacy);
+
+  // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
+  useEffect(() => {
+    if (isLegacy) return;
+    const onKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target !== null &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        useShellStore.getState().set({ paletteOpen: true });
+      } else if (e.key === '?' && !typing) {
+        useShellStore.getState().set({ helpOpen: true });
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isLegacy]);
 
   // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
   useEffect(() => {
@@ -186,8 +212,19 @@ export function App() {
       routeProjectId={match?.params['p'] ?? null}
       routeModuleId={match?.route.moduleId ?? null}
       simBar={<GlobalSimBar lang={lang} />}
-      dock={null}
-      overlays={<TokenDialog lang={lang} />}
+      dock={<Dock lang={lang} />}
+      overlays={
+        <>
+          <TokenDialog lang={lang} />
+          <CommandPalette
+            router={router}
+            registry={moduleRegistry}
+            lang={lang}
+            projectId={match?.params['p'] ?? useShellStore.getState().projectId}
+          />
+          <ShortcutHelp lang={lang} />
+        </>
+      }
       onKioskFullscreen={requestFullscreen}
       onKioskExit={exitKiosk}
     >

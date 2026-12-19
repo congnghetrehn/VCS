@@ -578,6 +578,21 @@ export const I18N_KEYS = [
   'ui.wizard.step',
   'ui.editor.loading',
   'ui.editor.fallback',
+  'shell.palette.placeholder',
+  'shell.palette.empty',
+  'shell.palette.label',
+  'shell.help.title',
+  'shell.help.palette',
+  'shell.help.help',
+  'shell.help.close',
+  'shell.help.menu',
+  'shell.dock.eventsEmpty',
+  'shell.command.theme',
+  'shell.command.lang',
+  'shell.command.dock',
+  'shell.command.token',
+  'shell.command.help',
+  'shell.command.go',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];
