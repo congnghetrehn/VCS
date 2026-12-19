@@ -585,6 +585,33 @@ export async function createServer(
     });
   }
 
+  // SPA fallback (P6.0.4): khung M6 có URL routing thật (Phụ lục A) nên
+  // deep-link/refresh phải trả index.html. Chỉ GET/HEAD không thuộc
+  // /api|/ws và đoạn cuối không có đuôi file (asset thiếu vẫn 404 tường
+  // minh, không trả HTML che lỗi — OQ-486). Thay quyết định OQ-057 cũ
+  // (chưa routing thì 404 đường lạ).
+  fastify.setNotFoundHandler((req, reply) => {
+    const path = req.url.split('?')[0] ?? '';
+    const lastSegment = path.split('/').pop() ?? '';
+    const isSpaRoute =
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      hasWebBuild &&
+      !path.startsWith('/api/') &&
+      path !== '/api' &&
+      path !== '/ws' &&
+      !lastSegment.includes('.');
+    if (isSpaRoute) {
+      void reply
+        .header('Cache-Control', 'no-cache')
+        .type('text/html; charset=utf-8')
+        .sendFile('index.html');
+      return;
+    }
+    void reply.status(404).send({
+      error: diag('WA-E001', 'error', `route '${req.method} ${path}' không tồn tại`),
+    });
+  });
+
   // WS cấp tiến trình delegate vào hub session hiện hành.
   fastify.get('/ws', { websocket: true }, (socket, req) => {
     const session = sessionRef.current;

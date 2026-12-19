@@ -57,7 +57,7 @@ test.afterAll(async () => {
 test('tag-manager: sửa equipment/role qua UI → file đổi; lọc + nhóm theo thiết bị', async ({
   page,
 }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(page.getByTestId('tags-count')).toHaveText('8 / 8 tag');
   // Ban đầu tags.yaml motor-interlock chưa gán equipment/role cho tag nào.
@@ -94,7 +94,7 @@ test('watch: cột equipment/role + lọc thiết bị; Ghi/Force không dính n
     data: { name: 'RUN_CMD', equipment: 'M01', role: 'runCmd' },
   });
   expect(setRes.ok()).toBe(true);
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-plc').click();
   await expect(page.getByTestId('plc-workspace')).toBeVisible();

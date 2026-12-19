@@ -385,7 +385,7 @@ async function drive(page: Page, ws: WebSocket, scenFile: string): Promise<numbe
 }
 
 async function openPage(page: Page): Promise<void> {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   // Server dùng chung cho cả 4 test (beforeAll) — reset về 0 trước mỗi test
   // (test trước để lại stepCount/hash cũ).

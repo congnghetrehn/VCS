@@ -95,6 +95,19 @@ export default tseslint.config(
       'prefer-const': 'error',
     },
   },
+  // P6.0.4 Q1=A: cấm import * lucide-react (tree-shaking icon từng cái).
+  {
+    files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportNamespaceSpecifier[parent.source.value='lucide-react']",
+          message: 'Cấm import * từ lucide-react: import từng icon để tree-shake (P6.0.4).',
+        },
+      ],
+    },
+  },
   // Cấm thời gian/ngẫu nhiên thật trong package lõi (M0 §3.6 + B10).
   // pacer.ts là allow-list duy nhất trong kernel (chưa có file ở P0.1 — test ở P0.4).
   {

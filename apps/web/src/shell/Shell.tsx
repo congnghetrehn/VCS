@@ -1,0 +1,450 @@
+// Khung ứng dụng M6 — @vcs/web (docs/specs/M6-webapp-spec.md/§5.1,
+// P6.0.4): thanh trên (logo VCS tạm Q2=A/chọn dự án/Ctrl+K/chuông/vai
+// trò/vi-en/theme), sim bar toàn cục (slot, WS v2 ở shell/sim-bar),
+// menu trái từ registry, nội dung route, inspector phải thu được, dock
+// dưới Problems/Event log/Jobs (slot), thanh trạng thái. Tablet: menu
+// drawer, không dock, chạm ≥44px; kiosk giữ wake-lock/fullscreen.
+
+import type { ReactNode } from 'react';
+import { Bell, Menu, PanelBottom, PanelRight, Search, X } from 'lucide-react';
+import { t, type Lang } from '../i18n/index.js';
+import type { ModuleRegistry, RouteEntry, VendorRegistry } from '../registry/registry.js';
+import type { Router } from '../router/router-core.js';
+import { Link } from '../router/router-react.js';
+import { effectiveLang, useSimSnapshot, useSimStore, type Theme } from '../store.js';
+import { MODULE_ICONS } from './icons.js';
+import { buildMenu } from './menu.js';
+import { activeJobCount, problemCounts, useShellStore } from './shell-store.js';
+import { THEMES, applyTheme, saveTheme } from './theme.js';
+
+export interface ShellProps {
+  router: Router<RouteEntry>;
+  registry: ModuleRegistry;
+  vendorRegistry: VendorRegistry;
+  pathname: string;
+  routeProjectId: string | null;
+  routeModuleId: string | null;
+  simBar: ReactNode;
+  dock: ReactNode;
+  overlays: ReactNode;
+  onKioskFullscreen: () => void;
+  onKioskExit: () => void;
+  children: ReactNode;
+}
+
+const LANG_KEY = 'vcs.lang';
+
+export function Shell(props: ShellProps) {
+  const { router, registry, pathname } = props;
+  const sim = useSimSnapshot();
+  const lang: Lang = effectiveLang(sim);
+  const shell = useShellStore();
+  const set = useShellStore.getState().set;
+  const projectId = props.routeProjectId ?? shell.projectId;
+  const menu = buildMenu(registry, shell.role, new Set(), projectId, pathname);
+  const counts = problemCounts(shell.problems);
+  const bellCount = activeJobCount(shell.jobs) + counts.error;
+  const stale = shell.connection !== 'connected';
+
+  const menuNav = (
+    <nav aria-label={t(lang, 'shell.menu.label')} data-testid="shell-menu">
+      <ul className="flex flex-col gap-0.5 p-2">
+        {menu.map((item) => {
+          const Icon = MODULE_ICONS[item.icon];
+          const inner = (
+            <>
+              <Icon aria-hidden="true" size={18} />
+              <span>{t(lang, item.titleKey)}</span>
+            </>
+          );
+          return (
+            <li key={item.moduleId}>
+              {item.url !== null ? (
+                <Link
+                  router={router}
+                  to={item.url}
+                  aria-current={item.active ? 'page' : undefined}
+                  data-testid={`menu-${item.moduleId}`}
+                  className={`flex min-h-11 items-center gap-2 rounded px-3 ${
+                    item.active
+                      ? 'bg-surface-3 font-bold'
+                      : 'hover:bg-surface-2'
+                  }`}
+                  onClick={() => {
+                    set({ drawerOpen: false });
+                  }}
+                >
+                  {inner}
+                </Link>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  data-testid={`menu-${item.moduleId}`}
+                  title={t(lang, item.disabledReasonKey ?? '')}
+                  className="flex min-h-11 items-center gap-2 rounded px-3 text-muted opacity-60"
+                >
+                  {inner}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+
+  return (
+    <div
+      className={`flex h-screen flex-col bg-surface text-ink${
+        sim.kiosk ? ' overscroll-none touch-manipulation' : ''
+      }`}
+      data-testid="shell"
+    >
+      <a
+        href="#shell-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-surface focus:px-3 focus:py-2"
+      >
+        {t(lang, 'shell.skipToContent')}
+      </a>
+      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-1">
+        {!sim.kiosk && (
+          <button
+            type="button"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded lg:hidden"
+            aria-label={t(lang, 'shell.menu.open')}
+            aria-expanded={shell.drawerOpen}
+            data-testid="shell-drawer-open"
+            onClick={() => {
+              set({ drawerOpen: true });
+            }}
+          >
+            <Menu aria-hidden="true" size={20} />
+          </button>
+        )}
+        <Link
+          router={router}
+          to="/"
+          className="flex min-h-11 items-center px-2 text-lg font-bold tracking-wide"
+          title={t(lang, 'app.title')}
+          data-testid="shell-logo"
+        >
+          {t(lang, 'shell.logo')}
+        </Link>
+        <label className="flex items-center gap-1">
+          <span className="sr-only">{t(lang, 'shell.project.select')}</span>
+          <select
+            data-testid="shell-project-select"
+            className="min-h-11 rounded border border-line bg-surface px-2"
+            value={projectId ?? ''}
+            onChange={(e) => {
+              const id = e.target.value;
+              if (id !== '') void router.navigate(`/p/${id}/dashboard`);
+            }}
+          >
+            <option value="">{t(lang, 'shell.project.none')}</option>
+            {(shell.projects ?? []).map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.open ? ` (${t(lang, 'shell.project.current')})` : ''}
+              </option>
+            ))}
+            {shell.projects === null && shell.projectId !== null && (
+              <option value={shell.projectId}>{shell.projectName}</option>
+            )}
+          </select>
+        </label>
+        <span data-testid="connection-badge" role="status">
+          {t(lang, `header.connection.${shell.connection === 'auth-error' ? 'disconnected' : shell.connection}`)}
+          {stale && shell.connection === 'disconnected'
+            ? ` — ${t(lang, 'shell.status.stale')}`
+            : ''}
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {!sim.kiosk && (
+            <>
+              <button
+                type="button"
+                data-testid="shell-search"
+                className="flex min-h-11 items-center gap-2 rounded border border-line bg-surface px-3"
+                onClick={() => {
+                  set({ paletteOpen: true });
+                }}
+              >
+                <Search aria-hidden="true" size={16} />
+                {t(lang, 'shell.search')}
+                <kbd aria-hidden="true">Ctrl+K</kbd>
+              </button>
+              <button
+                type="button"
+                data-testid="shell-bell"
+                aria-label={`${t(lang, 'shell.bell')}: ${String(bellCount)}`}
+                className="relative flex min-h-11 min-w-11 items-center justify-center rounded"
+                onClick={() => {
+                  set({
+                    dockOpen: true,
+                    dockTab: activeJobCount(shell.jobs) > 0 ? 'jobs' : 'problems',
+                    inspectorOpen: true,
+                  });
+                }}
+              >
+                <Bell aria-hidden="true" size={20} />
+                {bellCount > 0 && (
+                  <span
+                    data-testid="shell-bell-count"
+                    className="absolute -top-0.5 -right-0.5 rounded-full bg-err px-1 text-xs font-bold text-white"
+                  >
+                    {bellCount}
+                  </span>
+                )}
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            data-testid="shell-role"
+            className="min-h-11 rounded border border-line bg-surface px-3"
+            title={t(lang, 'shell.role.token')}
+            onClick={() => {
+              set({ tokenDialogOpen: true });
+            }}
+          >
+            {t(lang, 'shell.role.label')}:{' '}
+            {shell.role === null
+              ? t(lang, 'shell.role.unknown')
+              : `${shell.role}${shell.viaLocalhost ? ` (${t(lang, 'shell.role.localhost')})` : shell.actor !== null ? ` · ${shell.actor}` : ''}`}
+          </button>
+          {!sim.kiosk && (
+            <>
+              <label className="flex items-center gap-1">
+                <span className="sr-only">{t(lang, 'header.language')}</span>
+                <select
+                  data-testid="lang-select"
+                  className="min-h-11 rounded border border-line bg-surface px-2"
+                  value={lang}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v !== 'vi' && v !== 'en') return;
+                    useSimStore.getState().setLang(v);
+                    try {
+                      window.localStorage.setItem(LANG_KEY, v);
+                    } catch {
+                      // Chỉ giữ trong phiên.
+                    }
+                  }}
+                >
+                  <option value="vi">Tiếng Việt</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-1">
+                <span className="sr-only">{t(lang, 'shell.theme.label')}</span>
+                <select
+                  data-testid="shell-theme-select"
+                  className="min-h-11 rounded border border-line bg-surface px-2"
+                  value={sim.theme}
+                  onChange={(e) => {
+                    const v = e.target.value as Theme;
+                    useSimStore.getState().setTheme(v);
+                    applyTheme(v, document);
+                    saveTheme(v, window);
+                  }}
+                >
+                  {THEMES.map((theme) => (
+                    <option key={theme} value={theme}>
+                      {t(
+                        lang,
+                        theme === 'light'
+                          ? 'shell.theme.light'
+                          : theme === 'dark'
+                            ? 'shell.theme.dark'
+                            : 'shell.theme.hmiCalm',
+                      )}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                data-testid="shell-inspector-toggle"
+                aria-label={t(lang, 'shell.inspector.toggle')}
+                aria-expanded={shell.inspectorOpen}
+                className="flex min-h-11 min-w-11 items-center justify-center rounded"
+                onClick={() => {
+                  set({ inspectorOpen: !shell.inspectorOpen });
+                }}
+              >
+                <PanelRight aria-hidden="true" size={20} />
+              </button>
+              <button
+                type="button"
+                data-testid="shell-dock-toggle"
+                aria-label={t(lang, 'shell.dock.toggle')}
+                aria-expanded={shell.dockOpen}
+                className="hidden min-h-11 min-w-11 items-center justify-center rounded lg:flex"
+                onClick={() => {
+                  set({ dockOpen: !shell.dockOpen });
+                }}
+              >
+                <PanelBottom aria-hidden="true" size={20} />
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      {sim.kiosk && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-1">
+          <button
+            data-testid="kiosk-fullscreen"
+            className="min-h-11"
+            onClick={props.onKioskFullscreen}
+            type="button"
+          >
+            {t(lang, 'kiosk.fullscreen')}
+          </button>
+          <button
+            data-testid="kiosk-exit"
+            className="min-h-11"
+            onClick={props.onKioskExit}
+            type="button"
+          >
+            {t(lang, 'kiosk.exit')}
+          </button>
+          {!sim.wakeLockSupported && (
+            <span data-testid="kiosk-wake-lock-note">{t(lang, 'kiosk.noWakeLock')}</span>
+          )}
+        </div>
+      )}
+
+      {props.simBar}
+
+      <div className="flex min-h-0 flex-1">
+        {!sim.kiosk && shell.drawerOpen && (
+          <button
+            type="button"
+            aria-label={t(lang, 'shell.menu.close')}
+            className="fixed inset-0 z-30 h-full w-full bg-black/40 lg:hidden"
+            onClick={() => {
+              set({ drawerOpen: false });
+            }}
+          />
+        )}
+        {!sim.kiosk && (
+          <div
+            data-testid={shell.drawerOpen ? 'shell-drawer' : undefined}
+            className={
+              shell.drawerOpen
+                ? 'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto bg-surface shadow-xl lg:static lg:w-52 lg:shadow-none'
+                : 'hidden w-52 shrink-0 overflow-y-auto border-r border-line lg:block'
+            }
+          >
+            {shell.drawerOpen && (
+              <button
+                type="button"
+                data-testid="shell-drawer-close"
+                aria-label={t(lang, 'shell.menu.close')}
+                className="flex min-h-11 min-w-11 items-center justify-center lg:hidden"
+                onClick={() => {
+                  set({ drawerOpen: false });
+                }}
+              >
+                <X aria-hidden="true" size={20} />
+              </button>
+            )}
+            {menuNav}
+          </div>
+        )}
+
+        <main id="shell-main" className="min-w-0 flex-1 overflow-y-auto" data-testid="shell-main">
+          {props.children}
+        </main>
+
+        {shell.inspectorOpen && !sim.kiosk && (
+          <aside
+            aria-label={t(lang, 'shell.inspector.title')}
+            data-testid="shell-inspector"
+            className="hidden w-72 shrink-0 overflow-y-auto border-l border-line p-3 md:block"
+          >
+            <h2 className="font-bold">{t(lang, 'shell.inspector.title')}</h2>
+            {shell.inspectorEntity !== null ? (
+              <p data-testid="inspector-entity">
+                {shell.inspectorEntity.kind}: {shell.inspectorEntity.label}
+              </p>
+            ) : (
+              <p className="text-muted">{t(lang, 'shell.inspector.empty')}</p>
+            )}
+            <dl className="mt-3 space-y-1">
+              <div>
+                <dt className="inline font-semibold">{t(lang, 'shell.inspector.route')}: </dt>
+                <dd className="inline">{pathname}</dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">{t(lang, 'shell.inspector.module')}: </dt>
+                <dd className="inline">{props.routeModuleId ?? '—'}</dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">{t(lang, 'shell.inspector.project')}: </dt>
+                <dd className="inline">{shell.projectName || projectId || '—'}</dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">{t(lang, 'shell.dock.problems')}: </dt>
+                <dd className="inline">
+                  {counts.error} error · {counts.warning} warning
+                </dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold">{t(lang, 'shell.dock.jobs')}: </dt>
+                <dd className="inline">{activeJobCount(shell.jobs)}</dd>
+              </div>
+            </dl>
+            <h3 className="mt-4 font-semibold">{t(lang, 'shell.inspector.vendors')}</h3>
+            <ul>
+              {props.vendorRegistry.vendors().map((vendor) => (
+                <li key={vendor.id}>
+                  {t(lang, vendor.title.key)}:{' '}
+                  {[...vendor.importers, ...vendor.adapters, ...vendor.languages]
+                    .map((cap) => t(lang, cap.title.key))
+                    .join(' · ')}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </div>
+
+      {!sim.kiosk && <div className="hidden lg:block">{props.dock}</div>}
+
+      <footer
+        aria-label={t(lang, 'shell.status.label')}
+        data-testid="shell-statusbar"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface-2 px-3 py-1 text-sm"
+      >
+        <span>
+          {t(lang, 'shell.status.controller')}: {shell.sim?.state ?? '—'}
+          {stale ? ` (${t(lang, 'shell.status.stale')})` : ''}
+        </span>
+        <span>
+          {t(lang, 'shell.status.comms')}: {shell.commsGatewayCount ?? '—'}
+        </span>
+        <span data-testid="status-problems">
+          {t(lang, 'shell.status.problems')}: {counts.error} error · {counts.warning} warning
+        </span>
+        <span>
+          {t(lang, 'header.project')}: {shell.projectName || projectId || '—'}
+        </span>
+        <span>
+          {t(lang, 'shell.status.baseline')}: —
+        </span>
+        <span data-testid="status-version">
+          {t(lang, 'shell.status.version')}: {shell.envVersion ?? '—'}
+        </span>
+        <span className="ml-auto">
+          {shell.role ?? t(lang, 'shell.role.unknown')}
+          {shell.viaLocalhost ? ` (${t(lang, 'shell.role.localhost')})` : ''}
+        </span>
+      </footer>
+
+      {props.overlays}
+    </div>
+  );
+}

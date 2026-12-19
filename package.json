@@ -5,6 +5,7 @@
     "@vcs/schemas": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
@@ -68,7 +69,9 @@
     "mutate-scl": "tsx scripts/mutate-scl.ts",
     "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts",
     "smoke:dist": "node scripts/smoke-dist.mjs",
-    "check:parity": "node scripts/check-parity.mjs"
+    "check:parity": "node scripts/check-parity.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "type": "module",
   "version": "0.1.0"

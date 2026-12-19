@@ -54,12 +54,12 @@ test.afterAll(async () => {
 });
 
 test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ page, context }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
   // Trang thứ 2 quan sát giá trị tag qua tab Tags.
   const tagsPage = await context.newPage();
-  await tagsPage.goto(BASE);
+  await tagsPage.goto(`${BASE}/legacy/tags`);
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
@@ -84,11 +84,11 @@ test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ 
 });
 
 test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11.6)', async ({ page, context }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
   const tagsPage = await context.newPage();
-  await tagsPage.goto(BASE);
+  await tagsPage.goto(`${BASE}/legacy/tags`);
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
@@ -116,7 +116,7 @@ test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11
 });
 
 test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publish → hết', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -158,7 +158,7 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
 });
 
 test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nudge → undo → Delete/undo', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -216,7 +216,7 @@ test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nu
 });
 
 test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọn, mỗi thao tác một undo', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -272,7 +272,7 @@ test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọ
 });
 
 test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con → copy/paste → Publish → Ungroup', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -382,7 +382,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
 });
 
 test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua thoát/vào designer', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
@@ -448,7 +448,7 @@ test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua tho�
 });
 
 test('E2E HMI designer Phase 4: lưới + trợ giúp + zoom/pan, kéo/chọn/resize đúng tọa độ dưới viewport', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-hmi').click();
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();

@@ -52,6 +52,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm depcheck
+      - run: pnpm check:i18n
       - run: pnpm docs:diagnostics --check
       - run: pnpm docs:equipment --check
       - run: pnpm review:cheats
@@ -175,6 +176,7 @@ jobs:
       # T-OQ-013/T-OQ-017: smoke bundle dist ngay sau build (job e2e đã
       # build sẵn nên rẻ nhất, không thêm job/build riêng).
       - run: pnpm smoke:dist
+      - run: pnpm check:bundle
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

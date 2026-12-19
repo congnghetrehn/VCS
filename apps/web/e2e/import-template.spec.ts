@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 
 test('nút tải template ở bước 1 wizard tải được file .xlsx', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-import').click();
   const link = page.getByTestId('import-download-template');

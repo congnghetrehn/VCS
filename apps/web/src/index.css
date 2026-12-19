@@ -92,3 +92,130 @@
   outline: 2px solid var(--hmi-accent);
   outline-offset: 1px;
 }
+
+/* Design token khung M6 (P6.0.4 Q2=A, docs/OWNER-INBOX.md/D-019 +
+   R-023): CSS variables một chỗ đổi (logo/bảng màu công ty bổ sung sau
+   bằng token), 3 theme sáng/tối/HMI-calm ISA-101-like. Màu trạng thái
+   luôn kèm icon/chữ ở component (StatusBadge), không chỉ dựa màu.
+   Tailwind 4 @theme inline ánh xạ token thành utility bg-surface,
+   text-ink, border-line, bg-accent… */
+@theme inline {
+  --color-surface: var(--vcs-surface);
+  --color-surface-2: var(--vcs-surface-2);
+  --color-surface-3: var(--vcs-surface-3);
+  --color-ink: var(--vcs-text);
+  --color-muted: var(--vcs-muted);
+  --color-line: var(--vcs-border);
+  --color-accent: var(--vcs-accent);
+  --color-accent-ink: var(--vcs-accent-text);
+  --color-ok: var(--vcs-ok);
+  --color-ok-bg: var(--vcs-ok-bg);
+  --color-warn: var(--vcs-warn);
+  --color-warn-bg: var(--vcs-warn-bg);
+  --color-err: var(--vcs-err);
+  --color-err-bg: var(--vcs-err-bg);
+  --color-info: var(--vcs-info);
+  --color-info-bg: var(--vcs-info-bg);
+}
+
+:root,
+[data-theme='light'] {
+  --vcs-surface: #ffffff;
+  --vcs-surface-2: #f3f4f6;
+  --vcs-surface-3: #e5e7eb;
+  --vcs-text: #111827;
+  --vcs-muted: #4b5563;
+  --vcs-border: #d1d5db;
+  --vcs-accent: #1d4ed8;
+  --vcs-accent-text: #ffffff;
+  --vcs-ok: #166534;
+  --vcs-ok-bg: #dcfce7;
+  --vcs-warn: #92400e;
+  --vcs-warn-bg: #fef3c7;
+  --vcs-err: #991b1b;
+  --vcs-err-bg: #fee2e2;
+  --vcs-info: #1e40af;
+  --vcs-info-bg: #dbeafe;
+  --vcs-focus: #1d4ed8;
+}
+
+[data-theme='dark'],
+.dark {
+  --vcs-surface: #111827;
+  --vcs-surface-2: #1f2937;
+  --vcs-surface-3: #374151;
+  --vcs-text: #f9fafb;
+  --vcs-muted: #d1d5db;
+  --vcs-border: #4b5563;
+  --vcs-accent: #60a5fa;
+  --vcs-accent-text: #111827;
+  --vcs-ok: #86efac;
+  --vcs-ok-bg: #14532d;
+  --vcs-warn: #fcd34d;
+  --vcs-warn-bg: #78350f;
+  --vcs-err: #fca5a5;
+  --vcs-err-bg: #7f1d1d;
+  --vcs-info: #93c5fd;
+  --vcs-info-bg: #1e3a8a;
+  --vcs-focus: #93c5fd;
+}
+
+/* HMI-calm (ISA-101-like): nền xám trung tính, màu rực chỉ cho bất
+   thường (warn/err); trạng thái bình thường xám + chữ/icon. */
+[data-theme='hmi-calm'] {
+  --vcs-surface: #e5e7eb;
+  --vcs-surface-2: #d1d5db;
+  --vcs-surface-3: #c3c9d1;
+  --vcs-text: #1f2937;
+  --vcs-muted: #374151;
+  --vcs-border: #9ca3af;
+  --vcs-accent: #374151;
+  --vcs-accent-text: #f9fafb;
+  --vcs-ok: #374151;
+  --vcs-ok-bg: #d1d5db;
+  --vcs-warn: #92400e;
+  --vcs-warn-bg: #fef3c7;
+  --vcs-err: #991b1b;
+  --vcs-err-bg: #fee2e2;
+  --vcs-info: #374151;
+  --vcs-info-bg: #d1d5db;
+  --vcs-focus: #111827;
+  --hmi-run: #6b7280;
+  --hmi-stop: #6b7280;
+  --hmi-ok: #6b7280;
+  --hmi-bg: #e5e7eb;
+  --hmi-fg: #1f2937;
+  --hmi-border: #9ca3af;
+  --hmi-accent: #374151;
+}
+
+/* Vòng focus rõ cho bàn phím (a11y §5.3). */
+:focus-visible {
+  outline: 2px solid var(--vcs-focus, #1d4ed8);
+  outline-offset: 2px;
+}
+
+/* Skeleton nạp route (tôn trọng reduced-motion bên dưới). */
+@keyframes vcs-skeleton {
+  50% {
+    opacity: 0.45;
+  }
+}
+.vcs-skeleton {
+  animation: vcs-skeleton 1.2s ease-in-out infinite;
+  background-color: var(--vcs-surface-3, #e5e7eb);
+  border-radius: 0.375rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vcs-skeleton,
+  .flash {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
