@@ -12,7 +12,10 @@ import { wakeLockAvailable } from './pwa.js';
 import type { RouteEntry } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
+import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
+import { TokenDialog } from './shell/TokenDialog.js';
+import { startShellConnection } from './shell/shell-connection.js';
 import { Shell } from './shell/Shell.js';
 import { useShellStore } from './shell/shell-store.js';
 import { applyTheme, initialTheme } from './shell/theme.js';
@@ -74,6 +77,7 @@ export function App() {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const role = useShellStore((st) => st.role);
+  const notice = useShellStore((st) => st.notice);
   useRouteFocus(location.pathname);
 
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
@@ -83,6 +87,11 @@ export function App() {
       : null;
   const isLegacy = legacyView !== null || (s.kiosk && location.pathname === '/');
   useShellKiosk(s.kiosk, !isLegacy);
+
+  // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
+  useEffect(() => {
+    if (!isLegacy) startShellConnection();
+  }, [isLegacy]);
 
   // Theme khởi tạo cho shell (legacy tự áp trong LegacyApp).
   useEffect(() => {
@@ -176,12 +185,26 @@ export function App() {
       pathname={location.pathname}
       routeProjectId={match?.params['p'] ?? null}
       routeModuleId={match?.route.moduleId ?? null}
-      simBar={null}
+      simBar={<GlobalSimBar lang={lang} />}
       dock={null}
-      overlays={null}
+      overlays={<TokenDialog lang={lang} />}
       onKioskFullscreen={requestFullscreen}
       onKioskExit={exitKiosk}
     >
+      {notice !== null && (
+        <div className="bg-err-bg px-4 py-2 text-err" role="alert" data-testid="shell-notice">
+          {notice}{' '}
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={() => {
+              useShellStore.getState().set({ notice: null });
+            }}
+          >
+            {t(lang, 'shell.notice.dismiss')}
+          </button>
+        </div>
+      )}
       {content}
     </Shell>
   );

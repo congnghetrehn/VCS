@@ -534,6 +534,16 @@ export const I18N_KEYS = [
   'shell.status.stale',
   'shell.simbar.label',
   'shell.skipToContent',
+  'shell.token.title',
+  'shell.token.body',
+  'shell.token.label',
+  'shell.token.actor',
+  'shell.token.submit',
+  'shell.token.clear',
+  'shell.token.cancel',
+  'shell.token.error',
+  'shell.simbar.noControl',
+  'shell.notice.dismiss',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];

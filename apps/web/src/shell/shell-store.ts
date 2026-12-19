@@ -57,6 +57,8 @@ export interface ShellState {
   paletteOpen: boolean;
   helpOpen: boolean;
   tokenDialogOpen: boolean;
+  /** Thông báo lỗi lệnh gần nhất (banner, đóng được). */
+  notice: string | null;
 
   set: (partial: Partial<ShellState>) => void;
   pushEvent: (event: ShellEvent) => void;
@@ -94,6 +96,7 @@ export const useShellStore = create<ShellState>()((set) => ({
   paletteOpen: false,
   helpOpen: false,
   tokenDialogOpen: false,
+  notice: null,
 
   set(partial) {
     set(partial);
