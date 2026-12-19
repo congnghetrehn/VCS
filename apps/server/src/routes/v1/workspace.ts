@@ -15,6 +15,7 @@ import {
   WA_CATALOG,
   createProjectBodySchema,
   diag,
+  deleteProjectBodySchema,
   duplicateProjectBodySchema,
   exportProjectBodySchema,
   projectIdSchema,
@@ -404,4 +405,22 @@ export function registerWorkspaceRoutes(
       }
     },
   );
+
+  fastify.delete('/api/v1/workspace/projects/:id', (req, reply) => {
+    const ctx = requireAction(auth, 'manageWorkspace', req, reply);
+    if (ctx === undefined || !checkOrigin(opts, req, reply)) return;
+    const { id } = req.params as { id: string };
+    const parsed = deleteProjectBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: diag('PJ-E017', 'error', 'xóa cứng phải gửi { confirmId } gõ đúng id dự án'),
+      });
+    }
+    try {
+      return server.deleteProject(id, parsed.data.confirmId, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
 }

@@ -21,6 +21,7 @@ import {
   diag,
   type CreateProjectBody,
   type DashboardSummary,
+  type DeletedProjectTombstone,
   type Diagnostic,
   type PackageJob,
   type OpenProjectResult,
@@ -115,6 +116,7 @@ export interface RunningServer {
   cancelPackageJob(jobId: string, ctx: AuthContext): PackageJob;
   packageArtifact(jobId: string): { path: string; filename: string } | undefined;
   importProject(zipPath: string, id: string, ctx: AuthContext): Promise<ProjectSummary>;
+  deleteProject(id: string, confirmId: string, ctx: AuthContext): DeletedProjectTombstone;
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -726,6 +728,17 @@ export async function createServer(
       });
       publishWorkspace('project.imported', id);
       return summary;
+    },
+    deleteProject: (id, confirmId, ctx) => {
+      const tombstone = workspace.deleteProject(
+        id,
+        confirmId,
+        ctx.actor,
+        ctx.role,
+        sessionRef.current?.id ?? null,
+      );
+      publishWorkspace('project.deleted', id);
+      return tombstone;
     },
     async start() {
       if (started) return;

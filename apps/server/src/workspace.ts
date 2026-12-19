@@ -35,6 +35,7 @@ import {
   projectSchema,
   workspaceConfigSchema,
   type CreateProjectBody,
+  type DeletedProjectTombstone,
   type Diagnostic,
   type ProjectSummary,
   type Role,
@@ -699,6 +700,63 @@ export class WorkspaceService {
       projects[id] ??= {};
     });
     return this.get(id);
+  }
+
+  /**
+   * Xóa cứng dự án (P6.0.5 Q1=A): chỉ dự án đã archive, không đang mở,
+   * confirmId gõ đúng id. Xóa thư mục (kể cả .vcs/bằng chứng — UI bắt
+   * buộc dialog có nút xuất zip dự phòng trước), gỡ chỉ mục, ghi
+   * tombstone vào workspace.yaml làm vết audit còn lại.
+   */
+  deleteProject(
+    id: string,
+    confirmId: string,
+    actor: string,
+    role: Role,
+    openId?: string | null,
+  ): DeletedProjectTombstone {
+    this.#assertWorkspaceMutable('xóa dự án');
+    const dir = this.resolveProjectDir(id);
+    if (confirmId !== id) {
+      throw new WorkspaceError(
+        'PJ-E017',
+        400,
+        `xác nhận xóa không khớp: phải gõ đúng id '${id}'`,
+      );
+    }
+    if (openId === id) {
+      throw new WorkspaceError('PJ-E017', 409, `dự án '${id}' đang mở — đóng trước khi xóa`);
+    }
+    if (!this.isArchived(id)) {
+      throw new WorkspaceError(
+        'PJ-E017',
+        409,
+        `dự án '${id}' chưa lưu trữ — lưu trữ trước khi xóa cứng`,
+      );
+    }
+    const name = this.get(id, openId).name;
+    if (lstatSync(dir).isSymbolicLink()) {
+      rmSync(dir, { force: true });
+    } else {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    const tombstone: DeletedProjectTombstone = {
+      id,
+      name,
+      deletedAt: new Date().toISOString(),
+      deletedBy: actor,
+      role,
+    };
+    this.#mutateIndex((raw) => {
+      const projects = (raw['projects'] ??= {}) as Record<string, unknown>;
+      raw['projects'] = Object.fromEntries(
+        Object.entries(projects).filter(([key]) => key !== id),
+      );
+      if (raw['lastOpenedProjectId'] === id) delete raw['lastOpenedProjectId'];
+      const deleted = (raw['deletedProjects'] ??= []) as unknown[];
+      deleted.push(tombstone);
+    });
+    return tombstone;
   }
 
   archive(id: string, openId?: string | null): ProjectSummary {

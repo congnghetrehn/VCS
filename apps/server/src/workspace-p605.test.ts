@@ -182,3 +182,73 @@ describe('tạo từ mẫu examples (wizard)', () => {
     expect(existsSync(join(dir, 'x1'))).toBe(false);
   });
 });
+
+describe('hard-delete + tombstone (Q1=A)', () => {
+  it('chưa archive → PJ-E017; confirm sai → PJ-E017; đang mở → PJ-E017', async () => {
+    const dir = makeWorkspace(['a', 'b']);
+    const server = await start(dir);
+    const callDelete = async (id: string, confirmId: string) =>
+      server.fastify.inject({
+        method: 'DELETE',
+        url: `/api/v1/workspace/projects/${id}`,
+        payload: { confirmId },
+        remoteAddress: '127.0.0.1',
+      });
+    const notArchived = await callDelete('a', 'a');
+    expect(notArchived.statusCode).toBe(409);
+    expect((notArchived.json<Record<string, unknown>>()['error'] as { code: string }).code).toBe(
+      'PJ-E017',
+    );
+    await call(server, 'POST', '/api/v1/workspace/projects/a/archive');
+    const wrong = await callDelete('a', 'khac');
+    expect(wrong.statusCode).toBe(400);
+    expect(existsSync(join(dir, 'a'))).toBe(true);
+    await call(server, 'POST', '/api/v1/workspace/projects/b/open');
+    await call(server, 'POST', '/api/v1/workspace/projects/b/archive');
+    // b đang mở nên archive bị chặn PJ-E007; xóa b (chưa archive + đang mở) vẫn PJ-E017.
+    const open = await callDelete('b', 'b');
+    expect(open.statusCode).toBe(409);
+    expect(existsSync(join(dir, 'b'))).toBe(true);
+  });
+
+  it('archive + gõ đúng id → xóa thư mục, tombstone workspace.yaml, tạo lại id được', async () => {
+    const dir = makeWorkspace(['a']);
+    const server = await start(dir);
+    await call(server, 'POST', '/api/v1/workspace/projects/a/archive');
+    const deleted = await server.fastify.inject({
+      method: 'DELETE',
+      url: '/api/v1/workspace/projects/a',
+      payload: { confirmId: 'a' },
+      remoteAddress: '127.0.0.1',
+    });
+    expect(deleted.statusCode).toBe(200);
+    const tombstone = deleted.json<Record<string, unknown>>();
+    expect(tombstone['id']).toBe('a');
+    expect(tombstone['role']).toBe('engineer');
+    expect(existsSync(join(dir, 'a'))).toBe(false);
+    const yaml = readFileSync(join(dir, 'workspace.yaml'), 'utf8');
+    expect(yaml).toContain('deletedProjects');
+    expect(yaml).toContain('deletedBy');
+    const list = await call(server, 'GET', '/api/v1/workspace/projects?includeArchived=1');
+    expect(list.body['items']).toEqual([]);
+    const recreated = await call(server, 'POST', '/api/v1/workspace/projects', {
+      id: 'a',
+      name: 'A moi',
+      template: 'empty',
+      controller: 'none',
+    });
+    expect(recreated.status).toBe(201);
+  });
+
+  it('thiếu confirmId → 400 PJ-E017', async () => {
+    const server = await start(makeWorkspace(['a']));
+    const res = await server.fastify.inject({
+      method: 'DELETE',
+      url: '/api/v1/workspace/projects/a',
+      payload: {},
+      remoteAddress: '127.0.0.1',
+    });
+    expect(res.statusCode).toBe(400);
+    expect((res.json<Record<string, unknown>>()['error'] as { code: string }).code).toBe('PJ-E017');
+  });
+});
