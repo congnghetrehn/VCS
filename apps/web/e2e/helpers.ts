@@ -2,7 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 
 export async function gotoTags(page: Page): Promise<void> {
-  await page.goto('/');
+  await page.goto('/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
 }

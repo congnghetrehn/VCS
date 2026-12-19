@@ -77,7 +77,7 @@ test.afterAll(async () => {
 test('E2E comms: gateway running + endpoint, mapping, export CSV, verbose + stop/start', async ({
   page,
 }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
   await page.getByTestId('nav-comms').click();

@@ -1,0 +1,329 @@
+// Đăng ký module khung M6 — @vcs/web (docs/specs/M6-webapp-spec.md/§3.5,
+// Phụ lục A, P6.0.4). Mọi route Phụ lục A có mặt ngay; module chưa tới
+// phase hiện placeholder trung thực (phase + việc tiếp + link legacy),
+// không stub giả dữ liệu. Màn hình thật thay placeholder ở phase của nó
+// (P6.0.5 dự án/dashboard + đưa UI cũ vào khung, M6.1 data hub, …).
+// Vendor: đăng ký Siemens hiện có làm mẫu qua vendor registry — shell
+// không hard-code tên hãng.
+
+import type { Role } from '@vcs/schemas';
+import {
+  ModuleRegistry,
+  VendorRegistry,
+  i18nText,
+  type RouteEntry,
+  type WorkspaceModule,
+} from '../registry/registry.js';
+
+type RouteSpec = Omit<RouteEntry, 'moduleId'>;
+
+function ph(
+  path: string,
+  titleKey: string,
+  phase: string,
+  nextKey: string,
+  legacyPath?: string,
+): RouteSpec {
+  return {
+    path,
+    title: i18nText(titleKey),
+    phase,
+    next: i18nText(nextKey),
+    ...(legacyPath !== undefined ? { legacyPath } : {}),
+  };
+}
+
+const VIEW_DATA: readonly Role[] = ['engineer', 'witness', 'instructor'];
+const ENGINEER: readonly Role[] = ['engineer'];
+
+function projectMenu(segment: string): (projectId: string | null) => string | null {
+  return (projectId) => (projectId === null ? null : `/p/${projectId}/${segment}`);
+}
+
+export const MODULES: readonly WorkspaceModule[] = [
+  {
+    id: 'projects',
+    title: i18nText('module.projects'),
+    icon: 'projects',
+    order: 10,
+    requires: { roles: VIEW_DATA },
+    menuPath: () => '/',
+    routes: [ph('/', 'module.projects', 'P6.0.5', 'shell.next.projects', '/legacy/tags')],
+  },
+  {
+    id: 'dashboard',
+    title: i18nText('module.dashboard'),
+    icon: 'dashboard',
+    order: 20,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('dashboard'),
+    routes: [
+      ph('/p/:p/dashboard', 'module.dashboard', 'P6.0.5', 'shell.next.dashboard', '/legacy/tags'),
+    ],
+  },
+  {
+    id: 'data',
+    title: i18nText('module.data'),
+    icon: 'data',
+    order: 30,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('data/io'),
+    routes: [
+      ph('/p/:p/data/sources', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/import'),
+      ph('/p/:p/data/io', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/tags'),
+      ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
+      ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
+      ph('/p/:p/data/ce', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/ce'),
+      ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
+      ph('/p/:p/data/consistency', 'module.data', 'P6.1.3', 'shell.next.data'),
+      ph('/p/:p/data/design-review', 'module.data', 'P6.1.5', 'shell.next.data', '/legacy/ce'),
+      ph('/p/:p/data/refs', 'module.data', 'P6.1.1', 'shell.next.data'),
+      ph('/p/:p/data/*', 'module.data', 'M6.1', 'shell.next.data', '/legacy/tags'),
+    ],
+  },
+  {
+    id: 'model',
+    title: i18nText('module.model'),
+    icon: 'model',
+    order: 40,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('model/equipment'),
+    routes: [
+      ph('/p/:p/model/equipment', 'module.model', 'P6.1.4', 'shell.next.model', '/legacy/plant'),
+      ph('/p/:p/model/process', 'module.model', 'P6.5.2', 'shell.next.model'),
+      ph('/p/:p/model/studio', 'module.model', 'P6.5.3', 'shell.next.model'),
+      ph('/p/:p/model/calibration', 'module.model', 'P6.5.4', 'shell.next.model'),
+      ph('/p/:p/model/tuning', 'module.model', 'P6.5.5', 'shell.next.model'),
+      ph('/p/:p/model/*', 'module.model', 'M6.5', 'shell.next.model', '/legacy/plant'),
+    ],
+  },
+  {
+    id: 'controller',
+    title: i18nText('module.controller'),
+    icon: 'controller',
+    order: 50,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('controller/code'),
+    routes: [
+      ph(
+        '/p/:p/controller/code',
+        'module.controller',
+        'P6.5.7',
+        'shell.next.controller',
+        '/legacy/plc',
+      ),
+      ph(
+        '/p/:p/controller/viewer',
+        'module.controller',
+        'P6.5.7',
+        'shell.next.controller',
+        '/legacy/plc',
+      ),
+      ph(
+        '/p/:p/controller/import',
+        'module.controller',
+        'P6.1.2',
+        'shell.next.controller',
+        '/legacy/tia',
+      ),
+      ph(
+        '/p/:p/controller/adapters',
+        'module.controller',
+        'P6.5.7',
+        'shell.next.controller',
+        '/legacy/comms',
+      ),
+      ph('/p/:p/controller/capabilities', 'module.controller', 'P6.5.7', 'shell.next.controller'),
+      ph('/p/:p/controller/*', 'module.controller', 'M6.5', 'shell.next.controller', '/legacy/plc'),
+    ],
+  },
+  {
+    id: 'run',
+    title: i18nText('module.run'),
+    icon: 'run',
+    order: 60,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('run/overview'),
+    routes: [
+      ph('/p/:p/run/overview', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
+      ph('/p/:p/run/watch', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
+      ph('/p/:p/run/scope', 'module.run', 'P6.2.3', 'shell.next.run'),
+      ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
+      ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
+      ph('/p/:p/run/recordings', 'module.run', 'P6.2.1', 'shell.next.run'),
+      ph('/p/:p/run/snapshots', 'module.run', 'P6.2.4', 'shell.next.run'),
+      ph('/p/:p/run/controller', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/comms'),
+      ph('/p/:p/run/*', 'module.run', 'M6.2', 'shell.next.run', '/legacy/tags'),
+    ],
+  },
+  {
+    id: 'hmi',
+    title: i18nText('module.hmi'),
+    icon: 'hmi',
+    order: 70,
+    // Trainee thao tác HMI runtime (§3.4) nên module mở cho mọi vai.
+    menuPath: projectMenu('hmi/screens'),
+    routes: [
+      ph('/p/:p/hmi/screens', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      ph('/p/:p/hmi/designer/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      ph('/p/:p/hmi/runtime/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      ph('/p/:p/hmi/symbols', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      ph('/p/:p/hmi/alarms', 'module.hmi', 'P6.4.2', 'shell.next.hmi'),
+      ph('/p/:p/hmi/trends', 'module.hmi', 'P6.4.3', 'shell.next.hmi'),
+      ph('/p/:p/hmi/*', 'module.hmi', 'M6.4', 'shell.next.hmi', '/legacy/hmi'),
+    ],
+  },
+  {
+    id: 'verify',
+    title: i18nText('module.verify'),
+    icon: 'verify',
+    order: 80,
+    requires: { roles: ['engineer', 'witness'] },
+    menuPath: projectMenu('verify/dashboard'),
+    routes: [
+      ph('/p/:p/verify/dashboard', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
+      ph('/p/:p/verify/library', 'module.verify', 'P6.3.1', 'shell.next.verify'),
+      ph('/p/:p/verify/generate', 'module.verify', 'P6.3.3', 'shell.next.verify', '/legacy/ce'),
+      ph('/p/:p/verify/builder/:id', 'module.verify', 'P6.3.4', 'shell.next.verify'),
+      ph('/p/:p/verify/tests', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
+      ph('/p/:p/verify/runs', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
+      ph('/p/:p/verify/runs/:id', 'module.verify', 'P6.3.5', 'shell.next.verify'),
+      ph('/p/:p/verify/compare', 'module.verify', 'P6.3.5', 'shell.next.verify'),
+      ph('/p/:p/verify/coverage', 'module.verify', 'P6.3.3', 'shell.next.verify'),
+      ph('/p/:p/verify/sequences', 'module.verify', 'P6.3.2', 'shell.next.verify'),
+      ph('/p/:p/verify/equivalence', 'module.verify', 'P6.3.11', 'shell.next.verify'),
+      ph('/p/:p/verify/baselines', 'module.verify', 'P6.3.6', 'shell.next.verify'),
+      ph('/p/:p/verify/*', 'module.verify', 'M6.3', 'shell.next.verify', '/legacy/test'),
+    ],
+  },
+  {
+    id: 'fat',
+    title: i18nText('module.fat'),
+    icon: 'fat',
+    order: 90,
+    requires: { roles: ['engineer', 'witness'] },
+    menuPath: projectMenu('fat/sessions'),
+    routes: [
+      ph('/p/:p/fat/procedures', 'module.fat', 'P6.3.7', 'shell.next.fat'),
+      ph('/p/:p/fat/procedures/:id', 'module.fat', 'P6.3.7', 'shell.next.fat'),
+      ph('/p/:p/fat/sessions', 'module.fat', 'P6.3.8', 'shell.next.fat', '/legacy/test'),
+      ph('/p/:p/fat/sessions/:id', 'module.fat', 'P6.3.8', 'shell.next.fat'),
+      ph('/p/:p/fat/witness/:id', 'module.fat', 'P6.3.8', 'shell.next.fat'),
+      ph('/p/:p/fat/punch', 'module.fat', 'P6.3.7', 'shell.next.fat'),
+      ph('/p/:p/fat/loopcheck', 'module.fat', 'P6.3.10', 'shell.next.fat'),
+      ph('/p/:p/fat/packages', 'module.fat', 'P6.3.9', 'shell.next.fat'),
+      ph('/p/:p/fat/*', 'module.fat', 'M6.3', 'shell.next.fat'),
+    ],
+  },
+  {
+    id: 'reports',
+    title: i18nText('module.reports'),
+    icon: 'reports',
+    order: 100,
+    requires: { roles: ['engineer', 'witness'] },
+    menuPath: projectMenu('reports'),
+    routes: [ph('/p/:p/reports', 'module.reports', 'P6.3.9', 'shell.next.reports', '/legacy/test')],
+  },
+  {
+    id: 'libraries',
+    title: i18nText('module.libraries'),
+    icon: 'libraries',
+    order: 110,
+    requires: { roles: ENGINEER },
+    menuPath: projectMenu('libraries'),
+    routes: [ph('/p/:p/libraries', 'module.libraries', 'P6.5.1', 'shell.next.libraries')],
+  },
+  {
+    id: 'twin',
+    title: i18nText('module.twin'),
+    icon: 'twin',
+    order: 120,
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('twin/viewer'),
+    routes: [
+      ph('/p/:p/twin/viewer', 'module.twin', 'P6.6.1', 'shell.next.twin'),
+      ph('/p/:p/twin/mapping', 'module.twin', 'P6.6.2', 'shell.next.twin'),
+      ph('/p/:p/twin/behaviors', 'module.twin', 'P6.6.3', 'shell.next.twin'),
+      ph('/p/:p/twin/*', 'module.twin', 'M6.6', 'shell.next.twin'),
+    ],
+  },
+  {
+    id: 'train',
+    title: i18nText('module.train'),
+    icon: 'train',
+    order: 130,
+    requires: { roles: ['engineer', 'instructor', 'trainee'] },
+    menu: false,
+    routes: [
+      ph('/train/instructor/:session', 'module.train', 'P6.4.6', 'shell.next.train'),
+      ph('/train/trainee/:session', 'module.train', 'P6.4.6', 'shell.next.train'),
+    ],
+  },
+  {
+    id: 'env',
+    title: i18nText('module.env'),
+    icon: 'env',
+    order: 140,
+    requires: { roles: VIEW_DATA },
+    menuPath: () => '/env',
+    routes: [ph('/env', 'module.env', 'P6.5.6', 'shell.next.env')],
+  },
+  {
+    id: 'settings',
+    title: i18nText('module.settings'),
+    icon: 'settings',
+    order: 150,
+    requires: { roles: ENGINEER },
+    menuPath: () => '/settings',
+    routes: [ph('/settings', 'module.settings', 'P6.5.6', 'shell.next.settings')],
+  },
+  {
+    id: 'legacy',
+    title: i18nText('module.legacy'),
+    icon: 'legacy',
+    order: 160,
+    menuPath: () => '/legacy/tags',
+    routes: [
+      // View cũ mount nguyên vẹn (LegacyApp) — route khai ở đây để menu/
+      // palette biết đường; App.tsx nhận diện /legacy/* trước shell.
+      ph('/legacy/:view', 'module.legacy', 'P6.0.5', 'shell.next.projects'),
+    ],
+  },
+  {
+    id: 'help',
+    title: i18nText('module.help'),
+    icon: 'help',
+    order: 170,
+    menuPath: () => '/help',
+    routes: [ph('/help', 'module.help', 'P6.7.3', 'shell.next.help')],
+  },
+];
+
+/** Registry module dùng chung của khung (đăng ký một lần lúc khởi động). */
+export function createModuleRegistry(): ModuleRegistry {
+  const registry = new ModuleRegistry();
+  for (const mod of MODULES) registry.registerModule(mod);
+  return registry;
+}
+
+/**
+ * Vendor hiện có đăng ký làm mẫu (M10+ thêm hãng khác cùng cách này).
+ * Chỉ khai năng lực đã có thật trong sản phẩm M0–M5.
+ */
+export function createVendorRegistry(): VendorRegistry {
+  const registry = new VendorRegistry();
+  registry.registerVendor({
+    id: 'siemens',
+    title: i18nText('vendor.siemens'),
+    importers: [{ id: 'simaticml', title: i18nText('vendor.siemens.importer.simaticml') }],
+    adapters: [
+      { id: 'plcsim-advanced', title: i18nText('vendor.siemens.adapter.plcsim') },
+      { id: 's7', title: i18nText('vendor.siemens.adapter.s7') },
+    ],
+    languages: [
+      { id: 'scl', title: i18nText('vendor.siemens.language.scl') },
+      { id: 'lad', title: i18nText('vendor.siemens.language.lad') },
+    ],
+  });
+  return registry;
+}

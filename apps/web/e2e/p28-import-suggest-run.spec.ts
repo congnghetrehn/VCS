@@ -107,7 +107,7 @@ test.afterAll(async () => {
 });
 
 test('p28 (1a): wizard CSV bẩn — quickfix IO-W002, warnings 4 → 3', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-import').click();
   await page.getByTestId('import-file-input').setInputFiles(dirtyCsv);
@@ -134,7 +134,7 @@ test('p28 (1a): wizard CSV bẩn — quickfix IO-W002, warnings 4 → 3', async 
 test('p28 (1b): wizard fixture 300 — số diagnostic, diff 300/8/0, commit BỊ TỪ CHỐI (18 lỗi)', async ({
   page,
 }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-import').click();
   await page.getByTestId('import-file-input').setInputFiles(FIXTURE_XLSX);
@@ -172,7 +172,7 @@ test('p28 (1b): wizard fixture 300 — số diagnostic, diff 300/8/0, commit B�
 test('p28 (1c): wizard CSV sạch 2 tag — diff 2/8/0, commit OK + banner restart', async ({
   page,
 }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await page.getByTestId('nav-import').click();
   await page.getByTestId('import-file-input').setInputFiles(cleanCsv);
@@ -282,7 +282,7 @@ test.describe('p28 designer', () => {
   test('p28 (2): Designer Suggestions — stats 294/176/36/14/0, lọc confident 36 dòng', async ({
     page,
   }) => {
-    await page.goto(BASE2);
+    await page.goto(`${BASE2}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-plant').click();
     await expect(page.getByTestId('designer-stats')).toHaveText(
@@ -299,7 +299,7 @@ test.describe('p28 designer', () => {
   test('p28 (3): Accept all confident — từ chối vì CR02_SS02 thiếu kind, áp dụng 35 nhóm còn lại → validate OK', async ({
     page,
   }) => {
-    await page.goto(BASE2);
+    await page.goto(`${BASE2}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-plant').click();
     await expect(page.getByTestId('designer-stats')).toBeVisible();
@@ -322,7 +322,7 @@ test.describe('p28 designer', () => {
   test('p28 (4): Equipment — sửa strokeTimeS CR01_FCV02 20 → 25, lưu → đĩa thấy 25, validate OK', async ({
     page,
   }) => {
-    await page.goto(BASE2);
+    await page.goto(`${BASE2}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-plant').click();
     await page.getByTestId('designer-tab-equipment').click();
@@ -343,7 +343,7 @@ test.describe('p28 designer', () => {
   test('p28 (6): Unassigned — gán CR01_BC01_SPEED → CR01_BC01/zeroSpeed + học roleOverrides', async ({
     page,
   }) => {
-    await page.goto(BASE2);
+    await page.goto(`${BASE2}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-plant').click();
     await page.getByTestId('designer-tab-unassigned').click();
@@ -370,7 +370,7 @@ test.describe('p28 designer', () => {
     page,
   }) => {
     await restartServer2();
-    await page.goto(BASE2);
+    await page.goto(`${BASE2}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     // Sim khởi động ở IDLE — bấm Run mới là chân "chạy" của luồng (§14 #8).
     if ((await page.getByTestId('sim-state').textContent()) !== 'RUNNING') {

@@ -57,7 +57,7 @@ test.afterAll(() => {
 });
 
 test('perf: cuộn bảng 20 000 dòng ≥ 50 FPS', async ({ page }) => {
-  await page.goto(BASE + '/');
+  await page.goto(BASE + '/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(page.getByTestId('tags-count')).toHaveText('20000 / 20000 tag');
   const fps = await page.evaluate(async () => {
@@ -84,7 +84,7 @@ test('perf: cuộn bảng 20 000 dòng ≥ 50 FPS', async ({ page }) => {
 });
 
 test('perf: Tag Manager 20 000 dòng nhóm theo thiết bị ≥ 50 FPS (P2.8)', async ({ page }) => {
-  await page.goto(BASE + '/');
+  await page.goto(BASE + '/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(page.getByTestId('tags-count')).toHaveText('20000 / 20000 tag');
   // Fixture không gán equipment → 1 nhóm "Chưa gán" chứa cả 20 000 dòng.

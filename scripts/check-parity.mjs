@@ -9,7 +9,8 @@
 //   - Loại thông điệp WS: quét type: z.literal('...') trong
 //     packages/schemas/src/protocol.ts + protocol-v2.ts (khử trùng
 //     hello/welcome/error dùng chung hai phiên bản).
-//   - View UI: union useState<'tags'|'plc'|...> trong apps/web/src/App.tsx.
+//   - View UI: union LegacyView trong apps/web/src/LegacyApp.tsx (P6.0.4:
+//     view cũ mount ở /legacy/*, khung M6 route ở modules/index.ts).
 // Ma trận phải khai đủ mọi token trên đúng một lần, không khai token
 // không có trong code, trạng thái thuộc tập cho phép, hàng "có UI"/
 // "một phần" phải trỏ view/file UI thật, hàng "chưa có UI"/"ngoại lệ"
@@ -130,10 +131,10 @@ function discoverWs() {
 
 /** View UI từ union useState<...> trong App.tsx. */
 function discoverViews() {
-  const text = read('apps/web/src/App.tsx');
-  const m = /useState<((?:'[^']+'\s*\|\s*)+'[^']+')>\('tags'\)/.exec(text);
+  const text = read('apps/web/src/LegacyApp.tsx');
+  const m = /export type LegacyView = ((?:'[^']+'\s*\|\s*)+'[^']+');/.exec(text);
   if (m === null) {
-    fail('view union', 'apps/web/src/App.tsx', "khai view bằng useState<'tags'|...>('tags') hoặc cập nhật check-parity khi khung route M6 thay thế");
+    fail('view union', 'apps/web/src/LegacyApp.tsx', "khai view bằng export type LegacyView = 'tags' | ...");
     return [];
   }
   return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
@@ -257,7 +258,7 @@ for (const row of rows) {
   for (const v of viewTokens) {
     declaredViews.add(v);
     if (!views.includes(v)) {
-      fail(`view không tồn tại trong App.tsx: view:${v}`, at, 'sửa tên view cho khớp union trong apps/web/src/App.tsx');
+      fail(`view không tồn tại trong LegacyApp.tsx: view:${v}`, at, 'sửa tên view cho khớp LegacyView trong apps/web/src/LegacyApp.tsx');
     }
   }
   const uiFiles = codeTokens(row.ui).filter((t) => t.startsWith('apps/web/'));
