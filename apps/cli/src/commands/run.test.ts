@@ -170,6 +170,35 @@ describe('vcs run — golden T8', () => {
   });
 });
 
+// Bất biến M6 (docs/specs/M6-webapp-spec.md/§19 mục 5,
+// docs/acceptance/m6-baseline-hashes.md): M6 KHÔNG được đổi TraceHasher
+// của 3 ví dụ này ở mốc --until 5s. Hash đổi = hồi quy ngữ nghĩa/tất định,
+// phải điều tra nguyên nhân gốc — không sửa kỳ vọng cho test xanh.
+describe('vcs run — baseline hash trước M6 (--until 5s --hash)', () => {
+  const cases: { dir: string; hash: string }[] = [
+    {
+      dir: join(ROOT, 'examples', 'hello-tags'),
+      hash: '21096ab25e36d6e3a31850ceccea482a3f58fffedcd67da625eb2cff7e8b1d53',
+    },
+    {
+      dir: join(ROOT, 'examples', 'motor-interlock'),
+      hash: '1159733578d5d9e0ce12397b7a8a6354fea36a9999a77ef4b86f08124b825537',
+    },
+    {
+      dir: join(ROOT, 'examples', 'crusher-sequence'),
+      hash: '99d5b5d53241eb4162450366f4b58ffcb706708e8d97c6b980b9bb1b0414e375',
+    },
+  ];
+
+  for (const c of cases) {
+    it(`${c.dir.split(/[\\/]/).pop() ?? c.dir}: hash ghim không đổi`, async () => {
+      const { code, out } = await runCaptured(c.dir, { until: '5s', hash: true });
+      expect(code).toBe(0);
+      expect(hashOf(out)).toBe(c.hash);
+    });
+  }
+});
+
 describe('vcs run — spawn pnpm vcs thật', () => {
   it('pnpm vcs validate examples/hello-tags → exit 0', async () => {
     const { stdout } = await execFileAsync('pnpm', ['vcs', 'validate', `"${EXAMPLES}"`], {

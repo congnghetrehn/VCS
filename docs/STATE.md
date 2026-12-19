@@ -207,9 +207,10 @@
 ## 1. Vị trí hiện tại
 
 - Milestone: **M6 — Webapp hoàn thiện FAT-first, khởi động 2026-12-19** (docs/specs/M6-webapp-spec.md, docs/ROADMAP.md). **M0–M5 đã ký 6/6** (M5 ký 2026-12-16 với gap ghi rõ, docs/STATE.md/§8; `main` ở `a461a0c` + commit upload `_incoming` `36dbb05` chờ chủ sản phẩm quyết dọn). Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 đã duyệt 2026-12-19 (docs/OWNER-INBOX.md/D-020).
-- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 (nhánh `chore/docs-m6-merge`, docs/acceptance/docs-merge-m6.md). Tiếp theo: **P6.0.1** audit UI M0–M5 + ma trận parity (docs/PROMPTS.md/§6).
-- Nhánh: `chore/docs-m6-merge` (từ `de30391` = `develop` sau PR #148)
-- Cập nhật lần cuối: 2026-12-19 bởi AI (sửa mục này vốn stale ở M1/P2.2 từ 2026-11-26; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
+- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 đã merge PR #152 (develop `890f3d1`); pha B báo cáo hiện trạng M0–M5 (docs/acceptance/m0-m5-status.md) + baseline hash 3 ví dụ (docs/acceptance/m6-baseline-hashes.md, test hồi quy `apps/cli/src/commands/run.test.ts`) trên nhánh `m6/status-baseline`. Tiếp theo: **P6.0.1** audit UI M0–M5 + ma trận parity (docs/PROMPTS.md/§6).
+- Skill mới M6 chưa viết, hạn: `docs/skills/SKILL-fat-and-reporting.md` trước P6.3.7, `docs/skills/SKILL-process-modeling.md` trước P6.5.2, `docs/skills/SKILL-3d-twin.md` trước P6.6.1 (docs/specs/M6-webapp-spec.md/§22; ghi ở đây 2026-12-19 vì docs/PROMPTS.md + docs/OWNER-INBOX.md chưa ghi hạn này).
+- Nhánh: `m6/status-baseline` (từ develop `890f3d1`)
+- Cập nhật lần cuối: 2026-12-19 bởi AI (pha B; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
 
 ## 2. Tiến độ prompt
 
