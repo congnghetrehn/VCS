@@ -23,3 +23,18 @@ Dạ, em Mi làm tiếp ngay với phê duyệt của anh ạ: hợp nhất docs
 
 ## 2026-12-19 10:57 +07 — Charmy_03 (báo cáo M6 A+B+P6.0.1)
 Xong cả ba, develop `77e3897` (đã kiểm ls-remote). (1) Hợp nhất docs PR #152 merge `890f3d1`, issue #151 + milestone M6: spec M6 mới, ROADMAP/ADR-0014/ADR-0015/docs-merge-m6 tạo mới, 9 file hợp nhất (AGENTS §4, AMENDMENTS F, AUTONOMY tầng C 10, OWNER-INBOX, PRD §13, PROMPTS, REVIEW-CHECKLISTS, SPIKES S7–S9, STATE §1), 20 file bỏ qua giữ bản sống, cần hỏi 0; `_incoming` thêm/xóa commit riêng trên develop, main vẫn còn `_incoming/` ở `36dbb05` chờ anh quyết dọn. Gate test 5135 passed/1 skipped, CI xanh. (2) m0-m5-status PR #153 merge `68f3c8f`: ký 6/6, M3 8/10, M4 11/13, M5 7/11+2 một phần+2 chưa, conformance 12/14, OQ 12/473; baseline hash hello-tags `21096ab2…1d53`, motor-interlock `11597335…5537`, crusher-sequence `99d5b5d5…e375`, test hồi quy ghim 3 hash ĐÃ CHẠY xanh cả windows; gate test 5140/1. (3) OWNER-INBOX: D-016 token/LAN (R-020), D-017 PDF (R-021), D-018 punch (R-022), D-019 logo/màu (R-023), D-020 kiến trúc ĐÃ DUYỆT, D-021 scoring (R-024), X-009 FAT mẫu, X-010 historian, X-011 3D, X-012 tag SCADA, T-005 S7, T-006 S8. (4) P6.0.1 đã thực thi xong PR #154 merge `77e3897`: parity 35 hàng UI 6/một phần 20/chưa 9, chưa shell/router/registry/vai trò, chưa GP trọn bằng UI, check-parity exit 0 đúng/exit 1 khi sai token, gate test 5143/1 + build, hash không đổi. CHƯA CHẠY spike S7/S9, kiểm UI tay, K4/K5. Việc tiếp P6.0.2 store/protocol v2.
+
+## 2026-12-19 11:37 +07 — anh Tiến
+Em lập plan P6.0.2 kèm câu hỏi tầng C để anh chốt
+
+## 2026-12-19 11:37 +07 — Charmy_03
+Dạ, em Charmy đang lập plan P6.0.2 từ spec M6 §3–4 + audit P6.0.1 + code server thật ạ: store SQLite/migration/bất biến, Artifact/Job/File/Auth/EventBus, protocol v2, kèm kiểm chứng lựa chọn driver SQLite (native dep trên Windows/offline) trước khi hỏi. Xong em trình plan gọn + đúng 3 câu tầng C, mỗi câu có phương án A đề xuất để anh chốt một dòng.
+
+## 2026-12-19 11:39 +07 — Charmy_03 (plan P6.0.2)
+Plan P6.0.2 (base develop `77e3897`, chưa sửa file): package `@vcs/store` (SQLite/migration/trigger bất biến/ArtifactStore), server jobs/files/auth/event-bus + REST `/api/v1/{files,jobs,audit,env}`, WS v2 topics/seq/resync song song v1, schemas api/protocol-v2/roles, diagnostics STO/JOB/AUTH/WA/PJ; ra: workspace/session P6.0.3, shell/UI P6.0.4–0.5, runs/FAT engine/alarms/training phase sau. 9 commit, test store ≥40 + server ≥50, gate đầy đủ gồm build, baseline hash không đổi. Kiểm driver: better-sqlite3 13.2.0 (14/11/2026, N-API, binary đóng gói sẵn Windows x64, không install script, Node ≥22) vs node:sqlite (experimental Node 22, RC từ 24.15, repo .nvmrc/CI Node 22) vs sql.js (không WAL/khóa thật). Ba câu tầng C đề xuất A hết: Q1 better-sqlite3 13.2.0 exact-pin + engines ≥22; Q2 schema v1 11 bảng nền+khung bất biến FAT, hoãn runs/alarms/recordings/calibrations/training; Q3 v2/v1-REST song song một bản, ngoài loopback đường cũ cũng bắt token engineer, localhost không token = engineer. Chờ anh chốt.
+
+## 2026-12-19 11:49 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.0.2
+
+## 2026-12-19 11:49 +07 — Charmy_03
+Dạ, em Charmy triển khai P6.0.2 ngay theo A hết ạ: better-sqlite3 13.2.0, schema v1 11 bảng + trigger bất biến, protocol v2 song song v1 một bản không lỗ quyền. Em ghi plan + quyết định vào STATE, làm 9 commit trên nhánh `m6/p6.0.2-store-protocol`, gate độc lập đầy đủ gồm build + CI Windows, xanh thì PR merge `develop` và báo anh.
