@@ -494,6 +494,9 @@ export const I18N_KEYS = [
   'vendor.siemens.language.scl',
   'vendor.siemens.language.lad',
   'shell.dirtyConfirm',
+  'shell.menu.noProject',
+  'shell.menu.label',
+  'shell.guard.pending',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];

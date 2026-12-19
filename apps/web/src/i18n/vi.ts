@@ -490,4 +490,7 @@ export const vi: Dict = {
   'vendor.siemens.language.scl': 'SCL',
   'vendor.siemens.language.lad': 'LAD (xem)',
   'shell.dirtyConfirm': 'Có thay đổi chưa lưu. Rời màn hình này?',
+  'shell.menu.noProject': 'Chưa mở dự án',
+  'shell.menu.label': 'Điều hướng chính',
+  'shell.guard.pending': 'Đang xác định vai trò…',
 };

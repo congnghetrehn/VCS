@@ -490,4 +490,7 @@ export const en: Dict = {
   'vendor.siemens.language.scl': 'SCL',
   'vendor.siemens.language.lad': 'LAD (viewer)',
   'shell.dirtyConfirm': 'You have unsaved changes. Leave this screen?',
+  'shell.menu.noProject': 'No project open',
+  'shell.menu.label': 'Main navigation',
+  'shell.guard.pending': 'Determining your role…',
 };
