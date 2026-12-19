@@ -6265,3 +6265,11 @@ CI 8/8 xanh, merge develop f4f35db. Hướng dẫn anh pull, xóa external sourc
 ---
 Log tới thời điểm 2026-12-16 09:58 +07.
 ---
+
+## 2026-12-19 08:46 +07 — Kế hoạch ba việc sửa code sau rig 18/12
+
+**Em Charmy:** Sáng thứ Bảy, việc phía em sau rig hôm qua em Charmy rà xong rồi anh Tiến. T-OQ-021 TONR 20→16 byte làm trọn trên VM, không cần rig; T-OQ-022 String qua bridge hẹp hơn tưởng (ReadString/WriteString đã có khi có type hint, lỗi BRG-E014 nằm ở đường suy kiểu Unspecified); T-OQ-023 nối SingleStep_CT thay BRG-E020. Em đề xuất gộp retest String + lag CT vào buổi K4/K5 tuần sau, một kit delta, không chạy lại K1–K3. CHƯA CHẠY: chưa sửa code, chưa gate — mới là kế hoạch đã rà trên develop de30391. Hỏi anh: bắt đầu T-OQ-021 luôn hay để sang tuần cùng K4/K5.
+
+---
+Log tới thời điểm 2026-12-19 08:46 +07.
+---
