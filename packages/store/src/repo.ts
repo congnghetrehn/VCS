@@ -1,0 +1,800 @@
+// Repo RunStore — @vcs/store (P6.0.2).
+// Hàng rào bất biến ở tầng API: repo KHÔNG có update/delete cho
+// fat_results/signatures/audit_log/punch_history/baseline đã khóa —
+// sửa = insert bản mới `supersedes_id`, đọc hiện hành = bản không bị
+// bản nào supersede. Trigger DB (migrations.ts) là hàng rào cuối.
+
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { jobLaneSchema, jobStateSchema, roleSchema, type JobLane, type JobState, type Role } from '@vcs/schemas';
+import type { SqlDriver, SqlParam } from './driver.js';
+import { StoreError, asStoreError } from './errors.js';
+
+/** Id bản ghi mới (metadata — ngẫu nhiên thật được phép ở store, F12). */
+export function newRecordId(prefix: string): string {
+  return `${prefix}-${randomUUID()}`;
+}
+
+function jsonOrNull(v: unknown): string | null {
+  return v === undefined ? null : JSON.stringify(v);
+}
+
+function parseJson(text: string | null, context: string): unknown {
+  if (text === null) return undefined;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new StoreError('STO-E004', `${context}: JSON trong DB hỏng, không parse được`);
+  }
+}
+
+const optStr = z.string().nullable().transform((v) => v ?? undefined);
+
+// --- Jobs -----------------------------------------------------------------------
+
+export interface JobRecord {
+  id: string;
+  kind: string;
+  lane: JobLane;
+  state: JobState;
+  progress: number;
+  params?: unknown;
+  result?: unknown;
+  logArtifact?: string | undefined;
+  resultArtifact?: string | undefined;
+  actor?: string | undefined;
+  role?: Role | undefined;
+  error?: unknown;
+  createdAt: string;
+  startedAt?: string | undefined;
+  endedAt?: string | undefined;
+}
+
+const jobRowSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  lane: jobLaneSchema,
+  state: jobStateSchema,
+  progress: z.number(),
+  params_json: z.string().nullable(),
+  result_json: z.string().nullable(),
+  log_artifact: optStr,
+  result_artifact: optStr,
+  actor: optStr,
+  role: z
+    .string()
+    .nullable()
+    .transform((v) => (v === null ? undefined : roleSchema.parse(v))),
+  error_json: z.string().nullable(),
+  created_at: z.string(),
+  started_at: optStr,
+  ended_at: optStr,
+});
+
+function toJobRecord(row: unknown): JobRecord {
+  const r = jobRowSchema.parse(row);
+  return {
+    id: r.id,
+    kind: r.kind,
+    lane: r.lane,
+    state: r.state,
+    progress: r.progress,
+    params: parseJson(r.params_json, `job ${r.id} params`),
+    result: parseJson(r.result_json, `job ${r.id} result`),
+    logArtifact: r.log_artifact,
+    resultArtifact: r.result_artifact,
+    actor: r.actor,
+    role: r.role,
+    error: parseJson(r.error_json, `job ${r.id} error`),
+    createdAt: r.created_at,
+    startedAt: r.started_at,
+    endedAt: r.ended_at,
+  };
+}
+
+// --- Audit ----------------------------------------------------------------------
+
+export interface AuditRecord {
+  id: number;
+  at: string;
+  actor: string;
+  role: Role;
+  action: string;
+  entity: string;
+  detail?: unknown;
+}
+
+const auditRowSchema = z.object({
+  id: z.number(),
+  at: z.string(),
+  actor: z.string(),
+  role: roleSchema,
+  action: z.string(),
+  entity: z.string(),
+  detail_json: z.string().nullable(),
+});
+
+// --- Append-only entities ---------------------------------------------------------
+
+export interface BaselineRecord {
+  id: string;
+  label: string;
+  created: string;
+  actor?: string | undefined;
+  role?: Role | undefined;
+  projectHash: string;
+  files?: unknown;
+  programId?: unknown;
+  toolVersions?: unknown;
+  notes?: string | undefined;
+  locked: boolean;
+  signed?: unknown;
+  supersedesId?: string | undefined;
+}
+
+export interface FatSessionRecord {
+  id: string;
+  procedureId: string;
+  procedureVersion?: string | undefined;
+  kind: string;
+  baselineId?: string | undefined;
+  state: string;
+  started?: string | undefined;
+  ended?: string | undefined;
+  participants?: unknown;
+}
+
+export interface FatResultRecord {
+  id: string;
+  sessionId: string;
+  stepId: string;
+  status: string;
+  byName: string;
+  byRole: Role;
+  at: string;
+  runId?: string | undefined;
+  comment?: string | undefined;
+  evidence?: unknown;
+  supersedesId?: string | undefined;
+}
+
+export interface SignatureRecord {
+  id: string;
+  sessionId: string;
+  name: string;
+  role: Role;
+  company?: string | undefined;
+  at: string;
+  statement: string;
+  hash: string;
+  supersedesId?: string | undefined;
+}
+
+export interface PunchItemRecord {
+  id: string;
+  title: string;
+  severity: string;
+  status: string;
+  source?: unknown;
+  assignee?: string | undefined;
+  due?: string | undefined;
+  created: string;
+  closed?: string | undefined;
+}
+
+export interface PunchHistoryRecord {
+  id: number;
+  punchId: string;
+  at: string;
+  actor: string;
+  role: Role;
+  action: string;
+  detail?: unknown;
+}
+
+export interface ArtifactRecord {
+  id: string;
+  kind: string;
+  mime: string;
+  size: number;
+  created: string;
+  meta?: unknown;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export class StoreRepo {
+  readonly #driver: SqlDriver;
+  readonly #now: () => Date;
+
+  constructor(driver: SqlDriver, now: () => Date = () => new Date()) {
+    this.#driver = driver;
+    this.#now = now;
+  }
+
+  #iso(): string {
+    return this.#now().toISOString();
+  }
+
+  #run(context: string, sql: string, ...params: SqlParam[]): void {
+    try {
+      this.#driver.prepare(sql).run(...params);
+    } catch (err) {
+      throw asStoreError(err, context);
+    }
+  }
+
+  // projects_meta
+  getMeta(key: string): string | undefined {
+    const row = this.#driver.prepare('SELECT value FROM projects_meta WHERE key=?').get(key) as
+      | { value: string }
+      | undefined;
+    return row?.value;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.#run(
+      `ghi projects_meta '${key}'`,
+      'INSERT INTO projects_meta(key,value,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at',
+      key,
+      value,
+      this.#iso(),
+    );
+  }
+
+  // artifacts (hàng DB; file do ArtifactStore quản)
+  upsertArtifactRow(rec: ArtifactRecord): void {
+    this.#run(
+      `ghi hàng artifact ${rec.id}`,
+      'INSERT INTO artifacts(id,kind,mime,size,created,meta_json) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING',
+      rec.id,
+      rec.kind,
+      rec.mime,
+      rec.size,
+      rec.created,
+      jsonOrNull(rec.meta),
+    );
+  }
+
+  getArtifact(id: string): ArtifactRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM artifacts WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (row === undefined) return undefined;
+    return {
+      id: String(row['id']),
+      kind: String(row['kind']),
+      mime: String(row['mime']),
+      size: Number(row['size']),
+      created: String(row['created']),
+      meta: parseJson((row['meta_json'] as string | null) ?? null, `artifact ${id} meta`),
+    };
+  }
+
+  listArtifacts(): ArtifactRecord[] {
+    const rows = this.#driver.prepare('SELECT id FROM artifacts ORDER BY created, id').all() as Array<{
+      id: string;
+    }>;
+    return rows
+      .map((r) => this.getArtifact(r.id))
+      .filter((r): r is ArtifactRecord => r !== undefined);
+  }
+
+  // jobs
+  insertJob(rec: JobRecord): void {
+    this.#run(
+      `tạo job ${rec.id}`,
+      `INSERT INTO jobs(id,kind,lane,state,progress,params_json,result_json,log_artifact,result_artifact,actor,role,error_json,created_at,started_at,ended_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.kind,
+      rec.lane,
+      rec.state,
+      rec.progress,
+      jsonOrNull(rec.params),
+      jsonOrNull(rec.result),
+      rec.logArtifact ?? null,
+      rec.resultArtifact ?? null,
+      rec.actor ?? null,
+      rec.role ?? null,
+      jsonOrNull(rec.error),
+      rec.createdAt,
+      rec.startedAt ?? null,
+      rec.endedAt ?? null,
+    );
+  }
+
+  updateJob(id: string, patch: Partial<Omit<JobRecord, 'id' | 'createdAt'>>): void {
+    const cols: Array<[string, SqlParam]> = [];
+    const push = (col: string, v: SqlParam | undefined): void => {
+      if (v !== undefined) cols.push([col, v]);
+    };
+    push('kind', patch.kind);
+    push('lane', patch.lane);
+    push('state', patch.state);
+    push('progress', patch.progress);
+    if (patch.params !== undefined) push('params_json', jsonOrNull(patch.params));
+    if (patch.result !== undefined) push('result_json', jsonOrNull(patch.result));
+    push('log_artifact', patch.logArtifact);
+    push('result_artifact', patch.resultArtifact);
+    push('actor', patch.actor);
+    push('role', patch.role);
+    if (patch.error !== undefined) push('error_json', jsonOrNull(patch.error));
+    push('started_at', patch.startedAt);
+    push('ended_at', patch.endedAt);
+    if (cols.length === 0) return;
+    this.#run(
+      `cập nhật job ${id}`,
+      `UPDATE jobs SET ${cols.map(([c]) => `${c}=?`).join(', ')} WHERE id=?`,
+      ...cols.map(([, v]) => v),
+      id,
+    );
+  }
+
+  getJob(id: string): JobRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM jobs WHERE id=?').get(id);
+    return row === undefined ? undefined : toJobRecord(row);
+  }
+
+  listJobs(opts: { limit: number; offset: number; state?: JobState; kind?: string }): Page<JobRecord> {
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts.state !== undefined) {
+      where.push('state=?');
+      params.push(opts.state);
+    }
+    if (opts.kind !== undefined) {
+      where.push('kind=?');
+      params.push(opts.kind);
+    }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM jobs ${clause}`).get(...params) as { n: number }
+    ).n;
+    const rows = this.#driver
+      .prepare(`SELECT * FROM jobs ${clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`)
+      .all(...params, opts.limit, opts.offset);
+    return { items: rows.map(toJobRecord), total, limit: opts.limit, offset: opts.offset };
+  }
+
+  /**
+   * Restart: job queued/running/cancelling của tiến trình trước bị ngắt
+   * → error JOB-E002, KHÔNG chạy lại im lặng. Trả danh sách id đã đánh dấu.
+   */
+  markInterruptedJobs(error: unknown): string[] {
+    const rows = this.#driver
+      .prepare("SELECT id FROM jobs WHERE state IN ('queued','running','cancelling') ORDER BY created_at")
+      .all() as Array<{ id: string }>;
+    const endedAt = this.#iso();
+    for (const { id } of rows) {
+      this.updateJob(id, { state: 'error', error, endedAt });
+    }
+    return rows.map((r) => r.id);
+  }
+
+  // audit (append-only: chỉ append + đọc)
+  appendAudit(input: {
+    actor: string;
+    role: Role;
+    action: string;
+    entity: string;
+    detail?: unknown;
+    at?: string | undefined;
+  }): AuditRecord {
+    const at = input.at ?? this.#iso();
+    let id = 0;
+    try {
+      const r = this.#driver
+        .prepare('INSERT INTO audit_log(at,actor,role,action,entity,detail_json) VALUES (?,?,?,?,?,?)')
+        .run(at, input.actor, input.role, input.action, input.entity, jsonOrNull(input.detail));
+      id = r.lastInsertRowid;
+    } catch (err) {
+      throw asStoreError(err, `ghi audit '${input.action}' trên '${input.entity}'`);
+    }
+    return { id, at, actor: input.actor, role: input.role, action: input.action, entity: input.entity, detail: input.detail };
+  }
+
+  listAudit(opts: {
+    limit: number;
+    offset: number;
+    action?: string | undefined;
+    entity?: string | undefined;
+  }): Page<AuditRecord> {
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts.action !== undefined) {
+      where.push('action=?');
+      params.push(opts.action);
+    }
+    if (opts.entity !== undefined) {
+      where.push('entity=?');
+      params.push(opts.entity);
+    }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM audit_log ${clause}`).get(...params) as {
+        n: number;
+      }
+    ).n;
+    const rows = this.#driver
+      .prepare(`SELECT * FROM audit_log ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(...params, opts.limit, opts.offset);
+    const items = rows.map((row) => {
+      const r = auditRowSchema.parse(row);
+      return {
+        id: r.id,
+        at: r.at,
+        actor: r.actor,
+        role: r.role,
+        action: r.action,
+        entity: r.entity,
+        detail: parseJson(r.detail_json, `audit ${String(r.id)} detail`),
+      };
+    });
+    return { items, total, limit: opts.limit, offset: opts.offset };
+  }
+
+  // baselines (append-only khi khóa; supersedes cho bản mới)
+  insertBaseline(rec: BaselineRecord): void {
+    this.#run(
+      `tạo baseline ${rec.id}`,
+      `INSERT INTO baselines(id,label,created,actor,role,project_hash,files_json,program_id_json,tool_versions_json,notes,locked,signed_json,supersedes_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.label,
+      rec.created,
+      rec.actor ?? null,
+      rec.role ?? null,
+      rec.projectHash,
+      jsonOrNull(rec.files),
+      jsonOrNull(rec.programId),
+      jsonOrNull(rec.toolVersions),
+      rec.notes ?? null,
+      rec.locked ? 1 : 0,
+      jsonOrNull(rec.signed),
+      rec.supersedesId ?? null,
+    );
+  }
+
+  getBaseline(id: string): BaselineRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM baselines WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toBaseline(row);
+  }
+
+  listBaselines(): BaselineRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM baselines ORDER BY created, id')
+      .all() as Array<Record<string, unknown>>;
+    return rows.map(toBaseline);
+  }
+
+  /** Baseline hiện hành = không bị baseline nào supersede. */
+  currentBaselines(): BaselineRecord[] {
+    const rows = this.#driver
+      .prepare(
+        `SELECT * FROM baselines b WHERE NOT EXISTS
+           (SELECT 1 FROM baselines n WHERE n.supersedes_id = b.id)
+         ORDER BY b.created, b.id`,
+      )
+      .all() as Array<Record<string, unknown>>;
+    return rows.map(toBaseline);
+  }
+
+  /** Khóa baseline 0→1 đúng một lần; đã khóa/không tồn tại → STO-E002. */
+  lockBaseline(id: string): void {
+    const existing = this.getBaseline(id);
+    if (existing === undefined) {
+      throw new StoreError('STO-E002', `khóa baseline '${id}': baseline không tồn tại`);
+    }
+    if (existing.locked) {
+      throw new StoreError('STO-E002', `khóa baseline '${id}': baseline đã khóa từ trước`);
+    }
+    this.#run(`khóa baseline ${id}`, 'UPDATE baselines SET locked=1 WHERE id=?', id);
+  }
+
+  // fat sessions (trạng thái phiên sửa được; kết quả/chữ ký thì không)
+  insertFatSession(rec: FatSessionRecord): void {
+    this.#run(
+      `tạo phiên FAT ${rec.id}`,
+      `INSERT INTO fat_sessions(id,procedure_id,procedure_version,kind,baseline_id,state,started,ended,participants_json)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.procedureId,
+      rec.procedureVersion ?? null,
+      rec.kind,
+      rec.baselineId ?? null,
+      rec.state,
+      rec.started ?? null,
+      rec.ended ?? null,
+      jsonOrNull(rec.participants),
+    );
+  }
+
+  getFatSession(id: string): FatSessionRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM fat_sessions WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    if (row === undefined) return undefined;
+    return {
+      id: String(row['id']),
+      procedureId: String(row['procedure_id']),
+      procedureVersion: (row['procedure_version'] as string | null) ?? undefined,
+      kind: String(row['kind']),
+      baselineId: (row['baseline_id'] as string | null) ?? undefined,
+      state: String(row['state']),
+      started: (row['started'] as string | null) ?? undefined,
+      ended: (row['ended'] as string | null) ?? undefined,
+      participants: parseJson(
+        (row['participants_json'] as string | null) ?? null,
+        `phiên FAT ${id} participants`,
+      ),
+    };
+  }
+
+  updateFatSessionState(id: string, state: string, ended?: string): void {
+    this.#run(
+      `cập nhật trạng thái phiên FAT ${id}`,
+      'UPDATE fat_sessions SET state=?, ended=COALESCE(?, ended) WHERE id=?',
+      state,
+      ended ?? null,
+      id,
+    );
+  }
+
+  // fat results (append-only)
+  insertFatResult(rec: FatResultRecord): void {
+    this.#run(
+      `ghi kết quả FAT ${rec.id} (bước ${rec.stepId})`,
+      `INSERT INTO fat_results(id,session_id,step_id,status,by_name,by_role,at,run_id,comment,evidence_json,supersedes_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.sessionId,
+      rec.stepId,
+      rec.status,
+      rec.byName,
+      rec.byRole,
+      rec.at,
+      rec.runId ?? null,
+      rec.comment ?? null,
+      jsonOrNull(rec.evidence),
+      rec.supersedesId ?? null,
+    );
+  }
+
+  listFatResults(sessionId: string): FatResultRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM fat_results WHERE session_id=? ORDER BY at, id')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toFatResult);
+  }
+
+  currentFatResults(sessionId: string): FatResultRecord[] {
+    const rows = this.#driver
+      .prepare(
+        `SELECT * FROM fat_results r WHERE r.session_id=? AND NOT EXISTS
+           (SELECT 1 FROM fat_results n WHERE n.supersedes_id = r.id)
+         ORDER BY r.at, r.id`,
+      )
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toFatResult);
+  }
+
+  // signatures (append-only)
+  insertSignature(rec: SignatureRecord): void {
+    this.#run(
+      `ghi chữ ký ${rec.id}`,
+      `INSERT INTO signatures(id,session_id,name,role,company,at,statement,hash,supersedes_id)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.sessionId,
+      rec.name,
+      rec.role,
+      rec.company ?? null,
+      rec.at,
+      rec.statement,
+      rec.hash,
+      rec.supersedesId ?? null,
+    );
+  }
+
+  listSignatures(sessionId: string): SignatureRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM signatures WHERE session_id=? ORDER BY at, id')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toSignature);
+  }
+
+  currentSignatures(sessionId: string): SignatureRecord[] {
+    const rows = this.#driver
+      .prepare(
+        `SELECT * FROM signatures s WHERE s.session_id=? AND NOT EXISTS
+           (SELECT 1 FROM signatures n WHERE n.supersedes_id = s.id)
+         ORDER BY s.at, s.id`,
+      )
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toSignature);
+  }
+
+  // punch (item sửa được nhưng mọi thay đổi ghi punch_history append-only)
+  insertPunchItem(rec: PunchItemRecord, actor: string, role: Role): void {
+    this.#driver.transaction(() => {
+      this.#run(
+        `tạo punch ${rec.id}`,
+        `INSERT INTO punch_items(id,title,severity,status,source_json,assignee,due,created,closed)
+         VALUES (?,?,?,?,?,?,?,?,?)`,
+        rec.id,
+        rec.title,
+        rec.severity,
+        rec.status,
+        jsonOrNull(rec.source),
+        rec.assignee ?? null,
+        rec.due ?? null,
+        rec.created,
+        rec.closed ?? null,
+      );
+      this.#appendPunchHistory(rec.id, actor, role, 'created', { status: rec.status });
+    });
+  }
+
+  updatePunchItem(
+    id: string,
+    patch: Partial<Pick<PunchItemRecord, 'title' | 'severity' | 'status' | 'assignee' | 'due' | 'closed'>>,
+    actor: string,
+    role: Role,
+    action: string,
+  ): void {
+    const cols: Array<[string, SqlParam]> = [];
+    if (patch.title !== undefined) cols.push(['title', patch.title]);
+    if (patch.severity !== undefined) cols.push(['severity', patch.severity]);
+    if (patch.status !== undefined) cols.push(['status', patch.status]);
+    if (patch.assignee !== undefined) cols.push(['assignee', patch.assignee]);
+    if (patch.due !== undefined) cols.push(['due', patch.due]);
+    if (patch.closed !== undefined) cols.push(['closed', patch.closed]);
+    if (cols.length === 0) return;
+    this.#driver.transaction(() => {
+      this.#run(
+        `cập nhật punch ${id}`,
+        `UPDATE punch_items SET ${cols.map(([c]) => `${c}=?`).join(', ')} WHERE id=?`,
+        ...cols.map(([, v]) => v),
+        id,
+      );
+      this.#appendPunchHistory(id, actor, role, action, patch);
+    });
+  }
+
+  #appendPunchHistory(
+    punchId: string,
+    actor: string,
+    role: Role,
+    action: string,
+    detail: unknown,
+  ): void {
+    this.#run(
+      `ghi lịch sử punch ${punchId}`,
+      'INSERT INTO punch_history(punch_id,at,actor,role,action,detail_json) VALUES (?,?,?,?,?,?)',
+      punchId,
+      this.#iso(),
+      actor,
+      role,
+      action,
+      jsonOrNull(detail),
+    );
+  }
+
+  getPunchItem(id: string): PunchItemRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM punch_items WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toPunchItem(row);
+  }
+
+  listPunchItems(status?: string): PunchItemRecord[] {
+    const rows = (
+      status === undefined
+        ? this.#driver.prepare('SELECT * FROM punch_items ORDER BY created, id').all()
+        : this.#driver
+            .prepare('SELECT * FROM punch_items WHERE status=? ORDER BY created, id')
+            .all(status)
+    ) as Array<Record<string, unknown>>;
+    return rows.map(toPunchItem);
+  }
+
+  listPunchHistory(punchId: string): PunchHistoryRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM punch_history WHERE punch_id=? ORDER BY id')
+      .all(punchId) as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      id: Number(row['id']),
+      punchId: String(row['punch_id']),
+      at: String(row['at']),
+      actor: String(row['actor']),
+      role: roleSchema.parse(row['role']),
+      action: String(row['action']),
+      detail: parseJson(
+        (row['detail_json'] as string | null) ?? null,
+        `punch history ${String(row['id'])} detail`,
+      ),
+    }));
+  }
+}
+
+function toBaseline(row: Record<string, unknown>): BaselineRecord {
+  const id = String(row['id']);
+  return {
+    id,
+    label: String(row['label']),
+    created: String(row['created']),
+    actor: (row['actor'] as string | null) ?? undefined,
+    role:
+      row['role'] === null || row['role'] === undefined
+        ? undefined
+        : roleSchema.parse(row['role']),
+    projectHash: String(row['project_hash']),
+    files: parseJson((row['files_json'] as string | null) ?? null, `baseline ${id} files`),
+    programId: parseJson(
+      (row['program_id_json'] as string | null) ?? null,
+      `baseline ${id} programId`,
+    ),
+    toolVersions: parseJson(
+      (row['tool_versions_json'] as string | null) ?? null,
+      `baseline ${id} toolVersions`,
+    ),
+    notes: (row['notes'] as string | null) ?? undefined,
+    locked: Number(row['locked']) === 1,
+    signed: parseJson((row['signed_json'] as string | null) ?? null, `baseline ${id} signed`),
+    supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+  };
+}
+
+function toFatResult(row: Record<string, unknown>): FatResultRecord {
+  const id = String(row['id']);
+  return {
+    id,
+    sessionId: String(row['session_id']),
+    stepId: String(row['step_id']),
+    status: String(row['status']),
+    byName: String(row['by_name']),
+    byRole: roleSchema.parse(row['by_role']),
+    at: String(row['at']),
+    runId: (row['run_id'] as string | null) ?? undefined,
+    comment: (row['comment'] as string | null) ?? undefined,
+    evidence: parseJson((row['evidence_json'] as string | null) ?? null, `fat result ${id} evidence`),
+    supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+  };
+}
+
+function toSignature(row: Record<string, unknown>): SignatureRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    name: String(row['name']),
+    role: roleSchema.parse(row['role']),
+    company: (row['company'] as string | null) ?? undefined,
+    at: String(row['at']),
+    statement: String(row['statement']),
+    hash: String(row['hash']),
+    supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+  };
+}
+
+function toPunchItem(row: Record<string, unknown>): PunchItemRecord {
+  const id = String(row['id']);
+  return {
+    id,
+    title: String(row['title']),
+    severity: String(row['severity']),
+    status: String(row['status']),
+    source: parseJson((row['source_json'] as string | null) ?? null, `punch ${id} source`),
+    assignee: (row['assignee'] as string | null) ?? undefined,
+    due: (row['due'] as string | null) ?? undefined,
+    created: String(row['created']),
+    closed: (row['closed'] as string | null) ?? undefined,
+  };
+}

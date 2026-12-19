@@ -6,3 +6,18 @@ export { MIGRATIONS, LATEST_SCHEMA_VERSION, migrationChecksum } from './migratio
 export type { Migration } from './migrations.js';
 export { openStore, isNetworkPath } from './store.js';
 export type { OpenStoreOptions, RunStore } from './store.js';
+export { StoreRepo, newRecordId } from './repo.js';
+export type {
+  ArtifactRecord,
+  AuditRecord,
+  BaselineRecord,
+  FatResultRecord,
+  FatSessionRecord,
+  JobRecord,
+  Page,
+  PunchHistoryRecord,
+  PunchItemRecord,
+  SignatureRecord,
+} from './repo.js';
+export { ArtifactStore, ARTIFACT_ID_RE, sha256Hex } from './artifacts.js';
+export type { GcDryRunResult, PutArtifactResult } from './artifacts.js';
