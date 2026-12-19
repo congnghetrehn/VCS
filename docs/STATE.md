@@ -8288,3 +8288,112 @@ store (SQLite/migration/bất biến) + Artifact/Job/File/Auth/EventBus +
 protocol v2 (đổi schema DB/vai trò là tầng C — theo mặc định spec đã
 duyệt docs/OWNER-INBOX.md/D-020, token/LAN docs/OWNER-INBOX.md/D-016
 duyệt sau).
+
+## §43 — P6.0.2 store/protocol v2 (PLAN + quyết định, 2026-12-19)
+
+Anh Tiến chốt **A hết Q1–Q3** 2026-12-19 11:49 +07 (tầng C theo
+docs/AUTONOMY.md mục 2.10 — schema DB/bất biến FAT/quyền vai trò):
+
+- **Q1:** `better-sqlite3` **13.2.0 exact-pin**, sau interface driver một
+  file của `@vcs/store` (chỉ file đó import native); `engines >=22` (khớp
+  `.nvmrc`/CI Node 22). Bản này N-API, binary đóng gói sẵn Windows x64,
+  không install script — **CHƯA CHẠY cài thử Windows**, CI windows phải
+  chứng minh.
+- **Q2:** schema v1 đúng **11 bảng**: `schema_migrations`,
+  `projects_meta`, `artifacts`, `jobs`, `audit_log`, `baselines`,
+  `fat_sessions`, `fat_results`, `signatures`, `punch_items`,
+  `punch_history` (+ `supersedes_id` ở `fat_results`/`signatures`/
+  `baselines`, `actor`/`role` ở audit). Hoãn `runs`/`run_*`/
+  `alarms_history`/`recordings`/`calibrations`/`training_sessions` tới
+  phase sau (P6.3.5/P6.4.2/P6.2.1/P6.5.4/P6.4.5).
+- **Q3:** WS v2 + REST `/api/v1` song song v1/REST cũ **một bản**;
+  localhost không token = `engineer`; ngoài loopback đường cũ mutating
+  cũng bắt token `engineer`; `VCS_ADMIN_TOKEN` ánh xạ `engineer`
+  deprecated + cảnh báo AUTH-W001. Ghi vào docs/OWNER-INBOX.md/D-016 +
+  docs/OWNER-INBOX.md/R-020 (đã quyết A).
+
+Kế hoạch (9 commit nhỏ, mỗi commit lint+depcheck+typecheck+unit liên
+quan xanh trước khi commit; gộp/tách nhỏ hơn nếu gate tốt hơn, ghi sai
+khác ở cuối mục này):
+
+1. `@vcs/schemas`: `roles.ts` (`can(role,action)` thuần theo ma trận
+   docs/specs/M6-webapp-spec.md/§3.4), `api.ts`, `protocol-v2.ts` (zod
+   dùng chung) + diagnostics STO-*/JOB-*/AUTH-*/WA-*/PJ-* đăng ký
+   DiagnosticCatalog + sinh lại docs/diagnostics.md.
+2. `@vcs/store` (JIT exports `src/index.ts` như `@vcs/hmi`): driver
+   interface một file bọc better-sqlite3, migrations forward-only
+   (`PRAGMA user_version` + `schema_migrations(version,checksum,
+   applied_at)`, mỗi migration 1 transaction, backup `.vcs/backup/`
+   trước nâng, checksum lệch/DB mới hơn code → STO-E001 dừng ồn ào),
+   WAL/FULL/busy_timeout 5000/foreign_keys ON, cảnh báo ổ mạng
+   STO-W001; trigger append-only (BEFORE UPDATE/DELETE
+   `fat_results`/`signatures`/`audit_log`/`punch_history`
+   RAISE(ABORT); `baselines` cấm UPDATE/DELETE khi `locked=1`, khóa
+   0→1 đúng một lần không đổi cột khác cùng UPDATE) → STO-E002;
+   rule `store-deps` ở `.dependency-cruiser.cjs` (store → schemas);
+   lint F12: store được wall time metadata, không vào CORE_FILES;
+   tsup server external native.
+3. ArtifactStore (temp→fsync→rename `.vcs/artifacts/<sha256[0:2]>/
+   <sha256>`, dedupe, hàng `artifacts`, đọc kiểm hash tùy chọn
+   STO-E003, `gcDryRun()` chỉ liệt kê không tự xóa) + repo
+   jobs/artifacts/audit + append-only fat/baseline/signatures/punch
+   (repo không có update/delete các bảng này; sửa = insert
+   `supersedes_id`, đọc hiện hành = bản không bị supersede).
+4. AuthLite (`apps/server/src/auth.ts`): 4 vai, token
+   `vcs_<role>_<32 byte ngẫu nhiên>`, chỉ lưu băm scrypt (tham số trong
+   chuỗi băm) ở `workspace.yaml` schema zod (đọc nếu có cạnh
+   project/workspace), verify `timingSafeEqual`, REST Bearer, WS hello;
+   bind ngoài loopback không có token vai nào (kể cả admin cũ) → từ
+   chối khởi động AUTH-E003; actor là nhãn tự khai, audit ghi vai đã
+   xác thực + rõ không phải xác thực doanh nghiệp. `chokidar` khai báo
+   trực tiếp exact-pin ở server (hiện chỉ dep bắc cầu).
+5. EventBus (`event-bus.ts`: `{topic,type,seq,data}` seq đơn điệu/topic,
+   ring 500/topic, `resync(topic,sinceSeq)` phát lại thiếu, quá buffer →
+   snapshot provider theo topic) + WS v2 trong `ws.ts` (hello đàm phán
+   protocol 1|2, topics, seq, resync, `{cmd,id,args}` →
+   `{id,ok,result|error:Diagnostic}`) song song v1, web cũ không sửa;
+   snapshot provider ngay: sim/tags/files/jobs/problems/comms;
+   fat/run/training/alarms/history phase sau, topic pattern mở.
+6. FileService (`files.ts`: whitelist docs/specs/M6-webapp-spec.md/§3.2
+   + `sources/`, `scenarios/`; etag sha256; PUT/DELETE/rename bắt
+   If-Match, lệch 412+Diagnostic; giới hạn mặc định 5 MB text/50 MB
+   binary `io/`; chặn traversal posix+`..`/tuyệt đối/ổ đĩa+realpath
+   symlink thoát gốc+cấm `.vcs/`; watcher chokidar debounce 200 ms bỏ
+   `.vcs/`, suppress tự ghi theo etag, phát `files.changed
+   {path,etag}`) + REST `routes/v1/files.ts`.
+7. TestRunner (`@vcs/testing`) thêm điểm kiểm `AbortSignal` giữa các
+   test, commit riêng; không signal thì hành vi/hash y nguyên; test đơn
+   dài có thể >2 s ghi rõ giới hạn + test đo hủy ≤2 s.
+8. JobService (`jobs.ts`: lanes sim(1 độc quyền)/cpu(1)/io(2),
+   queued→running→done|error|cancelled(+cancelling), AbortSignal
+   handler, tiến độ %+log throttle ≥1 Hz topic `jobs`, log đầy đủ
+   artifact khi kết thúc, lịch sử bảng `jobs` phân trang, restart job
+   running cũ → error JOB-E002 bị ngắt không chạy lại im lặng); test
+   job hiện tại lên JobService lane sim, kết quả artifact + hàng
+   `jobs`, `/api/test/*` giữ bề mặt; REST `routes/v1/{jobs,audit,env}.ts`.
+   Audit mọi thao tác thay đổi (ghi file, job cancel, ghi
+   tag/force/fault qua v2, auth fail) append-only; không audit từng
+   tag delta.
+9. Docs: STATE/OQ/parity matrix API v1 (mở rộng `check-parity` quét
+   đệ quy `routes/v1/` + `protocol-v2.ts`).
+
+Ngoài phạm vi (RA): WorkspaceService/ProjectSession/`vcs serve
+<workspace>` (P6.0.3, chạy projectDir hiện tại, AuthLite config tiêm
+vào), shell/UI token (P6.0.4–0.5), runs persist/compare, FAT engine,
+alarms/history/training/process/twin/packs, REST v1 ngoài
+files/jobs/audit/env-health.
+
+Chuyển tiếp: route thừa (audit P6.0.1: `GET /api/project`,
+`GET /api/sim/hash`, `GET /api/ce/import/:id`,
+`GET /api/import/session/:id`, `GET /api/test/macros`) nêu rõ **không
+xóa ở P6.0.2**; bỏ v1 sau web lên v2 (P6.0.5) + một bản — ghi OQ.
+
+Mục tiêu test: store ≥40, server ≥50 (ma trận quyền đầy đủ, token sai,
+non-loopback, localhost engineer, VCS_ADMIN_TOKEN cũ,
+traversal/etag 412/watcher không tự kích, WS v2
+hello/topics/seq/resync/snapshot + v1 xanh, job lanes/hủy ≤2 s đo
+thật/tiến độ ≥1 Hz/lịch sử restart). Baseline hash 3 dự án không đổi
+(docs/acceptance/m6-baseline-hashes.md, test ghim có sẵn),
+`check-parity` exit 0, e2e hiện có. Gate cuối: install frozen, lint,
+typecheck, depcheck, unit, integration, build, review:cheats,
+docs:diagnostics --check, e2e; log ra file + `echo $?` từng lệnh.

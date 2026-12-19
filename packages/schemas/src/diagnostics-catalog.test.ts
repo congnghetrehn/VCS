@@ -253,3 +253,22 @@ describe('TIA_CATALOG (M5 §8/§15, P5.6)', () => {
     }
   });
 });
+
+describe('Catalog M6 P6.0.2 (STO/JOB/AUTH/WA/PJ)', () => {
+  it('đủ mã + mức độ + title/hint từng mã', async () => {
+    const { STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG } =
+      await import('./diagnostics-catalog.js');
+    expect(STO_CATALOG.codes()).toEqual(['STO-E001', 'STO-E002', 'STO-E003', 'STO-E004', 'STO-W001']);
+    expect(JOB_CATALOG.codes()).toEqual(['JOB-E001', 'JOB-E002', 'JOB-E003']);
+    expect(AUTH_CATALOG.codes()).toEqual(['AUTH-E001', 'AUTH-E002', 'AUTH-E003', 'AUTH-E004', 'AUTH-W001']);
+    expect(WA_CATALOG.codes()).toEqual(['WA-E001', 'WA-E002', 'WA-W001']);
+    expect(PJ_CATALOG.codes()).toEqual(['PJ-E001', 'PJ-E002', 'PJ-E003', 'PJ-E004']);
+    for (const cat of [STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG]) {
+      for (const [code, info] of cat.entries()) {
+        expect(info.severity, code).toBe(code.includes('-W') ? 'warning' : 'error');
+        expect(info.title.length, code).toBeGreaterThan(0);
+        expect(info.hint?.length, code).toBeGreaterThan(0);
+      }
+    }
+  });
+});

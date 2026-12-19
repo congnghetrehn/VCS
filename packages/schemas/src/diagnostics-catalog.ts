@@ -984,6 +984,128 @@ export const SML_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã store M6 (docs/specs/M6-webapp-spec.md/§17, P6.0.2):
+ * DB/artifact của RunStore + ArtifactStore (docs/STATE.md/§43 Q1/Q2). */
+export const STO_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'STO-E001': {
+    severity: 'error',
+    title: 'Migration DB không an toàn (checksum lệch / DB mới hơn code)',
+    hint: 'Không sửa tay .vcs/vcs.db hay schema_migrations. Nâng cấp VCS lên bản hiểu schema này, hoặc khôi phục DB từ .vcs/backup/ rồi chạy lại; migration là forward-only.',
+  },
+  'STO-E002': {
+    severity: 'error',
+    title: 'Vi phạm bất biến chỉ-thêm (append-only)',
+    hint: 'Kết quả FAT/chữ ký/baseline đã khóa/audit/punch history không sửa/xóa được. Tạo bản ghi mới với supersedes_id trỏ bản cũ (hoặc deviation/waiver) thay vì UPDATE/DELETE.',
+  },
+  'STO-E003': {
+    severity: 'error',
+    title: 'Artifact thiếu hoặc hash không khớp',
+    hint: 'File trong .vcs/artifacts/ bị thiếu/hỏng/sửa tay. Khôi phục từ gói FAT/gói dự án hoặc chạy lại job sinh artifact; không sửa tay file artifact.',
+  },
+  'STO-E004': {
+    severity: 'error',
+    title: 'Không mở/ghi được store của dự án',
+    hint: 'Kiểm tra quyền ghi thư mục .vcs/ của dự án và dung lượng đĩa; đóng tiến trình VCS khác đang giữ DB rồi chạy lại.',
+  },
+  'STO-W001': {
+    severity: 'warning',
+    title: 'Dự án nằm trên ổ mạng — SQLite/WAL có thể không an toàn',
+    hint: 'Chuyển dự án về ổ đĩa local của máy chạy server; ổ mạng (vd Z:) có thể làm hỏng WAL/khóa file của SQLite.',
+  },
+});
+
+/** Danh mục mã job M6 (docs/specs/M6-webapp-spec.md/§3.2, §16, P6.0.2). */
+export const JOB_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'JOB-E001': {
+    severity: 'error',
+    title: 'Job không tồn tại hoặc không ở trạng thái cho phép thao tác',
+    hint: 'Làm mới danh sách job (GET /api/v1/jobs) và kiểm tra trạng thái; chỉ job queued/running mới hủy được.',
+  },
+  'JOB-E002': {
+    severity: 'error',
+    title: 'Job bị ngắt do server khởi động lại',
+    hint: 'Job đang chạy khi server dừng nên bị đánh dấu error, không tự chạy lại. Kiểm tra log artifact rồi chạy lại job nếu cần.',
+  },
+  'JOB-E003': {
+    severity: 'error',
+    title: 'Job chạy thất bại',
+    hint: 'Xem log đầy đủ của job (log artifact) để biết nguyên nhân gốc; sửa đầu vào rồi chạy lại.',
+  },
+});
+
+/** Danh mục mã auth roles-lite M6 (docs/specs/M6-webapp-spec.md/§3.4,
+ * P6.0.2 Q3). Không phải xác thực doanh nghiệp. */
+export const AUTH_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'AUTH-E001': {
+    severity: 'error',
+    title: 'Chưa xác thực hoặc token vai trò không hợp lệ',
+    hint: 'Gửi Bearer token vai trò (vcs_<role>_…) hợp lệ, hoặc kết nối từ localhost. Token tạo ở workspace.yaml (chỉ lưu băm scrypt).',
+  },
+  'AUTH-E002': {
+    severity: 'error',
+    title: 'Vai trò hiện tại không có quyền cho thao tác này',
+    hint: 'Đăng nhập bằng vai trò có quyền theo ma trận docs/specs/M6-webapp-spec.md/§3.4 (vd sửa định nghĩa cần engineer).',
+  },
+  'AUTH-E003': {
+    severity: 'error',
+    title: 'Bind ngoài loopback nhưng chưa cấu hình token vai trò nào',
+    hint: 'Cấu hình ít nhất một token vai trò trong workspace.yaml (auth.tokens) trước khi bind ngoài 127.0.0.1, hoặc bind lại localhost.',
+  },
+  'AUTH-E004': {
+    severity: 'error',
+    title: 'workspace.yaml (cấu hình token) không hợp lệ',
+    hint: 'Sửa workspace.yaml theo schema: schemaVersion 1, auth.tokens.<role> là băm scrypt$N$r$p$salt$hash — không dán token thô vào file.',
+  },
+  'AUTH-W001': {
+    severity: 'warning',
+    title: 'VCS_ADMIN_TOKEN đã deprecated — ánh xạ sang vai engineer',
+    hint: 'Chuyển sang token vai trò trong workspace.yaml (auth.tokens.engineer); VCS_ADMIN_TOKEN sẽ bị bỏ ở bản sau.',
+  },
+});
+
+/** Danh mục mã webapp/API M6 (docs/specs/M6-webapp-spec.md/§14, §17). */
+export const WA_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'WA-E001': {
+    severity: 'error',
+    title: 'Yêu cầu API/WS v2 không hợp lệ',
+    hint: 'Gửi đúng schema dùng chung @vcs/schemas (api/protocol-v2): kiểm tra trường bắt buộc, kiểu và giới hạn kích thước.',
+  },
+  'WA-E002': {
+    severity: 'error',
+    title: 'Lệnh/topic WS v2 không được hỗ trợ',
+    hint: 'Chỉ dùng cmd/topic đã khai trong protocol v2 của bản này; fat/run/training/alarms/history đến ở phase sau.',
+  },
+  'WA-W001': {
+    severity: 'warning',
+    title: 'Resync vượt buffer — server gửi snapshot thay vì phát lại',
+    hint: 'Client thay trạng thái topic bằng snapshot nhận được và tiếp tục từ seq của snapshot.',
+  },
+});
+
+/** Danh mục mã dự án/file M6 (FileService, docs/specs/M6-webapp-spec.md/§3.2). */
+export const PJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PJ-E001': {
+    severity: 'error',
+    title: 'Đường dẫn file ngoài whitelist hoặc thoát gốc dự án',
+    hint: 'Chỉ thao tác file trong whitelist dự án (tags/, plant/, plc/, tests/, fat/, hmi/, twin/, sequences/, alarms/, training/, io/, comms/, sources/, scenarios/, vcs.project.yaml); không dùng .., đường tuyệt đối, ổ đĩa, symlink thoát gốc hay .vcs/.',
+  },
+  'PJ-E002': {
+    severity: 'error',
+    title: 'Etag không khớp (file đã đổi từ lần đọc)',
+    hint: 'Đọc lại file để lấy etag mới, hợp nhất thay đổi rồi ghi lại với If-Match là etag mới (412).',
+  },
+  'PJ-E003': {
+    severity: 'error',
+    title: 'File vượt giới hạn kích thước',
+    hint: 'Giới hạn mặc định 5 MB text / 50 MB binary trong io/; chia nhỏ file hoặc đặt file lớn ngoài dự án rồi tham chiếu.',
+  },
+  'PJ-E004': {
+    severity: 'error',
+    title: 'File/thư mục dự án không tồn tại',
+    hint: 'Kiểm tra lại đường dẫn tương đối gốc dự án; làm mới danh sách file (GET /api/v1/files).',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

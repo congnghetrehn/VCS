@@ -44,6 +44,10 @@ export type SimState = z.infer<typeof simStateSchema>;
 const helloSchema = z.object({
   type: z.literal('hello'),
   protocolVersion: z.number().int(),
+  // P6.0.2 (Q3): additive — client v1 qua LAN gửi token vai trò để được
+  // lệnh mutating; web cũ không gửi vẫn chạy trên localhost như trước.
+  token: z.string().min(1).optional(),
+  actor: z.string().min(1).max(100).optional(),
 });
 
 const simCommandSchema = z.object({

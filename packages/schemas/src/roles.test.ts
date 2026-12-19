@@ -1,0 +1,91 @@
+// Test ma trận quyền roles-lite (M6 §3.4, P6.0.2) — khóa từng ô.
+import { describe, expect, it } from 'vitest';
+import { ACTIONS, ROLES, can, roleOfToken, type Action, type Role } from './roles.js';
+
+/** Bảng kỳ vọng tính tay từ docs/specs/M6-webapp-spec.md/§3.4. */
+const EXPECTED: Record<Role, Record<Action, boolean>> = {
+  engineer: {
+    viewData: true,
+    editDefinitions: true,
+    controlSim: true,
+    injectFault: true,
+    runTests: true,
+    runFatStep: true,
+    signFat: true,
+    createPunch: true,
+    operateHmi: true,
+    observeHmi: true,
+    writeTag: true,
+    cancelJob: true,
+    viewAudit: true,
+  },
+  witness: {
+    viewData: true, // chỉ-đọc
+    editDefinitions: false,
+    controlSim: false,
+    injectFault: false,
+    runTests: false, // chỉ chạy bước được giao
+    runFatStep: true,
+    signFat: true, // ký + bình luận
+    createPunch: true,
+    operateHmi: false, // quan sát
+    observeHmi: true,
+    writeTag: false,
+    cancelJob: false,
+    viewAudit: true,
+  },
+  instructor: {
+    viewData: true, // giới hạn theo phiên (P6.4.5)
+    editDefinitions: false,
+    controlSim: true, // phiên huấn luyện
+    injectFault: true,
+    runTests: false,
+    runFatStep: false,
+    signFat: false,
+    createPunch: false,
+    operateHmi: false, // quan sát
+    observeHmi: true,
+    writeTag: false,
+    cancelJob: false,
+    viewAudit: false,
+  },
+  trainee: {
+    viewData: false,
+    editDefinitions: false,
+    controlSim: false,
+    injectFault: false,
+    runTests: false,
+    runFatStep: false,
+    signFat: false,
+    createPunch: false,
+    operateHmi: true,
+    observeHmi: true,
+    writeTag: true, // theo hmi + tag writable
+    cancelJob: false,
+    viewAudit: false,
+  },
+};
+
+describe('can(role, action) — ma trận §3.4 đầy đủ', () => {
+  for (const role of ROLES) {
+    for (const action of ACTIONS) {
+      it(`${role} / ${action} = ${String(EXPECTED[role][action])}`, () => {
+        expect(can(role, action)).toBe(EXPECTED[role][action]);
+      });
+    }
+  }
+});
+
+describe('roleOfToken', () => {
+  const hex = 'a'.repeat(64);
+  it('đọc vai từ tiền tố token hợp lệ', () => {
+    expect(roleOfToken(`vcs_witness_${hex}`)).toBe('witness');
+    expect(roleOfToken(`vcs_engineer_${hex}`)).toBe('engineer');
+  });
+  it('token sai định dạng → undefined', () => {
+    expect(roleOfToken('vcs_witness_xyz')).toBeUndefined();
+    expect(roleOfToken(`vcs_admin_${hex}`)).toBeUndefined();
+    expect(roleOfToken(hex)).toBeUndefined();
+    expect(roleOfToken('')).toBeUndefined();
+  });
+});
