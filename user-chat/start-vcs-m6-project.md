@@ -59,3 +59,6 @@ Cho phép tiếp tục xử lý nhánh m6/p6.0.3-workspace-session tip 5b4f151: 
 
 ## 2026-12-19 15:48 +07 — Charmy_03
 Dạ, em Mi chạy gate độc lập P6.0.3 ngay với phê duyệt của anh ạ: bản sao sạch tip `5b4f151`, gate đầy đủ + baseline hash, đạt thì PR, CI xanh gồm Windows thì merge `develop` và báo anh.
+
+## 2026-12-19 16:19 +07 — Charmy_03 (báo cáo P6.0.3)
+P6.0.3 xong PR #156 merge develop `27f58c0` (kiểm ls-remote, main nguyên `36dbb05`). Gate độc lập bản sao sạch tip `5b4f151`: unit 5393/1, integration 55/2, build 0, e2e 45/1, parity khớp 39 hàng, baseline hash 3 dự án khớp, không sửa code/kỳ vọng. CI dispatch success 8/8 gồm windows-latest. Close() thứ tự cố định idempotent gồm stop() mọi controller external; Q1/Q2/Q3 đúng A. CHƯA CHẠY UI/wizard/zip (P6.0.5), rig thật. Việc tiếp P6.0.4 shell/registry/design system.
