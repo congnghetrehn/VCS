@@ -39,6 +39,9 @@ import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
 import { registerCeRoutes } from './ce-routes.js';
 import { registerTestRoutes } from './test-routes.js';
+import { FileService } from './files.js';
+import { registerFilesRoutes } from './routes/v1/files.js';
+import type { EventBus } from './event-bus.js';
 import { SimulationService } from './sim-service.js';
 import { AuthError, AuthLite, authenticateRequest, loadWorkspaceTokenHashes, sendAuthError } from './auth.js';
 import { WsHub } from './ws.js';
@@ -84,6 +87,10 @@ export interface RunningServer {
   manager: GatewayManager;
   /** P6.0.2: AuthLite roles-lite của server này. */
   auth: AuthLite;
+  /** P6.0.2: FileService whitelist + watcher. */
+  files: FileService;
+  /** P6.0.2: EventBus topic cho WS v2 (files/jobs publish vào đây). */
+  eventBus: EventBus;
   config: ReturnType<typeof resolveServerConfig>;
   url: string;
   start(): Promise<void>;
@@ -249,6 +256,14 @@ export async function createServer(
     maxMessageBytes: config.maxPayloadBytes,
   });
   hub.registerRoutes();
+  // P6.0.2 (M6 §3.2): FileService + REST /api/v1/files; watcher phát
+  // files.changed {path,etag} lên topic files, snapshot provider thật.
+  const files = new FileService(dir);
+  files.startWatching((change) => {
+    hub.eventBus.publish('files', 'files.changed', change);
+  });
+  hub.setSnapshotProvider('files', () => files.snapshot());
+  registerFilesRoutes(fastify, { files, auth });
   // P4.6 (M4 §5.3/§10): GatewayManager — đọc comms.yaml; thiếu file →
   // manager rỗng (không gateway); sai nội dung → dừng khởi động (exit 2).
   // --no-comms → manager rỗng (adapter ngoài vẫn chạy, là controller sim).
@@ -429,6 +444,8 @@ export async function createServer(
     hub,
     manager,
     auth,
+    files,
+    eventBus: hub.eventBus,
     config,
     get url() {
       return url;
@@ -462,6 +479,7 @@ export async function createServer(
       await manager.stopAll();
       service.stop();
       hub.stop();
+      await files.close();
       await fastify.close();
     },
   };
