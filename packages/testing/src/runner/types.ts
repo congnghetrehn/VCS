@@ -158,6 +158,14 @@ export interface TestRunnerOptions {
    * (TC-P38-3); runner `await` hook để caller kịp xả WS giữa các test.
    */
   onProgress?: ((p: TestProgress) => void | Promise<void>) | undefined;
+  /**
+   * Hủy chạy (P6.0.2 JobService): runner kiểm signal GIỮA các test —
+   * test chưa chạy → NOT_RUN, kết quả vẫn trả về đầy đủ (caller kiểm
+   * signal.aborted để đánh dấu job cancelled). Giới hạn: một test đơn
+   * dài không bị ngắt giữa chừng, có thể vượt 2s nếu test đó dài hơn.
+   * Không truyền signal → hành vi/hash y nguyên như trước.
+   */
+  signal?: AbortSignal | undefined;
 }
 
 /** Một nhịp tiến độ chạy suite (P3.8, B67) — mirror ở `test.progress`. */
