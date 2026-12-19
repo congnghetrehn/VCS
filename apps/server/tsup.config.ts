@@ -28,6 +28,6 @@ export default defineConfig({
   // lúc load module (docs/open-questions.md/OQ-405, OQ-414 điểm 24).
   // External như yaml; runtime resolve từ node_modules của app (khai
   // báo dep trực tiếp cùng version ở package.json).
-  external: ['yaml', 'proper-lockfile', 'exceljs', 'node-opcua', 'node-opcua-crypto'],
+  external: ['yaml', 'proper-lockfile', 'exceljs', 'node-opcua', 'node-opcua-crypto', 'better-sqlite3', 'chokidar'],
   noExternal: [/^@vcs\//],
 });

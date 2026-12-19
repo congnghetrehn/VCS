@@ -4,6 +4,11 @@
 
 | Mã | Mức | Tiêu đề | Gợi ý |
 | --- | --- | --- | --- |
+| `AUTH-E001` | error | Chưa xác thực hoặc token vai trò không hợp lệ | Gửi Bearer token vai trò (vcs_<role>_…) hợp lệ, hoặc kết nối từ localhost. Token tạo ở workspace.yaml (chỉ lưu băm scrypt). |
+| `AUTH-E002` | error | Vai trò hiện tại không có quyền cho thao tác này | Đăng nhập bằng vai trò có quyền theo ma trận docs/specs/M6-webapp-spec.md/§3.4 (vd sửa định nghĩa cần engineer). |
+| `AUTH-E003` | error | Bind ngoài loopback nhưng chưa cấu hình token vai trò nào | Cấu hình ít nhất một token vai trò trong workspace.yaml (auth.tokens) trước khi bind ngoài 127.0.0.1, hoặc bind lại localhost. |
+| `AUTH-E004` | error | workspace.yaml (cấu hình token) không hợp lệ | Sửa workspace.yaml theo schema: schemaVersion 1, auth.tokens.<role> là băm scrypt$N$r$p$salt$hash — không dán token thô vào file. |
+| `AUTH-W001` | warning | VCS_ADMIN_TOKEN đã deprecated — ánh xạ sang vai engineer | Chuyển sang token vai trò trong workspace.yaml (auth.tokens.engineer); VCS_ADMIN_TOKEN sẽ bị bỏ ở bản sau. |
 | `BRG-E001` | error | Frame VBP/1 hỏng hoặc lệnh không hợp lệ | Frame phải đúng định dạng VBP/1 (u32 length BE | u8 type | u32 requestId | u8 flags | payload, tối đa 4 MB); lệnh JSON sai schema hoặc auth hello (HMAC) sai → kiểm tra phía Bridge Agent. |
 | `BRG-E002` | error | Lệch phiên bản giao thức VBP/1 | Bridge Agent báo phiên bản giao thức khác VBP/1; cập nhật Bridge Agent hoặc VCS về cùng phiên bản giao thức. |
 | `BRG-E010` | error | Lệnh VBP/1 quá thời gian chờ | Bridge Agent không trả lời trong thời gian chờ; kiểm tra Bridge Agent còn chạy và instance PLCSIM còn sống. |
@@ -69,6 +74,9 @@
 | `IO-W020` | warning | Controller chưa khai báo trong vcs.project.yaml | Khai báo controller trong vcs.project.yaml. |
 | `IO-W030` | warning | Có tiền tố peripheral (P/:P) | Địa chỉ peripheral đã được strip về dạng chuẩn; M1 chưa mô phỏng khác biệt. |
 | `IO-W040` | warning | engMin ≥ engMax hoặc giá trị không phải số | Kiểm tra Range Lo/Hi: phải là số và Lo < Hi (trừ range đảo có chủ đích). |
+| `JOB-E001` | error | Job không tồn tại hoặc không ở trạng thái cho phép thao tác | Làm mới danh sách job (GET /api/v1/jobs) và kiểm tra trạng thái; chỉ job queued/running mới hủy được. |
+| `JOB-E002` | error | Job bị ngắt do server khởi động lại | Job đang chạy khi server dừng nên bị đánh dấu error, không tự chạy lại. Kiểm tra log artifact rồi chạy lại job nếu cần. |
+| `JOB-E003` | error | Job chạy thất bại | Xem log đầy đủ của job (log artifact) để biết nguyên nhân gốc; sửa đầu vào rồi chạy lại. |
 | `LAD-S001` | error | Schema/cấu trúc LAD không hợp lệ | Kiểm tra JSON theo M1 §5.1: rung/parallel không rỗng, key đúng tên, FC/OB không có VAR (static). |
 | `LAD-T001` | error | Tên chưa khai báo | Khai báo tag/biến/DB trước khi dùng, kiểm tra chính tả. |
 | `LAD-T002` | error | Kiểu không khớp | Đổi kiểu operand hoặc giá trị cho khớp; thu hẹp phải dùng box CONVERT. |
@@ -78,6 +86,10 @@
 | `LAD-T006` | error | Gán không hợp lệ | VAR_INPUT chỉ đọc; không ghi vào VAR_INPUT. |
 | `LAD-T009` | error | Trùng tên | Đổi tên một trong các khai báo trùng (biến, network, temp __lad_*). |
 | `LAD-U001` | error | Box/kiểu chưa hỗ trợ | Dùng box/kiểu trong phạm vi M1 §5; String và mảng lồng nhau chưa hỗ trợ. |
+| `PJ-E001` | error | Đường dẫn file ngoài whitelist hoặc thoát gốc dự án | Chỉ thao tác file trong whitelist dự án (tags/, plant/, plc/, tests/, fat/, hmi/, twin/, sequences/, alarms/, training/, io/, comms/, sources/, scenarios/, vcs.project.yaml); không dùng .., đường tuyệt đối, ổ đĩa, symlink thoát gốc hay .vcs/. |
+| `PJ-E002` | error | Etag không khớp (file đã đổi từ lần đọc) | Đọc lại file để lấy etag mới, hợp nhất thay đổi rồi ghi lại với If-Match là etag mới (412). |
+| `PJ-E003` | error | File vượt giới hạn kích thước | Giới hạn mặc định 5 MB text / 50 MB binary trong io/; chia nhỏ file hoặc đặt file lớn ngoài dự án rồi tham chiếu. |
+| `PJ-E004` | error | File/thư mục dự án không tồn tại | Kiểm tra lại đường dẫn tương đối gốc dự án; làm mới danh sách file (GET /api/v1/files). |
 | `PL-E001` | error | Model không tồn tại trong registry | Kiểm tra tên model trong cấu hình; model phải được đăng ký trước khi dùng. |
 | `PL-E002` | error | Tag không khớp kind của role | Gán tag có signal.kind khớp role (DI/DO/AI/AO). |
 | `PL-E003` | error | Thiếu tag bắt buộc cho role | Gán tag cho role bắt buộc, hoặc khai báo role là optional trong model. |
@@ -138,6 +150,11 @@
 | `SML-U010` | warning | Kiểu dữ liệu chưa hỗ trợ | Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. Ở logic mode, block chứa kiểu này bị bỏ cả block. |
 | `SML-W001` | warning | Phần tử/thuộc tính SimaticML không nhận diện được | Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser. |
 | `SML-W020` | warning | Xung đột tag khi import/merge | Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại. |
+| `STO-E001` | error | Migration DB không an toàn (checksum lệch / DB mới hơn code) | Không sửa tay .vcs/vcs.db hay schema_migrations. Nâng cấp VCS lên bản hiểu schema này, hoặc khôi phục DB từ .vcs/backup/ rồi chạy lại; migration là forward-only. |
+| `STO-E002` | error | Vi phạm bất biến chỉ-thêm (append-only) | Kết quả FAT/chữ ký/baseline đã khóa/audit/punch history không sửa/xóa được. Tạo bản ghi mới với supersedes_id trỏ bản cũ (hoặc deviation/waiver) thay vì UPDATE/DELETE. |
+| `STO-E003` | error | Artifact thiếu hoặc hash không khớp | File trong .vcs/artifacts/ bị thiếu/hỏng/sửa tay. Khôi phục từ gói FAT/gói dự án hoặc chạy lại job sinh artifact; không sửa tay file artifact. |
+| `STO-E004` | error | Không mở/ghi được store của dự án | Kiểm tra quyền ghi thư mục .vcs/ của dự án và dung lượng đĩa; đóng tiến trình VCS khác đang giữ DB rồi chạy lại. |
+| `STO-W001` | warning | Dự án nằm trên ổ mạng — SQLite/WAL có thể không an toàn | Chuyển dự án về ổ đĩa local của máy chạy server; ổ mạng (vd Z:) có thể làm hỏng WAL/khóa file của SQLite. |
 | `TAG-E001` | error | Ghi tag sai kiểu/ngoài khoảng | Ghi giá trị đúng kiểu và trong khoảng của tag. |
 | `TAG-E002` | error | Vi phạm quyền sở hữu tag | Chỉ owner của tag mới được ghi; ghi từ bên ngoài phải qua checkWrite + post(). |
 | `TAG-E003` | error | Tag không tồn tại | Kiểm tra tên tag trong TagCatalog. |
@@ -165,6 +182,9 @@
 | `VER-E001` | error | Version yêu cầu không có adapter / không được hỗ trợ | Đặt tiaVersion thành một version có sẵn trong docs/compat-matrix.md (19 hoặc 21), hoặc thêm adapter cho version mới theo docs/specs/version-framework-spec.md/§9 (thêm hàng matrix + adapter + đo T-002/T-003). |
 | `VER-E002` | error | Mismatch version giữa các thành phần | Đổi các thành phần về cùng một version theo docs/compat-matrix.md (vd TIA V21 đi với PLCSIM V8.0; exporter V21 đi với TIA V21); không tự sửa cấu hình cho khớp runtime. |
 | `VER-W001` | warning | Version mới hơn version đã biết | Importer thử đọc version-tolerant; kết quả có thể thiếu phần tử mới của version đó. Cập nhật registry (docs/compat-matrix.yaml) + đo T-002/T-003 nhánh version mới khi có thể. |
+| `WA-E001` | error | Yêu cầu API/WS v2 không hợp lệ | Gửi đúng schema dùng chung @vcs/schemas (api/protocol-v2): kiểm tra trường bắt buộc, kiểu và giới hạn kích thước. |
+| `WA-E002` | error | Lệnh/topic WS v2 không được hỗ trợ | Chỉ dùng cmd/topic đã khai trong protocol v2 của bản này; fat/run/training/alarms/history đến ở phase sau. |
+| `WA-W001` | warning | Resync vượt buffer — server gửi snapshot thay vì phát lại | Client thay trạng thái topic bằng snapshot nhận được và tiếp tục từ seq của snapshot. |
 | `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
 | `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'. |

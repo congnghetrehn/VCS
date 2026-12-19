@@ -1,0 +1,1 @@
+{"dependencies":{"@vcs/schemas":"workspace:*","better-sqlite3":"13.2.0","zod":"4.6.7"},"engines":{"node":">=22"},"exports":{".":"./src/index.ts"},"name":"@vcs/store","private":true,"scripts":{"lint":"eslint src","test":"vitest run","typecheck":"tsc --noEmit -p tsconfig.json"},"type":"module","version":"0.1.0"}

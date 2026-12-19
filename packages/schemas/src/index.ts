@@ -28,7 +28,7 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
@@ -93,3 +93,63 @@ export type {
   CommsStatus,
   CommsLogEntry,
 } from './protocol.js';
+
+export { ROLES, ACTIONS, ROLE_ACTIONS, can, roleSchema, actionSchema, ROLE_TOKEN_RE, roleOfToken } from './roles.js';
+export type { Role, Action } from './roles.js';
+export {
+  apiErrorSchema,
+  paginationQuerySchema,
+  pageSchema,
+  fileEntrySchema,
+  fileReadSchema,
+  fileWriteBodySchema,
+  fileRenameBodySchema,
+  jobLaneSchema,
+  jobStateSchema,
+  jobSummarySchema,
+  auditEntrySchema,
+  envHealthSchema,
+  tokenHashSchema,
+  workspaceConfigSchema,
+} from './api.js';
+export type {
+  ApiError,
+  PaginationQuery,
+  FileEntry,
+  FileRead,
+  FileWriteBody,
+  FileRenameBody,
+  JobLane,
+  JobState,
+  JobSummary,
+  AuditEntry,
+  EnvHealth,
+  WorkspaceConfig,
+} from './api.js';
+export {
+  PROTOCOL_V2,
+  topicSchema,
+  helloV2Schema,
+  welcomeV2Schema,
+  subscribeV2Schema,
+  unsubscribeV2Schema,
+  resyncV2Schema,
+  commandV2Schema,
+  clientMessageV2Schema,
+  eventV2Schema,
+  resultV2Schema,
+  errorV2Schema,
+  serverMessageV2Schema,
+} from './protocol-v2.js';
+export type {
+  Topic,
+  HelloV2,
+  WelcomeV2,
+  ResyncV2,
+  CommandV2,
+  ClientMessageV2,
+  EventV2,
+  ResultV2,
+  ErrorV2,
+  ServerMessageV2,
+} from './protocol-v2.js';

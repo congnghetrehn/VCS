@@ -92,6 +92,7 @@ export class TestRunner {
   readonly #wallNow: () => number;
   readonly #requirements: RequirementDef[];
   readonly #onProgress: TestRunnerOptions['onProgress'];
+  readonly #signal: AbortSignal | undefined;
 
   constructor(opts: TestRunnerOptions) {
     this.#factory = opts.factory;
@@ -99,6 +100,7 @@ export class TestRunner {
     this.#wallNow = opts.wallNow ?? (() => Date.now());
     this.#requirements = opts.requirements ?? [];
     this.#onProgress = opts.onProgress;
+    this.#signal = opts.signal;
   }
 
   async runSuiteAsync(
@@ -189,9 +191,30 @@ export class TestRunner {
     const total = toRun.length;
     let done = 0;
     for (const program of programs) {
-      if (stopped) break;
       const list = byProgram.get(program);
       if (list === undefined || list.length === 0) continue;
+      if (this.#signal?.aborted === true) stopped = true;
+      if (stopped) {
+        // Fail-fast/hủy: mọi test còn lại (kể cả chương trình sau) đều
+        // NOT_RUN + báo tiến độ đủ total, không tạo host thừa.
+        for (const { test } of list) {
+          results.push(
+            syntheticTestResult({
+              id: test.id,
+              title: test.title,
+              suite: program.suite,
+              status: 'NOT_RUN',
+              requirement: test.requirement,
+              tags: test.tags,
+              generated: test.generated,
+              seed,
+            }),
+          );
+          done += 1;
+          await this.#reportProgress({ done, total, lastId: test.id, lastStatus: 'NOT_RUN' });
+        }
+        continue;
+      }
       const h = await getHost();
       const executor = new TestExecutor({
         host: h,
@@ -199,6 +222,7 @@ export class TestRunner {
         wallNow: this.#wallNow,
       });
       for (const { test } of list) {
+        if (this.#signal?.aborted === true) stopped = true;
         if (stopped) {
           results.push(
             syntheticTestResult({

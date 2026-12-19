@@ -17,7 +17,7 @@ function runParity(matrix?: string): { status: number; out: string } {
   return { status: r.status ?? 1, out: `${r.stdout}${r.stderr}` };
 }
 
-describe('check-parity (P6.0.1)', () => {
+describe('check-parity (P6.0.1 + API v1/WS v2 P6.0.2)', () => {
   it('ma trận thật khớp code CLI/API/WS/view → exit 0', () => {
     const r = runParity();
     expect(r.status).toBe(0);
@@ -47,5 +47,20 @@ describe('check-parity (P6.0.1)', () => {
     const r = runParity(bad);
     expect(r.status).toBe(1);
     expect(r.out).toContain('vcs s7 probe');
+  });
+
+  it('xóa hàng API v1 → exit 1 vì route routes/v1 chưa được khai (P6.0.2)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-parity-'));
+    const bad = join(dir, 'parity-matrix.md');
+    const text = await readFile(MATRIX, 'utf8');
+    const kept = text
+      .split('\n')
+      .filter((line) => !line.startsWith('| Jobs/audit/env qua API v1 |'))
+      .join('\n');
+    await writeFile(bad, kept, 'utf8');
+    const r = runParity(bad);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('GET /api/v1/jobs');
+    expect(r.out).toContain('GET /api/v1/env/health');
   });
 });

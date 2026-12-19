@@ -4,10 +4,11 @@
 //
 // Kiểm chứng chéo (không hard-code kết quả):
 //   - Lệnh CLI lá: quét apps/cli/src/commands/index.ts (cây .command()).
-//   - Route API: quét fastify.<method>('<path>') trong apps/server/src/*.ts
-//     (trừ *.test.ts).
+//   - Route API: quét fastify.<method>('<path>') đệ quy trong
+//     apps/server/src/**/*.ts (trừ *.test.ts; gồm routes/v1/ P6.0.2).
 //   - Loại thông điệp WS: quét type: z.literal('...') trong
-//     packages/schemas/src/protocol.ts.
+//     packages/schemas/src/protocol.ts + protocol-v2.ts (khử trùng
+//     hello/welcome/error dùng chung hai phiên bản).
 //   - View UI: union useState<'tags'|'plc'|...> trong apps/web/src/App.tsx.
 // Ma trận phải khai đủ mọi token trên đúng một lần, không khai token
 // không có trong code, trạng thái thuộc tập cho phép, hàng "có UI"/
@@ -82,7 +83,7 @@ function discoverCli() {
   return leaves.map((p) => `vcs ${p}`);
 }
 
-/** Route REST/WS từ fastify.<method>('<path>') trong apps/server/src. */
+/** Route REST/WS từ fastify.<method>('<path>') đệ quy trong apps/server/src. */
 function discoverApi() {
   const dir = join(ROOT, 'apps/server/src');
   const routes = [];
@@ -90,26 +91,41 @@ function discoverApi() {
     fail('apps/server/src', dir, 'thư mục server phải tồn tại');
     return routes;
   }
-  for (const name of readdirSync(dir).sort()) {
-    if (!name.endsWith('.ts') || name.endsWith('.test.ts')) continue;
-    const text = readFileSync(join(dir, name), 'utf8');
-    const re = /fastify\.(get|post|put|delete|patch)\('([^']+)'/g;
-    let m;
-    while ((m = re.exec(text)) !== null) {
-      routes.push(`${m[1].toUpperCase()} ${m[2]}`);
+  const walk = (absDir) => {
+    for (const entry of readdirSync(absDir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const abs = join(absDir, entry.name);
+      if (entry.isDirectory()) {
+        walk(abs);
+        continue;
+      }
+      if (!entry.name.endsWith('.ts') || entry.name.endsWith('.test.ts')) continue;
+      const text = readFileSync(abs, 'utf8');
+      const re = /fastify\.(get|post|put|delete|patch)\('([^']+)'/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        routes.push(`${m[1].toUpperCase()} ${m[2]}`);
+      }
     }
-  }
+  };
+  walk(dir);
   return routes;
 }
 
-/** Loại thông điệp WS từ protocol.ts (cả chiều client và server). */
+/** Loại thông điệp WS từ protocol.ts + protocol-v2.ts (khử trùng). */
 function discoverWs() {
-  const text = read('packages/schemas/src/protocol.ts');
-  const types = [];
-  const re = /type:\s*z\.literal\('([^']+)'\)/g;
-  let m;
-  while ((m = re.exec(text)) !== null) types.push(`WS ${m[1]}`);
-  return types;
+  const types = new Set();
+  for (const rel of [
+    'packages/schemas/src/protocol.ts',
+    'packages/schemas/src/protocol-v2.ts',
+  ]) {
+    const text = read(rel);
+    const re = /type:\s*z\.literal\('([^']+)'\)/g;
+    let m;
+    while ((m = re.exec(text)) !== null) types.add(`WS ${m[1]}`);
+  }
+  return [...types];
 }
 
 /** View UI từ union useState<...> trong App.tsx. */

@@ -2,7 +2,7 @@
 // Server thật trên project tạm (bản sao hello-tags + comms.yaml:
 // 1 Modbus server port 0 + 1 OPC UA server port 0, security None).
 // REST qua fetch, WS qua client `ws` thật.
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { access, cp, mkdir, mkdtemp, readdir, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -281,6 +281,34 @@ describe('REST comms.*', () => {
     const dir = await makeProjectDir();
     await writeFile(join(dir, 'comms', 'comms.yaml'), 'modbusServers:\n  - id: mb1\n    port: 99999\n', 'utf8');
     await expect(createServer(dir, { config: { port: 0 }, silent: true })).rejects.toThrow();
+  });
+
+  it('comms.yaml sai → createServer ném và đóng store (xóa được project, không EBUSY Windows)', async () => {
+    const dir = await makeProjectDir();
+    await writeFile(join(dir, 'comms', 'comms.yaml'), 'modbusServers:\n  - id: mb1\n    port: 99999\n', 'utf8');
+    await expect(createServer(dir, { config: { port: 0 }, silent: true })).rejects.toThrow();
+    // Store mở trước khi validate comms.yaml; đường ném phải đóng DB.
+    // Linux unlink file đang mở vẫn thành công nên rm không chứng minh
+    // được handle đã đóng — quét /proc/self/fd tìm fd còn trỏ vào
+    // vcs.db (kèm -wal/-shm) của đúng project tạm này. Windows không
+    // có /proc nhưng rm recursive tự nó là assert: DB còn mở → EBUSY
+    // (lỗi CI windows-latest P6.0.2).
+    if (process.platform === 'linux') {
+      const dbPath = join(dir, '.vcs', 'vcs.db');
+      const fds = await readdir('/proc/self/fd');
+      const targets = await Promise.all(
+        fds.map(async (fd) => {
+          try {
+            return await readlink(join('/proc/self/fd', fd));
+          } catch {
+            return '';
+          }
+        }),
+      );
+      expect(targets.filter((t) => t === dbPath || t.startsWith(`${dbPath}-`))).toEqual([]);
+    }
+    await rm(dir, { recursive: true, force: true });
+    await expect(access(dir)).rejects.toThrow();
   });
 });
 

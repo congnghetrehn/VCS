@@ -1,0 +1,20 @@
+# `@vcs/store` (M6, P6.0.2)
+
+- RunStore (SQLite per project tại `<project>/.vcs/vcs.db`) + ArtifactStore
+  (content-addressed sha256 tại `.vcs/artifacts/`) — kết quả/bằng chứng ở
+  DB+artifact, định nghĩa ở file/git (docs/AMENDMENTS.md/F3, F-D2).
+  Chỉ import `schemas` (ép bằng dependency-cruiser, rule `store-deps`).
+- **Native sau một file:** chỉ `src/driver.ts` import `better-sqlite3`
+  (13.2.0 exact-pin, Q1 docs/STATE.md/§43); phần còn lại nói chuyện qua
+  interface `SqlDriver`. Đổi driver = sửa một file.
+- **Bất biến chỉ-thêm** (AGENTS.md/§4 M6): `fat_results`, `signatures`,
+  `audit_log`, `punch_history` cấm UPDATE/DELETE bằng trigger;
+  `baselines` cấm sửa/xóa khi `locked=1`, khóa 0→1 đúng một lần không
+  đổi cột khác cùng UPDATE. Repo không có update/delete các bảng này;
+  sửa = insert `supersedes_id`, đọc hiện hành = bản không bị supersede.
+- Migration forward-only, checksum + backup `.vcs/backup/` trước nâng;
+  checksum lệch/DB mới hơn code → `STO-E001` dừng ồn ào, không tự sửa.
+- Wall time được phép cho metadata (docs/AMENDMENTS.md/F12 — store không
+  nằm trong CORE_FILES của lint tất định); không dùng wall time cho
+  logic mô phỏng/chấm điểm.
+- Đổi schema DB/migration là **tầng C** (docs/AUTONOMY.md mục 2.10).

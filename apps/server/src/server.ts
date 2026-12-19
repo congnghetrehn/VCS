@@ -24,7 +24,7 @@ import {
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
-import { diag, hasErrors, type Diagnostic } from '@vcs/schemas';
+import { diag, hasErrors, type Diagnostic, type Role } from '@vcs/schemas';
 import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
@@ -39,8 +39,19 @@ import { registerImportRoutes } from './import-routes.js';
 import { registerPlantRoutes } from './plant-routes.js';
 import { registerCeRoutes } from './ce-routes.js';
 import { registerTestRoutes } from './test-routes.js';
+import { FileService } from './files.js';
+import { registerFilesRoutes } from './routes/v1/files.js';
+import type { EventBus } from './event-bus.js';
 import { SimulationService } from './sim-service.js';
+import { AuthError, AuthLite, authenticateRequest, loadWorkspaceTokenHashes, sendAuthError } from './auth.js';
 import { WsHub } from './ws.js';
+import { ArtifactStore, StoreRepo, openStore, type RunStore } from '@vcs/store';
+import { JobService } from './jobs.js';
+import { registerJobsRoutes } from './routes/v1/jobs.js';
+import { registerAuditRoutes } from './routes/v1/audit.js';
+import { registerEnvRoutes } from './routes/v1/env.js';
+import { VERSION } from './version.js';
+import type { AuditSink } from './auth.js';
 
 /**
  * Giới hạn cứng của ws cho một message (chỉ chống phình bộ nhớ; không phải
@@ -67,6 +78,9 @@ export interface CreateServerOptions {
   /** P4.6: không khởi động comms (manager rỗng — không gateway nào được
    *  tạo; adapter ngoài vẫn chạy vì là controller của mô phỏng). */
   noComms?: boolean;
+  /** P6.0.2 AuthLite: băm token vai trò tiêm vào (test/P6.0.3 workspace);
+   * vắng mặt → đọc workspace.yaml cạnh project/workspace nếu có. */
+  auth?: { tokenHashes?: { [K in Role]?: string | undefined } };
 }
 
 export interface RunningServer {
@@ -78,6 +92,17 @@ export interface RunningServer {
   hub: WsHub;
   /** P4.6: GatewayManager (rỗng khi --no-comms hoặc thiếu comms.yaml). */
   manager: GatewayManager;
+  /** P6.0.2: AuthLite roles-lite của server này. */
+  auth: AuthLite;
+  /** P6.0.2: FileService whitelist + watcher. */
+  files: FileService;
+  /** P6.0.2: EventBus topic cho WS v2 (files/jobs publish vào đây). */
+  eventBus: EventBus;
+  /** P6.0.2: RunStore SQLite (.vcs/vcs.db) + repo + artifact + jobs. */
+  store: RunStore;
+  repo: StoreRepo;
+  artifacts: ArtifactStore;
+  jobs: JobService;
   config: ReturnType<typeof resolveServerConfig>;
   url: string;
   start(): Promise<void>;
@@ -116,9 +141,40 @@ export function collectStartupWarnings(
   return out;
 }
 
+/**
+ * Khởi tạo server; ném lỗi giữa chừng (vd comms.yaml sai nội dung —
+ * validate sau khi store/watcher/jobs đã mở) phải đóng mọi tài nguyên
+ * đã mở trước khi ném lại, nếu không Windows khóa file .vcs/vcs.db
+ * (EBUSY khi xóa project — CI windows-latest P6.0.2; Linux unlink file
+ * đang mở được nên không lộ). Inner đăng ký closer ngay khi mở từng
+ * tài nguyên; ở đây đóng ngược thứ tự mở, lỗi đóng phụ không che lỗi
+ * gốc. Các close đều idempotent (store/files/jobs/hub/service/manager).
+ */
 export async function createServer(
   dir: string,
   opts?: CreateServerOptions,
+): Promise<RunningServer> {
+  const cleanups: Array<() => void | Promise<void>> = [];
+  try {
+    return await createServerInner(dir, opts, (close) => {
+      cleanups.push(close);
+    });
+  } catch (err) {
+    for (const close of cleanups.reverse()) {
+      try {
+        await close();
+      } catch {
+        // Đóng lỗi phụ không được che lỗi khởi tạo gốc.
+      }
+    }
+    throw err;
+  }
+}
+
+async function createServerInner(
+  dir: string,
+  opts: CreateServerOptions | undefined,
+  registerCleanup: (close: () => void | Promise<void>) => void,
 ): Promise<RunningServer> {
   const model = await loadProject(nodeFS(dir));
   if (hasErrors(model.diagnostics)) {
@@ -150,6 +206,17 @@ export async function createServer(
     errorPolicy: 'isolate',
   });
   const config = resolveServerConfig(opts?.config);
+  // P6.0.2 (Q3): AuthLite — token vai trò từ workspace.yaml cạnh
+  // project/workspace (hoặc tiêm vào); bind ngoài loopback không token
+  // vai nào → AUTH-E003 từ chối khởi động.
+  const tokenHashes =
+    opts?.auth?.tokenHashes ?? (await loadWorkspaceTokenHashes(dir));
+  const auth = new AuthLite({
+    tokenHashes,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    bindHost: config.host,
+  });
+  auth.assertCanBind();
   // D-007 (ADR-0009): có VCS_TLS_CERT + VCS_TLS_KEY → HTTPS (mkcert cho LAN,
   // PWA/tablet cần secure context); không cấu hình → HTTP như cũ. Đọc file
   // lỗi → dừng khởi động nêu rõ đường dẫn, không âm thầm rơi về HTTP.
@@ -168,6 +235,25 @@ export async function createServer(
     }
   }
   const scheme = tls !== undefined ? 'https' : 'http';
+  // P6.0.2 (M6 §3.1): RunStore SQLite trong .vcs/ của project; checksum
+  // lệch/DB mới hơn code → STO-E001 dừng khởi động ồn ào. Audit append-
+  // only qua repo là sink chung cho auth/files/ws/jobs.
+  const store = openStore(dir);
+  registerCleanup(() => {
+    store.close();
+  });
+  const repo = new StoreRepo(store.driver);
+  const artifacts = new ArtifactStore(store, repo);
+  const auditSink: AuditSink = (entry) => {
+    repo.appendAudit({
+      actor: entry.actor,
+      role: entry.role,
+      action: entry.action,
+      entity: entry.entity,
+      ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+    });
+  };
+  auth.setAuditSink(auditSink);
   const fastify = Fastify({
     logger:
       opts?.silent === true
@@ -178,12 +264,23 @@ export async function createServer(
           },
     ...(tls !== undefined ? { https: tls } : {}),
   });
+  registerCleanup(() => fastify.close());
   // OQ-045 (T-OQ-005): warning không chặn khởi động nhưng không im lặng —
   // log từng diagnostic (code + message, không giá trị tag).
   const startupWarnings = collectStartupWarnings(
+    store.warnings,
     model.diagnostics,
     plc?.diagnostics ?? [],
     bundle.diagnostics,
+    config.adminToken !== undefined
+      ? [
+          diag(
+            'AUTH-W001',
+            'warning',
+            'VCS_ADMIN_TOKEN đã deprecated — ánh xạ sang vai engineer; chuyển sang token vai trò trong workspace.yaml',
+          ),
+        ]
+      : [],
   );
   for (const d of startupWarnings) {
     fastify.log.warn(
@@ -217,11 +314,50 @@ export async function createServer(
     },
   });
   const hub = new WsHub(fastify, service, {
+    auth,
+    audit: auditSink,
     tickMs: Math.max(1, Math.round(1000 / config.uiRateHz)),
     maxConnections: config.maxConnections,
     maxMessageBytes: config.maxPayloadBytes,
   });
+  registerCleanup(() => {
+    service.stop();
+  });
+  registerCleanup(() => {
+    hub.stop();
+  });
   hub.registerRoutes();
+  // P6.0.2 (M6 §3.2): FileService + REST /api/v1/files; watcher phát
+  // files.changed {path,etag} lên topic files, snapshot provider thật.
+  const files = new FileService(dir);
+  files.startWatching((change) => {
+    hub.eventBus.publish('files', 'files.changed', change);
+  });
+  registerCleanup(() => files.close());
+  hub.setSnapshotProvider('files', () => files.snapshot());
+  registerFilesRoutes(fastify, { files, auth, audit: auditSink });
+  // P6.0.2: JobService lanes + REST jobs/audit/env; snapshot topic jobs;
+  // lệnh WS v2 jobs.cancel nối vào đây. Job cũ chưa xong đã bị đánh dấu
+  // error JOB-E002 trong constructor (restart không chạy lại im lặng).
+  const jobs = new JobService({
+    repo,
+    artifacts,
+    eventBus: hub.eventBus,
+    audit: auditSink,
+  });
+  registerCleanup(() => jobs.close());
+  hub.setSnapshotProvider('jobs', () => jobs.snapshot());
+  hub.setJobCanceller((id, ctx) => jobs.cancel(id, ctx));
+  registerJobsRoutes(fastify, { jobs, auth });
+  registerAuditRoutes(fastify, { repo, auth });
+  registerEnvRoutes(fastify, {
+    auth,
+    version: VERSION,
+    store: {
+      schemaVersion: store.schemaVersion,
+      journalMode: (() => { const v = store.driver.pragma('journal_mode'); return typeof v === 'string' ? v : 'unknown'; })(),
+    },
+  });
   // P4.6 (M4 §5.3/§10): GatewayManager — đọc comms.yaml; thiếu file →
   // manager rỗng (không gateway); sai nội dung → dừng khởi động (exit 2).
   // --no-comms → manager rỗng (adapter ngoài vẫn chạy, là controller sim).
@@ -281,6 +417,7 @@ export async function createServer(
       hub.broadcastCommsLog(entries);
     },
   });
+  registerCleanup(() => manager.stopAll());
   hub.attachComms(manager);
   const webDistDir =
     opts?.webDistDir ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist');
@@ -325,6 +462,25 @@ export async function createServer(
       roles: Object.entries(inst.signals ?? {}).map(([role, tag]) => ({ role, tag })),
     })),
   };
+  // P6.0.2 (Q3): đường cũ mutating (POST/PUT/DELETE/PATCH /api/* ngoài
+  // /api/v1) bắt vai engineer — localhost không token vẫn là engineer
+  // nên web cũ không đổi; ngoài loopback phải có token engineer (hoặc
+  // VCS_ADMIN_TOKEN deprecated). GET cũ giữ nguyên bề mặt.
+  fastify.addHook('onRequest', async (req, reply) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
+    const path = req.url.split('?')[0] ?? '';
+    if (!path.startsWith('/api/') || path.startsWith('/api/v1/')) return;
+    try {
+      const ctx = authenticateRequest(auth, req);
+      auth.requireRole(ctx, 'editDefinitions');
+    } catch (err) {
+      if (err instanceof AuthError) {
+        sendAuthError(reply, err);
+        return;
+      }
+      throw err;
+    }
+  });
   registerRestRoutes(fastify, projectInfo, {
     hasWebBuild,
     plc: { dir, tags: model.catalog.all() },
@@ -336,7 +492,7 @@ export async function createServer(
   // P2.8 (commit 5): suggest/apply/tags/models/equipment (Designer).
   registerPlantRoutes(fastify, dir);
   // P3.8 (M3 §11.2): chạy test + lấy kết quả + biểu đồ qua API.
-  registerTestRoutes(fastify, dir, { hub });
+  registerTestRoutes(fastify, dir, { hub, jobService: jobs });
   // P3.8 (M3 §11.2): C&E import/bindings/generate/try/validate qua API.
   registerCeRoutes(fastify, dir);
   // P4.6 (M4 §10.1): REST comms.* qua GatewayManager.
@@ -382,6 +538,13 @@ export async function createServer(
     service,
     hub,
     manager,
+    auth,
+    files,
+    eventBus: hub.eventBus,
+    store,
+    repo,
+    artifacts,
+    jobs,
     config,
     get url() {
       return url;
@@ -415,6 +578,9 @@ export async function createServer(
       await manager.stopAll();
       service.stop();
       hub.stop();
+      await files.close();
+      await jobs.close();
+      store.close();
       await fastify.close();
     },
   };

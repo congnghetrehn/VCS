@@ -60,10 +60,10 @@ async function main() {
     checks.push({ id, label, status, detail, required });
   };
 
-  // Node >= 20.11 (M0 §3.2).
+  // Node >= 22 (M0 §3.2; P6.0.2 Q1 engines >=22 khớp .nvmrc/CI).
   const nodeRaw = process.version;
-  const nodeOk = atLeast(parseVersion(nodeRaw), [20, 11, 0]);
-  check('node', 'Node.js >= 20.11', nodeOk ? 'ok' : 'fail', nodeRaw);
+  const nodeOk = atLeast(parseVersion(nodeRaw), [22, 0, 0]);
+  check('node', 'Node.js >= 22', nodeOk ? 'ok' : 'fail', nodeRaw);
 
   // pnpm (M0 §3.2). Chỉ kiểm binary trên PATH; thiếu thì báo, dùng npx thay thế.
   const pnpmRaw = run('pnpm', ['--version']);
