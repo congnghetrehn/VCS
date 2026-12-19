@@ -77,3 +77,12 @@ Chốt A hết Q1–Q3, em triển khai P6.0.4
 
 ## 2026-12-19 20:22 +07 — Charmy_03
 Dạ, em Mi triển khai P6.0.4 ngay theo A hết ạ: router tự viết + Tailwind/CSS variables + lucide, ISA-101-like logo chữ VCS tạm, components nền, legacy giữ nguyên dưới `/legacy/*`. Gate gồm bundle ≤350KB + axe 0 serious/critical + CI Windows, xanh thì PR merge `develop` và báo anh kèm ảnh shell nếu chụp được trong e2e.
+
+## 2026-12-19 21:21 +07 — Charmy_03 (báo cáo P6.0.4)
+P6.0.4 implement xong nhánh `m6/p6.0.4-shell-registry` tip `5549d73`, 8 commit, chưa PR/merge: shell/registry/vendor registry/3 theme ISA-101-like/WS v2 token/components nền/dock/palette/legacy 9 view. Gate implementer: unit 5450/1, e2e 55/1, bundle 231,4KB gzip, axe 0 serious/critical, route median 91ms, baseline hash không đổi. ci.yml còn thiếu 2 step check:i18n/check:bundle do token gh thiếu workflow scope, cần upload qua browser. Gate độc lập bị cổng execution-risk chặn, chưa chạy; xin anh phê duyệt rõ để gate + PR + upload ci.yml + merge khi CI xanh.
+
+## 2026-12-19 21:22 +07 — anh Tiến
+Cho phép tiếp tục xử lý nhánh m6/p6.0.4-shell-registry tip 5549d73: bản sao sạch, cài frozen, gate độc lập đầy đủ, PR + upload ci.yml qua browser + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-19 21:22 +07 — Charmy_03
+Dạ, em Mi chạy gate độc lập P6.0.4 ngay ạ: bản sao sạch tip `5549d73`, gate đầy đủ + bundle/axe/i18n + baseline hash, đạt thì PR, upload 2 step ci.yml qua browser, CI xanh gồm Windows thì merge `develop` và báo anh.
