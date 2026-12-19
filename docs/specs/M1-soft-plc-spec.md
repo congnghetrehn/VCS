@@ -171,7 +171,7 @@ DB_Sub TIA 7 byte, CPU 1511-1 PN, standard access):
 6. Tổng kích thước DB (instance DB hoặc global DB) KHÔNG làm tròn chẵn (= byte cuối nội dung).
 7. Instance DB của FB (§3.5): 4 section VAR_INPUT / VAR_OUTPUT / VAR_IN_OUT / VAR(static) theo thứ tự khai báo; MỖI section bắt đầu ở byte chẵn; Bool gói bit CHỈ trong section.
 8. Struct instance FB lồng (multi-instance) có kích thước đúng nội dung (không làm tròn chẵn như struct thường) — DB_Motor 33 byte chứng minh: `sub` 7 byte, không phải 8.
-9. System block (bảng O, docs/STATE.md/§20): TON_TIME/TOF_TIME/TP_TIME 16 byte (nội bộ 4 byte + PT @+4 + ET @+8 + bit @+12: IN @+12.1, Q @+12.2); TONR_TIME 20 byte (như TON + `_accum` @+16); CTU_INT/CTD_INT/CTUD_INT 6 byte (6 bit CU/CD/R/LD/QU/QD @+0 + PV @+2 + CV @+4).
+9. System block (bảng O, docs/STATE.md/§20): TON_TIME/TOF_TIME/TP_TIME/TONR_TIME 16 byte (nội bộ 4 byte + PT @+4 + ET @+8 + bit @+12: IN @+12.1, Q @+12.2; TONR đo rig TIA V21 2026-12-18 — tonr1 @88, field kế @104, không member R hiện trong DB, T-OQ-021; vị trí bit R trong 16 byte chưa đo, VCS giả định R @+12.3 — docs/open-questions.md/OQ-425 còn mở một phần); CTU_INT/CTD_INT/CTUD_INT 6 byte (6 bit CU/CD/R/LD/QU/QD @+0 + PV @+2 + CV @+4).
 
 Trả về `FieldInfo { name, type, byteOffset, bitOffset?, size }`. M1 chỉ cần layout đúng và truy cập đúng; export địa chỉ tuyệt đối cho Snap7 là việc sau, nhưng layout phải đúng ngay để khỏi sửa.
 
@@ -480,10 +480,11 @@ Trường công khai: `IN: Bool, PT: Time, Q: Bool, ET: Time`. Nội bộ: `_sta
   - Khi `_running`: `ET=min(now−_start,PT); Q = (now−_start) < PT`; khi hết xung `_running=false` (nhưng nếu IN vẫn true, **không** kích lại cho tới khi IN xuống rồi lên `VERIFY`: chặn bằng `_prevIn`).
   - Cạnh lên `IN` trong lúc đang phát xung: bỏ qua (không retrigger).
   - Khi xung kết thúc và `IN` false: `ET=0`.
-- **TONR** — retentive on-delay (`IN, R, PT, Q, ET`):
-  - `R` true: `ET=0; Q=false; _accum=0; _running=false`.
-  - `IN` true: nếu cạnh lên `_start=now; _running=true`; `ET = min(_accum + (now − _start), PT)` (kẹp PT — OQ-456, đo TIA); `Q = ET ≥ PT`.
-  - `IN` false và `_running`: `_accum = min(_accum + (now − _start), PT)`; `_running=false`; `ET=_accum`; `Q = ET ≥ PT`.
+- **TONR** — retentive on-delay (`IN, R, PT, Q, ET`): ET đóng vai accum
+  (TONR_TIME 16 byte, không có `_accum` riêng — đo rig 2026-12-18, T-OQ-021).
+  - `R` true: `ET=0; Q=false; _running=false`.
+  - `IN` true: nếu bắt đầu đoạn chạy (`_running` false) `_start=now − min(ET, PT); _running=true`; `ET = min(now − _start, PT)` (kẹp PT — OQ-456, đo TIA); `Q = ET ≥ PT`.
+  - `IN` false và `_running`: `ET = min(now − _start, PT)`; `_running=false`; `Q = ET ≥ PT` (ET giữ làm accum cho đoạn sau).
 - Tất cả timer: `ET` và `Q` cập nhật mỗi lần gọi, và **cập nhật sống theo thời gian thực kể cả scan không gọi** khi đọc member instance (`#ton.ET`/`#ton.Q`, watch) — OQ-457, đo TIA 2026-12-14 (ET chạy tới PT, Q lên dù block không được gọi). Handler lưu IN/PT lần gọi cuối vào instance để tính sống.
 
 ### 9.4 Counter IEC (`PV, CV` kiểu Int mặc định; biến thể DInt theo tham số kiểu)

@@ -730,13 +730,16 @@ R_TRIG/F_TRIG `CLK@0.0, Q@0.1, _m@0.2` (2 byte);
 SR `S1@0.0, R@0.1, Q1@0.2`, RS `S@0.0, R1@0.1, Q1@0.2` (2 byte);
 TON/TOF/TP `_start@0, PT@4, ET@8, _running@12.0, IN@12.1, Q@12.2,
 _prevIn@12.3, _reserved0..2@13..15` (16 byte); TONR: như TON nhưng thêm `R@12.3`
-→ `_prevIn@12.4`, cộng `_accum@16` (20 byte); CTU `CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5,
+→ `_prevIn@12.4`, `_reserved0..2@13..15` (16 byte — đo rig TIA V21
+2026-12-18, T-OQ-021: tonr1 @88, PT 92, ET 96, IN 100.1, Q 100.2,
+field kế @104, không member R hiện trong DB; R@12.3 là giả định chưa
+đo, docs/open-questions.md/OQ-425 còn mở một phần); CTU `CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5,
 _prevCU@0.6, PV@2, CV@4` (6 byte); CTD `CU@0.0, CD@0.1, R@0.2, LD@0.3,
 QU@0.4, QD@0.5, _prevCD@0.6, PV@2, CV@4` (6 byte); CTUD `CU@0.0, CD@0.1,
 R@0.2, LD@0.3, QU@0.4, QD@0.5, _prevCU@0.6, _prevCD@0.7, PV@2, CV@4`
 (6 byte). CD/LD/QD của CTU và CU/R/QU của CTD là field CÓ trong kiểu dữ liệu
 TIA nhưng KHÔNG phải tham số lệnh (M1 §9.4) nên để ẩn. Field ẩn (`_m`, `_start`,
-`_running`, `_prevIn`, `_accum`, `_prevCU`, `_prevCD`, `_reserved0..2`) chiếm byte
+`_running`, `_prevIn`, `_prevCU`, `_prevCD`, `_reserved0..2`) chiếm byte
 trong layout nhưng **không truy cập được từ SCL** (`"T1"._start` →
 SCL-T005, docs/open-questions.md/OQ-163 — kiểm ở mọi cấp, kể cả lồng trong struct cha);
 `IrDb.fields` chỉ chứa field công khai, `size` tính cả ẩn.
@@ -774,9 +777,9 @@ TOF: cạnh xuống IN bắt đầu đếm; IN lên giữa chừng hủy đếm 
 ET kẹp PT'. TP: cạnh lên IN bắt đầu xung dài PT'; cạnh lên trong xung
 bị bỏ qua; xung kết thúc + IN vẫn true → ET giữ PT', Q=false, **không**
 kích lại cho tới khi IN xuống rồi lên; xung kết thúc + IN false → ET=0
-ngay trong scan đó. TONR: IN xuống → `_accum` giữ, `_running=false`;
-IN lên lại → đếm tiếp từ `_accum`; R thắng IN cùng scan; PT=0 → Q=IN,
-ET=0, `_accum` giữ 0. **TONR ET kẹp PT** (OQ-456, đo TIA V21 2026-12-14: IN giữ 2s PT=1s →
+ngay trong scan đó. TONR: ET đóng vai accum (không `_accum` riêng, T-OQ-021) — IN xuống →
+ET giữ, `_running=false`; IN lên lại → `_start=now−min(ET,PT)`, đếm
+tiếp từ ET; R thắng IN cùng scan; PT=0 → Q=IN, ET=0. **TONR ET kẹp PT** (OQ-456, đo TIA V21 2026-12-14: IN giữ 2s PT=1s →
 ET=T#1S; kỳ vọng cũ ET vượt PT đổi chủ đích, golden
 `timer-tonr-over-pt`). **ET/Q timer cập nhật sống khi không gọi**
 (OQ-457, đo TIA: đọc member instance/watch thấy ET chạy tới PT và Q

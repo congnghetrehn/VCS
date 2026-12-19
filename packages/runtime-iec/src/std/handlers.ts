@@ -291,7 +291,6 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
   const fET = mustField(fields, 'ET');
   const fStart = mustField(fields, '_start');
   const fRunning = mustField(fields, '_running');
-  const fAccum = mustField(fields, '_accum');
   return (instance, inArgs, outArgs, nowMs) => {
     const view = mustInstance(instance, 'TONR');
     const inVal = reqBool(inArgs, 'IN', 'TONR');
@@ -299,37 +298,39 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
     const pt = Math.max(reqNum(inArgs, 'PT', 'TONR'), 0);
     storeTimerInputs(view, fields, 'TONR', inVal, pt);
     if (r) {
-      // R thắng IN cùng scan (OQ-166).
+      // R thắng IN cùng scan (OQ-166). ET là accum (T-OQ-021: TONR_TIME
+      // 16 byte, không có `_accum` riêng — đo rig 2026-12-18).
       writeOut(view, fET, 0, outArgs);
       writeOut(view, fQ, false, outArgs);
-      writeField(view, fAccum, 0);
       writeField(view, fRunning, false);
       return;
     }
     if (pt <= 0) {
-      // PT ≤ 0: Q = IN, ET = 0, `_accum` giữ 0, stateless (OQ-166).
+      // PT ≤ 0: Q = IN, ET = 0 (accum xóa), stateless (OQ-166).
       writeOut(view, fQ, inVal, outArgs);
       writeOut(view, fET, 0, outArgs);
-      writeField(view, fAccum, 0);
       writeField(view, fRunning, false);
       return;
     }
     if (inVal) {
       if (!readBool(view, fRunning)) {
-        writeField(view, fStart, nowMs);
+        // Bắt đầu đoạn chạy: lùi `_start` theo ET đã tích lũy để
+        // `now - _start` là tổng thời gian IN=true (ET đóng vai accum).
+        // ET kẹp PT ở đây để PT thu nhỏ giữa chừng không làm ET vượt PT.
+        const base = Math.min(Math.max(readNum(view, fET), 0), pt);
+        writeField(view, fStart, nowMs - base);
         writeField(view, fRunning, true);
       }
       // ET kẹp ở PT (OQ-456, đo TIA: IN giữ 2s PT=1s → ET=T#1S).
-      const et = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
+      const et = Math.min(nowMs - readNum(view, fStart), pt);
       writeOut(view, fET, et, outArgs);
       writeOut(view, fQ, et >= pt, outArgs);
     } else if (readBool(view, fRunning)) {
-      // IN xuống: cộng dồn thời gian đã chạy rồi dừng (giữ `_accum`).
-      const accum = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
-      writeField(view, fAccum, accum);
+      // IN xuống: chốt ET (accum) rồi dừng; IN lên lại đếm tiếp từ ET.
+      const et = Math.min(nowMs - readNum(view, fStart), pt);
       writeField(view, fRunning, false);
-      writeOut(view, fET, accum, outArgs);
-      writeOut(view, fQ, accum >= pt, outArgs);
+      writeOut(view, fET, et, outArgs);
+      writeOut(view, fQ, et >= pt, outArgs);
     }
     // IN false và không chạy: giữ nguyên ET/Q (đã đúng từ lần ghi trước).
   };
