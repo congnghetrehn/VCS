@@ -23,7 +23,7 @@ function makeWorkspace(ids: string[]): string {
   const dir = tmp();
   const ws = new WorkspaceService(dir);
   for (const id of ids) {
-    ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback' });
+    ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback', template: 'empty' });
   }
   return dir;
 }

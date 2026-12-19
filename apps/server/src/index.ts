@@ -35,7 +35,8 @@ export { FileService, FileServiceError, FILE_WHITELIST_DIRS, FILE_WHITELIST_FILE
 export type { FileChange } from './files.js';
 export { JobService, JobError, LANE_CONCURRENCY } from './jobs.js';
 export type { JobContext, JobHandler, JobOutcome, SubmitJobInput } from './jobs.js';
-export { WorkspaceService, WorkspaceError, implicitProjectId, SCAFFOLD_DIRS } from './workspace.js';
+export { WorkspaceService, WorkspaceError, implicitProjectId, SCAFFOLD_DIRS, isExcludedPackagePath, findExamplesDir } from './workspace.js';
+export { buildDashboardSummary, countProjectDefinitions, countProjectResults, readRecentActivity } from './dashboard.js';
 export type { WorkspaceListOptions } from './workspace.js';
 export { ProjectSession, SessionRef, validateProject, stopControllers, SESSION_CLOSE_TIMEOUT_MS } from './project-session.js';
 export type { ProjectSessionDeps, ValidatedProject, CloseSessionOptions } from './project-session.js';

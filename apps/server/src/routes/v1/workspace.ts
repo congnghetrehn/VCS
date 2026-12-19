@@ -1,7 +1,8 @@
 // REST /api/v1/workspace — @vcs/server (M6 §6/§14, P6.0.3 Q1=A).
 // Chỉ engineer tạo/mở/đóng/nạp lại/nhân bản/lưu trữ (manageWorkspace);
 // witness/instructor xem danh sách (viewData), trainee không thấy.
-// Không hard-delete (Q2=A), không zip (Q3=A hoãn P6.0.5). Lỗi luôn
+// P6.0.5: pin/unpin/rename/dashboard + export/import zip + hard-delete
+// có điều kiện (Q1/Q2=A). Lỗi luôn
 // Diagnostic; thao tác ghi kiểm Origin + audit (server lifecycle).
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -11,6 +12,7 @@ import {
   createProjectBodySchema,
   diag,
   duplicateProjectBodySchema,
+  renameProjectBodySchema,
 } from '@vcs/schemas';
 import { requireAction, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
@@ -209,6 +211,65 @@ export function registerWorkspaceRoutes(
     const { id } = req.params as { id: string };
     try {
       return server.unarchiveProject(id, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/workspace/projects/:id/pin', (req, reply) => {
+    const ctx = requireAction(auth, 'manageWorkspace', req, reply);
+    if (ctx === undefined || !checkOrigin(opts, req, reply)) return;
+    const { id } = req.params as { id: string };
+    try {
+      return server.pinProject(id, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/workspace/projects/:id/unpin', (req, reply) => {
+    const ctx = requireAction(auth, 'manageWorkspace', req, reply);
+    if (ctx === undefined || !checkOrigin(opts, req, reply)) return;
+    const { id } = req.params as { id: string };
+    try {
+      return server.unpinProject(id, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/workspace/projects/:id/rename', (req, reply) => {
+    const ctx = requireAction(auth, 'manageWorkspace', req, reply);
+    if (ctx === undefined || !checkOrigin(opts, req, reply)) return;
+    const { id } = req.params as { id: string };
+    const parsed = renameProjectBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        error: diag(
+          'WA-E001',
+          'error',
+          `body đổi tên không hợp lệ: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+          undefined,
+          WA_CATALOG.get('WA-E001')?.hint,
+        ),
+      });
+    }
+    try {
+      return server.renameProject(id, parsed.data.name, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.get('/api/v1/workspace/projects/:id/dashboard', (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    const { id } = req.params as { id: string };
+    try {
+      return server.dashboardSummary(id);
     } catch (err) {
       sendError(reply, err);
       return undefined;

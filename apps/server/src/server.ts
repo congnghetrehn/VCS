@@ -19,6 +19,7 @@ import type { GatewayManager } from '@vcs/comms';
 import {
   diag,
   type CreateProjectBody,
+  type DashboardSummary,
   type Diagnostic,
   type OpenProjectResult,
   type ProjectSummary,
@@ -27,6 +28,7 @@ import {
 } from '@vcs/schemas';
 import { StoreRepo, openStore, type ArtifactStore, type RunStore } from '@vcs/store';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
+import { buildDashboardSummary } from './dashboard.js';
 import { EventBus } from './event-bus.js';
 import type { FileService } from './files.js';
 import type { JobService } from './jobs.js';
@@ -97,6 +99,10 @@ export interface RunningServer {
   duplicateProject(sourceId: string, newId: string, ctx: AuthContext): ProjectSummary;
   archiveProject(id: string, ctx: AuthContext): ProjectSummary;
   unarchiveProject(id: string, ctx: AuthContext): ProjectSummary;
+  pinProject(id: string, ctx: AuthContext): ProjectSummary;
+  unpinProject(id: string, ctx: AuthContext): ProjectSummary;
+  renameProject(id: string, name: string, ctx: AuthContext): ProjectSummary;
+  dashboardSummary(id: string): DashboardSummary;
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -239,6 +245,27 @@ export async function createServer(
     } finally {
       store.close();
     }
+  };
+
+  /** Audit vòng đời vào DB dự án (session đang mở thì dùng session). */
+  const auditLifecycle = (
+    id: string,
+    ctx: AuthContext,
+    action: string,
+    detail?: unknown,
+  ): void => {
+    const session = sessionRef.current;
+    if (session?.id === id && !session.closing) {
+      session.audit({
+        actor: ctx.actor,
+        role: ctx.role,
+        action,
+        entity: id,
+        ...(detail !== undefined ? { detail } : {}),
+      });
+      return;
+    }
+    auditToProject(workspace.resolveProjectDir(id), ctx, action, id, detail);
   };
 
   const openProjectInner = async (
@@ -523,6 +550,52 @@ export async function createServer(
       publishWorkspace('project.unarchived', id);
       return summary;
     },
+    pinProject: (id, ctx) => {
+      const summary = workspace.setPinned(id, true, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.pinned');
+      publishWorkspace('project.pinned', id);
+      return summary;
+    },
+    unpinProject: (id, ctx) => {
+      const summary = workspace.setPinned(id, false, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.unpinned');
+      publishWorkspace('project.unpinned', id);
+      return summary;
+    },
+    renameProject: (id, name, ctx) => {
+      const before = workspace.get(id, sessionRef.current?.id ?? null).name;
+      const summary = workspace.rename(id, name, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.renamed', { from: before, to: name });
+      publishWorkspace('project.renamed', id);
+      return summary;
+    },
+    dashboardSummary: (id) => {
+      const openId = sessionRef.current?.id ?? null;
+      const project = workspace.get(id, openId);
+      const dir = workspace.resolveProjectDir(id);
+      const session = sessionRef.current;
+      if (session?.id === id && !session.closing) {
+        return buildDashboardSummary({
+          project,
+          dir,
+          open: true,
+          problems: session.startupDiagnostics,
+          recentAudit: session.repo.listAudit({ limit: 5, offset: 0 }).items.map((r) => ({
+            id: r.id,
+            at: r.at,
+            actor: r.actor,
+            role: r.role,
+            action: r.action,
+            entity: r.entity,
+            ...(r.detail !== undefined && typeof r.detail === 'object' && r.detail !== null
+              ? { detail: r.detail as Record<string, unknown> }
+              : {}),
+          })),
+          recentJobs: session.jobs.list({ limit: 5, offset: 0 }).items,
+        });
+      }
+      return buildDashboardSummary({ project, dir, open: false });
+    },
     async start() {
       if (started) return;
       started = true;
@@ -663,7 +736,7 @@ export async function createServer(
         error: diag(
           'WA-E001',
           'error',
-          `route '${req.method} ${reqPath}' không tồn tại — workspace API chỉ có list/create/open/close/reload/duplicate/archive/unarchive, không hard-delete`,
+          `route '${req.method} ${reqPath}' không tồn tại — workspace API: list/create/open/close/reload/duplicate/archive/unarchive/pin/unpin/rename/dashboard/export/import/delete`,
         ),
       });
     }

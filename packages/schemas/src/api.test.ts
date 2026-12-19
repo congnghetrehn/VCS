@@ -2,8 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   createProjectBodySchema,
+  dashboardSummarySchema,
+  deleteProjectBodySchema,
   duplicateProjectBodySchema,
+  exportProjectBodySchema,
+  packageManifestSchema,
   projectIdSchema,
+  renameProjectBodySchema,
   workspaceConfigSchema,
   workspaceInfoSchema,
 } from './api.js';
@@ -69,6 +74,7 @@ describe('body tạo/nhân bản + workspace info', () => {
       seed: 1,
       stepMs: 10,
       controller: 'demo-loopback',
+      template: 'empty',
     });
   });
 
@@ -95,5 +101,71 @@ describe('body tạo/nhân bản + workspace info', () => {
         currentProject: null,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('schema P6.0.5 (gói/dashboard/vòng đời)', () => {
+  it('template mẫu hợp lệ, mẫu lạ bị từ chối', () => {
+    for (const template of ['empty', 'io-list', 'hello-tags', 'motor-interlock', 'crusher-sequence']) {
+      expect(createProjectBodySchema.safeParse({ id: 'p1', name: 'P1', template }).success, template).toBe(true);
+    }
+    expect(createProjectBodySchema.safeParse({ id: 'p1', name: 'P1', template: 'scada' }).success).toBe(false);
+  });
+
+  it('rename trim + không rỗng; export mặc định chỉ định nghĩa; delete cần confirmId', () => {
+    expect(renameProjectBodySchema.parse({ name: '  Tên mới  ' })).toEqual({ name: 'Tên mới' });
+    expect(renameProjectBodySchema.safeParse({ name: '   ' }).success).toBe(false);
+    expect(exportProjectBodySchema.parse({})).toEqual({ includeResults: false });
+    expect(exportProjectBodySchema.parse({ includeResults: true })).toEqual({ includeResults: true });
+    expect(deleteProjectBodySchema.safeParse({}).success).toBe(false);
+    expect(deleteProjectBodySchema.parse({ confirmId: 'p1' })).toEqual({ confirmId: 'p1' });
+  });
+
+  it('manifest v1 kind project + hash 64 hex; sai version/kind/hash bị từ chối', () => {
+    const manifest = {
+      schemaVersion: 1,
+      kind: 'project',
+      projectId: 'p1',
+      projectName: 'P1',
+      includeResults: false,
+      files: [{ path: 'vcs.project.yaml', size: 10, sha256: 'a'.repeat(64) }],
+    };
+    expect(packageManifestSchema.safeParse(manifest).success).toBe(true);
+    expect(packageManifestSchema.safeParse({ ...manifest, schemaVersion: 2 }).success).toBe(false);
+    expect(packageManifestSchema.safeParse({ ...manifest, kind: 'fat' }).success).toBe(false);
+    expect(
+      packageManifestSchema.safeParse({
+        ...manifest,
+        files: [{ path: 'x', size: 1, sha256: 'zz' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('workspace.yaml giữ tombstone deletedProjects', () => {
+    const parsed = workspaceConfigSchema.parse({
+      schemaVersion: 1,
+      deletedProjects: [
+        { id: 'old', name: 'Old', deletedAt: '2026-12-19T00:00:00.000Z', deletedBy: 'eng', role: 'engineer' },
+      ],
+    });
+    expect(parsed.deletedProjects?.[0]?.id).toBe('old');
+  });
+
+  it('dashboard summary: stage placeholder không percent vẫn hợp lệ', () => {
+    const parsed = dashboardSummarySchema.safeParse({
+      project: { id: 'p1', name: 'P1', status: 'ok', pinned: false, archived: false, open: false },
+      open: false,
+      stages: [{ id: 'baseline-fat', status: 'placeholder', counts: { baselines: 0 }, phase: 'M6.3' }],
+      counts: {
+        tags: 0, tagsAssignedEquipment: 0, equipment: 0, controllers: 0, plcFiles: 0,
+        testFiles: 0, hmiScreens: 0, ioFiles: 0, commsGateways: 0,
+        problemsError: 0, problemsWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
+      },
+      todos: [{ code: 'no-tags', route: '/p/p1/data/sources' }],
+      recentAudit: [],
+      recentJobs: [],
+      git: null,
+    });
+    expect(parsed.success).toBe(true);
   });
 });

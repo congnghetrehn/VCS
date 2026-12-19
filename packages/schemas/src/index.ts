@@ -120,6 +120,15 @@ export {
   createProjectBodySchema,
   duplicateProjectBodySchema,
   openProjectResultSchema,
+  deletedProjectTombstoneSchema,
+  renameProjectBodySchema,
+  exportProjectBodySchema,
+  deleteProjectBodySchema,
+  packageFileEntrySchema,
+  packageManifestSchema,
+  packageJobSchema,
+  dashboardStageSchema,
+  dashboardSummarySchema,
 } from './api.js';
 export type {
   ApiError,
@@ -143,6 +152,15 @@ export type {
   CreateProjectBody,
   DuplicateProjectBody,
   OpenProjectResult,
+  DeletedProjectTombstone,
+  RenameProjectBody,
+  ExportProjectBody,
+  DeleteProjectBody,
+  PackageFileEntry,
+  PackageManifest,
+  PackageJob,
+  DashboardStage,
+  DashboardSummary,
 } from './api.js';
 export {
   PROTOCOL_V2,

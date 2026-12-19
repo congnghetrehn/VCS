@@ -186,6 +186,7 @@ describe('create', () => {
       seed: 7,
       stepMs: 10,
       controller: 'demo-loopback',
+      template: 'empty',
     });
     expect(summary.status).toBe('ok');
     for (const sub of ['tags', 'plant', 'plc', 'tests', 'hmi', 'io', 'comms']) {
@@ -201,7 +202,7 @@ describe('create', () => {
   it('scaffold controller none: không controller, tags rỗng, load được', async () => {
     const dir = tmp();
     const ws = new WorkspaceService(dir);
-    ws.create({ id: 'p1', name: 'P1', language: 'en', seed: 1, stepMs: 20, plcScanMs: 40, controller: 'none' });
+    ws.create({ id: 'p1', name: 'P1', language: 'en', seed: 1, stepMs: 20, plcScanMs: 40, controller: 'none', template: 'empty' });
     const model = await loadProject(nodeFS(join(dir, 'p1')));
     expect(model.valid).toBe(true);
     expect(model.config.controllers).toEqual([]);
@@ -211,7 +212,7 @@ describe('create', () => {
   it('id trùng/thư mục đã tồn tại → PJ-E010 409, không ghi đè', () => {
     const dir = tmp();
     const ws = new WorkspaceService(dir);
-    const input = { id: 'p1', name: 'P1', language: 'vi' as const, seed: 1, stepMs: 10, controller: 'none' as const };
+    const input = { id: 'p1', name: 'P1', language: 'vi' as const, seed: 1, stepMs: 10, controller: 'none' as const, template: 'empty' as const };
     ws.create(input);
     expectWsError(() => ws.create({ ...input, name: 'Khac' }), 'PJ-E010', 409);
     expect(ws.get('p1').name).toBe('P1');
@@ -223,7 +224,7 @@ describe('create', () => {
     const dir = tmp();
     const ws = new WorkspaceService(dir);
     expectWsError(
-      () => ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 20, plcScanMs: 10, controller: 'none' }),
+      () => ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 20, plcScanMs: 10, controller: 'none', template: 'empty' }),
       'WA-E001',
       400,
     );
@@ -235,7 +236,7 @@ describe('create', () => {
     writeProject(dir, 'Solo');
     const ws = new WorkspaceService(dir);
     expectWsError(
-      () => ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 10, controller: 'none' }),
+      () => ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 10, controller: 'none', template: 'empty' }),
       'PJ-E008',
       409,
     );
@@ -308,7 +309,7 @@ describe('workspace.yaml ghi atomic giữ auth + field lạ', () => {
     );
     const ws = new WorkspaceService(dir);
     ws.archive('a');
-    ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 10, controller: 'none' });
+    ws.create({ id: 'p1', name: 'P1', language: 'vi', seed: 1, stepMs: 10, controller: 'none', template: 'empty' });
     const text = readFileSync(join(dir, 'workspace.yaml'), 'utf8');
     expect(text).toContain(HASH);
     expect(text).toContain('keep-me');
