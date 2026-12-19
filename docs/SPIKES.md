@@ -8,6 +8,9 @@
 - [S5 — SCADA smoke test (0.5 ngày, cần SCADA)](#s5--scada-smoke-test-05-ngày-cần-scada)
 - [S2 — PLCSIM Advanced "hello" (1 ngày, cần PLCSIM)](#s2--plcsim-advanced-hello-1-ngày-cần-plcsim)
 - [S3 — Openness export (1 ngày, cần TIA)](#s3--openness-export-1-ngày-cần-tia)
+- [S7 — Chuyển đổi mô hình 3D sang GLB (1 ngày; trước M6.6, nên làm sớm)](#s7--chuyển-đổi-mô-hình-3d-sang-glb-1-ngày-trước-m66-nên-làm-sớm)
+- [S8 — PDF bằng Playwright trên máy mục tiêu (0.5 ngày)](#s8--pdf-bằng-playwright-trên-máy-mục-tiêu-05-ngày)
+- [S9 — Biểu mẫu FAT thật → mapping import (0.5 ngày)](#s9--biểu-mẫu-fat-thật--mapping-import-05-ngày)
 - [Mẫu `docs/spikes/Sx-<tên>.md`](#mẫu-docsspikessx-tênmd)
 
 > Spike = thí nghiệm **0.5–1 ngày** nhằm trả lời một câu hỏi có thể làm đổ kế hoạch. Kết quả ghi vào `docs/spikes/Sx-*.md` (mẫu cuối file) và cập nhật `OWNER-INBOX.md`/`STATE.md`. Spike **không** là mã sản phẩm: có thể bỏ.
@@ -21,6 +24,9 @@
 | **docs/SPIKES.md/S5** | SCADA đích nối được server OPC UA mẫu kiểu `s7-1500` + policy bảo mật không? | P4.4 | Anh (có SCADA) + AI viết server mẫu | Mặc định bảo mật, `namespaceIndex`, quy trình Trust |
 | **docs/SPIKES.md/S2** | PLCSIM Advanced "hello": tạo/adopt instance, đọc/ghi bit & byte vùng, `RunToNextSyncPoint`, đo RTT/chu kỳ, kiểm giấy phép | trước M5 (tốt nhất sớm) | Anh + AI viết console C# | Khả thi lockstep, tên API bulk-I/O, tốc độ, giấy phép, môi trường CI |
 | **docs/SPIKES.md/S3** | TIA Openness xuất 1 block + 1 bảng tag: SimaticML trông thế nào ở bản TIA của anh? | trước P5.7 | Anh + AI viết exporter tối thiểu | Parser SimaticML, fixture, phiên bản hỗ trợ |
+| **docs/SPIKES.md/S7** | Mô hình 3D thật chuyển sang GLB giữ được phân cấp/tên node/pivot không? | trước P6.6.1 (nên sớm, song song M6.0) | Anh đưa mô hình (docs/OWNER-INBOX.md/X-011, docs/OWNER-INBOX.md/T-005); AI thử chuỗi chuyển đổi | Hợp đồng đầu vào 3D (docs/specs/M6-webapp-spec.md/§12.1), ngân sách tam giác/kích thước |
+| **docs/SPIKES.md/S8** | Chromium headless (Playwright) chạy được trên máy chạy FAT để in PDF không? | trước P6.3.9 | Anh kiểm trên máy mục tiêu (docs/OWNER-INBOX.md/T-006, docs/OWNER-INBOX.md/D-017); AI viết hướng dẫn/script mẫu | PDF tự động hay in từ trình duyệt (docs/specs/M6-webapp-spec.md/§9.11) |
+| **docs/SPIKES.md/S9** | Biểu mẫu FAT thật của công ty map vào `fat/procedures` + mẫu báo cáo thế nào? | trước P6.3.7 (nên sớm) | Anh đưa biểu mẫu ẩn danh (docs/OWNER-INBOX.md/X-009); AI phân tích mapping | Profile import FAT + bố cục báo cáo (docs/specs/M6-webapp-spec.md/§9.8, §9.11) |
 
 ## S6 — Môi trường Windows (0.5 ngày)
 - **Làm:** `scripts/doctor.mjs` kiểm: phiên bản Node/pnpm/git, quyền ghi, cổng 4170/4840/1502 rảnh, Playwright cài được trình duyệt, (tùy chọn) `dotnet --info`, mã hóa/ EOL git (`core.autocrlf`).
@@ -50,6 +56,20 @@
 - **Anh:** TIA ở **Offline**, nhóm `Siemens TIA Openness`, một dự án nhỏ (SCL + LAD + DB standard + DB optimized + UDT + bảng tag).
 - **AI viết** exporter tối thiểu (net48, tham chiếu `Siemens.Engineering.dll` của bản đang cài) xuất block/ UDT/ bảng tag + manifest; **không sửa dự án**.
 - **Đầu ra:** ≥ 10 file SimaticML (đưa vào kho fixture riêng), phát hiện khác biệt phiên bản, `docs/facts/simaticml-*.md`.
+
+## S7 — Chuyển đổi mô hình 3D sang GLB (1 ngày; trước M6.6, nên làm sớm)
+- **Anh đưa:** một mô hình thật (cooler/ crusher) từ Inventor/E3D/Navisworks/Revit (hoặc file đã chuyển) + quy ước tên thiết bị.
+- **AI làm:** thử chuỗi chuyển đổi (ví dụ → FBX/IFC → GLB; hoặc công cụ có sẵn của anh), kiểm **giữ phân cấp & tên node**, đơn vị/ trục, bộ phận chuyển động tách node + pivot; tối ưu bằng gltf-transform (dedupe/prune/simplify/meshopt); đo số tam giác, kích thước, thời gian nạp trong three.js.
+- **Đầu ra:** `docs/spikes/S7-3d.md` + `docs/3d-pipeline.md` bản nháp (hợp đồng đầu ra) + mẫu GLB cho fixture. Ghi giới hạn (mất metadata? cần đặt lại pivot?).
+
+## S8 — PDF bằng Playwright trên máy mục tiêu (0.5 ngày)
+- Kiểm: Chromium headless chạy được trên máy chạy FAT (quyền/ chính sách IT); in HTML báo cáo mẫu ra PDF A4; so sánh hai lần in (tất định?); kích thước/ font tiếng Việt; thời gian với báo cáo 200 trang.
+- **Đầu ra:** `docs/spikes/S8-pdf.md`; nếu không khả thi → quy trình "in từ trình duyệt" + cảnh báo trong UI.
+
+## S9 — Biểu mẫu FAT thật → mapping import (0.5 ngày)
+- **Anh đưa:** 1–2 quy trình FAT Excel/Word thật (ẩn danh) và mẫu báo cáo.
+- **AI làm:** phân tích cấu trúc (mục, bước, tiêu chí, ký), đề xuất mapping vào `fat/procedures` + bố cục báo cáo; liệt kê trường thiếu/ thừa.
+- **Đầu ra:** `docs/spikes/S9-fat-template.md` + profile import mẫu.
 
 ## Mẫu `docs/spikes/Sx-<tên>.md`
 ```

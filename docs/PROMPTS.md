@@ -14,7 +14,8 @@
   - [M3 — Test automation](#m3--test-automation)
   - [M4 — Comms + HMI](#m4--comms--hmi)
   - [M5 — PLCSIM / S7 / SimaticML](#m5--plcsim--s7--simaticml)
-- [7. Prompt gói nghiệm thu milestone (G0…G5)](#7-prompt-gói-nghiệm-thu-milestone-g0g5)
+  - [M6 — Webapp hoàn thiện (xem docs/specs/M6-webapp-spec.md/§18 cho danh sách prompt đầy đủ)](#m6--webapp-hoàn-thiện-xem-docsspecsm6-webapp-specmd18-cho-danh-sách-prompt-đầy-đủ)
+- [7. Prompt gói nghiệm thu milestone (G0…G7)](#7-prompt-gói-nghiệm-thu-milestone-g0g7)
 - [8. Quy trình review sau mỗi prompt (anh làm)](#8-quy-trình-review-sau-mỗi-prompt-anh-làm)
 
 > **Chế độ vận hành mặc định là TỰ CHỦ (`docs/AUTONOMY.md`):** AI tự đi hết danh sách này theo thứ tự, tự rà soát, ghi `STATE.md`/`OWNER-INBOX.md`, chỉ dừng ở các mục Tầng C. Vì vậy: (a) "⚠ plan-first" nghĩa là *ghi kế hoạch + tính tay rồi đi tiếp*, không chờ xác nhận; (b) nguyên tắc 2 ở mục 1 ("gate do chính anh chạy lại") áp dụng ở **cổng milestone** (G0…G5), không áp dụng từng prompt. Các prompt dưới đây cũng dùng được thủ công khi anh muốn điều khiển từng bước.
@@ -86,6 +87,7 @@ Bạn đang cần dữ liệu/ tài liệu thật để tiếp tục. Liệt kê
 | **M3** | **C&E thật ẩn danh + biểu mẫu FAT** (trước P3.4–P3.5); cách PLC nhận start/stop/reset; tolerance; danh sách requirement; ngôn ngữ báo cáo | G3 |
 | **M4** | SCADA đích + danh sách node id/tag SCADA (trước P4.4); chính sách bảo mật OPC UA; bộ symbol/tiêu chuẩn HMI; port/firewall | G4 |
 | **M5** | **Windows có TIA + PLCSIM Advanced + giấy phép + nhóm quyền** (trước P5.4/P5.6); ≥ 10 file SimaticML thật (trước P5.7); dự án `VCS_Conformance` (trước P5.9); chốt topology A/B1/B2 | G5 |
+| **M6** | Kiến trúc server đã duyệt (docs/OWNER-INBOX.md/D-020, 2026-12-19); dữ liệu/quyết định song song: docs/OWNER-INBOX.md/X-009…X-012, docs/OWNER-INBOX.md/D-016…D-019, docs/OWNER-INBOX.md/D-021 (mặc định spec tầng B tới khi quyết), spike docs/SPIKES.md/S7 + docs/SPIKES.md/S9 nên chuẩn bị sớm | G6 (G6.0…G6.7) |
 
 ## 5. Danh sách prompt theo thứ tự
 
@@ -147,6 +149,15 @@ Bạn đang cần dữ liệu/ tài liệu thật để tiếp tục. Liệt kê
 | 53 | P5.8 | Importer `logic` (SCL, FlgNet→IR) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§9.5–9.6, 9.9 | ⚠ | 🔑 |
 | 54 | P5.9 | Conformance + UI + tài liệu | docs/specs/M5-plcsim-s7-simaticml-spec.md/§10–11 | | 🔑 |
 | 55 | **G5** | Gói nghiệm thu M5 (tầng T1/T2 tự động; T3 thủ công) | docs/specs/M5-plcsim-s7-simaticml-spec.md/§17 | | |
+| 56 | P6.0.1–P6.0.5 | M6.0 Nền: audit UI + store/jobs/auth/protocol v2 + workspace + shell/design system + dashboard/Problems | docs/specs/M6-webapp-spec.md/§3–6 | ⚠ | |
+| 57 | P6.1.1–P6.1.5 | M6.1 Data hub: ref graph/rename, nguồn, nhất quán, topology, design review | docs/specs/M6-webapp-spec.md/§7 | ⚠ | |
+| 58 | P6.2.1–P6.2.5 | M6.2 Run console: record/replay, trace, PID_SIM, UI | docs/specs/M6-webapp-spec.md/§8 | ⚠ | |
+| 59 | P6.3.1–P6.3.12 | M6.3 Verify & FAT (ưu tiên số 1) | docs/specs/M6-webapp-spec.md/§9 | ⚠ | |
+| 60 | P6.4.1–P6.4.6 | M6.4 HMI, alarm, trend, faceplate, huấn luyện | docs/specs/M6-webapp-spec.md/§10 | ⚠ | |
+| 61 | P6.5.1–P6.5.7 | M6.5 Packs, process kit, calibration, tuning, môi trường, controller | docs/specs/M6-webapp-spec.md/§11 | ⚠ | |
+| 62 | P6.6.0–P6.6.3 | M6.6 3D & digital twin | docs/specs/M6-webapp-spec.md/§12 | ⚠ | |
+| 63 | P6.7.1–P6.7.3 | M6.7 Tích hợp: e2e GP1–GP10, hiệu năng/ a11y/ i18n, trợ giúp | docs/specs/M6-webapp-spec.md/§15–16 |  | |
+| 64 | **G6** | Gói nghiệm thu M6 (GP1–GP10 + bất biến FAT; cổng con G6.0…G6.7 theo docs/specs/M6-webapp-spec.md/§18) | docs/specs/M6-webapp-spec.md/§19 | | 🔑 |
 
 ---
 
@@ -489,7 +500,32 @@ Gate: ≥ 10/14 thí nghiệm chạy thật và có kết quả; golden đổi s
 
 ---
 
-## 7. Prompt gói nghiệm thu milestone (G0…G5)
+### M6 — Webapp hoàn thiện (xem docs/specs/M6-webapp-spec.md/§18 cho danh sách prompt đầy đủ)
+
+**Mẫu prompt M6 (điền ID và mục):**
+```
+Làm P6.x.y theo AGENTS.md/§9 và docs/AUTONOMY.md. Đọc: … → docs/AMENDMENTS.md/F → docs/specs/M6-webapp-spec.md {mục}. Nạp skill: {skill}.
+Nhiệm vụ: <theo bảng dưới>. Mô tả theo MÀN HÌNH: bố cục, thành phần, 4 trạng thái (trống/ đang tải/ lỗi/ có dữ liệu), thao tác, API/WS, vai trò.
+Bất biến: kết quả FAT/ chữ ký/ baseline khóa/ audit chỉ-thêm; logic tất định không dùng wall time; mọi thao tác dài là Job; UI nằm TRONG khung (module registry), không trang rời.
+Gate: test thuần + tích hợp + e2e của golden path tương ứng (kèm ẢNH chụp vào docs/acceptance/M6/), axe 0 lỗi nghiêm trọng, parity (scripts/check-parity.mjs), review:cheats sạch.
+```
+| Prompt | Nhiệm vụ | Spec § | Gate/ghi chú |
+|---|---|---|---|
+| P6.0.1 | Audit UI M0–M5 + ma trận parity + script | 2, 15.1 | `docs/acceptance/ui-audit.md` |
+| P6.0.2 | store (SQLite/migration/bất biến) + Artifact/Job/File/Auth/EventBus + protocol v2 | 3.2–3.4, 4.2 | test bất biến + WS v2 |
+| P6.0.3 | Workspace + ProjectSession + API dự án + `vcs serve <workspace>` | 3.2, 6 | `close()` không rò |
+| P6.0.4 | Shell + module registry + design system + thành phần dùng chung | 5, 3.5 | a11y/ i18n nền |
+| P6.0.5 | Danh sách dự án/ wizard/ dashboard/ Problems/ tìm kiếm; đưa UI cũ vào khung | 6, 5.4 | GP1 (đoạn đầu) |
+| P6.1.x | ref graph+rename · nguồn+importers · nhất quán · topology · design review | 7 | rename giao dịch; DR trên mẫu |
+| P6.2.x | InputJournal+replay+trace · PID_SIM · run UI · lỗi/sự kiện/snapshot · recording UI | 8 | record→replay cùng hash |
+| P6.3.x | thư viện · sequence · sinh+coverage · builder · runs/gate · baseline · FAT proc · session UI · báo cáo/gói · loop-check · equivalence · mutation UI | 9 | GP1–GP4, GP8 |
+| P6.4.x | HMI workspace · alarm · trend · faceplate · training engine · instructor/trainee | 10 | GP5, GP6 |
+| P6.5.x | packs · process kit+DSL · Model Studio · calibration · tuning · env/settings · controller | 11 | GP7, GP9 |
+| P6.6.x | S7 spike · twin schema+viewer · mapping · tương tác/ chụp/ tối ưu | 12 | GP10 |
+| P6.7.x | e2e GP1–GP10 · hiệu năng/a11y/i18n · trợ giúp/ onboarding | 15–16 | mục 19 |
+Nhóm prompt đặt ⚠: viết **kế hoạch + wireframe văn bản + bảng timeline/ví dụ tính tay** vào STATE trước khi code, rồi đi tiếp (không chờ) trừ mục Tầng C.
+
+## 7. Prompt gói nghiệm thu milestone (G0…G7)
 ```
 Làm G{n}: gói bằng chứng nghiệm thu milestone M{n}. Đọc: AGENTS.md → STATE.md → docs/specs/M{n} (mục "Tiêu chí nghiệm thu").
 Nhiệm vụ: tạo docs/acceptance/M{n}.md gồm, với MỖI tiêu chí nghiệm thu: (1) lệnh đã chạy (nguyên văn), (2) kết quả dán nguyên văn/ ảnh chụp mô tả, (3) trạng thái ĐẠT / CHƯA ĐẠT / CẦN KIỂM TAY, (4) liên kết tới test/commit. Chạy trên môi trường sạch (xóa cache, install --frozen-lockfile). Không sửa mã trong prompt này, trừ lỗi nhỏ ngăn chạy lệnh (nêu rõ). Danh sách tiêu chí CHƯA ĐẠT và CẦN KIỂM TAY đặt ở đầu file.

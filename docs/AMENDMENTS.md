@@ -7,8 +7,9 @@
 - [C. Điều chỉnh từ M5 §2 (áp dụng khi làm M5; một phần có thể làm trước ở **P0.8**)](#c-điều-chỉnh-từ-m5-2-áp-dụng-khi-làm-m5-một-phần-có-thể-làm-trước-ở-p08)
 - [D. Làm rõ bổ sung (không đổi hành vi, tránh AI hiểu sai)](#d-làm-rõ-bổ-sung-không-đổi-hành-vi-tránh-ai-hiểu-sai)
 - [E. Điểm hở đã phát hiện — cần quyết định (kèm đề xuất mặc định)](#e-điểm-hở-đã-phát-hiện--cần-quyết-định-kèm-đề-xuất-mặc-định)
+- [F. Điều chỉnh từ docs/specs/M6-webapp-spec.md/§2 (áp dụng khi làm M6)](#f-điều-chỉnh-từ-docsspecsm6-webapp-specmd2-áp-dụng-khi-làm-m6)
 
-> **Quy tắc:** các spec được viết lần lượt (PRD → M1 → M2 → M3 → M0 → M4 → M5), nên spec sau điều chỉnh spec trước. Ở mỗi điểm dưới đây, **sổ này thắng** nội dung cũ. Khi bắt đầu một milestone, AI đọc mục của milestone đó.
+> **Quy tắc:** các spec được viết lần lượt (PRD → M1 → M2 → M3 → M0 → M4 → M5 → M6), nên spec sau điều chỉnh spec trước. Ở mỗi điểm dưới đây, **sổ này thắng** nội dung cũ. Khi bắt đầu một milestone, AI đọc mục của milestone đó.
 > Cột "Khi nào" = prompt/milestone **áp dụng**. Mục **D** là làm rõ bổ sung và **E** là điểm hở cần quyết định (có đề xuất mặc định).
 
 ---
@@ -86,7 +87,7 @@
 | D4 | **`post()` khi tạm dừng:** lệnh chờ tới bước kế; khi mô phỏng `PAUSED/IDLE`, `SimulationService` gọi `applyInbox()` để có hiệu lực ngay (docs/specs/M4-comms-and-hmi-spec.md/§4.2). |
 | D5 | **Chủ sở hữu mặc định của tag:** DO/AO → `controller`; DI/AI → `free` cho tới khi **plant** gán thiết bị (`setOwner(h,'plant')` ở M2). Tag chưa gán thiết bị = virtual input. |
 | D6 | **Diagnostic codes:** mọi mã mới (PRJ/SIM/TAG/WS/SCL/IO/PL/TS/CE/COM/HMI/BRG/PSA/S7/TIA/SML) đăng ký ở `DiagnosticCatalog`; `docs/diagnostics.md` sinh tự động. |
-| D7 | **Đánh số milestone:** docs/PRD.md/§13 gọi M0–M7; các spec chi tiết hiện có **M0–M5** trùng số với PRD. **PRD M6 (clinker cooler lite) và M7+ (Rockwell/ABB, 3D…) chưa có spec** — không làm trước. |
+| D7 | **Đánh số milestone (cập nhật 2026-12-19, roadmap mới — docs/ROADMAP.md):** M0–M5 đã ký 6/6 (M5 ký 2026-12-16, gap ghi rõ); **M6 = Webapp hoàn thiện FAT-first** (docs/specs/M6-webapp-spec.md, 3D ở M6.6); **M7/M8 để trống** (PLC training / hỗ trợ lập trình nhanh — không làm, không đoán nội dung, chỉ giữ điểm cắm module/vendor registry); **M9 = Clinker cooler MVP** (nội dung pack); **M10+ = PLC hãng khác** qua vendor registry, UI trung lập hãng. Đánh số cũ ở docs/PRD.md/§13 (M6 = clinker cooler lite, M7+ = Rockwell/ABB/3D) **đã bị thay** bởi roadmap này; docs/PRD.md/§9 (M1–M8 = lĩnh vực chức năng) vẫn không phải milestone (docs/OWNER-INBOX.md/S-001). |
 | D8 | **File sinh tự động / không sửa tay:** `tests/generated/**`, `plc/generated/**`, `docs/diagnostics.md`, `docs/equipment/*.md`, JSON màn hình HMI (chỉ designer/API), `bench/results.json`, `reports/**`. |
 | D9 | **docs/specs/M1-soft-plc-spec.md/§16.5 — mã lỗi cho cấu trúc chưa hỗ trợ (chỉ đổi chữ, không đổi hành vi):** chữ cũ viết `SCL-U001` cho mọi lệnh/từ khóa chưa hỗ trợ; thực tế đã kiểm chứng bằng probe (M1.md §16.5): `SCL-U001` chỉ cho cấu trúc biết tên nhưng chưa hỗ trợ (String), `SCL-T001` cho kiểu chưa biết (POINTER/ANY), `SCL-P002` cho cú pháp ngoài EBNF (mảng nhiều chiều, GOTO) — cả 5 probe đều lỗi ồn ào, có vị trí, exit 2. Quyết docs/OWNER-INBOX.md/D-006 (chủ sản phẩm, 2026-11-27): giữ nguyên 3 mã (A), chỉ sửa câu chữ §16.5 cho đúng thực tế. |
 
@@ -102,3 +103,24 @@
 | E6 | **UI Worker vs server** (docs/specs/M1-soft-plc-spec.md/§11) | Server là mặc định (docs/AMENDMENTS.md/A10); Worker chỉ nếu chủ sản phẩm yêu cầu (docs/specs/M0-skeleton-spec.md/§17 mục 4) | P0.6/P1.7 |
 | E7 | **Thư mục mẫu `examples/`**: `hello-tags` (M0), `motor-interlock` (M1), `crusher-sequence` (M3) | Giữ cùng tên; mỗi milestone chỉ **thêm**, không đổi hành vi ví dụ cũ (test hồi quy dùng chúng) | mọi milestone |
 | E8 | **Dữ liệu thật để tinh chỉnh** (I/O list, C&E, SimaticML, SCADA node id) | AI làm bằng fixture tổng hợp trước; **chủ sản phẩm đưa dữ liệu thật ẩn danh** → chạy lại + chỉnh `naming.yaml`/bindings/synonym | trước P2.7, P3.5, P4.4, P5.7 |
+
+---
+
+## F. Điều chỉnh từ docs/specs/M6-webapp-spec.md/§2 (áp dụng khi làm M6)
+
+| # | Điều chỉnh | Khi nào |
+|---|---|---|
+| F1 | Server **workspace nhiều dự án** (`WorkspaceService` + `ProjectSession`); `vcs serve <workspace|projectDir>` | P6.0.3 |
+| F2 | **WS protocol v2** (topics, `seq`, `resync`, `hello` đàm phán); v1 giữ một bản rồi bỏ | P6.0.2 |
+| F3 | **RunStore (SQLite)** + **ArtifactStore** + **JobService** + **FileService (etag)** + **AuthLite (4 vai trò)** + **EventBus**; kết quả test ghi DB (báo cáo file vẫn sinh) | P6.0.2 |
+| F4 | Pha `gateways` nay chứa **Alarm Engine** (SimComponent tất định); gateway mạng vẫn không đăng ký component | P6.4.2 |
+| F5 | `RoleDef.kind` thêm **`MEM`** (tag M/DB làm giao diện lệnh HMI: `hmiStart/hmiStop/hmiAuto/hmiMan/hmiSetpoint/hmiReset`); optional | P6.4.4 |
+| F6 | `plant/process.yaml` = **Process Model Kit** (đồ thị khối tất định) + **Equipment Model DSL** (data pack, kèm golden timeline) | P6.5.2 |
+| F7 | Kéo từ P1 vào M6: `PID_SIM` (M1 FR-208), overlay trực tuyến (FR-303), test sequence (M3 FR-505), coverage (FR-507), record/replay (FR-508), PDF/XLSX, HMI trend/alarm/faceplate (M4 P1) | theo bảng docs/specs/M6-webapp-spec.md/§13 |
+| F8 | **Baseline** mở rộng `projectHash`/`resultsHash` của M3; kết quả FAT/ chữ ký/ baseline khóa/ audit **chỉ-thêm** (bất biến) | P6.3.6–P6.3.8 |
+| F9 | **Một cổng ghi đầu vào duy nhất** (`InputJournal`) trong orchestrator cho mọi nguồn ngoài (HMI/test/gateway/force/fault/source/time) | P6.2.1 |
+| F10 | UI cũ (Tags, Import, Plant, Communications, HMI, Test Center) **chuyển vào khung** M6; không giữ trang riêng lẻ | P6.0.5 |
+| F11 | Packs: **chỉ data pack** (không mã thực thi) ngoài built-in; ưu tiên dự án > workspace > built-in | P6.5.1 |
+| F12 | Lint tất định: `alarms`, `process`, `training`, `analysis` (logic tất định) **không** dùng thời gian/ngẫu nhiên thật; `apps/*`, `store`, `report` (metadata) được phép. Cấu hình lint thêm **khi tạo từng package mới** (chưa tạo package rỗng ở pha docs) | P6.0.1 (cấu hình) |
+
+**Làm rõ F-D1:** sim time là nguồn thời gian duy nhất của alarm/ scoring/ process; `wall time` chỉ gắn nhãn hiển thị/ audit. **F-D2:** định nghĩa (YAML/JSON) nằm ở git; kết quả/ bằng chứng ở `.vcs/` (gitignore) và xuất qua **gói FAT/ gói dự án**.

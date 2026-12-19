@@ -567,6 +567,8 @@ Nguyên tắc UI: dày thông tin kiểu công cụ kỹ thuật (dense), phím 
 
 ## 13. Lộ trình và milestone (mỗi milestone có demo + tiêu chí nghiệm thu)
 
+> **Ghi chú 2026-12-19:** đánh số cũ ở mục này (M6 = clinker cooler lite, M7+ = Rockwell/ABB/3D) đã được thay bởi **docs/ROADMAP.md** (M6 = Webapp hoàn thiện FAT-first, M7/M8 để trống, M9 = Clinker cooler MVP, M10+ = PLC hãng khác; xem docs/AMENDMENTS.md/D7). Nội dung cũ dưới đây giữ nguyên làm lịch sử, không dùng để lập kế hoạch nữa.
+
 ### M0 — Skeleton (4–6 ngày công)
 Monorepo, CI, schemas, TagDB, SimClock, vòng lặp mô phỏng rỗng, server + web tối thiểu hiển thị tag.
 **Nghiệm thu:** `pnpm test` xanh; web hiển thị danh sách tag từ `examples/`, nút Run tăng sim clock.
