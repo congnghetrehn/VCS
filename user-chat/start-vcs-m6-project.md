@@ -62,3 +62,18 @@ Dạ, em Mi chạy gate độc lập P6.0.3 ngay với phê duyệt của anh �
 
 ## 2026-12-19 16:19 +07 — Charmy_03 (báo cáo P6.0.3)
 P6.0.3 xong PR #156 merge develop `27f58c0` (kiểm ls-remote, main nguyên `36dbb05`). Gate độc lập bản sao sạch tip `5b4f151`: unit 5393/1, integration 55/2, build 0, e2e 45/1, parity khớp 39 hàng, baseline hash 3 dự án khớp, không sửa code/kỳ vọng. CI dispatch success 8/8 gồm windows-latest. Close() thứ tự cố định idempotent gồm stop() mọi controller external; Q1/Q2/Q3 đúng A. CHƯA CHẠY UI/wizard/zip (P6.0.5), rig thật. Việc tiếp P6.0.4 shell/registry/design system.
+
+## 2026-12-19 20:21 +07 — anh Tiến
+Em lập plan P6.0.4 kèm câu hỏi tầng C để anh chốt
+
+## 2026-12-19 20:21 +07 — Charmy_03
+Dạ, em Mi lập plan P6.0.4 ngay ạ: shell + module/vendor registry + design system 3 theme + thành phần dùng chung + i18n/a11y, kiểm code web thật và cân dependency router/CSS bằng số bundle thật trước khi hỏi. Xong em trình plan + wireframe văn bản + 3 câu tầng C A đề xuất để anh chốt một dòng.
+
+## 2026-12-19 20:22 +07 — Charmy_03 (plan P6.0.4)
+Plan P6.0.4 base develop `27f58c0`, chưa sửa file: shell §5.1 + module/vendor registry + route Phụ lục A placeholder trung thực, design token 3 theme sáng/tối/HMI-calm trên Tailwind 4 sẵn có, i18n script thiếu khóa, a11y axe, WS v2 + token/role UI, command palette, legacy 8 view dưới `/legacy/*` giữ e2e. Bundle hiện ~197KB gzip/350KB. Components ngay: badge/empty/confirm/diagnostic/job/DataTable/ZodForm/EntityPicker/Wizard/CodeEditor/Kbd/Help; hoãn Expr/Diff/Chart/Timeline/Artifact. 8 commit, test ≥60 + axe 0 serious/critical + check-bundle CI. Ba câu A đề xuất: Q1 router lịch sử tự viết + Tailwind/CSS variables + lucide-react 1.85.0 + axe devDep (không react-router +61KB); Q2 ISA-101-like R-023 ngay, logo chữ VCS tạm; Q3 components nền ngay, hoãn phần chưa có màn hình. Chờ anh chốt.
+
+## 2026-12-19 20:22 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.0.4
+
+## 2026-12-19 20:22 +07 — Charmy_03
+Dạ, em Mi triển khai P6.0.4 ngay theo A hết ạ: router tự viết + Tailwind/CSS variables + lucide, ISA-101-like logo chữ VCS tạm, components nền, legacy giữ nguyên dưới `/legacy/*`. Gate gồm bundle ≤350KB + axe 0 serious/critical + CI Windows, xanh thì PR merge `develop` và báo anh kèm ảnh shell nếu chụp được trong e2e.
