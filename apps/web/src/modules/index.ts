@@ -7,6 +7,7 @@
 // không hard-code tên hãng.
 
 import type { Role } from '@vcs/schemas';
+import { LazyLoader } from '../router/router-core.js';
 import {
   ModuleRegistry,
   VendorRegistry,
@@ -48,7 +49,13 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 10,
     requires: { roles: VIEW_DATA },
     menuPath: () => '/',
-    routes: [ph('/', 'module.projects', 'P6.0.5', 'shell.next.projects', '/legacy/tags')],
+    routes: [
+      {
+        path: '/',
+        title: i18nText('module.projects'),
+        load: new LazyLoader(() => import('../views/ProjectsView.js')),
+      },
+    ],
   },
   {
     id: 'dashboard',

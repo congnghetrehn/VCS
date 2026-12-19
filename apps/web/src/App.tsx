@@ -4,12 +4,12 @@
 // hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { LegacyApp, isLegacyView, type LegacyView } from './LegacyApp.js';
 import { t } from './i18n/index.js';
 import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
 import { wakeLockAvailable } from './pwa.js';
-import type { RouteEntry } from './registry/registry.js';
+import type { RouteEntry, RouteViewProps } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
 import { CommandPalette, ShortcutHelp } from './shell/CommandPalette.js';
@@ -71,6 +71,98 @@ function useShellKiosk(kiosk: boolean, active: boolean): void {
       if (sentinel !== null) void sentinel.release().catch(() => undefined);
     };
   }, [kiosk, active]);
+}
+
+const loadedRouteCache = new Map<object, ComponentType<RouteViewProps>>();
+
+function RouteContent(props: {
+  router: Router<RouteEntry>;
+  route: RouteEntry;
+  params: Record<string, string>;
+  lang: 'vi' | 'en';
+}) {
+  const { route } = props;
+  const [loaded, setLoaded] = useState<ComponentType<RouteViewProps> | null>(() =>
+    route.load === undefined ? null : (loadedRouteCache.get(route.load) ?? null),
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadError(null);
+    if (route.load === undefined) return;
+    const cached = loadedRouteCache.get(route.load);
+    if (cached !== undefined) {
+      setLoaded(() => cached);
+      return;
+    }
+    setLoaded(null);
+    route.load
+      .load()
+      .then((mod) => {
+        if (route.load !== undefined) loadedRouteCache.set(route.load, mod.default);
+        if (!cancelled) setLoaded(() => mod.default);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [route, attempt]);
+  if (route.load === undefined) {
+    return (
+      <PlaceholderView
+        router={props.router}
+        route={route}
+        lang={props.lang}
+        subPath={props.params['*'] ?? props.params['id'] ?? props.params['session']}
+      />
+    );
+  }
+  if (loadError !== null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" data-testid="route-load-error">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <p className="mt-2" role="alert">
+          {loadError}
+        </p>
+        <button
+          type="button"
+          className="mt-4 min-h-11 rounded border border-line px-4"
+          onClick={() => {
+            void route.load?.retry().catch(() => undefined);
+            setAttempt((a) => a + 1);
+          }}
+        >
+          {t(props.lang, 'projects.retry')}
+        </button>
+      </section>
+    );
+  }
+  if (loaded === null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" aria-busy="true">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <div className="vcs-skeleton mt-4 h-6 w-2/3" aria-hidden="true" />
+      </section>
+    );
+  }
+  const View = loaded;
+  return (
+    <View
+      params={props.params}
+      projectId={props.params['p'] ?? null}
+      lang={props.lang}
+      navigate={(url) => {
+        void props.router.navigate(url);
+      }}
+    />
+  );
 }
 
 export function App() {
@@ -193,12 +285,7 @@ export function App() {
       );
     } else {
       content = (
-        <PlaceholderView
-          router={router}
-          route={match.route}
-          lang={lang}
-          subPath={match.params['*'] ?? match.params['id'] ?? match.params['session']}
-        />
+        <RouteContent router={router} route={match.route} params={match.params} lang={lang} />
       );
     }
   }

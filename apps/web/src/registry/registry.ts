@@ -107,6 +107,8 @@ export interface RouteEntry {
 export interface RouteViewProps {
   params: Record<string, string>;
   projectId: string | null;
+  lang: 'vi' | 'en';
+  navigate: (url: string) => void;
 }
 
 export interface WorkspaceModule {
