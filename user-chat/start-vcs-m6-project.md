@@ -44,3 +44,9 @@ P6.0.2 xong, PR #155 merge develop `29af21d` (kiểm ls-remote, main nguyên `36
 
 ## 2026-12-19 14:17 +07 — Charmy_03 (plan P6.0.3 soạn sẵn)
 Em soạn sẵn plan P6.0.3 (chỉ đọc spec + code sau P6.0.2, chưa sửa code/gate), file `workspace/proactivity/p6.0.3-plan-2026-12-19.md`: tách ProjectSession khỏi createServerInner (~82 route delegate qua SessionRef, chưa mở dự án 409), WorkspaceService workspace.yaml additive, `vcs serve <project>` giữ nguyên + thêm `<workspace>`, 8 commit, ~60 test, baseline hash không đổi. Phát hiện: `server.stop()` chưa gọi stop() controller external (PLCSIM/S7/Modbus) — đưa vào close() không rò + test. Ba câu tầng C đề xuất A hết: Q1 chỉ engineer tạo/mở/đóng/reload/nhân bản/lưu trữ, witness/instructor xem danh sách, trainee không thấy; Q2 không hard-delete API P6.0.3, chỉ archive đảo ngược (xóa thật mất .vcs FAT/chữ ký/audit), quyết lại P6.0.5; Q3 zip xuất/nhập hoãn P6.0.5 cùng wizard/UI. Chờ anh chốt hoặc để sang tuần.
+
+## 2026-12-19 14:31 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.0.3
+
+## 2026-12-19 14:31 +07 — Charmy_03
+Dạ, em Mi triển khai P6.0.3 ngay theo plan + A hết ạ: WorkspaceService/ProjectSession, `vcs serve <workspace>`, close() không rò gồm sửa stop() controller external, archive thay hard-delete, zip hoãn P6.0.5. Gate độc lập + CI Windows, xanh thì PR merge `develop` và báo anh.
