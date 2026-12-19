@@ -38,7 +38,8 @@ export type SnapshotMessage = Extract<ServerMessage, { type: 'tags.snapshot' }>;
 export type DeltaMessage = Extract<ServerMessage, { type: 'tags.delta' }>;
 export type DiagnosticsMessage = Extract<ServerMessage, { type: 'diagnostics' }>;
 
-export type Theme = 'light' | 'dark';
+/** Giao diện khung M6 (P6.0.4 Q2=A): sáng/tối/HMI-calm ISA-101-like. */
+export type Theme = 'light' | 'dark' | 'hmi-calm';
 
 /** Thời gian ô đổi giữ class flash (ms). */
 export const FLASH_MS = 800;

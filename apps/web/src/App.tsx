@@ -4,15 +4,19 @@
 // hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { LegacyApp, isLegacyView, type LegacyView } from './LegacyApp.js';
 import { t } from './i18n/index.js';
 import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
-import { buildMenu } from './shell/menu.js';
+import { wakeLockAvailable } from './pwa.js';
 import type { RouteEntry } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
-import { effectiveLang, useSimSnapshot } from './store.js';
+import { PlaceholderView } from './shell/PlaceholderView.js';
+import { Shell } from './shell/Shell.js';
+import { useShellStore } from './shell/shell-store.js';
+import { applyTheme, initialTheme } from './shell/theme.js';
+import { effectiveLang, useSimSnapshot, useSimStore } from './store.js';
 
 export const moduleRegistry = createModuleRegistry();
 export const vendorRegistry = createVendorRegistry();
@@ -33,11 +37,43 @@ export function appRouter(): Router<RouteEntry> {
   return routerSingleton;
 }
 
+/** Wake Lock kiosk cho shell (legacy có bản riêng trong LegacyApp). */
+function useShellKiosk(kiosk: boolean, active: boolean): void {
+  useEffect(() => {
+    if (!kiosk || !active) return;
+    const store = useSimStore.getState();
+    const supported = wakeLockAvailable(window.navigator);
+    store.setWakeLock(supported, false);
+    if (!supported) return;
+    let sentinel: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async (): Promise<void> => {
+      try {
+        sentinel = await window.navigator.wakeLock.request('screen');
+        if (!cancelled) useSimStore.getState().setWakeLock(true, true);
+      } catch {
+        // Bị từ chối: kiosk chạy tiếp không Wake Lock.
+      }
+    };
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') void acquire();
+    };
+    void acquire();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (sentinel !== null) void sentinel.release().catch(() => undefined);
+    };
+  }, [kiosk, active]);
+}
+
 export function App() {
   const router = useMemo(appRouter, []);
   const { location, match } = useRoute(router);
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
+  const role = useShellStore((st) => st.role);
   useRouteFocus(location.pathname);
 
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
@@ -45,7 +81,20 @@ export function App() {
     legacyParams !== null && isLegacyView(legacyParams['view'] ?? '')
       ? (legacyParams['view'] as LegacyView)
       : null;
-  if (legacyView !== null || (s.kiosk && location.pathname === '/')) {
+  const isLegacy = legacyView !== null || (s.kiosk && location.pathname === '/');
+  useShellKiosk(s.kiosk, !isLegacy);
+
+  // Theme khởi tạo cho shell (legacy tự áp trong LegacyApp).
+  useEffect(() => {
+    if (isLegacy) return;
+    const theme = initialTheme(window);
+    useSimStore.getState().setTheme(theme);
+    applyTheme(theme, document);
+    const savedLang = window.localStorage.getItem('vcs.lang');
+    if (savedLang === 'vi' || savedLang === 'en') useSimStore.getState().setLang(savedLang);
+  }, [isLegacy]);
+
+  if (isLegacy) {
     const view: LegacyView =
       s.kiosk && legacyView !== 'test' && legacyView !== 'ce' ? 'test' : (legacyView ?? 'test');
     return (
@@ -58,97 +107,82 @@ export function App() {
     );
   }
 
+  const requestFullscreen = (): void => {
+    void document.documentElement.requestFullscreen().catch(() => undefined);
+  };
+  const exitKiosk = (): void => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('kiosk');
+    window.history.replaceState(null, '', url);
+    useSimStore.getState().setKiosk(false);
+  };
+
+  let content: React.ReactNode;
   if (match === null) {
-    return (
-      <main className="mx-auto max-w-2xl px-4 py-10">
+    content = (
+      <section className="mx-auto max-w-2xl px-4 py-10" data-testid="shell-notfound">
         <h1 data-route-focus className="text-xl font-bold">
           {t(lang, 'shell.notFound.title')}
         </h1>
         <p className="mt-2">{t(lang, 'shell.notFound.body')}</p>
         <p className="mt-4">
-          <Link router={router} to="/" className="underline">
+          <Link router={router} to="/" className="text-accent underline">
             {t(lang, 'shell.notFound.home')}
           </Link>
         </p>
-      </main>
+      </section>
     );
+  } else {
+    const access = moduleRegistry.routeAccess(match.route, role, new Set());
+    if (!access.ok && access.reason === 'pending') {
+      content = (
+        <section className="mx-auto max-w-2xl px-4 py-10" aria-busy="true">
+          <h1 data-route-focus className="text-xl font-bold">
+            {t(lang, match.route.title.key)}
+          </h1>
+          <div className="vcs-skeleton mt-4 h-6 w-2/3" aria-hidden="true" />
+          <div className="vcs-skeleton mt-2 h-6 w-1/2" aria-hidden="true" />
+          <p className="mt-4" role="status">
+            {t(lang, 'shell.guard.pending')}
+          </p>
+        </section>
+      );
+    } else if (!access.ok) {
+      content = (
+        <section className="mx-auto max-w-2xl px-4 py-10" data-testid="shell-forbidden">
+          <h1 data-route-focus className="text-xl font-bold">
+            {t(lang, 'shell.forbidden.title')}
+          </h1>
+          <p className="mt-2">{t(lang, 'shell.forbidden.body')}</p>
+        </section>
+      );
+    } else {
+      content = (
+        <PlaceholderView
+          router={router}
+          route={match.route}
+          lang={lang}
+          subPath={match.params['*'] ?? match.params['id'] ?? match.params['session']}
+        />
+      );
+    }
   }
 
-  const route = match.route;
-  // Guard vai trò (P6.0.4): role lấy từ welcome WS v2 (shell store, C4);
-  // trước khi biết vai → pending, thiếu quyền → 403 trung thực.
-  const access = moduleRegistry.routeAccess(route, null, new Set());
-  const menu = buildMenu(moduleRegistry, null, new Set(), match.params['p'] ?? null, location.pathname);
   return (
-    <div className="flex">
-      <nav aria-label={t(lang, 'shell.menu.label')} className="w-48 shrink-0 px-2 py-4">
-        <ul>
-          {menu.map((item) => (
-            <li key={item.moduleId}>
-              {item.url !== null ? (
-                <Link
-                  router={router}
-                  to={item.url}
-                  aria-current={item.active ? 'page' : undefined}
-                  className={item.active ? 'font-bold underline' : undefined}
-                >
-                  {t(lang, item.titleKey)}
-                </Link>
-              ) : (
-                <span aria-disabled="true" title={t(lang, item.disabledReasonKey ?? '')}>
-                  {t(lang, item.titleKey)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main className="mx-auto max-w-2xl px-4 py-10">
-      <h1 data-route-focus className="text-xl font-bold">
-        {t(lang, route.title.key)}
-      </h1>
-      <p className="mt-2">{t(lang, 'shell.placeholder.title')}</p>
-      {route.phase !== undefined && (
-        <p className="mt-2">
-          {t(lang, 'shell.placeholder.phase')}: <strong>{route.phase}</strong>
-        </p>
-      )}
-      {route.next !== undefined && (
-        <p className="mt-2">
-          {t(lang, 'shell.placeholder.next')}: {t(lang, route.next.key)}
-        </p>
-      )}
-      {!access.ok && access.reason === 'pending' && (
-        <p className="mt-2" role="status">
-          {t(lang, 'shell.guard.pending')}
-        </p>
-      )}
-      {!access.ok && access.reason !== 'pending' && (
-        <div className="mt-2" role="alert">
-          <p>{t(lang, 'shell.forbidden.title')}</p>
-          <p>{t(lang, 'shell.forbidden.body')}</p>
-        </div>
-      )}
-      {route.moduleId === 'controller' && (
-        <ul className="mt-4">
-          {vendorRegistry.vendors().map((vendor) => (
-            <li key={vendor.id}>
-              {t(lang, vendor.title.key)}:{' '}
-              {[...vendor.importers, ...vendor.adapters, ...vendor.languages]
-                .map((cap) => t(lang, cap.title.key))
-                .join(' · ')}
-            </li>
-          ))}
-        </ul>
-      )}
-      {route.legacyPath !== undefined && (
-        <p className="mt-4">
-          <Link router={router} to={route.legacyPath} className="underline">
-            {t(lang, 'shell.placeholder.legacy')} ({route.legacyPath})
-          </Link>
-        </p>
-      )}
-      </main>
-    </div>
+    <Shell
+      router={router}
+      registry={moduleRegistry}
+      vendorRegistry={vendorRegistry}
+      pathname={location.pathname}
+      routeProjectId={match?.params['p'] ?? null}
+      routeModuleId={match?.route.moduleId ?? null}
+      simBar={null}
+      dock={null}
+      overlays={null}
+      onKioskFullscreen={requestFullscreen}
+      onKioskExit={exitKiosk}
+    >
+      {content}
+    </Shell>
   );
 }
