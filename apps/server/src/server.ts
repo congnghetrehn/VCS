@@ -628,6 +628,18 @@ export async function createServer(
   // Delegation route dự án qua SessionRef (resolve tại thời điểm
   // request; session đổi không còn handler giữ tham chiếu dự án cũ).
   fastify.all('/api/*', async (req, reply) => {
+    // Route workspace lạ (vd DELETE dự án — Q2=A không hard-delete)
+    // không delegate xuống session: 404 tường minh.
+    const reqPath = req.url.split('?')[0] ?? '';
+    if (reqPath.startsWith('/api/v1/workspace')) {
+      return reply.status(404).send({
+        error: diag(
+          'WA-E001',
+          'error',
+          `route '${req.method} ${reqPath}' không tồn tại — workspace API chỉ có list/create/open/close/reload/duplicate/archive/unarchive, không hard-delete`,
+        ),
+      });
+    }
     let session: ProjectSession;
     try {
       session = sessionRef.require();
