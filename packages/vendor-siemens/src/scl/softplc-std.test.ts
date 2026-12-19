@@ -158,7 +158,7 @@ END_ORGANIZATION_BLOCK`,
   });
 
   it('P-S6 TONR + CTD: "T1".Q làm CD, LD preset, Q giữ khi IN xuống — expectedFrom: spec', () => {
-    // M1 §9.3 TONR: IN false → ET=_accum, Q = ET ≥ PT (giữ — retentive,
+    // M1 §9.3 TONR: IN false → ET giữ (ET là accum, T-OQ-021), Q = ET ≥ PT (retentive,
     // khác TON). Sau khi Q đã lên (ET=1000), IN xuống Q vẫn true; chỉ R
     // mới hạ Q. CD đếm lại chỉ sau khi R reset rồi chạy đủ PT lần nữa.
     const plc = compileOk(

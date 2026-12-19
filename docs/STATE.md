@@ -8235,3 +8235,24 @@ và K5 tablet/mkcert P0.9 — hoãn sang tuần sau. OQ còn mở **12/473**:
 105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473. Ba việc
 sửa code sau rig: TONR 16 byte, mapping String bridge, nối CT backend
 (T-OQ-021/022/023).
+
+**T-OQ-021 ĐÃ XONG 2026-12-19** (anh Tiến duyệt bắt đầu ngay
+2026-12-19 09:37 +07): TONR_TIME 20→16 byte theo số đo rig
+2026-12-18 — bỏ hidden `_accum`, ET đóng vai accum (handler đặt
+`_start=now−min(ET,PT)` khi bắt đầu đoạn chạy, ET=min(now−_start,PT)
+kẹp PT; live-refresh docs/open-questions.md/OQ-457 bỏ đọc `_accum`).
+Chạm: `packages/runtime-iec/src/std/defs.ts`, `std/handlers.ts`,
+`interpreter.ts` + test (defs bảng O size 16; handlers thêm case PT
+đổi giữa chừng; softplc-std thêm I4 TONR không gọi vài scan ET sống
+từ ET tích lũy) + docs/specs/M1-soft-plc-spec.md/§3.4/§9.3 +
+docs/semantics.md/§16. Golden YAML TONR không đổi (kỳ vọng ET/Q giữ
+nguyên). Vị trí bit R@+12.3 vẫn là giả định chưa đo (DB rig không
+hiện member R) — docs/open-questions.md/OQ-425 còn mở một phần
+(bit R/accum, 3 byte dự trữ, size R_TRIG/F_TRIG/SR/RS). Gate local
+(worktree, log `/tmp/t021-gate/`): lint exit 0 (0 errors, 96
+warnings), depcheck exit 0, typecheck exit 0, build exit 0,
+review:cheats SẠCH (667 file), docs:diagnostics --check khớp; unit
+5136 passed / 1 failed / 1 skipped (5138) — 1 failed là
+`apps/cli/src/commands/serve.test.ts` SIGTERM exit 143 dưới tải VM,
+chạy lại riêng file đó 11/11 passed exit 0 (flake, không liên quan
+TONR; kỳ vọng không sửa). T-OQ-022/023 + K4/K5 vẫn chờ tuần sau.

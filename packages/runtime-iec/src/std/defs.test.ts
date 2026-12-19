@@ -1,6 +1,8 @@
 // Test defs std block — bảng O (STATE §20), tính tay từ M1 §3.4/§9.
 // P5.0 (OQ-400, probe FB_Probe 2026-11-30): TON/TOF/TP 16 byte,
-// TONR 20 byte, CTU/CTD/CTUD 6 byte; R_TRIG/SR/RS 1 byte.
+// CTU/CTD/CTUD 6 byte; R_TRIG/SR/RS 1 byte. TONR 16 byte (T-OQ-021,
+// đo rig TIA V21 2026-12-18: tonr1 @88, PT+4, ET+8, IN+12.1, Q+12.2,
+// field kế @+16 — không có `_accum` riêng).
 // expectedFrom: 'spec' (OQ-174) — riêng offset/bit TIA lấy từ probe.
 
 import { describe, expect, it } from 'vitest';
@@ -114,7 +116,7 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     expect(def?.size).toBe(16);
   });
 
-  it('TONR: lõi như TON + R@12.3, _accum@16, size 20 (P5.0/OQ-425)', () => {
+  it('TONR: lõi như TON + R@12.3 (chưa đo), không _accum, size 16 (T-OQ-021, đo rig 2026-12-18)', () => {
     const def = getStdBlockDef('TONR');
     expect(def).toBeDefined();
     expect(compact(def?.layout ?? [])).toEqual([
@@ -129,9 +131,8 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
       ['_reserved0', 'Byte', 13, null, 1, true],
       ['_reserved1', 'Byte', 14, null, 1, true],
       ['_reserved2', 'Byte', 15, null, 1, true],
-      ['_accum', 'DInt', 16, null, 4, true],
     ]);
-    expect(def?.size).toBe(20);
+    expect(def?.size).toBe(16);
   });
 
   it('CTU: CU@0.0, CD@0.1(ẩn), R@0.2, LD@0.3(ẩn), QU@0.4, QD@0.5(ẩn), _prevCU@0.6, PV@2, CV@4, size 6 (P5.0/OQ-400)', () => {

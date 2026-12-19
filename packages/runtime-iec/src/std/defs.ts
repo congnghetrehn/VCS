@@ -11,8 +11,11 @@
 //   `_running` @+12.0, IN @+12.1, Q @+12.2, `_prevIn` @+12.3, 3 byte
 //   dự trữ @+13..15 (nội dung chưa biết — probe chỉ chốt field kế @+16;
 //   OQ-425). TOF/TP cùng layout 16 byte (cùng bộ field theo M1 §9.3).
-// - TONR (`TONR_TIME`, 20 byte): như TON + R @+12.3 + `_accum` DInt @+16
-//   (OQ-425).
+// - TONR (`TONR_TIME`, 16 byte — đo rig TIA V21 2026-12-18, T-OQ-021):
+//   như TON, KHÔNG có `_accum` riêng (ET đóng vai accum, handler đặt
+//   `_start = now - ET` khi bắt đầu đoạn chạy). R @+12.3 là vị trí giả
+//   định — DB rig không hiện member R, bit R/accum trong 16 byte chưa
+//   đo (OQ-425 còn mở một phần).
 // - CTU/CTD/CTUD (`*_INT`, 6 byte): 6 bit CU/CD/R/LD/QU/QD gói chung
 //   byte +0 (thứ tự theo probe CTU_INT), `_prevCU`/`_prevCD` gói chung
 //   byte +0 (@+0.6/@+0.7), PV @+2, CV @+4. CD/LD/QD của CTU và CU/R/QU
@@ -192,10 +195,10 @@ const DEFS: readonly {
       { name: '_reserved0', type: 'Byte', hidden: true },
       { name: '_reserved1', type: 'Byte', hidden: true },
       { name: '_reserved2', type: 'Byte', hidden: true },
-      { name: '_accum', type: 'DInt', hidden: true },
     ],
-    // Lõi 16 byte như TON + _accum @+16 → 20 byte (OQ-425: chưa probe).
-    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', 'R', '_prevIn', '_reserved0', '_reserved1', '_reserved2', '_accum'],
+    // 16 byte như TON (đo rig 2026-12-18: tonr1 @88, ctu1 @104).
+    // R @+12.3 chưa đo (DB không hiện member R) — OQ-425 còn mở một phần.
+    layoutOrder: ['_start', 'PT', 'ET', '_running', 'IN', 'Q', 'R', '_prevIn', '_reserved0', '_reserved1', '_reserved2'],
   },
   {
     name: 'CTU',

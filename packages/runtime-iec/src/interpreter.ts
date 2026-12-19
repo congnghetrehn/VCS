@@ -309,11 +309,9 @@ export function refreshLiveTimer(
       q = true;
     }
   } else {
-    // TONR: ET kẹp PT (OQ-456), _accum chỉ chốt khi IN xuống ở lần gọi.
-    const fAccum = timerField(fields, '_accum');
-    const accum =
-      fAccum === undefined ? 0 : readMemValue(store, base + fAccum.byteOffset, fAccum);
-    et = Math.min((typeof accum === 'number' ? accum : 0) + elapsed, pt);
+    // TONR: ET kẹp PT (OQ-456); ET là accum, `_start` đã lùi theo ET
+    // tích lũy khi bắt đầu đoạn chạy (T-OQ-021) nên elapsed là tổng.
+    et = Math.min(elapsed, pt);
     q = et >= pt;
   }
   writeMemValue(store, base + f('ET').byteOffset, f('ET'), et);

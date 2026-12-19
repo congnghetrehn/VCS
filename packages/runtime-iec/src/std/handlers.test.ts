@@ -227,19 +227,33 @@ describe('std handlers — TONR (M1 §9.3)', () => {
     expect(call(3000, false)).toEqual([1000, true]);
   });
 
-  it('PT=0: Q=IN, ET=0, _accum giữ 0 (bảng I3)', () => {
+  it('PT=0: Q=IN, ET=0 (bảng I3; ET là accum — T-OQ-021)', () => {
     const h = handler('TONR');
     const { view, store } = viewFor('TONR');
-    const call = (nowMs: number, inVal: boolean): [number, boolean, number] => {
+    const call = (nowMs: number, inVal: boolean): [number, boolean] => {
       h(view, args([['IN', inVal], ['PT', 0]]), noOut(), nowMs);
-      return [
-        readOut(store, 'TONR', 'ET') as number,
-        readOut(store, 'TONR', 'Q') as boolean,
-        readOut(store, 'TONR', '_accum') as number,
-      ];
+      return [readOut(store, 'TONR', 'ET') as number, readOut(store, 'TONR', 'Q') as boolean];
     };
-    expect(call(100, true)).toEqual([0, true, 0]);
-    expect(call(200, false)).toEqual([0, false, 0]);
+    expect(call(100, true)).toEqual([0, true]);
+    expect(call(200, false)).toEqual([0, false]);
+  });
+
+  it('PT đổi giữa chừng khi đang dừng: ET (accum) kẹp theo PT mới, đếm tiếp từ ET (T-OQ-021)', () => {
+    const h = handler('TONR');
+    const { view, store } = viewFor('TONR');
+    const call = (nowMs: number, inVal: boolean, pt: number): [number, boolean] => {
+      h(view, args([['IN', inVal], ['PT', pt]]), noOut(), nowMs);
+      return [readOut(store, 'TONR', 'ET') as number, readOut(store, 'TONR', 'Q') as boolean];
+    };
+    // Chạy 2000ms với PT=1000 → ET kẹp 1000; dừng giữ ET=1000.
+    expect(call(0, true, 1000)).toEqual([0, false]);
+    expect(call(2000, false, 1000)).toEqual([1000, true]);
+    // PT tăng 2000, IN lên lại: đếm tiếp từ ET=1000.
+    expect(call(3000, true, 2000)).toEqual([1000, false]);
+    expect(call(4000, true, 2000)).toEqual([2000, true]);
+    expect(call(4100, false, 2000)).toEqual([2000, true]);
+    // PT thu nhỏ 500 < ET đã tích lũy: ET kẹp 500 ngay khi IN lên.
+    expect(call(5000, true, 500)).toEqual([500, true]);
   });
 });
 
