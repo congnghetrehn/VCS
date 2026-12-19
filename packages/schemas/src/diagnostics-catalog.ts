@@ -1144,6 +1144,46 @@ export const PJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Đóng dự án quá trần chờ (job/adapter không dừng)',
     hint: 'Job/adapter phớt lờ tín hiệu hủy đã bị đánh dấu lỗi và việc đóng vẫn tiếp tục; kiểm tra log job/adapter rồi mở lại dự án nếu cần.',
   },
+  'PJ-E012': {
+    severity: 'error',
+    title: 'Gói dự án zip không hợp lệ hoặc thiếu manifest',
+    hint: 'Chỉ nhập gói do VCS xuất (có vcs-package.json schemaVersion 1, kind project ở gốc zip và vcs.project.yaml hợp lệ); xuất lại gói từ dự án nguồn rồi nhập lại.',
+  },
+  'PJ-E013': {
+    severity: 'error',
+    title: 'Nội dung gói dự án lệch manifest (hash/size/danh sách file)',
+    hint: 'Gói đã bị sửa/hỏng sau khi xuất. Không sửa tay manifest để cho qua; xuất lại gói từ dự án nguồn và kiểm tra kênh truyền file.',
+  },
+  'PJ-E014': {
+    severity: 'error',
+    title: 'Entry zip nguy hiểm (zip-slip/symlink/hardlink/đường tuyệt đối)',
+    hint: 'Gói chứa đường dẫn thoát thư mục đích hoặc liên kết file. Từ chối toàn bộ gói; chỉ nhập gói VCS xuất từ nguồn tin cậy.',
+  },
+  'PJ-E015': {
+    severity: 'error',
+    title: 'Gói dự án vượt giới hạn kích thước/số entry/tỉ lệ nén',
+    hint: 'Giới hạn: zip ≤512 MB, giải nén ≤2 GB, ≤20000 entry, tỉ lệ nén trần chống zip-bomb. Chia nhỏ dự án hoặc loại artifact lớn rồi xuất lại.',
+  },
+  'PJ-E016': {
+    severity: 'error',
+    title: 'Zip dùng mã hóa hoặc phương pháp nén không hỗ trợ',
+    hint: 'Chỉ hỗ trợ entry không mã hóa, nén store/deflate. Xuất lại gói bằng VCS (không đặt mật khẩu zip).',
+  },
+  'PJ-E017': {
+    severity: 'error',
+    title: 'Xóa cứng dự án không đủ điều kiện',
+    hint: 'Chỉ engineer xóa được dự án đã lưu trữ, không đang mở, và phải gõ đúng id xác nhận. Lưu trữ dự án trước, đóng dự án, xuất zip dự phòng rồi thử lại.',
+  },
+  'PJ-E018': {
+    severity: 'error',
+    title: 'Mẫu dự án không tồn tại hoặc không sao chép được',
+    hint: 'Mẫu hợp lệ: hello-tags, motor-interlock, crusher-sequence (thư mục examples/ cạnh bản cài hoặc VCS_EXAMPLES_DIR). Kiểm tra bản cài rồi tạo lại.',
+  },
+  'PJ-W002': {
+    severity: 'warning',
+    title: 'Xuất gói dự án đã loại trừ file bí mật/không được đóng gói',
+    hint: 'File *.env*, *token*, *secret*, khóa *.pem/*.key, .git/, node_modules/, fixtures-real/ và workspace.yaml không bao giờ vào gói; chuyển bí mật qua kênh riêng nếu cần.',
+  },
 });
 
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.

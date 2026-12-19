@@ -37,6 +37,7 @@ function makeWorkspace(ids: string[]): string {
       seed: 1,
       stepMs: 10,
       controller: 'demo-loopback',
+      template: 'empty',
     });
   }
   return dir;

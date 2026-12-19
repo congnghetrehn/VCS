@@ -24,6 +24,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
   AUTH_CATALOG,
@@ -34,6 +35,7 @@ import {
   projectSchema,
   workspaceConfigSchema,
   type CreateProjectBody,
+  type DeletedProjectTombstone,
   type Diagnostic,
   type ProjectSummary,
   type Role,
@@ -58,6 +60,44 @@ const PROJECT_FILE = 'vcs.project.yaml';
 const WORKSPACE_FILE = 'workspace.yaml';
 /** Thư mục scaffold tối thiểu khi tạo dự án (whitelist FileService). */
 export const SCAFFOLD_DIRS = ['tags', 'plant', 'plc', 'tests', 'hmi', 'io', 'comms'] as const;
+
+/**
+ * File/thư mục không bao giờ vào gói dự án/mẫu sao chép (Q2=A): bí mật,
+ * .git, node_modules, fixtures-real, workspace.yaml (chứa băm token).
+ * `relPath` dùng dấu `/`, tương đối gốc dự án.
+ */
+export function isExcludedPackagePath(relPath: string): boolean {
+  const parts = relPath.split('/').filter(Boolean);
+  if (parts.length === 0) return false;
+  if (parts.some((part) => part === '.git' || part === 'node_modules' || part === 'fixtures-real')) {
+    return true;
+  }
+  const base = (parts[parts.length - 1] as string).toLowerCase();
+  if (parts.length === 1 && base === 'workspace.yaml') return true;
+  if (base === '.env' || base.startsWith('.env.') || base.endsWith('.env')) return true;
+  if (base.includes('token') || base.includes('secret')) return true;
+  if (base.endsWith('.pem') || base.endsWith('.key') || base.endsWith('.p12') || base.endsWith('.pfx')) {
+    return true;
+  }
+  return false;
+}
+
+/** Thư mục examples/ chứa mẫu dự án (wizard P6.0.5). */
+export function findExamplesDir(explicit?: string): string | undefined {
+  if (explicit !== undefined) {
+    return isDir(join(explicit, 'hello-tags')) ? resolve(explicit) : undefined;
+  }
+  const candidates = [
+    process.env['VCS_EXAMPLES_DIR'],
+    join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'examples'),
+    join(process.cwd(), 'examples'),
+    join(process.cwd(), '..', 'examples'),
+  ];
+  for (const c of candidates) {
+    if (c !== undefined && c !== '' && isDir(join(c, 'hello-tags'))) return resolve(c);
+  }
+  return undefined;
+}
 
 function isFile(path: string): boolean {
   try {
@@ -413,7 +453,7 @@ export class WorkspaceService {
   }
 
   /** Tạo dự án scaffold tối thiểu; id trùng/thư mục có sẵn → PJ-E010. */
-  create(input: CreateProjectBody): ProjectSummary {
+  create(input: CreateProjectBody, opts?: { examplesDir?: string }): ProjectSummary {
     this.#assertWorkspaceMutable('tạo dự án');
     if (!projectIdSchema.safeParse(input.id).success) {
       throw new WorkspaceError('PJ-E006', 400, `id dự án '${input.id}' không hợp lệ`);
@@ -429,6 +469,15 @@ export class WorkspaceService {
     const dir = join(this.root, input.id);
     if (existsSync(dir)) {
       throw new WorkspaceError('PJ-E010', 409, `dự án/thư mục '${input.id}' đã tồn tại — không ghi đè`);
+    }
+    const template = input.template;
+    if (template !== 'empty' && template !== 'io-list') {
+      this.#createFromTemplate(input, dir, template, opts?.examplesDir);
+      this.#mutateIndex((raw) => {
+        const projects = (raw['projects'] ??= {}) as Record<string, unknown>;
+        projects[input.id] ??= {};
+      });
+      return this.get(input.id);
     }
     mkdirSync(dir);
     try {
@@ -496,6 +545,112 @@ export class WorkspaceService {
   }
 
   /**
+   * Sao chép mẫu examples/<template> thành dự án mới (wizard P6.0.5):
+   * loại .vcs/fixtures-real/bí mật/symlink, ghi đè name/language/seed/
+   * simulation từ wizard, giữ controllers/files của mẫu.
+   */
+  #createFromTemplate(
+    input: CreateProjectBody,
+    dir: string,
+    template: string,
+    examplesDir?: string,
+  ): void {
+    const examples = findExamplesDir(examplesDir);
+    const sourceDir = examples === undefined ? undefined : join(examples, template);
+    if (sourceDir === undefined || !isFile(join(sourceDir, PROJECT_FILE))) {
+      throw new WorkspaceError(
+        'PJ-E018',
+        500,
+        `mẫu dự án '${template}' không tìm thấy (examples/ cạnh bản cài hoặc VCS_EXAMPLES_DIR)`,
+      );
+    }
+    try {
+      cpSync(sourceDir, dir, {
+        recursive: true,
+        dereference: false,
+        filter: (src) => {
+          const rel = src.slice(sourceDir.length).split(sep).filter(Boolean).join('/');
+          if (rel === '') return true;
+          if (rel.split('/').includes('.vcs') || isExcludedPackagePath(rel)) return false;
+          try {
+            return !lstatSync(src).isSymbolicLink();
+          } catch {
+            return false;
+          }
+        },
+      });
+      const projectPath = join(dir, PROJECT_FILE);
+      const raw = parseYaml(readFileSync(projectPath, 'utf8')) as unknown;
+      const rec =
+        typeof raw === 'object' && raw !== null && !Array.isArray(raw)
+          ? (raw as Record<string, unknown>)
+          : {};
+      rec['name'] = input.name;
+      rec['language'] = input.language;
+      rec['seed'] = input.seed;
+      rec['simulation'] = {
+        stepMs: input.stepMs,
+        plcScanMs: input.plcScanMs ?? input.stepMs,
+      };
+      const checked = projectSchema.safeParse(rec);
+      if (!checked.success) {
+        throw new WorkspaceError(
+          'PJ-E018',
+          500,
+          `mẫu '${template}' sau khi áp thông số wizard không hợp lệ: ${checked.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+        );
+      }
+      writeFileSync(projectPath, stringifyYaml(rec), 'utf8');
+    } catch (err) {
+      rmSync(dir, { recursive: true, force: true });
+      throw err;
+    }
+  }
+
+  /** Ghim/bỏ ghim dự án trong chỉ mục workspace (P6.0.5). */
+  setPinned(id: string, pinned: boolean, openId?: string | null): ProjectSummary {
+    this.#assertWorkspaceMutable(pinned ? 'ghim dự án' : 'bỏ ghim dự án');
+    this.resolveProjectDir(id);
+    this.#mutateIndex((raw) => {
+      const projects = (raw['projects'] ??= {}) as Record<string, Record<string, unknown>>;
+      const entry = (projects[id] ??= {});
+      entry['pinned'] = pinned;
+    });
+    return this.get(id, openId);
+  }
+
+  /**
+   * Đổi tên hiển thị (P6.0.5, tầng B): chỉ sửa `name` trong
+   * vcs.project.yaml — id/thư mục không đổi. Ghi lại YAML mất comment
+   * (như workspace.yaml OQ-483), giữ mọi field dữ liệu.
+   */
+  rename(id: string, name: string, openId?: string | null): ProjectSummary {
+    if (name.trim() === '' || name.trim().length > 200) {
+      throw new WorkspaceError('PJ-E006', 400, `tên hiển thị dự án '${id}' phải 1–200 ký tự`);
+    }
+    const dir = this.resolveProjectDir(id);
+    const projectPath = join(dir, PROJECT_FILE);
+    let raw: unknown;
+    try {
+      raw = parseYaml(readFileSync(projectPath, 'utf8')) as unknown;
+    } catch (err) {
+      throw new WorkspaceError(
+        'PJ-E009',
+        422,
+        `dự án '${id}' không parse được ${PROJECT_FILE} để đổi tên: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new WorkspaceError('PJ-E009', 422, `dự án '${id}' ${PROJECT_FILE} phải là mapping YAML`);
+    }
+    (raw as Record<string, unknown>)['name'] = name.trim();
+    const tmp = join(dir, `.vcs.project.yaml.tmp-${String(process.pid)}-${randomUUID()}`);
+    writeFileSync(tmp, stringifyYaml(raw), 'utf8');
+    renameSync(tmp, projectPath);
+    return this.get(id, openId);
+  }
+
+  /**
    * Nhân bản cây định nghĩa, loại trừ .vcs/ (kết quả/FAT/chữ ký không
    * nhân bản) và fixtures-real/; symlink bị bỏ qua (không theo ra ngoài).
    */
@@ -537,6 +692,74 @@ export class WorkspaceService {
       projects[newId] ??= {};
     });
     return this.get(newId);
+  }
+
+  /** Đăng ký dự án vừa nhập zip vào chỉ mục workspace (P6.0.5). */
+  registerImported(id: string): ProjectSummary {
+    this.#assertWorkspaceMutable('nhập dự án');
+    this.resolveProjectDir(id);
+    this.#mutateIndex((raw) => {
+      const projects = (raw['projects'] ??= {}) as Record<string, unknown>;
+      projects[id] ??= {};
+    });
+    return this.get(id);
+  }
+
+  /**
+   * Xóa cứng dự án (P6.0.5 Q1=A): chỉ dự án đã archive, không đang mở,
+   * confirmId gõ đúng id. Xóa thư mục (kể cả .vcs/bằng chứng — UI bắt
+   * buộc dialog có nút xuất zip dự phòng trước), gỡ chỉ mục, ghi
+   * tombstone vào workspace.yaml làm vết audit còn lại.
+   */
+  deleteProject(
+    id: string,
+    confirmId: string,
+    actor: string,
+    role: Role,
+    openId?: string | null,
+  ): DeletedProjectTombstone {
+    this.#assertWorkspaceMutable('xóa dự án');
+    const dir = this.resolveProjectDir(id);
+    if (confirmId !== id) {
+      throw new WorkspaceError(
+        'PJ-E017',
+        400,
+        `xác nhận xóa không khớp: phải gõ đúng id '${id}'`,
+      );
+    }
+    if (openId === id) {
+      throw new WorkspaceError('PJ-E017', 409, `dự án '${id}' đang mở — đóng trước khi xóa`);
+    }
+    if (!this.isArchived(id)) {
+      throw new WorkspaceError(
+        'PJ-E017',
+        409,
+        `dự án '${id}' chưa lưu trữ — lưu trữ trước khi xóa cứng`,
+      );
+    }
+    const name = this.get(id, openId).name;
+    if (lstatSync(dir).isSymbolicLink()) {
+      rmSync(dir, { force: true });
+    } else {
+      rmSync(dir, { recursive: true, force: true });
+    }
+    const tombstone: DeletedProjectTombstone = {
+      id,
+      name,
+      deletedAt: new Date().toISOString(),
+      deletedBy: actor,
+      role,
+    };
+    this.#mutateIndex((raw) => {
+      const projects = (raw['projects'] ??= {}) as Record<string, unknown>;
+      raw['projects'] = Object.fromEntries(
+        Object.entries(projects).filter(([key]) => key !== id),
+      );
+      if (raw['lastOpenedProjectId'] === id) delete raw['lastOpenedProjectId'];
+      const deleted = (raw['deletedProjects'] ??= []) as unknown[];
+      deleted.push(tombstone);
+    });
+    return tombstone;
   }
 
   archive(id: string, openId?: string | null): ProjectSummary {

@@ -25,11 +25,11 @@ export function TagValueCell({ def, value, lang, onWriteTag }: TagValueCellProps
     return (
       <span className="inline-flex items-center gap-2">
         <span
-          aria-label={on ? 'TRUE' : 'FALSE'}
+          aria-hidden="true"
           className={on ? 'inline-block h-2.5 w-2.5 rounded-full bg-green-500' : 'inline-block h-2.5 w-2.5 rounded-full bg-gray-400'}
         />
         <button
-          aria-label={`${t(lang, 'tags.write.toggle')} ${def.name}`}
+          aria-label={`${t(lang, 'tags.write.toggle')} ${def.name} ${on ? 'TRUE' : 'FALSE'}`}
           data-testid={`toggle-${def.name}`}
           onClick={() => {
             onWriteTag(def.name, !on);

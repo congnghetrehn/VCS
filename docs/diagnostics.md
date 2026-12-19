@@ -97,7 +97,15 @@
 | `PJ-E009` | error | workspace.yaml không hợp lệ (chỉ mục dự án) | Sửa workspace.yaml theo schema: schemaVersion 1, projects.<id>.{pinned,archived,lastOpenedAt}, lastOpenedProjectId; không xóa auth.tokens. |
 | `PJ-E010` | error | Dự án đích đã tồn tại — không ghi đè | Chọn id khác cho dự án tạo/nhân bản; thao tác tạo không bao giờ ghi đè thư mục đã có. |
 | `PJ-E011` | error | Dự án đang đóng/chuyển — yêu cầu mới bị từ chối | Chờ chuyển dự án xong rồi thử lại; job/lệnh WS mới không nhận trong lúc đóng để không ghi nhầm dự án. |
+| `PJ-E012` | error | Gói dự án zip không hợp lệ hoặc thiếu manifest | Chỉ nhập gói do VCS xuất (có vcs-package.json schemaVersion 1, kind project ở gốc zip và vcs.project.yaml hợp lệ); xuất lại gói từ dự án nguồn rồi nhập lại. |
+| `PJ-E013` | error | Nội dung gói dự án lệch manifest (hash/size/danh sách file) | Gói đã bị sửa/hỏng sau khi xuất. Không sửa tay manifest để cho qua; xuất lại gói từ dự án nguồn và kiểm tra kênh truyền file. |
+| `PJ-E014` | error | Entry zip nguy hiểm (zip-slip/symlink/hardlink/đường tuyệt đối) | Gói chứa đường dẫn thoát thư mục đích hoặc liên kết file. Từ chối toàn bộ gói; chỉ nhập gói VCS xuất từ nguồn tin cậy. |
+| `PJ-E015` | error | Gói dự án vượt giới hạn kích thước/số entry/tỉ lệ nén | Giới hạn: zip ≤512 MB, giải nén ≤2 GB, ≤20000 entry, tỉ lệ nén trần chống zip-bomb. Chia nhỏ dự án hoặc loại artifact lớn rồi xuất lại. |
+| `PJ-E016` | error | Zip dùng mã hóa hoặc phương pháp nén không hỗ trợ | Chỉ hỗ trợ entry không mã hóa, nén store/deflate. Xuất lại gói bằng VCS (không đặt mật khẩu zip). |
+| `PJ-E017` | error | Xóa cứng dự án không đủ điều kiện | Chỉ engineer xóa được dự án đã lưu trữ, không đang mở, và phải gõ đúng id xác nhận. Lưu trữ dự án trước, đóng dự án, xuất zip dự phòng rồi thử lại. |
+| `PJ-E018` | error | Mẫu dự án không tồn tại hoặc không sao chép được | Mẫu hợp lệ: hello-tags, motor-interlock, crusher-sequence (thư mục examples/ cạnh bản cài hoặc VCS_EXAMPLES_DIR). Kiểm tra bản cài rồi tạo lại. |
 | `PJ-W001` | warning | Đóng dự án quá trần chờ (job/adapter không dừng) | Job/adapter phớt lờ tín hiệu hủy đã bị đánh dấu lỗi và việc đóng vẫn tiếp tục; kiểm tra log job/adapter rồi mở lại dự án nếu cần. |
+| `PJ-W002` | warning | Xuất gói dự án đã loại trừ file bí mật/không được đóng gói | File *.env*, *token*, *secret*, khóa *.pem/*.key, .git/, node_modules/, fixtures-real/ và workspace.yaml không bao giờ vào gói; chuyển bí mật qua kênh riêng nếu cần. |
 | `PL-E001` | error | Model không tồn tại trong registry | Kiểm tra tên model trong cấu hình; model phải được đăng ký trước khi dùng. |
 | `PL-E002` | error | Tag không khớp kind của role | Gán tag có signal.kind khớp role (DI/DO/AI/AO). |
 | `PL-E003` | error | Thiếu tag bắt buộc cho role | Gán tag cho role bắt buộc, hoặc khai báo role là optional trong model. |

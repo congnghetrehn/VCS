@@ -78,9 +78,11 @@ export function isLegacyView(value: string): value is LegacyView {
 export interface LegacyAppProps {
   view: LegacyView;
   onNavigate: (view: LegacyView) => void;
+  /** Nhúng trong khung M6 (P6.0.5): ẩn header riêng, shell đã có. */
+  embedded?: boolean;
 }
 
-export function LegacyApp({ view, onNavigate }: LegacyAppProps) {
+export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps) {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const clientRef = useRef<WsClient | null>(null);
@@ -232,10 +234,11 @@ export function LegacyApp({ view, onNavigate }: LegacyAppProps) {
   const connectionText = t(lang, `header.connection.${s.connection}`);
   return (
     <div
-      className={`flex h-screen flex-col bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100${
+      className={`flex ${embedded ? 'min-h-full' : 'h-screen'} flex-col bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100${
         s.kiosk ? ' overscroll-none touch-manipulation' : ''
       }`}
     >
+      {!embedded && (
       <header className="flex flex-wrap items-center gap-3 border-b border-gray-300 px-4 py-2 dark:border-gray-700">
         <h1 className="text-lg font-bold">{t(lang, 'app.title')}</h1>
         <span>
@@ -276,6 +279,15 @@ export function LegacyApp({ view, onNavigate }: LegacyAppProps) {
           </>
         )}
       </header>
+      )}
+      {embedded && (
+        <div className="flex items-center gap-3 px-4 pt-2">
+          <span data-testid="legacy-connection-badge">{connectionText}</span>
+          <span className="text-sm">
+            {t(lang, 'header.project')}: {s.projectName}
+          </span>
+        </div>
+      )}
       {s.kiosk && (
         <div className="flex flex-wrap items-center gap-3 border-b border-gray-300 bg-gray-100 px-4 py-1 dark:border-gray-700 dark:bg-gray-800">
           <button
@@ -321,6 +333,7 @@ export function LegacyApp({ view, onNavigate }: LegacyAppProps) {
           </button>
         </div>
       )}
+      {!embedded && (
       <SimBar
         lang={lang}
         onCommand={(cmd) => {
@@ -330,6 +343,7 @@ export function LegacyApp({ view, onNavigate }: LegacyAppProps) {
           clientRef.current?.timeScale(v);
         }}
       />
+      )}
       {!s.kiosk ? (
         <nav
           aria-label="views"

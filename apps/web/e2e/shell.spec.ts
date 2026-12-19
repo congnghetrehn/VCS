@@ -12,28 +12,28 @@ async function gotoShell(page: Page, path = '/'): Promise<void> {
   await expect(page.getByTestId('shell-role')).toContainText('engineer (localhost)');
 }
 
-test('shell /: logo, menu registry, placeholder dự án P6.0.5, sim bar, status version', async ({
+test('shell /: logo, menu registry, danh sách dự án thật P6.0.5, sim bar, status version', async ({
   page,
 }) => {
   await gotoShell(page);
   await expect(page.getByTestId('shell-logo')).toHaveText('VCS');
   await expect(page.getByTestId('menu-data')).toBeVisible();
   await expect(page.getByTestId('menu-settings')).toBeVisible();
-  await expect(page.getByTestId('shell-placeholder')).toBeVisible();
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.0.5');
+  await expect(page.getByTestId('projects-view')).toBeVisible();
+  await expect(page.getByTestId('project-card-hello-tags')).toBeVisible();
   await expect(page.getByTestId('btn-run')).toBeVisible();
   await expect(page.getByTestId('status-version')).not.toContainText('—');
   await expect(page.getByTestId('shell-statusbar')).toContainText('engineer (localhost)');
 });
 
-test('deep-link + refresh placeholder route con, link legacy tương ứng', async ({ page }) => {
+test('deep-link + refresh route legacy trong khung, /legacy/* redirect route mới', async ({ page }) => {
   await gotoShell(page, '/p/hello-tags/data/io');
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.1.2');
+  await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
   await page.reload();
-  await expect(page.getByTestId('shell-placeholder')).toBeVisible();
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.1.2');
-  await page.getByRole('link', { name: /giao diện cũ/ }).click();
-  await expect(page).toHaveURL(/\/legacy\/tags$/);
+  await expect(page.getByTestId('shell')).toBeVisible();
+  await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
+  await page.goto('/legacy/tags');
+  await expect(page).toHaveURL(/\/p\/hello-tags\/data\/io$/);
   await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
 });
 
@@ -43,7 +43,8 @@ test('menu điều hướng + dock Problems/Event/Jobs + palette Ctrl+K + phím 
   await gotoShell(page);
   await page.getByTestId('menu-dashboard').click();
   await expect(page).toHaveURL(/\/p\/[^/]+\/dashboard$/);
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.0.5');
+  await expect(page.getByTestId('dashboard-view')).toBeVisible();
+  await expect(page.getByTestId('dashboard-stage-baseline-fat')).toContainText('M6.3');
 
   await page.getByTestId('dock-tab-problems').click();
   await expect(page.getByTestId('dock-problems')).toBeVisible();
@@ -97,14 +98,15 @@ test('kiosk: / giữ legacy Test/C&E; shell kiosk có fullscreen/exit', async ({
   await expect(page.getByTestId('kiosk-exit')).toBeVisible();
 });
 
-test('legacy: nav đổi URL /legacy/*, data-testid giữ nguyên', async ({ page }) => {
+test('legacy trong khung: nav đổi URL route mới, data-testid giữ nguyên', async ({ page }) => {
   await page.goto('/legacy/tags');
-  await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
+  await expect(page).toHaveURL(/\/p\/hello-tags\/data\/io$/);
+  await expect(page.getByTestId('connection-badge').first()).toHaveText('Đã kết nối');
   await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
   await page.getByTestId('nav-plc').click();
-  await expect(page).toHaveURL(/\/legacy\/plc$/);
+  await expect(page).toHaveURL(/\/p\/hello-tags\/controller\/code$/);
   await page.goBack();
-  await expect(page).toHaveURL(/\/legacy\/tags$/);
+  await expect(page).toHaveURL(/\/p\/hello-tags\/data\/io$/);
   await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
 });
 
@@ -122,7 +124,23 @@ test('token sai: lỗi AUTH rõ, không tự hạ vai; xóa token về engineer 
   await expect(page.getByTestId('shell-role')).toContainText('engineer (localhost)');
 });
 
-test('axe: shell + placeholder 0 serious/critical', async ({ page }) => {
+test('axe: shell + màn mới 0 serious/critical', async ({ page }) => {
+  await gotoShell(page, '/');
+  await expect(page.getByTestId('projects-view')).toBeVisible();
+  const home = await new AxeBuilder({ page }).analyze();
+  expect(
+    home.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.help}`),
+  ).toEqual([]);
+  await gotoShell(page, '/p/hello-tags/dashboard');
+  await expect(page.getByTestId('dashboard-view')).toBeVisible();
+  const dash = await new AxeBuilder({ page }).analyze();
+  expect(
+    dash.violations
+      .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+      .map((v) => `${v.id}: ${v.help}`),
+  ).toEqual([]);
   await gotoShell(page, '/p/hello-tags/data/io');
   const results = await new AxeBuilder({ page }).analyze();
   const bad = results.violations.filter(
@@ -135,16 +153,16 @@ test('chuyển route cached median 5 lần ≤300ms', async ({ page }) => {
   await gotoShell(page);
   // Làm nóng cache route đích.
   await page.getByTestId('menu-data').click();
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.1.2');
+  await expect(page.getByTestId('tags-count')).toHaveText('12 / 12 tag');
   await page.getByTestId('menu-dashboard').click();
-  await expect(page.getByTestId('placeholder-phase')).toContainText('P6.0.5');
+  await expect(page.getByTestId('dashboard-view')).toBeVisible();
   const samples: number[] = [];
   for (let i = 0; i < 5; i += 1) {
     const start = Date.now();
     await page.getByTestId(i % 2 === 0 ? 'menu-data' : 'menu-dashboard').click();
-    await expect(page.getByTestId('placeholder-phase')).toContainText(
-      i % 2 === 0 ? 'P6.1.2' : 'P6.0.5',
-    );
+    await expect(
+      page.getByTestId(i % 2 === 0 ? 'tags-count' : 'dashboard-view'),
+    ).toBeVisible();
     samples.push(Date.now() - start);
   }
   samples.sort((a, b) => a - b);

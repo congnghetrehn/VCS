@@ -206,7 +206,7 @@ describe('serve workspace (P6.0.3)', () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-p603-ws-'));
     const ws = new WorkspaceService(dir);
     for (const id of ids) {
-      ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback' });
+      ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback', template: 'empty' });
     }
     return dir;
   }

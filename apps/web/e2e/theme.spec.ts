@@ -3,12 +3,12 @@
 import { expect, test } from '@playwright/test';
 import { gotoTags } from './helpers.js';
 
-test('theme-toggle đảo dark class, lưu localStorage, reload giữ nguyên', async ({ page }) => {
+test('theme shell đảo dark class, lưu localStorage, reload giữ nguyên (P6.0.5)', async ({ page }) => {
   await gotoTags(page);
   const html = page.locator('html');
   const wasDark = (await html.getAttribute('class'))?.includes('dark') ?? false;
 
-  await page.getByTestId('theme-toggle').click();
+  await page.getByTestId('shell-theme-select').selectOption(wasDark ? 'light' : 'dark');
   await expect
     .poll(async () => (await html.getAttribute('class'))?.includes('dark') ?? false)
     .toBe(!wasDark);

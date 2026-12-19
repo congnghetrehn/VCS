@@ -113,3 +113,12 @@ Kết luận: **chưa GP nào đi trọn bằng UI**; GP1/GP2/GP5 đi được �
 - **Design system:** token CSS variables 3 theme sáng/tối/HMI-calm ISA-101-like, components nền StatusBadge/EmptyState/ScreenState 4 trạng thái/ConfirmDialog/DiagnosticList/JobPanel/DataTable 20k/ZodForm/EntityPicker/Wizard/CodeEditor Monaco lười/Kbd/HelpPopover; hoãn ExprInput/DiffView/TraceChart/TrendChart/TimelineEditor/ArtifactViewer tới phase dùng nó (Q3=A).
 - **i18n/a11y:** 588 khóa vi/en, `check-i18n` chạy CI đỏ khi thiếu khóa; axe e2e shell/placeholder 0 serious/critical; bundle index JS+CSS 231,4 KB gzip ≤350KB (`check-bundle` CI), chuyển route cached median 91ms.
 - **Còn lại:** danh sách dự án/wizard/dashboard thật + đưa UI cũ vào khung + bỏ WS v1 sau một bản (P6.0.5); parity có UI 6/một phần 24/chưa 9 (docs/parity-matrix.md).
+
+## Cập nhật P6.0.5 (2026-12-19)
+
+> Đối chiếu §4/§6: danh sách dự án/wizard/dashboard + đưa UI cũ vào khung đã xong (docs/STATE.md/§46).
+
+- **Dự án:** `/` danh sách thẻ/tìm/lọc/ghim/archived/invalid, mở/nhân bản/đổi tên/archive/export-import zip/hard-delete có điều kiện; wizard `/projects/new` 5 bước (trống/I-O list/mẫu examples, controller demo/none, pack disabled M6.5); dashboard `/p/:p/dashboard` pipeline đếm thật, baseline/FAT placeholder M6.3 không % giả, audit lọc/phân trang, jobs, git (commit UI hoãn ghi rõ).
+- **Legacy vào khung:** 9 view ở route mới (tags→`data/io`, import→`data/sources`, plant→`model/equipment`, plc→`controller/code`, tia→`controller/import`, comms→`controller/adapters`, test→`verify/tests`, ce→`data/ce`, hmi→`hmi/screens`), giữ `data-testid`, banner khi `:p` khác dự án đang mở, `/legacy/*` redirect route mới, WS v1 giữ một bản xóa đầu M6.1; kiosk `/?kiosk=1` giữ Test/C&E.
+- **Bằng chứng:** GP1 đoạn đầu + ảnh `docs/acceptance/M6/G0/`, gói cổng docs/acceptance/M6/G0.md; parity có UI 8/một phần 22/chưa 9 (docs/parity-matrix.md).
+- **Còn lại:** Data hub M6.1, run console M6.2, FAT M6.3, xóa WS v1/REST cũ đầu M6.1.

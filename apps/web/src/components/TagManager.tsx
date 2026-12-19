@@ -241,6 +241,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           {editError}
         </p>
       )}
+      <div role="table" aria-label={t(lang, 'tags.title')} className="flex min-h-0 flex-1 flex-col">
       <div
         className="grid border-b border-gray-300 font-semibold dark:border-gray-700"
         role="row"
@@ -262,7 +263,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
         ref={parentRef}
         role="rowgroup"
       >
-        <div style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}>
+        <div role="presentation" style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}>
           {virtualizer.getVirtualItems().map((vi) => {
             const item = items[vi.index];
             if (item === undefined) return null;
@@ -299,6 +300,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
             );
           })}
         </div>
+      </div>
       </div>
       <datalist id="tag-equipment-options">
         {equipments.map((e) => (

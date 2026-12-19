@@ -7,7 +7,8 @@
 // workspace mở lastOpenedProjectId (hoặc --project), không có thì chưa
 // mở dự án nào. Project lỗi validate → ProjectInvalidError (exit 2).
 
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,10 @@ import type { GatewayManager } from '@vcs/comms';
 import {
   diag,
   type CreateProjectBody,
+  type DashboardSummary,
+  type DeletedProjectTombstone,
   type Diagnostic,
+  type PackageJob,
   type OpenProjectResult,
   type ProjectSummary,
   type Role,
@@ -27,6 +31,12 @@ import {
 } from '@vcs/schemas';
 import { StoreRepo, openStore, type ArtifactStore, type RunStore } from '@vcs/store';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
+import { buildDashboardSummary } from './dashboard.js';
+import {
+  exportProjectPackage,
+  importProjectPackage,
+  packageDiagnostic,
+} from './project-package.js';
 import { EventBus } from './event-bus.js';
 import type { FileService } from './files.js';
 import type { JobService } from './jobs.js';
@@ -97,6 +107,16 @@ export interface RunningServer {
   duplicateProject(sourceId: string, newId: string, ctx: AuthContext): ProjectSummary;
   archiveProject(id: string, ctx: AuthContext): ProjectSummary;
   unarchiveProject(id: string, ctx: AuthContext): ProjectSummary;
+  pinProject(id: string, ctx: AuthContext): ProjectSummary;
+  unpinProject(id: string, ctx: AuthContext): ProjectSummary;
+  renameProject(id: string, name: string, ctx: AuthContext): ProjectSummary;
+  dashboardSummary(id: string): DashboardSummary;
+  exportProject(id: string, includeResults: boolean, ctx: AuthContext): PackageJob;
+  packageJob(jobId: string): PackageJob | undefined;
+  cancelPackageJob(jobId: string, ctx: AuthContext): PackageJob;
+  packageArtifact(jobId: string): { path: string; filename: string } | undefined;
+  importProject(zipPath: string, id: string, ctx: AuthContext): Promise<ProjectSummary>;
+  deleteProject(id: string, confirmId: string, ctx: AuthContext): DeletedProjectTombstone;
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -166,6 +186,16 @@ export async function createServer(
   });
   const sessionRef = new SessionRef();
   const workspaceBus = new EventBus();
+  // Job xuất gói cấp workspace (P6.0.5): artifact zip ở thư mục tạm của
+  // tiến trình, job trong bộ nhớ (không DB workspace — tầng C). Server
+  // dừng là artifact hết hạn; UI tải ngay sau khi job done.
+  interface PackageJobState {
+    job: PackageJob;
+    artifactPath: string;
+    controller: AbortController;
+  }
+  const packageJobs = new Map<string, PackageJobState>();
+  const packageDir = mkdtempSync(join(tmpdir(), 'vcs-packages-'));
   // Audit auth (fail/forbidden): vào DB dự án đang mở; chưa mở dự án thì
   // chỉ log server — giới hạn lộ rõ ở env/health (plan mục 3.5).
   auth.setAuditSink((entry) => {
@@ -239,6 +269,27 @@ export async function createServer(
     } finally {
       store.close();
     }
+  };
+
+  /** Audit vòng đời vào DB dự án (session đang mở thì dùng session). */
+  const auditLifecycle = (
+    id: string,
+    ctx: AuthContext,
+    action: string,
+    detail?: unknown,
+  ): void => {
+    const session = sessionRef.current;
+    if (session?.id === id && !session.closing) {
+      session.audit({
+        actor: ctx.actor,
+        role: ctx.role,
+        action,
+        entity: id,
+        ...(detail !== undefined ? { detail } : {}),
+      });
+      return;
+    }
+    auditToProject(workspace.resolveProjectDir(id), ctx, action, id, detail);
   };
 
   const openProjectInner = async (
@@ -523,6 +574,172 @@ export async function createServer(
       publishWorkspace('project.unarchived', id);
       return summary;
     },
+    pinProject: (id, ctx) => {
+      const summary = workspace.setPinned(id, true, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.pinned');
+      publishWorkspace('project.pinned', id);
+      return summary;
+    },
+    unpinProject: (id, ctx) => {
+      const summary = workspace.setPinned(id, false, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.unpinned');
+      publishWorkspace('project.unpinned', id);
+      return summary;
+    },
+    renameProject: (id, name, ctx) => {
+      const before = workspace.get(id, sessionRef.current?.id ?? null).name;
+      const summary = workspace.rename(id, name, sessionRef.current?.id ?? null);
+      auditLifecycle(id, ctx, 'project.renamed', { from: before, to: name });
+      publishWorkspace('project.renamed', id);
+      return summary;
+    },
+    dashboardSummary: (id) => {
+      const openId = sessionRef.current?.id ?? null;
+      const project = workspace.get(id, openId);
+      const dir = workspace.resolveProjectDir(id);
+      const session = sessionRef.current;
+      if (session?.id === id && !session.closing) {
+        return buildDashboardSummary({
+          project,
+          dir,
+          open: true,
+          problems: session.startupDiagnostics,
+          recentAudit: session.repo.listAudit({ limit: 5, offset: 0 }).items.map((r) => ({
+            id: r.id,
+            at: r.at,
+            actor: r.actor,
+            role: r.role,
+            action: r.action,
+            entity: r.entity,
+            ...(r.detail !== undefined && typeof r.detail === 'object' && r.detail !== null
+              ? { detail: r.detail as Record<string, unknown> }
+              : {}),
+          })),
+          recentJobs: session.jobs.list({ limit: 5, offset: 0 }).items,
+        });
+      }
+      return buildDashboardSummary({ project, dir, open: false });
+    },
+    exportProject: (id, includeResults, ctx) => {
+      const dir = workspace.resolveProjectDir(id);
+      const summary = workspace.get(id, sessionRef.current?.id ?? null);
+      const jobId = `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const artifactPath = join(packageDir, `${jobId}.zip`);
+      const controller = new AbortController();
+      const state: PackageJobState = {
+        job: {
+          id: jobId,
+          kind: 'project.export',
+          state: 'queued',
+          progress: 0,
+          projectId: id,
+          includeResults,
+          createdAt: new Date().toISOString(),
+        },
+        artifactPath,
+        controller,
+      };
+      packageJobs.set(jobId, state);
+      publishWorkspace('project.export.queued', id);
+      void (async () => {
+        state.job = { ...state.job, state: 'running' };
+        try {
+          const result = await exportProjectPackage({
+            projectDir: dir,
+            projectId: id,
+            projectName: summary.name,
+            includeResults,
+            outPath: artifactPath,
+            signal: controller.signal,
+            onProgress: (pct) => {
+              state.job = { ...state.job, progress: pct };
+            },
+          });
+          state.job = {
+            ...state.job,
+            state: 'done',
+            progress: 100,
+            endedAt: new Date().toISOString(),
+            size: result.size,
+            fileCount: result.fileCount,
+            excludedCount: result.excludedCount,
+          };
+          auditLifecycle(id, ctx, 'project.exported', {
+            includeResults,
+            fileCount: result.fileCount,
+            size: result.size,
+            excludedCount: result.excludedCount,
+            ...(result.excludedCount > 0
+              ? { warning: 'PJ-W002', excludedSample: result.excludedSample }
+              : {}),
+          });
+          publishWorkspace('project.exported', id);
+        } catch (err) {
+          const cancelled = controller.signal.aborted;
+          state.job = {
+            ...state.job,
+            state: cancelled ? 'cancelled' : 'error',
+            endedAt: new Date().toISOString(),
+            error:
+              err instanceof WorkspaceError
+                ? err.diagnostic
+                : packageDiagnostic(
+                    'PJ-E012',
+                    `xuất gói dự án '${id}' thất bại: ${err instanceof Error ? err.message : String(err)}`,
+                  ),
+          };
+          publishWorkspace('project.export.failed', id);
+        }
+      })();
+      return state.job;
+    },
+    packageJob: (jobId) => packageJobs.get(jobId)?.job,
+    cancelPackageJob: (jobId) => {
+      const state = packageJobs.get(jobId);
+      if (state === undefined) {
+        throw new WorkspaceError('JOB-E001', 404, `job xuất gói '${jobId}' không tồn tại`);
+      }
+      if (state.job.state === 'queued' || state.job.state === 'running') {
+        state.controller.abort();
+      }
+      return state.job;
+    },
+    packageArtifact: (jobId) => {
+      const state = packageJobs.get(jobId);
+      if (state === undefined || state.job.state !== 'done' || !existsSync(state.artifactPath)) {
+        return undefined;
+      }
+      return { path: state.artifactPath, filename: `${state.job.projectId}.zip` };
+    },
+    importProject: async (zipPath, id, ctx) => {
+      if (workspace.kind === 'project') {
+        throw new WorkspaceError(
+          'PJ-E008',
+          409,
+          'nhập dự án không dùng được khi serve trực tiếp một dự án — serve thư mục workspace',
+        );
+      }
+      const result = await importProjectPackage({ zipPath, workspaceRoot: workspace.root, id });
+      const summary = workspace.registerImported(id);
+      auditToProject(workspace.resolveProjectDir(id), ctx, 'project.imported', id, {
+        fromProjectId: result.manifest.projectId,
+        includeResults: result.manifest.includeResults,
+        fileCount: result.fileCount,
+      });
+      publishWorkspace('project.imported', id);
+      return summary;
+    },
+    deleteProject: (id, confirmId, ctx) => {
+      const tombstone = workspace.deleteProject(
+        id,
+        confirmId,
+        ctx.actor,
+        ctx.role,
+        sessionRef.current?.id ?? null,
+      );
+      publishWorkspace('project.deleted', id);
+      return tombstone;
+    },
     async start() {
       if (started) return;
       started = true;
@@ -561,6 +778,7 @@ export async function createServer(
         }
       });
       await fastify.close();
+      rmSync(packageDir, { recursive: true, force: true });
     },
   };
 
@@ -663,7 +881,7 @@ export async function createServer(
         error: diag(
           'WA-E001',
           'error',
-          `route '${req.method} ${reqPath}' không tồn tại — workspace API chỉ có list/create/open/close/reload/duplicate/archive/unarchive, không hard-delete`,
+          `route '${req.method} ${reqPath}' không tồn tại — workspace API: list/create/open/close/reload/duplicate/archive/unarchive/pin/unpin/rename/dashboard/export/import/delete`,
         ),
       });
     }

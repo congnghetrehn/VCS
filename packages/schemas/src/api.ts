@@ -188,8 +188,20 @@ export type ProjectId = z.infer<typeof projectIdSchema>;
  * giữ field lạ khi đọc-sửa-ghi (không nuốt cấu hình của bản mới hơn);
  * ghi atomic ở WorkspaceService, luôn giữ nguyên auth.tokens.
  */
+/** Tombstone dự án đã xóa cứng (P6.0.5 Q1): vết audit còn lại trong
+ * workspace.yaml sau khi thư mục dự án (và DB audit của nó) đã bị xóa. */
+export const deletedProjectTombstoneSchema = z.looseObject({
+  id: projectIdSchema,
+  name: z.string(),
+  deletedAt: z.string(),
+  deletedBy: z.string(),
+  role: roleSchema,
+});
+export type DeletedProjectTombstone = z.infer<typeof deletedProjectTombstoneSchema>;
+
 export const workspaceConfigSchema = z.looseObject({
   schemaVersion: z.literal(1).default(1),
+  deletedProjects: z.array(deletedProjectTombstoneSchema).optional(),
   auth: z
     .looseObject({
       tokens: z
@@ -247,6 +259,14 @@ export const workspaceInfoSchema = z.object({
   name: z.string(),
   projectCount: z.number().int().min(0),
   currentProject: currentProjectSchema.nullable(),
+  /** Vai của người gọi (P6.0.5): shell xác định vai cả khi chưa mở dự án. */
+  auth: z
+    .object({
+      role: roleSchema,
+      actor: z.string(),
+      via: z.enum(['token', 'admin-token', 'localhost']),
+    })
+    .optional(),
 });
 export type WorkspaceInfo = z.infer<typeof workspaceInfoSchema>;
 
@@ -259,6 +279,14 @@ export const createProjectBodySchema = z.object({
   plcScanMs: z.number().int().min(1).optional(),
   /** builtin demo loopback (mặc định) hoặc không controller. */
   controller: z.enum(['demo-loopback', 'none']).default('demo-loopback'),
+  /**
+   * Nguồn khởi tạo (wizard P6.0.5): trống / từ I/O list (scaffold trống
+   * rồi đi import) / mẫu examples có sẵn. Mẫu giữ controller của mẫu;
+   * `controller` chỉ áp dụng cho empty/io-list.
+   */
+  template: z
+    .enum(['empty', 'io-list', 'hello-tags', 'motor-interlock', 'crusher-sequence'])
+    .default('empty'),
 });
 export type CreateProjectBody = z.infer<typeof createProjectBodySchema>;
 
@@ -275,3 +303,129 @@ export const openProjectResultSchema = z.object({
   closeDiagnostics: z.array(diagnosticSchema).optional(),
 });
 export type OpenProjectResult = z.infer<typeof openProjectResultSchema>;
+
+// --- Vòng đời mở rộng + gói dự án (P6.0.5, §6) ---------------------------------
+
+/** Đổi tên hiển thị: chỉ sửa `name` trong vcs.project.yaml, id/thư mục giữ nguyên. */
+export const renameProjectBodySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+});
+export type RenameProjectBody = z.infer<typeof renameProjectBodySchema>;
+
+/** Xuất gói zip: mặc định chỉ định nghĩa; includeResults kèm `.vcs/` (DB snapshot + artifacts). */
+export const exportProjectBodySchema = z.object({
+  includeResults: z.boolean().default(false),
+});
+export type ExportProjectBody = z.infer<typeof exportProjectBodySchema>;
+
+/** Xóa cứng (Q1=A): phải gõ đúng id; server kiểm archived + engineer + không đang mở. */
+export const deleteProjectBodySchema = z.object({
+  confirmId: z.string().min(1).max(100),
+});
+export type DeleteProjectBody = z.infer<typeof deleteProjectBodySchema>;
+
+export const packageFileEntrySchema = z.object({
+  /** Đường dẫn tương đối gốc dự án, dấu `/`, không `..`/tuyệt đối. */
+  path: z.string().min(1),
+  size: z.number().int().min(0),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type PackageFileEntry = z.infer<typeof packageFileEntrySchema>;
+
+/**
+ * Manifest `vcs-package.json` ở gốc zip (Q2=A, tất định: files sắp xếp
+ * theo path; không timestamp để cùng nội dung → cùng manifest).
+ */
+export const packageManifestSchema = z.object({
+  schemaVersion: z.literal(1),
+  kind: z.literal('project'),
+  projectId: projectIdSchema,
+  projectName: z.string(),
+  includeResults: z.boolean(),
+  files: z.array(packageFileEntrySchema).min(1),
+});
+export type PackageManifest = z.infer<typeof packageManifestSchema>;
+
+/** Job xuất gói cấp workspace (artifact tải qua GET .../jobs/:id/artifact). */
+export const packageJobSchema = z.object({
+  id: z.string().min(1),
+  kind: z.literal('project.export'),
+  state: z.enum(['queued', 'running', 'done', 'error', 'cancelled']),
+  progress: z.number().min(0).max(100),
+  projectId: projectIdSchema,
+  includeResults: z.boolean(),
+  createdAt: z.string(),
+  endedAt: z.string().optional(),
+  /** Kích thước zip khi done. */
+  size: z.number().int().min(0).optional(),
+  fileCount: z.number().int().min(0).optional(),
+  /** Số file bí mật/không đóng gói đã loại trừ (PJ-W002 khi > 0). */
+  excludedCount: z.number().int().min(0).optional(),
+  error: diagnosticSchema.optional(),
+});
+export type PackageJob = z.infer<typeof packageJobSchema>;
+
+// --- Dashboard dự án (P6.0.5, §6.2): đếm thật, không % giả ----------------------
+
+export const dashboardStageSchema = z.object({
+  id: z.enum(['data', 'model', 'controller', 'run', 'verify', 'baseline-fat']),
+  status: z.enum(['done', 'partial', 'todo', 'placeholder']),
+  /** Số đếm thật của giai đoạn (khóa tùy giai đoạn, UI hiển thị nguyên). */
+  counts: z.record(z.string(), z.number().int().min(0)),
+  /** Chỉ khi có mẫu số thật (vd tag đã gán thiết bị / tổng tag). */
+  percent: z.number().min(0).max(100).optional(),
+  /** Phase sẽ hoàn thiện giai đoạn placeholder (vd M6.3). */
+  phase: z.string().optional(),
+});
+export type DashboardStage = z.infer<typeof dashboardStageSchema>;
+
+export const dashboardSummarySchema = z.object({
+  project: projectSummarySchema,
+  /** true khi :id là dự án đang mở trong tiến trình. */
+  open: z.boolean(),
+  stages: z.array(dashboardStageSchema),
+  counts: z.object({
+    tags: z.number().int().min(0),
+    tagsAssignedEquipment: z.number().int().min(0),
+    equipment: z.number().int().min(0),
+    controllers: z.number().int().min(0),
+    plcFiles: z.number().int().min(0),
+    testFiles: z.number().int().min(0),
+    hmiScreens: z.number().int().min(0),
+    ioFiles: z.number().int().min(0),
+    commsGateways: z.number().int().min(0),
+    problemsError: z.number().int().min(0),
+    problemsWarning: z.number().int().min(0),
+    baselines: z.number().int().min(0),
+    fatSessions: z.number().int().min(0),
+    punchOpen: z.number().int().min(0),
+  }),
+  /** Việc cần làm suy từ số đếm thật (mã ổn định + số lượng). */
+  todos: z.array(
+    z.object({
+      code: z.enum([
+        'project-invalid',
+        'no-tags',
+        'tags-unassigned',
+        'no-equipment',
+        'no-controller',
+        'no-tests',
+        'problems-error',
+      ]),
+      count: z.number().int().min(0).optional(),
+      route: z.string().optional(),
+    }),
+  ),
+  recentAudit: z.array(auditEntrySchema),
+  recentJobs: z.array(jobSummarySchema),
+  git: z
+    .object({
+      branch: z.string().nullable(),
+      dirty: z.boolean(),
+      lastCommit: z.string().nullable(),
+      /** Commit từ UI hoãn (PJ-05 P1) — ghi rõ, không giả nút chạy được. */
+      commitUi: z.literal('deferred'),
+    })
+    .nullable(),
+});
+export type DashboardSummary = z.infer<typeof dashboardSummarySchema>;

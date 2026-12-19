@@ -23,7 +23,7 @@ function makeWorkspace(ids: string[]): string {
   const dir = tmp();
   const ws = new WorkspaceService(dir);
   for (const id of ids) {
-    ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback' });
+    ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback', template: 'empty' });
   }
   return dir;
 }
@@ -261,11 +261,12 @@ describe('vòng đời qua API', () => {
     expect(actions).toContain('project.closed');
   });
 
-  it('không hard-delete: DELETE dự án → 404, dự án còn nguyên (Q2=A)', async () => {
+  it('hard-delete P6.0.5 Q1=A: DELETE thiếu confirmId → 400 PJ-E017, dự án còn nguyên', async () => {
     const dir = makeWorkspace(['a']);
     const server = await start(dir);
     const res = await call(server, 'DELETE', '/api/v1/workspace/projects/a');
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
+    expect((res.body['error'] as { code: string }).code).toBe('PJ-E017');
     expect(existsSync(join(dir, 'a', 'vcs.project.yaml'))).toBe(true);
   });
 

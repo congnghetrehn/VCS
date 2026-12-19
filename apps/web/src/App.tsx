@@ -4,12 +4,19 @@
 // hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { useEffect, useMemo } from 'react';
-import { LegacyApp, isLegacyView, type LegacyView } from './LegacyApp.js';
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { fetchWorkspaceInfo } from './api/workspace.js';
+import type { LegacyView } from './LegacyApp.js';
+import { LEGACY_ROUTE_SUFFIX, legacyViewRoute } from './views/legacy-routes.js';
+
+const KioskLegacyApp = lazy(async () => {
+  const m = await import('./LegacyApp.js');
+  return { default: m.LegacyApp };
+});
 import { t } from './i18n/index.js';
 import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
 import { wakeLockAvailable } from './pwa.js';
-import type { RouteEntry } from './registry/registry.js';
+import type { RouteEntry, RouteViewProps } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
 import { CommandPalette, ShortcutHelp } from './shell/CommandPalette.js';
@@ -17,6 +24,7 @@ import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
 import { TokenDialog } from './shell/TokenDialog.js';
+import { refreshTagSearch } from './shell/search-providers.js';
 import { startShellConnection } from './shell/shell-connection.js';
 import { Shell } from './shell/Shell.js';
 import { useShellStore } from './shell/shell-store.js';
@@ -73,21 +81,137 @@ function useShellKiosk(kiosk: boolean, active: boolean): void {
   }, [kiosk, active]);
 }
 
+const loadedRouteCache = new Map<object, ComponentType<RouteViewProps>>();
+
+function RouteContent(props: {
+  router: Router<RouteEntry>;
+  route: RouteEntry;
+  params: Record<string, string>;
+  lang: 'vi' | 'en';
+}) {
+  const { route } = props;
+  const [loaded, setLoaded] = useState<ComponentType<RouteViewProps> | null>(() =>
+    route.load === undefined ? null : (loadedRouteCache.get(route.load) ?? null),
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadError(null);
+    if (route.load === undefined) return;
+    const cached = loadedRouteCache.get(route.load);
+    if (cached !== undefined) {
+      setLoaded(() => cached);
+      return;
+    }
+    setLoaded(null);
+    route.load
+      .load()
+      .then((mod) => {
+        if (route.load !== undefined) loadedRouteCache.set(route.load, mod.default);
+        if (!cancelled) setLoaded(() => mod.default);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [route, attempt]);
+  if (route.load === undefined) {
+    return (
+      <PlaceholderView
+        router={props.router}
+        route={route}
+        lang={props.lang}
+        subPath={props.params['*'] ?? props.params['id'] ?? props.params['session']}
+      />
+    );
+  }
+  if (loadError !== null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" data-testid="route-load-error">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <p className="mt-2" role="alert">
+          {loadError}
+        </p>
+        <button
+          type="button"
+          className="mt-4 min-h-11 rounded border border-line px-4"
+          onClick={() => {
+            void route.load?.retry().catch(() => undefined);
+            setAttempt((a) => a + 1);
+          }}
+        >
+          {t(props.lang, 'projects.retry')}
+        </button>
+      </section>
+    );
+  }
+  if (loaded === null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" aria-busy="true">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <div className="vcs-skeleton mt-4 h-6 w-2/3" aria-hidden="true" />
+      </section>
+    );
+  }
+  const View = loaded;
+  return (
+    <View
+      params={props.params}
+      projectId={props.params['p'] ?? null}
+      lang={props.lang}
+      routePath={props.route.path}
+      navigate={(url) => {
+        void props.router.navigate(url);
+      }}
+    />
+  );
+}
+
 export function App() {
   const router = useMemo(appRouter, []);
   const { location, match } = useRoute(router);
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const role = useShellStore((st) => st.role);
+  const openProjectId = useShellStore((st) => st.projectId);
   const notice = useShellStore((st) => st.notice);
   useRouteFocus(location.pathname);
 
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
+  const legacyViewRaw = legacyParams?.['view'] ?? '';
   const legacyView =
-    legacyParams !== null && isLegacyView(legacyParams['view'] ?? '')
-      ? (legacyParams['view'] as LegacyView)
-      : null;
-  const isLegacy = legacyView !== null || (s.kiosk && location.pathname === '/');
+    legacyViewRaw in LEGACY_ROUTE_SUFFIX ? (legacyViewRaw as LegacyView) : null;
+  const isKioskLegacy = s.kiosk && location.pathname === '/';
+  const isLegacy = isKioskLegacy;
+
+  // Q3=A (P6.0.5): /legacy/* redirect sang route mới của dự án đang mở;
+  // chưa mở dự án nào thì về danh sách dự án.
+  useEffect(() => {
+    if (legacyView === null || isKioskLegacy) return;
+    let cancelled = false;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (cancelled) return;
+        const target =
+          info.currentProject !== null
+            ? legacyViewRoute(legacyView, info.currentProject.id)
+            : '/';
+        void router.navigate(target);
+      })
+      .catch(() => {
+        if (!cancelled) void router.navigate('/');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [legacyView, isKioskLegacy, router]);
   useShellKiosk(s.kiosk, !isLegacy);
 
   // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
@@ -114,6 +238,27 @@ export function App() {
     };
   }, [isLegacy]);
 
+  useEffect(() => {
+    void refreshTagSearch(openProjectId);
+  }, [openProjectId]);
+
+  // Chưa mở dự án thì WS v2 chưa có session để welcome vai trò; lấy vai
+  // qua REST workspace để danh sách dự án/wizard dùng được (P6.0.5).
+  useEffect(() => {
+    if (role !== null || isLegacy) return;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (info.auth !== undefined && useShellStore.getState().role === null) {
+          useShellStore.getState().set({
+            role: info.auth.role,
+            actor: info.auth.actor,
+            viaLocalhost: info.auth.via === 'localhost',
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [role, isLegacy]);
+
   // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
   useEffect(() => {
     if (!isLegacy) startShellConnection();
@@ -129,16 +274,23 @@ export function App() {
     if (savedLang === 'vi' || savedLang === 'en') useSimStore.getState().setLang(savedLang);
   }, [isLegacy]);
 
-  if (isLegacy) {
-    const view: LegacyView =
-      s.kiosk && legacyView !== 'test' && legacyView !== 'ce' ? 'test' : (legacyView ?? 'test');
+  if (legacyView !== null && !isKioskLegacy) {
     return (
-      <LegacyApp
-        view={view}
-        onNavigate={(next) => {
-          void router.navigate(`/legacy/${next}`);
-        }}
-      />
+      <p className="px-4 py-6" role="status" data-testid="legacy-redirect">
+        {t(lang, 'ui.state.loading')}
+      </p>
+    );
+  }
+  if (isLegacy) {
+    return (
+      <Suspense fallback={<p role="status">{t(lang, 'ui.state.loading')}</p>}>
+        <KioskLegacyApp
+          view="test"
+          onNavigate={(next) => {
+            void router.navigate(legacyViewRoute(next, openProjectId ?? ''));
+          }}
+        />
+      </Suspense>
     );
   }
 
@@ -193,12 +345,7 @@ export function App() {
       );
     } else {
       content = (
-        <PlaceholderView
-          router={router}
-          route={match.route}
-          lang={lang}
-          subPath={match.params['*'] ?? match.params['id'] ?? match.params['session']}
-        />
+        <RouteContent router={router} route={match.route} params={match.params} lang={lang} />
       );
     }
   }

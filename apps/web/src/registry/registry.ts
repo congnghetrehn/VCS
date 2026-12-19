@@ -45,6 +45,8 @@ export interface Requires {
 
 export interface CommandContext {
   navigate: (url: string) => void;
+  /** Pattern route đã khớp, vd /p/:p/data/io. */
+  routePath?: string;
   projectId: string | null;
 }
 
@@ -107,6 +109,10 @@ export interface RouteEntry {
 export interface RouteViewProps {
   params: Record<string, string>;
   projectId: string | null;
+  lang: 'vi' | 'en';
+  navigate: (url: string) => void;
+  /** Pattern route đã khớp, vd /p/:p/data/io. */
+  routePath?: string;
 }
 
 export interface WorkspaceModule {
