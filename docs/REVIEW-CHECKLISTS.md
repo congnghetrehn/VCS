@@ -16,6 +16,7 @@
   - [M3 — Test automation](#m3--test-automation)
   - [M4 — Comms + HMI](#m4--comms--hmi)
   - [M5 — PLCSIM / S7 / SimaticML](#m5--plcsim--s7--simaticml)
+  - [M6 — Webapp hoàn thiện (kiểm theo golden path, bằng ảnh bằng chứng)](#m6--webapp-hoàn-thiện-kiểm-theo-golden-path-bằng-ảnh-bằng-chứng)
 - [3. Việc kiểm bằng tay cần kiến thức điều khiển của anh (AI không tự làm được)](#3-việc-kiểm-bằng-tay-cần-kiến-thức-điều-khiển-của-anh-ai-không-tự-làm-được)
   - [3.1 Ngữ nghĩa PLC (M1/M2)](#31-ngữ-nghĩa-plc-m1m2)
   - [3.2 Chất lượng bộ test (M3)](#32-chất-lượng-bộ-test-m3)
@@ -163,6 +164,22 @@ pnpm vcs serve examples/crusher-sequence       # OPC UA 4840, Modbus 1502, web
 ☐ Conformance: ≥ 10/14 thí nghiệm có kết quả; mọi DIFF đã xử lý; `semantics.md` cập nhật VERIFIED
 ☐ `vcs-tia-export` xuất đúng (offline), **dự án TIA không bị thay đổi** (so sánh trước/sau), block know-how protected được báo cáo
 **Red flags:** DLL Siemens/ file dự án thật trong repo; importer "đoán" cấu trúc XML thay vì dựa mẫu/XSD; S7 server áp dụng ghi một phần; lockstep dùng wall clock; mọi lời gọi API Siemens không nằm trên luồng chuyên trách; bỏ qua im lặng lệnh không hỗ trợ.
+
+---
+
+### M6 — Webapp hoàn thiện (kiểm theo golden path, bằng ảnh bằng chứng)
+**Cách rà soát:** mở `docs/acceptance/M6/G{n}.md` + ảnh/ video của e2e; sau đó **tự đi** GP1 trên dự án mẫu `crusher-sequence` (không dùng CLI).
+**Nghiệm thu (docs/specs/M6-webapp-spec.md/§19)**
+☐ GP1–GP10 chạy chỉ bằng UI, có ảnh từng bước · ☐ mọi trang cũ nằm **trong khung** (không có trang rời, không route "chết") · ☐ `check-parity` sạch (CLI/API có UI hoặc ngoại lệ có lý do)
+☐ **Bất biến FAT:** thử sửa/ xóa kết quả, chữ ký, baseline khóa, audit qua API/DB → **bị từ chối**; đổi 1 dòng logic sau khi tạo baseline → phiên FAT hiện **vô hiệu**
+☐ Gói FAT: đổi 1 byte trong report/ evidence/ baseline rồi `vcs package verify` → báo lỗi đúng chỗ
+☐ Vai trò: witness/ trainee không gọi được API thay đổi định nghĩa; bind ngoài loopback không token → không khởi động
+☐ Tất định: `TraceHasher` 3 dự án mẫu **không đổi** so với trước M6; record→replay cùng hash
+☐ Chuyển dự án nhiều lần: không rò cổng/ bộ nhớ (đo) · ☐ Job: hủy trong ≤ 2 s
+☐ Pack độc hại (SVG script/ tệp thực thi/ checksum sai) bị từ chối · ☐ SVG/ biểu thức không thực thi mã
+☐ axe 0 lỗi nghiêm trọng; thao tác bàn phím đủ cho phiên FAT; vi/en không thiếu khóa
+**Đọc như khách hàng:** báo cáo/ gói FAT có đủ để ký không? chữ ký "lite" có được chấp nhận hay cần ký tay? punch/ deviation có đủ vết?
+**Red flags:** kết quả FAT lưu ở file có thể sửa; trạng thái auto-step chỉnh tay được; alarm/ scoring dùng wall clock; ghi DB chặn vòng mô phỏng; pack chạy mã; baseline không khóa/ không phát hiện dirty; PDF khác nhau mỗi lần; đổi tên tag làm vỡ test/HMI mà không báo; UI mới nhưng chức năng chỉ chạy bằng CLI; thành phần dùng chung bị sao chép (nhiều bảng/ form tự chế); mô hình huấn luyện chưa duyệt mà không có banner.
 
 ---
 

@@ -31,6 +31,7 @@
 7. **Mâu thuẫn spec** chưa có trong `AMENDMENTS.md` mà ảnh hưởng ngữ nghĩa.
 8. **Hành động không thể đảo ngược/ ảnh hưởng ngoài repo:** xóa dữ liệu, force-push, sửa lịch sử `main`, phát hành, tạo tài nguyên có phí.
 9. **Ký duyệt milestone** (merge `develop` → `main`).
+10. **Từ M6:** đổi schema DB/migration, đổi bất biến FAT (kết quả/chữ ký/baseline khóa/audit log chỉ-thêm), đổi quyền vai trò (roles-lite), đổi định dạng gói FAT/gói dự án/pack (docs/specs/M6-webapp-spec.md/§3.4, §4.2, §9.8–§9.11, §11.4).
 
 ## 3. Không bao giờ chờ — chỉ ghi lại và đi tiếp
 Ghi chú kế hoạch, giả định tầng B, câu hỏi cosmetic, đề xuất cải tiến ngoài phạm vi (ghi STATE mục "Đề xuất"), lỗi nhỏ phát hiện ở nơi khác (ghi issue/ OQ).

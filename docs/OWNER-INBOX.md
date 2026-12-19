@@ -3,7 +3,7 @@
 ## Mục lục
 
 - [0. Tóm tắt (AI cập nhật mỗi lần ghi)](#0-tóm-tắt-ai-cập-nhật-mỗi-lần-ghi)
-- [1. QUYẾT ĐỊNH (D) — đã quyết hết, không mục D nào mở](#1-quyết-định-d--đã-quyết-hết-không-mục-d-nào-mở)
+- [1. QUYẾT ĐỊNH (D) — D-001…D-015 đã quyết; D-016…D-019, D-021 (M6) đang mở theo mặc định tầng B; D-020 đã duyệt 2026-12-19](#1-quyết-định-d--d-001d-015-đã-quyết-d-016d-019-d-021-m6-đang-mở-theo-mặc-định-tầng-b-d-020-đã-duyệt-2026-12-19)
   - [D-001 · Bật branch protection cho `main` · Chặn: G0 · Hạn mong muốn: trước P0.1 — ✅ ĐÃ QUYẾT 2026-11-24: chọn A](#d-001--bật-branch-protection-cho-main--chặn-g0--hạn-mong-muốn-trước-p01---đã-quyết-2026-11-24-chọn-a)
   - [D-002 · Giấy phép / tên gói (`@vcs/*`) · Chặn: P0.1 · Hạn mong muốn: trước P0.1 — ✅ ĐÃ QUYẾT 2026-11-27: chọn A](#d-002--giấy-phép--tên-gói-vcs--chặn-p01--hạn-mong-muốn-trước-p01---đã-quyết-2026-11-27-chọn-a)
   - [D-003 · Chính sách dữ liệu khách hàng · Chặn: P2.7 · Hạn mong muốn: trước P2.7 — ✅ ĐÃ QUYẾT 2026-11-27: chọn A](#d-003--chính-sách-dữ-liệu-khách-hàng--chặn-p27--hạn-mong-muốn-trước-p27---đã-quyết-2026-11-27-chọn-a)
@@ -19,11 +19,19 @@
   - [D-013 · Chốt mã VER-* theo đề xuất VF-§8 — ✅ ĐÃ QUYẾT 2026-12-05](#d-013--chốt-mã-ver--theo-đề-xuất-vf-8---đã-quyết-2026-12-05)
   - [D-014 · Tab Security sửa policy/mode qua UI hay read-only? (OQ-416 điểm 13) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-014--tab-security-sửa-policymode-qua-ui-hay-read-only-oq-416-điểm-13---đã-quyết-a-2026-12-17-1110-07)
   - [D-015 · Cam kết spec `--compile` / `--include sources` của tia-export (OQ-453) — ✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07](#d-015--cam-kết-spec---compile----include-sources-của-tia-export-oq-453---đã-quyết-a-2026-12-17-1110-07)
+  - [D-016 · Token vai trò + truy cập LAN cho witness/trainee (M6) · Chặn: P6.0.2 · Hạn mong muốn: trước P6.0.2 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-020)](#d-016--token-vai-trò--truy-cập-lan-cho-witnesstrainee-m6--chặn-p602--hạn-mong-muốn-trước-p602---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-020)
+  - [D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)](#d-017--môi-trường-pdf-chromiumplaywright-trên-máy-chạy-fat-m6--chặn-p639--hạn-mong-muốn-trước-p639---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-021)
+  - [D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)](#d-018--chính-sách-punchdeviationwaiver--chữ-ký-fat-m6--chặn-p637--hạn-mong-muốn-trước-p637---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-022)
+  - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 · Hạn mong muốn: trước P6.0.4 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-023)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604--hạn-mong-muốn-trước-p604---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-023)
+  - [D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)](#d-020--kiến-trúc-server-m6--fat-first--roadmap-mới--ngoại-lệ-bắt-đầu-m60---đã-duyệt-2026-12-19-anh-tiến)
+  - [D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)](#d-021--tiêu-chí-chấm-điểm-huấn-luyện--người-duyệt-mô-hình-modelapproved-m6--chặn-p645--hạn-mong-muốn-trước-p645---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-024)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
   - [T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07](#t-001--spike-s6--kiểm-môi-trường-windows--chặn-p01--ước-tính-30-phút--cần-máy-windows-của-anh---đã-xong-2026-11-24-2302-07)
   - [T-002 · Spike S2 — PLCSIM Advanced "hello" · Chặn: M5 (P5.4/P5.6) · Ước tính: 1 ngày · Cần: PLCSIM Advanced + giấy phép, nhóm `PlcSimUsers`](#t-002--spike-s2--plcsim-advanced-hello--chặn-m5-p54p56--ước-tính-1-ngày--cần-plcsim-advanced--giấy-phép-nhóm-plcsimusers)
   - [T-003 · Spike S3 — TIA Openness export · Chặn: P5.7 · Ước tính: 1 ngày · Cần: TIA (Offline), nhóm `Siemens TIA Openness` — ✅ ĐÃ XONG 2026-12-11](#t-003--spike-s3--tia-openness-export--chặn-p57--ước-tính-1-ngày--cần-tia-offline-nhóm-siemens-tia-openness---đã-xong-2026-12-11)
   - [T-004 · Spike S5 — SCADA smoke test · Chặn: P4.4 · Ước tính: 0.5 ngày · Cần: SCADA đích — gộp vào docs/OWNER-INBOX.md/X-005 (anh Tiến chốt 2026-12-17)](#t-004--spike-s5--scada-smoke-test--chặn-p44--ước-tính-05-ngày--cần-scada-đích--gộp-vào-docsowner-inboxmdx-005-anh-tiến-chốt-2026-12-17)
+  - [T-005 · Spike docs/SPIKES.md/S7 — mô hình 3D thật → GLB · Chặn: P6.6.1 (nên chuẩn bị sớm, song song M6.0) · Ước tính: anh 30–60 phút chuẩn bị; AI 1 ngày thử chuyển đổi · Cần: 1 mô hình thật (cooler/crusher) + quy ước tên thiết bị (docs/OWNER-INBOX.md/X-011)](#t-005--spike-docsspikesmds7--mô-hình-3d-thật--glb--chặn-p661-nên-chuẩn-bị-sớm-song-song-m60--ước-tính-anh-3060-phút-chuẩn-bị-ai-1-ngày-thử-chuyển-đổi--cần-1-mô-hình-thật-coolercrusher--quy-ước-tên-thiết-bị-docsowner-inboxmdx-011)
+  - [T-006 · Spike docs/SPIKES.md/S8 — PDF bằng Playwright trên máy chạy FAT · Chặn: P6.3.9 · Ước tính: 0.5 ngày (anh ~30 phút kiểm máy + chạy kit) · Cần: máy sẽ chạy FAT thật + thông tin chính sách IT](#t-006--spike-docsspikesmds8--pdf-bằng-playwright-trên-máy-chạy-fat--chặn-p639--ước-tính-05-ngày-anh-30-phút-kiểm-máy--chạy-kit--cần-máy-sẽ-chạy-fat-thật--thông-tin-chính-sách-it)
 - [3. DỮ LIỆU CẦN CÓ (X)](#3-dữ-liệu-cần-có-x)
   - [X-003 · P2.7: cần I/O list thật để đo acceptance suggest ≥ 90% (tier C — chặn nghiệm thu thật, KHÔNG chặn code/merge P2.7) · Hạn mong muốn: trước khi ký M2 (G2) — ✅ ĐÃ XONG 2026-11-30 (đo 199/199 trên file thật, M2 đã ký)](#x-003--p27-cần-io-list-thật-để-đo-acceptance-suggest--90-tier-c--chặn-nghiệm-thu-thật-không-chặn-codemerge-p27--hạn-mong-muốn-trước-khi-ký-m2-g2---đã-xong-2026-11-30-đo-199199-trên-file-thật-m2-đã-ký)
   - [X-004 · C&E thật + biểu mẫu FAT + cách PLC nhận start/stop/reset · cần trước docs/STATE.md/P3.4–docs/STATE.md/P3.5 (tinh chỉnh + ký G3; KHÔNG chặn code)](#x-004--ce-thật--biểu-mẫu-fat--cách-plc-nhận-startstopreset--cần-trước-docsstatemdp34docsstatemdp35-tinh-chỉnh--ký-g3-không-chặn-code)
@@ -31,6 +39,10 @@
   - [X-006 · Windows có TIA V21 + PLCSIM Advanced V8.0 (+ giấy phép, nhóm quyền, IP instance) · cần trước P5.4/P5.6 — ✅ ĐÃ XONG (rig V21 cài 2026-12-04; E8/E9 chốt 2026-12-11; bridge agent + live P5.4/conformance chạy 2026-12-15/16, M5 đã ký)](#x-006--windows-có-tia-v21--plcsim-advanced-v80--giấy-phép-nhóm-quyền-ip-instance--cần-trước-p54p56---đã-xong-rig-v21-cài-2026-12-04-e8e9-chốt-2026-12-11-bridge-agent--live-p54conformance-chạy-2026-12-1516-m5-đã-ký)
   - [X-007 · ≥ 10 file SimaticML thật + XSD Openness · cần trước P5.7 (chặn P5.7/P5.8)](#x-007---10-file-simaticml-thật--xsd-openness--cần-trước-p57-chặn-p57p58)
   - [X-008 · Dự án TIA `VCS_Conformance` (14 thí nghiệm E01–E14) · cần trước P5.9 (chặn live, không chặn harness T1) — ✅ ĐÃ XONG 2026-12-16 (conformance live 12/14, M5 đã ký)](#x-008--dự-án-tia-vcs_conformance-14-thí-nghiệm-e01e14--cần-trước-p59-chặn-live-không-chặn-harness-t1---đã-xong-2026-12-16-conformance-live-1214-m5-đã-ký)
+  - [X-009 · Mẫu quy trình FAT/SAT/loop-check thật + mẫu báo cáo công ty · cần trước P6.3.7 (spike docs/SPIKES.md/S9 — nên gửi sớm, song song M6.0)](#x-009--mẫu-quy-trình-fatsatloop-check-thật--mẫu-báo-cáo-công-ty--cần-trước-p637-spike-docsspikesmds9--nên-gửi-sớm-song-song-m60)
+  - [X-010 · Mẫu historian CSV của một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4](#x-010--mẫu-historian-csv-của-một-vòng-điều-khiển-thật-ẩn-danh--cần-trước-p654)
+  - [X-011 · Mô hình 3D mẫu + quy ước tên thiết bị · cần trước P6.6.1 (spike docs/SPIKES.md/S7 — nên chuẩn bị sớm)](#x-011--mô-hình-3d-mẫu--quy-ước-tên-thiết-bị--cần-trước-p661-spike-docsspikesmds7--nên-chuẩn-bị-sớm)
+  - [X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2](#x-012--mẫu-xuất-tag-scada--cần-trước-p612)
 - [4. THAY ĐỔI SPEC / LỚN (S)](#4-thay-đổi-spec--lớn-s)
   - [S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13](#s-001--prd-9-dùng-m1m8-cho-lĩnh-vực-chức-năng-trùng-số-milestone-m0m5-spec-change-request--nguồn-docs-audit-4-scr-001-prd-9-vs-13)
   - [S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002](#s-002--số-golden-test-m1-prd-13-nói--60-m1-16-nói--80--nguồn-docs-audit-4-scr-002)
@@ -46,14 +58,15 @@
 Nhãn: **D** QUYẾT ĐỊNH · **T** KIỂM THẬT (PLCSIM/TIA/SCADA/phần cứng) · **X** DỮ LIỆU CẦN CÓ · **S** THAY ĐỔI SPEC/LỚN · **K** KÝ DUYỆT milestone · **R** DUYỆT SAU (tầng B)
 
 ## 0. Tóm tắt (AI cập nhật mỗi lần ghi)
+- Trạng thái 2026-12-19: **M6 khởi động** (Webapp hoàn thiện FAT-first, docs/specs/M6-webapp-spec.md; roadmap docs/ROADMAP.md). Anh Tiến đã duyệt 2026-12-19: (1) kiến trúc server M6 (workspace nhiều dự án, SQLite RunStore + ArtifactStore, WS v2, roles-lite 4 vai — docs/OWNER-INBOX.md/D-020), (2) FAT-first (3D ở M6.6), (3) đánh số lại roadmap (M7/M8 trống, M9 cooler MVP, M10+ hãng khác), (4) ngoại lệ bắt đầu M6.0. M0–M5 đã ký 6/6 từ trước (M5 ký 2026-12-16) — không ký lại. Mục M6 mới: docs/OWNER-INBOX.md/D-016…D-019 + docs/OWNER-INBOX.md/D-021 đang mở theo mặc định spec tầng B (duyệt sau docs/OWNER-INBOX.md/R-020…R-024), docs/OWNER-INBOX.md/X-009…X-012 dữ liệu song song, docs/OWNER-INBOX.md/T-005 (spike docs/SPIKES.md/S7) + docs/OWNER-INBOX.md/T-006 (spike docs/SPIKES.md/S8). Chuẩn bị sớm: docs/SPIKES.md/S7 + docs/SPIKES.md/S9.
 - Trạng thái 2026-12-18: **6/6 milestone M0–M5 đã ký** (M5 ký 2026-12-16, conformance V21 12/14), `main` ở `a461a0c`; HMI designer hoàn tất Phase 0–4 (PR #138–#143); rà soát 2026-12-17 đưa OQ còn mở 112→18/473; buổi rig 2026-12-18 (K1–K3) đóng thêm docs/open-questions.md/OQ-430, docs/open-questions.md/OQ-452, docs/open-questions.md/OQ-454, docs/open-questions.md/OQ-457 và #21 OV → còn **12/473** (105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473). Ba việc sửa code sau rig: TONR_TIME 16 byte, mapping String qua bridge, nối CT backend. K4 bench + K5 tablet **CHƯA CHẠY — hoãn sang tuần sau** (anh Tiến 2026-12-18 17:04).
-- Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9, K5 hoãn sang tuần sau), K4 bench project thật (hoãn sang tuần sau). #21 OV đã đóng 2026-12-18 (tràn wrap −32768, CPU RUN, ENO không phản ánh tràn). Không mục D nào đang mở; R-001…R-019 đã tick duyệt-sau/chấp nhận hết (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
-- Cập nhật lần cuối: 2026-12-18 (kết quả rig K1–K3; chi tiết docs/STATE.md/§41).
+- Việc còn chờ anh: docs/OWNER-INBOX.md/X-004 (C&E/FAT thật), docs/OWNER-INBOX.md/X-005 (SCADA/S7 thật, gồm docs/OWNER-INBOX.md/T-004 đã gộp), P0.9 cài mkcert + kiểm tablet qua LAN (docs/verify-owner-guide.md/P0.9, K5 hoãn sang tuần sau), K4 bench project thật (hoãn sang tuần sau). #21 OV đã đóng 2026-12-18 (tràn wrap −32768, CPU RUN, ENO không phản ánh tràn). D-001…D-015 đã quyết hết; D-016…D-019 + D-021 (M6) đang mở theo mặc định tầng B; R-001…R-019 đã tick duyệt-sau/chấp nhận hết, R-020…R-024 (M6) chờ duyệt sau (R-008/R-009/R-018/R-019 tick 2026-12-17, R-001…R-007 tick 2026-12-17).
+- Cập nhật lần cuối: 2026-12-19 (khởi động M6, hợp nhất docs từ `_incoming` trên `main` `36dbb05`; chi tiết docs/acceptance/docs-merge-m6.md).
 - Nhãn/milestone GitHub (II.7): CHƯA CHẠY — GitHub MCP không có tool tạo nhãn/milestone; cần làm qua giao diện GitHub hoặc chủ sản phẩm. Không tự đổi branch protection (docs/OWNER-INBOX.md/D-001).
 
 ---
 
-## 1. QUYẾT ĐỊNH (D) — đã quyết hết, không mục D nào mở
+## 1. QUYẾT ĐỊNH (D) — D-001…D-015 đã quyết; D-016…D-019, D-021 (M6) đang mở theo mặc định tầng B; D-020 đã duyệt 2026-12-19
 
 ### D-001 · Bật branch protection cho `main` · Chặn: G0 · Hạn mong muốn: trước P0.1 — ✅ ĐÃ QUYẾT 2026-11-24: chọn A
 **Bối cảnh:** Repo hiện chưa có branch protection. `main` chỉ nhận từ `develop` sau khi anh ký milestone; AI chỉ merge vào `develop`.
@@ -242,6 +255,66 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 - [ ] B — Giữ cam kết: probe Openness API compile/GenerateSource trên rig rồi implement (thêm việc rig + rủi ro compile chạm project thật).
 **✅ ĐÃ QUYẾT A 2026-12-17 11:10 +07 (anh Tiến):** sửa spec M5 §8.2 gác `--compile`/`--include sources`/`hw` thành chưa hỗ trợ, khớp exporter hiện tại (`--compile` exit 2; `sources` skipped + warning exit 1, không file giả; `hw` chỉ metadata manifest). Không implement/probe compile. docs/open-questions.md/OQ-453 ĐÓNG.
 
+### D-016 · Token vai trò + truy cập LAN cho witness/trainee (M6) · Chặn: P6.0.2 · Hạn mong muốn: trước P6.0.2 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-020)
+**Bối cảnh:** M6 thêm roles-lite 4 vai (`engineer`/`witness`/`instructor`/`trainee`, docs/specs/M6-webapp-spec.md/§3.4) và tablet witness/trainee qua LAN. HTTPS cho LAN đã quyết ở docs/OWNER-INBOX.md/D-007 (mkcert, code `VCS_TLS_CERT`/`VCS_TLS_KEY` đã có) nên mục này **chỉ** còn token/vai trò, không quyết lại HTTPS.
+**Lựa chọn:**
+- [ ] A — **Mặc định spec (đang dùng, tầng B):** bind `127.0.0.1` + chưa cấu hình token ⇒ mọi kết nối là `engineer`; bind ngoài loopback **bắt buộc** token cho từng vai trò, thiếu thì ứng dụng từ chối khởi động; token lưu dạng băm (scrypt) trong `workspace.yaml`, gửi qua WS `hello`; không phải xác thực doanh nghiệp (ghi rõ trong UI/tài liệu).
+- [ ] B — Tài khoản/SSO thật (ngoài phạm vi M6, docs/specs/M6-webapp-spec.md/§1.4): hoãn M6.0 hoặc thêm phase riêng.
+- [ ] C — Chỉ localhost, không LAN: witness/trainee dùng máy của engineer, bỏ tablet qua mạng.
+**Đề xuất của AI:** A, vì đủ cho FAT tại hiện trường mà không hứa hẹn bảo mật doanh nghiệp; B là dự án riêng.
+**Hệ quả nếu chọn khác:** B chặn P6.0.2; C mất luồng witness tablet (docs/specs/M6-webapp-spec.md/§9.8) và loop-check tablet.
+**Việc đang chờ:** P6.0.2 (AuthLite) làm theo A tới khi anh veto · **Liên quan:** docs/specs/M6-webapp-spec.md/§3.4, docs/OWNER-INBOX.md/D-007, docs/AUTONOMY.md mục 2.10 (đổi quyền vai trò = tầng C)
+
+### D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)
+**Bối cảnh:** Báo cáo FAT cần PDF (docs/specs/M6-webapp-spec.md/§9.11). Máy chạy FAT có thể bị chính sách IT cấm cài Chromium/Playwright; spike docs/SPIKES.md/S8 (docs/OWNER-INBOX.md/T-006) kiểm trên máy mục tiêu.
+**Lựa chọn:**
+- [ ] A — **Mặc định spec (đang dùng, tầng B):** PDF bằng Chromium headless qua Playwright **khi có**; không có thì hướng dẫn in từ trình duyệt, nút bấm ghi rõ trạng thái; HTML tự chứa + XLSX vẫn sinh đầy đủ.
+- [ ] B — Bắt buộc cài Chromium trên máy FAT (anh xác nhận chính sách IT cho phép).
+- [ ] C — Không PDF tự động: chỉ HTML/XLSX + in tay.
+**Đề xuất của AI:** A, vì gói FAT vẫn đủ bằng chứng (HTML + hash) ngay cả khi máy bị khóa cài đặt.
+**Hệ quả nếu chọn khác:** B cần anh gỡ chính sách IT trước P6.3.9; C giảm tiện ích bàn giao.
+**Việc đang chờ:** P6.3.9 làm theo A; kết quả docs/OWNER-INBOX.md/T-006 có thể đổi mặc định · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.11, §20; docs/SPIKES.md/S8
+
+### D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)
+**Bối cảnh:** Phiên FAT cần quy tắc phân loại punch, ai được waive/deviation, ai ký (docs/specs/M6-webapp-spec.md/§9.8, §9.10). Chính sách công ty/khách hàng có thể khác mặc định spec.
+**Lựa chọn:**
+- [ ] A — **Mặc định spec (đang dùng, tầng B):** punch severity A/B/C (cấu hình được), bước Fail bắt buộc tạo punch; không Hoàn tất khi còn bước bắt buộc `notrun`/`fail` chưa có punch; không Ký khi còn punch A mở trừ **waiver** có lý do + vai trò; kết quả `auto` không sửa tay — khác đi phải tạo **deviation** (ghi chú + người duyệt) hiện trong báo cáo; chữ ký "lite" (tên/vai trò/công ty/thời điểm) + khung ký tay trên báo cáo in, không có giá trị chữ ký số theo luật.
+- [ ] B — Chính sách công ty riêng: anh cung cấp phân loại/ai duyệt/ai ký (kèm docs/OWNER-INBOX.md/X-009), AI cấu hình theo đó.
+- [ ] C — Chặt hơn: không waiver cho punch A trong mọi trường hợp.
+**Đề xuất của AI:** A tới khi có chính sách công ty (B); cấu hình severity/waiver để đổi không cần sửa code.
+**Hệ quả nếu chọn khác:** B/C đổi quy tắc cổng phiên FAT (docs/AUTONOMY.md mục 2.10 — bất biến FAT là tầng C).
+**Việc đang chờ:** P6.3.7/P6.3.8 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20; docs/OWNER-INBOX.md/X-009
+
+### D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 · Hạn mong muốn: trước P6.0.4 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-023)
+**Bối cảnh:** Shell + design system M6.0.4 cần bảng màu/chuẩn HMI; báo cáo cần logo/mẫu (docs/specs/M6-webapp-spec.md/§5.3, §9.11).
+**Lựa chọn:**
+- [ ] A — **Mặc định spec (đang dùng, tầng B):** design token qua CSS variables; 3 giao diện sáng/tối/**HMI-calm (ISA-101-like)** cho vùng vận hành; màu trạng thái luôn kèm biểu tượng/chữ; WCAG 2.1 AA; logo + mẫu báo cáo tùy biến bằng pack `core-reports`/dự án (không script trong mẫu).
+- [ ] B — Bộ nhận diện công ty: anh gửi logo + bảng màu + chuẩn HMI nội bộ, AI đưa vào token/mẫu báo cáo.
+- [ ] C — ISA-101 chặt cho toàn bộ UI (không chỉ vùng vận hành).
+**Đề xuất của AI:** A; B bổ sung sau bằng token/pack, không chặn P6.0.4.
+**Hệ quả nếu chọn khác:** C đổi cảm quan toàn app, cần rà lại e2e ảnh bằng chứng.
+**Việc đang chờ:** P6.0.4 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§5.3, §9.11
+
+### D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)
+**Bối cảnh:** Spec M6 (docs/specs/M6-webapp-spec.md) đổi kiến trúc server so với M0–M5 và đánh số lại roadmap; đây là thay đổi lớn (tầng C) nên cần anh duyệt trước khi code.
+**Đã duyệt 2026-12-19 (4 điểm):**
+- [x] **Kiến trúc server M6:** workspace nhiều dự án (`WorkspaceService` + `ProjectSession`, một dự án mở mỗi tiến trình), **SQLite RunStore + ArtifactStore** (kết quả/bằng chứng ở `.vcs/`, định nghĩa ở file/git), **WS protocol v2** (topics/`seq`/`resync`/`hello`, v1 giữ một bản), **roles-lite 4 vai** (`engineer`/`witness`/`instructor`/`trainee`), JobService/FileService/EventBus (docs/specs/M6-webapp-spec.md/§3, docs/AMENDMENTS.md/F1–F3; ADR docs/adr/0015-m6-server-architecture.md).
+- [x] **FAT-first:** thứ tự M6.0 nền → M6.1 data hub → M6.2 run console → **M6.3 Verify & FAT ưu tiên số 1** → M6.4 HMI/alarm/huấn luyện → M6.5 packs/quá trình → **M6.6 3D sau FAT** → M6.7 tích hợp (docs/specs/M6-webapp-spec.md/§1.3, §18).
+- [x] **Đánh số lại roadmap:** M6 Webapp hoàn thiện; **M7/M8 để trống** (PLC training/hỗ trợ lập trình nhanh — không làm, không đoán, chỉ điểm cắm module/vendor registry); **M9 Clinker cooler MVP**; **M10+ PLC hãng khác** qua vendor registry, UI trung lập hãng (docs/ROADMAP.md, docs/AMENDMENTS.md/D7, ADR docs/adr/0014-roadmap-m6-m10.md).
+- [x] **Ngoại lệ bắt đầu M6.0:** được bắt đầu M6.0 dù còn việc chờ dữ liệu thật của milestone trước (docs/OWNER-INBOX.md/X-004, docs/OWNER-INBOX.md/X-005, K4/K5 hoãn) — các việc đó không chặn nền M6.0.
+**Hệ quả:** P6.0.1 (audit UI/parity) là prompt tiếp theo sau pha hợp nhất docs; đổi kiến trúc/bất biến FAT/quyền vai trò/định dạng gói từ nay là tầng C (docs/AUTONOMY.md mục 2.10).
+**Liên quan:** docs/specs/M6-webapp-spec.md/§2, §3, §18, §20; docs/AMENDMENTS.md/F; docs/acceptance/docs-merge-m6.md
+
+### D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)
+**Bối cảnh:** Huấn luyện (L3) chấm điểm theo rule và chỉ công bằng khi mô hình quá trình đã được duyệt (docs/specs/M6-webapp-spec.md/§10.5); spec chưa chốt ai là người duyệt mô hình và ngưỡng đạt.
+**Lựa chọn:**
+- [ ] A — **Mặc định spec (đang dùng, tầng B):** scoring rule có `weight`/`critical`, tính theo **sim time**; cờ `modelApproved` ở pack/dự án do `engineer` (kỹ sư quá trình) đặt, ghi audit log; chưa duyệt thì banner "Chưa được phê duyệt cho huấn luyện" và điểm chỉ tham khảo; vi phạm rule `critical` ghi rõ trong debrief.
+- [ ] B — `instructor` là người duyệt mô hình + chốt ngưỡng đạt theo khóa học.
+- [ ] C — Không chấm điểm chính thức ở M6: chỉ ghi phiên + debrief, điểm để M7/M8 (đang trống).
+**Đề xuất của AI:** A; ngưỡng đạt để cấu hình theo kịch bản/khóa, không hard-code.
+**Hệ quả nếu chọn khác:** B đổi quyền vai trò (tầng C); C cắt TR-01 một phần.
+**Việc đang chờ:** P6.4.5/P6.4.6 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§10.5, §20
+
 ## 2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật
 
 ### T-001 · Spike S6 — kiểm môi trường Windows · Chặn: P0.1 · Ước tính: 30 phút · Cần: máy Windows của anh — ✅ ĐÃ XONG 2026-11-24 23:02 +07
@@ -302,6 +375,29 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Dán kết quả vào:** `docs/spikes/S5-scada.md` hoặc dán nguyên văn lỗi vào chat với ID "docs/OWNER-INBOX.md/T-004".
 **Nếu lỗi:** dán nguyên văn thông báo + ảnh chụp; AI sẽ chẩn đoán.
 
+### T-005 · Spike docs/SPIKES.md/S7 — mô hình 3D thật → GLB · Chặn: P6.6.1 (nên chuẩn bị sớm, song song M6.0) · Ước tính: anh 30–60 phút chuẩn bị; AI 1 ngày thử chuyển đổi · Cần: 1 mô hình thật (cooler/crusher) + quy ước tên thiết bị (docs/OWNER-INBOX.md/X-011)
+**Mục đích:** Biết chuỗi chuyển đổi 3D (Inventor/E3D/Navisworks/Revit → GLB) có giữ phân cấp, tên node và pivot bộ phận chuyển động không, trước khi làm M6.6 (docs/specs/M6-webapp-spec.md/§12.1).
+**Các bước (làm đúng thứ tự):**
+1. Chọn **một** mô hình đại diện (ưu tiên cooler hoặc crusher). Ghi lại: phần mềm nguồn + phiên bản, định dạng file anh xuất được (vd FBX/IFC/STEP/GLB có sẵn), dung lượng file.
+2. Xuất file ở định dạng đó (không cần tối ưu). Nếu file chứa thông tin khách hàng/dự án nhạy cảm: đổi tên file/thư mục thành mã trung tính (vd `model-sample-01`), **không** sửa tên thiết bị bên trong mô hình (tên node là thứ cần kiểm).
+3. Ghi quy ước tên thiết bị đang dùng: 5–10 ví dụ tên thật (vd `CR01_M01`) và quy tắc cấu thành (khu vực/thiết bị/bộ phận), dán vào chat kèm ID "docs/OWNER-INBOX.md/T-005" hoặc đặt file `naming-3d.txt` cạnh mô hình.
+4. Đặt mô hình + file quy ước ở `fixtures-real/3d/` (đã .gitignore — không commit) hoặc kho riêng, rồi báo đường dẫn trong chat. File quá lớn để gửi: chỉ cần báo đường dẫn trên máy anh + dung lượng/định dạng, AI sẽ hướng dẫn bước tiếp theo.
+5. AI thử chuyển đổi + tối ưu (gltf-transform), đo số tam giác/kích thước/thời gian nạp, gửi lại ảnh chụp + bảng đối chiếu tên node để anh xác nhận "đúng thiết bị chưa" (anh chỉ cần trả lời đúng/sai từng dòng mẫu).
+**Kết quả mong đợi:** GLB giữ phân cấp + tên node khớp quy ước, bộ phận chuyển động tách node có pivot tại tâm khớp; hoặc danh sách rõ chỗ mất metadata/cần đặt lại pivot.
+**Dán kết quả vào:** chat với ID "docs/OWNER-INBOX.md/T-005" (đường dẫn + quy ước tên); AI ghi kết quả spike vào `docs/spikes/S7-3d.md` + nháp `docs/3d-pipeline.md`.
+**Nếu lỗi:** dán nguyên văn thông báo lỗi khi xuất file + ảnh chụp hộp thoại xuất; AI sẽ chẩn đoán, không tự đoán định dạng.
+
+### T-006 · Spike docs/SPIKES.md/S8 — PDF bằng Playwright trên máy chạy FAT · Chặn: P6.3.9 · Ước tính: 0.5 ngày (anh ~30 phút kiểm máy + chạy kit) · Cần: máy sẽ chạy FAT thật + thông tin chính sách IT
+**Mục đích:** Biết Chromium headless có chạy được trên máy mục tiêu để in báo cáo FAT ra PDF không (docs/OWNER-INBOX.md/D-017, docs/specs/M6-webapp-spec.md/§9.11).
+**Các bước (làm đúng thứ tự):**
+1. Xác nhận máy mục tiêu: hệ điều hành + phiên bản, có quyền cài phần mềm không, chính sách IT có cấm Chromium/Playwright/trình duyệt headless không. Trả lời 3 ý này trong chat kèm ID "docs/OWNER-INBOX.md/T-006" **trước** khi cài bất cứ thứ gì.
+2. Chờ AI gửi kit kiểm tra offline kèm hướng dẫn từng bước (lệnh cụ thể, kết quả mong đợi từng bước) — **không tự cài Playwright/Chromium trước** khi chưa có kit, để tránh cài sai bản/không gỡ được trên máy FAT.
+3. Chạy kit theo hướng dẫn: in HTML báo cáo mẫu ra PDF A4 hai lần, kiểm font tiếng Việt, đo thời gian với báo cáo dài (~200 trang).
+4. Gửi lại: 2 file PDF sinh ra (hoặc ảnh chụp trang đầu + trang có bảng dài), thời gian chạy ghi trong log kit, nguyên văn lỗi nếu có.
+**Kết quả mong đợi:** PDF A4 đúng bố cục, font tiếng Việt không vỡ, hai lần in cho kết quả như nhau; hoặc kết luận rõ "không cài được vì chính sách X" để chốt phương án in từ trình duyệt.
+**Dán kết quả vào:** chat với ID "docs/OWNER-INBOX.md/T-006"; AI ghi `docs/spikes/S8-pdf.md` và cập nhật docs/OWNER-INBOX.md/D-017.
+**Nếu lỗi:** dán nguyên văn thông báo + ảnh chụp; không tự sửa chính sách máy FAT.
+
 ## 3. DỮ LIỆU CẦN CÓ (X)
 - [x] docs/OWNER-INBOX.md/X-001 · Môi trường Windows + công cụ (kết quả spike docs/SPIKES.md/S6) · cần trước P0.1
 - [ ] docs/OWNER-INBOX.md/X-002 · Mã SCL/LAD thật ẩn danh (≥ 10 khối) cho spike docs/SPIKES.md/S1 · cần trước P1.2
@@ -311,6 +407,10 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 - [x] docs/OWNER-INBOX.md/X-006 · Windows có TIA + PLCSIM Advanced (+ giấy phép, nhóm quyền) · cần trước P5.4/P5.6 (spike docs/SPIKES.md/S2, docs/SPIKES.md/S3 nên sớm)
 - [x] docs/OWNER-INBOX.md/X-007 · ≥ 10 file SimaticML thật + XSD Openness · cần trước P5.7
 - [x] docs/OWNER-INBOX.md/X-008 · Dự án TIA `VCS_Conformance` · cần trước P5.9
+- [ ] docs/OWNER-INBOX.md/X-009 · Mẫu quy trình FAT/SAT/loop-check thật + mẫu báo cáo công ty · cần trước P6.3.7 (spike docs/SPIKES.md/S9, nên sớm)
+- [ ] docs/OWNER-INBOX.md/X-010 · Mẫu historian CSV một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4
+- [ ] docs/OWNER-INBOX.md/X-011 · Mô hình 3D mẫu + quy ước tên thiết bị · cần trước P6.6.1 (spike docs/SPIKES.md/S7, nên sớm)
+- [ ] docs/OWNER-INBOX.md/X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2
 
 ### X-003 · P2.7: cần I/O list thật để đo acceptance suggest ≥ 90% (tier C — chặn nghiệm thu thật, KHÔNG chặn code/merge P2.7) · Hạn mong muốn: trước khi ký M2 (G2) — ✅ ĐÃ XONG 2026-11-30 (đo 199/199 trên file thật, M2 đã ký)
 **Bối cảnh:** P2.7 đã cài xong engine auto-suggest (§9) và đo được trên fixture tổng hợp 300 tín hiệu (177 có ground truth). Nhưng fixture chỉ là xấp xỉ quy ước tên thật (docs/specs/M2-plant-and-io-import-spec.md/§16 mục 1, AMENDMENTS E8): số ≥ 90% trên fixture KHÔNG chứng minh được 90% trên dữ liệu thật. Cần I/O list thật (đã ẩn danh theo docs/OWNER-INBOX.md/D-003) để đo acceptance và hiệu chỉnh `naming.yaml`/synonym.
@@ -383,6 +483,30 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 
 > Ghi chú: file `.github/pull_request_template.md` KHÔNG có mục X mới — chủ sản phẩm đã cung cấp file gốc, AI đã đưa nguyên văn lên nhánh `chore/docs-bootstrap` (commit "docs: add PR template", 1.421 byte, byte-identical).
 
+### X-009 · Mẫu quy trình FAT/SAT/loop-check thật + mẫu báo cáo công ty · cần trước P6.3.7 (spike docs/SPIKES.md/S9 — nên gửi sớm, song song M6.0)
+**Cần:** 1–2 quy trình FAT (và SAT/loop-check nếu có) dạng Excel/Word đang dùng thật + 1 mẫu báo cáo FAT đã phát hành (bố cục, tiêu đề, khung ký, cách đánh số mục/bước, cột kết quả/tiêu chí).
+**Ẩn danh:** xóa/đổi tên khách hàng, tên dự án, số hợp đồng, chữ ký/tên người thật; **giữ nguyên** cấu trúc cột, cách đánh số, tiêu đề mục, dạng tiêu chí đạt/không đạt. Đặt ở `fixtures-real/fat/` (đã .gitignore) hoặc gửi qua kênh riêng; báo đường dẫn trong chat kèm ID "docs/OWNER-INBOX.md/X-009". Không commit file thật.
+**Dùng để:** mapping import Excel → `fat/procedures` + bố cục mẫu báo cáo (docs/specs/M6-webapp-spec.md/§9.8, §9.11), chốt docs/OWNER-INBOX.md/D-018.
+**Phương án tạm AI đang dùng:** quy trình/báo cáo mẫu tổng hợp theo spec (giới hạn: mapping cột và khung ký có thể lệch biểu mẫu công ty).
+
+### X-010 · Mẫu historian CSV của một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4
+**Cần:** export CSV historian của **một** vòng điều khiển (vd nhiệt độ/áp suất/lưu lượng): cột thời gian + PV + SP + output (OP) nếu có, kèm đơn vị và chu kỳ lấy mẫu; đủ dài để thấy ít nhất một lần thay đổi setpoint hoặc nhiễu rõ.
+**Ẩn danh:** đổi tên tag thành mã trung tính (vd `LOOP01.PV`) nhưng giữ quan hệ PV/SP/OP; xóa tên dự án/khu vực; thời gian tuyệt đối có thể dịch về mốc 0. Đặt ở `fixtures-real/historian/` (đã .gitignore), báo đường dẫn + đơn vị/chu kỳ trong chat kèm ID "docs/OWNER-INBOX.md/X-010".
+**Dùng để:** thử calibration + tuning workbench (docs/specs/M6-webapp-spec.md/§11.2, §11.3).
+**Phương án tạm AI đang dùng:** dữ liệu tổng hợp sinh từ mô hình (giới hạn: nhiễu/độ trễ thật khác dữ liệu sinh).
+
+### X-011 · Mô hình 3D mẫu + quy ước tên thiết bị · cần trước P6.6.1 (spike docs/SPIKES.md/S7 — nên chuẩn bị sớm)
+**Cần:** như docs/OWNER-INBOX.md/T-005 bước 1–4: một mô hình thật (cooler/crusher) ở định dạng xuất được + quy ước tên thiết bị (5–10 ví dụ + quy tắc cấu thành tên).
+**Ẩn danh:** đổi tên file/thư mục thành mã trung tính; không sửa tên node thiết bị bên trong (cần kiểm mapping). Đặt ở `fixtures-real/3d/` (đã .gitignore) hoặc kho riêng; báo đường dẫn/định dạng/dung lượng trong chat kèm ID "docs/OWNER-INBOX.md/X-011".
+**Dùng để:** spike chuyển đổi GLB + hợp đồng đầu vào 3D + mapping thiết bị/tag (docs/specs/M6-webapp-spec.md/§12).
+**Phương án tạm AI đang dùng:** mô hình GLB tổng hợp tự dựng (giới hạn: không chứng minh được chuỗi chuyển đổi từ phần mềm nguồn thật).
+
+### X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2
+**Cần:** một file export tag từ SCADA đang dùng (WinCC hoặc khác): giữ nguyên tên cột/header và vài chục dòng mẫu gồm đủ loại tag (analog, digital, alarm nếu có).
+**Ẩn danh:** đổi tên dự án/khách hàng/IP máy chủ; tên tag có thể đổi tiền tố nhưng giữ cấu trúc đặt tên. Đặt ở `fixtures-real/scada/` (đã .gitignore), báo đường dẫn + tên/phiên bản SCADA trong chat kèm ID "docs/OWNER-INBOX.md/X-012". Lưu ý: khác docs/OWNER-INBOX.md/X-005 (SCADA đích + node id/S7 để nối thật) — mục này chỉ là **định dạng file export** cho importer.
+**Dùng để:** importer `scada-tags` + nhất quán nhiều nguồn (docs/specs/M6-webapp-spec.md/§7).
+**Phương án tạm AI đang dùng:** fixture export tổng hợp theo phỏng đoán cột (giới hạn: header thật có thể khác hẳn).
+
 ## 4. THAY ĐỔI SPEC / LỚN (S)
 
 ### S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13
@@ -412,6 +536,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 | M3 | docs/acceptance/M3.md | docs/OWNER-INBOX.md/X-004 giữ mặc định B | ✔ đã ký 2026-12-01 | 2026-12-01 / Tiến |
 | M4 | docs/acceptance/M4.md | docs/OWNER-INBOX.md/X-005 (UaExpert/SCADA thật, gap chấp nhận khi ký) | ✔ đã ký 2026-12-02 | 2026-12-02 / Tiến |
 | M5 | docs/acceptance/M5.md | conformance V21 12/14 (docs/OWNER-INBOX.md/X-008) | ✔ đã ký 2026-12-16 | 2026-12-16 / Tiến |
+| M6 | docs/acceptance/M6.md (+ G6.0…G6.7) | docs/OWNER-INBOX.md/T-005, docs/OWNER-INBOX.md/T-006, GP1–GP10 | ☐ đang làm (khởi động 2026-12-19) | |
 
 ## 6. DUYỆT SAU (R) — AI đã chọn mặc định, anh có quyền veto
 | ID | Prompt | Điều AI đã quyết | Lý do/ OQ | Veto? |
@@ -435,6 +560,12 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 | R-017 | M4 (plan docs/STATE.md/§37) | 12 mặc định tier B (B1–B12 ở docs/plans/M4-plan.md mục "Mơ hồ" + docs/STATE.md/§37): B1 `applyInbox` giữa bước → `SIM-E002` (docs/open-questions.md/OQ-410); B2 `level` enum `debug\|info\|warn\|error` (docs/open-questions.md/OQ-411); B3 `locked` theo luật M4 (§9: có controller ngoài → `timeScale` = 1, `locked` = true; P5.1 đổi sang khai `timeScale: {min, max, locked}` theo docs/AMENDMENTS.md/C5; docs/open-questions.md/OQ-080 mở lại); B4 nhấn `momentary` < 1 bước có thể vô hình với PLC, KHÔNG thêm min-hold (docs/open-questions.md/OQ-418); B5 nhả `pulse` khi tạm dừng qua `applyIfIdle` (docs/open-questions.md/OQ-418); B6 `toggle` 2 bấm nhanh cùng đọc 1 giá trị → chỉ đổi 1 lần, không khóa/mutex (docs/open-questions.md/OQ-418); B7 `unknownUnit` mặc định `'ignore'` (docs/open-questions.md/OQ-412); B8 `Time` → OPC UA `Int32` (ms), giữ cờ VERIFY (docs/open-questions.md/OQ-414); B9 `namespaceIndex` 3 + namespace giữ chỗ, giữ cờ VERIFY (docs/open-questions.md/OQ-414); B10 chuẩn HMI mặc định `default` (docs/open-questions.md/OQ-417); B11 pull trước, bench P4.4 đạt — không cần push (docs/open-questions.md/OQ-414, docs/AMENDMENTS.md/E3); B12 export không cần server chạy (docs/open-questions.md/OQ-412/docs/open-questions.md/OQ-416). Chi tiết từng điểm: docs/open-questions.md/OQ-410 (1) + docs/open-questions.md/OQ-411 (1) + docs/open-questions.md/OQ-412 (13) + docs/open-questions.md/OQ-413 (14) + docs/open-questions.md/OQ-414 (24) + docs/open-questions.md/OQ-415 (15) + docs/open-questions.md/OQ-416 (16) + docs/open-questions.md/OQ-417 (16) + docs/open-questions.md/OQ-418 (13) + docs/open-questions.md/OQ-419 (8) = 121 điểm tier B, tất cả đã duyệt 2026-12-02. | Các mặc định chỉ dữ liệu thật / PLCSIM / SCADA thật mới chốt được (B8/B9 VERIFY — X-005; B4/B5/B6 ngữ nghĩa thời gian) — sai thì SCR | ☑ chấp nhận 2026-12-02 · ☐ đổi thành: |
 | R-018 | Retain declaration (plan docs/plans/Retain-plan.md, duyệt A/A/A 2026-12-15) | Mặc định tier B: tái dùng mã chẩn đoán sẵn có thay mã mới (SCL-U001 cho VAR RETAIN sai vị trí + RETAIN cấp block chưa đo; SML-W001 cho Remanence giá trị lạ/member lồng — diagnostics giữ 160); attrs/VERSION generate-source chấp nhận cả OB/FC/FB/DB cùng vị trí sau tên block (FC sau kiểu trả — chưa đo mẫu FC); nội dung attrs không đoán nghĩa (S7_Optimized_Access không đổi layout); phần chưa đo ghi docs/open-questions.md/OQ-469 chờ probe. | Sai mặc định chỉ ảnh hưởng mã lỗi hiển thị / độ permissive parser, không đổi ngữ nghĩa mô phỏng phần đã đo. | ☑ duyệt sau (anh Tiến tick 2026-12-17) · ☐ đổi thành: |
 | R-019 | P5.4 backend PlcSim (plan docs/plans/P5.4-plan.md, duyệt A/A/A 2026-12-15) | Mặc định tier B docs/open-questions.md/OQ-473: ioBytes 1024, Int qua Int16, VirtualTime tích lũy khi thiếu SystemTime, Type tag trống, candidate member theo pattern manual V6.0 thiếu → BRG-E020. Diagnostics 160→163 (BRG-E020/E021/E022). | Phần chưa qualify live lộ rõ qua BRG-E020 + checklist T3, không sai im lặng. | ☑ duyệt sau (anh Tiến tick 2026-12-17) · ☐ đổi thành: |
+
+| R-020 | P6.0.2 (docs/OWNER-INBOX.md/D-016) | Mặc định tầng B token/vai trò: localhost không token = `engineer`; bind ngoài loopback bắt buộc token từng vai trò (thiếu → từ chối khởi động); token băm scrypt trong `workspace.yaml`; HTTPS giữ theo docs/OWNER-INBOX.md/D-007 | docs/specs/M6-webapp-spec.md/§3.4, §20 | ☐ chấp nhận · ☐ đổi thành: |
+| R-021 | P6.3.9 (docs/OWNER-INBOX.md/D-017) | Mặc định tầng B PDF: Chromium headless qua Playwright khi có, không có → in từ trình duyệt (nút ghi rõ trạng thái); HTML/XLSX luôn sinh | docs/specs/M6-webapp-spec.md/§9.11, §20; spike docs/SPIKES.md/S8 | ☐ chấp nhận · ☐ đổi thành: |
+| R-022 | P6.3.7 (docs/OWNER-INBOX.md/D-018) | Mặc định tầng B punch/deviation/waiver: severity A/B/C cấu hình được; Fail bắt buộc punch; không ký khi punch A mở trừ waiver có lý do + vai trò; kết quả `auto` không sửa tay, deviation có người duyệt; chữ ký lite + khung ký tay | docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20 | ☐ chấp nhận · ☐ đổi thành: |
+| R-023 | P6.0.4 (docs/OWNER-INBOX.md/D-019) | Mặc định tầng B giao diện: design token CSS variables, 3 theme sáng/tối/HMI-calm (ISA-101-like), WCAG 2.1 AA; logo/mẫu báo cáo qua pack `core-reports` | docs/specs/M6-webapp-spec.md/§5.3, §9.11 | ☐ chấp nhận · ☐ đổi thành: |
+| R-024 | P6.4.5 (docs/OWNER-INBOX.md/D-021) | Mặc định tầng B chấm điểm/`modelApproved`: scoring theo sim time, rule `weight`/`critical`; cờ `modelApproved` do `engineer` đặt + audit; chưa duyệt → banner, điểm chỉ tham khảo | docs/specs/M6-webapp-spec.md/§10.5, §20 | ☐ chấp nhận · ☐ đổi thành: |
 
 **G3 · Gói nghiệm thu M3 — quyết định chờ anh trước khi ký (plan docs/STATE.md/§36, 2026-12-01; KHÔNG tick gì ở đây — anh quyết từng mục, AI chỉ ghi lại):**
 - [x] 2 mutant thiếu test (docs/specs/M3-test-automation-spec.md/§17 mục 6: `M-CONST-OB1-24-1`, `M-EDGE-FB_Motor-39-1`): (A) chấp nhận sống, ký với khoảng trống đã biết (đề xuất A) · (B) thêm 2 test biên rồi đo lại mutation — ĐÃ QUYẾT 2026-12-01: chấp nhận sống (A), ký với khoảng trống đã biết (2 mutant thiếu test M-CONST-OB1-24-1, M-EDGE-FB_Motor-39-1).
@@ -460,3 +591,16 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 
 ## 7. Lịch sử (đã xử lý)
 Lịch sử xử lý từng mục nằm ở docs/STATE.md/§4 (nhật ký quyết định) cùng trạng thái ghi ngay trong từng mục ở trên; bảng lịch sử riêng ở đây không dùng nữa (tránh hai nguồn sự thật lệch nhau — rà soát 2026-12-17).
+
+**Khởi động M6 (2026-12-19):** anh Tiến duyệt 4 điểm — (1) kiến trúc server M6 (workspace nhiều dự án, SQLite RunStore + ArtifactStore, WS v2, roles-lite 4 vai), (2) FAT-first (3D ở M6.6), (3) đánh số lại roadmap (M6 Webapp, M7/M8 trống, M9 cooler MVP, M10+ hãng khác), (4) ngoại lệ bắt đầu M6.0 — ghi ở docs/OWNER-INBOX.md/D-020. Kit/spec M6 đến từ `_incoming/` trên `main` commit upload `36dbb05`; hợp nhất vào `develop` qua nhánh `chore/docs-m6-merge` (chi tiết docs/acceptance/docs-merge-m6.md). ID trong kit trùng ID sống nên đổi số như bảng dưới; mọi tham chiếu docs mới dùng ID sống.
+
+| ID trong kit `_incoming` | ID sống | Nội dung |
+|---|---|---|
+| D-006 | docs/OWNER-INBOX.md/D-016 | Token vai trò + LAN witness/trainee (HTTPS đã quyết ở docs/OWNER-INBOX.md/D-007) |
+| D-007 | docs/OWNER-INBOX.md/D-017 | Môi trường PDF Chromium/Playwright |
+| D-008 | docs/OWNER-INBOX.md/D-018 | Chính sách punch/deviation/waiver |
+| D-009 | docs/OWNER-INBOX.md/D-019 | Logo/bảng màu/chuẩn HMI |
+| D-010 | docs/OWNER-INBOX.md/D-020 | Kiến trúc server M6 — **đã duyệt 2026-12-19** |
+| D-011 | docs/OWNER-INBOX.md/D-021 | Chấm điểm huấn luyện + `modelApproved` |
+| X-009…X-012 | giữ nguyên | Dữ liệu M6 (FAT mẫu, historian, 3D, SCADA tags) |
+| T-005/T-006 | giữ nguyên | Spike docs/SPIKES.md/S7 (3D), docs/SPIKES.md/S8 (PDF) |

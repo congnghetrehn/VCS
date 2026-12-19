@@ -206,10 +206,10 @@
 
 ## 1. Vị trí hiện tại
 
-- Milestone: **M1 — ĐÃ KÝ 2026-11-25** (M0 đã ký 2026-11-24, trên main `31c7200`; docs/STATE.md/P1.1–docs/STATE.md/P1.7 + G1 đã merge vào `develop` qua PR #20–#27; M1 đã đẩy main PR #29 `1a2beed3`; docs/STATE.md/P0.9 đã merge PR #30 `6a9d083` vào `develop`)
-- Prompt đang làm / vừa xong: docs/STATE.md/P2.2 — **✔ đã merge PR #32 `6e5505c` vào `develop` 2026-11-26 04:59 +07**. Tiếp theo: docs/STATE.md/P2.3 (plan docs/STATE.md/§26, bản này).
-- Nhánh: `m2/p2.3-other-models` (từ `52b9fbb` = docs/STATE.md/P2.2 trên `develop` `6e5505c`)
-- Cập nhật lần cuối: 2026-11-26 bởi AI (docs/STATE.md/P2.2 đã merge PR #32; docs/STATE.md/P2.3 plan docs/STATE.md/§26)
+- Milestone: **M6 — Webapp hoàn thiện FAT-first, khởi động 2026-12-19** (docs/specs/M6-webapp-spec.md, docs/ROADMAP.md). **M0–M5 đã ký 6/6** (M5 ký 2026-12-16 với gap ghi rõ, docs/STATE.md/§8; `main` ở `a461a0c` + commit upload `_incoming` `36dbb05` chờ chủ sản phẩm quyết dọn). Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 đã duyệt 2026-12-19 (docs/OWNER-INBOX.md/D-020).
+- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 (nhánh `chore/docs-m6-merge`, docs/acceptance/docs-merge-m6.md). Tiếp theo: **P6.0.1** audit UI M0–M5 + ma trận parity (docs/PROMPTS.md/§6).
+- Nhánh: `chore/docs-m6-merge` (từ `de30391` = `develop` sau PR #148)
+- Cập nhật lần cuối: 2026-12-19 bởi AI (sửa mục này vốn stale ở M1/P2.2 từ 2026-11-26; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
 
 ## 2. Tiến độ prompt
 
