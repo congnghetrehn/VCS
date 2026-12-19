@@ -38,3 +38,6 @@ Chốt A hết Q1–Q3, em triển khai P6.0.2
 
 ## 2026-12-19 11:49 +07 — Charmy_03
 Dạ, em Charmy triển khai P6.0.2 ngay theo A hết ạ: better-sqlite3 13.2.0, schema v1 11 bảng + trigger bất biến, protocol v2 song song v1 một bản không lỗ quyền. Em ghi plan + quyết định vào STATE, làm 9 commit trên nhánh `m6/p6.0.2-store-protocol`, gate độc lập đầy đủ gồm build + CI Windows, xanh thì PR merge `develop` và báo anh.
+
+## 2026-12-19 13:38 +07 — Charmy_03 (báo cáo P6.0.2)
+P6.0.2 xong, PR #155 merge develop `29af21d` (kiểm ls-remote, main nguyên `36dbb05`). 9 commit plan + 1 fix Windows: schemas roles/api/protocol-v2, `@vcs/store` better-sqlite3 13.2.0 migration v1 11 bảng trigger append-only, ArtifactStore, AuthLite, EventBus+WS v2 song song v1, FileService+REST files, TestRunner AbortSignal, JobService+REST jobs/audit/env, docs STATE §43 OQ-474…478. Gate độc lập: unit 5300/1, integration 55/2, build 0, e2e 45/1, parity 0 (38 hàng), baseline hash không đổi. CI Windows dispatch run đầu đỏ EBUSY rò SQLite khi createServer ném lỗi, sửa gốc + test hồi quy, run lại success 8/8 gồm windows-latest. CHƯA CHẠY rig thật (ngoài phạm vi). Việc tiếp P6.0.3 workspace/ProjectSession.
