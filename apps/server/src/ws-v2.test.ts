@@ -225,7 +225,7 @@ describe('WS v2 lệnh + quyền', () => {
     expect(ok['ok']).toBe(true);
   });
 
-  it('cmd lạ → WA-E002; args sai → WA-E001; jobs.cancel chưa nối → WA-E002', async () => {
+  it('cmd lạ → WA-E002; args sai → WA-E001; jobs.cancel job không có → JOB-E001', async () => {
     const { wsUrl } = await start();
     const { client } = await helloV2(wsUrl);
     client.send({ cmd: 'khong.co', id: 'x1', args: {} });
@@ -236,7 +236,7 @@ describe('WS v2 lệnh + quyền', () => {
     expect((badArgs['error'] as Msg)['code']).toBe('WA-E001');
     client.send({ cmd: 'jobs.cancel', id: 'x3', args: { id: 'job-1' } });
     const cancel = await client.waitFor((m) => m['id'] === 'x3');
-    expect((cancel['error'] as Msg)['code']).toBe('WA-E002');
+    expect((cancel['error'] as Msg)['code']).toBe('JOB-E001');
   });
 
   it('v1 hello + sim.command vẫn chạy song song (web cũ không sửa)', async () => {

@@ -8397,3 +8397,39 @@ thật/tiến độ ≥1 Hz/lịch sử restart). Baseline hash 3 dự án khôn
 `check-parity` exit 0, e2e hiện có. Gate cuối: install frozen, lint,
 typecheck, depcheck, unit, integration, build, review:cheats,
 docs:diagnostics --check, e2e; log ra file + `echo $?` từng lệnh.
+
+**Kết quả triển khai P6.0.2 (2026-12-19, nhánh
+`m6/p6.0.2-store-protocol`, base `origin/develop` `77e3897`):** 9 commit
+theo đúng kế hoạch trên (schemas/diagnostics → store driver/migration →
+ArtifactStore/repo → AuthLite → EventBus/WS v2 → FileService/REST files
+→ TestRunner AbortSignal → JobService/test job/REST jobs-audit-env →
+docs/parity). Điểm chính đã chạy thật:
+
+- `@vcs/store`: better-sqlite3 13.2.0 exact-pin sau driver một file,
+  schema v1 11 bảng, migration forward-only + checksum + backup trước
+  nâng, trigger append-only + baseline khóa một lần, ArtifactStore
+  content-addressed + `gcDryRun()` không tự xóa. Store **40 test**.
+- AuthLite 4 vai ma trận §3.4, token `vcs_<role>_…` chỉ lưu băm scrypt
+  `workspace.yaml`, localhost engineer ngầm, ngoài loopback đường cũ
+  mutating bắt engineer, `VCS_ADMIN_TOKEN` deprecated AUTH-W001.
+  Diễn giải tier B ghi docs/open-questions.md/OQ-474 (bind ngoài
+  loopback chỉ cần ≥1 token vai/admin) + OQ-475 (localhost luôn
+  engineer kể cả đã cấu hình token).
+- WS v2 song song v1 (web cũ không sửa): hello đàm phán protocol 1|2,
+  topics/seq/ring 500/resync/snapshot WA-W001, lệnh `{cmd,id,args}`
+  kiểm quyền từng lệnh, audit tag/force/fault/job cancel/auth fail.
+- FileService whitelist §3.2 + `sources/`/`scenarios/`, etag/If-Match
+  412, chặn traversal/symlink/.vcs, watcher chokidar debounce 200ms
+  suppress tự ghi; REST `/api/v1/files|jobs|audit|env/health`.
+- JobService lanes sim(1)/cpu(1)/io(2), hủy queued/running
+  (AbortSignal giữa các test, giới hạn test đơn dài OQ-478), heartbeat
+  tiến độ 500ms, log/kết quả artifact, restart job cũ JOB-E002; test
+  job hiện tại chạy lane sim, `/api/test/*` giữ bề mặt (B69 409).
+  Server mới **50 test** (auth 17 + event-bus 5 + ws-v2 9 + files 9 +
+  jobs 10), diagnostics 184 mã.
+- Route thừa audit P6.0.1 **không xóa ở P6.0.2**; bỏ WS v1/REST cũ sau
+  web lên v2 P6.0.5 + một bản (OQ-477). Heuristic ổ mạng STO-W001
+  OQ-476. Parity: 38 hàng (có UI 6/một phần 20/chưa 12), 82 route API,
+  29 loại WS — `check-parity` khớp.
+- **CHƯA CHẠY:** cài thử better-sqlite3 trên Windows (CI windows phải
+  chứng minh binary đóng gói sẵn); rig thật không thuộc phạm vi phase.

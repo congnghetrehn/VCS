@@ -713,6 +713,17 @@ export class WsHub {
         this.#sendRaw(conn, { id: msg.id, ok: false, error: err.diagnostic });
       } else if (err instanceof WsCommandError) {
         this.#sendRaw(conn, { id: msg.id, ok: false, error: err.diagnostic });
+      } else if (
+        err instanceof Error &&
+        'diagnostic' in err &&
+        typeof (err as { diagnostic: unknown }).diagnostic === 'object'
+      ) {
+        // Lỗi mang Diagnostic từ service (vd JobError JOB-E001 khi hủy job).
+        this.#sendRaw(conn, {
+          id: msg.id,
+          ok: false,
+          error: (err as { diagnostic: Diagnostic }).diagnostic,
+        });
       } else if (err instanceof z.ZodError) {
         this.#sendRaw(conn, {
           id: msg.id,
