@@ -10,6 +10,7 @@
     "@vcs/runtime-iec": "workspace:*",
     "@vcs/schemas": "workspace:*",
     "@vcs/server": "workspace:*",
+    "@vcs/store": "workspace:*",
     "@vcs/testing": "workspace:*",
     "@vcs/vendor-siemens": "workspace:*",
     "better-sqlite3": "13.2.0",

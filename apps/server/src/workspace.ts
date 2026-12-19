@@ -690,6 +690,17 @@ export class WorkspaceService {
     return this.get(newId);
   }
 
+  /** Đăng ký dự án vừa nhập zip vào chỉ mục workspace (P6.0.5). */
+  registerImported(id: string): ProjectSummary {
+    this.#assertWorkspaceMutable('nhập dự án');
+    this.resolveProjectDir(id);
+    this.#mutateIndex((raw) => {
+      const projects = (raw['projects'] ??= {}) as Record<string, unknown>;
+      projects[id] ??= {};
+    });
+    return this.get(id);
+  }
+
   archive(id: string, openId?: string | null): ProjectSummary {
     this.#assertWorkspaceMutable('lưu trữ dự án');
     this.resolveProjectDir(id);

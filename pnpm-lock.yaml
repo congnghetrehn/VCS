@@ -147,6 +147,9 @@ importers:
       '@vcs/server':
         specifier: workspace:*
         version: link:../server
+      '@vcs/store':
+        specifier: workspace:*
+        version: link:../../packages/store
       '@vcs/testing':
         specifier: workspace:*
         version: link:../../packages/testing

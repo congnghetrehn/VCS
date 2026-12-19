@@ -20,6 +20,7 @@ import { serveCommand } from './serve.js';
 import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
+import { workspaceExportCommand, workspaceImportCommand } from './workspace.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
 
@@ -456,6 +457,37 @@ export function createProgram(): Command {
         },
       ) => {
         process.exitCode = await conformanceRunCommand(dir, opts);
+      },
+    );
+
+  const workspace = program
+    .command('workspace')
+    .description('Gói dự án zip trong workspace (P6.0.5, parity UI danh sách dự án)');
+  workspace
+    .command('export')
+    .description('Xuất dự án thành gói zip có manifest/hash (exit 0 ok, 2 gói lỗi, 3 sai tham số)')
+    .argument('[workspace]', 'thư mục workspace')
+    .argument('[projectId]', 'id dự án trong workspace')
+    .option('--out <file>', 'file zip đích')
+    .option('--include-results', 'kèm .vcs (DB snapshot + artifacts); mặc định chỉ định nghĩa')
+    .action(
+      async (
+        workspaceDir: string | undefined,
+        projectId: string | undefined,
+        opts: { out?: string; includeResults?: boolean },
+      ) => {
+        process.exitCode = await workspaceExportCommand(workspaceDir, projectId, opts);
+      },
+    );
+  workspace
+    .command('import')
+    .description('Nhập gói zip thành dự án mới (verify manifest/hash, id trùng bị từ chối)')
+    .argument('[workspace]', 'thư mục workspace đích')
+    .argument('[zip]', 'file gói zip')
+    .option('--id <id>', 'id dự án mới trong workspace')
+    .action(
+      async (workspaceDir: string | undefined, zip: string | undefined, opts: { id?: string }) => {
+        process.exitCode = await workspaceImportCommand(workspaceDir, zip, opts);
       },
     );
 
