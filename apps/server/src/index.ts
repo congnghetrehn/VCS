@@ -37,3 +37,5 @@ export { JobService, JobError, LANE_CONCURRENCY } from './jobs.js';
 export type { JobContext, JobHandler, JobOutcome, SubmitJobInput } from './jobs.js';
 export { WorkspaceService, WorkspaceError, implicitProjectId, SCAFFOLD_DIRS } from './workspace.js';
 export type { WorkspaceListOptions } from './workspace.js';
+export { ProjectSession, SessionRef, validateProject, stopControllers, SESSION_CLOSE_TIMEOUT_MS } from './project-session.js';
+export type { ProjectSessionDeps, ValidatedProject, CloseSessionOptions } from './project-session.js';

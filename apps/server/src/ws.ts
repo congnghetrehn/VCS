@@ -10,6 +10,7 @@ import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 import {
+  PJ_CATALOG,
   WA_CATALOG,
   clientMessageSchema,
   clientMessageV2Schema,
@@ -79,6 +80,21 @@ export interface WsHubOptions {
   eventBus?: EventBus;
   /** Audit thao tác thay đổi qua WS (tag/force/fault/cancel/auth fail). */
   audit?: AuditSink;
+  /** P6.0.3: id dự án của session (welcome projectId additive). */
+  projectId?: string;
+  /**
+   * P6.0.3: EventBus cấp tiến trình cho topic `workspace` (sống qua
+   * chuyển dự án; bus session reset seq theo dự án). Vắng mặt → topic
+   * workspace dùng bus session như topic thường.
+   */
+  workspaceBus?: EventBus;
+  /** Logger cấp tiến trình (hub chạy trong session, log chung server). */
+  logger?: WsLogger;
+}
+
+export interface WsLogger {
+  info(objOrMsg: unknown, msg?: string): void;
+  warn(objOrMsg: unknown, msg?: string): void;
 }
 
 /** Lỗi lệnh WS v2 mang Diagnostic đầy đủ. */
@@ -113,6 +129,11 @@ export class WsHub {
   readonly #audit: AuditSink | undefined;
   /** Hủy job theo id (JobService nối ở P6.0.2 commit jobs). */
   #jobCanceller: ((id: string, ctx: AuthContext) => unknown) | undefined;
+  readonly #projectId: string | undefined;
+  readonly #workspaceBus: EventBus | undefined;
+  readonly #log: WsLogger;
+  /** Đang đóng/chuyển dự án: lệnh mới → PJ-E011 (P6.0.3). */
+  #closing = false;
 
   constructor(fastify: FastifyInstance, service: SimulationService, opts: WsHubOptions) {
     this.#fastify = fastify;
@@ -123,6 +144,9 @@ export class WsHub {
     this.#auth = opts.auth;
     this.#bus = opts.eventBus ?? new EventBus();
     this.#audit = opts.audit;
+    this.#projectId = opts.projectId;
+    this.#workspaceBus = opts.workspaceBus;
+    this.#log = opts.logger ?? fastify.log;
     // Snapshot provider nền (brief P6.0.2): sim/tags/files/jobs/problems/
     // comms ngay; files/jobs được server ghi đè khi service sẵn sàng.
     this.#bus.setSnapshotProvider('sim', () => this.#service.simState());
@@ -142,6 +166,26 @@ export class WsHub {
 
   get eventBus(): EventBus {
     return this.#bus;
+  }
+
+  get projectId(): string | undefined {
+    return this.#projectId;
+  }
+
+  /** Đánh dấu đang đóng dự án: lệnh WS mới bị từ chối PJ-E011. */
+  setClosing(): void {
+    this.#closing = true;
+  }
+
+  get closing(): boolean {
+    return this.#closing;
+  }
+
+  /** Bus của một topic: workspace là cấp tiến trình, còn lại theo session. */
+  #busFor(topic: string): EventBus {
+    return baseTopic(topic) === 'workspace' && this.#workspaceBus !== undefined
+      ? this.#workspaceBus
+      : this.#bus;
   }
 
   /** Ghi đè snapshot provider một topic nền (files/jobs khi service có). */
@@ -181,9 +225,20 @@ export class WsHub {
 
   registerRoutes(): void {
     this.#fastify.get('/ws', { websocket: true }, (socket, req) => {
+      this.handleConnection(socket, req.socket.remoteAddress);
+    });
+  }
+
+  /**
+   * Xử lý một kết nối WS đã nâng cấp (P6.0.3: route /ws cấp tiến trình
+   * delegate vào hub của session hiện hành; đổi dự án = đóng kết nối
+   * 1001, client reconnect nhận welcome dự án mới).
+   */
+  handleConnection(socket: WebSocket, remoteAddress: string | undefined): void {
+    {
       if (this.#connections.size >= this.#maxConnections) {
         // OQ-038: quá giới hạn → đóng ngay với 1013, không xếp hàng.
-        this.#fastify.log.warn('ws: vượt tối đa kết nối đồng thời — đóng 1013');
+        this.#log.warn('ws: vượt tối đa kết nối đồng thời — đóng 1013');
         socket.close(1013, 'too many connections');
         return;
       }
@@ -192,7 +247,7 @@ export class WsHub {
         greeted: false,
         protocol: undefined,
         auth: undefined,
-        remoteAddress: req.socket.remoteAddress,
+        remoteAddress,
         topicUnsubs: new Map(),
         sub: null,
         plcWatch: null,
@@ -200,7 +255,7 @@ export class WsHub {
         pulseTimers: new Map(),
       };
       this.#connections.add(conn);
-      this.#fastify.log.info('ws: kết nối mới');
+      this.#log.info('ws: kết nối mới');
       socket.on('message', (data) => {
         this.#onMessage(conn, data);
       });
@@ -209,12 +264,12 @@ export class WsHub {
         conn.topicUnsubs.clear();
         this.#releaseHeld(conn);
         this.#connections.delete(conn);
-        this.#fastify.log.info('ws: kết nối đóng');
+        this.#log.info('ws: kết nối đóng');
       });
       socket.on('error', (err) => {
-        this.#fastify.log.warn({ err }, 'ws: lỗi kết nối');
+        this.#log.warn({ err }, 'ws: lỗi kết nối');
       });
-    });
+    }
   }
 
   /** Bắt đầu tick 10 Hz (gọi ở start); dừng ở stop. */
@@ -225,7 +280,8 @@ export class WsHub {
     }, this.#tickMs);
   }
 
-  stop(): void {
+  stop(reason = 'server stopping'): void {
+    this.#closing = true;
     if (this.#interval !== undefined) {
       clearInterval(this.#interval);
       this.#interval = undefined;
@@ -235,7 +291,7 @@ export class WsHub {
       conn.topicUnsubs.clear();
       this.#releaseHeld(conn);
       try {
-        conn.socket.close(1001, 'server stopping');
+        conn.socket.close(1001, reason);
       } catch {
         // socket đã đóng — bỏ qua.
       }
@@ -392,7 +448,7 @@ export class WsHub {
       // receiver.errorEmitted), frame 1009 đua với teardown và client
       // Windows thấy 1006. Đóng tường minh ở đây thì receiver còn tốt nên
       // close() đợi peer trả frame đóng — 1009 tới nơi chắc chắn.
-      this.#fastify.log.warn({ size }, 'ws: message vượt giới hạn — đóng 1009');
+      this.#log.warn({ size }, 'ws: message vượt giới hạn — đóng 1009');
       conn.socket.close(1009, 'message too big');
       return;
     }
@@ -411,6 +467,23 @@ export class WsHub {
     // Đàm phán giao thức: hello {protocol:2} / subscribe / resync / {cmd}
     // là v2; còn lại là v1 (web cũ không sửa, song song một bản — F2).
     const raw = parsed as Record<string, unknown>;
+    if (this.#closing && raw['type'] !== 'hello') {
+      const diagnostic = diag(
+        'PJ-E011',
+        'error',
+        'dự án đang đóng/chuyển — lệnh WS mới bị từ chối, kết nối lại sau khi chuyển xong',
+        undefined,
+        PJ_CATALOG.get('PJ-E011')?.hint,
+      );
+      if (typeof raw['cmd'] === 'string' && raw['type'] === undefined) {
+        this.#sendRaw(conn, { id: raw['id'] as string | number, ok: false, error: diagnostic });
+      } else if (conn.protocol === 2) {
+        this.#sendErrorV2(conn, diagnostic);
+      } else {
+        this.#sendError(conn, diagnostic.code, diagnostic.message);
+      }
+      return;
+    }
     const isV2 =
       raw['protocol'] === PROTOCOL_V2 ||
       raw['type'] === 'subscribe' ||
@@ -559,6 +632,7 @@ export class WsHub {
     this.#send(conn, {
       type: 'welcome',
       protocolVersion: PROTOCOL_VERSION,
+      ...(this.#projectId !== undefined ? { projectId: this.#projectId } : {}),
       project,
       sim: this.#service.simState(),
     });
@@ -649,6 +723,7 @@ export class WsHub {
     this.#sendRaw(conn, {
       type: 'welcome',
       protocol: PROTOCOL_V2,
+      ...(this.#projectId !== undefined ? { projectId: this.#projectId } : {}),
       role: auth.role,
       actor: auth.actor,
       project: this.#service.snapshotProject(),
@@ -657,12 +732,12 @@ export class WsHub {
   }
 
   #sendSnapshotV2(conn: Connection, topic: string, warning?: Diagnostic): void {
-    const data = this.#bus.snapshot(topic);
+    const data = this.#busFor(topic).snapshot(topic);
     if (data === undefined) return;
     const event: EventV2 = {
       topic,
       type: 'snapshot',
-      seq: Math.max(1, this.#bus.latestSeq(topic)),
+      seq: Math.max(1, this.#busFor(topic).latestSeq(topic)),
       data: warning === undefined ? data : { snapshot: data, warning },
     };
     this.#sendRaw(conn, event);
@@ -671,7 +746,7 @@ export class WsHub {
   #onSubscribeV2(conn: Connection, rawTopic: string): void {
     const topic = canonicalTopic(rawTopic);
     if (!conn.topicUnsubs.has(topic)) {
-      const unsub = this.#bus.subscribe(topic, (event) => {
+      const unsub = this.#busFor(topic).subscribe(topic, (event) => {
         this.#sendRaw(conn, event);
       });
       conn.topicUnsubs.set(topic, unsub);
@@ -681,7 +756,7 @@ export class WsHub {
 
   #onResyncV2(conn: Connection, rawTopic: string, sinceSeq: number): void {
     const topic = canonicalTopic(rawTopic);
-    const res = this.#bus.resync(topic, sinceSeq);
+    const res = this.#busFor(topic).resync(topic, sinceSeq);
     if (res.snapshotRequired) {
       this.#sendSnapshotV2(
         conn,
@@ -1142,7 +1217,7 @@ export class WsHub {
  * nhận delta đầy đủ, client tự lọc); topic phase sau (fat:<id>, run:<id>,
  * training:<id>, history:<sub>) giữ nguyên để publisher riêng phát.
  */
-const BASE_TOPICS = new Set(['sim', 'tags', 'files', 'jobs', 'problems', 'comms']);
+const BASE_TOPICS = new Set(['sim', 'tags', 'files', 'jobs', 'problems', 'comms', 'workspace']);
 function canonicalTopic(topic: string): string {
   return BASE_TOPICS.has(baseTopic(topic)) ? baseTopic(topic) : topic;
 }

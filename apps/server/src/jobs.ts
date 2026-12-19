@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   JOB_CATALOG,
+  PJ_CATALOG,
   diag,
   type Diagnostic,
   type JobLane,
@@ -52,7 +53,7 @@ export class JobError extends Error {
   readonly status: number;
   constructor(code: string, status: number, message: string) {
     super(`${code}: ${message}`);
-    this.diagnostic = diag(code, 'error', message, undefined, JOB_CATALOG.get(code)?.hint);
+    this.diagnostic = diag(code, 'error', message, undefined, JOB_CATALOG.get(code)?.hint ?? PJ_CATALOG.get(code)?.hint);
     this.status = status;
   }
 }
@@ -106,6 +107,7 @@ export class JobService {
   readonly #running = new Map<string, QueuedJob>();
   readonly #queued = new Map<string, QueuedJob>();
   readonly #finishing = new Set<Promise<void>>();
+  #closed = false;
   /** Job cũ bị đánh dấu error JOB-E002 lúc khởi động (restart). */
   readonly interruptedIds: string[];
 
@@ -135,6 +137,9 @@ export class JobService {
   }
 
   submit(input: SubmitJobInput): JobSummary {
+    if (this.#closed) {
+      throw new JobError('PJ-E011', 409, 'dự án đang đóng — không nhận job mới');
+    }
     const id = `job-${randomUUID()}`;
     const rec: JobRecord = {
       id,
@@ -260,6 +265,7 @@ export class JobService {
       id: job.id,
       signal: job.controller.signal,
       log: (line) => {
+        if (this.#closed) return;
         job.logLines.push(line);
         const now = this.#now();
         if (now - job.lastLogPublishMs >= 200) {
@@ -268,6 +274,7 @@ export class JobService {
         }
       },
       progress: (pct, message) => {
+        if (this.#closed) return;
         job.progress = Math.min(100, Math.max(0, pct));
         this.#repo.updateJob(job.id, { progress: job.progress });
         this.#publish('job.progress', {
@@ -306,6 +313,22 @@ export class JobService {
   }
 
   async #finish(
+    job: QueuedJob,
+    state: 'done' | 'error' | 'cancelled',
+    outcome: JobOutcome | undefined,
+    error: Diagnostic | undefined,
+    stateFirst = false,
+  ): Promise<void> {
+    // Handler ghi muộn sau khi đóng dự án (quá trần chờ): lỗi cô lập,
+    // không sập tiến trình, không ghi vào store đã đóng (P6.0.3).
+    try {
+      await this.#finishInner(job, state, outcome, error, stateFirst);
+    } catch {
+      job.logLines.push('ghi kết quả job sau khi đóng dự án bị bỏ qua (cô lập)');
+    }
+  }
+
+  async #finishInner(
     job: QueuedJob,
     state: 'done' | 'error' | 'cancelled',
     outcome: JobOutcome | undefined,
@@ -353,8 +376,20 @@ export class JobService {
     this.#publish(`job.${state}`, this.get(job.id));
   }
 
-  /** Đóng: hủy job xếp hàng, abort job đang chạy, chờ settle. */
-  async close(): Promise<void> {
+  get closed(): boolean {
+    return this.#closed;
+  }
+
+  /**
+   * Đóng: hủy job xếp hàng, abort job đang chạy, chờ settle tới trần
+   * `timeoutMs` (mặc định 5 s, tiêm được khi test). Quá trần: job còn
+   * chạy bị đánh dấu error JOB-E002 (đóng dự án, job không dừng), phát
+   * PJ-W001 và việc đóng tiếp tục — handler ghi muộn bị cô lập ở
+   * #finish/log/progress. Idempotent.
+   */
+  async close(timeoutMs = 5000): Promise<Diagnostic[]> {
+    if (this.#closed) return [];
+    this.#closed = true;
     for (const id of [...this.#queued.keys()]) {
       try {
         this.cancel(id);
@@ -364,9 +399,45 @@ export class JobService {
     }
     const running = [...this.#running.values()];
     for (const job of running) job.controller.abort();
-    await Promise.allSettled([
+    const settled = Promise.allSettled([
       ...running.map((j) => j.settle ?? Promise.resolve()),
       ...this.#finishing,
     ]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = await Promise.race([
+      settled.then(() => false),
+      new Promise<boolean>((resolveRace) => {
+        timer = setTimeout(() => { resolveRace(true); }, timeoutMs);
+      }),
+    ]);
+    if (timer !== undefined) clearTimeout(timer);
+    if (!timedOut) return [];
+    const diagnostics: Diagnostic[] = [];
+    for (const job of running) {
+      const rec = this.#repo.getJob(job.id);
+      if (rec !== undefined && (rec.state === 'running' || rec.state === 'cancelling')) {
+        this.#repo.updateJob(job.id, {
+          state: 'error',
+          error: diag(
+            'JOB-E002',
+            'error',
+            `job '${job.id}' bị ngắt do đóng dự án — handler không dừng trong trần ${String(timeoutMs)} ms`,
+            undefined,
+            JOB_CATALOG.get('JOB-E002')?.hint,
+          ),
+          endedAt: this.#iso(),
+        });
+      }
+      diagnostics.push(
+        diag(
+          'PJ-W001',
+          'warning',
+          `đóng dự án: job '${job.id}' không dừng trong trần ${String(timeoutMs)} ms — đã đánh dấu error, đóng tiếp tục`,
+          undefined,
+          PJ_CATALOG.get('PJ-W001')?.hint,
+        ),
+      );
+    }
+    return diagnostics;
   }
 }
