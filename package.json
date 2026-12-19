@@ -67,7 +67,8 @@
     "gen:ce-fixture": "tsx scripts/gen-ce-fixture.ts",
     "mutate-scl": "tsx scripts/mutate-scl.ts",
     "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts",
-    "smoke:dist": "node scripts/smoke-dist.mjs"
+    "smoke:dist": "node scripts/smoke-dist.mjs",
+    "check:parity": "node scripts/check-parity.mjs"
   },
   "type": "module",
   "version": "0.1.0"
