@@ -8,6 +8,8 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 // Package lõi theo M0 §3.6 + B10 (hmi, expr không được dùng thời gian thật).
+// F12 (M6): store/report được wall time metadata — store cố ý KHÔNG vào
+// CORE_FILES; alarms/process/training/analysis thêm vào khi tạo package.
 const CORE_FILES = [
   'packages/schemas/src/**/*.ts',
   'packages/kernel/src/**/*.ts',

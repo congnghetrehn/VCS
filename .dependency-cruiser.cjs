@@ -93,6 +93,13 @@ module.exports = {
       from: { path: PKG('hmi') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'expr', 'hmi') },
     },
+    {
+      // M6 §3.1 (P6.0.2): store -> schemas.
+      name: 'store-deps',
+      severity: 'error',
+      from: { path: PKG('store') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'store') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',
