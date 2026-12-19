@@ -39,6 +39,7 @@ export default defineConfig({
     // better-sqlite3: native (dep của @vcs/store) — không bundle được,
     // external + dep trực tiếp cùng version (P6.0.2 Q1).
     'better-sqlite3',
+    'chokidar',
   ],
   noExternal: [/^@vcs\//],
 });

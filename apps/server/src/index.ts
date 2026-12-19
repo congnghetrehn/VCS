@@ -27,3 +27,5 @@ export type { ProjectInfo, PlcRoutesContext } from './routes.js';
 export { compilePlcDir, discoverPlcFiles, loadPlcProgram, plcExtension, savePlcFile, startPlcControllers } from './plc.js';
 export type { PlcLoadResult } from './plc.js';
 export { SERVER_EXTENSIONS } from './extensions.js';
+export { AuthLite, AuthError, generateRoleToken, hashToken, verifyTokenHash, loadWorkspaceTokenHashes, isLoopbackHost } from './auth.js';
+export type { AuthContext, AuthLiteOptions, AuditSink } from './auth.js';

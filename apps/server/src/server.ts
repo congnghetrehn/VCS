@@ -24,7 +24,7 @@ import {
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
-import { diag, hasErrors, type Diagnostic } from '@vcs/schemas';
+import { diag, hasErrors, type Diagnostic, type Role } from '@vcs/schemas';
 import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
 import { isOriginAllowed, resolveServerConfig, type ServerConfigInput } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
@@ -40,6 +40,7 @@ import { registerPlantRoutes } from './plant-routes.js';
 import { registerCeRoutes } from './ce-routes.js';
 import { registerTestRoutes } from './test-routes.js';
 import { SimulationService } from './sim-service.js';
+import { AuthError, AuthLite, authenticateRequest, loadWorkspaceTokenHashes, sendAuthError } from './auth.js';
 import { WsHub } from './ws.js';
 
 /**
@@ -67,6 +68,9 @@ export interface CreateServerOptions {
   /** P4.6: không khởi động comms (manager rỗng — không gateway nào được
    *  tạo; adapter ngoài vẫn chạy vì là controller của mô phỏng). */
   noComms?: boolean;
+  /** P6.0.2 AuthLite: băm token vai trò tiêm vào (test/P6.0.3 workspace);
+   * vắng mặt → đọc workspace.yaml cạnh project/workspace nếu có. */
+  auth?: { tokenHashes?: { [K in Role]?: string | undefined } };
 }
 
 export interface RunningServer {
@@ -78,6 +82,8 @@ export interface RunningServer {
   hub: WsHub;
   /** P4.6: GatewayManager (rỗng khi --no-comms hoặc thiếu comms.yaml). */
   manager: GatewayManager;
+  /** P6.0.2: AuthLite roles-lite của server này. */
+  auth: AuthLite;
   config: ReturnType<typeof resolveServerConfig>;
   url: string;
   start(): Promise<void>;
@@ -150,6 +156,17 @@ export async function createServer(
     errorPolicy: 'isolate',
   });
   const config = resolveServerConfig(opts?.config);
+  // P6.0.2 (Q3): AuthLite — token vai trò từ workspace.yaml cạnh
+  // project/workspace (hoặc tiêm vào); bind ngoài loopback không token
+  // vai nào → AUTH-E003 từ chối khởi động.
+  const tokenHashes =
+    opts?.auth?.tokenHashes ?? (await loadWorkspaceTokenHashes(dir));
+  const auth = new AuthLite({
+    tokenHashes,
+    ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+    bindHost: config.host,
+  });
+  auth.assertCanBind();
   // D-007 (ADR-0009): có VCS_TLS_CERT + VCS_TLS_KEY → HTTPS (mkcert cho LAN,
   // PWA/tablet cần secure context); không cấu hình → HTTP như cũ. Đọc file
   // lỗi → dừng khởi động nêu rõ đường dẫn, không âm thầm rơi về HTTP.
@@ -184,6 +201,15 @@ export async function createServer(
     model.diagnostics,
     plc?.diagnostics ?? [],
     bundle.diagnostics,
+    config.adminToken !== undefined
+      ? [
+          diag(
+            'AUTH-W001',
+            'warning',
+            'VCS_ADMIN_TOKEN đã deprecated — ánh xạ sang vai engineer; chuyển sang token vai trò trong workspace.yaml',
+          ),
+        ]
+      : [],
   );
   for (const d of startupWarnings) {
     fastify.log.warn(
@@ -325,6 +351,25 @@ export async function createServer(
       roles: Object.entries(inst.signals ?? {}).map(([role, tag]) => ({ role, tag })),
     })),
   };
+  // P6.0.2 (Q3): đường cũ mutating (POST/PUT/DELETE/PATCH /api/* ngoài
+  // /api/v1) bắt vai engineer — localhost không token vẫn là engineer
+  // nên web cũ không đổi; ngoài loopback phải có token engineer (hoặc
+  // VCS_ADMIN_TOKEN deprecated). GET cũ giữ nguyên bề mặt.
+  fastify.addHook('onRequest', async (req, reply) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
+    const path = req.url.split('?')[0] ?? '';
+    if (!path.startsWith('/api/') || path.startsWith('/api/v1/')) return;
+    try {
+      const ctx = authenticateRequest(auth, req);
+      auth.requireRole(ctx, 'editDefinitions');
+    } catch (err) {
+      if (err instanceof AuthError) {
+        sendAuthError(reply, err);
+        return;
+      }
+      throw err;
+    }
+  });
   registerRestRoutes(fastify, projectInfo, {
     hasWebBuild,
     plc: { dir, tags: model.catalog.all() },
@@ -382,6 +427,7 @@ export async function createServer(
     service,
     hub,
     manager,
+    auth,
     config,
     get url() {
       return url;
