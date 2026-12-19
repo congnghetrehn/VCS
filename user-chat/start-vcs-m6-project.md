@@ -134,3 +134,6 @@ Chốt A hết Q1–Q3, em triển khai P6.0.5 + gate độc lập bản sao s�
 
 ## 2026-12-19 22:30 +07 — Charmy_03
 Dạ, em Mi chạy trọn P6.0.5 với phê duyệt gộp của anh ạ: implement, gate độc lập, PR, CI Windows, merge develop, kèm gói G6.0 + ảnh. Xong em báo một lần, không hỏi giữa chừng.
+
+## 2026-12-20 00:37 +07 — Charmy_03 (báo cáo P6.0.5 + G6.0)
+P6.0.5 xong PR #158 merge develop `26a781d`, đóng M6.0, main nguyên. Gate độc lập bắt lỗi thật export .vcs/artifacts chưa lọc bí mật/hardlink + import trùng hoa/thường Windows, sửa gốc trước PR; unit 5540/1, e2e 56/1 GP1 đoạn đầu axe 0, bundle 172,2KB, baseline hash không đổi, CI Windows 8/8. G6.0 trình anh xác nhận OQ-474/475/477/487 trong docs/acceptance/M6/G0.md + 9 ảnh; OQ-492…498 chờ review. Việc tiếp M6.1 Data hub.
