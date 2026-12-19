@@ -29,8 +29,7 @@ Nguồn số liệu: gói nghiệm thu docs/acceptance/M0.md … docs/acceptance
 docs/STATE.md/§2 (tiến độ prompt) và docs/STATE.md/§8 (ký duyệt),
 docs/open-questions.md, docs/semantics.md, docs/OWNER-INBOX.md, và CI thật
 qua `gh run list --branch develop` (ĐÃ CHẠY 2026-12-19: run PR #150
-`50435147646` success; run PR #152 `50435853183` còn đang chạy lúc kiểm —
-kết quả cuối xem PR của pha B). Mỗi số dưới đây ghi nguồn + ngày; số lúc
+`50435147646` success; run PR #152 `50435853183` success). Mỗi số dưới đây ghi nguồn + ngày; số lúc
 nghiệm thu không phải số hiện tại. Nhãn ĐÃ CHẠY / CHƯA CHẠY / SUY ĐOÁN dùng
 theo docs/agent/SOUL.md/§6.
 
@@ -49,10 +48,12 @@ Baseline tất định đi kèm: docs/acceptance/m6-baseline-hashes.md (hash
 | M4 | P4.1–P4.9 + G4 | **11/13 ĐẠT**, #2/#9 chưa (docs/acceptance/M4.md) | 2026-12-02 | 4125/4125; integration 22/22; e2e 37+1 (docs/acceptance/M4.md) |
 | M5 | P5.0–P5.9 (+P5.1b) + G5 | **7/11 ĐẠT, 2 một phần, 2 chưa**; conformance 12/14 (docs/acceptance/M5.md) | 2026-12-16 | unit ~5039; dotnet bridge 180 (docs/acceptance/M5.md/#1) |
 
-Số test hiện tại (sau rig 18/12 và PR #150): gate T-OQ-021 ngày 2026-12-19
-ghi unit 5136 passed / 1 flake serve SIGTERM chạy lại riêng 11/11 /
-1 skipped (docs/STATE.md/§41). Gate pha B chạy lại toàn bộ và ghi trong PR
-pha B — số đó mới là số chốt của ảnh chụp này.
+Số test hiện tại: gate pha B ngày 2026-12-19 trên nền `890f3d1` + test
+baseline mới: **5140 passed / 1 skipped (5141), 249 file passed / 1 skipped**,
+lint 0 error/96 warning, typecheck/depcheck/review:cheats/
+docs:diagnostics --check đều exit 0 (ĐÃ CHẠY, log gate trong PR pha B).
+Trước đó gate T-OQ-021 cùng ngày ghi 5136 passed / 1 flake serve SIGTERM
+chạy lại riêng 11/11 / 1 skipped (docs/STATE.md/§41).
 
 ## M0 Skeleton
 
