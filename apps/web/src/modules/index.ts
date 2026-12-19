@@ -55,6 +55,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('module.projects'),
         load: new LazyLoader(() => import('../views/ProjectsView.js')),
       },
+      {
+        path: '/projects/new',
+        title: i18nText('wizard.title'),
+        load: new LazyLoader(() => import('../views/WizardView.js')),
+      },
     ],
   },
   {
