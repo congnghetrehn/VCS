@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -257,6 +258,32 @@ describe('export/import round-trip', () => {
     expect(result.excludedSample).toContain('tags/link.txt');
   });
 
+  it('artifact bí mật/hardlink bị loại như file định nghĩa (gate P6.0.5)', async () => {
+    const { dir } = makeProject();
+    const artifacts = join(dir, '.vcs', 'artifacts', 'ab');
+    mkdirSync(artifacts, { recursive: true });
+    writeFileSync(join(artifacts, '.env'), 'SECRET=x');
+    writeFileSync(join(artifacts, 'api-token.txt'), 'tok');
+    const outside = join(dir, 'outside-hardlink.txt');
+    writeFileSync(outside, 'ngoai');
+    linkSync(outside, join(artifacts, 'hardlinked.bin'));
+    writeFileSync(join(artifacts, 'evidence.bin'), 'evidence');
+    const out = join(tmp(), 'p1.zip');
+    const result = await exportProjectPackage({
+      projectDir: dir,
+      projectId: 'p1',
+      projectName: 'P1',
+      includeResults: true,
+      outPath: out,
+    });
+    const paths = result.manifest.files.map((f) => f.path);
+    expect(paths).toContain('.vcs/artifacts/ab/evidence.bin');
+    expect(paths).not.toContain('.vcs/artifacts/ab/.env');
+    expect(paths).not.toContain('.vcs/artifacts/ab/api-token.txt');
+    expect(paths).not.toContain('.vcs/artifacts/ab/hardlinked.bin');
+    expect(result.excludedSample).toContain('.vcs/artifacts/ab/.env');
+  });
+
   it('id đích trùng → PJ-E010 409', async () => {
     const { ws, dir } = makeProject();
     const zip = await exportP1(dir);
@@ -297,6 +324,32 @@ describe('nhập gói độc hại/hỏng bị từ chối, không để thư m�
       evilZip([{ name: 'tags/link', data, externalAttrs: (0o120777 << 16) >>> 0 }], [
         { path: 'vcs.project.yaml', data: PROJECT_YAML },
         { path: 'tags/link', data },
+      ]),
+      'PJ-E014',
+    );
+  });
+
+  it('entry trùng hoa/thường + đuôi chấm → PJ-E012/PJ-E014 (Windows ghi đè im lặng)', async () => {
+    const a = Buffer.from('a');
+    const b = Buffer.from('b');
+    await expectImportError(
+      evilZip(
+        [
+          { name: 'Tags/A.txt', data: a },
+          { name: 'tags/a.txt', data: b },
+        ],
+        [
+          { path: 'vcs.project.yaml', data: PROJECT_YAML },
+          { path: 'Tags/A.txt', data: a },
+          { path: 'tags/a.txt', data: b },
+        ],
+      ),
+      'PJ-E012',
+    );
+    await expectImportError(
+      evilZip([{ name: 'tags/a.txt.', data: a }], [
+        { path: 'vcs.project.yaml', data: PROJECT_YAML },
+        { path: 'tags/a.txt.', data: a },
       ]),
       'PJ-E014',
     );

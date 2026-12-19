@@ -136,8 +136,13 @@ async function collectFiles(
           continue;
         }
         if (rel.startsWith('.vcs/')) {
-          // Trong .vcs chỉ artifacts/ được đóng gói.
-          if (rel === '.vcs/artifacts' || rel.startsWith('.vcs/artifacts/')) walk(abs, rel);
+          // Trong .vcs chỉ artifacts/ được đóng gói; thư mục con artifacts
+          // vẫn qua lọc bí mật/.git như định nghĩa (gate P6.0.5).
+          if (
+            (rel === '.vcs/artifacts' || rel.startsWith('.vcs/artifacts/')) &&
+            !isExcludedPackagePath(rel)
+          )
+            walk(abs, rel);
           else excluded.push(rel);
           continue;
         }
@@ -153,9 +158,16 @@ async function collectFiles(
         continue;
       }
       if (rel.startsWith('.vcs/')) {
-        if (rel === '.vcs/vcs.db' || rel.startsWith('.vcs/artifacts/')) {
+        if (rel === '.vcs/vcs.db') {
           // vcs.db xử lý bằng snapshot bên dưới, không chép file sống.
-          if (rel !== '.vcs/vcs.db') files.push({ rel, abs, size: 0, sha256: '' });
+        } else if (
+          rel.startsWith('.vcs/artifacts/') &&
+          !isExcludedPackagePath(rel) &&
+          lstatSync(abs).nlink <= 1
+        ) {
+          // Artifact qua cùng lọc bí mật/hardlink như file định nghĩa:
+          // .env/token/.pem hay hardlink trỏ ra ngoài không vào gói.
+          files.push({ rel, abs, size: 0, sha256: '' });
         } else {
           excluded.push(rel);
         }
@@ -320,6 +332,10 @@ function validateEntryPath(name: string): void {
     if (segment === '' && i !== segments.length - 1) {
       throw pkgError('PJ-E014', 422, `entry zip '${name}' có đoạn rỗng trong đường dẫn`);
     }
+    if (segment !== '' && (segment.endsWith('.') || segment.endsWith(' '))) {
+      // Windows cắt đuôi chấm/khoảng trắng: 'a.txt.' ghi đè 'a.txt' im lặng.
+      throw pkgError('PJ-E014', 422, `entry zip '${name}' có đoạn kết thúc bằng chấm/khoảng trắng`);
+    }
   }
 }
 
@@ -428,10 +444,12 @@ export async function inspectProjectPackage(
     for (const entry of rawEntries) {
       const name = entry.fileName;
       validateEntryPath(name);
-      if (seen.has(name)) {
-        throw pkgError('PJ-E012', 422, `gói có entry trùng '${name}'`);
+      // Trùng không phân biệt hoa/thường: Windows/macOS ghi đè im lặng
+      // file trước dù hash từng entry đều khớp manifest.
+      if (seen.has(name.toLowerCase())) {
+        throw pkgError('PJ-E012', 422, `gói có entry trùng (hoa/thường) '${name}'`);
       }
-      seen.add(name);
+      seen.add(name.toLowerCase());
       const isDir = name.endsWith('/');
       if ((entry.generalPurposeBitFlag & 0x1) !== 0 || entry.isEncrypted()) {
         throw pkgError('PJ-E016', 422, `entry '${name}' bị mã hóa — gói VCS không đặt mật khẩu`);
