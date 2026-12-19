@@ -125,7 +125,7 @@ export function Shell(props: ShellProps) {
           router={router}
           to="/"
           className="flex min-h-11 items-center px-2 text-lg font-bold tracking-wide"
-          aria-label={t(lang, 'app.title')}
+          title={t(lang, 'app.title')}
           data-testid="shell-logo"
         >
           {t(lang, 'shell.logo')}
@@ -319,35 +319,39 @@ export function Shell(props: ShellProps) {
       {props.simBar}
 
       <div className="flex min-h-0 flex-1">
-        {!sim.kiosk && (
-          <div className="hidden w-52 shrink-0 overflow-y-auto border-r border-line lg:block">
-            {menuNav}
-          </div>
+        {!sim.kiosk && shell.drawerOpen && (
+          <button
+            type="button"
+            aria-label={t(lang, 'shell.menu.close')}
+            className="fixed inset-0 z-30 h-full w-full bg-black/40 lg:hidden"
+            onClick={() => {
+              set({ drawerOpen: false });
+            }}
+          />
         )}
-        {shell.drawerOpen && !sim.kiosk && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t(lang, 'shell.menu.label')}>
-            <button
-              type="button"
-              aria-label={t(lang, 'shell.menu.close')}
-              className="absolute inset-0 h-full w-full bg-black/40"
-              onClick={() => {
-                set({ drawerOpen: false });
-              }}
-            />
-            <div className="absolute inset-y-0 left-0 w-64 overflow-y-auto bg-surface shadow-xl" data-testid="shell-drawer">
+        {!sim.kiosk && (
+          <div
+            data-testid={shell.drawerOpen ? 'shell-drawer' : undefined}
+            className={
+              shell.drawerOpen
+                ? 'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto bg-surface shadow-xl lg:static lg:w-52 lg:shadow-none'
+                : 'hidden w-52 shrink-0 overflow-y-auto border-r border-line lg:block'
+            }
+          >
+            {shell.drawerOpen && (
               <button
                 type="button"
                 data-testid="shell-drawer-close"
                 aria-label={t(lang, 'shell.menu.close')}
-                className="flex min-h-11 min-w-11 items-center justify-center"
+                className="flex min-h-11 min-w-11 items-center justify-center lg:hidden"
                 onClick={() => {
                   set({ drawerOpen: false });
                 }}
               >
                 <X aria-hidden="true" size={20} />
               </button>
-              {menuNav}
-            </div>
+            )}
+            {menuNav}
           </div>
         )}
 

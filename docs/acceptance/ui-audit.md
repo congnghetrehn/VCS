@@ -10,6 +10,7 @@
 - [6. Đối chiếu golden path GP1–GP10](#6-đối-chiếu-golden-path-gp1gp10)
 - [7. Chuẩn bị spike S7/S9](#7-chuẩn-bị-spike-s7s9)
 - [8. Kết luận P6.0.1](#8-kết-luận-p601)
+- [9. Cập nhật P6.0.4 (2026-12-19): khung shell/registry/design system đã có](#9-cập-nhật-p604-2026-12-19-khung-shellregistrydesign-system-đã-có)
 
 > P6.0.1 (docs/specs/M6-webapp-spec.md/§18, docs/PROMPTS.md/§6), audit 2026-12-19 trên `develop` `68f3c8f`. Ma trận năng lực CLI/API ↔ UI chi tiết: docs/parity-matrix.md (kiểm bằng `node scripts/check-parity.mjs`). File này là kiểm kê **màn hình + khung + golden path** và danh sách việc sửa; không sửa hành vi M0–M5 trong prompt này.
 
@@ -102,3 +103,13 @@ Kết luận: **chưa GP nào đi trọn bằng UI**; GP1/GP2/GP5 đi được �
 - Kiểm kê đủ 9 view + toàn cục, 25 lệnh CLI, 72 route API, 26 loại WS; ma trận parity ở docs/parity-matrix.md và được `scripts/check-parity.mjs` giữ khớp code (exit 0 khi khớp, exit 1 kèm đối tượng/vị trí/hướng sửa khi lệch).
 - Khung M6 chưa tồn tại (không router/registry/workspace/vai trò) — đúng phạm vi P6.0.2–P6.0.5; UI cũ đủ giàu để đưa vào khung thay vì viết lại (đặc biệt Import wizard, Plant designer, Test Center, C&E, Communications, HMI designer/runtime).
 - Việc tiếp theo: **P6.0.2** store (SQLite/migration/bất biến) + ArtifactStore/JobService/FileService/AuthLite/EventBus + protocol v2.
+
+## 9. Cập nhật P6.0.4 (2026-12-19): khung shell/registry/design system đã có
+
+> Đối chiếu §2–§4 của audit này: các phát hiện thuộc khung đã được xử lý ở P6.0.4 (docs/STATE.md/§45), UI cũ chưa đưa vào khung (P6.0.5).
+
+- **Điều hướng/router:** router lịch sử tự viết + route Phụ lục A, deep-link/refresh chạy (SPA fallback server), menu dựng từ module registry lọc theo vai; legacy 9 view mount `/legacy/*` giữ data-testid. Module chưa tới phase placeholder trung thực nêu phase + việc tiếp.
+- **Shell:** top bar (logo VCS tạm/chọn dự án/Ctrl+K/chuông/vai trò/vi-en/theme), sim bar toàn cục WS v2 (stale rõ, disabled theo vai), inspector phải, dock Problems/Event log/Jobs, status bar version/vai, tablet drawer không dock chạm ≥44px, kiosk wake-lock/fullscreen giữ legacy Test/C&E.
+- **Design system:** token CSS variables 3 theme sáng/tối/HMI-calm ISA-101-like, components nền StatusBadge/EmptyState/ScreenState 4 trạng thái/ConfirmDialog/DiagnosticList/JobPanel/DataTable 20k/ZodForm/EntityPicker/Wizard/CodeEditor Monaco lười/Kbd/HelpPopover; hoãn ExprInput/DiffView/TraceChart/TrendChart/TimelineEditor/ArtifactViewer tới phase dùng nó (Q3=A).
+- **i18n/a11y:** 588 khóa vi/en, `check-i18n` chạy CI đỏ khi thiếu khóa; axe e2e shell/placeholder 0 serious/critical; bundle index JS+CSS 231,4 KB gzip ≤350KB (`check-bundle` CI), chuyển route cached median 91ms.
+- **Còn lại:** danh sách dự án/wizard/dashboard thật + đưa UI cũ vào khung + bỏ WS v1 sau một bản (P6.0.5); parity có UI 6/một phần 24/chưa 9 (docs/parity-matrix.md).

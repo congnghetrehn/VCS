@@ -260,6 +260,16 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
 /** Hộp thoại phím tắt (phím ?). */
 export function ShortcutHelp({ lang }: { lang: Lang }) {
   const open = useShellStore((s) => s.helpOpen);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') useShellStore.getState().set({ helpOpen: false });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open ]);
   if (!open) return null;
   const close = (): void => {
     useShellStore.getState().set({ helpOpen: false });

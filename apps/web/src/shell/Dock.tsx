@@ -22,7 +22,8 @@ export function Dock({ lang }: { lang: Lang }) {
       data-testid="shell-dock"
       className="border-t border-line bg-surface"
     >
-      <div role="tablist" aria-label={t(lang, 'shell.dock.label')} className="flex items-center gap-1 px-2">
+      <div className="flex items-center gap-1 px-2">
+        <div role="tablist" aria-label={t(lang, 'shell.dock.label')} className="flex items-center gap-1">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -40,6 +41,7 @@ export function Dock({ lang }: { lang: Lang }) {
             {tab.label} ({tab.badge})
           </button>
         ))}
+        </div>
         <button
           type="button"
           data-testid="dock-collapse"

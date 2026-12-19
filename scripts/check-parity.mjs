@@ -132,7 +132,7 @@ function discoverWs() {
 /** View UI từ union useState<...> trong App.tsx. */
 function discoverViews() {
   const text = read('apps/web/src/LegacyApp.tsx');
-  const m = /export type LegacyView = ((?:'[^']+'\s*\|\s*)+'[^']+');/.exec(text);
+  const m = /export type LegacyView =\s*((?:'[^']+'\s*\|\s*)+'[^']+');/.exec(text);
   if (m === null) {
     fail('view union', 'apps/web/src/LegacyApp.tsx', "khai view bằng export type LegacyView = 'tags' | ...");
     return [];

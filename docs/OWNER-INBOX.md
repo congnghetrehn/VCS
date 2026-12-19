@@ -22,7 +22,7 @@
   - [D-016 · Token vai trò + truy cập LAN cho witness/trainee (M6) · Chặn: P6.0.2 · Hạn mong muốn: trước P6.0.2 — ✅ ĐÃ QUYẾT A 2026-12-19 11:49 +07 (Q3 trong A hết Q1–Q3 P6.0.2)](#d-016--token-vai-trò--truy-cập-lan-cho-witnesstrainee-m6--chặn-p602--hạn-mong-muốn-trước-p602---đã-quyết-a-2026-12-19-1149-07-q3-trong-a-hết-q1q3-p602)
   - [D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)](#d-017--môi-trường-pdf-chromiumplaywright-trên-máy-chạy-fat-m6--chặn-p639--hạn-mong-muốn-trước-p639---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-021)
   - [D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)](#d-018--chính-sách-punchdeviationwaiver--chữ-ký-fat-m6--chặn-p637--hạn-mong-muốn-trước-p637---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-022)
-  - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 · Hạn mong muốn: trước P6.0.4 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-023)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604--hạn-mong-muốn-trước-p604---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-023)
+  - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604--đã-quyết-a-2026-12-19-anh-tiến-chốt-a-hết-p604)
   - [D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)](#d-020--kiến-trúc-server-m6--fat-first--roadmap-mới--ngoại-lệ-bắt-đầu-m60---đã-duyệt-2026-12-19-anh-tiến)
   - [D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)](#d-021--tiêu-chí-chấm-điểm-huấn-luyện--người-duyệt-mô-hình-modelapproved-m6--chặn-p645--hạn-mong-muốn-trước-p645---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-024)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
@@ -285,15 +285,15 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Hệ quả nếu chọn khác:** B/C đổi quy tắc cổng phiên FAT (docs/AUTONOMY.md mục 2.10 — bất biến FAT là tầng C).
 **Việc đang chờ:** P6.3.7/P6.3.8 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20; docs/OWNER-INBOX.md/X-009
 
-### D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 · Hạn mong muốn: trước P6.0.4 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-023)
+### D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)
 **Bối cảnh:** Shell + design system M6.0.4 cần bảng màu/chuẩn HMI; báo cáo cần logo/mẫu (docs/specs/M6-webapp-spec.md/§5.3, §9.11).
 **Lựa chọn:**
-- [ ] A — **Mặc định spec (đang dùng, tầng B):** design token qua CSS variables; 3 giao diện sáng/tối/**HMI-calm (ISA-101-like)** cho vùng vận hành; màu trạng thái luôn kèm biểu tượng/chữ; WCAG 2.1 AA; logo + mẫu báo cáo tùy biến bằng pack `core-reports`/dự án (không script trong mẫu).
+- [x] A — **Đã quyết 2026-12-19:** design token qua CSS variables; 3 giao diện sáng/tối/**HMI-calm (ISA-101-like)** ngay ở P6.0.4; logo chữ "VCS" tạm (token đổi một chỗ), logo chính thức + mẫu báo cáo qua pack `core-reports`/dự án sau; màu trạng thái luôn kèm biểu tượng/chữ; WCAG 2.1 AA (axe e2e 0 serious/critical shell/placeholder).
 - [ ] B — Bộ nhận diện công ty: anh gửi logo + bảng màu + chuẩn HMI nội bộ, AI đưa vào token/mẫu báo cáo.
 - [ ] C — ISA-101 chặt cho toàn bộ UI (không chỉ vùng vận hành).
 **Đề xuất của AI:** A; B bổ sung sau bằng token/pack, không chặn P6.0.4.
 **Hệ quả nếu chọn khác:** C đổi cảm quan toàn app, cần rà lại e2e ảnh bằng chứng.
-**Việc đang chờ:** P6.0.4 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§5.3, §9.11
+**Đã làm:** P6.0.4 theo A (docs/STATE.md/§45); B bổ sung sau bằng token/pack khi anh gửi bộ nhận diện · **Liên quan:** docs/specs/M6-webapp-spec.md/§5.3, §9.11, docs/OWNER-INBOX.md/R-023
 
 ### D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)
 **Bối cảnh:** Spec M6 (docs/specs/M6-webapp-spec.md) đổi kiến trúc server so với M0–M5 và đánh số lại roadmap; đây là thay đổi lớn (tầng C) nên cần anh duyệt trước khi code.
@@ -564,7 +564,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 | R-020 | P6.0.2 (docs/OWNER-INBOX.md/D-016) | Mặc định tầng B token/vai trò, chốt Q3 2026-12-19: localhost không token = `engineer`; ngoài loopback đường cũ mutating bắt token `engineer`, `VCS_ADMIN_TOKEN` ánh xạ `engineer` deprecated + cảnh báo; bind ngoài loopback không có token vai nào → từ chối khởi động AUTH-E003; token băm scrypt trong `workspace.yaml`; HTTPS giữ theo docs/OWNER-INBOX.md/D-007 | docs/specs/M6-webapp-spec.md/§3.4, §20 | ☑ chấp nhận 2026-12-19 (anh Tiến chốt A hết Q1–Q3) · ☐ đổi thành: |
 | R-021 | P6.3.9 (docs/OWNER-INBOX.md/D-017) | Mặc định tầng B PDF: Chromium headless qua Playwright khi có, không có → in từ trình duyệt (nút ghi rõ trạng thái); HTML/XLSX luôn sinh | docs/specs/M6-webapp-spec.md/§9.11, §20; spike docs/SPIKES.md/S8 | ☐ chấp nhận · ☐ đổi thành: |
 | R-022 | P6.3.7 (docs/OWNER-INBOX.md/D-018) | Mặc định tầng B punch/deviation/waiver: severity A/B/C cấu hình được; Fail bắt buộc punch; không ký khi punch A mở trừ waiver có lý do + vai trò; kết quả `auto` không sửa tay, deviation có người duyệt; chữ ký lite + khung ký tay | docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20 | ☐ chấp nhận · ☐ đổi thành: |
-| R-023 | P6.0.4 (docs/OWNER-INBOX.md/D-019) | Mặc định tầng B giao diện: design token CSS variables, 3 theme sáng/tối/HMI-calm (ISA-101-like), WCAG 2.1 AA; logo/mẫu báo cáo qua pack `core-reports` | docs/specs/M6-webapp-spec.md/§5.3, §9.11 | ☐ chấp nhận · ☐ đổi thành: |
+| R-023 | P6.0.4 (docs/OWNER-INBOX.md/D-019) | Mặc định tầng B giao diện: design token CSS variables, 3 theme sáng/tối/HMI-calm (ISA-101-like), WCAG 2.1 AA; logo/mẫu báo cáo qua pack `core-reports` | docs/specs/M6-webapp-spec.md/§5.3, §9.11 | ☑ chấp nhận 2026-12-19 (chốt A hết P6.0.4, logo chữ VCS tạm) |
 | R-024 | P6.4.5 (docs/OWNER-INBOX.md/D-021) | Mặc định tầng B chấm điểm/`modelApproved`: scoring theo sim time, rule `weight`/`critical`; cờ `modelApproved` do `engineer` đặt + audit; chưa duyệt → banner, điểm chỉ tham khảo | docs/specs/M6-webapp-spec.md/§10.5, §20 | ☐ chấp nhận · ☐ đổi thành: |
 
 **G3 · Gói nghiệm thu M3 — quyết định chờ anh trước khi ký (plan docs/STATE.md/§36, 2026-12-01; KHÔNG tick gì ở đây — anh quyết từng mục, AI chỉ ghi lại):**
