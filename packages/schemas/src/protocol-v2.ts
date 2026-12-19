@@ -38,6 +38,8 @@ export type HelloV2 = z.infer<typeof helloV2Schema>;
 export const welcomeV2Schema = z.object({
   type: z.literal('welcome'),
   protocol: z.literal(PROTOCOL_V2),
+  /** P6.0.3 additive: id dự án đang mở; đổi dự án = welcome mới. */
+  projectId: z.string().optional(),
   role: roleSchema,
   actor: z.string(),
   project: z.object({

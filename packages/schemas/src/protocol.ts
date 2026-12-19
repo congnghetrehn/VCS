@@ -193,6 +193,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>;
 const welcomeSchema = z.object({
   type: z.literal('welcome'),
   protocolVersion: z.number().int(),
+  /** P6.0.3 additive: id dự án đang mở (client nhận diện đổi dự án). */
+  projectId: z.string().optional(),
   project: z.object({
     name: z.string(),
     language: z.enum(['vi', 'en']),

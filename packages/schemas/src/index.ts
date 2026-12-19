@@ -111,6 +111,15 @@ export {
   envHealthSchema,
   tokenHashSchema,
   workspaceConfigSchema,
+  workspaceProjectIndexSchema,
+  projectIdSchema,
+  workspaceKindSchema,
+  projectSummarySchema,
+  currentProjectSchema,
+  workspaceInfoSchema,
+  createProjectBodySchema,
+  duplicateProjectBodySchema,
+  openProjectResultSchema,
 } from './api.js';
 export type {
   ApiError,
@@ -125,6 +134,15 @@ export type {
   AuditEntry,
   EnvHealth,
   WorkspaceConfig,
+  WorkspaceProjectIndex,
+  ProjectId,
+  WorkspaceKind,
+  ProjectSummary,
+  CurrentProject,
+  WorkspaceInfo,
+  CreateProjectBody,
+  DuplicateProjectBody,
+  OpenProjectResult,
 } from './api.js';
 export {
   PROTOCOL_V2,

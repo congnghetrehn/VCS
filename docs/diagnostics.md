@@ -90,6 +90,14 @@
 | `PJ-E002` | error | Etag không khớp (file đã đổi từ lần đọc) | Đọc lại file để lấy etag mới, hợp nhất thay đổi rồi ghi lại với If-Match là etag mới (412). |
 | `PJ-E003` | error | File vượt giới hạn kích thước | Giới hạn mặc định 5 MB text / 50 MB binary trong io/; chia nhỏ file hoặc đặt file lớn ngoài dự án rồi tham chiếu. |
 | `PJ-E004` | error | File/thư mục dự án không tồn tại | Kiểm tra lại đường dẫn tương đối gốc dự án; làm mới danh sách file (GET /api/v1/files). |
+| `PJ-E005` | error | Chưa mở dự án nào trong workspace | Mở một dự án trước (POST /api/v1/workspace/projects/:id/open) hoặc serve trực tiếp thư mục dự án; route dự án trả 409 khi chưa mở. |
+| `PJ-E006` | error | Id dự án không hợp lệ hoặc thoát khỏi gốc workspace | Id là tên thư mục một cấp (chữ/số/./_/- , không .., không đường tuyệt đối/ổ đĩa); symlink thoát gốc workspace bị từ chối. |
+| `PJ-E007` | error | Dự án đã lưu trữ hoặc đang mở nên không thao tác được | Bỏ lưu trữ trước khi mở (POST .../unarchive); dự án đang mở phải đóng trước khi lưu trữ. |
+| `PJ-E008` | error | Thao tác workspace không dùng được khi serve một dự án trực tiếp | Serve thư mục workspace (thư mục cha chứa các dự án) để tạo/nhân bản/lưu trữ; serve project chỉ mở đúng dự án đó. |
+| `PJ-E009` | error | workspace.yaml không hợp lệ (chỉ mục dự án) | Sửa workspace.yaml theo schema: schemaVersion 1, projects.<id>.{pinned,archived,lastOpenedAt}, lastOpenedProjectId; không xóa auth.tokens. |
+| `PJ-E010` | error | Dự án đích đã tồn tại — không ghi đè | Chọn id khác cho dự án tạo/nhân bản; thao tác tạo không bao giờ ghi đè thư mục đã có. |
+| `PJ-E011` | error | Dự án đang đóng/chuyển — yêu cầu mới bị từ chối | Chờ chuyển dự án xong rồi thử lại; job/lệnh WS mới không nhận trong lúc đóng để không ghi nhầm dự án. |
+| `PJ-W001` | warning | Đóng dự án quá trần chờ (job/adapter không dừng) | Job/adapter phớt lờ tín hiệu hủy đã bị đánh dấu lỗi và việc đóng vẫn tiếp tục; kiểm tra log job/adapter rồi mở lại dự án nếu cần. |
 | `PL-E001` | error | Model không tồn tại trong registry | Kiểm tra tên model trong cấu hình; model phải được đăng ký trước khi dùng. |
 | `PL-E002` | error | Tag không khớp kind của role | Gán tag có signal.kind khớp role (DI/DO/AI/AO). |
 | `PL-E003` | error | Thiếu tag bắt buộc cho role | Gán tag cho role bắt buộc, hoặc khai báo role là optional trong model. |

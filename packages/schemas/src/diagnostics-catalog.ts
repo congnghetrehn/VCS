@@ -1104,6 +1104,46 @@ export const PJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'File/thư mục dự án không tồn tại',
     hint: 'Kiểm tra lại đường dẫn tương đối gốc dự án; làm mới danh sách file (GET /api/v1/files).',
   },
+  'PJ-E005': {
+    severity: 'error',
+    title: 'Chưa mở dự án nào trong workspace',
+    hint: 'Mở một dự án trước (POST /api/v1/workspace/projects/:id/open) hoặc serve trực tiếp thư mục dự án; route dự án trả 409 khi chưa mở.',
+  },
+  'PJ-E006': {
+    severity: 'error',
+    title: 'Id dự án không hợp lệ hoặc thoát khỏi gốc workspace',
+    hint: 'Id là tên thư mục một cấp (chữ/số/./_/- , không .., không đường tuyệt đối/ổ đĩa); symlink thoát gốc workspace bị từ chối.',
+  },
+  'PJ-E007': {
+    severity: 'error',
+    title: 'Dự án đã lưu trữ hoặc đang mở nên không thao tác được',
+    hint: 'Bỏ lưu trữ trước khi mở (POST .../unarchive); dự án đang mở phải đóng trước khi lưu trữ.',
+  },
+  'PJ-E008': {
+    severity: 'error',
+    title: 'Thao tác workspace không dùng được khi serve một dự án trực tiếp',
+    hint: 'Serve thư mục workspace (thư mục cha chứa các dự án) để tạo/nhân bản/lưu trữ; serve project chỉ mở đúng dự án đó.',
+  },
+  'PJ-E009': {
+    severity: 'error',
+    title: 'workspace.yaml không hợp lệ (chỉ mục dự án)',
+    hint: 'Sửa workspace.yaml theo schema: schemaVersion 1, projects.<id>.{pinned,archived,lastOpenedAt}, lastOpenedProjectId; không xóa auth.tokens.',
+  },
+  'PJ-E010': {
+    severity: 'error',
+    title: 'Dự án đích đã tồn tại — không ghi đè',
+    hint: 'Chọn id khác cho dự án tạo/nhân bản; thao tác tạo không bao giờ ghi đè thư mục đã có.',
+  },
+  'PJ-E011': {
+    severity: 'error',
+    title: 'Dự án đang đóng/chuyển — yêu cầu mới bị từ chối',
+    hint: 'Chờ chuyển dự án xong rồi thử lại; job/lệnh WS mới không nhận trong lúc đóng để không ghi nhầm dự án.',
+  },
+  'PJ-W001': {
+    severity: 'warning',
+    title: 'Đóng dự án quá trần chờ (job/adapter không dừng)',
+    hint: 'Job/adapter phớt lờ tín hiệu hủy đã bị đánh dấu lỗi và việc đóng vẫn tiếp tục; kiểm tra log job/adapter rồi mở lại dự án nếu cần.',
+  },
 });
 
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
