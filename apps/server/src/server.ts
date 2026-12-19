@@ -45,6 +45,13 @@ import type { EventBus } from './event-bus.js';
 import { SimulationService } from './sim-service.js';
 import { AuthError, AuthLite, authenticateRequest, loadWorkspaceTokenHashes, sendAuthError } from './auth.js';
 import { WsHub } from './ws.js';
+import { ArtifactStore, StoreRepo, openStore, type RunStore } from '@vcs/store';
+import { JobService } from './jobs.js';
+import { registerJobsRoutes } from './routes/v1/jobs.js';
+import { registerAuditRoutes } from './routes/v1/audit.js';
+import { registerEnvRoutes } from './routes/v1/env.js';
+import { VERSION } from './version.js';
+import type { AuditSink } from './auth.js';
 
 /**
  * Giới hạn cứng của ws cho một message (chỉ chống phình bộ nhớ; không phải
@@ -91,6 +98,11 @@ export interface RunningServer {
   files: FileService;
   /** P6.0.2: EventBus topic cho WS v2 (files/jobs publish vào đây). */
   eventBus: EventBus;
+  /** P6.0.2: RunStore SQLite (.vcs/vcs.db) + repo + artifact + jobs. */
+  store: RunStore;
+  repo: StoreRepo;
+  artifacts: ArtifactStore;
+  jobs: JobService;
   config: ReturnType<typeof resolveServerConfig>;
   url: string;
   start(): Promise<void>;
@@ -192,6 +204,22 @@ export async function createServer(
     }
   }
   const scheme = tls !== undefined ? 'https' : 'http';
+  // P6.0.2 (M6 §3.1): RunStore SQLite trong .vcs/ của project; checksum
+  // lệch/DB mới hơn code → STO-E001 dừng khởi động ồn ào. Audit append-
+  // only qua repo là sink chung cho auth/files/ws/jobs.
+  const store = openStore(dir);
+  const repo = new StoreRepo(store.driver);
+  const artifacts = new ArtifactStore(store, repo);
+  const auditSink: AuditSink = (entry) => {
+    repo.appendAudit({
+      actor: entry.actor,
+      role: entry.role,
+      action: entry.action,
+      entity: entry.entity,
+      ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+    });
+  };
+  auth.setAuditSink(auditSink);
   const fastify = Fastify({
     logger:
       opts?.silent === true
@@ -205,6 +233,7 @@ export async function createServer(
   // OQ-045 (T-OQ-005): warning không chặn khởi động nhưng không im lặng —
   // log từng diagnostic (code + message, không giá trị tag).
   const startupWarnings = collectStartupWarnings(
+    store.warnings,
     model.diagnostics,
     plc?.diagnostics ?? [],
     bundle.diagnostics,
@@ -251,6 +280,7 @@ export async function createServer(
   });
   const hub = new WsHub(fastify, service, {
     auth,
+    audit: auditSink,
     tickMs: Math.max(1, Math.round(1000 / config.uiRateHz)),
     maxConnections: config.maxConnections,
     maxMessageBytes: config.maxPayloadBytes,
@@ -263,7 +293,28 @@ export async function createServer(
     hub.eventBus.publish('files', 'files.changed', change);
   });
   hub.setSnapshotProvider('files', () => files.snapshot());
-  registerFilesRoutes(fastify, { files, auth });
+  registerFilesRoutes(fastify, { files, auth, audit: auditSink });
+  // P6.0.2: JobService lanes + REST jobs/audit/env; snapshot topic jobs;
+  // lệnh WS v2 jobs.cancel nối vào đây. Job cũ chưa xong đã bị đánh dấu
+  // error JOB-E002 trong constructor (restart không chạy lại im lặng).
+  const jobs = new JobService({
+    repo,
+    artifacts,
+    eventBus: hub.eventBus,
+    audit: auditSink,
+  });
+  hub.setSnapshotProvider('jobs', () => jobs.snapshot());
+  hub.setJobCanceller((id, ctx) => jobs.cancel(id, ctx));
+  registerJobsRoutes(fastify, { jobs, auth });
+  registerAuditRoutes(fastify, { repo, auth });
+  registerEnvRoutes(fastify, {
+    auth,
+    version: VERSION,
+    store: {
+      schemaVersion: store.schemaVersion,
+      journalMode: (() => { const v = store.driver.pragma('journal_mode'); return typeof v === 'string' ? v : 'unknown'; })(),
+    },
+  });
   // P4.6 (M4 §5.3/§10): GatewayManager — đọc comms.yaml; thiếu file →
   // manager rỗng (không gateway); sai nội dung → dừng khởi động (exit 2).
   // --no-comms → manager rỗng (adapter ngoài vẫn chạy, là controller sim).
@@ -397,7 +448,7 @@ export async function createServer(
   // P2.8 (commit 5): suggest/apply/tags/models/equipment (Designer).
   registerPlantRoutes(fastify, dir);
   // P3.8 (M3 §11.2): chạy test + lấy kết quả + biểu đồ qua API.
-  registerTestRoutes(fastify, dir, { hub });
+  registerTestRoutes(fastify, dir, { hub, jobService: jobs });
   // P3.8 (M3 §11.2): C&E import/bindings/generate/try/validate qua API.
   registerCeRoutes(fastify, dir);
   // P4.6 (M4 §10.1): REST comms.* qua GatewayManager.
@@ -446,6 +497,10 @@ export async function createServer(
     auth,
     files,
     eventBus: hub.eventBus,
+    store,
+    repo,
+    artifacts,
+    jobs,
     config,
     get url() {
       return url;
@@ -480,6 +535,8 @@ export async function createServer(
       service.stop();
       hub.stop();
       await files.close();
+      await jobs.close();
+      store.close();
       await fastify.close();
     },
   };

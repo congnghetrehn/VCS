@@ -341,7 +341,7 @@ export class StoreRepo {
     return row === undefined ? undefined : toJobRecord(row);
   }
 
-  listJobs(opts: { limit: number; offset: number; state?: JobState; kind?: string }): Page<JobRecord> {
+  listJobs(opts: { limit: number; offset: number; state?: JobState | undefined; kind?: string | undefined }): Page<JobRecord> {
     const where: string[] = [];
     const params: SqlParam[] = [];
     if (opts.state !== undefined) {

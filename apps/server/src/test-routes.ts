@@ -18,6 +18,7 @@ import {
 import { createServerSimulationFactory } from './test-factory.js';
 import { TestJobStore, type TestJobInput } from './test-jobs.js';
 import type { WsHub } from './ws.js';
+import type { JobService } from './jobs.js';
 
 const runBodySchema = z.object({
   files: z.array(z.string().min(1)).min(1).max(50),
@@ -36,6 +37,8 @@ function isSafeRelPath(p: string): boolean {
 
 export interface TestRoutesOptions {
   hub?: WsHub;
+  /** P6.0.2: test job chạy qua JobService lane sim khi có. */
+  jobService?: JobService;
   /** Tạo factory cho mỗi job (mặc định nạp project từ đĩa mỗi job). */
   createFactory?: () => SimulationFactory;
 }
@@ -46,9 +49,14 @@ export function registerTestRoutes(
   opts: TestRoutesOptions = {},
 ): TestJobStore {
   const createFactory = opts.createFactory ?? (() => createServerSimulationFactory(projectDir));
-  const store = new TestJobStore(projectDir, createFactory, (jobId, done, total, lastId, lastStatus) => {
-    opts.hub?.broadcastTestProgress(jobId, done, total, lastId, lastStatus as TestStatus);
-  });
+  const store = new TestJobStore(
+    projectDir,
+    createFactory,
+    (jobId, done, total, lastId, lastStatus) => {
+      opts.hub?.broadcastTestProgress(jobId, done, total, lastId, lastStatus as TestStatus);
+    },
+    opts.jobService,
+  );
 
   fastify.post('/api/test/run', async (request, reply) => {
     const parsed = runBodySchema.safeParse(request.body);
@@ -99,6 +107,13 @@ export function registerTestRoutes(
     }
     if (job.status === 'error') {
       return reply.status(500).send({ error: job.error ?? 'job lỗi không rõ nguyên nhân' });
+    }
+    if (job.status === 'cancelled') {
+      // Kết quả một phần (NOT_RUN phần còn lại) vẫn đọc được nếu đã lưu.
+      if (job.results === undefined) {
+        return reply.status(409).send({ error: 'job đã bị hủy', status: job.status });
+      }
+      return reply.send(job.results);
     }
     return reply.send(job.results);
   });

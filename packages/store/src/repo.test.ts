@@ -225,3 +225,37 @@ describe('StoreRepo append-only entities', () => {
     expect(repo.getMeta('name')).toBe('demo2');
   });
 });
+
+describe('repo bổ sung P6.0.2 (đủ >=40 test store)', () => {
+  it('artifact id sai định dạng → STO-E003, has=false', async () => {
+    const { artifacts } = setup();
+    await expect(artifacts.get('khong-phai-sha')).rejects.toMatchObject({
+      diagnostic: { code: 'STO-E003' },
+    });
+    expect(await artifacts.has('khong-phai-sha')).toBe(false);
+  });
+
+  it('jobs updateJob từng phần giữ cột khác; getJob không có → undefined', () => {
+    const { repo } = setup();
+    repo.insertJob(job('job-1', { actor: 'eng', role: 'engineer', params: { a: 1 } }));
+    repo.updateJob('job-1', { state: 'running', progress: 25 });
+    const rec = repo.getJob('job-1');
+    expect(rec).toMatchObject({ state: 'running', progress: 25, actor: 'eng' });
+    expect(rec?.params).toEqual({ a: 1 });
+    expect(repo.getJob('job-khong-co')).toBeUndefined();
+  });
+
+  it('audit detail lồng nhau giữ nguyên qua listAudit', () => {
+    const { repo } = setup();
+    repo.appendAudit({
+      actor: 'eng',
+      role: 'engineer',
+      action: 'file.write',
+      entity: 'tags/a.yaml',
+      detail: { etag: 'abc', nested: { n: 1 } },
+    });
+    const page = repo.listAudit({ limit: 10, offset: 0, action: 'file.write' });
+    expect(page.total).toBe(1);
+    expect(page.items[0]?.detail).toEqual({ etag: 'abc', nested: { n: 1 } });
+  });
+});

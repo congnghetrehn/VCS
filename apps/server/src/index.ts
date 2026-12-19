@@ -33,3 +33,5 @@ export { EventBus, EVENT_RING_SIZE, baseTopic } from './event-bus.js';
 export type { ResyncResult, SnapshotProvider } from './event-bus.js';
 export { FileService, FileServiceError, FILE_WHITELIST_DIRS, FILE_WHITELIST_FILES } from './files.js';
 export type { FileChange } from './files.js';
+export { JobService, JobError, LANE_CONCURRENCY } from './jobs.js';
+export type { JobContext, JobHandler, JobOutcome, SubmitJobInput } from './jobs.js';

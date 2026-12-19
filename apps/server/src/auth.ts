@@ -142,7 +142,7 @@ export class AuthLite {
   readonly #tokenHashes: { [K in Role]?: string | undefined };
   readonly #adminToken: string | undefined;
   readonly #bindHost: string;
-  readonly #onAudit: AuditSink | undefined;
+  #onAudit: AuditSink | undefined;
   readonly #onAdminTokenUsed: ((d: Diagnostic) => void) | undefined;
   #adminWarned = false;
 
@@ -152,6 +152,11 @@ export class AuthLite {
     this.#bindHost = opts.bindHost;
     this.#onAudit = opts.onAudit;
     this.#onAdminTokenUsed = opts.onAdminTokenUsed;
+  }
+
+  /** Nối audit sink sau khi store mở (server mở DB sau assertCanBind). */
+  setAuditSink(sink: AuditSink): void {
+    this.#onAudit = sink;
   }
 
   get bindHost(): string {
