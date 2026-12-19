@@ -4,6 +4,7 @@
 
 import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,10 +12,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   browserOpenCommand,
   formatServeBanner,
+  formatWorkspaceBanner,
   serveCommand,
   startServe,
   type ServeHandle,
 } from './serve.js';
+import { WorkspaceService } from '@vcs/server';
 import { VERSION } from './version.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -40,9 +43,27 @@ describe('serveCommand — mã thoát', () => {
     expect(await serveCommand(HELLO_TAGS, { host: '' })).toBe(3);
   });
 
-  it('project lỗi (thiếu vcs.project.yaml) → 2', async () => {
+  it('project lỗi (vcs.project.yaml sai schema) → 2', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-p05-'));
+    await writeFile(join(dir, 'vcs.project.yaml'), 'schemaVersion: 1\nname: [unclosed\n', 'utf8');
     expect(await serveCommand(dir, {})).toBe(2);
+  });
+
+  it('thư mục trống → workspace rỗng (P6.0.3, không còn exit 2 như trước)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-p603-empty-'));
+    const handle = await startServe(dir, { port: '0', silent: true });
+    handles.push(handle);
+    expect(handle.kind).toBe('workspace');
+    expect(handle.projectCount).toBe(0);
+    expect(handle.currentProjectId).toBeNull();
+    expect(handle.banner).toContain('workspace rỗng, chưa mở dự án');
+    expect(existsSync(join(dir, 'workspace.yaml'))).toBe(true);
+    const list = (await (await fetch(`${handle.url}api/v1/workspace/projects`)).json()) as {
+      items: unknown[];
+    };
+    expect(list.items).toEqual([]);
+    expect((await fetch(`${handle.url}api/health`)).status).toBe(200);
+    expect((await fetch(`${handle.url}api/project`)).status).toBe(409);
   });
 
   it('project có lỗi validate (tags.yaml sai) → 2', async () => {
@@ -177,5 +198,111 @@ describe('startServe --no-comms (P4.6)', () => {
     expect(body.gateways[0]?.state).toBe('running');
     await handle2.stop();
     handles.splice(handles.indexOf(handle2), 1);
+  });
+});
+
+describe('serve workspace (P6.0.3)', () => {
+  async function makeWorkspace(ids: string[]): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-p603-ws-'));
+    const ws = new WorkspaceService(dir);
+    for (const id of ids) {
+      ws.create({ id, name: `Project ${id}`, language: 'vi', seed: 1, stepMs: 10, controller: 'demo-loopback' });
+    }
+    return dir;
+  }
+
+  it('formatWorkspaceBanner nêu số dự án + dự án đang mở/chưa mở/rỗng', () => {
+    expect(formatWorkspaceBanner('http://127.0.0.1:1/', 'ws', 2, 'A')).toContain(
+      '(workspace: ws, 2 dự án, project: A)',
+    );
+    expect(formatWorkspaceBanner('http://127.0.0.1:1/', 'ws', 2, null)).toContain('chưa mở dự án');
+    expect(formatWorkspaceBanner('http://127.0.0.1:1/', 'ws', 0, null)).toContain(
+      'workspace rỗng, chưa mở dự án',
+    );
+  });
+
+  it('serve workspace chưa lastOpened → chưa mở dự án, API list đủ', async () => {
+    const dir = await makeWorkspace(['a', 'b']);
+    const handle = await startServe(dir, { port: '0', silent: true });
+    handles.push(handle);
+    expect(handle.kind).toBe('workspace');
+    expect(handle.projectCount).toBe(2);
+    expect(handle.currentProjectId).toBeNull();
+    expect(handle.banner).toContain('2 dự án, chưa mở dự án');
+    const list = (await (await fetch(`${handle.url}api/v1/workspace/projects`)).json()) as {
+      items: Array<{ id: string }>;
+    };
+    expect(list.items.map((p) => p.id)).toEqual(['a', 'b']);
+  });
+
+  it('--project mở đích danh; banner nêu project', async () => {
+    const dir = await makeWorkspace(['a', 'b']);
+    const handle = await startServe(dir, { port: '0', silent: true, project: 'b' });
+    handles.push(handle);
+    expect(handle.currentProjectId).toBe('b');
+    expect(handle.currentProjectName).toBe('Project b');
+    expect(handle.banner).toContain('project: Project b');
+    const project = (await (await fetch(`${handle.url}api/project`)).json()) as { name: string };
+    expect(project.name).toBe('Project b');
+  });
+
+  it('--project id không tồn tại → exit 3', async () => {
+    const dir = await makeWorkspace(['a']);
+    expect(await serveCommand(dir, { project: 'khong-co', silent: true })).toBe(3);
+  });
+
+  it('--project dự án archived → exit 3', async () => {
+    const dir = await makeWorkspace(['a']);
+    new WorkspaceService(dir).archive('a');
+    expect(await serveCommand(dir, { project: 'a', silent: true })).toBe(3);
+  });
+
+  it('serve workspace mở lastOpenedProjectId', async () => {
+    const dir = await makeWorkspace(['a', 'b']);
+    new WorkspaceService(dir).touchOpened('b');
+    const handle = await startServe(dir, { port: '0', silent: true });
+    handles.push(handle);
+    expect(handle.currentProjectId).toBe('b');
+  });
+
+  it('dự án khởi động (--project) lỗi validate → exit 2', async () => {
+    const dir = await makeWorkspace(['a']);
+    await mkdir(join(dir, 'bad', 'tags'), { recursive: true });
+    await writeFile(
+      join(dir, 'bad', 'vcs.project.yaml'),
+      'schemaVersion: 1\nname: Bad\ncontrollers: []\n',
+      'utf8',
+    );
+    await writeFile(
+      join(dir, 'bad', 'tags', 'tags.yaml'),
+      'tags:\n  - name: X\n    type: WrongType\n    area: I\n    address: "%I0.0"\n    controller: PLC1\n',
+      'utf8',
+    );
+    expect(await serveCommand(dir, { project: 'bad', silent: true })).toBe(2);
+  });
+
+  it('lastOpened lỗi validate → exit 2 (không im lặng chạy không dự án)', async () => {
+    const dir = await makeWorkspace(['a']);
+    await mkdir(join(dir, 'bad', 'tags'), { recursive: true });
+    await writeFile(
+      join(dir, 'bad', 'vcs.project.yaml'),
+      'schemaVersion: 1\nname: Bad\ncontrollers: []\n',
+      'utf8',
+    );
+    await writeFile(
+      join(dir, 'bad', 'tags', 'tags.yaml'),
+      'tags:\n  - name: X\n    type: WrongType\n    area: I\n    address: "%I0.0"\n    controller: PLC1\n',
+      'utf8',
+    );
+    new WorkspaceService(dir).touchOpened('bad');
+    expect(await serveCommand(dir, { silent: true })).toBe(2);
+  });
+
+  it('serve project trực tiếp giữ nguyên: kind project, banner project', async () => {
+    const handle = await startServe(HELLO_TAGS, { port: '0', silent: true });
+    handles.push(handle);
+    expect(handle.kind).toBe('project');
+    expect(handle.currentProjectId).toBe('hello-tags');
+    expect(handle.banner).toContain('(project: Hello Tags)');
   });
 });
