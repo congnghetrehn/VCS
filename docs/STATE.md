@@ -195,6 +195,7 @@
 - [§39 — Version Framework: TIA V21 ưu tiên + V19 hỗ trợ + mở rộng vendor (PLAN, 2026-12-02)](#39--version-framework-tia-v21-ưu-tiên--v19-hỗ-trợ--mở-rộng-vendor-plan-2026-12-02)
 - [§40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)](#40--designer-hmi-tương-tác-đầy-đủ-t-oq-018-2026-12-17)
 - [§41 — Buổi rig gộp 2026-12-18: K1–K3 đã chạy, K4/K5 hoãn sang tuần sau](#41--buổi-rig-gộp-2026-12-18-k1k3-đã-chạy-k4k5-hoãn-sang-tuần-sau)
+- [§42 — P6.0.1 audit UI M0–M5 + ma trận parity (2026-12-19)](#42--p601-audit-ui-m0m5--ma-trận-parity-2026-12-19)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -207,10 +208,10 @@
 ## 1. Vị trí hiện tại
 
 - Milestone: **M6 — Webapp hoàn thiện FAT-first, khởi động 2026-12-19** (docs/specs/M6-webapp-spec.md, docs/ROADMAP.md). **M0–M5 đã ký 6/6** (M5 ký 2026-12-16 với gap ghi rõ, docs/STATE.md/§8; `main` ở `a461a0c` + commit upload `_incoming` `36dbb05` chờ chủ sản phẩm quyết dọn). Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 đã duyệt 2026-12-19 (docs/OWNER-INBOX.md/D-020).
-- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 đã merge PR #152 (develop `890f3d1`); pha B báo cáo hiện trạng M0–M5 (docs/acceptance/m0-m5-status.md) + baseline hash 3 ví dụ (docs/acceptance/m6-baseline-hashes.md, test hồi quy `apps/cli/src/commands/run.test.ts`) trên nhánh `m6/status-baseline`. Tiếp theo: **P6.0.1** audit UI M0–M5 + ma trận parity (docs/PROMPTS.md/§6).
+- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 merge PR #152; pha B hiện trạng M0–M5 + baseline hash merge PR #153 (develop `68f3c8f`); **P6.0.1 audit UI + ma trận parity xong** (docs/acceptance/ui-audit.md, docs/parity-matrix.md, `scripts/check-parity.mjs`; chi tiết docs/STATE.md/§42). Tiếp theo: **P6.0.2** store/jobs/auth/protocol v2.
 - Skill mới M6 chưa viết, hạn: `docs/skills/SKILL-fat-and-reporting.md` trước P6.3.7, `docs/skills/SKILL-process-modeling.md` trước P6.5.2, `docs/skills/SKILL-3d-twin.md` trước P6.6.1 (docs/specs/M6-webapp-spec.md/§22; ghi ở đây 2026-12-19 vì docs/PROMPTS.md + docs/OWNER-INBOX.md chưa ghi hạn này).
-- Nhánh: `m6/status-baseline` (từ develop `890f3d1`)
-- Cập nhật lần cuối: 2026-12-19 bởi AI (pha B; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
+- Nhánh: `m6/p6.0.1-ui-audit` (từ develop `68f3c8f`)
+- Cập nhật lần cuối: 2026-12-19 bởi AI (P6.0.1; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
 
 ## 2. Tiến độ prompt
 
@@ -8257,3 +8258,33 @@ review:cheats SẠCH (667 file), docs:diagnostics --check khớp; unit
 `apps/cli/src/commands/serve.test.ts` SIGTERM exit 143 dưới tải VM,
 chạy lại riêng file đó 11/11 passed exit 0 (flake, không liên quan
 TONR; kỳ vọng không sửa). T-OQ-022/023 + K4/K5 vẫn chờ tuần sau.
+
+## §42 — P6.0.1 audit UI M0–M5 + ma trận parity (2026-12-19)
+
+Kế hoạch đã thực thi (≤15 dòng): (1) kiểm kê code thật web/cli/server/
+protocol; (2) `scripts/check-parity.mjs` discovery 25 lệnh CLI lá + 72
+route API + 26 loại WS + 9 view, đối chiếu ma trận; (3) docs/parity-matrix.md
+35 hàng năng lực; (4) docs/acceptance/ui-audit.md theo màn hình + khung +
+GP1–GP10; (5) kiểm T-005/X-009 đủ hướng dẫn spike S7/S9; (6) gate + PR.
+
+Kết quả: parity **có UI 6 · một phần 20 · chưa có UI 9 · ngoại lệ 0**
+(chưa: version/health, `ir dump`, `golden run`, `test gen`, macro,
+`req import`, `comms lock`, `s7 probe`, `conformance run`). Khung M6 chưa
+có: không router/URL theo màn hình, không module registry, không
+workspace/danh sách dự án, không vai trò (kiosk chỉ ẩn nav phía client,
+token quản trị web không nhập được), commit/build không hot reload, poll
+REST plant 1 s/comms 5 s. Chưa GP nào đi trọn bằng UI; GP1/GP2/GP5 đi
+được đoạn đầu. Route không client web dùng: `GET /api/project`,
+`GET /api/sim/hash`, `GET /api/ce/import/:id`,
+`GET /api/import/session/:id`, `GET /api/test/macros`.
+`check-parity` ĐÃ CHẠY: ma trận đúng exit 0; bản sao tạm cố ý sai token
+`vcs versionx` exit 1 nêu đối tượng/vị trí/hướng sửa (test
+`scripts/check-parity.test.ts` 3 case). Đăng ký `check:parity` vào
+package.json. Spike S7 (docs/OWNER-INBOX.md/T-005 + X-011) và S9
+(docs/OWNER-INBOX.md/X-009) đã đủ hướng dẫn, chờ dữ liệu anh, CHƯA CHẠY.
+Đề xuất chờ cổng G6.0: duyệt ngoại lệ CLI-only cho ir/golden/conformance
+(nếu không làm UI) — audit không tự ghi ngoại lệ. Việc tiếp: **P6.0.2**
+store (SQLite/migration/bất biến) + Artifact/Job/File/Auth/EventBus +
+protocol v2 (đổi schema DB/vai trò là tầng C — theo mặc định spec đã
+duyệt docs/OWNER-INBOX.md/D-020, token/LAN docs/OWNER-INBOX.md/D-016
+duyệt sau).
