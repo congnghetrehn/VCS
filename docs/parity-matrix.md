@@ -12,7 +12,7 @@
 
 - Mỗi hàng là một **năng lực**; cột CLI/API khai token máy đọc được trong dấu backtick: `` `vcs <lệnh>` ``, `` `<METHOD> <path>` ``, `` `WS <type>` ``. Cột UI khai `view:<id>` (union view trong `apps/web/src/App.tsx`) và/hoặc file component thật.
 - Trạng thái: **có UI** = làm được trọn năng lực chính qua UI; **một phần** = UI có nhưng thiếu tùy chọn/bước so với CLI/API (ghi rõ ở Bằng chứng); **chưa có UI** = không có đường UI; **ngoại lệ** = cố ý không làm UI, phải ghi `ngoại lệ: <lý do>` (hiện chưa có hàng nào được duyệt ngoại lệ).
-- `node scripts/check-parity.mjs` đối chiếu ma trận với code thật: mọi lệnh CLI lá (25), route API (82), loại thông điệp WS (29) và view UI (9) phải được khai đúng một lần; token khai thừa/trùng, trạng thái lạ, hàng thiếu bằng chứng/việc M6 đều exit 1 kèm đối tượng/vị trí/hướng sửa. Script kiểm **ma trận khớp code**, không kiểm parity đã đạt — hàng "chưa có UI" là việc M6 còn phải làm, không phải lỗi script.
+- `node scripts/check-parity.mjs` đối chiếu ma trận với code thật: mọi lệnh CLI lá (25), route API (94), loại thông điệp WS (29) và view UI (9) phải được khai đúng một lần; token khai thừa/trùng, trạng thái lạ, hàng thiếu bằng chứng/việc M6 đều exit 1 kèm đối tượng/vị trí/hướng sửa. Script kiểm **ma trận khớp code**, không kiểm parity đã đạt — hàng "chưa có UI" là việc M6 còn phải làm, không phải lỗi script.
 - Khi thêm lệnh/route/WS/view mới: thêm hàng tương ứng vào bảng này trong cùng PR, nếu không `check-parity` đỏ.
 
 ## Ma trận
@@ -57,11 +57,12 @@
 | File định nghĩa qua API v1 (whitelist/etag) | — | `GET /api/v1/files` `GET /api/v1/files/content` `PUT /api/v1/files/content` `DELETE /api/v1/files/content` `POST /api/v1/files/rename` | — | chưa có UI | FileService + REST P6.0.2 (etag If-Match, watcher files.changed); web cũ vẫn sửa qua route riêng từng miền, chưa có trình duyệt file chung | P6.0.4 khung + P6.0.5 file explorer/editor chung |
 | Jobs/audit/env qua API v1 | — | `GET /api/v1/jobs` `GET /api/v1/jobs/:id` `POST /api/v1/jobs/:id/cancel` `GET /api/v1/audit` `GET /api/v1/env/health` | — | chưa có UI | JobService lanes + audit append-only + env health P6.0.2; web chưa hiện danh sách job/audit/vai trò | P6.0.4 thanh trạng thái + P6.0.5 jobs/audit view |
 | WS v2 topics/seq/resync | — | `WS subscribe` `WS unsubscribe` `WS resync` | — | chưa có UI | WS v2 song song v1 P6.0.2 (hello {protocol:2}, lệnh {cmd,id,args}, sự kiện {topic,type,seq,data}); web cũ vẫn protocol 1 | P6.0.4/P6.0.5 web chuyển v2, bỏ v1 sau đó một bản |
+| Workspace nhiều dự án (P6.0.3) | — | `GET /api/v1/workspace` `GET /api/v1/workspace/projects` `POST /api/v1/workspace/projects` `POST /api/v1/workspace/projects/:id/open` `POST /api/v1/workspace/projects/:id/close` `POST /api/v1/workspace/projects/:id/reload` `POST /api/v1/workspace/projects/:id/duplicate` `POST /api/v1/workspace/projects/:id/archive` `POST /api/v1/workspace/projects/:id/unarchive` | — | chưa có UI | API + CLI `vcs serve <workspace> [--project <id>]` xong P6.0.3 (docs/STATE.md/§44); web chưa có màn danh sách dự án/wizard tạo/banner chưa mở dự án, route cũ trả 409 PJ-E005 khi chưa mở | P6.0.5 project picker + wizard + banner |
 
 
 ## Tổng kết tại thời điểm audit
 
-- 38 hàng năng lực: **có UI 6 · một phần 20 · chưa có UI 12 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra, đối chiếu code thật 25 lệnh CLI / 82 route API / 29 loại WS / 9 view; +3 hàng API v1/WS v2 của P6.0.2 chưa có UI).
+- 39 hàng năng lực: **có UI 6 · một phần 20 · chưa có UI 13 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra, đối chiếu code thật 25 lệnh CLI / 94 route API / 29 loại WS / 9 view; +1 hàng workspace P6.0.3 (9 route), +3 hàng API v1/WS v2 của P6.0.2 chưa có UI).
 - Chưa có UI: phiên bản/health, `ir dump`, `golden run`, `test gen`, macro test, `req import`, `comms lock`, `s7 probe`, `conformance run`. Ba mục trong số này (ir/golden/conformance) là ứng viên xin duyệt ngoại lệ CLI-only ở cổng G6.0 nếu chủ sản phẩm không muốn UI — hiện **chưa** ghi ngoại lệ vì chưa có phê duyệt.
 - Một phần chủ yếu do: tùy chọn CLI chưa có UI tương ứng, commit/build xong phải restart server (chưa hot reload), token quản trị không nhập được từ web, và các route chỉ phục vụ CLI/test (`GET /api/project`, `GET /api/sim/hash`, `GET /api/ce/import/:id`, `GET /api/import/session/:id`, `GET /api/test/macros`).
 - Đích M6 (docs/specs/M6-webapp-spec.md/§19 mục 2): mọi hàng phải thành "có UI" hoặc "ngoại lệ" có lý do được duyệt trước G6; `check-parity` giữ ma trận không lệch code trong lúc đó.
