@@ -1,0 +1,25 @@
+// Test ánh xạ legacy ↔ route mới (P6.0.5 Q3).
+import { describe, expect, it } from 'vitest';
+import { LEGACY_ROUTE_SUFFIX, legacyViewForRoutePath, legacyViewRoute } from './legacy-routes.js';
+
+describe('legacy routes', () => {
+  it('9 view map đúng route brief', () => {
+    expect(LEGACY_ROUTE_SUFFIX).toEqual({
+      tags: 'data/io',
+      import: 'data/sources',
+      plant: 'model/equipment',
+      plc: 'controller/code',
+      tia: 'controller/import',
+      comms: 'controller/adapters',
+      test: 'verify/tests',
+      ce: 'data/ce',
+      hmi: 'hmi/screens',
+    });
+  });
+  it('route pattern → view và ngược lại', () => {
+    expect(legacyViewForRoutePath('/p/:p/data/io')).toBe('tags');
+    expect(legacyViewForRoutePath('/p/:p/verify/tests')).toBe('test');
+    expect(legacyViewForRoutePath('/p/:p/run/overview')).toBeNull();
+    expect(legacyViewRoute('ce', 'hello-tags')).toBe('/p/hello-tags/data/ce');
+  });
+});

@@ -4,8 +4,15 @@
 // hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import { LegacyApp, isLegacyView, type LegacyView } from './LegacyApp.js';
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { fetchWorkspaceInfo } from './api/workspace.js';
+import type { LegacyView } from './LegacyApp.js';
+import { LEGACY_ROUTE_SUFFIX, legacyViewRoute } from './views/legacy-routes.js';
+
+const KioskLegacyApp = lazy(async () => {
+  const m = await import('./LegacyApp.js');
+  return { default: m.LegacyApp };
+});
 import { t } from './i18n/index.js';
 import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
 import { wakeLockAvailable } from './pwa.js';
@@ -159,6 +166,7 @@ function RouteContent(props: {
       params={props.params}
       projectId={props.params['p'] ?? null}
       lang={props.lang}
+      routePath={props.route.path}
       navigate={(url) => {
         void props.router.navigate(url);
       }}
@@ -177,11 +185,33 @@ export function App() {
   useRouteFocus(location.pathname);
 
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
+  const legacyViewRaw = legacyParams?.['view'] ?? '';
   const legacyView =
-    legacyParams !== null && isLegacyView(legacyParams['view'] ?? '')
-      ? (legacyParams['view'] as LegacyView)
-      : null;
-  const isLegacy = legacyView !== null || (s.kiosk && location.pathname === '/');
+    legacyViewRaw in LEGACY_ROUTE_SUFFIX ? (legacyViewRaw as LegacyView) : null;
+  const isKioskLegacy = s.kiosk && location.pathname === '/';
+  const isLegacy = isKioskLegacy;
+
+  // Q3=A (P6.0.5): /legacy/* redirect sang route mới của dự án đang mở;
+  // chưa mở dự án nào thì về danh sách dự án.
+  useEffect(() => {
+    if (legacyView === null || isKioskLegacy) return;
+    let cancelled = false;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (cancelled) return;
+        const target =
+          info.currentProject !== null
+            ? legacyViewRoute(legacyView, info.currentProject.id)
+            : '/';
+        void router.navigate(target);
+      })
+      .catch(() => {
+        if (!cancelled) void router.navigate('/');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [legacyView, isKioskLegacy, router]);
   useShellKiosk(s.kiosk, !isLegacy);
 
   // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
@@ -227,16 +257,23 @@ export function App() {
     if (savedLang === 'vi' || savedLang === 'en') useSimStore.getState().setLang(savedLang);
   }, [isLegacy]);
 
-  if (isLegacy) {
-    const view: LegacyView =
-      s.kiosk && legacyView !== 'test' && legacyView !== 'ce' ? 'test' : (legacyView ?? 'test');
+  if (legacyView !== null && !isKioskLegacy) {
     return (
-      <LegacyApp
-        view={view}
-        onNavigate={(next) => {
-          void router.navigate(`/legacy/${next}`);
-        }}
-      />
+      <p className="px-4 py-6" role="status" data-testid="legacy-redirect">
+        {t(lang, 'ui.state.loading')}
+      </p>
+    );
+  }
+  if (isLegacy) {
+    return (
+      <Suspense fallback={<p role="status">{t(lang, 'ui.state.loading')}</p>}>
+        <KioskLegacyApp
+          view="test"
+          onNavigate={(next) => {
+            void router.navigate(legacyViewRoute(next, openProjectId ?? ''));
+          }}
+        />
+      </Suspense>
     );
   }
 

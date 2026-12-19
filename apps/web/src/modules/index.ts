@@ -35,6 +35,14 @@ function ph(
   };
 }
 
+// Một loader dùng chung 9 route legacy: cùng component identity nên
+// WS v1 không remount khi chuyển view (P6.0.5).
+const legacyLoader = new LazyLoader(() => import('../views/LegacyRouteView.js'));
+
+function legacyRoute(path: string, titleKey: string) {
+  return { path, title: i18nText(titleKey), load: legacyLoader };
+}
+
 const VIEW_DATA: readonly Role[] = ['engineer', 'witness', 'instructor'];
 const ENGINEER: readonly Role[] = ['engineer'];
 
@@ -87,11 +95,11 @@ export const MODULES: readonly WorkspaceModule[] = [
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('data/io'),
     routes: [
-      ph('/p/:p/data/sources', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/import'),
-      ph('/p/:p/data/io', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/tags'),
+      legacyRoute('/p/:p/data/sources', 'module.data'),
+      legacyRoute('/p/:p/data/io', 'module.data'),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
       ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
-      ph('/p/:p/data/ce', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/ce'),
+      legacyRoute('/p/:p/data/ce', 'module.data'),
       ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
       ph('/p/:p/data/consistency', 'module.data', 'P6.1.3', 'shell.next.data'),
       ph('/p/:p/data/design-review', 'module.data', 'P6.1.5', 'shell.next.data', '/legacy/ce'),
@@ -107,7 +115,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('model/equipment'),
     routes: [
-      ph('/p/:p/model/equipment', 'module.model', 'P6.1.4', 'shell.next.model', '/legacy/plant'),
+      legacyRoute('/p/:p/model/equipment', 'module.model'),
       ph('/p/:p/model/process', 'module.model', 'P6.5.2', 'shell.next.model'),
       ph('/p/:p/model/studio', 'module.model', 'P6.5.3', 'shell.next.model'),
       ph('/p/:p/model/calibration', 'module.model', 'P6.5.4', 'shell.next.model'),
@@ -123,13 +131,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('controller/code'),
     routes: [
-      ph(
-        '/p/:p/controller/code',
-        'module.controller',
-        'P6.5.7',
-        'shell.next.controller',
-        '/legacy/plc',
-      ),
+      legacyRoute('/p/:p/controller/code', 'module.controller'),
       ph(
         '/p/:p/controller/viewer',
         'module.controller',
@@ -137,20 +139,8 @@ export const MODULES: readonly WorkspaceModule[] = [
         'shell.next.controller',
         '/legacy/plc',
       ),
-      ph(
-        '/p/:p/controller/import',
-        'module.controller',
-        'P6.1.2',
-        'shell.next.controller',
-        '/legacy/tia',
-      ),
-      ph(
-        '/p/:p/controller/adapters',
-        'module.controller',
-        'P6.5.7',
-        'shell.next.controller',
-        '/legacy/comms',
-      ),
+      legacyRoute('/p/:p/controller/import', 'module.controller'),
+      legacyRoute('/p/:p/controller/adapters', 'module.controller'),
       ph('/p/:p/controller/capabilities', 'module.controller', 'P6.5.7', 'shell.next.controller'),
       ph('/p/:p/controller/*', 'module.controller', 'M6.5', 'shell.next.controller', '/legacy/plc'),
     ],
@@ -182,7 +172,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     // Trainee thao tác HMI runtime (§3.4) nên module mở cho mọi vai.
     menuPath: projectMenu('hmi/screens'),
     routes: [
-      ph('/p/:p/hmi/screens', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      legacyRoute('/p/:p/hmi/screens', 'module.hmi'),
       ph('/p/:p/hmi/designer/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
       ph('/p/:p/hmi/runtime/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
       ph('/p/:p/hmi/symbols', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
@@ -203,7 +193,7 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/verify/library', 'module.verify', 'P6.3.1', 'shell.next.verify'),
       ph('/p/:p/verify/generate', 'module.verify', 'P6.3.3', 'shell.next.verify', '/legacy/ce'),
       ph('/p/:p/verify/builder/:id', 'module.verify', 'P6.3.4', 'shell.next.verify'),
-      ph('/p/:p/verify/tests', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
+      legacyRoute('/p/:p/verify/tests', 'module.verify'),
       ph('/p/:p/verify/runs', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
       ph('/p/:p/verify/runs/:id', 'module.verify', 'P6.3.5', 'shell.next.verify'),
       ph('/p/:p/verify/compare', 'module.verify', 'P6.3.5', 'shell.next.verify'),
