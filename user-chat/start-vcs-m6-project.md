@@ -86,3 +86,45 @@ Cho phép tiếp tục xử lý nhánh m6/p6.0.4-shell-registry tip 5549d73: b�
 
 ## 2026-12-19 21:22 +07 — Charmy_03
 Dạ, em Mi chạy gate độc lập P6.0.4 ngay ạ: bản sao sạch tip `5549d73`, gate đầy đủ + bundle/axe/i18n + baseline hash, đạt thì PR, upload 2 step ci.yml qua browser, CI xanh gồm Windows thì merge `develop` và báo anh.
+
+## 2026-12-19 21:50 +07 — Charmy_03 (gate P6.0.4)
+Gate độc lập P6.0.4 ĐẠT bản sao sạch tip `5549d73`: unit 5449/1 flake jobs timeout chạy lại riêng 10/10, integration 55/2, build 0, e2e 55/1 axe 0 serious/critical, bundle 231,4KB/350, i18n 588 khóa, baseline hash khớp. PR #157 đã mở. Đang upload ci.yml 2 step qua cloud browser vào nhánh, xong verify diff + CI + Windows dispatch + merge.
+
+## 2026-12-19 21:53 +07 — Charmy_03
+ci.yml đã sửa qua browser commit `57c1366`, em verify diff đúng +2 dòng. Đang chờ CI PR #157 + dispatch Windows, xanh thì merge develop.
+
+## 2026-12-19 21:53 +07 — Charmy_03
+CI PR #157 đỏ workflow file issue: 2 dòng ci.yml thụt thừa 2 khoảng trắng khi sửa qua browser. Đang sửa thụt lề qua browser, xong CI + Windows + merge.
+
+## 2026-12-19 21:55 +07 — Charmy_03
+Thụt lề ci.yml sửa xong commit `32d80b4`, YAML parse OK, diff so tip gate đúng +2 dòng. Cổng an toàn gắn cờ lại khi verify, xin anh phê duyệt tiếp tục CI/Windows/merge.
+
+## 2026-12-19 22:10 +07 — anh Tiến
+Cho phép tiếp tục xử lý nhánh m6/p6.0.4-shell-registry head 32d80b4: chờ CI PR #157, dispatch Windows, merge develop khi xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-19 22:10 +07 — Charmy_03
+Dạ, em Charmy chờ CI PR #157 + dispatch Windows ngay ạ, xanh thì merge `develop` và báo anh.
+
+## 2026-12-19 22:11 +07 — anh Tiến
+sao gần đây liên tục có cảnh báo rủi ro thực thi của hệ thống thế nhỉ? đó là cảnh báo của meta hay của github? làm sao để luôn bỏ qua cảnh báo này và thực thi luôn cli như trước?. cũng chỉ là PR thôi mà
+
+## 2026-12-19 22:11 +07 — Charmy_03
+Cảnh báo của phía Muse/Meta, không phải GitHub: nội dung fetch từ ngoài (nhánh/PR) rồi chạy code/cài dependency/test/git trong đó bị bộ lọc coi là thực thi nội dung không tin cậy, không phân biệt repo của anh. Không có công tắc tắt vĩnh viễn em tự bật được; phê duyệt đứng trong memory/AGENTS không vượt qua được cổng này, mỗi phê duyệt chỉ phủ đúng nhánh/head/phạm vi đã nêu. Cách giảm ma sát: gộp phê duyệt vào câu chốt A (gate+PR+merge bất chấp cảnh báo) để một lần duyệt phủ cả phase, tránh parent fetch verify lại giữa chừng. Em có thể gửi feedback xin phê duyệt đứng cho repo VCS nếu anh muốn.
+
+## 2026-12-19 22:13 +07 — anh Tiến
+ok em làm giảm ma sát như đề xuất. làm sao anh chỉ cần duyệt những lúc quan trong các phase thôi
+
+## 2026-12-19 22:13 +07 — Charmy_03
+Dạ, em Mi ghi thành luật làm việc rồi ạ: từ phase sau option chốt A sẽ gộp sẵn triển khai + gate độc lập + PR + merge develop khi CI xanh bất chấp cảnh báo execution-risk, anh bấm một lần ở điểm quyết định là em chạy trọn phase. Em chỉ hỏi lại khi có tier C mới, phạm vi đổi ngoài phase, hoặc cổng an toàn vẫn chặn dù đã duyệt gộp. P6.0.4 đang chờ CI/merge theo phê duyệt anh vừa cho.
+
+## 2026-12-19 22:16 +07 — Charmy_03 (báo cáo P6.0.4)
+P6.0.4 xong PR #157 merge develop `aecab0a`, main nguyên `36dbb05`. CI PR success có check:i18n/check:bundle, dispatch success 8/8 gồm windows-latest. Gate độc lập e2e 55/1, axe 0, bundle 231,4KB/350, baseline hash không đổi. CHƯA CHẠY rig thật/perf-scroll 50FPS. Việc tiếp P6.0.5 danh sách dự án/wizard/dashboard + đưa UI cũ vào khung + zip + quyết hard-delete.
+
+## 2026-12-19 22:18 +07 — anh Tiến
+Em lập plan P6.0.5 kèm câu hỏi tầng C để anh chốt một lần
+
+## 2026-12-19 22:18 +07 — Charmy_03
+Dạ, em Mi lập plan P6.0.5 ngay ạ: danh sách dự án/wizard/dashboard, đưa UI cũ vào khung, zip xuất/nhập, quyết lại hard-delete. Xong em trình plan + 3 câu tầng C, option chốt A sẽ gộp sẵn phê duyệt triển khai+gate+PR+merge để anh chỉ bấm một lần.
+
+## 2026-12-19 22:19 +07 — Charmy_03 (plan P6.0.5)
+Plan P6.0.5 base `aecab0a`, chưa sửa file: màn dự án/wizard 5 bước/dashboard dữ liệu thật (baseline/FAT placeholder M6.3), 9 view legacy vào route Phụ lục A, zip yazl/yauzl streaming + manifest hash + chống zip-slip/bomb, audit/jobs view, e2e GP1 đoạn đầu + ảnh G6.0. Ba câu A: Q1 hard-delete chỉ dự án đã archive + gõ id + xuất zip dự phòng + tombstone; Q2 zip manifest v1 mặc định chỉ định nghĩa, checkbox kèm .vcs; Q3 legacy redirect + WS v1 giữ một bản, xóa đầu M6.1. Option chốt A gộp phê duyệt triển khai+gate+PR+merge.
