@@ -172,11 +172,11 @@ describe('route Phụ lục A', () => {
     '/help',
     '/legacy/tags',
   ];
-  it('mọi route Phụ lục A khớp + placeholder có phase', () => {
+  it('mọi route Phụ lục A khớp; placeholder có phase, route thật có load (P6.0.5)', () => {
     for (const path of paths) {
       const m = matchRoutes(routes, path);
       expect(m, path).not.toBeNull();
-      expect(m?.route.phase, path).toBeTruthy();
+      expect(m?.route.phase ?? m?.route.load, path).toBeTruthy();
     }
   });
 

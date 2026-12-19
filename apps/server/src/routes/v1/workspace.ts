@@ -77,8 +77,9 @@ export function registerWorkspaceRoutes(
   const { server, auth } = opts;
 
   fastify.get('/api/v1/workspace', (req, reply) => {
-    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
-    return server.workspaceInfo();
+    const ctx = requireAction(auth, 'viewData', req, reply);
+    if (ctx === undefined) return;
+    return { ...server.workspaceInfo(), auth: ctx };
   });
 
   fastify.get('/api/v1/workspace/projects', (req, reply) => {

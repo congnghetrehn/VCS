@@ -17,10 +17,12 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
 
 const PAGE_SIZE = 10;
+/** Cache dashboard theo dự án: chuyển route hiện ngay, nạp lại nền. */
+const dashboardCache = new Map<string, DashboardSummary>();
 
 export default function DashboardView({ lang, navigate, projectId }: RouteViewProps) {
   const id = projectId ?? '';
-  const [dash, setDash] = useState<DashboardSummary | null>(null);
+  const [dash, setDash] = useState<DashboardSummary | null>(() => dashboardCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditPage | null>(null);
   const [auditAction, setAuditAction] = useState('');
@@ -30,7 +32,9 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
 
   const reload = useCallback(async () => {
     try {
-      setDash(await fetchDashboard(id));
+      const fresh = await fetchDashboard(id);
+      dashboardCache.set(id, fresh);
+      setDash(fresh);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

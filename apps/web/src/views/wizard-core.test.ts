@@ -47,3 +47,21 @@ describe('wizardNextRoute + body', () => {
     ).toBe('p1');
   });
 });
+
+describe('wizard bổ sung', () => {
+  it('seed không nguyên / stepMs 0 → wizard.error.step', () => {
+    expect(
+      validateWizardBasics({ ...WIZARD_DEFAULT, id: 'p1', name: 'P', seed: 1.5 }),
+    ).toContain('wizard.error.step');
+    expect(
+      validateWizardBasics({ ...WIZARD_DEFAULT, id: 'p1', name: 'P', stepMs: 0 }),
+    ).toContain('wizard.error.step');
+  });
+  it('id 101 ký tự → lỗi; io-list không phải mẫu', () => {
+    expect(
+      validateWizardBasics({ ...WIZARD_DEFAULT, id: 'a'.repeat(101), name: 'P' }),
+    ).toContain('wizard.error.id');
+    expect(isSampleTemplate('io-list')).toBe(false);
+    expect(isSampleTemplate('crusher-sequence')).toBe(true);
+  });
+});

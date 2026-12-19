@@ -126,8 +126,7 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
 
   await page.getByTestId('hmi-palette-text').click();
   await expect(page.getByTestId('hmi-widget-frame-text')).toBeVisible();
-  // Chọn widget mới (góc trái-trên canvas, ngoài vùng title/panel).
-  await page.getByTestId('hmi-canvas').click({ position: { x: 20, y: 15 } });
+  // Widget mới tự được chọn sau khi thêm từ palette.
   await expect(page.getByTestId('hmi-selection-info')).toContainText('text');
   await page.getByTestId('hmi-prop-text').fill('E2E-DESIGNER');
   await expect(page.getByTestId('hmi-canvas')).toContainText('E2E-DESIGNER');
@@ -144,7 +143,13 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
   // Dọn: xóa widget vừa thêm rồi Publish lại.
   await page.getByTestId('hmi-mode-design').click();
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
-  await page.getByTestId('hmi-canvas').click({ position: { x: 20, y: 15 } });
+  {
+    const canvasEl = page.getByTestId('hmi-canvas');
+    await canvasEl.scrollIntoViewIfNeeded();
+    const box = await canvasEl.boundingBox();
+    if (box === null) throw new Error('không lấy được bounding box canvas');
+    await page.mouse.click(box.x + (20 / 1280) * box.width, box.y + (15 / 720) * box.height);
+  }
   await expect(page.getByTestId('hmi-selection-info')).toContainText('text');
   await page.getByTestId('hmi-delete').click();
   await expect(page.getByTestId('hmi-widget-frame-text')).toHaveCount(0);
@@ -167,6 +172,7 @@ test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nu
 
   // Tọa độ logic màn hình 1280×720 → client theo bounding box canvas.
   const canvas = page.getByTestId('hmi-canvas');
+  await canvas.scrollIntoViewIfNeeded();
   const box = await canvas.boundingBox();
   if (box === null) throw new Error('không lấy được bounding box canvas');
   const at = (lx: number, ly: number): { x: number; y: number } => ({
@@ -227,7 +233,9 @@ test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọ
   // Đo lại bounding box trước mỗi lần kéo: layout có thể dịch khi panel/
   // trạng thái nháp đổi, tọa độ logic kỳ vọng vẫn giữ nguyên.
   const drag = async (x1: number, y1: number, x2: number, y2: number): Promise<void> => {
-    const box = await canvas.boundingBox();
+    await canvas.scrollIntoViewIfNeeded();
+    await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
     if (box === null) throw new Error('không lấy được bounding box canvas');
     const at = (lx: number, ly: number): { x: number; y: number } => ({
       x: box.x + (lx / 1280) * box.width,
@@ -262,7 +270,7 @@ test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọ
 
   // Rubber-band chọn btn-start+btn-stop rồi kéo một nút trong tập chọn:
   // cả cụm dịch (+20,0), bbox x 60 → 80; một Ctrl+Z trả lại.
-  await drag(50, 320, 370, 390);
+  await drag(45, 315, 370, 390);
   await expect(info).toContainText('2');
   await expect(info).toContainText('(60, 330)');
   await drag(130, 358, 150, 358);
@@ -281,7 +289,9 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
 
   const canvas = page.getByTestId('hmi-canvas');
   const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
-    const box = await canvas.boundingBox();
+    await canvas.scrollIntoViewIfNeeded();
+    await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
     if (box === null) throw new Error('không lấy được bounding box canvas');
     return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };
   };
@@ -296,7 +306,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
   const info = page.getByTestId('hmi-selection-info');
 
   // Rubber-band chọn btn-start+btn-stop rồi Group: group (60,330) 300×56.
-  await drag(50, 320, 370, 390);
+  await drag(45, 315, 370, 390);
   await expect(info).toContainText('2');
   await expect(page.getByTestId('hmi-group')).toBeEnabled();
   await page.getByTestId('hmi-group').click();
@@ -391,7 +401,9 @@ test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua tho�
 
   const canvas = page.getByTestId('hmi-canvas');
   const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
-    const box = await canvas.boundingBox();
+    await canvas.scrollIntoViewIfNeeded();
+    await canvas.scrollIntoViewIfNeeded();
+  const box = await canvas.boundingBox();
     if (box === null) throw new Error('không lấy được bounding box canvas');
     return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };
   };
@@ -461,6 +473,7 @@ test('E2E HMI designer Phase 4: lưới + trợ giúp + zoom/pan, kéo/chọn/re
   // Logic → client qua bounding box stage (đã gồm pan/zoom): đúng ở mọi
   // viewport, không tự chế công thức riêng trong test.
   const at = async (lx: number, ly: number): Promise<{ x: number; y: number }> => {
+    await canvas.scrollIntoViewIfNeeded();
     const box = await stage.boundingBox();
     if (box === null) throw new Error('không lấy được bounding box stage');
     return { x: box.x + (lx / 1280) * box.width, y: box.y + (ly / 720) * box.height };

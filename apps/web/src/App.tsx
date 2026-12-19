@@ -242,6 +242,23 @@ export function App() {
     void refreshTagSearch(openProjectId);
   }, [openProjectId]);
 
+  // Chưa mở dự án thì WS v2 chưa có session để welcome vai trò; lấy vai
+  // qua REST workspace để danh sách dự án/wizard dùng được (P6.0.5).
+  useEffect(() => {
+    if (role !== null || isLegacy) return;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (info.auth !== undefined && useShellStore.getState().role === null) {
+          useShellStore.getState().set({
+            role: info.auth.role,
+            actor: info.auth.actor,
+            viaLocalhost: info.auth.via === 'localhost',
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [role, isLegacy]);
+
   // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
   useEffect(() => {
     if (!isLegacy) startShellConnection();

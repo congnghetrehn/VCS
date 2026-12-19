@@ -35,3 +35,18 @@ describe('filterProjects', () => {
     expect(filterProjects(projects, 'khong-co', 'all')).toEqual([]);
   });
 });
+
+describe('filterProjects bổ sung', () => {
+  it('archived + pinned vẫn chỉ hiện ở archived/pinned đúng luật', () => {
+    const items = [
+      p({ id: 'x', pinned: true, archived: true }),
+      p({ id: 'y', pinned: true }),
+    ];
+    expect(filterProjects(items, '', 'all').map((i) => i.id)).toEqual(['y']);
+    expect(filterProjects(items, '', 'archived').map((i) => i.id)).toEqual(['x']);
+    expect(filterProjects(items, '', 'pinned').map((i) => i.id)).toEqual(['y']);
+  });
+  it('query khoảng trắng = không lọc', () => {
+    expect(filterProjects(projects, '  ', 'all').map((i) => i.id)).toEqual(['alpha', 'gamma']);
+  });
+});

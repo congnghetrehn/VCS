@@ -29,6 +29,7 @@ export class WorkspaceApiError extends Error {
 }
 
 function authHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
   const { token, actor } = loadToken(window.sessionStorage);
   return {
     ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
@@ -212,7 +213,7 @@ export function filterProjects(
 ): ProjectSummary[] {
   const q = query.trim().toLowerCase();
   return projects.filter((p) => {
-    if (filter === 'pinned' && !p.pinned) return false;
+    if (filter === 'pinned' && (!p.pinned || p.archived)) return false;
     if (filter === 'archived' && !p.archived) return false;
     if (filter === 'invalid' && p.status !== 'invalid') return false;
     if (filter === 'all' && p.archived) return false;

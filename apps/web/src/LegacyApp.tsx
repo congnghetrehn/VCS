@@ -282,7 +282,7 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
       )}
       {embedded && (
         <div className="flex items-center gap-3 px-4 pt-2">
-          <span data-testid="connection-badge">{connectionText}</span>
+          <span data-testid="legacy-connection-badge">{connectionText}</span>
           <span className="text-sm">
             {t(lang, 'header.project')}: {s.projectName}
           </span>
@@ -333,6 +333,7 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
           </button>
         </div>
       )}
+      {!embedded && (
       <SimBar
         lang={lang}
         onCommand={(cmd) => {
@@ -342,6 +343,7 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
           clientRef.current?.timeScale(v);
         }}
       />
+      )}
       {!s.kiosk ? (
         <nav
           aria-label="views"

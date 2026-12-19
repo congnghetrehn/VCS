@@ -6,6 +6,7 @@ import {
   deleteProjectBodySchema,
   duplicateProjectBodySchema,
   exportProjectBodySchema,
+  packageJobSchema,
   packageManifestSchema,
   projectIdSchema,
   renameProjectBodySchema,
@@ -167,5 +168,47 @@ describe('schema P6.0.5 (gói/dashboard/vòng đời)', () => {
       git: null,
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe('schema P6.0.5 bổ sung', () => {
+  it('manifest files rỗng / size âm bị từ chối', () => {
+    const base = {
+      schemaVersion: 1, kind: 'project', projectId: 'p1', projectName: 'P1',
+      includeResults: false, files: [] as unknown[],
+    };
+    expect(packageManifestSchema.safeParse(base).success).toBe(false);
+    expect(packageManifestSchema.safeParse({
+      ...base, files: [{ path: 'a', size: -1, sha256: 'a'.repeat(64) }],
+    }).success).toBe(false);
+  });
+  it('packageJob progress ngoài 0..100 bị từ chối', () => {
+    const job = {
+      id: 'j1', kind: 'project.export', projectId: 'p1', state: 'running',
+      progress: 101, includeResults: false, createdAt: '2026-12-19T00:00:00.000Z',
+    };
+    expect(packageJobSchema.safeParse(job).success).toBe(false);
+    expect(packageJobSchema.safeParse({ ...job, progress: 50 }).success).toBe(true);
+  });
+  it('dashboard percent >100 / todo code lạ bị từ chối', () => {
+    const dash = {
+      project: { id: 'p1', name: 'P1', status: 'ok', pinned: false, archived: false, open: false },
+      open: false,
+      stages: [{ id: 'model', status: 'partial', counts: {}, percent: 101 }],
+      counts: {
+        tags: 0, tagsAssignedEquipment: 0, equipment: 0, controllers: 0, plcFiles: 0,
+        testFiles: 0, hmiScreens: 0, ioFiles: 0, commsGateways: 0,
+        problemsError: 0, problemsWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
+      },
+      todos: [], recentAudit: [], recentJobs: [], git: null,
+    };
+    expect(dashboardSummarySchema.safeParse(dash).success).toBe(false);
+    expect(dashboardSummarySchema.safeParse({
+      ...dash, stages: [], todos: [{ code: 'la' }],
+    }).success).toBe(false);
+  });
+  it('rename tên quá dài / delete confirmId rỗng bị từ chối', () => {
+    expect(renameProjectBodySchema.safeParse({ name: 'x'.repeat(201) }).success).toBe(false);
+    expect(deleteProjectBodySchema.safeParse({ confirmId: '' }).success).toBe(false);
   });
 });

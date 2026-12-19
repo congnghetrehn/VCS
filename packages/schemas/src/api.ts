@@ -259,6 +259,14 @@ export const workspaceInfoSchema = z.object({
   name: z.string(),
   projectCount: z.number().int().min(0),
   currentProject: currentProjectSchema.nullable(),
+  /** Vai của người gọi (P6.0.5): shell xác định vai cả khi chưa mở dự án. */
+  auth: z
+    .object({
+      role: roleSchema,
+      actor: z.string(),
+      via: z.enum(['token', 'admin-token', 'localhost']),
+    })
+    .optional(),
 });
 export type WorkspaceInfo = z.infer<typeof workspaceInfoSchema>;
 
@@ -334,7 +342,7 @@ export const packageManifestSchema = z.object({
   projectId: projectIdSchema,
   projectName: z.string(),
   includeResults: z.boolean(),
-  files: z.array(packageFileEntrySchema),
+  files: z.array(packageFileEntrySchema).min(1),
 });
 export type PackageManifest = z.infer<typeof packageManifestSchema>;
 
@@ -395,7 +403,15 @@ export const dashboardSummarySchema = z.object({
   /** Việc cần làm suy từ số đếm thật (mã ổn định + số lượng). */
   todos: z.array(
     z.object({
-      code: z.string().min(1),
+      code: z.enum([
+        'project-invalid',
+        'no-tags',
+        'tags-unassigned',
+        'no-equipment',
+        'no-controller',
+        'no-tests',
+        'problems-error',
+      ]),
       count: z.number().int().min(0).optional(),
       route: z.string().optional(),
     }),

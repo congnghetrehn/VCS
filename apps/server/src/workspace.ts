@@ -625,6 +625,9 @@ export class WorkspaceService {
    * (như workspace.yaml OQ-483), giữ mọi field dữ liệu.
    */
   rename(id: string, name: string, openId?: string | null): ProjectSummary {
+    if (name.trim() === '' || name.trim().length > 200) {
+      throw new WorkspaceError('PJ-E006', 400, `tên hiển thị dự án '${id}' phải 1–200 ký tự`);
+    }
     const dir = this.resolveProjectDir(id);
     const projectPath = join(dir, PROJECT_FILE);
     let raw: unknown;
@@ -640,7 +643,7 @@ export class WorkspaceService {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
       throw new WorkspaceError('PJ-E009', 422, `dự án '${id}' ${PROJECT_FILE} phải là mapping YAML`);
     }
-    (raw as Record<string, unknown>)['name'] = name;
+    (raw as Record<string, unknown>)['name'] = name.trim();
     const tmp = join(dir, `.vcs.project.yaml.tmp-${String(process.pid)}-${randomUUID()}`);
     writeFileSync(tmp, stringifyYaml(raw), 'utf8');
     renameSync(tmp, projectPath);

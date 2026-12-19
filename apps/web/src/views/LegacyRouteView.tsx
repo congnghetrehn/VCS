@@ -3,6 +3,7 @@
 // chuyển view; banner khi :p khác dự án đang mở (dữ liệu legacy thuộc
 // dự án đang mở trên server — nói rõ, không giả).
 
+import { useEffect } from 'react';
 import { LegacyApp, type LegacyView } from '../LegacyApp.js';
 import { openProject } from '../api/workspace.js';
 import { t } from '../i18n/index.js';
@@ -14,6 +15,11 @@ export default function LegacyRouteView(props: RouteViewProps) {
   const view: LegacyView = legacyViewForRoutePath(props.routePath ?? '') ?? 'tags';
   const routeProjectId = props.projectId;
   const openId = useShellStore((s) => s.projectId);
+  // View legacy (đặc biệt HMI designer/Plant) cần bề ngang: thu inspector
+  // + dock khi vào, người dùng mở lại bằng nút shell khi cần.
+  useEffect(() => {
+    useShellStore.getState().set({ inspectorOpen: false, dockOpen: false });
+  }, []);
   const mismatch = routeProjectId !== null && openId !== null && routeProjectId !== openId;
   const noneOpen = routeProjectId !== null && openId === null;
 

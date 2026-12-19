@@ -264,7 +264,9 @@ describe('Catalog M6 P6.0.2 (STO/JOB/AUTH/WA/PJ)', () => {
     expect(WA_CATALOG.codes()).toEqual(['WA-E001', 'WA-E002', 'WA-W001']);
     expect(PJ_CATALOG.codes()).toEqual([
       'PJ-E001', 'PJ-E002', 'PJ-E003', 'PJ-E004', 'PJ-E005', 'PJ-E006',
-      'PJ-E007', 'PJ-E008', 'PJ-E009', 'PJ-E010', 'PJ-E011', 'PJ-W001',
+      'PJ-E007', 'PJ-E008', 'PJ-E009', 'PJ-E010', 'PJ-E011', 'PJ-E012',
+      'PJ-E013', 'PJ-E014', 'PJ-E015', 'PJ-E016', 'PJ-E017', 'PJ-E018',
+      'PJ-W001', 'PJ-W002',
     ]);
     for (const cat of [STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG]) {
       for (const [code, info] of cat.entries()) {

@@ -379,19 +379,23 @@ function ProjectDialog(props: {
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
+  const onErrorRef = useRef(props.onError);
+  onErrorRef.current = props.onError;
+  const jobId = job?.id;
+  const jobState = job?.state;
   useEffect(() => {
-    if (job === null || job.state === 'done' || job.state === 'error') return;
+    if (jobId === undefined || jobState === 'done' || jobState === 'error') return;
     const timer = setInterval(() => {
-      void fetchPackageJob(job.id)
+      void fetchPackageJob(jobId)
         .then(setJob)
         .catch((err: unknown) => {
-          props.onError(err instanceof Error ? err.message : String(err));
+          onErrorRef.current(err instanceof Error ? err.message : String(err));
         });
     }, 300);
     return () => {
       clearInterval(timer);
     };
-  }, [job, props]);
+  }, [jobId, jobState]);
 
   const submit = async (): Promise<void> => {
     setBusy(true);

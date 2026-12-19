@@ -23,3 +23,15 @@ describe('legacy routes', () => {
     expect(legacyViewRoute('ce', 'hello-tags')).toBe('/p/hello-tags/data/ce');
   });
 });
+
+describe('legacy routes bổ sung', () => {
+  it('mọi view round-trip route pattern → view', () => {
+    for (const [view, suffix] of Object.entries(LEGACY_ROUTE_SUFFIX)) {
+      expect(legacyViewForRoutePath(`/p/:p/${suffix}`)).toBe(view);
+    }
+  });
+  it('route lạ/wildcard → null', () => {
+    expect(legacyViewForRoutePath('/p/:p/data/*')).toBeNull();
+    expect(legacyViewForRoutePath('/')).toBeNull();
+  });
+});

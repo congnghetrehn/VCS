@@ -22,3 +22,23 @@ describe('searchProjects', () => {
     expect(searchTags('BTN', null)).toEqual([]);
   });
 });
+
+describe('searchProjects bổ sung', () => {
+  it('không phân biệt hoa thường, giới hạn 10 kết quả', () => {
+    useShellStore.getState().set({
+      projects: Array.from({ length: 15 }, (_, i) => ({
+        id: `p${String(i)}`,
+        name: `Line ${String(i)}`,
+        status: 'ok' as const,
+        pinned: false,
+        archived: false,
+        open: false,
+      })),
+    });
+    expect(searchProjects('LINE')).toHaveLength(10);
+  });
+  it('query khoảng trắng → []', () => {
+    expect(searchProjects('   ')).toEqual([]);
+    expect(searchTags('  ', 'p1')).toEqual([]);
+  });
+});
