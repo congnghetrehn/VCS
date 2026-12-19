@@ -562,6 +562,22 @@ export const I18N_KEYS = [
   'ui.state.error',
   'ui.help.label',
   'ui.help.close',
+  'ui.table.filter',
+  'ui.table.exportCsv',
+  'ui.table.selectAll',
+  'ui.table.selectRow',
+  'ui.table.selected',
+  'ui.table.rows',
+  'ui.table.empty',
+  'ui.form.submit',
+  'ui.picker.placeholder',
+  'ui.picker.empty',
+  'ui.wizard.back',
+  'ui.wizard.next',
+  'ui.wizard.finish',
+  'ui.wizard.step',
+  'ui.editor.loading',
+  'ui.editor.fallback',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];
