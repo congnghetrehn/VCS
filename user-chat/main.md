@@ -6283,3 +6283,11 @@ Log tới thời điểm 2026-12-19 08:46 +07.
 ---
 Log tới thời điểm 2026-12-19 09:37 +07.
 ---
+
+## 2026-12-19 10:02 +07 — T-OQ-021 xong, PR #150 merge develop 550ad63
+
+**Em Charmy:** Xong rồi anh Tiến ơi, T-OQ-021 đóng gọn trong buổi sáng thứ Bảy. PR #150 đã merge vào develop 550ad63, CI 8/8 job xanh. TONR_TIME 20→16 byte đúng số đo rig, bỏ hidden _accum, ET đóng vai accum, ngữ nghĩa giữ nguyên. Gate local lint/depcheck/typecheck/build exit 0; unit 5136 passed, 1 flake serve SIGTERM chạy lại riêng 11/11. Còn mở một phần OQ-425: bit R@+12.3 vẫn là giả định chưa đo, để probe rig lần sau. Việc tiếp theo phía em là T-OQ-022/T-OQ-023 gộp buổi K4/K5 tuần sau cùng anh; hôm nay không còn việc nào chờ anh.
+
+---
+Log tới thời điểm 2026-12-19 10:02 +07.
+---
