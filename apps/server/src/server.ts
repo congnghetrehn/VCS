@@ -243,6 +243,7 @@ export async function createServer(
     },
   });
   const hub = new WsHub(fastify, service, {
+    auth,
     tickMs: Math.max(1, Math.round(1000 / config.uiRateHz)),
     maxConnections: config.maxConnections,
     maxMessageBytes: config.maxPayloadBytes,
