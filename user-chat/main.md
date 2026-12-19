@@ -6273,3 +6273,13 @@ Log tới thời điểm 2026-12-16 09:58 +07.
 ---
 Log tới thời điểm 2026-12-19 08:46 +07.
 ---
+
+## 2026-12-19 09:37 +07 — Anh chốt bắt đầu T-OQ-021 luôn
+
+**Anh Tiến:** Bắt đầu T-OQ-021 luôn, gate đầy đủ rồi PR như thường lệ
+
+**Em Mi:** Dạ, em Mi bắt đầu T-OQ-021 ngay đây anh: sửa TONR_TIME 20→16 byte theo số đo rig 18/12, giữ nguyên ngữ nghĩa chạy, cập nhật spec/semantics/STATE/OQ, gate đầy đủ lint + depcheck + typecheck + unit + build trước commit, rồi PR vào develop, dispatch CI, xanh thì merge như thường lệ. Xong em báo anh số PR, merge commit và số test thật ạ. Anh cứ nghỉ cuối tuần, việc này phía em.
+
+---
+Log tới thời điểm 2026-12-19 09:37 +07.
+---

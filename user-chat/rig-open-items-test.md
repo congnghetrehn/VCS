@@ -761,3 +761,12 @@ Dạ, em Charmy làm tiếp ngay với phê duyệt của anh ạ. Xong PR và m
 
 ## 2026-12-18 17:12 +07 — Charmy_03 (báo cáo docs)
 Đã cập nhật docs và merge xong ạ. PR #148, merge commit de30391 trên develop, CI xanh. Đóng trọn OQ-430, OQ-452, OQ-454, OQ-457 và #21 OV. Còn mở 12/473: 105, 419, 425, 432, 433, 445, 448, 461, 462, 469, 472, 473. Ba việc sửa code T-OQ-021 TONR 16 byte, T-OQ-022 mapping String bridge, T-OQ-023 nối CT. K4/K5 ghi rõ chưa chạy, hoãn sang tuần sau.
+
+## 2026-12-19 09:37 +07 — anh Tiến
+Cập nhật tracker lên bản mới, bỏ #21 OV, ghi K4/K5 sang tuần sau, không re-share link public
+
+## 2026-12-19 09:37 +07 — Charmy_03
+Dạ, em Charmy đang cập nhật VCS Tracker lên bản mới theo nội dung đã soạn: bỏ #21 OV, OQ còn 12/473, K4/K5 ghi sang tuần sau, không re-share link public. Xong em báo anh ạ.
+
+## 2026-12-19 09:39 +07 — Charmy_03 (báo cáo tracker)
+VCS Tracker đã lên v61: bỏ #21 OV, OQ 12/473, chờ anh 5 việc tuần sau (K4, K5/P0.9, X-002/X-004/X-005), việc phía assistant T-OQ-021/022/023. Không re-share link public; link public vẫn bản cũ.
