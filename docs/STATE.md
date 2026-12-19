@@ -196,6 +196,8 @@
 - [§40 — Designer HMI tương tác đầy đủ (T-OQ-018, 2026-12-17)](#40--designer-hmi-tương-tác-đầy-đủ-t-oq-018-2026-12-17)
 - [§41 — Buổi rig gộp 2026-12-18: K1–K3 đã chạy, K4/K5 hoãn sang tuần sau](#41--buổi-rig-gộp-2026-12-18-k1k3-đã-chạy-k4k5-hoãn-sang-tuần-sau)
 - [§42 — P6.0.1 audit UI M0–M5 + ma trận parity (2026-12-19)](#42--p601-audit-ui-m0m5--ma-trận-parity-2026-12-19)
+- [§43 — P6.0.2 store/protocol v2 (PLAN + quyết định, 2026-12-19)](#43--p602-storeprotocol-v2-plan--quyết-định-2026-12-19)
+- [44. P6.0.3 WorkspaceService + ProjectSession + project API + `vcs serve <workspace>` (2026-12-19)](#44-p603-workspaceservice--projectsession--project-api--vcs-serve-workspace-2026-12-19)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -208,10 +210,10 @@
 ## 1. Vị trí hiện tại
 
 - Milestone: **M6 — Webapp hoàn thiện FAT-first, khởi động 2026-12-19** (docs/specs/M6-webapp-spec.md, docs/ROADMAP.md). **M0–M5 đã ký 6/6** (M5 ký 2026-12-16 với gap ghi rõ, docs/STATE.md/§8; `main` ở `a461a0c` + commit upload `_incoming` `36dbb05` chờ chủ sản phẩm quyết dọn). Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 đã duyệt 2026-12-19 (docs/OWNER-INBOX.md/D-020).
-- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 merge PR #152; pha B hiện trạng M0–M5 + baseline hash merge PR #153 (develop `68f3c8f`); **P6.0.1 audit UI + ma trận parity xong** (docs/acceptance/ui-audit.md, docs/parity-matrix.md, `scripts/check-parity.mjs`; chi tiết docs/STATE.md/§42). Tiếp theo: **P6.0.2** store/jobs/auth/protocol v2.
+- Prompt đang làm / vừa xong: pha A hợp nhất docs M6 merge PR #152; pha B hiện trạng M0–M5 + baseline hash merge PR #153; **P6.0.1 audit UI + ma trận parity** merge PR #154 (docs/STATE.md/§42); **P6.0.2 store/jobs/auth/protocol v2** merge PR #155 (develop `29af21d`, docs/STATE.md/§43); **P6.0.3 WorkspaceService + ProjectSession + project API + `vcs serve <workspace>` xong trên nhánh, chờ gate độc lập + PR** (docs/STATE.md/§44). Tiếp theo: **P6.0.4** shell/registry/design system.
 - Skill mới M6 chưa viết, hạn: `docs/skills/SKILL-fat-and-reporting.md` trước P6.3.7, `docs/skills/SKILL-process-modeling.md` trước P6.5.2, `docs/skills/SKILL-3d-twin.md` trước P6.6.1 (docs/specs/M6-webapp-spec.md/§22; ghi ở đây 2026-12-19 vì docs/PROMPTS.md + docs/OWNER-INBOX.md chưa ghi hạn này).
-- Nhánh: `m6/p6.0.1-ui-audit` (từ develop `68f3c8f`)
-- Cập nhật lần cuối: 2026-12-19 bởi AI (P6.0.1; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
+- Nhánh: `m6/p6.0.3-workspace-session` (từ develop `29af21d`)
+- Cập nhật lần cuối: 2026-12-19 bởi AI (P6.0.3; lịch sử chi tiết ở các mục §10 trở đi và docs/OWNER-INBOX.md/§0)
 
 ## 2. Tiến độ prompt
 
@@ -8433,3 +8435,20 @@ docs/parity). Điểm chính đã chạy thật:
   29 loại WS — `check-parity` khớp.
 - **CHƯA CHẠY:** cài thử better-sqlite3 trên Windows (CI windows phải
   chứng minh binary đóng gói sẵn); rig thật không thuộc phạm vi phase.
+
+## 44. P6.0.3 WorkspaceService + ProjectSession + project API + `vcs serve <workspace>` (2026-12-19)
+
+> Plan: `~/workspace/proactivity/p6.0.3-plan-2026-12-19.md` (phạm vi docs/specs/M6-webapp-spec.md/§3.2, §6, §14, §18; docs/AMENDMENTS.md/F1). **Anh Tiến chốt A hết Q1–Q3 2026-12-19 14:31 +07:** Q1 chỉ `engineer` tạo/mở/đóng/reload/nhân bản/lưu trữ dự án (action mới `manageWorkspace`), witness/instructor xem danh sách, trainee không thấy; Q2 **không hard-delete API**, chỉ archive đảo ngược; Q3 zip export/import hoãn P6.0.5, **không thêm dependency**, không đổi `package.json`/lockfile.
+
+**Đã làm (nhánh `m6/p6.0.3-workspace-session` từ `develop` `29af21d`):**
+
+- **WorkspaceService** (`apps/server/src/workspace.ts`): nhận diện workspace/project theo plan §3.1 (có `vcs.project.yaml` = project, kể cả khi có cả `workspace.yaml`; workspace.yaml hoặc ≥1 dự án con một cấp = workspace; thư mục trống/không nhận diện = workspace rỗng, tạo `workspace.yaml` tối thiểu — đổi hành vi cũ `vcs serve <thư mục trống>` exit 2). `workspace.yaml` là chỉ mục + auth (loose object, giữ field lạ + `auth.tokens` khi ghi atomic temp→fsync→rename; phần auth sai = AUTH-E004, chỉ mục sai = PJ-E009, dừng ồn ào). `list` quét một cấp, dự án lỗi hiện `status:'invalid'` + diagnostics, symlink thoát gốc = invalid PJ-E006, pinned trước, archived ẩn mặc định, không tạo `.vcs/` khi list. `create` scaffold đủ thư mục + `vcs.project.yaml` + tags (controller `demo-loopback` builtin BTN_START→LAMP_RUN, hoặc `none`), `plcScanMs < stepMs` = WA-E001 không tạo thư mục. `duplicate` chép cây định nghĩa trừ `.vcs/` + `fixtures-real/` mọi cấp, bỏ symlink. `archive/unarchive` chỉ cờ trong chỉ mục; archive dự án đang mở = PJ-E007.
+- **ProjectSession** (`apps/server/src/project-session.ts`): tách toàn bộ trạng thái một dự án (model/bundle/store/repo/artifacts/SimulationService/WsHub/FileService+watcher/JobService/GatewayManager/import sessions/HMI) khỏi `createServer`; route theo dự án đăng ký nguyên vẹn trên Fastify nội bộ của session, tiến trình ngoài delegate `/api/*` qua `session.routes.inject()` phân giải session tại thời điểm request (SessionRef; chưa mở = 409 PJ-E005, đang đóng = PJ-E011; giữ `remoteAddress` gốc nên auth ngoài loopback không bị bypass). `close()` idempotent đúng thứ tự plan §3.3: audit `project.closed` → hủy job có trần chờ (job phớt lờ abort = JOB-E002 + PJ-W001, ghi muộn cô lập) → đóng WS 1001 (nhả held) → gateway stop → sim stop → **gọi + await `stop()` mọi controller có stop** (external teardown + builtin STOP; lỗi/treo quá trần 5 s = PJ-W001, không nuốt) → watcher → routes → store đóng cuối. Sửa rò cũ: `server.stop()` trước đây không gọi controller stop, JobService chờ vô hạn.
+- **Chuyển dự án an toàn:** validate dự án B (load + compile PLC + comms.yaml) **trước** khi đóng A — B lỗi thì A nguyên vẹn; B lỗi runtime lúc mở sau khi A đã đóng = không dự án nào mở, báo ồn ào, không tự mở lại A. Reload validate trước, reset sim, audit `project.reloaded`. Mở cùng id = idempotent. Khóa vòng đời (mutex) cho open/close/reload/create/duplicate/archive.
+- **API** `/api/v1/workspace` + `/projects` + `POST /projects/:id/open|close|reload|duplicate|archive|unarchive` (Origin check, ma trận vai Q1=A, không DELETE — route workspace lạ 404), topic WS `workspace` (bus cấp tiến trình, snapshot + sự kiện seq), `welcome` v1/v2 thêm `projectId` (additive), env health thêm `workspace`/`currentProject`. Audit `project.created/opened/closed/reloaded/duplicatedFrom/duplicatedTo/archived/unarchived` ghi vào DB dự án liên quan (không DB workspace — tầng C); auth fail khi chưa mở dự án chỉ log (giới hạn đã ghi plan §3.5). Diagnostic mới PJ-E005…PJ-E011 + PJ-W001, `docs/diagnostics.md` sinh lại 184→192 mã.
+- **CLI:** `vcs serve <workspace> [--project <id>]` (mặc định mở `lastOpenedProjectId`, banner workspace nêu số dự án + dự án đang mở/chưa mở/rỗng; `--project` sai/archived = exit 3 kèm danh sách id, dự án khởi động lỗi = exit 2); serve project giữ nguyên banner/exit. Parity matrix thêm hàng workspace (39 hàng, 94 route, chưa có UI — việc P6.0.5), `check-parity` exit 0; docs/acceptance/ui-audit.md/§4 cập nhật.
+- **Test mới 87** (schemas 10, workspace 28, session/close/chuyển 19, API 21, CLI 9; mục tiêu plan ~60): gồm 20× open/close + đổi tên DB, adapter stop await/lỗi/treo, job abort/phớt lờ, watcher im sau close, cổng Modbus bind lại, chuyển A→B→A ghi file chỉ vào B, WS 1001 + welcome đổi projectId, ma trận vai × thao tác, archive/Q2 không DELETE. Kỳ vọng test cũ sửa duy nhất: welcome thêm `projectId` (chủ đích additive) và serve thư mục trống → workspace rỗng (chủ đích P6.0.3). Baseline hash 3 ví dụ không đổi (kiểm ở gate cuối).
+
+**Sai khác plan (ghi rõ):** (1) Delegation + route workspace API hạ cánh cùng commit tách ProjectSession thay vì commit riêng — Fastify nội bộ là ranh giới session, tách commit sẽ để trạng thái trung gian route đóng trên session đã chết; commit test API + docs tách bù, tổng 7 commit thay 8. (2) Audit create/duplicate mở store ngắn hạn nên dự án mới có `.vcs/` chứa đúng dòng audit (bằng chứng FAT/kết quả không nhân bản). (3) `workspace.yaml` ghi lại mất comment YAML (giữ mọi field dữ liệu). Mặc định tầng B: docs/open-questions.md/OQ-479…OQ-485. Probe ổ mạng OQ-476 chưa làm (không máy rig/ổ share trong phiên này).
+
+**Chưa chạy:** UI danh sách dự án/wizard/banner (P6.0.5), zip export/import (P6.0.5, Q3=A), Windows CI + máy thật/rig (coordinator/CI sau PR), probe ổ mạng OQ-476. Việc tiếp: P6.0.4 shell/registry/design system.

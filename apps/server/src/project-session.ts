@@ -1,0 +1,654 @@
+// ProjectSession — @vcs/server (M6 §3.2, P6.0.3 PJ-04).
+// Sở hữu mọi thứ per-project: model/PLC/bundle/SimulationService/WsHub+
+// EventBus/FileService/JobService/store/repo/artifacts/GatewayManager/
+// import sessions/HMI store + route của dự án. close() dọn sạch theo
+// thứ tự cố định, idempotent, lỗi từng bước gom thành Diagnostic không
+// nuốt — gồm gọi/await stop() controller external (chỗ rò trước
+// P6.0.3: server.stop không gọi, socket/vòng nền adapter chỉ chết theo
+// tiến trình). Process-level (Fastify nghe cổng, AuthLite,
+// WorkspaceService) nằm ở server.ts và delegate qua SessionRef.
+
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { ProjectInvalidError, createSimulation, type SimulationBundle } from '@vcs/kernel';
+import {
+  GatewayManager,
+  RingLog,
+  modbusAdapterExtension,
+  parseCommsFile,
+  pkiPaths,
+  plcsimAdapterExtension,
+  s7AdapterExtension,
+  type CommsFile,
+} from '@vcs/comms';
+import { loadProject, nodeFS, type ProjectModel } from '@vcs/project';
+import {
+  PJ_CATALOG,
+  diag,
+  hasErrors,
+  type CurrentProject,
+  type Diagnostic,
+} from '@vcs/schemas';
+import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
+import { ArtifactStore, StoreRepo, openStore, type RunStore } from '@vcs/store';
+import type { ServerConfig } from './config.js';
+import { SERVER_EXTENSIONS } from './extensions.js';
+import { loadPlcProgram, plcExtension, type PlcLoadResult } from './plc.js';
+import { registerRestRoutes, type ProjectInfo } from './routes.js';
+import { registerCommsRoutes } from './comms-routes.js';
+import { registerTiaRoutes } from './tia-routes.js';
+import { HmiStore } from './hmi-store.js';
+import { registerHmiRoutes } from './hmi-routes.js';
+import { ImportSessionStore } from './import-session.js';
+import { registerImportRoutes } from './import-routes.js';
+import { registerPlantRoutes } from './plant-routes.js';
+import { registerCeRoutes } from './ce-routes.js';
+import { registerTestRoutes } from './test-routes.js';
+import { FileService } from './files.js';
+import { registerFilesRoutes } from './routes/v1/files.js';
+import type { EventBus } from './event-bus.js';
+import { SimulationService } from './sim-service.js';
+import type { AuditSink, AuthContext, AuthLite } from './auth.js';
+import { WsHub, type WsLogger } from './ws.js';
+import { JobService } from './jobs.js';
+import { registerJobsRoutes } from './routes/v1/jobs.js';
+import { registerAuditRoutes } from './routes/v1/audit.js';
+import { WorkspaceError } from './workspace.js';
+
+/** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
+export const SESSION_CLOSE_TIMEOUT_MS = 5000;
+
+export interface ProjectSessionDeps {
+  auth: AuthLite;
+  config: ServerConfig;
+  /** Đồng hồ wall cho Pacer (test tiêm đồng hồ giả). */
+  now?: () => number;
+  noComms?: boolean;
+  templatesDir?: string;
+  /** EventBus cấp tiến trình cho topic workspace. */
+  workspaceBus?: EventBus;
+  logger?: WsLogger;
+  /** Trần chờ đóng job/adapter, ms (mặc định 5000). */
+  closeTimeoutMs?: number;
+}
+
+/** Kết quả validate trước khi mở (chưa mở store/gateway/cổng). */
+export interface ValidatedProject {
+  model: ProjectModel;
+  plc: PlcLoadResult | null;
+  commsFile: CommsFile | undefined;
+  diagnostics: Diagnostic[];
+}
+
+/**
+ * Validate dự án mà chưa chạm tài nguyên: loadProject + biên dịch PLC +
+ * parse comms.yaml. Lỗi → ProjectInvalidError; caller chuyển dự án giữ
+ * nguyên session cũ đang chạy khi validate dự án mới thất bại.
+ */
+export async function validateProject(
+  dir: string,
+  opts?: { noComms?: boolean },
+): Promise<ValidatedProject> {
+  const model = await loadProject(nodeFS(dir));
+  if (hasErrors(model.diagnostics)) {
+    throw new ProjectInvalidError(model.diagnostics);
+  }
+  const plc = await loadPlcProgram(dir, model.catalog.all());
+  if (plc !== null && hasErrors(plc.diagnostics)) {
+    throw new ProjectInvalidError([...plc.diagnostics]);
+  }
+  let commsFile: CommsFile | undefined;
+  if (opts?.noComms !== true) {
+    const commsRel = model.config.files.comms;
+    const commsAbs = join(dir, ...commsRel.split('/'));
+    let text: string | undefined;
+    try {
+      text = await readFile(commsAbs, 'utf8');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new ProjectInvalidError([
+          diag(
+            'COM-E001',
+            'error',
+            `không đọc được file comms '${commsRel}': ${err instanceof Error ? err.message : String(err)}`,
+            undefined,
+            'Kiểm tra quyền đọc file comms.yaml.',
+          ),
+        ]);
+      }
+    }
+    if (text !== undefined) {
+      const parsed = parseCommsFile(text, commsRel);
+      if (!parsed.ok) throw new ProjectInvalidError(parsed.diagnostics);
+      commsFile = parsed.file;
+    }
+  }
+  return {
+    model,
+    plc,
+    commsFile,
+    diagnostics: [...model.diagnostics, ...(plc?.diagnostics ?? [])],
+  };
+}
+
+export interface CloseSessionOptions {
+  /** Người thao tác đóng (audit project.closed); vắng → system. */
+  ctx?: AuthContext;
+  reason?: string;
+  timeoutMs?: number;
+}
+
+export class ProjectSession {
+  readonly id: string;
+  readonly dir: string;
+  readonly model: ProjectModel;
+  readonly bundle: SimulationBundle;
+  readonly service: SimulationService;
+  readonly hub: WsHub;
+  readonly manager: GatewayManager;
+  readonly files: FileService;
+  readonly jobs: JobService;
+  readonly store: RunStore;
+  readonly repo: StoreRepo;
+  readonly artifacts: ArtifactStore;
+  readonly eventBus: EventBus;
+  readonly importSessions: ImportSessionStore;
+  readonly hmiStore: HmiStore;
+  readonly projectInfo: ProjectInfo;
+  /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
+  readonly startupDiagnostics: Diagnostic[];
+  /** Fastify nội bộ chứa route của dự án; server delegate qua inject. */
+  readonly routes: FastifyInstance;
+  readonly #deps: ProjectSessionDeps;
+  #closing = false;
+  #closePromise: Promise<Diagnostic[]> | undefined;
+  #started = false;
+
+  private constructor(
+    id: string,
+    dir: string,
+    deps: ProjectSessionDeps,
+    parts: {
+      model: ProjectModel;
+      bundle: SimulationBundle;
+      service: SimulationService;
+      hub: WsHub;
+      manager: GatewayManager;
+      files: FileService;
+      jobs: JobService;
+      store: RunStore;
+      repo: StoreRepo;
+      artifacts: ArtifactStore;
+      importSessions: ImportSessionStore;
+      hmiStore: HmiStore;
+      projectInfo: ProjectInfo;
+      startupDiagnostics: Diagnostic[];
+      routes: FastifyInstance;
+    },
+  ) {
+    this.id = id;
+    this.dir = dir;
+    this.#deps = deps;
+    this.model = parts.model;
+    this.bundle = parts.bundle;
+    this.service = parts.service;
+    this.hub = parts.hub;
+    this.manager = parts.manager;
+    this.files = parts.files;
+    this.jobs = parts.jobs;
+    this.store = parts.store;
+    this.repo = parts.repo;
+    this.artifacts = parts.artifacts;
+    this.eventBus = parts.hub.eventBus;
+    this.importSessions = parts.importSessions;
+    this.hmiStore = parts.hmiStore;
+    this.projectInfo = parts.projectInfo;
+    this.startupDiagnostics = parts.startupDiagnostics;
+    this.routes = parts.routes;
+  }
+
+  get closing(): boolean {
+    return this.#closing;
+  }
+
+  get started(): boolean {
+    return this.#started;
+  }
+
+  /** Audit sink của session này (ghi vào DB dự án, append-only). */
+  audit(entry: Parameters<AuditSink>[0]): void {
+    this.repo.appendAudit({
+      actor: entry.actor,
+      role: entry.role,
+      action: entry.action,
+      entity: entry.entity,
+      ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+    });
+  }
+
+  currentProject(): CurrentProject {
+    const sim = this.service.simState();
+    return {
+      id: this.id,
+      name: this.model.config.name,
+      language: this.model.config.language,
+      stepMs: this.model.config.simulation.stepMs,
+      simState: sim.state,
+      simTimeMs: sim.simTimeMs,
+    };
+  }
+
+  /**
+   * Mở session: validate (nếu chưa) → bundle → store → service/hub →
+   * files/jobs → gateway manager → route. Lỗi giữa chừng đóng ngược
+   * thứ tự mở (bài học EBUSY Windows P6.0.2), lỗi đóng phụ không che
+   * lỗi gốc.
+   */
+  static async open(
+    id: string,
+    dir: string,
+    deps: ProjectSessionDeps,
+    validated?: ValidatedProject,
+  ): Promise<ProjectSession> {
+    const cleanups: Array<() => void | Promise<void>> = [];
+    const registerCleanup = (close: () => void | Promise<void>): void => {
+      cleanups.push(close);
+    };
+    try {
+      return await ProjectSession.#openInner(id, dir, deps, validated, registerCleanup);
+    } catch (err) {
+      for (const close of cleanups.reverse()) {
+        try {
+          await close();
+        } catch {
+          // Đóng lỗi phụ không được che lỗi mở gốc.
+        }
+      }
+      throw err;
+    }
+  }
+
+  static async #openInner(
+    id: string,
+    dir: string,
+    deps: ProjectSessionDeps,
+    validated: ValidatedProject | undefined,
+    registerCleanup: (close: () => void | Promise<void>) => void,
+  ): Promise<ProjectSession> {
+    const { model, plc, commsFile } =
+      validated ?? (await validateProject(dir, { noComms: deps.noComms ?? false }));
+    const bundle = await createSimulation(model, {
+      extensions: [
+        ...SERVER_EXTENSIONS,
+        modbusAdapterExtension({ projectDir: dir }),
+        plcsimAdapterExtension(),
+        s7AdapterExtension({ projectDir: dir }),
+        ...(plc !== null ? [plcExtension(plc.program)] : []),
+      ],
+      errorPolicy: 'isolate',
+    });
+    registerCleanup(async () => {
+      await stopControllers(bundle, SESSION_CLOSE_TIMEOUT_MS);
+    });
+    const store = openStore(dir);
+    registerCleanup(() => {
+      store.close();
+    });
+    const repo = new StoreRepo(store.driver);
+    const artifacts = new ArtifactStore(store, repo);
+    const auditSink: AuditSink = (entry) => {
+      repo.appendAudit({
+        actor: entry.actor,
+        role: entry.role,
+        action: entry.action,
+        entity: entry.entity,
+        ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+      });
+    };
+    // Fastify nội bộ: route dự án đăng ký ở đây, server cấp tiến trình
+    // delegate request qua inject theo session hiện hành (SessionRef).
+    const routes = Fastify({
+      logger: false,
+      // Import session base64 20 MB file ≈ 27 MB body (route tự đặt 30 MB).
+      bodyLimit: 30 * 1024 * 1024,
+    });
+    registerCleanup(() => routes.close());
+    const hubRef: { current: WsHub | undefined } = { current: undefined };
+    const service = new SimulationService(bundle, {
+      ...(deps.now !== undefined ? { now: deps.now } : {}),
+      onState: () => {
+        hubRef.current?.broadcastStateNow();
+      },
+      onDiagnostic: (d) => {
+        hubRef.current?.broadcastDiagnostics(d);
+      },
+      onReset: () => {
+        hubRef.current?.broadcastSnapshotNow();
+      },
+    });
+    const hub = new WsHub(routes, service, {
+      auth: deps.auth,
+      audit: auditSink,
+      tickMs: Math.max(1, Math.round(1000 / deps.config.uiRateHz)),
+      maxConnections: deps.config.maxConnections,
+      maxMessageBytes: deps.config.maxPayloadBytes,
+      projectId: id,
+      ...(deps.logger !== undefined ? { logger: deps.logger } : {}),
+      ...(deps.workspaceBus !== undefined ? { workspaceBus: deps.workspaceBus } : {}),
+    });
+    hubRef.current = hub;
+    registerCleanup(() => {
+      service.stop();
+    });
+    registerCleanup(() => {
+      hub.stop('project closing');
+    });
+    const files = new FileService(dir);
+    files.startWatching((change) => {
+      hub.eventBus.publish('files', 'files.changed', change);
+    });
+    registerCleanup(() => files.close());
+    hub.setSnapshotProvider('files', () => files.snapshot());
+    const jobs = new JobService({ repo, artifacts, eventBus: hub.eventBus, audit: auditSink });
+    registerCleanup(async () => { await jobs.close(); });
+    hub.setSnapshotProvider('jobs', () => jobs.snapshot());
+    hub.setJobCanceller((jobId, ctx) => jobs.cancel(jobId, ctx));
+    const manager = await GatewayManager.create(
+      commsFile ?? { modbusServers: [], opcuaServers: [], s7Servers: [] },
+      {
+        broker: service.broker,
+        bundle,
+        log: new RingLog(),
+        pki: pkiPaths(join(dir, '.vcs', 'pki')),
+        projectDir: dir,
+        commsPath: model.config.files.comms,
+        tagDefs: model.catalog.all(),
+        projectHasErrorDiagnostics: hasErrors(model.diagnostics),
+        emitDiagnostic: (d) => {
+          hub.broadcastDiagnostics(d);
+        },
+        simState: () => {
+          const s = service.simState();
+          return {
+            state: s.state === 'RUNNING' ? 'running' : s.state === 'PAUSED' ? 'paused' : 'stopped',
+            simTimeMs: s.simTimeMs,
+            stepCount: s.stepCount,
+            timeScale: s.timeScale === 'max' ? (s.achievedScale > 0 ? s.achievedScale : 1) : s.timeScale,
+          };
+        },
+        onStatusChange: () => {
+          hub.broadcastCommsStatusNow();
+        },
+        onLogEntries: (entries) => {
+          hub.broadcastCommsLog(entries);
+        },
+      },
+    );
+    registerCleanup(() => manager.stopAll());
+    hub.attachComms(manager);
+    const projectInfo: ProjectInfo = {
+      name: model.config.name,
+      language: model.config.language,
+      stepMs: model.config.simulation.stepMs,
+      controllers: model.config.controllers.map((c) => {
+        if (c.mode === 'builtin') {
+          const base: ProjectInfo['controllers'][number] = {
+            id: c.id,
+            mode: c.mode,
+            vendor: c.vendor,
+          };
+          if (c.model !== undefined) base.model = c.model;
+          return base;
+        }
+        return { id: c.id, mode: c.mode };
+      }),
+      tagCount: model.catalog.all().length,
+      diagnostics: model.diagnostics,
+      equipment: (model.plant ?? []).map((inst) => ({
+        id: inst.id,
+        model: inst.model,
+        roles: Object.entries(inst.signals ?? {}).map(([role, tag]) => ({ role, tag })),
+      })),
+    };
+    const importSessions = new ImportSessionStore();
+    const hmiStore = new HmiStore(dir, model.config.files.hmi);
+    const session = new ProjectSession(id, dir, deps, {
+      model,
+      bundle,
+      service,
+      hub,
+      manager,
+      files,
+      jobs,
+      store,
+      repo,
+      artifacts,
+      importSessions,
+      hmiStore,
+      projectInfo,
+      startupDiagnostics: [
+        ...store.warnings,
+        ...model.diagnostics,
+        ...(plc?.diagnostics ?? []),
+        ...bundle.diagnostics,
+      ],
+      routes,
+    });
+    session.#registerRoutes(auditSink);
+    await routes.ready();
+    return session;
+  }
+
+  /** Đăng ký toàn bộ route per-project lên Fastify nội bộ của session. */
+  #registerRoutes(auditSink: AuditSink): void {
+    const fastify = this.routes;
+    const { auth, config } = this.#deps;
+    registerFilesRoutes(fastify, { files: this.files, auth, audit: auditSink });
+    registerJobsRoutes(fastify, { jobs: this.jobs, auth });
+    registerAuditRoutes(fastify, { repo: this.repo, auth });
+    registerRestRoutes(fastify, this.projectInfo, {
+      // GET / do server cấp tiến trình phục vụ (static/web build).
+      hasWebBuild: true,
+      plc: { dir: this.dir, tags: this.model.catalog.all() },
+      service: this.service,
+    });
+    registerImportRoutes(fastify, this.importSessions, this.dir, this.#deps.templatesDir);
+    registerPlantRoutes(fastify, this.dir);
+    registerTestRoutes(fastify, this.dir, { hub: this.hub, jobService: this.jobs });
+    registerCeRoutes(fastify, this.dir);
+    registerCommsRoutes(fastify, {
+      manager: this.manager,
+      ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+      allowedOrigins: config.allowedOrigins,
+    });
+    registerTiaRoutes(fastify, {
+      projectDir: this.dir,
+      ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+      allowedOrigins: config.allowedOrigins,
+    });
+    const hmiEquipment: Record<string, Record<string, string>> = {};
+    for (const inst of this.model.plant ?? []) {
+      hmiEquipment[inst.id] = { ...(inst.signals ?? {}) };
+    }
+    const hmiTags: Record<string, HmiTagInfo> = {};
+    for (const t of this.service.broker.list()) {
+      hmiTags[t.name] = {
+        type: hmiTagTypeOf(t.type),
+        area: t.area,
+        ...(t.scaling !== undefined ? { scaling: t.scaling } : {}),
+        writable: t.writable,
+      };
+    }
+    registerHmiRoutes(fastify, {
+      store: this.hmiStore,
+      tags: hmiTags,
+      equipment: hmiEquipment,
+      ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
+      allowedOrigins: config.allowedOrigins,
+      ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
+    });
+  }
+
+  /** Bắt đầu tick WS + gateway (khi server đã listen / mở lúc đang chạy). */
+  async start(): Promise<Diagnostic[]> {
+    if (this.#started || this.#closing) return [];
+    this.#started = true;
+    this.hub.start();
+    const startedGateways = await this.manager.startAll();
+    return startedGateways
+      .filter((r) => !r.ok)
+      .map((r) =>
+        diag(
+          r.code ?? 'COM-E001',
+          'warning',
+          `comms: gateway '${r.id}' khởi động lỗi: ${r.message ?? ''}`,
+        ),
+      );
+  }
+
+  /**
+   * Đóng session không rò, thứ tự cố định (plan P6.0.3 mục 3.3):
+   * closing+audit → jobs (trần chờ) → hub (nhả held, đóng WS 1001) →
+   * gateway → service/broker → controller external stop (trần chờ) →
+   * watcher → import/HMI cache → store cuối cùng. Idempotent; lỗi từng
+   * bước thành Diagnostic PJ-W001, không nuốt, không chặn bước sau.
+   */
+  close(opts?: CloseSessionOptions): Promise<Diagnostic[]> {
+    if (this.#closePromise !== undefined) return this.#closePromise;
+    this.#closing = true;
+    this.#closePromise = this.#closeInner(opts);
+    return this.#closePromise;
+  }
+
+  async #closeInner(opts?: CloseSessionOptions): Promise<Diagnostic[]> {
+    const timeoutMs = opts?.timeoutMs ?? this.#deps.closeTimeoutMs ?? SESSION_CLOSE_TIMEOUT_MS;
+    const diagnostics: Diagnostic[] = [];
+    const step = async (name: string, fn: () => void | Promise<void>): Promise<void> => {
+      try {
+        await fn();
+      } catch (err) {
+        diagnostics.push(
+          diag(
+            'PJ-W001',
+            'warning',
+            `đóng dự án '${this.id}': bước ${name} lỗi: ${err instanceof Error ? err.message : String(err)} — đóng tiếp tục`,
+            undefined,
+            PJ_CATALOG.get('PJ-W001')?.hint,
+          ),
+        );
+      }
+    };
+    // 1. Đánh dấu closing (request/job/lệnh WS mới → PJ-E011) + audit
+    //    project.closed trước khi đóng store.
+    this.hub.setClosing();
+    await step('audit project.closed', () => {
+      this.audit({
+        actor: opts?.ctx?.actor ?? 'system',
+        role: opts?.ctx?.role ?? 'engineer',
+        action: 'project.closed',
+        entity: this.id,
+        detail: { reason: opts?.reason ?? 'close' },
+      });
+    });
+    // 2. Jobs: hủy queued, abort running, trần chờ.
+    await step('jobs.close', async () => {
+      diagnostics.push(...(await this.jobs.close(timeoutMs)));
+    });
+    // 3. Hub: dừng tick, nhả held momentary/pulse, đóng WS 1001.
+    await step('hub.stop', () => {
+      this.hub.stop('project switching/closing');
+    });
+    // 4. Gateway Modbus/OPC UA/S7: giải phóng cổng nghe.
+    await step('manager.stopAll', () => this.manager.stopAll());
+    // 5. Sim vòng chạy + broker.
+    await step('service.stop', () => {
+      this.service.stop();
+    });
+    // 6. Controller external stop() + await, trần chờ từng cái.
+    await step('controllers.stop', async () => {
+      diagnostics.push(...(await stopControllers(this.bundle, timeoutMs)));
+    });
+    // 7. Watcher file.
+    await step('files.close', () => this.files.close());
+    // 8. Import sessions/HMI cache là in-memory theo session: bỏ theo
+    //    session (chuyển dự án mất session import dở — API nêu rõ).
+    // 9. Store đóng cuối cùng: DB đổi tên/xóa được ngay cả trên Windows.
+    await step('routes.close', () => this.routes.close());
+    await step('store.close', () => {
+      this.store.close();
+    });
+    return diagnostics;
+  }
+}
+
+/**
+ * Gọi stop() mọi controller có stop (external adapter teardown socket/
+ * vòng nền; builtin SoftPlc STOP CPU), await từng cái với trần chờ.
+ * Lỗi/quá trần cô lập thành PJ-W001, không chặn controller khác.
+ */
+export async function stopControllers(
+  bundle: SimulationBundle,
+  timeoutMs: number,
+): Promise<Diagnostic[]> {
+  const diagnostics: Diagnostic[] = [];
+  for (const controller of bundle.controllers) {
+    const stop = (controller as { stop?: unknown }).stop;
+    if (typeof stop !== 'function') continue;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const timedOut = await Promise.race([
+        Promise.resolve((stop as () => void | Promise<void>).call(controller)).then(() => false),
+        new Promise<boolean>((resolveRace) => {
+          timer = setTimeout(() => { resolveRace(true); }, timeoutMs);
+        }),
+      ]);
+      if (timedOut) {
+        diagnostics.push(
+          diag(
+            'PJ-W001',
+            'warning',
+            `đóng dự án: controller '${controller.id}' stop() quá trần ${String(timeoutMs)} ms — đóng tiếp tục`,
+            undefined,
+            PJ_CATALOG.get('PJ-W001')?.hint,
+          ),
+        );
+      }
+    } catch (err) {
+      diagnostics.push(
+        diag(
+          'PJ-W001',
+          'warning',
+          `đóng dự án: controller '${controller.id}' stop() lỗi: ${err instanceof Error ? err.message : String(err)} — đóng tiếp tục`,
+          undefined,
+          PJ_CATALOG.get('PJ-W001')?.hint,
+        ),
+      );
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  }
+  return diagnostics;
+}
+
+/**
+ * Tham chiếu session hiện hành cấp tiến trình: route/WS resolve tại
+ * thời điểm request, chưa mở dự án → PJ-E005 409, đang đóng → PJ-E011.
+ */
+export class SessionRef {
+  current: ProjectSession | null = null;
+
+  require(): ProjectSession {
+    if (this.current === null) {
+      throw new WorkspaceError(
+        'PJ-E005',
+        409,
+        'chưa mở dự án nào trong workspace — mở dự án trước (POST /api/v1/workspace/projects/:id/open)',
+      );
+    }
+    if (this.current.closing) {
+      throw new WorkspaceError('PJ-E011', 409, 'dự án đang đóng/chuyển — thử lại sau');
+    }
+    return this.current;
+  }
+}

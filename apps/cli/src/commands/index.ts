@@ -40,7 +40,7 @@ export function createProgram(): Command {
   program
     .command('validate')
     .description('Nạp dự án và in diagnostics (exit 0 ok, 2 có error, 3 sai tham số)')
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--json', 'in JSON')
     .action(async (dir: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await validateCommand(dir, opts);
@@ -49,7 +49,7 @@ export function createProgram(): Command {
   program
     .command('run')
     .description('Chạy mô phỏng headless (exit 0 ok, 2 project lỗi, 3 sai tham số)')
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--steps <n>', 'số bước chạy')
     .option('--until <duration>', 'chạy tới thời gian mô phỏng (vd 5s)')
     .option('--step-ms <n>', 'ghi đè stepMs của project')
@@ -81,16 +81,17 @@ export function createProgram(): Command {
     .description(
       'Chạy server REST + WebSocket (exit 0 dừng bằng signal, 2 project lỗi, 3 sai tham số)',
     )
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--port <n>', 'cổng lắng nghe (mặc định 4170, env VCS_PORT)')
     .option('--host <h>', 'host bind (mặc định 127.0.0.1, env VCS_HOST)')
     .option('--open', 'mở trình duyệt sau khi khởi động')
     .option('--no-comms', 'chạy server không khởi động comms (gateway Modbus/OPC UA)')
     .option('--hmi-readonly', 'server chỉ đọc HMI (chặn PUT/DELETE /api/hmi/*)')
+    .option('--project <id>', 'mở đích danh dự án trong workspace (P6.0.3)')
     .action(
       async (
         dir: string | undefined,
-        opts: { port?: string; host?: string; open?: boolean; noComms?: boolean; hmiReadonly?: boolean },
+        opts: { port?: string; host?: string; open?: boolean; noComms?: boolean; hmiReadonly?: boolean; project?: string },
       ) => {
         process.exitCode = await serveCommand(dir, opts);
       },
@@ -142,7 +143,7 @@ export function createProgram(): Command {
   plant
     .command('validate')
     .description('Kiểm tra cấu hình plant (exit 0 ok, 2 có error, 3 sai tham số)')
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--json', 'in JSON thay cho text')
     .action(async (dir: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await plantValidateCommand(dir, opts);
@@ -150,7 +151,7 @@ export function createProgram(): Command {
   plant
     .command('run')
     .description('Chạy kịch bản vòng kín (exit 0 pass, 1 có expect fail, 2 không chạy được, 3 sai tham số)')
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--scenario <file>', 'file scenario YAML (lặp được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
     .option('--until <duration>', 'chạy tới thời gian mô phỏng (vd 5s)')
     .option('--steps <n>', 'số bước chạy')
@@ -304,7 +305,7 @@ export function createProgram(): Command {
     .description(
       'Xuất mapping Modbus ra CSV (exit 0 ok, 2 lỗi dự án/file comms/mapping, 3 sai tham số)',
     )
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--server <id>', 'chỉ xuất server này (mặc định: mọi server)')
     .option('--out <file>', 'file CSV đích (chỉ với 1 server)')
     .option('--json', 'in JSON thay cho text')
@@ -321,7 +322,7 @@ export function createProgram(): Command {
     .description(
       'Khóa địa chỉ Modbus vào file lock (exit 0 ok, 2 lỗi dự án/file comms/mapping/khóa, 3 sai tham số)',
     )
-    .argument('[dir]', 'thư mục dự án')
+    .argument('[dir]', 'thư mục workspace hoặc dự án')
     .option('--server <id>', 'chỉ khóa server này (mặc định: mọi server)')
     .option('--json', 'in JSON thay cho text')
     .action(async (dir: string | undefined, opts: { server?: string; json?: boolean }) => {

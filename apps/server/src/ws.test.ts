@@ -219,6 +219,8 @@ describe('WS /ws — hello/welcome (OQ-039)', () => {
     expect(welcome).toEqual({
       type: 'welcome',
       protocolVersion: 1,
+      // P6.0.3 additive: projectId dự án đang mở (id = tên thư mục).
+      projectId: 'hello-tags',
       project: { name: 'Hello Tags', language: 'vi', stepMs: 10 },
       sim: {
         state: 'IDLE',

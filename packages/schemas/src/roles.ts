@@ -29,6 +29,9 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   force/injectFault, không ghi tag thường).
  * - cancelJob: hủy job (thao tác thay đổi trạng thái hệ thống).
  * - viewAudit: xem audit log (bằng chứng FAT — engineer + witness).
+ * - manageWorkspace: tạo/mở/đóng/nạp lại/nhân bản/lưu trữ dự án
+ *   (P6.0.3 Q1=A: chỉ engineer; witness/instructor xem danh sách qua
+ *   viewData, trainee không thấy).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -44,6 +47,7 @@ export const actionSchema = z.enum([
   'writeTag',
   'cancelJob',
   'viewAudit',
+  'manageWorkspace',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;

@@ -127,6 +127,18 @@ export const envHealthSchema = z.object({
     schemaVersion: z.number().int().min(0),
     journalMode: z.string(),
   }),
+  /** P6.0.3 additive: workspace + dự án đang mở (null khi chưa mở). */
+  workspace: z
+    .object({
+      kind: z.enum(['workspace', 'project']),
+      name: z.string(),
+      projectCount: z.number().int().min(0),
+    })
+    .optional(),
+  currentProject: z
+    .object({ id: z.string(), name: z.string() })
+    .nullable()
+    .optional(),
   /** Vai của kết nối hiện tại (đã xác thực / ngầm localhost). */
   role: roleSchema,
   actor: z.string(),
@@ -148,10 +160,38 @@ export const tokenHashSchema = z
     message: 'băm token phải dạng scrypt$N$r$p$salt$hash (base64)',
   });
 
-export const workspaceConfigSchema = z.object({
+/**
+ * Chỉ mục một dự án trong workspace.yaml (P6.0.3): metadata vòng đời,
+ * không phải định nghĩa dự án (định nghĩa ở vcs.project.yaml của dự án).
+ */
+export const workspaceProjectIndexSchema = z.looseObject({
+  pinned: z.boolean().optional(),
+  archived: z.boolean().optional(),
+  /** Wall time ISO lần mở cuối — chỉ nhãn hiển thị/sắp xếp. */
+  lastOpenedAt: z.string().optional(),
+});
+export type WorkspaceProjectIndex = z.infer<typeof workspaceProjectIndexSchema>;
+
+/** Id dự án = tên thư mục một cấp trong workspace (P6.0.3, tầng B). */
+export const projectIdSchema = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, 'id dự án là tên thư mục một cấp (chữ/số/./_/-)')
+  .refine((id) => id !== '.' && id !== '..' && !id.includes('..'), {
+    message: 'id dự án không được chứa ..',
+  });
+export type ProjectId = z.infer<typeof projectIdSchema>;
+
+/**
+ * workspace.yaml: auth (P6.0.2) + chỉ mục dự án (P6.0.3). `looseObject`
+ * giữ field lạ khi đọc-sửa-ghi (không nuốt cấu hình của bản mới hơn);
+ * ghi atomic ở WorkspaceService, luôn giữ nguyên auth.tokens.
+ */
+export const workspaceConfigSchema = z.looseObject({
   schemaVersion: z.literal(1).default(1),
   auth: z
-    .object({
+    .looseObject({
       tokens: z
         .object({
           engineer: tokenHashSchema.optional(),
@@ -162,5 +202,76 @@ export const workspaceConfigSchema = z.object({
         .default({}),
     })
     .optional(),
+  projects: z.record(projectIdSchema, workspaceProjectIndexSchema).optional(),
+  lastOpenedProjectId: projectIdSchema.optional(),
 });
 export type WorkspaceConfig = z.infer<typeof workspaceConfigSchema>;
+
+// --- Workspace / vòng đời dự án (P6.0.3, §6/§14) -------------------------------
+
+export const workspaceKindSchema = z.enum(['workspace', 'project']);
+export type WorkspaceKind = z.infer<typeof workspaceKindSchema>;
+
+export const projectSummarySchema = z.object({
+  id: projectIdSchema,
+  /** Tên hiển thị từ vcs.project.yaml; dự án invalid dùng id. */
+  name: z.string(),
+  language: z.enum(['vi', 'en']).optional(),
+  status: z.enum(['ok', 'invalid']),
+  /** Diagnostics khi status invalid (không làm sập cả danh sách). */
+  diagnostics: z.array(diagnosticSchema).optional(),
+  pinned: z.boolean(),
+  archived: z.boolean(),
+  lastOpenedAt: z.string().optional(),
+  /** mtime vcs.project.yaml (ISO) — nhãn hiển thị. */
+  modifiedAt: z.string().optional(),
+  /** true khi đây là dự án đang mở trong tiến trình. */
+  open: z.boolean(),
+});
+export type ProjectSummary = z.infer<typeof projectSummarySchema>;
+
+export const currentProjectSchema = z.object({
+  id: projectIdSchema,
+  name: z.string(),
+  language: z.enum(['vi', 'en']),
+  stepMs: z.number().int(),
+  /** Trạng thái sim hiện tại (IDLE/RUNNING/PAUSED). */
+  simState: z.string(),
+  simTimeMs: z.number().int().min(0),
+});
+export type CurrentProject = z.infer<typeof currentProjectSchema>;
+
+export const workspaceInfoSchema = z.object({
+  kind: workspaceKindSchema,
+  /** Tên thư mục gốc workspace (không lộ đường tuyệt đối qua API). */
+  name: z.string(),
+  projectCount: z.number().int().min(0),
+  currentProject: currentProjectSchema.nullable(),
+});
+export type WorkspaceInfo = z.infer<typeof workspaceInfoSchema>;
+
+export const createProjectBodySchema = z.object({
+  id: projectIdSchema,
+  name: z.string().min(1).max(200),
+  language: z.enum(['vi', 'en']).default('vi'),
+  seed: z.number().int().default(1),
+  stepMs: z.number().int().min(1).default(10),
+  plcScanMs: z.number().int().min(1).optional(),
+  /** builtin demo loopback (mặc định) hoặc không controller. */
+  controller: z.enum(['demo-loopback', 'none']).default('demo-loopback'),
+});
+export type CreateProjectBody = z.infer<typeof createProjectBodySchema>;
+
+export const duplicateProjectBodySchema = z.object({
+  newId: projectIdSchema,
+});
+export type DuplicateProjectBody = z.infer<typeof duplicateProjectBodySchema>;
+
+/** Kết quả mở/nạp lại: dự án hiện hành + Problems lúc nạp (§6.1). */
+export const openProjectResultSchema = z.object({
+  project: currentProjectSchema,
+  diagnostics: z.array(diagnosticSchema),
+  /** Cảnh báo đóng dự án cũ (job/adapter quá trần chờ) nếu có. */
+  closeDiagnostics: z.array(diagnosticSchema).optional(),
+});
+export type OpenProjectResult = z.infer<typeof openProjectResultSchema>;
