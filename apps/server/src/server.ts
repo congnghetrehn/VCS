@@ -141,9 +141,40 @@ export function collectStartupWarnings(
   return out;
 }
 
+/**
+ * Khởi tạo server; ném lỗi giữa chừng (vd comms.yaml sai nội dung —
+ * validate sau khi store/watcher/jobs đã mở) phải đóng mọi tài nguyên
+ * đã mở trước khi ném lại, nếu không Windows khóa file .vcs/vcs.db
+ * (EBUSY khi xóa project — CI windows-latest P6.0.2; Linux unlink file
+ * đang mở được nên không lộ). Inner đăng ký closer ngay khi mở từng
+ * tài nguyên; ở đây đóng ngược thứ tự mở, lỗi đóng phụ không che lỗi
+ * gốc. Các close đều idempotent (store/files/jobs/hub/service/manager).
+ */
 export async function createServer(
   dir: string,
   opts?: CreateServerOptions,
+): Promise<RunningServer> {
+  const cleanups: Array<() => void | Promise<void>> = [];
+  try {
+    return await createServerInner(dir, opts, (close) => {
+      cleanups.push(close);
+    });
+  } catch (err) {
+    for (const close of cleanups.reverse()) {
+      try {
+        await close();
+      } catch {
+        // Đóng lỗi phụ không được che lỗi khởi tạo gốc.
+      }
+    }
+    throw err;
+  }
+}
+
+async function createServerInner(
+  dir: string,
+  opts: CreateServerOptions | undefined,
+  registerCleanup: (close: () => void | Promise<void>) => void,
 ): Promise<RunningServer> {
   const model = await loadProject(nodeFS(dir));
   if (hasErrors(model.diagnostics)) {
@@ -208,6 +239,9 @@ export async function createServer(
   // lệch/DB mới hơn code → STO-E001 dừng khởi động ồn ào. Audit append-
   // only qua repo là sink chung cho auth/files/ws/jobs.
   const store = openStore(dir);
+  registerCleanup(() => {
+    store.close();
+  });
   const repo = new StoreRepo(store.driver);
   const artifacts = new ArtifactStore(store, repo);
   const auditSink: AuditSink = (entry) => {
@@ -230,6 +264,7 @@ export async function createServer(
           },
     ...(tls !== undefined ? { https: tls } : {}),
   });
+  registerCleanup(() => fastify.close());
   // OQ-045 (T-OQ-005): warning không chặn khởi động nhưng không im lặng —
   // log từng diagnostic (code + message, không giá trị tag).
   const startupWarnings = collectStartupWarnings(
@@ -285,6 +320,12 @@ export async function createServer(
     maxConnections: config.maxConnections,
     maxMessageBytes: config.maxPayloadBytes,
   });
+  registerCleanup(() => {
+    service.stop();
+  });
+  registerCleanup(() => {
+    hub.stop();
+  });
   hub.registerRoutes();
   // P6.0.2 (M6 §3.2): FileService + REST /api/v1/files; watcher phát
   // files.changed {path,etag} lên topic files, snapshot provider thật.
@@ -292,6 +333,7 @@ export async function createServer(
   files.startWatching((change) => {
     hub.eventBus.publish('files', 'files.changed', change);
   });
+  registerCleanup(() => files.close());
   hub.setSnapshotProvider('files', () => files.snapshot());
   registerFilesRoutes(fastify, { files, auth, audit: auditSink });
   // P6.0.2: JobService lanes + REST jobs/audit/env; snapshot topic jobs;
@@ -303,6 +345,7 @@ export async function createServer(
     eventBus: hub.eventBus,
     audit: auditSink,
   });
+  registerCleanup(() => jobs.close());
   hub.setSnapshotProvider('jobs', () => jobs.snapshot());
   hub.setJobCanceller((id, ctx) => jobs.cancel(id, ctx));
   registerJobsRoutes(fastify, { jobs, auth });
@@ -374,6 +417,7 @@ export async function createServer(
       hub.broadcastCommsLog(entries);
     },
   });
+  registerCleanup(() => manager.stopAll());
   hub.attachComms(manager);
   const webDistDir =
     opts?.webDistDir ?? resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'dist');
