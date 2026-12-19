@@ -8,6 +8,7 @@
 
 import type { Role } from '@vcs/schemas';
 import { LazyLoader } from '../router/router-core.js';
+import { projectSearchProvider, tagSearchProvider } from '../shell/search-providers.js';
 import {
   ModuleRegistry,
   VendorRegistry,
@@ -49,6 +50,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 10,
     requires: { roles: VIEW_DATA },
     menuPath: () => '/',
+    searchProviders: [projectSearchProvider, tagSearchProvider],
     routes: [
       {
         path: '/',
@@ -70,7 +72,11 @@ export const MODULES: readonly WorkspaceModule[] = [
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('dashboard'),
     routes: [
-      ph('/p/:p/dashboard', 'module.dashboard', 'P6.0.5', 'shell.next.dashboard', '/legacy/tags'),
+      {
+        path: '/p/:p/dashboard',
+        title: i18nText('module.dashboard'),
+        load: new LazyLoader(() => import('../views/DashboardView.js')),
+      },
     ],
   },
   {

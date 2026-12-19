@@ -17,6 +17,7 @@ import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
 import { TokenDialog } from './shell/TokenDialog.js';
+import { refreshTagSearch } from './shell/search-providers.js';
 import { startShellConnection } from './shell/shell-connection.js';
 import { Shell } from './shell/Shell.js';
 import { useShellStore } from './shell/shell-store.js';
@@ -171,6 +172,7 @@ export function App() {
   const s = useSimSnapshot();
   const lang = effectiveLang(s);
   const role = useShellStore((st) => st.role);
+  const openProjectId = useShellStore((st) => st.projectId);
   const notice = useShellStore((st) => st.notice);
   useRouteFocus(location.pathname);
 
@@ -205,6 +207,10 @@ export function App() {
       document.removeEventListener('keydown', onKey);
     };
   }, [isLegacy]);
+
+  useEffect(() => {
+    void refreshTagSearch(openProjectId);
+  }, [openProjectId]);
 
   // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
   useEffect(() => {
