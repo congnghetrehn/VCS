@@ -128,3 +128,9 @@ Dạ, em Mi lập plan P6.0.5 ngay ạ: danh sách dự án/wizard/dashboard, đ
 
 ## 2026-12-19 22:19 +07 — Charmy_03 (plan P6.0.5)
 Plan P6.0.5 base `aecab0a`, chưa sửa file: màn dự án/wizard 5 bước/dashboard dữ liệu thật (baseline/FAT placeholder M6.3), 9 view legacy vào route Phụ lục A, zip yazl/yauzl streaming + manifest hash + chống zip-slip/bomb, audit/jobs view, e2e GP1 đoạn đầu + ảnh G6.0. Ba câu A: Q1 hard-delete chỉ dự án đã archive + gõ id + xuất zip dự phòng + tombstone; Q2 zip manifest v1 mặc định chỉ định nghĩa, checkbox kèm .vcs; Q3 legacy redirect + WS v1 giữ một bản, xóa đầu M6.1. Option chốt A gộp phê duyệt triển khai+gate+PR+merge.
+
+## 2026-12-19 22:30 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.0.5 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-19 22:30 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.0.5 với phê duyệt gộp của anh ạ: implement, gate độc lập, PR, CI Windows, merge develop, kèm gói G6.0 + ảnh. Xong em báo một lần, không hỏi giữa chừng.
