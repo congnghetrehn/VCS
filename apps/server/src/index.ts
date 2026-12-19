@@ -40,3 +40,5 @@ export { buildDashboardSummary, countProjectDefinitions, countProjectResults, re
 export type { WorkspaceListOptions } from './workspace.js';
 export { ProjectSession, SessionRef, validateProject, stopControllers, SESSION_CLOSE_TIMEOUT_MS } from './project-session.js';
 export type { ProjectSessionDeps, ValidatedProject, CloseSessionOptions } from './project-session.js';
+export { exportProjectPackage, importProjectPackage, inspectProjectPackage, PACKAGE_LIMITS, PACKAGE_MANIFEST_NAME } from './project-package.js';
+export type { ExportPackageOptions, ExportPackageResult, ImportPackageOptions, ImportPackageResult, PackageLimits } from './project-package.js';

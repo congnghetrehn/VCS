@@ -40,6 +40,9 @@ export default defineConfig({
     // external + dep trực tiếp cùng version (P6.0.2 Q1).
     'better-sqlite3',
     'chokidar',
+    // yazl/yauzl: CJS của gói dự án P6.0.5 — external + dep trực tiếp.
+    'yazl',
+    'yauzl',
   ],
   noExternal: [/^@vcs\//],
 });
