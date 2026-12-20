@@ -54,3 +54,5 @@ export type {
   SourcePreviewOptions,
   SourcePreviewResult,
 } from './source-service.js';
+export { ConsistencyService, consistencyToCsv, consistencyToXlsx } from './consistency-service.js';
+export type { ConsistencyReport, ConsistencySourceInfo } from './consistency-service.js';

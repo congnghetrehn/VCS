@@ -47,6 +47,17 @@
 | `COM-W020` | warning | Có controller ngoài — timeScale bị khóa 1× | Mô phỏng có controller ngoài (chế độ B) nên timeScale phải là 1; đổi timeScale khác 1 bị từ chối. Xem M4 §9. |
 | `COM-W021` | warning | Reset/khôi phục không đặt lại PLC ngoài | Reset mô phỏng hoặc khôi phục checkpoint chỉ đặt lại trạng thái trong sim; PLC ngoài giữ nguyên trạng thái — chạy lại từ đầu nếu cần trạng thái PLC xác định. Xem M4 §9, OQ-413. |
 | `COM-W030` | warning | Ghi xếp hàng thất bại lúc thực thi | Lệnh ghi đã xếp hàng nhưng thất bại khi drain (quyền/kiểu đổi sau khi xếp hàng, hoặc controller không nhận); kiểm tra lại tag và controller. |
+| `CON-E001` | error | Thực thể thiếu ở một tập A/B/C (hiện diện chéo) | Bổ sung thực thể vào tập còn thiếu (I/O list/PLC/SCADA) hoặc xóa khỏi tập thừa; công cụ không tự sửa nguồn ngoài. |
+| `CON-E002` | error | Địa chỉ khác nhau giữa các tập A/B/C | Thống nhất địa chỉ tuyệt đối ở I/O list, chương trình PLC và SCADA rồi import lại nguồn đã sửa. |
+| `CON-E003` | error | Kiểu khác độ rộng giữa các tập A/B/C | Thống nhất kiểu/độ rộng (vd Int 16-bit với DInt 32-bit là lỗi) ở các nguồn rồi import lại. |
+| `CON-E004` | error | Trùng khóa khớp chuẩn hóa trong một tập (kể cả trùng tên giữa các nguồn SCADA) | Đổi tên một trong các thực thể trùng khóa (khóa: trim, gộp khoảng trắng, không phân biệt hoa/thường). |
+| `CON-E005` | error | Range kỹ thuật đảo (engMin > engMax) | Sửa engMin/engMax cho engMin ≤ engMax ở nguồn đã báo rồi import lại. |
+| `CON-W001` | warning | Kiểu cùng độ rộng nhưng khác dấu/loại (vd Int với Word) | Kiểm tra diễn giải dấu: cùng 16-bit nhưng Int có dấu, Word không dấu — thống nhất nếu không chủ đích. |
+| `CON-W002` | warning | Đơn vị kỹ thuật lệch giữa các tập (không tự quy đổi) | Thống nhất đơn vị (alias tường minh degC→°C, m3/h→m³/h; kPa khác bar, không tự quy đổi). |
+| `CON-W003` | warning | Range kỹ thuật lệch hoặc thiếu range khi đối chiếu A/C | Thống nhất engMin/engMax giữa I/O list và SCADA (dung sai 1e-9), hoặc bổ sung range còn thiếu. |
+| `CON-W004` | warning | Mô tả lệch (độ giống Jaccard < 0,5 sau bỏ dấu) | Kiểm tra hai mô tả có cùng một tín hiệu không; thống nhất mô tả ở các nguồn. |
+| `CON-W005` | warning | Thiếu địa chỉ/kiểu, địa chỉ symbolic hoặc kiểu/địa chỉ lạ — không so được | Bổ sung địa chỉ/kiểu chuẩn; địa chỉ sym: (DB optimized) không so địa chỉ tuyệt đối được. |
+| `CON-W006` | warning | Tín hiệu chưa gán thiết bị hoặc thiết bị không có tín hiệu | Gán equipment cho tag trong tags.yaml/signals, hoặc bổ sung tín hiệu cho thiết bị trong equipment.yaml. |
 | `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
 | `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |
 | `HMI-E003` | error | Symbol không tồn tại | Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án. |

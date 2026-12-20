@@ -307,3 +307,97 @@ export function deleteSource(id: string): Promise<{ ok: true }> {
     method: 'DELETE',
   });
 }
+
+// --- Nhất quán A/B/C (P6.1.3, §7.3) ---------------------------------------
+
+export type ConsistencySetId = 'A' | 'B' | 'C';
+export type ConsistencyCell = 'ok' | 'warning' | 'error' | 'missing' | 'absent';
+
+export interface ConsistencyEntityView {
+  set: ConsistencySetId;
+  name: string;
+  origin?: string;
+  file?: string;
+  address?: { kind: string; area?: string; byte?: number; bit?: number; width?: number; path?: string; raw?: string };
+  addressRaw?: string;
+  type?: string;
+  engMin?: number;
+  engMax?: number;
+  unit?: string;
+  description?: string;
+  equipment?: string;
+}
+
+export interface ConsistencyFindingView {
+  code: string;
+  severity: 'error' | 'warning';
+  key: string;
+  name: string;
+  sets: ConsistencySetId[];
+  message: string;
+  values: Record<string, string>;
+  suggestion?: string;
+}
+
+export interface ConsistencyRowView {
+  key: string;
+  name: string;
+  present: Record<ConsistencySetId, boolean>;
+  cells: Record<ConsistencySetId, ConsistencyCell>;
+  entities: Record<ConsistencySetId, ConsistencyEntityView[]>;
+  findings: ConsistencyFindingView[];
+  suggestions: string[];
+}
+
+export interface ConsistencyResponse {
+  rows: ConsistencyRowView[];
+  findings: ConsistencyFindingView[];
+  summary: {
+    entities: number;
+    ok: number;
+    errors: number;
+    warnings: number;
+    byCode: Record<string, number>;
+    sets: Record<ConsistencySetId, { present: boolean; count: number }>;
+  };
+  diagnostics: RefDiagnostic[];
+  sources: Array<{
+    id: string;
+    kind: string;
+    name: string;
+    path: string;
+    status: string;
+    hash?: string;
+    currentHash?: string;
+    lastImportAt?: string;
+    lastImportBy?: string;
+  }>;
+  loadDiagnostics: RefDiagnostic[];
+  generatedFrom: {
+    A: { file: string; count: number };
+    B: { files: string[]; count: number };
+    C: { sources: string[]; count: number };
+    F: { file: string; count: number };
+  };
+}
+
+export function fetchConsistency(): Promise<ConsistencyResponse> {
+  return requestJson<ConsistencyResponse>('/api/v1/data/consistency');
+}
+
+/** Tải danh sách thay đổi CSV/XLSX (server ghi audit consistency.exported). */
+export async function downloadConsistencyExport(format: 'csv' | 'xlsx'): Promise<void> {
+  const res = await fetch(`/api/v1/data/consistency/export?format=${format}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    throw new DataApiError(res.status, 'WA-E001', `HTTP ${String(res.status)}`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `consistency.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

@@ -12,6 +12,11 @@ import { isOriginAllowed } from '../../config.js';
 import { DataServiceError, type DataService } from '../../data-service.js';
 import type { JobService } from '../../jobs.js';
 import {
+  consistencyToCsv,
+  consistencyToXlsx,
+  type ConsistencyService,
+} from '../../consistency-service.js';
+import {
   SOURCE_JOB_THRESHOLD_BYTES,
   SourceServiceError,
   type SourcePreviewOptions,
@@ -21,6 +26,7 @@ import {
 export interface DataRoutesOptions {
   data: DataService;
   sources?: SourceService;
+  consistency?: ConsistencyService;
   jobs?: JobService;
   auth: AuthLite;
   audit?: AuditSink;
@@ -198,6 +204,58 @@ export function registerDataRoutes(fastify: FastifyInstance, opts: DataRoutesOpt
       return undefined;
     }
   });
+
+  // --- Nhất quán A/B/C (P6.1.3, §7.3): xem viewData, xuất + audit -------
+  const consistency = opts.consistency;
+  if (consistency !== undefined) {
+    fastify.get('/api/v1/data/consistency', (req, reply) => {
+      if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+      try {
+        return consistency.report();
+      } catch (err) {
+        sendError(reply, err);
+        return undefined;
+      }
+    });
+
+    fastify.get('/api/v1/data/consistency/export', async (req, reply) => {
+      const ctx = requireAction(auth, 'viewData', req, reply);
+      if (ctx === undefined) return;
+      try {
+        const query = z.object({ format: z.enum(['csv', 'xlsx']).default('csv') }).parse(req.query);
+        const report = consistency.report();
+        opts.audit?.({
+          actor: ctx.actor,
+          role: ctx.role,
+          action: 'consistency.exported',
+          entity: 'consistency:A/B/C',
+          detail: {
+            format: query.format,
+            entities: report.summary.entities,
+            errors: report.summary.errors,
+            warnings: report.summary.warnings,
+            findings: report.findings.length,
+          },
+        });
+        if (query.format === 'csv') {
+          return await reply
+            .header('content-type', 'text/csv; charset=utf-8')
+            .header('content-disposition', 'attachment; filename="consistency.csv"')
+            .send(consistencyToCsv(report));
+        }
+        return await reply
+          .header(
+            'content-type',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          )
+          .header('content-disposition', 'attachment; filename="consistency.xlsx"')
+          .send(await consistencyToXlsx(report));
+      } catch (err) {
+        sendError(reply, err);
+        return undefined;
+      }
+    });
+  }
 
   // --- Sổ nguồn + importers (P6.1.2, §7.1) --------------------------------
   const sources = opts.sources;

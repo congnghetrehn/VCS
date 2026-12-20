@@ -202,6 +202,7 @@
 - [46. P6.0.5 Danh sách dự án + wizard + dashboard + gói zip + legacy vào khung (2026-12-19)](#46-p605-danh-sách-dự-án--wizard--dashboard--gói-zip--legacy-vào-khung-2026-12-19)
 - [47. P6.1.1 Reference graph + Problems hợp nhất + rename (2026-12-20)](#47-p611-reference-graph--problems-hợp-nhất--rename-2026-12-20)
 - [48. P6.1.2 Sổ nguồn + importers motor/instrument/SCADA (2026-12-20)](#48-p612-sổ-nguồn--importers-motorinstrumentscada-2026-12-20)
+- [49. P6.1.3 Nhất quán A/B/C I/O–PLC–SCADA (2026-12-20)](#49-p613-nhất-quán-abc-ioplc-scada-2026-12-20)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8526,3 +8527,20 @@ docs/parity). Điểm chính đã chạy thật:
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-502 (`paramsProvenance` phân biệt sửa tay), OQ-503 (tia-export qua sổ một file XML; thư mục nhiều file/manifest qua luồng TIA sẵn có), OQ-504 (file >5MB job lane io nhưng route chờ kết quả). Không sửa `.github/workflows/ci.yml`.
 
 **Chưa chạy:** gate độc lập bản sao sạch + PR + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig, mẫu SCADA WinCC/Ignition thật (X-012). Việc tiếp: gate độc lập → PR → CI xanh → merge; sau đó P6.1.3 consistency.
+
+## 49. P6.1.3 Nhất quán A/B/C I/O–PLC–SCADA (2026-12-20)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§7.3, §7.6 (DH-06). **Anh Tiến phê duyệt gộp 2026-12-20 12:48 +07 nguyên văn:** "Chốt A hết Q1–Q3, em triển khai P6.1.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". Lượt triển khai này chỉ implement + push nhánh; gate độc lập/PR/merge do coordinator làm sau. Q1=A khóa khớp tên chuẩn hóa (trim/gộp khoảng trắng/không phân biệt hoa thường, giữ gạch dưới/chấm), cặp trùng địa chỉ+kiểu chỉ gợi ý không tự gộp; Q2=A mô tả/đơn vị lệch = warning `CON-W*`, error cho hiện diện/địa chỉ/kiểu độ rộng/trùng khóa/range đảo, mô tả cảnh báo khi Jaccard <0,5 sau bỏ dấu; Q3=A xuất cả CSV (UTF-8 BOM) + XLSX (sheet tóm tắt), 1 hàng/finding.
+
+**Đã làm (nhánh `m6/p6.1.3-consistency` từ `origin/develop` `bdc84b0`, 6 commit theo plan):**
+
+- **Schema + catalog + lõi chuẩn hóa (commit 1):** kiểu dùng chung `@vcs/schemas` consistency (địa chỉ cấu trúc {area,byte,bit,width}|sym|unknown, entity/finding/row/summary), catalog `CON-E001…E005`/`CON-W001…W006` (`docs/diagnostics.md` 232 mã), lõi thuần `@vcs/analysis` chuẩn hóa khóa Q1, địa chỉ dự phòng chuỗi C (`IW64`≡`%IW64`, lạ→unknown ⚠), kiểu theo độ rộng/dấu + alias C tường minh (int16/float…), alias đơn vị tường minh (degC→°C, m3/h→m³/h; kPa≠bar không quy đổi), Jaccard mô tả bỏ dấu.
+- **Lõi khớp/so sánh (commit 2):** `checkConsistency` thuần không I/O/không vendor: hiện diện chéo `CON-E001` (chỉ tập có mặt — OQ-505), địa chỉ `CON-E002`, kiểu độ rộng `CON-E003` (Int↔DInt ✘), trùng khóa `CON-E004` (kể cả trùng tên giữa các nguồn C), range đảo `CON-E005`; warning khác dấu/loại cùng độ rộng `CON-W001` (Int↔Word ⚠), đơn vị `CON-W002`, range lệch/thiếu `CON-W003` (dung sai 1e-9), mô tả `CON-W004`, thiếu/symbolic/kiểu-địa chỉ lạ `CON-W005` (gộp lý do/hàng), chưa gán thiết bị/thiết bị không tín hiệu `CON-W006`; gợi ý cặp trùng địa chỉ+kiểu không tự gộp; fixture tính tay 15 entity kỳ vọng từng mã (errors 8/warnings 9) + biên, tổng 56 test lõi+schema.
+- **Server (commit 3):** `ConsistencyService` nạp A=`tags.yaml` TagDef (đường từ `vcs.project.yaml`), B=`plc/import/*.xml` đọc TRỰC TIẾP XML gốc qua `tagTableToTags`/`dbToTags` (kể cả `sym:` DB optimized không so địa chỉ tuyệt đối ⚠; XML hỏng lộ `SML-W001` không nuốt), C=entities.yaml mọi nguồn `scada-tags` gộp ghi origin, F=`equipment.yaml`; cache vân tay file; API `GET /api/v1/data/consistency` + `GET …/consistency/export?format=csv|xlsx` (viewData, trainee 403, audit `consistency.exported`, exceljs sẵn có); Problems gộp CON + Dashboard đếm `consistencyError/Warning` + todo `consistency-error`.
+- **CLI (commit 4):** `vcs data consistency <dir> [--json] [--export <file.csv|file.xlsx>] [--fail-on error|warning|never]` parity API, exit 0/2/3, xuất ghi audit actor `cli`.
+- **UI (commit 5):** `/p/:p/data/consistency` thật (4 trạng thái, ma trận DataTable ảo hóa ô ✔/✘/⚠/—, panel chi tiết 3 cột A/B/C, lọc mức/mã/chỉ sai khác, xuất CSV/XLSX, banner nguồn stale kèm hash sổ/hash hiện tại/thời điểm import, i18n vi/en 799 khóa).
+- **Bằng chứng (commit 6):** e2e `apps/web/e2e/data-consistency.spec.ts` fixture lệch motor-interlock (B XML gốc, C trùng `RUN_CMD` 2 nguồn `CON-E004`, stale banner, lọc+panel, CSV tải về kiểm BOM/nội dung, audit, axe 0 serious/critical) + ảnh `docs/acceptance/M6/P6.1.3/consistency-matrix.png`; parity 41 hàng (có UI 11/một phần 22/chưa 8), code thật 34 lệnh CLI, 111 route API, 14 loại WS, 9 view UI.
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-505 (tập vắng mặt hẳn không kiểm hiện diện; `CON-W006` chỉ khi có F; thiếu range chỉ cảnh báo khi đối chiếu A/C), OQ-506 (địa chỉ khác độ rộng mà kiểu đã khác độ rộng không báo `CON-E002` trùng gốc; range/đơn vị F chỉ so khi thiết bị chính là instrument cùng id), OQ-507 (xuất qua GET + audit; CLI `--export` suy định dạng từ đuôi file). Không sửa `.github/workflows/ci.yml`.
+
+**Chưa chạy:** gate độc lập bản sao sạch + PR + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig, mẫu SCADA WinCC/Ignition thật (X-012). Việc tiếp: gate độc lập → PR → CI xanh → merge; sau đó P6.1.4 topology.

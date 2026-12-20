@@ -16,6 +16,7 @@ import type {
   ProjectSummary,
 } from '@vcs/schemas';
 import { openSqlDriver } from '@vcs/store';
+import { ConsistencyService } from './consistency-service.js';
 
 const WALK_CAP = 20_000;
 
@@ -296,13 +297,27 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
   const problems = input.problems ?? input.project.diagnostics ?? [];
   const problemsError = problems.filter((d) => d.severity === 'error').length;
   const problemsWarning = problems.filter((d) => d.severity === 'warning').length;
+  // Đếm CON-* thật từ đĩa (P6.1.3): Problems của session đang mở đã gồm
+  // CON, dự án chưa mở thì tính trực tiếp A/B/C/F tại đây.
+  let consistencyError = 0;
+  let consistencyWarning = 0;
+  try {
+    const summary = new ConsistencyService(input.dir).report().summary;
+    consistencyError = summary.errors;
+    consistencyWarning = summary.warnings;
+  } catch {
+    // Dự án hỏng nặng: phần đếm file vẫn hiện; lỗi nạp dự án đã lộ ở
+    // problems/diagnostics, không bịa số CON.
+    consistencyError = 0;
+    consistencyWarning = 0;
+  }
   const id = input.project.id;
 
   const stages: DashboardStage[] = [
     {
       id: 'data',
       status: defs.tags > 0 ? 'done' : 'todo',
-      counts: { tags: defs.tags, ioFiles: defs.ioFiles },
+      counts: { tags: defs.tags, ioFiles: defs.ioFiles, consistencyError, consistencyWarning },
     },
     {
       id: 'model',
@@ -369,12 +384,15 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
   if (problemsError > 0 && input.project.status !== 'invalid') {
     todos.push({ code: 'problems-error', count: problemsError, route: `/p/${id}/dashboard` });
   }
+  if (consistencyError > 0) {
+    todos.push({ code: 'consistency-error', count: consistencyError, route: `/p/${id}/data/consistency` });
+  }
 
   return {
     project: input.project,
     open: input.open,
     stages,
-    counts: { ...defs, problemsError, problemsWarning, ...db },
+    counts: { ...defs, problemsError, problemsWarning, consistencyError, consistencyWarning, ...db },
     todos,
     recentAudit: [...(input.recentAudit ?? activity.recentAudit)],
     recentJobs: [...(input.recentJobs ?? activity.recentJobs)],
