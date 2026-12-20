@@ -403,7 +403,6 @@ export class ProjectSession {
     const consistency = new ConsistencyService(dir);
     const topology = new TopologyService(dir);
     const designReview = new DesignReviewService(dir);
-    const recordings = new RecordingService({ bundle, repo, artifacts, audit: auditSink });
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -464,6 +463,10 @@ export class ProjectSession {
     );
     registerCleanup(() => manager.stopAll());
     hub.attachComms(manager);
+    const recordings = new RecordingService({
+      bundle, repo, artifacts, audit: auditSink, service, jobs,
+      cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
+    });
     const projectInfo: ProjectInfo = {
       name: model.config.name,
       language: model.config.language,

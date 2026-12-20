@@ -26,13 +26,13 @@ afterEach(async () => {
 
 async function openCrusher(): Promise<{
   session: ProjectSession;
-  tokens: Record<string, string>;
+  tokens: Record<'engineer' | 'witness' | 'instructor' | 'trainee', string>;
 }> {
   const dir = mkdtempSync(join(tmpdir(), 'vcs-rec-'));
   dirs.push(dir);
   const projectDir = join(dir, 'crusher-sequence');
   cpSync(CRUSHER, projectDir, { recursive: true });
-  const tokens: Record<string, string> = {};
+  const tokens = {} as Record<'engineer' | 'witness' | 'instructor' | 'trainee', string>;
   const hashes: Record<string, string> = {};
   for (const role of ['engineer', 'witness', 'instructor', 'trainee'] as const) {
     const { token, hash } = generateRoleToken(role);
@@ -158,6 +158,47 @@ describe('API /api/v1/run/recordings', () => {
     });
     expect(delMissing.statusCode).toBe(404);
     expect(delMissing.body).toContain('REC-E002');
+  }, 60000);
+
+  it('replay job: hash trùng, runs kind=replay, audit; witness bị chặn', async () => {
+    const { session, tokens } = await openCrusher();
+    const eng = auth(tokens['engineer']);
+    const start = await session.routes.inject({
+      method: 'POST', url: '/api/v1/run/recordings/start', headers: eng, payload: {},
+    });
+    const id = start.json<{ id: string }>().id;
+    expect(session.service.tagWrite('ESTOP_OK', true).ok).toBe(true);
+    expect(session.service.plantManualSet('PS01', true).ok).toBe(true);
+    expect(session.service.step(20).ok).toBe(true);
+    expect(session.service.plantFaultPreset('CR01', 'noRunFeedback').ok).toBe(true);
+    expect(session.service.step(10).ok).toBe(true);
+    await session.routes.inject({
+      method: 'POST', url: '/api/v1/run/recordings/stop', headers: eng, payload: {},
+    });
+
+    expect((await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/replay`,
+      headers: auth(tokens['witness']), payload: {},
+    })).statusCode).toBe(403);
+
+    const replay = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/replay`, headers: eng, payload: {},
+    });
+    expect(replay.statusCode).toBe(202);
+    const jobId = replay.json<{ job: { id: string } }>().job.id;
+    let job = session.jobs.get(jobId);
+    for (let i = 0; i < 100 && job !== undefined && job.state !== 'done' && job.state !== 'error'; i += 1) {
+      await new Promise((r) => { setTimeout(r, 100); });
+      job = session.jobs.get(jobId);
+    }
+    expect(job?.state).toBe('done');
+    const result = session.repo.getJob(jobId)?.result as { status: string; deterministic: boolean };
+    expect(result.status).toBe('matched');
+    expect(result.deterministic).toBe(true);
+    const runs = session.repo.listRuns({ limit: 10, offset: 0 }).items;
+    expect(runs.some((r) => r.kind === 'replay' && r.status === 'done')).toBe(true);
+    expect(session.repo.listAudit({ limit: 50, offset: 0 }).items.map((a) => a.action))
+      .toContain('recording.replayed');
   }, 60000);
 
   it('đóng session khi đang ghi: bản ghi được dừng + lưu artifact', async () => {

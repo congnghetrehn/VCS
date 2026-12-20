@@ -510,6 +510,20 @@ export class SimulationService {
     return { ok: true };
   }
 
+  /** Clear mọi lỗi plant (replay fault.clearAll, P6.2.1). */
+  plantFaultClearAll(): ServiceResult {
+    const engine = this.plant();
+    if (engine === undefined) return { ok: true };
+    let cleared = 0;
+    for (const f of engine.listFaults()) {
+      if (engine.clearFault(f.id)) cleared += 1;
+    }
+    if (cleared > 0) {
+      this.recordExternal({ kind: 'fault.clearAll', source: 'hmi', applied: 'immediate' });
+    }
+    return { ok: true };
+  }
+
   /**
    * Áp preset lỗi qua WS `plant.fault.preset` (OQ-318, tier B — kịch bản B
    * chỉ lái tay được qua preset `noRunFeedback`). `when` mặc định

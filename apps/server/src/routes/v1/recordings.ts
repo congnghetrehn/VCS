@@ -98,6 +98,21 @@ export function registerRecordingsRoutes(
     }
   });
 
+  fastify.post('/api/v1/run/recordings/:id/replay', (req, reply) => {
+    const ctx = requireAction(auth, 'controlSim', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts, req, reply)) return;
+    try {
+      const { id } = z.object({ id: z.string().min(1) }).parse(req.params);
+      const job = recordings.submitReplay(ctx, id);
+      void reply.status(202);
+      return { job };
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
   fastify.delete('/api/v1/run/recordings/:id', (req, reply) => {
     const ctx = requireAction(auth, 'editDefinitions', req, reply);
     if (ctx === undefined) return;

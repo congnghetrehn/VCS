@@ -67,3 +67,5 @@ export {
   recordingDeterministic,
 } from './recording.js';
 export type { RecordingCaptureOptions } from './recording.js';
+export { ReplayError, replayRecording, NOOP_REPLAY_APPLIER } from './replay.js';
+export type { JournalReplayApplier, ReplayOptions } from './replay.js';

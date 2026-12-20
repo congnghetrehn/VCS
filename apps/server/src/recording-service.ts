@@ -4,7 +4,14 @@
 // Giữ vô hạn tới xóa tường minh; artifact file không tự xóa theo hàng DB.
 
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { RecordingCapture, type SimulationBundle } from '@vcs/kernel';
+import {
+  RecordingCapture,
+  ReplayError,
+  isIntrospectable,
+  replayRecording,
+  type JournalReplayApplier,
+  type SimulationBundle,
+} from '@vcs/kernel';
 import {
   REC_CATALOG,
   RecordingFormatError,
@@ -14,9 +21,13 @@ import {
   type Diagnostic,
   type RecordingFile,
   type RecordingSummary,
+  type JobSummary,
+  type ReplayResult,
 } from '@vcs/schemas';
 import { newRecordId, type ArtifactStore, type RecordingRecord, type StoreRepo } from '@vcs/store';
 import type { AuditSink, AuthContext } from './auth.js';
+import type { JobService } from './jobs.js';
+import type { SimulationService } from './sim-service.js';
 
 export class RecordingServiceError extends Error {
   readonly diagnostic: Diagnostic;
@@ -41,6 +52,10 @@ export interface RecordingServiceDeps {
   artifacts: ArtifactStore;
   audit?: AuditSink;
   now?: () => Date;
+  /** Replay: áp fault/source/manual/timeScale qua service (journal tắt). */
+  service?: SimulationService;
+  jobs?: JobService;
+  cpuCommand?: (id: string, action: 'run' | 'stop' | 'reset') => Promise<{ ok: boolean; message?: string }>;
 }
 
 interface ActiveRecording {
@@ -245,6 +260,156 @@ export class RecordingService {
       }
       throw err;
     }
+  }
+
+  /** Applier replay phía server: service plant + PLC introspectable + cpu ngoài. */
+  #applier(): JournalReplayApplier {
+    const service = this.#deps.service;
+    const must = (r: { ok: boolean; message?: string } | undefined, what: string): void => {
+      if (r === undefined) throw new Error(`${what}: service không khả dụng trong phiên này`);
+      if (!r.ok) throw new Error(`${what}: ${r.message ?? 'thất bại'}`);
+    };
+    const plc = () => {
+      const found = this.#deps.bundle.controllers.find((c) => isIntrospectable(c));
+      if (found === undefined || !isIntrospectable(found)) {
+        throw new Error('không có controller introspectable (SoftPlc) cho plc.write/force');
+      }
+      return found;
+    };
+    return {
+      plcWrite: (ref, value) => { plc().write(ref, value); },
+      force: (ref, value) => { plc().force(ref, value); },
+      unforce: (ref) => { plc().unforce(ref); },
+      faultInject: (request) => { must(service?.plantFaultInject(request), 'fault.inject'); },
+      faultClear: (id, source) => {
+        if (source === 'test') {
+          // TestHost clear không atMs (engine time) — giữ đúng ngữ nghĩa gốc.
+          const engine = service?.plant();
+          if (engine === undefined || !engine.clearFault(id)) {
+            throw new Error(`fault.clear: lỗi '${id}' không tồn tại hoặc đã clear`);
+          }
+          return;
+        }
+        must(service?.plantFaultClear(id), 'fault.clear');
+      },
+      faultClearAll: () => { must(service?.plantFaultClearAll(), 'fault.clearAll'); },
+      faultPreset: (equipment, preset, when) => {
+        must(service?.plantFaultPreset(equipment, preset, when), 'fault.preset');
+      },
+      sourceSet: (equipment, spec, name) => {
+        must(service?.plantSourceSet(equipment, spec, name), 'source.set');
+      },
+      manualSet: (equipment, value, name) => {
+        must(service?.plantManualSet(equipment, value, name), 'manual.set');
+      },
+      cpuCommand: async (controller, action) => {
+        if (controller === undefined || this.#deps.cpuCommand === undefined) {
+          throw new Error(`controller.runstop '${controller ?? '?'}': không có đường cpuCommand`);
+        }
+        const r = await this.#deps.cpuCommand(controller, action);
+        if (!r.ok) throw new Error(`controller.runstop: ${r.message ?? 'thất bại'}`);
+      },
+      setTimeScale: (scale) => { must(service?.setTimeScale(scale), 'timeScale'); },
+    };
+  }
+
+  /**
+   * Replay đồng bộ trong tiến trình (job handler + test dùng chung):
+   * pause sim, khôi phục snapshot gốc, áp journal, so hash. Hàng runs
+   * kind=replay + audit recording.replayed ghi cả khi lệch hash.
+   */
+  async replay(
+    ctx: AuthContext,
+    id: string,
+    opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+  ): Promise<ReplayResult> {
+    if (this.#active !== undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, `đang ghi bản '${this.#active.id}' — dừng ghi trước khi replay`,
+      );
+    }
+    const file = await this.loadFile(id);
+    const runId = newRecordId('run');
+    const started = this.#nowIso();
+    this.#deps.repo.insertRun({
+      id: runId, kind: 'replay', seed: file.header.seed, started, status: 'running',
+      controllerMode: file.header.controllers.map((c) => `${c.id}:${c.kind}`).join(','),
+    });
+    this.#deps.service?.pause();
+    try {
+      const result = await replayRecording(this.#deps.bundle, file, {
+        applier: this.#applier(),
+        ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
+        ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
+      });
+      const ended = this.#nowIso();
+      this.#deps.repo.updateRun(runId, {
+        status: result.status === 'mismatch' ? 'error' : 'done',
+        ended, resultsHash: result.actualHash,
+        summary: { ...result },
+      });
+      this.#deps.audit?.({
+        actor: ctx.actor, role: ctx.role, action: 'recording.replayed', entity: id,
+        detail: {
+          runId, status: result.status, deterministic: result.deterministic,
+          expectedHash: result.expectedHash, actualHash: result.actualHash,
+        },
+      });
+      return result;
+    } catch (err) {
+      this.#deps.repo.updateRun(runId, {
+        status: 'error', ended: this.#nowIso(),
+        summary: { recordingId: id, error: err instanceof Error ? err.message : String(err) },
+      });
+      if (err instanceof ReplayError) {
+        throw new RecordingServiceError(err.code, err.code === 'REC-E005' ? 409 : 422, err.message.replace(/^REC-E\d+: /, ''));
+      }
+      throw err;
+    }
+  }
+
+  /** Replay qua JobService lane sim (API/UI): trả job summary ngay. */
+  submitReplay(ctx: AuthContext, id: string): JobSummary {
+    if (this.#active !== undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, `đang ghi bản '${this.#active.id}' — dừng ghi trước khi replay`,
+      );
+    }
+    this.get(id); // REC-E002 nếu không tồn tại
+    const jobs = this.#deps.jobs;
+    if (jobs === undefined) {
+      throw new RecordingServiceError('REC-E001', 409, 'JobService không khả dụng trong phiên này');
+    }
+    return jobs.submit({
+      kind: 'recording-replay',
+      lane: 'sim',
+      params: { recordingId: id },
+      actor: ctx.actor,
+      role: ctx.role,
+      handler: async (job) => {
+        const result = await this.replay(ctx, id, {
+          signal: job.signal,
+          onProgress: (done, total) => {
+            job.progress(total === 0 ? 100 : Math.round((done / total) * 100),
+              `replay ${String(done)}/${String(total)} bước`);
+          },
+        });
+        job.log(
+          result.status === 'matched'
+            ? `REC: hash replay trùng bản ghi (${result.actualHash.slice(0, 12)}…)`
+            : `REC: replay ${result.status} (replay ${result.actualHash.slice(0, 12)}… ≠ ${result.expectedHash.slice(0, 12)}…)` +
+              (result.deterministic ? ' — REC-E004' : ' — best-effort REC-W003'),
+        );
+        return {
+          result,
+          resultArtifact: {
+            data: JSON.stringify(result, null, 2),
+            kind: 'recording-replay',
+            mime: 'application/json',
+          },
+        };
+      },
+    });
   }
 
   #summaryOf(id: string): RecordingSummary {
