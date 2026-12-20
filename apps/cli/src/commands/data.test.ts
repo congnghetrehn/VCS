@@ -1,5 +1,5 @@
 // Test `vcs data impact|rename` (M6 §7.4, P6.1.1).
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -182,6 +182,7 @@ describe('vcs data topology validate|suggest (P6.1.4)', () => {
   it('chưa có topology: validate exit 0 trống có lý do; suggest in bằng chứng, không ghi file', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
     await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
     const { lines } = capture();
     expect(dataTopologyValidateCommand(dir)).toBe(0);
     expect(lines.join('\n')).toContain('chưa có file');
@@ -196,6 +197,7 @@ describe('vcs data topology validate|suggest (P6.1.4)', () => {
   it('topology lỗi TOP-E001 exit 2; cảnh báo chỉ exit 2 khi --fail-on warning; sai tham số exit 3', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
     await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
     capture();
     await writeFile(
       join(dir, 'plant', 'topology.yaml'),
@@ -217,6 +219,7 @@ describe('vcs data topology validate|suggest (P6.1.4)', () => {
   it('--json validate/suggest parse được, parity API', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
     await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
     const { lines } = capture();
     expect(dataTopologyValidateCommand(dir, { json: true })).toBe(0);
     const report = JSON.parse(lines.join('\n')) as { exists: boolean; path: string };

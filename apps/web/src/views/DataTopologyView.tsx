@@ -21,6 +21,7 @@ import {
   type Edge,
   type Node,
   type NodeProps,
+  type NodeChangeset,
   type ReactFlowInstance,
 } from '@xyflow/react';
 import { can } from '@vcs/schemas';
@@ -31,6 +32,7 @@ import {
   type TopologyEdgeKind,
   type TopologyEdgeView,
   type TopologyFileView,
+  type TopologyNodeView,
   type TopologyResponse,
   type TopologySuggestResponse,
 } from '../api/data.js';
@@ -53,9 +55,9 @@ import { ScreenState } from '../ui/EmptyState.js';
 
 const KINDS: TopologyEdgeKind[] = ['material', 'signal', 'interlock'];
 const KIND_COLOR: Record<TopologyEdgeKind, string> = {
-  material: '#2563eb',
-  signal: '#059669',
-  interlock: '#dc2626',
+  material: '#1d4ed8',
+  signal: '#047857',
+  interlock: '#b91c1c',
 };
 const EMPTY: TopologyFileView = { schemaVersion: 1, nodes: [], edges: [] };
 
@@ -130,6 +132,11 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
       setSaved(fresh.topology);
       setEtag(fresh.etag);
       setStarted(fresh.topology.nodes.length > 0);
+      if (fresh.topology.nodes.length > 0) {
+        window.setTimeout(() => {
+          void instanceRef.current?.fitView({ padding: 0.15, duration: 200 });
+        }, 120);
+      }
       setPast([]);
       setFuture([]);
       setError(null);
@@ -230,6 +237,8 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
           selected: selectedEdge === e.id,
           animated: e.kind === 'signal',
           style: { stroke: KIND_COLOR[e.kind], strokeWidth: 2 },
+          labelStyle: { fill: '#111827', fontWeight: 600 },
+          labelBgStyle: { fill: '#ffffff' },
           markerEnd: { type: MarkerType.ArrowClosed, color: KIND_COLOR[e.kind] },
         })),
     [draft.edges, kindFilter, selectedEdge],
@@ -273,6 +282,9 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
       .map((s) => makeEdge(s.from, s.to, s.kind, s.viaTag));
     mutate(applySuggestions(draft, suggest.nodes, edges));
     setSuggest(null);
+    window.setTimeout(() => {
+      void instanceRef.current?.fitView({ padding: 0.15, duration: 200 });
+    }, 120);
   };
 
   const onConnect = (connection: Connection): void => {
@@ -479,29 +491,34 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
               edges={rfEdges}
               nodeTypes={NODE_TYPES}
               fitView
-              onlyRenderVisibleElements
+              onlyRenderVisibleElements={draft.nodes.length > 500}
               deleteKeyCode={null}
               nodesDraggable={canEdit}
               nodesConnectable={canEdit}
               onInit={(instance) => {
                 instanceRef.current = instance;
               }}
-              onNodesChange={(changes) => {
+              onNodesChange={(changes: NodeChangeset<EquipmentNode>) => {
                 // Vị trí ghi vào draft khi kéo (history ở dragStop);
                 // chọn node qua onSelectionChange.
                 let next: TopologyFileView | null = null;
                 for (const node of rfNodes) {
                   for (const change of changes.getForNode(node.id)) {
                     if (change.type === 'position' && change.position !== undefined) {
+                      const pos: { x: number; y: number } = change.position;
+                      const x = Math.round(pos.x);
+                      const y = Math.round(pos.y);
+                      const current: TopologyNodeView | undefined = (next ?? draft).nodes.find(
+                        (n) => n.equipment === node.id,
+                      );
+                      // Guard chống vòng lặp render (React #185): chỉ
+                      // ghi draft khi tọa độ thật đổi.
+                      if (current !== undefined && current.x === x && current.y === y) continue;
                       const base: TopologyFileView = next ?? draft;
-                      next = {
-                        ...base,
-                        nodes: base.nodes.map((n) =>
-                          n.equipment === node.id
-                            ? { ...n, x: Math.round(change.position?.x ?? 0), y: Math.round(change.position?.y ?? 0) }
-                            : n,
-                        ),
-                      };
+                      const updatedNodes: TopologyNodeView[] = base.nodes.map((n) =>
+                        n.equipment === node.id ? { ...n, x, y } : n,
+                      );
+                      next = { ...base, nodes: updatedNodes };
                     }
                   }
                 }
@@ -513,8 +530,12 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
               }}
               onConnect={onConnect}
               onSelectionChange={({ nodes, edges }) => {
-                setSelectedNodes(nodes.map((n) => n.id));
-                setSelectedEdge(edges[0]?.id ?? null);
+                const ids = nodes.map((n) => n.id);
+                setSelectedNodes((prev) =>
+                  prev.length === ids.length && prev.every((id, i) => id === ids[i]) ? prev : ids,
+                );
+                const edgeId = edges[0]?.id ?? null;
+                setSelectedEdge((prev) => (prev === edgeId ? prev : edgeId));
               }}
               onEdgeClick={(_e, edge) => {
                 setSelectedEdge(edge.id);
@@ -839,7 +860,9 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                   </button>
                 )}
               </span>
-            ) : undefined
+            ) : (
+              String(column.accessor(row) ?? '')
+            )
           }
         />
 

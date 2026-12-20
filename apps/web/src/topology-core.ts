@@ -106,12 +106,31 @@ export function validateDraft(
       });
     }
   }
+  // Một lượt O(n): edgeAddIssue từng cạnh là O(n²) ở 3.000 cạnh.
+  const seenEdges = new Set<string>();
   for (const edge of draft.edges) {
-    const issue = edgeAddIssue(
-      { schemaVersion: 1, nodes: draft.nodes, edges: draft.edges.filter((e) => e !== edge) },
-      edge,
-    );
-    if (issue !== null) issues.push(issue);
+    if (edge.from === edge.to) {
+      issues.push({ code: 'TOP-E003', severity: 'error', message: `Cạnh tự nối ${edge.from}` });
+      continue;
+    }
+    for (const end of [edge.from, edge.to]) {
+      if (!nodeIds.has(end)) {
+        issues.push({
+          code: 'TOP-E001',
+          severity: 'error',
+          message: `Thiết bị ${end} chưa có node trong topology`,
+        });
+      }
+    }
+    const key = `${edge.from}->${edge.to}:${edge.kind}:${edge.viaTag ?? ''}`;
+    if (seenEdges.has(key)) {
+      issues.push({
+        code: 'TOP-E002',
+        severity: 'error',
+        message: `Cạnh trùng ${edge.from} → ${edge.to} (${edge.kind})`,
+      });
+    }
+    seenEdges.add(key);
   }
   const cycle = materialCycleNodes(draft);
   if (cycle.length > 0) {

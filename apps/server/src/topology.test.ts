@@ -1,7 +1,7 @@
 // Test topology server (P6.1.4 commit 2): GET trống có lý do/PUT etag/
 // suggest bằng chứng/ma trận vai/audit topology.saved/Problems TOP-*/
 // rename equipment quét topology cùng giao dịch.
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +22,9 @@ afterEach(async () => {
 async function start() {
   const dir = await mkdtemp(join(tmpdir(), 'vcs-topology-'));
   await cp(CRUSHER, dir, { recursive: true });
+  // Mẫu crusher có topology thật (commit 7); test này kiểm trạng thái
+  // chưa có file nên xóa trong bản sao temp.
+  await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
   const witness = generateRoleToken('witness');
   const instructor = generateRoleToken('instructor');
   const trainee = generateRoleToken('trainee');
@@ -55,6 +58,9 @@ describe('TopologyService', () => {
   it('chưa có file: trống có lý do, etag null, không TOP-W002 ngập Problems', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-topology-svc-'));
     await cp(CRUSHER, dir, { recursive: true });
+  // Mẫu crusher có topology thật (commit 7); test này kiểm trạng thái
+  // chưa có file nên xóa trong bản sao temp.
+  await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
     const svc = new TopologyService(dir);
     const res = svc.get();
     expect(res.exists).toBe(false);
@@ -67,6 +73,9 @@ describe('TopologyService', () => {
   it('suggest crusher: BC material theo tên + interlock C&E kèm bằng chứng, không ghi file', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-topology-svc-'));
     await cp(CRUSHER, dir, { recursive: true });
+  // Mẫu crusher có topology thật (commit 7); test này kiểm trạng thái
+  // chưa có file nên xóa trong bản sao temp.
+  await rm(join(dir, 'plant', 'topology.yaml'), { force: true });
     const svc = new TopologyService(dir);
     const { suggestions, nodes, sequenceNote } = svc.suggest();
     expect(suggestions).toContainEqual(
