@@ -513,3 +513,119 @@ END_DATA_BLOCK`;
     expect(plc.read('"DB_Probe".c1.CV')).toBe(7);
   });
 });
+
+describe('pipeline std — PID_SIM qua SCL (P6.2.2, M6 §8.5)', () => {
+  const pidSrc = `DATA_BLOCK "PID1" "PID_SIM"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "PID1"(Setpoint := 50.0, PV := 40.0, Kp := 2.0, Ti := 2.0);
+END_ORGANIZATION_BLOCK`;
+
+  it('arg tùy chọn (init số): chỉ truyền 4 input, PI Out 20→21→22, mặc định ghi vào DB', () => {
+    const plc = compileOk(pidSrc, 100);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(20);
+    expect(plc.read('"PID1".OUTmax')).toBe(100);
+    expect(plc.read('"PID1".Mode')).toBe(1);
+    expect(plc.read('"PID1".ActiveMode')).toBe(1);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(21);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(22);
+    expect(plc.read('"PID1".Error')).toBe(10);
+    expect(plc.read('"PID1".ParamError')).toBe(false);
+  });
+
+  it('snapshot/restore giữa chừng: trạng thái PID trong DB khôi phục đúng, chạy tiếp trùng', () => {
+    const plc = compileOk(pidSrc, 100);
+    scan(plc, 100, () => undefined);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(21);
+    const snap = plc.snapshot();
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(22);
+    plc.restore(snap);
+    expect(plc.read('"PID1".Out')).toBe(21);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(22);
+  });
+
+  it('multi-instance: FB chứa 2 PID_SIM static độc lập', () => {
+    const plc = compileOk(
+      `FUNCTION_BLOCK "FB_TwoPid"
+VAR_INPUT
+  sp : Real;
+  pv : Real;
+END_VAR
+VAR_OUTPUT
+  outA : Real;
+  outB : Real;
+END_VAR
+VAR
+  pidA : PID_SIM;
+  pidB : PID_SIM;
+END_VAR
+BEGIN
+  #pidA(Setpoint := #sp, PV := #pv, Kp := 2.0, Ti := 2.0);
+  #pidB(Setpoint := #sp, PV := #pv, Kp := 1.0);
+  #outA := #pidA.Out;
+  #outB := #pidB.Out;
+END_FUNCTION_BLOCK
+DATA_BLOCK "TwoPid_DB" "FB_TwoPid"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "TwoPid_DB"(sp := 50.0, pv := 40.0);
+END_ORGANIZATION_BLOCK`,
+      100,
+    );
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"TwoPid_DB".outA')).toBe(20);
+    expect(plc.read('"TwoPid_DB".outB')).toBe(10);
+    scan(plc, 100, () => undefined);
+    // pidA tích phân +1, pidB P thuần giữ 10 — trạng thái không lẫn.
+    expect(plc.read('"TwoPid_DB".outA')).toBe(21);
+    expect(plc.read('"TwoPid_DB".outB')).toBe(10);
+  });
+
+  it('tham số sai lúc chạy: ParamError + fault PID-E001, scan không chết', () => {
+    const plc = compileOk(
+      `DATA_BLOCK "PID1" "PID_SIM"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "PID1"(Setpoint := 50.0, PV := 40.0, Kp := -1.0);
+END_ORGANIZATION_BLOCK`,
+      100,
+    );
+    scan(plc, 100, () => undefined);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".ParamError')).toBe(true);
+    expect(plc.read('"PID1".Out')).toBe(0);
+    const faults = plc.getDiagnostics().faults;
+    expect(faults).toHaveLength(1);
+    expect(faults[0]?.code).toBe('PID-E001');
+    expect(faults[0]?.count).toBe(2);
+    expect(plc.getDiagnostics().state).toBe('RUN');
+  });
+
+  it('tham số ngoài interface → lỗi compile ồn ào (SCL-T004)', () => {
+    const { diagnostics } = compileSclProgram(
+      `DATA_BLOCK "PID1" "PID_SIM"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "PID1"(Setpoint := 50.0, ThamSoLa := 1.0);
+END_ORGANIZATION_BLOCK`,
+      'T.scl',
+    );
+    const errors = diagnostics.filter((d) => d.severity === 'error');
+    expect(errors.map((d) => d.code)).toContain('SCL-T004');
+    expect(errors.some((d) => d.message.includes('ThamSoLa'))).toBe(true);
+  });
+});

@@ -99,6 +99,7 @@ export type BoxFn =
   | 'RS'
   | 'R_TRIG'
   | 'F_TRIG'
+  | 'PID_SIM'
   | 'EQ'
   | 'NE'
   | 'LT'
@@ -130,6 +131,7 @@ export const BOX_FNS: ReadonlySet<string> = new Set<string>([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  'PID_SIM',
   'EQ',
   'NE',
   'LT',

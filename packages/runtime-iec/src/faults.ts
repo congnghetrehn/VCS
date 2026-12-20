@@ -6,7 +6,9 @@
 
 import type { SrcRef } from './ir.js';
 
-/** Bộ 8 mã fault runtime (OQ-157 — mã mới chỉ thêm khi có quy tắc mới). */
+/** Mã fault runtime (OQ-157 — mã mới chỉ thêm khi có quy tắc mới;
+ * PID-E001 thêm ở P6.2.2 cho tham số PID_SIM sai, đăng ký trong
+ * PID_CATALOG ở @vcs/schemas). */
 export type RuntimeFaultCode =
   | 'DIV_ZERO'
   | 'CONV_RANGE'
@@ -15,7 +17,8 @@ export type RuntimeFaultCode =
   | 'LOOP_LIMIT'
   | 'CYCLE_OVERRUN'
   | 'SCAN_OVERRUN'
-  | 'SYS_UNSUPPORTED';
+  | 'SYS_UNSUPPORTED'
+  | 'PID-E001';
 
 /**
  * Lỗi lập trình dừng CPU (OQ-466, đo TIA: array OOB → Area length

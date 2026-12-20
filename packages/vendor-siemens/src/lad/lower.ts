@@ -124,9 +124,12 @@ function lowerBox(box: ValidatedBox, rlo: string, out: IrStmt[]): void {
         inArgs: box.inputs.map((i) => [i.name, convertIfNeeded(i.type, i.expr, i.target ?? i.type)] as [string, IrExpr]),
         outArgs: box.outputs.map((o) => [o.name, o.ref] as [string, IrLValue]),
       });
-      // rlo sau = output Q-like của instance (OQ-184).
-      const qRef = qLikeRef(box.instance, box.qLike);
-      out.push(assignStmt({ k: 'local', name: rlo }, { op: 'load', type: 'Bool', ref: qRef }));
+      // rlo sau = output Q-like của instance (OQ-184); PID_SIM không có
+      // Q-like → rlo giữ nguyên (P6.2.2).
+      if (box.qLike !== undefined) {
+        const qRef = qLikeRef(box.instance, box.qLike);
+        out.push(assignStmt({ k: 'local', name: rlo }, { op: 'load', type: 'Bool', ref: qRef }));
+      }
       return;
     }
     case 'compare': {

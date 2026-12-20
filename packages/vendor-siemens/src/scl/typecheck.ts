@@ -121,6 +121,7 @@ export const SYSTEM_FB_NAMES: ReadonlySet<string> = new Set([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  'PID_SIM',
   // Ten kieu TIA SCL (live rig 2026-12-16).
   'TON_TIME',
   'TP_TIME',

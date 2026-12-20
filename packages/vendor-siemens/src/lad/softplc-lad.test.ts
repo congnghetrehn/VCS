@@ -331,3 +331,46 @@ describe('pipeline LAD — P-L6 hai block LAD trong một ctx — expectedFrom: 
     expect(plc.read('%Q0.0')).toBe(true);
   });
 });
+
+describe('pipeline LAD — PID_SIM box (P6.2.2)', () => {
+  it('box PID_SIM input tùy chọn, Out vào DB, rlo giữ nguyên qua box (không Q-like)', () => {
+    const ctx = ctxWithDb('PID1', 'PID_SIM');
+    const plc = compileLadOk(
+      {
+        kind: 'OB',
+        name: 'Main',
+        interface: {},
+        networks: [
+          {
+            id: 'N1',
+            rung: [
+              { t: 'contact', mode: 'NO', operand: { abs: '%I0.0' } },
+              {
+                t: 'box',
+                fn: 'PID_SIM',
+                instance: { sym: 'PID1' },
+                inputs: {
+                  Setpoint: { const: 50, type: 'Real' },
+                  PV: { const: 40, type: 'Real' },
+                  Kp: { const: 2, type: 'Real' },
+                  Ti: { const: 2, type: 'Real' },
+                },
+                outputs: {},
+              },
+              { t: 'coil', mode: 'normal', operand: { abs: '%Q0.0' } },
+            ],
+          },
+        ],
+      },
+      ctx,
+      100,
+    );
+    scan(plc, 100, () => { plc.write('%I0.0', true); });
+    expect(plc.read('"PID1".Out')).toBe(20);
+    // Coil theo contact (rlo không bị box PID ghi đè).
+    expect(plc.read('%Q0.0')).toBe(true);
+    scan(plc, 100, () => { plc.write('%I0.0', false); });
+    expect(plc.read('"PID1".Out')).toBe(21);
+    expect(plc.read('%Q0.0')).toBe(false);
+  });
+});

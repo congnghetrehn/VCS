@@ -101,6 +101,7 @@ const STD_BOX_FNS: ReadonlySet<string> = new Set([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  'PID_SIM',
 ]);
 
 function isNumericType(t: IrType): boolean {
@@ -166,8 +167,9 @@ export type ValidatedBox =
       instance: IrLValue;
       inputs: BoxInput[];
       outputs: BoxOutput[];
-      /** Tên output làm rlo sau box (OQ-184): Q/Q1/QU/QD. */
-      qLike: string;
+      /** Tên output làm rlo sau box (OQ-184): Q/Q1/QU/QD; PID_SIM không
+       * có output Bool Q nên rlo giữ nguyên (undefined, P6.2.2). */
+      qLike: string | undefined;
     }
   | { kind: 'compare'; fn: 'EQ' | 'NE' | 'LT' | 'LE' | 'GT' | 'GE'; inputs: [BoxInput, BoxInput]; common: IrType }
   | { kind: 'math'; fn: 'ADD' | 'SUB' | 'MUL' | 'DIV'; inputs: [BoxInput, BoxInput]; out: BoxOutput; resultType: IrType }
@@ -1127,8 +1129,10 @@ function absType(abs: AbsAddress): PrimitiveType {
 }
 
 /** Output nào của std block làm rlo sau box (OQ-184). */
-function qLikeOf(def: StdBlockDef): string {
+function qLikeOf(def: StdBlockDef): string | undefined {
   switch (def.name) {
+    case 'PID_SIM':
+      return undefined;
     case 'CTU':
       return 'QU';
     case 'CTD':

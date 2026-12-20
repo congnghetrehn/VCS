@@ -85,12 +85,16 @@ export interface CompiledBlock {
   run(frame: Frame): void;
 }
 
-/** Handler cho một system block (P1.5 điền vào; P1.4 registry trống). */
+/** Handler cho một system block (P1.5 điền vào; P1.4 registry trống).
+ * `reportFault` (P6.2.2): kênh báo RuntimeFault không throw cho handler
+ * (PID_SIM báo PID-E001 khi tham số sai) — interpreter gắn block/src của
+ * lời gọi, FaultCollector gom theo vị trí. Handler cũ bỏ qua tham số này. */
 export type SysCallHandler = (
   instance: DbView | undefined,
   inArgs: Map<string, TagValue>,
   outArgs: Map<string, Ref>,
   nowMs: number,
+  reportFault?: (code: RuntimeFaultCode, message: string) => void,
 ) => void;
 
 /** Bộ nhớ PLC mà interpreter làm việc cùng. */
@@ -2154,7 +2158,9 @@ export class Interpreter {
             stmt.instance !== undefined
               ? this.resolveInstance(stmt.instance, frame, info)
               : undefined;
-          handler(instance, inArgs, outArgs, this.nowMs);
+          handler(instance, inArgs, outArgs, this.nowMs, (code, message) => {
+            this.#record(code, fctx, message);
+          });
         };
       }
     }
