@@ -76,6 +76,7 @@ import { loadProject, nodeFS } from '@vcs/project';
 import {
   diag,
   hasErrors,
+  isProjectRelativePath,
   sortDiagnostics,
   SOURCE_FILE_LIMIT_BYTES,
   SRC_CATALOG,
@@ -242,6 +243,11 @@ export class SourceService {
   }
 
   #abs(rel: string): string {
+    // Phòng thủ traversal: mọi đường đọc/ghi của sổ phải ở trong dự án
+    // (path/profile/targets đã bị schema chặn, config files.* cũng vậy).
+    if (!isProjectRelativePath(rel)) {
+      throw srcError(422, 'SRC-E003', `đường dẫn '${rel}' thoát thư mục dự án — bị chặn`, SOURCES_FILE);
+    }
     return join(this.dir, ...rel.split('/'));
   }
 
@@ -395,9 +401,10 @@ export class SourceService {
       } catch {
         originalName = undefined;
       }
-      const candidates = originalName !== undefined
-        ? [`io/${originalName.split('/').pop() as string}`, originalName]
-        : [];
+      // Chỉ tìm trong io/ theo basename: tên file trong profile legacy
+      // không được trỏ ra ngoài dự án (../, tuyệt đối, backslash).
+      const baseName = originalName?.split(/[\\/]/).pop();
+      const candidates = baseName !== undefined && baseName !== '' ? [`io/${baseName}`] : [];
       const found = candidates.find((c) => existsSync(this.#abs(c)) && statSync(this.#abs(c)).isFile());
       if (found !== undefined) {
         const bytes = readFileSync(this.#abs(found));
@@ -412,7 +419,7 @@ export class SourceService {
       } else {
         entry = {
           id, kind, name: originalName ?? kind,
-          path: originalName !== undefined ? `io/${originalName.split('/').pop() as string}` : legacyProfile,
+          path: baseName !== undefined && baseName !== '' ? `io/${baseName}` : legacyProfile,
           profile: profilePath, status: 'new', targets: [],
           note: `Đăng ký từ ${legacyProfile}; file gốc không còn trong dự án — tải lại file nguồn.`,
         };

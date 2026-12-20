@@ -30,6 +30,21 @@ describe('sources schema', () => {
       expect(sourceEntrySchema.safeParse({ id, kind: 'io-list', name: 'x', path: 'p' }).success).toBe(false);
     }
   });
+  it('path/profile/targets traversal bị từ chối (gate P6.1.2)', () => {
+    for (const path of ['../outside.csv', 'a/../../outside.csv', '/abs.csv', 'C:/abs.csv', 'a\\b.csv', './a.csv', 'a//b.csv', 'a/']) {
+      expect(sourceEntrySchema.safeParse({ id: 'x', kind: 'io-list', name: 'x', path }).success, path).toBe(false);
+    }
+    expect(sourceEntrySchema.safeParse({
+      id: 'x', kind: 'io-list', name: 'x', path: 'sources/files/x.csv', profile: '../p.yaml',
+    }).success).toBe(false);
+    expect(sourceEntrySchema.safeParse({
+      id: 'x', kind: 'io-list', name: 'x', path: 'sources/files/x.csv', targets: ['../tags.yaml'],
+    }).success).toBe(false);
+    expect(sourceEntrySchema.safeParse({
+      id: 'x', kind: 'io-list', name: 'x', path: 'io/io-list.csv',
+      profile: 'sources/profiles/x.yaml', targets: ['tags/tags.yaml'],
+    }).success).toBe(true);
+  });
   it('hash phải sha256 hex 64', () => {
     expect(sourceEntrySchema.safeParse({ id: 'x', kind: 'io-list', name: 'x', path: 'p', hash: HASH }).success).toBe(true);
     expect(sourceEntrySchema.safeParse({ id: 'x', kind: 'io-list', name: 'x', path: 'p', hash: 'abc' }).success).toBe(false);

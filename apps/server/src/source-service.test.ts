@@ -227,6 +227,52 @@ describe('SourceService sổ nguồn', () => {
     expect(svc.list().suggestions).toEqual([]);
   });
 
+  it('sổ path traversal → SRC-E003, không đọc/import file ngoài dự án (gate P6.1.2)', async () => {
+    const dir = await makeProject();
+    const outside = join(dir, '..', `outside-${String(Date.now())}.csv`);
+    writeFileSync(outside, MOTOR_CSV);
+    mkdirSync(join(dir, 'sources'), { recursive: true });
+    writeFileSync(join(dir, 'sources', 'sources.yaml'), [
+      'schemaVersion: 1',
+      'sources:',
+      '  - id: evil',
+      '    kind: motor-list',
+      '    name: evil',
+      `    path: ../${outside.split('/').pop() as string}`,
+      '    status: new',
+      '    targets: []',
+      '',
+    ].join('\n'));
+    const svc = new SourceService(dir);
+    const listed = svc.list();
+    expect(listed.sources).toEqual([]);
+    expect(listed.diagnostics.some((d) => d.code === 'SRC-E003')).toBe(true);
+    await expect(svc.preview('evil')).rejects.toThrow(/SRC-E003/);
+    expect(readFileSync(join(dir, 'plant', 'equipment.yaml'), 'utf8')).not.toContain('M02');
+    rmSync(outside);
+  });
+
+  it('legacy profile file traversal → không chép file ngoài dự án (gate P6.1.2)', async () => {
+    const dir = await makeProject();
+    const outsideName = `outside-legacy-${String(Date.now())}.csv`;
+    writeFileSync(join(dir, '..', outsideName), 'Tag,Address\nEVIL,%Q9.9\n');
+    mkdirSync(join(dir, 'io'), { recursive: true });
+    writeFileSync(join(dir, 'io', 'import-profile.yaml'), [
+      'name: legacy-io',
+      `file: ../${outsideName}`,
+      'mapping: { tag: Tag, address: Address }',
+      'headers: [Tag, Address]',
+      '',
+    ].join('\n'));
+    const svc = new SourceService(dir);
+    const view = svc.registerLegacy('io-list');
+    // Không tìm thấy trong io/ → mục sổ trỏ io/<basename>, không hash/chép file ngoài.
+    expect(view.path).toBe(`io/${outsideName}`);
+    expect(view.hash).toBeUndefined();
+    expect(view.computedStatus).toBe('error');
+    rmSync(join(dir, '..', outsideName));
+  });
+
   it('io-list preview/commit qua sổ: diff tag + ghi tags.yaml', async () => {
     const dir = await makeProject();
     const svc = new SourceService(dir);

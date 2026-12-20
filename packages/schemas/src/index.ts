@@ -191,6 +191,8 @@ export {
   SOURCE_ID_RE,
   SHA256_RE,
   SOURCE_FILE_LIMIT_BYTES,
+  isProjectRelativePath,
+  projectRelativePathSchema,
   sourceKindSchema,
   sourceStatusSchema,
   sourceIdSchema,

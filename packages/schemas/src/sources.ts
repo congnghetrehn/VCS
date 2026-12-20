@@ -28,6 +28,20 @@ export const sourceIdSchema = z.string().regex(SOURCE_ID_RE, 'id nguồn phải 
 export const SHA256_RE = /^[0-9a-f]{64}$/;
 
 /**
+ * Đường dẫn tương đối trong dự án (path/profile/targets của sổ): dùng `/`,
+ * không tuyệt đối/ổ đĩa Windows/backslash, không đoạn rỗng/`.`/`..` —
+ * sổ sửa tay không được trỏ ra ngoài thư mục dự án (traversal).
+ */
+export function isProjectRelativePath(path: string): boolean {
+  if (path.includes('\\') || path.startsWith('/') || /^[A-Za-z]:/.test(path)) return false;
+  return path.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..');
+}
+export const projectRelativePathSchema = z
+  .string()
+  .min(1)
+  .refine(isProjectRelativePath, 'đường dẫn phải tương đối trong dự án (không .., tuyệt đối hay backslash)');
+
+/**
  * Một mục sổ nguồn (sources/sources.yaml v1).
  * - `hash`: sha256 của file nguồn tại lần import gần nhất; vắng mặt khi
  *   nguồn mới đăng ký/gợi ý legacy chưa import (không bịa hash quá khứ).
@@ -39,13 +53,13 @@ export const sourceEntrySchema = z.object({
   id: sourceIdSchema,
   kind: sourceKindSchema,
   name: z.string().min(1),
-  path: z.string().min(1),
+  path: projectRelativePathSchema,
   hash: z.string().regex(SHA256_RE).optional(),
-  profile: z.string().min(1).optional(),
+  profile: projectRelativePathSchema.optional(),
   lastImportAt: z.string().min(1).optional(),
   lastImportBy: z.string().min(1).optional(),
   status: sourceStatusSchema.default('new'),
-  targets: z.array(z.string().min(1)).default([]),
+  targets: z.array(projectRelativePathSchema).default([]),
   note: z.string().optional(),
 });
 export type SourceEntry = z.infer<typeof sourceEntrySchema>;
