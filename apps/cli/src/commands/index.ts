@@ -21,7 +21,13 @@ import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
 import { workspaceExportCommand, workspaceImportCommand } from './workspace.js';
-import { dataImpactCommand, dataRenameCommand } from './data.js';
+import {
+  dataImpactCommand,
+  dataRenameCommand,
+  dataSourcesAddCommand,
+  dataSourcesImportCommand,
+  dataSourcesListCommand,
+} from './data.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
 
@@ -494,7 +500,7 @@ export function createProgram(): Command {
 
   const data = program
     .command('data')
-    .description('Reference graph/impact/rename (M6 §7.4, P6.1.1; parity API /api/v1/data/*)');
+    .description('Reference graph/impact/rename + sổ nguồn (M6 §7.1/§7.4, P6.1.1–P6.1.2; parity API /api/v1/data/*)');
   data
     .command('impact')
     .description('Where-used của entity (exit 0 ok, 2 không tìm thấy, 3 sai tham số)')
@@ -534,6 +540,64 @@ export function createProgram(): Command {
         opts: { dryRun?: boolean; yes?: boolean; confirmIoSource?: boolean; json?: boolean },
       ) => {
         process.exitCode = dataRenameCommand(dir, kind, oldId, newId, opts);
+      },
+    );
+
+  const sources = data
+    .command('sources')
+    .description('Sổ nguồn dữ liệu + importers (M6 §7.1, P6.1.2; parity API /api/v1/data/sources*)');
+  sources
+    .command('list')
+    .description('Liệt kê nguồn + trạng thái tính lại + gợi ý legacy')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action((dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = dataSourcesListCommand(dir, opts);
+    });
+  sources
+    .command('add')
+    .description('Thêm nguồn: chép file vào sources/files/<id>-<hash8>.<ext> (≤50MB) + audit')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[kind]', 'io-list|ce-matrix|tia-export|motor-list|instrument-list|scada-tags')
+    .argument('[file]', 'file nguồn')
+    .option('--name <name>', 'tên hiển thị')
+    .option('--json', 'in JSON')
+    .action(
+      (dir: string | undefined, kind: string | undefined, file: string | undefined,
+       opts: { name?: string; json?: boolean }) => {
+        process.exitCode = dataSourcesAddCommand(dir, kind, file, opts);
+      },
+    );
+  sources
+    .command('import')
+    .description('Preview diff/tác động rồi commit một giao dịch + audit (exit 0 ok, 2 bị chặn, 3 thiếu --yes)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'id nguồn trong sổ')
+    .option('--dry-run', 'chỉ preview diff, không ghi')
+    .option('--yes', 'xác nhận commit')
+    .option('--mapping <pairs>', 'mapping field=cột,field2=cột2')
+    .option('--overwrite-manual <keys>', 'tick ghi đè sửa tay EQ:param,...')
+    .option('--json', 'in JSON')
+    .action(
+      async (dir: string | undefined, id: string | undefined,
+       opts: { dryRun?: boolean; yes?: boolean; mapping?: string; overwriteManual?: string; json?: boolean }) => {
+        process.exitCode = await dataSourcesImportCommand(dir, id, opts, false);
+      },
+    );
+  sources
+    .command('reimport')
+    .description('Re-import nguồn đã import (diff/tác động, giao dịch, audit source.reimported)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'id nguồn trong sổ')
+    .option('--dry-run', 'chỉ preview diff, không ghi')
+    .option('--yes', 'xác nhận commit')
+    .option('--mapping <pairs>', 'mapping field=cột,field2=cột2')
+    .option('--overwrite-manual <keys>', 'tick ghi đè sửa tay EQ:param,...')
+    .option('--json', 'in JSON')
+    .action(
+      async (dir: string | undefined, id: string | undefined,
+       opts: { dryRun?: boolean; yes?: boolean; mapping?: string; overwriteManual?: string; json?: boolean }) => {
+        process.exitCode = await dataSourcesImportCommand(dir, id, opts, true);
       },
     );
 
