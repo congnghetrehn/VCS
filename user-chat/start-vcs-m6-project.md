@@ -137,3 +137,18 @@ Dạ, em Mi chạy trọn P6.0.5 với phê duyệt gộp của anh ạ: impleme
 
 ## 2026-12-20 00:37 +07 — Charmy_03 (báo cáo P6.0.5 + G6.0)
 P6.0.5 xong PR #158 merge develop `26a781d`, đóng M6.0, main nguyên. Gate độc lập bắt lỗi thật export .vcs/artifacts chưa lọc bí mật/hardlink + import trùng hoa/thường Windows, sửa gốc trước PR; unit 5540/1, e2e 56/1 GP1 đoạn đầu axe 0, bundle 172,2KB, baseline hash không đổi, CI Windows 8/8. G6.0 trình anh xác nhận OQ-474/475/477/487 trong docs/acceptance/M6/G0.md + 9 ảnh; OQ-492…498 chờ review. Việc tiếp M6.1 Data hub.
+
+## 2026-12-20 07:53 +07 — anh Tiến
+Xác nhận G6.0 + OQ-474/475/477/487, em lập plan M6.1
+
+## 2026-12-20 07:53 +07 — Charmy_03
+Dạ, em Mi ghi nhận G6.0 đã xác nhận ạ. Em lập plan M6.1 Data hub ngay: chia phase nhỏ, chi tiết phase đầu gồm xóa WS v1/REST cũ theo OQ-477, kèm 3 câu tầng C để anh chốt một lần.
+
+## 2026-12-20 07:54 +07 — Charmy_03 (plan M6.1)
+Plan M6.1 Data hub 5 phase: P6.1.1 ref graph+Problems+rename giao dịch/undo, P6.1.2 sổ nguồn+importers, P6.1.3 consistency A/B/C, P6.1.4 topology, P6.1.5 design review DR-001…012, G6.1. X-012 chưa có dùng mapping wizard+fixture ghi giới hạn; rung S10 không phụ thuộc. Ba câu A cho P6.1.1: Q1 xóa WS v1/REST cũ commit đầu P6.1.1; Q2 không mở rộng schema tag alarm/SCADA ở M6.1; Q3 không phụ thuộc dữ liệu thật. Option chốt A gộp phê duyệt trọn phase.
+
+## 2026-12-20 08:08 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.1.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 08:08 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.1.1 với phê duyệt gộp ạ: xóa WS v1/REST cũ, ref graph, Problems, rename giao dịch/undo, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.2.
