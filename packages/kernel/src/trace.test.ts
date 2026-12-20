@@ -137,3 +137,32 @@ describe('TraceStore/HistoryStore — bổ sung P6.2.1', () => {
     expect(trace.points('X')).toEqual([{ t: 100, v: 1 }, { t: 100, v: 2 }]);
   });
 });
+
+describe('TraceStore — hồi quy hiệu năng gate P6.2.1 (CI shell median)', () => {
+  it('trần lớn: cắt có khoảng trễ, onTrim không gọi ở mọi điểm ghi', () => {
+    const trims: number[] = [];
+    const trace = new TraceStore({
+      capBytes: 10_000 * TRACE_POINT_BYTES,
+      onTrim: (dropped) => { trims.push(dropped); },
+    });
+    for (let i = 0; i < 30_000; i += 1) trace.record('X', i, i);
+    expect(trace.pointCount).toBeLessThanOrEqual(10_000);
+    // 30k điểm qua trần 10k: cắt theo đợt ~1k điểm, không phải ~20k lần.
+    expect(trims.length).toBeLessThanOrEqual(25);
+    expect(trace.droppedTotal + trace.pointCount).toBe(30_000);
+    const pts = trace.points('X');
+    expect(pts[pts.length - 1]).toEqual({ t: 29_999, v: 29_999 });
+    expect(pts[0]?.t).toBe(trace.droppedTotal);
+  });
+
+  it('series dài qua nhiều lần nhân đôi/nén: điểm giữ đúng thứ tự + giá trị', () => {
+    const trace = new TraceStore({ capBytes: 3_000 * TRACE_POINT_BYTES });
+    for (let i = 0; i < 20_000; i += 1) trace.record('Y', i * 10, i % 7);
+    const pts = trace.points('Y');
+    expect(pts.length).toBe(trace.pointCount);
+    for (let i = 1; i < pts.length; i += 1) {
+      expect((pts[i] as TracePoint).t).toBeGreaterThan((pts[i - 1] as TracePoint).t);
+    }
+    expect(pts[pts.length - 1]).toEqual({ t: 199_990, v: 19_999 % 7 });
+  });
+});

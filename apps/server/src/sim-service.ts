@@ -187,6 +187,8 @@ export class SimulationService {
   /** Trace vòng + history downsample (M6 §8.4, P6.2.1). */
   readonly #trace: TraceStore;
   readonly #history: HistoryStore;
+  /** Mốc wall cảnh báo REC-W002 gần nhất (gộp 60 s); -inf = chưa cảnh báo. */
+  #lastTrimWarnMs = Number.NEGATIVE_INFINITY;
   #state: ServiceState = 'IDLE';
   #timeScale: number | 'max' = 1;
   #lagging = false;
@@ -313,6 +315,12 @@ export class SimulationService {
     this.#hasher = new TraceHasher(bundle.tags);
     this.#trace = new TraceStore({
       onTrim: (dropped, bytes) => {
+        // Gộp cảnh báo REC-W002 tối đa 1 lần/60 s wall: sim chạy max cắt
+        // trần lặp lại, diagnostic từng lần cắt làm ngập event log/WS.
+        // Tổng đã cắt vẫn lộ qua droppedTotal ở history/traceStats.
+        const nowMs = this.#wallNow();
+        if (nowMs - this.#lastTrimWarnMs < 60_000) return;
+        this.#lastTrimWarnMs = nowMs;
         this.#onDiagnostic?.(
           diag(
             'REC-W002', 'warning',

@@ -3,6 +3,9 @@
 // trần RAM mặc định 200 MB: vượt trần cắt điểm cũ nhất + cảnh báo
 // REC-W002 qua callback (không cắt im lặng). HistoryStore downsample
 // LTTB/min-max khi truy vấn vượt maxPoints.
+// Lưu trữ Float64Array theo tag (không cấp phát object/điểm): sim chạy
+// timeScale max sinh hàng trăm nghìn thay đổi/s, object/điểm gây áp lực
+// GC làm chậm server (e2e shell median CI P6.2.1); 16 byte/điểm là thật.
 
 import type { TagValue } from '@vcs/schemas';
 
@@ -23,9 +26,14 @@ export interface TraceStoreOptions {
 }
 
 interface TagSeries {
-  points: TracePoint[];
+  /** Cột thời gian/giá trị; điểm sống ở [head, length). */
+  t: Float64Array;
+  v: Float64Array;
   head: number;
+  length: number;
 }
+
+const SERIES_INITIAL_CAPACITY = 1024;
 
 export class TraceStore {
   readonly #capBytes: number;
@@ -67,13 +75,38 @@ export class TraceStore {
     this.#lastT = Math.max(this.#lastT, t);
     let series = this.#series.get(tag);
     if (series === undefined) {
-      series = { points: [], head: 0 };
+      series = {
+        t: new Float64Array(SERIES_INITIAL_CAPACITY),
+        v: new Float64Array(SERIES_INITIAL_CAPACITY),
+        head: 0,
+        length: 0,
+      };
       this.#series.set(tag, series);
     }
     const v = typeof value === 'boolean' ? (value ? 1 : 0) : value;
-    const last = series.points[series.points.length - 1];
-    if (last !== undefined && last.t === t && last.v === v) return;
-    series.points.push({ t, v });
+    if (series.length > series.head) {
+      const last = series.length - 1;
+      if (series.t[last] === t && series.v[last] === v) return;
+    }
+    if (series.length === series.t.length) {
+      // Hết chỗ: nén phần đã cắt trước, chỉ nhân đôi khi vẫn đầy.
+      if (series.head > 0) {
+        series.t.copyWithin(0, series.head, series.length);
+        series.v.copyWithin(0, series.head, series.length);
+        series.length -= series.head;
+        series.head = 0;
+      } else {
+        const t2 = new Float64Array(series.t.length * 2);
+        const v2 = new Float64Array(series.v.length * 2);
+        t2.set(series.t);
+        v2.set(series.v);
+        series.t = t2;
+        series.v = v2;
+      }
+    }
+    series.t[series.length] = t;
+    series.v[series.length] = v;
+    series.length += 1;
     this.#pointCount += 1;
     if (this.bytesEstimate > this.#capBytes) this.#trim();
   }
@@ -89,9 +122,9 @@ export class TraceStore {
     const series = this.#series.get(tag);
     if (series === undefined) return [];
     const out: TracePoint[] = [];
-    for (let i = series.head; i < series.points.length; i += 1) {
-      const p = series.points[i] as TracePoint;
-      if (p.t >= from && p.t <= to) out.push(p);
+    for (let i = series.head; i < series.length; i += 1) {
+      const t = series.t[i] as number;
+      if (t >= from && t <= to) out.push({ t, v: series.v[i] as number });
     }
     return out;
   }
@@ -101,28 +134,37 @@ export class TraceStore {
   }
 
   #trim(): void {
+    // Cắt xuống dưới trần một khoảng trễ (10% trần khi trần đủ lớn) để
+    // không cắt + cảnh báo ở mọi điểm ghi khi sim chạy max liên tục;
+    // trần nhỏ giữ ngữ nghĩa cắt đúng phần vượt.
+    const capPoints = Math.floor(this.#capBytes / TRACE_POINT_BYTES);
+    const margin = capPoints >= 1000 ? Math.floor(capPoints / 10) : 0;
+    const targetPoints = Math.max(0, capPoints - margin);
     let dropped = 0;
-    while (this.bytesEstimate > this.#capBytes) {
+    while (this.#pointCount > targetPoints) {
       // Tag có điểm đầu cũ nhất bị cắt trước (FIFO toàn cục xấp xỉ theo tag).
       let victim: TagSeries | undefined;
       let victimT = Number.POSITIVE_INFINITY;
       for (const series of this.#series.values()) {
-        const first = series.points[series.head];
-        if (first !== undefined && first.t < victimT) {
-          victimT = first.t;
-          victim = series;
+        if (series.head < series.length) {
+          const first = series.t[series.head] as number;
+          if (first < victimT) {
+            victimT = first;
+            victim = series;
+          }
         }
       }
       if (victim === undefined) break;
-      const available = victim.points.length - victim.head;
-      const excessPoints = Math.ceil((this.bytesEstimate - this.#capBytes) / TRACE_POINT_BYTES);
-      const drop = Math.min(available, Math.max(1, excessPoints));
+      const available = victim.length - victim.head;
+      const drop = Math.min(available, Math.max(1, this.#pointCount - targetPoints));
       victim.head += drop;
       this.#pointCount -= drop;
       dropped += drop;
       // Nén mảng khi phần đã cắt chiếm đa số để RAM thật sự giảm.
-      if (victim.head > 1024 && victim.head * 2 > victim.points.length) {
-        victim.points = victim.points.slice(victim.head);
+      if (victim.head > 1024 && victim.head * 2 > victim.length) {
+        victim.t.copyWithin(0, victim.head, victim.length);
+        victim.v.copyWithin(0, victim.head, victim.length);
+        victim.length -= victim.head;
         victim.head = 0;
       }
     }
