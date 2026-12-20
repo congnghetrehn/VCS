@@ -4,13 +4,16 @@
 // history ở commit P6.2.1/5 — cùng file route này.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { WA_CATALOG, diag, recordingStartBodySchema } from '@vcs/schemas';
+import { WA_CATALOG, diag, historyQuerySchema, recordingStartBodySchema } from '@vcs/schemas';
 import { requireAction, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
 import { RecordingServiceError, type RecordingService } from '../../recording-service.js';
 
 export interface RecordingsRoutesOptions {
   recordings: RecordingService;
+  history?: (q: {
+    tag: string; from?: number | undefined; to?: number | undefined; maxPoints: number; method: 'lttb' | 'minmax';
+  }) => unknown;
   auth: AuthLite;
   allowedOrigins?: readonly string[];
 }
@@ -67,6 +70,23 @@ export function registerRecordingsRoutes(
         })
         .parse(req.query);
       return recordings.list(query.limit, query.offset);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.get('/api/v1/run/history', (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    try {
+      const query = historyQuerySchema.parse(req.query);
+      if (opts.history === undefined) {
+        void reply.status(409).send({
+          error: diag('REC-E001', 'error', 'history không khả dụng trong phiên này'),
+        });
+        return undefined;
+      }
+      return opts.history(query);
     } catch (err) {
       sendError(reply, err);
       return undefined;

@@ -576,6 +576,7 @@ export class ProjectSession {
     });
     registerRecordingsRoutes(fastify, {
       recordings: this.recordings,
+      history: (q) => this.service.history(q.tag, q),
       auth,
       allowedOrigins: config.allowedOrigins,
     });

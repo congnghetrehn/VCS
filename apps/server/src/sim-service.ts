@@ -10,6 +10,7 @@
 
 import {
   COM_CATALOG,
+  REC_CATALOG,
   diag,
   PRJ_CATALOG,
   type DataType,
@@ -24,7 +25,17 @@ import {
   type TagDef,
   type TagValue,
 } from '@vcs/schemas';
-import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
+import {
+  HistoryStore,
+  Pacer,
+  TagBroker,
+  TraceHasher,
+  TraceStore,
+  isIntrospectable,
+  type HistoryResult,
+  type SimulationBundle,
+  type TagHandle,
+} from '@vcs/kernel';
 import { ExternalAdapterBase, PlcsimAdapter } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
@@ -138,6 +149,23 @@ export class SimulationService {
   get journalEnabled(): boolean {
     return this.#bundle.sim.journal.enabled;
   }
+
+  /** History downsample LTTB/min-max (GET /api/v1/run/history). */
+  history(
+    tag: string,
+    opts: { from?: number | undefined; to?: number | undefined; maxPoints?: number | undefined; method?: 'lttb' | 'minmax' | undefined } = {},
+  ): HistoryResult {
+    return this.#history.query(tag, opts);
+  }
+
+  get traceStats(): { pointCount: number; droppedTotal: number; bytesEstimate: number; capBytes: number } {
+    return {
+      pointCount: this.#trace.pointCount,
+      droppedTotal: this.#trace.droppedTotal,
+      bytesEstimate: this.#trace.bytesEstimate,
+      capBytes: this.#trace.capBytes,
+    };
+  }
   readonly #pacer: Pacer;
   readonly #now: () => number;
   readonly #wallNow: () => number;
@@ -156,6 +184,9 @@ export class SimulationService {
    * cho cả đời server (như CLI `plant run` dùng 1 hasher cho 1 lần chạy);
    * reset() đặt lại về rỗng để hash sau reset khớp hash CLI chạy mới. */
   readonly #hasher: TraceHasher;
+  /** Trace vòng + history downsample (M6 §8.4, P6.2.1). */
+  readonly #trace: TraceStore;
+  readonly #history: HistoryStore;
   #state: ServiceState = 'IDLE';
   #timeScale: number | 'max' = 1;
   #lagging = false;
@@ -280,6 +311,27 @@ export class SimulationService {
       }),
     );
     this.#hasher = new TraceHasher(bundle.tags);
+    this.#trace = new TraceStore({
+      onTrim: (dropped, bytes) => {
+        this.#onDiagnostic?.(
+          diag(
+            'REC-W002', 'warning',
+            `trace vượt trần RAM: đã cắt ${String(dropped)} điểm cũ nhất, còn ${String(bytes)} byte ước lượng`,
+            undefined, REC_CATALOG.get('REC-W002')?.hint,
+          ),
+        );
+      },
+    });
+    this.#history = new HistoryStore(this.#trace);
+    this.#unsubscribers.push(
+      bundle.tags.subscribe('*', (batch) => {
+        for (const c of batch) {
+          const idx = this.#handleToDefIndex.get(c.handle);
+          const def = idx !== undefined ? this.#defs[idx] : undefined;
+          if (def !== undefined) this.#trace.record(def.name, c.ts, c.newValue);
+        }
+      }),
+    );
     this.#unsubscribers.push(() => {
       this.#hasher.dispose();
     });
@@ -830,6 +882,7 @@ export class SimulationService {
     // P2.4: resetAll() flush thay đổi restore vào luồng băm — đặt hasher
     // lại SAU resetAll để hash sau reset khớp hash CLI chạy mới từ T=0.
     this.#hasher.reset();
+    this.#trace.clear();
     this.#state = 'IDLE';
     this.#lagging = false;
     this.#achievedScale = 0;

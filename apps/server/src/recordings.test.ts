@@ -201,6 +201,35 @@ describe('API /api/v1/run/recordings', () => {
       .toContain('recording.replayed');
   }, 60000);
 
+  it('history API: điểm ESTOP_OK sau step, downsample minmax, witness xem được', async () => {
+    const { session, tokens } = await openCrusher();
+    expect(session.service.tagWrite('ESTOP_OK', true).ok).toBe(true);
+    expect(session.service.step(10).ok).toBe(true);
+    expect(session.service.tagWrite('ESTOP_OK', false).ok).toBe(true);
+    expect(session.service.step(5).ok).toBe(true);
+    const res = await session.routes.inject({
+      method: 'GET',
+      url: '/api/v1/run/history?tag=ESTOP_OK&maxPoints=10&method=minmax',
+      headers: auth(tokens['witness']),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json<{
+      tag: string; method: string; points: Array<{ t: number; v: number }>;
+      totalInRange: number; droppedTotal: number;
+    }>();
+    expect(body.tag).toBe('ESTOP_OK');
+    expect(body.method).toBe('minmax');
+    expect(body.totalInRange).toBeGreaterThanOrEqual(2);
+    expect(body.points.some((p) => p.v === 1)).toBe(true);
+    expect(body.points.some((p) => p.v === 0)).toBe(true);
+    expect(body.droppedTotal).toBe(0);
+    const bad = await session.routes.inject({
+      method: 'GET', url: '/api/v1/run/history?maxPoints=1',
+      headers: auth(tokens['engineer']),
+    });
+    expect(bad.statusCode).toBe(400);
+  }, 60000);
+
   it('đóng session khi đang ghi: bản ghi được dừng + lưu artifact', async () => {
     const { session, tokens } = await openCrusher();
     const start = await session.routes.inject({

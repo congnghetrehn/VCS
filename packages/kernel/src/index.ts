@@ -69,3 +69,12 @@ export {
 export type { RecordingCaptureOptions } from './recording.js';
 export { ReplayError, replayRecording, NOOP_REPLAY_APPLIER } from './replay.js';
 export type { JournalReplayApplier, ReplayOptions } from './replay.js';
+export {
+  TraceStore,
+  HistoryStore,
+  downsampleLttb,
+  downsampleMinMax,
+  TRACE_DEFAULT_CAP_BYTES,
+  TRACE_POINT_BYTES,
+} from './trace.js';
+export type { TracePoint, TraceStoreOptions, HistoryMethod, HistoryResult } from './trace.js';
