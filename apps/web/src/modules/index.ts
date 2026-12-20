@@ -107,7 +107,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
       legacyRoute('/p/:p/data/ce', 'module.data'),
       ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
-      ph('/p/:p/data/consistency', 'module.data', 'P6.1.3', 'shell.next.data'),
+      {
+        path: '/p/:p/data/consistency',
+        title: i18nText('consistency.title'),
+        load: new LazyLoader(() => import('../views/DataConsistencyView.js')),
+      },
       ph('/p/:p/data/design-review', 'module.data', 'P6.1.5', 'shell.next.data', '/legacy/ce'),
       {
         path: '/p/:p/data/refs',
