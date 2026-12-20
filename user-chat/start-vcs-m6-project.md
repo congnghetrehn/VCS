@@ -170,3 +170,9 @@ P6.1.2 xong PR #160 merge develop `bdc84b0`, main nguyên: sổ nguồn stale ha
 
 ## 2026-12-20 12:05 +07 — Charmy_03 (plan P6.1.3)
 Plan P6.1.3 consistency A I/O/B PLC XML gốc/C SCADA entities, mã CON-*, ma trận + panel + xuất CSV/XLSX, không tự sửa nguồn. Ba câu A: Q1 khóa khớp tên chuẩn hóa + gợi ý cặp trùng địa chỉ không tự gộp; Q2 mô tả/đơn vị lệch là warning; Q3 xuất cả CSV+XLSX. Option chốt A gộp phê duyệt trọn phase.
+
+## 2026-12-20 12:48 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.1.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 12:48 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.1.3 với phê duyệt gộp ạ: consistency A/B/C, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.4.
