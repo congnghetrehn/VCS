@@ -144,7 +144,7 @@ export default function RunRecordingsView({ lang, projectId }: RouteViewProps) {
         {activeId === undefined ? (
           <button
             type="button"
-            className="rounded bg-accent px-3 py-1.5 font-semibold text-on-accent disabled:opacity-50"
+            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
             disabled={!canControl || busy}
             data-testid="recording-start"
             onClick={() => { void runAction(async () => { await startRecording(label); setLabel(''); }); }}
@@ -154,7 +154,7 @@ export default function RunRecordingsView({ lang, projectId }: RouteViewProps) {
         ) : (
           <button
             type="button"
-            className="rounded bg-accent px-3 py-1.5 font-semibold text-on-accent disabled:opacity-50"
+            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
             disabled={!canControl || busy}
             data-testid="recording-stop"
             onClick={() => { void runAction(() => stopRecording()); }}

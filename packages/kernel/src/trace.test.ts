@@ -102,3 +102,38 @@ describe('TraceStore', () => {
     expect(history.query('KHONG_CO').points).toEqual([]);
   });
 });
+
+describe('TraceStore/HistoryStore — bổ sung P6.2.1', () => {
+  it('cắt trần nhiều tag: tag cũ nhất bị cắt trước, tag mới giữ nguyên', () => {
+    const trace = new TraceStore({ capBytes: 6 * TRACE_POINT_BYTES });
+    for (let i = 0; i < 4; i += 1) trace.record('OLD', i * 100, i);
+    for (let i = 0; i < 4; i += 1) trace.record('NEW', 1000 + i * 100, i);
+    expect(trace.pointCount).toBeLessThanOrEqual(6);
+    expect(trace.points('NEW')).toHaveLength(4);
+    expect(trace.points('OLD').length).toBeLessThan(4);
+  });
+
+  it('clear() đặt lại điểm + trục thời gian', () => {
+    const trace = new TraceStore();
+    trace.record('X', 500, 1);
+    trace.clear();
+    expect(trace.pointCount).toBe(0);
+    trace.record('X', 0, 2);
+    expect(trace.points('X')).toEqual([{ t: 0, v: 2 }]);
+  });
+
+  it('history minmax qua HistoryStore giữ cực trị + method đúng', () => {
+    const trace = new TraceStore();
+    for (let i = 0; i < 50; i += 1) trace.record('X', i * 100, i === 25 ? 99 : 0);
+    const result = new HistoryStore(trace).query('X', { maxPoints: 10, method: 'minmax' });
+    expect(result.method).toBe('minmax');
+    expect(result.points.some((p) => p.v === 99)).toBe(true);
+  });
+
+  it('điểm cùng t khác v giữ cả hai (flush nhiều lần một mốc)', () => {
+    const trace = new TraceStore();
+    trace.record('X', 100, 1);
+    trace.record('X', 100, 2);
+    expect(trace.points('X')).toEqual([{ t: 100, v: 1 }, { t: 100, v: 2 }]);
+  });
+});

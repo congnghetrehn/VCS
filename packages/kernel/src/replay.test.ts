@@ -169,3 +169,57 @@ describe('replayRecording', () => {
     bundle.sim.journal.end();
   });
 });
+
+describe('replayRecording — reset/restore trong journal', () => {
+  it('reset giữa bản ghi: replay hash trùng', async () => {
+    const bundle = makeBundle();
+    const capture = new RecordingCapture(bundle, { id: 'rec-reset' });
+    capture.start();
+    const h = bundle.tags.handle('BTN');
+    if (h !== undefined) bundle.tags.write(h, true, 'hmi');
+    bundle.sim.journal.record({
+      kind: 'tag.write', source: 'hmi', applied: 'immediate', name: 'BTN', value: true,
+    });
+    bundle.tags.flush();
+    bundle.sim.runSteps(2);
+    bundle.sim.resetAll('hmi');
+    bundle.sim.runSteps(2);
+    const file = capture.stop();
+    expect(file.events.map((e) => e.kind)).toEqual(['tag.write', 'reset']);
+    const result = await replayRecording(makeBundle(), file);
+    expect(result.status).toBe('matched');
+  });
+
+  it('snapshot.restore giữa bản ghi: replay hash trùng', async () => {
+    const bundle = makeBundle();
+    bundle.sim.runSteps(2);
+    const snap = bundle.sim.snapshotAll();
+    const capture = new RecordingCapture(bundle, { id: 'rec-restore' });
+    capture.start();
+    bundle.sim.runSteps(3);
+    bundle.sim.restoreAll(snap, 'api');
+    bundle.sim.runSteps(2);
+    const file = capture.stop();
+    expect(file.events.map((e) => e.kind)).toEqual(['snapshot.restore']);
+    const result = await replayRecording(makeBundle(), file);
+    expect(result.status).toBe('matched');
+  });
+
+  it('abort signal hủy replay → REC-E006', async () => {
+    const file = recordSession(makeBundle());
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      replayRecording(makeBundle(), file, { signal: controller.signal }),
+    ).rejects.toThrow(/REC-E006/);
+  });
+
+  it('onProgress báo tiến độ tới totalSteps', async () => {
+    const file = recordSession(makeBundle());
+    const seen: number[] = [];
+    await replayRecording(makeBundle(), file, {
+      onProgress: (done) => { seen.push(done); },
+    });
+    expect(seen[seen.length - 1]).toBe(file.footer.totalSteps);
+  });
+});

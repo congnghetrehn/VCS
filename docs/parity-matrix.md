@@ -12,7 +12,7 @@
 
 - Mỗi hàng là một **năng lực**; cột CLI/API khai token máy đọc được trong dấu backtick: `` `vcs <lệnh>` ``, `` `<METHOD> <path>` ``, `` `WS <type>` ``. Cột UI khai `view:<id>` (union view trong `apps/web/src/App.tsx`) và/hoặc file component thật.
 - Trạng thái: **có UI** = làm được trọn năng lực chính qua UI; **một phần** = UI có nhưng thiếu tùy chọn/bước so với CLI/API (ghi rõ ở Bằng chứng); **chưa có UI** = không có đường UI; **ngoại lệ** = cố ý không làm UI, phải ghi `ngoại lệ: <lý do>` (hiện chưa có hàng nào được duyệt ngoại lệ).
-- `node scripts/check-parity.mjs` đối chiếu ma trận với code thật: mọi lệnh CLI lá (37), route API (119), loại thông điệp WS (14) và view UI (9) phải được khai đúng một lần; token khai thừa/trùng, trạng thái lạ, hàng thiếu bằng chứng/việc M6 đều exit 1 kèm đối tượng/vị trí/hướng sửa. Script kiểm **ma trận khớp code**, không kiểm parity đã đạt — hàng "chưa có UI" là việc M6 còn phải làm, không phải lỗi script.
+- `node scripts/check-parity.mjs` đối chiếu ma trận với code thật: mọi lệnh CLI lá (39), route API (126), loại thông điệp WS (14) và view UI (9) phải được khai đúng một lần; token khai thừa/trùng, trạng thái lạ, hàng thiếu bằng chứng/việc M6 đều exit 1 kèm đối tượng/vị trí/hướng sửa. Script kiểm **ma trận khớp code**, không kiểm parity đã đạt — hàng "chưa có UI" là việc M6 còn phải làm, không phải lỗi script.
 - Khi thêm lệnh/route/WS/view mới: thêm hàng tương ứng vào bảng này trong cùng PR, nếu không `check-parity` đỏ.
 
 ## Ma trận
@@ -67,7 +67,7 @@
 
 ## Tổng kết tại thời điểm audit
 
-- 43 hàng năng lực: **có UI 13 · một phần 22 · chưa có UI 8 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra; P6.1.5 thêm design review DR có UI, đóng M6.1 chờ G6.1).
+- 44 hàng năng lực: **có UI 14 · một phần 22 · chưa có UI 8 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra; P6.2.1 thêm journal/record-replay có UI, G6.1 đã xác nhận 2026-12-20).
 - Chưa có UI: file định nghĩa API v1, `ir dump`, `golden run`, `test gen`, macro test, `req import`, `comms lock`, `s7 probe`, `conformance run`. Ba mục trong số này (ir/golden/conformance) là ứng viên xin duyệt ngoại lệ CLI-only ở cổng G6.0 nếu chủ sản phẩm không muốn UI — hiện **chưa** ghi ngoại lệ vì chưa có phê duyệt.
 - Một phần chủ yếu do: tùy chọn CLI chưa có UI tương ứng, commit/build xong phải restart server (chưa hot reload), token quản trị không nhập được từ web, và các route chỉ phục vụ CLI/test (`GET /api/v1/project`, `GET /api/v1/sim/hash`, `GET /api/v1/ce/import/:id`, `GET /api/v1/import/session/:id`, `GET /api/v1/test/macros`).
 - Đích M6 (docs/specs/M6-webapp-spec.md/§19 mục 2): mọi hàng phải thành "có UI" hoặc "ngoại lệ" có lý do được duyệt trước G6; `check-parity` giữ ma trận không lệch code trong lúc đó.
