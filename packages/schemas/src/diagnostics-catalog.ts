@@ -1525,6 +1525,22 @@ export const REC_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã PID mô phỏng M6 (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2).
+ * PID-E001 phát lúc chạy qua RuntimeFault + output ParamError của PID_SIM;
+ * PID-W001 phát lúc compile/import khi dùng alias PID_Compact. */
+export const PID_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PID-E001': {
+    severity: 'error',
+    title: 'Tham số PID_SIM không hợp lệ (ParamError, giữ Out cũ)',
+    hint: 'Kiểm tra Kp/Ti/Td/Tf ≥ 0, SPmin ≤ SPmax, OUTmin ≤ OUTmax, Mode ∈ {0,1,2} và mọi Real hữu hạn; sửa tham số rồi PID chạy tiếp, Reset nếu muốn xóa lịch sử tích phân.',
+  },
+  'PID-W001': {
+    severity: 'warning',
+    title: 'PID_Compact chạy bằng PID_SIM mô phỏng đơn giản hóa (UNVERIFIED so với hãng)',
+    hint: 'Khác biệt ghi ở docs/semantics.md/§25: không autotune/lọc/ramp/deadband, layout DB của VCS không khớp byte PID_Compact; PLCSIM/PLC thật dùng PID thật.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

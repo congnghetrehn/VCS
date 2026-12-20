@@ -277,3 +277,16 @@ describe('Catalog M6 P6.0.2 (STO/JOB/AUTH/WA/PJ)', () => {
     }
   });
 });
+
+describe('PID_CATALOG (P6.2.2)', () => {
+  it('PID-E001 error + PID-W001 warning, đủ title/hint', async () => {
+    const { PID_CATALOG } = await import('./diagnostics-catalog.js');
+    expect(PID_CATALOG.codes()).toEqual(['PID-E001', 'PID-W001']);
+    expect(PID_CATALOG.get('PID-E001')?.severity).toBe('error');
+    expect(PID_CATALOG.get('PID-W001')?.severity).toBe('warning');
+    for (const [code, info] of PID_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
+    }
+  });
+});
