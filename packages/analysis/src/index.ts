@@ -1,5 +1,5 @@
 // @vcs/analysis — reference graph/rename (M6 §7.4) + sổ nguồn (§7.1) +
-// nhất quán A/B/C (§7.3, P6.1.3), lõi thuần không I/O.
+// nhất quán A/B/C (§7.3, P6.1.3) + topology (§7.2, P6.1.4), lõi thuần không I/O.
 export {
   buildReferenceGraph,
   entityKey,
@@ -55,3 +55,21 @@ export {
   type NormalizedConsistencyType,
   type ConsistencyTypeKind,
 } from './consistency.js';
+export {
+  TOPOLOGY_FILE,
+  TOPOLOGY_LAYOUT_DX,
+  TOPOLOGY_LAYOUT_DY,
+  topologyEdgeId,
+  parseTopologyFile,
+  serializeTopologyFile,
+  validateTopology,
+  topologyAncestors,
+  topologyDescendants,
+  layoutTopology,
+  suggestTopologyEdges,
+  suggestedTopologyNodes,
+  type ParseTopologyResult,
+  type ValidateTopologyOptions,
+  type TopologyCeInput,
+  type SuggestTopologyInput,
+} from './topology.js';
