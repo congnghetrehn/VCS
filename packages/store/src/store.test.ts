@@ -53,8 +53,8 @@ function seedFatChain(s: RunStore): void {
   ).run();
 }
 
-describe('openStore + migration v1', () => {
-  it('DB rỗng → 11 bảng, user_version=1, schema_migrations có checksum', () => {
+describe('openStore + migration v1+v2', () => {
+  it('DB rỗng → 14 bảng (v1 11 + v2 3), user_version=2, schema_migrations có checksum', () => {
     const s = open(tmpProject());
     expect(s.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     const tables = (
@@ -74,6 +74,9 @@ describe('openStore + migration v1', () => {
       'projects_meta',
       'punch_history',
       'punch_items',
+      'recordings',
+      'run_traces',
+      'runs',
       'schema_migrations',
       'signatures',
     ]);
@@ -81,9 +84,9 @@ describe('openStore + migration v1', () => {
       version: number;
       checksum: string;
     }>;
-    expect(mig).toEqual([
-      { version: 1, checksum: migrationChecksum(MIGRATIONS[0] as (typeof MIGRATIONS)[number]) },
-    ]);
+    expect(mig).toEqual(
+      MIGRATIONS.map((m) => ({ version: m.version, checksum: migrationChecksum(m) })),
+    );
   });
 
   it('pragma WAL/FULL/busy_timeout/foreign_keys đúng brief', () => {
@@ -102,14 +105,14 @@ describe('openStore + migration v1', () => {
       .run();
     s1.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(1);
+    expect(s2.schemaVersion).toBe(2);
     expect(s2.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
       value: 'demo',
     });
     expect(existsSync(join(dir, '.vcs', 'backup'))).toBe(false);
   });
 
-  it('fixture DB cũ (user_version 0, có dữ liệu) nâng lên v1 giữ dữ liệu + có backup', () => {
+  it('fixture DB cũ (user_version 0, có dữ liệu) nâng lên v2 giữ dữ liệu + có backup', () => {
     const dir = tmpProject();
     const dbPath = join(dir, '.vcs', 'vcs.db');
     // Dựng DB "cũ" bằng driver trần: bảng legacy + projects_meta tương thích.
@@ -120,7 +123,7 @@ describe('openStore + migration v1', () => {
     );
     old.close();
     const s = open(dir);
-    expect(s.schemaVersion).toBe(1);
+    expect(s.schemaVersion).toBe(2);
     expect(s.driver.prepare('SELECT text FROM legacy_notes').get()).toEqual({ text: 'giữ lại' });
     const backups = readdirSync(join(dir, '.vcs', 'backup'));
     expect(backups.length).toBe(1);
@@ -245,5 +248,65 @@ describe('trigger append-only', () => {
       .prepare('SELECT id FROM fat_results ORDER BY id')
       .all() as Array<{ id: string }>;
     expect(rows.map((r) => r.id)).toEqual(['r1', 'r2']);
+  });
+});
+
+describe('migration v1 thật → v2 (P6.2.1 Q1)', () => {
+  it('DB v1 có dữ liệu audit/baseline nâng v2: dữ liệu giữ, 3 bảng mới, backup v1', () => {
+    const dir = tmpProject();
+    const dbPath = join(dir, '.vcs', 'vcs.db');
+    mkdirSync(join(dir, '.vcs'), { recursive: true });
+    // Dựng DB v1 đúng như bản phát hành P6.0.2: chỉ migration 1 + checksum thật.
+    const v1 = MIGRATIONS[0] as (typeof MIGRATIONS)[number];
+    const old = openSqlDriver(dbPath);
+    old.exec(v1.sql);
+    old
+      .prepare('INSERT INTO schema_migrations(version,checksum,applied_at) VALUES (1,?,?)')
+      .run(migrationChecksum(v1), '2026-12-19T00:00:00.000Z');
+    old.pragma('user_version', 1);
+    old.exec(
+      "INSERT INTO baselines(id,label,created,project_hash,locked) VALUES ('b1','base','2026-12-19','h1',1);" +
+        "INSERT INTO audit_log(at,actor,role,action,entity) VALUES ('2026-12-19','An','engineer','file.write','tags/tags.yaml');" +
+        "INSERT INTO projects_meta(key,value,updated_at) VALUES ('name','crusher','t');",
+    );
+    old.close();
+
+    const s = open(dir);
+    expect(s.schemaVersion).toBe(2);
+    expect(s.driver.prepare('SELECT label FROM baselines WHERE id=?').get('b1')).toEqual({
+      label: 'base',
+    });
+    expect(s.driver.prepare('SELECT action FROM audit_log').get()).toEqual({ action: 'file.write' });
+    expect(s.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
+      value: 'crusher',
+    });
+    const tables = (
+      s.driver
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('runs','recordings','run_traces') ORDER BY name",
+        )
+        .all() as Array<{ name: string }>
+    ).map((r) => r.name);
+    expect(tables).toEqual(['recordings', 'run_traces', 'runs']);
+    const backups = readdirSync(join(dir, '.vcs', 'backup'));
+    expect(backups).toHaveLength(1);
+    expect(backups[0]).toMatch(/^vcs-.*-v1\.db$/);
+    // Mở lại: idempotent, không backup thêm.
+    s.close();
+    const s2 = open(dir);
+    expect(s2.schemaVersion).toBe(2);
+    expect(readdirSync(join(dir, '.vcs', 'backup'))).toHaveLength(1);
+  });
+
+  it('runs.kind lạ bị CHECK chặn; recordings FK artifact/run ép', () => {
+    const s = open(tmpProject());
+    expect(() => {
+      s.driver.exec("INSERT INTO runs(id,kind,status) VALUES ('r1','lạ','running')");
+    }).toThrow(/CHECK/);
+    expect(() => {
+      s.driver.exec(
+        "INSERT INTO recordings(id,kind,artifact_id,project_hash,seed,step_ms,start_step,created) VALUES ('rec1','journal','nope','h',1,100,0,'t')",
+      );
+    }).toThrow(/FOREIGN KEY/);
   });
 });

@@ -259,3 +259,66 @@ describe('repo bổ sung P6.0.2 (đủ >=40 test store)', () => {
     expect(page.items[0]?.detail).toEqual({ etag: 'abc', nested: { n: 1 } });
   });
 });
+
+describe('runs/recordings/run_traces (migration v2, P6.2.1)', () => {
+  it('run + recording + trace vòng đời đầy đủ, xóa tường minh mới mất', async () => {
+    const { repo, artifacts } = setup();
+    const art = await artifacts.put(Buffer.from('gzip-bytes'), {
+      kind: 'recording',
+      mime: 'application/gzip',
+    });
+    repo.insertRun({
+      id: 'run-1', kind: 'record', seed: 1, started: '2026-12-20T00:00:00.000Z',
+      status: 'running', controllerMode: 'builtin',
+    });
+    repo.insertRecording({
+      id: 'rec-1', runId: 'run-1', kind: 'journal', label: 'ca 1',
+      projectHash: 'a'.repeat(64), seed: 1, stepMs: 100, startStep: 0,
+      eventCount: 0, deterministic: true, created: '2026-12-20T00:00:00.000Z',
+    });
+    repo.updateRecording('rec-1', {
+      artifactId: art.id, endStep: 10, totalSteps: 10, eventCount: 3,
+      traceHash: 'b'.repeat(64), ended: '2026-12-20T00:01:00.000Z',
+      meta: { warnings: [] },
+    });
+    repo.updateRun('run-1', {
+      status: 'done', ended: '2026-12-20T00:01:00.000Z', resultsHash: 'b'.repeat(64),
+      summary: { eventCount: 3 },
+    });
+    repo.insertRunTrace({
+      runId: 'run-1', testId: 'rec-1', artifactId: art.id, kind: 'recording',
+      created: '2026-12-20T00:01:00.000Z',
+    });
+    expect(repo.getRun('run-1')).toMatchObject({ status: 'done', resultsHash: 'b'.repeat(64) });
+    expect(repo.listRuns({ kind: 'record' }).total).toBe(1);
+    expect(repo.listRuns({ kind: 'replay' }).total).toBe(0);
+    expect(repo.getRecording('rec-1')).toMatchObject({
+      artifactId: art.id, eventCount: 3, deterministic: true, label: 'ca 1',
+    });
+    expect(repo.listRecordings().total).toBe(1);
+    expect(repo.listRunTraces('run-1')).toHaveLength(1);
+    // Artifact đang được recording tham chiếu → không phải orphan.
+    expect((await artifacts.gcDryRun()).orphans).toEqual([]);
+    // Xóa tường minh: hàng mất, artifact thành orphan (không tự xóa file).
+    expect(repo.deleteRecording('rec-1')).toBe(true);
+    expect(repo.deleteRecording('rec-1')).toBe(false);
+    expect(repo.getRecording('rec-1')).toBeUndefined();
+    // run_traces vẫn tham chiếu artifact nên chưa orphan.
+    expect((await artifacts.gcDryRun()).orphans).toEqual([]);
+  });
+
+  it('listRecordings phân trang mới nhất trước', () => {
+    const { repo } = setup();
+    for (let i = 0; i < 3; i++) {
+      repo.insertRecording({
+        id: `rec-${String(i)}`, kind: 'journal', projectHash: 'a'.repeat(64),
+        seed: 1, stepMs: 100, startStep: 0, eventCount: i, deterministic: false,
+        created: `2026-12-20T00:00:0${String(i)}.000Z`,
+      });
+    }
+    const page = repo.listRecordings({ limit: 2, offset: 0 });
+    expect(page.total).toBe(3);
+    expect(page.items.map((r) => r.id)).toEqual(['rec-2', 'rec-1']);
+    expect(page.items[0]?.deterministic).toBe(false);
+  });
+});
