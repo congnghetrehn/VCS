@@ -65,6 +65,9 @@ export interface ProblemItem {
   message: string;
   hint?: string;
   source?: string;
+  file?: string;
+  line?: number;
+  col?: number;
 }
 
 export interface ProblemsProvider {

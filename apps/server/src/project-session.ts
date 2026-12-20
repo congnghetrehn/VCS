@@ -54,6 +54,8 @@ import { WsHub, type WsLogger } from './ws.js';
 import { JobService } from './jobs.js';
 import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
+import { DataService, aggregateProblems } from './data-service.js';
+import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -155,6 +157,7 @@ export class ProjectSession {
   readonly eventBus: EventBus;
   readonly importSessions: ImportSessionStore;
   readonly hmiStore: HmiStore;
+  readonly data: DataService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -182,6 +185,7 @@ export class ProjectSession {
       artifacts: ArtifactStore;
       importSessions: ImportSessionStore;
       hmiStore: HmiStore;
+      data: DataService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -203,6 +207,7 @@ export class ProjectSession {
     this.eventBus = parts.hub.eventBus;
     this.importSessions = parts.importSessions;
     this.hmiStore = parts.hmiStore;
+    this.data = parts.data;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -225,6 +230,20 @@ export class ProjectSession {
       entity: entry.entity,
       ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
     });
+  }
+
+  /** Problems gộp mọi nguồn (DH-05): startup + runtime + reference graph. */
+  problems(): Diagnostic[] {
+    return aggregateProblems([
+      this.startupDiagnostics,
+      this.service.projectDiagnostics,
+      this.data.graph().diagnostics,
+    ]);
+  }
+
+  publishProblems(): void {
+    this.data.invalidate();
+    this.hub.eventBus.publish('problems', 'problems.snapshot', { items: this.problems() });
   }
 
   currentProject(): CurrentProject {
@@ -344,9 +363,18 @@ export class ProjectSession {
     registerCleanup(() => {
       hub.stop('project closing');
     });
+    const data = new DataService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
+      data.invalidate();
+      hub.eventBus.publish('problems', 'problems.snapshot', {
+        items: aggregateProblems([
+          model.diagnostics,
+          service.projectDiagnostics,
+          data.graph().diagnostics,
+        ]),
+      });
     });
     registerCleanup(() => files.close());
     hub.setSnapshotProvider('files', () => files.snapshot());
@@ -426,6 +454,7 @@ export class ProjectSession {
       artifacts,
       importSessions,
       hmiStore,
+      data,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -435,6 +464,7 @@ export class ProjectSession {
       ],
       routes,
     });
+    hub.setSnapshotProvider('problems', () => ({ items: session.problems() }));
     session.#registerRoutes(auditSink);
     await routes.ready();
     return session;
@@ -447,6 +477,16 @@ export class ProjectSession {
     registerFilesRoutes(fastify, { files: this.files, auth, audit: auditSink });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });
     registerAuditRoutes(fastify, { repo: this.repo, auth });
+    registerDataRoutes(fastify, {
+      data: this.data,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path: '', etag: null });
+      },
+    });
     registerRestRoutes(fastify, this.projectInfo, {
       // GET / do server cấp tiến trình phục vụ (static/web build).
       hasWebBuild: true,
