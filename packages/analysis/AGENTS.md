@@ -16,3 +16,6 @@
 - Lõi sổ nguồn thuần (P6.1.2, §7.1): parse/serialize `sources/sources.yaml`
   tất định + tính stale/error từ hash biên I/O cấp; không đọc đĩa/đồng hồ.
   Ghi giao dịch/audit ở server/CLI.
+- Lõi nhất quán A/B/C thuần (P6.1.3, §7.3): khớp khóa tên chuẩn hóa,
+  so địa chỉ cấu trúc/kiểu/range/đơn vị/mô tả; địa chỉ cấu trúc do
+  adapter server dựng từ XML gốc, lõi không import vendor.

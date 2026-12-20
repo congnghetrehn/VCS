@@ -1299,6 +1299,65 @@ export const SRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã nhất quán A/B/C M6 (docs/specs/M6-webapp-spec.md/§7.3, P6.1.3). */
+export const CON_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'CON-E001': {
+    severity: 'error',
+    title: 'Thực thể thiếu ở một tập A/B/C (hiện diện chéo)',
+    hint: 'Bổ sung thực thể vào tập còn thiếu (I/O list/PLC/SCADA) hoặc xóa khỏi tập thừa; công cụ không tự sửa nguồn ngoài.',
+  },
+  'CON-E002': {
+    severity: 'error',
+    title: 'Địa chỉ khác nhau giữa các tập A/B/C',
+    hint: 'Thống nhất địa chỉ tuyệt đối ở I/O list, chương trình PLC và SCADA rồi import lại nguồn đã sửa.',
+  },
+  'CON-E003': {
+    severity: 'error',
+    title: 'Kiểu khác độ rộng giữa các tập A/B/C',
+    hint: 'Thống nhất kiểu/độ rộng (vd Int 16-bit với DInt 32-bit là lỗi) ở các nguồn rồi import lại.',
+  },
+  'CON-E004': {
+    severity: 'error',
+    title: 'Trùng khóa khớp chuẩn hóa trong một tập (kể cả trùng tên giữa các nguồn SCADA)',
+    hint: 'Đổi tên một trong các thực thể trùng khóa (khóa: trim, gộp khoảng trắng, không phân biệt hoa/thường).',
+  },
+  'CON-E005': {
+    severity: 'error',
+    title: 'Range kỹ thuật đảo (engMin > engMax)',
+    hint: 'Sửa engMin/engMax cho engMin ≤ engMax ở nguồn đã báo rồi import lại.',
+  },
+  'CON-W001': {
+    severity: 'warning',
+    title: 'Kiểu cùng độ rộng nhưng khác dấu/loại (vd Int với Word)',
+    hint: 'Kiểm tra diễn giải dấu: cùng 16-bit nhưng Int có dấu, Word không dấu — thống nhất nếu không chủ đích.',
+  },
+  'CON-W002': {
+    severity: 'warning',
+    title: 'Đơn vị kỹ thuật lệch giữa các tập (không tự quy đổi)',
+    hint: 'Thống nhất đơn vị (alias tường minh degC→°C, m3/h→m³/h; kPa khác bar, không tự quy đổi).',
+  },
+  'CON-W003': {
+    severity: 'warning',
+    title: 'Range kỹ thuật lệch hoặc thiếu range khi đối chiếu A/C',
+    hint: 'Thống nhất engMin/engMax giữa I/O list và SCADA (dung sai 1e-9), hoặc bổ sung range còn thiếu.',
+  },
+  'CON-W004': {
+    severity: 'warning',
+    title: 'Mô tả lệch (độ giống Jaccard < 0,5 sau bỏ dấu)',
+    hint: 'Kiểm tra hai mô tả có cùng một tín hiệu không; thống nhất mô tả ở các nguồn.',
+  },
+  'CON-W005': {
+    severity: 'warning',
+    title: 'Thiếu địa chỉ/kiểu, địa chỉ symbolic hoặc kiểu/địa chỉ lạ — không so được',
+    hint: 'Bổ sung địa chỉ/kiểu chuẩn; địa chỉ sym: (DB optimized) không so địa chỉ tuyệt đối được.',
+  },
+  'CON-W006': {
+    severity: 'warning',
+    title: 'Tín hiệu chưa gán thiết bị hoặc thiết bị không có tín hiệu',
+    hint: 'Gán equipment cho tag trong tags.yaml/signals, hoặc bổ sung tín hiệu cho thiết bị trong equipment.yaml.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

@@ -1,4 +1,5 @@
-// @vcs/analysis — reference graph + rename preview thuần (M6 §7.4, P6.1.1).
+// @vcs/analysis — reference graph/rename (M6 §7.4) + sổ nguồn (§7.1) +
+// nhất quán A/B/C (§7.3, P6.1.3), lõi thuần không I/O.
 export {
   buildReferenceGraph,
   entityKey,
@@ -39,3 +40,14 @@ export {
   type SourceView,
   type ParseSourcesResult,
 } from './sources.js';
+export {
+  normalizeConsistencyKey,
+  parseConsistencyAddress,
+  formatConsistencyAddress,
+  normalizeConsistencyType,
+  normalizeConsistencyUnit,
+  descriptionTokens,
+  descriptionSimilarity,
+  type NormalizedConsistencyType,
+  type ConsistencyTypeKind,
+} from './consistency.js';
