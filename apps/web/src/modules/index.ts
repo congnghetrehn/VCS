@@ -103,7 +103,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
       ph('/p/:p/data/consistency', 'module.data', 'P6.1.3', 'shell.next.data'),
       ph('/p/:p/data/design-review', 'module.data', 'P6.1.5', 'shell.next.data', '/legacy/ce'),
-      ph('/p/:p/data/refs', 'module.data', 'P6.1.1', 'shell.next.data'),
+      {
+        path: '/p/:p/data/refs',
+        title: i18nText('module.data'),
+        load: new LazyLoader(() => import('../views/DataRefsView.js')),
+      },
       ph('/p/:p/data/*', 'module.data', 'M6.1', 'shell.next.data', '/legacy/tags'),
     ],
   },

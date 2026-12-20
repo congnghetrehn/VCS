@@ -1,0 +1,183 @@
+// Client REST /api/v1/data/* — @vcs/web (M6 §7.4, P6.1.1): reference
+// graph/impact/rename. Lỗi server là Diagnostic hiện nguyên mã+message.
+
+import { loadToken } from '../shell/ws-v2-client.js';
+
+export type RefEntityKind =
+  | 'tag'
+  | 'equipment'
+  | 'controller'
+  | 'test'
+  | 'hmiScreen'
+  | 'hmiWidget'
+  | 'ceCell'
+  | 'gateway'
+  | 'plcSymbol'
+  | 'file';
+export type RenameKind = 'tag' | 'equipment' | 'hmiScreen' | 'test';
+
+export interface RefEntity {
+  kind: RefEntityKind;
+  id: string;
+  file: string;
+  line: number;
+  col: number;
+  meta: Record<string, string | boolean>;
+}
+
+export interface RefEdge {
+  from: { kind: RefEntityKind; id: string };
+  to: { kind: RefEntityKind; id: string };
+  via: string;
+  file: string;
+  line: number;
+  col: number;
+  certainty: 'certain' | 'uncertain';
+  renameable: boolean;
+}
+
+export interface RefDiagnostic {
+  code: string;
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  file?: string;
+  line?: number;
+  col?: number;
+  hint?: string;
+}
+
+export interface RefsResponse {
+  entities: RefEntity[];
+  edges: RefEdge[];
+  diagnostics: RefDiagnostic[];
+}
+
+export interface ImpactResponse {
+  entity: RefEntity;
+  usedBy: RefEdge[];
+  uses: RefEdge[];
+  affectedFiles: string[];
+  diagnostics: RefDiagnostic[];
+}
+
+export interface RenamePreviewResponse {
+  kind: RenameKind;
+  oldId: string;
+  newId: string;
+  blocked: boolean;
+  diagnostics: RefDiagnostic[];
+  files: Array<{ file: string; diff: string; edits: unknown[] }>;
+  fileRenames: Array<{ from: string; to: string }>;
+  referenceCount: number;
+}
+
+export interface RenameApplyResponse {
+  ok: true;
+  undoId: string;
+  kind: RenameKind;
+  oldId: string;
+  newId: string;
+  files: string[];
+  referenceCount: number;
+  diagnostics: RefDiagnostic[];
+}
+
+export class DataApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly diagnostics: RefDiagnostic[];
+  constructor(status: number, code: string, message: string, diagnostics: RefDiagnostic[] = []) {
+    super(`${code}: ${message}`);
+    this.name = 'DataApiError';
+    this.status = status;
+    this.code = code;
+    this.diagnostics = diagnostics;
+  }
+}
+
+function authHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const { token, actor } = loadToken(window.sessionStorage);
+  return {
+    ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+  };
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: { ...authHeaders(), ...((init?.headers ?? {}) as Record<string, string>) },
+  });
+  const text = await res.text();
+  let body: unknown;
+  try {
+    body = text === '' ? {} : (JSON.parse(text) as unknown);
+  } catch {
+    body = {};
+  }
+  if (!res.ok) {
+    const rec = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+    const err =
+      typeof rec['error'] === 'object' && rec['error'] !== null
+        ? (rec['error'] as Record<string, unknown>)
+        : {};
+    throw new DataApiError(
+      res.status,
+      typeof err['code'] === 'string' ? err['code'] : 'WA-E001',
+      typeof err['message'] === 'string' ? err['message'] : `HTTP ${String(res.status)}`,
+      Array.isArray(rec['diagnostics']) ? (rec['diagnostics'] as RefDiagnostic[]) : [],
+    );
+  }
+  return body as T;
+}
+
+function postJson<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchRefs(): Promise<RefsResponse> {
+  return requestJson<RefsResponse>('/api/v1/data/refs');
+}
+
+export function fetchImpact(kind: RefEntityKind, id: string): Promise<ImpactResponse> {
+  return requestJson<ImpactResponse>(
+    `/api/v1/data/impact?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`,
+  );
+}
+
+export interface RenameRequest {
+  kind: RenameKind;
+  oldId: string;
+  newId: string;
+  confirmIoSource?: boolean;
+}
+
+export function previewRename(req: RenameRequest): Promise<RenamePreviewResponse> {
+  return postJson<RenamePreviewResponse>('/api/v1/data/rename/preview', req);
+}
+
+export function applyRename(req: RenameRequest): Promise<RenameApplyResponse> {
+  return postJson<RenameApplyResponse>('/api/v1/data/rename/apply', req);
+}
+
+export function undoRename(undoId: string): Promise<{ ok: true }> {
+  return postJson<{ ok: true }>('/api/v1/data/rename/undo', { undoId });
+}
+
+/** Đếm where-used theo tag từ edges (cột "dùng ở" TagManager). */
+export function usedInByTag(edges: readonly RefEdge[]): Map<string, { count: number; files: string[] }> {
+  const out = new Map<string, { count: number; files: string[] }>();
+  for (const e of edges) {
+    if (e.to.kind !== 'tag') continue;
+    const entry = out.get(e.to.id) ?? { count: 0, files: [] };
+    entry.count += 1;
+    if (!entry.files.includes(e.file)) entry.files.push(e.file);
+    out.set(e.to.id, entry);
+  }
+  return out;
+}
