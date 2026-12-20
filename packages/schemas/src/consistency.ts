@@ -6,7 +6,7 @@
 // chuẩn hóa dự phòng trong lõi (IW64 ≡ %IW64, địa chỉ lạ → unknown ⚠).
 
 import { z } from 'zod';
-import { diagnosticSchema } from './common.js';
+import { diagnosticSchema, type Diagnostic } from './common.js';
 
 export const consistencySetIdSchema = z.enum(['A', 'B', 'C']);
 export type ConsistencySetId = z.infer<typeof consistencySetIdSchema>;
@@ -121,4 +121,6 @@ export const consistencyResultSchema = z.object({
   summary: consistencySummarySchema,
   diagnostics: z.array(diagnosticSchema),
 });
-export type ConsistencyResult = z.infer<typeof consistencyResultSchema>;
+export type ConsistencyResult = Omit<z.infer<typeof consistencyResultSchema>, 'diagnostics'> & {
+  diagnostics: Diagnostic[];
+};

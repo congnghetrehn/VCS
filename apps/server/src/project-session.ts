@@ -56,6 +56,7 @@ import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
+import { ConsistencyService } from './consistency-service.js';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
 
@@ -160,6 +161,7 @@ export class ProjectSession {
   readonly hmiStore: HmiStore;
   readonly data: DataService;
   readonly sources: SourceService;
+  readonly consistency: ConsistencyService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -189,6 +191,7 @@ export class ProjectSession {
       hmiStore: HmiStore;
       data: DataService;
       sources: SourceService;
+      consistency: ConsistencyService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -212,6 +215,7 @@ export class ProjectSession {
     this.hmiStore = parts.hmiStore;
     this.data = parts.data;
     this.sources = parts.sources;
+    this.consistency = parts.consistency;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -236,17 +240,19 @@ export class ProjectSession {
     });
   }
 
-  /** Problems gộp mọi nguồn (DH-05): startup + runtime + reference graph. */
+  /** Problems gộp mọi nguồn (DH-05): startup + runtime + graph + CON-*. */
   problems(): Diagnostic[] {
     return aggregateProblems([
       this.startupDiagnostics,
       this.service.projectDiagnostics,
       this.data.graph().diagnostics,
+      this.consistency.diagnostics(),
     ]);
   }
 
   publishProblems(): void {
     this.data.invalidate();
+    this.consistency.invalidate();
     this.hub.eventBus.publish('problems', 'problems.snapshot', { items: this.problems() });
   }
 
@@ -369,15 +375,18 @@ export class ProjectSession {
     });
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
+    const consistency = new ConsistencyService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
+      consistency.invalidate();
       hub.eventBus.publish('problems', 'problems.snapshot', {
         items: aggregateProblems([
           model.diagnostics,
           service.projectDiagnostics,
           data.graph().diagnostics,
+          consistency.diagnostics(),
         ]),
       });
     });
@@ -461,6 +470,7 @@ export class ProjectSession {
       hmiStore,
       data,
       sources,
+      consistency,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -486,6 +496,7 @@ export class ProjectSession {
     registerDataRoutes(fastify, {
       data: this.data,
       sources: this.sources,
+      consistency: this.consistency,
       jobs: this.jobs,
       auth,
       audit: auditSink,

@@ -160,7 +160,7 @@ describe('schema P6.0.5 (gói/dashboard/vòng đời)', () => {
       counts: {
         tags: 0, tagsAssignedEquipment: 0, equipment: 0, controllers: 0, plcFiles: 0,
         testFiles: 0, hmiScreens: 0, ioFiles: 0, commsGateways: 0,
-        problemsError: 0, problemsWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
+        problemsError: 0, problemsWarning: 0, consistencyError: 0, consistencyWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
       },
       todos: [{ code: 'no-tags', route: '/p/p1/data/sources' }],
       recentAudit: [],
@@ -198,7 +198,7 @@ describe('schema P6.0.5 bổ sung', () => {
       counts: {
         tags: 0, tagsAssignedEquipment: 0, equipment: 0, controllers: 0, plcFiles: 0,
         testFiles: 0, hmiScreens: 0, ioFiles: 0, commsGateways: 0,
-        problemsError: 0, problemsWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
+        problemsError: 0, problemsWarning: 0, consistencyError: 0, consistencyWarning: 0, baselines: 0, fatSessions: 0, punchOpen: 0,
       },
       todos: [], recentAudit: [], recentJobs: [], git: null,
     };

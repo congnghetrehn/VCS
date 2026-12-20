@@ -603,7 +603,7 @@ export async function createServer(
           project,
           dir,
           open: true,
-          problems: session.startupDiagnostics,
+          problems: session.problems(),
           recentAudit: session.repo.listAudit({ limit: 5, offset: 0 }).items.map((r) => ({
             id: r.id,
             at: r.at,
