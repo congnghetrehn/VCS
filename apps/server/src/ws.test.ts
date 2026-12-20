@@ -296,7 +296,7 @@ describe('WS /ws — subscribe/snapshot (OQ-033/049)', () => {
       defs: EXPECTED_DEFS,
       values: INITIAL_VALUES,
       // P6.2.3 additive: quality + forced trong snapshot (OQ-526).
-      qualities: [...Array(7).fill('good'), ...Array(5).fill('bad')],
+      qualities: [...Array<string>(7).fill('good'), ...Array<string>(5).fill('bad')],
       forced: [],
     });
   });
@@ -479,7 +479,7 @@ describe('WS /ws — golden S1 (§12)', () => {
       defs: EXPECTED_DEFS,
       values: INITIAL_VALUES,
       // P6.2.3 additive: quality + forced trong snapshot (OQ-526).
-      qualities: [...Array(7).fill('good'), ...Array(5).fill('bad')],
+      qualities: [...Array<string>(7).fill('good'), ...Array<string>(5).fill('bad')],
       forced: [],
     });
     await c.waitFor(
