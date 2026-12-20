@@ -111,6 +111,11 @@ function clamp(v: number, lo: number, hi: number): number {
   return Math.min(Math.max(v, lo), hi);
 }
 
+/** Chuẩn hóa -0 thành +0 (e = -1*0 ở reverse; DB Real/watch không hiện -0). */
+function nz(v: number): number {
+  return v === 0 ? 0 : v;
+}
+
 /**
  * Kiểm tra tham số; trả lý do lỗi đầu tiên gặp (thứ tự cố định để tất
  * định) hoặc `undefined` khi hợp lệ. Mọi Real phải hữu hạn — NaN/Inf ở
@@ -188,7 +193,7 @@ export function stepPid(state: PidState, inp: PidInputs, dtMs: number): PidStepR
   const mode = inp.mode as PidMode;
   const s = inp.direction ? 1 : -1;
   const spc = clamp(inp.setpoint, inp.spMin, inp.spMax);
-  const e = s * (inp.pv - spc);
+  const e = nz(s * (inp.pv - spc));
   const p = inp.kp * e;
   if (!Number.isFinite(e) || !Number.isFinite(p)) {
     return paramErrorResult(
@@ -243,13 +248,13 @@ export function stepPid(state: PidState, inp: PidInputs, dtMs: number): PidStepR
     );
   }
 
-  const out = clamp(outRaw, inp.outMin, inp.outMax);
+  const out = nz(clamp(outRaw, inp.outMin, inp.outMax));
   const saturatedHigh = outRaw > inp.outMax;
   const saturatedLow = outRaw < inp.outMin;
   return {
     state: {
-      integral,
-      deriv,
+      integral: nz(integral),
+      deriv: nz(deriv),
       prevPV: inp.pv,
       prevOut: out,
       lastCallMs: state.lastCallMs + dtMs,

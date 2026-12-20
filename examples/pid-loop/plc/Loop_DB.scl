@@ -1,0 +1,8 @@
+DATA_BLOCK "Loop" STRUCT
+  sp : Real;
+  pv : Real;
+END_STRUCT;
+BEGIN
+  "Loop".sp := 50.0;
+  "Loop".pv := 0.0;
+END_DATA_BLOCK

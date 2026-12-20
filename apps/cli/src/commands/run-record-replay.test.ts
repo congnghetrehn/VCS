@@ -12,6 +12,11 @@ const CRUSHER = join(
   'examples',
   'crusher-sequence',
 );
+const PID_LOOP = join(
+  fileURLToPath(new URL('../../../..', import.meta.url)),
+  'examples',
+  'pid-loop',
+);
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -52,6 +57,25 @@ describe('vcs run record|replay', () => {
     expect(result.status).toBe('matched');
     expect(result.deterministic).toBe(true);
     expect(result.eventCount).toBe(1);
+  }, 120000);
+
+  it('record pid-loop (PID_SIM vòng kín) → replay hash trùng exit 0 (P6.2.2)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-cli-rec-pid-'));
+    dirs.push(dir);
+    const out = join(dir, 'pid.recording.gz');
+    const { lines } = captureConsole();
+    const recordCode = await runRecordCommand(PID_LOOP, {
+      out, steps: '200', label: 'pid loop 20s',
+    });
+    expect(recordCode).toBe(0);
+    lines.length = 0;
+    const replayCode = await runReplayCommand(PID_LOOP, out, { json: true });
+    expect(replayCode).toBe(0);
+    const result = JSON.parse(lines[lines.length - 1] as string) as {
+      status: string; deterministic: boolean;
+    };
+    expect(result.status).toBe('matched');
+    expect(result.deterministic).toBe(true);
   }, 120000);
 
   it('file hỏng → REC-E003 exit 2; thiếu file/tham số → exit 3', async () => {
