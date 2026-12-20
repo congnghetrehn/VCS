@@ -1,0 +1,3 @@
+Name,ItemName,TagType,ScaleMin,ScaleMax,EngineeringUnit,Comment
+BC01_RUN,PLC1.BC01_RUN,Boolean,,,,Belt running
+LT01_PV,PLC1.LT01_PV,Float,0,100,%,Silo level
