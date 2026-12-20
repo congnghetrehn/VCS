@@ -287,6 +287,7 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
           lang={lang}
           recordingId={selectedId}
           canControl={canControl}
+          canSave={canDelete}
           onChanged={() => { void reload(); }}
         />
       )}

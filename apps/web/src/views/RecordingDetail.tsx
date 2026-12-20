@@ -22,6 +22,7 @@ import {
 import { t, type Lang } from '../i18n/index.js';
 import { TraceChart } from '../run/TraceChart.js';
 import { traceColor } from '../run/trace-data.js';
+import { RecordingToTestWizard } from './RecordingToTestWizard.js';
 
 const EVENT_KINDS = [
   '', 'tag.write', 'plc.write', 'force', 'unforce', 'fault.inject',
@@ -33,10 +34,11 @@ export interface RecordingDetailProps {
   lang: Lang;
   recordingId: string;
   canControl: boolean;
+  canSave: boolean;
   onChanged: () => void;
 }
 
-export function RecordingDetail({ lang, recordingId, canControl, onChanged }: RecordingDetailProps) {
+export function RecordingDetail({ lang, recordingId, canControl, canSave, onChanged }: RecordingDetailProps) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [events, setEvents] = useState<JournalEventView[]>([]);
   const [eventTotal, setEventTotal] = useState(0);
@@ -53,6 +55,7 @@ export function RecordingDetail({ lang, recordingId, canControl, onChanged }: Re
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [confirmExternal, setConfirmExternal] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
   const playTimer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const totalSteps = detail?.totalSteps ?? detail?.trace?.totalSteps ?? 0;
@@ -263,7 +266,25 @@ export function RecordingDetail({ lang, recordingId, canControl, onChanged }: Re
         >
           {t(lang, 'recordings.exportYaml')}
         </button>
+        <button
+          type="button"
+          className="rounded border border-line px-3 py-1.5 disabled:opacity-50"
+          disabled={!canControl}
+          data-testid="recording-to-test-open"
+          onClick={() => { setShowWizard((v) => !v); }}
+        >
+          {t(lang, 'recordings.toTest')}
+        </button>
       </div>
+
+      {showWizard && (
+        <RecordingToTestWizard
+          lang={lang}
+          recordingId={recordingId}
+          canControl={canControl}
+          canSave={canSave}
+        />
+      )}
 
       {trace !== null && (
         <div className="mt-6" data-testid="recording-scrub">
