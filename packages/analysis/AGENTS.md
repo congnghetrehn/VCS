@@ -13,3 +13,6 @@
   từ nguồn.
 - Tất định (docs/AMENDMENTS.md/F12): package nằm trong CORE_FILES của lint
   (cấm thời gian/ngẫu nhiên thật).
+- Lõi sổ nguồn thuần (P6.1.2, §7.1): parse/serialize `sources/sources.yaml`
+  tất định + tính stale/error từ hash biên I/O cấp; không đọc đĩa/đồng hồ.
+  Ghi giao dịch/audit ở server/CLI.

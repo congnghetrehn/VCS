@@ -176,6 +176,17 @@
 | `SML-U010` | warning | Kiểu dữ liệu chưa hỗ trợ | Kiểu (String/Variant/DTL/…) chưa hỗ trợ ở P5.7 — xem M5 §9.4. Với --on-unsupported skip/stub, DB chuẩn chứa member này bị bỏ cả DB (offset sau member đó không tính được); DB optimized + stub chỉ bỏ member đó; fail dừng import. Ở logic mode, block chứa kiểu này bị bỏ cả block. |
 | `SML-W001` | warning | Phần tử/thuộc tính SimaticML không nhận diện được | Importer bỏ qua phần tử đó (không đoán cấu trúc — VF-§6.1/§6.4). Kiểm tra version file (Engineering version) và mẫu thật ở docs/facts/simaticml-v21.md; nếu là phần tử mới của TIA, ghi open-question để bổ sung parser. |
 | `SML-W020` | warning | Xung đột tag khi import/merge | Importer không tự sửa xung đột: tag I/O list (hoặc tag manual / tag đã có) được giữ, tag import bị loại và ghi vào Compatibility Report. Đổi tên hoặc địa chỉ ở phía TIA / I/O list rồi import lại. |
+| `SRC-E001` | error | File nguồn trong sổ không tồn tại | Khôi phục file tại path đã ghi trong sources/sources.yaml hoặc xóa mục sổ (dữ liệu đã import không tự xóa). |
+| `SRC-E002` | error | Hash file nguồn đã đổi giữa preview và commit | Preview lại để xem diff mới rồi commit; không ghi đè bằng diff cũ. |
+| `SRC-E003` | error | Sổ nguồn không hợp lệ, trùng id hoặc không tìm thấy nguồn | Sửa sources/sources.yaml theo schema v1; id nguồn là slug duy nhất. |
+| `SRC-E004` | error | Header file không khớp profile mapping đã lưu | Mapping lại cột trong wizard rồi lưu profile mới; profile cũ không được dùng lén. |
+| `SRC-E005` | error | File nguồn vượt giới hạn 50MB | Chia nhỏ file nguồn hoặc xuất lại phạm vi hẹp hơn rồi thêm lại. |
+| `SRC-E006` | error | Loại nguồn hoặc định dạng file không hỗ trợ | Dùng kind io-list/ce-matrix/tia-export/motor-list/instrument-list/scada-tags với file csv/xlsx (tia-export: xml). |
+| `SRC-E007` | error | Import bị chặn bởi chẩn đoán lỗi | Sửa các chẩn đoán lỗi trong preview rồi commit lại; chưa file đích nào bị ghi. |
+| `SRC-W001` | warning | Giá trị sửa tay được giữ, không ghi đè khi import | Tick tường minh từng giá trị trong preview nếu muốn ghi đè giá trị sửa tay. |
+| `SRC-W002` | warning | Định dạng SCADA chưa kiểm chứng với mẫu thật WinCC/Ignition | X-012 chưa có mẫu thật: kiểm mapping từng cột; không coi profile gợi ý là mặc định hãng. |
+| `SRC-W003` | warning | Nguồn legacy gợi ý đăng ký chưa có hash quá khứ | Đăng ký một bấm sẽ băm file hiện tại; VCS không bịa hash/lần import trong quá khứ. |
+| `SRC-W004` | warning | Nguồn đã stale (hash hiện tại khác lần import gần nhất) | Preview diff/tác động rồi re-import, hoặc giữ nguyên và ghi nhận lệch nguồn. |
 | `STO-E001` | error | Migration DB không an toàn (checksum lệch / DB mới hơn code) | Không sửa tay .vcs/vcs.db hay schema_migrations. Nâng cấp VCS lên bản hiểu schema này, hoặc khôi phục DB từ .vcs/backup/ rồi chạy lại; migration là forward-only. |
 | `STO-E002` | error | Vi phạm bất biến chỉ-thêm (append-only) | Kết quả FAT/chữ ký/baseline đã khóa/audit/punch history không sửa/xóa được. Tạo bản ghi mới với supersedes_id trỏ bản cũ (hoặc deviation/waiver) thay vì UPDATE/DELETE. |
 | `STO-E003` | error | Artifact thiếu hoặc hash không khớp | File trong .vcs/artifacts/ bị thiếu/hỏng/sửa tay. Khôi phục từ gói FAT/gói dự án hoặc chạy lại job sinh artifact; không sửa tay file artifact. |
