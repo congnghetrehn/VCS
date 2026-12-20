@@ -164,3 +164,9 @@ Chốt A hết Q1–Q3, em triển khai P6.1.2 + gate độc lập bản sao s�
 
 ## 2026-12-20 10:13 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.1.2 với phê duyệt gộp ạ: sổ nguồn, importers motor/instrument/scada, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.3.
+
+## 2026-12-20 12:04 +07 — Charmy_03 (báo cáo P6.1.2)
+P6.1.2 xong PR #160 merge develop `bdc84b0`, main nguyên: sổ nguồn stale hash, staging preview+commit giao dịch, profile trong dự án, importers motor/instrument/scada. Gate độc lập bắt path traversal sửa gốc; unit 5665/1, e2e 58/1, bundle 178,9KB, baseline hash không đổi, CI Windows 8/8. Đang lập plan P6.1.3 consistency A/B/C.
+
+## 2026-12-20 12:05 +07 — Charmy_03 (plan P6.1.3)
+Plan P6.1.3 consistency A I/O/B PLC XML gốc/C SCADA entities, mã CON-*, ma trận + panel + xuất CSV/XLSX, không tự sửa nguồn. Ba câu A: Q1 khóa khớp tên chuẩn hóa + gợi ý cặp trùng địa chỉ không tự gộp; Q2 mô tả/đơn vị lệch là warning; Q3 xuất cả CSV+XLSX. Option chốt A gộp phê duyệt trọn phase.
