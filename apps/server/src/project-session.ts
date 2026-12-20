@@ -64,6 +64,8 @@ import { DesignReviewService } from './design-review-service.js';
 import { registerDesignReviewRoutes } from './routes/v1/design-review.js';
 import { RecordingService } from './recording-service.js';
 import { registerRecordingsRoutes } from './routes/v1/recordings.js';
+import { RunLayoutsService } from './run-layouts-service.js';
+import { registerRunLayoutsRoutes } from './routes/v1/run-layouts.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -173,6 +175,7 @@ export class ProjectSession {
   readonly topology: TopologyService;
   readonly designReview: DesignReviewService;
   readonly recordings: RecordingService;
+  readonly runLayouts: RunLayoutsService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -206,6 +209,7 @@ export class ProjectSession {
       topology: TopologyService;
       designReview: DesignReviewService;
       recordings: RecordingService;
+      runLayouts: RunLayoutsService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -233,6 +237,7 @@ export class ProjectSession {
     this.topology = parts.topology;
     this.designReview = parts.designReview;
     this.recordings = parts.recordings;
+    this.runLayouts = parts.runLayouts;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -268,6 +273,7 @@ export class ProjectSession {
         this.consistency.diagnostics(),
         this.topology.diagnostics(),
         this.designReview.diagnostics(),
+        this.runLayouts.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -403,6 +409,10 @@ export class ProjectSession {
     const consistency = new ConsistencyService(dir);
     const topology = new TopologyService(dir);
     const designReview = new DesignReviewService(dir);
+    const runLayouts = new RunLayoutsService(dir, () => ({
+      tags: new Set(model.catalog.all().map((t) => t.name)),
+      equipment: new Set((model.plant ?? []).map((inst) => inst.id)),
+    }));
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -419,6 +429,7 @@ export class ProjectSession {
             consistency.diagnostics(),
             topology.diagnostics(),
             designReview.diagnostics(),
+            runLayouts.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -512,6 +523,7 @@ export class ProjectSession {
       topology,
       designReview,
       recordings,
+      runLayouts,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -579,6 +591,19 @@ export class ProjectSession {
       history: (q) => this.service.history(q.tag, q),
       auth,
       allowedOrigins: config.allowedOrigins,
+    });
+    registerRunLayoutsRoutes(fastify, {
+      layouts: this.runLayouts,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: this.runLayouts.layoutsPath,
+          etag: this.runLayouts.get().etag,
+        });
+      },
     });
     registerRestRoutes(fastify, this.projectInfo, {
       // GET / do server cấp tiến trình phục vụ (static/web build).

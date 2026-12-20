@@ -148,7 +148,13 @@ export class WsHub {
     this.#bus.setSnapshotProvider('sim', () => this.#service.simState());
     this.#bus.setSnapshotProvider('tags', () => {
       const snap = this.#service.snapshot();
-      return { defs: snap.defs, values: snap.values, simTimeMs: snap.simTimeMs };
+      return {
+        defs: snap.defs,
+        values: snap.values,
+        simTimeMs: snap.simTimeMs,
+        qualities: snap.qualities,
+        forced: snap.forced,
+      };
     });
     this.#bus.setSnapshotProvider('problems', () => ({
       items: [...this.#service.projectDiagnostics],
@@ -430,6 +436,8 @@ export class WsHub {
       defs,
       values,
       simTimeMs: snap.simTimeMs,
+      qualities: conn.sub.defs.map((i) => snap.qualities[i] as string),
+      forced: snap.forced,
     });
   }
 
@@ -745,11 +753,20 @@ export class WsHub {
             value: tagValueSchema,
             momentary: z.boolean().optional(),
             pulseMs: z.number().int().min(1).max(60_000).optional(),
+            // P6.2.3 Q2: ghi từ Watch khai source='watch' → journal
+            // source=watch + audit; phải thêm viewData nên trainee
+            // (writeTag qua HMI, không viewData) không ghi qua watch,
+            // instructor/witness thiếu writeTag. Chỉ engineer qua cả hai.
+            source: z.enum(['hmi', 'watch']).optional(),
           })
           .parse(args);
-        const r = serviceResult(service.tagWrite(a.name, a.value));
+        if (a.source === 'watch') require('viewData');
+        const r = serviceResult(service.tagWrite(a.name, a.value, a.source ?? 'hmi'));
         this.#applyHeld(conn, a.name, a.value, a.momentary, a.pulseMs);
-        this.#auditWs(ctx, 'tag.write', a.name, { value: a.value });
+        this.#auditWs(ctx, 'tag.write', a.name, {
+          value: a.value,
+          source: a.source ?? 'hmi',
+        });
         return r;
       }
       case 'plc.write': {

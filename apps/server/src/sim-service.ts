@@ -20,6 +20,7 @@ import {
   type FaultRequest,
   type FaultTiming,
   type JournalEventInput,
+  type Scaling,
   type SimState,
   type SourceSpec,
   type TagDef,
@@ -57,12 +58,20 @@ export interface SnapshotDef {
   description?: string;
   owner: 'plant' | 'controller' | 'free';
   writable: boolean;
+  /** P6.2.3 additive: watch raw/eng + nhóm thiết bị. */
+  scaling?: Scaling;
+  equipment?: string;
+  role?: string;
+  kind?: 'DI' | 'DO' | 'AI' | 'AO' | null;
 }
 
 export interface TagsSnapshot {
   defs: SnapshotDef[];
   values: TagValue[];
   simTimeMs: number;
+  /** P6.2.3 additive: quality song song values + ref đang force. */
+  qualities: Array<'good' | 'bad' | 'uncertain'>;
+  forced: Array<{ ref: string; value: TagValue }>;
 }
 
 /** Một thiết bị plant trong `GET /api/v1/plant` (P2.4, OQ-318). */
@@ -290,6 +299,11 @@ export class SimulationService {
         writable: t.writable,
       };
       if (t.description !== undefined) d.description = t.description;
+      const catalogDef = catalog[i];
+      if (catalogDef?.signal?.scaling !== undefined) d.scaling = catalogDef.signal.scaling;
+      if (catalogDef?.equipment !== undefined) d.equipment = catalogDef.equipment;
+      if (catalogDef?.role !== undefined) d.role = catalogDef.role;
+      d.kind = catalogDef?.signal?.kind ?? null;
       return d;
     });
     // Một subscriber '*' duy nhất gom thay đổi I/Q vào bộ đệm
@@ -667,8 +681,15 @@ export class SimulationService {
     // Giá trị qua broker (§4.1): I/Q từ TagDB, M/DB từ introspection
     // (không đọc được → bad + initial/mặc định — cùng giá trị cũ khi
     // demo không introspectable, nhưng live khi có controller thật).
-    const values: TagValue[] = this.#defs.map((d) => this.#broker.read(d.name).value);
-    return { defs: this.#defs, values, simTimeMs: this.#bundle.sim.simTimeMs };
+    const reads = this.#defs.map((d) => this.#broker.read(d.name));
+    const plc = this.plc();
+    return {
+      defs: this.#defs,
+      values: reads.map((r) => r.value),
+      simTimeMs: this.#bundle.sim.simTimeMs,
+      qualities: reads.map((r) => r.quality),
+      forced: plc === undefined ? [] : plc.listForces(),
+    };
   }
 
   /**
@@ -981,8 +1002,12 @@ export class SimulationService {
    * DENIED (TAG-E002) — OQ-033 cũ ("M/DB không ghi được → TAG-E003") bị
    * M4 §2 hàng 4 thay thế: writable theo broker, lỗi là từ chối quyền.
    */
-  tagWrite(name: string, value: TagValue): ServiceResult {
-    const r = this.#broker.write(name, value, 'hmi');
+  tagWrite(
+    name: string,
+    value: TagValue,
+    journalSource: 'hmi' | 'watch' = 'hmi',
+  ): ServiceResult {
+    const r = this.#broker.write(name, value, 'hmi', { journalSource });
     if (r.ok) return { ok: true };
     switch (r.code) {
       case 'NOT_FOUND':
