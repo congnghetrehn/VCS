@@ -749,7 +749,7 @@ describe('SimulationService — plant + hash (P2.4, OQ-318)', () => {
         target: { equipment: 'M01', fault: 'overload' },
         when: { at: 'now' },
       });
-      expect(ok).toEqual({ ok: true });
+      expect(ok).toEqual({ ok: true, id: 'F-0001' });
       // Inject xong chưa step → pending; step 1 lần → advance(0) kích hoạt.
       expect(service.plantSnapshot()?.equipment[0]?.faults[0]).toMatchObject({
         target: { equipment: 'M01', fault: 'overload' },
@@ -810,7 +810,7 @@ describe('SimulationService — plant + hash (P2.4, OQ-318)', () => {
     const bundle = await makeMotorBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
     try {
-      expect(service.plantFaultPreset('M01', 'noRunFeedback')).toEqual({ ok: true });
+      expect(service.plantFaultPreset('M01', 'noRunFeedback')).toEqual({ ok: true, id: 'F-0001' });
       expect(service.plantSnapshot()?.equipment[0]?.faults[0]).toMatchObject({
         target: { equipment: 'M01', signal: 'runFb', type: 'stuck' },
         state: 'pending',

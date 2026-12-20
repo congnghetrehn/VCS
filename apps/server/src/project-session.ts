@@ -66,6 +66,7 @@ import { RecordingService } from './recording-service.js';
 import { registerRecordingsRoutes } from './routes/v1/recordings.js';
 import { RunLayoutsService } from './run-layouts-service.js';
 import { registerRunLayoutsRoutes } from './routes/v1/run-layouts.js';
+import { registerRunFaultsRoutes } from './routes/v1/run-faults.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -604,6 +605,12 @@ export class ProjectSession {
           etag: this.runLayouts.get().etag,
         });
       },
+    });
+    registerRunFaultsRoutes(fastify, {
+      service: this.service,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
     });
     registerRestRoutes(fastify, this.projectInfo, {
       // GET / do server cấp tiến trình phục vụ (static/web build).
