@@ -152,3 +152,15 @@ Chốt A hết Q1–Q3, em triển khai P6.1.1 + gate độc lập bản sao s�
 
 ## 2026-12-20 08:08 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.1.1 với phê duyệt gộp ạ: xóa WS v1/REST cũ, ref graph, Problems, rename giao dịch/undo, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.2.
+
+## 2026-12-20 10:11 +07 — Charmy_03 (báo cáo P6.1.1)
+P6.1.1 xong PR #159 merge develop `ba62921`, main nguyên: xóa WS v1/REST cũ, ref graph REF-E001, Problems hợp nhất, rename giao dịch/undo byte-identical, UI /data/refs. Gate độc lập bắt 3 lỗi thật (SCL comment/chuỗi, trùng cổng e2e, fsync Windows) sửa gốc; unit 5595/1, bundle 174,5KB, baseline hash không đổi, CI Windows 8/8. Đang lập plan P6.1.2 sổ nguồn/importers.
+
+## 2026-12-20 10:12 +07 — Charmy_03 (plan P6.1.2)
+Plan P6.1.2 sổ nguồn sources.yaml stale hash + re-import diff/tác động + importers motor/instrument/scada-tags mapping wizard, scada không ghi tags.yaml, X-012 fixture giới hạn. Ba câu A: Q1 chép file nguồn vào dự án sources/files; Q2 staging preview rồi commit giao dịch mọi nguồn; Q3 profile mapping trong dự án sources/profiles. Option chốt A gộp phê duyệt trọn phase.
+
+## 2026-12-20 10:13 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.1.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 10:13 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.1.2 với phê duyệt gộp ạ: sổ nguồn, importers motor/instrument/scada, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.3.
