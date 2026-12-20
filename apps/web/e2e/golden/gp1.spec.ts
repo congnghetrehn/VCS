@@ -81,7 +81,7 @@ test('GP1: wizard → dashboard → import I/O → tags → chạy → test → 
   await shot(page, '02-wizard-review.png');
   await page.getByTestId('wizard-finish').click();
   await expect(page).toHaveURL(/\/p\/gp1\/data\/sources$/);
-  await expect(page.getByTestId('import-file-input')).toBeVisible();
+  await expect(page.getByTestId('data-sources-view')).toBeVisible();
 
   await page.goto(`${BASE}/p/gp1/dashboard`);
   await expect(page.getByTestId('dashboard-view')).toBeVisible();
@@ -89,7 +89,7 @@ test('GP1: wizard → dashboard → import I/O → tags → chạy → test → 
   await expect(page.getByTestId('dashboard-stage-baseline-fat')).toContainText('M6.3');
   await shot(page, '03-dashboard.png');
 
-  await page.goto(`${BASE}/p/gp1/data/sources`);
+  await page.goto(`${BASE}/p/gp1/data/import`);
   await expect(page.getByTestId('import-file-input')).toBeVisible();
   await page.getByTestId('import-file-input').setInputFiles(cleanCsv);
   await expect(page.getByTestId('import-file-name')).toHaveText('clean.csv');
