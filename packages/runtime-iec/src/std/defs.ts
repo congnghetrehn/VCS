@@ -16,6 +16,12 @@
 //   `_start = now - ET` khi bắt đầu đoạn chạy). R @+12.3 là vị trí giả
 //   định — DB rig không hiện member R, bit R/accum trong 16 byte chưa
 //   đo (OQ-425 còn mở một phần).
+// - PID_SIM (M6 §8.5, P6.2.2): layout VCS tự định (92 byte, input +
+//   output + hidden theo thứ tự interface) — KHÔNG tuyên bố khớp byte
+//   PID_Compact (docs/facts/ không có tài liệu hãng, UNVERIFIED); đọc/ghi
+//   DB PID qua offset hãng (S7/bridge) không hỗ trợ. Mọi input có init
+//   mặc định nên đều tùy chọn khi gọi (luật hasInit OQ-181 mở rộng từ
+//   Bool sang số); handler ghi giá trị hiệu dụng ngược instance DB.
 // - CTU/CTD/CTUD (`*_INT`, 6 byte): 6 bit CU/CD/R/LD/QU/QD gói chung
 //   byte +0 (thứ tự theo probe CTU_INT), `_prevCU`/`_prevCD` gói chung
 //   byte +0 (@+0.6/@+0.7), PV @+2, CV @+4. CD/LD/QD của CTU và CU/R/QU
@@ -39,17 +45,19 @@ export type StdBlockName =
   | 'SR'
   | 'RS'
   | 'R_TRIG'
-  | 'F_TRIG';
+  | 'F_TRIG'
+  | 'PID_SIM';
 
-export type StdBlockKind = 'edge' | 'bistable' | 'timer' | 'counter';
+export type StdBlockKind = 'edge' | 'bistable' | 'timer' | 'counter' | 'pid';
 
 export interface StdFieldDecl {
   name: string;
   type: PrimitiveType;
   /** Field nội bộ: có trong layout, không truy cập được từ SCL (OQ-163). */
   hidden?: boolean;
-  /** `init: false` = tham số tùy chọn theo luật `hasInit` của `checkCallArgs`
-   * (OQ-181 — chỉ R/LD mang init này). */
+  /** Có `init` = tham số tùy chọn theo luật `hasInit` của `checkCallArgs`
+   * (OQ-181 — R/LD `init: false`; P6.2.2 mở rộng sang init số/Bool của
+   * PID_SIM, handler lấy chính giá trị này làm mặc định khi thiếu arg). */
   init?: number | boolean;
 }
 
@@ -265,6 +273,46 @@ const DEFS: readonly {
     ],
     layoutOrder: ['CU', 'CD', 'R', 'LD', 'QU', 'QD', '_prevCU', '_prevCD', 'PV', 'CV'],
   },
+  {
+    name: 'PID_SIM',
+    kind: 'pid',
+    // Mọi input có init → tùy chọn khi gọi; SPmin/SPmax mặc định ∓3.4e38
+    // (gần cực trị Real, không kẹp thực tế), OUT 0..100, Auto, reverse.
+    input: [
+      { name: 'Setpoint', type: 'Real', init: 0 },
+      { name: 'PV', type: 'Real', init: 0 },
+      { name: 'Kp', type: 'Real', init: 1 },
+      { name: 'Ti', type: 'Real', init: 0 },
+      { name: 'Td', type: 'Real', init: 0 },
+      { name: 'Tf', type: 'Real', init: 0 },
+      { name: 'SPmin', type: 'Real', init: -3.4e38 },
+      { name: 'SPmax', type: 'Real', init: 3.4e38 },
+      { name: 'OUTmin', type: 'Real', init: 0 },
+      { name: 'OUTmax', type: 'Real', init: 100 },
+      { name: 'Direction', type: 'Bool', init: false },
+      { name: 'Mode', type: 'Int', init: 1 },
+      { name: 'ManualValue', type: 'Real', init: 0 },
+      { name: 'TrackValue', type: 'Real', init: 0 },
+      { name: 'Reset', type: 'Bool', init: false },
+    ],
+    output: [
+      { name: 'Out', type: 'Real' },
+      { name: 'Error', type: 'Real' },
+      { name: 'SaturatedHigh', type: 'Bool' },
+      { name: 'SaturatedLow', type: 'Bool' },
+      { name: 'ActiveMode', type: 'Int', init: 1 },
+      { name: 'ParamError', type: 'Bool' },
+    ],
+    hidden: [
+      { name: '_integral', type: 'Real', hidden: true },
+      { name: '_deriv', type: 'Real', hidden: true },
+      { name: '_prevPV', type: 'Real', hidden: true },
+      { name: '_prevOut', type: 'Real', hidden: true },
+      { name: '_lastCallMs', type: 'DInt', hidden: true },
+      { name: '_prevMode', type: 'Int', hidden: true },
+      { name: '_initialized', type: 'Bool', hidden: true },
+    ],
+  },
 ];
 
 function buildDef(raw: (typeof DEFS)[number]): StdBlockDef {
@@ -298,6 +346,7 @@ function buildDef(raw: (typeof DEFS)[number]): StdBlockDef {
     };
     if (info.bitOffset !== undefined) field.bitOffset = info.bitOffset;
     if (decl.hidden === true) field.hidden = true;
+    if (decl.init !== undefined) field.init = decl.init;
     return field;
   });
   return {
@@ -317,14 +366,27 @@ for (const raw of DEFS) {
 }
 // Ten kieu TIA SCL (kit VERIFY import that tren rig V21, live 2026-12-16):
 // TON_TIME/TP_TIME/TOF_TIME/CTUD_INT la cung block voi TON/TP/TOF/CTUD.
+// PID_COMPACT (P6.2.2): alias PID_SIM mo phong don gian hoa — KHONG co
+// tai lieu/mau PID_Compact trong docs/facts/ nen tuong duong hang
+// UNVERIFIED; moi duong compile/import phai phat PID-W001 khi dung alias.
 const TIA_TYPE_ALIASES: Readonly<Record<string, string>> = {
   TON_TIME: 'TON',
   TP_TIME: 'TP',
   TOF_TIME: 'TOF',
   CTUD_INT: 'CTUD',
+  PID_COMPACT: 'PID_SIM',
 };
 
-/** Đủ 11 block, key hoa ('TON', …). */
+/** Thông điệp PID-W001 dùng chung mọi frontend (SCL/LAD/SimaticML). */
+export const PID_COMPACT_ALIAS_WARNING =
+  'PID_Compact chạy bằng PID_SIM mô phỏng đơn giản hóa (UNVERIFIED so với hãng) — khác biệt docs/semantics.md/§25';
+
+/** Tên này có phải alias PID_Compact của PID_SIM không (không phân biệt hoa/thường). */
+export function isPidCompactAlias(name: string): boolean {
+  return name.toUpperCase() === 'PID_COMPACT';
+}
+
+/** Đủ 12 block, key hoa ('TON', …, 'PID_SIM'). */
 export const STD_BLOCKS: ReadonlyMap<string, StdBlockDef> = BY_NAME;
 
 /** Tra cứu không phân biệt hoa/thường; không có → `undefined`. */
@@ -334,9 +396,10 @@ export function getStdBlockDef(name: string): StdBlockDef | undefined {
 }
 
 /**
- * Interface dùng cho typecheck/lower: input/output theo def (R/LD mang
- * `init: false` → tùy chọn theo luật `hasInit` của `checkCallArgs`,
- * OQ-181); không IN_OUT, temp rỗng. Không có → `undefined`.
+ * Interface dùng cho typecheck/lower: input/output theo def (field có
+ * `init` → tùy chọn theo luật `hasInit` của `checkCallArgs`, OQ-181 —
+ * gồm init số của PID_SIM); không IN_OUT, temp rỗng. Không có →
+ * `undefined`.
  */
 export function stdBlockInterface(name: string): IrInterface | undefined {
   const def = getStdBlockDef(name);

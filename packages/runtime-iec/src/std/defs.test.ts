@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { IrField } from '../ir.js';
-import { getStdBlockDef, stdBlockInterface, STD_BLOCKS } from './defs.js';
+import { getStdBlockDef, stdBlockInterface, STD_BLOCKS, isPidCompactAlias } from './defs.js';
 
 /** Dạng gọn để deep-equal layout: [tên, kiểu, byteOffset, bitOffset|null, size, hidden?]. */
 function compact(fields: IrField[]): [string, string, number, number | null, number, boolean][] {
@@ -22,12 +22,13 @@ function compact(fields: IrField[]): [string, string, number, number | null, num
 }
 
 describe('std defs — layout bảng O (M1 §3.4)', () => {
-  it('đủ 11 block', () => {
+  it('đủ 12 block (thêm PID_SIM P6.2.2)', () => {
     expect([...STD_BLOCKS.keys()].sort()).toEqual([
       'CTD',
       'CTU',
       'CTUD',
       'F_TRIG',
+      'PID_SIM',
       'RS',
       'R_TRIG',
       'SR',
@@ -227,6 +228,67 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
       { name: 'LD', type: 'Bool', init: false },
       { name: 'PV', type: 'Int' },
     ]);
+  });
+
+  it('PID_SIM: layout VCS tự định 92 byte, input+output+hidden (P6.2.2, không khớp byte PID_Compact)', () => {
+    const def = getStdBlockDef('PID_SIM');
+    expect(def?.kind).toBe('pid');
+    expect(def?.size).toBe(92);
+    expect(compact(def?.layout ?? [])).toEqual([
+      ['Setpoint', 'Real', 0, null, 4, false],
+      ['PV', 'Real', 4, null, 4, false],
+      ['Kp', 'Real', 8, null, 4, false],
+      ['Ti', 'Real', 12, null, 4, false],
+      ['Td', 'Real', 16, null, 4, false],
+      ['Tf', 'Real', 20, null, 4, false],
+      ['SPmin', 'Real', 24, null, 4, false],
+      ['SPmax', 'Real', 28, null, 4, false],
+      ['OUTmin', 'Real', 32, null, 4, false],
+      ['OUTmax', 'Real', 36, null, 4, false],
+      ['Direction', 'Bool', 40, 0, 1, false],
+      ['Mode', 'Int', 42, null, 2, false],
+      ['ManualValue', 'Real', 44, null, 4, false],
+      ['TrackValue', 'Real', 48, null, 4, false],
+      ['Reset', 'Bool', 52, 0, 1, false],
+      ['Out', 'Real', 54, null, 4, false],
+      ['Error', 'Real', 58, null, 4, false],
+      ['SaturatedHigh', 'Bool', 62, 0, 1, false],
+      ['SaturatedLow', 'Bool', 62, 1, 1, false],
+      ['ActiveMode', 'Int', 64, null, 2, false],
+      ['ParamError', 'Bool', 66, 0, 1, false],
+      ['_integral', 'Real', 68, null, 4, true],
+      ['_deriv', 'Real', 72, null, 4, true],
+      ['_prevPV', 'Real', 76, null, 4, true],
+      ['_prevOut', 'Real', 80, null, 4, true],
+      ['_lastCallMs', 'DInt', 84, null, 4, true],
+      ['_prevMode', 'Int', 88, null, 2, true],
+      ['_initialized', 'Bool', 90, 0, 1, true],
+    ]);
+  });
+
+  it('PID_SIM: mọi input có init số/Bool (tùy chọn theo hasInit OQ-181 mở rộng)', () => {
+    const iface = stdBlockInterface('PID_SIM');
+    expect(iface?.input.every((v) => v.init !== undefined)).toBe(true);
+    expect(iface?.input.find((v) => v.name === 'Kp')?.init).toBe(1);
+    expect(iface?.input.find((v) => v.name === 'Mode')?.init).toBe(1);
+    expect(iface?.input.find((v) => v.name === 'OUTmax')?.init).toBe(100);
+    expect(iface?.input.find((v) => v.name === 'SPmax')?.init).toBe(3.4e38);
+    expect(iface?.output.map((v) => v.name)).toEqual([
+      'Out', 'Error', 'SaturatedHigh', 'SaturatedLow', 'ActiveMode', 'ParamError',
+    ]);
+    // Layout field mang init để DB/multi-instance khởi tạo đúng mặc định.
+    const def = getStdBlockDef('PID_SIM');
+    expect(def?.layout.find((f) => f.name === 'Kp')?.init).toBe(1);
+    expect(def?.layout.find((f) => f.name === 'ActiveMode')?.init).toBe(1);
+  });
+
+  it('alias PID_Compact → PID_SIM (P6.2.2), isPidCompactAlias nhận mọi hoa/thường', () => {
+    expect(getStdBlockDef('PID_Compact')?.name).toBe('PID_SIM');
+    expect(getStdBlockDef('pid_compact')?.name).toBe('PID_SIM');
+    expect(stdBlockInterface('PID_Compact')?.input.map((v) => v.name)).toContain('Setpoint');
+    expect(isPidCompactAlias('PID_Compact')).toBe(true);
+    expect(isPidCompactAlias('PID_SIM')).toBe(false);
+    expect(isPidCompactAlias('TON')).toBe(false);
   });
 
   it("getStdBlockDef('nope') → undefined; tra cứu không phân biệt hoa/thường", () => {

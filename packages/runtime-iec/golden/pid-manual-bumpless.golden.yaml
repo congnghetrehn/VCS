@@ -1,0 +1,28 @@
+id: pid-manual-bumpless
+description: "PID_SIM Manual=35 rồi Auto Ti=0: Out giữ 35 không giật (P6.2.2, tính tay)"
+expectedFrom: spec
+config: { scanPeriodMs: 100 }
+sources:
+  - file: io.scl
+    text: |
+      DATA_BLOCK "IO" STRUCT
+        mode : Int;
+      END_STRUCT;
+      BEGIN
+        "IO".mode := 0;
+      END_DATA_BLOCK
+  - file: main.scl
+    text: |
+      DATA_BLOCK "PID1" "PID_SIM"
+      BEGIN
+      END_DATA_BLOCK
+      ORGANIZATION_BLOCK "Main"
+      BEGIN
+        "PID1"(Setpoint := 50.0, PV := 40.0, Kp := 2.0, Mode := "IO".mode, ManualValue := 35.0);
+      END_ORGANIZATION_BLOCK
+organization: [{ ob: 1 }]
+steps:
+  - { t: 0, expect: { '"PID1".Out': 0 } }
+  - { t: 100, expect: { '"PID1".Out': 35, '"PID1".ActiveMode': 0 } }
+  - { t: 200, set: { '"IO".mode': 1 }, expect: { '"PID1".Out': 35, '"PID1".ActiveMode': 1 } }
+  - { t: 300, expect: { '"PID1".Out': 35 } }

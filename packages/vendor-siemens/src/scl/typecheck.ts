@@ -7,9 +7,9 @@
 // tường minh (SCL-T010), không tự nới lỏng khi chưa có mã thật/PLCSIM (OQ-121).
 
 import type { Diagnostic } from '@vcs/schemas';
-import { diag, SCL_CATALOG, sortDiagnostics } from '@vcs/schemas';
+import { diag, PID_CATALOG, SCL_CATALOG, sortDiagnostics } from '@vcs/schemas';
 import type { IrBlock, IrDb, IrExpr, IrField, IrInterface, IrLValue, IrStmt, IrType, IrUdt, IrVar, PrimitiveType, SrcRef } from '@vcs/runtime-iec';
-import { isBitStringType, isFloatType, isIntegerType, layoutStruct, layoutDb, layoutFbDb, stdBlockInterface, getStdBlockDef } from '@vcs/runtime-iec';
+import { isBitStringType, isFloatType, isIntegerType, layoutStruct, layoutDb, layoutFbDb, stdBlockInterface, getStdBlockDef, isPidCompactAlias, PID_COMPACT_ALIAS_WARNING } from '@vcs/runtime-iec';
 import type { FieldDecl, FieldType, TagAddr, TagAddressMap } from '@vcs/runtime-iec';
 import type {
   CallExpr,
@@ -121,6 +121,9 @@ export const SYSTEM_FB_NAMES: ReadonlySet<string> = new Set([
   'RS',
   'R_TRIG',
   'F_TRIG',
+  'PID_SIM',
+  // Alias PID_Compact -> PID_SIM mo phong (P6.2.2, PID-W001 khi dung).
+  'PID_COMPACT',
   // Ten kieu TIA SCL (live rig 2026-12-16).
   'TON_TIME',
   'TP_TIME',
@@ -849,13 +852,14 @@ class Typechecker {
   }
 
   private err(code: string, loc: SrcLoc, message: string, file?: string): void {
+    const info = SCL_CATALOG.get(code) ?? PID_CATALOG.get(code);
     this.diags.push(
       diag(
         code,
-        SCL_CATALOG.get(code)?.severity ?? 'error',
+        info?.severity ?? 'error',
         message,
         { file: file ?? this.fileName, line: loc.line, col: loc.col, endLine: loc.endLine, endCol: loc.endCol },
-        SCL_CATALOG.get(code)?.hint,
+        info?.hint,
       ),
     );
   }
@@ -1029,6 +1033,9 @@ class Typechecker {
         if (lower === 'string' || lower === 'wstring') return undefined; // parser đã báo SCL-U001
         if (SYSTEM_FB_NAMES.has(type.name.toUpperCase())) {
           if (placement === 'static') {
+            if (isPidCompactAlias(type.name)) {
+              this.err('PID-W001', type.loc, PID_COMPACT_ALIAS_WARNING);
+            }
             const def = getStdBlockDef(type.name);
             if (def === undefined) return undefined; // không tới được (tên đã trong SYSTEM_FB_NAMES)
             // Struct layout ĐẦY ĐỦ gồm hidden (dùng cho layout lồng — mục 6
@@ -1277,6 +1284,9 @@ class Typechecker {
     const done = this.dbs.get(key) ?? this.ctx.dbs.get(key);
     if (done !== undefined) return done;
     if (block.fbName !== undefined) {
+      if (isPidCompactAlias(block.fbName)) {
+        this.err('PID-W001', block.loc, PID_COMPACT_ALIAS_WARNING);
+      }
       const stdDef = getStdBlockDef(block.fbName);
       if (stdDef !== undefined) {
         // Instance DB của system block (OQ-163): layout LẤY THẲNG từ

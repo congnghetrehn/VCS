@@ -465,3 +465,35 @@ describe('logicBlockToIr — onUnsupported fail', () => {
     expect(() => logicBlockToIr(block, ctx)).toThrow(/SML-U001/);
   });
 });
+
+describe('alias PID_Compact SimaticML (P6.2.2, fixture tổng hợp)', () => {
+  it('InstanceDB PID_Compact: PID-W001, fbName chuẩn hóa PID_SIM, layout 92 byte', async () => {
+    const { readFileSync } = await import('node:fs');
+    const xml = readFileSync(
+      new URL('../../../../fixtures/pid-compact-synth/pid-instance-db.xml', import.meta.url),
+      'utf8',
+    );
+    const block = parseDoc(xml);
+    expect(block.instanceOfName).toBe('PID_Compact');
+    const converted = simaticBlocksToIr([block]);
+    expect(converted.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const warnings = converted.diagnostics.filter((d) => d.code === 'PID-W001');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.severity).toBe('warning');
+    const db = converted.dbs.find((d) => d.name === 'DB_PID_Inst');
+    expect(db?.fbName).toBe('PID_SIM');
+    expect(db?.size).toBe(92);
+    expect(db?.fields.some((f) => f.name === 'Out')).toBe(true);
+  });
+
+  it('member Datatype=PID_Compact trong GlobalDB: PID-W001 + struct PID_SIM', () => {
+    const block = parseDoc(
+      `<Document><Engineering version="V21" /><SW.Blocks.GlobalDB ID="1"><AttributeList><Interface><Sections ${SECTIONS_V5}><Section Name="Static"><Member Name="pid" Datatype="PID_Compact" /></Section></Sections></Interface><Name>DB_Loop</Name><Number>9</Number></AttributeList></SW.Blocks.GlobalDB></Document>`,
+    );
+    const converted = simaticBlocksToIr([block]);
+    expect(converted.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(converted.diagnostics.filter((d) => d.code === 'PID-W001')).toHaveLength(1);
+    const db = converted.dbs.find((d) => d.name === 'DB_Loop');
+    expect(db?.size).toBe(92);
+  });
+});

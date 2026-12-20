@@ -109,6 +109,8 @@
 | `LAD-T006` | error | Gán không hợp lệ | VAR_INPUT chỉ đọc; không ghi vào VAR_INPUT. |
 | `LAD-T009` | error | Trùng tên | Đổi tên một trong các khai báo trùng (biến, network, temp __lad_*). |
 | `LAD-U001` | error | Box/kiểu chưa hỗ trợ | Dùng box/kiểu trong phạm vi M1 §5; String và mảng lồng nhau chưa hỗ trợ. |
+| `PID-E001` | error | Tham số PID_SIM không hợp lệ (ParamError, giữ Out cũ) | Kiểm tra Kp/Ti/Td/Tf ≥ 0, SPmin ≤ SPmax, OUTmin ≤ OUTmax, Mode ∈ {0,1,2} và mọi Real hữu hạn; sửa tham số rồi PID chạy tiếp, Reset nếu muốn xóa lịch sử tích phân. |
+| `PID-W001` | warning | PID_Compact chạy bằng PID_SIM mô phỏng đơn giản hóa (UNVERIFIED so với hãng) | Khác biệt ghi ở docs/semantics.md/§25: không autotune/lọc/ramp/deadband, layout DB của VCS không khớp byte PID_Compact; PLCSIM/PLC thật dùng PID thật. |
 | `PJ-E001` | error | Đường dẫn file ngoài whitelist hoặc thoát gốc dự án | Chỉ thao tác file trong whitelist dự án (tags/, plant/, plc/, tests/, fat/, hmi/, twin/, sequences/, alarms/, training/, io/, comms/, sources/, scenarios/, vcs.project.yaml); không dùng .., đường tuyệt đối, ổ đĩa, symlink thoát gốc hay .vcs/. |
 | `PJ-E002` | error | Etag không khớp (file đã đổi từ lần đọc) | Đọc lại file để lấy etag mới, hợp nhất thay đổi rồi ghi lại với If-Match là etag mới (412). |
 | `PJ-E003` | error | File vượt giới hạn kích thước | Giới hạn mặc định 5 MB text / 50 MB binary trong io/; chia nhỏ file hoặc đặt file lớn ngoài dự án rồi tham chiếu. |

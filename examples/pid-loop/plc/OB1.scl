@@ -1,0 +1,9 @@
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "PID1"(Setpoint := "Loop".sp, PV := "Loop".pv, Kp := 2.0, Ti := 5.0);
+  // Plant bậc nhất tau=10s, dt=0.1s: pv += dt/tau * (Out - pv).
+  "Loop".pv := "Loop".pv + 0.01 * ("PID1".Out - "Loop".pv);
+  "SP_VAL" := "Loop".sp;
+  "PV_VAL" := "Loop".pv;
+  "OUT_VAL" := "PID1".Out;
+END_ORGANIZATION_BLOCK

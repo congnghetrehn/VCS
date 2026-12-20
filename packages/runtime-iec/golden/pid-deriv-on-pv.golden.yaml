@@ -1,0 +1,30 @@
+id: pid-deriv-on-pv
+description: "PID_SIM đạo hàm trên PV: SP bước không D-kick, PV bước có D (P6.2.2, tính tay)"
+expectedFrom: spec
+config: { scanPeriodMs: 100 }
+sources:
+  - file: io.scl
+    text: |
+      DATA_BLOCK "IO" STRUCT
+        sp : Real;
+        pv : Real;
+      END_STRUCT;
+      BEGIN
+        "IO".sp := 10.0;
+        "IO".pv := 10.0;
+      END_DATA_BLOCK
+  - file: main.scl
+    text: |
+      DATA_BLOCK "PID1" "PID_SIM"
+      BEGIN
+      END_DATA_BLOCK
+      ORGANIZATION_BLOCK "Main"
+      BEGIN
+        "PID1"(Setpoint := "IO".sp, PV := "IO".pv, Kp := 1.0, Td := 1.0, OUTmin := -1000.0, OUTmax := 1000.0);
+      END_ORGANIZATION_BLOCK
+organization: [{ ob: 1 }]
+steps:
+  - { t: 0, expect: { '"PID1".Out': 0 } }
+  - { t: 100, expect: { '"PID1".Out': 0, '"PID1".Error': 0 } }
+  - { t: 200, set: { '"IO".sp': 20.0 }, expect: { '"PID1".Out': 10, '"PID1".Error': 10 } }
+  - { t: 300, set: { '"IO".pv': 11.0 }, expect: { '"PID1".Out': -1, '"PID1".Error': 9 } }

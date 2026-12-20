@@ -1,0 +1,23 @@
+# tags/tags.yaml — examples/pid-loop (P6.2.2).
+tags:
+  - name: SP_VAL
+    type: Real
+    area: Q
+    address: "%QD64"
+    controller: PLC1
+    signal:
+      kind: AO
+  - name: PV_VAL
+    type: Real
+    area: Q
+    address: "%QD68"
+    controller: PLC1
+    signal:
+      kind: AO
+  - name: OUT_VAL
+    type: Real
+    area: Q
+    address: "%QD72"
+    controller: PLC1
+    signal:
+      kind: AO

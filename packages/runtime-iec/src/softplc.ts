@@ -53,7 +53,7 @@ export interface SoftPlcConfig {
   /** Mặc định 'zero' (§17). */
   outputsOnStop?: 'zero' | 'hold';
   /**
-   * Registry system block (OQ-170): mặc định `createStdSysCalls()` (đủ 11
+   * Registry system block (OQ-170): mặc định `createStdSysCalls()` (đủ 12
    * block M1 §9); truyền vào thì THAY THẾ map mặc định (điểm nối test /
    * adapter ngoài). `Interpreter` không đổi: không truyền → SYS_UNSUPPORTED.
    */
@@ -320,7 +320,7 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     dbs: new Map<string, DbStore>(),
     dbNumbers: new Map<string, number>(),
   };
-  /** Registry system block duy nhất của PLC (OQ-170): mặc định đủ 11 block
+  /** Registry system block duy nhất của PLC (OQ-170): mặc định đủ 12 block
    * M1 §9; `cfg.sysCalls` (nếu có) thay thế ở constructor, trước khi
    * `#setupProgram` dựng Interpreter thật. */
   #sysCalls: Map<string, SysCallHandler> = createStdSysCalls();

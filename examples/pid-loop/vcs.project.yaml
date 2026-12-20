@@ -1,0 +1,14 @@
+# vcs.project.yaml — examples/pid-loop (P6.2.2, docs/specs/M6-webapp-spec.md/§8.5).
+# Vòng kín PID_SIM + plant bậc nhất mô phỏng trong SCL (tau=10s, scan 100ms):
+# SP=50, PV khởi 0, Kp=2 Ti=5 → PV hội tụ 50, Out hội tụ 50.
+schemaVersion: 1
+name: PID Loop
+language: vi
+seed: 1
+simulation: { stepMs: 100, plcScanMs: 100 }
+controllers:
+  - id: PLC1
+    mode: builtin
+    vendor: siemens
+    config:
+      scanPeriodMs: 100
