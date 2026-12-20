@@ -896,6 +896,47 @@ export class SimulationService {
     return { before, after: this.liveFaultSchedules() };
   }
 
+  /**
+   * Lệnh controller builtin (P6.2.4 RC-09): run=start, stop=stop qua
+   * introspection; reset chỉ khi sim không RUNNING, reset riêng
+   * component controller (tag/plant giữ nguyên — nêu rõ ở UI/audit).
+   * External đi qua GatewayManager.cpuCommand (PLCSIM) ở route.
+   */
+  controllerCommand(id: string, action: 'run' | 'stop' | 'reset'): ServiceResult {
+    const controller = this.#bundle.controllers.find((c) => c.id === id);
+    if (controller === undefined) {
+      return { ok: false, code: 'RUN-E005', message: `không có controller '${id}'` };
+    }
+    if (controller.kind !== 'builtin' || !isIntrospectable(controller)) {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `controller '${id}' (${controller.kind}) không nhận lệnh run/stop/reset qua đường builtin`,
+      };
+    }
+    if (action === 'reset' && this.#state === 'RUNNING') {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `không reset controller '${id}' khi mô phỏng đang RUNNING — tạm dừng trước`,
+      };
+    }
+    try {
+      if (action === 'run') controller.start();
+      else if (action === 'stop') void controller.stop();
+      else void controller.reset();
+    } catch (err) {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `lệnh ${action} controller '${id}' lỗi: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+    this.recordExternal({
+      kind: 'controller.runstop', source: 'api', applied: 'immediate',
+      controller: id, action,
+    });
+    this.#emitState();
+    return { ok: true };
+  }
+
   snapshot(): TagsSnapshot {
     // Giá trị qua broker (§4.1): I/Q từ TagDB, M/DB từ introspection
     // (không đọc được → bad + initial/mặc định — cùng giá trị cũ khi

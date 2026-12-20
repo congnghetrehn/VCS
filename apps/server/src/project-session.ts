@@ -70,6 +70,7 @@ import { registerRunFaultsRoutes } from './routes/v1/run-faults.js';
 import { DiagnosticsRing, RunEventsService } from './run-events-service.js';
 import { SnapshotService } from './snapshot-service.js';
 import { registerRunEventsRoutes } from './routes/v1/run-events.js';
+import { registerRunControllersRoutes } from './routes/v1/run-controllers.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -642,6 +643,13 @@ export class ProjectSession {
       snapshots: this.snapshots,
       auth,
       allowedOrigins: config.allowedOrigins,
+    });
+    registerRunControllersRoutes(fastify, {
+      service: this.service,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      cpuCommand: (id, action) => this.manager.cpuCommand(id, action),
     });
     registerRestRoutes(fastify, this.projectInfo, {
       // GET / do server cấp tiến trình phục vụ (static/web build).
