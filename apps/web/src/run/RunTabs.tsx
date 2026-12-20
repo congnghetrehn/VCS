@@ -1,15 +1,16 @@
 // Tab Run console — @vcs/web (M6 §8.1, P6.2.3): Tổng quan/Watch/
-// Scope/Ghi-Phát lại; tab Lỗi/Sự kiện/Snapshot/Controller thuộc
-// P6.2.4 nên không hiện giả ở đây (menu registry vẫn có placeholder).
+// Scope/Lỗi/Ghi-Phát lại (P6.2.4 thêm Lỗi; Sự kiện/Snapshot/
+// Controller nối ở commit UI kế, chưa hiện giả).
 
 import { t, type Lang } from '../i18n/index.js';
 
-export type RunTab = 'overview' | 'watch' | 'scope' | 'recordings';
+export type RunTab = 'overview' | 'watch' | 'scope' | 'faults' | 'events' | 'recordings' | 'snapshots' | 'controller';
 
 const TABS: Array<{ id: RunTab; labelKey: string }> = [
   { id: 'overview', labelKey: 'run.tabs.overview' },
   { id: 'watch', labelKey: 'run.tabs.watch' },
   { id: 'scope', labelKey: 'run.tabs.scope' },
+  { id: 'faults', labelKey: 'run.tabs.faults' },
   { id: 'recordings', labelKey: 'run.tabs.recordings' },
 ];
 

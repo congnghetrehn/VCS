@@ -198,6 +198,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'run.faults',
+        title: i18nText('run.command.faults'),
+        keywords: ['run', 'fault', 'loi', 'inject', 'preset'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/faults`);
+        },
+      },
+      {
         id: 'run.scope',
         title: i18nText('run.command.scope'),
         keywords: ['run', 'scope', 'trace', 'trigger', 'cursor'],
@@ -222,7 +230,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('run.scope.title'),
         load: new LazyLoader(() => import('../views/RunScopeView.js')),
       },
-      ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
+      {
+        path: '/p/:p/run/faults',
+        title: i18nText('run.faults.title'),
+        load: new LazyLoader(() => import('../views/RunFaultsView.js')),
+      },
       ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
       {
         path: '/p/:p/run/recordings',
