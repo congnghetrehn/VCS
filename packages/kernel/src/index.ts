@@ -58,3 +58,23 @@ export type {
 } from './builder.js';
 export { Pacer } from './pacer.js';
 export type { PacerOptions } from './pacer.js';
+export { InputJournal, JournalError } from './journal.js';
+export type { JournalClock } from './journal.js';
+export {
+  RecordingCapture,
+  recordingProjectHash,
+  recordingControllerModes,
+  recordingDeterministic,
+} from './recording.js';
+export type { RecordingCaptureOptions } from './recording.js';
+export { ReplayError, replayRecording, NOOP_REPLAY_APPLIER } from './replay.js';
+export type { JournalReplayApplier, ReplayOptions } from './replay.js';
+export {
+  TraceStore,
+  HistoryStore,
+  downsampleLttb,
+  downsampleMinMax,
+  TRACE_DEFAULT_CAP_BYTES,
+  TRACE_POINT_BYTES,
+} from './trace.js';
+export type { TracePoint, TraceStoreOptions, HistoryMethod, HistoryResult } from './trace.js';

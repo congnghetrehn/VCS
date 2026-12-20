@@ -186,7 +186,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/run/scope', 'module.run', 'P6.2.3', 'shell.next.run'),
       ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
       ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
-      ph('/p/:p/run/recordings', 'module.run', 'P6.2.1', 'shell.next.run'),
+      {
+        path: '/p/:p/run/recordings',
+        title: i18nText('recordings.title'),
+        load: new LazyLoader(() => import('../views/RunRecordingsView.js')),
+      },
       ph('/p/:p/run/snapshots', 'module.run', 'P6.2.4', 'shell.next.run'),
       ph('/p/:p/run/controller', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/comms'),
       ph('/p/:p/run/*', 'module.run', 'M6.2', 'shell.next.run', '/legacy/tags'),

@@ -1471,6 +1471,60 @@ export const DR_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã record/replay M6 (docs/specs/M6-webapp-spec.md/§8.3, P6.2.1). */
+export const REC_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'REC-E001': {
+    severity: 'error',
+    title: 'Trạng thái ghi không hợp lệ (đã đang ghi hoặc chưa ghi)',
+    hint: 'Dừng bản ghi hiện tại trước khi bắt đầu bản mới, hoặc bắt đầu ghi trước khi dừng.',
+  },
+  'REC-E002': {
+    severity: 'error',
+    title: 'Không tìm thấy bản ghi',
+    hint: 'Kiểm tra id bản ghi trong danh sách recordings của dự án đang mở.',
+  },
+  'REC-E003': {
+    severity: 'error',
+    title: 'Artifact/file recording hỏng hoặc sai định dạng',
+    hint: 'File phải là JSON-lines gzip (header/sự kiện/footer) do VCS ghi; kiểm tra file có bị cắt/sửa tay không.',
+  },
+  'REC-E004': {
+    severity: 'error',
+    title: 'Replay tất định cho hash trace khác bản ghi',
+    hint: 'SoftPlc/lockstep phải trùng hash: kiểm tra project/seed/stepMs có đổi sau khi ghi không và báo lỗi kèm hai hash.',
+  },
+  'REC-E005': {
+    severity: 'error',
+    title: 'Recording không khớp dự án hiện tại (projectHash/stepMs/seed)',
+    hint: 'Replay trên đúng dự án và cấu hình lúc ghi, hoặc ghi lại bản mới.',
+  },
+  'REC-E006': {
+    severity: 'error',
+    title: 'Áp dụng sự kiện journal khi replay thất bại',
+    hint: 'Kiểm tra sự kiện nêu trong thông báo (tag/thiết bị/controller có còn tồn tại không).',
+  },
+  'REC-W001': {
+    severity: 'warning',
+    title: 'Controller ngoài không tất định: replay chỉ best-effort',
+    hint: 'Hash replay không được khẳng định trùng; dùng SoftPlc/lockstep khi cần bằng chứng tất định.',
+  },
+  'REC-W002': {
+    severity: 'warning',
+    title: 'TraceStore chạm trần bộ nhớ, mẫu cũ nhất đã bị cắt',
+    hint: 'Tăng trần trace hoặc thu hẹp tag đăng ký; phần bị cắt không khôi phục được từ RAM.',
+  },
+  'REC-W003': {
+    severity: 'warning',
+    title: 'Hash replay best-effort khác bản ghi (không khẳng định trùng)',
+    hint: 'Controller ngoài không tất định nên lệch hash là dự kiến; không dùng làm bằng chứng FAT tất định.',
+  },
+  'REC-W004': {
+    severity: 'warning',
+    title: 'Còn lệnh đầu vào đang chờ khi dừng ghi (chưa áp dụng, không vào journal)',
+    hint: 'Chạy thêm một bước hoặc áp dụng lệnh chờ trước khi dừng ghi nếu muốn lệnh đó nằm trong bản ghi.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

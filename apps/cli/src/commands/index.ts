@@ -11,7 +11,7 @@ import { plantRunCommand, plantValidateCommand } from './plant.js';
 import { reportBuildCommand } from './report.js';
 import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
-import { runCommand } from './run.js';
+import { runCommand, runRecordCommand, runReplayCommand } from './run.js';
 import { s7ProbeCommand } from './s7.js';
 import { tiaImportCommand } from './tia-import.js';
 import { bridgeCommand } from './bridge.js';
@@ -58,7 +58,7 @@ export function createProgram(): Command {
       process.exitCode = await validateCommand(dir, opts);
     });
 
-  program
+  const run = program
     .command('run')
     .description('Chạy mô phỏng headless (exit 0 ok, 2 project lỗi, 3 sai tham số)')
     .argument('[dir]', 'thư mục workspace hoặc dự án')
@@ -87,6 +87,32 @@ export function createProgram(): Command {
         process.exitCode = await runCommand(dir, opts);
       },
     );
+
+  // `vcs run record|replay` — journal/record-replay (P6.2.1, M6 §8.3).
+  run
+    .command('record')
+    .description('Ghi journal đầu vào + snapshot ra file recording gzip (exit 0 ok, 2 project lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--out <file>', 'file recording đầu ra (gzip JSON-lines)')
+    .option('--steps <n>', 'số bước chạy')
+    .option('--until <duration>', 'chạy tới thời gian mô phỏng (vd 5s)')
+    .option('--label <text>', 'nhãn bản ghi')
+    .option('--set <tag=value>', 'ghi tag đầu vào lúc bắt đầu (lặp được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, opts: {
+      out?: string; steps?: string; until?: string; label?: string; set?: string[]; json?: boolean;
+    }) => {
+      process.exitCode = await runRecordCommand(dir, opts);
+    });
+  run
+    .command('replay')
+    .description('Phát lại recording, so hash (exit 0 trùng/best-effort, 2 lệch hash/không khớp, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[file]', 'file recording (gzip hoặc JSON-lines)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, file: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await runReplayCommand(dir, file, opts);
+    });
 
   program
     .command('serve')

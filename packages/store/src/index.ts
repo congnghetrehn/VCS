@@ -18,6 +18,10 @@ export type {
   PunchHistoryRecord,
   PunchItemRecord,
   SignatureRecord,
+  RunKind,
+  RunRecord,
+  RecordingRecord,
+  RunTraceRecord,
 } from './repo.js';
 export { ArtifactStore, ARTIFACT_ID_RE, sha256Hex } from './artifacts.js';
 export type { GcDryRunResult, PutArtifactResult } from './artifacts.js';

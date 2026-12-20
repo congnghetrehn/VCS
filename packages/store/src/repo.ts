@@ -208,6 +208,55 @@ export interface Page<T> {
   offset: number;
 }
 
+
+// --- Runs / recordings / run_traces (migration v2, P6.2.1 Q1) -------------------
+// Recording giữ vô hạn tới khi xóa tường minh (deleteRecording); artifact
+// file không tự xóa theo hàng DB — gcDryRun liệt kê orphan cho vận hành.
+
+export type RunKind = 'record' | 'test' | 'replay' | 'equivalence' | 'calibration' | 'training';
+
+export interface RunRecord {
+  id: string;
+  kind: RunKind;
+  baselineId?: string | undefined;
+  controllerMode?: string | undefined;
+  seed?: number | undefined;
+  started?: string | undefined;
+  ended?: string | undefined;
+  status: string;
+  summary?: unknown;
+  resultsHash?: string | undefined;
+}
+
+export interface RecordingRecord {
+  id: string;
+  runId?: string | undefined;
+  kind: string;
+  artifactId?: string | undefined;
+  label?: string | undefined;
+  projectHash: string;
+  seed: number;
+  stepMs: number;
+  startStep: number;
+  endStep?: number | undefined;
+  totalSteps?: number | undefined;
+  eventCount: number;
+  traceHash?: string | undefined;
+  deterministic: boolean;
+  created: string;
+  ended?: string | undefined;
+  meta?: unknown;
+}
+
+export interface RunTraceRecord {
+  runId: string;
+  testId: string;
+  artifactId: string;
+  kind: string;
+  created: string;
+  meta?: unknown;
+}
+
 export class StoreRepo {
   readonly #driver: SqlDriver;
   readonly #now: () => Date;
@@ -723,6 +772,179 @@ export class StoreRepo {
       ),
     }));
   }
+  // runs (migration v2)
+  insertRun(rec: RunRecord): void {
+    this.#run(
+      `tạo run ${rec.id}`,
+      `INSERT INTO runs(id,kind,baseline_id,controller_mode,seed,started,ended,status,summary_json,results_hash)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.kind,
+      rec.baselineId ?? null,
+      rec.controllerMode ?? null,
+      rec.seed ?? null,
+      rec.started ?? null,
+      rec.ended ?? null,
+      rec.status,
+      jsonOrNull(rec.summary),
+      rec.resultsHash ?? null,
+    );
+  }
+
+  updateRun(id: string, patch: Partial<Omit<RunRecord, 'id' | 'kind'>>): void {
+    const cols: Array<[string, SqlParam]> = [];
+    if (patch.baselineId !== undefined) cols.push(['baseline_id', patch.baselineId]);
+    if (patch.controllerMode !== undefined) cols.push(['controller_mode', patch.controllerMode]);
+    if (patch.seed !== undefined) cols.push(['seed', patch.seed]);
+    if (patch.started !== undefined) cols.push(['started', patch.started]);
+    if (patch.ended !== undefined) cols.push(['ended', patch.ended]);
+    if (patch.status !== undefined) cols.push(['status', patch.status]);
+    if (patch.summary !== undefined) cols.push(['summary_json', jsonOrNull(patch.summary)]);
+    if (patch.resultsHash !== undefined) cols.push(['results_hash', patch.resultsHash]);
+    if (cols.length === 0) return;
+    this.#run(
+      `cập nhật run ${id}`,
+      `UPDATE runs SET ${cols.map(([c]) => `${c}=?`).join(', ')} WHERE id=?`,
+      ...cols.map(([, v]) => v),
+      id,
+    );
+  }
+
+  getRun(id: string): RunRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM runs WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toRun(row);
+  }
+
+  listRuns(opts?: { kind?: RunKind | undefined; limit?: number; offset?: number }): Page<RunRecord> {
+    const limit = opts?.limit ?? 50;
+    const offset = opts?.offset ?? 0;
+    const clause = opts?.kind !== undefined ? 'WHERE kind=?' : '';
+    const params: SqlParam[] = opts?.kind !== undefined ? [opts.kind] : [];
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM runs ${clause}`).get(...params) as {
+        n: number;
+      }
+    ).n;
+    const rows = this.#driver
+      .prepare(`SELECT * FROM runs ${clause} ORDER BY started DESC, id DESC LIMIT ? OFFSET ?`)
+      .all(...params, limit, offset) as Array<Record<string, unknown>>;
+    return { items: rows.map(toRun), total, limit, offset };
+  }
+
+  // recordings (migration v2; giữ vô hạn tới xóa tường minh — Q1)
+  insertRecording(rec: RecordingRecord): void {
+    this.#run(
+      `tạo recording ${rec.id}`,
+      `INSERT INTO recordings(id,run_id,kind,artifact_id,label,project_hash,seed,step_ms,start_step,end_step,total_steps,event_count,trace_hash,deterministic,created,ended,meta_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.runId ?? null,
+      rec.kind,
+      rec.artifactId ?? null,
+      rec.label ?? null,
+      rec.projectHash,
+      rec.seed,
+      rec.stepMs,
+      rec.startStep,
+      rec.endStep ?? null,
+      rec.totalSteps ?? null,
+      rec.eventCount,
+      rec.traceHash ?? null,
+      rec.deterministic ? 1 : 0,
+      rec.created,
+      rec.ended ?? null,
+      jsonOrNull(rec.meta),
+    );
+  }
+
+  updateRecording(id: string, patch: Partial<Omit<RecordingRecord, 'id' | 'created'>>): void {
+    const cols: Array<[string, SqlParam]> = [];
+    if (patch.runId !== undefined) cols.push(['run_id', patch.runId]);
+    if (patch.kind !== undefined) cols.push(['kind', patch.kind]);
+    if (patch.artifactId !== undefined) cols.push(['artifact_id', patch.artifactId]);
+    if (patch.label !== undefined) cols.push(['label', patch.label]);
+    if (patch.projectHash !== undefined) cols.push(['project_hash', patch.projectHash]);
+    if (patch.seed !== undefined) cols.push(['seed', patch.seed]);
+    if (patch.stepMs !== undefined) cols.push(['step_ms', patch.stepMs]);
+    if (patch.startStep !== undefined) cols.push(['start_step', patch.startStep]);
+    if (patch.endStep !== undefined) cols.push(['end_step', patch.endStep]);
+    if (patch.totalSteps !== undefined) cols.push(['total_steps', patch.totalSteps]);
+    if (patch.eventCount !== undefined) cols.push(['event_count', patch.eventCount]);
+    if (patch.traceHash !== undefined) cols.push(['trace_hash', patch.traceHash]);
+    if (patch.deterministic !== undefined) cols.push(['deterministic', patch.deterministic ? 1 : 0]);
+    if (patch.ended !== undefined) cols.push(['ended', patch.ended]);
+    if (patch.meta !== undefined) cols.push(['meta_json', jsonOrNull(patch.meta)]);
+    if (cols.length === 0) return;
+    this.#run(
+      `cập nhật recording ${id}`,
+      `UPDATE recordings SET ${cols.map(([c]) => `${c}=?`).join(', ')} WHERE id=?`,
+      ...cols.map(([, v]) => v),
+      id,
+    );
+  }
+
+  getRecording(id: string): RecordingRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM recordings WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toRecording(row);
+  }
+
+  listRecordings(opts?: { limit?: number; offset?: number }): Page<RecordingRecord> {
+    const limit = opts?.limit ?? 50;
+    const offset = opts?.offset ?? 0;
+    const total = (
+      this.#driver.prepare('SELECT COUNT(*) AS n FROM recordings').get() as { n: number }
+    ).n;
+    const rows = this.#driver
+      .prepare('SELECT * FROM recordings ORDER BY created DESC, id DESC LIMIT ? OFFSET ?')
+      .all(limit, offset) as Array<Record<string, unknown>>;
+    return { items: rows.map(toRecording), total, limit, offset };
+  }
+
+  /** Xóa tường minh duy nhất (Q1): chỉ hàng DB; artifact thành orphan cho gcDryRun. */
+  deleteRecording(id: string): boolean {
+    const existing = this.getRecording(id);
+    if (existing === undefined) return false;
+    this.#run(`xóa recording ${id}`, 'DELETE FROM recordings WHERE id=?', id);
+    return true;
+  }
+
+  // run_traces (migration v2)
+  insertRunTrace(rec: RunTraceRecord): void {
+    this.#run(
+      `gắn trace ${rec.kind} vào run ${rec.runId}`,
+      `INSERT INTO run_traces(run_id,test_id,artifact_id,kind,created,meta_json)
+       VALUES (?,?,?,?,?,?)
+       ON CONFLICT(run_id,test_id,kind) DO UPDATE SET artifact_id=excluded.artifact_id, created=excluded.created, meta_json=excluded.meta_json`,
+      rec.runId,
+      rec.testId,
+      rec.artifactId,
+      rec.kind,
+      rec.created,
+      jsonOrNull(rec.meta),
+    );
+  }
+
+  listRunTraces(runId: string): RunTraceRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM run_traces WHERE run_id=? ORDER BY test_id, kind')
+      .all(runId) as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      runId: String(row['run_id']),
+      testId: String(row['test_id']),
+      artifactId: String(row['artifact_id']),
+      kind: String(row['kind']),
+      created: String(row['created']),
+      meta: parseJson(
+        (row['meta_json'] as string | null) ?? null,
+        `run trace ${runId} meta`,
+      ),
+    }));
+  }
+
 }
 
 function toBaseline(row: Record<string, unknown>): BaselineRecord {
@@ -796,5 +1018,46 @@ function toPunchItem(row: Record<string, unknown>): PunchItemRecord {
     due: (row['due'] as string | null) ?? undefined,
     created: String(row['created']),
     closed: (row['closed'] as string | null) ?? undefined,
+  };
+}
+
+function toRun(row: Record<string, unknown>): RunRecord {
+  const id = String(row['id']);
+  return {
+    id,
+    kind: row['kind'] as RunKind,
+    baselineId: (row['baseline_id'] as string | null) ?? undefined,
+    controllerMode: (row['controller_mode'] as string | null) ?? undefined,
+    seed: row['seed'] === null || row['seed'] === undefined ? undefined : Number(row['seed']),
+    started: (row['started'] as string | null) ?? undefined,
+    ended: (row['ended'] as string | null) ?? undefined,
+    status: String(row['status']),
+    summary: parseJson((row['summary_json'] as string | null) ?? null, `run ${id} summary`),
+    resultsHash: (row['results_hash'] as string | null) ?? undefined,
+  };
+}
+
+function toRecording(row: Record<string, unknown>): RecordingRecord {
+  const id = String(row['id']);
+  const numOrUndef = (v: unknown): number | undefined =>
+    v === null || v === undefined ? undefined : Number(v);
+  return {
+    id,
+    runId: (row['run_id'] as string | null) ?? undefined,
+    kind: String(row['kind']),
+    artifactId: (row['artifact_id'] as string | null) ?? undefined,
+    label: (row['label'] as string | null) ?? undefined,
+    projectHash: String(row['project_hash']),
+    seed: Number(row['seed']),
+    stepMs: Number(row['step_ms']),
+    startStep: Number(row['start_step']),
+    endStep: numOrUndef(row['end_step']),
+    totalSteps: numOrUndef(row['total_steps']),
+    eventCount: Number(row['event_count']),
+    traceHash: (row['trace_hash'] as string | null) ?? undefined,
+    deterministic: Number(row['deterministic']) === 1,
+    created: String(row['created']),
+    ended: (row['ended'] as string | null) ?? undefined,
+    meta: parseJson((row['meta_json'] as string | null) ?? null, `recording ${id} meta`),
   };
 }

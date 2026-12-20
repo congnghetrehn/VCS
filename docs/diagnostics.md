@@ -156,6 +156,16 @@
 | `PSA-W010` | warning | Tag M/DB không có trong tag list của PLCSIM | Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update. |
 | `PSA-W030` | warning | Trôi thời gian ở chế độ scaled | Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale. |
 | `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
+| `REC-E001` | error | Trạng thái ghi không hợp lệ (đã đang ghi hoặc chưa ghi) | Dừng bản ghi hiện tại trước khi bắt đầu bản mới, hoặc bắt đầu ghi trước khi dừng. |
+| `REC-E002` | error | Không tìm thấy bản ghi | Kiểm tra id bản ghi trong danh sách recordings của dự án đang mở. |
+| `REC-E003` | error | Artifact/file recording hỏng hoặc sai định dạng | File phải là JSON-lines gzip (header/sự kiện/footer) do VCS ghi; kiểm tra file có bị cắt/sửa tay không. |
+| `REC-E004` | error | Replay tất định cho hash trace khác bản ghi | SoftPlc/lockstep phải trùng hash: kiểm tra project/seed/stepMs có đổi sau khi ghi không và báo lỗi kèm hai hash. |
+| `REC-E005` | error | Recording không khớp dự án hiện tại (projectHash/stepMs/seed) | Replay trên đúng dự án và cấu hình lúc ghi, hoặc ghi lại bản mới. |
+| `REC-E006` | error | Áp dụng sự kiện journal khi replay thất bại | Kiểm tra sự kiện nêu trong thông báo (tag/thiết bị/controller có còn tồn tại không). |
+| `REC-W001` | warning | Controller ngoài không tất định: replay chỉ best-effort | Hash replay không được khẳng định trùng; dùng SoftPlc/lockstep khi cần bằng chứng tất định. |
+| `REC-W002` | warning | TraceStore chạm trần bộ nhớ, mẫu cũ nhất đã bị cắt | Tăng trần trace hoặc thu hẹp tag đăng ký; phần bị cắt không khôi phục được từ RAM. |
+| `REC-W003` | warning | Hash replay best-effort khác bản ghi (không khẳng định trùng) | Controller ngoài không tất định nên lệch hash là dự kiến; không dùng làm bằng chứng FAT tất định. |
+| `REC-W004` | warning | Còn lệnh đầu vào đang chờ khi dừng ghi (chưa áp dụng, không vào journal) | Chạy thêm một bước hoặc áp dụng lệnh chờ trước khi dừng ghi nếu muốn lệnh đó nằm trong bản ghi. |
 | `REF-E001` | error | Tham chiếu treo trong reference graph | Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo. |
 | `REF-E002` | error | Rename tag thuộc nguồn I/O list bị chặn | Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn. |
 | `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |

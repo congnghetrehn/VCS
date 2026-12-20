@@ -1,0 +1,69 @@
+// Test `vcs run record|replay` (P6.2.1 commit 4) trên crusher thật:
+// record --set + steps → replay hash trùng exit 0; file hỏng exit 2.
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { runRecordCommand, runReplayCommand } from './run.js';
+
+const CRUSHER = join(
+  fileURLToPath(new URL('../../../..', import.meta.url)),
+  'examples',
+  'crusher-sequence',
+);
+
+const dirs: string[] = [];
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+function captureConsole(): { lines: string[] } {
+  const lines: string[] = [];
+  vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+    lines.push(args.map(String).join(' '));
+  });
+  vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    lines.push(args.map(String).join(' '));
+  });
+  return { lines };
+}
+
+describe('vcs run record|replay', () => {
+  it('record crusher --set ESTOP_OK=true → replay hash trùng exit 0', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-cli-rec-'));
+    dirs.push(dir);
+    const out = join(dir, 'ca1.recording.gz');
+    const { lines } = captureConsole();
+    const recordCode = await runRecordCommand(CRUSHER, {
+      out, steps: '50', set: ['ESTOP_OK=true'], label: 'ca 1',
+    });
+    expect(recordCode).toBe(0);
+    expect(lines.join('\n')).toContain('50 bước');
+    expect(lines.join('\n')).toContain('1 sự kiện');
+
+    lines.length = 0;
+    const replayCode = await runReplayCommand(CRUSHER, out, { json: true });
+    expect(replayCode).toBe(0);
+    const result = JSON.parse(lines[lines.length - 1] as string) as {
+      status: string; deterministic: boolean; eventCount: number;
+    };
+    expect(result.status).toBe('matched');
+    expect(result.deterministic).toBe(true);
+    expect(result.eventCount).toBe(1);
+  }, 120000);
+
+  it('file hỏng → REC-E003 exit 2; thiếu file/tham số → exit 3', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-cli-rec-'));
+    dirs.push(dir);
+    const bad = join(dir, 'bad.recording');
+    writeFileSync(bad, 'không phải recording\n');
+    const { lines } = captureConsole();
+    expect(await runReplayCommand(CRUSHER, bad)).toBe(2);
+    expect(lines.join('\n')).toContain('REC-E003');
+    expect(await runReplayCommand(CRUSHER, join(dir, 'khong-co.gz'))).toBe(3);
+    expect(await runRecordCommand(CRUSHER, { steps: '5' })).toBe(3);
+    expect(await runRecordCommand(undefined, { out: join(dir, 'x.gz'), steps: '5' })).toBe(3);
+  }, 120000);
+});

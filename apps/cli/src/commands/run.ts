@@ -5,13 +5,32 @@
 // nhưng vẫn chạy (đồng hồ tăng). Exit: 0 ok, 2 project không hợp lệ,
 // 3 sai tham số/thiếu thư mục (OQ-027).
 
-import { mkdir, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { dirname } from 'node:path';
-import { TraceHasher, createSimulation, isIntrospectable } from '@vcs/kernel';
+import {
+  RecordingCapture,
+  ReplayError,
+  TraceHasher,
+  createSimulation,
+  isIntrospectable,
+  replayRecording,
+  type JournalReplayApplier,
+  type SimulationBundle,
+} from '@vcs/kernel';
 import type { TagChange } from '@vcs/kernel';
 import { ExternalAdapterBase, modbusAdapterExtension, plcsimAdapterExtension, s7AdapterExtension } from '@vcs/comms';
 import { loadProject, nodeFS } from '@vcs/project';
-import { formatDiagnostic, hasErrors, parseDuration, type TagValue } from '@vcs/schemas';
+import {
+  RecordingFormatError,
+  formatDiagnostic,
+  hasErrors,
+  parseDuration,
+  parseRecording,
+  serializeRecording,
+  type TagValue,
+} from '@vcs/schemas';
+import type { PlantEngine } from '@vcs/plant';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
 import { CLI_EXTENSIONS } from '../extensions.js';
 
@@ -38,44 +57,9 @@ export async function runCommand(dir: string | undefined, opts?: RunOptions): Pr
   }
   const parsed = parseRunOptions(opts);
   if (parsed === undefined) return 3;
-  const model = await loadProject(nodeFS(dir));
-  if (hasErrors(model.diagnostics)) {
-    for (const d of model.diagnostics) console.log(formatDiagnostic(d));
-    return 2;
-  }
-  // `--step-ms` ghi đè stepMs của project đã nạp (createSimulation không có
-  // tham số stepMs riêng; plcScanMs giữ nguyên).
-  if (parsed.stepMs !== undefined) {
-    model.config.simulation.stepMs = parsed.stepMs;
-  }
-  // P1.7: project có plc/ → nạp SoftPlc (OQ-217: lỗi biên dịch → exit 2).
-  const plc = await loadPlcProgram(dir, model.catalog.all());
-  if (plc !== null && hasErrors(plc.diagnostics)) {
-    for (const d of plc.diagnostics) console.log(formatDiagnostic(d));
-    return 2;
-  }
-  const bundle = await createSimulation(model, {
-    // P4.3 (M4 §6.6, §9): như server — adapter external:modbus luôn đăng ký.
-    extensions: [
-      ...CLI_EXTENSIONS,
-      modbusAdapterExtension({ projectDir: dir }),
-      // P5.2 (M5 §6): như server — adapter external:plcsim-advanced luôn đăng ký.
-      plcsimAdapterExtension(),
-      // P5.5 (M5 §7.3): như server — adapter external:s7 luôn đăng ký.
-      s7AdapterExtension({ projectDir: dir }),
-      ...(plc !== null ? [plcExtension(plc.program)] : []),
-    ],
-  });
-  for (const d of bundle.diagnostics) console.log(formatDiagnostic(d));
-  // P4.3 (M4 §9): adapter ngoài phát diagnostic qua sink riêng (factory
-  // không có kênh console lúc build) — nối vào console sau createSimulation.
-  for (const c of bundle.controllers) {
-    if (c instanceof ExternalAdapterBase) {
-      c.setDiagnosticSink((d) => {
-        console.log(formatDiagnostic(d));
-      });
-    }
-  }
+  const loaded = await loadBundle(dir, parsed.stepMs);
+  if (loaded === undefined) return 2;
+  const { model, bundle } = loaded;
   // P1.7: PLC nạp ở STOP — start trước khi chạy (no-op nếu không có PLC).
   startPlcControllers(bundle);
   const hasher = new TraceHasher(bundle.sim.tags);
@@ -288,5 +272,239 @@ async function isDirectory(path: string): Promise<boolean> {
     return (await stat(path)).isDirectory();
   } catch {
     return false;
+  }
+}
+
+/** Nạp project + bundle như `vcs run` (record/replay dùng chung). */
+async function loadBundle(
+  dir: string,
+  stepMs?: number,
+): Promise<{ model: Awaited<ReturnType<typeof loadProject>>; bundle: SimulationBundle } | undefined> {
+  const model = await loadProject(nodeFS(dir));
+  if (hasErrors(model.diagnostics)) {
+    for (const d of model.diagnostics) console.log(formatDiagnostic(d));
+    return undefined;
+  }
+  if (stepMs !== undefined) model.config.simulation.stepMs = stepMs;
+  const plc = await loadPlcProgram(dir, model.catalog.all());
+  if (plc !== null && hasErrors(plc.diagnostics)) {
+    for (const d of plc.diagnostics) console.log(formatDiagnostic(d));
+    return undefined;
+  }
+  const bundle = await createSimulation(model, {
+    extensions: [
+      ...CLI_EXTENSIONS,
+      modbusAdapterExtension({ projectDir: dir }),
+      plcsimAdapterExtension(),
+      s7AdapterExtension({ projectDir: dir }),
+      ...(plc !== null ? [plcExtension(plc.program)] : []),
+    ],
+  });
+  for (const d of bundle.diagnostics) console.log(formatDiagnostic(d));
+  for (const c of bundle.controllers) {
+    if (c instanceof ExternalAdapterBase) {
+      c.setDiagnosticSink((d) => {
+        console.log(formatDiagnostic(d));
+      });
+    }
+  }
+  return { model, bundle };
+}
+
+async function stopExternals(bundle: SimulationBundle): Promise<void> {
+  for (const c of bundle.controllers) {
+    if (c instanceof ExternalAdapterBase) await c.stop();
+  }
+}
+
+export interface RunRecordOptions {
+  out?: string;
+  steps?: string;
+  until?: string;
+  label?: string;
+  set?: string[];
+  json?: boolean;
+}
+
+/**
+ * `vcs run record <dir> --out <file> --steps N [--set TAG=value]...`
+ * (P6.2.1): ghi journal + snapshot gốc ra file gzip JSON-lines.
+ * Exit 0 ok, 2 project lỗi, 3 sai tham số.
+ */
+export async function runRecordCommand(
+  dir: string | undefined,
+  opts?: RunRecordOptions,
+): Promise<number> {
+  if (dir === undefined || dir === '' || !(await isDirectory(dir))) {
+    console.error('vcs run record: thiếu/không tìm thấy <dir> — dùng: vcs run record <dir> --out <file> --steps N');
+    return 3;
+  }
+  if (opts?.out === undefined || opts.out === '') {
+    console.error('vcs run record: thiếu --out <file>');
+    return 3;
+  }
+  const parsed = parseRunOptions({
+    ...(opts.steps !== undefined ? { steps: opts.steps } : {}),
+    ...(opts.until !== undefined ? { until: opts.until } : {}),
+  });
+  if (parsed === undefined) return 3;
+  const loaded = await loadBundle(dir);
+  if (loaded === undefined) return 2;
+  const { bundle } = loaded;
+  startPlcControllers(bundle);
+  const capture = new RecordingCapture(bundle, {
+    id: `rec-cli-${Date.now().toString(36)}`,
+    ...(opts.label !== undefined ? { label: opts.label } : {}),
+    createdAt: new Date().toISOString(),
+  });
+  capture.start();
+  for (const assignment of opts.set ?? []) {
+    const eq = assignment.indexOf('=');
+    if (eq <= 0) {
+      console.error(`vcs run record: --set phải dạng TAG=value, nhận '${assignment}'`);
+      capture.stop();
+      await stopExternals(bundle);
+      return 3;
+    }
+    const name = assignment.slice(0, eq);
+    const raw = assignment.slice(eq + 1);
+    const value: TagValue = raw === 'true' ? true : raw === 'false' ? false
+      : raw.trim() !== '' && !Number.isNaN(Number(raw)) ? Number(raw) : raw;
+    const handle = bundle.tags.handle(name);
+    if (handle === undefined) {
+      console.error(`vcs run record: --set tag '${name}' không tồn tại`);
+      capture.stop();
+      await stopExternals(bundle);
+      return 3;
+    }
+    bundle.sim.post({
+      label: `cli:set ${name}`,
+      run: ({ tags }) => {
+        tags.write(handle, value, 'hmi');
+        bundle.sim.journal.record({
+          kind: 'tag.write', source: 'cli', applied: 'step', name, value,
+        });
+      },
+    });
+  }
+  if (parsed.steps !== undefined) {
+    if (bundle.sim.requiresAsync()) await bundle.sim.runStepsAsync(parsed.steps);
+    else bundle.sim.runSteps(parsed.steps);
+  } else {
+    if (bundle.sim.requiresAsync()) await bundle.sim.runUntilAsync(parsed.until as number);
+    else bundle.sim.runUntil(parsed.until as number);
+  }
+  const file = capture.stop();
+  await stopExternals(bundle);
+  await mkdir(dirname(opts.out), { recursive: true });
+  await writeFile(opts.out, gzipSync(Buffer.from(serializeRecording(file), 'utf8')));
+  if (opts.json === true) {
+    console.log(JSON.stringify({
+      id: file.header.id, out: opts.out, totalSteps: file.footer.totalSteps,
+      eventCount: file.footer.eventCount, traceHash: file.footer.traceHash,
+      deterministic: file.header.deterministic, warnings: file.footer.warnings,
+    }, null, 2));
+  } else {
+    console.log(
+      `recorded ${file.header.id}: ${String(file.footer.totalSteps)} bước, ` +
+      `${String(file.footer.eventCount)} sự kiện, hash ${file.footer.traceHash} → ${opts.out}`,
+    );
+    for (const w of file.footer.warnings) console.log(w);
+  }
+  return 0;
+}
+
+export interface RunReplayOptions {
+  json?: boolean;
+}
+
+/**
+ * `vcs run replay <dir> <file>` (P6.2.1): áp lại journal, so hash.
+ * Exit 0 trùng (hoặc best-effort controller ngoài), 2 lệch hash tất
+ * định/không khớp dự án/artifact hỏng, 3 sai tham số/thiếu file.
+ */
+export async function runReplayCommand(
+  dir: string | undefined,
+  file: string | undefined,
+  opts?: RunReplayOptions,
+): Promise<number> {
+  if (dir === undefined || dir === '' || !(await isDirectory(dir)) || file === undefined) {
+    console.error('vcs run replay: dùng: vcs run replay <dir> <file.recording>');
+    return 3;
+  }
+  let raw: Buffer;
+  try {
+    raw = await readFile(file);
+  } catch {
+    console.error(`vcs run replay: không đọc được file '${file}'`);
+    return 3;
+  }
+  let recording;
+  try {
+    const text = raw[0] === 0x1f && raw[1] === 0x8b
+      ? gunzipSync(raw).toString('utf8')
+      : raw.toString('utf8');
+    recording = parseRecording(text);
+  } catch (err) {
+    console.error(err instanceof RecordingFormatError ? err.message
+      : `REC-E003: artifact '${file}' hỏng: ${err instanceof Error ? err.message : String(err)}`);
+    return 2;
+  }
+  const loaded = await loadBundle(dir);
+  if (loaded === undefined) return 2;
+  const { bundle } = loaded;
+  const plant = bundle.sim.getComponent('plant') as PlantEngine | undefined;
+  const needPlant = (): PlantEngine => {
+    if (plant === undefined) throw new Error('project không có plant');
+    return plant;
+  };
+  const plc = () => {
+    const found = bundle.controllers.find((c) => isIntrospectable(c));
+    if (found === undefined || !isIntrospectable(found)) {
+      throw new Error('không có controller introspectable (SoftPlc)');
+    }
+    return found;
+  };
+  const applier: JournalReplayApplier = {
+    plcWrite: (ref, value) => { plc().write(ref, value); },
+    force: (ref, value) => { plc().force(ref, value); },
+    unforce: (ref) => { plc().unforce(ref); },
+    faultInject: (request) => { needPlant().injectFault(request); },
+    faultClear: (id, source) => {
+      const ok = source === 'test'
+        ? needPlant().clearFault(id)
+        : needPlant().clearFault(id, bundle.sim.simTimeMs);
+      if (!ok) throw new Error(`lỗi '${id}' không tồn tại hoặc đã clear`);
+    },
+    faultClearAll: () => {
+      for (const f of needPlant().listFaults()) needPlant().clearFault(f.id);
+    },
+    faultPreset: (equipment, preset, when) => { needPlant().applyPreset(equipment, preset, when); },
+    sourceSet: (equipment, spec, name) => { needPlant().setSource(equipment, spec, name); },
+    manualSet: (equipment, value, name) => { needPlant().setManual(equipment, value, name); },
+    cpuCommand: () => {
+      throw new Error('controller ngoài: CLI replay không điều khiển cpuCommand — replay qua server');
+    },
+  };
+  try {
+    const result = await replayRecording(bundle, recording, { applier });
+    await stopExternals(bundle);
+    if (opts?.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(
+        result.status === 'matched'
+          ? `replay ${result.recordingId}: hash trùng ${result.actualHash} (${String(result.totalSteps)} bước, ${String(result.eventCount)} sự kiện)`
+          : `replay ${result.recordingId}: ${result.status} replay ${result.actualHash} ≠ bản ghi ${result.expectedHash}` +
+            (result.deterministic ? ' (REC-E004)' : ' (best-effort REC-W003)'),
+      );
+      for (const w of result.warnings) console.log(w);
+    }
+    return result.status === 'mismatch' ? 2 : 0;
+  } catch (err) {
+    await stopExternals(bundle);
+    console.error(err instanceof ReplayError ? err.message
+      : `REC-E006: replay thất bại: ${err instanceof Error ? err.message : String(err)}`);
+    return 2;
   }
 }

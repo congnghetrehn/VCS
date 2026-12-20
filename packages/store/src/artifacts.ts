@@ -148,6 +148,9 @@ export class ArtifactStore {
     collect('SELECT evidence_json FROM fat_results');
     collect('SELECT files_json, signed_json FROM baselines');
     collect('SELECT detail_json FROM audit_log');
+    collect('SELECT artifact_id, meta_json FROM recordings');
+    collect('SELECT artifact_id, meta_json FROM run_traces');
+    collect('SELECT summary_json FROM runs');
     const orphans: GcDryRunResult['orphans'] = [];
     const known = new Set<string>();
     for (const rec of this.#repo.listArtifacts()) {

@@ -10,6 +10,7 @@
 
 import {
   COM_CATALOG,
+  REC_CATALOG,
   diag,
   PRJ_CATALOG,
   type DataType,
@@ -18,16 +19,26 @@ import {
   type FaultInfo,
   type FaultRequest,
   type FaultTiming,
+  type JournalEventInput,
   type SimState,
   type SourceSpec,
   type TagDef,
   type TagValue,
 } from '@vcs/schemas';
-import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle, type TagHandle } from '@vcs/kernel';
+import {
+  HistoryStore,
+  Pacer,
+  TagBroker,
+  TraceHasher,
+  TraceStore,
+  isIntrospectable,
+  type HistoryResult,
+  type SimulationBundle,
+  type TagHandle,
+} from '@vcs/kernel';
 import { ExternalAdapterBase, PlcsimAdapter } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
-import { startPlcControllers } from './plc.js';
 
 export type ServiceState = 'IDLE' | 'RUNNING' | 'PAUSED';
 
@@ -129,6 +140,32 @@ export class SimulationService {
   get broker(): TagBroker {
     return this.#broker;
   }
+
+  /** Ghi đầu vào ngoài vào InputJournal (P6.2.1) — no-op khi không ghi. */
+  recordExternal(input: JournalEventInput): void {
+    this.#bundle.sim.journal.record(input);
+  }
+
+  get journalEnabled(): boolean {
+    return this.#bundle.sim.journal.enabled;
+  }
+
+  /** History downsample LTTB/min-max (GET /api/v1/run/history). */
+  history(
+    tag: string,
+    opts: { from?: number | undefined; to?: number | undefined; maxPoints?: number | undefined; method?: 'lttb' | 'minmax' | undefined } = {},
+  ): HistoryResult {
+    return this.#history.query(tag, opts);
+  }
+
+  get traceStats(): { pointCount: number; droppedTotal: number; bytesEstimate: number; capBytes: number } {
+    return {
+      pointCount: this.#trace.pointCount,
+      droppedTotal: this.#trace.droppedTotal,
+      bytesEstimate: this.#trace.bytesEstimate,
+      capBytes: this.#trace.capBytes,
+    };
+  }
   readonly #pacer: Pacer;
   readonly #now: () => number;
   readonly #wallNow: () => number;
@@ -147,6 +184,11 @@ export class SimulationService {
    * cho cả đời server (như CLI `plant run` dùng 1 hasher cho 1 lần chạy);
    * reset() đặt lại về rỗng để hash sau reset khớp hash CLI chạy mới. */
   readonly #hasher: TraceHasher;
+  /** Trace vòng + history downsample (M6 §8.4, P6.2.1). */
+  readonly #trace: TraceStore;
+  readonly #history: HistoryStore;
+  /** Mốc wall cảnh báo REC-W002 gần nhất (gộp 60 s); -inf = chưa cảnh báo. */
+  #lastTrimWarnMs = Number.NEGATIVE_INFINITY;
   #state: ServiceState = 'IDLE';
   #timeScale: number | 'max' = 1;
   #lagging = false;
@@ -271,6 +313,33 @@ export class SimulationService {
       }),
     );
     this.#hasher = new TraceHasher(bundle.tags);
+    this.#trace = new TraceStore({
+      onTrim: (dropped, bytes) => {
+        // Gộp cảnh báo REC-W002 tối đa 1 lần/60 s wall: sim chạy max cắt
+        // trần lặp lại, diagnostic từng lần cắt làm ngập event log/WS.
+        // Tổng đã cắt vẫn lộ qua droppedTotal ở history/traceStats.
+        const nowMs = this.#wallNow();
+        if (nowMs - this.#lastTrimWarnMs < 60_000) return;
+        this.#lastTrimWarnMs = nowMs;
+        this.#onDiagnostic?.(
+          diag(
+            'REC-W002', 'warning',
+            `trace vượt trần RAM: đã cắt ${String(dropped)} điểm cũ nhất, còn ${String(bytes)} byte ước lượng`,
+            undefined, REC_CATALOG.get('REC-W002')?.hint,
+          ),
+        );
+      },
+    });
+    this.#history = new HistoryStore(this.#trace);
+    this.#unsubscribers.push(
+      bundle.tags.subscribe('*', (batch) => {
+        for (const c of batch) {
+          const idx = this.#handleToDefIndex.get(c.handle);
+          const def = idx !== undefined ? this.#defs[idx] : undefined;
+          if (def !== undefined) this.#trace.record(def.name, c.ts, c.newValue);
+        }
+      }),
+    );
     this.#unsubscribers.push(() => {
       this.#hasher.dispose();
     });
@@ -464,6 +533,9 @@ export class SimulationService {
     }
     try {
       engine.injectFault(req);
+      this.recordExternal({
+        kind: 'fault.inject', source: 'hmi', applied: 'immediate', request: req,
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
@@ -484,12 +556,30 @@ export class SimulationService {
     // #simTimeMs của engine (= T−dt trước bước T) → clearedAtMs lệch 1 bước
     // so với runner (scenario.ts truyền atMs=T tường minh) — OVL_OK hồi sớm
     // 1 bước, expects T=2990 sai (P2.4 commit 11, e2e A).
-    if (!engine.clearFault(id, this.simTimeMs)) {
+    const cleared = engine.clearFault(id, this.simTimeMs);
+    if (cleared) {
+      this.recordExternal({ kind: 'fault.clear', source: 'hmi', applied: 'immediate', id });
+    }
+    if (!cleared) {
       return {
         ok: false,
         code: 'PL-E001',
         message: `plant.fault.clear: lỗi '${id}' không tồn tại hoặc đã clear`,
       };
+    }
+    return { ok: true };
+  }
+
+  /** Clear mọi lỗi plant (replay fault.clearAll, P6.2.1). */
+  plantFaultClearAll(): ServiceResult {
+    const engine = this.plant();
+    if (engine === undefined) return { ok: true };
+    let cleared = 0;
+    for (const f of engine.listFaults()) {
+      if (engine.clearFault(f.id)) cleared += 1;
+    }
+    if (cleared > 0) {
+      this.recordExternal({ kind: 'fault.clearAll', source: 'hmi', applied: 'immediate' });
     }
     return { ok: true };
   }
@@ -510,6 +600,10 @@ export class SimulationService {
     }
     try {
       engine.applyPreset(equipment, preset, when);
+      this.recordExternal({
+        kind: 'fault.preset', source: 'hmi', applied: 'immediate', equipment, preset,
+        ...(when !== undefined ? { when } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
@@ -534,6 +628,10 @@ export class SimulationService {
     }
     try {
       engine.setManual(equipment, value, name);
+      this.recordExternal({
+        kind: 'manual.set', source: 'hmi', applied: 'immediate', equipment, value,
+        ...(name !== undefined ? { name } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: 'PL-E001', message: messageOf(err) };
@@ -556,6 +654,10 @@ export class SimulationService {
     }
     try {
       engine.setSource(equipment, spec, name);
+      this.recordExternal({
+        kind: 'source.set', source: 'hmi', applied: 'immediate', equipment, spec,
+        ...(name !== undefined ? { name } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: 'PL-E001', message: messageOf(err) };
@@ -668,11 +770,30 @@ export class SimulationService {
     }
   }
 
+  /**
+   * Start PLC (STOP→RUN) là đầu vào ngoài phải vào journal (P6.2.1):
+   * replay khôi phục snapshot STOP rồi áp runstop đúng bước. Đã RUN thì
+   * start() no-op và không ghi sự kiện thừa.
+   */
+  #startPlcJournaled(): void {
+    for (const c of this.#bundle.controllers) {
+      if (!isIntrospectable(c)) continue;
+      const wasRunning = c.getDiagnostics().state === 'RUN';
+      c.start();
+      if (!wasRunning) {
+        this.recordExternal({
+          kind: 'controller.runstop', source: 'hmi', applied: 'immediate',
+          controller: c.id, action: 'run',
+        });
+      }
+    }
+  }
+
   run(): void {
     if (this.#state === 'RUNNING') return; // no-op (OQ-040)
     this.#state = 'RUNNING';
     // P1.7: PLC nạp ở STOP — start trước khi chạy (no-op nếu đã RUN).
-    startPlcControllers(this.#bundle);
+    this.#startPlcJournaled();
     this.#pacer.start(this.#bundle.sim.simTimeMs);
     this.#emitState();
     this.#schedule();
@@ -704,7 +825,7 @@ export class SimulationService {
     }
     try {
       // P1.7: step khi dừng cũng phải scan PLC (start trước, no-op nếu đã RUN).
-      startPlcControllers(this.#bundle);
+      this.#startPlcJournaled();
       this.#bundle.sim.runSteps(n);
     } catch (err) {
       this.#handleSliceError(err);
@@ -735,7 +856,7 @@ export class SimulationService {
     }
     try {
       // P1.7: step khi dừng cũng phải scan PLC (start trước, no-op nếu đã RUN).
-      startPlcControllers(this.#bundle);
+      this.#startPlcJournaled();
       await this.#bundle.sim.runStepsAsync(n);
     } catch (err) {
       this.#handleSliceError(err);
@@ -752,7 +873,7 @@ export class SimulationService {
   reset(): void {
     this.#clearTimer();
     this.#pacer.pause();
-    this.#bundle.sim.resetAll();
+    this.#bundle.sim.resetAll('hmi');
     // M4 §9 (P4.3, COM-W021): reset mô phỏng KHÔNG đặt lại PLC ngoài —
     // cảnh báo (adapter chỉ vô hiệu cache Q, PLC vẫn giữ trạng thái).
     if (this.#hasExternal) {
@@ -769,6 +890,7 @@ export class SimulationService {
     // P2.4: resetAll() flush thay đổi restore vào luồng băm — đặt hasher
     // lại SAU resetAll để hash sau reset khớp hash CLI chạy mới từ T=0.
     this.#hasher.reset();
+    this.#trace.clear();
     this.#state = 'IDLE';
     this.#lagging = false;
     this.#achievedScale = 0;
@@ -803,6 +925,9 @@ export class SimulationService {
         this.#timeScale = range.max;
         this.#pacer.setTimeScale(range.max);
         this.#notifyPlcsimTimeScale(range.max);
+        this.recordExternal({
+          kind: 'timeScale', source: 'hmi', applied: 'immediate', value: x,
+        });
         this.#emitState();
         return { ok: true };
       }
@@ -820,6 +945,7 @@ export class SimulationService {
     }
     this.#timeScale = x;
     this.#pacer.setTimeScale(x);
+    this.recordExternal({ kind: 'timeScale', source: 'hmi', applied: 'immediate', value: x });
     // P5.2 (M5 §6.4b): báo factor số cho adapter PLCSIM (scaled); 'max'
     // không có factor số nên adapter giữ factor cũ (trôi sẽ cảnh báo W030).
     if (typeof x === 'number') this.#notifyPlcsimTimeScale(x);
