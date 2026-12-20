@@ -9,24 +9,38 @@ import {
   ReplayError,
   isIntrospectable,
   replayRecording,
+  replayRecordingWithTrace,
   type JournalReplayApplier,
+  type SimSnapshot,
   type SimulationBundle,
 } from '@vcs/kernel';
 import {
   REC_CATALOG,
   RecordingFormatError,
+  buildTraceIndex,
   diag,
+  downsampleTracePoints,
   parseRecording,
+  parseRecordingTrace,
   replayResultSchema,
   serializeRecording,
+  serializeRecordingTrace,
+  traceMetaOf,
+  traceStateAt,
+  traceToCsv,
   type Diagnostic,
+  type JournalEvent,
+  type RecordingEventsQuery,
   type RecordingFile,
   type RecordingSummary,
+  type RecordingTraceFile,
   type JobSummary,
   type ReplayResult,
 } from '@vcs/schemas';
+import { convertRecordingToTest } from '@vcs/testing';
 import { newRecordId, type ArtifactStore, type RecordingRecord, type StoreRepo } from '@vcs/store';
 import type { AuditSink, AuthContext } from './auth.js';
+import type { FileService } from './files.js';
 import type { JobService } from './jobs.js';
 import type { SimulationService } from './sim-service.js';
 
@@ -57,6 +71,10 @@ export interface RecordingServiceDeps {
   service?: SimulationService;
   jobs?: JobService;
   cpuCommand?: (id: string, action: 'run' | 'stop' | 'reset') => Promise<{ ok: boolean; message?: string }>;
+  /** P6.2.5 to-test: ghi tests/recorded qua FileService (etag/no-overwrite). */
+  files?: FileService;
+  /** P6.2.5 preview: thư mục dự án để dựng bundle tươi chạy test nháp. */
+  projectDir?: string;
 }
 
 interface ActiveRecording {
@@ -150,7 +168,7 @@ export class RecordingService {
     if (active === undefined) {
       throw new RecordingServiceError('REC-E001', 409, 'không có phiên ghi nào đang chạy để dừng');
     }
-    const file = active.capture.stop();
+    const { file, trace } = active.capture.stopWithTrace();
     this.#active = undefined;
     const ended = this.#nowIso();
     const gz = gzipSync(Buffer.from(serializeRecording(file), 'utf8'));
@@ -159,6 +177,15 @@ export class RecordingService {
       mime: 'application/gzip',
       meta: { recordingId: active.id, format: 'vcs-recording-jsonl-gzip' },
     });
+    // P6.2.5 Q2: trace artifact riêng, run_traces kind 'trace'.
+    const traceArtifact = await this.#deps.artifacts.put(
+      gzipSync(Buffer.from(serializeRecordingTrace(trace), 'utf8')),
+      {
+        kind: 'trace',
+        mime: 'application/gzip',
+        meta: { recordingId: active.id, format: 'vcs-recording-trace-jsonl-gzip' },
+      },
+    );
     this.#deps.repo.updateRecording(active.id, {
       artifactId: artifact.id,
       endStep: file.footer.endStep,
@@ -166,11 +193,21 @@ export class RecordingService {
       eventCount: file.footer.eventCount,
       traceHash: file.footer.traceHash,
       ended,
-      meta: { warnings: file.footer.warnings },
+      meta: {
+        warnings: file.footer.warnings,
+        traceArtifactId: traceArtifact.id,
+        tracePointCount: trace.footer.pointCount,
+        traceDroppedTotal: trace.footer.droppedTotal,
+      },
     });
     this.#deps.repo.insertRunTrace({
       runId: active.runId, testId: active.id, artifactId: artifact.id,
       kind: 'recording', created: ended,
+    });
+    this.#deps.repo.insertRunTrace({
+      runId: active.runId, testId: active.id, artifactId: traceArtifact.id,
+      kind: 'trace', created: ended,
+      meta: { pointCount: trace.footer.pointCount, droppedTotal: trace.footer.droppedTotal },
     });
     this.#deps.repo.updateRun(active.runId, {
       status: 'done', ended, resultsHash: file.footer.traceHash,
@@ -424,6 +461,349 @@ export class RecordingService {
         };
       },
     });
+  }
+
+  // --- P6.2.5 chi tiết / scrub / derive / export --------------------------------
+
+  /** Chi tiết recording: metadata + header + trace meta + replay gần nhất. */
+  async detail(id: string): Promise<Record<string, unknown>> {
+    const summary = this.get(id);
+    let header: RecordingFile['header'] | undefined;
+    let footer: RecordingFile['footer'] | undefined;
+    if (summary.ended !== undefined) {
+      const file = await this.loadFile(id);
+      header = file.header;
+      footer = file.footer;
+    }
+    const trace = await this.loadTrace(id).catch(() => undefined);
+    return {
+      ...summary,
+      ...(header !== undefined
+        ? {
+            projectName: header.projectName,
+            startSimTimeMs: header.startSimTimeMs,
+            controllers: header.controllers,
+          }
+        : {}),
+      ...(footer !== undefined ? { endSimTimeMs: footer.endSimTimeMs } : {}),
+      trace: trace !== undefined ? traceMetaOf(trace.file, trace.artifactId) : null,
+      lastReplay: this.lastReplay(id),
+    };
+  }
+
+  /** Sự kiện journal lọc theo kind/source/offset/search + phân trang. */
+  async events(
+    id: string,
+    query: RecordingEventsQuery,
+  ): Promise<{ items: JournalEvent[]; total: number }> {
+    const file = await this.loadFile(id);
+    const filtered = file.events.filter((e) => {
+      if (query.kind !== undefined && e.kind !== query.kind) return false;
+      if (query.source !== undefined && e.source !== query.source) return false;
+      if (query.offsetFrom !== undefined && e.offset < query.offsetFrom) return false;
+      if (query.offsetTo !== undefined && e.offset > query.offsetTo) return false;
+      if (
+        query.search !== undefined &&
+        !JSON.stringify(e).toLowerCase().includes(query.search.toLowerCase())
+      ) {
+        return false;
+      }
+      return true;
+    });
+    return {
+      items: filtered.slice(query.pageOffset, query.pageOffset + query.limit),
+      total: filtered.length,
+    };
+  }
+
+  /**
+   * Đọc trace artifact (ưu tiên 'trace' ghi kèm, sau 'derived-trace').
+   * Chưa có → undefined (recording cũ chưa derive), không bịa từ history RAM.
+   */
+  async loadTrace(
+    id: string,
+  ): Promise<{ file: RecordingTraceFile; artifactId: string } | undefined> {
+    const rec = this.#deps.repo.getRecording(id);
+    if (rec === undefined) {
+      throw new RecordingServiceError('REC-E002', 404, `không tìm thấy bản ghi '${id}'`);
+    }
+    if (rec.runId === undefined) return undefined;
+    const traces = this.#deps.repo
+      .listRunTraces(rec.runId)
+      .filter((t) => t.testId === id && (t.kind === 'trace' || t.kind === 'derived-trace'));
+    const chosen =
+      traces.find((t) => t.kind === 'trace') ?? traces.find((t) => t.kind === 'derived-trace');
+    if (chosen === undefined) return undefined;
+    let text: string;
+    try {
+      text = gunzipSync(await this.#deps.artifacts.get(chosen.artifactId)).toString('utf8');
+    } catch (err) {
+      throw new RecordingServiceError(
+        'REC-E003', 500,
+        `trace artifact của bản ghi '${id}' không đọc được: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    try {
+      return { file: parseRecordingTrace(text), artifactId: chosen.artifactId };
+    } catch (err) {
+      if (err instanceof RecordingFormatError) {
+        throw new RecordingServiceError('REC-E003', 500, err.message.replace(/^REC-E003: /, ''));
+      }
+      throw err;
+    }
+  }
+
+  async #requireTrace(id: string): Promise<{ file: RecordingTraceFile; artifactId: string }> {
+    const trace = await this.loadTrace(id);
+    if (trace === undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409,
+        `bản ghi '${id}' chưa có trace (recording cũ) — derive-trace bằng replay một lần trước khi scrub`,
+      );
+    }
+    return trace;
+  }
+
+  /** Series trace ≤16 tag, downsample min/max + cờ tường minh. */
+  async traceSeries(
+    id: string,
+    tags: readonly string[] | undefined,
+    maxPoints: number,
+  ): Promise<Record<string, unknown>> {
+    const { file, artifactId } = await this.#requireTrace(id);
+    const index = buildTraceIndex(file);
+    const wanted = tags ?? file.header.tags.slice(0, 16).map((t) => t.name);
+    const series = wanted.map((tag) => {
+      const points = index.byTag.get(tag) ?? [];
+      const down = downsampleTracePoints(points, maxPoints);
+      return {
+        tag,
+        kind: file.header.tags.find((t) => t.name === tag)?.kind ?? 'number',
+        points: down.points,
+        totalPoints: points.length,
+        downsampled: down.downsampled,
+      };
+    });
+    return { meta: traceMetaOf(file, artifactId), series };
+  }
+
+  /** Bảng giá trị tại offset scrub (từ trace artifact, không history RAM). */
+  async stateAt(
+    id: string,
+    offset: number,
+    tags: readonly string[] | undefined,
+  ): Promise<Record<string, unknown>> {
+    const { file } = await this.#requireTrace(id);
+    if (offset > file.header.totalSteps) {
+      throw new RecordingServiceError(
+        'REC-E001', 400,
+        `offset ${String(offset)} vượt totalSteps ${String(file.header.totalSteps)} của bản ghi '${id}'`,
+      );
+    }
+    const state = traceStateAt(buildTraceIndex(file), offset, tags);
+    return {
+      ...state,
+      simTimeMs: file.header.startSimTimeMs + offset * file.header.stepMs,
+      provenance: file.header.provenance,
+      ...(file.header.status !== undefined ? { status: file.header.status } : {}),
+    };
+  }
+
+  /**
+   * Derive trace cho recording cũ: replay một lần trong lane sim,
+   * chụp sim sống trước (nếu capability) và khôi phục sau job.
+   * Controller ngoài: bắt buộc confirmExternal, status best-effort.
+   */
+  async deriveTrace(
+    ctx: AuthContext,
+    id: string,
+    confirmExternal: boolean,
+    opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+  ): Promise<Record<string, unknown>> {
+    if (this.#active !== undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, `đang ghi bản '${this.#active.id}' — dừng ghi trước khi derive-trace`,
+      );
+    }
+    const existing = await this.loadTrace(id);
+    if (existing !== undefined) {
+      return {
+        meta: traceMetaOf(existing.file, existing.artifactId),
+        alreadyExisted: true,
+        restoredLive: false,
+        warnings: [],
+      };
+    }
+    const file = await this.loadFile(id);
+    const hasExternal = file.header.controllers.some((c) => c.kind === 'external');
+    if (hasExternal && !confirmExternal) {
+      throw new RecordingServiceError(
+        'REC-E001', 409,
+        `bản ghi '${id}' có controller ngoài: derive-trace replay đụng sim sống và chỉ best-effort — gửi confirmExternal=true để xác nhận`,
+      );
+    }
+    const rec = this.#deps.repo.getRecording(id) as { runId?: string };
+    this.#deps.service?.pause();
+    // Chụp sim sống nếu capability cho phép; không chụp được + đã confirm
+    // thì chạy và nói rõ không khôi phục (không im lặng).
+    let liveSnapshot: unknown;
+    let snapshotError: string | undefined;
+    try {
+      if (this.#deps.bundle.sim.pendingCount > 0) {
+        this.#deps.bundle.sim.applyInbox();
+        this.#deps.bundle.tags.flush();
+      }
+      liveSnapshot = this.#deps.bundle.sim.snapshotAll();
+    } catch (err) {
+      snapshotError = err instanceof Error ? err.message : String(err);
+    }
+    try {
+      const { result, trace } = await replayRecordingWithTrace(this.#deps.bundle, file, {
+        applier: this.#applier(),
+        captureTrace: true,
+        createdAt: this.#nowIso(),
+        ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
+        ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
+      });
+      if (trace === undefined) throw new Error('derive-trace không sinh trace');
+      const artifact = await this.#deps.artifacts.put(
+        gzipSync(Buffer.from(serializeRecordingTrace(trace), 'utf8')),
+        {
+          kind: 'derived-trace',
+          mime: 'application/gzip',
+          meta: { recordingId: id, format: 'vcs-recording-trace-jsonl-gzip' },
+        },
+      );
+      if (rec.runId !== undefined) {
+        this.#deps.repo.insertRunTrace({
+          runId: rec.runId, testId: id, artifactId: artifact.id,
+          kind: 'derived-trace', created: this.#nowIso(),
+          meta: {
+            pointCount: trace.footer.pointCount,
+            droppedTotal: trace.footer.droppedTotal,
+            status: result.status,
+            expectedHash: result.expectedHash,
+            actualHash: result.actualHash,
+          },
+        });
+      }
+      this.#deps.audit?.({
+        actor: ctx.actor, role: ctx.role, action: 'recording.trace-derived', entity: id,
+        detail: {
+          artifactId: artifact.id, status: result.status,
+          expectedHash: result.expectedHash, actualHash: result.actualHash,
+          pointCount: trace.footer.pointCount,
+        },
+      });
+      const warnings = [...result.warnings];
+      if (snapshotError !== undefined) {
+        warnings.push(
+          `REC-W001: không chụp được sim sống trước derive (${snapshotError}) — sim ở trạng thái cuối replay`,
+        );
+      }
+      return {
+        meta: traceMetaOf(trace, artifact.id),
+        result,
+        alreadyExisted: false,
+        restoredLive: liveSnapshot !== undefined,
+        warnings,
+      };
+    } catch (err) {
+      if (err instanceof ReplayError) {
+        throw new RecordingServiceError(
+          err.code, err.code === 'REC-E005' ? 409 : 422,
+          err.message.replace(/^REC-E\d+: /, ''),
+        );
+      }
+      throw err;
+    } finally {
+      if (liveSnapshot !== undefined) {
+        this.#deps.bundle.sim.restoreAll(
+          liveSnapshot as SimSnapshot,
+        );
+        this.#deps.bundle.tags.flush();
+      }
+    }
+  }
+
+  /** Derive qua JobService lane sim (API/UI). */
+  submitDeriveTrace(ctx: AuthContext, id: string, confirmExternal: boolean): JobSummary {
+    this.get(id);
+    const jobs = this.#deps.jobs;
+    if (jobs === undefined) {
+      throw new RecordingServiceError('REC-E001', 409, 'JobService không khả dụng trong phiên này');
+    }
+    return jobs.submit({
+      kind: 'recording-derive-trace',
+      lane: 'sim',
+      params: { recordingId: id },
+      actor: ctx.actor,
+      role: ctx.role,
+      handler: async (job) => {
+        const out = await this.deriveTrace(ctx, id, confirmExternal, {
+          signal: job.signal,
+          onProgress: (done, total) => {
+            job.progress(
+              total === 0 ? 100 : Math.round((done / total) * 100),
+              `derive-trace ${String(done)}/${String(total)} bước`,
+            );
+          },
+        });
+        return {
+          result: out,
+          resultArtifact: {
+            data: JSON.stringify(out, null, 2),
+            kind: 'recording-derive-trace',
+            mime: 'application/json',
+          },
+        };
+      },
+    });
+  }
+
+  /** Xuất trace CSV / recording gzip / YAML nháp (chưa expectation duyệt). */
+  async exportRecording(
+    ctx: AuthContext,
+    id: string,
+    format: 'csv' | 'recording' | 'yaml',
+    tags: readonly string[] | undefined,
+  ): Promise<{ filename: string; contentType: string; body: Buffer }> {
+    let out: { filename: string; contentType: string; body: Buffer };
+    if (format === 'recording') {
+      const rec = this.#deps.repo.getRecording(id);
+      if (rec?.artifactId === undefined) {
+        throw new RecordingServiceError('REC-E002', 404, `không tìm thấy artifact bản ghi '${id}'`);
+      }
+      out = {
+        filename: `${id}.recording.gz`,
+        contentType: 'application/gzip',
+        body: await this.#deps.artifacts.get(rec.artifactId),
+      };
+    } else if (format === 'csv') {
+      const { file } = await this.#requireTrace(id);
+      out = {
+        filename: `${id}-trace.csv`,
+        contentType: 'text/csv; charset=utf-8',
+        body: Buffer.from(traceToCsv(file, tags), 'utf8'),
+      };
+    } else {
+      const file = await this.loadFile(id);
+      const trace = await this.loadTrace(id).catch(() => undefined);
+      const converted = convertRecordingToTest(file, {
+        slug: id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recording',
+        ...(trace !== undefined ? { trace: trace.file } : {}),
+      });
+      out = {
+        filename: `${id}-draft.test.yaml`,
+        contentType: 'application/yaml; charset=utf-8',
+        body: Buffer.from(converted.yaml, 'utf8'),
+      };
+    }
+    this.#deps.audit?.({
+      actor: ctx.actor, role: ctx.role, action: 'recording.exported', entity: id,
+      detail: { format, filename: out.filename, bytes: out.body.length },
+    });
+    return out;
   }
 
   #summaryOf(id: string): RecordingSummary {

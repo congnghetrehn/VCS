@@ -13,6 +13,7 @@ import {
   type FaultTiming,
   type JournalEvent,
   type RecordingFile,
+  type RecordingTraceFile,
   type ReplayResult,
   type SourceSpec,
   type TagValue,
@@ -22,6 +23,7 @@ import type { SimulationBundle } from './builder.js';
 import { isIntrospectable } from './component.js';
 import { TraceHasher } from './hasher.js';
 import { recordingProjectHash } from './recording.js';
+import { RecordingTraceCapture } from './recording-trace.js';
 
 export class ReplayError extends Error {
   readonly code: string;
@@ -74,6 +76,18 @@ export interface ReplayOptions {
   applier?: JournalReplayApplier;
   signal?: AbortSignal;
   onProgress?: (stepsDone: number, totalSteps: number) => void;
+  /** P6.2.5 seek: chỉ chạy tới offset này (số bước replay); mặc định toàn bộ. */
+  untilOffset?: number;
+  /** P6.2.5 derive-trace: capture trace trong lúc replay. */
+  captureTrace?: boolean;
+  createdAt?: string;
+}
+
+export interface ReplayWithTraceResult {
+  result: ReplayResult;
+  trace?: RecordingTraceFile;
+  /** Số bước đã replay thật (seek một phần < totalSteps). */
+  stepsReplayed: number;
 }
 
 /**
@@ -86,6 +100,20 @@ export async function replayRecording(
   file: RecordingFile,
   opts: ReplayOptions = {},
 ): Promise<ReplayResult> {
+  return (await replayRecordingWithTrace(bundle, file, opts)).result;
+}
+
+/**
+ * Replay + (tùy chọn) capture trace / dừng ở untilOffset (P6.2.5 Q2).
+ * Hash chỉ khẳng định matched khi replay trọn totalSteps; seek một
+ * phần trả status best-effort/mismatch theo hash một phần — caller
+ * seek không dùng status này làm bằng chứng.
+ */
+export async function replayRecordingWithTrace(
+  bundle: SimulationBundle,
+  file: RecordingFile,
+  opts: ReplayOptions = {},
+): Promise<ReplayWithTraceResult> {
   const sim = bundle.sim;
   if (sim.journal.enabled) {
     throw new ReplayError('REC-E001', 'đang ghi một bản khác — dừng ghi trước khi replay');
@@ -200,9 +228,28 @@ export async function replayRecording(
   }
   sim.restoreAll(header.snapshot as Parameters<typeof sim.restoreAll>[0]);
   const hasher = new TraceHasher(bundle.tags);
+  const until = Math.max(0, Math.min(opts.untilOffset ?? footer.totalSteps, footer.totalSteps));
+  let currentOffset = 0;
+  const traceCapture = opts.captureTrace === true
+    ? new RecordingTraceCapture(
+        bundle.tags,
+        bundle.project.catalog.all(),
+        () => currentOffset,
+        {
+          recordingId: header.id,
+          provenance: 'derived-replay',
+          deterministic: header.deterministic,
+          stepMs: header.stepMs,
+          startSimTimeMs: header.startSimTimeMs,
+          ...(opts.createdAt !== undefined ? { createdAt: opts.createdAt } : {}),
+        },
+      )
+    : undefined;
+  traceCapture?.begin();
   try {
     let cursor = 0;
-    for (let offset = 0; offset < footer.totalSteps; offset += 1) {
+    for (let offset = 0; offset < until; offset += 1) {
+      currentOffset = offset;
       if (opts.signal?.aborted === true) {
         throw new ReplayError('REC-E006', `replay bị hủy ở offset ${String(offset)}`);
       }
@@ -212,13 +259,16 @@ export async function replayRecording(
       }
       if (sim.requiresAsync()) await sim.runStepsAsync(1);
       else sim.stepOnce();
-      if (offset % 100 === 0 || offset === footer.totalSteps - 1) {
-        opts.onProgress?.(offset + 1, footer.totalSteps);
+      if (offset % 100 === 0 || offset === until - 1) {
+        opts.onProgress?.(offset + 1, until);
       }
     }
-    while (cursor < events.length) {
-      await applyEvent(events[cursor] as JournalEvent);
-      cursor += 1;
+    currentOffset = until;
+    if (until >= footer.totalSteps) {
+      while (cursor < events.length) {
+        await applyEvent(events[cursor] as JournalEvent);
+        cursor += 1;
+      }
     }
     // Lệnh step còn chờ sau bước cuối không có trong bản ghi hợp lệ
     // (stop đã cảnh báo REC-W004); flush để trạng thái cuối xác định.
@@ -227,23 +277,28 @@ export async function replayRecording(
       bundle.tags.flush();
     }
     const actualHash = hasher.hash();
-    const matched = actualHash === footer.traceHash;
-    if (!matched && header.deterministic) {
+    const full = until >= footer.totalSteps;
+    const matched = full && actualHash === footer.traceHash;
+    if (full && !matched && header.deterministic) {
       warnings.push(
         `REC-E004: hash replay ${actualHash.slice(0, 12)}… lệch hash bản ghi ${footer.traceHash.slice(0, 12)}… ` +
           'dù controller tất định — có đầu vào chưa qua journal hoặc định nghĩa đã đổi',
       );
-    } else if (!matched) {
+    } else if (full && !matched) {
       warnings.push(
         `REC-W003: hash replay ${actualHash.slice(0, 12)}… lệch hash bản ghi ${footer.traceHash.slice(0, 12)}… ` +
           '(best-effort controller ngoài — không khẳng định trùng)',
       );
     }
-    return {
+    const result: ReplayResult = {
       recordingId: header.id,
-      // Q3: 'matched' chỉ khi tất định + trùng thật; ngoài tất định luôn
-      // 'best-effort' kể cả hash tình cờ trùng — không ✔ giả.
-      status: !header.deterministic ? 'best-effort' : matched ? 'matched' : 'mismatch',
+      // Q3: 'matched' chỉ khi tất định + trùng thật + trọn bản ghi;
+      // ngoài tất định/seek một phần luôn 'best-effort' — không ✔ giả.
+      status: !header.deterministic || !full
+        ? 'best-effort'
+        : matched
+          ? 'matched'
+          : 'mismatch',
       deterministic: header.deterministic,
       expectedHash: footer.traceHash,
       actualHash,
@@ -251,7 +306,18 @@ export async function replayRecording(
       eventCount: events.length,
       warnings,
     };
+    const trace = traceCapture?.finish(footer.totalSteps, {
+      expectedHash: footer.traceHash,
+      actualHash,
+      status: result.status,
+    });
+    return {
+      result,
+      ...(trace !== undefined ? { trace } : {}),
+      stepsReplayed: until,
+    };
   } finally {
+    traceCapture?.dispose();
     hasher.dispose();
     broker.stop();
   }
