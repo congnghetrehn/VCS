@@ -39,6 +39,18 @@ export function registerJobsRoutes(
     return job;
   });
 
+  fastify.get('/api/v1/jobs/:id/result', async (req, reply) => {
+    if (requireAction(opts.auth, 'viewData', req, reply) === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    const out = await opts.jobs.result(id);
+    if (out === undefined) {
+      return reply.status(404).send({
+        error: diag('JOB-E001', 'error', `job '${id}' không tồn tại`),
+      });
+    }
+    return out;
+  });
+
   fastify.post('/api/v1/jobs/:id/cancel', (req, reply) => {
     const ctx = requireAction(opts.auth, 'cancelJob', req, reply);
     if (ctx === undefined) return;

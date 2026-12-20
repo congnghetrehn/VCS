@@ -499,6 +499,7 @@ export class ProjectSession {
     const recordings = new RecordingService({
       bundle, repo, artifacts, audit: auditSink, service, jobs,
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
+      files, projectDir: dir,
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });

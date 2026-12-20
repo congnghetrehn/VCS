@@ -164,10 +164,14 @@
 | `REC-E004` | error | Replay tất định cho hash trace khác bản ghi | SoftPlc/lockstep phải trùng hash: kiểm tra project/seed/stepMs có đổi sau khi ghi không và báo lỗi kèm hai hash. |
 | `REC-E005` | error | Recording không khớp dự án hiện tại (projectHash/stepMs/seed) | Replay trên đúng dự án và cấu hình lúc ghi, hoặc ghi lại bản mới. |
 | `REC-E006` | error | Áp dụng sự kiện journal khi replay thất bại | Kiểm tra sự kiện nêu trong thông báo (tag/thiết bị/controller có còn tồn tại không). |
+| `REC-E007` | error | Recording không chuyển thành test được (reset/restore hoặc fault.clear nhập nhằng) | Recording chứa reset/snapshot.restore không có DSL tương đương, hoặc fault.clear không rõ thiết bị: chọn thiết bị trong wizard hoặc ghi lại đoạn không có reset/restore. |
 | `REC-W001` | warning | Controller ngoài không tất định: replay chỉ best-effort | Hash replay không được khẳng định trùng; dùng SoftPlc/lockstep khi cần bằng chứng tất định. |
 | `REC-W002` | warning | TraceStore chạm trần bộ nhớ, mẫu cũ nhất đã bị cắt | Tăng trần trace hoặc thu hẹp tag đăng ký; phần bị cắt không khôi phục được từ RAM. |
 | `REC-W003` | warning | Hash replay best-effort khác bản ghi (không khẳng định trùng) | Controller ngoài không tất định nên lệch hash là dự kiến; không dùng làm bằng chứng FAT tất định. |
 | `REC-W004` | warning | Còn lệnh đầu vào đang chờ khi dừng ghi (chưa áp dụng, không vào journal) | Chạy thêm một bước hoặc áp dụng lệnh chờ trước khi dừng ghi nếu muốn lệnh đó nằm trong bản ghi. |
+| `REC-W005` | warning | Trace recording bị cắt trần điểm (droppedTotal > 0) | Trace thiếu điểm sau mốc cắt: scrub/state ở đoạn sau không đầy đủ; ghi ngắn hơn hoặc giảm tag đổi nhanh. |
+| `REC-W006` | warning | Sự kiện journal không có DSL tương đương đã bị bỏ kèm cảnh báo (timeScale/lệch lịch) | timeScale không đổi ngữ nghĩa test (chạy max) nên bị bỏ; lịch preset chèn wait có thể lệch mốc sự kiện sau — kiểm preview trước khi lưu. |
+| `REC-W007` | warning | Test sinh từ recording có thể lệch trạng thái đầu (isolation baseline/best-effort) | Recording bắt đầu giữa trạng thái: isolation baseline của test có thể khác snapshot gốc; preview chạy thật là cổng quyết định, expectation best-effort không tick mặc định. |
 | `REF-E001` | error | Tham chiếu treo trong reference graph | Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo. |
 | `REF-E002` | error | Rename tag thuộc nguồn I/O list bị chặn | Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn. |
 | `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |

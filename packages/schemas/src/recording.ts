@@ -306,3 +306,112 @@ export const historyQuerySchema = z.strictObject({
   method: z.enum(['lttb', 'minmax']).default('lttb'),
 });
 export type HistoryQuery = z.infer<typeof historyQuerySchema>;
+
+// --- P6.2.5 scrub / derive / seek / export / to-test -----------------------------
+// Hợp đồng API dùng chung server/web/CLI. Vai trò ép ở server:
+// witness xem/xuất (viewData), engineer/instructor scrub/derive/seek/
+// preview (controlSim), chỉ engineer lưu test (editDefinitions),
+// trainee 403 mọi đường (không viewData).
+
+export const recordingEventsQuerySchema = z.strictObject({
+  kind: z.string().min(1).optional(),
+  source: journalSourceSchema.optional(),
+  offsetFrom: z.coerce.number().int().min(0).optional(),
+  offsetTo: z.coerce.number().int().min(0).optional(),
+  search: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(1000).default(200),
+  pageOffset: z.coerce.number().int().min(0).default(0),
+});
+export type RecordingEventsQuery = z.infer<typeof recordingEventsQuerySchema>;
+
+const tagsCsv = z
+  .string()
+  .max(4000)
+  .transform((s) => s.split(',').map((t) => t.trim()).filter((t) => t !== ''))
+  .refine((tags) => tags.length <= 16, 'tối đa 16 tín hiệu mỗi lần truy vấn trace/state');
+
+export const recordingTraceQuerySchema = z.strictObject({
+  tags: tagsCsv.optional(),
+  maxPoints: z.coerce.number().int().min(2).max(10000).default(2000),
+});
+export type RecordingTraceQuery = z.infer<typeof recordingTraceQuerySchema>;
+
+export const recordingStateQuerySchema = z.strictObject({
+  offset: z.coerce.number().int().min(0),
+  tags: tagsCsv.optional(),
+});
+export type RecordingStateQuery = z.infer<typeof recordingStateQuerySchema>;
+
+export const recordingDeriveBodySchema = z.strictObject({
+  /** Controller ngoài: derive/seek đụng sim sống phải confirm tường minh. */
+  confirmExternal: z.boolean().default(false),
+});
+export type RecordingDeriveBody = z.infer<typeof recordingDeriveBodySchema>;
+
+export const recordingSeekBodySchema = z.strictObject({
+  offset: z.number().int().min(0),
+  /** Seek đưa sim sống về mốc recording — bắt buộc confirm riêng (Q2). */
+  confirm: z.literal(true),
+  confirmExternal: z.boolean().default(false),
+});
+export type RecordingSeekBody = z.infer<typeof recordingSeekBodySchema>;
+
+export const recordingExportQuerySchema = z.strictObject({
+  format: z.enum(['csv', 'recording', 'yaml']).default('csv'),
+  tags: tagsCsv.optional(),
+});
+export type RecordingExportQuery = z.infer<typeof recordingExportQuerySchema>;
+
+/** Expectation người dùng đã tick/sửa trong wizard (không tự khẳng định). */
+export const approvedExpectationSchema = z.strictObject({
+  id: z.string().min(1).max(200).optional(),
+  kind: z.enum(['within', 'never', 'assert']),
+  expr: z.string().min(1).max(500),
+  withinMs: z.number().int().positive().max(3600000).optional(),
+  forMs: z.number().int().positive().max(3600000).optional(),
+  message: z.string().max(500).optional(),
+  /** Offset mốc bằng chứng (đặt expect step ngay trước mốc này). */
+  offset: z.number().int().min(0).optional(),
+});
+export type ApprovedExpectation = z.infer<typeof approvedExpectationSchema>;
+
+export const recordingToTestBodySchema = z.strictObject({
+  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, 'slug chỉ gồm a-z0-9 và dấu -'),
+  title: z.string().min(1).max(200).optional(),
+  expectations: z.array(approvedExpectationSchema).max(100).default([]),
+  /** Seq tag.write được duyệt chuyển thành pulse (mặc định set+wait). */
+  pulseSeqs: z.array(z.number().int().min(0)).max(1000).default([]),
+  /** Ánh xạ seq fault.clear → equipment khi nhập nhằng (người dùng chọn). */
+  faultClearEquipment: z.record(z.string(), z.string().min(1)).default({}),
+  isolation: z.enum(['baseline', 'reset', 'none']).default('baseline'),
+});
+export type RecordingToTestBody = z.infer<typeof recordingToTestBodySchema>;
+
+export const recordingToTestSaveBodySchema = recordingToTestBodySchema.extend({
+  /** Etag file đích hiện tại khi ghi đè tường minh; vắng = không ghi đè. */
+  etag: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  /** Preview phải đạt mới lưu (mặc định Q3); tắt là lựa chọn tường minh. */
+  requirePreviewPass: z.boolean().default(true),
+});
+export type RecordingToTestSaveBody = z.infer<typeof recordingToTestSaveBodySchema>;
+
+/** Gợi ý expectation kèm bằng chứng trace (Q1) — tick/sửa từng mục. */
+export const expectationCandidateSchema = z.strictObject({
+  id: z.string(),
+  tag: z.string(),
+  kind: z.enum(['within', 'never', 'assert']),
+  expr: z.string(),
+  withinMs: z.number().int().positive(),
+  forMs: z.number().int().positive().optional(),
+  offset: z.number().int().min(0),
+  simTimeMs: z.number().int().min(0),
+  before: z.union([z.boolean(), z.number(), z.null()]),
+  after: z.union([z.boolean(), z.number()]),
+  relatedSeqs: z.array(z.number().int()),
+  evidence: z.string(),
+  provenance: z.enum(['recorded', 'replay-matched', 'best-effort', 'mismatch']),
+  /** Best-effort/mismatch KHÔNG tick mặc định. */
+  defaultSelected: z.boolean(),
+  score: z.number(),
+});
+export type ExpectationCandidate = z.infer<typeof expectationCandidateSchema>;

@@ -7,13 +7,14 @@
 
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   RecordingCapture,
   ReplayError,
   TraceHasher,
   createSimulation,
   isIntrospectable,
+  recordingProjectHash,
   replayRecording,
   type JournalReplayApplier,
   type SimulationBundle,
@@ -27,10 +28,13 @@ import {
   hasErrors,
   parseDuration,
   parseRecording,
+  parseRecordingTrace,
   serializeRecording,
+  serializeRecordingTrace,
   type TagValue,
 } from '@vcs/schemas';
 import type { PlantEngine } from '@vcs/plant';
+import { convertRecordingToTest } from '@vcs/testing';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
 import { CLI_EXTENSIONS } from '../extensions.js';
 
@@ -394,15 +398,19 @@ export async function runRecordCommand(
     if (bundle.sim.requiresAsync()) await bundle.sim.runUntilAsync(parsed.until as number);
     else bundle.sim.runUntil(parsed.until as number);
   }
-  const file = capture.stop();
+  const { file, trace } = capture.stopWithTrace();
   await stopExternals(bundle);
   await mkdir(dirname(opts.out), { recursive: true });
   await writeFile(opts.out, gzipSync(Buffer.from(serializeRecording(file), 'utf8')));
+  // P6.2.5 Q2: trace sidecar cạnh recording cho scrub/to-test candidate.
+  const traceOut = `${opts.out}.trace.gz`;
+  await writeFile(traceOut, gzipSync(Buffer.from(serializeRecordingTrace(trace), 'utf8')));
   if (opts.json === true) {
     console.log(JSON.stringify({
       id: file.header.id, out: opts.out, totalSteps: file.footer.totalSteps,
       eventCount: file.footer.eventCount, traceHash: file.footer.traceHash,
       deterministic: file.header.deterministic, warnings: file.footer.warnings,
+      traceOut, tracePointCount: trace.footer.pointCount,
     }, null, 2));
   } else {
     console.log(
@@ -507,4 +515,132 @@ export async function runReplayCommand(
       : `REC-E006: replay thất bại: ${err instanceof Error ? err.message : String(err)}`);
     return 2;
   }
+}
+
+export interface RunToTestOptions {
+  slug?: string;
+  out?: string;
+  json?: boolean;
+}
+
+/**
+ * `vcs run to-test <dir> <file.recording> [--slug x] [--out path]`
+ * (P6.2.5 Q3): journal → tests/recorded/<slug>.test.yaml, chỉ steps +
+ * cảnh báo — CLI không có expectation duyệt nên không tự khẳng định.
+ * Trace sidecar `<file>.trace.gz` (nếu có) cho candidate liệt kê.
+ * Exit 0 ok, 2 blocked/projectHash lệch/file đích đã có, 3 sai tham số.
+ */
+export async function runToTestCommand(
+  dir: string | undefined,
+  file: string | undefined,
+  opts?: RunToTestOptions,
+): Promise<number> {
+  if (dir === undefined || dir === '' || !(await isDirectory(dir)) || file === undefined) {
+    console.error('vcs run to-test: dùng: vcs run to-test <dir> <file.recording> [--slug x]');
+    return 3;
+  }
+  let raw: Buffer;
+  try {
+    raw = await readFile(file);
+  } catch {
+    console.error(`vcs run to-test: không đọc được file '${file}'`);
+    return 3;
+  }
+  let recording;
+  try {
+    const text = raw[0] === 0x1f && raw[1] === 0x8b
+      ? gunzipSync(raw).toString('utf8')
+      : raw.toString('utf8');
+    recording = parseRecording(text);
+  } catch (err) {
+    console.error(err instanceof RecordingFormatError ? err.message
+      : `REC-E003: artifact '${file}' hỏng: ${err instanceof Error ? err.message : String(err)}`);
+    return 2;
+  }
+  const slug = opts?.slug ?? recording.header.id
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) {
+    console.error(`vcs run to-test: slug '${slug}' không hợp lệ (a-z0-9 và dấu -)`);
+    return 3;
+  }
+  const loaded = await loadBundle(dir);
+  if (loaded === undefined) return 2;
+  const { bundle } = loaded;
+  const actualHash = recordingProjectHash(bundle);
+  if (actualHash !== recording.header.projectHash) {
+    console.error(
+      `REC-E005: recording thuộc dự án '${recording.header.projectName}' ` +
+      `(projectHash ${recording.header.projectHash.slice(0, 12)}…) không khớp dự án hiện tại ` +
+      `(${actualHash.slice(0, 12)}…)`,
+    );
+    await stopExternals(bundle);
+    return 2;
+  }
+  await stopExternals(bundle);
+  // Trace sidecar tùy chọn cho candidate (không vào YAML khi chưa duyệt).
+  // Chưa có sidecar là bình thường; sidecar hỏng/lệch bản ghi phải lộ
+  // cảnh báo, không nuốt im lặng (gate P6.2.5). Lệch recordingId do
+  // converter chặn + REC-W007 trong warnings.
+  let trace;
+  try {
+    const traceRaw = await readFile(`${file}.trace.gz`);
+    trace = parseRecordingTrace(gunzipSync(traceRaw).toString('utf8'));
+  } catch (err) {
+    trace = undefined;
+    const code = (err as { code?: unknown }).code;
+    if (code !== 'ENOENT') {
+      console.error(
+        `REC-W007: trace sidecar '${file}.trace.gz' không đọc được ` +
+        `(${err instanceof Error ? err.message : String(err)}) — bỏ qua, không gợi ý expectation`,
+      );
+    }
+  }
+  const converted = convertRecordingToTest(recording, {
+    slug,
+    ...(trace !== undefined ? { trace } : {}),
+    provenance: recording.header.deterministic ? 'recorded' : 'best-effort',
+  });
+  if (converted.blocked.length > 0) {
+    for (const b of converted.blocked) console.error(`${b.code}: ${b.message}`);
+    if (opts?.json === true) {
+      console.log(JSON.stringify({
+        slug, blocked: converted.blocked, warnings: converted.warnings,
+        candidates: converted.candidates,
+      }, null, 2));
+    }
+    return 2;
+  }
+  const out = opts?.out ?? join(dir, 'tests', 'recorded', `${slug}.test.yaml`);
+  try {
+    await stat(out);
+    console.error(`vcs run to-test: file đích '${out}' đã tồn tại — không ghi đè, đổi --slug/--out`);
+    return 2;
+  } catch {
+    // chưa có file — ghi mới
+  }
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, converted.yaml, 'utf8');
+  if (opts?.json === true) {
+    console.log(JSON.stringify({
+      slug,
+      out,
+      testId: converted.testId,
+      warnings: converted.warnings,
+      candidates: converted.candidates,
+      setupSuggestions: converted.setupSuggestions,
+    }, null, 2));
+  } else {
+    console.log(
+      `to-test ${converted.testId}: ${String(converted.steps.length)} bước → ${out} ` +
+      '(chưa expectation duyệt — tick trong wizard rồi preview)',
+    );
+    for (const w of converted.warnings) console.log(`${w.code}: ${w.message}`);
+    if (converted.candidates.length > 0) {
+      console.log(
+        `${String(converted.candidates.length)} gợi ý expectation kèm bằng chứng ` +
+        '(xem --json; không tự vào file)',
+      );
+    }
+  }
+  return 0;
 }

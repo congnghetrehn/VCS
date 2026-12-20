@@ -169,6 +169,10 @@ function buildStepSchema(
         }),
     }),
     z.strictObject({ force: z.record(z.string(), setValueSchema) }),
+    // P6.2.5: ghi thẳng ref PLC (M/DB) như journal plc.write — tối thiểu
+    // để recording chuyển thành test không nuốt sự kiện; khác force
+    // (force chốt giá trị, plcWrite ghi một lần qua introspection).
+    z.strictObject({ plcWrite: z.record(z.string(), setValueSchema) }),
     z.strictObject({ unforce: z.array(z.string().min(1)) }),
     z.strictObject({
       controller: z.strictObject({
@@ -251,6 +255,13 @@ function buildTestSchema(
           equipment: z.string(),
           template: z.string(),
           hash: z.string(),
+        }),
+        // P6.2.5 Q3: test sinh từ recording (tests/recorded/<slug>.test.yaml).
+        z.strictObject({
+          source: z.literal('recording'),
+          recording: z.string(),
+          hash: z.string(),
+          projectHash: z.string().optional(),
         }),
       ])
       .optional(),

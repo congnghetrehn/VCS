@@ -230,6 +230,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'run.recordings',
+        title: i18nText('run.command.recordings'),
+        keywords: ['run', 'recording', 'scrub', 'replay', 'to-test', 'ban ghi'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/recordings`);
+        },
+      },
+      {
         id: 'run.scope',
         title: i18nText('run.command.scope'),
         keywords: ['run', 'scope', 'trace', 'trigger', 'cursor'],

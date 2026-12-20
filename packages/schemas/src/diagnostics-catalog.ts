@@ -1523,6 +1523,26 @@ export const REC_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Còn lệnh đầu vào đang chờ khi dừng ghi (chưa áp dụng, không vào journal)',
     hint: 'Chạy thêm một bước hoặc áp dụng lệnh chờ trước khi dừng ghi nếu muốn lệnh đó nằm trong bản ghi.',
   },
+  'REC-E007': {
+    severity: 'error',
+    title: 'Recording không chuyển thành test được (reset/restore hoặc fault.clear nhập nhằng)',
+    hint: 'Recording chứa reset/snapshot.restore không có DSL tương đương, hoặc fault.clear không rõ thiết bị: chọn thiết bị trong wizard hoặc ghi lại đoạn không có reset/restore.',
+  },
+  'REC-W005': {
+    severity: 'warning',
+    title: 'Trace recording bị cắt trần điểm (droppedTotal > 0)',
+    hint: 'Trace thiếu điểm sau mốc cắt: scrub/state ở đoạn sau không đầy đủ; ghi ngắn hơn hoặc giảm tag đổi nhanh.',
+  },
+  'REC-W006': {
+    severity: 'warning',
+    title: 'Sự kiện journal không có DSL tương đương đã bị bỏ kèm cảnh báo (timeScale/lệch lịch)',
+    hint: 'timeScale không đổi ngữ nghĩa test (chạy max) nên bị bỏ; lịch preset chèn wait có thể lệch mốc sự kiện sau — kiểm preview trước khi lưu.',
+  },
+  'REC-W007': {
+    severity: 'warning',
+    title: 'Test sinh từ recording có thể lệch trạng thái đầu (isolation baseline/best-effort)',
+    hint: 'Recording bắt đầu giữa trạng thái: isolation baseline của test có thể khác snapshot gốc; preview chạy thật là cổng quyết định, expectation best-effort không tick mặc định.',
+  },
 });
 
 /** Danh mục mã PID mô phỏng M6 (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2).

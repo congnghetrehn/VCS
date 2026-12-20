@@ -9,10 +9,12 @@ import type {
   RecordingFile,
   RecordingFooter,
   RecordingHeader,
+  RecordingTraceFile,
 } from '@vcs/schemas';
 import type { SimulationBundle } from './builder.js';
 import { TraceHasher } from './hasher.js';
 import { JournalError } from './journal.js';
+import { RecordingTraceCapture } from './recording-trace.js';
 
 /**
  * Vân tay định nghĩa dự án cho header recording: cấu hình sim + controller
@@ -65,6 +67,8 @@ export class RecordingCapture {
   readonly #opts: RecordingCaptureOptions;
   #header: RecordingHeader | undefined;
   #hasher: TraceHasher | undefined;
+  #trace: RecordingTraceCapture | undefined;
+  #lastTrace: RecordingTraceFile | undefined;
 
   constructor(bundle: SimulationBundle, opts: RecordingCaptureOptions) {
     this.#bundle = bundle;
@@ -121,12 +125,37 @@ export class RecordingCapture {
     };
     sim.journal.begin();
     this.#hasher = new TraceHasher(this.#bundle.tags);
+    // P6.2.5 Q2: trace ghi kèm bản ghi mới (artifact riêng ở server/CLI).
+    this.#trace = new RecordingTraceCapture(
+      this.#bundle.tags,
+      this.#bundle.project.catalog.all(),
+      () => sim.journal.stepsRun,
+      {
+        recordingId: header.id,
+        provenance: 'recorded',
+        deterministic: header.deterministic,
+        stepMs: header.stepMs,
+        startSimTimeMs: header.startSimTimeMs,
+        ...(header.createdAt !== undefined ? { createdAt: header.createdAt } : {}),
+      },
+    );
+    this.#trace.begin();
     this.#header = header;
     return header;
   }
 
+  /** Trace của phiên ghi vừa dừng (sau stop/stopWithTrace). */
+  get lastTrace(): RecordingTraceFile | undefined {
+    return this.#lastTrace;
+  }
+
   /** Dừng ghi → RecordingFile đầy đủ header/sự kiện/footer. */
   stop(): RecordingFile {
+    return this.stopWithTrace().file;
+  }
+
+  /** Dừng ghi → journal file + trace artifact (P6.2.5 Q2). */
+  stopWithTrace(): { file: RecordingFile; trace: RecordingTraceFile } {
     const sim = this.#bundle.sim;
     if (this.#header === undefined || this.#hasher === undefined) {
       throw new JournalError('chưa bắt đầu ghi — không dừng được');
@@ -154,9 +183,17 @@ export class RecordingCapture {
       warnings,
     };
     const file: RecordingFile = { header: this.#header, events, footer };
+    if (this.#trace !== undefined && this.#trace.droppedTotal > 0) {
+      footer.warnings.push(
+        `REC-W005: trace bị cắt ${String(this.#trace.droppedTotal)} điểm do trần capture`,
+      );
+    }
+    const trace = this.#trace?.finish(totalSteps) as RecordingTraceFile;
+    this.#lastTrace = trace;
+    this.#trace = undefined;
     this.#hasher.dispose();
     this.#hasher = undefined;
     this.#header = undefined;
-    return file;
+    return { file, trace };
   }
 }

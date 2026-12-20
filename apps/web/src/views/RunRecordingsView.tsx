@@ -21,6 +21,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { RecordingDetail } from './RecordingDetail.js';
 
 function shortHash(hash: string | undefined): string {
   return hash === undefined ? '—' : `${hash.slice(0, 12)}…`;
@@ -40,6 +41,7 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
   const [replayingId, setReplayingId] = useState<string | null>(null);
   const [historyTag, setHistoryTag] = useState('');
   const [history, setHistory] = useState<HistoryResponse | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -251,6 +253,15 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
                     <td className="py-2">
                       <button
                         type="button"
+                        className="mr-1 rounded border border-line px-2 py-1 disabled:opacity-50"
+                        disabled={rec.ended === undefined}
+                        data-testid="recording-detail-open"
+                        onClick={() => { setSelectedId(rec.id); }}
+                      >
+                        {t(lang, 'recordings.detail')}
+                      </button>
+                      <button
+                        type="button"
                         className="rounded border border-line px-2 py-1 disabled:opacity-50"
                         disabled={!canDelete || busy || rec.id === activeId}
                         data-testid="recording-delete"
@@ -269,6 +280,16 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
             </tbody>
           </table>
         </div>
+      )}
+
+      {selectedId !== null && (
+        <RecordingDetail
+          lang={lang}
+          recordingId={selectedId}
+          canControl={canControl}
+          canSave={canDelete}
+          onChanged={() => { void reload(); }}
+        />
       )}
 
       <div className="mt-8">

@@ -113,6 +113,7 @@ type CompiledCommand =
       name: string | undefined;
     }
   | { kind: 'force'; entries: { tag: string; value: TagValue }[] }
+  | { kind: 'plcWrite'; entries: { ref: string; value: TagValue }[] }
   | { kind: 'unforce'; tags: string[] }
   | { kind: 'controller'; id: string | undefined; action: 'start' | 'stop' | 'reset' }
   | { kind: 'waitMs'; ms: number }
@@ -530,6 +531,12 @@ export class TestExecutor {
         return {
           kind: 'force',
           entries: Object.entries(step.force).map(([tag, value]) => ({ tag, value })),
+        };
+      }
+      if ('plcWrite' in step) {
+        return {
+          kind: 'plcWrite',
+          entries: Object.entries(step.plcWrite).map(([ref, value]) => ({ ref, value })),
         };
       }
       if ('unforce' in step) {
@@ -1099,6 +1106,14 @@ export class TestExecutor {
           'force',
           `force ${cmd.entries.map((e) => `${e.tag}=${String(e.value)}`).join(', ')}`,
         );
+        return;
+      }
+      case 'plcWrite': {
+        if (this.#host.plcWrite === undefined) {
+          throw new Error('plcWrite: host không hỗ trợ ghi ref PLC (không controller introspectable)');
+        }
+        for (const entry of cmd.entries) this.#host.plcWrite(entry.ref, entry.value);
+        log('plcWrite', `plcWrite ${cmd.entries.map((e) => `${e.ref}=${String(e.value)}`).join(', ')}`);
         return;
       }
       case 'unforce': {

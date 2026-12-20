@@ -9,3 +9,4 @@ export * from './dsl/index.js';
 export * from './runner/index.js';
 export * from './report/index.js';
 export * from './ce/index.js';
+export * from './recording/index.js';
