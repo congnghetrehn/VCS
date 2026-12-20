@@ -179,7 +179,7 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
                 <summary className="font-mono text-sm">
                   {f.file} (+{String(f.addedLines)}/-{String(f.removedLines)})
                 </summary>
-                <pre className="mt-1 max-h-96 overflow-auto rounded bg-surface-2 p-2 text-xs">{f.diff}</pre>
+                <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded bg-surface-2 p-2 text-xs">{f.diff}</pre>
               </details>
             ))}
           </div>
