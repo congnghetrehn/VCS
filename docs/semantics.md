@@ -26,6 +26,7 @@
 - [22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)](#22-plant--8-model-còn-lại-m2-7278-p23)
 - [23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)](#23-vòng-kín-plant--softplc--scenario-m2-51-114-p24--verified-p24-commit-12)
 - [24. Executor test — máy trạng thái, monitor, checkpoint (M3 §4, §6, P3.3) — VERIFIED (P3.3, commit 3)](#24-executor-test--máy-trạng-thái-monitor-checkpoint-m3-4-6-p33--verified-p33-commit-3)
+- [25. PID_SIM + alias PID_Compact (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2)](#25-pid_sim--alias-pid_compact-docsspecsm6-webapp-specmd85-p622)
 
 Tài liệu này ghi lại ngữ nghĩa **đã triển khai** ở M0 (P0.1–P0.6): mỗi điểm có
 nhãn **VERIFIED** (có test trực tiếp) hoặc **UNVERIFIED** (chưa có test trực
@@ -1217,3 +1218,69 @@ plant cải thiện ×10,2 sau fix.
 - Checkpoint/restore: `restore` tua ngược đồng hồ sim về thời điểm checkpoint (bước kế chạy ở Tc+dt, không phải T+dt); checkpoint giữ cả trạng thái lỗi (pending/active) — restore đưa lỗi pending về, nó kích hoạt lại ở bước plant kế; `clearFault` + `controller reset` cùng bước: lỗi được dọn trước phase plant nên motor không trip (lỗi pending cũng dọn được — `FaultManager.clear` dọn cả pending).
 - Teardown luôn chạy (kể cả FAIL/ERROR/timeout); `expect` trong teardown bị bỏ qua (không vào kết quả); `wait` trong teardown được chờ đủ (onTimeout ép `continue`).
 - Cache đọc M/DB theo PHA (pha hành động đầu bước vs pha quan sát cuối bước), không theo bước — cache theo bước làm `set` rồi đọc cùng bước thấy giá trị cũ, đọc ở afterStep thấy giá trị trước scan (xem docs/open-questions.md/OQ-406).
+
+## 25. PID_SIM + alias PID_Compact (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2)
+
+Nguồn sự thật: lõi thuần `packages/runtime-iec/src/std/pid.ts`
+(`stepPid(state, inputs, dtMs)`), def/layout
+`packages/runtime-iec/src/std/defs.ts`, handler adapter
+`packages/runtime-iec/src/std/handlers.ts`. **VERIFIED** cho ngữ nghĩa
+VCS dưới đây (unit tính tay + property + golden `pid-*`); **UNVERIFIED**
+cho mọi tương đương Siemens PID_Compact — `docs/facts/` không có tài
+liệu PID_Compact và chưa có mẫu TIA thật, fixture
+`fixtures/pid-compact-synth/` là tổng hợp. PLCSIM/PLC thật dùng PID
+thật, không dùng khối này.
+
+**VERIFIED (interface + layout VCS tự định, 92 byte).** Input (mọi
+input có init mặc định nên tùy chọn khi gọi — luật `hasInit`
+docs/open-questions.md/OQ-181 mở rộng từ Bool sang số; handler ghi giá
+trị hiệu dụng ngược instance DB): `Setpoint`/`PV` Real 0, `Kp`/`Ti`/
+`Td`/`Tf` Real 1/0/0/0 (giây; Ti≤0 tắt cộng tích phân nhưng I giữ làm
+bias bumpless, Td≤0 tắt đạo hàm D=0), `SPmin`/`SPmax` ∓3.4e38,
+`OUTmin`/`OUTmax` 0..100, `Direction` Bool false=reverse-acting,
+`Mode` Int 1 (0 Manual, 1 Auto, 2 Tracking), `ManualValue`/
+`TrackValue` Real 0, `Reset` Bool false. Output: `Out`, `Error`,
+`SaturatedHigh`, `SaturatedLow`, `ActiveMode`, `ParamError`. Field ẩn
+`_integral`/`_deriv`/`_prevPV`/`_prevOut`/`_lastCallMs`/`_prevMode`/
+`_initialized` nằm trong byte instance DB nên snapshot/restore/retain/
+journal-replay bao trùm. Layout **không** tuyên bố khớp byte
+PID_Compact; đọc/ghi DB PID qua offset hãng (S7/bridge) không hỗ trợ.
+
+**VERIFIED (thuật toán ISA rời rạc).** `dt` = sim ms giữa hai lần gọi;
+lần đầu/dt=0 không tích phân/đạo hàm, `_prevPV=PV`; không gọi vài scan
+thì dt là khoảng thật — PID không tự chạy khi không gọi (khác timer
+docs/open-questions.md/OQ-457). `s=+1` direct, `s=-1` reverse; SP kẹp
+`SPmin..SPmax`; `e=s*(PV-SPc)` (reverse: `e=SPc-PV`); `P=Kp*e`; đạo
+hàm trên PV (SP bước không D-kick)
+`D=α*Dprev+(1-α)*(s*Kp*Td*(PV-PVprev)/dt_s)`, `α=Tf/(Tf+dt_s)`, cập
+nhật ở mọi mode; tích phân chỉ Auto khi Ti>0
+`I+=Kp*(dt_s/Ti)*e` + back-calculation chống windup
+`(dt_s/Tt)*(Out-OutRaw)`, `Tt=Ti` (Td>0: `sqrt(Ti*Td)`);
+`Out=clamp(P+I+D, OUTmin, OUTmax)`, cờ bão hòa theo OutRaw vượt biên
+ngặt. Manual/Tracking: Out = giá trị người đặt kẹp OUT và mỗi lần gọi
+`I=Out-P-D` nên chuyển Auto không giật; Auto→Manual lấy ManualValue
+người đặt ngay. Thứ tự ưu tiên: ParamError > Reset > Manual/Tracking >
+Auto; Reset: I=D=0, `_prevPV=PV`, Out=kẹp(P).
+
+**VERIFIED (tham số sai).** OUTmin>OUTmax, SPmin>SPmax, Kp/Ti/Td/Tf
+âm, Mode ngoài {0,1,2}, mọi Real không hữu hạn, hoặc tràn số học
+(Ti/Td denormal, Kp*e cực đoan) → `ParamError=true`, giữ Out/output cũ,
+không cập nhật trạng thái (kể cả `_lastCallMs` nên dt lần hợp lệ kế
+tiếp tính cả khoảng lỗi; back-calculation chặn bùng windup), phát fault
+`PID-E001` gom theo vị trí gọi, không throw giết scan (chính sách
+fault `stop` do người dùng cấu hình vẫn dừng CPU như mọi fault).
+
+**VERIFIED (alias PID_Compact + PID-W001).** `PID_Compact` là alias
+của `PID_SIM` ở SCL (static/DATA_BLOCK), LAD (kiểu static + box; box
+không có output Bool Q nên rlo giữ nguyên) và SimaticML (InstanceDB,
+member Datatype, Part/Call FlgNet; fbName chuẩn hóa về `PID_SIM`).
+Mọi đường compile/import phát cảnh báo `PID-W001` "mô phỏng đơn giản
+hóa"; tham số/pin ngoài interface PID_SIM lỗi ồn ào
+(SCL-T004/LAD-T004/SML-E010), không bỏ qua im lặng.
+
+**UNVERIFIED (khác PID_Compact thật, chưa mô phỏng).** Không autotune/
+tuning online, không lọc PV/SP, không ramp SP, không giới hạn tốc độ
+OUT, không deadband, không chế độ/cấu hình hãng, không tuning trong
+TIA, layout DB không khớp hãng. Draft experiment đo máy thật ở
+`experiments/draft-pid-compact/README.md` — chưa vào ma trận
+conformance `docs/compat-matrix.md`.

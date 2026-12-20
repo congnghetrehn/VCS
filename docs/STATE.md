@@ -202,10 +202,11 @@
 - [46. P6.0.5 Danh sách dự án + wizard + dashboard + gói zip + legacy vào khung (2026-12-19)](#46-p605-danh-sách-dự-án--wizard--dashboard--gói-zip--legacy-vào-khung-2026-12-19)
 - [47. P6.1.1 Reference graph + Problems hợp nhất + rename (2026-12-20)](#47-p611-reference-graph--problems-hợp-nhất--rename-2026-12-20)
 - [48. P6.1.2 Sổ nguồn + importers motor/instrument/SCADA (2026-12-20)](#48-p612-sổ-nguồn--importers-motorinstrumentscada-2026-12-20)
-- [49. P6.1.3 Nhất quán A/B/C I/O–PLC–SCADA (2026-12-20)](#49-p613-nhất-quán-abc-ioplc-scada-2026-12-20)
+- [49. P6.1.3 Nhất quán A/B/C I/O–PLC–SCADA (2026-12-20)](#49-p613-nhất-quán-abc-ioplcscada-2026-12-20)
 - [50. P6.1.4 Topology thiết bị + params hàng loạt (2026-12-20)](#50-p614-topology-thiết-bị--params-hàng-loạt-2026-12-20)
 - [51. P6.1.5 Design review DR-001…012 + đóng M6.1/G6.1 (2026-12-20)](#51-p615-design-review-dr-001012--đóng-m61g61-2026-12-20)
 - [52. P6.2.1 Journal/record-replay + trace/history (2026-12-20)](#52-p621-journalrecord-replay--tracehistory-2026-12-20)
+- [53. P6.2.2 PID_SIM + alias PID_Compact (2026-12-20)](#53-p622-pid_sim--alias-pid_compact-2026-12-20)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8601,3 +8602,21 @@ docs/parity). Điểm chính đã chạy thật:
 **Gate độc lập (coordinator, bản sao sạch `~/.cache/gate-p621`):** unit 5926/1, integration 55/2, typecheck/depcheck/build/cheats/diagnostics 263 mã không đổi/parity/i18n/bundle 189,1KB/baseline hash 3 dự án khớp; lint toàn repo OOM im lặng cap 6144 → lint chunk cap 4096 exit 0 (0 errors). E2E VM 53 passed/9 timeout spec cũ dưới tải/1 skipped, chạy lại riêng 9 spec đó xanh (shell 10/10 gồm axe; spec mới run-recordings xanh trong suite + riêng). PR #164 CI lần 1+2: check/test/integration xanh, e2e 60 passed/2 failed (shell menu timeout + route median 2905/3617ms > 300ms) — lỗi thật: TraceStore object/điểm + cắt trần/cảnh báo REC-W002 ở mọi điểm ghi khi chạm trần làm ngập diagnostic/WS + áp lực GC. Sửa gốc: lưu Float64Array theo tag (16 byte/điểm thật), cắt có khoảng trễ 10% trần lớn, gộp REC-W002 tối đa 1 lần/60 s (droppedTotal vẫn lộ), +2 test hồi quy trace (15/15); không sửa ngưỡng/kỳ vọng e2e.
 
 **Chưa chạy:** Windows CI/máy thật/rig (controller ngoài thật best-effort chưa đo trên PLCSIM/S7 thật). Việc tiếp: CI xanh → dispatch Windows → merge develop; P6.2.2 theo roadmap M6.2.
+
+## 53. P6.2.2 PID_SIM + alias PID_Compact (2026-12-20)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§8.5. **Anh Tiến phê duyệt gộp 2026-12-20 20:49 +07 nguyên văn:** "Chốt A hết Q1–Q3, em triển khai P6.2.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". Q1=A Tracking Mode=2; Q2=A anti-windup back-calculation; Q3=A alias PID_Compact cảnh báo PID-W001. Lượt triển khai này chỉ implement + push nhánh; gate độc lập/PR/merge do coordinator làm sau. `docs/facts/` không có tài liệu PID_Compact — mọi tương đương hãng UNVERIFIED, không bịa tên tham số/layout hãng.
+
+**Đã làm (nhánh `m6/p6.2.2-pid-sim` từ `origin/develop` `2875f09`, 5 commit theo plan):**
+
+- **Lõi + catalog (commit 1):** `packages/runtime-iec/src/std/pid.ts` thuần `stepPid(state, inputs, dtMs)` — PID ISA rời rạc theo dt sim giữa hai lần gọi, đạo hàm trên PV + lọc Tf, back-calculation `Tt=Ti`/`sqrt(Ti*Td)`, Manual/Tracking bumpless `I=Out-P-D`, Reset thắng mode, ParamError giữ Out/trạng thái; catalog `PID_CATALOG` PID-E001/PID-W001 (`docs/diagnostics.md` 263→265 mã); ≥30 test tính tay + property fast-check (Out trong giới hạn, windup hồi phục, không NaN, tất định) + vòng kín bậc nhất hội tụ.
+- **Def + handler + registry (commit 2):** khối hệ thống thứ 12 `PID_SIM` trong `std/defs.ts` (interface + layout VCS tự định 92 byte + field ẩn trạng thái), handler adapter mỏng ghi giá trị hiệu dụng ngược DB, `createStdSysCalls()` đủ 12; mọi input init mặc định tùy chọn (luật `hasInit` docs/open-questions.md/OQ-181 mở rộng Bool→số, layout field mang init); PID-E001 phát qua RuntimeFault gom vị trí, không throw; LAD box PID_SIM rlo giữ nguyên (không Q-like); test SCL global/multi-instance/snapshot-restore/ParamError.
+- **Alias PID_Compact (commit 3):** alias → PID_SIM ở SCL/LAD/SimaticML (InstanceDB/member/Part/Call, fbName chuẩn hóa), mọi đường phát PID-W001 "mô phỏng đơn giản hóa", tham số/pin ngoài interface lỗi ồn ào; fixture tổng hợp `fixtures/pid-compact-synth/` ghi rõ chưa mẫu TIA thật; sửa `compileLad` nuốt warning khi thành công.
+- **Golden + example (commit 4):** 4 golden `pid-*` (PI bước, manual bumpless, param-error PID-E001, đạo hàm trên PV); `examples/pid-loop` vòng kín bậc nhất tau=10s SP=50 (chạy 60s PV=50,002, Out=50,006); record-replay pid-loop hash trùng `matched`; baseline hash hello-tags/motor-interlock/crusher-sequence không đổi.
+- **Docs (commit 5):** docs/semantics.md/§25 (VERIFIED ngữ nghĩa VCS, UNVERIFIED tương đương hãng + danh sách chưa mô phỏng), mục này, docs/open-questions.md/OQ-522…524, parity ghi chú hàng PLC, draft experiment `experiments/draft-pid-compact/` UNVERIFIED không vào ma trận conformance.
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-522 (dấu `e=s*(PV-SPc)` sửa công thức plan cho khớp ví dụ PI/vòng kín, Ti/Td tắt, D cập nhật mọi mode, ParamError dt tính cả khoảng lỗi + tràn số học, fault policy), OQ-523 (layout/interface/alias UNVERIFIED, LAD rlo, fbName chuẩn hóa), OQ-524 (golden/example/fixture tổng hợp, draft experiment ngoài ma trận). Không đổi package.json/lockfile, không chạm `main`/`ci.yml`.
+
+**Gate implementer đã chạy:** mỗi commit lint chunk cap 4096 + depcheck + typecheck + unit liên quan, log file + exit code từng lệnh (commit 1 unit 74, commit 2 unit 171 gồm 1 đỏ đếm registry đã sửa rồi 55/55 file liên quan, commit 3 unit 158, commit 4 golden+pid+record-replay 162 + baseline hash 3 dự án khớp plan). Gate độc lập bản sao sạch + PR + merge: coordinator làm sau theo phê duyệt gộp.
+
+**Chưa chạy:** gate độc lập/PR/CI/Windows/máy thật (PID_Compact thật chưa đo — chờ mẫu/rig, draft experiment ngoài ma trận). Việc tiếp: coordinator gate độc lập → PR → CI xanh → merge develop; P6.2.3 theo roadmap M6.2.
