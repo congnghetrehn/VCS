@@ -1,5 +1,5 @@
-// Lệnh `vcs data impact|rename|sources|consistency|topology` — @vcs/cli
-// (M6 §7.1–§7.4, P6.1.1–P6.1.4).
+// Lệnh `vcs data impact|rename|sources|consistency|topology|design-review`
+// — @vcs/cli (M6 §7.1–§7.5, P6.1.1–P6.1.5).
 // Parity với API /api/v1/data/*: cùng DataService/reference graph.
 // Exit 0 ok, 2 lỗi dữ liệu (REF-*), 3 sai tham số/thiếu xác nhận.
 // Rename ghi giao dịch + audit data.renamed vào store dự án (actor cli).
@@ -11,6 +11,11 @@ import { formatDiagnostic, sourceKindSchema } from '@vcs/schemas';
 import {
   ConsistencyService,
   DataService,
+  DesignReviewService,
+  DesignReviewServiceError,
+  designReviewToCsv,
+  designReviewToJson,
+  designReviewToXlsx,
   DataServiceError,
   SourceService,
   SourceServiceError,
@@ -577,4 +582,186 @@ export function dataTopologySuggestCommand(
     console.log(result.sequenceNote);
   }
   return topologyExit(current.diagnostics, failOn);
+}
+
+// --- Design review DR-001…012 (P6.1.5, §7.5): parity API design-review --
+
+export interface DataDesignReviewOptions {
+  json?: boolean;
+  /** Đường file xuất .csv/.xlsx/.json (định dạng suy từ đuôi file). */
+  export?: string;
+  /** error (mặc định) | warning | never — ngưỡng exit 2. */
+  failOn?: string;
+  /** Khóa finding chấp nhận rủi ro (cần --note + --yes). */
+  accept?: string;
+  /** Khóa finding thu hồi chấp nhận (cần --yes). */
+  revoke?: string;
+  note?: string;
+  yes?: boolean;
+}
+
+export async function dataDesignReviewCommand(
+  dir: string | undefined,
+  opts: DataDesignReviewOptions = {},
+): Promise<number> {
+  const failOn = opts.failOn ?? 'error';
+  if (
+    dir === undefined ||
+    !isDirectory(dir) ||
+    !['error', 'warning', 'never'].includes(failOn) ||
+    (opts.accept !== undefined && opts.revoke !== undefined)
+  ) {
+    console.error(
+      'vcs data design-review: dùng: vcs data design-review <dir> [--json] [--export <file.csv|file.xlsx|file.json>] ' +
+        '[--fail-on error|warning|never] [--accept <key> --note <lý do> --yes] [--revoke <key> --yes]',
+    );
+    return 3;
+  }
+  let exportFormat: 'csv' | 'xlsx' | 'json' | undefined;
+  if (opts.export !== undefined) {
+    const lower = opts.export.toLowerCase();
+    if (lower.endsWith('.csv')) exportFormat = 'csv';
+    else if (lower.endsWith('.xlsx')) exportFormat = 'xlsx';
+    else if (lower.endsWith('.json')) exportFormat = 'json';
+    else {
+      console.error(`vcs data design-review: --export phải là file .csv/.xlsx/.json, đang là '${opts.export}'`);
+      return 3;
+    }
+  }
+  if (opts.accept !== undefined && (opts.note === undefined || opts.note.trim() === '')) {
+    console.error('vcs data design-review: --accept cần --note <lý do chấp nhận rủi ro>');
+    return 3;
+  }
+  if ((opts.accept !== undefined || opts.revoke !== undefined) && opts.yes !== true) {
+    console.error('vcs data design-review: chưa ghi — thêm --yes để accept/revoke');
+    return 3;
+  }
+
+  const svc = new DesignReviewService(dir);
+  try {
+    if (opts.accept !== undefined) {
+      const result = svc.accept(
+        opts.accept,
+        opts.note as string,
+        'cli',
+        new Date().toISOString(),
+      );
+      if (
+        !auditCli(dir, 'design-review.accepted', `design-review:${opts.accept}`, {
+          key: opts.accept,
+          rule: result.finding.rule,
+          subject: result.finding.subject,
+          note: opts.note,
+          oldHash: result.oldHash,
+          newHash: result.newHash,
+          via: 'cli',
+        })
+      ) {
+        return 2;
+      }
+      console.log(
+        opts.json === true
+          ? JSON.stringify({ ok: true, finding: result.finding, acceptance: result.acceptance }, null, 2)
+          : `Đã chấp nhận rủi ro ${result.finding.rule} (${opts.accept}) → tests/design-review.yaml + audit.`,
+      );
+      return 0;
+    }
+    if (opts.revoke !== undefined) {
+      const result = svc.revoke(opts.revoke);
+      if (
+        !auditCli(dir, 'design-review.revoked', `design-review:${opts.revoke}`, {
+          key: opts.revoke,
+          removed: result.removed,
+          oldHash: result.oldHash,
+          newHash: result.newHash,
+          via: 'cli',
+        })
+      ) {
+        return 2;
+      }
+      console.log(
+        opts.json === true
+          ? JSON.stringify({ ok: true, key: result.key, removed: result.removed }, null, 2)
+          : `Đã thu hồi chấp nhận rủi ro (${opts.revoke}) + audit.`,
+      );
+      return 0;
+    }
+  } catch (err) {
+    if (err instanceof DesignReviewServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+
+  const report = svc.report();
+  if (opts.export !== undefined && exportFormat !== undefined) {
+    try {
+      const bytes =
+        exportFormat === 'csv'
+          ? Buffer.from(designReviewToCsv(report), 'utf8')
+          : exportFormat === 'json'
+            ? Buffer.from(designReviewToJson(report), 'utf8')
+            : await designReviewToXlsx(report);
+      writeFileSync(resolve(opts.export), bytes);
+    } catch (err) {
+      console.error(
+        `vcs data design-review: không ghi được '${opts.export}': ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return 2;
+    }
+    if (
+      !auditCli(dir, 'design-review.exported', 'design-review:DR-001..012', {
+        format: exportFormat,
+        file: basename(opts.export),
+        total: report.summary.total,
+        open: report.summary.open,
+        accepted: report.summary.accepted,
+        errors: report.summary.errors,
+        warnings: report.summary.warnings,
+        via: 'cli',
+      })
+    ) {
+      return 2;
+    }
+  }
+
+  if (opts.json === true) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    for (const d of report.loadDiagnostics) console.log(formatDiagnostic(d));
+    for (const f of report.findings) {
+      const eq = f.subject.equipment ?? f.subject.members?.join('+') ?? '';
+      console.log(
+        `${f.severity} ${f.rule} [${f.status}] ${eq}: ${f.message}` +
+          (f.acceptance !== undefined ? ` — đã chấp nhận: ${f.acceptance.note}` : ''),
+      );
+      for (const e of f.evidence) {
+        console.log(
+          `  bằng chứng: ${e.detail}${e.row !== undefined ? ` (hàng ${String(e.row)}, cột ${String(e.col ?? '')})` : ''}`,
+        );
+      }
+      console.log(`  gợi ý: ${f.suggestion}`);
+      console.log(`  key: ${f.key}`);
+    }
+    for (const r of report.rules.filter((x) => x.status === 'not-run')) {
+      console.log(`${r.rule} ${r.reason ?? 'chưa chạy'}`);
+    }
+    for (const a of report.staleAcceptances) {
+      console.log(`acceptance stale (không còn finding): ${a.rule} ${a.equipment ?? ''} — ${a.note}`);
+    }
+    const s = report.summary;
+    console.log(
+      `Design review DR-001…012: ${String(s.total)} finding, mở ${String(s.open)}, ` +
+        `đã chấp nhận ${String(s.accepted)}, ${String(s.errors)} lỗi, ${String(s.warnings)} cảnh báo` +
+        (opts.export !== undefined ? ` — đã xuất ${opts.export}` : ''),
+    );
+    console.log(report.sequenceNote);
+  }
+  if (failOn === 'never') return 0;
+  if (report.summary.errors > 0) return 2;
+  if (failOn === 'warning' && report.summary.warnings > 0) return 2;
+  // Lỗi nạp (C&E/acceptance hỏng) là lỗi dữ liệu kể cả fail-on error.
+  if (report.loadDiagnostics.some((d) => d.severity === 'error')) return 2;
+  return 0;
 }
