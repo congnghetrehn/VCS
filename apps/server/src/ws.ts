@@ -758,6 +758,10 @@ export class WsHub {
         const plc = this.#requirePlc(cmd);
         try {
           plc.write(a.ref, a.value);
+          service.recordExternal({
+            kind: 'plc.write', source: 'watch', applied: 'immediate',
+            ref: a.ref, value: a.value,
+          });
         } catch (err) {
           throw commandError(plcErrorCode(err), err instanceof Error ? err.message : String(err));
         }
@@ -770,6 +774,10 @@ export class WsHub {
         const plc = this.#requirePlc(cmd);
         try {
           plc.force(a.ref, a.value);
+          service.recordExternal({
+            kind: 'force', source: 'watch', applied: 'immediate',
+            ref: a.ref, value: a.value,
+          });
         } catch (err) {
           throw commandError(plcErrorCode(err), err instanceof Error ? err.message : String(err));
         }
@@ -782,6 +790,9 @@ export class WsHub {
         const plc = this.#requirePlc(cmd);
         try {
           plc.unforce(a.ref);
+          service.recordExternal({
+            kind: 'unforce', source: 'watch', applied: 'immediate', ref: a.ref,
+          });
         } catch (err) {
           throw commandError(plcErrorCode(err), err instanceof Error ? err.message : String(err));
         }

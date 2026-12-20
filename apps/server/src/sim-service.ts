@@ -18,6 +18,7 @@ import {
   type FaultInfo,
   type FaultRequest,
   type FaultTiming,
+  type JournalEventInput,
   type SimState,
   type SourceSpec,
   type TagDef,
@@ -128,6 +129,15 @@ export class SimulationService {
   /** TagBroker của mô phỏng — GatewayManager (P4.6) dùng để đọc/ghi tag. */
   get broker(): TagBroker {
     return this.#broker;
+  }
+
+  /** Ghi đầu vào ngoài vào InputJournal (P6.2.1) — no-op khi không ghi. */
+  recordExternal(input: JournalEventInput): void {
+    this.#bundle.sim.journal.record(input);
+  }
+
+  get journalEnabled(): boolean {
+    return this.#bundle.sim.journal.enabled;
   }
   readonly #pacer: Pacer;
   readonly #now: () => number;
@@ -464,6 +474,9 @@ export class SimulationService {
     }
     try {
       engine.injectFault(req);
+      this.recordExternal({
+        kind: 'fault.inject', source: 'hmi', applied: 'immediate', request: req,
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
@@ -484,7 +497,11 @@ export class SimulationService {
     // #simTimeMs của engine (= T−dt trước bước T) → clearedAtMs lệch 1 bước
     // so với runner (scenario.ts truyền atMs=T tường minh) — OVL_OK hồi sớm
     // 1 bước, expects T=2990 sai (P2.4 commit 11, e2e A).
-    if (!engine.clearFault(id, this.simTimeMs)) {
+    const cleared = engine.clearFault(id, this.simTimeMs);
+    if (cleared) {
+      this.recordExternal({ kind: 'fault.clear', source: 'hmi', applied: 'immediate', id });
+    }
+    if (!cleared) {
       return {
         ok: false,
         code: 'PL-E001',
@@ -510,6 +527,10 @@ export class SimulationService {
     }
     try {
       engine.applyPreset(equipment, preset, when);
+      this.recordExternal({
+        kind: 'fault.preset', source: 'hmi', applied: 'immediate', equipment, preset,
+        ...(when !== undefined ? { when } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
@@ -534,6 +555,10 @@ export class SimulationService {
     }
     try {
       engine.setManual(equipment, value, name);
+      this.recordExternal({
+        kind: 'manual.set', source: 'hmi', applied: 'immediate', equipment, value,
+        ...(name !== undefined ? { name } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: 'PL-E001', message: messageOf(err) };
@@ -556,6 +581,10 @@ export class SimulationService {
     }
     try {
       engine.setSource(equipment, spec, name);
+      this.recordExternal({
+        kind: 'source.set', source: 'hmi', applied: 'immediate', equipment, spec,
+        ...(name !== undefined ? { name } : {}),
+      });
       return { ok: true };
     } catch (err) {
       return { ok: false, code: 'PL-E001', message: messageOf(err) };
@@ -752,7 +781,7 @@ export class SimulationService {
   reset(): void {
     this.#clearTimer();
     this.#pacer.pause();
-    this.#bundle.sim.resetAll();
+    this.#bundle.sim.resetAll('hmi');
     // M4 §9 (P4.3, COM-W021): reset mô phỏng KHÔNG đặt lại PLC ngoài —
     // cảnh báo (adapter chỉ vô hiệu cache Q, PLC vẫn giữ trạng thái).
     if (this.#hasExternal) {
@@ -803,6 +832,9 @@ export class SimulationService {
         this.#timeScale = range.max;
         this.#pacer.setTimeScale(range.max);
         this.#notifyPlcsimTimeScale(range.max);
+        this.recordExternal({
+          kind: 'timeScale', source: 'hmi', applied: 'immediate', value: x,
+        });
         this.#emitState();
         return { ok: true };
       }
@@ -820,6 +852,7 @@ export class SimulationService {
     }
     this.#timeScale = x;
     this.#pacer.setTimeScale(x);
+    this.recordExternal({ kind: 'timeScale', source: 'hmi', applied: 'immediate', value: x });
     // P5.2 (M5 §6.4b): báo factor số cho adapter PLCSIM (scaled); 'max'
     // không có factor số nên adapter giữ factor cũ (trôi sẽ cảnh báo W030).
     if (typeof x === 'number') this.#notifyPlcsimTimeScale(x);

@@ -6,11 +6,12 @@
 // phát diagnostic SIM-E001 (OQ-021…OQ-024, OQ-029).
 
 import { diag, PRJ_CATALOG } from '@vcs/schemas';
-import type { Diagnostic, Unsub } from '@vcs/schemas';
+import type { Diagnostic, JournalSource, Unsub } from '@vcs/schemas';
 import type { SimClock } from './clock.js';
 import type { ControllerAdapter, Phase, SimComponent, StepResult } from './component.js';
 import { SimComponentError } from './errors.js';
 import type { IoBus } from './iobus.js';
+import { InputJournal } from './journal.js';
 import type { TagDB, TagDBSnapshot } from './tags.js';
 
 export type { Phase } from './component.js';
@@ -68,6 +69,8 @@ function simError(code: 'SIM-E001' | 'SIM-E002' | 'SIM-E003', message: string): 
 
 export class SimulationOrchestrator {
   readonly tags: TagDB;
+  /** Cổng ghi nhận đầu vào ngoài (P6.2.1); tắt mặc định = no-op. */
+  readonly journal: InputJournal;
   readonly clock: SimClock;
   readonly io: IoBus;
   readonly #stepMs: number;
@@ -98,6 +101,10 @@ export class SimulationOrchestrator {
     }
     this.tags = tags;
     this.clock = clock;
+    this.journal = new InputJournal(() => ({
+      step: this.#stepCount,
+      simTimeMs: this.clock.nowMs(),
+    }));
     this.io = io;
     this.#stepMs = opts.stepMs;
     this.#errorPolicy = opts.errorPolicy ?? 'throw';
@@ -106,6 +113,11 @@ export class SimulationOrchestrator {
 
   get stepCount(): number {
     return this.#stepCount;
+  }
+
+  /** Lệnh post() đang chờ drain (dừng ghi khi còn chờ → REC-W004). */
+  get pendingCount(): number {
+    return this.#inbox.length;
   }
 
   get simTimeMs(): number {
@@ -278,7 +290,7 @@ export class SimulationOrchestrator {
     };
   }
 
-  restoreAll(s: SimSnapshot): void {
+  restoreAll(s: SimSnapshot, source: JournalSource = 'api'): void {
     // Đọc qua kiểu lỏng (unknown) để các so sánh format/version có ý nghĩa;
     // dùng lại `s` (SimSnapshot) chỉ sau khi đã kiểm tra đủ trường.
     const raw = s as {
@@ -311,6 +323,14 @@ export class SimulationOrchestrator {
           `kỳ vọng [${[...known].join(', ')}], nhận [${[...got].join(', ')}])`,
       );
     }
+    // Journal ghi snapshot nguyên trạng (clone JSON) để replay khôi phục
+    // đúng điểm này; ghi trước khi mutate, sau khi đã validate.
+    this.journal.record({
+      kind: 'snapshot.restore',
+      source,
+      applied: 'immediate',
+      snapshot: JSON.parse(JSON.stringify(s)) as unknown,
+    });
     this.clock.restore(s.simTimeMs);
     this.tags.restore(s.tags);
     for (const phase of PHASES) {
@@ -326,7 +346,8 @@ export class SimulationOrchestrator {
   }
 
   /** `reset()` component trả Promise → ném `SIM-E002` (OQ-024). */
-  resetAll(): void {
+  resetAll(source: JournalSource = 'api'): void {
+    this.journal.record({ kind: 'reset', source, applied: 'immediate' });
     this.#inbox = [];
     this.#faulted.clear();
     this.clock.reset(0);
@@ -347,7 +368,8 @@ export class SimulationOrchestrator {
     this.#emit('reset', undefined);
   }
 
-  async resetAllAsync(): Promise<void> {
+  async resetAllAsync(source: JournalSource = 'api'): Promise<void> {
+    this.journal.record({ kind: 'reset', source, applied: 'immediate' });
     this.#inbox = [];
     this.#faulted.clear();
     this.clock.reset(0);
@@ -468,6 +490,7 @@ export class SimulationOrchestrator {
     this.#hooks?.afterStep?.(T);
     this.clock.advance(dt);
     this.#stepCount += 1;
+    this.journal.onStep();
   }
 
   #emit<K extends keyof SimEvents>(ev: K, payload: SimEvents[K]): void {

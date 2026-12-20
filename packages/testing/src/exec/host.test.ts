@@ -336,3 +336,52 @@ describe('TestHost — plant (inject/preset/observable)', () => {
     expect(host.getObservable('M01', 'state')).toBe('STOPPED');
   });
 });
+
+describe('TestHost — journal nguồn test (P6.2.1, không bypass)', () => {
+  it('set/inject/clear/preset/force/unforce/controller/reset/restore đủ kind', async () => {
+    const { bundle, host } = await makeMotorInterlockSim({
+      extraTags: [
+        { name: 'DB_FLAG', type: 'Bool', area: 'M', address: '%M0.0', controller: 'PLC1' },
+      ],
+    });
+    host.startControllers();
+    bundle.sim.journal.begin();
+    host.setTag('STOP_OK', true);
+    host.setTag('DB_FLAG', true);
+    host.stepOnce(); // drain set I/Q → tag.write step
+    const faultId = host.injectFault({
+      target: { equipment: 'M01', fault: 'overload' },
+      when: { at: 'now' },
+    });
+    expect(host.clearFault(faultId, host.nowMs())).toBe(true);
+    host.applyPreset('M01', 'noRunFeedback');
+    host.clearAllFaults();
+    host.force('DB_FLAG', false);
+    host.unforce('DB_FLAG');
+    host.controllerAction(undefined, 'stop');
+    host.controllerAction(undefined, 'start');
+    const snap = host.snapshotAll();
+    host.restoreAll(snap);
+    host.resetAll();
+    const { events } = bundle.sim.journal.end();
+    expect(events.map((e) => e.kind)).toEqual([
+      'tag.write', 'tag.write', 'fault.inject', 'fault.clear', 'fault.preset',
+      'fault.clearAll', 'force', 'unforce', 'controller.runstop',
+      'controller.runstop', 'snapshot.restore', 'reset',
+    ]);
+    expect(events.every((e) => e.source === 'test')).toBe(true);
+    // M/DB ghi immediate ngay; I/Q xếp hàng, ghi lúc drain trong bước.
+    expect(events[0]).toMatchObject({ name: 'DB_FLAG', applied: 'immediate' });
+    expect(events[1]).toMatchObject({ name: 'STOP_OK', applied: 'step' });
+    expect(bundle.sim.journal.countBySource().test).toBe(events.length);
+  });
+
+  it('journal tắt: host chạy như cũ, không sự kiện', async () => {
+    const { bundle, host } = await makeMotorInterlockSim();
+    host.startControllers();
+    host.setTag('STOP_OK', true);
+    host.stepOnce();
+    host.resetAll();
+    expect(bundle.sim.journal.count).toBe(0);
+  });
+});

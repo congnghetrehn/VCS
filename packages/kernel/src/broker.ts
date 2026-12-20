@@ -258,10 +258,14 @@ export class TagBroker {
         message: `TagBroker chưa attach hooks (post/applyIfIdle/isRunning) — không xếp hàng được`,
       };
     }
+    // applied chốt lúc gọi: đang chạy → xếp hàng hiệu lực trong bước kế
+    // ('step'); tạm dừng → applyIfIdle ngay + flush ('immediate'). Replay
+    // cần phân biệt này để thứ tự flush/hash trùng (P6.2.1 Q2/Q3).
+    const applied = hooks.isRunning() ? 'step' : 'immediate';
     hooks.post({
       label: `broker:write ${name}`,
       run: () => {
-        this.#executeWrite(def, v, source);
+        this.#executeWrite(def, v, source, applied);
       },
     });
     if (!hooks.isRunning()) hooks.applyIfIdle();
@@ -363,7 +367,7 @@ export class TagBroker {
 
   /** Thực thi ghi đã xếp hàng (chạy trong drain, đầu bước kế). Lỗi lúc
    * chạy → diagnostic COM-W030 (có sink) hoặc ném lại (drain phát SIM-E001). */
-  #executeWrite(def: TagDef, v: TagValue, source: 'hmi' | 'gateway'): void {
+  #executeWrite(def: TagDef, v: TagValue, source: 'hmi' | 'gateway', applied: 'step' | 'immediate'): void {
     try {
       if (def.area === 'I' || def.area === 'Q') {
         const h = this.#tags.handle(def.name);
@@ -371,12 +375,18 @@ export class TagBroker {
           throw new Error(`tag '${def.name}' (I/Q) không có trong TagDB`);
         }
         this.#tags.write(h, v, source);
+        this.#sim.journal.record({
+          kind: 'tag.write', source, applied, name: def.name, value: v,
+        });
         return;
       }
       const errors: string[] = [];
       for (const c of this.#candidates(def.controller)) {
         try {
           c.write(def.name, v);
+          this.#sim.journal.record({
+            kind: 'tag.write', source, applied, name: def.name, value: v,
+          });
           return;
         } catch (err) {
           errors.push(err instanceof Error ? err.message : String(err));

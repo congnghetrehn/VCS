@@ -13,6 +13,8 @@ export interface CommsRoutesOptions {
   manager: GatewayManager;
   adminToken?: string;
   allowedOrigins?: readonly string[];
+  /** Journal đầu vào ngoài (P6.2.1): lệnh CPU qua REST là nguồn 'api'. */
+  onCpuCommand?: (id: string, action: 'run' | 'stop' | 'reset') => void;
 }
 
 const mappingEditSchema = z.union([
@@ -262,6 +264,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
       sendError(reply, status, r.code ?? 'COM-E001', r.message ?? 'lệnh CPU lỗi');
       return;
     }
+    opts.onCpuCommand?.(id, parsed.data.action);
     return { id, ok: true, action: parsed.data.action };
   });
 

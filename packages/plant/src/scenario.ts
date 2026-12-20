@@ -245,6 +245,9 @@ export function runScenario(
             label: `scenario set ${name}`,
             run: (ctx) => {
               ctx.tags.set(handle, value, 'system');
+              sim.journal.record({
+                kind: 'tag.write', source: 'cli', applied: 'step', name, value,
+              });
             },
           });
         }
@@ -262,6 +265,9 @@ export function runScenario(
             `scenario: inject fault tại ${String(T)} — ${err instanceof Error ? err.message : String(err)}`,
           );
         }
+        sim.journal.record({
+          kind: 'fault.inject', source: 'cli', applied: 'immediate', request: req,
+        });
         if (!('signal' in req.target)) {
           injected.set(`eq:${req.target.fault}`, id);
         }
@@ -278,6 +284,11 @@ export function runScenario(
             `scenario: preset '${a.preset.equipment}.${a.preset.preset}' tại ${String(T)} — ${err instanceof Error ? err.message : String(err)}`,
           );
         }
+        sim.journal.record({
+          kind: 'fault.preset', source: 'cli', applied: 'immediate',
+          equipment: a.preset.equipment, preset: a.preset.preset,
+          when: { at: 'time', timeMs: T },
+        });
         injected.set(`preset:${a.preset.preset}`, id);
       }
       if (a.clear !== undefined) {
@@ -295,6 +306,9 @@ export function runScenario(
         if (!engine.clearFault(id, T)) {
           throw new ScenarioError(`scenario: clear '${a.clear}' tại ${String(T)} — record đã clear/hết hạn.`);
         }
+        sim.journal.record({
+          kind: 'fault.clear', source: 'cli', applied: 'immediate', id,
+        });
         injected.delete(`eq:${a.clear}`);
         injected.delete(`preset:${a.clear}`);
       }

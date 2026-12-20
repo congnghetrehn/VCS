@@ -576,6 +576,12 @@ export class ProjectSession {
     registerCeRoutes(fastify, this.dir);
     registerCommsRoutes(fastify, {
       manager: this.manager,
+      onCpuCommand: (id, action) => {
+        this.service.recordExternal({
+          kind: 'controller.runstop', source: 'api', applied: 'immediate',
+          controller: id, action,
+        });
+      },
       ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
       allowedOrigins: config.allowedOrigins,
     });

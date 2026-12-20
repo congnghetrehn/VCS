@@ -58,3 +58,5 @@ export type {
 } from './builder.js';
 export { Pacer } from './pacer.js';
 export type { PacerOptions } from './pacer.js';
+export { InputJournal, JournalError } from './journal.js';
+export type { JournalClock } from './journal.js';
