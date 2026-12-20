@@ -11,15 +11,24 @@
 import {
   COM_CATALOG,
   REC_CATALOG,
+  RUN_CATALOG,
+  RUN_SOURCE_KINDS,
+  SIGNAL_FAULT_KINDS,
+  SIGNAL_FAULT_PARAMS,
+  countLiveFaultSchedules,
+  faultScheduleView,
   diag,
   PRJ_CATALOG,
+  type ControllerDef,
   type DataType,
   type Diagnostic,
   type EquipmentInstance,
   type FaultInfo,
   type FaultRequest,
   type FaultTiming,
+  type FaultScheduleView,
   type JournalEventInput,
+  type JournalSource,
   type Scaling,
   type SimState,
   type SourceSpec,
@@ -33,7 +42,9 @@ import {
   TraceHasher,
   TraceStore,
   isIntrospectable,
+  recordingProjectHash,
   type HistoryResult,
+  type SimSnapshot,
   type SimulationBundle,
   type TagHandle,
 } from '@vcs/kernel';
@@ -47,6 +58,11 @@ export interface ServiceResult {
   ok: boolean;
   code?: string;
   message?: string;
+  /** Id lỗi vừa tiêm (plant.fault.inject/preset, P6.2.4). */
+  id?: string;
+  /** Số lỗi đã gỡ (clear-all) / lịch mất khi reset (P6.2.4 Q3). */
+  cleared?: number;
+  lostFaultSchedules?: { pending: number; active: number; total: number };
 }
 
 export interface SnapshotDef {
@@ -111,6 +127,47 @@ export interface PlantSnapshotData {
   equipment: PlantEquipmentSnapshot[];
   /** ≤ 100 event mới nhất từ engine (P2.8, OQ-389). */
   events: PlantEvent[];
+}
+
+/** Một hành động đặt trạng thái nhanh (P6.2.4): manual/source tường minh. */
+export interface QuickStateAction {
+  id: string;
+  labelKey: string;
+  kind: 'manual';
+  equipment: string;
+  name?: string;
+  value: number | boolean;
+}
+
+export interface RunFaultsView {
+  simTimeMs: number;
+  state: ServiceState;
+  hasPlant: boolean;
+  equipment: Array<{
+    id: string;
+    model: string;
+    controller?: string;
+    faultDefs: Array<{ id: string; description: string }>;
+    presets: Array<{ name: string; description: string }>;
+    roles: Array<{
+      role: string;
+      kind: string;
+      dataType: string;
+      description: string;
+      tag?: string;
+      unit?: string;
+      optional: boolean;
+      signalFaultTypes: Array<{ type: string; params: readonly string[] }>;
+    }>;
+    observables: Record<string, number | boolean | string>;
+    source: ReturnType<PlantEngine['sourceStates']>[number] | null;
+    quickActions: QuickStateAction[];
+  }>;
+  faults: Array<FaultInfo & { schedule: FaultScheduleView }>;
+  counts: { pending: number; active: number; total: number };
+  sourceKinds: typeof RUN_SOURCE_KINDS;
+  /** RUN-W001 hiện rõ series CSV chưa hỗ trợ. */
+  diagnostics: Diagnostic[];
 }
 
 export interface SimulationServiceOptions {
@@ -538,7 +595,7 @@ export class SimulationService {
   }
 
   /** Chèn lỗi plant qua WS `plant.fault.inject` (OQ-318): lỗi → mã PL. */
-  plantFaultInject(req: FaultRequest): ServiceResult {
+  plantFaultInject(req: FaultRequest, journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
     if (engine === undefined) {
       return {
@@ -548,18 +605,18 @@ export class SimulationService {
       };
     }
     try {
-      engine.injectFault(req);
+      const id = engine.injectFault(req);
       this.recordExternal({
-        kind: 'fault.inject', source: 'hmi', applied: 'immediate', request: req,
+        kind: 'fault.inject', source: journalSource, applied: 'immediate', request: req,
       });
-      return { ok: true };
+      return { ok: true, id };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
     }
   }
 
   /** Clear tay lỗi plant qua WS `plant.fault.clear` (OQ-318). */
-  plantFaultClear(id: string): ServiceResult {
+  plantFaultClear(id: string, journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
     if (engine === undefined) {
       return {
@@ -574,7 +631,7 @@ export class SimulationService {
     // 1 bước, expects T=2990 sai (P2.4 commit 11, e2e A).
     const cleared = engine.clearFault(id, this.simTimeMs);
     if (cleared) {
-      this.recordExternal({ kind: 'fault.clear', source: 'hmi', applied: 'immediate', id });
+      this.recordExternal({ kind: 'fault.clear', source: journalSource, applied: 'immediate', id });
     }
     if (!cleared) {
       return {
@@ -587,17 +644,17 @@ export class SimulationService {
   }
 
   /** Clear mọi lỗi plant (replay fault.clearAll, P6.2.1). */
-  plantFaultClearAll(): ServiceResult {
+  plantFaultClearAll(journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
-    if (engine === undefined) return { ok: true };
+    if (engine === undefined) return { ok: true, cleared: 0 };
     let cleared = 0;
     for (const f of engine.listFaults()) {
-      if (engine.clearFault(f.id)) cleared += 1;
+      if (f.state !== 'cleared' && engine.clearFault(f.id, this.simTimeMs)) cleared += 1;
     }
     if (cleared > 0) {
-      this.recordExternal({ kind: 'fault.clearAll', source: 'hmi', applied: 'immediate' });
+      this.recordExternal({ kind: 'fault.clearAll', source: journalSource, applied: 'immediate' });
     }
-    return { ok: true };
+    return { ok: true, cleared };
   }
 
   /**
@@ -605,7 +662,7 @@ export class SimulationService {
    * chỉ lái tay được qua preset `noRunFeedback`). `when` mặc định
    * {at:'now'} (panel truyền {at:'time', timeMs: simTimeMs} như inject).
    */
-  plantFaultPreset(equipment: string, preset: string, when?: FaultTiming): ServiceResult {
+  plantFaultPreset(equipment: string, preset: string, when?: FaultTiming, journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
     if (engine === undefined) {
       return {
@@ -615,12 +672,12 @@ export class SimulationService {
       };
     }
     try {
-      engine.applyPreset(equipment, preset, when);
+      const id = engine.applyPreset(equipment, preset, when);
       this.recordExternal({
-        kind: 'fault.preset', source: 'hmi', applied: 'immediate', equipment, preset,
+        kind: 'fault.preset', source: journalSource, applied: 'immediate', equipment, preset,
         ...(when !== undefined ? { when } : {}),
       });
-      return { ok: true };
+      return { ok: true, id };
     } catch (err) {
       return { ok: false, code: plCodeOf(err), message: messageOf(err) };
     }
@@ -633,7 +690,7 @@ export class SimulationService {
    * PL-E001 (engine ném Error trần không mang mã, khác fault có mã nhúng
    * trong message nên fault dùng plCodeOf).
    */
-  plantManualSet(equipment: string, value: number | boolean, name?: string): ServiceResult {
+  plantManualSet(equipment: string, value: number | boolean, name?: string, journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
     if (engine === undefined) {
       return {
@@ -645,7 +702,7 @@ export class SimulationService {
     try {
       engine.setManual(equipment, value, name);
       this.recordExternal({
-        kind: 'manual.set', source: 'hmi', applied: 'immediate', equipment, value,
+        kind: 'manual.set', source: journalSource, applied: 'immediate', equipment, value,
         ...(name !== undefined ? { name } : {}),
       });
       return { ok: true };
@@ -659,7 +716,7 @@ export class SimulationService {
    * validate bằng sourceSpecSchema ở protocol; lỗi engine → mã PL-E001
    * (lý do như plantManualSet).
    */
-  plantSourceSet(equipment: string, spec: SourceSpec, name?: string): ServiceResult {
+  plantSourceSet(equipment: string, spec: SourceSpec, name?: string, journalSource: JournalSource = 'hmi'): ServiceResult {
     const engine = this.plant();
     if (engine === undefined) {
       return {
@@ -671,7 +728,7 @@ export class SimulationService {
     try {
       engine.setSource(equipment, spec, name);
       this.recordExternal({
-        kind: 'source.set', source: 'hmi', applied: 'immediate', equipment, spec,
+        kind: 'source.set', source: journalSource, applied: 'immediate', equipment, spec,
         ...(name !== undefined ? { name } : {}),
       });
       return { ok: true };
@@ -679,6 +736,207 @@ export class SimulationService {
       return { ok: false, code: 'PL-E001', message: messageOf(err) };
     }
   }
+  /** Catalog lỗi/source/trạng thái nhanh cho /run/faults (P6.2.4 RC-04). */
+  runFaultsView(): RunFaultsView {
+    const engine = this.plant();
+    const instances = this.#bundle.project.plant ?? [];
+    const sources = new Map((engine?.sourceStates() ?? []).map((x) => [x.equipment, x]));
+    const faults = (engine?.listFaults() ?? []).map((f) => ({
+      ...f,
+      schedule: faultScheduleView(f, this.simTimeMs),
+    }));
+    const numParam = (inst: EquipmentInstance, key: string): number | undefined => {
+      const v = inst.params?.[key];
+      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+    };
+    return {
+      simTimeMs: this.simTimeMs,
+      state: this.#state,
+      hasPlant: engine !== undefined,
+      equipment: instances.map((inst) => {
+        const model = defaultRegistry.get(inst.model);
+        const observables: Record<string, number | boolean | string> = {};
+        if (engine !== undefined && model !== undefined) {
+          for (const obs of model.observables) {
+            const v = engine.getObservable(inst.id, obs.key);
+            if (v !== undefined) observables[obs.key] = v;
+          }
+        }
+        const quickActions: QuickStateAction[] = [];
+        if (inst.model === 'switch_di') {
+          quickActions.push(
+            { id: 'switch-on', labelKey: 'run.faults.quick.switchOn', kind: 'manual', equipment: inst.id, value: true },
+            { id: 'switch-off', labelKey: 'run.faults.quick.switchOff', kind: 'manual', equipment: inst.id, value: false },
+          );
+        } else if (inst.model === 'analog_sensor') {
+          const lo = numParam(inst, 'engMin');
+          const hi = numParam(inst, 'engMax');
+          if (lo !== undefined && hi !== undefined) {
+            quickActions.push(
+              { id: 'analog-min', labelKey: 'run.faults.quick.analogMin', kind: 'manual', equipment: inst.id, value: lo },
+              { id: 'analog-mid', labelKey: 'run.faults.quick.analogMid', kind: 'manual', equipment: inst.id, value: (lo + hi) / 2 },
+              { id: 'analog-max', labelKey: 'run.faults.quick.analogMax', kind: 'manual', equipment: inst.id, value: hi },
+            );
+          }
+        } else if (inst.model === 'silo_bin') {
+          quickActions.push(
+            { id: 'inflow-off', labelKey: 'run.faults.quick.inflowOff', kind: 'manual', equipment: inst.id, name: 'inflow', value: 0 },
+            { id: 'outflow-off', labelKey: 'run.faults.quick.outflowOff', kind: 'manual', equipment: inst.id, name: 'outflow', value: 0 },
+          );
+        } else if (inst.model === 'conveyor_simple') {
+          quickActions.push(
+            { id: 'load-off', labelKey: 'run.faults.quick.loadOff', kind: 'manual', equipment: inst.id, name: 'load', value: 0 },
+          );
+          const load = numParam(inst, 'loadTph');
+          if (load !== undefined && load > 0) {
+            quickActions.push({ id: 'load-on', labelKey: 'run.faults.quick.loadOn', kind: 'manual', equipment: inst.id, name: 'load', value: load });
+          }
+        }
+        const out: RunFaultsView['equipment'][number] = {
+          id: inst.id,
+          model: inst.model,
+          faultDefs: (model?.faults ?? []).map((f) => ({ id: f.id, description: f.description })),
+          presets: Object.entries(model?.presets ?? {}).map(([name, preset]) => ({
+            name,
+            description: preset.description,
+          })),
+          roles: (model?.roles ?? []).map((r) => {
+            const role: RunFaultsView['equipment'][number]['roles'][number] = {
+              role: r.role,
+              kind: r.kind,
+              dataType: r.dataType,
+              description: r.description,
+              optional: r.optional === true,
+              signalFaultTypes: (Object.keys(SIGNAL_FAULT_KINDS) as Array<keyof typeof SIGNAL_FAULT_KINDS>)
+                .filter((type) => SIGNAL_FAULT_KINDS[type].includes(r.kind))
+                .map((type) => ({ type, params: SIGNAL_FAULT_PARAMS[type] })),
+            };
+            const tag = inst.signals?.[r.role];
+            if (tag !== undefined) role.tag = tag;
+            if (r.unit !== undefined) role.unit = r.unit;
+            return role;
+          }),
+          observables,
+          source: sources.get(inst.id) ?? null,
+          quickActions,
+        };
+        if (inst.controller !== undefined) out.controller = inst.controller;
+        return out;
+      }),
+      faults,
+      counts: countLiveFaultSchedules(faults),
+      sourceKinds: RUN_SOURCE_KINDS,
+      diagnostics: [
+        diag(
+          'RUN-W001', 'warning',
+          'source series CSV chưa được engine hỗ trợ (chỉ manual/const/ramp/sine/link)',
+          undefined, RUN_CATALOG.get('RUN-W001')?.hint,
+        ),
+      ],
+    };
+  }
+
+  /** Nguồn projection sự kiện (P6.2.4 Q2): plant ring + journal phiên ghi. */
+  runEventSources(): {
+    plantEvents: PlantEvent[];
+    plantInfo: { length: number; totalPushed: number; dropped: number };
+    journalEvents: ReturnType<SimulationBundle['sim']['journal']['events']>;
+    journalEnabled: boolean;
+  } {
+    const engine = this.plant();
+    return {
+      plantEvents: engine?.events() ?? [],
+      plantInfo: engine?.eventsInfo() ?? { length: 0, totalPushed: 0, dropped: 0 },
+      journalEvents: this.#bundle.sim.journal.events(),
+      journalEnabled: this.#bundle.sim.journal.enabled,
+    };
+  }
+
+  /** Định nghĩa + instance controller (P6.2.4 RC-06/RC-09). */
+  controllerData(): { defs: ControllerDef[]; controllers: ControllerAdapter[] } {
+    return {
+      defs: [...this.#bundle.project.config.controllers],
+      controllers: [...this.#bundle.controllers],
+    };
+  }
+
+  /** Metadata snapshot: hash dự án/seed/stepMs thật từ bundle (Q1). */
+  snapshotMeta(): { projectHash: string; seed: number; stepMs: number } {
+    return {
+      projectHash: recordingProjectHash(this.#bundle),
+      seed: this.#bundle.project.config.seed,
+      stepMs: this.#bundle.project.config.simulation.stepMs,
+    };
+  }
+
+  /** Chụp snapshot toàn sim; caller kiểm RUNNING/capability trước. */
+  createSimSnapshot(): SimSnapshot {
+    return this.#bundle.sim.snapshotAll();
+  }
+
+  /**
+   * Khôi phục snapshot (journal nhúng snapshot nguyên trạng qua
+   * restoreAll source=api). Dọn trace/delta/hasher như reset để UI/hash
+   * không trộn hai trục; trả lịch lỗi trước/sau để nêu RUN-W002.
+   */
+  restoreSimSnapshot(snapshot: SimSnapshot): {
+    before: { pending: number; active: number; total: number };
+    after: { pending: number; active: number; total: number };
+  } {
+    const before = this.liveFaultSchedules();
+    this.#bundle.sim.restoreAll(snapshot, 'api');
+    this.#hasher.reset();
+    this.#trace.clear();
+    this.#delta.clear();
+    this.#state = 'IDLE';
+    this.#lagging = false;
+    this.#achievedScale = 0;
+    this.#emitState();
+    this.#onReset?.();
+    return { before, after: this.liveFaultSchedules() };
+  }
+
+  /**
+   * Lệnh controller builtin (P6.2.4 RC-09): run=start, stop=stop qua
+   * introspection; reset chỉ khi sim không RUNNING, reset riêng
+   * component controller (tag/plant giữ nguyên — nêu rõ ở UI/audit).
+   * External đi qua GatewayManager.cpuCommand (PLCSIM) ở route.
+   */
+  controllerCommand(id: string, action: 'run' | 'stop' | 'reset'): ServiceResult {
+    const controller = this.#bundle.controllers.find((c) => c.id === id);
+    if (controller === undefined) {
+      return { ok: false, code: 'RUN-E005', message: `không có controller '${id}'` };
+    }
+    if (controller.kind !== 'builtin' || !isIntrospectable(controller)) {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `controller '${id}' (${controller.kind}) không nhận lệnh run/stop/reset qua đường builtin`,
+      };
+    }
+    if (action === 'reset' && this.#state === 'RUNNING') {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `không reset controller '${id}' khi mô phỏng đang RUNNING — tạm dừng trước`,
+      };
+    }
+    try {
+      if (action === 'run') controller.start();
+      else if (action === 'stop') void controller.stop();
+      else void controller.reset();
+    } catch (err) {
+      return {
+        ok: false, code: 'RUN-E005',
+        message: `lệnh ${action} controller '${id}' lỗi: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+    this.recordExternal({
+      kind: 'controller.runstop', source: 'api', applied: 'immediate',
+      controller: id, action,
+    });
+    this.#emitState();
+    return { ok: true };
+  }
+
   snapshot(): TagsSnapshot {
     // Giá trị qua broker (§4.1): I/Q từ TagDB, M/DB từ introspection
     // (không đọc được → bad + initial/mặc định — cùng giá trị cũ khi
@@ -892,8 +1150,18 @@ export class SimulationService {
     return { ok: true };
   }
 
-  /** reset được gọi ở mọi trạng thái (OQ-040): dừng vòng chạy rồi reset. */
-  reset(): void {
+  /** Số lịch lỗi sống sẽ mất khi reset (Q3: nêu trước khi reset). */
+  liveFaultSchedules(): { pending: number; active: number; total: number } {
+    const engine = this.plant();
+    return engine === undefined
+      ? { pending: 0, active: 0, total: 0 }
+      : countLiveFaultSchedules(engine.listFaults());
+  }
+
+  /** reset được gọi ở mọi trạng thái (OQ-040): dừng vòng chạy rồi reset.
+   * Trả số lịch lỗi đã mất (RUN-W002 phía caller/audit, Q3). */
+  reset(): { pending: number; active: number; total: number } {
+    const lostFaultSchedules = this.liveFaultSchedules();
     this.#clearTimer();
     this.#pacer.pause();
     this.#bundle.sim.resetAll('hmi');
@@ -920,6 +1188,7 @@ export class SimulationService {
     this.#delta.clear();
     this.#emitState();
     this.#onReset?.();
+    return lostFaultSchedules;
   }
 
   setTimeScale(x: number | 'max'): ServiceResult {

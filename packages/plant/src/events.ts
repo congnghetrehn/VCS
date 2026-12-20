@@ -28,12 +28,24 @@ export class EventLog {
   #head = 0;
   /** Số mục đang giữ (≤ EVENT_LOG_MAX). */
   #count = 0;
+  /** Tổng mục đã push từ lần clear gần nhất (để lộ số bị ring ghi đè). */
+  #totalPushed = 0;
 
   get length(): number {
     return this.#count;
   }
 
+  get totalPushed(): number {
+    return this.#totalPushed;
+  }
+
+  /** Số mục cũ đã bị ghi đè khi ring đầy (P6.2.4: projection lộ rõ). */
+  get dropped(): number {
+    return Math.max(0, this.#totalPushed - this.#count);
+  }
+
   push(e: PlantEvent): void {
+    this.#totalPushed++;
     if (this.#count < EVENT_LOG_MAX) {
       this.#buf.push(e);
       this.#count++;
@@ -57,5 +69,6 @@ export class EventLog {
     this.#buf.length = 0;
     this.#head = 0;
     this.#count = 0;
+    this.#totalPushed = 0;
   }
 }

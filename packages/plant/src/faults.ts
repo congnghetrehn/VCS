@@ -256,6 +256,8 @@ export class FaultManager {
         target: r.target,
         state: r.state,
         sinceMs: r.sinceMs,
+        activateAtMs: r.activateAtMs,
+        ...(r.durationMs !== undefined ? { durationMs: r.durationMs } : {}),
         params: { ...r.params },
       };
       if (r.clearedAtMs !== undefined) info.clearedAtMs = r.clearedAtMs;

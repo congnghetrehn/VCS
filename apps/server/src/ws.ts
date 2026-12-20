@@ -86,6 +86,8 @@ export interface WsHubOptions {
   workspaceBus?: EventBus;
   /** Logger cấp tiến trình (hub chạy trong session, log chung server). */
   logger?: WsLogger;
+  /** Ring diagnostics phiên cho /run/events (P6.2.4 Q2). */
+  onDiagnostic?: (d: Diagnostic) => void;
 }
 
 export interface WsLogger {
@@ -123,6 +125,7 @@ export class WsHub {
   readonly #auth: AuthLite | undefined;
   readonly #bus: EventBus;
   readonly #audit: AuditSink | undefined;
+  readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
   /** Hủy job theo id (JobService nối ở P6.0.2 commit jobs). */
   #jobCanceller: ((id: string, ctx: AuthContext) => unknown) | undefined;
   readonly #projectId: string | undefined;
@@ -140,6 +143,7 @@ export class WsHub {
     this.#auth = opts.auth;
     this.#bus = opts.eventBus ?? new EventBus();
     this.#audit = opts.audit;
+    this.#onDiagnostic = opts.onDiagnostic;
     this.#projectId = opts.projectId;
     this.#workspaceBus = opts.workspaceBus;
     this.#log = opts.logger ?? fastify.log;
@@ -390,6 +394,7 @@ export class WsHub {
 
   /** Gửi diagnostics tới mọi kết nối đã hello (khi phát sinh, OQ-053). */
   broadcastDiagnostics(d: Diagnostic): void {
+    this.#onDiagnostic?.(d);
     this.#bus.publish('problems', 'diagnostics', { items: [d] });
   }
 
@@ -732,10 +737,27 @@ export class WsHub {
           void service.stepAsync(a.steps ?? 1);
           return { ok: true, async: true };
         }
+        if (a.action === 'reset') {
+          // Q3: reset xóa lịch lỗi phiên — nêu số mất trong kết quả +
+          // audit + diagnostic RUN-W002, không mất im lặng.
+          let lost = service.liveFaultSchedules();
+          service.enqueueCommand(() => {
+            lost = service.reset();
+          });
+          this.#auditWs(ctx, 'sim.command', a.action, { lostFaultSchedules: lost });
+          if (lost.total > 0) {
+            this.broadcastDiagnostics(
+              diag(
+                'RUN-W002', 'warning',
+                `reset đã xóa ${String(lost.total)} lịch lỗi (${String(lost.pending)} pending, ${String(lost.active)} active)`,
+              ),
+            );
+          }
+          return { ok: true, lostFaultSchedules: lost };
+        }
         service.enqueueCommand(() => {
           if (a.action === 'run') service.run();
-          else if (a.action === 'pause') service.pause();
-          else service.reset();
+          else service.pause();
         });
         this.#auditWs(ctx, 'sim.command', a.action);
         return { ok: true };
@@ -819,9 +841,12 @@ export class WsHub {
       case 'plant.fault.inject': {
         require('injectFault');
         const a = z.object({ request: faultRequestSchema }).parse(args);
-        const r = serviceResult(service.plantFaultInject(a.request));
-        this.#auditWs(ctx, 'plant.fault.inject', a.request.target.equipment);
-        return r;
+        const injected = service.plantFaultInject(a.request);
+        serviceResult(injected);
+        this.#auditWs(ctx, 'plant.fault.inject', a.request.target.equipment, {
+          id: injected.id ?? null, request: a.request,
+        });
+        return { ok: true, id: injected.id };
       }
       case 'plant.fault.clear': {
         require('injectFault');
@@ -829,6 +854,14 @@ export class WsHub {
         const r = serviceResult(service.plantFaultClear(a.id));
         this.#auditWs(ctx, 'plant.fault.clear', a.id);
         return r;
+      }
+      case 'plant.fault.clearAll': {
+        require('injectFault');
+        z.strictObject({}).parse(args ?? {});
+        const cleared = service.plantFaultClearAll();
+        serviceResult(cleared);
+        this.#auditWs(ctx, 'plant.fault.clearAll', 'plant', { cleared: cleared.cleared ?? 0 });
+        return { ok: true, cleared: cleared.cleared ?? 0 };
       }
       case 'plant.fault.preset': {
         require('injectFault');
@@ -839,9 +872,10 @@ export class WsHub {
             when: faultTimingSchema.optional(),
           })
           .parse(args);
-        const r = serviceResult(service.plantFaultPreset(a.equipment, a.preset, a.when));
-        this.#auditWs(ctx, 'plant.fault.preset', a.equipment, { preset: a.preset });
-        return r;
+        const applied = service.plantFaultPreset(a.equipment, a.preset, a.when);
+        serviceResult(applied);
+        this.#auditWs(ctx, 'plant.fault.preset', a.equipment, { preset: a.preset, id: applied.id ?? null });
+        return { ok: true, id: applied.id };
       }
       case 'plant.manual.set': {
         require('controlSim');
@@ -852,7 +886,11 @@ export class WsHub {
             name: z.string().min(1).optional(),
           })
           .parse(args);
-        return serviceResult(service.plantManualSet(a.equipment, a.value, a.name));
+        const r = serviceResult(service.plantManualSet(a.equipment, a.value, a.name));
+        this.#auditWs(ctx, 'plant.manual.set', a.equipment, {
+          name: a.name ?? null, value: a.value,
+        });
+        return r;
       }
       case 'plant.source.set': {
         require('controlSim');
@@ -863,7 +901,11 @@ export class WsHub {
             name: z.string().min(1).optional(),
           })
           .parse(args);
-        return serviceResult(service.plantSourceSet(a.equipment, a.source, a.name));
+        const r = serviceResult(service.plantSourceSet(a.equipment, a.source, a.name));
+        this.#auditWs(ctx, 'plant.source.set', a.equipment, {
+          name: a.name ?? null, spec: a.source,
+        });
+        return r;
       }
       case 'tags.subscribe': {
         // Đăng ký theo kết nối (chỉ số cục bộ trong snapshot/delta);

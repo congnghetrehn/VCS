@@ -198,6 +198,38 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'run.faults',
+        title: i18nText('run.command.faults'),
+        keywords: ['run', 'fault', 'loi', 'inject', 'preset'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/faults`);
+        },
+      },
+      {
+        id: 'run.events',
+        title: i18nText('run.command.events'),
+        keywords: ['run', 'event', 'su kien', 'audit', 'journal'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/events`);
+        },
+      },
+      {
+        id: 'run.snapshots',
+        title: i18nText('run.command.snapshots'),
+        keywords: ['run', 'snapshot', 'restore'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/snapshots`);
+        },
+      },
+      {
+        id: 'run.controller',
+        title: i18nText('run.command.controller'),
+        keywords: ['run', 'controller', 'plc', 'cpu'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/controller`);
+        },
+      },
+      {
         id: 'run.scope',
         title: i18nText('run.command.scope'),
         keywords: ['run', 'scope', 'trace', 'trigger', 'cursor'],
@@ -222,15 +254,31 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('run.scope.title'),
         load: new LazyLoader(() => import('../views/RunScopeView.js')),
       },
-      ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
-      ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
+      {
+        path: '/p/:p/run/faults',
+        title: i18nText('run.faults.title'),
+        load: new LazyLoader(() => import('../views/RunFaultsView.js')),
+      },
+      {
+        path: '/p/:p/run/events',
+        title: i18nText('run.events.title'),
+        load: new LazyLoader(() => import('../views/RunEventsView.js')),
+      },
       {
         path: '/p/:p/run/recordings',
         title: i18nText('recordings.title'),
         load: new LazyLoader(() => import('../views/RunRecordingsView.js')),
       },
-      ph('/p/:p/run/snapshots', 'module.run', 'P6.2.4', 'shell.next.run'),
-      ph('/p/:p/run/controller', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/comms'),
+      {
+        path: '/p/:p/run/snapshots',
+        title: i18nText('run.snapshots.title'),
+        load: new LazyLoader(() => import('../views/RunSnapshotsView.js')),
+      },
+      {
+        path: '/p/:p/run/controller',
+        title: i18nText('run.controller.title'),
+        load: new LazyLoader(() => import('../views/RunControllerView.js')),
+      },
       ph('/p/:p/run/*', 'module.run', 'M6.2', 'shell.next.run', '/legacy/tags'),
     ],
   },

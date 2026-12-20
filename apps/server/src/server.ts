@@ -855,13 +855,14 @@ export async function createServer(
 
   // Guard route miền mutating bắt engineer (Q3 P6.0.2, giữ nguyên khi
   // P6.1.1 chuyển REST cũ vào /api/v1/*); route v1 tự ép quyền theo hành
-  // động (workspace/files/jobs/audit/env/data) không qua guard này. Chưa
+  // động (workspace/files/jobs/audit/env/data/run — run/* tự ép
+  // injectFault/controlSim/editDefinitions theo §3.4, P6.2.4) không qua guard này. Chưa
   // mở dự án thì để delegation trả 409 PJ-E005 thay vì 403.
   fastify.addHook('onRequest', async (req, reply) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
     const path = req.url.split('?')[0] ?? '';
     if (!path.startsWith('/api/v1/')) return;
-    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data)(\/|$)/.test(path)) return;
+    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run)(\/|$)/.test(path)) return;
     if (sessionRef.current === null || sessionRef.current.closing) return;
     try {
       const ctx = authenticateRequest(auth, req);

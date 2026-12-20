@@ -28,11 +28,13 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
 export {
+  SIGNAL_FAULT_KINDS,
+  SIGNAL_FAULT_PARAMS,
   signalFaultTypeSchema,
   faultTimingSchema,
   faultRequestSchema,
@@ -350,3 +352,52 @@ export type {
   RunLayoutsResponse,
   RunLayoutsSaveBody,
 } from './run-layouts.js';
+
+export {
+  runEventSourceSchema,
+  runEventCategorySchema,
+  runEventSchema,
+  projectPlantEvents,
+  projectAuditEvents,
+  projectJournalEvents,
+  projectDiagnosticEvents,
+  projectRunEvents,
+  sortRunEvents,
+  filterRunEvents,
+  countRunEvents,
+  runEventsToCsv,
+  runEventsToJson,
+  faultScheduleView,
+  countLiveFaultSchedules,
+  RUN_SOURCE_KINDS,
+  snapshotControllerSchema,
+  snapshotEntrySchema,
+  snapshotIndexSchema,
+  EMPTY_SNAPSHOT_INDEX,
+  SnapshotIndexError,
+  parseSnapshotIndex,
+  serializeSnapshotIndex,
+  upsertSnapshotEntry,
+  removeSnapshotEntry,
+  snapshotCapability,
+  snapshotCreateBodySchema,
+  runEventsQuerySchema,
+} from './run-console.js';
+export type {
+  RunEventSource,
+  RunEventCategory,
+  RunEvent,
+  PlantEventInput,
+  AuditEventInput,
+  DiagnosticEventInput,
+  RunEventProjectionInput,
+  RunEventAxis,
+  RunEventFilter,
+  FaultScheduleView,
+  RunSourceKind,
+  SnapshotController,
+  SnapshotEntry,
+  SnapshotIndex,
+  SnapshotCreateBody,
+  RunEventsQuery,
+} from './run-console.js';

@@ -1541,6 +1541,45 @@ export const PID_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã Run console P6.2.4 (faults/events/snapshots/controller). */
+export const RUN_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'RUN-E001': {
+    severity: 'error',
+    title: 'Không tìm thấy snapshot',
+    hint: 'Kiểm tra id snapshot trong .vcs/snapshots/index.json của dự án đang mở.',
+  },
+  'RUN-E002': {
+    severity: 'error',
+    title: 'Snapshot bị khóa bởi controller ngoài không hỗ trợ snapshot',
+    hint: 'capabilities.snapshot=false (vd PLCSIM/S7/OPC UA): trạng thái PLC ngoài không khôi phục được nên VCS chặn tạo/khôi phục thay vì snapshot một phần. Dùng SoftPlc/lockstep có snapshot, hoặc ghi recording best-effort.',
+  },
+  'RUN-E003': {
+    severity: 'error',
+    title: 'Index snapshot hỏng hoặc sai schema',
+    hint: 'Kiểm tra .vcs/snapshots/index.json (JSON schema vcs-snapshot-index v1); artifact gzip còn trong .vcs/artifacts, xóa index hỏng để bắt đầu lại sẽ mất danh mục tên.',
+  },
+  'RUN-E004': {
+    severity: 'error',
+    title: 'Artifact snapshot hỏng, sai định dạng hoặc không tương thích',
+    hint: 'Artifact phải là gzip JSON snapshot do VCS ghi cho cùng tập component/tag; kiểm tra hash content-addressed và project có đổi cấu trúc sau khi chụp không.',
+  },
+  'RUN-E005': {
+    severity: 'error',
+    title: 'Thao tác controller/snapshot không khả dụng ở trạng thái hiện tại',
+    hint: 'Tạm dừng mô phỏng trước khi chụp/khôi phục snapshot hoặc reset controller; lệnh CPU chỉ áp dụng cho controller hỗ trợ (SoftPlc/PLCSIM).',
+  },
+  'RUN-W001': {
+    severity: 'warning',
+    title: 'Source series CSV chưa được engine hỗ trợ',
+    hint: 'Spec §8.2 liệt kê series CSV nhưng SourceSpec/engine hiện chỉ có manual/const/ramp/sine/link; dùng ramp/sine/link hoặc ghi recording — VCS không giả lập series im lặng.',
+  },
+  'RUN-W002': {
+    severity: 'warning',
+    title: 'Reset/restore làm mất lịch lỗi đang chờ/đang active',
+    hint: 'Lịch lỗi là trạng thái phiên FaultManager (journal ghi inject/clear khi đang ghi); reset xóa lịch, restore quay về lịch trong snapshot. Tiêm lại lịch cần thiết sau reset.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

@@ -19,13 +19,14 @@ import {
 } from '../api/recordings.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
+import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
 
 function shortHash(hash: string | undefined): string {
   return hash === undefined ? '—' : `${hash.slice(0, 12)}…`;
 }
 
-export default function RunRecordingsView({ lang, projectId }: RouteViewProps) {
+export default function RunRecordingsView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
   // role null = localhost engineer ngầm; server vẫn ép quyền (tiền lệ P6.1).
   const canControl = role === null || can(role, 'controlSim');
@@ -126,6 +127,7 @@ export default function RunRecordingsView({ lang, projectId }: RouteViewProps) {
         {t(lang, 'recordings.title')}
       </h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'recordings.subtitle')}</p>
+      <RunTabs lang={lang} projectId={projectId} active="recordings" navigate={navigate} />
       {!canControl && (
         <p className="mt-2 text-sm text-muted">{t(lang, 'recordings.readOnly')}</p>
       )}
