@@ -1,5 +1,5 @@
 // @vcs/analysis — reference graph/rename (M6 §7.4) + sổ nguồn (§7.1) +
-// nhất quán A/B/C (§7.3, P6.1.3) + topology (§7.2, P6.1.4), lõi thuần không I/O.
+// nhất quán A/B/C (§7.3, P6.1.3) + topology (§7.2, P6.1.4) + design review DR (§7.5, P6.1.5), lõi thuần không I/O.
 export {
   buildReferenceGraph,
   entityKey,
@@ -73,3 +73,22 @@ export {
   type TopologyCeInput,
   type SuggestTopologyInput,
 } from './topology.js';
+export {
+  DESIGN_REVIEW_FILE,
+  CE_NORMALIZED_FILE,
+  DR_DELAY_OUTLIER_FACTOR,
+  DR_DELAY_OUTLIER_MIN_MS,
+  DR_DELAY_MIN_SAMPLES,
+  isEstopCause,
+  runDesignReview,
+  parseDesignReviewFile,
+  serializeDesignReviewFile,
+  dedupeCeOrphanProblems,
+  type DesignReviewCe,
+  type DesignReviewCeCause,
+  type DesignReviewCeEffect,
+  type DesignReviewCeCell,
+  type DesignReviewSequence,
+  type DesignReviewInput,
+  type ParseDesignReviewFileResult,
+} from './design-review.js';

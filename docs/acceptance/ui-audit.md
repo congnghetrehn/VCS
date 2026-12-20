@@ -13,6 +13,7 @@
 - [9. Cập nhật P6.0.4 (2026-12-19): khung shell/registry/design system đã có](#9-cập-nhật-p604-2026-12-19-khung-shellregistrydesign-system-đã-có)
 - [Cập nhật P6.0.5 (2026-12-19)](#cập-nhật-p605-2026-12-19)
 - [Cập nhật P6.1.1 (2026-12-20)](#cập-nhật-p611-2026-12-20)
+- [Cập nhật P6.1.5 (2026-12-20) — đóng M6.1, chờ G6.1](#cập-nhật-p615-2026-12-20--đóng-m61-chờ-g61)
 
 > P6.0.1 (docs/specs/M6-webapp-spec.md/§18, docs/PROMPTS.md/§6), audit 2026-12-19 trên `develop` `68f3c8f`. Ma trận năng lực CLI/API ↔ UI chi tiết: docs/parity-matrix.md (kiểm bằng `node scripts/check-parity.mjs`). File này là kiểm kê **màn hình + khung + golden path** và danh sách việc sửa; không sửa hành vi M0–M5 trong prompt này.
 
@@ -134,3 +135,11 @@ Kết luận: **chưa GP nào đi trọn bằng UI**; GP1/GP2/GP5 đi được �
 - **Data refs/rename:** `/p/:p/data/refs` where-used/impact + chẩn đoán treo; dialog rename diff theo file + undo toast (engineer), TagManager cột "dùng ở" + nút rename; witness/instructor chỉ xem, trainee không thấy module data và API trả 403.
 - **Bằng chứng:** e2e rename `BIN01`→`BIN02` trên bản sao crusher-sequence + axe 0 serious/critical + ảnh `docs/acceptance/M6/P6.1.1/refs-rename-dialog.png`; parity có UI 9/một phần 22/chưa 8 (docs/parity-matrix.md).
 - **Còn lại:** Data hub P6.1.2–P6.1.5 (equipment/requirements/consistency/topology/design-review), run console M6.2, FAT M6.3.
+
+## Cập nhật P6.1.5 (2026-12-20) — đóng M6.1, chờ G6.1
+
+> Đối chiếu §7.5: design review DR-001…012 đã có màn thật (docs/STATE.md/§51); P6.1.2 sổ nguồn, P6.1.3 consistency, P6.1.4 topology đã merge trước đó (docs/STATE.md/§48–§50).
+
+- **Design review:** `/p/:p/data/design-review` lọc mức/quy tắc/trạng thái/thiết bị + nhóm thiết bị, bằng chứng hàng/cột C&E + gợi ý sửa, accept/revoke engineer (file `tests/design-review.yaml` + audit), xuất CSV/XLSX/JSON, DR-010/011 hiện chưa chạy — M6.3 tường minh; witness/instructor xem+xuất, trainee chặn registry + server 403; Ctrl+K tìm finding.
+- **Bằng chứng:** crusher đúng 7 finding DR-008 tính tay, e2e `apps/web/e2e/data-design-review.spec.ts` cổng 4180 + axe 0 serious/critical + ảnh `docs/acceptance/M6/P6.1.5/design-review.png`/`design-review-detail.png`, gói cổng docs/acceptance/M6/G1.md (chưa ký); parity có UI 13/một phần 22/chưa 8 (docs/parity-matrix.md).
+- **Còn lại:** anh Tiến xác nhận G6.1 (OQ-508…511 + OQ-512…516), run console M6.2, FAT M6.3 (sequence thật cho DR-010/011).

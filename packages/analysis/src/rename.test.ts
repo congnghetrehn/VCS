@@ -210,3 +210,38 @@ describe('previewRename equipment/screen/test', () => {
     expect(p.files.find((x) => x.file === 'tests/demo.test.yaml')?.newText).toContain('{ ESTOP_OK2: true }');
   });
 });
+
+describe('rename quét tests/design-review.yaml (P6.1.5)', () => {
+  const withAcceptance = (): ProjectFile[] => [
+    ...files(),
+    {
+      path: 'tests/design-review.yaml',
+      text: [
+        'schemaVersion: 1',
+        'acceptances:',
+        '  - rule: DR-008',
+        '    equipment: M01',
+        '    tag: M01_RUN_CMD',
+        '    note: reset cứng ngoài C&E',
+        '    acceptedBy: eng',
+        '    acceptedAt: "2026-12-20T10:00:00.000Z"',
+        '',
+      ].join('\n'),
+    },
+  ];
+
+  it('rename equipment cập nhật acceptance subject cùng giao dịch', () => {
+    const preview = previewRename(withAcceptance(), 'equipment', 'M01', 'M02');
+    expect(preview.blocked).toBe(false);
+    const change = preview.files.find((f) => f.file === 'tests/design-review.yaml');
+    expect(change?.newText).toContain('equipment: M02');
+    expect(change?.newText).not.toContain('equipment: M01');
+  });
+
+  it('rename tag cập nhật acceptance tag', () => {
+    const preview = previewRename(withAcceptance(), 'tag', 'M01_RUN_CMD', 'M01_CMD');
+    expect(preview.blocked).toBe(false);
+    const change = preview.files.find((f) => f.file === 'tests/design-review.yaml');
+    expect(change?.newText).toContain('tag: M01_CMD');
+  });
+});

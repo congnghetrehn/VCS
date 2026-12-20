@@ -1407,9 +1407,74 @@ export const TOP_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã design review C&E/sequence M6 (docs/specs/M6-webapp-spec.md/§7.5, P6.1.5). */
+export const DR_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'DR-001': {
+    severity: 'warning',
+    title: 'Cause không có effect nào trong ma trận C&E',
+    hint: 'Thêm cell effect cho cause, hoặc xóa cause thừa khỏi ma trận C&E rồi import lại.',
+  },
+  'DR-002': {
+    severity: 'warning',
+    title: 'Effect không có cause nào tham chiếu trong ma trận C&E',
+    hint: 'Thêm cause/cell kích hoạt effect, hoặc xóa cột effect thừa khỏi ma trận C&E.',
+  },
+  'DR-003': {
+    severity: 'warning',
+    title: 'Thiết bị chỉ bị dừng bởi E-stop (thiếu bảo vệ riêng)',
+    hint: 'Bổ sung cause bảo vệ riêng cho thiết bị (quá tải, pull-cord, zero-speed…) ngoài E-stop.',
+  },
+  'DR-004': {
+    severity: 'error',
+    title: 'Mâu thuẫn C&E: một cause vừa dừng vừa khởi động cùng thiết bị',
+    hint: 'Tách cause hoặc sửa cell: cùng một điều kiện không được vừa start vừa stop/trip một thiết bị.',
+  },
+  'DR-005': {
+    severity: 'warning',
+    title: 'Trip lan truyền sai hướng so với topology (dừng hạ nguồn thay vì thượng nguồn)',
+    hint: 'Trip thiết bị phải dừng thượng nguồn cấp liệu; kiểm tra cell C&E và chiều cạnh material trong topology.',
+  },
+  'DR-006': {
+    severity: 'error',
+    title: 'Chu trình trip/khóa lẫn nhau giữa các thiết bị',
+    hint: 'Phá chu trình khóa: một thiết bị trong vòng phải khởi động được độc lập, hoặc ghi nhận chấp nhận rủi ro kèm lý do.',
+  },
+  'DR-007': {
+    severity: 'warning',
+    title: 'Thiết bị có start nhưng thiếu permissive/inhibit',
+    hint: 'Bổ sung effect inhibit/permissive cho thiết bị trước khi cho phép start.',
+  },
+  'DR-008': {
+    severity: 'warning',
+    title: 'Thiếu đường reset cho lỗi chốt (trip không có reset trong C&E)',
+    hint: 'Bổ sung effect/cell reset cho thiết bị bị trip chốt trong ma trận C&E, hoặc chấp nhận rủi ro kèm lý do.',
+  },
+  'DR-009': {
+    severity: 'warning',
+    title: 'Delay C&E bất thường (rất lớn hoặc 0 so với nhóm)',
+    hint: 'Kiểm tra đơn vị delay trong ma trận (giây/ms) và so với các cell cùng nhóm trước khi chốt.',
+  },
+  'DR-010': {
+    severity: 'warning',
+    title: 'Sequence tham chiếu thiết bị không có trong C&E',
+    hint: 'Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence; rule chạy khi có schema sequences (M6.3).',
+  },
+  'DR-011': {
+    severity: 'warning',
+    title: 'Thứ tự start/stop của sequence vi phạm topology',
+    hint: 'Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); rule chạy khi có schema sequences (M6.3).',
+  },
+  'DR-012': {
+    severity: 'error',
+    title: 'Cause tham chiếu tag không tồn tại hoặc chưa gán tag',
+    hint: 'Gán tag cho cause và khai báo tag trong tags.yaml, hoặc sửa tên tag trong ma trận C&E.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
  * (OQ-107); P2.6 thêm I cho mã info IO-I001; P4.8 thêm HMI-EXPORT-NNN
- * (mã import/export của designer, dạng dài hơn mẫu chuẩn). */
-export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3})\b/g;
+ * (mã import/export của designer, dạng dài hơn mẫu chuẩn); P6.1.5 thêm
+ * DR-001…012 (design review §7.5, không có chữ mức). */
+export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3}|DR-\d{3})\b/g;

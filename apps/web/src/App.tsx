@@ -25,6 +25,7 @@ import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
 import { TokenDialog } from './shell/TokenDialog.js';
 import {
+  refreshDesignReviewSearch,
   refreshEquipmentSearch,
   refreshSourceSearch,
   refreshTagSearch,
@@ -246,6 +247,7 @@ export function App() {
     void refreshTagSearch(openProjectId);
     void refreshSourceSearch(openProjectId);
     void refreshEquipmentSearch(openProjectId);
+    void refreshDesignReviewSearch(openProjectId);
   }, [openProjectId]);
 
   // Chưa mở dự án thì WS v2 chưa có session để welcome vai trò; lấy vai

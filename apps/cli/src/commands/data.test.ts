@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StoreRepo, openStore } from '@vcs/store';
 import {
   dataConsistencyCommand,
+  dataDesignReviewCommand,
   dataImpactCommand,
   dataRenameCommand,
   dataSourcesAddCommand,
@@ -231,5 +232,86 @@ describe('vcs data topology validate|suggest (P6.1.4)', () => {
     };
     expect(suggest.suggestions.length).toBeGreaterThan(0);
     expect(suggest.suggestions[0]?.evidence.length).toBeGreaterThan(0);
+  });
+});
+
+describe('vcs data design-review (P6.1.5)', () => {
+  async function crusher(): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-design-review-'));
+    await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    return dir;
+  }
+
+  it('crusher: 7 DR-008, DR-010/011 chưa chạy M6.3, exit theo --fail-on', async () => {
+    const dir = await crusher();
+    const { lines } = capture();
+    expect(await dataDesignReviewCommand(dir)).toBe(0);
+    const out = lines.join('\n');
+    expect(out.match(/DR-008 \[open\]/g)).toHaveLength(7);
+    expect(out).toContain('DR-010 chưa chạy — M6.3');
+    expect(out).toContain('DR-011 chưa chạy — M6.3');
+    expect(await dataDesignReviewCommand(dir, { failOn: 'warning' })).toBe(2);
+    expect(await dataDesignReviewCommand(dir, { failOn: 'never' })).toBe(0);
+    expect(await dataDesignReviewCommand(dir, { failOn: 'sai' })).toBe(3);
+    expect(await dataDesignReviewCommand(undefined)).toBe(3);
+  });
+
+  it('--json + --export csv/xlsx/json + audit design-review.exported', async () => {
+    const dir = await crusher();
+    const { lines } = capture();
+    expect(await dataDesignReviewCommand(dir, { json: true })).toBe(0);
+    const report = JSON.parse(lines.join('\n')) as {
+      summary: { total: number };
+      findings: Array<{ key: string; rule: string }>;
+    };
+    expect(report.summary.total).toBe(7);
+    expect(report.findings.every((f) => f.rule === 'DR-008')).toBe(true);
+    for (const ext of ['csv', 'xlsx', 'json'] as const) {
+      const path = join(dir, `design-review.${ext}`);
+      expect(await dataDesignReviewCommand(dir, { export: path })).toBe(0);
+      const bytes = await readFile(path);
+      if (ext === 'csv') expect(bytes.toString('utf8').charCodeAt(0)).toBe(0xfeff);
+      if (ext === 'xlsx') expect(bytes.subarray(0, 2).toString()).toBe('PK');
+      if (ext === 'json') {
+        expect((JSON.parse(bytes.toString('utf8')) as { summary: { total: number } }).summary.total).toBe(7);
+      }
+    }
+    expect(await dataDesignReviewCommand(dir, { export: join(dir, 'x.pdf') })).toBe(3);
+    const store = openStore(dir);
+    try {
+      const audit = new StoreRepo(store.driver).listAudit({ limit: 20, offset: 0 });
+      expect(JSON.stringify(audit).match(/design-review\.exported/g)).toHaveLength(3);
+    } finally {
+      store.close();
+    }
+  });
+
+  it('--accept/--revoke cần --note + --yes, ghi file + audit actor cli', async () => {
+    const dir = await crusher();
+    const { lines } = capture();
+    expect(await dataDesignReviewCommand(dir, { json: true })).toBe(0);
+    const report = JSON.parse(lines.join('\n')) as {
+      findings: Array<{ key: string; subject: { equipment?: string } }>;
+    };
+    const key = report.findings.find((f) => f.subject.equipment === 'AF01')?.key as string;
+    expect(await dataDesignReviewCommand(dir, { accept: key, yes: true })).toBe(3);
+    expect(await dataDesignReviewCommand(dir, { accept: key, note: 'x' })).toBe(3);
+    expect(
+      await dataDesignReviewCommand(dir, { accept: key, note: 'reset cứng ngoài C&E', yes: true }),
+    ).toBe(0);
+    const text = await readFile(join(dir, 'tests', 'design-review.yaml'), 'utf8');
+    expect(text).toContain('equipment: AF01');
+    expect(text).toContain('acceptedBy: cli');
+    expect(await dataDesignReviewCommand(dir, { revoke: key })).toBe(3);
+    expect(await dataDesignReviewCommand(dir, { revoke: key, yes: true })).toBe(0);
+    expect(await dataDesignReviewCommand(dir, { revoke: key, yes: true })).toBe(2);
+    const store = openStore(dir);
+    try {
+      const audit = JSON.stringify(new StoreRepo(store.driver).listAudit({ limit: 20, offset: 0 }));
+      expect(audit).toContain('design-review.accepted');
+      expect(audit).toContain('design-review.revoked');
+    } finally {
+      store.close();
+    }
   });
 });

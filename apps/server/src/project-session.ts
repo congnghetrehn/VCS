@@ -60,6 +60,9 @@ import { ConsistencyService } from './consistency-service.js';
 import { TopologyService } from './topology-service.js';
 import { EquipmentParamsService } from './equipment-params-service.js';
 import { registerTopologyRoutes } from './routes/v1/topology.js';
+import { DesignReviewService } from './design-review-service.js';
+import { registerDesignReviewRoutes } from './routes/v1/design-review.js';
+import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
 
@@ -166,6 +169,7 @@ export class ProjectSession {
   readonly sources: SourceService;
   readonly consistency: ConsistencyService;
   readonly topology: TopologyService;
+  readonly designReview: DesignReviewService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -197,6 +201,7 @@ export class ProjectSession {
       sources: SourceService;
       consistency: ConsistencyService;
       topology: TopologyService;
+      designReview: DesignReviewService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -222,6 +227,7 @@ export class ProjectSession {
     this.sources = parts.sources;
     this.consistency = parts.consistency;
     this.topology = parts.topology;
+    this.designReview = parts.designReview;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -246,21 +252,27 @@ export class ProjectSession {
     });
   }
 
-  /** Problems gộp mọi nguồn (DH-05): startup + runtime + graph + CON-* + TOP-*. */
+  /** Problems gộp mọi nguồn (DH-05): startup + runtime + graph + CON-* +
+   * TOP-* + DR-* mở; CE-W001/W003 khử trùng với DR-001/002 (P6.1.5). */
   problems(): Diagnostic[] {
-    return aggregateProblems([
-      this.startupDiagnostics,
-      this.service.projectDiagnostics,
-      this.data.graph().diagnostics,
-      this.consistency.diagnostics(),
-      this.topology.diagnostics(),
-    ]);
+    return dedupeCeOrphanProblems(
+      aggregateProblems([
+        this.startupDiagnostics,
+        this.service.projectDiagnostics,
+        this.data.graph().diagnostics,
+        this.consistency.diagnostics(),
+        this.topology.diagnostics(),
+        this.designReview.diagnostics(),
+      ]),
+      this.designReview.suppressedOrphans(),
+    );
   }
 
   publishProblems(): void {
     this.data.invalidate();
     this.consistency.invalidate();
     this.topology.invalidate();
+    this.designReview.invalidate();
     this.hub.eventBus.publish('problems', 'problems.snapshot', { items: this.problems() });
   }
 
@@ -385,20 +397,26 @@ export class ProjectSession {
     const sources = new SourceService(dir, { data });
     const consistency = new ConsistencyService(dir);
     const topology = new TopologyService(dir);
+    const designReview = new DesignReviewService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
       consistency.invalidate();
       topology.invalidate();
+      designReview.invalidate();
       hub.eventBus.publish('problems', 'problems.snapshot', {
-        items: aggregateProblems([
-          model.diagnostics,
-          service.projectDiagnostics,
-          data.graph().diagnostics,
-          consistency.diagnostics(),
-          topology.diagnostics(),
-        ]),
+        items: dedupeCeOrphanProblems(
+          aggregateProblems([
+            model.diagnostics,
+            service.projectDiagnostics,
+            data.graph().diagnostics,
+            consistency.diagnostics(),
+            topology.diagnostics(),
+            designReview.diagnostics(),
+          ]),
+          designReview.suppressedOrphans(),
+        ),
       });
     });
     registerCleanup(() => files.close());
@@ -483,6 +501,7 @@ export class ProjectSession {
       sources,
       consistency,
       topology,
+      designReview,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -529,6 +548,19 @@ export class ProjectSession {
         this.hub.eventBus.publish('files', 'files.changed', {
           path: this.topology.topologyPath,
           etag: this.topology.get().etag,
+        });
+      },
+    });
+    registerDesignReviewRoutes(fastify, {
+      designReview: this.designReview,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: this.designReview.report().acceptancePath,
+          etag: this.designReview.report().acceptanceEtag,
         });
       },
     });

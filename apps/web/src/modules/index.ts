@@ -9,6 +9,7 @@
 import type { Role } from '@vcs/schemas';
 import { LazyLoader } from '../router/router-core.js';
 import {
+  designReviewSearchProvider,
   equipmentSearchProvider,
   projectSearchProvider,
   sourceSearchProvider,
@@ -99,7 +100,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 30,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('data/io'),
-    searchProviders: [sourceSearchProvider, equipmentSearchProvider],
+    searchProviders: [sourceSearchProvider, equipmentSearchProvider, designReviewSearchProvider],
     routes: [
       {
         path: '/p/:p/data/sources',
@@ -121,7 +122,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('consistency.title'),
         load: new LazyLoader(() => import('../views/DataConsistencyView.js')),
       },
-      ph('/p/:p/data/design-review', 'module.data', 'P6.1.5', 'shell.next.data', '/legacy/ce'),
+      {
+        path: '/p/:p/data/design-review',
+        title: i18nText('designReview.title'),
+        load: new LazyLoader(() => import('../views/DataDesignReviewView.js')),
+      },
       {
         path: '/p/:p/data/refs',
         title: i18nText('module.data'),

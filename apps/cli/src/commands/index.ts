@@ -23,6 +23,7 @@ import { validateCommand } from './validate.js';
 import { workspaceExportCommand, workspaceImportCommand } from './workspace.js';
 import {
   dataConsistencyCommand,
+  dataDesignReviewCommand,
   dataImpactCommand,
   dataRenameCommand,
   dataSourcesAddCommand,
@@ -587,6 +588,36 @@ export function createProgram(): Command {
     .action(
       (dir: string | undefined, opts: { json?: boolean; failOn?: string }) => {
         process.exitCode = dataTopologySuggestCommand(dir, opts);
+      },
+    );
+
+  data
+    .command('design-review')
+    .description(
+      'Design review DR-001…012 trên C&E/topology + accept/revoke rủi ro + xuất CSV/XLSX/JSON (exit 0 ok, 2 vượt --fail-on/lỗi dữ liệu, 3 sai tham số/thiếu --yes)',
+    )
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .option('--export <file>', 'xuất báo cáo .csv (UTF-8 BOM), .xlsx hoặc .json tất định')
+    .option('--fail-on <level>', 'error|warning|never (mặc định error)')
+    .option('--accept <key>', 'chấp nhận rủi ro finding theo key (cần --note + --yes)')
+    .option('--revoke <key>', 'thu hồi chấp nhận rủi ro theo key (cần --yes)')
+    .option('--note <text>', 'lý do chấp nhận rủi ro')
+    .option('--yes', 'xác nhận accept/revoke')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: {
+          json?: boolean;
+          export?: string;
+          failOn?: string;
+          accept?: string;
+          revoke?: string;
+          note?: string;
+          yes?: boolean;
+        },
+      ) => {
+        process.exitCode = await dataDesignReviewCommand(dir, opts);
       },
     );
 
