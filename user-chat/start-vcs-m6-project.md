@@ -236,3 +236,15 @@ Chốt A hết Q1–Q3, em triển khai P6.2.2 + gate độc lập bản sao s�
 
 ## 2026-12-20 20:49 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.2.2 với phê duyệt gộp ạ: PID_SIM, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.2.3.
+
+## 2026-12-20 21:40 +07 — Charmy_03 (báo cáo P6.2.2)
+P6.2.2 xong PR #165 merge develop `37a9da8`, main nguyên: PID_SIM Tracking/back-calculation/alias cảnh báo, pid-loop hội tụ PV 50,002. Gate unit 6008/1, bundle 189,4KB, baseline hash không đổi, CI Windows 8/8; gate bắt lỗi CLI record option bị nuốt, sửa gốc. Đang lập plan P6.2.3 run console/scope.
+
+## 2026-12-20 21:41 +07 — Charmy_03 (plan P6.2.3)
+Plan P6.2.3 overview/watch/scope trigger/cursor/xuất. Ba câu A: Q1 uplot 1.6.32 exact-pin lazy; Q2 quyền §3.4 ghi/force qua journal; Q3 bố cục run/layouts.yaml. Option chốt A gộp phê duyệt.
+
+## 2026-12-20 21:43 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.2.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 21:43 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.2.3 với phê duyệt gộp ạ: overview/watch/scope, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.2.4.
