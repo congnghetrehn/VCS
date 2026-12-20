@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StoreRepo, openStore } from '@vcs/store';
 import {
+  dataConsistencyCommand,
   dataImpactCommand,
   dataRenameCommand,
   dataSourcesAddCommand,
@@ -127,5 +128,50 @@ describe('vcs data sources list|add|import|reimport', () => {
     expect(dataSourcesAddCommand(dir, 'motor-list', csvPath, { name: 'Motors' })).toBe(0);
     expect(await dataSourcesImportCommand(dir, 'motors', { yes: true }, true)).toBe(2);
     expect(dataSourcesListCommand(undefined)).toBe(3);
+  });
+});
+
+describe('vcs data consistency (P6.1.3)', () => {
+  it('motor A+F: cảnh báo W006 chưa gán, exit 0 mặc định, --fail-on warning exit 2', async () => {
+    const dir = await tempProject();
+    const { lines } = capture();
+    expect(await dataConsistencyCommand(dir)).toBe(0);
+    expect(lines.join('\n')).toContain('CON-W006');
+    expect(lines.join('\n')).toContain('Nhất quán A/B/C');
+    expect(await dataConsistencyCommand(dir, { failOn: 'warning' })).toBe(2);
+    expect(await dataConsistencyCommand(dir, { failOn: 'never' })).toBe(0);
+    expect(await dataConsistencyCommand(dir, { failOn: 'sai' })).toBe(3);
+    expect(await dataConsistencyCommand(undefined)).toBe(3);
+  });
+
+  it('--json + --export csv BOM/xlsx + audit consistency.exported', async () => {
+    const dir = await tempProject();
+    const { lines } = capture();
+    expect(await dataConsistencyCommand(dir, { json: true })).toBe(0);
+    const parsed = JSON.parse(lines.join('\n')) as {
+      summary: { entities: number; warnings: number };
+    };
+    expect(parsed.summary.entities).toBe(8);
+    expect(parsed.summary.warnings).toBeGreaterThan(0);
+
+    const csvPath = join(dir, 'consistency.csv');
+    expect(await dataConsistencyCommand(dir, { export: csvPath })).toBe(0);
+    const csv = await readFile(csvPath, 'utf8');
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv).toContain('CON-W006');
+
+    const xlsxPath = join(dir, 'consistency.xlsx');
+    expect(await dataConsistencyCommand(dir, { export: xlsxPath })).toBe(0);
+    expect((await readFile(xlsxPath)).subarray(0, 2).toString()).toBe('PK');
+    expect(await dataConsistencyCommand(dir, { export: join(dir, 'x.pdf') })).toBe(3);
+
+    const store = openStore(dir);
+    try {
+      const audit = new StoreRepo(store.driver).listAudit({ limit: 20, offset: 0 });
+      const exported = JSON.stringify(audit).match(/consistency\.exported/g) ?? [];
+      expect(exported).toHaveLength(2);
+    } finally {
+      store.close();
+    }
   });
 });

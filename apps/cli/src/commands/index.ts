@@ -22,6 +22,7 @@ import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
 import { workspaceExportCommand, workspaceImportCommand } from './workspace.js';
 import {
+  dataConsistencyCommand,
   dataImpactCommand,
   dataRenameCommand,
   dataSourcesAddCommand,
@@ -540,6 +541,24 @@ export function createProgram(): Command {
         opts: { dryRun?: boolean; yes?: boolean; confirmIoSource?: boolean; json?: boolean },
       ) => {
         process.exitCode = dataRenameCommand(dir, kind, oldId, newId, opts);
+      },
+    );
+
+  data
+    .command('consistency')
+    .description(
+      'Nhất quán A/B/C I/O–PLC–SCADA + xuất danh sách thay đổi CSV/XLSX (exit 0 ok, 2 vượt --fail-on, 3 sai tham số)',
+    )
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .option('--export <file>', 'xuất danh sách thay đổi .csv (UTF-8 BOM) hoặc .xlsx (sheet tóm tắt)')
+    .option('--fail-on <level>', 'error|warning|never (mặc định error)')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: { json?: boolean; export?: string; failOn?: string },
+      ) => {
+        process.exitCode = await dataConsistencyCommand(dir, opts);
       },
     );
 

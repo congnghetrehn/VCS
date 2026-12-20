@@ -3,11 +3,19 @@
 // Exit 0 ok, 2 lỗi dữ liệu (REF-*), 3 sai tham số/thiếu xác nhận.
 // Rename ghi giao dịch + audit data.renamed vào store dự án (actor cli).
 
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import type { EntityKind, RenameKind } from '@vcs/analysis';
 import { formatDiagnostic, sourceKindSchema } from '@vcs/schemas';
-import { DataService, DataServiceError, SourceService, SourceServiceError } from '@vcs/server';
+import {
+  ConsistencyService,
+  DataService,
+  DataServiceError,
+  SourceService,
+  SourceServiceError,
+  consistencyToCsv,
+  consistencyToXlsx,
+} from '@vcs/server';
 import { StoreRepo, openStore } from '@vcs/store';
 
 const IMPACT_KINDS: EntityKind[] = [
@@ -223,7 +231,7 @@ function auditCli(dir: string, action: string, entity: string, detail: unknown):
     store = openStore(dir);
   } catch (err) {
     console.error(
-      `vcs data sources: không mở được store dự án để ghi audit: ${err instanceof Error ? err.message : String(err)}`,
+      `vcs data: không mở được store dự án để ghi audit: ${err instanceof Error ? err.message : String(err)}`,
     );
     return false;
   }
@@ -398,4 +406,97 @@ export async function dataSourcesImportCommand(
     }
     throw err;
   }
+}
+
+// --- Nhất quán A/B/C (P6.1.3, §7.3): parity API /api/v1/data/consistency --
+
+export interface DataConsistencyOptions {
+  json?: boolean;
+  /** Đường file xuất .csv/.xlsx (định dạng suy từ đuôi file). */
+  export?: string;
+  /** error (mặc định) | warning | never — ngưỡng exit 2. */
+  failOn?: string;
+}
+
+export async function dataConsistencyCommand(
+  dir: string | undefined,
+  opts: DataConsistencyOptions = {},
+): Promise<number> {
+  const failOn = opts.failOn ?? 'error';
+  if (dir === undefined || !isDirectory(dir) || !['error', 'warning', 'never'].includes(failOn)) {
+    console.error(
+      'vcs data consistency: dùng: vcs data consistency <dir> [--json] [--export <file.csv|file.xlsx>] [--fail-on error|warning|never]',
+    );
+    return 3;
+  }
+  let exportFormat: 'csv' | 'xlsx' | undefined;
+  if (opts.export !== undefined) {
+    const lower = opts.export.toLowerCase();
+    if (lower.endsWith('.csv')) exportFormat = 'csv';
+    else if (lower.endsWith('.xlsx')) exportFormat = 'xlsx';
+    else {
+      console.error(`vcs data consistency: --export phải là file .csv hoặc .xlsx, đang là '${opts.export}'`);
+      return 3;
+    }
+  }
+  const report = new ConsistencyService(dir).report();
+
+  if (opts.export !== undefined && exportFormat !== undefined) {
+    try {
+      const bytes =
+        exportFormat === 'csv'
+          ? Buffer.from(consistencyToCsv(report), 'utf8')
+          : await consistencyToXlsx(report);
+      writeFileSync(resolve(opts.export), bytes);
+    } catch (err) {
+      console.error(
+        `vcs data consistency: không ghi được '${opts.export}': ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return 2;
+    }
+    if (
+      !auditCli(dir, 'consistency.exported', 'consistency:A/B/C', {
+        format: exportFormat,
+        file: basename(opts.export),
+        entities: report.summary.entities,
+        errors: report.summary.errors,
+        warnings: report.summary.warnings,
+        findings: report.findings.length,
+        via: 'cli',
+      })
+    ) {
+      return 2;
+    }
+  }
+
+  if (opts.json === true) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    for (const d of report.loadDiagnostics) console.log(formatDiagnostic(d));
+    for (const f of report.findings) {
+      console.log(
+        `${f.severity} ${f.code} ${f.name} [${f.sets.join('/') || 'F'}]: ${f.message}` +
+          (f.suggestion !== undefined ? ` — gợi ý: ${f.suggestion}` : ''),
+      );
+    }
+    const s = report.summary;
+    console.log(
+      `Nhất quán A/B/C: ${String(s.entities)} thực thể, khớp ${String(s.ok)}, ` +
+        `${String(s.errors)} lỗi, ${String(s.warnings)} cảnh báo ` +
+        `(A=${String(s.sets.A.count)} B=${String(s.sets.B.count)} C=${String(s.sets.C.count)})` +
+        (opts.export !== undefined ? ` — đã xuất ${opts.export}` : ''),
+    );
+    for (const source of report.sources) {
+      if (source.status === 'stale' || source.status === 'error') {
+        console.log(
+          `nguồn ${source.id} (${source.kind}) ${source.status}: hash sổ ${source.hash ?? '—'}, ` +
+            `hash hiện tại ${source.currentHash ?? '—'}, import gần nhất ${source.lastImportAt ?? '—'}`,
+        );
+      }
+    }
+  }
+  if (failOn === 'never') return 0;
+  if (report.summary.errors > 0) return 2;
+  if (failOn === 'warning' && report.summary.warnings > 0) return 2;
+  return 0;
 }
