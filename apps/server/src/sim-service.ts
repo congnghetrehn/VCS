@@ -303,7 +303,7 @@ export class SimulationService {
       if (catalogDef?.signal?.scaling !== undefined) d.scaling = catalogDef.signal.scaling;
       if (catalogDef?.equipment !== undefined) d.equipment = catalogDef.equipment;
       if (catalogDef?.role !== undefined) d.role = catalogDef.role;
-      if (catalogDef?.signal?.kind !== undefined) d.kind = catalogDef.signal.kind;
+      if (catalogDef?.signal?.kind != null) d.kind = catalogDef.signal.kind;
       return d;
     });
     // Một subscriber '*' duy nhất gom thay đổi I/Q vào bộ đệm
