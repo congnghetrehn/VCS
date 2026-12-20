@@ -118,6 +118,17 @@ export function registerRecordingsRoutes(
     }
   });
 
+  fastify.get('/api/v1/run/recordings/:id/replay-result', (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    try {
+      const { id } = z.object({ id: z.string().min(1) }).parse(req.params);
+      return { result: recordings.lastReplay(id) };
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
   fastify.post('/api/v1/run/recordings/:id/replay', (req, reply) => {
     const ctx = requireAction(auth, 'controlSim', req, reply);
     if (ctx === undefined) return;

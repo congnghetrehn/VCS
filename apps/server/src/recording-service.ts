@@ -17,6 +17,7 @@ import {
   RecordingFormatError,
   diag,
   parseRecording,
+  replayResultSchema,
   serializeRecording,
   type Diagnostic,
   type RecordingFile,
@@ -366,6 +367,19 @@ export class RecordingService {
       }
       throw err;
     }
+  }
+
+  /** Kết quả replay gần nhất của bản ghi (runs kind=replay), null nếu chưa. */
+  lastReplay(id: string): ReplayResult | null {
+    this.get(id);
+    const runs = this.#deps.repo.listRuns({ kind: 'replay', limit: 100, offset: 0 }).items;
+    for (const run of runs) {
+      const parsed = replayResultSchema.safeParse(run.summary);
+      if (parsed.success && parsed.data.recordingId === id) {
+        return { ...parsed.data, runId: run.id };
+      }
+    }
+    return null;
   }
 
   /** Replay qua JobService lane sim (API/UI): trả job summary ngay. */

@@ -199,6 +199,11 @@ describe('API /api/v1/run/recordings', () => {
     expect(runs.some((r) => r.kind === 'replay' && r.status === 'done')).toBe(true);
     expect(session.repo.listAudit({ limit: 50, offset: 0 }).items.map((a) => a.action))
       .toContain('recording.replayed');
+    const last = await session.routes.inject({
+      method: 'GET', url: `/api/v1/run/recordings/${id}/replay-result`, headers: eng,
+    });
+    expect(last.statusCode).toBe(200);
+    expect(last.json<{ result: { status: string } }>().result.status).toBe('matched');
   }, 60000);
 
   it('history API: điểm ESTOP_OK sau step, downsample minmax, witness xem được', async () => {
