@@ -147,7 +147,8 @@ export interface ApplyRenameResult {
 /** Hook tiêm lỗi cho test giao dịch (bước ghi thứ n). */
 export type TransactionHook = (step: number, op: string) => void;
 
-function writeAtomic(abs: string, data: Buffer): void {
+/** Ghi temp + fsync + rename atomic (dùng chung topology/params P6.1.4). */
+export function writeAtomicFile(abs: string, data: Buffer): void {
   mkdirSync(dirname(abs), { recursive: true });
   const tmp = `${abs}.tmp-${randomUUID()}`;
   try {
@@ -260,7 +261,7 @@ export class DataService {
         const before = readFileSync(abs);
         step += 1;
         this.#hook?.(step, `write:${change.file}`);
-        writeAtomic(abs, Buffer.from(change.newText, 'utf8'));
+        writeAtomicFile(abs, Buffer.from(change.newText, 'utf8'));
         undoFiles.push({
           path: change.file,
           before,
@@ -268,7 +269,7 @@ export class DataService {
           afterHash: sha256Hex(change.newText),
         });
         done.push(() => {
-          writeAtomic(abs, before);
+          writeAtomicFile(abs, before);
         });
       }
       for (const rename of preview.fileRenames) {
@@ -279,11 +280,11 @@ export class DataService {
         const afterText = change?.newText ?? before.toString('utf8');
         step += 1;
         this.#hook?.(step, `rename:${rename.from}->${rename.to}`);
-        writeAtomic(absTo, Buffer.from(afterText, 'utf8'));
+        writeAtomicFile(absTo, Buffer.from(afterText, 'utf8'));
         // Đăng ký rollback TRƯỚC unlink: unlink lỗi thì đích mới vẫn
         // được dọn + nguồn khôi phục, không để cả hai file cùng tồn tại.
         done.push(() => {
-          writeAtomic(absFrom, before);
+          writeAtomicFile(absFrom, before);
           if (existsSync(absTo)) unlinkSync(absTo);
         });
         unlinkSync(absFrom);
@@ -370,9 +371,9 @@ export class DataService {
         const abs = join(this.dir, ...f.path.split('/'));
         step += 1;
         this.#hook?.(step, `undo-write:${f.path}`);
-        writeAtomic(abs, f.before);
+        writeAtomicFile(abs, f.before);
         done.push(() => {
-          writeAtomic(abs, f.after);
+          writeAtomicFile(abs, f.after);
         });
       }
       for (const r of entry.renames) {
@@ -380,9 +381,9 @@ export class DataService {
         const absTo = join(this.dir, ...r.to.split('/'));
         step += 1;
         this.#hook?.(step, `undo-rename:${r.to}->${r.from}`);
-        writeAtomic(absFrom, r.before);
+        writeAtomicFile(absFrom, r.before);
         done.push(() => {
-          writeAtomic(absTo, r.after);
+          writeAtomicFile(absTo, r.after);
           if (existsSync(absFrom)) unlinkSync(absFrom);
         });
         unlinkSync(absTo);

@@ -57,6 +57,8 @@ import { registerAuditRoutes } from './routes/v1/audit.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
+import { TopologyService } from './topology-service.js';
+import { registerTopologyRoutes } from './routes/v1/topology.js';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
 
@@ -162,6 +164,7 @@ export class ProjectSession {
   readonly data: DataService;
   readonly sources: SourceService;
   readonly consistency: ConsistencyService;
+  readonly topology: TopologyService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -192,6 +195,7 @@ export class ProjectSession {
       data: DataService;
       sources: SourceService;
       consistency: ConsistencyService;
+      topology: TopologyService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -216,6 +220,7 @@ export class ProjectSession {
     this.data = parts.data;
     this.sources = parts.sources;
     this.consistency = parts.consistency;
+    this.topology = parts.topology;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -240,19 +245,21 @@ export class ProjectSession {
     });
   }
 
-  /** Problems gộp mọi nguồn (DH-05): startup + runtime + graph + CON-*. */
+  /** Problems gộp mọi nguồn (DH-05): startup + runtime + graph + CON-* + TOP-*. */
   problems(): Diagnostic[] {
     return aggregateProblems([
       this.startupDiagnostics,
       this.service.projectDiagnostics,
       this.data.graph().diagnostics,
       this.consistency.diagnostics(),
+      this.topology.diagnostics(),
     ]);
   }
 
   publishProblems(): void {
     this.data.invalidate();
     this.consistency.invalidate();
+    this.topology.invalidate();
     this.hub.eventBus.publish('problems', 'problems.snapshot', { items: this.problems() });
   }
 
@@ -376,17 +383,20 @@ export class ProjectSession {
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
     const consistency = new ConsistencyService(dir);
+    const topology = new TopologyService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
       consistency.invalidate();
+      topology.invalidate();
       hub.eventBus.publish('problems', 'problems.snapshot', {
         items: aggregateProblems([
           model.diagnostics,
           service.projectDiagnostics,
           data.graph().diagnostics,
           consistency.diagnostics(),
+          topology.diagnostics(),
         ]),
       });
     });
@@ -471,6 +481,7 @@ export class ProjectSession {
       data,
       sources,
       consistency,
+      topology,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -504,6 +515,19 @@ export class ProjectSession {
       onChanged: () => {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path: '', etag: null });
+      },
+    });
+    registerTopologyRoutes(fastify, {
+      topology: this.topology,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: this.topology.topologyPath,
+          etag: this.topology.get().etag,
+        });
       },
     });
     registerRestRoutes(fastify, this.projectInfo, {

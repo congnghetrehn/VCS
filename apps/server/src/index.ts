@@ -56,3 +56,5 @@ export type {
 } from './source-service.js';
 export { ConsistencyService, consistencyToCsv, consistencyToXlsx } from './consistency-service.js';
 export type { ConsistencyReport, ConsistencySourceInfo } from './consistency-service.js';
+export { TopologyService, TopologyServiceError } from './topology-service.js';
+export type { TopologySaveResult, TopologySuggestResult } from './topology-service.js';
