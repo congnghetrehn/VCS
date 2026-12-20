@@ -55,6 +55,7 @@ import { JobService } from './jobs.js';
 import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
 import { DataService, aggregateProblems } from './data-service.js';
+import { SourceService } from './source-service.js';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
 
@@ -158,6 +159,7 @@ export class ProjectSession {
   readonly importSessions: ImportSessionStore;
   readonly hmiStore: HmiStore;
   readonly data: DataService;
+  readonly sources: SourceService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -186,6 +188,7 @@ export class ProjectSession {
       importSessions: ImportSessionStore;
       hmiStore: HmiStore;
       data: DataService;
+      sources: SourceService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -208,6 +211,7 @@ export class ProjectSession {
     this.importSessions = parts.importSessions;
     this.hmiStore = parts.hmiStore;
     this.data = parts.data;
+    this.sources = parts.sources;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -364,6 +368,7 @@ export class ProjectSession {
       hub.stop('project closing');
     });
     const data = new DataService(dir);
+    const sources = new SourceService(dir, { data });
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -455,6 +460,7 @@ export class ProjectSession {
       importSessions,
       hmiStore,
       data,
+      sources,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -479,6 +485,8 @@ export class ProjectSession {
     registerAuditRoutes(fastify, { repo: this.repo, auth });
     registerDataRoutes(fastify, {
       data: this.data,
+      sources: this.sources,
+      jobs: this.jobs,
       auth,
       audit: auditSink,
       allowedOrigins: config.allowedOrigins,

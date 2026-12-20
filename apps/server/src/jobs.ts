@@ -172,6 +172,20 @@ export class JobService {
     return summary;
   }
 
+  /** Chờ job tới trạng thái cuối (route file lớn lane io, P6.1.2). */
+  async waitFor(id: string, timeoutMs = 600_000): Promise<JobSummary | undefined> {
+    const deadline = this.#now() + timeoutMs;
+    for (;;) {
+      const summary = this.get(id);
+      if (summary === undefined) return undefined;
+      if (summary.state === 'done' || summary.state === 'error' || summary.state === 'cancelled') {
+        return summary;
+      }
+      if (this.#now() > deadline) return summary;
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+
   get(id: string): JobSummary | undefined {
     const rec = this.#repo.getJob(id);
     return rec === undefined ? undefined : toJobSummary(rec);

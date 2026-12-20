@@ -49,6 +49,7 @@ import {
   type ValidateResult,
 } from '@vcs/importers';
 import { ImportSessionStore, type ImportSession } from './import-session.js';
+import { SourceService } from './source-service.js';
 import {
   TEMPLATE_CONTENT_TYPE,
   TEMPLATE_FILENAME,
@@ -547,7 +548,26 @@ export function registerImportRoutes(
     await mkdir(join(projectDir, 'reports'), { recursive: true });
     await writeFile(join(projectDir, reportJsonRel), reportToJson(report), 'utf8');
     await writeFile(join(projectDir, reportHtmlRel), reportToHtml(report), 'utf8');
+    // P6.1.2: gắn luồng I/O sẵn có vào sổ nguồn. Lỗi sổ không làm hỏng
+    // commit đã ghi — lộ diagnostic trong response, không nuốt im lặng.
+    let sourceLedger: unknown;
+    try {
+      const view = new SourceService(projectDir).registerImported({
+        kind: 'io-list',
+        filename: session.filename,
+        bytes: Buffer.from(session.bytes),
+        targets: [base.tagsRel, 'io/io-list.normalized.csv'],
+        actor: 'import-wizard',
+        profileText: saveProfile(effectiveProfile),
+      });
+      sourceLedger = { id: view.id, path: view.path, status: view.computedStatus };
+    } catch (err) {
+      sourceLedger = {
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
     return {
+      sourceLedger,
       filesWritten,
       report: { json: reportJsonRel, html: reportHtmlRel },
       diff: {
