@@ -17,6 +17,7 @@ import type {
 } from '@vcs/schemas';
 import { openSqlDriver } from '@vcs/store';
 import { ConsistencyService } from './consistency-service.js';
+import { DesignReviewService } from './design-review-service.js';
 
 const WALK_CAP = 20_000;
 
@@ -311,13 +312,27 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
     consistencyError = 0;
     consistencyWarning = 0;
   }
+  // Đếm DR-* đang mở thật từ đĩa (P6.1.5): accepted không tính.
+  let designReviewOpen = 0;
+  let designReviewError = 0;
+  let designReviewWarning = 0;
+  try {
+    const summary = new DesignReviewService(input.dir).report().summary;
+    designReviewOpen = summary.open;
+    designReviewError = summary.errors;
+    designReviewWarning = summary.warnings;
+  } catch {
+    designReviewOpen = 0;
+    designReviewError = 0;
+    designReviewWarning = 0;
+  }
   const id = input.project.id;
 
   const stages: DashboardStage[] = [
     {
       id: 'data',
       status: defs.tags > 0 ? 'done' : 'todo',
-      counts: { tags: defs.tags, ioFiles: defs.ioFiles, consistencyError, consistencyWarning },
+      counts: { tags: defs.tags, ioFiles: defs.ioFiles, consistencyError, consistencyWarning, designReviewOpen, designReviewError, designReviewWarning },
     },
     {
       id: 'model',
@@ -387,12 +402,15 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
   if (consistencyError > 0) {
     todos.push({ code: 'consistency-error', count: consistencyError, route: `/p/${id}/data/consistency` });
   }
+  if (designReviewOpen > 0) {
+    todos.push({ code: 'design-review-open', count: designReviewOpen, route: `/p/${id}/data/design-review` });
+  }
 
   return {
     project: input.project,
     open: input.open,
     stages,
-    counts: { ...defs, problemsError, problemsWarning, consistencyError, consistencyWarning, ...db },
+    counts: { ...defs, problemsError, problemsWarning, consistencyError, consistencyWarning, designReviewOpen, designReviewError, designReviewWarning, ...db },
     todos,
     recentAudit: [...(input.recentAudit ?? activity.recentAudit)],
     recentJobs: [...(input.recentJobs ?? activity.recentJobs)],

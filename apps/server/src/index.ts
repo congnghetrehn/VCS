@@ -60,3 +60,15 @@ export { TopologyService, TopologyServiceError } from './topology-service.js';
 export type { TopologySaveResult, TopologySuggestResult } from './topology-service.js';
 export { EquipmentParamsService, EquipmentParamsError } from './equipment-params-service.js';
 export type { EquipmentParamsResult } from './equipment-params-service.js';
+export {
+  DesignReviewService,
+  DesignReviewServiceError,
+  designReviewToCsv,
+  designReviewToJson,
+  designReviewToXlsx,
+} from './design-review-service.js';
+export type {
+  DesignReviewReport,
+  DesignReviewAcceptResult,
+  DesignReviewRevokeResult,
+} from './design-review-service.js';
