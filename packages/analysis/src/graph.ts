@@ -430,6 +430,32 @@ function extractEquipment(b: Builder, file: ProjectFile, root: unknown): void {
   }
 }
 
+/** plant/topology.yaml (P6.1.4): node.equipment + cạnh from/to là tham
+ *  chiếu equipment, viaTag là tham chiếu tag — rename equipment/tag quét
+ *  cập nhật topology cùng giao dịch, node mồ côi lộ REF-E001 ở graph
+ *  (TOP-E001 ở validate topology). */
+function extractTopology(b: Builder, file: ProjectFile, root: unknown): void {
+  const from: EntityRef = { kind: 'file', id: file.path };
+  for (const item of seqItems(mapGet(root, 'nodes'))) {
+    const equipment = scalarInfo(mapGet(item, 'equipment'));
+    if (equipment !== null) {
+      b.scalarEdge(from, 'equipment', 'topology.nodes[].equipment', file.path, equipment);
+    }
+  }
+  for (const item of seqItems(mapGet(root, 'edges'))) {
+    for (const field of ['from', 'to']) {
+      const end = scalarInfo(mapGet(item, field));
+      if (end !== null) {
+        b.scalarEdge(from, 'equipment', `topology.edges[].${field}`, file.path, end);
+      }
+    }
+    const viaTag = scalarInfo(mapGet(item, 'viaTag'));
+    if (viaTag !== null) {
+      b.scalarEdge(from, 'tag', 'topology.edges[].viaTag', file.path, viaTag);
+    }
+  }
+}
+
 function extractBindings(b: Builder, file: ProjectFile, root: unknown): void {
   const from: EntityRef = { kind: 'file', id: file.path };
   const global = mapGet(root, 'global');
@@ -630,6 +656,7 @@ function classify(path: string): string {
   if (path === 'vcs.project.yaml' || path === 'vcs.project.yml') return 'project';
   if (/^tags\/[^/]+\.ya?ml$/.test(path) || path === 'tags.yaml') return 'tags';
   if (path === 'plant/equipment.yaml' || path === 'plant/equipment.yml') return 'equipment';
+  if (path === 'plant/topology.yaml' || path === 'plant/topology.yml') return 'topology';
   if (/^tests\/bindings(\.expected)?\.ya?ml$/.test(path)) return 'bindings';
   if (/^tests\/.*ce-matrix.*\.ya?ml$/.test(path)) return 'ce';
   if (/^tests\/.*\.test\.ya?ml$/.test(path)) return 'tests';
@@ -669,6 +696,9 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         break;
       case 'equipment':
         extractEquipment(b, file, root);
+        break;
+      case 'topology':
+        extractTopology(b, file, root);
         break;
       case 'bindings':
         extractBindings(b, file, root);

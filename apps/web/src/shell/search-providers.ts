@@ -114,3 +114,52 @@ export const sourceSearchProvider: SearchProvider = {
   id: 'sources',
   search: (query, ctx) => searchSources(query, ctx.projectId),
 };
+
+// Thiết bị (P6.1.4): Ctrl+K mở topology focus node. Cache từ
+// /api/v1/plant/equipment (id + model), nạp khi dự án đổi.
+let equipmentEntries: Array<{ id: string; model: string }> = [];
+let equipmentProjectId: string | null = null;
+
+export async function refreshEquipmentSearch(projectId: string | null): Promise<void> {
+  if (projectId === null) {
+    equipmentEntries = [];
+    equipmentProjectId = null;
+    return;
+  }
+  if (equipmentProjectId === projectId && equipmentEntries.length > 0) return;
+  try {
+    const res = await fetch('/api/v1/plant/equipment');
+    if (!res.ok) return;
+    const body = (await res.json()) as {
+      equipment?: Array<{ id?: unknown; model?: unknown }>;
+    };
+    equipmentEntries = (body.equipment ?? [])
+      .filter((e) => typeof e.id === 'string')
+      .map((e) => ({
+        id: e.id as string,
+        model: typeof e.model === 'string' ? e.model : '',
+      }));
+    equipmentProjectId = projectId;
+  } catch {
+    // Mất mạng: giữ cache cũ, shell đã hiện stale.
+  }
+}
+
+export function searchEquipment(query: string, projectId: string | null): SearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (q === '' || projectId === null || equipmentProjectId !== projectId) return [];
+  return equipmentEntries
+    .filter((e) => `${e.id} ${e.model}`.toLowerCase().includes(q))
+    .slice(0, 10)
+    .map((e) => ({
+      id: `equipment:${e.id}`,
+      title: e.id,
+      detail: e.model,
+      url: `/p/${projectId}/data/topology?focus=${encodeURIComponent(e.id)}`,
+    }));
+}
+
+export const equipmentSearchProvider: SearchProvider = {
+  id: 'equipment',
+  search: (query, ctx) => searchEquipment(query, ctx.projectId),
+};

@@ -19,3 +19,7 @@
 - Lõi nhất quán A/B/C thuần (P6.1.3, §7.3): khớp khóa tên chuẩn hóa,
   so địa chỉ cấu trúc/kiểu/range/đơn vị/mô tả; địa chỉ cấu trúc do
   adapter server dựng từ XML gốc, lõi không import vendor.
+- Lõi topology thuần (P6.1.4, §7.2): validate TOP-*/ancestors/gợi ý cạnh
+  C&E+link+tên kèm bằng chứng/layout material/serialize tất định
+  `plant/topology.yaml`; graph quét node/from/to/viaTag để rename cập nhật.
+  Sequence chưa có schema file — chỉ điểm cắm đầu vào, không bịa định dạng.

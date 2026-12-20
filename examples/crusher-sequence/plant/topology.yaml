@@ -1,0 +1,119 @@
+# Topology thiết bị crusher-sequence (P6.1.4, M6 §7.2) — dòng vật liệu
+# AF01 → CR01 → BC01 → BC02 → BC03 → BIN01 (tests/bindings.yaml), liên động
+# trích C&E thật (tests/ce-matrix.normalized.yaml). Sửa bằng editor
+# /p/:p/data/topology hoặc tay; ghi tất định node theo id, cạnh theo from/to/kind.
+schemaVersion: 1
+nodes:
+  - equipment: AF01
+    x: 0
+    y: 0
+  - equipment: BC01
+    x: 560
+    y: 0
+    group: conveyor
+  - equipment: BC02
+    x: 840
+    y: 0
+    group: conveyor
+  - equipment: BC03
+    x: 1120
+    y: 0
+    group: conveyor
+  - equipment: BIN01
+    x: 1400
+    y: 0
+  - equipment: CR01
+    x: 280
+    y: 0
+  - equipment: CT01
+    x: 0
+    y: 140
+  - equipment: FN01
+    x: 0
+    y: 280
+  - equipment: LSH01
+    x: 0
+    y: 420
+  - equipment: LSHH01
+    x: 0
+    y: 560
+  - equipment: OP01
+    x: 0
+    y: 700
+  - equipment: PS01
+    x: 0
+    y: 840
+  - equipment: TT01
+    x: 0
+    y: 980
+edges:
+  - id: AF01__CR01__material
+    from: AF01
+    to: CR01
+    kind: material
+    note: Cấp liệu vào máy nghiền
+  - id: BC01__BC02__material
+    from: BC01
+    to: BC02
+    kind: material
+  - id: BC01__CR01__interlock__BC01_OVL_OK
+    from: BC01
+    to: CR01
+    kind: interlock
+    viaTag: BC01_OVL_OK
+    note: C&E CE-003 → E-02
+  - id: BC02__BC01__interlock__BC02_OVL_OK
+    from: BC02
+    to: BC01
+    kind: interlock
+    viaTag: BC02_OVL_OK
+    note: C&E CE-004 → E-03
+  - id: BC02__BC03__material
+    from: BC02
+    to: BC03
+    kind: material
+  - id: BC03__BC02__interlock__BC03_OVL_OK
+    from: BC03
+    to: BC02
+    kind: interlock
+    viaTag: BC03_OVL_OK
+    note: C&E CE-005 → E-04
+  - id: BC03__BIN01__material
+    from: BC03
+    to: BIN01
+    kind: material
+    note: Đổ vào silo
+  - id: CR01__AF01__interlock__CR01_OVL_OK
+    from: CR01
+    to: AF01
+    kind: interlock
+    viaTag: CR01_OVL_OK
+    note: C&E CE-002 → E-01
+  - id: CR01__BC01__material
+    from: CR01
+    to: BC01
+    kind: material
+  - id: CT01__CR01__signal__CT01
+    from: CT01
+    to: CR01
+    kind: signal
+    viaTag: CT01
+    note: C&E CE-017 → E-02
+  - id: LSHH01__AF01__interlock__LSHH01
+    from: LSHH01
+    to: AF01
+    kind: interlock
+    viaTag: LSHH01
+    note: C&E CE-016 → E-01
+  - id: OP01__CR01__interlock__OP01_OVL_OK
+    from: OP01
+    to: CR01
+    kind: interlock
+    viaTag: OP01_OVL_OK
+    note: C&E CE-007 → E-02
+  - id: TT01__CR01__signal__TT01
+    from: TT01
+    to: CR01
+    kind: signal
+    viaTag: TT01
+    note: C&E CE-018 → E-02

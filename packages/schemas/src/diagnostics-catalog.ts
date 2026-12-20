@@ -1358,6 +1358,55 @@ export const CON_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã topology thiết bị M6 (docs/specs/M6-webapp-spec.md/§7.2, P6.1.4). */
+export const TOP_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TOP-E001': {
+    severity: 'error',
+    title: 'Node/cạnh topology trỏ tới thiết bị hoặc node không tồn tại',
+    hint: 'Khai báo thiết bị trong plant/equipment.yaml, thêm node cho đầu cạnh, hoặc xóa node/cạnh mồ côi trong plant/topology.yaml.',
+  },
+  'TOP-E002': {
+    severity: 'error',
+    title: 'Cạnh topology trùng (cùng from/to/kind/viaTag)',
+    hint: 'Xóa cạnh trùng; cạnh signal song song phải khác viaTag mới phân biệt được.',
+  },
+  'TOP-E003': {
+    severity: 'error',
+    title: 'Cạnh topology tự nối thiết bị với chính nó',
+    hint: 'Xóa cạnh tự nối; khóa liên động nội bộ thiết bị khai ở C&E/bindings, không ở topology.',
+  },
+  'TOP-E004': {
+    severity: 'error',
+    title: 'Node thiết bị hoặc id cạnh topology bị trùng',
+    hint: 'Mỗi thiết bị một node, mỗi cạnh một id duy nhất trong plant/topology.yaml.',
+  },
+  'TOP-E005': {
+    severity: 'error',
+    title: 'plant/topology.yaml không parse được hoặc sai schema v1',
+    hint: 'Sửa YAML theo schema v1: schemaVersion 1, nodes[].equipment, edges[].id/from/to/kind (material|signal|interlock).',
+  },
+  'TOP-E006': {
+    severity: 'error',
+    title: 'viaTag của cạnh topology không tồn tại trong tags.yaml',
+    hint: 'Khai báo tag trong tags.yaml hoặc sửa/xóa viaTag của cạnh.',
+  },
+  'TOP-W001': {
+    severity: 'warning',
+    title: 'Chu trình dòng vật liệu (material) trong topology',
+    hint: 'Dòng vật liệu vòng tròn thường là lỗi hướng cạnh — kiểm tra chiều from→to; lưu vẫn được, design review (P6.1.5) sẽ xét tiếp.',
+  },
+  'TOP-W002': {
+    severity: 'warning',
+    title: 'Thiết bị chưa có node trong topology',
+    hint: 'Thêm node cho thiết bị vào plant/topology.yaml, hoặc ghi nhận thiết bị ngoài phạm vi topology.',
+  },
+  'TOP-W003': {
+    severity: 'warning',
+    title: 'Chu trình khóa liên động (interlock) trong topology',
+    hint: 'Khóa lẫn nhau có thể chủ đích; kiểm tra không khóa chết khi khởi động (design review DR-006 ở P6.1.5).',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

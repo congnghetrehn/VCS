@@ -401,3 +401,132 @@ export async function downloadConsistencyExport(format: 'csv' | 'xlsx'): Promise
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// --- Topology thiết bị (P6.1.4, §7.2) --------------------------------------
+
+export type TopologyEdgeKind = 'material' | 'signal' | 'interlock';
+
+export interface TopologyNodeView {
+  equipment: string;
+  x?: number;
+  y?: number;
+  group?: string;
+}
+
+export interface TopologyEdgeView {
+  id: string;
+  from: string;
+  to: string;
+  kind: TopologyEdgeKind;
+  viaTag?: string;
+  note?: string;
+}
+
+export interface TopologyFileView {
+  schemaVersion: 1;
+  nodes: TopologyNodeView[];
+  edges: TopologyEdgeView[];
+}
+
+export interface TopologyEquipmentSummary {
+  id: string;
+  model: string;
+  controller?: string;
+}
+
+export interface TopologyResponse {
+  path: string;
+  exists: boolean;
+  reason?: string;
+  topology: TopologyFileView;
+  equipment: TopologyEquipmentSummary[];
+  diagnostics: RefDiagnostic[];
+  etag: string | null;
+  summary: { nodes: number; edges: number; errors: number; warnings: number };
+}
+
+export interface TopologySaveResponse {
+  ok: true;
+  topology: TopologyFileView;
+  etag: string;
+  diagnostics: RefDiagnostic[];
+  nodesAdded: string[];
+  nodesRemoved: string[];
+  edgesAdded: string[];
+  edgesRemoved: string[];
+}
+
+export interface TopologySuggestionView {
+  from: string;
+  to: string;
+  kind: TopologyEdgeKind;
+  viaTag?: string;
+  confidence: 'high' | 'medium';
+  evidence: Array<{ source: string; detail: string; ref?: string }>;
+}
+
+export interface TopologySuggestResponse {
+  suggestions: TopologySuggestionView[];
+  nodes: TopologyNodeView[];
+  diagnostics: RefDiagnostic[];
+  sequenceNote: string;
+}
+
+export function fetchTopology(): Promise<TopologyResponse> {
+  return requestJson<TopologyResponse>('/api/v1/data/topology');
+}
+
+export function saveTopology(
+  topology: TopologyFileView,
+  etag: string | null,
+): Promise<TopologySaveResponse> {
+  return requestJson<TopologySaveResponse>('/api/v1/data/topology', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ topology, etag }),
+  });
+}
+
+export function suggestTopology(draft?: TopologyFileView): Promise<TopologySuggestResponse> {
+  return postJson<TopologySuggestResponse>(
+    '/api/v1/data/topology/suggest',
+    draft === undefined ? {} : { topology: draft },
+  );
+}
+
+// --- Params hàng loạt (P6.1.4, §7.2) ----------------------------------------
+
+export interface EquipmentParamEditView {
+  equipment: string;
+  param: string;
+  value?: number | boolean | string;
+  reset?: boolean;
+}
+
+export interface EquipmentParamsResponse {
+  ok: true;
+  equipment: Array<Record<string, unknown>>;
+  changes: Array<{
+    equipment: string;
+    param: string;
+    oldValue: unknown;
+    newValue: unknown;
+    defaultValue: unknown;
+    reset: boolean;
+  }>;
+  diagnostics: RefDiagnostic[];
+  etag: string | null;
+  written: boolean;
+}
+
+export function updateEquipmentParams(
+  edits: EquipmentParamEditView[],
+  etag: string | null,
+): Promise<EquipmentParamsResponse> {
+  return postJson<EquipmentParamsResponse>('/api/v1/plant/equipment/params', { edits, etag });
+}
+
+export async function fetchEquipmentEtag(): Promise<string | null> {
+  const body = await requestJson<{ etag?: string | null }>('/api/v1/plant/equipment');
+  return body.etag ?? null;
+}

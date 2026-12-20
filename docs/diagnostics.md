@@ -208,6 +208,15 @@
 | `TAG-E003` | error | Tag không tồn tại | Kiểm tra tên tag trong TagCatalog. |
 | `TIA-E010` | error | TIA đang online, không xuất được | Chuyển TIA Portal sang Offline (ngắt kết nối online với PLC/PLCSIM) rồi chạy lại vcs-tia-export; exporter chỉ đọc và không bao giờ xuất khi đang online. |
 | `TIA-W010` | warning | Đối tượng bị bỏ qua khi xuất (know-how protected / không xuất được) | Block/UDT/bảng tag bị bỏ qua và ghi vào manifest.json skipped[] kèm lý do nguyên văn; exporter không bao giờ cố vượt bảo vệ know-how. Nếu không phải block protected, gửi log [BIND]/[WARN] kèm manifest để kiểm tra. |
+| `TOP-E001` | error | Node/cạnh topology trỏ tới thiết bị hoặc node không tồn tại | Khai báo thiết bị trong plant/equipment.yaml, thêm node cho đầu cạnh, hoặc xóa node/cạnh mồ côi trong plant/topology.yaml. |
+| `TOP-E002` | error | Cạnh topology trùng (cùng from/to/kind/viaTag) | Xóa cạnh trùng; cạnh signal song song phải khác viaTag mới phân biệt được. |
+| `TOP-E003` | error | Cạnh topology tự nối thiết bị với chính nó | Xóa cạnh tự nối; khóa liên động nội bộ thiết bị khai ở C&E/bindings, không ở topology. |
+| `TOP-E004` | error | Node thiết bị hoặc id cạnh topology bị trùng | Mỗi thiết bị một node, mỗi cạnh một id duy nhất trong plant/topology.yaml. |
+| `TOP-E005` | error | plant/topology.yaml không parse được hoặc sai schema v1 | Sửa YAML theo schema v1: schemaVersion 1, nodes[].equipment, edges[].id/from/to/kind (material|signal|interlock). |
+| `TOP-E006` | error | viaTag của cạnh topology không tồn tại trong tags.yaml | Khai báo tag trong tags.yaml hoặc sửa/xóa viaTag của cạnh. |
+| `TOP-W001` | warning | Chu trình dòng vật liệu (material) trong topology | Dòng vật liệu vòng tròn thường là lỗi hướng cạnh — kiểm tra chiều from→to; lưu vẫn được, design review (P6.1.5) sẽ xét tiếp. |
+| `TOP-W002` | warning | Thiết bị chưa có node trong topology | Thêm node cho thiết bị vào plant/topology.yaml, hoặc ghi nhận thiết bị ngoài phạm vi topology. |
+| `TOP-W003` | warning | Chu trình khóa liên động (interlock) trong topology | Khóa lẫn nhau có thể chủ đích; kiểm tra không khóa chết khi khởi động (design review DR-006 ở P6.1.5). |
 | `TS-E001` | error | Tag/equipment/observable không tồn tại | Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo. |
 | `TS-E002` | error | Role chưa gán cho thiết bị | Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor). |
 | `TS-E003` | error | Trùng id test | Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu). |
