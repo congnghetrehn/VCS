@@ -1,5 +1,5 @@
 // Test API scrub/derive/export recording (P6.2.5 commit 2) trên crusher thật.
-import { cpSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -274,5 +274,61 @@ describe('API recording scrub/derive/export (P6.2.5)', () => {
       method: 'POST', url: `/api/v1/run/recordings/${id}/to-test/preview`,
       headers: witness, payload: { slug: 'wit-preview' },
     })).statusCode).toBe(403);
+  }, 120000);
+
+  it('lưu test: preview đạt mới ghi, 409 khi đã có, etag ghi đè, instructor 403', async () => {
+    const { session, tokens } = await openCrusher();
+    const eng = auth(tokens['engineer']);
+    const instructor = auth(tokens['instructor']);
+    const id = await recordCrusher(session, eng);
+    const body = {
+      slug: 'saved-one',
+      expectations: [{ kind: 'assert', expr: 'ESTOP_OK == true', offset: 10 }],
+    };
+    expect((await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test`,
+      headers: instructor, payload: body,
+    })).statusCode).toBe(403);
+
+    const saved = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test`,
+      headers: eng, payload: body,
+    });
+    expect(saved.statusCode).toBe(200);
+    const savedBody = saved.json<{ path: string; etag: string }>();
+    expect(savedBody.path).toBe('tests/recorded/saved-one.test.yaml');
+    const abs = join(session.dir, 'tests', 'recorded', 'saved-one.test.yaml');
+    expect(existsSync(abs)).toBe(true);
+    expect(readFileSync(abs, 'utf8')).toContain('source: recording');
+
+    const again = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test`,
+      headers: eng, payload: body,
+    });
+    expect(again.statusCode).toBe(409);
+
+    const overwrite = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test`,
+      headers: eng, payload: { ...body, etag: savedBody.etag },
+    });
+    expect(overwrite.statusCode).toBe(200);
+    const audit = session.repo.listAudit({ limit: 50, offset: 0 }).items.map((a) => a.action);
+    expect(audit).toContain('recording.to-test.saved');
+  }, 120000);
+
+  it('preview fail → không ghi file (422)', async () => {
+    const { session, tokens } = await openCrusher();
+    const eng = auth(tokens['engineer']);
+    const id = await recordCrusher(session, eng);
+    const res = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test`,
+      headers: eng,
+      payload: {
+        slug: 'will-fail',
+        expectations: [{ kind: 'assert', expr: 'ESTOP_OK == false', offset: 10 }],
+      },
+    });
+    expect(res.statusCode).toBe(422);
+    expect(existsSync(join(session.dir, 'tests', 'recorded', 'will-fail.test.yaml'))).toBe(false);
   }, 120000);
 });

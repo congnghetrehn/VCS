@@ -11,7 +11,7 @@ import { plantRunCommand, plantValidateCommand } from './plant.js';
 import { reportBuildCommand } from './report.js';
 import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
-import { runCommand, runRecordCommand, runReplayCommand } from './run.js';
+import { runCommand, runRecordCommand, runReplayCommand, runToTestCommand } from './run.js';
 import { s7ProbeCommand } from './s7.js';
 import { tiaImportCommand } from './tia-import.js';
 import { bridgeCommand } from './bridge.js';
@@ -106,6 +106,19 @@ export function createProgram(): Command {
       out?: string; steps?: string; until?: string; label?: string; set?: string[]; json?: boolean;
     }) => {
       process.exitCode = await runRecordCommand(dir, opts);
+    });
+  run
+    .command('to-test')
+    .description('Chuyển recording thành tests/recorded/<slug>.test.yaml, chỉ steps+cảnh báo (exit 0 ok, 2 blocked/lệch dự án/đã có file, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[file]', 'file recording (gzip hoặc JSON-lines)')
+    .option('--slug <slug>', 'slug file test (mặc định từ id recording)')
+    .option('--out <file>', 'file test đầu ra (mặc định tests/recorded/<slug>.test.yaml)')
+    .option('--json', 'in JSON thay cho text')
+    .action(async (dir: string | undefined, file: string | undefined, opts: {
+      slug?: string; out?: string; json?: boolean;
+    }) => {
+      process.exitCode = await runToTestCommand(dir, file, opts);
     });
   run
     .command('replay')

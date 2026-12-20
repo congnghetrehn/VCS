@@ -34,6 +34,7 @@ import {
   type RecordingFile,
   type RecordingSummary,
   type RecordingToTestBody,
+  type RecordingToTestSaveBody,
   type RecordingTraceFile,
   type JobSummary,
   type ReplayResult,
@@ -49,7 +50,7 @@ import { loadProject, nodeFS } from '@vcs/project';
 import { createServerSimulationFactory } from './test-factory.js';
 import { newRecordId, type ArtifactStore, type RecordingRecord, type StoreRepo } from '@vcs/store';
 import type { AuditSink, AuthContext } from './auth.js';
-import type { FileService } from './files.js';
+import { FileServiceError, type FileService } from './files.js';
 import type { JobService } from './jobs.js';
 import type { SimulationService } from './sim-service.js';
 
@@ -1086,6 +1087,68 @@ export class RecordingService {
         };
       },
     });
+  }
+
+  /**
+   * Lưu test sinh từ recording (Q3): preview đạt mới lưu (mặc định),
+   * FileService etag/no-overwrite — file đích đã có mà không etag khớp
+   * → 409, không ghi đè im lặng. Chỉ engineer (route editDefinitions).
+   */
+  async saveToTest(
+    ctx: AuthContext,
+    id: string,
+    body: RecordingToTestSaveBody,
+  ): Promise<Record<string, unknown>> {
+    const files = this.#deps.files;
+    if (files === undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, 'lưu test không khả dụng: phiên không có FileService',
+      );
+    }
+    const preview = await this.previewToTest(ctx, id, body);
+    if ((preview['blocked'] as unknown[]).length > 0) {
+      throw new RecordingServiceError(
+        'REC-E007', 422,
+        `recording '${id}' còn mục blocked REC-E007 — không lưu test như đã đạt`,
+      );
+    }
+    if (body.requirePreviewPass && preview['passed'] !== true) {
+      throw new RecordingServiceError(
+        'REC-E007', 422,
+        `preview test '${body.slug}' chưa đạt — không ghi file (tắt requirePreviewPass là lựa chọn tường minh)`,
+      );
+    }
+    const path = `tests/recorded/${body.slug}.test.yaml`;
+    let entry;
+    try {
+      entry = files.write(path, Buffer.from(String(preview['yaml']), 'utf8'), body.etag);
+    } catch (err) {
+      if (err instanceof FileServiceError) {
+        throw new RecordingServiceError(
+          'REC-E001', err.status === 412 ? 409 : err.status,
+          `${err.message} — file đích '${path}' đã tồn tại thì gửi etag hiện tại để ghi đè tường minh, hoặc đổi slug`,
+        );
+      }
+      throw err;
+    }
+    this.#deps.audit?.({
+      actor: ctx.actor, role: ctx.role, action: 'recording.to-test.saved', entity: id,
+      detail: {
+        path, etag: entry.etag, testId: preview['testId'],
+        previewPassed: preview['passed'] === true,
+        requirePreviewPass: body.requirePreviewPass,
+      },
+    });
+    return {
+      path,
+      etag: entry.etag,
+      testId: preview['testId'],
+      yaml: preview['yaml'],
+      warnings: preview['warnings'],
+      candidates: preview['candidates'],
+      preview: preview['preview'],
+      passed: preview['passed'],
+    };
   }
 
   #summaryOf(id: string): RecordingSummary {

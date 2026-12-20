@@ -15,6 +15,7 @@ import {
   recordingSeekBodySchema,
   recordingStateQuerySchema,
   recordingToTestBodySchema,
+  recordingToTestSaveBodySchema,
   recordingTraceQuerySchema,
 } from '@vcs/schemas';
 import { requireAction, type AuthLite } from '../../auth.js';
@@ -280,6 +281,20 @@ export function registerRecordingsRoutes(
       const job = recordings.submitPreviewToTest(ctx, id, body);
       void reply.status(202);
       return { job };
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/run/recordings/:id/to-test', async (req, reply) => {
+    const ctx = requireAction(auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return undefined;
+    if (!checkOrigin(opts, req, reply)) return undefined;
+    try {
+      const { id } = z.object({ id: z.string().min(1) }).parse(req.params);
+      const body = recordingToTestSaveBodySchema.parse(req.body ?? {});
+      return await recordings.saveToTest(ctx, id, body);
     } catch (err) {
       sendError(reply, err);
       return undefined;
