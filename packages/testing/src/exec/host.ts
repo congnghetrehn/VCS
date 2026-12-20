@@ -239,7 +239,15 @@ export class OrchestratorTestHost implements TestHost {
 
   startControllers(): void {
     for (const c of this.#controllers) {
-      if (isIntrospectable(c)) c.start();
+      if (!isIntrospectable(c)) continue;
+      const wasRunning = c.getDiagnostics().state === 'RUN';
+      c.start();
+      if (!wasRunning) {
+        this.#record({
+          kind: 'controller.runstop', source: 'test', applied: 'immediate',
+          controller: c.id, action: 'run',
+        });
+      }
     }
   }
 

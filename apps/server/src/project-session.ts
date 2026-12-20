@@ -62,6 +62,8 @@ import { EquipmentParamsService } from './equipment-params-service.js';
 import { registerTopologyRoutes } from './routes/v1/topology.js';
 import { DesignReviewService } from './design-review-service.js';
 import { registerDesignReviewRoutes } from './routes/v1/design-review.js';
+import { RecordingService } from './recording-service.js';
+import { registerRecordingsRoutes } from './routes/v1/recordings.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -170,6 +172,7 @@ export class ProjectSession {
   readonly consistency: ConsistencyService;
   readonly topology: TopologyService;
   readonly designReview: DesignReviewService;
+  readonly recordings: RecordingService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -202,6 +205,7 @@ export class ProjectSession {
       consistency: ConsistencyService;
       topology: TopologyService;
       designReview: DesignReviewService;
+      recordings: RecordingService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -228,6 +232,7 @@ export class ProjectSession {
     this.consistency = parts.consistency;
     this.topology = parts.topology;
     this.designReview = parts.designReview;
+    this.recordings = parts.recordings;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -398,6 +403,7 @@ export class ProjectSession {
     const consistency = new ConsistencyService(dir);
     const topology = new TopologyService(dir);
     const designReview = new DesignReviewService(dir);
+    const recordings = new RecordingService({ bundle, repo, artifacts, audit: auditSink });
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -502,6 +508,7 @@ export class ProjectSession {
       consistency,
       topology,
       designReview,
+      recordings,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -563,6 +570,11 @@ export class ProjectSession {
           etag: this.designReview.report().acceptanceEtag,
         });
       },
+    });
+    registerRecordingsRoutes(fastify, {
+      recordings: this.recordings,
+      auth,
+      allowedOrigins: config.allowedOrigins,
     });
     registerRestRoutes(fastify, this.projectInfo, {
       // GET / do server cấp tiến trình phục vụ (static/web build).
@@ -684,6 +696,14 @@ export class ProjectSession {
     });
     // 4. Gateway Modbus/OPC UA/S7: giải phóng cổng nghe.
     await step('manager.stopAll', () => this.manager.stopAll());
+    // 4b. Bản ghi dở: dừng + lưu artifact trước khi tắt sim/store.
+    await step('recordings.stop', async () => {
+      await this.recordings.stopIfActive({
+        actor: opts?.ctx?.actor ?? 'system',
+        role: opts?.ctx?.role ?? 'engineer',
+        via: 'localhost',
+      });
+    });
     // 5. Sim vòng chạy + broker.
     await step('service.stop', () => {
       this.service.stop();

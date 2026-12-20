@@ -64,7 +64,8 @@ describe('journal phía server — đếm theo nguồn', () => {
       service.reset();
       const { events } = bundle.sim.journal.end();
       expect(events.map((e) => e.kind)).toEqual([
-        'tag.write', 'fault.inject', 'fault.clear', 'fault.preset',
+        // step(1) đầu tiên start PLC STOP→RUN nên có controller.runstop.
+        'tag.write', 'fault.inject', 'controller.runstop', 'fault.clear', 'fault.preset',
         'manual.set', 'source.set', 'timeScale', 'reset',
       ]);
       expect(events.every((e) => e.source === 'hmi')).toBe(true);

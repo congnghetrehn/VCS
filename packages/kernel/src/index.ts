@@ -60,3 +60,10 @@ export { Pacer } from './pacer.js';
 export type { PacerOptions } from './pacer.js';
 export { InputJournal, JournalError } from './journal.js';
 export type { JournalClock } from './journal.js';
+export {
+  RecordingCapture,
+  recordingProjectHash,
+  recordingControllerModes,
+  recordingDeterministic,
+} from './recording.js';
+export type { RecordingCaptureOptions } from './recording.js';

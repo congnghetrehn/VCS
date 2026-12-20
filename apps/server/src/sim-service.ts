@@ -28,7 +28,6 @@ import { Pacer, TagBroker, TraceHasher, isIntrospectable, type SimulationBundle,
 import { ExternalAdapterBase, PlcsimAdapter } from '@vcs/comms';
 import type { ControllerAdapter, ControllerIntrospection } from '@vcs/kernel';
 import { defaultRegistry, rawToEng, resolveRange, type PlantEngine, type PlantEvent } from '@vcs/plant';
-import { startPlcControllers } from './plc.js';
 
 export type ServiceState = 'IDLE' | 'RUNNING' | 'PAUSED';
 
@@ -697,11 +696,30 @@ export class SimulationService {
     }
   }
 
+  /**
+   * Start PLC (STOP→RUN) là đầu vào ngoài phải vào journal (P6.2.1):
+   * replay khôi phục snapshot STOP rồi áp runstop đúng bước. Đã RUN thì
+   * start() no-op và không ghi sự kiện thừa.
+   */
+  #startPlcJournaled(): void {
+    for (const c of this.#bundle.controllers) {
+      if (!isIntrospectable(c)) continue;
+      const wasRunning = c.getDiagnostics().state === 'RUN';
+      c.start();
+      if (!wasRunning) {
+        this.recordExternal({
+          kind: 'controller.runstop', source: 'hmi', applied: 'immediate',
+          controller: c.id, action: 'run',
+        });
+      }
+    }
+  }
+
   run(): void {
     if (this.#state === 'RUNNING') return; // no-op (OQ-040)
     this.#state = 'RUNNING';
     // P1.7: PLC nạp ở STOP — start trước khi chạy (no-op nếu đã RUN).
-    startPlcControllers(this.#bundle);
+    this.#startPlcJournaled();
     this.#pacer.start(this.#bundle.sim.simTimeMs);
     this.#emitState();
     this.#schedule();
@@ -733,7 +751,7 @@ export class SimulationService {
     }
     try {
       // P1.7: step khi dừng cũng phải scan PLC (start trước, no-op nếu đã RUN).
-      startPlcControllers(this.#bundle);
+      this.#startPlcJournaled();
       this.#bundle.sim.runSteps(n);
     } catch (err) {
       this.#handleSliceError(err);
@@ -764,7 +782,7 @@ export class SimulationService {
     }
     try {
       // P1.7: step khi dừng cũng phải scan PLC (start trước, no-op nếu đã RUN).
-      startPlcControllers(this.#bundle);
+      this.#startPlcJournaled();
       await this.#bundle.sim.runStepsAsync(n);
     } catch (err) {
       this.#handleSliceError(err);

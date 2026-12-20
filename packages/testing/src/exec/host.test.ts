@@ -367,7 +367,7 @@ describe('TestHost — journal nguồn test (P6.2.1, không bypass)', () => {
     expect(events.map((e) => e.kind)).toEqual([
       'tag.write', 'tag.write', 'fault.inject', 'fault.clear', 'fault.preset',
       'fault.clearAll', 'force', 'unforce', 'controller.runstop',
-      'controller.runstop', 'snapshot.restore', 'reset',
+      'controller.runstop', 'snapshot.restore', 'reset', 'controller.runstop',
     ]);
     expect(events.every((e) => e.source === 'test')).toBe(true);
     // M/DB ghi immediate ngay; I/Q xếp hàng, ghi lúc drain trong bước.
