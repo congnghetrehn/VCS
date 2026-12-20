@@ -115,3 +115,253 @@ export function fetchHistory(
     `/api/v1/run/history?tag=${encodeURIComponent(tag)}&maxPoints=${String(maxPoints)}&method=${method}`,
   );
 }
+
+// --- P6.2.5 chi tiết/scrub/derive/seek/export/to-test ---------------------------
+
+export interface RecordingTraceMeta {
+  artifactId?: string;
+  provenance: 'recorded' | 'derived-replay';
+  deterministic: boolean;
+  expectedHash?: string;
+  actualHash?: string;
+  status?: 'matched' | 'best-effort' | 'mismatch';
+  stepMs: number;
+  startSimTimeMs: number;
+  totalSteps: number;
+  pointCount: number;
+  tags: Array<{ name: string; kind: 'bool' | 'number' }>;
+  coverage: {
+    capturedTags: number;
+    skippedStringTags: string[];
+    skippedMdbTags: string[];
+    droppedTotal: number;
+  };
+}
+
+export interface RecordingDetail extends RecordingSummary {
+  projectName?: string;
+  startSimTimeMs?: number;
+  endSimTimeMs?: number;
+  controllers?: Array<{ id: string; kind: string; deterministic: boolean }>;
+  trace: RecordingTraceMeta | null;
+  lastReplay: ReplayResult | null;
+}
+
+export interface JournalEventView {
+  seq: number;
+  offset: number;
+  simTimeMs: number;
+  source: string;
+  applied: string;
+  kind: string;
+  [key: string]: unknown;
+}
+
+export interface TraceSeriesResponse {
+  meta: RecordingTraceMeta;
+  series: Array<{
+    tag: string;
+    kind: 'bool' | 'number';
+    points: Array<{ tag: string; offset: number; simTimeMs: number; value: boolean | number }>;
+    totalPoints: number;
+    downsampled: boolean;
+  }>;
+}
+
+export interface RecordingStateResponse {
+  offset: number;
+  simTimeMs: number;
+  provenance: string;
+  status?: string;
+  values: Array<{
+    tag: string;
+    kind: 'bool' | 'number';
+    value: boolean | number | null;
+    pointOffset: number | null;
+    simTimeMs: number | null;
+  }>;
+  unknownTags: string[];
+}
+
+export interface ExpectationCandidateView {
+  id: string;
+  tag: string;
+  kind: 'within' | 'never' | 'assert';
+  expr: string;
+  withinMs: number;
+  forMs?: number;
+  offset: number;
+  simTimeMs: number;
+  before: boolean | number | null;
+  after: boolean | number;
+  relatedSeqs: number[];
+  evidence: string;
+  provenance: string;
+  defaultSelected: boolean;
+  score: number;
+}
+
+export interface ToTestBody {
+  slug: string;
+  title?: string;
+  expectations: Array<{
+    id?: string;
+    kind: 'within' | 'never' | 'assert';
+    expr: string;
+    withinMs?: number;
+    forMs?: number;
+    message?: string;
+    offset?: number;
+  }>;
+  pulseSeqs: number[];
+  faultClearEquipment: Record<string, string>;
+  isolation: 'baseline' | 'reset' | 'none';
+}
+
+export interface ToTestPreview {
+  recordingId: string;
+  testId: string;
+  yaml: string;
+  warnings: Array<{ code: string; seq?: number; message: string }>;
+  blocked: Array<{ code: string; seq?: number; message: string }>;
+  candidates: ExpectationCandidateView[];
+  setupSuggestions: string[];
+  provenance: string;
+  hasTrace: boolean;
+  passed: boolean;
+  preview: {
+    summary: Record<string, number>;
+    resultsHash: string;
+    tests: Array<{
+      id: string;
+      status: string;
+      expectations: Array<{ id: string; kind: string; expr: string; status: string }>;
+    }>;
+  } | null;
+}
+
+export function fetchRecordingDetail(id: string): Promise<RecordingDetail> {
+  return requestJson(`/api/v1/run/recordings/${encodeURIComponent(id)}`);
+}
+
+export function fetchRecordingEvents(
+  id: string,
+  query: { kind?: string; search?: string; limit?: number } = {},
+): Promise<{ items: JournalEventView[]; total: number }> {
+  const params = new URLSearchParams();
+  if (query.kind !== undefined && query.kind !== '') params.set('kind', query.kind);
+  if (query.search !== undefined && query.search !== '') params.set('search', query.search);
+  params.set('limit', String(query.limit ?? 200));
+  return requestJson(
+    `/api/v1/run/recordings/${encodeURIComponent(id)}/events?${params.toString()}`,
+  );
+}
+
+export function fetchRecordingTrace(
+  id: string,
+  tags: readonly string[],
+  maxPoints = 2000,
+): Promise<TraceSeriesResponse> {
+  const params = new URLSearchParams({ maxPoints: String(maxPoints) });
+  if (tags.length > 0) params.set('tags', tags.join(','));
+  return requestJson(
+    `/api/v1/run/recordings/${encodeURIComponent(id)}/trace?${params.toString()}`,
+  );
+}
+
+export function fetchRecordingState(
+  id: string,
+  offset: number,
+  tags: readonly string[],
+): Promise<RecordingStateResponse> {
+  const params = new URLSearchParams({ offset: String(offset) });
+  if (tags.length > 0) params.set('tags', tags.join(','));
+  return requestJson(
+    `/api/v1/run/recordings/${encodeURIComponent(id)}/state?${params.toString()}`,
+  );
+}
+
+export function deriveRecordingTrace(
+  id: string,
+  confirmExternal: boolean,
+): Promise<{ job: { id: string; state: string } }> {
+  return postJson(`/api/v1/run/recordings/${encodeURIComponent(id)}/derive-trace`, {
+    confirmExternal,
+  });
+}
+
+export function seekRecording(
+  id: string,
+  offset: number,
+  confirmExternal: boolean,
+): Promise<{ job: { id: string; state: string } }> {
+  return postJson(`/api/v1/run/recordings/${encodeURIComponent(id)}/seek`, {
+    offset,
+    confirm: true,
+    confirmExternal,
+  });
+}
+
+export function previewToTest(
+  id: string,
+  body: ToTestBody,
+): Promise<{ job: { id: string; state: string } }> {
+  return postJson(`/api/v1/run/recordings/${encodeURIComponent(id)}/to-test/preview`, body);
+}
+
+export function saveToTest(
+  id: string,
+  body: ToTestBody & { etag?: string; requirePreviewPass: boolean },
+): Promise<{ path: string; etag: string; testId: string; passed: boolean }> {
+  return postJson(`/api/v1/run/recordings/${encodeURIComponent(id)}/to-test`, body);
+}
+
+/** Chờ job xong rồi lấy result artifact JSON (derive/seek/preview). */
+export async function waitJobResult<T>(jobId: string): Promise<T> {
+  for (let i = 0; i < 1200; i += 1) {
+    const state = await fetchJobState(jobId);
+    if (state.state === 'done') {
+      const out = await requestJson<{ result: T }>(
+        `/api/v1/jobs/${encodeURIComponent(jobId)}/result`,
+      );
+      return out.result;
+    }
+    if (state.state === 'error' || state.state === 'cancelled') {
+      const out = await requestJson<{ job: { error?: { code: string; message: string } } }>(
+        `/api/v1/jobs/${encodeURIComponent(jobId)}/result`,
+      ).catch(() => undefined);
+      const err = out?.job.error;
+      throw new RecordingsApiError(
+        422,
+        err?.code ?? 'JOB-E003',
+        err?.message ?? `job ${state.state}`,
+      );
+    }
+    await new Promise((r) => { setTimeout(r, 500); });
+  }
+  throw new RecordingsApiError(408, 'JOB-E003', 'job quá thời gian chờ');
+}
+
+/** Tải export (CSV/recording/YAML) kèm auth, trả blob + tên file. */
+export async function downloadRecordingExport(
+  id: string,
+  format: 'csv' | 'recording' | 'yaml',
+): Promise<void> {
+  const res = await fetch(
+    `/api/v1/run/recordings/${encodeURIComponent(id)}/export?format=${format}`,
+    { headers: authHeaders() },
+  );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new RecordingsApiError(res.status, 'REC-E001', text.slice(0, 300));
+  }
+  const blob = await res.blob();
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const match = /filename="([^"]+)"/.exec(disposition);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = match?.[1] ?? `${id}-export`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

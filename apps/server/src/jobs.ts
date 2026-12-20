@@ -191,6 +191,23 @@ export class JobService {
     return rec === undefined ? undefined : toJobSummary(rec);
   }
 
+  /** Kết quả job: summary + result artifact JSON đã parse (P6.2.5 preview). */
+  async result(id: string): Promise<{ job: JobSummary; result: unknown } | undefined> {
+    const rec = this.#repo.getJob(id);
+    if (rec === undefined) return undefined;
+    let result: unknown = rec.result ?? null;
+    if (rec.resultArtifact !== undefined) {
+      try {
+        const raw = await this.#artifacts.get(rec.resultArtifact);
+        result = JSON.parse(raw.toString('utf8')) as unknown;
+      } catch {
+        // Artifact hỏng/không JSON: giữ result tóm tắt, không bịa.
+        result = rec.result ?? null;
+      }
+    }
+    return { job: toJobSummary(rec), result };
+  }
+
   list(opts: { limit: number; offset: number; state?: JobState | undefined; kind?: string | undefined }): {
     items: JobSummary[];
     total: number;
