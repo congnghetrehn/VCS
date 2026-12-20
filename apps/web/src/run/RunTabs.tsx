@@ -1,6 +1,5 @@
 // Tab Run console — @vcs/web (M6 §8.1, P6.2.3): Tổng quan/Watch/
-// Scope/Lỗi/Ghi-Phát lại (P6.2.4 thêm Lỗi; Sự kiện/Snapshot/
-// Controller nối ở commit UI kế, chưa hiện giả).
+// Scope/Lỗi/Sự kiện/Ghi-Phát lại/Snapshot/Controller (P6.2.4 đủ 8).
 
 import { t, type Lang } from '../i18n/index.js';
 
@@ -11,7 +10,10 @@ const TABS: Array<{ id: RunTab; labelKey: string }> = [
   { id: 'watch', labelKey: 'run.tabs.watch' },
   { id: 'scope', labelKey: 'run.tabs.scope' },
   { id: 'faults', labelKey: 'run.tabs.faults' },
+  { id: 'events', labelKey: 'run.tabs.events' },
   { id: 'recordings', labelKey: 'run.tabs.recordings' },
+  { id: 'snapshots', labelKey: 'run.tabs.snapshots' },
+  { id: 'controller', labelKey: 'run.tabs.controller' },
 ];
 
 export function RunTabs({
