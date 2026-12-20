@@ -474,8 +474,22 @@ export function convertRecordingToTest(
       'Kiểm setup/isolation: recording không bắt đầu từ trạng thái baseline; bổ sung setup set/source nếu preview lệch.',
     );
   }
-  if (opts.trace !== undefined) {
-    const initial = opts.trace.points.filter((p) => p.offset === 0);
+  // Trace của bản ghi khác không phải bằng chứng của bản ghi này:
+  // bỏ candidate/setup từ nó + cảnh báo tường minh (gate P6.2.5).
+  const trace =
+    opts.trace !== undefined && opts.trace.header.recordingId === file.header.id
+      ? opts.trace
+      : undefined;
+  if (opts.trace !== undefined && trace === undefined) {
+    warnings.push({
+      code: 'REC-W007',
+      message:
+        `trace thuộc bản ghi '${opts.trace.header.recordingId}' không khớp bản ghi ` +
+        `'${file.header.id}' — bỏ qua trace, không gợi ý expectation từ bằng chứng lạ`,
+    });
+  }
+  if (trace !== undefined) {
+    const initial = trace.points.filter((p) => p.offset === 0);
     const notable = initial
       .filter((p) => p.value === true || (typeof p.value === 'number' && p.value !== 0))
       .slice(0, 20)
@@ -483,10 +497,10 @@ export function convertRecordingToTest(
     if (notable.length > 0) {
       setupSuggestions.push(`Giá trị đầu trace đáng chú ý: ${notable.join(', ')}`);
     }
-    if (opts.trace.footer.droppedTotal > 0) {
+    if (trace.footer.droppedTotal > 0) {
       warnings.push({
         code: 'REC-W005',
-        message: `trace bị cắt ${String(opts.trace.footer.droppedTotal)} điểm (droppedTotal) — gợi ý expectation có thể thiếu đoạn sau`,
+        message: `trace bị cắt ${String(trace.footer.droppedTotal)} điểm (droppedTotal) — gợi ý expectation có thể thiếu đoạn sau`,
       });
     }
   }
@@ -498,14 +512,20 @@ export function convertRecordingToTest(
     });
   }
 
+  // Best-effort không tick mặc định kể cả khi trace ghi kèm mang
+  // provenance 'recorded': controller ngoài không tất định thì bằng
+  // chứng chỉ best-effort (Q1/OQ-535, gate P6.2.5 bắt được đường server
+  // truyền provenance 'recorded' cho trace ghi kèm của bản ghi ngoài).
+  const requestedProvenance =
+    opts.provenance ?? (file.header.deterministic ? 'recorded' : 'best-effort');
+  const provenance: CandidateProvenance =
+    (!file.header.deterministic || trace?.header.deterministic === false) &&
+    requestedProvenance !== 'mismatch'
+      ? 'best-effort'
+      : requestedProvenance;
   const candidates =
-    opts.trace !== undefined
-      ? suggestExpectations(
-          file,
-          opts.trace,
-          opts.provenance ?? (file.header.deterministic ? 'recorded' : 'best-effort'),
-          opts.maxCandidates ?? 50,
-        )
+    trace !== undefined
+      ? suggestExpectations(file, trace, provenance, opts.maxCandidates ?? 50)
       : [];
 
   const testId = `REC-${opts.slug.toUpperCase().replace(/-/g, '_')}`;

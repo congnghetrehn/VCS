@@ -240,6 +240,33 @@ describe('suggestExpectations', () => {
     expect(cands[0]?.defaultSelected).toBe(false);
   });
 
+  it('gate P6.2.5: trace recorded của bản ghi controller ngoài → best-effort, không tick', () => {
+    const tr = trace([
+      { tag: 'RUN_FB', offset: 0, simTimeMs: 0, value: false },
+      { tag: 'RUN_FB', offset: 7, simTimeMs: 700, value: true },
+    ], [{ name: 'RUN_FB', kind: 'bool' }]);
+    tr.header.deterministic = false;
+    const ext = file(events, {
+      deterministic: false,
+      controllers: [{ id: 'EXT', kind: 'external', deterministic: false }],
+    });
+    // Đường server cũ truyền provenance 'recorded' cho trace ghi kèm.
+    const r = convertRecordingToTest(ext, { slug: 'ext', trace: tr, provenance: 'recorded' });
+    expect(r.candidates).toHaveLength(1);
+    expect(r.candidates[0]).toMatchObject({ provenance: 'best-effort', defaultSelected: false });
+  });
+
+  it('gate P6.2.5: trace của bản ghi khác → bỏ candidate + REC-W007', () => {
+    const tr = trace([
+      { tag: 'RUN_FB', offset: 0, simTimeMs: 0, value: false },
+      { tag: 'RUN_FB', offset: 7, simTimeMs: 700, value: true },
+    ], [{ name: 'RUN_FB', kind: 'bool' }]);
+    tr.header.recordingId = 'rec-khac';
+    const r = convertRecordingToTest(file(events), { slug: 'x', trace: tr, provenance: 'recorded' });
+    expect(r.candidates).toEqual([]);
+    expect(r.warnings.some((w) => w.code === 'REC-W007' && w.message.includes('rec-khac'))).toBe(true);
+  });
+
   it('bool giữ nguyên + có đầu vào → never', () => {
     const tr = trace([
       { tag: 'FAULT', offset: 0, simTimeMs: 0, value: false },

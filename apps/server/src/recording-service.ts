@@ -554,8 +554,16 @@ export class RecordingService {
       );
     }
     try {
-      return { file: parseRecordingTrace(text), artifactId: chosen.artifactId };
+      const file = parseRecordingTrace(text);
+      if (file.header.recordingId !== id) {
+        throw new RecordingServiceError(
+          'REC-E003', 500,
+          `trace artifact thuộc bản ghi '${file.header.recordingId}' không khớp bản ghi '${id}' — không dùng làm bằng chứng scrub/candidate`,
+        );
+      }
+      return { file, artifactId: chosen.artifactId };
     } catch (err) {
+      if (err instanceof RecordingServiceError) throw err;
       if (err instanceof RecordingFormatError) {
         throw new RecordingServiceError('REC-E003', 500, err.message.replace(/^REC-E003: /, ''));
       }
@@ -798,7 +806,7 @@ export class RecordingService {
       };
     } else {
       const file = await this.loadFile(id);
-      const trace = await this.loadTrace(id).catch(() => undefined);
+      const trace = await this.loadTrace(id);
       const converted = convertRecordingToTest(file, {
         slug: id.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'recording',
         ...(trace !== undefined ? { trace: trace.file } : {}),
@@ -931,9 +939,16 @@ export class RecordingService {
     id: string,
     file: RecordingFile,
   ): Promise<{ trace?: RecordingTraceFile; provenance: CandidateProvenance }> {
-    const trace = await this.loadTrace(id).catch(() => undefined);
+    // Trace hỏng/lệch bản ghi → REC-E003 lộ ra, không nuốt thành
+    // "chưa có trace" (gate P6.2.5).
+    const trace = await this.loadTrace(id);
     if (trace === undefined) {
       return { provenance: file.header.deterministic ? 'recorded' : 'best-effort' };
+    }
+    // Trace ghi kèm của bản ghi controller ngoài vẫn chỉ best-effort:
+    // candidate không tick mặc định (Q1/OQ-535).
+    if (!file.header.deterministic || !trace.file.header.deterministic) {
+      return { trace: trace.file, provenance: 'best-effort' };
     }
     if (trace.file.header.provenance === 'recorded') {
       return { trace: trace.file, provenance: 'recorded' };

@@ -578,12 +578,22 @@ export async function runToTestCommand(
   }
   await stopExternals(bundle);
   // Trace sidecar tùy chọn cho candidate (không vào YAML khi chưa duyệt).
+  // Chưa có sidecar là bình thường; sidecar hỏng/lệch bản ghi phải lộ
+  // cảnh báo, không nuốt im lặng (gate P6.2.5). Lệch recordingId do
+  // converter chặn + REC-W007 trong warnings.
   let trace;
   try {
     const traceRaw = await readFile(`${file}.trace.gz`);
     trace = parseRecordingTrace(gunzipSync(traceRaw).toString('utf8'));
-  } catch {
+  } catch (err) {
     trace = undefined;
+    const code = (err as { code?: unknown }).code;
+    if (code !== 'ENOENT') {
+      console.error(
+        `REC-W007: trace sidecar '${file}.trace.gz' không đọc được ` +
+        `(${err instanceof Error ? err.message : String(err)}) — bỏ qua, không gợi ý expectation`,
+      );
+    }
   }
   const converted = convertRecordingToTest(recording, {
     slug,
