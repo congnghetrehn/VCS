@@ -196,6 +196,13 @@ describe('bindings/tests/C&E', () => {
     expect(g.diagnostics).toEqual([]);
   });
 
+  it('wait until expr → equipment', () => {
+    const files = [...baseFiles(), { path: 'tests/demo.test.yaml', text: 'suite: d\ntests:\n  - id: D-9\n    steps:\n      - wait: { until: "@M01.speedPct >= 98", timeout: 1000 }\n' }];
+    expect(buildReferenceGraph(files).edges).toContainEqual(
+      expect.objectContaining({ from: { kind: 'test', id: 'D-9' }, to: { kind: 'equipment', id: 'M01' } }),
+    );
+  });
+
   it('test generated đánh dấu meta generated', () => {
     const files = [...baseFiles(), { path: 'tests/generated/ce.test.yaml', text: 'suite: ce\ntests:\n  - id: CE-1\n    steps: []\n' }];
     expect(buildReferenceGraph(files).entities.find((e) => e.id === 'CE-1')?.meta['generated']).toBe(true);

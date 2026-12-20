@@ -11,6 +11,8 @@
 - [7. Chuẩn bị spike S7/S9](#7-chuẩn-bị-spike-s7s9)
 - [8. Kết luận P6.0.1](#8-kết-luận-p601)
 - [9. Cập nhật P6.0.4 (2026-12-19): khung shell/registry/design system đã có](#9-cập-nhật-p604-2026-12-19-khung-shellregistrydesign-system-đã-có)
+- [Cập nhật P6.0.5 (2026-12-19)](#cập-nhật-p605-2026-12-19)
+- [Cập nhật P6.1.1 (2026-12-20)](#cập-nhật-p611-2026-12-20)
 
 > P6.0.1 (docs/specs/M6-webapp-spec.md/§18, docs/PROMPTS.md/§6), audit 2026-12-19 trên `develop` `68f3c8f`. Ma trận năng lực CLI/API ↔ UI chi tiết: docs/parity-matrix.md (kiểm bằng `node scripts/check-parity.mjs`). File này là kiểm kê **màn hình + khung + golden path** và danh sách việc sửa; không sửa hành vi M0–M5 trong prompt này.
 
@@ -122,3 +124,13 @@ Kết luận: **chưa GP nào đi trọn bằng UI**; GP1/GP2/GP5 đi được �
 - **Legacy vào khung:** 9 view ở route mới (tags→`data/io`, import→`data/sources`, plant→`model/equipment`, plc→`controller/code`, tia→`controller/import`, comms→`controller/adapters`, test→`verify/tests`, ce→`data/ce`, hmi→`hmi/screens`), giữ `data-testid`, banner khi `:p` khác dự án đang mở, `/legacy/*` redirect route mới, WS v1 giữ một bản xóa đầu M6.1; kiosk `/?kiosk=1` giữ Test/C&E.
 - **Bằng chứng:** GP1 đoạn đầu + ảnh `docs/acceptance/M6/G0/`, gói cổng docs/acceptance/M6/G0.md; parity có UI 8/một phần 22/chưa 9 (docs/parity-matrix.md).
 - **Còn lại:** Data hub M6.1, run console M6.2, FAT M6.3, xóa WS v1/REST cũ đầu M6.1.
+
+## Cập nhật P6.1.1 (2026-12-20)
+
+> Đối chiếu §4/§6: WS v1/REST cũ đã xóa, Problems hợp nhất + data refs/rename đã có (docs/STATE.md/§47).
+
+- **Giao thức:** chỉ còn WS v2 + REST `/api/v1/*`; route không client (`/api/health`, `/api/project`, ce/import get, import session get, test macros) đã xóa, parity quét cấm tham chiếu cũ trong code sản phẩm.
+- **Problems (DH-05):** dock gộp diagnostic startup + runtime + reference graph (`REF-*`), lọc severity/text/nguồn file, hiện file:line:col và nút nhảy màn nguồn theo file.
+- **Data refs/rename:** `/p/:p/data/refs` where-used/impact + chẩn đoán treo; dialog rename diff theo file + undo toast (engineer), TagManager cột "dùng ở" + nút rename; witness/instructor chỉ xem, trainee không thấy module data và API trả 403.
+- **Bằng chứng:** e2e rename `BIN01`→`BIN02` trên bản sao crusher-sequence + axe 0 serious/critical + ảnh `docs/acceptance/M6/P6.1.1/refs-rename-dialog.png`; parity có UI 9/một phần 22/chưa 8 (docs/parity-matrix.md).
+- **Còn lại:** Data hub P6.1.2–P6.1.5 (equipment/requirements/consistency/topology/design-review), run console M6.2, FAT M6.3.

@@ -266,7 +266,7 @@ class Builder {
   }
 }
 
-const EXPR_KEYS = new Set(['expr', 'assert', 'never', 'guard', 'condition', 'visible', 'on']);
+const EXPR_KEYS = new Set(['expr', 'assert', 'never', 'guard', 'condition', 'visible', 'on', 'until']);
 
 /**
  * Quét cấu trúc đã biết trong một node YAML/JSON: trường tag/equipment/
