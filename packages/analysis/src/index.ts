@@ -48,6 +48,10 @@ export {
   normalizeConsistencyUnit,
   descriptionTokens,
   descriptionSimilarity,
+  checkConsistency,
+  CONSISTENCY_RANGE_TOLERANCE,
+  CONSISTENCY_DESCRIPTION_THRESHOLD,
+  type ConsistencyInput,
   type NormalizedConsistencyType,
   type ConsistencyTypeKind,
 } from './consistency.js';
