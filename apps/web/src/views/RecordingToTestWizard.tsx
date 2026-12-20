@@ -309,7 +309,7 @@ export function RecordingToTestWizard({
                     );
                   }}
                 />
-                #{e.seq} {typeof e['tag'] === 'string' ? e['tag'] : ''}={typeof e['value'] === 'boolean' || typeof e['value'] === 'number' ? String(e['value']) : ''}
+                #{e.seq} {typeof e['name'] === 'string' ? e['name'] : ''}={typeof e['value'] === 'boolean' || typeof e['value'] === 'number' ? String(e['value']) : ''}
               </label>
             ))}
           </div>
@@ -385,13 +385,13 @@ export function RecordingToTestWizard({
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <h4 className="font-semibold">{t(lang, 'recordings.yaml')}</h4>
-            <pre className="mt-1 max-h-96 overflow-auto rounded bg-surface p-2 font-mono text-xs" data-testid="wizard-yaml">
+            <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded bg-surface p-2 font-mono text-xs" data-testid="wizard-yaml">
               {result.yaml}
             </pre>
           </div>
           <div>
             <h4 className="font-semibold">{t(lang, 'recordings.yamlDiff')}</h4>
-            <pre className="mt-1 max-h-96 overflow-auto rounded bg-surface p-2 font-mono text-xs" data-testid="wizard-yaml-diff">
+            <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded bg-surface p-2 font-mono text-xs" data-testid="wizard-yaml-diff">
               {yamlDiff(prevYaml, result.yaml)}
             </pre>
           </div>
