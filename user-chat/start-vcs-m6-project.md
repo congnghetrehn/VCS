@@ -206,3 +206,6 @@ Chốt A hết Q1–Q3, em triển khai P6.1.5 + gate độc lập bản sao s�
 
 ## 2026-12-20 16:43 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.1.5 với phê duyệt gộp ạ: design review DR-001…012, gói G6.1, gate độc lập, PR, CI Windows, merge develop. Xong em báo để anh xác nhận G6.1.
+
+## 2026-12-20 17:53 +07 — Charmy_03 (báo cáo P6.1.5 + G6.1)
+P6.1.5 xong PR #163 merge develop `348ae39`, đóng M6.1, main nguyên: DR-001…012, crusher đúng 7 DR-008, DR-010/011 not-run tường minh, acceptance file+audit, xuất CSV/XLSX/JSON. Gate unit 5865/1, e2e 61/1 axe 0, bundle 187KB, baseline hash không đổi, CI Windows 8/8. G6.1 trình anh xác nhận OQ-508…516; việc tiếp M6.2.
