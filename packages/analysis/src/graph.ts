@@ -485,6 +485,14 @@ function extractDesignReview(b: Builder, file: ProjectFile, root: unknown): void
   }
 }
 
+/** run/layouts.yaml (P6.2.3 Q3): watch item tag/equipment/expr, tín hiệu
+ * scope tag, trigger tag/expr là tham chiếu — rename tag/equipment quét
+ * cập nhật bố cục cùng giao dịch, mục treo lộ REF-E001. Khóa cấu trúc
+ * đúng tập scanNode đã biết nên không đoán text tự do. */
+function extractRunLayouts(b: Builder, file: ProjectFile, root: unknown): void {
+  scanNode(b, root, { kind: 'file', id: file.path }, file.path, 'runLayouts');
+}
+
 function extractBindings(b: Builder, file: ProjectFile, root: unknown): void {
   const from: EntityRef = { kind: 'file', id: file.path };
   const global = mapGet(root, 'global');
@@ -688,6 +696,7 @@ function classify(path: string): string {
   if (path === 'plant/topology.yaml' || path === 'plant/topology.yml') return 'topology';
   if (/^tests\/bindings(\.expected)?\.ya?ml$/.test(path)) return 'bindings';
   if (path === 'tests/design-review.yaml' || path === 'tests/design-review.yml') return 'designReview';
+  if (path === 'run/layouts.yaml' || path === 'run/layouts.yml') return 'runLayouts';
   if (/^tests\/.*ce-matrix.*\.ya?ml$/.test(path)) return 'ce';
   if (/^tests\/.*\.test\.ya?ml$/.test(path)) return 'tests';
   if (path === 'hmi/hmi.yaml' || path === 'hmi/hmi.yml') return 'hmiConfig';
@@ -741,6 +750,9 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         break;
       case 'designReview':
         extractDesignReview(b, file, root);
+        break;
+      case 'runLayouts':
+        extractRunLayouts(b, file, root);
         break;
       case 'hmiConfig':
         extractHmiConfig(b, file, root);

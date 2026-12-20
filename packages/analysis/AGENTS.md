@@ -29,3 +29,6 @@
   Acceptance ở `tests/design-review.yaml`, subject cấu trúc để rename quét;
   finding đã chấp nhận không vào Problems, CE-W001/W003 khử trùng với
   DR-001/002.
+- Lõi bố cục Run console thuần (P6.2.3, §8.2): parse/serialize
+  `run/layouts.yaml` v1 tất định + validate tham chiếu treo REF-E001;
+  graph quét tag/equipment/expr trong layouts để rename cập nhật.
