@@ -1,6 +1,6 @@
-// Search providers Ctrl+K (P6.0.5 §5.1): dự án (shell store) + tag của
-// dự án đang mở (cache nạp từ GET /api/v1/tags khi dự án đổi). Provider
-// đồng bộ theo registry; cache rỗng thì không bịa kết quả.
+// Search providers Ctrl+K (P6.0.5 §5.1, P6.1.2): dự án (shell store) +
+// tag + nguồn dữ liệu của dự án đang mở (cache nạp khi dự án đổi).
+// Provider đồng bộ theo registry; cache rỗng thì không bịa kết quả.
 
 import type { SearchHit, SearchProvider } from '../registry/registry.js';
 import { useShellStore } from './shell-store.js';
@@ -64,4 +64,53 @@ export const projectSearchProvider: SearchProvider = {
 export const tagSearchProvider: SearchProvider = {
   id: 'tags',
   search: (query, ctx) => searchTags(query, ctx.projectId),
+};
+
+let sourceEntries: Array<{ id: string; name: string; kind: string; status: string }> = [];
+let sourceProjectId: string | null = null;
+
+export async function refreshSourceSearch(projectId: string | null): Promise<void> {
+  if (projectId === null) {
+    sourceEntries = [];
+    sourceProjectId = null;
+    return;
+  }
+  if (sourceProjectId === projectId && sourceEntries.length > 0) return;
+  try {
+    const res = await fetch('/api/v1/data/sources');
+    if (!res.ok) return;
+    const body = (await res.json()) as {
+      sources?: Array<{ id?: unknown; name?: unknown; kind?: unknown; computedStatus?: unknown }>;
+    };
+    sourceEntries = (body.sources ?? [])
+      .filter((s) => typeof s.id === 'string')
+      .map((s) => ({
+        id: s.id as string,
+        name: typeof s.name === 'string' ? s.name : (s.id as string),
+        kind: typeof s.kind === 'string' ? s.kind : '',
+        status: typeof s.computedStatus === 'string' ? s.computedStatus : '',
+      }));
+    sourceProjectId = projectId;
+  } catch {
+    // Mất mạng: giữ cache cũ, shell đã hiện stale.
+  }
+}
+
+export function searchSources(query: string, projectId: string | null): SearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (q === '' || projectId === null || sourceProjectId !== projectId) return [];
+  return sourceEntries
+    .filter((s) => `${s.id} ${s.name} ${s.kind} ${s.status}`.toLowerCase().includes(q))
+    .slice(0, 10)
+    .map((s) => ({
+      id: `source:${s.id}`,
+      title: s.name,
+      detail: `${s.kind} · ${s.status}`,
+      url: `/p/${projectId}/data/sources`,
+    }));
+}
+
+export const sourceSearchProvider: SearchProvider = {
+  id: 'sources',
+  search: (query, ctx) => searchSources(query, ctx.projectId),
 };

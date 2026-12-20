@@ -1240,6 +1240,65 @@ export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã sổ nguồn/importers M6 (docs/specs/M6-webapp-spec.md/§7.1, P6.1.2). */
+export const SRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SRC-E001': {
+    severity: 'error',
+    title: 'File nguồn trong sổ không tồn tại',
+    hint: 'Khôi phục file tại path đã ghi trong sources/sources.yaml hoặc xóa mục sổ (dữ liệu đã import không tự xóa).',
+  },
+  'SRC-E002': {
+    severity: 'error',
+    title: 'Hash file nguồn đã đổi giữa preview và commit',
+    hint: 'Preview lại để xem diff mới rồi commit; không ghi đè bằng diff cũ.',
+  },
+  'SRC-E003': {
+    severity: 'error',
+    title: 'Sổ nguồn không hợp lệ, trùng id hoặc không tìm thấy nguồn',
+    hint: 'Sửa sources/sources.yaml theo schema v1; id nguồn là slug duy nhất.',
+  },
+  'SRC-E004': {
+    severity: 'error',
+    title: 'Header file không khớp profile mapping đã lưu',
+    hint: 'Mapping lại cột trong wizard rồi lưu profile mới; profile cũ không được dùng lén.',
+  },
+  'SRC-E005': {
+    severity: 'error',
+    title: 'File nguồn vượt giới hạn 50MB',
+    hint: 'Chia nhỏ file nguồn hoặc xuất lại phạm vi hẹp hơn rồi thêm lại.',
+  },
+  'SRC-E006': {
+    severity: 'error',
+    title: 'Loại nguồn hoặc định dạng file không hỗ trợ',
+    hint: 'Dùng kind io-list/ce-matrix/tia-export/motor-list/instrument-list/scada-tags với file csv/xlsx (tia-export: xml).',
+  },
+  'SRC-E007': {
+    severity: 'error',
+    title: 'Import bị chặn bởi chẩn đoán lỗi',
+    hint: 'Sửa các chẩn đoán lỗi trong preview rồi commit lại; chưa file đích nào bị ghi.',
+  },
+  'SRC-W001': {
+    severity: 'warning',
+    title: 'Giá trị sửa tay được giữ, không ghi đè khi import',
+    hint: 'Tick tường minh từng giá trị trong preview nếu muốn ghi đè giá trị sửa tay.',
+  },
+  'SRC-W002': {
+    severity: 'warning',
+    title: 'Định dạng SCADA chưa kiểm chứng với mẫu thật WinCC/Ignition',
+    hint: 'X-012 chưa có mẫu thật: kiểm mapping từng cột; không coi profile gợi ý là mặc định hãng.',
+  },
+  'SRC-W003': {
+    severity: 'warning',
+    title: 'Nguồn legacy gợi ý đăng ký chưa có hash quá khứ',
+    hint: 'Đăng ký một bấm sẽ băm file hiện tại; VCS không bịa hash/lần import trong quá khứ.',
+  },
+  'SRC-W004': {
+    severity: 'warning',
+    title: 'Nguồn đã stale (hash hiện tại khác lần import gần nhất)',
+    hint: 'Preview diff/tác động rồi re-import, hoặc giữ nguyên và ghi nhận lệch nguồn.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

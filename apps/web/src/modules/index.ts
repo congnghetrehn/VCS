@@ -8,7 +8,7 @@
 
 import type { Role } from '@vcs/schemas';
 import { LazyLoader } from '../router/router-core.js';
-import { projectSearchProvider, tagSearchProvider } from '../shell/search-providers.js';
+import { projectSearchProvider, sourceSearchProvider, tagSearchProvider } from '../shell/search-providers.js';
 import {
   ModuleRegistry,
   VendorRegistry,
@@ -94,9 +94,15 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 30,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('data/io'),
+    searchProviders: [sourceSearchProvider],
     routes: [
-      legacyRoute('/p/:p/data/sources', 'module.data'),
+      {
+        path: '/p/:p/data/sources',
+        title: i18nText('module.data'),
+        load: new LazyLoader(() => import('../views/DataSourcesView.js')),
+      },
       legacyRoute('/p/:p/data/io', 'module.data'),
+      legacyRoute('/p/:p/data/import', 'module.data'),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
       ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
       legacyRoute('/p/:p/data/ce', 'module.data'),

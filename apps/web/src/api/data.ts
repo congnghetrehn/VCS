@@ -181,3 +181,129 @@ export function usedInByTag(edges: readonly RefEdge[]): Map<string, { count: num
   }
   return out;
 }
+
+// --- Sổ nguồn (P6.1.2, §7.1) ----------------------------------------------
+
+export type SourceKind =
+  | 'io-list'
+  | 'ce-matrix'
+  | 'tia-export'
+  | 'motor-list'
+  | 'instrument-list'
+  | 'scada-tags';
+export type SourceStatus = 'new' | 'imported' | 'stale' | 'error';
+
+export interface SourceView {
+  id: string;
+  kind: SourceKind;
+  name: string;
+  path: string;
+  hash?: string;
+  profile?: string;
+  lastImportAt?: string;
+  lastImportBy?: string;
+  status: SourceStatus;
+  computedStatus: SourceStatus;
+  currentHash?: string;
+  targets: string[];
+  note?: string;
+  diagnostics: RefDiagnostic[];
+}
+
+export interface SourceListResponse {
+  sources: SourceView[];
+  suggestions: Array<{ kind: SourceKind; name: string; profilePath: string; diagnostic: RefDiagnostic }>;
+  diagnostics: RefDiagnostic[];
+}
+
+export interface SourcePreviewResponse {
+  source: SourceView;
+  hash: string;
+  headers: string[];
+  mapping: Record<string, string>;
+  suggestedMapping: Record<string, string>;
+  unmatchedHeaders: string[];
+  profileStatus: 'matched' | 'mismatch' | 'none' | 'provided' | 'not-applicable';
+  blocked: boolean;
+  diagnostics: RefDiagnostic[];
+  files: Array<{ file: string; diff: string; addedLines: number; removedLines: number }>;
+  summary: Record<string, number>;
+  changes: Array<Record<string, unknown>>;
+  impact: {
+    entities: Array<{ kind: string; id: string; usedBy: number; files: string[] }>;
+    affectedFiles: string[];
+  };
+  jobId?: string;
+}
+
+export interface SourceCommitResponse {
+  ok: true;
+  source: SourceView;
+  files: string[];
+  summary: Record<string, number>;
+  diagnostics: RefDiagnostic[];
+  reimport: boolean;
+  profileSaved: boolean;
+  jobId?: string;
+}
+
+/** Trường đích wizard mapping theo kind (mirror @vcs/importers TABLE_FIELDS). */
+export const SOURCE_TABLE_FIELDS: Record<string, readonly string[]> = {
+  'motor-list': ['id', 'model', 'description', 'ratedPowerKw', 'ratedCurrentA', 'ratedVoltageV', 'ratedSpeedRpm'],
+  'instrument-list': ['id', 'model', 'description', 'engMin', 'engMax', 'unit', 'rangeMin', 'rangeMax'],
+  'scada-tags': ['name', 'address', 'type', 'engMin', 'engMax', 'unit', 'description'],
+  'io-list': ['tag', 'description', 'signalType', 'address', 'controller', 'engMin', 'engMax', 'unit', 'equipment'],
+};
+
+export function fetchSources(): Promise<SourceListResponse> {
+  return requestJson<SourceListResponse>('/api/v1/data/sources');
+}
+
+export async function addSource(kind: SourceKind, name: string, file: File): Promise<SourceView> {
+  const res = await fetch('/api/v1/data/sources', {
+    method: 'POST',
+    headers: {
+      ...authHeaders(),
+      'content-type': 'application/octet-stream',
+      'x-vcs-kind': kind,
+      'x-vcs-name': encodeURIComponent(name),
+      'x-vcs-filename': encodeURIComponent(file.name),
+    },
+    body: file,
+  });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    const err = (body['error'] ?? {}) as Record<string, unknown>;
+    throw new DataApiError(
+      res.status,
+      typeof err['code'] === 'string' ? err['code'] : 'SRC-E006',
+      typeof err['message'] === 'string' ? err['message'] : `HTTP ${String(res.status)}`,
+      Array.isArray(body['diagnostics']) ? (body['diagnostics'] as RefDiagnostic[]) : [],
+    );
+  }
+  return body as unknown as SourceView;
+}
+
+export function registerLegacySource(kind: SourceKind): Promise<SourceView> {
+  return postJson<SourceView>('/api/v1/data/sources/legacy', { kind });
+}
+
+export interface SourcePreviewRequest {
+  mapping?: Record<string, string>;
+  overwriteManual?: string[];
+  expectedHash?: string;
+}
+
+export function previewSource(id: string, req: SourcePreviewRequest = {}): Promise<SourcePreviewResponse> {
+  return postJson<SourcePreviewResponse>(`/api/v1/data/sources/${encodeURIComponent(id)}/preview`, req);
+}
+
+export function commitSource(id: string, req: SourcePreviewRequest = {}): Promise<SourceCommitResponse> {
+  return postJson<SourceCommitResponse>(`/api/v1/data/sources/${encodeURIComponent(id)}/commit`, req);
+}
+
+export function deleteSource(id: string): Promise<{ ok: true }> {
+  return requestJson<{ ok: true }>(`/api/v1/data/sources/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}

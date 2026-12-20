@@ -201,6 +201,7 @@
 - [45. P6.0.4 Shell + module/vendor registry + design system (2026-12-19)](#45-p604-shell--modulevendor-registry--design-system-2026-12-19)
 - [46. P6.0.5 Danh sách dự án + wizard + dashboard + gói zip + legacy vào khung (2026-12-19)](#46-p605-danh-sách-dự-án--wizard--dashboard--gói-zip--legacy-vào-khung-2026-12-19)
 - [47. P6.1.1 Reference graph + Problems hợp nhất + rename (2026-12-20)](#47-p611-reference-graph--problems-hợp-nhất--rename-2026-12-20)
+- [48. P6.1.2 Sổ nguồn + importers motor/instrument/SCADA (2026-12-20)](#48-p612-sổ-nguồn--importers-motorinstrumentscada-2026-12-20)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8506,3 +8507,22 @@ docs/parity). Điểm chính đã chạy thật:
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-499 (rename chạm generated chặn thay vì sinh lại tự động), OQ-500 (preview cho `viewData`, apply/undo engineer), OQ-501 (id equipment mới siết ident cho `$EQ.role` dù schema chỉ min(1)). Không sửa `.github/workflows/ci.yml` (token thiếu workflow scope).
 
 **Chưa chạy:** gate độc lập bản sao sạch + PR + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig. Việc tiếp: gate độc lập → PR → CI xanh → merge; sau đó P6.1.2.
+
+## 48. P6.1.2 Sổ nguồn + importers motor/instrument/SCADA (2026-12-20)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§7.1, §7.6 (DH-01/DH-07). **Anh Tiến phê duyệt gộp 2026-12-20 10:13 +07 nguyên văn:** "Chốt A hết Q1–Q3, em triển khai P6.1.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". Lượt triển khai này chỉ implement + push nhánh; gate độc lập/PR/merge do coordinator làm sau. Q1=A file nguồn chép vào dự án `sources/files/<id>-<hash8>.<ext>` (dialog cảnh báo dữ liệu khách, giới hạn 50MB); Q2=A staging preview diff+tác động rồi commit một giao dịch mọi nguồn; Q3=A profile mapping trong dự án `sources/profiles/<source-id>.yaml`.
+
+**Đã làm (nhánh `m6/p6.1.2-sources-importers` từ `origin/develop` `ba62921`, 6 commit theo plan):**
+
+- **Schema + lõi sổ thuần (commit 1):** `sources/sources.yaml` v1 `sources[{id,kind(io-list|ce-matrix|tia-export|motor-list|instrument-list|scada-tags),name,path,hash?,profile?,lastImportAt?,lastImportBy?,status,targets[],note?}]`, profile bảng tổng quát + SCADA entities schema ở `@vcs/schemas`, catalog `SRC-E001…E007`/`SRC-W001…W004` (diagnostics 221 mã), lõi thuần `@vcs/analysis` parse/serialize tất định + tính lại stale (đổi 1 byte)/error file mất `SRC-E001` không tự xóa mục + slug/path Q1/Q3 + khớp header + diff dòng; `equipment.paramsProvenance` (OQ-502).
+- **Importers thuần (commit 2):** `@vcs/importers` motor/instrument mapping cột → `equipment.params` khớp id, diff thiết bị/tham số, giá trị sửa tay mặc định giữ `SRC-W001` tick tường minh `EQ:param` mới ghi đè, thiết bị mới thiếu model chặn không đoán; scada-tags mapping tên/địa chỉ/kiểu/range/đơn vị/mô tả → `sources/<id>.entities.yaml` tất định byte-identical, KHÔNG ghi tags.yaml; fixture tổng hợp `fixtures/sources/` 2 dạng header SCADA + motor EN/VI + instrument, luôn `SRC-W002` chưa kiểm WinCC/Ignition thật (X-012), không đoán profile mặc định hãng; header không khớp profile → `SRC-E004` gợi ý mapping lại.
+- **Server API (commit 3):** `SourceService` preview/commit mọi kind (io-list qua pipeline validate/diffTags sẵn có, ce-matrix qua parse/validate C&E + profile legacy, tia-export một file XML symbols hợp nhất tag + `plc/import/` — OQ-503), commit giao dịch temp+atomic mọi file đích+profile+sổ, tiêm lỗi khôi phục toàn bộ, hash đổi giữa preview/commit `SRC-E002`; API `GET /api/v1/data/sources` (viewData, status tính lại + gợi ý legacy), `POST sources` upload raw ≤50MB + `POST sources/legacy` một bấm từ `io/import-profile.yaml`/`io/ce-profile.yaml`/`plc/import` không bịa hash quá khứ, `POST :id/preview` viewData không ghi, `POST :id/commit` engineer+origin, `DELETE :id` chỉ xóa mục sổ; file >5MB job lane io (OQ-504); audit `source.added/imported/reimported/removed/profile.saved`; vai OQ-487 engineer ghi, witness/instructor xem, trainee 403, server ép quyền; commit wizard I/O + C&E cũ gắn vào sổ (`registerImported`, lỗi sổ lộ diagnostic không hỏng commit cũ).
+- **CLI (commit 4):** `vcs data sources list|add|import|reimport <dir> … [--dry-run] [--yes] [--mapping f=cột] [--overwrite-manual EQ:param] [--json]` parity API, exit 0/2/3, audit store actor `cli`.
+- **UI (commit 5):** `/p/:p/data/sources` thật (4 trạng thái, bảng trạng thái tính lại, gợi ý legacy, form thêm nguồn + tick cảnh báo dữ liệu khách, xóa mục sổ), wizard mapping dùng chung `SourceImportWizard` (mapping cột, tick ghi đè sửa tay, diff file đích, tác động ref graph, chẩn đoán, commit engineer; witness/instructor chỉ xem), Ctrl+K provider nguồn, i18n vi/en 767 khóa.
+- **Bằng chứng (commit 6):** e2e `apps/web/e2e/data-sources.spec.ts` crusher-sequence trọn UI (motor commit → sửa 3 dòng stale → re-import `changedParams=3` + tác động BC01 → scada entities + tags.yaml hash không đổi) + axe 0 serious/critical + ảnh `docs/acceptance/M6/P6.1.2/sources-wizard.png`; parity 40 hàng (có UI 10/một phần 22/chưa 8), code thật 33 lệnh CLI, 109 route API, 14 loại WS, 9 view UI; bundle shell 178,8KB gzip/350KB.
+
+- **Sửa gate cuối (commit 7):** e2e toàn suite đỏ g2/import-template/p28 vì wizard import I/O legacy đang mount ở `data/sources` (nay là màn sổ nguồn thật) — chuyển legacy import sang route `data/import`, giữ nguyên wizard/template/quickfix; chạy lại 3 spec 10/10 xanh.
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-502 (`paramsProvenance` phân biệt sửa tay), OQ-503 (tia-export qua sổ một file XML; thư mục nhiều file/manifest qua luồng TIA sẵn có), OQ-504 (file >5MB job lane io nhưng route chờ kết quả). Không sửa `.github/workflows/ci.yml`.
+
+**Chưa chạy:** gate độc lập bản sao sạch + PR + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig, mẫu SCADA WinCC/Ignition thật (X-012). Việc tiếp: gate độc lập → PR → CI xanh → merge; sau đó P6.1.3 consistency.

@@ -1,11 +1,13 @@
 // Ánh xạ view legacy ↔ route mới trong khung (P6.0.5 Q3=A):
 // /legacy/* redirect sang route mới; WS v1 giữ một bản, xóa đầu M6.1.
+// P6.1.2: wizard import I/O legacy chuyển data/sources → data/import
+// vì data/sources là màn sổ nguồn thật.
 
 import type { LegacyView } from '../LegacyApp.js';
 
 export const LEGACY_ROUTE_SUFFIX: Record<LegacyView, string> = {
   tags: 'data/io',
-  import: 'data/sources',
+  import: 'data/import',
   plant: 'model/equipment',
   plc: 'controller/code',
   tia: 'controller/import',

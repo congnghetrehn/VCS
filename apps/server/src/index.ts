@@ -44,3 +44,13 @@ export { exportProjectPackage, importProjectPackage, inspectProjectPackage, PACK
 export type { ExportPackageOptions, ExportPackageResult, ImportPackageOptions, ImportPackageResult, PackageLimits } from './project-package.js';
 export { DataService, DataServiceError, aggregateProblems, readProjectSnapshot } from './data-service.js';
 export type { ApplyRenameResult, TransactionHook, UndoEntry } from './data-service.js';
+export { SourceService, SourceServiceError, SOURCE_JOB_THRESHOLD_BYTES } from './source-service.js';
+export type {
+  LegacySuggestion,
+  SourceCommitResult,
+  SourceFileDiff,
+  SourceImpact,
+  SourceListResult,
+  SourcePreviewOptions,
+  SourcePreviewResult,
+} from './source-service.js';

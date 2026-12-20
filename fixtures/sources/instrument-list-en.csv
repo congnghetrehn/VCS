@@ -1,0 +1,3 @@
+Instrument ID,Model,Description,Eng Min,Eng Max,Unit
+LT01,analog_sensor,Silo level,0,100,%
+PT01,analog_sensor,Pressure,0,10,bar

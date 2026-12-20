@@ -91,3 +91,32 @@ export type {
 } from './io-list/apply.js';
 export { buildReport, escapeHtml, reportToHtml, reportToJson } from './io-list/report.js';
 export type { ImportReport, ImportReportStats } from './io-list/report.js';
+
+export {
+  TABLE_FIELDS,
+  TABLE_REQUIRED_FIELDS,
+  suggestTableMapping,
+  gridHeaders,
+  coerceCellValue,
+  parseTableGrid,
+  parseEquipmentList,
+  diffEquipmentParams,
+  parseScadaTags,
+  serializeScadaEntities,
+  buildTableProfile,
+  serializeTableProfile,
+  parseTableProfile,
+  isTableKind,
+} from './table/table-import.js';
+export type {
+  TableKind,
+  TableMappingSuggestion,
+  TableRecord,
+  ParseTableResult,
+  EquipmentListRow,
+  ParseEquipmentListResult,
+  ParamChange,
+  ParamChangeAction,
+  EquipmentDiffResult,
+  ParseScadaResult,
+} from './table/table-import.js';

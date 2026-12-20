@@ -22,3 +22,20 @@ export {
   type RenameOptions,
   type RenamePreview,
 } from './rename.js';
+export {
+  SOURCES_FILE,
+  parseSourcesFile,
+  serializeSourcesFile,
+  computeSourceStatus,
+  toSourceView,
+  slugifySourceId,
+  uniqueSourceId,
+  sourceFilePath,
+  sourceProfilePath,
+  upsertSource,
+  removeSource,
+  headersMatch,
+  lineDiffText,
+  type SourceView,
+  type ParseSourcesResult,
+} from './sources.js';

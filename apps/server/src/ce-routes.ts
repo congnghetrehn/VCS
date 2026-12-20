@@ -38,6 +38,7 @@ import {
   type TestHost,
 } from '@vcs/testing';
 import { CeSessionStore } from './ce-session.js';
+import { SourceService } from './source-service.js';
 import { createServerSimulationFactory } from './test-factory.js';
 
 /** Cap dung lượng file upload (mirror import IO, OQ-383). */
@@ -223,7 +224,22 @@ export function registerCeRoutes(
     const rel = 'tests/ce-matrix.normalized.yaml';
     await mkdir(join(projectDir, 'tests'), { recursive: true });
     await writeFile(join(projectDir, rel), session.normalizedYaml, 'utf8');
-    return reply.send({ file: rel, ...matrixCounts(session.matrix) });
+    // P6.1.2: gắn luồng C&E sẵn có vào sổ nguồn (lỗi sổ lộ ra, không
+    // làm hỏng commit đã ghi).
+    let sourceLedger: unknown;
+    try {
+      const view = new SourceService(projectDir).registerImported({
+        kind: 'ce-matrix',
+        filename: session.filename,
+        bytes: Buffer.from(session.bytes),
+        targets: [rel],
+        actor: 'ce-import',
+      });
+      sourceLedger = { id: view.id, path: view.path, status: view.computedStatus };
+    } catch (err) {
+      sourceLedger = { error: err instanceof Error ? err.message : String(err) };
+    }
+    return reply.send({ file: rel, ...matrixCounts(session.matrix), sourceLedger });
   });
 
   // --- Matrix + bindings (B71/B72) -----------------------------------------

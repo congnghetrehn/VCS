@@ -1,11 +1,17 @@
 // Test `vcs data impact|rename` (M6 §7.4, P6.1.1).
-import { cp, mkdtemp, readFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StoreRepo, openStore } from '@vcs/store';
-import { dataImpactCommand, dataRenameCommand } from './data.js';
+import {
+  dataImpactCommand,
+  dataRenameCommand,
+  dataSourcesAddCommand,
+  dataSourcesImportCommand,
+  dataSourcesListCommand,
+} from './data.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 const MOTOR = join(ROOT, 'examples', 'motor-interlock');
@@ -80,5 +86,46 @@ describe('vcs data rename', () => {
     capture();
     expect(dataRenameCommand(dir, 'tag', 'FAULT_LAMP', 'RUN_CMD', { yes: true })).toBe(2);
     expect(await readFile(join(dir, 'tags', 'tags.yaml'), 'utf8')).toContain('name: FAULT_LAMP');
+  });
+});
+
+
+describe('vcs data sources list|add|import|reimport', () => {
+  it('add → list → import dry-run/yes → reimport + audit', async () => {
+    const dir = await tempProject();
+    const { lines } = capture();
+    const csvPath = join(dir, 'motors.csv');
+    await writeFile(csvPath, 'Equipment ID,Model,Rated Current (A)\nM01,motor_dol,102\n');
+    expect(dataSourcesAddCommand(dir, 'motor-list', csvPath, { name: 'Motors' })).toBe(0);
+    expect(dataSourcesListCommand(dir)).toBe(0);
+    expect(lines.join('\n')).toContain('motors');
+    // Chưa --yes → exit 3, chưa ghi.
+    expect(await dataSourcesImportCommand(dir, 'motors')).toBe(3);
+    expect(await dataSourcesImportCommand(dir, 'motors', { dryRun: true })).toBe(0);
+    expect(await dataSourcesImportCommand(dir, 'motors', { yes: true })).toBe(0);
+    expect(await readFile(join(dir, 'plant', 'equipment.yaml'), 'utf8')).toContain('ratedCurrentA');
+    expect(await dataSourcesImportCommand(dir, 'motors', { yes: true }, true)).toBe(0);
+    const store = openStore(dir);
+    try {
+      const actions = new StoreRepo(store.driver)
+        .listAudit({ limit: 50, offset: 0 })
+        .items.map((i) => i.action);
+      expect(actions).toContain('source.added');
+      expect(actions).toContain('source.imported');
+      expect(actions).toContain('source.reimported');
+    } finally {
+      store.close();
+    }
+  });
+
+  it('reimport nguồn chưa import → exit 2; kind sai → exit 3', async () => {
+    const dir = await tempProject();
+    capture();
+    const csvPath = join(dir, 'motors.csv');
+    await writeFile(csvPath, 'Equipment ID,Model\nM01,motor_dol\n');
+    expect(dataSourcesAddCommand(dir, 'sai-kind', csvPath)).toBe(3);
+    expect(dataSourcesAddCommand(dir, 'motor-list', csvPath, { name: 'Motors' })).toBe(0);
+    expect(await dataSourcesImportCommand(dir, 'motors', { yes: true }, true)).toBe(2);
+    expect(dataSourcesListCommand(undefined)).toBe(3);
   });
 });

@@ -1,12 +1,13 @@
-// Lệnh `vcs data impact|rename` — @vcs/cli (M6 §7.4/Phụ lục B, P6.1.1).
+// Lệnh `vcs data impact|rename|sources` — @vcs/cli (M6 §7.1/§7.4, P6.1.1–P6.1.2).
 // Parity với API /api/v1/data/*: cùng DataService/reference graph.
 // Exit 0 ok, 2 lỗi dữ liệu (REF-*), 3 sai tham số/thiếu xác nhận.
 // Rename ghi giao dịch + audit data.renamed vào store dự án (actor cli).
 
-import { statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import type { EntityKind, RenameKind } from '@vcs/analysis';
-import { formatDiagnostic } from '@vcs/schemas';
-import { DataService, DataServiceError } from '@vcs/server';
+import { formatDiagnostic, sourceKindSchema } from '@vcs/schemas';
+import { DataService, DataServiceError, SourceService, SourceServiceError } from '@vcs/server';
 import { StoreRepo, openStore } from '@vcs/store';
 
 const IMPACT_KINDS: EntityKind[] = [
@@ -190,5 +191,211 @@ export function dataRenameCommand(
     throw err;
   } finally {
     store.close();
+  }
+}
+
+// --- Sổ nguồn (P6.1.2, §7.1): parity API /api/v1/data/sources* ----------
+
+
+export interface DataSourcesOptions {
+  json?: boolean;
+  name?: string;
+  dryRun?: boolean;
+  yes?: boolean;
+  mapping?: string;
+  overwriteManual?: string;
+}
+
+function parseMappingOpt(raw: string | undefined): Record<string, string> | undefined {
+  if (raw === undefined) return undefined;
+  const out: Record<string, string> = {};
+  for (const pair of raw.split(',')) {
+    const eq = pair.indexOf('=');
+    if (eq <= 0) return undefined;
+    out[pair.slice(0, eq).trim()] = pair.slice(eq + 1).trim();
+  }
+  return out;
+}
+
+function auditCli(dir: string, action: string, entity: string, detail: unknown): boolean {
+  let store: ReturnType<typeof openStore>;
+  try {
+    store = openStore(dir);
+  } catch (err) {
+    console.error(
+      `vcs data sources: không mở được store dự án để ghi audit: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return false;
+  }
+  try {
+    new StoreRepo(store.driver).appendAudit({
+      actor: 'cli', role: 'engineer', action, entity, detail,
+    });
+    return true;
+  } finally {
+    store.close();
+  }
+}
+
+export function dataSourcesListCommand(dir: string | undefined, opts: DataSourcesOptions = {}): number {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error('vcs data sources list: dùng: vcs data sources list <dir> [--json]');
+    return 3;
+  }
+  try {
+    const result = new SourceService(dir).list();
+    if (opts.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      for (const s of result.sources) {
+        console.log(`${s.id}\t${s.kind}\t${s.computedStatus}\t${s.path}\t${s.name}`);
+        for (const d of s.diagnostics) console.log(`  ${formatDiagnostic(d)}`);
+      }
+      for (const s of result.suggestions) {
+        console.log(`gợi ý legacy: ${s.kind} từ ${s.profilePath} (${s.diagnostic.code})`);
+      }
+      if (result.sources.length === 0) console.log('Chưa có nguồn nào trong sổ.');
+    }
+    return 0;
+  } catch (err) {
+    if (err instanceof SourceServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+}
+
+export function dataSourcesAddCommand(
+  dir: string | undefined,
+  kind: string | undefined,
+  file: string | undefined,
+  opts: DataSourcesOptions = {},
+): number {
+  if (dir === undefined || kind === undefined || file === undefined || !isDirectory(dir)) {
+    console.error('vcs data sources add: dùng: vcs data sources add <dir> <kind> <file> [--name <tên>] [--json]');
+    return 3;
+  }
+  const kindParsed = sourceKindSchema.safeParse(kind);
+  if (!kindParsed.success) {
+    console.error(`vcs data sources add: kind '${kind}' không hợp lệ`);
+    return 3;
+  }
+  let bytes: Buffer;
+  try {
+    bytes = readFileSync(resolve(file));
+  } catch (err) {
+    console.error(`vcs data sources add: không đọc được '${file}': ${err instanceof Error ? err.message : String(err)}`);
+    return 2;
+  }
+  try {
+    const view = new SourceService(dir).add({
+      kind: kindParsed.data,
+      name: opts.name ?? basename(file),
+      filename: basename(file),
+      bytes,
+    });
+    if (!auditCli(dir, 'source.added', `source:${view.id}`, { kind: view.kind, path: view.path, via: 'cli' })) {
+      return 2;
+    }
+    if (opts.json === true) console.log(JSON.stringify(view, null, 2));
+    else console.log(`Đã thêm nguồn '${view.id}' (${view.kind}) → ${view.path} [${view.computedStatus}]`);
+    return 0;
+  } catch (err) {
+    if (err instanceof SourceServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+}
+
+export async function dataSourcesImportCommand(
+  dir: string | undefined,
+  id: string | undefined,
+  opts: DataSourcesOptions = {},
+  reimport = false,
+): Promise<number> {
+  const verb = reimport ? 'reimport' : 'import';
+  if (dir === undefined || id === undefined || !isDirectory(dir)) {
+    console.error(`vcs data sources ${verb}: dùng: vcs data sources ${verb} <dir> <id> [--dry-run] [--yes] [--mapping f=cột,...] [--overwrite-manual EQ:param,...] [--json]`);
+    return 3;
+  }
+  const mapping = parseMappingOpt(opts.mapping);
+  if (opts.mapping !== undefined && mapping === undefined) {
+    console.error('vcs data sources: --mapping phải dạng field=cột,field2=cột2');
+    return 3;
+  }
+  const svc = new SourceService(dir);
+  const previewOpts = {
+    ...(mapping !== undefined ? { mapping } : {}),
+    ...(opts.overwriteManual !== undefined
+      ? { overwriteManual: opts.overwriteManual.split(',').map((s) => s.trim()).filter(Boolean) }
+      : {}),
+  };
+  try {
+    if (reimport) {
+      const entry = svc.list().sources.find((s) => s.id === id);
+      if (entry === undefined) {
+        console.error(`vcs data sources reimport: không tìm thấy nguồn '${id}'`);
+        return 2;
+      }
+      if (entry.lastImportAt === undefined) {
+        console.error(`vcs data sources reimport: nguồn '${id}' chưa import lần nào — dùng import`);
+        return 2;
+      }
+    }
+    const preview = await svc.preview(id, previewOpts);
+    const printPreview = (): void => {
+      if (opts.json === true) {
+        console.log(JSON.stringify({ ...preview, dryRun: opts.dryRun === true }, null, 2));
+        return;
+      }
+      for (const d of preview.diagnostics) console.log(formatDiagnostic(d));
+      for (const f of preview.files) if (f.diff !== '') console.log(f.diff);
+      console.log(
+        `Nguồn '${id}' (${preview.source.kind}) hash ${preview.hash.slice(0, 8)}: ` +
+        `${JSON.stringify(preview.summary)}${preview.blocked ? ' — BỊ CHẶN' : ''}`,
+      );
+      if (preview.impact.entities.length > 0) {
+        console.log(`Tác động: ${preview.impact.entities.map((e) => `${e.kind}:${e.id} dùng ở ${String(e.usedBy)}`).join(', ')}`);
+      }
+    };
+    if (preview.blocked) {
+      printPreview();
+      return 2;
+    }
+    if (opts.dryRun === true) {
+      printPreview();
+      return 0;
+    }
+    if (opts.yes !== true) {
+      printPreview();
+      console.error(`vcs data sources ${verb}: chưa ghi — thêm --yes để commit, hoặc --dry-run để chỉ xem`);
+      return 3;
+    }
+    const result = await svc.commit(id, { ...previewOpts, expectedHash: preview.hash, actor: 'cli' });
+    const audited = auditCli(
+      dir,
+      result.reimport ? 'source.reimported' : 'source.imported',
+      `source:${id}`,
+      { kind: result.source.kind, files: result.files, summary: result.summary, via: 'cli' },
+    );
+    if (result.profileSaved) {
+      auditCli(dir, 'source.profile.saved', `source:${id}`, { profile: result.source.profile, via: 'cli' });
+    }
+    if (opts.json === true) {
+      console.log(JSON.stringify({ ok: true, ...result }, null, 2));
+    } else {
+      printPreview();
+      console.log(`Đã ${verb} nguồn '${id}' + ghi audit.`);
+    }
+    return audited ? 0 : 2;
+  } catch (err) {
+    if (err instanceof SourceServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
   }
 }

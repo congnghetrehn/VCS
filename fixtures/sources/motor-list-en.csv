@@ -1,0 +1,4 @@
+Equipment ID,Model,Description,Rated Power (kW),Rated Current (A),Rated Voltage (V),Rated Speed (rpm)
+BC01,conveyor_simple,Belt conveyor 1,55,102,400,1480
+CR01,motor_dol,Crusher motor,160,290,400,990
+FN01,motor_dol,Fan motor,30,57,400,1460
