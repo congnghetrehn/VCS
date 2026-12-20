@@ -33,11 +33,20 @@ import {
   type RecordingEventsQuery,
   type RecordingFile,
   type RecordingSummary,
+  type RecordingToTestBody,
   type RecordingTraceFile,
   type JobSummary,
   type ReplayResult,
 } from '@vcs/schemas';
-import { convertRecordingToTest } from '@vcs/testing';
+import {
+  TestRunner,
+  convertRecordingToTest,
+  loadTestFile,
+  type CandidateProvenance,
+  type ConvertRecordingResult,
+} from '@vcs/testing';
+import { loadProject, nodeFS } from '@vcs/project';
+import { createServerSimulationFactory } from './test-factory.js';
 import { newRecordId, type ArtifactStore, type RecordingRecord, type StoreRepo } from '@vcs/store';
 import type { AuditSink, AuthContext } from './auth.js';
 import type { FileService } from './files.js';
@@ -804,6 +813,279 @@ export class RecordingService {
       detail: { format, filename: out.filename, bytes: out.body.length },
     });
     return out;
+  }
+
+  // --- P6.2.5 seek + to-test preview -------------------------------------------
+
+  /**
+   * Seek sim sống về mốc offset của recording (Q2: confirm riêng ở route).
+   * Replay tới bước offset (chạy offset+1 bước để trạng thái khớp trace
+   * state?offset — điểm đổi trong bước offset mang offset đó), sim dừng
+   * PAUSED tại mốc. Controller ngoài: confirmExternal + best-effort.
+   */
+  async seek(
+    ctx: AuthContext,
+    id: string,
+    offset: number,
+    confirmExternal: boolean,
+    opts: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void } = {},
+  ): Promise<Record<string, unknown>> {
+    if (this.#active !== undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, `đang ghi bản '${this.#active.id}' — dừng ghi trước khi seek`,
+      );
+    }
+    const file = await this.loadFile(id);
+    if (offset > file.footer.totalSteps) {
+      throw new RecordingServiceError(
+        'REC-E001', 400,
+        `offset ${String(offset)} vượt totalSteps ${String(file.footer.totalSteps)} của bản ghi '${id}'`,
+      );
+    }
+    const hasExternal = file.header.controllers.some((c) => c.kind === 'external');
+    if (hasExternal && !confirmExternal) {
+      throw new RecordingServiceError(
+        'REC-E001', 409,
+        `bản ghi '${id}' có controller ngoài: seek đụng sim sống và chỉ best-effort — gửi confirmExternal=true để xác nhận`,
+      );
+    }
+    this.#deps.service?.pause();
+    const until = offset >= file.footer.totalSteps ? file.footer.totalSteps : offset + 1;
+    try {
+      const { result, stepsReplayed } = await replayRecordingWithTrace(
+        this.#deps.bundle,
+        file,
+        {
+          applier: this.#applier(),
+          untilOffset: until,
+          ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
+          ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
+        },
+      );
+      this.#deps.audit?.({
+        actor: ctx.actor, role: ctx.role, action: 'recording.seek', entity: id,
+        detail: { offset, stepsReplayed, deterministic: result.deterministic },
+      });
+      return {
+        recordingId: id,
+        offset,
+        stepsReplayed,
+        simTimeMs: this.#deps.bundle.sim.simTimeMs,
+        stepCount: this.#deps.bundle.sim.stepCount,
+        deterministic: result.deterministic,
+        warnings: result.warnings,
+      };
+    } catch (err) {
+      if (err instanceof ReplayError) {
+        throw new RecordingServiceError(
+          err.code, err.code === 'REC-E005' ? 409 : 422,
+          err.message.replace(/^REC-E\d+: /, ''),
+        );
+      }
+      throw err;
+    }
+  }
+
+  submitSeek(
+    ctx: AuthContext,
+    id: string,
+    offset: number,
+    confirmExternal: boolean,
+  ): JobSummary {
+    this.get(id);
+    const jobs = this.#deps.jobs;
+    if (jobs === undefined) {
+      throw new RecordingServiceError('REC-E001', 409, 'JobService không khả dụng trong phiên này');
+    }
+    return jobs.submit({
+      kind: 'recording-seek',
+      lane: 'sim',
+      params: { recordingId: id, offset },
+      actor: ctx.actor,
+      role: ctx.role,
+      handler: async (job) => {
+        const out = await this.seek(ctx, id, offset, confirmExternal, {
+          signal: job.signal,
+          onProgress: (done, total) => {
+            job.progress(
+              total === 0 ? 100 : Math.round((done / total) * 100),
+              `seek ${String(done)}/${String(total)} bước`,
+            );
+          },
+        });
+        return {
+          result: out,
+          resultArtifact: {
+            data: JSON.stringify(out, null, 2),
+            kind: 'recording-seek',
+            mime: 'application/json',
+          },
+        };
+      },
+    });
+  }
+
+  /** Provenance candidate từ trace hiện có (Q1). */
+  async #candidateProvenance(
+    id: string,
+    file: RecordingFile,
+  ): Promise<{ trace?: RecordingTraceFile; provenance: CandidateProvenance }> {
+    const trace = await this.loadTrace(id).catch(() => undefined);
+    if (trace === undefined) {
+      return { provenance: file.header.deterministic ? 'recorded' : 'best-effort' };
+    }
+    if (trace.file.header.provenance === 'recorded') {
+      return { trace: trace.file, provenance: 'recorded' };
+    }
+    const status = trace.file.header.status;
+    return {
+      trace: trace.file,
+      provenance:
+        status === 'matched' ? 'replay-matched' : status === 'mismatch' ? 'mismatch' : 'best-effort',
+    };
+  }
+
+  /** Chuyển recording → YAML + candidate (không chạy preview). */
+  async convertForTest(
+    id: string,
+    body: RecordingToTestBody,
+  ): Promise<ConvertRecordingResult & { provenance: CandidateProvenance; hasTrace: boolean }> {
+    const file = await this.loadFile(id);
+    const { trace, provenance } = await this.#candidateProvenance(id, file);
+    const converted = convertRecordingToTest(file, {
+      slug: body.slug,
+      ...(body.title !== undefined ? { title: body.title } : {}),
+      expectations: body.expectations,
+      pulseSeqs: body.pulseSeqs,
+      faultClearEquipment: body.faultClearEquipment,
+      isolation: body.isolation,
+      ...(trace !== undefined ? { trace } : {}),
+      provenance,
+    });
+    if (trace === undefined) {
+      converted.warnings.push({
+        code: 'REC-W007',
+        message: 'chưa có trace cho bản ghi này — không gợi ý expectation; derive-trace trước để có bằng chứng',
+      });
+    }
+    return { ...converted, provenance, hasTrace: trace !== undefined };
+  }
+
+  /**
+   * Preview chạy thật test nháp trên bundle tươi (không đụng sim sống):
+   * loadTestFile + TestRunner như vcs test. Blocked REC-E007 → không chạy,
+   * trả blocked tường minh. Instructor preview được, không lưu (route).
+   */
+  async previewToTest(
+    _ctx: AuthContext,
+    id: string,
+    body: RecordingToTestBody,
+    opts: { signal?: AbortSignal } = {},
+  ): Promise<Record<string, unknown>> {
+    const converted = await this.convertForTest(id, body);
+    const base: Record<string, unknown> = {
+      recordingId: id,
+      testId: converted.testId,
+      yaml: converted.yaml,
+      warnings: converted.warnings,
+      blocked: converted.blocked,
+      candidates: converted.candidates,
+      setupSuggestions: converted.setupSuggestions,
+      provenance: converted.provenance,
+      hasTrace: converted.hasTrace,
+    };
+    if (converted.blocked.length > 0) {
+      return { ...base, preview: null, passed: false };
+    }
+    const projectDir = this.#deps.projectDir;
+    if (projectDir === undefined) {
+      throw new RecordingServiceError(
+        'REC-E001', 409, 'preview không khả dụng: phiên không có projectDir',
+      );
+    }
+    const loaded = loadTestFile(converted.yaml, `tests/recorded/${body.slug}.test.yaml`);
+    if (loaded.program === undefined) {
+      return {
+        ...base,
+        preview: null,
+        passed: false,
+        loadDiagnostics: loaded.diagnostics,
+      };
+    }
+    const model = await loadProject(nodeFS(projectDir));
+    const runner = new TestRunner({
+      factory: createServerSimulationFactory(projectDir),
+      meta: {
+        project: model.config.name,
+        vcsVersion: '0.1.0',
+        seed: model.config.seed,
+        sim: {
+          stepMs: model.config.simulation.stepMs,
+          plcScanMs: model.config.simulation.plcScanMs,
+          timeScale: 'max',
+        },
+        lang: model.config.language,
+      },
+      ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
+    });
+    const results = await runner.runSuiteAsync([loaded.program], {}, []);
+    const passed =
+      results.summary.fail === 0 &&
+      results.summary.error === 0 &&
+      results.summary.pass > 0;
+    return {
+      ...base,
+      passed,
+      preview: {
+        summary: results.summary,
+        resultsHash: results.resultsHash,
+        tests: results.tests.map((t) => ({
+          id: t.id,
+          status: t.status,
+          ...(t.error !== undefined ? { error: t.error } : {}),
+          expectations: t.expectations.map((e) => ({
+            id: e.id, kind: e.kind, expr: e.expr, status: e.status,
+            ...(e.message !== undefined ? { message: e.message } : {}),
+          })),
+          steps: t.steps.slice(-50),
+        })),
+      },
+    };
+  }
+
+  submitPreviewToTest(
+    ctx: AuthContext,
+    id: string,
+    body: RecordingToTestBody,
+  ): JobSummary {
+    this.get(id);
+    const jobs = this.#deps.jobs;
+    if (jobs === undefined) {
+      throw new RecordingServiceError('REC-E001', 409, 'JobService không khả dụng trong phiên này');
+    }
+    return jobs.submit({
+      kind: 'recording-to-test-preview',
+      lane: 'sim',
+      params: { recordingId: id, slug: body.slug },
+      actor: ctx.actor,
+      role: ctx.role,
+      handler: async (job) => {
+        const out = await this.previewToTest(ctx, id, body, { signal: job.signal });
+        job.log(
+          out['passed'] === true
+            ? 'REC: preview to-test ĐẠT'
+            : 'REC: preview to-test chưa đạt (xem blocked/expectation)',
+        );
+        return {
+          result: out,
+          resultArtifact: {
+            data: JSON.stringify(out, null, 2),
+            kind: 'recording-to-test-preview',
+            mime: 'application/json',
+          },
+        };
+      },
+    });
   }
 
   #summaryOf(id: string): RecordingSummary {

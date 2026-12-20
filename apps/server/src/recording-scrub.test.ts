@@ -224,4 +224,55 @@ describe('API recording scrub/derive/export (P6.2.5)', () => {
     console.log(`perf convert 100k events: ${convertMs.toFixed(1)}ms steps=${String(converted.steps.length)}`);
     expect(converted.steps.length).toBeGreaterThan(100_000);
   }, 60000);
+
+  it('seek đưa sim sống về mốc offset + audit; preview chạy thật đạt', async () => {
+    const { session, tokens } = await openCrusher();
+    const eng = auth(tokens['engineer']);
+    const id = await recordCrusher(session, eng);
+    const ctx = { actor: 'eng', role: 'engineer' as const, via: 'token' as const };
+    const seek = await session.recordings.seek(ctx, id, 5, false);
+    expect(seek['offset']).toBe(5);
+    expect(seek['stepsReplayed']).toBe(6);
+    const audit = session.repo.listAudit({ limit: 50, offset: 0 }).items.map((a) => a.action);
+    expect(audit).toContain('recording.seek');
+
+    const preview = await session.recordings.previewToTest(ctx, id, {
+      slug: 'scrub-preview',
+      expectations: [
+        { kind: 'assert', expr: 'ESTOP_OK == true', offset: 10 },
+      ],
+      pulseSeqs: [],
+      faultClearEquipment: {},
+      isolation: 'baseline',
+    });
+    expect(preview['blocked']).toEqual([]);
+    expect(preview['passed']).toBe(true);
+    expect(String(preview['yaml'])).toContain('ESTOP_OK == true');
+    expect(Array.isArray(preview['candidates'])).toBe(true);
+  }, 120000);
+
+  it('vai seek/preview: instructor được, witness/trainee 403; seek thiếu confirm 400', async () => {
+    const { session, tokens } = await openCrusher();
+    const eng = auth(tokens['engineer']);
+    const id = await recordCrusher(session, eng);
+    const instructor = auth(tokens['instructor']);
+    const witness = auth(tokens['witness']);
+    expect((await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/seek`,
+      headers: instructor, payload: { offset: 2 },
+    })).statusCode).toBe(400);
+    expect((await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/seek`,
+      headers: witness, payload: { offset: 2, confirm: true },
+    })).statusCode).toBe(403);
+    const previewJob = await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test/preview`,
+      headers: instructor, payload: { slug: 'inst-preview' },
+    });
+    expect(previewJob.statusCode).toBe(202);
+    expect((await session.routes.inject({
+      method: 'POST', url: `/api/v1/run/recordings/${id}/to-test/preview`,
+      headers: witness, payload: { slug: 'wit-preview' },
+    })).statusCode).toBe(403);
+  }, 120000);
 });
