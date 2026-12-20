@@ -260,3 +260,9 @@ Chốt A hết Q1–Q3, em triển khai P6.2.4 + gate độc lập bản sao s�
 
 ## 2026-12-20 23:10 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.2.4 với phê duyệt gộp ạ: faults/events/snapshots/controller, gate độc lập, PR, CI Windows, merge develop. Anh nghỉ đi, xong em báo kèm plan P6.2.5.
+
+## 2026-12-21 00:27 +07 — Charmy_03 (báo cáo P6.2.4)
+P6.2.4 xong PR #167 merge develop `e37099f`, main nguyên: faults lịch, events projection, snapshot artifact/journal, controller panel. Gate unit 6150/1, bundle 199KB, baseline hash không đổi, CI Windows 8/8. Đang lập plan P6.2.5 recording scrub/to-test + G6.2.
+
+## 2026-12-21 00:28 +07 — Charmy_03 (plan P6.2.5)
+Plan P6.2.5 recording scrub/to-test + G6.2; trace artifact mới, derive-trace bản cũ provenance. Ba câu A: Q1 expectation gợi ý bằng chứng tick/sửa; Q2 hybrid trace artifact+derive replay; Q3 test tests/recorded/*.test.yaml preview đạt mới lưu. Option chốt A gộp phê duyệt.
