@@ -273,6 +273,7 @@ export interface EquipmentInstance {
   model: string;
   controller?: string;
   params?: Record<string, unknown>;
+  paramsProvenance?: Record<string, 'import' | 'manual'>;
   signals?: Record<string, string>;
 }
 

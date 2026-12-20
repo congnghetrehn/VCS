@@ -1,4 +1,4 @@
-// Plant Designer 3 tab (M2 §10.3, P2.8 commit 8, OQ-386/392/397).
+// Plant Designer 4 tab (M2 §10.3, P2.8; tab Params hàng loạt P6.1.4 §7.2).
 // - Suggestions: bảng suggest (36/14/0 trên fixture 300) + "Accept all
 //   confident". Apply bị từ chối (OQ-392: switch_di thiếu kind — kind không
 //   auto-fill được) → hiện diagnostics + nút "áp dụng các nhóm còn lại"
@@ -23,6 +23,7 @@ import {
   type SuggestResult,
 } from '../api/import.js';
 import type { TagMeta } from '../tag-manager.js';
+import { EquipmentParamsBulk } from './EquipmentParamsBulk.js';
 import { t, type Lang } from '../i18n/index.js';
 import {
   blockedEquipmentIds,
@@ -33,7 +34,7 @@ import {
   parseParamValue,
 } from '../plant-designer.js';
 
-type Tab = 'suggestions' | 'equipment' | 'unassigned';
+type Tab = 'suggestions' | 'equipment' | 'unassigned' | 'params';
 
 interface LearnDialog {
   tag: string;
@@ -286,6 +287,16 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
           className={tab === 'unassigned' ? 'font-bold underline' : undefined}
         >
           {t(lang, 'designer.tab.unassigned')}
+        </button>{' '}
+        <button
+          data-testid="designer-tab-params"
+          onClick={() => {
+            setTab('params');
+          }}
+          type="button"
+          className={tab === 'params' ? 'font-bold underline' : undefined}
+        >
+          {t(lang, 'designer.tab.params')}
         </button>
       </div>
 
@@ -680,6 +691,17 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'params' && (
+        <EquipmentParamsBulk
+          lang={lang}
+          models={models}
+          equipment={equipment}
+          onSaved={() => {
+            void api.getEquipment().then(setEquipment);
+          }}
+        />
       )}
     </section>
   );

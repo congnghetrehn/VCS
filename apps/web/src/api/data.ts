@@ -493,3 +493,40 @@ export function suggestTopology(draft?: TopologyFileView): Promise<TopologySugge
     draft === undefined ? {} : { topology: draft },
   );
 }
+
+// --- Params hàng loạt (P6.1.4, §7.2) ----------------------------------------
+
+export interface EquipmentParamEditView {
+  equipment: string;
+  param: string;
+  value?: number | boolean | string;
+  reset?: boolean;
+}
+
+export interface EquipmentParamsResponse {
+  ok: true;
+  equipment: Array<Record<string, unknown>>;
+  changes: Array<{
+    equipment: string;
+    param: string;
+    oldValue: unknown;
+    newValue: unknown;
+    defaultValue: unknown;
+    reset: boolean;
+  }>;
+  diagnostics: RefDiagnostic[];
+  etag: string | null;
+  written: boolean;
+}
+
+export function updateEquipmentParams(
+  edits: EquipmentParamEditView[],
+  etag: string | null,
+): Promise<EquipmentParamsResponse> {
+  return postJson<EquipmentParamsResponse>('/api/v1/plant/equipment/params', { edits, etag });
+}
+
+export async function fetchEquipmentEtag(): Promise<string | null> {
+  const body = await requestJson<{ etag?: string | null }>('/api/v1/plant/equipment');
+  return body.etag ?? null;
+}
