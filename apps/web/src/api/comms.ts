@@ -158,7 +158,7 @@ function jsonInit(payload: unknown): RequestInit {
 
 /** URL tải CSV export của một gateway. */
 export function exportUrl(id: string): string {
-  return `/api/comms/export/${encodeURIComponent(id)}.csv`;
+  return `/api/v1/comms/export/${encodeURIComponent(id)}.csv`;
 }
 
 export interface CommsClient {
@@ -182,14 +182,14 @@ export interface CommsClient {
 
 export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
   return {
-    getGateways: () => fetchJson(fetchFn, '/api/comms/gateways'),
+    getGateways: () => fetchJson(fetchFn, '/api/v1/comms/gateways'),
     startGateway: (id) =>
-      fetchJson(fetchFn, `/api/comms/gateways/${encodeURIComponent(id)}/start`, jsonInit({})),
+      fetchJson(fetchFn, `/api/v1/comms/gateways/${encodeURIComponent(id)}/start`, jsonInit({})),
     stopGateway: (id) =>
-      fetchJson(fetchFn, `/api/comms/gateways/${encodeURIComponent(id)}/stop`, jsonInit({})),
-    getMapping: (id) => fetchJson(fetchFn, `/api/comms/mapping/${encodeURIComponent(id)}`),
+      fetchJson(fetchFn, `/api/v1/comms/gateways/${encodeURIComponent(id)}/stop`, jsonInit({})),
+    getMapping: (id) => fetchJson(fetchFn, `/api/v1/comms/mapping/${encodeURIComponent(id)}`),
     updateMapping: (id, edit) =>
-      fetchJson(fetchFn, `/api/comms/mapping/${encodeURIComponent(id)}`, jsonInit(edit)),
+      fetchJson(fetchFn, `/api/v1/comms/mapping/${encodeURIComponent(id)}`, jsonInit(edit)),
     getLog: (query) => {
       const params = new URLSearchParams();
       if (query?.since !== undefined) params.set('since', String(query.since));
@@ -197,24 +197,24 @@ export function createCommsClient(fetchFn: FetchFn = fetch): CommsClient {
       if (query?.level !== undefined) params.set('level', query.level);
       if (query?.kind !== undefined) params.set('kind', query.kind);
       const qs = params.toString();
-      return fetchJson(fetchFn, qs === '' ? '/api/comms/log' : `/api/comms/log?${qs}`);
+      return fetchJson(fetchFn, qs === '' ? '/api/v1/comms/log' : `/api/v1/comms/log?${qs}`);
     },
     setVerbose: (gateway, on) =>
-      fetchJson(fetchFn, '/api/comms/log/verbose', jsonInit({ gateway, on })),
-    clearLog: () => fetchJson(fetchFn, '/api/comms/log/clear', jsonInit({})),
-    getPki: (id) => fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}`),
+      fetchJson(fetchFn, '/api/v1/comms/log/verbose', jsonInit({ gateway, on })),
+    clearLog: () => fetchJson(fetchFn, '/api/v1/comms/log/clear', jsonInit({})),
+    getPki: (id) => fetchJson(fetchFn, `/api/v1/comms/pki/${encodeURIComponent(id)}`),
     trustCertificate: (id, file) =>
-      fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}/trust`, jsonInit({ file })),
+      fetchJson(fetchFn, `/api/v1/comms/pki/${encodeURIComponent(id)}/trust`, jsonInit({ file })),
     rejectCertificate: (id, file) =>
-      fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}/reject`, jsonInit({ file })),
+      fetchJson(fetchFn, `/api/v1/comms/pki/${encodeURIComponent(id)}/reject`, jsonInit({ file })),
     deleteCertificate: (id, folder, file) =>
-      fetchJson(fetchFn, `/api/comms/pki/${encodeURIComponent(id)}/delete`, jsonInit({ folder, file })),
+      fetchJson(fetchFn, `/api/v1/comms/pki/${encodeURIComponent(id)}/delete`, jsonInit({ folder, file })),
     reconnectAdapter: (id) =>
-      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/reconnect`, jsonInit({})),
-    getAdapters: () => fetchJson(fetchFn, '/api/comms/adapters'),
+      fetchJson(fetchFn, `/api/v1/comms/adapters/${encodeURIComponent(id)}/reconnect`, jsonInit({})),
+    getAdapters: () => fetchJson(fetchFn, '/api/v1/comms/adapters'),
     cpuCommand: (id, action) =>
-      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/cpu`, jsonInit({ action })),
+      fetchJson(fetchFn, `/api/v1/comms/adapters/${encodeURIComponent(id)}/cpu`, jsonInit({ action })),
     updateAdapterTags: (id) =>
-      fetchJson(fetchFn, `/api/comms/adapters/${encodeURIComponent(id)}/tags/update`, jsonInit({})),
+      fetchJson(fetchFn, `/api/v1/comms/adapters/${encodeURIComponent(id)}/tags/update`, jsonInit({})),
   };
 }

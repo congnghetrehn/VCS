@@ -1,6 +1,6 @@
 // Helper thuần cho Test Center (P3.8) — không React, test được bằng vitest.
 // Web không import `@vcs/testing` (đồ thị phụ thuộc cấm) nên dùng kiểu
-// wire của `api/test.ts`.
+// wire của `api/v1/test.ts`.
 
 import type { TestExpectationWire, TestResultWire, TestStatus } from './api/test.js';
 

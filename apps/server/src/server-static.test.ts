@@ -91,7 +91,7 @@ describe('header no-cache qua HTTP (server thật, webDistDir tạm)', () => {
       expect(await res.text()).toContain('<title>vcs</title>');
     }
     // /api lạ + asset có đuôi file thiếu vẫn 404 tường minh (OQ-486).
-    const apiUnknown = await fetch(`${server.url}api/khong-co`);
+    const apiUnknown = await fetch(`${server.url}api/v1/khong-co`);
     expect(apiUnknown.status).toBe(404);
     const assetMissing = await fetch(`${server.url}assets/thieu.js`);
     expect(assetMissing.status).toBe(404);

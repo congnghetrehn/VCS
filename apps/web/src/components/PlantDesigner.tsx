@@ -3,9 +3,9 @@
 //   confident". Apply bị từ chối (OQ-392: switch_di thiếu kind — kind không
 //   auto-fill được) → hiện diagnostics + nút "áp dụng các nhóm còn lại"
 //   (loại đúng thiết bị bị chặn, lấy từ message PL-E001).
-// - Equipment: form params từ GET /api/plant/models (zod-describe) trên
-//   equipment.yaml đọc file-backed (GET /api/plant/equipment — đúng ngay
-//   sau apply, không cần restart); lưu qua POST /api/plant/equipment.
+// - Equipment: form params từ GET /api/v1/plant/models (zod-describe) trên
+//   equipment.yaml đọc file-backed (GET /api/v1/plant/equipment — đúng ngay
+//   sau apply, không cần restart); lưu qua POST /api/v1/plant/equipment.
 // - Unassigned: gán tay tag → equipment/role; hỏi trước khi học
 //   roleOverrides (OQ-397) — confirm dialog, không tự ghi.
 // Sau apply/commit: banner khởi động lại (OQ-384, không hot reload).

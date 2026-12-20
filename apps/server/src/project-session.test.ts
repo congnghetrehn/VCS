@@ -263,13 +263,13 @@ describe('chuyển dự án qua server (SessionRef delegation)', () => {
     return server;
   }
 
-  it('workspace chưa mở: route cũ 409 PJ-E005, health ok, workspace list rỗng current', async () => {
+  it('workspace chưa mở: route miền v1 409 PJ-E005, health ok, workspace list rỗng current', async () => {
     const dir = makeWorkspace(['a', 'b']);
     const server = await startWorkspace(dir);
     expect(server.currentProjectId).toBeNull();
-    const health = await fetch(`${server.url}api/health`);
+    const health = await fetch(`${server.url}api/v1/env/health`);
     expect(health.status).toBe(200);
-    const project = await fetch(`${server.url}api/project`);
+    const project = await fetch(`${server.url}api/v1/tags`);
     expect(project.status).toBe(409);
     expect(((await project.json()) as { error: { code: string } }).error.code).toBe('PJ-E005');
     const files = await fetch(`${server.url}api/v1/files`);
@@ -286,11 +286,11 @@ describe('chuyển dự án qua server (SessionRef delegation)', () => {
     const dir = makeWorkspace(['a', 'b']);
     const server = await startWorkspace(dir);
     await server.openProject('a', CTX);
-    let project = (await (await fetch(`${server.url}api/project`)).json()) as { name: string };
-    expect(project.name).toBe('Project a');
+    let info = (await (await fetch(`${server.url}api/v1/workspace`)).json()) as { currentProject: { name: string } | null };
+    expect(info.currentProject?.name).toBe('Project a');
     await server.openProject('b', CTX);
-    project = (await (await fetch(`${server.url}api/project`)).json()) as { name: string };
-    expect(project.name).toBe('Project b');
+    info = (await (await fetch(`${server.url}api/v1/workspace`)).json()) as { currentProject: { name: string } | null };
+    expect(info.currentProject?.name).toBe('Project b');
     // Ghi file qua API khi đang mở B → chỉ B đổi.
     const write = await fetch(`${server.url}api/v1/files/content?path=tags/note.txt`, {
       method: 'PUT',
@@ -301,8 +301,8 @@ describe('chuyển dự án qua server (SessionRef delegation)', () => {
     expect(readFileSync(join(dir, 'b', 'tags', 'note.txt'), 'utf8')).toBe('chi-B');
     expect(existsSync(join(dir, 'a', 'tags', 'note.txt'))).toBe(false);
     await server.openProject('a', CTX);
-    project = (await (await fetch(`${server.url}api/project`)).json()) as { name: string };
-    expect(project.name).toBe('Project a');
+    info = (await (await fetch(`${server.url}api/v1/workspace`)).json()) as { currentProject: { name: string } | null };
+    expect(info.currentProject?.name).toBe('Project a');
     expect(server.currentProjectId).toBe('a');
   });
 
@@ -323,8 +323,8 @@ describe('chuyển dự án qua server (SessionRef delegation)', () => {
     await server.openProject('a', CTX);
     await expect(server.openProject('bad', CTX)).rejects.toThrow();
     expect(server.currentProjectId).toBe('a');
-    const project = (await (await fetch(`${server.url}api/project`)).json()) as { name: string };
-    expect(project.name).toBe('Project a');
+    const info = (await (await fetch(`${server.url}api/v1/workspace`)).json()) as { currentProject: { name: string } | null };
+    expect(info.currentProject?.name).toBe('Project a');
   });
 
   it('reload: nạp file mới + sim reset về 0', async () => {
@@ -400,7 +400,7 @@ describe('chuyển dự án qua server (SessionRef delegation)', () => {
     await sleep(30);
     const closing = server.closeProject(CTX);
     await sleep(30);
-    const res = await fetch(`${server.url}api/project`);
+    const res = await fetch(`${server.url}api/v1/tags`);
     expect(res.status).toBe(409);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe('PJ-E011');
     await closing;

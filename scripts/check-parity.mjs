@@ -7,8 +7,11 @@
 //   - Route API: quét fastify.<method>('<path>') đệ quy trong
 //     apps/server/src/**/*.ts (trừ *.test.ts; gồm routes/v1/ P6.0.2).
 //   - Loại thông điệp WS: quét type: z.literal('...') trong
-//     packages/schemas/src/protocol.ts + protocol-v2.ts (khử trùng
-//     hello/welcome/error dùng chung hai phiên bản).
+//     packages/schemas/src/protocol.ts (payload topic) + protocol-v2.ts.
+//   - P6.1.1: quét cấm REST cũ (/api/ không phải /api/v1/) + WS v1
+//     (protocolVersion, clientMessageSchema/serverMessageSchema) trong
+//     code sản phẩm (apps/*/src, packages/*/src, trừ *.test.*) — còn
+//     tham chiếu là đỏ, kể cả client ẩn CLI/test/e2e phải chuyển v1/v2.
 //   - View UI: union LegacyView trong apps/web/src/LegacyApp.tsx (P6.0.4:
 //     view cũ mount ở /legacy/*, khung M6 route ở modules/index.ts).
 // Ma trận phải khai đủ mọi token trên đúng một lần, không khai token
@@ -228,12 +231,54 @@ function checkCoverage(label, discovered, declared, fixHint) {
   }
 }
 
+/** P6.1.1: cấm tham chiếu REST cũ/WS v1 trong code sản phẩm. */
+function checkNoLegacyProtocol() {
+  const patterns = [
+    { re: /(?:['"`]\/api\/|\}api\/)(?!v1(?:\/|['"`])|['"`])/, label: 'REST cũ (chỉ còn /api/v1/*)' },
+    { re: /protocolVersion/, label: 'WS v1 protocolVersion (chỉ còn protocol: 2)' },
+    {
+      re: /\b(clientMessageSchema|serverMessageSchema|PROTOCOL_VERSION)\b/,
+      label: 'schema WS v1 (chỉ còn protocol-v2 + topicPayloadSchema)',
+    },
+  ];
+  for (const base of ['apps', 'packages']) {
+    const baseDir = join(ROOT, base);
+    if (!existsSync(baseDir)) continue;
+    const walk = (absDir) => {
+      for (const entry of readdirSync(absDir, { withFileTypes: true })) {
+        const abs = join(absDir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== 'node_modules' && entry.name !== 'dist') walk(abs);
+          continue;
+        }
+        if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) continue;
+        if (entry.name === 'ws-test-client.ts') continue; // helper test dịch v2
+        if (!abs.includes('/src/')) continue;
+        const text = readFileSync(abs, 'utf8');
+        for (const { re, label } of patterns) {
+          const m = re.exec(text);
+          if (m !== null) {
+            const line = text.slice(0, m.index).split('\n').length;
+            fail(
+              `tham chiếu giao thức cũ: ${label}`,
+              `${abs.slice(ROOT.length + 1)}:${line}`,
+              'chuyển client/route sang REST /api/v1/* + WS v2 rồi xóa tham chiếu cũ (P6.1.1)',
+            );
+          }
+        }
+      }
+    };
+    walk(baseDir);
+  }
+}
+
 const cli = discoverCli();
 const api = discoverApi();
 const ws = discoverWs();
 const views = discoverViews();
 const rows = parseMatrix();
 
+checkNoLegacyProtocol();
 checkCoverage('lệnh CLI', cli, rows.flatMap((r) => r.cli), 'thêm hàng/cột CLI cho lệnh này kèm trạng thái parity');
 checkCoverage(
   'route API',

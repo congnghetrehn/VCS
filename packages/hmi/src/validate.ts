@@ -106,7 +106,7 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
           'error',
           `widget '${widget.id}' (${path}): thiết bị '${widget.equipment}' không tồn tại`,
           undefined,
-          'Kiểm tra id thiết bị trong equipment.yaml (GET /api/project trả về equipment).',
+          'Kiểm tra id thiết bị trong equipment.yaml (GET /api/v1/project trả về equipment).',
         ),
       );
     }

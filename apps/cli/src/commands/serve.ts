@@ -28,7 +28,7 @@ export interface ServeOptions {
   silent?: boolean;
   /** P4.6: chạy server không khởi động comms (gateway). */
   noComms?: boolean;
-  /** P4.8: server chỉ đọc HMI (PUT/DELETE /api/hmi/* → 403). */
+  /** P4.8: server chỉ đọc HMI (PUT/DELETE /api/v1/hmi/* → 403). */
   hmiReadonly?: boolean;
   /** P6.0.3: mở đích danh dự án trong workspace (--project <id>). */
   project?: string;

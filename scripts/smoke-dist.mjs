@@ -1,5 +1,5 @@
 // Smoke bundle dist (OQ-405 / OQ-414 điểm 24): server dist phải khởi
-// động + GET /api/health 200, CLI dist --help exit 0. Chạy sau
+// động + GET /api/v1/env/health 200, CLI dist --help exit 0. Chạy sau
 // `pnpm build`: `pnpm smoke:dist`. Gắn vào CI cần sửa ci.yml (T-OQ-017).
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -57,12 +57,12 @@ async function runServerHealth() {
         reject(new Error(`server dist thoát sớm exit ${code}: ${out.slice(0, 1000)}`));
       });
     });
-    const response = await fetch(`http://127.0.0.1:${port}/api/health`);
+    const response = await fetch(`http://127.0.0.1:${port}/api/v1/env/health`);
     const body = await response.json();
     if (response.status !== 200 || body.ok !== true) {
-      throw new Error(`GET /api/health → ${response.status} ${JSON.stringify(body)}`);
+      throw new Error(`GET /api/v1/env/health → ${response.status} ${JSON.stringify(body)}`);
     }
-    console.log(`smoke-dist: server dist /api/health 200 (port ${port})`);
+    console.log(`smoke-dist: server dist /api/v1/env/health 200 (port ${port})`);
   } finally {
     child.kill();
   }

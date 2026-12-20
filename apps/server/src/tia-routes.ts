@@ -1,7 +1,7 @@
 // REST TIA Import — @vcs/server (M5 §11.2, P5.9a).
-// POST /api/tia/import: dry-run Compatibility Report + diff tag (không ghi
+// POST /api/v1/tia/import: dry-run Compatibility Report + diff tag (không ghi
 // file nào — khác CLI `vcs tia import` luôn ghi report; UI chỉ xem).
-// POST /api/tia/import/commit: ghi như CLI --commit (tags.yaml +
+// POST /api/v1/tia/import/commit: ghi như CLI --commit (tags.yaml +
 // plc/import/** + plc/organization.yaml + plc/generated/*.scl + reports/).
 // Cả hai POST qua guard Origin + Bearer như comms.* (đọc/ghi đường dẫn
 // trên máy server). Lỗi validate thư mục/body → 400 {error:{code,message}}
@@ -257,14 +257,14 @@ export function registerTiaRoutes(fastify: FastifyInstance, opts: TiaRoutesOptio
     };
   }
 
-  fastify.post('/api/tia/import', async (req, reply) => {
+  fastify.post('/api/v1/tia/import', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const p = await prepare(req, reply);
     if (p === null) return;
     return { ...summary(p), commit: { applied: false, refused: hasErrors(p.result.diagnostics) } };
   });
 
-  fastify.post('/api/tia/import/commit', async (req, reply) => {
+  fastify.post('/api/v1/tia/import/commit', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const p = await prepare(req, reply);
     if (p === null) return;

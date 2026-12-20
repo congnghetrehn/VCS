@@ -1,5 +1,5 @@
 // Khóa VERSION === apps/server/package.json.version (OQ-051, T-OQ-004):
-// bump một nơi quên nơi kia → test đỏ (GET /api/health báo sai version).
+// bump một nơi quên nơi kia → test đỏ (GET /api/v1/env/health báo sai version).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { VERSION } from './version.js';

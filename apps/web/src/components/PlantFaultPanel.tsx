@@ -1,6 +1,6 @@
 // PlantFaultPanel — @vcs/web (P2.4, OQ-308/318).
 // Liệt kê lỗi plant của từng thiết bị + chèn/clear lỗi + áp preset qua WS
-// plant.fault.*; dữ liệu qua GET /api/plant (poll 1 s + refresh sau thao tác
+// plant.fault.*; dữ liệu qua GET /api/v1/plant (poll 1 s + refresh sau thao tác
 // — WS plant.fault.* không có ack, như tag.write). Inject/preset dùng
 // when {at:'time', timeMs: simTimeMs} — cùng ngữ nghĩa thời gian với
 // scenario runner (kịch bản A–D), nên hash parity với CLI giữ được.
@@ -49,8 +49,8 @@ interface PlantBody {
 }
 
 async function fetchPlant(): Promise<PlantBody> {
-  const res = await fetch('/api/plant');
-  if (!res.ok) throw new Error(`GET /api/plant → HTTP ${String(res.status)}`);
+  const res = await fetch('/api/v1/plant');
+  if (!res.ok) throw new Error(`GET /api/v1/plant → HTTP ${String(res.status)}`);
   return (await res.json()) as PlantBody;
 }
 

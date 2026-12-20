@@ -1,10 +1,10 @@
-// WebSocket /ws — @vcs/server (M0 §8.2, §9.2).
-// Mỗi kết nối có danh sách subscribe riêng; một subscriber '*' của TagDB
-// (trong SimulationService) gom thay đổi vào bộ đệm last-write-wins, hub
-// phát tags.delta theo nhịp VCS_UI_RATE_HZ (một setInterval duy nhất).
-// Giới hạn: message ≤ 64 KB (đóng 1009), kiểm Origin (403), tối đa 8 kết
-// nối (kết nối thừa đóng 1013). Sai schema/trước hello → WS-E003 và giữ
-// kết nối; version khác → WS-E001 rồi đóng 1008 (OQ-039).
+// WebSocket /ws — @vcs/server (M6 §3.3; P6.1.1 xóa WS v1, chỉ còn v2).
+// hello {protocol:2} → welcome; topic {topic,type,seq,data}; lệnh
+// {cmd,id,args} → {id,ok,result|error}. Lệnh tags.subscribe/plc.watch giữ
+// trạng thái theo kết nối (chỉ số cục bộ) và phát payload qua phong bì
+// topic tags/plc. Giới hạn: message ≤ 64 KB (đóng 1009), kiểm Origin
+// (403), tối đa 8 kết nối (thừa đóng 1013). Hello protocol ≠ 2 → WS-E001
+// rồi đóng 1008; sai schema/trước hello → WS-E003 và giữ kết nối.
 
 import type { FastifyInstance } from 'fastify';
 import type { WebSocket } from 'ws';
@@ -12,7 +12,6 @@ import { z } from 'zod';
 import {
   PJ_CATALOG,
   WA_CATALOG,
-  clientMessageSchema,
   clientMessageV2Schema,
   diag,
   faultRequestSchema,
@@ -20,14 +19,11 @@ import {
   sourceSpecSchema,
   tagValueSchema,
   PROTOCOL_V2,
-  PROTOCOL_VERSION,
   type Action,
-  type ClientMessage,
   type CommandV2,
   type CommsLogEntry,
   type Diagnostic,
   type EventV2,
-  type ServerMessage,
   type SimState,
   type TagValue,
   type TestProgressMessage,
@@ -43,9 +39,9 @@ const WS_OPEN = 1;
 interface Connection {
   socket: WebSocket;
   greeted: boolean;
-  /** Giao thức đã đàm phán ở hello (1 = cũ, 2 = M6); undefined trước hello. */
-  protocol: 1 | 2 | undefined;
-  /** Ngữ cảnh auth (undefined = ẩn danh chỉ-đọc ngoài loopback, v1). */
+  /** Giao thức đã đàm phán ở hello (chỉ 2 từ P6.1.1); undefined trước hello. */
+  protocol: 2 | undefined;
+  /** Ngữ cảnh auth (undefined trước hello). */
   auth: AuthContext | undefined;
   remoteAddress: string | undefined;
   /** Topic v2 đã đăng ký (đã chuẩn hóa) → hàm hủy đăng ký EventBus. */
@@ -212,14 +208,12 @@ export class WsHub {
     if (this.#comms === undefined) return;
     this.#lastCommsStatusWallMs = Date.now();
     const snapshot = this.#comms.statusSnapshot();
-    this.#broadcast({ type: 'comms.status', ...snapshot });
     this.#bus.publish('comms', 'comms.status', snapshot);
   }
 
   /** Gửi mục log comms mới tới mọi kết nối đã hello. */
   broadcastCommsLog(entries: CommsLogEntry[]): void {
     if (this.#comms === undefined || entries.length === 0) return;
-    this.#broadcast({ type: 'comms.log', entries });
     this.#bus.publish('comms', 'comms.log', { entries });
   }
 
@@ -334,7 +328,7 @@ export class WsHub {
           if (l !== undefined) local.push([l, v]);
         }
         if (local.length === 0) continue;
-        this.#send(conn, { type: 'tags.delta', simTimeMs, changes: local });
+        this.#sendTopic(conn, 'tags', 'tags.delta', { simTimeMs, changes: local });
       }
     }
     // P1.7 (OQ-206): plc.values ở nhịp tick, LWW — chỉ gửi ref đổi.
@@ -357,8 +351,7 @@ export class WsHub {
           }
         });
         if (values.length > 0) {
-          this.#send(conn, {
-            type: 'plc.values',
+          this.#sendTopic(conn, 'plc', 'plc.values', {
             simTimeMs: this.#service.simTimeMs,
             values,
           });
@@ -391,7 +384,6 @@ export class WsHub {
 
   /** Gửi diagnostics tới mọi kết nối đã hello (khi phát sinh, OQ-053). */
   broadcastDiagnostics(d: Diagnostic): void {
-    this.#broadcast({ type: 'diagnostics', items: [d] });
     this.#bus.publish('problems', 'diagnostics', { items: [d] });
   }
 
@@ -403,19 +395,11 @@ export class WsHub {
     lastId: string,
     lastStatus: TestProgressMessage['lastStatus'],
   ): void {
-    this.#broadcast({ type: 'test.progress', jobId, done, total, lastId, lastStatus });
     this.#bus.publish('jobs', 'test.progress', { jobId, done, total, lastId, lastStatus });
   }
 
   #broadcastState(state: SimState): void {
-    this.#broadcast({ type: 'sim.state', ...state });
     this.#bus.publish('sim', 'sim.state', state);
-  }
-
-  #broadcast(msg: ServerMessage): void {
-    for (const conn of this.#connections) {
-      if (conn.greeted && conn.protocol === 1) this.#send(conn, msg);
-    }
   }
 
   #sendRaw(conn: Connection, payload: unknown): void {
@@ -423,20 +407,30 @@ export class WsHub {
     conn.socket.send(JSON.stringify(payload));
   }
 
-  #send(conn: Connection, msg: ServerMessage): void {
-    if (conn.socket.readyState !== WS_OPEN) return;
-    conn.socket.send(JSON.stringify(msg));
+  /** Gửi payload theo kết nối trong phong bì topic v2 (tags/plc cục bộ). */
+  #sendTopic(conn: Connection, topic: string, type: string, data: unknown): void {
+    const event: EventV2 = {
+      topic,
+      type,
+      seq: Math.max(1, this.#bus.latestSeq(topic)),
+      data,
+    };
+    this.#sendRaw(conn, event);
   }
 
   #sendError(conn: Connection, code: string, message: string): void {
-    this.#send(conn, { type: 'error', code, message });
+    this.#sendErrorV2(conn, diag(code, 'error', message));
   }
 
   #sendSnapshot(conn: Connection, snap: TagsSnapshot): void {
     if (conn.sub === null) return;
     const defs = conn.sub.defs.map((i) => snap.defs[i] as TagsSnapshot['defs'][number]);
     const values = conn.sub.defs.map((i) => snap.values[i] as TagValue);
-    this.#send(conn, { type: 'tags.snapshot', defs, values, simTimeMs: snap.simTimeMs });
+    this.#sendTopic(conn, 'tags', 'tags.snapshot', {
+      defs,
+      values,
+      simTimeMs: snap.simTimeMs,
+    });
   }
 
   #onMessage(conn: Connection, data: unknown): void {
@@ -464,9 +458,10 @@ export class WsHub {
       this.#sendError(conn, 'WS-E003', 'thông điệp không phải JSON hợp lệ');
       return;
     }
-    // Đàm phán giao thức: hello {protocol:2} / subscribe / resync / {cmd}
-    // là v2; còn lại là v1 (web cũ không sửa, song song một bản — F2).
-    const raw = parsed as Record<string, unknown>;
+    const raw = (typeof parsed === 'object' && parsed !== null ? parsed : {}) as Record<
+      string,
+      unknown
+    >;
     if (this.#closing && raw['type'] !== 'hello') {
       const diagnostic = diag(
         'PJ-E011',
@@ -477,93 +472,27 @@ export class WsHub {
       );
       if (typeof raw['cmd'] === 'string' && raw['type'] === undefined) {
         this.#sendRaw(conn, { id: raw['id'] as string | number, ok: false, error: diagnostic });
-      } else if (conn.protocol === 2) {
-        this.#sendErrorV2(conn, diagnostic);
       } else {
-        this.#sendError(conn, diagnostic.code, diagnostic.message);
+        this.#sendErrorV2(conn, diagnostic);
       }
       return;
     }
-    const isV2 =
-      raw['protocol'] === PROTOCOL_V2 ||
-      raw['type'] === 'subscribe' ||
-      raw['type'] === 'unsubscribe' ||
-      raw['type'] === 'resync' ||
-      (typeof raw['cmd'] === 'string' && raw['type'] === undefined);
-    if (isV2) {
-      this.#onMessageV2(conn, parsed);
+    // P6.1.1: chỉ WS v2. Hello protocol khác 2 (kể cả hello v1)
+    // → WS-E001 rồi đóng 1008, không hạ cấp im lặng.
+    if (raw['type'] === 'hello' && raw['protocol'] !== PROTOCOL_V2) {
+      this.#sendError(
+        conn,
+        'WS-E001',
+        `phiên bản giao thức không khớp (server chỉ hỗ trợ WS protocol ${String(PROTOCOL_V2)}; WS v1 đã bị xóa ở P6.1.1)`,
+      );
+      conn.socket.close(1008, 'protocol version mismatch');
       return;
     }
-    const result = clientMessageSchema.safeParse(parsed);
-    if (!result.success) {
-      this.#sendError(conn, 'WS-E003', 'thông điệp không đúng schema giao thức (M0 §9.2)');
-      return;
-    }
-    const msg = result.data;
-    if (msg.type === 'hello') {
-      this.#onHello(conn, msg);
-      return;
-    }
-    if (!conn.greeted || conn.protocol !== 1) {
-      // OQ-039: gửi trước hello → WS-E003, giữ kết nối.
-      this.#sendError(conn, 'WS-E003', 'gửi hello trước khi gửi lệnh khác');
-      return;
-    }
-    // Q3: lệnh mutating v1 bắt vai theo ma trận §3.4 (localhost ngầm
-    // engineer; ẩn danh ngoài loopback chỉ đọc/subscribe).
-    const action = V1_MESSAGE_ACTIONS[msg.type];
-    if (action !== undefined && !this.#requireV1Action(conn, action)) return;
-    switch (msg.type) {
-      case 'sim.command':
-        this.#onSimCommand(conn, msg);
-        break;
-      case 'sim.timeScale':
-        this.#onTimeScale(conn, msg);
-        break;
-      case 'tags.subscribe':
-        this.#onSubscribe(conn, msg);
-        break;
-      case 'tags.unsubscribe':
-        conn.sub = null;
-        break;
-      case 'tag.write':
-        this.#onTagWrite(conn, msg);
-        break;
-      case 'plc.watch':
-        this.#onPlcWatch(conn, msg);
-        break;
-      case 'plc.unwatch':
-        conn.plcWatch = null;
-        break;
-      case 'plc.write':
-        this.#onPlcWrite(conn, msg);
-        break;
-      case 'plc.force':
-        this.#onPlcForce(conn, msg);
-        break;
-      case 'plc.unforce':
-        this.#onPlcUnforce(conn, msg);
-        break;
-      case 'plant.fault.inject':
-        this.#onPlantFaultInject(conn, msg);
-        break;
-      case 'plant.fault.clear':
-        this.#onPlantFaultClear(conn, msg);
-        break;
-      case 'plant.fault.preset':
-        this.#onPlantFaultPreset(conn, msg);
-        break;
-      case 'plant.manual.set':
-        this.#onPlantManualSet(conn, msg);
-        break;
-      case 'plant.source.set':
-        this.#onPlantSourceSet(conn, msg);
-        break;
-    }
+    this.#onMessageV2(conn, parsed);
   }
 
   /** Xác thực hello: token sai → lỗi + đóng; không token ngoài loopback
-   * → ẩn danh chỉ-đọc (v1) hoặc lỗi (v2, caller quyết). */
+   * → undefined (caller trả AUTH-E001, không ẩn danh). */
   #authenticateHello(
     conn: Connection,
     token: string | undefined,
@@ -584,68 +513,6 @@ export class WsHub {
     }
   }
 
-  #requireV1Action(conn: Connection, action: Action): boolean {
-    if (conn.auth === undefined) {
-      this.#sendError(
-        conn,
-        'AUTH-E001',
-        'kết nối ngoài loopback chưa xác thực — gửi token vai trò trong hello để thao tác',
-      );
-      return false;
-    }
-    try {
-      this.#auth?.requireRole(conn.auth, action);
-      return true;
-    } catch (err) {
-      if (err instanceof AuthError) {
-        this.#sendError(conn, err.diagnostic.code, err.diagnostic.message);
-        return false;
-      }
-      throw err;
-    }
-  }
-
-  #onHello(conn: Connection, msg: Extract<ClientMessage, { type: 'hello' }>): void {
-    if (msg.protocolVersion !== PROTOCOL_VERSION) {
-      // OQ-039: version khác → WS-E001 rồi đóng 1008.
-      this.#sendError(
-        conn,
-        'WS-E001',
-        `phiên bản giao thức không khớp (client ${String(msg.protocolVersion)}, server ${String(PROTOCOL_VERSION)})`,
-      );
-      conn.socket.close(1008, 'protocol version mismatch');
-      return;
-    }
-    try {
-      conn.auth = this.#authenticateHello(conn, msg.token, msg.actor);
-    } catch (err) {
-      if (err instanceof AuthError) {
-        this.#sendError(conn, err.diagnostic.code, err.diagnostic.message);
-        conn.socket.close(1008, 'auth failed');
-        return;
-      }
-      throw err;
-    }
-    conn.greeted = true;
-    conn.protocol = 1;
-    const project = this.#service.snapshotProject();
-    this.#send(conn, {
-      type: 'welcome',
-      protocolVersion: PROTOCOL_VERSION,
-      ...(this.#projectId !== undefined ? { projectId: this.#projectId } : {}),
-      project,
-      sim: this.#service.simState(),
-    });
-    // P4.6: trạng thái comms hiện tại gửi ngay sau welcome.
-    if (this.#comms !== undefined) {
-      this.#send(conn, { type: 'comms.status', ...this.#comms.statusSnapshot() });
-    }
-    // OQ-053: diagnostics của project (nếu có) gửi ngay sau welcome.
-    const items = this.#service.projectDiagnostics;
-    if (items.length > 0) {
-      this.#send(conn, { type: 'diagnostics', items: [...items] });
-    }
-  }
 
   // --- WS v2 (M6 §3.3) -------------------------------------------------------
 
@@ -658,7 +525,7 @@ export class WsHub {
     if (!result.success) {
       this.#sendErrorV2(
         conn,
-        diag('WA-E001', 'error', 'thông điệp WS v2 không đúng schema protocol-v2', undefined, WA_CATALOG.get('WA-E001')?.hint),
+        diag('WS-E003', 'error', 'thông điệp WS không đúng schema protocol-v2 (M6 §3.3)'),
       );
       return;
     }
@@ -670,7 +537,7 @@ export class WsHub {
     if (!conn.greeted || conn.protocol !== 2 || conn.auth === undefined) {
       this.#sendErrorV2(
         conn,
-        diag('WA-E001', 'error', 'gửi hello {protocol:2} trước khi subscribe/gửi lệnh', undefined, WA_CATALOG.get('WA-E001')?.hint),
+        diag('WS-E003', 'error', 'gửi hello {protocol:2} trước khi subscribe/gửi lệnh'),
       );
       return;
     }
@@ -970,6 +837,47 @@ export class WsHub {
           .parse(args);
         return serviceResult(service.plantSourceSet(a.equipment, a.source, a.name));
       }
+      case 'tags.subscribe': {
+        // Đăng ký theo kết nối (chỉ số cục bộ trong snapshot/delta);
+        // snapshot phát qua phong bì topic tags, kết quả lệnh chỉ xác nhận.
+        const a = z
+          .object({ names: z.union([z.literal('*'), z.array(z.string())]) })
+          .parse(args);
+        const defs = service.subscribeDefs(a.names);
+        const localIndex = new Map<number, number>();
+        defs.forEach((g, l) => {
+          localIndex.set(g, l);
+        });
+        conn.sub = { defs, localIndex };
+        this.#sendSnapshot(conn, service.snapshot());
+        return { ok: true, count: defs.length };
+      }
+      case 'tags.unsubscribe': {
+        conn.sub = null;
+        return { ok: true };
+      }
+      case 'plc.watch': {
+        const a = z
+          .object({ refs: z.array(z.string().min(1)).min(1).max(200) })
+          .parse(args);
+        const plc = this.#requirePlc(cmd);
+        for (const ref of a.refs) {
+          try {
+            plc.read(ref);
+          } catch (err) {
+            throw commandError(
+              plcErrorCode(err),
+              `plc.watch: ref '${ref}' không đọc được (${err instanceof Error ? err.message : String(err)})`,
+            );
+          }
+        }
+        conn.plcWatch = { refs: [...a.refs], last: new Map() };
+        return { ok: true, count: a.refs.length };
+      }
+      case 'plc.unwatch': {
+        conn.plcWatch = null;
+        return { ok: true };
+      }
       case 'jobs.cancel': {
         require('cancelJob');
         const a = z.object({ id: z.string().min(1) }).parse(args);
@@ -993,7 +901,7 @@ export class WsHub {
     return plc;
   }
 
-  /** Momentary/pulse giữ-nhả dùng chung v1/v2 (P4.8 §11.6). */
+  /** Momentary/pulse giữ-nhả (P4.8 §11.6). */
   #applyHeld(
     conn: Connection,
     name: string,
@@ -1019,196 +927,6 @@ export class WsHub {
   }
 
 
-  #onSimCommand(conn: Connection, msg: Extract<ClientMessage, { type: 'sim.command' }>): void {
-    const service = this.#service;
-    switch (msg.cmd) {
-      case 'run':
-        service.enqueueCommand(() => {
-          service.run();
-        });
-        break;
-      case 'pause':
-        service.enqueueCommand(() => {
-          service.pause();
-        });
-        break;
-      case 'step': {
-        if (service.state === 'RUNNING') {
-          this.#sendError(
-            conn,
-            'WS-E002',
-            'step bị bỏ qua khi đang RUNNING — pause trước khi step, hoặc dùng run.',
-          );
-          return;
-        }
-        // C1 (M5): sim async (adapter lockstep) → step bất đồng bộ; sim
-        // đồng bộ giữ đường step() cũ (đồng bộ, test WS dựa vào đó).
-        if (service.requiresAsync) {
-          void service.stepAsync(msg.steps ?? 1).then((r) => {
-            if (!r.ok) {
-              this.#sendError(conn, r.code ?? 'SIM-E001', r.message ?? 'step lỗi');
-            }
-          });
-          break;
-        }
-        const r = service.step(msg.steps ?? 1);
-        if (!r.ok) {
-          this.#sendError(conn, r.code ?? 'SIM-E001', r.message ?? 'step lỗi');
-        }
-        break;
-      }
-      case 'reset':
-        service.enqueueCommand(() => {
-          service.reset();
-        });
-        break;
-    }
-  }
-
-  #onTimeScale(conn: Connection, msg: Extract<ClientMessage, { type: 'sim.timeScale' }>): void {
-    const r = this.#service.setTimeScale(msg.value);
-    if (!r.ok) {
-      // OQ-041: timeScale sai → WS-E003, giữ nguyên giá trị cũ.
-      this.#sendError(conn, r.code ?? 'WS-E003', r.message ?? 'timeScale không hợp lệ');
-    }
-  }
-
-  #onSubscribe(conn: Connection, msg: Extract<ClientMessage, { type: 'tags.subscribe' }>): void {
-    const defs = this.#service.subscribeDefs(msg.names);
-    const localIndex = new Map<number, number>();
-    defs.forEach((g, l) => {
-      localIndex.set(g, l);
-    });
-    conn.sub = { defs, localIndex };
-    this.#sendSnapshot(conn, this.#service.snapshot());
-  }
-
-  #onTagWrite(conn: Connection, msg: Extract<ClientMessage, { type: 'tag.write' }>): void {
-    const r = this.#service.tagWrite(msg.name, msg.value);
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'TAG-E003', r.message ?? 'tag.write lỗi');
-      return;
-    }
-    this.#applyHeld(conn, msg.name, msg.value, msg.momentary, msg.pulseMs);
-  }
-
-  /** P1.7 (OQ-206): đăng ký Watch — đọc thử từng ref, ref lạ → lỗi, không đăng ký. */
-  #onPlcWatch(conn: Connection, msg: Extract<ClientMessage, { type: 'plc.watch' }>): void {
-    const plc = this.#service.plc();
-    if (plc === undefined) {
-      this.#sendError(conn, 'SIM-E001', 'plc.watch: project không có PLC (không có plc/)');
-      return;
-    }
-    for (const ref of msg.refs) {
-      try {
-        plc.read(ref);
-      } catch (err) {
-        this.#sendError(
-          conn,
-          plcErrorCode(err),
-          `plc.watch: ref '${ref}' không đọc được (${err instanceof Error ? err.message : String(err)})`,
-        );
-        return;
-      }
-    }
-    conn.plcWatch = { refs: [...msg.refs], last: new Map() };
-  }
-
-  /** P1.7 (OQ-206/216): ghi qua introspection; sai kiểu → TAG-E001. */
-  #onPlcWrite(conn: Connection, msg: Extract<ClientMessage, { type: 'plc.write' }>): void {
-    const plc = this.#service.plc();
-    if (plc === undefined) {
-      this.#sendError(conn, 'SIM-E001', 'plc.write: project không có PLC (không có plc/)');
-      return;
-    }
-    try {
-      plc.write(msg.ref, msg.value);
-    } catch (err) {
-      this.#sendError(
-        conn,
-        plcErrorCode(err),
-        err instanceof Error ? err.message : String(err),
-      );
-    }
-  }
-
-  #onPlcForce(conn: Connection, msg: Extract<ClientMessage, { type: 'plc.force' }>): void {
-    const plc = this.#service.plc();
-    if (plc === undefined) {
-      this.#sendError(conn, 'SIM-E001', 'plc.force: project không có PLC (không có plc/)');
-      return;
-    }
-    try {
-      plc.force(msg.ref, msg.value);
-    } catch (err) {
-      this.#sendError(
-        conn,
-        plcErrorCode(err),
-        err instanceof Error ? err.message : String(err),
-      );
-    }
-  }
-
-  #onPlcUnforce(conn: Connection, msg: Extract<ClientMessage, { type: 'plc.unforce' }>): void {
-    const plc = this.#service.plc();
-    if (plc === undefined) {
-      this.#sendError(conn, 'SIM-E001', 'plc.unforce: project không có PLC (không có plc/)');
-      return;
-    }
-    try {
-      plc.unforce(msg.ref);
-    } catch (err) {
-      this.#sendError(
-        conn,
-        plcErrorCode(err),
-        err instanceof Error ? err.message : String(err),
-      );
-    }
-  }
-
-  /** P2.4 (OQ-318): chèn lỗi plant — validate faultRequestSchema đã xong ở clientMessageSchema; lỗi engine → mã PL. */
-  #onPlantFaultInject(conn: Connection, msg: Extract<ClientMessage, { type: 'plant.fault.inject' }>): void {
-    const r = this.#service.plantFaultInject(msg.request);
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'PL-E001', r.message ?? 'plant.fault.inject lỗi');
-    }
-  }
-
-  /** P2.4 (OQ-318): clear tay lỗi plant (id record). */
-  #onPlantFaultClear(conn: Connection, msg: Extract<ClientMessage, { type: 'plant.fault.clear' }>): void {
-    const r = this.#service.plantFaultClear(msg.id);
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'PL-E001', r.message ?? 'plant.fault.clear lỗi');
-    }
-  }
-
-  /** P2.4 (OQ-318, tier B): áp preset lỗi của model (vd noRunFeedback). */
-  #onPlantFaultPreset(conn: Connection, msg: Extract<ClientMessage, { type: 'plant.fault.preset' }>): void {
-    const r = this.#service.plantFaultPreset(
-      msg.equipment,
-      msg.preset,
-      msg.when,
-    );
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'PL-E001', r.message ?? 'plant.fault.preset lỗi');
-    }
-  }
-
-  /** P2.8 (OQ-388): đặt giá trị manual cho source — lỗi engine → mã PL. */
-  #onPlantManualSet(conn: Connection, msg: Extract<ClientMessage, { type: 'plant.manual.set' }>): void {
-    const r = this.#service.plantManualSet(msg.equipment, msg.value, msg.name);
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'PL-E001', r.message ?? 'plant.manual.set lỗi');
-    }
-  }
-
-  /** P2.8 (OQ-388): đổi spec source — lỗi engine → mã PL. */
-  #onPlantSourceSet(conn: Connection, msg: Extract<ClientMessage, { type: 'plant.source.set' }>): void {
-    const r = this.#service.plantSourceSet(msg.equipment, msg.source, msg.name);
-    if (!r.ok) {
-      this.#sendError(conn, r.code ?? 'PL-E001', r.message ?? 'plant.source.set lỗi');
-    }
-  }
 }
 
 /**
@@ -1221,21 +939,6 @@ const BASE_TOPICS = new Set(['sim', 'tags', 'files', 'jobs', 'problems', 'comms'
 function canonicalTopic(topic: string): string {
   return BASE_TOPICS.has(baseTopic(topic)) ? baseTopic(topic) : topic;
 }
-
-/** Quyền cho lệnh mutating v1 (Q3); vắng mặt = chỉ đọc/subscribe. */
-const V1_MESSAGE_ACTIONS: Partial<Record<ClientMessage['type'], Action>> = {
-  'sim.command': 'controlSim',
-  'sim.timeScale': 'controlSim',
-  'tag.write': 'writeTag',
-  'plc.write': 'editDefinitions',
-  'plc.force': 'injectFault',
-  'plc.unforce': 'injectFault',
-  'plant.fault.inject': 'injectFault',
-  'plant.fault.clear': 'injectFault',
-  'plant.fault.preset': 'injectFault',
-  'plant.manual.set': 'controlSim',
-  'plant.source.set': 'controlSim',
-};
 
 /**
  * Mã lỗi cho thao tác PLC qua WS (P1.7): TagError mang mã ở đầu message

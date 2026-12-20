@@ -1,18 +1,18 @@
 // REST API suggest/tags/models/equipment cho Plant Designer (P2.8 commit 5,
 // M2 §10.3) — tái dùng đúng hàm thuần P2.6/P2.7, không đổi pipeline.
-// - POST /api/suggest: chạy suggest() trên tags.yaml đã commit của project.
-// - POST /api/suggest/apply: áp dụng gợi ý đã duyệt (onlyConfident → chỉ
+// - POST /api/v1/suggest: chạy suggest() trên tags.yaml đã commit của project.
+// - POST /api/v1/suggest/apply: áp dụng gợi ý đã duyệt (onlyConfident → chỉ
 //   status confident, mirror CLI --accept-confident); auto-fill OQ-392:
 //   engMin/engMax/unit của instance mới lấy từ scaling của tag AI khi có;
 //   không có scaling (hoặc switch_di thiếu kind) → validate từ chối (400).
-// - POST /api/suggest/role-override: học roleOverrides vào plant/naming.yaml
+// - POST /api/v1/suggest/role-override: học roleOverrides vào plant/naming.yaml
 //   (UI hỏi trước khi gọi — OQ-397; endpoint chỉ ghi khi được gọi).
-// - GET/POST /api/tags: đọc/ghi tags.yaml trên đĩa (OQ-385, safety net).
-// - GET /api/plant/models: metadata model cho form Designer (OQ-386).
-// - GET /api/plant/equipment: equipment.yaml trên đĩa (file-backed, đọc lại
+// - GET/POST /api/v1/tags: đọc/ghi tags.yaml trên đĩa (OQ-385, safety net).
+// - GET /api/v1/plant/models: metadata model cho form Designer (OQ-386).
+// - GET /api/v1/plant/equipment: equipment.yaml trên đĩa (file-backed, đọc lại
 //   mỗi lần — nguồn params cho tab Equipment sau apply, không cần restart;
-//   GET /api/project chỉ là snapshot lúc khởi động nên cũ sau apply).
-// - POST /api/plant/equipment: lưu equipment.yaml (validate trước khi ghi).
+//   GET /api/v1/project chỉ là snapshot lúc khởi động nên cũ sau apply).
+// - POST /api/v1/plant/equipment: lưu equipment.yaml (validate trước khi ghi).
 // Không hot reload (OQ-384): file ghi xong, sim đang chạy giữ bản cũ cho
 // tới khi restart server — UI hiện banner (commit 6).
 
@@ -328,7 +328,7 @@ function parseSuggestion(v: unknown): Suggestion | string {
 
 export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string): void {
   // Chạy suggest trên tags.yaml đã commit của project (P2.7 §9.1).
-  fastify.post('/api/suggest', async (_req, reply) => {
+  fastify.post('/api/v1/suggest', async (_req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
@@ -353,7 +353,7 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   });
 
   // Áp dụng gợi ý đã duyệt (mirror CLI `vcs suggest --accept-confident`).
-  fastify.post('/api/suggest/apply', async (req, reply) => {
+  fastify.post('/api/v1/suggest/apply', async (req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
@@ -437,7 +437,7 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   // Ghi đè toàn file bằng dump đã validate schema — comment tay trong file
   // (nếu có) sẽ mất ở lần học đầu tiên (cùng cách serializeTags ghi
   // tags.yaml ở P2.6).
-  fastify.post('/api/suggest/role-override', async (req, reply) => {
+  fastify.post('/api/v1/suggest/role-override', async (req, reply) => {
     const body: unknown = req.body;
     if (
       !isRecord(body) ||
@@ -486,7 +486,7 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   });
 
   // Tag Manager đọc tags.yaml từ đĩa (OQ-385).
-  fastify.get('/api/tags', async (_req, reply) => {
+  fastify.get('/api/v1/tags', async (_req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
@@ -495,7 +495,7 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   });
 
   // Sửa ô equipment/role của một tag (ghi tags.yaml qua safety net).
-  fastify.post('/api/tags', async (req, reply) => {
+  fastify.post('/api/v1/tags', async (req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
@@ -541,11 +541,11 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   });
 
   // Metadata model cho form Designer (OQ-386).
-  fastify.get('/api/plant/models', () => ({ models: describeModels() }));
+  fastify.get('/api/v1/plant/models', () => ({ models: describeModels() }));
 
   // Equipment trên đĩa cho tab Equipment (OQ-386): file-backed, đọc lại mỗi
   // lần gọi — đúng ngay sau apply mà không cần restart (OQ-384).
-  fastify.get('/api/plant/equipment', async (_req, reply) => {
+  fastify.get('/api/v1/plant/equipment', async (_req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
@@ -554,7 +554,7 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
   });
 
   // Lưu equipment.yaml từ tab Equipment (validate trước khi ghi).
-  fastify.post('/api/plant/equipment', async (req, reply) => {
+  fastify.post('/api/v1/plant/equipment', async (req, reply) => {
     const loaded = await loadModel(projectDir);
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });

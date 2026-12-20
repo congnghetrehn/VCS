@@ -68,11 +68,6 @@ export interface TestJobWire {
   summary?: RunSummaryWire;
 }
 
-export interface MacroWire {
-  name: string;
-  params: string[];
-}
-
 export interface RunTestsInput {
   files: string[];
   seed?: number;
@@ -119,28 +114,26 @@ function jsonInit(payload: unknown): RequestInit {
 
 /** URL biểu đồ bằng chứng — encode từng phần (exp.id dạng `CE-001#1`). */
 export function chartUrl(jobId: string, testId: string, expId: string): string {
-  return `/api/test/chart?jobId=${encodeURIComponent(jobId)}&testId=${encodeURIComponent(testId)}&expId=${encodeURIComponent(expId)}`;
+  return `/api/v1/test/chart?jobId=${encodeURIComponent(jobId)}&testId=${encodeURIComponent(testId)}&expId=${encodeURIComponent(expId)}`;
 }
 
 /** URL preview báo cáo FAT của job. */
 export function reportUrl(jobId: string): string {
-  return `/api/test/report/${encodeURIComponent(jobId)}`;
+  return `/api/v1/test/report/${encodeURIComponent(jobId)}`;
 }
 
 export interface TestClient {
   runTests(input: RunTestsInput): Promise<{ jobId: string; status: string }>;
   getJob(jobId: string): Promise<TestJobWire>;
   getResults(jobId: string): Promise<RunResultWire>;
-  getMacros(): Promise<{ macros: MacroWire[] }>;
   buildReport(jobId: string): Promise<{ url: string }>;
 }
 
 export function createTestClient(fetchFn: FetchFn = fetch): TestClient {
   return {
-    runTests: (input) => fetchJson(fetchFn, '/api/test/run', jsonInit(input)),
-    getJob: (jobId) => fetchJson(fetchFn, `/api/test/jobs/${encodeURIComponent(jobId)}`),
-    getResults: (jobId) => fetchJson(fetchFn, `/api/test/results/${encodeURIComponent(jobId)}`),
-    getMacros: () => fetchJson(fetchFn, '/api/test/macros'),
-    buildReport: (jobId) => fetchJson(fetchFn, '/api/test/report', jsonInit({ jobId })),
+    runTests: (input) => fetchJson(fetchFn, '/api/v1/test/run', jsonInit(input)),
+    getJob: (jobId) => fetchJson(fetchFn, `/api/v1/test/jobs/${encodeURIComponent(jobId)}`),
+    getResults: (jobId) => fetchJson(fetchFn, `/api/v1/test/results/${encodeURIComponent(jobId)}`),
+    buildReport: (jobId) => fetchJson(fetchFn, '/api/v1/test/report', jsonInit({ jobId })),
   };
 }

@@ -1,8 +1,8 @@
 // Tag Manager — @vcs/web (M2 §10.2, OQ-385/395; thay TagTable M0).
 // Bảng ảo hóa ≥ 20 000 dòng (tái dùng pattern TagTable): lọc theo tên/mô tả,
-// controller, vùng, loại, thiết bị; cột equipment/role (join GET /api/tags
+// controller, vùng, loại, thiết bị; cột equipment/role (join GET /api/v1/tags
 // từ đĩa theo tên tag — giá trị live vẫn qua WS snapshot); sửa trực tiếp ô
-// equipment/role (POST /api/tags, null = xóa); nhóm theo thiết bị; xuất CSV.
+// equipment/role (POST /api/v1/tags, null = xóa); nhóm theo thiết bị; xuất CSV.
 // Nguồn equipment/role là FILE trên đĩa — sau commit chưa restart, sim đang
 // chạy có thể dùng bản cũ (ghi rõ + nút refresh, OQ-385). Lọc theo "trạng
 // thái lỗi" (§10.2) KHÔNG có nguồn dữ liệu ở cấp tag → không làm (ghi lại).

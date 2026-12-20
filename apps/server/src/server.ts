@@ -400,7 +400,7 @@ export async function createServer(
   });
 
   // Route cấp tiến trình: health/env/workspace/static/WS.
-  fastify.get('/api/health', () => ({ ok: true, version: VERSION }));
+  // P6.1.1: health REST cũ đã xóa — health duy nhất /api/v1/env/health.
   registerEnvRoutes(fastify, {
     auth,
     version: VERSION,
@@ -838,11 +838,13 @@ export async function createServer(
       socket.send(
         JSON.stringify({
           type: 'error',
-          code,
-          message:
+          error: diag(
+            code,
+            'error',
             session === null
               ? 'chưa mở dự án nào trong workspace — mở dự án rồi kết nối lại'
               : 'dự án đang đóng/chuyển — kết nối lại sau',
+          ),
         }),
       );
       socket.close(1011, code);
@@ -851,12 +853,15 @@ export async function createServer(
     session.hub.handleConnection(socket, req.socket.remoteAddress);
   });
 
-  // Guard đường cũ mutating bắt engineer (Q3 P6.0.2); chưa mở dự án thì
-  // để delegation trả 409 PJ-E005 thay vì 403.
+  // Guard route miền mutating bắt engineer (Q3 P6.0.2, giữ nguyên khi
+  // P6.1.1 chuyển REST cũ vào /api/v1/*); route v1 tự ép quyền theo hành
+  // động (workspace/files/jobs/audit/env/data) không qua guard này. Chưa
+  // mở dự án thì để delegation trả 409 PJ-E005 thay vì 403.
   fastify.addHook('onRequest', async (req, reply) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
     const path = req.url.split('?')[0] ?? '';
-    if (!path.startsWith('/api/') || path.startsWith('/api/v1/')) return;
+    if (!path.startsWith('/api/v1/')) return;
+    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data)(\/|$)/.test(path)) return;
     if (sessionRef.current === null || sessionRef.current.closing) return;
     try {
       const ctx = authenticateRequest(auth, req);
@@ -872,7 +877,7 @@ export async function createServer(
 
   // Delegation route dự án qua SessionRef (resolve tại thời điểm
   // request; session đổi không còn handler giữ tham chiếu dự án cũ).
-  fastify.all('/api/*', async (req, reply) => {
+  fastify.all('/api/v1/*', async (req, reply) => {
     // Route workspace lạ (vd DELETE dự án — Q2=A không hard-delete)
     // không delegate xuống session: 404 tường minh.
     const reqPath = req.url.split('?')[0] ?? '';

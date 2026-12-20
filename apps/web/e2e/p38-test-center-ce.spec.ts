@@ -25,7 +25,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.

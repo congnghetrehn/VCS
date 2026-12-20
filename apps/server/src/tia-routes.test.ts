@@ -103,12 +103,12 @@ function errorMessage(body: Record<string, unknown>): string {
   return `${e?.code ?? ''}: ${e?.message ?? ''}`;
 }
 
-describe('REST /api/tia/import (P5.9a)', () => {
+describe('REST /api/v1/tia/import (P5.9a)', () => {
   it('dry-run: Compatibility Report + tag diff, không ghi file', async () => {
     const project = await makeProject();
     const exportDir = await makeExportDir();
     const server = await startServer(project);
-    const r = await postJson(server, 'api/tia/import', { dir: exportDir, mode: 'symbols' });
+    const r = await postJson(server, 'api/v1/tia/import', { dir: exportDir, mode: 'symbols' });
     expect(r.status).toBe(200);
     const report = r.body['report'] as {
       metrics: { tags: number; files: number };
@@ -145,7 +145,7 @@ describe('REST /api/tia/import (P5.9a)', () => {
       'utf8',
     );
     const server = await startServer(project);
-    const r = await postJson(server, 'api/tia/import', { dir: exportDir, mode: 'symbols' });
+    const r = await postJson(server, 'api/v1/tia/import', { dir: exportDir, mode: 'symbols' });
     expect(r.status).toBe(200);
     const report = r.body['report'] as { metrics: { files: number; tags: number } };
     expect(report.metrics.files).toBe(1);
@@ -156,7 +156,7 @@ describe('REST /api/tia/import (P5.9a)', () => {
     const project = await makeProject();
     const exportDir = await makeExportDir();
     const server = await startServer(project);
-    const r = await postJson(server, 'api/tia/import/commit', { dir: exportDir, mode: 'symbols' });
+    const r = await postJson(server, 'api/v1/tia/import/commit', { dir: exportDir, mode: 'symbols' });
     expect(r.status).toBe(200);
     expect((r.body['commit'] as { applied: boolean }).applied).toBe(true);
     expect(r.body['restartRequired']).toBe(true);
@@ -171,7 +171,7 @@ describe('REST /api/tia/import (P5.9a)', () => {
 
   it('thư mục không tồn tại → 400 COM-E001 nêu đường dẫn', async () => {
     const server = await startServer(await makeProject());
-    const r = await postJson(server, 'api/tia/import', { dir: '/khong/co/thu-muc-nay' });
+    const r = await postJson(server, 'api/v1/tia/import', { dir: '/khong/co/thu-muc-nay' });
     expect(r.status).toBe(400);
     expect(errorMessage(r.body)).toContain('COM-E001');
     expect(errorMessage(r.body)).toContain('/khong/co/thu-muc-nay');
@@ -181,18 +181,18 @@ describe('REST /api/tia/import (P5.9a)', () => {
     const server = await startServer(await makeProject());
     const empty = await mkdtemp(join(tmpdir(), 'p59-empty-'));
     tmpDirs.push(empty);
-    expect((await postJson(server, 'api/tia/import', { dir: empty })).status).toBe(400);
+    expect((await postJson(server, 'api/v1/tia/import', { dir: empty })).status).toBe(400);
     const exportDir = await makeExportDir();
-    expect((await postJson(server, 'api/tia/import', { dir: exportDir, mode: 'sai' })).status).toBe(
+    expect((await postJson(server, 'api/v1/tia/import', { dir: exportDir, mode: 'sai' })).status).toBe(
       400,
     );
-    expect((await postJson(server, 'api/tia/import', {})).status).toBe(400);
+    expect((await postJson(server, 'api/v1/tia/import', {})).status).toBe(400);
   });
 
   it('controller lạ → 400 nêu controller có trong project', async () => {
     const server = await startServer(await makeProject());
     const exportDir = await makeExportDir();
-    const r = await postJson(server, 'api/tia/import', { dir: exportDir, controller: 'PLC9' });
+    const r = await postJson(server, 'api/v1/tia/import', { dir: exportDir, controller: 'PLC9' });
     expect(r.status).toBe(400);
     expect(errorMessage(r.body)).toContain('PLC1');
   });
@@ -200,9 +200,9 @@ describe('REST /api/tia/import (P5.9a)', () => {
   it('admin token: thiếu token → 401, đúng token → 200', async () => {
     const server = await startServer(await makeProject(), { adminToken: 'secret-admin' });
     const exportDir = await makeExportDir();
-    expect((await postJson(server, 'api/tia/import', { dir: exportDir })).status).toBe(401);
+    expect((await postJson(server, 'api/v1/tia/import', { dir: exportDir })).status).toBe(401);
     expect(
-      (await postJson(server, 'api/tia/import', { dir: exportDir }, 'secret-admin')).status,
+      (await postJson(server, 'api/v1/tia/import', { dir: exportDir }, 'secret-admin')).status,
     ).toBe(200);
   });
 
@@ -245,10 +245,10 @@ const S7_CONTROLLER = [
   '    config: { pduSize: 480 }',
 ].join('\n');
 
-describe('REST /api/comms/adapters (P5.9a)', () => {
+describe('REST /api/v1/comms/adapters (P5.9a)', () => {
   it('GET adapters: PLCSIM chưa nối agent hiện rõ connected=false', async () => {
     const server = await startServer(await makeProject(PLCSIM_CONTROLLER));
-    const r = await getJson(server, 'api/comms/adapters');
+    const r = await getJson(server, 'api/v1/comms/adapters');
     expect(r.status).toBe(200);
     const adapters = r.body['adapters'] as Array<{
       id: string;
@@ -264,11 +264,11 @@ describe('REST /api/comms/adapters (P5.9a)', () => {
   it('cpu stop/reset + tags/update khi chưa nối → 400 tường minh, không fake success', async () => {
     const server = await startServer(await makeProject(PLCSIM_CONTROLLER));
     for (const action of ['stop', 'reset']) {
-      const r = await postJson(server, 'api/comms/adapters/PLC1/cpu', { action });
+      const r = await postJson(server, 'api/v1/comms/adapters/PLC1/cpu', { action });
       expect(r.status).toBe(400);
       expect(errorMessage(r.body)).toContain('chưa nối');
     }
-    const tags = await postJson(server, 'api/comms/adapters/PLC1/tags/update', {});
+    const tags = await postJson(server, 'api/v1/comms/adapters/PLC1/tags/update', {});
     expect(tags.status).toBe(400);
     expect(errorMessage(tags.body)).toContain('chưa nối');
   });
@@ -276,19 +276,19 @@ describe('REST /api/comms/adapters (P5.9a)', () => {
   it('cpu action sai → 400; adapter lạ → 404 (cpu + tags)', async () => {
     const server = await startServer(await makeProject(PLCSIM_CONTROLLER));
     expect(
-      (await postJson(server, 'api/comms/adapters/PLC1/cpu', { action: 'pause' })).status,
+      (await postJson(server, 'api/v1/comms/adapters/PLC1/cpu', { action: 'pause' })).status,
     ).toBe(400);
     expect(
-      (await postJson(server, 'api/comms/adapters/KHONG_CO/cpu', { action: 'run' })).status,
+      (await postJson(server, 'api/v1/comms/adapters/KHONG_CO/cpu', { action: 'run' })).status,
     ).toBe(404);
-    expect((await postJson(server, 'api/comms/adapters/KHONG_CO/tags/update', {})).status).toBe(
+    expect((await postJson(server, 'api/v1/comms/adapters/KHONG_CO/tags/update', {})).status).toBe(
       404,
     );
   });
 
   it('S7 adapter: diagnostics có pduSize + itemCount; cpu/tags → 400 không phải PLCSIM', async () => {
     const server = await startServer(await makeProject(S7_CONTROLLER));
-    const r = await getJson(server, 'api/comms/adapters');
+    const r = await getJson(server, 'api/v1/comms/adapters');
     const adapters = r.body['adapters'] as Array<{
       kind: string;
       diagnostics: { info: Record<string, unknown> };
@@ -297,10 +297,10 @@ describe('REST /api/comms/adapters (P5.9a)', () => {
     expect(adapters[0]?.diagnostics.info['pduSize']).toBe(480);
     expect(typeof adapters[0]?.diagnostics.info['itemCount']).toBe('number');
     expect(adapters[0]?.diagnostics.info['itemCount'] as number).toBeGreaterThan(0);
-    const cpu = await postJson(server, 'api/comms/adapters/PLC1/cpu', { action: 'run' });
+    const cpu = await postJson(server, 'api/v1/comms/adapters/PLC1/cpu', { action: 'run' });
     expect(cpu.status).toBe(400);
     expect(errorMessage(cpu.body)).toContain('không phải PLCSIM');
-    const tags = await postJson(server, 'api/comms/adapters/PLC1/tags/update', {});
+    const tags = await postJson(server, 'api/v1/comms/adapters/PLC1/tags/update', {});
     expect(tags.status).toBe(400);
   });
 
@@ -308,19 +308,19 @@ describe('REST /api/comms/adapters (P5.9a)', () => {
     const server = await startServer(await makeProject(PLCSIM_CONTROLLER), {
       adminToken: 'secret-admin',
     });
-    expect((await postJson(server, 'api/comms/adapters/PLC1/cpu', { action: 'stop' })).status).toBe(
+    expect((await postJson(server, 'api/v1/comms/adapters/PLC1/cpu', { action: 'stop' })).status).toBe(
       401,
     );
-    expect((await postJson(server, 'api/comms/adapters/PLC1/tags/update', {})).status).toBe(401);
+    expect((await postJson(server, 'api/v1/comms/adapters/PLC1/tags/update', {})).status).toBe(401);
     // GET adapters là read-only, không cần token.
-    expect((await getJson(server, 'api/comms/adapters')).status).toBe(200);
+    expect((await getJson(server, 'api/v1/comms/adapters')).status).toBe(200);
   });
 
   it('project không adapter ngoài → GET adapters rỗng', async () => {
     const dir = await makeProject();
     await mkdir(join(dir, 'comms'), { recursive: true });
     const server = await startServer(dir);
-    const r = await getJson(server, 'api/comms/adapters');
+    const r = await getJson(server, 'api/v1/comms/adapters');
     expect(r.body['adapters']).toEqual([]);
   });
 });

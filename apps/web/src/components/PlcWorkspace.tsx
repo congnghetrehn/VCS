@@ -33,27 +33,27 @@ interface BuildResult {
 }
 
 async function plcBuild(): Promise<BuildResult> {
-  const res = await fetch('/api/plc/build', { method: 'POST' });
-  if (!res.ok) throw new Error(`POST /api/plc/build → HTTP ${String(res.status)}`);
+  const res = await fetch('/api/v1/plc/build', { method: 'POST' });
+  if (!res.ok) throw new Error(`POST /api/v1/plc/build → HTTP ${String(res.status)}`);
   return (await res.json()) as BuildResult;
 }
 
 async function plcLoad(path: string): Promise<string> {
-  const res = await fetch(`/api/plc/files?path=${encodeURIComponent(path)}`);
-  if (!res.ok) throw new Error(`GET /api/plc/files?path=${path} → HTTP ${String(res.status)}`);
+  const res = await fetch(`/api/v1/plc/files?path=${encodeURIComponent(path)}`);
+  if (!res.ok) throw new Error(`GET /api/v1/plc/files?path=${path} → HTTP ${String(res.status)}`);
   const body = (await res.json()) as { content: string };
   return body.content;
 }
 
 async function plcSave(path: string, content: string): Promise<void> {
-  const res = await fetch('/api/plc/files', {
+  const res = await fetch('/api/v1/plc/files', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ path, content }),
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `POST /api/plc/files → HTTP ${String(res.status)}`);
+    throw new Error(body.error ?? `POST /api/v1/plc/files → HTTP ${String(res.status)}`);
   }
 }
 
@@ -73,7 +73,7 @@ export function PlcWorkspace({
   const [newRef, setNewRef] = useState('');
   const [writeInputs, setWriteInputs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  // Watch hiểu tag plant (OQ-385/395): equipment/role join từ GET /api/tags.
+  // Watch hiểu tag plant (OQ-385/395): equipment/role join từ GET /api/v1/tags.
   const [tagMeta, setTagMeta] = useState<TagMetaMap>(new Map());
   const [watchEquipmentFilter, setWatchEquipmentFilter] = useState('all');
 
@@ -96,7 +96,7 @@ export function PlcWorkspace({
     };
   }, []);
 
-  // Nạp equipment/role cho Watch (GET /api/tags, file trên đĩa — lỗi thì
+  // Nạp equipment/role cho Watch (GET /api/v1/tags, file trên đĩa — lỗi thì
   // Watch vẫn chạy, 2 cột hiện '—').
   useEffect(() => {
     let alive = true;

@@ -15,7 +15,7 @@
 // băm theo thứ tự nhận nên khác. Không thể xen kẽ qua UI (sau bước, clock đã
 // sang T+10; set muộn sẽ đóng dấu T+10). Đây là khác biệt nhóm flush, không
 // phải khác ngữ nghĩa — nên test này assert parity NGỮ NGHĨA: mọi expects
-// của scenario tại mọi mốc (tags qua TagTable + observables qua /api/plant),
+// của scenario tại mọi mốc (tags qua TagTable + observables qua /api/v1/plant),
 // stepCount cuối, CLI hash == golden commit 2, và UI hash tất định khi chạy
 // lại (test A reset + lái lại).
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -87,7 +87,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -170,7 +170,7 @@ async function openWs(): Promise<WebSocket> {
       }
     });
     ws.addEventListener('open', () => {
-      ws.send(JSON.stringify({ type: 'hello', protocolVersion: 1 }));
+      ws.send(JSON.stringify({ type: 'hello', protocol: 2 }));
     });
     ws.addEventListener('error', () => {
       clearTimeout(timer);
@@ -181,14 +181,14 @@ async function openWs(): Promise<WebSocket> {
 }
 
 async function getPlant(): Promise<PlantBody> {
-  const res = await fetch(`${BASE}/api/plant`);
-  if (!res.ok) throw new Error(`GET /api/plant → HTTP ${String(res.status)}`);
+  const res = await fetch(`${BASE}/api/v1/plant`);
+  if (!res.ok) throw new Error(`GET /api/v1/plant → HTTP ${String(res.status)}`);
   return (await res.json()) as PlantBody;
 }
 
 async function getHash(): Promise<{ hash: string; simTimeMs: number; stepCount: number }> {
-  const res = await fetch(`${BASE}/api/sim/hash`);
-  if (!res.ok) throw new Error(`GET /api/sim/hash → HTTP ${String(res.status)}`);
+  const res = await fetch(`${BASE}/api/v1/sim/hash`);
+  if (!res.ok) throw new Error(`GET /api/v1/sim/hash → HTTP ${String(res.status)}`);
   return (await res.json()) as { hash: string; simTimeMs: number; stepCount: number };
 }
 
@@ -258,7 +258,7 @@ async function drive(page: Page, ws: WebSocket, scenFile: string): Promise<numbe
     if (actions.length > 0) {
       const target0 = T / 10;
       if (target0 > stepCount) {
-        ws.send(JSON.stringify({ type: 'sim.command', cmd: 'step', steps: target0 - stepCount }));
+        ws.send(JSON.stringify({ cmd: 'sim.command', id: `step-${String(target0)}`, args: { action: 'step', steps: target0 - stepCount } }));
         stepCount = target0;
         await expect.poll(async () => stepCountOf(page), { timeout: 10_000 }).toBe(target0);
       }
@@ -351,7 +351,7 @@ async function drive(page: Page, ws: WebSocket, scenFile: string): Promise<numbe
     // (2) Bước T đầy đủ: stepCount mục tiêu T/10+1 (expects kiểm sau bước T).
     const target = T / 10 + 1;
     if (target > stepCount) {
-      ws.send(JSON.stringify({ type: 'sim.command', cmd: 'step', steps: target - stepCount }));
+      ws.send(JSON.stringify({ cmd: 'sim.command', id: `step-${String(target)}`, args: { action: 'step', steps: target - stepCount } }));
       stepCount = target;
       await expect
         .poll(async () => stepCountOf(page), { timeout: 10_000 })

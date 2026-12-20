@@ -75,10 +75,8 @@ export type { Scaling, TagSignal, TagDef, TagsFile, TagCatalog } from './tags.js
 export { migrations, migrateProject } from './migrate.js';
 export type { Migration } from './migrate.js';
 export {
-  PROTOCOL_VERSION,
   simStateSchema,
-  clientMessageSchema,
-  serverMessageSchema,
+  topicPayloadSchema,
   gatewayStatsSchema,
   commsStatusSchema,
   commsLogSchema,
@@ -86,8 +84,7 @@ export {
 } from './protocol.js';
 export type {
   SimState,
-  ClientMessage,
-  ServerMessage,
+  TopicPayload,
   TestProgressMessage,
   GatewayStats,
   CommsStatus,

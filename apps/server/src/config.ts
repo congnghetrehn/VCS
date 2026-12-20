@@ -14,11 +14,11 @@ export interface ServerConfig {
   maxPayloadBytes: number;
   /** Origin cho phép thêm ngoài localhost (khớp chính xác). */
   allowedOrigins: string[];
-  /** Token quản trị cho POST /api/comms/* (§10.1, env VCS_ADMIN_TOKEN).
+  /** Token quản trị cho POST /api/v1/comms/* (§10.1, env VCS_ADMIN_TOKEN).
    * Không đặt → không yêu cầu token (mạng nội bộ tin cậy). */
   adminToken?: string;
   /** Chỉ đọc HMI (P4.8, §11.9, env VCS_HMI_READONLY / --hmi-readonly):
-   * PUT/DELETE /api/hmi/* → 403. */
+   * PUT/DELETE /api/v1/hmi/* → 403. */
   hmiReadonly?: boolean;
   /** TLS cho LAN (D-007, ADR-0009: mkcert; env VCS_TLS_CERT/VCS_TLS_KEY).
    * Cả hai cùng đặt → server chạy HTTPS; không đặt → HTTP như cũ.

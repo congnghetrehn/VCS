@@ -54,7 +54,7 @@ export interface TagsSnapshot {
   simTimeMs: number;
 }
 
-/** Một thiết bị plant trong `GET /api/plant` (P2.4, OQ-318). */
+/** Một thiết bị plant trong `GET /api/v1/plant` (P2.4, OQ-318). */
 export interface PlantEquipmentSnapshot {
   id: string;
   model: string;
@@ -143,7 +143,7 @@ export class SimulationService {
   readonly #delta = new Map<number, TagValue>();
   readonly #queue: Array<() => void> = [];
   readonly #unsubscribers: Array<() => void> = [];
-  /** P2.4 (OQ-318): băm luồng TagChange cho `GET /api/sim/hash` — 1 hasher
+  /** P2.4 (OQ-318): băm luồng TagChange cho `GET /api/v1/sim/hash` — 1 hasher
    * cho cả đời server (như CLI `plant run` dùng 1 hasher cho 1 lần chạy);
    * reset() đặt lại về rỗng để hash sau reset khớp hash CLI chạy mới. */
   readonly #hasher: TraceHasher;
@@ -375,7 +375,7 @@ export class SimulationService {
   }
 
   /**
-   * Snapshot plant cho `GET /api/plant` (P2.4, OQ-318): danh sách equipment
+   * Snapshot plant cho `GET /api/v1/plant` (P2.4, OQ-318): danh sách equipment
    * (từ project.plant) + lỗi đã inject (`listFaults()`) + snapshot
    * observables (`getObservable`) + fault/preset model khai báo (panel
    * dùng để Inject/áp preset). undefined khi project không có plant.

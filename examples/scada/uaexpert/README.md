@@ -9,7 +9,7 @@ Thuộc docs/specs/M4-comms-and-hmi-spec.md/§7 + Phụ lục C mục 2.
 | File | Nguồn |
 |---|---|
 | `comms.yaml` | Cấu hình server OPC UA mẫu (port 4840, `nodeIdScheme: s7-1500`, `namespaceIndex: 3`, bảo mật `None` + anonymous — chỉ dùng trên mạng FAT tách biệt, xem docs/scada-integration.md). |
-| `opcua-motor-interlock.generated.csv` | Bảng node đã xuất bằng server thật (`GET /api/comms/export/opcua-motor.csv`); xem cột `access` để biết tag nào SCADA được ghi. |
+| `opcua-motor-interlock.generated.csv` | Bảng node đã xuất bằng server thật (`GET /api/v1/comms/export/opcua-motor.csv`); xem cột `access` để biết tag nào SCADA được ghi. |
 
 ## Bước 1 — chép cấu hình vào dự án
 
@@ -28,7 +28,7 @@ pnpm vcs serve examples/motor-interlock
 
 Server web chạy ở `http://127.0.0.1:4170`. Gateway OPC UA tự khởi động
 cùng server khi `comms.yaml` hợp lệ; kiểm tra ở trang Communications
-(hoặc `GET /api/comms/gateways` — gateway `opcua-motor` phải ở trạng
+(hoặc `GET /api/v1/comms/gateways` — gateway `opcua-motor` phải ở trạng
 thái `running`). Endpoint OPC UA:
 
 ```text
@@ -90,7 +90,7 @@ của server có dạng `urn:<hostname>:vcs:opcua-motor` (xem tab Security).
 ## Xuất lại bảng node
 
 ```sh
-curl http://127.0.0.1:4170/api/comms/export/opcua-motor.csv
+curl http://127.0.0.1:4170/api/v1/comms/export/opcua-motor.csv
 ```
 
 hoặc trang Communications → tab Mapping → **Export CSV**. File CSV xuất

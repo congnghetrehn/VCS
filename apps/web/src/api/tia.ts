@@ -116,8 +116,8 @@ export interface TiaClient {
 
 export function createTiaClient(fetchFn: FetchFn = fetch): TiaClient {
   return {
-    importDryRun: (dir, mode) => fetchJson(fetchFn, '/api/tia/import', { dir, mode }),
-    importCommit: (dir, mode) => fetchJson(fetchFn, '/api/tia/import/commit', { dir, mode }),
+    importDryRun: (dir, mode) => fetchJson(fetchFn, '/api/v1/tia/import', { dir, mode }),
+    importCommit: (dir, mode) => fetchJson(fetchFn, '/api/v1/tia/import/commit', { dir, mode }),
   };
 }
 

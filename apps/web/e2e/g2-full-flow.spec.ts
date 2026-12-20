@@ -29,7 +29,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -49,7 +49,7 @@ async function restartServer(): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      await fetch(`${BASE}/api/health`);
+      await fetch(`${BASE}/api/v1/env/health`);
     } catch {
       break;
     }
@@ -148,7 +148,7 @@ test('g2: luồng trọn §14 #8 — import variant → duyệt gợi ý → ch�
     await expect(page.getByTestId('designer-apply-result')).toContainText('37');
     await expect(page.getByTestId('designer-apply-result')).toContainText('plant/equipment.yaml');
     await expect(page.getByTestId('designer-restart-banner')).toBeVisible();
-    const res = await fetch(`${BASE}/api/plant/equipment`);
+    const res = await fetch(`${BASE}/api/v1/plant/equipment`);
     const body = (await res.json()) as { equipment: Array<{ id: string }> };
     expect(body.equipment).toHaveLength(37);
     expect(body.equipment.map((e) => e.id)).toContain('CR01_FCV02');

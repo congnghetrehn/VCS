@@ -1,5 +1,5 @@
 // Search providers Ctrl+K (P6.0.5 §5.1): dự án (shell store) + tag của
-// dự án đang mở (cache nạp từ GET /api/tags khi dự án đổi). Provider
+// dự án đang mở (cache nạp từ GET /api/v1/tags khi dự án đổi). Provider
 // đồng bộ theo registry; cache rỗng thì không bịa kết quả.
 
 import type { SearchHit, SearchProvider } from '../registry/registry.js';
@@ -16,7 +16,7 @@ export async function refreshTagSearch(projectId: string | null): Promise<void> 
   }
   if (tagProjectId === projectId && tagNames.length > 0) return;
   try {
-    const res = await fetch('/api/tags');
+    const res = await fetch('/api/v1/tags');
     if (!res.ok) return;
     const body = (await res.json()) as { tags?: Array<{ name?: unknown }> };
     tagNames = (body.tags ?? [])

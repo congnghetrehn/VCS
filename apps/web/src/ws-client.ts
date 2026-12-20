@@ -1,18 +1,21 @@
-// WS client — @vcs/web (M0 §8.3, §9.2).
-// Class mỏng quanh WebSocket: validate zod 2 chiều (clientMessageSchema khi
-// gửi, serverMessageSchema khi nhận), tự nối lại với backoff (OQ-059).
-// Constructor tiêm factory WebSocket + timer để test được trong node (OQ-068).
+// WS client cho các view miền (tags/plc/plant/hmi/test/comms) — @vcs/web
+// (M6 §3.3; P6.1.1 xóa WS v1). Trên dây chỉ còn giao thức v2: hello
+// {protocol:2, token?, actor?}, subscribe topic, lệnh {cmd,id,args}.
+// Class này dịch phong bì v2 thành message nội bộ của view (ViewMessage)
+// và lệnh nội bộ (ViewCommand) thành lệnh v2, để component/store không
+// phải biết phong bì. Tự nối lại với backoff (OQ-059); constructor tiêm
+// factory WebSocket + timer để test được trong node (OQ-068).
 
 import {
-  clientMessageSchema,
-  PROTOCOL_VERSION,
-  serverMessageSchema,
-  type ClientMessage,
+  PROTOCOL_V2,
+  serverMessageV2Schema,
+  topicPayloadSchema,
   type FaultRequest,
   type FaultTiming,
-  type ServerMessage,
+  type SimState,
   type SourceSpec,
   type TagValue,
+  type TopicPayload,
 } from '@vcs/schemas';
 
 export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
@@ -38,11 +41,44 @@ export interface WsTimer {
   clearTimeout(id: unknown): void;
 }
 
+/** Message nội bộ của view miền (payload topic v2 + welcome). */
+export type ViewMessage =
+  | {
+      type: 'welcome';
+      protocol: 2;
+      projectId?: string;
+      role: string;
+      actor: string;
+      project: { name: string; language: 'vi' | 'en'; stepMs: number };
+      sim: SimState;
+    }
+  | TopicPayload;
+
+/** Lệnh nội bộ của view miền; WsClient dịch sang lệnh WS v2. */
+export type ViewCommand =
+  | { type: 'sim.command'; cmd: 'run' | 'pause' | 'step' | 'reset'; steps?: number }
+  | { type: 'sim.timeScale'; value: number | 'max' }
+  | { type: 'tags.subscribe'; names: string[] | '*' }
+  | { type: 'tags.unsubscribe' }
+  | { type: 'tag.write'; name: string; value: TagValue; momentary?: boolean; pulseMs?: number }
+  | { type: 'plc.watch'; refs: string[] }
+  | { type: 'plc.unwatch' }
+  | { type: 'plc.write'; ref: string; value: TagValue }
+  | { type: 'plc.force'; ref: string; value: TagValue }
+  | { type: 'plc.unforce'; ref: string }
+  | { type: 'plant.fault.inject'; request: FaultRequest }
+  | { type: 'plant.fault.clear'; id: string }
+  | { type: 'plant.fault.preset'; equipment: string; preset: string; when?: FaultTiming }
+  | { type: 'plant.manual.set'; equipment: string; value: number | boolean; name?: string }
+  | { type: 'plant.source.set'; equipment: string; source: SourceSpec; name?: string };
+
 export interface WsClientOptions {
-  onMessage: (msg: ServerMessage) => void;
+  onMessage: (msg: ViewMessage) => void;
   onConnectionChange: (status: ConnectionStatus) => void;
   /** Message từ server sai JSON/schema → bỏ + báo (không crash, không im lặng). */
   onInvalidMessage?: (reason: string) => void;
+  /** Token/actor vai trò (đọc lại mỗi lần nối; sessionStorage của shell). */
+  auth?: () => { token?: string; actor?: string };
   /** Ghi đè timer (test); mặc định global setTimeout/clearTimeout. */
   timer?: WsTimer;
 }
@@ -59,6 +95,9 @@ const DEFAULT_TIMER: WsTimer = {
   },
 };
 
+/** Topic view miền cần: sim/problems/comms/jobs (tags/plc theo lệnh riêng). */
+const VIEW_TOPICS = ['sim', 'problems', 'comms', 'jobs'] as const;
+
 export class WsClient {
   readonly #url: string;
   readonly #factory: WsSocketFactory;
@@ -69,6 +108,7 @@ export class WsClient {
   #stopped = false;
   #timerId: unknown = null;
   #status: ConnectionStatus = 'disconnected';
+  #nextId = 1;
 
   constructor(url: string, factory: WsSocketFactory, opts: WsClientOptions) {
     this.#url = url;
@@ -90,16 +130,20 @@ export class WsClient {
     socket.onopen = () => {
       this.#attempt = 0;
       this.#setStatus('connected');
-      // Gửi lại hello + subscribe sau mỗi lần nối lại (OQ-059).
-      this.send({ type: 'hello', protocolVersion: PROTOCOL_VERSION });
-      this.send({ type: 'tags.subscribe', names: '*' });
+      const auth = this.#opts.auth?.() ?? {};
+      this.#sendRaw({
+        type: 'hello',
+        protocol: PROTOCOL_V2,
+        ...(auth.token !== undefined && auth.token !== '' ? { token: auth.token } : {}),
+        ...(auth.actor !== undefined && auth.actor !== '' ? { actor: auth.actor } : {}),
+      });
     };
     socket.onmessage = (ev) => {
       this.#handleText(typeof ev.data === 'string' ? ev.data : null);
     };
     socket.onclose = () => {
       this.#socket = null;
-      if (this.#stopped) {
+        if (this.#stopped) {
         this.#setStatus('disconnected');
         return;
       }
@@ -132,16 +176,44 @@ export class WsClient {
     this.#setStatus('disconnected');
   }
 
-  /**
-   * Gửi message đã validate; trả false khi message sai schema hoặc socket
-   * chưa mở (OQ-059: write lúc mất kết nối thì bỏ, không xếp hàng).
-   */
-  send(msg: ClientMessage): boolean {
-    const parsed = clientMessageSchema.safeParse(msg);
-    if (!parsed.success) return false;
+  #sendRaw(payload: unknown): boolean {
     if (this.#socket === null || this.#socket.readyState !== WS_OPEN) return false;
-    this.#socket.send(JSON.stringify(parsed.data));
+    this.#socket.send(JSON.stringify(payload));
     return true;
+  }
+
+  /**
+   * Gửi lệnh nội bộ dưới dạng lệnh WS v2; trả false khi lệnh không hợp lệ
+   * tại chỗ (vd plc.watch refs rỗng) hoặc socket chưa mở (OQ-059: write
+   * lúc mất kết nối thì bỏ, không xếp hàng).
+   */
+  send(msg: ViewCommand): boolean {
+    if (msg.type === 'plc.watch' && (msg.refs.length === 0 || msg.refs.length > 200)) {
+      return false;
+    }
+    if (msg.type === 'tag.write' && msg.pulseMs !== undefined) {
+      if (!Number.isInteger(msg.pulseMs) || msg.pulseMs < 1 || msg.pulseMs > 60_000) return false;
+    }
+    if (msg.type === 'sim.command' && msg.steps !== undefined) {
+      if (!Number.isInteger(msg.steps) || msg.steps < 1 || msg.steps > 10_000) return false;
+    }
+    if (msg.type === 'plant.manual.set' && typeof msg.value !== 'number' && typeof msg.value !== 'boolean') {
+      return false;
+    }
+    if (msg.type === 'plant.fault.clear' && msg.id === '') return false;
+    if (msg.type === 'plant.fault.inject') {
+      const target = (msg.request as { target?: unknown }).target;
+      if (typeof target !== 'object' || target === null) return false;
+    }
+    if (this.#socket === null || this.#socket.readyState !== WS_OPEN) return false;
+    const { type, ...rest } = msg;
+    const args =
+      type === 'sim.command'
+        ? { action: msg.cmd, ...(msg.steps !== undefined ? { steps: msg.steps } : {}) }
+        : rest;
+    const id = this.#nextId;
+    this.#nextId += 1;
+    return this.#sendRaw({ cmd: type, id, args });
   }
 
   command(cmd: 'run' | 'pause' | 'step' | 'reset', steps?: number): boolean {
@@ -154,18 +226,15 @@ export class WsClient {
   }
 
   /**
-   * P4.8 (§11.6): ghi tag; `opts.momentary` — server nhả (ghi false) khi
-   * WS đóng; `opts.pulseMs` — server tự ghi false sau pulseMs ms.
-   */
-  /**
    * P4.8 (§11.6): đổi danh sách subscribe tag — runtime HMI gửi refs của
    * màn hình đang mở; rời màn hình gửi lại '*'. Nối lại: WsClient tự gửi
-   * lại '*' ở onopen, runtime gửi lại refs khi thấy connected.
+   * lại '*' sau welcome, runtime gửi lại refs khi thấy connected.
    */
   subscribeTags(names: string[] | '*'): boolean {
     return this.send({ type: 'tags.subscribe', names });
   }
 
+  /** P4.8 (§11.6): ghi tag; momentary/pulseMs — server nhả khi đóng/hết xung. */
   writeTag(name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): boolean {
     return this.send({
       type: 'tag.write',
@@ -215,8 +284,7 @@ export class WsClient {
     return this.send({ type: 'plant.fault.preset', equipment, preset, when });
   }
 
-  /** P2.8 (OQ-388) — đặt giá trị manual cho source chính của thiết bị
-   *  (clientMessageSchema chặn value string — chỉ number | boolean). */
+  /** P2.8 (OQ-388) — đặt giá trị manual cho source chính của thiết bị. */
   plantManualSet(equipment: string, value: number | boolean): boolean {
     return this.send({ type: 'plant.manual.set', equipment, value });
   }
@@ -238,17 +306,100 @@ export class WsClient {
       this.#opts.onInvalidMessage?.('WS: message không phải JSON');
       return;
     }
-    const parsed = serverMessageSchema.safeParse(json);
+    const parsed = serverMessageV2Schema.safeParse(json);
     if (!parsed.success) {
-      this.#opts.onInvalidMessage?.('WS: message sai schema — đã bỏ qua');
+      this.#opts.onInvalidMessage?.('WS: message sai schema v2 — đã bỏ qua');
       return;
     }
-    this.#opts.onMessage(parsed.data);
+    const msg = parsed.data;
+    if (!('topic' in msg) && 'type' in msg && msg.type === 'welcome') {
+      // Sau welcome mới subscribe topic + tags '*' (server từ chối lệnh
+      // trước hello bằng WS-E003).
+      for (const topic of VIEW_TOPICS) this.#sendRaw({ type: 'subscribe', topic });
+      this.send({ type: 'tags.subscribe', names: '*' });
+      this.#opts.onMessage({
+        type: 'welcome',
+        protocol: 2,
+        ...(msg.projectId !== undefined ? { projectId: msg.projectId } : {}),
+        role: msg.role,
+        actor: msg.actor,
+        project: msg.project,
+        sim: msg.sim,
+      });
+      return;
+    }
+    if (!('topic' in msg) && 'type' in msg) {
+      this.#opts.onMessage({
+        type: 'error',
+        code: msg.error.code,
+        message: msg.error.message,
+      });
+      return;
+    }
+    if ('ok' in msg) {
+      if (!msg.ok) {
+        this.#opts.onMessage({
+          type: 'error',
+          code: msg.error.code,
+          message: msg.error.message,
+        });
+      }
+      return;
+    }
+    // Sự kiện topic {topic,type,seq,data} → payload nội bộ của view.
+    const payload = topicPayloadFromEvent(msg.topic, msg.type, msg.data);
+    if (payload === undefined) return;
+    const checked = topicPayloadSchema.safeParse(payload);
+    if (!checked.success) {
+      this.#opts.onInvalidMessage?.(`WS: payload topic '${msg.topic}' sai schema — đã bỏ qua`);
+      return;
+    }
+    this.#opts.onMessage(checked.data);
   }
 
   #setStatus(status: ConnectionStatus): void {
     if (this.#status === status) return;
     this.#status = status;
     this.#opts.onConnectionChange(status);
+  }
+}
+
+function asRecord(data: unknown): Record<string, unknown> | null {
+  return typeof data === 'object' && data !== null && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : null;
+}
+
+/** Gỡ phong bì topic v2 thành payload nội bộ; topic lạ → undefined (bỏ). */
+export function topicPayloadFromEvent(
+  topic: string,
+  type: string,
+  data: unknown,
+): TopicPayload | undefined {
+  const rec = asRecord(data);
+  if (rec === null) return undefined;
+  switch (topic) {
+    case 'sim':
+      return { type: 'sim.state', ...rec } as TopicPayload;
+    case 'problems':
+      return { type: 'diagnostics', items: rec['items'] } as TopicPayload;
+    case 'comms':
+      if (type === 'comms.log') return { type: 'comms.log', entries: rec['entries'] } as TopicPayload;
+      return { type: 'comms.status', gateways: rec['gateways'] } as TopicPayload;
+    case 'jobs':
+      if (type !== 'test.progress') return undefined;
+      return { type: 'test.progress', ...rec } as TopicPayload;
+    case 'tags':
+      if (type === 'tags.snapshot' || type === 'tags.delta') {
+        return { type, ...rec } as TopicPayload;
+      }
+      // Snapshot topic tags (chỉ số toàn cục) không dùng ở view miền —
+      // view dùng lệnh tags.subscribe (chỉ số cục bộ).
+      return undefined;
+    case 'plc':
+      if (type === 'plc.values') return { type, ...rec } as TopicPayload;
+      return undefined;
+    default:
+      return undefined;
   }
 }

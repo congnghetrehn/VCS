@@ -1,6 +1,6 @@
 // Template IO list chuẩn — @vcs/server (§35).
 // File mẫu sống ở `templates/` gốc repo; server phục vụ nó qua
-// GET /api/import/template (import-routes.ts). Độ sâu từ file chạy tới
+// GET /api/v1/import/template (import-routes.ts). Độ sâu từ file chạy tới
 // gốc repo khác nhau giữa dev (tsx: apps/server/src, 3 cấp) và bản build
 // (tsup bundle: apps/server/dist, 2 cấp) nên resolve bằng walk-up: đi
 // ngược từ thư mục cho trước tới khi gặp `templates/<TEMPLATE_FILENAME>`.

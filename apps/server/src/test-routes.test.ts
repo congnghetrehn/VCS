@@ -43,7 +43,7 @@ async function startJob(
   app: FastifyInstance,
   payload: Record<string, unknown>,
 ): Promise<{ status: number; body: Record<string, unknown> }> {
-  const res = await app.inject({ method: 'POST', url: '/api/test/run', payload });
+  const res = await app.inject({ method: 'POST', url: '/api/v1/test/run', payload });
   return { status: res.statusCode, body: res.json<Record<string, unknown>>() };
 }
 
@@ -55,7 +55,7 @@ async function waitJob(
 ): Promise<Record<string, unknown>> {
   const started = Date.now();
   for (;;) {
-    const res = await app.inject({ method: 'GET', url: `/api/test/jobs/${id}` });
+    const res = await app.inject({ method: 'GET', url: `/api/v1/test/jobs/${id}` });
     const body = res.json<Record<string, unknown>>();
     if (body['status'] === 'done' || body['status'] === 'error') return body;
     if (Date.now() - started > timeoutMs) {
@@ -65,7 +65,7 @@ async function waitJob(
   }
 }
 
-describe('POST /api/test/run + GET jobs/results', () => {
+describe('POST /api/v1/test/run + GET jobs/results', () => {
   it('body không hợp lệ → 400', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
@@ -85,9 +85,9 @@ describe('POST /api/test/run + GET jobs/results', () => {
   it('job không có → 404', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const job = await app.inject({ method: 'GET', url: '/api/test/jobs/job-9999' });
+    const job = await app.inject({ method: 'GET', url: '/api/v1/test/jobs/job-9999' });
     expect(job.statusCode).toBe(404);
-    const res = await app.inject({ method: 'GET', url: '/api/test/results/job-9999' });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/test/results/job-9999' });
     expect(res.statusCode).toBe(404);
   });
 
@@ -108,7 +108,7 @@ describe('POST /api/test/run + GET jobs/results', () => {
       expect(job['status']).toBe('done');
       expect(job['summary']).toMatchObject({ total: 1, pass: 1, fail: 0, error: 0 });
 
-      const res = await app.inject({ method: 'GET', url: `/api/test/results/${jobId}` });
+      const res = await app.inject({ method: 'GET', url: `/api/v1/test/results/${jobId}` });
       expect(res.statusCode).toBe(200);
       const results = res.json<RunResult>();
       expect(results.tests.map((t) => t.id)).toEqual(['CE-001']);
@@ -159,14 +159,14 @@ describe('POST /api/test/run + GET jobs/results', () => {
       expect(typeof job['error']).toBe('string');
       const res = await app.inject({
         method: 'GET',
-        url: `/api/test/results/${String(body['jobId'])}`,
+        url: `/api/v1/test/results/${String(body['jobId'])}`,
       });
       expect(res.statusCode).toBe(500);
     },
   );
 });
 
-describe('GET /api/test/chart + /api/test/macros', () => {
+describe('GET /api/v1/test/chart', () => {
   it(
     'chart của kỳ vọng thật → SVG 200; thiếu exp → 404',
     { timeout: 120000 },
@@ -179,39 +179,29 @@ describe('GET /api/test/chart + /api/test/macros', () => {
       });
       const jobId = body['jobId'] as string;
       await waitJob(app, jobId);
-      const res = await app.inject({ method: 'GET', url: `/api/test/results/${jobId}` });
+      const res = await app.inject({ method: 'GET', url: `/api/v1/test/results/${jobId}` });
       const results = res.json<RunResult>();
       const exp = results.tests[0]?.expectations[0];
       expect(exp).toBeDefined();
       const chart = await app.inject({
         method: 'GET',
         // exp.id dạng `CE-001#1` — phải encode (`#` là fragment nếu để trần).
-        url: `/api/test/chart?jobId=${jobId}&testId=CE-001&expId=${encodeURIComponent(String(exp?.id))}`,
+        url: `/api/v1/test/chart?jobId=${jobId}&testId=CE-001&expId=${encodeURIComponent(String(exp?.id))}`,
       });
       expect(chart.statusCode).toBe(200);
       expect(chart.headers['content-type']).toContain('image/svg+xml');
       expect(chart.body).toContain('<svg');
       const missing = await app.inject({
         method: 'GET',
-        url: `/api/test/chart?jobId=${jobId}&testId=CE-001&expId=KHONG-CO`,
+        url: `/api/v1/test/chart?jobId=${jobId}&testId=CE-001&expId=KHONG-CO`,
       });
       expect(missing.statusCode).toBe(404);
     },
   );
 
-  it('macros liệt kê std.startEquipment', async () => {
-    const dir = await makeTempProject();
-    const app = await makeApp(dir);
-    const res = await app.inject({ method: 'GET', url: '/api/test/macros' });
-    expect(res.statusCode).toBe(200);
-    const body = res.json<{ macros: { name: string; params: string[] }[] }>();
-    const names = body.macros.map((m) => m.name);
-    expect(names).toContain('std.startEquipment');
-    expect(body.macros.find((m) => m.name === 'std.startEquipment')?.params).toContain('eq');
-  });
 });
 
-describe('POST/GET /api/test/report (B76)', () => {
+describe('POST/GET /api/v1/test/report (B76)', () => {
   it(
     'job xong → build report 200 + preview HTML 200; job lạ → 404',
     { timeout: 120000 },
@@ -226,18 +216,18 @@ describe('POST/GET /api/test/report (B76)', () => {
       await waitJob(app, jobId);
       const built = await app.inject({
         method: 'POST',
-        url: '/api/test/report',
+        url: '/api/v1/test/report',
         payload: { jobId },
       });
       expect(built.statusCode).toBe(200);
-      expect(built.json()).toMatchObject({ url: `/api/test/report/${jobId}` });
-      const preview = await app.inject({ method: 'GET', url: `/api/test/report/${jobId}` });
+      expect(built.json()).toMatchObject({ url: `/api/v1/test/report/${jobId}` });
+      const preview = await app.inject({ method: 'GET', url: `/api/v1/test/report/${jobId}` });
       expect(preview.statusCode).toBe(200);
       expect(preview.headers['content-type']).toContain('text/html');
       expect(preview.body).toContain('CE-001');
-      const missing = await app.inject({ method: 'GET', url: '/api/test/report/job-9999' });
+      const missing = await app.inject({ method: 'GET', url: '/api/v1/test/report/job-9999' });
       expect(missing.statusCode).toBe(404);
-      const traversal = await app.inject({ method: 'GET', url: '/api/test/report/..%2F..%2Fsecret' });
+      const traversal = await app.inject({ method: 'GET', url: '/api/v1/test/report/..%2F..%2Fsecret' });
       expect(traversal.statusCode).toBe(400);
     },
   );

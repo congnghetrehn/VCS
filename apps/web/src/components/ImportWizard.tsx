@@ -279,7 +279,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
           </label>
           <p className="text-sm text-gray-500">{t(lang, 'import.fileHint')}</p>
           <p className="text-sm">
-            <a data-testid="import-download-template" href="/api/import/template" download="io-list-template.xlsx">
+            <a data-testid="import-download-template" href="/api/v1/import/template" download="io-list-template.xlsx">
               {t(lang, 'import.downloadTemplate')}
             </a>{' '}
             <span className="text-gray-500">{t(lang, 'import.downloadTemplateHint')}</span>

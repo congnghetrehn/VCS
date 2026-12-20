@@ -1,6 +1,6 @@
 // HmiView (M4 §11.6–§11.8, P4.8): màn hình HMI — danh sách màn hình, runtime
 // (xem/chạy, client-only) và designer (sửa bản nháp, Publish tường minh).
-// Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/plant.
+// Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/v1/plant.
 import { useEffect, useMemo, useState } from 'react';
 import { hmiTagTypeOf, type HmiConfig, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
 import { useSimSnapshot, useSimStore } from '../store.js';

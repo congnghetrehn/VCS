@@ -139,7 +139,7 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'WS-E001': {
     severity: 'error',
     title: 'Phiên bản giao thức không khớp',
-    hint: 'Nâng cấp client/server lên cùng PROTOCOL_VERSION.',
+    hint: 'Nâng cấp client lên WS protocol 2 (M6 §3.3); WS v1 đã bị xóa ở P6.1.1.',
   },
   'WS-E002': {
     severity: 'error',
@@ -149,7 +149,7 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'WS-E003': {
     severity: 'error',
     title: 'Thông điệp WebSocket không hợp lệ',
-    hint: "Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'.",
+    hint: "Gửi đúng schema WS v2 (M6 §3.3): hello {protocol:2} trước, rồi mới subscribe/lệnh.",
   },
 });
 

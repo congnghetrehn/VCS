@@ -199,7 +199,7 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     const post = (headers: Record<string, string>, remoteAddress: string) =>
       server.fastify.inject({
         method: 'POST',
-        url: '/api/plc/build',
+        url: '/api/v1/plc/build',
         headers,
         remoteAddress,
       });
@@ -219,7 +219,7 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     // GET cũ ngoài loopback giữ bề mặt (không bắt token).
     const get = await server.fastify.inject({
       method: 'GET',
-      url: '/api/health',
+      url: '/api/v1/env/health',
       remoteAddress: '192.168.1.50',
     });
     expect(get.statusCode).toBe(200);
@@ -240,7 +240,7 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     expect(server.startupWarnings.map((w) => w.code)).toContain('AUTH-W001');
     const res = await server.fastify.inject({
       method: 'POST',
-      url: '/api/plc/build',
+      url: '/api/v1/plc/build',
       headers: { authorization: 'Bearer legacy-secret' },
       remoteAddress: '192.168.1.50',
     });

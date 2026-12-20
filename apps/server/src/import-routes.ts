@@ -98,7 +98,7 @@ export function registerImportRoutes(
   // Tải template IO list chuẩn (§35): file mẫu sống ở `templates/` gốc
   // repo; anchor ở ImportWizard bước 1 trỏ thẳng tới đây (không cần
   // session). Thiếu file → 404 JSON rõ ràng, không crash server.
-  fastify.get('/api/import/template', async (_req, reply) => {
+  fastify.get('/api/v1/import/template', async (_req, reply) => {
     const dir = templatesDir === undefined ? findTemplatesDir() : templatesDir;
     const file = dir === null ? null : join(dir, TEMPLATE_FILENAME);
     if (file === null) {
@@ -131,7 +131,7 @@ export function registerImportRoutes(
   // bodyLimit riêng 30 MB (base64 của file 20 MB ≈ 27 MB) — giới hạn
   // mặc định của Fastify là 1 MB, không đủ cho upload; cap 20 MB thật
   // vẫn do handler kiểm (413 + thông báo rõ).
-  fastify.post('/api/import/session', { bodyLimit: 30 * 1024 * 1024 }, async (req, reply) => {
+  fastify.post('/api/v1/import/session', { bodyLimit: 30 * 1024 * 1024 }, async (req, reply) => {
     const body: unknown = req.body;
     if (
       typeof body !== 'object' ||
@@ -198,18 +198,10 @@ export function registerImportRoutes(
     };
   });
 
-  // Đọc lại trạng thái session (wizard quay lại bước trước).
-  fastify.get('/api/import/session/:id', async (req, reply) => {
-    const { id } = req.params as { id: string };
-    const session = store.get(id);
-    if (session === undefined) {
-      return errorReply(reply, 410, 'session import không tồn tại hoặc đã hết hạn — tải lại file');
-    }
-    return sessionSummary(session);
-  });
+  // P6.1.1: GET import/session/:id không client — đã xóa.
 
   // Chọn sheet (XLSX) + dò header + xem trước 50 dòng (§10.1 bước 2).
-  fastify.post('/api/import/session/:id/sheet', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/sheet', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -283,7 +275,7 @@ export function registerImportRoutes(
   });
 
   // Hủy session.
-  fastify.delete('/api/import/session/:id', async (req, reply) => {
+  fastify.delete('/api/v1/import/session/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!store.delete(id)) {
       return errorReply(reply, 410, 'session import không tồn tại hoặc đã hết hạn — tải lại file');
@@ -295,7 +287,7 @@ export function registerImportRoutes(
 
   // Mapping cột (bước 3): gợi ý tự động hoặc mapping do user sửa; dựng
   // records + profile (profile chỉ ghi đĩa ở commit, mirror CLI).
-  fastify.post('/api/import/session/:id/mapping', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/mapping', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -381,7 +373,7 @@ export function registerImportRoutes(
 
   // Validate (bước 4): chạy validateImport trên records của session, trừ
   // IO-W002 đã chấp nhận nhanh (OQ-390).
-  fastify.post('/api/import/session/:id/validate', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/validate', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -404,7 +396,7 @@ export function registerImportRoutes(
   // dòng đó trong session rồi validate lại. Chỉ IO-W002, không mã khác.
   // F6 (OQ-402): IO-W002 gom theo loại làm sạch nên quickfix chấp nhận
   // CẢ NHÓM chứa dòng đó (line + related), không chỉ một dòng.
-  fastify.post('/api/import/session/:id/quickfix', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/quickfix', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -448,7 +440,7 @@ export function registerImportRoutes(
   });
 
   // Diff vs tags.yaml hiện tại (bước 5, §8.8).
-  fastify.post('/api/import/session/:id/diff', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/diff', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -477,7 +469,7 @@ export function registerImportRoutes(
   // Commit (bước 5): ghi tags.yaml + normalized CSV + profile + report.
   // Mirror CLI `vcs import-io --commit`: lỗi validate → từ chối (400);
   // safety net từ chối → 400. Không hot reload (OQ-384) — UI hiện banner.
-  fastify.post('/api/import/session/:id/commit', async (req, reply) => {
+  fastify.post('/api/v1/import/session/:id/commit', async (req, reply) => {
     const { id } = req.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {

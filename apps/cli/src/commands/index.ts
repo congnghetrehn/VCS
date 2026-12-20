@@ -87,7 +87,7 @@ export function createProgram(): Command {
     .option('--host <h>', 'host bind (mặc định 127.0.0.1, env VCS_HOST)')
     .option('--open', 'mở trình duyệt sau khi khởi động')
     .option('--no-comms', 'chạy server không khởi động comms (gateway Modbus/OPC UA)')
-    .option('--hmi-readonly', 'server chỉ đọc HMI (chặn PUT/DELETE /api/hmi/*)')
+    .option('--hmi-readonly', 'server chỉ đọc HMI (chặn PUT/DELETE /api/v1/hmi/*)')
     .option('--project <id>', 'mở đích danh dự án trong workspace (P6.0.3)')
     .action(
       async (

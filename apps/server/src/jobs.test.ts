@@ -264,7 +264,7 @@ describe('REST /api/v1 jobs/audit/env + test job', () => {
     expect(health.statusCode).toBe(200);
     const body = health.json<Record<string, unknown>>();
     expect(body['ok']).toBe(true);
-    expect((body['protocol'] as Record<string, unknown>)['ws']).toEqual([1, 2]);
+    expect((body['protocol'] as Record<string, unknown>)['ws']).toEqual([2]);
     expect((body['store'] as Record<string, unknown>)['journalMode']).toBe('wal');
     expect(body['role']).toBe('engineer');
     expect(String(body['authNote'])).toContain('không phải xác thực doanh nghiệp');
@@ -312,14 +312,14 @@ describe('REST /api/v1 jobs/audit/env + test job', () => {
     expect(jobsList.statusCode).toBe(200);
   });
 
-  it('test job qua JobService: /api/test/run 202, hàng jobs kind test-run, artifact kết quả', async () => {
+  it('test job qua JobService: /api/v1/test/run 202, hàng jobs kind test-run, artifact kết quả', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-testjob-'));
     await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
     const server = await createServer(dir, { config: { port: 0 }, silent: true });
     servers.push(server);
     const run = await server.fastify.inject({
       method: 'POST',
-      url: '/api/test/run',
+      url: '/api/v1/test/run',
       payload: { files: ['tests/demo-manual.test.yaml'] },
     });
     expect(run.statusCode).toBe(202);
@@ -336,7 +336,7 @@ describe('REST /api/v1 jobs/audit/env + test job', () => {
       expect(job.resultArtifact).toMatch(/^[0-9a-f]{64}$/);
       expect(job.logArtifact).toMatch(/^[0-9a-f]{64}$/);
     }
-    const legacy = await server.fastify.inject({ method: 'GET', url: `/api/test/jobs/${jobId}` });
+    const legacy = await server.fastify.inject({ method: 'GET', url: `/api/v1/test/jobs/${jobId}` });
     expect(legacy.statusCode).toBe(200);
   });
 });

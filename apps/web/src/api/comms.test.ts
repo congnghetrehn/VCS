@@ -63,7 +63,7 @@ const GATEWAYS: CommsGatewaysWire = {
 
 describe('createCommsClient', () => {
   it('getGateways: trả đúng 2 gateway + 1 adapter', async () => {
-    const client = createCommsClient(mockFetch({ '/api/comms/gateways': { status: 200, body: GATEWAYS } }));
+    const client = createCommsClient(mockFetch({ '/api/v1/comms/gateways': { status: 200, body: GATEWAYS } }));
     const out = await client.getGateways();
     expect(out.gateways).toHaveLength(2);
     expect(out.adapters).toHaveLength(1);
@@ -79,13 +79,13 @@ describe('createCommsClient', () => {
     const client = createCommsClient(fetchFn);
     expect(await client.stopGateway('mb1')).toEqual({ id: 'mb1', ok: true });
     expect(await client.startGateway('mb1')).toEqual({ id: 'mb1', ok: true });
-    expect(calls).toEqual(['/api/comms/gateways/mb1/stop', '/api/comms/gateways/mb1/start']);
+    expect(calls).toEqual(['/api/v1/comms/gateways/mb1/stop', '/api/v1/comms/gateways/mb1/start']);
   });
 
   it('lỗi HTTP → CommsApiError với message từ server', async () => {
     const client = createCommsClient(
       mockFetch({
-        '/api/comms/mapping/khong-co': {
+        '/api/v1/comms/mapping/khong-co': {
           status: 404,
           body: { error: { code: 'COM-E001', message: `không có gateway id 'khong-co'` } },
         },
@@ -104,7 +104,7 @@ describe('createCommsClient', () => {
     const client = createCommsClient(fetchFn);
     await client.getLog({ gateway: 'mb1', level: 'error' });
     await client.getLog();
-    expect(seen).toEqual(['/api/comms/log?gateway=mb1&level=error', '/api/comms/log']);
+    expect(seen).toEqual(['/api/v1/comms/log?gateway=mb1&level=error', '/api/v1/comms/log']);
   });
 
   it('updateMapping + pki + reconnect: POST đúng body', async () => {
@@ -119,15 +119,15 @@ describe('createCommsClient', () => {
     await client.deleteCertificate('ua1', 'rejected', 'xyz.pem');
     await client.reconnectAdapter('ad1');
     expect(seen).toEqual([
-      { url: '/api/comms/mapping/mb1', body: { tag: 'PT01', table: 'input', address: 5 } },
-      { url: '/api/comms/pki/ua1/trust', body: { file: 'abc.pem' } },
-      { url: '/api/comms/pki/ua1/delete', body: { folder: 'rejected', file: 'xyz.pem' } },
-      { url: '/api/comms/adapters/ad1/reconnect', body: {} },
+      { url: '/api/v1/comms/mapping/mb1', body: { tag: 'PT01', table: 'input', address: 5 } },
+      { url: '/api/v1/comms/pki/ua1/trust', body: { file: 'abc.pem' } },
+      { url: '/api/v1/comms/pki/ua1/delete', body: { folder: 'rejected', file: 'xyz.pem' } },
+      { url: '/api/v1/comms/adapters/ad1/reconnect', body: {} },
     ]);
   });
 
   it('exportUrl: encode id', () => {
-    expect(exportUrl('mb1')).toBe('/api/comms/export/mb1.csv');
-    expect(exportUrl('a/b')).toBe('/api/comms/export/a%2Fb.csv');
+    expect(exportUrl('mb1')).toBe('/api/v1/comms/export/mb1.csv');
+    expect(exportUrl('a/b')).toBe('/api/v1/comms/export/a%2Fb.csv');
   });
 });

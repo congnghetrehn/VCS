@@ -1,6 +1,6 @@
 // Trang Communications (M4 §10.2, P4.6).
 // Thẻ gateway (trạng thái live qua WS trong store) + tab Mapping / Log /
-// Security. Dữ liệu chi tiết qua REST; poll GET /api/comms/gateways 5 s
+// Security. Dữ liệu chi tiết qua REST; poll GET /api/v1/comms/gateways 5 s
 // để đồng bộ warnings/configSummary (WS chỉ gửi stats). Log lấy history
 // 1 lần lúc mở (REST) rồi nhận live qua WS (dedupe trong store).
 import { useEffect, useMemo, useRef, useState } from 'react';
