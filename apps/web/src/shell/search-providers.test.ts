@@ -1,7 +1,14 @@
 // Test search providers Ctrl+K dự án (P6.0.5).
 import { describe, expect, it } from 'vitest';
 import { useShellStore } from './shell-store.js';
-import { refreshSourceSearch, searchProjects, searchSources, searchTags } from './search-providers.js';
+import {
+  refreshDesignReviewSearch,
+  refreshSourceSearch,
+  searchDesignReview,
+  searchProjects,
+  searchSources,
+  searchTags,
+} from './search-providers.js';
 
 describe('searchProjects', () => {
   it('tìm theo tên/id, url dashboard; query rỗng → []', () => {
@@ -68,5 +75,45 @@ describe('searchSources (P6.1.2)', () => {
     expect(searchSources('stale', 'alpha')).toHaveLength(1);
     expect(searchSources('motor', 'beta')).toEqual([]);
     expect(searchSources('', 'alpha')).toEqual([]);
+  });
+});
+
+describe('searchDesignReview (P6.1.5)', () => {
+  it('cache chưa nạp → không bịa; nạp API rồi tìm theo mã/thiết bị, url focus key', async () => {
+    expect(searchDesignReview('DR-008', 'crusher')).toEqual([]);
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            findings: [
+              {
+                key: 'DR-008|equipment=AF01',
+                rule: 'DR-008',
+                status: 'open',
+                subject: { equipment: 'AF01' },
+              },
+              {
+                key: 'DR-006|members=AF01+BC01',
+                rule: 'DR-006',
+                status: 'accepted',
+                subject: { members: ['AF01', 'BC01'] },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      ));
+    try {
+      await refreshDesignReviewSearch('crusher');
+      const hits = searchDesignReview('dr-008', 'crusher');
+      expect(hits).toHaveLength(1);
+      expect(hits[0]?.title).toBe('DR-008 AF01');
+      expect(hits[0]?.url).toContain('/p/crusher/data/design-review?focus=');
+      expect(searchDesignReview('BC01', 'crusher')).toHaveLength(1);
+      expect(searchDesignReview('DR-008', 'khac')).toEqual([]);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

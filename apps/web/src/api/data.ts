@@ -530,3 +530,101 @@ export async function fetchEquipmentEtag(): Promise<string | null> {
   const body = await requestJson<{ etag?: string | null }>('/api/v1/plant/equipment');
   return body.etag ?? null;
 }
+
+// --- Design review DR-001…012 (P6.1.5, §7.5) ------------------------------
+
+export interface DesignReviewSubjectView {
+  equipment?: string;
+  relatedEquipment?: string;
+  cause?: string;
+  effect?: string;
+  tag?: string;
+  sequence?: string;
+  members?: string[];
+}
+
+export interface DesignReviewFindingView {
+  key: string;
+  rule: string;
+  severity: 'error' | 'warning';
+  status: 'open' | 'accepted';
+  subject: DesignReviewSubjectView;
+  message: string;
+  suggestion: string;
+  evidence: Array<{
+    source: string;
+    detail: string;
+    cause?: string;
+    effect?: string;
+    row?: number;
+    col?: number;
+    file?: string;
+  }>;
+  acceptance?: {
+    rule: string;
+    note: string;
+    acceptedBy: string;
+    acceptedAt: string;
+  } & DesignReviewSubjectView;
+}
+
+export interface DesignReviewResponse {
+  findings: DesignReviewFindingView[];
+  rules: Array<{ rule: string; status: 'ran' | 'not-run'; findings: number; reason?: string }>;
+  summary: {
+    total: number;
+    open: number;
+    accepted: number;
+    errors: number;
+    warnings: number;
+    byRule: Record<string, number>;
+  };
+  staleAcceptances: Array<{ rule: string; note: string; acceptedBy: string } & DesignReviewSubjectView>;
+  diagnostics: RefDiagnostic[];
+  loadDiagnostics: RefDiagnostic[];
+  acceptancePath: string;
+  acceptanceEtag: string | null;
+  sequenceNote: string;
+  generatedFrom: {
+    ce: { file: string; exists: boolean; causes: number; effects: number; cells: number };
+    topology: { file: string; exists: boolean; nodes: number; edges: number };
+    equipment: { file: string; count: number };
+    tags: { file: string; count: number };
+    acceptance: { file: string; exists: boolean; count: number };
+    sequences: { files: string[] };
+  };
+}
+
+export function fetchDesignReview(): Promise<DesignReviewResponse> {
+  return requestJson<DesignReviewResponse>('/api/v1/data/design-review');
+}
+
+export function acceptDesignReview(
+  key: string,
+  note: string,
+): Promise<{ ok: true; finding: DesignReviewFindingView }> {
+  return postJson('/api/v1/data/design-review/accept', { key, note });
+}
+
+export function revokeDesignReview(key: string): Promise<{ ok: true; key: string }> {
+  return postJson('/api/v1/data/design-review/revoke', { key });
+}
+
+/** Tải báo cáo CSV/XLSX/JSON (server ghi audit design-review.exported). */
+export async function downloadDesignReviewExport(
+  format: 'csv' | 'xlsx' | 'json',
+): Promise<void> {
+  const res = await fetch(`/api/v1/data/design-review/export?format=${format}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    throw new DataApiError(res.status, 'WA-E001', `HTTP ${String(res.status)}`);
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `design-review.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

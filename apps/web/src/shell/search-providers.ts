@@ -163,3 +163,64 @@ export const equipmentSearchProvider: SearchProvider = {
   id: 'equipment',
   search: (query, ctx) => searchEquipment(query, ctx.projectId),
 };
+
+// Finding design review (P6.1.5): Ctrl+K tìm theo mã DR/thiết bị, mở
+// /data/design-review?focus=<key>. Cache từ API design-review.
+let designReviewEntries: Array<{ key: string; rule: string; equipment: string; status: string }> = [];
+let designReviewProjectId: string | null = null;
+
+export async function refreshDesignReviewSearch(projectId: string | null): Promise<void> {
+  if (projectId === null) {
+    designReviewEntries = [];
+    designReviewProjectId = null;
+    return;
+  }
+  if (designReviewProjectId === projectId && designReviewEntries.length > 0) return;
+  try {
+    const res = await fetch('/api/v1/data/design-review');
+    if (!res.ok) return;
+    const body = (await res.json()) as {
+      findings?: Array<{
+        key?: unknown;
+        rule?: unknown;
+        status?: unknown;
+        subject?: { equipment?: unknown; members?: unknown };
+      }>;
+    };
+    designReviewEntries = (body.findings ?? [])
+      .filter((f) => typeof f.key === 'string' && typeof f.rule === 'string')
+      .map((f) => ({
+        key: f.key as string,
+        rule: f.rule as string,
+        equipment:
+          typeof f.subject?.equipment === 'string'
+            ? f.subject.equipment
+            : Array.isArray(f.subject?.members)
+              ? f.subject.members.join('+')
+              : '',
+        status: typeof f.status === 'string' ? f.status : '',
+      }));
+    designReviewProjectId = projectId;
+  } catch {
+    // Mất mạng: giữ cache cũ, shell đã hiện stale.
+  }
+}
+
+export function searchDesignReview(query: string, projectId: string | null): SearchHit[] {
+  const q = query.trim().toLowerCase();
+  if (q === '' || projectId === null || designReviewProjectId !== projectId) return [];
+  return designReviewEntries
+    .filter((f) => `${f.rule} ${f.equipment} ${f.status}`.toLowerCase().includes(q))
+    .slice(0, 10)
+    .map((f) => ({
+      id: `design-review:${f.key}`,
+      title: `${f.rule} ${f.equipment}`,
+      detail: f.status,
+      url: `/p/${projectId}/data/design-review?focus=${encodeURIComponent(f.key)}`,
+    }));
+}
+
+export const designReviewSearchProvider: SearchProvider = {
+  id: 'design-review',
+  search: (query, ctx) => searchDesignReview(query, ctx.projectId),
+};
