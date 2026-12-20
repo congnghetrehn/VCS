@@ -38,6 +38,9 @@ import { VERSION, versionCommand } from './version.js';
 export function createProgram(): Command {
   const program = new Command();
   program
+    // Positional options: --steps/--until sau `run record` thuộc lệnh con,
+    // không bị option cùng tên của lệnh cha `run` nuốt (gate P6.2.2).
+    .enablePositionalOptions()
     .name('vcs')
     .description('Virtual Commissioning Studio — mô phỏng điều khiển trước commissioning')
     .version(VERSION);
