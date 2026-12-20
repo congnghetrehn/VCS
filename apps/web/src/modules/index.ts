@@ -8,7 +8,12 @@
 
 import type { Role } from '@vcs/schemas';
 import { LazyLoader } from '../router/router-core.js';
-import { projectSearchProvider, sourceSearchProvider, tagSearchProvider } from '../shell/search-providers.js';
+import {
+  equipmentSearchProvider,
+  projectSearchProvider,
+  sourceSearchProvider,
+  tagSearchProvider,
+} from '../shell/search-providers.js';
 import {
   ModuleRegistry,
   VendorRegistry,
@@ -94,7 +99,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 30,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('data/io'),
-    searchProviders: [sourceSearchProvider],
+    searchProviders: [sourceSearchProvider, equipmentSearchProvider],
     routes: [
       {
         path: '/p/:p/data/sources',
@@ -104,7 +109,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       legacyRoute('/p/:p/data/io', 'module.data'),
       legacyRoute('/p/:p/data/import', 'module.data'),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
-      ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
+      {
+        path: '/p/:p/data/topology',
+        title: i18nText('topology.title'),
+        load: new LazyLoader(() => import('../views/DataTopologyView.js')),
+      },
       legacyRoute('/p/:p/data/ce', 'module.data'),
       ph('/p/:p/data/requirements', 'module.data', 'P6.1.2', 'shell.next.data'),
       {
