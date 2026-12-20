@@ -224,3 +224,15 @@ Chốt A hết Q1–Q3, em triển khai P6.2.1 + gate độc lập bản sao s�
 
 ## 2026-12-20 18:04 +07 — Charmy_03
 Dạ, em Mi chạy trọn P6.2.1 với phê duyệt gộp ạ: InputJournal, record/replay, migration v2, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.2.2.
+
+## 2026-12-20 20:41 +07 — Charmy_03 (báo cáo P6.2.1)
+P6.2.1 xong PR #164 merge develop `2875f09`, main nguyên: journal cổng duy nhất, record/replay hash, migration v2. Gate unit 5928/1, bundle 189,1KB, baseline hash không đổi, CI Windows 8/8; CI bắt lỗi TraceStore ngập cảnh báo/GC, sửa gốc Float64Array không hạ ngưỡng. Đang lập plan P6.2.2 PID_SIM.
+
+## 2026-12-20 20:43 +07 — Charmy_03 (plan P6.2.2)
+Plan P6.2.2 PID_SIM ISA rời rạc, đạo hàm PV, bumpless, semantics ghi khác biệt PID_Compact UNVERIFIED. Ba câu A: Q1 Tracking Mode=2; Q2 anti-windup back-calculation; Q3 alias PID_Compact có cảnh báo PID-W001. Option chốt A gộp phê duyệt.
+
+## 2026-12-20 20:49 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.2.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 20:49 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.2.2 với phê duyệt gộp ạ: PID_SIM, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.2.3.
