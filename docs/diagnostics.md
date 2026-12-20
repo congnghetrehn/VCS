@@ -135,7 +135,7 @@
 | `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
 | `REF-E001` | error | Tham chiếu treo trong reference graph | Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo. |
 | `REF-E002` | error | Rename tag thuộc nguồn I/O list bị chặn | Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn. |
-| `REF-E003` | error | Tên mới khi rename không hợp lệ hoặc đã tồn tại | Chọn tên đúng quy ước của loại entity và chưa được dùng. |
+| `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |
 | `REF-E004` | error | Không tìm thấy entity trong reference graph | Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs. |
 | `REF-E005` | error | Undo rename không khả dụng hoặc xung đột | Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần. |
 | `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**. |

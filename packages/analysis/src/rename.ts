@@ -127,6 +127,21 @@ export function previewRename(
     );
     return { ...base, blocked: true };
   }
+  // Định nghĩa trùng của chính entity: graph chỉ giữ bản đầu nên rename
+  // sẽ bỏ sót bản trùng còn lại (tên cũ vẫn tồn tại) → chặn tường minh.
+  for (const dup of graph.duplicates.filter((d) => d.kind === kind && d.id === oldId)) {
+    diagnostics.push(
+      diag('REF-E003', 'error',
+        `${kind} '${oldId}' có định nghĩa trùng ở ${dup.file}:${String(dup.line)} (bản đầu ở ${dup.firstFile}:${String(dup.firstLine)}) — rename bị chặn vì sẽ bỏ sót bản trùng`,
+        { file: dup.file, line: dup.line, col: dup.col },
+        'Xóa hoặc đổi tên định nghĩa trùng trước, rồi rename lại.'),
+    );
+  }
+  // File không parse được / định nghĩa trùng entity khác: graph bỏ qua
+  // nên rename có thể bỏ sót tham chiếu trong đó — lộ ra, không im lặng.
+  for (const d of graph.diagnostics) {
+    if (d.code === 'REF-W003') diagnostics.push(d);
+  }
   const rule = ID_RULES[kind];
   if (!rule.re.test(newId)) {
     diagnostics.push(
@@ -189,7 +204,7 @@ export function previewRename(
 
   const textByPath = new Map(files.map((f) => [f.path, f.text]));
   const editsByFile = new Map<string, RenameEdit[]>();
-  const pushEdit = (file: string, span: Span, via: string, line: number, col: number): void => {
+  const pushEdit = (file: string, span: Span, via: string, line: number, col: number): boolean => {
     const text = textByPath.get(file) ?? '';
     const oldText = text.slice(span.start, span.end);
     if (oldText !== oldId) {
@@ -199,12 +214,13 @@ export function previewRename(
           { file, line, col },
           'Sửa tay vị trí này sau rename, hoặc viết lại scalar dạng plain/quoted một dòng.'),
       );
-      return;
+      return false;
     }
     const list = editsByFile.get(file) ?? [];
-    if (list.some((e) => e.start === span.start && e.end === span.end)) return;
+    if (list.some((e) => e.start === span.start && e.end === span.end)) return false;
     list.push({ file, start: span.start, end: span.end, line, col, oldText, newText: newId, via });
     editsByFile.set(file, list);
+    return true;
   };
 
   pushEdit(entity.file, entity.span, 'definition', entity.line, entity.col);
@@ -222,8 +238,7 @@ export function previewRename(
       );
       continue;
     }
-    pushEdit(edge.file, edge.span, edge.via, edge.line, edge.col);
-    referenceCount += 1;
+    if (pushEdit(edge.file, edge.span, edge.via, edge.line, edge.col)) referenceCount += 1;
   }
 
   // File sinh tự động: không sửa tay (AGENTS §4/§11) → chặn toàn bộ.

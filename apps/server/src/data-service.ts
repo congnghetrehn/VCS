@@ -125,6 +125,8 @@ export class DataServiceError extends Error {
 interface UndoFileState {
   path: string;
   before: Buffer;
+  /** Byte sau rename — khôi phục khi undo lỗi giữa chừng. */
+  after: Buffer;
   afterHash: string;
 }
 
@@ -134,7 +136,7 @@ export interface UndoEntry {
   oldId: string;
   newId: string;
   files: UndoFileState[];
-  renames: Array<{ from: string; to: string; before: Buffer; afterHash: string }>;
+  renames: Array<{ from: string; to: string; before: Buffer; after: Buffer; afterHash: string }>;
 }
 
 export interface ApplyRenameResult {
@@ -148,14 +150,24 @@ export type TransactionHook = (step: number, op: string) => void;
 function writeAtomic(abs: string, data: Buffer): void {
   mkdirSync(dirname(abs), { recursive: true });
   const tmp = `${abs}.tmp-${randomUUID()}`;
-  writeFileSync(tmp, data);
-  const fd = openSync(tmp, 'r');
   try {
-    fsyncSync(fd);
-  } finally {
-    closeSync(fd);
+    writeFileSync(tmp, data);
+    const fd = openSync(tmp, 'r');
+    try {
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(tmp, abs);
+  } catch (err) {
+    // Không để file tmp mồ côi trong cây dự án khi ghi lỗi.
+    try {
+      if (existsSync(tmp)) unlinkSync(tmp);
+    } catch {
+      // Lỗi dọn tmp không che lỗi ghi gốc.
+    }
+    throw err;
   }
-  renameSync(tmp, abs);
 }
 
 export class DataService {
@@ -247,7 +259,12 @@ export class DataService {
         step += 1;
         this.#hook?.(step, `write:${change.file}`);
         writeAtomic(abs, Buffer.from(change.newText, 'utf8'));
-        undoFiles.push({ path: change.file, before, afterHash: sha256Hex(change.newText) });
+        undoFiles.push({
+          path: change.file,
+          before,
+          after: Buffer.from(change.newText, 'utf8'),
+          afterHash: sha256Hex(change.newText),
+        });
         done.push(() => {
           writeAtomic(abs, before);
         });
@@ -261,11 +278,19 @@ export class DataService {
         step += 1;
         this.#hook?.(step, `rename:${rename.from}->${rename.to}`);
         writeAtomic(absTo, Buffer.from(afterText, 'utf8'));
-        unlinkSync(absFrom);
-        undoRenames.push({ from: rename.from, to: rename.to, before, afterHash: sha256Hex(afterText) });
+        // Đăng ký rollback TRƯỚC unlink: unlink lỗi thì đích mới vẫn
+        // được dọn + nguồn khôi phục, không để cả hai file cùng tồn tại.
         done.push(() => {
           writeAtomic(absFrom, before);
           if (existsSync(absTo)) unlinkSync(absTo);
+        });
+        unlinkSync(absFrom);
+        undoRenames.push({
+          from: rename.from,
+          to: rename.to,
+          before,
+          after: Buffer.from(afterText, 'utf8'),
+          afterHash: sha256Hex(afterText),
         });
       }
     } catch (err) {
@@ -333,12 +358,47 @@ export class DataService {
           undefined, 'Hợp nhất thay đổi rồi sửa tay, hoặc rename ngược bằng preview/apply mới.'),
       ]);
     }
-    for (const f of entry.files) {
-      writeAtomic(join(this.dir, ...f.path.split('/')), f.before);
-    }
-    for (const r of entry.renames) {
-      writeAtomic(join(this.dir, ...r.from.split('/')), r.before);
-      unlinkSync(join(this.dir, ...r.to.split('/')));
+    // Giao dịch như apply: lỗi giữa chừng khôi phục trạng thái sau
+    // rename (byte `after`) và giữ entry để undo lại được, không kẹt
+    // trạng thái nửa vời khiến lần undo sau xung đột hash.
+    const done: Array<() => void> = [];
+    let step = 0;
+    try {
+      for (const f of entry.files) {
+        const abs = join(this.dir, ...f.path.split('/'));
+        step += 1;
+        this.#hook?.(step, `undo-write:${f.path}`);
+        writeAtomic(abs, f.before);
+        done.push(() => {
+          writeAtomic(abs, f.after);
+        });
+      }
+      for (const r of entry.renames) {
+        const absFrom = join(this.dir, ...r.from.split('/'));
+        const absTo = join(this.dir, ...r.to.split('/'));
+        step += 1;
+        this.#hook?.(step, `undo-rename:${r.to}->${r.from}`);
+        writeAtomic(absFrom, r.before);
+        done.push(() => {
+          writeAtomic(absTo, r.after);
+          if (existsSync(absFrom)) unlinkSync(absFrom);
+        });
+        unlinkSync(absTo);
+      }
+    } catch (err) {
+      for (const rollback of [...done].reverse()) {
+        try {
+          rollback();
+        } catch {
+          // Tiếp tục khôi phục các file còn lại.
+        }
+      }
+      this.invalidate();
+      throw new DataServiceError(500, [
+        diag('REF-E005', 'error',
+          `Undo rename ${entry.kind} '${entry.oldId}' → '${entry.newId}' lỗi giữa chừng, đã khôi phục trạng thái sau rename: ${err instanceof Error ? err.message : String(err)}`,
+          undefined, 'Kiểm tra quyền ghi/đĩa rồi undo lại.'),
+      ]);
     }
     this.#undoStack.splice(index, 1);
     this.invalidate();

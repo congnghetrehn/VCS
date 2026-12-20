@@ -3,6 +3,7 @@ export {
   buildReferenceGraph,
   entityKey,
   impactOf,
+  type DuplicateDefinition,
   type EntityKind,
   type EntityRef,
   type ImpactResult,

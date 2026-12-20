@@ -284,6 +284,30 @@ describe('HMI/comms/PLC', () => {
     expect(g.diagnostics.some((d) => d.code === 'REF-E001')).toBe(false);
     expect(g.edges.filter((e) => e.to.id === 'ESTOP_OK' && e.file === 'plc/OB1.scl')).toEqual([]);
   });
+
+  it('PLC: comment khối lồng/chuỗi nháy đơn/định nghĩa giả trong comment KHÔNG tạo cạnh/entity', () => {
+    const files = [
+      ...baseFiles(),
+      {
+        path: 'plc/OB1.scl',
+        text: [
+          '(* FUNCTION_BLOCK "FakeBlock" *)',
+          'ORGANIZATION_BLOCK "Main"',
+          'BEGIN',
+          '  (* "ESTOP_OK" (* lồng "M01_RUN_CMD" *) vẫn comment "ESTOP_OK" *)',
+          "  #s := '\"ESTOP_OK\"'; #x := \"ESTOP_OK\";",
+          "  #t := 'http://x'; #y := \"M01_RUN_CMD\";",
+          'END_ORGANIZATION_BLOCK',
+          '',
+        ].join('\n'),
+      },
+    ];
+    const g = buildReferenceGraph(files);
+    const scl = g.edges.filter((e) => e.file === 'plc/OB1.scl');
+    expect(scl.map((e) => e.to.id).sort()).toEqual(['ESTOP_OK', 'M01_RUN_CMD']);
+    expect(g.entities.some((e) => e.id === 'FakeBlock')).toBe(false);
+    expect(g.diagnostics.some((d) => d.code === 'REF-W001')).toBe(false);
+  });
 });
 
 describe('impactOf', () => {

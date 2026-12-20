@@ -1200,8 +1200,8 @@ export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
   'REF-E003': {
     severity: 'error',
-    title: 'Tên mới khi rename không hợp lệ hoặc đã tồn tại',
-    hint: 'Chọn tên đúng quy ước của loại entity và chưa được dùng.',
+    title: 'Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng',
+    hint: 'Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename.',
   },
   'REF-E004': {
     severity: 'error',

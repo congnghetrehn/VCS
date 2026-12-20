@@ -61,10 +61,20 @@ export interface ProjectFile {
   text: string;
 }
 
+/** Định nghĩa trùng bị graph bỏ qua (giữ bản đầu) — rename phải chặn. */
+export interface DuplicateDefinition extends EntityRef {
+  file: string;
+  line: number;
+  col: number;
+  firstFile: string;
+  firstLine: number;
+}
+
 export interface ReferenceGraph {
   entities: RefEntity[];
   edges: RefEdge[];
   diagnostics: Diagnostic[];
+  duplicates: DuplicateDefinition[];
 }
 
 export function entityKey(ref: EntityRef): string {
@@ -123,6 +133,7 @@ class Builder {
   readonly entities = new Map<string, RefEntity>();
   readonly edges: RefEdge[] = [];
   readonly diagnostics: Diagnostic[] = [];
+  readonly duplicates: DuplicateDefinition[] = [];
   readonly #lineStarts = new Map<string, number[]>();
   readonly #texts = new Map<string, string>();
 
@@ -164,6 +175,15 @@ class Builder {
     const existing = this.entities.get(key);
     if (existing !== undefined) {
       const { line, col } = this.lineCol(file, span.start);
+      this.duplicates.push({
+        kind,
+        id,
+        file,
+        line,
+        col,
+        firstFile: existing.file,
+        firstLine: existing.line,
+      });
       this.diagnostics.push(
         diag(
           'REF-W003',
@@ -496,10 +516,69 @@ function extractComms(b: Builder, file: ProjectFile, root: unknown): void {
 const SCL_BLOCK_RE = /^\s*(FUNCTION_BLOCK|DATA_BLOCK|ORGANIZATION_BLOCK|FUNCTION)\s+"([^"]+)"/gm;
 const SCL_QUOTED_RE = /"([^"\n]+)"/g;
 
+/**
+ * Che comment/chuỗi SCL bằng khoảng trắng (giữ offset + xuống dòng) để
+ * regex symbol chỉ thấy code thật: comment dòng `//`, comment khối
+ * `(* *)` lồng nhau (OQ-465, đo TIA V21 — khớp lexer vendor-siemens),
+ * chuỗi nháy đơn `'...'`. Symbol nháy kép `"..."` là code, giữ nguyên;
+ * bên trong nó `//`/`(*`/`'` không mở comment/chuỗi. Comment/chuỗi
+ * không đóng: che tới hết dòng (chuỗi) hoặc hết file (comment khối) —
+ * lỗi cú pháp do lexer SCL báo, graph không bịa tham chiếu từ đó.
+ */
+function maskSclNonCode(text: string): string {
+  const out = text.split('');
+  const blank = (from: number, to: number): void => {
+    for (let i = from; i < to; i += 1) {
+      if (out[i] !== '\n') out[i] = ' ';
+    }
+  };
+  let i = 0;
+  while (i < text.length) {
+    const two = text.slice(i, i + 2);
+    if (two === '//') {
+      const end = text.indexOf('\n', i);
+      const stop = end === -1 ? text.length : end;
+      blank(i, stop);
+      i = stop;
+    } else if (two === '(*') {
+      let depth = 0;
+      let j = i;
+      while (j < text.length) {
+        if (text.startsWith('(*', j)) {
+          depth += 1;
+          j += 2;
+        } else if (text.startsWith('*)', j)) {
+          depth -= 1;
+          j += 2;
+          if (depth === 0) break;
+        } else {
+          j += 1;
+        }
+      }
+      blank(i, j);
+      i = j;
+    } else if (text[i] === "'") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== "'" && text[j] !== '\n') j += 1;
+      const stop = j < text.length && text[j] === "'" ? j + 1 : j;
+      blank(i, stop);
+      i = stop;
+    } else if (text[i] === '"') {
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"' && text[j] !== '\n') j += 1;
+      i = j < text.length && text[j] === '"' ? j + 1 : j;
+    } else {
+      i += 1;
+    }
+  }
+  return out.join('');
+}
+
 function extractScl(b: Builder, file: ProjectFile, knownTags: ReadonlySet<string>): void {
   const from: EntityRef = { kind: 'file', id: file.path };
+  const code = maskSclNonCode(file.text);
   const defs = new Set<string>();
-  for (const m of file.text.matchAll(SCL_BLOCK_RE)) {
+  for (const m of code.matchAll(SCL_BLOCK_RE)) {
     const name = m[2] ?? '';
     const start = m.index + m[0].indexOf(`"${name}"`) + 1;
     if (!b.entities.has(`plcSymbol:${name}`)) {
@@ -509,17 +588,15 @@ function extractScl(b: Builder, file: ProjectFile, knownTags: ReadonlySet<string
     }
     defs.add(name);
   }
-  // Token symbol có nháy ngoài comment // (cấu trúc SCL, không phải text tự do).
-  const lines = file.text.split('\n');
+  // Token symbol có nháy trong code thật (comment/chuỗi đã che).
+  const lines = code.split('\n');
   let offset = 0;
   for (const lineText of lines) {
-    const commentAt = lineText.indexOf('//');
-    const code = commentAt >= 0 ? lineText.slice(0, commentAt) : lineText;
-    for (const m of code.matchAll(SCL_QUOTED_RE)) {
+    for (const m of lineText.matchAll(SCL_QUOTED_RE)) {
       const name = m[1] ?? '';
       const start = offset + m.index + 1;
       const span = { start, end: start + name.length };
-      if (defs.has(name) && code.trimStart().match(/^(FUNCTION_BLOCK|DATA_BLOCK|ORGANIZATION_BLOCK|FUNCTION)\b/) !== null) {
+      if (defs.has(name) && lineText.trimStart().match(/^(FUNCTION_BLOCK|DATA_BLOCK|ORGANIZATION_BLOCK|FUNCTION)\b/) !== null) {
         continue; // chính dòng định nghĩa block
       }
       if (knownTags.has(name)) {
@@ -625,7 +702,7 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
   // cần entity block của mọi file: chạy defs trước bằng cách gọi theo thứ tự
   // file — symbol tới block ở file sau sẽ uncertain; khắc phục: pre-pass defs).
   for (const file of sclFiles) {
-    for (const m of file.text.matchAll(SCL_BLOCK_RE)) {
+    for (const m of maskSclNonCode(file.text).matchAll(SCL_BLOCK_RE)) {
       const name = m[2] ?? '';
       const start = m.index + m[0].indexOf(`"${name}"`) + 1;
       if (!b.entities.has(`plcSymbol:${name}`)) {
@@ -662,7 +739,7 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         ? -1
         : 1,
   );
-  return { entities, edges: b.edges, diagnostics };
+  return { entities, edges: b.edges, diagnostics, duplicates: b.duplicates };
 }
 
 export interface ImpactResult {

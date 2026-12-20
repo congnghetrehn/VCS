@@ -57,6 +57,33 @@ describe('previewRename tag', () => {
     expect(p.files.some((x) => x.file === 'tests/demo.test.yaml')).toBe(false);
   });
 
+  it('không sửa symbol trong comment khối/chuỗi SCL', () => {
+    const f = files();
+    f.push({
+      path: 'plc/extra.scl',
+      text: '(* "M01_RUN_CMD" *)\n#s := \'"M01_RUN_CMD"\';\n',
+    });
+    const p = previewRename(f, 'tag', 'M01_RUN_CMD', 'M01_CMD_RUN');
+    expect(p.blocked).toBe(false);
+    expect(p.files.some((x) => x.file === 'plc/extra.scl')).toBe(false);
+    expect(p.referenceCount).toBe(3);
+  });
+
+  it('định nghĩa trùng của chính tag → REF-E003 blocked, không bỏ sót im lặng', () => {
+    const f = files();
+    f.push({ path: 'tags/more.yaml', text: 'tags:\n  - name: ESTOP_OK\n    type: Bool\n    area: I\n' });
+    const p = previewRename(f, 'tag', 'ESTOP_OK', 'ESTOP_NEW');
+    expect(p.blocked).toBe(true);
+    expect(p.diagnostics.some((d) => d.code === 'REF-E003' && d.message.includes('định nghĩa trùng'))).toBe(true);
+  });
+
+  it('file YAML hỏng trong snapshot → preview lộ REF-W003', () => {
+    const f = files();
+    f.push({ path: 'tests/broken.test.yaml', text: 'tests: [\n  - id: X\n' });
+    const p = previewRename(f, 'tag', 'ESTOP_OK', 'ESTOP_NEW');
+    expect(p.diagnostics.some((d) => d.code === 'REF-W003')).toBe(true);
+  });
+
   it('tên mới không hợp lệ → REF-E003 blocked', () => {
     const p = previewRename(files(), 'tag', 'ESTOP_OK', '9BAD NAME');
     expect(p.blocked).toBe(true);

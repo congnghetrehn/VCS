@@ -156,6 +156,30 @@ describe('DataService rename giao dịch', () => {
     expect(await read(dir, 'hmi/screens/overview.json')).toBe('{ "id": "overview", "widgets": [] }\n');
   });
 
+  it('undo tiêm lỗi ở file thứ 2 → khôi phục trạng thái sau rename, undo lại được', async () => {
+    const dir = await tempProject();
+    let failUndo = false;
+    const svc = new DataService(dir, {
+      transactionHook: (step, op) => {
+        if (failUndo && op.startsWith('undo-') && step === 2) throw new Error('tiêm lỗi đĩa');
+      },
+    });
+    const result = svc.apply('tag', 'M01_RUN_CMD', 'M01_CMD_RUN');
+    const afterTags = await read(dir, 'tags/tags.yaml');
+    const afterPlant = await read(dir, 'plant/equipment.yaml');
+    const afterBindings = await read(dir, 'tests/bindings.yaml');
+    failUndo = true;
+    expect(() => svc.undo(result.undoId)).toThrow(DataServiceError);
+    expect(await read(dir, 'tags/tags.yaml')).toBe(afterTags);
+    expect(await read(dir, 'plant/equipment.yaml')).toBe(afterPlant);
+    expect(await read(dir, 'tests/bindings.yaml')).toBe(afterBindings);
+    expect(svc.undoDepth).toBe(1);
+    failUndo = false;
+    svc.undo(result.undoId);
+    expect(await read(dir, 'tags/tags.yaml')).toContain('name: M01_RUN_CMD');
+    expect(svc.undoDepth).toBe(0);
+  });
+
   it('graph cache invalidate sau apply: entity mới xuất hiện', async () => {
     const dir = await tempProject();
     const svc = new DataService(dir);
