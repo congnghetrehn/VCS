@@ -209,3 +209,18 @@ Dạ, em Charmy chạy trọn P6.1.5 với phê duyệt gộp ạ: design review
 
 ## 2026-12-20 17:53 +07 — Charmy_03 (báo cáo P6.1.5 + G6.1)
 P6.1.5 xong PR #163 merge develop `348ae39`, đóng M6.1, main nguyên: DR-001…012, crusher đúng 7 DR-008, DR-010/011 not-run tường minh, acceptance file+audit, xuất CSV/XLSX/JSON. Gate unit 5865/1, e2e 61/1 axe 0, bundle 187KB, baseline hash không đổi, CI Windows 8/8. G6.1 trình anh xác nhận OQ-508…516; việc tiếp M6.2.
+
+## 2026-12-20 18:01 +07 — anh Tiến
+Xác nhận G6.1 + OQ-508…516, em lập plan M6.2
+
+## 2026-12-20 18:01 +07 — Charmy_03
+Dạ, em Charmy ghi nhận G6.1 đã xác nhận ạ. Em lập plan M6.2 ngay: chia phase, chi tiết P6.2.1 InputJournal/record-replay/schema DB, kèm 3 câu tầng C để anh chốt một lần.
+
+## 2026-12-20 18:02 +07 — Charmy_03 (plan M6.2)
+Plan M6.2 5 phase: P6.2.1 journal/record-replay/migration v2, P6.2.2 PID_SIM, P6.2.3 run console/scope uPlot, P6.2.4 fault/snapshot/controller, P6.2.5 recording UI/to-test, G6.2. Ba câu A P6.2.1: Q1 migration v2 chỉ runs/recordings/run_traces giữ vô hạn; Q2 journal mọi đầu vào ngoài; Q3 SoftPlc hash trùng bắt buộc, controller ngoài best-effort cảnh báo. Option chốt A gộp phê duyệt.
+
+## 2026-12-20 18:04 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.2.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 18:04 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.2.1 với phê duyệt gộp ạ: InputJournal, record/replay, migration v2, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.2.2.
