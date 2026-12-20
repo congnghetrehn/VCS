@@ -131,6 +131,8 @@ export interface TestHost {
   setManual(equipment: string, value: number | boolean, name?: string): void;
   getObservable(equipment: string, obs: string): TagValue | undefined;
   force(name: string, value: TagValue): void;
+  /** P6.2.5: ghi một lần ref M/DB qua introspection (journal plc.write). */
+  plcWrite?(ref: string, value: TagValue): void;
   unforce(name: string): void;
   controllerAction(id: string | undefined, action: 'start' | 'stop' | 'reset'): void;
   hasController(id: string): boolean;
@@ -524,6 +526,28 @@ export class OrchestratorTestHost implements TestHost {
       hostDiag(
         'TS-E001',
         `force tag '${name}' thất bại (không controller nào nhận): ${errors.join('; ')}`,
+      ),
+    );
+  }
+
+  plcWrite(ref: string, value: TagValue): void {
+    const errors: string[] = [];
+    for (const c of this.introspectableControllers()) {
+      try {
+        c.write(ref, value);
+        this.#slowCache.delete(ref);
+        this.#record({
+          kind: 'plc.write', source: 'test', applied: 'immediate', ref, value,
+        });
+        return;
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
+    throw new TestHostError(
+      hostDiag(
+        'TS-E001',
+        `plcWrite ref '${ref}' thất bại (không controller nào nhận): ${errors.join('; ')}`,
       ),
     );
   }
