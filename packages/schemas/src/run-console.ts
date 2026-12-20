@@ -672,6 +672,6 @@ export const runEventsQuerySchema = z.strictObject({
   dir: z.enum(['asc', 'desc']).default('desc'),
   limit: z.coerce.number().int().min(1).max(5000).default(500),
   offset: z.coerce.number().int().min(0).default(0),
-  format: z.enum(['json', 'csv']).default('json'),
+  format: z.enum(['json', 'csv', 'json-export']).default('json'),
 });
 export type RunEventsQuery = z.infer<typeof runEventsQuerySchema>;

@@ -67,6 +67,9 @@ import { registerRecordingsRoutes } from './routes/v1/recordings.js';
 import { RunLayoutsService } from './run-layouts-service.js';
 import { registerRunLayoutsRoutes } from './routes/v1/run-layouts.js';
 import { registerRunFaultsRoutes } from './routes/v1/run-faults.js';
+import { DiagnosticsRing, RunEventsService } from './run-events-service.js';
+import { SnapshotService } from './snapshot-service.js';
+import { registerRunEventsRoutes } from './routes/v1/run-events.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -177,6 +180,9 @@ export class ProjectSession {
   readonly designReview: DesignReviewService;
   readonly recordings: RecordingService;
   readonly runLayouts: RunLayoutsService;
+  readonly runEvents: RunEventsService;
+  readonly snapshots: SnapshotService;
+  readonly diagnosticsRing: DiagnosticsRing;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -211,6 +217,9 @@ export class ProjectSession {
       designReview: DesignReviewService;
       recordings: RecordingService;
       runLayouts: RunLayoutsService;
+      runEvents: RunEventsService;
+      snapshots: SnapshotService;
+      diagnosticsRing: DiagnosticsRing;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -239,6 +248,9 @@ export class ProjectSession {
     this.designReview = parts.designReview;
     this.recordings = parts.recordings;
     this.runLayouts = parts.runLayouts;
+    this.runEvents = parts.runEvents;
+    this.snapshots = parts.snapshots;
+    this.diagnosticsRing = parts.diagnosticsRing;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -376,6 +388,11 @@ export class ProjectSession {
     });
     registerCleanup(() => routes.close());
     const hubRef: { current: WsHub | undefined } = { current: undefined };
+    const diagnosticsRing = new DiagnosticsRing();
+    // Startup diagnostics không có mốc sim/wall thật → cả hai null (Q2).
+    for (const d of [...store.warnings, ...model.diagnostics, ...(plc?.diagnostics ?? []), ...bundle.diagnostics]) {
+      diagnosticsRing.push(d, null, null);
+    }
     const service = new SimulationService(bundle, {
       ...(deps.now !== undefined ? { now: deps.now } : {}),
       onState: () => {
@@ -397,6 +414,9 @@ export class ProjectSession {
       projectId: id,
       ...(deps.logger !== undefined ? { logger: deps.logger } : {}),
       ...(deps.workspaceBus !== undefined ? { workspaceBus: deps.workspaceBus } : {}),
+      onDiagnostic: (d) => {
+        diagnosticsRing.push(d, service.simTimeMs, new Date().toISOString());
+      },
     });
     hubRef.current = hub;
     registerCleanup(() => {
@@ -479,6 +499,8 @@ export class ProjectSession {
       bundle, repo, artifacts, audit: auditSink, service, jobs,
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
     });
+    const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
+    const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });
     const projectInfo: ProjectInfo = {
       name: model.config.name,
       language: model.config.language,
@@ -525,6 +547,9 @@ export class ProjectSession {
       designReview,
       recordings,
       runLayouts,
+      runEvents,
+      snapshots,
+      diagnosticsRing,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -610,6 +635,12 @@ export class ProjectSession {
       service: this.service,
       auth,
       audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+    });
+    registerRunEventsRoutes(fastify, {
+      events: this.runEvents,
+      snapshots: this.snapshots,
+      auth,
       allowedOrigins: config.allowedOrigins,
     });
     registerRestRoutes(fastify, this.projectInfo, {

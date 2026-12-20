@@ -19,6 +19,7 @@ import {
   faultScheduleView,
   diag,
   PRJ_CATALOG,
+  type ControllerDef,
   type DataType,
   type Diagnostic,
   type EquipmentInstance,
@@ -41,7 +42,9 @@ import {
   TraceHasher,
   TraceStore,
   isIntrospectable,
+  recordingProjectHash,
   type HistoryResult,
+  type SimSnapshot,
   type SimulationBundle,
   type TagHandle,
 } from '@vcs/kernel';
@@ -831,6 +834,66 @@ export class SimulationService {
         ),
       ],
     };
+  }
+
+  /** Nguồn projection sự kiện (P6.2.4 Q2): plant ring + journal phiên ghi. */
+  runEventSources(): {
+    plantEvents: PlantEvent[];
+    plantInfo: { length: number; totalPushed: number; dropped: number };
+    journalEvents: ReturnType<SimulationBundle['sim']['journal']['events']>;
+    journalEnabled: boolean;
+  } {
+    const engine = this.plant();
+    return {
+      plantEvents: engine?.events() ?? [],
+      plantInfo: engine?.eventsInfo() ?? { length: 0, totalPushed: 0, dropped: 0 },
+      journalEvents: this.#bundle.sim.journal.events(),
+      journalEnabled: this.#bundle.sim.journal.enabled,
+    };
+  }
+
+  /** Định nghĩa + instance controller (P6.2.4 RC-06/RC-09). */
+  controllerData(): { defs: ControllerDef[]; controllers: ControllerAdapter[] } {
+    return {
+      defs: [...this.#bundle.project.config.controllers],
+      controllers: [...this.#bundle.controllers],
+    };
+  }
+
+  /** Metadata snapshot: hash dự án/seed/stepMs thật từ bundle (Q1). */
+  snapshotMeta(): { projectHash: string; seed: number; stepMs: number } {
+    return {
+      projectHash: recordingProjectHash(this.#bundle),
+      seed: this.#bundle.project.config.seed,
+      stepMs: this.#bundle.project.config.simulation.stepMs,
+    };
+  }
+
+  /** Chụp snapshot toàn sim; caller kiểm RUNNING/capability trước. */
+  createSimSnapshot(): SimSnapshot {
+    return this.#bundle.sim.snapshotAll();
+  }
+
+  /**
+   * Khôi phục snapshot (journal nhúng snapshot nguyên trạng qua
+   * restoreAll source=api). Dọn trace/delta/hasher như reset để UI/hash
+   * không trộn hai trục; trả lịch lỗi trước/sau để nêu RUN-W002.
+   */
+  restoreSimSnapshot(snapshot: SimSnapshot): {
+    before: { pending: number; active: number; total: number };
+    after: { pending: number; active: number; total: number };
+  } {
+    const before = this.liveFaultSchedules();
+    this.#bundle.sim.restoreAll(snapshot, 'api');
+    this.#hasher.reset();
+    this.#trace.clear();
+    this.#delta.clear();
+    this.#state = 'IDLE';
+    this.#lagging = false;
+    this.#achievedScale = 0;
+    this.#emitState();
+    this.#onReset?.();
+    return { before, after: this.liveFaultSchedules() };
   }
 
   snapshot(): TagsSnapshot {

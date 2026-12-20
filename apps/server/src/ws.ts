@@ -86,6 +86,8 @@ export interface WsHubOptions {
   workspaceBus?: EventBus;
   /** Logger cấp tiến trình (hub chạy trong session, log chung server). */
   logger?: WsLogger;
+  /** Ring diagnostics phiên cho /run/events (P6.2.4 Q2). */
+  onDiagnostic?: (d: Diagnostic) => void;
 }
 
 export interface WsLogger {
@@ -123,6 +125,7 @@ export class WsHub {
   readonly #auth: AuthLite | undefined;
   readonly #bus: EventBus;
   readonly #audit: AuditSink | undefined;
+  readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
   /** Hủy job theo id (JobService nối ở P6.0.2 commit jobs). */
   #jobCanceller: ((id: string, ctx: AuthContext) => unknown) | undefined;
   readonly #projectId: string | undefined;
@@ -140,6 +143,7 @@ export class WsHub {
     this.#auth = opts.auth;
     this.#bus = opts.eventBus ?? new EventBus();
     this.#audit = opts.audit;
+    this.#onDiagnostic = opts.onDiagnostic;
     this.#projectId = opts.projectId;
     this.#workspaceBus = opts.workspaceBus;
     this.#log = opts.logger ?? fastify.log;
@@ -390,6 +394,7 @@ export class WsHub {
 
   /** Gửi diagnostics tới mọi kết nối đã hello (khi phát sinh, OQ-053). */
   broadcastDiagnostics(d: Diagnostic): void {
+    this.#onDiagnostic?.(d);
     this.#bus.publish('problems', 'diagnostics', { items: [d] });
   }
 
