@@ -191,3 +191,9 @@ P6.1.3 xong PR #161 merge develop `70b100d`, main nguyên: consistency A/B/C B �
 
 ## 2026-12-20 14:18 +07 — Charmy_03 (plan P6.1.4)
 Plan P6.1.4 topology editor + equipment params hàng loạt. Ba câu A: Q1 @xyflow/react 13.0.3 exact-pin nạp lười; Q2 topology.yaml một file node+cạnh+tọa độ; Q3 topology chỉ tham chiếu equipment.id, 3D mapping riêng M6.6. Option chốt A gộp phê duyệt trọn phase.
+
+## 2026-12-20 14:46 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.1.4 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 14:46 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.1.4 với phê duyệt gộp ạ: topology editor, params hàng loạt, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.5.
