@@ -197,3 +197,12 @@ Chốt A hết Q1–Q3, em triển khai P6.1.4 + gate độc lập bản sao s�
 
 ## 2026-12-20 14:46 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.1.4 với phê duyệt gộp ạ: topology editor, params hàng loạt, gate độc lập, PR, CI Windows, merge develop. Xong em báo kèm plan P6.1.5.
+
+## 2026-12-20 16:35 +07 — Charmy_03 (báo cáo P6.1.4 + plan P6.1.5)
+P6.1.4 xong PR #162 merge develop `1a9d722`, main nguyên: topology React Flow lazy, topology.yaml một file, params hàng loạt. Gate unit 5807/1, bundle shell 184,4KB, baseline hash không đổi, CI Windows 8/8; lint VM OOM thay chunk+CI xanh. Plan P6.1.5 design review DR-001…012 đóng M6.1/G6.1; A hết: Q1 acceptance file tests/design-review.yaml; Q2 DR-010/011 lõi+điểm cắm hiện chưa chạy; Q3 xuất CSV+XLSX+JSON.
+
+## 2026-12-20 16:43 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.1.5 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-20 16:43 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.1.5 với phê duyệt gộp ạ: design review DR-001…012, gói G6.1, gate độc lập, PR, CI Windows, merge develop. Xong em báo để anh xác nhận G6.1.
