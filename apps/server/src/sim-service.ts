@@ -62,7 +62,7 @@ export interface SnapshotDef {
   scaling?: Scaling;
   equipment?: string;
   role?: string;
-  kind?: 'DI' | 'DO' | 'AI' | 'AO' | null;
+  kind?: 'DI' | 'DO' | 'AI' | 'AO';
 }
 
 export interface TagsSnapshot {
@@ -303,7 +303,7 @@ export class SimulationService {
       if (catalogDef?.signal?.scaling !== undefined) d.scaling = catalogDef.signal.scaling;
       if (catalogDef?.equipment !== undefined) d.equipment = catalogDef.equipment;
       if (catalogDef?.role !== undefined) d.role = catalogDef.role;
-      d.kind = catalogDef?.signal?.kind ?? null;
+      if (catalogDef?.signal?.kind !== undefined) d.kind = catalogDef.signal.kind;
       return d;
     });
     // Một subscriber '*' duy nhất gom thay đổi I/Q vào bộ đệm

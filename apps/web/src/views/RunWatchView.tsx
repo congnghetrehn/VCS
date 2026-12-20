@@ -154,6 +154,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
   const virtualizer = useVirtualizer({
     count: rows.length,
     estimateSize: (index) => (rows[index]?.kind === 'header' ? 104 : ROW_HEIGHT),
+    measureElement: (el) => el.getBoundingClientRect().height,
     getScrollElement: () => parentRef.current,
     overscan: 12,
   });
@@ -545,6 +546,8 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
             return (
               <div
                 key={row.id}
+                data-index={item.index}
+                ref={virtualizer.measureElement}
                 data-testid="watch-virtual-row"
                 className="absolute right-0 left-0 border-t border-line"
                 style={{ minHeight: ROW_HEIGHT, transform: `translateY(${String(item.start)}px)` }}

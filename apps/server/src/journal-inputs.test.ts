@@ -153,7 +153,7 @@ describe('journal phía server — đếm theo nguồn', () => {
       });
       expect(ok.statusCode).toBe(200);
       const bad = await fastify.inject({
-        method: 'POST', url: '/api/v1/comms/adapters/XXX/cpu',
+        method: 'POST', url: '/api/v1/comms/adapters/NOPE/cpu',
         payload: { action: 'run' },
       });
       expect(bad.statusCode).toBe(400);
