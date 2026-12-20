@@ -102,6 +102,7 @@ export const MODULES: readonly WorkspaceModule[] = [
         load: new LazyLoader(() => import('../views/DataSourcesView.js')),
       },
       legacyRoute('/p/:p/data/io', 'module.data'),
+      legacyRoute('/p/:p/data/import', 'module.data'),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
       ph('/p/:p/data/topology', 'module.data', 'P6.1.4', 'shell.next.data', '/legacy/plant'),
       legacyRoute('/p/:p/data/ce', 'module.data'),

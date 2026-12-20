@@ -6,7 +6,7 @@ describe('legacy routes', () => {
   it('9 view map đúng route brief', () => {
     expect(LEGACY_ROUTE_SUFFIX).toEqual({
       tags: 'data/io',
-      import: 'data/sources',
+      import: 'data/import',
       plant: 'model/equipment',
       plc: 'controller/code',
       tia: 'controller/import',

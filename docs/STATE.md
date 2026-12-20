@@ -8521,6 +8521,8 @@ docs/parity). Điểm chính đã chạy thật:
 - **UI (commit 5):** `/p/:p/data/sources` thật (4 trạng thái, bảng trạng thái tính lại, gợi ý legacy, form thêm nguồn + tick cảnh báo dữ liệu khách, xóa mục sổ), wizard mapping dùng chung `SourceImportWizard` (mapping cột, tick ghi đè sửa tay, diff file đích, tác động ref graph, chẩn đoán, commit engineer; witness/instructor chỉ xem), Ctrl+K provider nguồn, i18n vi/en 767 khóa.
 - **Bằng chứng (commit 6):** e2e `apps/web/e2e/data-sources.spec.ts` crusher-sequence trọn UI (motor commit → sửa 3 dòng stale → re-import `changedParams=3` + tác động BC01 → scada entities + tags.yaml hash không đổi) + axe 0 serious/critical + ảnh `docs/acceptance/M6/P6.1.2/sources-wizard.png`; parity 40 hàng (có UI 10/một phần 22/chưa 8), code thật 33 lệnh CLI, 109 route API, 14 loại WS, 9 view UI; bundle shell 178,8KB gzip/350KB.
 
+- **Sửa gate cuối (commit 7):** e2e toàn suite đỏ g2/import-template/p28 vì wizard import I/O legacy đang mount ở `data/sources` (nay là màn sổ nguồn thật) — chuyển legacy import sang route `data/import`, giữ nguyên wizard/template/quickfix; chạy lại 3 spec 10/10 xanh.
+
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-502 (`paramsProvenance` phân biệt sửa tay), OQ-503 (tia-export qua sổ một file XML; thư mục nhiều file/manifest qua luồng TIA sẵn có), OQ-504 (file >5MB job lane io nhưng route chờ kết quả). Không sửa `.github/workflows/ci.yml`.
 
 **Chưa chạy:** gate độc lập bản sao sạch + PR + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig, mẫu SCADA WinCC/Ignition thật (X-012). Việc tiếp: gate độc lập → PR → CI xanh → merge; sau đó P6.1.3 consistency.
