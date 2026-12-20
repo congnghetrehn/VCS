@@ -8,7 +8,11 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const PORT = 4171;
+// Cổng riêng 4175: 4171 dùng chung nhiều spec và afterAll của spec
+// trước (comms) kill bất đồng bộ — health-check có thể trúng server cũ
+// của dự án khác trong khi server mới chết EADDRINUSE (flake toàn suite,
+// chạy riêng xanh; gate P6.1.1 + CI PR #159 cùng đỏ đúng test này).
+const PORT = 4175;
 const BASE = `http://127.0.0.1:${String(PORT)}`;
 
 let server: ChildProcess | undefined;
