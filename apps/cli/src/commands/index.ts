@@ -21,6 +21,7 @@ import { testCommand } from './test.js';
 import { testGenCommand } from './test-gen.js';
 import { validateCommand } from './validate.js';
 import { workspaceExportCommand, workspaceImportCommand } from './workspace.js';
+import { dataImpactCommand, dataRenameCommand } from './data.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
 
@@ -488,6 +489,51 @@ export function createProgram(): Command {
     .action(
       async (workspaceDir: string | undefined, zip: string | undefined, opts: { id?: string }) => {
         process.exitCode = await workspaceImportCommand(workspaceDir, zip, opts);
+      },
+    );
+
+  const data = program
+    .command('data')
+    .description('Reference graph/impact/rename (M6 §7.4, P6.1.1; parity API /api/v1/data/*)');
+  data
+    .command('impact')
+    .description('Where-used của entity (exit 0 ok, 2 không tìm thấy, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[kind]', 'tag|equipment|controller|test|hmiScreen|hmiWidget|ceCell|gateway|plcSymbol')
+    .argument('[id]', 'id entity')
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        kind: string | undefined,
+        id: string | undefined,
+        opts: { json?: boolean },
+      ) => {
+        process.exitCode = dataImpactCommand(dir, kind, id, opts);
+      },
+    );
+  data
+    .command('rename')
+    .description(
+      'Rename tag/equipment/screen/test id: preview diff, apply giao dịch + audit (exit 0 ok, 2 bị chặn/lỗi dữ liệu, 3 sai tham số/thiếu --yes)',
+    )
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[kind]', 'tag|equipment|hmiScreen|test')
+    .argument('[oldId]', 'id cũ')
+    .argument('[newId]', 'id mới')
+    .option('--dry-run', 'chỉ preview diff, không ghi')
+    .option('--yes', 'xác nhận apply')
+    .option('--confirm-io-source', 'xác nhận rename tag thuộc nguồn I/O list (REF-E002)')
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        kind: string | undefined,
+        oldId: string | undefined,
+        newId: string | undefined,
+        opts: { dryRun?: boolean; yes?: boolean; confirmIoSource?: boolean; json?: boolean },
+      ) => {
+        process.exitCode = dataRenameCommand(dir, kind, oldId, newId, opts);
       },
     );
 
