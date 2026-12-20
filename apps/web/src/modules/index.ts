@@ -189,6 +189,14 @@ export const MODULES: readonly WorkspaceModule[] = [
           if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/overview`);
         },
       },
+      {
+        id: 'run.watch',
+        title: i18nText('run.command.watch'),
+        keywords: ['run', 'watch', 'force', 'tag'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/watch`);
+        },
+      },
     ],
     routes: [
       {
@@ -196,7 +204,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('run.overview.title'),
         load: new LazyLoader(() => import('../views/RunOverviewView.js')),
       },
-      ph('/p/:p/run/watch', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
+      {
+        path: '/p/:p/run/watch',
+        title: i18nText('run.watch.title'),
+        load: new LazyLoader(() => import('../views/RunWatchView.js')),
+      },
       ph('/p/:p/run/scope', 'module.run', 'P6.2.3', 'shell.next.run'),
       ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
       ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
