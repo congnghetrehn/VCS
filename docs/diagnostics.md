@@ -133,6 +133,16 @@
 | `PSA-W010` | warning | Tag M/DB không có trong tag list của PLCSIM | Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update. |
 | `PSA-W030` | warning | Trôi thời gian ở chế độ scaled | Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale. |
 | `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
+| `REF-E001` | error | Tham chiếu treo trong reference graph | Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo. |
+| `REF-E002` | error | Rename tag thuộc nguồn I/O list bị chặn | Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn. |
+| `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |
+| `REF-E004` | error | Không tìm thấy entity trong reference graph | Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs. |
+| `REF-E005` | error | Undo rename không khả dụng hoặc xung đột | Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần. |
+| `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**. |
+| `REF-W001` | warning | Symbol PLC không khớp tag/block đã biết (không chắc chắn) | Kiểm tra symbol trong TIA/PLCSIM; nếu là tag thì khai báo trong tags/, nếu là DB/FB thì định nghĩa block trong plc/. |
+| `REF-W002` | warning | Vị trí tham chiếu không sửa tự động được khi rename | Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename. |
+| `REF-W003` | warning | Graph bỏ qua định nghĩa trùng hoặc file không parse được | Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo. |
+| `REF-W004` | warning | Rename tag có địa chỉ/nguồn I/O list — nguy cơ lệch nguồn ngoài | Cập nhật I/O list/SCADA/tài liệu ngoài nếu tên tag là hợp đồng giao tiếp. |
 | `S7-E010` | error | Tag sym: không hỗ trợ qua S7 classic | S7 classic chỉ đọc/ghi theo địa chỉ tuyệt đối; đổi tag sang địa chỉ tuyệt đối (%I/%Q/%M/DBx.DB...) trong tags.yaml, hoặc chờ P5.7 (SimaticML importer) để dùng tên symbolic. |
 | `S7-E011` | error | CPU từ chối kết nối S7 (PUT/GET chưa bật) | Bật PUT/GET trong TIA Portal (CPU → Protection & Security → Connection mechanisms → Permit access with PUT/GET communication from remote partner), kiểm tra rack/slot, và tắt optimized block access cho DB cần đọc/ghi (hoặc dùng DB chuẩn). |
 | `S7-W020` | warning | Ghi input I trên CPU thật (không phải PLCSIM) | Ghi I chỉ có nghĩa khi CPU là PLCSIM (writeInputsTo: image); trên CPU thật, chuyển ghi sang DB bằng writeInputsTo: db:<n> trong mapping file, hoặc ghi tag M/DB thay cho I. |
@@ -201,6 +211,6 @@
 | `WA-E001` | error | Yêu cầu API/WS v2 không hợp lệ | Gửi đúng schema dùng chung @vcs/schemas (api/protocol-v2): kiểm tra trường bắt buộc, kiểu và giới hạn kích thước. |
 | `WA-E002` | error | Lệnh/topic WS v2 không được hỗ trợ | Chỉ dùng cmd/topic đã khai trong protocol v2 của bản này; fat/run/training/alarms/history đến ở phase sau. |
 | `WA-W001` | warning | Resync vượt buffer — server gửi snapshot thay vì phát lại | Client thay trạng thái topic bằng snapshot nhận được và tiếp tục từ seq của snapshot. |
-| `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client/server lên cùng PROTOCOL_VERSION. |
+| `WS-E001` | error | Phiên bản giao thức không khớp | Nâng cấp client lên WS protocol 2 (M6 §3.3); WS v1 đã bị xóa ở P6.1.1. |
 | `WS-E002` | error | Lệnh step bị bỏ qua khi đang RUNNING | Pause trước khi step, hoặc dùng run. |
-| `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'. |
+| `WS-E003` | error | Thông điệp WebSocket không hợp lệ | Gửi đúng schema WS v2 (M6 §3.3): hello {protocol:2} trước, rồi mới subscribe/lệnh. |

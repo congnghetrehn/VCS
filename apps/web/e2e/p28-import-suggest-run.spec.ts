@@ -25,7 +25,7 @@
 //       — OQ-392, kind không auto-fill); "áp dụng các nhóm còn lại" →
 //       applied 35, equipment.yaml 35 thiết bị, `vcs plant validate` OK.
 //   (4) Equipment: sửa strokeTimeS của CR01_FCV02 20 → 25, lưu →
-//       GET /api/plant/equipment thấy 25, validate vẫn OK.
+//       GET /api/v1/plant/equipment thấy 25, validate vẫn OK.
 //   (6) Unassigned: gán CR01_BC01_SPEED → CR01_BC01 / zeroSpeed, học
 //       roleOverrides (confirm dialog) → naming.yaml có SPEED → zeroSpeed,
 //       tags.yaml gán role cho tag.
@@ -61,7 +61,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -212,7 +212,7 @@ async function waitForHealth2(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE2}/api/health`);
+      const res = await fetch(`${BASE2}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -244,7 +244,7 @@ async function restartServer2(): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      await fetch(`${BASE2}/api/health`);
+      await fetch(`${BASE2}/api/v1/env/health`);
     } catch {
       break;
     }
@@ -312,7 +312,7 @@ test.describe('p28 designer', () => {
     await expect(page.getByTestId('designer-apply-result')).toContainText('35');
     await expect(page.getByTestId('designer-apply-result')).toContainText('plant/equipment.yaml');
     await expect(page.getByTestId('designer-restart-banner')).toBeVisible();
-    const res = await fetch(`${BASE2}/api/plant/equipment`);
+    const res = await fetch(`${BASE2}/api/v1/plant/equipment`);
     const body = (await res.json()) as { equipment: Array<{ id: string }> };
     expect(body.equipment).toHaveLength(35);
     expect(body.equipment.map((e) => e.id)).not.toContain('CR02_SS02');
@@ -331,7 +331,7 @@ test.describe('p28 designer', () => {
     await page.getByTestId('param-strokeTimeS').fill('25');
     await page.getByTestId('equipment-save').click();
     await expect(page.getByTestId('equipment-saved')).toBeVisible();
-    const res = await fetch(`${BASE2}/api/plant/equipment`);
+    const res = await fetch(`${BASE2}/api/v1/plant/equipment`);
     const body = (await res.json()) as {
       equipment: Array<{ id: string; params?: { strokeTimeS?: number } }>;
     };

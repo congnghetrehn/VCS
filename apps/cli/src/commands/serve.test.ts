@@ -1,6 +1,6 @@
 // Test lệnh `vcs serve` — apps/cli (M0 §8.2; OQ-043/045).
 // serveCommand: mã thoát 3 (thiếu thư mục/tham số sai), 2 (lỗi project).
-// startServe: chạy thật trên port 0, kiểm tra /api/health rồi dừng.
+// startServe: chạy thật trên port 0, kiểm tra /api/v1/env/health rồi dừng.
 
 import { spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
@@ -62,8 +62,8 @@ describe('serveCommand — mã thoát', () => {
       items: unknown[];
     };
     expect(list.items).toEqual([]);
-    expect((await fetch(`${handle.url}api/health`)).status).toBe(200);
-    expect((await fetch(`${handle.url}api/project`)).status).toBe(409);
+    expect((await fetch(`${handle.url}api/v1/env/health`)).status).toBe(200);
+    expect((await fetch(`${handle.url}api/v1/tags`)).status).toBe(409);
   });
 
   it('project có lỗi validate (tags.yaml sai) → 2', async () => {
@@ -142,16 +142,16 @@ describe('serveCommand — SIGTERM dừng sạch exit 0 (OQ-050, T-OQ-019)', () 
 });
 
 describe('startServe — chạy thật', () => {
-  it('khởi động trên port 0, /api/health ok, dừng sạch', async () => {
+  it('khởi động trên port 0, /api/v1/env/health ok, dừng sạch', async () => {
     const handle = await startServe(HELLO_TAGS, { port: '0', silent: true });
     handles.push(handle);
     expect(handle.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
-    const res = await fetch(`${handle.url}api/health`);
+    const res = await fetch(`${handle.url}api/v1/env/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, version: '0.1.0' });
+    expect(await res.json()).toMatchObject({ ok: true, version: '0.1.0' });
     await handle.stop();
     handles.splice(handles.indexOf(handle), 1);
-    await expect(fetch(`${handle.url}api/health`)).rejects.toThrow();
+    await expect(fetch(`${handle.url}api/v1/env/health`)).rejects.toThrow();
   });
 });
 
@@ -165,7 +165,7 @@ describe('startServe — warning khởi động (OQ-045, T-OQ-005)', () => {
     const handle = await startServe(dir, { port: '0', silent: true });
     handles.push(handle);
     expect(handle.startupWarnings.map((d) => d.code)).toContain('PRJ-W001');
-    const res = await fetch(`${handle.url}api/health`);
+    const res = await fetch(`${handle.url}api/v1/env/health`);
     expect(res.status).toBe(200);
   });
 });
@@ -182,7 +182,7 @@ describe('startServe --no-comms (P4.6)', () => {
     );
     const handle = await startServe(dir, { port: '0', silent: true, noComms: true });
     handles.push(handle);
-    const res = await fetch(`${handle.url}api/comms/gateways`);
+    const res = await fetch(`${handle.url}api/v1/comms/gateways`);
     expect(res.status).toBe(200);
     expect(((await res.json()) as { gateways: unknown[] }).gateways).toEqual([]);
     await handle.stop();
@@ -190,7 +190,7 @@ describe('startServe --no-comms (P4.6)', () => {
 
     const handle2 = await startServe(dir, { port: '0', silent: true });
     handles.push(handle2);
-    const res2 = await fetch(`${handle2.url}api/comms/gateways`);
+    const res2 = await fetch(`${handle2.url}api/v1/comms/gateways`);
     expect(res2.status).toBe(200);
     const body = (await res2.json()) as { gateways: Array<{ id: string; state: string }> };
     expect(body.gateways).toHaveLength(1);
@@ -242,8 +242,10 @@ describe('serve workspace (P6.0.3)', () => {
     expect(handle.currentProjectId).toBe('b');
     expect(handle.currentProjectName).toBe('Project b');
     expect(handle.banner).toContain('project: Project b');
-    const project = (await (await fetch(`${handle.url}api/project`)).json()) as { name: string };
-    expect(project.name).toBe('Project b');
+    const info = (await (await fetch(`${handle.url}api/v1/workspace`)).json()) as {
+      currentProject: { name: string } | null;
+    };
+    expect(info.currentProject?.name).toBe('Project b');
   });
 
   it('--project id không tồn tại → exit 3', async () => {

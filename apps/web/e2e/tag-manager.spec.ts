@@ -3,7 +3,7 @@
 // webServer vẫn phục vụ hello-tags ở 4170.
 //
 // (1) Tag Manager: sửa ô equipment/role qua UI → tags.yaml trên đĩa đổi
-//     (kiểm qua GET /api/tags), lọc theo thiết bị, nhóm theo thiết bị.
+//     (kiểm qua GET /api/v1/tags), lọc theo thiết bị, nhóm theo thiết bị.
 // (2) Watch: cột equipment/role join từ file + lọc theo thiết bị; nút
 //     Ghi/Force không dính nhau ở 1280 px (OQ-395: probe M1 ghi
 //     "GhiForce"/"Bỏ forceXóa") — kiểm bằng bounding box có khoảng cách.
@@ -25,7 +25,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -69,7 +69,7 @@ test('tag-manager: sửa equipment/role qua UI → file đổi; lọc + nhóm th
   await page.getByTestId('tag-edit-role-RUN_CMD').press('Enter');
   await expect(page.getByTestId('tag-edit-role-RUN_CMD')).toHaveValue('runCmd');
   // File trên đĩa đã đổi (kiểm độc lập với UI).
-  const res = await page.request.get(`${BASE}/api/tags`);
+  const res = await page.request.get(`${BASE}/api/v1/tags`);
   expect(res.ok()).toBe(true);
   const body = (await res.json()) as {
     tags: Array<{ name: string; equipment?: string; role?: string }>;
@@ -90,7 +90,7 @@ test('watch: cột equipment/role + lọc thiết bị; Ghi/Force không dính n
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   // Gán trước qua API để test độc lập với test trên.
-  const setRes = await page.request.post(`${BASE}/api/tags`, {
+  const setRes = await page.request.post(`${BASE}/api/v1/tags`, {
     data: { name: 'RUN_CMD', equipment: 'M01', role: 'runCmd' },
   });
   expect(setRes.ok()).toBe(true);

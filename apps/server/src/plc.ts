@@ -154,7 +154,7 @@ export function startPlcControllers(bundle: SimulationBundle): void {
 }
 
 /**
- * Ghi file PLC (POST /api/plc/files, OQ-208): chỉ cho phép đường dẫn nằm
+ * Ghi file PLC (POST /api/v1/plc/files, OQ-208): chỉ cho phép đường dẫn nằm
  * trong `plc/` (chặn `..`/đường tuyệt đối); tạo thư mục con khi cần.
  * Trả đường dẫn tuyệt đối đã ghi. KHÔNG biên dịch lại PLC đang chạy
  * (không hot reload — OQ-208).

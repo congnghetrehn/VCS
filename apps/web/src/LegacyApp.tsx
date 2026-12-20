@@ -26,6 +26,7 @@ import { t, type Lang } from './i18n/index.js';
 import { wakeLockAvailable } from './pwa.js';
 import { applyPwaUpdate } from './pwa-register.js';
 import { WsClient, type WsSocketLike } from './ws-client.js';
+import { loadToken } from './shell/ws-v2-client.js';
 
 const LANG_KEY = 'vcs.lang';
 const THEME_KEY = 'vcs.theme';
@@ -103,6 +104,7 @@ export function LegacyApp({ view, onNavigate, embedded = false }: LegacyAppProps
     // thành viên send/close/onopen/onmessage/onclose/onerror); kiểu tĩnh
     // của handler DOM (Event) hẹp hơn unknown nên cần cast.
     const client = new WsClient(wsUrl(), (url) => new WebSocket(url) as unknown as WsSocketLike, {
+      auth: () => loadToken(window.sessionStorage),
       onConnectionChange: (status) => {
         useSimStore.getState().setConnection(status);
       },

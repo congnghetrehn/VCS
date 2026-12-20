@@ -359,7 +359,7 @@ export function App() {
       routeProjectId={match?.params['p'] ?? null}
       routeModuleId={match?.route.moduleId ?? null}
       simBar={<GlobalSimBar lang={lang} />}
-      dock={<Dock lang={lang} />}
+      dock={<Dock lang={lang} onJump={(url) => { void router.navigate(url); }} />}
       overlays={
         <>
           <TokenDialog lang={lang} />

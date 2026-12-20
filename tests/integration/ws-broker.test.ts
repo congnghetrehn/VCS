@@ -5,7 +5,63 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
-import { serverMessageSchema, type ServerMessage } from '@vcs/schemas';
+import {
+  serverMessageV2Schema,
+  topicPayloadSchema,
+  type SimState,
+  type TopicPayload,
+} from '@vcs/schemas';
+
+// P6.1.1: chỉ WS v2 trên dây; helper dịch lệnh/payload nội bộ của test
+// sang/từ phong bì v2 (hello protocol 2, subscribe, {cmd,id,args}, topic).
+type ViewMessage =
+  | {
+      type: 'welcome';
+      protocol: 2;
+      project: { name: string; language: 'vi' | 'en'; stepMs: number };
+      sim: SimState;
+    }
+  | TopicPayload;
+
+let nextCmdId = 1;
+function encodeViewCommand(obj: unknown): unknown[] {
+  const rec = obj as Record<string, unknown>;
+  if (rec['type'] === 'hello') {
+    return [
+      { type: 'hello', protocol: 2 },
+      { type: 'subscribe', topic: 'sim' },
+      { type: 'subscribe', topic: 'problems' },
+      { type: 'subscribe', topic: 'comms' },
+      { type: 'subscribe', topic: 'jobs' },
+    ];
+  }
+  const { type, ...rest } = rec;
+  const id = nextCmdId;
+  nextCmdId += 1;
+  return [{ cmd: type, id, args: rest }];
+}
+
+function decodeViewMessage(raw: string): ViewMessage | undefined {
+  const msg = serverMessageV2Schema.parse(JSON.parse(raw) as unknown);
+  if (!('topic' in msg) && 'type' in msg && msg.type === 'welcome') {
+    return { type: 'welcome', protocol: 2, project: msg.project, sim: msg.sim };
+  }
+  if (!('topic' in msg) && 'type' in msg) {
+    return { type: 'error', code: msg.error.code, message: msg.error.message };
+  }
+  if ('ok' in msg) {
+    return msg.ok ? undefined : { type: 'error', code: msg.error.code, message: msg.error.message };
+  }
+  const rec = msg.data as Record<string, unknown>;
+  if (msg.topic === 'sim') return topicPayloadSchema.parse({ type: 'sim.state', ...rec });
+  if (msg.topic === 'problems') {
+    return topicPayloadSchema.parse({ type: 'diagnostics', items: rec['items'] });
+  }
+  if (msg.topic === 'tags' && (msg.type === 'tags.snapshot' || msg.type === 'tags.delta')) {
+    return topicPayloadSchema.parse({ type: msg.type, ...rec });
+  }
+  return undefined;
+}
 import { createServer, type RunningServer } from '@vcs/server';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -22,10 +78,10 @@ afterEach(async () => {
 /** Client WS tối thiểu cho test tích hợp (không dùng TestClient của ws.test.ts — file test không import lẫn nhau). */
 class MiniClient {
   readonly ws: WebSocket;
-  readonly messages: ServerMessage[] = [];
+  readonly messages: ViewMessage[] = [];
   readonly #waiters: Array<{
-    pred: (m: ServerMessage) => boolean;
-    resolve: (m: ServerMessage) => void;
+    pred: (m: ViewMessage) => boolean;
+    resolve: (m: ViewMessage) => void;
     reject: (e: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   }> = [];
@@ -35,7 +91,8 @@ class MiniClient {
     clients.push(this);
     this.ws.on('message', (data) => {
       const raw = typeof data === 'string' ? data : Buffer.from(data as Uint8Array).toString('utf8');
-      const msg = serverMessageSchema.parse(JSON.parse(raw) as unknown);
+      const msg = decodeViewMessage(raw);
+      if (msg === undefined) return;
       this.messages.push(msg);
       for (const w of [...this.#waiters]) {
         if (w.pred(msg)) {
@@ -61,7 +118,7 @@ class MiniClient {
   }
 
   send(obj: unknown): void {
-    this.ws.send(JSON.stringify(obj));
+    for (const wire of encodeViewCommand(obj)) this.ws.send(JSON.stringify(wire));
   }
 
   close(): void {
@@ -70,10 +127,10 @@ class MiniClient {
 
   /** Đợi message thỏa pred — chỉ tính message MỚI sau lúc gọi (không khớp message cũ). */
   waitForNew(
-    pred: (m: ServerMessage) => boolean,
+    pred: (m: ViewMessage) => boolean,
     timeoutMs = 10000,
     label = 'message',
-  ): Promise<ServerMessage> {
+  ): Promise<ViewMessage> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#waiters.splice(this.#waiters.indexOf(w), 1);
@@ -86,10 +143,10 @@ class MiniClient {
 
   /** Đợi message thỏa pred — kiểm tra cả message đã nhận trước đó. */
   waitFor(
-    pred: (m: ServerMessage) => boolean,
+    pred: (m: ViewMessage) => boolean,
     timeoutMs = 10000,
     label = 'message',
-  ): Promise<ServerMessage> {
+  ): Promise<ViewMessage> {
     const found = this.messages.find(pred);
     if (found) return Promise.resolve(found);
     return this.waitForNew(pred, timeoutMs, label);
@@ -106,7 +163,7 @@ async function startServer(): Promise<{ wsUrl: string }> {
 async function helloClient(wsUrl: string): Promise<MiniClient> {
   const c = new MiniClient(wsUrl);
   await c.open();
-  c.send({ type: 'hello', protocolVersion: 1 });
+  c.send({ type: 'hello', protocolVersion: 2 });
   await c.waitFor((m) => m.type === 'welcome', 10000, 'welcome');
   return c;
 }

@@ -42,13 +42,13 @@ async function importXlsx(
   const contentBase64 = (await readFile(join(dir, 'io', 'CE_matrix.xlsx'))).toString('base64');
   const res = await app.inject({
     method: 'POST',
-    url: '/api/ce/import',
+    url: '/api/v1/ce/import',
     payload: { filename: 'CE_matrix.xlsx', contentBase64 },
   });
   return { status: res.statusCode, body: res.json<Record<string, unknown>>() };
 }
 
-describe('POST /api/ce/import + commit', () => {
+describe('POST /api/v1/ce/import + commit', () => {
   it('XLSX demo → 201, đúng 20 cause · 9 effect · 70 cell (Bảng §12.2)', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
@@ -63,11 +63,11 @@ describe('POST /api/ce/import + commit', () => {
     const app = await makeApp(dir);
     const bad = await app.inject({
       method: 'POST',
-      url: '/api/ce/import',
+      url: '/api/v1/ce/import',
       payload: { filename: 'matrix.txt', contentBase64: Buffer.from('x').toString('base64') },
     });
     expect(bad.statusCode).toBe(400);
-    const gone = await app.inject({ method: 'GET', url: '/api/ce/import/nope' });
+    const gone = await app.inject({ method: 'POST', url: '/api/v1/ce/import/nope/commit', payload: {} });
     expect(gone.statusCode).toBe(410);
   });
 
@@ -78,31 +78,31 @@ describe('POST /api/ce/import + commit', () => {
     const sessionId = body['sessionId'] as string;
     const commit = await app.inject({
       method: 'POST',
-      url: `/api/ce/import/${sessionId}/commit`,
+      url: `/api/v1/ce/import/${sessionId}/commit`,
       payload: {},
     });
     expect(commit.statusCode).toBe(200);
     expect(commit.json()).toMatchObject({ file: 'tests/ce-matrix.normalized.yaml' });
     const text = await readFile(join(dir, 'tests', 'ce-matrix.normalized.yaml'), 'utf8');
     expect(text).toContain('CE-001');
-    const matrix = await app.inject({ method: 'GET', url: '/api/ce/matrix' });
+    const matrix = await app.inject({ method: 'GET', url: '/api/v1/ce/matrix' });
     expect(matrix.statusCode).toBe(200);
     expect(matrix.json()).toMatchObject({ causes: 20, effects: 9, cells: 70 });
   });
 });
 
-describe('GET/POST /api/ce/bindings + suggest + generate', () => {
+describe('GET/POST /api/v1/ce/bindings + suggest + generate', () => {
   it('GET bindings của demo → 200; POST yaml hợp lệ round-trip → 200', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const got = await app.inject({ method: 'GET', url: '/api/ce/bindings' });
+    const got = await app.inject({ method: 'GET', url: '/api/v1/ce/bindings' });
     expect(got.statusCode).toBe(200);
     const yaml = got.json<{ yaml: string }>().yaml;
     expect(yaml).toContain('global:');
     expect(yaml).toContain('startOrder:');
     const saved = await app.inject({
       method: 'POST',
-      url: '/api/ce/bindings',
+      url: '/api/v1/ce/bindings',
       payload: { yaml },
     });
     expect(saved.statusCode).toBe(200);
@@ -113,7 +113,7 @@ describe('GET/POST /api/ce/bindings + suggest + generate', () => {
     const app = await makeApp(dir);
     const bad = await app.inject({
       method: 'POST',
-      url: '/api/ce/bindings',
+      url: '/api/v1/ce/bindings',
       payload: {
         yaml: 'causes:\n  CE-001:\n    stimulus:\n      - set: { TAG_KHONG_CO: true }\n',
       },
@@ -125,7 +125,7 @@ describe('GET/POST /api/ce/bindings + suggest + generate', () => {
   it('GET suggest → CE-001 confidence cao', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const res = await app.inject({ method: 'GET', url: '/api/ce/suggest' });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/ce/suggest' });
     expect(res.statusCode).toBe(200);
     const suggestions = res.json<{
       suggestions: { causes: Record<string, { confidence?: number }> };
@@ -140,7 +140,7 @@ describe('GET/POST /api/ce/bindings + suggest + generate', () => {
     async () => {
       const dir = await makeTempProject();
       const app = await makeApp(dir);
-      const res = await app.inject({ method: 'POST', url: '/api/ce/generate', payload: {} });
+      const res = await app.inject({ method: 'POST', url: '/api/v1/ce/generate', payload: {} });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ tests: 26, unbound: 0 });
       const text = await readFile(join(dir, 'tests', 'generated', 'ce.test.yaml'), 'utf8');
@@ -151,17 +151,17 @@ describe('GET/POST /api/ce/bindings + suggest + generate', () => {
   it('GET unbound: chưa generate → []; sau generate → [] (demo 0 unbound)', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const before = await app.inject({ method: 'GET', url: '/api/ce/unbound' });
+    const before = await app.inject({ method: 'GET', url: '/api/v1/ce/unbound' });
     expect(before.statusCode).toBe(200);
     expect(before.json()).toEqual({ unbound: [] });
-    await app.inject({ method: 'POST', url: '/api/ce/generate', payload: {} });
-    const after = await app.inject({ method: 'GET', url: '/api/ce/unbound' });
+    await app.inject({ method: 'POST', url: '/api/v1/ce/generate', payload: {} });
+    const after = await app.inject({ method: 'GET', url: '/api/v1/ce/unbound' });
     expect(after.statusCode).toBe(200);
     expect(after.json()).toEqual({ unbound: [] });
   });
 });
 
-describe('POST /api/ce/try + /api/ce/validate', () => {
+describe('POST /api/v1/ce/try + /api/v1/ce/validate', () => {
   it(
     'try FN01 → PASS; equipment lạ → 400',
     { timeout: 120000 },
@@ -170,14 +170,14 @@ describe('POST /api/ce/try + /api/ce/validate', () => {
       const app = await makeApp(dir);
       const res = await app.inject({
         method: 'POST',
-        url: '/api/ce/try',
+        url: '/api/v1/ce/try',
         payload: { equipment: 'FN01' },
       });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ ok: true, status: 'PASS' });
       const bad = await app.inject({
         method: 'POST',
-        url: '/api/ce/try',
+        url: '/api/v1/ce/try',
         payload: { equipment: 'KHONG_CO' },
       });
       expect(bad.statusCode).toBe(400);
@@ -189,7 +189,7 @@ describe('POST /api/ce/try + /api/ce/validate', () => {
     const app = await makeApp(dir);
     const badTest = await app.inject({
       method: 'POST',
-      url: '/api/ce/validate',
+      url: '/api/v1/ce/validate',
       payload: {
         kind: 'test',
         yaml: 'suite: x\ntests:\n  - id: T1\n    steps:\n      - expect:\n          - assert: "1 +"\n',
@@ -201,7 +201,7 @@ describe('POST /api/ce/try + /api/ce/validate', () => {
     expect(badTestBody.diagnostics.length).toBeGreaterThan(0);
     const badBindings = await app.inject({
       method: 'POST',
-      url: '/api/ce/validate',
+      url: '/api/v1/ce/validate',
       payload: { kind: 'bindings', yaml: 'causes: [không phải map]\n' },
     });
     expect(badBindings.statusCode).toBe(200);

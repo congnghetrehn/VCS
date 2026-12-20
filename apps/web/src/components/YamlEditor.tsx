@@ -1,5 +1,5 @@
 // YAML editor (P3.8, M3 §11.2, B75): Monaco + validate qua server
-// (debounce 600 ms, POST /api/ce/validate — web không import
+// (debounce 600 ms, POST /api/v1/ce/validate — web không import
 // `@vcs/testing` nên biểu thức chỉ kiểm ở server) + gợi ý tên tag /
 // thiết bị. Monaco nạp lười như PlcEditor; tải lỗi → textarea fallback
 // (vẫn validate + hiện diagnostics, không chặn sửa).

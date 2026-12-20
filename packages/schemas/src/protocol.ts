@@ -1,12 +1,11 @@
-// Schema giao thức WebSocket — @vcs/schemas (M0 §9.2).
-// Web và server cùng dùng schema này. PROTOCOL_VERSION = 1.
+// Schema payload dùng chung cho topic/lệnh WebSocket v2 — @vcs/schemas
+// (M6 §3.3; P6.1.1 xóa giao thức WS v1: hello/clientMessage/serverMessage
+// v1 không còn tồn tại, phong bì là protocol-v2.ts). File này giữ schema
+// payload của các topic sim/tags/problems/jobs/comms/plc để server + web
+// validate cùng một nguồn.
 
 import { z } from 'zod';
 import { dataTypeSchema, diagnosticSchema, tagValueSchema } from './common.js';
-import { sourceSpecSchema } from './equipment.js';
-import { faultRequestSchema, faultTimingSchema } from './fault.js';
-
-export const PROTOCOL_VERSION = 1;
 
 export const simStateSchema = z.object({
   state: z.enum(['IDLE', 'RUNNING', 'PAUSED']),
@@ -40,168 +39,6 @@ export const simStateSchema = z.object({
 });
 
 export type SimState = z.infer<typeof simStateSchema>;
-
-const helloSchema = z.object({
-  type: z.literal('hello'),
-  protocolVersion: z.number().int(),
-  // P6.0.2 (Q3): additive — client v1 qua LAN gửi token vai trò để được
-  // lệnh mutating; web cũ không gửi vẫn chạy trên localhost như trước.
-  token: z.string().min(1).optional(),
-  actor: z.string().min(1).max(100).optional(),
-});
-
-const simCommandSchema = z.object({
-  type: z.literal('sim.command'),
-  cmd: z.enum(['run', 'pause', 'step', 'reset']),
-  steps: z.number().int().min(1).max(10_000).optional(),
-});
-
-const simTimeScaleSchema = z.object({
-  type: z.literal('sim.timeScale'),
-  value: z.union([z.number(), z.literal('max')]),
-});
-
-const tagsSubscribeSchema = z.object({
-  type: z.literal('tags.subscribe'),
-  names: z.union([z.literal('*'), z.array(z.string())]),
-});
-
-const tagsUnsubscribeSchema = z.object({ type: z.literal('tags.unsubscribe') });
-
-const tagWriteSchema = z.object({
-  type: z.literal('tag.write'),
-  name: z.string(),
-  value: tagValueSchema,
-  /**
-   * P4.8 (§11.6): nút momentary — server ghi nhớ tag đang giữ để nhả
-   * (ghi false) khi kết nối WS đóng, tránh nút kẹt true khi client mất mạng.
-   * Chỉ có nghĩa khi value = true; nhả tường minh (value = false) xóa khỏi
-   * danh sách giữ. Tùy chọn — client cũ không gửi vẫn chạy như trước.
-   */
-  momentary: z.boolean().optional(),
-  /**
-   * P4.8 (§11.6): xung — server tự ghi false sau pulseMs ms (timer wall).
-   * Chỉ có nghĩa khi value = true. Tùy chọn — client cũ không gửi vẫn chạy.
-   */
-  pulseMs: z.number().int().min(1).max(60_000).optional(),
-});
-
-/** P1.7 (OQ-206): Watch PLC — đăng ký danh sách ref cần theo dõi. */
-const plcWatchSchema = z.object({
-  type: z.literal('plc.watch'),
-  refs: z.array(z.string().min(1)).min(1).max(200),
-});
-
-const plcUnwatchSchema = z.object({ type: z.literal('plc.unwatch') });
-
-/** P1.7 (OQ-206/216): ghi qua introspection; sai kiểu → lỗi TAG-E001. */
-const plcWriteSchema = z.object({
-  type: z.literal('plc.write'),
-  ref: z.string().min(1),
-  value: tagValueSchema,
-});
-
-const plcForceSchema = z.object({
-  type: z.literal('plc.force'),
-  ref: z.string().min(1),
-  value: tagValueSchema,
-});
-
-const plcUnforceSchema = z.object({
-  type: z.literal('plc.unforce'),
-  ref: z.string().min(1),
-});
-
-/** P2.4 (OQ-318): chèn lỗi plant qua WS — validate bằng faultRequestSchema. */
-const plantFaultInjectSchema = z.object({
-  type: z.literal('plant.fault.inject'),
-  request: faultRequestSchema,
-});
-
-/** P2.4 (OQ-318): clear tay một lỗi plant (id record từ inject/listFaults). */
-const plantFaultClearSchema = z.object({
-  type: z.literal('plant.fault.clear'),
-  id: z.string().min(1),
-});
-
-/**
- * P2.4 (OQ-318, tier B): áp preset lỗi của model (vd noRunFeedback của
- * motor_dol) — kịch bản B (§11.4) chỉ lái tay được qua preset; `when`
- * mặc định {at:'now'} (panel truyền {at:'time', timeMs: simTimeMs} như
- * inject để khớp mốc scenario).
- */
-const plantFaultPresetSchema = z.object({
-  type: z.literal('plant.fault.preset'),
-  equipment: z.string().min(1),
-  preset: z.string().min(1),
-  when: faultTimingSchema.optional(),
-});
-
-export type PlantFaultInjectMessage = z.infer<typeof plantFaultInjectSchema>;
-export type PlantFaultClearMessage = z.infer<typeof plantFaultClearSchema>;
-export type PlantFaultPresetMessage = z.infer<typeof plantFaultPresetSchema>;
-
-/**
- * P2.8 (OQ-388): đặt giá trị manual cho source của thiết bị (named source
- * qua `name`, không có → source chính). Validate bằng tagValueSchema ở đây;
- * engine kiểm tra thiết bị có source không → lỗi PL-E001 qua WS error.
- */
-const plantManualSetSchema = z.object({
-  type: z.literal('plant.manual.set'),
-  equipment: z.string().min(1),
-  // engine.setManual chỉ nhận number | boolean (string không phải giá trị
-  // nguồn hợp lệ) — chặn ngay ở schema, không để lọt vào engine.
-  value: z.union([z.number(), z.boolean()]),
-  name: z.string().min(1).optional(),
-});
-
-/**
- * P2.8 (OQ-388): đổi spec source của thiết bị (named source qua `name`).
- * Validate bằng sourceSpecSchema ở đây; engine kiểm tra thiết bị/model.
- */
-const plantSourceSetSchema = z.object({
-  type: z.literal('plant.source.set'),
-  equipment: z.string().min(1),
-  source: sourceSpecSchema,
-  name: z.string().min(1).optional(),
-});
-
-export type PlantManualSetMessage = z.infer<typeof plantManualSetSchema>;
-export type PlantSourceSetMessage = z.infer<typeof plantSourceSetSchema>;
-
-export const clientMessageSchema = z.discriminatedUnion('type', [
-  helloSchema,
-  simCommandSchema,
-  simTimeScaleSchema,
-  tagsSubscribeSchema,
-  tagsUnsubscribeSchema,
-  tagWriteSchema,
-  plcWatchSchema,
-  plcUnwatchSchema,
-  plcWriteSchema,
-  plcForceSchema,
-  plcUnforceSchema,
-  plantFaultInjectSchema,
-  plantFaultClearSchema,
-  plantFaultPresetSchema,
-  plantManualSetSchema,
-  plantSourceSetSchema,
-]);
-
-export type ClientMessage = z.infer<typeof clientMessageSchema>;
-
-const welcomeSchema = z.object({
-  type: z.literal('welcome'),
-  protocolVersion: z.number().int(),
-  /** P6.0.3 additive: id dự án đang mở (client nhận diện đổi dự án). */
-  projectId: z.string().optional(),
-  project: z.object({
-    name: z.string(),
-    language: z.enum(['vi', 'en']),
-    stepMs: z.number().int(),
-  }),
-  sim: simStateSchema,
-});
 
 const simStateMessageSchema = simStateSchema.extend({ type: z.literal('sim.state') });
 
@@ -317,8 +154,9 @@ export const commsLogSchema = z.object({
 
 export type CommsLog = z.infer<typeof commsLogSchema>;
 
-export const serverMessageSchema = z.discriminatedUnion('type', [
-  welcomeSchema,
+/** Payload sự kiện topic WS v2 sau khi gỡ phong bì {topic,type,seq,data}
+ * (welcome/error/result nằm ở protocol-v2.ts). */
+export const topicPayloadSchema = z.discriminatedUnion('type', [
   simStateMessageSchema,
   tagsSnapshotSchema,
   tagsDeltaSchema,
@@ -330,4 +168,4 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   commsLogSchema,
 ]);
 
-export type ServerMessage = z.infer<typeof serverMessageSchema>;
+export type TopicPayload = z.infer<typeof topicPayloadSchema>;

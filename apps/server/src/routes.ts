@@ -1,8 +1,8 @@
 // REST tối thiểu — @vcs/server (M0 §8.2).
-// GET /api/health, GET /api/project (OQ-042). GET / trả web build tĩnh khi
+// GET / trả web build tĩnh khi
 // có (đăng ký ở server.ts), ngược lại 404 JSON (OQ-044).
-// P1.7 (OQ-208): POST /api/plc/build (compile-check, không hot reload) +
-// POST /api/plc/files (ghi file trong plc/).
+// P1.7 (OQ-208): POST /api/v1/plc/build (compile-check, không hot reload) +
+// POST /api/v1/plc/files (ghi file trong plc/).
 
 import { basename } from 'node:path';
 import { readFile } from 'node:fs/promises';
@@ -11,7 +11,6 @@ import type { FastifyInstance } from 'fastify';
 import { hasErrors, type Diagnostic, type TagDef } from '@vcs/schemas';
 import { loadPlcProgram, savePlcFile } from './plc.js';
 import type { SimulationService } from './sim-service.js';
-import { VERSION } from './version.js';
 
 export interface ProjectInfo {
   name: string;
@@ -42,35 +41,28 @@ export interface PlcRoutesContext {
 
 export function registerRestRoutes(
   fastify: FastifyInstance,
-  project: ProjectInfo,
+  _project: ProjectInfo,
   opts?: {
     hasWebBuild?: boolean;
     plc?: PlcRoutesContext;
-    /** P2.4 (OQ-318): service cho GET /api/plant + GET /api/sim/hash. */
+    /** P2.4 (OQ-318): service cho GET /api/v1/plant + GET /api/v1/sim/hash. */
     service?: SimulationService;
   },
 ): void {
-  fastify.get('/api/health', () => ({ ok: true, version: VERSION }));
-  fastify.get('/api/project', () => ({
-    name: project.name,
-    language: project.language,
-    stepMs: project.stepMs,
-    controllers: project.controllers,
-    tagCount: project.tagCount,
-    diagnostics: project.diagnostics,
-    equipment: project.equipment,
-  }));
+  // P6.1.1: health/project REST cũ (không client sản phẩm) đã xóa;
+  // health ở /api/v1/env/health, thông tin dự án ở
+  // /api/v1/workspace + dashboard. `_project` giữ cho tương thích chữ ký.
   if (opts?.service !== undefined) {
     const service = opts.service;
     // P2.4 (OQ-318): snapshot plant (equipment + faults + observables +
     // fault/preset model khai báo); project không plant → {equipment: []}.
     // P2.8 (OQ-389): thêm events ≤ 100 mới nhất.
-    fastify.get('/api/plant', () => {
+    fastify.get('/api/v1/plant', () => {
       const snap = service.plantSnapshot();
       return { equipment: snap?.equipment ?? [], events: snap?.events ?? [] };
     });
     // P2.4 (OQ-318): hash trace hiện tại — e2e so với hash CLI `plant run`.
-    fastify.get('/api/sim/hash', () => ({
+    fastify.get('/api/v1/sim/hash', () => ({
       hash: service.simHash(),
       simTimeMs: service.simTimeMs,
       stepCount: service.stepCount,
@@ -80,7 +72,7 @@ export function registerRestRoutes(
     const plcCtx = opts.plc;
     // P1.7 (OQ-208): compile-check plc/ hiện tại trên đĩa; KHÔNG hot reload
     // PLC đang chạy. Luôn 200; ok=false khi có error.
-    fastify.post('/api/plc/build', async () => {
+    fastify.post('/api/v1/plc/build', async () => {
       const loaded = await loadPlcProgram(plcCtx.dir, plcCtx.tags);
       if (loaded === null) return { ok: true, diagnostics: [], files: [] };
       return {
@@ -90,7 +82,7 @@ export function registerRestRoutes(
       };
     });
     // P1.7 (OQ-208): ghi file trong plc/; đường ra ngoài → 400.
-    fastify.post('/api/plc/files', async (req, reply) => {
+    fastify.post('/api/v1/plc/files', async (req, reply) => {
       const body: unknown = req.body;
       if (
         typeof body !== 'object' ||
@@ -117,7 +109,7 @@ export function registerRestRoutes(
     });
     // P1.7 (bổ sung OQ-208 — editor cần đọc file): đọc file trong plc/;
     // đường ra ngoài → 400, không có → 404. Chỉ đọc, không biên dịch lại.
-    fastify.get('/api/plc/files', async (req, reply) => {
+    fastify.get('/api/v1/plc/files', async (req, reply) => {
       const query = req.query as { path?: unknown };
       if (typeof query.path !== 'string' || query.path === '') {
         return reply.status(400).send({ error: 'query phải có ?path=<file trong plc/>' });

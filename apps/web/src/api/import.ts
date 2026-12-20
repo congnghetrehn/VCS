@@ -15,7 +15,7 @@ export interface SessionCreateResult {
   detectedSheet: string | null;
 }
 
-/** Shape wire server trả cho POST /api/import/session (commit 3):
+/** Shape wire server trả cho POST /api/v1/import/session (commit 3):
  *  sheets là object {name,rowCount,columnCount}, không phải string. */
 interface SessionCreateWire {
   sessionId: string;
@@ -171,19 +171,19 @@ export interface ImportClient {
   /** Sửa ô equipment/role của một tag (null = xóa); lỗi → ImportApiError. */
   updateTag(name: string, equipment?: string | null, role?: string | null): Promise<void>;
   // --- Plant Designer (P2.8 commit 8, M2 §10.3) ---
-  /** Chạy suggest trên tags.yaml đã commit (POST /api/suggest). */
+  /** Chạy suggest trên tags.yaml đã commit (POST /api/v1/suggest). */
   suggest(): Promise<SuggestResult>;
   /** Áp dụng gợi ý đã duyệt (onlyConfident → chỉ status confident). */
   applySuggest(accepted: Suggestion[], onlyConfident?: boolean): Promise<ApplyResult>;
   /** Học token → role vào plant/naming.yaml (UI hỏi trước — OQ-397). */
   learnRoleOverride(token: string, role: string): Promise<RoleOverrideResult>;
-  /** Metadata model cho form params (GET /api/plant/models). */
+  /** Metadata model cho form params (GET /api/v1/plant/models). */
   getModels(): Promise<ModelInfo[]>;
-  /** Equipment trên đĩa (GET /api/plant/equipment, file-backed). */
+  /** Equipment trên đĩa (GET /api/v1/plant/equipment, file-backed). */
   getEquipment(): Promise<EquipmentInstance[]>;
   /** Lưu toàn bộ equipment.yaml (validate trước khi ghi). */
   saveEquipment(equipment: EquipmentInstance[]): Promise<SaveEquipmentResult>;
-  /** Snapshot plant live + events (GET /api/plant, OQ-387/389). */
+  /** Snapshot plant live + events (GET /api/v1/plant, OQ-387/389). */
   getPlant(): Promise<PlantSnapshot>;
 }
 
@@ -325,7 +325,7 @@ export interface PlantSnapshot {
 }
 
 export function createImportClient(fetchFn: FetchFn = fetch): ImportClient {
-  const base = '/api/import/session';
+  const base = '/api/v1/import/session';
   return {
     createSession: async (filename, contentBase64) => {
       const wire = await fetchJson<SessionCreateWire>(
@@ -371,45 +371,45 @@ export function createImportClient(fetchFn: FetchFn = fetch): ImportClient {
       await fetchFn(`${base}/${sessionId}`, { method: 'DELETE' });
     },
     getTags: async () => {
-      const body = await fetchJson<{ tags: TagMeta[] }>(fetchFn, '/api/tags');
+      const body = await fetchJson<{ tags: TagMeta[] }>(fetchFn, '/api/v1/tags');
       return body.tags;
     },
     updateTag: async (name, equipment, role) => {
       const payload: Record<string, unknown> = { name };
       if (equipment !== undefined) payload['equipment'] = equipment;
       if (role !== undefined) payload['role'] = role;
-      await fetchJson<unknown>(fetchFn, '/api/tags', jsonInit(payload));
+      await fetchJson<unknown>(fetchFn, '/api/v1/tags', jsonInit(payload));
     },
-    suggest: () => fetchJson<SuggestResult>(fetchFn, '/api/suggest', jsonInit({})),
+    suggest: () => fetchJson<SuggestResult>(fetchFn, '/api/v1/suggest', jsonInit({})),
     applySuggest: (accepted, onlyConfident) =>
       fetchJson<ApplyResult>(
         fetchFn,
-        '/api/suggest/apply',
+        '/api/v1/suggest/apply',
         jsonInit(onlyConfident === undefined ? { accepted } : { accepted, onlyConfident }),
       ),
     learnRoleOverride: (token, role) =>
       fetchJson<RoleOverrideResult>(
         fetchFn,
-        '/api/suggest/role-override',
+        '/api/v1/suggest/role-override',
         jsonInit({ token, role }),
       ),
     getModels: async () => {
-      const body = await fetchJson<{ models: ModelInfo[] }>(fetchFn, '/api/plant/models');
+      const body = await fetchJson<{ models: ModelInfo[] }>(fetchFn, '/api/v1/plant/models');
       return body.models;
     },
     getEquipment: async () => {
       const body = await fetchJson<{ equipment: EquipmentInstance[] }>(
         fetchFn,
-        '/api/plant/equipment',
+        '/api/v1/plant/equipment',
       );
       return body.equipment;
     },
     saveEquipment: (equipment) =>
       fetchJson<SaveEquipmentResult>(
         fetchFn,
-        '/api/plant/equipment',
+        '/api/v1/plant/equipment',
         jsonInit({ equipment }),
       ),
-    getPlant: () => fetchJson<PlantSnapshot>(fetchFn, '/api/plant'),
+    getPlant: () => fetchJson<PlantSnapshot>(fetchFn, '/api/v1/plant'),
   };
 }

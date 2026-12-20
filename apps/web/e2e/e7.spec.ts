@@ -71,14 +71,14 @@ test('E7.4: /api không bị cache — offline thì fetch lỗi', async ({ conte
   });
   await page.reload();
   const online = await page.evaluate(async () => {
-    const res = await fetch('/api/health');
+    const res = await fetch('/api/v1/env/health');
     return res.status;
   });
   expect(online).toBe(200);
   await context.setOffline(true);
   const offline = await page.evaluate(async () => {
     try {
-      await fetch('/api/health');
+      await fetch('/api/v1/env/health');
       return 'responded';
     } catch {
       return 'error';

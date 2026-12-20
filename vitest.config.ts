@@ -37,6 +37,8 @@ export default defineConfig({
         'packages/hmi/src/**': { lines: 85 },
         // P6.0.2, M6 §15.1: package store mới, bằng kernel/schemas.
         'packages/store/src/**': { lines: 85 },
+        // P6.1.1, M6 §15.1: package analysis mới, bằng kernel/schemas.
+        'packages/analysis/src/**': { lines: 85 },
       },
     },
   },

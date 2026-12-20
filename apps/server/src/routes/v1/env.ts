@@ -26,7 +26,7 @@ export function registerEnvRoutes(fastify: FastifyInstance, opts: EnvRoutesOptio
     const health: EnvHealth = {
       ok: true,
       version: opts.version,
-      protocol: { ws: [1, 2], rest: 'v1' },
+      protocol: { ws: [2], rest: 'v1' },
       store: typeof opts.store === 'function' ? opts.store() : opts.store,
       ...(workspace !== undefined ? { workspace } : {}),
       ...(currentProject !== undefined ? { currentProject } : {}),

@@ -1,14 +1,14 @@
 // REST HMI — @vcs/server (M4 §11.9, P4.8).
-// GET /api/hmi (danh sách màn hình) — công khai.
-// GET /api/hmi/config (hmi.yaml: startScreen/theme/standard) — công khai.
-// GET /api/hmi/screens/:id — công khai; 404 khi chưa có.
-// PUT /api/hmi/screens/:id {screen, ifMatch?} — Origin + Bearer như comms
+// GET /api/v1/hmi (danh sách màn hình) — công khai.
+// GET /api/v1/hmi/config (hmi.yaml: startScreen/theme/standard) — công khai.
+// GET /api/v1/hmi/screens/:id — công khai; 404 khi chưa có.
+// PUT /api/v1/hmi/screens/:id {screen, ifMatch?} — Origin + Bearer như comms
 // (§10.1); màn hình phải validate đầy đủ (schema → autobind → compile →
 // validate với tag/equipment thật của project); ifMatch sai → 412; vượt
 // 2 MB → 413; --hmi-readonly → 403.
-// DELETE /api/hmi/screens/:id — như PUT; 404 khi chưa có.
-// GET /api/hmi/symbols — chuẩn (Phụ lục B) + dự án (ghi đè theo id); công khai.
-// POST /api/hmi/validate {screen} — kiểm không ghi (không cần guard);
+// DELETE /api/v1/hmi/screens/:id — như PUT; 404 khi chưa có.
+// GET /api/v1/hmi/symbols — chuẩn (Phụ lục B) + dự án (ghi đè theo id); công khai.
+// POST /api/v1/hmi/validate {screen} — kiểm không ghi (không cần guard);
 // trả 200 {ok, diagnostics} (validate lỗi không phải lỗi request).
 // Lỗi guard dùng HMI-E001 (theo ví dụ COM-E001 của comms).
 
@@ -87,16 +87,16 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     return { symbols: mergedSymbols(byId), errors };
   };
 
-  fastify.get('/api/hmi', async () => {
+  fastify.get('/api/v1/hmi', async () => {
     const { screens, errors } = await store.listScreens();
     return { screens, errors };
   });
 
-  fastify.get('/api/hmi/config', async () => {
+  fastify.get('/api/v1/hmi/config', async () => {
     return store.readConfig();
   });
 
-  fastify.get('/api/hmi/screens/:id', async (req, reply) => {
+  fastify.get('/api/v1/hmi/screens/:id', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const read = await store.readScreen(id);
     if (!read.ok) {
@@ -110,12 +110,12 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     return { screen: read.screen, etag: read.etag };
   });
 
-  fastify.put('/api/hmi/screens/:id', async (req, reply) => {
+  fastify.put('/api/v1/hmi/screens/:id', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const body = req.body as { screen?: unknown; ifMatch?: unknown } | undefined;
     if (body === undefined || typeof body !== 'object' || body.screen === undefined) {
-      sendError(reply, 400, 'HMI-E001', 'PUT /api/hmi/screens/:id cần body {screen, ifMatch?}');
+      sendError(reply, 400, 'HMI-E001', 'PUT /api/v1/hmi/screens/:id cần body {screen, ifMatch?}');
       return;
     }
     if (body.ifMatch !== undefined && typeof body.ifMatch !== 'string') {
@@ -161,7 +161,7 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     return { id, etag: written.etag, created: written.created };
   });
 
-  fastify.delete('/api/hmi/screens/:id', async (req, reply) => {
+  fastify.delete('/api/v1/hmi/screens/:id', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     if (!(await store.deleteScreen(id))) {
@@ -171,7 +171,7 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     return { ok: true, id };
   });
 
-  fastify.get('/api/hmi/symbols', async () => {
+  fastify.get('/api/v1/hmi/symbols', async () => {
     const { symbols, errors } = await loadSymbols();
     return {
       symbols: Object.values(symbols).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
@@ -179,10 +179,10 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
     };
   });
 
-  fastify.post('/api/hmi/validate', async (req, reply) => {
+  fastify.post('/api/v1/hmi/validate', async (req, reply) => {
     const body = req.body as { screen?: unknown } | undefined;
     if (body === undefined || typeof body !== 'object' || body.screen === undefined) {
-      sendError(reply, 400, 'HMI-E001', 'POST /api/hmi/validate cần body {screen}');
+      sendError(reply, 400, 'HMI-E001', 'POST /api/v1/hmi/validate cần body {screen}');
       return;
     }
     const { symbols } = await loadSymbols();

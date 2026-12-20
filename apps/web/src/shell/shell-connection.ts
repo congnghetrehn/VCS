@@ -50,6 +50,9 @@ function parseProblems(data: unknown): ProblemItem[] {
       severity: severity === 'warning' || severity === 'info' ? severity : 'error',
       message: typeof r['message'] === 'string' ? r['message'] : '',
       ...(typeof r['hint'] === 'string' ? { hint: r['hint'] } : {}),
+      ...(typeof r['file'] === 'string' ? { file: r['file'] } : {}),
+      ...(typeof r['line'] === 'number' ? { line: r['line'] } : {}),
+      ...(typeof r['col'] === 'number' ? { col: r['col'] } : {}),
     });
   }
   return out;
@@ -83,7 +86,7 @@ function applyEvent(event: EventV2): void {
     }
     case 'problems': {
       const items = parseProblems(data);
-      if (event.type === 'snapshot') shell.setProblems(items);
+      if (event.type === 'snapshot' || event.type === 'problems.snapshot') shell.setProblems(items);
       else shell.addProblems(items);
       break;
     }

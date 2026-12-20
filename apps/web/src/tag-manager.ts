@@ -1,5 +1,5 @@
 // Logic thuần cho Tag Manager (M2 §10.2, OQ-385) — lọc/nhóm/xuất CSV.
-// Hàng = def live (WS snapshot) join meta equipment/role từ GET /api/tags
+// Hàng = def live (WS snapshot) join meta equipment/role từ GET /api/v1/tags
 // (file trên đĩa) theo tên tag. Tag không có trong file → equipment/role
 // rỗng (hiện '—'). Không có trạng thái lỗi ở cấp tag trong API nên §10.2
 // "lọc theo trạng thái lỗi" KHÔNG làm được ở P2.8 (ghi lại, không bịa).
@@ -7,7 +7,7 @@
 import type { TagValue } from '@vcs/schemas';
 import type { SnapshotDef } from './store.js';
 
-/** Một dòng tags.yaml từ GET /api/tags (chỉ field Tag Manager dùng). */
+/** Một dòng tags.yaml từ GET /api/v1/tags (chỉ field Tag Manager dùng). */
 export interface TagMeta {
   name: string;
   equipment?: string;

@@ -40,7 +40,7 @@ test.beforeAll(async () => {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) break;
     } catch {
       // Chưa lên — thử lại.

@@ -8,7 +8,7 @@ import { JobPanel, JobToast } from '../ui/JobPanel.js';
 import { shellClient } from './shell-connection.js';
 import { problemCounts, useShellStore, type DockTab } from './shell-store.js';
 
-export function Dock({ lang }: { lang: Lang }) {
+export function Dock({ lang, onJump }: { lang: Lang; onJump?: (url: string) => void }) {
   const shell = useShellStore();
   const counts = problemCounts(shell.problems);
   const tabs: Array<{ id: DockTab; label: string; badge: number }> = [
@@ -62,7 +62,7 @@ export function Dock({ lang }: { lang: Lang }) {
       {shell.dockOpen && (
         <div role="tabpanel" className="max-h-64 overflow-y-auto px-3 pb-3" data-testid="dock-panel">
           {shell.dockTab === 'problems' && (
-            <DiagnosticList items={shell.problems} lang={lang} testId="dock-problems" />
+            <DiagnosticList items={shell.problems} lang={lang} testId="dock-problems" projectId={shell.projectId} {...(onJump !== undefined ? { onJump } : {})} />
           )}
           {shell.dockTab === 'events' &&
             (shell.events.length === 0 ? (

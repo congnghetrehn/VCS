@@ -20,6 +20,7 @@ const CORE_FILES = [
   'packages/expr/src/**/*.ts',
   'packages/hmi/src/**/*.ts',
   'packages/testing/src/{dsl,exec,ce}/**/*.ts',
+  'packages/analysis/src/**/*.ts',
 ];
 
 const NO_TIME_RANDOM = {

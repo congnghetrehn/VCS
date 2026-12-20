@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
 import { serializeTags } from '@vcs/importers';
-import { serverMessageSchema, type ServerMessage, type TagDef, type TagValue } from '@vcs/schemas';
+import type { TagDef, TagValue } from '@vcs/schemas';
+import { decodeViewMessage, encodeViewCommand, type ViewMessage } from './ws-test-client.js';
 import { createServer, type RunningServer } from './server.js';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
@@ -53,16 +54,16 @@ async function startServer(opts?: {
   return { server, wsUrl: url.replace('http://', 'ws://') + 'ws', httpUrl: url };
 }
 
-/** Client WS test: parse mọi message bằng serverMessageSchema (sai → lỗi). */
+/** Client WS test v2: dịch phong bì qua ws-test-client (sai schema → lỗi). */
 class TestClient {
   readonly ws: WebSocket;
-  readonly messages: ServerMessage[] = [];
+  readonly messages: ViewMessage[] = [];
   readonly invalid: Array<{ raw: string; error: string }> = [];
   closed: { code: number; reason: string } | undefined;
   error: Error | undefined;
   #waiters: Array<{
-    pred: (m: ServerMessage) => boolean;
-    resolve: (m: ServerMessage) => void;
+    pred: (m: ViewMessage) => boolean;
+    resolve: (m: ViewMessage) => void;
     reject: (e: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   }> = [];
@@ -72,9 +73,11 @@ class TestClient {
     clients.push(this);
     this.ws.on('message', (data) => {
       const raw = rawToString(data);
-      let msg: ServerMessage;
+      let msg: ViewMessage;
       try {
-        msg = serverMessageSchema.parse(JSON.parse(raw) as unknown);
+        const decoded = decodeViewMessage(raw);
+        if (decoded === undefined) return;
+        msg = decoded;
       } catch (err) {
         this.invalid.push({ raw, error: err instanceof Error ? err.message : String(err) });
         this.#fail(new Error(`server gửi message không hợp lệ: ${raw}`));
@@ -114,7 +117,7 @@ class TestClient {
   }
 
   send(obj: unknown): void {
-    this.ws.send(JSON.stringify(obj));
+    for (const wire of encodeViewCommand(obj)) this.ws.send(JSON.stringify(wire));
   }
 
   sendRaw(text: string): void {
@@ -123,10 +126,10 @@ class TestClient {
 
   /** Đợi message thỏa pred (kiểm tra cả message đã nhận trước đó). */
   waitFor(
-    pred: (m: ServerMessage) => boolean,
+    pred: (m: ViewMessage) => boolean,
     timeoutMs = 5000,
     label = 'message',
-  ): Promise<ServerMessage> {
+  ): Promise<ViewMessage> {
     const found = this.messages.find(pred);
     if (found) return Promise.resolve(found);
     return new Promise((resolve, reject) => {
@@ -146,10 +149,10 @@ class TestClient {
    * message client đã gửi trước đó chắc chắn đã được xử lý.
    */
   waitForNew(
-    pred: (m: ServerMessage) => boolean,
+    pred: (m: ViewMessage) => boolean,
     timeoutMs = 5000,
     label = 'message',
-  ): Promise<ServerMessage> {
+  ): Promise<ViewMessage> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#waiters.splice(this.#waiters.indexOf(w), 1);
@@ -188,7 +191,7 @@ async function helloClient(
 ): Promise<TestClient> {
   const c = new TestClient(wsUrl, opts);
   await c.open();
-  c.send({ type: 'hello', protocolVersion: 1 });
+  c.send({ type: 'hello', protocolVersion: 2 });
   return c;
 }
 
@@ -214,11 +217,13 @@ describe('WS /ws — hello/welcome (OQ-039)', () => {
     const { wsUrl } = await startServer();
     const c = new TestClient(wsUrl);
     await c.open();
-    c.send({ type: 'hello', protocolVersion: 1 });
+    c.send({ type: 'hello', protocolVersion: 2 });
     const welcome = await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
     expect(welcome).toEqual({
       type: 'welcome',
-      protocolVersion: 1,
+      protocol: 2,
+      role: 'engineer',
+      actor: 'localhost',
       // P6.0.3 additive: projectId dự án đang mở (id = tên thư mục).
       projectId: 'hello-tags',
       project: { name: 'Hello Tags', language: 'vi', stepMs: 10 },
@@ -253,7 +258,7 @@ describe('WS /ws — hello/welcome (OQ-039)', () => {
     const err = await c.waitFor((m) => m.type === 'error', 5000, 'error WS-E003');
     expect(err).toMatchObject({ type: 'error', code: 'WS-E003' });
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
-    c.send({ type: 'hello', protocolVersion: 1 });
+    c.send({ type: 'hello', protocolVersion: 2 });
     await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
   });
 
@@ -267,13 +272,13 @@ describe('WS /ws — hello/welcome (OQ-039)', () => {
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 
-  it('schema sai (sim.command lạ) → WS-E003, kết nối còn mở', async () => {
+  it('args sai (sim.command lạ) → WA-E001, kết nối còn mở (WS v2)', async () => {
     const { wsUrl } = await startServer();
     const c = await helloClient(wsUrl);
     await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
     c.send({ type: 'sim.command', cmd: 'explode' });
-    const err = await c.waitFor((m) => m.type === 'error', 5000, 'error WS-E003');
-    expect(err).toMatchObject({ type: 'error', code: 'WS-E003' });
+    const err = await c.waitFor((m) => m.type === 'error', 5000, 'error WA-E001');
+    expect(err).toMatchObject({ type: 'error', code: 'WA-E001' });
     expect(c.ws.readyState).toBe(WebSocket.OPEN);
   });
 });
@@ -622,7 +627,7 @@ describe('WS /ws — HMI momentary/pulse (P4.8, §11.6)', () => {
   }
 
   /** Delta có thay đổi tag tại index i thành v? */
-  function hasChange(m: ServerMessage, i: number, v: TagValue): boolean {
+  function hasChange(m: ViewMessage, i: number, v: TagValue): boolean {
     return m.type === 'tags.delta' && m.changes.some(([j, val]) => j === i && val === v);
   }
 
@@ -771,44 +776,14 @@ describe('WS /ws — giới hạn (OQ-037/038/036)', () => {
 });
 
 describe('REST', () => {
-  it('GET /api/health → {ok, version}', async () => {
+  it('GET /api/v1/env/health → ok + version; REST cũ /api/health + /api/project đã xóa (P6.1.1)', async () => {
     const { httpUrl } = await startServer();
-    const res = await fetch(`${httpUrl}api/health`);
+    const res = await fetch(`${httpUrl}api/v1/env/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, version: '0.1.0' });
-  });
-
-  it('GET /api/project → shape OQ-042 (+ equipment B9, P2.8: không plant → [])', async () => {
-    const { httpUrl } = await startServer();
-    const res = await fetch(`${httpUrl}api/project`);
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      name: 'Hello Tags',
-      language: 'vi',
-      stepMs: 10,
-      controllers: [{ id: 'PLC1', mode: 'builtin', vendor: 'demo', model: 'loopback' }],
-      tagCount: 12,
-      diagnostics: [],
-      equipment: [],
-    });
-  });
-
-  it('GET /api/project motor-interlock → equipment B9 (M01, roles role→tag)', async () => {
-    const { httpUrl } = await startServer({ dir: MOTOR });
-    const res = await fetch(`${httpUrl}api/project`);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { equipment: unknown };
-    expect(body.equipment).toEqual([
-      {
-        id: 'M01',
-        model: 'motor_dol',
-        roles: [
-          { role: 'runCmd', tag: 'RUN_CMD' },
-          { role: 'runFb', tag: 'RUN_FB' },
-          { role: 'overloadOk', tag: 'OVL_OK' },
-        ],
-      },
-    ]);
+    expect(await res.json()).toMatchObject({ ok: true, version: '0.1.0' });
+    expect((await fetch(`${httpUrl}api/health`)).status).toBe(404);
+    expect((await fetch(`${httpUrl}api/project`)).status).toBe(404);
+    expect((await fetch(`${httpUrl}api/tags`)).status).toBe(404);
   });
 
   it('GET / → 404 JSON khi chưa có web build (OQ-044)', async () => {
@@ -891,7 +866,7 @@ describe('drift event loop §12.4', () => {
 
 const MOTOR = join(ROOT, 'examples', 'motor-interlock');
 
-/** Poll GET /api/plant tới khi pred đúng (WS không ack inject/clear). */
+/** Poll GET /api/v1/plant tới khi pred đúng (WS không ack inject/clear). */
 async function waitForPlant(
   httpUrl: string,
   pred: (body: { equipment: Array<{ id: string; faults: unknown[] }> }) => boolean,
@@ -899,23 +874,23 @@ async function waitForPlant(
 ): Promise<{ equipment: Array<{ id: string; faults: unknown[] }> }> {
   const start = Date.now();
   for (;;) {
-    const res = await fetch(`${httpUrl}api/plant`);
+    const res = await fetch(`${httpUrl}api/v1/plant`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       equipment: Array<{ id: string; faults: unknown[] }>;
     };
     if (pred(body)) return body;
     if (Date.now() - start > timeoutMs) {
-      throw new Error(`timeout đợi /api/plant thỏa điều kiện: ${JSON.stringify(body)}`);
+      throw new Error(`timeout đợi /api/v1/plant thỏa điều kiện: ${JSON.stringify(body)}`);
     }
     await new Promise((r) => setTimeout(r, 50));
   }
 }
 
-describe('WS plant.fault.* + REST /api/plant + /api/sim/hash (P2.4, OQ-318)', () => {
-  it('GET /api/plant motor-interlock → M01 + faultDefs/presets/observables, faults rỗng', async () => {
+describe('WS plant.fault.* + REST /api/v1/plant + /api/v1/sim/hash (P2.4, OQ-318)', () => {
+  it('GET /api/v1/plant motor-interlock → M01 + faultDefs/presets/observables, faults rỗng', async () => {
     const { wsUrl, httpUrl } = await startServer({ dir: MOTOR });
-    const res = await fetch(`${httpUrl}api/plant`);
+    const res = await fetch(`${httpUrl}api/v1/plant`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
       equipment: Array<{
@@ -967,20 +942,20 @@ describe('WS plant.fault.* + REST /api/plant + /api/sim/hash (P2.4, OQ-318)', ()
       5000,
       'state stepCount 1',
     );
-    const res2 = await fetch(`${httpUrl}api/plant`);
+    const res2 = await fetch(`${httpUrl}api/v1/plant`);
     const body2 = (await res2.json()) as {
       equipment: Array<{ observables: Record<string, unknown> }>;
     };
     expect(body2.equipment[0]?.observables['state']).toBe('STOPPED');
   });
 
-  it('GET /api/plant hello-tags → {equipment: [], events: []}; GET /api/sim/hash → 64-hex, simTimeMs 0', async () => {
+  it('GET /api/v1/plant hello-tags → {equipment: [], events: []}; GET /api/v1/sim/hash → 64-hex, simTimeMs 0', async () => {
     const { httpUrl } = await startServer();
-    const plantRes = await fetch(`${httpUrl}api/plant`);
+    const plantRes = await fetch(`${httpUrl}api/v1/plant`);
     expect(plantRes.status).toBe(200);
-    // P2.8 (OQ-389): /api/plant luôn trả events (rỗng khi không plant).
+    // P2.8 (OQ-389): /api/v1/plant luôn trả events (rỗng khi không plant).
     expect(await plantRes.json()).toEqual({ equipment: [], events: [] });
-    const hashRes = await fetch(`${httpUrl}api/sim/hash`);
+    const hashRes = await fetch(`${httpUrl}api/v1/sim/hash`);
     expect(hashRes.status).toBe(200);
     const hashBody = (await hashRes.json()) as {
       hash: string;
@@ -993,7 +968,7 @@ describe('WS plant.fault.* + REST /api/plant + /api/sim/hash (P2.4, OQ-318)', ()
     expect(hashBody.stepCount).toBe(0);
   });
 
-  it('WS plant.fault.inject overload → /api/plant thấy active; clear → cleared', async () => {
+  it('WS plant.fault.inject overload → /api/v1/plant thấy active; clear → cleared', async () => {
     const { wsUrl, httpUrl } = await startServer({ dir: MOTOR });
     const c = await helloClient(wsUrl);
     await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
@@ -1174,7 +1149,7 @@ describe('WS plant.manual.set / plant.source.set (P2.8, OQ-388)', () => {
   };
 
   async function roleValues(httpUrl: string, id: string): Promise<PlantBody['equipment'][number]['roleValues']> {
-    const res = await fetch(`${httpUrl}api/plant`);
+    const res = await fetch(`${httpUrl}api/v1/plant`);
     expect(res.status).toBe(200);
     const body = (await res.json()) as PlantBody;
     const eq = body.equipment.find((e) => e.id === id);
@@ -1234,18 +1209,18 @@ describe('WS plant.manual.set / plant.source.set (P2.8, OQ-388)', () => {
     await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot sau lỗi');
   });
 
-  it('source.set sai schema → WS-E003, kết nối còn mở', async () => {
+  it('source.set args sai → WA-E001, kết nối còn mở (WS v2)', async () => {
     const dir = await makeAnalogProject();
     const { wsUrl } = await startServer({ dir });
     const c = await helloClient(wsUrl);
     await c.waitFor((m) => m.type === 'welcome', 5000, 'welcome');
     c.send({ type: 'plant.source.set', equipment: 'CR01_PT01', source: { kind: 'bogus' } });
     const err = await c.waitFor(
-      (m) => m.type === 'error' && m.code === 'WS-E003',
+      (m) => m.type === 'error' && m.code === 'WA-E001',
       5000,
-      'error WS-E003',
+      'error WA-E001',
     );
-    expect(err).toMatchObject({ type: 'error', code: 'WS-E003' });
+    expect(err).toMatchObject({ type: 'error', code: 'WA-E001' });
     c.send({ type: 'tags.subscribe', names: '*' });
     await c.waitFor((m) => m.type === 'tags.snapshot', 5000, 'snapshot sau lỗi schema');
   });

@@ -93,7 +93,7 @@ export class TestJobStore {
   /**
    * Tạo + chạy job (bất đồng bộ — route trả jobId ngay, client poll).
    * P6.0.2: có JobService → chạy lane sim, hàng jobs + artifact kết quả,
-   * hủy được qua /api/v1/jobs/:id/cancel; bề mặt /api/test/* giữ nguyên
+   * hủy được qua /api/v1/jobs/:id/cancel; bề mặt /api/v1/test/* giữ nguyên
    * (B69: job test thứ hai vẫn 409 ở route qua `running`).
    */
   start(input: TestJobInput): TestJob {

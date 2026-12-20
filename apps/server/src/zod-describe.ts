@@ -1,5 +1,5 @@
 // Serialize paramsSchema (zod) của model plant thành mô tả field cho form
-// Designer (P2.8, OQ-386) — `GET /api/plant/models`. Web không import
+// Designer (P2.8, OQ-386) — `GET /api/v1/plant/models`. Web không import
 // `@vcs/plant` (đồ thị phụ thuộc cấm) nên server serialize trước.
 // Dùng API công khai `z.toJSONSchema` (zod v4): type/minimum/maximum/enum/
 // description/required. Không đào `_zod` internals.

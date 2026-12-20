@@ -101,18 +101,18 @@ export interface HmiClient {
 
 export function createHmiClient(fetchFn: FetchFn = fetch): HmiClient {
   return {
-    listScreens: () => fetchJson(fetchFn, '/api/hmi'),
-    getConfig: () => fetchJson(fetchFn, '/api/hmi/config'),
-    getScreen: (id) => fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(id)}`),
+    listScreens: () => fetchJson(fetchFn, '/api/v1/hmi'),
+    getConfig: () => fetchJson(fetchFn, '/api/v1/hmi/config'),
+    getScreen: (id) => fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(id)}`),
     putScreen: (screen, ifMatch) =>
-      fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(screen.id)}`, {
+      fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(screen.id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ifMatch === undefined ? { screen } : { screen, ifMatch }),
       }),
     deleteScreen: (id) =>
-      fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    listSymbols: () => fetchJson(fetchFn, '/api/hmi/symbols'),
-    validate: (screen) => fetchJson(fetchFn, '/api/hmi/validate', jsonInit({ screen })),
+      fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    listSymbols: () => fetchJson(fetchFn, '/api/v1/hmi/symbols'),
+    validate: (screen) => fetchJson(fetchFn, '/api/v1/hmi/validate', jsonInit({ screen })),
   };
 }

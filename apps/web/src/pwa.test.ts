@@ -28,15 +28,15 @@ describe('parseKioskParam', () => {
 });
 
 describe('classifyRequest (bảng B — STATE §23)', () => {
-  it('/api/* GET → network-only (dữ liệu live, cache là sai)', () => {
-    expect(classifyRequest('/api/health', 'GET')).toBe('network-only');
-    expect(classifyRequest('http://127.0.0.1:4170/api/project', 'GET')).toBe('network-only');
+  it('/api/v1/* GET → network-only (dữ liệu live, cache là sai)', () => {
+    expect(classifyRequest('/api/v1/env/health', 'GET')).toBe('network-only');
+    expect(classifyRequest('http://127.0.0.1:4170/api/v1/project', 'GET')).toBe('network-only');
   });
   it('/ws → network-only (WebSocket upgrade, SW không chạm)', () => {
     expect(classifyRequest('/ws', 'GET')).toBe('network-only');
   });
   it('POST bất kỳ → network-only (ghi không được cache)', () => {
-    expect(classifyRequest('/api/plc/build', 'POST')).toBe('network-only');
+    expect(classifyRequest('/api/v1/plc/build', 'POST')).toBe('network-only');
   });
   it('/sw.js → network-only (không nằm trong precache)', () => {
     expect(classifyRequest('/sw.js', 'GET')).toBe('network-only');

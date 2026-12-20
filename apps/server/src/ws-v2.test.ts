@@ -1,5 +1,5 @@
-// Test WS v2 song song v1 — @vcs/server (M6 §3.3/§3.4, P6.0.2, Q3).
-// Client ws thật trên port 0; v1 xanh nguyên vẹn kiểm ở ws.test.ts.
+// Test WS v2 — @vcs/server (M6 §3.3/§3.4; P6.1.1 xóa v1).
+// Client ws thật trên port 0.
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -189,18 +189,18 @@ describe('WS v2 hello + topics', () => {
     client.send({ type: 'unsubscribe', topic: 'fat:s1' });
   });
 
-  it('gửi lệnh trước hello v2 → WA-E001; schema sai → WA-E001', async () => {
+  it('gửi lệnh trước hello v2 → WS-E003; schema sai → WS-E003', async () => {
     const { wsUrl } = await start();
     const client = new Client(wsUrl);
     await client.open();
     client.send({ type: 'subscribe', topic: 'sim' });
     const err = await client.waitFor((m) => m['type'] === 'error');
-    expect((err['error'] as Msg)['code']).toBe('WA-E001');
+    expect((err['error'] as Msg)['code']).toBe('WS-E003');
     client.send({ type: 'subscribe', topic: 'Topic Sai!' });
     await viWait(
       () =>
         client.messages.filter(
-          (m) => m['type'] === 'error' && (m['error'] as Msg)['code'] === 'WA-E001',
+          (m) => m['type'] === 'error' && (m['error'] as Msg)['code'] === 'WS-E003',
         ).length >= 2,
     );
   });
@@ -239,17 +239,15 @@ describe('WS v2 lệnh + quyền', () => {
     expect((cancel['error'] as Msg)['code']).toBe('JOB-E001');
   });
 
-  it('v1 hello + sim.command vẫn chạy song song (web cũ không sửa)', async () => {
+  it('hello v1 bị từ chối WS-E001 + đóng 1008 (P6.1.1 xóa WS v1)', async () => {
     const { wsUrl } = await start();
     const client = new Client(wsUrl);
     await client.open();
     client.send({ type: 'hello', protocolVersion: 1 });
-    const welcome = await client.waitFor((m) => m['type'] === 'welcome');
-    expect(welcome['protocolVersion']).toBe(1);
-    client.send({ type: 'sim.command', cmd: 'run' });
-    const state = await client.waitFor((m) => m['type'] === 'sim.state' && m['state'] === 'RUNNING');
-    expect(state['state']).toBe('RUNNING');
-    client.send({ type: 'sim.command', cmd: 'pause' });
+    const err = await client.waitFor((m) => m['type'] === 'error');
+    expect((err['error'] as Msg)['code']).toBe('WS-E001');
+    await viWait(() => client.closed !== undefined);
+    expect(client.closed).toBe(1008);
   });
 });
 

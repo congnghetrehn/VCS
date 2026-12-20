@@ -43,7 +43,7 @@ export function hmiTagTypeOf(dataType: DataType): ExprType {
   return 'number';
 }
 
-/** `equipment` dạng đã có ở `GET /api/project`: id → role → tên tag. */
+/** `equipment` dạng đã có ở `GET /api/v1/project`: id → role → tên tag. */
 export type HmiEquipmentMap = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Dữ liệu resolver HMI từ tags + equipment (không @EQ.obs). */

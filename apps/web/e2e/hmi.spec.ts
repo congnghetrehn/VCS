@@ -21,7 +21,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -132,7 +132,7 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
   await expect(page.getByTestId('hmi-canvas')).toContainText('E2E-DESIGNER');
 
   const put1 = page.waitForResponse(
-    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+    (resp) => resp.url().includes('/api/v1/hmi/screens/overview') && resp.request().method() === 'PUT',
   );
   await page.getByTestId('hmi-publish').click();
   await put1;
@@ -154,7 +154,7 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
   await page.getByTestId('hmi-delete').click();
   await expect(page.getByTestId('hmi-widget-frame-text')).toHaveCount(0);
   const put2 = page.waitForResponse(
-    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+    (resp) => resp.url().includes('/api/v1/hmi/screens/overview') && resp.request().method() === 'PUT',
   );
   await page.getByTestId('hmi-publish').click();
   await put2;
@@ -355,7 +355,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
   // Publish: runtime button trong group đúng vị trí tuyệt đối (80/1280,
   // 240/1280 bề ngang) — khóa lỗi offset htmlControls Phase 0.
   const put1 = page.waitForResponse(
-    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+    (resp) => resp.url().includes('/api/v1/hmi/screens/overview') && resp.request().method() === 'PUT',
   );
   await page.getByTestId('hmi-publish').click();
   await put1;
@@ -383,7 +383,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
   await page.keyboard.press('Shift+ArrowLeft');
   await expect(info).toContainText('(60, 330)');
   const put2 = page.waitForResponse(
-    (resp) => resp.url().includes('/api/hmi/screens/overview') && resp.request().method() === 'PUT',
+    (resp) => resp.url().includes('/api/v1/hmi/screens/overview') && resp.request().method() === 'PUT',
   );
   await page.getByTestId('hmi-publish').click();
   await put2;

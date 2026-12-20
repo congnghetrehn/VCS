@@ -45,7 +45,7 @@ test.beforeAll(async () => {
     ['-y', 'pnpm@10.15.0', 'vcs', 'serve', FIXTURE, '--port', String(PORT)],
     { cwd: ROOT, stdio: 'ignore', detached: true },
   );
-  await waitForHealth(`${BASE}/api/health`, 60_000);
+  await waitForHealth(`${BASE}/api/v1/env/health`, 60_000);
 });
 
 test.afterAll(() => {

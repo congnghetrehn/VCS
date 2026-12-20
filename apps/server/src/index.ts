@@ -42,3 +42,5 @@ export { ProjectSession, SessionRef, validateProject, stopControllers, SESSION_C
 export type { ProjectSessionDeps, ValidatedProject, CloseSessionOptions } from './project-session.js';
 export { exportProjectPackage, importProjectPackage, inspectProjectPackage, PACKAGE_LIMITS, PACKAGE_MANIFEST_NAME } from './project-package.js';
 export type { ExportPackageOptions, ExportPackageResult, ImportPackageOptions, ImportPackageResult, PackageLimits } from './project-package.js';
+export { DataService, DataServiceError, aggregateProblems, readProjectSnapshot } from './data-service.js';
+export type { ApplyRenameResult, TransactionHook, UndoEntry } from './data-service.js';

@@ -57,13 +57,13 @@ describe('createHmiClient', () => {
       seen.push(`${method} ${url}`);
       const key = `${method} ${url}`;
       const routes: Record<string, { status: number; body: unknown }> = {
-        'GET /api/hmi': { status: 200, body: { screens: [{ id: 'main', title: 'Chính', etag: 'abc' }], errors: [] } },
-        'GET /api/hmi/config': { status: 200, body: { config: { schemaVersion: 1, startScreen: 'main', theme: 'dark', standard: 'isa101' }, errors: [] } },
-        'GET /api/hmi/screens/main': { status: 200, body: { screen: SCREEN, etag: 'abc' } },
-        'PUT /api/hmi/screens/main': { status: 200, body: { id: 'main', etag: 'abc', created: true } },
-        'DELETE /api/hmi/screens/main': { status: 200, body: { ok: true, id: 'main' } },
-        'GET /api/hmi/symbols': { status: 200, body: { symbols: [], errors: [] } },
-        'POST /api/hmi/validate': { status: 200, body: { ok: true, diagnostics: [] } },
+        'GET /api/v1/hmi': { status: 200, body: { screens: [{ id: 'main', title: 'Chính', etag: 'abc' }], errors: [] } },
+        'GET /api/v1/hmi/config': { status: 200, body: { config: { schemaVersion: 1, startScreen: 'main', theme: 'dark', standard: 'isa101' }, errors: [] } },
+        'GET /api/v1/hmi/screens/main': { status: 200, body: { screen: SCREEN, etag: 'abc' } },
+        'PUT /api/v1/hmi/screens/main': { status: 200, body: { id: 'main', etag: 'abc', created: true } },
+        'DELETE /api/v1/hmi/screens/main': { status: 200, body: { ok: true, id: 'main' } },
+        'GET /api/v1/hmi/symbols': { status: 200, body: { symbols: [], errors: [] } },
+        'POST /api/v1/hmi/validate': { status: 200, body: { ok: true, diagnostics: [] } },
       };
       const hit = routes[key];
       if (hit === undefined) throw new Error(`URL lạ ${key}`);
@@ -78,19 +78,19 @@ describe('createHmiClient', () => {
     expect(await client.listSymbols()).toEqual({ symbols: [], errors: [] });
     expect(await client.validate(SCREEN)).toEqual({ ok: true, diagnostics: [] });
     expect(seen).toEqual([
-      'GET /api/hmi',
-      'GET /api/hmi/config',
-      'GET /api/hmi/screens/main',
-      'PUT /api/hmi/screens/main',
-      'DELETE /api/hmi/screens/main',
-      'GET /api/hmi/symbols',
-      'POST /api/hmi/validate',
+      'GET /api/v1/hmi',
+      'GET /api/v1/hmi/config',
+      'GET /api/v1/hmi/screens/main',
+      'PUT /api/v1/hmi/screens/main',
+      'DELETE /api/v1/hmi/screens/main',
+      'GET /api/v1/hmi/symbols',
+      'POST /api/v1/hmi/validate',
     ]);
   });
 
   it('lỗi HTTP → HmiApiError giữ status/code/diagnostics (412, 400)', async () => {
     const client = createHmiClient(mockFetch({
-      '/api/hmi/screens/main': {
+      '/api/v1/hmi/screens/main': {
         status: 412,
         body: { error: { code: 'HMI-E001', message: 'etag không khớp' }, etag: 'moi' },
       },
@@ -103,7 +103,7 @@ describe('createHmiClient', () => {
       expect(err.message).toBe('etag không khớp');
     }
     const client400 = createHmiClient(mockFetch({
-      '/api/hmi/validate': {
+      '/api/v1/hmi/validate': {
         status: 400,
         body: { error: { code: 'HMI-E001', message: 'sai' }, diagnostics: [{ code: 'HMI-E002', severity: 'error', message: 'tag lạ' }] },
       },

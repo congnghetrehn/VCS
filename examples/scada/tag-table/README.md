@@ -66,8 +66,8 @@ pnpm vcs serve examples/motor-interlock
   `opcua_nodeId` của `tags.csv`.
 - Modbus: đọc thử discrete 0–5 và coil 10–11 ở `127.0.0.1:1502`,
   unit 1, đối chiếu với cột Modbus của `tags.csv`.
-- REST: `GET /api/comms/export/opcua-motor.csv` và
-  `GET /api/comms/export/modbus-motor.csv` phải trả đúng nội dung
+- REST: `GET /api/v1/comms/export/opcua-motor.csv` và
+  `GET /api/v1/comms/export/modbus-motor.csv` phải trả đúng nội dung
   hai file CSV trong ví dụ.
 
 ## Đưa sang dự án thật

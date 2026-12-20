@@ -33,10 +33,10 @@ async function makeApp(templatesDir?: string | null): Promise<FastifyInstance> {
   return app;
 }
 
-describe('GET /api/import/template', () => {
+describe('GET /api/v1/import/template', () => {
   it('trả 200 + header xlsx + attachment + bytes khớp file templates/', async () => {
     const app = await makeApp();
-    const res = await app.inject({ method: 'GET', url: '/api/import/template' });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/import/template' });
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toBe(TEMPLATE_CONTENT_TYPE);
     expect(res.headers['content-disposition']).toBe(
@@ -49,14 +49,14 @@ describe('GET /api/import/template', () => {
   it('trả 404 khi thư mục templates không có file mẫu', async () => {
     const empty = await mkdtemp(join(tmpdir(), 'vcs-template-404-'));
     const app = await makeApp(empty);
-    const res = await app.inject({ method: 'GET', url: '/api/import/template' });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/import/template' });
     expect(res.statusCode).toBe(404);
     expect(res.json<{ error: string }>().error).toContain(TEMPLATE_FILENAME);
   });
 
   it('trả 404 khi templatesDir = null', async () => {
     const app = await makeApp(null);
-    const res = await app.inject({ method: 'GET', url: '/api/import/template' });
+    const res = await app.inject({ method: 'GET', url: '/api/v1/import/template' });
     expect(res.statusCode).toBe(404);
   });
 });

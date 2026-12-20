@@ -186,8 +186,8 @@ describe('loadWorkspaceTokenHashes', () => {
   });
 });
 
-describe('guard đường cũ mutating (Q3) qua createServer', () => {
-  it('localhost POST cũ qua; ngoài loopback không token 401; witness 403; engineer token qua', async () => {
+describe('guard route miền mutating qua createServer (P6.1.1: chỉ /api/v1/*)', () => {
+  it('localhost POST qua; ngoài loopback không token 401; witness 403; engineer token qua', async () => {
     const witness = generateRoleToken('witness');
     const engineer = generateRoleToken('engineer');
     const server = await createServer(HELLO_TAGS, {
@@ -199,7 +199,7 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     const post = (headers: Record<string, string>, remoteAddress: string) =>
       server.fastify.inject({
         method: 'POST',
-        url: '/api/plc/build',
+        url: '/api/v1/plc/build',
         headers,
         remoteAddress,
       });
@@ -216,10 +216,18 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     // Engineer token ngoài loopback → qua.
     const eng = await post({ authorization: `Bearer ${engineer.token}` }, '192.168.1.50');
     expect(eng.statusCode).toBe(200);
-    // GET cũ ngoài loopback giữ bề mặt (không bắt token).
+    // GET env/health ngoài loopback: route v1 tự ép quyền — không token 401,
+    // witness token (viewEnv) qua. (Health cũ không token đã xóa P6.1.1.)
+    const getNoToken = await server.fastify.inject({
+      method: 'GET',
+      url: '/api/v1/env/health',
+      remoteAddress: '192.168.1.50',
+    });
+    expect(getNoToken.statusCode).toBe(401);
     const get = await server.fastify.inject({
       method: 'GET',
-      url: '/api/health',
+      url: '/api/v1/env/health',
+      headers: { authorization: `Bearer ${witness.token}` },
       remoteAddress: '192.168.1.50',
     });
     expect(get.statusCode).toBe(200);
@@ -240,7 +248,7 @@ describe('guard đường cũ mutating (Q3) qua createServer', () => {
     expect(server.startupWarnings.map((w) => w.code)).toContain('AUTH-W001');
     const res = await server.fastify.inject({
       method: 'POST',
-      url: '/api/plc/build',
+      url: '/api/v1/plc/build',
       headers: { authorization: 'Bearer legacy-secret' },
       remoteAddress: '192.168.1.50',
     });

@@ -139,7 +139,7 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'WS-E001': {
     severity: 'error',
     title: 'Phiên bản giao thức không khớp',
-    hint: 'Nâng cấp client/server lên cùng PROTOCOL_VERSION.',
+    hint: 'Nâng cấp client lên WS protocol 2 (M6 §3.3); WS v1 đã bị xóa ở P6.1.1.',
   },
   'WS-E002': {
     severity: 'error',
@@ -149,7 +149,7 @@ export const PRJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'WS-E003': {
     severity: 'error',
     title: 'Thông điệp WebSocket không hợp lệ',
-    hint: "Gửi đúng schema giao thức (xem M0 §9.2): hello trước, rồi mới lệnh; timeScale phải là số > 0 hoặc 'max'.",
+    hint: "Gửi đúng schema WS v2 (M6 §3.3): hello {protocol:2} trước, rồi mới subscribe/lệnh.",
   },
 });
 
@@ -1183,6 +1183,60 @@ export const PJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Xuất gói dự án đã loại trừ file bí mật/không được đóng gói',
     hint: 'File *.env*, *token*, *secret*, khóa *.pem/*.key, .git/, node_modules/, fixtures-real/ và workspace.yaml không bao giờ vào gói; chuyển bí mật qua kênh riêng nếu cần.',
+  },
+});
+
+/** Danh mục mã reference graph/rename M6 (docs/specs/M6-webapp-spec.md/§7.4, §17; P6.1.1). */
+export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'REF-E001': {
+    severity: 'error',
+    title: 'Tham chiếu treo trong reference graph',
+    hint: 'Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo.',
+  },
+  'REF-E002': {
+    severity: 'error',
+    title: 'Rename tag thuộc nguồn I/O list bị chặn',
+    hint: 'Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn.',
+  },
+  'REF-E003': {
+    severity: 'error',
+    title: 'Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng',
+    hint: 'Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename.',
+  },
+  'REF-E004': {
+    severity: 'error',
+    title: 'Không tìm thấy entity trong reference graph',
+    hint: 'Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs.',
+  },
+  'REF-E005': {
+    severity: 'error',
+    title: 'Undo rename không khả dụng hoặc xung đột',
+    hint: 'Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần.',
+  },
+  'REF-E006': {
+    severity: 'error',
+    title: 'Rename chạm file sinh tự động',
+    hint: 'Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**.',
+  },
+  'REF-W001': {
+    severity: 'warning',
+    title: 'Symbol PLC không khớp tag/block đã biết (không chắc chắn)',
+    hint: 'Kiểm tra symbol trong TIA/PLCSIM; nếu là tag thì khai báo trong tags/, nếu là DB/FB thì định nghĩa block trong plc/.',
+  },
+  'REF-W002': {
+    severity: 'warning',
+    title: 'Vị trí tham chiếu không sửa tự động được khi rename',
+    hint: 'Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename.',
+  },
+  'REF-W003': {
+    severity: 'warning',
+    title: 'Graph bỏ qua định nghĩa trùng hoặc file không parse được',
+    hint: 'Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo.',
+  },
+  'REF-W004': {
+    severity: 'warning',
+    title: 'Rename tag có địa chỉ/nguồn I/O list — nguy cơ lệch nguồn ngoài',
+    hint: 'Cập nhật I/O list/SCADA/tài liệu ngoài nếu tên tag là hợp đồng giao tiếp.',
   },
 });
 

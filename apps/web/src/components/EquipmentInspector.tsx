@@ -2,7 +2,7 @@
 // Chọn thiết bị → observables + giá trị từng role (raw + eng do server tính,
 // cờ vượt dải) + lỗi đang chèn (clear) + chèn lỗi/preset qua WS + đặt
 // manual/source cho model có source (hasSource, vd analog_sensor).
-// Dữ liệu live qua GET /api/plant (poll 1 s, cùng nhịp PlantFaultPanel);
+// Dữ liệu live qua GET /api/v1/plant (poll 1 s, cùng nhịp PlantFaultPanel);
 // WS plant.manual.set/plant.source.set không có ack — nút đặt xong thì
 // poll sau tự cập nhật.
 
