@@ -24,9 +24,11 @@
  * - `srcMap`: UId → chỉ số câu lệnh IR (gồm cả câu lệnh tiêu thụ giá trị của
  *   node — producers được truyền xuôi qua PinValue).
  */
-import { diag, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
+import { diag, PID_CATALOG, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
 import {
   getStdBlockDef,
+  isPidCompactAlias,
+  PID_COMPACT_ALIAS_WARNING,
   type IrDb,
   type IrExpr,
   type IrInterface,
@@ -42,7 +44,8 @@ import { classifyIntrinsic, commonType, irTypeEquals, isPrimitive, widen } from 
 
 /** Diagnostic SML cho module này (cùng mẫu interface.ts/convert.ts/import.ts). */
 function smlDiag(code: string, message: string, source: string): Diagnostic {
-  return diag(code, SML_CATALOG.get(code)?.severity ?? 'warning', message, { file: source }, SML_CATALOG.get(code)?.hint);
+  const info = SML_CATALOG.get(code) ?? PID_CATALOG.get(code);
+  return diag(code, info?.severity ?? 'warning', message, { file: source }, info?.hint);
 }
 
 /** Tên sentinel cho stub (không có handler → RuntimeFault SYS_UNSUPPORTED). */
@@ -197,6 +200,18 @@ class FlgLowerer {
   private error(code: string, message: string): void {
     this.failed = true;
     this.diagnostics.push(smlDiag(code, `${message} (block '${this.ctx.block.name}', file '${this.ctx.source}')`, this.ctx.source));
+  }
+
+  /** Cảnh báo không làm hỏng block (PID-W001 alias PID_Compact, P6.2.2). */
+  private warnPidCompact(node: FlgNode): void {
+    if (!isPidCompactAlias(node.name)) return;
+    this.diagnostics.push(
+      smlDiag(
+        'PID-W001',
+        `${PID_COMPACT_ALIAS_WARNING} (UId ${node.uid}, block '${this.ctx.block.name}', file '${this.ctx.source}')`,
+        this.ctx.source,
+      ),
+    );
   }
 
   private unsupportedDiag(name: string, detail: string): void {
@@ -841,6 +856,7 @@ class FlgLowerer {
   }
 
   private lowerStdBox(node: FlgNode): void {
+    this.warnPidCompact(node);
     const def = getStdBlockDef(node.name);
     if (def === undefined) {
       this.error('SML-E010', `hộp chuẩn '${node.name}' không có trong std lib`);
@@ -951,6 +967,20 @@ class FlgLowerer {
   }
 
   private lowerStdCall(node: FlgNode, def: StdBlockDef, en: PinValue): void {
+    this.warnPidCompact(node);
+    // Parameter ngoài interface std → lỗi ồn ào, không bỏ qua im lặng
+    // (vd tham số PID_Compact hãng chưa mô phỏng, P6.2.2).
+    const known = new Set(
+      [...def.input, ...def.output].map((f) => f.name.toLowerCase()),
+    );
+    for (const param of node.params ?? []) {
+      if (!known.has(param.name.toLowerCase())) {
+        this.error(
+          'SML-E010',
+          `tham số '${param.name}' của '${node.name}' (UId ${node.uid}) không có trong interface ${def.name} — chưa mô phỏng, không bỏ qua`,
+        );
+      }
+    }
     const instance = this.resolveInstance(node);
     if (instance === undefined) return;
     const inArgs: [string, IrExpr][] = [];

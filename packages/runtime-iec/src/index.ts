@@ -52,7 +52,7 @@ export { SoftPlc, dbNumbersForProgram } from './softplc.js';
 export type { SoftPlcConfig, ScanInfo, SoftPlcSnapshot } from './softplc.js';
 export { softPlcExtension } from './extension.js';
 // P1.5 — system block (M1 §9).
-export { getStdBlockDef, stdBlockInterface, STD_BLOCKS, createStdSysCalls, initialPidState, stepPid } from './std/index.js';
+export { getStdBlockDef, stdBlockInterface, STD_BLOCKS, createStdSysCalls, initialPidState, stepPid, isPidCompactAlias, PID_COMPACT_ALIAS_WARNING } from './std/index.js';
 export type { StdBlockDef, StdBlockKind, StdBlockName, StdFieldDecl, PidInputs, PidMode, PidOutputs, PidState, PidStepResult } from './std/index.js';
 // P1.7 — golden runner (M1 §12.1).
 export { GoldenError, parseGoldenYaml, runGolden } from './golden/runner.js';

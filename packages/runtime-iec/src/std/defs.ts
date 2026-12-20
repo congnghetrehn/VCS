@@ -366,12 +366,25 @@ for (const raw of DEFS) {
 }
 // Ten kieu TIA SCL (kit VERIFY import that tren rig V21, live 2026-12-16):
 // TON_TIME/TP_TIME/TOF_TIME/CTUD_INT la cung block voi TON/TP/TOF/CTUD.
+// PID_COMPACT (P6.2.2): alias PID_SIM mo phong don gian hoa — KHONG co
+// tai lieu/mau PID_Compact trong docs/facts/ nen tuong duong hang
+// UNVERIFIED; moi duong compile/import phai phat PID-W001 khi dung alias.
 const TIA_TYPE_ALIASES: Readonly<Record<string, string>> = {
   TON_TIME: 'TON',
   TP_TIME: 'TP',
   TOF_TIME: 'TOF',
   CTUD_INT: 'CTUD',
+  PID_COMPACT: 'PID_SIM',
 };
+
+/** Thông điệp PID-W001 dùng chung mọi frontend (SCL/LAD/SimaticML). */
+export const PID_COMPACT_ALIAS_WARNING =
+  'PID_Compact chạy bằng PID_SIM mô phỏng đơn giản hóa (UNVERIFIED so với hãng) — khác biệt docs/semantics.md/§25';
+
+/** Tên này có phải alias PID_Compact của PID_SIM không (không phân biệt hoa/thường). */
+export function isPidCompactAlias(name: string): boolean {
+  return name.toUpperCase() === 'PID_COMPACT';
+}
 
 /** Đủ 12 block, key hoa ('TON', …, 'PID_SIM'). */
 export const STD_BLOCKS: ReadonlyMap<string, StdBlockDef> = BY_NAME;

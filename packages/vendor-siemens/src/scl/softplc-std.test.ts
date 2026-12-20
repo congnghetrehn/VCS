@@ -629,3 +629,55 @@ END_ORGANIZATION_BLOCK`,
     expect(errors.some((d) => d.message.includes('ThamSoLa'))).toBe(true);
   });
 });
+
+describe('pipeline std — alias PID_Compact qua SCL (P6.2.2, fixture tổng hợp)', () => {
+  it('fixture pid.scl: PID-W001 một lần, chạy như PID_SIM Out 20→21', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(
+      new URL('../../../../fixtures/pid-compact-synth/pid.scl', import.meta.url),
+      'utf8',
+    );
+    const { program, diagnostics } = compileSclProgram(src, 'pid.scl');
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const warnings = diagnostics.filter((d) => d.code === 'PID-W001');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.severity).toBe('warning');
+    expect(warnings[0]?.message).toContain('mô phỏng đơn giản hóa');
+    const plc = new SoftPlc(program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
+    plc.start();
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(20);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"PID1".Out')).toBe(21);
+  });
+
+  it('static kiểu PID_Compact trong FB: PID-W001 tại khai báo, multi-instance chạy', () => {
+    const { program, diagnostics } = compileSclProgram(
+      `FUNCTION_BLOCK "FB_Pid"
+VAR_OUTPUT
+  outVal : Real;
+END_VAR
+VAR
+  pid : PID_Compact;
+END_VAR
+BEGIN
+  #pid(Setpoint := 50.0, PV := 40.0, Kp := 2.0);
+  #outVal := #pid.Out;
+END_FUNCTION_BLOCK
+DATA_BLOCK "FB_Pid_DB" "FB_Pid"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "FB_Pid_DB"();
+END_ORGANIZATION_BLOCK`,
+      'T.scl',
+    );
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(diagnostics.filter((d) => d.code === 'PID-W001')).toHaveLength(1);
+    const plc = new SoftPlc(program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
+    plc.start();
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"FB_Pid_DB".outVal')).toBe(20);
+  });
+});

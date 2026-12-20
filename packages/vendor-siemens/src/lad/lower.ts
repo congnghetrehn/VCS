@@ -269,7 +269,8 @@ export function compileLad(input: unknown, opts: CompileLadOptions = {}): Compil
   }
   const { block, networkMap } = lowerLad(validated);
   ctx.blocks.set(block.id, block);
-  return { program: programFromCtx(ctx), networkMap, diagnostics: [] };
+  // Giữ warning (vd PID-W001 alias PID_Compact) — không nuốt khi thành công.
+  return { program: programFromCtx(ctx), networkMap, diagnostics: sortDiagnostics(validated.diagnostics) };
 }
 
 /** Biên dịch trực tiếp một LadBlock đã có (bỏ qua bước parse zod). */
@@ -282,5 +283,5 @@ export function compileLadBlock(block: LadBlock, opts: CompileLadOptions = {}): 
   }
   const { block: irBlock, networkMap } = lowerLad(validated);
   ctx.blocks.set(irBlock.id, irBlock);
-  return { program: programFromCtx(ctx), networkMap, diagnostics: [] };
+  return { program: programFromCtx(ctx), networkMap, diagnostics: sortDiagnostics(validated.diagnostics) };
 }

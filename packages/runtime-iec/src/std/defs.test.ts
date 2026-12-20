@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { IrField } from '../ir.js';
-import { getStdBlockDef, stdBlockInterface, STD_BLOCKS } from './defs.js';
+import { getStdBlockDef, stdBlockInterface, STD_BLOCKS, isPidCompactAlias } from './defs.js';
 
 /** Dạng gọn để deep-equal layout: [tên, kiểu, byteOffset, bitOffset|null, size, hidden?]. */
 function compact(fields: IrField[]): [string, string, number, number | null, number, boolean][] {
@@ -280,6 +280,15 @@ describe('std defs — layout bảng O (M1 §3.4)', () => {
     const def = getStdBlockDef('PID_SIM');
     expect(def?.layout.find((f) => f.name === 'Kp')?.init).toBe(1);
     expect(def?.layout.find((f) => f.name === 'ActiveMode')?.init).toBe(1);
+  });
+
+  it('alias PID_Compact → PID_SIM (P6.2.2), isPidCompactAlias nhận mọi hoa/thường', () => {
+    expect(getStdBlockDef('PID_Compact')?.name).toBe('PID_SIM');
+    expect(getStdBlockDef('pid_compact')?.name).toBe('PID_SIM');
+    expect(stdBlockInterface('PID_Compact')?.input.map((v) => v.name)).toContain('Setpoint');
+    expect(isPidCompactAlias('PID_Compact')).toBe(true);
+    expect(isPidCompactAlias('PID_SIM')).toBe(false);
+    expect(isPidCompactAlias('TON')).toBe(false);
   });
 
   it("getStdBlockDef('nope') → undefined; tra cứu không phân biệt hoa/thường", () => {

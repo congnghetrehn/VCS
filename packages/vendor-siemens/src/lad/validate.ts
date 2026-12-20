@@ -8,10 +8,10 @@
 //    + chỉ số element, OQ-193).
 // Lower (lower.ts) chỉ dịch ValidatedLad → IR, không kiểm tra lại kiểu.
 
-import { diag } from '@vcs/schemas';
+import { diag, PID_CATALOG } from '@vcs/schemas';
 import type { Diagnostic, TagDef } from '@vcs/schemas';
 import type { IrExpr, IrField, IrInterface, IrLValue, IrType, IrVar, PrimitiveType } from '@vcs/runtime-iec';
-import { getStdBlockDef, isFloatType } from '@vcs/runtime-iec';
+import { getStdBlockDef, isFloatType, isPidCompactAlias, PID_COMPACT_ALIAS_WARNING } from '@vcs/runtime-iec';
 import type { StdBlockDef, StdBlockName } from '@vcs/runtime-iec';
 import { parseAddress } from '../address.js';
 import type { AbsAddress } from '../address.js';
@@ -102,6 +102,7 @@ const STD_BOX_FNS: ReadonlySet<string> = new Set([
   'R_TRIG',
   'F_TRIG',
   'PID_SIM',
+  'PID_COMPACT',
 ]);
 
 function isNumericType(t: IrType): boolean {
@@ -227,6 +228,7 @@ function resolveTypeString(
   placement: Section,
   ctx: CompileContext | undefined,
   err: (code: string, message: string) => void,
+  warn?: (code: string, message: string) => void,
 ): ResolvedType | undefined {
   const trimmed = s.trim();
   const arr = ARRAY_RE.exec(trimmed);
@@ -263,6 +265,9 @@ function resolveTypeString(
   const lower = trimmed.toLowerCase();
   const std = getStdBlockDef(trimmed);
   if (std !== undefined) {
+    if (placement === 'static' && isPidCompactAlias(trimmed)) {
+      warn?.('PID-W001', PID_COMPACT_ALIAS_WARNING);
+    }
     if (placement !== 'static') {
       err('LAD-T004', `kiểu '${trimmed}' là system block, chỉ dùng ở VAR (static) hoặc DATA_BLOCK`);
       return undefined;
@@ -295,6 +300,11 @@ export function validateLad(block: LadBlock, opts: ValidateLadOptions = {}): Val
   const err = (code: string, message: string): void => {
     diagnostics.push(diag(code, 'error', message, { file: fileName, line: 1, col: 1 }));
   };
+  const warn = (code: string, message: string): void => {
+    diagnostics.push(
+      diag(code, PID_CATALOG.get(code)?.severity ?? 'warning', message, { file: fileName, line: 1, col: 1 }, PID_CATALOG.get(code)?.hint),
+    );
+  };
   const ctx = opts.ctx;
 
   // --- 1. Interface: trùng tên / FC-OB có static / kiểu / init ----------
@@ -325,9 +335,17 @@ export function validateLad(block: LadBlock, opts: ValidateLadOptions = {}): Val
         err('LAD-T009', `biến '${decl.name}' trùng tên block '${block.name}'`);
         continue;
       }
-      const resolved = resolveTypeString(decl.type, section, ctx, (code, message) => {
-        err(code, `biến '${decl.name}': ${message}`);
-      });
+      const resolved = resolveTypeString(
+        decl.type,
+        section,
+        ctx,
+        (code, message) => {
+          err(code, `biến '${decl.name}': ${message}`);
+        },
+        (code, message) => {
+          warn(code, `biến '${decl.name}': ${message}`);
+        },
+      );
       if (resolved === undefined) continue;
       if (decl.init !== undefined) {
         checkInit(decl.name, resolved.type, decl.init, err);
@@ -443,6 +461,12 @@ class LadValidator {
 
   private err(code: string, message: string): void {
     this.diags.push(diag(code, 'error', message, { file: this.fileName, line: 1, col: 1 }));
+  }
+
+  private warn(code: string, message: string): void {
+    this.diags.push(
+      diag(code, PID_CATALOG.get(code)?.severity ?? 'warning', message, { file: this.fileName, line: 1, col: 1 }, PID_CATALOG.get(code)?.hint),
+    );
   }
 
   private ctxMsg(netId: string, idx: number, message: string): string {
@@ -706,7 +730,11 @@ class LadValidator {
       return undefined;
     }
     if (STD_BOX_FNS.has(fn)) {
-      const box = this.validateStdBox(fn as StdBlockName, el, netId, idx);
+      if (isPidCompactAlias(fn)) {
+        this.warn('PID-W001', this.ctxMsg(netId, idx, PID_COMPACT_ALIAS_WARNING));
+      }
+      const canonical = isPidCompactAlias(fn) ? 'PID_SIM' : (fn as StdBlockName);
+      const box = this.validateStdBox(canonical, el, netId, idx);
       return box === undefined ? undefined : { t: 'box', box };
     }
     if (fn === 'EQ' || fn === 'NE' || fn === 'LT' || fn === 'LE' || fn === 'GT' || fn === 'GE') {
