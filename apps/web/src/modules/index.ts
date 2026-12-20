@@ -180,10 +180,48 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 60,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('run/overview'),
+    commands: [
+      {
+        id: 'run.overview',
+        title: i18nText('run.command.overview'),
+        keywords: ['run', 'console', 'overview', 'tong quan'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/overview`);
+        },
+      },
+      {
+        id: 'run.watch',
+        title: i18nText('run.command.watch'),
+        keywords: ['run', 'watch', 'force', 'tag'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/watch`);
+        },
+      },
+      {
+        id: 'run.scope',
+        title: i18nText('run.command.scope'),
+        keywords: ['run', 'scope', 'trace', 'trigger', 'cursor'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/scope`);
+        },
+      },
+    ],
     routes: [
-      ph('/p/:p/run/overview', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
-      ph('/p/:p/run/watch', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
-      ph('/p/:p/run/scope', 'module.run', 'P6.2.3', 'shell.next.run'),
+      {
+        path: '/p/:p/run/overview',
+        title: i18nText('run.overview.title'),
+        load: new LazyLoader(() => import('../views/RunOverviewView.js')),
+      },
+      {
+        path: '/p/:p/run/watch',
+        title: i18nText('run.watch.title'),
+        load: new LazyLoader(() => import('../views/RunWatchView.js')),
+      },
+      {
+        path: '/p/:p/run/scope',
+        title: i18nText('run.scope.title'),
+        load: new LazyLoader(() => import('../views/RunScopeView.js')),
+      },
       ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
       ph('/p/:p/run/events', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),
       {

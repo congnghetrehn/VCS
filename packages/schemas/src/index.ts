@@ -327,3 +327,26 @@ export type {
   ReplayResult,
   HistoryQuery,
 } from './recording.js';
+export {
+  RUN_LAYOUT_ID_RE,
+  SCOPE_MAX_SIGNALS,
+  EMPTY_RUN_LAYOUTS,
+  watchItemSchema,
+  watchGroupSchema,
+  scopeSignalSchema,
+  scopeTriggerSchema,
+  runLayoutSchema,
+  runLayoutsFileSchema,
+  runLayoutsResponseSchema,
+  runLayoutsSaveBodySchema,
+} from './run-layouts.js';
+export type {
+  WatchItem,
+  WatchGroup,
+  ScopeSignal,
+  ScopeTrigger,
+  RunLayout,
+  RunLayoutsFile,
+  RunLayoutsResponse,
+  RunLayoutsSaveBody,
+} from './run-layouts.js';

@@ -21,6 +21,41 @@ import { WsV2Client, loadToken } from './ws-v2-client.js';
 
 let client: WsV2Client | null = null;
 
+/** Listener topic động (run console đăng ký tags/plc khi mount). */
+const topicListeners = new Map<string, Set<(event: EventV2) => void>>();
+
+/**
+ * Đăng ký nhận sự kiện một topic WS v2 ngoài topics nền của shell
+ * (P6.2.3: run console topic `tags`). Trả hàm hủy; listener cuối rời
+ * đi thì unsubscribe phía server. Client chưa có (chưa start) vẫn ghi
+ * nhận — startShellConnection đăng ký lại khi welcome.
+ */
+export function onShellTopic(
+  topic: string,
+  handler: (event: EventV2) => void,
+): () => void {
+  let set = topicListeners.get(topic);
+  if (set === undefined) {
+    set = new Set();
+    topicListeners.set(topic, set);
+    client?.subscribe(topic);
+  }
+  set.add(handler);
+  return () => {
+    set.delete(handler);
+    if (set.size === 0) {
+      topicListeners.delete(topic);
+      client?.unsubscribe(topic);
+    }
+  };
+}
+
+/** Gửi lệnh WS v2 bất kỳ qua client shell (lỗi ném cho caller hiện). */
+export function shellCommand(cmd: string, args?: unknown): Promise<unknown> {
+  if (client === null) return Promise.reject(new Error('WS v2 chưa kết nối'));
+  return client.command(cmd, args);
+}
+
 export function shellClient(): WsV2Client | null {
   return client;
 }
@@ -73,6 +108,10 @@ function eventSummary(event: EventV2): string {
 }
 
 function applyEvent(event: EventV2): void {
+  const listeners = topicListeners.get(event.topic);
+  if (listeners !== undefined) {
+    for (const handler of [...listeners]) handler(event);
+  }
   const shell = useShellStore.getState();
   const data = event.data;
   switch (event.topic) {
@@ -147,7 +186,8 @@ function applyEvent(event: EventV2): void {
     default:
       break;
   }
-  if (event.type !== 'snapshot') {
+  // Topic tags/plc nhịp 10 Hz: không đổ vào event log shell.
+  if (event.type !== 'snapshot' && event.topic !== 'tags' && event.topic !== 'plc') {
     shell.pushEvent({
       atMs: Date.now(),
       topic: event.topic,
@@ -245,6 +285,7 @@ export function startShellConnection(): void {
           projectName: welcome.project.name,
           sim: welcome.sim,
         });
+        for (const topic of topicListeners.keys()) client?.subscribe(topic);
         useSimStore.getState().setProject(welcome.project.name, welcome.project.language);
         useSimStore.getState().applyState(welcome.sim);
         void fetchShellRest();

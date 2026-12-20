@@ -54,10 +54,28 @@ const tagsSnapshotSchema = z.object({
       description: z.string().optional(),
       owner: z.enum(['plant', 'controller', 'free']),
       writable: z.boolean(),
+      /** P6.2.3 additive (watch raw/eng + nhóm thiết bị): scaling AI/AO,
+       * equipment/role của tag, kind tín hiệu. Client cũ bỏ qua. */
+      scaling: z
+        .object({
+          rawMin: z.number(),
+          rawMax: z.number(),
+          engMin: z.number(),
+          engMax: z.number(),
+          unit: z.string().optional(),
+        })
+        .optional(),
+      equipment: z.string().optional(),
+      role: z.string().optional(),
+      kind: z.enum(['DI', 'DO', 'AI', 'AO']).nullable().optional(),
     }),
   ),
   values: z.array(tagValueSchema),
   simTimeMs: z.number().int().min(0),
+  /** P6.2.3 additive: quality song song values + ref đang force (badge
+   * watch). Vắng mặt ở server cũ → client hiện '—', không bịa good. */
+  qualities: z.array(z.enum(['good', 'bad', 'uncertain'])).optional(),
+  forced: z.array(z.object({ ref: z.string(), value: tagValueSchema })).optional(),
 });
 
 const tagsDeltaSchema = z.object({

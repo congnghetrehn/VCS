@@ -196,13 +196,13 @@ async function helloClient(
 }
 
 const EXPECTED_DEFS = [
-  { name: 'BTN_START', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', owner: 'free', writable: true },
-  { name: 'SW_AUTO', type: 'Bool', area: 'I', address: '%I0.1', controller: 'PLC1', owner: 'free', writable: true },
-  { name: 'PT01', type: 'Int', area: 'I', address: '%IW64', controller: 'PLC1', owner: 'free', writable: true },
-  { name: 'LAMP_RUN', type: 'Bool', area: 'Q', address: '%Q0.0', controller: 'PLC1', owner: 'controller', writable: false },
-  { name: 'LAMP_AUTO', type: 'Bool', area: 'Q', address: '%Q0.1', controller: 'PLC1', owner: 'controller', writable: false },
-  { name: 'LAMP_HEARTBEAT', type: 'Bool', area: 'Q', address: '%Q0.2', controller: 'PLC1', owner: 'controller', writable: false },
-  { name: 'SCAN_CNT', type: 'Int', area: 'Q', address: '%QW64', controller: 'PLC1', owner: 'controller', writable: false },
+  { name: 'BTN_START', type: 'Bool', area: 'I', address: '%I0.0', controller: 'PLC1', owner: 'free', writable: true, kind: 'DI' },
+  { name: 'SW_AUTO', type: 'Bool', area: 'I', address: '%I0.1', controller: 'PLC1', owner: 'free', writable: true, kind: 'DI' },
+  { name: 'PT01', type: 'Int', area: 'I', address: '%IW64', controller: 'PLC1', owner: 'free', writable: true, kind: 'AI', scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 10, unit: 'bar' } },
+  { name: 'LAMP_RUN', type: 'Bool', area: 'Q', address: '%Q0.0', controller: 'PLC1', owner: 'controller', writable: false, kind: 'DO' },
+  { name: 'LAMP_AUTO', type: 'Bool', area: 'Q', address: '%Q0.1', controller: 'PLC1', owner: 'controller', writable: false, kind: 'DO' },
+  { name: 'LAMP_HEARTBEAT', type: 'Bool', area: 'Q', address: '%Q0.2', controller: 'PLC1', owner: 'controller', writable: false, kind: 'DO' },
+  { name: 'SCAN_CNT', type: 'Int', area: 'Q', address: '%QW64', controller: 'PLC1', owner: 'controller', writable: false, kind: 'AO' },
   { name: 'M_FLAG', type: 'Bool', area: 'M', address: '%M0.0', controller: 'PLC1', owner: 'controller', writable: false },
   { name: 'M_CNT', type: 'Int', area: 'M', address: '%MW2', controller: 'PLC1', owner: 'controller', writable: false },
   { name: 'M_ALARM', type: 'Bool', area: 'M', address: '%M0.1', controller: 'PLC1', owner: 'controller', writable: false },
@@ -295,6 +295,9 @@ describe('WS /ws — subscribe/snapshot (OQ-033/049)', () => {
       simTimeMs: 0,
       defs: EXPECTED_DEFS,
       values: INITIAL_VALUES,
+      // P6.2.3 additive: quality + forced trong snapshot (OQ-526).
+      qualities: [...Array<string>(7).fill('good'), ...Array<string>(5).fill('bad')],
+      forced: [],
     });
   });
 
@@ -475,6 +478,9 @@ describe('WS /ws — golden S1 (§12)', () => {
       simTimeMs: 0,
       defs: EXPECTED_DEFS,
       values: INITIAL_VALUES,
+      // P6.2.3 additive: quality + forced trong snapshot (OQ-526).
+      qualities: [...Array<string>(7).fill('good'), ...Array<string>(5).fill('bad')],
+      forced: [],
     });
     await c.waitFor(
       (m) => m.type === 'sim.state' && m.state === 'IDLE' && m.simTimeMs === 0,

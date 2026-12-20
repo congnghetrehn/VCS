@@ -215,7 +215,12 @@ export class TagBroker {
    * (DENIED) → post() xếp hàng; mô phỏng không chạy → applyIfIdle() ngay.
    * Chưa attach hooks → UNSUPPORTED (fail-loud, không ghi lặng).
    */
-  write(name: string, v: TagValue, source: 'hmi' | 'gateway'): WriteResult {
+  write(
+    name: string,
+    v: TagValue,
+    source: 'hmi' | 'gateway',
+    opts?: { journalSource?: 'hmi' | 'watch' | 'gateway' },
+  ): WriteResult {
     const def = this.#byName.get(name);
     if (def === undefined) {
       return { ok: false, code: 'NOT_FOUND', message: `tag '${name}' không tồn tại` };
@@ -265,7 +270,7 @@ export class TagBroker {
     hooks.post({
       label: `broker:write ${name}`,
       run: () => {
-        this.#executeWrite(def, v, source, applied);
+        this.#executeWrite(def, v, source, applied, opts?.journalSource ?? source);
       },
     });
     if (!hooks.isRunning()) hooks.applyIfIdle();
@@ -367,7 +372,13 @@ export class TagBroker {
 
   /** Thực thi ghi đã xếp hàng (chạy trong drain, đầu bước kế). Lỗi lúc
    * chạy → diagnostic COM-W030 (có sink) hoặc ném lại (drain phát SIM-E001). */
-  #executeWrite(def: TagDef, v: TagValue, source: 'hmi' | 'gateway', applied: 'step' | 'immediate'): void {
+  #executeWrite(
+    def: TagDef,
+    v: TagValue,
+    source: 'hmi' | 'gateway',
+    applied: 'step' | 'immediate',
+    journalSource: 'hmi' | 'watch' | 'gateway',
+  ): void {
     try {
       if (def.area === 'I' || def.area === 'Q') {
         const h = this.#tags.handle(def.name);
@@ -376,7 +387,7 @@ export class TagBroker {
         }
         this.#tags.write(h, v, source);
         this.#sim.journal.record({
-          kind: 'tag.write', source, applied, name: def.name, value: v,
+          kind: 'tag.write', source: journalSource, applied, name: def.name, value: v,
         });
         return;
       }
@@ -385,7 +396,7 @@ export class TagBroker {
         try {
           c.write(def.name, v);
           this.#sim.journal.record({
-            kind: 'tag.write', source, applied, name: def.name, value: v,
+            kind: 'tag.write', source: journalSource, applied, name: def.name, value: v,
           });
           return;
         } catch (err) {
