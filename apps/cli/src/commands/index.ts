@@ -28,6 +28,8 @@ import {
   dataSourcesAddCommand,
   dataSourcesImportCommand,
   dataSourcesListCommand,
+  dataTopologySuggestCommand,
+  dataTopologyValidateCommand,
 } from './data.js';
 import { irDumpCommand } from './ir.js';
 import { VERSION, versionCommand } from './version.js';
@@ -559,6 +561,32 @@ export function createProgram(): Command {
         opts: { json?: boolean; export?: string; failOn?: string },
       ) => {
         process.exitCode = await dataConsistencyCommand(dir, opts);
+      },
+    );
+
+  const topology = data
+    .command('topology')
+    .description('Topology thiết bị plant/topology.yaml (M6 §7.2, P6.1.4; parity API /api/v1/data/topology)');
+  topology
+    .command('validate')
+    .description('Validate topology TOP-* (exit 0 ok, 2 vượt --fail-on, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .option('--fail-on <level>', 'error|warning|never (mặc định error)')
+    .action(
+      (dir: string | undefined, opts: { json?: boolean; failOn?: string }) => {
+        process.exitCode = dataTopologyValidateCommand(dir, opts);
+      },
+    );
+  topology
+    .command('suggest')
+    .description('Gợi ý cạnh topology kèm bằng chứng C&E/link/tên, không ghi file (exit 0/2/3 như validate)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .option('--fail-on <level>', 'error|warning|never (mặc định error)')
+    .action(
+      (dir: string | undefined, opts: { json?: boolean; failOn?: string }) => {
+        process.exitCode = dataTopologySuggestCommand(dir, opts);
       },
     );
 

@@ -12,6 +12,8 @@ import {
   dataSourcesAddCommand,
   dataSourcesImportCommand,
   dataSourcesListCommand,
+  dataTopologySuggestCommand,
+  dataTopologyValidateCommand,
 } from './data.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -173,5 +175,58 @@ describe('vcs data consistency (P6.1.3)', () => {
     } finally {
       store.close();
     }
+  });
+});
+
+describe('vcs data topology validate|suggest (P6.1.4)', () => {
+  it('chưa có topology: validate exit 0 trống có lý do; suggest in bằng chứng, không ghi file', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
+    await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    const { lines } = capture();
+    expect(dataTopologyValidateCommand(dir)).toBe(0);
+    expect(lines.join('\n')).toContain('chưa có file');
+    expect(dataTopologySuggestCommand(dir)).toBe(0);
+    const out = lines.join('\n');
+    expect(out).toContain('BC01 -> BC02 [material]');
+    expect(out).toContain('C&E');
+    expect(out).toContain('điểm cắm');
+    await expect(readFile(join(dir, 'plant', 'topology.yaml'), 'utf8')).rejects.toThrow();
+  });
+
+  it('topology lỗi TOP-E001 exit 2; cảnh báo chỉ exit 2 khi --fail-on warning; sai tham số exit 3', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
+    await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    capture();
+    await writeFile(
+      join(dir, 'plant', 'topology.yaml'),
+      'schemaVersion: 1\nnodes:\n  - equipment: XX99\nedges: []\n',
+    );
+    expect(dataTopologyValidateCommand(dir)).toBe(2);
+    expect(dataTopologyValidateCommand(dir, { failOn: 'never' })).toBe(0);
+    await writeFile(
+      join(dir, 'plant', 'topology.yaml'),
+      'schemaVersion: 1\nnodes:\n  - equipment: BC01\nedges: []\n',
+    );
+    // Thiết bị còn lại chưa vào topology = TOP-W002.
+    expect(dataTopologyValidateCommand(dir)).toBe(0);
+    expect(dataTopologyValidateCommand(dir, { failOn: 'warning' })).toBe(2);
+    expect(dataTopologyValidateCommand(undefined)).toBe(3);
+    expect(dataTopologySuggestCommand(dir, { failOn: 'sai' })).toBe(3);
+  });
+
+  it('--json validate/suggest parse được, parity API', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-cli-topology-'));
+    await cp(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+    const { lines } = capture();
+    expect(dataTopologyValidateCommand(dir, { json: true })).toBe(0);
+    const report = JSON.parse(lines.join('\n')) as { exists: boolean; path: string };
+    expect(report).toMatchObject({ exists: false, path: 'plant/topology.yaml' });
+    lines.length = 0;
+    expect(dataTopologySuggestCommand(dir, { json: true })).toBe(0);
+    const suggest = JSON.parse(lines.join('\n')) as {
+      suggestions: Array<{ from: string; to: string; evidence: unknown[] }>;
+    };
+    expect(suggest.suggestions.length).toBeGreaterThan(0);
+    expect(suggest.suggestions[0]?.evidence.length).toBeGreaterThan(0);
   });
 });

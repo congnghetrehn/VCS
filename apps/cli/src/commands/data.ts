@@ -1,4 +1,5 @@
-// Lệnh `vcs data impact|rename|sources` — @vcs/cli (M6 §7.1/§7.4, P6.1.1–P6.1.2).
+// Lệnh `vcs data impact|rename|sources|consistency|topology` — @vcs/cli
+// (M6 §7.1–§7.4, P6.1.1–P6.1.4).
 // Parity với API /api/v1/data/*: cùng DataService/reference graph.
 // Exit 0 ok, 2 lỗi dữ liệu (REF-*), 3 sai tham số/thiếu xác nhận.
 // Rename ghi giao dịch + audit data.renamed vào store dự án (actor cli).
@@ -13,6 +14,7 @@ import {
   DataServiceError,
   SourceService,
   SourceServiceError,
+  TopologyService,
   consistencyToCsv,
   consistencyToXlsx,
 } from '@vcs/server';
@@ -499,4 +501,80 @@ export async function dataConsistencyCommand(
   if (report.summary.errors > 0) return 2;
   if (failOn === 'warning' && report.summary.warnings > 0) return 2;
   return 0;
+}
+
+// --- Topology thiết bị (P6.1.4, §7.2): parity API /api/v1/data/topology --
+
+export interface DataTopologyOptions {
+  json?: boolean;
+  /** error (mặc định) | warning | never — ngưỡng exit 2, mirror consistency. */
+  failOn?: string;
+}
+
+function topologyExit(
+  diagnostics: readonly { severity: string }[],
+  failOn: string,
+): number {
+  if (failOn === 'never') return 0;
+  if (diagnostics.some((d) => d.severity === 'error')) return 2;
+  if (failOn === 'warning' && diagnostics.some((d) => d.severity === 'warning')) return 2;
+  return 0;
+}
+
+export function dataTopologyValidateCommand(
+  dir: string | undefined,
+  opts: DataTopologyOptions = {},
+): number {
+  const failOn = opts.failOn ?? 'error';
+  if (dir === undefined || !isDirectory(dir) || !['error', 'warning', 'never'].includes(failOn)) {
+    console.error(
+      'vcs data topology validate: dùng: vcs data topology validate <dir> [--json] [--fail-on error|warning|never]',
+    );
+    return 3;
+  }
+  const report = new TopologyService(dir).get();
+  if (opts.json === true) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    for (const d of report.diagnostics) console.log(formatDiagnostic(d));
+    console.log(
+      report.exists
+        ? `Topology ${report.path}: ${String(report.summary.nodes)} node, ${String(report.summary.edges)} cạnh, ` +
+            `${String(report.summary.errors)} lỗi, ${String(report.summary.warnings)} cảnh báo`
+        : `Topology ${report.path}: chưa có file — ${report.reason ?? 'trạng thái trống'}`,
+    );
+  }
+  return topologyExit(report.diagnostics, failOn);
+}
+
+export function dataTopologySuggestCommand(
+  dir: string | undefined,
+  opts: DataTopologyOptions = {},
+): number {
+  const failOn = opts.failOn ?? 'error';
+  if (dir === undefined || !isDirectory(dir) || !['error', 'warning', 'never'].includes(failOn)) {
+    console.error(
+      'vcs data topology suggest: dùng: vcs data topology suggest <dir> [--json] [--fail-on error|warning|never]',
+    );
+    return 3;
+  }
+  const svc = new TopologyService(dir);
+  const current = svc.get();
+  const result = svc.suggest();
+  if (opts.json === true) {
+    console.log(JSON.stringify({ ...result, diagnostics: current.diagnostics }, null, 2));
+  } else {
+    for (const s of result.suggestions) {
+      console.log(
+        `${s.from} -> ${s.to} [${s.kind}] (${s.confidence})` +
+          `${s.viaTag !== undefined ? ` qua ${s.viaTag}` : ''}: ` +
+          s.evidence.map((e) => e.detail).join('; '),
+      );
+    }
+    console.log(
+      `Gợi ý topology: ${String(result.suggestions.length)} cạnh, ${String(result.nodes.length)} node còn thiếu (không ghi file — duyệt ở UI rồi lưu).`,
+    );
+    console.log(result.sequenceNote);
+  }
+  return topologyExit(current.diagnostics, failOn);
 }
