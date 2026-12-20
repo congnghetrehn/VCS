@@ -180,8 +180,22 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 60,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('run/overview'),
+    commands: [
+      {
+        id: 'run.overview',
+        title: i18nText('run.command.overview'),
+        keywords: ['run', 'console', 'overview', 'tong quan'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/run/overview`);
+        },
+      },
+    ],
     routes: [
-      ph('/p/:p/run/overview', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
+      {
+        path: '/p/:p/run/overview',
+        title: i18nText('run.overview.title'),
+        load: new LazyLoader(() => import('../views/RunOverviewView.js')),
+      },
       ph('/p/:p/run/watch', 'module.run', 'P6.2.3', 'shell.next.run', '/legacy/tags'),
       ph('/p/:p/run/scope', 'module.run', 'P6.2.3', 'shell.next.run'),
       ph('/p/:p/run/faults', 'module.run', 'P6.2.4', 'shell.next.run', '/legacy/plant'),

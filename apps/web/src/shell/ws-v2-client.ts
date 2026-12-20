@@ -70,6 +70,8 @@ export class WsV2Client {
     { resolve: (v: unknown) => void; reject: (e: Error) => void }
   >();
   readonly #lastSeq = new Map<string, number>();
+  /** Topic đăng ký động (run console tags/plc) — nối lại thì đăng ký lại. */
+  readonly #dynamicTopics = new Set<string>();
 
   constructor(url: string, factory: WsSocketFactory, opts: WsV2ClientOptions) {
     this.#url = url;
@@ -145,6 +147,19 @@ export class WsV2Client {
     this.#socket = null;
   }
 
+  /** Đăng ký topic động (P6.2.3 run console); chưa welcome thì chờ nối lại. */
+  subscribe(topic: string): void {
+    if (this.#dynamicTopics.has(topic)) return;
+    this.#dynamicTopics.add(topic);
+    if (this.#welcomed) this.#sendRaw({ type: 'subscribe', topic });
+  }
+
+  unsubscribe(topic: string): void {
+    if (!this.#dynamicTopics.delete(topic)) return;
+    if (this.#welcomed) this.#sendRaw({ type: 'unsubscribe', topic });
+    this.#lastSeq.delete(topic);
+  }
+
   /** Gửi lệnh v2; server lỗi → reject WsV2CommandError mang Diagnostic. */
   command(cmd: string, args?: unknown): Promise<unknown> {
     if (this.#socket === null || !this.#welcomed) {
@@ -193,6 +208,9 @@ export class WsV2Client {
         this.#opts.token !== undefined && this.#opts.token !== '',
       );
       for (const topic of this.#opts.topics ?? SHELL_TOPICS) {
+        this.#sendRaw({ type: 'subscribe', topic });
+      }
+      for (const topic of this.#dynamicTopics) {
         this.#sendRaw({ type: 'subscribe', topic });
       }
       return;
