@@ -1186,6 +1186,60 @@ export const PJ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã reference graph/rename M6 (docs/specs/M6-webapp-spec.md/§7.4, §17; P6.1.1). */
+export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'REF-E001': {
+    severity: 'error',
+    title: 'Tham chiếu treo trong reference graph',
+    hint: 'Khai báo entity đích (tag/equipment/controller/screen/test) hoặc sửa tham chiếu tại file:dòng đã báo.',
+  },
+  'REF-E002': {
+    severity: 'error',
+    title: 'Rename tag thuộc nguồn I/O list bị chặn',
+    hint: 'Đổi tên trong I/O list rồi import lại, hoặc xác nhận tường minh confirmIoSource để rename tại chỗ và ghi nhận lệch nguồn.',
+  },
+  'REF-E003': {
+    severity: 'error',
+    title: 'Tên mới khi rename không hợp lệ hoặc đã tồn tại',
+    hint: 'Chọn tên đúng quy ước của loại entity và chưa được dùng.',
+  },
+  'REF-E004': {
+    severity: 'error',
+    title: 'Không tìm thấy entity trong reference graph',
+    hint: 'Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs.',
+  },
+  'REF-E005': {
+    severity: 'error',
+    title: 'Undo rename không khả dụng hoặc xung đột',
+    hint: 'Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần.',
+  },
+  'REF-E006': {
+    severity: 'error',
+    title: 'Rename chạm file sinh tự động',
+    hint: 'Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**.',
+  },
+  'REF-W001': {
+    severity: 'warning',
+    title: 'Symbol PLC không khớp tag/block đã biết (không chắc chắn)',
+    hint: 'Kiểm tra symbol trong TIA/PLCSIM; nếu là tag thì khai báo trong tags/, nếu là DB/FB thì định nghĩa block trong plc/.',
+  },
+  'REF-W002': {
+    severity: 'warning',
+    title: 'Vị trí tham chiếu không sửa tự động được khi rename',
+    hint: 'Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename.',
+  },
+  'REF-W003': {
+    severity: 'warning',
+    title: 'Graph bỏ qua định nghĩa trùng hoặc file không parse được',
+    hint: 'Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo.',
+  },
+  'REF-W004': {
+    severity: 'warning',
+    title: 'Rename tag có địa chỉ/nguồn I/O list — nguy cơ lệch nguồn ngoài',
+    hint: 'Cập nhật I/O list/SCADA/tài liệu ngoài nếu tên tag là hợp đồng giao tiếp.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

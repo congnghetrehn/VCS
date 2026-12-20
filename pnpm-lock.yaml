@@ -339,6 +339,18 @@ importers:
         specifier: 7.4.1
         version: 7.4.1
 
+  packages/analysis:
+    dependencies:
+      '@vcs/expr':
+        specifier: workspace:*
+        version: link:../expr
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   packages/comms:
     dependencies:
       '@vcs/kernel':

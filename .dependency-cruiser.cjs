@@ -100,6 +100,13 @@ module.exports = {
       from: { path: PKG('store') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'store') },
     },
+    {
+      // M6 §3.1 (P6.1.1): analysis -> schemas, expr (kernel/plant không cần).
+      name: 'analysis-deps',
+      severity: 'error',
+      from: { path: PKG('analysis') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'expr', 'analysis') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

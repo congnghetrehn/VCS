@@ -1,0 +1,15 @@
+# `@vcs/analysis` (M6, P6.1.1)
+
+- Lõi thuần reference graph + rename preview (docs/specs/M6-webapp-spec.md/§7.4):
+  đầu vào là snapshot file dự án `{path, text}[]`, không đọc đĩa/mạng/đồng hồ.
+  Chỉ import `schemas`, `expr` (ép bằng dependency-cruiser, rule `analysis-deps`).
+- Cạnh `refersTo` chỉ từ cấu trúc đã parse (YAML/JSON AST, expr AST, token
+  symbol SCL có nháy); không regex text tự do. Tham chiếu không chắc chắn
+  (symbol PLC lạ, vị trí sửa không xác định) là cảnh báo riêng `REF-W*`,
+  không tạo cạnh treo chắc chắn và không sửa im lặng khi rename.
+- Rename ở đây chỉ là **preview** (edit span + diff + nội dung mới dự kiến);
+  ghi giao dịch/audit/undo ở biên I/O (server/CLI). File sinh tự động
+  (`tests/generated/**`) không sửa qua rename — chặn `REF-E006`, sinh lại
+  từ nguồn.
+- Tất định (docs/AMENDMENTS.md/F12): package nằm trong CORE_FILES của lint
+  (cấm thời gian/ngẫu nhiên thật).
