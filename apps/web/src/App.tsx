@@ -24,7 +24,7 @@ import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
 import { TokenDialog } from './shell/TokenDialog.js';
-import { refreshTagSearch } from './shell/search-providers.js';
+import { refreshSourceSearch, refreshTagSearch } from './shell/search-providers.js';
 import { startShellConnection } from './shell/shell-connection.js';
 import { Shell } from './shell/Shell.js';
 import { useShellStore } from './shell/shell-store.js';
@@ -240,6 +240,7 @@ export function App() {
 
   useEffect(() => {
     void refreshTagSearch(openProjectId);
+    void refreshSourceSearch(openProjectId);
   }, [openProjectId]);
 
   // Chưa mở dự án thì WS v2 chưa có session để welcome vai trò; lấy vai
