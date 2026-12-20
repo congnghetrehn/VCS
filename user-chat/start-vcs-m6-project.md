@@ -185,3 +185,9 @@ Tiếp tục gate độc lập P6.1.3 trên nhánh m6/p6.1.3-consistency tip fea
 
 ## 2026-12-20 13:41 +07 — Charmy_03
 Dạ, em Charmy gate độc lập P6.1.3 ngay ạ, đạt thì PR + CI Windows + merge develop và báo anh kèm plan P6.1.4.
+
+## 2026-12-20 14:17 +07 — Charmy_03 (báo cáo P6.1.3)
+P6.1.3 xong PR #161 merge develop `70b100d`, main nguyên: consistency A/B/C B đọc XML gốc, khóa tên chuẩn hóa, xuất CSV/XLSX. Gate độc lập unit 5729/1, e2e 1 flake route-median chạy lại xanh, bundle 181,1KB, baseline hash không đổi, CI Windows 8/8. Đang lập plan P6.1.4 topology/equipment designer.
+
+## 2026-12-20 14:18 +07 — Charmy_03 (plan P6.1.4)
+Plan P6.1.4 topology editor + equipment params hàng loạt. Ba câu A: Q1 @xyflow/react 13.0.3 exact-pin nạp lười; Q2 topology.yaml một file node+cạnh+tọa độ; Q3 topology chỉ tham chiếu equipment.id, 3D mapping riêng M6.6. Option chốt A gộp phê duyệt trọn phase.
