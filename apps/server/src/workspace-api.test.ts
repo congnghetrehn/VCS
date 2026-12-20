@@ -281,12 +281,11 @@ describe('vòng đời qua API', () => {
     expect(server.currentProjectId).toBeNull();
   });
 
-  it('env/health additive workspace + currentProject; health cũ nguyên vẹn', async () => {
+  it('env/health: ok/version/protocol ws [2] + additive workspace + currentProject', async () => {
     const dir = makeWorkspace(['a']);
     const server = await start(dir);
-    const health = await call(server, 'GET', '/api/v1/env/health');
-    expect(health.body).toEqual({ ok: true, version: '0.1.0' });
     let env = await call(server, 'GET', '/api/v1/env/health');
+    expect(env.body).toMatchObject({ ok: true, version: '0.1.0', protocol: { rest: 'v1', ws: [2] } });
     expect(env.body['workspace']).toMatchObject({ kind: 'workspace', projectCount: 1 });
     expect(env.body['currentProject']).toBeNull();
     await call(server, 'POST', '/api/v1/workspace/projects/a/open', { payload: {} });

@@ -94,7 +94,7 @@ test('full-flow §12.4 #9: import → bindings → generate → run → matrix �
   const link = page.getByTestId('test-report-link');
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
-  expect(href).toMatch(/\/api\/test\/report\//);
+  expect(href).toMatch(/\/api\/v1\/test\/report\//);
   const reportPage = await page.context().newPage();
   await reportPage.goto(`${BASE}${href ?? ''}`);
   await expect(reportPage.locator('h1')).toContainText('FAT');
