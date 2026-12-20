@@ -16,7 +16,8 @@
 // Không hot reload (OQ-384): file ghi xong, sim đang chạy giữ bản cũ cho
 // tới khi restart server — UI hiện banner (commit 6).
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import type { FastifyInstance, FastifyReply } from 'fastify';
@@ -550,7 +551,15 @@ export function registerPlantRoutes(fastify: FastifyInstance, projectDir: string
     if (!loaded.ok) {
       return reply.status(400).send({ error: loaded.error, diagnostics: loaded.diagnostics });
     }
-    return { equipment: loaded.model.plant ?? [] };
+    // etag equipment.yaml cho giao dịch params hàng loạt (P6.1.4).
+    let etag: string | null = null;
+    try {
+      const bytes = await readFile(join(projectDir, loaded.model.config.files.plant));
+      etag = createHash('sha256').update(bytes).digest('hex');
+    } catch {
+      etag = null;
+    }
+    return { equipment: loaded.model.plant ?? [], etag };
   });
 
   // Lưu equipment.yaml từ tab Equipment (validate trước khi ghi).

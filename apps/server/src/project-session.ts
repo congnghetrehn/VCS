@@ -58,6 +58,7 @@ import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
 import { TopologyService } from './topology-service.js';
+import { EquipmentParamsService } from './equipment-params-service.js';
 import { registerTopologyRoutes } from './routes/v1/topology.js';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { WorkspaceError } from './workspace.js';
@@ -519,6 +520,7 @@ export class ProjectSession {
     });
     registerTopologyRoutes(fastify, {
       topology: this.topology,
+      equipmentParams: new EquipmentParamsService(this.dir),
       auth,
       audit: auditSink,
       allowedOrigins: config.allowedOrigins,
