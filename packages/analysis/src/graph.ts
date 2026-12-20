@@ -456,6 +456,35 @@ function extractTopology(b: Builder, file: ProjectFile, root: unknown): void {
   }
 }
 
+/** tests/design-review.yaml (P6.1.5): acceptance subject là tham chiếu
+ * equipment/tag/ceCell — rename quét cập nhật cùng giao dịch, khóa
+ * finding suy từ subject nên acceptance đi theo tên mới. */
+function extractDesignReview(b: Builder, file: ProjectFile, root: unknown): void {
+  const from: EntityRef = { kind: 'file', id: file.path };
+  for (const item of seqItems(mapGet(root, 'acceptances'))) {
+    for (const field of ['equipment', 'relatedEquipment']) {
+      const eq = scalarInfo(mapGet(item, field));
+      if (eq !== null) {
+        b.scalarEdge(from, 'equipment', `designReview.acceptances[].${field}`, file.path, eq);
+      }
+    }
+    for (const member of seqItems(mapGet(item, 'members'))) {
+      const eq = scalarInfo(member);
+      if (eq !== null) {
+        b.scalarEdge(from, 'equipment', 'designReview.acceptances[].members', file.path, eq);
+      }
+    }
+    const tag = scalarInfo(mapGet(item, 'tag'));
+    if (tag !== null) b.scalarEdge(from, 'tag', 'designReview.acceptances[].tag', file.path, tag);
+    for (const field of ['cause', 'effect']) {
+      const cell = scalarInfo(mapGet(item, field));
+      if (cell !== null) {
+        b.scalarEdge(from, 'ceCell', `designReview.acceptances[].${field}`, file.path, cell);
+      }
+    }
+  }
+}
+
 function extractBindings(b: Builder, file: ProjectFile, root: unknown): void {
   const from: EntityRef = { kind: 'file', id: file.path };
   const global = mapGet(root, 'global');
@@ -658,6 +687,7 @@ function classify(path: string): string {
   if (path === 'plant/equipment.yaml' || path === 'plant/equipment.yml') return 'equipment';
   if (path === 'plant/topology.yaml' || path === 'plant/topology.yml') return 'topology';
   if (/^tests\/bindings(\.expected)?\.ya?ml$/.test(path)) return 'bindings';
+  if (path === 'tests/design-review.yaml' || path === 'tests/design-review.yml') return 'designReview';
   if (/^tests\/.*ce-matrix.*\.ya?ml$/.test(path)) return 'ce';
   if (/^tests\/.*\.test\.ya?ml$/.test(path)) return 'tests';
   if (path === 'hmi/hmi.yaml' || path === 'hmi/hmi.yml') return 'hmiConfig';
@@ -708,6 +738,9 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         break;
       case 'ce':
         extractCe(b, file, root);
+        break;
+      case 'designReview':
+        extractDesignReview(b, file, root);
         break;
       case 'hmiConfig':
         extractHmiConfig(b, file, root);

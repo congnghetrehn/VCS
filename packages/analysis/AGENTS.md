@@ -23,3 +23,9 @@
   C&E+link+tên kèm bằng chứng/layout material/serialize tất định
   `plant/topology.yaml`; graph quét node/from/to/viaTag để rename cập nhật.
   Sequence chưa có schema file — chỉ điểm cắm đầu vào, không bịa định dạng.
+- Lõi design review thuần (P6.1.5, §7.5): DR-001…012 trên C&E normalized +
+  topology/equipment/tags; sequence chỉ điểm cắm đầu vào (schema
+  sequences/*.yaml thuộc M6.3, DR-010/011 not-run tường minh ở biên).
+  Acceptance ở `tests/design-review.yaml`, subject cấu trúc để rename quét;
+  finding đã chấp nhận không vào Problems, CE-W001/W003 khử trùng với
+  DR-001/002.

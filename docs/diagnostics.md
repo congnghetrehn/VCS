@@ -58,6 +58,18 @@
 | `CON-W004` | warning | Mô tả lệch (độ giống Jaccard < 0,5 sau bỏ dấu) | Kiểm tra hai mô tả có cùng một tín hiệu không; thống nhất mô tả ở các nguồn. |
 | `CON-W005` | warning | Thiếu địa chỉ/kiểu, địa chỉ symbolic hoặc kiểu/địa chỉ lạ — không so được | Bổ sung địa chỉ/kiểu chuẩn; địa chỉ sym: (DB optimized) không so địa chỉ tuyệt đối được. |
 | `CON-W006` | warning | Tín hiệu chưa gán thiết bị hoặc thiết bị không có tín hiệu | Gán equipment cho tag trong tags.yaml/signals, hoặc bổ sung tín hiệu cho thiết bị trong equipment.yaml. |
+| `DR-001` | warning | Cause không có effect nào trong ma trận C&E | Thêm cell effect cho cause, hoặc xóa cause thừa khỏi ma trận C&E rồi import lại. |
+| `DR-002` | warning | Effect không có cause nào tham chiếu trong ma trận C&E | Thêm cause/cell kích hoạt effect, hoặc xóa cột effect thừa khỏi ma trận C&E. |
+| `DR-003` | warning | Thiết bị chỉ bị dừng bởi E-stop (thiếu bảo vệ riêng) | Bổ sung cause bảo vệ riêng cho thiết bị (quá tải, pull-cord, zero-speed…) ngoài E-stop. |
+| `DR-004` | error | Mâu thuẫn C&E: một cause vừa dừng vừa khởi động cùng thiết bị | Tách cause hoặc sửa cell: cùng một điều kiện không được vừa start vừa stop/trip một thiết bị. |
+| `DR-005` | warning | Trip lan truyền sai hướng so với topology (dừng hạ nguồn thay vì thượng nguồn) | Trip thiết bị phải dừng thượng nguồn cấp liệu; kiểm tra cell C&E và chiều cạnh material trong topology. |
+| `DR-006` | error | Chu trình trip/khóa lẫn nhau giữa các thiết bị | Phá chu trình khóa: một thiết bị trong vòng phải khởi động được độc lập, hoặc ghi nhận chấp nhận rủi ro kèm lý do. |
+| `DR-007` | warning | Thiết bị có start nhưng thiếu permissive/inhibit | Bổ sung effect inhibit/permissive cho thiết bị trước khi cho phép start. |
+| `DR-008` | warning | Thiếu đường reset cho lỗi chốt (trip không có reset trong C&E) | Bổ sung effect/cell reset cho thiết bị bị trip chốt trong ma trận C&E, hoặc chấp nhận rủi ro kèm lý do. |
+| `DR-009` | warning | Delay C&E bất thường (rất lớn hoặc 0 so với nhóm) | Kiểm tra đơn vị delay trong ma trận (giây/ms) và so với các cell cùng nhóm trước khi chốt. |
+| `DR-010` | warning | Sequence tham chiếu thiết bị không có trong C&E | Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence; rule chạy khi có schema sequences (M6.3). |
+| `DR-011` | warning | Thứ tự start/stop của sequence vi phạm topology | Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); rule chạy khi có schema sequences (M6.3). |
+| `DR-012` | error | Cause tham chiếu tag không tồn tại hoặc chưa gán tag | Gán tag cho cause và khai báo tag trong tags.yaml, hoặc sửa tên tag trong ma trận C&E. |
 | `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
 | `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |
 | `HMI-E003` | error | Symbol không tồn tại | Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án. |
