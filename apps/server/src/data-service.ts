@@ -151,9 +151,11 @@ function writeAtomic(abs: string, data: Buffer): void {
   mkdirSync(dirname(abs), { recursive: true });
   const tmp = `${abs}.tmp-${randomUUID()}`;
   try {
-    writeFileSync(tmp, data);
-    const fd = openSync(tmp, 'r');
+    // Ghi + fsync trên cùng fd ghi: fsync fd mở 'r' → EPERM trên
+    // Windows (CI dispatch P6.1.1), Linux cho qua nên gate local không thấy.
+    const fd = openSync(tmp, 'w');
     try {
+      writeFileSync(fd, data);
       fsyncSync(fd);
     } finally {
       closeSync(fd);
