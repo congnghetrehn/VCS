@@ -266,3 +266,9 @@ P6.2.4 xong PR #167 merge develop `e37099f`, main nguyên: faults lịch, events
 
 ## 2026-12-21 00:28 +07 — Charmy_03 (plan P6.2.5)
 Plan P6.2.5 recording scrub/to-test + G6.2; trace artifact mới, derive-trace bản cũ provenance. Ba câu A: Q1 expectation gợi ý bằng chứng tick/sửa; Q2 hybrid trace artifact+derive replay; Q3 test tests/recorded/*.test.yaml preview đạt mới lưu. Option chốt A gộp phê duyệt.
+
+## 2026-12-21 05:54 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.2.5 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 05:54 +07 — Charmy_03
+Chào buổi sáng anh ạ. Em Mi chạy trọn P6.2.5 với phê duyệt gộp: recording scrub/chuyển thành test, gói G6.2, gate độc lập, PR, CI Windows, merge develop. Xong em báo để anh xác nhận G6.2.
