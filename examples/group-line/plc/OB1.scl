@@ -1,0 +1,13 @@
+// OB1 — group-line (P6.3.2): gọi FB_Group, gán lệnh chạy + fault nhóm.
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "DB_Group"(iStart := "GRP_START", iStop := "GRP_STOP",
+             iReset := "GRP_RESET", iEstopOk := "ESTOP_OK",
+             iPermOk := "PERM_OK",
+             iFbA := "A_RUN_FB", iFbB := "B_RUN_FB", iFbC := "C_RUN_FB",
+             iOvlA := "A_OVL_OK", iOvlB := "B_OVL_OK", iOvlC := "C_OVL_OK");
+  "A_RUN_CMD" := "DB_Group".qRunA;
+  "B_RUN_CMD" := "DB_Group".qRunB;
+  "C_RUN_CMD" := "DB_Group".qRunC;
+  "GRP_FAULT" := "DB_Group".qFault;
+END_ORGANIZATION_BLOCK

@@ -1,0 +1,110 @@
+# tags/tags.yaml — group-line (P6.3.2). ESTOP_OK/PERM_OK/OVL_OK NC: true = bình thường.
+tags:
+  - name: A_RUN_FB
+    type: Bool
+    area: I
+    address: "%I0.0"
+    controller: PLC1
+    equipment: A
+    role: runFb
+    signal: { kind: DI }
+  - name: A_OVL_OK
+    type: Bool
+    area: I
+    address: "%I0.3"
+    controller: PLC1
+    equipment: A
+    role: overloadOk
+    signal: { kind: DI }
+  - name: B_RUN_FB
+    type: Bool
+    area: I
+    address: "%I0.1"
+    controller: PLC1
+    equipment: B
+    role: runFb
+    signal: { kind: DI }
+  - name: B_OVL_OK
+    type: Bool
+    area: I
+    address: "%I0.4"
+    controller: PLC1
+    equipment: B
+    role: overloadOk
+    signal: { kind: DI }
+  - name: C_RUN_FB
+    type: Bool
+    area: I
+    address: "%I0.2"
+    controller: PLC1
+    equipment: C
+    role: runFb
+    signal: { kind: DI }
+  - name: C_OVL_OK
+    type: Bool
+    area: I
+    address: "%I0.5"
+    controller: PLC1
+    equipment: C
+    role: overloadOk
+    signal: { kind: DI }
+  - name: ESTOP_OK
+    type: Bool
+    area: I
+    address: "%I1.0"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: PERM_OK
+    type: Bool
+    area: I
+    address: "%I1.1"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: GRP_START
+    type: Bool
+    area: I
+    address: "%I1.2"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: GRP_STOP
+    type: Bool
+    area: I
+    address: "%I1.3"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: GRP_RESET
+    type: Bool
+    area: I
+    address: "%I1.4"
+    controller: PLC1
+    signal: { kind: DI }
+  - name: A_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.0"
+    controller: PLC1
+    equipment: A
+    role: runCmd
+    signal: { kind: DO }
+  - name: B_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.1"
+    controller: PLC1
+    equipment: B
+    role: runCmd
+    signal: { kind: DO }
+  - name: C_RUN_CMD
+    type: Bool
+    area: Q
+    address: "%Q0.2"
+    controller: PLC1
+    equipment: C
+    role: runCmd
+    signal: { kind: DO }
+  - name: GRP_FAULT
+    type: Bool
+    area: Q
+    address: "%Q0.3"
+    controller: PLC1
+    signal: { kind: DO }

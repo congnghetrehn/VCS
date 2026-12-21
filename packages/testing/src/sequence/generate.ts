@@ -561,6 +561,9 @@ function buildGs05(env: Env): CaseBuild {
       [
         { log: `GS-05: khóa permissive ${p.id} rồi start nhóm` },
         ...actionSteps(bound.block),
+        // Chờ PLC scan thấy permissive đã khóa trước cạnh start (set +
+        // pulse cùng tick có thể bị scan đọc trước khi set kịp).
+        { wait: 300 },
         ...actionSteps(env.group?.start as BindingsAction),
         {
           expect: [
@@ -571,14 +574,19 @@ function buildGs05(env: Env): CaseBuild {
               requirement: ['GS-05'],
             },
             {
+              within: env.responseMs,
               assert: `not (${p.expr})`,
               message: `GS-05: permissive ${p.id} đang bị khóa thật`,
               requirement: ['GS-05'],
             },
           ],
         },
+        // Chờ hết cửa sổ never trước khi khôi phục (expect không chặn
+        // step kế; khôi phục sớm làm nhóm chạy trong cửa sổ never).
+        { wait: env.responseMs },
         { log: `GS-05 đối chứng dương: khôi phục permissive ${p.id} rồi start lại` },
         ...actionSteps(bound.restore),
+        { wait: 300 },
         ...actionSteps(env.group?.start as BindingsAction),
         {
           expect: [
@@ -620,9 +628,14 @@ function buildGs06(env: Env): CaseBuild {
           requirement: ['GS-06'],
         },
         {
-          never: groupRunningExpr(env),
-          for: env.responseMs,
-          message: 'GS-06: nhóm không chạy lại khi E-stop còn tác động',
+          // stableFor stoppedExpr thay vì never runningExpr: feedback
+          // còn giữ trong stopDelay của plant sau khi lệnh đã gỡ.
+          stableFor: {
+            assert: groupStoppedExpr(env),
+            duration: env.responseMs,
+            within: env.responseMs + env.toleranceMs + env.responseMs,
+          },
+          message: 'GS-06: nhóm giữ dừng khi E-stop còn tác động',
           requirement: ['GS-06'],
         },
       ],
@@ -692,6 +705,10 @@ function buildGs07(env: Env): CaseBuild {
       ],
     },
     { clearFault: { equipment: eq } },
+    // Expect không chặn step kế trong executor: chờ plant hồi phục sau
+    // clearFault (overloadResetMs) trước khi start/reset, nếu không
+    // reset bị PLC từ chối vì overloadOk chưa trở lại.
+    { wait: env.responseMs },
   ];
   if (env.seq.restart.requiresReset) {
     steps.push(
@@ -707,8 +724,12 @@ function buildGs07(env: Env): CaseBuild {
           },
         ],
       },
+      // Chờ hết cửa sổ never trước reset (expect không chặn step kế).
+      { wait: env.responseMs },
       { log: `GS-07: reset (${env.seq.restart.resetScope}) rồi start lại` },
       ...actionSteps(env.group?.reset as BindingsAction),
+      // Chờ PLC scan xử lý reset (xóa fault) trước cạnh start.
+      { wait: 300 },
     );
   }
   steps.push(...actionSteps(env.group?.start as BindingsAction));

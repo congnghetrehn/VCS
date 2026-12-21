@@ -1,0 +1,28 @@
+# tests/bindings.yaml — group-line (P6.3.2): bindings nhóm là lệnh PLC
+# thật của fixture (GRP_START/STOP/RESET + E-stop/permissive/fault).
+global:
+  setup:
+    - set: { ESTOP_OK: true, PERM_OK: true }
+equipment:
+  A:
+    runningExpr: "$A.runFb == true"
+    stoppedExpr: "$A.runCmd == false"
+  B:
+    runningExpr: "$B.runFb == true"
+    stoppedExpr: "$B.runCmd == false"
+  C:
+    runningExpr: "$C.runFb == true"
+    stoppedExpr: "$C.runCmd == false"
+groups:
+  group_line:
+    start: { pulse: { tag: GRP_START, ms: 200 } }
+    stop: { pulse: { tag: GRP_STOP, ms: 200 } }
+    reset: { pulse: { tag: GRP_RESET, ms: 200 } }
+    estop: { set: { ESTOP_OK: false } }
+    estopRestore: { set: { ESTOP_OK: true } }
+    faultExpr: "GRP_FAULT == true"
+    permissives:
+      - id: perm_ok
+        block: { set: { PERM_OK: false } }
+        restore: { set: { PERM_OK: true } }
+    provenance: manual

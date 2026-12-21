@@ -1,0 +1,32 @@
+# sequences/crusher.yaml — crusher-sequence (P6.3.2): khai báo sequence
+# nhóm từ thứ tự khởi động/dừng + dòng vật liệu thật của dự án demo.
+# KHÔNG khai bindings groups giả: crusher chưa có lệnh start/stop nhóm
+# PLC thật nên test GS-01…GS-07 UNBOUND đúng lý do (Q2 chốt A); khai báo
+# này cấp design review DR-010/DR-011 chạy thật trên dữ liệu tĩnh.
+schemaVersion: 1
+id: crusher_line
+title: Dây chuyền nghiền
+description: Start FN01→OP01→BC03→BC02→BC01→CR01→AF01, stop ngược dòng vật liệu.
+group: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]
+start:
+  - { eq: FN01, command: start, waitFor: "$FN01.runFb == true", timeout: 15s }
+  - { eq: OP01, command: start, waitFor: "$OP01.runFb == true", timeout: 15s }
+  - { eq: BC03, command: start, waitFor: "$BC03.runFb == true and not $BC03.zeroSpeed", timeout: 15s }
+  - { eq: BC02, command: start, waitFor: "$BC02.runFb == true and not $BC02.zeroSpeed", timeout: 15s }
+  - { eq: BC01, command: start, waitFor: "$BC01.runFb == true and not $BC01.zeroSpeed", timeout: 15s }
+  - { eq: CR01, command: start, waitFor: "$CR01.runFb == true", timeout: 15s }
+  - { eq: AF01, command: start, waitFor: "$AF01.runFb == true", timeout: 15s }
+stop:
+  - { eq: AF01, command: stop, waitFor: "not $AF01.runFb", timeout: 15s }
+  - { eq: CR01, command: stop, waitFor: "not $CR01.runFb", timeout: 15s, delay: 5s }
+  - { eq: BC01, command: stop, waitFor: "not $BC01.runFb", timeout: 15s, delay: 5s }
+  - { eq: BC02, command: stop, waitFor: "not $BC02.runFb", timeout: 15s, delay: 5s }
+  - { eq: BC03, command: stop, waitFor: "not $BC03.runFb", timeout: 15s, delay: 5s }
+  - { eq: OP01, command: stop, waitFor: "not $OP01.runFb", timeout: 15s }
+  - { eq: FN01, command: stop, waitFor: "not $FN01.runFb", timeout: 15s }
+materialPath: [AF01, CR01, BC01, BC02, BC03, BIN01]
+trip: { propagation: upstream, downstream: runOut }
+permissives:
+  - { id: estop_ok, expr: "ESTOP_OK == true" }
+abortPolicy: stopStarted
+restart: { requiresReset: true, resetScope: group }
