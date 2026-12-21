@@ -58,6 +58,7 @@ import { registerBaselinesRoutes } from './routes/v1/baselines.js';
 import { FatService } from './fat-service.js';
 import { ReportService } from './report-service.js';
 import { registerFatRoutes } from './routes/v1/fat.js';
+import { registerReportRoutes } from './routes/v1/reports.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
@@ -670,6 +671,11 @@ export class ProjectSession {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path: 'fat/procedures', etag: null });
       },
+    });
+    registerReportRoutes(fastify, {
+      reports: this.reports,
+      auth,
+      allowedOrigins: config.allowedOrigins,
     });
     registerDataRoutes(fastify, {
       data: this.data,

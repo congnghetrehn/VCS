@@ -98,6 +98,7 @@ export interface FatPackageDto {
   state: string;
   draft: boolean;
   filename: string;
+  mime: string;
   size: number;
   sha256: string;
   artifactId: string;

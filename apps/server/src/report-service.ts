@@ -1598,6 +1598,7 @@ export class ReportService {
       state: detail.state,
       draft,
       filename,
+      mime: 'application/zip',
       size: built.zip.length,
       sha256,
       artifactId: artifact.id,
