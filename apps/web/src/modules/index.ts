@@ -398,6 +398,7 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('verify.builder.title'),
         load: new LazyLoader(() => import('../views/VerifyBuilderView.js')),
       },
+      legacyRoute('/p/:p/verify/test-center', 'module.verify'),
       {
         path: '/p/:p/verify/tests',
         title: i18nText('verify.tests.title'),

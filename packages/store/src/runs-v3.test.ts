@@ -160,8 +160,12 @@ describe('gate_waivers', () => {
 
 describe('perf runs 1000x200 (P6.3.5)', () => {
   it('list/trend-source/flaky-source trên 1000 run x 200 test dưới ngưỡng đo', () => {
-    const { repo } = setup();
+    const { repo, store } = setup();
     const base = Date.parse('2026-12-01T00:00:00.000Z');
+    // Seed trong MỘT transaction: 1000 closeRun riêng lẻ = 1000 fsync
+    // (synchronous FULL) — Windows CI >120s timeout (gate độc lập).
+    // Đo list/bulk bên dưới vẫn trên đúng 1000x200 hàng thật.
+    store.driver.transaction(() => {
     for (let r = 0; r < 1000; r++) {
       const id = `perf-${String(r).padStart(4, '0')}`;
       const started = new Date(base + r * 60_000).toISOString();
@@ -183,6 +187,7 @@ describe('perf runs 1000x200 (P6.3.5)', () => {
         })),
       );
     }
+    });
     const t0 = performance.now();
     const page = repo.listRuns({ kind: 'test', status: 'done', limit: 50 });
     const listMs = performance.now() - t0;

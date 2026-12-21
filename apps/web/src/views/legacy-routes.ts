@@ -12,7 +12,9 @@ export const LEGACY_ROUTE_SUFFIX: Record<LegacyView, string> = {
   plc: 'controller/code',
   tia: 'controller/import',
   comms: 'controller/adapters',
-  test: 'verify/tests',
+  // P6.3.5: verify/tests là V5 thật; Test Center legacy (chạy suite/
+  // báo cáo/matrix p38) giữ route riêng, không bị V5 nuốt mất.
+  test: 'verify/test-center',
   ce: 'data/ce',
   hmi: 'hmi/screens',
 };
