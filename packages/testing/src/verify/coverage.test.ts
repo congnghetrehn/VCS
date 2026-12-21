@@ -59,8 +59,8 @@ const universe: CoverageUniverse = {
     causes: [{ id: 'CE-001', description: 'x', condition: { kind: 'state' }, confidence: 1, reasons: [] }],
     effects: [{ id: 'E-01', verb: 'stop', equipmentId: 'CR01', description: 'y', confidence: 1, reasons: [] }],
     cells: [
-      { cause: 'CE-001', effect: 'E-01', action: 'stop', symbol: 'T', src: { file: 'x' } },
-      { cause: 'CE-001', effect: 'E-02', action: 'stop', symbol: 'T', src: { file: 'x' } },
+      { cause: 'CE-001', effect: 'E-01', action: 'stop', symbol: 'T', src: { file: 'x', line: 1, col: 1 } },
+      { cause: 'CE-001', effect: 'E-02', action: 'stop', symbol: 'T', src: { file: 'x', line: 1, col: 1 } },
     ],
   },
   ceUnboundCells: new Set(['CE-001×E-02']),

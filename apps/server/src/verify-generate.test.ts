@@ -417,6 +417,7 @@ describe('REST /api/v1/verify/generate|coverage|config (crusher thật)', () => 
           equipmentIds: ['CR01'],
           paramsByTemplate: {},
           destination: 'generated',
+          deletePaths: [],
         },
         preview.token,
         [],
