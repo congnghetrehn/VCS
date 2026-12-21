@@ -20,7 +20,7 @@ describe('verify config schema', () => {
     expect(DEFAULT_VERIFY_CONFIG).toEqual({
       schemaVersion: 1,
       generation: { dedupe: 'skipExact', sets: [] },
-      coverage: { thresholds: {}, gate: { mode: 'warn', requiredSets: [] } },
+      coverage: { thresholds: {}, gate: { mode: 'warn', requiredSets: [], allowUnbound: true, requireGeneratedFresh: false } },
     });
   });
 

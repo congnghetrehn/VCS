@@ -1670,8 +1670,8 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
   'VF-W003': {
     severity: 'warning',
-    title: 'Coverage chứng minh dưới ngưỡng verify.yaml (chỉ cảnh báo P6.3.3)',
-    hint: 'Ngưỡng xét lớp chứng minh (chỉ PASS thật §9.5), không xét dự kiến tĩnh; sinh/chạy thêm test để phủ. Cổng chặn thuộc P6.3.5 — phase này CLI vẫn exit 0.',
+    title: 'Coverage chứng minh dưới ngưỡng verify.yaml',
+    hint: 'Ngưỡng xét lớp chứng minh (chỉ PASS thật §9.5), không xét dự kiến tĩnh; sinh/chạy thêm test để phủ. Gate mode block (P6.3.5) chặn thật với mã VF-E015; mode warn chỉ cảnh báo.',
   },
   'VF-W004': {
     severity: 'warning',
@@ -1697,6 +1697,31 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Chạy draft builder với controller ngoài — best-effort, không bằng chứng',
     hint: 'Draft cô lập (Q2 P6.3.4) không ghi test-runs/coverage/FAT; controller ngoài không tất định nên kết quả chỉ để xem nhanh, không dùng làm bằng chứng FAT.',
+  },
+  'VF-E014': {
+    severity: 'error',
+    title: 'Import/persist run không hợp lệ (results.json cũ hỏng hoặc ghi RunStore lỗi)',
+    hint: 'File .vcs/test-runs/*/results.json hỏng được liệt kê rõ và bỏ qua khi import, không xóa thư mục cũ; sửa/xóa tay file hỏng hoặc chạy lại set để tạo run mới.',
+  },
+  'VF-E015': {
+    severity: 'error',
+    title: 'Cổng hồi quy chặn (gate mode block, FR-510)',
+    hint: 'Xem lý do từng mục gate (set thiếu/FAIL, coverage dưới ngưỡng, generated stale); sửa logic/test rồi chạy lại Run gate, hoặc engineer tạo waiver có lý do + hạn (VF-E016). CLI vcs verify gate exit 2 khi chặn.',
+  },
+  'VF-E016': {
+    severity: 'error',
+    title: 'Waiver gate không hợp lệ hoặc không đủ quyền',
+    hint: 'Chỉ engineer tạo/thu hồi waiver; scope coverage/set/test + scopeKey + lý do + hạn tương lai là bắt buộc. Witness/instructor không waiver (Q3 P6.3.5).',
+  },
+  'VF-E017': {
+    severity: 'error',
+    title: 'Run không tìm thấy hoặc xóa run bị chặn',
+    hint: 'Kiểm tra run id; run có FAT result hoặc baseline đã khóa/ký tham chiếu không xóa được (Q2 P6.3.5). Xóa chỉ engineer confirm + audit.',
+  },
+  'VF-W007': {
+    severity: 'warning',
+    title: 'Gate mode warn có mục chưa đạt / UNBOUND-SKIP được liệt kê',
+    hint: 'Mode warn không chặn (exit 0) nhưng mục fail vẫn hiện rõ; chuyển coverage.gate.mode sang block trong verify.yaml để chặn thật, hoặc allowUnbound=false để UNBOUND cũng chặn.',
   },
 });
 

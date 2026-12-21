@@ -45,11 +45,15 @@ export const verifyConfigSchema = z.strictObject({
       thresholds: z
         .partialRecord(coverageKindSchema, z.number().min(0).max(100))
         .default({}),
-      /** Khai báo gate sẵn cho P6.3.5; P6.3.3 mode block vẫn chỉ cảnh báo. */
+      /** Cổng hồi quy (P6.3.5 Q3 chặn thật; P6.3.3 mode block chỉ cảnh báo). */
       gate: z
         .strictObject({
           mode: z.enum(['warn', 'block']).default('warn'),
           requiredSets: z.array(setIdSchema).default([]),
+          /** false = test UNBOUND trong required set chặn gate (mặc định cho phép, liệt kê riêng). */
+          allowUnbound: z.boolean().default(true),
+          /** true = file generated stale/hand-edit chặn gate (--check). */
+          requireGeneratedFresh: z.boolean().default(false),
         })
         .prefault({}),
     })
@@ -386,3 +390,188 @@ export interface CoverageResponse {
   };
   diagnostics: Diagnostic[];
 }
+
+// --- Kiểu API runs/gate (P6.3.5, server + web dùng chung) ---
+
+export type GateVerdict = 'pass' | 'warn' | 'fail' | 'waived';
+export type RunTestStatus = 'PASS' | 'FAIL' | 'ERROR' | 'SKIP' | 'UNBOUND' | 'NOT_RUN';
+
+export interface VerifyRunDto {
+  id: string;
+  kind: string;
+  status: string;
+  started?: string;
+  ended?: string;
+  seed?: number;
+  controllerMode?: string;
+  projectHash?: string;
+  gitCommit?: string;
+  gitDirty?: boolean;
+  setIds?: string[];
+  actor?: string;
+  role?: string;
+  source?: string;
+  baselineId?: string;
+  gateVerdict?: GateVerdict;
+  gateDetail?: unknown;
+  resultsHash?: string;
+  resultsArtifact?: string;
+  summary?: {
+    total: number; pass: number; fail: number; error: number;
+    skip: number; unbound: number; notRun: number; simMs: number; wallMs: number;
+    coverage?: Partial<Record<CoverageKind, number | null>>;
+    rerunOf?: string;
+  };
+  selection?: unknown;
+}
+
+export interface VerifyRunTestDto {
+  runId: string;
+  testId: string;
+  suite?: string;
+  file?: string;
+  status: RunTestStatus;
+  simMs?: number;
+  wallMs?: number;
+  hash?: string;
+  generated?: unknown;
+  requirement?: unknown;
+  detail?: unknown;
+}
+
+export interface VerifyRunExpectationDto {
+  runId: string;
+  testId: string;
+  idx: number;
+  status: string;
+  kind?: string;
+  expr?: string;
+  message?: string;
+  armedMs?: number;
+  deadlineMs?: number;
+  resolvedMs?: number;
+  timeToMs?: number;
+  ceCell?: unknown;
+  requirement?: unknown;
+  observed?: unknown;
+}
+
+export interface VerifyRunDetailDto {
+  run: VerifyRunDto;
+  tests: VerifyRunTestDto[];
+  expectations: VerifyRunExpectationDto[];
+  traces: { testId: string; artifactId: string; kind: string; created: string }[];
+}
+
+export interface GateItemDto {
+  kind: 'set' | 'coverage' | 'generated';
+  key: string;
+  status: 'pass' | 'fail' | 'waived';
+  reasons: string[];
+  missing: string[];
+  failed: string[];
+  unbound: string[];
+  skipped: string[];
+  waiverId?: string;
+  runId?: string;
+}
+
+export interface GateEvaluationDto {
+  verdict: GateVerdict;
+  mode: 'warn' | 'block';
+  items: GateItemDto[];
+  appliedWaiverIds: string[];
+  evaluatedAt: string;
+  runId?: string;
+  diagnostics: Diagnostic[];
+}
+
+export interface GateWaiverDto {
+  id: string;
+  scopeKind: 'coverage' | 'set' | 'test';
+  scopeKey: string;
+  reason: string;
+  actor: string;
+  role: string;
+  created: string;
+  expires: string;
+  revokedAt?: string;
+  revokedBy?: string;
+  revokeReason?: string;
+  active: boolean;
+}
+
+export interface FlakyItemDto {
+  testId: string;
+  hash?: string;
+  projectHash: string;
+  seed?: number;
+  controllerMode?: string;
+  statuses: RunTestStatus[];
+  runIds: string[];
+  passCount: number;
+  failCount: number;
+}
+
+export interface TrendPointDto {
+  runId: string;
+  started: string;
+  passRate: number | null;
+  pass: number;
+  fail: number;
+  error: number;
+  simMs: number;
+  wallMs: number;
+  coverage: Partial<Record<CoverageKind, number | null>>;
+  gateVerdict?: GateVerdict;
+}
+
+export interface VerifyDashboardDto {
+  gate: GateEvaluationDto;
+  config: VerifyConfig;
+  latestRun: VerifyRunDto | null;
+  passRate: number | null;
+  coverage: CoverageKindResult[];
+  flaky: FlakyItemDto[];
+  trend: TrendPointDto[];
+  mutation: { noData: true; phase: 'P6.3.12' };
+  waivers: GateWaiverDto[];
+  diagnostics: Diagnostic[];
+}
+
+export const verifyRunCreateBodySchema = z.strictObject({
+  /** File test tương đối gốc dự án; vắng = mọi file test trong tests/. */
+  files: z.array(z.string().min(1)).max(200).optional(),
+  setIds: z.array(setIdSchema).optional(),
+  testIds: z.array(z.string().min(1)).max(5000).optional(),
+  seed: z.number().int().min(0).optional(),
+  grep: z.string().min(1).max(200).optional(),
+  tag: z.string().min(1).max(100).optional(),
+});
+export type VerifyRunCreateBody = z.infer<typeof verifyRunCreateBodySchema>;
+
+export const verifyCompareBodySchema = z.strictObject({
+  a: z.string().min(1),
+  b: z.string().min(1),
+});
+export type VerifyCompareBody = z.infer<typeof verifyCompareBodySchema>;
+
+export const gateEvaluateBodySchema = z.strictObject({
+  /** Đánh giá theo run này (không chạy sim); vắng = run đóng gần nhất từng set. */
+  runId: z.string().min(1).optional(),
+});
+export type GateEvaluateBody = z.infer<typeof gateEvaluateBodySchema>;
+
+export const gateWaiverCreateBodySchema = z.strictObject({
+  scopeKind: z.enum(['coverage', 'set', 'test']),
+  scopeKey: z.string().min(1).max(200),
+  reason: z.string().min(3).max(1000),
+  /** Hạn ISO; vắng = +7 ngày. */
+  expires: z.string().min(1).optional(),
+});
+export type GateWaiverCreateBody = z.infer<typeof gateWaiverCreateBodySchema>;
+
+export const gateWaiverRevokeBodySchema = z.strictObject({
+  reason: z.string().min(3).max(1000),
+});
+export type GateWaiverRevokeBody = z.infer<typeof gateWaiverRevokeBodySchema>;
