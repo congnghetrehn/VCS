@@ -7,9 +7,9 @@
 
 import { statSync, writeFileSync } from 'node:fs';
 import { GS_CASES, formatDiagnostic, generateOptionsSchema, type GsCase } from '@vcs/schemas';
-import { BuilderService, BuilderServiceError, SequenceService, SequenceServiceError, VerifyService, VerifyServiceError, coverageToXlsx } from '@vcs/server';
-import { ScenarioLibraryError, ScenarioProjectLibrary, coverageToCsv } from '@vcs/testing';
-import { StoreRepo, openStore } from '@vcs/store';
+import { BuilderService, BuilderServiceError, RunStoreService, SequenceService, SequenceServiceError, VerifyService, VerifyServiceError, coverageToXlsx } from '@vcs/server';
+import { ScenarioLibraryError, ScenarioProjectLibrary, coverageToCsv, gateExitCode } from '@vcs/testing';
+import { ArtifactStore, StoreRepo, openStore } from '@vcs/store';
 
 function isDirectory(path: string): boolean {
   try {
@@ -580,5 +580,245 @@ export function verifyBuilderValidateCommand(
       return 2;
     }
     throw err;
+  }
+}
+
+// --- Runs/gate (P6.3.5, FR-510) ---
+
+/** Mở RunStore dự án cho CLI (import legacy idempotent trước). */
+export async function openCliRunStore(dir: string): Promise<{
+  runStore: RunStoreService;
+  close: () => void;
+}> {
+  const store = openStore(dir);
+  const repo = new StoreRepo(store.driver);
+  const artifacts = new ArtifactStore(store, repo);
+  const holder: { current?: RunStoreService } = {};
+  const verify = new VerifyService(dir, {
+    evidenceProvider: () => (holder.current as RunStoreService).evidence(),
+  });
+  const runStore = new RunStoreService(dir, repo, artifacts, verify, {
+    audit: (e) => {
+      repo.appendAudit(e);
+    },
+  });
+  holder.current = runStore;
+  const imp = await runStore.importLegacy();
+  for (const d of imp.diagnostics) console.error(formatDiagnostic(d));
+  return { runStore, close: () => { store.close(); } };
+}
+
+export interface VerifyGateOptions {
+  run?: string;
+  json?: boolean;
+  junit?: string;
+}
+
+function gateJUnit(gate: {
+  verdict: string;
+  items: { kind: string; key: string; status: string; reasons: string[] }[];
+}): string {
+  const esc = (t: string): string =>
+    t.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+  const failures = gate.items.filter((i) => i.status === 'fail').length;
+  const cases = gate.items
+    .map((i) => {
+      const name = esc(`${i.kind}:${i.key}`);
+      if (i.status === 'fail') {
+        return `  <testcase classname="vcs-gate" name="${name}"><failure message="${esc(i.reasons.join('; '))}"/></testcase>`;
+      }
+      if (i.status === 'waived') {
+        return `  <testcase classname="vcs-gate" name="${name}"><skipped message="waived"/></testcase>`;
+      }
+      return `  <testcase classname="vcs-gate" name="${name}"/>`;
+    })
+    .join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="vcs-verify-gate" tests="${String(gate.items.length)}" failures="${String(failures)}">\n${cases}\n</testsuite>\n`;
+}
+
+/**
+ * `vcs verify gate <dir> [--run <id>] [--json] [--junit <file>]` —
+ * không --run: chạy requiredSets rồi đánh giá + persist verdict;
+ * có --run: đánh giá run cũ không chạy sim. Exit 0 pass/warn/waived,
+ * 2 block fail (FR-510), 3 lỗi chạy/tham số.
+ */
+export async function verifyGateCommand(
+  dir: string | undefined,
+  opts: VerifyGateOptions = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error('vcs verify gate: dùng: vcs verify gate <dir> [--run <id>] [--json] [--junit <file>]');
+    return 3;
+  }
+  let opened: Awaited<ReturnType<typeof openCliRunStore>>;
+  try {
+    opened = await openCliRunStore(dir);
+  } catch (err) {
+    console.error(`vcs verify gate: không mở được RunStore: ${err instanceof Error ? err.message : String(err)}`);
+    return 3;
+  }
+  try {
+    const { runStore } = opened;
+    let gate;
+    let runId: string;
+    if (opts.run !== undefined) {
+      gate = runStore.evaluateGate({
+        runId: opts.run,
+        auditActor: { actor: 'cli', role: 'engineer' },
+      });
+      runId = opts.run;
+    } else {
+      const config = runStore.dashboardConfig();
+      const executed = await runStore.executeRun({
+        setIds: config.coverage.gate.requiredSets,
+        actor: 'cli',
+        role: 'engineer',
+        source: 'cli',
+        gate: true,
+      });
+      gate = executed.gate as NonNullable<typeof executed.gate>;
+      runId = executed.run.id;
+    }
+    if (opts.junit !== undefined) {
+      writeFileSync(opts.junit, gateJUnit(gate), 'utf8');
+    }
+    if (opts.json === true) {
+      console.log(JSON.stringify({ ...gate, runId }, null, 2));
+    } else {
+      console.log(`gate: ${gate.verdict} (mode ${gate.mode}) · run ${runId}`);
+      for (const item of gate.items) {
+        console.log(
+          `  ${item.status} ${item.kind}:${item.key}${item.reasons.length > 0 ? ` — ${item.reasons.join('; ')}` : ''}` +
+            (item.unbound.length > 0 ? ` · UNBOUND: ${item.unbound.join(', ')}` : '') +
+            (item.skipped.length > 0 ? ` · SKIP: ${item.skipped.join(', ')}` : ''),
+        );
+      }
+      for (const d of gate.diagnostics) console.error(formatDiagnostic(d));
+    }
+    return gateExitCode(gate.verdict);
+  } catch (err) {
+    if (err instanceof VerifyServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+    } else {
+      console.error(`vcs verify gate: lỗi chạy: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return 3;
+  } finally {
+    opened.close();
+  }
+}
+
+export interface VerifyCompareOptions {
+  json?: boolean;
+}
+
+export async function verifyCompareCommand(
+  dir: string | undefined,
+  a: string | undefined,
+  b: string | undefined,
+  opts: VerifyCompareOptions = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir) || a === undefined || b === undefined) {
+    console.error('vcs verify compare: dùng: vcs verify compare <dir> <runA> <runB> [--json]');
+    return 3;
+  }
+  const opened = await openCliRunStore(dir);
+  try {
+    const result = opened.runStore.compare(a, b);
+    if (opts.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      console.log(
+        `compare ${a} → ${b}: newFail ${String(result.counts.newFail)} · newPass ${String(result.counts.newPass)} · stillFail ${String(result.counts.stillFail)} · stillPass ${String(result.counts.stillPass)} · added ${String(result.counts.added)} · removed ${String(result.counts.removed)} · statusChanged ${String(result.counts.statusChanged)}`,
+      );
+      for (const row of result.rows.filter((r) => r.category !== 'stillPass')) {
+        console.log(`  ${row.category} ${row.testId}: ${row.statusA ?? '-'} → ${row.statusB ?? '-'}`);
+      }
+      for (const m of result.metaDiff) console.log(`  meta ${m.field}: ${m.a} → ${m.b}`);
+    }
+    return 0;
+  } catch (err) {
+    if (err instanceof VerifyServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+    } else {
+      console.error(`vcs verify compare: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return 3;
+  } finally {
+    opened.close();
+  }
+}
+
+export interface VerifyRunsOptions {
+  json?: boolean;
+  limit?: string;
+  set?: string;
+}
+
+export async function verifyRunsListCommand(
+  dir: string | undefined,
+  opts: VerifyRunsOptions = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error('vcs verify runs list: dùng: vcs verify runs list <dir> [--set <id>] [--limit <n>] [--json]');
+    return 3;
+  }
+  const opened = await openCliRunStore(dir);
+  try {
+    const page = opened.runStore.listRuns({
+      kind: 'test',
+      limit: Math.min(Math.max(Number(opts.limit ?? 20) || 20, 1), 500),
+      ...(opts.set !== undefined ? { setId: opts.set } : {}),
+    });
+    if (opts.json === true) {
+      console.log(JSON.stringify(page, null, 2));
+    } else {
+      for (const run of page.items) {
+        const s = run.summary;
+        console.log(
+          `${run.id} ${run.status} ${run.started ?? ''} set=${(run.setIds ?? []).join(',') || '-'} ` +
+            `pass=${String(s?.pass ?? 0)}/${String(s?.total ?? 0)}${run.gateVerdict !== undefined ? ` gate=${run.gateVerdict}` : ''} source=${run.source ?? 'live'}`,
+        );
+      }
+      console.log(`tổng ${String(page.total)} run`);
+    }
+    return 0;
+  } finally {
+    opened.close();
+  }
+}
+
+export async function verifyRunsShowCommand(
+  dir: string | undefined,
+  id: string | undefined,
+  opts: VerifyRunsOptions = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir) || id === undefined) {
+    console.error('vcs verify runs show: dùng: vcs verify runs show <dir> <runId> [--json]');
+    return 3;
+  }
+  const opened = await openCliRunStore(dir);
+  try {
+    const detail = opened.runStore.getRunDetail(id);
+    if (opts.json === true) {
+      console.log(JSON.stringify(detail, null, 2));
+    } else {
+      console.log(
+        `${detail.run.id} ${detail.run.status} ${detail.run.started ?? ''} → ${detail.run.ended ?? ''} hash=${detail.run.resultsHash ?? '-'}`,
+      );
+      for (const t of detail.tests) {
+        console.log(`  ${t.status} ${t.testId} sim=${String(t.simMs ?? 0)}ms wall=${String(t.wallMs ?? 0)}ms`);
+      }
+    }
+    return 0;
+  } catch (err) {
+    if (err instanceof VerifyServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+    } else {
+      console.error(`vcs verify runs show: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    return 3;
+  } finally {
+    opened.close();
   }
 }
