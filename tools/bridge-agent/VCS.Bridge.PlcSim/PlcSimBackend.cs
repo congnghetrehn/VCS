@@ -1,7 +1,7 @@
 // Backend PlcSim thật (P5.4): logic IBackend trên seam IPlcSimApi.
 // Mọi lời gọi Siemens marshal qua một thread API chuyên trách
 // (VCS-PlcSim-API, MTA như console T-002 đã PASS — plan mục 3.3).
-// Lockstep: Step chạy đúng `cycles` sync point ở SingleStep_C; lag
+// Lockstep: Step chạy đúng `cycles` sync point ở SingleStep_C/CT; lag
 // 1 cycle của PLC thật (F-014) lộ rõ, không bù lặng (tier C câu 3 = A).
 using System.Collections.Concurrent;
 using System.Linq;
@@ -183,11 +183,12 @@ public class PlcSimBackend : IBackend, IDisposable
         {
             throw new BridgeError("BRG-E001", "time.setMode mode không rõ: " + mode);
         }
-        if (mode == "singleStepCT" || mode == "singleStepCP")
+        if (mode == "singleStepCP")
         {
-            // EOperatingMode CT/CP chưa chứng minh (chỉ Default/SingleStep_C, F-008).
+            // Probe rig 2026-12-18: EOperatingMode có CP=6 nhưng chưa
+            // nối/đo (T-OQ-023 chỉ nối CT=2); CP giữ BRG-E020 tường minh.
             throw PlcSimErrors.MissingMember("EOperatingMode." + mode,
-                "Chỉ Default và SingleStep_C đã đo (F-008); CT/CP chờ --probe + đo rig.");
+                "singleStepCP chưa nối backend; chỉ Default/SingleStep_C/SingleStep_CT dùng được.");
         }
         _timeMode = mode;
         foreach (Entry e in _instances.Values)
@@ -257,8 +258,11 @@ public class PlcSimBackend : IBackend, IDisposable
         List<TagInfo> result = new List<TagInfo>();
         foreach (string name in e.TagNames)
         {
-            // Type = tên PrimitiveDataType thật từ STagInfo (live 2026-12-15).
-            string type = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
+            // Type = kiểu hiệu dụng từ STagInfo: PrimitiveDataType, trừ
+            // khi nó là Unspecified/rỗng thì DataType (T-OQ-022: tag
+            // String rig 2026-12-18 có PrimitiveDataType=Unspecified nên
+            // tags.list không hiện kiểu String cho client tìm).
+            string type = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? EffectiveType(ti) : "";
             result.Add(new TagInfo { Name = name, Type = type, Address = "" });
         }
         result.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
@@ -367,8 +371,11 @@ public class PlcSimBackend : IBackend, IDisposable
 
     private void ApplyTimeMode(Entry e)
     {
-        e.Instance.OperatingMode = _timeMode == "singleStepC" ? 1 : 0;
-        if (_timeMode == "singleStepC")
+        // EOperatingMode (probe rig 2026-12-18, OQ-472): Default=0,
+        // SingleStep_C=1, SingleStep_CT=2. Lag CT chưa đo — retest rig.
+        e.Instance.OperatingMode = _timeMode == "singleStepC" ? 1
+            : _timeMode == "singleStepCT" ? 2 : 0;
+        if (_timeMode == "singleStepC" || _timeMode == "singleStepCT")
         {
             e.Instance.RegisterSyncPointEvent();
         }
@@ -466,41 +473,79 @@ public class PlcSimBackend : IBackend, IDisposable
     }
 
 
+    // T-OQ-022: suy kiểu dùng CHUNG cho đọc/ghi/list từ cả
+    // PrimitiveDataType lẫn DataType của STagInfo. Rig 2026-12-18: tag
+    // String có PrimitiveDataType=Unspecified; đường ghi cũ chỉ xét
+    // PrimitiveDataType nên BRG-E014 dù DataType có thể đã nói String.
+    // Không đoán: cả hai trường không nói rõ kiểu → BRG-E014 kèm
+    // nguyên văn hai trường + dump STagInfo (Detail) để probe một lượt.
+    private static string EffectiveType(PlcSimTagInfo ti)
+    {
+        string prim = ti.PrimitiveType ?? "";
+        if (prim.Length > 0 && prim != "Unspecified")
+        {
+            return prim;
+        }
+        return ti.DataType ?? "";
+    }
+
+    private static string InferSymType(PlcSimTagInfo? ti)
+    {
+        string t = (ti?.PrimitiveType ?? "") + "/" + (ti?.DataType ?? "");
+        if (t.Contains("WString"))
+        {
+            return ""; // WString chưa chứng minh ReadString — không đoán.
+        }
+        if (t.Contains("Bool")) return "Bool";
+        if (t.Contains("String")) return "String";
+        if (t.Contains("Float") || t.Contains("Real")) return "Real";
+        if (t.Contains("Int") || t.Contains("Word") || t.Contains("Byte")) return "Int";
+        return "";
+    }
+
+    private static BridgeError UnsupportedTagType(string verb, PlcSimTagInfo? ti, string requested)
+    {
+        string detail = ti != null && !string.IsNullOrEmpty(ti.Detail)
+            ? " STagInfo={" + ti.Detail + "}" : "";
+        return new BridgeError("BRG-E014",
+            "kiểu tag chưa hỗ trợ " + verb + ": PrimitiveDataType=" + (ti?.PrimitiveType ?? "")
+            + " DataType=" + (ti?.DataType ?? "") + detail
+            + " (" + requested + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
+    }
+
     private object? ReadByTagType(Entry e, string name, string requested)
     {
-        string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
-        string data = ti?.DataType ?? "";
-        string t = prim + "/" + data;
-        if (t.Contains("Bool")) return e.Instance.ReadBool(name);
-        if (t.Contains("Float") || t.Contains("Real")) return (double)e.Instance.ReadReal(name);
-        if (t.Contains("String")) return e.Instance.ReadString(name);
-        if (t.Contains("Int32") || t.Contains("DInt") || t.Contains("UInt32")) return (long)e.Instance.ReadInt32(name);
-        if (t.Contains("Word") || t.Contains("UInt16")) return (long)e.Instance.ReadUInt16(name);
-        if (t.Contains("Byte")) return (long)e.Instance.ReadByte(name);
-        if (t.Contains("Int16") || t.Contains("Int")) return (long)e.Instance.ReadInt16(name);
-        throw new BridgeError("BRG-E014",
-            "kiểu tag chưa hỗ trợ đọc: PrimitiveDataType=" + prim + " DataType=" + data
-            + " (" + requested + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
+        e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti);
+        string t = (ti?.PrimitiveType ?? "") + "/" + (ti?.DataType ?? "");
+        switch (InferSymType(ti))
+        {
+            case "Bool": return e.Instance.ReadBool(name);
+            case "Real": return (double)e.Instance.ReadReal(name);
+            case "String": return e.Instance.ReadString(name);
+            case "Int":
+                if (t.Contains("Int32") || t.Contains("DInt") || t.Contains("UInt32") || t.Contains("DWord"))
+                    return (long)e.Instance.ReadInt32(name);
+                if (t.Contains("Word") || t.Contains("UInt16")) return (long)e.Instance.ReadUInt16(name);
+                if (t.Contains("Byte")) return (long)e.Instance.ReadByte(name);
+                return (long)e.Instance.ReadInt16(name);
+            default:
+                throw UnsupportedTagType("đọc", ti, requested);
+        }
     }
 
     private void WriteTag(Entry e, SymValue w)
     {
         string name = ResolveName(e, w.Name);
-        // tags.write VBP/1 không mang type: suy từ PrimitiveDataType thật.
+        // tags.write VBP/1 không mang type: suy từ STagInfo thật
+        // (cả PrimitiveDataType lẫn DataType — T-OQ-022).
         string type = w.Type;
         if (string.IsNullOrEmpty(type))
         {
-            string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti) ? ti.PrimitiveType : "";
-            type = prim.Contains("Bool") ? "Bool"
-                : prim.Contains("Float") || prim.Contains("Real") ? "Real"
-                : prim.Contains("String") ? "String"
-                : prim.Contains("Int") || prim.Contains("Word") || prim.Contains("Byte") ? "Int"
-                : "";
+            e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti);
+            type = InferSymType(ti);
             if (type == "")
             {
-                throw new BridgeError("BRG-E014",
-                    "kiểu tag chưa hỗ trợ ghi: PrimitiveDataType=" + prim + " (" + w.Name
-                    + ") — gửi nguyên văn lỗi này để bổ sung mapping.");
+                throw UnsupportedTagType("ghi", ti, w.Name);
             }
         }
         switch (type)
@@ -516,7 +561,8 @@ public class PlcSimBackend : IBackend, IDisposable
                 break;
             case "Int":
                 long v = Convert.ToInt64(w.Value);
-                string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti2) ? ti2.PrimitiveType : "";
+                string prim = e.TagTypes.TryGetValue(name, out PlcSimTagInfo? ti2)
+                    ? ti2.PrimitiveType + "/" + ti2.DataType : "";
                 if (prim.Contains("Word") || prim.Contains("UInt16"))
                 {
                     e.Instance.WriteUInt16(name, (ushort)v);

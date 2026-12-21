@@ -28,7 +28,7 @@ public interface IPlcSimInstance : IDisposable
     string Name { get; }
     /// <summary>EOperatingState dạng số: Off=1, Stop=3, Run=5, Freeze=6 (F-007).</summary>
     int OperatingState { get; }
-    /// <summary>EOperatingMode dạng số: Default=0, SingleStep_C=1 (F-008).</summary>
+    /// <summary>EOperatingMode dạng số: Default=0, SingleStep_C=1, SingleStep_CT=2 (probe rig 2026-12-18).</summary>
     int OperatingMode { get; set; }
 
     /// <summary>PowerOn(timeout) → ERuntimeErrorCode dạng số (F-006).</summary>
@@ -96,4 +96,7 @@ public class PlcSimTagInfo
     public string Name { get; set; } = "";
     public string PrimitiveType { get; set; } = "";
     public string DataType { get; set; } = "";
+    /// <summary>Dump nguyên văn mọi member STagInfo khi PrimitiveDataType
+    /// Unspecified/rỗng (T-OQ-022) — bằng chứng probe, không suy diễn.</summary>
+    public string Detail { get; set; } = "";
 }

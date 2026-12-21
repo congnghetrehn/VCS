@@ -204,17 +204,42 @@ internal class ReflectionInstance : IPlcSimInstance
                     object? n = Field("Name");
                     if (n != null)
                     {
+                        string prim = Convert.ToString(Field("PrimitiveDataType")) ?? "";
                         infos.Add(new PlcSimTagInfo
                         {
                             Name = Convert.ToString(n) ?? "",
-                            PrimitiveType = Convert.ToString(Field("PrimitiveDataType")) ?? "",
+                            PrimitiveType = prim,
                             DataType = Convert.ToString(Field("DataType")) ?? "",
+                            // T-OQ-022: PrimitiveDataType Unspecified (tag
+                            // String rig 2026-12-18) → dump nguyên văn mọi
+                            // member STagInfo để một lượt rig trả đủ bằng
+                            // chứng mapping, không đoán tên trường.
+                            Detail = prim.Length == 0 || prim == "Unspecified"
+                                ? DumpMembers(t, item) : "",
                         });
                     }
                 }
             }
             return infos;
         }
+    }
+
+    private static string DumpMembers(Type t, object item)
+    {
+        List<string> parts = new List<string>();
+        foreach (PropertyInfo prop in t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (prop.GetIndexParameters().Length > 0) continue;
+            try { parts.Add(prop.Name + "=" + Convert.ToString(prop.GetValue(item))); }
+            catch (Exception ex) { parts.Add(prop.Name + "=<" + ex.GetType().Name + ">"); }
+        }
+        foreach (FieldInfo f in t.GetFields(BindingFlags.Public | BindingFlags.Instance))
+        {
+            try { parts.Add(f.Name + "=" + Convert.ToString(f.GetValue(item))); }
+            catch (Exception ex) { parts.Add(f.Name + "=<" + ex.GetType().Name + ">"); }
+        }
+        string dump = string.Join("; ", parts);
+        return dump.Length > 500 ? dump.Substring(0, 500) : dump;
     }
 
     public IReadOnlyList<string> TagNames =>
