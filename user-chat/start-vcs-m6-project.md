@@ -293,3 +293,9 @@ Chốt A hết Q1–Q3, em triển khai P6.3.2 + gate độc lập bản sao s�
 
 ## 2026-12-21 10:03 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.3.2 với phê duyệt gộp ạ, lấy base develop mới nhất sau PR #170. Xong em báo kèm plan P6.3.3.
+
+## 2026-12-21 10:49 +07 — anh Tiến
+em giải thích lại cho anh tại sao mình lại triển khai P6 trở đi với clean gate độc lập nhỉ? Nó khác gì các triển khai trước P0-P5?
+
+## 2026-12-21 10:49 +07 — Charmy_03
+Giải thích: P0–P5 gate chủ yếu cùng phiên/cây làm việc + CI, bắt lỗi thật nhưng có điểm mù cây bẩn/dist cũ/lockfile/test kỳ vọng; M6 đổi kiến trúc lớn + FAT bằng chứng + webapp/schema nên tách implementer/gate bản sao sạch từ git archive, cài frozen, kiểm diff rủi ro, sửa gốc trước merge. Bằng chứng gate bắt lỗi thật nhiều phase. Đánh đổi thời gian/token lấy độ tin cậy.
