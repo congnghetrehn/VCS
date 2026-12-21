@@ -1600,6 +1600,66 @@ export const RUN_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã thư viện kịch bản M6 (docs/specs/M6-webapp-spec.md/§9.1,
+ * §17 VF-*, P6.3.1). */
+export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'VF-E001': {
+    severity: 'error',
+    title: 'Template/set kịch bản không hợp lệ (YAML/schema)',
+    hint: 'Sửa file template (scenarios/*.yaml) hoặc verify/sets.yaml theo vị trí đã báo; khóa lạ bị từ chối, không bỏ qua im lặng.',
+  },
+  'VF-E002': {
+    severity: 'error',
+    title: 'Template dự án shadow id lõi hoặc trùng id template',
+    hint: 'Id core.<category>.<name> thuộc pack core-scenarios: đổi id bản sao sang tiền tố dự án (vd project.<category>.<name>) và giữ derivedFrom trỏ template gốc.',
+  },
+  'VF-E003': {
+    severity: 'error',
+    title: 'Placeholder/tham số template không hợp lệ',
+    hint: 'Placeholder ${...} phải trỏ tham số đã khai (đúng kiểu) hoặc biến builtin của engine (eq/model/signal.<role>/binding...); tham số required phải có giá trị, duration/number phải trong khoảng min/max/enum.',
+  },
+  'VF-E004': {
+    severity: 'error',
+    title: 'Template không áp dụng được cho thiết bị (UNBOUND)',
+    hint: 'Thiết bị phải khớp applicability (model/role/fault/preset/where) và có bindings cần thiết trong tests/bindings.yaml; xem lý do UNBOUND kèm theo, không sinh test giả.',
+  },
+  'VF-E005': {
+    severity: 'error',
+    title: 'Không tìm thấy template kịch bản',
+    hint: 'Kiểm tra id trong thư viện (pack core-scenarios + scenarios/*.yaml của dự án); id phân biệt hoa/thường và phải đủ dạng <ns>.<category>.<name>.',
+  },
+  'VF-E006': {
+    severity: 'error',
+    title: 'Sao chép template bị chặn (file đích đã có/etag lệch)',
+    hint: 'Chọn id đích khác, hoặc ghi đè tường minh bằng etag hiện tại của file scenarios/<id>.yaml sau khi xem diff.',
+  },
+  'VF-E007': {
+    severity: 'error',
+    title: 'Action nguyên thủy không resolve được qua bindings',
+    hint: 'Action startEquipment/pressStart/stopEquipment/resetEquipment/blockPermissive cần binding start/stop/reset/permissives tương ứng trong tests/bindings.yaml; bổ sung binding hoặc chọn thiết bị khác.',
+  },
+  'VF-E008': {
+    severity: 'error',
+    title: 'Test expand từ template không qua loader DSL M3',
+    hint: 'Xem diagnostic TS-* kèm theo (biểu thức/thời lượng/bước expand); sửa template hoặc bindings rồi preview lại — test không hợp lệ không được lưu/chạy.',
+  },
+  'VF-E009': {
+    severity: 'error',
+    title: 'Set kịch bản không hợp lệ hoặc không tìm thấy',
+    hint: 'Set khai trong verify/sets.yaml (truy vấn tag); kiểm tra id set và cú pháp tagsAny/tagsAll/severity/categories/templates.',
+  },
+  'VF-W001': {
+    severity: 'warning',
+    title: 'Template chưa khả dụng (chờ phase mở tính năng)',
+    hint: 'Sequence/alarm/PID/comms mở ở phase ghi trong template; thư viện hiện rõ chưa khả dụng và không sinh test giả cho tới phase đó.',
+  },
+  'VF-W002': {
+    severity: 'warning',
+    title: 'Bản sao template lệch phiên bản/hash template gốc',
+    hint: 'derivedFrom của bản sao trong scenarios/ khác version/hash hiện tại của template gốc: xem diff và sao chép lại hoặc ghi nhận giữ bản tùy biến.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

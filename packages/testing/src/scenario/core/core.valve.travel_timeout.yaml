@@ -1,0 +1,21 @@
+kind: template
+id: core.valve.travel_timeout
+version: 1
+title: { vi: "Van quá hành trình", en: "Valve travel timeout" }
+description: { vi: "Fault travelTimeout khi đang mở: van không đạt limit switch mở và báo fault.", en: "travelTimeout fault while opening: valve never reaches open LS and raises fault." }
+category: equipment/valve
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [valve_onoff]
+  rolesRequired: [openCmd, openLs, fault]
+  faultsRequired: [travelTimeout]
+testTitle: "Van ${eq} — quá hành trình"
+steps:
+  - { log: "Mở ${eq} với fault travelTimeout" }
+  - { inject: { equipment: "${eq}", fault: travelTimeout } }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { never: "$${eq}.openLs == true", for: "${modelParam.travelTimeMs + toleranceMs}", message: "V.travel_timeout: ${eq} không đạt vị trí mở" }
+      - { within: "${responseWindowMs}", assert: "$${eq}.fault == true", message: "V.travel_timeout: ${eq} báo fault" }
+teardown: [{ clearFault: all }]

@@ -1,0 +1,23 @@
+kind: template
+id: core.valve.open_close
+version: 1
+title: { vi: "Van on/off mở/đóng đạt vị trí", en: "On/off valve reaches open/closed" }
+description: { vi: "Lệnh mở (binding start) đạt limit switch mở trong travelTime, lệnh đóng (binding stop) đạt limit switch đóng.", en: "Open command (start binding) reaches open LS within travel time, close command (stop binding) reaches closed LS." }
+category: equipment/valve
+severity: major
+tags: [smoke, regression, fat, sat]
+applicability:
+  models: [valve_onoff]
+  rolesRequired: [openCmd, openLs, closedLs]
+parameters:
+  - { name: travelMarginMs, type: duration, default: 2s }
+testTitle: "Van ${eq} — mở/đóng đạt vị trí"
+steps:
+  - { log: "Mở ${eq} rồi đóng" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${modelParam.travelTimeMs + travelMarginMs}", assert: "$${eq}.openLs == true", message: "V.open_close: ${eq} đạt vị trí mở" }
+  - { action: stopEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${modelParam.travelTimeMs + travelMarginMs}", assert: "$${eq}.closedLs == true", message: "V.open_close: ${eq} đạt vị trí đóng" }
+teardown: [{ clearFault: all }]

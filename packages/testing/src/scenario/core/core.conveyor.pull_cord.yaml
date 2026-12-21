@@ -1,0 +1,21 @@
+kind: template
+id: core.conveyor.pull_cord
+version: 1
+title: { vi: "Băng tải giật dây kéo khẩn cấp", en: "Conveyor pull-cord trip" }
+description: { vi: "Đang chạy thì pullCordTrip: pullCord mất (NC), PLC thôi cấp lệnh chạy.", en: "pullCordTrip while running: pull-cord drops (NC), PLC removes run command." }
+category: equipment/conveyor
+severity: major
+tags: [regression, fat, sat, interlock]
+applicability:
+  models: [conveyor_simple]
+  rolesRequired: [runCmd, runFb, pullCord]
+  faultsRequired: [pullCordTrip]
+testTitle: "Băng tải ${eq} — pull-cord"
+steps:
+  - { log: "Chạy ${eq} rồi giật pull-cord" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: pullCordTrip } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "$${eq}.pullCord == false", message: "CV.pull_cord: pullCord mất khi giật dây" }
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "CV.pull_cord: PLC thôi cấp lệnh chạy" }
+teardown: [{ clearFault: all }]

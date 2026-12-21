@@ -1,0 +1,21 @@
+kind: template
+id: core.conveyor.zero_speed
+version: 1
+title: { vi: "Băng tải zero-speed khi trượt băng", en: "Conveyor zero-speed on belt slip" }
+description: { vi: "Đang chạy thì beltSlip: zeroSpeed tác động và PLC dừng lệnh chạy.", en: "beltSlip while running: zero-speed actuates and PLC drops run command." }
+category: equipment/conveyor
+severity: major
+tags: [regression, fat, interlock]
+applicability:
+  models: [conveyor_simple]
+  rolesRequired: [runCmd, runFb, zeroSpeed]
+  faultsRequired: [beltSlip]
+testTitle: "Băng tải ${eq} — zero-speed"
+steps:
+  - { log: "Chạy ${eq} rồi gây trượt băng" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: beltSlip } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "$${eq}.zeroSpeed == true", message: "CV.zero_speed: zeroSpeed tác động khi băng trượt" }
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "CV.zero_speed: PLC dừng lệnh chạy" }
+teardown: [{ clearFault: all }]

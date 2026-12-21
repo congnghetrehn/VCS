@@ -1,0 +1,13 @@
+kind: template
+id: core.alarm.trigger_ack
+version: 1
+title: { vi: "Alarm kích hoạt/xóa/ack", en: "Alarm trigger/clear/ack" }
+description: { vi: "Test alarm từng alarm (docs/specs/M6-webapp-spec.md/§9.1) — chưa khả dụng tới khi có alarm engine.", en: "Per-alarm test — unavailable until the alarm engine lands." }
+category: alarm
+severity: major
+tags: [fat, alarm]
+applicability:
+  models: [analog_sensor, switch_di]
+unavailable:
+  phase: P6.4.2
+  reason: { vi: "Alarm engine + UI mở ở P6.4.2; chưa có alarms.yaml/alarm FSM để sinh test thật.", en: "Alarm engine and UI open in P6.4.2; no alarms.yaml/FSM yet for real tests." }

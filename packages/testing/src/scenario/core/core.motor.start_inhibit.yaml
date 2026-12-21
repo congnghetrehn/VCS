@@ -1,0 +1,30 @@
+kind: template
+id: core.motor.start_inhibit
+version: 1
+title: { vi: "Motor bị khóa khởi động theo permissive", en: "Motor start inhibited per permissive" }
+description: { vi: "Mỗi permissive một cặp test: khóa thì không khởi động, đối chứng mở thì khởi động được.", en: "One test pair per permissive: blocked prevents start, control starts." }
+category: equipment/motor
+severity: major
+tags: [regression, fat, sat, interlock]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+generates: perPermissive
+variants:
+  - suffix: "start_inhibit_${perm.tag}"
+    title: "Motor ${eq} — mất permissive ${perm.tag}"
+    setup:
+      - { action: blockPermissive, equipment: "${eq}" }
+    steps:
+      - { log: "Start ${eq} khi ${perm.tag} bị khóa" }
+      - { action: pressStartOnly, equipment: "${eq}" }
+      - expect:
+          - { never: "${runningExpr}", for: "${responseWindowMs}", message: "M.start_inhibit_${perm.tag}: ${eq} không khởi động khi ${perm.tag} bị khóa" }
+    teardown: [{ clearFault: all }]
+  - suffix: "start_inhibit_${perm.tag}_control"
+    title: "Motor ${eq} — đối chứng ${perm.tag}"
+    steps:
+      - { action: startEquipment, equipment: "${eq}" }
+      - expect:
+          - { within: "${startTimeoutMs}", assert: "${feedbackExpr}", message: "M.start_inhibit_${perm.tag} đối chứng: ${eq} khởi động được khi ${perm.tag} mở" }
+    teardown: [{ clearFault: all }]

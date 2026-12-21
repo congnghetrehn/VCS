@@ -1,0 +1,21 @@
+kind: template
+id: core.analog.low_value
+version: 1
+title: { vi: "Cảm biến analog giá trị thấp", en: "Analog sensor low value" }
+description: { vi: "Nguồn đo xuống mức thấp: giá trị kỹ thuật pv dưới ngưỡng thấp khai báo.", en: "Source falls low: engineering value pv below declared low threshold." }
+category: equipment/analog
+severity: major
+tags: [regression, fat, sat]
+applicability:
+  models: [analog_sensor]
+  rolesRequired: [raw]
+parameters:
+  - { name: sourceValue, type: number, required: true }
+  - { name: threshold, type: number, required: true }
+testTitle: "Cảm biến ${eq} — giá trị thấp"
+steps:
+  - { log: "Đưa ${eq} xuống ${sourceValue}" }
+  - { source: { equipment: "${eq}", value: "${sourceValue}" } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "@${eq}.pv <= ${threshold}", message: "AI.low: ${eq} dưới ngưỡng thấp ${threshold}" }
+teardown: [{ clearFault: all }]

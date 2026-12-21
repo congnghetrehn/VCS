@@ -1,0 +1,27 @@
+kind: template
+id: core.motor.contactor_stuck
+version: 1
+title: { vi: "Motor contactor kẹt", en: "Motor contactor stuck" }
+description: { vi: "Chạy, kẹt contactor rồi stop: PLC thôi cấp lệnh (hoặc báo lỗi khi bindings onContactorStuck=expectFault).", en: "Run, stick contactor, stop: PLC drops command (or raises fault when onContactorStuck=expectFault)." }
+category: equipment/motor
+severity: major
+tags: [regression, fat, interlock]
+applicability:
+  models: [motor_dol, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+  faultsRequired: [contactorStuck]
+testTitle: "Motor ${eq} — contactor kẹt"
+steps:
+  - { log: "Chạy ${eq}, kẹt contactor rồi stop" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: contactorStuck } }
+  - { action: stopEquipment, equipment: "${eq}" }
+  - if: binding.onContactorStuck == expectFault
+    steps:
+      - expect:
+          - { within: "${responseWindowMs}", assert: "${faultTag} == true", message: "M.contactor_stuck: PLC báo lỗi contactor kẹt" }
+  - if: binding.onContactorStuck != expectFault
+    steps:
+      - expect:
+          - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "M.contactor_stuck: PLC thôi cấp lệnh chạy (contactor kẹt — ghi nhận)" }
+teardown: [{ clearFault: all }]
