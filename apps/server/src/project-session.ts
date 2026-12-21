@@ -79,6 +79,8 @@ import { SequenceService } from './sequence-service.js';
 import { registerVerifySequencesRoutes } from './routes/v1/verify-sequences.js';
 import { VerifyService } from './verify-service.js';
 import { registerVerifyGenerateRoutes } from './routes/v1/verify-generate.js';
+import { BuilderService } from './builder-service.js';
+import { registerVerifyBuilderRoutes } from './routes/v1/verify-builder.js';
 import { WorkspaceError } from './workspace.js';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -191,6 +193,7 @@ export class ProjectSession {
   readonly scenarioLibrary: ScenarioProjectLibrary;
   readonly sequences: SequenceService;
   readonly verify: VerifyService;
+  readonly builder: BuilderService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
   readonly projectInfo: ProjectInfo;
@@ -231,6 +234,7 @@ export class ProjectSession {
       scenarioLibrary: ScenarioProjectLibrary;
       sequences: SequenceService;
       verify: VerifyService;
+      builder: BuilderService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
       projectInfo: ProjectInfo;
@@ -265,6 +269,7 @@ export class ProjectSession {
     this.scenarioLibrary = parts.scenarioLibrary;
     this.sequences = parts.sequences;
     this.verify = parts.verify;
+    this.builder = parts.builder;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
     this.projectInfo = parts.projectInfo;
@@ -456,6 +461,7 @@ export class ProjectSession {
     const scenarioLibrary = new ScenarioProjectLibrary(dir);
     const sequences = new SequenceService(dir);
     const verify = new VerifyService(dir);
+    const builder = new BuilderService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -577,6 +583,7 @@ export class ProjectSession {
       scenarioLibrary,
       sequences,
       verify,
+      builder,
       snapshots,
       diagnosticsRing,
       projectInfo,
@@ -682,6 +689,16 @@ export class ProjectSession {
     });
     registerVerifyGenerateRoutes(fastify, {
       verify: this.verify,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: (path, etag) => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path, etag });
+      },
+    });
+    registerVerifyBuilderRoutes(fastify, {
+      builder: this.builder,
       auth,
       audit: auditSink,
       allowedOrigins: config.allowedOrigins,
