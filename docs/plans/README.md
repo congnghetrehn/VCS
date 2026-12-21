@@ -1,6 +1,6 @@
 # Plan các phase M6
 
-> Thư mục này chứa plan phase M6. Các file P6.0.1–P6.3.2 là **bản khôi phục 21/12/2026** từ chat/STATE/OQ/PR, ghi rõ trong từng file. Từ P6.3.4, plan gốc lưu tại đây kèm PR phase.
+> Thư mục này chứa plan phase M6. Các file P6.0.1–P6.3.2 là **bản khôi phục 21/12/2026** từ chat/STATE/OQ/PR, ghi rõ trong từng file. Từ P6.3.3, plan gốc lưu tại đây kèm PR phase.
 
 ## Danh sách
 
@@ -21,3 +21,4 @@
 - [P6.2.5 — Recording scrub/chuyển thành test + G6.2](P6.2.5.md)
 - [P6.3.1 — Scenario library + template + pack lõi](P6.3.1.md)
 - [P6.3.2 — Sequence model GS-01…GS-07](P6.3.2.md)
+- [P6.3.3 — Generation wizard + coverage](P6.3.3.md)
