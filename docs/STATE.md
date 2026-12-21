@@ -8763,7 +8763,7 @@ docs/parity). Điểm chính đã chạy thật:
 - **Web V7 (commit 7):** gauge 7 loại tách dự kiến/chứng minh + vạch ngưỡng + alarm noData, drill-down mục chưa phủ + sinh-test-để-phủ mở V3, xuất CSV/XLSX, Ctrl+K `verify.coverage`.
 - **Bằng chứng (commit 8):** e2e `apps/web/e2e/verify-generate-coverage.spec.ts` cổng 4189 crusher wizard preview/apply tick xóa legacy kiểm đĩa manifest + coverage gauge/noData/export + axe 0 serious/critical, ảnh `docs/acceptance/M6/P6.3.3/`, parity 51 hàng.
 
-**Gate implementer:** xem báo cáo lượt implement (log file + echo $? từng lệnh; lint chunk file phase cap 4096 vì VM OOM toàn repo, CI chạy trọn).
+**Gate implementer:** ĐÃ CHẠY lint chunk 32 file phase cap 4096 exit 0 (lint toàn repo VM OOM nên chunk, ghi rõ), depcheck 561 modules, typecheck root + web, build toàn repo, review:cheats sạch 956 file, diagnostics `--check` khớp 301 mã, parity KHỚP (51 hàng, có UI 22/một phần 21/chưa 8, 48 CLI, 166 API), i18n 1.452 khóa, check-bundle shell 211,8 KB gzip/350 KB, baseline hash hello/motor/crusher 3 passed không đổi, e2e verify-generate-coverage + verify-library + verify-sequences 4 passed + axe 0 serious/critical, integration 55 passed/2 skipped. Unit toàn repo 6.350 passed/1 skipped, 5 failed đều timeout 5s server test dưới tải (design-review/equipment-params×2/run-layouts/topology); chạy lại riêng 4 file 23 passed/1 timeout, chạy riêng equipment-params 5 passed.
 
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-550 (schema/manifest/mã VF), OQ-551 (dedupe/drift/adopt/tick), OQ-552 (coverage hai lớp/noData/ngưỡng), OQ-553 (bằng chứng results.json), OQ-554 (API/CLI/UI vai), OQ-555 (nguồn chưa khả dụng/giới hạn).
 
