@@ -185,10 +185,7 @@ export function registerReportRoutes(fastify: FastifyInstance, opts: ReportRoute
     return sendDownload(reply, artifactId, actor);
   });
 
-  fastify.post(
-    '/api/v1/packages/verify',
-    { bodyLimit: 70 * 1024 * 1024 },
-    (req, reply) => {
+  fastify.post('/api/v1/packages/verify', { bodyLimit: 70 * 1024 * 1024 }, (req, reply) => {
       // signFat = engineer + witness; instructor/trainee 403.
       const actor = guard('signFat', req, reply, true);
       if (actor === undefined) return undefined;
@@ -197,6 +194,5 @@ export function registerReportRoutes(fastify: FastifyInstance, opts: ReportRoute
         const bytes = Buffer.from(body.contentBase64, 'base64');
         return await reports.verifyPackage(bytes, body.filename, actor);
       });
-    },
-  );
+  });
 }

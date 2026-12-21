@@ -27,20 +27,17 @@ describe('vcs package verify / report build (P6.3.9)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const dir = tmp();
     const built = await buildFatPackage({
-      session: { id: 'SES-CLI', state: 'signed', procedureId: 'FAT-CLI' },
-      snapshot: { kind: 'fat', id: 'FAT-CLI', version: 1, title: 'CLI', sections: [] },
       results: {
         format: 'vcs-fat-results', version: 1, draft: false,
-        session: { id: 'SES-CLI', state: 'signed', procedureId: 'FAT-CLI' },
-        snapshot: { kind: 'fat', id: 'FAT-CLI', version: 1, title: 'CLI', sections: [] },
-        snapshotHash: '', baseline: null, results: [], deviations: [],
-        witnessConfirmations: [], signatures: [], punch: [], gate: null,
+        session: { id: 'SES-CLI', procedureId: 'FAT-CLI', kind: 'fat', state: 'signed' },
+        snapshot: { kind: 'fat', id: 'FAT-CLI', version: 1, title: 'CLI', steps: [] },
+        baseline: null, results: [], deviations: [],
+        witnessConfirmations: [], signatures: [], punch: [],
+        gate: { canComplete: true, canSign: true },
       },
-      baseline: null,
       reportHtml: '<!doctype html><html><body>FAT</body></html>',
       punchXlsx: Buffer.from('PK-punch'),
       evidence: [],
-      draft: false,
       timestamp: new Date('2026-12-22T00:00:00.000Z'),
     });
     const file = join(dir, 'pkg.zip');
