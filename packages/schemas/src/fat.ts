@@ -140,6 +140,12 @@ export interface FatSessionDetailDto extends FatSessionDto {
   snapshot: unknown;
   results: FatResultDto[];
   deviations: FatDeviationDto[];
+  // P6.3.8: witness confirmations + chữ ký lite + phủ witness.
+  witnessConfirmations: FatWitnessConfirmationDto[];
+  signatures: FatSignatureDto[];
+  witnessCoveredStepIds: string[];
+  witnessMissingStepIds: string[];
+  contentHash?: string;
 }
 
 export const fatSessionCreateBodySchema = z.strictObject({
@@ -312,4 +318,111 @@ export interface FatCaptureDto extends FatEvidenceRef {
   sessionId: string;
   stepId: string;
   runId?: string;
+}
+
+// --- P6.3.8 F3 witness + ký lite + delta/retest (Q2–Q3=A) ---
+
+export interface FatWitnessConfirmationDto {
+  id: string;
+  sessionId: string;
+  stepId: string;
+  resultId: string;
+  decision: string;
+  reason?: string;
+  comment?: string;
+  byName: string;
+  byRole: string;
+  at: string;
+  supersedesId?: string;
+  current: boolean;
+}
+
+export const fatWitnessConfirmBodySchema = z.strictObject({
+  stepId: z.string().min(1).max(512),
+  comment: z.string().max(5000).optional(),
+});
+export type FatWitnessConfirmBody = z.infer<typeof fatWitnessConfirmBodySchema>;
+
+export const fatWitnessWithdrawBodySchema = z.strictObject({
+  confirmationId: z.string().min(1),
+  reason: z.string().min(1).max(5000),
+});
+export type FatWitnessWithdrawBody = z.infer<typeof fatWitnessWithdrawBodySchema>;
+
+export interface FatGateItemDto {
+  id: string;
+  ok: boolean;
+  diagnostics: Diagnostic[];
+}
+
+export interface FatGateDto {
+  sessionId: string;
+  target: 'complete' | 'sign';
+  state: string;
+  ok: boolean;
+  items: FatGateItemDto[];
+  diagnostics: Diagnostic[];
+  witnessCoveredStepIds: string[];
+  witnessMissingStepIds: string[];
+  contentHash?: string;
+  statementVersion?: number;
+  statement?: string;
+}
+
+export interface FatSignatureDto {
+  id: string;
+  sessionId: string;
+  name: string;
+  role: string;
+  company?: string;
+  at: string;
+  statement: string;
+  hash: string;
+  contentHash?: string;
+  statementVersion?: number;
+  supersedesId?: string;
+  current: boolean;
+}
+
+export const fatSignBodySchema = z.strictObject({
+  name: z.string().min(1).max(200),
+  company: z.string().max(200).optional(),
+  statementVersion: z.number().int().min(1).optional(),
+});
+export type FatSignBody = z.infer<typeof fatSignBodySchema>;
+
+export interface FatSignDto {
+  signature: FatSignatureDto;
+  signatures: FatSignatureDto[];
+  signed: boolean;
+  contentHash: string;
+  statementVersion: number;
+  sessionState: string;
+}
+
+export const fatDeltaBodySchema = z.strictObject({
+  baselineId: z.string().min(1).optional(),
+  impactStepIds: z.array(z.string().min(1).max(512)).max(2000).optional(),
+});
+export type FatDeltaBody = z.infer<typeof fatDeltaBodySchema>;
+
+export interface FatDeltaDto {
+  session: FatSessionDetailDto;
+  parentSessionId: string;
+  selectedStepIds: string[];
+  reasons: Record<string, string[]>;
+}
+
+export const fatRetestBodySchema = z.strictObject({
+  sessionId: z.string().min(1).optional(),
+  baselineId: z.string().min(1).optional(),
+});
+export type FatRetestBody = z.infer<typeof fatRetestBodySchema>;
+
+export interface FatRetestDto {
+  punch: FatPunchDto;
+  sessionId: string;
+  stepId: string;
+  verified: boolean;
+  resultId?: string;
 }
