@@ -1,0 +1,23 @@
+# Plan các phase M6
+
+> Thư mục này chứa plan phase M6. Các file P6.0.1–P6.3.2 là **bản khôi phục 21/12/2026** từ chat/STATE/OQ/PR, ghi rõ trong từng file. Từ P6.3.4, plan gốc lưu tại đây kèm PR phase.
+
+## Danh sách
+
+- [P6.0.1 — Audit UI M0–M5 + ma trận parity](P6.0.1.md)
+- [P6.0.2 — Store/protocol v2](P6.0.2.md)
+- [P6.0.3 — WorkspaceService + ProjectSession](P6.0.3.md)
+- [P6.0.4 — Shell + module/vendor registry + design system](P6.0.4.md)
+- [P6.0.5 — Danh sách dự án + wizard + dashboard + gói zip](P6.0.5.md)
+- [P6.1.1 — Ref graph + Problems + rename giao dịch](P6.1.1.md)
+- [P6.1.2 — Sổ nguồn + staging import](P6.1.2.md)
+- [P6.1.3 — Consistency A/B/C](P6.1.3.md)
+- [P6.1.4 — Topology + equipment designer](P6.1.4.md)
+- [P6.1.5 — Design review DR-001…012 + G6.1](P6.1.5.md)
+- [P6.2.1 — InputJournal + Record/Replay + migration v2](P6.2.1.md)
+- [P6.2.2 — PID_SIM](P6.2.2.md)
+- [P6.2.3 — Run console overview/watch/scope](P6.2.3.md)
+- [P6.2.4 — Faults/events/snapshots/controller](P6.2.4.md)
+- [P6.2.5 — Recording scrub/chuyển thành test + G6.2](P6.2.5.md)
+- [P6.3.1 — Scenario library + template + pack lõi](P6.3.1.md)
+- [P6.3.2 — Sequence model GS-01…GS-07](P6.3.2.md)
