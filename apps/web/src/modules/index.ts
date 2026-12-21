@@ -447,6 +447,31 @@ export const MODULES: readonly WorkspaceModule[] = [
     ],
   },
   {
+    id: 'audit',
+    title: i18nText('module.audit'),
+    icon: 'legacy',
+    order: 85,
+    requires: { roles: ['engineer', 'witness'] },
+    menuPath: projectMenu('audit'),
+    commands: [
+      {
+        id: 'audit.open',
+        title: i18nText('audit.title'),
+        keywords: ['audit', 'so audit', 'lich su', 'export', 'xuat'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/audit`);
+        },
+      },
+    ],
+    routes: [
+      {
+        path: '/p/:p/audit',
+        title: i18nText('audit.title'),
+        load: new LazyLoader(() => import('../views/AuditView.js')),
+      },
+    ],
+  },
+  {
     id: 'fat',
     title: i18nText('module.fat'),
     icon: 'fat',
