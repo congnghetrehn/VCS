@@ -1,5 +1,5 @@
 // Dashboard dự án `/p/:p/dashboard` — @vcs/web (M6 §6.2, P6.0.5):
-// pipeline đếm thật (không % giả, baseline/FAT placeholder M6.3),
+// pipeline đếm thật (không % giả; thẻ FAT/punch P6.3.7),
 // việc cần làm, audit lọc/phân trang, jobs, git (commit UI hoãn PJ-05).
 
 import { useCallback, useEffect, useState } from 'react';
@@ -12,6 +12,7 @@ import {
   type AuditPage,
   type JobsPage,
 } from '../api/workspace.js';
+import { fetchFatDashboard, type FatDashboardDto } from '../api/fat.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
@@ -29,6 +30,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
   const [auditOffset, setAuditOffset] = useState(0);
   const [jobs, setJobs] = useState<JobsPage | null>(null);
   const [jobsOffset, setJobsOffset] = useState(0);
+  const [fat, setFat] = useState<FatDashboardDto | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -54,6 +56,16 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
         setAudit(null);
       });
   }, [isOpen, auditOffset, auditAction]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    // Thẻ FAT/punch (P6.3.7): vai không xem được → ẩn thẻ, không lỗi.
+    void fetchFatDashboard()
+      .then(setFat)
+      .catch(() => {
+        setFat(null);
+      });
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -167,6 +179,50 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           </li>
         ))}
       </ul>
+
+      {fat !== null && (
+        <section data-testid="dashboard-fat" className="mt-6 rounded border border-line bg-surface p-4">
+          <h2 className="font-bold">{t(lang, 'fat.dashboard.title')}</h2>
+          <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 text-sm">
+            <div className="contents">
+              <dt className="text-muted">{t(lang, 'fat.dashboard.procedures')}</dt>
+              <dd className="font-semibold">{String(fat.procedures)}</dd>
+            </div>
+            <div className="contents">
+              <dt className="text-muted">{t(lang, 'fat.dashboard.sessions')}</dt>
+              <dd className="font-semibold">{String(fat.sessions)}</dd>
+            </div>
+            <div className="contents">
+              <dt className="text-muted">{t(lang, 'fat.dashboard.running')}</dt>
+              <dd className="font-semibold">{String(fat.runningSessions)}</dd>
+            </div>
+            <div className="contents">
+              <dt className="text-muted">{t(lang, 'fat.dashboard.punchOpen')}</dt>
+              <dd className="font-semibold">
+                {String(fat.punchOpen.A)}/{String(fat.punchOpen.B)}/{String(fat.punchOpen.C)}
+              </dd>
+            </div>
+            <div className="contents">
+              <dt className="text-muted">{t(lang, 'fat.punch.waiverExpired')}</dt>
+              <dd className="font-semibold">{String(fat.punchWaivedExpired)}</dd>
+            </div>
+          </dl>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <button type="button" className="min-h-11 text-accent underline"
+              onClick={() => { navigate(`/p/${id}/fat/procedures`); }}>
+              {t(lang, 'fat.procedures.title')}
+            </button>
+            <button type="button" className="min-h-11 text-accent underline"
+              onClick={() => { navigate(`/p/${id}/fat/sessions`); }}>
+              {t(lang, 'fat.sessions.title')}
+            </button>
+            <button type="button" className="min-h-11 text-accent underline"
+              onClick={() => { navigate(`/p/${id}/fat/punch`); }}>
+              {t(lang, 'fat.punch.title')}
+            </button>
+          </div>
+        </section>
+      )}
 
       <h2 className="mt-6 font-bold">{t(lang, 'dashboard.todos')}</h2>
       {dash.todos.length === 0 ? (
