@@ -55,6 +55,14 @@ import {
   baselineListCommand,
   baselineShowCommand,
 } from './baseline.js';
+import {
+  fatProcedureImportCommand,
+  fatProcedureValidateCommand,
+  fatPunchListCommand,
+  fatSessionExportCommand,
+  fatSessionListCommand,
+  fatSessionShowCommand,
+} from './fat.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -999,6 +1007,73 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (dir: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await baselineDirtyCommand(dir, opts);
+    });
+
+  const fat = program
+    .command('fat')
+    .description('FAT procedure/session/punch (M6 §9.8/§9.10, P6.3.7; parity API /api/v1/fat/*)');
+  const fatProcedure = fat.command('procedure').description('Quy trình FAT fat/procedures/*.yaml');
+  fatProcedure
+    .command('validate')
+    .description('Validate procedure (treo test/set/requirement chặn; exit 0 đạt, 2 lỗi, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'procedure id (vắng = tất cả)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await fatProcedureValidateCommand(dir, id, opts);
+    });
+  fatProcedure
+    .command('import')
+    .description('Import Excel procedure qua staging preview→commit (tệp gốc vào sổ nguồn)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[file]', 'file .xlsx')
+    .option('--id <id>', 'procedure id')
+    .option('--title <title>', 'tiêu đề procedure')
+    .option('--kind <kind>', 'fat | sat | loopcheck')
+    .option('--mapping <mapping>', 'stepId=<cột>,title=<cột>[,instruction=,acceptance=,requirement=,section=]')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, file: string | undefined, opts: { id?: string; title?: string; kind?: string; mapping?: string; json?: boolean }) => {
+      process.exitCode = await fatProcedureImportCommand(dir, file, opts);
+    });
+  const fatSession = fat.command('session').description('Phiên FAT (snapshot/baseline/kết quả)');
+  fatSession
+    .command('list')
+    .description('Liệt kê phiên FAT')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--state <state>', 'lọc trạng thái')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean; state?: string }) => {
+      process.exitCode = await fatSessionListCommand(dir, opts);
+    });
+  fatSession
+    .command('show')
+    .description('Chi tiết phiên FAT + cổng hoàn tất/ký')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'session id')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await fatSessionShowCommand(dir, id, opts);
+    });
+  fatSession
+    .command('export')
+    .description('Xuất JSON phiên FAT (snapshot/kết quả/punch/baseline)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'session id')
+    .option('--out <file>', 'file JSON đích')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { out?: string }) => {
+      process.exitCode = await fatSessionExportCommand(dir, id, opts);
+    });
+  fat
+    .command('punch')
+    .description('Punch list')
+    .command('list')
+    .description('Liệt kê punch (lọc status/severity)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--status <status>', 'open|in-progress|fixed|verified|closed|waived')
+    .option('--severity <severity>', 'A|B|C')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean; status?: string; severity?: string }) => {
+      process.exitCode = await fatPunchListCommand(dir, opts);
     });
 
   return program;

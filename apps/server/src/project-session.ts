@@ -55,6 +55,8 @@ import { JobService } from './jobs.js';
 import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
 import { registerBaselinesRoutes } from './routes/v1/baselines.js';
+import { FatService } from './fat-service.js';
+import { registerFatRoutes } from './routes/v1/fat.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
@@ -197,6 +199,7 @@ export class ProjectSession {
   readonly sequences: SequenceService;
   readonly verify: VerifyService;
   readonly runStore: RunStoreService;
+  readonly fat: FatService;
   readonly builder: BuilderService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
@@ -239,6 +242,7 @@ export class ProjectSession {
       sequences: SequenceService;
       verify: VerifyService;
       runStore: RunStoreService;
+      fat: FatService;
       builder: BuilderService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
@@ -275,6 +279,7 @@ export class ProjectSession {
     this.sequences = parts.sequences;
     this.verify = parts.verify;
     this.runStore = parts.runStore;
+    this.fat = parts.fat;
     this.builder = parts.builder;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
@@ -317,6 +322,7 @@ export class ProjectSession {
         this.scenarioLibrary.diagnostics(),
         this.sequences.diagnostics(),
         this.verify.diagnostics(),
+        this.fat.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -478,6 +484,16 @@ export class ProjectSession {
     for (const d of legacyImport.diagnostics) diagnosticsRing.push(d, null, null);
     const builder = new BuilderService(dir);
     const files = new FileService(dir);
+    const fat = new FatService(dir, {
+      repo, artifacts, files, baseline: runStore.baseline, verify, sources,
+      publish: (topic, type, data) => {
+        hub.eventBus.publish(topic, type, data);
+      },
+    });
+    hub.setSnapshotProvider('fat', (topic) => ({
+      sessionId: topic.slice('fat:'.length),
+      hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation',
+    }));
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
@@ -498,6 +514,7 @@ export class ProjectSession {
             scenarioLibrary.diagnostics(),
             sequences.diagnostics(),
             verify.diagnostics(),
+            fat.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -601,6 +618,7 @@ export class ProjectSession {
       sequences,
       verify,
       runStore,
+      fat,
       builder,
       snapshots,
       diagnosticsRing,
@@ -630,6 +648,15 @@ export class ProjectSession {
       baseline: this.runStore.baseline,
       auth,
       allowedOrigins: config.allowedOrigins,
+    });
+    registerFatRoutes(fastify, {
+      fat: this.fat,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path: 'fat/procedures', etag: null });
+      },
     });
     registerDataRoutes(fastify, {
       data: this.data,

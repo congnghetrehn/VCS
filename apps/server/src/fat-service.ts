@@ -175,8 +175,8 @@ export class FatService {
     };
   }
 
-  #validate(proc: FatProcedure, file?: string): Diagnostic[] {
-    return validateProcedure(proc, this.#index(), {
+  #validate(proc: FatProcedure, file?: string, index?: FatContextIndex): Diagnostic[] {
+    return validateProcedure(proc, index ?? this.#index(), {
       ...(file !== undefined ? { file } : {}),
       gateRuleOk: (rule) => parseGateRule(rule) !== undefined,
     });
@@ -193,7 +193,7 @@ export class FatService {
       .map((n) => `${PROCEDURES_DIR}/${n}`);
   }
 
-  #readProcedureFile(path: string): {
+  #readProcedureFile(path: string, index?: FatContextIndex): {
     text: string;
     etag: string;
     procedure?: FatProcedure;
@@ -204,7 +204,7 @@ export class FatService {
     const parsed = parseProcedure(text, path);
     const diagnostics = [...parsed.diagnostics];
     if (parsed.procedure !== undefined) {
-      diagnostics.push(...this.#validate(parsed.procedure, path));
+      diagnostics.push(...this.#validate(parsed.procedure, path, index));
       const fileId = path.split('/').pop()?.replace(/\.ya?ml$/i, '');
       if (fileId !== parsed.procedure.id) {
         diagnostics.push(
@@ -220,8 +220,8 @@ export class FatService {
     };
   }
 
-  #toProcedureDto(path: string): FatProcedureDto {
-    const { etag, procedure, diagnostics } = this.#readProcedureFile(path);
+  #toProcedureDto(path: string, index?: FatContextIndex): FatProcedureDto {
+    const { etag, procedure, diagnostics } = this.#readProcedureFile(path, index);
     const fileId = path.split('/').pop()?.replace(/\.ya?ml$/i, '') ?? path;
     return {
       id: procedure?.id ?? fileId,
@@ -238,7 +238,10 @@ export class FatService {
   }
 
   listProcedures(): FatProcedureDto[] {
-    return this.#procedureFiles().map((p) => this.#toProcedureDto(p));
+    const files = this.#procedureFiles();
+    if (files.length === 0) return [];
+    const index = this.#index();
+    return files.map((p) => this.#toProcedureDto(p, index));
   }
 
   getProcedure(id: string): FatProcedureDetailDto {

@@ -79,3 +79,5 @@ export { BuilderService, BuilderServiceError, MANUAL_TEST_RE, builderSourceOf } 
 export { RunStoreService, runToDto } from './run-store-service.js';
 export { BaselineService, gitInfoOf } from './baseline-service.js';
 export type { ExecuteRunInput, PersistRunOptions } from './run-store-service.js';
+export { FatService, FatServiceError } from './fat-service.js';
+export type { FatActor, FatPublish } from './fat-service.js';
