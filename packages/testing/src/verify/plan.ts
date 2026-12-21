@@ -91,6 +91,8 @@ export function planGeneration(input: {
   manifest?: GeneratedManifest;
   dedupe: 'skipExact' | 'keep';
   destination: 'generated' | 'manual';
+  /** File dự kiến tick xóa: test của chúng không chặn dedupe ứng viên. */
+  excludePoolPaths?: readonly string[];
 }): GenerationPlan {
   const diagnostics: Diagnostic[] = [];
   const manifestByPath = new Map(
@@ -130,8 +132,13 @@ export function planGeneration(input: {
 
   // Pool dedupe: test còn tồn tại ngoài file ứng viên/superseded.
   const pool: { body: TestBody; signature: string }[] = [];
+  const excludePool = new Set(input.excludePoolPaths ?? []);
   for (const existing of input.existingGenerated) {
-    if (candidatePaths.has(existing.path) || supersededPaths.has(existing.path)) {
+    if (
+      candidatePaths.has(existing.path) ||
+      supersededPaths.has(existing.path) ||
+      excludePool.has(existing.path)
+    ) {
       continue;
     }
     for (const t of existing.tests) pool.push({ body: t, signature: testSignature(t) });

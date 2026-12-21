@@ -188,6 +188,8 @@ export const generateOptionsSchema = z.strictObject({
   /** Vắng = verify.yaml generation.dedupe. */
   dedupe: z.enum(['skipExact', 'keep']).optional(),
   destination: z.enum(['generated', 'manual']).default('generated'),
+  /** File orphan/superseded dự kiến tick xóa — loại khỏi pool dedupe khi preview. */
+  deletePaths: z.array(z.string().min(1)).default([]),
 });
 export type GenerateOptions = z.infer<typeof generateOptionsSchema>;
 
