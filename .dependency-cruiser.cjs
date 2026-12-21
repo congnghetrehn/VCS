@@ -107,6 +107,13 @@ module.exports = {
       from: { path: PKG('analysis') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'expr', 'analysis') },
     },
+    {
+      // M6 §3.1 (P6.3.7): fat -> schemas (testing types không cần ở lõi).
+      name: 'fat-deps',
+      severity: 'error',
+      from: { path: PKG('fat') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'fat') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',
