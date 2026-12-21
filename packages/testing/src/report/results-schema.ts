@@ -62,6 +62,31 @@ const generatedInfoSchema = z.union([
     template: z.string(),
     hash: z.string(),
   }),
+  // P6.3.1/P6.3.2/P6.2.5: provenance scenario/sequence/recording —
+  // thiếu ở đây làm results.json của test sinh mới không qua schema
+  // (coverage P6.3.3 khớp generated.hash nên phải đủ).
+  z.strictObject({
+    source: z.literal('scenario'),
+    template: z.string(),
+    version: z.number().int().positive(),
+    hash: z.string(),
+    equipment: z.string().optional(),
+    params: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).optional(),
+  }),
+  z.strictObject({
+    source: z.literal('sequence'),
+    template: z.string(),
+    version: z.number().int().positive(),
+    hash: z.string(),
+    sequence: z.string(),
+    case: z.string(),
+  }),
+  z.strictObject({
+    source: z.literal('recording'),
+    recording: z.string(),
+    hash: z.string(),
+    projectHash: z.string().optional(),
+  }),
 ]);
 
 const testResultSchema = z.strictObject({

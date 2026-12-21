@@ -19,3 +19,14 @@ export type {
 } from './generate-core.js';
 export { classifyManifestDrift, planGeneration } from './plan.js';
 export type { ExistingFile, GenerationPlan, PlannedFile } from './plan.js';
+export {
+  analyzeTestStatic,
+  computeCoverage,
+  coverageToCsv,
+  parseEvidenceResults,
+} from './coverage.js';
+export type {
+  CoverageResult,
+  CoverageUniverse,
+  EvidenceTest,
+} from './coverage.js';
