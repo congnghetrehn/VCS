@@ -287,3 +287,9 @@ P6.3.1 xong PR #169 merge develop `5349f4e`, main nguyên, G6.2 ghi xác nhận:
 
 ## 2026-12-21 09:22 +07 — Charmy_03 (plan P6.3.2)
 Plan P6.3.2 sequence schema, GS-01…07, DR-010/011 chạy thật; crusher thiếu group command nên GS UNBOUND có lý do. Ba câu A: Q1 schema strict; Q2 bindings nhóm lệnh PLC thật UNBOUND từng case; Q3 fixture SoftPlc PASS/FAIL + crusher DR thật giới hạn OQ. Option chốt A gộp phê duyệt.
+
+## 2026-12-21 10:03 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 10:03 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.3.2 với phê duyệt gộp ạ, lấy base develop mới nhất sau PR #170. Xong em báo kèm plan P6.3.3.
