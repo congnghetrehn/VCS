@@ -70,10 +70,10 @@ describe('canAccess + menu 4 vai', () => {
     expect(ids).toContain('verify');
   });
 
-  it('instructor: không fat/verify/settings, có run/data', () => {
+  it('instructor: không fat/settings, có run/data/verify (chạy run/gate P6.3.5)', () => {
     const ids = menuIds('instructor');
     expect(ids).not.toContain('fat');
-    expect(ids).not.toContain('verify');
+    expect(ids).toContain('verify');
     expect(ids).not.toContain('settings');
     expect(ids).toContain('run');
   });

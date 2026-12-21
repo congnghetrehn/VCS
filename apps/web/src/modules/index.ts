@@ -312,7 +312,7 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.verify'),
     icon: 'verify',
     order: 80,
-    requires: { roles: ['engineer', 'witness'] },
+    requires: { roles: ['engineer', 'witness', 'instructor'] },
     menuPath: projectMenu('verify/dashboard'),
     commands: [
       {
@@ -348,6 +348,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.runs',
+        title: i18nText('verify.runs.title'),
+        keywords: ['verify', 'runs', 'gate', 'compare', 'trend', 'flaky', 'hoi quy'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/runs`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -379,9 +387,21 @@ export const MODULES: readonly WorkspaceModule[] = [
         load: new LazyLoader(() => import('../views/VerifyBuilderView.js')),
       },
       legacyRoute('/p/:p/verify/tests', 'module.verify'),
-      ph('/p/:p/verify/runs', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
-      ph('/p/:p/verify/runs/:id', 'module.verify', 'P6.3.5', 'shell.next.verify'),
-      ph('/p/:p/verify/compare', 'module.verify', 'P6.3.5', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/runs',
+        title: i18nText('verify.runs.title'),
+        load: new LazyLoader(() => import('../views/VerifyRunsView.js')),
+      },
+      {
+        path: '/p/:p/verify/runs/:id',
+        title: i18nText('verify.runDetail.title'),
+        load: new LazyLoader(() => import('../views/VerifyRunDetailView.js')),
+      },
+      {
+        path: '/p/:p/verify/compare',
+        title: i18nText('verify.compare.title'),
+        load: new LazyLoader(() => import('../views/VerifyCompareView.js')),
+      },
       {
         path: '/p/:p/verify/coverage',
         title: i18nText('verify.coverage.title'),
