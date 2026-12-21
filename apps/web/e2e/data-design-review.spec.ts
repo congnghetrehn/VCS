@@ -58,7 +58,7 @@ test.afterAll(async () => {
   }
 });
 
-test('design review crusher: 7 DR-008 + DR-010/011 chưa chạy M6.3 + accept/revoke/export', async ({
+test('design review crusher: 7 DR-008 + DR-010/011 chạy thật trên sequence P6.3.2 + accept/revoke/export', async ({
   page,
 }) => {
   await page.goto(`${BASE}/p/crusher-sequence/data/design-review`);
@@ -66,13 +66,18 @@ test('design review crusher: 7 DR-008 + DR-010/011 chưa chạy M6.3 + accept/re
   await expect(page.getByTestId('data-design-review-view')).toBeVisible();
   await expect(page.getByTestId('design-review-summary')).toContainText('7 finding');
   await expect(page.getByTestId('design-review-summary')).toContainText('mở 7');
-  await expect(page.getByTestId('design-review-not-run-DR-010')).toContainText('chưa chạy — M6.3');
-  await expect(page.getByTestId('design-review-not-run-DR-011')).toContainText('chưa chạy — M6.3');
+  // P6.3.2: crusher có sequences/crusher.yaml → DR-010/011 chạy thật
+  // (0 finding), không còn not-run; sequenceNote hiện rõ nguồn dữ liệu.
+  await expect(page.getByTestId('design-review-not-run-DR-010')).toHaveCount(0);
+  await expect(page.getByTestId('design-review-not-run-DR-011')).toHaveCount(0);
+  await expect(page.getByTestId('design-review-sequence-note')).toContainText(
+    'DR-010/011 chạy trên 1 sequence',
+  );
   for (const eq of ['AF01', 'BC01', 'BC02', 'BC03', 'CR01', 'FN01', 'OP01']) {
     await expect(page.getByTestId(`design-review-row-DR-008-${eq}`)).toBeVisible();
   }
 
-  // Ảnh tổng quan: summary + DR-010/011 chưa chạy + bảng 7 DR-008.
+  // Ảnh tổng quan: summary + DR-010/011 chạy thật + bảng 7 DR-008.
   const shotDir = join(process.cwd(), 'docs', 'acceptance', 'M6', 'P6.1.5');
   await mkdir(shotDir, { recursive: true });
   await page.evaluate(() => {
