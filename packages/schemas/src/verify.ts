@@ -412,6 +412,8 @@ export interface VerifyRunDto {
   role?: string;
   source?: string;
   baselineId?: string;
+  /** Nhãn baseline gắn (P6.3.6) khi baselineId có. */
+  baselineLabel?: string;
   gateVerdict?: GateVerdict;
   gateDetail?: unknown;
   resultsHash?: string;
@@ -504,7 +506,9 @@ export interface GateWaiverDto {
 export interface FlakyItemDto {
   testId: string;
   hash?: string;
-  projectHash: string;
+  /** Khóa nhóm Q2 P6.3.6: baselineId khi có, else projectHash. */
+  baselineId?: string;
+  projectHash?: string;
   seed?: number;
   controllerMode?: string;
   statuses: RunTestStatus[];
@@ -524,6 +528,7 @@ export interface TrendPointDto {
   wallMs: number;
   coverage: Partial<Record<CoverageKind, number | null>>;
   gateVerdict?: GateVerdict;
+  baselineId?: string;
 }
 
 export interface VerifyDashboardDto {
@@ -536,6 +541,8 @@ export interface VerifyDashboardDto {
   trend: TrendPointDto[];
   mutation: { noData: true; phase: 'P6.3.12' };
   waivers: GateWaiverDto[];
+  /** Thẻ baseline/dirty (P6.3.6). */
+  baseline: { current: BaselineDto | null; dirty: BaselineDirtyDto };
   diagnostics: Diagnostic[];
 }
 
@@ -575,3 +582,125 @@ export const gateWaiverRevokeBodySchema = z.strictObject({
   reason: z.string().min(3).max(1000),
 });
 export type GateWaiverRevokeBody = z.infer<typeof gateWaiverRevokeBodySchema>;
+
+// --- Kiểu API baseline/audit (P6.3.6, server + web dùng chung) ---
+
+export type BaselineGateVerdict = 'pass' | 'waived' | 'warn';
+export type DirtyState = 'clean' | 'dirty' | 'noBaseline';
+
+export interface BaselineFileDto {
+  path: string;
+  sha256: string;
+  size: number;
+}
+
+export interface BaselineDto {
+  id: string;
+  label: string;
+  created: string;
+  actor?: string;
+  role?: string;
+  projectHash: string;
+  definitionHash?: string;
+  gateRunId?: string;
+  gateVerdict?: BaselineGateVerdict;
+  gitCommit?: string;
+  gitDirty?: boolean;
+  notes?: string;
+  locked: boolean;
+  supersedesId?: string;
+  /** true khi baseline hiện hành (không bị supersede). */
+  current: boolean;
+  /** Baseline cũ trước v4: thiếu definition hash/liên kết gate. */
+  legacyMissingGateLink: boolean;
+  fileCount: number;
+  programId?: unknown;
+  toolVersions?: unknown;
+}
+
+export interface BaselineDetailDto extends BaselineDto {
+  files: BaselineFileDto[];
+  /** Runs mang baseline_id này (id/started/status/actor). */
+  runs: Array<{ id: string; started?: string; status: string; actor?: string; gateVerdict?: string }>;
+  /** Diff cây hiện tại so baseline này. */
+  dirtyVsCurrent: BaselineDirtyDto;
+}
+
+export interface BaselineDirtyDto {
+  state: DirtyState;
+  definitionHash: string;
+  baselineId?: string;
+  baselineLabel?: string;
+  baselineHash?: string;
+  added: string[];
+  removed: string[];
+  changed: string[];
+}
+
+export interface BaselinePreviewDto {
+  definitionHash: string;
+  fileCount: number;
+  files: BaselineFileDto[];
+  /** Tệp ngoài whitelist — hiện tường minh "không thuộc baseline". */
+  excludedFiles: string[];
+  dirty: BaselineDirtyDto;
+  gate: {
+    runId?: string;
+    verdict?: GateVerdict;
+    /** Definition hash ghi lúc gate run chạy. */
+    definitionHash?: string;
+    /** true khi đủ điều kiện tạo (Q1). */
+    eligible: boolean;
+    reasons: string[];
+  };
+  git: { commit: string | null; dirty: boolean | null };
+  programId: unknown;
+  toolVersions: unknown;
+}
+
+export interface BaselineCompareDto {
+  a: { id: string; label: string; definitionHash?: string };
+  b: { id: string; label: string; definitionHash?: string };
+  files: {
+    added: BaselineFileDto[];
+    removed: BaselineFileDto[];
+    changed: Array<{ path: string; before: BaselineFileDto; after: BaselineFileDto; diff?: string }>;
+  };
+  entities: { added: string[]; removed: string[]; changed: string[] };
+  affectedTests: string[];
+  gate: { a?: string; b?: string; changed: boolean };
+  coverage: Array<{ kind: string; a: number | null; b: number | null; delta: number | null }>;
+  programChanged: boolean;
+  toolChanged: boolean;
+}
+
+export interface AuditEntryDto {
+  id: number;
+  at: string;
+  actor: string;
+  role: string;
+  action: string;
+  entity: string;
+  detail?: Record<string, unknown>;
+}
+
+export const baselineCreateBodySchema = z.strictObject({
+  label: z.string().trim().min(1).max(120),
+  notes: z.string().max(2000).optional(),
+  /** Mã chương trình controller ngoài do kỹ sư khai (declared). */
+  programCode: z.string().trim().min(1).max(200).optional(),
+  cpu: z.string().trim().min(1).max(200).optional(),
+  firmware: z.string().trim().min(1).max(100).optional(),
+  manifestHash: z.string().trim().min(1).max(128).optional(),
+  /** Mặc định true: supersede baseline hiện hành. */
+  supersede: z.boolean().optional(),
+});
+export type BaselineCreateBody = z.infer<typeof baselineCreateBodySchema>;
+
+export const baselinePreviewBodySchema = z.strictObject({
+  programCode: z.string().trim().min(1).max(200).optional(),
+  cpu: z.string().trim().min(1).max(200).optional(),
+  firmware: z.string().trim().min(1).max(100).optional(),
+  manifestHash: z.string().trim().min(1).max(128).optional(),
+});
+export type BaselinePreviewBody = z.infer<typeof baselinePreviewBodySchema>;
