@@ -500,3 +500,6 @@ Chốt A hết Q1–Q3, em triển khai P6.3.9 + gate độc lập bản sao s�
 
 ## 2026-12-22 05:52 +07 — Charmy_03
 Chào buổi sáng anh ạ, em Mi chạy trọn P6.3.9 gate full với phê duyệt gộp, commit đầu docs/plans/P6.3.9.md. Xong em báo kèm tổng hợp gate và plan P6.3.10.
+
+## 2026-12-22 06:19 +07 — Charmy_03
+Code P6.3.9 xong push tip c370797, cổng an toàn chặn gate dù đã duyệt gộp. Cần anh xác nhận một dòng cho đúng tip để chạy tiếp gate full/PR/merge.
