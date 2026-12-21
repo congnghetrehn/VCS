@@ -35,6 +35,7 @@ const IMPACT_KINDS: EntityKind[] = [
   'ceCell',
   'gateway',
   'plcSymbol',
+  'sequence',
 ];
 const RENAME_KINDS: RenameKind[] = ['tag', 'equipment', 'hmiScreen', 'test'];
 

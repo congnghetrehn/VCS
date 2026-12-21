@@ -17,6 +17,7 @@ export type EntityKind =
   | 'hmiScreen'
   | 'hmiWidget'
   | 'ceCell'
+  | 'sequence'
   | 'gateway'
   | 'plcSymbol'
   | 'file';
@@ -286,7 +287,7 @@ class Builder {
   }
 }
 
-const EXPR_KEYS = new Set(['expr', 'assert', 'never', 'guard', 'condition', 'visible', 'on', 'until']);
+const EXPR_KEYS = new Set(['expr', 'assert', 'never', 'guard', 'condition', 'visible', 'on', 'until', 'waitFor']);
 
 /**
  * Quét cấu trúc đã biết trong một node YAML/JSON: trường tag/equipment/
@@ -508,6 +509,38 @@ function extractBindings(b: Builder, file: ProjectFile, root: unknown): void {
     b.scalarEdge(from, 'equipment', 'bindings.equipment', file.path, entry.key);
     scanNode(b, entry.value, eqRef, file.path, 'bindings.equipment[]');
   }
+  // groups.<sequenceId> (P6.3.2): khóa là tham chiếu sequence, thân quét
+  // tag lệnh/E-stop/block/restore (set/pulse) + biểu thức nhóm (*Expr)
+  // để rename tag/equipment cập nhật bindings nhóm cùng giao dịch.
+  for (const entry of mapEntries(mapGet(root, 'groups'))) {
+    const seqRef: EntityRef = { kind: 'sequence', id: entry.key.value };
+    b.scalarEdge(from, 'sequence', 'bindings.groups', file.path, entry.key);
+    scanNode(b, entry.value, seqRef, file.path, 'bindings.groups[]');
+  }
+}
+
+/** sequences/*.yaml (P6.3.2): id là entity sequence; group/materialPath/
+ * trip.explicit/start/stop eq là tham chiếu equipment, waitFor/permissive
+ * expr là tham chiếu tag/equipment — rename equipment/tag quét sequence. */
+function extractSequence(b: Builder, file: ProjectFile, root: unknown): void {
+  const id = scalarInfo(mapGet(root, 'id'));
+  const from: EntityRef =
+    id !== null
+      ? b.addEntity('sequence', id.value, file.path, id.inner ?? id.span)
+      : { kind: 'file', id: file.path };
+  for (const field of ['group', 'materialPath']) {
+    for (const item of seqItems(mapGet(root, field))) {
+      const eq = scalarInfo(item);
+      if (eq !== null) b.scalarEdge(from, 'equipment', `sequence.${field}`, file.path, eq);
+    }
+  }
+  for (const item of seqItems(mapGet(mapGet(root, 'trip'), 'explicit'))) {
+    const eq = scalarInfo(item);
+    if (eq !== null) b.scalarEdge(from, 'equipment', 'sequence.trip.explicit', file.path, eq);
+  }
+  for (const section of ['start', 'stop', 'permissives']) {
+    scanNode(b, mapGet(root, section), from, file.path, `sequence.${section}`);
+  }
 }
 
 function extractTests(b: Builder, file: ProjectFile, root: unknown): void {
@@ -695,6 +728,7 @@ function classify(path: string): string {
   if (path === 'plant/equipment.yaml' || path === 'plant/equipment.yml') return 'equipment';
   if (path === 'plant/topology.yaml' || path === 'plant/topology.yml') return 'topology';
   if (/^tests\/bindings(\.expected)?\.ya?ml$/.test(path)) return 'bindings';
+  if (/^sequences\/[^/]+\.ya?ml$/.test(path)) return 'sequence';
   if (path === 'tests/design-review.yaml' || path === 'tests/design-review.yml') return 'designReview';
   if (path === 'run/layouts.yaml' || path === 'run/layouts.yml') return 'runLayouts';
   if (/^tests\/.*ce-matrix.*\.ya?ml$/.test(path)) return 'ce';
@@ -751,6 +785,9 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
       case 'designReview':
         extractDesignReview(b, file, root);
         break;
+      case 'sequence':
+        extractSequence(b, file, root);
+        break;
       case 'runLayouts':
         extractRunLayouts(b, file, root);
         break;
@@ -764,7 +801,7 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         extractComms(b, file, root);
         break;
       default:
-        // File YAML/JSON khác (sequences/, scenarios/, alarms/, twin/...):
+        // File YAML/JSON khác (scenarios/, alarms/, twin/...):
         // chỉ quét khóa cấu trúc đã biết, không đoán schema mới (Q2 P6.1.1).
         scanNode(b, root, { kind: 'file', id: file.path }, file.path, 'file');
         break;

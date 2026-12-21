@@ -552,7 +552,7 @@ export function createProgram(): Command {
     .command('impact')
     .description('Where-used của entity (exit 0 ok, 2 không tìm thấy, 3 sai tham số)')
     .argument('[dir]', 'thư mục dự án')
-    .argument('[kind]', 'tag|equipment|controller|test|hmiScreen|hmiWidget|ceCell|gateway|plcSymbol')
+    .argument('[kind]', 'tag|equipment|controller|test|hmiScreen|hmiWidget|ceCell|gateway|plcSymbol|sequence')
     .argument('[id]', 'id entity')
     .option('--json', 'in JSON')
     .action(
