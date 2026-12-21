@@ -283,7 +283,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 - [ ] C — Chặt hơn: không waiver cho punch A trong mọi trường hợp.
 **Đề xuất của AI:** A tới khi có chính sách công ty (B); cấu hình severity/waiver để đổi không cần sửa code.
 **Hệ quả nếu chọn khác:** B/C đổi quy tắc cổng phiên FAT (docs/AUTONOMY.md mục 2.10 — bất biến FAT là tầng C).
-**Việc đang chờ:** P6.3.7/P6.3.8 làm theo A · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20; docs/OWNER-INBOX.md/X-009
+**Việc đang chờ:** P6.3.7 đã triển khai phần punch/deviation/waiver theo A (docs/STATE.md/§64); phần chữ ký lite còn P6.3.8; anh chốt B/C khi có chính sách công ty · **Liên quan:** docs/specs/M6-webapp-spec.md/§9.8, §9.10, §20; docs/OWNER-INBOX.md/X-009
 
 ### D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)
 **Bối cảnh:** Shell + design system M6.0.4 cần bảng màu/chuẩn HMI; báo cáo cần logo/mẫu (docs/specs/M6-webapp-spec.md/§5.3, §9.11).
@@ -487,7 +487,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Cần:** 1–2 quy trình FAT (và SAT/loop-check nếu có) dạng Excel/Word đang dùng thật + 1 mẫu báo cáo FAT đã phát hành (bố cục, tiêu đề, khung ký, cách đánh số mục/bước, cột kết quả/tiêu chí).
 **Ẩn danh:** xóa/đổi tên khách hàng, tên dự án, số hợp đồng, chữ ký/tên người thật; **giữ nguyên** cấu trúc cột, cách đánh số, tiêu đề mục, dạng tiêu chí đạt/không đạt. Đặt ở `fixtures-real/fat/` (đã .gitignore) hoặc gửi qua kênh riêng; báo đường dẫn trong chat kèm ID "docs/OWNER-INBOX.md/X-009". Không commit file thật.
 **Dùng để:** mapping import Excel → `fat/procedures` + bố cục mẫu báo cáo (docs/specs/M6-webapp-spec.md/§9.8, §9.11), chốt docs/OWNER-INBOX.md/D-018.
-**Phương án tạm AI đang dùng:** quy trình/báo cáo mẫu tổng hợp theo spec (giới hạn: mapping cột và khung ký có thể lệch biểu mẫu công ty).
+**Phương án tạm AI đang dùng:** quy trình/báo cáo mẫu tổng hợp theo spec (giới hạn: mapping cột và khung ký có thể lệch biểu mẫu công ty). P6.3.7 đã làm builder/import wizard trên fixture tổng hợp crusher (docs/STATE.md/§64) — X-009 vẫn chờ mẫu thật để chốt mapping/bố cục, chưa đóng.
 
 ### X-010 · Mẫu historian CSV của một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4
 **Cần:** export CSV historian của **một** vòng điều khiển (vd nhiệt độ/áp suất/lưu lượng): cột thời gian + PV + SP + output (OP) nếu có, kèm đơn vị và chu kỳ lấy mẫu; đủ dài để thấy ít nhất một lần thay đổi setpoint hoặc nhiễu rõ.

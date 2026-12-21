@@ -83,7 +83,7 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
 
   const handle = async (
     reply: FastifyReply,
-    fn: () => Promise<unknown>,
+    fn: () => unknown,
     status = 200,
   ): Promise<unknown> => {
     try {

@@ -33,24 +33,19 @@ interface SnapshotStep {
 }
 
 function snapshotSteps(detail: FatSessionDetailDto): SnapshotStep[] {
+  // Snapshot = ExpandedProcedure của @vcs/fat: steps phẳng đã mở rộng
+  // auto thành bước con, kèm sectionId/sectionTitle từng bước.
   const snap = detail.snapshot as Record<string, unknown> | null;
   if (snap === null) return [];
-  const sections = (snap['sections'] as Array<Record<string, unknown>> | undefined) ?? [];
-  const out: SnapshotStep[] = [];
-  for (const sec of sections) {
-    const steps = (sec['steps'] as Array<Record<string, unknown>> | undefined) ?? [];
-    for (const step of steps) {
-      out.push({
-        id: typeof step['id'] === 'string' ? step['id'] : '',
-        kind: typeof step['kind'] === 'string' ? step['kind'] : '',
-        title: typeof step['title'] === 'string' ? step['title'] : '',
-        sectionTitle: typeof sec['title'] === 'string' ? sec['title'] : '',
-        ...(typeof step['test'] === 'string' ? { test: step['test'] } : {}),
-        ...(typeof step['unit'] === 'string' ? { unit: step['unit'] } : {}),
-      });
-    }
-  }
-  return out;
+  const steps = (snap['steps'] as Array<Record<string, unknown>> | undefined) ?? [];
+  return steps.map((step) => ({
+    id: typeof step['id'] === 'string' ? step['id'] : '',
+    kind: typeof step['kind'] === 'string' ? step['kind'] : '',
+    title: typeof step['title'] === 'string' ? step['title'] : '',
+    sectionTitle: typeof step['sectionTitle'] === 'string' ? step['sectionTitle'] : '',
+    ...(typeof step['test'] === 'string' ? { test: step['test'] } : {}),
+    ...(typeof step['unit'] === 'string' ? { unit: step['unit'] } : {}),
+  }));
 }
 
 export default function FatSessionsView({ lang, projectId, params, navigate }: RouteViewProps) {

@@ -70,6 +70,27 @@
 | `DR-010` | warning | Sequence tham chiếu thiết bị không có trong C&E | Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence trong sequences/*.yaml. |
 | `DR-011` | warning | Thứ tự start/stop của sequence vi phạm topology | Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); sửa thứ tự trong sequences/*.yaml. |
 | `DR-012` | error | Cause tham chiếu tag không tồn tại hoặc chưa gán tag | Gán tag cho cause và khai báo tag trong tags.yaml, hoặc sửa tên tag trong ma trận C&E. |
+| `FAT-E001` | error | Procedure FAT không hợp lệ (YAML/schema strict/trùng id) | Sửa fat/procedures/*.yaml theo vị trí đã báo: kind fat|sat|loopcheck, version nguyên ≥1, id section/bước duy nhất, khóa lạ bị từ chối không bỏ qua im lặng. |
+| `FAT-E002` | error | Bước auto tham chiếu test không tồn tại | Test id phải có trong tests/**/*.test.yaml của dự án; sửa id hoặc sinh/tạo test trước khi lưu procedure. |
+| `FAT-E003` | error | Bước auto tham chiếu set không tồn tại hoặc set rỗng | Set khai trong verify/sets.yaml và phải chọn được ít nhất một test; kiểm tra id set và truy vấn tag của set. |
+| `FAT-E004` | error | Requirement treo trong procedure | Requirement id (hoặc pattern CE-*) phải khớp tests/requirements.yaml; bổ sung requirement hoặc sửa id trong bước. |
+| `FAT-E005` | error | Gate rule ngoài tập luật đóng | Gate chỉ nhận luật đếm punch dạng punch.openA == 0 (severity A|B|C, trạng thái open|in-progress|fixed|verified|closed|waived, so sánh ==/!=/</<=/>/>= số nguyên); VCS không eval biểu thức tùy ý từ YAML. |
+| `FAT-E006` | error | Import Excel procedure không hợp lệ (mapping/cột/dòng) | Wizard mapping phải khai cột số mục + tiêu đề; dòng thiếu số mục/tiêu đề hoặc trùng số mục bị liệt kê rõ trong preview, commit bị chặn tới khi sửa mapping/tệp. |
+| `FAT-E007` | error | Không tìm thấy procedure hoặc lưu/xóa bị chặn (etag/version) | Đọc lại procedure lấy etag hiện tại rồi lưu với If-Match đó; version không được giảm khi nội dung đổi; tạo mới dùng id chưa có file. |
+| `FAT-E008` | error | Bước measure không hợp lệ (min/max/đơn vị) | Measure cần quantity, unit và min ≤ max (ít nhất một biên); sửa khai báo trong procedure. |
+| `FAT-E009` | error | Phiên FAT không tìm thấy hoặc snapshot hỏng | Kiểm tra session id; snapshot artifact của phiên phải đọc được và hash khớp procedure_hash — hỏng thì phiên không ghi kết quả được, tạo phiên mới từ procedure hiện tại. |
+| `FAT-E010` | error | Phiên chưa ready được: thiếu baseline khóa hoặc cây dirty | Gắn baseline đã khóa và đưa cây định nghĩa về sạch so baseline (definition hash khớp) rồi mới ready; xem danh sách tệp lệch ở banner dirty. |
+| `FAT-E011` | error | Cây lệch baseline khi đang chạy — phiên vô hiệu, chặn ghi kết quả | Khôi phục tệp định nghĩa về baseline của phiên (hoặc đóng phiên và tạo phiên delta trên baseline mới); kết quả không ghi tạm khi dirty. |
+| `FAT-E012` | error | Kết quả auto không hợp lệ (ghi tay/run sai baseline/run chưa đóng) | Bước auto chỉ nhận kết quả hệ thống suy từ run đã đóng thuộc đúng baseline của phiên; chạy test trên baseline đó rồi ghi từ run id. |
+| `FAT-E013` | error | Kết quả manual/measure thiếu dữ kiện bắt buộc | Manual na bắt buộc lý do; measure bắt buộc giá trị số hữu hạn đúng đơn vị khai báo — hệ thống kết luận pass/fail, người không chọn trạng thái cho measure. |
+| `FAT-E014` | error | Thiếu evidence bắt buộc cho kết quả pass | Bước evidenceRequired cần ít nhất một evidence artifact gắn kèm kết quả; đính kèm ảnh/tệp rồi ghi lại. |
+| `FAT-E015` | error | Kết quả Fail bắt buộc punch | Ghi fail kèm tạo punch mới (title/severity) hoặc liên kết punch có sẵn trong cùng yêu cầu; fail mồ côi không được lưu. |
+| `FAT-E016` | error | Chuyển trạng thái phiên không hợp lệ hoặc cổng chưa đạt | FSM draft→ready→running→completed→signed→closed; completed cần mọi bước bắt buộc có kết quả và fail đã có punch, signed cần không còn punch A mở chưa waived còn hạn. |
+| `FAT-E017` | error | Deviation không hợp lệ (trùng/duyệt lại/tự duyệt) | Deviation tạo trên kết quả hiện hành kèm lý do; duyệt/từ chối một lần bởi engineer khác người tạo; trạng thái gốc không đổi. |
+| `FAT-E018` | error | Evidence không hợp lệ (kích thước/mime/rỗng) | Evidence phải là tệp không rỗng trong trần kích thước và mime cho phép (ảnh/PDF/text/JSON/CSV); nén/chia nhỏ hoặc đổi định dạng rồi đính lại. |
+| `FAT-E019` | error | Tham số FAT không hợp lệ hoặc không đủ quyền vai | Engineer quản procedure/session/punch/deviation; witness tạo punch/bình luận/chứng kiến, instructor chỉ xem, trainee không vào FAT (403). Kiểm tra vai và tham số đã báo. |
+| `FAT-E020` | error | Bước không thuộc snapshot phiên hoặc phiên không ở trạng thái ghi được | Chỉ ghi kết quả cho bước trong snapshot của phiên khi phiên đang running; bước ngoài snapshot thuộc procedure bản khác — tạo phiên mới. |
+| `FAT-W001` | warning | Procedure dùng fixture/mẫu tổng hợp — chưa đối chiếu mẫu FAT công ty thật | docs/OWNER-INBOX.md/X-009 chưa có mẫu thật: cấu trúc cột/đánh số/tiêu chí có thể khác mẫu công ty; gửi mẫu ẩn danh để chốt mapping. |
 | `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
 | `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |
 | `HMI-E003` | error | Symbol không tồn tại | Kiểm tra tên symbol trong thư viện chuẩn (Phụ lục B) hoặc hmi/symbols/*.json của dự án. |
@@ -158,6 +179,13 @@
 | `PSA-W010` | warning | Tag M/DB không có trong tag list của PLCSIM | Tag M/DB không tồn tại trong tag list của instance; tag đọc/ghi qua symbolic sẽ báo quality bad. Kiểm tra tên tag hoặc tải lại chương trình rồi gọi tags.update. |
 | `PSA-W030` | warning | Trôi thời gian ở chế độ scaled | Chênh lệch giữa virtualTime của PLCSIM và simTime vượt 200 ms; kiểm tra tải CPU hoặc giảm hệ số scale. |
 | `PSA-W031` | warning | Chu kỳ PLC vượt quá plcScanMs ở chế độ lockstep | virtualTime tăng nhiều hơn plcScanMs trong một chu kỳ (chương trình nặng hơn chu kỳ ghi đè); adapter không tự bù — xem thống kê kèm theo. |
+| `PUN-E001` | error | Cấu hình punch fat/punch.yaml không hợp lệ | Sửa fat/punch.yaml theo schema strict (severity A|B|C, nhãn/thứ tự duy nhất); config sai bị chặn dùng, VCS không lặng lẽ quay về mặc định. |
+| `PUN-E002` | error | Chuyển trạng thái punch không hợp lệ | FSM open→in-progress→fixed→verified→closed; waived chỉ từ open/in-progress/fixed. Đi đúng thứ tự hoặc ghi lý do ở comment. |
+| `PUN-E003` | error | Waiver punch không hợp lệ (lý do/vai/hạn) | Waived bắt buộc lý do, vai engineer và hạn tương lai; witness/instructor không waiver. |
+| `PUN-E004` | error | Punch không tìm thấy hoặc tham số punch không hợp lệ | Kiểm tra punch id, title không rỗng, severity thuộc cấu hình hiện hành, due là ngày hợp lệ. |
+| `PUN-E005` | error | Không đủ quyền thao tác punch theo vai | Engineer quản punch; witness tạo punch + bình luận; instructor chỉ xem; trainee 403. |
+| `PUN-E006` | error | Evidence/comment punch không hợp lệ | Comment không rỗng; evidence trong trần kích thước/mime cho phép như evidence FAT. |
+| `PUN-W001` | warning | Waiver punch đã hết hạn | Waiver hết hạn không tự đổi trạng thái: engineer gia hạn waiver mới có lý do hoặc đưa punch về luồng sửa/retest. |
 | `REC-E001` | error | Trạng thái ghi không hợp lệ (đã đang ghi hoặc chưa ghi) | Dừng bản ghi hiện tại trước khi bắt đầu bản mới, hoặc bắt đầu ghi trước khi dừng. |
 | `REC-E002` | error | Không tìm thấy bản ghi | Kiểm tra id bản ghi trong danh sách recordings của dự án đang mở. |
 | `REC-E003` | error | Artifact/file recording hỏng hoặc sai định dạng | File phải là JSON-lines gzip (header/sự kiện/footer) do VCS ghi; kiểm tra file có bị cắt/sửa tay không. |

@@ -397,7 +397,7 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
             </label>
             <label className="flex flex-col gap-1">
               {t(lang, 'fat.procedures.titleField')}
-              <input className={inputCls} value={sec.title} disabled={!canEdit}
+              <input data-testid={`fat-section-title-${String(si)}`} className={inputCls} value={sec.title} disabled={!canEdit}
                 onChange={(e) => { patchSection(si, { title: e.target.value }); }} />
             </label>
           </div>
