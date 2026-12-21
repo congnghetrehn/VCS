@@ -144,6 +144,9 @@ importers:
       '@vcs/project':
         specifier: workspace:*
         version: link:../../packages/project
+      '@vcs/report':
+        specifier: workspace:*
+        version: link:../../packages/report
       '@vcs/runtime-iec':
         specifier: workspace:*
         version: link:../../packages/runtime-iec
@@ -231,6 +234,9 @@ importers:
       '@vcs/project':
         specifier: workspace:*
         version: link:../../packages/project
+      '@vcs/report':
+        specifier: workspace:*
+        version: link:../../packages/report
       '@vcs/runtime-iec':
         specifier: workspace:*
         version: link:../../packages/runtime-iec

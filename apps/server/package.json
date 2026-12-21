@@ -10,6 +10,7 @@
     "@vcs/kernel": "workspace:*",
     "@vcs/plant": "workspace:*",
     "@vcs/project": "workspace:*",
+    "@vcs/report": "workspace:*",
     "@vcs/runtime-iec": "workspace:*",
     "@vcs/schemas": "workspace:*",
     "@vcs/store": "workspace:*",
