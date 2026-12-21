@@ -2,7 +2,15 @@
 // Lỗi server là Diagnostic FAT-*/PUN-* hiện nguyên mã+message;
 // server ép quyền vai trò.
 import type {
+  FatCaptureDto,
   FatDashboardDto,
+  FatDeltaDto,
+  FatExecuteDto,
+  FatGateDto,
+  FatRetestDto,
+  FatSignDto,
+  FatSignatureDto,
+  FatWitnessConfirmationDto,
   FatDeviationDto,
   FatEvidenceRef,
   FatImportPreviewDto,
@@ -16,7 +24,15 @@ import type {
 import { loadToken } from '../shell/ws-v2-client.js';
 
 export type {
+  FatCaptureDto,
   FatDashboardDto,
+  FatDeltaDto,
+  FatExecuteDto,
+  FatGateDto,
+  FatRetestDto,
+  FatSignDto,
+  FatSignatureDto,
+  FatWitnessConfirmationDto,
   FatDeviationDto,
   FatEvidenceRef,
   FatImportPreviewDto,
@@ -206,4 +222,107 @@ export async function fileToBase64(file: File): Promise<string> {
     binary += String.fromCharCode(...buf.subarray(i, i + chunk));
   }
   return btoa(binary);
+}
+
+// --- P6.3.8 F2/F3: execute/capture/witness/gate/sign/delta/retest ---
+
+export function executeFatStep(
+  sessionId: string,
+  stepId: string,
+  body: Record<string, unknown>,
+): Promise<FatExecuteDto> {
+  return post(
+    `/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/steps/${encodeURIComponent(stepId)}/execute`,
+    body,
+  );
+}
+
+export function captureFatEvidence(
+  sessionId: string,
+  stepId: string,
+  body: Record<string, unknown>,
+): Promise<FatCaptureDto> {
+  return post(
+    `/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/steps/${encodeURIComponent(stepId)}/capture`,
+    body,
+  );
+}
+
+export function confirmFatWitness(
+  sessionId: string,
+  body: Record<string, unknown>,
+): Promise<FatWitnessConfirmationDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/witness`, body);
+}
+
+export function withdrawFatWitness(
+  sessionId: string,
+  body: Record<string, unknown>,
+): Promise<FatWitnessConfirmationDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/witness/withdraw`, body);
+}
+
+export function fetchFatGate(
+  sessionId: string,
+  target: 'complete' | 'sign',
+): Promise<FatGateDto> {
+  return requestJson(
+    `/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/gate?target=${target}`,
+  );
+}
+
+export function completeFatSession(sessionId: string): Promise<FatSessionDetailDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/complete`, {});
+}
+
+export function signFatSession(
+  sessionId: string,
+  body: Record<string, unknown>,
+): Promise<FatSignDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/sign`, body);
+}
+
+export function fetchFatSignatures(
+  sessionId: string,
+): Promise<{ items: FatSignatureDto[] }> {
+  return requestJson(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/signatures`);
+}
+
+export function createFatDelta(
+  sessionId: string,
+  body: Record<string, unknown>,
+): Promise<FatDeltaDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/delta`, body);
+}
+
+export function retestFatPunch(
+  punchId: string,
+  body: Record<string, unknown>,
+): Promise<FatRetestDto> {
+  return post(`/api/v1/fat/punch/${encodeURIComponent(punchId)}/retest`, body);
+}
+
+export interface FatJobResult {
+  job: { id: string; state: string; progress?: number; error?: { code?: string; message?: string } };
+  result: Record<string, unknown> | null;
+}
+
+/** Poll job execute tới trạng thái cuối (WS fat:<session> là đường chính). */
+export async function pollFatJob(
+  jobId: string,
+  onProgress?: (job: FatJobResult['job']) => void,
+  timeoutMs = 180_000,
+): Promise<FatJobResult> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const body = await requestJson<FatJobResult>(
+      `/api/v1/jobs/${encodeURIComponent(jobId)}/result`,
+    );
+    onProgress?.(body.job);
+    if (['done', 'error', 'cancelled'].includes(body.job.state)) return body;
+    if (Date.now() > deadline) {
+      throw new FatApiError(408, 'FAT-E021', `job ${jobId} chưa xong sau ${String(timeoutMs)}ms — xem Jobs`);
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
 }

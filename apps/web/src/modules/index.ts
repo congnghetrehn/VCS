@@ -496,6 +496,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'fat.execute',
+        title: i18nText('fat.f2.title'),
+        keywords: ['fat', 'f2', 'execute', 'chay', 'phien'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/sessions`);
+        },
+      },
+      {
         id: 'fat.sessions',
         title: i18nText('fat.sessions.title'),
         keywords: ['fat', 'session', 'phien', 'nghiem thu'],
