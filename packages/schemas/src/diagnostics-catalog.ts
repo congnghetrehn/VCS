@@ -1693,6 +1693,11 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Cảnh báo khi lưu builder (mất comment YAML / only: true)',
     hint: 'Serialize từ builder mất comment và chuẩn hóa định dạng YAML — xem diff trước khi lưu. only: true chỉ chạy cục bộ, CI sẽ báo TS-E004.',
   },
+  'VF-W006': {
+    severity: 'warning',
+    title: 'Chạy draft builder với controller ngoài — best-effort, không bằng chứng',
+    hint: 'Draft cô lập (Q2 P6.3.4) không ghi test-runs/coverage/FAT; controller ngoài không tất định nên kết quả chỉ để xem nhanh, không dùng làm bằng chứng FAT.',
+  },
 });
 
 /** Danh mục mã sequence nhóm M6 (docs/specs/M6-webapp-spec.md/§9.4,

@@ -351,3 +351,131 @@ describe('REST /api/v1/verify/builder/* (crusher thật)', () => {
     expect(JSON.stringify(audit.json())).toContain('verify.builder.parameterized');
   }, 60_000);
 });
+
+describe('chạy draft cô lập (Q2: không bằng chứng)', () => {
+  const draftDoc = {
+    file: 'tests/manual/draft-demo.test.yaml',
+    form: 'suite',
+    raw: {
+      suite: 'draft-demo',
+      tests: [
+        {
+          id: 'DRAFT-DEMO',
+          title: 'Draft demo',
+          setup: [{ set: { ESTOP_OK: true, STOP_CR01: true } }],
+          steps: [
+            { inject: { equipment: 'CR01', fault: 'overload' } },
+            { expect: [{ within: 2000, assert: '$CR01.runFb == false' }] },
+          ],
+          teardown: [{ clearFault: 'all' }],
+        },
+      ],
+    },
+    testIndex: 0,
+  };
+
+  async function pollJob(
+    inject: Awaited<ReturnType<typeof start>>['inject'],
+    jobId: string,
+  ): Promise<{ state: string; result?: Record<string, unknown> }> {
+    const deadline = Date.now() + 90_000;
+    for (;;) {
+      const res = await inject({ method: 'GET', url: `/api/v1/jobs/${jobId}/result` });
+      const body = res.json<{
+        job: { state: string };
+        result?: Record<string, unknown>;
+      }>();
+      if (['done', 'error', 'cancelled'].includes(body.job.state)) {
+        return {
+          state: body.job.state,
+          ...(body.result !== undefined ? { result: body.result } : {}),
+        };
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`job draft ${jobId} không xong: ${body.job.state}`);
+      }
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+
+  it('draft PASS có dấu kỳ vọng, không test-runs, coverage/sim sống không đổi, vai', async () => {
+    const { dir, inject, witness, instructor, trainee } = await start();
+    const hashBefore = (await inject({ method: 'GET', url: '/api/v1/sim/hash' })).json<Record<string, unknown>>();
+    const coverageBefore = (await inject({ method: 'GET', url: '/api/v1/verify/coverage' })).json<{
+      evidence: { files: number; passTests: number };
+    }>();
+
+    for (const token of [witness.token, trainee.token]) {
+      const forbidden = await inject({
+        method: 'POST',
+        url: '/api/v1/verify/builder/run-draft',
+        headers: { authorization: `Bearer ${token}` },
+        payload: { document: draftDoc, timeoutMs: 30000 },
+      });
+      expect(forbidden.statusCode).toBe(403);
+    }
+
+    const run = await inject({
+      method: 'POST',
+      url: '/api/v1/verify/builder/run-draft',
+      headers: { authorization: `Bearer ${instructor.token}` },
+      payload: { document: draftDoc, timeoutMs: 30000 },
+    });
+    expect(run.statusCode).toBe(200);
+    const { jobId, draft, evidence } = run.json<{ jobId: string; draft: boolean; evidence: boolean }>();
+    expect(draft).toBe(true);
+    expect(evidence).toBe(false);
+    const done = await pollJob(inject, jobId);
+    expect(done.state).toBe('done');
+    const result = done.result as unknown as {
+      status: string;
+      draft: boolean;
+      evidence: boolean;
+      expectations: { status: string; armedAtMs: number; deadlineMs?: number; resolvedAtMs?: number }[];
+    };
+    expect(result.draft).toBe(true);
+    expect(result.evidence).toBe(false);
+    expect(result.status).toBe('PASS');
+    expect(result.expectations[0]?.status).toBe('pass');
+    expect(result.expectations[0]?.deadlineMs).toBeDefined();
+    expect(result.expectations[0]?.resolvedAtMs).toBeDefined();
+
+    expect(existsSync(join(dir, '.vcs/test-runs'))).toBe(false);
+    const coverageAfter = (await inject({ method: 'GET', url: '/api/v1/verify/coverage' })).json<{
+      evidence: { files: number; passTests: number };
+    }>();
+    expect(coverageAfter.evidence).toEqual(coverageBefore.evidence);
+    const hashAfter = (await inject({ method: 'GET', url: '/api/v1/sim/hash' })).json<Record<string, unknown>>();
+    expect(hashAfter).toEqual(hashBefore);
+  }, 120_000);
+
+  it('draft lỗi loader bị chặn 422 trong job; timeout wall-clock lộ rõ', async () => {
+    const { inject } = await start();
+    const badDoc = structuredClone(draftDoc);
+    (badDoc.raw.tests[0] as Record<string, unknown>)['steps'] = [
+      { inject: { equipment: 'CR01' } },
+    ];
+    const bad = await inject({
+      method: 'POST',
+      url: '/api/v1/verify/builder/run-draft',
+      payload: { document: badDoc, timeoutMs: 30000 },
+    });
+    expect(bad.statusCode).toBe(200);
+    const badJob = await pollJob(inject, bad.json<{ jobId: string }>().jobId);
+    expect(badJob.state).toBe('error');
+
+    const slowDoc = structuredClone(draftDoc);
+    (slowDoc.raw.tests[0] as Record<string, unknown>)['steps'] = [
+      { wait: { until: '$CR01.runFb == true', timeout: 600000 } },
+    ];
+    const slow = await inject({
+      method: 'POST',
+      url: '/api/v1/verify/builder/run-draft',
+      payload: { document: slowDoc, timeoutMs: 1000 },
+    });
+    const slowJob = await pollJob(inject, slow.json<{ jobId: string }>().jobId);
+    expect(slowJob.state).toBe('done');
+    const result = slowJob.result as unknown as { status: string; error?: { code: string } };
+    expect(['TIMEOUT', 'ERROR', 'FAIL']).toContain(result.status);
+  }, 120_000);
+});

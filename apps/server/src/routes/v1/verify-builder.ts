@@ -10,17 +10,31 @@ import { z } from 'zod';
 import {
   VF_CATALOG,
   builderParameterizeBodySchema,
+  builderRunDraftBodySchema,
   builderSaveBodySchema,
   builderValidateBodySchema,
   diag,
 } from '@vcs/schemas';
-import { requireAction, type AuditSink, type AuthLite } from '../../auth.js';
+import {
+  AuthError,
+  authenticateRequest,
+  requireAction,
+  sendAuthError,
+  type AuditSink,
+  type AuthContext,
+  type AuthLite,
+} from '../../auth.js';
+import { runBuilderDraft } from '../../builder-draft.js';
 import { BuilderServiceError, type BuilderService } from '../../builder-service.js';
 import { isOriginAllowed } from '../../config.js';
+import type { JobService } from '../../jobs.js';
 
 export interface VerifyBuilderRoutesOptions {
   builder: BuilderService;
   auth: AuthLite;
+  /** Job lane sim cho chạy draft cô lập (Q2); vắng = draft bị từ chối rõ. */
+  jobs?: JobService;
+  projectDir?: string;
   audit?: AuditSink;
   allowedOrigins?: readonly string[];
   onChanged?: (path: string, etag: string | null) => void;
@@ -211,5 +225,100 @@ export function registerVerifyBuilderRoutes(
       sendBuilderError(reply, err);
       return undefined;
     }
+  });
+
+  // Chạy draft: engineer (runTests) + instructor (controlSim, tiền lệ
+  // P6.2.5 OQ-536); witness/trainee 403. Draft không bằng chứng (Q2).
+  const requireDraftRole = (
+    req: FastifyRequest,
+    reply: FastifyReply,
+  ): AuthContext | undefined => {
+    try {
+      const ctx = authenticateRequest(auth, req);
+      auth.requireRole(ctx, ctx.role === 'instructor' ? 'controlSim' : 'runTests');
+      return ctx;
+    } catch (err) {
+      if (err instanceof AuthError) {
+        sendAuthError(reply, err);
+        return undefined;
+      }
+      throw err;
+    }
+  };
+
+  fastify.post('/api/v1/verify/builder/run-draft', (req, reply) => {
+    const ctx = requireDraftRole(req, reply);
+    if (ctx === undefined) return;
+    if (builderOriginBlocked(req, reply, opts.allowedOrigins)) return;
+    try {
+      const body = builderRunDraftBodySchema.parse(req.body);
+      if (opts.jobs === undefined || opts.projectDir === undefined) {
+        void reply.status(503).send({
+          error: diag('VF-E012', 'error', 'chạy draft chưa khả dụng: server chưa nối JobService', undefined, VF_CATALOG.get('VF-E012')?.hint),
+        });
+        return undefined;
+      }
+      const projectDir = opts.projectDir;
+      const summary = opts.jobs.submit({
+        kind: 'builder-draft',
+        lane: 'sim',
+        params: { file: body.document.file, timeoutMs: body.timeoutMs },
+        actor: ctx.actor,
+        role: ctx.role,
+        handler: async (jobCtx) => {
+          const result = await runBuilderDraft({
+            projectDir,
+            document: body.document,
+            timeoutMs: body.timeoutMs,
+            ...(body.seed !== undefined ? { seed: body.seed } : {}),
+            signal: jobCtx.signal,
+            onProgress: (pct, message) => {
+              jobCtx.progress(pct, message);
+              jobCtx.log(message);
+            },
+          });
+          return {
+            result,
+            resultArtifact: {
+              data: `${JSON.stringify(result, null, 2)}\n`,
+              kind: 'builder-draft-result',
+              mime: 'application/json',
+            },
+          };
+        },
+      });
+      opts.audit?.({
+        actor: ctx.actor,
+        role: ctx.role,
+        action: 'verify.builder.draft-run',
+        entity: `builder:${body.document.file}`,
+        detail: { jobId: summary.id, draft: true, evidence: false },
+      });
+      return { jobId: summary.id, draft: true, evidence: false };
+    } catch (err) {
+      sendBuilderError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/verify/builder/run-draft/:jobId/cancel', (req, reply) => {
+    const ctx = requireDraftRole(req, reply);
+    if (ctx === undefined) return;
+    if (builderOriginBlocked(req, reply, opts.allowedOrigins)) return;
+    const { jobId } = req.params as { jobId: string };
+    if (opts.jobs === undefined) {
+      void reply.status(503).send({
+        error: diag('VF-E012', 'error', 'chạy draft chưa khả dụng: server chưa nối JobService', undefined, VF_CATALOG.get('VF-E012')?.hint),
+      });
+      return undefined;
+    }
+    const job = opts.jobs.get(jobId);
+    if (job === undefined || job.kind !== 'builder-draft') {
+      void reply.status(404).send({
+        error: diag('VF-E012', 'error', `job draft '${jobId}' không tồn tại`, undefined, VF_CATALOG.get('VF-E012')?.hint),
+      });
+      return undefined;
+    }
+    return opts.jobs.cancel(jobId, ctx);
   });
 }

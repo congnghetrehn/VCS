@@ -302,6 +302,7 @@
 | `VF-W003` | warning | Coverage chứng minh dưới ngưỡng verify.yaml (chỉ cảnh báo P6.3.3) | Ngưỡng xét lớp chứng minh (chỉ PASS thật §9.5), không xét dự kiến tĩnh; sinh/chạy thêm test để phủ. Cổng chặn thuộc P6.3.5 — phase này CLI vẫn exit 0. |
 | `VF-W004` | warning | File generated lệch manifest (stale/hand-edit/missing/orphan/superseded) | Mở trình sinh test hoặc chạy vcs verify generate --check để xem phân loại; ghi đè/xóa chỉ khi tick xác nhận đúng danh sách, mặc định không xóa. |
 | `VF-W005` | warning | Cảnh báo khi lưu builder (mất comment YAML / only: true) | Serialize từ builder mất comment và chuẩn hóa định dạng YAML — xem diff trước khi lưu. only: true chỉ chạy cục bộ, CI sẽ báo TS-E004. |
+| `VF-W006` | warning | Chạy draft builder với controller ngoài — best-effort, không bằng chứng | Draft cô lập (Q2 P6.3.4) không ghi test-runs/coverage/FAT; controller ngoài không tất định nên kết quả chỉ để xem nhanh, không dùng làm bằng chứng FAT. |
 | `WA-E001` | error | Yêu cầu API/WS v2 không hợp lệ | Gửi đúng schema dùng chung @vcs/schemas (api/protocol-v2): kiểm tra trường bắt buộc, kiểu và giới hạn kích thước. |
 | `WA-E002` | error | Lệnh/topic WS v2 không được hỗ trợ | Chỉ dùng cmd/topic đã khai trong protocol v2 của bản này; fat/run/training/alarms/history đến ở phase sau. |
 | `WA-W001` | warning | Resync vượt buffer — server gửi snapshot thay vì phát lại | Client thay trạng thái topic bằng snapshot nhận được và tiếp tục từ seq của snapshot. |

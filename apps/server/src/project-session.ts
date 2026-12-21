@@ -700,6 +700,8 @@ export class ProjectSession {
     registerVerifyBuilderRoutes(fastify, {
       builder: this.builder,
       auth,
+      jobs: this.jobs,
+      projectDir: this.dir,
       audit: auditSink,
       allowedOrigins: config.allowedOrigins,
       onChanged: (path, etag) => {
