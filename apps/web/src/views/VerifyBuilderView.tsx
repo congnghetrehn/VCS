@@ -523,13 +523,12 @@ export default function VerifyBuilderView(props: RouteViewProps) {
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label={t(lang, 'verify.builder.title')}>
+      <div className="mt-4 flex flex-wrap gap-2" aria-label={t(lang, 'verify.builder.title')}>
         {(['timeline', 'yaml', 'draft', 'parameterize'] as const).map((name) => (
           <button
             key={name}
             type="button"
-            role="tab"
-            aria-selected={tab === name}
+            aria-pressed={tab === name}
             data-testid={`builder-tab-${name}`}
             className={`min-h-11 rounded border border-line px-4 ${tab === name ? 'bg-surface font-semibold' : ''}`}
             onClick={() => {

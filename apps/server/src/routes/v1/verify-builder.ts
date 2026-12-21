@@ -101,8 +101,7 @@ export function registerVerifyBuilderRoutes(
     }
   });
 
-  fastify.get(
-    '/api/v1/verify/builder/test',
+  fastify.get('/api/v1/verify/builder/test',
     (req: FastifyRequest<{ Querystring: { path?: string; id?: string } }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return;
       try {
@@ -143,8 +142,7 @@ export function registerVerifyBuilderRoutes(
     }
   });
 
-  fastify.delete(
-    '/api/v1/verify/builder/test',
+  fastify.delete('/api/v1/verify/builder/test',
     (
       req: FastifyRequest<{ Querystring: { path?: string; id?: string; etag?: string } }>,
       reply,

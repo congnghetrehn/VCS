@@ -214,6 +214,7 @@
 - [58. T-OQ-022/023 String bridge + SingleStep_CT (2026-12-21)](#58-t-oq-022023-string-bridge--singlestep_ct-2026-12-21)
 - [59. P6.3.2 Sequence model + test nhóm GS-01…GS-07 (2026-12-21)](#59-p632-sequence-model--test-nhóm-gs-01gs-07-2026-12-21)
 - [60. P6.3.3 Generation wizard + coverage hai lớp (2026-12-21)](#60-p633-generation-wizard--coverage-hai-lớp-2026-12-21)
+- [61. P6.3.4 Scenario builder V4 (2026-12-21)](#61-p634-scenario-builder-v4-2026-12-21)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8770,3 +8771,25 @@ docs/parity). Điểm chính đã chạy thật:
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-550 (schema/manifest/mã VF), OQ-551 (dedupe/drift/adopt/tick), OQ-552 (coverage hai lớp/noData/ngưỡng), OQ-553 (bằng chứng results.json), OQ-554 (API/CLI/UI vai), OQ-555 (nguồn chưa khả dụng/giới hạn).
 
 **Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, logic PLC dự án thật/FAT hãng, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.4 builder theo roadmap.
+
+## 61. P6.3.4 Scenario builder V4 (2026-12-21)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§9.3, quyền docs/specs/M6-webapp-spec.md/§3.4, plan `docs/plans/P6.3.4.md`. **Anh Tiến phê duyệt gộp 2026-12-21 13:35 +07 nguyên văn:** "Chốt A hết Q1–Q3, em triển khai P6.3.4 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". A hết: Q1 chỉ ghi `tests/manual/**`, generated/recorded chỉ-đọc copy sang manual giữ provenance; Q2 chạy draft cô lập không bằng chứng, không persist test-runs/coverage/FAT; Q3 tham số hóa có kiểu tick từng lần xuất hiện, id `project.*` cấm shadow `core.*`, preview expand/so chữ ký trước lưu. Lượt này implement + push nhánh; gate độc lập/PR/CI/merge do coordinator làm sau. Ngoài phạm vi: runs persist/cổng chặn P6.3.5, alarm P6.4.2, PID P6.5.5, comms P6.5.7.
+
+**Đã làm (nhánh `m6/p6.3.4-scenario-builder` từ `origin/develop` `c799525`):**
+
+- **Plan (commit 1):** `docs/plans/P6.3.4.md` + mục lục `docs/plans/README.md`, phê duyệt nguyên văn + Q1–Q3.
+- **Lõi builder thuần (commit 2):** `packages/testing/src/builder/` BuilderDocument envelope gốc (suite/config/macros/test khác opaque, sửa một test), serialize tất định round-trip byte-identical fixture chuẩn hóa, diff LCS trần 4000 dòng, thao tác add/remove/duplicate/update/move, lane 4 loại, collect refs tag/equipment/role/fault/macro qua AST biểu thức, validate loader DSL M3 + resolve; mã `VF-E012`/`VF-E013`/`VF-W005`, diagnostics sinh lại; perf serialize+validate 500 bước khoảng 64 ms đo trong unit.
+- **Lõi tham số hóa (commit 3):** quét literal tick từng lần xuất hiện (khóa tag hậu tố `#key`), kiểu suy duration/equipment/tag/integer/number/boolean/string, thiết bị gốc tổng quát hóa `$EQ.role`/`@EQ.obs`, chặn `core.*` `VF-E002`/id sai `VF-E013`/bước không biểu diễn được liệt kê rõ, provenance description + sourceHash.
+- **Server API (commit 4):** `BuilderService` + routes `GET tests`, `GET/PUT/DELETE test`, `POST validate`, `POST parameterize/preview|apply`; chỉ ghi `tests/manual/**/*.test.yaml`, etag 409, trùng id 422, comment-loss 409 `VF-W005` kèm diff, traversal/symlink realpath chặn, audit `verify.builder.saved/deleted/parameterized`, preview expand thiết bị gốc + cùng model tối đa 8 so chữ ký steps+teardown.
+- **Chạy draft (commit 5):** `POST run-draft` job lane `sim` TestRunner/factory mới, `draft:true`/`evidence:false`, không ghi `.vcs/test-runs`, trace trần 20000 + dấu kỳ vọng armed/deadline/resolved, hủy qua endpoint riêng, controller ngoài `VF-W006`, audit `verify.builder.draft-run`; mã `VF-W006`, diagnostics 305 mã.
+- **CLI (commit 6):** `vcs verify builder validate <dir> <file> [--json]` exit 0/2/3 parity BuilderService.
+- **Web V4 (commit 7):** danh sách mọi nguồn + badge chỉ-đọc, tạo/copy manual/xóa, timeline 4 lane Hành động·Lỗi/Nguồn·Chờ·Kỳ vọng trên setup/steps/expect/teardown, palette kéo-thả + nút lên/xuống/nhân bản/xóa, undo/redo, panel thuộc tính ZodForm + EntityPicker + ExprInput giá trị sống, kiểm tra tức thời debounce, diff mất comment xác nhận, i18n vi/en, Ctrl+K `verify.builder`, route list + editor lazy.
+- **Web panels (commit 8):** tab YAML hai chiều CodeEditor Monaco lười (YAML lỗi giữ timeline cuối + diagnostic vị trí), tab Chạy & xem draft poll/hủy/dấu kỳ vọng/trace chart, wizard tham số hóa tick literal + applicability + preview/apply, đường vào thư viện V2 + wizard recording sau lưu.
+- **Bằng chứng (commit 9):** e2e `apps/web/e2e/verify-builder.spec.ts` cổng 4191 crusher tạo manual inject+expect → lưu nạp lại → YAML → draft dấu kỳ vọng không `.vcs/test-runs` → tham số hóa `project.manual.my_template` thấy trong thư viện → generated chỉ-đọc copy manual + axe 0 serious/critical (loại trừ shell-inspector có sẵn), ảnh `docs/acceptance/M6/P6.3.4/`, parity 52 hàng. Cổng 4190 bị fetch chặn bad-port trên VM nên dùng 4191.
+
+**Gate implementer:** ĐÃ CHẠY lint chunk 30 file phase cap 4096 exit 0 (lint toàn repo VM OOM nên chunk, ghi rõ), depcheck 573 modules, typecheck root + web, build toàn repo, review:cheats sạch 972 file, diagnostics `--check` khớp 305 mã, parity KHỚP (52 hàng, có UI 23/một phần 21/chưa 8, 49 CLI, 175 API), i18n 1.547 khóa, check-bundle shell 215,1 KB gzip/350 KB, baseline hash hello/motor/crusher 3 passed không đổi, integration 55 passed/2 skipped, e2e verify-builder 1 passed + axe 0 serious/critical và e2e verify-library/generate-coverage/sequences 4 passed. Unit toàn repo 6.381 passed/1 skipped, 6 failed: 1 thật (catalog VF thiếu E012/E013/W005/W006 trong scenario.test — đã cập nhật expectation mã mới có chủ ý) + 5 timeout server dưới tải (run-layouts/design-review/topology/equipment-params×2); chạy lại riêng 5 file 34 passed.
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-556 (BuilderDocument/serialize/mất comment), OQ-557 (lưu/chỉ-đọc/vai/instructor UI), OQ-558 (kiểm tra tức thời), OQ-559 (draft cô lập/hủy/timeout), OQ-560 (tham số hóa/provenance/chữ ký), OQ-561 (lõi web mirror/đường vào recording), OQ-562 (giới hạn bằng chứng).
+
+**Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, logic PLC dự án thật/FAT hãng, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.5 runs/gate theo roadmap.

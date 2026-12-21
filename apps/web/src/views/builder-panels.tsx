@@ -344,7 +344,7 @@ function ParameterizePanel(props: BuilderPanelsProps) {
     [picker, test],
   );
   const [rows, setRows] = useState<ParamRow[]>([]);
-  const [templateId, setTemplateId] = useState('project.manual.my-template');
+  const [templateId, setTemplateId] = useState('project.manual.my_template');
   const [titleVi, setTitleVi] = useState('');
   const [titleEn, setTitleEn] = useState('');
   const [category, setCategory] = useState('manual');
