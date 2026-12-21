@@ -1,0 +1,21 @@
+kind: template
+id: core.silo.high_high
+version: 1
+title: { vi: "Silo mức cao-cao", en: "Silo high-high level" }
+description: { vi: "Nạp inflow tới mức cao-cao: levelHighHigh tác động.", en: "Fill via inflow to high-high: levelHighHigh actuates." }
+category: equipment/silo
+severity: major
+tags: [regression, fat, sat, interlock]
+applicability:
+  models: [silo_bin]
+  rolesRequired: [levelHighHigh]
+parameters:
+  - { name: inflowTph, type: number, default: 1000, min: 1 }
+  - { name: timeoutMs, type: duration, default: 300s }
+testTitle: "Silo ${eq} — mức cao-cao"
+steps:
+  - { log: "Nạp ${eq} tới mức cao-cao" }
+  - { source: { equipment: "${eq}", spec: { kind: const, value: "${inflowTph}" }, name: inflow } }
+  - expect:
+      - { within: "${timeoutMs}", assert: "$${eq}.levelHighHigh == true", message: "SILO.hh: ${eq} đạt mức cao-cao" }
+teardown: [{ clearFault: all }]

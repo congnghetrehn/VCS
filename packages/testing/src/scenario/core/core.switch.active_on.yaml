@@ -1,0 +1,18 @@
+kind: template
+id: core.switch.active_on
+version: 1
+title: { vi: "Công tắc tác động", en: "Switch actuates" }
+description: { vi: "Nguồn công tắc active: DI lên trạng thái tác động (sau invert của model).", en: "Switch source active: DI goes to actuated state (after model invert)." }
+category: equipment/switch
+severity: major
+tags: [smoke, regression, fat, sat]
+applicability:
+  models: [switch_di]
+  rolesRequired: [di]
+testTitle: "Công tắc ${eq} — tác động"
+steps:
+  - { log: "Tác động ${eq}" }
+  - { source: { equipment: "${eq}", value: true } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "@${eq}.active == true", message: "SW.active: ${eq} active" }
+teardown: [{ clearFault: all }]

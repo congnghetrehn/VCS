@@ -1,6 +1,8 @@
 // Smoke bundle dist (OQ-405 / OQ-414 điểm 24): server dist phải khởi
-// động + GET /api/v1/env/health 200, CLI dist --help exit 0. Chạy sau
-// `pnpm build`: `pnpm smoke:dist`. Gắn vào CI cần sửa ci.yml (T-OQ-017).
+// động + GET /api/v1/env/health 200, CLI dist --help exit 0, CLI dist
+// verify preview expand thật (asset std/macros.yaml của @vcs/testing
+// phải theo bundle — gate P6.3.1). Chạy sau `pnpm build`:
+// `pnpm smoke:dist` (CI job e2e chạy sau build, T-OQ-017).
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -68,6 +70,37 @@ async function runServerHealth() {
   }
 }
 
+function runCliVerifyPreview() {
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      process.execPath,
+      [
+        cliDist,
+        'verify',
+        'preview',
+        join(root, 'examples/crusher-sequence'),
+        'core.motor.start_stop',
+        '--equipment',
+        'CR01',
+      ],
+      { cwd: root },
+    );
+    let out = '';
+    child.stdout.on('data', (chunk) => (out += chunk));
+    child.stderr.on('data', (chunk) => (out += chunk));
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0 && out.includes('CR01_start_stop')) resolve();
+      else
+        reject(
+          new Error(`cli dist verify preview exit ${code}: ${out.slice(0, 800)}`),
+        );
+    });
+  });
+}
+
 await runServerHealth();
 await runCliHelp();
 console.log('smoke-dist: cli dist --help OK');
+await runCliVerifyPreview();
+console.log('smoke-dist: cli dist verify preview CR01 OK');

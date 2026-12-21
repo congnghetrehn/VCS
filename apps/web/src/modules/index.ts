@@ -314,9 +314,23 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 80,
     requires: { roles: ['engineer', 'witness'] },
     menuPath: projectMenu('verify/dashboard'),
+    commands: [
+      {
+        id: 'verify.library',
+        title: i18nText('verify.library.title'),
+        keywords: ['verify', 'scenario', 'library', 'kich ban', 'thu vien', 'template'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/library`);
+        },
+      },
+    ],
     routes: [
       ph('/p/:p/verify/dashboard', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
-      ph('/p/:p/verify/library', 'module.verify', 'P6.3.1', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/library',
+        title: i18nText('verify.library.title'),
+        load: new LazyLoader(() => import('../views/VerifyLibraryView.js')),
+      },
       ph('/p/:p/verify/generate', 'module.verify', 'P6.3.3', 'shell.next.verify', '/legacy/ce'),
       ph('/p/:p/verify/builder/:id', 'module.verify', 'P6.3.4', 'shell.next.verify'),
       legacyRoute('/p/:p/verify/tests', 'module.verify'),

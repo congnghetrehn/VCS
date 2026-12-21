@@ -1,0 +1,21 @@
+kind: template
+id: core.silo.low_level
+version: 1
+title: { vi: "Silo mức thấp", en: "Silo low level" }
+description: { vi: "Xả outflow tới mức thấp: levelLow tác động.", en: "Discharge via outflow to low level: levelLow actuates." }
+category: equipment/silo
+severity: major
+tags: [regression, fat, sat]
+applicability:
+  models: [silo_bin]
+  rolesRequired: [levelLow]
+parameters:
+  - { name: outflowTph, type: number, default: 1000, min: 1 }
+  - { name: timeoutMs, type: duration, default: 300s }
+testTitle: "Silo ${eq} — mức thấp"
+steps:
+  - { log: "Xả ${eq} tới mức thấp" }
+  - { source: { equipment: "${eq}", spec: { kind: const, value: "${outflowTph}" }, name: outflow } }
+  - expect:
+      - { within: "${timeoutMs}", assert: "$${eq}.levelLow == true", message: "SILO.low: ${eq} đạt mức thấp" }
+teardown: [{ clearFault: all }]

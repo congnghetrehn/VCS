@@ -1,0 +1,13 @@
+kind: template
+id: core.pid.step_response
+version: 1
+title: { vi: "Vòng PID đáp ứng bước", en: "PID loop step response" }
+description: { vi: "Đáp ứng bước vòng PID (L2) — chưa khả dụng tới khi có tuning workbench/đối chiếu PID hãng.", en: "PID step response (L2) — unavailable until tuning workbench and vendor PID verification." }
+category: pid
+severity: minor
+tags: [fat, pid]
+applicability:
+  models: [valve_ctrl, damper]
+unavailable:
+  phase: P6.5.5
+  reason: { vi: "Tuning workbench mở ở P6.5.5 và PID_SIM chưa đối chiếu hãng thật (không dùng làm bằng chứng FAT hãng).", en: "Tuning workbench opens in P6.5.5 and PID_SIM is not vendor-verified." }

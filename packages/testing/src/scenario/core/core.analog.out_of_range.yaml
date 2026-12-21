@@ -1,0 +1,21 @@
+kind: template
+id: core.analog.out_of_range
+version: 1
+title: { vi: "Cảm biến analog ngoài range", en: "Analog sensor out of range" }
+description: { vi: "Nguồn vượt engMax: pv vượt thang đo, raw bão hòa trên 27648 để PLC nhận diện ngoài range.", en: "Source beyond engMax: pv exceeds span, raw saturates above 27648." }
+category: equipment/analog
+severity: minor
+tags: [regression, fat]
+applicability:
+  models: [analog_sensor]
+  rolesRequired: [raw]
+parameters:
+  - { name: sourceValue, type: number, required: true }
+testTitle: "Cảm biến ${eq} — ngoài range"
+steps:
+  - { log: "Đưa ${eq} ra ngoài range tới ${sourceValue}" }
+  - { source: { equipment: "${eq}", value: "${sourceValue}" } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "$${eq}.raw > 27648", message: "AI.out_of_range: raw vượt 27648" }
+      - { assert: "@${eq}.pv > ${modelParam.engMax}", message: "AI.out_of_range: pv vượt engMax" }
+teardown: [{ clearFault: all }]

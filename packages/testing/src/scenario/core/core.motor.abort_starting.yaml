@@ -1,0 +1,20 @@
+kind: template
+id: core.motor.abort_starting
+version: 1
+title: { vi: "Motor stop ngay sau start", en: "Motor stop right after start" }
+description: { vi: "Start rồi stop ngay trước khi hút: motor không có phản hồi chạy, lệnh đã gỡ.", en: "Start then immediate stop: no run feedback, command removed." }
+category: equipment/motor
+severity: minor
+tags: [regression, fat]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+testTitle: "Motor ${eq} — stop ngay sau start"
+steps:
+  - { log: "Start ${eq} rồi stop ngay trước khi hút" }
+  - { action: pressStart, equipment: "${eq}" }
+  - { action: stopEquipment, equipment: "${eq}" }
+  - expect:
+      - { never: "${feedbackExpr}", for: "${responseWindowMs}", message: "M.abort_starting: motor không hút khi stop ngay sau start" }
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "M.abort_starting: lệnh chạy đã gỡ" }
+teardown: [{ clearFault: all }]
