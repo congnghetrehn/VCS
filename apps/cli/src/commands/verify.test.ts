@@ -1,12 +1,27 @@
 // Test CLI `vcs verify library|preview|copy` (M6 §9.1, P6.3.1) trên
 // bản sao crusher thật: exit code 0/2/3, copy + audit store, parity API.
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { verifyCopyCommand, verifyLibraryCommand, verifyPreviewCommand } from './verify.js';
+import {
+  verifyCopyCommand,
+  verifyLibraryCommand,
+  verifyPreviewCommand,
+  verifySequencesListCommand,
+  verifySequencesPreviewCommand,
+  verifySequencesValidateCommand,
+} from './verify.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 let dir: string;
@@ -30,13 +45,9 @@ describe('vcs verify', () => {
   });
 
   it('preview có test exit 0; unavailable/unbound exit 2; thiếu tham số exit 3', () => {
-    expect(
-      verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'CR01' }),
-    ).toBe(0);
+    expect(verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'CR01' })).toBe(0);
     expect(verifyPreviewCommand(dir, 'core.sequence.group_start')).toBe(2);
-    expect(
-      verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'BIN01' }),
-    ).toBe(2);
+    expect(verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'BIN01' })).toBe(2);
     expect(verifyPreviewCommand(dir, undefined)).toBe(3);
     expect(
       verifyPreviewCommand(dir, 'core.analog.high_value', {
@@ -75,8 +86,29 @@ describe('vcs verify', () => {
         '',
       ].join('\n'),
     );
-    expect(
-      verifyPreviewCommand(dir, 'project.probe.log_only', { equipment: 'CR01' }),
-    ).toBe(2);
+    expect(verifyPreviewCommand(dir, 'project.probe.log_only', { equipment: 'CR01' })).toBe(2);
+  });
+
+  it('sequences list/validate/preview crusher UNBOUND exit 2, sai tham số exit 3 (P6.3.2)', () => {
+    expect(verifySequencesListCommand(dir)).toBe(0);
+    expect(verifySequencesListCommand(dir, { json: true })).toBe(0);
+    expect(verifySequencesListCommand(undefined)).toBe(3);
+    expect(verifySequencesValidateCommand(dir, undefined)).toBe(0);
+    expect(verifySequencesValidateCommand(dir, 'crusher')).toBe(0);
+    expect(verifySequencesValidateCommand(dir, 'khong-co')).toBe(2);
+    // Crusher chưa bindings groups → GS UNBOUND exit 2 (không sinh giả).
+    expect(verifySequencesPreviewCommand(dir, 'crusher')).toBe(2);
+    expect(verifySequencesPreviewCommand(dir, 'crusher', { case: 'GS-01', json: true })).toBe(2);
+    expect(verifySequencesPreviewCommand(dir, 'crusher', { case: 'GS-99' })).toBe(3);
+    expect(verifySequencesPreviewCommand(dir, undefined)).toBe(3);
+    // Library preview perSequence parity: thiếu sequenceId exit 2,
+    // có sequenceId crusher UNBOUND exit 2.
+    expect(verifyPreviewCommand(dir, 'core.sequence.group_start', { sequence: 'crusher' })).toBe(2);
+  });
+
+  it('sequences validate sequence hỏng exit 2 SEQ-E001', () => {
+    writeFileSync(join(dir, 'sequences', 'broken.yaml'), 'id: [hong\n');
+    expect(verifySequencesValidateCommand(dir, undefined)).toBe(2);
+    expect(verifySequencesListCommand(dir)).toBe(2);
   });
 });

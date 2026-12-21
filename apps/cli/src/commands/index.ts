@@ -33,7 +33,14 @@ import {
   dataTopologyValidateCommand,
 } from './data.js';
 import { irDumpCommand } from './ir.js';
-import { verifyCopyCommand, verifyLibraryCommand, verifyPreviewCommand } from './verify.js';
+import {
+  verifyCopyCommand,
+  verifyLibraryCommand,
+  verifyPreviewCommand,
+  verifySequencesListCommand,
+  verifySequencesPreviewCommand,
+  verifySequencesValidateCommand,
+} from './verify.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -724,7 +731,7 @@ export function createProgram(): Command {
 
   const verify = program
     .command('verify')
-    .description('Thư viện kịch bản + set (M6 §9.1, P6.3.1; parity API /api/v1/verify/library*)');
+    .description('Thư viện kịch bản + sequence GS (M6 §9.1/§9.4; parity API /api/v1/verify/*)');
   verify
     .command('library')
     .description('Liệt kê template lõi + dự án, sets, áp dụng được cho N thiết bị (exit 0 ok, 2 diagnostic lỗi, 3 sai tham số)')
@@ -739,13 +746,14 @@ export function createProgram(): Command {
     .argument('[dir]', 'thư mục dự án')
     .argument('[templateId]', 'id template, vd core.motor.start_stop')
     .option('--equipment <id>', 'thiết bị áp dụng')
+    .option('--sequence <id>', 'sequence áp dụng (template perSequence GS)')
     .option('--param <k=v>', 'tham số template (lặp lại được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
     .option('--json', 'in JSON')
     .action(
       (
         dir: string | undefined,
         templateId: string | undefined,
-        opts: { equipment?: string; param?: string[]; json?: boolean },
+        opts: { equipment?: string; sequence?: string; param?: string[]; json?: boolean },
       ) => {
         process.exitCode = verifyPreviewCommand(dir, templateId, opts);
       },
@@ -765,6 +773,45 @@ export function createProgram(): Command {
         opts: { id?: string; etag?: string; json?: boolean },
       ) => {
         process.exitCode = verifyCopyCommand(dir, templateId, opts);
+      },
+    );
+
+  const sequences = verify
+    .command('sequences')
+    .description('Sequence nhóm + test GS-01…07 (M6 §9.4, P6.3.2; parity API /api/v1/verify/sequences*)');
+  sequences
+    .command('list')
+    .description('Liệt kê sequences/*.yaml + diagnostic SEQ-* (exit 0 ok, 2 diagnostic lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action((dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = verifySequencesListCommand(dir, opts);
+    });
+  sequences
+    .command('validate')
+    .description('Validate sequence (toàn bộ hoặc một id) theo SEQ-* (exit 0 sạch, 2 lỗi SEQ-*, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[sequenceId]', 'id sequence (vắng = toàn bộ)')
+    .option('--json', 'in JSON')
+    .action(
+      (dir: string | undefined, sequenceId: string | undefined, opts: { json?: boolean }) => {
+        process.exitCode = verifySequencesValidateCommand(dir, sequenceId, opts);
+      },
+    );
+  sequences
+    .command('preview')
+    .description('Preview ma trận GS-01…07 generated/UNBOUND/N/A (exit 0 generated/N/A, 2 UNBOUND/SEQ-*, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[sequenceId]', 'id sequence')
+    .option('--case <GS-xx>', 'lọc một ca GS-01…GS-07')
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        sequenceId: string | undefined,
+        opts: { case?: string; json?: boolean },
+      ) => {
+        process.exitCode = verifySequencesPreviewCommand(dir, sequenceId, opts);
       },
     );
 

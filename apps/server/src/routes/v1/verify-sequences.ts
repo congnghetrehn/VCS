@@ -5,12 +5,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import {
-  SEQ_CATALOG,
-  diag,
-  sequencePreviewBodySchema,
-  sequenceSaveBodySchema,
-} from '@vcs/schemas';
+import { SEQ_CATALOG, diag, sequencePreviewBodySchema, sequenceSaveBodySchema } from '@vcs/schemas';
 import { requireAction, type AuditSink, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
 import { SequenceServiceError, type SequenceService } from '../../sequence-service.js';
@@ -84,37 +79,43 @@ export function registerVerifySequencesRoutes(
     }
   });
 
-  fastify.get('/api/v1/verify/sequences/:id', (req: FastifyRequest<{ Params: IdParams }>, reply) => {
-    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
-    try {
-      return sequences.get(req.params.id);
-    } catch (err) {
-      sendError(reply, err);
-      return undefined;
-    }
-  });
+  fastify.get(
+    '/api/v1/verify/sequences/:id',
+    (req: FastifyRequest<{ Params: IdParams }>, reply) => {
+      if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+      try {
+        return sequences.get(req.params.id);
+      } catch (err) {
+        sendError(reply, err);
+        return undefined;
+      }
+    },
+  );
 
-  fastify.put('/api/v1/verify/sequences/:id', (req: FastifyRequest<{ Params: IdParams }>, reply) => {
-    const ctx = requireAction(auth, 'editDefinitions', req, reply);
-    if (ctx === undefined) return;
-    if (originBlocked(req, reply, opts.allowedOrigins)) return;
-    try {
-      const body = sequenceSaveBodySchema.parse(req.body);
-      const result = sequences.save(req.params.id, body.sequence, body.etag);
-      opts.audit?.({
-        actor: ctx.actor,
-        role: ctx.role,
-        action: 'verify.sequence.saved',
-        entity: `sequence:${result.id}`,
-        detail: { path: result.path, etag: result.etag, hash: result.hash },
-      });
-      opts.onChanged?.(result.path, result.etag);
-      return result;
-    } catch (err) {
-      sendError(reply, err);
-      return undefined;
-    }
-  });
+  fastify.put(
+    '/api/v1/verify/sequences/:id',
+    (req: FastifyRequest<{ Params: IdParams }>, reply) => {
+      const ctx = requireAction(auth, 'editDefinitions', req, reply);
+      if (ctx === undefined) return;
+      if (originBlocked(req, reply, opts.allowedOrigins)) return;
+      try {
+        const body = sequenceSaveBodySchema.parse(req.body);
+        const result = sequences.save(req.params.id, body.sequence, body.etag);
+        opts.audit?.({
+          actor: ctx.actor,
+          role: ctx.role,
+          action: 'verify.sequence.saved',
+          entity: `sequence:${result.id}`,
+          detail: { path: result.path, etag: result.etag, hash: result.hash },
+        });
+        opts.onChanged?.(result.path, result.etag);
+        return result;
+      } catch (err) {
+        sendError(reply, err);
+        return undefined;
+      }
+    },
+  );
 
   fastify.delete(
     '/api/v1/verify/sequences/:id',
