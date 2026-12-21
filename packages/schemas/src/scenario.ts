@@ -142,26 +142,26 @@ export type ScenarioAction = z.infer<typeof scenarioActionSchema>;
  */
 export type ScenarioStep =
   | { set: Record<string, boolean | number | string> }
-  | { pulse: { tag: string; ms: number | string; value?: boolean } }
+  | { pulse: { tag: string; ms: number | string; value?: boolean | undefined } }
   | {
       inject: {
         equipment: string;
-        fault?: string;
-        preset?: string;
-        signal?: string;
-        type?: string;
-        params?: Record<string, unknown>;
-        at?: number | string;
-        duration?: number | string;
+        fault?: string | undefined;
+        preset?: string | undefined;
+        signal?: string | undefined;
+        type?: string | undefined;
+        params?: Record<string, unknown> | undefined;
+        at?: number | string | undefined;
+        duration?: number | string | undefined;
       };
     }
-  | { clearFault: 'all' | { equipment?: string; id?: string } }
+  | { clearFault: 'all' | { equipment?: string | undefined; id?: string | undefined } }
   | {
       source: {
         equipment: string;
         value?: unknown;
-        spec?: Record<string, unknown>;
-        name?: string;
+        spec?: Record<string, unknown> | undefined;
+        name?: string | undefined;
       };
     }
   | { force: Record<string, boolean | number | string> }
@@ -170,11 +170,11 @@ export type ScenarioStep =
       wait:
         | number
         | string
-        | { until: string; timeout: number | string; onTimeout?: 'fail' | 'continue' };
+        | { until: string; timeout: number | string; onTimeout?: 'fail' | 'continue' | undefined };
     }
   | { expect: ScenarioExpect[] }
   | { log: string }
-  | { action: ScenarioAction; equipment: string; permissive?: string }
+  | { action: ScenarioAction; equipment: string; permissive?: string | undefined }
   | { if: string; steps: ScenarioStep[] };
 
 export const scenarioStepSchema: z.ZodType<ScenarioStep> = z.lazy(() =>
@@ -304,6 +304,8 @@ export const scenarioTemplateSchema = z
     generates: z.enum(['perEquipment', 'perPermissive', 'single']).default('perEquipment'),
     derivedFrom: scenarioDerivedFromSchema.optional(),
     unavailable: scenarioUnavailableSchema.optional(),
+    /** Tiêu đề test sinh (placeholder; mặc định title.vi + thiết bị). */
+    testTitle: z.string().min(1).optional(),
     /** Hậu tố id test sinh (mặc định: đoạn cuối của id template). */
     testIdSuffix: z.string().min(1).optional(),
     setup: z.array(scenarioStepSchema).default([]),
