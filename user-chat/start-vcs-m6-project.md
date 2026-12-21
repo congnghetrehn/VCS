@@ -452,3 +452,18 @@ Tốt. Nhớ lưu plan mỗi phase nhỏ như thảo luận ở trên nhé.
 
 ## 2026-12-21 18:28 +07 — Charmy_03
 Dạ anh, em Charmy nhớ ạ: mỗi phase nhỏ commit đầu là docs/plans/P6.x.x.md kèm quyết định tầng C và phê duyệt của anh, trong cùng PR phase đó.
+
+## 2026-12-21 19:45 +07 — Charmy_03
+Báo tiến độ tối: code P6.3.6 xong push nhánh tip f8b6ead, commit đầu docs/plans/P6.3.6.md, gate độc lập FULL đang chạy ~48 phút vẫn hoạt động. Anh không cần làm gì; gate xong báo tổng hợp gate + plan P6.3.7.
+
+## 2026-12-21 19:54 +07 — Charmy_03
+P6.3.6 xong PR #176 merge develop `b3d59cd`, unit 6437/1, Windows 8/8. Tổng hợp gate: bắt 5 lỗi thật, quan trọng nhất bí mật lọt baseline/ArtifactStore; vòng test probe→test đích 2 vòng→gate full→e2e→CI+Windows. Đang lập plan P6.3.7.
+
+## 2026-12-21 19:55 +07 — Charmy_03 (plan P6.3.7)
+Plan P6.3.7 FAT procedures/session/punch/evidence + SKILL-fat-and-reporting, commit đầu docs/plans/P6.3.7.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 procedure YAML strict + import Excel wizard, X-009 chưa có ghi giới hạn; Q2 snapshot bất biến baseline khóa, dirty vô hiệu chặn ghi, kết quả chỉ-thêm; Q3 punch A/B/C mặc định spec cấu hình được, Fail bắt buộc punch. Option chốt A gộp.
+
+## 2026-12-21 20:27 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.7 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 20:27 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.3.7 gate full với phê duyệt gộp ạ, commit đầu docs/plans/P6.3.7.md. Xong em báo kèm tổng hợp gate và plan P6.3.8.
