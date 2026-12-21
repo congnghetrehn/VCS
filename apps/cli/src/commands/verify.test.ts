@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  verifyBuilderValidateCommand,
   verifyCopyCommand,
   verifyCoverageCommand,
   verifyGenerateCommand,
@@ -176,5 +177,32 @@ describe('vcs verify generate|coverage (P6.3.3)', () => {
     expect(readFileSync(xlsxOut).subarray(0, 2).toString()).toBe('PK');
     expect(await verifyCoverageCommand(dir, { export: 'pdf', out: 'x' })).toBe(3);
     expect(await verifyCoverageCommand(undefined)).toBe(3);
+  });
+});
+
+describe('vcs verify builder validate (P6.3.4)', () => {
+  it('file hợp lệ exit 0, file lỗi exit 2, sai tham số exit 3', () => {
+    mkdirSync(join(dir, 'tests/manual'), { recursive: true });
+    writeFileSync(
+      join(dir, 'tests/manual/cli-demo.test.yaml'),
+      'suite: cli-demo\ntests:\n  - id: CLI-DEMO\n    steps:\n      - log: hi\n',
+      'utf8',
+    );
+    expect(verifyBuilderValidateCommand(dir, 'tests/manual/cli-demo.test.yaml')).toBe(0);
+    expect(
+      verifyBuilderValidateCommand(dir, join(dir, 'tests/manual/cli-demo.test.yaml'), {
+        json: true,
+      }),
+    ).toBe(0);
+    writeFileSync(
+      join(dir, 'tests/manual/cli-bad.test.yaml'),
+      'suite: cli-bad\ntests:\n  - id: CLI-BAD\n    steps:\n      - inject: { equipment: CR01 }\n',
+      'utf8',
+    );
+    expect(verifyBuilderValidateCommand(dir, 'tests/manual/cli-bad.test.yaml')).toBe(2);
+    expect(verifyBuilderValidateCommand(dir, 'tests/manual/khong-co.test.yaml')).toBe(2);
+    expect(verifyBuilderValidateCommand(undefined, 'x.test.yaml')).toBe(3);
+    expect(verifyBuilderValidateCommand(dir, undefined)).toBe(3);
+    expect(verifyBuilderValidateCommand(dir, '../ngoai.test.yaml')).toBe(3);
   });
 });

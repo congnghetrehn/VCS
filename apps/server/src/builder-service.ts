@@ -659,6 +659,36 @@ export class BuilderService {
     };
   }
 
+  /** Validate mọi test trong một file (CLI parity validate). */
+  validateFile(path: string): { path: string; testIds: string[]; diagnostics: Diagnostic[] } {
+    if (this.#abs(path) === null) {
+      throw vfError(400, 'VF-E012', `đường dẫn '${path}' không hợp lệ hoặc thoát gốc dự án qua symlink`, path);
+    }
+    const text = this.#read(path);
+    if (text === undefined) {
+      throw vfError(404, 'VF-E012', `không tìm thấy file test '${path}'`, path);
+    }
+    const first = parseBuilderDocument(text, path);
+    if (first.document === undefined) {
+      return { path, testIds: [], diagnostics: first.diagnostics };
+    }
+    const ctx = this.#context();
+    const seen = new Set<string>();
+    const diagnostics: Diagnostic[] = [];
+    for (const id of first.testIds) {
+      const parsed = parseBuilderDocument(text, path, id);
+      if (parsed.document === undefined) continue;
+      for (const d of validateBuilderDocument(parsed.document, ctx.refContext)) {
+        const key = `${d.code}|${d.message}|${String(d.line ?? '')}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          diagnostics.push(d);
+        }
+      }
+    }
+    return { path, testIds: first.testIds, diagnostics };
+  }
+
   /** Ngữ cảnh picker/resolve cho UI + run-draft (commit sau). */
   context(): ProjectContext {
     return this.#context();

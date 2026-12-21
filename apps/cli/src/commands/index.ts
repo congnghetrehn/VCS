@@ -34,6 +34,7 @@ import {
 } from './data.js';
 import { irDumpCommand } from './ir.js';
 import {
+  verifyBuilderValidateCommand,
   verifyCopyCommand,
   verifyCoverageCommand,
   verifyGenerateCommand,
@@ -856,6 +857,19 @@ export function createProgram(): Command {
         process.exitCode = verifyGenerateCommand(dir, opts);
       },
     );
+  const builder = verify
+    .command('builder')
+    .description('Scenario builder (M6 §9.3, P6.3.4; parity API /api/v1/verify/builder*)');
+  builder
+    .command('validate')
+    .description('Validate file test bằng loader DSL M3 + resolve tag/role/fault/binding (exit 0 sạch, 2 diagnostic lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[file]', 'file test tương đối gốc dự án')
+    .option('--json', 'in JSON')
+    .action((dir: string | undefined, file: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = verifyBuilderValidateCommand(dir, file, opts);
+    });
+
   verify
     .command('coverage')
     .description('Coverage 7 loại dự kiến/chứng minh + ngưỡng cảnh báo (M6 §9.5, P6.3.3; parity API /api/v1/verify/coverage)')
