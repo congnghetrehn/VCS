@@ -244,3 +244,23 @@ describe('REST /api/v1/fat/* (crusher thật)', () => {
       .toMatchObject({ procedures: 1, sessions: 1 });
   });
 });
+
+describe('gate đối kháng P6.3.7 API', () => {
+  it('PUT id URL khác procedure id 400; evidence phiên không tồn tại 404', async () => {
+    const { inject } = await start();
+    const put = await inject({
+      method: 'PUT', url: '/api/v1/fat/procedures/FAT-KHAC',
+      payload: { procedure: PROCEDURE, etag: null },
+    });
+    expect(put.statusCode).toBe(400);
+    expect((await inject({ method: 'GET', url: '/api/v1/fat/procedures/FAT-API' })).statusCode).toBe(404);
+    const ev = await inject({
+      method: 'POST', url: '/api/v1/fat/sessions/khong-co/evidence',
+      payload: {
+        name: 'a.txt', mime: 'text/plain',
+        contentBase64: Buffer.from('x').toString('base64'),
+      },
+    });
+    expect(ev.statusCode).toBe(404);
+  });
+});

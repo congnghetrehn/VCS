@@ -15,11 +15,14 @@ export type FatKind = z.infer<typeof fatKindSchema>;
 export const stepKindSchema = z.enum(['manual', 'measure', 'auto', 'note', 'gate']);
 export type StepKind = z.infer<typeof stepKindSchema>;
 
+// Không '/' trong id: procedure id là tên file fat/procedures/<id>.yaml
+// (id lồng thư mục sẽ thoát danh sách), step id '/' trùng dạng id bước
+// con auto `<stepId>/<testId>` của snapshot (gate P6.3.7).
 const idSchema = z
   .string()
   .min(1)
   .max(128)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._/-]*$/, 'id chỉ gồm chữ/số và . _ / -');
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, 'id chỉ gồm chữ/số và . _ - (không /)');
 
 const stepBase = {
   id: idSchema,
@@ -390,6 +393,21 @@ export function validateProcedure(
         );
       }
     }
+  }
+  // Id sau expand phải duy nhất: bước con auto `<stepId>/<testId>` có
+  // thể trùng bước khác/test id chứa '/' — snapshot trùng id làm kết
+  // quả/gate nhập nhằng (gate P6.3.7).
+  const expandedIds = new Set<string>();
+  for (const step of expandProcedure(proc, index).steps) {
+    // Trùng id gốc đã báo ở trên, không báo lại dạng expanded.
+    const originalCount = proc.sections.reduce(
+      (n, sec) => n + sec.steps.filter((st) => st.id === step.id).length, 0);
+    if (expandedIds.has(step.id) && originalCount <= 1) {
+      diagnostics.push(
+        fatDiag('FAT-E001', `trùng id bước sau mở rộng auto '${step.id}' trong snapshot`, file),
+      );
+    }
+    expandedIds.add(step.id);
   }
   return diagnostics;
 }

@@ -97,5 +97,11 @@ describe('vcs fat CLI', () => {
     ).toBe(0);
     expect(await fatProcedureValidateCommand(dir, 'FAT-IMPORT-CLI')).toBe(0);
     expect(await fatProcedureImportCommand(dir, file, { id: 'X' })).toBe(3);
+    expect(
+      await fatProcedureImportCommand(dir, file, {
+        id: 'FAT-KIND', title: 'Kind sai', kind: 'bogus',
+        mapping: 'stepId=Mục,title=Hạng mục',
+      }),
+    ).toBe(3);
   });
 });

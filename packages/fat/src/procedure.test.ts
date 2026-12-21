@@ -170,3 +170,17 @@ describe('parsePunchConfig', () => {
     expect(dup.diagnostics.map((d) => d.code)).toEqual(['PUN-E001', 'PUN-E001']);
   });
 });
+
+describe('gate đối kháng P6.3.7 id', () => {
+  it('id procedure/bước chứa / bị schema chặn FAT-E001', () => {
+    const badProc = parseProcedure(
+      'kind: fat\nid: sub/FAT\nversion: 1\ntitle: X\nsections:\n  - id: "1"\n    title: S\n    steps:\n      - { id: "1.1", kind: manual, title: M }\n',
+    );
+    expect(badProc.procedure).toBeUndefined();
+    expect(badProc.diagnostics.map((d) => d.code)).toContain('FAT-E001');
+    const badStep = parseProcedure(
+      'kind: fat\nid: FAT-X\nversion: 1\ntitle: X\nsections:\n  - id: "1"\n    title: S\n    steps:\n      - { id: "4.1/CE-001", kind: manual, title: M }\n',
+    );
+    expect(badStep.procedure).toBeUndefined();
+  });
+});

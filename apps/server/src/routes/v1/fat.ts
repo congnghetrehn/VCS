@@ -127,8 +127,17 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
   fastify.put('/api/v1/fat/procedures/:id', (req, reply) => {
     const actor = guard('editDefinitions', req, reply, true);
     if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
     return handle(reply, () => {
       const body = fatProcedureSaveBodySchema.parse(req.body ?? {});
+      const procId = (body.procedure as { id?: unknown } | null)?.id;
+      if (procId !== id) {
+        throw new FatServiceError(400, [diag(
+          'FAT-E007', 'error',
+          `id trên URL '${id}' khác id procedure '${String(procId)}' — không ghi chéo procedure`,
+          undefined, FAT_CATALOG.get('FAT-E007')?.hint,
+        )]);
+      }
       const saved = fat.saveProcedure(body.procedure, body.etag, actor);
       opts.onChanged?.();
       return saved;
@@ -145,7 +154,7 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
       return { deleted: id };
     });
   });
-  fastify.post('/api/v1/fat/import/preview', (req, reply) => {
+  fastify.post('/api/v1/fat/import/preview', { bodyLimit: 70 * 1024 * 1024 }, (req, reply) => {
     const actor = guard('editDefinitions', req, reply, true);
     if (actor === undefined) return undefined;
     return handle(reply, async () => {
@@ -222,7 +231,9 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
   fastify.post('/api/v1/fat/sessions/:id/evidence', (req, reply) => {
     const actor = guard('signFat', req, reply, true);
     if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
     return handle(reply, async () => {
+      fat.assertSessionExists(id);
       const body = fatEvidenceInputSchema.parse(req.body ?? {});
       return fat.uploadEvidence(body, actor);
     }, 201);

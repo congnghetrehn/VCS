@@ -382,3 +382,114 @@ describe('FatService punch (Q3)', () => {
     expect(s.fat.dashboard().procedures).toBe(1);
   });
 });
+
+describe('gate đối kháng P6.3.7 (hồi quy)', () => {
+  it('dirty chặn complete; signed không chữ ký chặn; evidenceRef giả chặn; punch đóng/không nguồn chặn', async () => {
+    const s = setup();
+    s.fat.saveProcedure(PROCEDURE, null, ENG);
+    const baselineId = await seedBaseline(s);
+    const session = await s.fat.createSession({ procedureId: 'FAT-CRUSHER', baselineId }, ENG);
+    expect(session.started).toBeUndefined();
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    expect((await s.fat.sessionDetail(session.id)).started).toBeDefined();
+
+    // evidenceRef trỏ snapshot artifact + metadata giả → FAT-E018
+    const snapshotArtifact = s.repo.getFatSession(session.id)?.snapshotArtifact as string;
+    await expect(s.fat.writeResult(session.id, {
+      stepId: '1.1', status: 'pass',
+      evidenceRefs: [{ artifactId: snapshotArtifact, name: 'gia.png', mime: 'image/png', size: 999 }],
+    }, ENG)).rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E018' }] });
+    // evidence mime giả nội dung → FAT-E018
+    await expect(s.fat.writeResult(session.id, {
+      stepId: '1.1', status: 'pass',
+      evidence: [{ name: 'gia.png', mime: 'image/png', contentBase64: Buffer.from('khong phai png').toString('base64') }],
+    }, ENG)).rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E018' }] });
+
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64');
+    await s.fat.writeResult(session.id, {
+      stepId: '1.1', status: 'pass',
+      evidence: [{ name: 'cpu.png', mime: 'image/png', contentBase64: png }],
+    }, ENG);
+    // fail liên kết punch đóng không nguồn → FAT-E015
+    const old = s.fat.createPunch({ title: 'Cũ', severity: 'C' }, ENG);
+    s.fat.transitionPunch(old.id, { to: 'in-progress' }, ENG);
+    s.fat.transitionPunch(old.id, { to: 'fixed' }, ENG);
+    s.fat.transitionPunch(old.id, { to: 'verified' }, ENG);
+    s.fat.transitionPunch(old.id, { to: 'closed' }, ENG);
+    await expect(s.fat.writeResult(session.id, {
+      stepId: '1.2', value: 30, unit: 'V', punch: { punchId: old.id },
+    }, ENG)).rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E015' }] });
+    await s.fat.writeResult(session.id, { stepId: '1.2', value: 24, unit: 'V' }, ENG);
+    seedRun(s, 'run-auto-ok', baselineId, 'PASS');
+    await s.fat.writeResult(session.id, { stepId: '4.1', runId: 'run-auto-ok' }, ENG);
+    await s.fat.writeResult(session.id, { stepId: '4.3' }, ENG);
+
+    // Cây dirty → complete chặn FAT-E011; sạch lại → complete được
+    write(s.dir, 'fat/procedures/EXTRA.yaml', 'kind: fat\n');
+    await expect(s.fat.transitionSession(session.id, 'completed', ENG))
+      .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E011' }] });
+    rmSync(join(s.dir, 'fat', 'procedures', 'EXTRA.yaml'));
+    await s.fat.transitionSession(session.id, 'completed', ENG);
+    // Signed trần không chữ ký → chặn, trạng thái giữ completed
+    await expect(s.fat.transitionSession(session.id, 'signed', ENG))
+      .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E016' }] });
+    expect((await s.fat.sessionDetail(session.id)).state).toBe('completed');
+    expect(s.repo.listSignatures(session.id)).toHaveLength(0);
+    // Deviation sau closed chặn
+    await s.fat.transitionSession(session.id, 'closed', ENG);
+    expect(() => s.fat.createDeviation(session.id, '1.2', 'muộn', ENG)).toThrow(/FAT-E017/);
+  });
+
+  it('createSession baseline dirty không để phiên mồ côi; config punch giới hạn severity fail; auto run cancelled chặn', async () => {
+    const s = setup();
+    write(s.dir, 'fat/punch.yaml', 'severities:\n  - { id: B, label: B, order: 0 }\n');
+    s.fat.saveProcedure(PROCEDURE, null, ENG);
+    const baselineId = await seedBaseline(s);
+    write(s.dir, 'fat/procedures/EXTRA.yaml', 'kind: fat\n');
+    await expect(s.fat.createSession({ procedureId: 'FAT-CRUSHER', baselineId }, ENG)).rejects.toBeTruthy();
+    expect(s.repo.listFatSessions()).toHaveLength(0);
+    rmSync(join(s.dir, 'fat', 'procedures', 'EXTRA.yaml'));
+    const session = await s.fat.createSession({ procedureId: 'FAT-CRUSHER', baselineId }, ENG);
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    await expect(s.fat.writeResult(session.id, {
+      stepId: '1.2', value: 30, unit: 'V', punch: { title: 'X', severity: 'A' },
+    }, ENG)).rejects.toMatchObject({ diagnostics: [{ code: 'PUN-E004' }] });
+    // Run test cancelled (đã đóng nhưng không done) không suy auto
+    s.repo.insertRun({
+      id: 'run-cancel', kind: 'test', started: '2026-12-21T10:00:00.000Z', status: 'running',
+      actor: 'eng', role: 'engineer', source: 'live', baselineId,
+    });
+    s.repo.closeRun('run-cancel', {
+      ended: '2026-12-21T10:01:00.000Z', status: 'cancelled',
+      summary: { total: 1, pass: 1, fail: 0, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 1, wallMs: 1 },
+    }, [{ runId: 'run-cancel', testId: 'CE-001', status: 'PASS' }]);
+    await expect(s.fat.writeResult(session.id, { stepId: '4.1', runId: 'run-cancel' }, ENG))
+      .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E012' }] });
+  });
+
+  it('ghi kết quả đang bay không lọt vào phiên đã completed', async () => {
+    const s = setup();
+    s.fat.saveProcedure(PROCEDURE, null, ENG);
+    const baselineId = await seedBaseline(s);
+    const session = await s.fat.createSession({ procedureId: 'FAT-CRUSHER', baselineId }, ENG);
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]).toString('base64');
+    await s.fat.writeResult(session.id, {
+      stepId: '1.1', status: 'pass',
+      evidence: [{ name: 'cpu.png', mime: 'image/png', contentBase64: png }],
+    }, ENG);
+    await s.fat.writeResult(session.id, { stepId: '1.2', value: 24, unit: 'V' }, ENG);
+    seedRun(s, 'run-race', baselineId, 'PASS');
+    await s.fat.writeResult(session.id, { stepId: '4.1', runId: 'run-race' }, ENG);
+    await s.fat.writeResult(session.id, { stepId: '4.3' }, ENG);
+    const big = Buffer.alloc(8 * 1024 * 1024, 7).toString('base64');
+    const writePromise = s.fat.writeResult(session.id, {
+      stepId: '1.2', status: 'deferred', reason: 'đổi ý', value: 24, unit: 'V',
+      evidence: [{ name: 'big.txt', mime: 'text/plain', contentBase64: big }],
+    }, ENG).then(() => 'written', () => 'rejected');
+    await s.fat.transitionSession(session.id, 'completed', ENG);
+    expect(await writePromise).toBe('rejected');
+    const detail = await s.fat.sessionDetail(session.id);
+    expect(detail.results.find((r) => r.stepId === '1.2' && r.current)?.status).toBe('pass');
+  });
+});

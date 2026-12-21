@@ -1,5 +1,5 @@
 // Test dashboard đếm thật (P6.0.5 §6.2): số tính tay từ fixture dựng
-// trong test, baseline/FAT placeholder không % giả, git null khi không .git.
+// trong test, baseline/FAT todo/partial thật không % giả, git null khi không .git.
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -70,7 +70,7 @@ describe('countProjectDefinitions', () => {
 });
 
 describe('buildDashboardSummary', () => {
-  it('pipeline: percent chỉ ở model (25% thật), baseline/FAT placeholder M6.3 không percent', () => {
+  it('pipeline: percent chỉ ở model (25% thật), baseline/FAT chưa có dữ liệu = todo không percent (P6.3.7)', () => {
     const { ws, dir } = makeProject();
     const summary = new WorkspaceService(ws).get('p1');
     const dash = buildDashboardSummary({ project: summary, dir, open: false });
@@ -78,7 +78,7 @@ describe('buildDashboardSummary', () => {
     expect(model?.percent).toBe(25);
     expect(model?.status).toBe('partial');
     const fat = dash.stages.find((s) => s.id === 'baseline-fat');
-    expect(fat?.status).toBe('placeholder');
+    expect(fat?.status).toBe('todo');
     expect(fat?.phase).toBe('M6.3');
     expect(fat?.percent).toBeUndefined();
     expect(fat?.counts).toEqual({ baselines: 0, fatSessions: 0, punchOpen: 0 });

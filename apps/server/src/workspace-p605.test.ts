@@ -100,7 +100,7 @@ describe('pin/unpin/rename (P6.0.5)', () => {
 });
 
 describe('dashboard API', () => {
-  it('đếm thật dự án demo-loopback: 2 tag, 1 controller, placeholder FAT', async () => {
+  it('đếm thật dự án demo-loopback: 2 tag, 1 controller, baseline-fat todo (P6.3.7)', async () => {
     const server = await start(makeWorkspace(['a']));
     const dash = await call(server, 'GET', '/api/v1/workspace/projects/a/dashboard');
     expect(dash.status).toBe(200);
@@ -109,7 +109,7 @@ describe('dashboard API', () => {
     expect(counts['controllers']).toBe(1);
     expect(counts['baselines']).toBe(0);
     const stages = dash.body['stages'] as Array<{ id: string; status: string; percent?: number }>;
-    expect(stages.find((s) => s.id === 'baseline-fat')?.status).toBe('placeholder');
+    expect(stages.find((s) => s.id === 'baseline-fat')?.status).toBe('todo');
     expect(stages.find((s) => s.id === 'baseline-fat')?.percent).toBeUndefined();
     expect(dash.body['open']).toBe(false);
   });

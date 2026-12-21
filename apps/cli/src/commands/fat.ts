@@ -138,7 +138,8 @@ export async function fatProcedureImportCommand(
   const mapping = parseMappingArg(opts.mapping);
   if (
     dir === undefined || !isDirectory(dir) || file === undefined ||
-    opts.id === undefined || opts.title === undefined || mapping === undefined
+    opts.id === undefined || opts.title === undefined || mapping === undefined ||
+    (opts.kind !== undefined && opts.kind !== 'fat' && opts.kind !== 'sat' && opts.kind !== 'loopcheck')
   ) {
     console.error(
       'vcs fat procedure import: dùng: vcs fat procedure import <dir> <file.xlsx> --id <FAT-ID> --title <tiêu đề> --mapping stepId=<cột>,title=<cột>[,instruction=<cột>,acceptance=<cột>,requirement=<cột>,section=<cột>] [--kind fat|sat|loopcheck] [--json]',
