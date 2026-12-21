@@ -8,6 +8,14 @@ export default defineConfig({
     exclude: [...defaultExclude, 'tests/integration/**'],
     environment: 'node',
     passWithNoTests: true,
+    // Gate P6.3.4 (2026-12-21): test server nặng (khởi động Fastify +
+    // dự án thật) vượt trần mặc định 5s trên Windows CI dưới tải song
+    // song — 4 lượt dispatch đỏ 4 nạn nhân khác nhau (topology/
+    // design-review/run-events/jobs, ngoài diff phase), rerun riêng
+    // xanh. Trần 30s chỉ nới thời gian chờ, không đổi kỳ vọng/ngưỡng;
+    // test treo thật vẫn đỏ sau 30s.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
