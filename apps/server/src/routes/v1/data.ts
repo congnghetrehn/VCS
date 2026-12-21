@@ -45,6 +45,7 @@ const entityKindSchema = z.enum([
   'ceCell',
   'gateway',
   'plcSymbol',
+  'sequence',
   'file',
 ]);
 const renameKindSchema = z.enum(['tag', 'equipment', 'hmiScreen', 'test']);

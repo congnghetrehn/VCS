@@ -48,6 +48,14 @@ export interface GeneratedTest {
     | { source: 'ce'; matrix: string; row: number; hash: string }
     | { source: 'motor'; equipment: string; template: string; hash: string }
     | {
+        source: 'sequence';
+        template: string;
+        version: number;
+        hash: string;
+        sequence: string;
+        case: string;
+      }
+    | {
         source: 'scenario';
         template: string;
         version: number;

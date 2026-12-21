@@ -1,6 +1,6 @@
 // Test design review server (P6.1.5 commit 2): mẫu crusher thật tính
 // tay đúng 7 finding DR-008 (trip chốt AF01/CR01/BC01/BC02/BC03/FN01/
-// OP01, C&E không effect reset), 9 rule còn lại 0, DR-010/011 not-run;
+// OP01, C&E không effect reset), DR-010/011 chạy sequence thật 0 (P6.3.2);
 // API vai OQ-487, accept/revoke file+audit, xuất CSV/XLSX/JSON, Problems.
 import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -56,7 +56,7 @@ async function start() {
 }
 
 describe('DesignReviewService trên mẫu crusher thật', () => {
-  it('đúng 7 finding DR-008 tính tay, 9 rule còn lại 0, DR-010/011 not-run', () => {
+  it('đúng 7 finding DR-008 tính tay, DR-010/011 chạy thật 0, 12 rule ran', () => {
     const svc = new DesignReviewService(CRUSHER);
     const report = svc.report();
     expect(report.loadDiagnostics).toEqual([]);
@@ -66,11 +66,10 @@ describe('DesignReviewService trên mẫu crusher thật', () => {
       'AF01', 'BC01', 'BC02', 'BC03', 'CR01', 'FN01', 'OP01',
     ]);
     const ran = report.rules.filter((r) => r.status === 'ran');
-    expect(ran).toHaveLength(10);
+    expect(ran).toHaveLength(12);
     expect(ran.filter((r) => r.rule !== 'DR-008').every((r) => r.findings === 0)).toBe(true);
-    const notRun = report.rules.filter((r) => r.status === 'not-run');
-    expect(notRun.map((r) => r.rule)).toEqual(['DR-010', 'DR-011']);
-    expect(report.sequenceNote).toContain('chưa chạy — M6.3');
+    expect(report.rules.filter((r) => r.status === 'not-run')).toEqual([]);
+    expect(report.sequenceNote).toContain('DR-010/011 chạy trên 1 sequence');
     // Bằng chứng hàng/cột C&E thật (cell trip BC03 ở hàng 11 cột 10).
     const bc03 = report.findings.find((f) => f.subject.equipment === 'BC03');
     expect(bc03?.evidence.some((e) => e.row === 11 && e.col === 10)).toBe(true);
@@ -138,9 +137,8 @@ describe('API /api/v1/data/design-review', () => {
     expect(res.statusCode).toBe(200);
     const report = res.json<DesignReviewReport>();
     expect(report.summary.total).toBe(7);
-    expect(report.rules.filter((r) => r.status === 'not-run').map((r) => r.rule)).toEqual([
-      'DR-010', 'DR-011',
-    ]);
+    expect(report.rules.filter((r) => r.status === 'not-run')).toEqual([]);
+    expect(report.rules.filter((r) => r.status === 'ran')).toHaveLength(12);
     for (const token of [witness.token, instructor.token]) {
       const view = await inject({
         method: 'GET',

@@ -11,6 +11,7 @@ import { parse as parseYaml } from 'yaml';
 import { z } from 'zod';
 import {
   layoutTopology,
+  parseSequenceYaml,
   parseTopologyFile,
   serializeTopologyFile,
   suggestTopologyEdges,
@@ -66,7 +67,7 @@ export interface TopologySuggestResult {
   /** Node còn thiếu kèm tọa độ layout gợi ý (áp gợi ý không cần tính lại). */
   nodes: TopologyNode[];
   diagnostics: Diagnostic[];
-  /** sequences/*.yaml chưa có schema — điểm cắm, ghi rõ thay vì đoán. */
+  /** Gợi ý material từ materialPath của sequences/*.yaml (P6.3.2). */
   sequenceNote: string;
 }
 
@@ -278,11 +279,6 @@ export class TopologyService {
     const base = existing ?? current.topology;
     const { equipment } = this.#equipment();
     const { ce, diagnostics } = this.#ce();
-    const suggestions = suggestTopologyEdges({
-      equipment,
-      existing: base,
-      ...(ce !== undefined ? { ce } : {}),
-    });
     let sequenceFiles: string[] = [];
     try {
       sequenceFiles = readdirSync(join(this.dir, 'sequences'))
@@ -291,14 +287,44 @@ export class TopologyService {
     } catch {
       sequenceFiles = [];
     }
+    // Chỉ materialPath cấp gợi ý cạnh material; start order ngược dòng
+    // vật liệu nên tuyệt đối không dùng để suy cạnh (P6.3.2).
+    const sequences: Array<{ id: string; materialPath?: string[] }> = [];
+    const sequenceDiagnostics: Diagnostic[] = [];
+    for (const file of sequenceFiles) {
+      const rel = `sequences/${file}`;
+      let text = '';
+      try {
+        text = readFileSync(join(this.dir, 'sequences', file), 'utf8');
+      } catch {
+        text = '';
+      }
+      const parsed = parseSequenceYaml(text, rel);
+      sequenceDiagnostics.push(...parsed.diagnostics);
+      if (parsed.sequence !== undefined) {
+        sequences.push({
+          id: parsed.sequence.id,
+          ...(parsed.sequence.materialPath !== undefined
+            ? { materialPath: [...parsed.sequence.materialPath] }
+            : {}),
+        });
+      }
+    }
+    const suggestions = suggestTopologyEdges({
+      equipment,
+      existing: base,
+      ...(ce !== undefined ? { ce } : {}),
+      ...(sequences.length > 0 ? { sequences } : {}),
+    });
+    const withPath = sequences.filter((x) => x.materialPath !== undefined).length;
     return {
       suggestions,
       nodes: suggestedTopologyNodes(equipment, suggestions, base),
-      diagnostics,
+      diagnostics: [...diagnostics, ...sequenceDiagnostics],
       sequenceNote:
         sequenceFiles.length === 0
-          ? 'Chưa có sequences/*.yaml — gợi ý từ sequence là điểm cắm (M6.3), hiện chỉ dùng C&E/source link/tiền tố tên.'
-          : `Có ${String(sequenceFiles.length)} file sequences/ nhưng chưa có schema sequence để parse an toàn — điểm cắm M6.3, không đoán định dạng.`,
+          ? 'Chưa có sequences/*.yaml — gợi ý hiện chỉ dùng C&E/source link/tiền tố tên.'
+          : `Gợi ý material từ materialPath của ${String(withPath)}/${String(sequences.length)} sequence (không suy từ thứ tự start).`,
     };
   }
 

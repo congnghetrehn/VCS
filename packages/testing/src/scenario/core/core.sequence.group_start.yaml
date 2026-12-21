@@ -1,13 +1,13 @@
 kind: template
 id: core.sequence.group_start
-version: 1
-title: { vi: "Sequence khởi động nhóm GS-01", en: "Group start sequence GS-01" }
-description: { vi: "Test nhóm sequence (docs/specs/M6-webapp-spec.md/§9.4) — chưa khả dụng tới khi có sequence model.", en: "Sequence group test — unavailable until the sequence model lands." }
+version: 2
+title: { vi: "Sequence test nhóm GS-01…GS-07", en: "Sequence group tests GS-01..GS-07" }
+description: { vi: "Sinh test nhóm GS-01…GS-07 từ sequences/*.yaml + bindings groups (lệnh PLC thật) theo docs/specs/M6-webapp-spec.md/§9.4; thiếu binding thì từng ca UNBOUND có lý do.", en: "Generate GS-01..GS-07 group tests from sequences/*.yaml plus group bindings (real PLC commands); missing bindings make each case UNBOUND with a reason." }
 category: sequence
 severity: major
 tags: [fat, sequence]
 applicability:
   models: [motor_dol, motor_vfd, conveyor_simple]
-unavailable:
-  phase: P6.3.2
-  reason: { vi: "Sequence model + test nhóm GS-01…GS-07 mở ở P6.3.2; thư viện không sinh test giả trước phase đó.", en: "Sequence model and GS-01..GS-07 group tests open in P6.3.2; no fake tests before then." }
+parameters:
+  - { name: sequenceId, type: string, required: true }
+generates: perSequence

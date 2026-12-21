@@ -654,7 +654,7 @@ export function applicableEquipment(
   template: ScenarioTemplate,
   ctx: ScenarioExpandContext,
 ): string[] {
-  if (template.unavailable !== undefined || template.generates === 'single') return [];
+  if (template.unavailable !== undefined || template.generates === 'single' || template.generates === 'perSequence') return [];
   return ctx.equipment
     .filter((eq) => checkApplicability(template, eq, ctx).ok)
     .map((eq) => eq.id)
@@ -1113,6 +1113,14 @@ export function expandScenarioTemplate(
         `template '${template.id}' chưa khả dụng — mở ở ${template.unavailable.phase}: ${template.unavailable.reason.vi}`,
       ),
     );
+    return { tests: [], yaml: '', unbound, diagnostics };
+  }
+  if (template.generates === 'perSequence') {
+    unbound.push({
+      template: template.id,
+      reason: `template ${template.id} generates=perSequence: preview cần sequenceId (sequences/*.yaml), không expand theo thiết bị`,
+      code: 'VF-E004',
+    });
     return { tests: [], yaml: '', unbound, diagnostics };
   }
   const applicability = checkApplicability(template, equipment, ctx);

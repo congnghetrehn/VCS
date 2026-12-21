@@ -288,11 +288,22 @@ describe('gợi ý cạnh kèm bằng chứng', () => {
     const s = suggestTopologyEdges({
       equipment: EQUIPMENT,
       existing: empty,
-      sequences: [{ id: 'SEQ1', steps: ['BC01', 'BC02'] }],
+      sequences: [{ id: 'SEQ1', materialPath: ['BC01', 'BC02'] }],
     });
     const bc = s.find((x) => x.from === 'BC01' && x.to === 'BC02');
     expect(bc?.confidence).toBe('high');
     expect(bc?.evidence.map((e) => e.source).sort()).toEqual(['name', 'sequence']);
+  });
+
+  it('sequence không materialPath không gợi ý material (không suy từ start order)', () => {
+    const s = suggestTopologyEdges({
+      equipment: EQUIPMENT,
+      existing: empty,
+      sequences: [{ id: 'SEQ1' }, { id: 'SEQ2', materialPath: ['CR01', 'BC03'] }],
+    });
+    expect(s.some((x) => x.evidence.some((e) => e.ref === 'SEQ1'))).toBe(false);
+    const cr = s.find((x) => x.from === 'CR01' && x.to === 'BC03');
+    expect(cr?.evidence.some((e) => e.source === 'sequence')).toBe(true);
   });
 
   it('thiết bị trong C&E không tồn tại bị loại, không bịa node', () => {

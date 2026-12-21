@@ -105,7 +105,7 @@ describe('DR-001/002 mồ côi C&E', () => {
     expect(r.rules.filter((x) => x.status === 'ran')).toHaveLength(10);
     const notRun = r.rules.filter((x) => x.status === 'not-run');
     expect(notRun.map((x) => x.rule)).toEqual(['DR-010', 'DR-011']);
-    expect(notRun[0]?.reason).toContain('chưa chạy — M6.3');
+    expect(notRun[0]?.reason).toContain('chưa có sequence');
   });
 });
 

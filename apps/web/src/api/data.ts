@@ -13,6 +13,7 @@ export type RefEntityKind =
   | 'ceCell'
   | 'gateway'
   | 'plcSymbol'
+  | 'sequence'
   | 'file';
 export type RenameKind = 'tag' | 'equipment' | 'hmiScreen' | 'test';
 

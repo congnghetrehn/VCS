@@ -54,7 +54,7 @@ describe('REST /api/v1/verify/library', () => {
     expect(body.templates).toHaveLength(33);
     expect(body.sets.map((s) => s.id)).toEqual(['smoke', 'regression', 'fat', 'sat']);
     const seq = body.templates.find((t) => t.id === 'core.sequence.group_start');
-    expect(seq?.unavailable?.phase).toBe('P6.3.2');
+    expect(seq?.unavailable).toBeUndefined();
     for (const [token, expected] of [
       [witness.token, 200],
       [instructor.token, 200],

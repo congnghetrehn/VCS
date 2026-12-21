@@ -5,9 +5,9 @@
 // plant/topology.yaml tất định byte-identical. Không I/O/đồng hồ/vendor;
 // biên server/CLI cấp equipment/tags/C&E đã parse.
 //
-// Điểm cắm sequences: `suggestTopologyEdges` nhận `sequences` (bước
-// thiết bị theo thứ tự) nhưng hiện chưa có schema sequences/*.yaml nên
-// biên I/O chưa cấp dữ liệu này — không bịa định dạng (M6.3).
+// Sequence (P6.3.2): `suggestTopologyEdges` nhận `sequences` và CHỈ gợi
+// cạnh material từ materialPath khai báo — không suy dòng vật liệu từ
+// start order (start ngược dòng, suy từ đó là đảo chiều vật liệu).
 
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
@@ -416,8 +416,8 @@ export interface SuggestTopologyInput {
   equipment: readonly EquipmentInstance[];
   existing: TopologyFile;
   ce?: TopologyCeInput;
-  /** Điểm cắm sequence (chưa có schema file — biên I/O chưa cấp). */
-  sequences?: Array<{ id: string; steps: readonly string[] }>;
+  /** Sequence đã parse: chỉ materialPath sinh gợi ý material (P6.3.2). */
+  sequences?: Array<{ id: string; materialPath?: readonly string[] }>;
 }
 
 const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 } as const;
@@ -426,7 +426,7 @@ const CONFIDENCE_RANK = { low: 0, medium: 1, high: 2 } as const;
  * Gợi ý cạnh kèm bằng chứng, KHÔNG ghi file: C&E cause→effect khác
  * thiết bị = interlock, source link = signal, tiền tố tên + số liên
  * tiếp (BC01→BC02) = material, sequence bước liên tiếp = material.
- * Cạnh đã có (cùng from/to/kind) và tự nối bị loại; gợi ý trùng đầu
+ * Sequence chỉ đóng góp qua materialPath. Cạnh đã có và tự nối bị loại; gợi ý trùng đầu
  * mút gộp bằng chứng. Tất định theo kind/from/to.
  */
 export function suggestTopologyEdges(input: SuggestTopologyInput): TopologySuggestion[] {
@@ -551,18 +551,25 @@ export function suggestTopologyEdges(input: SuggestTopologyInput): TopologySugge
     }
   }
 
-  // Sequence (điểm cắm): bước liên tiếp = material.
+  // Sequence: cặp liên tiếp trong materialPath khai báo = material.
+  // Không có materialPath → không gợi ý từ sequence (start order là thứ
+  // tự khởi động ngược dòng, không phải dòng vật liệu).
   for (const seq of input.sequences ?? []) {
-    for (let i = 0; i + 1 < seq.steps.length; i += 1) {
-      const from = seq.steps[i] as string;
-      const to = seq.steps[i + 1] as string;
+    const path = seq.materialPath ?? [];
+    for (let i = 0; i + 1 < path.length; i += 1) {
+      const from = path[i] as string;
+      const to = path[i + 1] as string;
       add({
         from,
         to,
         kind: 'material',
         confidence: 'high',
         evidence: [
-          { source: 'sequence', detail: `Sequence ${seq.id}: ${from} → ${to}`, ref: seq.id },
+          {
+            source: 'sequence',
+            detail: `Sequence ${seq.id} materialPath: ${from} → ${to}`,
+            ref: seq.id,
+          },
         ],
       });
     }

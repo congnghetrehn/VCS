@@ -28,7 +28,7 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, SEQ_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
@@ -51,8 +51,8 @@ export {
   ceProfileSchema,
 } from './ce-profile.js';
 export type { CeAction, CeColumnRef, CeOrientation, CeProfile } from './ce-profile.js';
-export { bindingsActionSchema, bindingsJsonSchema, bindingsSchema } from './bindings.js';
-export type { Bindings, BindingsAction, BindingsEquipment, BindingsPermissive, BindingsStep } from './bindings.js';
+export { bindingsActionSchema, bindingsGroupSchema, bindingsJsonSchema, bindingsSchema } from './bindings.js';
+export type { Bindings, BindingsAction, BindingsEquipment, BindingsGroup, BindingsPermissive, BindingsStep } from './bindings.js';
 export {
   DEFAULT_EQUIPMENT_CODE_TO_MODEL,
   DEFAULT_NAMING_CONVENTION,
@@ -496,3 +496,26 @@ export type {
   ScenarioUnavailable,
   ScenarioVariant,
 } from './scenario.js';
+export {
+  GS_CASES,
+  SEQUENCE_ID_RE,
+  gsCaseSchema,
+  sequenceJsonSchema,
+  sequencePreviewBodySchema,
+  sequenceSaveBodySchema,
+  sequenceSchema,
+} from './sequence.js';
+export type {
+  GsCase,
+  SequenceDef,
+  SequenceDetailResponse,
+  SequenceListResponse,
+  SequencePermissive,
+  SequencePreviewBody,
+  SequencePreviewCase,
+  SequencePreviewResponse,
+  SequenceSaveBody,
+  SequenceSaveResponse,
+  SequenceStep,
+  SequenceSummary,
+} from './sequence.js';

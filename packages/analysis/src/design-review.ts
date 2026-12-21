@@ -65,7 +65,7 @@ export interface DesignReviewCe {
   cells: DesignReviewCeCell[];
 }
 
-/** Bước sequence (điểm cắm M6.3 — biên I/O chưa cấp từ file). */
+/** Bước sequence cấp từ sequences/*.yaml (P6.3.2). */
 export interface DesignReviewSequence {
   id: string;
   steps: Array<{ equipment: string; action: 'start' | 'stop' }>;
@@ -79,7 +79,7 @@ export interface DesignReviewInput {
   equipment: readonly { id: string; model?: string }[];
   /** Vắng = không kiểm DR-012; mảng rỗng = đã kiểm, không tag nào. */
   tagNames?: readonly string[];
-  /** Vắng/rỗng = DR-010/011 not-run (chưa schema sequences, M6.3). */
+  /** Vắng/rỗng = DR-010/011 not-run (chưa có sequence). */
   sequences?: readonly DesignReviewSequence[];
   acceptances?: readonly DesignReviewAcceptance[];
 }
@@ -206,7 +206,7 @@ function cyclicComponents(adj: Map<string, string[]>): string[][] {
 }
 
 const SEQUENCE_NOT_RUN =
-  'chưa chạy — M6.3: chưa có schema sequences/*.yaml để cấp dữ liệu sequence an toàn (không bịa định dạng)';
+  'chưa chạy — chưa có sequence nào trong sequences/*.yaml để xét DR-010/011';
 
 /**
  * Chạy design review: tất định (finding sắp theo rule/key), acceptance
@@ -533,7 +533,7 @@ export function runDesignReview(input: DesignReviewInput): DesignReviewResult {
     }
   }
 
-  // DR-010/011 sequence (lõi đủ, biên chưa cấp dữ liệu — Q2).
+  // DR-010/011 sequence (biên cấp steps từ sequences/*.yaml, P6.3.2).
   const sequences = input.sequences ?? [];
   if (sequences.length === 0) {
     notRun('DR-010', SEQUENCE_NOT_RUN);

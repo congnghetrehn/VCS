@@ -191,7 +191,7 @@ describe('vcs data topology validate|suggest (P6.1.4)', () => {
     const out = lines.join('\n');
     expect(out).toContain('BC01 -> BC02 [material]');
     expect(out).toContain('C&E');
-    expect(out).toContain('điểm cắm');
+    expect(out).toContain('materialPath');
     await expect(readFile(join(dir, 'plant', 'topology.yaml'), 'utf8')).rejects.toThrow();
   });
 
@@ -242,14 +242,14 @@ describe('vcs data design-review (P6.1.5)', () => {
     return dir;
   }
 
-  it('crusher: 7 DR-008, DR-010/011 chưa chạy M6.3, exit theo --fail-on', async () => {
+  it('crusher: 7 DR-008, DR-010/011 chạy thật 0, exit theo --fail-on', async () => {
     const dir = await crusher();
     const { lines } = capture();
     expect(await dataDesignReviewCommand(dir)).toBe(0);
     const out = lines.join('\n');
     expect(out.match(/DR-008 \[open\]/g)).toHaveLength(7);
-    expect(out).toContain('DR-010 chưa chạy — M6.3');
-    expect(out).toContain('DR-011 chưa chạy — M6.3');
+    expect(out).not.toContain('DR-010 chưa chạy');
+    expect(out).not.toContain('DR-011 chưa chạy');
     expect(await dataDesignReviewCommand(dir, { failOn: 'warning' })).toBe(2);
     expect(await dataDesignReviewCommand(dir, { failOn: 'never' })).toBe(0);
     expect(await dataDesignReviewCommand(dir, { failOn: 'sai' })).toBe(3);

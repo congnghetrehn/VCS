@@ -243,16 +243,15 @@ const CASES: PackCase[] = [
 ];
 
 describe('pack core-scenarios', () => {
-  it('29 khả dụng + 4 chưa khả dụng, phủ 9 model, id/hash duy nhất', () => {
+  it('30 khả dụng (gồm sequence perSequence) + 3 chưa khả dụng, phủ 9 model, id/hash duy nhất', () => {
     const entries = coreScenarioEntries();
     const available = entries.filter((e) => e.template.unavailable === undefined);
     const unavailable = entries.filter((e) => e.template.unavailable !== undefined);
-    expect(available).toHaveLength(29);
+    expect(available).toHaveLength(30);
     expect(unavailable.map((e) => e.template.id).sort()).toEqual([
       'core.alarm.trigger_ack',
       'core.comms.smoke',
       'core.pid.step_response',
-      'core.sequence.group_start',
     ]);
     const models = new Set(available.flatMap((e) => e.template.applicability.models));
     expect([...models].sort()).toEqual([
@@ -264,10 +263,17 @@ describe('pack core-scenarios', () => {
       expect(e.hash).toMatch(/^[0-9a-f]{64}$/);
       expect(e.template.version).toBeGreaterThanOrEqual(1);
     }
-    // Mọi template khả dụng đều có case PASS/FAIL (trừ track_setpoint chạy
-    // cả valve_ctrl lẫn damper + contactor 2 biến thể — 31 case cho 29 template).
+    // Mọi template perEquipment khả dụng đều có case PASS/FAIL (trừ
+    // track_setpoint chạy cả valve_ctrl lẫn damper + contactor 2 biến
+    // thể — 31 case cho 29 template); sequence perSequence có fixture
+    // SoftPlc group-line riêng (P6.3.2), không expand theo thiết bị.
     const covered = new Set(CASES.map((c) => c.template));
-    for (const e of available) expect(covered.has(e.template.id)).toBe(true);
+    for (const e of available.filter((x) => x.template.generates !== 'perSequence')) {
+      expect(covered.has(e.template.id)).toBe(true);
+    }
+    const seq = available.find((e) => e.template.id === 'core.sequence.group_start');
+    expect(seq?.template.generates).toBe('perSequence');
+    expect(seq?.template.version).toBe(2);
   });
 
   it('bản nhúng core-pack khớp YAML trên đĩa (drift-check)', () => {

@@ -99,3 +99,18 @@ export {
   validateRunLayoutsRefs,
   type ParseRunLayoutsResult,
 } from './run-layouts.js';
+export {
+  SEQUENCES_DIR,
+  canonicalSequenceJson,
+  parseSequenceYaml,
+  sequenceDownstream,
+  sequenceExprResolver,
+  sequenceHash,
+  sequenceMaterialEdges,
+  sequenceUpstream,
+  serializeSequence,
+  validateGroupBindingKeys,
+  validateSequence,
+  type ParseSequenceResult,
+  type SequenceValidateContext,
+} from './sequence.js';

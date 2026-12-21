@@ -1,10 +1,12 @@
-// Lệnh `vcs verify library|preview|copy` — @vcs/cli (M6 §9.1, P6.3.1).
-// Parity API /api/v1/verify/library*: cùng ScenarioProjectLibrary.
-// Exit 0 ok, 2 lỗi nghiệp vụ VF-*/unbound/unavailable, 3 sai tham số.
+// Lệnh `vcs verify library|preview|copy|sequences` — @vcs/cli
+// (M6 §9.1 P6.3.1 + §9.4 P6.3.2). Parity API /api/v1/verify/*: cùng
+// ScenarioProjectLibrary/SequenceService.
+// Exit 0 ok, 2 lỗi nghiệp vụ VF-*/SEQ-*/unbound, 3 sai tham số.
 // Copy ghi audit verify.scenario.copied vào store dự án (actor cli).
 
 import { statSync } from 'node:fs';
-import { formatDiagnostic } from '@vcs/schemas';
+import { GS_CASES, formatDiagnostic, type GsCase } from '@vcs/schemas';
+import { SequenceService, SequenceServiceError } from '@vcs/server';
 import { ScenarioLibraryError, ScenarioProjectLibrary } from '@vcs/testing';
 import { StoreRepo, openStore } from '@vcs/store';
 
@@ -75,6 +77,8 @@ export function verifyLibraryCommand(
 
 export interface VerifyPreviewOptions {
   equipment?: string;
+  /** Template perSequence (GS): sequence cần preview (P6.3.2). */
+  sequence?: string;
   param?: string[];
   json?: boolean;
 }
@@ -139,6 +143,7 @@ export function verifyPreviewCommand(
     const result = lib.preview({
       templateId,
       ...(opts.equipment !== undefined ? { equipmentId: opts.equipment } : {}),
+      ...(opts.sequence !== undefined ? { sequenceId: opts.sequence } : {}),
       ...(params !== undefined ? { params } : {}),
     });
     if (opts.json === true) {
@@ -186,11 +191,13 @@ export function verifyCopyCommand(
       ...(opts.id !== undefined ? { newId: opts.id } : {}),
       ...(opts.etag !== undefined ? { etag: opts.etag } : {}),
     });
-    if (!auditCli(dir, 'verify.scenario.copied', `scenario:${result.id}`, {
-      path: result.path,
-      etag: result.etag,
-      derivedFrom: result.derivedFrom,
-    })) {
+    if (
+      !auditCli(dir, 'verify.scenario.copied', `scenario:${result.id}`, {
+        path: result.path,
+        etag: result.etag,
+        derivedFrom: result.derivedFrom,
+      })
+    ) {
       return 2;
     }
     if (opts.json === true) {
@@ -203,6 +210,116 @@ export function verifyCopyCommand(
     return 0;
   } catch (err) {
     if (err instanceof ScenarioLibraryError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+}
+
+export interface VerifySequencesOptions {
+  json?: boolean;
+  case?: string;
+}
+
+/** `vcs verify sequences list <dir>` — parity GET /verify/sequences. */
+export function verifySequencesListCommand(
+  dir: string | undefined,
+  opts: VerifySequencesOptions = {},
+): number {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error('vcs verify sequences list: dùng: vcs verify sequences list <dir> [--json]');
+    return 3;
+  }
+  const result = new SequenceService(dir).list();
+  if (opts.json === true) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    for (const seq of result.sequences) {
+      console.log(
+        `${seq.id} [${seq.path}] group ${seq.group.join(',')} start ${seq.startOrder.join(' → ')} stop ${seq.stopOrder.join(' → ')}${seq.materialPath !== undefined ? ` material ${seq.materialPath.join(' → ')}` : ''} bindings ${seq.bound ? 'có' : 'chưa (GS UNBOUND)'}`,
+      );
+    }
+    if (result.sequences.length === 0) console.log('Chưa có sequence nào trong sequences/*.yaml');
+    for (const d of result.diagnostics) console.error(formatDiagnostic(d));
+  }
+  return result.diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
+}
+
+/** `vcs verify sequences validate <dir> [sequenceId]` — SEQ-* lỗi → exit 2. */
+export function verifySequencesValidateCommand(
+  dir: string | undefined,
+  sequenceId: string | undefined,
+  opts: VerifySequencesOptions = {},
+): number {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error(
+      'vcs verify sequences validate: dùng: vcs verify sequences validate <dir> [sequenceId] [--json]',
+    );
+    return 3;
+  }
+  const svc = new SequenceService(dir);
+  try {
+    const diagnostics =
+      sequenceId === undefined ? svc.diagnostics() : svc.get(sequenceId).diagnostics;
+    if (opts.json === true) {
+      console.log(JSON.stringify({ sequenceId: sequenceId ?? null, diagnostics }, null, 2));
+    } else if (diagnostics.length === 0) {
+      console.log(
+        sequenceId === undefined
+          ? 'Sequence hợp lệ (không diagnostic SEQ-*)'
+          : `Sequence ${sequenceId} hợp lệ (không diagnostic SEQ-*)`,
+      );
+    } else {
+      for (const d of diagnostics) console.error(formatDiagnostic(d));
+    }
+    return diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
+  } catch (err) {
+    if (err instanceof SequenceServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+}
+
+/** `vcs verify sequences preview <dir> <id> [--case GS-01]` — ma trận GS. */
+export function verifySequencesPreviewCommand(
+  dir: string | undefined,
+  sequenceId: string | undefined,
+  opts: VerifySequencesOptions = {},
+): number {
+  if (dir === undefined || sequenceId === undefined || !isDirectory(dir)) {
+    console.error(
+      'vcs verify sequences preview: dùng: vcs verify sequences preview <dir> <sequenceId> [--case GS-01] [--json]',
+    );
+    return 3;
+  }
+  if (opts.case !== undefined && !(GS_CASES as readonly string[]).includes(opts.case)) {
+    console.error(`vcs verify sequences preview: --case phải là ${GS_CASES.join('|')}`);
+    return 3;
+  }
+  try {
+    const result = new SequenceService(dir).preview(sequenceId, opts.case as GsCase | undefined);
+    if (opts.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      for (const c of result.cases) {
+        if (c.status === 'generated') {
+          console.log(`# ${c.case} generated: ${c.tests.map((t) => t.id).join(', ')}`);
+          console.log(c.yaml);
+        } else if (c.status === 'na') {
+          console.log(`${c.case} N/A: ${c.reason ?? ''}`);
+        } else {
+          console.error(`${c.case} UNBOUND ${c.code ?? 'SEQ-W001'}: ${c.reason ?? ''}`);
+        }
+      }
+      for (const d of result.diagnostics) console.error(formatDiagnostic(d));
+    }
+    if (result.diagnostics.some((d) => d.severity === 'error')) return 2;
+    return result.cases.some((c) => c.status === 'unbound') ? 2 : 0;
+  } catch (err) {
+    if (err instanceof SequenceServiceError) {
       for (const d of err.diagnostics) console.error(formatDiagnostic(d));
       return 2;
     }

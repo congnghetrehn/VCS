@@ -73,3 +73,4 @@ export type {
   DesignReviewAcceptResult,
   DesignReviewRevokeResult,
 } from './design-review-service.js';
+export { SequenceService, SequenceServiceError } from './sequence-service.js';

@@ -32,7 +32,8 @@ describe('ScenarioProjectLibrary (crusher thật)', () => {
     expect(startStop?.applicableEquipment).toContain('CR01');
     expect(startStop?.applicableEquipment).toContain('AF01');
     const seq = r.templates.find((t) => t.id === 'core.sequence.group_start');
-    expect(seq?.unavailable?.phase).toBe('P6.3.2');
+    expect(seq?.unavailable).toBeUndefined();
+    expect(seq?.generates).toBe('perSequence');
     expect(seq?.applicableEquipment).toEqual([]);
     const fat = r.sets.find((s) => s.id === 'fat');
     expect(fat?.matchedTemplateIds).toContain('core.motor.start_stop');
@@ -189,5 +190,34 @@ describe('ScenarioProjectLibrary (crusher thật)', () => {
     expect(r.setsFromFile).toBe(true);
     expect(r.sets).toHaveLength(1);
     expect(r.sets[0]?.matchedTemplateIds).toHaveLength(7);
+  });
+
+  it('perSequence: copy bị chặn VF-E002; preview id lệch tên file SEQ-E002 (gate)', () => {
+    try {
+      lib.copy({ templateId: 'core.sequence.group_start' });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(ScenarioLibraryError);
+      expect((err as ScenarioLibraryError).status).toBe(422);
+      expect((err as ScenarioLibraryError).diagnostic.code).toBe('VF-E002');
+    }
+    expect(existsSync(join(dir, 'scenarios', 'project.sequence.group_start.yaml'))).toBe(false);
+    // File sequences/other.yaml mang id crusher: preview theo 'other'
+    // không được sinh test cho crusher (SEQ-E002).
+    const text = readFileSync(join(dir, 'sequences', 'crusher.yaml'), 'utf8');
+    writeFileSync(join(dir, 'sequences', 'other.yaml'), text);
+    try {
+      lib.preview({ templateId: 'core.sequence.group_start', sequenceId: 'other' });
+      expect.unreachable();
+    } catch (err) {
+      expect(err).toBeInstanceOf(ScenarioLibraryError);
+      expect((err as ScenarioLibraryError).diagnostic.code).toBe('SEQ-E002');
+    }
+    try {
+      lib.preview({ templateId: 'core.sequence.group_start', sequenceId: '../tests/bindings' });
+      expect.unreachable();
+    } catch (err) {
+      expect((err as ScenarioLibraryError).diagnostic.code).toBe('SEQ-E006');
+    }
   });
 });

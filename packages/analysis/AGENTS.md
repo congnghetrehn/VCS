@@ -32,3 +32,7 @@
 - Lõi bố cục Run console thuần (P6.2.3, §8.2): parse/serialize
   `run/layouts.yaml` v1 tất định + validate tham chiếu treo REF-E001;
   graph quét tag/equipment/expr trong layouts để rename cập nhật.
+- Lõi sequence thuần (P6.3.2, §9.4): loader/validate/serialize giữ thứ
+  tự khai báo/hash `sequences/*.yaml`, kiểm equipment/tag/expr +
+  bindings groups; graph quét sequence + bindings groups để rename
+  equipment/tag cập nhật; topology suggest chỉ từ materialPath.

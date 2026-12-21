@@ -172,9 +172,11 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-sm text-muted">{data.sequenceNote}</p>
             </div>
           )}
+          <p className="mt-1 text-sm text-muted" data-testid="design-review-sequence-note">
+            {data.sequenceNote}
+          </p>
           {!canEdit && (
             <p role="status" data-testid="design-review-readonly" className="mt-2 text-sm font-semibold">
               {t(lang, 'designReview.readOnly')}
