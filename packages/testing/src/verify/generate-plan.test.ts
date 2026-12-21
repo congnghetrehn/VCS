@@ -192,6 +192,12 @@ describe('hợp nhất 3 nguồn trên crusher', () => {
       dedupe: 'skipExact', destination: 'generated',
     });
     expect(skipped.tests.filter((t) => t.status === 'duplicate-skipped')).toHaveLength(1);
+    // Manifest phải ghi excludedTests để recipe tái sinh so byte đúng.
+    const skippedFile = skipped.files.find((f) => f.excludedTests !== undefined);
+    expect(skippedFile?.excludedTests).toHaveLength(1);
+    expect(skippedFile?.excludedTests?.[0]?.id).toBe(
+      skipped.tests.find((t) => t.status === 'duplicate-skipped')?.id,
+    );
     const kept = planGeneration({
       ctx, candidates: built.files, existingGenerated: [], otherTests: manual,
       dedupe: 'keep', destination: 'generated',

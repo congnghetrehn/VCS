@@ -401,7 +401,22 @@ export class VerifyService {
   #drift(loaded: LoadedProject): { path: string; status: GenerateFilePlan['status']; reason?: string }[] {
     const regenerated = new Map<string, CandidateFile | undefined>();
     for (const entry of loaded.manifest?.entries ?? []) {
-      regenerated.set(entry.path, regenerateRecipe(loaded.ctx, entry.recipe, entry.path).file);
+      let file = regenerateRecipe(loaded.ctx, entry.recipe, entry.path).file;
+      // File ghi sau dedupe skipExact thiếu test trùng chữ ký: tái sinh
+      // phải loại đúng excludedTests (id + chữ ký) mới so byte đúng;
+      // test mới/chữ ký đổi không bị loại → vẫn lộ stale.
+      if (file !== undefined && (entry.excludedTests?.length ?? 0) > 0) {
+        const excluded = new Map(
+          (entry.excludedTests ?? []).map((e) => [e.id, e.signature]),
+        );
+        const kept = file.tests.filter(
+          (t) => excluded.get(t.id) !== testSignature(t),
+        );
+        if (kept.length !== file.tests.length) {
+          file = reserializeCandidate(loaded.ctx, file, kept);
+        }
+      }
+      regenerated.set(entry.path, file);
     }
     const drift = classifyManifestDrift({
       ...(loaded.manifest !== undefined ? { manifest: loaded.manifest } : {}),
@@ -861,6 +876,9 @@ export class VerifyService {
               ? { hash: t.generated.hash }
               : {}),
           })),
+          ...(file.excludedTests !== undefined && file.excludedTests.length > 0
+            ? { excludedTests: file.excludedTests }
+            : {}),
         });
       }
       const manifest: GeneratedManifest = {

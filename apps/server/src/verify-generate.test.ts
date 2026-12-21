@@ -395,6 +395,60 @@ describe('REST /api/v1/verify/generate|coverage|config (crusher thật)', () => 
     ).toBeGreaterThan(0);
   }, 60_000);
 
+  it('dedupe một phần: manifest excludedTests, --check unchanged (gate P6.3.3)', async () => {
+    const dir = await copyCrusher();
+    const svc = new VerifyService(dir);
+    const options = {
+      sources: { templates: true, sequences: false, ce: true },
+      templateIds: MOTOR_OPTIONS.templateIds,
+      paramsByTemplate: {},
+      destination: 'generated' as const,
+      deletePaths: [] as string[],
+    };
+    const p1 = svc.preview(options);
+    svc.apply(
+      options,
+      p1.token,
+      [],
+      p1.files.filter((f) => f.status === 'superseded').map((f) => f.path),
+    );
+    // Một test scenario thành bản thủ công trùng chữ ký, xóa file
+    // scenario + manifest rồi sinh lại: test đó bị skipExact loại.
+    const { parse: parseYaml, stringify: stringifyYaml } = await import('yaml');
+    const scen = parseYaml(
+      await readFile(join(dir, 'tests/generated/scenario/CR01.test.yaml'), 'utf8'),
+    ) as { tests: Record<string, unknown>[] };
+    const first = { ...(scen.tests[0] as Record<string, unknown>) };
+    delete first['generated'];
+    await mkdir(join(dir, 'tests/manual'), { recursive: true });
+    await writeFile(
+      join(dir, 'tests/manual/dup.test.yaml'),
+      stringifyYaml({ tests: [{ ...first, id: 'MANUAL_DUP_1', title: 'dup' }] }),
+      'utf8',
+    );
+    await rm(join(dir, 'tests/generated/scenario/CR01.test.yaml'));
+    await rm(join(dir, 'tests/generated/manifest.yaml'));
+    const p2 = svc.preview(options);
+    expect(p2.tests.some((t) => t.status === 'duplicate-skipped')).toBe(true);
+    svc.apply(
+      options,
+      p2.token,
+      p2.files
+        .filter((f) => f.status === 'conflict' || f.status === 'hand-edit' || f.status === 'stale')
+        .map((f) => f.path),
+      p2.files
+        .filter((f) => f.status === 'orphan' || f.status === 'superseded')
+        .map((f) => f.path),
+    );
+    const manifest = await readFile(
+      join(dir, 'tests/generated/manifest.yaml'),
+      'utf8',
+    );
+    expect(manifest).toContain('excludedTests');
+    // Trước sửa gate: CR01 stale vĩnh viễn dù preview unchanged.
+    expect(svc.check().drift.every((d) => d.status === 'unchanged')).toBe(true);
+  }, 60_000);
+
   it('symlink tests/generated thoát gốc bị chặn ghi', async () => {
     const dir = await copyCrusher();
     const outside = await mkdtemp(join(tmpdir(), 'vcs-verify-out-'));

@@ -202,6 +202,40 @@ describe('coverage hai lớp', () => {
     expect(byKind.get('sequence')?.items[0]?.proven).toBe(false);
   });
 
+  it('sequence id tiền tố GS-01evil không tính phủ (gate P6.3.3)', () => {
+    const fake = {
+      id: 'GS_crusher_GS-01evil',
+      title: 'fake',
+      requirement: [],
+      tags: [],
+      setup: [],
+      steps: [],
+      teardown: [],
+    };
+    const r = computeCoverage({
+      universe: {
+        ...universe,
+        sequences: [
+          {
+            id: 'crusher',
+            na: {
+              'GS-02': 'x', 'GS-03': 'x', 'GS-04': 'x',
+              'GS-05': 'x', 'GS-06': 'x', 'GS-07': 'x',
+            },
+          },
+        ],
+      },
+      tests: [fake],
+      evidence: [
+        { id: fake.id, status: 'PASS', requirement: [], expectations: [], traceEvents: [] },
+      ],
+      config: DEFAULT_VERIFY_CONFIG,
+    });
+    const seq = r.kinds.find((k) => k.kind === 'sequence');
+    expect(seq?.items[0]?.projected).toBe(false);
+    expect(seq?.items[0]?.proven).toBe(false);
+  });
+
   it('CSV BOM + hàng noData alarm', () => {
     const r = computeCoverage({
       universe,

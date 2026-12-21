@@ -47,6 +47,8 @@ export interface PlannedFile {
   needsOverwriteTick: boolean;
   /** Cần tick delete mới được xóa (orphan/superseded). */
   needsDeleteTick: boolean;
+  /** Test ứng viên bị dedupe skipExact loại — ghi vào manifest. */
+  excludedTests?: { id: string; signature: string }[];
 }
 
 export interface GenerationPlan {
@@ -167,6 +169,7 @@ export function planGeneration(input: {
   const ordered = [...candidates].sort((a, b) => priority(a) - priority(b));
   for (const candidate of ordered) {
     const kept: GeneratedTest[] = [];
+    const excludedTests: { id: string; signature: string }[] = [];
     for (const test of candidate.tests) {
       const signature = testSignature(test);
       const planBase = {
@@ -212,6 +215,7 @@ export function planGeneration(input: {
             : undefined;
       if (duplicateOf !== undefined && input.dedupe === 'skipExact') {
         testPlans.push({ ...planBase, status: 'duplicate-skipped', duplicateOf });
+        excludedTests.push({ id: test.id, signature });
         continue;
       }
       seenCandidateById.set(test.id, { signature, path: candidate.path });
@@ -240,6 +244,7 @@ export function planGeneration(input: {
         path: candidate.path,
         status: existing !== undefined ? 'unchanged' : 'new',
         candidate: finalCandidate,
+        ...(excludedTests.length > 0 ? { excludedTests } : {}),
         ...(existing !== undefined ? { existingText: existing.text } : {}),
         ...(manifestEntry !== undefined ? { manifestEntry } : {}),
         reason: 'mọi test ứng viên trùng chữ ký sẵn có (skipExact) — không ghi file',
@@ -254,6 +259,7 @@ export function planGeneration(input: {
         path: candidate.path,
         status: manifestEntry !== undefined ? 'missing' : 'new',
         candidate: finalCandidate,
+        ...(excludedTests.length > 0 ? { excludedTests } : {}),
         ...(manifestEntry !== undefined ? { manifestEntry } : {}),
         ...(manifestEntry !== undefined
           ? { reason: 'manifest có recipe nhưng file trên đĩa đã mất — sinh lại' }
@@ -269,6 +275,7 @@ export function planGeneration(input: {
         path: candidate.path,
         status: manifestEntry !== undefined ? 'unchanged' : 'adoptable',
         candidate: finalCandidate,
+        ...(excludedTests.length > 0 ? { excludedTests } : {}),
         existingText: existing.text,
         ...(manifestEntry !== undefined ? { manifestEntry } : {}),
         ...(manifestEntry === undefined
@@ -291,6 +298,7 @@ export function planGeneration(input: {
       path: candidate.path,
       status,
       candidate: finalCandidate,
+      ...(excludedTests.length > 0 ? { excludedTests } : {}),
       existingText: existing.text,
       ...(manifestEntry !== undefined ? { manifestEntry } : {}),
       reason:

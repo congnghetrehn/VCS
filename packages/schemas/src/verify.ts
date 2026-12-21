@@ -135,6 +135,20 @@ export const generatedManifestEntrySchema = z.strictObject({
       }),
     )
     .default([]),
+  /**
+   * Test ứng viên bị dedupe skipExact loại khỏi file này (trùng chữ ký
+   * với test sẵn có): recipe tái sinh phải loại đúng các test này
+   * (khớp id + chữ ký) mới so byte được — thiếu trường này --check
+   * báo stale vĩnh viễn dù wizard báo unchanged (gate P6.3.3).
+   */
+  excludedTests: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        signature: sha256Schema,
+      }),
+    )
+    .optional(),
 });
 export type GeneratedManifestEntry = z.infer<typeof generatedManifestEntrySchema>;
 

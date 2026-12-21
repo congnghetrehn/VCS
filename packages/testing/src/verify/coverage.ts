@@ -528,11 +528,15 @@ export function computeCoverage(input: {
   const sequenceItems: CoverageItem[] = universe.sequences.map((seq) => {
     const needed = GS_CASES.filter((c) => seq.na[c] === undefined);
     const hasTest = (gsCase: string, provenOnly: boolean): boolean =>
-      tests.some(
-        (t) =>
-          t.id.startsWith(`GS_${seq.id}_${gsCase}`) &&
-          (!provenOnly || provenTestIds.has(t.id)),
-      );
+      tests.some((t) => {
+        // Id GS sinh thật: GS_<seq>_<case> hoặc kèm hậu tố _<variant>
+        // (vd _perm_ok); tiền tố trần GS-01evil không tính (gate P6.3.3).
+        const prefix = `GS_${seq.id}_${gsCase}`;
+        return (
+          (t.id === prefix || t.id.startsWith(`${prefix}_`)) &&
+          (!provenOnly || provenTestIds.has(t.id))
+        );
+      });
     const projMissing = needed.filter((c) => !hasTest(c, false));
     const provMissing = needed.filter((c) => !hasTest(c, true));
     return {
