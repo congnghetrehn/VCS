@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-/** Loại nguồn P6.1.2 (tập con §7.1; historian/3d/fat/requirements phase sau). */
+/** Loại nguồn (tập con §7.1; fat-procedure thêm P6.3.7, historian/3d/requirements phase sau). */
 export const sourceKindSchema = z.enum([
   'io-list',
   'ce-matrix',
@@ -14,6 +14,7 @@ export const sourceKindSchema = z.enum([
   'motor-list',
   'instrument-list',
   'scada-tags',
+  'fat-procedure',
 ]);
 export type SourceKind = z.infer<typeof sourceKindSchema>;
 export const SOURCE_KINDS: readonly SourceKind[] = sourceKindSchema.options;

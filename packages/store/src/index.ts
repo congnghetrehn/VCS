@@ -12,6 +12,7 @@ export type {
   AuditRecord,
   BaselineRecord,
   BaselineGateVerdict,
+  FatDeviationRecord,
   FatResultRecord,
   FatSessionRecord,
   JobRecord,

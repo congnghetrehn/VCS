@@ -4,6 +4,7 @@
     "@fastify/websocket": "11.3.7",
     "@vcs/analysis": "workspace:*",
     "@vcs/comms": "workspace:*",
+    "@vcs/fat": "workspace:*",
     "@vcs/importers": "workspace:*",
     "@vcs/kernel": "workspace:*",
     "@vcs/plant": "workspace:*",

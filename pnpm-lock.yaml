@@ -129,6 +129,9 @@ importers:
       '@vcs/comms':
         specifier: workspace:*
         version: link:../../packages/comms
+      '@vcs/fat':
+        specifier: workspace:*
+        version: link:../../packages/fat
       '@vcs/importers':
         specifier: workspace:*
         version: link:../../packages/importers
@@ -210,6 +213,9 @@ importers:
       '@vcs/comms':
         specifier: workspace:*
         version: link:../../packages/comms
+      '@vcs/fat':
+        specifier: workspace:*
+        version: link:../../packages/fat
       '@vcs/hmi':
         specifier: workspace:*
         version: link:../../packages/hmi
@@ -396,6 +402,18 @@ importers:
       '@vcs/schemas':
         specifier: workspace:*
         version: link:../schemas
+
+  packages/fat:
+    dependencies:
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/hmi:
     dependencies:

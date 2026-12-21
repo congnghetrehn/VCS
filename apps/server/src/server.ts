@@ -858,13 +858,14 @@ export async function createServer(
   // động (workspace/files/jobs/audit/env/data/run/verify — run/* tự ép
   // injectFault/controlSim/editDefinitions theo §3.4, P6.2.4; verify/*
   // preview viewData cho witness/instructor, sửa editDefinitions,
-  // P6.3.2) không qua guard này. Chưa
+  // P6.3.2; baselines/fat tự ép vai theo Q3 P6.3.6/P6.3.7 — witness
+  // tạo punch/bình luận, preview baseline) không qua guard này. Chưa
   // mở dự án thì để delegation trả 409 PJ-E005 thay vì 403.
   fastify.addHook('onRequest', async (req, reply) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
     const path = req.url.split('?')[0] ?? '';
     if (!path.startsWith('/api/v1/')) return;
-    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify)(\/|$)/.test(path)) return;
+    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify|baselines|fat)(\/|$)/.test(path)) return;
     if (sessionRef.current === null || sessionRef.current.closing) return;
     try {
       const ctx = authenticateRequest(auth, req);

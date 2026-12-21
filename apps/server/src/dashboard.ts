@@ -370,7 +370,7 @@ export function buildDashboardSummary(input: DashboardInput): DashboardSummary {
     },
     {
       id: 'baseline-fat',
-      status: 'placeholder',
+      status: db.baselines > 0 || db.fatSessions > 0 ? 'partial' : 'todo',
       counts: { baselines: db.baselines, fatSessions: db.fatSessions, punchOpen: db.punchOpen },
       phase: 'M6.3',
     },

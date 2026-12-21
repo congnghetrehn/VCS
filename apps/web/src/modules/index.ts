@@ -476,15 +476,61 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.fat'),
     icon: 'fat',
     order: 90,
-    requires: { roles: ['engineer', 'witness'] },
-    menuPath: projectMenu('fat/sessions'),
+    requires: { roles: VIEW_DATA },
+    menuPath: projectMenu('fat/procedures'),
+    commands: [
+      {
+        id: 'fat.procedures',
+        title: i18nText('fat.procedures.title'),
+        keywords: ['fat', 'procedure', 'quy trinh', 'nghiem thu'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/procedures`);
+        },
+      },
+      {
+        id: 'fat.punch',
+        title: i18nText('fat.punch.title'),
+        keywords: ['punch', 'fat', 'loi', 'waiver'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/punch`);
+        },
+      },
+      {
+        id: 'fat.sessions',
+        title: i18nText('fat.sessions.title'),
+        keywords: ['fat', 'session', 'phien', 'nghiem thu'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/sessions`);
+        },
+      },
+    ],
     routes: [
-      ph('/p/:p/fat/procedures', 'module.fat', 'P6.3.7', 'shell.next.fat'),
-      ph('/p/:p/fat/procedures/:id', 'module.fat', 'P6.3.7', 'shell.next.fat'),
-      ph('/p/:p/fat/sessions', 'module.fat', 'P6.3.8', 'shell.next.fat', '/legacy/test'),
-      ph('/p/:p/fat/sessions/:id', 'module.fat', 'P6.3.8', 'shell.next.fat'),
+      {
+        path: '/p/:p/fat/procedures',
+        title: i18nText('fat.procedures.title'),
+        load: new LazyLoader(() => import('../views/FatProceduresView.js')),
+      },
+      {
+        path: '/p/:p/fat/procedures/:id',
+        title: i18nText('fat.procedures.title'),
+        load: new LazyLoader(() => import('../views/FatProceduresView.js')),
+      },
+      {
+        path: '/p/:p/fat/sessions',
+        title: i18nText('fat.sessions.title'),
+        load: new LazyLoader(() => import('../views/FatSessionsView.js')),
+      },
+      {
+        path: '/p/:p/fat/sessions/:id',
+        title: i18nText('fat.sessions.title'),
+        load: new LazyLoader(() => import('../views/FatSessionsView.js')),
+      },
       ph('/p/:p/fat/witness/:id', 'module.fat', 'P6.3.8', 'shell.next.fat'),
-      ph('/p/:p/fat/punch', 'module.fat', 'P6.3.7', 'shell.next.fat'),
+      {
+        path: '/p/:p/fat/punch',
+        title: i18nText('fat.punch.title'),
+        load: new LazyLoader(() => import('../views/FatPunchView.js')),
+      },
       ph('/p/:p/fat/loopcheck', 'module.fat', 'P6.3.10', 'shell.next.fat'),
       ph('/p/:p/fat/packages', 'module.fat', 'P6.3.9', 'shell.next.fat'),
       ph('/p/:p/fat/*', 'module.fat', 'M6.3', 'shell.next.fat'),

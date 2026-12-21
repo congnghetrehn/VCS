@@ -1,0 +1,1347 @@
+// FatService — @vcs/server (M6 §9.8/§9.10, P6.3.7 Q1–Q3=A
+// docs/plans/P6.3.7.md): procedure CRUD FileService etag + validate
+// treo chặn lưu, import Excel staging preview→commit (tệp gốc vào sổ
+// nguồn fat-procedure), phiên snapshot bất biến + baseline khóa/cây
+// sạch mới ready + dirty chặn ghi kết quả, kết quả chỉ-thêm supersedes
+// (auto từ run đúng baseline, measure hệ thống kết luận, Fail bắt
+// buộc punch cùng giao dịch), evidence artifact, deviation duyệt một
+// lần, punch FSM/waiver/history, audit mọi thao tác ghi. Luật thuần ở
+// @vcs/fat; vai ép ở routes + kiểm lại deviation/waiver ở lõi.
+
+import { randomUUID } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import ExcelJS from 'exceljs';
+import {
+  DEFAULT_PUNCH_CONFIG,
+  canTransitionPunch,
+  canTransitionSession,
+  checkDeviationDecision,
+  checkResultWrite,
+  checkWaiver,
+  evaluateGateRule,
+  expandProcedure,
+  fatDiag,
+  fatProcedureSchema,
+  parseGateRule,
+  parseProcedure,
+  parsePunchConfig,
+  procedureHash,
+  serializeProcedure,
+  sessionGate,
+  validateProcedure,
+  waiverExpired,
+  type ExpandedProcedure,
+  type ExpandedStep,
+  type FatContextIndex,
+  type FatProcedure,
+  type PunchConfig,
+  type PunchStatus,
+  type ResultStatus,
+  type SessionState,
+} from '@vcs/fat';
+import type {
+  Diagnostic,
+  FatDashboardDto,
+  FatDeviationDto,
+  FatEvidenceInput,
+  FatEvidenceRef,
+  FatImportPreviewBody,
+  FatImportPreviewDto,
+  FatProcedureDetailDto,
+  FatProcedureDto,
+  FatPunchCreateBody,
+  FatPunchDto,
+  FatPunchTransitionBody,
+  FatResultDto,
+  FatResultWriteBody,
+  FatSessionCreateBody,
+  FatSessionDetailDto,
+  FatSessionDto,
+  Role,
+} from '@vcs/schemas';
+import {
+  newRecordId,
+  type ArtifactStore,
+  type FatDeviationRecord,
+  type FatResultRecord,
+  type FatSessionRecord,
+  type PunchItemRecord,
+  type StoreRepo,
+} from '@vcs/store';
+import type { BaselineService } from './baseline-service.js';
+import { FileServiceError, type FileService } from './files.js';
+import type { SourceService } from './source-service.js';
+import type { VerifyService } from './verify-service.js';
+
+export class FatServiceError extends Error {
+  readonly status: number;
+  readonly diagnostics: Diagnostic[];
+  constructor(status: number, diagnostics: Diagnostic[]) {
+    super(diagnostics.map((d) => `${d.code}: ${d.message}`).join('; '));
+    this.name = 'FatServiceError';
+    this.status = status;
+    this.diagnostics = diagnostics;
+  }
+  get diagnostic(): Diagnostic {
+    return this.diagnostics[0] as Diagnostic;
+  }
+}
+
+export interface FatActor {
+  actor: string;
+  role: Role;
+}
+
+export interface FatPublish {
+  (topic: string, type: string, data: unknown): void;
+}
+
+const PROCEDURES_DIR = 'fat/procedures';
+const PUNCH_CONFIG_PATH = 'fat/punch.yaml';
+const MAX_EVIDENCE_BYTES = 20 * 1024 * 1024;
+const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
+const EVIDENCE_MIMES = new Set([
+  'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf',
+  'text/plain', 'text/csv', 'application/json',
+]);
+
+function fail(status: number, code: string, message: string, file?: string): never {
+  throw new FatServiceError(status, [fatDiag(code, message, file)]);
+}
+
+/** Magic bytes cho mime nhị phân; text/csv/json không kiểm nội dung. */
+function evidenceMagicOk(mime: string, bytes: Buffer): boolean {
+  switch (mime) {
+    case 'image/png':
+      return bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    case 'image/jpeg':
+      return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    case 'image/gif':
+      return bytes.subarray(0, 4).toString('latin1') === 'GIF8';
+    case 'image/webp':
+      return bytes.length >= 12
+        && bytes.subarray(0, 4).toString('latin1') === 'RIFF'
+        && bytes.subarray(8, 12).toString('latin1') === 'WEBP';
+    case 'application/pdf':
+      return bytes.subarray(0, 4).toString('latin1') === '%PDF';
+    default:
+      return true;
+  }
+}
+
+interface ImportStaging {
+  procedure: FatProcedure;
+  yaml: string;
+  sourceId: string;
+  diagnostics: Diagnostic[];
+  createdAt: number;
+}
+
+export class FatService {
+  readonly dir: string;
+  readonly #repo: StoreRepo;
+  readonly #artifacts: ArtifactStore;
+  readonly #files: FileService;
+  readonly #baseline: BaselineService;
+  readonly #verify: VerifyService;
+  readonly #sources: SourceService;
+  readonly #publish: FatPublish | undefined;
+  readonly #now: () => Date;
+  readonly #staging = new Map<string, ImportStaging>();
+
+  constructor(
+    dir: string,
+    deps: {
+      repo: StoreRepo;
+      artifacts: ArtifactStore;
+      files: FileService;
+      baseline: BaselineService;
+      verify: VerifyService;
+      sources: SourceService;
+      publish?: FatPublish;
+      now?: () => Date;
+    },
+  ) {
+    this.dir = dir;
+    this.#repo = deps.repo;
+    this.#artifacts = deps.artifacts;
+    this.#files = deps.files;
+    this.#baseline = deps.baseline;
+    this.#verify = deps.verify;
+    this.#sources = deps.sources;
+    this.#publish = deps.publish;
+    this.#now = deps.now ?? (() => new Date());
+  }
+
+  #iso(): string {
+    return this.#now().toISOString();
+  }
+
+  #audit(actor: FatActor, action: string, entity: string, detail?: unknown): void {
+    this.#repo.appendAudit({
+      actor: actor.actor, role: actor.role, action, entity,
+      ...(detail !== undefined ? { detail } : {}),
+    });
+  }
+
+  #index(): FatContextIndex {
+    const idx = this.#verify.fatIndex();
+    return {
+      testIds: idx.testIds,
+      sets: idx.sets,
+      testTags: idx.testTags,
+      requirementIds: idx.requirementIds,
+    };
+  }
+
+  #validate(proc: FatProcedure, file?: string, index?: FatContextIndex): Diagnostic[] {
+    return validateProcedure(proc, index ?? this.#index(), {
+      ...(file !== undefined ? { file } : {}),
+      gateRuleOk: (rule) => parseGateRule(rule) !== undefined,
+    });
+  }
+
+  // --- Procedure ---------------------------------------------------------------
+
+  #procedureFiles(): string[] {
+    const abs = join(this.dir, 'fat', 'procedures');
+    if (!existsSync(abs)) return [];
+    return readdirSync(abs)
+      .filter((n) => /\.ya?ml$/i.test(n))
+      .sort()
+      .map((n) => `${PROCEDURES_DIR}/${n}`);
+  }
+
+  #readProcedureFile(path: string, index?: FatContextIndex): {
+    text: string;
+    etag: string;
+    procedure?: FatProcedure;
+    diagnostics: Diagnostic[];
+  } {
+    const read = this.#files.read(path);
+    const text = read.content ?? '';
+    const parsed = parseProcedure(text, path);
+    const diagnostics = [...parsed.diagnostics];
+    if (parsed.procedure !== undefined) {
+      diagnostics.push(...this.#validate(parsed.procedure, path, index));
+      const fileId = path.split('/').pop()?.replace(/\.ya?ml$/i, '');
+      if (fileId !== parsed.procedure.id) {
+        diagnostics.push(
+          fatDiag('FAT-E001', `id procedure '${parsed.procedure.id}' không khớp tên file '${path}'`, path),
+        );
+      }
+    }
+    return {
+      text,
+      etag: read.etag,
+      ...(parsed.procedure !== undefined ? { procedure: parsed.procedure } : {}),
+      diagnostics,
+    };
+  }
+
+  #toProcedureDto(path: string, index?: FatContextIndex): FatProcedureDto {
+    let read: {
+      text: string; etag: string; procedure?: FatProcedure; diagnostics: Diagnostic[];
+    };
+    try {
+      read = this.#readProcedureFile(path, index);
+    } catch (err) {
+      // File hỏng/quá lớn/symlink thoát gốc: hiện diagnostic ở hàng đó,
+      // không làm sập list/Problems toàn dự án (gate P6.3.7).
+      const fileId = path.split('/').pop()?.replace(/\.ya?ml$/i, '') ?? path;
+      return {
+        id: fileId, kind: 'fat', version: 0, title: fileId, path,
+        etag: '', hash: '', sectionCount: 0, stepCount: 0,
+        diagnostics: [fatDiag('FAT-E001',
+          `không đọc được procedure ${path}: ${err instanceof Error ? err.message : String(err)}`, path)],
+      };
+    }
+    const { etag, procedure, diagnostics } = read;
+    const fileId = path.split('/').pop()?.replace(/\.ya?ml$/i, '') ?? path;
+    return {
+      id: procedure?.id ?? fileId,
+      kind: procedure?.kind ?? 'fat',
+      version: procedure?.version ?? 0,
+      title: procedure?.title ?? fileId,
+      path,
+      etag,
+      hash: etag,
+      sectionCount: procedure?.sections.length ?? 0,
+      stepCount: procedure?.sections.reduce((n, s) => n + s.steps.length, 0) ?? 0,
+      diagnostics,
+    };
+  }
+
+  listProcedures(): FatProcedureDto[] {
+    const files = this.#procedureFiles();
+    if (files.length === 0) return [];
+    const index = this.#index();
+    return files.map((p) => this.#toProcedureDto(p, index));
+  }
+
+  getProcedure(id: string): FatProcedureDetailDto {
+    const path = `${PROCEDURES_DIR}/${id}.yaml`;
+    let read: { text: string; etag: string; procedure?: FatProcedure; diagnostics: Diagnostic[] };
+    try {
+      read = this.#readProcedureFile(path);
+    } catch (err) {
+      if (err instanceof FileServiceError && err.status === 404) {
+        fail(404, 'FAT-E007', `procedure '${id}' không tìm thấy tại ${path}`, path);
+      }
+      if (err instanceof FileServiceError) {
+        fail(err.status, 'FAT-E007', err.diagnostic.message, path);
+      }
+      throw err;
+    }
+    const dto = this.#toProcedureDto(path);
+    return { ...dto, procedure: read.procedure ?? null, text: read.text };
+  }
+
+  /** Validate không ghi (builder trực tiếp). */
+  validateProcedureInput(input: unknown): { procedure?: FatProcedure; diagnostics: Diagnostic[] } {
+    const parsed = fatProcedureSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        diagnostics: parsed.error.issues.map((i) =>
+          fatDiag('FAT-E001', `procedure ${i.path.join('.') || '(gốc)'}: ${i.message}`),
+        ),
+      };
+    }
+    return { procedure: parsed.data, diagnostics: this.#validate(parsed.data) };
+  }
+
+  saveProcedure(
+    input: unknown,
+    etag: string | null | undefined,
+    actor: FatActor,
+  ): FatProcedureDetailDto {
+    const { procedure, diagnostics } = this.validateProcedureInput(input);
+    if (procedure === undefined || diagnostics.some((d) => d.severity === 'error')) {
+      throw new FatServiceError(422, diagnostics);
+    }
+    const path = `${PROCEDURES_DIR}/${procedure.id}.yaml`;
+    const existing = existsSync(join(this.dir, ...path.split('/')))
+      ? this.#readProcedureFile(path)
+      : undefined;
+    if (existing?.procedure !== undefined) {
+      const sameContent =
+        serializeProcedure({ ...procedure, version: existing.procedure.version }) ===
+        serializeProcedure(existing.procedure);
+      if (!sameContent && procedure.version < existing.procedure.version) {
+        fail(
+          422, 'FAT-E007',
+          `version ${String(procedure.version)} nhỏ hơn version hiện tại ${String(existing.procedure.version)} của ${procedure.id} — tăng version khi nội dung đổi`,
+          path,
+        );
+      }
+      if (!sameContent && procedure.version === existing.procedure.version) {
+        fail(
+          422, 'FAT-E007',
+          `nội dung ${procedure.id} đã đổi nhưng version vẫn ${String(procedure.version)} — tăng version lên ${String(existing.procedure.version + 1)}`,
+          path,
+        );
+      }
+    }
+    const text = serializeProcedure(procedure);
+    try {
+      this.#files.write(path, Buffer.from(text, 'utf8'), etag ?? undefined);
+    } catch (err) {
+      if (err instanceof FileServiceError) {
+        fail(err.status, 'FAT-E007', err.diagnostic.message, path);
+      }
+      throw err;
+    }
+    this.#audit(actor, 'fat.procedure.saved', path, {
+      id: procedure.id, version: procedure.version, hash: procedureHash(text),
+    });
+    return this.getProcedure(procedure.id);
+  }
+
+  deleteProcedure(id: string, etag: string | undefined, actor: FatActor): void {
+    const path = `${PROCEDURES_DIR}/${id}.yaml`;
+    const inUse = this.#repo.listFatSessions().some((s) => s.procedureId === id);
+    if (inUse) {
+      fail(409, 'FAT-E007', `procedure '${id}' đã có phiên FAT — không xóa định nghĩa đã dùng làm bằng chứng`, path);
+    }
+    try {
+      this.#files.delete(path, etag);
+    } catch (err) {
+      if (err instanceof FileServiceError) fail(err.status, 'FAT-E007', err.diagnostic.message, path);
+      throw err;
+    }
+    this.#audit(actor, 'fat.procedure.deleted', path, { id });
+  }
+
+  punchConfig(): { config: PunchConfig; diagnostics: Diagnostic[] } {
+    let text: string;
+    try {
+      text = this.#files.read(PUNCH_CONFIG_PATH).content ?? '';
+    } catch (err) {
+      if (err instanceof FileServiceError && err.status === 404) {
+        return { config: DEFAULT_PUNCH_CONFIG, diagnostics: [] };
+      }
+      // Symlink thoát gốc/quá lớn: chặn ồn ào, không lặng lẽ về mặc định.
+      throw new FatServiceError(422, [fatDiag('PUN-E001',
+        `không đọc được ${PUNCH_CONFIG_PATH}: ${err instanceof Error ? err.message : String(err)}`,
+        PUNCH_CONFIG_PATH)]);
+    }
+    const parsed = parsePunchConfig(text, PUNCH_CONFIG_PATH);
+    if (parsed.config === undefined) {
+      throw new FatServiceError(422, parsed.diagnostics);
+    }
+    return { config: parsed.config, diagnostics: [] };
+  }
+
+  diagnostics(): Diagnostic[] {
+    const out: Diagnostic[] = [];
+    for (const dto of this.listProcedures()) out.push(...dto.diagnostics);
+    try {
+      this.punchConfig();
+    } catch (err) {
+      if (err instanceof FatServiceError) out.push(...err.diagnostics);
+      else throw err;
+    }
+    return out;
+  }
+
+  // --- Import Excel staging ------------------------------------------------------
+
+  async importPreview(body: FatImportPreviewBody, actor: FatActor): Promise<FatImportPreviewDto> {
+    const bytes = Buffer.from(body.contentBase64, 'base64');
+    if (bytes.length === 0 || bytes.length > MAX_IMPORT_BYTES) {
+      fail(413, 'FAT-E006', `file import '${body.filename}' ${String(bytes.length)} byte — cần 1..50MB`);
+    }
+    if (!/\.xlsx$/i.test(body.filename)) {
+      fail(400, 'FAT-E006', `import procedure chỉ nhận .xlsx, nhận '${body.filename}'`);
+    }
+    // Tệp gốc vào sổ nguồn trước (staging): preview hỏng vẫn còn vết nguồn.
+    const source = this.#sources.add({
+      kind: 'fat-procedure',
+      name: body.title,
+      filename: body.filename,
+      bytes,
+      note: 'Import procedure FAT (P6.3.7) — mẫu tổng hợp khi X-009 chưa có mẫu thật',
+    });
+    for (const [t, st] of this.#staging) {
+      if (this.#now().getTime() - st.createdAt > 60 * 60 * 1000) this.#staging.delete(t);
+    }
+    const { procedure, diagnostics, headers, rowCount } = await this.#parseExcelProcedure(body, bytes);
+    const yaml = procedure !== undefined ? serializeProcedure(procedure) : '';
+    const token = randomUUID();
+    if (procedure !== undefined) {
+      this.#staging.set(token, {
+        procedure, yaml, sourceId: source.id, diagnostics, createdAt: this.#now().getTime(),
+      });
+    }
+    this.#audit(actor, 'fat.procedure.import_preview', source.id, {
+      procedureId: body.procedureId, diagnostics: diagnostics.map((d) => d.code),
+    });
+    return {
+      token,
+      sourceId: source.id,
+      procedure: procedure ?? null,
+      yaml,
+      diagnostics,
+      rowCount,
+      headers,
+    };
+  }
+
+  async #parseExcelProcedure(
+    body: FatImportPreviewBody,
+    bytes: Buffer,
+  ): Promise<{
+    procedure?: FatProcedure;
+    diagnostics: Diagnostic[];
+    headers: string[];
+    rowCount: number;
+  }> {
+    const diagnostics: Diagnostic[] = [];
+    const wb = new ExcelJS.Workbook();
+    try {
+      await wb.xlsx.load(bytes as unknown as ExcelJS.Buffer);
+    } catch (err) {
+      return {
+        diagnostics: [fatDiag('FAT-E006', `không đọc được XLSX: ${err instanceof Error ? err.message : String(err)}`)],
+        headers: [], rowCount: 0,
+      };
+    }
+    const sheet =
+      body.mapping.sheet !== undefined ? wb.getWorksheet(body.mapping.sheet) : wb.worksheets[0];
+    if (sheet === undefined) {
+      return {
+        diagnostics: [fatDiag('FAT-E006', `sheet '${body.mapping.sheet ?? ''}' không tồn tại trong file`)],
+        headers: [], rowCount: 0,
+      };
+    }
+    const headerRow = body.mapping.headerRow ?? 1;
+    const cellText = (value: unknown): string => {
+      if (value === null || value === undefined) return '';
+      if (typeof value === 'object') {
+        const v = value as Record<string, unknown>;
+        if (typeof v['result'] !== 'undefined') return cellText(v['result']);
+        if (Array.isArray(v['richText'])) {
+          return (v['richText'] as Array<Record<string, unknown>>)
+            .map((r) => (typeof r['text'] === 'string' ? r['text'] : '')).join('');
+        }
+        if (value instanceof Date) return value.toISOString().slice(0, 10);
+        return '';
+      }
+      return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value).trim()
+        : '';
+    };
+    const headers: string[] = [];
+    sheet.getRow(headerRow).eachCell({ includeEmpty: true }, (cell, col) => {
+      headers[col - 1] = cellText(cell.value);
+    });
+    const colOf = (name: string): number | undefined => {
+      const byHeader = headers.findIndex((h) => h === name);
+      if (byHeader >= 0) return byHeader + 1;
+      if (/^[A-Za-z]{1,2}$/.test(name)) {
+        let n = 0;
+        for (const ch of name.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+        return n;
+      }
+      return undefined;
+    };
+    const cols: Record<string, number | undefined> = {};
+    for (const [field, name] of Object.entries(body.mapping.columns)) {
+      if (name === undefined) continue;
+      cols[field] = colOf(name);
+      if (cols[field] === undefined) {
+        diagnostics.push(fatDiag('FAT-E006', `mapping cột '${field}' → '${name}' không khớp header nào (${headers.filter(Boolean).join(', ')})`));
+      }
+    }
+    if (diagnostics.length > 0) return { diagnostics, headers, rowCount: 0 };
+
+    const sections = new Map<string, { id: string; title: string; steps: FatProcedure['sections'][number]['steps'] }>();
+    const seenSteps = new Set<string>();
+    let rowCount = 0;
+    for (let r = headerRow + 1; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      const get = (field: string): string => {
+        const col = cols[field];
+        return col === undefined ? '' : cellText(row.getCell(col).value);
+      };
+      const stepId = get('stepId');
+      const title = get('title');
+      if (stepId === '' && title === '') continue;
+      rowCount++;
+      if (stepId === '' || title === '') {
+        diagnostics.push(fatDiag('FAT-E006', `dòng ${String(r)}: thiếu số mục hoặc tiêu đề (stepId='${stepId}', title='${title}')`));
+        continue;
+      }
+      if (seenSteps.has(stepId)) {
+        diagnostics.push(fatDiag('FAT-E006', `dòng ${String(r)}: trùng số mục '${stepId}'`));
+        continue;
+      }
+      seenSteps.add(stepId);
+      const sectionTitle = get('section');
+      const sectionId = sectionTitle !== '' ? sectionTitle : (stepId.split('.')[0] ?? '1');
+      let section = sections.get(sectionId);
+      if (section === undefined) {
+        section = { id: sectionId.replace(/\s+/g, '-'), title: sectionTitle !== '' ? sectionTitle : `Mục ${sectionId}`, steps: [] };
+        sections.set(sectionId, section);
+      }
+      const kindRaw = get('kind').toLowerCase();
+      const kind = (['manual', 'measure', 'auto', 'note', 'gate'] as const).includes(
+        kindRaw as 'manual',
+      )
+        ? (kindRaw as 'manual' | 'measure' | 'auto' | 'note' | 'gate')
+        : 'manual';
+      if (kindRaw !== '' && kind === 'manual' && kindRaw !== 'manual') {
+        diagnostics.push(fatDiag('FAT-E006', `dòng ${String(r)}: loại bước '${kindRaw}' không thuộc manual|measure|auto|note|gate`));
+        continue;
+      }
+      const requirement = get('requirement')
+        .split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+      const base = {
+        id: stepId,
+        title,
+        ...(get('instruction') !== '' ? { instruction: get('instruction') } : {}),
+        ...(get('acceptance') !== '' ? { acceptance: get('acceptance') } : {}),
+        ...(requirement.length > 0 ? { requirement } : {}),
+      };
+      if (kind === 'measure' || kind === 'auto' || kind === 'gate') {
+        diagnostics.push(
+          fatDiag('FAT-E006', `dòng ${String(r)}: bước ${kind} cần khai bổ sung (measure min/max/unit, auto test/set, gate rule) trong builder sau import — import Excel chỉ tạo manual/note`),
+        );
+        continue;
+      }
+      section.steps.push({ ...base, kind });
+    }
+    if (sections.size === 0) {
+      diagnostics.push(fatDiag('FAT-E006', 'không có dòng bước hợp lệ nào trong sheet'));
+    }
+    if (diagnostics.some((d) => d.severity === 'error')) {
+      return { diagnostics, headers, rowCount };
+    }
+    const procedure: FatProcedure = {
+      kind: body.kind ?? 'fat',
+      id: body.procedureId,
+      version: body.version ?? 1,
+      title: body.title,
+      sections: [...sections.values()],
+    };
+    const validation = this.#validate(procedure);
+    return {
+      ...(validation.some((d) => d.severity === 'error') ? {} : { procedure }),
+      diagnostics: [...diagnostics, ...validation],
+      headers,
+      rowCount,
+    };
+  }
+
+  importCommit(token: string, etag: string | null | undefined, actor: FatActor): FatProcedureDetailDto {
+    const staging = this.#staging.get(token);
+    if (staging !== undefined && this.#now().getTime() - staging.createdAt > 60 * 60 * 1000) {
+      this.#staging.delete(token);
+      fail(409, 'FAT-E006', 'token import đã hết hạn (1 giờ) — preview lại rồi commit');
+    }
+    if (staging === undefined) {
+      fail(409, 'FAT-E006', 'token import không còn hiệu lực — preview lại rồi commit');
+    }
+    const saved = this.saveProcedure(staging.procedure, etag, actor);
+    this.#staging.delete(token);
+    this.#audit(actor, 'fat.procedure.import_committed', staging.sourceId, {
+      procedureId: staging.procedure.id, version: staging.procedure.version,
+    });
+    return saved;
+  }
+
+  // --- Phiên ---------------------------------------------------------------------
+
+  async createSession(body: FatSessionCreateBody, actor: FatActor): Promise<FatSessionDetailDto> {
+    const detail = this.getProcedure(body.procedureId);
+    if (detail.diagnostics.some((d) => d.severity === 'error') || detail.procedure === null) {
+      throw new FatServiceError(422, detail.diagnostics);
+    }
+    const procedure = detail.procedure as FatProcedure;
+    if (body.parentSessionId !== undefined && this.#repo.getFatSession(body.parentSessionId) === undefined) {
+      fail(404, 'FAT-E009', `phiên cha '${body.parentSessionId}' không tìm thấy`);
+    }
+    // Tiền kiểm ready trước khi tạo: baseline dirty/thiếu không để lại
+    // phiên draft mồ côi + artifact (gate P6.3.7).
+    if (body.baselineId !== undefined) this.#assertReadyBaseline(body.baselineId);
+    const expanded = expandProcedure(procedure, this.#index());
+    const snapshotText = JSON.stringify(expanded, null, 2);
+    const artifact = await this.#artifacts.put(snapshotText, {
+      kind: 'fat-snapshot', mime: 'application/json',
+      meta: { procedureId: procedure.id, version: procedure.version, hash: detail.hash },
+    });
+    const rec: FatSessionRecord = {
+      id: newRecordId('fat'),
+      procedureId: procedure.id,
+      procedureVersion: String(procedure.version),
+      kind: procedure.kind,
+      state: 'draft',
+      participants: body.participants ?? [],
+      procedureHash: detail.hash,
+      snapshotArtifact: artifact.id,
+      createdBy: actor.actor,
+      ...(body.parentSessionId !== undefined ? { parentSessionId: body.parentSessionId } : {}),
+    };
+    this.#repo.transaction(() => {
+      this.#repo.insertFatSession(rec);
+      this.#audit(actor, 'fat.session.created', rec.id, {
+        procedureId: procedure.id, version: procedure.version, hash: detail.hash,
+        snapshotArtifact: artifact.id,
+      });
+    });
+    if (body.baselineId !== undefined) {
+      return this.readySession(rec.id, body.baselineId, actor);
+    }
+    this.#publish?.(`fat:${rec.id}`, 'fat.session', { sessionId: rec.id, state: rec.state });
+    return this.sessionDetail(rec.id);
+  }
+
+  async #snapshot(session: FatSessionRecord): Promise<ExpandedProcedure> {
+    if (session.snapshotArtifact === undefined) {
+      fail(422, 'FAT-E009', `phiên ${session.id} thiếu snapshot artifact (phiên cũ trước v5) — tạo phiên mới`);
+    }
+    let text: string;
+    try {
+      text = (await this.#artifacts.get(session.snapshotArtifact)).toString('utf8');
+    } catch (err) {
+      fail(422, 'FAT-E009', `snapshot phiên ${session.id} hỏng: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    try {
+      return JSON.parse(text) as ExpandedProcedure;
+    } catch {
+      fail(422, 'FAT-E009', `snapshot phiên ${session.id} không phải JSON hợp lệ`);
+    }
+  }
+
+  #sessionOrFail(id: string): FatSessionRecord {
+    const session = this.#repo.getFatSession(id);
+    if (session === undefined) fail(404, 'FAT-E009', `phiên FAT '${id}' không tìm thấy`);
+    return session;
+  }
+
+  /** Cây hiện tại lệch definition hash của phiên/baseline không. */
+  #invalidated(session: FatSessionRecord): boolean {
+    if (session.baselineId === undefined) return false;
+    const baseline = this.#repo.getBaseline(session.baselineId);
+    const expected = session.definitionHash ?? baseline?.definitionHash;
+    if (expected === undefined) return true;
+    return this.#baseline.scan().definitionHash !== expected;
+  }
+
+  #expiredWaivedA(): number {
+    const now = this.#iso();
+    return this.#repo.listPunchItems('waived').filter((p) => {
+      if (p.severity !== 'A') return false;
+      const waiver = p.waiver as { expires?: string } | undefined;
+      return waiverExpired(waiver?.expires, now);
+    }).length;
+  }
+
+  #gate(session: FatSessionRecord, steps: ExpandedStep[]) {
+    const current = this.#repo.currentFatResults(session.id);
+    const punchByResult = new Map<string, string>();
+    for (const punch of this.#repo.listPunchItems()) {
+      const source = punch.source as { sessionId?: string; stepId?: string } | undefined;
+      if (source?.sessionId === session.id && source.stepId !== undefined) {
+        punchByResult.set(source.stepId, punch.id);
+      }
+    }
+    return sessionGate(
+      steps,
+      current.map((r) => ({
+        stepId: r.stepId,
+        status: r.status as ResultStatus,
+        ...(punchByResult.get(r.stepId) !== undefined
+          ? { punchId: punchByResult.get(r.stepId) as string }
+          : {}),
+      })),
+      { bySeverityStatus: this.#repo.punchCounts() },
+      { expiredWaivedA: this.#expiredWaivedA() },
+    );
+  }
+
+  async #toSessionDto(session: FatSessionRecord): Promise<FatSessionDto> {
+    const snapshot = session.snapshotArtifact !== undefined
+      ? await this.#snapshot(session).catch(() => undefined)
+      : undefined;
+    const steps = snapshot?.steps ?? [];
+    const current = this.#repo.currentFatResults(session.id);
+    const byStatus = (status: string) => current.filter((r) => r.status === status).length;
+    const required = steps.filter((s) => s.kind !== 'note' && !s.optional);
+    const doneIds = new Set(current.map((r) => r.stepId));
+    const gate = this.#gate(session, steps);
+    return {
+      id: session.id,
+      procedureId: session.procedureId,
+      ...(session.procedureVersion !== undefined ? { procedureVersion: session.procedureVersion } : {}),
+      kind: session.kind,
+      state: session.state,
+      ...(session.baselineId !== undefined ? { baselineId: session.baselineId } : {}),
+      ...(session.procedureHash !== undefined ? { procedureHash: session.procedureHash } : {}),
+      ...(session.definitionHash !== undefined ? { definitionHash: session.definitionHash } : {}),
+      ...(session.parentSessionId !== undefined ? { parentSessionId: session.parentSessionId } : {}),
+      ...(session.createdBy !== undefined ? { createdBy: session.createdBy } : {}),
+      ...(session.started !== undefined ? { started: session.started } : {}),
+      ...(session.ended !== undefined ? { ended: session.ended } : {}),
+      invalidated: this.#invalidated(session),
+      progress: {
+        total: required.length,
+        done: required.filter((s) => doneIds.has(s.id)).length,
+        pass: byStatus('pass'),
+        fail: byStatus('fail'),
+        na: byStatus('na'),
+        deferred: byStatus('deferred'),
+        notrun: required.filter((s) => !doneIds.has(s.id)).length,
+      },
+      gate: { canComplete: gate.canComplete, canSign: gate.canSign, diagnostics: gate.diagnostics },
+    };
+  }
+
+  async listSessions(state?: string): Promise<FatSessionDto[]> {
+    const out: FatSessionDto[] = [];
+    for (const session of this.#repo.listFatSessions(state)) {
+      out.push(await this.#toSessionDto(session));
+    }
+    return out;
+  }
+
+  async sessionDetail(id: string): Promise<FatSessionDetailDto> {
+    const session = this.#sessionOrFail(id);
+    const snapshot = await this.#snapshot(session);
+    const currentIds = new Set(this.#repo.currentFatResults(id).map((r) => r.id));
+    return {
+      ...(await this.#toSessionDto(session)),
+      snapshot,
+      results: this.#repo.listFatResults(id).map((r) => this.#toResultDto(r, currentIds.has(r.id))),
+      deviations: this.#repo.listFatDeviations(id).map((d) => this.#toDeviationDto(d)),
+    };
+  }
+
+  #toResultDto(r: FatResultRecord, current: boolean): FatResultDto {
+    return {
+      id: r.id, sessionId: r.sessionId, stepId: r.stepId, status: r.status,
+      byName: r.byName, byRole: r.byRole, at: r.at,
+      ...(r.runId !== undefined ? { runId: r.runId } : {}),
+      ...(r.comment !== undefined ? { comment: r.comment } : {}),
+      evidence: r.evidence ?? [],
+      ...(r.value !== undefined ? { value: r.value } : {}),
+      ...(r.witness !== undefined ? { witness: r.witness } : {}),
+      ...(r.supersedesId !== undefined ? { supersedesId: r.supersedesId } : {}),
+      current,
+    };
+  }
+
+  #toDeviationDto(d: FatDeviationRecord): FatDeviationDto {
+    return {
+      id: d.id, sessionId: d.sessionId, stepId: d.stepId, resultId: d.resultId,
+      reason: d.reason, createdBy: d.createdBy, createdRole: d.createdRole, created: d.created,
+      ...(d.decision !== undefined ? { decision: d.decision } : {}),
+      ...(d.decidedBy !== undefined ? { decidedBy: d.decidedBy } : {}),
+      ...(d.decidedAt !== undefined ? { decidedAt: d.decidedAt } : {}),
+      ...(d.decisionReason !== undefined ? { decisionReason: d.decisionReason } : {}),
+    };
+  }
+
+  /** Baseline khóa + cây sạch cho ready; trả baseline + definitionHash. */
+  #assertReadyBaseline(baselineRef: string | undefined): { id: string; definitionHash: string } {
+    const baseline =
+      baselineRef !== undefined
+        ? (this.#repo.getBaseline(baselineRef) ?? this.#repo.getBaselineByLabel(baselineRef))
+        : this.#repo.currentBaseline();
+    if (baseline === undefined) {
+      fail(422, 'FAT-E010', 'chưa có baseline — chạy gate rồi tạo+khóa baseline trước khi ready phiên FAT');
+    }
+    if (!(baseline as { locked: boolean }).locked) {
+      fail(422, 'FAT-E010', `baseline ${(baseline as { label: string }).label} chưa khóa — phiên FAT chỉ gắn baseline khóa`);
+    }
+    const definitionHash = (baseline as { definitionHash?: string }).definitionHash;
+    if (definitionHash === undefined) {
+      fail(422, 'FAT-E010', `baseline ${(baseline as { label: string }).label} thiếu definition hash (trước v4) — tạo baseline mới`);
+    }
+    const scan = this.#baseline.scan();
+    if (scan.definitionHash !== definitionHash) {
+      const dirty = this.#baseline.dirty(scan);
+      fail(
+        422, 'FAT-E010',
+        `cây định nghĩa dirty so baseline ${(baseline as { label: string }).label}: thêm [${dirty.added.join(', ')}] xóa [${dirty.removed.join(', ')}] đổi [${dirty.changed.join(', ')}] — khôi phục hoặc tạo baseline mới`,
+      );
+    }
+    return { id: (baseline as { id: string }).id, definitionHash };
+  }
+
+  async readySession(
+    id: string,
+    baselineRef: string | undefined,
+    actor: FatActor,
+  ): Promise<FatSessionDetailDto> {
+    const session = this.#sessionOrFail(id);
+    if (!canTransitionSession(session.state as SessionState, 'ready')) {
+      fail(409, 'FAT-E016', `phiên ${id} đang ${session.state} — chỉ draft mới ready được`);
+    }
+    const { id: baselineId, definitionHash } = this.#assertReadyBaseline(baselineRef);
+    this.#repo.transaction(() => {
+      const fresh = this.#sessionOrFail(id);
+      if (fresh.state !== 'draft') {
+        fail(409, 'FAT-E016', `phiên ${id} đang ${fresh.state} — chỉ draft mới ready được`);
+      }
+      this.#repo.attachFatSessionBaseline(id, baselineId, definitionHash);
+      this.#repo.updateFatSessionState(id, 'ready');
+      this.#audit(actor, 'fat.session.ready', id, { baselineId, definitionHash });
+    });
+    this.#publish?.(`fat:${id}`, 'fat.session', { sessionId: id, state: 'ready' });
+    return this.sessionDetail(id);
+  }
+
+  async transitionSession(
+    id: string,
+    to: SessionState,
+    actor: FatActor,
+  ): Promise<FatSessionDetailDto> {
+    const session = this.#sessionOrFail(id);
+    if (to === 'ready') return this.readySession(id, undefined, actor);
+    if (!canTransitionSession(session.state as SessionState, to)) {
+      fail(409, 'FAT-E016', `phiên ${id} ${session.state} → ${to} không hợp FSM draft→ready→running→completed→signed→closed`);
+    }
+    if (to === 'signed') {
+      // Ký thật (chữ ký lite + witness) là P6.3.8: không cho chuyển
+      // signed trần không có bản ghi signatures (gate P6.3.7).
+      fail(409, 'FAT-E016', `phiên ${id} chưa ký được ở P6.3.7 — ký lite/chữ ký ở P6.3.8, không chuyển signed không chữ ký`);
+    }
+    if ((to === 'running' || to === 'completed') && this.#invalidated(session)) {
+      fail(422, 'FAT-E011', `cây lệch baseline phiên ${id} — khôi phục cây sạch trước khi ${to === 'running' ? 'chạy' : 'hoàn tất'}`);
+    }
+    const snapshot = to === 'completed' ? await this.#snapshot(session) : undefined;
+    this.#repo.transaction(() => {
+      // Kiểm lại trong transaction: ghi kết quả đồng thời không lọt
+      // qua cổng complete đã tính trước await (gate P6.3.7).
+      const fresh = this.#sessionOrFail(id);
+      if (!canTransitionSession(fresh.state as SessionState, to)) {
+        fail(409, 'FAT-E016', `phiên ${id} ${fresh.state} → ${to} không hợp FSM`);
+      }
+      if (to === 'completed' && snapshot !== undefined) {
+        if (this.#invalidated(fresh)) {
+          fail(422, 'FAT-E011', `cây lệch baseline phiên ${id} — khôi phục cây sạch trước khi hoàn tất`);
+        }
+        const gate = this.#gate(fresh, snapshot.steps);
+        if (!gate.canComplete) throw new FatServiceError(422, gate.diagnostics);
+      }
+      if (to === 'running') this.#repo.setFatSessionStarted(id, this.#iso());
+      this.#repo.updateFatSessionState(
+        id, to, to === 'completed' || to === 'closed' ? this.#iso() : undefined,
+      );
+      this.#audit(actor, `fat.session.${to}`, id, { from: session.state });
+    });
+    this.#publish?.(`fat:${id}`, 'fat.session', { sessionId: id, state: to });
+    return this.sessionDetail(id);
+  }
+
+  /** Route evidence kiểm phiên tồn tại trước khi nhận tệp. */
+  assertSessionExists(id: string): void {
+    this.#sessionOrFail(id);
+  }
+
+  async uploadEvidence(input: FatEvidenceInput, actor: FatActor): Promise<FatEvidenceRef> {
+    const bytes = Buffer.from(input.contentBase64, 'base64');
+    if (bytes.length === 0 || bytes.length > MAX_EVIDENCE_BYTES || !EVIDENCE_MIMES.has(input.mime)
+      || !evidenceMagicOk(input.mime, bytes)) {
+      fail(
+        422, 'FAT-E018',
+        `evidence '${input.name}' ${String(bytes.length)} byte mime '${input.mime}' — cần 1..20MB và mime ảnh/PDF/text/CSV/JSON`,
+      );
+    }
+    const artifact = await this.#artifacts.put(bytes, {
+      kind: 'fat-evidence', mime: input.mime, meta: { name: input.name, by: actor.actor },
+    });
+    return { artifactId: artifact.id, name: input.name, mime: input.mime, size: bytes.length };
+  }
+
+  async writeResult(
+    sessionId: string,
+    body: FatResultWriteBody,
+    actor: FatActor,
+  ): Promise<FatResultDto> {
+    const session = this.#sessionOrFail(sessionId);
+    if (session.state !== 'running') {
+      fail(409, 'FAT-E020', `phiên ${sessionId} đang ${session.state} — chỉ ghi kết quả khi running`);
+    }
+    if (this.#invalidated(session)) {
+      fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả tới khi cây sạch lại`);
+    }
+    const snapshot = await this.#snapshot(session);
+    const step = snapshot.steps.find((s) => s.id === body.stepId);
+    if (step === undefined) {
+      fail(404, 'FAT-E020', `bước '${body.stepId}' không thuộc snapshot phiên ${sessionId}`);
+    }
+    const st = step;
+
+    // Auto: suy từ run thuộc đúng baseline, không sửa tay.
+    let autoStatus: 'pass' | 'fail' | undefined;
+    if (st.kind === 'auto' && body.runId !== undefined) {
+      const run = this.#repo.getRun(body.runId);
+      if (run === undefined) fail(404, 'FAT-E012', `run '${body.runId}' không tìm thấy`);
+      if ((run as { ended?: string }).ended === undefined) {
+        fail(422, 'FAT-E012', `run ${body.runId} chưa đóng — kết quả auto chỉ từ run đã đóng`);
+      }
+      if ((run as { kind?: string }).kind !== 'test' || (run as { status?: string }).status !== 'done') {
+        fail(422, 'FAT-E012', `run ${body.runId} kind=${(run as { kind?: string }).kind ?? '?'} status=${(run as { status?: string }).status ?? '?'} — auto chỉ từ run test đã done`);
+      }
+      if ((run as { baselineId?: string }).baselineId !== session.baselineId) {
+        fail(
+          422, 'FAT-E012',
+          `run ${body.runId} thuộc baseline ${(run as { baselineId?: string }).baselineId ?? '(không gắn)'} khác baseline phiên ${session.baselineId ?? '(chưa gắn)'}`,
+        );
+      }
+      const testRow = this.#repo.listRunTests(body.runId).find((t) => t.testId === st.testId);
+      if (testRow === undefined) {
+        fail(422, 'FAT-E012', `run ${body.runId} không có test '${st.testId ?? ''}' của bước ${st.id}`);
+      }
+      if (testRow.status !== 'PASS' && testRow.status !== 'FAIL' && testRow.status !== 'ERROR') {
+        fail(422, 'FAT-E012', `test ${st.testId ?? ''} trong run ${body.runId} trạng thái ${testRow.status} — không suy pass/fail FAT được`);
+      }
+      autoStatus = testRow.status === 'PASS' ? 'pass' : 'fail';
+    }
+
+    // Gate: hệ thống đánh giá rule đóng theo punch counts hiện tại.
+    let gateStatus: ResultStatus | undefined;
+    if (st.kind === 'gate') {
+      const rule = parseGateRule(st.rule ?? '');
+      if (rule === undefined) fail(422, 'FAT-E005', `gate rule '${st.rule ?? ''}' ngoài tập luật đóng`);
+      gateStatus = evaluateGateRule(rule, {
+        bySeverityStatus: this.#repo.punchCounts(),
+      })
+        ? 'pass'
+        : 'fail';
+    }
+
+    const evidenceRefs: FatEvidenceRef[] = [...(body.evidenceRefs ?? [])];
+    for (const input of body.evidence ?? []) {
+      evidenceRefs.push(await this.uploadEvidence(input, actor));
+    }
+    for (let i = 0; i < evidenceRefs.length; i++) {
+      const ref = evidenceRefs[i] as FatEvidenceRef;
+      const artifact = this.#repo.getArtifact(ref.artifactId);
+      if (artifact === undefined || artifact.kind !== 'fat-evidence') {
+        fail(422, 'FAT-E018', `evidence artifact ${ref.artifactId} không phải evidence trong kho bằng chứng`);
+      }
+      // Metadata lấy từ artifact thật, không tin name/mime/size client khai.
+      const meta = artifact.meta as { name?: string } | undefined;
+      evidenceRefs[i] = {
+        artifactId: ref.artifactId,
+        name: meta?.name ?? ref.name,
+        mime: artifact.mime,
+        size: artifact.size,
+      };
+    }
+
+    const hasPunch = body.punch !== undefined;
+    const check = checkResultWrite({
+      step: st,
+      ...(st.kind === 'gate'
+        ? { status: gateStatus }
+        : body.status !== undefined
+          ? { status: body.status }
+          : {}),
+      ...(body.reason !== undefined ? { reason: body.reason } : {}),
+      ...(body.value !== undefined ? { value: body.value } : {}),
+      ...(body.unit !== undefined ? { unit: body.unit } : {}),
+      ...(body.runId !== undefined ? { runId: body.runId } : {}),
+      ...(autoStatus !== undefined ? { autoStatus } : {}),
+      evidenceCount: evidenceRefs.length,
+      hasPunch,
+    });
+    if (check.diagnostics.length > 0 || check.status === undefined) {
+      throw new FatServiceError(422, check.diagnostics);
+    }
+
+    const resultId = newRecordId('fatr');
+    let punchId: string | undefined;
+    this.#repo.transaction(() => {
+      // Kiểm lại sau mọi await: phiên có thể đã completed/closed hoặc
+      // cây thành dirty trong lúc tải evidence (gate P6.3.7).
+      const fresh = this.#sessionOrFail(sessionId);
+      if (fresh.state !== 'running') {
+        fail(409, 'FAT-E020', `phiên ${sessionId} đang ${fresh.state} — chỉ ghi kết quả khi running`);
+      }
+      if (this.#invalidated(fresh)) {
+        fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả`);
+      }
+      const current = this.#repo.currentFatResults(sessionId).find((r) => r.stepId === st.id);
+      if (body.punch !== undefined && 'punchId' in body.punch) {
+        const linked = this.#repo.getPunchItem(body.punch.punchId);
+        if (linked === undefined) {
+          fail(404, 'PUN-E004', `punch '${body.punch.punchId}' không tìm thấy để liên kết fail`);
+        }
+        const source = linked.source as { sessionId?: string; stepId?: string } | undefined;
+        if (source?.sessionId !== sessionId || source.stepId !== st.id
+          || linked.status === 'closed' || linked.status === 'waived') {
+          fail(422, 'FAT-E015',
+            `punch ${body.punch.punchId} không thuộc bước ${st.id} của phiên này hoặc đã ${linked.status} — fail cần punch đang mở của đúng bước`);
+        }
+        punchId = body.punch.punchId;
+      } else if (body.punch !== undefined) {
+        if (!this.punchConfig().config.severities.some((sv) => sv.id === (body.punch as { severity: string }).severity)) {
+          fail(422, 'PUN-E004', `severity '${(body.punch as { severity: string }).severity}' không thuộc cấu hình punch hiện hành`);
+        }
+        punchId = newRecordId('punch');
+        this.#repo.insertPunchItem(
+          {
+            id: punchId,
+            title: body.punch.title,
+            severity: body.punch.severity,
+            status: 'open',
+            source: { sessionId, stepId: st.id, ...(st.testId !== undefined ? { testId: st.testId } : {}), ...(body.runId !== undefined ? { runId: body.runId } : {}) },
+            created: this.#iso(),
+            ...(body.punch.description !== undefined ? { description: body.punch.description } : {}),
+            ...(body.punch.assignee !== undefined ? { assignee: body.punch.assignee } : {}),
+            ...(body.punch.due !== undefined ? { due: body.punch.due } : {}),
+          },
+          actor.actor,
+          actor.role,
+        );
+        this.#audit(actor, 'fat.punch.created', punchId, { sessionId, stepId: st.id, severity: body.punch.severity });
+      }
+      this.#repo.insertFatResult({
+        id: resultId,
+        sessionId,
+        stepId: st.id,
+        status: check.status as string,
+        byName: actor.actor,
+        byRole: actor.role,
+        at: this.#iso(),
+        ...(body.runId !== undefined ? { runId: body.runId } : {}),
+        comment: body.comment ?? body.reason,
+        evidence: evidenceRefs,
+        ...(current !== undefined ? { supersedesId: current.id } : {}),
+        ...(st.kind === 'measure' && body.value !== undefined
+          ? { value: { value: body.value, unit: body.unit ?? st.unit, min: st.min ?? null, max: st.max ?? null } }
+          : {}),
+        ...(body.witness !== undefined ? { witness: { name: body.witness.name, at: this.#iso() } } : {}),
+      });
+      this.#audit(actor, 'fat.result.recorded', resultId, {
+        sessionId, stepId: st.id, status: check.status,
+        ...(punchId !== undefined ? { punchId } : {}),
+        ...(current !== undefined ? { supersedesId: current.id } : {}),
+      });
+    });
+    this.#publish?.(`fat:${sessionId}`, 'fat.result', {
+      sessionId, stepId: st.id, status: check.status, resultId,
+    });
+    const saved = this.#repo.getFatResult(resultId) as FatResultRecord;
+    return this.#toResultDto(saved, true);
+  }
+
+  createDeviation(
+    sessionId: string,
+    stepId: string,
+    reason: string,
+    actor: FatActor,
+  ): FatDeviationDto {
+    const session = this.#sessionOrFail(sessionId);
+    if (session.state !== 'running' && session.state !== 'completed') {
+      fail(409, 'FAT-E017', `phiên ${sessionId} đang ${session.state} — deviation chỉ tạo khi running/completed`);
+    }
+    const current = this.#repo.currentFatResults(sessionId).find((r) => r.stepId === stepId);
+    if (current === undefined) {
+      fail(422, 'FAT-E017', `bước ${stepId} chưa có kết quả hiện hành để tạo deviation`);
+    }
+    const pending = this.#repo
+      .listFatDeviations(sessionId)
+      .some((d) => d.stepId === stepId && d.decision === undefined);
+    if (pending) fail(409, 'FAT-E017', `bước ${stepId} đã có deviation chờ duyệt`);
+    const rec: FatDeviationRecord = {
+      id: newRecordId('dev'),
+      sessionId,
+      stepId,
+      resultId: (current).id,
+      reason,
+      createdBy: actor.actor,
+      createdRole: actor.role,
+      created: this.#iso(),
+    };
+    this.#repo.transaction(() => {
+      this.#repo.insertFatDeviation(rec);
+      this.#audit(actor, 'fat.deviation.created', rec.id, { sessionId, stepId });
+    });
+    this.#publish?.(`fat:${sessionId}`, 'fat.deviation', { sessionId, stepId, deviationId: rec.id });
+    return this.#toDeviationDto(rec);
+  }
+
+  decideDeviation(
+    deviationId: string,
+    decision: 'approved' | 'rejected',
+    reason: string | undefined,
+    actor: FatActor,
+  ): FatDeviationDto {
+    const deviation = this.#repo.getFatDeviation(deviationId);
+    if (deviation === undefined) fail(404, 'FAT-E017', `deviation '${deviationId}' không tìm thấy`);
+    const devSession = this.#repo.getFatSession(deviation.sessionId);
+    if (devSession !== undefined && devSession.state !== 'running' && devSession.state !== 'completed') {
+      fail(409, 'FAT-E017', `phiên ${deviation.sessionId} đang ${devSession.state} — không duyệt deviation sau khi đóng/ký`);
+    }
+    const diagnostics = checkDeviationDecision(deviation, actor);
+    if (diagnostics.length > 0) throw new FatServiceError(422, diagnostics);
+    this.#repo.transaction(() => {
+      this.#repo.decideFatDeviation(deviationId, decision, actor.actor, actor.role, this.#iso(), reason);
+      this.#audit(actor, `fat.deviation.${decision}`, deviationId, {
+        sessionId: (deviation).sessionId,
+        stepId: (deviation).stepId,
+      });
+    });
+    this.#publish?.(
+      `fat:${(deviation).sessionId}`,
+      'fat.deviation',
+      { deviationId, decision },
+    );
+    return this.#toDeviationDto(this.#repo.getFatDeviation(deviationId) as FatDeviationRecord);
+  }
+
+  async exportSession(id: string): Promise<Record<string, unknown>> {
+    const detail = await this.sessionDetail(id);
+    const session = this.#sessionOrFail(id);
+    const baseline =
+      session.baselineId !== undefined ? this.#repo.getBaseline(session.baselineId) : undefined;
+    const punch = this.#repo
+      .listPunchItems()
+      .filter((p) => (p.source as { sessionId?: string } | undefined)?.sessionId === id)
+      .map((p) => this.#toPunchDto(p));
+    return {
+      format: 'vcs-fat-session-export',
+      version: 1,
+      exportedAt: this.#iso(),
+      session: detail,
+      baseline:
+        baseline === undefined
+          ? null
+          : {
+              id: baseline.id, label: baseline.label, locked: baseline.locked,
+              definitionHash: baseline.definitionHash ?? null,
+              projectHash: baseline.projectHash,
+            },
+      punch,
+      note: 'Export JSON phiên FAT (P6.3.7); gói FAT đầy đủ + báo cáo ở P6.3.9. Mẫu FAT công ty thật chưa có (X-009).',
+    };
+  }
+
+  // --- Punch -----------------------------------------------------------------------
+
+  #toPunchDto(p: PunchItemRecord, withHistory = false): FatPunchDto {
+    const waiver = p.waiver as { expires?: string } | undefined;
+    return {
+      id: p.id,
+      title: p.title,
+      ...(p.description !== undefined ? { description: p.description } : {}),
+      severity: p.severity,
+      status: p.status,
+      ...(p.source !== undefined ? { source: p.source } : {}),
+      ...(p.assignee !== undefined ? { assignee: p.assignee } : {}),
+      ...(p.due !== undefined ? { due: p.due } : {}),
+      created: p.created,
+      ...(p.closed !== undefined ? { closed: p.closed } : {}),
+      evidence: p.evidence ?? [],
+      ...(p.waiver !== undefined ? { waiver: p.waiver } : {}),
+      waiverExpired: p.status === 'waived' && waiverExpired(waiver?.expires, this.#iso()),
+      ...(withHistory
+        ? {
+            history: this.#repo.listPunchHistory(p.id).map((h) => ({
+              id: h.id, at: h.at, actor: h.actor, role: h.role, action: h.action,
+              ...(h.detail !== undefined ? { detail: h.detail } : {}),
+            })),
+          }
+        : {}),
+    };
+  }
+
+  listPunch(filter?: { status?: string; severity?: string }): FatPunchDto[] {
+    return this.#repo
+      .listPunchItems(filter?.status)
+      .filter((p) => filter?.severity === undefined || p.severity === filter.severity)
+      .map((p) => this.#toPunchDto(p));
+  }
+
+  getPunch(id: string): FatPunchDto {
+    const punch = this.#repo.getPunchItem(id);
+    if (punch === undefined) fail(404, 'PUN-E004', `punch '${id}' không tìm thấy`);
+    return this.#toPunchDto(punch, true);
+  }
+
+  createPunch(body: FatPunchCreateBody, actor: FatActor): FatPunchDto {
+    const { config } = this.punchConfig();
+    if (!config.severities.some((s) => s.id === body.severity)) {
+      fail(422, 'PUN-E004', `severity '${body.severity}' không thuộc cấu hình punch hiện hành`);
+    }
+    const rec: PunchItemRecord = {
+      id: newRecordId('punch'),
+      title: body.title,
+      severity: body.severity,
+      status: 'open',
+      created: this.#iso(),
+      ...(body.description !== undefined ? { description: body.description } : {}),
+      ...(body.assignee !== undefined ? { assignee: body.assignee } : {}),
+      ...(body.due !== undefined ? { due: body.due } : {}),
+      ...(body.source !== undefined ? { source: body.source } : {}),
+    };
+    this.#repo.transaction(() => {
+      this.#repo.insertPunchItem(rec, actor.actor, actor.role);
+      this.#audit(actor, 'fat.punch.created', rec.id, { severity: rec.severity, title: rec.title });
+    });
+    const sessionId = body.source?.sessionId;
+    if (sessionId !== undefined) {
+      this.#publish?.(`fat:${sessionId}`, 'fat.punch', { punchId: rec.id, status: 'open' });
+    }
+    return this.#toPunchDto(rec, true);
+  }
+
+  transitionPunch(id: string, body: FatPunchTransitionBody, actor: FatActor): FatPunchDto {
+    const punch = this.#repo.getPunchItem(id);
+    if (punch === undefined) fail(404, 'PUN-E004', `punch '${id}' không tìm thấy`);
+    const p = punch;
+    if (!canTransitionPunch(p.status as PunchStatus, body.to)) {
+      fail(409, 'PUN-E002', `punch ${id} ${p.status} → ${body.to} không hợp FSM open→in-progress→fixed→verified→closed (+waived)`);
+    }
+    if (body.to === 'waived') {
+      const diagnostics = checkWaiver({
+        ...(body.reason !== undefined ? { reason: body.reason } : {}),
+        ...(body.expires !== undefined ? { expires: body.expires } : {}),
+        role: actor.role,
+        nowIso: this.#iso(),
+      });
+      if (diagnostics.length > 0) throw new FatServiceError(422, diagnostics);
+    }
+    this.#repo.transaction(() => {
+      this.#repo.updatePunchItem(
+        id,
+        {
+          status: body.to,
+          ...(body.assignee !== undefined ? { assignee: body.assignee } : {}),
+          ...(body.due !== undefined ? { due: body.due } : {}),
+          closed: body.to === 'closed' ? this.#iso() : undefined,
+          ...(body.to === 'waived'
+            ? {
+                waiver: {
+                  reason: body.reason, expires: body.expires,
+                  by: actor.actor, role: actor.role, at: this.#iso(),
+                },
+              }
+            : {}),
+        },
+        actor.actor,
+        actor.role,
+        body.to,
+      );
+      this.#audit(actor, `fat.punch.${body.to}`, id, {
+        from: p.status,
+        ...(body.reason !== undefined ? { reason: body.reason } : {}),
+      });
+    });
+    const sessionId = (p.source as { sessionId?: string } | undefined)?.sessionId;
+    if (sessionId !== undefined) {
+      this.#publish?.(`fat:${sessionId}`, 'fat.punch', { punchId: id, status: body.to });
+    }
+    return this.getPunch(id);
+  }
+
+  commentPunch(id: string, comment: string, actor: FatActor): FatPunchDto {
+    if (this.#repo.getPunchItem(id) === undefined) fail(404, 'PUN-E004', `punch '${id}' không tìm thấy`);
+    this.#repo.transaction(() => {
+      this.#repo.appendPunchHistory(id, actor.actor, actor.role, 'comment', { comment });
+      this.#audit(actor, 'fat.punch.comment', id, {});
+    });
+    return this.getPunch(id);
+  }
+
+  async addPunchEvidence(id: string, input: FatEvidenceInput, actor: FatActor): Promise<FatPunchDto> {
+    const punch = this.#repo.getPunchItem(id);
+    if (punch === undefined) fail(404, 'PUN-E004', `punch '${id}' không tìm thấy`);
+    const ref = await this.uploadEvidence(input, actor);
+    const existing = Array.isArray((punch).evidence)
+      ? ((punch).evidence as unknown[])
+      : [];
+    this.#repo.transaction(() => {
+      this.#repo.updatePunchItem(
+        id, { evidence: [...existing, ref] }, actor.actor, actor.role, 'evidence',
+      );
+      this.#audit(actor, 'fat.punch.evidence', id, { artifactId: ref.artifactId });
+    });
+    return this.getPunch(id);
+  }
+
+  dashboard(): FatDashboardDto {
+    const counts = this.#repo.punchCounts();
+    const openOf = (sev: string) =>
+      (counts[sev]?.['open'] ?? 0) +
+      (counts[sev]?.['in-progress'] ?? 0) +
+      (counts[sev]?.['fixed'] ?? 0);
+    const sessions = this.#repo.listFatSessions();
+    return {
+      procedures: this.#procedureFiles().length,
+      sessions: sessions.length,
+      runningSessions: sessions.filter((s) => s.state === 'running').length,
+      punchOpen: { A: openOf('A'), B: openOf('B'), C: openOf('C') },
+      punchWaivedExpired: this.#repo
+        .listPunchItems('waived')
+        .filter((p) => waiverExpired((p.waiver as { expires?: string } | undefined)?.expires, this.#iso()))
+        .length,
+    };
+  }
+}

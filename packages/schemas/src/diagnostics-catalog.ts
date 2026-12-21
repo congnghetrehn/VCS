@@ -1805,6 +1805,44 @@ export const SEQ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã FAT procedure/session (docs/specs/M6-webapp-spec.md/§9.8,
+ * P6.3.7 Q1–Q2=A docs/plans/P6.3.7.md). */
+export const FAT_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'FAT-E001': { severity: 'error', title: 'Procedure FAT không hợp lệ (YAML/schema strict/trùng id)', hint: 'Sửa fat/procedures/*.yaml theo vị trí đã báo: kind fat|sat|loopcheck, version nguyên ≥1, id section/bước duy nhất, khóa lạ bị từ chối không bỏ qua im lặng.' },
+  'FAT-E002': { severity: 'error', title: 'Bước auto tham chiếu test không tồn tại', hint: 'Test id phải có trong tests/**/*.test.yaml của dự án; sửa id hoặc sinh/tạo test trước khi lưu procedure.' },
+  'FAT-E003': { severity: 'error', title: 'Bước auto tham chiếu set không tồn tại hoặc set rỗng', hint: 'Set khai trong verify/sets.yaml và phải chọn được ít nhất một test; kiểm tra id set và truy vấn tag của set.' },
+  'FAT-E004': { severity: 'error', title: 'Requirement treo trong procedure', hint: 'Requirement id (hoặc pattern CE-*) phải khớp tests/requirements.yaml; bổ sung requirement hoặc sửa id trong bước.' },
+  'FAT-E005': { severity: 'error', title: 'Gate rule ngoài tập luật đóng', hint: 'Gate chỉ nhận luật đếm punch dạng punch.openA == 0 (severity A|B|C, trạng thái open|in-progress|fixed|verified|closed|waived, so sánh ==/!=/</<=/>/>= số nguyên); VCS không eval biểu thức tùy ý từ YAML.' },
+  'FAT-E006': { severity: 'error', title: 'Import Excel procedure không hợp lệ (mapping/cột/dòng)', hint: 'Wizard mapping phải khai cột số mục + tiêu đề; dòng thiếu số mục/tiêu đề hoặc trùng số mục bị liệt kê rõ trong preview, commit bị chặn tới khi sửa mapping/tệp.' },
+  'FAT-E007': { severity: 'error', title: 'Không tìm thấy procedure hoặc lưu/xóa bị chặn (etag/version)', hint: 'Đọc lại procedure lấy etag hiện tại rồi lưu với If-Match đó; version không được giảm khi nội dung đổi; tạo mới dùng id chưa có file.' },
+  'FAT-E008': { severity: 'error', title: 'Bước measure không hợp lệ (min/max/đơn vị)', hint: 'Measure cần quantity, unit và min ≤ max (ít nhất một biên); sửa khai báo trong procedure.' },
+  'FAT-E009': { severity: 'error', title: 'Phiên FAT không tìm thấy hoặc snapshot hỏng', hint: 'Kiểm tra session id; snapshot artifact của phiên phải đọc được và hash khớp procedure_hash — hỏng thì phiên không ghi kết quả được, tạo phiên mới từ procedure hiện tại.' },
+  'FAT-E010': { severity: 'error', title: 'Phiên chưa ready được: thiếu baseline khóa hoặc cây dirty', hint: 'Gắn baseline đã khóa và đưa cây định nghĩa về sạch so baseline (definition hash khớp) rồi mới ready; xem danh sách tệp lệch ở banner dirty.' },
+  'FAT-E011': { severity: 'error', title: 'Cây lệch baseline khi đang chạy — phiên vô hiệu, chặn ghi kết quả', hint: 'Khôi phục tệp định nghĩa về baseline của phiên (hoặc đóng phiên và tạo phiên delta trên baseline mới); kết quả không ghi tạm khi dirty.' },
+  'FAT-E012': { severity: 'error', title: 'Kết quả auto không hợp lệ (ghi tay/run sai baseline/run chưa đóng)', hint: 'Bước auto chỉ nhận kết quả hệ thống suy từ run đã đóng thuộc đúng baseline của phiên; chạy test trên baseline đó rồi ghi từ run id.' },
+  'FAT-E013': { severity: 'error', title: 'Kết quả manual/measure thiếu dữ kiện bắt buộc', hint: 'Manual na bắt buộc lý do; measure bắt buộc giá trị số hữu hạn đúng đơn vị khai báo — hệ thống kết luận pass/fail, người không chọn trạng thái cho measure.' },
+  'FAT-E014': { severity: 'error', title: 'Thiếu evidence bắt buộc cho kết quả pass', hint: 'Bước evidenceRequired cần ít nhất một evidence artifact gắn kèm kết quả; đính kèm ảnh/tệp rồi ghi lại.' },
+  'FAT-E015': { severity: 'error', title: 'Kết quả Fail bắt buộc punch', hint: 'Ghi fail kèm tạo punch mới (title/severity) hoặc liên kết punch có sẵn trong cùng yêu cầu; fail mồ côi không được lưu.' },
+  'FAT-E016': { severity: 'error', title: 'Chuyển trạng thái phiên không hợp lệ hoặc cổng chưa đạt', hint: 'FSM draft→ready→running→completed→signed→closed; completed cần mọi bước bắt buộc có kết quả và fail đã có punch, signed cần không còn punch A mở chưa waived còn hạn.' },
+  'FAT-E017': { severity: 'error', title: 'Deviation không hợp lệ (trùng/duyệt lại/tự duyệt)', hint: 'Deviation tạo trên kết quả hiện hành kèm lý do; duyệt/từ chối một lần bởi engineer khác người tạo; trạng thái gốc không đổi.' },
+  'FAT-E018': { severity: 'error', title: 'Evidence không hợp lệ (kích thước/mime/rỗng)', hint: 'Evidence phải là tệp không rỗng trong trần kích thước và mime cho phép (ảnh/PDF/text/JSON/CSV); nén/chia nhỏ hoặc đổi định dạng rồi đính lại.' },
+  'FAT-E019': { severity: 'error', title: 'Tham số FAT không hợp lệ hoặc không đủ quyền vai', hint: 'Engineer quản procedure/session/punch/deviation; witness tạo punch/bình luận/chứng kiến, instructor chỉ xem, trainee không vào FAT (403). Kiểm tra vai và tham số đã báo.' },
+  'FAT-E020': { severity: 'error', title: 'Bước không thuộc snapshot phiên hoặc phiên không ở trạng thái ghi được', hint: 'Chỉ ghi kết quả cho bước trong snapshot của phiên khi phiên đang running; bước ngoài snapshot thuộc procedure bản khác — tạo phiên mới.' },
+  'FAT-W001': { severity: 'warning', title: 'Procedure dùng fixture/mẫu tổng hợp — chưa đối chiếu mẫu FAT công ty thật', hint: 'docs/OWNER-INBOX.md/X-009 chưa có mẫu thật: cấu trúc cột/đánh số/tiêu chí có thể khác mẫu công ty; gửi mẫu ẩn danh để chốt mapping.' },
+});
+
+/** Danh mục mã punch list (docs/specs/M6-webapp-spec.md/§9.10,
+ * P6.3.7 Q3=A docs/plans/P6.3.7.md). */
+export const PUN_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PUN-E001': { severity: 'error', title: 'Cấu hình punch fat/punch.yaml không hợp lệ', hint: 'Sửa fat/punch.yaml theo schema strict (severity A|B|C, nhãn/thứ tự duy nhất); config sai bị chặn dùng, VCS không lặng lẽ quay về mặc định.' },
+  'PUN-E002': { severity: 'error', title: 'Chuyển trạng thái punch không hợp lệ', hint: 'FSM open→in-progress→fixed→verified→closed; waived chỉ từ open/in-progress/fixed. Đi đúng thứ tự hoặc ghi lý do ở comment.' },
+  'PUN-E003': { severity: 'error', title: 'Waiver punch không hợp lệ (lý do/vai/hạn)', hint: 'Waived bắt buộc lý do, vai engineer và hạn tương lai; witness/instructor không waiver.' },
+  'PUN-E004': { severity: 'error', title: 'Punch không tìm thấy hoặc tham số punch không hợp lệ', hint: 'Kiểm tra punch id, title không rỗng, severity thuộc cấu hình hiện hành, due là ngày hợp lệ.' },
+  'PUN-E005': { severity: 'error', title: 'Không đủ quyền thao tác punch theo vai', hint: 'Engineer quản punch; witness tạo punch + bình luận; instructor chỉ xem; trainee 403.' },
+  'PUN-E006': { severity: 'error', title: 'Evidence/comment punch không hợp lệ', hint: 'Comment không rỗng; evidence trong trần kích thước/mime cho phép như evidence FAT.' },
+  'PUN-W001': { severity: 'warning', title: 'Waiver punch đã hết hạn', hint: 'Waiver hết hạn không tự đổi trạng thái: engineer gia hạn waiver mới có lý do hoặc đưa punch về luồng sửa/retest.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

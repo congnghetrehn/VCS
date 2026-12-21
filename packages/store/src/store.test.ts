@@ -54,7 +54,7 @@ function seedFatChain(s: RunStore): void {
 }
 
 describe('openStore + migration v1+v2+v3', () => {
-  it('DB rỗng → 18 bảng (v1 11 + v2 3 + v3 4), user_version=3, schema_migrations có checksum', () => {
+  it('DB rỗng → 19 bảng (v1 11 + v2 3 + v3 4 + v5 1), user_version=5, schema_migrations có checksum', () => {
     const s = open(tmpProject());
     expect(s.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     const tables = (
@@ -68,6 +68,7 @@ describe('openStore + migration v1+v2+v3', () => {
       'artifacts',
       'audit_log',
       'baselines',
+      'fat_deviations',
       'fat_results',
       'fat_sessions',
       'gate_waivers',
@@ -109,7 +110,7 @@ describe('openStore + migration v1+v2+v3', () => {
       .run();
     s1.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(4);
+    expect(s2.schemaVersion).toBe(5);
     expect(s2.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
       value: 'demo',
     });
@@ -127,7 +128,7 @@ describe('openStore + migration v1+v2+v3', () => {
     );
     old.close();
     const s = open(dir);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(5);
     expect(s.driver.prepare('SELECT text FROM legacy_notes').get()).toEqual({ text: 'giữ lại' });
     const backups = readdirSync(join(dir, '.vcs', 'backup'));
     expect(backups.length).toBe(1);
@@ -276,7 +277,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     old.close();
 
     const s = open(dir);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(5);
     expect(s.driver.prepare('SELECT label FROM baselines WHERE id=?').get('b1')).toEqual({
       label: 'base',
     });
@@ -298,7 +299,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     // Mở lại: idempotent, không backup thêm.
     s.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(4);
+    expect(s2.schemaVersion).toBe(5);
     expect(readdirSync(join(dir, '.vcs', 'backup'))).toHaveLength(1);
   });
 

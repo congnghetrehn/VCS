@@ -178,14 +178,14 @@ describe('WS v2 hello + topics', () => {
     expect(server).toBeDefined();
   });
 
-  it('subscribe topic phase sau fat:<id> không crash, không snapshot', async () => {
+  it('subscribe fat:<id> nhận snapshot hint GET detail (P6.3.7), không crash', async () => {
     const { wsUrl } = await start();
     const { client } = await helloV2(wsUrl);
     client.send({ type: 'subscribe', topic: 'fat:s1' });
     client.send({ cmd: 'sim.timeScale', id: 't1', args: { value: 2 } });
     const result = await client.waitFor((m) => m['id'] === 't1');
     expect(result['ok']).toBe(true);
-    expect(client.messages.some((m) => m['topic'] === 'fat:s1')).toBe(false);
+    expect(client.messages.some((m) => m['topic'] === 'fat:s1')).toBe(true);
     client.send({ type: 'unsubscribe', topic: 'fat:s1' });
   });
 

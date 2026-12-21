@@ -81,7 +81,7 @@ describe('countProjectDefinitions đếm tay', () => {
 });
 
 describe('buildDashboardSummary', () => {
-  it('percent model = 2/4 = 50; baseline-fat placeholder không percent', () => {
+  it('percent model = 2/4 = 50; baseline-fat todo không percent (P6.3.7)', () => {
     const dir = fixtureProject();
     const summary = buildDashboardSummary({
       project: {
@@ -99,7 +99,7 @@ describe('buildDashboardSummary', () => {
     expect(model?.percent).toBe(50);
     expect(model?.status).toBe('partial');
     const fat = summary.stages.find((s) => s.id === 'baseline-fat');
-    expect(fat?.status).toBe('placeholder');
+    expect(fat?.status).toBe('todo');
     expect(fat?.phase).toBe('M6.3');
     expect(fat?.percent).toBeUndefined();
     expect(summary.todos.map((t) => t.code)).toContain('tags-unassigned');
