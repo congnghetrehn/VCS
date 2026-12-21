@@ -733,7 +733,7 @@ export async function runMutantWorker(
     await writeFile(target, applyMutant(original, mutant), 'utf8');
     const reportDir = await mkdtemp(join(tmpdir(), 'vcs-mutant-report-'));
     const outcome = await runCliTest(tmpDir, reportDir, timeoutMs);
-    await rm(reportDir, { recursive: true, force: true });
+    await rm(reportDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     if (outcome.exitCode === 0) {
       return { status: 'alive', exitCode: 0, wallMs: outcome.wallMs };
     }
@@ -743,7 +743,9 @@ export async function runMutantWorker(
     // exit 3 (param/load) hoặc timeout (-2) hoặc lỗi khác → worker error.
     return { status: 'error', exitCode: outcome.exitCode, wallMs: outcome.wallMs, reason: `worker exit ${String(outcome.exitCode)}` };
   } finally {
-    await rm(tmpDir, { recursive: true, force: true });
+    // Windows: worker bị kill do timeout còn giữ file → EBUSY khi rmdir;
+    // maxRetries/retryDelay chờ handle nhả (gate P6.3.4, đỏ 2 lượt CI).
+    await rm(tmpDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
@@ -761,8 +763,8 @@ export async function runSample(
   const baselineTmp = await copyProjectToTemp(ctx.projectDir);
   const baselineReport = await mkdtemp(join(tmpdir(), 'vcs-mutant-baseline-'));
   const baselineOutcome = await runCliTest(baselineTmp, baselineReport, timeoutMs);
-  await rm(baselineTmp, { recursive: true, force: true });
-  await rm(baselineReport, { recursive: true, force: true });
+  await rm(baselineTmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await rm(baselineReport, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   const baseline = { exitCode: baselineOutcome.exitCode, passed: baselineOutcome.passed, total: baselineOutcome.total };
   if (baselineOutcome.exitCode !== 0 || baselineOutcome.failed + baselineOutcome.errored > 0) {
     throw new Error(
