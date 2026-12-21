@@ -67,6 +67,7 @@ import {
   parseEvidenceResults,
   parseExistingTests,
   parseRequirementsYaml,
+  resolveSetTestIds,
   planGeneration,
   regenerateRecipe,
   reserializeCandidate,
@@ -701,6 +702,37 @@ export class VerifyService {
         };
       }),
       drift,
+      diagnostics: [...loaded.diagnostics, ...loadedSets.diagnostics],
+    };
+  }
+
+  /**
+   * Index cho validate procedure FAT (P6.3.7 Q1): test id/tags, set đã
+   * resolve, requirement id — đọc tươi như gateInputs.
+   */
+  fatIndex(): {
+    testIds: Set<string>;
+    sets: Map<string, string[]>;
+    testTags: Map<string, string[]>;
+    requirementIds: Set<string>;
+    diagnostics: Diagnostic[];
+  } {
+    const loaded = this.#load();
+    const loadedSets = loadScenarioSetsYaml(this.#read('verify/sets.yaml'));
+    const candidates = loaded.allTests.map((t) => ({
+      id: t.id,
+      tags: t.tags,
+      ...(t.generated !== undefined
+        ? { generated: t.generated as { template?: string } }
+        : {}),
+    }));
+    return {
+      testIds: new Set(loaded.allTests.map((t) => t.id)),
+      sets: new Map(
+        loadedSets.sets.map((set) => [set.id, resolveSetTestIds(set, candidates)]),
+      ),
+      testTags: new Map(loaded.allTests.map((t) => [t.id, t.tags])),
+      requirementIds: new Set(loaded.requirements.map((r) => r.id)),
       diagnostics: [...loaded.diagnostics, ...loadedSets.diagnostics],
     };
   }

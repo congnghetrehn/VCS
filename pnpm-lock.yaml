@@ -129,6 +129,9 @@ importers:
       '@vcs/comms':
         specifier: workspace:*
         version: link:../../packages/comms
+      '@vcs/fat':
+        specifier: workspace:*
+        version: link:../../packages/fat
       '@vcs/importers':
         specifier: workspace:*
         version: link:../../packages/importers
@@ -210,6 +213,9 @@ importers:
       '@vcs/comms':
         specifier: workspace:*
         version: link:../../packages/comms
+      '@vcs/fat':
+        specifier: workspace:*
+        version: link:../../packages/fat
       '@vcs/hmi':
         specifier: workspace:*
         version: link:../../packages/hmi

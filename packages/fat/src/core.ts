@@ -166,7 +166,7 @@ export function evaluateGateRule(rule: GateRule, counts: PunchCounts): boolean {
 export interface ResultWriteInput {
   step: ExpandedStep;
   /** Trạng thái người chọn (manual/note/gate tự đánh giá ở biên). */
-  status?: ResultStatus;
+  status?: ResultStatus | undefined;
   /** manual na / deferred: lý do. */
   reason?: string;
   /** measure: giá trị đo. */
@@ -300,7 +300,7 @@ export function waiverExpired(expires: string | undefined, nowIso: string): bool
 
 export interface DeviationState {
   createdBy: string;
-  decision?: 'approved' | 'rejected';
+  decision?: 'approved' | 'rejected' | undefined;
 }
 
 /** Duyệt deviation một lần, engineer khác người tạo (Q2=A). */

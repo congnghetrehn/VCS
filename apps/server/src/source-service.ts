@@ -202,6 +202,7 @@ const KIND_EXTENSIONS: Record<SourceKind, readonly string[]> = {
   'motor-list': ['csv', 'xlsx'],
   'instrument-list': ['csv', 'xlsx'],
   'scada-tags': ['csv', 'xlsx'],
+  'fat-procedure': ['xlsx', 'csv'],
 };
 
 /** Ngưỡng file lớn đi job lane io (route quyết định). */
