@@ -98,6 +98,9 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
       const result = await previewScenario({
         templateId: selected.id,
         ...(equipmentId !== '' ? { equipmentId } : {}),
+        ...(selected.generates === 'perSequence' && (paramText['sequenceId'] ?? '') !== ''
+          ? { sequenceId: paramText['sequenceId'] }
+          : {}),
         ...(Object.keys(params).length > 0 ? { params } : {}),
       });
       setPreview(result);
@@ -280,6 +283,11 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
               {selected.description !== undefined && (
                 <p className="mt-1 text-sm">{selected.description[lang]}</p>
               )}
+              {selected.generates === 'perSequence' && (
+                <p role="status" className="mt-2 text-sm" data-testid="verify-detail-persequence">
+                  {t(lang, 'verify.library.perSequenceNote')}
+                </p>
+              )}
               {selected.unavailable !== undefined && (
                 <p role="status" className="mt-2 text-sm" data-testid="verify-detail-unavailable">
                   {t(lang, 'verify.library.unavailable')} · {t(lang, 'verify.library.opensAt')}{' '}
@@ -345,7 +353,11 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   data-testid="verify-preview-button"
                   className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
                   disabled={
-                    selected.unavailable !== undefined || equipmentId === '' || busy !== null
+                    selected.unavailable !== undefined ||
+                    busy !== null ||
+                    (selected.generates === 'perSequence'
+                      ? (paramText['sequenceId'] ?? '') === ''
+                      : equipmentId === '')
                   }
                   onClick={() => void runPreview()}
                 >
@@ -360,14 +372,14 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                     className="min-h-11 rounded border border-line bg-transparent px-2"
                     value={copyId}
                     onChange={(e) => { setCopyId(e.target.value); }}
-                    disabled={selected.unavailable !== undefined || !canCopy}
+                    disabled={selected.unavailable !== undefined || selected.generates === 'perSequence' || !canCopy}
                   />
                 </label>
                 <button
                   type="button"
                   data-testid="verify-copy-button"
                   className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
-                  disabled={selected.unavailable !== undefined || !canCopy || busy !== null}
+                  disabled={selected.unavailable !== undefined || selected.generates === 'perSequence' || !canCopy || busy !== null}
                   onClick={() => void runCopy()}
                 >
                   {busy === 'copy'

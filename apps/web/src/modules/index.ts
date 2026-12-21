@@ -323,6 +323,14 @@ export const MODULES: readonly WorkspaceModule[] = [
           if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/library`);
         },
       },
+      {
+        id: 'verify.sequences',
+        title: i18nText('verify.sequences.title'),
+        keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/sequences`);
+        },
+      },
     ],
     routes: [
       ph('/p/:p/verify/dashboard', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
@@ -338,7 +346,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/verify/runs/:id', 'module.verify', 'P6.3.5', 'shell.next.verify'),
       ph('/p/:p/verify/compare', 'module.verify', 'P6.3.5', 'shell.next.verify'),
       ph('/p/:p/verify/coverage', 'module.verify', 'P6.3.3', 'shell.next.verify'),
-      ph('/p/:p/verify/sequences', 'module.verify', 'P6.3.2', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/sequences',
+        title: i18nText('verify.sequences.title'),
+        load: new LazyLoader(() => import('../views/VerifySequencesView.js')),
+      },
       ph('/p/:p/verify/equivalence', 'module.verify', 'P6.3.11', 'shell.next.verify'),
       ph('/p/:p/verify/baselines', 'module.verify', 'P6.3.6', 'shell.next.verify'),
       ph('/p/:p/verify/*', 'module.verify', 'M6.3', 'shell.next.verify', '/legacy/test'),

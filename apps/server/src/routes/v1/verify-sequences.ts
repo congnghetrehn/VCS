@@ -79,8 +79,7 @@ export function registerVerifySequencesRoutes(
     }
   });
 
-  fastify.get(
-    '/api/v1/verify/sequences/:id',
+  fastify.get('/api/v1/verify/sequences/:id',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return;
       try {
@@ -92,8 +91,7 @@ export function registerVerifySequencesRoutes(
     },
   );
 
-  fastify.put(
-    '/api/v1/verify/sequences/:id',
+  fastify.put('/api/v1/verify/sequences/:id',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       const ctx = requireAction(auth, 'editDefinitions', req, reply);
       if (ctx === undefined) return;
@@ -117,8 +115,7 @@ export function registerVerifySequencesRoutes(
     },
   );
 
-  fastify.delete(
-    '/api/v1/verify/sequences/:id',
+  fastify.delete('/api/v1/verify/sequences/:id',
     (req: FastifyRequest<{ Params: IdParams; Querystring: { etag?: string } }>, reply) => {
       const ctx = requireAction(auth, 'editDefinitions', req, reply);
       if (ctx === undefined) return;
@@ -141,8 +138,7 @@ export function registerVerifySequencesRoutes(
     },
   );
 
-  fastify.post(
-    '/api/v1/verify/sequences/:id/preview',
+  fastify.post('/api/v1/verify/sequences/:id/preview',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return;
       try {
