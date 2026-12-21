@@ -82,6 +82,7 @@ import { RunStoreService } from './run-store-service.js';
 import { registerVerifyGenerateRoutes } from './routes/v1/verify-generate.js';
 import { BuilderService } from './builder-service.js';
 import { registerVerifyBuilderRoutes } from './routes/v1/verify-builder.js';
+import { registerVerifyRunsRoutes } from './routes/v1/verify-runs.js';
 import { WorkspaceError } from './workspace.js';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -722,6 +723,12 @@ export class ProjectSession {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path, etag });
       },
+    });
+    registerVerifyRunsRoutes(fastify, {
+      runStore: this.runStore,
+      auth,
+      jobs: this.jobs,
+      allowedOrigins: config.allowedOrigins,
     });
     registerRunFaultsRoutes(fastify, {
       service: this.service,

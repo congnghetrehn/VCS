@@ -185,6 +185,10 @@ export class RunStoreService {
     this.#now = opts?.now ?? (() => new Date());
   }
 
+  dashboardConfig() {
+    return this.#verify.getConfig().config;
+  }
+
   get repo(): StoreRepo {
     return this.#repo;
   }
@@ -517,15 +521,12 @@ export class RunStoreService {
     if (files.length === 0) {
       throw vfError(422, 'VF-E014', 'không có file test nào để chạy (tests/**/*.test.yaml rỗng)');
     }
-    const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const grep =
-      input.grep ??
-      (testIds.length > 0 ? `^(${testIds.map(escapeRe).join('|')})$` : undefined);
     return {
       jobInput: {
         files,
         ...(input.seed !== undefined ? { seed: input.seed } : {}),
-        ...(grep !== undefined ? { grep } : {}),
+        ...(testIds.length > 0 ? { testIds } : {}),
+        ...(input.grep !== undefined ? { grep: input.grep } : {}),
         ...(input.tag !== undefined ? { tag: input.tag } : {}),
       },
       setIds,

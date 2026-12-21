@@ -34,6 +34,7 @@ export interface TestJobInput {
   grep?: string;
   tag?: string;
   failFast?: boolean;
+  testIds?: string[];
 }
 
 export type TestJobStatus = 'running' | 'done' | 'error' | 'cancelled';
@@ -314,6 +315,7 @@ export async function runSuiteInProcess(
     },
   });
   const selection: RunSelection = {};
+  if (input.testIds !== undefined) selection.testIds = input.testIds;
   if (input.grep !== undefined) selection.grep = input.grep;
   if (input.tag !== undefined) selection.tag = input.tag;
   if (input.failFast === true) selection.failFast = true;
