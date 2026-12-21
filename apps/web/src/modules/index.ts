@@ -324,6 +324,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.generate',
+        title: i18nText('verify.generate.title'),
+        keywords: ['verify', 'generate', 'sinh test', 'wizard', 'dedupe', 'manifest'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/generate`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -339,7 +347,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('verify.library.title'),
         load: new LazyLoader(() => import('../views/VerifyLibraryView.js')),
       },
-      ph('/p/:p/verify/generate', 'module.verify', 'P6.3.3', 'shell.next.verify', '/legacy/ce'),
+      {
+        path: '/p/:p/verify/generate',
+        title: i18nText('verify.generate.title'),
+        load: new LazyLoader(() => import('../views/VerifyGenerateView.js')),
+      },
       ph('/p/:p/verify/builder/:id', 'module.verify', 'P6.3.4', 'shell.next.verify'),
       legacyRoute('/p/:p/verify/tests', 'module.verify'),
       ph('/p/:p/verify/runs', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
