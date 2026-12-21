@@ -211,6 +211,7 @@
 - [55. P6.2.4 Faults/events/snapshots/controller (2026-12-20)](#55-p624-faultseventssnapshotscontroller-2026-12-20)
 - [56. P6.2.5 Recording scrub/to-test + G6.2 (2026-12-21)](#56-p625-recording-scrubto-test--g62-2026-12-21)
 - [57. P6.3.1 Scenario library + pack core-scenarios (2026-12-21)](#57-p631-scenario-library--pack-core-scenarios-2026-12-21)
+- [58. T-OQ-022/023 String bridge + SingleStep_CT (2026-12-21)](#58-t-oq-022023-string-bridge--singlestep_ct-2026-12-21)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8708,3 +8709,13 @@ docs/parity). Điểm chính đã chạy thật:
 **Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-538 (ngữ pháp placeholder/điều kiện/action), OQ-539 (pack/valve/switch/nhúng bundle), OQ-540 (motor tương đương thân test), OQ-541 (fixture fake PLC), OQ-542 (copy/shadow/sets/whitelist), OQ-543 (vai API/CLI/UI + giới hạn V2).
 
 **Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.2 sequence model theo roadmap.
+
+**Chưa chạy:** gate độc lập bản sao sạch + PR + CI + merge develop (coordinator sau khi nhánh push), Windows CI/máy thật/rig PLCSIM, PID hãng, series CSV, alarm, lint toàn repo exit 0 trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite, unit toàn repo. Việc tiếp: gate độc lập → PR → CI xanh → merge → anh Tiến xác nhận G6.2 (OQ-517…531 + OQ-532…537).
+
+## 58. T-OQ-022/023 String bridge + SingleStep_CT (2026-12-21)
+
+> Anh Tiến duyệt 2026-12-21 08:28 +07 nguyên văn: "Em sửa T-OQ-022/023 và đóng kit delta trước, anh chốt ngày rig sau" (phê duyệt gộp: triển khai + gate độc lập bản sao sạch + PR + merge develop khi CI xanh). Nguồn: rig K2 2026-12-18 — tag String `DB_RIG_Str.strTag` không hiện kiểu String trong `tags.list`, đọc/ghi lỗi `BRG-E014 PrimitiveDataType=Unspecified`; `setMode singleStepCT` lỗi `BRG-E020` dù probe cho `SingleStep_CT=2` (docs/open-questions.md/OQ-472, docs/open-questions.md/OQ-473).
+
+**Đã làm (code VM, nhánh `fix/t-oq-022-023-bridge` từ `origin/develop` `aa6c966`):** `PlcSimBackend` suy kiểu dùng chung cho đọc/ghi/`tags.list` từ cả `PrimitiveDataType` lẫn `DataType` của STagInfo (đường ghi cũ chỉ xét `PrimitiveDataType` — bất đối xứng với đường đọc); `tags.list` hiện `DataType` khi `PrimitiveDataType` là `Unspecified`/rỗng; cả hai trường không nói rõ kiểu (kể cả `WString`, chưa chứng minh) giữ `BRG-E014` tường minh kèm nguyên văn hai trường + dump mọi member STagInfo (`ReflectionInstance.DumpMembers`, trần 500 ký tự) để một lượt rig trả đủ bằng chứng, không đoán mapping. `SetTimeMode("singleStepCT")` nối `EOperatingMode=2` + đăng ký sync point như SingleStep_C; `singleStepCP` giữ `BRG-E020` (chưa nối/đo). Test fake seam mới: String Unspecified+DataType `String[32]` đọc/ghi/list, Unspecified cả hai → `BRG-E014` kèm dump, `WString` → `BRG-E014`, CT đặt mode 2 + khôi phục default, CP vẫn `BRG-E020`.
+
+**CHƯA CHẠY:** PLCSIM thật trên rig — đọc/ghi String và lag SingleStep_CT chưa có số đo; docs/open-questions.md/OQ-472 và docs/open-questions.md/OQ-473 **chưa đóng** phần cần số đo rig. Kit delta retest chỉ hai bước này (không chạy lại K1–K3) đóng ngoài repo; anh Tiến chốt ngày rig sau, gộp K4/K5 cùng buổi.
