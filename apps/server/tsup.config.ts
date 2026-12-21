@@ -1,7 +1,33 @@
 // Bundle ESM cho @vcs/server (M0 §3.2, `pnpm build`).
 // Bundle cả package workspace @vcs/* (noExternal) để dist chạy độc lập;
 // node_modules ngoài (fastify, pino, ws) giữ external.
+import { cpSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsup';
+
+// Asset runtime của @vcs/testing đọc qua import.meta.url (std/macros.yaml
+// của DSL loader, i18n báo cáo): bundle dist phải mang theo đúng đường
+// tương đối ./std + ./i18n cạnh file bundle/chunk, không thì verify
+// preview / test / report từ dist chết ENOENT (gate P6.3.1).
+const here = dirname(fileURLToPath(import.meta.url));
+const copyTestingAssets = {
+  name: 'copy-testing-assets',
+  setup(build: { onEnd: (cb: () => void) => void }): void {
+    build.onEnd(() => {
+      const assets: [string, string][] = [
+        ['packages/testing/src/dsl/std/macros.yaml', 'std/macros.yaml'],
+        ['packages/testing/src/report/i18n/vi.json', 'i18n/vi.json'],
+        ['packages/testing/src/report/i18n/en.json', 'i18n/en.json'],
+      ];
+      for (const [src, dest] of assets) {
+        const absDest = join(here, 'dist', ...dest.split('/'));
+        mkdirSync(dirname(absDest), { recursive: true });
+        cpSync(join(here, '..', '..', ...src.split('/')), absDest);
+      }
+    });
+  },
+};
 
 export default defineConfig({
   entry: ['src/index.ts', 'src/main.ts'],
@@ -30,4 +56,5 @@ export default defineConfig({
   // báo dep trực tiếp cùng version ở package.json).
   external: ['yaml', 'proper-lockfile', 'exceljs', 'node-opcua', 'node-opcua-crypto', 'better-sqlite3', 'chokidar', 'yazl', 'yauzl'],
   noExternal: [/^@vcs\//],
+  esbuildPlugins: [copyTestingAssets],
 });
