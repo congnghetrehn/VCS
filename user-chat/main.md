@@ -6317,3 +6317,11 @@ Log tới thời điểm 2026-12-21 07:30 +07.
 ---
 Log tới thời điểm 2026-12-21 08:28 +07.
 ---
+
+## 2026-12-21 09:24 +07 — T-OQ-022/023 xong phần VM, kit delta đã đóng
+
+**Em Mi:** Xong rồi anh Tiến ạ — T-OQ-022 mapping String bridge + T-OQ-023 nối SingleStep_CT đã merge develop b20429e qua PR #170, kit delta vcs-rig-delta-2026-12-21.zip 30.091 byte SHA-256 28515f1a…fe6. Gate: dotnet 184/184, unit chạy lại riêng 11 file timeout 109/109, CI 8/8. CHƯA CHẠY rig thật: String/lag CT chờ buổi rig anh chốt ngày, gộp K4/K5, không chạy lại K1–K3.
+
+---
+Log tới thời điểm 2026-12-21 09:24 +07.
+---

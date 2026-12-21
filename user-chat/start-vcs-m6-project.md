@@ -281,3 +281,9 @@ Xác nhận G6.2 + OQ-517…537, chốt A hết Q1–Q3, em triển khai P6.3.1 
 
 ## 2026-12-21 07:24 +07 — Charmy_03
 Dạ, em Mi ghi nhận G6.2 đã xác nhận ạ, chạy trọn P6.3.1 scenario library với phê duyệt gộp. Xong em báo kèm plan P6.3.2.
+
+## 2026-12-21 09:20 +07 — Charmy_03 (báo cáo P6.3.1)
+P6.3.1 xong PR #169 merge develop `5349f4e`, main nguyên, G6.2 ghi xác nhận: scenario library 29 mẫu 9 model PASS+FAIL, motor tương đương crusher. Gate unit 6275/1, bundle 205,3KB, baseline hash không đổi, CI Windows 8/8; gate bắt copy id sai/PASS giả/asset dist thiếu sửa gốc. Đang lập plan P6.3.2 sequence.
+
+## 2026-12-21 09:22 +07 — Charmy_03 (plan P6.3.2)
+Plan P6.3.2 sequence schema, GS-01…07, DR-010/011 chạy thật; crusher thiếu group command nên GS UNBOUND có lý do. Ba câu A: Q1 schema strict; Q2 bindings nhóm lệnh PLC thật UNBOUND từng case; Q3 fixture SoftPlc PASS/FAIL + crusher DR thật giới hạn OQ. Option chốt A gộp phê duyệt.
