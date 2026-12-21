@@ -347,3 +347,15 @@ Dạ, em Mi tiếp tục khôi phục plan ngay ạ, xong em báo PR để anh m
 
 ## 2026-12-21 12:01 +07 — Charmy_03 (khôi phục plan xong)
 PR #172 merge develop `faeb916`, main nguyên: 17 plan docs/plans/P6.0.1…P6.3.2 + README, ghi rõ bản khôi phục 21/12/2026, CI xanh. Thiếu sót: tóm tắt trung thực, chi tiết wireframe/commit còn ở lịch sử chat; P6.3.3 tự thêm theo luật mới.
+
+## 2026-12-21 13:33 +07 — Charmy_03 (báo cáo P6.3.3)
+P6.3.3 xong PR #173 merge develop `c799525`, main nguyên, docs/plans/P6.3.3.md đã vào PR: wizard/dedupe/manifest/coverage dự kiến-chứng minh. Gate unit 6349/1, bundle 211,9KB, baseline hash không đổi, CI Windows 8/8; gate bắt 3 lỗi sửa gốc. Đang lập plan P6.3.4 scenario builder.
+
+## 2026-12-21 13:34 +07 — Charmy_03 (plan P6.3.4)
+Plan P6.3.4 scenario builder timeline/YAML hai chiều/draft/tham số hóa, commit đầu docs/plans/P6.3.4.md. Ba câu A: Q1 chỉ ghi tests/manual generated chỉ-đọc; Q2 draft cô lập không bằng chứng; Q3 tham số hóa có kiểu preview expand không shadow core. Option chốt A gộp phê duyệt.
+
+## 2026-12-21 13:35 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.4 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 13:35 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.3.4 với phê duyệt gộp ạ, commit đầu là docs/plans/P6.3.4.md. Xong em báo kèm plan P6.3.5.
