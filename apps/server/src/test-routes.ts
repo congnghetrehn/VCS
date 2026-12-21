@@ -18,6 +18,7 @@ import { createServerSimulationFactory } from './test-factory.js';
 import { TestJobStore, type TestJobInput } from './test-jobs.js';
 import type { WsHub } from './ws.js';
 import type { JobService } from './jobs.js';
+import type { RunStoreService } from './run-store-service.js';
 
 const runBodySchema = z.object({
   files: z.array(z.string().min(1)).min(1).max(50),
@@ -38,6 +39,8 @@ export interface TestRoutesOptions {
   hub?: WsHub;
   /** P6.0.2: test job chạy qua JobService lane sim khi có. */
   jobService?: JobService;
+  /** P6.3.5: persist run chính thức vào RunStore. */
+  runStore?: RunStoreService;
   /** Tạo factory cho mỗi job (mặc định nạp project từ đĩa mỗi job). */
   createFactory?: () => SimulationFactory;
 }
@@ -55,6 +58,7 @@ export function registerTestRoutes(
       opts.hub?.broadcastTestProgress(jobId, done, total, lastId, lastStatus as TestStatus);
     },
     opts.jobService,
+    opts.runStore,
   );
 
   fastify.post('/api/v1/test/run', async (request, reply) => {
@@ -80,7 +84,7 @@ export function registerTestRoutes(
         .send({ error: 'đang có job test chạy — chờ job hiện tại xong rồi chạy lại (B69)' });
     }
     const job = store.start(input);
-    return reply.status(202).send({ jobId: job.id, status: job.status });
+    return reply.status(202).send({ jobId: job.id, status: job.status, ...(job.runId !== undefined ? { runId: job.runId } : {}) });
   });
 
   fastify.get('/api/v1/test/jobs/:id', async (request, reply) => {

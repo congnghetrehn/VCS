@@ -1123,6 +1123,30 @@ export class StoreRepo {
     }));
   }
 
+  /** Mọi test của run test đã đóng (evidence coverage adapter). */
+  listClosedRunTests(): RunTestRecord[] {
+    const rows = this.#driver
+      .prepare(
+        `SELECT rt.* FROM run_tests rt JOIN runs r ON r.id = rt.run_id
+         WHERE r.kind='test' AND r.ended IS NOT NULL ORDER BY rt.run_id, rt.test_id`,
+      )
+      .all() as Array<Record<string, unknown>>;
+    return rows.map(toRunTest);
+  }
+
+  listRunExpectationsBulk(runIds: string[]): RunExpectationRecord[] {
+    const out: RunExpectationRecord[] = [];
+    for (let i = 0; i < runIds.length; i += 400) {
+      const chunk = runIds.slice(i, i + 400);
+      if (chunk.length === 0) continue;
+      const rows = this.#driver
+        .prepare(`SELECT * FROM run_expectations WHERE run_id IN (${chunk.map(() => '?').join(',')}) ORDER BY run_id, test_id, idx`)
+        .all(...chunk) as Array<Record<string, unknown>>;
+      out.push(...rows.map(toRunExpectation));
+    }
+    return out;
+  }
+
   /** Đếm run test đã đóng + file bằng chứng tương đương adapter cũ. */
   countClosedTestRuns(): number {
     const row = this.#driver

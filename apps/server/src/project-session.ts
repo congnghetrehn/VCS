@@ -78,6 +78,7 @@ import { registerVerifyLibraryRoutes } from './routes/v1/verify-library.js';
 import { SequenceService } from './sequence-service.js';
 import { registerVerifySequencesRoutes } from './routes/v1/verify-sequences.js';
 import { VerifyService } from './verify-service.js';
+import { RunStoreService } from './run-store-service.js';
 import { registerVerifyGenerateRoutes } from './routes/v1/verify-generate.js';
 import { BuilderService } from './builder-service.js';
 import { registerVerifyBuilderRoutes } from './routes/v1/verify-builder.js';
@@ -193,6 +194,7 @@ export class ProjectSession {
   readonly scenarioLibrary: ScenarioProjectLibrary;
   readonly sequences: SequenceService;
   readonly verify: VerifyService;
+  readonly runStore: RunStoreService;
   readonly builder: BuilderService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
@@ -234,6 +236,7 @@ export class ProjectSession {
       scenarioLibrary: ScenarioProjectLibrary;
       sequences: SequenceService;
       verify: VerifyService;
+      runStore: RunStoreService;
       builder: BuilderService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
@@ -269,6 +272,7 @@ export class ProjectSession {
     this.scenarioLibrary = parts.scenarioLibrary;
     this.sequences = parts.sequences;
     this.verify = parts.verify;
+    this.runStore = parts.runStore;
     this.builder = parts.builder;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
@@ -460,7 +464,16 @@ export class ProjectSession {
     }));
     const scenarioLibrary = new ScenarioProjectLibrary(dir);
     const sequences = new SequenceService(dir);
-    const verify = new VerifyService(dir);
+    // P6.3.5: coverage evidence từ RunStore; import .vcs/test-runs cũ
+    // idempotent lúc mở (không xóa thư mục cũ, hỏng → diagnostic).
+    const runStoreHolder: { current?: RunStoreService } = {};
+    const verify = new VerifyService(dir, {
+      evidenceProvider: () => (runStoreHolder.current as RunStoreService).evidence(),
+    });
+    const runStore = new RunStoreService(dir, repo, artifacts, verify, { audit: auditSink });
+    runStoreHolder.current = runStore;
+    const legacyImport = await runStore.importLegacy();
+    for (const d of legacyImport.diagnostics) diagnosticsRing.push(d, null, null);
     const builder = new BuilderService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
@@ -583,6 +596,7 @@ export class ProjectSession {
       scenarioLibrary,
       sequences,
       verify,
+      runStore,
       builder,
       snapshots,
       diagnosticsRing,
@@ -736,7 +750,7 @@ export class ProjectSession {
     });
     registerImportRoutes(fastify, this.importSessions, this.dir, this.#deps.templatesDir);
     registerPlantRoutes(fastify, this.dir);
-    registerTestRoutes(fastify, this.dir, { hub: this.hub, jobService: this.jobs });
+    registerTestRoutes(fastify, this.dir, { hub: this.hub, jobService: this.jobs, runStore: this.runStore });
     registerCeRoutes(fastify, this.dir);
     registerCommsRoutes(fastify, {
       manager: this.manager,
