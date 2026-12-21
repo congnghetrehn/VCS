@@ -88,7 +88,7 @@ describe('TopologyService', () => {
     expect(ce.length).toBeGreaterThan(0);
     expect(ce[0]?.evidence[0]?.detail).toContain('C&E');
     expect(nodes.length).toBeGreaterThan(0);
-    expect(sequenceNote).toContain('điểm cắm');
+    expect(sequenceNote).toContain('materialPath của 1/1 sequence');
     expect(existsSync(join(dir, 'plant', 'topology.yaml'))).toBe(false);
   });
 });

@@ -42,11 +42,11 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const [newId, setNewId] = useState('');
 
-  const select = useCallback(async (id: string) => {
+  const select = useCallback(async (id: string, keepNote = false) => {
     setSelectedId(id);
     setPreview(null);
     setActionError(null);
-    setSavedNote(null);
+    if (!keepNote) setSavedNote(null);
     try {
       const detail = await fetchSequence(id);
       setDraft(structuredClone(detail.sequence));
@@ -62,7 +62,7 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
       setData(fresh);
       setError(null);
       const first = keepId ?? fresh.sequences[0]?.id;
-      if (first !== undefined) await select(first);
+      if (first !== undefined) await select(first, keepId !== undefined);
       else {
         setSelectedId(null);
         setDraft(null);
@@ -617,8 +617,9 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
 
             <div className="mt-4 flex flex-wrap gap-2">
               <button
-                type="submit"
+                type="button"
                 data-testid="seq-save"
+                onClick={() => void runSave()}
                 className={btnCls}
                 disabled={!canEdit || busy !== null}
               >

@@ -217,7 +217,7 @@ export class SequenceService {
         }).map((d) => (d.file === undefined ? { ...d, file: f.path } : d)),
       );
     }
-    out.push(...validateGroupBindingKeys(ctx.bindings, [...seen.keys()]));
+    out.push(...validateGroupBindingKeys(ctx.bindings, new Set(seen.keys())));
     return out;
   }
 
