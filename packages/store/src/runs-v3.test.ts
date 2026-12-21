@@ -93,7 +93,7 @@ describe('run hai pha + trigger chỉ-thêm', () => {
   });
 
   it('xóa engineer qua repo: permit + audit + con bị xóa; FAT tham chiếu chặn', () => {
-    const { repo } = setup();
+    const { repo, store } = setup();
     repo.insertRun({ id: 'run-2', kind: 'test', started: '2026-12-21T00:00:00.000Z', status: 'running' });
     repo.closeRun('run-2', { ended: '2026-12-21T00:01:00.000Z', status: 'done' },
       [{ runId: 'run-2', testId: 't1', status: 'FAIL' }]);
@@ -103,6 +103,11 @@ describe('run hai pha + trigger chỉ-thêm', () => {
     const audit = repo.listAudit({ limit: 10, offset: 0 });
     expect(audit.items.some((a) => a.action === 'verify.run.deleted' && a.entity === 'run-2')).toBe(true);
     expect(repo.deleteRun('run-2', 'eng', 'engineer')).toBe(false);
+    // Permit tiêu hủy sau xóa: run mới tái dùng id không xóa ngoài được.
+    repo.insertRun({ id: 'run-2', kind: 'test', started: '2026-12-21T02:00:00.000Z', status: 'running' });
+    repo.closeRun('run-2', { ended: '2026-12-21T02:01:00.000Z', status: 'done' });
+    expect(() => store.driver.prepare("DELETE FROM runs WHERE id='run-2'").run()).toThrow(/STO-E002/);
+    expect(repo.deleteRun('run-2', 'eng', 'engineer')).toBe(true);
 
     repo.insertRun({ id: 'run-3', kind: 'test', started: '2026-12-21T00:00:00.000Z', status: 'running' });
     repo.closeRun('run-3', { ended: '2026-12-21T00:01:00.000Z', status: 'done' });

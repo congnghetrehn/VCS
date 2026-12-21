@@ -230,6 +230,64 @@ describe('evaluateGate', () => {
   });
 });
 
+describe('evaluateGate — hồi quy gate độc lập P6.3.5', () => {
+  const now = '2026-12-21T12:00:00.000Z';
+  const config = () => verifyConfigSchema.parse({
+    schemaVersion: 1,
+    coverage: { thresholds: {}, gate: { mode: 'block', requiredSets: ['smoke'] } },
+  });
+
+  it('required set resolve rỗng / run cancelled đều fail, không pass im lặng', () => {
+    const empty = evaluateGate({
+      config: config(),
+      sets: [{ setId: 'ghost', expectedTestIds: [], latestRun: { run: run('r1'), tests: [] } }],
+      coverage: [], waivers: [], nowIso: now,
+    });
+    expect(empty.verdict).toBe('fail');
+    expect(empty.items[0]?.reasons.join(' ')).toContain('không resolve ra test');
+
+    const cancelled = evaluateGate({
+      config: config(),
+      sets: [{
+        setId: 'smoke', expectedTestIds: ['t1'],
+        latestRun: { run: run('r2', { status: 'cancelled' }), tests: [test('r2', 't1', 'PASS')] },
+      }],
+      coverage: [], waivers: [], nowIso: now,
+    });
+    expect(cancelled.verdict).toBe('fail');
+    expect(cancelled.items[0]?.reasons.join(' ')).toContain("không phải done");
+  });
+
+  it('waiver wildcard * không áp; hết hạn theo instant kể cả offset +07:00', () => {
+    const base = {
+      config: config(),
+      sets: [{
+        setId: 'smoke', expectedTestIds: ['t1'],
+        latestRun: { run: run('r1'), tests: [test('r1', 't1', 'FAIL')] },
+      }],
+      coverage: [], nowIso: now,
+    };
+    const wildcard = evaluateGate({
+      ...base,
+      waivers: [{
+        id: 'w1', scopeKind: 'set' as const, scopeKey: '*', reason: 'r', actor: 'eng',
+        created: '2026-12-21T00:00:00.000Z', expires: '2026-12-28T00:00:00.000Z',
+      }],
+    });
+    expect(wildcard.verdict).toBe('fail');
+
+    // 18:00+07:00 = 11:00Z < now 12:00Z: đã hết hạn dù chuỗi lớn hơn.
+    const offsetExpired = evaluateGate({
+      ...base,
+      waivers: [{
+        id: 'w2', scopeKind: 'set' as const, scopeKey: 'smoke', reason: 'r', actor: 'eng',
+        created: '2026-12-21T00:00:00.000Z', expires: '2026-12-21T18:00:00+07:00',
+      }],
+    });
+    expect(offsetExpired.verdict).toBe('fail');
+  });
+});
+
 describe('evidenceFromRunRows', () => {
   it('dựng EvidenceTest khớp hình dạng results.json', () => {
     const ev = evidenceFromRunRows([{

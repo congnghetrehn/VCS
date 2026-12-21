@@ -159,9 +159,17 @@ export function registerVerifyRunsRoutes(
       let cursor: { started: string; id: string } | undefined;
       if (q['cursor'] !== undefined) {
         try {
-          cursor = JSON.parse(
+          const parsed: unknown = JSON.parse(
             Buffer.from(q['cursor'], 'base64url').toString('utf8'),
-          ) as { started: string; id: string };
+          );
+          if (
+            typeof parsed !== 'object' || parsed === null ||
+            typeof (parsed as Record<string, unknown>)['started'] !== 'string' ||
+            typeof (parsed as Record<string, unknown>)['id'] !== 'string'
+          ) {
+            throw new Error('cursor shape');
+          }
+          cursor = parsed as { started: string; id: string };
         } catch {
           throw new VerifyServiceError(400, [
             diag('VF-E014', 'error', 'cursor runs không hợp lệ', undefined, VF_CATALOG.get('VF-E014')?.hint),
@@ -250,9 +258,11 @@ export function registerVerifyRunsRoutes(
         ]);
       }
       const bytes = await runStore.artifactBytes(artifactId);
+      // id/testId từ URL không được chèn quote/CRLF vào header.
+      const safeFilename = filename.replace(/[^A-Za-z0-9._-]/g, '_');
       return await reply
         .header('Content-Type', contentType)
-        .header('Content-Disposition', `attachment; filename="${filename}"`)
+        .header('Content-Disposition', `attachment; filename="${safeFilename}"`)
         .send(bytes);
     } catch (err) {
       sendError(reply, err);
@@ -408,13 +418,14 @@ export function registerVerifyRunsRoutes(
   });
 
   fastify.post('/api/v1/verify/gate/evaluate', (req, reply) => {
-    const ctx = requireAction(auth, 'viewData', req, reply);
-    if (ctx === undefined) return;
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
     try {
       const body = gateEvaluateBodySchema.parse(req.body ?? {});
+      // Evaluate là đọc (viewData, gồm witness): không ghi audit
+      // waiver.applied mỗi lần gọi — audit đó chỉ ở Run gate/CLI gate,
+      // tránh spam audit log (gate độc lập).
       return runStore.evaluateGate({
         ...(body.runId !== undefined ? { runId: body.runId } : {}),
-        auditActor: ctx,
       });
     } catch (err) {
       sendError(reply, err);

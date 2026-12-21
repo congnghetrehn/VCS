@@ -722,7 +722,13 @@ export async function verifyCompareCommand(
     console.error('vcs verify compare: dùng: vcs verify compare <dir> <runA> <runB> [--json]');
     return 3;
   }
-  const opened = await openCliRunStore(dir);
+  let opened: Awaited<ReturnType<typeof openCliRunStore>>;
+  try {
+    opened = await openCliRunStore(dir);
+  } catch (err) {
+    console.error(`vcs verify compare: không mở được RunStore: ${err instanceof Error ? err.message : String(err)}`);
+    return 3;
+  }
   try {
     const result = opened.runStore.compare(a, b);
     if (opts.json === true) {
@@ -763,7 +769,13 @@ export async function verifyRunsListCommand(
     console.error('vcs verify runs list: dùng: vcs verify runs list <dir> [--set <id>] [--limit <n>] [--json]');
     return 3;
   }
-  const opened = await openCliRunStore(dir);
+  let opened: Awaited<ReturnType<typeof openCliRunStore>>;
+  try {
+    opened = await openCliRunStore(dir);
+  } catch (err) {
+    console.error(`vcs verify runs list: không mở được RunStore: ${err instanceof Error ? err.message : String(err)}`);
+    return 3;
+  }
   try {
     const page = opened.runStore.listRuns({
       kind: 'test',
@@ -783,6 +795,9 @@ export async function verifyRunsListCommand(
       console.log(`tổng ${String(page.total)} run`);
     }
     return 0;
+  } catch (err) {
+    console.error(`vcs verify runs list: ${err instanceof Error ? err.message : String(err)}`);
+    return 3;
   } finally {
     opened.close();
   }
@@ -797,7 +812,13 @@ export async function verifyRunsShowCommand(
     console.error('vcs verify runs show: dùng: vcs verify runs show <dir> <runId> [--json]');
     return 3;
   }
-  const opened = await openCliRunStore(dir);
+  let opened: Awaited<ReturnType<typeof openCliRunStore>>;
+  try {
+    opened = await openCliRunStore(dir);
+  } catch (err) {
+    console.error(`vcs verify runs show: không mở được RunStore: ${err instanceof Error ? err.message : String(err)}`);
+    return 3;
+  }
   try {
     const detail = opened.runStore.getRunDetail(id);
     if (opts.json === true) {

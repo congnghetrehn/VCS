@@ -412,7 +412,13 @@ export interface GateEvaluation {
 }
 
 export function isWaiverActive(w: GateWaiverLike, nowIso: string): boolean {
-  return w.revokedAt === undefined && w.created <= nowIso && nowIso < w.expires;
+  // So theo instant, không so chuỗi: expires có offset (+07:00) vẫn
+  // hết hạn đúng thời điểm thật; ngày hỏng → không active (fail-safe).
+  const created = Date.parse(w.created);
+  const expires = Date.parse(w.expires);
+  const now = Date.parse(nowIso);
+  if (Number.isNaN(created) || Number.isNaN(expires) || Number.isNaN(now)) return false;
+  return w.revokedAt === undefined && created <= now && now < expires;
 }
 
 export function evaluateGate(input: {
@@ -426,8 +432,10 @@ export function evaluateGate(input: {
   const gate = input.config.coverage.gate;
   const active = input.waivers.filter((w) => isWaiverActive(w, input.nowIso));
   const applied = new Set<string>();
+  // Khớp scopeKey chính xác, KHÔNG wildcard '*': waiver một scope
+  // không được âm thầm waive mọi set/coverage/test (gate độc lập).
   const findWaiver = (kind: GateWaiverLike['scopeKind'], key: string): GateWaiverLike | undefined =>
-    active.find((w) => w.scopeKind === kind && (w.scopeKey === key || w.scopeKey === '*'));
+    active.find((w) => w.scopeKind === kind && w.scopeKey === key);
   const items: GateItem[] = [];
 
   for (const set of input.sets) {
@@ -436,10 +444,22 @@ export function evaluateGate(input: {
       missing: [], failed: [], unbound: [], skipped: [],
       ...(set.latestRun !== undefined ? { runId: set.latestRun.run.id } : {}),
     };
+    if (set.expectedTestIds.length === 0) {
+      // Required set không resolve ra test nào (set không có trong
+      // sets.yaml hoặc rỗng) là lỗi cấu hình — không được pass im lặng.
+      item.reasons.push(
+        `set '${set.setId}' không resolve ra test kỳ vọng nào (set thiếu trong verify/sets.yaml hoặc rỗng)`,
+      );
+    }
     if (set.latestRun === undefined) {
       item.reasons.push(`set '${set.setId}' chưa có run đóng nào`);
       item.missing = [...set.expectedTestIds];
     } else {
+      if (set.latestRun.run.status !== 'done') {
+        item.reasons.push(
+          `set '${set.setId}' run gần nhất ${set.latestRun.run.id} status '${set.latestRun.run.status}' không phải done — không phải bằng chứng gate`,
+        );
+      }
       const byId = new Map(set.latestRun.tests.map((t) => [t.testId, t]));
       for (const testId of set.expectedTestIds) {
         const t = byId.get(testId);

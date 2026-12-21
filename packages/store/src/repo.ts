@@ -1063,6 +1063,10 @@ export class StoreRepo {
       this.#run(`xóa trace run ${id}`, 'DELETE FROM run_traces WHERE run_id=?', id);
       this.#run(`gỡ recording khỏi run ${id}`, 'UPDATE recordings SET run_id=NULL WHERE run_id=?', id);
       this.#run(`xóa run ${id}`, 'DELETE FROM runs WHERE id=?', id);
+      // Permit dùng đúng một lần trong transaction này rồi tiêu hủy:
+      // giữ lại sẽ cho phép xóa ngoài một run khác tái dùng cùng id
+      // mà không audit (gate độc lập). Vết lâu dài là audit_log.
+      this.#run(`tiêu hủy permit xóa run ${id}`, 'DELETE FROM run_delete_permits WHERE run_id=?', id);
     });
     return true;
   }
@@ -1123,15 +1127,27 @@ export class StoreRepo {
     }));
   }
 
-  /** Mọi test của run test đã đóng (evidence coverage adapter). */
+  /**
+   * Mọi test của run test đã đóng thành công (evidence coverage):
+   * run cancelled/error không phải bằng chứng phủ (gate độc lập).
+   */
   listClosedRunTests(): RunTestRecord[] {
     const rows = this.#driver
       .prepare(
         `SELECT rt.* FROM run_tests rt JOIN runs r ON r.id = rt.run_id
-         WHERE r.kind='test' AND r.ended IS NOT NULL ORDER BY rt.run_id, rt.test_id`,
+         WHERE r.kind='test' AND r.ended IS NOT NULL AND r.status='done'
+         ORDER BY rt.run_id, rt.test_id`,
       )
       .all() as Array<Record<string, unknown>>;
     return rows.map(toRunTest);
+  }
+
+  /** Mọi results_hash đã persist (dedupe evidence legacy, không trần 10k). */
+  listRunResultsHashes(): string[] {
+    const rows = this.#driver
+      .prepare("SELECT DISTINCT results_hash FROM runs WHERE results_hash IS NOT NULL")
+      .all() as Array<Record<string, unknown>>;
+    return rows.map((row) => String(row['results_hash']));
   }
 
   listRunExpectationsBulk(runIds: string[]): RunExpectationRecord[] {
@@ -1147,10 +1163,12 @@ export class StoreRepo {
     return out;
   }
 
-  /** Đếm run test đã đóng + file bằng chứng tương đương adapter cũ. */
+  /** Đếm run test đã đóng thành công (khớp listClosedRunTests). */
   countClosedTestRuns(): number {
     const row = this.#driver
-      .prepare("SELECT COUNT(*) AS n FROM runs WHERE kind='test' AND ended IS NOT NULL")
+      .prepare(
+        "SELECT COUNT(*) AS n FROM runs WHERE kind='test' AND ended IS NOT NULL AND status='done'",
+      )
       .get() as { n: number };
     return row.n;
   }

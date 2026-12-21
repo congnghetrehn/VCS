@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  COVERAGE_KINDS,
   VF_CATALOG,
   diag,
   type CoverageKind,
@@ -228,12 +229,7 @@ export class RunStoreService {
     // được) chưa import được vào RunStore: gộp evidence quét file cho
     // file chưa có resultsHash trong DB, tránh mất phủ chứng minh cũ.
     // File đã persist/import (hash trùng run) bỏ qua, không đếm đôi.
-    const knownHashes = new Set(
-      this.#repo
-        .listRuns({ kind: 'test', limit: 10000 })
-        .items.map((r) => r.resultsHash)
-        .filter((h): h is string => h !== undefined),
-    );
+    const knownHashes = new Set(this.#repo.listRunResultsHashes());
     const loose: EvidenceTest[] = [];
     let looseFiles = 0;
     const root = join(this.dir, '.vcs', 'test-runs');
@@ -254,6 +250,8 @@ export class RunStoreService {
             ? (parsed as Record<string, unknown>)['resultsHash']
             : undefined;
         if (typeof hash === 'string' && knownHashes.has(hash)) continue;
+        // Hai thư mục legacy cùng resultsHash (copy tay) chỉ đếm một lần.
+        if (typeof hash === 'string') knownHashes.add(hash);
         const evidence = parseEvidenceResults(parsed);
         if (evidence !== null) {
           looseFiles += 1;
@@ -310,14 +308,28 @@ export class RunStoreService {
         skipped += 1;
         continue;
       }
-      const run = await this.persistResult(results, {
-        source: 'imported',
-        started: results.meta.runAtUtc,
-        ...(results.meta.operator !== undefined ? { actor: results.meta.operator } : {}),
-        selection: { importedFrom: `.vcs/test-runs/${entry}` },
-        coverageSnapshot: false,
-      });
-      imported.push(run.id);
+      try {
+        const run = await this.persistResult(results, {
+          source: 'imported',
+          started: results.meta.runAtUtc,
+          ...(results.meta.operator !== undefined ? { actor: results.meta.operator } : {}),
+          selection: { importedFrom: `.vcs/test-runs/${entry}` },
+          coverageSnapshot: false,
+        });
+        imported.push(run.id);
+      } catch (err) {
+        // Một file import lỗi (vd trùng test id) không abort cả lượt
+        // mở session; diagnostic rõ file, các file khác vẫn import.
+        diagnostics.push(
+          diag(
+            'VF-E014',
+            'error',
+            `import run cũ bỏ qua .vcs/test-runs/${entry}/results.json: ${err instanceof Error ? err.message : String(err)}`,
+            { file: `.vcs/test-runs/${entry}/results.json` },
+            VF_CATALOG.get('VF-E014')?.hint,
+          ),
+        );
+      }
     }
     if (imported.length > 0) {
       this.#audit?.({
@@ -494,7 +506,13 @@ export class RunStoreService {
       seed: results.meta.seed,
       controllerMode: results.meta.controller?.mode ?? 'builtin',
     });
-    return this.closeWithResult(runId, results, opts);
+    try {
+      return await this.closeWithResult(runId, results, opts);
+    } catch (err) {
+      // Đóng lỗi (vd trùng test id) → run error có vết, không treo running.
+      this.failRun(runId, 'error', err instanceof Error ? err.message : String(err));
+      throw err;
+    }
   }
 
   /** Đóng run lỗi/hủy không có kết quả: cancelled/error, không verdict giả. */
@@ -549,6 +567,20 @@ export class RunStoreService {
       testIds.push(...resolveSetTestIds(set, inputs.tests));
     }
     testIds = [...new Set(testIds)].sort();
+    // testId lạ / set resolve rỗng phải lỗi ồn: rơi xuống "chạy mọi
+    // file" sẽ gắn setIds cho run không đúng lựa chọn (gate độc lập).
+    const knownIds = new Set(inputs.tests.map((t) => t.id));
+    const unknown = (input.testIds ?? []).filter((id) => !knownIds.has(id));
+    if (unknown.length > 0) {
+      throw vfError(422, 'VF-E009', `test không có trong dự án: ${unknown.join(', ')}`);
+    }
+    if (setIds.length > 0 && testIds.length === 0 && input.files === undefined) {
+      throw vfError(
+        422,
+        'VF-E009',
+        `set ${setIds.join(', ')} không resolve ra test nào — kiểm verify/sets.yaml và tag/template của test`,
+      );
+    }
     let files = input.files;
     if (files === undefined && testIds.length > 0) {
       const wanted = new Set(testIds);
@@ -620,16 +652,22 @@ export class RunStoreService {
     }
     const cancelled = hooks?.signal?.aborted === true;
     let gate: GateEvaluationDto | undefined;
-    if (input.gate === true && !cancelled) {
-      gate = this.evaluateGate({ pendingRun: { runId, results, setIds } });
+    let run: RunRecord;
+    try {
+      if (input.gate === true && !cancelled) {
+        gate = this.evaluateGate({ pendingRun: { runId, results, setIds } });
+      }
+      run = await this.closeWithResult(runId, results, {
+        status: cancelled ? 'cancelled' : 'done',
+        ...(input.rerunOf !== undefined ? { rerunOf: input.rerunOf } : {}),
+        ...(gate !== undefined
+          ? { gateVerdict: gate.verdict, gateDetail: { items: gate.items, mode: gate.mode } }
+          : {}),
+      });
+    } catch (err) {
+      this.failRun(runId, 'error', err instanceof Error ? err.message : String(err));
+      throw err;
     }
-    const run = await this.closeWithResult(runId, results, {
-      status: cancelled ? 'cancelled' : 'done',
-      ...(input.rerunOf !== undefined ? { rerunOf: input.rerunOf } : {}),
-      ...(gate !== undefined
-        ? { gateVerdict: gate.verdict, gateDetail: { items: gate.items, mode: gate.mode } }
-        : {}),
-    });
     this.#audit?.({
       actor: input.actor,
       role: input.role,
@@ -668,8 +706,10 @@ export class RunStoreService {
     const inputs = this.#verify.gateInputs();
     const config = inputs.config;
     const required = config.coverage.gate.requiredSets;
+    // Chỉ run done là bằng chứng gate: cancelled/error không che run
+    // done cũ hơn, cũng không tự qua gate (lõi kiểm thêm status).
     const recent = this.#repo.listRuns({ kind: 'test', limit: 200 }).items
-      .filter((r) => r.ended !== undefined);
+      .filter((r) => r.ended !== undefined && r.status === 'done');
     const testsCache = new Map<string, RunTestRecord[]>();
     const testsOf = (runId: string): RunTestRecord[] => {
       const hit = testsCache.get(runId);
@@ -782,11 +822,30 @@ export class RunStoreService {
     if (ctx.role !== 'engineer') {
       throw vfError(403, 'VF-E016', `vai ${ctx.role} không được tạo waiver (chỉ engineer)`);
     }
-    const now = this.#now();
-    const expires = input.expires ?? new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
-    if (Number.isNaN(Date.parse(expires)) || expires <= now.toISOString()) {
-      throw vfError(422, 'VF-E016', `hạn waiver '${expires}' phải là thời điểm tương lai`);
+    // Scope phải tồn tại thật, không wildcard: waiver gõ sai scope
+    // không bao giờ áp được mà không ai biết; '*' waive quá rộng.
+    const inputs = this.#verify.gateInputs();
+    const scopeKnown =
+      input.scopeKind === 'coverage'
+        ? (COVERAGE_KINDS as readonly string[]).includes(input.scopeKey)
+        : input.scopeKind === 'set'
+          ? input.scopeKey === 'generated' || inputs.sets.some((s) => s.id === input.scopeKey)
+          : inputs.tests.some((t) => t.id === input.scopeKey);
+    if (!scopeKnown) {
+      throw vfError(
+        422,
+        'VF-E016',
+        `scope waiver ${input.scopeKind}:${input.scopeKey} không tồn tại (không nhận wildcard '*')`,
+      );
     }
+    const now = this.#now();
+    const expiresMs =
+      input.expires === undefined ? now.getTime() + 7 * 24 * 3600 * 1000 : Date.parse(input.expires);
+    if (Number.isNaN(expiresMs) || expiresMs <= now.getTime()) {
+      throw vfError(422, 'VF-E016', `hạn waiver '${input.expires ?? ''}' phải là thời điểm tương lai`);
+    }
+    // Chuẩn hóa ISO UTC: offset +07:00 không làm waiver sống lâu hơn thật.
+    const expires = new Date(expiresMs).toISOString();
     const rec: GateWaiverRecord = {
       id: newRecordId('waiver'),
       scopeKind: input.scopeKind,

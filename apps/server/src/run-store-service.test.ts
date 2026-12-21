@@ -143,4 +143,27 @@ describe('RunStoreService persist/import/coverage (crusher thật)', () => {
     const audit = repo.listAudit({ limit: 20, offset: 0 });
     expect(audit.items.some((a) => a.action === 'verify.run.deleted' && a.entity === runId)).toBe(true);
   }, 60_000);
+
+  it('waiver scope lạ/wildcard bị chặn; expires offset chuẩn hóa ISO UTC', async () => {
+    const dir = await copyCrusher();
+    const { runStore } = openServices(dir);
+    const eng = { actor: 'eng', role: 'engineer' as const };
+    expect(() => runStore.createWaiver(
+      { scopeKind: 'set', scopeKey: '*', reason: 'waive tất cả' }, eng,
+    )).toThrow(/VF-E016/);
+    expect(() => runStore.createWaiver(
+      { scopeKind: 'coverage', scopeKey: 'khong-co', reason: 'scope gõ sai' }, eng,
+    )).toThrow(/VF-E016/);
+    const future = new Date(Date.now() + 24 * 3600 * 1000);
+    const offset = new Date(future.getTime() + 7 * 3600 * 1000)
+      .toISOString().replace('Z', '+07:00');
+    const w = runStore.createWaiver(
+      { scopeKind: 'coverage', scopeKey: 'ce', reason: 'chờ dữ liệu thật', expires: offset }, eng,
+    );
+    expect(w.expires).toBe(future.toISOString());
+    expect(w.active).toBe(true);
+    // Selection lạ/rỗng lỗi ồn, không chạy mọi file gắn nhãn set.
+    expect(() => runStore.resolveSelection({ testIds: ['KHONG-CO'], actor: 'eng', role: 'engineer' }))
+      .toThrow(/VF-E009/);
+  }, 60_000);
 });
