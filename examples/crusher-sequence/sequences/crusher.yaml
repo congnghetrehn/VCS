@@ -4,7 +4,7 @@
 # PLC thật nên test GS-01…GS-07 UNBOUND đúng lý do (Q2 chốt A); khai báo
 # này cấp design review DR-010/DR-011 chạy thật trên dữ liệu tĩnh.
 schemaVersion: 1
-id: crusher_line
+id: crusher
 title: Dây chuyền nghiền
 description: Start FN01→OP01→BC03→BC02→BC01→CR01→AF01, stop ngược dòng vật liệu.
 group: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]

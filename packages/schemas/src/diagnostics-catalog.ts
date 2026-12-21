@@ -1457,12 +1457,12 @@ export const DR_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'DR-010': {
     severity: 'warning',
     title: 'Sequence tham chiếu thiết bị không có trong C&E',
-    hint: 'Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence; rule chạy khi có schema sequences (M6.3).',
+    hint: 'Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence trong sequences/*.yaml.',
   },
   'DR-011': {
     severity: 'warning',
     title: 'Thứ tự start/stop của sequence vi phạm topology',
-    hint: 'Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); rule chạy khi có schema sequences (M6.3).',
+    hint: 'Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); sửa thứ tự trong sequences/*.yaml.',
   },
   'DR-012': {
     severity: 'error',

@@ -67,8 +67,8 @@
 | `DR-007` | warning | Thiết bị có start nhưng thiếu permissive/inhibit | Bổ sung effect inhibit/permissive cho thiết bị trước khi cho phép start. |
 | `DR-008` | warning | Thiếu đường reset cho lỗi chốt (trip không có reset trong C&E) | Bổ sung effect/cell reset cho thiết bị bị trip chốt trong ma trận C&E, hoặc chấp nhận rủi ro kèm lý do. |
 | `DR-009` | warning | Delay C&E bất thường (rất lớn hoặc 0 so với nhóm) | Kiểm tra đơn vị delay trong ma trận (giây/ms) và so với các cell cùng nhóm trước khi chốt. |
-| `DR-010` | warning | Sequence tham chiếu thiết bị không có trong C&E | Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence; rule chạy khi có schema sequences (M6.3). |
-| `DR-011` | warning | Thứ tự start/stop của sequence vi phạm topology | Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); rule chạy khi có schema sequences (M6.3). |
+| `DR-010` | warning | Sequence tham chiếu thiết bị không có trong C&E | Bổ sung thiết bị vào ma trận C&E hoặc sửa sequence trong sequences/*.yaml. |
+| `DR-011` | warning | Thứ tự start/stop của sequence vi phạm topology | Start ngược dòng vật liệu (hạ nguồn trước), stop xuôi dòng (thượng nguồn trước); sửa thứ tự trong sequences/*.yaml. |
 | `DR-012` | error | Cause tham chiếu tag không tồn tại hoặc chưa gán tag | Gán tag cho cause và khai báo tag trong tags.yaml, hoặc sửa tên tag trong ma trận C&E. |
 | `HMI-E001` | error | JSON màn hình/symbol không hợp lệ | Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
 | `HMI-E002` | error | Tag không tồn tại | Kiểm tra tên tag của button/numeric trong tags.yaml (phân biệt hoa/thường). |

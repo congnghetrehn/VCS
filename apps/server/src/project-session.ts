@@ -75,6 +75,8 @@ import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
 import { ScenarioProjectLibrary } from '@vcs/testing';
 import { registerVerifyLibraryRoutes } from './routes/v1/verify-library.js';
+import { SequenceService } from './sequence-service.js';
+import { registerVerifySequencesRoutes } from './routes/v1/verify-sequences.js';
 import { WorkspaceError } from './workspace.js';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -185,6 +187,7 @@ export class ProjectSession {
   readonly runLayouts: RunLayoutsService;
   readonly runEvents: RunEventsService;
   readonly scenarioLibrary: ScenarioProjectLibrary;
+  readonly sequences: SequenceService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
   readonly projectInfo: ProjectInfo;
@@ -223,6 +226,7 @@ export class ProjectSession {
       runLayouts: RunLayoutsService;
       runEvents: RunEventsService;
       scenarioLibrary: ScenarioProjectLibrary;
+      sequences: SequenceService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
       projectInfo: ProjectInfo;
@@ -255,6 +259,7 @@ export class ProjectSession {
     this.runLayouts = parts.runLayouts;
     this.runEvents = parts.runEvents;
     this.scenarioLibrary = parts.scenarioLibrary;
+    this.sequences = parts.sequences;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
     this.projectInfo = parts.projectInfo;
@@ -294,6 +299,7 @@ export class ProjectSession {
         this.designReview.diagnostics(),
         this.runLayouts.diagnostics(),
         this.scenarioLibrary.diagnostics(),
+        this.sequences.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -442,6 +448,7 @@ export class ProjectSession {
       equipment: new Set((model.plant ?? []).map((inst) => inst.id)),
     }));
     const scenarioLibrary = new ScenarioProjectLibrary(dir);
+    const sequences = new SequenceService(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -460,6 +467,7 @@ export class ProjectSession {
             designReview.diagnostics(),
             runLayouts.diagnostics(),
             scenarioLibrary.diagnostics(),
+            sequences.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -559,6 +567,7 @@ export class ProjectSession {
       runLayouts,
       runEvents,
       scenarioLibrary,
+      sequences,
       snapshots,
       diagnosticsRing,
       projectInfo,
@@ -644,6 +653,16 @@ export class ProjectSession {
     });
     registerVerifyLibraryRoutes(fastify, {
       library: this.scenarioLibrary,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: (path, etag) => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path, etag });
+      },
+    });
+    registerVerifySequencesRoutes(fastify, {
+      sequences: this.sequences,
       auth,
       audit: auditSink,
       allowedOrigins: config.allowedOrigins,

@@ -1,8 +1,8 @@
 // DesignReviewService — @vcs/server (M6 §7.5, P6.1.5; Q1/Q2/Q3 chốt A
 // 2026-12-20): biên I/O nạp C&E normalized + topology + equipment/tags
 // + acceptance tests/design-review.yaml, chạy lõi thuần @vcs/analysis
-// DR-001…012. DR-010/011 not-run tường minh (chưa schema
-// sequences/*.yaml, M6.3 — không bịa định dạng). Accept/revoke ghi file
+// DR-001…012. DR-010/011 cấp steps thật từ sequences/*.yaml (P6.3.2);
+// không sequence → not-run lý do chưa có sequence. Accept/revoke ghi file
 // định nghĩa atomic (audit append-only do route/CLI ghi); xuất báo cáo
 // CSV/XLSX/JSON tất định (PDF/HTML chờ P6.3.9).
 
@@ -14,6 +14,7 @@ import {
   CE_NORMALIZED_FILE,
   DESIGN_REVIEW_FILE,
   parseDesignReviewFile,
+  parseSequenceYaml,
   parseTopologyFile,
   runDesignReview,
   serializeDesignReviewFile,
@@ -138,6 +139,36 @@ export class DesignReviewService {
     }
   }
 
+  /** Parse sequences/*.yaml thành steps DR-010/011; file hỏng → SEQ-* lộ ra, không cấp dữ liệu nửa vời. */
+  #sequences(files: string[]): {
+    sequences: Array<{ id: string; steps: Array<{ equipment: string; action: 'start' | 'stop' }> }>;
+    diagnostics: Diagnostic[];
+    texts: string[];
+  } {
+    const sequences: Array<{
+      id: string;
+      steps: Array<{ equipment: string; action: 'start' | 'stop' }>;
+    }> = [];
+    const diagnostics: Diagnostic[] = [];
+    const texts: string[] = [];
+    for (const file of files) {
+      const rel = `sequences/${file}`;
+      const text = this.#read(rel) ?? '';
+      texts.push(text);
+      const parsed = parseSequenceYaml(text, rel);
+      diagnostics.push(...parsed.diagnostics);
+      if (parsed.sequence === undefined) continue;
+      sequences.push({
+        id: parsed.sequence.id,
+        steps: [
+          ...parsed.sequence.start.map((s) => ({ equipment: s.eq, action: 'start' as const })),
+          ...parsed.sequence.stop.map((s) => ({ equipment: s.eq, action: 'stop' as const })),
+        ],
+      });
+    }
+    return { sequences, diagnostics, texts };
+  }
+
   report(): DesignReviewReport {
     const { plantRel, tagsRel, topologyRel } = this.#paths();
     const ceText = this.#read(CE_NORMALIZED_FILE);
@@ -146,11 +177,12 @@ export class DesignReviewService {
     const tagsText = this.#read(tagsRel);
     const acceptanceText = this.#read(DESIGN_REVIEW_FILE);
     const sequenceFiles = this.#sequenceFiles();
+    const sequenceData = this.#sequences(sequenceFiles);
     const fingerprint = sha256Hex(
       [
         plantRel, tagsRel, topologyRel,
         ceText ?? '', topologyText ?? '', plantText ?? '', tagsText ?? '',
-        acceptanceText ?? '', sequenceFiles.join(','),
+        acceptanceText ?? '', sequenceFiles.join(','), ...sequenceData.texts,
       ].join('\0'),
     );
     if (this.#cache?.fingerprint === fingerprint) return this.#cache.report;
@@ -232,12 +264,14 @@ export class DesignReviewService {
 
     const acceptanceParsed = parseDesignReviewFile(acceptanceText);
     loadDiagnostics.push(...acceptanceParsed.diagnostics);
+    loadDiagnostics.push(...sequenceData.diagnostics);
 
     const result = runDesignReview({
       ...(ce !== undefined ? { ce } : {}),
       ...(topologyText !== undefined ? { topology: topologyParsed.file } : {}),
       equipment,
       ...(tagNames !== undefined ? { tagNames } : {}),
+      ...(sequenceData.sequences.length > 0 ? { sequences: sequenceData.sequences } : {}),
       acceptances: acceptanceParsed.file.acceptances,
     });
 
@@ -248,8 +282,10 @@ export class DesignReviewService {
       acceptanceEtag: acceptanceText === undefined ? null : sha256Hex(acceptanceText),
       sequenceNote:
         sequenceFiles.length === 0
-          ? 'DR-010/011 chưa chạy — M6.3: chưa có sequences/*.yaml và chưa có schema sequence để cấp dữ liệu an toàn (không bịa định dạng).'
-          : `DR-010/011 chưa chạy — M6.3: có ${String(sequenceFiles.length)} file sequences/ nhưng chưa có schema sequence để parse an toàn (không bịa định dạng).`,
+          ? 'DR-010/011 chưa chạy — chưa có sequence nào trong sequences/*.yaml.'
+          : sequenceData.sequences.length === 0
+            ? `DR-010/011 chưa chạy — ${String(sequenceFiles.length)} file sequences/ đều hỏng schema (xem SEQ-* ở loadDiagnostics).`
+            : `DR-010/011 chạy trên ${String(sequenceData.sequences.length)} sequence từ sequences/*.yaml (kiểm tĩnh thứ tự/C&E, không phải bằng chứng chạy PLC).`,
       generatedFrom: {
         ce: {
           file: CE_NORMALIZED_FILE,

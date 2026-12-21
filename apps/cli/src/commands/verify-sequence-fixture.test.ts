@@ -171,6 +171,6 @@ describe('fixture group-line GS-01…07 (SoftPlc thật)', () => {
     expect(bindings.groups).toEqual({});
     const result = generateSequenceTests(seq, { equipment, bindings });
     expect(result.cases.every((c) => c.status === 'unbound' && c.code === 'SEQ-W001')).toBe(true);
-    expect(result.cases[0]?.reason).toContain('bindings groups.crusher_line');
+    expect(result.cases[0]?.reason).toContain('bindings groups.crusher');
   });
 });
