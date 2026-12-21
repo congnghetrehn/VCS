@@ -344,6 +344,7 @@ export class TestRunner {
   }
 
   #matchesSelection(test: LoadedTest, selection: RunSelection): boolean {
+    if (selection.testIds !== undefined && !selection.testIds.includes(test.id)) return false;
     if (selection.tag !== undefined && !test.tags.includes(selection.tag)) return false;
     if (
       selection.grep !== undefined &&

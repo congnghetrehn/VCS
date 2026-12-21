@@ -135,6 +135,8 @@ export interface SimulationFactory {
 
 /** Lựa chọn test khi chạy (CLI `vcs test`, §11.1). */
 export interface RunSelection {
+  /** Chỉ đúng các test id này (P6.3.5 set/rerun-failed). */
+  testIds?: string[];
   tag?: string;
   grep?: string;
   requirement?: string;

@@ -11,14 +11,15 @@ describe('legacy routes', () => {
       plc: 'controller/code',
       tia: 'controller/import',
       comms: 'controller/adapters',
-      test: 'verify/tests',
+      test: 'verify/test-center',
       ce: 'data/ce',
       hmi: 'hmi/screens',
     });
   });
   it('route pattern → view và ngược lại', () => {
     expect(legacyViewForRoutePath('/p/:p/data/io')).toBe('tags');
-    expect(legacyViewForRoutePath('/p/:p/verify/tests')).toBe('test');
+    expect(legacyViewForRoutePath('/p/:p/verify/test-center')).toBe('test');
+    expect(legacyViewForRoutePath('/p/:p/verify/tests')).toBeNull();
     expect(legacyViewForRoutePath('/p/:p/run/overview')).toBeNull();
     expect(legacyViewRoute('ce', 'hello-tags')).toBe('/p/hello-tags/data/ce');
   });

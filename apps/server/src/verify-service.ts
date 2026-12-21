@@ -44,6 +44,7 @@ import {
   type GeneratePreviewResponse,
   type GeneratedManifest,
   type GeneratedManifestEntry,
+  type ScenarioSet,
   type TopologyFile,
   type VerifyConfig,
   type VerifyConfigResponse,
@@ -62,6 +63,7 @@ import {
   entryFromYaml,
   generateCeTests,
   loadBindings,
+  loadScenarioSetsYaml,
   parseEvidenceResults,
   parseExistingTests,
   parseRequirementsYaml,
@@ -120,11 +122,19 @@ const MAX_EVIDENCE_FILES = 200;
 const MAX_EVIDENCE_BYTES = 20 * 1024 * 1024;
 const YAML_PREVIEW_CAP = 20000;
 
+export interface VerifyEvidence {
+  tests: EvidenceTest[];
+  files: number;
+  runs: number;
+}
+
 export class VerifyService {
   readonly dir: string;
+  readonly #evidenceProvider: (() => VerifyEvidence) | undefined;
 
-  constructor(dir: string) {
+  constructor(dir: string, opts?: { evidenceProvider?: () => VerifyEvidence }) {
     this.dir = dir;
+    this.#evidenceProvider = opts?.evidenceProvider;
   }
 
   /** Đường tuyệt đối trong dự án; chặn symlink thoát gốc (realpath). */
@@ -535,6 +545,9 @@ export class VerifyService {
   }
 
   #evidence(): { tests: EvidenceTest[]; files: number; runs: number } {
+    // P6.3.5: adapter RunStore (import legacy lúc mở session) thay quét
+    // .vcs/test-runs; không có provider (CLI/test cũ) giữ adapter quét file.
+    if (this.#evidenceProvider !== undefined) return this.#evidenceProvider();
     const tests: EvidenceTest[] = [];
     let files = 0;
     const walk = (relDir: string, depth: number): void => {
@@ -573,7 +586,11 @@ export class VerifyService {
     return { tests, files, runs: files };
   }
 
-  #coverageOf(loaded: LoadedProject, tests: TestBody[]): CoverageResponse {
+  #coverageOf(
+    loaded: LoadedProject,
+    tests: TestBody[],
+    extraEvidence: EvidenceTest[] = [],
+  ): CoverageResponse {
     const ctx = loaded.ctx;
     let ceUnboundCells: Set<string> | undefined;
     if (ctx.ce !== undefined) {
@@ -606,7 +623,7 @@ export class VerifyService {
     const result = computeCoverage({
       universe,
       tests,
-      evidence: evidence.tests,
+      evidence: [...evidence.tests, ...extraEvidence],
       config: loaded.config,
     });
     return {
@@ -626,6 +643,66 @@ export class VerifyService {
   coverage(): CoverageResponse {
     const loaded = this.#load();
     return this.#coverageOf(loaded, loaded.allTests);
+  }
+
+  /** Coverage gồm bằng chứng sắp đóng run (snapshot lúc persist, P6.3.5). */
+  coverageWith(extraEvidence: EvidenceTest[]): CoverageResponse {
+    const loaded = this.#load();
+    return this.#coverageOf(loaded, loaded.allTests, extraEvidence);
+  }
+
+  /**
+   * Đầu vào gate/set (P6.3.5): config + sets verify/sets.yaml + test
+   * ứng viên (id/tags/generated/path/chữ ký) + drift generated.
+   */
+  gateInputs(): {
+    config: VerifyConfig;
+    sets: ScenarioSet[];
+    tests: {
+      id: string;
+      title: string;
+      tags: string[];
+      path?: string;
+      generated?: { template?: string; hash?: string };
+      signature: string;
+    }[];
+    drift: string[];
+    diagnostics: Diagnostic[];
+  } {
+    const loaded = this.#load();
+    const setsText = this.#read('verify/sets.yaml');
+    const loadedSets = loadScenarioSetsYaml(setsText);
+    const drift = this.#drift(loaded)
+      .filter((d) => d.status !== 'unchanged' && d.status !== 'adoptable')
+      .map((d) => d.path);
+    return {
+      config: loaded.config,
+      sets: loadedSets.sets,
+      tests: loaded.allTests.map((t) => {
+        const generated = t.generated as Record<string, unknown> | undefined;
+        return {
+          id: t.id,
+          title: t.title,
+          tags: t.tags,
+          ...(t.path !== undefined ? { path: t.path } : {}),
+          ...(generated !== undefined
+            ? {
+                generated: {
+                  ...(typeof generated['template'] === 'string'
+                    ? { template: generated['template'] }
+                    : {}),
+                  ...(typeof generated['hash'] === 'string'
+                    ? { hash: generated['hash'] }
+                    : {}),
+                },
+              }
+            : {}),
+          signature: testSignature(t),
+        };
+      }),
+      drift,
+      diagnostics: [...loaded.diagnostics, ...loadedSets.diagnostics],
+    };
   }
 
   /** Diagnostic cho Problems: config/manifest lỗi + drift + ngưỡng. */

@@ -53,8 +53,8 @@ function seedFatChain(s: RunStore): void {
   ).run();
 }
 
-describe('openStore + migration v1+v2', () => {
-  it('DB rỗng → 14 bảng (v1 11 + v2 3), user_version=2, schema_migrations có checksum', () => {
+describe('openStore + migration v1+v2+v3', () => {
+  it('DB rỗng → 18 bảng (v1 11 + v2 3 + v3 4), user_version=3, schema_migrations có checksum', () => {
     const s = open(tmpProject());
     expect(s.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     const tables = (
@@ -70,11 +70,15 @@ describe('openStore + migration v1+v2', () => {
       'baselines',
       'fat_results',
       'fat_sessions',
+      'gate_waivers',
       'jobs',
       'projects_meta',
       'punch_history',
       'punch_items',
       'recordings',
+      'run_delete_permits',
+      'run_expectations',
+      'run_tests',
       'run_traces',
       'runs',
       'schema_migrations',
@@ -105,14 +109,14 @@ describe('openStore + migration v1+v2', () => {
       .run();
     s1.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(2);
+    expect(s2.schemaVersion).toBe(3);
     expect(s2.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
       value: 'demo',
     });
     expect(existsSync(join(dir, '.vcs', 'backup'))).toBe(false);
   });
 
-  it('fixture DB cũ (user_version 0, có dữ liệu) nâng lên v2 giữ dữ liệu + có backup', () => {
+  it('fixture DB cũ (user_version 0, có dữ liệu) nâng lên v3 giữ dữ liệu + có backup', () => {
     const dir = tmpProject();
     const dbPath = join(dir, '.vcs', 'vcs.db');
     // Dựng DB "cũ" bằng driver trần: bảng legacy + projects_meta tương thích.
@@ -123,7 +127,7 @@ describe('openStore + migration v1+v2', () => {
     );
     old.close();
     const s = open(dir);
-    expect(s.schemaVersion).toBe(2);
+    expect(s.schemaVersion).toBe(3);
     expect(s.driver.prepare('SELECT text FROM legacy_notes').get()).toEqual({ text: 'giữ lại' });
     const backups = readdirSync(join(dir, '.vcs', 'backup'));
     expect(backups.length).toBe(1);
@@ -251,8 +255,8 @@ describe('trigger append-only', () => {
   });
 });
 
-describe('migration v1 thật → v2 (P6.2.1 Q1)', () => {
-  it('DB v1 có dữ liệu audit/baseline nâng v2: dữ liệu giữ, 3 bảng mới, backup v1', () => {
+describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
+  it('DB v1 có dữ liệu audit/baseline nâng v3: dữ liệu giữ, 3 bảng mới, backup v1', () => {
     const dir = tmpProject();
     const dbPath = join(dir, '.vcs', 'vcs.db');
     mkdirSync(join(dir, '.vcs'), { recursive: true });
@@ -272,7 +276,7 @@ describe('migration v1 thật → v2 (P6.2.1 Q1)', () => {
     old.close();
 
     const s = open(dir);
-    expect(s.schemaVersion).toBe(2);
+    expect(s.schemaVersion).toBe(3);
     expect(s.driver.prepare('SELECT label FROM baselines WHERE id=?').get('b1')).toEqual({
       label: 'base',
     });
@@ -294,7 +298,7 @@ describe('migration v1 thật → v2 (P6.2.1 Q1)', () => {
     // Mở lại: idempotent, không backup thêm.
     s.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(2);
+    expect(s2.schemaVersion).toBe(3);
     expect(readdirSync(join(dir, '.vcs', 'backup'))).toHaveLength(1);
   });
 

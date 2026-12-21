@@ -1,6 +1,9 @@
 // Migration RunStore — @vcs/store (P6.0.2, Q2 docs/STATE.md/§43).
 // Schema v1 đúng 11 bảng; v2 (P6.2.1, Q1=A) thêm đúng 3 bảng
-// runs/recordings/run_traces; alarms_history/calibrations/
+// runs/recordings/run_traces; v3 (P6.3.5, Q1=A docs/plans/P6.3.5.md)
+// thêm run_tests/run_expectations/gate_waivers/run_delete_permits +
+// cột nullable trên runs + trigger chỉ-thêm run đã đóng;
+// alarms_history/calibrations/
 // training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
@@ -231,9 +234,132 @@ CREATE INDEX IF NOT EXISTS idx_recordings_created ON recordings(created);
 CREATE INDEX IF NOT EXISTS idx_run_traces_run ON run_traces(run_id);
 `;
 
+
+const SCHEMA_V3 = `
+ALTER TABLE runs ADD COLUMN actor TEXT;
+ALTER TABLE runs ADD COLUMN role TEXT;
+ALTER TABLE runs ADD COLUMN project_hash TEXT;
+ALTER TABLE runs ADD COLUMN git_commit TEXT;
+ALTER TABLE runs ADD COLUMN git_dirty INTEGER CHECK (git_dirty IN (0,1));
+ALTER TABLE runs ADD COLUMN set_ids_json TEXT;
+ALTER TABLE runs ADD COLUMN selection_json TEXT;
+ALTER TABLE runs ADD COLUMN gate_verdict TEXT CHECK (gate_verdict IN ('pass','warn','fail','waived'));
+ALTER TABLE runs ADD COLUMN gate_detail_json TEXT;
+ALTER TABLE runs ADD COLUMN results_artifact TEXT REFERENCES artifacts(id);
+ALTER TABLE runs ADD COLUMN source TEXT NOT NULL DEFAULT 'live' CHECK (source IN ('live','imported','cli'));
+CREATE TABLE IF NOT EXISTS run_tests (
+  run_id TEXT NOT NULL REFERENCES runs(id),
+  test_id TEXT NOT NULL,
+  suite TEXT,
+  file TEXT,
+  status TEXT NOT NULL CHECK (status IN ('PASS','FAIL','ERROR','SKIP','UNBOUND','NOT_RUN')),
+  sim_ms INTEGER,
+  wall_ms INTEGER,
+  hash TEXT,
+  generated_json TEXT,
+  requirement_json TEXT,
+  detail_json TEXT,
+  PRIMARY KEY (run_id, test_id)
+);
+CREATE TABLE IF NOT EXISTS run_expectations (
+  run_id TEXT NOT NULL,
+  test_id TEXT NOT NULL,
+  idx INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  kind TEXT,
+  expr TEXT,
+  message TEXT,
+  armed_ms INTEGER,
+  deadline_ms INTEGER,
+  resolved_ms INTEGER,
+  time_to_ms INTEGER,
+  ce_cell_json TEXT,
+  requirement_json TEXT,
+  observed_json TEXT,
+  PRIMARY KEY (run_id, test_id, idx),
+  FOREIGN KEY (run_id, test_id) REFERENCES run_tests(run_id, test_id)
+);
+CREATE TABLE IF NOT EXISTS gate_waivers (
+  id TEXT PRIMARY KEY,
+  scope_kind TEXT NOT NULL CHECK (scope_kind IN ('coverage','set','test')),
+  scope_key TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  role TEXT NOT NULL,
+  created TEXT NOT NULL,
+  expires TEXT NOT NULL,
+  revoked_at TEXT,
+  revoked_by TEXT,
+  revoke_reason TEXT
+);
+-- Vết xóa run tường minh (Q2): repo ghi permit cùng transaction với
+-- audit rồi mới DELETE; trigger dưới chặn mọi DELETE run đã đóng
+-- không có permit (kể cả công cụ ngoài mở DB).
+CREATE TABLE IF NOT EXISTS run_delete_permits (
+  run_id TEXT PRIMARY KEY,
+  actor TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_runs_status_ended ON runs(status, ended);
+CREATE INDEX IF NOT EXISTS idx_runs_flaky ON runs(project_hash, seed, controller_mode, ended);
+CREATE INDEX IF NOT EXISTS idx_runs_results_hash ON runs(results_hash, started);
+CREATE INDEX IF NOT EXISTS idx_run_tests_test_status ON run_tests(test_id, status);
+CREATE INDEX IF NOT EXISTS idx_run_tests_status ON run_tests(status);
+CREATE INDEX IF NOT EXISTS idx_run_expectations_run_test ON run_expectations(run_id, test_id);
+CREATE INDEX IF NOT EXISTS idx_gate_waivers_scope ON gate_waivers(scope_kind, scope_key, expires);
+
+-- Run đã đóng là chỉ-thêm (Q1/Q2): UPDATE chặn tuyệt đối; DELETE chỉ
+-- qua permit của repo. Đóng run = UPDATE khi OLD.ended còn NULL (một lần).
+CREATE TRIGGER IF NOT EXISTS trg_runs_ended_no_update
+BEFORE UPDATE ON runs WHEN OLD.ended IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run đã đóng là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_runs_ended_no_delete
+BEFORE DELETE ON runs WHEN OLD.ended IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run đã đóng chỉ xóa qua đường engineer confirm + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_tests_no_insert_ended
+BEFORE INSERT ON run_tests
+WHEN EXISTS (SELECT 1 FROM runs WHERE id = NEW.run_id AND ended IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm test vào run đã đóng'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_tests_no_update
+BEFORE UPDATE ON run_tests
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run_tests là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_tests_no_delete
+BEFORE DELETE ON run_tests
+WHEN NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.run_id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run_tests chỉ xóa cùng run qua đường engineer confirm + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_expectations_no_insert_ended
+BEFORE INSERT ON run_expectations
+WHEN EXISTS (SELECT 1 FROM runs WHERE id = NEW.run_id AND ended IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm kỳ vọng vào run đã đóng'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_expectations_no_update
+BEFORE UPDATE ON run_expectations
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run_expectations là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_run_expectations_no_delete
+BEFORE DELETE ON run_expectations
+WHEN NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.run_id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run_expectations chỉ xóa cùng run qua đường engineer confirm + audit'); END;
+
+-- Waiver: chỉ thu hồi đúng một lần (set revoked_* từ NULL), không đổi
+-- cột khác, không DELETE (vết audit gate).
+CREATE TRIGGER IF NOT EXISTS trg_gate_waivers_revoke_only
+BEFORE UPDATE ON gate_waivers
+WHEN OLD.revoked_at IS NOT NULL OR NEW.revoked_at IS NULL OR (
+  NEW.id IS NOT OLD.id OR NEW.scope_kind IS NOT OLD.scope_kind OR
+  NEW.scope_key IS NOT OLD.scope_key OR NEW.reason IS NOT OLD.reason OR
+  NEW.actor IS NOT OLD.actor OR NEW.role IS NOT OLD.role OR
+  NEW.created IS NOT OLD.created OR NEW.expires IS NOT OLD.expires
+)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: waiver chỉ thu hồi một lần, không sửa cột khác'); END;
+CREATE TRIGGER IF NOT EXISTS trg_gate_waivers_no_delete
+BEFORE DELETE ON gate_waivers
+BEGIN SELECT RAISE(ABORT, 'STO-E002: gate_waivers là chỉ-thêm, không DELETE được'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
+  { version: 3, name: 'schema-v3-run-tests-expectations-waivers', sql: SCHEMA_V3 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

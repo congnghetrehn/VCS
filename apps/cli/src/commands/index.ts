@@ -35,7 +35,11 @@ import {
 import { irDumpCommand } from './ir.js';
 import {
   verifyBuilderValidateCommand,
+  verifyCompareCommand,
   verifyCopyCommand,
+  verifyGateCommand,
+  verifyRunsListCommand,
+  verifyRunsShowCommand,
   verifyCoverageCommand,
   verifyGenerateCommand,
   verifyLibraryCommand,
@@ -869,6 +873,57 @@ export function createProgram(): Command {
     .action((dir: string | undefined, file: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = verifyBuilderValidateCommand(dir, file, opts);
     });
+
+  verify
+    .command('gate')
+    .description('Cổng hồi quy FR-510: chạy requiredSets rồi đánh giá, hoặc --run đánh giá run cũ (exit 0 pass/warn/waived, 2 block fail, 3 lỗi chạy; P6.3.5)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--run <id>', 'đánh giá run đã đóng, không chạy sim')
+    .option('--json', 'in JSON')
+    .option('--junit <file>', 'ghi JUnit XML của gate')
+    .action(
+      async (dir: string | undefined, opts: { run?: string; json?: boolean; junit?: string }) => {
+        process.exitCode = await verifyGateCommand(dir, opts);
+      },
+    );
+  verify
+    .command('compare')
+    .description('So hai run đã persist (P6.3.5)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[runA]', 'run gốc')
+    .argument('[runB]', 'run so sánh')
+    .option('--json', 'in JSON')
+    .action(
+      async (dir: string | undefined, a: string | undefined, b: string | undefined, opts: { json?: boolean }) => {
+        process.exitCode = await verifyCompareCommand(dir, a, b, opts);
+      },
+    );
+  const runs = verify
+    .command('runs')
+    .description('Run đã persist trong RunStore (P6.3.5)');
+  runs
+    .command('list')
+    .description('Liệt kê run gần nhất')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--set <id>', 'lọc theo set')
+    .option('--limit <n>', 'số run tối đa')
+    .option('--json', 'in JSON')
+    .action(
+      async (dir: string | undefined, opts: { json?: boolean; limit?: string; set?: string }) => {
+        process.exitCode = await verifyRunsListCommand(dir, opts);
+      },
+    );
+  runs
+    .command('show')
+    .description('Chi tiết một run')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[runId]', 'id run')
+    .option('--json', 'in JSON')
+    .action(
+      async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
+        process.exitCode = await verifyRunsShowCommand(dir, id, opts);
+      },
+    );
 
   verify
     .command('coverage')

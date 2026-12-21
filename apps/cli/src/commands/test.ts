@@ -31,6 +31,7 @@ import { defaultRegistry } from '@vcs/plant';
 import { globToRegExp, loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors } from '@vcs/schemas';
 import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
+import { openCliRunStore } from './verify.js';
 import {
   buildCeResultMatrix,
   buildReportHtml,
@@ -420,6 +421,28 @@ export async function testCommand(
     }
   } catch {
     // Không có file normalized → bỏ qua.
+  }
+
+  // P6.3.5: persist run chính thức vào RunStore (source=cli). Lỗi ghi
+  // là lỗi ồn ào exit 3 — không để run biến mất im lặng.
+  try {
+    const opened = await openCliRunStore(dir);
+    try {
+      const persisted = await opened.runStore.persistResult(run, {
+        actor: operator ?? 'cli',
+        role: 'engineer',
+        source: 'cli',
+        selection: { files: files.map((f) => relative(dir, f).split(sep).join('/')) },
+      });
+      console.log(`run: ${persisted.id} (RunStore)`);
+    } finally {
+      opened.close();
+    }
+  } catch (err) {
+    console.error(
+      `VF-E014: không persist được run vào RunStore: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return 3;
   }
 
   // --- In tóm tắt ---

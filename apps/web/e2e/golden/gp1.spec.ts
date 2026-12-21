@@ -114,7 +114,7 @@ test('GP1: wizard → dashboard → import I/O → tags → chạy → test → 
   await page.getByTestId('btn-run').click();
   await expect(page.getByTestId('sim-state')).not.toHaveText('IDLE');
   await page.getByTestId('nav-test').click();
-  await expect(page).toHaveURL(/\/p\/gp1\/verify\/tests$/);
+  await expect(page).toHaveURL(/\/p\/gp1\/verify\/test-center$/);
   await shot(page, '06-test-center.png');
 
   await page.goto(`${BASE}/`);
