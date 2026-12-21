@@ -23,3 +23,4 @@
 - [P6.3.2 — Sequence model GS-01…GS-07](P6.3.2.md)
 - [P6.3.3 — Generation wizard + coverage](P6.3.3.md)
 - [P6.3.4 — Scenario builder V4](P6.3.4.md)
+- [P6.3.5 — Runs persist + compare/trend/flaky + cổng hồi quy](P6.3.5.md)
