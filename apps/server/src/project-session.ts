@@ -480,6 +480,7 @@ export class ProjectSession {
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
+      runStore.baseline.invalidate();
       consistency.invalidate();
       topology.invalidate();
       designReview.invalidate();
@@ -544,6 +545,7 @@ export class ProjectSession {
       bundle, repo, artifacts, audit: auditSink, service, jobs,
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
       files, projectDir: dir,
+      baselineAttachment: () => runStore.baseline.attachment(),
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });

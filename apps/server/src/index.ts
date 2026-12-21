@@ -77,4 +77,5 @@ export { SequenceService, SequenceServiceError } from './sequence-service.js';
 export { VerifyService, VerifyServiceError, coverageToXlsx, VERIFY_CONFIG_PATH, GENERATED_MANIFEST_PATH } from './verify-service.js';
 export { BuilderService, BuilderServiceError, MANUAL_TEST_RE, builderSourceOf } from './builder-service.js';
 export { RunStoreService, runToDto } from './run-store-service.js';
+export { BaselineService, gitInfoOf } from './baseline-service.js';
 export type { ExecuteRunInput, PersistRunOptions } from './run-store-service.js';

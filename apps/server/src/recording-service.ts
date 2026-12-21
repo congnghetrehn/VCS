@@ -85,6 +85,11 @@ export interface RecordingServiceDeps {
   files?: FileService;
   /** P6.2.5 preview: thư mục dự án để dựng bundle tươi chạy test nháp. */
   projectDir?: string;
+  /** P6.3.6 Q2: gắn baseline cho run record/replay như run test. */
+  baselineAttachment?: () => {
+    baselineId?: string;
+    selectionBaseline: { state: string; definitionHash: string; baselineId?: string; baselineLabel?: string };
+  };
 }
 
 interface ActiveRecording {
@@ -153,9 +158,17 @@ export class RecordingService {
       createdAt: created,
     });
     const header = capture.start();
+    const recordAttachment = this.#deps.baselineAttachment?.();
     this.#deps.repo.insertRun({
       id: runId, kind: 'record', seed: header.seed, started: created,
       status: 'running',
+      ...(recordAttachment?.baselineId !== undefined
+        ? { baselineId: recordAttachment.baselineId }
+        : {}),
+      ...(recordAttachment !== undefined
+        ? { selection: { baseline: recordAttachment.selectionBaseline } }
+        : {}),
+      actor: ctx.actor, role: ctx.role,
       controllerMode: header.controllers.map((c) => `${c.id}:${c.kind}`).join(','),
     });
     this.#deps.repo.insertRecording({
@@ -379,8 +392,16 @@ export class RecordingService {
     const file = await this.loadFile(id);
     const runId = newRecordId('run');
     const started = this.#nowIso();
+    const replayAttachment = this.#deps.baselineAttachment?.();
     this.#deps.repo.insertRun({
       id: runId, kind: 'replay', seed: file.header.seed, started, status: 'running',
+      ...(replayAttachment?.baselineId !== undefined
+        ? { baselineId: replayAttachment.baselineId }
+        : {}),
+      ...(replayAttachment !== undefined
+        ? { selection: { baseline: replayAttachment.selectionBaseline } }
+        : {}),
+      actor: ctx.actor, role: ctx.role,
       controllerMode: file.header.controllers.map((c) => `${c.id}:${c.kind}`).join(','),
     });
     this.#deps.service?.pause();
