@@ -15,6 +15,7 @@ export type {
   FatDeviationRecord,
   FatResultRecord,
   FatSessionRecord,
+  FatWitnessConfirmationRecord,
   JobRecord,
   Page,
   PunchHistoryRecord,

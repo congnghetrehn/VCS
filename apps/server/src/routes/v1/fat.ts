@@ -10,7 +10,14 @@ import { z } from 'zod';
 import {
   FAT_CATALOG,
   diag,
+  fatCaptureBodySchema,
+  fatDeltaBodySchema,
   fatDeviationCreateBodySchema,
+  fatExecuteBodySchema,
+  fatRetestBodySchema,
+  fatSignBodySchema,
+  fatWitnessConfirmBodySchema,
+  fatWitnessWithdrawBodySchema,
   fatDeviationDecideBodySchema,
   fatEvidenceInputSchema,
   fatImportCommitBodySchema,
@@ -215,6 +222,7 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
           const body = fatSessionReadyBodySchema.parse(req.body ?? {});
           return fat.readySession(id, body.baselineId, actor);
         }
+        if (to === 'completed') return fat.completeSession(id, actor);
         return fat.transitionSession(id, to, actor);
       });
     });
@@ -254,6 +262,104 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
     return handle(reply, () => {
       const body = fatDeviationDecideBodySchema.parse(req.body ?? {});
       return fat.decideDeviation(id, body.decision, body.reason, actor);
+    });
+  });
+
+
+  // --- F2 execute/capture + F3 witness + cổng/ký/delta (P6.3.8) ---
+  // stepId bước con auto chứa '/' (<stepId>/<testId>) nên param regex .+.
+  fastify.post('/api/v1/fat/sessions/:id/steps/:stepId(.+)/execute', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    const stepId = decodeURIComponent((req.params as { stepId: string }).stepId);
+    return handle(reply, async () => {
+      const body = fatExecuteBodySchema.parse(req.body ?? {});
+      return fat.executeStep(id, stepId, body, actor);
+    }, 202);
+  });
+  fastify.post('/api/v1/fat/sessions/:id/steps/:stepId(.+)/capture', (req, reply) => {
+    const actor = guard('signFat', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    const stepId = decodeURIComponent((req.params as { stepId: string }).stepId);
+    return handle(reply, async () => {
+      const body = fatCaptureBodySchema.parse(req.body ?? {});
+      return fat.captureEvidence(id, stepId, body, actor);
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/sessions/:id/witness', (req, reply) => {
+    const actor = guard('signFat', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, async () => {
+      const body = fatWitnessConfirmBodySchema.parse(req.body ?? {});
+      return fat.confirmWitness(id, body, actor);
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/sessions/:id/witness/withdraw', (req, reply) => {
+    const actor = guard('signFat', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, () => {
+      const body = fatWitnessWithdrawBodySchema.parse(req.body ?? {});
+      return fat.withdrawWitness(id, body, actor);
+    }, 201);
+  });
+  fastify.get('/api/v1/fat/sessions/:id/gate', (req, reply) => {
+    if (guard('viewData', req, reply) === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    const q = req.query as { target?: string };
+    return handle(reply, async () => {
+      if (q.target !== undefined && q.target !== 'complete' && q.target !== 'sign') {
+        throw new FatServiceError(400, [diag(
+          'FAT-E030', 'error',
+          `target cổng '${q.target}' không hợp lệ — chỉ complete|sign`,
+          undefined, FAT_CATALOG.get('FAT-E030')?.hint,
+        )]);
+      }
+      return fat.gate(id, q.target ?? 'sign');
+    });
+  });
+  fastify.post('/api/v1/fat/sessions/:id/complete', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, () => fat.completeSession(id, actor));
+  });
+  fastify.post('/api/v1/fat/sessions/:id/sign', (req, reply) => {
+    const actor = guard('signFat', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, async () => {
+      const body = fatSignBodySchema.parse(req.body ?? {});
+      return fat.signSession(id, body, actor);
+    }, 201);
+  });
+  fastify.get('/api/v1/fat/sessions/:id/signatures', (req, reply) => {
+    if (guard('viewData', req, reply) === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, () => {
+      fat.assertSessionExists(id);
+      return { items: fat.listSignatures(id) };
+    });
+  });
+  fastify.post('/api/v1/fat/sessions/:id/delta', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, async () => {
+      const body = fatDeltaBodySchema.parse(req.body ?? {});
+      return fat.createDelta(id, body, actor);
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/punch/:id/retest', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(reply, async () => {
+      const body = fatRetestBodySchema.parse(req.body ?? {});
+      return fat.retestPunch(id, body, actor);
     });
   });
 

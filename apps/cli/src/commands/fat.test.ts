@@ -6,6 +6,9 @@ import ExcelJS from 'exceljs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   fatProcedureImportCommand,
+  fatSessionDeltaCommand,
+  fatSessionGateCommand,
+  fatSessionSignCommand,
   fatProcedureValidateCommand,
   fatPunchListCommand,
   fatSessionListCommand,
@@ -103,5 +106,58 @@ describe('vcs fat CLI', () => {
         mapping: 'stepId=Mục,title=Hạng mục',
       }),
     ).toBe(3);
+  });
+  it('session gate/sign/delta exit 0/2/3 trên phiên completed thật', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const dir = setup();
+    // Dựng phiên completed qua FatService thật (cùng đường CLI dùng).
+    const { FatService, FileService, RunStoreService, SourceService, VerifyService } =
+      await import('@vcs/server');
+    const { ArtifactStore, StoreRepo, openStore } = await import('@vcs/store');
+    const store = openStore(dir);
+    const repo = new StoreRepo(store.driver);
+    const artifacts = new ArtifactStore(store, repo);
+    const verify = new VerifyService(dir);
+    const runStore = new RunStoreService(dir, repo, artifacts, verify);
+    const fat = new FatService(dir, {
+      repo, artifacts, files: new FileService(dir),
+      baseline: runStore.baseline, verify, sources: new SourceService(dir),
+    });
+    const ENG = { actor: 'eng', role: 'engineer' as const };
+    const hash = runStore.baseline.scan().definitionHash;
+    repo.insertRun({
+      id: 'run-gate-cli', kind: 'test', started: '2026-12-21T09:00:00.000Z',
+      status: 'running', actor: 'eng', role: 'engineer', source: 'live',
+      selection: { baseline: { state: 'noBaseline', definitionHash: hash } },
+    });
+    repo.closeRun('run-gate-cli', {
+      ended: '2026-12-21T09:01:00.000Z', status: 'done', gateVerdict: 'pass',
+      projectHash: 'ph',
+      summary: { total: 1, pass: 1, fail: 0, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 1, wallMs: 1 },
+    });
+    const baseline = await runStore.baseline.create({ label: 'B-CLI-1' }, ENG);
+    const session = await fat.createSession(
+      { procedureId: 'FAT-CLI', baselineId: baseline.id }, ENG,
+    );
+    await fat.transitionSession(session.id, 'running', ENG);
+    // Gate complete chưa đạt (chưa kết quả) → 2; tham số sai → 3.
+    expect(await fatSessionGateCommand(dir, session.id, { target: 'complete' })).toBe(2);
+    expect(await fatSessionGateCommand(dir, session.id, { target: 'bogus' })).toBe(3);
+    expect(await fatSessionGateCommand(undefined, session.id)).toBe(3);
+    await fat.writeResult(session.id, { stepId: '1.1', status: 'pass' }, ENG);
+    await fat.completeSession(session.id, ENG);
+    store.close();
+    expect(await fatSessionGateCommand(dir, session.id, { target: 'sign' })).toBe(0);
+    expect(await fatSessionSignCommand(dir, session.id, { name: 'Tiến' })).toBe(3);
+    expect(
+      await fatSessionSignCommand(dir, session.id, { name: 'Tiến', role: 'engineer' }),
+    ).toBe(0);
+    expect(
+      await fatSessionSignCommand(dir, session.id, { name: 'Lan', role: 'witness' }),
+    ).toBe(0);
+    expect(await fatSessionDeltaCommand(dir, session.id, { steps: '1.1' })).toBe(0);
+    expect(await fatSessionDeltaCommand(dir, 'khong-co', {})).toBe(2);
+    expect(await fatSessionDeltaCommand(undefined, session.id)).toBe(3);
   });
 });

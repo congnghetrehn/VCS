@@ -496,6 +496,30 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'fat.execute',
+        title: i18nText('fat.f2.title'),
+        keywords: ['fat', 'f2', 'execute', 'chay', 'phien'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/sessions`);
+        },
+      },
+      {
+        id: 'fat.witness',
+        title: i18nText('fat.f3.title'),
+        keywords: ['fat', 'f3', 'witness', 'chung kien', 'tablet'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/sessions`);
+        },
+      },
+      {
+        id: 'fat.sign',
+        title: i18nText('fat.sign.title'),
+        keywords: ['fat', 'sign', 'ky', 'gate', 'delta', 'retest'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/sessions`);
+        },
+      },
+      {
         id: 'fat.sessions',
         title: i18nText('fat.sessions.title'),
         keywords: ['fat', 'session', 'phien', 'nghiem thu'],
@@ -525,7 +549,16 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('fat.sessions.title'),
         load: new LazyLoader(() => import('../views/FatSessionsView.js')),
       },
-      ph('/p/:p/fat/witness/:id', 'module.fat', 'P6.3.8', 'shell.next.fat'),
+      {
+        path: '/p/:p/fat/witness/:id',
+        title: i18nText('fat.f3.title'),
+        load: new LazyLoader(() => import('../views/FatWitnessView.js')),
+      },
+      {
+        path: '/p/:p/fat/sessions/:id/witness',
+        title: i18nText('fat.f3.title'),
+        load: new LazyLoader(() => import('../views/FatWitnessView.js')),
+      },
       {
         path: '/p/:p/fat/punch',
         title: i18nText('fat.punch.title'),

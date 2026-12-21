@@ -9,6 +9,9 @@
 // v5 (P6.3.7, Q2-Q3 docs/plans/P6.3.7.md) thêm cột snapshot/hash phiên
 // FAT, value/witness kết quả, description/evidence/waiver punch, bảng
 // fat_deviations duyệt một lần + trigger chỉ-thêm;
+// v6 (P6.3.8, Q2-Q3 docs/plans/P6.3.8.md) thêm bảng
+// fat_witness_confirmations chỉ-thêm + cột signatures.content_hash/
+// statement_version + trigger phiên signed/closed bất biến;
 // alarms_history/calibrations/
 // training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
@@ -471,12 +474,66 @@ BEFORE DELETE ON punch_items
 BEGIN SELECT RAISE(ABORT, 'STO-E002: punch_items là bằng chứng FAT, không DELETE được'); END;
 `;
 
+const SCHEMA_V6 = `
+CREATE TABLE IF NOT EXISTS fat_witness_confirmations (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES fat_sessions(id),
+  step_id TEXT NOT NULL,
+  result_id TEXT NOT NULL REFERENCES fat_results(id),
+  decision TEXT NOT NULL CHECK (decision IN ('confirmed','withdrawn')),
+  reason TEXT,
+  comment TEXT,
+  by_name TEXT NOT NULL,
+  by_role TEXT NOT NULL,
+  at TEXT NOT NULL,
+  supersedes_id TEXT REFERENCES fat_witness_confirmations(id)
+);
+ALTER TABLE signatures ADD COLUMN content_hash TEXT;
+ALTER TABLE signatures ADD COLUMN statement_version INTEGER;
+CREATE INDEX IF NOT EXISTS idx_fat_witness_session_step ON fat_witness_confirmations(session_id, step_id);
+CREATE INDEX IF NOT EXISTS idx_signatures_session_role ON signatures(session_id, role);
+
+-- Witness confirmation chỉ-thêm tuyệt đối: rút lại là bản supersedes
+-- có lý do, không sửa/xóa bản cũ (P6.3.8 Q2=A).
+CREATE TRIGGER IF NOT EXISTS trg_fat_witness_no_update
+BEFORE UPDATE ON fat_witness_confirmations
+BEGIN SELECT RAISE(ABORT, 'STO-E002: fat_witness_confirmations là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_witness_no_delete
+BEFORE DELETE ON fat_witness_confirmations
+BEGIN SELECT RAISE(ABORT, 'STO-E002: fat_witness_confirmations là chỉ-thêm, không DELETE được'); END;
+
+-- Phiên signed/closed bất biến ở tầng DB (P6.3.8 Q3=A): không thêm
+-- kết quả/witness/deviation/chữ ký; signed chỉ đi closed, closed đứng yên.
+CREATE TRIGGER IF NOT EXISTS trg_fat_results_no_insert_signed
+BEFORE INSERT ON fat_results
+WHEN EXISTS (SELECT 1 FROM fat_sessions WHERE id = NEW.session_id AND state IN ('signed','closed'))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT đã signed/closed là bất biến, không thêm kết quả'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_witness_no_insert_signed
+BEFORE INSERT ON fat_witness_confirmations
+WHEN EXISTS (SELECT 1 FROM fat_sessions WHERE id = NEW.session_id AND state IN ('signed','closed'))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT đã signed/closed là bất biến, không thêm witness confirmation'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_deviations_no_insert_signed
+BEFORE INSERT ON fat_deviations
+WHEN EXISTS (SELECT 1 FROM fat_sessions WHERE id = NEW.session_id AND state IN ('signed','closed'))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT đã signed/closed là bất biến, không thêm deviation'); END;
+CREATE TRIGGER IF NOT EXISTS trg_signatures_no_insert_signed
+BEFORE INSERT ON signatures
+WHEN EXISTS (SELECT 1 FROM fat_sessions WHERE id = NEW.session_id AND state IN ('signed','closed'))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT đã signed/closed là bất biến, không thêm chữ ký'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_sessions_signed_fsm
+BEFORE UPDATE OF state ON fat_sessions
+WHEN (OLD.state = 'closed' AND NEW.state IS NOT OLD.state)
+  OR (OLD.state = 'signed' AND NEW.state NOT IN ('signed','closed'))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT signed chỉ đi closed, closed là bất biến'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
   { version: 3, name: 'schema-v3-run-tests-expectations-waivers', sql: SCHEMA_V3 },
   { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
   { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
+  { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

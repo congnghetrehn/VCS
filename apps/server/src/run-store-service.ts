@@ -72,6 +72,8 @@ export interface PersistRunOptions {
   /** Snapshot coverage vào summary (tắt khi import lịch sử). */
   coverageSnapshot?: boolean;
   runId?: string;
+  /** Gắn baseline tường minh (phiên FAT P6.3.8) thay vì suy baseline hiện hành. */
+  baselineId?: string;
 }
 
 export interface ExecuteRunInput {
@@ -85,6 +87,10 @@ export interface ExecuteRunInput {
   role: Role;
   source?: 'live' | 'cli';
   rerunOf?: string;
+  /** Baseline phiên FAT: run gắn đúng baseline_id này (P6.3.8 Q1). */
+  baselineId?: string;
+  /** Ngữ cảnh selection bổ sung (vd fat session/step) ghi vào run. */
+  selectionExtra?: Record<string, unknown>;
   /** Đánh giá gate trên chính run này + ghi verdict khi đóng. */
   gate?: boolean;
 }
@@ -381,7 +387,25 @@ export class RunStoreService {
     // hành mới gắn baseline_id; dirty/noBaseline ghi lý do vào
     // selection.baseline. Import legacy không gắn hồi tố.
     const attachment =
-      opts.source === 'imported' ? undefined : this.baseline.attachment();
+      opts.baselineId !== undefined
+        ? (() => {
+            const baseline = this.#repo.getBaseline(opts.baselineId);
+            if (baseline === undefined) {
+              throw vfError(422, 'VF-E009', `baseline '${opts.baselineId}' không tìm thấy để gắn run`);
+            }
+            return {
+              baselineId: baseline.id,
+              selectionBaseline: {
+                state: 'attached',
+                definitionHash: baseline.definitionHash ?? '',
+                baselineId: baseline.id,
+                baselineLabel: baseline.label,
+              },
+            };
+          })()
+        : opts.source === 'imported'
+          ? undefined
+          : this.baseline.attachment();
     const selection =
       attachment === undefined
         ? opts.selection
@@ -670,6 +694,7 @@ export class RunStoreService {
       source: input.source ?? 'live',
       setIds,
       selection: {
+        ...(input.selectionExtra ?? {}),
         files: jobInput.files,
         ...(jobInput.grep !== undefined ? { grep: jobInput.grep } : {}),
         ...(jobInput.tag !== undefined ? { tag: jobInput.tag } : {}),
@@ -677,6 +702,7 @@ export class RunStoreService {
         ...(input.rerunOf !== undefined ? { rerunOf: input.rerunOf } : {}),
       },
       ...(input.seed !== undefined ? { seed: input.seed } : {}),
+      ...(input.baselineId !== undefined ? { baselineId: input.baselineId } : {}),
     });
     let results: RunResult;
     try {
