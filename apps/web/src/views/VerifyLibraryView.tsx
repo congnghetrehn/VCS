@@ -159,7 +159,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
         {t(lang, 'verify.library.title')}
         {projectId !== null ? ` — ${projectId}` : ''}
       </h1>
-      <p className="mt-1 text-sm opacity-80">{t(lang, 'verify.library.subtitle')}</p>
+      <p className="mt-1 text-sm">{t(lang, 'verify.library.subtitle')}</p>
 
       {data === null && error === null && (
         <p role="status" data-testid="verify-library-loading" className="mt-3">
@@ -244,7 +244,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                           className="min-h-11 text-left underline-offset-2 hover:underline"
                           onClick={() => { select(tpl); }}
                         >
-                          {tpl.title[lang]} <span className="opacity-60">({tpl.id})</span>
+                          {tpl.title[lang]} <span>({tpl.id})</span>
                         </button>
                         {tpl.unavailable !== undefined && (
                           <span
@@ -278,7 +278,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                 {t(lang, 'verify.library.detail')}: {selected.title[lang]} ({selected.id})
               </h2>
               {selected.description !== undefined && (
-                <p className="mt-1 text-sm opacity-80">{selected.description[lang]}</p>
+                <p className="mt-1 text-sm">{selected.description[lang]}</p>
               )}
               {selected.unavailable !== undefined && (
                 <p role="status" className="mt-2 text-sm" data-testid="verify-detail-unavailable">
@@ -302,7 +302,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
               )}
               <h3 className="mt-3 font-semibold">{t(lang, 'verify.library.parameters')}</h3>
               {selected.parameters.length === 0 ? (
-                <p className="text-sm opacity-80">{t(lang, 'verify.library.noParameters')}</p>
+                <p className="text-sm">{t(lang, 'verify.library.noParameters')}</p>
               ) : (
                 <div className="mt-1 flex flex-wrap gap-3">
                   {selected.parameters.map((p) => (
@@ -376,7 +376,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                 </button>
               </div>
               {!canCopy && (
-                <p className="mt-2 text-sm opacity-80">{t(lang, 'verify.library.copyReadOnly')}</p>
+                <p className="mt-2 text-sm">{t(lang, 'verify.library.copyReadOnly')}</p>
               )}
               {copyResult !== null && (
                 <p role="status" data-testid="verify-copy-result" className="mt-2 text-sm">

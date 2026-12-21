@@ -67,7 +67,7 @@ describe('REST /api/v1/verify/library', () => {
       });
       expect(get.statusCode).toBe(expected);
     }
-  });
+  }, 60_000);
 
   it('preview CR01 + unavailable + lỗi VF; copy engineer + audit + 409', async () => {
     const { dir, inject, witness } = await start();
@@ -130,5 +130,5 @@ describe('REST /api/v1/verify/library', () => {
     const audit = await inject({ method: 'GET', url: '/api/v1/audit?limit=50' });
     expect(audit.statusCode).toBe(200);
     expect(audit.body).toContain('verify.scenario.copied');
-  });
+  }, 60_000);
 });

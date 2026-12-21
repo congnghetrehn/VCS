@@ -210,6 +210,7 @@
 - [54. P6.2.3 Run console overview/watch/scope (2026-12-20)](#54-p623-run-console-overviewwatchscope-2026-12-20)
 - [55. P6.2.4 Faults/events/snapshots/controller (2026-12-20)](#55-p624-faultseventssnapshotscontroller-2026-12-20)
 - [56. P6.2.5 Recording scrub/to-test + G6.2 (2026-12-21)](#56-p625-recording-scrubto-test--g62-2026-12-21)
+- [57. P6.3.1 Scenario library + pack core-scenarios (2026-12-21)](#57-p631-scenario-library--pack-core-scenarios-2026-12-21)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8685,3 +8686,23 @@ docs/parity). Điểm chính đã chạy thật:
 **Chưa chạy (lúc trình):** Windows CI/máy thật/rig PLCSIM, PID hãng, series CSV, alarm, lint toàn repo exit 0 trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite.
 
 **Đóng cổng G6.2 (2026-12-21):** gate độc lập bản sao sạch + PR #168 + CI xanh (Windows 8/8) + merge develop `aa6c966`; unit toàn repo 6.193 passed, bundle shell 201,8 KB gzip/350 KB, baseline hash hello/motor/crusher không đổi. **Anh Tiến xác nhận G6.2 + docs/open-questions.md/OQ-517…OQ-537 ngày 2026-12-21 07:24 +07** khi phê duyệt gộp P6.3.1 nguyên văn: "Xác nhận G6.2 + OQ-517…537, chốt A hết Q1–Q3, em triển khai P6.3.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". OQ-517…537 đóng, M6.2 đóng, M6.3 bắt đầu bằng P6.3.1 (docs/STATE.md/§57). Gói cổng: docs/acceptance/M6/G2.md.
+
+## 57. P6.3.1 Scenario library + pack core-scenarios (2026-12-21)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§9, đặc biệt §9.1 + VF-01, quyền docs/specs/M6-webapp-spec.md/§3.4. **Anh Tiến phê duyệt gộp 2026-12-21 07:24 +07 nguyên văn:** "Xác nhận G6.2 + OQ-517…537, chốt A hết Q1–Q3, em triển khai P6.3.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". Lượt triển khai này chỉ implement + push nhánh; gate độc lập/PR/CI/merge do coordinator làm sau. Ngoài phạm vi: generation wizard P6.3.3, builder P6.3.4, sequence model P6.3.2, alarm P6.4.2, PID tuning P6.5.5, comms workspace P6.5.7.
+
+**Đã làm (nhánh `m6/p6.3.1-scenario-library` từ `origin/develop` `aa6c966`):**
+
+- **G6.2 ghi nhận (commit 1):** docs/STATE.md/§56 + `docs/acceptance/M6/G2.md` số gate/merge thật PR #168 (merge `aa6c966`, unit 6.193, CI Windows 8/8, bundle 201,8 KB, baseline hash không đổi), đóng OQ-517…537.
+- **Schema + catalog VF (commit 2):** template YAML placeholder có kiểu + action nguyên thủy đóng + set `verify/sets.yaml` ở `packages/schemas/src/scenario.ts`, id lõi `core.<category>.<name>` + version, cấm shadow, `derivedFrom`, unavailable có phase; 11 mã `VF-E001…E009`/`VF-W001`/`VF-W002` đăng ký DiagnosticCatalog, `docs/diagnostics.md` sinh lại (287 mã).
+- **Engine (commit 3):** `packages/testing/src/scenario/` parse/hash canonical, placeholder/điều kiện đóng, resolve bindings + chuỗi khởi động + blockPermissive B49, expand kiểm bằng loader DSL M3, UNBOUND có lý do, thư viện gộp lõi+dự án, set truy vấn tag.
+- **Pack (commit 4–5):** `core-scenarios` 29 mẫu khả dụng cho 9 model (motor 7, valve 4, valve_ctrl/damper 3, VFD 3, analog 4, switch 2, conveyor 3, silo 2, I/O check 1) + 4 chưa khả dụng sequence P6.3.2/alarm P6.4.2/PID P6.5.5/comms P6.5.7 hiện phase không sinh test giả; mỗi mẫu khả dụng PASS thật + đối chứng FAIL vật lý chạy thật trên fixture 9 model (plant thật + fake PLC generic, giới hạn ở docs/open-questions.md/OQ-541); motor 7 họ tương đương id/hash thân/byte thân trên crusher 7 thiết bị so generator cũ + file generated đã commit (trừ header/provenance cố ý khác, OQ-540).
+- **Server + CLI (commit 6):** `ScenarioProjectLibrary` dùng chung, API `GET /api/v1/verify/library` + `POST …/preview` (`viewData`) + `POST …/copy` (chỉ engineer, origin, audit `verify.scenario.copied`, etag 409), Problems gộp diagnostic thư viện, FileService whitelist `verify/`; CLI `vcs verify library|preview|copy` exit 0/2/3 parity, `--param k=v` theo kiểu khai báo.
+- **Web V2 (commit 7):** `/p/:p/verify/library` lazy view lọc danh mục/tag/mức/nguồn, bảng tên/loại/mức/nguồn/version-hash/áp dụng N thiết bị, chi tiết/tham số, preview YAML + test + unbound, sao chép vào `scenarios/*.yaml`, sets, badge chưa khả dụng + phase (preview/copy disabled), Ctrl+K, i18n vi/en.
+- **Bằng chứng (commit 8):** e2e `apps/web/e2e/verify-library.spec.ts` cổng 4186 crusher thật (lọc, preview CR01, copy kiểm file + derivedFrom trên đĩa bản sao, sequence unavailable disabled, axe 0 serious/critical), ảnh `docs/acceptance/M6/P6.3.1/`.
+
+**Gate implementer:** ĐÃ CHẠY lint chunk file phase cap 4096 exit 0 từng commit, typecheck root + web, depcheck, build toàn repo, review:cheats, diagnostics `--check`, parity (48 hàng, có UI 19/một phần 21/chưa 8, 43 CLI, 155 API), i18n (1.313 khóa), check-bundle shell 205,3 KB gzip/350 KB, baseline hash hello `21096ab2…1d53`/motor `11597335…5537`/crusher `99d5b5d5…e375` không đổi, e2e verify-library 1 passed + axe 0 serious/critical. Unit toàn repo 6.268 passed/1 skipped, 2 failed dưới tải (verify-library timeout 5s — đã thêm timeout 60s; serve SIGTERM exit 143) và chạy lại riêng 2 file đó 23 passed; integration 55 passed/2 skipped.
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-538 (ngữ pháp placeholder/điều kiện/action), OQ-539 (pack/valve/switch/nhúng bundle), OQ-540 (motor tương đương thân test), OQ-541 (fixture fake PLC), OQ-542 (copy/shadow/sets/whitelist), OQ-543 (vai API/CLI/UI + giới hạn V2).
+
+**Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.2 sequence model theo roadmap.

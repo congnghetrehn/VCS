@@ -71,7 +71,7 @@
 
 ## Tổng kết tại thời điểm audit
 
-- 47 hàng năng lực: **có UI 18 · một phần 21 · chưa có UI 8 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra; P6.2.5 thêm scrub/to-test có UI, 40 lệnh CLI, 152 route API).
+- 48 hàng năng lực: **có UI 19 · một phần 21 · chưa có UI 8 · ngoại lệ 0** (số do `scripts/check-parity.mjs` in ra; P6.3.1 thêm thư viện kịch bản có UI, 43 lệnh CLI, 155 route API).
 - Chưa có UI: file định nghĩa API v1, `ir dump`, `golden run`, `test gen`, macro test, `req import`, `comms lock`, `s7 probe`, `conformance run`. Ba mục trong số này (ir/golden/conformance) là ứng viên xin duyệt ngoại lệ CLI-only ở cổng G6.0 nếu chủ sản phẩm không muốn UI — hiện **chưa** ghi ngoại lệ vì chưa có phê duyệt.
 - Một phần chủ yếu do: tùy chọn CLI chưa có UI tương ứng, commit/build xong phải restart server (chưa hot reload), token quản trị không nhập được từ web, và các route chỉ phục vụ CLI/test (`GET /api/v1/project`, `GET /api/v1/sim/hash`, `GET /api/v1/ce/import/:id`, `GET /api/v1/import/session/:id`, `GET /api/v1/test/macros`).
 - Đích M6 (docs/specs/M6-webapp-spec.md/§19 mục 2): mọi hàng phải thành "có UI" hoặc "ngoại lệ" có lý do được duyệt trước G6; `check-parity` giữ ma trận không lệch code trong lúc đó.
