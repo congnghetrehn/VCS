@@ -392,3 +392,27 @@ Chốt A hết Q1–Q3, em triển khai P6.3.5 + gate độc lập bản sao s�
 
 ## 2026-12-21 15:55 +07 — Charmy_03
 Dạ, em Mi chạy trọn P6.3.5 với phê duyệt gộp ạ, commit đầu docs/plans/P6.3.5.md. Xong em báo kèm plan P6.3.6.
+
+## 2026-12-21 17:41 +07 — anh Tiến
+Công việc đến đâu rồi em?
+
+## 2026-12-21 17:41 +07 — Charmy_03
+P6.3.5 implementer code xong push nhánh tip be40dac; gate độc lập đang chạy ~58 phút, hoạt động gần nhất 1 phút trước, chưa dấu hiệu kẹt. Chưa PR/merge.
+
+## 2026-12-21 17:43 +07 — anh Tiến
+Tại sao gate độc lập luôn chạy lâu vậy nhỉ? 1-2 tiếng mỗi phase nhỏ. Nó lâu do cái gì chạy lâu? Cho anh xem ảnh hiện tại
+
+## 2026-12-21 17:43 +07 — Charmy_03
+Giải thích gate lâu: bản sao sạch cài frozen, unit 6.300+ test, integration, e2e Playwright, lint chia chunk vì VM 6GB OOM, build, soi diff đối kháng, sửa lỗi+gate lại, CI Windows dispatch chờ GitHub. Không screenshot terminal VM được; bằng chứng log/PR/CI. Đề xuất tối ưu gate sau nếu anh muốn.
+
+## 2026-12-21 17:45 +07 — anh Tiến
+Đánh giá mức độ tiêu thụ token và thời gian chạy của gate độc lập test full như hiện tại và phương án test chỉ chỗ liên quan
+
+## 2026-12-21 17:45 +07 — Charmy_03
+Đánh giá: gate full 1-2h/phase, token lớn do log/diff/probe/sửa-gate lại; bắt lỗi thật thường xuyên. Test liên quan nhanh hơn nhiều nhưng rủi ro hồi quy xa/schema/FAT. Đề xuất lai: gate đối kháng diff + test liên quan + smoke/hash/bundle, full unit/e2e/Windows để CI GitHub chặn merge; phase tầng C/schema/FAT vẫn full. Trình option chốt.
+
+## 2026-12-21 17:49 +07 — anh Tiến
+Từ P6.3.6 gate độc lập theo phương án lai: diff rủi ro + test liên quan + smoke, full suite để CI GitHub
+
+## 2026-12-21 17:49 +07 — Charmy_03
+Dạ, em Mi ghi thành luật ạ. P6.3.5 đang chạy giữ gate full; từ P6.3.6 gate lai, phase tầng C/schema/FAT vẫn full, CI GitHub đỏ vẫn chặn merge.
