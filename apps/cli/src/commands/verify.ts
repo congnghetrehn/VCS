@@ -1,13 +1,14 @@
-// Lệnh `vcs verify library|preview|copy|sequences` — @vcs/cli
-// (M6 §9.1 P6.3.1 + §9.4 P6.3.2). Parity API /api/v1/verify/*: cùng
-// ScenarioProjectLibrary/SequenceService.
+// Lệnh `vcs verify library|preview|copy|sequences|generate|coverage` —
+// @vcs/cli (M6 §9.1 P6.3.1 + §9.4 P6.3.2 + §9.2/§9.5 P6.3.3). Parity
+// API /api/v1/verify/*: cùng ScenarioProjectLibrary/SequenceService/
+// VerifyService.
 // Exit 0 ok, 2 lỗi nghiệp vụ VF-*/SEQ-*/unbound, 3 sai tham số.
 // Copy ghi audit verify.scenario.copied vào store dự án (actor cli).
 
-import { statSync } from 'node:fs';
-import { GS_CASES, formatDiagnostic, type GsCase } from '@vcs/schemas';
-import { SequenceService, SequenceServiceError } from '@vcs/server';
-import { ScenarioLibraryError, ScenarioProjectLibrary } from '@vcs/testing';
+import { statSync, writeFileSync } from 'node:fs';
+import { GS_CASES, formatDiagnostic, generateOptionsSchema, type GsCase } from '@vcs/schemas';
+import { SequenceService, SequenceServiceError, VerifyService, VerifyServiceError, coverageToXlsx } from '@vcs/server';
+import { ScenarioLibraryError, ScenarioProjectLibrary, coverageToCsv } from '@vcs/testing';
 import { StoreRepo, openStore } from '@vcs/store';
 
 function isDirectory(path: string): boolean {
@@ -325,4 +326,213 @@ export function verifySequencesPreviewCommand(
     }
     throw err;
   }
+}
+
+// --- P6.3.3: generate + coverage (parity VerifyService) ---
+
+export interface VerifyGenerateOptions {
+  templates?: string;
+  equipment?: string;
+  sequences?: string;
+  ce?: boolean;
+  sets?: string;
+  dedupe?: string;
+  destination?: string;
+  check?: boolean;
+  apply?: boolean;
+  yes?: boolean;
+  overwrite?: string;
+  delete?: string;
+  json?: boolean;
+}
+
+function csvList(value: string | undefined): string[] | undefined {
+  if (value === undefined) return undefined;
+  const list = value.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+  return list.length > 0 ? list : undefined;
+}
+
+/**
+ * `vcs verify generate <dir> [--check] [--apply --yes] ...` — preview
+ * mặc định; --check drift exit 2; apply cần --yes + tick
+ * --overwrite/--delete đúng danh sách (Q1), còn skipped exit 2.
+ */
+export function verifyGenerateCommand(
+  dir: string | undefined,
+  opts: VerifyGenerateOptions = {},
+): number {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error(
+      'vcs verify generate: dùng: vcs verify generate <dir> [--templates a,b] [--equipment a,b] [--sequences a,b] [--no-ce] [--sets a,b] [--dedupe skipExact|keep] [--destination generated|manual] [--check] [--apply --yes] [--overwrite p1,p2] [--delete p1,p2] [--json]',
+    );
+    return 3;
+  }
+  if (opts.dedupe !== undefined && opts.dedupe !== 'skipExact' && opts.dedupe !== 'keep') {
+    console.error('vcs verify generate: --dedupe phải là skipExact|keep');
+    return 3;
+  }
+  if (
+    opts.destination !== undefined &&
+    opts.destination !== 'generated' &&
+    opts.destination !== 'manual'
+  ) {
+    console.error('vcs verify generate: --destination phải là generated|manual');
+    return 3;
+  }
+  if (opts.apply === true && opts.yes !== true) {
+    console.error('vcs verify generate: --apply cần --yes xác nhận (tick ghi đè/xóa qua --overwrite/--delete)');
+    return 3;
+  }
+  const svc = new VerifyService(dir);
+  try {
+    if (opts.check === true) {
+      const result = svc.check();
+      if (opts.json === true) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        for (const item of result.drift) {
+          console.log(`${item.status} ${item.path}${item.reason !== undefined ? ` — ${item.reason}` : ''}`);
+        }
+        for (const d of result.diagnostics) console.error(formatDiagnostic(d));
+      }
+      if (result.diagnostics.some((d) => d.severity === 'error')) return 2;
+      return result.drift.some((d) => d.status !== 'unchanged') ? 2 : 0;
+    }
+    const deletePaths = csvList(opts.delete) ?? [];
+    const options = generateOptionsSchema.parse({
+      sources: {
+        templates: opts.templates !== 'none',
+        sequences: opts.sequences !== 'none',
+        ce: opts.ce !== false,
+      },
+      ...(csvList(opts.templates) !== undefined && opts.templates !== 'none'
+        ? { templateIds: csvList(opts.templates) }
+        : {}),
+      ...(csvList(opts.equipment) !== undefined
+        ? { equipmentIds: csvList(opts.equipment) }
+        : {}),
+      ...(csvList(opts.sequences) !== undefined && opts.sequences !== 'none'
+        ? { sequenceIds: csvList(opts.sequences) }
+        : {}),
+      ...(csvList(opts.sets) !== undefined ? { sets: csvList(opts.sets) } : {}),
+      ...(opts.dedupe !== undefined ? { dedupe: opts.dedupe } : {}),
+      ...(opts.destination !== undefined ? { destination: opts.destination } : {}),
+      deletePaths,
+    });
+    const preview = svc.preview(options);
+    if (opts.apply !== true) {
+      if (opts.json === true) {
+        console.log(JSON.stringify(preview, null, 2));
+      } else {
+        for (const file of preview.files) {
+          console.log(
+            `${file.status} ${file.path} (${String(file.testIds.length)} test${file.reason !== undefined ? ` — ${file.reason}` : ''})`,
+          );
+        }
+        for (const u of preview.unbound) {
+          console.error(`UNBOUND ${u.code} ${u.subject}: ${u.reason}`);
+        }
+        for (const delta of preview.coverageDelta) {
+          if (delta.afterProjected !== delta.beforeProjected) {
+            console.log(
+              `coverage dự kiến ${delta.kind}: ${String(delta.beforeProjected)} → ${String(delta.afterProjected)}/${String(delta.total)}`,
+            );
+          }
+        }
+        for (const d of preview.diagnostics) console.error(formatDiagnostic(d));
+        console.log(`token ${preview.token}`);
+      }
+      return preview.diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
+    }
+    const result = svc.apply(
+      options,
+      preview.token,
+      csvList(opts.overwrite) ?? [],
+      deletePaths,
+    );
+    if (
+      !auditCli(dir, 'verify.generate.applied', 'verify:generate', {
+        written: result.written,
+        deleted: result.deleted,
+        skipped: result.skipped,
+        manifestEtag: result.manifestEtag,
+      })
+    ) {
+      return 2;
+    }
+    if (opts.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else {
+      for (const path of result.written) console.log(`written ${path}`);
+      for (const path of result.deleted) console.log(`deleted ${path}`);
+      for (const path of result.skipped) {
+        console.error(`skipped (chưa tick) ${path}`);
+      }
+      for (const d of result.diagnostics) console.error(formatDiagnostic(d));
+    }
+    if (result.diagnostics.some((d) => d.severity === 'error')) return 2;
+    return result.skipped.length > 0 ? 2 : 0;
+  } catch (err) {
+    if (err instanceof VerifyServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
+}
+
+export interface VerifyCoverageOptions {
+  json?: boolean;
+  export?: string;
+  out?: string;
+}
+
+/**
+ * `vcs verify coverage <dir> [--json] [--export csv|xlsx --out file]` —
+ * dưới ngưỡng chỉ cảnh báo VF-W003, exit 0 (Q3; cổng chặn P6.3.5).
+ */
+export async function verifyCoverageCommand(
+  dir: string | undefined,
+  opts: VerifyCoverageOptions = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir)) {
+    console.error(
+      'vcs verify coverage: dùng: vcs verify coverage <dir> [--json] [--export csv|xlsx --out <file>]',
+    );
+    return 3;
+  }
+  if (opts.export !== undefined && opts.export !== 'csv' && opts.export !== 'xlsx') {
+    console.error('vcs verify coverage: --export phải là csv|xlsx');
+    return 3;
+  }
+  if (opts.export !== undefined && opts.out === undefined) {
+    console.error('vcs verify coverage: --export cần --out <file>');
+    return 3;
+  }
+  const svc = new VerifyService(dir);
+  const report = svc.coverage();
+  if (opts.export === 'csv' && opts.out !== undefined) {
+    writeFileSync(opts.out, coverageToCsv(report.kinds), 'utf8');
+    console.log(`Đã xuất ${opts.out}`);
+  } else if (opts.export === 'xlsx' && opts.out !== undefined) {
+    writeFileSync(opts.out, await coverageToXlsx(report));
+    console.log(`Đã xuất ${opts.out}`);
+  } else if (opts.json === true) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    for (const kind of report.kinds) {
+      if (kind.noData) {
+        console.log(`${kind.kind}: noData (chưa khả dụng ${kind.unavailablePhase ?? ''})`);
+      } else {
+        console.log(
+          `${kind.kind}: dự kiến ${String(kind.projected)}/${String(kind.total)} (${String(kind.projectedPct)}%) · chứng minh ${String(kind.proven)}/${String(kind.total)} (${String(kind.provenPct)}%)${kind.threshold !== undefined ? ` · ngưỡng ${String(kind.threshold)}%${kind.belowThreshold ? ' — DƯỚI NGƯỠNG (chỉ cảnh báo)' : ''}` : ''}`,
+        );
+      }
+    }
+    console.log(
+      `bằng chứng: ${String(report.evidence.files)} file · PASS khớp ${String(report.evidence.passTests)} · stale ${String(report.evidence.staleTests)}`,
+    );
+  }
+  for (const d of report.diagnostics) console.error(formatDiagnostic(d));
+  return report.diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
 }
