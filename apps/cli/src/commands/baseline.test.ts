@@ -109,6 +109,6 @@ describe('vcs baseline (crusher thật)', () => {
     expect(await baselineCreateCommand(dir, {})).toBe(3);
     expect(await baselineDirtyCommand(undefined)).toBe(3);
     expect(await baselineDirtyCommand(join(dir, 'khong-ton-tai'))).toBe(3);
-    expect(await baselineCompareCommand(dir, 'B-001')).toBe(3);
+    expect(await baselineCompareCommand(dir, 'B-001', undefined)).toBe(3);
   });
 });

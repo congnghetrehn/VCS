@@ -573,7 +573,7 @@ export class BaselineService {
         ...(a.gateVerdict !== undefined ? { gateVerdict: a.gateVerdict } : {}),
         ...(a.gateRunId !== undefined ? { gateRunId: a.gateRunId } : {}),
         programId: a.programId, toolVersions: a.toolVersions,
-        ...(this.#coverageOf(a) !== undefined ? { coverage: this.#coverageOf(a) } : {}),
+        ...(this.#coverageOf(a) !== undefined ? { coverage: this.#coverageOf(a) as Record<string, number | null> } : {}),
       },
       {
         id: b.id, label: b.label, files: baselineFiles(b),
@@ -581,7 +581,7 @@ export class BaselineService {
         ...(b.gateVerdict !== undefined ? { gateVerdict: b.gateVerdict } : {}),
         ...(b.gateRunId !== undefined ? { gateRunId: b.gateRunId } : {}),
         programId: b.programId, toolVersions: b.toolVersions,
-        ...(this.#coverageOf(b) !== undefined ? { coverage: this.#coverageOf(b) } : {}),
+        ...(this.#coverageOf(b) !== undefined ? { coverage: this.#coverageOf(b) as Record<string, number | null> } : {}),
       },
     );
     const changedPaths = [

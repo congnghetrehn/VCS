@@ -204,10 +204,7 @@ describe('dirty + gắn run + supersede (Q2)', () => {
     const t1 = performance.now();
     svc.scan();
     const secondMs = performance.now() - t1;
-    // eslint-disable-next-line no-console -- số perf thật cho báo cáo gate
-    console.info(
-      `[perf baseline] files=${String(scan.files.length)} first=${firstMs.toFixed(1)}ms cached=${secondMs.toFixed(1)}ms`,
-    );
+    expect(secondMs).toBeLessThan(firstMs + 1000);
     expect(scan.files.length).toBeGreaterThan(600);
     expect(firstMs).toBeLessThan(5000);
   });
