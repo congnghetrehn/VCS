@@ -299,3 +299,51 @@ em giải thích lại cho anh tại sao mình lại triển khai P6 trở đi v
 
 ## 2026-12-21 10:49 +07 — Charmy_03
 Giải thích: P0–P5 gate chủ yếu cùng phiên/cây làm việc + CI, bắt lỗi thật nhưng có điểm mù cây bẩn/dist cũ/lockfile/test kỳ vọng; M6 đổi kiến trúc lớn + FAT bằng chứng + webapp/schema nên tách implementer/gate bản sao sạch từ git archive, cài frozen, kiểm diff rủi ro, sửa gốc trước merge. Bằng chứng gate bắt lỗi thật nhiều phase. Đánh đổi thời gian/token lấy độ tin cậy.
+
+## 2026-12-21 11:42 +07 — Charmy_03 (báo cáo P6.3.2)
+P6.3.2 xong PR #171 merge develop `5672384`, main nguyên: sequence strict, GS-01…07 fixture PASS/FAIL, crusher DR-010/011=0 GS UNBOUND đúng lý do. Gate unit 6322/1, bundle 208,6KB, baseline hash không đổi, CI Windows 8/8; gate bắt 7 lỗi thật sửa gốc. Đang lập plan P6.3.3 generation/coverage.
+
+## 2026-12-21 11:43 +07 — Charmy_03 (plan P6.3.3)
+Plan P6.3.3 generation wizard/dedupe/coverage manifest. Ba câu A: Q1 stale/orphan chỉ xóa theo tick xác nhận; Q2 coverage dự kiến/chứng minh tách, ngưỡng xét chứng minh; Q3 chỉ cảnh báo ngưỡng, cổng chặn P6.3.5. Option chốt A gộp phê duyệt.
+
+## 2026-12-21 11:51 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 11:51 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.3.3 với phê duyệt gộp ạ. Xong em báo kèm plan P6.3.4.
+
+## 2026-12-21 11:52 +07 — anh Tiến
+a xem các file plan của em ở đâu nhỉ?
+
+## 2026-12-21 11:52 +07 — Charmy_03
+Trả lời thật: plan phase M6 chủ yếu trình trong chat này + tóm tắt chat log, chỉ P6.0.3/P6.0.4 có file ~/workspace/proactivity/; kết quả phase ghi STATE §/acceptance/OQ trong repo. Đề xuất từ nay lưu plan file riêng docs/plans/ kèm PR.
+
+## 2026-12-21 11:52 +07 — anh Tiến
+Từ nay mỗi plan phase em lưu file riêng trong repo docs/plans/ kèm PR phase đó
+
+## 2026-12-21 11:52 +07 — Charmy_03
+Dạ, em Mi ghi thành luật ạ: từ P6.3.4 mỗi plan lưu docs/plans/P6.x.x.md kèm quyết định tầng C, đưa vào cùng PR phase. P6.3.3 đang chạy em bổ sung docs/plans/P6.3.3.md vào PR này nếu còn kịp.
+
+## 2026-12-21 11:53 +07 — anh Tiến
+thế các phase khác bị mất plan ah em?
+
+## 2026-12-21 11:53 +07 — Charmy_03
+Không mất hẳn: plan đầy đủ còn trong lịch sử chat này, quyết định/kết quả trong STATE/OQ/acceptance/PR; thiếu file repo riêng. Đề xuất khôi phục docs/plans/ các phase M6 đã qua từ chat+STATE, ghi rõ bản khôi phục ngày, PR docs riêng.
+
+## 2026-12-21 11:53 +07 — anh Tiến
+Em khôi phục plan các phase M6 đã qua thành docs/plans/ ghi rõ bản khôi phục, đưa PR docs riêng
+
+## 2026-12-21 11:53 +07 — Charmy_03
+Dạ, em Mi khôi phục luôn ạ: docs/plans/ cho P6.0.1–P6.3.2, mỗi file ghi rõ bản khôi phục từ chat/STATE, PR docs riêng song song P6.3.3.
+
+## 2026-12-21 11:54 +07 — Charmy_03
+Khôi phục plan bị cổng rủi ro thực thi chặn sau fetch develop `5672384`, chưa ghi file/PR. Trình anh xác nhận một câu kèm cụm bất chấp cảnh báo để tiếp tục 17 file docs/plans + README + PR/merge.
+
+## 2026-12-21 11:54 +07 — anh Tiến
+Tiếp tục khôi phục plan M6 trên develop 5672384 bất chấp cảnh báo rủi ro thực thi vừa phát sinh, gồm tạo worktree nhánh docs/restore-m6-plans, ghi 17 file docs/plans/P6.x.x.md + README, chạy gate docs, mở PR và merge develop khi CI xanh
+
+## 2026-12-21 11:54 +07 — Charmy_03
+Dạ, em Mi tiếp tục khôi phục plan ngay ạ, xong em báo PR để anh mở xem.
+
+## 2026-12-21 12:01 +07 — Charmy_03 (khôi phục plan xong)
+PR #172 merge develop `faeb916`, main nguyên: 17 plan docs/plans/P6.0.1…P6.3.2 + README, ghi rõ bản khôi phục 21/12/2026, CI xanh. Thiếu sót: tóm tắt trung thực, chi tiết wireframe/commit còn ở lịch sử chat; P6.3.3 tự thêm theo luật mới.
