@@ -202,6 +202,24 @@ export interface SignatureRecord {
   statement: string;
   hash: string;
   supersedesId?: string | undefined;
+  // Cột v6 (P6.3.8 Q3): content hash ký lite + phiên bản tuyên bố;
+  // chữ ký cũ trước v6 undefined, không backfill giả.
+  contentHash?: string | undefined;
+  statementVersion?: number | undefined;
+}
+
+export interface FatWitnessConfirmationRecord {
+  id: string;
+  sessionId: string;
+  stepId: string;
+  resultId: string;
+  decision: 'confirmed' | 'withdrawn';
+  reason?: string | undefined;
+  comment?: string | undefined;
+  byName: string;
+  byRole: Role;
+  at: string;
+  supersedesId?: string | undefined;
 }
 
 export interface PunchItemRecord {
@@ -916,12 +934,50 @@ export class StoreRepo {
     );
   }
 
+  // fat witness confirmations (append-only tuyệt đối — trigger v6;
+  // rút lại là bản supersedes có lý do, P6.3.8 Q2=A)
+  insertFatWitnessConfirmation(rec: FatWitnessConfirmationRecord): void {
+    this.#run(
+      `ghi xác nhận chứng kiến ${rec.id}`,
+      `INSERT INTO fat_witness_confirmations(id,session_id,step_id,result_id,decision,reason,comment,by_name,by_role,at,supersedes_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id, rec.sessionId, rec.stepId, rec.resultId, rec.decision,
+      rec.reason ?? null, rec.comment ?? null, rec.byName, rec.byRole,
+      rec.at, rec.supersedesId ?? null,
+    );
+  }
+
+  getFatWitnessConfirmation(id: string): FatWitnessConfirmationRecord | undefined {
+    const row = this.#driver
+      .prepare('SELECT * FROM fat_witness_confirmations WHERE id=?')
+      .get(id) as Record<string, unknown> | undefined;
+    return row === undefined ? undefined : toFatWitnessConfirmation(row);
+  }
+
+  listFatWitnessConfirmations(sessionId: string): FatWitnessConfirmationRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM fat_witness_confirmations WHERE session_id=? ORDER BY at, id')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toFatWitnessConfirmation);
+  }
+
+  currentFatWitnessConfirmations(sessionId: string): FatWitnessConfirmationRecord[] {
+    const rows = this.#driver
+      .prepare(
+        `SELECT * FROM fat_witness_confirmations c WHERE c.session_id=? AND NOT EXISTS
+           (SELECT 1 FROM fat_witness_confirmations n WHERE n.supersedes_id = c.id)
+         ORDER BY c.at, c.id`,
+      )
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toFatWitnessConfirmation);
+  }
+
   // signatures (append-only)
   insertSignature(rec: SignatureRecord): void {
     this.#run(
       `ghi chữ ký ${rec.id}`,
-      `INSERT INTO signatures(id,session_id,name,role,company,at,statement,hash,supersedes_id)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO signatures(id,session_id,name,role,company,at,statement,hash,supersedes_id,content_hash,statement_version)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       rec.id,
       rec.sessionId,
       rec.name,
@@ -931,6 +987,8 @@ export class StoreRepo {
       rec.statement,
       rec.hash,
       rec.supersedesId ?? null,
+      rec.contentHash ?? null,
+      rec.statementVersion ?? null,
     );
   }
 
@@ -1683,6 +1741,29 @@ function toSignature(row: Record<string, unknown>): SignatureRecord {
     at: String(row['at']),
     statement: String(row['statement']),
     hash: String(row['hash']),
+    supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+    contentHash: (row['content_hash'] as string | null) ?? undefined,
+    statementVersion:
+      row['statement_version'] === null || row['statement_version'] === undefined
+        ? undefined
+        : Number(row['statement_version']),
+  };
+}
+
+function toFatWitnessConfirmation(
+  row: Record<string, unknown>,
+): FatWitnessConfirmationRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    stepId: String(row['step_id']),
+    resultId: String(row['result_id']),
+    decision: row['decision'] as 'confirmed' | 'withdrawn',
+    reason: (row['reason'] as string | null) ?? undefined,
+    comment: (row['comment'] as string | null) ?? undefined,
+    byName: String(row['by_name']),
+    byRole: roleSchema.parse(row['by_role']),
+    at: String(row['at']),
     supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
   };
 }
