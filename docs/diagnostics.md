@@ -177,7 +177,7 @@
 | `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |
 | `REF-E004` | error | Không tìm thấy entity trong reference graph | Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs. |
 | `REF-E005` | error | Undo rename không khả dụng hoặc xung đột | Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần. |
-| `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**. |
+| `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E/template/sequence) rồi sinh lại bằng wizard Sinh test hoặc vcs verify generate; không sửa tay tests/generated/**. |
 | `REF-W001` | warning | Symbol PLC không khớp tag/block đã biết (không chắc chắn) | Kiểm tra symbol trong TIA/PLCSIM; nếu là tag thì khai báo trong tags/, nếu là DB/FB thì định nghĩa block trong plc/. |
 | `REF-W002` | warning | Vị trí tham chiếu không sửa tự động được khi rename | Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename. |
 | `REF-W003` | warning | Graph bỏ qua định nghĩa trùng hoặc file không parse được | Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo. |
@@ -293,8 +293,12 @@
 | `VF-E007` | error | Action nguyên thủy không resolve được qua bindings | Action startEquipment/pressStart/stopEquipment/resetEquipment/blockPermissive cần binding start/stop/reset/permissives tương ứng trong tests/bindings.yaml; bổ sung binding hoặc chọn thiết bị khác. |
 | `VF-E008` | error | Test expand từ template không qua loader DSL M3 | Xem diagnostic TS-* kèm theo (biểu thức/thời lượng/bước expand); sửa template hoặc bindings rồi preview lại — test không hợp lệ không được lưu/chạy. |
 | `VF-E009` | error | Set kịch bản không hợp lệ hoặc không tìm thấy | Set khai trong verify/sets.yaml (truy vấn tag); kiểm tra id set và cú pháp tagsAny/tagsAll/severity/categories/templates. |
+| `VF-E010` | error | Cấu hình verify/manifest sinh test không hợp lệ hoặc token preview lệch | Sửa verify/verify.yaml hoặc tests/generated/manifest.yaml theo vị trí đã báo (schema strict, khóa lạ bị từ chối); token lệch nghĩa trạng thái đã đổi từ lúc preview — preview lại rồi apply. |
+| `VF-E011` | error | Trùng id test khác nội dung khi sinh (chặn apply) | Hai test cùng id nhưng chữ ký setup+steps+teardown khác nhau: đổi id/template/thiết bị hoặc xóa test cũ tường minh; VCS không ghi đè im lặng. |
 | `VF-W001` | warning | Template chưa khả dụng (chờ phase mở tính năng) | Sequence/alarm/PID/comms mở ở phase ghi trong template; thư viện hiện rõ chưa khả dụng và không sinh test giả cho tới phase đó. |
 | `VF-W002` | warning | Bản sao template lệch phiên bản/hash template gốc | derivedFrom của bản sao trong scenarios/ khác version/hash hiện tại của template gốc: xem diff và sao chép lại hoặc ghi nhận giữ bản tùy biến. |
+| `VF-W003` | warning | Coverage chứng minh dưới ngưỡng verify.yaml (chỉ cảnh báo P6.3.3) | Ngưỡng xét lớp chứng minh (chỉ PASS thật §9.5), không xét dự kiến tĩnh; sinh/chạy thêm test để phủ. Cổng chặn thuộc P6.3.5 — phase này CLI vẫn exit 0. |
+| `VF-W004` | warning | File generated lệch manifest (stale/hand-edit/missing/orphan/superseded) | Mở trình sinh test hoặc chạy vcs verify generate --check để xem phân loại; ghi đè/xóa chỉ khi tick xác nhận đúng danh sách, mặc định không xóa. |
 | `WA-E001` | error | Yêu cầu API/WS v2 không hợp lệ | Gửi đúng schema dùng chung @vcs/schemas (api/protocol-v2): kiểm tra trường bắt buộc, kiểu và giới hạn kích thước. |
 | `WA-E002` | error | Lệnh/topic WS v2 không được hỗ trợ | Chỉ dùng cmd/topic đã khai trong protocol v2 của bản này; fat/run/training/alarms/history đến ở phase sau. |
 | `WA-W001` | warning | Resync vượt buffer — server gửi snapshot thay vì phát lại | Client thay trạng thái topic bằng snapshot nhận được và tiếp tục từ seq của snapshot. |

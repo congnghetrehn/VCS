@@ -12,3 +12,4 @@ export * from './ce/index.js';
 export * from './recording/index.js';
 export * from './scenario/index.js';
 export * from './sequence/index.js';
+export * from './verify/index.js';

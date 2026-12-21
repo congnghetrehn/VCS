@@ -35,6 +35,8 @@ import {
 import { irDumpCommand } from './ir.js';
 import {
   verifyCopyCommand,
+  verifyCoverageCommand,
+  verifyGenerateCommand,
   verifyLibraryCommand,
   verifyPreviewCommand,
   verifySequencesListCommand,
@@ -812,6 +814,61 @@ export function createProgram(): Command {
         opts: { case?: string; json?: boolean },
       ) => {
         process.exitCode = verifySequencesPreviewCommand(dir, sequenceId, opts);
+      },
+    );
+
+  verify
+    .command('generate')
+    .description('Sinh test hợp nhất template/sequence/C&E + dedupe + manifest (M6 §9.2, P6.3.3; parity API /api/v1/verify/generate*)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--templates <a,b|none>', 'id template (vắng = mọi template khả dụng)')
+    .option('--equipment <a,b>', 'lọc thiết bị')
+    .option('--sequences <a,b|none>', 'id sequence (vắng = mọi sequence)')
+    .option('--no-ce', 'không sinh từ ma trận C&E')
+    .option('--sets <a,b>', 'test set gắn tag')
+    .option('--dedupe <mode>', 'skipExact (mặc định) | keep')
+    .option('--destination <dest>', 'generated (mặc định) | manual')
+    .option('--check', 'chỉ kiểm drift manifest (exit 2 khi stale/hand-edit/orphan)')
+    .option('--apply', 'áp dụng preview (cần --yes)')
+    .option('--yes', 'xác nhận apply')
+    .option('--overwrite <p1,p2>', 'tick ghi đè đúng các path stale/hand-edit/conflict')
+    .option('--delete <p1,p2>', 'tick xóa đúng các path orphan/superseded')
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        opts: {
+          templates?: string;
+          equipment?: string;
+          sequences?: string;
+          ce?: boolean;
+          sets?: string;
+          dedupe?: string;
+          destination?: string;
+          check?: boolean;
+          apply?: boolean;
+          yes?: boolean;
+          overwrite?: string;
+          delete?: string;
+          json?: boolean;
+        },
+      ) => {
+        process.exitCode = verifyGenerateCommand(dir, opts);
+      },
+    );
+  verify
+    .command('coverage')
+    .description('Coverage 7 loại dự kiến/chứng minh + ngưỡng cảnh báo (M6 §9.5, P6.3.3; parity API /api/v1/verify/coverage)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .option('--export <format>', 'csv | xlsx (cần --out)')
+    .option('--out <file>', 'file xuất coverage')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: { json?: boolean; export?: string; out?: string },
+      ) => {
+        process.exitCode = await verifyCoverageCommand(dir, opts);
       },
     );
 

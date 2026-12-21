@@ -390,6 +390,25 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
               {!canCopy && (
                 <p className="mt-2 text-sm">{t(lang, 'verify.library.copyReadOnly')}</p>
               )}
+              <div className="mt-2">
+                <button
+                  type="button"
+                  data-testid="verify-apply-to-generate"
+                  className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+                  disabled={selected.unavailable !== undefined}
+                  onClick={() => {
+                    if (projectId !== null) {
+                      const q = new URLSearchParams({ template: selected.id });
+                      if (equipmentId !== '') q.set('equipment', equipmentId);
+                      window.location.assign(
+                        `/p/${projectId}/verify/generate?${q.toString()}`,
+                      );
+                    }
+                  }}
+                >
+                  {t(lang, 'verify.library.applyTo')}
+                </button>
+              </div>
               {copyResult !== null && (
                 <p role="status" data-testid="verify-copy-result" className="mt-2 text-sm">
                   {copyResult}

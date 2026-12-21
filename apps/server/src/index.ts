@@ -74,3 +74,4 @@ export type {
   DesignReviewRevokeResult,
 } from './design-review-service.js';
 export { SequenceService, SequenceServiceError } from './sequence-service.js';
+export { VerifyService, VerifyServiceError, coverageToXlsx, VERIFY_CONFIG_PATH, GENERATED_MANIFEST_PATH } from './verify-service.js';

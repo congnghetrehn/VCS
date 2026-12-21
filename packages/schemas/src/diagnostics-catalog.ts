@@ -1216,7 +1216,7 @@ export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'REF-E006': {
     severity: 'error',
     title: 'Rename chạm file sinh tự động',
-    hint: 'Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**.',
+    hint: 'Rename ở nguồn (bindings/C&E/template/sequence) rồi sinh lại bằng wizard Sinh test hoặc vcs verify generate; không sửa tay tests/generated/**.',
   },
   'REF-W001': {
     severity: 'warning',
@@ -1657,6 +1657,26 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
     severity: 'warning',
     title: 'Bản sao template lệch phiên bản/hash template gốc',
     hint: 'derivedFrom của bản sao trong scenarios/ khác version/hash hiện tại của template gốc: xem diff và sao chép lại hoặc ghi nhận giữ bản tùy biến.',
+  },
+  'VF-E010': {
+    severity: 'error',
+    title: 'Cấu hình verify/manifest sinh test không hợp lệ hoặc token preview lệch',
+    hint: 'Sửa verify/verify.yaml hoặc tests/generated/manifest.yaml theo vị trí đã báo (schema strict, khóa lạ bị từ chối); token lệch nghĩa trạng thái đã đổi từ lúc preview — preview lại rồi apply.',
+  },
+  'VF-E011': {
+    severity: 'error',
+    title: 'Trùng id test khác nội dung khi sinh (chặn apply)',
+    hint: 'Hai test cùng id nhưng chữ ký setup+steps+teardown khác nhau: đổi id/template/thiết bị hoặc xóa test cũ tường minh; VCS không ghi đè im lặng.',
+  },
+  'VF-W003': {
+    severity: 'warning',
+    title: 'Coverage chứng minh dưới ngưỡng verify.yaml (chỉ cảnh báo P6.3.3)',
+    hint: 'Ngưỡng xét lớp chứng minh (chỉ PASS thật §9.5), không xét dự kiến tĩnh; sinh/chạy thêm test để phủ. Cổng chặn thuộc P6.3.5 — phase này CLI vẫn exit 0.',
+  },
+  'VF-W004': {
+    severity: 'warning',
+    title: 'File generated lệch manifest (stale/hand-edit/missing/orphan/superseded)',
+    hint: 'Mở trình sinh test hoặc chạy vcs verify generate --check để xem phân loại; ghi đè/xóa chỉ khi tick xác nhận đúng danh sách, mặc định không xóa.',
   },
 });
 

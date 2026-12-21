@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   verifyCopyCommand,
+  verifyCoverageCommand,
+  verifyGenerateCommand,
   verifyLibraryCommand,
   verifyPreviewCommand,
   verifySequencesListCommand,
@@ -110,5 +112,69 @@ describe('vcs verify', () => {
     writeFileSync(join(dir, 'sequences', 'broken.yaml'), 'id: [hong\n');
     expect(verifySequencesValidateCommand(dir, undefined)).toBe(2);
     expect(verifySequencesListCommand(dir)).toBe(2);
+  });
+});
+
+describe('vcs verify generate|coverage (P6.3.3)', () => {
+  const motorTemplates =
+    'core.motor.start_stop,core.motor.start_inhibit,core.motor.trip_overload,core.motor.no_feedback,core.motor.local_mode,core.motor.abort_starting,core.motor.contactor_stuck';
+
+  it('generate preview exit 0; --check drift legacy exit 2; sai tham số exit 3', () => {
+    expect(
+      verifyGenerateCommand(dir, { templates: motorTemplates, sequences: 'none' }),
+    ).toBe(0);
+    expect(verifyGenerateCommand(dir, { check: true })).toBe(2);
+    expect(verifyGenerateCommand(undefined)).toBe(3);
+    expect(verifyGenerateCommand(dir, { dedupe: 'sai' })).toBe(3);
+    expect(verifyGenerateCommand(dir, { apply: true })).toBe(3);
+  });
+
+  it('apply --yes tick xóa superseded → scenario+manifest, check exit 0', () => {
+    const legacy = [
+      'AF01', 'BC01', 'BC02', 'BC03', 'CR01', 'FN01', 'OP01',
+    ].map((eq) => `tests/generated/motor/${eq}.test.yaml`);
+    expect(
+      verifyGenerateCommand(dir, {
+        templates: motorTemplates,
+        sequences: 'none',
+        apply: true,
+        yes: true,
+        delete: legacy.join(','),
+      }),
+    ).toBe(0);
+    expect(existsSync(join(dir, 'tests/generated/scenario/CR01.test.yaml'))).toBe(true);
+    expect(existsSync(join(dir, 'tests/generated/motor/CR01.test.yaml'))).toBe(false);
+    expect(existsSync(join(dir, 'tests/generated/manifest.yaml'))).toBe(true);
+    expect(verifyGenerateCommand(dir, { check: true })).toBe(0);
+  });
+
+  it('apply không tick xóa → exit 2 skipped, legacy giữ nguyên', () => {
+    expect(
+      verifyGenerateCommand(dir, {
+        templates: motorTemplates,
+        sequences: 'none',
+        apply: true,
+        yes: true,
+      }),
+    ).toBe(2);
+    expect(existsSync(join(dir, 'tests/generated/motor/CR01.test.yaml'))).toBe(true);
+  });
+
+  it('coverage exit 0 dưới ngưỡng (chỉ cảnh báo) + export csv/xlsx; sai export exit 3', async () => {
+    mkdirSync(join(dir, 'verify'), { recursive: true });
+    writeFileSync(
+      join(dir, 'verify', 'verify.yaml'),
+      'schemaVersion: 1\ncoverage:\n  thresholds:\n    ce: 90\n',
+      'utf8',
+    );
+    expect(await verifyCoverageCommand(dir)).toBe(0);
+    const csvOut = join(dir, 'coverage.csv');
+    expect(await verifyCoverageCommand(dir, { export: 'csv', out: csvOut })).toBe(0);
+    expect(readFileSync(csvOut, 'utf8')).toContain('kind,id,label');
+    const xlsxOut = join(dir, 'coverage.xlsx');
+    expect(await verifyCoverageCommand(dir, { export: 'xlsx', out: xlsxOut })).toBe(0);
+    expect(readFileSync(xlsxOut).subarray(0, 2).toString()).toBe('PK');
+    expect(await verifyCoverageCommand(dir, { export: 'pdf', out: 'x' })).toBe(3);
+    expect(await verifyCoverageCommand(undefined)).toBe(3);
   });
 });
