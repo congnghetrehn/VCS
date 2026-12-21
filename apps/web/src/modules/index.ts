@@ -356,6 +356,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.dashboard',
+        title: i18nText('verify.dashboard.title'),
+        keywords: ['verify', 'dashboard', 'gate', 'waiver', 'trend', 'cong hoi quy'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/dashboard`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -386,7 +394,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('verify.builder.title'),
         load: new LazyLoader(() => import('../views/VerifyBuilderView.js')),
       },
-      legacyRoute('/p/:p/verify/tests', 'module.verify'),
+      {
+        path: '/p/:p/verify/tests',
+        title: i18nText('verify.tests.title'),
+        load: new LazyLoader(() => import('../views/VerifyTestsView.js')),
+      },
       {
         path: '/p/:p/verify/runs',
         title: i18nText('verify.runs.title'),

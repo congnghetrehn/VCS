@@ -159,6 +159,18 @@ export function fetchTrend(): Promise<{ points: TrendPointDto[]; mutation: { noD
   return requestJson('/api/v1/verify/trend?limit=100');
 }
 
+export interface TestSummaryItem {
+  testId: string;
+  status: string;
+  runId: string;
+  started: string;
+  flaky: boolean;
+}
+
+export function fetchTestsSummary(): Promise<{ items: TestSummaryItem[] }> {
+  return requestJson('/api/v1/verify/tests-summary');
+}
+
 export function fetchFlaky(): Promise<{ items: FlakyItemDto[] }> {
   return requestJson('/api/v1/verify/flaky');
 }

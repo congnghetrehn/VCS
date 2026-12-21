@@ -895,6 +895,34 @@ export class RunStoreService {
     };
   }
 
+  /** Kết quả gần nhất từng test (V5) + cờ flaky. */
+  testsSummary(): {
+    items: { testId: string; status: string; runId: string; started: string; flaky: boolean }[];
+  } {
+    const flakyIds = new Set(this.flaky().map((f) => f.testId));
+    const seen = new Map<
+      string,
+      { testId: string; status: string; runId: string; started: string; flaky: boolean }
+    >();
+    const runs = this.#repo
+      .listRuns({ kind: 'test', status: 'done', limit: 200 })
+      .items.filter((r) => r.ended !== undefined);
+    for (const run of runs) {
+      for (const row of this.#repo.listRunTests(run.id)) {
+        if (!seen.has(row.testId)) {
+          seen.set(row.testId, {
+            testId: row.testId,
+            status: row.status,
+            runId: run.id,
+            started: run.started ?? run.ended ?? '',
+            flaky: flakyIds.has(row.testId),
+          });
+        }
+      }
+    }
+    return { items: [...seen.values()].sort((a, b) => a.testId.localeCompare(b.testId)) };
+  }
+
   deleteRun(id: string, ctx: { actor: string; role: Role }): void {
     if (ctx.role !== 'engineer') {
       throw vfError(403, 'VF-E017', `vai ${ctx.role} không được xóa run (chỉ engineer)`);

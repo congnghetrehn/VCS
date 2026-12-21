@@ -266,7 +266,21 @@ export function registerVerifyRunsRoutes(
     if (originBlocked(req, reply, opts.allowedOrigins)) return;
     try {
       const body = verifyRunCreateBodySchema.parse(req.body ?? {});
-      return submitRun(reply, ctx, { ...body, actor: ctx.actor, role: ctx.role }, 'verify-run');
+      return submitRun(
+        reply,
+        ctx,
+        {
+          ...(body.files !== undefined ? { files: body.files } : {}),
+          ...(body.setIds !== undefined ? { setIds: body.setIds } : {}),
+          ...(body.testIds !== undefined ? { testIds: body.testIds } : {}),
+          ...(body.seed !== undefined ? { seed: body.seed } : {}),
+          ...(body.grep !== undefined ? { grep: body.grep } : {}),
+          ...(body.tag !== undefined ? { tag: body.tag } : {}),
+          actor: ctx.actor,
+          role: ctx.role,
+        },
+        'verify-run',
+      );
     } catch (err) {
       sendError(reply, err);
       return undefined;
@@ -349,6 +363,16 @@ export function registerVerifyRunsRoutes(
     }
   });
 
+  fastify.get('/api/v1/verify/tests-summary', (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    try {
+      return runStore.testsSummary();
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
   fastify.get('/api/v1/verify/flaky', (req, reply) => {
     if (requireAction(auth, 'viewData', req, reply) === undefined) return;
     try {
@@ -415,7 +439,15 @@ export function registerVerifyRunsRoutes(
     try {
       const body = gateWaiverCreateBodySchema.parse(req.body);
       void reply.status(201);
-      return runStore.createWaiver(body, ctx);
+      return runStore.createWaiver(
+        {
+          scopeKind: body.scopeKind,
+          scopeKey: body.scopeKey,
+          reason: body.reason,
+          ...(body.expires !== undefined ? { expires: body.expires } : {}),
+        },
+        ctx,
+      );
     } catch (err) {
       sendError(reply, err);
       return undefined;
