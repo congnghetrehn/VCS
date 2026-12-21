@@ -6307,3 +6307,13 @@ Log tới thời điểm 2026-12-20 19:46 +07.
 ---
 Log tới thời điểm 2026-12-21 07:30 +07.
 ---
+
+## 2026-12-21 08:28 +07 — Anh chốt sửa T-OQ-022/023 và đóng kit delta trước
+
+**Anh Tiến:** Em sửa T-OQ-022/023 và đóng kit delta trước, anh chốt ngày rig sau
+
+**Em Charmy:** Dạ, em Charmy bắt tay luôn ạ: sửa mapping String bridge (T-OQ-022) + nối SingleStep_CT (T-OQ-023), test fake/contract trên VM, gate độc lập bản sao sạch, PR/merge develop khi CI xanh, rồi đóng kit delta offline chỉ file đổi kèm README từng bước. P6.3.1 vẫn chạy song song ở chat M6, hai việc không giẫm nhau. Xong em báo kèm file kit + SHA-256; phần đo thật String/lag CT vẫn chờ buổi rig anh chốt ngày.
+
+---
+Log tới thời điểm 2026-12-21 08:28 +07.
+---
