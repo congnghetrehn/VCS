@@ -182,6 +182,8 @@ function resolveParams(
 interface VarScope {
   vars: Map<string, Scalar>;
   templateId: string;
+  /** rawOf(role, eng): đổi giá trị kỹ thuật → raw theo scaling của tag role. */
+  rawOf?: (role: string, eng: number) => number;
 }
 
 function lookupVar(scope: VarScope, name: string): Scalar {
@@ -253,6 +255,19 @@ function evalPlaceholderExpr(expr: string, scope: VarScope): Scalar {
       if (typeof v !== 'number') bad();
       return -(v as number);
     }
+    if (tok === 'rawOf') {
+      if (tokens[pos] !== '(') bad();
+      pos += 1;
+      const role = tokens[pos];
+      pos += 1;
+      if (typeof role !== 'string' || tokens[pos] !== ',') bad();
+      pos += 1;
+      const eng = parseAddSub();
+      if (tokens[pos] !== ')') bad();
+      pos += 1;
+      if (typeof eng !== 'number' || scope.rawOf === undefined) bad();
+      return (scope.rawOf as (r: string, e: number) => number)(role as string, eng as number);
+    }
     if (tok === 'max' || tok === 'min') {
       if (tokens[pos] !== '(') bad();
       pos += 1;
@@ -308,6 +323,19 @@ function resolveString(value: string, scope: VarScope): Scalar {
   let out = '';
   let i = 0;
   while (i < value.length) {
+    if (value.startsWith('$${', i)) {
+      // Role ref: $${eq}.runFb → $M01.runFb ($ literal + placeholder).
+      const end = value.indexOf('}', i + 3);
+      if (end < 0) {
+        throw new ExpandError(
+          'VF-E003',
+          `placeholder không đóng trong '${value}' của template '${scope.templateId}'`,
+        );
+      }
+      out += `$${String(evalPlaceholderExpr(value.slice(i + 3, end), scope))}`;
+      i = end + 1;
+      continue;
+    }
     if (value.startsWith('$$', i)) {
       out += '$';
       i += 2;
@@ -422,10 +450,20 @@ function evalConditionAtom(atom: string, env: ConditionEnv): boolean {
     else if (lhs.startsWith('binding.')) actual = env.bindingsEq[lhs.slice(8)];
     else actual = env.scope.vars.get(lhs);
     if (actual === undefined) {
-      throw new ExpandError(
-        'VF-E003',
-        `điều kiện '${s}' trong template '${env.scope.templateId}': '${lhs}' không có giá trị cho thiết bị này`,
-      );
+      // binding/param vắng mặt là trạng thái thật (vd onContactorStuck chưa
+      // khai) — so sánh == false, != true; trường binding lạ vẫn là lỗi.
+      const knownBinding = [
+        'start', 'stop', 'reset', 'runningExpr', 'stoppedExpr', 'faultTag',
+        'permissives', 'feedbackTimeoutMs', 'coils', 'onContactorStuck',
+        'faultChoice', 'provenance',
+      ];
+      if (lhs.startsWith('binding.') && !knownBinding.includes(lhs.slice(8))) {
+        throw new ExpandError(
+          'VF-E003',
+          `điều kiện '${s}' trong template '${env.scope.templateId}': trường binding '${lhs.slice(8)}' không tồn tại`,
+        );
+      }
+      return op === '!=';
     }
     return compare(actual, op, rhs);
   }
@@ -605,6 +643,15 @@ function buildEnv(
       vars.set(`modelParam.${k}`, v);
     }
   }
+  // Fallback tham số motor như generator cũ M.* (modelParams): model
+  // không khai (vd motor_vfd không có stopDelayMs) vẫn expand được.
+  for (const [k, v] of [
+    ['startDelayMs', 500],
+    ['stopDelayMs', 800],
+    ['overloadResetMs', 1000],
+  ] as const) {
+    if (!vars.has(`modelParam.${k}`)) vars.set(`modelParam.${k}`, v);
+  }
   const bindingsEq: Record<string, unknown> = { ...(b ?? {}) };
   for (const [k, v] of Object.entries(bindingsEq)) {
     if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') {
@@ -619,7 +666,27 @@ function buildEnv(
     vars.set('perm.tag', perm.tag);
     vars.set('perm.blockedValue', perm.blockedValue);
   }
-  const scope: VarScope = { vars, templateId: template.id };
+  const scope: VarScope = {
+    vars,
+    templateId: template.id,
+    rawOf: (role, eng) => {
+      const tagName = equipment.signals?.[role];
+      if (tagName === undefined) {
+        throw new ExpandError(
+          'VF-E003',
+          `rawOf(${role}, …) trong template '${template.id}': ${equipment.id} không có signal role '${role}'`,
+        );
+      }
+      const tag = ctx.tags.find((t) => t.name === tagName);
+      const scaling = tag?.signal?.scaling;
+      if (scaling === undefined) return eng;
+      const raw =
+        scaling.rawMin +
+        ((eng - scaling.engMin) * (scaling.rawMax - scaling.rawMin)) /
+          (scaling.engMax - scaling.engMin);
+      return tag?.type === 'Real' || tag?.type === 'LReal' ? raw : Math.round(raw);
+    },
+  };
   return {
     template,
     ctx,
@@ -662,6 +729,10 @@ function expandAction(
     }
     return action;
   };
+  if (step.action === 'pressStartOnly') {
+    need(b?.start, 'start');
+    return pressStartSteps(eqId, env.rctx, false);
+  }
   if (step.action === 'startEquipment' || step.action === 'pressStart') {
     need(b?.start, 'start');
     const chain = resolveStartChain(eqId, env.rctx);
@@ -688,7 +759,12 @@ function expandAction(
   );
 }
 
-function expandExpect(item: ScenarioExpect, env: ExpandEnv): TestExpect {
+function expandExpect(item: ScenarioExpect, env: ExpandEnv): TestExpect[] {
+  if ('if' in item) {
+    return evalCondition(item.if, env.conditionEnv)
+      ? item.expect.flatMap((e) => expandExpect(e, env))
+      : [];
+  }
   const scope = env.scope;
   const common = {
     ...(item.message !== undefined
@@ -699,17 +775,17 @@ function expandExpect(item: ScenarioExpect, env: ExpandEnv): TestExpect {
       : {}),
   };
   if ('within' in item) {
-    return {
+    return [{
       ...common,
       within: resolveDuration(item.within, scope, 'expect.within'),
       assert: String(resolveString(item.assert, scope)),
       ...(item.notBefore !== undefined
         ? { notBefore: resolveDuration(item.notBefore, scope, 'expect.notBefore') }
         : {}),
-    };
+    }];
   }
   if ('stableFor' in item) {
-    return {
+    return [{
       ...common,
       stableFor: {
         assert: String(resolveString(item.stableFor.assert, scope)),
@@ -718,29 +794,29 @@ function expandExpect(item: ScenarioExpect, env: ExpandEnv): TestExpect {
           ? { within: resolveDuration(item.stableFor.within, scope, 'expect.stableFor.within') }
           : {}),
       },
-    };
+    }];
   }
   if ('never' in item) {
-    return {
+    return [{
       ...common,
       never: String(resolveString(item.never, scope)),
       ...(item.for !== undefined ? { for: resolveDuration(item.for, scope, 'expect.for') } : {}),
       ...(item.until !== undefined
         ? { until: String(resolveString(item.until, scope)) }
         : {}),
-    };
+    }];
   }
   if ('ordered' in item) {
-    return {
+    return [{
       ...common,
       ordered: {
         events: item.ordered.events.map((e) => String(resolveString(e, scope))),
         within: resolveDuration(item.ordered.within, scope, 'expect.ordered.within'),
         ...(item.ordered.strict !== undefined ? { strict: item.ordered.strict } : {}),
       },
-    };
+    }];
   }
-  return { ...common, assert: String(resolveString(item.assert, scope)) };
+  return [{ ...common, assert: String(resolveString(item.assert, scope)) }];
 }
 
 function expandSteps(steps: readonly ScenarioStep[], env: ExpandEnv): GeneratedStep[] {
@@ -755,7 +831,7 @@ function expandSteps(steps: readonly ScenarioStep[], env: ExpandEnv): GeneratedS
       continue;
     }
     if ('expect' in step) {
-      out.push({ expect: step.expect.map((e) => expandExpect(e, env)) });
+      out.push({ expect: step.expect.flatMap((e) => expandExpect(e, env)) });
       continue;
     }
     if ('wait' in step) {
@@ -901,14 +977,13 @@ function expandOneTest(
       : `${template.title.vi} — ${env.equipment.id}`;
   const steps = expandSteps(variant.steps, env);
   if (template.expect.length > 0 && variant.steps === template.steps) {
-    steps.push({ expect: template.expect.map((e) => expandExpect(e, env)) });
+    steps.push({ expect: template.expect.flatMap((e) => expandExpect(e, env)) });
   }
   const teardownSteps = variant.teardown ?? template.teardown;
   return {
     id,
     title,
     requirement: template.requirement.map((r) => String(resolveString(r, env.scope))),
-    tags: [...template.tags],
     isolation: 'baseline',
     setup: expandSetup(variant.setup ?? template.setup, env),
     steps,

@@ -31,3 +31,4 @@ export type {
   ScenarioLibrary,
   ScenarioTemplateEntry,
 } from './library.js';
+export { coreScenarioEntries } from './core.js';

@@ -122,12 +122,23 @@ export const scenarioExpectSchema = z.union([
   }),
   z.strictObject({ ...expectCommon, assert: z.string().min(1) }),
 ]);
-export type ScenarioExpect = z.infer<typeof scenarioExpectSchema>;
+export type ScenarioExpect =
+  | z.infer<typeof scenarioExpectSchema>
+  | { if: string; expect: ScenarioExpect[] };
+
+/** Kỳ vọng có điều kiện trong một bước expect (khối if lồng kỳ vọng). */
+export const scenarioExpectItemSchema: z.ZodType<ScenarioExpect> = z.lazy(() =>
+  z.union([
+    scenarioExpectSchema,
+    z.strictObject({ if: z.string().min(1), expect: z.array(scenarioExpectItemSchema) }),
+  ]),
+);
 
 /** Action nguyên thủy đóng (engine resolve qua bindings — Q1=A). */
 export const SCENARIO_ACTIONS = [
   'startEquipment',
   'pressStart',
+  'pressStartOnly',
   'stopEquipment',
   'resetEquipment',
   'blockPermissive',
@@ -250,7 +261,7 @@ export const scenarioStepSchema: z.ZodType<ScenarioStep> = z.lazy(() =>
         }),
       ]),
     }),
-    z.strictObject({ expect: z.array(scenarioExpectSchema) }),
+    z.strictObject({ expect: z.array(scenarioExpectItemSchema) }),
     z.strictObject({ log: z.string() }),
     z.strictObject({
       action: scenarioActionSchema,
@@ -310,7 +321,7 @@ export const scenarioTemplateSchema = z
     testIdSuffix: z.string().min(1).optional(),
     setup: z.array(scenarioStepSchema).default([]),
     steps: z.array(scenarioStepSchema).default([]),
-    expect: z.array(scenarioExpectSchema).default([]),
+    expect: z.array(scenarioExpectItemSchema).default([]),
     teardown: z.array(scenarioStepSchema).default([]),
     variants: z.array(scenarioVariantSchema).optional(),
   })

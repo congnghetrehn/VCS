@@ -1,0 +1,23 @@
+kind: template
+id: core.motor.local_mode
+version: 1
+title: { vi: "Motor ở chế độ local", en: "Motor in local mode" }
+description: { vi: "Fault localMode: motor không chạy theo lệnh PLC, PLC báo lỗi phản hồi sau timeout.", en: "localMode fault: motor ignores PLC command, PLC raises feedback fault after timeout." }
+category: equipment/motor
+severity: major
+tags: [regression, fat, interlock]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+  faultsRequired: [localMode]
+testTitle: "Motor ${eq} — chế độ local"
+steps:
+  - { log: "Chuyển ${eq} sang chế độ local rồi start" }
+  - { inject: { equipment: "${eq}", fault: localMode } }
+  - { action: pressStart, equipment: "${eq}" }
+  - expect:
+      - { never: "${feedbackExpr}", for: "${feedbackTimeoutMs + toleranceMs}", message: "M.local_mode: motor không chạy ở chế độ local" }
+      - if: binding.faultTag
+        expect:
+          - { within: "${feedbackTimeoutMs + toleranceMs}", assert: "${faultTag} == true", message: "M.local_mode: lỗi phản hồi được báo sau timeout" }
+teardown: [{ clearFault: all }]

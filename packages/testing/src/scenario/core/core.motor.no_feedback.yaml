@@ -1,0 +1,23 @@
+kind: template
+id: core.motor.no_feedback
+version: 1
+title: { vi: "Motor mất phản hồi chạy", en: "Motor run feedback lost" }
+description: { vi: "Preset noRunFeedback: PLC dừng lệnh sau timeout phản hồi và báo lỗi.", en: "noRunFeedback preset: PLC drops command after feedback timeout and raises fault." }
+category: equipment/motor
+severity: major
+tags: [regression, fat, interlock]
+applicability:
+  models: [motor_dol, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+  presetsRequired: [noRunFeedback]
+testTitle: "Motor ${eq} — mất phản hồi chạy"
+steps:
+  - { log: "Chạy ${eq} với preset noRunFeedback" }
+  - { inject: { equipment: "${eq}", preset: noRunFeedback } }
+  - { action: pressStart, equipment: "${eq}" }
+  - expect:
+      - { within: "${feedbackTimeoutMs + toleranceMs}", assert: "${stoppedExpr}", notBefore: "${max(0, feedbackTimeoutMs - toleranceMs)}", message: "M.no_feedback: PLC dừng lệnh sau timeout phản hồi" }
+      - if: binding.faultTag
+        expect:
+          - { within: "${feedbackTimeoutMs + toleranceMs}", assert: "${faultTag} == true", message: "M.no_feedback: lỗi phản hồi được báo" }
+teardown: [{ clearFault: all }]

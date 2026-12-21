@@ -1,0 +1,23 @@
+kind: template
+id: core.valve_ctrl.track_setpoint
+version: 1
+title: { vi: "Van điều khiển bám setpoint", en: "Control valve tracks setpoint" }
+description: { vi: "Force posRef tới setpoint, posFb bám trong dung sai sau thời gian hành trình tương ứng.", en: "Force posRef to setpoint, posFb tracks within tolerance after proportional stroke time." }
+category: equipment/valve_ctrl
+severity: major
+tags: [smoke, regression, fat, sat]
+applicability:
+  models: [valve_ctrl, damper]
+  rolesRequired: [posRef, posFb]
+parameters:
+  - { name: setpointPct, type: number, default: 50, min: 1, max: 100 }
+  - { name: tolerancePct, type: number, default: 2, min: 0, max: 20 }
+testTitle: "Van điều khiển ${eq} — bám setpoint"
+steps:
+  - { log: "Đặt ${eq} tới ${setpointPct}%" }
+  - force: { "${signal.posRef}": "${rawOf(posRef, setpointPct)}" }
+  - expect:
+      - { within: "${modelParam.strokeTimeS * setpointPct * 10 + toleranceMs}", assert: "eng($${eq}.posFb) >= ${setpointPct - tolerancePct}", message: "VC.track: ${eq} bám setpoint ${setpointPct}%" }
+teardown:
+  - { unforce: ["${signal.posRef}"] }
+  - { clearFault: all }

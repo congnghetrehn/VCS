@@ -1,0 +1,37 @@
+kind: template
+id: core.motor.trip_overload
+version: 1
+title: { vi: "Motor trip khi quá tải", en: "Motor trips on overload" }
+description: { vi: "Chạy, gây quá tải, PLC thôi cấp lệnh và chốt lỗi; gỡ lỗi, reset, khởi động lại được.", en: "Run, inject overload, PLC drops command and latches fault; clear, reset, restart." }
+category: equipment/motor
+severity: major
+tags: [regression, fat, sat, interlock]
+applicability:
+  models: [motor_dol, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+  faultsRequired: [overload]
+testTitle: "Motor ${eq} — quá tải"
+steps:
+  - { log: "Chạy ${eq} rồi gây quá tải" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: overload } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "M.trip_overload: PLC thôi cấp lệnh chạy sau quá tải" }
+      - if: binding.faultTag
+        expect:
+          - stableFor: { assert: "${faultTag} == true", duration: 2000 }
+            message: "M.trip_overload: lỗi chốt giữ 2s"
+  - { clearFault: { equipment: "${eq}" } }
+  - if: hasRole(overloadOk)
+    steps:
+      - { wait: { until: "$${eq}.overloadOk == true", timeout: "${modelParam.overloadResetMs + toleranceMs}" } }
+  - if: not hasRole(overloadOk)
+    steps:
+      - { wait: "${modelParam.overloadResetMs + toleranceMs}" }
+  - { action: resetEquipment, equipment: "${eq}" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - if: hasRole(runFb)
+    steps:
+      - expect:
+          - { within: "${startTimeoutMs}", assert: "${feedbackExpr}", message: "M.trip_overload: start lại thành công sau reset" }
+teardown: [{ clearFault: all }]

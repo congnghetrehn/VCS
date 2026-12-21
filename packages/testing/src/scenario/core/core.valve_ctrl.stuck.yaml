@@ -1,0 +1,25 @@
+kind: template
+id: core.valve_ctrl.stuck
+version: 1
+title: { vi: "Van điều khiển kẹt", en: "Control valve stuck" }
+description: { vi: "Fault stuck: đổi setpoint nhưng posFb không rời vị trí ban đầu và fault báo.", en: "stuck fault: setpoint change does not move posFb and fault raises." }
+category: equipment/valve_ctrl
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [valve_ctrl, damper]
+  rolesRequired: [posRef, posFb, fault]
+  faultsRequired: [stuck]
+parameters:
+  - { name: setpointPct, type: number, default: 50, min: 1, max: 100 }
+testTitle: "Van điều khiển ${eq} — kẹt"
+steps:
+  - { log: "Đặt ${eq} tới ${setpointPct}% với fault stuck" }
+  - { inject: { equipment: "${eq}", fault: stuck } }
+  - force: { "${signal.posRef}": "${rawOf(posRef, setpointPct)}" }
+  - expect:
+      - { never: "eng($${eq}.posFb) >= ${setpointPct - 2}", for: "${modelParam.strokeTimeS * setpointPct * 10}", message: "VC.stuck: ${eq} không bám setpoint khi kẹt" }
+      - { assert: "$${eq}.fault == true", message: "VC.stuck: ${eq} báo fault" }
+teardown:
+  - { unforce: ["${signal.posRef}"] }
+  - { clearFault: all }

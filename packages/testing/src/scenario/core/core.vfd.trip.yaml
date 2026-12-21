@@ -1,0 +1,26 @@
+kind: template
+id: core.vfd.trip
+version: 1
+title: { vi: "Biến tần trip", en: "VFD trip" }
+description: { vi: "Đang chạy thì vfdTrip: vfdFaultOk mất, PLC thôi cấp lệnh chạy.", en: "vfdTrip while running: vfdFaultOk drops, PLC removes run command." }
+category: equipment/vfd
+severity: major
+tags: [regression, fat, interlock]
+applicability:
+  models: [motor_vfd]
+  rolesRequired: [runCmd, speedRef, runFb, vfdFaultOk]
+  faultsRequired: [vfdTrip]
+parameters:
+  - { name: speedPct, type: number, default: 50, min: 1, max: 100 }
+testTitle: "Biến tần ${eq} — trip"
+steps:
+  - { log: "Chạy ${eq} rồi gây vfdTrip" }
+  - force: { "${signal.speedRef}": "${rawOf(speedRef, speedPct)}" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: vfdTrip } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "$${eq}.vfdFaultOk == false", message: "VFD.trip: ${eq} báo lỗi biến tần" }
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "VFD.trip: PLC thôi cấp lệnh chạy" }
+teardown:
+  - { unforce: ["${signal.speedRef}"] }
+  - { clearFault: all }

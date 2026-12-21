@@ -1,0 +1,22 @@
+kind: template
+id: core.valve.stuck_closed
+version: 1
+title: { vi: "Van kẹt đóng", en: "Valve stuck closed" }
+description: { vi: "Fault stuckClosed: lệnh mở không làm van rời vị trí đóng, fault báo.", en: "stuckClosed fault: open command does not move valve from closed, fault raises." }
+category: equipment/valve
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [valve_onoff]
+  rolesRequired: [openCmd, openLs, closedLs, fault]
+  faultsRequired: [stuckClosed]
+testTitle: "Van ${eq} — kẹt đóng"
+steps:
+  - { log: "Mở ${eq} với fault stuckClosed" }
+  - { inject: { equipment: "${eq}", fault: stuckClosed } }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { never: "$${eq}.openLs == true", for: "${modelParam.travelTimeMs + toleranceMs}", message: "V.stuck_closed: ${eq} không mở được" }
+      - { assert: "$${eq}.closedLs == true", message: "V.stuck_closed: ${eq} vẫn ở vị trí đóng" }
+      - { assert: "$${eq}.fault == true", message: "V.stuck_closed: ${eq} báo fault" }
+teardown: [{ clearFault: all }]

@@ -1,0 +1,13 @@
+kind: template
+id: core.sequence.group_start
+version: 1
+title: { vi: "Sequence khởi động nhóm GS-01", en: "Group start sequence GS-01" }
+description: { vi: "Test nhóm sequence (docs/specs/M6-webapp-spec.md/§9.4) — chưa khả dụng tới khi có sequence model.", en: "Sequence group test — unavailable until the sequence model lands." }
+category: sequence
+severity: major
+tags: [fat, sequence]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+unavailable:
+  phase: P6.3.2
+  reason: { vi: "Sequence model + test nhóm GS-01…GS-07 mở ở P6.3.2; thư viện không sinh test giả trước phase đó.", en: "Sequence model and GS-01..GS-07 group tests open in P6.3.2; no fake tests before then." }

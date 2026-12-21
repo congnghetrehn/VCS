@@ -1,0 +1,26 @@
+kind: template
+id: core.vfd.speed_deviation
+version: 1
+title: { vi: "Biến tần lệch tốc độ", en: "VFD speed deviation" }
+description: { vi: "Fault speedDeviation lệch target: tốc độ thực lệch khỏi speedRef đúng độ lệch khai báo.", en: "speedDeviation fault offsets target: actual speed deviates from speedRef by the declared offset." }
+category: equipment/vfd
+severity: minor
+tags: [regression, fat]
+applicability:
+  models: [motor_vfd]
+  rolesRequired: [runCmd, speedRef, runFb, speedFb]
+  faultsRequired: [speedDeviation]
+parameters:
+  - { name: speedPct, type: number, default: 50, min: 1, max: 80 }
+  - { name: deviationPct, type: number, default: 20, min: 1, max: 50 }
+testTitle: "Biến tần ${eq} — lệch tốc độ"
+steps:
+  - { log: "Chạy ${eq} với lệch tốc độ +${deviationPct}%" }
+  - force: { "${signal.speedRef}": "${rawOf(speedRef, speedPct)}" }
+  - { inject: { equipment: "${eq}", fault: speedDeviation, params: { pct: "${deviationPct}" } } }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${modelParam.accelTimeS * (speedPct + deviationPct) * 10 + toleranceMs}", assert: "eng($${eq}.speedFb) >= ${speedPct + deviationPct - 2}", message: "VFD.deviation: tốc độ thực lệch +${deviationPct}% so với đặt" }
+teardown:
+  - { unforce: ["${signal.speedRef}"] }
+  - { clearFault: all }

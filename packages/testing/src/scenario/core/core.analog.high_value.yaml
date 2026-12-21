@@ -1,0 +1,21 @@
+kind: template
+id: core.analog.high_value
+version: 1
+title: { vi: "Cảm biến analog giá trị cao", en: "Analog sensor high value" }
+description: { vi: "Nguồn đo lên mức cao: giá trị kỹ thuật pv vượt ngưỡng cao khai báo.", en: "Source rises high: engineering value pv exceeds declared high threshold." }
+category: equipment/analog
+severity: major
+tags: [smoke, regression, fat, sat]
+applicability:
+  models: [analog_sensor]
+  rolesRequired: [raw]
+parameters:
+  - { name: sourceValue, type: number, required: true }
+  - { name: threshold, type: number, required: true }
+testTitle: "Cảm biến ${eq} — giá trị cao"
+steps:
+  - { log: "Đưa ${eq} lên ${sourceValue}" }
+  - { source: { equipment: "${eq}", value: "${sourceValue}" } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "@${eq}.pv >= ${threshold}", message: "AI.high: ${eq} vượt ngưỡng cao ${threshold}" }
+teardown: [{ clearFault: all }]

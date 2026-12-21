@@ -1,0 +1,21 @@
+kind: template
+id: core.conveyor.belt_blocked
+version: 1
+title: { vi: "Băng tải kẹt vật liệu", en: "Conveyor belt blocked" }
+description: { vi: "Fault beltBlocked khi đang chạy có tải: lưu lượng ra deliveredTph về 0.", en: "beltBlocked fault while running loaded: delivered flow drops to zero." }
+category: equipment/conveyor
+severity: minor
+tags: [regression, fat]
+applicability:
+  models: [conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+  faultsRequired: [beltBlocked]
+  where: "params.loadTph > 0"
+testTitle: "Băng tải ${eq} — kẹt vật liệu"
+steps:
+  - { log: "Chạy ${eq} rồi gây kẹt băng" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - { inject: { equipment: "${eq}", fault: beltBlocked } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "@${eq}.deliveredTph == 0", message: "CV.blocked: deliveredTph về 0 khi băng kẹt" }
+teardown: [{ clearFault: all }]
