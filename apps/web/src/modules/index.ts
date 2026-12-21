@@ -50,6 +50,7 @@ function legacyRoute(path: string, titleKey: string) {
 }
 
 const VIEW_DATA: readonly Role[] = ['engineer', 'witness', 'instructor'];
+const reportsLoader = new LazyLoader(() => import('../views/ReportsView.js'));
 const ENGINEER: readonly Role[] = ['engineer'];
 
 function projectMenu(segment: string): (projectId: string | null) => string | null {
@@ -565,7 +566,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         load: new LazyLoader(() => import('../views/FatPunchView.js')),
       },
       ph('/p/:p/fat/loopcheck', 'module.fat', 'P6.3.10', 'shell.next.fat'),
-      ph('/p/:p/fat/packages', 'module.fat', 'P6.3.9', 'shell.next.fat'),
+      {
+        path: '/p/:p/fat/packages',
+        title: i18nText('reports.title'),
+        load: reportsLoader,
+      },
       ph('/p/:p/fat/*', 'module.fat', 'M6.3', 'shell.next.fat'),
     ],
   },
@@ -574,9 +579,25 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.reports'),
     icon: 'reports',
     order: 100,
-    requires: { roles: ['engineer', 'witness'] },
+    requires: { roles: VIEW_DATA },
     menuPath: projectMenu('reports'),
-    routes: [ph('/p/:p/reports', 'module.reports', 'P6.3.9', 'shell.next.reports', '/legacy/test')],
+    commands: [
+      {
+        id: 'reports.open',
+        title: i18nText('reports.title'),
+        keywords: ['report', 'bao cao', 'fat', 'package', 'goi', 'verify', 'pdf', 'xlsx'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/reports`);
+        },
+      },
+    ],
+    routes: [
+      {
+        path: '/p/:p/reports',
+        title: i18nText('reports.title'),
+        load: reportsLoader,
+      },
+    ],
   },
   {
     id: 'libraries',
