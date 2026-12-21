@@ -274,3 +274,109 @@ export async function fatPunchListCommand(
   });
   return typeof result === 'number' ? result : 3;
 }
+
+// --- P6.3.8: session gate|sign|delta (Q2–Q3=A) -------------------------------
+
+export async function fatSessionGateCommand(
+  dir: string | undefined,
+  id: string | undefined,
+  opts: { json?: boolean; target?: string } = {},
+): Promise<number> {
+  if (
+    dir === undefined || !isDirectory(dir) || id === undefined ||
+    (opts.target !== undefined && opts.target !== 'complete' && opts.target !== 'sign')
+  ) {
+    console.error('vcs fat session gate: dùng: vcs fat session gate <dir> <sessionId> [--target complete|sign] [--json]');
+    return 3;
+  }
+  const target = opts.target ?? 'sign';
+  const result = await withFat(dir, 'session gate', async (fat) => {
+    const gate = await fat.gate(id, target);
+    if (opts.json === true) console.log(JSON.stringify(gate, null, 2));
+    else {
+      console.log(
+        `Cổng ${target} phiên ${id} (${gate.state}): ${gate.ok ? 'ĐẠT' : 'CHƯA ĐẠT'}` +
+          (gate.contentHash !== undefined ? ` contentHash=${gate.contentHash}` : ''),
+      );
+      for (const item of gate.items) {
+        console.log(`  ${item.ok ? '✔' : '✘'} ${item.id}`);
+        for (const d of item.diagnostics) console.log(`    ${formatDiagnostic(d)}`);
+      }
+    }
+    return gate.ok ? 0 : 2;
+  });
+  return typeof result === 'number' ? result : 3;
+}
+
+export async function fatSessionSignCommand(
+  dir: string | undefined,
+  id: string | undefined,
+  opts: { json?: boolean; name?: string; role?: string; company?: string } = {},
+): Promise<number> {
+  if (
+    dir === undefined || !isDirectory(dir) || id === undefined ||
+    opts.name === undefined || opts.name.trim() === '' ||
+    (opts.role !== 'engineer' && opts.role !== 'witness')
+  ) {
+    console.error('vcs fat session sign: dùng: vcs fat session sign <dir> <sessionId> --name <tên> --role engineer|witness [--company <công ty>] [--json]');
+    return 3;
+  }
+  const role = opts.role;
+  const result = await withFat(dir, 'session sign', async (fat) => {
+    const signed = await fat.signSession(
+      id,
+      {
+        name: opts.name as string,
+        ...(opts.company !== undefined ? { company: opts.company } : {}),
+      },
+      { actor: opts.name as string, role },
+    );
+    if (opts.json === true) console.log(JSON.stringify(signed, null, 2));
+    else {
+      console.log(
+        `Đã ký lite vai ${role} (${opts.name as string}) phiên ${id}: contentHash=${signed.contentHash} ` +
+          `statement_version=${String(signed.statementVersion)} — ${signed.signed ? 'ĐỦ HAI CHỮ KÝ, phiên SIGNED' : 'chờ chữ ký vai còn lại'}. ` +
+          'Ký lite không phải PKI pháp lý (D-018 chưa chốt).',
+      );
+    }
+    return 0;
+  });
+  return typeof result === 'number' ? result : 3;
+}
+
+export async function fatSessionDeltaCommand(
+  dir: string | undefined,
+  id: string | undefined,
+  opts: { json?: boolean; baseline?: string; steps?: string } = {},
+): Promise<number> {
+  if (dir === undefined || !isDirectory(dir) || id === undefined) {
+    console.error('vcs fat session delta: dùng: vcs fat session delta <dir> <sessionId> [--baseline <id|label>] [--steps 1.2,4.1] [--json]');
+    return 3;
+  }
+  const impactStepIds = (opts.steps ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s !== '');
+  const result = await withFat(dir, 'session delta', async (fat) => {
+    const delta = await fat.createDelta(
+      id,
+      {
+        ...(opts.baseline !== undefined ? { baselineId: opts.baseline } : {}),
+        ...(impactStepIds.length > 0 ? { impactStepIds } : {}),
+      },
+      CLI_ACTOR,
+    );
+    if (opts.json === true) console.log(JSON.stringify(delta, null, 2));
+    else {
+      console.log(
+        `Đã tạo phiên delta ${delta.session.id} từ ${id} (${delta.session.state}, baseline=${delta.session.baselineId ?? '?'}): ` +
+          `bước ${delta.selectedStepIds.join(', ')}`,
+      );
+      for (const stepId of delta.selectedStepIds) {
+        console.log(`  ${stepId}: ${(delta.reasons[stepId] ?? []).join('+')}`);
+      }
+    }
+    return 0;
+  });
+  return typeof result === 'number' ? result : 3;
+}

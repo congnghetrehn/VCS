@@ -59,9 +59,12 @@ import {
   fatProcedureImportCommand,
   fatProcedureValidateCommand,
   fatPunchListCommand,
+  fatSessionDeltaCommand,
   fatSessionExportCommand,
+  fatSessionGateCommand,
   fatSessionListCommand,
   fatSessionShowCommand,
+  fatSessionSignCommand,
 } from './fat.js';
 import { VERSION, versionCommand } from './version.js';
 
@@ -1011,7 +1014,7 @@ export function createProgram(): Command {
 
   const fat = program
     .command('fat')
-    .description('FAT procedure/session/punch (M6 §9.8/§9.10, P6.3.7; parity API /api/v1/fat/*)');
+    .description('FAT procedure/session/punch (M6 §9.8/§9.10, P6.3.7–P6.3.8; parity API /api/v1/fat/*)');
   const fatProcedure = fat.command('procedure').description('Quy trình FAT fat/procedures/*.yaml');
   fatProcedure
     .command('validate')
@@ -1062,6 +1065,39 @@ export function createProgram(): Command {
     .option('--out <file>', 'file JSON đích')
     .action(async (dir: string | undefined, id: string | undefined, opts: { out?: string }) => {
       process.exitCode = await fatSessionExportCommand(dir, id, opts);
+    });
+  fatSession
+    .command('gate')
+    .description('Checklist cổng complete/sign phiên FAT (exit 0 đạt, 2 chưa đạt, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'session id')
+    .option('--target <target>', 'complete | sign (mặc định sign)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean; target?: string }) => {
+      process.exitCode = await fatSessionGateCommand(dir, id, opts);
+    });
+  fatSession
+    .command('sign')
+    .description('Ký lite phiên FAT (engineer/witness tự ký vai mình; không phải PKI pháp lý)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'session id')
+    .option('--name <name>', 'tên người ký')
+    .option('--role <role>', 'engineer | witness')
+    .option('--company <company>', 'công ty')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean; name?: string; role?: string; company?: string }) => {
+      process.exitCode = await fatSessionSignCommand(dir, id, opts);
+    });
+  fatSession
+    .command('delta')
+    .description('Tạo phiên delta từ phiên completed/signed/closed (fail/punch/impact)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'session id cha')
+    .option('--baseline <baseline>', 'baseline đích id/label')
+    .option('--steps <steps>', 'bước impact, cách nhau dấu phẩy')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean; baseline?: string; steps?: string }) => {
+      process.exitCode = await fatSessionDeltaCommand(dir, id, opts);
     });
   fat
     .command('punch')

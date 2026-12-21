@@ -264,3 +264,143 @@ describe('gate đối kháng P6.3.7 API', () => {
     expect(ev.statusCode).toBe(404);
   });
 });
+
+describe('REST F2/F3 execute/witness/sign/delta (P6.3.8)', () => {
+  it('execute auto 202→kết quả, witness xác nhận, gate/complete/ký hai vai, delta/retest', async () => {
+    const { inject, witness, trainee } = await start();
+    const asWitness = { authorization: `Bearer ${witness.token}` };
+    const asTrainee = { authorization: `Bearer ${trainee.token}` };
+    const procedure = {
+      kind: 'fat', id: 'FAT-API-38', version: 1, title: 'FAT API P6.3.8',
+      sections: [{
+        id: '1', title: 'Phần cứng',
+        steps: [
+          { id: '1.1', kind: 'manual', title: 'Kiểm tra CPU', witnessRequired: true },
+          { id: '1.3', kind: 'auto', title: 'Smoke', test: 'SMOKE-1' },
+        ],
+      }],
+    };
+    expect((await inject({
+      method: 'POST', url: '/api/v1/fat/procedures', payload: { procedure },
+    })).statusCode).toBe(201);
+    const session = (await inject({
+      method: 'POST', url: '/api/v1/fat/sessions', payload: { procedureId: 'FAT-API-38' },
+    })).json<{ id: string }>();
+    const gate = await inject({ method: 'POST', url: '/api/v1/verify/gate/run', payload: {} });
+    await pollJob(inject, gate.json<{ jobId: string }>().jobId);
+    const baselineId = (await inject({
+      method: 'POST', url: '/api/v1/baselines', payload: { label: 'B-FAT-38' },
+    })).json<{ id: string }>().id;
+    await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/ready`, payload: { baselineId },
+    });
+    await inject({ method: 'POST', url: `/api/v1/fat/sessions/${session.id}/running`, payload: {} });
+
+    // Witness/trainee không chạy bước auto; engineer chạy 202 → job done.
+    expect((await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/steps/1.3/execute`,
+      headers: asWitness, payload: {},
+    })).statusCode).toBe(403);
+    expect((await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/steps/1.3/execute`,
+      headers: asTrainee, payload: {},
+    })).statusCode).toBe(403);
+    const exec = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/steps/1.3/execute`, payload: {},
+    });
+    expect(exec.statusCode).toBe(202);
+    const execBody = exec.json<{ jobId: string; runId: string; testId: string }>();
+    expect(execBody.testId).toBe('SMOKE-1');
+    await pollJob(inject, execBody.jobId);
+    const afterExec = (await inject({
+      method: 'GET', url: `/api/v1/fat/sessions/${session.id}`,
+    })).json<{ results: Array<{ stepId: string; status: string; runId?: string; current: boolean }> }>();
+    expect(afterExec.results.find((r) => r.current && r.stepId === '1.3')).toMatchObject({
+      status: 'pass', runId: execBody.runId,
+    });
+
+    // Capture trace từ run bước auto.
+    const capture = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/steps/1.3/capture`,
+      headers: asWitness, payload: { kind: 'trace' },
+    });
+    expect(capture.statusCode).toBe(201);
+    expect(capture.json<{ kind: string; runId: string }>()).toMatchObject({
+      kind: 'trace', runId: execBody.runId,
+    });
+
+    await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/results`,
+      payload: { stepId: '1.1', status: 'pass' },
+    });
+    // Engineer không xác nhận thay (403 FAT-E022); witness tự xác nhận.
+    const engConfirm = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/witness`,
+      payload: { stepId: '1.1' },
+    });
+    expect(engConfirm.statusCode).toBe(403);
+    expect(engConfirm.json<{ error: { code: string } }>().error.code).toBe('FAT-E022');
+    expect((await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/witness`,
+      headers: asWitness, payload: { stepId: '1.1', comment: 'đã chứng kiến' },
+    })).statusCode).toBe(201);
+
+    const gateComplete = await inject({
+      method: 'GET', url: `/api/v1/fat/sessions/${session.id}/gate?target=complete`,
+    });
+    expect(gateComplete.json<{ ok: boolean }>().ok).toBe(true);
+    expect((await inject({
+      method: 'GET', url: `/api/v1/fat/sessions/${session.id}/gate?target=bogus`,
+    })).statusCode).toBe(400);
+    expect((await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/complete`, payload: {},
+    })).statusCode).toBe(200);
+    const gateSign = await inject({
+      method: 'GET', url: `/api/v1/fat/sessions/${session.id}/gate?target=sign`,
+      headers: asWitness,
+    });
+    expect(gateSign.json<{ ok: boolean; contentHash: string }>().ok).toBe(true);
+    expect(gateSign.json<{ contentHash: string }>().contentHash).toMatch(/^[0-9a-f]{64}$/);
+
+    const signEng = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/sign`,
+      payload: { name: 'Tiến' },
+    });
+    expect(signEng.statusCode).toBe(201);
+    expect(signEng.json<{ signed: boolean }>().signed).toBe(false);
+    const signWit = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/sign`,
+      headers: asWitness, payload: { name: 'Lan' },
+    });
+    expect(signWit.json<{ signed: boolean; sessionState: string }>()).toMatchObject({
+      signed: true, sessionState: 'signed',
+    });
+    const signatures = await inject({
+      method: 'GET', url: `/api/v1/fat/sessions/${session.id}/signatures`,
+      headers: asWitness,
+    });
+    expect(signatures.json<{ items: unknown[] }>().items).toHaveLength(2);
+
+    // Delta impact + punch retest qua delta.
+    const punch = await inject({
+      method: 'POST', url: '/api/v1/fat/punch',
+      payload: { title: 'Nhãn mờ', severity: 'B', source: { sessionId: session.id, stepId: '1.1' } },
+    });
+    const punchId = punch.json<{ id: string }>().id;
+    const delta = await inject({
+      method: 'POST', url: `/api/v1/fat/sessions/${session.id}/delta`,
+      payload: { impactStepIds: ['1.1'] },
+    });
+    expect(delta.statusCode).toBe(201);
+    const deltaBody = delta.json<{ session: { id: string; state: string }; selectedStepIds: string[] }>();
+    expect(deltaBody.selectedStepIds).toEqual(['1.1']);
+    expect(deltaBody.session.state).toBe('ready');
+    const retest = await inject({
+      method: 'POST', url: `/api/v1/fat/punch/${punchId}/retest`, payload: {},
+    });
+    expect(retest.statusCode).toBe(200);
+    expect(retest.json<{ sessionId: string; verified: boolean }>()).toMatchObject({
+      sessionId: deltaBody.session.id, verified: false,
+    });
+  }, 180_000);
+});
