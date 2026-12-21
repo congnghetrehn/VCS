@@ -26,3 +26,4 @@
 - [P6.3.5 — Runs persist + compare/trend/flaky + cổng hồi quy](P6.3.5.md)
 - [P6.3.6 — Baseline/audit/dirty V10](P6.3.6.md)
 - [P6.3.7 — FAT procedures/session/punch/evidence](P6.3.7.md)
+- [P6.3.8 — F2 thực hiện phiên FAT + F3 witness + ký lite + delta/retest](P6.3.8.md)
