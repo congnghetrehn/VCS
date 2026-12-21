@@ -94,7 +94,8 @@ describe('JSON/JUnit cùng mô hình (Q1)', () => {
   });
 
   it('JUnit không testcase: tests=0, không giả pass', () => {
-    const empty = { ...doc(), testCases: undefined, sections: [] };
+    const empty: ReportDocument = { ...doc(), sections: [] };
+    delete empty.testCases;
     const xml = renderReportJUnit(empty);
     expect(xml).toContain('tests="0"');
     expect(xml).toContain('không suy pass giả');

@@ -4,3 +4,4 @@ export * from './template.js';
 export * from './html.js';
 export * from './xlsx.js';
 export * from './formats.js';
+export * from './package.js';
