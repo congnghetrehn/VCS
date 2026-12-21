@@ -86,7 +86,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
   }
 
   return (
-    <div className="grid gap-3 lg:grid-cols-2" data-testid="fat-gate-sign">
+    <div className="grid gap-3 lg:grid-cols-2" data-testid="fat-gate-sign-panel">
       <div className="rounded border border-line p-3">
         <h3 className="font-semibold">{t(lang, 'fat.gate.title')}</h3>
         {notice !== null && <p data-testid="fat-sign-notice">{notice}</p>}
