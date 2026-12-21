@@ -20,7 +20,10 @@ const servers: ChildProcess[] = [];
 async function serve(example: string, port: number): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), `vcs-e2e-verify-seq-${example}-`));
   const dir = join(root, example);
-  await cp(join(process.cwd(), 'examples', example), dir, { recursive: true });
+  await cp(join(process.cwd(), 'examples', example), dir, {
+    recursive: true,
+    filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
+  });
   const server = spawn(
     'npx',
     ['-y', 'tsx', 'apps/cli/src/index.ts', 'serve', dir, '--port', String(port), '--no-comms'],

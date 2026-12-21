@@ -19,7 +19,10 @@ let projectDir = '';
 test.beforeAll(async () => {
   const root = await mkdtemp(join(tmpdir(), 'vcs-e2e-verify-library-'));
   projectDir = join(root, 'crusher-sequence');
-  await cp(join(process.cwd(), 'examples', 'crusher-sequence'), projectDir, { recursive: true });
+  await cp(join(process.cwd(), 'examples', 'crusher-sequence'), projectDir, {
+    recursive: true,
+    filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
+  });
   server = spawn(
     'npx',
     ['-y', 'tsx', 'apps/cli/src/index.ts', 'serve', projectDir, '--port', String(PORT), '--no-comms'],

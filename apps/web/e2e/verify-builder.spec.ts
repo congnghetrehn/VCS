@@ -23,6 +23,9 @@ test.beforeAll(async () => {
   projectDir = join(root, 'crusher-sequence');
   await cp(join(process.cwd(), 'examples', 'crusher-sequence'), projectDir, {
     recursive: true,
+    // .vcs là DB/evidence cục bộ (unit/CLI persist vào examples):
+    // copy kèm làm e2e phụ thuộc thứ tự chạy (gate độc lập P6.3.5).
+    filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
   });
   const server = spawn(
     join(process.cwd(), 'node_modules', '.bin', 'tsx'),
