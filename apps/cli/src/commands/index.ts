@@ -33,6 +33,7 @@ import {
   dataTopologyValidateCommand,
 } from './data.js';
 import { irDumpCommand } from './ir.js';
+import { verifyCopyCommand, verifyLibraryCommand, verifyPreviewCommand } from './verify.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -718,6 +719,52 @@ export function createProgram(): Command {
       async (dir: string | undefined, id: string | undefined,
        opts: { dryRun?: boolean; yes?: boolean; mapping?: string; overwriteManual?: string; json?: boolean }) => {
         process.exitCode = await dataSourcesImportCommand(dir, id, opts, true);
+      },
+    );
+
+  const verify = program
+    .command('verify')
+    .description('Thư viện kịch bản + set (M6 §9.1, P6.3.1; parity API /api/v1/verify/library*)');
+  verify
+    .command('library')
+    .description('Liệt kê template lõi + dự án, sets, áp dụng được cho N thiết bị (exit 0 ok, 2 diagnostic lỗi, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action((dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = verifyLibraryCommand(dir, opts);
+    });
+  verify
+    .command('preview')
+    .description('Expand template cho một thiết bị thành YAML DSL M3 (exit 0 có test, 2 unbound/unavailable/VF-*, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[templateId]', 'id template, vd core.motor.start_stop')
+    .option('--equipment <id>', 'thiết bị áp dụng')
+    .option('--param <k=v>', 'tham số template (lặp lại được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        templateId: string | undefined,
+        opts: { equipment?: string; param?: string[]; json?: boolean },
+      ) => {
+        process.exitCode = verifyPreviewCommand(dir, templateId, opts);
+      },
+    );
+  verify
+    .command('copy')
+    .description('Sao chép template vào scenarios/<id>.yaml kèm derivedFrom + audit (exit 0 ok, 2 bị chặn VF-*, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[templateId]', 'id template nguồn')
+    .option('--id <newId>', 'id đích (mặc định project.<category>.<name>)')
+    .option('--etag <etag>', 'etag file đích hiện tại khi ghi đè tường minh')
+    .option('--json', 'in JSON')
+    .action(
+      (
+        dir: string | undefined,
+        templateId: string | undefined,
+        opts: { id?: string; etag?: string; json?: boolean },
+      ) => {
+        process.exitCode = verifyCopyCommand(dir, templateId, opts);
       },
     );
 

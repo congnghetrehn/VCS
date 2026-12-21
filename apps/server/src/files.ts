@@ -24,7 +24,7 @@ import {
   type FileRead,
 } from '@vcs/schemas';
 
-/** Thư mục whitelist §3.2 + sources/, scenarios/ (brief P6.0.2). */
+/** Thư mục whitelist §3.2 + sources/, scenarios/ (P6.0.2), verify/ (P6.3.1 sets.yaml). */
 export const FILE_WHITELIST_DIRS = [
   'tags',
   'plant',
@@ -40,6 +40,7 @@ export const FILE_WHITELIST_DIRS = [
   'comms',
   'sources',
   'scenarios',
+  'verify',
   'run',
 ] as const;
 export const FILE_WHITELIST_FILES = ['vcs.project.yaml'] as const;

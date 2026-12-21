@@ -1,0 +1,58 @@
+// Test CLI `vcs verify library|preview|copy` (M6 §9.1, P6.3.1) trên
+// bản sao crusher thật: exit code 0/2/3, copy + audit store, parity API.
+
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { verifyCopyCommand, verifyLibraryCommand, verifyPreviewCommand } from './verify.js';
+
+const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
+let dir: string;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'vcs-cli-verify-'));
+  cpSync(join(ROOT, 'examples', 'crusher-sequence'), dir, { recursive: true });
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe('vcs verify', () => {
+  it('library exit 0, sai dir exit 3', () => {
+    expect(verifyLibraryCommand(dir)).toBe(0);
+    expect(verifyLibraryCommand(undefined)).toBe(3);
+    expect(verifyLibraryCommand(join(dir, 'khong-co'))).toBe(3);
+  });
+
+  it('preview có test exit 0; unavailable/unbound exit 2; thiếu tham số exit 3', () => {
+    expect(
+      verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'CR01' }),
+    ).toBe(0);
+    expect(verifyPreviewCommand(dir, 'core.sequence.group_start')).toBe(2);
+    expect(
+      verifyPreviewCommand(dir, 'core.motor.start_stop', { equipment: 'BIN01' }),
+    ).toBe(2);
+    expect(verifyPreviewCommand(dir, undefined)).toBe(3);
+    expect(
+      verifyPreviewCommand(dir, 'core.analog.high_value', {
+        equipment: 'CT01',
+        param: ['sourceValue=abc'],
+      }),
+    ).toBe(3);
+  });
+
+  it('copy ghi scenarios/ + derivedFrom; copy lại exit 2; core.* đích exit 2', () => {
+    expect(verifyCopyCommand(dir, 'core.motor.start_stop')).toBe(0);
+    const path = join(dir, 'scenarios', 'project.motor.start_stop.yaml');
+    expect(existsSync(path)).toBe(true);
+    expect(readFileSync(path, 'utf8')).toContain('derivedFrom:');
+    expect(verifyCopyCommand(dir, 'core.motor.start_stop')).toBe(2);
+    expect(verifyCopyCommand(dir, 'core.motor.start_stop', { id: 'core.motor.evil' })).toBe(2);
+    expect(verifyCopyCommand(dir, 'core.comms.smoke')).toBe(2);
+  });
+});

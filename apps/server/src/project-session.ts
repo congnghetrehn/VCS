@@ -73,6 +73,8 @@ import { registerRunEventsRoutes } from './routes/v1/run-events.js';
 import { registerRunControllersRoutes } from './routes/v1/run-controllers.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
+import { ScenarioProjectLibrary } from '@vcs/testing';
+import { registerVerifyLibraryRoutes } from './routes/v1/verify-library.js';
 import { WorkspaceError } from './workspace.js';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -182,6 +184,7 @@ export class ProjectSession {
   readonly recordings: RecordingService;
   readonly runLayouts: RunLayoutsService;
   readonly runEvents: RunEventsService;
+  readonly scenarioLibrary: ScenarioProjectLibrary;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
   readonly projectInfo: ProjectInfo;
@@ -219,6 +222,7 @@ export class ProjectSession {
       recordings: RecordingService;
       runLayouts: RunLayoutsService;
       runEvents: RunEventsService;
+      scenarioLibrary: ScenarioProjectLibrary;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
       projectInfo: ProjectInfo;
@@ -250,6 +254,7 @@ export class ProjectSession {
     this.recordings = parts.recordings;
     this.runLayouts = parts.runLayouts;
     this.runEvents = parts.runEvents;
+    this.scenarioLibrary = parts.scenarioLibrary;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
     this.projectInfo = parts.projectInfo;
@@ -288,6 +293,7 @@ export class ProjectSession {
         this.topology.diagnostics(),
         this.designReview.diagnostics(),
         this.runLayouts.diagnostics(),
+        this.scenarioLibrary.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -435,6 +441,7 @@ export class ProjectSession {
       tags: new Set(model.catalog.all().map((t) => t.name)),
       equipment: new Set((model.plant ?? []).map((inst) => inst.id)),
     }));
+    const scenarioLibrary = new ScenarioProjectLibrary(dir);
     const files = new FileService(dir);
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -452,6 +459,7 @@ export class ProjectSession {
             topology.diagnostics(),
             designReview.diagnostics(),
             runLayouts.diagnostics(),
+            scenarioLibrary.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -550,6 +558,7 @@ export class ProjectSession {
       recordings,
       runLayouts,
       runEvents,
+      scenarioLibrary,
       snapshots,
       diagnosticsRing,
       projectInfo,
@@ -631,6 +640,16 @@ export class ProjectSession {
           path: this.runLayouts.layoutsPath,
           etag: this.runLayouts.get().etag,
         });
+      },
+    });
+    registerVerifyLibraryRoutes(fastify, {
+      library: this.scenarioLibrary,
+      auth,
+      audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: (path, etag) => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path, etag });
       },
     });
     registerRunFaultsRoutes(fastify, {
