@@ -88,6 +88,13 @@ describe('Q2 witness confirmation', () => {
     ).toEqual(['1.1']);
     expect(witnessCoverage(steps, [], [confirmed]).missingStepIds).toEqual(['1.1']);
   });
+  it('gate đối kháng: optional witnessRequired chưa làm không chặn; đã làm thì cần phủ', () => {
+    const optional = [step({ id: '1.9', kind: 'manual', witnessRequired: true, optional: true })];
+    expect(witnessCoverage(optional, [], []).missingStepIds).toEqual([]);
+    expect(
+      witnessCoverage(optional, [{ stepId: '1.9', resultId: 'r9' }], []).missingStepIds,
+    ).toEqual(['1.9']);
+  });
   it('engineer không xác nhận thay; trùng xác nhận cùng result bị chặn', () => {
     const eng = checkWitnessConfirm({
       step: steps[0] as ExpandedStep, currentResultId: 'r1',
@@ -253,6 +260,23 @@ describe('Q3 chọn bước delta', () => {
     expect(sel.stepIds).toEqual(['1.1', '1.2', '1.3', '1.4']);
     expect(sel.reasons['1.2']).toEqual(['fail', 'punch-open']);
     expect(sel.reasons['1.1']).toEqual(['impact']);
+  });
+  it('gate đối kháng: punch waived hết hạn vào delta, waived còn hạn không', () => {
+    const expired = selectDeltaSteps([
+      {
+        step: step({ id: '1.6', kind: 'manual' }), currentStatus: 'pass' as const,
+        punchStatuses: ['waived'], expiredWaivedPunch: true,
+      },
+    ]);
+    expect(expired.stepIds).toEqual(['1.6']);
+    expect(expired.reasons['1.6']).toEqual(['punch-waiver-expired']);
+    const valid = selectDeltaSteps([
+      {
+        step: step({ id: '1.6', kind: 'manual' }), currentStatus: 'pass' as const,
+        punchStatuses: ['waived'],
+      },
+    ]);
+    expect(valid.stepIds).toEqual([]);
   });
   it('impact lạ FAT-E027; delta rỗng FAT-E027', () => {
     expect(selectDeltaSteps(candidates, ['9.9']).diagnostics.map((d) => d.code)).toEqual(['FAT-E027']);

@@ -115,6 +115,9 @@ export function witnessCoverage(
   for (const step of steps) {
     if (!step.witnessRequired || step.kind === 'note') continue;
     const resultId = currentResultByStep.get(step.id);
+    // Bước optional chưa thực hiện không chặn ký (cổng kết quả bắt
+    // buộc cũng bỏ qua optional); đã có kết quả thì vẫn cần phủ.
+    if (step.optional && resultId === undefined) continue;
     const ok =
       resultId !== undefined &&
       live.some((c) => c.stepId === step.id && c.resultId === resultId);
@@ -475,6 +478,8 @@ export interface DeltaStepCandidate {
   currentStatus?: ResultStatus | undefined;
   /** Trạng thái punch liên kết bước này trong phiên cha. */
   punchStatuses: readonly string[];
+  /** Có punch waived đã hết hạn waiver (biên tính theo đồng hồ). */
+  expiredWaivedPunch?: boolean;
 }
 
 export interface DeltaSelection {
@@ -485,7 +490,8 @@ export interface DeltaSelection {
 
 /**
  * Bước delta mặc định: fail/deferred + bước có punch chưa
- * verified/closed/waived; cộng bước impact khai tường minh (phải
+ * verified/closed/waived-còn-hạn (waived hết hạn vẫn vào delta,
+ * docs/plans/P6.3.8.md/Q3); cộng bước impact khai tường minh (phải
  * thuộc snapshot cha, lạ → FAT-E027). Giữ thứ tự snapshot.
  */
 export function selectDeltaSteps(
@@ -512,6 +518,9 @@ export function selectDeltaSteps(
       candidate.punchStatuses.some((s) => (OPEN_PUNCH_STATUSES as readonly string[]).includes(s))
     ) {
       stepReasons.push('punch-open');
+    }
+    if (candidate.expiredWaivedPunch === true) {
+      stepReasons.push('punch-waiver-expired');
     }
     if (impact.has(candidate.step.id)) stepReasons.push('impact');
     if (stepReasons.length > 0) {

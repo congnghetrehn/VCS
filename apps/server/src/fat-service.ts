@@ -1425,6 +1425,25 @@ export class FatService {
     if (step.testId !== undefined && testRow === undefined) {
       fail(422, 'FAT-E029', `run ${runId} không có test '${step.testId}' của bước ${step.id} để capture`);
     }
+    // Evidence phải từ run gắn đúng phiên/bước này (selection.fat
+    // của execute) hoặc run của kết quả hiện hành bước; run khác
+    // phiên cùng baseline/test không được dán nhãn phiên này.
+    const sel: unknown = run.selection;
+    const fatSel: unknown =
+      typeof sel === 'object' && sel !== null && 'fat' in sel ? sel.fat : undefined;
+    const boundToStep =
+      typeof fatSel === 'object' && fatSel !== null &&
+      (fatSel as { sessionId?: unknown }).sessionId === sessionId &&
+      (fatSel as { stepId?: unknown }).stepId === step.id;
+    const currentRunId = this.#repo
+      .currentFatResults(sessionId)
+      .find((r) => r.stepId === step.id)?.runId;
+    if (!boundToStep && currentRunId !== runId) {
+      fail(
+        422, 'FAT-E029',
+        `run ${runId} không gắn bước ${step.id} của phiên ${sessionId} — capture chỉ từ run execute của bước hoặc run của kết quả hiện hành`,
+      );
+    }
     const expectations = this.#repo.listRunExpectations(runId, step.testId);
     if (kind === 'trace') {
       const detail = testRow?.detail as { traceEvents?: unknown; traceTruncated?: unknown } | undefined;
@@ -1818,6 +1837,10 @@ export class FatService {
     if (actor.role !== 'engineer' && actor.role !== 'witness') {
       fail(403, 'FAT-E024', `vai ${actor.role} không ký FAT được — chỉ engineer và witness tự ký vai mình`);
     }
+    const signerName = body.name.trim();
+    if (signerName === '') {
+      fail(422, 'FAT-E024', 'ký lite bắt buộc tên người ký không rỗng');
+    }
     if (
       body.statementVersion !== undefined &&
       body.statementVersion !== FAT_STATEMENT_VERSION
@@ -1837,7 +1860,7 @@ export class FatService {
     }
     const existing = this.#repo.listSignatures(sessionId);
     const check = checkSignLite({
-      actor: { name: body.name, role: actor.role },
+      actor: { name: signerName, role: actor.role },
       contentHash,
       signatures: existing,
     });
@@ -1846,7 +1869,7 @@ export class FatService {
     const rec: SignatureRecord = {
       id: newRecordId('sig'),
       sessionId,
-      name: body.name,
+      name: signerName,
       role: actor.role,
       ...(body.company !== undefined ? { company: body.company } : {}),
       at: this.#iso(),
@@ -1870,7 +1893,7 @@ export class FatService {
       if (!freshGate.ok) throw new FatServiceError(422, freshGate.diagnostics);
       this.#repo.insertSignature(rec);
       this.#audit(actor, 'fat.sign', rec.id, {
-        sessionId, role: actor.role, name: body.name, contentHash,
+        sessionId, role: actor.role, name: signerName, contentHash,
         statementVersion: FAT_STATEMENT_VERSION,
       });
       if (check.complete) {
@@ -1920,10 +1943,15 @@ export class FatService {
       this.#repo.currentFatResults(parentSessionId).map((r) => [r.stepId, r]),
     );
     const punchByStep = new Map<string, string[]>();
+    const expiredWaivedSteps = new Set<string>();
     for (const punch of this.#repo.listPunchItems()) {
       const source = punch.source as { sessionId?: string; stepId?: string } | undefined;
       if (source?.sessionId === parentSessionId && source.stepId !== undefined) {
         punchByStep.set(source.stepId, [...(punchByStep.get(source.stepId) ?? []), punch.status]);
+        const waiver = punch.waiver as { expires?: string } | undefined;
+        if (punch.status === 'waived' && waiverExpired(waiver?.expires, this.#iso())) {
+          expiredWaivedSteps.add(source.stepId);
+        }
       }
     }
     const selection = selectDeltaSteps(
@@ -1933,6 +1961,7 @@ export class FatService {
           ? { currentStatus: current.get(step.id)?.status as ResultStatus }
           : {}),
         punchStatuses: punchByStep.get(step.id) ?? [],
+        ...(expiredWaivedSteps.has(step.id) ? { expiredWaivedPunch: true } : {}),
       })),
       body.impactStepIds ?? [],
     );
@@ -2004,7 +2033,10 @@ export class FatService {
     }
     const punch = this.#repo.getPunchItem(punchId);
     if (punch === undefined) fail(404, 'PUN-E004', `punch '${punchId}' không tìm thấy`);
-    if (['verified', 'closed', 'waived'].includes(punch.status)) {
+    const waiver = punch.waiver as { expires?: string } | undefined;
+    const waivedExpired =
+      punch.status === 'waived' && waiverExpired(waiver?.expires, this.#iso());
+    if (['verified', 'closed'].includes(punch.status) || (punch.status === 'waived' && !waivedExpired)) {
       fail(409, 'FAT-E028', `punch ${punchId} đang ${punch.status} — không retest được nữa`);
     }
     const source = punch.source as { sessionId?: string; stepId?: string } | undefined;
@@ -2078,13 +2110,20 @@ export class FatService {
     actor: FatActor,
   ): boolean {
     const punch = this.#repo.getPunchItem(punchId);
-    if (punch === undefined || ['verified', 'closed', 'waived'].includes(punch.status)) {
+    if (punch === undefined || ['verified', 'closed'].includes(punch.status)) {
+      return false;
+    }
+    const waiver = punch.waiver as { expires?: string } | undefined;
+    if (punch.status === 'waived' && !waiverExpired(waiver?.expires, this.#iso())) {
       return false;
     }
     const path: Record<string, string[]> = {
       open: ['in-progress', 'fixed', 'verified'],
       'in-progress': ['fixed', 'verified'],
       fixed: ['verified'],
+      // Waiver hết hạn: mở lại theo FSM punch rồi verified bằng
+      // bằng chứng retest pass (gate P6.3.8).
+      waived: ['open', 'in-progress', 'fixed', 'verified'],
     };
     for (const to of path[punch.status] ?? []) {
       this.#repo.updatePunchItem(

@@ -260,4 +260,41 @@ describe('delta + retest (Q3)', () => {
     expect(delta.selectedStepIds).toEqual(['1.2']);
     expect(delta.reasons['1.2']).toEqual(['impact']);
   }, 60_000);
+
+  it('gate đối kháng: punch waived hết hạn vào delta + retest pass verified; ký tên trắng chặn', async () => {
+    const s = setup();
+    const sessionId = await runningSession(s);
+    await s.fat.writeResult(sessionId, { stepId: '1.1', status: 'pass' }, ENG);
+    await s.fat.confirmWitness(sessionId, { stepId: '1.1' }, WIT);
+    await s.fat.writeResult(
+      sessionId,
+      { stepId: '1.2', status: 'fail', punch: { title: 'Nguồn sụt', severity: 'A' } },
+      ENG,
+    );
+    const punch = s.fat.listPunch().find((p) => p.title === 'Nguồn sụt');
+    expect(punch).toBeDefined();
+    // Waiver đã cấp rồi hết hạn theo thời gian (ghi thẳng trạng thái
+    // quá khứ như đồng hồ đã trôi qua hạn).
+    s.repo.updatePunchItem(
+      punch?.id as string,
+      {
+        status: 'waived',
+        waiver: { reason: 'chờ linh kiện', expires: '2020-01-01', by: 'eng', role: 'engineer' },
+      },
+      'eng', 'engineer', 'waived',
+    );
+    await s.fat.completeSession(sessionId, ENG);
+    // Ký tên toàn khoảng trắng bị chặn FAT-E024.
+    await expect(
+      s.fat.signSession(sessionId, { name: '   ' }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'FAT-E024' })] });
+    // Delta mặc định gồm bước punch waived hết hạn dù không khai impact.
+    const delta = await s.fat.createDelta(sessionId, {}, ENG);
+    expect(delta.selectedStepIds).toEqual(['1.2']);
+    expect(delta.reasons['1.2']).toContain('punch-waiver-expired');
+    // Retest qua delta đó, pass → punch verified (waived hết hạn mở lại theo FSM).
+    await s.fat.transitionSession(delta.session.id, 'running', ENG);
+    await s.fat.writeResult(delta.session.id, { stepId: '1.2', status: 'pass' }, ENG);
+    expect(s.fat.getPunch(punch?.id as string).status).toBe('verified');
+  }, 60_000);
 });

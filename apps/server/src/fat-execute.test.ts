@@ -235,5 +235,16 @@ describe('F2 execute bước auto (Q1)', () => {
         ENG,
       ),
     ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'FAT-E018' })] });
+    // Gate đối kháng: run của phiên khác (cùng baseline/test) không
+    // capture dán nhãn phiên này được.
+    const detail = await s.fat.sessionDetail(sessionId);
+    const other = await s.fat.createSession(
+      { procedureId: 'FAT-EXEC', baselineId: detail.baselineId },
+      ENG,
+    );
+    await s.fat.transitionSession(other.id, 'running', ENG);
+    await expect(
+      s.fat.captureEvidence(other.id, '4.1', { kind: 'trace', runId: exec.runId }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'FAT-E029' })] });
   }, 180_000);
 });

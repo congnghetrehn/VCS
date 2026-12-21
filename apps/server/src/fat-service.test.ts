@@ -430,9 +430,10 @@ describe('gate đối kháng P6.3.7 (hồi quy)', () => {
       .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E011' }] });
     rmSync(join(s.dir, 'fat', 'procedures', 'EXTRA.yaml'));
     await s.fat.transitionSession(session.id, 'completed', ENG);
-    // Signed trần không chữ ký → chặn, trạng thái giữ completed
+    // Signed trần không chữ ký → chặn FAT-E024 (P6.3.8 ký lite hai
+    // vai), trạng thái giữ completed
     await expect(s.fat.transitionSession(session.id, 'signed', ENG))
-      .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E016' }] });
+      .rejects.toMatchObject({ diagnostics: [{ code: 'FAT-E024' }] });
     expect((await s.fat.sessionDetail(session.id)).state).toBe('completed');
     expect(s.repo.listSignatures(session.id)).toHaveLength(0);
     // Deviation sau closed chặn
