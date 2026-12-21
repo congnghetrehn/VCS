@@ -166,4 +166,26 @@ describe('bindings groups (P6.3.2)', () => {
       }).success,
     ).toBe(false);
   });
+
+  it('set rỗng không phải lệnh thật; permissive groups trùng id bị từ chối (gate)', () => {
+    for (const group of [
+      { start: { set: {} } },
+      { estop: { set: {} } },
+      { permissives: [{ id: 'p', block: { set: {} }, restore: { set: { A: true } } }] },
+    ]) {
+      expect(bindingsSchema.safeParse({ groups: { x: group } }).success).toBe(false);
+    }
+    expect(
+      bindingsSchema.safeParse({
+        groups: {
+          x: {
+            permissives: [
+              { id: 'p', block: { set: { A: false } }, restore: { set: { A: true } } },
+              { id: 'p', block: { set: { A: false } }, restore: { set: { A: true } } },
+            ],
+          },
+        },
+      }).success,
+    ).toBe(false);
+  });
 });

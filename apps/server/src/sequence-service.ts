@@ -4,8 +4,8 @@
 // Dùng chung API/CLI parity. Thiếu bindings nhóm không phải lỗi validate
 // — preview từng ca UNBOUND SEQ-W001 (Q2: chỉ lệnh PLC thật).
 
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import {
   parseSequenceYaml,
   parseTopologyFile,
@@ -70,7 +70,8 @@ interface ProjectContext {
   equipment: EquipmentInstance[];
   tags: TagDef[];
   bindings: Bindings;
-  bindingsDiagnostics: Diagnostic[];
+  /** Lỗi nạp plant/tags/bindings/topology — phải lộ ra, không nuốt. */
+  contextDiagnostics: Diagnostic[];
   topology?: TopologyFile;
 }
 
@@ -87,9 +88,34 @@ export class SequenceService {
     this.dir = dir;
   }
 
+  /**
+   * Đường tuyệt đối trong dự án; chặn cả symlink thoát gốc (cùng mẫu
+   * FileService#resolveSafe): tổ tiên tồn tại gần nhất phải realpath
+   * nằm trong gốc dự án thật — sequences/ là symlink ra ngoài thì
+   * đọc/ghi/xóa đều bị chặn, không ghi file ngoài dự án (gate P6.3.2).
+   */
   #abs(rel: string): string | null {
     if (!isProjectRelativePath(rel)) return null;
-    return join(this.dir, ...rel.split('/'));
+    const root = resolve(this.dir);
+    const abs = join(root, ...rel.split('/'));
+    let probe = abs;
+    while (!existsSync(probe) && probe !== root) probe = dirname(probe);
+    let real: string;
+    let rootReal: string;
+    try {
+      real = realpathSync(probe);
+      rootReal = existsSync(root) ? realpathSync(root) : root;
+    } catch {
+      return null;
+    }
+    const relReal = relative(rootReal, real);
+    if (relReal === '..' || relReal.startsWith(`..${sep}`)) return null;
+    return abs;
+  }
+
+  /** sequences/ tồn tại nhưng thoát gốc qua symlink → diagnostic lỗi. */
+  #sequencesEscape(): boolean {
+    return existsSync(join(this.dir, 'sequences')) && this.#abs('sequences') === null;
   }
 
   #read(rel: string): string | undefined {
@@ -120,37 +146,49 @@ export class SequenceService {
 
   #context(): ProjectContext {
     const { plantRel, tagsRel, topologyRel } = this.#paths();
+    const contextDiagnostics: Diagnostic[] = [];
     let equipment: EquipmentInstance[] = [];
     const plantText = this.#read(plantRel);
     if (plantText !== undefined) {
-      equipment = parseYamlWithSchema(plantRel, plantText, equipmentFileSchema).value ?? [];
+      const parsed = parseYamlWithSchema(plantRel, plantText, equipmentFileSchema);
+      equipment = parsed.value ?? [];
+      contextDiagnostics.push(...parsed.diagnostics.filter((d) => d.severity === 'error'));
     }
     let tags: TagDef[] = [];
     const tagsText = this.#read(tagsRel);
     if (tagsText !== undefined) {
-      tags = parseYamlWithSchema(tagsRel, tagsText, tagsFileSchema, { shape: TAGS_SHAPE }).value?.tags ?? [];
+      const parsed = parseYamlWithSchema(tagsRel, tagsText, tagsFileSchema, { shape: TAGS_SHAPE });
+      tags = parsed.value?.tags ?? [];
+      contextDiagnostics.push(...parsed.diagnostics.filter((d) => d.severity === 'error'));
     }
     let bindings = emptyBindings();
-    const bindingsDiagnostics: Diagnostic[] = [];
     const bindingsText = this.#read('tests/bindings.yaml');
     if (bindingsText !== undefined) {
       const loaded = loadBindings(bindingsText, { tags, equipment }, 'tests/bindings.yaml');
       if (loaded.bindings !== undefined) bindings = loaded.bindings;
-      bindingsDiagnostics.push(...loaded.diagnostics);
+      // Bindings hỏng (khóa lạ/tag treo) → bindings rỗng + lỗi này phải
+      // lộ ở list/Problems/preview, không để UNBOUND "chưa có bindings"
+      // che nguyên nhân thật (gate P6.3.2).
+      contextDiagnostics.push(...loaded.diagnostics);
     }
     const topologyText = this.#read(topologyRel);
-    const topology =
-      topologyText === undefined ? undefined : parseTopologyFile(topologyText, topologyRel).file;
+    let topology: TopologyFile | undefined;
+    if (topologyText !== undefined) {
+      const parsed = parseTopologyFile(topologyText, topologyRel);
+      topology = parsed.file;
+      contextDiagnostics.push(...parsed.diagnostics.filter((d) => d.severity === 'error'));
+    }
     return {
       equipment,
       tags,
       bindings,
-      bindingsDiagnostics,
+      contextDiagnostics,
       ...(topology !== undefined ? { topology } : {}),
     };
   }
 
   #files(): SequenceFileEntry[] {
+    if (this.#sequencesEscape()) return [];
     let names: string[] = [];
     try {
       names = readdirSync(join(this.dir, 'sequences'))
@@ -189,7 +227,18 @@ export class SequenceService {
 
   /** Toàn bộ diagnostic SEQ-*: parse/id + validate từng sequence + bindings groups treo. */
   #allDiagnostics(ctx: ProjectContext, files: SequenceFileEntry[]): Diagnostic[] {
-    const out: Diagnostic[] = [];
+    const out: Diagnostic[] = [...ctx.contextDiagnostics];
+    if (this.#sequencesEscape()) {
+      out.push(
+        diag(
+          'SEQ-E001',
+          'error',
+          'thư mục sequences/ thoát gốc dự án qua symlink — bị chặn đọc/ghi',
+          { file: 'sequences' },
+          SEQ_CATALOG.get('SEQ-E001')?.hint,
+        ),
+      );
+    }
     const seen = new Map<string, string>();
     for (const f of files) {
       out.push(...f.diagnostics);
@@ -214,7 +263,8 @@ export class SequenceService {
           tags: ctx.tags,
           bindings: ctx.bindings,
           ...(ctx.topology !== undefined ? { topology: ctx.topology } : {}),
-        }).map((d) => (d.file === undefined ? { ...d, file: f.path } : d)),
+          file: f.path,
+        }),
       );
     }
     out.push(...validateGroupBindingKeys(ctx.bindings, new Set(seen.keys())));
@@ -261,9 +311,30 @@ export class SequenceService {
   get(id: string): SequenceDetailResponse {
     const { ctx, entry } = this.#find(id);
     const seq = entry.sequence as SequenceDef;
-    const diagnostics = this.#allDiagnostics(ctx, this.#files()).filter(
-      (d) => d.file === entry.path,
-    );
+    const diagnostics: Diagnostic[] = [
+      ...ctx.contextDiagnostics,
+      ...entry.diagnostics,
+      ...validateSequence(seq, {
+        equipment: ctx.equipment,
+        tags: ctx.tags,
+        bindings: ctx.bindings,
+        ...(ctx.topology !== undefined ? { topology: ctx.topology } : {}),
+        file: entry.path,
+      }),
+    ];
+    for (const other of this.#files()) {
+      if (other.path !== entry.path && other.sequence?.id === id) {
+        diagnostics.push(
+          diag(
+            'SEQ-E002',
+            'error',
+            `id sequence '${id}' trùng ở ${entry.path} và ${other.path}`,
+            { file: other.path },
+            SEQ_CATALOG.get('SEQ-E002')?.hint,
+          ),
+        );
+      }
+    }
     return {
       sequence: seq,
       path: entry.path,
@@ -292,6 +363,17 @@ export class SequenceService {
     const path = `sequences/${id}.yaml`;
     const abs = this.#abs(path);
     if (abs === null) throw seqError(400, 'SEQ-E002', `id sequence '${id}' không hợp lệ`, path);
+    const clash = this.#files().find(
+      (f) => f.sequence?.id === id && f.path !== path,
+    );
+    if (clash !== undefined) {
+      throw seqError(
+        409,
+        'SEQ-E002',
+        `id sequence '${id}' đã có ở ${clash.path} — sửa/xóa file đó trước, không tạo bản trùng ${path}`,
+        clash.path,
+      );
+    }
     const existingText = this.#read(path);
     if (etag === null && existingText !== undefined) {
       throw seqError(409, 'SEQ-E007', `file ${path} đã tồn tại — đọc lại rồi lưu kèm etag`, path);
@@ -304,6 +386,7 @@ export class SequenceService {
       tags: ctx.tags,
       bindings: ctx.bindings,
       ...(ctx.topology !== undefined ? { topology: ctx.topology } : {}),
+      file: path,
     });
     const errors = diagnostics.filter((d) => d.severity === 'error');
     if (errors.length > 0) throw new SequenceServiceError(422, errors);
@@ -343,6 +426,7 @@ export class SequenceService {
       {
         equipment: ctx.equipment,
         bindings: ctx.bindings,
+        tags: ctx.tags,
         ...(ctx.topology !== undefined ? { topology: ctx.topology } : {}),
         sequenceHash: sequenceHash(seq),
         ...(template !== undefined
@@ -357,10 +441,34 @@ export class SequenceService {
       },
       onlyCase,
     );
+    // Lỗi của chính file (id lệch tên file/trùng) + lỗi nạp context
+    // (bindings/plant/tags hỏng) phải lộ cạnh kết quả preview; file
+    // lỗi thì không trả test generated như thể dùng được.
+    const entryErrors = entry.diagnostics.filter((d) => d.severity === 'error');
+    const diagnostics = [
+      ...ctx.contextDiagnostics,
+      ...entry.diagnostics,
+      ...result.diagnostics,
+    ];
+    const cases =
+      entryErrors.length === 0
+        ? result.cases
+        : result.cases.map((c) =>
+            c.status === 'generated'
+              ? {
+                  ...c,
+                  status: 'unbound' as const,
+                  code: (entryErrors[0] as Diagnostic).code,
+                  reason: `file sequence có lỗi ${(entryErrors[0] as Diagnostic).code}: ${(entryErrors[0] as Diagnostic).message}`,
+                  tests: [],
+                  yaml: '',
+                }
+              : c,
+          );
     return {
       sequenceId: seq.id,
       hash: result.hash,
-      cases: result.cases.map((c) => ({
+      cases: cases.map((c) => ({
         case: c.case,
         status: c.status,
         ...(c.code !== undefined ? { code: c.code } : {}),
@@ -368,7 +476,7 @@ export class SequenceService {
         tests: c.tests.map((t) => ({ id: t.id, title: t.title, requirement: t.requirement })),
         yaml: c.yaml,
       })),
-      diagnostics: result.diagnostics,
+      diagnostics,
     };
   }
 }

@@ -7,6 +7,7 @@ import {
   sequenceSchema,
   type EquipmentInstance,
   type SequenceDef,
+  type TagDef,
 } from '@vcs/schemas';
 
 import { generateSequenceTests } from './generate.js';
@@ -151,6 +152,41 @@ describe('generateSequenceTests', () => {
     });
     const r2 = generateSequenceTests(explicit, { equipment: EQUIPMENT, bindings: FULL_BINDINGS }, 'GS-04');
     expect(r2.cases[0]?.status).toBe('generated');
+  });
+
+  it('action set rỗng → UNBOUND đúng lý do, không bound giả (gate)', () => {
+    const b = structuredClone(FULL_BINDINGS);
+    const g = b.groups['group_line'] as Record<string, unknown>;
+    g['start'] = { set: {} };
+    g['estop'] = { set: {} };
+    const r = generateSequenceTests(makeSequence(), { equipment: EQUIPMENT, bindings: b });
+    const byCase = new Map(r.cases.map((c) => [c.case, c]));
+    expect(byCase.get('GS-01')?.status).toBe('unbound');
+    expect(byCase.get('GS-01')?.reason).toContain('set rỗng');
+    expect(byCase.get('GS-06')?.status).toBe('unbound');
+    expect(byCase.get('GS-06')?.reason).toContain('set rỗng');
+  });
+
+  it('cấp tags: waitFor/tag lệnh treo → SEQ-E004/E005 + 0 test generated (gate)', () => {
+    const tags: TagDef[] = [
+      ...['A', 'B', 'C'].flatMap((id) => [`${id}_RUN_CMD`, `${id}_RUN_FB`, `${id}_OVL_OK`]),
+      'PERM_OK', 'ESTOP_OK', 'GRP_START', 'GRP_STOP', 'GRP_RESET', 'GRP_FAULT',
+    ].map((name) => ({ name, type: 'Bool', area: 'M', address: '%M0.0' }) as TagDef);
+    const ok = generateSequenceTests(makeSequence(), {
+      equipment: EQUIPMENT, bindings: FULL_BINDINGS, tags,
+    });
+    expect(ok.cases.every((c) => c.status === 'generated')).toBe(true);
+    const bad = makeSequence();
+    (bad.start[0] as { waitFor?: string }).waitFor = 'NOPE_TAG == true';
+    const r = generateSequenceTests(bad, { equipment: EQUIPMENT, bindings: FULL_BINDINGS, tags });
+    expect(r.diagnostics.some((d) => d.code === 'SEQ-E004')).toBe(true);
+    expect(r.cases.flatMap((c) => c.tests)).toEqual([]);
+    expect(r.cases.every((c) => c.status === 'unbound')).toBe(true);
+    const b2 = structuredClone(FULL_BINDINGS);
+    (b2.groups['group_line'] as { start?: unknown }).start = { pulse: { tag: 'NOPE', ms: 1 } };
+    const r2 = generateSequenceTests(makeSequence(), { equipment: EQUIPMENT, bindings: b2, tags });
+    expect(r2.diagnostics.some((d) => d.code === 'SEQ-E005')).toBe(true);
+    expect(r2.cases.flatMap((c) => c.tests)).toEqual([]);
   });
 
   it('loader DSL lỗi (expr waitFor sai cú pháp) → SEQ-E008 + 0 test', () => {

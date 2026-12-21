@@ -7,6 +7,7 @@
 
 import { createHash } from 'node:crypto';
 
+import { compileExpr, type ExprResolver, type ExprType } from '@vcs/expr';
 import { defaultRegistry, type ModelRegistry } from '@vcs/plant';
 import {
   GS_CASES,
@@ -19,6 +20,7 @@ import {
   type EquipmentInstance,
   type GsCase,
   type SequenceDef,
+  type TagDef,
   type TopologyFile,
 } from '@vcs/schemas';
 
@@ -41,6 +43,14 @@ export interface SequenceTemplateProvenance {
 export interface SequenceGenerateContext {
   equipment: readonly EquipmentInstance[];
   bindings: Bindings;
+  /**
+   * Tag của dự án để kiểm tham chiếu (equipment/expr/tag lệnh nhóm)
+   * trước khi sinh: lỗi SEQ-E003/E004/E005 → ca generated thành
+   * UNBOUND kèm diagnostic, không trả test trên tham chiếu treo.
+   * Biên I/O (server/library) bắt buộc cấp; vắng = chỉ kiểm hình dạng
+   * (test đơn vị generator thuần).
+   */
+  tags?: readonly TagDef[];
   /** Topology vật liệu khi sequence không khai materialPath (GS-04). */
   topology?: TopologyFile;
   registry?: ModelRegistry;
@@ -281,14 +291,24 @@ type CaseBuild =
   | { status: 'unbound'; reason: string };
 
 function unbound(reasons: string[]): CaseBuild {
-  return { status: 'unbound', reason: reasons.join('; ') };
+  return { status: 'unbound', reason: [...new Set(reasons)].join('; ') };
 }
 
 function missingGroup(env: Env, field: 'start' | 'stop' | 'reset' | 'estop' | 'estopRestore' | 'faultExpr'): string | undefined {
   if (env.group === undefined) {
     return `chưa có bindings groups.${env.seq.id} trong tests/bindings.yaml (lệnh PLC thật của nhóm)`;
   }
-  if (env.group[field] === undefined) {
+  const value = env.group[field];
+  if (value === undefined) {
+    return `bindings groups.${env.seq.id} thiếu ${field}`;
+  }
+  // Action set rỗng không ghi tag nào — không phải lệnh PLC thật, coi
+  // như thiếu binding thay vì sinh test bound giả (gate P6.3.2; schema
+  // bindings cũng từ chối set rỗng ở biên nạp file).
+  if (typeof value === 'object' && 'set' in value && Object.keys(value.set).length === 0) {
+    return `bindings groups.${env.seq.id}.${field} là set rỗng (không ghi tag nào) — khai lệnh PLC thật`;
+  }
+  if (typeof value === 'string' && value.trim() === '') {
     return `bindings groups.${env.seq.id} thiếu ${field}`;
   }
   return undefined;
@@ -545,6 +565,13 @@ function buildGs05(env: Env): CaseBuild {
     const bound = env.group?.permissives?.find((b) => b.id === p.id);
     if (bound === undefined) {
       reasons.push(`bindings groups.${env.seq.id}.permissives thiếu block/restore cho permissive '${p.id}'`);
+    } else if (
+      Object.keys(bound.block.set).length === 0 ||
+      Object.keys(bound.restore.set).length === 0
+    ) {
+      reasons.push(
+        `bindings groups.${env.seq.id}.permissives '${p.id}' block/restore là set rỗng (không ghi tag nào)`,
+      );
     }
   }
   if (reasons.length > 0) return unbound(reasons);
@@ -751,6 +778,134 @@ function buildGs07(env: Env): CaseBuild {
   };
 }
 
+const BOOL_OBS = new Set(['active', 'di', 'energized', 'moving', 'running']);
+
+/**
+ * Resolver expr từ equipment/tags — mirror `sequenceExprResolver` của
+ * @vcs/analysis (testing không import analysis theo dep rule); kiểu
+ * observable suy theo tên, giới hạn docs/open-questions.md/OQ-549.
+ */
+function exprResolver(
+  equipment: readonly EquipmentInstance[],
+  tags: readonly TagDef[],
+): ExprResolver {
+  const tagByName = new Map(tags.map((t) => [t.name, t]));
+  const eqById = new Map(equipment.map((e) => [e.id, e]));
+  const typeOf = (tag: TagDef): ExprType =>
+    tag.type === 'Bool' ? 'bool' : tag.type === 'String' ? 'string' : 'number';
+  const roleTag = (equip: string, role: string): string | undefined =>
+    eqById.get(equip)?.signals?.[role];
+  const resolved = (tag: TagDef | undefined) =>
+    tag === undefined
+      ? undefined
+      : {
+          type: typeOf(tag),
+          area: tag.area,
+          ...(tag.signal?.scaling !== undefined ? { scaling: tag.signal.scaling } : {}),
+        };
+  return {
+    resolveTag: (name) => resolved(tagByName.get(name)),
+    resolveRole: (equip, role) => {
+      const name = roleTag(equip, role);
+      return name === undefined ? undefined : resolved(tagByName.get(name));
+    },
+    resolveRoleTag: roleTag,
+    resolveObs: (equip, obs) => {
+      if (!eqById.has(equip)) return undefined;
+      if (obs === 'state') return { type: 'string' };
+      return { type: BOOL_OBS.has(obs) ? 'bool' : 'number' };
+    },
+    hasEquipment: (equip) => eqById.has(equip),
+    tagNames: () => [...tagByName.keys()].sort(),
+    equipmentNames: () => [...eqById.keys()].sort(),
+    roleNames: (equip) => Object.keys(eqById.get(equip)?.signals ?? {}).sort(),
+    obsNames: () => [],
+  };
+}
+
+/**
+ * Kiểm tham chiếu sequence + bindings nhóm với equipment/tags dự án
+ * (SEQ-E003/E004/E005, cùng ngữ nghĩa validateSequence của analysis):
+ * preview không được trả test generated trên thiết bị/tag/expr treo.
+ */
+function validateRefs(env: Env): Diagnostic[] {
+  const tags = env.ctx.tags;
+  if (tags === undefined) return [];
+  const out: Diagnostic[] = [];
+  const equipmentIds = new Set(env.ctx.equipment.map((e) => e.id));
+  const tagNames = new Set(tags.map((t) => t.name));
+  for (const eq of env.seq.group) {
+    if (!equipmentIds.has(eq)) {
+      out.push(seqDiag('SEQ-E003', 'error', `sequence ${env.seq.id} group thiết bị '${eq}' không có trong plant/equipment.yaml`));
+    }
+  }
+  for (const eq of env.seq.materialPath ?? []) {
+    if (!equipmentIds.has(eq)) {
+      out.push(seqDiag('SEQ-E003', 'error', `sequence ${env.seq.id} materialPath thiết bị '${eq}' không có trong plant/equipment.yaml`));
+    }
+  }
+  const resolver = exprResolver(env.ctx.equipment, tags);
+  const checkExpr = (expr: string, label: string): void => {
+    const r = compileExpr(expr, resolver, `sequences/${env.seq.id}.yaml`);
+    if (!r.ok) {
+      for (const d of r.diagnostics) {
+        out.push(seqDiag('SEQ-E004', 'error', `${label} '${expr}': ${d.code}: ${d.message}`));
+      }
+    }
+  };
+  for (const section of ['start', 'stop'] as const) {
+    for (const step of env.seq[section]) {
+      if (step.waitFor !== undefined) {
+        checkExpr(step.waitFor, `sequence ${env.seq.id} ${section}.${step.eq}.waitFor`);
+      }
+    }
+  }
+  for (const p of env.seq.permissives) {
+    checkExpr(p.expr, `sequence ${env.seq.id} permissive ${p.id}.expr`);
+  }
+  for (const eq of env.seq.group) {
+    const b = env.ctx.bindings.equipment[eq];
+    if (b?.runningExpr !== undefined) checkExpr(b.runningExpr, `bindings equipment.${eq}.runningExpr`);
+    if (b?.stoppedExpr !== undefined) checkExpr(b.stoppedExpr, `bindings equipment.${eq}.stoppedExpr`);
+  }
+  const group = env.group;
+  if (group !== undefined) {
+    for (const field of ['start', 'stop', 'reset', 'estop', 'estopRestore'] as const) {
+      const action = group[field];
+      if (action === undefined) continue;
+      const actionTagNames = 'pulse' in action ? [action.pulse.tag] : Object.keys(action.set);
+      for (const tag of actionTagNames) {
+        if (!tagNames.has(tag)) {
+          out.push(seqDiag('SEQ-E005', 'error', `bindings groups.${env.seq.id}.${field} tham chiếu tag '${tag}' không tồn tại`));
+        }
+      }
+    }
+    for (const field of ['runningExpr', 'stoppedExpr', 'faultExpr'] as const) {
+      const expr = group[field];
+      if (expr !== undefined) checkExpr(expr, `bindings groups.${env.seq.id}.${field}`);
+    }
+    const declared = new Set(env.seq.permissives.map((p) => p.id));
+    const seen = new Set<string>();
+    for (const p of group.permissives ?? []) {
+      if (seen.has(p.id)) {
+        out.push(seqDiag('SEQ-E005', 'error', `bindings groups.${env.seq.id}.permissives trùng id '${p.id}'`));
+      }
+      seen.add(p.id);
+      if (!declared.has(p.id)) {
+        out.push(seqDiag('SEQ-E005', 'error', `bindings groups.${env.seq.id}.permissives id '${p.id}' không khai trong sequence ${env.seq.id}`));
+      }
+      for (const field of ['block', 'restore'] as const) {
+        for (const tag of Object.keys(p[field].set)) {
+          if (!tagNames.has(tag)) {
+            out.push(seqDiag('SEQ-E005', 'error', `bindings groups.${env.seq.id}.permissives.${p.id}.${field} tham chiếu tag '${tag}' không tồn tại`));
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
 const BUILDERS: Record<GsCase, (env: Env) => CaseBuild> = {
   'GS-01': buildGs01,
   'GS-02': buildGs02,
@@ -833,6 +988,22 @@ export function generateSequenceTests(
         tests: built.tests,
         yaml: serializeCase(env, built.tests),
       });
+    }
+  }
+  // Tham chiếu treo (equipment/tag/expr) → không trả test generated:
+  // ca generated thành UNBOUND kèm mã SEQ-E003/E004/E005 + diagnostic.
+  const refErrors = validateRefs(env);
+  if (refErrors.length > 0) {
+    diagnostics.push(...refErrors);
+    const first = refErrors[0] as Diagnostic;
+    for (const c of cases) {
+      if (c.status === 'generated') {
+        c.status = 'unbound';
+        c.code = first.code;
+        c.reason = `sequence/bindings nhóm có lỗi tham chiếu ${first.code}: ${first.message}`;
+        c.tests = [];
+        c.yaml = '';
+      }
     }
   }
   // Kiểm loader DSL M3 trên toàn bộ test sinh ra (một file).

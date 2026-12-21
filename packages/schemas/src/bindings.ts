@@ -31,12 +31,18 @@ const durationInputSchema = z.union([z.number().int(), z.string()]).superRefine(
 
 const setValueSchema = z.union([z.boolean(), z.number(), z.string()]);
 
+/** Map set của một lệnh: rỗng = không ghi tag nào — không phải lệnh thật,
+ *  từ chối thay vì để generator coi như đã bound (gate P6.3.2). */
+const setRecordSchema = z
+  .record(z.string(), setValueSchema)
+  .refine((v) => Object.keys(v).length > 0, 'set không được rỗng — lệnh phải ghi ít nhất một tag');
+
 /** Hành động start/stop/reset của thiết bị (B39): xung tag hoặc set tag. */
 export const bindingsActionSchema = z.union([
   z.strictObject({
     pulse: z.strictObject({ tag: z.string().min(1), ms: z.number().int().positive() }),
   }),
-  z.strictObject({ set: z.record(z.string(), setValueSchema) }),
+  z.strictObject({ set: setRecordSchema }),
 ]);
 
 export type BindingsAction = z.infer<typeof bindingsActionSchema>;
@@ -47,7 +53,7 @@ export type BindingsAction = z.infer<typeof bindingsActionSchema>;
  *  running) — plan docs/STATE.md/P3.6 (Bảng 1). */
 function buildBindingsStepSchema(duration: z.ZodType<number>) {
   return z.union([
-    z.strictObject({ set: z.record(z.string(), setValueSchema) }),
+    z.strictObject({ set: setRecordSchema }),
     z.strictObject({
       wait: z.strictObject({
         until: z.string().min(1),
@@ -118,7 +124,7 @@ const permissiveSchema = z.strictObject({
 
 /** Lệnh set tường minh (E-stop nhóm/permissive block-restore, P6.3.2):
  *  chỉ dạng set — E-stop không phải xung. */
-const setActionSchema = z.strictObject({ set: z.record(z.string(), setValueSchema) });
+const setActionSchema = z.strictObject({ set: setRecordSchema });
 
 /**
  * Bindings lệnh PLC thật của một sequence nhóm (P6.3.2, Q2=A): khóa là
@@ -146,6 +152,18 @@ export const bindingsGroupSchema = z.strictObject({
     )
     .optional(),
   provenance: z.enum(['manual', 'suggested']).optional(),
+}).superRefine((group, ctx) => {
+  const seen = new Set<string>();
+  for (const p of group.permissives ?? []) {
+    if (seen.has(p.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `permissives trùng id '${p.id}'`,
+        path: ['permissives'],
+      });
+    }
+    seen.add(p.id);
+  }
 });
 export type BindingsGroup = z.infer<typeof bindingsGroupSchema>;
 
@@ -155,7 +173,7 @@ function buildBindingsSchema(duration: z.ZodType<number>) {
     global: z
       .strictObject({
         /** Chỉ bước `set` (B45). */
-        setup: z.array(z.strictObject({ set: z.record(z.string(), setValueSchema) })).default([]),
+        setup: z.array(z.strictObject({ set: setRecordSchema })).default([]),
         startOrder: z.array(z.string().min(1)).default([]),
         defaults: z
           .strictObject({

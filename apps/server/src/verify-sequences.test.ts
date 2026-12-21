@@ -3,7 +3,7 @@
 // (0/0, tổng 7 DR-008) + không sequence → not-run lý do chưa có sequence.
 
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,5 +218,94 @@ describe('Design review DR-010/011 cấp sequence thật (P6.3.2)', () => {
     const diagnostics = new SequenceService(dir).diagnostics();
     expect(diagnostics.some((d) => d.code === 'SEQ-E001')).toBe(true);
     await rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe('Gate P6.3.2: bindings hỏng/preview treo/trùng id/symlink', () => {
+  it('bindings khóa lạ lộ diagnostic ở list+preview, không UNBOUND che lỗi', async () => {
+    const dir = await copyCrusher();
+    const bindings = await readFile(join(dir, 'tests', 'bindings.yaml'), 'utf8');
+    await writeFile(
+      join(dir, 'tests', 'bindings.yaml'),
+      `${bindings}\ngroups:\n  crusher:\n    bogusKey: 1\n`,
+      'utf8',
+    );
+    const svc = new SequenceService(dir);
+    expect(svc.list().diagnostics.some((d) => d.file === 'tests/bindings.yaml')).toBe(true);
+    const preview = svc.preview('crusher');
+    expect(preview.diagnostics.some((d) => d.file === 'tests/bindings.yaml' && d.severity === 'error')).toBe(true);
+    expect(preview.cases.every((c) => c.status === 'unbound')).toBe(true);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('waitFor tag treo: preview không trả generated, SEQ-E004 lộ ra', async () => {
+    const dir = await copyCrusher();
+    const text = await readFile(join(dir, 'sequences', 'crusher.yaml'), 'utf8');
+    await writeFile(
+      join(dir, 'sequences', 'crusher.yaml'),
+      text.replace('$FN01.runFb', 'NOPE_TAG'),
+      'utf8',
+    );
+    // Bindings nhóm đủ để GS-01 vốn sẽ generated nếu không chặn tham chiếu.
+    const bindings = await readFile(join(dir, 'tests', 'bindings.yaml'), 'utf8');
+    await writeFile(
+      join(dir, 'tests', 'bindings.yaml'),
+      `${bindings}\ngroups:\n  crusher:\n    start: { set: { ESTOP_OK: true } }\n`,
+      'utf8',
+    );
+    const preview = new SequenceService(dir).preview('crusher', 'GS-01');
+    expect(preview.cases[0]?.status).toBe('unbound');
+    expect(preview.cases[0]?.tests).toEqual([]);
+    expect(preview.diagnostics.some((d) => d.code === 'SEQ-E004')).toBe(true);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('save không tạo trùng id khi file ở stem khác/.yml', async () => {
+    const dir = await copyCrusher();
+    renameSync(join(dir, 'sequences', 'crusher.yaml'), join(dir, 'sequences', 'wrongstem.yaml'));
+    const svc = new SequenceService(dir);
+    const seq = svc.get('crusher').sequence;
+    expect(svc.get('crusher').diagnostics.some((d) => d.code === 'SEQ-E002')).toBe(true);
+    try {
+      svc.save('crusher', seq, null);
+      expect.unreachable();
+    } catch (err) {
+      expect((err as { status?: number }).status).toBe(409);
+    }
+    expect(existsSync(join(dir, 'sequences', 'crusher.yaml'))).toBe(false);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it('sequences/ symlink thoát dự án: list rỗng + SEQ-E001, save bị chặn không ghi ngoài', async () => {
+    const dir = await copyCrusher();
+    await rm(join(dir, 'sequences'), { recursive: true, force: true });
+    const outside = mkdtempSync(join(tmpdir(), 'vcs-seq-outside-'));
+    symlinkSync(outside, join(dir, 'sequences'), 'dir');
+    const svc = new SequenceService(dir);
+    expect(svc.list().sequences).toEqual([]);
+    expect(svc.list().diagnostics.some((d) => d.code === 'SEQ-E001')).toBe(true);
+    const seq = {
+      schemaVersion: 1 as const,
+      id: 'new_line',
+      group: ['FN01', 'CR01'],
+      start: [
+        { eq: 'FN01', command: 'start' as const, waitFor: '$FN01.runFb == true', timeout: 15000, delay: 0, onTimeout: 'abort' as const },
+        { eq: 'CR01', command: 'start' as const, waitFor: '$CR01.runFb == true', timeout: 15000, delay: 0, onTimeout: 'abort' as const },
+      ],
+      stop: [
+        { eq: 'CR01', command: 'stop' as const, waitFor: 'not $CR01.runFb', timeout: 15000, delay: 0, onTimeout: 'abort' as const },
+        { eq: 'FN01', command: 'stop' as const, waitFor: 'not $FN01.runFb', timeout: 15000, delay: 0, onTimeout: 'abort' as const },
+      ],
+      trip: { propagation: 'upstream' as const, delay: 0, downstream: 'runOut' as const },
+      permissives: [],
+      abortPolicy: 'stopStarted' as const,
+      restart: { requiresReset: true, resetScope: 'group' as const },
+      na: {},
+    };
+    expect(() => svc.save('new_line', seq, null)).toThrow();
+    expect(existsSync(join(outside, 'new_line.yaml'))).toBe(false);
+    writeFileSync(join(outside, 'keep.txt'), 'x');
+    await rm(dir, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
   });
 });
