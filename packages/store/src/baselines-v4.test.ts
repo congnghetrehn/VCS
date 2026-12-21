@@ -93,7 +93,7 @@ describe('migration v4', () => {
 
     const store = openStore(dir);
     stores.push(store);
-    expect(store.schemaVersion).toBe(4);
+    expect(store.schemaVersion).toBe(5);
     const repo = new StoreRepo(store.driver);
     const old = repo.getBaseline('base-old');
     expect(old?.locked).toBe(true);

@@ -151,6 +151,28 @@ export interface FatSessionRecord {
   started?: string | undefined;
   ended?: string | undefined;
   participants?: unknown;
+  // Cột v5 (P6.3.7 Q2) — phiên cũ trước v5 undefined.
+  procedureHash?: string | undefined;
+  snapshotArtifact?: string | undefined;
+  definitionHash?: string | undefined;
+  parentSessionId?: string | undefined;
+  createdBy?: string | undefined;
+}
+
+export interface FatDeviationRecord {
+  id: string;
+  sessionId: string;
+  stepId: string;
+  resultId: string;
+  reason: string;
+  createdBy: string;
+  createdRole: Role;
+  created: string;
+  decision?: 'approved' | 'rejected' | undefined;
+  decidedBy?: string | undefined;
+  decidedRole?: Role | undefined;
+  decidedAt?: string | undefined;
+  decisionReason?: string | undefined;
 }
 
 export interface FatResultRecord {
@@ -165,6 +187,9 @@ export interface FatResultRecord {
   comment?: string | undefined;
   evidence?: unknown;
   supersedesId?: string | undefined;
+  // Cột v5: giá trị đo measure + xác nhận chứng kiến.
+  value?: unknown;
+  witness?: unknown;
 }
 
 export interface SignatureRecord {
@@ -189,6 +214,10 @@ export interface PunchItemRecord {
   due?: string | undefined;
   created: string;
   closed?: string | undefined;
+  // Cột v5 (P6.3.7 Q3).
+  description?: string | undefined;
+  evidence?: unknown;
+  waiver?: unknown;
 }
 
 export interface PunchHistoryRecord {
@@ -358,6 +387,11 @@ export class StoreRepo {
 
   #iso(): string {
     return this.#now().toISOString();
+  }
+
+  /** Giao dịch nguyên tử cho service (kết quả+punch+audit cùng lúc). */
+  transaction<T>(fn: () => T): T {
+    return this.#driver.transaction(fn);
   }
 
   #run(context: string, sql: string, ...params: SqlParam[]): void {
@@ -721,12 +755,14 @@ export class StoreRepo {
     this.#run(`khóa baseline ${id}`, 'UPDATE baselines SET locked=1 WHERE id=?', id);
   }
 
-  // fat sessions (trạng thái phiên sửa được; kết quả/chữ ký thì không)
+  // fat sessions (trạng thái phiên sửa được theo FSM; snapshot bất biến
+  // trigger v5; kết quả/chữ ký/deviation thì chỉ-thêm)
   insertFatSession(rec: FatSessionRecord): void {
     this.#run(
       `tạo phiên FAT ${rec.id}`,
-      `INSERT INTO fat_sessions(id,procedure_id,procedure_version,kind,baseline_id,state,started,ended,participants_json)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO fat_sessions(id,procedure_id,procedure_version,kind,baseline_id,state,started,ended,participants_json,
+        procedure_hash,snapshot_artifact,definition_hash,parent_session_id,created_by)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       rec.id,
       rec.procedureId,
       rec.procedureVersion ?? null,
@@ -736,6 +772,11 @@ export class StoreRepo {
       rec.started ?? null,
       rec.ended ?? null,
       jsonOrNull(rec.participants),
+      rec.procedureHash ?? null,
+      rec.snapshotArtifact ?? null,
+      rec.definitionHash ?? null,
+      rec.parentSessionId ?? null,
+      rec.createdBy ?? null,
     );
   }
 
@@ -743,21 +784,18 @@ export class StoreRepo {
     const row = this.#driver.prepare('SELECT * FROM fat_sessions WHERE id=?').get(id) as
       | Record<string, unknown>
       | undefined;
-    if (row === undefined) return undefined;
-    return {
-      id: String(row['id']),
-      procedureId: String(row['procedure_id']),
-      procedureVersion: (row['procedure_version'] as string | null) ?? undefined,
-      kind: String(row['kind']),
-      baselineId: (row['baseline_id'] as string | null) ?? undefined,
-      state: String(row['state']),
-      started: (row['started'] as string | null) ?? undefined,
-      ended: (row['ended'] as string | null) ?? undefined,
-      participants: parseJson(
-        (row['participants_json'] as string | null) ?? null,
-        `phiên FAT ${id} participants`,
-      ),
-    };
+    return row === undefined ? undefined : toFatSession(row);
+  }
+
+  listFatSessions(state?: string): FatSessionRecord[] {
+    const rows = (
+      state === undefined
+        ? this.#driver.prepare('SELECT * FROM fat_sessions ORDER BY started, id').all()
+        : this.#driver
+            .prepare('SELECT * FROM fat_sessions WHERE state=? ORDER BY started, id')
+            .all(state)
+    ) as Array<Record<string, unknown>>;
+    return rows.map(toFatSession);
   }
 
   updateFatSessionState(id: string, state: string, ended?: string): void {
@@ -770,12 +808,32 @@ export class StoreRepo {
     );
   }
 
+  /** Gắn baseline + definition hash lúc ready (một lần, service kiểm FSM). */
+  attachFatSessionBaseline(id: string, baselineId: string, definitionHash: string): void {
+    this.#run(
+      `gắn baseline phiên FAT ${id}`,
+      'UPDATE fat_sessions SET baseline_id=?, definition_hash=COALESCE(definition_hash, ?) WHERE id=?',
+      baselineId,
+      definitionHash,
+      id,
+    );
+  }
+
+  setFatSessionStarted(id: string, started: string): void {
+    this.#run(
+      `bắt đầu phiên FAT ${id}`,
+      'UPDATE fat_sessions SET started=COALESCE(started, ?) WHERE id=?',
+      started,
+      id,
+    );
+  }
+
   // fat results (append-only)
   insertFatResult(rec: FatResultRecord): void {
     this.#run(
       `ghi kết quả FAT ${rec.id} (bước ${rec.stepId})`,
-      `INSERT INTO fat_results(id,session_id,step_id,status,by_name,by_role,at,run_id,comment,evidence_json,supersedes_id)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO fat_results(id,session_id,step_id,status,by_name,by_role,at,run_id,comment,evidence_json,supersedes_id,value_json,witness_json)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       rec.id,
       rec.sessionId,
       rec.stepId,
@@ -787,7 +845,16 @@ export class StoreRepo {
       rec.comment ?? null,
       jsonOrNull(rec.evidence),
       rec.supersedesId ?? null,
+      jsonOrNull(rec.value),
+      jsonOrNull(rec.witness),
     );
+  }
+
+  getFatResult(id: string): FatResultRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM fat_results WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toFatResult(row);
   }
 
   listFatResults(sessionId: string): FatResultRecord[] {
@@ -806,6 +873,47 @@ export class StoreRepo {
       )
       .all(sessionId) as Array<Record<string, unknown>>;
     return rows.map(toFatResult);
+  }
+
+  // fat deviations (yêu cầu chỉ-thêm, duyệt một lần — trigger v5)
+  insertFatDeviation(rec: FatDeviationRecord): void {
+    this.#run(
+      `tạo deviation ${rec.id}`,
+      `INSERT INTO fat_deviations(id,session_id,step_id,result_id,reason,created_by,created_role,created)
+       VALUES (?,?,?,?,?,?,?,?)`,
+      rec.id, rec.sessionId, rec.stepId, rec.resultId, rec.reason,
+      rec.createdBy, rec.createdRole, rec.created,
+    );
+  }
+
+  getFatDeviation(id: string): FatDeviationRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM fat_deviations WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toFatDeviation(row);
+  }
+
+  listFatDeviations(sessionId: string): FatDeviationRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM fat_deviations WHERE session_id=? ORDER BY created, id')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toFatDeviation);
+  }
+
+  decideFatDeviation(
+    id: string,
+    decision: 'approved' | 'rejected',
+    decidedBy: string,
+    decidedRole: Role,
+    decidedAt: string,
+    decisionReason?: string,
+  ): void {
+    this.#run(
+      `duyệt deviation ${id}`,
+      `UPDATE fat_deviations SET decision=?, decided_by=?, decided_role=?, decided_at=?, decision_reason=?
+       WHERE id=?`,
+      decision, decidedBy, decidedRole, decidedAt, decisionReason ?? null, id,
+    );
   }
 
   // signatures (append-only)
@@ -849,8 +957,8 @@ export class StoreRepo {
     this.#driver.transaction(() => {
       this.#run(
         `tạo punch ${rec.id}`,
-        `INSERT INTO punch_items(id,title,severity,status,source_json,assignee,due,created,closed)
-         VALUES (?,?,?,?,?,?,?,?,?)`,
+        `INSERT INTO punch_items(id,title,severity,status,source_json,assignee,due,created,closed,description,evidence_json,waiver_json)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
         rec.id,
         rec.title,
         rec.severity,
@@ -860,6 +968,9 @@ export class StoreRepo {
         rec.due ?? null,
         rec.created,
         rec.closed ?? null,
+        rec.description ?? null,
+        jsonOrNull(rec.evidence),
+        jsonOrNull(rec.waiver),
       );
       this.#appendPunchHistory(rec.id, actor, role, 'created', { status: rec.status });
     });
@@ -867,7 +978,7 @@ export class StoreRepo {
 
   updatePunchItem(
     id: string,
-    patch: Partial<Pick<PunchItemRecord, 'title' | 'severity' | 'status' | 'assignee' | 'due' | 'closed'>>,
+    patch: Partial<Pick<PunchItemRecord, 'title' | 'severity' | 'status' | 'assignee' | 'due' | 'closed' | 'description'>> & { evidence?: unknown; waiver?: unknown },
     actor: string,
     role: Role,
     action: string,
@@ -879,6 +990,9 @@ export class StoreRepo {
     if (patch.assignee !== undefined) cols.push(['assignee', patch.assignee]);
     if (patch.due !== undefined) cols.push(['due', patch.due]);
     if (patch.closed !== undefined) cols.push(['closed', patch.closed]);
+    if (patch.description !== undefined) cols.push(['description', patch.description]);
+    if (patch.evidence !== undefined) cols.push(['evidence_json', jsonOrNull(patch.evidence)]);
+    if (patch.waiver !== undefined) cols.push(['waiver_json', jsonOrNull(patch.waiver)]);
     if (cols.length === 0) return;
     this.#driver.transaction(() => {
       this.#run(
@@ -945,6 +1059,24 @@ export class StoreRepo {
       ),
     }));
   }
+  /** Ghi history punch (comment/evidence) — chỉ-thêm. */
+  appendPunchHistory(punchId: string, actor: string, role: Role, action: string, detail: unknown): void {
+    this.#appendPunchHistory(punchId, actor, role, action, detail);
+  }
+
+  /** Đếm punch theo severity×status (gate rule + dashboard). */
+  punchCounts(): Record<string, Record<string, number>> {
+    const rows = this.#driver
+      .prepare('SELECT severity, status, COUNT(*) AS n FROM punch_items GROUP BY severity, status')
+      .all() as Array<Record<string, unknown>>;
+    const out: Record<string, Record<string, number>> = {};
+    for (const row of rows) {
+      const sev = String(row['severity']);
+      out[sev] = { ...(out[sev] ?? {}), [String(row['status'])]: Number(row['n']) };
+    }
+    return out;
+  }
+
   // runs (migration v2; cột v3 P6.3.5)
   insertRun(rec: RunRecord): void {
     this.#run(
@@ -1492,6 +1624,52 @@ function toFatResult(row: Record<string, unknown>): FatResultRecord {
     comment: (row['comment'] as string | null) ?? undefined,
     evidence: parseJson((row['evidence_json'] as string | null) ?? null, `fat result ${id} evidence`),
     supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+    value: parseJson((row['value_json'] as string | null) ?? null, `fat result ${id} value`),
+    witness: parseJson((row['witness_json'] as string | null) ?? null, `fat result ${id} witness`),
+  };
+}
+
+function toFatSession(row: Record<string, unknown>): FatSessionRecord {
+  const id = String(row['id']);
+  return {
+    id,
+    procedureId: String(row['procedure_id']),
+    procedureVersion: (row['procedure_version'] as string | null) ?? undefined,
+    kind: String(row['kind']),
+    baselineId: (row['baseline_id'] as string | null) ?? undefined,
+    state: String(row['state']),
+    started: (row['started'] as string | null) ?? undefined,
+    ended: (row['ended'] as string | null) ?? undefined,
+    participants: parseJson(
+      (row['participants_json'] as string | null) ?? null,
+      `phiên FAT ${id} participants`,
+    ),
+    procedureHash: (row['procedure_hash'] as string | null) ?? undefined,
+    snapshotArtifact: (row['snapshot_artifact'] as string | null) ?? undefined,
+    definitionHash: (row['definition_hash'] as string | null) ?? undefined,
+    parentSessionId: (row['parent_session_id'] as string | null) ?? undefined,
+    createdBy: (row['created_by'] as string | null) ?? undefined,
+  };
+}
+
+function toFatDeviation(row: Record<string, unknown>): FatDeviationRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    stepId: String(row['step_id']),
+    resultId: String(row['result_id']),
+    reason: String(row['reason']),
+    createdBy: String(row['created_by']),
+    createdRole: roleSchema.parse(row['created_role']),
+    created: String(row['created']),
+    decision: (row['decision'] as 'approved' | 'rejected' | null) ?? undefined,
+    decidedBy: (row['decided_by'] as string | null) ?? undefined,
+    decidedRole:
+      row['decided_role'] === null || row['decided_role'] === undefined
+        ? undefined
+        : roleSchema.parse(row['decided_role']),
+    decidedAt: (row['decided_at'] as string | null) ?? undefined,
+    decisionReason: (row['decision_reason'] as string | null) ?? undefined,
   };
 }
 
@@ -1521,6 +1699,9 @@ function toPunchItem(row: Record<string, unknown>): PunchItemRecord {
     due: (row['due'] as string | null) ?? undefined,
     created: String(row['created']),
     closed: (row['closed'] as string | null) ?? undefined,
+    description: (row['description'] as string | null) ?? undefined,
+    evidence: parseJson((row['evidence_json'] as string | null) ?? null, `punch ${id} evidence`),
+    waiver: parseJson((row['waiver_json'] as string | null) ?? null, `punch ${id} waiver`),
   };
 }
 

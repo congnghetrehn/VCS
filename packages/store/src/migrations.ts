@@ -6,6 +6,9 @@
 // v4 (P6.3.6, Q1-Q3 docs/plans/P6.3.6.md) thêm cột definition_hash/
 // gate_run_id/gate_verdict/git_* trên baselines + index + trigger khóa
 // gồm cột mới + chặn xóa run thuộc baseline khóa/gate_run_id;
+// v5 (P6.3.7, Q2-Q3 docs/plans/P6.3.7.md) thêm cột snapshot/hash phiên
+// FAT, value/witness kết quả, description/evidence/waiver punch, bảng
+// fat_deviations duyệt một lần + trigger chỉ-thêm;
 // alarms_history/calibrations/
 // training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
@@ -401,11 +404,79 @@ WHEN EXISTS (SELECT 1 FROM baselines WHERE gate_run_id = OLD.id)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: run thuộc baseline đã khóa hoặc là gate run của baseline, không xóa được'); END;
 `;
 
+
+const SCHEMA_V5 = `
+ALTER TABLE fat_sessions ADD COLUMN procedure_hash TEXT;
+ALTER TABLE fat_sessions ADD COLUMN snapshot_artifact TEXT REFERENCES artifacts(id);
+ALTER TABLE fat_sessions ADD COLUMN definition_hash TEXT;
+ALTER TABLE fat_sessions ADD COLUMN parent_session_id TEXT REFERENCES fat_sessions(id);
+ALTER TABLE fat_sessions ADD COLUMN created_by TEXT;
+ALTER TABLE fat_results ADD COLUMN value_json TEXT;
+ALTER TABLE fat_results ADD COLUMN witness_json TEXT;
+ALTER TABLE punch_items ADD COLUMN description TEXT;
+ALTER TABLE punch_items ADD COLUMN evidence_json TEXT;
+ALTER TABLE punch_items ADD COLUMN waiver_json TEXT;
+CREATE TABLE IF NOT EXISTS fat_deviations (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES fat_sessions(id),
+  step_id TEXT NOT NULL,
+  result_id TEXT NOT NULL REFERENCES fat_results(id),
+  reason TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_role TEXT NOT NULL,
+  created TEXT NOT NULL,
+  decision TEXT CHECK (decision IN ('approved','rejected')),
+  decided_by TEXT,
+  decided_role TEXT,
+  decided_at TEXT,
+  decision_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_fat_sessions_state ON fat_sessions(state, started);
+CREATE INDEX IF NOT EXISTS idx_fat_sessions_procedure ON fat_sessions(procedure_id, started);
+CREATE INDEX IF NOT EXISTS idx_punch_severity_status ON punch_items(severity, status);
+CREATE INDEX IF NOT EXISTS idx_fat_deviations_session ON fat_deviations(session_id, step_id);
+
+-- Deviation: yêu cầu chỉ-thêm, duyệt đúng một lần (decision NULL ->
+-- approved/rejected kèm người duyệt), không đổi cột yêu cầu, không DELETE.
+CREATE TRIGGER IF NOT EXISTS trg_fat_deviations_decide_once
+BEFORE UPDATE ON fat_deviations
+WHEN OLD.decision IS NOT NULL OR NEW.decision IS NULL OR (
+  NEW.id IS NOT OLD.id OR NEW.session_id IS NOT OLD.session_id OR
+  NEW.step_id IS NOT OLD.step_id OR NEW.result_id IS NOT OLD.result_id OR
+  NEW.reason IS NOT OLD.reason OR NEW.created_by IS NOT OLD.created_by OR
+  NEW.created_role IS NOT OLD.created_role OR NEW.created IS NOT OLD.created
+)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: deviation chỉ duyệt một lần, không sửa cột yêu cầu'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_deviations_no_delete
+BEFORE DELETE ON fat_deviations
+BEGIN SELECT RAISE(ABORT, 'STO-E002: fat_deviations là chỉ-thêm, không DELETE được'); END;
+
+-- Snapshot phiên bất biến: procedure_hash/snapshot_artifact/definition_hash
+-- ghi lúc tạo, không đổi sau (kể cả công cụ ngoài); state/baseline/started/
+-- ended/participants vẫn cập nhật theo FSM ở service.
+CREATE TRIGGER IF NOT EXISTS trg_fat_sessions_snapshot_immutable
+BEFORE UPDATE ON fat_sessions
+WHEN (OLD.procedure_hash IS NOT NULL AND NEW.procedure_hash IS NOT OLD.procedure_hash)
+  OR (OLD.snapshot_artifact IS NOT NULL AND NEW.snapshot_artifact IS NOT OLD.snapshot_artifact)
+  OR (OLD.definition_hash IS NOT NULL AND NEW.definition_hash IS NOT OLD.definition_hash)
+  OR (OLD.parent_session_id IS NOT NULL AND NEW.parent_session_id IS NOT OLD.parent_session_id)
+  OR NEW.procedure_id IS NOT OLD.procedure_id
+  OR NEW.kind IS NOT OLD.kind
+BEGIN SELECT RAISE(ABORT, 'STO-E002: snapshot phiên FAT bất biến, không đổi procedure/hash/artifact'); END;
+CREATE TRIGGER IF NOT EXISTS trg_fat_sessions_no_delete
+BEFORE DELETE ON fat_sessions
+BEGIN SELECT RAISE(ABORT, 'STO-E002: fat_sessions là bằng chứng FAT, không DELETE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_punch_items_no_delete
+BEFORE DELETE ON punch_items
+BEGIN SELECT RAISE(ABORT, 'STO-E002: punch_items là bằng chứng FAT, không DELETE được'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
   { version: 3, name: 'schema-v3-run-tests-expectations-waivers', sql: SCHEMA_V3 },
   { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
+  { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

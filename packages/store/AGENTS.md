@@ -8,7 +8,8 @@
   (13.2.0 exact-pin, Q1 docs/STATE.md/§43); phần còn lại nói chuyện qua
   interface `SqlDriver`. Đổi driver = sửa một file.
 - **Bất biến chỉ-thêm** (AGENTS.md/§4 M6): `fat_results`, `signatures`,
-  `audit_log`, `punch_history` cấm UPDATE/DELETE bằng trigger;
+  `audit_log`, `punch_history`, `fat_deviations` (duyệt một lần),
+  snapshot `fat_sessions`, xóa `fat_sessions`/`punch_items` cấm bằng trigger (v5 P6.3.7);
   `baselines` cấm sửa/xóa khi `locked=1`, khóa 0→1 đúng một lần không
   đổi cột khác cùng UPDATE. Repo không có update/delete các bảng này;
   sửa = insert `supersedes_id`, đọc hiện hành = bản không bị supersede.
