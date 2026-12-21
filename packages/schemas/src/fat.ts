@@ -270,3 +270,46 @@ export interface FatDashboardDto {
   punchOpen: { A: number; B: number; C: number };
   punchWaivedExpired: number;
 }
+
+// --- P6.3.8 F2 execute/capture (Q1=A docs/plans/P6.3.8.md) ---
+
+export const fatExecuteBodySchema = z.strictObject({
+  comment: z.string().max(5000).optional(),
+  /** Punch dự phòng: chỉ tạo khi kết quả auto là fail (Fail bắt buộc punch). */
+  punch: z
+    .strictObject({
+      title: z.string().min(1).max(500),
+      severity: z.enum(['A', 'B', 'C']),
+      description: z.string().max(5000).optional(),
+      assignee: z.string().max(200).optional(),
+      due: z.string().max(32).optional(),
+    })
+    .optional(),
+});
+export type FatExecuteBody = z.infer<typeof fatExecuteBodySchema>;
+
+export interface FatExecuteDto {
+  jobId: string;
+  runId: string;
+  sessionId: string;
+  stepId: string;
+  testId: string;
+  status: string;
+}
+
+export const fatCaptureBodySchema = z.strictObject({
+  kind: z.enum(['screenshot', 'trace', 'tags']),
+  /** trace/tags: run nguồn; vắng thì lấy run của kết quả hiện hành bước. */
+  runId: z.string().min(1).optional(),
+  /** screenshot: PNG base64 từ canvas client. */
+  contentBase64: z.string().min(1).optional(),
+  name: z.string().min(1).max(255).optional(),
+});
+export type FatCaptureBody = z.infer<typeof fatCaptureBodySchema>;
+
+export interface FatCaptureDto extends FatEvidenceRef {
+  kind: 'screenshot' | 'trace' | 'tags';
+  sessionId: string;
+  stepId: string;
+  runId?: string;
+}

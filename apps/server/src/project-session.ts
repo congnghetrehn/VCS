@@ -484,15 +484,20 @@ export class ProjectSession {
     for (const d of legacyImport.diagnostics) diagnosticsRing.push(d, null, null);
     const builder = new BuilderService(dir);
     const files = new FileService(dir);
+    // Jobs tạo trước FatService: F2 execute chạy bước auto qua job
+    // lane sim + run engine chính thức (P6.3.8 Q1=A).
+    const jobs = new JobService({ repo, artifacts, eventBus: hub.eventBus, audit: auditSink });
+    registerCleanup(async () => { await jobs.close(); });
     const fat = new FatService(dir, {
       repo, artifacts, files, baseline: runStore.baseline, verify, sources,
+      runStore, jobs,
       publish: (topic, type, data) => {
         hub.eventBus.publish(topic, type, data);
       },
     });
     hub.setSnapshotProvider('fat', (topic) => ({
       sessionId: topic.slice('fat:'.length),
-      hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation',
+      hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation/fat.execute/fat.evidence/fat.witness/fat.sign/fat.delta',
     }));
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
@@ -522,8 +527,6 @@ export class ProjectSession {
     });
     registerCleanup(() => files.close());
     hub.setSnapshotProvider('files', () => files.snapshot());
-    const jobs = new JobService({ repo, artifacts, eventBus: hub.eventBus, audit: auditSink });
-    registerCleanup(async () => { await jobs.close(); });
     hub.setSnapshotProvider('jobs', () => jobs.snapshot());
     hub.setJobCanceller((jobId, ctx) => jobs.cancel(jobId, ctx));
     const manager = await GatewayManager.create(

@@ -621,7 +621,9 @@ export type {
   BuilderValidateResponse,
 } from './builder.js';
 export {
+  fatCaptureBodySchema,
   fatDeviationCreateBodySchema,
+  fatExecuteBodySchema,
   fatDeviationDecideBodySchema,
   fatEvidenceInputSchema,
   fatEvidenceRefSchema,
@@ -638,7 +640,11 @@ export {
   fatSessionReadyBodySchema,
 } from './fat.js';
 export type {
+  FatCaptureBody,
+  FatCaptureDto,
   FatDashboardDto,
+  FatExecuteBody,
+  FatExecuteDto,
   FatDeviationCreateBody,
   FatDeviationDecideBody,
   FatDeviationDto,

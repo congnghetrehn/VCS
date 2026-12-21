@@ -14,7 +14,9 @@ import { join } from 'node:path';
 import ExcelJS from 'exceljs';
 import {
   DEFAULT_PUNCH_CONFIG,
+  autoStatusFromRunTest,
   canTransitionPunch,
+  checkExecuteStep,
   canTransitionSession,
   checkDeviationDecision,
   checkResultWrite,
@@ -42,7 +44,11 @@ import {
 } from '@vcs/fat';
 import type {
   Diagnostic,
+  FatCaptureBody,
+  FatCaptureDto,
   FatDashboardDto,
+  FatExecuteBody,
+  FatExecuteDto,
   FatDeviationDto,
   FatEvidenceInput,
   FatEvidenceRef,
@@ -97,6 +103,53 @@ export interface FatPublish {
   (topic: string, type: string, data: unknown): void;
 }
 
+/** Run engine chính thức (RunStoreService.executeRun) — interface cấu
+ * trúc để FatService không vòng import; selection đúng test bước con,
+ * baselineId là baseline của phiên (P6.3.8 Q1=A). */
+export interface FatRunExecutor {
+  executeRun(
+    input: {
+      testIds: string[];
+      actor: string;
+      role: Role;
+      baselineId?: string;
+      selectionExtra?: Record<string, unknown>;
+    },
+    hooks: {
+      signal?: AbortSignal;
+      runId?: string;
+      onProgress?: (done: number, total: number, lastId: string, lastStatus: string) => void;
+    },
+  ): Promise<{
+    run: { id: string; status: string; baselineId?: string | undefined };
+    results: {
+      summary: unknown;
+      tests: ReadonlyArray<{
+        id: string;
+        status: string;
+        expectations: readonly unknown[];
+        trace: { events: readonly unknown[]; truncated?: boolean };
+      }>;
+    };
+  }>;
+}
+
+/** JobService.submit (lane sim) — interface cấu trúc như trên. */
+export interface FatJobSubmitter {
+  submit(input: {
+    kind: string;
+    lane: 'sim';
+    params?: unknown;
+    actor?: string;
+    role?: Role;
+    handler: (ctx: {
+      signal: AbortSignal;
+      progress: (pct: number, message?: string) => void;
+      log: (line: string) => void;
+    }) => Promise<{ result?: unknown } | undefined>;
+  }): { id: string; state: string };
+}
+
 const PROCEDURES_DIR = 'fat/procedures';
 const PUNCH_CONFIG_PATH = 'fat/punch.yaml';
 const MAX_EVIDENCE_BYTES = 20 * 1024 * 1024;
@@ -146,6 +199,8 @@ export class FatService {
   readonly #baseline: BaselineService;
   readonly #verify: VerifyService;
   readonly #sources: SourceService;
+  readonly #runStore: FatRunExecutor | undefined;
+  readonly #jobs: FatJobSubmitter | undefined;
   readonly #publish: FatPublish | undefined;
   readonly #now: () => Date;
   readonly #staging = new Map<string, ImportStaging>();
@@ -159,6 +214,8 @@ export class FatService {
       baseline: BaselineService;
       verify: VerifyService;
       sources: SourceService;
+      runStore?: FatRunExecutor;
+      jobs?: FatJobSubmitter;
       publish?: FatPublish;
       now?: () => Date;
     },
@@ -170,6 +227,8 @@ export class FatService {
     this.#baseline = deps.baseline;
     this.#verify = deps.verify;
     this.#sources = deps.sources;
+    this.#runStore = deps.runStore;
+    this.#jobs = deps.jobs;
     this.#publish = deps.publish;
     this.#now = deps.now ?? (() => new Date());
   }
@@ -1089,6 +1148,335 @@ export class FatService {
     });
     const saved = this.#repo.getFatResult(resultId) as FatResultRecord;
     return this.#toResultDto(saved, true);
+  }
+
+  // --- F2 chạy bước auto + capture evidence (P6.3.8 Q1=A) -----------------------
+
+  /**
+   * Chạy bước auto bằng run engine chính thức qua job lane sim:
+   * selection đúng test bước con, run gắn baseline_id phiên, timeline
+   * kỳ vọng phát WS fat.execute; run đóng done thì ghi fat_results
+   * auto (run_id bắt buộc) + punch khi fail + audit một giao dịch.
+   * Run hủy/lỗi/không suy được → không kết quả giả (FAT-E021).
+   */
+  async executeStep(
+    sessionId: string,
+    stepId: string,
+    body: FatExecuteBody,
+    actor: FatActor,
+  ): Promise<FatExecuteDto> {
+    if (actor.role !== 'engineer') {
+      fail(403, 'FAT-E019', `vai ${actor.role} không chạy bước FAT được — chỉ engineer thực hiện phiên F2`);
+    }
+    const session = this.#sessionOrFail(sessionId);
+    const snapshot = await this.#snapshot(session);
+    const step = snapshot.steps.find((s) => s.id === stepId);
+    if (step === undefined) {
+      fail(404, 'FAT-E020', `bước '${stepId}' không thuộc snapshot phiên ${sessionId}`);
+    }
+    const st = step;
+    const diagnostics = checkExecuteStep({
+      step: st,
+      state: session.state as SessionState,
+      invalidated: this.#invalidated(session),
+    });
+    if (diagnostics.length > 0) throw new FatServiceError(422, diagnostics);
+    if (session.baselineId === undefined) {
+      fail(422, 'FAT-E010', `phiên ${sessionId} chưa gắn baseline — ready phiên trước khi chạy bước auto`);
+    }
+    if (this.#runStore === undefined || this.#jobs === undefined) {
+      fail(503, 'FAT-E021', 'run engine/job chưa nối vào FatService — không chạy bước auto được');
+    }
+    const runStore = this.#runStore;
+    const testId = st.testId as string;
+    const baselineId = session.baselineId;
+    const runId = newRecordId('run');
+    const publishExecute = (phase: string, extra?: Record<string, unknown>): void => {
+      this.#publish?.(`fat:${sessionId}`, 'fat.execute', {
+        sessionId, stepId: st.id, testId, runId, phase, ...extra,
+      });
+    };
+    const summary = this.#jobs.submit({
+      kind: 'fat-execute',
+      lane: 'sim',
+      params: { sessionId, stepId: st.id, testId, runId },
+      actor: actor.actor,
+      role: actor.role,
+      handler: async (jobCtx) => {
+        publishExecute('started');
+        let outcome: Awaited<ReturnType<FatRunExecutor['executeRun']>>;
+        try {
+          outcome = await runStore.executeRun(
+            {
+              testIds: [testId],
+              actor: actor.actor,
+              role: actor.role,
+              baselineId,
+              selectionExtra: { fat: { sessionId, stepId: st.id } },
+            },
+            {
+              signal: jobCtx.signal,
+              runId,
+              onProgress: (done, total, lastId, lastStatus) => {
+                jobCtx.progress(total === 0 ? 100 : (done / total) * 100, lastId);
+                jobCtx.log(`${String(done)}/${String(total)} ${lastId}: ${lastStatus}`);
+                publishExecute('progress', { done, total, lastId, lastStatus });
+              },
+            },
+          );
+        } catch (err) {
+          publishExecute(jobCtx.signal.aborted ? 'cancelled' : 'error', {
+            message: err instanceof Error ? err.message : String(err),
+          });
+          throw err;
+        }
+        const { run, results } = outcome;
+        if (run.status !== 'done' || jobCtx.signal.aborted) {
+          publishExecute(jobCtx.signal.aborted ? 'cancelled' : 'error', { runStatus: run.status });
+          fail(
+            422, 'FAT-E021',
+            `run ${runId} đóng trạng thái ${run.status} — không ghi kết quả FAT giả cho bước ${st.id}, chạy lại khi sẵn sàng`,
+          );
+        }
+        if (run.baselineId !== baselineId) {
+          fail(
+            422, 'FAT-E012',
+            `run ${runId} gắn baseline ${run.baselineId ?? '(không gắn)'} khác baseline phiên ${baselineId} — không ghi kết quả`,
+          );
+        }
+        const testOutcome = results.tests.find((t) => t.id === testId);
+        const autoStatus =
+          testOutcome === undefined ? undefined : autoStatusFromRunTest(testOutcome.status);
+        if (testOutcome === undefined || autoStatus === undefined) {
+          publishExecute('error', { testStatus: testOutcome?.status ?? 'missing' });
+          fail(
+            422, 'FAT-E021',
+            `test ${testId} trong run ${runId} trạng thái ${testOutcome?.status ?? 'không có'} — không suy pass/fail FAT được, không ghi kết quả giả`,
+          );
+        }
+        // Evidence capture từ chính run: trace JSON + bảng tag CSV.
+        const evidenceRefs = [
+          await this.#captureFromRun(sessionId, st, runId, 'trace', actor),
+          await this.#captureFromRun(sessionId, st, runId, 'tags', actor),
+        ];
+        const check = checkResultWrite({
+          step: st,
+          runId,
+          autoStatus,
+          evidenceCount: evidenceRefs.length,
+          hasPunch: body.punch !== undefined,
+        });
+        if (check.diagnostics.length > 0 || check.status === undefined) {
+          publishExecute('error', { diagnostics: check.diagnostics });
+          throw new FatServiceError(422, check.diagnostics);
+        }
+        const resultId = newRecordId('fatr');
+        let punchId: string | undefined;
+        this.#repo.transaction(() => {
+          const fresh = this.#sessionOrFail(sessionId);
+          if (fresh.state !== 'running') {
+            fail(409, 'FAT-E020', `phiên ${sessionId} đang ${fresh.state} — không ghi kết quả auto nữa`);
+          }
+          if (this.#invalidated(fresh)) {
+            fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} trong lúc chạy — run ${runId} còn đó, kết quả không ghi khi dirty`);
+          }
+          if (autoStatus === 'fail' && body.punch !== undefined) {
+            if (!this.punchConfig().config.severities.some((sv) => sv.id === body.punch?.severity)) {
+              fail(422, 'PUN-E004', `severity '${body.punch.severity}' không thuộc cấu hình punch hiện hành`);
+            }
+            punchId = newRecordId('punch');
+            this.#repo.insertPunchItem(
+              {
+                id: punchId,
+                title: body.punch.title,
+                severity: body.punch.severity,
+                status: 'open',
+                source: { sessionId, stepId: st.id, testId, runId },
+                created: this.#iso(),
+                ...(body.punch.description !== undefined ? { description: body.punch.description } : {}),
+                ...(body.punch.assignee !== undefined ? { assignee: body.punch.assignee } : {}),
+                ...(body.punch.due !== undefined ? { due: body.punch.due } : {}),
+              },
+              actor.actor,
+              actor.role,
+            );
+            this.#audit(actor, 'fat.punch.created', punchId, { sessionId, stepId: st.id, runId });
+          }
+          const current = this.#repo
+            .currentFatResults(sessionId)
+            .find((r) => r.stepId === st.id);
+          this.#repo.insertFatResult({
+            id: resultId,
+            sessionId,
+            stepId: st.id,
+            status: check.status as string,
+            byName: actor.actor,
+            byRole: actor.role,
+            at: this.#iso(),
+            runId,
+            comment: body.comment,
+            evidence: evidenceRefs,
+            ...(current !== undefined ? { supersedesId: current.id } : {}),
+          });
+          this.#audit(actor, 'fat.result.recorded', resultId, {
+            sessionId, stepId: st.id, status: check.status, runId, via: 'execute',
+            ...(punchId !== undefined ? { punchId } : {}),
+            ...(current !== undefined ? { supersedesId: current.id } : {}),
+          });
+        });
+        this.#publish?.(`fat:${sessionId}`, 'fat.result', {
+          sessionId, stepId: st.id, status: check.status, resultId, runId,
+        });
+        publishExecute('done', {
+          status: check.status,
+          resultId,
+          expectations: testOutcome.expectations,
+          ...(punchId !== undefined ? { punchId } : {}),
+        });
+        return {
+          result: {
+            sessionId, stepId: st.id, testId, runId, resultId,
+            status: check.status,
+            ...(punchId !== undefined ? { punchId } : {}),
+          },
+        };
+      },
+    });
+    this.#repo.transaction(() => {
+      this.#audit(actor, 'fat.execute.requested', sessionId, {
+        stepId: st.id, testId, runId, jobId: summary.id,
+      });
+    });
+    return {
+      jobId: summary.id, runId, sessionId, stepId: st.id, testId, status: summary.state,
+    };
+  }
+
+  /** Sinh evidence trace/tags từ run đã đóng thuộc baseline phiên. */
+  async #captureFromRun(
+    sessionId: string,
+    step: ExpandedStep,
+    runId: string,
+    kind: 'trace' | 'tags',
+    actor: FatActor,
+  ): Promise<FatEvidenceRef> {
+    const session = this.#sessionOrFail(sessionId);
+    const run = this.#repo.getRun(runId);
+    if (run === undefined) fail(404, 'FAT-E029', `run '${runId}' không tìm thấy để capture ${kind}`);
+    if ((run as { baselineId?: string }).baselineId !== session.baselineId) {
+      fail(
+        422, 'FAT-E029',
+        `run ${runId} thuộc baseline ${(run as { baselineId?: string }).baselineId ?? '(không gắn)'} khác baseline phiên ${session.baselineId ?? '(chưa gắn)'} — capture phải từ run của phiên`,
+      );
+    }
+    const testRow = this.#repo.listRunTests(runId).find((t) => t.testId === step.testId);
+    if (step.testId !== undefined && testRow === undefined) {
+      fail(422, 'FAT-E029', `run ${runId} không có test '${step.testId}' của bước ${step.id} để capture`);
+    }
+    const expectations = this.#repo.listRunExpectations(runId, step.testId);
+    if (kind === 'trace') {
+      const detail = testRow?.detail as { traceEvents?: unknown; traceTruncated?: unknown } | undefined;
+      const text = `${JSON.stringify(
+        {
+          format: 'vcs-fat-trace-capture', version: 1,
+          sessionId, stepId: step.id, testId: step.testId ?? null, runId,
+          testStatus: testRow?.status ?? null,
+          expectations: expectations.map((e) => ({
+            idx: e.idx, status: e.status, kind: e.kind, expr: e.expr,
+            ...(e.message !== undefined ? { message: e.message } : {}),
+            armedMs: e.armedMs,
+            ...(e.deadlineMs !== undefined ? { deadlineMs: e.deadlineMs } : {}),
+            ...(e.resolvedMs !== undefined ? { resolvedMs: e.resolvedMs } : {}),
+            observed: e.observed ?? null,
+          })),
+          traceEvents: detail?.traceEvents ?? [],
+          traceTruncated: detail?.traceTruncated ?? false,
+        },
+        null, 2,
+      )}\n`;
+      return this.uploadEvidence(
+        { name: `trace-${step.id}-${runId}.json`, mime: 'application/json', contentBase64: Buffer.from(text, 'utf8').toString('base64') },
+        actor,
+      );
+    }
+    const csvCell = (v: unknown): string => {
+      const text = v === undefined || v === null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
+      return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    };
+    const lines = [
+      'expr,status,observed,armedMs,deadlineMs,resolvedMs',
+      ...expectations.map((e) =>
+        [e.expr, e.status, e.observed, e.armedMs, e.deadlineMs, e.resolvedMs].map(csvCell).join(','),
+      ),
+    ];
+    return this.uploadEvidence(
+      { name: `tags-${step.id}-${runId}.csv`, mime: 'text/csv', contentBase64: Buffer.from(`${lines.join('\n')}\n`, 'utf8').toString('base64') },
+      actor,
+    );
+  }
+
+  /**
+   * Capture evidence thủ công F2/F3: screenshot PNG từ client,
+   * trace/bảng tag sinh từ run gắn bước. Engineer/witness; phiên
+   * signed/closed bất biến.
+   */
+  async captureEvidence(
+    sessionId: string,
+    stepId: string,
+    body: FatCaptureBody,
+    actor: FatActor,
+  ): Promise<FatCaptureDto> {
+    if (actor.role !== 'engineer' && actor.role !== 'witness') {
+      fail(403, 'FAT-E019', `vai ${actor.role} không capture evidence FAT được`);
+    }
+    const session = this.#sessionOrFail(sessionId);
+    if (session.state === 'signed' || session.state === 'closed') {
+      fail(409, 'FAT-E026', `phiên ${sessionId} đã ${session.state} là bất biến — không capture evidence thêm`);
+    }
+    const snapshot = await this.#snapshot(session);
+    const step = snapshot.steps.find((s) => s.id === stepId);
+    if (step === undefined) {
+      fail(404, 'FAT-E020', `bước '${stepId}' không thuộc snapshot phiên ${sessionId}`);
+    }
+    let ref: FatEvidenceRef;
+    let runId: string | undefined;
+    if (body.kind === 'screenshot') {
+      if (body.contentBase64 === undefined) {
+        fail(422, 'FAT-E029', 'capture screenshot cần contentBase64 PNG từ canvas client');
+      }
+      ref = await this.uploadEvidence(
+        {
+          name: body.name ?? `screenshot-${stepId}.png`,
+          mime: 'image/png',
+          contentBase64: body.contentBase64,
+        },
+        actor,
+      );
+    } else {
+      runId =
+        body.runId ??
+        this.#repo.currentFatResults(sessionId).find((r) => r.stepId === stepId)?.runId;
+      if (runId === undefined) {
+        fail(
+          422, 'FAT-E029',
+          `bước ${stepId} chưa có kết quả auto gắn run — capture ${body.kind} cần runId của run thuộc phiên`,
+        );
+      }
+      ref = await this.#captureFromRun(sessionId, step, runId, body.kind, actor);
+    }
+    this.#repo.transaction(() => {
+      this.#audit(actor, 'fat.evidence.captured', sessionId, {
+        stepId, kind: body.kind, artifactId: ref.artifactId,
+        ...(runId !== undefined ? { runId } : {}),
+      });
+    });
+    this.#publish?.(`fat:${sessionId}`, 'fat.evidence', {
+      sessionId, stepId, kind: body.kind, artifactId: ref.artifactId,
+    });
+    return {
+      ...ref, kind: body.kind, sessionId, stepId,
+      ...(runId !== undefined ? { runId } : {}),
+    };
   }
 
   createDeviation(
