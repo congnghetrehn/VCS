@@ -39,3 +39,15 @@ export type {
   RawRecord,
   StepKind,
 } from './document.js';
+export {
+  collectLiteralOccurrences,
+  parameterizeTest,
+  suggestApplicability,
+} from './parameterize.js';
+export type {
+  LiteralOccurrence,
+  ParameterizeInput,
+  ParameterizeResult,
+  ParameterizeSelection,
+  Scalar,
+} from './parameterize.js';
