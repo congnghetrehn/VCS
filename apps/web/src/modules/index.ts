@@ -332,6 +332,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.coverage',
+        title: i18nText('verify.coverage.title'),
+        keywords: ['verify', 'coverage', 'do phu', 'gauge', 'chung minh'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/coverage`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -357,7 +365,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       ph('/p/:p/verify/runs', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
       ph('/p/:p/verify/runs/:id', 'module.verify', 'P6.3.5', 'shell.next.verify'),
       ph('/p/:p/verify/compare', 'module.verify', 'P6.3.5', 'shell.next.verify'),
-      ph('/p/:p/verify/coverage', 'module.verify', 'P6.3.3', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/coverage',
+        title: i18nText('verify.coverage.title'),
+        load: new LazyLoader(() => import('../views/VerifyCoverageView.js')),
+      },
       {
         path: '/p/:p/verify/sequences',
         title: i18nText('verify.sequences.title'),
