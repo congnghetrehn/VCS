@@ -72,6 +72,7 @@ export function RecordingToTestWizard({
   const [etag, setEtag] = useState('');
   const [requirePreview, setRequirePreview] = useState(true);
   const [saved, setSaved] = useState('');
+  const [savedRef, setSavedRef] = useState<{ path: string; testId: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
 
@@ -144,6 +145,7 @@ export function RecordingToTestWizard({
         requirePreviewPass: requirePreview,
       });
       setSaved(`${out.path} (${out.testId})`);
+      setSavedRef({ path: out.path, testId: out.testId });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -430,6 +432,23 @@ export function RecordingToTestWizard({
           <span className="text-sm font-semibold" data-testid="wizard-saved">
             {t(lang, 'recordings.savedTo')}: {saved}
           </span>
+        )}
+        {savedRef !== null && (
+          <button
+            type="button"
+            data-testid="wizard-open-builder"
+            className="min-h-11 rounded border border-line px-3"
+            onClick={() => {
+              const match = /^\/p\/([^/]+)\//.exec(window.location.pathname);
+              if (match?.[1] !== undefined) {
+                window.location.assign(
+                  `/p/${match[1]}/verify/builder/${encodeURIComponent(savedRef.testId)}?path=${encodeURIComponent(savedRef.path)}`,
+                );
+              }
+            }}
+          >
+            {t(lang, 'verify.builder.openInBuilder')}
+          </button>
         )}
       </div>
     </div>
