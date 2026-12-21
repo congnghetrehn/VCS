@@ -116,6 +116,39 @@ const permissiveSchema = z.strictObject({
   blockedValue: setValueSchema,
 });
 
+/** Lệnh set tường minh (E-stop nhóm/permissive block-restore, P6.3.2):
+ *  chỉ dạng set — E-stop không phải xung. */
+const setActionSchema = z.strictObject({ set: z.record(z.string(), setValueSchema) });
+
+/**
+ * Bindings lệnh PLC thật của một sequence nhóm (P6.3.2, Q2=A): khóa là
+ * sequence id; start/stop/reset pulse|set, estop/estopRestore set,
+ * biểu thức quan sát nhóm, permissive block/restore theo id khai trong
+ * sequence. Thiếu mục nào thì ca GS tương ứng UNBOUND có lý do —
+ * generator không suy lệnh nhóm từ lệnh từng máy.
+ */
+export const bindingsGroupSchema = z.strictObject({
+  start: bindingsActionSchema.optional(),
+  stop: bindingsActionSchema.optional(),
+  reset: bindingsActionSchema.optional(),
+  estop: setActionSchema.optional(),
+  estopRestore: setActionSchema.optional(),
+  runningExpr: z.string().min(1).optional(),
+  stoppedExpr: z.string().min(1).optional(),
+  faultExpr: z.string().min(1).optional(),
+  permissives: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        block: setActionSchema,
+        restore: setActionSchema,
+      }),
+    )
+    .optional(),
+  provenance: z.enum(['manual', 'suggested']).optional(),
+});
+export type BindingsGroup = z.infer<typeof bindingsGroupSchema>;
+
 function buildBindingsSchema(duration: z.ZodType<number>) {
   const stepSchema = buildBindingsStepSchema(duration);
   return z.strictObject({
@@ -159,6 +192,8 @@ function buildBindingsSchema(duration: z.ZodType<number>) {
         }),
       )
       .default({}),
+    /** Bindings nhóm sequence theo sequence id (P6.3.2, M6 §9.4). */
+    groups: z.record(z.string(), bindingsGroupSchema).default({}),
     causes: z
       .record(
         z.string(),

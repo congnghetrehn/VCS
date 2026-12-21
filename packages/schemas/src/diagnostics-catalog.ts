@@ -1660,6 +1660,61 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   },
 });
 
+/** Danh mục mã sequence nhóm M6 (docs/specs/M6-webapp-spec.md/§9.4,
+ * §17 SEQ-*, P6.3.2). */
+export const SEQ_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'SEQ-E001': {
+    severity: 'error',
+    title: 'File sequence không hợp lệ (YAML/schema strict)',
+    hint: 'Sửa sequences/*.yaml theo vị trí đã báo: schemaVersion 1, group ≥2 không trùng, start/stop phủ đúng group mỗi thiết bị một lần, command khớp section, timeout > 0, delay ≥ 0, khóa lạ bị từ chối.',
+  },
+  'SEQ-E002': {
+    severity: 'error',
+    title: 'Trùng id sequence hoặc id không khớp tên file',
+    hint: 'Mỗi sequence một id duy nhất và file sequences/<id>.yaml; đổi id hoặc xóa file trùng.',
+  },
+  'SEQ-E003': {
+    severity: 'error',
+    title: 'Sequence tham chiếu thiết bị không tồn tại',
+    hint: 'Thiết bị trong group/materialPath/trip.explicit phải có trong plant/equipment.yaml; sửa id hoặc khai báo thiết bị.',
+  },
+  'SEQ-E004': {
+    severity: 'error',
+    title: 'Biểu thức sequence/bindings nhóm không compile hoặc tham chiếu treo',
+    hint: 'waitFor/permissive/running/stopped/faultExpr phải là biểu thức @vcs/expr hợp lệ, tag và $EQ.role/@EQ.obs phải tồn tại trong dự án.',
+  },
+  'SEQ-E005': {
+    severity: 'error',
+    title: 'Bindings nhóm không hợp lệ hoặc tham chiếu treo',
+    hint: 'tests/bindings.yaml mục groups: khóa phải là sequence id có thật, tag lệnh/E-stop/block/restore phải tồn tại, permissive id phải khớp khai báo trong sequence.',
+  },
+  'SEQ-E006': {
+    severity: 'error',
+    title: 'Không tìm thấy sequence',
+    hint: 'Kiểm tra id trong danh sách sequences/*.yaml của dự án đang mở (phân biệt hoa/thường).',
+  },
+  'SEQ-E007': {
+    severity: 'error',
+    title: 'Lưu/xóa sequence bị chặn (etag lệch hoặc file đã có)',
+    hint: 'Đọc lại sequence để lấy etag hiện tại rồi lưu/xóa với etag đó; tạo mới dùng etag null và id chưa có file.',
+  },
+  'SEQ-E008': {
+    severity: 'error',
+    title: 'Test GS sinh ra không qua loader DSL M3',
+    hint: 'Xem diagnostic TS-* kèm theo; sửa sequence/bindings nhóm rồi preview lại — test không hợp lệ không được trả như thể dùng được.',
+  },
+  'SEQ-W001': {
+    severity: 'warning',
+    title: 'Ca GS chưa sinh được test (UNBOUND)',
+    hint: 'Bổ sung đúng mục còn thiếu trong lý do UNBOUND (lệnh nhóm thật trong tests/bindings.yaml groups, waitFor, faultExpr, topology/materialPath…); generator không suy lệnh nhóm từ lệnh từng máy.',
+  },
+  'SEQ-W002': {
+    severity: 'warning',
+    title: 'Sequence lệch topology vật liệu hiện tại',
+    hint: 'materialPath của sequence khác cạnh material trong plant/topology.yaml; cập nhật một trong hai cho khớp dòng vật liệu thật.',
+  },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

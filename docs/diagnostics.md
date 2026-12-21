@@ -210,6 +210,16 @@
 | `SCL-T011` | error | Định nghĩa kiểu đệ quy | UDT không được chứa chính nó (trực tiếp hay gián tiếp). |
 | `SCL-U001` | error | Cấu trúc SCL chưa hỗ trợ | Dùng cấu trúc trong phạm vi M1 (xem M1 §4.2 và Phụ lục A); String không hỗ trợ. |
 | `SCL-W001` | warning | Đọc TEMP trước khi ghi | TEMP không khởi tạo trên PLC thật; gán giá trị trước khi đọc. |
+| `SEQ-E001` | error | File sequence không hợp lệ (YAML/schema strict) | Sửa sequences/*.yaml theo vị trí đã báo: schemaVersion 1, group ≥2 không trùng, start/stop phủ đúng group mỗi thiết bị một lần, command khớp section, timeout > 0, delay ≥ 0, khóa lạ bị từ chối. |
+| `SEQ-E002` | error | Trùng id sequence hoặc id không khớp tên file | Mỗi sequence một id duy nhất và file sequences/<id>.yaml; đổi id hoặc xóa file trùng. |
+| `SEQ-E003` | error | Sequence tham chiếu thiết bị không tồn tại | Thiết bị trong group/materialPath/trip.explicit phải có trong plant/equipment.yaml; sửa id hoặc khai báo thiết bị. |
+| `SEQ-E004` | error | Biểu thức sequence/bindings nhóm không compile hoặc tham chiếu treo | waitFor/permissive/running/stopped/faultExpr phải là biểu thức @vcs/expr hợp lệ, tag và $EQ.role/@EQ.obs phải tồn tại trong dự án. |
+| `SEQ-E005` | error | Bindings nhóm không hợp lệ hoặc tham chiếu treo | tests/bindings.yaml mục groups: khóa phải là sequence id có thật, tag lệnh/E-stop/block/restore phải tồn tại, permissive id phải khớp khai báo trong sequence. |
+| `SEQ-E006` | error | Không tìm thấy sequence | Kiểm tra id trong danh sách sequences/*.yaml của dự án đang mở (phân biệt hoa/thường). |
+| `SEQ-E007` | error | Lưu/xóa sequence bị chặn (etag lệch hoặc file đã có) | Đọc lại sequence để lấy etag hiện tại rồi lưu/xóa với etag đó; tạo mới dùng etag null và id chưa có file. |
+| `SEQ-E008` | error | Test GS sinh ra không qua loader DSL M3 | Xem diagnostic TS-* kèm theo; sửa sequence/bindings nhóm rồi preview lại — test không hợp lệ không được trả như thể dùng được. |
+| `SEQ-W001` | warning | Ca GS chưa sinh được test (UNBOUND) | Bổ sung đúng mục còn thiếu trong lý do UNBOUND (lệnh nhóm thật trong tests/bindings.yaml groups, waitFor, faultExpr, topology/materialPath…); generator không suy lệnh nhóm từ lệnh từng máy. |
+| `SEQ-W002` | warning | Sequence lệch topology vật liệu hiện tại | materialPath của sequence khác cạnh material trong plant/topology.yaml; cập nhật một trong hai cho khớp dòng vật liệu thật. |
 | `SIM-E001` | error | Component lỗi khi chạy | Xem diagnostics của component và sửa logic của nó. |
 | `SIM-E002` | error | Component bất đồng bộ trong đường đồng bộ | Chuyển component sang đường async (asyncStep), hoặc viết lại thành đồng bộ. |
 | `SIM-E003` | error | Snapshot không tương thích | Snapshot được tạo bởi phiên bản khác; chạy lại từ đầu hoặc migrate snapshot. |
