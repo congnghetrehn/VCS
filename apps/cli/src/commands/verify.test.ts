@@ -1,7 +1,7 @@
 // Test CLI `vcs verify library|preview|copy` (M6 §9.1, P6.3.1) trên
 // bản sao crusher thật: exit code 0/2/3, copy + audit store, parity API.
 
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,5 +54,29 @@ describe('vcs verify', () => {
     expect(verifyCopyCommand(dir, 'core.motor.start_stop')).toBe(2);
     expect(verifyCopyCommand(dir, 'core.motor.start_stop', { id: 'core.motor.evil' })).toBe(2);
     expect(verifyCopyCommand(dir, 'core.comms.smoke')).toBe(2);
+    // Id đích sai dạng qua CLI (không qua schema API) cũng bị chặn.
+    expect(verifyCopyCommand(dir, 'core.motor.start_stop', { id: 'a/b.c' })).toBe(2);
+    expect(existsSync(join(dir, 'scenarios', 'a'))).toBe(false);
+  });
+
+  it('preview template không kỳ vọng → exit 2 (VF-E008), không PASS giả', () => {
+    mkdirSync(join(dir, 'scenarios'), { recursive: true });
+    writeFileSync(
+      join(dir, 'scenarios', 'project.probe.log_only.yaml'),
+      [
+        'kind: template',
+        'id: project.probe.log_only',
+        'version: 1',
+        'title: { vi: "Probe", en: "Probe" }',
+        'category: equipment/motor',
+        'severity: minor',
+        'applicability: { models: [motor_dol] }',
+        'steps: [{ log: "hello" }]',
+        '',
+      ].join('\n'),
+    );
+    expect(
+      verifyPreviewCommand(dir, 'project.probe.log_only', { equipment: 'CR01' }),
+    ).toBe(2);
   });
 });

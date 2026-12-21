@@ -145,10 +145,14 @@ export function verifyPreviewCommand(
       console.log(JSON.stringify(result, null, 2));
     } else if (result.tests.length > 0) {
       console.log(result.yaml);
+      for (const d of result.diagnostics) console.error(formatDiagnostic(d));
     } else {
       for (const u of result.unbound) console.error(`UNBOUND ${u.code}: ${u.reason}`);
       for (const d of result.diagnostics) console.error(formatDiagnostic(d));
     }
+    // Diagnostic lỗi (vd VF-E008 expand không qua loader) là exit 2 kể cả
+    // khi còn test khác — không báo thành công một phần im lặng.
+    if (result.diagnostics.some((d) => d.severity === 'error')) return 2;
     return result.tests.length > 0 ? 0 : 2;
   } catch (err) {
     if (err instanceof ScenarioLibraryError) {

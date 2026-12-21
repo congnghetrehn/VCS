@@ -20,6 +20,7 @@ import {
 import { dirname, join } from 'node:path';
 
 import {
+  SCENARIO_TEMPLATE_ID_RE,
   VF_CATALOG,
   diag,
   equipmentFileSchema,
@@ -312,6 +313,16 @@ export class ScenarioProjectLibrary {
       ]);
     }
     const newId = body.newId ?? defaultCopyId(template.id);
+    // Kiểm id đích ở lõi dùng chung (API đã có schema, CLI không): id sai
+    // dạng (slash/hoa/khoảng trắng…) tạo file scenarios/ không nạp lại
+    // được hoặc nằm thư mục con vô hình — chặn VF-E002 trước khi ghi.
+    if (!SCENARIO_TEMPLATE_ID_RE.test(newId)) {
+      throw vfError(
+        400,
+        'VF-E002',
+        `id đích '${newId}' sai dạng <ns>.<category>.<name> chữ thường/số/gạch dưới ngăn bằng dấu chấm — chọn id như ${defaultCopyId(template.id)}`,
+      );
+    }
     if (isCoreTemplateId(newId)) {
       throw vfError(
         400,
@@ -327,6 +338,17 @@ export class ScenarioProjectLibrary {
       );
     }
     const rel = `scenarios/${scenarioFileName(newId)}`;
+    // Id đích đã thuộc template dự án ở file khác: bản sao mới sẽ bị loại
+    // VF-E002 ngay khi đọc lại (bản đầu thắng) — báo trùng thay vì ok giả.
+    // Cùng file đích thì luồng etag ở dưới quyết ghi đè tường minh.
+    const clash = data.entries.find((e) => e.template.id === newId && e.path !== rel);
+    if (clash !== undefined) {
+      throw vfError(
+        409,
+        'VF-E002',
+        `id đích '${newId}' đã thuộc template '${clash.path ?? clash.template.id}' trong thư viện — chọn id khác hoặc sửa/xóa template đó trước`,
+      );
+    }
     const abs = this.#abs(rel);
     if (abs === null) {
       throw vfError(400, 'VF-E006', `đường dẫn đích '${rel}' không hợp lệ`);

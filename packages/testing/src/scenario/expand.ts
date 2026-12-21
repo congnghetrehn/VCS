@@ -401,10 +401,46 @@ interface ConditionEnv {
   roles: Set<string>;
   faults: Set<string>;
   presets: Set<string>;
+  /** Tên role/fault/preset có thật trong registry — has*(tên lạ) là lỗi
+   *  gõ sai VF-E003, không phải false im lặng làm rớt kỳ vọng. */
+  knownRoles: Set<string>;
+  knownFaults: Set<string>;
+  knownPresets: Set<string>;
   signals: Record<string, string>;
   equipmentParams: Record<string, unknown>;
   templateParams: Record<string, Scalar>;
   bindingsEq: Record<string, unknown>;
+}
+
+/** Trường binding có thật (điều kiện binding.<field> lạ → VF-E003). */
+const KNOWN_BINDING_FIELDS = [
+  'start', 'stop', 'reset', 'runningExpr', 'stoppedExpr', 'faultTag',
+  'permissives', 'feedbackTimeoutMs', 'coils', 'onContactorStuck',
+  'faultChoice', 'provenance',
+];
+
+/** Biến builtin có thể vắng mặt hợp lệ theo thiết bị/bindings. */
+const OPTIONAL_BUILTIN_VARS = [
+  'runningExpr', 'feedbackExpr', 'stoppedExpr', 'faultTag',
+  'perm.tag', 'perm.blockedValue',
+];
+
+function knownRegistryNames(registry: ModelRegistry): {
+  knownRoles: Set<string>;
+  knownFaults: Set<string>;
+  knownPresets: Set<string>;
+} {
+  const knownRoles = new Set<string>();
+  const knownFaults = new Set<string>();
+  const knownPresets = new Set<string>();
+  for (const type of registry.list()) {
+    const model = registry.get(type);
+    if (model === undefined) continue;
+    for (const r of model.roles) knownRoles.add(r.role);
+    for (const f of model.faults) knownFaults.add(f.id);
+    for (const p of Object.keys(model.presets ?? {})) knownPresets.add(p);
+  }
+  return { knownRoles, knownFaults, knownPresets };
 }
 
 function parseLiteral(raw: string): Scalar {
@@ -432,10 +468,25 @@ function evalConditionAtom(atom: string, env: ConditionEnv): boolean {
   const s = atom.trim();
   const call = /^(hasRole|hasFault|hasPreset|hasSignal)\(([A-Za-z0-9_]+)\)$/.exec(s);
   if (call !== null) {
+    const fn = call[1] as string;
     const name = call[2] as string;
-    if (call[1] === 'hasRole') return env.roles.has(name);
-    if (call[1] === 'hasFault') return env.faults.has(name);
-    if (call[1] === 'hasPreset') return env.presets.has(name);
+    const known =
+      fn === 'hasRole'
+        ? env.knownRoles
+        : fn === 'hasFault'
+          ? env.knownFaults
+          : fn === 'hasPreset'
+            ? env.knownPresets
+            : undefined;
+    if (known !== undefined && !known.has(name)) {
+      throw new ExpandError(
+        'VF-E003',
+        `điều kiện '${s}' trong template '${env.scope.templateId}': ${fn}('${name}') không có trong registry model — kiểm tra chính tả (false im lặng sẽ làm rớt bước/kỳ vọng)`,
+      );
+    }
+    if (fn === 'hasRole') return env.roles.has(name);
+    if (fn === 'hasFault') return env.faults.has(name);
+    if (fn === 'hasPreset') return env.presets.has(name);
     return env.signals[name] !== undefined;
   }
   const cmp = /^([A-Za-z_][A-Za-z0-9_.]*)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(s);
@@ -450,17 +501,24 @@ function evalConditionAtom(atom: string, env: ConditionEnv): boolean {
     else if (lhs.startsWith('binding.')) actual = env.bindingsEq[lhs.slice(8)];
     else actual = env.scope.vars.get(lhs);
     if (actual === undefined) {
-      // binding/param vắng mặt là trạng thái thật (vd onContactorStuck chưa
-      // khai) — so sánh == false, != true; trường binding lạ vẫn là lỗi.
-      const knownBinding = [
-        'start', 'stop', 'reset', 'runningExpr', 'stoppedExpr', 'faultTag',
-        'permissives', 'feedbackTimeoutMs', 'coils', 'onContactorStuck',
-        'faultChoice', 'provenance',
-      ];
-      if (lhs.startsWith('binding.') && !knownBinding.includes(lhs.slice(8))) {
+      // binding/param/params vắng mặt là trạng thái thật (vd
+      // onContactorStuck chưa khai) — so sánh == false, != true; trường
+      // binding lạ và biến trần lạ (gõ sai) vẫn là lỗi VF-E003.
+      if (lhs.startsWith('binding.') && !KNOWN_BINDING_FIELDS.includes(lhs.slice(8))) {
         throw new ExpandError(
           'VF-E003',
           `điều kiện '${s}' trong template '${env.scope.templateId}': trường binding '${lhs.slice(8)}' không tồn tại`,
+        );
+      }
+      if (
+        !lhs.startsWith('binding.') &&
+        !lhs.startsWith('param.') &&
+        !lhs.startsWith('params.') &&
+        !OPTIONAL_BUILTIN_VARS.includes(lhs)
+      ) {
+        throw new ExpandError(
+          'VF-E003',
+          `điều kiện '${s}' trong template '${env.scope.templateId}': biến '${lhs}' không resolve được (không phải tham số đã khai/biến builtin) — kiểm tra chính tả`,
         );
       }
       return op === '!=';
@@ -468,10 +526,28 @@ function evalConditionAtom(atom: string, env: ConditionEnv): boolean {
     return compare(actual, op, rhs);
   }
   if (/^[A-Za-z_][A-Za-z0-9_.]*$/.test(s)) {
-    // Biến trần: truthy (vd binding.faultTag, faultTag).
-    if (s.startsWith('binding.')) return env.bindingsEq[s.slice(8)] !== undefined;
+    // Biến trần: truthy (vd binding.faultTag). Tên lạ (gõ sai) là VF-E003,
+    // không false im lặng làm rớt bước/kỳ vọng.
+    if (s.startsWith('binding.')) {
+      if (!KNOWN_BINDING_FIELDS.includes(s.slice(8))) {
+        throw new ExpandError(
+          'VF-E003',
+          `điều kiện '${s}' trong template '${env.scope.templateId}': trường binding '${s.slice(8)}' không tồn tại`,
+        );
+      }
+      return env.bindingsEq[s.slice(8)] !== undefined;
+    }
     const v = env.scope.vars.get(s);
-    return v !== undefined && v !== false && v !== '' && v !== 0;
+    if (v === undefined) {
+      if (OPTIONAL_BUILTIN_VARS.includes(s) || s.startsWith('param.') || s.startsWith('params.')) {
+        return false;
+      }
+      throw new ExpandError(
+        'VF-E003',
+        `điều kiện '${s}' trong template '${env.scope.templateId}': biến '${s}' không resolve được (không phải tham số đã khai/biến builtin) — kiểm tra chính tả`,
+      );
+    }
+    return v !== false && v !== '' && v !== 0;
   }
   throw new ExpandError(
     'VF-E003',
@@ -559,6 +635,7 @@ export function checkApplicability(
         roles,
         faults,
         presets,
+        ...knownRegistryNames(registry),
         signals: equipment.signals ?? {},
         equipmentParams,
         templateParams: {},
@@ -700,6 +777,7 @@ function buildEnv(
       roles: new Set(model?.roles.map((r) => r.role) ?? []),
       faults: new Set(model?.faults.map((f) => f.id) ?? []),
       presets: new Set(Object.keys(model?.presets ?? {})),
+      ...knownRegistryNames(registry),
       signals: equipment.signals ?? {},
       equipmentParams,
       templateParams,
@@ -976,8 +1054,24 @@ function expandOneTest(
       ? String(resolveString(titleRaw, env.scope))
       : `${template.title.vi} — ${env.equipment.id}`;
   const steps = expandSteps(variant.steps, env);
-  if (template.expect.length > 0 && variant.steps === template.steps) {
+  // Kỳ vọng chung của template áp cho mọi variant (trước đây variant bỏ
+  // qua im lặng template.expect).
+  if (template.expect.length > 0) {
     steps.push({ expect: template.expect.flatMap((e) => expandExpect(e, env)) });
+  }
+  // Test không kỳ vọng nào (chỉ log/set/wait thường, hoặc điều kiện làm
+  // rớt hết expect) PASS giả không bằng chứng — chặn VF-E008. Wait-until
+  // tính là kiểm chứng (timeout TS-F001 khi điều kiện không tới).
+  const checks = steps.reduce((n, s) => {
+    if ('expect' in s) return n + s.expect.length;
+    if ('wait' in s && typeof s.wait === 'object') return n + 1;
+    return n;
+  }, 0);
+  if (checks === 0) {
+    throw new ExpandError(
+      'VF-E008',
+      `test '${id}' expand từ template '${template.id}' cho ${env.equipment.id} không có kỳ vọng nào (expect/wait-until đều rỗng sau điều kiện) — không sinh test PASS giả; thêm expect hoặc sửa điều kiện`,
+    );
   }
   const teardownSteps = variant.teardown ?? template.teardown;
   return {
@@ -1121,6 +1215,8 @@ export function expandScenarioTemplate(
         ),
       );
       diagnostics.push(...loaded.diagnostics);
+      // YAML không nạp được thì không trả test/yaml như thể dùng được.
+      return { tests: [], yaml: '', unbound, diagnostics };
     }
   }
   return { tests, yaml, unbound, diagnostics };

@@ -113,6 +113,49 @@ describe('ScenarioProjectLibrary (crusher thật)', () => {
     expect(existsSync(join(dir, 'scenarios', 'project.comms.smoke.yaml'))).toBe(false);
   });
 
+  it('copy id đích sai dạng bị chặn VF-E002, không tạo file (gate P6.3.1)', () => {
+    // CLI không qua schema API nên lõi phải tự kiểm: slash tạo thư mục con
+    // vô hình, hoa/khoảng trắng tạo template không nạp lại được.
+    for (const bad of ['a/b.c', 'UPPER.Case.x', 'has space.x', 'single', 'x..y', '.hidden.x', 'C:/evil.x', '../../evil.x']) {
+      try {
+        lib.copy({ templateId: 'core.motor.start_stop', newId: bad });
+        expect.unreachable(bad);
+      } catch (err) {
+        expect((err as ScenarioLibraryError).status, bad).toBe(400);
+        expect((err as ScenarioLibraryError).diagnostic.code, bad).toBe('VF-E002');
+      }
+    }
+    expect(existsSync(join(dir, 'scenarios'))).toBe(false);
+  });
+
+  it('copy trùng id template dự án ở file khác → VF-E002/409, không ok giả', () => {
+    mkdirSync(join(dir, 'scenarios'), { recursive: true });
+    writeFileSync(
+      join(dir, 'scenarios', 'other-name.yaml'),
+      [
+        'kind: template',
+        'id: project.motor.start_stop',
+        'version: 3',
+        'title: { vi: "Ban tay", en: "Manual" }',
+        'category: equipment/motor',
+        'severity: minor',
+        'applicability: { models: [motor_dol] }',
+        'steps:',
+        '  - expect:',
+        '      - { assert: "true" }',
+        '',
+      ].join('\n'),
+    );
+    try {
+      lib.copy({ templateId: 'core.motor.start_stop' });
+      expect.unreachable();
+    } catch (err) {
+      expect((err as ScenarioLibraryError).status).toBe(409);
+      expect((err as ScenarioLibraryError).diagnostic.code).toBe('VF-E002');
+    }
+    expect(existsSync(join(dir, 'scenarios', 'project.motor.start_stop.yaml'))).toBe(false);
+  });
+
   it('template dự án shadow id core bị loại VF-E002; verify/sets.yaml đọc thật', () => {
     mkdirSync(join(dir, 'scenarios'), { recursive: true });
     writeFileSync(

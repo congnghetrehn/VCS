@@ -171,6 +171,98 @@ unavailable: { phase: P6.3.2, reason: { vi: "Chờ sequence model", en: "Waiting
     expect(result.diagnostics[0]?.message).toContain('P6.3.2');
   });
 
+  it('test không kỳ vọng (log-only/điều kiện rớt hết expect) → VF-E008, 0 test', () => {
+    const mk = (id: string, steps: string) =>
+      load(`
+kind: template
+id: ${id}
+version: 1
+title: { vi: "x", en: "x" }
+category: equipment/motor
+severity: minor
+applicability: { models: [motor_dol] }
+steps:
+${steps}
+`);
+    const logOnly = expandScenarioTemplate(mk('project.probe.log_only', '  - { log: "hello" }'), M01, CTX);
+    expect(logOnly.tests).toEqual([]);
+    expect(logOnly.yaml).toBe('');
+    expect(logOnly.diagnostics[0]?.code).toBe('VF-E008');
+    const condOnly = expandScenarioTemplate(
+      mk('project.probe.cond_only', [
+        '  - expect:',
+        '      - if: hasRole(overloadOk)',
+        '        expect: [{ assert: "false" }]',
+        '      - if: not hasRole(overloadOk)',
+        '        expect: [{ assert: "false" }]',
+      ].join('\n')),
+      M01,
+      CTX,
+    );
+    // M01 có overloadOk nên nhánh đầu còn expect — vẫn sinh test thật.
+    expect(condOnly.tests).toHaveLength(1);
+    const dropped = expandScenarioTemplate(
+      mk('project.probe.dropped', [
+        '  - if: binding.faultTag',
+        '    steps:',
+        '      - expect: [{ assert: "true" }]',
+        '  - { log: "done" }',
+      ].join('\n')),
+      M01,
+      { ...CTX, bindings: bindingsSchema.parse({ global: CTX.bindings.global, equipment: { M01: { start: { pulse: { tag: 'START_M01', ms: 200 } } } } }) },
+    );
+    expect(dropped.tests).toEqual([]);
+    expect(dropped.diagnostics[0]?.code).toBe('VF-E008');
+  });
+
+  it('điều kiện gõ sai (biến trần/binding/hasRole lạ) → VF-E003, không rớt im lặng', () => {
+    const mk = (cond: string) =>
+      load(`
+kind: template
+id: project.probe.typo
+version: 1
+title: { vi: "x", en: "x" }
+category: equipment/motor
+severity: minor
+applicability: { models: [motor_dol] }
+steps:
+  - if: ${cond}
+    steps:
+      - expect: [{ assert: "true" }]
+  - expect: [{ assert: "true" }]
+`);
+    for (const cond of ['bienGoSai', 'binding.faultTagg', 'hasRole(runFbb)', 'hasFault(overloadd)', 'bienGoSai == true']) {
+      const result = expandScenarioTemplate(mk(cond), M01, CTX);
+      expect(result.tests, cond).toEqual([]);
+      expect(result.diagnostics[0]?.code, cond).toBe('VF-E003');
+    }
+  });
+
+  it('template.expect chung áp cho variants, không bị bỏ qua', () => {
+    const template = load(`
+kind: template
+id: project.probe.variants_expect
+version: 1
+title: { vi: "x", en: "x" }
+category: equipment/motor
+severity: minor
+applicability: { models: [motor_dol] }
+expect:
+  - { assert: "$M01.runCmd == false" }
+variants:
+  - suffix: probe_a
+    steps: [{ log: "a" }]
+  - suffix: probe_b
+    steps: [{ log: "b" }]
+`);
+    const result = expandScenarioTemplate(template, M01, CTX);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tests).toHaveLength(2);
+    for (const t of result.tests) {
+      expect(t.steps.some((s) => 'expect' in s && s.expect.length === 1)).toBe(true);
+    }
+  });
+
   it('serialize bản sao: id mới + derivedFrom, parse lại được, hash đổi', () => {
     const template = load(TEMPLATE_YAML.replace('      - if: binding.faultTag\n        steps: []\n', ''));
     const yaml = serializeScenarioTemplate(template, {
