@@ -215,6 +215,10 @@ export interface Page<T> {
 
 export type RunKind = 'record' | 'test' | 'replay' | 'equivalence' | 'calibration' | 'training';
 
+export type RunSource = 'live' | 'imported' | 'cli';
+export type GateVerdict = 'pass' | 'warn' | 'fail' | 'waived';
+export type RunTestStatus = 'PASS' | 'FAIL' | 'ERROR' | 'SKIP' | 'UNBOUND' | 'NOT_RUN';
+
 export interface RunRecord {
   id: string;
   kind: RunKind;
@@ -226,6 +230,82 @@ export interface RunRecord {
   status: string;
   summary?: unknown;
   resultsHash?: string | undefined;
+  // Cột v3 (P6.3.5 Q1) — nullable, run v2 cũ đọc được với undefined.
+  actor?: string | undefined;
+  role?: Role | undefined;
+  projectHash?: string | undefined;
+  gitCommit?: string | undefined;
+  gitDirty?: boolean | undefined;
+  setIds?: string[] | undefined;
+  selection?: unknown;
+  gateVerdict?: GateVerdict | undefined;
+  gateDetail?: unknown;
+  resultsArtifact?: string | undefined;
+  source?: RunSource | undefined;
+}
+
+export interface RunTestRecord {
+  runId: string;
+  testId: string;
+  suite?: string | undefined;
+  file?: string | undefined;
+  status: RunTestStatus;
+  simMs?: number | undefined;
+  wallMs?: number | undefined;
+  hash?: string | undefined;
+  generated?: unknown;
+  requirement?: unknown;
+  detail?: unknown;
+}
+
+export interface RunExpectationRecord {
+  runId: string;
+  testId: string;
+  idx: number;
+  status: string;
+  kind?: string | undefined;
+  expr?: string | undefined;
+  message?: string | undefined;
+  armedMs?: number | undefined;
+  deadlineMs?: number | undefined;
+  resolvedMs?: number | undefined;
+  timeToMs?: number | undefined;
+  ceCell?: unknown;
+  requirement?: unknown;
+  observed?: unknown;
+}
+
+export type WaiverScopeKind = 'coverage' | 'set' | 'test';
+
+export interface GateWaiverRecord {
+  id: string;
+  scopeKind: WaiverScopeKind;
+  scopeKey: string;
+  reason: string;
+  actor: string;
+  role: Role;
+  created: string;
+  expires: string;
+  revokedAt?: string | undefined;
+  revokedBy?: string | undefined;
+  revokeReason?: string | undefined;
+}
+
+export interface ListRunsOptions {
+  kind?: RunKind | undefined;
+  status?: string | undefined;
+  source?: RunSource | undefined;
+  controllerMode?: string | undefined;
+  setId?: string | undefined;
+  actor?: string | undefined;
+  /** ISO — started >= from / started <= to. */
+  from?: string | undefined;
+  to?: string | undefined;
+  /** Cursor: chỉ run đứng sau (started, id) này theo thứ tự giảm dần. */
+  beforeStarted?: string | undefined;
+  beforeId?: string | undefined;
+  limit?: number;
+  offset?: number;
 }
 
 export interface RecordingRecord {
@@ -772,12 +852,13 @@ export class StoreRepo {
       ),
     }));
   }
-  // runs (migration v2)
+  // runs (migration v2; cột v3 P6.3.5)
   insertRun(rec: RunRecord): void {
     this.#run(
       `tạo run ${rec.id}`,
-      `INSERT INTO runs(id,kind,baseline_id,controller_mode,seed,started,ended,status,summary_json,results_hash)
-       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO runs(id,kind,baseline_id,controller_mode,seed,started,ended,status,summary_json,results_hash,
+        actor,role,project_hash,git_commit,git_dirty,set_ids_json,selection_json,gate_verdict,gate_detail_json,results_artifact,source)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       rec.id,
       rec.kind,
       rec.baselineId ?? null,
@@ -788,6 +869,17 @@ export class StoreRepo {
       rec.status,
       jsonOrNull(rec.summary),
       rec.resultsHash ?? null,
+      rec.actor ?? null,
+      rec.role ?? null,
+      rec.projectHash ?? null,
+      rec.gitCommit ?? null,
+      rec.gitDirty === undefined ? null : rec.gitDirty ? 1 : 0,
+      jsonOrNull(rec.setIds),
+      jsonOrNull(rec.selection),
+      rec.gateVerdict ?? null,
+      jsonOrNull(rec.gateDetail),
+      rec.resultsArtifact ?? null,
+      rec.source ?? 'live',
     );
   }
 
@@ -801,6 +893,17 @@ export class StoreRepo {
     if (patch.status !== undefined) cols.push(['status', patch.status]);
     if (patch.summary !== undefined) cols.push(['summary_json', jsonOrNull(patch.summary)]);
     if (patch.resultsHash !== undefined) cols.push(['results_hash', patch.resultsHash]);
+    if (patch.actor !== undefined) cols.push(['actor', patch.actor]);
+    if (patch.role !== undefined) cols.push(['role', patch.role]);
+    if (patch.projectHash !== undefined) cols.push(['project_hash', patch.projectHash]);
+    if (patch.gitCommit !== undefined) cols.push(['git_commit', patch.gitCommit]);
+    if (patch.gitDirty !== undefined) cols.push(['git_dirty', patch.gitDirty ? 1 : 0]);
+    if (patch.setIds !== undefined) cols.push(['set_ids_json', jsonOrNull(patch.setIds)]);
+    if (patch.selection !== undefined) cols.push(['selection_json', jsonOrNull(patch.selection)]);
+    if (patch.gateVerdict !== undefined) cols.push(['gate_verdict', patch.gateVerdict]);
+    if (patch.gateDetail !== undefined) cols.push(['gate_detail_json', jsonOrNull(patch.gateDetail)]);
+    if (patch.resultsArtifact !== undefined) cols.push(['results_artifact', patch.resultsArtifact]);
+    if (patch.source !== undefined) cols.push(['source', patch.source]);
     if (cols.length === 0) return;
     this.#run(
       `cập nhật run ${id}`,
@@ -810,6 +913,69 @@ export class StoreRepo {
     );
   }
 
+  /**
+   * Đóng run một lần trong transaction (Q1 hai pha): insert tests +
+   * expectations khi run chưa ended, rồi UPDATE ended/status/summary/
+   * verdict. Run đã đóng → STO-E002 (trigger là hàng rào cuối).
+   */
+  closeRun(
+    id: string,
+    patch: Partial<Omit<RunRecord, 'id' | 'kind'>> & { ended: string; status: string },
+    tests: RunTestRecord[] = [],
+    expectations: RunExpectationRecord[] = [],
+  ): RunRecord {
+    return this.#driver.transaction(() => {
+      const existing = this.getRun(id);
+      if (existing === undefined) {
+        throw new StoreError('STO-E002', `đóng run ${id}: run không tồn tại`);
+      }
+      if (existing.ended !== undefined) {
+        throw new StoreError('STO-E002', `đóng run ${id}: run đã đóng lúc ${existing.ended}, chỉ-thêm`);
+      }
+      for (const t of tests) {
+        this.#run(
+          `ghi test ${t.testId} vào run ${id}`,
+          `INSERT INTO run_tests(run_id,test_id,suite,file,status,sim_ms,wall_ms,hash,generated_json,requirement_json,detail_json)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+          id,
+          t.testId,
+          t.suite ?? null,
+          t.file ?? null,
+          t.status,
+          t.simMs ?? null,
+          t.wallMs ?? null,
+          t.hash ?? null,
+          jsonOrNull(t.generated),
+          jsonOrNull(t.requirement),
+          jsonOrNull(t.detail),
+        );
+      }
+      for (const e of expectations) {
+        this.#run(
+          `ghi kỳ vọng ${e.testId}#${String(e.idx)} vào run ${id}`,
+          `INSERT INTO run_expectations(run_id,test_id,idx,status,kind,expr,message,armed_ms,deadline_ms,resolved_ms,time_to_ms,ce_cell_json,requirement_json,observed_json)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          id,
+          e.testId,
+          e.idx,
+          e.status,
+          e.kind ?? null,
+          e.expr ?? null,
+          e.message ?? null,
+          e.armedMs ?? null,
+          e.deadlineMs ?? null,
+          e.resolvedMs ?? null,
+          e.timeToMs ?? null,
+          jsonOrNull(e.ceCell),
+          jsonOrNull(e.requirement),
+          jsonOrNull(e.observed),
+        );
+      }
+      this.updateRun(id, patch);
+      return this.getRun(id) as RunRecord;
+    });
+  }
+
   getRun(id: string): RunRecord | undefined {
     const row = this.#driver.prepare('SELECT * FROM runs WHERE id=?').get(id) as
       | Record<string, unknown>
@@ -817,11 +983,35 @@ export class StoreRepo {
     return row === undefined ? undefined : toRun(row);
   }
 
-  listRuns(opts?: { kind?: RunKind | undefined; limit?: number; offset?: number }): Page<RunRecord> {
+  /** Import idempotent (Q1): run đã có cùng results_hash + started. */
+  findRunByHashStarted(resultsHash: string, started: string): RunRecord | undefined {
+    const row = this.#driver
+      .prepare('SELECT * FROM runs WHERE results_hash=? AND started=? ORDER BY id LIMIT 1')
+      .get(resultsHash, started) as Record<string, unknown> | undefined;
+    return row === undefined ? undefined : toRun(row);
+  }
+
+  listRuns(opts?: ListRunsOptions): Page<RunRecord> {
     const limit = opts?.limit ?? 50;
     const offset = opts?.offset ?? 0;
-    const clause = opts?.kind !== undefined ? 'WHERE kind=?' : '';
-    const params: SqlParam[] = opts?.kind !== undefined ? [opts.kind] : [];
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts?.kind !== undefined) { where.push('kind=?'); params.push(opts.kind); }
+    if (opts?.status !== undefined) { where.push('status=?'); params.push(opts.status); }
+    if (opts?.source !== undefined) { where.push('source=?'); params.push(opts.source); }
+    if (opts?.controllerMode !== undefined) { where.push('controller_mode=?'); params.push(opts.controllerMode); }
+    if (opts?.actor !== undefined) { where.push('actor=?'); params.push(opts.actor); }
+    if (opts?.from !== undefined) { where.push('started>=?'); params.push(opts.from); }
+    if (opts?.to !== undefined) { where.push('started<=?'); params.push(opts.to); }
+    if (opts?.setId !== undefined) {
+      where.push('EXISTS (SELECT 1 FROM json_each(runs.set_ids_json) WHERE value=?)');
+      params.push(opts.setId);
+    }
+    if (opts?.beforeStarted !== undefined && opts.beforeId !== undefined) {
+      where.push('(started<? OR (started=? AND id<?))');
+      params.push(opts.beforeStarted, opts.beforeStarted, opts.beforeId);
+    }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const total = (
       this.#driver.prepare(`SELECT COUNT(*) AS n FROM runs ${clause}`).get(...params) as {
         n: number;
@@ -831,6 +1021,163 @@ export class StoreRepo {
       .prepare(`SELECT * FROM runs ${clause} ORDER BY started DESC, id DESC LIMIT ? OFFSET ?`)
       .all(...params, limit, offset) as Array<Record<string, unknown>>;
     return { items: rows.map(toRun), total, limit, offset };
+  }
+
+  /**
+   * Xóa run tường minh (Q2): permit + audit + xóa con trong một
+   * transaction. Chặn khi FAT result tham chiếu hoặc baseline đã khóa
+   * (ký) tham chiếu. Artifact file thành orphan cho gcDryRun.
+   */
+  deleteRun(id: string, actor: string, role: Role): boolean {
+    const existing = this.getRun(id);
+    if (existing === undefined) return false;
+    const fatRef = this.#driver
+      .prepare('SELECT COUNT(*) AS n FROM fat_results WHERE run_id=?')
+      .get(id) as { n: number };
+    if (fatRef.n > 0) {
+      throw new StoreError('STO-E002', `xóa run ${id}: có ${String(fatRef.n)} FAT result tham chiếu, không xóa được`);
+    }
+    if (existing.baselineId !== undefined) {
+      const base = this.getBaseline(existing.baselineId);
+      if (base?.locked === true) {
+        throw new StoreError('STO-E002', `xóa run ${id}: baseline ${existing.baselineId} đã khóa/ký tham chiếu, không xóa được`);
+      }
+    }
+    this.#driver.transaction(() => {
+      this.#run(
+        `permit xóa run ${id}`,
+        'INSERT INTO run_delete_permits(run_id,actor,at) VALUES (?,?,?) ON CONFLICT(run_id) DO NOTHING',
+        id,
+        actor,
+        this.#iso(),
+      );
+      this.appendAudit({
+        actor,
+        role,
+        action: 'verify.run.deleted',
+        entity: id,
+        detail: { status: existing.status, started: existing.started, source: existing.source },
+      });
+      this.#run(`xóa kỳ vọng run ${id}`, 'DELETE FROM run_expectations WHERE run_id=?', id);
+      this.#run(`xóa test run ${id}`, 'DELETE FROM run_tests WHERE run_id=?', id);
+      this.#run(`xóa trace run ${id}`, 'DELETE FROM run_traces WHERE run_id=?', id);
+      this.#run(`gỡ recording khỏi run ${id}`, 'UPDATE recordings SET run_id=NULL WHERE run_id=?', id);
+      this.#run(`xóa run ${id}`, 'DELETE FROM runs WHERE id=?', id);
+    });
+    return true;
+  }
+
+  // run_tests / run_expectations (migration v3)
+  listRunTests(runId: string): RunTestRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM run_tests WHERE run_id=? ORDER BY test_id')
+      .all(runId) as Array<Record<string, unknown>>;
+    return rows.map(toRunTest);
+  }
+
+  /** Tests của nhiều run một query (trend/flaky/compare, tránh N+1). */
+  listRunTestsBulk(runIds: string[]): RunTestRecord[] {
+    const out: RunTestRecord[] = [];
+    for (let i = 0; i < runIds.length; i += 400) {
+      const chunk = runIds.slice(i, i + 400);
+      if (chunk.length === 0) continue;
+      const rows = this.#driver
+        .prepare(`SELECT * FROM run_tests WHERE run_id IN (${chunk.map(() => '?').join(',')}) ORDER BY run_id, test_id`)
+        .all(...chunk) as Array<Record<string, unknown>>;
+      out.push(...rows.map(toRunTest));
+    }
+    return out;
+  }
+
+  getRunTest(runId: string, testId: string): RunTestRecord | undefined {
+    const row = this.#driver
+      .prepare('SELECT * FROM run_tests WHERE run_id=? AND test_id=?')
+      .get(runId, testId) as Record<string, unknown> | undefined;
+    return row === undefined ? undefined : toRunTest(row);
+  }
+
+  listRunExpectations(runId: string, testId?: string): RunExpectationRecord[] {
+    const rows = (testId === undefined
+      ? this.#driver
+          .prepare('SELECT * FROM run_expectations WHERE run_id=? ORDER BY test_id, idx')
+          .all(runId)
+      : this.#driver
+          .prepare('SELECT * FROM run_expectations WHERE run_id=? AND test_id=? ORDER BY idx')
+          .all(runId, testId)) as Array<Record<string, unknown>>;
+    return rows.map(toRunExpectation);
+  }
+
+  /** Bằng chứng PASS cho coverage adapter RunStore (khớp id+generated.hash ở lõi). */
+  listPassEvidence(): Array<{ testId: string; generated?: unknown; hash?: string | undefined }> {
+    const rows = this.#driver
+      .prepare(
+        `SELECT rt.test_id AS test_id, rt.generated_json AS generated_json, rt.hash AS hash
+         FROM run_tests rt JOIN runs r ON r.id = rt.run_id
+         WHERE rt.status='PASS' AND r.ended IS NOT NULL`,
+      )
+      .all() as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      testId: String(row['test_id']),
+      generated: parseJson((row['generated_json'] as string | null) ?? null, 'run test generated'),
+      hash: (row['hash'] as string | null) ?? undefined,
+    }));
+  }
+
+  /** Đếm run test đã đóng + file bằng chứng tương đương adapter cũ. */
+  countClosedTestRuns(): number {
+    const row = this.#driver
+      .prepare("SELECT COUNT(*) AS n FROM runs WHERE kind='test' AND ended IS NOT NULL")
+      .get() as { n: number };
+    return row.n;
+  }
+
+  // gate_waivers (migration v3)
+  insertWaiver(rec: GateWaiverRecord): void {
+    this.#run(
+      `tạo waiver ${rec.id}`,
+      `INSERT INTO gate_waivers(id,scope_kind,scope_key,reason,actor,role,created,expires,revoked_at,revoked_by,revoke_reason)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.scopeKind,
+      rec.scopeKey,
+      rec.reason,
+      rec.actor,
+      rec.role,
+      rec.created,
+      rec.expires,
+      rec.revokedAt ?? null,
+      rec.revokedBy ?? null,
+      rec.revokeReason ?? null,
+    );
+  }
+
+  getWaiver(id: string): GateWaiverRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM gate_waivers WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toWaiver(row);
+  }
+
+  listWaivers(): GateWaiverRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM gate_waivers ORDER BY created DESC, id DESC')
+      .all() as Array<Record<string, unknown>>;
+    return rows.map(toWaiver);
+  }
+
+  /** Thu hồi một lần; đã thu hồi → false (trigger chặn sửa lần hai). */
+  revokeWaiver(id: string, revokedBy: string, reason: string, at?: string): boolean {
+    const existing = this.getWaiver(id);
+    if (existing === undefined || existing.revokedAt !== undefined) return false;
+    this.#run(
+      `thu hồi waiver ${id}`,
+      'UPDATE gate_waivers SET revoked_at=?, revoked_by=?, revoke_reason=? WHERE id=?',
+      at ?? this.#iso(),
+      revokedBy,
+      reason,
+      id,
+    );
+    return true;
   }
 
   // recordings (migration v2; giữ vô hạn tới xóa tường minh — Q1)
@@ -1023,17 +1370,92 @@ function toPunchItem(row: Record<string, unknown>): PunchItemRecord {
 
 function toRun(row: Record<string, unknown>): RunRecord {
   const id = String(row['id']);
+  const numOrUndef = (v: unknown): number | undefined =>
+    v === null || v === undefined ? undefined : Number(v);
+  const setIds = parseJson((row['set_ids_json'] as string | null) ?? null, `run ${id} setIds`);
   return {
     id,
     kind: row['kind'] as RunKind,
     baselineId: (row['baseline_id'] as string | null) ?? undefined,
     controllerMode: (row['controller_mode'] as string | null) ?? undefined,
-    seed: row['seed'] === null || row['seed'] === undefined ? undefined : Number(row['seed']),
+    seed: numOrUndef(row['seed']),
     started: (row['started'] as string | null) ?? undefined,
     ended: (row['ended'] as string | null) ?? undefined,
     status: String(row['status']),
     summary: parseJson((row['summary_json'] as string | null) ?? null, `run ${id} summary`),
     resultsHash: (row['results_hash'] as string | null) ?? undefined,
+    actor: (row['actor'] as string | null) ?? undefined,
+    role:
+      row['role'] === null || row['role'] === undefined
+        ? undefined
+        : roleSchema.parse(row['role']),
+    projectHash: (row['project_hash'] as string | null) ?? undefined,
+    gitCommit: (row['git_commit'] as string | null) ?? undefined,
+    gitDirty:
+      row['git_dirty'] === null || row['git_dirty'] === undefined
+        ? undefined
+        : Number(row['git_dirty']) === 1,
+    setIds: Array.isArray(setIds) ? setIds.map(String) : undefined,
+    selection: parseJson((row['selection_json'] as string | null) ?? null, `run ${id} selection`),
+    gateVerdict: (row['gate_verdict'] as GateVerdict | null) ?? undefined,
+    gateDetail: parseJson((row['gate_detail_json'] as string | null) ?? null, `run ${id} gateDetail`),
+    resultsArtifact: (row['results_artifact'] as string | null) ?? undefined,
+    source: (row['source'] as RunSource | null) ?? undefined,
+  };
+}
+
+function toRunTest(row: Record<string, unknown>): RunTestRecord {
+  const numOrUndef = (v: unknown): number | undefined =>
+    v === null || v === undefined ? undefined : Number(v);
+  return {
+    runId: String(row['run_id']),
+    testId: String(row['test_id']),
+    suite: (row['suite'] as string | null) ?? undefined,
+    file: (row['file'] as string | null) ?? undefined,
+    status: row['status'] as RunTestStatus,
+    simMs: numOrUndef(row['sim_ms']),
+    wallMs: numOrUndef(row['wall_ms']),
+    hash: (row['hash'] as string | null) ?? undefined,
+    generated: parseJson((row['generated_json'] as string | null) ?? null, 'run test generated'),
+    requirement: parseJson((row['requirement_json'] as string | null) ?? null, 'run test requirement'),
+    detail: parseJson((row['detail_json'] as string | null) ?? null, 'run test detail'),
+  };
+}
+
+function toRunExpectation(row: Record<string, unknown>): RunExpectationRecord {
+  const numOrUndef = (v: unknown): number | undefined =>
+    v === null || v === undefined ? undefined : Number(v);
+  return {
+    runId: String(row['run_id']),
+    testId: String(row['test_id']),
+    idx: Number(row['idx']),
+    status: String(row['status']),
+    kind: (row['kind'] as string | null) ?? undefined,
+    expr: (row['expr'] as string | null) ?? undefined,
+    message: (row['message'] as string | null) ?? undefined,
+    armedMs: numOrUndef(row['armed_ms']),
+    deadlineMs: numOrUndef(row['deadline_ms']),
+    resolvedMs: numOrUndef(row['resolved_ms']),
+    timeToMs: numOrUndef(row['time_to_ms']),
+    ceCell: parseJson((row['ce_cell_json'] as string | null) ?? null, 'run expectation ceCell'),
+    requirement: parseJson((row['requirement_json'] as string | null) ?? null, 'run expectation requirement'),
+    observed: parseJson((row['observed_json'] as string | null) ?? null, 'run expectation observed'),
+  };
+}
+
+function toWaiver(row: Record<string, unknown>): GateWaiverRecord {
+  return {
+    id: String(row['id']),
+    scopeKind: row['scope_kind'] as WaiverScopeKind,
+    scopeKey: String(row['scope_key']),
+    reason: String(row['reason']),
+    actor: String(row['actor']),
+    role: roleSchema.parse(row['role']),
+    created: String(row['created']),
+    expires: String(row['expires']),
+    revokedAt: (row['revoked_at'] as string | null) ?? undefined,
+    revokedBy: (row['revoked_by'] as string | null) ?? undefined,
+    revokeReason: (row['revoke_reason'] as string | null) ?? undefined,
   };
 }
 
