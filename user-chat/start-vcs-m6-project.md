@@ -488,3 +488,9 @@ Xác nhận tiếp tục P6.3.8: tạo worktree riêng từ origin/develop 7f1a0
 
 ## 2026-12-21 22:24 +07 — Charmy_03
 Dạ, em Mi chạy tiếp P6.3.8 ngay ạ. Xong em báo kèm tổng hợp gate và plan P6.3.9.
+
+## 2026-12-22 00:09 +07 — Charmy_03
+P6.3.8 xong PR #178 merge develop `3149887`, unit 6509/1, Windows 8/8. Tổng hợp gate: bắt 6 nhóm lỗi, quan trọng nhất evidence giả dán nhãn; 2 vòng gate full. Đang lập plan P6.3.9.
+
+## 2026-12-22 00:10 +07 — Charmy_03 (plan P6.3.9)
+Plan P6.3.9 reports/gói FAT/package verify, commit đầu docs/plans/P6.3.9.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 mẫu core-reports khai báo không script, HTML tất định; Q2 PDF Chromium khi có, không thì HTML in được; Q3 gói ZIP manifest+SHA256SUMS verify độc lập, DRAFT đóng dấu. Option chốt A gộp.
