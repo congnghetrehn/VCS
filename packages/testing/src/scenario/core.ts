@@ -1,6 +1,7 @@
 // Pack lõi core-scenarios — @vcs/testing (M6 §9.1, P6.3.1).
-// 28 template khả dụng cho 9 model plant + 4 template chưa khả dụng
-// (sequence/alarm/PID/comms hiện rõ phase mở, không sinh test giả).
+// 29 template perEquipment khả dụng cho 9 model plant + sequence
+// perSequence (GS-01…07, P6.3.2) + 3 template chưa khả dụng
+// (alarm/PID/comms hiện rõ phase mở, không sinh test giả).
 // YAML nguồn ở core/*.yaml, nhúng qua core-pack.ts (sinh tự động).
 
 import { CORE_SCENARIO_YAMLS } from './core-pack.js';

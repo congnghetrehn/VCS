@@ -19,8 +19,10 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { parse as parseYaml } from 'yaml';
 import {
   SCENARIO_TEMPLATE_ID_RE,
+  SEQ_CATALOG,
   VF_CATALOG,
   diag,
   equipmentFileSchema,
@@ -28,7 +30,9 @@ import {
   isProjectRelativePath,
   parseYamlWithSchema,
   projectSchema,
+  sequenceSchema,
   tagsFileSchema,
+  topologyFileSchema,
   TAGS_SHAPE,
   type Bindings,
   type Diagnostic,
@@ -53,6 +57,7 @@ import {
   type ScenarioTemplateEntry,
 } from './library.js';
 import { defaultCopyId, scenarioFileName, serializeScenarioTemplate } from './template.js';
+import { generateSequenceTests } from '../sequence/generate.js';
 
 export class ScenarioLibraryError extends Error {
   readonly status: number;
@@ -235,6 +240,9 @@ export class ScenarioProjectLibrary {
         diagnostics: r.diagnostics,
       };
     }
+    if (template.generates === 'perSequence') {
+      return this.#previewSequence(entry, data, body);
+    }
     if (template.generates === 'single') {
       // Mẫu single (chưa có trong pack lõi): expand cần một thiết bị đại
       // diện cho placeholder eq; vắng equipmentId thì lấy thiết bị đầu.
@@ -263,6 +271,106 @@ export class ScenarioProjectLibrary {
       throw vfError(404, 'VF-E004', `thiết bị '${body.equipmentId}' không có trong dự án`);
     }
     return this.#expandResponse(entry, eq, data, body);
+  }
+
+  /**
+   * Preview template perSequence (GS-01…07) theo sequenceId: đọc
+   * sequences/*.yaml + topology, sinh ma trận qua generator dùng chung
+   * với SequenceService/CLI (parity). Thiếu sequenceId → VF-E004/400,
+   * sequence không có → SEQ-E006/404, file hỏng → SEQ-E001/422.
+   */
+  #previewSequence(
+    entry: ScenarioTemplateEntry,
+    data: ProjectData,
+    body: ScenarioPreviewBody,
+  ): ScenarioPreviewResponse {
+    const template = entry.template;
+    const paramSeq = body.params?.['sequenceId'];
+    const sequenceId =
+      body.sequenceId ?? (typeof paramSeq === 'string' ? paramSeq : undefined);
+    if (sequenceId === undefined) {
+      throw vfError(
+        400,
+        'VF-E004',
+        `preview template '${template.id}' generates=perSequence cần sequenceId (id trong sequences/*.yaml)`,
+      );
+    }
+    const rel = `sequences/${sequenceId}.yaml`;
+    const text = this.#read(rel) ?? this.#read(`sequences/${sequenceId}.yml`);
+    if (text === undefined) {
+      throw new ScenarioLibraryError(404, [
+        diag(
+          'SEQ-E006',
+          'error',
+          `không tìm thấy sequence '${sequenceId}' (${rel}) trong dự án`,
+          { file: rel },
+          SEQ_CATALOG.get('SEQ-E006')?.hint,
+        ),
+      ]);
+    }
+    let raw: unknown;
+    try {
+      raw = parseYaml(text) as unknown;
+    } catch (err) {
+      throw new ScenarioLibraryError(422, [
+        diag(
+          'SEQ-E001',
+          'error',
+          `${rel} không parse được: ${err instanceof Error ? err.message : String(err)}`,
+          { file: rel },
+          SEQ_CATALOG.get('SEQ-E001')?.hint,
+        ),
+      ]);
+    }
+    const parsed = sequenceSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new ScenarioLibraryError(
+        422,
+        parsed.error.issues.map((issue) =>
+          diag(
+            'SEQ-E001',
+            'error',
+            `${rel} sai schema tại ${issue.path.join('.') || '(gốc)'}: ${issue.message}`,
+            { file: rel },
+            SEQ_CATALOG.get('SEQ-E001')?.hint,
+          ),
+        ),
+      );
+    }
+    let topology;
+    const topologyText = this.#read('plant/topology.yaml');
+    if (topologyText !== undefined) {
+      try {
+        const t = topologyFileSchema.safeParse(parseYaml(topologyText) as unknown);
+        if (t.success) topology = t.data;
+      } catch {
+        topology = undefined;
+      }
+    }
+    const result = generateSequenceTests(parsed.data, {
+      equipment: data.equipment,
+      bindings: data.bindings,
+      ...(topology !== undefined ? { topology } : {}),
+      template: { id: template.id, version: template.version, hash: entry.hash },
+    });
+    return {
+      templateId: template.id,
+      version: template.version,
+      hash: entry.hash,
+      equipmentId: null,
+      tests: result.cases.flatMap((c) =>
+        c.tests.map((t) => ({ id: t.id, title: t.title, requirement: t.requirement })),
+      ),
+      yaml: result.yaml,
+      unbound: result.cases
+        .filter((c) => c.status === 'unbound')
+        .map((c) => ({
+          template: template.id,
+          reason: `${c.case}: ${c.reason ?? ''}`,
+          code: c.code ?? 'SEQ-W001',
+        })),
+      diagnostics: result.diagnostics,
+    };
   }
 
   #expandResponse(

@@ -312,7 +312,7 @@ export const scenarioTemplateSchema = z
     requirement: z.array(z.string()).default([]),
     applicability: scenarioApplicabilitySchema,
     parameters: z.array(scenarioParameterSchema).default([]),
-    generates: z.enum(['perEquipment', 'perPermissive', 'single']).default('perEquipment'),
+    generates: z.enum(['perEquipment', 'perPermissive', 'single', 'perSequence']).default('perEquipment'),
     derivedFrom: scenarioDerivedFromSchema.optional(),
     unavailable: scenarioUnavailableSchema.optional(),
     /** Tiêu đề test sinh (placeholder; mặc định title.vi + thiết bị). */
@@ -344,7 +344,12 @@ export const scenarioTemplateSchema = z
       }
       seen.add(p.name);
     }
-    if (t.unavailable === undefined && t.variants === undefined && t.steps.length === 0) {
+    if (
+      t.unavailable === undefined &&
+      t.variants === undefined &&
+      t.steps.length === 0 &&
+      t.generates !== 'perSequence'
+    ) {
       ctx.addIssue({
         code: 'custom',
         message: `template '${t.id}' không có steps/variants và không khai unavailable — không sinh test rỗng`,
@@ -499,6 +504,8 @@ export interface ScenarioPreviewResponse {
 export const scenarioPreviewBodySchema = z.strictObject({
   templateId: z.string().min(1),
   equipmentId: z.string().min(1).optional(),
+  /** Template generates=perSequence (GS): sequence cần preview (P6.3.2). */
+  sequenceId: z.string().min(1).optional(),
   params: z.record(z.string(), paramValueSchema).optional(),
 });
 export type ScenarioPreviewBody = z.infer<typeof scenarioPreviewBodySchema>;

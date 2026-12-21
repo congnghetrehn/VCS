@@ -265,6 +265,15 @@ function buildTestSchema(
           equipment: z.string().optional(),
           params: z.record(z.string(), z.union([z.boolean(), z.number(), z.string()])).optional(),
         }),
+        // P6.3.2: test nhóm GS sinh từ sequence + template lõi.
+        z.strictObject({
+          source: z.literal('sequence'),
+          template: z.string(),
+          version: z.number().int().positive(),
+          hash: z.string(),
+          sequence: z.string(),
+          case: z.string(),
+        }),
         // P6.2.5 Q3: test sinh từ recording (tests/recorded/<slug>.test.yaml).
         z.strictObject({
           source: z.literal('recording'),

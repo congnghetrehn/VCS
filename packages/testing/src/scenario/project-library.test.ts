@@ -32,7 +32,8 @@ describe('ScenarioProjectLibrary (crusher thật)', () => {
     expect(startStop?.applicableEquipment).toContain('CR01');
     expect(startStop?.applicableEquipment).toContain('AF01');
     const seq = r.templates.find((t) => t.id === 'core.sequence.group_start');
-    expect(seq?.unavailable?.phase).toBe('P6.3.2');
+    expect(seq?.unavailable).toBeUndefined();
+    expect(seq?.generates).toBe('perSequence');
     expect(seq?.applicableEquipment).toEqual([]);
     const fat = r.sets.find((s) => s.id === 'fat');
     expect(fat?.matchedTemplateIds).toContain('core.motor.start_stop');
