@@ -364,6 +364,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.baselines',
+        title: i18nText('verify.baselines.title'),
+        keywords: ['verify', 'baseline', 'dirty', 'phat hanh', 'khoa', 'compare'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/baselines`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -430,7 +438,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         load: new LazyLoader(() => import('../views/VerifySequencesView.js')),
       },
       ph('/p/:p/verify/equivalence', 'module.verify', 'P6.3.11', 'shell.next.verify'),
-      ph('/p/:p/verify/baselines', 'module.verify', 'P6.3.6', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/baselines',
+        title: i18nText('verify.baselines.title'),
+        load: new LazyLoader(() => import('../views/VerifyBaselinesView.js')),
+      },
       ph('/p/:p/verify/*', 'module.verify', 'M6.3', 'shell.next.verify', '/legacy/test'),
     ],
   },

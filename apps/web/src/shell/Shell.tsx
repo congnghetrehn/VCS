@@ -12,6 +12,7 @@ import type { ModuleRegistry, RouteEntry, VendorRegistry } from '../registry/reg
 import type { Router } from '../router/router-core.js';
 import { Link } from '../router/router-react.js';
 import { effectiveLang, useSimSnapshot, useSimStore, type Theme } from '../store.js';
+import { BaselineBanner, BaselineStatus } from './BaselineBanner.js';
 import { MODULE_ICONS } from './icons.js';
 import { buildMenu } from './menu.js';
 import { activeJobCount, problemCounts, useShellStore } from './shell-store.js';
@@ -356,6 +357,14 @@ export function Shell(props: ShellProps) {
         )}
 
         <main id="shell-main" className="min-w-0 flex-1 overflow-y-auto" data-testid="shell-main">
+          <BaselineBanner
+            lang={lang}
+            projectId={projectId}
+            pathname={pathname}
+            navigate={(url) => {
+              void router.navigate(url);
+            }}
+          />
           {props.children}
         </main>
 
@@ -432,9 +441,7 @@ export function Shell(props: ShellProps) {
         <span>
           {t(lang, 'header.project')}: {shell.projectName || projectId || '—'}
         </span>
-        <span>
-          {t(lang, 'shell.status.baseline')}: —
-        </span>
+        <BaselineStatus lang={lang} projectId={projectId} pathname={pathname} />
         <span data-testid="status-version">
           {t(lang, 'shell.status.version')}: {shell.envVersion ?? '—'}
         </span>
