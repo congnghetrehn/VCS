@@ -272,3 +272,12 @@ Chốt A hết Q1–Q3, em triển khai P6.2.5 + gate độc lập bản sao s�
 
 ## 2026-12-21 05:54 +07 — Charmy_03
 Chào buổi sáng anh ạ. Em Mi chạy trọn P6.2.5 với phê duyệt gộp: recording scrub/chuyển thành test, gói G6.2, gate độc lập, PR, CI Windows, merge develop. Xong em báo để anh xác nhận G6.2.
+
+## 2026-12-21 06:58 +07 — Charmy_03 (báo cáo P6.2.5 + G6.2 + plan P6.3.1)
+P6.2.5 xong PR #168 merge develop `aa6c966`, M6.2 đóng, main nguyên: scrub hybrid trace/derive provenance, expectation tick/sửa, to-test preview đạt mới lưu. Gate unit 6193, CI Windows 8/8, baseline hash không đổi; gate bắt candidate best-effort tick sai sửa gốc. G6.2 trình xác nhận OQ-517…537. Plan P6.3.1 scenario library; A hết Q1 template placeholder có kiểu, Q2 pack 25–30 mẫu PASS+FAIL, Q3 id core+version+hash cấm shadow.
+
+## 2026-12-21 07:24 +07 — anh Tiến
+Xác nhận G6.2 + OQ-517…537, chốt A hết Q1–Q3, em triển khai P6.3.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 07:24 +07 — Charmy_03
+Dạ, em Mi ghi nhận G6.2 đã xác nhận ạ, chạy trọn P6.3.1 scenario library với phê duyệt gộp. Xong em báo kèm plan P6.3.2.

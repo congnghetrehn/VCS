@@ -6299,3 +6299,11 @@ Log tới thời điểm 2026-12-19 10:02 +07.
 ---
 Log tới thời điểm 2026-12-20 19:46 +07.
 ---
+
+## 2026-12-21 07:30 +07 — Checklist buổi rig tuần này gom một lượt
+
+**Em Mi:** Buổi rig tuần này gom một lượt cho đỡ phải mở máy nhiều lần anh Tiến ạ: K4 bench project thật, K5/P0.9 mkcert+tablet, retest String + lag CT bằng kit delta, archive .zap21 hai project tổng hợp cho spike S10, và nếu tiện một mẫu SCADA thật X-012. Không chạy lại K1–K3 đã pass 18/12. Việc phía em làm trước không cần anh: sửa T-OQ-022/T-OQ-023, test fake/contract, đóng kit delta offline chỉ file đổi. CHƯA CHẠY: code T-OQ-022/023 và kit delta chưa đóng, checklist chưa phải kit; ngày giờ rig do anh chọn. Hỏi anh: em đóng kit delta trước hay chờ anh chốt ngày rig.
+
+---
+Log tới thời điểm 2026-12-21 07:30 +07.
+---
