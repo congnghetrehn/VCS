@@ -1723,6 +1723,31 @@ export const VF_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Gate mode warn có mục chưa đạt / UNBOUND-SKIP được liệt kê',
     hint: 'Mode warn không chặn (exit 0) nhưng mục fail vẫn hiện rõ; chuyển coverage.gate.mode sang block trong verify.yaml để chặn thật, hoặc allowUnbound=false để UNBOUND cũng chặn.',
   },
+  'VF-E018': {
+    severity: 'error',
+    title: 'Chưa tạo được baseline: gate chưa đạt hoặc definition hash gate run lệch cây hiện tại',
+    hint: 'Chạy Run gate trên cây hiện tại rồi tạo baseline ngay: chỉ verdict pass/waived (mode warn được warn ghi rõ) và definition hash của gate run khớp cây hiện tại mới tạo+khóa được (Q1 P6.3.6). Gate fail block/sửa tệp sau gate đều chặn.',
+  },
+  'VF-E019': {
+    severity: 'error',
+    title: 'Nhãn/tham số baseline không hợp lệ (thiếu, trùng nhãn, program code khai sai)',
+    hint: 'Nhãn baseline bắt buộc và duy nhất toàn dự án; đổi nhãn khác. Program code controller ngoài là khai báo của kỹ sư (declared), VCS không tự verified nội dung PLC thật.',
+  },
+  'VF-E020': {
+    severity: 'error',
+    title: 'Baseline không tìm thấy hoặc compare không hợp lệ',
+    hint: 'Kiểm tra baseline id/nhãn trong danh sách V10; compare cần hai baseline khác nhau. Baseline cũ trước v4 thiếu definition hash/gate liên kết được hiện rõ, không backfill giả.',
+  },
+  'VF-E021': {
+    severity: 'error',
+    title: 'Cây định nghĩa dirty so baseline hiện hành',
+    hint: 'Xem danh sách tệp thêm/xóa/đổi ở banner dirty/V10; run lúc dirty không gắn baseline_id và ghi lý do selection_json.baseline. Tạo baseline mới (gate xanh trước) hoặc khôi phục tệp về baseline.',
+  },
+  'VF-W008': {
+    severity: 'warning',
+    title: 'Baseline tạo với gate verdict warn / cây chưa có baseline',
+    hint: 'Mode warn cho tạo baseline nhưng verdict warn ghi rõ trên baseline và audit; chuyển gate sang block để chặn thật. Chưa có baseline thì run không gắn baseline_id.',
+  },
 });
 
 /** Danh mục mã sequence nhóm M6 (docs/specs/M6-webapp-spec.md/§9.4,

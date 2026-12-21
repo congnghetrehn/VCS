@@ -54,6 +54,7 @@ import { WsHub, type WsLogger } from './ws.js';
 import { JobService } from './jobs.js';
 import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
+import { registerBaselinesRoutes } from './routes/v1/baselines.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
@@ -480,6 +481,7 @@ export class ProjectSession {
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       data.invalidate();
+      runStore.baseline.invalidate();
       consistency.invalidate();
       topology.invalidate();
       designReview.invalidate();
@@ -544,6 +546,7 @@ export class ProjectSession {
       bundle, repo, artifacts, audit: auditSink, service, jobs,
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
       files, projectDir: dir,
+      baselineAttachment: () => runStore.baseline.attachment(),
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });
@@ -623,6 +626,11 @@ export class ProjectSession {
     registerFilesRoutes(fastify, { files: this.files, auth, audit: auditSink });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });
     registerAuditRoutes(fastify, { repo: this.repo, auth });
+    registerBaselinesRoutes(fastify, {
+      baseline: this.runStore.baseline,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+    });
     registerDataRoutes(fastify, {
       data: this.data,
       sources: this.sources,

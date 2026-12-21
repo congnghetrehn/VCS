@@ -61,3 +61,25 @@ export type {
   TrendPoint,
   TrendResult,
 } from './runs-core.js';
+export {
+  DEFINITION_DIRS,
+  DEFINITION_ROOT_FILES,
+  affectedTests,
+  baselineAttachment,
+  compareBaselines,
+  computeDirty,
+  definitionHash,
+  diffDefinitionFiles,
+  diffEntities,
+  isDefinitionPath,
+  runIdentityKey,
+  sortDefinitionFiles,
+} from './baseline-core.js';
+export type {
+  BaselineCompareResult,
+  BaselineSnapshotLike,
+  DefinitionDiff,
+  DefinitionFile,
+  DirtyResult,
+  DirtyState,
+} from './baseline-core.js';

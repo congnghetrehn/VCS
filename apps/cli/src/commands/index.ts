@@ -48,6 +48,13 @@ import {
   verifySequencesPreviewCommand,
   verifySequencesValidateCommand,
 } from './verify.js';
+import {
+  baselineCompareCommand,
+  baselineCreateCommand,
+  baselineDirtyCommand,
+  baselineListCommand,
+  baselineShowCommand,
+} from './baseline.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -940,6 +947,59 @@ export function createProgram(): Command {
         process.exitCode = await verifyCoverageCommand(dir, opts);
       },
     );
+
+  const baseline = program
+    .command('baseline')
+    .description('Baseline phát hành: tạo+khóa/dirty/compare (M6 §9.9, P6.3.6; parity API /api/v1/baselines)');
+  baseline
+    .command('create')
+    .description('Tạo baseline + khóa ngay + audit (gate pass/waived, warn ghi rõ; exit 0 khóa, 2 gate chưa đạt/stale, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--label <label>', 'nhãn baseline duy nhất (bắt buộc)')
+    .option('--notes <text>', 'ghi chú')
+    .option('--program-code <code>', 'mã chương trình controller ngoài do kỹ sư khai (declared)')
+    .option('--cpu <cpu>', 'CPU khai báo')
+    .option('--firmware <fw>', 'firmware khai báo')
+    .option('--manifest-hash <hash>', 'hash manifest export TIA khai báo')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { label?: string; notes?: string; programCode?: string; cpu?: string; firmware?: string; manifestHash?: string; json?: boolean }) => {
+      process.exitCode = await baselineCreateCommand(dir, opts);
+    });
+  baseline
+    .command('list')
+    .description('Liệt kê baseline + trạng thái dirty')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await baselineListCommand(dir, opts);
+    });
+  baseline
+    .command('show')
+    .description('Chi tiết baseline theo id hoặc nhãn')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[idOrLabel]', 'baseline id hoặc nhãn')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await baselineShowCommand(dir, id, opts);
+    });
+  baseline
+    .command('compare')
+    .description('So hai baseline: tệp/diff/thực thể/test ảnh hưởng/gate/coverage')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[a]', 'baseline gốc (id|nhãn)')
+    .argument('[b]', 'baseline so sánh (id|nhãn)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, a: string | undefined, b: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await baselineCompareCommand(dir, a, b, opts);
+    });
+  baseline
+    .command('dirty')
+    .description('Kiểm cây định nghĩa so baseline hiện hành (exit 0 sạch, 2 dirty/chưa baseline, 3 lỗi)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await baselineDirtyCommand(dir, opts);
+    });
 
   return program;
 }

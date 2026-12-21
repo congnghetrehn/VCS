@@ -7,6 +7,7 @@
 import type { CoverageKind, ScenarioSet, VerifyConfig } from '@vcs/schemas';
 
 import type { EvidenceTest } from './coverage.js';
+import { runIdentityKey } from './baseline-core.js';
 
 export type RunTestStatus = 'PASS' | 'FAIL' | 'ERROR' | 'SKIP' | 'UNBOUND' | 'NOT_RUN';
 export type GateVerdict = 'pass' | 'warn' | 'fail' | 'waived';
@@ -216,6 +217,7 @@ export interface TrendPoint {
   wallMs: number;
   coverage: Partial<Record<CoverageKind, number | null>>;
   gateVerdict?: GateVerdict;
+  baselineId?: string;
 }
 
 export interface TrendResult {
@@ -246,6 +248,7 @@ export function trendRuns(runs: RunSnapshot[]): TrendResult {
         wallMs: s?.wallMs ?? 0,
         coverage: s?.coverage ?? {},
         ...(r.gateVerdict !== undefined ? { gateVerdict: r.gateVerdict } : {}),
+        ...(r.baselineId !== undefined ? { baselineId: r.baselineId } : {}),
       };
     });
   return { points, mutation: { noData: true, phase: 'P6.3.12' } };
@@ -256,7 +259,9 @@ export function trendRuns(runs: RunSnapshot[]): TrendResult {
 export interface FlakyItem {
   testId: string;
   hash?: string;
-  projectHash: string;
+  /** Khóa nhóm: baselineId khi run gắn baseline, else projectHash (Q2). */
+  baselineId?: string;
+  projectHash?: string;
   seed?: number;
   controllerMode?: string;
   statuses: RunTestStatus[];
@@ -266,10 +271,11 @@ export interface FlakyItem {
 }
 
 /**
- * Flaky: cùng project_hash + seed + controller_mode + test (id+hash định
- * nghĩa) mà status khác nhau (có PASS và có FAIL/ERROR) trong cửa sổ
- * `window` run đóng gần nhất của nhóm. Khác project_hash không flaky
- * (logic đã đổi thì đỏ là thật). Không tự loại khỏi gate.
+ * Flaky: cùng khóa định nghĩa (baseline_id khi có, else project_hash —
+ * Q2 P6.3.6, không trộn hai khóa) + seed + controller_mode + test
+ * (id+hash định nghĩa) mà status khác nhau (có PASS và có FAIL/ERROR)
+ * trong cửa sổ `window` run đóng gần nhất của nhóm. Khác khóa không
+ * flaky (logic đã đổi thì đỏ là thật). Không tự loại khỏi gate.
  */
 export function flakyTests(
   runs: RunSnapshot[],
@@ -277,11 +283,11 @@ export function flakyTests(
   window = 10,
 ): FlakyItem[] {
   const closed = runs.filter(
-    (r) => r.kind === 'test' && r.ended !== undefined && r.projectHash !== undefined,
+    (r) => r.kind === 'test' && r.ended !== undefined && runIdentityKey(r) !== undefined,
   );
   const groups = new Map<string, RunSnapshot[]>();
   for (const r of closed) {
-    const key = `${r.projectHash as string}|${String(r.seed ?? '')}|${r.controllerMode ?? ''}`;
+    const key = `${runIdentityKey(r) as string}|${String(r.seed ?? '')}|${r.controllerMode ?? ''}`;
     const list = groups.get(key) ?? [];
     list.push(r);
     groups.set(key, list);
@@ -315,7 +321,9 @@ export function flakyTests(
       out.push({
         testId: first.test.testId,
         ...(first.test.hash !== undefined ? { hash: first.test.hash } : {}),
-        projectHash: first.run.projectHash as string,
+        ...(first.run.baselineId !== undefined
+          ? { baselineId: first.run.baselineId }
+          : { projectHash: first.run.projectHash as string }),
         ...(first.run.seed !== undefined ? { seed: first.run.seed } : {}),
         ...(first.run.controllerMode !== undefined
           ? { controllerMode: first.run.controllerMode }

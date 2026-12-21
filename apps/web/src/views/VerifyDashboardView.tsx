@@ -235,6 +235,28 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
                 </p>
               )}
             </div>
+            <div className="rounded border border-line p-4" data-testid="verify-dashboard-baseline">
+              <h2 className="text-sm font-semibold">{t(lang, 'verify.dashboard.baseline')}</h2>
+              <p className="mt-2 text-2xl font-bold">
+                {data.baseline.current?.label ?? '—'}
+              </p>
+              <p className="text-sm">
+                {data.baseline.dirty.state === 'clean'
+                  ? t(lang, 'verify.baselines.clean')
+                  : data.baseline.dirty.state === 'dirty'
+                    ? `${t(lang, 'verify.baselines.dirty')}: ${String(data.baseline.dirty.added.length + data.baseline.dirty.removed.length + data.baseline.dirty.changed.length)} ${t(lang, 'verify.baselines.dirtyFiles')}`
+                    : t(lang, 'verify.baselines.noBaseline')}
+              </p>
+              <button
+                type="button"
+                className="min-h-11 underline"
+                onClick={() => {
+                  if (projectId !== null) navigate(`/p/${projectId}/verify/baselines`);
+                }}
+              >
+                {t(lang, 'verify.baselines.title')}
+              </button>
+            </div>
             <div className="rounded border border-line p-4" data-testid="verify-dashboard-coverage">
               <h2 className="text-sm font-semibold">{t(lang, 'verify.dashboard.coverage')}</h2>
               <ul className="mt-2 text-sm">

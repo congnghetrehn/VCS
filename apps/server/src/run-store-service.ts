@@ -55,6 +55,7 @@ import type { AuditSink } from './auth.js';
 import { runSuiteInProcess, type TestJobInput } from './test-jobs.js';
 import { createServerSimulationFactory } from './test-factory.js';
 import { VerifyServiceError, type VerifyService } from './verify-service.js';
+import { BaselineService } from './baseline-service.js';
 
 export interface PersistRunOptions {
   actor?: string;
@@ -98,7 +99,7 @@ function sha256(text: string): string {
   return createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-export function runToDto(run: RunRecord): VerifyRunDto {
+export function runToDto(run: RunRecord, baselineLabel?: string): VerifyRunDto {
   const summary =
     typeof run.summary === 'object' && run.summary !== null
       ? (run.summary as VerifyRunDto['summary'])
@@ -119,6 +120,7 @@ export function runToDto(run: RunRecord): VerifyRunDto {
     ...(run.role !== undefined ? { role: run.role } : {}),
     ...(run.source !== undefined ? { source: run.source } : {}),
     ...(run.baselineId !== undefined ? { baselineId: run.baselineId } : {}),
+    ...(baselineLabel !== undefined ? { baselineLabel } : {}),
     ...(run.gateVerdict !== undefined ? { gateVerdict: run.gateVerdict } : {}),
     ...(run.gateDetail !== undefined ? { gateDetail: run.gateDetail } : {}),
     ...(run.resultsHash !== undefined ? { resultsHash: run.resultsHash } : {}),
@@ -170,13 +172,15 @@ export class RunStoreService {
   readonly #verify: VerifyService;
   readonly #audit: AuditSink | undefined;
   readonly #now: () => Date;
+  /** Baseline/dirty/gắn run (P6.3.6 Q1/Q2) — dùng chung API/CLI. */
+  readonly baseline: BaselineService;
 
   constructor(
     dir: string,
     repo: StoreRepo,
     artifacts: ArtifactStore,
     verify: VerifyService,
-    opts?: { audit?: AuditSink; now?: () => Date },
+    opts?: { audit?: AuditSink; now?: () => Date; baseline?: BaselineService },
   ) {
     this.dir = dir;
     this.#repo = repo;
@@ -184,6 +188,31 @@ export class RunStoreService {
     this.#verify = verify;
     this.#audit = opts?.audit;
     this.#now = opts?.now ?? (() => new Date());
+    this.baseline =
+      opts?.baseline ??
+      new BaselineService(dir, repo, {
+        artifacts,
+        ...(opts?.now !== undefined ? { now: opts.now } : {}),
+        testIndex: () => {
+          try {
+            return verify
+              .gateInputs()
+              .tests.filter((t) => t.path !== undefined)
+              .map((t) => ({ testId: t.id, files: [t.path as string] }));
+          } catch {
+            return [];
+          }
+        },
+      });
+  }
+
+  /** DTO run kèm nhãn baseline (P6.3.6). */
+  #dto(run: RunRecord): VerifyRunDto {
+    const label =
+      run.baselineId !== undefined
+        ? this.#repo.getBaseline(run.baselineId)?.label
+        : undefined;
+    return runToDto(run, label);
   }
 
   dashboardConfig() {
@@ -348,17 +377,34 @@ export class RunStoreService {
   /** Pha 1: insert run running (trả runId). */
   beginRun(opts: PersistRunOptions & { seed?: number; controllerMode?: string }): string {
     const id = opts.runId ?? newRecordId('run');
+    // Gắn baseline lúc bắt đầu chạy (Q2): hash khớp baseline hiện
+    // hành mới gắn baseline_id; dirty/noBaseline ghi lý do vào
+    // selection.baseline. Import legacy không gắn hồi tố.
+    const attachment =
+      opts.source === 'imported' ? undefined : this.baseline.attachment();
+    const selection =
+      attachment === undefined
+        ? opts.selection
+        : {
+            ...(typeof opts.selection === 'object' && opts.selection !== null
+              ? (opts.selection as Record<string, unknown>)
+              : {}),
+            baseline: attachment.selectionBaseline,
+          };
     this.#repo.insertRun({
       id,
       kind: 'test',
       status: 'running',
       started: opts.started ?? this.#iso(),
+      ...(attachment?.baselineId !== undefined
+        ? { baselineId: attachment.baselineId }
+        : {}),
       ...(opts.seed !== undefined ? { seed: opts.seed } : {}),
       ...(opts.controllerMode !== undefined ? { controllerMode: opts.controllerMode } : {}),
       ...(opts.actor !== undefined ? { actor: opts.actor } : {}),
       ...(opts.role !== undefined ? { role: opts.role } : {}),
       ...(opts.setIds !== undefined ? { setIds: opts.setIds } : {}),
-      ...(opts.selection !== undefined ? { selection: opts.selection } : {}),
+      ...(selection !== undefined ? { selection } : {}),
       source: opts.source ?? 'live',
     });
     return id;
@@ -890,14 +936,14 @@ export class RunStoreService {
       page.items.length === (opts.limit ?? 50) && last?.started !== undefined
         ? Buffer.from(JSON.stringify({ started: last.started, id: last.id }), 'utf8').toString('base64url')
         : null;
-    return { items: page.items.map(runToDto), total: page.total, nextCursor };
+    return { items: page.items.map((r) => this.#dto(r)), total: page.total, nextCursor };
   }
 
   getRunDetail(id: string): VerifyRunDetailDto {
     const run = this.#repo.getRun(id);
     if (run === undefined) throw vfError(404, 'VF-E017', `không có run ${id}`);
     return {
-      run: runToDto(run),
+      run: this.#dto(run),
       tests: this.#repo.listRunTests(id).map((t) => ({
         runId: t.runId,
         testId: t.testId,
@@ -955,18 +1001,16 @@ export class RunStoreService {
   }
 
   trend(opts?: { setId?: string; controllerMode?: string; baselineId?: string; from?: string; to?: string; limit?: number }): { points: TrendPointDto[]; mutation: { noData: true; phase: 'P6.3.12' } } {
-    let runs = this.#repo.listRuns({
+    const runs = this.#repo.listRuns({
       kind: 'test',
       status: 'done',
       limit: opts?.limit ?? 200,
       ...(opts?.setId !== undefined ? { setId: opts.setId } : {}),
       ...(opts?.controllerMode !== undefined ? { controllerMode: opts.controllerMode } : {}),
+      ...(opts?.baselineId !== undefined ? { baselineId: opts.baselineId } : {}),
       ...(opts?.from !== undefined ? { from: opts.from } : {}),
       ...(opts?.to !== undefined ? { to: opts.to } : {}),
     }).items;
-    if (opts?.baselineId !== undefined) {
-      runs = runs.filter((r) => r.baselineId === opts.baselineId);
-    }
     return trendRuns(runs.map(runToSnapshot));
   }
 
@@ -986,13 +1030,14 @@ export class RunStoreService {
     return {
       gate,
       config: this.#verify.getConfig().config,
-      latestRun: latest !== undefined ? runToDto(latest) : null,
+      latestRun: latest !== undefined ? this.#dto(latest) : null,
       passRate: lastPoint?.passRate ?? null,
       coverage: coverage.kinds,
       flaky: this.flaky(),
       trend: trend.points,
       mutation: trend.mutation,
       waivers: this.listWaivers(),
+      baseline: this.baseline.dashboardCard(),
       diagnostics: [...gate.diagnostics, ...coverage.diagnostics],
     };
   }

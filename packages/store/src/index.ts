@@ -11,6 +11,7 @@ export type {
   ArtifactRecord,
   AuditRecord,
   BaselineRecord,
+  BaselineGateVerdict,
   FatResultRecord,
   FatSessionRecord,
   JobRecord,
