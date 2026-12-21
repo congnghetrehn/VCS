@@ -66,9 +66,16 @@ describe('definition hash tính tay', () => {
       '.vcs/vcs.db', '.git/config', 'fixtures-real/plc.xml', 'tags/.env',
       'plc/key.pem', 'comms/credentials.yaml', 'README.md', 'docs/notes.md',
       'src/index.ts', 'tests/fixtures-real/x.yaml',
+      // Gate P6.3.6: bí mật từng lọt whitelist → chép vào artifact.
+      'plc/token.txt', 'plc/password.yaml', 'plc/.envrc', 'plc/id_ed25519',
+      'plc/private.key.bak', 'plc/api-key.json', 'plc/auth.json',
+      'comms/my-token.yaml', 'plc/.npmrc', 'plc/id_rsa.pub',
     ]) {
       expect(isDefinitionPath(p), p).toBe(false);
     }
+    // Ranh giới từ: tên định nghĩa hợp lệ không bị loại oan.
+    expect(isDefinitionPath('plc/author.yaml')).toBe(true);
+    expect(isDefinitionPath('plc/tokenizer.yaml')).toBe(true);
     expect(isDefinitionPath('sources/files/io-list.xlsx')).toBe(true);
     expect(
       isDefinitionPath('sources/files/io-list.xlsx', {

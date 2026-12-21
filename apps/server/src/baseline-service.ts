@@ -32,6 +32,7 @@ import {
 } from '@vcs/schemas';
 import {
   LATEST_SCHEMA_VERSION,
+  StoreError,
   newRecordId,
   type ArtifactStore,
   type BaselineRecord,
@@ -148,19 +149,35 @@ export class BaselineService {
     // Hash cache khóa theo (mtime,size) nên tệp đổi tự hash lại.
   }
 
-  #sourceOriginals(): Set<string> {
+  /**
+   * Tệp nguồn gốc đã đăng ký sổ nguồn. Sổ hỏng (parse/schema lỗi, đọc
+   * lỗi khác ENOENT) → broken: scan loại toàn bộ sources/* trừ chính
+   * sổ, thà dirty lộ ra còn hơn tệp gốc khách hàng lọt baseline +
+   * artifact im lặng (gate P6.3.6).
+   */
+  #sourceOriginals(): { originals: Set<string>; broken: boolean } {
+    let text: string;
     try {
-      const text = readFileSync(join(this.dir, 'sources', 'sources.yaml'), 'utf8');
-      const parsed = parseSourcesFile(text);
-      return new Set(parsed.file.sources.map((s) => s.path.replace(/\\/g, '/')));
-    } catch {
-      return new Set();
+      text = readFileSync(join(this.dir, 'sources', 'sources.yaml'), 'utf8');
+    } catch (err) {
+      const missing =
+        typeof err === 'object' && err !== null && (err as { code?: string }).code === 'ENOENT';
+      return { originals: new Set(), broken: !missing };
     }
+    const parsed = parseSourcesFile(text);
+    const broken =
+      text.trim() !== '' &&
+      parsed.file.sources.length === 0 &&
+      parsed.diagnostics.some((d) => d.severity === 'error');
+    return {
+      originals: new Set(parsed.file.sources.map((s) => s.path.replace(/\\/g, '/'))),
+      broken,
+    };
   }
 
   /** Quét cây dự án: whitelist định nghĩa + danh sách ngoài whitelist. */
   scan(): BaselineScan {
-    const sourceOriginals = this.#sourceOriginals();
+    const { originals: sourceOriginals, broken: sourcesBroken } = this.#sourceOriginals();
     const files: DefinitionFile[] = [];
     const excluded: string[] = [];
     const rootReal = (() => {
@@ -206,6 +223,10 @@ export class BaselineService {
           }
         }
         if (!isFile) continue;
+        if (sourcesBroken && child.startsWith('sources/') && child !== 'sources/sources.yaml') {
+          if (excluded.length < MAX_EXCLUDED_LISTED) excluded.push(child);
+          continue;
+        }
         if (!isDefinitionPath(child, { sourceOriginals })) {
           if (excluded.length < MAX_EXCLUDED_LISTED) excluded.push(child);
           continue;
@@ -428,21 +449,31 @@ export class BaselineService {
         ? { supersedesId: current.id }
         : {}),
     };
-    const created = this.#repo.createLockedBaseline(rec, {
-      actor: ctx.actor,
-      role: ctx.role,
-      action: 'baseline.created',
-      detail: {
-        label,
-        definitionHash: scan.definitionHash,
-        gateRunId: gate.runId,
-        gateVerdict: gate.verdict,
-        fileCount: scan.files.length,
-        supersedesId: rec.supersedesId ?? null,
-        gitCommit: git.commit,
-        gitDirty: git.dirty,
-      },
-    });
+    let created: BaselineRecord;
+    try {
+      created = this.#repo.createLockedBaseline(rec, {
+        actor: ctx.actor,
+        role: ctx.role,
+        action: 'baseline.created',
+        detail: {
+          label,
+          definitionHash: scan.definitionHash,
+          gateRunId: gate.runId,
+          gateVerdict: gate.verdict,
+          fileCount: scan.files.length,
+          supersedesId: rec.supersedesId ?? null,
+          gitCommit: git.commit,
+          gitDirty: git.dirty,
+        },
+      });
+    } catch (err) {
+      // Nhãn trùng do hai create đồng thời: kiểm trong transaction ở
+      // repo là hàng rào nguyên tử, map về VF-E019 thay vì 500.
+      if (err instanceof StoreError && err.message.includes('nhãn baseline')) {
+        throw vfError(409, 'VF-E019', `nhãn baseline '${label}' đã tồn tại — nhãn phải duy nhất`);
+      }
+      throw err;
+    }
     this.invalidate();
     return this.detail(created.id) as BaselineDetailDto;
   }

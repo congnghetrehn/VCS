@@ -217,5 +217,13 @@ describe('REST /api/v1/baselines + /api/v1/audit (crusher thật)', () => {
     expect((await inject({
       method: 'GET', url: '/api/v1/audit/export?format=csv', headers: asInstructor,
     })).statusCode).toBe(403);
+    // Gate P6.3.6: actor header dạng công thức không chạy khi mở CSV.
+    const formulaHeaders = { ...asWitness, 'x-vcs-actor': '=2+2' };
+    await inject({ method: 'GET', url: '/api/v1/audit/export?format=csv', headers: formulaHeaders });
+    const exportAfter = await inject({
+      method: 'GET', url: '/api/v1/audit/export?format=csv', headers: asWitness,
+    });
+    expect(exportAfter.body).toContain("'=2+2");
+    expect(exportAfter.body).not.toContain(',=2+2,');
   });
 });

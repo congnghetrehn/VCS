@@ -126,6 +126,35 @@ describe('BaselineService tạo+khóa (Q1)', () => {
       diagnostics: [{ code: 'VF-E019' }],
     });
   });
+
+  it('gate: hai create đồng thời cùng nhãn chỉ một thành công (nguyên tử)', async () => {
+    const { repo, svc } = setup();
+    seedGateRun(repo, svc, 'pass');
+    const results = await Promise.allSettled([
+      svc.create({ label: 'B-race' }, ctx),
+      svc.create({ label: 'B-race' }, ctx),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.filter((r) => r.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+      diagnostics: [{ code: 'VF-E019' }],
+    });
+    expect(svc.list()).toHaveLength(1);
+    expect(repo.listAudit({ limit: 5, offset: 0, action: 'baseline.created' }).total).toBe(1);
+  });
+
+  it('gate: sources.yaml hỏng → tệp gốc không lọt baseline, hiện excluded', () => {
+    const { dir, svc } = setup();
+    write(dir, 'sources/sources.yaml', 'sources: [');
+    write(dir, 'plc/token.txt', 'bi-mat\n');
+    const scan = svc.scan();
+    expect(scan.files.map((f) => f.path)).not.toContain('sources/files/io-main.csv');
+    expect(scan.excludedFiles).toContain('sources/files/io-main.csv');
+    expect(scan.files.map((f) => f.path)).toContain('sources/sources.yaml');
+    expect(scan.files.map((f) => f.path)).not.toContain('plc/token.txt');
+    expect(scan.excludedFiles).toContain('plc/token.txt');
+  });
 });
 
 describe('dirty + gắn run + supersede (Q2)', () => {

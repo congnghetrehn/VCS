@@ -30,9 +30,14 @@ export const DEFINITION_ROOT_FILES: readonly string[] = ['vcs.project.yaml', 'pa
 /** Đoạn đường dẫn luôn loại: kết quả/bí mật/dữ liệu thật không vào baseline. */
 const EXCLUDED_SEGMENTS = new Set(['.vcs', '.git', 'fixtures-real', 'node_modules']);
 
-/** Tên tệp bí mật loại khỏi baseline dù nằm trong whitelist. */
+/**
+ * Tên tệp bí mật loại khỏi baseline dù nằm trong whitelist (gate
+ * P6.3.6: token/password/.envrc/id_ed25519/api-key/auth từng lọt →
+ * nội dung bị chép vào ArtifactStore lúc tạo baseline). Ranh giới
+ * [._-] để author.yaml/tokenizer.yaml vẫn là định nghĩa hợp lệ.
+ */
 const SECRET_FILE_RE =
-  /(^\.env($|\.)|\.(pem|key|p12|pfx)$|^credentials.*$|.*secret.*$|^id_rsa.*$)/i;
+  /(^\.env(rc)?($|\.)|^\.(npmrc|netrc)$|\.(pem|key|p12|pfx)($|\.)|^credentials.*$|.*secret.*$|^id_(rsa|ed25519|ecdsa|dsa)($|\.)|(^|[._-])(token|password|passwd|api[-_]?key|private[-_]?key|auth)([._-]|$))/i;
 
 function normalizePath(path: string): string {
   return path.replace(/\\/g, '/').replace(/^\.\//, '');

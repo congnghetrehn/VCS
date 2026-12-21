@@ -29,7 +29,10 @@ const exportQuerySchema = z.object({
 const EXPORT_CAP = 10_000;
 
 function csvCell(value: string): string {
-  return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  // Chống formula injection (gate P6.3.6): actor do header người dùng
+  // đặt, ô bắt đầu =/+/-/@ mở bằng Excel/Sheets sẽ chạy công thức.
+  const safe = /^[ \t]*[=+\-@]/.test(value) ? `'${value}` : value;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function registerAuditRoutes(

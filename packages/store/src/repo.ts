@@ -650,6 +650,18 @@ export class StoreRepo {
     audit: { actor: string; role: Role; action: string; detail?: unknown },
   ): BaselineRecord {
     return this.#driver.transaction(() => {
+      // Nhãn duy nhất kiểm ngay trong transaction (gate P6.3.6: kiểm
+      // ở service trước await artifact không nguyên tử — hai create
+      // đồng thời cùng nhãn từng cùng thành công).
+      const dup = this.#driver
+        .prepare('SELECT id FROM baselines WHERE label=? LIMIT 1')
+        .get(rec.label) as { id: string } | undefined;
+      if (dup !== undefined) {
+        throw new StoreError(
+          'STO-E002',
+          `nhãn baseline '${rec.label}' đã tồn tại (${dup.id}), nhãn phải duy nhất`,
+        );
+      }
       this.insertBaseline({ ...rec, locked: false });
       this.lockBaseline(rec.id);
       this.appendAudit({
