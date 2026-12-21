@@ -1,0 +1,22 @@
+kind: template
+id: core.io.di_do_check
+version: 1
+title: { vi: "I/O check DI/DO ánh xạ", en: "DI/DO I/O mapping check" }
+description: { vi: "Kích DI khai báo, kỳ vọng biểu thức DO/ánh xạ khai báo đúng — kiểm dây/ánh xạ từng kênh khi FAT/SAT.", en: "Drive declared DI, expect declared DO/mapping expression — per-channel wiring check for FAT/SAT." }
+category: io
+severity: major
+tags: [fat, sat, io]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple, valve_onoff, valve_ctrl, damper, analog_sensor, switch_di, silo_bin]
+parameters:
+  - { name: diTag, type: tag, required: true }
+  - { name: expectedExpr, type: string, required: true }
+generates: single
+testIdSuffix: io_check
+testTitle: "I/O check ${diTag}"
+steps:
+  - { log: "Kích DI ${diTag}, kiểm ánh xạ" }
+  - set: { "${diTag}": true }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "${expectedExpr}", message: "IO.check: ánh xạ ${diTag} đúng kỳ vọng" }
+teardown: [{ clearFault: all }]

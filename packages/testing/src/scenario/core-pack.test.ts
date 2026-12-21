@@ -38,6 +38,8 @@ interface PackCase {
   counterBindings?: () => typeof SCENARIO_FIXTURE_BINDINGS;
   /** Bindings riêng cho lượt PASS (expand chính). */
   bindings?: () => typeof SCENARIO_FIXTURE_BINDINGS;
+  /** Params riêng cho đối chứng (expand lại) — vd I/O check kỳ vọng ngược. */
+  counterParams?: Record<string, unknown>;
   counterNote: string;
 }
 
@@ -231,14 +233,21 @@ const CASES: PackCase[] = [
     counter: (t) => { mutateSourceSpecValue(t, 0); },
     counterNote: 'không xả thì không đạt mức thấp',
   },
+  {
+    template: 'core.io.di_do_check', equipment: 'M01',
+    params: { diTag: 'START_M01', expectedExpr: '$M01.runCmd == true' },
+    counter: () => undefined,
+    counterParams: { diTag: 'START_M01', expectedExpr: '$M01.runCmd == false' },
+    counterNote: 'kỳ vọng ánh xạ ngược thì FAIL (DO lên thật)',
+  },
 ];
 
 describe('pack core-scenarios', () => {
-  it('28 khả dụng + 4 chưa khả dụng, phủ 9 model, id/hash duy nhất', () => {
+  it('29 khả dụng + 4 chưa khả dụng, phủ 9 model, id/hash duy nhất', () => {
     const entries = coreScenarioEntries();
     const available = entries.filter((e) => e.template.unavailable === undefined);
     const unavailable = entries.filter((e) => e.template.unavailable !== undefined);
-    expect(available).toHaveLength(28);
+    expect(available).toHaveLength(29);
     expect(unavailable.map((e) => e.template.id).sort()).toEqual([
       'core.alarm.trigger_ack',
       'core.comms.smoke',
@@ -256,7 +265,7 @@ describe('pack core-scenarios', () => {
       expect(e.template.version).toBeGreaterThanOrEqual(1);
     }
     // Mọi template khả dụng đều có case PASS/FAIL (trừ track_setpoint chạy
-    // cả valve_ctrl lẫn damper — 29 case cho 28 template).
+    // cả valve_ctrl lẫn damper + contactor 2 biến thể — 31 case cho 29 template).
     const covered = new Set(CASES.map((c) => c.template));
     for (const e of available) expect(covered.has(e.template.id)).toBe(true);
   });
@@ -332,13 +341,15 @@ describe('pack core-scenarios', () => {
         `${c.template}: ${JSON.stringify(passResult.expectations)} ${JSON.stringify(passResult.error)}`,
       ).toBe('PASS');
       // Đối chứng FAIL: nạp lại bản sạch rồi can thiệp vật lý.
-      const counterYaml = c.counterBindings === undefined
+      const counterYaml = c.counterBindings === undefined && c.counterParams === undefined
         ? expanded.yaml
         : expandScenarioTemplate(entry?.template as never, eq as never, {
             equipment: SCENARIO_FIXTURE_EQUIPMENT,
             tags: SCENARIO_FIXTURE_TAGS,
-            bindings: c.counterBindings(),
-            ...(c.params !== undefined ? { params: c.params as Record<string, boolean | number | string> } : {}),
+            bindings: c.counterBindings?.() ?? c.bindings?.() ?? SCENARIO_FIXTURE_BINDINGS,
+            ...((c.counterParams ?? c.params) !== undefined
+              ? { params: (c.counterParams ?? c.params) as Record<string, boolean | number | string> }
+              : {}),
           }).yaml;
       const loaded2 = loadTestFile(counterYaml, 'pack.test.yaml', { stepMs: 10 });
       const program2 = loaded2.program as NonNullable<typeof loaded2.program>;
