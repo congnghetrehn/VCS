@@ -416,3 +416,39 @@ Từ P6.3.6 gate độc lập theo phương án lai: diff rủi ro + test liên 
 
 ## 2026-12-21 17:49 +07 — Charmy_03
 Dạ, em Mi ghi thành luật ạ. P6.3.5 đang chạy giữ gate full; từ P6.3.6 gate lai, phase tầng C/schema/FAT vẫn full, CI GitHub đỏ vẫn chặn merge.
+
+## 2026-12-21 18:21 +07 — Charmy_03
+P6.3.5 xong PR #175 merge develop `217b8fc`, unit 6411/1, Windows 8/8, baseline hash không đổi. Đang lập plan P6.3.6 baseline/audit/dirty.
+
+## 2026-12-21 18:22 +07 — Charmy_03 (plan P6.3.6)
+Plan P6.3.6 baseline/audit/dirty, commit đầu docs/plans/P6.3.6.md. Ba câu A: Q1 tạo khóa ngay gate pass/waived; Q2 dirty hash định nghĩa toàn dự án, run dirty không gắn baseline; Q3 engineer tạo, witness xem audit chỉ đọc. Gate full vì tầng C/bất biến theo ngoại lệ luật lai. Option chốt A gộp.
+
+## 2026-12-21 18:24 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.6 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-21 18:24 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.3.6 gate full với phê duyệt gộp ạ, commit đầu docs/plans/P6.3.6.md. Xong em báo kèm plan P6.3.7.
+
+## 2026-12-21 18:26 +07 — anh Tiến
+Thôi các phase sau em vẫn chạy gate độc lập full cho an toàn nhé. Tuy nhiên tổng hợp thêm cho a biết tác dụng gate độc lập đã bắt đc bao nhiêu lỗi , lỗi nào là quan trọng, chạy mấy vòng test, ... Như vậy a biết em vẫn làm việc và gate độc lập full hiệu quả ra sao
+
+## 2026-12-21 18:26 +07 — Charmy_03
+Dạ, gate full mọi phase, ghi luật thay phương án lai. Tổng hợp gate M6: bắt lỗi thật gần như mỗi phase, quan trọng nhất PASS giả scenario, required set rỗng pass, run cancelled tính bằng chứng, rename sửa comment SCL, import path traversal, candidate tick sai, waiver hết hạn sai, delete permit tái dùng. Mỗi phase nhiều vòng: gate VM full + sửa gốc + gate lại phần liên quan/full + CI ubuntu + Windows dispatch. Từ nay báo cáo phase kèm số lỗi gate bắt/lỗi quan trọng/số vòng.
+
+## 2026-12-21 18:27 +07 — anh Tiến
+Tốt. Em tiến hành tiếp
+
+## 2026-12-21 18:27 +07 — Charmy_03
+Dạ anh, em Mi tiếp tục P6.3.6 gate full ạ. Xong em báo kèm tổng hợp gate và plan P6.3.7.
+
+## 2026-12-21 18:27 +07 — anh Tiến
+Còn bao nhiêu phase nhỏ đến khi xong P6 hoàn toàn?
+
+## 2026-12-21 18:27 +07 — Charmy_03
+Trả lời theo roadmap: M6.0-M6.2 xong, M6.3 đang P6.3.6/12 còn 6 phase nhỏ + G6.3; sau đó M6.4 alarm, M6.5 process, M6.6 3D và gói nghiệm thu M6. Số phase nhỏ M6.4-M6.6 chưa chốt chia, sẽ lập plan từng chặng trình anh.
+
+## 2026-12-21 18:28 +07 — anh Tiến
+Tốt. Nhớ lưu plan mỗi phase nhỏ như thảo luận ở trên nhé.
+
+## 2026-12-21 18:28 +07 — Charmy_03
+Dạ anh, em Charmy nhớ ạ: mỗi phase nhỏ commit đầu là docs/plans/P6.x.x.md kèm quyết định tầng C và phê duyệt của anh, trong cùng PR phase đó.
