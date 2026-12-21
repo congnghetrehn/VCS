@@ -20,15 +20,24 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
   const [tryEquipment, setTryEquipment] = useState('FN01');
   const [tryResult, setTryResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Chưa nạp xong bindings.yaml thì cấm validate/lưu: yaml rỗng gửi đi
+  // bị server từ chối 'body không hợp lệ' (race gate P6.3.3, e2e B72).
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function loadBindings(): Promise<void> {
       try {
         const res = await ceClient.getBindings();
-        if (!cancelled) setYaml(res.yaml);
+        if (!cancelled) {
+          setYaml(res.yaml);
+          setLoaded(true);
+        }
       } catch {
-        if (!cancelled) setYaml('');
+        if (!cancelled) {
+          setYaml('');
+          setLoaded(true);
+        }
       }
     }
     void loadBindings();
@@ -129,10 +138,10 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
       <p className="text-gray-500">{t(lang, 'ce.bindingsHint')}</p>
       <YamlEditor lang={lang} kind="bindings" value={yaml} onChange={setYaml} completionWords={tagNames} />
       <div>
-        <button type="button" data-testid="bindings-validate" disabled={busy} onClick={() => { void validate(); }}>
+        <button type="button" data-testid="bindings-validate" disabled={busy || !loaded} onClick={() => { void validate(); }}>
           {t(lang, 'ce.validate')}
         </button>
-        <button type="button" data-testid="bindings-save" disabled={busy} onClick={() => { void save(); }}>
+        <button type="button" data-testid="bindings-save" disabled={busy || !loaded} onClick={() => { void save(); }}>
           {t(lang, 'ce.save')}
         </button>
         <button type="button" data-testid="bindings-suggest" disabled={busy} onClick={() => { void suggest(); }}>
