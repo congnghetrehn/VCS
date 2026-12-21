@@ -116,6 +116,8 @@ const auditRowSchema = z.object({
 
 // --- Append-only entities ---------------------------------------------------------
 
+export type BaselineGateVerdict = 'pass' | 'waived' | 'warn';
+
 export interface BaselineRecord {
   id: string;
   label: string;
@@ -130,6 +132,13 @@ export interface BaselineRecord {
   locked: boolean;
   signed?: unknown;
   supersedesId?: string | undefined;
+  // Cột v4 (P6.3.6 Q1/Q2) — baseline cũ trước v4 undefined (thiếu
+  // liên kết gate, không backfill giả).
+  definitionHash?: string | undefined;
+  gateRunId?: string | undefined;
+  gateVerdict?: BaselineGateVerdict | undefined;
+  gitCommit?: string | undefined;
+  gitDirty?: boolean | undefined;
 }
 
 export interface FatSessionRecord {
@@ -296,6 +305,7 @@ export interface ListRunsOptions {
   status?: string | undefined;
   source?: RunSource | undefined;
   controllerMode?: string | undefined;
+  baselineId?: string | undefined;
   setId?: string | undefined;
   actor?: string | undefined;
   /** ISO — started >= from / started <= to. */
@@ -533,6 +543,10 @@ export class StoreRepo {
     offset: number;
     action?: string | undefined;
     entity?: string | undefined;
+    actor?: string | undefined;
+    /** ISO — at >= from / at <= to (P6.3.6 lọc audit). */
+    from?: string | undefined;
+    to?: string | undefined;
   }): Page<AuditRecord> {
     const where: string[] = [];
     const params: SqlParam[] = [];
@@ -543,6 +557,18 @@ export class StoreRepo {
     if (opts.entity !== undefined) {
       where.push('entity=?');
       params.push(opts.entity);
+    }
+    if (opts.actor !== undefined) {
+      where.push('actor=?');
+      params.push(opts.actor);
+    }
+    if (opts.from !== undefined) {
+      where.push('at>=?');
+      params.push(opts.from);
+    }
+    if (opts.to !== undefined) {
+      where.push('at<=?');
+      params.push(opts.to);
     }
     const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     const total = (
@@ -572,8 +598,8 @@ export class StoreRepo {
   insertBaseline(rec: BaselineRecord): void {
     this.#run(
       `tạo baseline ${rec.id}`,
-      `INSERT INTO baselines(id,label,created,actor,role,project_hash,files_json,program_id_json,tool_versions_json,notes,locked,signed_json,supersedes_id)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO baselines(id,label,created,actor,role,project_hash,files_json,program_id_json,tool_versions_json,notes,locked,signed_json,supersedes_id,definition_hash,gate_run_id,gate_verdict,git_commit,git_dirty)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       rec.id,
       rec.label,
       rec.created,
@@ -587,7 +613,62 @@ export class StoreRepo {
       rec.locked ? 1 : 0,
       jsonOrNull(rec.signed),
       rec.supersedesId ?? null,
+      rec.definitionHash ?? null,
+      rec.gateRunId ?? null,
+      rec.gateVerdict ?? null,
+      rec.gitCommit ?? null,
+      rec.gitDirty === undefined ? null : rec.gitDirty ? 1 : 0,
     );
+  }
+
+  getBaselineByLabel(label: string): BaselineRecord | undefined {
+    const row = this.#driver
+      .prepare('SELECT * FROM baselines WHERE label=? ORDER BY created, id LIMIT 1')
+      .get(label) as Record<string, unknown> | undefined;
+    return row === undefined ? undefined : toBaseline(row);
+  }
+
+  /** Baseline hiện hành mới nhất = không bị supersede, created lớn nhất. */
+  currentBaseline(): BaselineRecord | undefined {
+    const row = this.#driver
+      .prepare(
+        `SELECT * FROM baselines b WHERE NOT EXISTS
+           (SELECT 1 FROM baselines n WHERE n.supersedes_id = b.id)
+         ORDER BY b.created DESC, b.id DESC LIMIT 1`,
+      )
+      .get() as Record<string, unknown> | undefined;
+    return row === undefined ? undefined : toBaseline(row);
+  }
+
+  /**
+   * Tạo + khóa + audit một giao dịch (Q1 P6.3.6): insert chưa khóa →
+   * khóa 0→1 → audit; bất kỳ bước lỗi (nhãn trùng do service kiểm
+   * trước, audit hỏng) đều rollback toàn bộ, không còn nháp sửa được.
+   */
+  createLockedBaseline(
+    rec: BaselineRecord,
+    audit: { actor: string; role: Role; action: string; detail?: unknown },
+  ): BaselineRecord {
+    return this.#driver.transaction(() => {
+      this.insertBaseline({ ...rec, locked: false });
+      this.lockBaseline(rec.id);
+      this.appendAudit({
+        actor: audit.actor,
+        role: audit.role,
+        action: audit.action,
+        entity: rec.id,
+        detail: audit.detail,
+      });
+      return this.getBaseline(rec.id) as BaselineRecord;
+    });
+  }
+
+  /** Runs mang baseline_id này (chi tiết V10 + chặn xóa). */
+  listRunsByBaseline(baselineId: string, limit = 200): RunRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM runs WHERE baseline_id=? ORDER BY started DESC, id DESC LIMIT ?')
+      .all(baselineId, limit) as Array<Record<string, unknown>>;
+    return rows.map(toRun);
   }
 
   getBaseline(id: string): BaselineRecord | undefined {
@@ -1000,6 +1081,7 @@ export class StoreRepo {
     if (opts?.status !== undefined) { where.push('status=?'); params.push(opts.status); }
     if (opts?.source !== undefined) { where.push('source=?'); params.push(opts.source); }
     if (opts?.controllerMode !== undefined) { where.push('controller_mode=?'); params.push(opts.controllerMode); }
+    if (opts?.baselineId !== undefined) { where.push('baseline_id=?'); params.push(opts.baselineId); }
     if (opts?.actor !== undefined) { where.push('actor=?'); params.push(opts.actor); }
     if (opts?.from !== undefined) { where.push('started>=?'); params.push(opts.from); }
     if (opts?.to !== undefined) { where.push('started<=?'); params.push(opts.to); }
@@ -1042,6 +1124,18 @@ export class StoreRepo {
       if (base?.locked === true) {
         throw new StoreError('STO-E002', `xóa run ${id}: baseline ${existing.baselineId} đã khóa/ký tham chiếu, không xóa được`);
       }
+    }
+    // Đóng nợ Q2 P6.3.5: gate run của baseline là bằng chứng cổng lúc
+    // tạo baseline — permit xóa không vượt được (trigger v4 là hàng
+    // rào cuối, kiểm ở đây để lỗi nêu rõ baseline nào).
+    const gateRef = this.#driver
+      .prepare('SELECT id, label FROM baselines WHERE gate_run_id=? LIMIT 1')
+      .get(id) as { id: string; label: string } | undefined;
+    if (gateRef !== undefined) {
+      throw new StoreError(
+        'STO-E002',
+        `xóa run ${id}: là gate run của baseline '${gateRef.label}' (${gateRef.id}), không xóa được`,
+      );
     }
     this.#driver.transaction(() => {
       this.#run(
@@ -1361,6 +1455,14 @@ function toBaseline(row: Record<string, unknown>): BaselineRecord {
     locked: Number(row['locked']) === 1,
     signed: parseJson((row['signed_json'] as string | null) ?? null, `baseline ${id} signed`),
     supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
+    definitionHash: (row['definition_hash'] as string | null) ?? undefined,
+    gateRunId: (row['gate_run_id'] as string | null) ?? undefined,
+    gateVerdict: (row['gate_verdict'] as BaselineGateVerdict | null) ?? undefined,
+    gitCommit: (row['git_commit'] as string | null) ?? undefined,
+    gitDirty:
+      row['git_dirty'] === null || row['git_dirty'] === undefined
+        ? undefined
+        : Number(row['git_dirty']) === 1,
   };
 }
 

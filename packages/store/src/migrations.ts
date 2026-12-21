@@ -3,6 +3,9 @@
 // runs/recordings/run_traces; v3 (P6.3.5, Q1=A docs/plans/P6.3.5.md)
 // thêm run_tests/run_expectations/gate_waivers/run_delete_permits +
 // cột nullable trên runs + trigger chỉ-thêm run đã đóng;
+// v4 (P6.3.6, Q1-Q3 docs/plans/P6.3.6.md) thêm cột definition_hash/
+// gate_run_id/gate_verdict/git_* trên baselines + index + trigger khóa
+// gồm cột mới + chặn xóa run thuộc baseline khóa/gate_run_id;
 // alarms_history/calibrations/
 // training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
@@ -356,10 +359,53 @@ BEFORE DELETE ON gate_waivers
 BEGIN SELECT RAISE(ABORT, 'STO-E002: gate_waivers là chỉ-thêm, không DELETE được'); END;
 `;
 
+const SCHEMA_V4 = `
+ALTER TABLE baselines ADD COLUMN definition_hash TEXT;
+ALTER TABLE baselines ADD COLUMN gate_run_id TEXT REFERENCES runs(id);
+ALTER TABLE baselines ADD COLUMN gate_verdict TEXT CHECK (gate_verdict IN ('pass','waived','warn'));
+ALTER TABLE baselines ADD COLUMN git_commit TEXT;
+ALTER TABLE baselines ADD COLUMN git_dirty INTEGER CHECK (git_dirty IN (0,1));
+CREATE INDEX IF NOT EXISTS idx_baselines_created ON baselines(created, id);
+CREATE INDEX IF NOT EXISTS idx_runs_baseline ON runs(baseline_id);
+
+-- Khóa baseline chỉ đổi locked 0→1: tạo lại trigger gồm cột v4 để
+-- không lén đổi definition_hash/gate/git trong cùng UPDATE khóa.
+DROP TRIGGER IF EXISTS trg_baselines_lock_only;
+CREATE TRIGGER trg_baselines_lock_only
+BEFORE UPDATE ON baselines
+WHEN OLD.locked = 0 AND NEW.locked = 1 AND (
+  NEW.id IS NOT OLD.id OR NEW.label IS NOT OLD.label OR
+  NEW.created IS NOT OLD.created OR NEW.actor IS NOT OLD.actor OR
+  NEW.role IS NOT OLD.role OR NEW.project_hash IS NOT OLD.project_hash OR
+  NEW.files_json IS NOT OLD.files_json OR
+  NEW.program_id_json IS NOT OLD.program_id_json OR
+  NEW.tool_versions_json IS NOT OLD.tool_versions_json OR
+  NEW.notes IS NOT OLD.notes OR NEW.signed_json IS NOT OLD.signed_json OR
+  NEW.supersedes_id IS NOT OLD.supersedes_id OR
+  NEW.definition_hash IS NOT OLD.definition_hash OR
+  NEW.gate_run_id IS NOT OLD.gate_run_id OR
+  NEW.gate_verdict IS NOT OLD.gate_verdict OR
+  NEW.git_commit IS NOT OLD.git_commit OR
+  NEW.git_dirty IS NOT OLD.git_dirty
+)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: khóa baseline chỉ được đổi locked 0→1, không đổi cột khác cùng UPDATE'); END;
+
+-- Đóng nợ Q2 P6.3.5: run thuộc baseline đã khóa hoặc là gate_run_id
+-- của baseline không xóa được — permit xóa của repo không vượt qua
+-- được trigger này (kể cả công cụ ngoài mở DB).
+CREATE TRIGGER IF NOT EXISTS trg_runs_baseline_no_delete
+BEFORE DELETE ON runs
+WHEN EXISTS (SELECT 1 FROM baselines WHERE gate_run_id = OLD.id)
+  OR (OLD.baseline_id IS NOT NULL AND EXISTS
+        (SELECT 1 FROM baselines WHERE id = OLD.baseline_id AND locked = 1))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run thuộc baseline đã khóa hoặc là gate run của baseline, không xóa được'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
   { version: 3, name: 'schema-v3-run-tests-expectations-waivers', sql: SCHEMA_V3 },
+  { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
