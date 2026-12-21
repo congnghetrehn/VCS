@@ -20,6 +20,7 @@ import {
   fetchFatSession,
   fetchFatSessions,
   pollFatJob,
+  retestFatPunch,
   transitionFatSession,
   writeFatResult,
   type FatProcedureDto,
@@ -32,6 +33,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { onShellTopic } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
+import FatGateSign from './fat-gate-sign.js';
 import {
   currentResult,
   evidenceRefs,
@@ -689,7 +691,27 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
               ) : (
                 <ul>
                   {relatedPunch.map((p) => (
-                    <li key={p.id}>[{p.severity}] {p.status} — {p.title}</li>
+                    <li key={p.id}>
+                      [{p.severity}] {p.status} — {p.title}
+                      {canEdit && !['verified', 'closed', 'waived'].includes(p.status) && (
+                        <button type="button" data-testid={`fat-retest-${p.id}`}
+                          className="ml-2 min-h-11 underline" disabled={busy}
+                          onClick={() => {
+                            void run(async () => {
+                              const retest = await retestFatPunch(p.id, {});
+                              setNotice(
+                                retest.verified
+                                  ? t(lang, 'fat.delta.verified')
+                                  : `delta ${retest.sessionId} ${retest.stepId}`,
+                              );
+                              await reload();
+                              await openSession(detail.id);
+                            });
+                          }}>
+                          {t(lang, 'fat.delta.retest')}
+                        </button>
+                      )}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -718,6 +740,18 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
               </ul>
             </aside>
           </div>
+
+          <FatGateSign
+            lang={lang}
+            detail={detail}
+            role={role}
+            projectId={projectId}
+            navigate={navigate}
+            onChanged={async () => {
+              await openSession(detail.id);
+              await reload();
+            }}
+          />
         </div>
       )}
     </section>
