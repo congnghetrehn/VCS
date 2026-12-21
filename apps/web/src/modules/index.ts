@@ -373,7 +373,11 @@ export const MODULES: readonly WorkspaceModule[] = [
       },
     ],
     routes: [
-      ph('/p/:p/verify/dashboard', 'module.verify', 'P6.3.5', 'shell.next.verify', '/legacy/test'),
+      {
+        path: '/p/:p/verify/dashboard',
+        title: i18nText('verify.dashboard.title'),
+        load: new LazyLoader(() => import('../views/VerifyDashboardView.js')),
+      },
       {
         path: '/p/:p/verify/library',
         title: i18nText('verify.library.title'),

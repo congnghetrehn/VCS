@@ -224,7 +224,50 @@ export class RunStoreService {
       })),
     }));
     const runs = this.#repo.countClosedTestRuns();
-    return { tests: evidenceFromRunRows(rows), files: runs, runs };
+    // Legacy lỏng (results.json thiếu meta/resultsHash, adapter cũ đọc
+    // được) chưa import được vào RunStore: gộp evidence quét file cho
+    // file chưa có resultsHash trong DB, tránh mất phủ chứng minh cũ.
+    // File đã persist/import (hash trùng run) bỏ qua, không đếm đôi.
+    const knownHashes = new Set(
+      this.#repo
+        .listRuns({ kind: 'test', limit: 10000 })
+        .items.map((r) => r.resultsHash)
+        .filter((h): h is string => h !== undefined),
+    );
+    const loose: EvidenceTest[] = [];
+    let looseFiles = 0;
+    const root = join(this.dir, '.vcs', 'test-runs');
+    let entries: string[] = [];
+    try {
+      entries = readdirSync(root).sort();
+    } catch {
+      entries = [];
+    }
+    for (const entry of entries) {
+      const file = join(root, entry, 'results.json');
+      if (!existsSync(file)) continue;
+      try {
+        if (statSync(file).size > 20 * 1024 * 1024) continue;
+        const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+        const hash =
+          typeof parsed === 'object' && parsed !== null
+            ? (parsed as Record<string, unknown>)['resultsHash']
+            : undefined;
+        if (typeof hash === 'string' && knownHashes.has(hash)) continue;
+        const evidence = parseEvidenceResults(parsed);
+        if (evidence !== null) {
+          looseFiles += 1;
+          loose.push(...evidence);
+        }
+      } catch {
+        // results.json hỏng: bỏ qua, không phủ giả (VF-E014 lúc import).
+      }
+    }
+    return {
+      tests: [...evidenceFromRunRows(rows), ...loose],
+      files: runs + looseFiles,
+      runs: runs + looseFiles,
+    };
   }
 
   // --- Import legacy .vcs/test-runs ---

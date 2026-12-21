@@ -152,3 +152,43 @@ describe('gate_waivers', () => {
     expect(() => store.driver.prepare("DELETE FROM gate_waivers WHERE id='wv-1'").run()).toThrow(/STO-E002/);
   });
 });
+
+describe('perf runs 1000x200 (P6.3.5)', () => {
+  it('list/trend-source/flaky-source trên 1000 run x 200 test dưới ngưỡng đo', () => {
+    const { repo } = setup();
+    const base = Date.parse('2026-12-01T00:00:00.000Z');
+    for (let r = 0; r < 1000; r++) {
+      const id = `perf-${String(r).padStart(4, '0')}`;
+      const started = new Date(base + r * 60_000).toISOString();
+      repo.insertRun({
+        id, kind: 'test', status: 'running', started, seed: 1,
+        controllerMode: 'soft', projectHash: 'ph', setIds: ['smoke'], source: 'live',
+      });
+      repo.closeRun(
+        id,
+        {
+          ended: started, status: 'done',
+          summary: { total: 200, pass: 199, fail: 1, error: 0, skip: 0, unbound: 0 },
+        },
+        Array.from({ length: 200 }, (_, i) => ({
+          runId: id,
+          testId: `T-${String(i)}`,
+          status: i === 0 && r % 2 === 0 ? ('FAIL' as const) : ('PASS' as const),
+          simMs: 100, wallMs: 10, hash: `h-${String(i)}`,
+        })),
+      );
+    }
+    const t0 = performance.now();
+    const page = repo.listRuns({ kind: 'test', status: 'done', limit: 50 });
+    const listMs = performance.now() - t0;
+    expect(page.items).toHaveLength(50);
+    expect(page.total).toBe(1000);
+    const t1 = performance.now();
+    const bulk = repo.listRunTestsBulk(page.items.map((r) => r.id));
+    const bulkMs = performance.now() - t1;
+    expect(bulk).toHaveLength(50 * 200);
+    // Ngưỡng rộng cho CI chậm; số đo thật ghi ở STATE §62 từ gate.
+    expect(listMs).toBeLessThan(2000);
+    expect(bulkMs).toBeLessThan(5000);
+  }, 120_000);
+});

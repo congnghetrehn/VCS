@@ -114,6 +114,19 @@ describe('RunStoreService persist/import/coverage (crusher thật)', () => {
     const proven = (c: typeof legacy) => c.kinds.map((k) => [k.kind, k.proven, k.provenPct]);
     expect(proven(viaStore)).toEqual(proven(legacy));
     expect(viaStore.evidence.passTests).toBe(legacy.evidence.passTests);
+
+    // Legacy lỏng thiếu meta/resultsHash (adapter cũ đọc được) không
+    // import được nhưng evidence vẫn gộp, không mất phủ chứng minh.
+    await mkdir(join(dir, '.vcs', 'test-runs', 'job-loose'), { recursive: true });
+    await writeFile(
+      join(dir, '.vcs', 'test-runs', 'job-loose', 'results.json'),
+      JSON.stringify({
+        tests: [{ id: 'LOOSE-1', status: 'PASS', requirement: [], expectations: [], trace: { events: [] } }],
+      }),
+      'utf8',
+    );
+    const ev = runStore.evidence();
+    expect(ev.tests.some((t) => t.id === 'LOOSE-1' && t.status === 'PASS')).toBe(true);
   }, 120_000);
 
   it('hủy/lỗi đóng cancelled/error không verdict giả; xóa engineer audit, witness bị chặn', async () => {
