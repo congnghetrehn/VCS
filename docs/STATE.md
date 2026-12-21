@@ -213,6 +213,7 @@
 - [57. P6.3.1 Scenario library + pack core-scenarios (2026-12-21)](#57-p631-scenario-library--pack-core-scenarios-2026-12-21)
 - [58. T-OQ-022/023 String bridge + SingleStep_CT (2026-12-21)](#58-t-oq-022023-string-bridge--singlestep_ct-2026-12-21)
 - [59. P6.3.2 Sequence model + test nhóm GS-01…GS-07 (2026-12-21)](#59-p632-sequence-model--test-nhóm-gs-01gs-07-2026-12-21)
+- [60. P6.3.3 Generation wizard + coverage hai lớp (2026-12-21)](#60-p633-generation-wizard--coverage-hai-lớp-2026-12-21)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -8745,3 +8746,25 @@ docs/parity). Điểm chính đã chạy thật:
 - **Gate độc lập bắt/sửa (commit gate):** probe đối kháng tìm thấy (1) bindings hỏng khóa lạ bị nuốt diagnostic → list sạch giả + preview UNBOUND che nguyên nhân; (2) preview trả test generated trên waitFor/tag lệnh treo (SEQ-E004/E005 không chặn); (3) save tạo trùng id khi file ở stem khác/`.yml`; (4) library preview id lệch tên file vẫn sinh test + copy perSequence qua API/CLI lách khóa UI; (5) action `set: {}` rỗng được coi bound; (6) `sequences/` symlink thoát dự án đọc/ghi được file ngoài. Sửa gốc: schema bindings từ chối set rỗng + trùng permissive id, `loadBindings` kiểm tag groups, generator kiểm tham chiếu khi biên cấp tags (lỗi → UNBOUND kèm SEQ-E003/E004/E005), SequenceService surface lỗi nạp context + chặn trùng id + realpath guard symlink + preview/get đúng file, library chặn copy perSequence/id lệch; hồi quy ở schema/generator/library/server test.
 
 **Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, logic PLC dự án thật/FAT hãng, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.3 generation wizard theo roadmap.
+
+## 60. P6.3.3 Generation wizard + coverage hai lớp (2026-12-21)
+
+> Phạm vi docs/specs/M6-webapp-spec.md/§9.2 + §9.5, quyền docs/specs/M6-webapp-spec.md/§3.4, plan `docs/plans/P6.3.3.md`. **Anh Tiến phê duyệt gộp 2026-12-21 11:51 +07 nguyên văn:** "Chốt A hết Q1–Q3, em triển khai P6.3.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống". A hết: Q1 stale/orphan/hand-edit chỉ xóa/ghi đè đúng danh sách tick xác nhận, mặc định không xóa; Q2 coverage dự kiến (phân tích tĩnh) / chứng minh (chỉ PASS thật §9.5) tách bạch, ngưỡng verify.yaml xét chứng minh; Q3 phase này chỉ cảnh báo ngưỡng (gauge/Problems warning/CLI exit 0 trừ --check stale), cổng chặn P6.3.5, khai báo gate sẵn trong verify.yaml. Bổ sung 11:52: plan phase lưu `docs/plans/` kèm PR phase, từ P6.3.4 bắt buộc. Lượt này implement + push nhánh; gate độc lập/PR/CI/merge do coordinator làm sau. Ngoài phạm vi: builder P6.3.4, runs persist/cổng chặn P6.3.5, alarm P6.4.2, PID P6.5.5, comms P6.5.7.
+
+**Đã làm (nhánh `m6/p6.3.3-generation-coverage` từ `origin/develop` `5672384`):**
+
+- **Plan (commit riêng):** `docs/plans/P6.3.3.md` tóm tắt/phạm vi/schema/dedupe/coverage hai lớp/wireframe V3+V7/API+CLI/commit plan/test+gate/rủi ro/3 câu tầng C + A hết + phê duyệt nguyên văn + quy ước plan từ P6.3.4.
+- **Schema (commit 1):** `verify/verify.yaml` strict (dedupe/sets/thresholds/gate warn|block khai sẵn) + manifest `tests/generated/manifest.yaml` strict recipe template/sequence/ce/legacy-motor + JSON Schema, mã `VF-E010`/`VF-E011`/`VF-W003`/`VF-W004`, `docs/diagnostics.md` sinh lại 301 mã.
+- **Lõi sinh (commit 2):** hợp nhất 3 nguồn template/sequence/C&E (alarm/PID/comms chưa khả dụng hiện phase, không test giả), chữ ký dedupe sha256 canonical setup+steps+teardown loại id/title/requirement/tags/provenance, skipExact mặc định, trùng id khác nội dung `VF-E011` chặn, phân loại new/unchanged/stale/hand-edit/missing/orphan/superseded/adoptable/conflict, recipe tái sinh byte-identical; crusher CE adoptable byte-identical + 7 scenario motor new + 7 motor legacy superseded chờ tick xóa.
+- **Lõi coverage (commit 3):** 7 loại hai lớp dự kiến/chứng minh, adapter `.vcs/test-runs/**/results.json` khớp id+generated.hash (stale không phủ), alarm noData không 0%, ngưỡng xét chứng minh chỉ `VF-W003`, xuất CSV/XLSX.
+- **Server (commit 4):** `VerifyService` dùng chung API/CLI, options/preview/apply token etag + giao dịch backup rollback manifest ghi cuối + audit `verify.generate.applied`/`verify.config.saved`, coverage/export/config, Problems drift + `VF-W003`, engineer ghi/xóa, witness/instructor xem+preview, trainee 403, symlink realpath chặn.
+- **CLI (commit 5):** `vcs verify generate [--check] [--apply --yes --overwrite/--delete]` + `vcs verify coverage [--export csv|xlsx]` parity exit 0/2/3, dưới ngưỡng exit 0, --check drift exit 2.
+- **Web V3 (commit 6):** wizard 4 bước nguồn/phạm vi → mẫu/tham số → xem trước tick ghi đè/xóa mặc định tắt → sinh đích/sets/dedupe, Áp vào… từ thư viện, Ctrl+K `verify.generate`, i18n vi/en.
+- **Web V7 (commit 7):** gauge 7 loại tách dự kiến/chứng minh + vạch ngưỡng + alarm noData, drill-down mục chưa phủ + sinh-test-để-phủ mở V3, xuất CSV/XLSX, Ctrl+K `verify.coverage`.
+- **Bằng chứng (commit 8):** e2e `apps/web/e2e/verify-generate-coverage.spec.ts` cổng 4189 crusher wizard preview/apply tick xóa legacy kiểm đĩa manifest + coverage gauge/noData/export + axe 0 serious/critical, ảnh `docs/acceptance/M6/P6.3.3/`, parity 51 hàng.
+
+**Gate implementer:** xem báo cáo lượt implement (log file + echo $? từng lệnh; lint chunk file phase cap 4096 vì VM OOM toàn repo, CI chạy trọn).
+
+**Sai khác/mặc định tầng B:** docs/open-questions.md/OQ-550 (schema/manifest/mã VF), OQ-551 (dedupe/drift/adopt/tick), OQ-552 (coverage hai lớp/noData/ngưỡng), OQ-553 (bằng chứng results.json), OQ-554 (API/CLI/UI vai), OQ-555 (nguồn chưa khả dụng/giới hạn).
+
+**Chưa chạy (lúc trình):** gate độc lập bản sao sạch, PR/CI/merge develop, Windows CI/máy thật/rig PLCSIM, logic PLC dự án thật/FAT hãng, lint toàn repo trên VM (chunk phase đã xanh, CI chạy trọn), e2e toàn suite. Việc tiếp: gate độc lập → PR → CI xanh → merge develop; sau đó P6.3.4 builder theo roadmap.

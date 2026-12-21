@@ -248,7 +248,7 @@ export function previewRename(
         diag('REF-E006', 'error',
           `Rename ${kind} '${oldId}' chạm file sinh tự động ${file} — không sửa file generated`,
           { file },
-          'Rename ở nguồn (bindings/C&E) rồi sinh lại test (vcs test generate / CE generate), hoặc chọn entity không nằm trong generated.'),
+          'Rename ở nguồn (bindings/C&E/template/sequence) rồi sinh lại bằng wizard Sinh test hoặc vcs verify generate, hoặc chọn entity không nằm trong generated.'),
       );
     }
   }

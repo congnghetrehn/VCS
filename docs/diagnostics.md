@@ -177,7 +177,7 @@
 | `REF-E003` | error | Tên mới khi rename không hợp lệ, đã tồn tại hoặc entity có định nghĩa trùng | Chọn tên đúng quy ước của loại entity và chưa được dùng; xóa/đổi tên định nghĩa trùng trước khi rename. |
 | `REF-E004` | error | Không tìm thấy entity trong reference graph | Kiểm tra lại kind/id; xem danh sách entity ở GET /api/v1/data/refs. |
 | `REF-E005` | error | Undo rename không khả dụng hoặc xung đột | Undo chỉ trong phiên và chỉ khi file còn nguyên trạng thái sau rename; đọc lại file, hợp nhất thay đổi rồi sửa tay nếu cần. |
-| `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**. |
+| `REF-E006` | error | Rename chạm file sinh tự động | Rename ở nguồn (bindings/C&E/template/sequence) rồi sinh lại bằng wizard Sinh test hoặc vcs verify generate; không sửa tay tests/generated/**. |
 | `REF-W001` | warning | Symbol PLC không khớp tag/block đã biết (không chắc chắn) | Kiểm tra symbol trong TIA/PLCSIM; nếu là tag thì khai báo trong tags/, nếu là DB/FB thì định nghĩa block trong plc/. |
 | `REF-W002` | warning | Vị trí tham chiếu không sửa tự động được khi rename | Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename. |
 | `REF-W003` | warning | Graph bỏ qua định nghĩa trùng hoặc file không parse được | Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo. |

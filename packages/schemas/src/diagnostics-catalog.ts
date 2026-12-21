@@ -1216,7 +1216,7 @@ export const REF_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'REF-E006': {
     severity: 'error',
     title: 'Rename chạm file sinh tự động',
-    hint: 'Rename ở nguồn (bindings/C&E) rồi sinh lại file generated; không sửa tay tests/generated/**.',
+    hint: 'Rename ở nguồn (bindings/C&E/template/sequence) rồi sinh lại bằng wizard Sinh test hoặc vcs verify generate; không sửa tay tests/generated/**.',
   },
   'REF-W001': {
     severity: 'warning',
