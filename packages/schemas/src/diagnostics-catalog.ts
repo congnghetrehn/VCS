@@ -1854,6 +1854,30 @@ export const PUN_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PUN-W001': { severity: 'warning', title: 'Waiver punch đã hết hạn', hint: 'Waiver hết hạn không tự đổi trạng thái: engineer gia hạn waiver mới có lý do hoặc đưa punch về luồng sửa/retest.' },
 });
 
+/** Danh mục mã báo cáo (docs/specs/M6-webapp-spec.md/§9.11,
+ * P6.3.9 Q1–Q2=A docs/plans/P6.3.9.md). */
+export const RPT_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'RPT-E001': { severity: 'error', title: 'Mẫu báo cáo reports/template.yaml không hợp lệ', hint: 'Mẫu core-reports là cấu hình khai báo strict (logo/số tài liệu/revision/mục bật-tắt/ngôn ngữ vi|en|bilingual/khổ giấy); trường lạ, script hoặc HTML tùy ý bị chặn — sửa theo vị trí đã báo, VCS không lặng lẽ quay về mặc định.' },
+  'RPT-E002': { severity: 'error', title: 'Loại báo cáo/nguồn không hợp lệ hoặc không tìm thấy', hint: 'kind fat cần sourceId là phiên FAT, kind run cần sourceId là run; kiểm tra id nguồn và loại báo cáo đã chọn.' },
+  'RPT-E003': { severity: 'error', title: 'Sinh báo cáo thất bại (dữ liệu/evidence thiếu hoặc hỏng)', hint: 'Evidence/baseline/snapshot thiếu hoặc hash lệch được nêu rõ trong thông báo; khôi phục dữ liệu gốc rồi sinh lại, báo cáo không điền số giả thay chỗ thiếu.' },
+  'RPT-E004': { severity: 'error', title: 'PDF không sinh được: môi trường không có Chromium headless', hint: 'VCS không sinh PDF giả. Tải bản HTML tự chứa rồi mở trình duyệt, Ctrl+P → Save as PDF; hoặc cài Chromium và đặt VCS_CHROMIUM_PATH trỏ tới binary.' },
+  'RPT-E005': { severity: 'error', title: 'Không đủ quyền vai cho báo cáo/gói FAT', hint: 'Engineer sinh báo cáo/đóng gói/verify; witness xem/tải/verify; instructor xem/tải; trainee 403. Kiểm tra vai của token hiện tại.' },
+  'RPT-W001': { severity: 'warning', title: 'Loại báo cáo chưa có dữ liệu — phase mở', hint: 'SAT/loop-check/equivalence/calibration/training chưa có dữ liệu-phase tương ứng nên VCS hiện chưa có tường minh, không sinh báo cáo rỗng giả.' },
+  'RPT-W002': { severity: 'warning', title: 'Evidence vượt trần nhúng data-URI trong HTML', hint: 'Evidence lớn không nhúng vào HTML tự chứa; báo cáo liên kết tên tệp + artifact id kèm ghi chú, bản nguyên byte nằm trong gói FAT evidence/.' },
+});
+
+/** Danh mục mã gói FAT (docs/specs/M6-webapp-spec.md/§9.11,
+ * P6.3.9 Q3=A docs/plans/P6.3.9.md). */
+export const PKG_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PKG-E001': { severity: 'error', title: 'Đóng gói FAT không hợp lệ (phiên/nguồn)', hint: 'Kiểm tra session id; gói chỉ đóng từ phiên FAT có snapshot + baseline gắn, evidence đọc được nguyên byte.' },
+  'PKG-E002': { severity: 'error', title: 'Phiên chưa complete — chỉ đóng gói DRAFT', hint: 'Bản chính chỉ cho phiên completed|signed|closed. Phiên chưa complete đóng gói DRAFT đóng dấu report/manifest bằng lựa chọn draft tường minh.' },
+  'PKG-E003': { severity: 'error', title: 'Tệp giống bí mật bị chặn khỏi gói FAT', hint: 'Tên tệp .env*/token/secret/*.pem/*.key/khóa riêng không bao giờ vào gói (hàng rào như baseline P6.3.6); đổi tên evidence hoặc chuyển bí mật qua kênh riêng.' },
+  'PKG-E004': { severity: 'error', title: 'Gói vượt trần kích thước/số entry khi verify', hint: 'Zip tải lên vượt trần nén/số entry/tổng giải nén chống zip-bomb; chia nhỏ evidence hoặc kiểm tra lại tệp đã chọn.' },
+  'PKG-E005': { severity: 'error', title: 'Verify gói FAT lệch (hash/thừa/thiếu/đổi tên/content_hash)', hint: 'Từng tệp/mục lệch được liệt kê: sha256 không khớp manifest/SHA256SUMS, tệp thừa/thiếu/đổi tên, hoặc content_hash/definition hash/snapshot hash không khớp — gói đã bị sửa sau đóng gói, đóng gói lại từ phiên gốc.' },
+  'PKG-E006': { severity: 'error', title: 'Gói FAT hỏng (không phải zip/manifest không đọc được)', hint: 'Tệp không mở được như zip v1, thiếu manifest.json/SHA256SUMS hoặc manifest sai schema — chọn đúng tệp gói .zip do VCS đóng.' },
+  'PKG-W001': { severity: 'warning', title: 'Gói FAT DRAFT — phiên chưa complete', hint: 'Gói đóng dấu DRAFT trên report + manifest vì phiên chưa completed|signed|closed; không dùng làm bằng chứng nghiệm thu chính thức.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
