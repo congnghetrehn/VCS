@@ -1,0 +1,53 @@
+// Scenario builder — @vcs/testing (M6 §9.3, P6.3.4).
+export {
+  BUILDER_SECTIONS,
+  STEP_KINDS,
+  addBuilderItem,
+  builderHasErrors,
+  builderSectionItems,
+  builderTest,
+  builderTestId,
+  collectBuilderRefs,
+  createBuilderDocument,
+  defaultBuilderItem,
+  diffLines,
+  duplicateBuilderItem,
+  expectKind,
+  expectSummary,
+  hasYamlComments,
+  moveBuilderItem,
+  parseBuilderDocument,
+  removeBuilderItem,
+  serializeBuilderDocument,
+  setBuilderTestField,
+  stepKind,
+  stepLane,
+  stepSummary,
+  updateBuilderItem,
+  validateBuilderDocument,
+  withBuilderTest,
+} from './document.js';
+export type {
+  BuilderDocument,
+  BuilderEquipmentRef,
+  BuilderLane,
+  BuilderRefContext,
+  BuilderRefs,
+  BuilderSection,
+  DiffLine,
+  ParseBuilderResult,
+  RawRecord,
+  StepKind,
+} from './document.js';
+export {
+  collectLiteralOccurrences,
+  parameterizeTest,
+  suggestApplicability,
+} from './parameterize.js';
+export type {
+  LiteralOccurrence,
+  ParameterizeInput,
+  ParameterizeResult,
+  ParameterizeSelection,
+  Scalar,
+} from './parameterize.js';

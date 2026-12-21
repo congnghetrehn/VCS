@@ -408,6 +408,18 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                 >
                   {t(lang, 'verify.library.applyTo')}
                 </button>
+                <button
+                  type="button"
+                  data-testid="verify-open-builder"
+                  className="ml-2 min-h-11 rounded border border-line px-4"
+                  onClick={() => {
+                    if (projectId !== null) {
+                      window.location.assign(`/p/${projectId}/verify/builder`);
+                    }
+                  }}
+                >
+                  {t(lang, 'verify.builder.openInBuilder')}
+                </button>
               </div>
               {copyResult !== null && (
                 <p role="status" data-testid="verify-copy-result" className="mt-2 text-sm">

@@ -120,7 +120,7 @@ describe('scenarioSetsFileSchema + VF catalog (P6.3.1)', () => {
     ).toBe(false);
   });
 
-  it('VF catalog đủ mã E001–E011/W001–W004 kèm hint (P6.3.3 thêm E010/E011/W003/W004)', () => {
+  it('VF catalog đủ mã E001–E013/W001–W006 kèm hint (P6.3.4 thêm E012/E013/W005/W006)', () => {
     expect(VF_CATALOG.codes()).toEqual([
       'VF-E001',
       'VF-E002',
@@ -133,10 +133,14 @@ describe('scenarioSetsFileSchema + VF catalog (P6.3.1)', () => {
       'VF-E009',
       'VF-E010',
       'VF-E011',
+      'VF-E012',
+      'VF-E013',
       'VF-W001',
       'VF-W002',
       'VF-W003',
       'VF-W004',
+      'VF-W005',
+      'VF-W006',
     ]);
     for (const [, info] of VF_CATALOG.entries()) expect(info.hint).toBeTruthy();
   });

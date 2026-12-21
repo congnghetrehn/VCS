@@ -75,3 +75,4 @@ export type {
 } from './design-review-service.js';
 export { SequenceService, SequenceServiceError } from './sequence-service.js';
 export { VerifyService, VerifyServiceError, coverageToXlsx, VERIFY_CONFIG_PATH, GENERATED_MANIFEST_PATH } from './verify-service.js';
+export { BuilderService, BuilderServiceError, MANUAL_TEST_RE, builderSourceOf } from './builder-service.js';

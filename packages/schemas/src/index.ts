@@ -558,3 +558,30 @@ export type {
   VerifyConfigResponse,
   VerifyConfigSaveBody,
 } from './verify.js';
+export {
+  builderDocumentSchema,
+  builderParameterSelectionSchema,
+  builderParameterizeBodySchema,
+  builderRunDraftBodySchema,
+  builderSaveBodySchema,
+  builderValidateBodySchema,
+} from './builder.js';
+export type {
+  BuilderDocumentDto,
+  BuilderDraftExpectation,
+  BuilderDraftResult,
+  BuilderParameterSelection,
+  BuilderParameterizeApplyResponse,
+  BuilderParameterizeBody,
+  BuilderParameterizePreview,
+  BuilderPickerData,
+  BuilderRunDraftBody,
+  BuilderSaveBody,
+  BuilderSaveResponse,
+  BuilderSourceKind,
+  BuilderTestResponse,
+  BuilderTestSummary,
+  BuilderTestsResponse,
+  BuilderValidateBody,
+  BuilderValidateResponse,
+} from './builder.js';

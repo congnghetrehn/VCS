@@ -7,7 +7,7 @@
 
 import { statSync, writeFileSync } from 'node:fs';
 import { GS_CASES, formatDiagnostic, generateOptionsSchema, type GsCase } from '@vcs/schemas';
-import { SequenceService, SequenceServiceError, VerifyService, VerifyServiceError, coverageToXlsx } from '@vcs/server';
+import { BuilderService, BuilderServiceError, SequenceService, SequenceServiceError, VerifyService, VerifyServiceError, coverageToXlsx } from '@vcs/server';
 import { ScenarioLibraryError, ScenarioProjectLibrary, coverageToCsv } from '@vcs/testing';
 import { StoreRepo, openStore } from '@vcs/store';
 
@@ -535,4 +535,50 @@ export async function verifyCoverageCommand(
   }
   for (const d of report.diagnostics) console.error(formatDiagnostic(d));
   return report.diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
+}
+
+export interface VerifyBuilderOptions {
+  json?: boolean;
+}
+
+/**
+ * `vcs verify builder validate <dir> <file> [--json]` (P6.3.4):
+ * parity POST /api/v1/verify/builder/validate — loader DSL M3 +
+ * resolve tag/role/fault/binding. Exit 0 sạch (cảnh báo vẫn 0),
+ * 2 diagnostic lỗi, 3 sai tham số.
+ */
+export function verifyBuilderValidateCommand(
+  dir: string | undefined,
+  file: string | undefined,
+  opts: VerifyBuilderOptions = {},
+): number {
+  if (dir === undefined || !isDirectory(dir) || file === undefined || file === '') {
+    console.error('vcs verify builder validate: dùng: vcs verify builder validate <dir> <file> [--json]');
+    return 3;
+  }
+  // File tuyệt đối trong dir → tương đối; ngoài dir → lỗi tham số.
+  let rel = file.replaceAll('\\', '/');
+  const dirAbs = dir.replaceAll('\\', '/').replace(/\/$/, '');
+  if (rel.startsWith(`${dirAbs}/`)) rel = rel.slice(dirAbs.length + 1);
+  if (rel.startsWith('/') || rel.split('/').includes('..')) {
+    console.error(`vcs verify builder validate: file '${file}' phải nằm trong thư mục dự án '${dir}'`);
+    return 3;
+  }
+  try {
+    const result = new BuilderService(dir).validateFile(rel);
+    if (opts.json === true) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (result.diagnostics.length === 0) {
+      console.log(`${rel}: hợp lệ (${result.testIds.join(', ')})`);
+    } else {
+      for (const d of result.diagnostics) console.error(formatDiagnostic(d));
+    }
+    return result.diagnostics.some((d) => d.severity === 'error') ? 2 : 0;
+  } catch (err) {
+    if (err instanceof BuilderServiceError) {
+      for (const d of err.diagnostics) console.error(formatDiagnostic(d));
+      return 2;
+    }
+    throw err;
+  }
 }
