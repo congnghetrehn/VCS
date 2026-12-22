@@ -18,6 +18,9 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const SETS: ConsistencySetId[] = ['A', 'B', 'C'];
 const CELL_SYMBOL: Record<ConsistencyCell, string> = {
@@ -117,16 +120,15 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
       )}
       {error !== null && (
         <div data-testid="consistency-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'consistency.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'consistency.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {data !== null && (
@@ -143,11 +145,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
             {data.generatedFrom.C.sources.join(', ') || '—'} · F {data.generatedFrom.F.file}
           </p>
           {staleSources.length > 0 && (
-            <div
-              role="alert"
-              data-testid="consistency-stale-banner"
-              className="mt-3 rounded border border-line p-3"
-            >
+            <Alert level="error" lang={lang} testId="consistency-stale-banner">
               <strong>{t(lang, 'consistency.stale')}</strong>
               <ul className="mt-1">
                 {staleSources.map((s) => (
@@ -160,7 +158,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                   </li>
                 ))}
               </ul>
-            </div>
+            </Alert>
           )}
           {data.loadDiagnostics.length > 0 && (
             <details className="mt-3" data-testid="consistency-load-diagnostics">
@@ -181,7 +179,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               {t(lang, 'consistency.filterSeverity')}
               <select
                 data-testid="consistency-filter-severity"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={severity}
                 onChange={(e) => {
                   setSeverity(e.target.value as 'all' | 'error' | 'warning');
@@ -196,7 +194,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               {t(lang, 'consistency.filterCode')}
               <select
                 data-testid="consistency-filter-code"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={code}
                 onChange={(e) => {
                   setCode(e.target.value);
@@ -222,10 +220,9 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
               {t(lang, 'consistency.onlyDiff')}
             </label>
             <span className="ml-auto flex gap-2">
-              <button
-                type="button"
+              <Button
                 data-testid="consistency-export-csv"
-                className="min-h-11 rounded border border-line px-4 font-semibold"
+                
                 onClick={() => {
                   void downloadConsistencyExport('csv').catch((err: unknown) => {
                     setError(err instanceof Error ? err.message : String(err));
@@ -233,11 +230,10 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                 }}
               >
                 {t(lang, 'consistency.exportCsv')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid="consistency-export-xlsx"
-                className="min-h-11 rounded border border-line px-4 font-semibold"
+                
                 onClick={() => {
                   void downloadConsistencyExport('xlsx').catch((err: unknown) => {
                     setError(err instanceof Error ? err.message : String(err));
@@ -245,7 +241,7 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                 }}
               >
                 {t(lang, 'consistency.exportXlsx')}
-              </button>
+              </Button>
             </span>
           </div>
           {data.rows.length === 0 ? (
@@ -264,16 +260,15 @@ export default function DataConsistencyView({ lang, projectId }: RouteViewProps)
                 renderCell={(row, column) => {
                   if (column.id === 'entity') {
                     return (
-                      <button
-                        type="button"
+                      <Button variant="ghost"
                         data-testid={`consistency-row-${row.key}`}
-                        className="min-h-11 font-semibold"
+                        
                         onClick={() => {
                           setSelectedKey(row.key);
                         }}
                       >
                         {row.name}
-                      </button>
+                      </Button>
                     );
                   }
                   if (column.id.startsWith('set')) {

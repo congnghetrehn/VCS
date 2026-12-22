@@ -14,7 +14,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
 
@@ -58,8 +58,6 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
   };
 
   const inputCls = inputClassName;
-  const btnCls = buttonClassName('primary');
-  const ghostCls = buttonClassName('secondary');
   const blocked = view !== null && !view.capability.allowed;
   const running = view?.state === 'RUNNING';
 
@@ -106,7 +104,7 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
               <input className={inputCls} value={note} data-testid="snapshot-note"
                 onChange={(e) => { setNote(e.target.value); }} />
             </label>
-            <button type="button" className={btnCls} data-testid="snapshot-create"
+            <Button variant="primary"  data-testid="snapshot-create"
               disabled={!canControl || busy || blocked || running || name.trim() === ''}
               onClick={() => {
                 void runAction(async () => {
@@ -117,7 +115,7 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
                 });
               }}>
               {t(lang, 'run.snapshots.create')}
-            </button>
+            </Button>
           </div>
 
           {view.items.length === 0 && <p className="mt-4">{t(lang, 'run.snapshots.empty')}</p>}
@@ -149,7 +147,7 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
                       <td className="px-2 py-1">{item.createdAt}{item.createdBy !== undefined ? ` · ${item.createdBy}` : ''}</td>
                       <td className="px-2 py-1">
                         <div className="flex flex-wrap gap-2">
-                          <button type="button" className={ghostCls} data-testid={`snapshot-restore-${item.id}`}
+                          <Button  data-testid={`snapshot-restore-${item.id}`}
                             disabled={!canControl || busy || blocked || running}
                             onClick={() => {
                               const ok = window.confirm(
@@ -163,8 +161,8 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
                               });
                             }}>
                             {t(lang, 'run.snapshots.restore')}
-                          </button>
-                          <button type="button" className={ghostCls} data-testid={`snapshot-delete-${item.id}`}
+                          </Button>
+                          <Button  data-testid={`snapshot-delete-${item.id}`}
                             disabled={!canDelete || busy}
                             onClick={() => {
                               if (!window.confirm(t(lang, 'run.snapshots.deleteConfirm'))) return;
@@ -174,7 +172,7 @@ export default function RunSnapshotsView({ lang, projectId, navigate }: RouteVie
                               });
                             }}>
                             {t(lang, 'run.snapshots.delete')}
-                          </button>
+                          </Button>
                         </div>
                       </td>
                     </tr>

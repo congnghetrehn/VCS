@@ -16,6 +16,9 @@ import { SourceImportWizard } from '../components/SourceImportWizard.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const KINDS: SourceKind[] = [
   'io-list',
@@ -80,16 +83,15 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
       )}
       {error !== null && (
         <div data-testid="sources-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'sources.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'sources.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {data !== null && (
@@ -105,10 +107,9 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                       <span className="text-muted">({s.diagnostic.code})</span>
                     </span>
                     {canWrite && (
-                      <button
-                        type="button"
+                      <Button
                         data-testid={`sources-register-${s.kind}`}
-                        className="min-h-11 rounded border border-line px-4"
+                        
                         onClick={() => {
                           void registerLegacySource(s.kind)
                             .then(async (view) => {
@@ -121,7 +122,7 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                         }}
                       >
                         {t(lang, 'sources.register')}
-                      </button>
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -146,7 +147,7 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                   {t(lang, 'sources.kind')}
                   <select
                     data-testid="sources-kind"
-                    className="min-h-11 rounded border border-line bg-surface px-2"
+                    className={inputClassName}
                     value={kind}
                     onChange={(e) => {
                       setKind(e.target.value as SourceKind);
@@ -163,7 +164,7 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                   {t(lang, 'sources.name')}
                   <input
                     data-testid="sources-name"
-                    className="min-h-11 rounded border border-line bg-surface px-2"
+                    className={inputClassName}
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
@@ -192,14 +193,14 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                 />
                 {t(lang, 'sources.confirmUpload')}
               </label>
-              <button
+              <Button
                 type="submit"
                 data-testid="sources-upload"
-                className="min-h-11 rounded border border-line px-4 font-semibold disabled:opacity-50"
+                
                 disabled={!confirmed}
               >
                 {t(lang, 'sources.upload')}
-              </button>
+              </Button>
             </form>
           ) : (
             <p className="mt-3 text-muted">{t(lang, 'sources.readonly')}</p>
@@ -244,22 +245,20 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                         {s.targets.join(', ')}
                       </td>
                       <td className="border-b border-line px-2 py-2">
-                        <button
-                          type="button"
+                        <Button
                           data-testid={`source-preview-${s.id}`}
-                          className="min-h-11 rounded border border-line px-3"
+                          
                           onClick={() => {
                             setSelected(s);
                           }}
                         >
                           {t(lang, 'sources.preview')}
-                        </button>
+                        </Button>
                         {canWrite && (
-                          <button
-                            type="button"
+                          <Button
                             data-testid={`source-delete-${s.id}`}
                             title={t(lang, 'sources.deleteNote')}
-                            className="ml-2 min-h-11 rounded border border-line px-3"
+                            className="ml-2"
                             onClick={() => {
                               void deleteSource(s.id)
                                 .then(async () => {
@@ -272,7 +271,7 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                             }}
                           >
                             {t(lang, 'sources.delete')}
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>

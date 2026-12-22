@@ -18,6 +18,8 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 function queryList(name: string): string[] {
   if (typeof window === 'undefined') return [];
@@ -179,16 +181,15 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
       )}
       {error !== null && (
         <div data-testid="verify-generate-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'verify.generate.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'verify.generate.retry')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -197,18 +198,17 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
           <ol className="mt-4 flex flex-wrap gap-2" data-testid="verify-generate-steps">
             {[1, 2, 3, 4].map((n) => (
               <li key={n}>
-                <button
-                  type="button"
+                <Button
+                  variant={step === n ? 'primary' : 'secondary'}
                   data-testid={`verify-generate-step-${String(n)}`}
                   aria-current={step === n ? 'step' : undefined}
-                  className={`min-h-11 rounded border border-line px-3 ${step === n ? 'font-bold' : ''}`}
                   onClick={() => {
                     setStep(n);
                     if (n === 3) void runPreview(deletePaths);
                   }}
                 >
                   {t(lang, `verify.generate.step${String(n)}`)}
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
@@ -364,21 +364,20 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
 
           {step === 3 && (
             <div data-testid="verify-generate-step3" className="mt-4">
-              <button
-                type="button"
+              <Button
                 data-testid="verify-generate-preview"
-                className="min-h-11 rounded border border-line px-4"
+                
                 disabled={busy !== null}
                 onClick={() => void runPreview(deletePaths)}
               >
                 {busy === 'preview'
                   ? t(lang, 'verify.generate.previewing')
                   : t(lang, 'verify.generate.preview')}
-              </button>
+              </Button>
               {previewError !== null && (
-                <p role="alert" className="mt-2 text-sm" data-testid="verify-generate-preview-error">
+                <Alert level="error" lang={lang} testId="verify-generate-preview-error">
                   {t(lang, 'verify.generate.previewError')}: {previewError}
-                </p>
+                </Alert>
               )}
               {preview !== null && (
                 <>
@@ -396,13 +395,12 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
                         {preview.files.map((file) => (
                           <tr key={file.path} data-testid={`verify-gen-file-${file.path}`}>
                             <td className="py-2 pr-3">
-                              <button
-                                type="button"
-                                className="min-h-11 text-left underline-offset-2 hover:underline"
+                              <Button variant="ghost"
+                                className="text-left underline-offset-2 hover:underline"
                                 onClick={() => { setSelectedPath(file.path); }}
                               >
                                 {file.path}
-                              </button>
+                              </Button>
                               {file.reason !== undefined && (
                                 <div className="text-xs">{file.reason}</div>
                               )}
@@ -553,21 +551,20 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
                   <option value="keep">keep</option>
                 </select>
               </label>
-              <button
-                type="button"
+              <Button
                 data-testid="verify-generate-apply"
-                className="mt-4 min-h-11 rounded border border-line px-4 font-bold"
+                className="mt-4 font-bold"
                 disabled={!canApply || busy !== null}
                 onClick={() => void runApply()}
               >
                 {busy === 'apply'
                   ? t(lang, 'verify.generate.applying')
                   : t(lang, 'verify.generate.apply')}
-              </button>
+              </Button>
               {applyError !== null && (
-                <p role="alert" className="mt-2 text-sm" data-testid="verify-generate-apply-error">
+                <Alert level="error" lang={lang} testId="verify-generate-apply-error">
                   {t(lang, 'verify.generate.applyError')}: {applyError}
-                </p>
+                </Alert>
               )}
               {result !== null && (
                 <div className="mt-3 text-sm" data-testid="verify-generate-result">
@@ -602,19 +599,17 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
           )}
 
           <div className="mt-6 flex gap-2">
-            <button
-              type="button"
+            <Button
               data-testid="verify-generate-back"
-              className="min-h-11 rounded border border-line px-4"
+              
               disabled={step <= 1}
               onClick={() => { setStep((s) => Math.max(1, s - 1)); }}
             >
               {t(lang, 'verify.generate.back')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="verify-generate-next"
-              className="min-h-11 rounded border border-line px-4"
+              
               disabled={step >= 4}
               onClick={() => {
                 const next = Math.min(4, step + 1);
@@ -623,7 +618,7 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
               }}
             >
               {t(lang, 'verify.generate.next')}
-            </button>
+            </Button>
           </div>
         </>
       )}

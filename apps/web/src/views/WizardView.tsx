@@ -16,6 +16,8 @@ import {
   wizardToCreateBody,
   type WizardState,
 } from './wizard-core.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const SAMPLES = ['hello-tags', 'motor-interlock', 'crusher-sequence'] as const;
 
@@ -43,7 +45,7 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
     }
   };
 
-  const inputCls = 'mt-1 min-h-11 w-full rounded border border-line bg-surface px-3';
+  const inputCls = `${inputClassName} mt-1 w-full`;
   const radioCls = 'flex min-h-11 items-center gap-2';
 
   return (
@@ -52,9 +54,9 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
         {t(lang, 'wizard.title')}
       </h1>
       {error !== null && (
-        <p className="mt-3 rounded bg-err-bg px-3 py-2 text-err" role="alert" data-testid="wizard-error">
+        <Alert level="error" lang={lang} testId="wizard-error">
           {error}
-        </p>
+        </Alert>
       )}
       <div className="mt-4">
         <Wizard
@@ -147,7 +149,7 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
                     />
                   </label>
                   {basicsErrors.length > 0 && (state.id !== '' || state.name !== '') && (
-                    <ul className="text-err sm:col-span-2" data-testid="wizard-basics-errors">
+                    <ul className="font-semibold text-notice-error-fg sm:col-span-2" data-testid="wizard-basics-errors">
                       {basicsErrors.map((key) => (
                         <li key={key}>{t(lang, key)}</li>
                       ))}

@@ -23,6 +23,8 @@ import { t, type Lang } from '../i18n/index.js';
 import { TraceChart } from '../run/TraceChart.js';
 import { traceColor } from '../run/trace-data.js';
 import { RecordingToTestWizard } from './RecordingToTestWizard.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 const EVENT_KINDS = [
   '', 'tag.write', 'plc.write', 'force', 'unforce', 'fault.inject',
@@ -178,7 +180,7 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
         {t(lang, 'recordings.detailTitle')}: {detail.label ?? detail.id}
       </h2>
       {error !== null && (
-        <p className="mt-2 text-sm" role="alert">{error}</p>
+        <Alert level="error" lang={lang}>{error}</Alert>
       )}
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
         <div><dt className="text-muted">{t(lang, 'recordings.project')}</dt><dd>{detail.projectName ?? '—'}</dd></div>
@@ -213,9 +215,8 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
                 {t(lang, 'recordings.confirmExternal')}
               </label>
             )}
-            <button
-              type="button"
-              className="mt-2 rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-50"
+            <Button variant="primary"
+              className="mt-2"
               disabled={!canControl || busy !== ''}
               data-testid="recording-derive"
               onClick={() => {
@@ -223,7 +224,7 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
               }}
             >
               {busy === 'derive' ? t(lang, 'recordings.deriving') : t(lang, 'recordings.derive')}
-            </button>
+            </Button>
           </div>
         ) : (
           <p className="text-sm" data-testid="recording-trace-meta">
@@ -241,40 +242,36 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="rounded border border-line px-3 py-1.5 disabled:opacity-50"
+        <Button
+          
           disabled={trace === null}
           data-testid="recording-export-csv"
           onClick={() => { void downloadRecordingExport(recordingId, 'csv').catch((err: unknown) => { setError(err instanceof Error ? err.message : String(err)); }); }}
         >
           {t(lang, 'recordings.exportCsv')}
-        </button>
-        <button
-          type="button"
-          className="rounded border border-line px-3 py-1.5"
+        </Button>
+        <Button
+          
           data-testid="recording-export-file"
           onClick={() => { void downloadRecordingExport(recordingId, 'recording').catch((err: unknown) => { setError(err instanceof Error ? err.message : String(err)); }); }}
         >
           {t(lang, 'recordings.exportRecording')}
-        </button>
-        <button
-          type="button"
-          className="rounded border border-line px-3 py-1.5"
+        </Button>
+        <Button
+          
           data-testid="recording-export-yaml"
           onClick={() => { void downloadRecordingExport(recordingId, 'yaml').catch((err: unknown) => { setError(err instanceof Error ? err.message : String(err)); }); }}
         >
           {t(lang, 'recordings.exportYaml')}
-        </button>
-        <button
-          type="button"
-          className="rounded border border-line px-3 py-1.5 disabled:opacity-50"
+        </Button>
+        <Button
+          
           disabled={!canControl}
           data-testid="recording-to-test-open"
           onClick={() => { setShowWizard((v) => !v); }}
         >
           {t(lang, 'recordings.toTest')}
-        </button>
+        </Button>
       </div>
 
       {showWizard && (
@@ -290,32 +287,29 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
         <div className="mt-6" data-testid="recording-scrub">
           <h3 className="font-semibold">{t(lang, 'recordings.scrub')}</h3>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1.5"
+            <Button
+              
               data-testid="scrub-play"
               onClick={() => { setPlaying((p) => !p); }}
             >
               {playing ? t(lang, 'recordings.pause') : t(lang, 'recordings.play')}
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1.5"
+            </Button>
+            <Button
+              
               aria-label={t(lang, 'recordings.stepBack')}
               data-testid="scrub-back"
               onClick={() => { setOffset((o) => Math.max(0, o - 1)); }}
             >
               −
-            </button>
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1.5"
+            </Button>
+            <Button
+              
               aria-label={t(lang, 'recordings.stepForward')}
               data-testid="scrub-forward"
               onClick={() => { setOffset((o) => Math.min(totalSteps, o + 1)); }}
             >
               +
-            </button>
+            </Button>
             <label className="flex flex-col gap-1 text-sm">
               {t(lang, 'recordings.speed')}
               <select
@@ -386,14 +380,13 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
               {t(lang, 'recordings.cursorA')}: {offset}
               {cursorB !== null ? ` · ${t(lang, 'recordings.cursorB')}: ${String(cursorB)}` : ''}
             </span>
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1.5"
+            <Button
+              
               data-testid="scrub-set-b"
               onClick={() => { setCursorB(offset); }}
             >
               {t(lang, 'recordings.setB')}
-            </button>
+            </Button>
             {!detail.deterministic && (
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -404,9 +397,8 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
                 {t(lang, 'recordings.confirmExternal')}
               </label>
             )}
-            <button
-              type="button"
-              className="rounded border border-line px-3 py-1.5 disabled:opacity-50"
+            <Button
+              
               disabled={!canControl || busy !== ''}
               data-testid="recording-seek"
               onClick={() => {
@@ -416,7 +408,7 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
               }}
             >
               {busy === 'seek' ? t(lang, 'recordings.seeking') : t(lang, 'recordings.seek')}
-            </button>
+            </Button>
           </div>
           {state !== null && (
             <div className="mt-3 overflow-x-auto">
@@ -487,14 +479,13 @@ export function RecordingDetail({ lang, recordingId, canControl, canSave, onChan
               <span className="min-w-0 flex-1 truncate font-mono text-xs">
                 {JSON.stringify(e)}
               </span>
-              <button
-                type="button"
-                className="rounded border border-line px-2 py-0.5"
+              <Button
+                
                 data-testid="recording-event-jump"
                 onClick={() => { setOffset(e.offset); }}
               >
                 {t(lang, 'recordings.jump')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

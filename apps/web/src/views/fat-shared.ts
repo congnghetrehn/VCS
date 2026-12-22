@@ -1,6 +1,8 @@
 // Dùng chung F2/F3 — @vcs/web (M6 §9.12, P6.3.8): parse snapshot
 // ExpandedProcedure, dấu trạng thái bước, evidence refs của kết quả.
 import type { FatEvidenceRef, FatResultDto, FatSessionDetailDto } from '../api/fat.js';
+import { buttonClassName } from '../ui/Button.js';
+import { inputClassName } from '../ui/Field.js';
 
 export interface SnapshotStep {
   id: string;
@@ -159,5 +161,5 @@ export function evidenceRefs(result: FatResultDto | undefined): FatEvidenceRef[]
     }));
 }
 
-export const fatInputCls = 'min-h-11 rounded border border-line bg-surface px-2';
-export const fatBtnCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+export const fatInputCls = inputClassName;
+export const fatBtnCls = buttonClassName('secondary');

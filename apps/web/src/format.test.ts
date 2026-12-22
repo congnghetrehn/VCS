@@ -1,6 +1,6 @@
 // Test formatSimTime — các ca trong plan STATE §13 (OQ-069).
 import { describe, expect, it } from 'vitest';
-import { formatSimTime } from './format.js';
+import { fmtTime, formatSimTime } from './format.js';
 
 describe('formatSimTime', () => {
   it.each([
@@ -14,5 +14,15 @@ describe('formatSimTime', () => {
     [6000000, '100:00.000'],
   ])('%d ms → %s', (ms, expected) => {
     expect(formatSimTime(ms)).toBe(expected);
+  });
+});
+
+describe('fmtTime (P6.7.0 chuyển từ verify-runs-shared)', () => {
+  it('thiếu → -, hỏng giữ nguyên, ISO hợp lệ → locale', () => {
+    expect(fmtTime(undefined)).toBe('-');
+    expect(fmtTime('khong-phai-ngay')).toBe('khong-phai-ngay');
+    expect(fmtTime('2026-12-22T10:00:00.000Z')).toBe(
+      new Date('2026-12-22T10:00:00.000Z').toLocaleString(),
+    );
   });
 });

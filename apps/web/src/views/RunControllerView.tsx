@@ -12,7 +12,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 
 export default function RunControllerView({ lang, projectId, navigate }: RouteViewProps) {
@@ -50,9 +50,6 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
       setBusy(false);
     }
   };
-
-  const btnCls = buttonClassName('primary');
-  const ghostCls = buttonClassName('secondary');
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="run-controller-view">
@@ -106,10 +103,9 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {c.actions.map((a) => (
-                  <button
+                  <Button
                     key={a.action}
-                    type="button"
-                    className={a.action === 'run' ? btnCls : ghostCls}
+                    variant={a.action === 'run' ? 'primary' : 'secondary'}
                     data-testid={`controller-${c.id}-${a.action}`}
                     disabled={!canControl || busy || !a.available}
                     title={a.reason}
@@ -122,7 +118,7 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
                     }}
                   >
                     {t(lang, `run.controller.${a.action}`)}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {c.actions.filter((a) => !a.available && a.reason !== undefined).map((a) => (

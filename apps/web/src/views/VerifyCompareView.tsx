@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { compareRuns, fetchRuns, type CompareResultDto } from '../api/verify-runs.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
-import { StatusBadge } from './verify-runs-shared.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyCompareView({ lang, projectId }: RouteViewProps) {
   const query = new URLSearchParams(window.location.search);
@@ -73,20 +75,19 @@ export default function VerifyCompareView({ lang, projectId }: RouteViewProps) {
             ))}
           </select>
         </label>
-        <button
-          type="button"
+        <Button
           data-testid="verify-compare-apply"
-          className="min-h-11 rounded border border-line px-4"
+          
           disabled={a === '' || b === ''}
           onClick={() => void apply(a, b)}
         >
           {t(lang, 'verify.compare.apply')}
-        </button>
+        </Button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-3" data-testid="verify-compare-error">
+        <Alert level="error" lang={lang} testId="verify-compare-error">
           {t(lang, 'verify.runs.error')}: {error}
-        </p>
+        </Alert>
       )}
       {result !== null && (
         <>
@@ -139,7 +140,7 @@ export default function VerifyCompareView({ lang, projectId }: RouteViewProps) {
                   <tr key={row.testId} className="border-t border-line">
                     <td className="py-2 pr-2">{row.testId}</td>
                     <td className="py-2 pr-2">
-                      <StatusBadge status={row.category} />
+                      <StatusBadge lang={lang} status={row.category} />
                     </td>
                     <td className="py-2 pr-2">
                       {row.statusA ?? '-'} → {row.statusB ?? '-'}

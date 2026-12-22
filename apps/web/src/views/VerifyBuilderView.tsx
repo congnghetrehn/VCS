@@ -54,6 +54,8 @@ import {
   type RawRecord,
 } from './builder-core.js';
 import { BuilderPanels } from './builder-panels.js';
+import { Button, IconButton } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 interface Selection {
   section: BuilderSection;
@@ -360,9 +362,9 @@ export default function VerifyBuilderView(props: RouteViewProps) {
         <h1 className="text-2xl font-semibold">{t(lang, 'verify.builder.title')}</h1>
         <p className="mt-1 text-muted">{t(lang, 'verify.builder.subtitle')}</p>
         {listError !== null && (
-          <p role="alert" className="mt-4 rounded border border-notice-error-border p-3">
+          <Alert level="warning" lang={lang}>
             {t(lang, 'verify.builder.error')}: {listError}
-          </p>
+          </Alert>
         )}
         {canEdit && (
           <section className="mt-6 rounded border border-line p-4">
@@ -390,10 +392,9 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                   }}
                 />
               </label>
-              <button
-                type="button"
+              <Button
                 data-testid="builder-create"
-                className="min-h-11 rounded border border-line px-4"
+                
                 onClick={() => {
                   void (async () => {
                     try {
@@ -417,7 +418,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                 }}
               >
                 {t(lang, 'verify.builder.create')}
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -454,10 +455,9 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                   <td className="font-mono text-sm">{summary.path}</td>
                   <td>
                     {summary.source !== 'template' && (
-                      <button
-                        type="button"
+                      <Button
                         data-testid={`builder-open-${summary.id}`}
-                        className="min-h-11 rounded border border-line px-3"
+                        
                         onClick={() => {
                           if (projectId !== null) {
                             navigate(
@@ -467,7 +467,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                         }}
                       >
                         {t(lang, 'verify.builder.open')}
-                      </button>
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -483,7 +483,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
     return (
       <main className="mx-auto max-w-6xl p-4" data-testid="verify-builder-editor">
         <p>{t(lang, 'verify.builder.loading')}</p>
-        {listError !== null && <p role="alert">{listError}</p>}
+        {listError !== null && <Alert level="error" lang={lang}>{listError}</Alert>}
       </main>
     );
   }
@@ -500,15 +500,14 @@ export default function VerifyBuilderView(props: RouteViewProps) {
 
   return (
     <main className="mx-auto max-w-7xl p-4" data-testid="verify-builder-editor">
-      <button
-        type="button"
-        className="min-h-11 rounded border border-line px-3"
+      <Button
+        
         onClick={() => {
           if (projectId !== null) navigate(`/p/${projectId}/verify/builder`);
         }}
       >
         {t(lang, 'verify.builder.back')}
-      </button>
+      </Button>
       <h1 className="mt-2 text-2xl font-semibold">
         {t(lang, 'verify.builder.title')}: <span className="font-mono">{str(test['id'])}</span>
       </h1>
@@ -525,62 +524,57 @@ export default function VerifyBuilderView(props: RouteViewProps) {
 
       <div className="mt-4 flex flex-wrap gap-2" aria-label={t(lang, 'verify.builder.title')}>
         {(['timeline', 'yaml', 'draft', 'parameterize'] as const).map((name) => (
-          <button
+          <Button
             key={name}
-            type="button"
+            variant={tab === name ? 'primary' : 'secondary'}
             aria-pressed={tab === name}
             data-testid={`builder-tab-${name}`}
-            className={`min-h-11 rounded border border-line px-4 ${tab === name ? 'bg-surface font-semibold' : ''}`}
             onClick={() => {
               setTab(name);
             }}
           >
             {t(lang, `verify.builder.tab.${name}`)}
-          </button>
+          </Button>
         ))}
         <span className="mx-2" />
-        <button
-          type="button"
+        <Button
           data-testid="builder-undo"
-          className="min-h-11 rounded border border-line px-3"
+          
           disabled={undoStack.current.length === 0 || readOnly}
           onClick={undo}
         >
           {t(lang, 'verify.builder.undo')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           data-testid="builder-redo"
-          className="min-h-11 rounded border border-line px-3"
+          
           disabled={redoStack.current.length === 0 || readOnly}
           onClick={redo}
         >
           {t(lang, 'verify.builder.redo')}
-        </button>
+        </Button>
         {!opened.summary.readOnly && (
-          <button
-            type="button"
+          <Button
             data-testid="builder-save"
-            className="min-h-11 rounded border border-line px-4 font-semibold"
+            
             disabled={!canEdit || !dirty}
             onClick={() => {
               void doSave(false);
             }}
           >
             {t(lang, 'verify.builder.save')}
-          </button>
+          </Button>
         )}
         {!opened.summary.readOnly && canEdit && (
-          <button
-            type="button"
+          <Button
             data-testid="builder-delete"
-            className="min-h-11 rounded border border-line px-3"
+            
             onClick={() => {
               void doDelete();
             }}
           >
             {t(lang, 'verify.builder.delete')}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -590,9 +584,9 @@ export default function VerifyBuilderView(props: RouteViewProps) {
         </p>
       )}
       {saveError !== null && (
-        <p role="alert" className="mt-3 rounded border border-notice-error-border p-3" data-testid="builder-save-error">
+        <Alert level="warning" lang={lang} testId="builder-save-error">
           {saveError}
-        </p>
+        </Alert>
       )}
       {diffConfirm !== null && (
         <section className="mt-3 rounded border border-notice-warning-border p-3" data-testid="builder-diff">
@@ -603,16 +597,15 @@ export default function VerifyBuilderView(props: RouteViewProps) {
               .map((d) => `${d.kind === 'add' ? '+' : '-'} ${d.text}`)
               .join('\n')}
           </pre>
-          <button
-            type="button"
+          <Button
             data-testid="builder-confirm-save"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+            className="mt-2"
             onClick={() => {
               void doSave(true);
             }}
           >
             {t(lang, 'verify.builder.confirmSave')}
-          </button>
+          </Button>
         </section>
       )}
 
@@ -642,16 +635,15 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                 }}
               />
             </label>
-            <button
-              type="button"
+            <Button
               data-testid="builder-copy-apply"
-              className="min-h-11 rounded border border-line px-4"
+              
               onClick={() => {
                 void doCopy();
               }}
             >
               {t(lang, 'verify.builder.copyManual')}
-            </button>
+            </Button>
           </div>
         </section>
       )}
@@ -675,12 +667,11 @@ export default function VerifyBuilderView(props: RouteViewProps) {
             <h2 className="font-semibold">{t(lang, 'verify.builder.palette')}</h2>
             <div className="mt-2 flex flex-col gap-1">
               {PALETTE_KINDS.map((kind) => (
-                <button
+                <Button
                   key={kind}
-                  type="button"
                   draggable={!readOnly}
                   data-testid={`builder-palette-${kind}`}
-                  className="min-h-11 rounded border border-line px-3 text-left font-mono"
+                  className="text-left font-mono"
                   disabled={readOnly}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', `palette:${kind}`);
@@ -694,15 +685,14 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                   }}
                 >
                   {kind}
-                </button>
+                </Button>
               ))}
               {EXPECT_KINDS.map((kind) => (
-                <button
+                <Button
                   key={kind}
-                  type="button"
                   draggable={!readOnly}
                   data-testid={`builder-palette-expect-${kind}`}
-                  className="min-h-11 rounded border border-line px-3 text-left font-mono"
+                  className="text-left font-mono"
                   disabled={readOnly}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', `palette-expect:${kind}`);
@@ -714,7 +704,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                   }}
                 >
                   expect:{kind}
-                </button>
+                </Button>
               ))}
             </div>
           </section>
@@ -787,9 +777,8 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                             );
                           }}
                         >
-                          <button
-                            type="button"
-                            className="min-h-11 flex-1 text-left"
+                          <Button variant="ghost"
+                            className="flex-1 text-left"
                             onClick={() => {
                               setSelection({ section, index });
                             }}
@@ -804,12 +793,11 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                                 macro opaque
                               </span>
                             )}
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <IconButton
                             aria-label={`${t(lang, 'verify.builder.moveUp')} ${kind} ${String(index)}`}
                             data-testid={`builder-up-${section}-${String(index)}`}
-                            className="min-h-11 min-w-11 rounded border border-line"
+                            
                             disabled={readOnly || index === 0}
                             onClick={() => {
                               applyDoc(moveItem(doc, section, index, section, index - 1));
@@ -817,12 +805,11 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                             }}
                           >
                             ↑
-                          </button>
-                          <button
-                            type="button"
+                          </IconButton>
+                          <IconButton
                             aria-label={`${t(lang, 'verify.builder.moveDown')} ${kind} ${String(index)}`}
                             data-testid={`builder-down-${section}-${String(index)}`}
-                            className="min-h-11 min-w-11 rounded border border-line"
+                            
                             disabled={readOnly || index === items.length - 1}
                             onClick={() => {
                               applyDoc(moveItem(doc, section, index, section, index + 1));
@@ -830,22 +817,20 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                             }}
                           >
                             ↓
-                          </button>
-                          <button
-                            type="button"
+                          </IconButton>
+                          <Button
                             aria-label={`${t(lang, 'verify.builder.duplicate')} ${kind} ${String(index)}`}
-                            className="min-h-11 rounded border border-line px-2"
+                            
                             disabled={readOnly}
                             onClick={() => {
                               applyDoc(duplicateItem(doc, section, index));
                             }}
                           >
                             {t(lang, 'verify.builder.duplicate')}
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
                             aria-label={`${t(lang, 'verify.builder.remove')} ${kind} ${String(index)}`}
-                            className="min-h-11 rounded border border-line px-2"
+                            
                             disabled={readOnly}
                             onClick={() => {
                               applyDoc(removeItem(doc, section, index));
@@ -853,7 +838,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                             }}
                           >
                             {t(lang, 'verify.builder.remove')}
-                          </button>
+                          </Button>
                         </li>
                       );
                     })}

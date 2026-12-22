@@ -18,6 +18,9 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 interface StepDraft {
   id: string;
@@ -102,8 +105,7 @@ function draftToStep(d: StepDraft): Record<string, unknown> {
   return base;
 }
 
-const inputCls = 'min-h-11 rounded border border-line bg-surface px-2';
-const btnCls = 'min-h-11 rounded border border-line px-3';
+const inputCls = inputClassName;
 
 export default function FatProceduresView({ lang, projectId, params, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -300,12 +302,12 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
         <p data-testid="fat-notice" className="rounded border border-line px-3 py-2">{notice}</p>
       )}
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>{t(lang, 'fat.procedures.error')}: {error}</p>
-          <button type="button" className="min-h-11 underline" onClick={() => { void reload(); }}>
+          <Button variant="ghost"  onClick={() => { void reload(); }}>
             {t(lang, 'fat.procedures.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {items === null ? (
@@ -328,9 +330,8 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
             {items.map((item) => (
               <tr key={item.id}>
                 <td className="border border-line px-2 py-1">
-                  <button
-                    type="button"
-                    className="min-h-11 underline"
+                  <Button variant="ghost"
+                    
                     data-testid={`fat-procedure-${item.id}`}
                     onClick={() => {
                       if (projectId !== null) navigate(`/p/${projectId}/fat/procedures/${item.id}`);
@@ -338,7 +339,7 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
                     }}
                   >
                     {item.id}
-                  </button>
+                  </Button>
                 </td>
                 <td className="border border-line px-2 py-1">{item.title}</td>
                 <td className="border border-line px-2 py-1">{item.version}</td>
@@ -346,10 +347,10 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
                 <td className="border border-line px-2 py-1">{item.hash.slice(0, 12)}…</td>
                 <td className="border border-line px-2 py-1">
                   {canEdit && (
-                    <button type="button" className="min-h-11 underline" disabled={busy}
+                    <Button variant="ghost"  disabled={busy}
                       onClick={() => { void onDelete(item); }}>
                       {t(lang, 'fat.procedures.delete')}
-                    </button>
+                    </Button>
                   )}
                 </td>
               </tr>
@@ -502,44 +503,44 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
                 {t(lang, 'fat.builder.optional')}
               </label>
               {canEdit && (
-                <button type="button" className={btnCls}
+                <Button 
                   onClick={() => {
                     patchSection(si, { steps: sec.steps.filter((_, j) => j !== ti) });
                   }}>
                   {t(lang, 'fat.builder.remove')}
-                </button>
+                </Button>
               )}
             </div>
           ))}
           {canEdit && (
-            <button type="button" className={`${btnCls} mt-2`}
+            <Button className="mt-2"
               onClick={() => {
                 patchSection(si, {
                   steps: [...sec.steps, emptyStep(`${sec.id}.${String(sec.steps.length + 1)}`)],
                 });
               }}>
               {t(lang, 'fat.builder.addStep')}
-            </button>
+            </Button>
           )}
         </fieldset>
       ))}
       {canEdit && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={btnCls}
+          <Button 
             onClick={() => {
               const n = sections.length + 1;
               setSections([...sections, { id: String(n), title: '', steps: [emptyStep(`${String(n)}.1`)] }]);
             }}>
             {t(lang, 'fat.builder.addSection')}
-          </button>
-          <button type="button" data-testid="fat-validate" className={btnCls} disabled={busy}
+          </Button>
+          <Button data-testid="fat-validate"  disabled={busy}
             onClick={() => { void onValidate(); }}>
             {t(lang, 'fat.procedures.validate')}
-          </button>
-          <button type="button" data-testid="fat-save" className={btnCls} disabled={busy}
+          </Button>
+          <Button data-testid="fat-save"  disabled={busy}
             onClick={() => { void onSave(); }}>
             {t(lang, 'fat.procedures.save')}
-          </button>
+          </Button>
         </div>
       )}
       {diagnostics.length > 0 && (
@@ -581,15 +582,15 @@ export default function FatProceduresView({ lang, projectId, params, navigate }:
             ))}
           </div>
           <div className="mt-2 flex gap-2">
-            <button type="button" data-testid="fat-import-preview" className={btnCls} disabled={busy || importFile === null}
+            <Button data-testid="fat-import-preview"  disabled={busy || importFile === null}
               onClick={() => { void onImportPreview(); }}>
               {t(lang, 'fat.import.preview')}
-            </button>
+            </Button>
             {preview !== null && (
-              <button type="button" data-testid="fat-import-commit" className={btnCls} disabled={busy}
+              <Button data-testid="fat-import-commit"  disabled={busy}
                 onClick={() => { void onImportCommit(); }}>
                 {t(lang, 'fat.import.commit')}
-              </button>
+              </Button>
             )}
           </div>
           {preview !== null && (

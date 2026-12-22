@@ -13,7 +13,10 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { StatusBadge, fmtTime } from './verify-runs-shared.js';
+import { fmtTime } from '../format.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -149,21 +152,19 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
                 onChange={(e) => { setSetToRun(e.target.value); }}
               />
             </label>
-            <button
-              type="button"
+            <Button
               data-testid="verify-runs-run-set"
-              className="min-h-11 rounded border border-line px-4"
+              
               disabled={busy || setToRun.trim() === ''}
               onClick={() => void runSet()}
             >
               {t(lang, 'verify.runs.runSet')}
-            </button>
+            </Button>
           </>
         )}
-        <button
-          type="button"
+        <Button
           data-testid="verify-runs-compare"
-          className="min-h-11 rounded border border-line px-4"
+          
           disabled={picked.length !== 2 || projectId === null}
           onClick={() => {
             if (projectId !== null && picked.length === 2) {
@@ -174,7 +175,7 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
           }}
         >
           {t(lang, 'verify.runs.compare')} ({String(picked.length)}/2)
-        </button>
+        </Button>
       </div>
       <p className="mt-1 text-xs">{t(lang, 'verify.runs.comparePick')}</p>
       {notice !== null && (
@@ -184,16 +185,15 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
       )}
       {error !== null && (
         <div className="mt-3" data-testid="verify-runs-error">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'verify.runs.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'verify.runs.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {items === null && error === null && (
@@ -236,7 +236,7 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
                     </td>
                     <td className="py-2 pr-2">{fmtTime(run.started)}</td>
                     <td className="py-2 pr-2">
-                      <StatusBadge status={run.status} />
+                      <StatusBadge lang={lang} status={run.status} />
                     </td>
                     <td className="py-2 pr-2">{(run.setIds ?? []).join(', ') || '-'}</td>
                     <td className="py-2 pr-2">
@@ -246,7 +246,7 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
                     </td>
                     <td className="py-2 pr-2">
                       {run.gateVerdict !== undefined ? (
-                        <StatusBadge status={run.gateVerdict} />
+                        <StatusBadge lang={lang} status={run.gateVerdict} />
                       ) : (
                         '-'
                       )}
@@ -255,9 +255,8 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
                     <td className="py-2 pr-2">{run.source ?? 'live'}</td>
                     <td className="py-2 pr-2">
                       <div className="flex flex-wrap gap-1">
-                        <button
-                          type="button"
-                          className="min-h-11 rounded border border-line px-3"
+                        <Button
+                          
                           onClick={() => {
                             if (projectId !== null) {
                               navigate(`/p/${projectId}/verify/runs/${encodeURIComponent(run.id)}`);
@@ -265,25 +264,23 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
                           }}
                         >
                           {t(lang, 'verify.runs.open')}
-                        </button>
+                        </Button>
                         {canRun && (run.summary?.fail ?? 0) + (run.summary?.error ?? 0) > 0 && (
-                          <button
-                            type="button"
-                            className="min-h-11 rounded border border-line px-3"
+                          <Button
+                            
                             disabled={busy}
                             onClick={() => void onRerun(run.id)}
                           >
                             {t(lang, 'verify.runs.rerunFailed')}
-                          </button>
+                          </Button>
                         )}
                         {canDelete && (
-                          <button
-                            type="button"
-                            className="min-h-11 rounded border border-line px-3"
+                          <Button
+                            
                             onClick={() => void onDelete(run.id)}
                           >
                             {t(lang, 'verify.runs.delete')}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>
@@ -296,13 +293,12 @@ export default function VerifyRunsView({ lang, projectId, navigate }: RouteViewP
             {String(items.length)}/{String(total)}
           </p>
           {nextCursor !== null && (
-            <button
-              type="button"
-              className="mt-2 min-h-11 rounded border border-line px-4"
+            <Button
+              className="mt-2"
               onClick={() => void loadMore()}
             >
               {t(lang, 'verify.runs.loadMore')}
-            </button>
+            </Button>
           )}
         </>
       )}

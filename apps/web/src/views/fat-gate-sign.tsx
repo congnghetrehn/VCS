@@ -10,7 +10,9 @@ import {
   type FatSessionDetailDto,
 } from '../api/fat.js';
 import { t, type Lang } from '../i18n/index.js';
-import { fatBtnCls as btnCls, fatInputCls as inputCls, snapshotSteps } from './fat-shared.js';
+import { fatInputCls as inputCls, snapshotSteps } from './fat-shared.js';
+import { Alert } from '../ui/Alert.js';
+import { Button } from '../ui/Button.js';
 
 interface Props {
   lang: Lang;
@@ -90,7 +92,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
       <div className="rounded border border-line p-3">
         <h3 className="font-semibold">{t(lang, 'fat.gate.title')}</h3>
         {notice !== null && <p data-testid="fat-sign-notice">{notice}</p>}
-        {error !== null && <p role="alert">{error}</p>}
+        {error !== null && <Alert level="error" lang={lang}>{error}</Alert>}
         <GateChecklist lang={lang} gate={gateComplete} title={t(lang, 'fat.gate.complete')} />
         <GateChecklist lang={lang} gate={gateSign} title={t(lang, 'fat.gate.sign')} />
         {gateSign?.contentHash !== undefined && (
@@ -131,7 +133,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
               <input data-testid="fat-sign-company" className={inputCls} value={signCompany}
                 onChange={(e) => { setSignCompany(e.target.value); }} />
             </label>
-            <button type="button" data-testid="fat-sign-submit" className={btnCls}
+            <Button data-testid="fat-sign-submit" 
               disabled={busy || signName.trim() === ''}
               onClick={() => {
                 void run(async () => {
@@ -148,7 +150,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
                 });
               }}>
               {t(lang, 'fat.sign.submit')}
-            </button>
+            </Button>
           </div>
         ) : null}
       </div>
@@ -181,7 +183,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
               ))}
             </div>
           </fieldset>
-          <button type="button" data-testid="fat-delta-create" className={btnCls} disabled={busy}
+          <Button data-testid="fat-delta-create"  disabled={busy}
             onClick={() => {
               void run(async () => {
                 const delta = await createFatDelta(detail.id, {
@@ -198,7 +200,7 @@ export default function FatGateSign({ lang, detail, role, projectId, navigate, o
               });
             }}>
             {t(lang, 'fat.delta.create')}
-          </button>
+          </Button>
         </div>
       )}
     </div>

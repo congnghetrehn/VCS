@@ -21,9 +21,11 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
-const inputCls = 'min-h-11 rounded border border-line bg-surface px-2';
-const btnCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+const inputCls = inputClassName;
 const MAIN_STATES = ['completed', 'signed', 'closed'];
 
 function historyArtifact(item: ReportHistoryItemDto): { id: string; filename: string } | null {
@@ -191,13 +193,9 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
         </p>
       )}
       {error !== null && (
-        <p
-          data-testid="reports-error"
-          role="alert"
-          className="rounded border border-line px-3 py-2"
-        >
+        <Alert level="error" lang={lang} testId="reports-error">
           {error}
-        </p>
+        </Alert>
       )}
 
       {data !== null && (
@@ -300,25 +298,23 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
               </select>
             </label>
 
-            <button
-              type="button"
+            <Button
               data-testid="reports-preview-btn"
-              className={btnCls}
+              
               disabled={busy || sourceMissing}
               onClick={() => { void onPreview(); }}
             >
               {t(lang, 'reports.preview')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="reports-build-btn"
-              className={btnCls}
+              
               disabled={busy || sourceMissing || !canBuild}
               title={canBuild ? undefined : t(lang, 'reports.engineerOnly')}
               onClick={() => { void onBuild(); }}
             >
               {t(lang, 'reports.buildDownload')}
-            </button>
+            </Button>
           </div>
 
           {needsSource === 'fat-session' && data.sessions.length === 0 && (
@@ -370,16 +366,15 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
                 />
                 <span>PDF</span>
               </label>
-              <button
-                type="button"
+              <Button
                 data-testid="reports-package-btn"
-                className={btnCls}
+                
                 disabled={busy || !canBuild || session === undefined}
                 title={canBuild ? undefined : t(lang, 'reports.engineerOnly')}
                 onClick={() => { void onPackage(); }}
               >
                 {t(lang, 'reports.packageBuild')}
-              </button>
+              </Button>
               {pkg !== null && (
                 <span className="text-muted">
                   {pkg.filename} · sha256 {pkg.sha256.slice(0, 12)}…
@@ -458,9 +453,8 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
                         {item.actor} ({item.role})
                       </span>
                       {artifact !== null && (
-                        <button
-                          type="button"
-                          className={btnCls}
+                        <Button
+                          
                           onClick={() => {
                             void run(async () => {
                               await downloadReportArtifact(
@@ -472,7 +466,7 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
                           }}
                         >
                           {artifact.filename}
-                        </button>
+                        </Button>
                       )}
                     </li>
                   );

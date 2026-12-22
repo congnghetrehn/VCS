@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchTestsSummary, type TestSummaryItem } from '../api/verify-runs.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
-import { StatusBadge, fmtTime } from './verify-runs-shared.js';
+import { fmtTime } from '../format.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyTestsView({ lang, projectId, navigate }: RouteViewProps) {
   const [items, setItems] = useState<TestSummaryItem[] | null>(null);
@@ -31,9 +34,9 @@ export default function VerifyTestsView({ lang, projectId, navigate }: RouteView
       </h1>
       <p className="mt-1 text-sm">{t(lang, 'verify.tests.subtitle')}</p>
       {error !== null && (
-        <p role="alert" className="mt-3" data-testid="verify-tests-error">
+        <Alert level="error" lang={lang} testId="verify-tests-error">
           {t(lang, 'verify.runs.error')}: {error}
-        </p>
+        </Alert>
       )}
       {items === null && error === null && (
         <p role="status" className="mt-3">
@@ -61,16 +64,15 @@ export default function VerifyTestsView({ lang, projectId, navigate }: RouteView
                 <tr key={item.testId} className="border-t border-line">
                   <td className="py-2 pr-2">
                     {item.testId}{' '}
-                    {item.flaky && <StatusBadge status={t(lang, 'verify.tests.flaky')} />}
+                    {item.flaky && <StatusBadge lang={lang} status={t(lang, 'verify.tests.flaky')} />}
                   </td>
                   <td className="py-2 pr-2">
-                    <StatusBadge status={item.status} /> {fmtTime(item.started)}
+                    <StatusBadge lang={lang} status={item.status} /> {fmtTime(item.started)}
                   </td>
                   <td className="py-2 pr-2">{item.runId}</td>
                   <td className="py-2 pr-2">
-                    <button
-                      type="button"
-                      className="min-h-11 rounded border border-line px-3"
+                    <Button
+                      
                       onClick={() => {
                         if (projectId !== null) {
                           navigate(
@@ -80,7 +82,7 @@ export default function VerifyTestsView({ lang, projectId, navigate }: RouteView
                       }}
                     >
                       {t(lang, 'verify.runs.open')}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}

@@ -19,6 +19,9 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 function equipmentOf(f: DesignReviewFindingView): string {
   return f.subject.equipment ?? f.subject.members?.join('+') ?? '—';
@@ -129,16 +132,15 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
       )}
       {error !== null && (
         <div data-testid="design-review-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'designReview.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'designReview.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {data !== null && (
@@ -213,7 +215,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
               {t(lang, 'designReview.filterSeverity')}
               <select
                 data-testid="design-review-filter-severity"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={severity}
                 onChange={(e) => {
                   setSeverity(e.target.value as 'all' | 'error' | 'warning');
@@ -228,7 +230,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
               {t(lang, 'designReview.filterRule')}
               <select
                 data-testid="design-review-filter-rule"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={rule}
                 onChange={(e) => {
                   setRule(e.target.value);
@@ -246,7 +248,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
               {t(lang, 'designReview.filterStatus')}
               <select
                 data-testid="design-review-filter-status"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value as 'all' | 'open' | 'accepted');
@@ -261,7 +263,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
               {t(lang, 'designReview.filterEquipment')}
               <select
                 data-testid="design-review-filter-equipment"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={equipment}
                 onChange={(e) => {
                   setEquipment(e.target.value);
@@ -288,11 +290,10 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
             </label>
             <span className="ml-auto flex gap-2">
               {(['csv', 'xlsx', 'json'] as const).map((format) => (
-                <button
+                <Button
                   key={format}
-                  type="button"
                   data-testid={`design-review-export-${format}`}
-                  className="min-h-11 rounded border border-line px-4 font-semibold"
+                  
                   onClick={() => {
                     void downloadDesignReviewExport(format).catch((err: unknown) => {
                       setError(err instanceof Error ? err.message : String(err));
@@ -300,7 +301,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                   }}
                 >
                   {t(lang, `designReview.export${format === 'csv' ? 'Csv' : format === 'xlsx' ? 'Xlsx' : 'Json'}`)}
-                </button>
+                </Button>
               ))}
             </span>
           </div>
@@ -318,16 +319,15 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                   <ul>
                     {list.map((f) => (
                       <li key={f.key}>
-                        <button
-                          type="button"
+                        <Button variant="ghost"
                           data-testid={`design-review-row-${f.rule}-${eq}`}
-                          className="min-h-11 text-left font-semibold"
+                          className="text-left"
                           onClick={() => {
                             setSelectedKey(f.key);
                           }}
                         >
                           {f.rule} [{t(lang, `designReview.status.${f.status}`)}] {f.message}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -346,16 +346,15 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                 renderCell={(f, column) => {
                   if (column.id === 'rule') {
                     return (
-                      <button
-                        type="button"
+                      <Button variant="ghost"
                         data-testid={`design-review-row-${f.rule}-${equipmentOf(f)}`}
-                        className="min-h-11 font-semibold"
+                        
                         onClick={() => {
                           setSelectedKey(f.key);
                         }}
                       >
                         {f.rule} {f.severity}
-                      </button>
+                      </Button>
                     );
                   }
                   if (column.id === 'equipment') return equipmentOf(f);
@@ -410,31 +409,29 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                       }}
                     />
                   </label>
-                  <button
-                    type="button"
+                  <Button
                     data-testid="design-review-accept"
                     disabled={busy || note.trim() === ''}
-                    className="mt-2 min-h-11 rounded border border-line px-4 font-semibold disabled:opacity-50"
+                    className="mt-2"
                     onClick={() => {
                       void runAction(() => acceptDesignReview(selected.key, note.trim()));
                     }}
                   >
                     {t(lang, 'designReview.acceptConfirm')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {canEdit && selected.status === 'accepted' && (
-                <button
-                  type="button"
+                <Button
                   data-testid="design-review-revoke"
                   disabled={busy}
-                  className="mt-3 min-h-11 rounded border border-line px-4 font-semibold disabled:opacity-50"
+                  className="mt-3"
                   onClick={() => {
                     void runAction(() => revokeDesignReview(selected.key));
                   }}
                 >
                   {t(lang, 'designReview.revoke')}
-                </button>
+                </Button>
               )}
             </div>
           )}

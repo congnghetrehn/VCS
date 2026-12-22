@@ -13,6 +13,8 @@ import {
 } from '../api/verify-generate.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) {
   const [data, setData] = useState<CoverageResponse | null>(null);
@@ -72,43 +74,40 @@ export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) 
       )}
       {error !== null && (
         <div data-testid="verify-coverage-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'verify.coverage.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'verify.coverage.retry')}
-          </button>
+          </Button>
         </div>
       )}
 
       {data !== null && (
         <>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
+            <Button
               data-testid="verify-coverage-export-csv"
-              className="min-h-11 rounded border border-line px-4"
+              
               onClick={() => void runExport('csv')}
             >
               {t(lang, 'verify.coverage.exportCsv')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="verify-coverage-export-xlsx"
-              className="min-h-11 rounded border border-line px-4"
+              
               onClick={() => void runExport('xlsx')}
             >
               {t(lang, 'verify.coverage.exportXlsx')}
-            </button>
+            </Button>
           </div>
           {exportError !== null && (
-            <p role="alert" className="mt-2 text-sm">
+            <Alert level="error" lang={lang}>
               {exportError}
-            </p>
+            </Alert>
           )}
           <p className="mt-3 text-sm" data-testid="verify-coverage-evidence">
             {t(lang, 'verify.coverage.evidence')}: {String(data.evidence.files)} file ·{' '}
@@ -184,17 +183,16 @@ export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) 
                           {String(kind.unbound)} {t(lang, 'verify.coverage.unbound')}
                         </p>
                       )}
-                      <button
-                        type="button"
+                      <Button
                         data-testid={`verify-coverage-drill-${kind.kind}`}
-                        className="mt-3 min-h-11 rounded border border-line px-3 text-sm"
+                        className="mt-3 text-sm"
                         aria-expanded={openKind === kind.kind}
                         onClick={() => {
                           setOpenKind(openKind === kind.kind ? null : kind.kind);
                         }}
                       >
                         {t(lang, 'verify.coverage.drilldown')} ({String(uncovered.length)})
-                      </button>
+                      </Button>
                       {openKind === kind.kind && (
                         <ul
                           className="mt-2 max-h-72 overflow-y-auto text-sm"
@@ -212,10 +210,9 @@ export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) 
                                 {item.projected ? '✓' : '✗'}
                               </span>
                               {item.generate !== undefined && (
-                                <button
-                                  type="button"
+                                <Button
                                   data-testid={`verify-coverage-generate-${item.id}`}
-                                  className="min-h-11 rounded border border-line px-2 text-xs"
+                                  className="text-xs"
                                   onClick={() => {
                                     if (item.generate !== undefined) {
                                       generateToCover(item.generate);
@@ -223,7 +220,7 @@ export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) 
                                   }}
                                 >
                                   {t(lang, 'verify.coverage.generateToCover')}
-                                </button>
+                                </Button>
                               )}
                             </li>
                           ))}

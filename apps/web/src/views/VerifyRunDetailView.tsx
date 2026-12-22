@@ -11,7 +11,10 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { StatusBadge, fmtTime } from './verify-runs-shared.js';
+import { fmtTime } from '../format.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyRunDetailView({ lang, projectId, params, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -54,15 +57,14 @@ export default function VerifyRunDetailView({ lang, projectId, params, navigate 
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6" data-testid="verify-run-detail-view">
-      <button
-        type="button"
-        className="min-h-11 rounded border border-line px-3"
+      <Button
+        
         onClick={() => {
           if (projectId !== null) navigate(`/p/${projectId}/verify/runs`);
         }}
       >
         {t(lang, 'verify.runDetail.back')}
-      </button>
+      </Button>
       <h1 data-route-focus className="mt-3 text-xl font-bold">
         {t(lang, 'verify.runDetail.title')} — {id}
       </h1>
@@ -72,15 +74,15 @@ export default function VerifyRunDetailView({ lang, projectId, params, navigate 
         </p>
       )}
       {error !== null && (
-        <p role="alert" className="mt-3" data-testid="verify-run-detail-error">
+        <Alert level="error" lang={lang} testId="verify-run-detail-error">
           {t(lang, 'verify.runs.error')}: {error}
-        </p>
+        </Alert>
       )}
       {detail !== null && run !== undefined && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="verify-run-detail-meta">
-            <StatusBadge status={run.status} />
-            {run.gateVerdict !== undefined && <StatusBadge status={run.gateVerdict} />}
+            <StatusBadge lang={lang} status={run.status} />
+            {run.gateVerdict !== undefined && <StatusBadge lang={lang} status={run.gateVerdict} />}
             <span className="text-sm">
               {fmtTime(run.started)} → {fmtTime(run.ended)} · set {(run.setIds ?? []).join(', ') || '-'} ·{' '}
               {run.actor ?? '-'} · {run.source ?? 'live'} · seed {String(run.seed ?? '-')} ·{' '}
@@ -93,38 +95,34 @@ export default function VerifyRunDetailView({ lang, projectId, params, navigate 
             {run.summary?.rerunOf !== undefined ? ` · rerunOf ${run.summary.rerunOf}` : ''}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-4"
+            <Button
+              
               onClick={() => void downloadRunArtifact(id, 'results')}
             >
               {t(lang, 'verify.runDetail.downloadResults')}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-4"
+            </Button>
+            <Button
+              
               onClick={() => void downloadRunArtifact(id, 'report')}
             >
               {t(lang, 'verify.runDetail.downloadReport')}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-4"
+            </Button>
+            <Button
+              
               data-testid="verify-run-detail-junit"
               onClick={() => void downloadRunArtifact(id, 'junit')}
             >
               {t(lang, 'verify.runDetail.downloadJunit')}
-            </button>
+            </Button>
             {canRun && hasFailed && (
-              <button
-                type="button"
-                className="min-h-11 rounded border border-line px-4"
+              <Button
+                
                 data-testid="verify-run-detail-rerun"
                 disabled={busy}
                 onClick={() => void onRerun()}
               >
                 {t(lang, 'verify.runs.rerunFailed')}
-              </button>
+              </Button>
             )}
           </div>
 
@@ -145,7 +143,7 @@ export default function VerifyRunDetailView({ lang, projectId, params, navigate 
                   <tr key={test.testId} className="border-t border-line">
                     <td className="py-2 pr-2">{test.testId}</td>
                     <td className="py-2 pr-2">
-                      <StatusBadge status={test.status} />
+                      <StatusBadge lang={lang} status={test.status} />
                     </td>
                     <td className="py-2 pr-2">{String(test.simMs ?? '-')}</td>
                     <td className="py-2 pr-2">{String(test.wallMs ?? '-')}</td>
@@ -177,7 +175,7 @@ export default function VerifyRunDetailView({ lang, projectId, params, navigate 
                     <td className="py-2 pr-2">{e.testId}</td>
                     <td className="py-2 pr-2">{String(e.idx)}</td>
                     <td className="py-2 pr-2">
-                      <StatusBadge status={e.status} />
+                      <StatusBadge lang={lang} status={e.status} />
                     </td>
                     <td className="py-2 pr-2">{e.expr ?? e.kind ?? '-'}</td>
                     <td className="py-2 pr-2">

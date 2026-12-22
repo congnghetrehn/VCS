@@ -6,7 +6,7 @@ import { downloadEvents, fetchEvents, type EventsView } from '../api/run-console
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
 
@@ -65,8 +65,6 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
   }, [projectId, reload]);
 
   const inputCls = inputClassName;
-  const btnCls = buttonClassName('primary');
-  const ghostCls = buttonClassName('secondary');
 
   const field = (
     label: string,
@@ -140,26 +138,26 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
             <option value="asc">{t(lang, 'run.events.dir.asc')}</option>
           </select>
         </label>
-        <button type="button" className={btnCls} data-testid="events-apply"
+        <Button variant="primary"  data-testid="events-apply"
           onClick={() => { const q = query(500); setApplied(q); void reload(q); }}>
           {t(lang, 'run.events.apply')}
-        </button>
-        <button type="button" className={ghostCls} data-testid="events-export-csv"
+        </Button>
+        <Button  data-testid="events-export-csv"
           onClick={() => {
             void downloadEvents((applied ?? query(5000)).replace('limit=500', 'limit=5000'), 'csv').catch((err: unknown) => {
               setError(err instanceof Error ? err.message : String(err));
             });
           }}>
           {t(lang, 'run.events.exportCsv')}
-        </button>
-        <button type="button" className={ghostCls} data-testid="events-export-json"
+        </Button>
+        <Button  data-testid="events-export-json"
           onClick={() => {
             void downloadEvents((applied ?? query(5000)).replace('limit=500', 'limit=5000'), 'json-export').catch((err: unknown) => {
               setError(err instanceof Error ? err.message : String(err));
             });
           }}>
           {t(lang, 'run.events.exportJson')}
-        </button>
+        </Button>
       </div>
 
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.events.loading')}</p>}

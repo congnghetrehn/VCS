@@ -30,7 +30,9 @@ import { TraceChart } from '../run/TraceChart.js';
 import type { TraceSignal } from '../run/trace-data.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { CHART_MARKERS, chartColor, currentUiTheme } from '../ui/tokens.js';
-import { fatBtnCls as btnCls, fatInputCls as inputCls } from './fat-shared.js';
+import { fatInputCls as inputCls } from './fat-shared.js';
+import { Alert } from '../ui/Alert.js';
+import { Button } from '../ui/Button.js';
 
 function splitList(text: string): string[] {
   return text
@@ -339,9 +341,9 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
     return (
       <div data-testid="eq-error">
         <p>{t(lang, 'verify.equivalence.error')}: {error}</p>
-        <button type="button" className={btnCls} onClick={() => void reload()}>
+        <Button  onClick={() => void reload()}>
           {t(lang, 'verify.equivalence.retry')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -353,7 +355,7 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
         <h1>{t(lang, 'verify.equivalence.title')}</h1>
         <p>{t(lang, 'verify.equivalence.subtitle')}</p>
         {!canEdit && <p data-testid="eq-readonly">{t(lang, 'verify.equivalence.readOnly')}</p>}
-        {error !== null && <p role="alert" data-testid="eq-error">{error}</p>}
+        {error !== null && <Alert level="error" lang={lang} testId="eq-error">{error}</Alert>}
         {notice !== null && <p data-testid="eq-notice">{notice}</p>}
       </header>
 
@@ -397,17 +399,16 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
                   {d.code}: {d.message}
                 </p>
               ))}
-              <button
-                type="button"
+              <Button
                 data-testid="eq-run"
-                className={btnCls}
+                
                 disabled={!canEdit || busy || definitionId === ''}
                 onClick={() => void doRun()}
               >
                 {busy && progress !== null
                   ? `${t(lang, 'verify.equivalence.running')} ${String(progress)}%`
                   : t(lang, 'verify.equivalence.run')}
-              </button>
+              </Button>
             </>
           )}
         </fieldset>
@@ -519,14 +520,14 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
             </label>
           </div>
           <div className="flex gap-2">
-            <button type="button" data-testid="eq-validate" className={btnCls} disabled={busy}
+            <Button data-testid="eq-validate"  disabled={busy}
               onClick={() => void doValidate(false)}>
               {t(lang, 'verify.equivalence.validate')}
-            </button>
-            <button type="button" data-testid="eq-save" className={btnCls}
+            </Button>
+            <Button data-testid="eq-save" 
               disabled={!canEdit || busy} onClick={() => void doValidate(true)}>
               {t(lang, 'verify.equivalence.save')}
-            </button>
+            </Button>
           </div>
           {validated !== null && (
             <div data-testid="eq-validated">
@@ -550,13 +551,13 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
           <ul>
             {runs.map((run) => (
               <li key={run.id}>
-                <button type="button" data-testid={`eq-run-item-${run.definitionId ?? run.id}`}
-                  className={btnCls} onClick={() => void openRun(run.id)}>
+                <Button data-testid={`eq-run-item-${run.definitionId ?? run.id}`}
+                   onClick={() => void openRun(run.id)}>
                   {run.definitionId ?? run.id} · {run.status}
                   {run.scorePercent !== undefined ? ` · ${run.scorePercent.toFixed(1)}%` : ''}
                   {run.effectiveVerdict !== undefined ? ` · ${run.effectiveVerdict}` : ''}
                   {run.bestEffort === true ? ` · ${t(lang, 'verify.equivalence.bestEffort')}` : ''}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -612,13 +613,13 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
               {result.tags.map((tag) => (
                 <tr key={tag.tag} data-testid={`eq-tag-${tag.tag}`}>
                   <td>
-                    <button type="button" className={btnCls}
+                    <Button 
                       onClick={() => {
                         setSelectedTag(tag.tag);
                         void fetchEquivalenceSeries(detail.id, tag.tag).then(setSeries);
                       }}>
                       {tag.tag}
-                    </button>
+                    </Button>
                   </td>
                   <td>{tag.classification}</td>
                   <td>{tag.diffSteps}</td>
@@ -637,11 +638,11 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
                           onChange={(e) => { setAcceptReason((prev) => ({ ...prev, [tag.tag]: e.target.value })); }
                           }
                         />
-                        <button type="button" data-testid={`eq-accept-${tag.tag}`}
-                          className={btnCls} disabled={!canEdit || busy}
+                        <Button data-testid={`eq-accept-${tag.tag}`}
+                           disabled={!canEdit || busy}
                           onClick={() => void doAccept(tag.tag)}>
                           {t(lang, 'verify.equivalence.accept')}
-                        </button>
+                        </Button>
                       </span>
                     )}
                   </td>
@@ -671,20 +672,20 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
             </div>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" data-testid="eq-report-html" className={btnCls}
+            <Button data-testid="eq-report-html" 
               disabled={busy} onClick={() => void doReport('html')}>
               {t(lang, 'verify.equivalence.reportHtml')}
-            </button>
-            <button type="button" data-testid="eq-report-xlsx" className={btnCls}
+            </Button>
+            <Button data-testid="eq-report-xlsx" 
               disabled={busy} onClick={() => void doReport('xlsx')}>
               {t(lang, 'verify.equivalence.reportXlsx')}
-            </button>
-            <button type="button" data-testid="eq-package" className={btnCls}
+            </Button>
+            <Button data-testid="eq-package" 
               disabled={!canEdit || busy} onClick={() => void doPackage()}>
               {detail.effectiveVerdict === 'pass'
                 ? t(lang, 'verify.equivalence.package')
                 : t(lang, 'verify.equivalence.packageDraft')}
-            </button>
+            </Button>
             <label>
               {t(lang, 'verify.equivalence.verifyPackage')}
               <input type="file" accept=".zip" data-testid="eq-verify-package"

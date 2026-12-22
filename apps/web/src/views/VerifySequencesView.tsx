@@ -18,6 +18,9 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
+import { Button } from '../ui/Button.js';
 
 type Step = SequenceDef['start'][number];
 
@@ -150,9 +153,7 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
     setSavedNote(null);
   }
 
-  const inputCls = 'min-h-11 rounded border border-line bg-transparent px-2 disabled:opacity-60';
-  const btnCls =
-    'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+  const inputCls = inputClassName;
 
   function stepRows(kind: 'start' | 'stop') {
     if (draft === null) return null;
@@ -250,29 +251,27 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                     </select>
                   </td>
                   <td className="whitespace-nowrap">
-                    <button type="button" className={btnCls} disabled={!canEdit} onClick={() => { move(i, -1); }}>
+                    <Button  disabled={!canEdit} onClick={() => { move(i, -1); }}>
                       {t(lang, 'verify.sequences.moveUp')}
-                    </button>{' '}
-                    <button type="button" className={btnCls} disabled={!canEdit} onClick={() => { move(i, 1); }}>
+                    </Button>{' '}
+                    <Button  disabled={!canEdit} onClick={() => { move(i, 1); }}>
                       {t(lang, 'verify.sequences.moveDown')}
-                    </button>{' '}
-                    <button
-                      type="button"
-                      className={btnCls}
+                    </Button>{' '}
+                    <Button
+                      
                       disabled={!canEdit}
                       onClick={() => { patch((d) => { d[kind].splice(i, 1); }); }}
                     >
                       {t(lang, 'verify.sequences.removeStep')}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <button
-          type="button"
-          className={`${btnCls} mt-2`}
+        <Button
+          className="mt-2"
           disabled={!canEdit}
           onClick={() => { patch((d) => {
               d[kind].push({
@@ -286,7 +285,7 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
           }
         >
           {t(lang, 'verify.sequences.addStep')}
-        </button>
+        </Button>
       </fieldset>
     );
   }
@@ -307,12 +306,12 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
         <p role="status" className="mt-4">{t(lang, 'verify.sequences.loading')}</p>
       )}
       {error !== null && (
-        <div role="alert" className="mt-4">
+        <Alert level="error" lang={lang}>
           <p>{t(lang, 'verify.sequences.error')}: {error}</p>
-          <button type="button" className={btnCls} onClick={() => void reload()}>
+          <Button  onClick={() => void reload()}>
             {t(lang, 'verify.sequences.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       {data !== null && data.sequences.length === 0 && (
         <p role="status" className="mt-4">{t(lang, 'verify.sequences.empty')}</p>
@@ -324,17 +323,16 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
           <ul className="mt-2 flex flex-wrap gap-2">
             {data.sequences.map((seq) => (
               <li key={seq.id}>
-                <button
-                  type="button"
+                <Button
+                  variant={seq.id === selectedId ? 'primary' : 'secondary'}
                   data-testid={`seq-item-${seq.id}`}
                   aria-pressed={seq.id === selectedId}
-                  className={`${btnCls} ${seq.id === selectedId ? 'font-bold' : ''}`}
                   onClick={() => void select(seq.id)}
                 >
                   {seq.id} — {seq.bound
                     ? t(lang, 'verify.sequences.bound')
                     : t(lang, 'verify.sequences.unboundBindings')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -543,24 +541,22 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                     value={p.expr}
                     onChange={(e) => { patch((d) => { (d.permissives[i] as { expr: string }).expr = e.target.value; }); }}
                   />
-                  <button
-                    type="button"
-                    className={btnCls}
+                  <Button
+                    
                     disabled={!canEdit}
                     onClick={() => { patch((d) => { d.permissives.splice(i, 1); }); }}
                   >
                     {t(lang, 'verify.sequences.removeStep')}
-                  </button>
+                  </Button>
                 </div>
               ))}
-              <button
-                type="button"
-                className={`${btnCls} mt-2`}
+              <Button
+                className="mt-2"
                 disabled={!canEdit}
                 onClick={() => { patch((d) => { d.permissives.push({ id: 'perm', expr: 'true' }); }); }}
               >
                 {t(lang, 'verify.sequences.addPermissive')}
-              </button>
+              </Button>
             </fieldset>
 
             <fieldset className="mt-4">
@@ -576,9 +572,8 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                     onChange={(e) => { patch((d) => { d.na[gsCase as GsCase] = e.target.value; }); }
                     }
                   />
-                  <button
-                    type="button"
-                    className={btnCls}
+                  <Button
+                    
                     disabled={!canEdit}
                     onClick={() => { patch((d) => {
                       const rest = { ...d.na };
@@ -587,12 +582,11 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                     }); }}
                   >
                     {t(lang, 'verify.sequences.removeStep')}
-                  </button>
+                  </Button>
                 </div>
               ))}
-              <button
-                type="button"
-                className={`${btnCls} mt-2`}
+              <Button
+                className="mt-2"
                 disabled={!canEdit}
                 onClick={() => { patch((d) => {
                     const next = GS_CASES.find((c) => d.na[c] === undefined);
@@ -601,13 +595,13 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                 }
               >
                 {t(lang, 'verify.sequences.addNa')}
-              </button>
+              </Button>
             </fieldset>
 
             {actionError !== null && (
-              <p role="alert" className="mt-4 text-sm" data-testid="seq-action-error">
+              <Alert level="error" lang={lang} testId="seq-action-error">
                 {actionError}
-              </p>
+              </Alert>
             )}
             {savedNote !== null && (
               <p role="status" className="mt-4 text-sm" data-testid="seq-saved">
@@ -616,35 +610,32 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
             )}
 
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
+              <Button
                 data-testid="seq-save"
                 onClick={() => void runSave()}
-                className={btnCls}
+                
                 disabled={!canEdit || busy !== null}
               >
                 {busy === 'save' ? t(lang, 'verify.sequences.saving') : t(lang, 'verify.sequences.save')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid="seq-delete"
-                className={btnCls}
+                
                 disabled={!canEdit || busy !== null || etag === null}
                 onClick={() => void runDelete()}
               >
                 {t(lang, 'verify.sequences.delete')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid="seq-preview"
-                className={btnCls}
+                
                 disabled={busy !== null || etag === null}
                 onClick={() => void runPreview()}
               >
                 {busy === 'preview'
                   ? t(lang, 'verify.sequences.previewing')
                   : t(lang, 'verify.sequences.preview')}
-              </button>
+              </Button>
             </div>
             {canEdit && (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -655,9 +646,9 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
                   value={newId}
                   onChange={(e) => { setNewId(e.target.value); }}
                 />
-                <button type="button" className={btnCls} onClick={createCopy}>
+                <Button  onClick={createCopy}>
                   {t(lang, 'verify.sequences.create')}
-                </button>
+                </Button>
               </div>
             )}
           </form>

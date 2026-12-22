@@ -22,11 +22,12 @@ import FatGateSign from './fat-gate-sign.js';
 import {
   currentResult,
   evidenceRefs,
-  fatBtnCls as btnCls,
   fatInputCls as inputCls,
   snapshotSteps,
   statusMark,
 } from './fat-shared.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 type Filter = 'all' | 'witness' | 'missing';
 
@@ -86,7 +87,7 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
     return (
       <section className="flex flex-col gap-4 p-4">
         <h1 className="text-xl font-bold">{t(lang, 'fat.f3.title')}</h1>
-        {error !== null ? <p role="alert">{error}</p> : <p>{t(lang, 'fat.procedures.loading')}</p>}
+        {error !== null ? <Alert level="error" lang={lang}>{error}</Alert> : <p>{t(lang, 'fat.procedures.loading')}</p>}
       </section>
     );
   }
@@ -113,12 +114,12 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
         <p data-testid="fat-witness-notice" className="rounded border border-line px-3 py-2">{notice}</p>
       )}
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>{error}</p>
-          <button type="button" className="min-h-11 underline" onClick={() => { void reload(); }}>
+          <Button variant="ghost"  onClick={() => { void reload(); }}>
             {t(lang, 'fat.procedures.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={t(lang, 'fat.f3.title')}>
@@ -129,11 +130,11 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
             ['missing', 'fat.f3.filterMissing'],
           ] as const
         ).map(([value, key]) => (
-          <button key={value} type="button" data-testid={`fat-witness-filter-${value}`}
-            aria-pressed={filter === value} className={btnCls}
+          <Button key={value} data-testid={`fat-witness-filter-${value}`}
+            aria-pressed={filter === value} 
             onClick={() => { setFilter(value); }}>
             {t(lang, key)}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -202,7 +203,7 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
                       <li key={p.id}>
                         [{p.severity}] {p.status} — {p.title}
                         {isWitness && comment.trim() !== '' && (
-                          <button type="button" className="ml-2 min-h-11 underline" disabled={busy}
+                          <Button variant="ghost" className="ml-2" disabled={busy}
                             onClick={() => {
                               void run(async () => {
                                 await commentFatPunch(p.id, comment);
@@ -211,7 +212,7 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
                               });
                             }}>
                             {t(lang, 'fat.f2.comment')}
-                          </button>
+                          </Button>
                         )}
                       </li>
                     ))}
@@ -221,8 +222,8 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
               <div className="mt-3 flex flex-wrap gap-2">
                 {isWitness && step.witnessRequired && !covered &&
                   detail.state !== 'signed' && detail.state !== 'closed' && (
-                  <button type="button" data-testid={`fat-witness-confirm-${step.id}`}
-                    className={btnCls} disabled={busy || result === undefined}
+                  <Button data-testid={`fat-witness-confirm-${step.id}`}
+                     disabled={busy || result === undefined}
                     onClick={() => {
                       void run(async () => {
                         const conf = await confirmFatWitness(detail.id, {
@@ -234,12 +235,12 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
                       });
                     }}>
                     {t(lang, 'fat.f3.confirm')}
-                  </button>
+                  </Button>
                 )}
                 {isWitness && myConfirmation !== undefined &&
                   detail.state !== 'signed' && detail.state !== 'closed' && (
-                  <button type="button" data-testid={`fat-witness-withdraw-${step.id}`}
-                    className={btnCls} disabled={busy || withdrawReason.trim() === ''}
+                  <Button data-testid={`fat-witness-withdraw-${step.id}`}
+                     disabled={busy || withdrawReason.trim() === ''}
                     onClick={() => {
                       void run(async () => {
                         const conf = await withdrawFatWitness(detail.id, {
@@ -251,11 +252,11 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
                       });
                     }}>
                     {t(lang, 'fat.f3.withdraw')}
-                  </button>
+                  </Button>
                 )}
                 {isWitness && (
-                  <button type="button" data-testid={`fat-witness-punch-${step.id}`}
-                    className={btnCls} disabled={busy}
+                  <Button data-testid={`fat-witness-punch-${step.id}`}
+                     disabled={busy}
                     onClick={() => {
                       void run(async () => {
                         const created = await createFatPunch({
@@ -274,7 +275,7 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
                       });
                     }}>
                     {t(lang, 'fat.f2.createPunch')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </article>
