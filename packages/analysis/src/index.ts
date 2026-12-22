@@ -114,3 +114,19 @@ export {
   type ParseSequenceResult,
   type SequenceValidateContext,
 } from './sequence.js';
+export {
+  EQUIVALENCE_DIR,
+  canonicalEquivalenceJson,
+  eqDiag,
+  equivalenceHash,
+  globToRegExp,
+  isValidGlob,
+  matchGlob,
+  matchesAnyGlob,
+  parseEquivalenceYaml,
+  serializeEquivalence,
+  validateEquivalence,
+  type EquivalenceValidateContext,
+  type EquivalenceValidateResult,
+  type ParseEquivalenceResult,
+} from './equivalence.js';

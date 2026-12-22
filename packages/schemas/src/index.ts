@@ -28,7 +28,7 @@ export {
   formatDuration,
   durationSchema,
 } from './duration.js';
-export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, SEQ_CATALOG, FAT_CATALOG, PUN_CATALOG, RPT_CATALOG, PKG_CATALOG, LOOP_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
+export { defineDiagnostics, PRJ_CATALOG, COM_CATALOG, SCL_CATALOG, LAD_CATALOG, PL_CATALOG, IO_CATALOG, TS_CATALOG, CE_CATALOG, HMI_CATALOG, BRG_CATALOG, PSA_CATALOG, S7_CATALOG, VER_CATALOG, SML_CATALOG, TIA_CATALOG, STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG, REF_CATALOG, SRC_CATALOG, CON_CATALOG, TOP_CATALOG, DR_CATALOG, REC_CATALOG, PID_CATALOG, RUN_CATALOG, VF_CATALOG, SEQ_CATALOG, FAT_CATALOG, PUN_CATALOG, RPT_CATALOG, PKG_CATALOG, LOOP_CATALOG, EQ_CATALOG, IO_CODES, CE_CODES, DIAGNOSTIC_CODE_RE } from './diagnostics-catalog.js';
 export type { DiagnosticInfo, DiagnosticCatalog, IoCode, CeCode } from './diagnostics-catalog.js';
 export { equipmentFileSchema, equipmentInstanceSchema, sourceSpecSchema } from './equipment.js';
 export type { EquipmentInstance, SourceSpec } from './equipment.js';
@@ -711,6 +711,42 @@ export {
   fatPackageBuildBodySchema,
   packageVerifyBodySchema,
 } from './report.js';
+export {
+  EQUIVALENCE_ID_RE,
+  equivalenceAcceptBodySchema,
+  equivalenceCandidateSchema,
+  equivalenceClassificationSchema,
+  equivalenceCompareSchema,
+  equivalenceDefinitionSchema,
+  equivalenceInputsSchema,
+  equivalenceReferenceSchema,
+  equivalenceRunBodySchema,
+  equivalenceSourceSchema,
+  equivalenceValidateBodySchema,
+} from './equivalence.js';
+export type {
+  EquivalenceAccepted,
+  EquivalenceCandidate,
+  EquivalenceClassification,
+  EquivalenceCompare,
+  EquivalenceDefinition,
+  EquivalenceDefinitionDto,
+  EquivalenceDefinitionsDto,
+  EquivalenceInputs,
+  EquivalenceReference,
+  EquivalenceResult,
+  EquivalenceRunBody,
+  EquivalenceRunDetailDto,
+  EquivalenceRunDto,
+  EquivalenceSeriesDto,
+  EquivalenceSideInfo,
+  EquivalenceSource,
+  EquivalenceTagResult,
+  EquivalenceValidateBody,
+  EquivalenceValidateDto,
+  EquivalenceVerdictView,
+  EquivalenceAcceptBody,
+} from './equivalence.js';
 export type {
   ReportKind,
   ReportFormat,
