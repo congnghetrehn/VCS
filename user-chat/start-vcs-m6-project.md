@@ -629,3 +629,12 @@ Chốt A: ghi guardrail Electron vào plan/spec, spike đóng gói ở M6.7, ch�
 
 ## 2026-12-22 15:10 +07 — Charmy_03
 Dạ, em Mi ghi quyết định, đưa guardrail vào plan P6.7.0/M6.8 và đã báo luồng PLC zip để sidecar rung tuân thủ ngay từ đầu ạ. Spike Electron ở M6.7.
+
+## 2026-12-22 16:19 +07 — Charmy_03
+P6.3.12 xong PR #183 merge develop `b9f5486`, unit 6673/1, Windows 8/8. Tổng hợp gate: bắt 8 nhóm lỗi, quan trọng nhất verify gói qua mặt sửa đồng bộ; unit 2 vòng, CI 2 vòng, Windows 2 lượt. Trình G6.3 + OQ-538…612 xác nhận; sau đó P6.7.0.
+
+## 2026-12-22 16:21 +07 — anh Tiến
+Xác nhận G6.3 + OQ-538…OQ-612, em chạy tiếp P6.7.0 như đã chốt A
+
+## 2026-12-22 16:21 +07 — Charmy_03
+Dạ, em Mi chạy P6.7.0 gate full ngay ạ, commit đầu docs/plans/P6.7.0.md kèm ghi xác nhận G6.3. Xong em báo kèm tổng hợp gate, rồi tới M6.8 rung.
