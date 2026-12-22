@@ -114,6 +114,13 @@ module.exports = {
       from: { path: PKG('fat') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'fat') },
     },
+    {
+      // M6 §9.11 (P6.3.9): report -> schemas, fat (content hash ký lite).
+      name: 'report-deps',
+      severity: 'error',
+      from: { path: PKG('report') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'fat', 'report') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

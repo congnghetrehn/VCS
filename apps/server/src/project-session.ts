@@ -56,7 +56,9 @@ import { registerJobsRoutes } from './routes/v1/jobs.js';
 import { registerAuditRoutes } from './routes/v1/audit.js';
 import { registerBaselinesRoutes } from './routes/v1/baselines.js';
 import { FatService } from './fat-service.js';
+import { ReportService } from './report-service.js';
 import { registerFatRoutes } from './routes/v1/fat.js';
+import { registerReportRoutes } from './routes/v1/reports.js';
 import { DataService, aggregateProblems } from './data-service.js';
 import { SourceService } from './source-service.js';
 import { ConsistencyService } from './consistency-service.js';
@@ -200,6 +202,7 @@ export class ProjectSession {
   readonly verify: VerifyService;
   readonly runStore: RunStoreService;
   readonly fat: FatService;
+  readonly reports: ReportService;
   readonly builder: BuilderService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
@@ -243,6 +246,7 @@ export class ProjectSession {
       verify: VerifyService;
       runStore: RunStoreService;
       fat: FatService;
+      reports: ReportService;
       builder: BuilderService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
@@ -280,6 +284,7 @@ export class ProjectSession {
     this.verify = parts.verify;
     this.runStore = parts.runStore;
     this.fat = parts.fat;
+    this.reports = parts.reports;
     this.builder = parts.builder;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
@@ -323,6 +328,7 @@ export class ProjectSession {
         this.sequences.diagnostics(),
         this.verify.diagnostics(),
         this.fat.diagnostics(),
+        this.reports.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -495,6 +501,9 @@ export class ProjectSession {
         hub.eventBus.publish(topic, type, data);
       },
     });
+    const reports = new ReportService(dir, {
+      repo, artifacts, fat, verify, designReview, consistency,
+    });
     hub.setSnapshotProvider('fat', (topic) => ({
       sessionId: topic.slice('fat:'.length),
       hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation/fat.execute/fat.evidence/fat.witness/fat.sign/fat.delta',
@@ -520,6 +529,7 @@ export class ProjectSession {
             sequences.diagnostics(),
             verify.diagnostics(),
             fat.diagnostics(),
+            reports.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -622,6 +632,7 @@ export class ProjectSession {
       verify,
       runStore,
       fat,
+      reports,
       builder,
       snapshots,
       diagnosticsRing,
@@ -660,6 +671,11 @@ export class ProjectSession {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path: 'fat/procedures', etag: null });
       },
+    });
+    registerReportRoutes(fastify, {
+      reports: this.reports,
+      auth,
+      allowedOrigins: config.allowedOrigins,
     });
     registerDataRoutes(fastify, {
       data: this.data,

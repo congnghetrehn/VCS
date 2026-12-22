@@ -163,6 +163,13 @@
 | `PJ-E018` | error | Mẫu dự án không tồn tại hoặc không sao chép được | Mẫu hợp lệ: hello-tags, motor-interlock, crusher-sequence (thư mục examples/ cạnh bản cài hoặc VCS_EXAMPLES_DIR). Kiểm tra bản cài rồi tạo lại. |
 | `PJ-W001` | warning | Đóng dự án quá trần chờ (job/adapter không dừng) | Job/adapter phớt lờ tín hiệu hủy đã bị đánh dấu lỗi và việc đóng vẫn tiếp tục; kiểm tra log job/adapter rồi mở lại dự án nếu cần. |
 | `PJ-W002` | warning | Xuất gói dự án đã loại trừ file bí mật/không được đóng gói | File *.env*, *token*, *secret*, khóa *.pem/*.key, .git/, node_modules/, fixtures-real/ và workspace.yaml không bao giờ vào gói; chuyển bí mật qua kênh riêng nếu cần. |
+| `PKG-E001` | error | Đóng gói FAT không hợp lệ (phiên/nguồn) | Kiểm tra session id; gói chỉ đóng từ phiên FAT có snapshot + baseline gắn, evidence đọc được nguyên byte. |
+| `PKG-E002` | error | Phiên chưa complete — chỉ đóng gói DRAFT | Bản chính chỉ cho phiên completed|signed|closed. Phiên chưa complete đóng gói DRAFT đóng dấu report/manifest bằng lựa chọn draft tường minh. |
+| `PKG-E003` | error | Tệp giống bí mật bị chặn khỏi gói FAT | Tên tệp .env*/token/secret/password/credential/api-key/*.pem/*.key/*.p12/*.pfx/khóa riêng không bao giờ vào gói (hàng rào như baseline P6.3.6); đổi tên evidence hoặc chuyển bí mật qua kênh riêng. |
+| `PKG-E004` | error | Gói vượt trần kích thước/số entry khi verify | Zip tải lên vượt trần nén/số entry/tổng giải nén chống zip-bomb; chia nhỏ evidence hoặc kiểm tra lại tệp đã chọn. |
+| `PKG-E005` | error | Verify gói FAT lệch (hash/thừa/thiếu/đổi tên/content_hash) | Từng tệp/mục lệch được liệt kê: sha256 không khớp manifest/SHA256SUMS, tệp thừa/thiếu/đổi tên, hoặc content_hash/definition hash/snapshot hash không khớp — gói đã bị sửa sau đóng gói, đóng gói lại từ phiên gốc. |
+| `PKG-E006` | error | Gói FAT hỏng (không phải zip/manifest không đọc được) | Tệp không mở được như zip v1, thiếu manifest.json/SHA256SUMS hoặc manifest sai schema — chọn đúng tệp gói .zip do VCS đóng. |
+| `PKG-W001` | warning | Gói FAT DRAFT — phiên chưa complete | Gói đóng dấu DRAFT trên report + manifest vì phiên chưa completed|signed|closed; không dùng làm bằng chứng nghiệm thu chính thức. |
 | `PL-E001` | error | Model không tồn tại trong registry | Kiểm tra tên model trong cấu hình; model phải được đăng ký trước khi dùng. |
 | `PL-E002` | error | Tag không khớp kind của role | Gán tag có signal.kind khớp role (DI/DO/AI/AO). |
 | `PL-E003` | error | Thiếu tag bắt buộc cho role | Gán tag cho role bắt buộc, hoặc khai báo role là optional trong model. |
@@ -221,6 +228,13 @@
 | `REF-W002` | warning | Vị trí tham chiếu không sửa tự động được khi rename | Viết lại scalar dạng plain/quoted một dòng rồi rename lại, hoặc sửa tay vị trí đã báo sau rename. |
 | `REF-W003` | warning | Graph bỏ qua định nghĩa trùng hoặc file không parse được | Xóa/đổi tên định nghĩa trùng, hoặc sửa cú pháp YAML/JSON của file đã báo. |
 | `REF-W004` | warning | Rename tag có địa chỉ/nguồn I/O list — nguy cơ lệch nguồn ngoài | Cập nhật I/O list/SCADA/tài liệu ngoài nếu tên tag là hợp đồng giao tiếp. |
+| `RPT-E001` | error | Mẫu báo cáo reports/template.yaml không hợp lệ | Mẫu core-reports là cấu hình khai báo strict (logo/số tài liệu/revision/mục bật-tắt/ngôn ngữ vi|en|bilingual/khổ giấy); trường lạ, script hoặc HTML tùy ý bị chặn — sửa theo vị trí đã báo, VCS không lặng lẽ quay về mặc định. |
+| `RPT-E002` | error | Loại báo cáo/nguồn không hợp lệ hoặc không tìm thấy | kind fat cần sourceId là phiên FAT, kind run cần sourceId là run; kiểm tra id nguồn và loại báo cáo đã chọn. |
+| `RPT-E003` | error | Sinh báo cáo thất bại (dữ liệu/evidence thiếu hoặc hỏng) | Evidence/baseline/snapshot thiếu hoặc hash lệch được nêu rõ trong thông báo; khôi phục dữ liệu gốc rồi sinh lại, báo cáo không điền số giả thay chỗ thiếu. |
+| `RPT-E004` | error | PDF không sinh được: môi trường không có Chromium headless | VCS không sinh PDF giả. Tải bản HTML tự chứa rồi mở trình duyệt, Ctrl+P → Save as PDF; hoặc cài Chromium và đặt VCS_CHROMIUM_PATH trỏ tới binary. |
+| `RPT-E005` | error | Không đủ quyền vai cho báo cáo/gói FAT | Engineer sinh báo cáo/đóng gói/verify; witness xem/tải/verify; instructor xem/tải; trainee 403. Kiểm tra vai của token hiện tại. |
+| `RPT-W001` | warning | Loại báo cáo chưa có dữ liệu — phase mở | SAT/loop-check/equivalence/calibration/training chưa có dữ liệu-phase tương ứng nên VCS hiện chưa có tường minh, không sinh báo cáo rỗng giả. |
+| `RPT-W002` | warning | Evidence vượt trần nhúng data-URI trong HTML | Evidence lớn không nhúng vào HTML tự chứa; báo cáo liên kết tên tệp + artifact id kèm ghi chú, bản nguyên byte nằm trong gói FAT evidence/. |
 | `RUN-E001` | error | Không tìm thấy snapshot | Kiểm tra id snapshot trong .vcs/snapshots/index.json của dự án đang mở. |
 | `RUN-E002` | error | Snapshot bị khóa bởi controller ngoài không hỗ trợ snapshot | capabilities.snapshot=false (vd PLCSIM/S7/OPC UA): trạng thái PLC ngoài không khôi phục được nên VCS chặn tạo/khôi phục thay vì snapshot một phần. Dùng SoftPlc/lockstep có snapshot, hoặc ghi recording best-effort. |
 | `RUN-E003` | error | Index snapshot hỏng hoặc sai schema | Kiểm tra .vcs/snapshots/index.json (JSON schema vcs-snapshot-index v1); artifact gzip còn trong .vcs/artifacts, xóa index hỏng để bắt đầu lại sẽ mất danh mục tên. |

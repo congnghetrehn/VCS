@@ -9,6 +9,7 @@ import { goldenRunCommand } from './golden.js';
 import { importIoCommand } from './import-io.js';
 import { plantRunCommand, plantValidateCommand } from './plant.js';
 import { reportBuildCommand } from './report.js';
+import { packageBuildCommand, packageVerifyCommand } from './package.js';
 import { reqImportCommand } from './req.js';
 import { suggestCommand } from './suggest.js';
 import { runCommand, runRecordCommand, runReplayCommand, runToTestCommand } from './run.js';
@@ -327,15 +328,42 @@ export function createProgram(): Command {
       },
     );
 
-  const report = program.command('report').description('Lệnh liên quan tới báo cáo FAT (M3 §10)');
+  const report = program.command('report').description('Lệnh liên quan tới báo cáo FAT (M3 §10, P6.3.9)');
   report
     .command('build')
-    .description('Dựng lại HTML từ results.json (exit 0 ok, 2 results.json không hợp lệ, 3 sai tham số)')
-    .argument('[file]', 'file results.json')
-    .option('--lang <vi|en>', 'ngôn ngữ báo cáo (mặc định theo results.json)')
-    .option('--out <file>', 'file HTML ra (mặc định report.html cùng thư mục results.json)')
-    .action(async (file: string | undefined, opts: { lang?: string; out?: string }) => {
+    .description('Dựng HTML từ results.json, hoặc báo cáo dự án theo --kind (exit 0 ok, 2 không hợp lệ/cổng, 3 sai tham số)')
+    .argument('[file]', 'file results.json hoặc thư mục dự án')
+    .option('--lang <vi|en|bilingual>', 'ngôn ngữ báo cáo')
+    .option('--out <file>', 'file ra (mặc định theo tên báo cáo)')
+    .option('--kind <kind>', 'loại báo cáo dự án: fat|run|coverage|design-review|consistency|traceability')
+    .option('--source <id>', 'nguồn: sessionId (fat) hoặc runId (run)')
+    .option('--format <format>', 'định dạng: html|xlsx|json|junit|pdf')
+    .option('--json', 'in JSON')
+    .action(async (file: string | undefined, opts: { lang?: string; out?: string; kind?: string; source?: string; format?: string; json?: boolean }) => {
       process.exitCode = await reportBuildCommand(file, opts);
+    });
+
+  const pkg = program.command('package').description('Gói FAT ZIP + verify độc lập (P6.3.9)');
+  pkg
+    .command('build')
+    .description('Đóng gói FAT một phiên (exit 0 ok, 2 cổng/không hợp lệ, 3 sai tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[sessionId]', 'id phiên FAT')
+    .option('--out <file>', 'file ZIP ra')
+    .option('--draft', 'đóng gói DRAFT (phiên chưa complete)')
+    .option('--pdf', 'kèm report.pdf (cần Chromium)')
+    .option('--lang <vi|en|bilingual>', 'ngôn ngữ báo cáo trong gói')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, sessionId: string | undefined, opts: { out?: string; draft?: boolean; pdf?: boolean; lang?: string; json?: boolean }) => {
+      process.exitCode = await packageBuildCommand(dir, sessionId, opts);
+    });
+  pkg
+    .command('verify')
+    .description('Verify gói FAT không DB (exit 0 đạt, 2 lệch, 3 hỏng/sai tham số)')
+    .argument('[file]', 'file ZIP gói FAT')
+    .option('--json', 'in JSON')
+    .action(async (file: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await packageVerifyCommand(file, opts);
     });
 
   const req = program.command('req').description('Lệnh liên quan tới requirements (M3 §10.3)');
