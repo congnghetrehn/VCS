@@ -70,7 +70,7 @@ import {
 import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.js';
 import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence.js';
 import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './mutation.js';
-import { intakeDoctorCommand, intakeInspectCommand } from './intake.js';
+import { intakeDiffCommand, intakeDiffVerifyCommand, intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1251,6 +1251,23 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (file: string | undefined, opts: { json?: boolean; timeoutMs?: string }) => {
       process.exitCode = await intakeInspectCommand(file, opts);
+    });
+  intake
+    .command('diff')
+    .description('Diff tư vấn hai snapshot viewer JSON (P6.8.3; exit 0 diff xong, 2 không so được, 3 tham số sai; không kết luận FAT)')
+    .argument('[left]', 'snapshot viewer JSON phía trái')
+    .argument('[right]', 'snapshot viewer JSON phía phải')
+    .option('--json', 'in JSON')
+    .action(async (left: string | undefined, right: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await intakeDiffCommand(left, right, opts);
+    });
+  intake
+    .command('diff-verify')
+    .description('Verify gói ZIP change report diff tư vấn (exit 0 đạt, 2 lệch, 3 hỏng)')
+    .argument('[file]', 'gói ZIP change report')
+    .option('--json', 'in JSON')
+    .action(async (file: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await intakeDiffVerifyCommand(file, opts);
     });
 
   return program;

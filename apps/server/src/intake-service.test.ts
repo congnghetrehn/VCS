@@ -7,7 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { IntakeInspectWithViewerResult, IntakeViewerSnapshot } from '@vcs/importers';
+import { verifyIntakeDiffPackage, type IntakeInspectWithViewerResult, type IntakeViewerSnapshot } from '@vcs/importers';
 import { ArtifactStore, StoreRepo, openStore, type RunStore } from '@vcs/store';
 import { IntakeService, IntakeServiceError, type IntakeInspectFn } from './intake-service.js';
 
@@ -471,5 +471,59 @@ describe('IntakeService P6.8.2', () => {
       entry.intake?.snapshotArtifact ?? '', bad.id));
     await expect(svc.exportTags(entry.id, 'csv', { actor: 'wit', role: 'witness' }))
       .rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INTAKE-E016' })] });
+  });
+});
+
+describe('IntakeService baseline/diff P6.8.3', () => {
+  it('baseline tư vấn: tạo/list/diff/export ZIP verify/audit; treo → INTAKE-E018', async () => {
+    const { dir, svc, audit, tempPath } = await setup();
+    const first = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const second = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+
+    const baseline = await svc.createBaseline({
+      archiveId: first.entry.id, name: 'Baseline S3', note: 'tu van', actor: ENGINEER,
+    });
+    expect(baseline.fingerprint).toBe(first.entry.intake?.fingerprint);
+    expect(readFileSync(join(dir, 'sources', 'sources.yaml'), 'utf8')).toContain('intakeBaselines:');
+    expect(svc.listBaselines()).toEqual([{ baseline, archivePresent: true }]);
+
+    const { diff, meta } = await svc.diffArchives({
+      baselineId: baseline.id, rightId: second.entry.id,
+    });
+    expect(meta).toEqual({ leftId: first.entry.id, rightId: second.entry.id, baselineId: baseline.id });
+    expect(diff.items).toEqual([]);
+    expect(diff.label.grade).toBe('evidence-grade-advisory');
+    expect(diff.limitations.join(' ')).toContain('CHƯA CHẠY');
+
+    for (const format of ['html', 'json', 'xlsx', 'zip'] as const) {
+      const out = await svc.exportDiff(
+        { baselineId: baseline.id, rightId: second.entry.id }, format, ENGINEER,
+      );
+      expect(out.filename.endsWith(`.${format}`)).toBe(true);
+      if (format === 'zip') {
+        const verified = await verifyIntakeDiffPackage(out.bytes);
+        expect(verified.ok).toBe(true);
+        expect(verified.manifest?.baselineId).toBe(baseline.id);
+      }
+      if (format === 'html') expect(out.bytes.toString('utf8')).toContain('không phải bằng chứng/kết luận FAT');
+    }
+    expect(audit.map((a) => a.action)).toContain('intake.baseline_created');
+    expect(audit.filter((a) => a.action === 'intake.diff_exported')).toHaveLength(4);
+
+    svc.remove(first.entry.id, ENGINEER);
+    expect(svc.listBaselines()[0]?.archivePresent).toBe(false);
+    await expect(
+      svc.diffArchives({ baselineId: baseline.id, rightId: second.entry.id }),
+    ).rejects.toMatchObject({
+      status: 422,
+      diagnostics: [expect.objectContaining({ code: 'INTAKE-E018' })],
+    });
+
+    svc.removeBaseline(baseline.id, ENGINEER);
+    expect(svc.listBaselines()).toEqual([]);
+    expect(audit.map((a) => a.action)).toContain('intake.baseline_removed');
+    await expect(
+      svc.diffArchives({ rightId: second.entry.id }),
+    ).rejects.toMatchObject({ status: 422 });
   });
 });

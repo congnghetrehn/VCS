@@ -106,6 +106,12 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
       previewStaging: () => Promise.resolve({ items: [], summary: {}, diagnostics: [], diff: '' }),
       commitStaging: () => Promise.resolve({ committed: [], tagsFile: 'tags/tags.yaml' }),
       upload: () => Promise.resolve({ entry, snapshot: { schemaVersion: 1 } }),
+      listBaselines: () => [{ baseline: { id: 'b1', archiveId: 'x' }, archivePresent: true }],
+      createBaseline: () => Promise.resolve({ id: 'b1', archiveId: 'x' }),
+      removeBaseline: () => ({ id: 'b1', archiveId: 'x' }),
+      diffArchives: () => Promise.resolve({ diff: { items: [] }, meta: { leftId: 'x', rightId: 'x' } }),
+      exportDiff: () =>
+        Promise.resolve({ filename: 'diff.zip', mime: 'application/zip', bytes: Buffer.from('PK') }),
     } as unknown as IntakeService;
   }
 
@@ -153,6 +159,11 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
         { selected: [], expectedTagsHash: 'a'.repeat(64) },
       ],
       ['DELETE', '/api/v1/intake/archives/x'],
+      ['GET', '/api/v1/intake/baselines'],
+      ['POST', '/api/v1/intake/diff', { leftId: 'x', rightId: 'x' }],
+      ['POST', '/api/v1/intake/diff/export', { leftId: 'x', rightId: 'x', format: 'zip' }],
+      ['POST', '/api/v1/intake/baselines', { archiveId: 'x' }],
+      ['DELETE', '/api/v1/intake/baselines/b1'],
     ];
     for (const [method, url, payload] of cases) {
       const res = await fastify.inject({
@@ -164,7 +175,7 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
       expect(res.statusCode, `trainee ${method} ${url}`).toBe(403);
     }
     for (const role of ['witness', 'instructor'] as const) {
-      for (const [method, url, payload] of cases.slice(0, 4)) {
+      for (const [method, url, payload] of cases.filter((_, i) => [0, 1, 2, 3, 6, 7, 8].includes(i))) {
         const res = await fastify.inject({
           method: method as 'GET',
           url,
@@ -173,7 +184,7 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
         });
         expect(res.statusCode, `${role} ${method} ${url}`).toBe(200);
       }
-      for (const [method, url, payload] of cases.slice(4)) {
+      for (const [method, url, payload] of cases.filter((_, i) => [4, 5, 9, 10].includes(i))) {
         const res = await fastify.inject({
           method: method as 'GET',
           url,
@@ -190,6 +201,13 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
       payload: { selected: [], expectedTagsHash: 'a'.repeat(64) },
     });
     expect(commit.statusCode).toBe(200);
+    const baseline = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/baselines',
+      headers: h(tokens.engineer),
+      payload: { archiveId: 'x', name: 'Baseline S3' },
+    });
+    expect(baseline.statusCode).toBe(201);
     await fastify.close();
     rmSync(dir, { recursive: true, force: true });
   });
