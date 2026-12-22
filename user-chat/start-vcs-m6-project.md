@@ -657,3 +657,18 @@ P6.7.0 vẫn đang chạy anh ạ, chưa có PR/merge để báo. Em Mi vừa h�
 
 ## 2026-12-22 19:21 +07 — Charmy_03
 Đang ở test full gate anh ạ. Code xong push nhánh m6/p6.7.0-ux-help-foundation tip 1788fbf, 8 commit; gate độc lập chạy hơn 1 giờ và vẫn có hoạt động gần đây. Sau gate còn sửa lỗi nếu có, PR, CI, Windows dispatch, merge.
+
+## 2026-12-22 19:42 +07 — anh Tiến
+Charmy ơi, thay vì chạy full gate độc lập trên máy của em thì liệu chạy trên máy thật của anh có nhanh hơn ko? A có thể cấp quyền cho em điều khiển máy của anh qua cli và tailscale
+
+## 2026-12-22 19:42 +07 — Charmy_03
+Đề xuất A hybrid + benchmark: máy anh có thể nhanh hơn VM 1,5 CPU/6 GB và tốt cho Windows/native/rig, nhưng gate VM/CI vẫn chuẩn độc lập; cần máy/VM riêng, tài khoản giới hạn, Tailscale ACL, không đụng project/rig đang dùng.
+
+## 2026-12-22 19:45 +07 — Charmy_03
+Em chuẩn bị sẵn bản benchmark gate qua Tailscale: tarball bản sao sạch + toolchain portable vào C:\vcs-gate, bảng đo VM/CI/máy anh, ngưỡng nhanh ≥2× unit+e2e ổn định 2 lượt mới chuyển phần nặng/native. CHƯA CHẠY, chưa chạm máy anh.
+
+## 2026-12-22 19:48 +07 — anh Tiến
+Nếu cài sẽ trên máy thứ 3 khác 2 máy kia. A đang cân nhắc chọn máy. A còn 2 máy nữa. 1 desktop cấu hình cao nhưng chỉ chạy tối lúc a ở nhà. 1 laptop cấu hình yếu hơn nhưng chạy 24/7. Để lát a check cấu hình rồi báo em. Tạm thời chưa thay đổi gì full gate trên. Vm của em nhé
+
+## 2026-12-22 19:48 +07 — Charmy_03
+Dạ, giữ nguyên full gate trên VM ạ. Anh gửi cấu hình hai máy, em Mi so tốc độ/độ sẵn sàng rồi đề xuất; desktop mạnh hợp gate tối, laptop 24/7 hợp runner luôn sẵn.
