@@ -120,3 +120,52 @@ export type {
   EquipmentDiffResult,
   ParseScadaResult,
 } from './table/table-import.js';
+
+export {
+  DEFAULT_INTAKE_LIMITS,
+  intakeDiag,
+  resolveIntakeLimits,
+} from './intake/model.js';
+export type {
+  IntakeCounts,
+  IntakeFact,
+  IntakeInspectResult,
+  IntakeLimits,
+  RungBinarySource,
+  RungHealth,
+} from './intake/model.js';
+export {
+  clearRungHealthCache,
+  findPackagedSidecarDir,
+  getRungHealth,
+  loadRungManifest,
+  packagedSidecarDirCandidates,
+  parseRungManifest,
+  rungManifestSchema,
+  sha256File,
+} from './intake/rung-manifest.js';
+export type {
+  RungHealthOptions,
+  RungManifest,
+  RungManifestEntry,
+} from './intake/rung-manifest.js';
+export {
+  filteredSidecarEnv,
+  mapRungDiagnostic,
+  mapRungOpen,
+  parseSidecarJson,
+  runSidecar,
+  rungDoctorSchema,
+  rungErrorSchema,
+  rungOpenSchema,
+} from './intake/rung-sidecar.js';
+export type {
+  MappedRungOpen,
+  RungDiagnostic,
+  RungDoctor,
+  RungError,
+  RungOpen,
+  SidecarFailureKind,
+  SidecarRunOptions,
+  SidecarRunResult,
+} from './intake/rung-sidecar.js';

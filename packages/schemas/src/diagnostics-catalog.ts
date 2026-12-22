@@ -1933,10 +1933,36 @@ export const MUT_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'MUT-W004': { severity: 'warning', title: 'Score mutation dưới ngưỡng gate mutation.minScore', hint: 'Score đã phân loại của run mutation done gần nhất dưới mutation.minScore trong verify/verify.yaml (hoặc chưa có run/mẫu số 0); thêm test giết mutant sống, phân loại equivalent có lý do, hoặc hạ ngưỡng tường minh trong verify.yaml.' },
 });
 
+/** Danh mục mã intake archive PLC bằng sidecar rung (M6.8, P6.8.1
+ * docs/plans/P6.8.1.md). Rung chỉ intake/tư vấn; exporter Openness vẫn
+ * nguồn chuẩn FAT. Mã dài INTAKE-* theo plan phase. */
+export const INTAKE_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'INTAKE-E001': { severity: 'error', title: 'Sidecar rung không khả dụng (thiếu binary/nền tảng chưa đóng gói)', hint: 'Đặt binary rung đúng version vào sidecars/rung cạnh bản phát hành/kit, cấu hình nội bộ server/Electron resources, hoặc env VCS_RUNG_BIN tường minh. VCS không dùng PATH mặc định và không tự tải; phần còn lại của VCS vẫn chạy.' },
+  'INTAKE-E002': { severity: 'error', title: 'Binary rung sai checksum/kích thước hoặc entry manifest chưa verify', hint: 'Không thực thi binary lạ. Thay bằng binary release chính thức khớp SHA-256 + kích thước trong sidecars/rung/manifest.json; entry chưa verify phải đo thật rồi mới cập nhật manifest.' },
+  'INTAKE-E003': { severity: 'error', title: 'rung doctor thất bại hoặc version/model/canonical lệch kỳ vọng', hint: 'Kiểm tra binary rung đúng version ghim trong manifest (model/canonical version kỳ vọng); nâng version rung là quyết định riêng kèm fixture hồi quy S10.' },
+  'INTAKE-E004': { severity: 'error', title: 'Manifest sidecar rung không hợp lệ', hint: 'Sửa sidecars/rung/manifest.json theo schema strict: version, platform/arch, đường dẫn tương đối, kích thước, SHA-256, model/canonical kỳ vọng, nguồn release, license/notice.' },
+  'INTAKE-E005': { severity: 'error', title: 'Archive hỏng hoặc không phải zip theo nội dung', hint: 'File không có magic zip, central directory hỏng/cắt ngắn, hoặc cấu trúc zip không nhất quán. Chọn đúng file archive gốc; VCS nhận diện theo nội dung, không theo đuôi .zap21/.zip.' },
+  'INTAKE-E006': { severity: 'error', title: 'Archive chứa entry không an toàn', hint: 'Entry traversal/tuyệt đối/ổ Windows/backslash thoát, trùng tên hoặc trùng chuẩn hóa hoa-thường/Unicode, symlink/hardlink/device, hoặc entry mã hóa đều bị từ chối trước khi sidecar chạy. Archive lại từ TIA và kiểm tra nguồn file.' },
+  'INTAKE-E007': { severity: 'error', title: 'Archive vượt giới hạn intake', hint: 'File/entry/tổng giải nén khai báo/tỉ lệ nén vượt trần cấu hình (mặc định 1 GiB, 100.000 entry, 4 GiB giải nén, 100:1) — dấu hiệu zip bomb hoặc archive quá lớn cho intake. Kiểm tra file gốc, không nới trần lặng lẽ.' },
+  'INTAKE-E008': { severity: 'error', title: 'Sidecar rung từ chối file archive', hint: 'Rung báo file không đọc được/không hỗ trợ (message gốc giữ trong chi tiết). Kiểm tra định dạng/version TIA của archive; exporter Openness vẫn là đường chuẩn dự phòng.' },
+  'INTAKE-E009': { severity: 'error', title: 'Chạy sidecar rung thất bại (spawn/timeout/hủy/vượt trần output/exit lạ)', hint: 'Xem chi tiết kèm theo: timeout mặc định 120 s, stdout ≤ 64 MiB, stderr ≤ 1 MiB. Thử lại với file nhỏ hơn hoặc kiểm tra binary/quyền thực thi; VCS không sinh kết quả giả.' },
+  'INTAKE-E010': { severity: 'error', title: 'JSON stdout của sidecar rung sai schema', hint: 'Output sidecar là dữ liệu ngoài và phải qua zod schema chặt; trường lạ/thiếu/sai kiểu không vào model. Kiểm tra version rung khớp manifest, ghi lại stdout để đối chiếu.' },
+  'INTAKE-E011': { severity: 'error', title: 'File gốc thay đổi trong lúc intake hoặc bản sao tạm lệch hash', hint: 'Hash gốc trước/sau không khớp nên kết quả bị hủy. Đóng chương trình đang sửa file, archive lại rồi inspect lại.' },
+  'INTAKE-E012': { severity: 'error', title: 'File đầu vào intake không tồn tại/không phải file thường/không đọc được', hint: 'Kiểm tra đường dẫn file archive; thư mục, symlink tới ngoài phạm vi, FIFO/device không được inspect trực tiếp.' },
+  'INTAKE-E013': { severity: 'error', title: 'Nền tảng/arch không có entry sidecar rung trong manifest', hint: 'Đóng gói binary rung cho đúng platform/arch kèm SHA-256 đã verify vào manifest, hoặc chạy intake trên nền tảng đã đóng gói.' },
+  'INTAKE-E014': { severity: 'error', title: 'Rung báo diagnostic mức error khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết; phần liên quan không được coi là đã đọc. Đối chiếu exporter Openness trước khi kết luận.' },
+  'INTAKE-W001': { severity: 'warning', title: 'Block know-how-protected là opaque, logic không được đọc', hint: 'Block protected chỉ hiện tên/kind/number + diagnostic; interface đầy đủ chỉ có qua exporter Openness. Không suy đoán logic/hằng số protected.' },
+  'INTAKE-W002': { severity: 'warning', title: 'Archive chỉ hiện trạng thái đã lưu (saved-state-only)', hint: 'File archive giữ các phiên bản cũ của đối tượng; rung chỉ hiện trạng thái đã lưu. Save project trong TIA trước khi archive nếu cần trạng thái mới nhất.' },
+  'INTAKE-W003': { severity: 'warning', title: 'Binary rung lấy từ env VCS_RUNG_BIN tường minh (override)', hint: 'Health hiện override để truy vết; binary override vẫn phải khớp SHA-256/kích thước manifest và qua rung doctor. Bỏ env để quay về binary đóng gói.' },
+  'INTAKE-W004': { severity: 'warning', title: 'Rung báo diagnostic mức warning khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết; đọc kỹ phần không đọc/best-effort trước khi dùng counts/fingerprint.' },
+  'INTAKE-I001': { severity: 'info', title: 'Rung báo diagnostic mức info khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
  * (OQ-107); P2.6 thêm I cho mã info IO-I001; P4.8 thêm HMI-EXPORT-NNN
  * (mã import/export của designer, dạng dài hơn mẫu chuẩn); P6.1.5 thêm
- * DR-001…012 (design review §7.5, không có chữ mức). */
-export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3}|DR-\d{3})\b/g;
+ * DR-001…012 (design review §7.5, không có chữ mức); P6.8.1 thêm
+ * INTAKE-E/W/I NNN (mã dài theo plan M6.8). */
+export const DIAGNOSTIC_CODE_RE = /\b(?:[A-Z]{2,4}-[EILPSTWU]\d{3}|HMI-EXPORT-\d{3}|DR-\d{3}|INTAKE-[EWI]\d{3})\b/g;
