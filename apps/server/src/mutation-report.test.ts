@@ -162,10 +162,16 @@ describe('báo cáo + gói mutation', () => {
       });
       const actor = { actor: 'eng', role: 'engineer' as const };
       const report = await session.reports.build(
-        { kind: 'mutation', format: 'html', sourceId: 'run_mut_cancelled', draft: false },
+        { kind: 'mutation', format: 'html', sourceId: 'run_mut_cancelled' },
         actor,
       );
       expect(report.draft).toBe(true);
+      const doc = await session.reports.document(
+        'mutation',
+        'run_mut_cancelled',
+        { draft: false },
+      );
+      expect(doc.draft).toBe(true);
       await expect(
         session.reports.buildMutationPackage('run_mut_cancelled', {}, actor),
       ).rejects.toThrow(/PKG-E002/);
