@@ -2129,7 +2129,7 @@ export function mutationSemanticProblems(
   } else {
     if (run.baselineState !== selBaseline['state']) {
       problems.push(
-        `run.baselineState ${String(run.baselineState)} lệch selection.baseline.state ${String(selBaseline['state'])}`,
+        `run.baselineState ${String(run.baselineState)} lệch selection.baseline.state ${selBaseline['state']}`,
       );
     }
     if (
@@ -2140,7 +2140,7 @@ export function mutationSemanticProblems(
     }
     if (selBaseline['state'] !== 'clean' && run.baselineId !== undefined) {
       problems.push(
-        `selection.baseline.state ${String(selBaseline['state'])} nhưng run gắn baselineId — dirty không gắn baseline giả`,
+        `selection.baseline.state ${selBaseline['state']} nhưng run gắn baselineId — dirty không gắn baseline giả`,
       );
     }
   }
