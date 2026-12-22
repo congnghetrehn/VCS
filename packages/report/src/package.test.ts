@@ -476,3 +476,73 @@ describe('gói loopcheck/sat (P6.3.10)', () => {
     expect(v.items.some((i) => i.path === 'results.json#contentHash')).toBe(true);
   });
 });
+
+describe('gate độc lập P6.3.10 — relabel kind/evidence thừa', () => {
+  function refix(entries: Map<string, Buffer>): Map<string, Buffer> {
+    const manifest = JSON.parse((entries.get('manifest.json') as Buffer).toString('utf8')) as Record<string, unknown>;
+    manifest['files'] = [...entries.entries()]
+      .filter(([path]) => path !== 'manifest.json' && path !== 'SHA256SUMS')
+      .map(([path, data]) => ({ path, size: data.length, sha256: sha256Hex(data) }))
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
+    entries.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    const sums = [...entries.entries()]
+      .filter(([path]) => path !== 'SHA256SUMS')
+      .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+      .sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1))
+      .join('\n');
+    entries.set('SHA256SUMS', Buffer.from(`${sums}\n`));
+    return entries;
+  }
+  function loopBuilt() {
+    const base = input();
+    base.results.session.kind = 'loopcheck';
+    base.results.snapshot.kind = 'loopcheck';
+    return buildFatPackage(base);
+  }
+
+  it('relabel loopcheck→fat-package (sửa manifest+session kind+refix) vẫn lệch snapshot kind', async () => {
+    const built = await loopBuilt();
+    const entries = await unzip(built.zip);
+    const manifest = JSON.parse((entries.get('manifest.json') as Buffer).toString('utf8')) as Record<string, unknown>;
+    manifest['kind'] = 'fat-package';
+    entries.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    const results = JSON.parse((entries.get('results.json') as Buffer).toString('utf8')) as {
+      session: Record<string, unknown>;
+    };
+    results.session['kind'] = 'fat';
+    entries.set('results.json', Buffer.from(`${JSON.stringify(results, null, 2)}\n`));
+    const v = await verifyFatPackage(await rezip(refix(entries)));
+    expect(v.exitCode).toBe(2);
+    expect(v.diagnostics.some((d) => d.message.includes('snapshot kind'))).toBe(true);
+  });
+
+  it('xóa session.kind + refix → verify lệch schema, không mặc định fat', async () => {
+    const built = await loopBuilt();
+    const entries = await unzip(built.zip);
+    const results = JSON.parse((entries.get('results.json') as Buffer).toString('utf8')) as {
+      session: Record<string, unknown>;
+    };
+    delete results.session['kind'];
+    entries.set('results.json', Buffer.from(`${JSON.stringify(results, null, 2)}\n`));
+    const v = await verifyFatPackage(await rezip(refix(entries)));
+    expect(v.exitCode).toBe(2);
+  });
+
+  it('evidence thừa cùng artifactId khác tên + refix → verify lệch', async () => {
+    const built = await buildFatPackage(input());
+    const entries = await unzip(built.zip);
+    entries.set(`evidence/${EVIDENCE_ID}-copy.png`, EVIDENCE);
+    const v = await verifyFatPackage(await rezip(refix(entries)));
+    expect(v.exitCode).toBe(2);
+    expect(v.diagnostics.some((d) => d.message.includes('trùng artifactId'))).toBe(true);
+  });
+
+  it('build chặn session kind lạ / snapshot lệch kind', async () => {
+    const bad = input();
+    bad.results.session.kind = 'banana';
+    await expect(buildFatPackage(bad)).rejects.toThrow(/PKG-E001/);
+    const mismatch = input();
+    mismatch.results.snapshot.kind = 'loopcheck';
+    await expect(buildFatPackage(mismatch)).rejects.toThrow(/PKG-E001/);
+  });
+});

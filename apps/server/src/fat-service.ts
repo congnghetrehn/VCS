@@ -528,6 +528,9 @@ export class FatService {
     if (bytes.length === 0 || bytes.length > MAX_IMPORT_BYTES) {
       fail(413, 'FAT-E006', `file import '${body.filename}' ${String(bytes.length)} byte — cần 1..50MB`);
     }
+    if (/[\\/]/.test(body.filename) || body.filename.includes('\0')) {
+      throw new FatServiceError(400, [loopDiag('LOOP-E005', `tên file import '${body.filename}' chứa đường dẫn — chỉ nhận tên tệp .xlsx`)]);
+    }
     if (!/\.xlsx$/i.test(body.filename)) {
       fail(400, 'FAT-E006', `import procedure chỉ nhận .xlsx, nhận '${body.filename}'`);
     }
@@ -623,9 +626,23 @@ export class FatService {
       return undefined;
     };
     const cols: Record<string, number | undefined> = {};
+    const colOwner = new Map<number, string>();
     for (const [field, name] of Object.entries(body.mapping.columns)) {
       if (name === undefined) continue;
+      if (headers.filter((h) => h === name).length > 1) {
+        diagnostics.push(loopDiag('LOOP-E005', `mapping cột '${field}' → header '${name}' trùng nhiều cột trong sheet — đổi tên header cho duy nhất`));
+        continue;
+      }
       cols[field] = colOf(name);
+      const col = cols[field];
+      if (col !== undefined) {
+        const owner = colOwner.get(col);
+        if (owner !== undefined) {
+          diagnostics.push(loopDiag('LOOP-E005', `mapping cột '${field}' và '${owner}' cùng trỏ cột ${String(col)} — mỗi trường một cột riêng`));
+        } else {
+          colOwner.set(col, field);
+        }
+      }
       if (cols[field] === undefined) {
         diagnostics.push(fatDiag('FAT-E006', `mapping cột '${field}' → '${name}' không khớp header nào (${headers.filter(Boolean).join(', ')})`));
       }
@@ -970,6 +987,7 @@ export class FatService {
       note: 'Import bổ sung tủ/module/kênh/terminal loopcheck (P6.3.10) — mẫu tổng hợp khi X-009 chưa có mẫu thật',
     });
     const { config } = this.loopcheckConfig();
+    const equipmentById = new Map(this.#loopInputs().equipment.map((e) => [e.id, e]));
     const diagnostics: Diagnostic[] = [];
     const wb = new ExcelJS.Workbook();
     try {
@@ -1055,6 +1073,22 @@ export class FatService {
         const col = cols[field];
         return col === undefined ? '' : cellText(row.getCell(col).value);
       };
+      const badCells = Object.entries(cols).filter(([, col]) => {
+        if (col === undefined) return false;
+        const v = row.getCell(col).value as Record<string, unknown> | null;
+        return (
+          typeof v === 'object' && v !== null &&
+          (('formula' in v && v['result'] === undefined) || 'error' in v)
+        );
+      });
+      if (badCells.length > 0) {
+        rowCount++;
+        diagnostics.push(loopDiag(
+          'LOOP-E005',
+          `dòng ${String(r)}: ô ${badCells.map(([f]) => f).join(', ')} là công thức chưa có giá trị cache/ô lỗi Excel — dán giá trị (paste values) rồi import lại, không bỏ dòng im lặng`,
+        ));
+        continue;
+      }
       const tag = get('tag');
       if (tag === '') continue;
       rowCount++;
@@ -1093,7 +1127,9 @@ export class FatService {
         if (
           scalingFields.some((f) => get(f) === '') ||
           nums.some((n) => !Number.isFinite(n)) ||
-          nums[0] === nums[1] || nums[2] === nums[3]
+          nums[0] === nums[1] || nums[2] === nums[3] ||
+          !Number.isFinite((nums[1] as number) - (nums[0] as number)) ||
+          !Number.isFinite((nums[3] as number) - (nums[2] as number))
         ) {
           diagnostics.push(loopDiag(
             'LOOP-E005',
@@ -1111,6 +1147,17 @@ export class FatService {
           };
         }
       }
+      if (scalingFields.every((f) => get(f) === '') && get('unit') !== '') {
+        if (loop.scaling === undefined) {
+          diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)} (${tag}): unit '${get('unit')}' không kèm scaling và dòng chưa có scaling — bổ sung đủ rawMin/rawMax/engMin/engMax/unit`));
+          rowOk = false;
+        } else if (loop.signalKind !== 'AI' && loop.signalKind !== 'AO') {
+          diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)} (${tag}): unit chỉ cho AI/AO, dòng là ${loop.signalKind}`));
+          rowOk = false;
+        } else {
+          loop.scaling = { ...loop.scaling, unit: get('unit') };
+        }
+      }
       if (!rowOk) continue;
       // Tính lại điểm kiểm/dung sai/cảnh báo sau bổ sung.
       const recomputed = loopPointsFor({
@@ -1119,8 +1166,11 @@ export class FatService {
         ...(loop.polarity !== undefined ? { polarity: loop.polarity } : {}),
       });
       loop.points = recomputed.points;
-      if (recomputed.unbound) loop.unbound = true;
-      else delete loop.unbound;
+      if (recomputed.unbound) {
+        loop.unbound = true;
+        delete loop.tolerancePctSpan;
+        delete loop.toleranceSource;
+      } else delete loop.unbound;
       if ((loop.signalKind === 'AI' || loop.signalKind === 'AO') && !recomputed.unbound) {
         const tolerance = resolveLoopTolerance(config, {
           tag: loop.tag,
@@ -1137,7 +1187,20 @@ export class FatService {
       }
       if (!recomputed.unbound) warnings.delete('LOOP-W002');
       if (loop.polarity !== undefined) warnings.delete('LOOP-W003');
-      if (loop.equipment !== undefined) warnings.delete('LOOP-W006');
+      const eq = loop.equipment !== undefined ? equipmentById.get(loop.equipment) : undefined;
+      if (
+        loop.equipment !== undefined && eq !== undefined &&
+        (eq.controller === undefined || eq.controller === loop.controller)
+      ) {
+        warnings.delete('LOOP-W006');
+      } else {
+        warnings.add('LOOP-W006');
+        if (loop.equipment !== undefined && eq === undefined) {
+          diagnostics.push(loopDiag('LOOP-W006', `dòng ${String(r)} (${tag}): equipment '${loop.equipment}' không có trong plant/equipment.yaml — giữ cảnh báo, không xóa giả`));
+        } else if (eq !== undefined && eq.controller !== undefined && eq.controller !== loop.controller) {
+          diagnostics.push(loopDiag('LOOP-W006', `dòng ${String(r)} (${tag}): equipment '${loop.equipment ?? ''}' thuộc controller ${eq.controller} khác controller tag ${loop.controller}`));
+        }
+      }
       if (warnings.size > 0) loop.warnings = [...warnings].sort();
       else delete loop.warnings;
       updatedTags.push(tag);
@@ -1633,36 +1696,49 @@ export class FatService {
    * force DO/AO; fail bắt buộc punch; na/deferred bắt buộc lý do;
    * value_json giữ điểm kiểm + kết luận, supersedes chỉ-thêm.
    */
-  async writeLoopResult(
-    sessionId: string,
+  /**
+   * Chuẩn bị một kết quả loop (kiểm mọi luật + resolve evidence,
+   * chưa ghi fat_results): bulk chuẩn bị mọi dòng trước khi ghi
+   * dòng đầu để một dòng sai không để lại bulk ghi dở (gate
+   * P6.3.10; evidence artifact content-addressed mồ côi nếu dòng
+   * sau lỗi là vô hại, không phải kết quả).
+   */
+  async #prepareLoopResult(
+    session: FatSessionRecord,
+    snapshot: ExpandedProcedure,
     stepId: string,
     body: LoopResultWriteBody,
     actor: FatActor,
-  ): Promise<FatResultDto> {
-    this.#assertLoopEngineer(actor, 'ghi kết quả');
-    const session = this.#sessionOrFail(sessionId);
-    if (session.state !== 'running') {
-      fail(409, 'FAT-E020', `phiên ${sessionId} đang ${session.state} — chỉ ghi kết quả khi running`);
-    }
-    if (this.#invalidated(session)) {
-      fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả tới khi cây sạch lại`);
-    }
-    const snapshot = await this.#snapshot(session);
+  ): Promise<{
+    step: ExpandedStep;
+    status: ResultStatus;
+    comment?: string | undefined;
+    evidenceRefs: FatEvidenceRef[];
+    punch?: LoopResultWriteBody['punch'];
+    value: unknown;
+  }> {
     const step = snapshot.steps.find((s) => s.id === stepId);
     if (step === undefined) {
-      fail(404, 'FAT-E020', `bước '${stepId}' không thuộc snapshot phiên ${sessionId}`);
+      fail(404, 'FAT-E020', `bước '${stepId}' không thuộc snapshot phiên ${session.id}`);
     }
     const st = step;
     if (st.kind !== 'loop' || st.loop === undefined) {
       throw new FatServiceError(422, [loopDiag(
         'LOOP-E003',
-        `bước ${stepId} kind=${st.kind} không phải bước loop — ghi kết quả thường qua POST /fat/sessions/${sessionId}/results`,
+        `bước ${stepId} kind=${st.kind} không phải bước loop — ghi kết quả thường qua POST /fat/sessions/${session.id}/results`,
       )]);
     }
     const loop = st.loop;
-
-    // runId provenance (live-tag từ run): phải thuộc baseline phiên.
     for (const point of body.points ?? []) {
+      if (point.capturedAt !== undefined) {
+        const capturedMs = Date.parse(point.capturedAt);
+        if (!Number.isNaN(capturedMs) && capturedMs > this.#now().getTime() + 5 * 60 * 1000) {
+          throw new FatServiceError(422, [loopDiag(
+            'LOOP-E003',
+            `điểm ${point.pointId}: capturedAt ${point.capturedAt} ở tương lai quá 5 phút so đồng hồ server — provenance live-tag không hợp lệ`,
+          )]);
+        }
+      }
       if (point.runId === undefined) continue;
       const run = this.#repo.getRun(point.runId);
       if (run === undefined) {
@@ -1675,7 +1751,6 @@ export class FatService {
         )]);
       }
     }
-
     let loopStatus: 'pass' | 'fail' | undefined;
     let value: unknown;
     if (body.status === 'na' || body.status === 'deferred') {
@@ -1704,7 +1779,6 @@ export class FatService {
         conclusion: conclusion.status,
       };
     }
-
     const evidenceRefs = await this.#resolveEvidenceRefs(body, actor);
     const check = checkResultWrite({
       step: st,
@@ -1717,22 +1791,70 @@ export class FatService {
     if (check.diagnostics.length > 0 || check.status === undefined) {
       throw new FatServiceError(422, check.diagnostics);
     }
-    return this.#recordResult({
-      sessionId,
+    // Tiền kiểm punch (record kiểm lại trong transaction): liên kết
+    // phải thuộc đúng bước/phiên đang mở, severity thuộc cấu hình.
+    if (body.punch !== undefined && 'punchId' in body.punch) {
+      const linked = this.#repo.getPunchItem(body.punch.punchId);
+      if (linked === undefined) {
+        fail(404, 'PUN-E004', `punch '${body.punch.punchId}' không tìm thấy để liên kết fail`);
+      }
+      const source = linked.source as { sessionId?: string; stepId?: string } | undefined;
+      if (source?.sessionId !== session.id || source.stepId !== st.id
+        || linked.status === 'closed' || linked.status === 'waived') {
+        fail(422, 'FAT-E015',
+          `punch ${body.punch.punchId} không thuộc bước ${st.id} của phiên này hoặc đã ${linked.status} — fail cần punch đang mở của đúng bước`);
+      }
+    } else if (body.punch !== undefined) {
+      if (!this.punchConfig().config.severities.some((sv) => sv.id === (body.punch as { severity: string }).severity)) {
+        fail(422, 'PUN-E004', `severity '${(body.punch as { severity: string }).severity}' không thuộc cấu hình punch hiện hành`);
+      }
+    }
+    return {
       step: st,
       status: check.status,
-      actor,
       comment: body.comment ?? body.reason,
       evidenceRefs,
       ...(body.punch !== undefined ? { punch: body.punch } : {}),
       value,
+    };
+  }
+
+  #assertLoopSessionWritable(session: FatSessionRecord): void {
+    if (session.state !== 'running') {
+      fail(409, 'FAT-E020', `phiên ${session.id} đang ${session.state} — chỉ ghi kết quả khi running`);
+    }
+    if (this.#invalidated(session)) {
+      fail(422, 'FAT-E011', `cây lệch baseline phiên ${session.id} — phiên vô hiệu, chặn ghi kết quả tới khi cây sạch lại`);
+    }
+  }
+
+  async writeLoopResult(
+    sessionId: string,
+    stepId: string,
+    body: LoopResultWriteBody,
+    actor: FatActor,
+  ): Promise<FatResultDto> {
+    this.#assertLoopEngineer(actor, 'ghi kết quả');
+    const session = this.#sessionOrFail(sessionId);
+    this.#assertLoopSessionWritable(session);
+    const snapshot = await this.#snapshot(session);
+    const prepared = await this.#prepareLoopResult(session, snapshot, stepId, body, actor);
+    return this.#recordResult({
+      sessionId,
+      step: prepared.step,
+      status: prepared.status,
+      actor,
+      comment: prepared.comment,
+      evidenceRefs: prepared.evidenceRefs,
+      ...(prepared.punch !== undefined ? { punch: prepared.punch } : {}),
+      value: prepared.value,
       auditAction: 'fat.loopcheck.result_recorded',
     });
   }
 
   /**
    * Đánh dấu hàng loạt: chỉ dòng tick (entries) + confirm tường
-   * minh; tiền kiểm mọi dòng trước khi ghi dòng đầu tiên.
+   * minh; chuẩn bị/kiểm mọi dòng trước khi ghi dòng đầu tiên.
    */
   async writeLoopResultsBulk(
     sessionId: string,
@@ -1753,34 +1875,26 @@ export class FatService {
       }
       seen.add(entry.stepId);
     }
-    // Tiền kiểm kết luận từng dòng (không ghi) để bulk không ghi dở
-    // vì một dòng sai điểm kiểm/provenance.
     const session = this.#sessionOrFail(sessionId);
+    this.#assertLoopSessionWritable(session);
     const snapshot = await this.#snapshot(session);
+    const prepared = [];
     for (const entry of body.entries) {
-      const step = snapshot.steps.find((s) => s.id === entry.stepId);
-      if (step === undefined || step.kind !== 'loop' || step.loop === undefined) {
-        throw new FatServiceError(422, [loopDiag('LOOP-E004', `dòng tick '${entry.stepId}' không phải bước loop trong snapshot phiên`)]);
-      }
-      if (entry.result.status === undefined) {
-        const conclusion = concludeLoopPoints(step.loop, entry.result.points ?? []);
-        if (conclusion.diagnostics.length > 0) {
-          throw new FatServiceError(422, conclusion.diagnostics);
-        }
-        if (conclusion.status === 'fail' && entry.result.punch === undefined) {
-          throw new FatServiceError(422, [fatDiag('FAT-E015', `bước ${entry.stepId} fail bắt buộc tạo/liên kết punch`)]);
-        }
-        if (conclusion.status === 'pass' && step.evidenceRequired
-          && (entry.result.evidence ?? []).length + (entry.result.evidenceRefs ?? []).length === 0) {
-          throw new FatServiceError(422, [fatDiag('FAT-E014', `bước ${entry.stepId}: evidenceRequired nhưng chưa có evidence`)]);
-        }
-      } else if ((entry.result.reason ?? '').trim() === '') {
-        throw new FatServiceError(422, [loopDiag('LOOP-E003', `bước ${entry.stepId}: ${entry.result.status} bắt buộc lý do`)]);
-      }
+      prepared.push(await this.#prepareLoopResult(session, snapshot, entry.stepId, entry.result, actor));
     }
     const results: FatResultDto[] = [];
-    for (const entry of body.entries) {
-      results.push(await this.writeLoopResult(sessionId, entry.stepId, entry.result, actor));
+    for (const item of prepared) {
+      results.push(this.#recordResult({
+        sessionId,
+        step: item.step,
+        status: item.status,
+        actor,
+        comment: item.comment,
+        evidenceRefs: item.evidenceRefs,
+        ...(item.punch !== undefined ? { punch: item.punch } : {}),
+        value: item.value,
+        auditAction: 'fat.loopcheck.result_recorded',
+      }));
     }
     this.#audit(actor, 'fat.loopcheck.bulk_recorded', sessionId, {
       stepIds: body.entries.map((e) => e.stepId),

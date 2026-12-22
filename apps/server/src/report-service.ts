@@ -705,14 +705,18 @@ export class ReportService {
             toleranceAbs:
               typeof measured?.['toleranceAbs'] === 'number' ? measured['toleranceAbs'] : null,
             conclusion:
-              typeof measured?.['conclusion'] === 'string' ? measured['conclusion'] : null,
+              typeof measured?.['status'] === 'string'
+                ? measured['status']
+                : typeof measured?.['conclusion'] === 'string'
+                  ? measured['conclusion']
+                  : null,
             provenance:
               typeof measured?.['provenance'] === 'string' ? measured['provenance'] : null,
             sourceRef:
               typeof measured?.['sourceRef'] === 'string' ? measured['sourceRef'] : null,
             capturedAt:
               typeof measured?.['capturedAt'] === 'string' ? measured['capturedAt'] : null,
-            runId: result?.runId ?? null,
+            runId: typeof measured?.['runId'] === 'string' ? measured['runId'] : (result?.runId ?? null),
           });
         }
       }
@@ -762,7 +766,7 @@ export class ReportService {
                 module: loop.module ?? null,
                 channel: loop.channel ?? null,
                 terminal: loop.terminal ?? null,
-                polarity: loop.polarity ?? null,
+                polarity: loop.polarity ?? (loop.polarityAssumed === true ? 'NO (giả định LOOP-W003)' : null),
                 tolerancePctSpan: loop.tolerancePctSpan ?? null,
                 unbound: loop.unbound === true,
                 warnings: (loop.warnings ?? []).length > 0 ? (loop.warnings ?? []).join(' ') : null,

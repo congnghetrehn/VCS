@@ -247,7 +247,7 @@ describe('loopcheck ghi kết quả điểm kiểm (Q2)', () => {
   const ctPoints = (v50: number) => [
     { pointId: 'pct0', measured: 0, unit: 'A', provenance: 'manual-entry' as const },
     { pointId: 'pct50', measured: v50, unit: 'A', provenance: 'manual-entry' as const },
-    { pointId: 'pct100', measured: 200, unit: 'A', provenance: 'live-tag' as const, sourceRef: 'CT01', capturedAt: '2026-12-22T08:05:00.000Z' },
+    { pointId: 'pct100', measured: 200, unit: 'A', provenance: 'live-tag' as const, sourceRef: 'CT01', capturedAt: new Date(Date.now() - 60_000).toISOString() },
   ];
   const estopPoints = [
     { pointId: 'off', measured: true, provenance: 'manual-entry' as const },
@@ -359,5 +359,85 @@ describe('loopcheck ghi kết quả điểm kiểm (Q2)', () => {
     await s.fat.confirmWitness(s.sessionId, { stepId: 'LC-ESTOP_OK' }, WIT);
     const gateSign = await s.fat.gate(s.sessionId, 'sign');
     expect(gateSign.ok).toBe(true);
+  });
+});
+
+describe('gate độc lập P6.3.10 — bulk/import đối kháng', () => {
+  it('bulk dòng sau sai (na kèm points) → không ghi dòng đầu', async () => {
+    const s = setup();
+    const preview = s.fat.loopGeneratePreview({ procedureId: 'LOOP-BULK-GATE', title: 'Bulk gate' }, ENG);
+    s.fat.loopGenerateCommit(preview.token, null, ENG);
+    const hash = s.baseline.scan().definitionHash;
+    s.repo.insertRun({
+      id: 'run-bulk-gate', kind: 'test', started: '2026-12-22T08:00:00.000Z', status: 'running',
+      actor: 'eng', role: 'engineer', source: 'live',
+      selection: { baseline: { state: 'noBaseline', definitionHash: hash } },
+    });
+    s.repo.closeRun('run-bulk-gate', {
+      ended: '2026-12-22T08:01:00.000Z', status: 'done', gateVerdict: 'pass', projectHash: 'ph',
+      summary: { total: 1, pass: 1, fail: 0, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 1, wallMs: 1 },
+    });
+    const created = await s.baseline.create({ label: 'B-BULK-GATE' }, ENG);
+    const session = await s.fat.createSession({ procedureId: 'LOOP-BULK-GATE', baselineId: created.id }, ENG);
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    await expect(s.fat.writeLoopResultsBulk(session.id, {
+      confirm: true,
+      entries: [
+        {
+          stepId: 'LC-CT01',
+          result: {
+            points: [
+              { pointId: 'pct0', measured: 0, unit: 'A', provenance: 'manual-entry' },
+              { pointId: 'pct50', measured: 100, unit: 'A', provenance: 'manual-entry' },
+              { pointId: 'pct100', measured: 200, unit: 'A', provenance: 'manual-entry' },
+            ],
+          },
+        },
+        {
+          stepId: 'LC-ESTOP_OK',
+          result: {
+            status: 'na', reason: 'chưa đấu',
+            points: [{ pointId: 'off', measured: true, provenance: 'manual-entry' }],
+          },
+        },
+      ],
+    }, ENG)).rejects.toMatchObject({ status: 422 });
+    const detail = await s.fat.sessionDetail(session.id);
+    expect(detail.results).toEqual([]);
+  });
+
+  it('import equipment lạ giữ LOOP-W006; unit-only cập nhật scaling; ô formula không cache lỗi dòng', async () => {
+    const s = setup();
+    const preview = s.fat.loopGeneratePreview({ procedureId: 'LOOP-IMP-GATE', title: 'Import gate' }, ENG);
+    s.fat.loopGenerateCommit(preview.token, null, ENG);
+    const contentBase64 = await xlsxBase64([
+      ['Tag', 'Equipment', 'Unit'],
+      ['CT01', 'BOGUS_EQ', 'mA'],
+    ]);
+    const imported = await s.fat.loopImportPreview({
+      filename: 'loop.xlsx', contentBase64, procedureId: 'LOOP-IMP-GATE',
+      mapping: { columns: { tag: 'Tag', equipment: 'Equipment', unit: 'Unit' } },
+    }, ENG);
+    expect(imported.diagnostics.some((d) => d.code === 'LOOP-W006')).toBe(true);
+    const proc = imported.procedure as {
+      sections: Array<{ steps: Array<{ loop?: { tag: string; warnings?: string[]; scaling?: { unit?: string }; points: Array<{ unit?: string }> } }> }>;
+    };
+    const ct = proc.sections.flatMap((x) => x.steps).find((x) => x.loop?.tag === 'CT01');
+    expect(ct?.loop?.warnings).toContain('LOOP-W006');
+    expect(ct?.loop?.scaling?.unit).toBe('mA');
+    expect(ct?.loop?.points[0]?.unit).toBe('mA');
+
+    const wb = new ExcelJS.Workbook();
+    const sheet = wb.addWorksheet('Loop');
+    sheet.addRow(['Tag', 'Tủ']);
+    sheet.addRow(['CT01', 'MCC1']);
+    sheet.getCell('A2').value = { formula: '"CT01"' };
+    const formulaB64 = Buffer.from(await wb.xlsx.writeBuffer()).toString('base64');
+    const formulaImport = await s.fat.loopImportPreview({
+      filename: 'loop.xlsx', contentBase64: formulaB64, procedureId: 'LOOP-IMP-GATE',
+      mapping: { columns: { tag: 'Tag', cabinet: 'Tủ' } },
+    }, ENG);
+    expect(formulaImport.procedure).toBeNull();
+    expect(formulaImport.diagnostics.some((d) => d.code === 'LOOP-E005' && d.message.includes('công thức'))).toBe(true);
   });
 });

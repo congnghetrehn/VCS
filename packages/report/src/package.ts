@@ -326,6 +326,16 @@ export async function buildFatPackage(
       pkgDiag('PKG-W001', `gói DRAFT cho phiên ${session.id} (${session.state}) — đóng dấu report/manifest`),
     );
   }
+  if (!['fat', 'loopcheck', 'sat'].includes(session.kind)) {
+    throw new PackageError([
+      pkgDiag('PKG-E001', `kind phiên '${session.kind}' không thuộc fat|loopcheck|sat — không đóng gói relabel thành fat-package`),
+    ]);
+  }
+  if (input.results.snapshot.kind !== session.kind || input.results.snapshot.id !== session.procedureId) {
+    throw new PackageError([
+      pkgDiag('PKG-E001', `snapshot ${input.results.snapshot.kind}/${input.results.snapshot.id} lệch phiên ${session.kind}/${session.procedureId} — không đóng gói`),
+    ]);
+  }
   const snapshotYaml = stringifyYaml(input.results.snapshot);
   const snapshotHash = sha256Hex(snapshotYaml);
   const results: FatPackageResults = {
@@ -419,9 +429,9 @@ export async function buildFatPackage(
         ),
       ]);
     }
+    if (seenEvidence.has(ev.artifactId)) continue;
+    seenEvidence.add(ev.artifactId);
     const path = evidencePackagePath(ev.artifactId, ev.name);
-    if (seenEvidence.has(path)) continue;
-    seenEvidence.add(path);
     add(path, ev.bytes);
   }
   const manifest: FatPackageManifest = {
@@ -826,12 +836,13 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
     session: z.looseObject({
       id: z.string().min(1),
       procedureId: z.string().min(1),
+      kind: z.enum(['fat', 'loopcheck', 'sat']),
       state: z.string().min(1),
       baselineId: z.string().optional(),
       definitionHash: hex64.optional(),
       procedureHash: z.string().optional(),
     }),
-    snapshot: z.looseObject({ id: z.string().optional() }),
+    snapshot: z.looseObject({ id: z.string().min(1), kind: z.enum(['fat', 'loopcheck', 'sat']) }),
     snapshotHash: hex64,
     baseline: z
       .looseObject({
@@ -940,6 +951,12 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
     if (snapshotId !== undefined && snapshotId !== session.procedureId) {
       mismatch('procedure-snapshot.yaml', `snapshot id ${snapshotId} lệch procedureId phiên`);
     }
+    if (results.snapshot.kind !== session.kind) {
+      mismatch(
+        'procedure-snapshot.yaml',
+        `snapshot kind ${results.snapshot.kind} lệch kind phiên ${session.kind} — gói relabel kind`,
+      );
+    }
     const snapshotSha = sha256Hex(snapshotBytes);
     if (snapshotSha !== manifest.snapshotHash || snapshotSha !== results.snapshotHash) {
       mismatch(
@@ -1006,6 +1023,9 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
       if (!/^[0-9a-f]{64}$/.test(artifactId)) {
         mismatch(path, 'tên evidence không có tiền tố artifactId sha256');
         continue;
+      }
+      if (packaged.has(artifactId)) {
+        mismatch(path, `evidence trùng artifactId ${artifactId.slice(0, 12)}… với ${packaged.get(artifactId) ?? ''} — thừa bằng chứng cùng artifact`);
       }
       packaged.set(artifactId, path);
       if (sha256Hex(data) !== artifactId) {

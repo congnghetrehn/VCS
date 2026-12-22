@@ -410,10 +410,21 @@ describe('ReportService loopcheck P6.3.10 (Q3)', () => {
       ENG,
     );
     const parsed = JSON.parse(json.bytes.toString('utf8')) as {
-      document: { kind: string; sections: Array<{ id: string }> };
+      document: {
+        kind: string;
+        sections: Array<{
+          id: string;
+          tables?: Array<{ id: string; rows: Array<Record<string, unknown>> }>;
+        }>;
+      };
     };
     expect(parsed.document.kind).toBe('loopcheck');
     expect(parsed.document.sections.some((section) => section.id === 'loopcheck')).toBe(true);
+    const pointRows = parsed.document.sections
+      .find((section) => section.id === 'loopcheck')?.tables
+      ?.find((table) => table.id === 'loop-points')?.rows ?? [];
+    const ctRows = pointRows.filter((row) => row['tag'] === 'CT01');
+    expect(ctRows.map((row) => row['conclusion'])).toEqual(['pass', 'pass', 'pass']);
 
     await expect(
       s.reports.build({ kind: 'fat', format: 'html', sourceId: session.id, preview: true }, ENG),

@@ -24,12 +24,13 @@ export function loopDiag(code: string, message: string, file?: string): Diagnost
 export const signalKindSchema = z.enum(['DI', 'DO', 'AI', 'AO']);
 export type SignalKind = z.infer<typeof signalKindSchema>;
 
+const finiteNumber = z.number().refine((n) => Number.isFinite(n), 'phải là số hữu hạn');
 export const loopScalingSchema = z
   .object({
-    rawMin: z.number(),
-    rawMax: z.number(),
-    engMin: z.number(),
-    engMax: z.number(),
+    rawMin: finiteNumber,
+    rawMax: finiteNumber,
+    engMin: finiteNumber,
+    engMax: finiteNumber,
     unit: z.string().min(1).max(32).optional(),
   })
   .strict();
@@ -40,10 +41,10 @@ export const loopPointSchema = z
     id: z.enum(['off', 'on', 'pct0', 'pct50', 'pct100']),
     label: z.string().min(1).max(100),
     /** Kích thích hiện trường: bool (DI/DO) hoặc % span (AI/AO). */
-    stimulus: z.union([z.boolean(), z.number()]),
-    expectedPlc: z.union([z.boolean(), z.number()]).nullable(),
-    expectedHmi: z.union([z.boolean(), z.number()]).nullable(),
-    expectedRaw: z.number().nullable().optional(),
+    stimulus: z.union([z.boolean(), finiteNumber]),
+    expectedPlc: z.union([z.boolean(), finiteNumber]).nullable(),
+    expectedHmi: z.union([z.boolean(), finiteNumber]).nullable(),
+    expectedRaw: finiteNumber.nullable().optional(),
     unit: z.string().min(1).max(32).optional(),
   })
   .strict();
@@ -159,7 +160,16 @@ export function resolveLoopTolerance(
 // --- Điểm kiểm kỳ vọng ---------------------------------------------------------
 
 function scalingValid(s: LoopScaling): boolean {
-  return s.rawMin !== s.rawMax && s.engMin !== s.engMax;
+  // Gate P6.3.10: scaling cực lớn (eng -1e308..1e308) cho span
+  // Infinity -> kỳ vọng NaN/Infinity, dung sai Infinity kết luận
+  // pass giả ở lõi; scaling không hữu hạn/tràn span = UNBOUND.
+  return (
+    [s.rawMin, s.rawMax, s.engMin, s.engMax].every((n) => Number.isFinite(n)) &&
+    s.rawMin !== s.rawMax &&
+    s.engMin !== s.engMax &&
+    Number.isFinite(s.rawMax - s.rawMin) &&
+    Number.isFinite(s.engMax - s.engMin)
+  );
 }
 
 /** Điểm kiểm tất định từ signalKind/scaling/polarity (tính tay Q1). */
@@ -270,6 +280,41 @@ export function validateLoopData(loop: LoopData, stepId: string, file?: string):
       loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): AI/AO có scaling cần tolerancePctSpan đã resolve`, file),
     );
   }
+  // Gate P6.3.10: trường không thuộc loại tín hiệu là dữ liệu thừa
+  // gây hiểu nhầm báo cáo (DI có scaling/dung sai, AI có polarity).
+  const analog = loop.signalKind === 'AI' || loop.signalKind === 'AO';
+  if (!analog && (loop.scaling !== undefined || loop.tolerancePctSpan !== undefined || loop.toleranceSource !== undefined)) {
+    diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): DI/DO không khai scaling/dung sai`, file));
+  }
+  if (analog && (loop.polarity !== undefined || loop.polarityAssumed !== undefined)) {
+    diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): AI/AO không khai polarity`, file));
+  }
+  if (expected.unbound && loop.tolerancePctSpan !== undefined) {
+    diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): dòng UNBOUND không khai dung sai đã resolve`, file));
+  }
+  // Warnings là metadata sinh tự động: mã lạ/trùng hoặc thiếu cảnh
+  // báo bắt buộc (thiếu tủ/UNBOUND/giả định polarity/thiếu
+  // equipment) làm dòng trông sạch giả trong báo cáo.
+  const warnings = loop.warnings ?? [];
+  const knownWarnings = new Set(['LOOP-W001', 'LOOP-W002', 'LOOP-W003', 'LOOP-W004', 'LOOP-W005', 'LOOP-W006', 'LOOP-W007']);
+  for (const w of warnings) {
+    if (!knownWarnings.has(w)) {
+      diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): warnings chứa mã lạ '${w}'`, file));
+    }
+  }
+  if (new Set(warnings).size !== warnings.length) {
+    diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): warnings trùng mã`, file));
+  }
+  const requiredWarnings: string[] = [];
+  if (loop.cabinet === undefined || loop.module === undefined || loop.channel === undefined || loop.terminal === undefined) requiredWarnings.push('LOOP-W001');
+  if (expected.unbound) requiredWarnings.push('LOOP-W002');
+  if (loop.polarityAssumed === true) requiredWarnings.push('LOOP-W003');
+  if (loop.equipment === undefined) requiredWarnings.push('LOOP-W006');
+  for (const w of requiredWarnings) {
+    if (!warnings.includes(w)) {
+      diagnostics.push(loopDiag('LOOP-E001', `bước ${stepId} (${loop.tag}): thiếu cảnh báo ${w} cho tình trạng dòng — sinh lại checklist/import bổ sung`, file));
+    }
+  }
   return diagnostics;
 }
 
@@ -338,7 +383,13 @@ export function generateLoopcheck(input: GenerateLoopcheckInput): GenerateLoopch
   const diagnostics: Diagnostic[] = [];
   const skipped: Array<{ tag: string; reason: string }> = [];
 
-  const equipmentById = new Map(input.equipment.map((e) => [e.id, e]));
+  const equipmentById = new Map<string, LoopEquipmentInput>();
+  for (const eq of input.equipment) {
+    if (equipmentById.has(eq.id)) {
+      diagnostics.push(loopDiag('LOOP-E002', `trùng id equipment '${eq.id}' trong plant/equipment.yaml — không sinh checklist nhập nhằng`));
+    }
+    equipmentById.set(eq.id, eq);
+  }
   // Tag → equipment/role qua equipment.signals khi tag chưa gán.
   const signalOwner = new Map<string, { equipment: string; role: string }>();
   for (const eq of [...input.equipment].sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -380,7 +431,7 @@ export function generateLoopcheck(input: GenerateLoopcheckInput): GenerateLoopch
   // Trùng địa chỉ cùng controller: cảnh báo mọi dòng liên quan.
   const byAddress = new Map<string, string[]>();
   for (const { tag } of signalTags) {
-    const key = `${tag.controller}\0${tag.address}`;
+    const key = `${tag.controller}\0${tag.address.trim().toUpperCase()}`;
     byAddress.set(key, [...(byAddress.get(key) ?? []), tag.name]);
   }
 
@@ -434,8 +485,13 @@ export function generateLoopcheck(input: GenerateLoopcheckInput): GenerateLoopch
       warn('LOOP-W006', `dòng ${tag.name}: chưa gán equipment — equipment để trống tường minh`);
     } else if (!equipmentById.has(equipment)) {
       warn('LOOP-W006', `dòng ${tag.name}: equipment '${equipment}' không có trong plant/equipment.yaml`);
+    } else {
+      const eqController = equipmentById.get(equipment)?.controller;
+      if (eqController !== undefined && eqController !== tag.controller) {
+        warn('LOOP-W006', `dòng ${tag.name}: equipment '${equipment}' thuộc controller ${eqController} khác controller tag ${tag.controller} — đối chiếu plant/equipment.yaml`);
+      }
     }
-    const dupAddress = byAddress.get(`${tag.controller}\0${tag.address}`) ?? [];
+    const dupAddress = byAddress.get(`${tag.controller}\0${tag.address.trim().toUpperCase()}`) ?? [];
     if (dupAddress.length > 1) {
       warn(
         'LOOP-W004',
@@ -447,14 +503,17 @@ export function generateLoopcheck(input: GenerateLoopcheckInput): GenerateLoopch
     if (polarityAssumed) {
       warn('LOOP-W003', `dòng ${tag.name}: thiếu polarity — kỳ vọng tính theo NO (giả định lộ rõ, xác nhận NO/NC trước nghiệm thu)`);
     }
-    const scaling = tag.signal?.scaling;
+    const scalingInput = tag.signal?.scaling;
     const { points, unbound } = loopPointsFor({
       signalKind: kind,
-      ...(scaling !== undefined ? { scaling } : {}),
+      ...(scalingInput !== undefined ? { scaling: scalingInput } : {}),
       ...(polarity !== undefined ? { polarity } : {}),
     });
+    // Scaling suy biến/không hữu hạn không ghi vào procedure (schema
+    // finite + kỳ vọng NaN/Infinity): dòng UNBOUND tường minh.
+    const scaling = unbound ? undefined : scalingInput;
     if (unbound) {
-      warn('LOOP-W002', `dòng ${tag.name}: ${kind} thiếu scaling — UNBOUND, không kết luận pass được tới khi bổ sung scaling`);
+      warn('LOOP-W002', `dòng ${tag.name}: ${kind} ${scalingInput === undefined ? 'thiếu scaling' : 'scaling suy biến/không hữu hạn'} — UNBOUND, không kết luận pass được tới khi bổ sung scaling hợp lệ`);
     }
 
     let stepId = `LC-${sanitizeId(tag.name)}`;
@@ -606,6 +665,17 @@ export interface LoopConclusion {
  * inclusive; NaN/inf/sai unit/thiếu điểm/provenance thiếu tham
  * chiếu → LOOP-E003, không kết luận. UNBOUND không pass được.
  */
+function isIsoTimestamp(text: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/.exec(text);
+  if (m === null || Number.isNaN(Date.parse(text))) return false;
+  const [, y, mo, d, h, mi, sec] = m;
+  const dt = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d)));
+  return (
+    dt.getUTCFullYear() === Number(y) && dt.getUTCMonth() === Number(mo) - 1 && dt.getUTCDate() === Number(d) &&
+    Number(h) <= 23 && Number(mi) <= 59 && (sec === undefined || Number(sec) <= 59)
+  );
+}
+
 export function concludeLoopPoints(loop: LoopData, inputs: readonly LoopPointInput[]): LoopConclusion {
   const diagnostics: Diagnostic[] = [];
   if (loop.unbound === true) {
@@ -637,7 +707,7 @@ export function concludeLoopPoints(loop: LoopData, inputs: readonly LoopPointInp
           loopDiag('LOOP-E003', `dòng ${loop.tag} điểm ${point.label}: provenance live-tag cần sourceRef đúng tag '${loop.tag}'`),
         );
       }
-      if (input.capturedAt === undefined || Number.isNaN(Date.parse(input.capturedAt))) {
+      if (input.capturedAt === undefined || !isIsoTimestamp(input.capturedAt)) {
         diagnostics.push(
           loopDiag('LOOP-E003', `dòng ${loop.tag} điểm ${point.label}: provenance live-tag cần capturedAt ISO hợp lệ`),
         );
@@ -656,19 +726,29 @@ export function concludeLoopPoints(loop: LoopData, inputs: readonly LoopPointInp
         );
         continue;
       }
-      if (point.unit !== undefined && input.unit !== point.unit) {
+      if (input.unit !== point.unit) {
         diagnostics.push(
           loopDiag(
             'LOOP-E003',
-            `dòng ${loop.tag} điểm ${point.label}: đơn vị đo '${input.unit ?? '(thiếu)'}' khác kỳ vọng '${point.unit}'`,
+            `dòng ${loop.tag} điểm ${point.label}: đơn vị đo '${input.unit ?? '(thiếu)'}' khác kỳ vọng '${point.unit ?? '(không đơn vị)'}'`,
           ),
         );
         continue;
       }
-      const scaling = loop.scaling as LoopScaling;
+      if (
+        loop.scaling === undefined || !scalingValid(loop.scaling) ||
+        typeof point.expectedHmi !== 'number' || !Number.isFinite(point.expectedHmi) ||
+        loop.tolerancePctSpan === undefined || !Number.isFinite(loop.tolerancePctSpan)
+      ) {
+        diagnostics.push(
+          loopDiag('LOOP-E003', `dòng ${loop.tag} điểm ${point.label}: scaling/kỳ vọng/dung sai không nhất quán — sinh lại checklist, không kết luận`),
+        );
+        continue;
+      }
+      const scaling = loop.scaling;
       const span = Math.abs(scaling.engMax - scaling.engMin);
-      const toleranceAbs = ((loop.tolerancePctSpan ?? DEFAULT_LOOP_TOLERANCE_PCT_SPAN) / 100) * span;
-      const expected = point.expectedHmi as number;
+      const toleranceAbs = (loop.tolerancePctSpan / 100) * span;
+      const expected = point.expectedHmi;
       const deviation = Math.abs(input.measured - expected);
       conclusions.push({
         pointId: point.id,
@@ -687,9 +767,9 @@ export function concludeLoopPoints(loop: LoopData, inputs: readonly LoopPointInp
         ...(input.runId !== undefined ? { runId: input.runId } : {}),
       });
     } else {
-      if (typeof input.measured !== 'boolean') {
+      if (typeof input.measured !== 'boolean' || typeof point.expectedPlc !== 'boolean' || input.unit !== undefined) {
         diagnostics.push(
-          loopDiag('LOOP-E003', `dòng ${loop.tag} điểm ${point.label}: giá trị đo DI/DO phải là boolean OFF/ON`),
+          loopDiag('LOOP-E003', `dòng ${loop.tag} điểm ${point.label}: giá trị đo DI/DO phải là boolean OFF/ON không đơn vị, kỳ vọng phải là boolean`),
         );
         continue;
       }

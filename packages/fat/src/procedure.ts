@@ -324,6 +324,9 @@ export function validateProcedure(
   const file = opts?.file;
   const sectionIds = new Set<string>();
   const stepIds = new Set<string>();
+  const loopTags = new Map<string, string>();
+  const loopAddresses = new Map<string, string>();
+  let loopStepCount = 0;
   for (const section of proc.sections) {
     if (sectionIds.has(section.id)) {
       diagnostics.push(fatDiag('FAT-E001', `trùng id section '${section.id}'`, file));
@@ -402,6 +405,25 @@ export function validateProcedure(
         );
       }
       if (step.kind === 'loop') {
+        loopStepCount += 1;
+        const tagKey = step.loop.tag.toLowerCase();
+        const dupTagStep = loopTags.get(tagKey);
+        if (dupTagStep !== undefined) {
+          diagnostics.push(
+            fatDiag('LOOP-E001', `tag loop '${step.loop.tag}' trùng ở bước ${dupTagStep} và ${step.id} — một tag một dòng loop, import/kết quả nhập nhằng`, file),
+          );
+        } else {
+          loopTags.set(tagKey, step.id);
+        }
+        const addrKey = `${step.loop.controller}\0${step.loop.address.trim().toUpperCase()}`;
+        const dupAddrStep = loopAddresses.get(addrKey);
+        if (dupAddrStep !== undefined) {
+          diagnostics.push(
+            fatDiag('LOOP-W004', `bước ${step.id} (${step.loop.tag}): địa chỉ ${step.loop.address} (${step.loop.controller}) trùng bước ${dupAddrStep} — dòng loop không chắc`, file),
+          );
+        } else {
+          loopAddresses.set(addrKey, step.id);
+        }
         if (proc.kind === 'fat') {
           diagnostics.push(
             fatDiag('LOOP-E001', `bước ${step.id}: bước loop chỉ thuộc procedure loopcheck|sat, không thuộc fat`, file),
@@ -415,6 +437,11 @@ export function validateProcedure(
         );
       }
     }
+  }
+  if (proc.kind === 'loopcheck' && loopStepCount === 0) {
+    diagnostics.push(
+      fatDiag('LOOP-E001', `procedure loopcheck ${proc.id} không có bước loop nào — không nghiệm thu rỗng`, file),
+    );
   }
   // Id sau expand phải duy nhất: bước con auto `<stepId>/<testId>` có
   // thể trùng bước khác/test id chứa '/' — snapshot trùng id làm kết

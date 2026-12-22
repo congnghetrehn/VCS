@@ -249,3 +249,87 @@ describe('kết luận điểm kiểm (Q2)', () => {
     expect(result.diagnostics[0]?.code).toBe('LOOP-E003');
   });
 });
+
+describe('gate độc lập P6.3.10 — đối kháng biên', () => {
+  it('scaling cực lớn/không hữu hạn → UNBOUND, không kỳ vọng NaN/Infinity, không pass giả', () => {
+    for (const scaling of [
+      { rawMin: 0, rawMax: 27648, engMin: -1e308, engMax: 1e308, unit: 'A' },
+      { rawMin: 0, rawMax: Number.POSITIVE_INFINITY, engMin: 0, engMax: 100, unit: 'A' },
+    ]) {
+      const result = gen({
+        tags: [{ name: 'AI1', controller: 'PLC1', address: '%IW0', signal: { kind: 'AI', scaling } }],
+        equipment: [],
+      });
+      const step = stepOf(result, 'AI1');
+      expect(step.loop.unbound).toBe(true);
+      expect(step.loop.scaling).toBeUndefined();
+      expect(step.loop.points.every((p) => p.expectedHmi === null)).toBe(true);
+      expect(validateProcedure(result.procedure as never, EMPTY_FAT_INDEX)
+        .filter((d) => d.severity === 'error')).toEqual([]);
+    }
+  });
+
+  it('sai unit khi kỳ vọng không đơn vị + capturedAt không ISO → LOOP-E003', () => {
+    const result = gen({
+      tags: [{ name: 'AI1', controller: 'PLC1', address: '%IW0', signal: { kind: 'AI', scaling: { rawMin: 0, rawMax: 10, engMin: 0, engMax: 100 } } }],
+      equipment: [],
+    });
+    const loop = stepOf(result, 'AI1').loop;
+    const wrongUnit = concludeLoopPoints(loop, [
+      { pointId: 'pct0', measured: 0, unit: 'bar', provenance: 'manual-entry' },
+      { pointId: 'pct50', measured: 50, unit: 'bar', provenance: 'manual-entry' },
+      { pointId: 'pct100', measured: 100, unit: 'bar', provenance: 'manual-entry' },
+    ]);
+    expect(wrongUnit.status).toBeUndefined();
+    const badTime = concludeLoopPoints(loop, [
+      { pointId: 'pct0', measured: 0, provenance: 'live-tag', sourceRef: 'AI1', capturedAt: 'Jan 1 2999' },
+      { pointId: 'pct50', measured: 50, provenance: 'manual-entry' },
+      { pointId: 'pct100', measured: 100, provenance: 'manual-entry' },
+    ]);
+    expect(badTime.status).toBeUndefined();
+    expect(badTime.diagnostics.some((d) => d.code === 'LOOP-E003')).toBe(true);
+  });
+
+  it('trùng equipment id chặn sinh; equipment lệch controller + trùng địa chỉ khác case cảnh báo', () => {
+    const dupEq = gen({ equipment: [...equipment, { id: 'CT01', model: 'x', controller: 'PLC1' }] });
+    expect(dupEq.procedure).toBeUndefined();
+    expect(dupEq.diagnostics.some((d) => d.code === 'LOOP-E002')).toBe(true);
+    const mismatch = gen({
+      tags: [
+        { name: 'DI1', controller: 'PLC1', address: '%I0.0', signal: { kind: 'DI', polarity: 'NO' } },
+        { name: 'DI2', controller: 'PLC1', address: '%i0.0', signal: { kind: 'DI', polarity: 'NO' } },
+      ],
+      equipment: [{ id: 'EQ1', model: 'm', controller: 'OTHER', signals: { run: 'DI1' } }],
+    });
+    expect(mismatch.diagnostics.some((d) => d.code === 'LOOP-W006' && d.message.includes('OTHER'))).toBe(true);
+    expect(mismatch.diagnostics.filter((d) => d.code === 'LOOP-W004')).toHaveLength(2);
+  });
+
+  it('procedure thủ công: trùng tag loop, loopcheck rỗng, warnings giả/thiếu, trường thừa → LOOP-E001', () => {
+    const loopStep = (id: string) => ({
+      id, kind: 'loop' as const, title: id,
+      loop: {
+        tag: 'DI1', controller: 'PLC1', signalKind: 'DI' as const, address: '%I0.0',
+        polarity: 'NC' as const, warnings: ['LOOP-W001', 'LOOP-W006'],
+        points: loopPointsFor({ signalKind: 'DI', polarity: 'NC' }).points,
+      },
+    });
+    const dup = validateProcedure(
+      { kind: 'loopcheck', id: 'L-DUP', version: 1, title: 't', sections: [{ id: 'S1', title: 's', steps: [loopStep('LC-A'), loopStep('LC-B')] }] },
+      EMPTY_FAT_INDEX,
+    );
+    expect(dup.some((d) => d.code === 'LOOP-E001' && d.message.includes('trùng'))).toBe(true);
+    const empty = validateProcedure(
+      { kind: 'loopcheck', id: 'L-EMPTY', version: 1, title: 't', sections: [{ id: 'S1', title: 's', steps: [{ id: 'N1', kind: 'note', title: 'n' }] }] },
+      EMPTY_FAT_INDEX,
+    );
+    expect(empty.some((d) => d.code === 'LOOP-E001')).toBe(true);
+    const fake = loopStep('LC-A');
+    fake.loop.warnings = ['LOOP-W999'];
+    const fakeDiags = validateProcedure(
+      { kind: 'loopcheck', id: 'L-FAKE', version: 1, title: 't', sections: [{ id: 'S1', title: 's', steps: [fake] }] },
+      EMPTY_FAT_INDEX,
+    );
+    expect(fakeDiags.filter((d) => d.code === 'LOOP-E001').length).toBeGreaterThanOrEqual(2);
+  });
+});
