@@ -20,6 +20,9 @@ import type {
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
+  LoopBulkWriteDto,
+  LoopGeneratePreviewDto,
+  LoopImportPreviewDto,
 } from '@vcs/schemas';
 import { loadToken } from '../shell/ws-v2-client.js';
 
@@ -42,6 +45,9 @@ export type {
   FatResultDto,
   FatSessionDetailDto,
   FatSessionDto,
+  LoopBulkWriteDto,
+  LoopGeneratePreviewDto,
+  LoopImportPreviewDto,
 };
 
 export class FatApiError extends Error {
@@ -325,4 +331,35 @@ export async function pollFatJob(
     }
     await new Promise((r) => setTimeout(r, 300));
   }
+}
+
+// --- P6.3.10 F5 loop-check/SAT ---
+
+export function loopGeneratePreview(body: Record<string, unknown>): Promise<LoopGeneratePreviewDto> {
+  return post('/api/v1/fat/loopcheck/generate/preview', body);
+}
+export function loopGenerateCommit(token: string, etag: string | null): Promise<FatProcedureDetailDto> {
+  return post('/api/v1/fat/loopcheck/generate/commit', { token, etag });
+}
+export function loopImportPreview(body: Record<string, unknown>): Promise<LoopImportPreviewDto> {
+  return post('/api/v1/fat/loopcheck/import/preview', body);
+}
+export function loopImportCommit(token: string, etag: string | null): Promise<FatProcedureDetailDto> {
+  return post('/api/v1/fat/loopcheck/import/commit', { token, etag });
+}
+export function writeLoopResult(
+  sessionId: string,
+  stepId: string,
+  body: Record<string, unknown>,
+): Promise<FatResultDto> {
+  return post(
+    `/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/steps/${encodeURIComponent(stepId)}/loop-results`,
+    body,
+  );
+}
+export function writeLoopResultsBulk(
+  sessionId: string,
+  body: Record<string, unknown>,
+): Promise<LoopBulkWriteDto> {
+  return post(`/api/v1/fat/sessions/${encodeURIComponent(sessionId)}/loop-results/bulk`, body);
 }
