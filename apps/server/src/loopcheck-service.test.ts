@@ -28,7 +28,7 @@ function write(dir: string, rel: string, content: string): void {
   writeFileSync(abs, content, 'utf8');
 }
 
-function setup(): { dir: string; repo: StoreRepo; fat: FatService } {
+function setup(): { dir: string; repo: StoreRepo; fat: FatService; baseline: BaselineService } {
   const dir = mkdtempSync(join(tmpdir(), 'vcs-loop-'));
   dirs.push(dir);
   cpSync(join(process.cwd(), 'examples', 'crusher-sequence'), dir, { recursive: true });
@@ -36,15 +36,16 @@ function setup(): { dir: string; repo: StoreRepo; fat: FatService } {
   stores.push(store);
   const repo = new StoreRepo(store.driver);
   const artifacts = new ArtifactStore(store, repo);
+  const baseline = new BaselineService(dir, repo, { artifacts });
   const fat = new FatService(dir, {
     repo,
     artifacts,
     files: new FileService(dir),
-    baseline: new BaselineService(dir, repo, { artifacts }),
+    baseline,
     verify: new VerifyService(dir),
     sources: new SourceService(dir),
   });
-  return { dir, repo, fat };
+  return { dir, repo, fat, baseline };
 }
 
 afterEach(() => {
@@ -200,5 +201,163 @@ describe('loopcheck import Excel (Q3)', () => {
     expect(errors.length).toBeGreaterThanOrEqual(3);
     expect(errors.map((d) => d.message).join(' ')).toContain('dòng 2');
     expect(() => s.fat.loopImportCommit(imported.token, null, ENG)).toThrow(FatServiceError);
+  });
+});
+
+describe('loopcheck ghi kết quả điểm kiểm (Q2)', () => {
+  async function runningSession(opts: { witnessRequired?: boolean; evidenceRequired?: boolean } = {}) {
+    const s = setup();
+    const preview = s.fat.loopGeneratePreview(
+      {
+        procedureId: 'LOOP-SMALL', title: 'Loop small',
+        ...(opts.witnessRequired === true ? { witnessRequired: true } : {}),
+        ...(opts.evidenceRequired === true ? { evidenceRequired: true } : {}),
+      },
+      ENG,
+    );
+    const proc = preview.procedure as {
+      sections: Array<{ id: string; title: string; steps: Array<{ id: string; loop?: { tag: string } }> }>;
+    };
+    const sections = proc.sections
+      .map((sec) => ({
+        ...sec,
+        steps: sec.steps.filter((st) => st.loop?.tag === 'CT01' || st.loop?.tag === 'ESTOP_OK'),
+      }))
+      .filter((sec) => sec.steps.length > 0);
+    s.fat.saveProcedure({ ...proc, sections }, null, ENG);
+    const hash = s.baseline.scan().definitionHash;
+    s.repo.insertRun({
+      id: 'run-gate-loop', kind: 'test', started: '2026-12-22T08:00:00.000Z', status: 'running',
+      actor: 'eng', role: 'engineer', source: 'live',
+      selection: { baseline: { state: 'noBaseline', definitionHash: hash } },
+    });
+    s.repo.closeRun('run-gate-loop', {
+      ended: '2026-12-22T08:01:00.000Z', status: 'done', gateVerdict: 'pass',
+      projectHash: 'ph-crusher',
+      summary: { total: 1, pass: 1, fail: 0, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 1, wallMs: 1 },
+    });
+    const created = await s.baseline.create({ label: 'B-LOOP-1' }, ENG);
+    const session = await s.fat.createSession(
+      { procedureId: 'LOOP-SMALL', baselineId: created.id }, ENG,
+    );
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    return { ...s, sessionId: session.id, baselineId: created.id };
+  }
+
+  const ctPoints = (v50: number) => [
+    { pointId: 'pct0', measured: 0, unit: 'A', provenance: 'manual-entry' as const },
+    { pointId: 'pct50', measured: v50, unit: 'A', provenance: 'manual-entry' as const },
+    { pointId: 'pct100', measured: 200, unit: 'A', provenance: 'live-tag' as const, sourceRef: 'CT01', capturedAt: '2026-12-22T08:05:00.000Z' },
+  ];
+  const estopPoints = [
+    { pointId: 'off', measured: true, provenance: 'manual-entry' as const },
+    { pointId: 'on', measured: false, provenance: 'imported' as const, sourceRef: 'io-list.xlsx#row19' },
+  ];
+
+  it('pass hệ thống kết luận + value_json điểm kiểm; supersedes chỉ-thêm', async () => {
+    const s = await runningSession();
+    const first = await s.fat.writeLoopResult(s.sessionId, 'LC-CT01', { points: ctPoints(102) }, ENG);
+    expect(first.status).toBe('pass');
+    const value = first.value as { kind: string; points: Array<{ pointId: string; status: string; provenance: string }> };
+    expect(value.kind).toBe('loop');
+    expect(value.points.map((p) => p.status)).toEqual(['pass', 'pass', 'pass']);
+    expect(value.points[2]?.provenance).toBe('live-tag');
+    const second = await s.fat.writeLoopResult(s.sessionId, 'LC-CT01', { points: ctPoints(100) }, ENG);
+    expect(second.supersedesId).toBe(first.id);
+    const detail = await s.fat.sessionDetail(s.sessionId);
+    expect(detail.results.filter((r) => r.stepId === 'LC-CT01')).toHaveLength(2);
+    expect(detail.results.filter((r) => r.current)).toHaveLength(1);
+  });
+
+  it('fail bắt buộc punch; có punch thì ghi + punch gắn bước', async () => {
+    const s = await runningSession();
+    await expect(s.fat.writeLoopResult(s.sessionId, 'LC-CT01', { points: ctPoints(110) }, ENG))
+      .rejects.toMatchObject({ status: 422 });
+    const failed = await s.fat.writeLoopResult(
+      s.sessionId, 'LC-CT01',
+      { points: ctPoints(110), punch: { title: 'CT01 lệch 10A tại 50%', severity: 'B' } },
+      ENG,
+    );
+    expect(failed.status).toBe('fail');
+    const punch = s.fat.listPunch();
+    expect(punch).toHaveLength(1);
+    expect((punch[0]?.source as { stepId?: string }).stepId).toBe('LC-CT01');
+  });
+
+  it('na bắt buộc lý do; sai unit/NaN chặn LOOP-E003; ghi thường cho bước loop bị chặn', async () => {
+    const s = await runningSession();
+    await expect(s.fat.writeLoopResult(s.sessionId, 'LC-ESTOP_OK', { status: 'na' }, ENG))
+      .rejects.toMatchObject({ status: 422 });
+    const na = await s.fat.writeLoopResult(
+      s.sessionId, 'LC-ESTOP_OK', { status: 'na', reason: 'chưa đấu E-stop hiện trường' }, ENG,
+    );
+    expect(na.status).toBe('na');
+    await expect(s.fat.writeLoopResult(
+      s.sessionId, 'LC-CT01',
+      { points: ctPoints(100).map((p) => ({ ...p, unit: 'mA' })) }, ENG,
+    )).rejects.toMatchObject({ status: 422 });
+    await expect(s.fat.writeResult(
+      s.sessionId, { stepId: 'LC-CT01', status: 'pass' }, ENG,
+    )).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('evidenceRequired không pass khi thiếu evidence', async () => {
+    const s = await runningSession({ evidenceRequired: true });
+    await expect(s.fat.writeLoopResult(s.sessionId, 'LC-CT01', { points: ctPoints(100) }, ENG))
+      .rejects.toMatchObject({ status: 422 });
+    const ok = await s.fat.writeLoopResult(
+      s.sessionId, 'LC-CT01',
+      {
+        points: ctPoints(100),
+        evidence: [{
+          name: 'ct01.txt', mime: 'text/plain',
+          contentBase64: Buffer.from('CT01 100A').toString('base64'),
+        }],
+      },
+      ENG,
+    );
+    expect(ok.status).toBe('pass');
+  });
+
+  it('bulk chỉ dòng tick + confirm; thiếu confirm LOOP-E004, dòng không tick không đổi', async () => {
+    const s = await runningSession();
+    await expect(s.fat.writeLoopResultsBulk(
+      s.sessionId,
+      { confirm: false as never, entries: [{ stepId: 'LC-CT01', result: { points: ctPoints(100) } }] },
+      ENG,
+    )).rejects.toMatchObject({ status: 422 });
+    const bulk = await s.fat.writeLoopResultsBulk(
+      s.sessionId,
+      { confirm: true, entries: [{ stepId: 'LC-CT01', result: { points: ctPoints(100) } }] },
+      ENG,
+    );
+    expect(bulk.results).toHaveLength(1);
+    const detail = await s.fat.sessionDetail(s.sessionId);
+    expect(detail.results.map((r) => r.stepId)).toEqual(['LC-CT01']);
+  });
+
+  it('vai: witness/instructor/trainee không ghi kết quả loop LOOP-E007', async () => {
+    const s = await runningSession();
+    for (const actor of [WIT, INS, TRA]) {
+      await expect(s.fat.writeLoopResult(
+        s.sessionId, 'LC-CT01', { points: ctPoints(100) }, actor,
+      )).rejects.toMatchObject({ status: 403 });
+    }
+  });
+
+  it('cổng complete/sign + witness dùng engine FAT', async () => {
+    const s = await runningSession({ witnessRequired: true });
+    await s.fat.writeLoopResult(s.sessionId, 'LC-CT01', { points: ctPoints(100) }, ENG);
+    await s.fat.writeLoopResult(s.sessionId, 'LC-ESTOP_OK', { points: estopPoints }, ENG);
+    const gateComplete = await s.fat.gate(s.sessionId, 'complete');
+    expect(gateComplete.ok).toBe(true);
+    await s.fat.completeSession(s.sessionId, ENG);
+    const gateSignBefore = await s.fat.gate(s.sessionId, 'sign');
+    expect(gateSignBefore.ok).toBe(false);
+    expect(gateSignBefore.witnessMissingStepIds.sort()).toEqual(['LC-CT01', 'LC-ESTOP_OK']);
+    await s.fat.confirmWitness(s.sessionId, { stepId: 'LC-CT01' }, WIT);
+    await s.fat.confirmWitness(s.sessionId, { stepId: 'LC-ESTOP_OK' }, WIT);
+    const gateSign = await s.fat.gate(s.sessionId, 'sign');
+    expect(gateSign.ok).toBe(true);
   });
 });

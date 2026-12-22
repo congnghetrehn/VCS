@@ -31,6 +31,7 @@ import {
   canTransitionSession,
   checkDeviationDecision,
   checkResultWrite,
+  concludeLoopPoints,
   checkWaiver,
   evaluateGateRule,
   expandProcedure,
@@ -99,6 +100,9 @@ import type {
   LoopGeneratePreviewDto,
   LoopImportPreviewBody,
   LoopImportPreviewDto,
+  LoopBulkWriteBody,
+  LoopBulkWriteDto,
+  LoopResultWriteBody,
   Role,
 } from '@vcs/schemas';
 import {
@@ -1499,6 +1503,288 @@ export class FatService {
     return { artifactId: artifact.id, name: input.name, mime: input.mime, size: bytes.length };
   }
 
+  /** Evidence refs: tải mới + đối chiếu artifact thật (không tin client). */
+  async #resolveEvidenceRefs(
+    body: { evidence?: FatEvidenceInput[]; evidenceRefs?: FatEvidenceRef[] },
+    actor: FatActor,
+  ): Promise<FatEvidenceRef[]> {
+    const evidenceRefs: FatEvidenceRef[] = [...(body.evidenceRefs ?? [])];
+    for (const input of body.evidence ?? []) {
+      evidenceRefs.push(await this.uploadEvidence(input, actor));
+    }
+    for (let i = 0; i < evidenceRefs.length; i++) {
+      const ref = evidenceRefs[i] as FatEvidenceRef;
+      const artifact = this.#repo.getArtifact(ref.artifactId);
+      if (artifact === undefined || artifact.kind !== 'fat-evidence') {
+        fail(422, 'FAT-E018', `evidence artifact ${ref.artifactId} không phải evidence trong kho bằng chứng`);
+      }
+      const meta = artifact.meta as { name?: string } | undefined;
+      evidenceRefs[i] = {
+        artifactId: ref.artifactId,
+        name: meta?.name ?? ref.name,
+        mime: artifact.mime,
+        size: artifact.size,
+      };
+    }
+    return evidenceRefs;
+  }
+
+  /**
+   * Ghi một kết quả chỉ-thêm supersedes + punch cùng giao dịch
+   * (dùng chung FAT/loop): kiểm lại running/dirty trong transaction,
+   * fail punch liên kết phải thuộc đúng bước/phiên và đang mở.
+   */
+  #recordResult(input: {
+    sessionId: string;
+    step: ExpandedStep;
+    status: ResultStatus;
+    actor: FatActor;
+    comment?: string;
+    evidenceRefs: FatEvidenceRef[];
+    punch?: FatResultWriteBody['punch'];
+    runId?: string;
+    value?: unknown;
+    witnessName?: string;
+    auditAction?: string;
+  }): FatResultDto {
+    const { sessionId, step: st, actor } = input;
+    const resultId = newRecordId('fatr');
+    let punchId: string | undefined;
+    this.#repo.transaction(() => {
+      const fresh = this.#sessionOrFail(sessionId);
+      if (fresh.state !== 'running') {
+        fail(409, 'FAT-E020', `phiên ${sessionId} đang ${fresh.state} — chỉ ghi kết quả khi running`);
+      }
+      if (this.#invalidated(fresh)) {
+        fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả`);
+      }
+      const current = this.#repo.currentFatResults(sessionId).find((r) => r.stepId === st.id);
+      if (input.punch !== undefined && 'punchId' in input.punch) {
+        const linked = this.#repo.getPunchItem(input.punch.punchId);
+        if (linked === undefined) {
+          fail(404, 'PUN-E004', `punch '${input.punch.punchId}' không tìm thấy để liên kết fail`);
+        }
+        const source = linked.source as { sessionId?: string; stepId?: string } | undefined;
+        if (source?.sessionId !== sessionId || source.stepId !== st.id
+          || linked.status === 'closed' || linked.status === 'waived') {
+          fail(422, 'FAT-E015',
+            `punch ${input.punch.punchId} không thuộc bước ${st.id} của phiên này hoặc đã ${linked.status} — fail cần punch đang mở của đúng bước`);
+        }
+        punchId = input.punch.punchId;
+      } else if (input.punch !== undefined) {
+        if (!this.punchConfig().config.severities.some((sv) => sv.id === (input.punch as { severity: string }).severity)) {
+          fail(422, 'PUN-E004', `severity '${(input.punch as { severity: string }).severity}' không thuộc cấu hình punch hiện hành`);
+        }
+        punchId = newRecordId('punch');
+        this.#repo.insertPunchItem(
+          {
+            id: punchId,
+            title: input.punch.title,
+            severity: input.punch.severity,
+            status: 'open',
+            source: { sessionId, stepId: st.id, ...(st.testId !== undefined ? { testId: st.testId } : {}), ...(input.runId !== undefined ? { runId: input.runId } : {}) },
+            created: this.#iso(),
+            ...(input.punch.description !== undefined ? { description: input.punch.description } : {}),
+            ...(input.punch.assignee !== undefined ? { assignee: input.punch.assignee } : {}),
+            ...(input.punch.due !== undefined ? { due: input.punch.due } : {}),
+          },
+          actor.actor,
+          actor.role,
+        );
+        this.#audit(actor, 'fat.punch.created', punchId, { sessionId, stepId: st.id, severity: input.punch.severity });
+      }
+      this.#repo.insertFatResult({
+        id: resultId,
+        sessionId,
+        stepId: st.id,
+        status: input.status,
+        byName: actor.actor,
+        byRole: actor.role,
+        at: this.#iso(),
+        ...(input.runId !== undefined ? { runId: input.runId } : {}),
+        comment: input.comment,
+        evidence: input.evidenceRefs,
+        ...(current !== undefined ? { supersedesId: current.id } : {}),
+        ...(input.value !== undefined ? { value: input.value } : {}),
+        ...(input.witnessName !== undefined ? { witness: { name: input.witnessName, at: this.#iso() } } : {}),
+      });
+      this.#audit(actor, input.auditAction ?? 'fat.result.recorded', resultId, {
+        sessionId, stepId: st.id, status: input.status,
+        ...(punchId !== undefined ? { punchId } : {}),
+        ...(current !== undefined ? { supersedesId: current.id } : {}),
+      });
+      if (input.status === 'pass') {
+        this.#verifyRetestPunches(sessionId, st.id, resultId, actor);
+      }
+    });
+    this.#publish?.(`fat:${sessionId}`, 'fat.result', {
+      sessionId, stepId: st.id, status: input.status, resultId,
+    });
+    const saved = this.#repo.getFatResult(resultId) as FatResultRecord;
+    return this.#toResultDto(saved, true);
+  }
+
+  /**
+   * Ghi kết quả điểm kiểm loop (Q2=A): hệ thống kết luận từng
+   * điểm/dòng, provenance manual-entry|live-tag|imported, không tự
+   * force DO/AO; fail bắt buộc punch; na/deferred bắt buộc lý do;
+   * value_json giữ điểm kiểm + kết luận, supersedes chỉ-thêm.
+   */
+  async writeLoopResult(
+    sessionId: string,
+    stepId: string,
+    body: LoopResultWriteBody,
+    actor: FatActor,
+  ): Promise<FatResultDto> {
+    this.#assertLoopEngineer(actor, 'ghi kết quả');
+    const session = this.#sessionOrFail(sessionId);
+    if (session.state !== 'running') {
+      fail(409, 'FAT-E020', `phiên ${sessionId} đang ${session.state} — chỉ ghi kết quả khi running`);
+    }
+    if (this.#invalidated(session)) {
+      fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả tới khi cây sạch lại`);
+    }
+    const snapshot = await this.#snapshot(session);
+    const step = snapshot.steps.find((s) => s.id === stepId);
+    if (step === undefined) {
+      fail(404, 'FAT-E020', `bước '${stepId}' không thuộc snapshot phiên ${sessionId}`);
+    }
+    const st = step;
+    if (st.kind !== 'loop' || st.loop === undefined) {
+      throw new FatServiceError(422, [loopDiag(
+        'LOOP-E003',
+        `bước ${stepId} kind=${st.kind} không phải bước loop — ghi kết quả thường qua POST /fat/sessions/${sessionId}/results`,
+      )]);
+    }
+    const loop = st.loop;
+
+    // runId provenance (live-tag từ run): phải thuộc baseline phiên.
+    for (const point of body.points ?? []) {
+      if (point.runId === undefined) continue;
+      const run = this.#repo.getRun(point.runId);
+      if (run === undefined) {
+        throw new FatServiceError(404, [loopDiag('LOOP-E003', `run '${point.runId}' của điểm ${point.pointId} không tìm thấy`)]);
+      }
+      if ((run as { baselineId?: string }).baselineId !== session.baselineId) {
+        throw new FatServiceError(422, [loopDiag(
+          'LOOP-E003',
+          `run ${point.runId} thuộc baseline ${(run as { baselineId?: string }).baselineId ?? '(không gắn)'} khác baseline phiên ${session.baselineId ?? '(chưa gắn)'} — provenance live-tag phải từ run của phiên`,
+        )]);
+      }
+    }
+
+    let loopStatus: 'pass' | 'fail' | undefined;
+    let value: unknown;
+    if (body.status === 'na' || body.status === 'deferred') {
+      if ((body.points ?? []).length > 0) {
+        throw new FatServiceError(422, [loopDiag(
+          'LOOP-E003',
+          `bước loop ${st.id}: ${body.status} không kèm giá trị điểm kiểm — hoặc nhập điểm để hệ thống kết luận, hoặc ${body.status} kèm lý do`,
+        )]);
+      }
+      value = {
+        kind: 'loop', tag: loop.tag, signalKind: loop.signalKind,
+        points: [], conclusion: body.status,
+      };
+    } else {
+      const conclusion = concludeLoopPoints(loop, body.points ?? []);
+      if (conclusion.diagnostics.length > 0 || conclusion.status === undefined) {
+        throw new FatServiceError(422, conclusion.diagnostics);
+      }
+      loopStatus = conclusion.status;
+      value = {
+        kind: 'loop',
+        tag: loop.tag,
+        signalKind: loop.signalKind,
+        ...(loop.tolerancePctSpan !== undefined ? { tolerancePctSpan: loop.tolerancePctSpan } : {}),
+        points: conclusion.points,
+        conclusion: conclusion.status,
+      };
+    }
+
+    const evidenceRefs = await this.#resolveEvidenceRefs(body, actor);
+    const check = checkResultWrite({
+      step: st,
+      ...(body.status !== undefined ? { status: body.status } : {}),
+      ...(body.reason !== undefined ? { reason: body.reason } : {}),
+      ...(loopStatus !== undefined ? { loopStatus } : {}),
+      evidenceCount: evidenceRefs.length,
+      hasPunch: body.punch !== undefined,
+    });
+    if (check.diagnostics.length > 0 || check.status === undefined) {
+      throw new FatServiceError(422, check.diagnostics);
+    }
+    return this.#recordResult({
+      sessionId,
+      step: st,
+      status: check.status,
+      actor,
+      comment: body.comment ?? body.reason,
+      evidenceRefs,
+      ...(body.punch !== undefined ? { punch: body.punch } : {}),
+      value,
+      auditAction: 'fat.loopcheck.result_recorded',
+    });
+  }
+
+  /**
+   * Đánh dấu hàng loạt: chỉ dòng tick (entries) + confirm tường
+   * minh; tiền kiểm mọi dòng trước khi ghi dòng đầu tiên.
+   */
+  async writeLoopResultsBulk(
+    sessionId: string,
+    body: LoopBulkWriteBody,
+    actor: FatActor,
+  ): Promise<LoopBulkWriteDto> {
+    this.#assertLoopEngineer(actor, 'ghi kết quả hàng loạt');
+    if ((body as { confirm?: unknown }).confirm !== true) {
+      throw new FatServiceError(422, [loopDiag('LOOP-E004', 'đánh dấu hàng loạt bắt buộc confirm tường minh sau khi tick dòng')]);
+    }
+    if (body.entries.length === 0) {
+      throw new FatServiceError(422, [loopDiag('LOOP-E004', 'đánh dấu hàng loạt: chưa tick dòng nào')]);
+    }
+    const seen = new Set<string>();
+    for (const entry of body.entries) {
+      if (seen.has(entry.stepId)) {
+        throw new FatServiceError(422, [loopDiag('LOOP-E004', `đánh dấu hàng loạt trùng bước '${entry.stepId}'`)]);
+      }
+      seen.add(entry.stepId);
+    }
+    // Tiền kiểm kết luận từng dòng (không ghi) để bulk không ghi dở
+    // vì một dòng sai điểm kiểm/provenance.
+    const session = this.#sessionOrFail(sessionId);
+    const snapshot = await this.#snapshot(session);
+    for (const entry of body.entries) {
+      const step = snapshot.steps.find((s) => s.id === entry.stepId);
+      if (step === undefined || step.kind !== 'loop' || step.loop === undefined) {
+        throw new FatServiceError(422, [loopDiag('LOOP-E004', `dòng tick '${entry.stepId}' không phải bước loop trong snapshot phiên`)]);
+      }
+      if (entry.result.status === undefined) {
+        const conclusion = concludeLoopPoints(step.loop, entry.result.points ?? []);
+        if (conclusion.diagnostics.length > 0) {
+          throw new FatServiceError(422, conclusion.diagnostics);
+        }
+        if (conclusion.status === 'fail' && entry.result.punch === undefined) {
+          throw new FatServiceError(422, [fatDiag('FAT-E015', `bước ${entry.stepId} fail bắt buộc tạo/liên kết punch`)]);
+        }
+        if (conclusion.status === 'pass' && step.evidenceRequired
+          && (entry.result.evidence ?? []).length + (entry.result.evidenceRefs ?? []).length === 0) {
+          throw new FatServiceError(422, [fatDiag('FAT-E014', `bước ${entry.stepId}: evidenceRequired nhưng chưa có evidence`)]);
+        }
+      } else if ((entry.result.reason ?? '').trim() === '') {
+        throw new FatServiceError(422, [loopDiag('LOOP-E003', `bước ${entry.stepId}: ${entry.result.status} bắt buộc lý do`)]);
+      }
+    }
+    const results: FatResultDto[] = [];
+    for (const entry of body.entries) {
+      results.push(await this.writeLoopResult(sessionId, entry.stepId, entry.result, actor));
+    }
+    this.#audit(actor, 'fat.loopcheck.bulk_recorded', sessionId, {
+      stepIds: body.entries.map((e) => e.stepId),
+    });
+    return { results };
+  }
+
   async writeResult(
     sessionId: string,
     body: FatResultWriteBody,
@@ -1517,6 +1803,12 @@ export class FatService {
       fail(404, 'FAT-E020', `bước '${body.stepId}' không thuộc snapshot phiên ${sessionId}`);
     }
     const st = step;
+    if (st.kind === 'loop') {
+      throw new FatServiceError(422, [loopDiag(
+        'LOOP-E003',
+        `bước loop ${st.id} ghi qua POST /fat/sessions/${sessionId}/steps/${st.id}/loop-results với giá trị từng điểm kiểm`,
+      )]);
+    }
 
     // Auto: suy từ run thuộc đúng baseline, không sửa tay.
     let autoStatus: 'pass' | 'fail' | undefined;
@@ -1557,25 +1849,7 @@ export class FatService {
         : 'fail';
     }
 
-    const evidenceRefs: FatEvidenceRef[] = [...(body.evidenceRefs ?? [])];
-    for (const input of body.evidence ?? []) {
-      evidenceRefs.push(await this.uploadEvidence(input, actor));
-    }
-    for (let i = 0; i < evidenceRefs.length; i++) {
-      const ref = evidenceRefs[i] as FatEvidenceRef;
-      const artifact = this.#repo.getArtifact(ref.artifactId);
-      if (artifact === undefined || artifact.kind !== 'fat-evidence') {
-        fail(422, 'FAT-E018', `evidence artifact ${ref.artifactId} không phải evidence trong kho bằng chứng`);
-      }
-      // Metadata lấy từ artifact thật, không tin name/mime/size client khai.
-      const meta = artifact.meta as { name?: string } | undefined;
-      evidenceRefs[i] = {
-        artifactId: ref.artifactId,
-        name: meta?.name ?? ref.name,
-        mime: artifact.mime,
-        size: artifact.size,
-      };
-    }
+    const evidenceRefs = await this.#resolveEvidenceRefs(body, actor);
 
     const hasPunch = body.punch !== undefined;
     const check = checkResultWrite({
@@ -1597,84 +1871,20 @@ export class FatService {
       throw new FatServiceError(422, check.diagnostics);
     }
 
-    const resultId = newRecordId('fatr');
-    let punchId: string | undefined;
-    this.#repo.transaction(() => {
-      // Kiểm lại sau mọi await: phiên có thể đã completed/closed hoặc
-      // cây thành dirty trong lúc tải evidence (gate P6.3.7).
-      const fresh = this.#sessionOrFail(sessionId);
-      if (fresh.state !== 'running') {
-        fail(409, 'FAT-E020', `phiên ${sessionId} đang ${fresh.state} — chỉ ghi kết quả khi running`);
-      }
-      if (this.#invalidated(fresh)) {
-        fail(422, 'FAT-E011', `cây lệch baseline phiên ${sessionId} — phiên vô hiệu, chặn ghi kết quả`);
-      }
-      const current = this.#repo.currentFatResults(sessionId).find((r) => r.stepId === st.id);
-      if (body.punch !== undefined && 'punchId' in body.punch) {
-        const linked = this.#repo.getPunchItem(body.punch.punchId);
-        if (linked === undefined) {
-          fail(404, 'PUN-E004', `punch '${body.punch.punchId}' không tìm thấy để liên kết fail`);
-        }
-        const source = linked.source as { sessionId?: string; stepId?: string } | undefined;
-        if (source?.sessionId !== sessionId || source.stepId !== st.id
-          || linked.status === 'closed' || linked.status === 'waived') {
-          fail(422, 'FAT-E015',
-            `punch ${body.punch.punchId} không thuộc bước ${st.id} của phiên này hoặc đã ${linked.status} — fail cần punch đang mở của đúng bước`);
-        }
-        punchId = body.punch.punchId;
-      } else if (body.punch !== undefined) {
-        if (!this.punchConfig().config.severities.some((sv) => sv.id === (body.punch as { severity: string }).severity)) {
-          fail(422, 'PUN-E004', `severity '${(body.punch as { severity: string }).severity}' không thuộc cấu hình punch hiện hành`);
-        }
-        punchId = newRecordId('punch');
-        this.#repo.insertPunchItem(
-          {
-            id: punchId,
-            title: body.punch.title,
-            severity: body.punch.severity,
-            status: 'open',
-            source: { sessionId, stepId: st.id, ...(st.testId !== undefined ? { testId: st.testId } : {}), ...(body.runId !== undefined ? { runId: body.runId } : {}) },
-            created: this.#iso(),
-            ...(body.punch.description !== undefined ? { description: body.punch.description } : {}),
-            ...(body.punch.assignee !== undefined ? { assignee: body.punch.assignee } : {}),
-            ...(body.punch.due !== undefined ? { due: body.punch.due } : {}),
-          },
-          actor.actor,
-          actor.role,
-        );
-        this.#audit(actor, 'fat.punch.created', punchId, { sessionId, stepId: st.id, severity: body.punch.severity });
-      }
-      this.#repo.insertFatResult({
-        id: resultId,
-        sessionId,
-        stepId: st.id,
-        status: check.status as string,
-        byName: actor.actor,
-        byRole: actor.role,
-        at: this.#iso(),
-        ...(body.runId !== undefined ? { runId: body.runId } : {}),
-        comment: body.comment ?? body.reason,
-        evidence: evidenceRefs,
-        ...(current !== undefined ? { supersedesId: current.id } : {}),
-        ...(st.kind === 'measure' && body.value !== undefined
-          ? { value: { value: body.value, unit: body.unit ?? st.unit, min: st.min ?? null, max: st.max ?? null } }
-          : {}),
-        ...(body.witness !== undefined ? { witness: { name: body.witness.name, at: this.#iso() } } : {}),
-      });
-      this.#audit(actor, 'fat.result.recorded', resultId, {
-        sessionId, stepId: st.id, status: check.status,
-        ...(punchId !== undefined ? { punchId } : {}),
-        ...(current !== undefined ? { supersedesId: current.id } : {}),
-      });
-      if (check.status === 'pass') {
-        this.#verifyRetestPunches(sessionId, st.id, resultId, actor);
-      }
+    return this.#recordResult({
+      sessionId,
+      step: st,
+      status: check.status,
+      actor,
+      comment: body.comment ?? body.reason,
+      evidenceRefs,
+      ...(body.punch !== undefined ? { punch: body.punch } : {}),
+      ...(body.runId !== undefined ? { runId: body.runId } : {}),
+      ...(st.kind === 'measure' && body.value !== undefined
+        ? { value: { value: body.value, unit: body.unit ?? st.unit, min: st.min ?? null, max: st.max ?? null } }
+        : {}),
+      ...(body.witness !== undefined ? { witnessName: body.witness.name } : {}),
     });
-    this.#publish?.(`fat:${sessionId}`, 'fat.result', {
-      sessionId, stepId: st.id, status: check.status, resultId,
-    });
-    const saved = this.#repo.getFatResult(resultId) as FatResultRecord;
-    return this.#toResultDto(saved, true);
   }
 
   // --- F2 chạy bước auto + capture evidence (P6.3.8 Q1=A) -----------------------
