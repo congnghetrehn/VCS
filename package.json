@@ -58,7 +58,7 @@
     "format": "prettier --write .",
     "gen:io-fixture": "tsx scripts/gen-io-fixture.ts",
     "gen:suggest-project": "tsx scripts/gen-suggest-project.ts",
-    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=6144 eslint .",
+    "lint": "node scripts/lint-chunks.mjs",
     "review:cheats": "node scripts/check-cheats.mjs",
     "test": "cross-env NODE_OPTIONS=--expose-gc vitest run --coverage",
     "test:integration": "cross-env NODE_OPTIONS=--expose-gc vitest run --config vitest.integration.config.ts",
