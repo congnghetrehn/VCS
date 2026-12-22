@@ -255,6 +255,19 @@ export function matchRoutePattern(pattern: string, pathname: string): boolean {
   return p.every((seg, i) => seg.startsWith(':') || seg === a[i]);
 }
 
+/**
+ * Route pattern liên quan → URL thật. Pattern cần :id (chi tiết cụ thể)
+ * trả null (caller giữ nguyên chủ đề, không điều hướng hỏng); pattern
+ * cần :p mà chưa mở dự án → về danh sách dự án '/' thay vì '/p//...'.
+ */
+export function resolveHelpRoute(pattern: string, projectId: string | null): string | null {
+  if (pattern.includes(':id')) return null;
+  if (pattern.includes(':p')) {
+    return projectId === null || projectId === '' ? '/' : pattern.replace(':p', projectId);
+  }
+  return pattern;
+}
+
 export interface HelpCoverageInput {
   /** Route pattern có màn thật (load) trong registry. */
   realRoutes: string[];
@@ -348,6 +361,9 @@ export function checkHelpContent(
         if (list.length === 0 || list.some((s) => s.trim() === '')) {
           errors.push(`${lang}/${topic.id}: mục ${field} rỗng`);
         }
+        if (field === 'steps' && list.some((s) => /^\d+\.\s/.test(s.trim()))) {
+          errors.push(`${lang}/${topic.id}: steps đã đánh số sẵn (render <ol> sẽ trùng "1. 1.")`);
+        }
       }
     }
     for (const id of Object.keys(content)) {
@@ -384,7 +400,12 @@ export function checkHelpScreenshots(
     if (shotIds.has(shot.id)) errors.push(`screenshot trùng id: ${shot.id}`);
     shotIds.add(shot.id);
     if (!ids.has(shot.topicId)) errors.push(`${shot.id}: chủ đề không tồn tại ${shot.topicId}`);
-    if (!shot.src.startsWith('/help/') || shot.src.includes('://')) {
+    if (
+      !shot.src.startsWith('/help/') ||
+      shot.src.includes('://') ||
+      shot.src.includes('..') ||
+      shot.src.includes('\\')
+    ) {
       errors.push(`${shot.id}: src phải là asset local /help/... : ${shot.src}`);
     } else if (!fileExists(shot.src)) {
       errors.push(`${shot.id}: file ảnh không tồn tại ${shot.src}`);
@@ -395,7 +416,8 @@ export function checkHelpScreenshots(
     if (
       shot.captionsVi.length === 0 ||
       shot.captionsVi.length !== shot.captionsEn.length ||
-      shot.captionsVi.some((c) => c.trim() === '')
+      shot.captionsVi.some((c) => c.trim() === '') ||
+      shot.captionsEn.some((c) => c.trim() === '')
     ) {
       errors.push(`${shot.id}: caption đánh số vi/en thiếu hoặc lệch số mục`);
     }

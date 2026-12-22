@@ -25,7 +25,7 @@ describe('check-contrast (P6.7.0)', () => {
     const r = run(CONTRAST, []);
     expect(r.status).toBe(0);
     expect(r.out).toContain('ĐẠT');
-    expect(r.out).toContain('312 cặp');
+    expect(r.out).toContain('369 cặp');
   });
 
   it('cặp chữ/nền dưới ngưỡng → đỏ nêu cặp + tỷ lệ', async () => {
@@ -96,5 +96,32 @@ describe('check-ui-tokens (P6.7.0)', () => {
     expect(r.out).toContain('#123456');
     expect(r.out).toContain('bg-red-500');
     expect(r.out).not.toContain('Old.tsx');
+  });
+
+  it('gate độc lập: palette ở run/, hex sau https://, .css, oklch/màu tên → đỏ', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-uitokens2-'));
+    const views = join(dir, 'apps', 'web', 'src', 'views');
+    const runDir = join(dir, 'apps', 'web', 'src', 'run');
+    await mkdir(views, { recursive: true });
+    await mkdir(runDir, { recursive: true });
+    await writeFile(join(runDir, 'Bad.tsx'), 'export const a = <span className="bg-red-500" />;\n', 'utf8');
+    await writeFile(
+      join(views, 'Bad2.tsx'),
+      'export const u = "https://x"; export const c = "#123456";\n',
+      'utf8',
+    );
+    await writeFile(join(views, 'bad.css'), '.x { color: #123456; }\n', 'utf8');
+    await writeFile(
+      join(views, 'Bad3.tsx'),
+      'export const s = { color: "red", background: "oklch(0.5 0.1 20)" };\n',
+      'utf8',
+    );
+    const r = run(TOKENS_SCAN, ['--root', dir]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('run/Bad.tsx:1');
+    expect(r.out).toContain('views/Bad2.tsx:1');
+    expect(r.out).toContain('views/bad.css:1');
+    expect(r.out).toContain('oklch');
+    expect(r.out).toContain('màu đặt tên');
   });
 });

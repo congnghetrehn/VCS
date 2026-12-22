@@ -142,9 +142,9 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
                     className="w-full justify-start text-left"
                     onClick={() => void select(e)}
                   >
-                    <span className="text-muted">{e.kind}</span>{' '}
+                    <span>{e.kind}</span>{' '}
                     <span className="font-mono">{e.id}</span>{' '}
-                    <span className="text-muted">
+                    <span>
                       {e.file}:{String(e.line)}
                     </span>
                   </Button>

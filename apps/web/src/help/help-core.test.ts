@@ -13,6 +13,7 @@ import {
   checkHelpCoverage,
   checkHelpScreenshots,
   normalizeSearchText,
+  resolveHelpRoute,
   searchHelp,
   topicForPath,
   type HelpScreenshot,
@@ -125,5 +126,37 @@ describe('Help search', () => {
 
   it('nội dung vi/en đủ mọi chủ đề, đủ 7 mục không rỗng', () => {
     expect(checkHelpContent(HELP_TOPICS, HELP_CONTENT_VI, HELP_CONTENT_EN)).toEqual([]);
+  });
+
+  it('gate độc lập: steps đánh số sẵn/caption en rỗng/src traversal → đỏ', () => {
+    const vi = structuredClone(HELP_CONTENT_VI);
+    const first = vi['overview'];
+    if (first !== undefined) first.steps = ['1. Bước đã đánh số'];
+    expect(checkHelpContent(HELP_TOPICS, vi, HELP_CONTENT_EN).join('\n')).toContain(
+      'đánh số sẵn',
+    );
+    const badShots: HelpScreenshot[] = [
+      {
+        id: 'bad2',
+        topicId: 'overview',
+        src: '/help/../secret.png',
+        theme: 'light',
+        altVi: 'x',
+        altEn: 'x',
+        captionsVi: ['x'],
+        captionsEn: [''],
+      },
+    ];
+    const errs = checkHelpScreenshots(HELP_TOPICS, badShots, () => true).join('\n');
+    expect(errs).toContain('asset local');
+    expect(errs).toContain('caption');
+  });
+
+  it('resolveHelpRoute: :p thiếu dự án về danh sách, :id giữ chủ đề', () => {
+    expect(resolveHelpRoute('/p/:p/dashboard', null)).toBe('/');
+    expect(resolveHelpRoute('/p/:p/dashboard', '')).toBe('/');
+    expect(resolveHelpRoute('/p/:p/dashboard', 'crusher')).toBe('/p/crusher/dashboard');
+    expect(resolveHelpRoute('/p/:p/fat/sessions/:id', 'crusher')).toBeNull();
+    expect(resolveHelpRoute('/help', null)).toBe('/help');
   });
 });

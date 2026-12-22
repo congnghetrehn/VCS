@@ -115,10 +115,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Khai báo và nhập IO list, tag list, bảng thiết bị từ Excel/CSV/export TIA vào dự án.",
     "when": "Khi nhận dữ liệu mới hoặc cập nhật danh sách tín hiệu.",
     "steps": [
-      "1. Chọn loại nguồn và tải file mẫu nếu cần.",
-      "2. Tải file lên, xem staging và ánh xạ cột.",
-      "3. Xác nhận nhập; đọc chẩn đoán từng dòng lỗi.",
-      "4. Chạy kiểm nhất quán sau khi nhập."
+      "Chọn loại nguồn và tải file mẫu nếu cần.",
+      "Tải file lên, xem staging và ánh xạ cột.",
+      "Xác nhận nhập; đọc chẩn đoán từng dòng lỗi.",
+      "Chạy kiểm nhất quán sau khi nhập."
     ],
     "statuses": [
       "Dòng lỗi hiển thị mã và vị trí; nhập một phần không âm thầm bỏ dòng."
@@ -135,10 +135,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Kiểm chéo giữa các nguồn: tag thiếu/thừa, địa chỉ trùng, kiểu lệch, thiết bị không khớp.",
     "when": "Sau mỗi lần nhập dữ liệu và trước khi sinh test/FAT.",
     "steps": [
-      "1. Chạy kiểm nhất quán.",
-      "2. Lọc theo mức error/warning.",
-      "3. Mở chi tiết từng lệch, sửa ở nguồn gốc.",
-      "4. Chạy lại tới khi hết error."
+      "Chạy kiểm nhất quán.",
+      "Lọc theo mức error/warning.",
+      "Mở chi tiết từng lệch, sửa ở nguồn gốc.",
+      "Chạy lại tới khi hết error."
     ],
     "statuses": [
       "Error chặn bước sau; warning là điểm cần rà soát."
@@ -156,9 +156,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Sơ đồ thiết bị và liên kết vật liệu/tín hiệu/interlock để rà soát cấu trúc nhà máy.",
     "when": "Khi rà soát thiết kế hoặc truy vết ảnh hưởng của một thiết bị.",
     "steps": [
-      "1. Chọn thiết bị trên sơ đồ.",
-      "2. Xem liên kết vào/ra và interlock.",
-      "3. Lọc theo khu vực/loại thiết bị."
+      "Chọn thiết bị trên sơ đồ.",
+      "Xem liên kết vào/ra và interlock.",
+      "Lọc theo khu vực/loại thiết bị."
     ],
     "statuses": [
       "Cạnh vật liệu/tín hiệu/interlock phân biệt bằng màu kèm nhãn; interlock đỏ là an toàn."
@@ -175,9 +175,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Danh sách finding rà soát thiết kế sinh từ dữ liệu và quy tắc, để xử lý trước FAT.",
     "when": "Sau kiểm nhất quán, trong buổi review thiết kế.",
     "steps": [
-      "1. Mở danh sách finding theo mức.",
-      "2. Gán xử lý: sửa, chấp nhận có lý do, hoặc hoãn.",
-      "3. Chạy lại rà soát để xác nhận đã hết."
+      "Mở danh sách finding theo mức.",
+      "Gán xử lý: sửa, chấp nhận có lý do, hoặc hoãn.",
+      "Chạy lại rà soát để xác nhận đã hết."
     ],
     "statuses": [
       "Finding mở/đã xử lý kèm chữ; chấp nhận phải có lý do."
@@ -194,9 +194,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Xem một đối tượng được tham chiếu ở đâu để đổi tên/xóa an toàn.",
     "when": "Trước khi đổi tên tag/thiết bị hoặc xóa định nghĩa.",
     "steps": [
-      "1. Tìm đối tượng.",
-      "2. Xem mọi nơi tham chiếu.",
-      "3. Đổi tên qua chức năng rename để cập nhật đồng bộ."
+      "Tìm đối tượng.",
+      "Xem mọi nơi tham chiếu.",
+      "Đổi tên qua chức năng rename để cập nhật đồng bộ."
     ],
     "statuses": [
       "Tham chiếu hỏng hiển thị mức error kèm vị trí."
@@ -213,9 +213,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Màn cũ cho IO list và ma trận Cause & Effect trong lúc module dữ liệu mới hoàn thiện.",
     "when": "Khi cần xem/sửa ma trận C&E theo cách cũ hoặc đối chiếu dữ liệu.",
     "steps": [
-      "1. Mở màn legacy tương ứng từ menu dữ liệu.",
-      "2. Kiểm tra ma trận và xuất kết quả nếu cần.",
-      "3. Ưu tiên nhập dữ liệu qua Nguồn dữ liệu mới."
+      "Mở màn legacy tương ứng từ menu dữ liệu.",
+      "Kiểm tra ma trận và xuất kết quả nếu cần.",
+      "Ưu tiên nhập dữ liệu qua Nguồn dữ liệu mới."
     ],
     "statuses": [
       "Banner legacy nhắc đây là màn chuyển tiếp."
@@ -232,9 +232,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Khai báo mô hình thiết bị (motor, van…) dùng cho mô phỏng và sinh test.",
     "when": "Khi thiết lập dự án hoặc bổ sung loại thiết bị.",
     "steps": [
-      "1. Chọn loại thiết bị từ thư viện.",
-      "2. Đặt tham số và gắn tag.",
-      "3. Kiểm tra trạng thái mô hình khi chạy."
+      "Chọn loại thiết bị từ thư viện.",
+      "Đặt tham số và gắn tag.",
+      "Kiểm tra trạng thái mô hình khi chạy."
     ],
     "statuses": [
       "Tham số ngoài khoảng hiển thị cảnh báo kèm giá trị."
@@ -251,10 +251,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Khai báo adapter PLC/PLCSIM, nhập chương trình và kiểm tra kết nối bridge.",
     "when": "Khi nối VCS với PLCSIM/TIA hoặc đổi instance.",
     "steps": [
-      "1. Chọn adapter và phiên bản API.",
-      "2. Nhập chương trình/export từ TIA.",
-      "3. Kiểm tra kết nối và tag list.",
-      "4. Chạy thử ở Tổng quan chạy."
+      "Chọn adapter và phiên bản API.",
+      "Nhập chương trình/export từ TIA.",
+      "Kiểm tra kết nối và tag list.",
+      "Chạy thử ở Tổng quan chạy."
     ],
     "statuses": [
       "Kết nối đạt/lỗi kèm mã BRG và gợi ý sửa."
@@ -272,10 +272,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Khởi động/dừng/tạm dừng mô phỏng, chọn bộ điều khiển và xem trạng thái tổng.",
     "when": "Mỗi phiên kiểm tra logic hoặc trình diễn.",
     "steps": [
-      "1. Chọn bộ điều khiển (SoftPlc/PLCSIM).",
-      "2. Bấm Chạy; theo dõi thời gian mô phỏng.",
-      "3. Tạm dừng/bước từng chu kỳ khi gỡ lỗi.",
-      "4. Dừng và lưu ghi hình nếu cần bằng chứng."
+      "Chọn bộ điều khiển (SoftPlc/PLCSIM).",
+      "Bấm Chạy; theo dõi thời gian mô phỏng.",
+      "Tạm dừng/bước từng chu kỳ khi gỡ lỗi.",
+      "Dừng và lưu ghi hình nếu cần bằng chứng."
     ],
     "statuses": [
       "Running xanh kèm biểu tượng chạy; Paused vàng kèm biểu tượng dừng tạm."
@@ -292,10 +292,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Theo dõi giá trị tag trực tiếp và ghi/force giá trị để kiểm tra logic.",
     "when": "Khi gỡ lỗi logic hoặc chuẩn bị điều kiện test.",
     "steps": [
-      "1. Thêm tag vào bảng watch.",
-      "2. Đọc giá trị và chất lượng tín hiệu.",
-      "3. Ghi giá trị; force khi cần giữ cố định.",
-      "4. Bỏ force sau khi xong."
+      "Thêm tag vào bảng watch.",
+      "Đọc giá trị và chất lượng tín hiệu.",
+      "Ghi giá trị; force khi cần giữ cố định.",
+      "Bỏ force sau khi xong."
     ],
     "statuses": [
       "Giá trị force hiển thị nhãn rõ; tag stale có cảnh báo."
@@ -312,10 +312,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Ghi và xem biểu đồ tín hiệu theo thời gian, trigger và con trỏ đo.",
     "when": "Khi phân tích đáp ứng, dao động hoặc trình tự khởi động.",
     "steps": [
-      "1. Chọn tín hiệu và thang đo.",
-      "2. Đặt trigger nếu cần bắt sự kiện.",
-      "3. Chạy mô phỏng, dùng con trỏ A/B đo khoảng.",
-      "4. Xuất dữ liệu biểu đồ khi cần báo cáo."
+      "Chọn tín hiệu và thang đo.",
+      "Đặt trigger nếu cần bắt sự kiện.",
+      "Chạy mô phỏng, dùng con trỏ A/B đo khoảng.",
+      "Xuất dữ liệu biểu đồ khi cần báo cáo."
     ],
     "statuses": [
       "Màu chuỗi phân biệt, không dùng đỏ alarm cho dữ liệu thường; trigger đỏ là mốc bất thường."
@@ -332,10 +332,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Tiêm lỗi cảm biến/thiết bị để kiểm tra phản ứng bảo vệ và alarm.",
     "when": "Khi kiểm chứng interlock và xử lý sự cố.",
     "steps": [
-      "1. Chọn điểm tiêm lỗi và kiểu lỗi.",
-      "2. Kích hoạt lỗi trong lúc chạy.",
-      "3. Quan sát alarm/interlock ở Events và Watch.",
-      "4. Gỡ lỗi và xác nhận phục hồi."
+      "Chọn điểm tiêm lỗi và kiểu lỗi.",
+      "Kích hoạt lỗi trong lúc chạy.",
+      "Quan sát alarm/interlock ở Events và Watch.",
+      "Gỡ lỗi và xác nhận phục hồi."
     ],
     "statuses": [
       "Lỗi đang tiêm hiển thị nhãn đỏ kèm chữ; gỡ lỗi phải xác nhận."
@@ -352,9 +352,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Nhật ký sự kiện/alarm theo thời gian mô phỏng để truy vết diễn biến.",
     "when": "Sau mỗi phiên chạy hoặc khi alarm xuất hiện.",
     "steps": [
-      "1. Lọc sự kiện theo mức/loại.",
-      "2. Bấm sự kiện để xem ngữ cảnh tag.",
-      "3. Xuất nhật ký cho báo cáo."
+      "Lọc sự kiện theo mức/loại.",
+      "Bấm sự kiện để xem ngữ cảnh tag.",
+      "Xuất nhật ký cho báo cáo."
     ],
     "statuses": [
       "Alarm chưa xác nhận nổi bật kèm biểu tượng; đã xác nhận vẫn lưu vết."
@@ -371,10 +371,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Ghi phiên chạy (input journal) để phát lại tất định và dựng test từ ghi hình.",
     "when": "Khi cần bằng chứng tái lập hoặc biến phiên chạy tay thành kiểm thử.",
     "steps": [
-      "1. Bật ghi trước khi chạy.",
-      "2. Thực hiện thao tác; dừng ghi.",
-      "3. Phát lại và so hash kết quả.",
-      "4. Dựng test từ ghi hình trong Builder."
+      "Bật ghi trước khi chạy.",
+      "Thực hiện thao tác; dừng ghi.",
+      "Phát lại và so hash kết quả.",
+      "Dựng test từ ghi hình trong Builder."
     ],
     "statuses": [
       "Phát lại SoftPlc phải trùng hash; controller ngoài là best-effort kèm cảnh báo."
@@ -391,9 +391,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Chụp trạng thái mô phỏng để khôi phục nhanh một điều kiện kiểm tra.",
     "when": "Trước chuỗi thao tác dài hoặc khi cần lặp lại điều kiện hiếm.",
     "steps": [
-      "1. Tạo snapshot tại trạng thái mong muốn.",
-      "2. Đặt tên và ghi chú điều kiện.",
-      "3. Khôi phục khi cần; xác nhận mất trạng thái hiện tại."
+      "Tạo snapshot tại trạng thái mong muốn.",
+      "Đặt tên và ghi chú điều kiện.",
+      "Khôi phục khi cần; xác nhận mất trạng thái hiện tại."
     ],
     "statuses": [
       "Khôi phục bị chặn khi điều kiện không khớp, kèm lý do."
@@ -410,9 +410,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Xem trạng thái bộ điều khiển và lệnh run/stop/mode qua bridge.",
     "when": "Khi vận hành instance PLCSIM trong phiên kiểm tra.",
     "steps": [
-      "1. Kiểm tra instance và chế độ hiện tại.",
-      "2. Gửi lệnh run/stop khi đủ quyền.",
-      "3. Xác nhận trạng thái sau lệnh."
+      "Kiểm tra instance và chế độ hiện tại.",
+      "Gửi lệnh run/stop khi đủ quyền.",
+      "Xác nhận trạng thái sau lệnh."
     ],
     "statuses": [
       "Lệnh không khả dụng hiển thị lý do; trạng thái CPU kèm chữ."
@@ -429,10 +429,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Thư viện mẫu kịch bản kiểm chứng theo model, có mẫu PASS và FAIL thật để học và tái dùng.",
     "when": "Khi bắt đầu bộ test cho thiết bị/trình tự mới.",
     "steps": [
-      "1. Lọc mẫu theo model.",
-      "2. Xem điều kiện trước và kết quả mong đợi.",
-      "3. Áp mẫu vào dự án và gắn binding lệnh PLC thật.",
-      "4. Chạy thử để xác nhận PASS/FAIL như khai báo."
+      "Lọc mẫu theo model.",
+      "Xem điều kiện trước và kết quả mong đợi.",
+      "Áp mẫu vào dự án và gắn binding lệnh PLC thật.",
+      "Chạy thử để xác nhận PASS/FAIL như khai báo."
     ],
     "statuses": [
       "UNBOUND: mẫu chưa gắn lệnh PLC thật, không tính là đạt."
@@ -449,10 +449,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Soạn trình tự bước start/stop, permissive và NA cho thiết bị/trình tự công nghệ.",
     "when": "Khi kiểm chứng trình tự khởi động/dừng như máy nghiền.",
     "steps": [
-      "1. Chọn nhóm thiết bị và lệnh.",
-      "2. Soạn bước start/stop theo thứ tự.",
-      "3. Khai permissive và mục NA có lý do.",
-      "4. Lưu và chạy qua lượt kiểm chứng."
+      "Chọn nhóm thiết bị và lệnh.",
+      "Soạn bước start/stop theo thứ tự.",
+      "Khai permissive và mục NA có lý do.",
+      "Lưu và chạy qua lượt kiểm chứng."
     ],
     "statuses": [
       "Bước chưa gắn binding hiện UNBOUND rõ ràng."
@@ -469,10 +469,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Sinh test từ dữ liệu/thiết bị theo trình hướng dẫn, xem trước trước khi lưu.",
     "when": "Khi cần phủ nhanh nhiều thiết bị cùng loại.",
     "steps": [
-      "1. Chọn phạm vi sinh test.",
-      "2. Xem trước danh sách test sinh ra.",
-      "3. Bỏ chọn mục không cần, xác nhận lưu.",
-      "4. Chạy bộ test vừa sinh."
+      "Chọn phạm vi sinh test.",
+      "Xem trước danh sách test sinh ra.",
+      "Bỏ chọn mục không cần, xác nhận lưu.",
+      "Chạy bộ test vừa sinh."
     ],
     "statuses": [
       "Test sinh ra ghi rõ nguồn sinh để truy vết."
@@ -489,10 +489,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Dựng test thủ công hoặc từ ghi hình, với nháp cô lập không phải bằng chứng cho tới khi lưu chính thức.",
     "when": "Khi kịch bản đặc thù không có mẫu sẵn.",
     "steps": [
-      "1. Tạo nháp, thêm bước và kỳ vọng.",
-      "2. Chạy thử nháp.",
-      "3. Lưu chính thức vào tests/manual.",
-      "4. Chạy qua gate để thành bằng chứng."
+      "Tạo nháp, thêm bước và kỳ vọng.",
+      "Chạy thử nháp.",
+      "Lưu chính thức vào tests/manual.",
+      "Chạy qua gate để thành bằng chứng."
     ],
     "statuses": [
       "Draft (nháp) có nhãn riêng, không tính vào gate."
@@ -509,9 +509,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Xem, chạy và theo dõi flaky của toàn bộ kiểm thử trong dự án.",
     "when": "Hàng ngày khi phát triển logic và trước gate.",
     "steps": [
-      "1. Lọc test theo trạng thái/model.",
-      "2. Chạy chọn lọc hoặc toàn bộ.",
-      "3. Mở test hỏng xem chi tiết và lịch sử flaky."
+      "Lọc test theo trạng thái/model.",
+      "Chạy chọn lọc hoặc toàn bộ.",
+      "Mở test hỏng xem chi tiết và lịch sử flaky."
     ],
     "statuses": [
       "Flaky có nhãn riêng; PASS/FAIL giữ chữ hệ thống kèm biểu tượng."
@@ -528,10 +528,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Lịch sử lượt chạy chỉ-thêm, kết luận gate, waiver có hạn và chặn CLI khi gate đỏ.",
     "when": "Mỗi lần chạy bộ test chính thức và trước khi khóa baseline/FAT.",
     "steps": [
-      "1. Chạy bộ test, chờ lượt chạy hoàn tất.",
-      "2. Đọc kết luận gate và test hỏng.",
-      "3. Xin waiver có lý do/hạn nếu chấp nhận rủi ro.",
-      "4. Khóa baseline khi gate đạt hoặc waiver còn hạn."
+      "Chạy bộ test, chờ lượt chạy hoàn tất.",
+      "Đọc kết luận gate và test hỏng.",
+      "Xin waiver có lý do/hạn nếu chấp nhận rủi ro.",
+      "Khóa baseline khi gate đạt hoặc waiver còn hạn."
     ],
     "statuses": [
       "Cancelled không tính bằng chứng; waiver hết hạn gate đỏ lại."
@@ -548,9 +548,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "So sánh hai lượt chạy hoặc baseline để thấy khác biệt kết quả và định nghĩa.",
     "when": "Khi điều tra hồi quy sau đổi logic.",
     "steps": [
-      "1. Chọn hai đối tượng so sánh.",
-      "2. Xem khác biệt theo test/trạng thái.",
-      "3. Mở chi tiết mục lệch."
+      "Chọn hai đối tượng so sánh.",
+      "Xem khác biệt theo test/trạng thái.",
+      "Mở chi tiết mục lệch."
     ],
     "statuses": [
       "Khác biệt phân loại kèm chữ, không chỉ màu."
@@ -567,9 +567,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Độ phủ dự kiến và đã chứng minh theo thiết bị/yêu cầu, tách bạch hai khái niệm.",
     "when": "Khi lập kế hoạch test và trước FAT.",
     "steps": [
-      "1. Xem độ phủ theo module/thiết bị.",
-      "2. Mở mục chưa phủ để sinh/dựng test bổ sung.",
-      "3. Chạy lại để chuyển dự kiến thành đã chứng minh."
+      "Xem độ phủ theo module/thiết bị.",
+      "Mở mục chưa phủ để sinh/dựng test bổ sung.",
+      "Chạy lại để chuyển dự kiến thành đã chứng minh."
     ],
     "statuses": [
       "Dự kiến và đã chứng minh hiển thị riêng; không gộp số đẹp."
@@ -586,9 +586,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Tổng quan gate, waiver, flaky và xu hướng chất lượng kiểm chứng của dự án.",
     "when": "Đầu buổi review và trước FAT.",
     "steps": [
-      "1. Đọc kết luận gate hiện tại.",
-      "2. Xem waiver còn hạn và test flaky.",
-      "3. Đi tới lượt chạy chi tiết khi cần."
+      "Đọc kết luận gate hiện tại.",
+      "Xem waiver còn hạn và test flaky.",
+      "Đi tới lượt chạy chi tiết khi cần."
     ],
     "statuses": [
       "Gate verdict kèm biểu tượng/chữ; waiver sắp hết hạn cảnh báo."
@@ -605,9 +605,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Khóa tập định nghĩa và kết quả đạt gate thành baseline bất biến cho FAT.",
     "when": "Khi gate đạt và chuẩn bị FAT hoặc phát hành bản kiểm chứng.",
     "steps": [
-      "1. Kiểm tra gate đạt/waiver còn hạn và hash khớp.",
-      "2. Tạo baseline; baseline khóa ngay khi đủ điều kiện.",
-      "3. Mọi đổi định nghĩa sau đó hiện Dirty so với baseline."
+      "Kiểm tra gate đạt/waiver còn hạn và hash khớp.",
+      "Tạo baseline; baseline khóa ngay khi đủ điều kiện.",
+      "Mọi đổi định nghĩa sau đó hiện Dirty so với baseline."
     ],
     "statuses": [
       "Locked bất biến; Dirty nghĩa là định nghĩa đã lệch baseline."
@@ -624,9 +624,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "So hành vi hai bản chương trình/cấu hình trên cùng kích thích để phát hiện lệch.",
     "when": "Khi refactor logic hoặc đổi phiên bản chương trình.",
     "steps": [
-      "1. Chọn hai bản và bộ kích thích.",
-      "2. Chạy equivalence.",
-      "3. Xem điểm lệch đầu tiên và ngữ cảnh."
+      "Chọn hai bản và bộ kích thích.",
+      "Chạy equivalence.",
+      "Xem điểm lệch đầu tiên và ngữ cảnh."
     ],
     "statuses": [
       "Lệch hiển thị thời điểm và tín hiệu; đạt kèm phạm vi đã so."
@@ -644,10 +644,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Đo chất lượng bộ test bằng mutant: test tốt phải giết mutant, mutant sống cần phân loại.",
     "when": "Định kỳ hoặc khi nghi bộ test yếu dù độ phủ cao.",
     "steps": [
-      "1. Liệt kê mutant theo phạm vi.",
-      "2. Chạy mẫu/toàn bộ với seed ghi rõ.",
-      "3. Phân loại mutant sống: equivalent hoặc thiếu test.",
-      "4. Bổ sung test và xem trend score."
+      "Liệt kê mutant theo phạm vi.",
+      "Chạy mẫu/toàn bộ với seed ghi rõ.",
+      "Phân loại mutant sống: equivalent hoặc thiếu test.",
+      "Bổ sung test và xem trend score."
     ],
     "statuses": [
       "Killed/Survived kèm chữ; score luôn kèm mẫu số."
@@ -664,10 +664,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Soạn quy trình nghiệm thu: mục kiểm tra thủ công/tự động, bằng chứng yêu cầu, nhập từ Excel qua staging.",
     "when": "Trước buổi FAT, khi chuẩn bị hồ sơ nghiệm thu.",
     "steps": [
-      "1. Tạo quy trình từ mẫu hoặc nhập Excel.",
-      "2. Soạn mục, kỳ vọng và bằng chứng yêu cầu.",
-      "3. Rà soát và gắn baseline khóa.",
-      "4. Mở phiên FAT từ quy trình."
+      "Tạo quy trình từ mẫu hoặc nhập Excel.",
+      "Soạn mục, kỳ vọng và bằng chứng yêu cầu.",
+      "Rà soát và gắn baseline khóa.",
+      "Mở phiên FAT từ quy trình."
     ],
     "statuses": [
       "Mục yêu cầu bằng chứng không đạt bằng artifact bất kỳ; phải đúng loại."
@@ -684,10 +684,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Thực hiện quy trình trên snapshot bất biến gắn baseline khóa; kết quả chỉ-thêm, bản mới supersedes bản cũ.",
     "when": "Trong buổi FAT/SAT chính thức.",
     "steps": [
-      "1. Mở phiên từ quy trình và baseline khóa.",
-      "2. Thực hiện từng mục, ghi kết quả và bằng chứng.",
-      "3. Ghi punch/deviation cho điểm chưa đạt.",
-      "4. Hoàn tất khi đủ mục; chuyển chứng kiến/ký."
+      "Mở phiên từ quy trình và baseline khóa.",
+      "Thực hiện từng mục, ghi kết quả và bằng chứng.",
+      "Ghi punch/deviation cho điểm chưa đạt.",
+      "Hoàn tất khi đủ mục; chuyển chứng kiến/ký."
     ],
     "statuses": [
       "Dirty làm phiên mất hiệu lực và chặn ghi/ký.",
@@ -705,10 +705,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Quản lý điểm tồn A/B/C, waiver và deviation duyệt riêng trong nghiệm thu.",
     "when": "Khi phát hiện khiếm khuyết hoặc sai lệch so với quy trình.",
     "steps": [
-      "1. Tạo punch với mức A/B/C và mô tả.",
-      "2. Theo dõi xử lý và kiểm tra lại.",
-      "3. Waiver/deviation phải có lý do, hạn và người duyệt.",
-      "4. Đóng punch khi đã khắc phục và retest."
+      "Tạo punch với mức A/B/C và mô tả.",
+      "Theo dõi xử lý và kiểm tra lại.",
+      "Waiver/deviation phải có lý do, hạn và người duyệt.",
+      "Đóng punch khi đã khắc phục và retest."
     ],
     "statuses": [
       "Punch A mở chặn ký; waiver hết hạn chặn lại."
@@ -725,9 +725,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Chứng kiến tự xác nhận kết quả hiện hành; engineer không thay chứng kiến được.",
     "when": "Cuối phiên FAT trước khi ký.",
     "steps": [
-      "1. Chứng kiến đăng nhập vai trò witness.",
-      "2. Rà soát kết quả hiện hành và punch.",
-      "3. Xác nhận; xác nhận gắn với kết quả hiện hành."
+      "Chứng kiến đăng nhập vai trò witness.",
+      "Rà soát kết quả hiện hành và punch.",
+      "Xác nhận; xác nhận gắn với kết quả hiện hành."
     ],
     "statuses": [
       "Thiếu xác nhận chứng kiến chặn ký; kết quả đổi sau xác nhận phải xác nhận lại."
@@ -744,9 +744,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Engineer và witness ký lite trên content hash của phiên khi punch A sạch/waiver còn hạn; bản ký bất biến.",
     "when": "Khi phiên hoàn tất, chứng kiến đã xác nhận và đủ điều kiện ký.",
     "steps": [
-      "1. Kiểm tra điều kiện ký hiển thị trên màn phiên.",
-      "2. Engineer ký, witness ký.",
-      "3. Xuất gói FAT kèm bản ghi chữ ký và hash."
+      "Kiểm tra điều kiện ký hiển thị trên màn phiên.",
+      "Engineer ký, witness ký.",
+      "Xuất gói FAT kèm bản ghi chữ ký và hash."
     ],
     "statuses": [
       "Signed bất biến; sửa nội dung làm hash lệch và lộ rõ."
@@ -763,10 +763,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Sinh checklist kiểm tra vòng từ tag và equipment, dung sai analog 1% span cấu hình được, hệ thống tự kết luận, không tự force DO/AO.",
     "when": "Khi kiểm tra vòng tín hiệu tại hiện trường/SAT.",
     "steps": [
-      "1. Sinh checklist từ tag/thiết bị; mục thiếu schema hiện rõ.",
-      "2. Nhập giá trị đo hoặc nhập Excel qua staging.",
-      "3. Hệ thống kết luận đạt/không theo dung sai.",
-      "4. Xuất HTML/XLSX và gói ZIP verify."
+      "Sinh checklist từ tag/thiết bị; mục thiếu schema hiện rõ.",
+      "Nhập giá trị đo hoặc nhập Excel qua staging.",
+      "Hệ thống kết luận đạt/không theo dung sai.",
+      "Xuất HTML/XLSX và gói ZIP verify."
     ],
     "statuses": [
       "Analog ngoài dung sai hiện Failed kèm giá trị đo và giới hạn."
@@ -784,10 +784,10 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Xuất báo cáo HTML tự chứa tất định, XLSX/JSON/JUnit, PDF khi có Chromium; gói ZIP có manifest và SHA256SUMS verify không cần DB.",
     "when": "Sau FAT/kiểm chứng, khi bàn giao hồ sơ.",
     "steps": [
-      "1. Chọn phiên/lượt chạy và định dạng báo cáo.",
-      "2. Xem trước; phiên chưa complete chỉ xuất DRAFT.",
-      "3. Xuất gói ZIP.",
-      "4. Verify gói độc lập trước bàn giao."
+      "Chọn phiên/lượt chạy và định dạng báo cáo.",
+      "Xem trước; phiên chưa complete chỉ xuất DRAFT.",
+      "Xuất gói ZIP.",
+      "Verify gói độc lập trước bàn giao."
     ],
     "statuses": [
       "DRAFT đóng dấu rõ; bản chính thức chỉ khi phiên complete/signed."
@@ -806,9 +806,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Nhật ký chỉ-thêm mọi thay đổi quan trọng: ai, khi nào, đối tượng nào; witness xem chỉ-đọc.",
     "when": "Khi truy vết thay đổi hoặc rà soát hồ sơ nghiệm thu.",
     "steps": [
-      "1. Lọc theo đối tượng/người/thời gian.",
-      "2. Mở chi tiết bản ghi.",
-      "3. Đối chiếu với baseline/phiên liên quan."
+      "Lọc theo đối tượng/người/thời gian.",
+      "Mở chi tiết bản ghi.",
+      "Đối chiếu với baseline/phiên liên quan."
     ],
     "statuses": [
       "Bản ghi audit không sửa/xóa qua giao diện."
@@ -825,11 +825,11 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Bản đồ tính năng VCS tới P6.3.12/G6.3 theo module: dữ liệu, chạy mô phỏng, kiểm chứng, FAT/nghiệm thu, báo cáo. Mỗi mục dẫn tới hướng dẫn từng bước và màn hình thật.",
     "when": "Lần đầu dùng VCS, hoặc cần biết tính năng nào nằm ở module nào.",
     "steps": [
-      "1. Dữ liệu: nhập IO/tag list, kiểm nhất quán, topology, rà soát thiết kế.",
-      "2. Chạy: mô phỏng SoftPlc/PLCSIM, watch/scope/faults/events, ghi hình và snapshot.",
-      "3. Kiểm chứng: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation.",
-      "4. FAT: quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT, gói FAT.",
-      "5. Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm."
+      "Dữ liệu: nhập IO/tag list, kiểm nhất quán, topology, rà soát thiết kế.",
+      "Chạy: mô phỏng SoftPlc/PLCSIM, watch/scope/faults/events, ghi hình và snapshot.",
+      "Kiểm chứng: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation.",
+      "FAT: quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT, gói FAT.",
+      "Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound kèm biểu tượng và chữ ở mọi màn.",
@@ -849,11 +849,11 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Nơi dữ liệu dự án vào VCS và được kiểm chéo: nguồn dữ liệu/import, nhất quán, topology, rà soát thiết kế, tham chiếu.",
     "when": "Đầu dự án, khi nhận IO list/tag list mới, hoặc trước khi chạy kiểm chứng.",
     "steps": [
-      "1. Nhập nguồn dữ liệu (Excel/CSV/tag list) ở Nguồn dữ liệu.",
-      "2. Kiểm nhất quán giữa các nguồn.",
-      "3. Xem topology thiết bị và liên kết.",
-      "4. Rà soát thiết kế, xử lý finding.",
-      "5. Truy vết tham chiếu khi đổi tên/xóa."
+      "Nhập nguồn dữ liệu (Excel/CSV/tag list) ở Nguồn dữ liệu.",
+      "Kiểm nhất quán giữa các nguồn.",
+      "Xem topology thiết bị và liên kết.",
+      "Rà soát thiết kế, xử lý finding.",
+      "Truy vết tham chiếu khi đổi tên/xóa."
     ],
     "statuses": [
       "Lỗi nhất quán mức error chặn bước sau; warning cần rà soát nhưng không chặn."
@@ -870,11 +870,11 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Chạy chương trình điều khiển trên SoftPlc hoặc PLCSIM qua bridge, quan sát tag/biểu đồ/sự kiện, tiêm lỗi, ghi hình để phát lại.",
     "when": "Khi kiểm tra logic trước FAT, tái hiện lỗi, hoặc trình diễn nghiệm thu.",
     "steps": [
-      "1. Mở Tổng quan chạy, chọn bộ điều khiển và khởi động.",
-      "2. Watch tag, force giá trị khi cần.",
-      "3. Scope ghi biểu đồ theo trigger.",
-      "4. Tiêm lỗi ở Faults, xem Events.",
-      "5. Ghi hình phiên chạy để phát lại hoặc dựng test."
+      "Mở Tổng quan chạy, chọn bộ điều khiển và khởi động.",
+      "Watch tag, force giá trị khi cần.",
+      "Scope ghi biểu đồ theo trigger.",
+      "Tiêm lỗi ở Faults, xem Events.",
+      "Ghi hình phiên chạy để phát lại hoặc dựng test."
     ],
     "statuses": [
       "Running/Paused kèm biểu tượng; ghi từ SCADA hiệu lực ở bước kế tiếp."
@@ -891,11 +891,11 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Biến yêu cầu thành kiểm thử chạy được: thư viện kịch bản, sequence, sinh test, builder, lượt chạy/gate, baseline, equivalence và mutation.",
     "when": "Sau khi dữ liệu ổn định và trước FAT; mỗi lần đổi logic phải chạy lại gate.",
     "steps": [
-      "1. Chọn/soạn kịch bản trong thư viện hoặc sequence.",
-      "2. Sinh test tự động hoặc dựng tay bằng builder.",
-      "3. Chạy test, xem lượt chạy và kết luận gate.",
-      "4. Khóa baseline khi gate đạt.",
-      "5. Equivalence so hành vi hai bản; mutation đo chất lượng bộ test."
+      "Chọn/soạn kịch bản trong thư viện hoặc sequence.",
+      "Sinh test tự động hoặc dựng tay bằng builder.",
+      "Chạy test, xem lượt chạy và kết luận gate.",
+      "Khóa baseline khi gate đạt.",
+      "Equivalence so hành vi hai bản; mutation đo chất lượng bộ test."
     ],
     "statuses": [
       "PASS/FAIL giữ nguyên chữ hệ thống kèm biểu tượng; UNBOUND nghĩa là chưa gắn lệnh PLC thật.",
@@ -913,11 +913,11 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Tổ chức nghiệm thu nhà máy: quy trình FAT, phiên chạy gắn baseline khóa, punch/deviation, chứng kiến, ký lite, loop check/SAT và gói bằng chứng.",
     "when": "Khi chuẩn bị và thực hiện FAT/SAT với khách hàng/chứng kiến.",
     "steps": [
-      "1. Soạn quy trình FAT từ mẫu hoặc nhập Excel.",
-      "2. Mở phiên gắn baseline đã khóa, thực hiện từng mục.",
-      "3. Ghi punch/deviation cho điểm tồn.",
-      "4. Chứng kiến xác nhận, ký lite khi đủ điều kiện.",
-      "5. Xuất gói FAT và kiểm tra gói độc lập."
+      "Soạn quy trình FAT từ mẫu hoặc nhập Excel.",
+      "Mở phiên gắn baseline đã khóa, thực hiện từng mục.",
+      "Ghi punch/deviation cho điểm tồn.",
+      "Chứng kiến xác nhận, ký lite khi đủ điều kiện.",
+      "Xuất gói FAT và kiểm tra gói độc lập."
     ],
     "statuses": [
       "Dirty làm phiên mất hiệu lực ký; punch A chưa sạch chặn ký.",
@@ -936,9 +936,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Danh sách màn HMI hiện có; designer/runtime mới thuộc M6.4.",
     "when": "Khi xem màn vận hành legacy hoặc chuẩn bị M6.4.",
     "steps": [
-      "1. Mở danh sách màn HMI.",
-      "2. Chọn màn để xem.",
-      "3. Ghi nhận nhu cầu designer cho M6.4."
+      "Mở danh sách màn HMI.",
+      "Chọn màn để xem.",
+      "Ghi nhận nhu cầu designer cho M6.4."
     ],
     "statuses": [
       "Màn legacy có banner chuyển tiếp."

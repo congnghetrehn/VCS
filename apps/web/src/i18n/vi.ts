@@ -2102,6 +2102,7 @@ export const vi: Dict = {
   'help.related': "Màn và chủ đề liên quan",
   'help.codes': "Mã chẩn đoán liên quan",
   'help.loading': "Đang tải nội dung trợ giúp…",
+  'help.loadError': "Không tải được nội dung trợ giúp — kiểm tra kết nối rồi mở lại.",
   'help.module.shell': "Khung ứng dụng",
   'help.module.data': "Dữ liệu",
   'help.module.run': "Chạy mô phỏng",

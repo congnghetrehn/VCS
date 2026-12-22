@@ -2104,6 +2104,7 @@ export const I18N_KEYS = [
   'help.related',
   'help.codes',
   'help.loading',
+  'help.loadError',
   'help.module.shell',
   'help.module.data',
   'help.module.run',

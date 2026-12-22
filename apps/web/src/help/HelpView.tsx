@@ -7,7 +7,13 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { loadHelpContent } from './content.js';
-import { HELP_TOPICS, searchHelp, type HelpContent, type HelpLayer } from './help-core.js';
+import {
+  HELP_TOPICS,
+  resolveHelpRoute,
+  searchHelp,
+  type HelpContent,
+  type HelpLayer,
+} from './help-core.js';
 import { HelpTopicView, layerLabelKey } from './HelpTopicView.js';
 
 const MODULES = ['shell', 'data', 'run', 'verify', 'fat', 'reports'];
@@ -17,6 +23,7 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
   const [content, setContent] = useState<HelpContent>({});
   const [query, setQuery] = useState('');
   const [layer, setLayer] = useState<HelpLayer | 'all'>('all');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     const topic = params.get('topic');
@@ -31,9 +38,14 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
 
   useEffect(() => {
     let alive = true;
-    void loadHelpContent(lang).then((c) => {
-      if (alive) setContent(c);
-    });
+    setLoadFailed(false);
+    void loadHelpContent(lang)
+      .then((c) => {
+        if (alive) setContent(c);
+      })
+      .catch(() => {
+        if (alive) setLoadFailed(true);
+      });
     return () => {
       alive = false;
     };
@@ -50,11 +62,12 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
     window.history.replaceState(null, '', `/help?topic=${id}`);
   };
   const navigateRoute = (pattern: string) => {
-    if (pattern.includes(':id') || (pattern.includes(':p') && projectId === null)) {
+    const url = resolveHelpRoute(pattern, projectId);
+    if (url === null) {
       select(selected?.id ?? 'overview');
       return;
     }
-    navigate(pattern.replace(':p', projectId ?? ''));
+    navigate(url);
   };
 
   return (
@@ -119,7 +132,11 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
           })}
         </nav>
         <div className="rounded border border-line bg-panel p-4">
-          {selected !== undefined && (
+          {loadFailed ? (
+            <p role="alert" data-testid="help-load-error" className="text-sm font-semibold text-notice-error-fg">
+              {t(lang, 'help.loadError')}
+            </p>
+          ) : selected !== undefined && (
             <HelpTopicView
               topic={selected}
               content={content}

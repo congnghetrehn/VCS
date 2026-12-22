@@ -236,7 +236,16 @@ export function App() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         useShellStore.getState().set({ paletteOpen: true });
-      } else if (e.key === '?' && !typing) {
+      } else if (
+        e.key === '?' &&
+        !typing &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        // HMI designer có trợ giúp '?' riêng: không mở chồng HelpPanel
+        // (panel cướp focus vào ô tìm kiếm, Esc không đóng được dialog HMI).
+        (target === null || target.closest('[data-testid="hmi-designer"]') === null)
+      ) {
         useShellStore.getState().set({ helpOpen: true });
       }
     };

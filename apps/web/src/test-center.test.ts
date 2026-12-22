@@ -100,10 +100,10 @@ describe('countByStatus + firstFailedTest (B66)', () => {
 
 describe('statusTone', () => {
   it('PASS xanh, FAIL/ERROR đỏ, UNBOUND vàng', () => {
-    expect(statusTone('PASS')).toContain('green');
-    expect(statusTone('FAIL')).toContain('red');
-    expect(statusTone('ERROR')).toContain('red');
-    expect(statusTone('UNBOUND')).toContain('amber');
-    expect(statusTone('SKIP')).toContain('gray');
+    expect(statusTone('PASS')).toBe('text-status-passed-fg');
+    expect(statusTone('FAIL')).toBe('text-status-failed-fg');
+    expect(statusTone('ERROR')).toBe('text-status-failed-fg');
+    expect(statusTone('UNBOUND')).toBe('text-status-unbound-fg');
+    expect(statusTone('SKIP')).toBe('text-muted');
   });
 });

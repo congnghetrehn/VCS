@@ -13,5 +13,9 @@ export function loadHelpContent(lang: Lang): Promise<HelpContent> {
       ? import('./content-vi.js').then((m) => m.HELP_CONTENT_VI)
       : import('./content-en.js').then((m) => m.HELP_CONTENT_EN);
   cache.set(lang, pending);
+  // Nạp lỗi không ghim promise hỏng vào cache: lần mở sau thử lại thật.
+  pending.catch(() => {
+    if (cache.get(lang) === pending) cache.delete(lang);
+  });
   return pending;
 }

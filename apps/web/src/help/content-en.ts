@@ -115,10 +115,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Declare and import IO lists, tag lists and equipment tables from Excel/CSV/TIA export.",
     "when": "On new data or signal list updates.",
     "steps": [
-      "1. Pick source type, download template if needed.",
-      "2. Upload file, review staging and column mapping.",
-      "3. Confirm import; read per-row diagnostics.",
-      "4. Run consistency checks."
+      "Pick source type, download template if needed.",
+      "Upload file, review staging and column mapping.",
+      "Confirm import; read per-row diagnostics.",
+      "Run consistency checks."
     ],
     "statuses": [
       "Row errors show code and position; partial import never silently drops rows."
@@ -135,10 +135,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Cross-check sources: missing/extra tags, duplicate addresses, type mismatch, equipment mismatch.",
     "when": "After each import and before test generation/FAT.",
     "steps": [
-      "1. Run consistency check.",
-      "2. Filter by error/warning.",
-      "3. Open each mismatch, fix at source.",
-      "4. Rerun until errors are gone."
+      "Run consistency check.",
+      "Filter by error/warning.",
+      "Open each mismatch, fix at source.",
+      "Rerun until errors are gone."
     ],
     "statuses": [
       "Errors block later steps; warnings need review."
@@ -156,9 +156,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Equipment diagram with material/signal/interlock links for structure review.",
     "when": "Design review or impact tracing.",
     "steps": [
-      "1. Select equipment on the diagram.",
-      "2. Inspect in/out links and interlocks.",
-      "3. Filter by area/type."
+      "Select equipment on the diagram.",
+      "Inspect in/out links and interlocks.",
+      "Filter by area/type."
     ],
     "statuses": [
       "Edge kinds differ by colour plus label; interlock red means safety."
@@ -175,9 +175,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Rule-generated design findings to resolve before FAT.",
     "when": "After consistency checks, in design review meetings.",
     "steps": [
-      "1. Open findings by severity.",
-      "2. Assign fix, accept with reason, or defer.",
-      "3. Rerun review to confirm closure."
+      "Open findings by severity.",
+      "Assign fix, accept with reason, or defer.",
+      "Rerun review to confirm closure."
     ],
     "statuses": [
       "Open/handled findings with text; acceptance needs a reason."
@@ -194,9 +194,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "See where an object is referenced for safe rename/delete.",
     "when": "Before renaming tags/equipment or deleting definitions.",
     "steps": [
-      "1. Find the object.",
-      "2. Review all references.",
-      "3. Rename via the rename function for consistent updates."
+      "Find the object.",
+      "Review all references.",
+      "Rename via the rename function for consistent updates."
     ],
     "statuses": [
       "Broken references show error level with position."
@@ -213,9 +213,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Legacy IO list and Cause & Effect matrix while the new data module completes.",
     "when": "Viewing/editing C&E the old way or comparing data.",
     "steps": [
-      "1. Open the legacy screen from the data menu.",
-      "2. Check the matrix and export if needed.",
-      "3. Prefer the new Data sources import."
+      "Open the legacy screen from the data menu.",
+      "Check the matrix and export if needed.",
+      "Prefer the new Data sources import."
     ],
     "statuses": [
       "Legacy banner marks transitional screens."
@@ -232,9 +232,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Declare equipment models (motor, valve…) for simulation and test generation.",
     "when": "Project setup or new equipment types.",
     "steps": [
-      "1. Pick equipment type from library.",
-      "2. Set parameters and bind tags.",
-      "3. Check model state while running."
+      "Pick equipment type from library.",
+      "Set parameters and bind tags.",
+      "Check model state while running."
     ],
     "statuses": [
       "Out-of-range parameters warn with values."
@@ -251,10 +251,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Declare PLC/PLCSIM adapters, import programs, check bridge connection.",
     "when": "Connecting VCS to PLCSIM/TIA or changing instance.",
     "steps": [
-      "1. Pick adapter and API version.",
-      "2. Import program/TIA export.",
-      "3. Check connection and tag list.",
-      "4. Trial-run in Run overview."
+      "Pick adapter and API version.",
+      "Import program/TIA export.",
+      "Check connection and tag list.",
+      "Trial-run in Run overview."
     ],
     "statuses": [
       "Connection result with BRG code and fix hint."
@@ -272,10 +272,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Start/stop/pause simulation, pick controller, see overall state.",
     "when": "Every logic-check or demo session.",
     "steps": [
-      "1. Pick controller (SoftPlc/PLCSIM).",
-      "2. Press Run; watch simulation time.",
-      "3. Pause/single-step when debugging.",
-      "4. Stop and save recording if evidence is needed."
+      "Pick controller (SoftPlc/PLCSIM).",
+      "Press Run; watch simulation time.",
+      "Pause/single-step when debugging.",
+      "Stop and save recording if evidence is needed."
     ],
     "statuses": [
       "Running green with icon; Paused amber with icon."
@@ -292,10 +292,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Watch live tag values and write/force values to check logic.",
     "when": "Debugging logic or preparing test conditions.",
     "steps": [
-      "1. Add tags to the watch table.",
-      "2. Read values and signal quality.",
-      "3. Write values; force to hold fixed.",
-      "4. Remove forces afterwards."
+      "Add tags to the watch table.",
+      "Read values and signal quality.",
+      "Write values; force to hold fixed.",
+      "Remove forces afterwards."
     ],
     "statuses": [
       "Forced values are labelled; stale tags warn."
@@ -312,10 +312,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Record and view signal charts with triggers and measuring cursors.",
     "when": "Analysing response, oscillation or start sequences.",
     "steps": [
-      "1. Pick signals and scales.",
-      "2. Set trigger if needed.",
-      "3. Run simulation; measure with cursors A/B.",
-      "4. Export chart data for reports."
+      "Pick signals and scales.",
+      "Set trigger if needed.",
+      "Run simulation; measure with cursors A/B.",
+      "Export chart data for reports."
     ],
     "statuses": [
       "Series colours are distinct; alarm red is not used for normal data."
@@ -332,10 +332,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Inject sensor/equipment faults to check protection and alarms.",
     "when": "Verifying interlocks and fault handling.",
     "steps": [
-      "1. Pick injection point and fault type.",
-      "2. Activate during run.",
-      "3. Observe alarms/interlocks in Events and Watch.",
-      "4. Clear fault and confirm recovery."
+      "Pick injection point and fault type.",
+      "Activate during run.",
+      "Observe alarms/interlocks in Events and Watch.",
+      "Clear fault and confirm recovery."
     ],
     "statuses": [
       "Active injected faults are labelled red with text."
@@ -352,9 +352,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Event/alarm journal in simulation time for traceability.",
     "when": "After each run or when alarms appear.",
     "steps": [
-      "1. Filter by level/type.",
-      "2. Open an event for tag context.",
-      "3. Export journal for reports."
+      "Filter by level/type.",
+      "Open an event for tag context.",
+      "Export journal for reports."
     ],
     "statuses": [
       "Unacknowledged alarms stand out with icon; acknowledged stay recorded."
@@ -371,10 +371,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Record runs (input journal) for deterministic replay and test building.",
     "when": "Reproducible evidence or turning manual runs into tests.",
     "steps": [
-      "1. Enable recording before running.",
-      "2. Operate; stop recording.",
-      "3. Replay and compare result hash.",
-      "4. Build a test from the recording."
+      "Enable recording before running.",
+      "Operate; stop recording.",
+      "Replay and compare result hash.",
+      "Build a test from the recording."
     ],
     "statuses": [
       "SoftPlc replay must match hash; external controllers are best-effort with warning."
@@ -391,9 +391,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Capture simulation state to restore a test condition quickly.",
     "when": "Before long operation chains or rare conditions.",
     "steps": [
-      "1. Create snapshot at desired state.",
-      "2. Name it and note conditions.",
-      "3. Restore when needed; confirm losing current state."
+      "Create snapshot at desired state.",
+      "Name it and note conditions.",
+      "Restore when needed; confirm losing current state."
     ],
     "statuses": [
       "Restore is blocked with reason when conditions mismatch."
@@ -410,9 +410,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Controller state and run/stop/mode commands via bridge.",
     "when": "Operating a PLCSIM instance during checks.",
     "steps": [
-      "1. Check instance and mode.",
-      "2. Send run/stop with sufficient role.",
-      "3. Confirm state after command."
+      "Check instance and mode.",
+      "Send run/stop with sufficient role.",
+      "Confirm state after command."
     ],
     "statuses": [
       "Unavailable commands show why; CPU state has text."
@@ -429,10 +429,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Scenario templates by model with real PASS and FAIL samples to learn and reuse.",
     "when": "Starting a test set for new equipment/sequences.",
     "steps": [
-      "1. Filter samples by model.",
-      "2. Read preconditions and expected results.",
-      "3. Apply to project and bind real PLC commands.",
-      "4. Trial-run to confirm declared PASS/FAIL."
+      "Filter samples by model.",
+      "Read preconditions and expected results.",
+      "Apply to project and bind real PLC commands.",
+      "Trial-run to confirm declared PASS/FAIL."
     ],
     "statuses": [
       "UNBOUND: no real PLC command bound; not a pass."
@@ -449,10 +449,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Write start/stop steps, permissives and NA for equipment/process sequences.",
     "when": "Verifying start/stop sequences such as crushers.",
     "steps": [
-      "1. Pick equipment group and commands.",
-      "2. Write start/stop steps in order.",
-      "3. Declare permissives and NA with reasons.",
-      "4. Save and run verification."
+      "Pick equipment group and commands.",
+      "Write start/stop steps in order.",
+      "Declare permissives and NA with reasons.",
+      "Save and run verification."
     ],
     "statuses": [
       "Unbound steps show UNBOUND explicitly."
@@ -469,10 +469,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Generate tests from data/equipment with preview before saving.",
     "when": "Quick coverage for many similar devices.",
     "steps": [
-      "1. Pick generation scope.",
-      "2. Preview generated tests.",
-      "3. Deselect unneeded items, confirm save.",
-      "4. Run the generated set."
+      "Pick generation scope.",
+      "Preview generated tests.",
+      "Deselect unneeded items, confirm save.",
+      "Run the generated set."
     ],
     "statuses": [
       "Generated tests record their origin."
@@ -489,10 +489,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Build tests manually or from recordings; isolated drafts are not evidence until saved officially.",
     "when": "Custom scenarios without a template.",
     "steps": [
-      "1. Create draft, add steps and expectations.",
-      "2. Trial-run the draft.",
-      "3. Save officially to tests/manual.",
-      "4. Run through gate to become evidence."
+      "Create draft, add steps and expectations.",
+      "Trial-run the draft.",
+      "Save officially to tests/manual.",
+      "Run through gate to become evidence."
     ],
     "statuses": [
       "Drafts are labelled and excluded from gate."
@@ -509,9 +509,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "View, run and track flakiness of all project tests.",
     "when": "Daily logic work and before gate.",
     "steps": [
-      "1. Filter by status/model.",
-      "2. Run selected or all.",
-      "3. Open failing tests for detail and flaky history."
+      "Filter by status/model.",
+      "Run selected or all.",
+      "Open failing tests for detail and flaky history."
     ],
     "statuses": [
       "Flaky is labelled; PASS/FAIL keep system wording with icons."
@@ -528,10 +528,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Append-only run history, gate verdict, expiring waivers, CLI blocking on red gate.",
     "when": "Each official test run and before baseline/FAT.",
     "steps": [
-      "1. Run the test set to completion.",
-      "2. Read gate verdict and failing tests.",
-      "3. Request waiver with reason/expiry if accepting risk.",
-      "4. Lock baseline when gate passes or waiver is valid."
+      "Run the test set to completion.",
+      "Read gate verdict and failing tests.",
+      "Request waiver with reason/expiry if accepting risk.",
+      "Lock baseline when gate passes or waiver is valid."
     ],
     "statuses": [
       "Cancelled is not evidence; expired waiver turns gate red again."
@@ -548,9 +548,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Compare two runs or baselines for result and definition differences.",
     "when": "Investigating regressions after logic changes.",
     "steps": [
-      "1. Pick two objects to compare.",
-      "2. Review differences by test/status.",
-      "3. Open differing items."
+      "Pick two objects to compare.",
+      "Review differences by test/status.",
+      "Open differing items."
     ],
     "statuses": [
       "Differences are categorised with text, not colour alone."
@@ -567,9 +567,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Planned versus proven coverage by equipment/requirement, kept separate.",
     "when": "Test planning and before FAT.",
     "steps": [
-      "1. View coverage by module/equipment.",
-      "2. Open uncovered items to generate/build tests.",
-      "3. Rerun to turn planned into proven."
+      "View coverage by module/equipment.",
+      "Open uncovered items to generate/build tests.",
+      "Rerun to turn planned into proven."
     ],
     "statuses": [
       "Planned and proven are shown separately."
@@ -586,9 +586,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Gate, waivers, flaky tests and quality trend for the project.",
     "when": "Review meetings and before FAT.",
     "steps": [
-      "1. Read current gate verdict.",
-      "2. Check valid waivers and flaky tests.",
-      "3. Drill into run detail."
+      "Read current gate verdict.",
+      "Check valid waivers and flaky tests.",
+      "Drill into run detail."
     ],
     "statuses": [
       "Gate verdict with icon/text; expiring waivers warn."
@@ -605,9 +605,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Lock definitions and gate-passing results into an immutable baseline for FAT.",
     "when": "Gate passed and FAT/release preparation.",
     "steps": [
-      "1. Check gate pass/valid waiver and matching hash.",
-      "2. Create baseline; it locks immediately when eligible.",
-      "3. Later definition changes show Dirty versus baseline."
+      "Check gate pass/valid waiver and matching hash.",
+      "Create baseline; it locks immediately when eligible.",
+      "Later definition changes show Dirty versus baseline."
     ],
     "statuses": [
       "Locked is immutable; Dirty means definitions diverged."
@@ -624,9 +624,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Compare behaviour of two program/config versions under identical stimuli.",
     "when": "Refactoring logic or changing program versions.",
     "steps": [
-      "1. Pick two versions and stimulus set.",
-      "2. Run equivalence.",
-      "3. Inspect first divergence with context."
+      "Pick two versions and stimulus set.",
+      "Run equivalence.",
+      "Inspect first divergence with context."
     ],
     "statuses": [
       "Divergence shows time and signal; pass states compared scope."
@@ -644,10 +644,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Measure test quality with mutants: good tests kill mutants; survivors need classification.",
     "when": "Periodically or when coverage looks high but tests feel weak.",
     "steps": [
-      "1. List mutants by scope.",
-      "2. Run sample/full with recorded seed.",
-      "3. Classify survivors: equivalent or missing test.",
-      "4. Add tests and watch score trend."
+      "List mutants by scope.",
+      "Run sample/full with recorded seed.",
+      "Classify survivors: equivalent or missing test.",
+      "Add tests and watch score trend."
     ],
     "statuses": [
       "Killed/Survived with text; score always shows denominator."
@@ -664,10 +664,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Write acceptance procedures: manual/auto items, required evidence, Excel import via staging.",
     "when": "Before FAT, preparing acceptance documents.",
     "steps": [
-      "1. Create from template or import Excel.",
-      "2. Write items, expectations, required evidence.",
-      "3. Review and attach locked baseline.",
-      "4. Open FAT session from procedure."
+      "Create from template or import Excel.",
+      "Write items, expectations, required evidence.",
+      "Review and attach locked baseline.",
+      "Open FAT session from procedure."
     ],
     "statuses": [
       "Evidence-required items do not pass with arbitrary artifacts."
@@ -684,10 +684,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Execute procedures on an immutable snapshot tied to a locked baseline; append-only results supersede older ones.",
     "when": "Official FAT/SAT sessions.",
     "steps": [
-      "1. Open session from procedure and locked baseline.",
-      "2. Execute items, record results and evidence.",
-      "3. Raise punch/deviation for failures.",
-      "4. Complete and move to witness/signing."
+      "Open session from procedure and locked baseline.",
+      "Execute items, record results and evidence.",
+      "Raise punch/deviation for failures.",
+      "Complete and move to witness/signing."
     ],
     "statuses": [
       "Dirty invalidates session and blocks recording/signing.",
@@ -705,10 +705,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Manage A/B/C punch items, waivers and separately approved deviations.",
     "when": "On defects or procedure deviations.",
     "steps": [
-      "1. Create punch with A/B/C level.",
-      "2. Track fix and retest.",
-      "3. Waiver/deviation needs reason, expiry, approver.",
-      "4. Close after fix and retest."
+      "Create punch with A/B/C level.",
+      "Track fix and retest.",
+      "Waiver/deviation needs reason, expiry, approver.",
+      "Close after fix and retest."
     ],
     "statuses": [
       "Open punch A blocks signing; expired waiver blocks again."
@@ -725,9 +725,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Witness personally confirms current results; engineers cannot substitute.",
     "when": "End of FAT session before signing.",
     "steps": [
-      "1. Witness signs in with witness role.",
-      "2. Review current results and punch.",
-      "3. Confirm; confirmation binds to current results."
+      "Witness signs in with witness role.",
+      "Review current results and punch.",
+      "Confirm; confirmation binds to current results."
     ],
     "statuses": [
       "Missing witness confirmation blocks signing; changed results need reconfirmation."
@@ -744,9 +744,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Engineer and witness lite-sign the session content hash when punch A is clean/waived; signed record is immutable.",
     "when": "Session complete, witness confirmed, eligible to sign.",
     "steps": [
-      "1. Check signing conditions on session screen.",
-      "2. Engineer signs, witness signs.",
-      "3. Export FAT package with signature record and hash."
+      "Check signing conditions on session screen.",
+      "Engineer signs, witness signs.",
+      "Export FAT package with signature record and hash."
     ],
     "statuses": [
       "Signed is immutable; content edits break the hash visibly."
@@ -763,10 +763,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Generate loop checklists from tags/equipment, analogue tolerance 1% span configurable, automatic verdict, never auto-forces DO/AO.",
     "when": "Field loop checks / SAT.",
     "steps": [
-      "1. Generate checklist; missing schema items are explicit.",
-      "2. Enter measurements or import Excel via staging.",
-      "3. System verdicts by tolerance.",
-      "4. Export HTML/XLSX and verifiable ZIP."
+      "Generate checklist; missing schema items are explicit.",
+      "Enter measurements or import Excel via staging.",
+      "System verdicts by tolerance.",
+      "Export HTML/XLSX and verifiable ZIP."
     ],
     "statuses": [
       "Out-of-tolerance analogue shows Failed with measured value and limits."
@@ -784,10 +784,10 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Deterministic self-contained HTML, XLSX/JSON/JUnit, PDF when Chromium exists; ZIP package with manifest and SHA256SUMS verifiable without DB.",
     "when": "After FAT/verification, for handover.",
     "steps": [
-      "1. Pick session/run and report format.",
-      "2. Preview; incomplete sessions export DRAFT only.",
-      "3. Export ZIP package.",
-      "4. Verify package independently before handover."
+      "Pick session/run and report format.",
+      "Preview; incomplete sessions export DRAFT only.",
+      "Export ZIP package.",
+      "Verify package independently before handover."
     ],
     "statuses": [
       "DRAFT is stamped clearly; official only when complete/signed."
@@ -806,9 +806,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Append-only log of important changes: who, when, which object; witness read-only.",
     "when": "Tracing changes or reviewing acceptance records.",
     "steps": [
-      "1. Filter by object/person/time.",
-      "2. Open record detail.",
-      "3. Cross-check baseline/session."
+      "Filter by object/person/time.",
+      "Open record detail.",
+      "Cross-check baseline/session."
     ],
     "statuses": [
       "Audit records cannot be edited/deleted via UI."
@@ -825,11 +825,11 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Feature map up to P6.3.12/G6.3 by module: data, run, verification, FAT/acceptance, reports. Each item links to step-by-step workflow and the real screen.",
     "when": "First time using VCS, or locating a feature.",
     "steps": [
-      "1. Data: import IO/tag lists, consistency, topology, design review.",
-      "2. Run: SoftPlc/PLCSIM simulation, watch/scope/faults/events, recordings, snapshots.",
-      "3. Verification: scenario library, sequences, builder, test runs, gate/baseline, equivalence, mutation.",
-      "4. FAT: procedures, sessions, punch, witness, lite signing, loop check/SAT, FAT package.",
-      "5. Reports and audit: export reports, verify packages, append-only log."
+      "Data: import IO/tag lists, consistency, topology, design review.",
+      "Run: SoftPlc/PLCSIM simulation, watch/scope/faults/events, recordings, snapshots.",
+      "Verification: scenario library, sequences, builder, test runs, gate/baseline, equivalence, mutation.",
+      "FAT: procedures, sessions, punch, witness, lite signing, loop check/SAT, FAT package.",
+      "Reports and audit: export reports, verify packages, append-only log."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound always carry icon plus text.",
@@ -849,11 +849,11 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Where project data enters VCS and is cross-checked: sources/import, consistency, topology, design review, references.",
     "when": "At project start, on new IO/tag lists, before verification.",
     "steps": [
-      "1. Import data sources (Excel/CSV/tag list).",
-      "2. Run consistency checks.",
-      "3. Review equipment topology.",
-      "4. Work design-review findings.",
-      "5. Trace references before rename/delete."
+      "Import data sources (Excel/CSV/tag list).",
+      "Run consistency checks.",
+      "Review equipment topology.",
+      "Work design-review findings.",
+      "Trace references before rename/delete."
     ],
     "statuses": [
       "Consistency errors block later steps; warnings need review."
@@ -870,11 +870,11 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Run control programs on SoftPlc or PLCSIM via bridge, watch tags/charts/events, inject faults, record for replay.",
     "when": "Checking logic before FAT, reproducing faults, acceptance demos.",
     "steps": [
-      "1. Open Run overview, pick controller, start.",
-      "2. Watch tags, force values when needed.",
-      "3. Scope charts with triggers.",
-      "4. Inject faults, read Events.",
-      "5. Record sessions for replay or test building."
+      "Open Run overview, pick controller, start.",
+      "Watch tags, force values when needed.",
+      "Scope charts with triggers.",
+      "Inject faults, read Events.",
+      "Record sessions for replay or test building."
     ],
     "statuses": [
       "Running/Paused with icons; SCADA writes take effect next step."
@@ -891,11 +891,11 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Turn requirements into runnable tests: scenario library, sequences, generation, builder, runs/gate, baseline, equivalence, mutation.",
     "when": "After data stabilises and before FAT; rerun the gate after logic changes.",
     "steps": [
-      "1. Pick/write scenarios or sequences.",
-      "2. Generate tests or build manually.",
-      "3. Run tests, read gate verdict.",
-      "4. Lock baseline when gate passes.",
-      "5. Equivalence compares behaviour; mutation measures test quality."
+      "Pick/write scenarios or sequences.",
+      "Generate tests or build manually.",
+      "Run tests, read gate verdict.",
+      "Lock baseline when gate passes.",
+      "Equivalence compares behaviour; mutation measures test quality."
     ],
     "statuses": [
       "PASS/FAIL keep system wording with icons; UNBOUND means no real PLC command bound.",
@@ -913,11 +913,11 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Factory acceptance: FAT procedures, sessions on locked baselines, punch/deviation, witness, lite signing, loop check/SAT, evidence package.",
     "when": "Preparing and running FAT/SAT with customer/witness.",
     "steps": [
-      "1. Write FAT procedure from template or Excel.",
-      "2. Open session on locked baseline, execute items.",
-      "3. Record punch/deviation.",
-      "4. Witness confirms, lite-sign when eligible.",
-      "5. Export and independently verify the FAT package."
+      "Write FAT procedure from template or Excel.",
+      "Open session on locked baseline, execute items.",
+      "Record punch/deviation.",
+      "Witness confirms, lite-sign when eligible.",
+      "Export and independently verify the FAT package."
     ],
     "statuses": [
       "Dirty invalidates signing; open punch A blocks signing.",
@@ -936,9 +936,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Existing HMI screen list; new designer/runtime is M6.4.",
     "when": "Viewing legacy operation screens or preparing M6.4.",
     "steps": [
-      "1. Open HMI screen list.",
-      "2. Pick a screen to view.",
-      "3. Record designer needs for M6.4."
+      "Open HMI screen list.",
+      "Pick a screen to view.",
+      "Record designer needs for M6.4."
     ],
     "statuses": [
       "Legacy screens carry a transition banner."

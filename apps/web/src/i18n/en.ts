@@ -2102,6 +2102,7 @@ export const en: Dict = {
   'help.related': "Related screens and topics",
   'help.codes': "Related diagnostic codes",
   'help.loading': "Loading help content…",
+  'help.loadError': "Could not load help content — check the connection and reopen.",
   'help.module.shell': "Application shell",
   'help.module.data': "Data",
   'help.module.run': "Run console",

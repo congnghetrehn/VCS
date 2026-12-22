@@ -10,6 +10,7 @@ import { inputClassName } from '../ui/Field.js';
 import { loadHelpContent } from './content.js';
 import {
   HELP_TOPICS,
+  resolveHelpRoute,
   searchHelp,
   topicForPath,
   type HelpContent,
@@ -29,6 +30,7 @@ export function HelpPanel({
   const [content, setContent] = useState<HelpContent>({});
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const openerRef = useRef<Element | null>(null);
 
@@ -38,9 +40,14 @@ export function HelpPanel({
     setSelectedId(topicForPath(HELP_TOPICS, pathname)?.id ?? 'overview');
     setQuery('');
     let alive = true;
-    void loadHelpContent(lang).then((c) => {
-      if (alive) setContent(c);
-    });
+    setLoadFailed(false);
+    void loadHelpContent(lang)
+      .then((c) => {
+        if (alive) setContent(c);
+      })
+      .catch(() => {
+        if (alive) setLoadFailed(true);
+      });
     searchRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') useShellStore.getState().set({ helpOpen: false });
@@ -58,10 +65,11 @@ export function HelpPanel({
   const selected = HELP_TOPICS.find((x) => x.id === selectedId) ?? HELP_TOPICS[0];
   const projectId = /^\/p\/([^/]+)/.exec(pathname)?.[1];
   const navigateRoute = (pattern: string) => {
-    if (pattern.includes(':id')) {
+    const url = resolveHelpRoute(pattern, projectId ?? null);
+    if (url === null) {
       navigate(`/help?topic=${selected?.id ?? 'overview'}`);
     } else {
-      navigate(pattern.replace(':p', projectId ?? ''));
+      navigate(url);
     }
     useShellStore.getState().set({ helpOpen: false });
   };
@@ -118,7 +126,12 @@ export function HelpPanel({
         <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
           {t(lang, 'help.currentScreen')}: {pathname}
         </p>
-        {selected !== undefined && (
+        {loadFailed && (
+          <p role="alert" data-testid="help-load-error" className="mb-2 text-sm font-semibold text-notice-error-fg">
+            {t(lang, 'help.loadError')}
+          </p>
+        )}
+        {selected !== undefined && !loadFailed && (
           <HelpTopicView
             topic={selected}
             content={content}

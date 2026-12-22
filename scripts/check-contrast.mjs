@@ -72,6 +72,7 @@ function pairs() {
   const surfaces = [
     'surface',
     'surface-2',
+    'surface-3',
     'app-bg',
     'panel',
     'panel-raised',
@@ -84,8 +85,9 @@ function pairs() {
   for (const bg of surfaces) {
     out.push(['text', bg, TEXT, `chữ chính trên ${bg}`]);
   }
-  for (const bg of ['surface', 'surface-2', 'panel', 'app-bg']) {
+  for (const bg of surfaces) {
     out.push(['muted', bg, TEXT, `chữ phụ trên ${bg}`]);
+    out.push(['accent', bg, TEXT, `chữ/liên kết accent trên ${bg}`]);
   }
   out.push(['accent-text', 'accent', TEXT, 'chữ accent']);
   for (const name of ['ok', 'warn', 'err', 'info']) {

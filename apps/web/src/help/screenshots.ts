@@ -1,5 +1,6 @@
 // Registry screenshot Help — ảnh thật chụp từ app (P6.7.0 bổ sung 16:40).
 // Chụp 22/12 từ server thật dự án crusher-sequence, nén/resize 1152px.
+// 22 mục registry / 18 file duy nhất (4 overview dùng chung ảnh màn gốc).
 // File ở apps/web/public/help/, asset local offline, nạp lười (loading=lazy),
 // không vào bundle shell. Coverage test kiểm file tồn tại + alt + caption.
 import type { HelpScreenshot } from './help-core.js';
@@ -12,8 +13,20 @@ function shot(
   altEn: string,
   captionsVi: string[],
   captionsEn: string[],
+  /** Ảnh dùng chung với chủ đề khác (overview minh họa cùng màn):
+   * trỏ file gốc thay vì chép trùng byte vào precache offline. */
+  sharedSrcId?: string,
 ): HelpScreenshot {
-  return { id, topicId, src: `/help/${id}.png`, theme, altVi, altEn, captionsVi, captionsEn };
+  return {
+    id,
+    topicId,
+    src: `/help/${sharedSrcId ?? id}.png`,
+    theme,
+    altVi,
+    altEn,
+    captionsVi,
+    captionsEn,
+  };
 }
 
 export const HELP_SCREENSHOTS: HelpScreenshot[] = [
@@ -41,7 +54,7 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Màn Nguồn dữ liệu minh họa tổng quan module Dữ liệu',
     'Data sources screen illustrating the Data module overview',
     ['Điểm bắt đầu workflow dữ liệu: nhập nguồn', 'Sau đó kiểm nhất quán và topology'],
-    ['Data workflow start: import sources', 'Then consistency and topology']),
+    ['Data workflow start: import sources', 'Then consistency and topology'], 'data-sources-light'),
   shot('data-topology-light', 'data-topology', 'light',
     'Sơ đồ topology thiết bị dự án Crusher Sequence, giao diện sáng',
     'Equipment topology diagram of Crusher Sequence, light theme',
@@ -56,7 +69,7 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Màn Tổng quan chạy minh họa tổng quan module Chạy mô phỏng',
     'Run overview screen illustrating the Run module overview',
     ['Điểm bắt đầu workflow chạy', 'Watch/Scope/Faults/Events theo tab'],
-    ['Run workflow start', 'Watch/Scope/Faults/Events tabs']),
+    ['Run workflow start', 'Watch/Scope/Faults/Events tabs'], 'run-overview-light'),
   shot('run-overview-hmi-calm', 'run-overview', 'hmi-calm',
     'Màn Tổng quan chạy ở giao diện HMI-calm nền trung tính ISA-101',
     'Run overview in ISA-101 neutral HMI-calm theme',
@@ -71,7 +84,7 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Bảng kiểm chứng minh họa tổng quan module Kiểm chứng',
     'Verification dashboard illustrating the Verification overview',
     ['Gate là điểm chốt workflow kiểm chứng', 'Từ đây tới lượt chạy và baseline'],
-    ['Gate is the verification workflow checkpoint', 'From here to runs and baselines']),
+    ['Gate is the verification workflow checkpoint', 'From here to runs and baselines'], 'verify-dashboard-light'),
   shot('verify-library-light', 'verify-library', 'light',
     'Thư viện kịch bản kiểm chứng, giao diện sáng',
     'Verification scenario library, light theme',
@@ -101,7 +114,7 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Màn phiên FAT minh họa tổng quan module FAT',
     'FAT sessions screen illustrating the FAT overview',
     ['Phiên là trung tâm workflow FAT', 'Punch/chứng kiến/ký quanh phiên'],
-    ['Sessions are the FAT workflow centre', 'Punch/witness/signing around sessions']),
+    ['Sessions are the FAT workflow centre', 'Punch/witness/signing around sessions'], 'fat-sessions-light'),
   shot('fat-loopcheck-light', 'fat-loopcheck', 'light',
     'Màn loop check/SAT, giao diện sáng',
     'Loop check/SAT screen, light theme',
