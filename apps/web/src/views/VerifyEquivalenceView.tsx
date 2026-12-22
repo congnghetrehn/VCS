@@ -514,7 +514,7 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
               <input className={inputCls} value={warmup} onChange={(e) => { setWarmup(e.target.value); }} />
             </label>
             <label>{t(lang, 'verify.equivalence.minScore')}
-              <input className={inputCls} value={minScore} onChange={(e) => { setMinScore(e.target.value); }} />
+              <input data-testid="eq-form-minscore" className={inputCls} value={minScore} onChange={(e) => { setMinScore(e.target.value); }} />
             </label>
           </div>
           <div className="flex gap-2">

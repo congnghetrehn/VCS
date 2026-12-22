@@ -87,8 +87,7 @@ export function registerVerifyEquivalenceRoutes(
     }
   });
 
-  fastify.get(
-    '/api/v1/verify/equivalence/definitions/:id',
+  fastify.get('/api/v1/verify/equivalence/definitions/:id',
     async (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return undefined;
       try {
@@ -138,8 +137,7 @@ export function registerVerifyEquivalenceRoutes(
     }
   });
 
-  fastify.get(
-    '/api/v1/verify/equivalence/runs/:id',
+  fastify.get('/api/v1/verify/equivalence/runs/:id',
     async (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return undefined;
       try {
@@ -151,8 +149,7 @@ export function registerVerifyEquivalenceRoutes(
     },
   );
 
-  fastify.get(
-    '/api/v1/verify/equivalence/runs/:id/tags/:tag/series',
+  fastify.get('/api/v1/verify/equivalence/runs/:id/tags/:tag/series',
     async (req: FastifyRequest<{ Params: { id: string; tag: string } }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return undefined;
       try {
@@ -164,8 +161,7 @@ export function registerVerifyEquivalenceRoutes(
     },
   );
 
-  fastify.post(
-    '/api/v1/verify/equivalence/runs/:id/accept',
+  fastify.post('/api/v1/verify/equivalence/runs/:id/accept',
     async (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       const ctx = requireAction(auth, 'runTests', req, reply);
       if (ctx === undefined) return undefined;
@@ -180,8 +176,7 @@ export function registerVerifyEquivalenceRoutes(
     },
   );
 
-  fastify.get(
-    '/api/v1/verify/equivalence/runs/:id/accepted',
+  fastify.get('/api/v1/verify/equivalence/runs/:id/accepted',
     async (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return undefined;
       try {
