@@ -390,5 +390,22 @@ describe('verify đối kháng refix manifest (gate P6.3.9)', () => {
     const raw = await rezip(plain);
     const patched = Buffer.from(raw.toString('latin1').split('aa/evil.txt').join('../evil.txt'), 'latin1');
     expect((await verifyFatPackage(patched)).exitCode).toBe(3);
+
+    // Zip đóng lại bằng tool ngoài (mode 0o600, không file-type)
+    // vẫn verify được, không từ chối oan.
+    const external = await unzip((await buildFatPackage(input())).zip);
+    const zip2 = new yazl.ZipFile();
+    for (const path of [...external.keys()].sort()) {
+      zip2.addBuffer(external.get(path) as Buffer, path, {
+        mtime: new Date('2026-12-22T02:00:00.000Z'),
+        mode: 0o600,
+        compress: true,
+        compressionLevel: 9,
+      });
+    }
+    zip2.end();
+    const chunks2: Buffer[] = [];
+    for await (const chunk of zip2.outputStream) chunks2.push(chunk as Buffer);
+    expect((await verifyFatPackage(Buffer.concat(chunks2))).exitCode).toBe(0);
   });
 });

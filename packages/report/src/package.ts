@@ -569,7 +569,10 @@ async function readZipEntries(
           // giải nén có thể trỏ ra ngoài thư mục đích.
           const mode = (entry.externalFileAttributes >>> 16) & 0xffff;
           const fileType = mode & 0o170000;
-          if (mode !== 0 && fileType !== 0o100000 && fileType !== 0o040000) {
+          // fileType 0 = tool đóng gói ngoài không ghi loại tệp
+          // (python zipfile/Windows): coi là tệp thường, chỉ chặn
+          // loại đặc biệt tường minh (symlink/fifo/device/socket).
+          if (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000) {
             fail(`entry '${name}' không phải tệp thường (symlink/đặc biệt) — gói FAT v1 chỉ chứa tệp thường`);
             return;
           }
