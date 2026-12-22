@@ -76,6 +76,7 @@ export interface MutantDto {
 export interface MutationControllerDto {
   id: string;
   mode: string;
+  vendor?: string;
   /** true chỉ builtin siemens (SCL SoftPlc); external hiện rõ false. */
   mutatable: boolean;
   reason?: string;

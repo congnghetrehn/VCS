@@ -69,6 +69,7 @@ import {
 } from './fat.js';
 import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.js';
 import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence.js';
+import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './mutation.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -276,6 +277,7 @@ export function createProgram(): Command {
     .argument('[globs...]', 'glob file test (mặc định tests/**/*.test.yaml)')
     .option('--tag <t>', 'chỉ chạy test có tag')
     .option('--grep <s>', 'chỉ chạy test có id/tiêu đề chứa chuỗi')
+    .option('--ids <list>', 'chỉ chạy test có id trong danh sách, ngăn bằng dấu phẩy (mutation set)')
     .option('--requirement <id>', 'chỉ chạy test của requirement')
     .option('--only-generated', 'chỉ chạy test sinh tự động')
     .option('--only-manual', 'chỉ chạy test viết tay')
@@ -294,6 +296,7 @@ export function createProgram(): Command {
         opts: {
           tag?: string;
           grep?: string;
+          ids?: string;
           requirement?: string;
           onlyGenerated?: boolean;
           onlyManual?: boolean;
@@ -1188,9 +1191,44 @@ export function createProgram(): Command {
     .argument('[dir]', 'thư mục dự án')
     .option('--id <id>', 'định nghĩa id')
     .option('--json', 'in JSON')
-    .option('--report <file>', 'ghi báo cáo HTML/XLSX/JSON theo đuôi file')
     .action(async (dir: string | undefined, opts: { id?: string; json?: boolean; report?: string }) => {
       process.exitCode = await equivalenceRunCommand(dir, opts);
+    });
+
+  const mutation = program
+    .command('mutation')
+    .description('Mutation testing SCL SoftPlc (M6 §9.12 V11, P6.3.12; parity API /api/v1/verify/mutation/*)');
+  mutation
+    .command('list')
+    .description('Liệt kê mutant sinh từ SCL (exit 0 ok, 2 MUT-E002, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--operators <list>', 'lọc toán tử, ngăn bằng dấu phẩy (M-NEG,M-ANDOR,M-DEL,M-CONST,M-EDGE,M-NC,M-ORD)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { operators?: string; json?: boolean }) => {
+      process.exitCode = await mutationListCommand(dir, opts);
+    });
+  mutation
+    .command('run')
+    .description('Chạy mutation mẫu/seed, ghi run kind=mutation (exit 0 đạt ngưỡng, 2 dưới ngưỡng/baseline fail, 3 lỗi)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--sample <n>', 'số mutant mẫu (mặc định 100)')
+    .option('--seed <n>', 'seed mẫu (mặc định 1)')
+    .option('--operators <list>', 'lọc toán tử, ngăn bằng dấu phẩy')
+    .option('--set <id>', 'chỉ chạy test của set verify/sets.yaml')
+    .option('--workers <n>', 'số worker song song (trần cpu/16)')
+    .option('--timeout-ms <n>', 'timeout mỗi mutant ms (mặc định 120000)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { sample?: string; seed?: string; operators?: string; set?: string; workers?: string; timeoutMs?: string; json?: boolean }) => {
+      process.exitCode = await mutationRunCommand(dir, opts);
+    });
+  mutation
+    .command('show')
+    .description('Xem lịch sử/trend hoặc chi tiết run mutation (exit 0 ok, 2 không tìm thấy, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--run <id>', 'chi tiết một run')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { run?: string; json?: boolean }) => {
+      process.exitCode = await mutationShowCommand(dir, opts);
     });
 
   return program;

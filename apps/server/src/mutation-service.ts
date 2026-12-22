@@ -170,6 +170,18 @@ function mutantDto(m: Mutant): MutantDto {
   };
 }
 
+function parseRunBody(body: MutationRunBody): ReturnType<typeof mutationRunBodySchema.parse> {
+  const parsed = mutationRunBodySchema.safeParse(body);
+  if (!parsed.success) {
+    fail(
+      422,
+      'MUT-E001',
+      `tham số mutation không hợp lệ: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+    );
+  }
+  return parsed.data;
+}
+
 export function scoreDto(score: MutationScore): MutationScoreDto {
   return {
     sample: score.sample,
@@ -615,7 +627,7 @@ export class MutationService {
     if (ctx.role !== 'engineer') {
       fail(403, 'MUT-E007', `vai ${ctx.role} không chạy mutation — chỉ engineer`);
     }
-    const parsed = mutationRunBodySchema.parse(body);
+    const parsed = parseRunBody(body);
     this.#assertLaneFree();
     const jobs = this.#deps.jobs;
     if (jobs === undefined) fail(409, 'MUT-E004', 'JobService không khả dụng trong phiên này');
@@ -692,7 +704,7 @@ export class MutationService {
     if (this.#running) {
       fail(409, 'MUT-E004', 'đang có mutation chạy — chờ xong/hủy rồi chạy lại');
     }
-    const parsed = mutationRunBodySchema.parse(body);
+    const parsed = parseRunBody(body);
     const workers = Math.max(
       1,
       Math.min(parsed.workers ?? Math.min(4, cpus().length), cpus().length, 16),

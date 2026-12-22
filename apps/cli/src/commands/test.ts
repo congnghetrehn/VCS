@@ -64,6 +64,7 @@ import { VERSION } from './version.js';
 export interface TestCommandOptions {
   tag?: string;
   grep?: string;
+  ids?: string;
   requirement?: string;
   onlyGenerated?: boolean;
   onlyManual?: boolean;
@@ -390,6 +391,14 @@ export async function testCommand(
     run = await runner.runSuiteAsync(programs, {
       ...(opts.tag !== undefined ? { tag: opts.tag } : {}),
       ...(opts.grep !== undefined ? { grep: opts.grep } : {}),
+      ...(opts.ids !== undefined
+        ? {
+            testIds: opts.ids
+              .split(',')
+              .map((x) => x.trim())
+              .filter((x) => x !== ''),
+          }
+        : {}),
       ...(opts.requirement !== undefined ? { requirement: opts.requirement } : {}),
       ...(opts.onlyGenerated === true ? { onlyGenerated: true } : {}),
       ...(opts.onlyManual === true ? { onlyManual: true } : {}),
