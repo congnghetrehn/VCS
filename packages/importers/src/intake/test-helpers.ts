@@ -306,7 +306,7 @@ export function buildZip(entries: ZipEntrySpec[]): Buffer {
     central.writeUInt32LE(compressed, 20);
     central.writeUInt32LE(uncompressed, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE(entry.externalAttrs ?? (0o100644 << 16), 38);
+    central.writeUInt32LE((entry.externalAttrs ?? (0o100644 << 16)) >>> 0, 38);
     central.writeUInt32LE(offset, 42);
     centralParts.push(central, name);
     offset += local.length + name.length + data.length;

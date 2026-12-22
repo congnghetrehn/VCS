@@ -169,3 +169,9 @@ export type {
   SidecarRunOptions,
   SidecarRunResult,
 } from './intake/rung-sidecar.js';
+export { preflightArchive, prepareArchiveCopy } from './intake/archive-guard.js';
+export type {
+  ArchiveEntryInfo,
+  ArchivePreflight,
+  PreparedArchive,
+} from './intake/archive-guard.js';
