@@ -170,3 +170,40 @@ describe('HTML tự chứa tất định (Q1)', () => {
     expect(html).toContain('punch');
   });
 });
+
+// Hồi quy gate P6.3.9: trần nhúng theo byte thật + scheme lạ bị bỏ.
+describe('HTML evidence cap/scheme (gate P6.3.9)', () => {
+  it('size khai nhỏ nhưng bytes thật vượt trần → không nhúng + RPT-W002', () => {
+    const big = Buffer.alloc(300 * 1024, 65);
+    const { html, diagnostics } = renderReportHtml(
+      doc({
+        evidence: [
+          {
+            artifactId: 'c'.repeat(64),
+            name: 'big.png',
+            mime: 'image/png',
+            size: 10,
+            sha256: 'c'.repeat(64),
+            stepId: '1.1',
+          },
+        ],
+      }),
+      resolveTemplate({ evidenceInlineMaxBytes: 1024 }),
+      {
+        evidenceData: new Map([
+          ['c'.repeat(64), { mime: 'image/png', base64: big.toString('base64') }],
+        ]),
+      },
+    );
+    expect(html).not.toContain(big.toString('base64').slice(0, 100));
+    expect(diagnostics.map((d) => d.code)).toContain('RPT-W002');
+  });
+
+  it('evidenceHref javascript: và logoDataUri lạ không lọt HTML', () => {
+    const { html } = renderReportHtml(doc(), resolveTemplate({}), {
+      evidenceHref: () => 'javascript:alert(1)',
+      logoDataUri: 'javascript:alert(1)',
+    });
+    expect(html).not.toContain('javascript:');
+  });
+});

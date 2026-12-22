@@ -126,3 +126,22 @@ describe('traceability (Q1)', () => {
     expect(d.sections[0]?.missing?.[0]?.vi).toContain('REQ-404');
   });
 });
+
+// Hồi quy gate P6.3.9: formula injection qua whitespace lạ + XLSX tất định.
+describe('XLSX sanitize/tất định (gate P6.3.9)', () => {
+  it('sanitize qua VT/FF/NBSP/BOM/zero-width đầu ô', () => {
+    for (const s of ['\u000b=cmd', '\u000c=cmd', '\u00a0=cmd', '\ufeff=cmd', '\u200b=cmd']) {
+      expect(sanitizeXlsxText(s).startsWith("'"), JSON.stringify(s)).toBe(true);
+    }
+  });
+
+  it('cùng document → cùng byte XLSX (mtime entry cố định)', async () => {
+    const a = await renderReportXlsx(doc(), DEFAULT_REPORT_TEMPLATE);
+    const b = await renderReportXlsx(doc(), DEFAULT_REPORT_TEMPLATE);
+    expect(a.equals(b)).toBe(true);
+    // XLSX vẫn đọc lại được sau đóng gói lại.
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(a as unknown as ExcelJS.Buffer);
+    expect(wb.worksheets.length).toBeGreaterThan(0);
+  });
+});

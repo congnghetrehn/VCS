@@ -4,6 +4,8 @@
 // thiếu hiện "— thiếu —" tường minh, ngày workbook cố định tất định.
 
 import ExcelJS from 'exceljs';
+import * as yauzl from 'yauzl';
+import * as yazl from 'yazl';
 import {
   lt,
   reportContentHash,
@@ -16,7 +18,9 @@ import type { ReportTemplate } from './template.js';
 
 /** Chống formula injection: Excel/Sheets coi =,+,-,@ đầu ô là công thức. */
 export function sanitizeXlsxText(value: string): string {
-  return /^[ \t\r\n]*[=+\-@|%]/.test(value) ? `'${value}` : value;
+  // Bỏ qua khoảng trắng/điều khiển/zero-width đầu ô mà Excel/Sheets
+  // có thể trim trước khi nhận diện công thức.
+  return /^[\s\uFEFF\u200B-\u200D\u2060]*[=+\-@|%]/.test(value) ? `'${value}` : value;
 }
 
 function pick(text: LocalizedText, lang: ReportTemplate['language']): string {
@@ -70,6 +74,61 @@ function addTableSheet(
   sheet.views = [{ state: 'frozen', ySplit: 1 }];
 }
 
+
+/**
+ * ExcelJS đóng dấu thời gian hiện tại vào entry zip của XLSX nên
+ * cùng đầu vào khác byte theo thời gian. Đóng gói lại entry theo
+ * đúng thứ tự gốc với mtime cố định + nén cố định → tất định.
+ */
+async function normalizeXlsxZip(buffer: Buffer): Promise<Buffer> {
+  const entries = await new Promise<Array<{ path: string; data: Buffer }>>(
+    (resolvePromise, reject) => {
+      yauzl.fromBuffer(buffer, { lazyEntries: true }, (err, zip) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        const out: Array<{ path: string; data: Buffer }> = [];
+        zip.on('error', reject);
+        zip.on('entry', (entry: yauzl.Entry) => {
+          if (entry.fileName.endsWith('/')) {
+            zip.readEntry();
+            return;
+          }
+          zip.openReadStream(entry, (streamErr, stream) => {
+            if (streamErr) {
+              reject(streamErr);
+              return;
+            }
+            const chunks: Buffer[] = [];
+            stream.on('data', (c: Buffer) => { chunks.push(c); });
+            stream.on('error', reject);
+            stream.on('end', () => {
+              out.push({ path: entry.fileName, data: Buffer.concat(chunks) });
+              zip.readEntry();
+            });
+          });
+        });
+        zip.on('end', () => { resolvePromise(out); });
+        zip.readEntry();
+      });
+    },
+  );
+  const zip = new yazl.ZipFile();
+  for (const entry of entries) {
+    zip.addBuffer(entry.data, entry.path, {
+      mtime: new Date(Date.UTC(2000, 0, 1)),
+      mode: 0o100644,
+      compress: true,
+      compressionLevel: 9,
+    });
+  }
+  zip.end();
+  const chunks: Buffer[] = [];
+  for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+  return Buffer.concat(chunks);
+}
+
 /** Một bảng → XLSX (punch.xlsx trong gói FAT dùng chung đường này). */
 export async function renderTableXlsx(
   table: ReportTable,
@@ -80,7 +139,7 @@ export async function renderTableXlsx(
   wb.created = new Date(Date.UTC(2000, 0, 1));
   wb.modified = new Date(Date.UTC(2000, 0, 1));
   addTableSheet(wb, new Set(), table, lang);
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return normalizeXlsxZip(Buffer.from(await wb.xlsx.writeBuffer()));
 }
 
 export async function renderReportXlsx(
@@ -184,5 +243,5 @@ export async function renderReportXlsx(
       lang,
     );
   }
-  return Buffer.from(await wb.xlsx.writeBuffer());
+  return normalizeXlsxZip(Buffer.from(await wb.xlsx.writeBuffer()));
 }

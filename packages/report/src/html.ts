@@ -143,7 +143,10 @@ export function renderReportHtml(
   // --- Bìa ---
   if (template.sections.cover) {
     parts.push('<div class="cover">');
-    if (opts.logoDataUri !== undefined) {
+    if (
+      opts.logoDataUri !== undefined &&
+      /^data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(opts.logoDataUri)
+    ) {
       parts.push(`<img class="evidence" alt="${escapeHtml(template.logoText)}" src="${escapeHtml(opts.logoDataUri)}">`);
     } else {
       parts.push(`<div class="logo">${escapeHtml(template.logoText)}</div>`);
@@ -204,17 +207,27 @@ export function renderReportHtml(
     const rows = doc.evidence
       .map((ev) => {
         const data = opts.evidenceData?.get(ev.artifactId);
+        // Trần theo byte thật (base64), không tin size khai trong
+        // metadata: size khai nhỏ mà bytes lớn vẫn không nhúng.
+        const actualBytes =
+          data === undefined ? 0 : Math.floor((data.base64.length * 3) / 4);
         const inline =
           data !== undefined &&
           ev.size <= template.evidenceInlineMaxBytes &&
-          ev.mime.startsWith('image/');
+          actualBytes <= template.evidenceInlineMaxBytes &&
+          ev.mime.startsWith('image/') &&
+          /^image\/[a-z0-9.+-]+$/.test(data.mime);
         let cell: string;
         if (inline) {
           cell = `<img class="evidence" alt="${escapeHtml(ev.name)}" src="data:${escapeHtml(data.mime)};base64,${escapeHtml(data.base64)}">`;
         } else {
-          const href = opts.evidenceHref?.(ev);
+          const rawHref = opts.evidenceHref?.(ev);
+          // Chỉ liên kết tương đối trong gói (evidence/...) hoặc neo
+          // nội trang; scheme lạ (javascript:/data:) bị bỏ tường minh.
+          const href =
+            rawHref !== undefined && /^(evidence\/|#)/.test(rawHref) ? rawHref : undefined;
           const note =
-            ev.size > template.evidenceInlineMaxBytes
+            ev.size > template.evidenceInlineMaxBytes || actualBytes > template.evidenceInlineMaxBytes
               ? pick(
                   lt(
                     `không nhúng vào HTML vì vượt trần ${String(template.evidenceInlineMaxBytes)} byte — bản nguyên byte trong gói FAT`,
@@ -223,7 +236,7 @@ export function renderReportHtml(
                   lang,
                 )
               : pick(lt('không nhúng vào HTML', 'not inlined into HTML'), lang);
-          if (ev.size > template.evidenceInlineMaxBytes) {
+          if (ev.size > template.evidenceInlineMaxBytes || actualBytes > template.evidenceInlineMaxBytes) {
             diagnostics.push(
               rptDiag(
                 'RPT-W002',
