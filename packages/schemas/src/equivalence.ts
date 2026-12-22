@@ -132,6 +132,8 @@ export interface EquivalenceSideInfo {
   /** recorded | derived-replay | live-run (chạy tươi testSet/closed-loop). */
   provenance: string;
   deterministic: boolean;
+  /** matched | best-effort | mismatch (derived-replay). */
+  status?: string;
   stepMs: number;
   totalSteps: number;
   /** Độ phủ trace: tag chuỗi/M-DB bị bỏ, điểm bị cắt trần capture. */

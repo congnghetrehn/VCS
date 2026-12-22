@@ -130,3 +130,10 @@ export {
   type EquivalenceValidateResult,
   type ParseEquivalenceResult,
 } from './equivalence.js';
+export {
+  compareEquivalence,
+  equivalenceTagSeries,
+  equivalenceVerdictView,
+  type CompareEquivalenceOptions,
+  type EquivalenceTraceSide,
+} from './equivalence-compare.js';
