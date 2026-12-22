@@ -14,7 +14,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import ExcelJS from 'exceljs';
 import {
   SOURCES_FILE,
@@ -27,6 +27,8 @@ import {
 } from '@vcs/analysis';
 import {
   inspectArchiveWithViewer,
+  safetyNetCheck,
+  serializeTags,
   type InspectArchiveOptions,
   type IntakeInspectWithViewerResult,
   type IntakeTag,
@@ -34,15 +36,21 @@ import {
 } from '@vcs/importers';
 import {
   INTAKE_CATALOG,
+  TAGS_SHAPE,
   diag,
   hasErrors,
+  parseYamlWithSchema,
+  projectSchema,
+  tagsFileSchema,
   type Diagnostic,
   type Role,
+  type TagDef,
   type SourceEntry,
   type SourcesFile,
 } from '@vcs/schemas';
 import type { ArtifactStore } from '@vcs/store';
 import type { AuditSink } from './auth.js';
+import { previewTagStaging, type StagingPreview } from './intake-staging.js';
 
 export class IntakeServiceError extends Error {
   readonly status: number;
@@ -315,6 +323,141 @@ export class IntakeService {
 
   audit(entry: Parameters<AuditSink>[0]): void {
     this.#audit(entry);
+  }
+
+  #stagingContext(): {
+    controller: string;
+    tagsFile: string;
+    oldText: string;
+    existing: TagDef[];
+  } {
+    let tagsFile = 'tags/tags.yaml';
+    let controller: string | undefined;
+    const projectAbs = this.#abs('vcs.project.yaml');
+    if (existsSync(projectAbs)) {
+      const parsed = parseYamlWithSchema(
+        'vcs.project.yaml',
+        readFileSync(projectAbs, 'utf8'),
+        projectSchema,
+      );
+      if (parsed.value === undefined) throw new IntakeServiceError(422, parsed.diagnostics);
+      tagsFile = parsed.value.files.tags;
+      controller = parsed.value.controllers[0]?.id;
+    }
+    if (controller === undefined) {
+      throw intakeError(
+        422,
+        'INTAKE-E017',
+        'dự án chưa khai controller nào trong vcs.project.yaml — tag staging cần controller đích, khai controller rồi preview lại',
+      );
+    }
+    const tagsAbs = this.#abs(tagsFile);
+    const oldText = existsSync(tagsAbs) ? readFileSync(tagsAbs, 'utf8') : '';
+    let existing: TagDef[] = [];
+    if (oldText.trim() !== '') {
+      const parsed = parseYamlWithSchema(tagsFile, oldText, tagsFileSchema, {
+        shape: TAGS_SHAPE,
+      });
+      if (parsed.value === undefined) throw new IntakeServiceError(422, parsed.diagnostics);
+      existing = parsed.value.tags;
+    }
+    return { controller, tagsFile, oldText, existing };
+  }
+
+  async previewStaging(
+    id: string,
+  ): Promise<StagingPreview & { tagsFile: string; tagsHash: string; controller: string }> {
+    const { entry, snapshot } = await this.get(id);
+    const ctx = this.#stagingContext();
+    const preview = previewTagStaging({
+      snapshot,
+      existing: ctx.existing,
+      controller: ctx.controller,
+      archiveName: entry.name,
+      tagsFile: ctx.tagsFile,
+      oldText: ctx.oldText,
+      serialize: serializeTags,
+    });
+    return {
+      ...preview,
+      tagsFile: ctx.tagsFile,
+      tagsHash: createHash('sha256').update(ctx.oldText).digest('hex'),
+      controller: ctx.controller,
+    };
+  }
+
+  /**
+   * Commit staging: re-preview, chỉ tick nhóm add, hash tags.yaml phải
+   * khớp preview; ghi tags + sổ một giao dịch, audit. Xung đột/skipped/
+   * không tồn tại trong selected → INTAKE-E017 chặn toàn bộ.
+   */
+  async commitStaging(
+    id: string,
+    input: { selected: string[]; expectedTagsHash: string; actor: IntakeActor },
+  ): Promise<{
+    committed: string[];
+    tagsFile: string;
+    tagsHash: string;
+    summary: StagingPreview['summary'];
+  }> {
+    const preview = await this.previewStaging(id);
+    if (input.expectedTagsHash !== preview.tagsHash) {
+      throw intakeError(
+        412,
+        'INTAKE-E017',
+        `${preview.tagsFile} đã đổi từ lúc preview (hash ${input.expectedTagsHash.slice(0, 8)} → ${preview.tagsHash.slice(0, 8)}) — preview lại rồi chọn lại, chưa ghi file nào`,
+      );
+    }
+    const byName = new Map(preview.items.map((i) => [i.name, i]));
+    const invalid = [...new Set(input.selected)].filter((name) => {
+      const item = byName.get(name);
+      return item === undefined || item.state !== 'add' || item.tag === undefined;
+    });
+    if (invalid.length > 0) {
+      throw intakeError(
+        422,
+        'INTAKE-E017',
+        `chỉ commit được tag nhóm add đã tick; các tên sau không thuộc nhóm add: ${invalid.join(', ')} — xung đột chờ quyết thủ công, chưa ghi file nào`,
+      );
+    }
+    const selectedSet = new Set(input.selected);
+    const addTags = preview.items
+      .filter((i) => i.state === 'add' && i.tag !== undefined && selectedSet.has(i.name))
+      .map((i) => i.tag as NonNullable<typeof i.tag>);
+    const ctx = this.#stagingContext();
+    const newTags = [...ctx.existing, ...addTags];
+    const safety = safetyNetCheck(newTags, ctx.tagsFile);
+    if (hasErrors(safety)) throw new IntakeServiceError(422, safety);
+    const newText = serializeTags(newTags);
+    const entry = this.entry(id);
+    const updated: SourceEntry = {
+      ...entry,
+      targets: [...new Set([...entry.targets, ctx.tagsFile])].sort(),
+    };
+    this.transact([
+      { rel: ctx.tagsFile, content: Buffer.from(newText, 'utf8') },
+      {
+        rel: SOURCES_FILE,
+        content: Buffer.from(
+          serializeSourcesFile(upsertSource(this.readLedger(), updated)),
+          'utf8',
+        ),
+      },
+    ]);
+    const committed = addTags.map((t) => t.name);
+    this.#audit({
+      actor: input.actor.actor,
+      role: input.actor.role,
+      action: 'intake.tags_committed',
+      entity: id,
+      detail: { tagsFile: ctx.tagsFile, committed },
+    });
+    return {
+      committed,
+      tagsFile: ctx.tagsFile,
+      tagsHash: createHash('sha256').update(newText).digest('hex'),
+      summary: preview.summary,
+    };
   }
 
   /** Xuất bảng tag CSV/XLSX (controller + program + add-on), có audit. */

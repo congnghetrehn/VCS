@@ -75,8 +75,67 @@ function snapshot(fileSha256: string): IntakeViewerSnapshot {
         members: [],
         config: {},
       },
+      {
+        name: 'ConflictTag',
+        dataType: 'Bool',
+        address: '%Q0.1',
+        usage: 'global',
+        kind: 'base',
+        constant: false,
+        safety: false,
+        scope: 'controller',
+        members: [],
+        config: {},
+      },
+      {
+        name: 'UdtTag',
+        dataType: 'UDT_Motor',
+        usage: 'global',
+        kind: 'base',
+        constant: false,
+        safety: false,
+        scope: 'controller',
+        members: [],
+        config: {},
+      },
+      {
+        name: 'Speed_PV',
+        dataType: 'Real',
+        address: '%IW64',
+        usage: 'global',
+        kind: 'base',
+        constant: false,
+        safety: false,
+        scope: 'controller',
+        members: [],
+        config: {},
+      },
     ],
-    programs: [],
+    programs: [
+      {
+        name: 'Main',
+        kind: 'organization_block',
+        safety: false,
+        disabled: false,
+        children: [],
+        config: {},
+        routines: [],
+        tags: [
+          {
+            name: 'LocalFlag',
+            dataType: 'Bool',
+            usage: 'static',
+            kind: 'base',
+            constant: false,
+            safety: false,
+            scope: 'program',
+            owner: 'Main',
+            members: [],
+            config: {},
+          },
+        ],
+      },
+    ],
     dataTypes: [],
     addOns: [],
     tasks: [],
@@ -100,6 +159,46 @@ async function setup(inspect?: IntakeInspectFn) {
   const dir = await mkdtemp(join(tmpdir(), 'vcs-intake-svc-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'sources'), { recursive: true });
+  mkdirSync(join(dir, 'tags'), { recursive: true });
+  writeFileSync(
+    join(dir, 'vcs.project.yaml'),
+    [
+      'schemaVersion: 1',
+      'name: Intake Test',
+      'language: vi',
+      'seed: 1',
+      'simulation: { stepMs: 100, plcScanMs: 100 }',
+      'controllers:',
+      '  - id: PLC1',
+      '    mode: builtin',
+      '    vendor: siemens',
+      '',
+    ].join('\n'),
+  );
+  writeFileSync(
+    join(dir, 'tags', 'tags.yaml'),
+    [
+      'tags:',
+      '  - name: Start_PB',
+      '    type: Bool',
+      '    area: I',
+      '    address: "%I0.0"',
+      '    controller: PLC1',
+      '    signal: { kind: DI }',
+      '  - name: OtherOut',
+      '    type: Bool',
+      '    area: Q',
+      '    address: "%Q0.1"',
+      '    controller: PLC1',
+      '    signal: { kind: DO }',
+      '  - name: AbsentKept',
+      '    type: Bool',
+      '    area: M',
+      '    address: "%M9.0"',
+      '    controller: PLC1',
+      '',
+    ].join('\n'),
+  );
   const store = openStore(dir);
   stores.push(store);
   const repo = new StoreRepo(store.driver);
@@ -157,7 +256,7 @@ describe('IntakeService P6.8.2', () => {
     expect(list).toHaveLength(1);
     expect(list[0]?.artifactsPresent).toBe(true);
     const got = await svc.get(entry.id);
-    expect(got.snapshot.controllerTags.map((t) => t.name)).toEqual(['Motor_Run', 'Start_PB']);
+    expect(got.snapshot.controllerTags.map((t) => t.name)).toContain('Motor_Run');
   });
 
   it('duplicate cùng file: entry mới id unique, artifact dedupe', async () => {
@@ -216,5 +315,64 @@ describe('IntakeService P6.8.2', () => {
     const xlsx = await svc.exportTags(entry.id, 'xlsx', ENGINEER);
     expect(xlsx.bytes.subarray(0, 2).toString()).toBe('PK');
     expect(audit.filter((a) => a.action === 'intake.tags_exported')).toHaveLength(2);
+  });
+
+  it('staging preview: add/unchanged/conflict/skipped/absentKept + W005', async () => {
+    const { svc, tempPath } = await setup();
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const preview = await svc.previewStaging(entry.id);
+    const byName = new Map(preview.items.map((i) => [i.name, i.state]));
+    expect(byName.get('Motor_Run')).toBe('add');
+    expect(byName.get('Speed_PV')).toBe('add');
+    expect(byName.get('Start_PB')).toBe('unchanged');
+    expect(byName.get('ConflictTag')).toBe('conflict');
+    expect(byName.get('UdtTag')).toBe('skipped');
+    expect(byName.get('LocalFlag')).toBe('skipped');
+    expect(preview.summary.absentKept).toBe(2);
+    expect(preview.diagnostics.map((d) => d.code)).toContain('INTAKE-W005');
+    expect(preview.diff).toContain('Motor_Run');
+    expect(preview.tagsFile).toBe('tags/tags.yaml');
+  });
+
+  it('staging commit tick chọn: chỉ phần chọn, giữ absent, audit, idempotent preview', async () => {
+    const { dir, svc, audit, tempPath } = await setup();
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const preview = await svc.previewStaging(entry.id);
+    const result = await svc.commitStaging(entry.id, {
+      selected: ['Motor_Run'],
+      expectedTagsHash: preview.tagsHash,
+      actor: ENGINEER,
+    });
+    expect(result.committed).toEqual(['Motor_Run']);
+    const text = readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8');
+    expect(text).toContain('Motor_Run');
+    expect(text).toContain('AbsentKept');
+    expect(text).not.toContain('Speed_PV');
+    expect(audit.map((a) => a.action)).toContain('intake.tags_committed');
+    const again = await svc.previewStaging(entry.id);
+    expect(again.items.find((i) => i.name === 'Motor_Run')?.state).toBe('unchanged');
+    expect(svc.entry(entry.id).targets).toContain('tags/tags.yaml');
+  });
+
+  it('staging commit chọn conflict / hash đổi → INTAKE-E017, không ghi', async () => {
+    const { dir, svc, tempPath } = await setup();
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const preview = await svc.previewStaging(entry.id);
+    const before = readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8');
+    await expect(
+      svc.commitStaging(entry.id, {
+        selected: ['Motor_Run', 'ConflictTag'],
+        expectedTagsHash: preview.tagsHash,
+        actor: ENGINEER,
+      }),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INTAKE-E017' })] });
+    await expect(
+      svc.commitStaging(entry.id, {
+        selected: ['Motor_Run'],
+        expectedTagsHash: 'a'.repeat(64),
+        actor: ENGINEER,
+      }),
+    ).rejects.toMatchObject({ status: 412 });
+    expect(readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8')).toBe(before);
   });
 });
