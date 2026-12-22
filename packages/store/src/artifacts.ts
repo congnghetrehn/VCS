@@ -145,7 +145,9 @@ export class ArtifactStore {
     });
     try {
       await pipeline(createReadStream(sourcePath), meter, createWriteStream(tmp));
-      const fh = await open(tmp, 'r');
+      // 'r+' chứ không 'r': Windows FlushFileBuffers (fh.sync) đòi quyền
+      // ghi, handle read-only → EPERM fsync (dispatch Windows P6.8.2 bắt).
+      const fh = await open(tmp, 'r+');
       try {
         await fh.sync();
       } finally {
