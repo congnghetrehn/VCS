@@ -645,3 +645,9 @@ Em lên kế hoạch cho phần help để thực hiện đến phase mới nh�
 
 ## 2026-12-22 16:40 +07 — Charmy_03
 Dạ, em Charmy đưa ngay vào P6.7.0 đang chạy ạ: Help 3 lớp ngữ cảnh/workflow/overview link workflow, screenshot thật tới P6.3.12, gate kiểm coverage/link/ảnh; phase sau bổ sung Help đồng bộ cùng PR.
+
+## 2026-12-22 18:34 +07 — anh Tiến
+P6.7.0 đến đâu rồi em?
+
+## 2026-12-22 18:34 +07 — Charmy_03
+P6.7.0 vẫn đang chạy anh ạ, chưa có PR/merge để báo. Em Mi vừa hỏi trạng thái chi tiết, có số liệu thật em báo ngay.
