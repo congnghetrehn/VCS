@@ -500,6 +500,11 @@ export class SoftPlc implements ControllerAdapter, ControllerIntrospection {
     }
   }
 
+  /** STOP giữ output (P6.3.11 equivalence isolate): không zero Q, không ghi IoBus. */
+  stopHoldOutputs(): void {
+    this.#state = 'STOP';
+  }
+
   /** Cold reset (OQ-140): bộ nhớ về init, xóa forces/faults/scanCount/acc/cyclic; state về STOP. */
   reset(): void {
     this.#setupProgram(this.#program, this.#tagMap);

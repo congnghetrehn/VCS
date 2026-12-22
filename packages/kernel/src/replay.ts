@@ -80,6 +80,12 @@ export interface ReplayOptions {
   untilOffset?: number;
   /** P6.2.5 derive-trace: capture trace trong lúc replay. */
   captureTrace?: boolean;
+  /**
+   * P6.3.11 equivalence: chỉ controller này chạy; controller khác
+   * dừng giữ output sau restore snapshot, sự kiện runstop 'run'
+   * của chúng trong journal bị bỏ (không bật lại giữa replay).
+   */
+  isolateControllerId?: string;
   createdAt?: string;
 }
 
@@ -189,6 +195,14 @@ export async function replayRecordingWithTrace(
           await applier.manualSet(event.equipment, event.value, event.name);
           break;
         case 'controller.runstop': {
+          if (
+            opts.isolateControllerId !== undefined &&
+            event.controller !== undefined &&
+            event.controller !== opts.isolateControllerId &&
+            event.action !== 'stop'
+          ) {
+            break;
+          }
           const controller = bundle.controllers.find((c) => c.id === event.controller);
           if (controller !== undefined && isIntrospectable(controller)) {
             if (event.action === 'run') controller.start();
@@ -246,6 +260,18 @@ export async function replayRecordingWithTrace(
       )
     : undefined;
   traceCapture?.begin();
+  if (opts.isolateControllerId !== undefined) {
+    for (const c of bundle.controllers) {
+      if (c.id === opts.isolateControllerId) continue;
+      if (isIntrospectable(c)) {
+        if (c.stopHoldOutputs !== undefined) c.stopHoldOutputs();
+        else await c.stop();
+      }
+    }
+    warnings.push(
+      `EQ: replay cô lập controller '${opts.isolateControllerId}' — controller khác dừng giữ output (equivalence)`,
+    );
+  }
   try {
     let cursor = 0;
     for (let offset = 0; offset < until; offset += 1) {

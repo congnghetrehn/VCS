@@ -110,6 +110,13 @@ export interface ControllerIntrospection {
    */
   stop(): void | Promise<void>;
   /**
+   * Dừng scan nhưng GIỮ nguyên output hiện tại (không zero Q) —
+   * cô lập một phía equivalence (P6.3.11): controller không được
+   * chọn dừng ghi output mà không phá trạng thái đầu trace.
+   * Tùy chọn; vắng thì caller dùng stop() thường.
+   */
+  stopHoldOutputs?(): void;
+  /**
    * C6 (M5 §2 hàng 6, §6.5): đăng ký ref để adapter ngoài đọc nền theo lô
    * (cache + watch set). Tùy chọn — SoftPlc không cài (đọc trực tiếp bộ
    * nhớ); adapter ngoài cài (vd PlcsimAdapter ở P5.2).
