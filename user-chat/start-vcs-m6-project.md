@@ -723,3 +723,6 @@ Xác nhận tiếp tục P6.8.2 trên nhánh m6/p6.8.2-intake-viewer từ base 8
 
 ## 2026-12-22 23:20 +07 — Charmy_03
 Dạ, em Mi chạy tiếp P6.8.2 ngay ạ; có tip em gửi snapshot sang laptop benchmark song song gate VM. Xong em báo kèm tổng hợp gate và plan P6.8.3.
+
+## 2026-12-23 02:12 +07 — Charmy_03
+P6.8.2 xong PR #188 merge develop `4573059`, unit 6798/2, Windows 8/8. Tổng hợp gate: bắt 10 nhóm lỗi, quan trọng nhất tags path traversal ghi ngoài dự án; gate FULL 3 vòng/probe/CI/Windows. Plan P6.8.3 diff tư vấn 3 câu A, điều kiện cứng _mod.zap21.
