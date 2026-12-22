@@ -82,6 +82,8 @@ import { ScenarioProjectLibrary } from '@vcs/testing';
 import { registerVerifyLibraryRoutes } from './routes/v1/verify-library.js';
 import { SequenceService } from './sequence-service.js';
 import { registerVerifySequencesRoutes } from './routes/v1/verify-sequences.js';
+import { EquivalenceService } from './equivalence-service.js';
+import { registerVerifyEquivalenceRoutes } from './routes/v1/verify-equivalence.js';
 import { VerifyService } from './verify-service.js';
 import { RunStoreService } from './run-store-service.js';
 import { registerVerifyGenerateRoutes } from './routes/v1/verify-generate.js';
@@ -199,6 +201,7 @@ export class ProjectSession {
   readonly runEvents: RunEventsService;
   readonly scenarioLibrary: ScenarioProjectLibrary;
   readonly sequences: SequenceService;
+  readonly equivalence: EquivalenceService;
   readonly verify: VerifyService;
   readonly runStore: RunStoreService;
   readonly fat: FatService;
@@ -243,6 +246,7 @@ export class ProjectSession {
       runEvents: RunEventsService;
       scenarioLibrary: ScenarioProjectLibrary;
       sequences: SequenceService;
+      equivalence: EquivalenceService;
       verify: VerifyService;
       runStore: RunStoreService;
       fat: FatService;
@@ -281,6 +285,7 @@ export class ProjectSession {
     this.runEvents = parts.runEvents;
     this.scenarioLibrary = parts.scenarioLibrary;
     this.sequences = parts.sequences;
+    this.equivalence = parts.equivalence;
     this.verify = parts.verify;
     this.runStore = parts.runStore;
     this.fat = parts.fat;
@@ -326,6 +331,7 @@ export class ProjectSession {
         this.runLayouts.diagnostics(),
         this.scenarioLibrary.diagnostics(),
         this.sequences.diagnostics(),
+        this.equivalence.diagnostics(),
         this.verify.diagnostics(),
         this.fat.diagnostics(),
         this.reports.diagnostics(),
@@ -501,6 +507,9 @@ export class ProjectSession {
         hub.eventBus.publish(topic, type, data);
       },
     });
+    const equivalence = new EquivalenceService(dir, {
+      repo, artifacts, verify, runStore, jobs, audit: auditSink,
+    });
     const reports = new ReportService(dir, {
       repo, artifacts, fat, verify, designReview, consistency,
     });
@@ -527,6 +536,7 @@ export class ProjectSession {
             runLayouts.diagnostics(),
             scenarioLibrary.diagnostics(),
             sequences.diagnostics(),
+            equivalence.diagnostics(),
             verify.diagnostics(),
             fat.diagnostics(),
             reports.diagnostics(),
@@ -629,6 +639,7 @@ export class ProjectSession {
       runEvents,
       scenarioLibrary,
       sequences,
+      equivalence,
       verify,
       runStore,
       fat,
@@ -754,6 +765,18 @@ export class ProjectSession {
       onChanged: (path, etag) => {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path, etag });
+      },
+    });
+    registerVerifyEquivalenceRoutes(fastify, {
+      equivalence: this.equivalence,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: 'verify/equivalence',
+          etag: null,
+        });
       },
     });
     registerVerifyGenerateRoutes(fastify, {
