@@ -325,3 +325,104 @@ export async function downloadIntakeTags(id: string, format: 'csv' | 'xlsx'): Pr
   a.click();
   URL.revokeObjectURL(url);
 }
+
+// ------------------------------------------------- baseline/diff P6.8.3
+
+export interface IntakeBaseline {
+  id: string;
+  name: string;
+  archiveId: string;
+  fingerprint: string;
+  fileSha256: string;
+  rungVersion?: string;
+  modelVersion: number;
+  note?: string;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface IntakeDiffItem {
+  category: string;
+  state: 'added' | 'removed' | 'changed' | 'unknown-protected';
+  kind: 'logic' | 'documentation' | 'unknown';
+  key: string;
+  leftName?: string;
+  rightName?: string;
+  detail: string;
+  fields: Array<{ field: string; kind: string; left?: string; right?: string }>;
+}
+
+export interface IntakeDiffResult {
+  diff: {
+    fingerprintEqual: boolean;
+    conclusion: string;
+    label: { grade: string; reasons: string[] };
+    summary: {
+      added: number; removed: number; changed: number; unknownProtected: number;
+      logic: number; documentation: number;
+    };
+    items: IntakeDiffItem[];
+    limitations: string[];
+    left: { fileName: string; fingerprint: string; rungVersion?: string };
+    right: { fileName: string; fingerprint: string; rungVersion?: string };
+  };
+  meta: { leftId: string; rightId: string; baselineId?: string };
+}
+
+export interface IntakeDiffInput {
+  leftId?: string;
+  baselineId?: string;
+  rightId: string;
+}
+
+export function fetchIntakeBaselines(): Promise<{
+  baselines: Array<{ baseline: IntakeBaseline; archivePresent: boolean }>;
+}> {
+  return requestJson('/api/v1/intake/baselines');
+}
+
+export function createIntakeBaseline(input: {
+  archiveId: string;
+  name?: string;
+  note?: string;
+}): Promise<{ baseline: IntakeBaseline }> {
+  return requestJson('/api/v1/intake/baselines', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteIntakeBaseline(id: string): Promise<{ removed: IntakeBaseline }> {
+  return requestJson(`/api/v1/intake/baselines/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function fetchIntakeDiff(input: IntakeDiffInput): Promise<IntakeDiffResult> {
+  return requestJson('/api/v1/intake/diff', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Tải change report diff HTML/XLSX/JSON/ZIP (blob từ server). */
+export async function downloadIntakeDiff(
+  input: IntakeDiffInput,
+  format: 'html' | 'xlsx' | 'json' | 'zip',
+): Promise<void> {
+  const res = await fetch('/api/v1/intake/diff/export', {
+    method: 'POST',
+    headers: { ...authHeaders(), 'content-type': 'application/json' },
+    body: JSON.stringify({ ...input, format }),
+  });
+  if (!res.ok) {
+    throw toError(res.status, await res.json().catch(() => ({})));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `intake-diff.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

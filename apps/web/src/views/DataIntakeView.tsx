@@ -7,13 +7,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   commitIntakeStaging,
+  createIntakeBaseline,
   deleteIntakeArchive,
+  deleteIntakeBaseline,
+  downloadIntakeDiff,
   downloadIntakeTags,
   fetchIntakeArchive,
   fetchIntakeArchives,
+  fetchIntakeBaselines,
+  fetchIntakeDiff,
   fetchIntakeHealth,
   previewIntakeStaging,
   uploadIntakeArchive,
+  type IntakeBaseline,
+  type IntakeDiffInput,
+  type IntakeDiffResult,
   type IntakeEntry,
   type IntakeHealth,
   type IntakeSnapshot,
@@ -48,12 +56,24 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [baselines, setBaselines] = useState<
+    Array<{ baseline: IntakeBaseline; archivePresent: boolean }>
+  >([]);
+  const [baselineName, setBaselineName] = useState('');
+  const [diffLeft, setDiffLeft] = useState('');
+  const [diffRight, setDiffRight] = useState('');
+  const [diffResult, setDiffResult] = useState<IntakeDiffResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async () => {
-    const [h, list] = await Promise.all([fetchIntakeHealth(), fetchIntakeArchives()]);
+    const [h, list, baselineList] = await Promise.all([
+      fetchIntakeHealth(),
+      fetchIntakeArchives(),
+      fetchIntakeBaselines(),
+    ]);
     setHealth(h);
     setArchives(list.archives);
+    setBaselines(baselineList.baselines);
     return list.archives;
   }, []);
 
@@ -123,6 +143,46 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
         `${t(lang, 'intake.staging.done')}: ${result.committed.join(', ')} → ${result.tagsFile}`,
       );
       await runStagingPreview();
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function diffInput(): IntakeDiffInput | null {
+    if (diffLeft === '' || diffRight === '') return null;
+    return diffLeft.startsWith('baseline:')
+      ? { baselineId: diffLeft.slice('baseline:'.length), rightId: diffRight }
+      : { leftId: diffLeft, rightId: diffRight };
+  }
+
+  async function runDiff(): Promise<void> {
+    const input = diffInput();
+    if (input === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setDiffResult(await fetchIntakeDiff(input));
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createBaseline(): Promise<void> {
+    if (selectedId === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await createIntakeBaseline({
+        archiveId: selectedId,
+        ...(baselineName.trim() !== '' ? { name: baselineName.trim() } : {}),
+      });
+      setNotice(`${t(lang, 'intake.baseline.done')}: ${result.baseline.name}`);
+      setBaselineName('');
+      await reload();
     } catch (err) {
       setError(errText(err));
     } finally {
@@ -280,6 +340,190 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
           </ul>
         )}
         <p className="mt-1 text-sm text-muted">{t(lang, 'intake.deleteNote')}</p>
+      </section>
+
+      <section className="mt-4 rounded border border-line p-4" data-testid="intake-diff">
+        <h2 className="font-bold">{t(lang, 'intake.diff.title')}</h2>
+        <Alert level="warning" lang={lang}>
+          {t(lang, 'intake.diff.warning')}
+        </Alert>
+        <h3 className="mt-3 font-semibold">{t(lang, 'intake.baseline.title')}</h3>
+        {baselines.length === 0 ? (
+          <p data-testid="intake-baseline-empty">{t(lang, 'intake.baseline.empty')}</p>
+        ) : (
+          <ul data-testid="intake-baselines" className="mt-1 space-y-1">
+            {baselines.map(({ baseline, archivePresent }) => (
+              <li key={baseline.id} className="flex flex-wrap items-center gap-2">
+                <span>
+                  {baseline.name} → {baseline.archiveId}{' '}
+                  <span className="font-mono text-sm">{baseline.fingerprint.slice(0, 12)}…</span>
+                  {!archivePresent && ` — ${t(lang, 'intake.baseline.treo')}`}
+                </span>
+                {canWrite && (
+                  <Button
+                    variant="danger"
+                    data-testid={`intake-baseline-delete-${baseline.id}`}
+                    lang={lang}
+                    onClick={() => {
+                      void deleteIntakeBaseline(baseline.id)
+                        .then(() => reload())
+                        .catch((err: unknown) => { setError(errText(err)); });
+                    }}
+                  >
+                    {t(lang, 'intake.baseline.delete')}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canWrite && (
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              {t(lang, 'intake.baseline.name')}
+              <input
+                data-testid="intake-baseline-name"
+                className={inputClassName}
+                value={baselineName}
+                onChange={(e) => { setBaselineName(e.target.value); }}
+              />
+            </label>
+            <Button
+              data-testid="intake-baseline-create"
+              lang={lang}
+              loading={busy}
+              disabled={selectedId === null}
+              onClick={() => void createBaseline()}
+            >
+              {t(lang, 'intake.baseline.create')}
+            </Button>
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="flex flex-col gap-1">
+            {t(lang, 'intake.diff.left')}
+            <select
+              data-testid="intake-diff-left"
+              className={inputClassName}
+              value={diffLeft}
+              onChange={(e) => { setDiffLeft(e.target.value); }}
+            >
+              <option value="">—</option>
+              {archives.map(({ entry }) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name} ({entry.id})
+                </option>
+              ))}
+              {baselines.map(({ baseline }) => (
+                <option key={baseline.id} value={`baseline:${baseline.id}`}>
+                  ★ {baseline.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            {t(lang, 'intake.diff.right')}
+            <select
+              data-testid="intake-diff-right"
+              className={inputClassName}
+              value={diffRight}
+              onChange={(e) => { setDiffRight(e.target.value); }}
+            >
+              <option value="">—</option>
+              {archives.map(({ entry }) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name} ({entry.id})
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            variant="primary"
+            data-testid="intake-diff-run"
+            lang={lang}
+            loading={busy}
+            disabled={diffLeft === '' || diffRight === ''}
+            onClick={() => void runDiff()}
+          >
+            {t(lang, 'intake.diff.run')}
+          </Button>
+        </div>
+        {diffResult !== null && (
+          <div className="mt-3" data-testid="intake-diff-result">
+            <p data-testid="intake-diff-summary">
+              {t(lang, 'intake.diff.label')}: <strong>{diffResult.diff.label.grade}</strong> ·{' '}
+              {diffResult.diff.conclusion} · added {diffResult.diff.summary.added} · removed{' '}
+              {diffResult.diff.summary.removed} · changed {diffResult.diff.summary.changed} ·
+              unknown-protected {diffResult.diff.summary.unknownProtected} · logic{' '}
+              {diffResult.diff.summary.logic} · documentation{' '}
+              {diffResult.diff.summary.documentation}
+            </p>
+            {diffResult.diff.label.reasons.length > 0 && (
+              <ul data-testid="intake-diff-reasons" className="mt-1 list-disc pl-5">
+                {diffResult.diff.label.reasons.map((reason) => (
+                  <li key={reason}>{reason}</li>
+                ))}
+              </ul>
+            )}
+            {diffResult.diff.items.length === 0 ? (
+              <p className="mt-2">{t(lang, 'intake.diff.none')}</p>
+            ) : (
+              <div className="mt-2 overflow-x-auto" tabIndex={0}>
+                <table data-testid="intake-diff-items" className="w-full border-collapse text-left">
+                  <thead>
+                    <tr>
+                      <th className="border-b border-line px-2 py-2">category</th>
+                      <th className="border-b border-line px-2 py-2">state</th>
+                      <th className="border-b border-line px-2 py-2">kind</th>
+                      <th className="border-b border-line px-2 py-2">detail</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diffResult.diff.items.slice(0, 500).map((item, i) => (
+                      <tr key={`${item.category}-${item.key}-${String(i)}`}>
+                        <td className="px-2 py-1">{item.category}</td>
+                        <td className="px-2 py-1">{item.state}</td>
+                        <td className="px-2 py-1">{item.kind}</td>
+                        <td className="px-2 py-1">
+                          {item.detail}
+                          {item.fields.map((f) => (
+                            <span key={f.field} className="block font-mono text-sm">
+                              {f.field}: {f.left ?? '(không có)'} → {f.right ?? '(không có)'}
+                            </span>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
+              {(['html', 'xlsx', 'json', 'zip'] as const).map((format) => (
+                <Button
+                  key={format}
+                  data-testid={`intake-diff-export-${format}`}
+                  lang={lang}
+                  onClick={() => {
+                    const input = diffInput();
+                    if (input !== null) {
+                      void downloadIntakeDiff(input, format).catch((err: unknown) => {
+                        setError(errText(err));
+                      });
+                    }
+                  }}
+                >
+                  {t(lang, 'intake.diff.export')} {format.toUpperCase()}
+                </Button>
+              ))}
+            </div>
+            <ul className="mt-2 list-disc pl-5 text-sm text-muted">
+              {diffResult.diff.limitations.map((limit) => (
+                <li key={limit}>{limit}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {snapshot === null ? (
