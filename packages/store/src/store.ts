@@ -134,6 +134,10 @@ export function openStore(projectDir: string, opts?: OpenStoreOptions): RunStore
       }
     }
     for (const m of pending) {
+      // Rebuild bảng có FK (v7 runs): tắt foreign_keys ngoài
+      // transaction, kiểm foreign_key_check trước khi bật lại —
+      // lệch FK là migration thất bại ồn ào, không DB nửa vời.
+      if (m.foreignKeysOff === true) driver.pragma('foreign_keys', 'OFF');
       try {
         driver.transaction(() => {
           driver.exec(m.sql);
@@ -142,10 +146,21 @@ export function openStore(projectDir: string, opts?: OpenStoreOptions): RunStore
               'INSERT INTO schema_migrations(version, checksum, applied_at) VALUES (?,?,?)',
             )
             .run(m.version, migrationChecksum(m), now().toISOString());
+          if (m.foreignKeysOff === true) {
+            const violations = driver.prepare('PRAGMA foreign_key_check').all();
+            if (violations.length > 0) {
+              throw new StoreError(
+                'STO-E004',
+                `migration v${String(m.version)} (${m.name}): foreign_key_check còn ${String(violations.length)} vi phạm sau rebuild`,
+              );
+            }
+          }
           driver.pragma('user_version', m.version);
         });
       } catch (err) {
         throw asStoreError(err, `migration v${String(m.version)} (${m.name}) thất bại`);
+      } finally {
+        if (m.foreignKeysOff === true) driver.pragma('foreign_keys', 'ON');
       }
     }
     const schemaVersion = Number(driver.pragma('user_version') ?? 0);

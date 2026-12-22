@@ -12,6 +12,10 @@
 // v6 (P6.3.8, Q2-Q3 docs/plans/P6.3.8.md) thêm bảng
 // fat_witness_confirmations chỉ-thêm + cột signatures.content_hash/
 // statement_version + trigger phiên signed/closed bất biến;
+// v7 (P6.3.12, Q2=A docs/plans/P6.3.12.md) rebuild runs thêm kind
+// 'mutation' vào CHECK (giữ dữ liệu/trigger/index, FK tắt ngoài
+// transaction + foreign_key_check ở runner) + mutation_results +
+// mutation_classifications chỉ-thêm;
 // alarms_history/calibrations/
 // training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
@@ -24,6 +28,12 @@ export interface Migration {
   version: number;
   name: string;
   sql: string;
+  /**
+   * Rebuild bảng có FK tham chiếu (v7 runs): runner tắt
+   * foreign_keys NGOÀI transaction (pragma trong transaction là
+   * no-op), chạy migration, kiểm foreign_key_check rồi bật lại.
+   */
+  foreignKeysOff?: boolean;
 }
 
 const SCHEMA_V1 = `
@@ -527,6 +537,129 @@ WHEN (OLD.state = 'closed' AND NEW.state IS NOT OLD.state)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT signed chỉ đi closed, closed là bất biến'); END;
 `;
 
+
+const SCHEMA_V7 = `
+-- Rebuild runs thêm kind 'mutation' vào CHECK (SQLite không ALTER
+-- CHECK được): chép nguyên mọi cột v2+v3, trigger/index tạo lại
+-- y hệt v2/v3/v4. FK tắt ở runner (foreignKeysOff) + kiểm
+-- foreign_key_check sau migration.
+CREATE TABLE runs_new (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('record','test','replay','equivalence','calibration','training','mutation')),
+  baseline_id TEXT REFERENCES baselines(id),
+  controller_mode TEXT,
+  seed INTEGER,
+  started TEXT,
+  ended TEXT,
+  status TEXT NOT NULL,
+  summary_json TEXT,
+  results_hash TEXT,
+  actor TEXT,
+  role TEXT,
+  project_hash TEXT,
+  git_commit TEXT,
+  git_dirty INTEGER CHECK (git_dirty IN (0,1)),
+  set_ids_json TEXT,
+  selection_json TEXT,
+  gate_verdict TEXT CHECK (gate_verdict IN ('pass','warn','fail','waived')),
+  gate_detail_json TEXT,
+  results_artifact TEXT REFERENCES artifacts(id),
+  source TEXT NOT NULL DEFAULT 'live' CHECK (source IN ('live','imported','cli'))
+);
+INSERT INTO runs_new(id,kind,baseline_id,controller_mode,seed,started,ended,status,summary_json,results_hash,actor,role,project_hash,git_commit,git_dirty,set_ids_json,selection_json,gate_verdict,gate_detail_json,results_artifact,source)
+  SELECT id,kind,baseline_id,controller_mode,seed,started,ended,status,summary_json,results_hash,actor,role,project_hash,git_commit,git_dirty,set_ids_json,selection_json,gate_verdict,gate_detail_json,results_artifact,source FROM runs;
+-- Trigger bảng con tham chiếu runs: SQLite kiểm thân trigger khi
+-- DROP TABLE runs nên gỡ trước, tạo lại y hệt v3 sau rename.
+DROP TRIGGER IF EXISTS trg_run_tests_no_insert_ended;
+DROP TRIGGER IF EXISTS trg_run_expectations_no_insert_ended;
+DROP TABLE runs;
+ALTER TABLE runs_new RENAME TO runs;
+CREATE TRIGGER trg_run_tests_no_insert_ended
+BEFORE INSERT ON run_tests
+WHEN EXISTS (SELECT 1 FROM runs WHERE id = NEW.run_id AND ended IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm test vào run đã đóng'); END;
+CREATE TRIGGER trg_run_expectations_no_insert_ended
+BEFORE INSERT ON run_expectations
+WHEN EXISTS (SELECT 1 FROM runs WHERE id = NEW.run_id AND ended IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm kỳ vọng vào run đã đóng'); END;
+CREATE INDEX idx_runs_kind_started ON runs(kind, started);
+CREATE INDEX idx_runs_status_ended ON runs(status, ended);
+CREATE INDEX idx_runs_flaky ON runs(project_hash, seed, controller_mode, ended);
+CREATE INDEX idx_runs_results_hash ON runs(results_hash, started);
+CREATE INDEX idx_runs_baseline ON runs(baseline_id);
+CREATE TRIGGER trg_runs_ended_no_update
+BEFORE UPDATE ON runs WHEN OLD.ended IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run đã đóng là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER trg_runs_ended_no_delete
+BEFORE DELETE ON runs WHEN OLD.ended IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run đã đóng chỉ xóa qua đường engineer confirm + audit'); END;
+CREATE TRIGGER trg_runs_baseline_no_delete
+BEFORE DELETE ON runs
+WHEN EXISTS (SELECT 1 FROM baselines WHERE gate_run_id = OLD.id)
+  OR (OLD.baseline_id IS NOT NULL AND EXISTS
+        (SELECT 1 FROM baselines WHERE id = OLD.baseline_id AND locked = 1))
+BEGIN SELECT RAISE(ABORT, 'STO-E002: run thuộc baseline đã khóa hoặc là gate run của baseline, không xóa được'); END;
+
+-- Kết quả từng mutant (P6.3.12 Q2=A): ghi khi run đang chạy, đóng
+-- run là bất biến; splice gốc/thay thế giữ để diff + gói verify.
+CREATE TABLE IF NOT EXISTS mutation_results (
+  run_id TEXT NOT NULL REFERENCES runs(id),
+  mutant_id TEXT NOT NULL,
+  operator TEXT NOT NULL CHECK (operator IN ('M-NEG','M-ANDOR','M-DEL','M-CONST','M-EDGE','M-NC','M-ORD')),
+  file TEXT NOT NULL,
+  line INTEGER NOT NULL,
+  col INTEGER NOT NULL,
+  description TEXT NOT NULL,
+  splice_offset INTEGER NOT NULL,
+  splice_length INTEGER NOT NULL,
+  original TEXT NOT NULL,
+  replacement TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('killed','alive','invalid','error')),
+  exit_code INTEGER,
+  failed_tests INTEGER,
+  wall_ms INTEGER,
+  reason TEXT,
+  PRIMARY KEY (run_id, mutant_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mutation_results_run_status ON mutation_results(run_id, status);
+
+-- Phân loại mutant sống chỉ-thêm: sửa = bản supersedes mới có lý
+-- do; hiện hành = bản không bị supersede (Q2=A).
+CREATE TABLE IF NOT EXISTS mutation_classifications (
+  id TEXT PRIMARY KEY,
+  run_id TEXT NOT NULL REFERENCES runs(id),
+  mutant_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('equivalent','missing-test','missing-binding','accepted-risk')),
+  reason TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  role TEXT NOT NULL,
+  at TEXT NOT NULL,
+  supersedes_id TEXT REFERENCES mutation_classifications(id),
+  FOREIGN KEY (run_id, mutant_id) REFERENCES mutation_results(run_id, mutant_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mutation_classifications_run ON mutation_classifications(run_id, mutant_id);
+
+CREATE TRIGGER IF NOT EXISTS trg_mutation_results_no_insert_ended
+BEFORE INSERT ON mutation_results
+WHEN EXISTS (SELECT 1 FROM runs WHERE id = NEW.run_id AND ended IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm kết quả mutant vào run đã đóng'); END;
+CREATE TRIGGER IF NOT EXISTS trg_mutation_results_no_update
+BEFORE UPDATE ON mutation_results
+BEGIN SELECT RAISE(ABORT, 'STO-E002: mutation_results là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_mutation_results_no_delete
+BEFORE DELETE ON mutation_results
+WHEN NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.run_id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: mutation_results chỉ xóa cùng run qua đường engineer confirm + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_mutation_classifications_no_update
+BEFORE UPDATE ON mutation_classifications
+BEGIN SELECT RAISE(ABORT, 'STO-E002: mutation_classifications là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_mutation_classifications_no_delete
+BEFORE DELETE ON mutation_classifications
+WHEN NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.run_id)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: mutation_classifications chỉ xóa cùng run qua đường engineer confirm + audit'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -534,6 +667,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
   { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
   { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
+  { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

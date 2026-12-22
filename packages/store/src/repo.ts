@@ -269,7 +269,7 @@ export interface Page<T> {
 // Recording giữ vô hạn tới khi xóa tường minh (deleteRecording); artifact
 // file không tự xóa theo hàng DB — gcDryRun liệt kê orphan cho vận hành.
 
-export type RunKind = 'record' | 'test' | 'replay' | 'equivalence' | 'calibration' | 'training';
+export type RunKind = 'record' | 'test' | 'replay' | 'equivalence' | 'calibration' | 'training' | 'mutation';
 
 export type RunSource = 'live' | 'imported' | 'cli';
 export type GateVerdict = 'pass' | 'warn' | 'fail' | 'waived';
@@ -392,6 +392,47 @@ export interface RunTraceRecord {
   kind: string;
   created: string;
   meta?: unknown;
+}
+
+// --- Mutation (migration v7, P6.3.12 Q2=A) -----------------------------------
+// mutation_results ghi khi run đang chạy, đóng run là bất biến;
+// mutation_classifications chỉ-thêm, sửa = supersedes bản mới.
+
+export type MutationOperator =
+  | 'M-NEG' | 'M-ANDOR' | 'M-DEL' | 'M-CONST' | 'M-EDGE' | 'M-NC' | 'M-ORD';
+export type MutationResultStatus = 'killed' | 'alive' | 'invalid' | 'error';
+export type MutationClassificationKind =
+  | 'equivalent' | 'missing-test' | 'missing-binding' | 'accepted-risk';
+
+export interface MutationResultRecord {
+  runId: string;
+  mutantId: string;
+  operator: MutationOperator;
+  file: string;
+  line: number;
+  col: number;
+  description: string;
+  spliceOffset: number;
+  spliceLength: number;
+  original: string;
+  replacement: string;
+  status: MutationResultStatus;
+  exitCode?: number | undefined;
+  failedTests?: number | undefined;
+  wallMs?: number | undefined;
+  reason?: string | undefined;
+}
+
+export interface MutationClassificationRecord {
+  id: string;
+  runId: string;
+  mutantId: string;
+  kind: MutationClassificationKind;
+  reason: string;
+  actor: string;
+  role: Role;
+  at: string;
+  supersedesId?: string | undefined;
 }
 
 export class StoreRepo {
@@ -1354,6 +1395,8 @@ export class StoreRepo {
         entity: id,
         detail: { status: existing.status, started: existing.started, source: existing.source },
       });
+      this.#run(`xóa phân loại mutation run ${id}`, 'DELETE FROM mutation_classifications WHERE run_id=?', id);
+      this.#run(`xóa kết quả mutation run ${id}`, 'DELETE FROM mutation_results WHERE run_id=?', id);
       this.#run(`xóa kỳ vọng run ${id}`, 'DELETE FROM run_expectations WHERE run_id=?', id);
       this.#run(`xóa test run ${id}`, 'DELETE FROM run_tests WHERE run_id=?', id);
       this.#run(`xóa trace run ${id}`, 'DELETE FROM run_traces WHERE run_id=?', id);
@@ -1467,6 +1510,96 @@ export class StoreRepo {
       )
       .get() as { n: number };
     return row.n;
+  }
+
+  // mutation_results / mutation_classifications (migration v7)
+  insertMutationResult(rec: MutationResultRecord): void {
+    this.#run(
+      `ghi kết quả mutant ${rec.mutantId} vào run ${rec.runId}`,
+      `INSERT INTO mutation_results(run_id,mutant_id,operator,file,line,col,description,splice_offset,splice_length,original,replacement,status,exit_code,failed_tests,wall_ms,reason)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      rec.runId,
+      rec.mutantId,
+      rec.operator,
+      rec.file,
+      rec.line,
+      rec.col,
+      rec.description,
+      rec.spliceOffset,
+      rec.spliceLength,
+      rec.original,
+      rec.replacement,
+      rec.status,
+      rec.exitCode ?? null,
+      rec.failedTests ?? null,
+      rec.wallMs ?? null,
+      rec.reason ?? null,
+    );
+  }
+
+  listMutationResults(runId: string): MutationResultRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM mutation_results WHERE run_id=? ORDER BY mutant_id')
+      .all(runId) as Array<Record<string, unknown>>;
+    return rows.map(toMutationResult);
+  }
+
+  /** Kết quả mutation của nhiều run một query (trend, tránh N+1). */
+  listMutationResultsBulk(runIds: string[]): MutationResultRecord[] {
+    const out: MutationResultRecord[] = [];
+    for (let i = 0; i < runIds.length; i += 400) {
+      const chunk = runIds.slice(i, i + 400);
+      if (chunk.length === 0) continue;
+      const rows = this.#driver
+        .prepare(
+          `SELECT * FROM mutation_results WHERE run_id IN (${chunk.map(() => '?').join(',')}) ORDER BY run_id, mutant_id`,
+        )
+        .all(...chunk) as Array<Record<string, unknown>>;
+      out.push(...rows.map(toMutationResult));
+    }
+    return out;
+  }
+
+  insertMutationClassification(rec: MutationClassificationRecord): void {
+    this.#run(
+      `ghi phân loại mutant ${rec.mutantId} run ${rec.runId}`,
+      `INSERT INTO mutation_classifications(id,run_id,mutant_id,kind,reason,actor,role,at,supersedes_id)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      rec.id,
+      rec.runId,
+      rec.mutantId,
+      rec.kind,
+      rec.reason,
+      rec.actor,
+      rec.role,
+      rec.at,
+      rec.supersedesId ?? null,
+    );
+  }
+
+  listMutationClassifications(runId: string): MutationClassificationRecord[] {
+    const rows = this.#driver
+      .prepare(
+        'SELECT * FROM mutation_classifications WHERE run_id=? ORDER BY at, id',
+      )
+      .all(runId) as Array<Record<string, unknown>>;
+    return rows.map(toMutationClassification);
+  }
+
+  /** Phân loại mutation của nhiều run một query (trend/gate). */
+  listMutationClassificationsBulk(runIds: string[]): MutationClassificationRecord[] {
+    const out: MutationClassificationRecord[] = [];
+    for (let i = 0; i < runIds.length; i += 400) {
+      const chunk = runIds.slice(i, i + 400);
+      if (chunk.length === 0) continue;
+      const rows = this.#driver
+        .prepare(
+          `SELECT * FROM mutation_classifications WHERE run_id IN (${chunk.map(() => '?').join(',')}) ORDER BY run_id, at, id`,
+        )
+        .all(...chunk) as Array<Record<string, unknown>>;
+      out.push(...rows.map(toMutationClassification));
+    }
+    return out;
   }
 
   // gate_waivers (migration v3)
@@ -1899,5 +2032,44 @@ function toRecording(row: Record<string, unknown>): RecordingRecord {
     created: String(row['created']),
     ended: (row['ended'] as string | null) ?? undefined,
     meta: parseJson((row['meta_json'] as string | null) ?? null, `recording ${id} meta`),
+  };
+}
+
+function toMutationResult(row: Record<string, unknown>): MutationResultRecord {
+  const numOrUndef = (v: unknown): number | undefined =>
+    v === null || v === undefined ? undefined : Number(v);
+  return {
+    runId: String(row['run_id']),
+    mutantId: String(row['mutant_id']),
+    operator: row['operator'] as MutationOperator,
+    file: String(row['file']),
+    line: Number(row['line']),
+    col: Number(row['col']),
+    description: String(row['description']),
+    spliceOffset: Number(row['splice_offset']),
+    spliceLength: Number(row['splice_length']),
+    original: String(row['original']),
+    replacement: String(row['replacement']),
+    status: row['status'] as MutationResultStatus,
+    exitCode: numOrUndef(row['exit_code']),
+    failedTests: numOrUndef(row['failed_tests']),
+    wallMs: numOrUndef(row['wall_ms']),
+    reason: (row['reason'] as string | null) ?? undefined,
+  };
+}
+
+function toMutationClassification(
+  row: Record<string, unknown>,
+): MutationClassificationRecord {
+  return {
+    id: String(row['id']),
+    runId: String(row['run_id']),
+    mutantId: String(row['mutant_id']),
+    kind: row['kind'] as MutationClassificationKind,
+    reason: String(row['reason']),
+    actor: String(row['actor']),
+    role: roleSchema.parse(row['role']),
+    at: String(row['at']),
+    supersedesId: (row['supersedes_id'] as string | null) ?? undefined,
   };
 }

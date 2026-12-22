@@ -51,7 +51,7 @@ describe('migration v3', () => {
 
     const store = openStore(dir);
     stores.push(store);
-    expect(store.schemaVersion).toBe(6);
+    expect(store.schemaVersion).toBe(7);
     const repo = new StoreRepo(store.driver);
     const old = repo.getRun('run-old');
     expect(old?.status).toBe('done');
