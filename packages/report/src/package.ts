@@ -347,6 +347,16 @@ export async function buildFatPackage(
   }
   // Evidence khai trong results phải có nguyên byte trong gói.
   const inputEvidenceIds = new Set(input.evidence.map((ev) => ev.artifactId));
+  const referencedEvidenceIds = new Set(
+    results.results.flatMap((row) => row.evidence.map((ref) => ref.artifactId)),
+  );
+  for (const ev of input.evidence) {
+    if (!referencedEvidenceIds.has(ev.artifactId)) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `evidence '${ev.name}' đóng gói nhưng không khai trong results — gói thừa bằng chứng không truy vết`),
+      ]);
+    }
+  }
   for (const row of results.results) {
     for (const ref of row.evidence) {
       if (!inputEvidenceIds.has(ref.artifactId)) {

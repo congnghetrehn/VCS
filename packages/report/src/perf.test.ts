@@ -35,7 +35,7 @@ describe('perf báo cáo/gói 500 bước + 200 evidence', () => {
       subtitle: { vi: '500 bước', en: '500 steps' },
       projectName: 'crusher',
       sourceId: 'fat_perf',
-      sourceState: 'signed',
+      sourceState: 'completed',
       draft: false,
       generatedAt: '2026-12-22T00:00:00.000Z',
       summary: [{ label: { vi: 'Bước', en: 'Steps' }, value: 500 }],
@@ -78,7 +78,7 @@ describe('perf báo cáo/gói 500 bước + 200 evidence', () => {
       results: {
         format: 'vcs-fat-results', version: 1, draft: false,
         session: {
-          id: 'fat_perf', procedureId: 'FAT-PERF', kind: 'fat', state: 'signed',
+          id: 'fat_perf', procedureId: 'FAT-PERF', kind: 'fat', state: 'completed',
         },
         snapshot: {
           kind: 'fat', id: 'FAT-PERF', version: 1, title: 'FAT perf', steps,
@@ -87,7 +87,15 @@ describe('perf báo cáo/gói 500 bước + 200 evidence', () => {
         results: steps.map((s, i) => ({
           id: `res_${String(i)}`, stepId: s.id, status: 'pass', current: true,
           byName: 'eng', byRole: 'engineer', at: '2026-12-22T00:00:00.000Z',
-          evidence: [],
+          evidence:
+            evidence[i] !== undefined
+              ? [{
+                  artifactId: evidence[i].artifactId,
+                  name: evidence[i].name,
+                  mime: evidence[i].mime,
+                  size: evidence[i].bytes.length,
+                }]
+              : [],
         })),
         deviations: [], witnessConfirmations: [], signatures: [], punch: [],
         gate: { canComplete: true, canSign: true },

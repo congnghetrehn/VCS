@@ -29,7 +29,7 @@ describe('vcs package verify / report build (P6.3.9)', () => {
     const built = await buildFatPackage({
       results: {
         format: 'vcs-fat-results', version: 1, draft: false,
-        session: { id: 'SES-CLI', procedureId: 'FAT-CLI', kind: 'fat', state: 'signed' },
+        session: { id: 'SES-CLI', procedureId: 'FAT-CLI', kind: 'fat', state: 'completed' },
         snapshot: { kind: 'fat', id: 'FAT-CLI', version: 1, title: 'CLI', steps: [] },
         baseline: null, results: [], deviations: [],
         witnessConfirmations: [], signatures: [], punch: [],
