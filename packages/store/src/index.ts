@@ -33,6 +33,11 @@ export type {
   ListRunsOptions,
   RecordingRecord,
   RunTraceRecord,
+  MutationOperator,
+  MutationResultStatus,
+  MutationClassificationKind,
+  MutationResultRecord,
+  MutationClassificationRecord,
 } from './repo.js';
 export { ArtifactStore, ARTIFACT_ID_RE, sha256Hex } from './artifacts.js';
 export type { GcDryRunResult, PutArtifactResult } from './artifacts.js';

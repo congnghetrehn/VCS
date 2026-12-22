@@ -84,6 +84,8 @@ import { SequenceService } from './sequence-service.js';
 import { registerVerifySequencesRoutes } from './routes/v1/verify-sequences.js';
 import { EquivalenceService } from './equivalence-service.js';
 import { registerVerifyEquivalenceRoutes } from './routes/v1/verify-equivalence.js';
+import { MutationService } from './mutation-service.js';
+import { registerVerifyMutationRoutes } from './routes/v1/verify-mutation.js';
 import { VerifyService } from './verify-service.js';
 import { RunStoreService } from './run-store-service.js';
 import { registerVerifyGenerateRoutes } from './routes/v1/verify-generate.js';
@@ -202,6 +204,7 @@ export class ProjectSession {
   readonly scenarioLibrary: ScenarioProjectLibrary;
   readonly sequences: SequenceService;
   readonly equivalence: EquivalenceService;
+  readonly mutation: MutationService;
   readonly verify: VerifyService;
   readonly runStore: RunStoreService;
   readonly fat: FatService;
@@ -247,6 +250,7 @@ export class ProjectSession {
       scenarioLibrary: ScenarioProjectLibrary;
       sequences: SequenceService;
       equivalence: EquivalenceService;
+      mutation: MutationService;
       verify: VerifyService;
       runStore: RunStoreService;
       fat: FatService;
@@ -286,6 +290,7 @@ export class ProjectSession {
     this.scenarioLibrary = parts.scenarioLibrary;
     this.sequences = parts.sequences;
     this.equivalence = parts.equivalence;
+    this.mutation = parts.mutation;
     this.verify = parts.verify;
     this.runStore = parts.runStore;
     this.fat = parts.fat;
@@ -332,6 +337,7 @@ export class ProjectSession {
         this.scenarioLibrary.diagnostics(),
         this.sequences.diagnostics(),
         this.equivalence.diagnostics(),
+        this.mutation.diagnostics(),
         this.verify.diagnostics(),
         this.fat.diagnostics(),
         this.reports.diagnostics(),
@@ -510,8 +516,11 @@ export class ProjectSession {
     const equivalence = new EquivalenceService(dir, {
       repo, artifacts, verify, runStore, jobs, audit: auditSink,
     });
+    const mutation = new MutationService(dir, {
+      repo, artifacts, verify, runStore, jobs, audit: auditSink,
+    });
     const reports = new ReportService(dir, {
-      repo, artifacts, fat, equivalence, verify, designReview, consistency,
+      repo, artifacts, fat, equivalence, mutation, verify, designReview, consistency,
     });
     hub.setSnapshotProvider('fat', (topic) => ({
       sessionId: topic.slice('fat:'.length),
@@ -537,6 +546,7 @@ export class ProjectSession {
             scenarioLibrary.diagnostics(),
             sequences.diagnostics(),
             equivalence.diagnostics(),
+            mutation.diagnostics(),
             verify.diagnostics(),
             fat.diagnostics(),
             reports.diagnostics(),
@@ -640,6 +650,7 @@ export class ProjectSession {
       scenarioLibrary,
       sequences,
       equivalence,
+      mutation,
       verify,
       runStore,
       fat,
@@ -777,6 +788,14 @@ export class ProjectSession {
           path: 'verify/equivalence',
           etag: null,
         });
+      },
+    });
+    registerVerifyMutationRoutes(fastify, {
+      mutation: this.mutation,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
       },
     });
     registerVerifyGenerateRoutes(fastify, {

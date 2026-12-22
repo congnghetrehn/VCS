@@ -242,7 +242,7 @@ export interface BuildFatPackageInput {
   timestamp: Date;
 }
 
-export type FatPackageKind = 'fat-package' | 'loopcheck' | 'sat' | 'equivalence';
+export type FatPackageKind = 'fat-package' | 'loopcheck' | 'sat' | 'equivalence' | 'mutation';
 
 /** Manifest kind từ kind phiên: fat giữ 'fat-package' tương thích ngược. */
 export function packageKindForSession(sessionKind: string): FatPackageKind {
@@ -509,7 +509,7 @@ export interface PackageVerifyResult {
 
 const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  kind: z.enum(['fat-package', 'loopcheck', 'sat', 'equivalence']),
+  kind: z.enum(['fat-package', 'loopcheck', 'sat', 'equivalence', 'mutation']),
   draft: z.boolean(),
   sessionId: z.string().min(1),
   procedureId: z.string().min(1),
@@ -789,7 +789,9 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
   const coreFiles =
     manifest.kind === 'equivalence'
       ? ['README.md', 'report.html', 'results.json', 'definition-snapshot.yaml', 'baseline.json', 'tags.xlsx']
-      : ['README.md', 'report.html', 'results.json', 'procedure-snapshot.yaml', 'baseline.json', 'punch.xlsx'];
+      : manifest.kind === 'mutation'
+        ? ['README.md', 'report.html', 'results.json', 'baseline.json', 'mutants.xlsx']
+        : ['README.md', 'report.html', 'results.json', 'procedure-snapshot.yaml', 'baseline.json', 'punch.xlsx'];
   for (const core of coreFiles) {
     if (!entries.has(core) && !manifestFiles.has(core)) {
       mismatch(core, `thiếu tệp lõi gói ${manifest.kind} v1 (entry/manifest)`);
@@ -829,6 +831,24 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
         items.push({ path, status: 'mismatch', detail: 'tên tệp giống bí mật' });
       }
     }
+  }
+
+  if (manifest.kind === 'mutation') {
+    verifyMutationSemantic(entries, manifest, mismatch);
+    items.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const okMut = diagnostics.every((d) => d.severity !== 'error');
+    if (manifest.draft) {
+      diagnostics.push(pkgDiag('PKG-W001', `gói DRAFT mutation run ${manifest.sessionId} — chưa done`));
+    }
+    return {
+      exitCode: okMut ? 0 : 2,
+      ok: okMut,
+      draft: manifest.draft,
+      sessionId: manifest.sessionId,
+      ...(manifest.contentHash !== undefined ? { contentHash: manifest.contentHash } : {}),
+      items,
+      diagnostics,
+    };
   }
 
   if (manifest.kind === 'equivalence') {
@@ -1855,6 +1875,654 @@ function verifyEquivalenceSemantic(
       if (results.baseline === null) {
         if (baseline.missing !== true) {
           mismatch('baseline.json', 'results không baseline nhưng baseline.json không phải dấu thiếu tường minh');
+        }
+      } else {
+        if (canonicalJson(baseline) !== canonicalJson(results.baseline)) {
+          mismatch('baseline.json', 'baseline.json lệch baseline trong results.json');
+        }
+        if (baseline.definitionHash !== undefined && Array.isArray(baseline.files)) {
+          const recomputedDef = definitionHashOfFiles(baseline.files);
+          if (recomputedDef !== baseline.definitionHash) {
+            mismatch('baseline.json#definitionHash', 'definition hash baseline tính lại lệch khai');
+          }
+        }
+      }
+    } catch {
+      mismatch('baseline.json', 'không phải JSON hợp lệ');
+    }
+  }
+}
+
+// --- Gói mutation (P6.3.12 Q3=A) --------------------------------------------
+// Cùng khung manifest/SHA256SUMS/verify không DB như gói FAT;
+// manifest kind='mutation', sessionId=run id, procedureId='mutation',
+// state=status run. Bản chính chỉ run done; chưa done chỉ DRAFT.
+// Verify tính lại counts/hai score/mẫu số từ results + phân loại
+// hiện hành, phân loại chỉ alive/engineer/lý do, mutant id không
+// trùng, sample khớp selection.sampleIds — sửa results+manifest+
+// SHA256SUMS đồng bộ vẫn bị bắt khi số không khớp nhau. Mỏ neo
+// hash ngoài gói vẫn là giới hạn chung (OQ-594).
+
+export interface MutationPackageScore {
+  sample: number;
+  killed: number;
+  alive: number;
+  invalid: number;
+  error: number;
+  equivalent: number;
+  rawScorePercent: number | null;
+  rawDenominator: number;
+  classifiedScorePercent: number | null;
+  classifiedDenominator: number;
+}
+
+export interface MutationPackageResults {
+  format: 'vcs-mutation-results';
+  version: 1;
+  draft: boolean;
+  run: {
+    id: string;
+    status: string;
+    sample: number;
+    seed: number;
+    score: MutationPackageScore;
+    baselineId?: string;
+    baselineState?: string;
+    started?: string;
+    ended?: string;
+  };
+  selection: Record<string, unknown>;
+  results: Array<Record<string, unknown>>;
+  classifications: Array<Record<string, unknown>>;
+  baseline: FatPackageBaseline | null;
+  snapshotHash: string;
+  contentHash: string;
+}
+
+export interface BuildMutationPackageInput {
+  results: Omit<MutationPackageResults, 'snapshotHash' | 'contentHash'>;
+  reportHtml: string;
+  reportPdf?: Buffer;
+  mutantsXlsx: Buffer;
+  timestamp: Date;
+}
+
+export interface BuildMutationPackageResult {
+  zip: Buffer;
+  manifest: FatPackageManifest;
+  results: MutationPackageResults;
+  diagnostics: Diagnostic[];
+}
+
+/** Content hash mutation: run + selection + results + phân loại. */
+export function mutationContentHash(
+  results: Omit<MutationPackageResults, 'snapshotHash' | 'contentHash'>,
+): string {
+  return sha256Hex(
+    canonicalJson({
+      v: 1,
+      run: results.run,
+      selection: results.selection,
+      results: results.results,
+      classifications: results.classifications,
+      baselineId: results.baseline?.id ?? null,
+    }),
+  );
+}
+
+const MUTATION_OPERATORS = new Set([
+  'M-NEG',
+  'M-ANDOR',
+  'M-DEL',
+  'M-CONST',
+  'M-EDGE',
+  'M-NC',
+  'M-ORD',
+]);
+const MUTATION_STATUSES = new Set(['killed', 'alive', 'invalid', 'error']);
+const MUTATION_CLASSIFY_KINDS = new Set([
+  'equivalent',
+  'missing-test',
+  'missing-binding',
+  'accepted-risk',
+]);
+
+/** Tính lại hai score từ results + phân loại hiện hành (thuần). */
+export function recomputeMutationScore(
+  results: Array<Record<string, unknown>>,
+  classifications: Array<Record<string, unknown>>,
+): MutationPackageScore {
+  const superseded = new Set(
+    classifications
+      .map((c) => c['supersedesId'])
+      .filter((v): v is string => typeof v === 'string'),
+  );
+  const current = new Map<string, string>();
+  for (const c of classifications) {
+    if (typeof c['id'] === 'string' && superseded.has(c['id'])) continue;
+    if (typeof c['mutantId'] === 'string' && typeof c['kind'] === 'string') {
+      current.set(c['mutantId'], c['kind']);
+    }
+  }
+  let killed = 0;
+  let alive = 0;
+  let invalid = 0;
+  let error = 0;
+  let equivalent = 0;
+  for (const r of results) {
+    if (r['status'] === 'killed') killed += 1;
+    else if (r['status'] === 'alive') {
+      alive += 1;
+      if (typeof r['id'] === 'string' && current.get(r['id']) === 'equivalent') {
+        equivalent += 1;
+      }
+    } else if (r['status'] === 'invalid') invalid += 1;
+    else if (r['status'] === 'error') error += 1;
+  }
+  const sample = results.length;
+  const rawDenominator = sample - invalid;
+  const classifiedDenominator = rawDenominator - equivalent;
+  return {
+    sample,
+    killed,
+    alive,
+    invalid,
+    error,
+    equivalent,
+    rawScorePercent: rawDenominator === 0 ? null : (killed / rawDenominator) * 100,
+    rawDenominator,
+    classifiedScorePercent:
+      classifiedDenominator === 0 ? null : (killed / classifiedDenominator) * 100,
+    classifiedDenominator,
+  };
+}
+
+/**
+ * Đối chiếu ngữ nghĩa results mutation: id không trùng, toán tử/
+ * trạng thái hợp lệ, phân loại chỉ alive + engineer + lý do +
+ * supersedes đúng mutant, sample khớp selection, score khai khớp
+ * tính lại, baselineState không gắn giả. Dùng chung build/verify.
+ */
+export function mutationSemanticProblems(
+  results: Omit<MutationPackageResults, 'snapshotHash' | 'contentHash'>,
+): string[] {
+  const problems: string[] = [];
+  const { run, selection, classifications } = results;
+  const rows = results.results;
+  const seen = new Set<string>();
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const r of rows) {
+    const id = typeof r['id'] === 'string' ? r['id'] : '';
+    if (id === '') problems.push('mutant thiếu id');
+    if (seen.has(id)) problems.push(`mutant '${id}' trùng dòng — pha loãng score`);
+    seen.add(id);
+    byId.set(id, r);
+    if (typeof r['operator'] !== 'string' || !MUTATION_OPERATORS.has(r['operator'])) {
+      problems.push(`mutant '${id}' toán tử không hợp lệ ${String(r['operator'])}`);
+    }
+    if (typeof r['status'] !== 'string' || !MUTATION_STATUSES.has(r['status'])) {
+      problems.push(`mutant '${id}' trạng thái không hợp lệ ${String(r['status'])}`);
+    }
+  }
+  const mutSelection =
+    typeof selection['mutation'] === 'object' && selection['mutation'] !== null
+      ? (selection['mutation'] as Record<string, unknown>)
+      : undefined;
+  if (mutSelection === undefined) {
+    problems.push('selection.mutation thiếu — không đối chiếu được sample/seed');
+  }
+  const sampleIdsRaw = mutSelection?.['sampleIds'];
+  const sampleIds = Array.isArray(sampleIdsRaw)
+    ? (sampleIdsRaw as unknown[]).filter(
+        (v): v is string => typeof v === 'string',
+      )
+    : undefined;
+  if (sampleIds === undefined || sampleIds.length !== (sampleIdsRaw as unknown[] | undefined)?.length) {
+    // Xóa sampleIds là đường cắt mutant sống khỏi results rồi sửa
+    // score đồng bộ — sampleIds bắt buộc (gate đối kháng P6.3.12).
+    problems.push('selection.mutation.sampleIds thiếu/không phải mảng id');
+  } else {
+    const sampleSet = new Set(sampleIds);
+    if (sampleSet.size !== sampleIds.length) {
+      problems.push('selection.sampleIds trùng id');
+    }
+    // Run done: results phải đủ đúng mẫu. Run chưa done (DRAFT
+    // cancelled/error/baseline-fail): results là tập con của mẫu —
+    // đóng gói DRAFT được, không đòi đủ (gate đối kháng P6.3.12).
+    if (run.status === 'done') {
+      for (const id of sampleIds) {
+        if (!seen.has(id)) problems.push(`mutant mẫu '${id}' thiếu trong results`);
+      }
+    }
+    for (const id of seen) {
+      if (!sampleSet.has(id)) problems.push(`mutant '${id}' ngoài selection.sampleIds`);
+    }
+    if (run.sample !== sampleIds.length) {
+      problems.push(
+        `run.sample ${String(run.sample)} lệch selection.sampleIds ${String(sampleIds.length)}`,
+      );
+    }
+  }
+  // run.sample/seed phải khớp selection (relabel một phía bị bắt
+  // dù sửa manifest/SHA256SUMS/content hash đồng bộ).
+  if (mutSelection !== undefined) {
+    if (mutSelection['sample'] !== run.sample) {
+      problems.push(
+        `run.sample ${String(run.sample)} lệch selection.mutation.sample ${String(mutSelection['sample'])}`,
+      );
+    }
+    if (mutSelection['seed'] !== run.seed) {
+      problems.push(
+        `run.seed ${String(run.seed)} lệch selection.mutation.seed ${String(mutSelection['seed'])}`,
+      );
+    }
+  }
+  // Baseline chéo selection: state lúc chạy ghi ở selection.baseline
+  // phải khớp run.baselineState/baselineId (dirty không gắn giả
+  // bằng cách sửa run + baseline.json đồng bộ).
+  const selBaseline =
+    typeof selection['baseline'] === 'object' && selection['baseline'] !== null
+      ? (selection['baseline'] as Record<string, unknown>)
+      : undefined;
+  if (selBaseline === undefined || typeof selBaseline['state'] !== 'string') {
+    problems.push('selection.baseline.state thiếu — không đối chiếu được baseline');
+  } else {
+    if (run.baselineState !== selBaseline['state']) {
+      problems.push(
+        `run.baselineState ${String(run.baselineState)} lệch selection.baseline.state ${selBaseline['state']}`,
+      );
+    }
+    if (
+      selBaseline['state'] === 'clean' &&
+      selBaseline['baselineId'] !== run.baselineId
+    ) {
+      problems.push('selection.baseline.baselineId lệch run.baselineId khi clean');
+    }
+    if (selBaseline['state'] !== 'clean' && run.baselineId !== undefined) {
+      problems.push(
+        `selection.baseline.state ${selBaseline['state']} nhưng run gắn baselineId — dirty không gắn baseline giả`,
+      );
+    }
+  }
+  const classById = new Map<string, Record<string, unknown>>();
+  for (const c of classifications) {
+    if (typeof c['id'] === 'string') {
+      if (classById.has(c['id'])) problems.push(`phân loại '${c['id']}' trùng id`);
+      classById.set(c['id'], c);
+    }
+  }
+  const superseded = new Set(
+    classifications
+      .map((c) => c['supersedesId'])
+      .filter((v): v is string => typeof v === 'string'),
+  );
+  const currentPerMutant = new Map<string, number>();
+  for (const c of classifications) {
+    const mutantId = typeof c['mutantId'] === 'string' ? c['mutantId'] : '';
+    const target = byId.get(mutantId);
+    if (target === undefined) {
+      problems.push(`phân loại mutant '${mutantId}' không có trong results`);
+    } else if (target['status'] !== 'alive') {
+      problems.push(
+        `phân loại mutant '${mutantId}' trạng thái ${String(target['status'])} — chỉ alive`,
+      );
+    }
+    if (typeof c['kind'] !== 'string' || !MUTATION_CLASSIFY_KINDS.has(c['kind'])) {
+      problems.push(`phân loại mutant '${mutantId}' kind không hợp lệ ${String(c['kind'])}`);
+    }
+    if (c['role'] !== 'engineer') {
+      problems.push(`phân loại mutant '${mutantId}' vai ${String(c['role'])} — chỉ engineer`);
+    }
+    if (typeof c['reason'] !== 'string' || c['reason'].trim().length < 3) {
+      problems.push(`phân loại mutant '${mutantId}' thiếu lý do`);
+    }
+    // Người phân loại + thời điểm là bằng chứng equivalent tay —
+    // thiếu là phân loại vô danh, không nhận (gate đối kháng).
+    if (typeof c['actor'] !== 'string' || c['actor'].trim() === '') {
+      problems.push(`phân loại mutant '${mutantId}' thiếu actor`);
+    }
+    if (typeof c['at'] !== 'string' || c['at'].trim() === '') {
+      problems.push(`phân loại mutant '${mutantId}' thiếu thời điểm at`);
+    }
+    if (typeof c['supersedesId'] === 'string') {
+      const prev = classById.get(c['supersedesId']);
+      if (prev === undefined) {
+        problems.push(`phân loại '${String(c['id'])}' supersedes id không tồn tại`);
+      } else if (prev['mutantId'] !== mutantId) {
+        problems.push(`phân loại '${String(c['id'])}' supersedes phân loại của mutant khác`);
+      }
+    }
+    if (typeof c['id'] === 'string' && !superseded.has(c['id'])) {
+      currentPerMutant.set(mutantId, (currentPerMutant.get(mutantId) ?? 0) + 1);
+    }
+  }
+  for (const [mutantId, count] of currentPerMutant) {
+    if (count > 1) {
+      problems.push(`mutant '${mutantId}' có ${String(count)} phân loại hiện hành — chuỗi supersedes hỏng`);
+    }
+  }
+  const recomputed = recomputeMutationScore(rows, classifications);
+  const near = (a: number | null, b: number | null): boolean =>
+    a === null || b === null ? a === b : Math.abs(a - b) <= 1e-9;
+  const declared = run.score;
+  for (const key of [
+    'sample',
+    'killed',
+    'alive',
+    'invalid',
+    'error',
+    'equivalent',
+    'rawDenominator',
+    'classifiedDenominator',
+  ] as const) {
+    if (declared[key] !== recomputed[key]) {
+      problems.push(
+        `score.${key} khai ${String(declared[key])} lệch tính lại ${String(recomputed[key])}`,
+      );
+    }
+  }
+  if (!near(declared.rawScorePercent, recomputed.rawScorePercent)) {
+    problems.push(
+      `score.rawScorePercent khai ${String(declared.rawScorePercent)} lệch tính lại ${String(recomputed.rawScorePercent)}`,
+    );
+  }
+  if (!near(declared.classifiedScorePercent, recomputed.classifiedScorePercent)) {
+    problems.push(
+      `score.classifiedScorePercent khai ${String(declared.classifiedScorePercent)} lệch tính lại ${String(recomputed.classifiedScorePercent)}`,
+    );
+  }
+  if (run.baselineState !== undefined) {
+    if (run.baselineState === 'clean' && run.baselineId === undefined) {
+      problems.push('run.baselineState clean nhưng không baselineId');
+    }
+    if (run.baselineState !== 'clean' && run.baselineId !== undefined) {
+      problems.push(
+        `run.baselineState ${run.baselineState} nhưng gắn baselineId — dirty không gắn baseline giả`,
+      );
+    }
+  }
+  return problems;
+}
+
+function mutationReadme(manifest: FatPackageManifest): string {
+  return [
+    `# Gói mutation VCS — run ${manifest.sessionId}${manifest.draft ? ' (DRAFT)' : ''}`,
+    '',
+    manifest.draft
+      ? '> **DRAFT**: run chưa done — gói này không phải bằng chứng mutation chính thức.'
+      : '> Gói bản chính (run done).',
+    '',
+    `- Trạng thái run: ${manifest.state}`,
+    `- Baseline: ${manifest.baselineId ?? 'thiếu (chưa gắn baseline)'}`,
+    `- Content hash: ${manifest.contentHash ?? 'thiếu'}`,
+    `- Selection snapshot hash: ${manifest.snapshotHash}`,
+    `- Timestamp đóng gói: ${manifest.timestamp}`,
+    '',
+    '## Kiểm chứng độc lập (không cần DB)',
+    '',
+    '```',
+    'vcs package verify <file.zip>   # exit 0 đạt / 2 lệch / 3 hỏng',
+    '```',
+    '',
+    'Verify tính lại sha256 từng tệp so manifest.json + SHA256SUMS,',
+    'counts/hai score/mẫu số từ results + phân loại hiện hành trong',
+    'results.json, phân loại chỉ alive/engineer/lý do, sample khớp',
+    'selection và content hash. Equivalent do engineer phân loại tay',
+    '— hệ thống không tự nhận diện tương đương ngữ nghĩa.',
+    '',
+  ].join('\n');
+}
+
+export async function buildMutationPackage(
+  input: BuildMutationPackageInput,
+): Promise<BuildMutationPackageResult> {
+  const diagnostics: Diagnostic[] = [];
+  const { run } = input.results;
+  const isMain = run.status === 'done';
+  if (!input.results.draft && !isMain) {
+    throw new PackageError([
+      pkgDiag(
+        'PKG-E002',
+        `run mutation ${run.id} status=${run.status} — bản chính chỉ done, chọn đóng gói DRAFT tường minh`,
+      ),
+    ]);
+  }
+  if (input.results.draft) {
+    diagnostics.push(
+      pkgDiag(
+        'PKG-W001',
+        `gói DRAFT mutation run ${run.id} (${run.status}) — đóng dấu report/manifest`,
+      ),
+    );
+  }
+  const semanticProblems = mutationSemanticProblems(input.results);
+  if (semanticProblems.length > 0) {
+    throw new PackageError(
+      semanticProblems.map((p) => pkgDiag('PKG-E001', `results mutation lệch ngữ nghĩa: ${p}`)),
+    );
+  }
+  if (run.baselineId !== undefined) {
+    if (
+      input.results.baseline === null ||
+      input.results.baseline.id !== run.baselineId ||
+      !input.results.baseline.locked
+    ) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `baseline của run ${run.id} thiếu/lệch id/chưa khóa — không đóng gói`),
+      ]);
+    }
+  }
+  const snapshotHash = sha256Hex(canonicalJson(input.results.selection));
+  const results: MutationPackageResults = {
+    ...input.results,
+    snapshotHash,
+    contentHash: mutationContentHash(input.results),
+  };
+  const files = new Map<string, Buffer>();
+  const add = (path: string, data: Buffer | string): void => {
+    files.set(path, typeof data === 'string' ? Buffer.from(data, 'utf8') : data);
+  };
+  add('report.html', input.reportHtml);
+  if (input.reportPdf !== undefined) add('report.pdf', input.reportPdf);
+  add('results.json', prettyCanonical(results));
+  add(
+    'baseline.json',
+    prettyCanonical(
+      results.baseline ?? {
+        missing: true,
+        note: 'run chưa gắn baseline — thiếu tường minh, không baseline giả',
+      },
+    ),
+  );
+  add('mutants.xlsx', input.mutantsXlsx);
+  const manifest: FatPackageManifest = {
+    schemaVersion: 1,
+    kind: 'mutation',
+    draft: results.draft,
+    sessionId: run.id,
+    procedureId: 'mutation',
+    state: run.status,
+    ...(run.baselineId !== undefined ? { baselineId: run.baselineId } : {}),
+    contentHash: results.contentHash,
+    snapshotHash,
+    definitionHash: snapshotHash,
+    timestamp: input.timestamp.toISOString(),
+    files: [],
+  };
+  add('README.md', mutationReadme(manifest));
+  manifest.files = [...files.entries()]
+    .map(([path, data]) => ({ path, size: data.length, sha256: sha256Hex(data) }))
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
+  add('manifest.json', prettyCanonical(manifest));
+  const sums = [...files.entries()]
+    .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+    .sort((a, b) => {
+      const pa = a.slice(66);
+      const pb = b.slice(66);
+      return pa < pb ? -1 : pa > pb ? 1 : 0;
+    })
+    .join('\n');
+  add('SHA256SUMS', `${sums}\n`);
+
+  const zip = new yazl.ZipFile();
+  for (const path of [...files.keys()].sort()) {
+    zip.addBuffer(files.get(path) as Buffer, path, {
+      mtime: input.timestamp,
+      mode: 0o100644,
+      compress: true,
+      compressionLevel: 9,
+    });
+  }
+  zip.end();
+  const chunks: Buffer[] = [];
+  for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+  return { zip: Buffer.concat(chunks), manifest, results, diagnostics };
+}
+
+function verifyMutationSemantic(
+  entries: Map<string, Buffer>,
+  manifest: FatPackageManifest,
+  mismatch: (path: string, detail: string) => void,
+): void {
+  const resultsBytes = entries.get('results.json');
+  const baselineBytes = entries.get('baseline.json');
+  const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
+  const scoreSchema = z.looseObject({
+    sample: z.number().int().min(0),
+    killed: z.number().int().min(0),
+    alive: z.number().int().min(0),
+    invalid: z.number().int().min(0),
+    error: z.number().int().min(0),
+    equivalent: z.number().int().min(0),
+    rawScorePercent: z.number().nullable(),
+    rawDenominator: z.number().int().min(0),
+    classifiedScorePercent: z.number().nullable(),
+    classifiedDenominator: z.number().int().min(0),
+  });
+  const schema = z.looseObject({
+    format: z.literal('vcs-mutation-results'),
+    version: z.literal(1),
+    draft: z.boolean(),
+    run: z.looseObject({
+      id: z.string().min(1),
+      status: z.string().min(1),
+      sample: z.number().int().min(0),
+      seed: z.number().int().min(0),
+      score: scoreSchema,
+      baselineId: z.string().optional(),
+    }),
+    selection: z.record(z.string(), z.unknown()),
+    results: z.array(
+      z.looseObject({
+        id: z.string().min(1),
+        operator: z.string(),
+        status: z.string(),
+      }),
+    ),
+    classifications: z.array(
+      z.looseObject({
+        id: z.string().min(1),
+        mutantId: z.string().min(1),
+        kind: z.string(),
+        reason: z.string(),
+        role: z.string(),
+      }),
+    ),
+    baseline: z
+      .looseObject({
+        id: z.string(),
+        locked: z.boolean(),
+        definitionHash: hex64.optional(),
+        files: z.array(
+          z.looseObject({
+            path: z.string(),
+            sha256: hex64,
+            size: z.number().int().min(0),
+          }),
+        ),
+      })
+      .nullable(),
+    snapshotHash: hex64,
+    contentHash: hex64,
+  });
+  let results: MutationPackageResults | undefined;
+  if (resultsBytes !== undefined) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(resultsBytes.toString('utf8')) as unknown;
+    } catch {
+      mismatch('results.json', 'không phải JSON hợp lệ');
+    }
+    if (raw !== undefined) {
+      const parsed = schema.safeParse(raw);
+      if (!parsed.success) {
+        mismatch(
+          'results.json',
+          `sai schema vcs-mutation-results v1: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+        );
+      } else {
+        results = raw as MutationPackageResults;
+      }
+    }
+  }
+  if (results === undefined) return;
+  const { run } = results;
+  if (results.draft !== manifest.draft) {
+    mismatch(
+      'manifest.json',
+      `draft manifest=${String(manifest.draft)} lệch results=${String(results.draft)}`,
+    );
+  }
+  if (!manifest.draft && run.status !== 'done') {
+    mismatch(
+      'results.json#run',
+      `gói bản chính nhưng run status=${run.status} — chưa done chỉ được DRAFT đóng dấu`,
+    );
+  }
+  if (run.id !== manifest.sessionId) mismatch('results.json', 'run id lệch manifest');
+  if (run.status !== manifest.state) {
+    mismatch('results.json', `status ${run.status} lệch manifest state ${manifest.state}`);
+  }
+  if (run.baselineId !== manifest.baselineId) {
+    mismatch('results.json', 'baselineId run lệch manifest');
+  }
+  const snapshotHash = sha256Hex(canonicalJson(results.selection));
+  if (snapshotHash !== manifest.snapshotHash || snapshotHash !== results.snapshotHash) {
+    mismatch(
+      'results.json#selection',
+      `selection snapshot hash tính lại ${snapshotHash.slice(0, 12)}… lệch manifest ${manifest.snapshotHash.slice(0, 12)}…`,
+    );
+  }
+  const contentHash = mutationContentHash(results);
+  if (contentHash !== manifest.contentHash || contentHash !== results.contentHash) {
+    mismatch(
+      'results.json#contentHash',
+      `content_hash tính lại ${contentHash.slice(0, 12)}… lệch manifest ${manifest.contentHash?.slice(0, 12) ?? 'thiếu'}…/results ${results.contentHash.slice(0, 12)}…`,
+    );
+  }
+  for (const problem of mutationSemanticProblems(results)) {
+    mismatch('results.json#semantic', problem);
+  }
+  if (run.baselineId !== undefined) {
+    if (results.baseline === null || results.baseline.id !== run.baselineId) {
+      mismatch('baseline.json', 'baseline trong results thiếu/lệch baselineId run');
+    } else if (!results.baseline.locked) {
+      mismatch('baseline.json', 'baseline gắn run chưa khóa (locked=false)');
+    }
+  } else if (results.baseline !== null) {
+    mismatch('baseline.json', 'run không gắn baseline nhưng results khai baseline');
+  }
+  if (baselineBytes !== undefined) {
+    try {
+      const baseline = JSON.parse(baselineBytes.toString('utf8')) as FatPackageBaseline & {
+        missing?: boolean;
+      };
+      if (results.baseline === null) {
+        if (baseline.missing !== true) {
+          mismatch(
+            'baseline.json',
+            'results không baseline nhưng baseline.json không phải dấu thiếu tường minh',
+          );
         }
       } else {
         if (canonicalJson(baseline) !== canonicalJson(results.baseline)) {

@@ -200,6 +200,28 @@ export function registerReportRoutes(fastify: FastifyInstance, opts: ReportRoute
     );
   });
 
+  fastify.post('/api/v1/verify/mutation/runs/:id/package', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return handle(
+      reply,
+      async () => {
+        const body = fatPackageBuildBodySchema.parse(req.body ?? {});
+        const pkg = await reports.buildMutationPackage(id, body, actor);
+        return {
+          runId: pkg.runId, state: pkg.state,
+          artifactId: pkg.artifactId, filename: pkg.filename, mime: pkg.mime,
+          size: pkg.size, sha256: pkg.sha256, draft: pkg.draft,
+          fileCount: pkg.fileCount,
+          ...(pkg.contentHash !== undefined ? { contentHash: pkg.contentHash } : {}),
+          diagnostics: pkg.diagnostics,
+        };
+      },
+      201,
+    );
+  });
+
   fastify.get('/api/v1/fat/packages/:artifactId/download', (req, reply) => {
     const actor = guard('viewData', req, reply);
     if (actor === undefined) return undefined;

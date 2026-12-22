@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import type { Diagnostic } from './common.js';
 import { GS_CASES } from './sequence.js';
+import type { MutationTrendDto } from './mutation.js';
 
 /** Bảy loại coverage cố định docs/specs/M6-webapp-spec.md/§9.5. */
 export const COVERAGE_KINDS = [
@@ -56,6 +57,16 @@ export const verifyConfigSchema = z.strictObject({
           requireGeneratedFresh: z.boolean().default(false),
         })
         .prefault({}),
+    })
+    .prefault({}),
+  /** Mutation (P6.3.12 Q2=A): ngưỡng gate tùy chọn. */
+  mutation: z
+    .strictObject({
+      /**
+       * Ngưỡng % score đã phân loại của run mutation done gần nhất;
+       * vắng = không item gate, không chặn (mặc định).
+       */
+      minScore: z.number().min(0).max(100).optional(),
     })
     .prefault({}),
 });
@@ -466,7 +477,7 @@ export interface VerifyRunDetailDto {
 }
 
 export interface GateItemDto {
-  kind: 'set' | 'coverage' | 'generated';
+  kind: 'set' | 'coverage' | 'generated' | 'mutation';
   key: string;
   status: 'pass' | 'fail' | 'waived';
   reasons: string[];
@@ -539,7 +550,8 @@ export interface VerifyDashboardDto {
   coverage: CoverageKindResult[];
   flaky: FlakyItemDto[];
   trend: TrendPointDto[];
-  mutation: { noData: true; phase: 'P6.3.12' };
+  /** Trend mutation thật (P6.3.12); points rỗng khi chưa có run. */
+  mutation: MutationTrendDto;
   waivers: GateWaiverDto[];
   /** Thẻ baseline/dirty (P6.3.6). */
   baseline: { current: BaselineDto | null; dirty: BaselineDirtyDto };

@@ -170,7 +170,7 @@ describe('REST /api/v1/verify/runs|gate|dashboard (crusher thật)', () => {
     const dash = await inject({ method: 'GET', url: '/api/v1/verify/dashboard', headers: asWitness });
     expect(dash.statusCode).toBe(200);
     expect(dash.json<{ gate: { verdict: string } }>().gate.verdict).toBe('fail');
-    expect(dash.json<{ mutation: { noData: boolean } }>().mutation.noData).toBe(true);
+    expect(dash.json<{ mutation: { points: unknown[] } }>().mutation.points).toEqual([]);
     const trend = await inject({ method: 'GET', url: '/api/v1/verify/trend?setId=smoke' });
     expect(trend.json<{ points: unknown[] }>().points).toHaveLength(2);
     const flaky = await inject({ method: 'GET', url: '/api/v1/verify/flaky' });

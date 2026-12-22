@@ -22,6 +22,7 @@ import {
   DEFAULT_REPORT_TEMPLATE,
   REPORT_KINDS,
   buildEquivalencePackage,
+  buildMutationPackage,
   buildFatPackage,
   buildTraceabilityDocument,
   evidencePackagePath,
@@ -68,6 +69,7 @@ import type { ConsistencyService } from './consistency-service.js';
 import type { DesignReviewService } from './design-review-service.js';
 import type { FatService } from './fat-service.js';
 import type { EquivalenceService } from './equivalence-service.js';
+import type { MutationService } from './mutation-service.js';
 import { VERSION } from './version.js';
 import type { VerifyService } from './verify-service.js';
 
@@ -145,6 +147,7 @@ export class ReportService {
   readonly #artifacts: ArtifactStore;
   readonly #fat: FatService;
   readonly #equivalence: EquivalenceService | undefined;
+  readonly #mutation: MutationService | undefined;
   readonly #verify: VerifyService;
   readonly #designReview: DesignReviewService;
   readonly #consistency: ConsistencyService;
@@ -158,6 +161,7 @@ export class ReportService {
       artifacts: ArtifactStore;
       fat: FatService;
       equivalence?: EquivalenceService;
+      mutation?: MutationService;
       verify: VerifyService;
       designReview: DesignReviewService;
       consistency: ConsistencyService;
@@ -171,6 +175,7 @@ export class ReportService {
     this.#artifacts = deps.artifacts;
     this.#fat = deps.fat;
     this.#equivalence = deps.equivalence;
+    this.#mutation = deps.mutation;
     this.#verify = deps.verify;
     this.#designReview = deps.designReview;
     this.#consistency = deps.consistency;
@@ -1363,6 +1368,11 @@ export class ReportService {
           fail(400, 'RPT-E002', 'báo cáo equivalence cần sourceId là run equivalence id');
         }
         return this.#equivalenceDocument(sourceId, opts.draft);
+      case 'mutation':
+        if (sourceId === undefined) {
+          fail(400, 'RPT-E002', 'báo cáo mutation cần sourceId là run mutation id');
+        }
+        return this.#mutationDocument(sourceId, opts.draft);
       case 'coverage':
         return this.#coverageDocument();
       case 'design-review':
@@ -2173,6 +2183,347 @@ export class ReportService {
     };
   }
 
+  // --- Báo cáo + gói mutation (P6.3.12 Q3=A) --------------------------------
+
+  #mutationDocument(runId: string, draftOpt?: boolean): ReportDocument {
+    if (this.#mutation === undefined) {
+      fail(422, 'RPT-E002', 'MutationService không khả dụng trong phiên này');
+    }
+    let detail;
+    try {
+      detail = this.#mutation.getRun(runId);
+    } catch (err) {
+      fail(
+        404,
+        'RPT-E002',
+        `run mutation '${runId}' không tìm thấy/không phải kind mutation: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (detail.score === undefined) {
+      fail(
+        422,
+        'RPT-E002',
+        `run mutation '${runId}' chưa có kết quả (status ${detail.status}) — không sinh báo cáo rỗng giả`,
+      );
+    }
+    const score = detail.score;
+    // Run chưa done chỉ DRAFT (Q3=A): draft=false tường minh không
+    // gỡ được dấu DRAFT của run cancelled/error (gate đối kháng).
+    const draft = draftOpt === true || detail.status !== 'done';
+    const pct = (v: number | null): string =>
+      v === null ? '—' : `${v.toFixed(1)}%`;
+    const sections: ReportSection[] = [
+      {
+        id: 'summary',
+        title: lt('Tổng quan mutation', 'Mutation summary'),
+        paragraphs: [
+          lt(
+            `Mẫu ${String(detail.sample ?? score.sample)} mutant seed ${String(detail.seed ?? '?')}, baseline gốc ${detail.baseline !== undefined ? `${String(detail.baseline.passed)}/${String(detail.baseline.total)} PASS` : 'chưa ghi'}. Score thô ${pct(score.rawScorePercent)} (${String(score.killed)}/${String(score.rawDenominator)}), đã phân loại ${pct(score.classifiedScorePercent)} (${String(score.killed)}/${String(score.classifiedDenominator)}).`,
+            `Sample ${String(detail.sample ?? score.sample)} mutants seed ${String(detail.seed ?? '?')}, original baseline ${detail.baseline !== undefined ? `${String(detail.baseline.passed)}/${String(detail.baseline.total)} PASS` : 'not recorded'}. Raw score ${pct(score.rawScorePercent)} (${String(score.killed)}/${String(score.rawDenominator)}), classified ${pct(score.classifiedScorePercent)} (${String(score.killed)}/${String(score.classifiedDenominator)}).`,
+          ),
+        ],
+        tables: [
+          {
+            id: 'mutation-counts',
+            title: lt('Đếm trạng thái', 'Status counts'),
+            columns: [
+              { key: 'status', label: lt('Trạng thái', 'Status') },
+              { key: 'count', label: lt('Số mutant', 'Mutants'), numeric: true },
+            ],
+            rows: [
+              { status: 'killed', count: score.killed },
+              { status: 'alive', count: score.alive },
+              { status: 'invalid', count: score.invalid },
+              { status: 'error', count: score.error },
+              { status: 'equivalent (phân loại)', count: score.equivalent },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'mutants',
+        title: lt('Kết quả theo mutant', 'Per-mutant results'),
+        tables: [
+          {
+            id: 'mutation-mutants',
+            title: lt('Mutant', 'Mutants'),
+            columns: [
+              { key: 'id', label: lt('Mutant', 'Mutant') },
+              { key: 'operator', label: lt('Toán tử', 'Operator') },
+              { key: 'file', label: lt('File', 'File') },
+              { key: 'line', label: lt('Dòng', 'Line'), numeric: true },
+              { key: 'status', label: lt('Trạng thái', 'Status') },
+              { key: 'description', label: lt('Mô tả', 'Description') },
+              { key: 'original', label: lt('Gốc', 'Original') },
+              { key: 'replacement', label: lt('Mutant', 'Replacement') },
+              { key: 'classification', label: lt('Phân loại', 'Classification') },
+              { key: 'reason', label: lt('Lý do', 'Reason') },
+            ],
+            rows: detail.results.map((r) => ({
+              id: r.id,
+              operator: r.operator,
+              file: r.file,
+              line: r.line,
+              status: r.status,
+              description: r.description,
+              original: r.original,
+              replacement: r.replacement,
+              classification: r.classification?.kind ?? null,
+              reason: r.classification?.reason ?? r.reason ?? null,
+            })),
+          },
+        ],
+      },
+      {
+        id: 'classifications',
+        title: lt('Phân loại mutant sống', 'Surviving mutant classifications'),
+        ...(detail.classifications.length === 0
+          ? {
+              missing: [
+                lt('Chưa có phân loại nào.', 'No classifications yet.'),
+              ],
+            }
+          : {
+              tables: [
+                {
+                  id: 'mutation-classifications',
+                  title: lt('Phân loại', 'Classifications'),
+                  columns: [
+                    { key: 'mutantId', label: lt('Mutant', 'Mutant') },
+                    { key: 'kind', label: lt('Loại', 'Kind') },
+                    { key: 'reason', label: lt('Lý do', 'Reason') },
+                    { key: 'actor', label: lt('Người phân loại', 'Classified by') },
+                    { key: 'at', label: lt('Thời điểm', 'At') },
+                    { key: 'current', label: lt('Hiện hành', 'Current') },
+                  ],
+                  rows: detail.classifications.map((c) => ({
+                    mutantId: c.mutantId,
+                    kind: c.kind,
+                    reason: c.reason,
+                    actor: c.actor,
+                    at: c.at,
+                    current: c.current,
+                  })),
+                },
+              ],
+            }),
+      },
+      {
+        id: 'warnings',
+        title: lt('Cảnh báo MUT-*', 'MUT-* warnings'),
+        paragraphs: [
+          lt(
+            'MUT-W002: run gắn trạng thái baseline hiện tại (dirty không gắn baseline giả). MUT-W003: mutant error vào mẫu số score thô. Equivalent do engineer phân loại tay — hệ thống không tự nhận diện.',
+            'MUT-W002: the run records the current baseline state (dirty never gets a fake baseline). MUT-W003: error mutants count in the raw score denominator. Equivalent is classified manually by an engineer — the system does not detect semantic equivalence.',
+          ),
+        ],
+      },
+    ];
+    return {
+      kind: 'mutation',
+      title: lt('Báo cáo mutation testing SCL', 'SCL mutation testing report'),
+      subtitle: lt(
+        `Run ${detail.id} · mẫu ${String(detail.sample ?? score.sample)} seed ${String(detail.seed ?? '?')}`,
+        `Run ${detail.id} · sample ${String(detail.sample ?? score.sample)} seed ${String(detail.seed ?? '?')}`,
+      ),
+      projectName: this.#projectName(),
+      sourceId: detail.id,
+      sourceState: detail.status,
+      draft,
+      ...(draft
+        ? {
+            draftReason: lt(
+              'Run chưa done — báo cáo DRAFT, không phải bằng chứng mutation chính thức.',
+              'Run not done — DRAFT report, not official mutation evidence.',
+            ),
+          }
+        : {}),
+      generatedAt: this.#iso(),
+      summary: [
+        { label: lt('Score đã phân loại %', 'Classified score %'), value: score.classifiedScorePercent },
+        { label: lt('Score thô %', 'Raw score %'), value: score.rawScorePercent },
+        { label: lt('Killed', 'Killed'), value: score.killed },
+        { label: lt('Alive', 'Alive'), value: score.alive },
+        { label: lt('Invalid', 'Invalid'), value: score.invalid },
+        { label: lt('Error', 'Error'), value: score.error },
+        { label: lt('Equivalent', 'Equivalent'), value: score.equivalent },
+        {
+          label: lt('Baseline', 'Baseline'),
+          value: detail.baselineId ?? detail.baselineState ?? null,
+        },
+      ],
+      sections,
+      evidence: [],
+      signatures: [],
+      limitations: [
+        lt(
+          'Chỉ SCL SoftPlc builtin siemens được mutate; controller external/PLC thật hiện rõ không mutate (MUT-W001). Chưa kiểm trên rig PLCSIM/TIA thật.',
+          'Only builtin Siemens SoftPlc SCL is mutated; external/real PLC controllers are shown as not mutated (MUT-W001). Not yet verified on a real PLCSIM/TIA rig.',
+        ),
+        lt(
+          'Equivalent không tự nhận diện: phân loại tay của engineer kèm lý do + audit; score đã phân loại chỉ loại equivalent hiện hành khỏi mẫu số.',
+          'Equivalent mutants are not auto-detected: manual engineer classification with reason + audit; the classified score only excludes current equivalent mutants from the denominator.',
+        ),
+        ...LIMITATIONS,
+      ],
+      testCases: detail.results.map((r) => ({
+        id: r.id,
+        name: `${r.id} ${r.status}`,
+        status:
+          r.status === 'killed'
+            ? ('pass' as const)
+            : r.status === 'alive'
+              ? ('fail' as const)
+              : ('skipped' as const),
+        ...(r.reason !== undefined ? { detail: r.reason } : {}),
+      })),
+    };
+  }
+
+  /**
+   * Đóng gói mutation: chỉ engineer; run done bản chính, chưa done
+   * chỉ DRAFT tường minh. Artifact kind fat-package (tải chung
+   * đường gói) + audit mutation.package.built.
+   */
+  async buildMutationPackage(
+    runId: string,
+    body: FatPackageBuildBody,
+    actor: ReportActor,
+  ): Promise<{
+    runId: string;
+    state: string;
+    draft: boolean;
+    filename: string;
+    mime: string;
+    size: number;
+    sha256: string;
+    artifactId: string;
+    contentHash?: string;
+    fileCount: number;
+    diagnostics: Diagnostic[];
+    bytes: Buffer;
+  }> {
+    if (actor.role !== 'engineer') {
+      fail(403, 'RPT-E005', `vai ${actor.role} không đóng gói mutation được — chỉ engineer`);
+    }
+    if (this.#mutation === undefined) {
+      fail(422, 'RPT-E002', 'MutationService không khả dụng trong phiên này');
+    }
+    let detail;
+    try {
+      detail = this.#mutation.packageInputs(runId).detail;
+    } catch (err) {
+      fail(
+        404,
+        'PKG-E001',
+        `run mutation '${runId}' không tìm thấy/không đóng gói được: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (detail.score === undefined) {
+      fail(422, 'PKG-E001', `run mutation '${runId}' chưa có kết quả — không đóng gói`);
+    }
+    const isMain = detail.status === 'done';
+    if (!isMain && body.draft !== true) {
+      fail(
+        422,
+        'PKG-E002',
+        `run ${runId} status=${detail.status} — bản chính chỉ done; chọn draft=true để đóng gói DRAFT đóng dấu`,
+      );
+    }
+    const draft = body.draft === true || !isMain;
+    const { template } = this.#templateFor(body.language);
+    const doc = this.#mutationDocument(runId, draft);
+    const reportHtml = (await this.#render(doc, template, 'html')).bytes.toString('utf8');
+    let reportPdf: Buffer | undefined;
+    if (body.includePdf === true) {
+      reportPdf = (await this.#render(doc, template, 'pdf')).bytes;
+    }
+    const mutantsTable = doc.sections
+      .flatMap((section) => section.tables ?? [])
+      .find((table) => table.id === 'mutation-mutants');
+    if (mutantsTable === undefined) fail(422, 'PKG-E001', 'báo cáo mutation thiếu bảng mutant');
+    const mutantsXlsx = await renderTableXlsx(mutantsTable, template.language);
+    const baseline =
+      detail.baselineId !== undefined
+        ? this.#baselineForPackage({ baselineId: detail.baselineId })
+        : null;
+    let built;
+    try {
+      built = await buildMutationPackage({
+        results: {
+          format: 'vcs-mutation-results',
+          version: 1,
+          draft,
+          run: {
+            id: detail.id,
+            status: detail.status,
+            sample: detail.sample ?? detail.score.sample,
+            seed: detail.seed ?? 0,
+            score: detail.score,
+            ...(detail.baselineId !== undefined ? { baselineId: detail.baselineId } : {}),
+            ...(detail.baselineState !== undefined
+              ? { baselineState: detail.baselineState }
+              : {}),
+            ...(detail.started !== undefined ? { started: detail.started } : {}),
+            ...(detail.ended !== undefined ? { ended: detail.ended } : {}),
+          },
+          selection: (detail.selection ?? {}) as Record<string, unknown>,
+          results: detail.results as unknown as Array<Record<string, unknown>>,
+          classifications: detail.classifications as unknown as Array<
+            Record<string, unknown>
+          >,
+          baseline,
+        },
+        reportHtml,
+        ...(reportPdf !== undefined ? { reportPdf } : {}),
+        mutantsXlsx,
+        timestamp: this.#now(),
+      });
+    } catch (err) {
+      if (err instanceof PackageError) throw new ReportServiceError(422, err.diagnostics);
+      throw err;
+    }
+    const filename = `vcs-mutation-package-${runId}${draft ? '-DRAFT' : ''}.zip`;
+    const artifact = await this.#artifacts.put(built.zip, {
+      kind: 'fat-package',
+      mime: 'application/zip',
+      meta: {
+        filename,
+        packageKind: 'mutation',
+        runId,
+        draft,
+        contentHash: built.manifest.contentHash ?? null,
+      },
+    });
+    const sha256 = sha256Hex(built.zip);
+    this.#audit(actor, 'mutation.package.built', runId, {
+      artifactId: artifact.id,
+      filename,
+      size: built.zip.length,
+      sha256,
+      draft,
+      status: detail.status,
+      contentHash: built.manifest.contentHash ?? null,
+      fileCount: built.manifest.files.length,
+    });
+    return {
+      runId,
+      state: detail.status,
+      draft,
+      filename,
+      mime: 'application/zip',
+      size: built.zip.length,
+      sha256,
+      artifactId: artifact.id,
+      ...(built.manifest.contentHash !== undefined
+        ? { contentHash: built.manifest.contentHash }
+        : {}),
+      fileCount: built.manifest.files.length,
+      diagnostics: built.diagnostics,
+      bytes: built.zip,
+    };
+  }
+
   /** Verify gói tải lên: engineer/witness; audit, không lưu zip. */
   async verifyPackage(
     bytes: Buffer,
@@ -2203,7 +2554,7 @@ export class ReportService {
 
   /** Lịch sử báo cáo/gói/verify từ audit chỉ-thêm. */
   history(limit = 50): ReportHistoryItemDto[] {
-    const actions = ['report.built', 'fat.package.built', 'equivalence.package.built', 'package.verified'];
+    const actions = ['report.built', 'fat.package.built', 'equivalence.package.built', 'mutation.package.built', 'package.verified'];
     const items = actions.flatMap(
       (action) => this.#repo.listAudit({ limit: 200, offset: 0, action }).items,
     );

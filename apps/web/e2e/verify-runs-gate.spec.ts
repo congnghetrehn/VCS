@@ -117,7 +117,11 @@ test('gate xanh → đỏ block → waiver waived → thu hồi đỏ; runs/comp
   await expect(page.getByTestId('verify-dashboard-gate')).toContainText('pass', {
     timeout: 90_000,
   });
-  await expect(page.getByTestId('verify-dashboard-mutation')).toContainText('P6.3.12');
+  // P6.3.12: trend mutation thật thay noData — fixture này chưa có
+  // run mutation done nên hiện chưa có dữ liệu tường minh.
+  await expect(page.getByTestId('verify-dashboard-mutation')).toContainText(
+    'chưa có dữ liệu',
+  );
   await page.screenshot({ path: join(shotDir, '01-dashboard-gate-pass.png'), fullPage: true });
 
   // Runs list persist + chi tiết.

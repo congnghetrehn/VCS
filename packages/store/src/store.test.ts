@@ -54,7 +54,7 @@ function seedFatChain(s: RunStore): void {
 }
 
 describe('openStore + migration v1+v2+v3', () => {
-  it('DB rỗng → 20 bảng (v1 11 + v2 3 + v3 4 + v5 1 + v6 1), user_version=6, schema_migrations có checksum', () => {
+  it('DB rỗng → 22 bảng (v1 11 + v2 3 + v3 4 + v5 1 + v6 1 + v7 2), user_version=7, schema_migrations có checksum', () => {
     const s = open(tmpProject());
     expect(s.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     const tables = (
@@ -74,6 +74,8 @@ describe('openStore + migration v1+v2+v3', () => {
       'fat_witness_confirmations',
       'gate_waivers',
       'jobs',
+      'mutation_classifications',
+      'mutation_results',
       'projects_meta',
       'punch_history',
       'punch_items',
@@ -111,7 +113,7 @@ describe('openStore + migration v1+v2+v3', () => {
       .run();
     s1.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(6);
+    expect(s2.schemaVersion).toBe(7);
     expect(s2.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
       value: 'demo',
     });
@@ -129,7 +131,7 @@ describe('openStore + migration v1+v2+v3', () => {
     );
     old.close();
     const s = open(dir);
-    expect(s.schemaVersion).toBe(6);
+    expect(s.schemaVersion).toBe(7);
     expect(s.driver.prepare('SELECT text FROM legacy_notes').get()).toEqual({ text: 'giữ lại' });
     const backups = readdirSync(join(dir, '.vcs', 'backup'));
     expect(backups.length).toBe(1);
@@ -168,7 +170,7 @@ describe('openStore + migration v1+v2+v3', () => {
     const dir = tmpProject();
     const s = open(dir);
     s.driver
-      .prepare("INSERT INTO schema_migrations(version,checksum,applied_at) VALUES (7,'x','t')")
+      .prepare("INSERT INTO schema_migrations(version,checksum,applied_at) VALUES (8,'x','t')")
       .run();
     s.close();
     expect(() => { openStore(dir); }).toThrow(/STO-E001/);
@@ -278,7 +280,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     old.close();
 
     const s = open(dir);
-    expect(s.schemaVersion).toBe(6);
+    expect(s.schemaVersion).toBe(7);
     expect(s.driver.prepare('SELECT label FROM baselines WHERE id=?').get('b1')).toEqual({
       label: 'base',
     });
@@ -300,7 +302,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     // Mở lại: idempotent, không backup thêm.
     s.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(6);
+    expect(s2.schemaVersion).toBe(7);
     expect(readdirSync(join(dir, '.vcs', 'backup'))).toHaveLength(1);
   });
 

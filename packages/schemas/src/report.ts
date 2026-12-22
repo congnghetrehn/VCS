@@ -15,6 +15,7 @@ export const reportKindSchema = z.enum([
   'sat',
   'loopcheck',
   'equivalence',
+  'mutation',
   'calibration',
   'training',
 ]);

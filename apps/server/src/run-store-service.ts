@@ -15,6 +15,8 @@ import {
   type Diagnostic,
   type FlakyItemDto,
   type GateEvaluationDto,
+  type MutationTrendDto,
+  type MutationTrendPointDto,
   type GateWaiverDto,
   type Role,
   type TrendPointDto,
@@ -25,6 +27,7 @@ import {
 import {
   buildReportHtml,
   compareRuns,
+  computeMutationScore,
   evaluateGate,
   evidenceFromRunRows,
   flakyTests,
@@ -843,6 +846,10 @@ export class RunStoreService {
         noData: k.noData,
       })),
       generatedDrift: inputs.drift,
+      ...(() => {
+        const m = this.#latestMutationGateInput();
+        return m !== undefined ? { mutation: m } : {};
+      })(),
       waivers: this.#repo.listWaivers().map((w) => ({
         id: w.id,
         scopeKind: w.scopeKind,
@@ -1026,7 +1033,83 @@ export class RunStoreService {
     );
   }
 
-  trend(opts?: { setId?: string; controllerMode?: string; baselineId?: string; from?: string; to?: string; limit?: number }): { points: TrendPointDto[]; mutation: { noData: true; phase: 'P6.3.12' } } {
+  /** Điểm trend mutation thật từ run kind=mutation done (Q2=A). */
+  mutationTrend(limit = 100): MutationTrendDto {
+    const runs = this.#repo
+      .listRuns({ kind: 'mutation', status: 'done', limit, offset: 0 })
+      .items.filter((r) => r.ended !== undefined)
+      .sort((a, b) => ((a.started ?? '') < (b.started ?? '') ? -1 : 1));
+    const ids = runs.map((r) => r.id);
+    const results = this.#repo.listMutationResultsBulk(ids);
+    const classifications = this.#repo.listMutationClassificationsBulk(ids);
+    const superseded = new Set(
+      classifications.map((c) => c.supersedesId).filter((v) => v !== undefined),
+    );
+    const points: MutationTrendPointDto[] = runs.map((run) => {
+      const runResults = results.filter((r) => r.runId === run.id);
+      const current = new Map(
+        classifications
+          .filter((c) => c.runId === run.id && !superseded.has(c.id))
+          .map((c) => [c.mutantId, c.kind] as const),
+      );
+      const score = computeMutationScore(
+        runResults.map((r) => ({ id: r.mutantId, status: r.status })),
+        current,
+      );
+      const selection = (run.selection ?? {}) as {
+        mutation?: { sample?: number; seed?: number };
+      };
+      return {
+        runId: run.id,
+        started: run.started ?? '',
+        sample: selection.mutation?.sample ?? score.sample,
+        ...(selection.mutation?.seed !== undefined
+          ? { seed: selection.mutation.seed }
+          : run.seed !== undefined
+            ? { seed: run.seed }
+            : {}),
+        killed: score.killed,
+        alive: score.alive,
+        invalid: score.invalid,
+        error: score.error,
+        equivalent: score.equivalent,
+        rawScorePercent: score.rawScore === null ? null : score.rawScore * 100,
+        rawDenominator: score.rawDenominator,
+        classifiedScorePercent:
+          score.classifiedScore === null ? null : score.classifiedScore * 100,
+        classifiedDenominator: score.classifiedDenominator,
+        ...(run.baselineId !== undefined ? { baselineId: run.baselineId } : {}),
+      };
+    });
+    const latest = points.at(-1);
+    return { points, ...(latest !== undefined ? { latest } : {}) };
+  }
+
+  #latestMutationGateInput():
+    | {
+        runId: string;
+        rawScorePercent: number | null;
+        rawDenominator: number;
+        classifiedScorePercent: number | null;
+        classifiedDenominator: number;
+        killed: number;
+      }
+    | undefined {
+    const latest = this.mutationTrend(1).latest;
+    // mutationTrend(1) lấy run done mới nhất theo started giảm dần
+    // của listRuns rồi sắp tăng dần — điểm duy nhất là mới nhất.
+    if (latest === undefined) return undefined;
+    return {
+      runId: latest.runId,
+      rawScorePercent: latest.rawScorePercent,
+      rawDenominator: latest.rawDenominator,
+      classifiedScorePercent: latest.classifiedScorePercent,
+      classifiedDenominator: latest.classifiedDenominator,
+      killed: latest.killed,
+    };
+  }
+
+  trend(opts?: { setId?: string; controllerMode?: string; baselineId?: string; from?: string; to?: string; limit?: number }): { points: TrendPointDto[]; mutation: MutationTrendDto } {
     const runs = this.#repo.listRuns({
       kind: 'test',
       status: 'done',
@@ -1037,7 +1120,7 @@ export class RunStoreService {
       ...(opts?.from !== undefined ? { from: opts.from } : {}),
       ...(opts?.to !== undefined ? { to: opts.to } : {}),
     }).items;
-    return trendRuns(runs.map(runToSnapshot));
+    return trendRuns(runs.map(runToSnapshot), this.mutationTrend().points);
   }
 
   flaky(window = 10): FlakyItemDto[] {

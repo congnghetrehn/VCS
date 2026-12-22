@@ -30,3 +30,4 @@
 - [P6.3.9 — Reports + gói FAT + package verify](P6.3.9.md)
 - [P6.3.10 — Loop-check + SAT + giao diện tablet F5](P6.3.10.md)
 - [P6.3.11 — Equivalence runner + UI V9](P6.3.11.md)
+- [P6.3.12 — Mutation UI V11 + gói G6.3](P6.3.12.md)
