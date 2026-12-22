@@ -2,6 +2,7 @@
 // Scope/Lỗi/Sự kiện/Ghi-Phát lại/Snapshot/Controller (P6.2.4 đủ 8).
 
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export type RunTab = 'overview' | 'watch' | 'scope' | 'faults' | 'events' | 'recordings' | 'snapshots' | 'controller';
 
@@ -31,20 +32,15 @@ export function RunTabs({
   return (
     <nav aria-label="Run console" className="mt-3 flex flex-wrap gap-1">
       {TABS.map((tab) => (
-        <button
+        <Button
           key={tab.id}
-          type="button"
+          variant={tab.id === active ? 'primary' : 'secondary'}
           data-testid={`run-tab-${tab.id}`}
           aria-current={tab.id === active ? 'page' : undefined}
-          className={
-            tab.id === active
-              ? 'min-h-11 rounded bg-accent px-3 font-semibold text-accent-ink'
-              : 'min-h-11 rounded border border-line px-3'
-          }
           onClick={() => { navigate(`/p/${projectId}/run/${tab.id}`); }}
         >
           {t(lang, tab.labelKey)}
-        </button>
+        </Button>
       ))}
     </nav>
   );

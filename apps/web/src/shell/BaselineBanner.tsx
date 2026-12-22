@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { fetchBaselineDirty, type BaselineDirtyDto } from '../api/baselines.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useShellStore } from './shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export function DirtyBanner({
   lang,
@@ -31,34 +33,30 @@ export function DirtyBanner({
       <p data-testid="baseline-banner-none" className="rounded border border-line bg-surface-2 px-3 py-2">
         {t(lang, 'verify.baselines.noBaseline')}
         {onCreate !== undefined && (
-          <button type="button" className="ml-3 min-h-11 underline" onClick={onCreate}>
+          <Button variant="ghost" className="ml-3" onClick={onCreate}>
             {t(lang, 'verify.baselines.createNew')}
-          </button>
+          </Button>
         )}
       </p>
     );
   }
   const count = dirty.added.length + dirty.removed.length + dirty.changed.length;
   return (
-    <div
-      data-testid="baseline-banner-dirty"
-      role="alert"
-      className="rounded border border-line bg-surface-2 px-3 py-2"
-    >
+    <Alert level="error" lang={lang} testId="baseline-banner-dirty">
       <strong>
         {t(lang, 'verify.baselines.dirty')} {dirty.baselineLabel ?? ''}: {count}{' '}
         {t(lang, 'verify.baselines.dirtyFiles')}
       </strong>{' '}
       (+{dirty.added.length} −{dirty.removed.length} ~{dirty.changed.length})
       {onViewDiff !== undefined && (
-        <button type="button" className="ml-3 min-h-11 underline" onClick={onViewDiff}>
+        <Button variant="ghost" className="ml-3" onClick={onViewDiff}>
           {t(lang, 'verify.baselines.viewDiff')}
-        </button>
+        </Button>
       )}
       {onCreate !== undefined && (
-        <button type="button" className="ml-3 min-h-11 underline" onClick={onCreate}>
+        <Button variant="ghost" className="ml-3" onClick={onCreate}>
           {t(lang, 'verify.baselines.createNew')}
-        </button>
+        </Button>
       )}
       <ul className="mt-1 text-sm">
         {dirty.added.map((p) => (
@@ -71,7 +69,7 @@ export function DirtyBanner({
           <li key={`c-${p}`}>~ {p}</li>
         ))}
       </ul>
-    </div>
+    </Alert>
   );
 }
 

@@ -12,6 +12,8 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { buttonClassName } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function RunControllerView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -49,8 +51,8 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
     }
   };
 
-  const btnCls = 'min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50';
-  const ghostCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+  const btnCls = buttonClassName('primary');
+  const ghostCls = buttonClassName('secondary');
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="run-controller-view">
@@ -59,9 +61,9 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
       <RunTabs lang={lang} projectId={projectId} active="controller" navigate={navigate} />
       {!canControl && <p className="mt-2 text-sm text-muted">{t(lang, 'run.controller.readOnly')}</p>}
       {error !== null && (
-        <p role="alert" className="mt-3 rounded border border-line px-3 py-2 text-sm" data-testid="controller-error">
+        <Alert level="error" lang={lang} testId="controller-error">
           {error}
-        </p>
+        </Alert>
       )}
       {notice !== null && <p className="mt-3 text-sm" data-testid="controller-notice">{notice}</p>}
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.controller.loading')}</p>}

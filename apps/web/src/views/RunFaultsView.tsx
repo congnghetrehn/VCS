@@ -18,6 +18,9 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { buttonClassName } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 function parseScalar(text: string): number | boolean {
   const v = text.trim();
@@ -122,9 +125,9 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
     }
   };
 
-  const inputCls = 'min-h-11 rounded border border-line bg-surface px-2 py-1';
-  const btnCls = 'min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50';
-  const ghostCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+  const inputCls = inputClassName;
+  const btnCls = buttonClassName('primary');
+  const ghostCls = buttonClassName('secondary');
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="run-faults-view">
@@ -133,12 +136,12 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
       <RunTabs lang={lang} projectId={projectId} active="faults" navigate={navigate} />
       {!canInject && <p className="mt-2 text-sm text-muted">{t(lang, 'run.faults.readOnly')}</p>}
       {error !== null && (
-        <p role="alert" className="mt-3 rounded border border-line px-3 py-2 text-sm" data-testid="faults-error">
+        <Alert level="error" lang={lang} testId="faults-error">
           {error}{' '}
           <button type="button" className={ghostCls} onClick={() => { void reload(); }}>
             {t(lang, 'run.retry')}
           </button>
-        </p>
+        </Alert>
       )}
       {notice !== null && <p className="mt-3 text-sm" data-testid="faults-notice">{notice}</p>}
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.faults.loading')}</p>}

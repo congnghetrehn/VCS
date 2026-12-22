@@ -5,6 +5,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
 import { DiagnosticList } from '../ui/DiagnosticList.js';
 import { JobPanel, JobToast } from '../ui/JobPanel.js';
+import { IconButton } from '../ui/Button.js';
+import { Tabs } from '../ui/Tabs.js';
 import { shellClient } from './shell-connection.js';
 import { problemCounts, useShellStore, type DockTab } from './shell-store.js';
 
@@ -20,34 +22,23 @@ export function Dock({ lang, onJump }: { lang: Lang; onJump?: (url: string) => v
     <section
       aria-label={t(lang, 'shell.dock.label')}
       data-testid="shell-dock"
-      className="border-t border-line bg-surface"
+      className="border-t border-line bg-panel"
     >
       <div className="flex items-center gap-1 px-2">
-        <div role="tablist" aria-label={t(lang, 'shell.dock.label')} className="flex items-center gap-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={shell.dockOpen && shell.dockTab === tab.id}
-            data-testid={`dock-tab-${tab.id}`}
-            className={`min-h-11 rounded px-3 ${
-              shell.dockOpen && shell.dockTab === tab.id ? 'bg-surface-3 font-bold' : ''
-            }`}
-            onClick={() => {
-              shell.set({ dockOpen: true, dockTab: tab.id });
-            }}
-          >
-            {tab.label} ({tab.badge})
-          </button>
-        ))}
-        </div>
-        <button
-          type="button"
+        <Tabs
+          ariaLabel={t(lang, 'shell.dock.label')}
+          testIdPrefix="dock-tab"
+          items={tabs.map((tab) => ({ id: tab.id, label: `${tab.label} (${String(tab.badge)})` }))}
+          value={shell.dockOpen ? shell.dockTab : ''}
+          onChange={(id) => {
+            shell.set({ dockOpen: true, dockTab: id as DockTab });
+          }}
+        />
+        <IconButton variant="ghost"
           data-testid="dock-collapse"
           aria-label={t(lang, 'shell.dock.toggle')}
           aria-expanded={shell.dockOpen}
-          className="ml-auto flex min-h-11 min-w-11 items-center justify-center rounded"
+          className="ml-auto"
           onClick={() => {
             shell.set({ dockOpen: !shell.dockOpen });
           }}
@@ -57,10 +48,10 @@ export function Dock({ lang, onJump }: { lang: Lang; onJump?: (url: string) => v
           ) : (
             <ChevronUp aria-hidden="true" size={18} />
           )}
-        </button>
+        </IconButton>
       </div>
       {shell.dockOpen && (
-        <div role="tabpanel" className="max-h-64 overflow-y-auto px-3 pb-3" data-testid="dock-panel">
+        <div role="tabpanel" id={`tabpanel-${shell.dockTab}`} aria-labelledby={`tab-${shell.dockTab}`} className="max-h-64 overflow-y-auto px-3 pb-3" data-testid="dock-panel">
           {shell.dockTab === 'problems' && (
             <DiagnosticList items={shell.problems} lang={lang} testId="dock-problems" projectId={shell.projectId} {...(onJump !== undefined ? { onJump } : {})} />
           )}

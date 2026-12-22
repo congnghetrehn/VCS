@@ -25,6 +25,9 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { EmptyState } from '../ui/EmptyState.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 type Dialog =
   | { kind: 'rename'; project: ProjectSummary }
@@ -103,40 +106,38 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
           {info !== null && <span className="text-muted"> — {info.name}</span>}
         </h1>
         <div className="ml-auto flex flex-wrap gap-2">
-          <button
-            type="button"
+          <Button
             data-testid="projects-import-open"
             disabled={!canManage || info?.kind === 'project'}
-            className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+            
             onClick={() => {
               setDialog({ kind: 'import' });
             }}
           >
             {t(lang, 'projects.import')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button variant="primary"
             data-testid="projects-create"
             disabled={!canManage || info?.kind === 'project'}
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+            
             onClick={() => {
               navigate('/projects/new');
             }}
           >
             {t(lang, 'projects.create')}
-          </button>
+          </Button>
         </div>
       </div>
 
       {info?.kind === 'project' && (
-        <p className="mt-3 rounded border border-line bg-surface-2 px-3 py-2" role="note">
+        <p className="mt-3 rounded border border-line bg-panel px-3 py-2" role="note">
           {t(lang, 'projects.directNote')}
         </p>
       )}
       {notice !== null && (
-        <p className="mt-3 rounded bg-err-bg px-3 py-2 text-err" role="alert" data-testid="projects-notice">
+        <Alert level="warning" lang={lang} testId="projects-notice">
           {notice}
-        </p>
+        </Alert>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -146,7 +147,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
         <input
           id="projects-search"
           data-testid="projects-search"
-          className="min-h-11 rounded border border-line bg-surface px-3"
+          className={inputClassName}
           placeholder={t(lang, 'projects.search')}
           value={query}
           onChange={(e) => {
@@ -154,18 +155,17 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
           }}
         />
         {FILTERS.map((f) => (
-          <button
+          <Button
             key={f}
-            type="button"
+            variant={filter === f ? 'primary' : 'secondary'}
             data-testid={`projects-filter-${f}`}
             aria-pressed={filter === f}
-            className={`min-h-11 rounded border px-3 ${filter === f ? 'border-accent font-bold' : 'border-line'}`}
             onClick={() => {
               setFilter(f);
             }}
           >
             {t(lang, `projects.filter.${f}`)}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -176,18 +176,17 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
       )}
       {error !== null && (
         <div className="mt-6" data-testid="projects-error">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'projects.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => {
               void reload();
             }}
           >
             {t(lang, 'projects.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {projects !== null && projects.length === 0 && (
@@ -196,15 +195,14 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
           body={t(lang, 'projects.empty')}
           testId="projects-empty"
           action={
-            <button
-              type="button"
-              className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+            <Button variant="primary"
+              
               onClick={() => {
                 navigate('/projects/new');
               }}
             >
               {t(lang, 'projects.create')}
-            </button>
+            </Button>
           }
         />
       )}
@@ -219,7 +217,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
           <li
             key={project.id}
             data-testid={`project-card-${project.id}`}
-            className="rounded border border-line bg-surface p-4"
+            className="rounded border border-line bg-panel p-4"
           >
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-bold">{project.name}</h2>
@@ -248,27 +246,25 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               </p>
             )}
             {project.diagnostics?.map((d) => (
-              <p key={`${d.code}-${d.message}`} className="mt-1 text-sm text-err">
+              <p key={`${d.code}-${d.message}`} className="mt-1 text-sm text-notice-error-fg">
                 {d.code}: {d.message}
               </p>
             ))}
             <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
+              <Button variant="primary"
                 data-testid={`project-open-${project.id}`}
                 disabled={busy || project.archived || project.status === 'invalid' || !canManage}
-                className="min-h-11 rounded bg-accent px-3 font-semibold text-accent-ink disabled:opacity-50"
+                
                 onClick={() => {
                   open(project);
                 }}
               >
                 {t(lang, 'projects.open')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid={`project-pin-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project'}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   void run(async () => {
                     await projectAction(project.id, project.pinned ? 'unpin' : 'pin');
@@ -276,45 +272,41 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
                 }}
               >
                 {t(lang, project.pinned ? 'projects.unpin' : 'projects.pin')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid={`project-rename-${project.id}`}
                 disabled={busy || !canManage}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setDialog({ kind: 'rename', project });
                 }}
               >
                 {t(lang, 'projects.rename')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid={`project-duplicate-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project'}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setDialog({ kind: 'duplicate', project });
                 }}
               >
                 {t(lang, 'projects.duplicate')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid={`project-export-${project.id}`}
                 disabled={busy || !canManage}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setDialog({ kind: 'export', project });
                 }}
               >
                 {t(lang, 'projects.export')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 data-testid={`project-archive-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project' || project.open}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   void run(async () => {
                     await projectAction(project.id, project.archived ? 'unarchive' : 'archive');
@@ -322,19 +314,18 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
                 }}
               >
                 {t(lang, project.archived ? 'projects.unarchive' : 'projects.archive')}
-              </button>
+              </Button>
               {project.archived && (
-                <button
-                  type="button"
+                <Button
                   data-testid={`project-delete-${project.id}`}
                   disabled={busy || !canManage || info?.kind === 'project'}
-                  className="min-h-11 rounded border border-err px-3 text-err disabled:opacity-50"
+                  className="border-err"
                   onClick={() => {
                     setDialog({ kind: 'delete', project });
                   }}
                 >
                   {t(lang, 'projects.delete')}
-                </button>
+                </Button>
               )}
             </div>
           </li>
@@ -444,11 +435,10 @@ function ProjectDialog(props: {
         <h2 className="text-lg font-bold">{title}</h2>
         {dialog.kind === 'delete' && (
           <>
-            <p className="mt-2 text-err">{t(lang, 'projects.delete.warning')}</p>
-            <button
-              type="button"
+            <p className="mt-2 font-semibold text-notice-error-fg">{t(lang, 'projects.delete.warning')}</p>
+            <Button
               data-testid="project-delete-backup"
-              className="mt-3 min-h-11 rounded border border-line px-3"
+              className="mt-3"
               disabled={busy}
               onClick={() => {
                 setBusy(true);
@@ -463,7 +453,7 @@ function ProjectDialog(props: {
               }}
             >
               {t(lang, 'projects.delete.backup')}
-            </button>
+            </Button>
           </>
         )}
         {dialog.kind === 'export' && (
@@ -525,15 +515,14 @@ function ProjectDialog(props: {
                 : ''}
             </p>
             {job.error !== undefined && (
-              <p className="text-err" role="alert">
+              <Alert level="error" lang={lang}>
                 {job.error.code}: {job.error.message}
-              </p>
+              </Alert>
             )}
             {job.state === 'done' && (
-              <button
-                type="button"
+              <Button variant="primary"
                 data-testid="project-export-download"
-                className="mt-2 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+                className="mt-2"
                 onClick={() => {
                   void downloadPackage(job.id, `${job.projectId}.zip`).catch(
                     (err: unknown) => {
@@ -543,30 +532,27 @@ function ProjectDialog(props: {
                 }}
               >
                 {t(lang, 'projects.export.download')}
-              </button>
+              </Button>
             )}
           </div>
         )}
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
+          <Button
             data-testid="project-dialog-cancel"
-            className="min-h-11 rounded border border-line px-4"
+            
             onClick={props.onClose}
           >
             {t(lang, 'common.cancel')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant={dialog.kind === 'delete' ? 'danger' : 'primary'}
             data-testid="project-dialog-submit"
+            loading={busy}
             disabled={
               busy ||
               (dialog.kind === 'delete' && value !== dialog.project.id) ||
               (dialog.kind !== 'export' && value.trim() === '')
             }
-            className={`min-h-11 rounded px-4 font-semibold disabled:opacity-50 ${
-              dialog.kind === 'delete' ? 'bg-action-danger-bg text-action-danger-text' : 'bg-action-primary-bg text-action-primary-text'
-            }`}
             onClick={() => {
               void submit();
             }}
@@ -578,7 +564,7 @@ function ProjectDialog(props: {
                 : dialog.kind === 'delete'
                   ? t(lang, 'projects.delete')
                   : t(lang, 'common.save')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

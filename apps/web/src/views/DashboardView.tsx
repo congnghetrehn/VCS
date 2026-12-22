@@ -16,6 +16,9 @@ import { fetchFatDashboard, type FatDashboardDto } from '../api/fat.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const PAGE_SIZE = 10;
 /** Cache dashboard theo dự án: chuyển route hiện ngay, nạp lại nền. */
@@ -84,18 +87,17 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
         </h1>
         {error !== null ? (
           <div data-testid="dashboard-error">
-            <p className="mt-3" role="alert">
+            <Alert level="error" lang={lang}>
               {t(lang, 'dashboard.error')}: {error}
-            </p>
-            <button
-              type="button"
-              className="mt-2 min-h-11 rounded border border-line px-4"
+            </Alert>
+            <Button
+              className="mt-2"
               onClick={() => {
                 void reload();
               }}
             >
               {t(lang, 'projects.retry')}
-            </button>
+            </Button>
           </div>
         ) : (
           <p className="mt-3" role="status">
@@ -117,10 +119,9 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
         </h1>
         <span className="text-muted">{dash.project.id}</span>
         {!dash.open && (
-          <button
-            type="button"
+          <Button variant="primary"
             data-testid="dashboard-open"
-            className="ml-auto min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+            className="ml-auto"
             onClick={() => {
               void openProject(id)
                 .then(reload)
@@ -130,7 +131,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
             }}
           >
             {t(lang, 'dashboard.openProject')}
-          </button>
+          </Button>
         )}
       </div>
       {!dash.open && (
@@ -145,7 +146,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           <li
             key={stage.id}
             data-testid={`dashboard-stage-${stage.id}`}
-            className="rounded border border-line bg-surface p-4"
+            className="rounded border border-line bg-panel p-4"
           >
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold">{t(lang, `dashboard.stage.${stage.id}`)}</h3>
@@ -181,7 +182,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
       </ul>
 
       {fat !== null && (
-        <section data-testid="dashboard-fat" className="mt-6 rounded border border-line bg-surface p-4">
+        <section data-testid="dashboard-fat" className="mt-6 rounded border border-line bg-panel p-4">
           <h2 className="font-bold">{t(lang, 'fat.dashboard.title')}</h2>
           <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 text-sm">
             <div className="contents">
@@ -208,18 +209,18 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
             </div>
           </dl>
           <div className="mt-2 flex flex-wrap gap-3">
-            <button type="button" className="min-h-11 text-accent underline"
+            <Button variant="ghost" className="text-accent"
               onClick={() => { navigate(`/p/${id}/fat/procedures`); }}>
               {t(lang, 'fat.procedures.title')}
-            </button>
-            <button type="button" className="min-h-11 text-accent underline"
+            </Button>
+            <Button variant="ghost" className="text-accent"
               onClick={() => { navigate(`/p/${id}/fat/sessions`); }}>
               {t(lang, 'fat.sessions.title')}
-            </button>
-            <button type="button" className="min-h-11 text-accent underline"
+            </Button>
+            <Button variant="ghost" className="text-accent"
               onClick={() => { navigate(`/p/${id}/fat/punch`); }}>
               {t(lang, 'fat.punch.title')}
-            </button>
+            </Button>
           </div>
         </section>
       )}
@@ -232,16 +233,15 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           {dash.todos.map((todo) => (
             <li key={todo.code}>
               {todo.route !== undefined ? (
-                <button
-                  type="button"
-                  className="min-h-11 text-accent underline"
+                <Button variant="ghost"
+                  className="text-accent"
                   onClick={() => {
                     navigate(todo.route as string);
                   }}
                 >
                   {t(lang, `dashboard.todo.${todo.code}`)}
                   {todo.count !== undefined ? ` (${String(todo.count)})` : ''}
-                </button>
+                </Button>
               ) : (
                 <span>
                   {t(lang, `dashboard.todo.${todo.code}`)}
@@ -261,7 +261,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
               <span className="sr-only">{t(lang, 'dashboard.audit.filterAction')}</span>
               <input
                 data-testid="audit-filter"
-                className="min-h-11 rounded border border-line bg-surface px-3"
+                className={inputClassName}
                 placeholder={t(lang, 'dashboard.audit.filterAction')}
                 value={auditAction}
                 onChange={(e) => {
@@ -285,32 +285,30 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           )}
           {dash.open && audit !== null && (
             <div className="mt-2 flex items-center gap-2">
-              <button
-                type="button"
+              <Button
                 data-testid="audit-prev"
                 disabled={auditOffset === 0}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setAuditOffset(Math.max(0, auditOffset - PAGE_SIZE));
                 }}
               >
                 {t(lang, 'dashboard.prev')}
-              </button>
+              </Button>
               <span>
                 {String(auditOffset + 1)}–{String(Math.min(audit.total, auditOffset + PAGE_SIZE))} /{' '}
                 {String(audit.total)}
               </span>
-              <button
-                type="button"
+              <Button
                 data-testid="audit-next"
                 disabled={auditOffset + PAGE_SIZE >= audit.total}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setAuditOffset(auditOffset + PAGE_SIZE);
                 }}
               >
                 {t(lang, 'dashboard.next')}
-              </button>
+              </Button>
             </div>
           )}
         </section>
@@ -334,32 +332,30 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           )}
           {dash.open && jobs !== null && (
             <div className="mt-2 flex items-center gap-2">
-              <button
-                type="button"
+              <Button
                 data-testid="jobs-prev"
                 disabled={jobsOffset === 0}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setJobsOffset(Math.max(0, jobsOffset - PAGE_SIZE));
                 }}
               >
                 {t(lang, 'dashboard.prev')}
-              </button>
+              </Button>
               <span>
                 {String(jobsOffset + 1)}–{String(Math.min(jobs.total, jobsOffset + PAGE_SIZE))} /{' '}
                 {String(jobs.total)}
               </span>
-              <button
-                type="button"
+              <Button
                 data-testid="jobs-next"
                 disabled={jobsOffset + PAGE_SIZE >= jobs.total}
-                className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+                
                 onClick={() => {
                   setJobsOffset(jobsOffset + PAGE_SIZE);
                 }}
               >
                 {t(lang, 'dashboard.next')}
-              </button>
+              </Button>
             </div>
           )}
         </section>

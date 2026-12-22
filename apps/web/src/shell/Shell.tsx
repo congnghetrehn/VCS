@@ -17,6 +17,9 @@ import { MODULE_ICONS } from './icons.js';
 import { buildMenu } from './menu.js';
 import { activeJobCount, problemCounts, useShellStore } from './shell-store.js';
 import { THEMES, applyTheme, saveTheme } from './theme.js';
+import { Button, IconButton } from '../ui/Button.js';
+import { inputClassName } from '../ui/Field.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
 
 export interface ShellProps {
   router: Router<RouteEntry>;
@@ -68,8 +71,8 @@ export function Shell(props: ShellProps) {
                   data-testid={`menu-${item.moduleId}`}
                   className={`flex min-h-11 items-center gap-2 rounded px-3 ${
                     item.active
-                      ? 'bg-surface-3 font-bold'
-                      : 'hover:bg-surface-2'
+                      ? 'bg-row-selected font-bold'
+                      : 'hover:bg-row-hover'
                   }`}
                   onClick={() => {
                     set({ drawerOpen: false });
@@ -96,7 +99,7 @@ export function Shell(props: ShellProps) {
 
   return (
     <div
-      className={`flex h-screen flex-col bg-surface text-ink${
+      className={`flex h-screen flex-col bg-app-bg text-ink${
         sim.kiosk ? ' overscroll-none touch-manipulation' : ''
       }`}
       data-testid="shell"
@@ -107,11 +110,10 @@ export function Shell(props: ShellProps) {
       >
         {t(lang, 'shell.skipToContent')}
       </a>
-      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-1">
+      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1">
         {!sim.kiosk && (
-          <button
-            type="button"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded lg:hidden"
+          <IconButton variant="ghost"
+            className="lg:hidden"
             aria-label={t(lang, 'shell.menu.open')}
             aria-expanded={shell.drawerOpen}
             data-testid="shell-drawer-open"
@@ -120,7 +122,7 @@ export function Shell(props: ShellProps) {
             }}
           >
             <Menu aria-hidden="true" size={20} />
-          </button>
+          </IconButton>
         )}
         <Link
           router={router}
@@ -135,7 +137,7 @@ export function Shell(props: ShellProps) {
           <span className="sr-only">{t(lang, 'shell.project.select')}</span>
           <select
             data-testid="shell-project-select"
-            className="min-h-11 rounded border border-line bg-surface px-2"
+            className={inputClassName}
             value={projectId ?? ''}
             onChange={(e) => {
               const id = e.target.value;
@@ -155,18 +157,28 @@ export function Shell(props: ShellProps) {
           </select>
         </label>
         <span data-testid="connection-badge" role="status">
-          {t(lang, `header.connection.${shell.connection === 'auth-error' ? 'disconnected' : shell.connection}`)}
-          {stale && shell.connection === 'disconnected'
-            ? ` — ${t(lang, 'shell.status.stale')}`
-            : ''}
+          <StatusBadge
+            lang={lang}
+            kind={
+              shell.connection === 'connected'
+                ? 'passed'
+                : shell.connection === 'connecting'
+                  ? 'running'
+                  : 'failed'
+            }
+            label={`${t(lang, `header.connection.${shell.connection === 'auth-error' ? 'disconnected' : shell.connection}`)}${
+              stale && shell.connection === 'disconnected'
+                ? ` — ${t(lang, 'shell.status.stale')}`
+                : ''
+            }`}
+          />
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {!sim.kiosk && (
             <>
-              <button
-                type="button"
+              <Button
                 data-testid="shell-search"
-                className="flex min-h-11 items-center gap-2 rounded border border-line bg-surface px-3"
+                
                 onClick={() => {
                   set({ paletteOpen: true });
                 }}
@@ -174,12 +186,11 @@ export function Shell(props: ShellProps) {
                 <Search aria-hidden="true" size={16} />
                 {t(lang, 'shell.search')}
                 <kbd aria-hidden="true">Ctrl+K</kbd>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <IconButton variant="ghost"
                 data-testid="shell-bell"
                 aria-label={`${t(lang, 'shell.bell')}: ${String(bellCount)}`}
-                className="relative flex min-h-11 min-w-11 items-center justify-center rounded"
+                className="relative"
                 onClick={() => {
                   set({
                     dockOpen: true,
@@ -197,13 +208,12 @@ export function Shell(props: ShellProps) {
                     {bellCount}
                   </span>
                 )}
-              </button>
+              </IconButton>
             </>
           )}
-          <button
-            type="button"
+          <Button
             data-testid="shell-role"
-            className="min-h-11 rounded border border-line bg-surface px-3"
+            
             title={t(lang, 'shell.role.token')}
             onClick={() => {
               set({ tokenDialogOpen: true });
@@ -213,14 +223,14 @@ export function Shell(props: ShellProps) {
             {shell.role === null
               ? t(lang, 'shell.role.unknown')
               : `${shell.role}${shell.viaLocalhost ? ` (${t(lang, 'shell.role.localhost')})` : shell.actor !== null ? ` · ${shell.actor}` : ''}`}
-          </button>
+          </Button>
           {!sim.kiosk && (
             <>
               <label className="flex items-center gap-1">
                 <span className="sr-only">{t(lang, 'header.language')}</span>
                 <select
                   data-testid="lang-select"
-                  className="min-h-11 rounded border border-line bg-surface px-2"
+                  className={inputClassName}
                   value={lang}
                   onChange={(e) => {
                     const v = e.target.value;
@@ -241,7 +251,7 @@ export function Shell(props: ShellProps) {
                 <span className="sr-only">{t(lang, 'shell.theme.label')}</span>
                 <select
                   data-testid="shell-theme-select"
-                  className="min-h-11 rounded border border-line bg-surface px-2"
+                  className={inputClassName}
                   value={sim.theme}
                   onChange={(e) => {
                     const v = e.target.value as Theme;
@@ -264,53 +274,49 @@ export function Shell(props: ShellProps) {
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
+              <IconButton variant="ghost"
                 data-testid="shell-inspector-toggle"
                 aria-label={t(lang, 'shell.inspector.toggle')}
                 aria-expanded={shell.inspectorOpen}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded"
+                
                 onClick={() => {
                   set({ inspectorOpen: !shell.inspectorOpen });
                 }}
               >
                 <PanelRight aria-hidden="true" size={20} />
-              </button>
-              <button
-                type="button"
+              </IconButton>
+              <IconButton variant="ghost"
                 data-testid="shell-dock-toggle"
                 aria-label={t(lang, 'shell.dock.toggle')}
                 aria-expanded={shell.dockOpen}
-                className="hidden min-h-11 min-w-11 items-center justify-center rounded lg:flex"
+                className="hidden lg:flex"
                 onClick={() => {
                   set({ dockOpen: !shell.dockOpen });
                 }}
               >
                 <PanelBottom aria-hidden="true" size={20} />
-              </button>
+              </IconButton>
             </>
           )}
         </div>
       </header>
 
       {sim.kiosk && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-4 py-1">
-          <button
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-panel px-4 py-1">
+          <Button variant="ghost"
             data-testid="kiosk-fullscreen"
-            className="min-h-11"
+            
             onClick={props.onKioskFullscreen}
-            type="button"
           >
             {t(lang, 'kiosk.fullscreen')}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             data-testid="kiosk-exit"
-            className="min-h-11"
+            
             onClick={props.onKioskExit}
-            type="button"
           >
             {t(lang, 'kiosk.exit')}
-          </button>
+          </Button>
           {!sim.wakeLockSupported && (
             <span data-testid="kiosk-wake-lock-note">{t(lang, 'kiosk.noWakeLock')}</span>
           )}
@@ -335,22 +341,21 @@ export function Shell(props: ShellProps) {
             data-testid={shell.drawerOpen ? 'shell-drawer' : undefined}
             className={
               shell.drawerOpen
-                ? 'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto bg-surface shadow-xl lg:static lg:w-52 lg:shadow-none'
+                ? 'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto bg-panel-raised shadow-xl lg:static lg:w-52 lg:shadow-none'
                 : 'hidden w-52 shrink-0 overflow-y-auto border-r border-line lg:block'
             }
           >
             {shell.drawerOpen && (
-              <button
-                type="button"
+              <IconButton variant="ghost"
                 data-testid="shell-drawer-close"
                 aria-label={t(lang, 'shell.menu.close')}
-                className="flex min-h-11 min-w-11 items-center justify-center lg:hidden"
+                className="lg:hidden"
                 onClick={() => {
                   set({ drawerOpen: false });
                 }}
               >
                 <X aria-hidden="true" size={20} />
-              </button>
+              </IconButton>
             )}
             {menuNav}
           </div>
@@ -426,7 +431,7 @@ export function Shell(props: ShellProps) {
       <footer
         aria-label={t(lang, 'shell.status.label')}
         data-testid="shell-statusbar"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-surface-2 px-3 py-1 text-sm"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-panel px-3 py-1 text-sm"
       >
         <span>
           {t(lang, 'shell.status.controller')}: {shell.sim?.state ?? '—'}

@@ -11,6 +11,7 @@ import { Kbd } from '../ui/Kbd.js';
 import { buildMenu } from './menu.js';
 import { useShellStore } from './shell-store.js';
 import { THEMES, applyTheme, saveTheme } from './theme.js';
+import { Button } from '../ui/Button.js';
 
 export interface PaletteItem {
   id: string;
@@ -237,7 +238,7 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
                 aria-selected={i === highlight}
                 data-testid="palette-item"
                 className={`flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 ${
-                  i === highlight ? 'bg-surface-3' : ''
+                  i === highlight ? 'bg-row-selected' : ''
                 }`}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -303,14 +304,13 @@ export function ShortcutHelp({ lang }: { lang: Lang }) {
             </li>
           ))}
         </ul>
-        <button
-          type="button"
+        <Button variant="primary"
           data-testid="shortcut-help-close"
-          className="mt-4 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+          className="mt-4"
           onClick={close}
         >
           {t(lang, 'ui.help.close')}
-        </button>
+        </Button>
       </div>
     </div>
   );

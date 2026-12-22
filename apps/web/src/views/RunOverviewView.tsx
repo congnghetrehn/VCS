@@ -14,6 +14,8 @@ import { RunTabs } from '../run/RunTabs.js';
 import { subscribeRunTags, useRunStore } from '../run/run-store.js';
 import { shellCommand } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 const TIME_SCALES: Array<{ value: number | 'max'; label: string }> = [
   { value: 0.1, label: '0.1×' },
@@ -74,15 +76,15 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
         </p>
       )}
       {notice !== null && (
-        <p className="mt-2 text-sm font-semibold" role="alert" data-testid="run-notice">
+        <Alert level="warning" lang={lang} testId="run-notice">
           {notice}
-        </p>
+        </Alert>
       )}
       {error !== null && (
-        <div className="mt-4 rounded border border-line p-3" role="alert">
+        <Alert level="error" lang={lang}>
           <p className="font-semibold">{t(lang, 'run.error')}</p>
           <p className="text-sm">{error}</p>
-        </div>
+        </Alert>
       )}
       {!snapshotReady && error === null && (
         <p className="mt-4 text-sm text-muted">{t(lang, 'run.loading')}</p>
@@ -132,24 +134,22 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
 
       <h2 className="mt-6 font-bold">{t(lang, 'run.control')}</h2>
       <div className="mt-2 flex flex-wrap items-end gap-2">
-        <button
-          type="button"
-          className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+        <Button variant="primary"
+          
           disabled={!canControl || state === 'RUNNING'}
           data-testid="run-btn-run"
           onClick={() => { void command('sim.command', { action: 'run' }); }}
         >
           {t(lang, 'run.run')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+        </Button>
+        <Button
+          
           disabled={!canControl || state !== 'RUNNING'}
           data-testid="run-btn-pause"
           onClick={() => { void command('sim.command', { action: 'pause' }); }}
         >
           {t(lang, 'run.pause')}
-        </button>
+        </Button>
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.stepN')}
           <input
@@ -162,15 +162,14 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
             onChange={(e) => { setSteps(Math.max(1, Math.min(10000, Number(e.target.value) || 1))); }}
           />
         </label>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+        <Button
+          
           disabled={!canControl || state === 'RUNNING'}
           data-testid="run-btn-step"
           onClick={() => { void command('sim.command', { action: 'step', steps }); }}
         >
           {t(lang, 'run.step')} {steps}
-        </button>
+        </Button>
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.timeScale')}
           <select
@@ -188,9 +187,8 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+        <Button
+          
           disabled={!canControl}
           data-testid="run-btn-reset"
           onClick={() => {
@@ -200,7 +198,7 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
           }}
         >
           {t(lang, 'run.reset')}
-        </button>
+        </Button>
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
@@ -232,27 +230,24 @@ export default function RunOverviewView({ lang, projectId, navigate }: RouteView
             {writable} · {t(lang, 'run.tags.badQuality')}: {badQuality}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-3"
+            <Button
+              
               onClick={() => { if (projectId !== null) navigate(`/p/${projectId}/run/watch`); }}
             >
               {t(lang, 'run.openWatch')}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-3"
+            </Button>
+            <Button
+              
               onClick={() => { if (projectId !== null) navigate(`/p/${projectId}/run/scope`); }}
             >
               {t(lang, 'run.openScope')}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-3"
+            </Button>
+            <Button
+              
               onClick={() => { if (projectId !== null) navigate(`/p/${projectId}/run/recordings`); }}
             >
               {t(lang, 'run.openRecordings')}
-            </button>
+            </Button>
           </div>
         </section>
         <section className="rounded border border-line p-3">

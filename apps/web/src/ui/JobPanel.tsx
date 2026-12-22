@@ -6,7 +6,7 @@ import type { JobSummary } from '@vcs/schemas';
 import { t, type Lang } from '../i18n/index.js';
 import { Button } from './Button.js';
 import { StatusBadge, type StatusKind } from './StatusBadge.js';
-import { ToastViewport, pushToast } from './Toast.js';
+import { pushToast } from './Toast.js';
 
 export function jobStatusKind(state: JobSummary['state']): StatusKind {
   switch (state) {
@@ -89,10 +89,9 @@ export interface JobToastProps {
 /**
  * Toast khi job chuyển sang trạng thái cuối (done/error/cancelled),
  * qua Toast chung P6.7.0: done tự đóng, error ở lại tới khi đóng tay
- * kèm mã lỗi. Viewport gắn kèm ở đây (shell gắn một lần từ P6.7.0
- * commit 4; giữ testid job-toasts cho e2e cũ qua wrapper).
+ * kèm mã lỗi. ToastViewport gắn một lần ở App (P6.7.0 commit 4).
  */
-export function JobToast({ jobs, lang }: JobToastProps) {
+export function JobToast({ jobs }: JobToastProps) {
   const seen = useRef(new Map<string, JobSummary['state']>());
   useEffect(() => {
     for (const job of jobs) {
@@ -113,9 +112,5 @@ export function JobToast({ jobs, lang }: JobToastProps) {
       }
     }
   }, [jobs]);
-  return (
-    <div data-testid="job-toasts">
-      <ToastViewport lang={lang} />
-    </div>
-  );
+  return <div data-testid="job-toasts" className="hidden" />;
 }

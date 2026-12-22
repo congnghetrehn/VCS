@@ -32,6 +32,9 @@ import {
 } from './shell/search-providers.js';
 import { startShellConnection } from './shell/shell-connection.js';
 import { Shell } from './shell/Shell.js';
+import { Alert } from './ui/Alert.js';
+import { Button } from './ui/Button.js';
+import { ToastViewport } from './ui/Toast.js';
 import { useShellStore } from './shell/shell-store.js';
 import { applyTheme, initialTheme } from './shell/theme.js';
 import { effectiveLang, useSimSnapshot, useSimStore } from './store.js';
@@ -139,19 +142,18 @@ function RouteContent(props: {
         <h1 data-route-focus className="text-xl font-bold">
           {t(props.lang, route.title.key)}
         </h1>
-        <p className="mt-2" role="alert">
+        <Alert level="error" lang={props.lang}>
           {loadError}
-        </p>
-        <button
-          type="button"
-          className="mt-4 min-h-11 rounded border border-line px-4"
+        </Alert>
+        <Button
+          className="mt-4"
           onClick={() => {
             void route.load?.retry().catch(() => undefined);
             setAttempt((a) => a + 1);
           }}
         >
           {t(props.lang, 'projects.retry')}
-        </button>
+        </Button>
       </section>
     );
   }
@@ -378,24 +380,24 @@ export function App() {
             projectId={match?.params['p'] ?? useShellStore.getState().projectId}
           />
           <ShortcutHelp lang={lang} />
+          <ToastViewport lang={lang} />
         </>
       }
       onKioskFullscreen={requestFullscreen}
       onKioskExit={exitKiosk}
     >
       {notice !== null && (
-        <div className="bg-err-bg px-4 py-2 text-err" role="alert" data-testid="shell-notice">
+        <Alert level="warning" lang={lang} testId="shell-notice">
           {notice}{' '}
-          <button
-            type="button"
-            className="min-h-11 underline"
+          <Button variant="ghost"
+            
             onClick={() => {
               useShellStore.getState().set({ notice: null });
             }}
           >
             {t(lang, 'shell.notice.dismiss')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       {content}
     </Shell>
