@@ -7,6 +7,7 @@
 // baseline fail MUT-E003, validate MUT-E001/E002/E005/E006),
 // 3 tham số/lỗi vận hành (MUT-E004/E007, store, thiếu dir).
 
+import { writeFileSync } from 'node:fs';
 import { formatDiagnostic, type MutantOperator } from '@vcs/schemas';
 import {
   MutationService,
@@ -16,6 +17,7 @@ import {
 } from '@vcs/server';
 import { ArtifactStore, StoreRepo, openStore } from '@vcs/store';
 import { isDirectory } from './fat.js';
+import { openReportService } from './package.js';
 
 const CLI_CTX = { actor: 'cli', role: 'engineer' as const, via: 'localhost' as const };
 
@@ -46,7 +48,7 @@ async function withMutation<T>(
     }): void => {
       repo.appendAudit({
         actor: entry.actor,
-        role: entry.role,
+        role: entry.role as 'engineer',
         action: entry.action,
         entity: entry.entity,
         ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
@@ -143,11 +145,12 @@ export async function mutationRunCommand(
     workers?: string;
     timeoutMs?: string;
     json?: boolean;
+    report?: string;
   } = {},
 ): Promise<number> {
   if (dir === undefined || !isDirectory(dir)) {
     console.error(
-      'vcs mutation run: dùng: vcs mutation run <dir> [--sample N] [--seed N] [--operators M-DEL,M-NEG] [--set <id>] [--workers N] [--timeout-ms N] [--json]',
+      'vcs mutation run: dùng: vcs mutation run <dir> [--sample N] [--seed N] [--operators M-DEL,M-NEG] [--set <id>] [--workers N] [--timeout-ms N] [--json] [--report <file.html|xlsx|json>]',
     );
     return 3;
   }
@@ -207,6 +210,30 @@ export async function mutationRunCommand(
     return { exit, runId: detail.id };
   });
   if (typeof result === 'number') return result;
+  if (opts.report !== undefined) {
+    const format = opts.report.endsWith('.xlsx')
+      ? 'xlsx'
+      : opts.report.endsWith('.json')
+        ? 'json'
+        : 'html';
+    let opened: ReturnType<typeof openReportService> | undefined;
+    try {
+      opened = openReportService(dir);
+      const built = await opened.reports.build(
+        { kind: 'mutation', format, sourceId: result.runId },
+        { actor: 'cli', role: 'engineer' },
+      );
+      writeFileSync(opts.report, built.bytes);
+      console.log(`Báo cáo mutation: ${opts.report} (${built.filename}, draft=${String(built.draft)})`);
+    } catch (err) {
+      console.error(
+        `vcs mutation run --report: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return 3;
+    } finally {
+      opened?.close();
+    }
+  }
   return result.exit;
 }
 

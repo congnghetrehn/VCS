@@ -1218,7 +1218,8 @@ export function createProgram(): Command {
     .option('--workers <n>', 'số worker song song (trần cpu/16)')
     .option('--timeout-ms <n>', 'timeout mỗi mutant ms (mặc định 120000)')
     .option('--json', 'in JSON')
-    .action(async (dir: string | undefined, opts: { sample?: string; seed?: string; operators?: string; set?: string; workers?: string; timeoutMs?: string; json?: boolean }) => {
+    .option('--report <file>', 'ghi báo cáo HTML/XLSX/JSON theo đuôi file')
+    .action(async (dir: string | undefined, opts: { sample?: string; seed?: string; operators?: string; set?: string; workers?: string; timeoutMs?: string; json?: boolean; report?: string }) => {
       process.exitCode = await mutationRunCommand(dir, opts);
     });
   mutation

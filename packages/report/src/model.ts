@@ -24,6 +24,7 @@ export const REPORT_KINDS: ReadonlyArray<{
   { kind: 'sat', available: true, needsSource: 'fat-session' },
   { kind: 'loopcheck', available: true, needsSource: 'fat-session' },
   { kind: 'equivalence', available: true, needsSource: 'run' },
+  { kind: 'mutation', available: true, needsSource: 'run' },
   { kind: 'calibration', available: false, phase: 'M6.4+', needsSource: 'none' },
   { kind: 'training', available: false, phase: 'P6.4.6', needsSource: 'none' },
 ];

@@ -520,7 +520,7 @@ export class ProjectSession {
       repo, artifacts, verify, runStore, jobs, audit: auditSink,
     });
     const reports = new ReportService(dir, {
-      repo, artifacts, fat, equivalence, verify, designReview, consistency,
+      repo, artifacts, fat, equivalence, mutation, verify, designReview, consistency,
     });
     hub.setSnapshotProvider('fat', (topic) => ({
       sessionId: topic.slice('fat:'.length),

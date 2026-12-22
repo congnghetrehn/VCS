@@ -11,6 +11,7 @@ import {
   ConsistencyService,
   DesignReviewService,
   EquivalenceService,
+  MutationService,
   FatService,
   FileService,
   ReportService,
@@ -64,11 +65,27 @@ export function openReportService(dir: string): {
       });
     },
   });
+  const mutation = new MutationService(dir, {
+    repo,
+    artifacts,
+    verify,
+    runStore,
+    audit: (entry) => {
+      repo.appendAudit({
+        actor: entry.actor,
+        role: entry.role,
+        action: entry.action,
+        entity: entry.entity,
+        ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+      });
+    },
+  });
   const reports = new ReportService(dir, {
     repo,
     artifacts,
     fat,
     equivalence,
+    mutation,
     verify,
     designReview: new DesignReviewService(dir),
     consistency: new ConsistencyService(dir),
