@@ -214,7 +214,12 @@ export function registerIntakeProjectRoutes(
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const body = baselineBodySchema.parse(req.body ?? {});
-      const baseline = await intake.createBaseline({ ...body, actor: ctx });
+      const baseline = await intake.createBaseline({
+        archiveId: body.archiveId,
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.note !== undefined ? { note: body.note } : {}),
+        actor: ctx,
+      });
       opts.onChanged?.();
       return await reply.status(201).send({ baseline });
     } catch (err) {
@@ -242,7 +247,11 @@ export function registerIntakeProjectRoutes(
     if (requireAction(auth, 'viewData', req, reply) === undefined) return;
     try {
       const body = diffBodySchema.parse(req.body ?? {});
-      return await intake.diffArchives(body);
+      return await intake.diffArchives({
+        ...(body.leftId !== undefined ? { leftId: body.leftId } : {}),
+        ...(body.baselineId !== undefined ? { baselineId: body.baselineId } : {}),
+        rightId: body.rightId,
+      });
     } catch (err) {
       sendError(reply, err);
       return undefined;
@@ -254,7 +263,15 @@ export function registerIntakeProjectRoutes(
     if (ctx === undefined) return;
     try {
       const body = diffExportBodySchema.parse(req.body ?? {});
-      const out = await intake.exportDiff(body, body.format, ctx);
+      const out = await intake.exportDiff(
+        {
+          ...(body.leftId !== undefined ? { leftId: body.leftId } : {}),
+          ...(body.baselineId !== undefined ? { baselineId: body.baselineId } : {}),
+          rightId: body.rightId,
+        },
+        body.format,
+        ctx,
+      );
       return await reply
         .header('content-type', out.mime)
         .header(
