@@ -183,7 +183,7 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
   };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/40 p-4 pt-20"
       role="dialog"
       aria-modal="true"
       aria-label={t(lang, 'shell.palette.label')}
@@ -282,7 +282,7 @@ export function ShortcutHelp({ lang }: { lang: Lang }) {
   ];
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shortcut-help-title"

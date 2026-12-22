@@ -71,7 +71,9 @@
     "smoke:dist": "node scripts/smoke-dist.mjs",
     "check:parity": "node scripts/check-parity.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:ui-tokens": "node scripts/check-ui-tokens.mjs"
   },
   "type": "module",
   "version": "0.1.0"

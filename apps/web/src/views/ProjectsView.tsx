@@ -431,7 +431,7 @@ function ProjectDialog(props: {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -565,7 +565,7 @@ function ProjectDialog(props: {
               (dialog.kind !== 'export' && value.trim() === '')
             }
             className={`min-h-11 rounded px-4 font-semibold disabled:opacity-50 ${
-              dialog.kind === 'delete' ? 'bg-err text-white' : 'bg-accent text-accent-ink'
+              dialog.kind === 'delete' ? 'bg-action-danger-bg text-action-danger-text' : 'bg-action-primary-bg text-action-primary-text'
             }`}
             onClick={() => {
               void submit();

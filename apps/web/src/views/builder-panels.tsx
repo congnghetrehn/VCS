@@ -27,6 +27,7 @@ import { t, type Lang } from '../i18n/index.js';
 import { TraceChart } from '../run/TraceChart.js';
 import type { TraceSignal } from '../run/trace-data.js';
 import { CodeEditor } from '../ui/CodeEditor.js';
+import { chartColor } from '../ui/tokens.js';
 import {
   collectLiterals,
   dominantEquipment,
@@ -91,7 +92,7 @@ function YamlPanel(props: BuilderPanelsProps) {
     <section className="mt-4" data-testid="builder-panel-yaml">
       <h2 className="font-semibold">{t(lang, 'verify.builder.tab.yaml')}</h2>
       {yamlError && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3" data-testid="builder-yaml-error">
+        <p role="alert" className="mt-2 rounded border border-notice-error-border p-3" data-testid="builder-yaml-error">
           {t(lang, 'verify.builder.yamlError')}
         </p>
       )}
@@ -146,7 +147,6 @@ function YamlPanel(props: BuilderPanelsProps) {
   );
 }
 
-const TRACE_COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2'];
 
 function DraftPanel(props: BuilderPanelsProps) {
   const { lang, doc } = props;
@@ -178,7 +178,7 @@ function DraftPanel(props: BuilderPanelsProps) {
       id: tag,
       stepped: true,
       label: tag,
-      color: TRACE_COLORS[i % TRACE_COLORS.length] as string,
+      color: chartColor(i),
       points,
     }));
   }, [result]);
@@ -244,7 +244,7 @@ function DraftPanel(props: BuilderPanelsProps) {
         </button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3">
+        <p role="alert" className="mt-2 rounded border border-notice-error-border p-3">
           {error}
         </p>
       )}
@@ -257,7 +257,7 @@ function DraftPanel(props: BuilderPanelsProps) {
       {result !== null && (
         <>
           {result.error !== undefined && (
-            <p role="alert" className="mt-2 rounded border border-red-400 p-3">
+            <p role="alert" className="mt-2 rounded border border-notice-error-border p-3">
               {result.error.code}: {result.error.message}
             </p>
           )}
@@ -561,12 +561,12 @@ function ParameterizePanel(props: BuilderPanelsProps) {
         </button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3" data-testid="builder-param-error">
+        <p role="alert" className="mt-2 rounded border border-notice-error-border p-3" data-testid="builder-param-error">
           {error}
         </p>
       )}
       {saved !== null && (
-        <p className="mt-2 rounded border border-green-600 p-3" data-testid="builder-param-saved">
+        <p className="mt-2 rounded border border-notice-success-border p-3" data-testid="builder-param-saved">
           {saved}
         </p>
       )}

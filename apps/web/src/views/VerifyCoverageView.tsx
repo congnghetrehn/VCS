@@ -166,7 +166,7 @@ export default function VerifyCoverageView({ lang, projectId }: RouteViewProps) 
                         />
                         {kind.threshold !== undefined && (
                           <div
-                            className="absolute top-0 h-full w-0.5 bg-red-600"
+                            className="absolute top-0 h-full w-0.5 bg-notice-error-border"
                             style={{ left: `${String(kind.threshold)}%` }}
                           />
                         )}

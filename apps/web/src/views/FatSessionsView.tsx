@@ -33,6 +33,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { onShellTopic } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { EVIDENCE_CANVAS } from '../ui/tokens.js';
 import FatGateSign from './fat-gate-sign.js';
 import {
   currentResult,
@@ -209,9 +210,9 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
       if (canvas === null) return;
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
-        ctx.fillStyle = '#111827';
+        ctx.fillStyle = EVIDENCE_CANVAS.bg;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#f9fafb';
+        ctx.fillStyle = EVIDENCE_CANVAS.fg;
         ctx.font = '16px sans-serif';
         ctx.fillText(`FAT ${detail.procedureId} ${step.id} ${step.title}`, 12, 28);
         ctx.font = '13px monospace';

@@ -338,7 +338,7 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
               title={t(lang, 'reports.preview')}
               sandbox=""
               srcDoc={previewHtml}
-              className="h-[70vh] w-full rounded border border-line bg-white"
+              className="h-[70vh] w-full rounded border border-line bg-paper"
             />
           )}
           {built !== null && (

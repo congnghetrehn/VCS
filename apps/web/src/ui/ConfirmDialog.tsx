@@ -41,7 +41,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -74,7 +74,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
             data-testid="confirm-ok"
             disabled={!armed}
             className={`min-h-11 rounded px-4 font-semibold disabled:opacity-50 ${
-              danger === true ? 'bg-err text-white' : 'bg-accent text-accent-ink'
+              danger === true ? 'bg-action-danger-bg text-action-danger-text' : 'bg-action-primary-bg text-action-primary-text'
             }`}
             onClick={props.onConfirm}
           >

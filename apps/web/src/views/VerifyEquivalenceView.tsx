@@ -29,6 +29,7 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { TraceChart } from '../run/TraceChart.js';
 import type { TraceSignal } from '../run/trace-data.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { CHART_MARKERS, chartColor, currentUiTheme } from '../ui/tokens.js';
 import { fatBtnCls as btnCls, fatInputCls as inputCls } from './fat-shared.js';
 
 function splitList(text: string): string[] {
@@ -292,14 +293,14 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
       {
         id: 'reference',
         label: `reference ${series.tag}`,
-        color: '#2563eb',
+        color: chartColor(0),
         stepped,
         points: toPoints(series.reference),
       },
       {
         id: 'candidate',
         label: `candidate ${series.tag}`,
-        color: '#dc2626',
+        color: chartColor(4),
         stepped,
         points: toPoints(series.candidate),
       },
@@ -309,14 +310,14 @@ export default function VerifyEquivalenceView({ lang, projectId }: RouteViewProp
         {
           id: 'band-low',
           label: 'tolerance low',
-          color: '#94a3b8',
+          color: CHART_MARKERS[currentUiTheme()].band,
           stepped: false,
           points: series.toleranceBand.map((p) => ({ t: p.tMs, v: p.low })),
         },
         {
           id: 'band-high',
           label: 'tolerance high',
-          color: '#94a3b8',
+          color: CHART_MARKERS[currentUiTheme()].band,
           stepped: false,
           points: series.toleranceBand.map((p) => ({ t: p.tMs, v: p.high })),
         },

@@ -15,6 +15,7 @@ import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { panRange, zoomRange, type TimeRange } from './run-core.js';
 import { buildTraceData, type TraceSignal } from './trace-data.js';
+import { CHART_MARKERS, currentUiTheme } from '../ui/tokens.js';
 
 export interface TraceChartHandle {
   /** PNG data URL của canvas hiện tại (null khi chưa vẽ). */
@@ -143,9 +144,9 @@ export const TraceChart = forwardRef<TraceChartHandle, TraceChartProps>(
                   ctx.stroke();
                   ctx.restore();
                 };
-                drawLine(p.triggerT, '#dc2626');
-                drawLine(p.cursorA, '#2563eb');
-                drawLine(p.cursorB, '#059669');
+                drawLine(p.triggerT, CHART_MARKERS[currentUiTheme()].trigger);
+                drawLine(p.cursorA, CHART_MARKERS[currentUiTheme()].cursorA);
+                drawLine(p.cursorB, CHART_MARKERS[currentUiTheme()].cursorB);
               },
             ],
           },

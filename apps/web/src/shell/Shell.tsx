@@ -192,7 +192,7 @@ export function Shell(props: ShellProps) {
                 {bellCount > 0 && (
                   <span
                     data-testid="shell-bell-count"
-                    className="absolute -top-0.5 -right-0.5 rounded-full bg-err px-1 text-xs font-bold text-white"
+                    className="absolute -top-0.5 -right-0.5 rounded-full bg-action-danger-bg px-1 text-xs font-bold text-action-danger-text"
                   >
                     {bellCount}
                   </span>
@@ -324,7 +324,7 @@ export function Shell(props: ShellProps) {
           <button
             type="button"
             aria-label={t(lang, 'shell.menu.close')}
-            className="fixed inset-0 z-30 h-full w-full bg-black/40 lg:hidden"
+            className="fixed inset-0 z-30 h-full w-full bg-scrim/40 lg:hidden"
             onClick={() => {
               set({ drawerOpen: false });
             }}

@@ -20,6 +20,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { TraceChart } from '../run/TraceChart.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { chartColor } from '../ui/tokens.js';
 import { StatusBadge, fmtTime } from './verify-runs-shared.js';
 
 export default function VerifyDashboardView({ lang, projectId, navigate }: RouteViewProps) {
@@ -118,7 +119,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'passRate',
         label: 'pass-rate %',
-        color: '#059669',
+        color: chartColor(5),
         stepped: false,
         points: trend
           .map((p, i) => ({ t: i * 1000, v: p.passRate === null ? null : p.passRate * 100 }))
@@ -127,7 +128,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'coverage',
         label: 'coverage %',
-        color: '#2563eb',
+        color: chartColor(0),
         stepped: false,
         points: trend
           .map((p, i) => {
@@ -144,7 +145,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'duration',
         label: 'wall s',
-        color: '#d97706',
+        color: chartColor(13),
         axis: 'duration',
         stepped: false,
         points: trend.map((p, i) => ({ t: i * 1000, v: p.wallMs / 1000 })),

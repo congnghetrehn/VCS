@@ -11,6 +11,7 @@ import {
   type NamedSeries,
   type TimeRange,
 } from './run-core.js';
+import { CHART_COLORS, chartColor } from '../ui/tokens.js';
 
 export interface TraceSignal extends NamedSeries {
   label: string;
@@ -71,14 +72,9 @@ export function buildTraceData(
   return { data, axes, signalAxes };
 }
 
-/** Màu tín hiệu mặc định (phân biệt được, không chỉ dựa màu: kèm nhãn). */
-export const TRACE_COLORS = [
-  '#2563eb', '#dc2626', '#059669', '#d97706',
-  '#7c3aed', '#0891b2', '#db2777', '#65a30d',
-  '#4f46e5', '#ea580c', '#0d9488', '#9333ea',
-  '#b91c1c', '#15803d', '#1d4ed8', '#a16207',
-] as const;
+/** Màu tín hiệu mặc định theo theme (token P6.7.0, kèm nhãn). */
+export const TRACE_COLORS = CHART_COLORS.light;
 
 export function traceColor(index: number, override?: string): string {
-  return override ?? (TRACE_COLORS[index % TRACE_COLORS.length] as string);
+  return override ?? chartColor(index);
 }

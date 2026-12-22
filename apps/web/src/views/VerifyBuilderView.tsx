@@ -360,7 +360,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
         <h1 className="text-2xl font-semibold">{t(lang, 'verify.builder.title')}</h1>
         <p className="mt-1 text-muted">{t(lang, 'verify.builder.subtitle')}</p>
         {listError !== null && (
-          <p role="alert" className="mt-4 rounded border border-red-400 p-3">
+          <p role="alert" className="mt-4 rounded border border-notice-error-border p-3">
             {t(lang, 'verify.builder.error')}: {listError}
           </p>
         )}
@@ -585,17 +585,17 @@ export default function VerifyBuilderView(props: RouteViewProps) {
       </div>
 
       {saveOk !== null && (
-        <p className="mt-3 rounded border border-green-600 p-3" data-testid="builder-save-ok">
+        <p className="mt-3 rounded border border-notice-success-border p-3" data-testid="builder-save-ok">
           {saveOk}
         </p>
       )}
       {saveError !== null && (
-        <p role="alert" className="mt-3 rounded border border-red-400 p-3" data-testid="builder-save-error">
+        <p role="alert" className="mt-3 rounded border border-notice-error-border p-3" data-testid="builder-save-error">
           {saveError}
         </p>
       )}
       {diffConfirm !== null && (
-        <section className="mt-3 rounded border border-amber-500 p-3" data-testid="builder-diff">
+        <section className="mt-3 rounded border border-notice-warning-border p-3" data-testid="builder-diff">
           <h2 className="font-semibold">{t(lang, 'verify.builder.diffTitle')}</h2>
           <pre className="mt-2 max-h-64 overflow-auto text-sm">
             {diffConfirm.diff

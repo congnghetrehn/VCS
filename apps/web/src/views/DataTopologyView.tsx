@@ -52,13 +52,12 @@ import {
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
 import { ScreenState } from '../ui/EmptyState.js';
+import { EDGE_COLORS, currentUiTheme } from '../ui/tokens.js';
 
 const KINDS: TopologyEdgeKind[] = ['material', 'signal', 'interlock'];
-const KIND_COLOR: Record<TopologyEdgeKind, string> = {
-  material: '#1d4ed8',
-  signal: '#047857',
-  interlock: '#b91c1c',
-};
+function kindColor(kind: TopologyEdgeKind): string {
+  return EDGE_COLORS[currentUiTheme()][kind];
+}
 const EMPTY: TopologyFileView = { schemaVersion: 1, nodes: [], edges: [] };
 
 interface EquipmentNodeData extends Record<string, unknown> {
@@ -236,10 +235,10 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
           label: e.viaTag !== undefined ? `${e.kind} · ${e.viaTag}` : e.kind,
           selected: selectedEdge === e.id,
           animated: e.kind === 'signal',
-          style: { stroke: KIND_COLOR[e.kind], strokeWidth: 2 },
-          labelStyle: { fill: '#111827', fontWeight: 600 },
-          labelBgStyle: { fill: '#ffffff' },
-          markerEnd: { type: MarkerType.ArrowClosed, color: KIND_COLOR[e.kind] },
+          style: { stroke: kindColor(e.kind), strokeWidth: 2 },
+          labelStyle: { fill: 'var(--vcs-text)', fontWeight: 600 },
+          labelBgStyle: { fill: 'var(--vcs-surface)' },
+          markerEnd: { type: MarkerType.ArrowClosed, color: kindColor(e.kind) },
         })),
     [draft.edges, kindFilter, selectedEdge],
   );
@@ -428,7 +427,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                     setKindFilter((f) => ({ ...f, [k]: e.target.checked }));
                   }}
                 />
-                <span style={{ color: KIND_COLOR[k] }}>{t(lang, `topology.kind.${k}`)}</span>
+                <span style={{ color: kindColor(k) }}>{t(lang, `topology.kind.${k}`)}</span>
               </label>
             ))}
           </fieldset>
@@ -879,7 +878,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
 
       {suggest !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={t(lang, 'topology.suggest.title')}

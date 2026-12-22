@@ -238,7 +238,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   {filtered.map((tpl) => (
                     <tr
                       key={tpl.id}
-                      className={tpl.id === selectedId ? 'bg-black/5 dark:bg-white/10' : undefined}
+                      className={tpl.id === selectedId ? 'bg-row-selected' : undefined}
                     >
                       <td className="py-2 pr-3">
                         <button
