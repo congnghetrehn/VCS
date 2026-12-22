@@ -1,4 +1,6 @@
 // Test Help registry/coverage/search — @vcs/web (P6.7.0, bổ sung 3 lớp 16:40).
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as schemas from '@vcs/schemas';
 import { createModuleRegistry } from '../modules/index.js';
@@ -7,6 +9,7 @@ import { HELP_CONTENT_VI } from './content-vi.js';
 import {
   HELP_ROUTE_EXEMPTIONS,
   HELP_TOPICS,
+  checkHelpContent,
   checkHelpCoverage,
   checkHelpScreenshots,
   normalizeSearchText,
@@ -91,8 +94,13 @@ describe('Help coverage (P6.7.0)', () => {
     expect(errors.join('\n')).toContain('file ảnh không tồn tại');
     expect(errors.join('\n')).toContain('alt text vi/en rỗng');
     expect(errors.join('\n')).toContain('caption');
-    // Registry thật hiện rỗng ở commit khung; commit nội dung nạp ảnh + kiểm file thật.
-    expect(Array.isArray(HELP_SCREENSHOTS)).toBe(true);
+    // Registry thật: file ảnh có thật trong public/help, alt/caption đầy đủ,
+    // overview nào cũng có ảnh (bổ sung 16:40).
+    expect(HELP_SCREENSHOTS.length).toBeGreaterThanOrEqual(18);
+    const realErrors = checkHelpScreenshots(HELP_TOPICS, HELP_SCREENSHOTS, (src) =>
+      existsSync(join(process.cwd(), 'apps/web/public', src)),
+    );
+    expect(realErrors).toEqual([]);
   });
 });
 
@@ -115,7 +123,7 @@ describe('Help search', () => {
     expect(topicForPath(HELP_TOPICS, '/khong-co')).toBeNull();
   });
 
-  it('nội dung hạt giống vi/en cùng tập chủ đề', () => {
-    expect(Object.keys(HELP_CONTENT_VI).sort()).toEqual(Object.keys(HELP_CONTENT_EN).sort());
+  it('nội dung vi/en đủ mọi chủ đề, đủ 7 mục không rỗng', () => {
+    expect(checkHelpContent(HELP_TOPICS, HELP_CONTENT_VI, HELP_CONTENT_EN)).toEqual([]);
   });
 });
