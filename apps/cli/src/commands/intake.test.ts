@@ -9,7 +9,8 @@ import { intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 
 const onWindows = process.platform === 'win32';
 
-const FAKE_SCRIPT = `#!/usr/bin/env node
+// Shebang tuyệt đối: env sidecar lọc PATH nên env node hỏng trên CI.
+const FAKE_SCRIPT = `#!${process.execPath}
 const cmd = process.argv[2];
 if (cmd === 'doctor') {
   process.stdout.write(JSON.stringify({

@@ -114,7 +114,9 @@ export function fakeOpenJson(overrides?: Record<string, unknown>): Record<string
   };
 }
 
-const FAKE_SCRIPT = `#!/usr/bin/env node
+// Shebang đường tuyệt đối tới node đang chạy test: env sidecar đã lọc
+// PATH, `#!/usr/bin/env node` không tìm thấy node trên CI (gate P6.8.1).
+const FAKE_SCRIPT = `#!${process.execPath}
 import { appendFileSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 const mode = process.env.FAKE_RUNG_MODE ?? 'ok';
