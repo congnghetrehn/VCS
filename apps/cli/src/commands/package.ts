@@ -155,7 +155,15 @@ export async function packageVerifyCommand(
     console.error(`vcs package verify: không đọc được file '${file}'`);
     return 3;
   }
-  const result = await verifyFatPackage(bytes);
+  let result;
+  try {
+    result = await verifyFatPackage(bytes);
+  } catch (err) {
+    console.error(
+      `vcs package verify: gói hỏng không đọc được: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return 3;
+  }
   if (opts.json === true) {
     console.log(JSON.stringify(result, null, 2));
   } else {

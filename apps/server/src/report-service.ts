@@ -13,7 +13,8 @@ import { execFile } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { basename, extname, join, resolve, sep } from 'node:path';
+import { basename, delimiter, extname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 import type { ExpandedProcedure } from '@vcs/fat';
@@ -230,18 +231,27 @@ export class ReportService {
     else {
     const envPath = process.env['VCS_CHROMIUM_PATH'];
     if (envPath !== undefined && envPath !== '') candidates.push(envPath);
-    for (const dir of (process.env['PATH'] ?? '').split(':')) {
+    const win = process.platform === 'win32';
+    const exeNames = win
+      ? ['chrome.exe', 'chromium.exe', 'google-chrome.exe']
+      : ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable'];
+    for (const dir of (process.env['PATH'] ?? '').split(delimiter)) {
       if (dir === '') continue;
-      for (const name of ['chromium', 'chromium-browser', 'google-chrome', 'google-chrome-stable']) {
-        candidates.push(join(dir, name));
-      }
+      for (const name of exeNames) candidates.push(join(dir, name));
     }
-    const pwCache = join(homedir(), '.cache', 'ms-playwright');
+    const pwCache = win
+      ? join(homedir(), 'AppData', 'Local', 'ms-playwright')
+      : join(homedir(), '.cache', 'ms-playwright');
     try {
       for (const entry of readdirSync(pwCache).sort().reverse()) {
         if (!entry.startsWith('chromium')) continue;
-        candidates.push(join(pwCache, entry, 'chrome-linux', 'chrome'));
-        candidates.push(join(pwCache, entry, 'chrome-linux', 'headless_shell'));
+        if (win) {
+          candidates.push(join(pwCache, entry, 'chrome-win', 'chrome.exe'));
+          candidates.push(join(pwCache, entry, 'chrome-win', 'headless_shell.exe'));
+        } else {
+          candidates.push(join(pwCache, entry, 'chrome-linux', 'chrome'));
+          candidates.push(join(pwCache, entry, 'chrome-linux', 'headless_shell'));
+        }
       }
     } catch {
       // Không có cache Playwright — bình thường.
@@ -285,7 +295,7 @@ export class ReportService {
           '--no-sandbox',
           '--no-pdf-header-footer',
           `--print-to-pdf=${pdfPath}`,
-          `file://${htmlPath}`,
+          pathToFileURL(htmlPath).href,
         ],
         { timeout: 60_000 },
       );
@@ -1202,6 +1212,8 @@ export class ReportService {
       if (!ev.mime.startsWith('image/') || ev.size > template.evidenceInlineMaxBytes) continue;
       try {
         const bytes = await this.#artifacts.get(ev.artifactId);
+        // Trần theo byte thật, không tin size khai trong metadata.
+        if (bytes.length > template.evidenceInlineMaxBytes) continue;
         data.set(ev.artifactId, { mime: ev.mime, base64: bytes.toString('base64') });
       } catch {
         // Evidence thiếu bytes: HTML hiện tên+hash, không nhúng giả.
