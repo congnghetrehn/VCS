@@ -104,8 +104,7 @@ export function registerVerifyMutationRoutes(
     }
   });
 
-  fastify.post(
-    '/api/v1/verify/mutation/runs/:id/cancel',
+  fastify.post('/api/v1/verify/mutation/runs/:id/cancel',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       const ctx = requireAction(auth, 'runTests', req, reply);
       if (ctx === undefined) return undefined;
@@ -134,8 +133,7 @@ export function registerVerifyMutationRoutes(
     }
   });
 
-  fastify.get(
-    '/api/v1/verify/mutation/runs/:id',
+  fastify.get('/api/v1/verify/mutation/runs/:id',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       if (requireAction(auth, 'viewData', req, reply) === undefined) return undefined;
       try {
@@ -147,8 +145,7 @@ export function registerVerifyMutationRoutes(
     },
   );
 
-  fastify.post(
-    '/api/v1/verify/mutation/runs/:id/classify',
+  fastify.post('/api/v1/verify/mutation/runs/:id/classify',
     (req: FastifyRequest<{ Params: IdParams }>, reply) => {
       const ctx = requireAction(auth, 'runTests', req, reply);
       if (ctx === undefined) return undefined;
