@@ -764,17 +764,30 @@ export function mapRungOpen(
       ),
     };
   }
-  // Đếm routine opaque, không đếm program chứa chúng (gate P6.8.1:
-  // 2 routine protected trong cùng program phải ra 2).
-  const protectedBlocks = programs.reduce(
-    (n, p) =>
-      n +
-      p.routines.filter(
-        (r) =>
-          typeof r.body === 'object' && 'opaque' in r.body && r.body.opaque.reason === 'protected',
-      ).length,
-    0,
-  );
+  // Đếm routine chứa protected (body opaque hoặc rung opaque, program +
+  // add-on; gate P6.8.1: 2 routine protected cùng program phải ra 2;
+  // gate P6.8.2: rung-level/add-on không được đếm thiếu). Khớp
+  // coverage.protectedBlocks của viewer.
+  const routineProtected = (r: RungRoutine): boolean => {
+    if (typeof r.body !== 'object') return false;
+    if ('opaque' in r.body) return r.body.opaque.reason === 'protected';
+    if ('rungs' in r.body) {
+      return r.body.rungs.some(
+        (rung) => 'opaque' in rung.content && rung.content.opaque.reason === 'protected',
+      );
+    }
+    return false;
+  };
+  const protectedBlocks =
+    programs.reduce((n, p) => n + p.routines.filter(routineProtected).length, 0) +
+    controller.add_ons.reduce(
+      (n, a) =>
+        n +
+        (a.protected
+          ? Math.max(a.routines.filter(routineProtected).length, a.routines.length > 0 ? a.routines.length : 0)
+          : a.routines.filter(routineProtected).length),
+      0,
+    );
   return {
     ok: true,
     value: {

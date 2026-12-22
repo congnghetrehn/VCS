@@ -252,9 +252,17 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                         {s.targets.join(', ')}
                       </td>
                       <td className="border-b border-line px-2 py-2">
+                        {s.kind === 'plc-archive' ? (
+                          <a
+                            data-testid={`source-intake-${s.id}`}
+                            href={`/p/${projectId ?? ''}/data/intake`}
+                          >
+                            {t(lang, 'intake.title')}
+                          </a>
+                        ) : (
+                          <>
                         <Button
                           data-testid={`source-preview-${s.id}`}
-                          
                           onClick={() => {
                             setSelected(s);
                           }}
@@ -279,6 +287,8 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
                           >
                             {t(lang, 'sources.delete')}
                           </Button>
+                        )}
+                          </>
                         )}
                       </td>
                     </tr>

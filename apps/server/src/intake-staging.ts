@@ -4,7 +4,14 @@
 // + sổ + audit ở IntakeService (intake-service.ts).
 
 import { lineDiffText } from '@vcs/analysis';
-import type { IntakeTag, IntakeViewerSnapshot } from '@vcs/importers';
+import {
+  addressBitRange,
+  normalizeAddress,
+  rangesOverlap,
+  type AddressBitRange,
+  type IntakeTag,
+  type IntakeViewerSnapshot,
+} from '@vcs/importers';
 import {
   INTAKE_CATALOG,
   TAG_NAME_RE,
@@ -62,10 +69,31 @@ export function mapIntakeType(dataType: string): DataType | undefined {
 
 /** Địa chỉ Siemens %I/%Q/%M/DB → area; null khi không ánh xạ được. */
 export function areaOfAddress(address: string): TagDef['area'] | null {
-  const m = /^%?([IQM])[BWD]?\d+(\.\d+)?$/.exec(address);
-  if (m !== null) return m[1] as TagDef['area'];
-  if (/^DB\d+\.DB[XBWD]\d+(\.\d+)?$/.test(address)) return 'DB';
-  return null;
+  const parsed = normalizeAddress(address);
+  if (!parsed.ok || parsed.address.symbolic || parsed.address.peripheral) return null;
+  return parsed.address.area;
+}
+
+/** Độ rộng địa chỉ theo kiểu VCS; Bool là bit, String/LReal không cố định. */
+const TYPE_WIDTH: Partial<Record<DataType, 'bit' | 'B' | 'W' | 'D'>> = {
+  Bool: 'bit',
+  Byte: 'B',
+  SInt: 'B',
+  USInt: 'B',
+  Word: 'W',
+  Int: 'W',
+  UInt: 'W',
+  DWord: 'D',
+  DInt: 'D',
+  UDInt: 'D',
+  Real: 'D',
+  Time: 'D',
+};
+
+function rangeOf(controller: string, address: string): AddressBitRange | null {
+  const parsed = normalizeAddress(address);
+  if (!parsed.ok || parsed.address.symbolic || parsed.address.peripheral) return null;
+  return addressBitRange(parsed.address, controller);
 }
 
 function candidateTag(
@@ -79,21 +107,38 @@ function candidateTag(
   if (tag.address === undefined) {
     return { reason: 'thiếu địa chỉ PLC, không suy đoán địa chỉ' };
   }
-  const area = areaOfAddress(tag.address);
-  if (area === null) {
-    return { reason: `địa chỉ '${tag.address}' không ánh xạ được area I/Q/M/DB` };
+  const parsed = normalizeAddress(tag.address);
+  if (!parsed.ok || parsed.address.symbolic || parsed.address.peripheral || parsed.address.area === null) {
+    return {
+      reason: `địa chỉ '${tag.address}' không ánh xạ được area I/Q/M/DB tuyệt đối (sym/peripheral/bit > 7/thiếu bit bị bỏ qua, không suy đoán)`,
+    };
   }
+  const area = parsed.address.area;
   const type = mapIntakeType(tag.dataType);
   if (type === undefined) {
     return {
       reason: `kiểu '${tag.dataType}' không ánh xạ sang kiểu VCS (UDT/array/struct), không tự đổi kiểu`,
     };
   }
+  const width = TYPE_WIDTH[type];
+  // String/LReal (plan mục 6 ánh xạ được): độ dài thật không nằm trong
+  // địa chỉ, chỉ chặn địa chỉ bit; khoảng chồng lấn tính theo size khai
+  // trong địa chỉ (ước lượng dưới, ghi rõ ở rangeOf).
+  if (width === undefined && parsed.address.size === 'bit') {
+    return {
+      reason: `kiểu '${tag.dataType}' không đi với địa chỉ bit '${tag.address}' — lệch width, không tự sửa`,
+    };
+  }
+  if (width !== undefined && parsed.address.size !== width) {
+    return {
+      reason: `kiểu '${tag.dataType}' cần địa chỉ độ rộng ${width} nhưng '${tag.address}' là ${String(parsed.address.size)} — lệch width, không tự sửa`,
+    };
+  }
   const def: TagDef = {
     name: tag.name,
     type,
     area,
-    address: tag.address,
+    address: parsed.address.canonical,
     controller,
     ...(tag.description !== undefined ? { description: tag.description } : {}),
     ...(type === 'Bool' && area === 'I' ? { signal: { kind: 'DI' as const } } : {}),
@@ -116,19 +161,81 @@ export function previewTagStaging(input: {
   archiveName: string;
   tagsFile: string;
   oldText: string;
-  serialize: (tags: TagDef[]) => string;
+  /** Render tags.yaml sau commit (giữ comment/format cũ, chỉ thêm addTags). */
+  serialize: (existing: TagDef[], addTags: TagDef[], oldText: string) => string;
 }): StagingPreview {
   const items: StagingItem[] = [];
   const existingByName = new Map(input.existing.map((t) => [t.name.toLowerCase(), t]));
-  const existingByAddress = new Map<string, TagDef>();
-  for (const t of input.existing) {
-    const key = `${t.controller}:${t.address.toUpperCase()}`;
-    if (!existingByAddress.has(key)) existingByAddress.set(key, t);
-  }
   const seenCandidate = new Map<string, number>();
   for (const tag of input.snapshot.controllerTags) {
     const key = tag.name.toLowerCase();
     seenCandidate.set(key, (seenCandidate.get(key) ?? 0) + 1);
+  }
+  // Chồng lấn địa chỉ (alias): candidate↔tag cũ và candidate↔candidate.
+  // Quét theo khoảng bit đã sắp xếp, không O(n·m) với project lớn.
+  const candidateDefs = new Map<string, TagDef>();
+  for (const tag of input.snapshot.controllerTags) {
+    const c = candidateTag(tag, input.controller, input.archiveName);
+    if ('tag' in c && !candidateDefs.has(tag.name.toLowerCase())) {
+      candidateDefs.set(tag.name.toLowerCase(), c.tag);
+    }
+  }
+  const overlapWithExisting = new Map<string, string>();
+  const existingRanges = input.existing
+    .map((t) => ({ name: t.name, range: rangeOf(t.controller, t.address) }))
+    .filter((r): r is { name: string; range: AddressBitRange } => r.range !== null)
+    .sort((a, b) => (a.range.key === b.range.key ? a.range.start - b.range.start : a.range.key < b.range.key ? -1 : 1));
+  const candidateRanges = [...candidateDefs.values()]
+    .map((t) => ({ name: t.name, range: rangeOf(t.controller, t.address) }))
+    .filter((r): r is { name: string; range: AddressBitRange } => r.range !== null)
+    .sort((a, b) => (a.range.key === b.range.key ? a.range.start - b.range.start : a.range.key < b.range.key ? -1 : 1));
+  {
+    let j = 0;
+    const active: Array<{ name: string; range: AddressBitRange }> = [];
+    for (const cand of candidateRanges) {
+      while (
+        j < existingRanges.length &&
+        ((existingRanges[j] as { range: AddressBitRange }).range.key < cand.range.key ||
+          ((existingRanges[j] as { range: AddressBitRange }).range.key === cand.range.key &&
+            (existingRanges[j] as { range: AddressBitRange }).range.start < cand.range.end))
+      ) {
+        active.push(existingRanges[j] as { name: string; range: AddressBitRange });
+        j += 1;
+      }
+      for (let i = active.length - 1; i >= 0; i -= 1) {
+        const ex = active[i] as { name: string; range: AddressBitRange };
+        if (ex.range.key < cand.range.key || (ex.range.key === cand.range.key && ex.range.end <= cand.range.start)) {
+          active.splice(i, 1);
+          continue;
+        }
+        if (ex.name.toLowerCase() !== cand.name.toLowerCase() && rangesOverlap(ex.range, cand.range)) {
+          overlapWithExisting.set(cand.name.toLowerCase(), ex.name);
+          break;
+        }
+      }
+    }
+  }
+  const overlapWithCandidate = new Map<string, string>();
+  {
+    const active: Array<{ name: string; range: AddressBitRange }> = [];
+    for (const cand of candidateRanges) {
+      for (let i = active.length - 1; i >= 0; i -= 1) {
+        const other = active[i] as { name: string; range: AddressBitRange };
+        if (other.range.key < cand.range.key || (other.range.key === cand.range.key && other.range.end <= cand.range.start)) {
+          active.splice(i, 1);
+          continue;
+        }
+        if (rangesOverlap(other.range, cand.range)) {
+          overlapWithCandidate.set(cand.name.toLowerCase(), other.name);
+          overlapWithCandidate.set(other.name.toLowerCase(), cand.name);
+          // Mọi range active đều chứa cand.start nên đã chồng lấn nhau
+          // và đã được đánh dấu từ trước; break tránh O(n²) khi snapshot
+          // độc khai 100k tag cùng địa chỉ.
+          break;
+        }
+      }
+      active.push(cand);
+    }
   }
   const skippedReasons: string[] = [];
   const pushSkipped = (tag: IntakeTag, reason: string): void => {
@@ -182,12 +289,21 @@ export function previewTagStaging(input: {
       });
       continue;
     }
-    const sameAddress = existingByAddress.get(`${def.controller}:${def.address.toUpperCase()}`);
-    if (sameAddress !== undefined) {
+    const overlapExisting = overlapWithExisting.get(tag.name.toLowerCase());
+    if (overlapExisting !== undefined) {
       items.push({
         ...base,
         state: 'conflict',
-        reason: `địa chỉ ${def.address} đã dùng bởi tag '${sameAddress.name}' — chờ quyết thủ công`,
+        reason: `địa chỉ ${def.address} chồng lấn vùng nhớ của tag hiện tại '${overlapExisting}' — chờ quyết thủ công`,
+      });
+      continue;
+    }
+    const overlapCandidate = overlapWithCandidate.get(tag.name.toLowerCase());
+    if (overlapCandidate !== undefined) {
+      items.push({
+        ...base,
+        state: 'conflict',
+        reason: `địa chỉ ${def.address} chồng lấn vùng nhớ của tag '${overlapCandidate}' ngay trong archive — chờ quyết thủ công`,
       });
       continue;
     }
@@ -236,7 +352,7 @@ export function previewTagStaging(input: {
   const diff = lineDiffText(
     input.tagsFile,
     input.oldText,
-    input.serialize([...input.existing, ...addTags]),
+    input.serialize(input.existing, addTags, input.oldText),
   );
   return { items, summary, diagnostics, diff };
 }

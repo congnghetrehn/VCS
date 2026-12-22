@@ -330,10 +330,29 @@ export function registerIntakeUploadRoute(
             },
           });
           jobId = job.id;
-          await session.jobs.waitFor(job.id);
+          let done = await session.jobs.waitFor(job.id);
           if (failure !== undefined) throw failure;
-          if (captured === undefined) {
-            throw new Error('job intake.upload xong nhưng không có kết quả');
+          if (done !== undefined && done.state !== 'done' && done.state !== 'error' && done.state !== 'cancelled') {
+            // waitFor hết hạn mà job còn queued/running: hủy job và chờ
+            // trạng thái cuối trước khi finally xóa file tạm, tránh job
+            // chạy sau trên file đã xóa (gate P6.8.2).
+            try {
+              session.jobs.cancel(job.id, ctx);
+            } catch {
+              // Job vừa xong giữa hai lần chờ — waitFor dưới đọc trạng thái thật.
+            }
+            done = await session.jobs.waitFor(job.id, 30_000);
+          }
+          if (done?.state !== 'done' || captured === undefined) {
+            throw new IntakeServiceError(409, [
+              diag(
+                'INTAKE-E009',
+                'error',
+                `job intake.upload '${job.id}' kết thúc ở trạng thái ${done?.state ?? 'không rõ'} (hủy/timeout) — chưa ghi sổ, upload lại archive`,
+                undefined,
+                INTAKE_CATALOG.get('INTAKE-E009')?.hint,
+              ),
+            ]);
           }
           result = captured;
         } else {

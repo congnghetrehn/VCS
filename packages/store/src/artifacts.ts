@@ -4,7 +4,7 @@
 // dedupe theo hash. GC không tự xóa: chỉ gcDryRun() liệt kê orphan.
 
 import { createHash, randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream, existsSync } from 'node:fs';
+import { createReadStream, createWriteStream, lstatSync } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -53,6 +53,25 @@ export class ArtifactStore {
     return join(this.#root, id.slice(0, 2), id);
   }
 
+  /** Hash thật của file trên đĩa (stream); null khi thiếu/không phải file thường/symlink. */
+  async #hashOnDisk(target: string): Promise<string | null> {
+    try {
+      const st = lstatSync(target);
+      if (!st.isFile()) return null;
+    } catch {
+      return null;
+    }
+    const hash = createHash('sha256');
+    try {
+      for await (const chunk of createReadStream(target)) {
+        hash.update(chunk as Buffer);
+      }
+    } catch {
+      return null;
+    }
+    return hash.digest('hex');
+  }
+
   async put(
     data: Buffer | string,
     opts: { kind: string; mime: string; meta?: unknown },
@@ -61,13 +80,15 @@ export class ArtifactStore {
     const id = sha256Hex(buf);
     const existing = this.#repo.getArtifact(id);
     const target = this.pathFor(id);
-    if (existing !== undefined && existsSync(target)) {
+    // Dedupe chỉ khi nội dung trên đĩa thật sự khớp hash: file hỏng/
+    // symlink cùng tên không được giữ lại thay bản tốt (gate P6.8.2).
+    if (existing !== undefined && (await this.#hashOnDisk(target)) === id) {
       return { ...existing, deduplicated: true };
     }
     const dir = join(this.#root, id.slice(0, 2));
     try {
       await mkdir(dir, { recursive: true });
-      if (!existsSync(target)) {
+      if ((await this.#hashOnDisk(target)) !== id) {
         const tmp = join(dir, `.tmp-${randomUUID()}`);
         const fh = await open(tmp, 'w');
         try {
@@ -79,9 +100,9 @@ export class ArtifactStore {
         try {
           await rename(tmp, target);
         } catch (err) {
-          // Đua ghi cùng hash: file đích đã có → bỏ temp, coi như dedupe.
+          // Đua ghi cùng hash: file đích đã có và khớp hash → dedupe.
           await unlink(tmp).catch(() => undefined);
-          if (!existsSync(target)) throw err;
+          if ((await this.#hashOnDisk(target)) !== id) throw err;
         }
       }
     } catch (err) {
@@ -146,14 +167,16 @@ export class ArtifactStore {
     const target = this.pathFor(id);
     try {
       await mkdir(join(this.#root, id.slice(0, 2)), { recursive: true });
-      if (existsSync(target)) {
+      if ((await this.#hashOnDisk(target)) === id) {
         await unlink(tmp).catch(() => undefined);
       } else {
+        // File đích hỏng/symlink/không khớp hash: rename đè bằng bản
+        // vừa verify expectedId, không dedupe giữ bản hỏng.
         try {
           await rename(tmp, target);
         } catch (err) {
           await unlink(tmp).catch(() => undefined);
-          if (!existsSync(target)) throw err;
+          if ((await this.#hashOnDisk(target)) !== id) throw err;
         }
       }
     } catch (err) {

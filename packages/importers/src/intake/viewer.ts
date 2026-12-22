@@ -194,11 +194,24 @@ function mapRoutine(routine: RungRoutine): IntakeRoutine {
 }
 
 function routineIsProtected(routine: RungRoutine): boolean {
-  return (
-    typeof routine.body === 'object' &&
-    'opaque' in routine.body &&
-    routine.body.opaque.reason === 'protected'
-  );
+  if (typeof routine.body !== 'object') return false;
+  if ('opaque' in routine.body) return routine.body.opaque.reason === 'protected';
+  if ('rungs' in routine.body) {
+    return routine.body.rungs.some(
+      (rung) => 'opaque' in rung.content && rung.content.opaque.reason === 'protected',
+    );
+  }
+  return false;
+}
+
+function snapshotRoutineIsProtected(routine: IntakeRoutine): boolean {
+  if (routine.body.kind === 'opaque') return routine.body.protected;
+  if (routine.body.kind === 'rungs') {
+    return routine.body.rungs.some(
+      (rung) => rung.content.kind === 'opaque' && rung.content.protected,
+    );
+  }
+  return false;
 }
 
 function mapProgram(program: RungProgram): IntakeProgram {
@@ -248,13 +261,20 @@ function buildCoverage(
   const opaqueByReason: Record<string, number> = {};
   for (const program of snapshot.programs) {
     for (const routine of program.routines) {
-      if (routine.body.kind === 'opaque' && routine.body.protected) {
+      if (snapshotRoutineIsProtected(routine)) {
         protectedBlocks.push({
           program: program.name,
           routine: routine.name,
           kind: program.kind,
           ...(program.number !== undefined ? { number: program.number } : {}),
         });
+      }
+    }
+  }
+  for (const addOn of snapshot.addOns) {
+    for (const routine of addOn.routines) {
+      if (snapshotRoutineIsProtected(routine)) {
+        protectedBlocks.push({ program: addOn.name, routine: routine.name, kind: 'add-on' });
       }
     }
   }
@@ -293,9 +313,29 @@ function buildCoverage(
 // --------------------------------------------------------------------- xref
 
 function operandRoot(text: string): string {
-  const trimmed = text.trim().replace(/^"+|"+$/g, '');
+  const trimmed = text.trim();
+  // Tên quoted có khoảng trắng: "Motor 1".Member → Motor 1.
+  if (trimmed.startsWith('"')) {
+    const end = trimmed.indexOf('"', 1);
+    if (end > 0) return trimmed.slice(1, end);
+  }
   const cut = trimmed.search(/[.[\s(]/);
   return (cut === -1 ? trimmed : trimmed.slice(0, cut)).replace(/^"+|"+$/g, '');
+}
+
+/**
+ * Khớp tên trong routine của `owner`: tag program-scope của chính owner
+ * thắng tag controller trùng tên (không gán một lần dùng cho cả hai).
+ */
+function matchEntries(
+  byRoot: Map<string, IntakeXrefEntry[]>,
+  root: string,
+  owner: string,
+): IntakeXrefEntry[] {
+  const all = byRoot.get(root.toLowerCase()) ?? [];
+  const own = all.filter((e) => e.scope === 'program' && e.owner === owner);
+  if (own.length > 0) return own;
+  return all.filter((e) => e.scope === 'controller');
 }
 
 function effectiveAccess(operand: IntakeOperand): IntakeXrefUse['access'] {
@@ -361,8 +401,8 @@ export function buildIntakeXref(
     list.push(entry);
     byRoot.set(root, list);
   }
-  const matchOperand = (text: string): IntakeXrefEntry[] =>
-    byRoot.get(operandRoot(text).toLowerCase()) ?? [];
+  const matchOperand = (text: string, owner: string): IntakeXrefEntry[] =>
+    matchEntries(byRoot, operandRoot(text), owner);
 
   for (const { owner, routine } of allRoutines(snapshot)) {
     if (routine.body.kind === 'rungs') {
@@ -381,7 +421,7 @@ export function buildIntakeXref(
               ) {
                 continue;
               }
-              for (const entry of matchOperand(operand.text)) {
+              for (const entry of matchOperand(operand.text, owner)) {
                 const access = effectiveAccess(operand);
                 entry.uses.push({
                   program: owner,
@@ -433,11 +473,21 @@ function scanTextLines(
   byRoot: Map<string, IntakeXrefEntry[]>,
   locationPrefix: string | null,
 ): void {
+  // Tokenize mỗi dòng một lượt (quoted name hoặc identifier) rồi tra
+  // byRoot — không O(dòng × tag) regex như bản đầu (project lớn).
+  const tokenRe = /"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*)/g;
   lines.forEach((line, index) => {
-    for (const [root, entriesForRoot] of byRoot) {
-      const pattern = new RegExp(`"?${escapeRegExp(root)}"?(?![A-Za-z0-9_])`, 'i');
-      if (!pattern.test(line)) continue;
-      const assign = new RegExp(`^\\s*"?${escapeRegExp(root)}"?(\\.[A-Za-z0-9_]+)?\\s*:=`, 'i');
+    const seen = new Set<string>();
+    for (const match of line.matchAll(tokenRe)) {
+      const root = (match[1] ?? match[2] ?? '').toLowerCase();
+      if (root === '' || seen.has(root)) continue;
+      const entriesForRoot = matchEntries(byRoot, root, owner);
+      if (entriesForRoot.length === 0) continue;
+      seen.add(root);
+      const assign = new RegExp(
+        `^\\s*"?${escapeRegExp(root)}"?(\\.[A-Za-z0-9_]+)?\\s*:=`,
+        'i',
+      );
       const access: IntakeXrefUse['access'] = assign.test(line) ? 'write' : 'unknown';
       for (const entry of entriesForRoot) {
         entry.uses.push({
@@ -489,7 +539,21 @@ export function buildViewerSnapshot(
       protected: addOn.protected,
       parameters: addOn.parameters.map((t) => mapTag(t, 'add-on', addOn.name)),
       localTags: addOn.local_tags.map((t) => mapTag(t, 'add-on', addOn.name)),
-      routines: addOn.routines.map(mapRoutine),
+      // Add-on khai protected: logic không vào snapshot kể cả khi model
+      // lỡ kèm body text/rungs — chỉ tên/kind + opaque protected.
+      routines: addOn.routines.map((routine) => {
+        const mapped = mapRoutine(routine);
+        if (!addOn.protected || snapshotRoutineIsProtected(mapped)) return mapped;
+        return {
+          ...mapped,
+          body: {
+            kind: 'opaque' as const,
+            opaqueKind: mapped.body.kind,
+            reason: 'protected',
+            protected: true,
+          },
+        };
+      }),
     };
   });
   const dataTypes: IntakeDataType[] = controller.data_types.map((dt) => {

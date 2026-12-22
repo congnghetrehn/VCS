@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { RungHealth } from '@vcs/importers';
 import { AuthLite, generateRoleToken } from '../../auth.js';
 import type { IntakeService } from '../../intake-service.js';
+import type { JobService } from '../../jobs.js';
 import {
   registerIntakeProjectRoutes,
   registerIntakeRoutes,
@@ -229,6 +230,43 @@ describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
       payload: Buffer.from('zip!'),
     });
     expect(origin.statusCode).toBe(403);
+    await fastify.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('gate: upload lớn job bị hủy khi queued → 409 INTAKE-E009, không 500', async () => {
+    const engineer = generateRoleToken('engineer');
+    const auth = new AuthLite({
+      bindHost: '127.0.0.1',
+      tokenHashes: { engineer: engineer.hash },
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-intake-job-'));
+    const fastify = Fastify();
+    fastify.addContentTypeParser('application/octet-stream', (_req, payload, done) => {
+      done(null, payload);
+    });
+    const jobs = {
+      submit: () => ({ id: 'job-1' }),
+      waitFor: () => Promise.resolve({ id: 'job-1', state: 'cancelled' }),
+      cancel: () => ({ id: 'job-1', state: 'cancelled' }),
+    } as unknown as JobService;
+    registerIntakeUploadRoute(fastify, {
+      auth,
+      maxUploadBytes: 16 * 1024 * 1024,
+      session: () => ({ intake: stubService(), dir, jobs }),
+    });
+    const res = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives',
+      headers: {
+        authorization: `Bearer ${engineer.token}`,
+        'content-type': 'application/octet-stream',
+        'x-vcs-filename': encodeURIComponent('big.zap21'),
+      },
+      payload: Buffer.alloc(5 * 1024 * 1024 + 1, 1),
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json<{ error: { code: string } }>().error.code).toBe('INTAKE-E009');
     await fastify.close();
     rmSync(dir, { recursive: true, force: true });
   });

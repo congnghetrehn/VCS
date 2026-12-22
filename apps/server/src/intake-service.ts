@@ -9,13 +9,15 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import ExcelJS from 'exceljs';
+import { isMap, isSeq, parseDocument } from 'yaml';
 import {
   SOURCES_FILE,
   parseSourcesFile,
@@ -27,6 +29,7 @@ import {
 } from '@vcs/analysis';
 import {
   inspectArchiveWithViewer,
+  parseIntakeSnapshot,
   safetyNetCheck,
   serializeTags,
   type InspectArchiveOptions,
@@ -37,6 +40,7 @@ import {
 import {
   INTAKE_CATALOG,
   TAGS_SHAPE,
+  isProjectRelativePath,
   diag,
   hasErrors,
   parseYamlWithSchema,
@@ -115,8 +119,39 @@ export class IntakeService {
     this.#onChanged = deps.onChanged;
   }
 
+  /**
+   * Đường tuyệt đối trong dự án. Chặn traversal/tuyệt đối/backslash/
+   * `.vcs/` và symlink thoát gốc — `files.tags` trong vcs.project.yaml
+   * là dữ liệu dự án (có thể từ repo người khác), commit staging không
+   * được ghi ra ngoài dự án hay đè file cấu hình/sổ nguồn.
+   */
   #abs(rel: string): string {
-    return join(this.#dir, ...rel.split('/'));
+    if (
+      !isProjectRelativePath(rel) ||
+      rel.split('/').includes('.vcs')
+    ) {
+      throw intakeError(
+        422,
+        'INTAKE-E017',
+        `đường dẫn '${rel}' không hợp lệ cho tag staging (phải tương đối trong dự án, không .., tuyệt đối, backslash hay .vcs/) — sửa files.tags trong vcs.project.yaml`,
+      );
+    }
+    const root = resolve(this.#dir);
+    const abs = join(root, ...rel.split('/'));
+    let probe = abs;
+    while (!existsSync(probe) && probe !== root) probe = dirname(probe);
+    if (existsSync(probe)) {
+      const rootReal = existsSync(root) ? realpathSync(root) : root;
+      const relReal = relative(rootReal, realpathSync(probe));
+      if (relReal === '..' || relReal.startsWith(`..${sep}`)) {
+        throw intakeError(
+          422,
+          'INTAKE-E017',
+          `đường dẫn '${rel}' thoát gốc dự án qua symlink — bị chặn, chưa ghi file nào`,
+        );
+      }
+    }
+    return abs;
   }
 
   readLedger(): SourcesFile {
@@ -204,10 +239,11 @@ export class IntakeService {
     signal?: AbortSignal;
     onProgress?: (message: string) => void;
   }): Promise<{ entry: SourceEntry; snapshot: IntakeViewerSnapshot }> {
-    input.onProgress?.(`inspect ${input.filename} qua sidecar rung`);
+    const filename = sanitizeFilename(input.filename) || 'archive.bin';
+    input.onProgress?.(`inspect ${filename} qua sidecar rung`);
     const result = await this.#inspect(input.tempPath, {
       ...this.#inspectOptions,
-      displayName: input.filename,
+      displayName: filename,
       ...(input.signal !== undefined ? { signal: input.signal } : {}),
     });
     if (!result.ok || result.snapshot === undefined || result.counts === undefined) {
@@ -217,27 +253,39 @@ export class IntakeService {
       );
     }
     const snapshot = result.snapshot;
+    if (
+      snapshot.fingerprint !== (result.fingerprint ?? snapshot.fingerprint) ||
+      snapshot.fileSha256 !== result.fileSha256 ||
+      snapshot.fileSizeBytes !== result.fileSizeBytes ||
+      !countsEqual(snapshot.counts, result.counts)
+    ) {
+      throw intakeError(
+        422,
+        'INTAKE-E010',
+        'snapshot viewer không khớp kết quả inspect (fingerprint/hash/counts) — không ghi sổ/artifact',
+      );
+    }
     input.onProgress?.('lưu file gốc + snapshot vào ArtifactStore');
     const original = await this.#artifacts.putFile(input.tempPath, {
       kind: 'plc-archive',
       mime: 'application/octet-stream',
       expectedId: result.fileSha256,
-      meta: { filename: input.filename, fingerprint: result.fingerprint },
+      meta: { filename, fingerprint: result.fingerprint },
     });
     const snapshotArtifact = await this.#artifacts.put(JSON.stringify(snapshot), {
       kind: 'intake-snapshot',
       mime: 'application/json',
-      meta: { filename: input.filename, fingerprint: result.fingerprint },
+      meta: { filename, fingerprint: result.fingerprint },
     });
     const file = this.readLedger();
     const id = uniqueSourceId(
-      slugifySourceId(input.filename, 'plc-archive'),
+      slugifySourceId(filename, 'plc-archive'),
       new Set(file.sources.map((s) => s.id)),
     );
     const entry: SourceEntry = {
       id,
       kind: 'plc-archive',
-      name: input.filename,
+      name: filename,
       path: `.vcs/artifacts/${result.fileSha256.slice(0, 2)}/${result.fileSha256}`,
       hash: result.fileSha256,
       lastImportAt: this.#now().toISOString(),
@@ -263,7 +311,7 @@ export class IntakeService {
       action: 'intake.uploaded',
       entity: id,
       detail: {
-        filename: input.filename,
+        filename,
         fileSizeBytes: result.fileSizeBytes,
         counts: result.counts,
         protectedBlocks: entry.intake?.protectedBlocks,
@@ -291,18 +339,27 @@ export class IntakeService {
     }
     let snapshot: IntakeViewerSnapshot;
     try {
-      const parsed = JSON.parse(raw.toString('utf8')) as Record<string, unknown>;
-      if (parsed['schemaVersion'] !== 1 || parsed['fingerprint'] !== intake.fingerprint) {
-        throw intakeError(
-          422,
-          'INTAKE-E016',
-          `snapshot viewer của '${id}' không khớp sổ (schemaVersion/fingerprint) — upload lại archive`,
-        );
-      }
-      snapshot = parsed as unknown as IntakeViewerSnapshot;
+      snapshot = parseIntakeSnapshot(JSON.parse(raw.toString('utf8')) as unknown);
     } catch (err) {
-      if (err instanceof IntakeServiceError) throw err;
-      throw intakeError(422, 'INTAKE-E016', `snapshot viewer của '${id}' không parse được JSON`);
+      throw intakeError(
+        422,
+        'INTAKE-E016',
+        `snapshot viewer của '${id}' sai schema/không parse được (${err instanceof Error ? err.message : String(err)}) — upload lại archive`,
+      );
+    }
+    if (
+      snapshot.fingerprint !== intake.fingerprint ||
+      snapshot.fileSha256 !== entry.hash ||
+      snapshot.fileSizeBytes !== intake.fileSizeBytes ||
+      snapshot.modelVersion !== intake.modelVersion ||
+      !countsEqual(snapshot.counts, intake.counts) ||
+      snapshot.coverage.protectedBlocks.length !== intake.protectedBlocks
+    ) {
+      throw intakeError(
+        422,
+        'INTAKE-E016',
+        `snapshot viewer của '${id}' không khớp sổ (fingerprint/hash/counts/protected) — upload lại archive`,
+      );
     }
     return { entry, snapshot };
   }
@@ -351,6 +408,13 @@ export class IntakeService {
         'dự án chưa khai controller nào trong vcs.project.yaml — tag staging cần controller đích, khai controller rồi preview lại',
       );
     }
+    if (tagsFile === 'vcs.project.yaml' || tagsFile === SOURCES_FILE) {
+      throw intakeError(
+        422,
+        'INTAKE-E017',
+        `files.tags trỏ vào '${tagsFile}' (file cấu hình/sổ nguồn) — tag staging không ghi đè file hệ thống, sửa files.tags trong vcs.project.yaml`,
+      );
+    }
     const tagsAbs = this.#abs(tagsFile);
     const oldText = existsSync(tagsAbs) ? readFileSync(tagsAbs, 'utf8') : '';
     let existing: TagDef[] = [];
@@ -376,7 +440,7 @@ export class IntakeService {
       archiveName: entry.name,
       tagsFile: ctx.tagsFile,
       oldText: ctx.oldText,
-      serialize: serializeTags,
+      serialize: renderTagsYaml,
     });
     return {
       ...preview,
@@ -400,6 +464,13 @@ export class IntakeService {
     tagsHash: string;
     summary: StagingPreview['summary'];
   }> {
+    if (input.selected.length === 0) {
+      throw intakeError(
+        422,
+        'INTAKE-E017',
+        'chưa tick tag nào để commit — commit rỗng bị chặn, chưa ghi file nào',
+      );
+    }
     const preview = await this.previewStaging(id);
     if (input.expectedTagsHash !== preview.tagsHash) {
       throw intakeError(
@@ -425,10 +496,20 @@ export class IntakeService {
       .filter((i) => i.state === 'add' && i.tag !== undefined && selectedSet.has(i.name))
       .map((i) => i.tag as NonNullable<typeof i.tag>);
     const ctx = this.#stagingContext();
+    // Kiểm lại hash trên bản đọc tươi ngay trước ghi: tags.yaml đổi
+    // trong lúc commit (sau re-preview) thì chặn, không ghi đè lặng lẽ.
+    const freshHash = createHash('sha256').update(ctx.oldText).digest('hex');
+    if (freshHash !== input.expectedTagsHash) {
+      throw intakeError(
+        412,
+        'INTAKE-E017',
+        `${ctx.tagsFile} đã đổi trong lúc commit — preview lại rồi chọn lại, chưa ghi file nào`,
+      );
+    }
     const newTags = [...ctx.existing, ...addTags];
     const safety = safetyNetCheck(newTags, ctx.tagsFile);
     if (hasErrors(safety)) throw new IntakeServiceError(422, safety);
-    const newText = serializeTags(newTags);
+    const newText = renderTagsYaml(ctx.existing, addTags, ctx.oldText);
     const entry = this.entry(id);
     const updated: SourceEntry = {
       ...entry,
@@ -468,7 +549,7 @@ export class IntakeService {
   ): Promise<{ filename: string; mime: string; bytes: Buffer }> {
     const { entry, snapshot } = await this.get(id);
     const rows = tagRows(snapshot);
-    const base = entry.name.replace(/\.[^.]+$/, '');
+    const base = sanitizeFilename(entry.name.replace(/\.[^.]+$/, '')) || 'intake';
     let bytes: Buffer;
     let mime: string;
     if (format === 'csv') {
@@ -493,6 +574,59 @@ export class IntakeService {
     });
     return { filename: `${base}-tags.${format}`, mime, bytes };
   }
+}
+
+/** So counts theo từng trường (không phụ thuộc thứ tự khóa JSON/YAML). */
+function countsEqual(
+  a: IntakeViewerSnapshot['counts'],
+  b: IntakeViewerSnapshot['counts'],
+): boolean {
+  return (
+    a.programs === b.programs && a.dataTypes === b.dataTypes && a.tags === b.tags &&
+    a.routines === b.routines && a.rungs === b.rungs && a.textLines === b.textLines &&
+    a.modules === b.modules && a.tasks === b.tasks && a.addOns === b.addOns &&
+    a.diagnostics.error === b.diagnostics.error &&
+    a.diagnostics.warning === b.diagnostics.warning &&
+    a.diagnostics.info === b.diagnostics.info
+  );
+}
+
+/** Tên file hiển thị/xuất: bỏ đường dẫn + ký tự điều khiển, cắt 200 ký tự. */
+export function sanitizeFilename(name: string): string {
+  const base = name.split(/[\\/]/).pop() ?? '';
+  let clean = '';
+  for (let i = 0; i < base.length; i += 1) {
+    const code = base.charCodeAt(i);
+    if (code >= 32 && code !== 127) clean += base.charAt(i);
+  }
+  return clean.trim().slice(0, 200);
+}
+
+/**
+ * Render tags.yaml sau staging: chỉ nối tag mới vào Document YAML cũ
+ * (giữ comment/thứ tự/format của kỹ sư), file trống/không có seq tags
+ * thì dump toàn bộ. Kết quả phải parse lại đúng existing+addTags,
+ * lệch là lỗi ồn ào chứ không ghi file sai.
+ */
+export function renderTagsYaml(existing: TagDef[], addTags: TagDef[], oldText: string): string {
+  if (oldText.trim() === '' || addTags.length === 0) {
+    return oldText.trim() === '' ? serializeTags([...existing, ...addTags]) : oldText;
+  }
+  const doc = parseDocument(oldText, { strict: true, uniqueKeys: true });
+  if (doc.errors.length > 0 || !isMap(doc.contents)) return serializeTags([...existing, ...addTags]);
+  const seq = doc.get('tags', true);
+  if (!isSeq(seq)) return serializeTags([...existing, ...addTags]);
+  for (const tag of addTags) seq.add(doc.createNode(tag));
+  const text = doc.toString();
+  const parsed = parseYamlWithSchema('tags.yaml', text, tagsFileSchema, { shape: TAGS_SHAPE });
+  if (parsed.value === undefined || parsed.value.tags.length !== existing.length + addTags.length) {
+    throw intakeError(
+      422,
+      'INTAKE-E017',
+      'render tags.yaml sau staging không parse lại khớp số tag — chưa ghi file nào, kiểm tra tags.yaml (anchor/alias lạ?)',
+    );
+  }
+  return text;
 }
 
 const TAG_HEADER = ['scope', 'owner', 'name', 'type', 'address', 'usage', 'description'];
@@ -520,7 +654,12 @@ function tagRows(snapshot: IntakeViewerSnapshot): string[][] {
 }
 
 function toCsv(rows: string[][]): string {
-  const esc = (cell: string): string =>
-    /[",\n\r]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+  // Chống formula injection: ô từ archive không tin cậy bắt đầu bằng
+  // = + - @ (kể cả sau khoảng trắng/tab) bị Excel/Sheets hiểu là công
+  // thức — tiền tố dấu nháy đơn để hiện nguyên văn.
+  const esc = (cell: string): string => {
+    const safe = /^\s*[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
   return `${rows.map((r) => r.map(esc).join(',')).join('\r\n')}\r\n`;
 }

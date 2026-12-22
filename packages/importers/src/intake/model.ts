@@ -3,7 +3,8 @@
 // diagnostic/fingerprint; tên riêng hãng chỉ nằm ở facts/diagnostic chi
 // tiết. Rung chỉ intake/tư vấn, exporter Openness vẫn nguồn chuẩn FAT.
 
-import { INTAKE_CATALOG, type Diagnostic } from '@vcs/schemas';
+import { z } from 'zod';
+import { INTAKE_CATALOG, diagnosticSchema, type Diagnostic } from '@vcs/schemas';
 
 /** Giới hạn mặc định archive + sidecar (cấu hình được, plan mục 5). */
 export interface IntakeLimits {
@@ -362,3 +363,290 @@ export interface IntakeViewerSnapshot {
 export type IntakeInspectWithViewerResult = IntakeInspectResult & {
   snapshot?: IntakeViewerSnapshot;
 };
+
+// ---------------------------------------------------------- snapshot schema
+// Snapshot artifact đọc lại từ `.vcs/` là dữ liệu ngoài (sổ/artifact có
+// thể bị sửa tay): validate zod strict trước khi dùng, sai cấu trúc là
+// INTAKE-E016 ở caller — không cast mù rồi crash 500 ở export/viewer.
+
+const nonNegInt = z.number().int().min(0);
+const countsSchema = z.strictObject({
+  programs: nonNegInt,
+  dataTypes: nonNegInt,
+  tags: nonNegInt,
+  routines: nonNegInt,
+  rungs: nonNegInt,
+  textLines: nonNegInt,
+  modules: nonNegInt,
+  tasks: nonNegInt,
+  addOns: nonNegInt,
+  diagnostics: z.strictObject({ error: nonNegInt, warning: nonNegInt, info: nonNegInt }),
+});
+
+const tagSchema: z.ZodType = z.lazy(() =>
+  z.strictObject({
+    name: z.string(),
+    dataType: z.string(),
+    dimensions: z.string().optional(),
+    description: z.string().optional(),
+    usage: z.string(),
+    kind: z.string(),
+    aliasFor: z.string().optional(),
+    address: z.string().optional(),
+    constant: z.boolean(),
+    initialValue: z.string().optional(),
+    safety: z.boolean(),
+    externalAccess: z.string().optional(),
+    scope: z.enum(['controller', 'program', 'data-type', 'add-on', 'member']),
+    owner: z.string().optional(),
+    members: z.array(tagSchema),
+    config: z.record(z.string(), z.string()),
+  }),
+);
+
+const nodeSchema: z.ZodType = z.lazy(() =>
+  z.union([
+    z.strictObject({ kind: z.literal('series'), children: z.array(nodeSchema) }),
+    z.strictObject({ kind: z.literal('parallel'), children: z.array(nodeSchema) }),
+    z.strictObject({
+      kind: z.literal('instruction'),
+      instruction: z.strictObject({
+        mnemonic: z.string(),
+        canonical: z.string().optional(),
+        role: z.string(),
+        symbol: z.string(),
+        negated: z.boolean().optional(),
+        edge: z.string().optional(),
+        latch: z.string().optional(),
+        instance: z.string().optional(),
+        operands: z.array(
+          z.strictObject({
+            pin: z.string().optional(),
+            direction: z.string(),
+            negated: z.boolean(),
+            text: z.string().optional(),
+            kind: z.string(),
+            access: z.string(),
+            label: z.string().optional(),
+            power: nodeSchema.optional(),
+          }),
+        ),
+        attrs: z.record(z.string(), z.string()),
+      }),
+    }),
+  ]),
+);
+
+const opaqueSchema = {
+  opaqueKind: z.string(),
+  reason: z.string(),
+  protected: z.boolean(),
+  text: z.string().optional(),
+};
+
+const routineSchema = z.strictObject({
+  name: z.string(),
+  kind: z.string(),
+  language: z.string(),
+  sourceLanguage: z.string().optional(),
+  safety: z.boolean(),
+  description: z.string().optional(),
+  pendingEdits: z.boolean(),
+  folder: z.string().optional(),
+  body: z.union([
+    z.strictObject({ kind: z.literal('empty') }),
+    z.strictObject({
+      kind: z.literal('rungs'),
+      rungs: z.array(
+        z.strictObject({
+          number: z.number().int(),
+          label: z.string().optional(),
+          title: z.string().optional(),
+          comment: z.string().optional(),
+          content: z.union([
+            z.strictObject({ kind: z.literal('ladder'), node: nodeSchema }),
+            z.strictObject({
+              kind: z.literal('text'),
+              language: z.string(),
+              lines: z.array(z.string()),
+            }),
+            z.strictObject({ kind: z.literal('opaque'), ...opaqueSchema }),
+          ]),
+        }),
+      ),
+    }),
+    z.strictObject({ kind: z.literal('text'), lines: z.array(z.string()) }),
+    z.strictObject({ kind: z.literal('opaque'), ...opaqueSchema }),
+  ]),
+});
+
+export const intakeSnapshotSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  fileName: z.string(),
+  fileSizeBytes: nonNegInt,
+  fileSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  archiveEntries: nonNegInt.optional(),
+  fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+  rungVersion: z.string().optional(),
+  modelVersion: z.number().int().min(1),
+  counts: countsSchema,
+  facts: z.array(z.strictObject({ label: z.string(), value: z.string() })),
+  diagnostics: z.array(diagnosticSchema),
+  source: z.strictObject({
+    format: z.string(),
+    convention: z.string(),
+    reader: z.string(),
+    software: z.string().optional(),
+    softwareVersion: z.string().optional(),
+    exportKind: z.string(),
+  }),
+  controller: z.strictObject({
+    name: z.string(),
+    description: z.string().optional(),
+    processor: z.string().optional(),
+    revision: z.string().optional(),
+  }),
+  controllerTags: z.array(tagSchema),
+  programs: z.array(
+    z.strictObject({
+      name: z.string(),
+      kind: z.string(),
+      description: z.string().optional(),
+      folder: z.string().optional(),
+      safety: z.boolean(),
+      disabled: z.boolean(),
+      mainRoutine: z.string().optional(),
+      faultRoutine: z.string().optional(),
+      children: z.array(z.string()),
+      number: z.string().optional(),
+      declaration: z.string().optional(),
+      tags: z.array(tagSchema),
+      routines: z.array(routineSchema),
+      config: z.record(z.string(), z.string()),
+    }),
+  ),
+  dataTypes: z.array(
+    z.strictObject({
+      name: z.string(),
+      kind: z.string(),
+      description: z.string().optional(),
+      baseType: z.string().optional(),
+      safety: z.boolean(),
+      declaration: z.string().optional(),
+      members: z.array(tagSchema),
+    }),
+  ),
+  addOns: z.array(
+    z.strictObject({
+      name: z.string(),
+      description: z.string().optional(),
+      revision: z.string().optional(),
+      vendor: z.string().optional(),
+      safety: z.boolean(),
+      protected: z.boolean(),
+      parameters: z.array(tagSchema),
+      localTags: z.array(tagSchema),
+      routines: z.array(routineSchema),
+    }),
+  ),
+  tasks: z.array(
+    z.strictObject({
+      name: z.string(),
+      description: z.string().optional(),
+      kind: z.string(),
+      rate: z.string().optional(),
+      priority: z.string().optional(),
+      safety: z.boolean(),
+      inhibited: z.boolean(),
+      programs: z.array(z.string()),
+    }),
+  ),
+  modules: z.array(
+    z.strictObject({
+      name: z.string(),
+      catalogNumber: z.string().optional(),
+      revision: z.string().optional(),
+      parent: z.string().optional(),
+      inhibited: z.boolean(),
+      description: z.string().optional(),
+    }),
+  ),
+  coverage: z.strictObject({
+    counts: countsSchema,
+    protectedBlocks: z.array(
+      z.strictObject({
+        program: z.string(),
+        routine: z.string(),
+        kind: z.string(),
+        number: z.string().optional(),
+      }),
+    ),
+    routinesByBody: z.strictObject({
+      rungs: nonNegInt,
+      text: nonNegInt,
+      opaque: nonNegInt,
+      empty: nonNegInt,
+    }),
+    opaqueByReason: z.record(z.string(), nonNegInt),
+    tagsWithAddress: nonNegInt,
+    tagsWithoutAddress: nonNegInt,
+    controllerTags: nonNegInt,
+    programTags: nonNegInt,
+    diagnosticsByCode: z.record(z.string(), nonNegInt),
+  }),
+  xref: z.array(
+    z.strictObject({
+      tag: z.string(),
+      scope: z.enum(['controller', 'program', 'data-type', 'add-on', 'member']),
+      owner: z.string().optional(),
+      address: z.string().optional(),
+      dataType: z.string(),
+      uses: z.array(
+        z.strictObject({
+          program: z.string(),
+          routine: z.string(),
+          location: z.string(),
+          instruction: z.string().optional(),
+          operand: z.string(),
+          access: z.enum(['read', 'write', 'read_write', 'unknown']),
+          source: z.enum(['ladder', 'text']),
+        }),
+      ),
+      conditionFor: z.array(z.string()),
+    }),
+  ),
+});
+
+/** Parse snapshot artifact; sai schema → throw Error nêu trường lệch. */
+export function parseIntakeSnapshot(raw: unknown): IntakeViewerSnapshot {
+  const parsed = intakeSnapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .slice(0, 5)
+      .map((i) => `${i.path.join('.') || '(gốc)'}: ${i.message}`)
+      .join('; ');
+    throw new Error(`snapshot sai schema — ${issues}`);
+  }
+  // Protected không được mang text opaque kể cả khi artifact bị sửa tay
+  // chèn vào: snapshot hợp lệ do viewer dựng không bao giờ có text này.
+  const checkRoutine = (routine: IntakeRoutine): void => {
+    const bodies: Array<{ protected: boolean; text?: string }> = [];
+    if (routine.body.kind === 'opaque') bodies.push(routine.body);
+    if (routine.body.kind === 'rungs') {
+      for (const rung of routine.body.rungs) {
+        if (rung.content.kind === 'opaque') bodies.push(rung.content);
+      }
+    }
+    for (const body of bodies) {
+      if (body.protected && body.text !== undefined) {
+        throw new Error(`snapshot chứa text opaque protected ở routine '${routine.name}'`);
+      }
+    }
+  };
+  // boundary: schema strict trên mirror IntakeViewerSnapshot; zod output
+  // optional mang `| undefined` nên cast tại biên đã validate này.
+  const snapshot = parsed.data as unknown as IntakeViewerSnapshot;
+  for (const program of snapshot.programs) program.routines.forEach(checkRoutine);
+  for (const addOn of snapshot.addOns) addOn.routines.forEach(checkRoutine);
+  return snapshot;
+}

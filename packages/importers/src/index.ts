@@ -124,6 +124,8 @@ export type {
 export {
   DEFAULT_INTAKE_LIMITS,
   intakeDiag,
+  intakeSnapshotSchema,
+  parseIntakeSnapshot,
   resolveIntakeLimits,
 } from './intake/model.js';
 export type {

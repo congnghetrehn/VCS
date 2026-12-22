@@ -479,6 +479,8 @@ export class SourceService {
     if (entry === undefined) {
       throw srcError(404, 'SRC-E003', `không tìm thấy nguồn '${id}' trong sổ`, SOURCES_FILE);
     }
+    // plc-archive xóa qua intake để audit intake.removed (gate P6.8.2).
+    plcArchiveGuard(entry.kind);
     this.#transact([
       { rel: SOURCES_FILE, content: Buffer.from(serializeSourcesFile(removeSource(file, id)), 'utf8') },
     ]);

@@ -101,7 +101,7 @@ function snapshot(fileSha256: string): IntakeViewerSnapshot {
       {
         name: 'Speed_PV',
         dataType: 'Real',
-        address: '%IW64',
+        address: '%ID64',
         usage: 'global',
         kind: 'base',
         constant: false,
@@ -374,5 +374,102 @@ describe('IntakeService P6.8.2', () => {
       }),
     ).rejects.toMatchObject({ status: 412 });
     expect(readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8')).toBe(before);
+  });
+
+  it('gate: files.tags traversal bị chặn, không ghi ngoài dự án', async () => {
+    const { dir, svc, tempPath } = await setup();
+    const projectPath = join(dir, 'vcs.project.yaml');
+    writeFileSync(projectPath, readFileSync(projectPath, 'utf8').replace(
+      'controllers:', 'files:\n  tags: ../escape-p682.yaml\ncontrollers:'));
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    await expect(svc.previewStaging(entry.id)).rejects.toMatchObject({
+      diagnostics: [expect.objectContaining({ code: 'INTAKE-E017' })],
+    });
+    expect(existsSync(join(dir, '..', 'escape-p682.yaml'))).toBe(false);
+  });
+
+  it('gate: chồng lấn địa chỉ + lệch width không vào nhóm add', async () => {
+    const sha = createHash('sha256').update(Buffer.from('zip!')).digest('hex');
+    const inspect: IntakeInspectFn = () => {
+      const snap = snapshot(sha);
+      const mk = (name: string, dataType: string, address: string) => ({
+        name, dataType, address, usage: 'global', kind: 'base',
+        constant: false, safety: false, scope: 'controller' as const, members: [], config: {},
+      });
+      snap.controllerTags = [
+        mk('A_Out', 'Bool', '%Q8.0'),
+        mk('B_Out', 'Bool', '%Q8.0'),
+        mk('OverlapByte', 'Byte', '%MB9'),
+        mk('BadBool', 'Bool', '%IB0'),
+        mk('BadReal', 'Real', '%IW64'),
+        mk('BadBit', 'Bool', '%I0.8'),
+      ];
+      return Promise.resolve({
+        ok: true, outcome: 'readable', fileName: 'x.zap21', fileSizeBytes: 4,
+        fileSha256: sha, counts: snap.counts, facts: [], fingerprint: snap.fingerprint,
+        protectedBlocks: 0, rungVersion: '0.1.0', modelVersion: 1, diagnostics: [], snapshot: snap,
+      });
+    };
+    const { svc, tempPath } = await setup(inspect);
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const preview = await svc.previewStaging(entry.id);
+    const byName = new Map(preview.items.map((i) => [i.name, i.state]));
+    expect(byName.get('A_Out')).toBe('conflict');
+    expect(byName.get('B_Out')).toBe('conflict');
+    expect(byName.get('OverlapByte')).toBe('conflict');
+    expect(byName.get('BadBool')).toBe('skipped');
+    expect(byName.get('BadReal')).toBe('skipped');
+    expect(byName.get('BadBit')).toBe('skipped');
+    expect(preview.summary.add).toBe(0);
+  });
+
+  it('gate: commit rỗng bị chặn; commit thật giữ comment tags.yaml', async () => {
+    const { dir, svc, tempPath } = await setup();
+    const tagsPath = join(dir, 'tags', 'tags.yaml');
+    writeFileSync(tagsPath, `# comment ky su\n${readFileSync(tagsPath, 'utf8')}`);
+    const { entry } = await svc.upload({ tempPath, filename: 'x.zap21', actor: ENGINEER });
+    const preview = await svc.previewStaging(entry.id);
+    const before = readFileSync(tagsPath, 'utf8');
+    await expect(svc.commitStaging(entry.id, {
+      selected: [], expectedTagsHash: preview.tagsHash, actor: ENGINEER,
+    })).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INTAKE-E017' })] });
+    expect(readFileSync(tagsPath, 'utf8')).toBe(before);
+    await svc.commitStaging(entry.id, {
+      selected: ['Motor_Run'], expectedTagsHash: preview.tagsHash, actor: ENGINEER,
+    });
+    const after = readFileSync(tagsPath, 'utf8');
+    expect(after).toContain('# comment ky su');
+    expect(after).toContain('Motor_Run');
+  });
+
+  it('gate: CSV formula injection + filename traversal + snapshot sai schema', async () => {
+    const sha = createHash('sha256').update(Buffer.from('zip!')).digest('hex');
+    const inspect: IntakeInspectFn = () => {
+      const snap = snapshot(sha);
+      const first = snap.controllerTags[0];
+      if (first !== undefined) first.description = '=cmd|calc';
+      return Promise.resolve({
+        ok: true, outcome: 'readable', fileName: 'x.zap21', fileSizeBytes: 4,
+        fileSha256: sha, counts: snap.counts, facts: [], fingerprint: snap.fingerprint,
+        protectedBlocks: 0, rungVersion: '0.1.0', modelVersion: 1, diagnostics: [], snapshot: snap,
+      });
+    };
+    const { dir, svc, artifacts, tempPath } = await setup(inspect);
+    const { entry } = await svc.upload({
+      tempPath, filename: '../../evil.zap21', actor: ENGINEER,
+    });
+    expect(entry.name).toBe('evil.zap21');
+    const csv = await svc.exportTags(entry.id, 'csv', { actor: 'wit', role: 'witness' });
+    expect(csv.bytes.toString('utf8')).not.toContain(',=cmd');
+    expect(csv.bytes.toString('utf8')).toContain("'=cmd");
+    const bad = await artifacts.put(
+      JSON.stringify({ schemaVersion: 1, fingerprint: 'f'.repeat(64), controllerTags: 'x' }),
+      { kind: 'intake-snapshot', mime: 'application/json' },
+    );
+    const ledgerPath = join(dir, 'sources', 'sources.yaml');
+    writeFileSync(ledgerPath, readFileSync(ledgerPath, 'utf8').replace(
+      entry.intake?.snapshotArtifact ?? '', bad.id));
+    await expect(svc.exportTags(entry.id, 'csv', { actor: 'wit', role: 'witness' }))
+      .rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'INTAKE-E016' })] });
   });
 });

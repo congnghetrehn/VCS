@@ -119,6 +119,21 @@ describe('ArtifactStore', () => {
     ).rejects.toThrow(/STO-E003|hash/);
   });
 
+  it('gate: putFile/put dedupe không giữ artifact hỏng cùng tên hash', async () => {
+    const { dir, artifacts } = setup();
+    const src = join(dir, 'a.zap21');
+    writeFileSync(src, Buffer.from('zip!'));
+    const put = await artifacts.putFile(src, { kind: 'plc-archive', mime: 'application/octet-stream' });
+    writeFileSync(artifacts.pathFor(put.id), 'corrupted!');
+    await artifacts.putFile(src, {
+      kind: 'plc-archive', mime: 'application/octet-stream', expectedId: put.id,
+    });
+    expect((await artifacts.get(put.id)).toString()).toBe('zip!');
+    writeFileSync(artifacts.pathFor(put.id), 'corrupted-again');
+    await artifacts.put(Buffer.from('zip!'), { kind: 'plc-archive', mime: 'application/octet-stream' });
+    expect((await artifacts.get(put.id)).toString()).toBe('zip!');
+  });
+
   it('gcDryRun: artifact tham chiếu từ sổ plc-archive không orphan (P6.8.2)', async () => {
     const { dir, artifacts } = setup();
     const put = await artifacts.put('snapshot', { kind: 'intake-snapshot', mime: 'application/json' });

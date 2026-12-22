@@ -87,7 +87,7 @@ const OPEN_JSON = {
       tags: [
         tag('Intake_Motor_Run', '%Q8.0'),
         tag('Start_PB', '%I8.0'),
-        tag('Intake_Speed', '%IW80', 'Real'),
+        tag('Intake_Speed', '%ID80', 'Real'),
       ],
       tasks: [],
     },

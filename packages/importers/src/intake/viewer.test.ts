@@ -12,6 +12,7 @@ interface OpenJson {
     controller: {
       tags: Array<Record<string, unknown>>;
       data_types: unknown[];
+      add_ons: Array<Record<string, unknown>>;
       tasks: unknown[];
       modules: unknown[];
       programs: Array<{
@@ -247,5 +248,51 @@ describe('viewer snapshot P6.8.2', () => {
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) expect(parsed.diagnostic.code).toBe('INTAKE-E010');
     }
+  });
+
+  it('gate: protected rung-level + add-on protected không lộ declaration/logic, coverage đếm đủ', () => {
+    const open = openWith((o) => {
+      const program = first(o.project.controller.programs);
+      program.declaration = 'SECRET_DECLARATION';
+      const routine = first(program.routines);
+      const body = routine.body as { rungs: Array<Record<string, unknown>> };
+      first(body.rungs).content = {
+        opaque: { kind: 'ladder', reason: 'protected', text: 'SECRET_RUNG' },
+      };
+      o.project.controller.add_ons = [{
+        name: 'AOI1', description: null, revision: null, vendor: null, config: {}, signature: null,
+        safety: false, protected: true, parameters: [], local_tags: [],
+        routines: [{ ...routine, name: 'Logic', body: { text: ['SECRET_AOI := TRUE;'] } }],
+      }];
+      o.counts.add_ons = 1;
+    });
+    const snapshot = snapshotOf(open);
+    const serialized = JSON.stringify(snapshot);
+    expect(serialized).not.toContain('SECRET_RUNG');
+    expect(serialized).not.toContain('SECRET_AOI');
+    expect(serialized).not.toContain('SECRET_DECLARATION');
+    expect(snapshot.coverage.protectedBlocks).toHaveLength(2);
+    expect(snapshot.coverage.protectedBlocks.map((b) => b.program)).toEqual(['Main', 'AOI1']);
+  });
+
+  it('gate: xref text không khớp substring, tag program thắng controller trùng tên', () => {
+    const open = openWith((o) => {
+      const program = first(o.project.controller.programs) as unknown as {
+        tags: unknown[]; routines: Array<Record<string, unknown>>;
+      };
+      program.tags = [fakeTagJson({ name: 'Motor_Run', address: null })];
+      first(program.routines).body = {
+        text: ['MyMotor_Run := TRUE;', 'Motor_Run := Start_PB;'],
+      };
+      o.counts.tags = 3;
+      o.counts.rungs = 0;
+    });
+    const snapshot = snapshotOf(open);
+    const controllerMotor = snapshot.xref.find(
+      (x) => x.tag === 'Motor_Run' && x.scope === 'controller');
+    const programMotor = snapshot.xref.find(
+      (x) => x.tag === 'Motor_Run' && x.scope === 'program');
+    expect(controllerMotor?.uses).toHaveLength(0);
+    expect(programMotor?.uses.map((u) => u.access)).toEqual(['write']);
   });
 });
