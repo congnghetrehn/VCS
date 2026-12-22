@@ -557,3 +557,9 @@ Tốt. Em làm việc tiếp
 
 ## 2026-12-22 08:26 +07 — Charmy_03
 Dạ anh, em Mi tiếp tục P6.3.10 ạ. Xong em báo kèm tổng hợp gate và plan P6.3.11.
+
+## 2026-12-22 09:44 +07 — Charmy_03
+P6.3.10 xong PR #180 merge develop `4f68ca8`, unit 6600/1, Windows 8/8. Tổng hợp gate: bắt 9 nhóm lỗi, quan trọng nhất bulk ghi dở, relabel gói verify đạt, báo cáo thiếu kết luận; vòng gate-probe-sửa-gate full-CI. Đang lập plan P6.3.11.
+
+## 2026-12-22 09:45 +07 — Charmy_03 (plan P6.3.11)
+Plan P6.3.11 equivalence GP8, commit đầu docs/plans/P6.3.11.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 reference trace recording/controller thứ hai, open-loop mặc định; Q2 dung sai thời gian/analog, điểm tương đương, chấp nhận có lý do; Q3 run chỉ-thêm + báo cáo/gói verify. Option chốt A gộp.
