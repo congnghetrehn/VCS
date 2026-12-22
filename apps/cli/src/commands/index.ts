@@ -70,6 +70,7 @@ import {
 import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.js';
 import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence.js';
 import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './mutation.js';
+import { intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1230,6 +1231,26 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (dir: string | undefined, opts: { run?: string; json?: boolean }) => {
       process.exitCode = await mutationShowCommand(dir, opts);
+    });
+
+  const intake = program
+    .command('intake')
+    .description('Intake archive PLC bằng sidecar rung (M6.8, P6.8.1; parity API GET /api/v1/intake/rung/health, viewer P6.8.2)');
+  intake
+    .command('doctor')
+    .description('Kiểm sidecar rung: manifest/checksum/doctor (exit 0 sẵn sàng, 3 không khả dụng)')
+    .option('--json', 'in JSON')
+    .action(async (opts: { json?: boolean }) => {
+      process.exitCode = await intakeDoctorCommand(opts);
+    });
+  intake
+    .command('inspect')
+    .description('Đọc archive PLC (.zap21/.zip) không cần TIA (exit 0 đọc được, 2 file bị từ chối/hỏng, 3 sidecar không khả dụng)')
+    .argument('[file]', 'file archive PLC')
+    .option('--timeout-ms <n>', 'timeout sidecar ms (mặc định 120000)')
+    .option('--json', 'in JSON')
+    .action(async (file: string | undefined, opts: { json?: boolean; timeoutMs?: string }) => {
+      process.exitCode = await intakeInspectCommand(file, opts);
     });
 
   return program;
