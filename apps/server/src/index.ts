@@ -80,6 +80,7 @@ export { RunStoreService, runToDto } from './run-store-service.js';
 export { BaselineService, gitInfoOf } from './baseline-service.js';
 export type { ExecuteRunInput, PersistRunOptions } from './run-store-service.js';
 export { FatService, FatServiceError } from './fat-service.js';
+export { EquivalenceService, EquivalenceServiceError } from './equivalence-service.js';
 export { ReportService, ReportServiceError, MAX_VERIFY_ZIP_BYTES } from './report-service.js';
 export type { ReportActor, ReportDownload } from './report-service.js';
 export type { FatActor, FatPublish } from './fat-service.js';

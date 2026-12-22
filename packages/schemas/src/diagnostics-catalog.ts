@@ -1897,6 +1897,26 @@ export const LOOP_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'LOOP-W007': { severity: 'warning', title: 'Id bước loop đã làm sạch/trùng sau làm sạch', hint: 'Tên tag chứa ký tự ngoài id bước hoặc hai tag cho cùng id sau làm sạch: id bước được hậu tố tất định, tên tag gốc giữ nguyên trong trường loop.tag.' },
 });
 
+/** Danh mục mã equivalence runner M6 (docs/specs/M6-webapp-spec.md/§9.7,
+ * P6.3.11 Q1–Q3=A docs/plans/P6.3.11.md). */
+export const EQ_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'EQ-E001': { severity: 'error', title: 'Định nghĩa equivalence không hợp lệ (YAML/schema strict)', hint: 'Sửa verify/equivalence/*.yaml theo vị trí đã báo: schemaVersion 1, reference recording-trace|controller, candidate controller, inputs mode openLoop|closedLoop + source recording|testSet, compare glob/dung sai, acceptance.minScorePercent 0–100; khóa lạ bị từ chối.' },
+  'EQ-E002': { severity: 'error', title: 'Định nghĩa equivalence không hợp lệ về ngữ nghĩa (mode/nguồn/glob)', hint: 'Reference recording-trace đi với nguồn recording cùng bản ghi (openLoop hoặc closedLoop candidate replay plant sống); testSet cần reference controller; durationMs chỉ closedLoop; glob chỉ dùng * và ? — sửa tổ hợp mode/reference/source trong định nghĩa.' },
+  'EQ-E003': { severity: 'error', title: 'Reference trùng candidate (tự so với chính mình)', hint: 'Reference và candidate phải là hai phía khác nhau: chọn controller reference khác candidate, hoặc reference recording-trace của bản ghi logic cũ. Tự so luôn identical giả nên bị chặn.' },
+  'EQ-E004': { severity: 'error', title: 'Glob compare không khớp tag nào hoặc ignore nuốt hết', hint: 'compare.tags phải khớp ít nhất một tag I/Q số/bool của dự án và sau khi trừ ignore còn ít nhất một tag so sánh; kiểm tra pattern glob và danh sách ignore.' },
+  'EQ-E005': { severity: 'error', title: 'Tham chiếu equivalence treo (controller/recording/testSet)', hint: 'Controller phải khai trong vcs.project.yaml, recording phải có trong store dự án và đã dừng, testSet phải có trong verify/sets.yaml và resolve ra test; sửa id hoặc tạo nguồn trước.' },
+  'EQ-E006': { severity: 'error', title: 'Chạy equivalence thất bại (trace/replay/controller)', hint: 'Xem chi tiết kèm theo: recording chưa có trace thì derive-trace trước, replay lệch projectHash/stepMs (REC-E005) thì mở đúng dự án, controller ngoài không nối được thì kiểm tra endpoint — VCS không sinh kết quả giả khi một phía không chạy được.' },
+  'EQ-E007': { severity: 'error', title: 'Lane sim đang bận — equivalence không xếp hàng', hint: 'Đang có job mô phỏng chạy/xếp hàng trong lane sim; chờ job đó xong hoặc hủy rồi chạy equivalence lại (409, không xếp hàng lặng).' },
+  'EQ-E008': { severity: 'error', title: 'Chấp nhận khác biệt không hợp lệ', hint: 'Chỉ chấp nhận tag value-diff của run đã đóng, kèm lý do; khoảng thời gian (nếu khai) phải fromMs ≤ toMs và phủ hết khoảng lệch của tag mới tính đạt. Số gốc không bị sửa.' },
+  'EQ-E009': { severity: 'error', title: 'Không tìm thấy định nghĩa/run/tag equivalence', hint: 'Kiểm tra id trong verify/equivalence/*.yaml và lịch sử run kind=equivalence của dự án đang mở (phân biệt hoa/thường).' },
+  'EQ-E010': { severity: 'error', title: 'Không đủ quyền vai cho equivalence', hint: 'Engineer chạy/tạo định nghĩa/chấp nhận khác biệt/đóng gói; witness/instructor xem; trainee 403. Kiểm tra vai của token hiện tại.' },
+  'EQ-W001': { severity: 'warning', title: 'Kết quả equivalence best-effort (controller không tất định)', hint: 'Một phía là controller ngoài không tất định hoặc trace derived-replay best-effort/mismatch: so theo cửa sổ sự kiện, kết quả mang tính tham khảo — chỉ SoftPlc/lockstep cho tất định (spec §9.7).' },
+  'EQ-W002': { severity: 'warning', title: 'Tag so sánh thiếu ở một phía (missing/coverage)', hint: 'Trace chỉ capture tag I/Q số/bool; tag chuỗi/M-DB hoặc tag không có điểm ở một phía hiện missing và không tính đạt — kiểm tra coverage của trace hai phía.' },
+  'EQ-W003': { severity: 'warning', title: 'Giá trị NaN/infinite trong trace so sánh', hint: 'NaN/inf hai phía giống hệt được ghi identical kèm cảnh báo này; khác nhau là value-diff. Kiểm tra logic sinh giá trị không hữu hạn trước khi nghiệm thu.' },
+  'EQ-W004': { severity: 'warning', title: 'Chạy equivalence lúc cây định nghĩa dirty/chưa baseline', hint: 'Run không gắn baseline_id và ghi rõ selection.baseline; tạo baseline (gate xanh) rồi chạy lại nếu cần bằng chứng gắn baseline khóa.' },
+  'EQ-W005': { severity: 'warning', title: 'Lưới thời gian hai phía lệch — zero-order hold/warmup', hint: 'stepMs hai phía khác nhau nên phía thưa được giữ giá trị (zero-order hold) lên lưới mịn; warmup bỏ điểm đầu được ghi số điểm — xem compare trong kết quả/báo cáo.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

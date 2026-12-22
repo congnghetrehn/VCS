@@ -235,8 +235,13 @@ describe('ReportService P6.3.9 (Q1–Q3)', () => {
     await expect(
       s.reports.build({ kind: 'loopcheck', format: 'html', preview: true }, ENG),
     ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-E002' })] });
+    // P6.3.11: equivalence mở thật — thiếu sourceId là RPT-E002;
+    // calibration chưa tới phase vẫn RPT-W001 không báo cáo giả.
     await expect(
       s.reports.build({ kind: 'equivalence', format: 'html', preview: true }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-E002' })] });
+    await expect(
+      s.reports.build({ kind: 'calibration', format: 'html', preview: true }, ENG),
     ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-W001' })] });
   }, 60_000);
 

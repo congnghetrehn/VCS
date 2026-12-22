@@ -162,6 +162,12 @@ export interface TestHost {
 
 export interface OrchestratorHostOptions {
   resolver: ExprResolver;
+  /**
+   * P6.3.11 equivalence: chỉ controller này được RUN trong host;
+   * reset/startControllers không bật lại controller khác (dừng giữ
+   * output), bước `controller start/reset` cho phía khác bị chối.
+   */
+  isolateControllerId?: string;
 }
 
 /** `TestHost` trên `SimulationBundle` thật (orchestrator + TagDB + plant). */
@@ -173,6 +179,7 @@ export class OrchestratorTestHost implements TestHost {
   readonly #tags: TagDB;
   readonly #plant: PlantEngine | undefined;
   readonly #controllers: readonly ControllerAdapter[];
+  readonly #isolateControllerId: string | undefined;
   /** Cache đọc tag chậm: tag → giá trị trong bước hiện tại. */
   #slowCache = new Map<string, TagValue>();
 
@@ -183,6 +190,7 @@ export class OrchestratorTestHost implements TestHost {
     this.seed = bundle.project.config.seed;
     this.resolver = opts.resolver;
     this.#controllers = bundle.controllers;
+    this.#isolateControllerId = opts.isolateControllerId;
     const plant = bundle.sim.components('plant').find((c) => c.id === 'plant');
     this.#plant = plant as PlantEngine | undefined;
   }
@@ -242,6 +250,11 @@ export class OrchestratorTestHost implements TestHost {
   startControllers(): void {
     for (const c of this.#controllers) {
       if (!isIntrospectable(c)) continue;
+      if (this.#isolateControllerId !== undefined && c.id !== this.#isolateControllerId) {
+        if (c.stopHoldOutputs !== undefined) c.stopHoldOutputs();
+        else void c.stop();
+        continue;
+      }
       const wasRunning = c.getDiagnostics().state === 'RUN';
       c.start();
       if (!wasRunning) {
@@ -587,6 +600,18 @@ export class OrchestratorTestHost implements TestHost {
       if (target === undefined) {
         throw new TestHostError(hostDiag('TS-E001', 'không có controller nào trong project'));
       }
+    }
+    if (
+      this.#isolateControllerId !== undefined &&
+      target.id !== this.#isolateControllerId &&
+      action !== 'stop'
+    ) {
+      throw new TestHostError(
+        hostDiag(
+          'TS-E001',
+          `host cô lập controller '${this.#isolateControllerId}' (equivalence) — không ${action} '${target.id}'`,
+        ),
+      );
     }
     if (action === 'start') {
       if (!isIntrospectable(target)) {

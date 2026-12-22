@@ -36,3 +36,8 @@
   tự khai báo/hash `sequences/*.yaml`, kiểm equipment/tag/expr +
   bindings groups; graph quét sequence + bindings groups để rename
   equipment/tag cập nhật; topology suggest chỉ từ materialPath.
+- Lõi equivalence thuần (P6.3.11, §9.7): schema/validate định nghĩa
+  `verify/equivalence/*.yaml` + so sánh trace hai phía
+  identical/time-shift/value-diff/missing, dung sai analog/thời
+  gian, warmup, ZOH, tagMap, điểm/verdict/chấp nhận — tất định,
+  chỉ import schemas/expr, không đọc đĩa/mạng/đồng hồ.

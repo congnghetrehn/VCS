@@ -68,6 +68,7 @@ import {
   fatSessionSignCommand,
 } from './fat.js';
 import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.js';
+import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1167,6 +1168,29 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await loopcheckValidateCommand(dir, id, opts);
+    });
+
+  const equivalence = program
+    .command('equivalence')
+    .description('Equivalence runner logic cũ/mới (M6 §9.7, P6.3.11; parity API /api/v1/verify/equivalence/*)');
+  equivalence
+    .command('validate')
+    .description('Validate định nghĩa verify/equivalence/*.yaml (exit 0 hợp lệ, 2 EQ-*, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--id <id>', 'định nghĩa id (vắng = mọi định nghĩa)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { id?: string; json?: boolean }) => {
+      process.exitCode = await equivalenceValidateCommand(dir, opts);
+    });
+  equivalence
+    .command('run')
+    .description('Chạy equivalence, ghi run kind=equivalence (exit 0 đạt, 2 không đạt/validate, 3 lỗi)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--id <id>', 'định nghĩa id')
+    .option('--json', 'in JSON')
+    .option('--report <file>', 'ghi báo cáo HTML/XLSX/JSON theo đuôi file')
+    .action(async (dir: string | undefined, opts: { id?: string; json?: boolean; report?: string }) => {
+      process.exitCode = await equivalenceRunCommand(dir, opts);
     });
 
   return program;

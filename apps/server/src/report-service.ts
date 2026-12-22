@@ -16,11 +16,12 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import type { ExpandedProcedure } from '@vcs/fat';
 import {
   DEFAULT_REPORT_TEMPLATE,
   REPORT_KINDS,
+  buildEquivalencePackage,
   buildFatPackage,
   buildTraceabilityDocument,
   evidencePackagePath,
@@ -66,6 +67,7 @@ import type { ArtifactStore, BaselineRecord, StoreRepo } from '@vcs/store';
 import type { ConsistencyService } from './consistency-service.js';
 import type { DesignReviewService } from './design-review-service.js';
 import type { FatService } from './fat-service.js';
+import type { EquivalenceService } from './equivalence-service.js';
 import { VERSION } from './version.js';
 import type { VerifyService } from './verify-service.js';
 
@@ -142,6 +144,7 @@ export class ReportService {
   readonly #repo: StoreRepo;
   readonly #artifacts: ArtifactStore;
   readonly #fat: FatService;
+  readonly #equivalence: EquivalenceService | undefined;
   readonly #verify: VerifyService;
   readonly #designReview: DesignReviewService;
   readonly #consistency: ConsistencyService;
@@ -154,6 +157,7 @@ export class ReportService {
       repo: StoreRepo;
       artifacts: ArtifactStore;
       fat: FatService;
+      equivalence?: EquivalenceService;
       verify: VerifyService;
       designReview: DesignReviewService;
       consistency: ConsistencyService;
@@ -166,6 +170,7 @@ export class ReportService {
     this.#repo = deps.repo;
     this.#artifacts = deps.artifacts;
     this.#fat = deps.fat;
+    this.#equivalence = deps.equivalence;
     this.#verify = deps.verify;
     this.#designReview = deps.designReview;
     this.#consistency = deps.consistency;
@@ -1353,6 +1358,11 @@ export class ReportService {
       case 'run':
         if (sourceId === undefined) fail(400, 'RPT-E002', 'báo cáo run cần sourceId là run id');
         return this.#runDocument(sourceId);
+      case 'equivalence':
+        if (sourceId === undefined) {
+          fail(400, 'RPT-E002', 'báo cáo equivalence cần sourceId là run equivalence id');
+        }
+        return this.#equivalenceDocument(sourceId, opts.draft);
       case 'coverage':
         return this.#coverageDocument();
       case 'design-review':
@@ -1539,7 +1549,7 @@ export class ReportService {
 
   // --- Gói FAT ---------------------------------------------------------------------
 
-  #baselineForPackage(detail: FatSessionDetailDto): FatPackageBaseline | null {
+  #baselineForPackage(detail: { baselineId?: string }): FatPackageBaseline | null {
     if (detail.baselineId === undefined) return null;
     const baseline: BaselineRecord | undefined = this.#repo.getBaseline(detail.baselineId);
     if (baseline === undefined) return null;
@@ -1793,6 +1803,376 @@ export class ReportService {
     };
   }
 
+
+  // --- Báo cáo + gói equivalence (P6.3.11 Q3=A) -------------------------------
+
+  async #equivalenceDocument(runId: string, draftOpt?: boolean): Promise<ReportDocument> {
+    if (this.#equivalence === undefined) {
+      fail(422, 'RPT-E002', 'EquivalenceService không khả dụng trong phiên này');
+    }
+    let detail;
+    try {
+      detail = await this.#equivalence.getRun(runId);
+    } catch (err) {
+      fail(
+        404,
+        'RPT-E002',
+        `run equivalence '${runId}' không tìm thấy/không phải kind equivalence: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    if (detail.result === undefined) {
+      fail(422, 'RPT-E002', `run equivalence '${runId}' chưa có kết quả (status ${detail.status}) — không sinh báo cáo rỗng giả`);
+    }
+    const result = detail.result;
+    const draft = draftOpt ?? !(detail.status === 'done' && detail.effectiveVerdict === 'pass');
+    const acceptedTags = new Set(detail.accepted.map((a) => a.tag));
+    const sections: ReportSection[] = [
+      {
+        id: 'summary',
+        title: lt('Tổng quan tương đương', 'Equivalence summary'),
+        paragraphs: [
+          lt(
+            `Reference ${result.reference.label} (${result.reference.provenance}) → candidate ${result.candidate.label} (${result.candidate.provenance}), mode ${result.mode}. Điểm ${result.scorePercent.toFixed(1)}%, thời gian khớp ${result.timeMatchPercent.toFixed(1)}%, verdict ${result.verdict}, verdict sau chấp nhận ${detail.effectiveVerdict ?? result.verdict}.`,
+            `Reference ${result.reference.label} (${result.reference.provenance}) → candidate ${result.candidate.label} (${result.candidate.provenance}), mode ${result.mode}. Score ${result.scorePercent.toFixed(1)}%, time match ${result.timeMatchPercent.toFixed(1)}%, verdict ${result.verdict}, verdict after acceptance ${detail.effectiveVerdict ?? result.verdict}.`,
+          ),
+        ],
+        tables: [
+          {
+            id: 'equivalence-sides',
+            title: lt('Hai phía', 'Sides'),
+            columns: [
+              { key: 'side', label: lt('Phía', 'Side') },
+              { key: 'label', label: lt('Nhãn', 'Label') },
+              { key: 'provenance', label: lt('Provenance', 'Provenance') },
+              { key: 'deterministic', label: lt('Tất định', 'Deterministic') },
+              { key: 'stepMs', label: lt('stepMs', 'stepMs'), numeric: true },
+              { key: 'totalSteps', label: lt('Tổng bước', 'Total steps'), numeric: true },
+            ],
+            rows: [
+              {
+                side: 'reference', label: result.reference.label,
+                provenance: result.reference.provenance,
+                deterministic: result.reference.deterministic,
+                stepMs: result.reference.stepMs, totalSteps: result.reference.totalSteps,
+              },
+              {
+                side: 'candidate', label: result.candidate.label,
+                provenance: result.candidate.provenance,
+                deterministic: result.candidate.deterministic,
+                stepMs: result.candidate.stepMs, totalSteps: result.candidate.totalSteps,
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'tags',
+        title: lt('Kết quả theo tag', 'Per-tag results'),
+        tables: [
+          {
+            id: 'equivalence-tags',
+            title: lt('Phân loại tag', 'Tag classification'),
+            columns: [
+              { key: 'tag', label: lt('Tag', 'Tag') },
+              { key: 'kind', label: lt('Loại', 'Kind') },
+              { key: 'classification', label: lt('Phân loại', 'Classification') },
+              { key: 'diffSteps', label: lt('Bước lệch', 'Diff steps'), numeric: true },
+              { key: 'firstDiffMs', label: lt('Lệch đầu ms', 'First diff ms'), numeric: true },
+              { key: 'lastDiffMs', label: lt('Lệch cuối ms', 'Last diff ms'), numeric: true },
+              { key: 'maxAbsError', label: lt('Sai số max', 'Max error'), numeric: true },
+              { key: 'maxTimeShiftMs', label: lt('Lệch thời gian max ms', 'Max time shift ms'), numeric: true },
+              { key: 'note', label: lt('Ghi chú', 'Note') },
+            ],
+            rows: result.tags.map((tag) => ({
+              tag: tag.tag,
+              kind: tag.kind,
+              classification: tag.classification,
+              diffSteps: tag.diffSteps,
+              firstDiffMs: tag.firstDiffMs,
+              lastDiffMs: tag.lastDiffMs,
+              maxAbsError: tag.maxAbsError,
+              maxTimeShiftMs: tag.maxTimeShiftMs,
+              note: tag.note ?? null,
+            })),
+          },
+        ],
+      },
+      {
+        id: 'accepted',
+        title: lt('Chấp nhận khác biệt', 'Accepted differences'),
+        ...(detail.accepted.length === 0
+          ? { missing: [lt('Chưa có chấp nhận khác biệt nào.', 'No accepted differences.')] }
+          : {
+              tables: [
+                {
+                  id: 'equivalence-accepted',
+                  title: lt('Chấp nhận', 'Acceptances'),
+                  columns: [
+                    { key: 'tag', label: lt('Tag', 'Tag') },
+                    { key: 'fromMs', label: lt('Từ ms', 'From ms'), numeric: true },
+                    { key: 'toMs', label: lt('Tới ms', 'To ms'), numeric: true },
+                    { key: 'reason', label: lt('Lý do', 'Reason') },
+                    { key: 'actor', label: lt('Người chấp nhận', 'Accepted by') },
+                    { key: 'at', label: lt('Thời điểm', 'At') },
+                  ],
+                  rows: detail.accepted.map((a) => ({
+                    tag: a.tag,
+                    fromMs: a.fromMs ?? null,
+                    toMs: a.toMs ?? null,
+                    reason: a.reason,
+                    actor: a.actor,
+                    at: a.at,
+                  })),
+                },
+              ],
+            }),
+      },
+      {
+        id: 'warnings',
+        title: lt('Cảnh báo EQ-*', 'EQ-* warnings'),
+        ...(result.warnings.length === 0
+          ? { missing: [lt('Không có cảnh báo.', 'No warnings.')] }
+          : {
+              paragraphs: result.warnings.map((w) => lt(`${w.code}: ${w.message}`, `${w.code}: ${w.message}`)),
+            }),
+      },
+    ];
+    return {
+      kind: 'equivalence',
+      title: lt('Báo cáo equivalence logic cũ/mới', 'Equivalence report old/new logic'),
+      subtitle: lt(
+        `Định nghĩa ${result.definitionId} · run ${detail.id}`,
+        `Definition ${result.definitionId} · run ${detail.id}`,
+      ),
+      projectName: this.#projectName(),
+      sourceId: detail.id,
+      sourceState: detail.status,
+      draft,
+      ...(draft
+        ? {
+            draftReason: lt(
+              'Run chưa done hoặc verdict hiệu lực chưa pass — báo cáo DRAFT, không phải bằng chứng tương đương chính thức.',
+              'Run not done or effective verdict not pass — DRAFT report, not official equivalence evidence.',
+            ),
+          }
+        : {}),
+      generatedAt: this.#iso(),
+      summary: [
+        { label: lt('Định nghĩa', 'Definition'), value: result.definitionId },
+        { label: lt('Điểm tương đương %', 'Equivalence score %'), value: result.scorePercent },
+        { label: lt('Thời gian khớp %', 'Time match %'), value: result.timeMatchPercent },
+        { label: lt('Verdict', 'Verdict'), value: result.verdict },
+        {
+          label: lt('Verdict sau chấp nhận', 'Verdict after acceptance'),
+          value: detail.effectiveVerdict ?? result.verdict,
+        },
+        { label: lt('Lệch đầu ms', 'First difference ms'), value: result.firstDiffMs },
+        { label: lt('Best-effort', 'Best-effort'), value: result.bestEffort },
+        { label: lt('Baseline', 'Baseline'), value: detail.baselineId ?? detail.baselineState ?? null },
+      ],
+      sections,
+      evidence: detail.traces.map((trace) => ({
+        artifactId: trace.artifactId,
+        name: `${trace.kind}-trace.jsonl.gz`,
+        mime: 'application/gzip',
+        size: 0,
+        sha256: trace.artifactId,
+      })),
+      signatures: [],
+      limitations: [
+        lt(
+          result.bestEffort
+            ? 'Kết quả best-effort: ít nhất một phía không tất định — so cửa sổ sự kiện, không khẳng định tất định.'
+            : 'Cả hai phía tất định trong phạm vi trace I/Q số/bool; tag chuỗi/M/DB ngoài coverage hiện missing.',
+          result.bestEffort
+            ? 'Best-effort result: at least one side is non-deterministic — event-window comparison, no determinism claim.'
+            : 'Both sides deterministic within numeric/bool I/Q trace coverage; string/M/DB tags outside coverage show as missing.',
+        ),
+        lt(
+          'Variant hai bản nguồn SoftPlc cùng dự án chưa hỗ trợ; reference controller là controller khai thật (thường external PLC cũ) với tagMap khi bộ tag khác tên.',
+          'Two SoftPlc source variants in one project are not supported; the reference controller is a real declared controller (usually the old external PLC) with tagMap when tag sets differ.',
+        ),
+        ...LIMITATIONS,
+      ],
+      testCases: result.tags.map((tag) => ({
+        id: tag.tag,
+        name: `${tag.tag} ${tag.classification}`,
+        status:
+          tag.classification === 'identical' || tag.classification === 'time-shift'
+            ? ('pass' as const)
+            : tag.classification === 'missing'
+              ? ('skipped' as const)
+              : acceptedTags.has(tag.tag)
+                ? ('skipped' as const)
+                : ('fail' as const),
+        ...(tag.note !== undefined ? { detail: tag.note } : {}),
+      })),
+    };
+  }
+
+  /**
+   * Đóng gói equivalence: chỉ engineer; run done + verdict hiệu lực
+   * pass bản chính, chưa đạt chỉ DRAFT tường minh. Artifact kind
+   * fat-package (tải chung đường gói) + audit equivalence.package.built.
+   */
+  async buildEquivalencePackage(
+    runId: string,
+    body: FatPackageBuildBody,
+    actor: ReportActor,
+  ): Promise<{
+    runId: string;
+    definitionId: string;
+    state: string;
+    draft: boolean;
+    filename: string;
+    mime: string;
+    size: number;
+    sha256: string;
+    artifactId: string;
+    contentHash?: string;
+    fileCount: number;
+    diagnostics: Diagnostic[];
+    bytes: Buffer;
+  }> {
+    if (actor.role !== 'engineer') {
+      fail(403, 'RPT-E005', `vai ${actor.role} không đóng gói equivalence được — chỉ engineer`);
+    }
+    if (this.#equivalence === undefined) {
+      fail(422, 'RPT-E002', 'EquivalenceService không khả dụng trong phiên này');
+    }
+    let inputs;
+    try {
+      inputs = await this.#equivalence.packageInputs(runId);
+    } catch (err) {
+      fail(
+        404,
+        'PKG-E001',
+        `run equivalence '${runId}' không tìm thấy/không đóng gói được: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    const { detail, definition, traces } = inputs;
+    if (detail.result === undefined) {
+      fail(422, 'PKG-E001', `run equivalence '${runId}' chưa có kết quả — không đóng gói`);
+    }
+    const isMain = detail.status === 'done' && detail.effectiveVerdict === 'pass';
+    if (!isMain && body.draft !== true) {
+      fail(
+        422,
+        'PKG-E002',
+        `run ${runId} status=${detail.status} verdict=${detail.effectiveVerdict ?? detail.verdict ?? '?'} — bản chính chỉ done+pass; chọn draft=true để đóng gói DRAFT đóng dấu`,
+      );
+    }
+    const draft = body.draft === true || !isMain;
+    const { template } = this.#templateFor(body.language);
+    const doc = await this.#equivalenceDocument(runId, draft);
+    const reportHtml = (await this.#render(doc, template, 'html')).bytes.toString('utf8');
+    let reportPdf: Buffer | undefined;
+    if (body.includePdf === true) {
+      reportPdf = (await this.#render(doc, template, 'pdf')).bytes;
+    }
+    const tagsTable = doc.sections
+      .flatMap((section) => section.tables ?? [])
+      .find((table) => table.id === 'equivalence-tags');
+    if (tagsTable === undefined) fail(422, 'PKG-E001', 'báo cáo equivalence thiếu bảng tag');
+    const tagsXlsx = await renderTableXlsx(tagsTable, template.language);
+    const baseline =
+      detail.baselineId !== undefined
+        ? this.#baselineForPackage({ baselineId: detail.baselineId })
+        : null;
+    let built;
+    try {
+      built = await buildEquivalencePackage({
+        results: {
+          format: 'vcs-equivalence-results',
+          version: 1,
+          draft,
+          run: {
+            id: detail.id,
+            definitionId: detail.result.definitionId,
+            definitionHash: detail.result.definitionHash,
+            mode: detail.result.mode,
+            status: detail.status,
+            verdict: detail.result.verdict,
+            effectiveVerdict: detail.effectiveVerdict ?? detail.result.verdict,
+            scorePercent: detail.result.scorePercent,
+            timeMatchPercent: detail.result.timeMatchPercent,
+            firstDiffMs: detail.result.firstDiffMs,
+            bestEffort: detail.result.bestEffort,
+            ...(detail.baselineId !== undefined ? { baselineId: detail.baselineId } : {}),
+            ...(detail.baselineState !== undefined ? { baselineState: detail.baselineState } : {}),
+            ...(detail.started !== undefined ? { started: detail.started } : {}),
+            ...(detail.ended !== undefined ? { ended: detail.ended } : {}),
+          },
+          definition,
+          result: detail.result as unknown as Record<string, unknown>,
+          accepted: detail.accepted as unknown as Array<Record<string, unknown>>,
+          traces: traces.map((trace) => ({
+            kind: trace.kind,
+            artifactId: trace.artifactId,
+            name: `${trace.kind}-trace.jsonl.gz`,
+            size: trace.bytes.length,
+          })),
+          baseline,
+        },
+        reportHtml,
+        ...(reportPdf !== undefined ? { reportPdf } : {}),
+        tagsXlsx,
+        definitionYaml: stringifyYaml(definition),
+        evidence: traces.map((trace) => ({
+          artifactId: trace.artifactId,
+          name: `${trace.kind}-trace.jsonl.gz`,
+          mime: 'application/gzip',
+          bytes: trace.bytes,
+        })),
+        timestamp: this.#now(),
+      });
+    } catch (err) {
+      if (err instanceof PackageError) throw new ReportServiceError(422, err.diagnostics);
+      throw err;
+    }
+    const filename = `vcs-equivalence-package-${detail.result.definitionId}-${runId}${draft ? '-DRAFT' : ''}.zip`;
+    const artifact = await this.#artifacts.put(built.zip, {
+      kind: 'fat-package',
+      mime: 'application/zip',
+      meta: {
+        filename,
+        packageKind: 'equivalence',
+        runId,
+        definitionId: detail.result.definitionId,
+        draft,
+        contentHash: built.manifest.contentHash ?? null,
+      },
+    });
+    const sha256 = sha256Hex(built.zip);
+    this.#audit(actor, 'equivalence.package.built', runId, {
+      artifactId: artifact.id,
+      filename,
+      size: built.zip.length,
+      sha256,
+      draft,
+      verdict: detail.effectiveVerdict ?? detail.result.verdict,
+      contentHash: built.manifest.contentHash ?? null,
+      fileCount: built.manifest.files.length,
+    });
+    return {
+      runId,
+      definitionId: detail.result.definitionId,
+      state: detail.effectiveVerdict ?? detail.result.verdict,
+      draft,
+      filename,
+      mime: 'application/zip',
+      size: built.zip.length,
+      sha256,
+      artifactId: artifact.id,
+      ...(built.manifest.contentHash !== undefined
+        ? { contentHash: built.manifest.contentHash }
+        : {}),
+      fileCount: built.manifest.files.length,
+      diagnostics: built.diagnostics,
+      bytes: built.zip,
+    };
+  }
+
   /** Verify gói tải lên: engineer/witness; audit, không lưu zip. */
   async verifyPackage(
     bytes: Buffer,
@@ -1823,7 +2203,7 @@ export class ReportService {
 
   /** Lịch sử báo cáo/gói/verify từ audit chỉ-thêm. */
   history(limit = 50): ReportHistoryItemDto[] {
-    const actions = ['report.built', 'fat.package.built', 'package.verified'];
+    const actions = ['report.built', 'fat.package.built', 'equivalence.package.built', 'package.verified'];
     const items = actions.flatMap(
       (action) => this.#repo.listAudit({ limit: 200, offset: 0, action }).items,
     );

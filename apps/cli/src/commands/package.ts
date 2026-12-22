@@ -10,6 +10,7 @@ import { formatDiagnostic } from '@vcs/schemas';
 import {
   ConsistencyService,
   DesignReviewService,
+  EquivalenceService,
   FatService,
   FileService,
   ReportService,
@@ -48,10 +49,26 @@ export function openReportService(dir: string): {
     verify,
     sources: new SourceService(dir),
   });
+  const equivalence = new EquivalenceService(dir, {
+    repo,
+    artifacts,
+    verify,
+    runStore,
+    audit: (entry) => {
+      repo.appendAudit({
+        actor: entry.actor,
+        role: entry.role,
+        action: entry.action,
+        entity: entry.entity,
+        ...(entry.detail !== undefined ? { detail: entry.detail } : {}),
+      });
+    },
+  });
   const reports = new ReportService(dir, {
     repo,
     artifacts,
     fat,
+    equivalence,
     verify,
     designReview: new DesignReviewService(dir),
     consistency: new ConsistencyService(dir),

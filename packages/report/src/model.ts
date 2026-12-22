@@ -23,7 +23,7 @@ export const REPORT_KINDS: ReadonlyArray<{
   { kind: 'traceability', available: true, needsSource: 'none' },
   { kind: 'sat', available: true, needsSource: 'fat-session' },
   { kind: 'loopcheck', available: true, needsSource: 'fat-session' },
-  { kind: 'equivalence', available: false, phase: 'P6.3.11', needsSource: 'none' },
+  { kind: 'equivalence', available: true, needsSource: 'run' },
   { kind: 'calibration', available: false, phase: 'M6.4+', needsSource: 'none' },
   { kind: 'training', available: false, phase: 'P6.4.6', needsSource: 'none' },
 ];

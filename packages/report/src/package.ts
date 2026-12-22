@@ -13,7 +13,12 @@ import * as yauzl from 'yauzl';
 import * as yazl from 'yazl';
 import { z } from 'zod';
 import { fatContentHash, type ExpandedProcedure, type ResultStatus } from '@vcs/fat';
-import { PKG_CATALOG, diag, type Diagnostic } from '@vcs/schemas';
+import {
+  PKG_CATALOG,
+  diag,
+  equivalenceDefinitionSchema,
+  type Diagnostic,
+} from '@vcs/schemas';
 import { canonicalJson, sha256Hex } from './model.js';
 import { isSecretLikeName } from './template.js';
 
@@ -237,7 +242,7 @@ export interface BuildFatPackageInput {
   timestamp: Date;
 }
 
-export type FatPackageKind = 'fat-package' | 'loopcheck' | 'sat';
+export type FatPackageKind = 'fat-package' | 'loopcheck' | 'sat' | 'equivalence';
 
 /** Manifest kind từ kind phiên: fat giữ 'fat-package' tương thích ngược. */
 export function packageKindForSession(sessionKind: string): FatPackageKind {
@@ -504,7 +509,7 @@ export interface PackageVerifyResult {
 
 const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  kind: z.enum(['fat-package', 'loopcheck', 'sat']),
+  kind: z.enum(['fat-package', 'loopcheck', 'sat', 'equivalence']),
   draft: z.boolean(),
   sessionId: z.string().min(1),
   procedureId: z.string().min(1),
@@ -781,9 +786,13 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
     items.push({ path: 'SHA256SUMS', status: 'ok' });
   }
   // Tệp lõi v1 bắt buộc: thiếu (kể cả khi manifest đã sửa theo) là lệch.
-  for (const core of ['README.md', 'report.html', 'results.json', 'procedure-snapshot.yaml', 'baseline.json', 'punch.xlsx']) {
+  const coreFiles =
+    manifest.kind === 'equivalence'
+      ? ['README.md', 'report.html', 'results.json', 'definition-snapshot.yaml', 'baseline.json', 'tags.xlsx']
+      : ['README.md', 'report.html', 'results.json', 'procedure-snapshot.yaml', 'baseline.json', 'punch.xlsx'];
+  for (const core of coreFiles) {
     if (!entries.has(core) && !manifestFiles.has(core)) {
-      mismatch(core, 'thiếu tệp lõi gói FAT v1 (entry/manifest)');
+      mismatch(core, `thiếu tệp lõi gói ${manifest.kind} v1 (entry/manifest)`);
     }
   }
   // Thừa/đổi tên: entry không khai; cùng sha với tệp thiếu = đổi tên.
@@ -820,6 +829,24 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
         items.push({ path, status: 'mismatch', detail: 'tên tệp giống bí mật' });
       }
     }
+  }
+
+  if (manifest.kind === 'equivalence') {
+    verifyEquivalenceSemantic(entries, manifest, mismatch, diagnostics);
+    items.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const okEq = diagnostics.every((d) => d.severity !== 'error');
+    if (manifest.draft) {
+      diagnostics.push(pkgDiag('PKG-W001', `gói DRAFT equivalence run ${manifest.sessionId} — chưa đạt/chưa đóng`));
+    }
+    return {
+      exitCode: okEq ? 0 : 2,
+      ok: okEq,
+      draft: manifest.draft,
+      sessionId: manifest.sessionId,
+      ...(manifest.contentHash !== undefined ? { contentHash: manifest.contentHash } : {}),
+      items,
+      diagnostics,
+    };
   }
 
   // Nội dung ngữ nghĩa: results/baseline/snapshot/content_hash.
@@ -1109,4 +1136,739 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
     items,
     diagnostics,
   };
+}
+
+// --- Gói equivalence (P6.3.11 Q3=A) ---------------------------------------------
+// Cùng khung manifest/SHA256SUMS/verify không DB như gói FAT;
+// manifest kind='equivalence', sessionId=run id, procedureId=
+// definition id, state=verdict hiệu lực. Bản chính chỉ run done +
+// verdict hiệu lực pass (kể cả sau chấp nhận); chưa đạt chỉ DRAFT.
+// Verify tính lại điểm/verdict từ tags + chấp nhận, definition
+// hash từ định nghĩa canonical, snapshot YAML khớp định nghĩa,
+// evidence trace khớp khai, content hash — sửa results+manifest+
+// SHA256SUMS đồng bộ vẫn bị bắt ở các đối chiếu chéo này. Mỏ neo
+// hash ngoài gói vẫn là giới hạn chung (OQ-594).
+
+export interface EquivalencePackageResults {
+  format: 'vcs-equivalence-results';
+  version: 1;
+  draft: boolean;
+  run: {
+    id: string;
+    definitionId: string;
+    definitionHash: string;
+    mode: string;
+    status: string;
+    verdict: 'pass' | 'fail';
+    effectiveVerdict: 'pass' | 'fail';
+    scorePercent: number;
+    timeMatchPercent: number;
+    firstDiffMs: number | null;
+    bestEffort: boolean;
+    baselineId?: string;
+    baselineState?: string;
+    started?: string;
+    ended?: string;
+  };
+  definition: Record<string, unknown>;
+  result: Record<string, unknown>;
+  accepted: Array<Record<string, unknown>>;
+  traces: Array<{ kind: string; artifactId: string; name: string; size: number }>;
+  baseline: FatPackageBaseline | null;
+  snapshotHash: string;
+  contentHash: string;
+}
+
+export interface BuildEquivalencePackageInput {
+  results: Omit<EquivalencePackageResults, 'snapshotHash' | 'contentHash'>;
+  reportHtml: string;
+  reportPdf?: Buffer;
+  tagsXlsx: Buffer;
+  definitionYaml: string;
+  evidence: FatPackageEvidenceInput[];
+  timestamp: Date;
+}
+
+export interface BuildEquivalencePackageResult {
+  zip: Buffer;
+  manifest: FatPackageManifest;
+  results: EquivalencePackageResults;
+  diagnostics: Diagnostic[];
+}
+
+/** Content hash equivalence: định nghĩa + kết quả + chấp nhận + verdict. */
+export function equivalenceContentHash(
+  results: Omit<EquivalencePackageResults, 'snapshotHash' | 'contentHash'>,
+): string {
+  return sha256Hex(
+    canonicalJson({
+      v: 1,
+      run: results.run,
+      definition: results.definition,
+      result: results.result,
+      accepted: results.accepted,
+      traces: results.traces,
+      baselineId: results.baseline?.id ?? null,
+    }),
+  );
+}
+
+interface EqTagRow {
+  tag: string;
+  classification: string;
+  firstDiffMs: number | null;
+  lastDiffMs: number | null;
+  comparedPoints: number;
+  matchedPoints: number;
+}
+
+/** Tính lại điểm/verdict từ tags + chấp nhận (luật Q2, thuần). */
+export function recomputeEquivalenceVerdict(
+  result: Record<string, unknown>,
+  accepted: Array<Record<string, unknown>>,
+): {
+  scorePercent: number;
+  timeMatchPercent: number;
+  verdict: 'pass' | 'fail';
+  effectiveVerdict: 'pass' | 'fail';
+  firstDiffMs: number | null;
+  counts: Record<string, number>;
+} {
+  const tags = (Array.isArray(result['tags']) ? result['tags'] : []) as EqTagRow[];
+  const counts: Record<string, number> = {
+    identical: 0,
+    'time-shift': 0,
+    'value-diff': 0,
+    missing: 0,
+  };
+  for (const tag of tags) {
+    if (tag.classification in counts) counts[tag.classification] = (counts[tag.classification] ?? 0) + 1;
+  }
+  const compared = tags.reduce((n, tag) => n + (tag.comparedPoints || 0), 0);
+  const matched = tags.reduce((n, tag) => n + (tag.matchedPoints || 0), 0);
+  const scorePercent =
+    tags.length === 0 ? 0 : (((counts['identical'] ?? 0) + (counts['time-shift'] ?? 0)) / tags.length) * 100;
+  const minScore = typeof result['minScorePercent'] === 'number' ? result['minScorePercent'] : 100;
+  const unaccepted = tags.filter((tag) => {
+    if (tag.classification !== 'value-diff') return false;
+    return !accepted.some(
+      (a) =>
+        a['tag'] === tag.tag &&
+        a['role'] === 'engineer' &&
+        typeof a['reason'] === 'string' &&
+        a['reason'].trim() !== '' &&
+        (a['fromMs'] === undefined ||
+          (tag.firstDiffMs !== null && typeof a['fromMs'] === 'number' && a['fromMs'] <= tag.firstDiffMs)) &&
+        (a['toMs'] === undefined ||
+          (tag.lastDiffMs !== null && typeof a['toMs'] === 'number' && a['toMs'] >= tag.lastDiffMs)),
+    );
+  });
+  const firstDiffMs = tags.reduce<number | null>(
+    (min, tag) =>
+      tag.firstDiffMs === null ? min : min === null ? tag.firstDiffMs : Math.min(min, tag.firstDiffMs),
+    null,
+  );
+  return {
+    scorePercent,
+    timeMatchPercent: compared === 0 ? 0 : (matched / compared) * 100,
+    verdict:
+      (counts['identical'] ?? 0) + (counts['time-shift'] ?? 0) > 0 &&
+      scorePercent >= minScore &&
+      (counts['value-diff'] ?? 0) === 0
+        ? 'pass'
+        : 'fail',
+    effectiveVerdict:
+      (counts['identical'] ?? 0) + (counts['time-shift'] ?? 0) > 0 &&
+      scorePercent >= minScore &&
+      unaccepted.length === 0
+        ? 'pass'
+        : 'fail',
+    firstDiffMs,
+    counts,
+  };
+}
+
+/**
+ * Đối chiếu ngữ nghĩa results equivalence (gate P6.3.11): định
+ * nghĩa strict + không tự so, minScore khớp định nghĩa, tag không
+ * trùng/không matched>compared, chấp nhận engineer+lý do trên
+ * value-diff, trace đúng hai phía eq-reference/eq-candidate,
+ * result/run không mâu thuẫn. Dùng chung build (chặn đóng gói) và
+ * verify (gói sửa đồng bộ manifest/SHA256SUMS/contentHash vẫn lệch
+ * khi số không khớp nhau).
+ */
+export function equivalenceSemanticProblems(
+  results: Omit<EquivalencePackageResults, 'snapshotHash' | 'contentHash'>,
+): string[] {
+  const problems: string[] = [];
+  const { run, definition, result, accepted, traces } = results;
+  const parsedDef = equivalenceDefinitionSchema.safeParse(definition);
+  if (!parsedDef.success) {
+    problems.push(
+      `định nghĩa trong results sai schema strict: ${parsedDef.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+    );
+  } else {
+    const def = parsedDef.data;
+    if (def.id !== run.definitionId) {
+      problems.push(`definition.id ${def.id} lệch run.definitionId ${run.definitionId}`);
+    }
+    if (def.inputs.mode !== run.mode) {
+      problems.push(`definition.inputs.mode ${def.inputs.mode} lệch run.mode ${run.mode}`);
+    }
+    if (
+      def.reference.kind === 'controller' &&
+      def.reference.controller === def.candidate.controller
+    ) {
+      problems.push(
+        `reference và candidate cùng controller '${def.candidate.controller}' — tự so identical giả`,
+      );
+    }
+    if (def.reference.kind === 'recording-trace') {
+      if (!('recording' in def.inputs.source) || def.inputs.source.recording !== def.reference.recording) {
+        problems.push('reference recording-trace phải đi với inputs.source.recording cùng bản ghi');
+      }
+    }
+    if (result['minScorePercent'] !== def.acceptance.minScorePercent) {
+      problems.push(
+        `result.minScorePercent ${String(result['minScorePercent'])} lệch definition.acceptance.minScorePercent ${String(def.acceptance.minScorePercent)}`,
+      );
+    }
+  }
+  if (result['definitionId'] !== undefined && result['definitionId'] !== run.definitionId) {
+    problems.push(`result.definitionId ${JSON.stringify(result['definitionId'])} lệch run.definitionId ${run.definitionId}`);
+  }
+  if (result['mode'] !== undefined && result['mode'] !== run.mode) {
+    problems.push(`result.mode ${JSON.stringify(result['mode'])} lệch run.mode ${run.mode}`);
+  }
+  if (result['bestEffort'] !== undefined && result['bestEffort'] !== run.bestEffort) {
+    problems.push(
+      `result.bestEffort ${JSON.stringify(result['bestEffort'])} lệch run.bestEffort ${String(run.bestEffort)} — nhãn best-effort không được hạ`,
+    );
+  }
+  const tags = (Array.isArray(result['tags']) ? result['tags'] : []) as EqTagRow[];
+  const seenTags = new Set<string>();
+  for (const tag of tags) {
+    if (seenTags.has(tag.tag)) {
+      problems.push(`tag '${tag.tag}' trùng dòng trong result.tags — pha loãng điểm`);
+    }
+    seenTags.add(tag.tag);
+    if (
+      !Number.isInteger(tag.comparedPoints) ||
+      !Number.isInteger(tag.matchedPoints) ||
+      tag.comparedPoints < 0 ||
+      tag.matchedPoints < 0 ||
+      tag.matchedPoints > tag.comparedPoints
+    ) {
+      problems.push(
+        `tag '${tag.tag}' điểm lưới không hợp lệ matched ${String(tag.matchedPoints)}/compared ${String(tag.comparedPoints)}`,
+      );
+    }
+    if (
+      (tag.classification === 'identical' || tag.classification === 'time-shift') &&
+      tag.firstDiffMs !== null
+    ) {
+      problems.push(`tag '${tag.tag}' ${tag.classification} nhưng firstDiffMs=${String(tag.firstDiffMs)}`);
+    }
+    if (tag.classification === 'value-diff' && tag.firstDiffMs === null) {
+      problems.push(`tag '${tag.tag}' value-diff nhưng firstDiffMs null`);
+    }
+  }
+  const recomputed = recomputeEquivalenceVerdict(result, accepted);
+  const near = (a: unknown, b: number): boolean =>
+    typeof a === 'number' && Math.abs(a - b) <= 1e-9;
+  if (result['verdict'] !== undefined && result['verdict'] !== recomputed.verdict) {
+    problems.push(`result.verdict ${JSON.stringify(result['verdict'])} lệch tính lại ${recomputed.verdict}`);
+  }
+  if (result['scorePercent'] !== undefined && !near(result['scorePercent'], recomputed.scorePercent)) {
+    problems.push(
+      `result.scorePercent ${JSON.stringify(result['scorePercent'])} lệch tính lại ${String(recomputed.scorePercent)}`,
+    );
+  }
+  if (
+    result['timeMatchPercent'] !== undefined &&
+    !near(result['timeMatchPercent'], recomputed.timeMatchPercent)
+  ) {
+    problems.push(
+      `result.timeMatchPercent ${JSON.stringify(result['timeMatchPercent'])} lệch tính lại ${String(recomputed.timeMatchPercent)}`,
+    );
+  }
+  if (result['firstDiffMs'] !== undefined && result['firstDiffMs'] !== recomputed.firstDiffMs) {
+    problems.push(
+      `result.firstDiffMs ${JSON.stringify(result['firstDiffMs'])} lệch tính lại ${String(recomputed.firstDiffMs)}`,
+    );
+  }
+  if (result['counts'] !== undefined) {
+    const counts = result['counts'] as Record<string, unknown>;
+    for (const key of ['identical', 'time-shift', 'value-diff', 'missing']) {
+      if (counts[key] !== recomputed.counts[key]) {
+        problems.push(
+          `result.counts.${key} ${String(counts[key])} lệch tính lại ${String(recomputed.counts[key])}`,
+        );
+      }
+    }
+  }
+  for (const a of accepted) {
+    const tagName = typeof a['tag'] === 'string' ? a['tag'] : '';
+    const tag = tags.find((t) => t.tag === tagName);
+    if (tag === undefined || tag.classification !== 'value-diff') {
+      problems.push(`chấp nhận tag '${tagName}' không phải value-diff trong kết quả`);
+    }
+    if (a['role'] !== 'engineer') {
+      problems.push(`chấp nhận tag '${tagName}' vai ${String(a['role'])} — chỉ engineer`);
+    }
+    if (typeof a['reason'] !== 'string' || a['reason'].trim() === '') {
+      problems.push(`chấp nhận tag '${tagName}' thiếu lý do`);
+    }
+    if (
+      typeof a['fromMs'] === 'number' &&
+      typeof a['toMs'] === 'number' &&
+      a['fromMs'] > a['toMs']
+    ) {
+      problems.push(`chấp nhận tag '${tagName}' khoảng fromMs>toMs`);
+    }
+  }
+  const traceKinds = traces.map((t) => t.kind).sort();
+  if (traceKinds.join(',') !== 'eq-candidate,eq-reference') {
+    problems.push(
+      `traces phải đúng hai phía eq-reference+eq-candidate, khai [${traceKinds.join(', ')}]`,
+    );
+  }
+  if (run.baselineState !== undefined) {
+    if (run.baselineState === 'clean' && run.baselineId === undefined) {
+      problems.push('run.baselineState clean nhưng không baselineId');
+    }
+    if (run.baselineState !== 'clean' && run.baselineId !== undefined) {
+      problems.push(
+        `run.baselineState ${run.baselineState} nhưng gắn baselineId — dirty không gắn baseline giả`,
+      );
+    }
+  }
+  return problems;
+}
+
+function equivalenceReadme(manifest: FatPackageManifest): string {
+  return [
+    `# Gói equivalence VCS — run ${manifest.sessionId}${manifest.draft ? ' (DRAFT)' : ''}`,
+    '',
+    manifest.draft
+      ? '> **DRAFT**: run chưa done/verdict chưa pass — gói này không phải bằng chứng tương đương chính thức.'
+      : '> Gói bản chính (run done, verdict hiệu lực pass).',
+    '',
+    `- Định nghĩa: ${manifest.procedureId}`,
+    `- Verdict hiệu lực: ${manifest.state}`,
+    `- Baseline: ${manifest.baselineId ?? 'thiếu (chưa gắn baseline)'}`,
+    `- Content hash: ${manifest.contentHash ?? 'thiếu'}`,
+    `- Definition snapshot hash: ${manifest.snapshotHash}`,
+    `- Definition hash: ${manifest.definitionHash ?? 'thiếu'}`,
+    `- Timestamp đóng gói: ${manifest.timestamp}`,
+    '',
+    '## Kiểm chứng độc lập (không cần DB)',
+    '',
+    '```',
+    'vcs package verify <file.zip>   # exit 0 đạt / 2 lệch / 3 hỏng',
+    '```',
+    '',
+    'Verify tính lại sha256 từng tệp so manifest.json + SHA256SUMS,',
+    'điểm/verdict từ tags + chấp nhận trong results.json, definition',
+    'hash từ định nghĩa canonical, snapshot YAML, evidence trace hai',
+    'phía và content hash. Best-effort (controller không tất định)',
+    'ghi rõ trong results.json — không khẳng định tất định.',
+    '',
+  ].join('\n');
+}
+
+export async function buildEquivalencePackage(
+  input: BuildEquivalencePackageInput,
+): Promise<BuildEquivalencePackageResult> {
+  const diagnostics: Diagnostic[] = [];
+  const { run } = input.results;
+  const isMain = run.status === 'done' && run.effectiveVerdict === 'pass';
+  if (!input.results.draft && !isMain) {
+    throw new PackageError([
+      pkgDiag(
+        'PKG-E002',
+        `run equivalence ${run.id} status=${run.status} verdict=${run.effectiveVerdict} — bản chính chỉ done+pass, chọn đóng gói DRAFT tường minh`,
+      ),
+    ]);
+  }
+  if (input.results.draft) {
+    diagnostics.push(
+      pkgDiag('PKG-W001', `gói DRAFT equivalence run ${run.id} (${run.status}/${run.effectiveVerdict}) — đóng dấu report/manifest`),
+    );
+  }
+  const definitionHash = sha256Hex(canonicalJson(input.results.definition));
+  if (definitionHash !== run.definitionHash) {
+    throw new PackageError([
+      pkgDiag(
+        'PKG-E001',
+        `definition hash tính lại ${definitionHash.slice(0, 12)}… lệch run ${run.definitionHash.slice(0, 12)}… — không đóng gói định nghĩa lệch snapshot run`,
+      ),
+    ]);
+  }
+  try {
+    const parsedYaml = parseYaml(input.definitionYaml) as unknown;
+    if (canonicalJson(parsedYaml) !== canonicalJson(input.results.definition)) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', 'definition-snapshot.yaml lệch định nghĩa snapshot trong run — không đóng gói'),
+      ]);
+    }
+  } catch (err) {
+    if (err instanceof PackageError) throw err;
+    throw new PackageError([pkgDiag('PKG-E001', 'definition-snapshot.yaml không parse được')]);
+  }
+  const recomputed = recomputeEquivalenceVerdict(input.results.result, input.results.accepted);
+  if (
+    recomputed.verdict !== run.verdict ||
+    recomputed.effectiveVerdict !== run.effectiveVerdict ||
+    Math.abs(recomputed.scorePercent - run.scorePercent) > 1e-9
+  ) {
+    throw new PackageError([
+      pkgDiag(
+        'PKG-E001',
+        `verdict/điểm khai (${run.verdict}/${run.effectiveVerdict}/${String(run.scorePercent)}) lệch tính lại (${recomputed.verdict}/${recomputed.effectiveVerdict}/${String(recomputed.scorePercent)}) — không đóng gói kết quả lệch`,
+      ),
+    ]);
+  }
+  const semanticProblems = equivalenceSemanticProblems(input.results);
+  if (semanticProblems.length > 0) {
+    throw new PackageError(
+      semanticProblems.map((p) => pkgDiag('PKG-E001', `results equivalence lệch ngữ nghĩa: ${p}`)),
+    );
+  }
+  if (run.baselineId !== undefined) {
+    if (
+      input.results.baseline === null ||
+      input.results.baseline.id !== run.baselineId ||
+      !input.results.baseline.locked
+    ) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `baseline của run ${run.id} thiếu/lệch id/chưa khóa — không đóng gói`),
+      ]);
+    }
+  }
+  const referenced = new Set(input.results.traces.map((trace) => trace.artifactId));
+  const provided = new Set(input.evidence.map((ev) => ev.artifactId));
+  for (const ev of input.evidence) {
+    if (!referenced.has(ev.artifactId)) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `evidence '${ev.name}' đóng gói nhưng không khai trong results.traces — thừa bằng chứng`),
+      ]);
+    }
+    if (isSecretLikeName(ev.name)) {
+      throw new PackageError([pkgDiag('PKG-E003', `evidence '${ev.name}' giống tệp bí mật — bị chặn khỏi gói equivalence`)]);
+    }
+    if (sha256Hex(ev.bytes) !== ev.artifactId) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `evidence '${ev.name}' bytes không khớp artifactId ${ev.artifactId} — artifact hỏng/đã sửa`),
+      ]);
+    }
+  }
+  for (const trace of input.results.traces) {
+    if (!provided.has(trace.artifactId)) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `trace ${trace.kind} (${trace.artifactId.slice(0, 12)}…) khai trong results nhưng thiếu bytes đóng gói`),
+      ]);
+    }
+  }
+
+  const snapshotHash = sha256Hex(input.definitionYaml);
+  const results: EquivalencePackageResults = {
+    ...input.results,
+    snapshotHash,
+    contentHash: equivalenceContentHash(input.results),
+  };
+  const files = new Map<string, Buffer>();
+  const add = (path: string, data: Buffer | string): void => {
+    files.set(path, typeof data === 'string' ? Buffer.from(data, 'utf8') : data);
+  };
+  add('report.html', input.reportHtml);
+  if (input.reportPdf !== undefined) add('report.pdf', input.reportPdf);
+  add('results.json', prettyCanonical(results));
+  add('definition-snapshot.yaml', input.definitionYaml);
+  add(
+    'baseline.json',
+    prettyCanonical(
+      results.baseline ?? {
+        missing: true,
+        note: 'run chưa gắn baseline — thiếu tường minh, không baseline giả',
+      },
+    ),
+  );
+  add('tags.xlsx', input.tagsXlsx);
+  const seen = new Set<string>();
+  for (const ev of input.evidence) {
+    if (seen.has(ev.artifactId)) continue;
+    seen.add(ev.artifactId);
+    add(evidencePackagePath(ev.artifactId, ev.name), ev.bytes);
+  }
+  const manifest: FatPackageManifest = {
+    schemaVersion: 1,
+    kind: 'equivalence',
+    draft: results.draft,
+    sessionId: run.id,
+    procedureId: run.definitionId,
+    state: run.effectiveVerdict,
+    ...(run.baselineId !== undefined ? { baselineId: run.baselineId } : {}),
+    contentHash: results.contentHash,
+    snapshotHash,
+    definitionHash: run.definitionHash,
+    timestamp: input.timestamp.toISOString(),
+    files: [],
+  };
+  add('README.md', equivalenceReadme(manifest));
+  manifest.files = [...files.entries()]
+    .map(([path, data]) => ({ path, size: data.length, sha256: sha256Hex(data) }))
+    .sort((a, b) => (a.path < b.path ? -1 : 1));
+  add('manifest.json', prettyCanonical(manifest));
+  const sums = [...files.entries()]
+    .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+    .sort((a, b) => {
+      const pa = a.slice(66);
+      const pb = b.slice(66);
+      return pa < pb ? -1 : pa > pb ? 1 : 0;
+    })
+    .join('\n');
+  add('SHA256SUMS', `${sums}\n`);
+
+  const zip = new yazl.ZipFile();
+  for (const path of [...files.keys()].sort()) {
+    zip.addBuffer(files.get(path) as Buffer, path, {
+      mtime: input.timestamp,
+      mode: 0o100644,
+      compress: true,
+      compressionLevel: 9,
+    });
+  }
+  zip.end();
+  const chunks: Buffer[] = [];
+  for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+  return { zip: Buffer.concat(chunks), manifest, results, diagnostics };
+}
+
+function verifyEquivalenceSemantic(
+  entries: Map<string, Buffer>,
+  manifest: FatPackageManifest,
+  mismatch: (path: string, detail: string) => void,
+  diagnostics: Diagnostic[],
+): void {
+  const resultsBytes = entries.get('results.json');
+  const snapshotBytes = entries.get('definition-snapshot.yaml');
+  const baselineBytes = entries.get('baseline.json');
+  const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
+  const schema = z.looseObject({
+    format: z.literal('vcs-equivalence-results'),
+    version: z.literal(1),
+    draft: z.boolean(),
+    run: z.looseObject({
+      id: z.string().min(1),
+      definitionId: z.string().min(1),
+      definitionHash: hex64,
+      mode: z.string(),
+      status: z.string(),
+      verdict: z.enum(['pass', 'fail']),
+      effectiveVerdict: z.enum(['pass', 'fail']),
+      scorePercent: z.number(),
+      timeMatchPercent: z.number(),
+      firstDiffMs: z.number().nullable(),
+      bestEffort: z.boolean(),
+      baselineId: z.string().optional(),
+    }),
+    definition: z.record(z.string(), z.unknown()),
+    result: z.looseObject({
+      tags: z.array(
+        z.looseObject({
+          tag: z.string(),
+          classification: z.enum(['identical', 'time-shift', 'value-diff', 'missing']),
+          firstDiffMs: z.number().nullable(),
+          lastDiffMs: z.number().nullable(),
+          comparedPoints: z.number(),
+          matchedPoints: z.number(),
+        }),
+      ),
+      minScorePercent: z.number(),
+      definitionHash: hex64.optional(),
+    }),
+    accepted: z.array(z.looseObject({ tag: z.string(), reason: z.string() })),
+    traces: z.array(
+      z.looseObject({
+        kind: z.string(),
+        artifactId: hex64,
+        name: z.string(),
+        size: z.number().int().min(0),
+      }),
+    ),
+    baseline: z
+      .looseObject({
+        id: z.string(),
+        locked: z.boolean(),
+        definitionHash: hex64.optional(),
+        files: z.array(z.looseObject({ path: z.string(), sha256: hex64, size: z.number().int().min(0) })),
+      })
+      .nullable(),
+    snapshotHash: hex64,
+    contentHash: hex64,
+  });
+  let results: EquivalencePackageResults | undefined;
+  if (resultsBytes !== undefined) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(resultsBytes.toString('utf8')) as unknown;
+    } catch {
+      mismatch('results.json', 'không phải JSON hợp lệ');
+    }
+    if (raw !== undefined) {
+      const parsed = schema.safeParse(raw);
+      if (!parsed.success) {
+        mismatch(
+          'results.json',
+          `sai schema vcs-equivalence-results v1: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+        );
+      } else {
+        results = raw as EquivalencePackageResults;
+      }
+    }
+  }
+  if (results === undefined) return;
+  const { run } = results;
+  if (results.draft !== manifest.draft) {
+    mismatch('manifest.json', `draft manifest=${String(manifest.draft)} lệch results=${String(results.draft)}`);
+  }
+  if (!manifest.draft && !(run.status === 'done' && run.effectiveVerdict === 'pass')) {
+    mismatch(
+      'results.json#run',
+      `gói bản chính nhưng run status=${run.status} verdict=${run.effectiveVerdict} — chưa đạt chỉ được DRAFT đóng dấu`,
+    );
+  }
+  if (run.id !== manifest.sessionId) mismatch('results.json', 'run id lệch manifest');
+  if (run.definitionId !== manifest.procedureId) {
+    mismatch('results.json', `definitionId ${run.definitionId} lệch manifest ${manifest.procedureId}`);
+  }
+  if (run.effectiveVerdict !== manifest.state) {
+    mismatch('results.json', `verdict hiệu lực ${run.effectiveVerdict} lệch manifest state ${manifest.state}`);
+  }
+  if (run.baselineId !== manifest.baselineId) mismatch('results.json', 'baselineId run lệch manifest');
+  if (run.definitionHash !== manifest.definitionHash) {
+    mismatch('results.json', 'definitionHash run lệch manifest');
+  }
+  const definitionHash = sha256Hex(canonicalJson(results.definition));
+  if (definitionHash !== run.definitionHash) {
+    mismatch(
+      'results.json#definition',
+      `definition hash tính lại ${definitionHash.slice(0, 12)}… lệch khai ${run.definitionHash.slice(0, 12)}…`,
+    );
+  }
+  const resultDefHash = (results.result as { definitionHash?: unknown }).definitionHash;
+  if (resultDefHash !== undefined && resultDefHash !== run.definitionHash) {
+    mismatch('results.json#result', 'result.definitionHash lệch run.definitionHash');
+  }
+  if (snapshotBytes !== undefined) {
+    const snapshotSha = sha256Hex(snapshotBytes);
+    if (snapshotSha !== manifest.snapshotHash || snapshotSha !== results.snapshotHash) {
+      mismatch(
+        'definition-snapshot.yaml',
+        `snapshot hash lệch (thực ${snapshotSha.slice(0, 12)}…, manifest ${manifest.snapshotHash.slice(0, 12)}…)`,
+      );
+    } else {
+      try {
+        const parsedYaml = parseYaml(snapshotBytes.toString('utf8')) as unknown;
+        if (canonicalJson(parsedYaml) !== canonicalJson(results.definition)) {
+          mismatch('definition-snapshot.yaml', 'snapshot YAML lệch định nghĩa trong results.json');
+        }
+      } catch {
+        mismatch('definition-snapshot.yaml', 'YAML hỏng');
+      }
+    }
+  }
+  const recomputed = recomputeEquivalenceVerdict(results.result, results.accepted);
+  const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-9;
+  if (
+    recomputed.verdict !== run.verdict ||
+    recomputed.effectiveVerdict !== run.effectiveVerdict ||
+    !near(recomputed.scorePercent, run.scorePercent) ||
+    !near(recomputed.timeMatchPercent, run.timeMatchPercent) ||
+    recomputed.firstDiffMs !== run.firstDiffMs
+  ) {
+    mismatch(
+      'results.json#verdict',
+      `điểm/verdict tính lại ${recomputed.verdict}/${recomputed.effectiveVerdict}/${String(recomputed.scorePercent)} lệch khai ${run.verdict}/${run.effectiveVerdict}/${String(run.scorePercent)}`,
+    );
+  }
+  const contentHash = equivalenceContentHash(results);
+  if (contentHash !== manifest.contentHash || contentHash !== results.contentHash) {
+    mismatch(
+      'results.json#contentHash',
+      `content_hash tính lại ${contentHash.slice(0, 12)}… lệch manifest ${manifest.contentHash?.slice(0, 12) ?? 'thiếu'}…/results ${results.contentHash.slice(0, 12)}…`,
+    );
+  }
+  for (const problem of equivalenceSemanticProblems(results)) {
+    mismatch('results.json#semantic', problem);
+  }
+  // Evidence trace: tập artifact khớp khai, bytes content-addressed.
+  const referenced = new Map(results.traces.map((trace) => [trace.artifactId, trace]));
+  const packaged = new Map<string, string>();
+  for (const [path, data] of entries) {
+    if (!path.startsWith('evidence/')) continue;
+    const artifactId = path.slice('evidence/'.length).split('-')[0] ?? '';
+    if (!/^[0-9a-f]{64}$/.test(artifactId)) {
+      mismatch(path, 'tên evidence không có tiền tố artifactId sha256');
+      continue;
+    }
+    if (packaged.has(artifactId)) {
+      mismatch(path, `evidence trùng artifactId ${artifactId.slice(0, 12)}… — thừa bằng chứng cùng artifact`);
+    }
+    packaged.set(artifactId, path);
+    if (sha256Hex(data) !== artifactId) {
+      mismatch(path, 'bytes evidence không khớp artifactId content-addressed trong tên tệp');
+    }
+    const ref = referenced.get(artifactId);
+    if (ref === undefined) mismatch(path, 'evidence trong gói không khai trong results.traces');
+    else if (ref.size !== data.length) {
+      mismatch(path, `size evidence khai ${String(ref.size)} lệch byte thật ${String(data.length)}`);
+    }
+  }
+  for (const trace of results.traces) {
+    if (!packaged.has(trace.artifactId)) {
+      mismatch(
+        `evidence/${trace.artifactId}-${sanitizeEvidenceName(trace.name)}`,
+        'trace khai trong results.json nhưng thiếu trong gói',
+      );
+    }
+    if (isSecretLikeName(trace.name)) {
+      diagnostics.push(pkgDiag('PKG-E003', `trace '${trace.name}' khai trong results giống tệp bí mật`, 'results.json'));
+    }
+  }
+  // Baseline đối chiếu chéo.
+  if (run.baselineId !== undefined) {
+    if (results.baseline === null || results.baseline.id !== run.baselineId) {
+      mismatch('baseline.json', 'baseline trong results thiếu/lệch baselineId run');
+    } else if (!results.baseline.locked) {
+      mismatch('baseline.json', 'baseline gắn run chưa khóa (locked=false)');
+    }
+  } else if (results.baseline !== null) {
+    mismatch('baseline.json', 'run không gắn baseline nhưng results khai baseline');
+  }
+  if (baselineBytes !== undefined) {
+    try {
+      const baseline = JSON.parse(baselineBytes.toString('utf8')) as FatPackageBaseline & {
+        missing?: boolean;
+      };
+      if (results.baseline === null) {
+        if (baseline.missing !== true) {
+          mismatch('baseline.json', 'results không baseline nhưng baseline.json không phải dấu thiếu tường minh');
+        }
+      } else {
+        if (canonicalJson(baseline) !== canonicalJson(results.baseline)) {
+          mismatch('baseline.json', 'baseline.json lệch baseline trong results.json');
+        }
+        if (baseline.definitionHash !== undefined && Array.isArray(baseline.files)) {
+          const recomputedDef = definitionHashOfFiles(baseline.files);
+          if (recomputedDef !== baseline.definitionHash) {
+            mismatch('baseline.json#definitionHash', 'definition hash baseline tính lại lệch khai');
+          }
+        }
+      }
+    } catch {
+      mismatch('baseline.json', 'không phải JSON hợp lệ');
+    }
+  }
 }

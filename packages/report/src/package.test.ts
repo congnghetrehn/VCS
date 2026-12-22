@@ -3,12 +3,14 @@
 import * as yauzl from 'yauzl';
 import * as yazl from 'yazl';
 import { describe, expect, it } from 'vitest';
-import { sha256Hex } from './model.js';
+import { canonicalJson, sha256Hex } from './model.js';
 import {
+  buildEquivalencePackage,
   buildFatPackage,
   definitionHashOfFiles,
   sanitizeEvidenceName,
   verifyFatPackage,
+  type BuildEquivalencePackageInput,
   type BuildFatPackageInput,
 } from './package.js';
 
@@ -544,5 +546,232 @@ describe('gate độc lập P6.3.10 — relabel kind/evidence thừa', () => {
     const mismatch = input();
     mismatch.results.snapshot.kind = 'loopcheck';
     await expect(buildFatPackage(mismatch)).rejects.toThrow(/PKG-E001/);
+  });
+});
+
+describe('gói equivalence (P6.3.11 Q3)', () => {
+  const TRACE = Buffer.from('gzip-trace-bytes');
+  const TRACE_ID = sha256Hex(TRACE);
+  const TRACE2 = Buffer.from('gzip-trace-bytes-candidate');
+  const TRACE2_ID = sha256Hex(TRACE2);
+  const DEFINITION: Record<string, unknown> = {
+    schemaVersion: 1,
+    id: 'EQ-1',
+    reference: { kind: 'recording-trace', recording: 'rec-1' },
+    candidate: { kind: 'controller', controller: 'PLC1' },
+    inputs: { mode: 'openLoop', source: { recording: 'rec-1' } },
+    compare: {
+      tags: ['M_RUN'],
+      ignore: [],
+      analogTolerance: { abs: 0, rel: 0 },
+      timeToleranceMs: 0,
+      warmupMs: 0,
+      tagMap: {},
+    },
+    acceptance: { minScorePercent: 100 },
+  };
+  const DEFINITION_HASH = sha256Hex(canonicalJson(DEFINITION));
+
+  function eqInput(
+    overrides: Partial<BuildEquivalencePackageInput> = {},
+  ): BuildEquivalencePackageInput {
+    return {
+      results: {
+        format: 'vcs-equivalence-results',
+        version: 1,
+        draft: false,
+        run: {
+          id: 'run_eq_1',
+          definitionId: 'EQ-1',
+          definitionHash: DEFINITION_HASH,
+          mode: 'openLoop',
+          status: 'done',
+          verdict: 'pass',
+          effectiveVerdict: 'pass',
+          scorePercent: 100,
+          timeMatchPercent: 100,
+          firstDiffMs: null,
+          bestEffort: false,
+        },
+        definition: DEFINITION,
+        result: {
+          definitionId: 'EQ-1',
+          definitionHash: DEFINITION_HASH,
+          minScorePercent: 100,
+          tags: [
+            {
+              tag: 'M_RUN',
+              classification: 'identical',
+              firstDiffMs: null,
+              lastDiffMs: null,
+              comparedPoints: 11,
+              matchedPoints: 11,
+            },
+          ],
+        },
+        accepted: [],
+        traces: [
+          { kind: 'eq-reference', artifactId: TRACE_ID, name: 'eq-reference-trace.jsonl.gz', size: TRACE.length },
+          { kind: 'eq-candidate', artifactId: TRACE2_ID, name: 'eq-candidate-trace.jsonl.gz', size: TRACE2.length },
+        ],
+        baseline: null,
+      },
+      reportHtml: '<!DOCTYPE html><html><body>EQ</body></html>\n',
+      tagsXlsx: Buffer.from('xlsx-tags'),
+      definitionYaml:
+        'schemaVersion: 1\nid: EQ-1\nreference: { kind: recording-trace, recording: rec-1 }\ncandidate: { kind: controller, controller: PLC1 }\ninputs: { mode: openLoop, source: { recording: rec-1 } }\ncompare: { tags: [M_RUN], ignore: [], analogTolerance: { abs: 0, rel: 0 }, timeToleranceMs: 0, warmupMs: 0, tagMap: {} }\nacceptance: { minScorePercent: 100 }\n',
+      evidence: [
+        { artifactId: TRACE_ID, name: 'eq-reference-trace.jsonl.gz', mime: 'application/gzip', bytes: TRACE },
+        { artifactId: TRACE2_ID, name: 'eq-candidate-trace.jsonl.gz', mime: 'application/gzip', bytes: TRACE2 },
+      ],
+      timestamp: new Date('2026-12-22T02:00:00.000Z'),
+      ...overrides,
+    };
+  }
+
+  function refixEq(entries: Map<string, Buffer>): Map<string, Buffer> {
+    const manifest = JSON.parse(
+      (entries.get('manifest.json') as Buffer).toString('utf8'),
+    ) as Record<string, unknown>;
+    manifest['files'] = [...entries.entries()]
+      .filter(([path]) => path !== 'manifest.json' && path !== 'SHA256SUMS')
+      .map(([path, data]) => ({ path, size: data.length, sha256: sha256Hex(data) }))
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
+    entries.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    const sums = [...entries.entries()]
+      .filter(([path]) => path !== 'SHA256SUMS')
+      .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+      .sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1))
+      .join('\n');
+    entries.set('SHA256SUMS', Buffer.from(`${sums}\n`));
+    return entries;
+  }
+
+  it('đóng gói tất định kind equivalence; verify đạt exit 0', async () => {
+    const a = await buildEquivalencePackage(eqInput());
+    const b = await buildEquivalencePackage(eqInput());
+    expect(a.zip.equals(b.zip)).toBe(true);
+    expect(a.manifest.kind).toBe('equivalence');
+    const v = await verifyFatPackage(a.zip);
+    expect(v.exitCode).toBe(0);
+    expect(v.sessionId).toBe('run_eq_1');
+  });
+
+  it('chưa pass: bản chính chặn PKG-E002, DRAFT verify cảnh báo', async () => {
+    const failing = eqInput();
+    failing.results.run.verdict = 'fail';
+    failing.results.run.effectiveVerdict = 'fail';
+    failing.results.run.scorePercent = 0;
+    failing.results.run.timeMatchPercent = 0;
+    failing.results.run.firstDiffMs = 0;
+    (failing.results.result['tags'] as Array<Record<string, unknown>>)[0] = {
+      tag: 'M_RUN',
+      classification: 'value-diff',
+      firstDiffMs: 0,
+      lastDiffMs: 1000,
+      comparedPoints: 11,
+      matchedPoints: 0,
+    };
+    await expect(buildEquivalencePackage(failing)).rejects.toThrow(/PKG-E002/);
+    failing.results.draft = true;
+    const built = await buildEquivalencePackage(failing);
+    const v = await verifyFatPackage(built.zip);
+    expect(v.exitCode).toBe(0);
+    expect(v.draft).toBe(true);
+    // Relabel DRAFT → bản chính sửa manifest+results+refix vẫn lệch.
+    const entries = await unzip(built.zip);
+    const manifest = JSON.parse(
+      (entries.get('manifest.json') as Buffer).toString('utf8'),
+    ) as Record<string, unknown>;
+    manifest['draft'] = false;
+    manifest['state'] = 'pass';
+    entries.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    const results = JSON.parse(
+      (entries.get('results.json') as Buffer).toString('utf8'),
+    ) as { draft: boolean; run: { effectiveVerdict: string; verdict: string } };
+    results.draft = false;
+    results.run.effectiveVerdict = 'pass';
+    results.run.verdict = 'pass';
+    entries.set('results.json', Buffer.from(`${JSON.stringify(results, null, 2)}\n`));
+    const relabeled = await verifyFatPackage(await rezip(refixEq(entries)));
+    expect(relabeled.exitCode).toBe(2);
+  });
+
+  it('sửa verdict/điểm + refix manifest/sums → tính lại lệch', async () => {
+    const built = await buildEquivalencePackage(eqInput());
+    const entries = await unzip(built.zip);
+    const results = JSON.parse(
+      (entries.get('results.json') as Buffer).toString('utf8'),
+    ) as { run: { scorePercent: number } };
+    results.run.scorePercent = 50;
+    entries.set('results.json', Buffer.from(`${JSON.stringify(results, null, 2)}\n`));
+    const v = await verifyFatPackage(await rezip(refixEq(entries)));
+    expect(v.exitCode).toBe(2);
+    expect(v.items.some((i) => i.path === 'results.json#verdict')).toBe(true);
+  });
+
+  it('evidence trace thừa/thiếu + refix → lệch', async () => {
+    const built = await buildEquivalencePackage(eqInput());
+    const extra = await unzip(built.zip);
+    extra.set(`evidence/${TRACE_ID}-copy.gz`, TRACE);
+    let v = await verifyFatPackage(await rezip(refixEq(extra)));
+    expect(v.exitCode).toBe(2);
+    const missing = await unzip(built.zip);
+    for (const path of [...missing.keys()]) {
+      if (path.startsWith('evidence/')) missing.delete(path);
+    }
+    v = await verifyFatPackage(await rezip(refixEq(missing)));
+    expect(v.exitCode).toBe(2);
+  });
+
+  it('gate: ngữ nghĩa lạm dụng bị chặn đóng gói (minScore/trùng tag/accept rỗng/tự so/thiếu trace)', async () => {
+    const lowered = eqInput();
+    lowered.results.result['minScorePercent'] = 0;
+    await expect(buildEquivalencePackage(lowered)).rejects.toThrow(/PKG-E001/);
+
+    const dup = eqInput();
+    (dup.results.result['tags'] as Array<Record<string, unknown>>).push({
+      tag: 'M_RUN',
+      classification: 'identical',
+      firstDiffMs: null,
+      lastDiffMs: null,
+      comparedPoints: 11,
+      matchedPoints: 11,
+    });
+    await expect(buildEquivalencePackage(dup)).rejects.toThrow(/trùng dòng/);
+
+    const emptyAccept = eqInput();
+    emptyAccept.results.accepted = [
+      { tag: 'M_RUN', reason: '  ', actor: 'x', role: 'trainee', at: 't' },
+    ];
+    await expect(buildEquivalencePackage(emptyAccept)).rejects.toThrow(/PKG-E001/);
+
+    const selfCompare = eqInput();
+    selfCompare.results.definition = {
+      ...DEFINITION,
+      reference: { kind: 'controller', controller: 'PLC1' },
+      inputs: { mode: 'openLoop', source: { testSet: 's1' } },
+    };
+    selfCompare.results.run.definitionHash = sha256Hex(
+      canonicalJson(selfCompare.results.definition),
+    );
+    selfCompare.definitionYaml = `${JSON.stringify(selfCompare.results.definition)}\n`;
+    await expect(buildEquivalencePackage(selfCompare)).rejects.toThrow(/tự so/);
+
+    const oneTrace = eqInput();
+    oneTrace.results.traces = oneTrace.results.traces.slice(0, 1);
+    oneTrace.evidence = oneTrace.evidence.slice(0, 1);
+    await expect(buildEquivalencePackage(oneTrace)).rejects.toThrow(/hai phía/);
+
+    const inflated = eqInput();
+    (inflated.results.result['tags'] as Array<Record<string, unknown>>)[0] = {
+      tag: 'M_RUN',
+      classification: 'identical',
+      firstDiffMs: null,
+      lastDiffMs: null,
+      comparedPoints: 11,
+      matchedPoints: 999,
+    };
+    await expect(buildEquivalencePackage(inflated)).rejects.toThrow(/điểm lưới/);
   });
 });
