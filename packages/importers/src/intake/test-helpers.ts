@@ -148,8 +148,8 @@ if (cmd === 'doctor') {
     if (log) appendFileSync(log, JSON.stringify({ childPid: child.pid }) + '\\n');
     setTimeout(() => {}, 60000);
   }
-  else if (mode === 'open-big-stdout') { process.stdout.write('x'.repeat(2 * 1024 * 1024)); process.exit(0); }
-  else if (mode === 'open-big-stderr') { process.stderr.write('y'.repeat(2 * 1024 * 1024)); process.exit(0); }
+  else if (mode === 'open-big-stdout') { process.stdout.write('x'.repeat(2 * 1024 * 1024), () => process.exit(0)); }
+  else if (mode === 'open-big-stderr') { process.stderr.write('y'.repeat(2 * 1024 * 1024), () => process.exit(0)); }
   else if (mode === 'exit-3') { process.stderr.write('sidecar internal'); process.exit(3); }
   else {
     const openJsonPath = process.env.FAKE_RUNG_OPEN_JSON;

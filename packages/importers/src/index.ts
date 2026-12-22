@@ -175,3 +175,5 @@ export type {
   ArchivePreflight,
   PreparedArchive,
 } from './intake/archive-guard.js';
+export { inspectArchive } from './intake/inspect.js';
+export type { InspectArchiveOptions } from './intake/inspect.js';
