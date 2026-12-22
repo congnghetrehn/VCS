@@ -16,9 +16,9 @@ import {
 } from '@vcs/server';
 import { ArtifactStore, StoreRepo, openStore } from '@vcs/store';
 
-const CLI_ACTOR = { actor: 'cli', role: 'engineer' as const };
+export const CLI_ACTOR = { actor: 'cli', role: 'engineer' as const };
 
-function isDirectory(path: string): boolean {
+export function isDirectory(path: string): boolean {
   try {
     return statSync(path).isDirectory();
   } catch {
@@ -26,7 +26,7 @@ function isDirectory(path: string): boolean {
   }
 }
 
-async function withFat<T>(
+export async function withFat<T>(
   dir: string,
   command: string,
   fn: (fat: FatService) => Promise<T> | T,
