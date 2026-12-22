@@ -223,9 +223,7 @@ export function registerIntakeUploadRoute(
   opts: IntakeUploadRouteOptions,
 ): void {
   const maxUploadBytes = opts.maxUploadBytes ?? DEFAULT_INTAKE_LIMITS.maxFileBytes;
-  fastify.post(
-    '/api/v1/intake/archives',
-    { bodyLimit: maxUploadBytes + 1024 * 1024 },
+  fastify.post('/api/v1/intake/archives', { bodyLimit: maxUploadBytes + 1024 * 1024 },
     async (req, reply) => {
       const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
       const stream = req.body as Readable | undefined;
