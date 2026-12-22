@@ -570,12 +570,12 @@ export function generateLoopcheck(input: GenerateLoopcheckInput): GenerateLoopch
 
 export interface LoopPointInput {
   pointId: string;
-  measured?: boolean | number;
-  unit?: string;
+  measured?: boolean | number | undefined;
+  unit?: string | undefined;
   provenance: LoopProvenance;
-  sourceRef?: string;
-  capturedAt?: string;
-  runId?: string;
+  sourceRef?: string | undefined;
+  capturedAt?: string | undefined;
+  runId?: string | undefined;
 }
 
 export interface LoopPointConclusion {

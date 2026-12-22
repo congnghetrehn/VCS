@@ -1505,7 +1505,10 @@ export class FatService {
 
   /** Evidence refs: tải mới + đối chiếu artifact thật (không tin client). */
   async #resolveEvidenceRefs(
-    body: { evidence?: FatEvidenceInput[]; evidenceRefs?: FatEvidenceRef[] },
+    body: {
+      evidence?: FatEvidenceInput[] | undefined;
+      evidenceRefs?: FatEvidenceRef[] | undefined;
+    },
     actor: FatActor,
   ): Promise<FatEvidenceRef[]> {
     const evidenceRefs: FatEvidenceRef[] = [...(body.evidenceRefs ?? [])];
@@ -1539,13 +1542,13 @@ export class FatService {
     step: ExpandedStep;
     status: ResultStatus;
     actor: FatActor;
-    comment?: string;
+    comment?: string | undefined;
     evidenceRefs: FatEvidenceRef[];
-    punch?: FatResultWriteBody['punch'];
-    runId?: string;
+    punch?: FatResultWriteBody['punch'] | undefined;
+    runId?: string | undefined;
     value?: unknown;
-    witnessName?: string;
-    auditAction?: string;
+    witnessName?: string | undefined;
+    auditAction?: string | undefined;
   }): FatResultDto {
     const { sessionId, step: st, actor } = input;
     const resultId = newRecordId('fatr');

@@ -765,7 +765,7 @@ export class ReportService {
                 polarity: loop.polarity ?? null,
                 tolerancePctSpan: loop.tolerancePctSpan ?? null,
                 unbound: loop.unbound === true,
-                warnings: loop.warnings.length > 0 ? loop.warnings.join(' ') : null,
+                warnings: (loop.warnings ?? []).length > 0 ? (loop.warnings ?? []).join(' ') : null,
                 status: currentByStep.get(step.id)?.status ?? 'notrun',
                 punch: punchByStep.get(step.id)?.id ?? null,
               };
