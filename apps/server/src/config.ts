@@ -25,6 +25,11 @@ export interface ServerConfig {
    * Chỉ đặt một trong hai → lỗi cấu hình, không chạy im lặng HTTP. */
   tlsCertPath?: string;
   tlsKeyPath?: string;
+  /** Thư mục sidecar rung nội bộ (env VCS_RUNG_SIDECAR_DIR; Electron
+   * resources/kit offline/e2e — guardrail đóng gói P6.8.2). */
+  rungSidecarDir?: string;
+  /** Trần byte upload archive intake (env VCS_INTAKE_MAX_UPLOAD_BYTES). */
+  intakeMaxUploadBytes?: number;
 }
 
 export interface ServerConfigInput {
@@ -39,6 +44,8 @@ export interface ServerConfigInput {
   hmiReadonly?: boolean | undefined;
   tlsCertPath?: string | undefined;
   tlsKeyPath?: string | undefined;
+  rungSidecarDir?: string | undefined;
+  intakeMaxUploadBytes?: number | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -109,6 +116,18 @@ export function resolveServerConfig(
   if (envTlsCert !== undefined && envTlsCert !== '') out.tlsCertPath = envTlsCert;
   const envTlsKey = env['VCS_TLS_KEY'];
   if (envTlsKey !== undefined && envTlsKey !== '') out.tlsKeyPath = envTlsKey;
+  const envRungDir = env['VCS_RUNG_SIDECAR_DIR'];
+  if (envRungDir !== undefined && envRungDir !== '') out.rungSidecarDir = envRungDir;
+  const envIntakeMax = env['VCS_INTAKE_MAX_UPLOAD_BYTES'];
+  if (envIntakeMax !== undefined && envIntakeMax !== '') {
+    const n = Number(envIntakeMax);
+    if (!Number.isInteger(n) || n <= 0) {
+      throw new Error(
+        `VCS_INTAKE_MAX_UPLOAD_BYTES: phải là số nguyên > 0, nhận '${envIntakeMax}'`,
+      );
+    }
+    out.intakeMaxUploadBytes = n;
+  }
   const o: ServerConfigInput = input ?? {};
   if (o.port !== undefined) {
     if (!Number.isInteger(o.port) || o.port < 0 || o.port > 65535) {
@@ -143,6 +162,15 @@ export function resolveServerConfig(
   if (o.hmiReadonly !== undefined) out.hmiReadonly = o.hmiReadonly;
   if (o.tlsCertPath !== undefined) out.tlsCertPath = o.tlsCertPath;
   if (o.tlsKeyPath !== undefined) out.tlsKeyPath = o.tlsKeyPath;
+  if (o.rungSidecarDir !== undefined) out.rungSidecarDir = o.rungSidecarDir;
+  if (o.intakeMaxUploadBytes !== undefined) {
+    if (!Number.isInteger(o.intakeMaxUploadBytes) || o.intakeMaxUploadBytes <= 0) {
+      throw new Error(
+        `intakeMaxUploadBytes: phải là số nguyên > 0, nhận '${String(o.intakeMaxUploadBytes)}'`,
+      );
+    }
+    out.intakeMaxUploadBytes = o.intakeMaxUploadBytes;
+  }
   if ((out.tlsCertPath === undefined) !== (out.tlsKeyPath === undefined)) {
     throw new Error(
       'VCS_TLS_CERT/VCS_TLS_KEY: phải đặt cả hai (cert + key mkcert) hoặc không đặt cả hai; ' +

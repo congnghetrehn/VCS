@@ -34,7 +34,7 @@ function first<T>(items: T[]): T {
 function openWith(mutate: (open: OpenJson) => void): RungOpen {
   const open = JSON.parse(JSON.stringify(fakeOpenJson())) as OpenJson;
   mutate(open);
-  const parsed = parseSidecarJson(JSON.stringify(open), rungOpenSchema, 'rung open');
+  const parsed = parseSidecarJson(Buffer.from(JSON.stringify(open)), rungOpenSchema, 'rung open');
   if (!parsed.ok) throw new Error(parsed.diagnostic.message);
   return parsed.value;
 }
@@ -243,7 +243,7 @@ describe('viewer snapshot P6.8.2', () => {
     ]) {
       const open = JSON.parse(JSON.stringify(fakeOpenJson())) as OpenJson;
       mutate(open);
-      const parsed = parseSidecarJson(JSON.stringify(open), rungOpenSchema, 'rung open');
+      const parsed = parseSidecarJson(Buffer.from(JSON.stringify(open)), rungOpenSchema, 'rung open');
       expect(parsed.ok).toBe(false);
       if (!parsed.ok) expect(parsed.diagnostic.code).toBe('INTAKE-E010');
     }

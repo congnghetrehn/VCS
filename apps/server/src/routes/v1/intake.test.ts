@@ -1,9 +1,18 @@
-// Test GET /api/v1/intake/rung/health (P6.8.1): chỉ health, vai viewData.
+// Test route intake: health P6.8.1 + archives/staging/upload P6.8.2
+// (ma trận vai Q3=A, trần stream INTAKE-E015, origin).
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 import type { RungHealth } from '@vcs/importers';
 import { AuthLite, generateRoleToken } from '../../auth.js';
-import { registerIntakeRoutes } from './intake.js';
+import type { IntakeService } from '../../intake-service.js';
+import {
+  registerIntakeProjectRoutes,
+  registerIntakeRoutes,
+  registerIntakeUploadRoute,
+} from './intake.js';
 
 function health(available: boolean): RungHealth {
   return {
@@ -13,9 +22,7 @@ function health(available: boolean): RungHealth {
     expectedCanonicalVersion: 1,
     platform: 'linux',
     arch: 'x64',
-    ...(available
-      ? { source: 'packaged' as const, doctorVersion: '0.1.0', formats: ['tia'] }
-      : {}),
+    ...(available ? { source: 'packaged' as const, doctorVersion: '0.1.0', formats: ['tia'] } : {}),
     diagnostics: available
       ? []
       : [
@@ -72,7 +79,7 @@ describe('GET /api/v1/intake/rung/health', () => {
     await fastify.close();
   });
 
-  it('không có route upload/inspect HTTP ở P6.8.1', async () => {
+  it('không có route inspect HTTP trần (upload là /archives P6.8.2)', async () => {
     const fastify = Fastify();
     registerIntakeRoutes(fastify, {
       auth: new AuthLite({ bindHost: '127.0.0.1' }),
@@ -83,5 +90,146 @@ describe('GET /api/v1/intake/rung/health', () => {
       expect(res.statusCode, url).toBe(404);
     }
     await fastify.close();
+  });
+});
+
+describe('route intake archives/staging P6.8.2 (vai Q3=A)', () => {
+  function stubService(): IntakeService {
+    const entry = { id: 'x', kind: 'plc-archive', name: 'x.zap21' };
+    return {
+      list: () => Promise.resolve([{ entry, artifactsPresent: true }]),
+      get: () => Promise.resolve({ entry, snapshot: { schemaVersion: 1 } }),
+      remove: () => entry,
+      exportTags: () =>
+        Promise.resolve({ filename: 'x-tags.csv', mime: 'text/csv', bytes: Buffer.from('a,b') }),
+      previewStaging: () => Promise.resolve({ items: [], summary: {}, diagnostics: [], diff: '' }),
+      commitStaging: () => Promise.resolve({ committed: [], tagsFile: 'tags/tags.yaml' }),
+      upload: () => Promise.resolve({ entry, snapshot: { schemaVersion: 1 } }),
+    } as unknown as IntakeService;
+  }
+
+  function setup() {
+    const tokens = {
+      engineer: generateRoleToken('engineer'),
+      witness: generateRoleToken('witness'),
+      instructor: generateRoleToken('instructor'),
+      trainee: generateRoleToken('trainee'),
+    };
+    const auth = new AuthLite({
+      bindHost: '127.0.0.1',
+      tokenHashes: {
+        engineer: tokens.engineer.hash,
+        witness: tokens.witness.hash,
+        instructor: tokens.instructor.hash,
+        trainee: tokens.trainee.hash,
+      },
+    });
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-intake-route-'));
+    const fastify = Fastify();
+    fastify.addContentTypeParser('application/octet-stream', (_req, payload, done) => {
+      done(null, payload);
+    });
+    registerIntakeProjectRoutes(fastify, { intake: stubService(), auth });
+    registerIntakeUploadRoute(fastify, {
+      auth,
+      maxUploadBytes: 16,
+      session: () => ({ intake: stubService(), dir }),
+    });
+    return { fastify, tokens, dir };
+  }
+
+  it('trainee 403 mọi route; witness xem/xuất/preview được, ghi bị 403; engineer ghi được', async () => {
+    const { fastify, tokens, dir } = setup();
+    const h = (t: { token: string }) => ({ authorization: `Bearer ${t.token}` });
+    const cases: Array<[string, string, Record<string, unknown>?]> = [
+      ['GET', '/api/v1/intake/archives'],
+      ['GET', '/api/v1/intake/archives/x'],
+      ['GET', '/api/v1/intake/archives/x/tags/export?format=csv'],
+      ['POST', '/api/v1/intake/archives/x/staging/preview', {}],
+      [
+        'POST',
+        '/api/v1/intake/archives/x/staging/commit',
+        { selected: [], expectedTagsHash: 'a'.repeat(64) },
+      ],
+      ['DELETE', '/api/v1/intake/archives/x'],
+    ];
+    for (const [method, url, payload] of cases) {
+      const res = await fastify.inject({
+        method: method as 'GET',
+        url,
+        headers: h(tokens.trainee),
+        ...(payload !== undefined ? { payload } : {}),
+      });
+      expect(res.statusCode, `trainee ${method} ${url}`).toBe(403);
+    }
+    for (const role of ['witness', 'instructor'] as const) {
+      for (const [method, url, payload] of cases.slice(0, 4)) {
+        const res = await fastify.inject({
+          method: method as 'GET',
+          url,
+          headers: h(tokens[role]),
+          ...(payload !== undefined ? { payload } : {}),
+        });
+        expect(res.statusCode, `${role} ${method} ${url}`).toBe(200);
+      }
+      for (const [method, url, payload] of cases.slice(4)) {
+        const res = await fastify.inject({
+          method: method as 'GET',
+          url,
+          headers: h(tokens[role]),
+          ...(payload !== undefined ? { payload } : {}),
+        });
+        expect(res.statusCode, `${role} ${method} ${url}`).toBe(403);
+      }
+    }
+    const commit = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives/x/staging/commit',
+      headers: h(tokens.engineer),
+      payload: { selected: [], expectedTagsHash: 'a'.repeat(64) },
+    });
+    expect(commit.statusCode).toBe(200);
+    await fastify.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('upload stream: engineer 201, witness 403, vượt trần INTAKE-E015, origin lạ 403', async () => {
+    const { fastify, tokens, dir } = setup();
+    const headers = (t: { token: string }) => ({
+      authorization: `Bearer ${t.token}`,
+      'content-type': 'application/octet-stream',
+      'x-vcs-filename': encodeURIComponent('x.zap21'),
+    });
+    const ok = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives',
+      headers: headers(tokens.engineer),
+      payload: Buffer.from('zip!'),
+    });
+    expect(ok.statusCode).toBe(201);
+    const witness = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives',
+      headers: headers(tokens.witness),
+      payload: Buffer.from('zip!'),
+    });
+    expect(witness.statusCode).toBe(403);
+    const big = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives',
+      headers: headers(tokens.engineer),
+      payload: Buffer.alloc(64, 1),
+    });
+    expect(big.statusCode).toBe(413);
+    expect(big.json<{ error: { code: string } }>().error.code).toBe('INTAKE-E015');
+    const origin = await fastify.inject({
+      method: 'POST',
+      url: '/api/v1/intake/archives',
+      headers: { ...headers(tokens.engineer), origin: 'https://evil.example' },
+      payload: Buffer.from('zip!'),
+    });
+    expect(origin.statusCode).toBe(403);
+    await fastify.close();
+    rmSync(dir, { recursive: true, force: true });
   });
 });

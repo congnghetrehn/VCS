@@ -93,8 +93,12 @@ function mapOperand(operand: RungOperand): IntakeOperand {
 function mapInstruction(instruction: RungInstruction): IntakeInstruction {
   const symbol = instruction.symbol;
   const symbolText = typeof symbol === 'string' ? symbol : (Object.keys(symbol)[0] ?? 'box');
-  const detail =
-    typeof symbol === 'object' ? ('contact' in symbol ? symbol.contact : symbol.coil) : undefined;
+  const detail: { negated: boolean; edge: string; latch?: string } | undefined =
+    typeof symbol === 'object'
+      ? 'contact' in symbol
+        ? symbol.contact
+        : symbol.coil
+      : undefined;
   const canonical = opt(instruction.canonical).value;
   const instance = opt(instruction.instance).value;
   return {
@@ -103,7 +107,7 @@ function mapInstruction(instruction: RungInstruction): IntakeInstruction {
     role: instruction.role,
     symbol: symbolText,
     ...(detail !== undefined ? { negated: detail.negated, edge: detail.edge } : {}),
-    ...(detail !== undefined && 'latch' in detail ? { latch: detail.latch } : {}),
+    ...(detail?.latch !== undefined ? { latch: detail.latch } : {}),
     ...(instance !== undefined ? { instance } : {}),
     operands: instruction.operands.map(mapOperand),
     attrs: { ...instruction.attrs },

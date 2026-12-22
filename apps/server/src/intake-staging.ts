@@ -155,7 +155,7 @@ export function previewTagStaging(input: {
       name: tag.name,
       scope: tag.scope,
       dataType: tag.dataType,
-      address: tag.address,
+      ...(tag.address !== undefined ? { address: tag.address } : {}),
     };
     if ((seenCandidate.get(tag.name.toLowerCase()) ?? 0) > 1) {
       items.push({
