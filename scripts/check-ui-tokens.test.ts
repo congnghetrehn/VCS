@@ -25,7 +25,7 @@ describe('check-contrast (P6.7.0)', () => {
     const r = run(CONTRAST, []);
     expect(r.status).toBe(0);
     expect(r.out).toContain('ĐẠT');
-    expect(r.out).toContain('300 cặp');
+    expect(r.out).toContain('312 cặp');
   });
 
   it('cặp chữ/nền dưới ngưỡng → đỏ nêu cặp + tỷ lệ', async () => {

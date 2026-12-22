@@ -121,6 +121,8 @@ function pairs() {
     'unbound',
     'stale',
     'idle',
+    'info',
+    'warning',
   ]) {
     out.push([`status-${name}-fg`, `status-${name}-bg`, TEXT, `badge trạng thái ${name}`]);
     out.push([`status-${name}-border`, 'surface', LARGE, `viền badge ${name}`]);

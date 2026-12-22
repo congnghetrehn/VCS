@@ -6,6 +6,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Download } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from './Button.js';
 import {
   filterRows,
   rowsToCsv,
@@ -92,24 +93,19 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             ? ` · ${String(selected.size)} ${t(lang, 'ui.table.selected')}`
             : ''}
         </span>
-        <button
-          type="button"
-          data-testid="table-export-csv"
-          className="ml-auto flex min-h-11 items-center gap-1 rounded border border-line px-3"
-          onClick={exportCsv}
-        >
+        <Button data-testid="table-export-csv" className="ml-auto" onClick={exportCsv}>
           <Download aria-hidden="true" size={16} />
           {t(lang, 'ui.table.exportCsv')}
-        </button>
+        </Button>
       </div>
       <div
         role="table"
         aria-rowcount={shown.length}
-        className="overflow-hidden rounded border border-line"
+        className="overflow-hidden rounded border border-line bg-table-bg"
       >
         <div
           role="row"
-          className="grid items-center bg-surface-2 font-semibold"
+          className="grid items-center bg-panel font-semibold"
           style={{ gridTemplateColumns: gridTemplate, minHeight: rowHeight }}
         >
           {props.selectable === true && (
@@ -187,7 +183,10 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                     role="row"
                     aria-rowindex={item.index + 1}
                     data-testid="table-row"
-                    className="absolute right-0 left-0 grid items-center border-t border-line"
+                    aria-selected={selected.has(id)}
+                    className={`absolute right-0 left-0 grid items-center border-t border-line hover:bg-row-hover ${
+                      selected.has(id) ? 'bg-row-selected' : ''
+                    }`}
                     style={{
                       gridTemplateColumns: gridTemplate,
                       height: rowHeight,

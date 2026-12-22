@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Inbox, OctagonX } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from './Button.js';
 
 export interface EmptyStateProps {
   title: string;
@@ -57,7 +58,7 @@ export function ScreenState(props: ScreenStateProps) {
   if (status === 'error') {
     return (
       <section data-testid="screen-error" className="mx-auto max-w-2xl px-4 py-10 text-center">
-        <OctagonX aria-hidden="true" size={32} className="mx-auto text-err" />
+        <OctagonX aria-hidden="true" size={32} className="mx-auto text-notice-error-fg" />
         <h2 className="mt-3 text-lg font-bold">{t(lang, 'ui.state.error')}</h2>
         {props.errorMessage !== undefined && (
           <p className="mt-2" role="alert">
@@ -65,14 +66,14 @@ export function ScreenState(props: ScreenStateProps) {
           </p>
         )}
         {props.onRetry !== undefined && (
-          <button
-            type="button"
+          <Button
             data-testid="screen-retry"
-            className="mt-4 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+            variant="primary"
+            className="mt-4"
             onClick={props.onRetry}
           >
             {t(lang, 'shell.retry')}
-          </button>
+          </Button>
         )}
       </section>
     );

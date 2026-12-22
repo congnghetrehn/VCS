@@ -1,10 +1,12 @@
 // JobPanel + JobToast — @vcs/web (P6.0.4 §5.2): danh sách job
 // (JobService qua topic jobs), tiến độ %, hủy job, toast khi job xong.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { JobSummary } from '@vcs/schemas';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from './Button.js';
 import { StatusBadge, type StatusKind } from './StatusBadge.js';
+import { ToastViewport, pushToast } from './Toast.js';
 
 export function jobStatusKind(state: JobSummary['state']): StatusKind {
   switch (state) {
@@ -52,28 +54,26 @@ export function JobPanel({ jobs, lang, onCancel }: JobPanelProps) {
             className="h-2 w-32 overflow-hidden rounded bg-surface-3"
           >
             <span
-              className="block h-full bg-accent"
+              className="block h-full bg-action-primary-bg"
               style={{ width: `${String(Math.min(100, Math.max(0, job.progress)))}%` }}
             />
           </span>
           <span>{Math.round(job.progress)}%</span>
           {job.error !== undefined && (
-            <span className="text-err">
+            <span className="text-notice-error-fg">
               {job.error.code}: {job.error.message}
             </span>
           )}
           {onCancel !== undefined &&
             (job.state === 'running' || job.state === 'queued') && (
-              <button
-                type="button"
+              <Button
                 data-testid={`job-cancel-${job.id}`}
-                className="min-h-11 rounded border border-line px-3"
                 onClick={() => {
                   onCancel(job.id);
                 }}
               >
                 {t(lang, 'ui.job.cancel')}
-              </button>
+              </Button>
             )}
         </li>
       ))}
@@ -86,12 +86,15 @@ export interface JobToastProps {
   lang: Lang;
 }
 
-/** Toast khi job chuyển sang trạng thái cuối (done/error/cancelled). */
+/**
+ * Toast khi job chuyển sang trạng thái cuối (done/error/cancelled),
+ * qua Toast chung P6.7.0: done tự đóng, error ở lại tới khi đóng tay
+ * kèm mã lỗi. Viewport gắn kèm ở đây (shell gắn một lần từ P6.7.0
+ * commit 4; giữ testid job-toasts cho e2e cũ qua wrapper).
+ */
 export function JobToast({ jobs, lang }: JobToastProps) {
-  const [toasts, setToasts] = useState<JobSummary[]>([]);
   const seen = useRef(new Map<string, JobSummary['state']>());
   useEffect(() => {
-    const fresh: JobSummary[] = [];
     for (const job of jobs) {
       const prev = seen.current.get(job.id);
       seen.current.set(job.id, job.state);
@@ -100,35 +103,19 @@ export function JobToast({ jobs, lang }: JobToastProps) {
         prev !== job.state &&
         (job.state === 'done' || job.state === 'error' || job.state === 'cancelled')
       ) {
-        fresh.push(job);
+        pushToast({
+          level: job.state === 'done' ? 'success' : job.state === 'error' ? 'error' : 'warning',
+          title: `${job.kind} · ${job.id} — ${job.state}`,
+          ...(job.error !== undefined
+            ? { body: job.error.message, code: job.error.code }
+            : {}),
+        });
       }
     }
-    if (fresh.length > 0) {
-      setToasts((old) => [...old, ...fresh].slice(-3));
-      const timer = setTimeout(() => {
-        setToasts((old) => old.filter((j) => !fresh.includes(j)));
-      }, 6000);
-      return () => {
-        clearTimeout(timer);
-      };
-    }
-    return undefined;
   }, [jobs]);
-  if (toasts.length === 0) return null;
   return (
-    <div className="fixed right-4 bottom-4 z-50 space-y-2" data-testid="job-toasts">
-      {toasts.map((job) => (
-        <div
-          key={job.id}
-          role="status"
-          className="flex items-center gap-2 rounded bg-surface px-3 py-2 text-ink shadow-xl"
-        >
-          <StatusBadge kind={jobStatusKind(job.state)} lang={lang} label={job.state} />
-          <span>
-            {job.kind} · {job.id}
-          </span>
-        </div>
-      ))}
+    <div data-testid="job-toasts">
+      <ToastViewport lang={lang} />
     </div>
   );
 }
