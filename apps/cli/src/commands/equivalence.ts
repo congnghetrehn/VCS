@@ -5,6 +5,7 @@
 // Exit 0 đạt, 2 không đạt/validate fail (EQ-E001…E005/E008/E009),
 // 3 tham số/lỗi vận hành (EQ-E006/E007/E010, store).
 
+import { writeFileSync } from 'node:fs';
 import { formatDiagnostic } from '@vcs/schemas';
 import {
   EquivalenceService,
@@ -14,6 +15,7 @@ import {
 } from '@vcs/server';
 import { ArtifactStore, StoreRepo, openStore } from '@vcs/store';
 import { isDirectory } from './fat.js';
+import { openReportService } from './package.js';
 
 const CLI_CTX = { actor: 'cli', role: 'engineer' as const, via: 'localhost' as const };
 
@@ -92,7 +94,7 @@ export async function equivalenceValidateCommand(
       else {
         for (const d of validated.diagnostics) console.error(formatDiagnostic(d));
         console.log(
-          `${opts.id}: ${validated.ok ? 'hợp lệ' : 'KHÔNG hợp lệ'} — ${String(validated.resolvedTags.length)} tag so, hash ${(validated.hash ?? '').slice(0, 12)}…`,
+          `${opts.id}: ${validated.ok ? 'hợp lệ' : 'KHÔNG hợp lệ'} — ${String(validated.resolvedTags?.length ?? 0)} tag so, hash ${(validated.hash ?? '').slice(0, 12)}…`,
         );
       }
       return validated.ok ? 0 : 2;
@@ -117,10 +119,10 @@ export async function equivalenceValidateCommand(
 
 export async function equivalenceRunCommand(
   dir: string | undefined,
-  opts: { id?: string; json?: boolean } = {},
+  opts: { id?: string; json?: boolean; report?: string } = {},
 ): Promise<number> {
   if (dir === undefined || !isDirectory(dir) || opts.id === undefined || opts.id.trim() === '') {
-    console.error('vcs equivalence run: dùng: vcs equivalence run <dir> --id <EQ-ID> [--json]');
+    console.error('vcs equivalence run: dùng: vcs equivalence run <dir> --id <EQ-ID> [--json] [--report <file.html|xlsx|json>]');
     return 3;
   }
   const id = opts.id;
@@ -141,7 +143,35 @@ export async function equivalenceRunCommand(
       }
       for (const w of detail.result?.warnings ?? []) console.error(formatDiagnostic(w));
     }
-    return (detail.effectiveVerdict ?? detail.verdict) === 'pass' ? 0 : 2;
+    return {
+      exit: (detail.effectiveVerdict ?? detail.verdict) === 'pass' ? 0 : 2,
+      runId: detail.id,
+    };
   });
-  return typeof result === 'number' ? result : 3;
+  if (typeof result === 'number') return result;
+  if (opts.report !== undefined) {
+    const format = opts.report.endsWith('.xlsx')
+      ? 'xlsx'
+      : opts.report.endsWith('.json')
+        ? 'json'
+        : 'html';
+    let opened: ReturnType<typeof openReportService> | undefined;
+    try {
+      opened = openReportService(dir);
+      const built = await opened.reports.build(
+        { kind: 'equivalence', format, sourceId: result.runId },
+        { actor: 'cli', role: 'engineer' },
+      );
+      writeFileSync(opts.report, built.bytes);
+      console.log(`Báo cáo equivalence: ${opts.report} (${built.filename}, draft=${String(built.draft)})`);
+    } catch (err) {
+      console.error(
+        `vcs equivalence run --report: ${err instanceof Error ? err.message : String(err)}`,
+      );
+      return 3;
+    } finally {
+      opened?.close();
+    }
+  }
+  return result.exit;
 }

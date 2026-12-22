@@ -1188,7 +1188,8 @@ export function createProgram(): Command {
     .argument('[dir]', 'thư mục dự án')
     .option('--id <id>', 'định nghĩa id')
     .option('--json', 'in JSON')
-    .action(async (dir: string | undefined, opts: { id?: string; json?: boolean }) => {
+    .option('--report <file>', 'ghi báo cáo HTML/XLSX/JSON theo đuôi file')
+    .action(async (dir: string | undefined, opts: { id?: string; json?: boolean; report?: string }) => {
       process.exitCode = await equivalenceRunCommand(dir, opts);
     });
 

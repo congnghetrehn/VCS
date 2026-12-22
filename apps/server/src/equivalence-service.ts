@@ -239,7 +239,7 @@ export class EquivalenceService {
   /** Validate YAML nháp hoặc định nghĩa đã có; save ghi file (engineer). */
   async validate(
     ctx: AuthContext,
-    input: { yaml?: string; definitionId?: string; save?: boolean },
+    input: { yaml?: string | undefined; definitionId?: string | undefined; save?: boolean | undefined },
   ): Promise<EquivalenceValidateDto> {
     const { ctx: vctx } = await this.#context();
     let definition: EquivalenceDefinition | undefined;
