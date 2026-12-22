@@ -638,3 +638,10 @@ Xác nhận G6.3 + OQ-538…OQ-612, em chạy tiếp P6.7.0 như đã chốt A
 
 ## 2026-12-22 16:21 +07 — Charmy_03
 Dạ, em Mi chạy P6.7.0 gate full ngay ạ, commit đầu docs/plans/P6.7.0.md kèm ghi xác nhận G6.3. Xong em báo kèm tổng hợp gate, rồi tới M6.8 rung.
+
+## 2026-12-22 16:40 +07 — anh Tiến
+phần help a muốn gồm cả help theo ngữ cảnh, help hướng dẫn workflow cho từng module/tính năng và help overview giới thiệu tổng quan về các tính năng của hệ thống vcs và link đến các workflow tương ứng nhé (chia bố cục). Yêu cầu có cả screenshot khi viết help.
+Em lên kế hoạch cho phần help để thực hiện đến phase mới nhất, các phase sau khi tiến hành cũng xem và bổ sung cho phần help và thực hiện tương ứng đồng bộ
+
+## 2026-12-22 16:40 +07 — Charmy_03
+Dạ, em Charmy đưa ngay vào P6.7.0 đang chạy ạ: Help 3 lớp ngữ cảnh/workflow/overview link workflow, screenshot thật tới P6.3.12, gate kiểm coverage/link/ảnh; phase sau bổ sung Help đồng bộ cùng PR.
