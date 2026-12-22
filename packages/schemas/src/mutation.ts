@@ -49,7 +49,7 @@ export const mutationRunBodySchema = z.strictObject({
   /** Timeout mỗi mutant (ms); vắng = 120000. */
   timeoutMs: z.number().int().min(1000).max(600_000).default(120_000),
 });
-export type MutationRunBody = z.infer<typeof mutationRunBodySchema>;
+export type MutationRunBody = z.input<typeof mutationRunBodySchema>;
 
 export const mutationClassifyBodySchema = z.strictObject({
   mutantId: z.string().min(1).max(256),
@@ -148,7 +148,7 @@ export interface MutationRunDto {
   workers?: number;
   timeoutMs?: number;
   totalMutants?: number;
-  baseline?: { exitCode: number; passed: number; total: number };
+  baseline?: { exitCode: number; passed: number; failed: number; errored: number; total: number };
   score?: MutationScoreDto;
   error?: string;
 }

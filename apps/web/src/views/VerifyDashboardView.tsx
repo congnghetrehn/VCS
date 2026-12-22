@@ -288,7 +288,9 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
 
           <h2 className="mt-6 text-lg font-semibold">{t(lang, 'verify.dashboard.trend')}</h2>
           <p className="text-sm" data-testid="verify-dashboard-mutation">
-            {t(lang, 'verify.dashboard.mutationNoData')}
+            {data.mutation.latest === undefined
+              ? t(lang, 'verify.dashboard.mutationNoData')
+              : `${t(lang, 'verify.dashboard.mutationScore')} ${data.mutation.latest.classifiedScorePercent === null ? '—' : `${data.mutation.latest.classifiedScorePercent.toFixed(1)}%`} (${String(data.mutation.latest.killed)}/${String(data.mutation.latest.classifiedDenominator)}) · ${t(lang, 'verify.dashboard.mutationRaw')} ${data.mutation.latest.rawScorePercent === null ? '—' : `${data.mutation.latest.rawScorePercent.toFixed(1)}%`} (${String(data.mutation.latest.killed)}/${String(data.mutation.latest.rawDenominator)})`}
           </p>
           {trend.length > 0 ? (
             <div data-testid="verify-dashboard-trend">

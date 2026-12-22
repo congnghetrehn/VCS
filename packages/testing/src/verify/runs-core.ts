@@ -220,14 +220,34 @@ export interface TrendPoint {
   baselineId?: string;
 }
 
+export interface MutationTrendPoint {
+  runId: string;
+  started: string;
+  sample: number;
+  seed?: number;
+  killed: number;
+  alive: number;
+  invalid: number;
+  error: number;
+  equivalent: number;
+  rawScorePercent: number | null;
+  rawDenominator: number;
+  classifiedScorePercent: number | null;
+  classifiedDenominator: number;
+  baselineId?: string;
+}
+
 export interface TrendResult {
   points: TrendPoint[];
-  /** Mutation chưa có engine (P6.3.12) — noData, không bịa 0%. */
-  mutation: { noData: true; phase: 'P6.3.12' };
+  /** Trend mutation thật (P6.3.12 Q2=A); rỗng khi chưa có run. */
+  mutation: { points: MutationTrendPoint[]; latest?: MutationTrendPoint };
 }
 
 /** Trend chỉ run kind test đã đóng thành công (status done), cũ → mới. */
-export function trendRuns(runs: RunSnapshot[]): TrendResult {
+export function trendRuns(
+  runs: RunSnapshot[],
+  mutationPoints: MutationTrendPoint[] = [],
+): TrendResult {
   const points = runs
     .filter((r) => r.kind === 'test' && r.status === 'done' && r.ended !== undefined)
     .sort((x, y) => ((x.started ?? '') < (y.started ?? '') ? -1 : 1))
@@ -251,7 +271,17 @@ export function trendRuns(runs: RunSnapshot[]): TrendResult {
         ...(r.baselineId !== undefined ? { baselineId: r.baselineId } : {}),
       };
     });
-  return { points, mutation: { noData: true, phase: 'P6.3.12' } };
+  const sortedMutation = [...mutationPoints].sort((x, y) =>
+    x.started < y.started ? -1 : x.started > y.started ? 1 : 0,
+  );
+  const latest = sortedMutation.at(-1);
+  return {
+    points,
+    mutation: {
+      points: sortedMutation,
+      ...(latest !== undefined ? { latest } : {}),
+    },
+  };
 }
 
 // --- Flaky ---
@@ -399,7 +429,7 @@ export interface GateCoverageInput {
 }
 
 export interface GateItem {
-  kind: 'set' | 'coverage' | 'generated';
+  kind: 'set' | 'coverage' | 'generated' | 'mutation';
   key: string;
   status: 'pass' | 'fail' | 'waived';
   reasons: string[];
@@ -429,11 +459,22 @@ export function isWaiverActive(w: GateWaiverLike, nowIso: string): boolean {
   return w.revokedAt === undefined && created <= now && now < expires;
 }
 
+export interface GateMutationInput {
+  runId: string;
+  rawScorePercent: number | null;
+  rawDenominator: number;
+  classifiedScorePercent: number | null;
+  classifiedDenominator: number;
+  killed: number;
+}
+
 export function evaluateGate(input: {
   config: VerifyConfig;
   sets: GateSetInput[];
   coverage: GateCoverageInput[];
   generatedDrift?: string[];
+  /** Run mutation done gần nhất; vắng = chưa có bằng chứng mutation. */
+  mutation?: GateMutationInput;
   waivers: GateWaiverLike[];
   nowIso: string;
 }): GateEvaluation {
@@ -558,6 +599,33 @@ export function evaluateGate(input: {
         item.status = 'fail';
       }
     }
+    items.push(item);
+  }
+
+  // Gate mutation (P6.3.12 Q2=A): minScore vắng = không item,
+  // không chặn; có = score đã phân loại run done gần nhất, hiện
+  // cả score thô + mẫu số trong lý do.
+  const minScore = input.config.mutation.minScore;
+  if (minScore !== undefined) {
+    const item: GateItem = {
+      kind: 'mutation', key: 'mutation', status: 'pass', reasons: [],
+      missing: [], failed: [], unbound: [], skipped: [],
+      ...(input.mutation !== undefined ? { runId: input.mutation.runId } : {}),
+    };
+    if (input.mutation === undefined) {
+      item.reasons.push(
+        `mutation.minScore=${String(minScore)}% nhưng chưa có run mutation done nào — không bằng chứng`,
+      );
+    } else if (input.mutation.classifiedScorePercent === null) {
+      item.reasons.push(
+        `mutation run ${input.mutation.runId} mẫu số đã phân loại 0 (killed ${String(input.mutation.killed)}/${String(input.mutation.classifiedDenominator)}) — score null, không đạt ngưỡng ${String(minScore)}%`,
+      );
+    } else if (input.mutation.classifiedScorePercent < minScore) {
+      item.reasons.push(
+        `mutation score đã phân loại ${input.mutation.classifiedScorePercent.toFixed(1)}% (killed ${String(input.mutation.killed)}/${String(input.mutation.classifiedDenominator)}; thô ${input.mutation.rawScorePercent === null ? '—' : `${input.mutation.rawScorePercent.toFixed(1)}%`} ${String(input.mutation.killed)}/${String(input.mutation.rawDenominator)}) < mutation.minScore ${String(minScore)}% (run ${input.mutation.runId})`,
+      );
+    }
+    if (item.reasons.length > 0) item.status = 'fail';
     items.push(item);
   }
 

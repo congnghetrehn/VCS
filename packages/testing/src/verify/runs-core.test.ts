@@ -68,7 +68,7 @@ describe('compareRuns', () => {
 });
 
 describe('trendRuns + flakyTests', () => {
-  it('trend chỉ run test done, pass-rate tính tay, mutation noData', () => {
+  it('trend chỉ run test done, pass-rate tính tay, mutation rỗng khi chưa có run', () => {
     const runs = [
       run('r2', { started: '2026-12-21T02:00:00.000Z', summary: { total: 4, pass: 3, fail: 1, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 400, wallMs: 40 } }),
       run('r1', { started: '2026-12-21T01:00:00.000Z' }),
@@ -79,7 +79,7 @@ describe('trendRuns + flakyTests', () => {
     expect(t.points.map((p) => p.runId)).toEqual(['r1', 'r2']);
     expect(t.points[0]?.passRate).toBe(100);
     expect(t.points[1]?.passRate).toBe(75);
-    expect(t.mutation).toEqual({ noData: true, phase: 'P6.3.12' });
+    expect(t.mutation).toEqual({ points: [] });
   });
 
   it('flaky cùng project_hash+seed+controller+hash; khác project_hash không flaky', () => {
@@ -171,6 +171,46 @@ describe('evaluateGate', () => {
     });
     expect(unbound.verdict).toBe('fail');
     expect(unbound.items[0]?.reasons[0]).toContain('allowUnbound=false');
+  });
+
+  it('gate mutation: vắng minScore không item; có ngưỡng chấm score đã phân loại, hiện score thô', () => {
+    const base = {
+      sets: [{
+        setId: 'smoke', expectedTestIds: ['t1'],
+        latestRun: { run: run('r1'), tests: [test('r1', 't1', 'PASS')] },
+      }],
+      coverage: [{ kind: 'ce' as const, provenPct: 90, noData: false }],
+      waivers: [], nowIso: now,
+    };
+    const noThreshold = evaluateGate({ ...base, config: config() });
+    expect(noThreshold.items.some((i) => i.kind === 'mutation')).toBe(false);
+    expect(noThreshold.verdict).toBe('pass');
+
+    const mutConfig = verifyConfigSchema.parse({
+      schemaVersion: 1,
+      coverage: { thresholds: { ce: 80 }, gate: { mode: 'block', requiredSets: ['smoke'] } },
+      mutation: { minScore: 90 },
+    });
+    const below = evaluateGate({
+      ...base, config: mutConfig,
+      mutation: { runId: 'rm1', killed: 80, rawScorePercent: 84.2, rawDenominator: 95, classifiedScorePercent: 86.0, classifiedDenominator: 93 },
+    });
+    expect(below.verdict).toBe('fail');
+    const item = below.items.find((i) => i.kind === 'mutation');
+    expect(item?.status).toBe('fail');
+    expect(item?.reasons[0]).toContain('86.0%');
+    expect(item?.reasons[0]).toContain('84.2%');
+
+    const noEvidence = evaluateGate({ ...base, config: mutConfig });
+    expect(noEvidence.verdict).toBe('fail');
+    expect(noEvidence.items.find((i) => i.kind === 'mutation')?.reasons[0])
+      .toContain('chưa có run mutation done');
+
+    const ok = evaluateGate({
+      ...base, config: mutConfig,
+      mutation: { runId: 'rm2', killed: 90, rawScorePercent: 90, rawDenominator: 100, classifiedScorePercent: 91.8, classifiedDenominator: 98 },
+    });
+    expect(ok.verdict).toBe('pass');
   });
 
   it('waiver set + coverage còn hạn → waived; hết hạn/thu hồi đỏ lại', () => {

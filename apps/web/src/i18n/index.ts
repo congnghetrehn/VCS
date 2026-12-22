@@ -1674,6 +1674,8 @@ export const I18N_KEYS = [
   'verify.dashboard.latestRun',
   'verify.dashboard.trend',
   'verify.dashboard.mutationNoData',
+  'verify.dashboard.mutationScore',
+  'verify.dashboard.mutationRaw',
   'verify.dashboard.waivers',
   'verify.dashboard.waiverCreate',
   'verify.dashboard.waiverScope',

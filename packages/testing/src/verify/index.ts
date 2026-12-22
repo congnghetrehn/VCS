@@ -49,6 +49,8 @@ export type {
   GateCoverageInput,
   GateEvaluation,
   GateItem,
+  GateMutationInput,
+  MutationTrendPoint,
   GateSetInput,
   GateVerdict,
   GateWaiverLike,

@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import type { Diagnostic } from './common.js';
 import { GS_CASES } from './sequence.js';
+import type { MutationTrendDto } from './mutation.js';
 
 /** Bảy loại coverage cố định docs/specs/M6-webapp-spec.md/§9.5. */
 export const COVERAGE_KINDS = [
@@ -476,7 +477,7 @@ export interface VerifyRunDetailDto {
 }
 
 export interface GateItemDto {
-  kind: 'set' | 'coverage' | 'generated';
+  kind: 'set' | 'coverage' | 'generated' | 'mutation';
   key: string;
   status: 'pass' | 'fail' | 'waived';
   reasons: string[];
@@ -549,7 +550,8 @@ export interface VerifyDashboardDto {
   coverage: CoverageKindResult[];
   flaky: FlakyItemDto[];
   trend: TrendPointDto[];
-  mutation: { noData: true; phase: 'P6.3.12' };
+  /** Trend mutation thật (P6.3.12); points rỗng khi chưa có run. */
+  mutation: MutationTrendDto;
   waivers: GateWaiverDto[];
   /** Thẻ baseline/dirty (P6.3.6). */
   baseline: { current: BaselineDto | null; dirty: BaselineDirtyDto };

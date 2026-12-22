@@ -5,6 +5,7 @@ import type {
   FlakyItemDto,
   GateEvaluationDto,
   GateWaiverDto,
+  MutationTrendDto,
   TrendPointDto,
   VerifyDashboardDto,
   VerifyRunDetailDto,
@@ -16,6 +17,7 @@ export type {
   FlakyItemDto,
   GateEvaluationDto,
   GateWaiverDto,
+  MutationTrendDto,
   TrendPointDto,
   VerifyDashboardDto,
   VerifyRunDetailDto,
@@ -155,7 +157,7 @@ export function compareRuns(a: string, b: string): Promise<CompareResultDto> {
   });
 }
 
-export function fetchTrend(): Promise<{ points: TrendPointDto[]; mutation: { noData: true; phase: string } }> {
+export function fetchTrend(): Promise<{ points: TrendPointDto[]; mutation: MutationTrendDto }> {
   return requestJson('/api/v1/verify/trend?limit=100');
 }
 
