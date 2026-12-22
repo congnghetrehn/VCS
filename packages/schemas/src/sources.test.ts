@@ -76,4 +76,18 @@ describe('sources schema', () => {
       expect(SRC_CATALOG.get(code)?.hint).toBeTruthy();
     }
   });
+  it('plc-archive: bắt buộc khối intake + hash khớp originalArtifact (P6.8.2)', () => {
+    const intake = {
+      fingerprint: 'b'.repeat(64), rungVersion: '0.1.0', modelVersion: 1,
+      fileSizeBytes: 10, archiveEntries: 1, originalArtifact: HASH,
+      snapshotArtifact: 'c'.repeat(64),
+      counts: { programs: 8, dataTypes: 1, tags: 33, routines: 4, rungs: 6, textLines: 3, modules: 0, tasks: 0, addOns: 0, diagnostics: { error: 0, warning: 0, info: 1 } },
+      protectedBlocks: 0,
+    };
+    const base = { id: 's3', kind: 'plc-archive', name: 'x.zap21', path: `.vcs/artifacts/aa/${HASH}`, hash: HASH, status: 'imported', targets: [] };
+    expect(sourceEntrySchema.safeParse({ ...base, intake }).success).toBe(true);
+    expect(sourceEntrySchema.safeParse(base).success).toBe(false);
+    expect(sourceEntrySchema.safeParse({ ...base, intake: { ...intake, originalArtifact: 'd'.repeat(64) } }).success).toBe(false);
+    expect(sourceEntrySchema.safeParse({ id: 'x', kind: 'io-list', name: 'x', path: 'p', intake }).success).toBe(false);
+  });
 });

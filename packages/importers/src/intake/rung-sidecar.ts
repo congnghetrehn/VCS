@@ -22,12 +22,7 @@ export interface SidecarRunOptions {
   killGraceMs?: number;
 }
 
-export type SidecarFailureKind =
-  | 'exit'
-  | 'timeout'
-  | 'cancelled'
-  | 'output-limit'
-  | 'spawn-error';
+export type SidecarFailureKind = 'exit' | 'timeout' | 'cancelled' | 'output-limit' | 'spawn-error';
 
 export interface SidecarRunResult {
   kind: SidecarFailureKind;
@@ -87,10 +82,7 @@ function killTree(child: ChildProcess, force: boolean): void {
 
 /** Chạy sidecar một lệnh, không shell. Không ném lỗi: mọi đường thất bại
  * trả SidecarRunResult để caller map diagnostic có mã. */
-export function runSidecar(
-  binaryPath: string,
-  opts: SidecarRunOptions,
-): Promise<SidecarRunResult> {
+export function runSidecar(binaryPath: string, opts: SidecarRunOptions): Promise<SidecarRunResult> {
   return new Promise((resolvePromise) => {
     let child: ChildProcess;
     try {
@@ -128,14 +120,20 @@ export function runSidecar(
       if (failure !== 'exit') return;
       failure = kind;
       killTree(child, false);
-      graceTimer = setTimeout(() => { killTree(child, true); }, killGraceMs);
+      graceTimer = setTimeout(() => {
+        killTree(child, true);
+      }, killGraceMs);
       graceTimer.unref();
     };
 
-    const timeoutTimer = setTimeout(() => { terminate('timeout'); }, opts.timeoutMs);
+    const timeoutTimer = setTimeout(() => {
+      terminate('timeout');
+    }, opts.timeoutMs);
     timeoutTimer.unref();
 
-    const onAbort = (): void => { terminate('cancelled'); };
+    const onAbort = (): void => {
+      terminate('cancelled');
+    };
     if (opts.signal !== undefined) {
       if (opts.signal.aborted) terminate('cancelled');
       else opts.signal.addEventListener('abort', onAbort, { once: true });
@@ -145,7 +143,10 @@ export function runSidecar(
       stdoutBytes += chunk.length;
       if (stdoutBytes <= opts.maxStdoutBytes) stdoutChunks.push(chunk);
       else {
-        const keep = chunk.subarray(0, Math.max(0, opts.maxStdoutBytes - (stdoutBytes - chunk.length)));
+        const keep = chunk.subarray(
+          0,
+          Math.max(0, opts.maxStdoutBytes - (stdoutBytes - chunk.length)),
+        );
         if (keep.length > 0) stdoutChunks.push(keep);
         terminate('output-limit');
       }
@@ -154,7 +155,10 @@ export function runSidecar(
       stderrBytes += chunk.length;
       if (stderrBytes <= opts.maxStderrBytes) stderrChunks.push(chunk);
       else {
-        const keep = chunk.subarray(0, Math.max(0, opts.maxStderrBytes - (stderrBytes - chunk.length)));
+        const keep = chunk.subarray(
+          0,
+          Math.max(0, opts.maxStderrBytes - (stderrBytes - chunk.length)),
+        );
         if (keep.length > 0) stderrChunks.push(keep);
         terminate('output-limit');
       }
@@ -241,48 +245,307 @@ const rungDiagnosticSchema = z.strictObject({
 });
 export type RungDiagnostic = z.infer<typeof rungDiagnosticSchema>;
 
-const routineBodySchema = z.union([
-  z.strictObject({ text: z.array(z.unknown()) }),
-  z.strictObject({ rungs: z.array(z.unknown()) }),
+// Schema chi tiết model rung 0.1.0 (P6.8.2): tag/data type/add-on/task/
+// module/program/routine/rung/instruction/operand đúng shape serde của
+// model v1 (enum snake_case hoặc {other}, body empty/rungs/text/opaque).
+// Trường lạ/thiếu/sai kiểu = INTAKE-E010, không vào snapshot viewer.
+
+const configSchema = z.record(z.string(), z.string());
+
+/** Enum serde có biến thể Other(String): "ladder" hoặc {other: "CFC"}. */
+function enumOrOther<const T extends readonly [string, ...string[]]>(values: T) {
+  return z.union([z.enum(values), z.strictObject({ other: z.string() })]);
+}
+
+const opaqueBlockSchema = z.strictObject({
+  kind: z.string(),
+  reason: z.enum(['unsupported', 'protected', 'not_series_parallel', 'unrecognised']),
+  text: z.string(),
+});
+
+export interface RungTag {
+  address: string | null;
+  alias_for: string | null;
+  comments: Array<[string, string]>;
+  config: Record<string, string>;
+  constant: boolean;
+  data_type: string;
+  description: string | null;
+  dimensions: string | null;
+  external_access: string | null;
+  initial_value: string | null;
+  kind: 'base' | 'alias' | 'produced' | 'consumed' | { other: string };
+  members: RungTag[];
+  name: string;
+  safety: boolean;
+  usage:
+    | 'unspecified'
+    | 'global'
+    | 'local'
+    | 'input'
+    | 'output'
+    | 'in_out'
+    | 'static'
+    | 'temp'
+    | 'constant'
+    | 'return'
+    | 'external'
+    | 'member'
+    | { other: string };
+}
+
+const rungTagSchema: z.ZodType<RungTag> = z.lazy(() =>
   z.strictObject({
-    opaque: z.strictObject({
-      kind: z.string(),
-      reason: z.string(),
-      text: z.string(),
-    }),
+    address: nullableString,
+    alias_for: nullableString,
+    comments: z.array(z.tuple([z.string(), z.string()])),
+    config: configSchema,
+    constant: z.boolean(),
+    data_type: z.string(),
+    description: nullableString,
+    dimensions: nullableString,
+    external_access: nullableString,
+    initial_value: nullableString,
+    kind: enumOrOther(['base', 'alias', 'produced', 'consumed']),
+    members: z.array(rungTagSchema),
+    name: z.string().min(1),
+    safety: z.boolean(),
+    usage: enumOrOther([
+      'unspecified',
+      'global',
+      'local',
+      'input',
+      'output',
+      'in_out',
+      'static',
+      'temp',
+      'constant',
+      'return',
+      'external',
+      'member',
+    ]),
   }),
+);
+
+export type RungNode =
+  { series: RungNode[] } | { parallel: RungNode[] } | { instruction: RungInstruction };
+
+export interface RungOperand {
+  access: 'unknown' | 'read' | 'write' | 'read_write';
+  direction: 'unknown' | 'input' | 'output' | 'in_out';
+  kind: 'unknown' | 'tag' | 'literal' | 'expression' | 'placeholder' | 'name';
+  label: string | null;
+  negated: boolean;
+  pin: string | null;
+  shown: string | null;
+  value: 'empty' | { text: string } | { power: RungNode };
+}
+
+export interface RungInstruction {
+  attrs: Record<string, string>;
+  canonical: string | null;
+  instance: string | null;
+  mnemonic: string;
+  operands: RungOperand[];
+  role: 'condition' | 'action' | 'block';
+  symbol:
+    | 'box'
+    | 'inline'
+    | 'jump'
+    | 'label'
+    | 'return'
+    | { contact: { edge: 'none' | 'rising' | 'falling'; negated: boolean } }
+    | {
+        coil: {
+          edge: 'none' | 'rising' | 'falling';
+          latch: 'none' | 'set' | 'reset';
+          negated: boolean;
+        };
+      };
+}
+
+const rungNodeSchema: z.ZodType<RungNode> = z.lazy(() =>
+  z.union([
+    z.strictObject({ series: z.array(rungNodeSchema) }),
+    z.strictObject({ parallel: z.array(rungNodeSchema) }),
+    z.strictObject({ instruction: rungInstructionSchema }),
+  ]),
+);
+
+const rungOperandSchema: z.ZodType<RungOperand> = z.lazy(() =>
+  z.strictObject({
+    access: z.enum(['unknown', 'read', 'write', 'read_write']),
+    direction: z.enum(['unknown', 'input', 'output', 'in_out']),
+    kind: z.enum(['unknown', 'tag', 'literal', 'expression', 'placeholder', 'name']),
+    label: nullableString,
+    negated: z.boolean(),
+    pin: nullableString,
+    shown: nullableString,
+    value: z.union([
+      z.literal('empty'),
+      z.strictObject({ text: z.string() }),
+      z.strictObject({ power: rungNodeSchema }),
+    ]),
+  }),
+);
+
+const rungInstructionSchema: z.ZodType<RungInstruction> = z.lazy(() =>
+  z.strictObject({
+    attrs: configSchema,
+    canonical: nullableString,
+    instance: nullableString,
+    mnemonic: z.string().min(1),
+    operands: z.array(rungOperandSchema),
+    role: z.enum(['condition', 'action', 'block']),
+    symbol: z.union([
+      z.enum(['box', 'inline', 'jump', 'label', 'return']),
+      z.strictObject({
+        contact: z.strictObject({
+          edge: z.enum(['none', 'rising', 'falling']),
+          negated: z.boolean(),
+        }),
+      }),
+      z.strictObject({
+        coil: z.strictObject({
+          edge: z.enum(['none', 'rising', 'falling']),
+          latch: z.enum(['none', 'set', 'reset']),
+          negated: z.boolean(),
+        }),
+      }),
+    ]),
+  }),
+);
+
+const rungNetworkSchema = z.strictObject({
+  comment: nullableString,
+  content: z.union([
+    z.strictObject({ ladder: rungNodeSchema }),
+    z.strictObject({
+      text: z.strictObject({
+        language: enumOrOther([
+          'ladder',
+          'structured_text',
+          'function_block',
+          'sequential_chart',
+          'instruction_list',
+        ]),
+        lines: z.array(z.string()),
+      }),
+    }),
+    z.strictObject({ opaque: opaqueBlockSchema }),
+  ]),
+  edit_state: nullableString,
+  label: nullableString,
+  number: nonNegInt,
+  source_id: nullableString,
+  title: nullableString,
+});
+export type RungNetwork = z.infer<typeof rungNetworkSchema>;
+
+const routineBodySchema = z.union([
+  z.literal('empty'),
+  z.strictObject({ text: z.array(z.string()) }),
+  z.strictObject({ rungs: z.array(rungNetworkSchema) }),
+  z.strictObject({ opaque: opaqueBlockSchema }),
 ]);
 
 const rungRoutineSchema = z.strictObject({
   body: routineBodySchema,
-  config: z.record(z.string(), z.unknown()),
-  declaration: z.unknown().nullable(),
+  config: configSchema,
+  declaration: nullableString,
   description: nullableString,
   folder: nullableString,
-  kind: z.string().min(1),
-  language: z.string(),
+  kind: enumOrOther(['routine', 'action', 'method', 'property_get', 'property_set', 'transition']),
+  language: enumOrOther([
+    'ladder',
+    'structured_text',
+    'function_block',
+    'sequential_chart',
+    'instruction_list',
+  ]),
   name: z.string().min(1),
   pending_edits: z.boolean(),
   safety: z.boolean(),
-  signature: z.unknown().nullable(),
-  source_language: z.string(),
+  signature: nullableString,
+  source_language: nullableString,
 });
+export type RungRoutine = z.infer<typeof rungRoutineSchema>;
 
 const rungProgramSchema = z.strictObject({
-  children: z.array(z.unknown()),
-  config: z.record(z.string(), z.unknown()),
-  declaration: z.unknown().nullable(),
+  children: z.array(z.string()),
+  config: configSchema,
+  declaration: nullableString,
   description: nullableString,
   disabled: z.boolean(),
   fault_routine: nullableString,
   folder: nullableString,
-  kind: z.string().min(1),
+  kind: enumOrOther([
+    'program',
+    'function_block',
+    'function',
+    'organization_block',
+    'data_block',
+    'equipment_phase',
+    'sequence',
+    'interface',
+  ]),
   main_routine: nullableString,
   name: z.string().min(1),
+  // skip_serializing_if false trong model rung: chỉ xuất hiện khi true.
+  qualified_only: z.boolean().optional(),
   routines: z.array(rungRoutineSchema),
   safety: z.boolean(),
-  signature: z.unknown().nullable(),
-  tags: z.array(z.unknown()),
+  signature: nullableString,
+  tags: z.array(rungTagSchema),
+});
+export type RungProgram = z.infer<typeof rungProgramSchema>;
+
+const rungDataTypeSchema = z.strictObject({
+  base_type: nullableString,
+  config: configSchema,
+  declaration: nullableString,
+  description: nullableString,
+  kind: enumOrOther(['struct', 'enum', 'alias', 'union', 'string']),
+  members: z.array(rungTagSchema),
+  name: z.string().min(1),
+  safety: z.boolean(),
+});
+
+const rungAddOnSchema = z.strictObject({
+  config: configSchema,
+  description: nullableString,
+  local_tags: z.array(rungTagSchema),
+  name: z.string().min(1),
+  parameters: z.array(rungTagSchema),
+  protected: z.boolean(),
+  revision: nullableString,
+  routines: z.array(rungRoutineSchema),
+  safety: z.boolean(),
+  signature: nullableString,
+  vendor: nullableString,
+});
+
+const rungTaskSchema = z.strictObject({
+  config: configSchema,
+  description: nullableString,
+  inhibited: z.boolean(),
+  kind: enumOrOther(['continuous', 'periodic', 'event']),
+  name: z.string().min(1),
+  priority: nullableString,
+  programs: z.array(z.string()),
+  rate: nullableString,
+  safety: z.boolean(),
+  watchdog: nullableString,
+});
+
+const rungModuleSchema = z.strictObject({
+  catalog_number: nullableString,
+  config: configSchema,
+  description: nullableString,
+  inhibited: z.boolean(),
+  name: z.string().min(1),
+  parent: nullableString,
+  revision: nullableString,
 });
 
 export const rungOpenSchema = z.strictObject({
@@ -314,34 +577,43 @@ export const rungOpenSchema = z.strictObject({
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
   project: z.strictObject({
     controller: z.strictObject({
-      add_ons: z.array(z.unknown()),
-      config: z.record(z.string(), z.unknown()),
-      data_types: z.array(z.unknown()),
+      add_ons: z.array(rungAddOnSchema),
+      config: configSchema,
+      data_types: z.array(rungDataTypeSchema),
       description: nullableString,
-      modules: z.array(z.unknown()),
+      modules: z.array(rungModuleSchema),
       name: z.string(),
       processor: nullableString,
       programs: z.array(rungProgramSchema),
       revision: nullableString,
-      safety_signature: z.unknown().nullable(),
-      tags: z.array(z.unknown()),
-      tasks: z.array(z.unknown()),
+      safety_signature: nullableString,
+      tags: z.array(rungTagSchema),
+      tasks: z.array(rungTaskSchema),
     }),
     diagnostics: z.array(rungDiagnosticSchema),
     model_version: z.number().int().min(1),
     source: z.strictObject({
-      convention: z.string(),
+      convention: z.enum(['rockwell', 'iec', 'siemens']),
       dates: z.array(z.unknown()),
-      export: z.string(),
-      file_name: z.string(),
-      format: z.union([z.string(), z.strictObject({ other: z.string() })]),
+      export: z.union([z.literal('full'), z.strictObject({ partial: z.string() })]),
+      file_name: nullableString,
+      format: enumOrOther([
+        'unknown',
+        'rockwell_l5x',
+        'rockwell_acd',
+        'plcopen_xml',
+        'twincat',
+        'siemens_simatic_ml',
+        'siemens_source',
+        'rung_json',
+      ]),
       omitted: z.strictObject({
         tag_values: nonNegInt,
         timestamps: nonNegInt,
       }),
       properties: z.record(z.string(), z.string()),
       reader: z.string(),
-      schema_version: z.unknown().nullable(),
+      schema_version: nullableString,
       software: nullableString,
       software_version: nullableString,
     }),
@@ -420,25 +692,30 @@ export interface MappedRungOpen {
  * Σ body.rungs, modules/tasks/add_ons/data_types = độ dài mảng tương ứng.
  * text_lines KHÔNG đối chiếu: probe thật counts 57 trong khi Σ body.text
  * = 51 (gồm dòng khai báo), chưa có định nghĩa suy ra được từ model.
- * Không đưa logic routine/protected vào kết quả. */
+ * Kết quả counts không chứa logic; snapshot viewer dựng riêng ở viewer.ts. */
 export function mapRungOpen(
   open: RungOpen,
 ): { ok: true; value: MappedRungOpen } | { ok: false; diagnostic: Diagnostic } {
   const controller = open.project.controller;
   const programs = controller.programs;
   const routineCount = programs.reduce((n, p) => n + p.routines.length, 0);
-  const tagCount =
-    controller.tags.length + programs.reduce((n, p) => n + p.tags.length, 0);
+  const tagCount = controller.tags.length + programs.reduce((n, p) => n + p.tags.length, 0);
   const rungCount = programs.reduce(
     (n, p) =>
-      n + p.routines.reduce((m, r) => m + ('rungs' in r.body ? r.body.rungs.length : 0), 0),
+      n +
+      p.routines.reduce(
+        (m, r) => m + (typeof r.body === 'object' && 'rungs' in r.body ? r.body.rungs.length : 0),
+        0,
+      ),
     0,
   );
   const diagCounts = { error: 0, warning: 0, info: 0 };
   for (const d of open.project.diagnostics) diagCounts[d.severity] += 1;
   const mismatches: string[] = [];
   if (open.counts.programs !== programs.length) {
-    mismatches.push(`counts.programs=${String(open.counts.programs)} != programs=${String(programs.length)}`);
+    mismatches.push(
+      `counts.programs=${String(open.counts.programs)} != programs=${String(programs.length)}`,
+    );
   }
   if (open.counts.data_types !== open.project.controller.data_types.length) {
     mismatches.push(
@@ -446,7 +723,9 @@ export function mapRungOpen(
     );
   }
   if (open.counts.routines !== routineCount) {
-    mismatches.push(`counts.routines=${String(open.counts.routines)} != routines=${String(routineCount)}`);
+    mismatches.push(
+      `counts.routines=${String(open.counts.routines)} != routines=${String(routineCount)}`,
+    );
   }
   if (open.counts.tags !== tagCount) {
     mismatches.push(`counts.tags=${String(open.counts.tags)} != tags=${String(tagCount)}`);
@@ -485,12 +764,30 @@ export function mapRungOpen(
       ),
     };
   }
-  // Đếm routine opaque, không đếm program chứa chúng (gate P6.8.1:
-  // 2 routine protected trong cùng program phải ra 2).
-  const protectedBlocks = programs.reduce(
-    (n, p) => n + p.routines.filter((r) => 'opaque' in r.body).length,
-    0,
-  );
+  // Đếm routine chứa protected (body opaque hoặc rung opaque, program +
+  // add-on; gate P6.8.1: 2 routine protected cùng program phải ra 2;
+  // gate P6.8.2: rung-level/add-on không được đếm thiếu). Khớp
+  // coverage.protectedBlocks của viewer.
+  const routineProtected = (r: RungRoutine): boolean => {
+    if (typeof r.body !== 'object') return false;
+    if ('opaque' in r.body) return r.body.opaque.reason === 'protected';
+    if ('rungs' in r.body) {
+      return r.body.rungs.some(
+        (rung) => 'opaque' in rung.content && rung.content.opaque.reason === 'protected',
+      );
+    }
+    return false;
+  };
+  const protectedBlocks =
+    programs.reduce((n, p) => n + p.routines.filter(routineProtected).length, 0) +
+    controller.add_ons.reduce(
+      (n, a) =>
+        n +
+        (a.protected
+          ? Math.max(a.routines.filter(routineProtected).length, a.routines.length > 0 ? a.routines.length : 0)
+          : a.routines.filter(routineProtected).length),
+      0,
+    );
   return {
     ok: true,
     value: {

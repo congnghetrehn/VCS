@@ -199,12 +199,14 @@ export {
   sourceStatusSchema,
   sourceIdSchema,
   sourceEntrySchema,
+  sourceIntakeCountsSchema,
+  sourceIntakeSchema,
   sourcesFileSchema,
   tableProfileSchema,
   scadaEntitySchema,
   scadaEntitiesFileSchema,
 } from './sources.js';
-export type { SourceKind, SourceStatus, SourceEntry, SourcesFile, TableProfile, ScadaEntity, ScadaEntitiesFile } from './sources.js';
+export type { SourceKind, SourceStatus, SourceEntry, SourceIntake, SourceIntakeCounts, SourcesFile, TableProfile, ScadaEntity, ScadaEntitiesFile } from './sources.js';
 export {
   CONSISTENCY_SETS,
   consistencyAddressSchema,

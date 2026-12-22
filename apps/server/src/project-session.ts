@@ -78,6 +78,9 @@ import { registerRunEventsRoutes } from './routes/v1/run-events.js';
 import { registerRunControllersRoutes } from './routes/v1/run-controllers.js';
 import { dedupeCeOrphanProblems } from '@vcs/analysis';
 import { registerDataRoutes } from './routes/v1/data.js';
+import { IntakeService } from './intake-service.js';
+import { registerIntakeProjectRoutes } from './routes/v1/intake.js';
+import type { InspectArchiveOptions } from '@vcs/importers';
 import { ScenarioProjectLibrary } from '@vcs/testing';
 import { registerVerifyLibraryRoutes } from './routes/v1/verify-library.js';
 import { SequenceService } from './sequence-service.js';
@@ -109,6 +112,8 @@ export interface ProjectSessionDeps {
   logger?: WsLogger;
   /** Trần chờ đóng job/adapter, ms (mặc định 5000). */
   closeTimeoutMs?: number;
+  /** Cấu hình sidecar rung cho intake (packagedSidecarDir/env/limits). */
+  intakeOptions?: InspectArchiveOptions;
 }
 
 /** Kết quả validate trước khi mở (chưa mở store/gateway/cổng). */
@@ -195,6 +200,7 @@ export class ProjectSession {
   readonly hmiStore: HmiStore;
   readonly data: DataService;
   readonly sources: SourceService;
+  readonly intake: IntakeService;
   readonly consistency: ConsistencyService;
   readonly topology: TopologyService;
   readonly designReview: DesignReviewService;
@@ -241,6 +247,7 @@ export class ProjectSession {
       hmiStore: HmiStore;
       data: DataService;
       sources: SourceService;
+      intake: IntakeService;
       consistency: ConsistencyService;
       topology: TopologyService;
       designReview: DesignReviewService;
@@ -281,6 +288,7 @@ export class ProjectSession {
     this.hmiStore = parts.hmiStore;
     this.data = parts.data;
     this.sources = parts.sources;
+    this.intake = parts.intake;
     this.consistency = parts.consistency;
     this.topology = parts.topology;
     this.designReview = parts.designReview;
@@ -506,6 +514,21 @@ export class ProjectSession {
     // lane sim + run engine chính thức (P6.3.8 Q1=A).
     const jobs = new JobService({ repo, artifacts, eventBus: hub.eventBus, audit: auditSink });
     registerCleanup(async () => { await jobs.close(); });
+    const intake = new IntakeService({
+      dir,
+      artifacts,
+      audit: auditSink,
+      inspectOptions: {
+        ...(deps.intakeOptions ?? {}),
+        ...(deps.config.rungSidecarDir !== undefined
+          ? { packagedSidecarDir: deps.config.rungSidecarDir }
+          : {}),
+        ...(deps.config.intakeMaxUploadBytes !== undefined
+          ? { limits: { maxFileBytes: deps.config.intakeMaxUploadBytes } }
+          : {}),
+      },
+      onChanged: () => { data.invalidate(); },
+    });
     const fat = new FatService(dir, {
       repo, artifacts, files, baseline: runStore.baseline, verify, sources,
       runStore, jobs,
@@ -641,6 +664,7 @@ export class ProjectSession {
       hmiStore,
       data,
       sources,
+      intake,
       consistency,
       topology,
       designReview,
@@ -706,6 +730,15 @@ export class ProjectSession {
       jobs: this.jobs,
       auth,
       audit: auditSink,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path: '', etag: null });
+      },
+    });
+    registerIntakeProjectRoutes(fastify, {
+      intake: this.intake,
+      auth,
       allowedOrigins: config.allowedOrigins,
       onChanged: () => {
         this.publishProblems();

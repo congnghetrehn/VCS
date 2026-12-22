@@ -124,16 +124,38 @@ export type {
 export {
   DEFAULT_INTAKE_LIMITS,
   intakeDiag,
+  intakeSnapshotSchema,
+  parseIntakeSnapshot,
   resolveIntakeLimits,
 } from './intake/model.js';
 export type {
+  IntakeAddOn,
   IntakeCounts,
+  IntakeCoverage,
+  IntakeDataType,
   IntakeFact,
   IntakeInspectResult,
+  IntakeInspectWithViewerResult,
+  IntakeInstruction,
   IntakeLimits,
+  IntakeModule,
+  IntakeNode,
+  IntakeOperand,
+  IntakeProgram,
+  IntakeProtectedBlock,
+  IntakeRoutine,
+  IntakeRoutineBody,
+  IntakeRung,
+  IntakeTag,
+  IntakeTask,
+  IntakeViewerSnapshot,
+  IntakeXrefEntry,
+  IntakeXrefUse,
   RungBinarySource,
   RungHealth,
 } from './intake/model.js';
+export { buildIntakeXref, buildViewerSnapshot } from './intake/viewer.js';
+export type { ViewerSnapshotInput } from './intake/viewer.js';
 export {
   clearRungHealthCache,
   findPackagedSidecarDir,
@@ -175,5 +197,5 @@ export type {
   ArchivePreflight,
   PreparedArchive,
 } from './intake/archive-guard.js';
-export { inspectArchive } from './intake/inspect.js';
+export { inspectArchive, inspectArchiveWithViewer } from './intake/inspect.js';
 export type { InspectArchiveOptions } from './intake/inspect.js';

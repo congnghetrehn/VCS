@@ -288,4 +288,38 @@ describe('SourceService sổ nguồn', () => {
     await svc.commit(view.id, { actor: 'engineer', expectedHash: preview.hash });
     expect(readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8')).toContain('START_PB');
   });
+  it('plc-archive bị chặn ở luồng generic, không chép sources/files (P6.8.2)', async () => {
+    const dir = await makeProject();
+    const svc = new SourceService(dir);
+    const attempts = [
+      () => svc.add({ kind: 'plc-archive', name: 'x', filename: 'x.zap21', bytes: Buffer.from('zip') }),
+      () => svc.registerLegacy('plc-archive'),
+      () => svc.registerImported({ kind: 'plc-archive', filename: 'x.zap21', bytes: Buffer.from('zip'), targets: [], actor: 'engineer' }),
+    ];
+    for (const attempt of attempts) {
+      try {
+        attempt();
+        expect.unreachable('phải ném SourceServiceError');
+      } catch (err) {
+        expect(err).toBeInstanceOf(SourceServiceError);
+        expect((err as SourceServiceError).diagnostic.code).toBe('SRC-E006');
+        expect((err as SourceServiceError).diagnostic.message).toContain('/api/v1/intake/archives');
+      }
+    }
+    expect(existsSync(join(dir, 'sources', 'files'))).toBe(false);
+    // Xóa generic cũng bị chặn: plc-archive xóa qua intake (audit riêng).
+    mkdirSync(join(dir, 'sources'), { recursive: true });
+    const hash = 'a'.repeat(64);
+    writeFileSync(join(dir, 'sources', 'sources.yaml'), [
+      'schemaVersion: 1', 'sources:', '  - id: arch', '    kind: plc-archive',
+      '    name: x.zap21', `    path: .vcs/artifacts/aa/${hash}`, `    hash: ${hash}`,
+      '    status: imported', '    targets: []', '    intake:',
+      `      fingerprint: ${'f'.repeat(64)}`, '      modelVersion: 1',
+      '      fileSizeBytes: 4', `      originalArtifact: ${hash}`,
+      `      snapshotArtifact: ${'b'.repeat(64)}`,
+      '      counts: { programs: 0, dataTypes: 0, tags: 0, routines: 0, rungs: 0, textLines: 0, modules: 0, tasks: 0, addOns: 0, diagnostics: { error: 0, warning: 0, info: 0 } }',
+      '      protectedBlocks: 0', '',
+    ].join('\n'));
+    expect(() => svc.remove('arch')).toThrow(/SRC-E006/);
+  });
 });

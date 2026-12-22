@@ -7,7 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { preflightArchive } from './archive-guard.js';
 import { inspectArchive } from './inspect.js';
 import { clearRungHealthCache, getRungHealth } from './rung-manifest.js';
-import { buildZip, makeFakeSidecar, type FakeSidecar } from './test-helpers.js';
+import {
+  buildZip,
+  fakeRungJson,
+  fakeTagJson,
+  makeFakeSidecar,
+  type FakeSidecar,
+} from './test-helpers.js';
 import recorded from './fixtures/s10-recorded.json' with { type: 'json' };
 
 const onWindows = process.platform === 'win32';
@@ -63,7 +69,7 @@ function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
                 : {
                     rungs: Array.from(
                       { length: i === firstLadderProgram ? sample.counts.rungs : 0 },
-                      (_, r) => ({ number: r + 1 }),
+                      (_, r) => fakeRungJson(r + 1),
                     ),
                   },
               config: {},
@@ -106,7 +112,14 @@ function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
         add_ons: [],
         config: {},
         data_types: Array.from({ length: sample.counts.dataTypes }, (_, i) => ({
+          base_type: null,
+          config: {},
+          declaration: null,
+          description: null,
+          kind: 'struct',
+          members: [],
           name: `UDT_${String(i + 1)}`,
+          safety: false,
         })),
         description: null,
         modules: [],
@@ -115,9 +128,9 @@ function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
         programs,
         revision: 'V4.1',
         safety_signature: null,
-        tags: Array.from({ length: sample.counts.tags }, (_, t) => ({
-          name: `Tag_${String(t + 1)}`,
-        })),
+        tags: Array.from({ length: sample.counts.tags }, (_, t) =>
+          fakeTagJson({ address: null, name: `Tag_${String(t + 1)}` }),
+        ),
         tasks: [],
       },
       diagnostics: sample.diagnostics.map((d) => ({
@@ -300,10 +313,7 @@ describe.skipIf(REAL_BINARY === undefined || REAL_BINARY === '')(
       const root = await mkdtemp(join(tmpdir(), 'vcs-intake-real-'));
       try {
         const archivePath = join(root, 'synthetic.zap21');
-        await writeFile(
-          archivePath,
-          buildZip([{ name: 'a.txt', data: Buffer.from('hello') }]),
-        );
+        await writeFile(archivePath, buildZip([{ name: 'a.txt', data: Buffer.from('hello') }]));
         const result = await inspectArchive(archivePath, {
           env: { VCS_RUNG_BIN: REAL_BINARY },
         });

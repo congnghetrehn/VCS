@@ -88,6 +88,37 @@ export function serializeSourcesFile(file: SourcesFile): string {
       out['status'] = s.status;
       out['targets'] = [...s.targets].sort();
       if (s.note !== undefined) out['note'] = s.note;
+      if (s.intake !== undefined) {
+        const intake: Record<string, unknown> = {
+          fingerprint: s.intake.fingerprint,
+        };
+        if (s.intake.rungVersion !== undefined) intake['rungVersion'] = s.intake.rungVersion;
+        intake['modelVersion'] = s.intake.modelVersion;
+        intake['fileSizeBytes'] = s.intake.fileSizeBytes;
+        if (s.intake.archiveEntries !== undefined) {
+          intake['archiveEntries'] = s.intake.archiveEntries;
+        }
+        intake['originalArtifact'] = s.intake.originalArtifact;
+        intake['snapshotArtifact'] = s.intake.snapshotArtifact;
+        intake['counts'] = {
+          programs: s.intake.counts.programs,
+          dataTypes: s.intake.counts.dataTypes,
+          tags: s.intake.counts.tags,
+          routines: s.intake.counts.routines,
+          rungs: s.intake.counts.rungs,
+          textLines: s.intake.counts.textLines,
+          modules: s.intake.counts.modules,
+          tasks: s.intake.counts.tasks,
+          addOns: s.intake.counts.addOns,
+          diagnostics: {
+            error: s.intake.counts.diagnostics.error,
+            warning: s.intake.counts.diagnostics.warning,
+            info: s.intake.counts.diagnostics.info,
+          },
+        };
+        intake['protectedBlocks'] = s.intake.protectedBlocks;
+        out['intake'] = intake;
+      }
       return out;
     });
   return stringifyYaml({ schemaVersion: 1, sources }, { lineWidth: 0 });

@@ -10,13 +10,10 @@ import {
   intakeDiag,
   resolveIntakeLimits,
   type IntakeInspectResult,
+  type IntakeInspectWithViewerResult,
   type IntakeLimits,
 } from './model.js';
-import {
-  getRungHealth,
-  sha256File,
-  type RungHealthOptions,
-} from './rung-manifest.js';
+import { getRungHealth, sha256File, type RungHealthOptions } from './rung-manifest.js';
 import {
   mapRungOpen,
   parseSidecarJson,
@@ -24,6 +21,7 @@ import {
   rungErrorSchema,
   rungOpenSchema,
 } from './rung-sidecar.js';
+import { buildViewerSnapshot } from './viewer.js';
 
 export interface InspectArchiveOptions extends RungHealthOptions {
   limits?: Partial<IntakeLimits>;
@@ -33,20 +31,39 @@ export interface InspectArchiveOptions extends RungHealthOptions {
   /** Thư mục gốc cho thư mục tạm riêng (mặc định os.tmpdir()). */
   tempRoot?: string;
   killGraceMs?: number;
+  /** Tên hiển thị gốc khi filePath là bản tạm upload (P6.8.2). */
+  displayName?: string;
 }
 
 export async function inspectArchive(
   filePath: string,
   opts: InspectArchiveOptions = {},
 ): Promise<IntakeInspectResult> {
+  return inspectInternal(filePath, opts, false);
+}
+
+/** Inspect kèm snapshot viewer/coverage/xref cho sổ nguồn P6.8.2. */
+export async function inspectArchiveWithViewer(
+  filePath: string,
+  opts: InspectArchiveOptions = {},
+): Promise<IntakeInspectWithViewerResult> {
+  return inspectInternal(filePath, opts, true);
+}
+
+async function inspectInternal(
+  filePath: string,
+  opts: InspectArchiveOptions,
+  withViewer: boolean,
+): Promise<IntakeInspectWithViewerResult> {
   const limits = resolveIntakeLimits({
     ...(opts.limits ?? {}),
     ...(opts.timeoutMs !== undefined ? { timeoutMs: opts.timeoutMs } : {}),
   });
   const prepared = await prepareArchiveCopy(filePath, limits, opts.tempRoot);
   const preflight = prepared.preflight;
+  const displayName = opts.displayName ?? preflight.fileName;
   const base = {
-    fileName: preflight.fileName,
+    fileName: displayName,
     fileSizeBytes: preflight.fileSizeBytes,
     fileSha256: preflight.fileSha256 ?? '',
     ...(preflight.ok ? { archiveEntries: preflight.entries.length } : {}),
@@ -67,7 +84,7 @@ export async function inspectArchive(
   const copyPath = prepared.copyPath;
   const tempDir = prepared.dir;
   const scrubTempPath = (text: string): string =>
-    text.split(copyPath).join(preflight.fileName).split(tempDir).join('.');
+    text.split(copyPath).join(displayName).split(tempDir).join('.');
 
   try {
     const health = await getRungHealth({ ...opts, limits });
@@ -199,6 +216,15 @@ export async function inspectArchive(
         diagnostics: [...overrideDiags, mapped.diagnostic],
       };
     }
+    const facts = mapped.value.facts.map((fact) =>
+      fact.label === 'File'
+        ? { ...fact, value: displayName }
+        : { ...fact, value: scrubTempPath(fact.value) },
+    );
+    const diagnostics = [
+      ...overrideDiags,
+      ...mapped.value.diagnostics.map((d) => ({ ...d, message: scrubTempPath(d.message) })),
+    ];
     return {
       ...base,
       ok: true,
@@ -206,19 +232,26 @@ export async function inspectArchive(
       counts: mapped.value.counts,
       // Fact File của rung là tên bản sao tạm ngẫu nhiên; trả tên gốc để
       // kết quả tất định và không lộ đường tạm.
-      facts: mapped.value.facts.map((fact) =>
-        fact.label === 'File'
-          ? { ...fact, value: preflight.fileName }
-          : { ...fact, value: scrubTempPath(fact.value) },
-      ),
+      facts,
       fingerprint: mapped.value.fingerprint,
       protectedBlocks: mapped.value.protectedBlocks,
       ...(health.doctorVersion !== undefined ? { rungVersion: health.doctorVersion } : {}),
       modelVersion: mapped.value.modelVersion,
-      diagnostics: [
-        ...overrideDiags,
-        ...mapped.value.diagnostics.map((d) => ({ ...d, message: scrubTempPath(d.message) })),
-      ],
+      diagnostics,
+      ...(withViewer
+        ? {
+            snapshot: buildViewerSnapshot(parsed.value, {
+              fileName: displayName,
+              fileSizeBytes: preflight.fileSizeBytes,
+              fileSha256: preflight.fileSha256 ?? '',
+              archiveEntries: preflight.entries.length,
+              ...(health.doctorVersion !== undefined ? { rungVersion: health.doctorVersion } : {}),
+              counts: mapped.value.counts,
+              facts,
+              diagnostics,
+            }),
+          }
+        : {}),
     };
   } finally {
     await prepared.cleanup();

@@ -109,6 +109,13 @@ export class SourceServiceError extends Error {
   }
 }
 
+function plcArchiveGuard(kind: SourceKind): void {
+  if (kind === 'plc-archive') {
+    throw srcError(400, 'SRC-E006',
+      'kind plc-archive không đi luồng sổ nguồn generic (không chép vào sources/files, không wizard cũ) — upload/xem/tag staging qua /api/v1/intake/archives (P6.8.2)');
+  }
+}
+
 function srcError(status: number, code: string, message: string, file?: string): SourceServiceError {
   return new SourceServiceError(status, [
     diag(code, 'error', message, file !== undefined ? { file } : undefined, SRC_CATALOG.get(code)?.hint),
@@ -203,6 +210,8 @@ const KIND_EXTENSIONS: Record<SourceKind, readonly string[]> = {
   'instrument-list': ['csv', 'xlsx'],
   'scada-tags': ['csv', 'xlsx'],
   'fat-procedure': ['xlsx', 'csv'],
+  // plc-archive không đi luồng generic: upload qua /api/v1/intake (P6.8.2).
+  'plc-archive': [],
 };
 
 /** Ngưỡng file lớn đi job lane io (route quyết định). */
@@ -265,6 +274,10 @@ export class SourceService {
     } catch {
       return null;
     }
+    // plc-archive: path là artifact content-addressed (tên = hash), file
+    // có thể tới trần intake — không đọc vào RAM ở list; verify hash sâu
+    // ở intake get (INTAKE-E016). Thiếu artifact → null → error trung thực.
+    if (entry.kind === 'plc-archive') return entry.hash ?? null;
     return sha256Hex(readFileSync(abs));
   }
 
@@ -335,6 +348,7 @@ export class SourceService {
     bytes: Buffer;
     note?: string;
   }): SourceView {
+    plcArchiveGuard(input.kind);
     const ext = /\.([A-Za-z0-9]+)$/.exec(input.filename)?.[1]?.toLowerCase() ?? '';
     if (!KIND_EXTENSIONS[input.kind].includes(ext)) {
       throw srcError(400, 'SRC-E006',
@@ -379,6 +393,7 @@ export class SourceService {
    * trỏ đường cũ và hiện error SRC-E001 (không bịa hash/lần import).
    */
   registerLegacy(kind: SourceKind): SourceView {
+    plcArchiveGuard(kind);
     const { file, diagnostics } = this.#readLedger();
     if (hasErrors(diagnostics)) throw new SourceServiceError(422, diagnostics);
     if (file.sources.some((s) => s.kind === kind)) {
@@ -464,6 +479,8 @@ export class SourceService {
     if (entry === undefined) {
       throw srcError(404, 'SRC-E003', `không tìm thấy nguồn '${id}' trong sổ`, SOURCES_FILE);
     }
+    // plc-archive xóa qua intake để audit intake.removed (gate P6.8.2).
+    plcArchiveGuard(entry.kind);
     this.#transact([
       { rel: SOURCES_FILE, content: Buffer.from(serializeSourcesFile(removeSource(file, id)), 'utf8') },
     ]);
@@ -547,6 +564,7 @@ export class SourceService {
     actor: string;
     profileText?: string;
   }): SourceView {
+    plcArchiveGuard(input.kind);
     const { file, diagnostics } = this.#readLedger();
     if (hasErrors(diagnostics)) throw new SourceServiceError(422, diagnostics);
     const hash = sha256Hex(input.bytes);
@@ -660,6 +678,7 @@ export class SourceService {
 
   async #plan(id: string, opts: SourcePreviewOptions): Promise<ImportPlan> {
     const entry = this.#entry(id);
+    plcArchiveGuard(entry.kind);
     const abs = this.#abs(entry.path);
     if (!existsSync(abs) || !statSync(abs).isFile()) {
       throw srcError(422, 'SRC-E001', `file nguồn '${entry.path}' của '${id}' không tồn tại`, entry.path);

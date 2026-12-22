@@ -47,7 +47,7 @@ import {
   type ProjectSessionDeps,
 } from './project-session.js';
 import { registerEnvRoutes } from './routes/v1/env.js';
-import { registerIntakeRoutes } from './routes/v1/intake.js';
+import { registerIntakeRoutes, registerIntakeUploadRoute } from './routes/v1/intake.js';
 import type { RungHealthOptions } from '@vcs/importers';
 import { registerWorkspaceRoutes } from './routes/v1/workspace.js';
 import type { SimulationService } from './sim-service.js';
@@ -221,6 +221,7 @@ export async function createServer(
     ...(opts?.noComms !== undefined ? { noComms: opts.noComms } : {}),
     ...(opts?.templatesDir !== undefined ? { templatesDir: opts.templatesDir } : {}),
     workspaceBus,
+    ...(opts?.intake !== undefined ? { intakeOptions: opts.intake } : {}),
     logger: fastify.log,
     ...(opts?.closeTimeoutMs !== undefined ? { closeTimeoutMs: opts.closeTimeoutMs } : {}),
   };
@@ -429,10 +430,28 @@ export async function createServer(
         : { id: session.id, name: session.model.config.name };
     },
   });
-  // P6.8.1: health sidecar rung cấp tiến trình (chưa upload/inspect HTTP).
+  // P6.8.1 health + P6.8.2 upload stream cấp tiến trình (không qua
+  // delegation/inject); route JSON intake ở session dự án.
   registerIntakeRoutes(fastify, {
     auth,
-    ...(opts?.intake !== undefined ? { healthOptions: opts.intake } : {}),
+    healthOptions: {
+      ...(opts?.intake ?? {}),
+      ...(config.rungSidecarDir !== undefined
+        ? { packagedSidecarDir: config.rungSidecarDir }
+        : {}),
+    },
+  });
+  registerIntakeUploadRoute(fastify, {
+    auth,
+    allowedOrigins: config.allowedOrigins,
+    ...(config.intakeMaxUploadBytes !== undefined
+      ? { maxUploadBytes: config.intakeMaxUploadBytes }
+      : {}),
+    session: () => {
+      const session = sessionRef.current;
+      if (session === null || session.closing) return null;
+      return { intake: session.intake, dir: session.dir, jobs: session.jobs };
+    },
   });
 
   const api: RunningServer = {
@@ -874,7 +893,7 @@ export async function createServer(
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
     const path = req.url.split('?')[0] ?? '';
     if (!path.startsWith('/api/v1/')) return;
-    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify|baselines|fat|reports|packages)(\/|$)/.test(path)) return;
+    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify|baselines|fat|reports|packages|intake)(\/|$)/.test(path)) return;
     if (sessionRef.current === null || sessionRef.current.closing) return;
     try {
       const ctx = authenticateRequest(auth, req);

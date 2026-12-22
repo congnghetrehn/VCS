@@ -108,6 +108,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('module.data'),
         load: new LazyLoader(() => import('../views/DataSourcesView.js')),
       },
+      {
+        path: '/p/:p/data/intake',
+        title: i18nText('intake.title'),
+        load: new LazyLoader(() => import('../views/DataIntakeView.js')),
+      },
       legacyRoute('/p/:p/data/io', 'module.data'),
       legacyRoute('/p/:p/data/import', 'module.data'),
       ph('/p/:p/data/equipment', 'module.data', 'P6.1.2', 'shell.next.data', '/legacy/plant'),
