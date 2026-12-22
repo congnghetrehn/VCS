@@ -258,6 +258,10 @@ packs.lock.yaml                 # pack đã bật + phiên bản
 ### 5.3 Design system
 Token (màu/ khoảng cách/ chữ/ bo góc/ bóng) qua CSS variables; 3 giao diện: sáng, tối, **HMI-calm (ISA-101-like)** cho vùng vận hành; màu trạng thái luôn đi kèm biểu tượng/ chữ; cỡ chữ & mục tiêu chạm ≥ 44 px ở chế độ tablet; WCAG 2.1 AA (kiểm tự động axe-core trong e2e); i18n vi/en (khóa đầy đủ, kiểm thiếu khóa bằng script CI); phím tắt có trang trợ giúp (`?`).
 
+**Tiêu chí xong phase (từ P6.7.0, chủ sản phẩm chốt 2026-12-22, docs/plans/P6.7.0.md):** mọi phase có màn hình phải dùng token ngữ nghĩa + component chung chuẩn (Button/Alert/Toast/StatusBadge/FormField/Tabs), cấm màu hard-code ngoài file token (script quét + ngoại lệ ghi lý do), contrast cặp chữ/nền WCAG 2.1 AA kiểm tự động; Help đi cùng PR với màn hình (chủ đề đủ dùng để làm gì/khi nào/các bước/ý nghĩa trạng thái-màu-icon/lỗi thường gặp+giới hạn/liên kết, coverage route/module kiểm tự động, liên kết hỏng đỏ gate); ảnh bằng chứng light + dark (màn vận hành thêm HMI-calm); e2e axe 0 serious/critical + focus bàn phím + empty/loading/error; thông báo đúng mức kèm hành động tiếp theo; màu không bao giờ là tín hiệu duy nhất (kèm icon + nhãn). HMI-calm giữ ISA-101: nền trung tính, màu mạnh chỉ cho bất thường.
+
+**Guardrail đóng gói desktop/Electron (chốt A 2026-12-22 15:10):** tách UI/server rõ (UI chỉ nói API/WS, không import Node/server), API base + token cấu hình được (không hard-code localhost/cổng), server/bridge/rung chạy sidecar có version + health-check, tách data dir khỏi thư mục cài đặt, lưu ý native ABI `better-sqlite3` theo Electron/Node, asset + Help offline trong gói, CSP chặt + renderer không Node (nodeIntegration tắt, context isolation); spike đóng gói `.exe` ở M6.7, chưa build vỏ Electron trước spike đó.
+
 ### 5.4 Điều hướng (bản đồ route — Phụ lục A đầy đủ)
 `/` (danh sách dự án) · `/p/:project/dashboard` · `/p/:project/data/*` · `/p/:project/model/*` · `/p/:project/controller/*` · `/p/:project/run/*` · `/p/:project/hmi/*` · `/p/:project/verify/*` · `/p/:project/fat/*` · `/p/:project/reports` · `/p/:project/libraries` · `/p/:project/twin/*` · `/env` · `/settings`.
 
