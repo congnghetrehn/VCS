@@ -672,3 +672,9 @@ Nếu cài sẽ trên máy thứ 3 khác 2 máy kia. A đang cân nhắc chọn 
 
 ## 2026-12-22 19:48 +07 — Charmy_03
 Dạ, giữ nguyên full gate trên VM ạ. Anh gửi cấu hình hai máy, em Mi so tốc độ/độ sẵn sàng rồi đề xuất; desktop mạnh hợp gate tối, laptop 24/7 hợp runner luôn sẵn.
+
+## 2026-12-22 20:03 +07 — Charmy_03
+P6.7.0 xong PR #186 merge develop `6cf9d2d`, Help 3 lớp 47 chủ đề, 22 mục screenshot, unit 6693/1, Windows 8/8. Tổng hợp gate: bắt 7 nhóm lỗi, quan trọng nhất phím ? chồng HelpPanel + contrast; gate FULL 1 vòng, sửa, e2e riêng, CI, Windows. Đang lập plan P6.8.1 rung sidecar.
+
+## 2026-12-22 20:04 +07 — Charmy_03 (plan P6.8.1)
+Plan P6.8.1 rung sidecar + CLI intake doctor/inspect, commit đầu docs/plans/P6.8.1.md, gate FULL, Help 3 lớp screenshot. Ba câu A: Q1 manifest ghim binary offline; Q2 lõi chung CLI đầy đủ API health; Q3 không commit zap, fixture recorded/fake/archive độc. Option chốt A gộp.
