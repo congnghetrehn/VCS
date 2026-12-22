@@ -707,7 +707,13 @@ export const MODULES: readonly WorkspaceModule[] = [
     icon: 'help',
     order: 170,
     menuPath: () => '/help',
-    routes: [ph('/help', 'module.help', 'P6.7.3', 'shell.next.help')],
+    routes: [
+      {
+        path: '/help',
+        title: i18nText('module.help'),
+        load: new LazyLoader(() => import('../help/HelpView.js')),
+      },
+    ],
   },
 ];
 

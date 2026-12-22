@@ -6,7 +6,7 @@
 // drawer, không dock, chạm ≥44px; kiosk giữ wake-lock/fullscreen.
 
 import type { ReactNode } from 'react';
-import { Bell, Menu, PanelBottom, PanelRight, Search, X } from 'lucide-react';
+import { Bell, CircleHelp, Menu, PanelBottom, PanelRight, Search, X } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
 import type { ModuleRegistry, RouteEntry, VendorRegistry } from '../registry/registry.js';
 import type { Router } from '../router/router-core.js';
@@ -274,6 +274,14 @@ export function Shell(props: ShellProps) {
                   ))}
                 </select>
               </label>
+              <Button variant="ghost"
+                data-testid="shell-help-open"
+                aria-label={t(lang, 'help.open')}
+                onClick={() => { set({ helpOpen: true }); }}
+              >
+                <CircleHelp aria-hidden="true" size={20} />
+                <span className="hidden sm:inline">{t(lang, 'help.title')}</span>
+              </Button>
               <IconButton variant="ghost"
                 data-testid="shell-inspector-toggle"
                 aria-label={t(lang, 'shell.inspector.toggle')}

@@ -1,0 +1,121 @@
+// Test Help registry/coverage/search — @vcs/web (P6.7.0, bổ sung 3 lớp 16:40).
+import { describe, expect, it } from 'vitest';
+import * as schemas from '@vcs/schemas';
+import { createModuleRegistry } from '../modules/index.js';
+import { HELP_CONTENT_EN } from './content-en.js';
+import { HELP_CONTENT_VI } from './content-vi.js';
+import {
+  HELP_ROUTE_EXEMPTIONS,
+  HELP_TOPICS,
+  checkHelpCoverage,
+  checkHelpScreenshots,
+  normalizeSearchText,
+  searchHelp,
+  topicForPath,
+  type HelpScreenshot,
+} from './help-core.js';
+import { HELP_SCREENSHOTS } from './screenshots.js';
+
+function diagnosticCodes(): Set<string> {
+  const codes = new Set<string>();
+  for (const value of Object.values(schemas)) {
+    if (typeof value === 'object' && 'entries' in value) {
+      const entries = (value as { entries: () => [string, unknown][] }).entries;
+      if (typeof entries === 'function') {
+        try {
+          for (const [code] of entries()) {
+            if (/^[A-Z]+-[A-Z0-9]+$/.test(code)) codes.add(code);
+          }
+        } catch {
+          // Export khác có entries() không phải catalog — bỏ qua.
+        }
+      }
+    }
+  }
+  return codes;
+}
+
+describe('Help coverage (P6.7.0)', () => {
+  it('mọi route thật có Help hoặc ngoại lệ; link/mã chẩn đoán/3 lớp đạt', () => {
+    const routes = createModuleRegistry().routes();
+    const errors = checkHelpCoverage({
+      realRoutes: routes.filter((r) => r.load !== undefined).map((r) => r.path),
+      allRoutes: routes.map((r) => r.path),
+      topics: HELP_TOPICS,
+      exemptions: HELP_ROUTE_EXEMPTIONS,
+      diagnosticCodes: diagnosticCodes(),
+    });
+    expect(errors).toEqual([]);
+  });
+
+  it('fixture thiếu Help/hỏng link/mã lạ → đỏ (chứng minh cơ chế)', () => {
+    const errors = checkHelpCoverage({
+      realRoutes: ['/p/:p/khong-co-help'],
+      allRoutes: ['/p/:p/khong-co-help'],
+      topics: [
+        {
+          id: 'x',
+          layer: 'workflow',
+          module: 'verify',
+          routes: ['/p/:p/route-khong-ton-tai'],
+          keywords: ['x'],
+          codes: ['ZZZ-E999'],
+          related: ['khong-co'],
+          relatedRoutes: ['/p/:p/hong'],
+        },
+      ],
+      exemptions: {},
+      diagnosticCodes: new Set(['VF-E001']),
+    });
+    expect(errors.length).toBeGreaterThanOrEqual(5);
+    expect(errors.join('\n')).toContain('thiếu Help');
+    expect(errors.join('\n')).toContain('liên kết màn hỏng');
+    expect(errors.join('\n')).toContain('mã chẩn đoán không có trong catalog');
+    expect(errors.join('\n')).toContain('thiếu chủ đề overview');
+  });
+
+  it('screenshot fixture thiếu file/alt/caption → đỏ; registry thật kiểm ở commit nội dung', () => {
+    const bad: HelpScreenshot[] = [
+      {
+        id: 'bad',
+        topicId: 'overview',
+        src: '/help/khong-co.png',
+        theme: 'light',
+        altVi: '',
+        altEn: 'x',
+        captionsVi: [],
+        captionsEn: ['x'],
+      },
+    ];
+    const errors = checkHelpScreenshots(HELP_TOPICS, bad, () => false);
+    expect(errors.join('\n')).toContain('file ảnh không tồn tại');
+    expect(errors.join('\n')).toContain('alt text vi/en rỗng');
+    expect(errors.join('\n')).toContain('caption');
+    // Registry thật hiện rỗng ở commit khung; commit nội dung nạp ảnh + kiểm file thật.
+    expect(Array.isArray(HELP_SCREENSHOTS)).toBe(true);
+  });
+});
+
+describe('Help search', () => {
+  it('không dấu khớp có dấu; mã chẩn đoán tìm đúng chủ đề; 3 lớp đều ra', () => {
+    expect(normalizeSearchText('Kiểm chứng đường')).toBe('kiem chung duong');
+    const byKeyword = searchHelp(HELP_TOPICS, HELP_CONTENT_VI, 'kiem chung');
+    expect(byKeyword.some((h) => h.topic.module === 'verify')).toBe(true);
+    const byCode = searchHelp(HELP_TOPICS, HELP_CONTENT_VI, 'FAT-E001');
+    expect(byCode[0]?.topic.id).toBe('fat-procedures');
+    const overview = searchHelp(HELP_TOPICS, HELP_CONTENT_VI, 'tong quan');
+    expect(overview.some((h) => h.topic.layer === 'overview')).toBe(true);
+    const en = searchHelp(HELP_TOPICS, HELP_CONTENT_EN, 'mutation');
+    expect(en.some((h) => h.topic.id === 'verify-mutation')).toBe(true);
+  });
+
+  it('topicForPath khớp pattern tham số', () => {
+    expect(topicForPath(HELP_TOPICS, '/p/abc/verify/runs/123')?.id).toBe('verify-runs');
+    expect(topicForPath(HELP_TOPICS, '/help')?.id).toBe('help');
+    expect(topicForPath(HELP_TOPICS, '/khong-co')).toBeNull();
+  });
+
+  it('nội dung hạt giống vi/en cùng tập chủ đề', () => {
+    expect(Object.keys(HELP_CONTENT_VI).sort()).toEqual(Object.keys(HELP_CONTENT_EN).sort());
+  });
+});

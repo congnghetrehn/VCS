@@ -19,7 +19,8 @@ import { wakeLockAvailable } from './pwa.js';
 import type { RouteEntry, RouteViewProps } from './registry/registry.js';
 import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
-import { CommandPalette, ShortcutHelp } from './shell/CommandPalette.js';
+import { CommandPalette } from './shell/CommandPalette.js';
+import { HelpPanel } from './help/HelpPanel.js';
 import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
@@ -379,7 +380,7 @@ export function App() {
             lang={lang}
             projectId={match?.params['p'] ?? useShellStore.getState().projectId}
           />
-          <ShortcutHelp lang={lang} />
+          <HelpPanel lang={lang} pathname={location.pathname} navigate={(url) => { void router.navigate(url); }} />
           <ToastViewport lang={lang} />
         </>
       }
