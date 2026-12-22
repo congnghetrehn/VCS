@@ -381,6 +381,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.mutation',
+        title: i18nText('verify.mutation.title'),
+        keywords: ['verify', 'mutation', 'mutant', 'score', 'scl', 'kiem chung'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/mutation`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -450,6 +458,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         path: '/p/:p/verify/equivalence',
         title: i18nText('verify.equivalence.title'),
         load: new LazyLoader(() => import('../views/VerifyEquivalenceView.js')),
+      },
+      {
+        path: '/p/:p/verify/mutation',
+        title: i18nText('verify.mutation.title'),
+        load: new LazyLoader(() => import('../views/VerifyMutationView.js')),
       },
       {
         path: '/p/:p/verify/baselines',
