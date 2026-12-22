@@ -29,3 +29,4 @@
 - [P6.3.8 — F2 thực hiện phiên FAT + F3 witness + ký lite + delta/retest](P6.3.8.md)
 - [P6.3.9 — Reports + gói FAT + package verify](P6.3.9.md)
 - [P6.3.10 — Loop-check + SAT + giao diện tablet F5](P6.3.10.md)
+- [P6.3.11 — Equivalence runner + UI V9](P6.3.11.md)
