@@ -678,3 +678,18 @@ P6.7.0 xong PR #186 merge develop `6cf9d2d`, Help 3 lớp 47 chủ đề, 22 m�
 
 ## 2026-12-22 20:04 +07 — Charmy_03 (plan P6.8.1)
 Plan P6.8.1 rung sidecar + CLI intake doctor/inspect, commit đầu docs/plans/P6.8.1.md, gate FULL, Help 3 lớp screenshot. Ba câu A: Q1 manifest ghim binary offline; Q2 lõi chung CLI đầy đủ API health; Q3 không commit zap, fixture recorded/fake/archive độc. Option chốt A gộp.
+
+## 2026-12-22 20:43 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.8.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-22 20:43 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.8.1 gate full với phê duyệt gộp ạ, commit đầu docs/plans/P6.8.1.md. Xong em báo kèm tổng hợp gate và plan P6.8.2.
+
+## 2026-12-22 20:43 +07 — Charmy_03
+Cổng an toàn chặn P6.8.1 ngay bước fetch base 6cf9d2d, chưa code. Cần anh xác nhận một dòng cho đúng base.
+
+## 2026-12-22 20:43 +07 — anh Tiến
+Xác nhận tiếp tục P6.8.1 trên base 6cf9d2d: tạo worktree riêng từ origin/develop, cài dependency, code 8 commit, chạy lint/depcheck/typecheck/unit, push nhánh m6/p6.8.1-rung-sidecar, rồi gate độc lập bản sao sạch + probe đối kháng + PR + dispatch Windows + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi
+
+## 2026-12-22 20:43 +07 — Charmy_03
+Dạ, em Mi chạy tiếp P6.8.1 ngay ạ. Xong em báo kèm tổng hợp gate và plan P6.8.2.
