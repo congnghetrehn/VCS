@@ -286,8 +286,10 @@ const ALLOWED_ENTRIES = new Set([...PACKAGE_FILES, 'manifest.json', 'SHA256SUMS'
 /**
  * Verify gói ZIP change report thuần trên bytes: allowlist entry, trần
  * kích thước, SHA256SUMS + manifest hash, content hash tính lại từ JSON
- * trong gói, manifest khớp JSON. Sửa report+manifest+SHA256SUMS khớp
- * nhau vẫn không phân biệt được (không mỏ neo hash ngoài gói).
+ * trong gói, manifest khớp JSON (kể cả conclusion/summary/baselineId),
+ * HTML/JSON sinh lại từ diff trong JSON phải khớp byte. Sửa đồng bộ cả
+ * JSON+HTML+XLSX+manifest+SHA256SUMS khớp nhau vẫn không phân biệt được
+ * (không mỏ neo hash ngoài gói).
  */
 export async function verifyIntakeDiffPackage(zipBytes: Buffer): Promise<IntakeDiffVerifyResult> {
   const problems: string[] = [];
@@ -333,7 +335,15 @@ export async function verifyIntakeDiffPackage(zipBytes: Buffer): Promise<IntakeD
       problems.push(`dòng SHA256SUMS không hợp lệ: ${line}`);
       continue;
     }
+    if (sums.has(match[2] as string)) {
+      problems.push(`SHA256SUMS trùng entry: ${match[2] as string}`);
+    }
     sums.set(match[2] as string, match[1] as string);
+  }
+  for (const name of sums.keys()) {
+    if (name === 'SHA256SUMS' || !contents.has(name)) {
+      problems.push(`SHA256SUMS có entry lạ: ${name}`);
+    }
   }
   for (const [name, bytes] of contents) {
     if (name === 'SHA256SUMS') continue;
@@ -351,14 +361,29 @@ export async function verifyIntakeDiffPackage(zipBytes: Buffer): Promise<IntakeD
   } catch {
     problems.push('manifest.json không parse được');
   }
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (manifest !== undefined && !isRecord(manifest)) {
+    problems.push('manifest.json không phải object');
+    manifest = undefined;
+  }
   if (manifest !== undefined) {
     const manifestView = manifest as unknown as Record<string, unknown>;
     if (manifestView['format'] !== 'vcs-intake-diff-package' || manifestView['version'] !== 1) {
       problems.push('manifest format/version không phải vcs-intake-diff-package v1');
     }
+    const manifestFiles = isRecord(manifestView['files'])
+      ? manifestView['files']
+      : undefined;
+    if (manifestFiles === undefined) problems.push('manifest thiếu khối files');
+    for (const name of Object.keys(manifestFiles ?? {})) {
+      if (!(PACKAGE_FILES as readonly string[]).includes(name)) {
+        problems.push(`manifest files có entry lạ: ${name}`);
+      }
+    }
     for (const name of PACKAGE_FILES) {
-      const expected = (manifest.files as Record<string, string> | undefined)?.[name];
-      if (expected === undefined) problems.push(`manifest thiếu hash ${name}`);
+      const expected = manifestFiles?.[name];
+      if (typeof expected !== 'string') problems.push(`manifest thiếu hash ${name}`);
       else if (expected !== sha256(contents.get(name) as Buffer)) {
         problems.push(`manifest hash lệch: ${name}`);
       }
@@ -368,18 +393,32 @@ export async function verifyIntakeDiffPackage(zipBytes: Buffer): Promise<IntakeD
         (contents.get('change-report.json') as Buffer).toString('utf8'),
       ) as {
         format?: string;
+        version?: number;
         contentHash?: string;
         meta?: IntakeDiffReportMeta;
         diff?: IntakeDiff;
       };
-      if (payload.format !== 'vcs-intake-diff' || payload.diff === undefined || payload.meta === undefined) {
-        problems.push('change-report.json không phải vcs-intake-diff');
+      if (
+        payload.format !== 'vcs-intake-diff' ||
+        payload.version !== 1 ||
+        !isRecord(payload.diff) ||
+        !isRecord(payload.meta) ||
+        typeof payload.meta.leftId !== 'string' ||
+        typeof payload.meta.rightId !== 'string' ||
+        !isRecord(payload.diff.left) ||
+        !isRecord(payload.diff.right) ||
+        !isRecord(payload.diff.label)
+      ) {
+        problems.push('change-report.json không phải vcs-intake-diff v1');
       } else {
         const recomputed = intakeDiffContentHash(payload.diff, payload.meta);
         if (recomputed !== payload.contentHash) problems.push('content hash JSON lệch khi tính lại');
         if (recomputed !== manifest.contentHash) problems.push('content hash manifest lệch JSON');
         if (payload.meta.leftId !== manifest.leftId || payload.meta.rightId !== manifest.rightId) {
           problems.push('manifest left/right lệch JSON');
+        }
+        if (payload.meta.baselineId !== manifest.baselineId) {
+          problems.push('manifest baselineId lệch JSON');
         }
         if (
           payload.diff.left.fingerprint !== manifest.leftFingerprint ||
@@ -388,6 +427,26 @@ export async function verifyIntakeDiffPackage(zipBytes: Buffer): Promise<IntakeD
           problems.push('manifest fingerprint lệch JSON');
         }
         if (payload.diff.label.grade !== manifest.label) problems.push('manifest label lệch JSON');
+        if (payload.diff.conclusion !== manifest.conclusion) {
+          problems.push('manifest conclusion lệch JSON');
+        }
+        if (canonical(payload.diff.summary) !== canonical(manifest.summary)) {
+          problems.push('manifest summary lệch JSON');
+        }
+        // HTML/JSON sinh lại tất định từ diff+meta trong JSON: sửa HTML
+        // rồi ký lại manifest/SHA256SUMS vẫn bị bắt.
+        if (
+          renderIntakeDiffHtml(payload.diff, payload.meta) !==
+          (contents.get('change-report.html') as Buffer).toString('utf8')
+        ) {
+          problems.push('change-report.html không khớp diff trong JSON khi sinh lại');
+        }
+        if (
+          renderIntakeDiffJson(payload.diff, payload.meta) !==
+          (contents.get('change-report.json') as Buffer).toString('utf8')
+        ) {
+          problems.push('change-report.json không khớp dạng chuẩn khi sinh lại');
+        }
       }
     } catch {
       problems.push('change-report.json không parse được');

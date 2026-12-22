@@ -249,4 +249,81 @@ describe('diff tư vấn P6.8.3', () => {
     expect(item?.state).toBe('changed');
     expect(item?.kind).toBe('unknown');
   });
+
+  it('gate probe: tên chỉ khác hoa-thường không sinh diff logic giả', () => {
+    const left = snapshotWith(() => undefined);
+    const right = snapshotWith((o) => {
+      first(o.project.controller.tags).name = 'MOTOR_RUN';
+    });
+    const result = diffIntakeSnapshots(left, right);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.diff.items).toEqual([]);
+  });
+
+  it('gate probe: interface usage input->local là changed/interface', () => {
+    const withUsage = (usage: string) =>
+      snapshotWith((o) => {
+        const program = first(o.project.controller.programs);
+        program.tags = [
+          fakeTagJson({ name: 'Speed_SP', address: null, usage }),
+        ];
+        o.counts.tags = 3;
+      });
+    const result = diffIntakeSnapshots(withUsage('input'), withUsage('local'));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.diff.items).toHaveLength(1);
+    expect(result.diff.items[0]).toMatchObject({
+      category: 'interface', state: 'changed', kind: 'logic',
+    });
+    expect(result.diff.items[0]?.fields).toContainEqual(
+      { field: 'usage', kind: 'logic', left: 'input', right: 'local' },
+    );
+  });
+
+  it('gate probe: add-on protected tự-so là unknown-protected + chặn nhãn', () => {
+    const snapshot = snapshotWith(() => undefined);
+    snapshot.addOns.push({
+      name: 'AO_Protected', safety: false, protected: true,
+      parameters: [], localTags: [], routines: [],
+    });
+    snapshot.counts.addOns = 1;
+    const result = diffIntakeSnapshots(snapshot, snapshot);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.diff.summary.unknownProtected).toBe(1);
+    expect(result.diff.conclusion).toBe('unknown-protected-present');
+    expect(result.diff.label.grade).toBe('advisory-insufficient-coverage');
+    expect(result.diff.label.reasons.join(' ')).toContain('AO_Protected');
+  });
+
+  it('gate probe: fingerprint/counts lệch mà model không khác không kết luận không đổi', () => {
+    const left = snapshotWith(() => undefined);
+    const right = snapshotWith(() => undefined);
+    right.fingerprint = 'b'.repeat(64);
+    right.counts = { ...right.counts, tags: 99 };
+    const result = diffIntakeSnapshots(left, right);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.diff.conclusion).toBe('changes-found');
+    expect(result.diff.label.grade).toBe('advisory-insufficient-coverage');
+    expect(result.diff.items[0]?.key).toBe('fingerprint-counts');
+  });
+
+  it('gate probe: dòng tiếp nối phép nhân SCL là logic, không phải tài liệu', () => {
+    const withText = (lines: string[]) =>
+      snapshotWith((o) => {
+        const routine = first(first(o.project.controller.programs).routines);
+        routine.body = { text: lines };
+        o.counts.rungs = 0;
+      });
+    const result = diffIntakeSnapshots(
+      withText(['X := A', '* 2;']),
+      withText(['X := A', '* 3;']),
+    );
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.diff.summary).toMatchObject({ logic: 1, documentation: 0 });
+    }
+  });
 });

@@ -5,6 +5,7 @@
 // doctor fail/tham số sai. Rung chỉ intake/tư vấn.
 
 import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import {
   diffIntakeSnapshots,
   getRungHealth,
@@ -122,6 +123,12 @@ export async function intakeDiffCommand(
         '(exit 0 diff xong, 2 snapshot không hợp lệ/không so được, 3 tham số sai)',
     );
     return 3;
+  }
+  if (resolve(leftFile) === resolve(rightFile)) {
+    console.error(
+      'INTAKE-E018: diff cùng một file snapshot ở cả hai phía không có ý nghĩa — chọn hai snapshot khác nhau',
+    );
+    return 2;
   }
   let left;
   let right;

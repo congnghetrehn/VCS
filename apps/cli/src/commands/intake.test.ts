@@ -253,11 +253,13 @@ describe('vcs intake diff/diff-verify P6.8.3', () => {
       await writeFile(right, snapshotJson('b'.repeat(64)), 'utf8');
       expect(await intakeDiffCommand(left, right)).toBe(0);
       expect(logs.join('\n')).toContain('không kết luận FAT');
-      expect(logs.join('\n')).toContain('evidence-grade-advisory');
+      // Fingerprint khác mà model rỗng như nhau: nhãn bị chặn, không kết luận không đổi.
+      expect(logs.join('\n')).toContain('advisory-insufficient-coverage');
       const bad = join(root, 'bad.json');
       await writeFile(bad, '{"x":1}', 'utf8');
       expect(await intakeDiffCommand(left, bad)).toBe(2);
       expect(await intakeDiffCommand(undefined, right)).toBe(3);
+      expect(await intakeDiffCommand(left, left)).toBe(2);
 
       const parsedLeft = parseIntakeSnapshot(JSON.parse(snapshotJson('a'.repeat(64))) as unknown);
       const parsedRight = parseIntakeSnapshot(JSON.parse(snapshotJson('b'.repeat(64))) as unknown);

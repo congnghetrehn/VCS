@@ -510,6 +510,19 @@ describe('IntakeService baseline/diff P6.8.3', () => {
     expect(audit.map((a) => a.action)).toContain('intake.baseline_created');
     expect(audit.filter((a) => a.action === 'intake.diff_exported')).toHaveLength(4);
 
+    // Gate probe: cùng archive hai phía / cả leftId+baselineId đều E018.
+    await expect(
+      svc.diffArchives({ leftId: first.entry.id, rightId: first.entry.id }),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      svc.diffArchives({ baselineId: baseline.id, rightId: first.entry.id }),
+    ).rejects.toMatchObject({ status: 422 });
+    await expect(
+      svc.diffArchives({
+        leftId: first.entry.id, baselineId: baseline.id, rightId: second.entry.id,
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+
     svc.remove(first.entry.id, ENGINEER);
     expect(svc.listBaselines()[0]?.archivePresent).toBe(false);
     await expect(

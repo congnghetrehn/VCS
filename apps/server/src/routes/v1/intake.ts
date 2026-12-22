@@ -261,6 +261,8 @@ export function registerIntakeProjectRoutes(
   fastify.post('/api/v1/intake/diff/export', async (req, reply) => {
     const ctx = requireAction(auth, 'viewData', req, reply);
     if (ctx === undefined) return;
+    // Export ghi audit append-only: route ghi, kiểm origin như baseline.
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const body = diffExportBodySchema.parse(req.body ?? {});
       const out = await intake.exportDiff(

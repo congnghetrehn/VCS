@@ -70,6 +70,12 @@ export function parseSourcesFile(text: string | undefined): ParseSourcesResult {
   }
   const seen = new Set<string>();
   for (const s of parsed.data.sources) {
+    if (seenBaselines.has(s.id)) {
+      diagnostics.push(
+        diag('SRC-E003', 'error', `id '${s.id}' trùng giữa nguồn và baseline tư vấn trong sổ`, { file: SOURCES_FILE },
+          SRC_CATALOG.get('SRC-E003')?.hint),
+      );
+    }
     if (seen.has(s.id)) {
       diagnostics.push(
         diag('SRC-E003', 'error', `id nguồn '${s.id}' trùng trong sổ`, { file: SOURCES_FILE },

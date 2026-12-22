@@ -170,5 +170,11 @@ describe('slug/path/header/diff', () => {
       schemaVersion: 1, sources: [], intakeBaselines: [baseline, baseline],
     }));
     expect(dup.diagnostics.map((d) => d.code)).toEqual(['SRC-E003']);
+    const collide = parseSourcesFile(serializeSourcesFile({
+      schemaVersion: 1,
+      sources: [entry()],
+      intakeBaselines: [{ ...baseline, id: entry().id }],
+    }));
+    expect(collide.diagnostics.map((d) => d.code)).toEqual(['SRC-E003']);
   });
 });

@@ -647,6 +647,13 @@ export class IntakeService {
     baselineId?: string;
     rightId: string;
   }): Promise<{ diff: IntakeDiff; meta: IntakeDiffReportMeta }> {
+    if (input.leftId !== undefined && input.baselineId !== undefined) {
+      throw intakeError(
+        422,
+        'INTAKE-E018',
+        'diff chỉ nhận một phía trái: leftId hoặc baselineId, không cả hai — bỏ một tham số rồi diff lại',
+      );
+    }
     let leftId = input.leftId;
     if (input.baselineId !== undefined) {
       const baseline = (this.readLedger().intakeBaselines ?? []).find(
@@ -676,6 +683,13 @@ export class IntakeService {
     }
     if (leftId === undefined || leftId === '') {
       throw intakeError(422, 'INTAKE-E018', 'diff cần leftId (archive trái) hoặc baselineId');
+    }
+    if (leftId === input.rightId) {
+      throw intakeError(
+        422,
+        'INTAKE-E018',
+        `diff cùng một archive '${leftId}' ở cả hai phía không có ý nghĩa — chọn archive phải khác archive trái/baseline`,
+      );
     }
     const [left, right] = await Promise.all([this.get(leftId), this.get(input.rightId)]);
     const result = diffIntakeSnapshots(left.snapshot, right.snapshot);

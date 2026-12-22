@@ -167,13 +167,13 @@ const NO_DOC: ReadonlySet<string> = new Set();
 
 function tagPayload(tag: IntakeTag): Record<string, unknown> {
   return {
-    name: normalizeQuotedName(tag.name),
+    name: nameKey(tag.name),
     dataType: tag.dataType,
     dimensions: tag.dimensions,
     description: tag.description,
     usage: tag.usage,
     kind: tag.kind,
-    aliasFor: tag.aliasFor === undefined ? undefined : normalizeQuotedName(tag.aliasFor),
+    aliasFor: tag.aliasFor === undefined ? undefined : nameKey(tag.aliasFor),
     address: tag.address,
     constant: tag.constant,
     initialValue: tag.initialValue,
@@ -198,7 +198,9 @@ function routineProtected(routine: IntakeRoutine): boolean {
 
 function isCommentLine(line: string): boolean {
   const t = line.trim();
-  return t.startsWith('//') || t.startsWith('(*') || t.startsWith('*') || t === '';
+  // '*' đầu dòng là tiếp nối phép nhân SCL, không phải comment — phân loại
+  // bảo thủ là logic (thà thừa logic còn hơn giấu thay đổi logic thành tài liệu).
+  return t.startsWith('//') || t.startsWith('(*') || t === '';
 }
 
 /** Dòng text chuẩn hóa; phân loại logic/tài liệu theo dòng khác nhau. */
@@ -219,7 +221,7 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
   };
 
   push('controller', 'controller', snapshot.controller.name, {
-    name: normalizeQuotedName(snapshot.controller.name),
+    name: nameKey(snapshot.controller.name),
     description: snapshot.controller.description,
     processor: snapshot.controller.processor,
     revision: snapshot.controller.revision,
@@ -243,7 +245,7 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
     const routineKey = `${ownerKey}/${nameKey(routine.name)}`;
     const body = routine.body;
     push('routine', routineKey, `${owner}.${routine.name}`, {
-      name: normalizeQuotedName(routine.name),
+      name: nameKey(routine.name),
       kind: routine.kind,
       language: routine.language,
       sourceLanguage: routine.sourceLanguage,
@@ -266,7 +268,7 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
           `${owner}.${routine.name} rung ${String(rung.number)}`,
           {
             number: rung.number,
-            label: rung.label === undefined ? undefined : normalizeQuotedName(rung.label),
+            label: rung.label === undefined ? undefined : nameKey(rung.label),
             title: rung.title,
             comment: rung.comment,
             content:
@@ -292,19 +294,19 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
 
   for (const program of snapshot.programs) {
     push('program', nameKey(program.name), program.name, {
-      name: normalizeQuotedName(program.name),
+      name: nameKey(program.name),
       kind: program.kind,
       description: program.description,
       folder: program.folder,
       safety: program.safety,
       disabled: program.disabled,
       mainRoutine:
-        program.mainRoutine === undefined ? undefined : normalizeQuotedName(program.mainRoutine),
+        program.mainRoutine === undefined ? undefined : nameKey(program.mainRoutine),
       faultRoutine:
         program.faultRoutine === undefined
           ? undefined
-          : normalizeQuotedName(program.faultRoutine),
-      children: program.children.map(normalizeQuotedName),
+          : nameKey(program.faultRoutine),
+      children: program.children.map(nameKey),
       number: program.number,
       declaration: program.declaration,
       config: program.config,
@@ -314,7 +316,7 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
   }
   for (const dt of snapshot.dataTypes) {
     push('data-type', nameKey(dt.name), dt.name, {
-      name: normalizeQuotedName(dt.name),
+      name: nameKey(dt.name),
       kind: dt.kind,
       description: dt.description,
       baseType: dt.baseType,
@@ -325,7 +327,7 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
   }
   for (const addOn of snapshot.addOns) {
     push('add-on', nameKey(addOn.name), addOn.name, {
-      name: normalizeQuotedName(addOn.name),
+      name: nameKey(addOn.name),
       description: addOn.description,
       revision: addOn.revision,
       vendor: addOn.vendor,
@@ -339,22 +341,22 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
   }
   for (const task of snapshot.tasks) {
     push('task', nameKey(task.name), task.name, {
-      name: normalizeQuotedName(task.name),
+      name: nameKey(task.name),
       description: task.description,
       kind: task.kind,
       rate: task.rate,
       priority: task.priority,
       safety: task.safety,
       inhibited: task.inhibited,
-      programs: task.programs.map(normalizeQuotedName),
+      programs: task.programs.map(nameKey),
     }, DOC);
   }
   for (const mod of snapshot.modules) {
-    push('module', nameKey(mod.name), mod.name, {
-      name: normalizeQuotedName(mod.name),
+    push('module', `${mod.parent === undefined ? '' : nameKey(mod.parent)}/${nameKey(mod.name)}`, mod.name, {
+      name: nameKey(mod.name),
       catalogNumber: mod.catalogNumber,
       revision: mod.revision,
-      parent: mod.parent === undefined ? undefined : normalizeQuotedName(mod.parent),
+      parent: mod.parent === undefined ? undefined : nameKey(mod.parent),
       inhibited: mod.inhibited,
       description: mod.description,
     });
@@ -365,19 +367,21 @@ function collectEntities(snapshot: IntakeViewerSnapshot): Entity[] {
       `${entry.scope}:${entry.owner === undefined ? '' : nameKey(entry.owner)}:${nameKey(entry.tag)}`,
       entry.owner === undefined ? entry.tag : `${entry.owner}.${entry.tag}`,
       {
-        tag: normalizeQuotedName(entry.tag),
+        tag: nameKey(entry.tag),
         address: entry.address,
         dataType: entry.dataType,
-        uses: entry.uses.map((u) => ({
-          program: normalizeQuotedName(u.program),
-          routine: normalizeQuotedName(u.routine),
-          location: u.location,
-          instruction: u.instruction,
-          operand: normalizeOperandText(u.operand),
-          access: u.access,
-          source: u.source,
-        })),
-        conditionFor: entry.conditionFor.map(normalizeOperandText),
+        uses: entry.uses
+          .map((u) => ({
+            program: nameKey(u.program),
+            routine: nameKey(u.routine),
+            location: u.location,
+            instruction: u.instruction,
+            operand: normalizeOperandText(u.operand),
+            access: u.access,
+            source: u.source,
+          }))
+          .sort((a, b) => (canonical(a) < canonical(b) ? -1 : 1)),
+        conditionFor: entry.conditionFor.map(normalizeOperandText).sort(),
       },
       NO_DOC,
     );
@@ -391,7 +395,7 @@ function normalizeNode(node: unknown): unknown {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rec)) {
     if (k === 'text' && typeof v === 'string') out[k] = normalizeOperandText(v);
-    else if (k === 'instance' && typeof v === 'string') out[k] = normalizeQuotedName(v);
+    else if (k === 'instance' && typeof v === 'string') out[k] = nameKey(v);
     else if (Array.isArray(v)) out[k] = v.map(normalizeNode);
     else if (typeof v === 'object' && v !== null) out[k] = normalizeNode(v);
     else out[k] = v;
@@ -482,6 +486,33 @@ const CATEGORY_ORDER: IntakeDiffCategory[] = [
   'data-type', 'add-on', 'task', 'module', 'protected', 'xref', 'diagnostics',
 ];
 
+/** Protected suy từ mọi nguồn: coverage + routine opaque protected +
+ * add-on protected (add-on không routine vẫn là logic không đọc được). */
+function protectedEntries(snapshot: IntakeViewerSnapshot): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const block of snapshot.coverage.protectedBlocks) {
+    out.set(
+      `${nameKey(block.program)}/${nameKey(block.routine)}`,
+      `${block.program}.${block.routine} (${block.kind}${block.number === undefined ? '' : ` ${block.number}`})`,
+    );
+  }
+  const routines = [
+    ...snapshot.programs.flatMap((p) => p.routines.map((r) => ({ owner: p.name, r }))),
+    ...snapshot.addOns.flatMap((a) => a.routines.map((r) => ({ owner: a.name, r }))),
+  ];
+  for (const { owner, r } of routines) {
+    if (!routineProtected(r)) continue;
+    const key = `${nameKey(owner)}/${nameKey(r.name)}`;
+    if (!out.has(key)) out.set(key, `${owner}.${r.name}`);
+  }
+  for (const addOn of snapshot.addOns) {
+    if (!addOn.protected) continue;
+    const key = `add-on/${nameKey(addOn.name)}`;
+    if (!out.has(key)) out.set(key, `${addOn.name} (add-on protected)`);
+  }
+  return out;
+}
+
 /**
  * Diff hai snapshot cùng đường đọc. Lệch modelVersion/convention →
  * INTAKE-E018 (không diff chéo định dạng tự động, OQ-620).
@@ -517,7 +548,9 @@ export function diffIntakeSnapshots(
   const index = (entities: Entity[]): Map<string, Entity[]> => {
     const map = new Map<string, Entity[]>();
     for (const e of entities) {
-      const key = `${e.category}:${e.key}`;
+      // tag/interface cùng một đối tượng: usage đổi input->local là
+      // changed/interface, không phải removed+added hai nhóm.
+      const key = `${e.category === 'interface' ? 'tag' : e.category}:${e.key}`;
       const list = map.get(key) ?? [];
       list.push(e);
       map.set(key, list);
@@ -532,20 +565,20 @@ export function diffIntakeSnapshots(
     const first = ls[0] ?? rs[0];
     if (first === undefined) continue;
     if (ls.length > 1 || rs.length > 1) {
-      const lCanon = ls.map((e) => canonical(e.payload)).sort().join('|');
-      const rCanon = rs.map((e) => canonical(e.payload)).sort().join('|');
-      if (lCanon !== rCanon) {
-        items.push({
-          category: first.category,
+      items.push({
+          category:
+            ls.some((e) => e.category === 'interface') ||
+            rs.some((e) => e.category === 'interface')
+              ? 'interface'
+              : first.category,
           state: 'changed',
           kind: 'unknown',
           key: first.key,
           ...(ls[0] !== undefined ? { leftName: ls[0].name } : {}),
           ...(rs[0] !== undefined ? { rightName: rs[0].name } : {}),
           detail: `trùng khóa chuẩn hóa trong snapshot (trái ${String(ls.length)}, phải ${String(rs.length)}) — không gộp im lặng, kiểm tra tên trùng sau chuẩn hóa quoted/hoa-thường`,
-          fields: [],
-        });
-      }
+        fields: [],
+      });
       continue;
     }
     const l = ls[0];
@@ -564,7 +597,10 @@ export function diffIntakeSnapshots(
       const fields = fieldDiffs(l, r);
       if (fields.length > 0) {
         items.push({
-          category: l.category,
+          category:
+            l.category === 'interface' || r.category === 'interface'
+              ? 'interface'
+              : l.category,
           state: 'changed',
           kind: fields.every((f) => f.kind === 'documentation') ? 'documentation' : 'logic',
           key: l.key,
@@ -580,29 +616,15 @@ export function diffIntakeSnapshots(
   // Protected: hiện diện ở bất kỳ phía nào đều unknown-protected — logic
   // không đọc được thì không kết luận bằng nhau kể cả tên/kind giống hệt.
   const protectedKeys = new Map<string, { left?: string; right?: string }>();
-  const noteProtected = (snapshot: IntakeViewerSnapshot, side: 'left' | 'right'): void => {
-    for (const block of snapshot.coverage.protectedBlocks) {
-      const key = `${nameKey(block.program)}/${nameKey(block.routine)}`;
+  const leftProtected = protectedEntries(left);
+  const rightProtected = protectedEntries(right);
+  for (const [side, entries] of [['left', leftProtected], ['right', rightProtected]] as const) {
+    for (const [key, label] of entries) {
       const entry = protectedKeys.get(key) ?? {};
-      entry[side] = `${block.program}.${block.routine} (${block.kind}${block.number === undefined ? '' : ` ${block.number}`})`;
+      entry[side] = label;
       protectedKeys.set(key, entry);
     }
-    const routines = [
-      ...snapshot.programs.flatMap((p) => p.routines.map((r) => ({ owner: p.name, r }))),
-      ...snapshot.addOns.flatMap((a) => a.routines.map((r) => ({ owner: a.name, r }))),
-    ];
-    for (const { owner, r } of routines) {
-      if (!routineProtected(r)) continue;
-      const key = `${nameKey(owner)}/${nameKey(r.name)}`;
-      if (!protectedKeys.has(key)) {
-        const entry: { left?: string; right?: string } = {};
-        entry[side] = `${owner}.${r.name}`;
-        protectedKeys.set(key, entry);
-      }
-    }
-  };
-  noteProtected(left, 'left');
-  noteProtected(right, 'right');
+  }
   for (const [key, entry] of [...protectedKeys.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
     items.push({
       category: 'protected',
@@ -638,6 +660,30 @@ export function diffIntakeSnapshots(
     });
   }
 
+  // Fingerprint/counts lệch mà model đọc được không khác: phần chưa đọc
+  // hoặc snapshot không nhất quán — không kết luận "không đổi".
+  const unexplained: string[] = [];
+  if (left.fingerprint !== right.fingerprint) unexplained.push('fingerprint logic khác nhau');
+  if (canonical(left.counts) !== canonical(right.counts)) unexplained.push('counts khác nhau');
+  if (
+    unexplained.length > 0 &&
+    !items.some((i) => i.state !== 'unknown-protected')
+  ) {
+    items.push({
+      category: 'diagnostics',
+      state: 'changed',
+      kind: 'unknown',
+      key: 'fingerprint-counts',
+      detail: `${unexplained.join(' + ')} nhưng model đọc được không khác — thay đổi nằm ở phần chưa đọc hoặc snapshot không nhất quán, không kết luận không đổi; intake lại cả hai archive rồi diff`,
+      fields: [{
+        field: 'fingerprint',
+        kind: 'unknown',
+        left: left.fingerprint,
+        right: right.fingerprint,
+      }],
+    });
+  }
+
   items.sort((a, b) => {
     const ca = CATEGORY_ORDER.indexOf(a.category);
     const cb = CATEGORY_ORDER.indexOf(b.category);
@@ -646,10 +692,14 @@ export function diffIntakeSnapshots(
   });
 
   const reasons: string[] = [];
-  const sideReasons = (snapshot: IntakeViewerSnapshot, label: string): void => {
-    if (snapshot.coverage.protectedBlocks.length > 0) {
+  const sideReasons = (
+    snapshot: IntakeViewerSnapshot,
+    label: string,
+    protectedMap: Map<string, string>,
+  ): void => {
+    if (protectedMap.size > 0) {
       reasons.push(
-        `${label}: ${String(snapshot.coverage.protectedBlocks.length)} block protected opaque (${snapshot.coverage.protectedBlocks.map((b) => `${b.program}.${b.routine}`).join(', ')})`,
+        `${label}: ${String(protectedMap.size)} block protected opaque (${[...protectedMap.values()].join(', ')})`,
       );
     }
     const opaqueTotal = Object.values(snapshot.coverage.opaqueByReason).reduce((n, v) => n + v, 0);
@@ -671,12 +721,15 @@ export function diffIntakeSnapshots(
       reasons.push(`${label}: nguồn export '${snapshot.source.exportKind}' không phải full`);
     }
   };
-  sideReasons(left, 'trái');
-  sideReasons(right, 'phải');
+  sideReasons(left, 'trái', leftProtected);
+  sideReasons(right, 'phải', rightProtected);
   if (left.rungVersion === undefined || right.rungVersion === undefined) {
     reasons.push('thiếu version rung ở một phía — không chứng minh cùng đường đọc');
   } else if (left.rungVersion !== right.rungVersion) {
     reasons.push(`version rung khác nhau (${left.rungVersion} vs ${right.rungVersion})`);
+  }
+  if (items.some((i) => i.key === 'fingerprint-counts')) {
+    reasons.push('fingerprint/counts lệch không giải thích được bằng model đọc được');
   }
   if (left.source.format !== right.source.format) {
     reasons.push(`định dạng nguồn khác nhau ('${left.source.format}' vs '${right.source.format}')`);
