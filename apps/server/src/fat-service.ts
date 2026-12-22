@@ -35,6 +35,11 @@ import {
   evaluateGateRule,
   expandProcedure,
   fatDiag,
+  generateLoopcheck,
+  loopDiag,
+  loopPointsFor,
+  parseLoopcheckConfig,
+  resolveLoopTolerance,
   fatProcedureSchema,
   parseGateRule,
   parseProcedure,
@@ -48,6 +53,10 @@ import {
   type ExpandedStep,
   type FatContextIndex,
   type FatProcedure,
+  type LoopcheckConfig,
+  type LoopData,
+  type LoopEquipmentInput,
+  type LoopTagInput,
   type PunchConfig,
   type PunchStatus,
   type ResultStatus,
@@ -86,7 +95,19 @@ import type {
   FatSessionCreateBody,
   FatSessionDetailDto,
   FatSessionDto,
+  LoopGenerateBody,
+  LoopGeneratePreviewDto,
+  LoopImportPreviewBody,
+  LoopImportPreviewDto,
   Role,
+} from '@vcs/schemas';
+import {
+  equipmentFileSchema,
+  isProjectRelativePath,
+  parseYamlWithSchema,
+  projectSchema,
+  tagsFileSchema,
+  TAGS_SHAPE,
 } from '@vcs/schemas';
 import {
   newRecordId,
@@ -176,6 +197,7 @@ export interface FatJobSubmitter {
 
 const PROCEDURES_DIR = 'fat/procedures';
 const PUNCH_CONFIG_PATH = 'fat/punch.yaml';
+const LOOPCHECK_CONFIG_PATH = 'fat/loopcheck.yaml';
 const MAX_EVIDENCE_BYTES = 20 * 1024 * 1024;
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 const EVIDENCE_MIMES = new Set([
@@ -228,6 +250,7 @@ export class FatService {
   readonly #publish: FatPublish | undefined;
   readonly #now: () => Date;
   readonly #staging = new Map<string, ImportStaging>();
+  readonly #loopStaging = new Map<string, ImportStaging & { sourceId?: string }>();
 
   constructor(
     dir: string,
@@ -485,6 +508,12 @@ export class FatService {
       if (err instanceof FatServiceError) out.push(...err.diagnostics);
       else throw err;
     }
+    try {
+      this.loopcheckConfig();
+    } catch (err) {
+      if (err instanceof FatServiceError) out.push(...err.diagnostics);
+      else throw err;
+    }
     return out;
   }
 
@@ -692,6 +721,455 @@ export class FatService {
       procedureId: staging.procedure.id, version: staging.procedure.version,
     });
     return saved;
+  }
+
+  // --- Loop-check/SAT sinh + import (P6.3.10 Q1/Q3=A) ---------------------------
+
+  /** Cấu hình dung sai fat/loopcheck.yaml; vắng = mặc định 1% span. */
+  loopcheckConfig(): { config?: LoopcheckConfig; diagnostics: Diagnostic[] } {
+    let text: string;
+    try {
+      text = this.#files.read(LOOPCHECK_CONFIG_PATH).content ?? '';
+    } catch (err) {
+      if (err instanceof FileServiceError && err.status === 404) {
+        return { diagnostics: [] };
+      }
+      throw new FatServiceError(422, [loopDiag(
+        'LOOP-E006',
+        `không đọc được ${LOOPCHECK_CONFIG_PATH}: ${err instanceof Error ? err.message : String(err)}`,
+        LOOPCHECK_CONFIG_PATH,
+      )]);
+    }
+    const parsed = parseLoopcheckConfig(text, LOOPCHECK_CONFIG_PATH);
+    if (parsed.config === undefined) {
+      throw new FatServiceError(422, parsed.diagnostics);
+    }
+    return { config: parsed.config, diagnostics: [] };
+  }
+
+  #assertLoopEngineer(actor: FatActor, action: string): void {
+    if (actor.role !== 'engineer') {
+      throw new FatServiceError(403, [loopDiag(
+        'LOOP-E007',
+        `vai ${actor.role} không ${action} loopcheck được — chỉ engineer (witness xem/xác nhận/tạo punch, instructor xem, trainee 403)`,
+      )]);
+    }
+  }
+
+  /** Tag + equipment đầu vào sinh checklist từ file định nghĩa dự án. */
+  #loopInputs(): {
+    tags: LoopTagInput[];
+    equipment: LoopEquipmentInput[];
+    diagnostics: Diagnostic[];
+  } {
+    const diagnostics: Diagnostic[] = [];
+    let tagsRel = 'tags/tags.yaml';
+    let plantRel = 'plant/equipment.yaml';
+    try {
+      const projectText = this.#files.read('vcs.project.yaml').content ?? '';
+      const parsed = parseYamlWithSchema('vcs.project.yaml', projectText, projectSchema);
+      if (parsed.value !== undefined) {
+        tagsRel = parsed.value.files.tags;
+        plantRel = parsed.value.files.plant;
+      }
+    } catch {
+      // Thiếu vcs.project.yaml: đường mặc định, lỗi thật lộ ở tags/plant.
+    }
+    const readRel = (rel: string): string | undefined => {
+      if (!isProjectRelativePath(rel)) {
+        diagnostics.push(loopDiag('LOOP-E002', `đường dẫn định nghĩa '${rel}' không hợp lệ trong dự án`, rel));
+        return undefined;
+      }
+      try {
+        return this.#files.read(rel).content ?? '';
+      } catch (err) {
+        diagnostics.push(loopDiag(
+          'LOOP-E002',
+          `không đọc được ${rel}: ${err instanceof Error ? err.message : String(err)}`,
+          rel,
+        ));
+        return undefined;
+      }
+    };
+    const tags: LoopTagInput[] = [];
+    const tagsText = readRel(tagsRel);
+    if (tagsText !== undefined) {
+      const parsed = parseYamlWithSchema(tagsRel, tagsText, tagsFileSchema, { shape: TAGS_SHAPE });
+      diagnostics.push(...parsed.diagnostics);
+      for (const tag of parsed.value?.tags ?? []) {
+        tags.push({
+          name: tag.name,
+          controller: tag.controller,
+          address: tag.address,
+          ...(tag.description !== undefined ? { description: tag.description } : {}),
+          ...(tag.equipment !== undefined ? { equipment: tag.equipment } : {}),
+          ...(tag.role !== undefined ? { role: tag.role } : {}),
+          ...(tag.signal !== undefined
+            ? {
+                signal: {
+                  kind: tag.signal.kind,
+                  ...(tag.signal.scaling !== undefined ? { scaling: tag.signal.scaling } : {}),
+                  ...(tag.signal.polarity !== undefined ? { polarity: tag.signal.polarity } : {}),
+                },
+              }
+            : {}),
+        });
+      }
+    }
+    const equipment: LoopEquipmentInput[] = [];
+    const plantText = readRel(plantRel);
+    if (plantText !== undefined) {
+      const parsed = parseYamlWithSchema(plantRel, plantText, equipmentFileSchema);
+      diagnostics.push(...parsed.diagnostics);
+      for (const inst of parsed.value ?? []) {
+        equipment.push({
+          id: inst.id,
+          model: inst.model,
+          ...(inst.controller !== undefined ? { controller: inst.controller } : {}),
+          ...(inst.signals !== undefined ? { signals: inst.signals } : {}),
+        });
+      }
+    }
+    return { tags, equipment, diagnostics };
+  }
+
+  #pruneLoopStaging(): void {
+    for (const [t, st] of this.#loopStaging) {
+      if (this.#now().getTime() - st.createdAt > 60 * 60 * 1000) this.#loopStaging.delete(t);
+    }
+  }
+
+  /** Preview sinh checklist: không ghi file; commit mới ghi procedure. */
+  loopGeneratePreview(body: LoopGenerateBody, actor: FatActor): LoopGeneratePreviewDto {
+    this.#assertLoopEngineer(actor, 'sinh');
+    this.#pruneLoopStaging();
+    const { config } = this.loopcheckConfig();
+    const inputs = this.#loopInputs();
+    const diagnostics: Diagnostic[] = [...inputs.diagnostics];
+    let procedure: FatProcedure | undefined;
+    let generated = 0;
+    let unbound = 0;
+    let skipped: Array<{ tag: string; reason: string }> = [];
+    if (!diagnostics.some((d) => d.severity === 'error')) {
+      const result = generateLoopcheck({
+        id: body.procedureId,
+        title: body.title,
+        version: body.version ?? 1,
+        kind: body.kind ?? 'loopcheck',
+        tags: inputs.tags,
+        equipment: inputs.equipment,
+        ...(config !== undefined ? { config } : {}),
+        ...(body.witnessRequired !== undefined ? { witnessRequired: body.witnessRequired } : {}),
+        ...(body.evidenceRequired !== undefined ? { evidenceRequired: body.evidenceRequired } : {}),
+      });
+      diagnostics.push(...result.diagnostics);
+      generated = result.generated;
+      unbound = result.unbound;
+      skipped = result.skipped;
+      if (result.procedure !== undefined) {
+        const validation = this.#validate(result.procedure);
+        diagnostics.push(...validation);
+        if (!validation.some((d) => d.severity === 'error')) procedure = result.procedure;
+      }
+    }
+    const yaml = procedure !== undefined ? serializeProcedure(procedure) : '';
+    const token = randomUUID();
+    if (procedure !== undefined) {
+      this.#loopStaging.set(token, {
+        procedure, yaml, sourceId: '', diagnostics, createdAt: this.#now().getTime(),
+      });
+    }
+    this.#audit(actor, 'fat.loopcheck.generate_preview', body.procedureId, {
+      kind: body.kind ?? 'loopcheck', generated, unbound,
+      diagnostics: diagnostics.map((d) => d.code),
+    });
+    return {
+      token,
+      procedure: procedure ?? null,
+      yaml,
+      diagnostics,
+      generated,
+      unbound,
+      skipped,
+    };
+  }
+
+  #loopStagingCommit(
+    token: string,
+    etag: string | null | undefined,
+    actor: FatActor,
+    action: string,
+  ): FatProcedureDetailDto {
+    this.#assertLoopEngineer(actor, 'ghi');
+    const staging = this.#loopStaging.get(token);
+    if (staging !== undefined && this.#now().getTime() - staging.createdAt > 60 * 60 * 1000) {
+      this.#loopStaging.delete(token);
+      throw new FatServiceError(409, [loopDiag('LOOP-E002', 'token loopcheck đã hết hạn (1 giờ) — preview lại rồi commit')]);
+    }
+    if (staging === undefined) {
+      throw new FatServiceError(409, [loopDiag('LOOP-E002', 'token loopcheck không còn hiệu lực — preview lại rồi commit')]);
+    }
+    const saved = this.saveProcedure(staging.procedure, etag, actor);
+    this.#loopStaging.delete(token);
+    this.#audit(actor, action, staging.sourceId !== '' ? staging.sourceId : staging.procedure.id, {
+      procedureId: staging.procedure.id, version: staging.procedure.version,
+    });
+    return saved;
+  }
+
+  loopGenerateCommit(
+    token: string,
+    etag: string | null | undefined,
+    actor: FatActor,
+  ): FatProcedureDetailDto {
+    return this.#loopStagingCommit(token, etag, actor, 'fat.loopcheck.generate_committed');
+  }
+
+  loopImportCommit(
+    token: string,
+    etag: string | null | undefined,
+    actor: FatActor,
+  ): FatProcedureDetailDto {
+    return this.#loopStagingCommit(token, etag, actor, 'fat.loopcheck.import_committed');
+  }
+
+  /**
+   * Import Excel bổ sung tủ/module/kênh/terminal/polarity/scaling cho
+   * procedure loopcheck/sat đã sinh: staging preview lỗi từng dòng,
+   * tệp gốc vào sổ nguồn trước preview, commit tăng version.
+   */
+  async loopImportPreview(
+    body: LoopImportPreviewBody,
+    actor: FatActor,
+  ): Promise<LoopImportPreviewDto> {
+    this.#assertLoopEngineer(actor, 'import');
+    this.#pruneLoopStaging();
+    const bytes = Buffer.from(body.contentBase64, 'base64');
+    if (bytes.length === 0 || bytes.length > MAX_IMPORT_BYTES) {
+      throw new FatServiceError(413, [loopDiag('LOOP-E005', `file import '${body.filename}' ${String(bytes.length)} byte — cần 1..50MB`)]);
+    }
+    if (!/\.xlsx$/i.test(body.filename)) {
+      throw new FatServiceError(400, [loopDiag('LOOP-E005', `import loopcheck chỉ nhận .xlsx, nhận '${body.filename}'`)]);
+    }
+    const detail = this.getProcedure(body.procedureId);
+    if (detail.procedure === null || (detail.kind !== 'loopcheck' && detail.kind !== 'sat')) {
+      throw new FatServiceError(422, [loopDiag(
+        'LOOP-E005',
+        `procedure '${body.procedureId}' kind=${detail.kind} — import loopcheck chỉ bổ sung procedure loopcheck|sat đã sinh`,
+      )]);
+    }
+    const source = this.#sources.add({
+      kind: 'fat-procedure',
+      name: `Loopcheck import ${body.procedureId}`,
+      filename: body.filename,
+      bytes,
+      note: 'Import bổ sung tủ/module/kênh/terminal loopcheck (P6.3.10) — mẫu tổng hợp khi X-009 chưa có mẫu thật',
+    });
+    const { config } = this.loopcheckConfig();
+    const diagnostics: Diagnostic[] = [];
+    const wb = new ExcelJS.Workbook();
+    try {
+      await wb.xlsx.load(bytes as unknown as ExcelJS.Buffer);
+    } catch (err) {
+      diagnostics.push(loopDiag('LOOP-E005', `không đọc được XLSX: ${err instanceof Error ? err.message : String(err)}`));
+      return {
+        token: randomUUID(), sourceId: source.id, procedure: null, yaml: '',
+        diagnostics, rowCount: 0, headers: [], updatedTags: [],
+      };
+    }
+    const sheet =
+      body.mapping.sheet !== undefined ? wb.getWorksheet(body.mapping.sheet) : wb.worksheets[0];
+    if (sheet === undefined) {
+      diagnostics.push(loopDiag('LOOP-E005', `sheet '${body.mapping.sheet ?? ''}' không tồn tại trong file`));
+      return {
+        token: randomUUID(), sourceId: source.id, procedure: null, yaml: '',
+        diagnostics, rowCount: 0, headers: [], updatedTags: [],
+      };
+    }
+    const headerRow = body.mapping.headerRow ?? 1;
+    const cellText = (value: unknown): string => {
+      if (value === null || value === undefined) return '';
+      if (typeof value === 'object') {
+        const v = value as Record<string, unknown>;
+        if (typeof v['result'] !== 'undefined') return cellText(v['result']);
+        if (Array.isArray(v['richText'])) {
+          return (v['richText'] as Array<Record<string, unknown>>)
+            .map((r) => (typeof r['text'] === 'string' ? r['text'] : '')).join('');
+        }
+        if (value instanceof Date) return value.toISOString().slice(0, 10);
+        return '';
+      }
+      return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value).trim()
+        : '';
+    };
+    const headers: string[] = [];
+    sheet.getRow(headerRow).eachCell({ includeEmpty: true }, (cell, col) => {
+      headers[col - 1] = cellText(cell.value);
+    });
+    const colOf = (name: string): number | undefined => {
+      const byHeader = headers.findIndex((h) => h === name);
+      if (byHeader >= 0) return byHeader + 1;
+      if (/^[A-Za-z]{1,2}$/.test(name)) {
+        let n = 0;
+        for (const ch of name.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+        return n;
+      }
+      return undefined;
+    };
+    const cols: Record<string, number | undefined> = {};
+    for (const [field, name] of Object.entries(body.mapping.columns)) {
+      if (name === undefined) continue;
+      cols[field] = colOf(name);
+      if (cols[field] === undefined) {
+        diagnostics.push(loopDiag(
+          'LOOP-E005',
+          `mapping cột '${field}' → '${name}' không khớp header nào (${headers.filter(Boolean).join(', ')})`,
+        ));
+      }
+    }
+    if (diagnostics.length > 0) {
+      return {
+        token: randomUUID(), sourceId: source.id, procedure: null, yaml: '',
+        diagnostics, rowCount: 0, headers, updatedTags: [],
+      };
+    }
+
+    const procedure = structuredClone(detail.procedure) as FatProcedure;
+    const stepByTag = new Map<string, { stepId: string; loop: LoopData }>();
+    for (const section of procedure.sections) {
+      for (const step of section.steps) {
+        if (step.kind === 'loop') stepByTag.set(step.loop.tag, { stepId: step.id, loop: step.loop });
+      }
+    }
+    const seenTags = new Set<string>();
+    const updatedTags: string[] = [];
+    let rowCount = 0;
+    for (let r = headerRow + 1; r <= sheet.rowCount; r++) {
+      const row = sheet.getRow(r);
+      const get = (field: string): string => {
+        const col = cols[field];
+        return col === undefined ? '' : cellText(row.getCell(col).value);
+      };
+      const tag = get('tag');
+      if (tag === '') continue;
+      rowCount++;
+      const entry = stepByTag.get(tag);
+      if (entry === undefined) {
+        diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)}: tag '${tag}' không có dòng loop trong procedure ${body.procedureId}`));
+        continue;
+      }
+      if (seenTags.has(tag)) {
+        diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)}: trùng tag '${tag}' trong file import`));
+        continue;
+      }
+      seenTags.add(tag);
+      const loop = entry.loop;
+      let rowOk = true;
+      for (const field of ['cabinet', 'module', 'channel', 'terminal', 'equipment', 'description'] as const) {
+        const value = get(field);
+        if (value !== '') loop[field] = value;
+      }
+      const polarityRaw = get('polarity').toUpperCase();
+      if (polarityRaw !== '') {
+        if (polarityRaw !== 'NO' && polarityRaw !== 'NC') {
+          diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)} (${tag}): polarity '${polarityRaw}' không thuộc NO|NC`));
+          rowOk = false;
+        } else if (loop.signalKind !== 'DI' && loop.signalKind !== 'DO') {
+          diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)} (${tag}): polarity chỉ cho DI/DO, dòng là ${loop.signalKind}`));
+          rowOk = false;
+        } else {
+          loop.polarity = polarityRaw;
+          delete loop.polarityAssumed;
+        }
+      }
+      const scalingFields = ['rawMin', 'rawMax', 'engMin', 'engMax'] as const;
+      if (scalingFields.some((f) => get(f) !== '')) {
+        const nums = scalingFields.map((f) => Number(get(f)));
+        if (
+          scalingFields.some((f) => get(f) === '') ||
+          nums.some((n) => !Number.isFinite(n)) ||
+          nums[0] === nums[1] || nums[2] === nums[3]
+        ) {
+          diagnostics.push(loopDiag(
+            'LOOP-E005',
+            `dòng ${String(r)} (${tag}): scaling cần đủ rawMin/rawMax/engMin/engMax số hữu hạn, rawMin≠rawMax, engMin≠engMax`,
+          ));
+          rowOk = false;
+        } else if (loop.signalKind !== 'AI' && loop.signalKind !== 'AO') {
+          diagnostics.push(loopDiag('LOOP-E005', `dòng ${String(r)} (${tag}): scaling chỉ cho AI/AO, dòng là ${loop.signalKind}`));
+          rowOk = false;
+        } else {
+          loop.scaling = {
+            rawMin: nums[0] as number, rawMax: nums[1] as number,
+            engMin: nums[2] as number, engMax: nums[3] as number,
+            ...(get('unit') !== '' ? { unit: get('unit') } : {}),
+          };
+        }
+      }
+      if (!rowOk) continue;
+      // Tính lại điểm kiểm/dung sai/cảnh báo sau bổ sung.
+      const recomputed = loopPointsFor({
+        signalKind: loop.signalKind,
+        ...(loop.scaling !== undefined ? { scaling: loop.scaling } : {}),
+        ...(loop.polarity !== undefined ? { polarity: loop.polarity } : {}),
+      });
+      loop.points = recomputed.points;
+      if (recomputed.unbound) loop.unbound = true;
+      else delete loop.unbound;
+      if ((loop.signalKind === 'AI' || loop.signalKind === 'AO') && !recomputed.unbound) {
+        const tolerance = resolveLoopTolerance(config, {
+          tag: loop.tag,
+          stepId: entry.stepId,
+          ...(loop.equipment !== undefined ? { equipment: loop.equipment } : {}),
+          signalKind: loop.signalKind,
+        });
+        loop.tolerancePctSpan = tolerance.pctSpan;
+        loop.toleranceSource = tolerance.source;
+      }
+      const warnings = new Set(loop.warnings ?? []);
+      if (loop.cabinet !== undefined && loop.module !== undefined && loop.channel !== undefined && loop.terminal !== undefined) {
+        warnings.delete('LOOP-W001');
+      }
+      if (!recomputed.unbound) warnings.delete('LOOP-W002');
+      if (loop.polarity !== undefined) warnings.delete('LOOP-W003');
+      if (loop.equipment !== undefined) warnings.delete('LOOP-W006');
+      if (warnings.size > 0) loop.warnings = [...warnings].sort();
+      else delete loop.warnings;
+      updatedTags.push(tag);
+    }
+    if (rowCount === 0) {
+      diagnostics.push(loopDiag('LOOP-E005', 'không có dòng tag nào trong sheet import loopcheck'));
+    }
+    let staged: FatProcedure | undefined;
+    if (!diagnostics.some((d) => d.severity === 'error') && updatedTags.length > 0) {
+      procedure.version += 1;
+      const validation = this.#validate(procedure);
+      diagnostics.push(...validation);
+      if (!validation.some((d) => d.severity === 'error')) staged = procedure;
+    }
+    const yaml = staged !== undefined ? serializeProcedure(staged) : '';
+    const token = randomUUID();
+    if (staged !== undefined) {
+      this.#loopStaging.set(token, {
+        procedure: staged, yaml, sourceId: source.id, diagnostics,
+        createdAt: this.#now().getTime(),
+      });
+    }
+    this.#audit(actor, 'fat.loopcheck.import_preview', source.id, {
+      procedureId: body.procedureId, rowCount, updatedTags,
+      diagnostics: diagnostics.map((d) => d.code),
+    });
+    return {
+      token,
+      sourceId: source.id,
+      procedure: staged ?? null,
+      yaml,
+      diagnostics,
+      rowCount,
+      headers,
+      updatedTags,
+    };
   }
 
   // --- Phiên ---------------------------------------------------------------------

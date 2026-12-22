@@ -426,3 +426,123 @@ export interface FatRetestDto {
   verified: boolean;
   resultId?: string;
 }
+
+// --- P6.3.10 loop-check/SAT F5 (Q1–Q3=A docs/plans/P6.3.10.md) ---
+
+export const loopGenerateBodySchema = z.strictObject({
+  procedureId: z.string().min(1).max(128),
+  title: z.string().min(1).max(500),
+  kind: z.enum(['loopcheck', 'sat']).optional(),
+  version: z.number().int().min(1).optional(),
+  witnessRequired: z.boolean().optional(),
+  evidenceRequired: z.boolean().optional(),
+});
+export type LoopGenerateBody = z.infer<typeof loopGenerateBodySchema>;
+
+export interface LoopGeneratePreviewDto {
+  token: string;
+  procedure: unknown;
+  yaml: string;
+  diagnostics: Diagnostic[];
+  generated: number;
+  unbound: number;
+  skipped: Array<{ tag: string; reason: string }>;
+}
+
+export const loopStagingCommitBodySchema = z.strictObject({
+  token: z.string().min(1),
+  etag: z.string().min(1).nullable().optional(),
+});
+export type LoopStagingCommitBody = z.infer<typeof loopStagingCommitBodySchema>;
+
+export const loopImportMappingSchema = z.strictObject({
+  sheet: z.string().min(1).max(100).optional(),
+  headerRow: z.number().int().min(1).max(100).optional(),
+  columns: z.strictObject({
+    tag: z.string().min(1).max(100),
+    cabinet: z.string().min(1).max(100).optional(),
+    module: z.string().min(1).max(100).optional(),
+    channel: z.string().min(1).max(100).optional(),
+    terminal: z.string().min(1).max(100).optional(),
+    polarity: z.string().min(1).max(100).optional(),
+    equipment: z.string().min(1).max(100).optional(),
+    description: z.string().min(1).max(100).optional(),
+    rawMin: z.string().min(1).max(100).optional(),
+    rawMax: z.string().min(1).max(100).optional(),
+    engMin: z.string().min(1).max(100).optional(),
+    engMax: z.string().min(1).max(100).optional(),
+    unit: z.string().min(1).max(100).optional(),
+  }),
+});
+export type LoopImportMapping = z.infer<typeof loopImportMappingSchema>;
+
+export const loopImportPreviewBodySchema = z.strictObject({
+  filename: z.string().min(1).max(255),
+  contentBase64: z.string().min(1),
+  mapping: loopImportMappingSchema,
+  procedureId: z.string().min(1).max(128),
+});
+export type LoopImportPreviewBody = z.infer<typeof loopImportPreviewBodySchema>;
+
+export interface LoopImportPreviewDto {
+  token: string;
+  sourceId: string;
+  procedure: unknown;
+  yaml: string;
+  diagnostics: Diagnostic[];
+  rowCount: number;
+  headers: string[];
+  updatedTags: string[];
+}
+
+export const loopPointInputSchema = z.strictObject({
+  pointId: z.string().min(1).max(32),
+  measured: z.union([z.boolean(), z.number()]).optional(),
+  unit: z.string().min(1).max(32).optional(),
+  provenance: z.enum(['manual-entry', 'live-tag', 'imported']),
+  sourceRef: z.string().min(1).max(500).optional(),
+  capturedAt: z.string().min(1).max(64).optional(),
+  runId: z.string().min(1).optional(),
+});
+export type LoopPointInputDto = z.infer<typeof loopPointInputSchema>;
+
+export const loopResultWriteBodySchema = z.strictObject({
+  points: z.array(loopPointInputSchema).max(3).optional(),
+  status: z.enum(['na', 'deferred']).optional(),
+  reason: z.string().max(5000).optional(),
+  comment: z.string().max(5000).optional(),
+  evidence: z.array(fatEvidenceInputSchema).max(20).optional(),
+  evidenceRefs: z.array(fatEvidenceRefSchema).max(20).optional(),
+  punch: z
+    .union([
+      z.strictObject({ punchId: z.string().min(1) }),
+      z.strictObject({
+        title: z.string().min(1).max(500),
+        severity: z.enum(['A', 'B', 'C']),
+        description: z.string().max(5000).optional(),
+        assignee: z.string().max(200).optional(),
+        due: z.string().max(32).optional(),
+      }),
+    ])
+    .optional(),
+});
+export type LoopResultWriteBody = z.infer<typeof loopResultWriteBodySchema>;
+
+export const loopBulkWriteBodySchema = z.strictObject({
+  /** Xác nhận tường minh bắt buộc; chỉ dòng tick (entries) bị áp dụng. */
+  confirm: z.literal(true),
+  entries: z
+    .array(
+      z.strictObject({
+        stepId: z.string().min(1).max(512),
+        result: loopResultWriteBodySchema,
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+export type LoopBulkWriteBody = z.infer<typeof loopBulkWriteBodySchema>;
+
+export interface LoopBulkWriteDto {
+  results: FatResultDto[];
+}

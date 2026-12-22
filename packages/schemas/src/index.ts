@@ -643,6 +643,13 @@ export {
   fatResultWriteBodySchema,
   fatSessionCreateBodySchema,
   fatSessionReadyBodySchema,
+  loopGenerateBodySchema,
+  loopStagingCommitBodySchema,
+  loopImportMappingSchema,
+  loopImportPreviewBodySchema,
+  loopPointInputSchema,
+  loopResultWriteBodySchema,
+  loopBulkWriteBodySchema,
 } from './fat.js';
 export type {
   FatCaptureBody,
@@ -685,6 +692,16 @@ export type {
   FatSessionDetailDto,
   FatSessionDto,
   FatSessionReadyBody,
+  LoopGenerateBody,
+  LoopGeneratePreviewDto,
+  LoopStagingCommitBody,
+  LoopImportMapping,
+  LoopImportPreviewBody,
+  LoopImportPreviewDto,
+  LoopPointInputDto,
+  LoopResultWriteBody,
+  LoopBulkWriteBody,
+  LoopBulkWriteDto,
 } from './fat.js';
 export {
   reportKindSchema,
