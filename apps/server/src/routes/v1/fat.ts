@@ -9,6 +9,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
   FAT_CATALOG,
+  LOOP_CATALOG,
   diag,
   fatCaptureBodySchema,
   fatDeltaBodySchema,
@@ -30,6 +31,11 @@ import {
   fatResultWriteBodySchema,
   fatSessionCreateBodySchema,
   fatSessionReadyBodySchema,
+  loopBulkWriteBodySchema,
+  loopGenerateBodySchema,
+  loopImportPreviewBodySchema,
+  loopResultWriteBodySchema,
+  loopStagingCommitBodySchema,
   type Action,
 } from '@vcs/schemas';
 import { requireAction, type AuthLite } from '../../auth.js';
@@ -361,6 +367,88 @@ export function registerFatRoutes(fastify: FastifyInstance, opts: FatRoutesOptio
       const body = fatRetestBodySchema.parse(req.body ?? {});
       return fat.retestPunch(id, body, actor);
     });
+  });
+
+  // --- Loop-check/SAT F5 (P6.3.10): engineer sinh/import/ghi; vai
+  // khác bị guard editDefinitions chặn 403 + service kiểm LOOP-E007.
+  const loopHandle = async (
+    reply: FastifyReply,
+    fn: () => unknown,
+    status = 200,
+  ): Promise<unknown> => {
+    try {
+      const result = await fn();
+      if (status !== 200) void reply.status(status);
+      return result;
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        void reply.status(400).send({
+          error: diag(
+            'LOOP-E003', 'error',
+            `tham số loopcheck không hợp lệ: ${err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+            undefined, LOOP_CATALOG.get('LOOP-E003')?.hint,
+          ),
+        });
+        return undefined;
+      }
+      sendError(reply, err);
+      return undefined;
+    }
+  };
+  fastify.post('/api/v1/fat/loopcheck/generate/preview', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    return loopHandle(reply, () => {
+      const body = loopGenerateBodySchema.parse(req.body ?? {});
+      return fat.loopGeneratePreview(body, actor);
+    });
+  });
+  fastify.post('/api/v1/fat/loopcheck/generate/commit', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    return loopHandle(reply, () => {
+      const body = loopStagingCommitBodySchema.parse(req.body ?? {});
+      const saved = fat.loopGenerateCommit(body.token, body.etag, actor);
+      opts.onChanged?.();
+      return saved;
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/loopcheck/import/preview', { bodyLimit: 70 * 1024 * 1024 }, (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    return loopHandle(reply, async () => {
+      const body = loopImportPreviewBodySchema.parse(req.body ?? {});
+      return fat.loopImportPreview(body, actor);
+    });
+  });
+  fastify.post('/api/v1/fat/loopcheck/import/commit', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    return loopHandle(reply, () => {
+      const body = loopStagingCommitBodySchema.parse(req.body ?? {});
+      const saved = fat.loopImportCommit(body.token, body.etag, actor);
+      opts.onChanged?.();
+      return saved;
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/sessions/:id/steps/:stepId(.+)/loop-results', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    const stepId = decodeURIComponent((req.params as { stepId: string }).stepId);
+    return loopHandle(reply, async () => {
+      const body = loopResultWriteBodySchema.parse(req.body ?? {});
+      return fat.writeLoopResult(id, stepId, body, actor);
+    }, 201);
+  });
+  fastify.post('/api/v1/fat/sessions/:id/loop-results/bulk', (req, reply) => {
+    const actor = guard('editDefinitions', req, reply, true);
+    if (actor === undefined) return undefined;
+    const { id } = req.params as { id: string };
+    return loopHandle(reply, async () => {
+      const body = loopBulkWriteBodySchema.parse(req.body ?? {});
+      return fat.writeLoopResultsBulk(id, body, actor);
+    }, 201);
   });
 
   // --- Punch F4 ---

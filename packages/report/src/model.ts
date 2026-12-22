@@ -8,7 +8,7 @@ import { RPT_CATALOG, diag, type Diagnostic, type ReportKind } from '@vcs/schema
 
 export type { ReportKind };
 
-/** Loại có dữ liệu thật ở P6.3.9; loại còn lại hiện chưa có-phase mở. */
+/** Loại có dữ liệu thật (P6.3.9 + loopcheck/sat P6.3.10); còn lại hiện chưa có-phase mở. */
 export const REPORT_KINDS: ReadonlyArray<{
   kind: ReportKind;
   available: boolean;
@@ -21,8 +21,8 @@ export const REPORT_KINDS: ReadonlyArray<{
   { kind: 'design-review', available: true, needsSource: 'none' },
   { kind: 'consistency', available: true, needsSource: 'none' },
   { kind: 'traceability', available: true, needsSource: 'none' },
-  { kind: 'sat', available: false, phase: 'P6.3.10+', needsSource: 'fat-session' },
-  { kind: 'loopcheck', available: false, phase: 'P6.3.10', needsSource: 'fat-session' },
+  { kind: 'sat', available: true, needsSource: 'fat-session' },
+  { kind: 'loopcheck', available: true, needsSource: 'fat-session' },
   { kind: 'equivalence', available: false, phase: 'P6.3.11', needsSource: 'none' },
   { kind: 'calibration', available: false, phase: 'M6.4+', needsSource: 'none' },
   { kind: 'training', available: false, phase: 'P6.4.6', needsSource: 'none' },

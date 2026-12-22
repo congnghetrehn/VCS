@@ -70,6 +70,13 @@
 - Số liệu trong báo cáo phải truy được về bản ghi gốc (run id, artifact id, baseline hash); thiếu dữ liệu hiện "thiếu" tường minh, không điền 0 giả.
 - Chữ ký lite (P6.3.8) hiển thị kèm tuyên bố giới hạn; không giả chữ ký số doanh nghiệp.
 
+## 8b. Loop-check/SAT (P6.3.10)
+
+- Sinh checklist từ tag `signal.kind` DI/DO/AI/AO + equipment; AI/AO điểm 0/50/100% kỳ vọng raw+eng từ scaling, DI/DO OFF/ON polarity NC đảo kỳ vọng. Thiếu tủ/module/kênh/terminal/polarity = cảnh báo tường minh; thiếu scaling = UNBOUND không pass được; không bịa giá trị.
+- Dung sai analog mặc định 1% span, cấu hình `fat/loopcheck.yaml`, biên inclusive; hệ thống tự kết luận từng điểm/dòng, người không chọn pass/fail. Provenance `manual-entry|live-tag|imported`; **không tự force DO/AO**. Fail bắt buộc punch; bulk chỉ dòng tick + xác nhận; `na` bắt buộc lý do.
+- Import Excel staging preview→commit bổ sung tủ/module/kênh/terminal, lỗi từng dòng, tệp gốc vào sổ nguồn. Báo cáo/gói kind `loopcheck|sat`, chưa complete chỉ DRAFT; điểm đo loop nằm trong content hash ký lite.
+- Giới hạn: mẫu công ty X-009 chưa có (fixture crusher), chưa kiểm rig PLCSIM/TIA/SCADA thật, live-tag là giá trị chụp kèm tham chiếu chưa nối PLC trực tiếp đã kiểm chứng.
+
 ## 9. Lỗi hay gặp
 
 | Lỗi | Hậu quả | Chống |

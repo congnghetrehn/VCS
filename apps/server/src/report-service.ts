@@ -352,7 +352,7 @@ export class ReportService {
 
   async #fatDocument(
     sessionId: string,
-    opts: { draft: boolean },
+    opts: { draft: boolean; kind?: 'fat' | 'loopcheck' | 'sat' },
   ): Promise<{ doc: ReportDocument; detail: FatSessionDetailDto; punch: FatPunchDto[] }> {
     let detail: FatSessionDetailDto;
     try {
@@ -362,6 +362,14 @@ export class ReportService {
         404,
         'RPT-E002',
         `phiên FAT '${sessionId}' không tìm thấy/không đọc được: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    const docKind = opts.kind ?? 'fat';
+    if (detail.kind !== docKind) {
+      fail(
+        400,
+        'RPT-E002',
+        `phiên ${sessionId} kind ${detail.kind} không khớp báo cáo ${docKind} — chọn đúng kind loopcheck|sat|fat`,
       );
     }
     const snapshot = detail.snapshot as ExpandedProcedure;
@@ -663,9 +671,144 @@ export class ReportService {
       },
     ];
 
+
+    // P6.3.10: bảng dòng loop + điểm kiểm (kỳ vọng/đo/lệch/dung sai/
+    // provenance) từ snapshot + kết quả hiện hành value_json.
+    const loopSteps = snapshot.steps.filter((step) => step.kind === 'loop' && step.loop !== undefined);
+    if (loopSteps.length > 0) {
+      const pointRows: Array<Record<string, string | number | boolean | null>> = [];
+      for (const step of loopSteps) {
+        const loop = step.loop as NonNullable<typeof step.loop>;
+        const result = currentByStep.get(step.id);
+        const value =
+          typeof result?.value === 'object' && result.value !== null
+            ? (result.value as { points?: Array<Record<string, unknown>> })
+            : undefined;
+        const measuredByPoint = new Map(
+          (value?.points ?? []).map((pt) => [String(pt['pointId']), pt]),
+        );
+        for (const point of loop.points) {
+          const measured = measuredByPoint.get(point.id);
+          pointRows.push({
+            stepId: step.id,
+            tag: loop.tag,
+            pointId: point.id,
+            label: point.label,
+            stimulus: cell(point.stimulus),
+            expectedPlc: cell(point.expectedPlc),
+            expectedHmi: cell(point.expectedHmi),
+            expectedRaw: point.expectedRaw ?? null,
+            unit: point.unit ?? null,
+            measured: measured !== undefined ? cell(measured['measured']) : null,
+            deviation:
+              typeof measured?.['deviation'] === 'number' ? measured['deviation'] : null,
+            toleranceAbs:
+              typeof measured?.['toleranceAbs'] === 'number' ? measured['toleranceAbs'] : null,
+            conclusion:
+              typeof measured?.['status'] === 'string'
+                ? measured['status']
+                : typeof measured?.['conclusion'] === 'string'
+                  ? measured['conclusion']
+                  : null,
+            provenance:
+              typeof measured?.['provenance'] === 'string' ? measured['provenance'] : null,
+            sourceRef:
+              typeof measured?.['sourceRef'] === 'string' ? measured['sourceRef'] : null,
+            capturedAt:
+              typeof measured?.['capturedAt'] === 'string' ? measured['capturedAt'] : null,
+            runId: typeof measured?.['runId'] === 'string' ? measured['runId'] : (result?.runId ?? null),
+          });
+        }
+      }
+      sections.splice(2, 0, {
+        id: 'loopcheck',
+        title: lt('Loop-check: dòng và điểm kiểm', 'Loop check: rows and test points'),
+        paragraphs: [
+          lt(
+            'Hệ thống không tự force DO/AO; giá trị đo do người vận hành nhập/chụp tag kèm provenance. UNBOUND = thiếu scaling, không kết luận pass được. Mẫu loop-check công ty thật chưa có (X-009).',
+            'The system never forces DO/AO automatically; measured values are operator-entered/tag-captured with provenance. UNBOUND = missing scaling, cannot pass. Company loop-check template missing (X-009).',
+          ),
+        ],
+        tables: [
+          {
+            id: 'loop-rows',
+            title: lt('Dòng loop', 'Loop rows'),
+            columns: [
+              { key: 'stepId', label: lt('Bước', 'Step') },
+              { key: 'tag', label: lt('Tag', 'Tag') },
+              { key: 'controller', label: lt('Controller', 'Controller') },
+              { key: 'signalKind', label: lt('Loại', 'Kind') },
+              { key: 'address', label: lt('Địa chỉ', 'Address') },
+              { key: 'equipment', label: lt('Equipment', 'Equipment') },
+              { key: 'role', label: lt('Role', 'Role') },
+              { key: 'cabinet', label: lt('Tủ', 'Cabinet') },
+              { key: 'module', label: lt('Module', 'Module') },
+              { key: 'channel', label: lt('Kênh', 'Channel') },
+              { key: 'terminal', label: lt('Terminal', 'Terminal') },
+              { key: 'polarity', label: lt('Polarity', 'Polarity') },
+              { key: 'tolerancePctSpan', label: lt('Dung sai % span', 'Tolerance % span'), numeric: true },
+              { key: 'unbound', label: lt('UNBOUND', 'UNBOUND') },
+              { key: 'warnings', label: lt('Cảnh báo', 'Warnings') },
+              { key: 'status', label: lt('Trạng thái', 'Status') },
+              { key: 'punch', label: lt('Punch', 'Punch') },
+            ],
+            rows: loopSteps.map((step) => {
+              const loop = step.loop as NonNullable<typeof step.loop>;
+              return {
+                stepId: step.id,
+                tag: loop.tag,
+                controller: loop.controller,
+                signalKind: loop.signalKind,
+                address: loop.address,
+                equipment: loop.equipment ?? null,
+                role: loop.role ?? null,
+                cabinet: loop.cabinet ?? null,
+                module: loop.module ?? null,
+                channel: loop.channel ?? null,
+                terminal: loop.terminal ?? null,
+                polarity: loop.polarity ?? (loop.polarityAssumed === true ? 'NO (giả định LOOP-W003)' : null),
+                tolerancePctSpan: loop.tolerancePctSpan ?? null,
+                unbound: loop.unbound === true,
+                warnings: (loop.warnings ?? []).length > 0 ? (loop.warnings ?? []).join(' ') : null,
+                status: currentByStep.get(step.id)?.status ?? 'notrun',
+                punch: punchByStep.get(step.id)?.id ?? null,
+              };
+            }),
+          },
+          {
+            id: 'loop-points',
+            title: lt('Điểm kiểm', 'Test points'),
+            columns: [
+              { key: 'stepId', label: lt('Bước', 'Step') },
+              { key: 'tag', label: lt('Tag', 'Tag') },
+              { key: 'pointId', label: lt('Điểm', 'Point') },
+              { key: 'label', label: lt('Nhãn', 'Label') },
+              { key: 'stimulus', label: lt('Kích thích', 'Stimulus') },
+              { key: 'expectedPlc', label: lt('Kỳ vọng PLC', 'Expected PLC') },
+              { key: 'expectedHmi', label: lt('Kỳ vọng HMI', 'Expected HMI') },
+              { key: 'expectedRaw', label: lt('Raw kỳ vọng', 'Expected raw'), numeric: true },
+              { key: 'unit', label: lt('Đơn vị', 'Unit') },
+              { key: 'measured', label: lt('Giá trị đo', 'Measured') },
+              { key: 'deviation', label: lt('Lệch', 'Deviation'), numeric: true },
+              { key: 'toleranceAbs', label: lt('Dung sai tuyệt đối', 'Abs tolerance'), numeric: true },
+              { key: 'conclusion', label: lt('Kết luận', 'Conclusion') },
+              { key: 'provenance', label: lt('Provenance', 'Provenance') },
+              { key: 'sourceRef', label: lt('Nguồn', 'Source') },
+              { key: 'capturedAt', label: lt('Chụp lúc', 'Captured at') },
+              { key: 'runId', label: lt('Run', 'Run') },
+            ],
+            rows: pointRows,
+          },
+        ],
+      });
+    }
+
     const doc: ReportDocument = {
-      kind: 'fat',
-      title: lt(`Báo cáo FAT ${snapshot.id}`, `FAT report ${snapshot.id}`),
+      kind: docKind,
+      title: lt(
+        `Báo cáo ${docKind === 'fat' ? 'FAT' : docKind} ${snapshot.id}`,
+        `${docKind === 'fat' ? 'FAT' : docKind} report ${snapshot.id}`,
+      ),
       subtitle: lt(snapshot.title, snapshot.title),
       projectName: this.#projectName(),
       sourceId: detail.id,
@@ -692,6 +835,15 @@ export class ReportService {
         { label: lt('Cổng complete', 'Complete gate'), value: gateComplete.ok },
         { label: lt('Cổng sign', 'Sign gate'), value: gateSign.ok },
         { label: lt('Content hash', 'Content hash'), value: detail.contentHash ?? null },
+        ...(loopSteps.length > 0
+          ? [
+              { label: lt('Dòng loop', 'Loop rows'), value: loopSteps.length },
+              {
+                label: lt('Dòng UNBOUND', 'UNBOUND rows'),
+                value: loopSteps.filter((step) => step.loop?.unbound === true).length,
+              },
+            ]
+          : []),
       ],
       sections,
       evidence,
@@ -704,7 +856,16 @@ export class ReportService {
         ...(s.statementVersion !== undefined ? { statementVersion: s.statementVersion } : {}),
         current: s.current,
       })),
-      limitations: LIMITATIONS,
+      limitations:
+        docKind === 'fat'
+          ? LIMITATIONS
+          : [
+              ...LIMITATIONS,
+              lt(
+                'Loop-check: không tự force DO/AO, chưa kiểm rig PLCSIM/TIA/SCADA thật; provenance live-tag là giá trị chụp kèm tham chiếu, không phải nối PLC trực tiếp đã kiểm chứng.',
+                'Loop check: no automatic DO/AO forcing, not verified on a real PLCSIM/TIA/SCADA rig; live-tag provenance is a captured value with reference, not a verified direct PLC connection.',
+              ),
+            ],
       testCases: snapshot.steps
         .filter((s) => s.kind !== 'note')
         .map((step) => {
@@ -1178,12 +1339,16 @@ export class ReportService {
       ]);
     }
     switch (kind) {
-      case 'fat': {
-        if (sourceId === undefined) fail(400, 'RPT-E002', 'báo cáo FAT cần sourceId là phiên FAT');
+      case 'fat':
+      case 'loopcheck':
+      case 'sat': {
+        if (sourceId === undefined) {
+          fail(400, 'RPT-E002', `báo cáo ${kind} cần sourceId là phiên ${kind}`);
+        }
         const detailState = (await this.#fat.listSessions()).find((s) => s.id === sourceId)?.state;
         const draft =
           opts.draft ?? !['completed', 'signed', 'closed'].includes(detailState ?? '');
-        return (await this.#fatDocument(sourceId, { draft })).doc;
+        return (await this.#fatDocument(sourceId, { draft, kind })).doc;
       }
       case 'run':
         if (sourceId === undefined) fail(400, 'RPT-E002', 'báo cáo run cần sourceId là run id');
@@ -1437,7 +1602,12 @@ export class ReportService {
     }
     const draft = body.draft === true || !isMain;
     const { template } = this.#templateFor(body.language);
-    const { doc, detail, punch } = await this.#fatDocument(sessionId, { draft });
+    const packageKind =
+      summary.kind === 'loopcheck' || summary.kind === 'sat' ? summary.kind : 'fat';
+    const { doc, detail, punch } = await this.#fatDocument(sessionId, {
+      draft,
+      kind: packageKind,
+    });
     const snapshot = detail.snapshot as ExpandedProcedure;
 
     // Evidence nguyên byte từ ArtifactStore (verify hash khi đọc).
@@ -1579,7 +1749,7 @@ export class ReportService {
       if (err instanceof PackageError) throw new ReportServiceError(422, err.diagnostics);
       throw err;
     }
-    const filename = `vcs-fat-package-${sessionId}${draft ? '-DRAFT' : ''}.zip`;
+    const filename = `vcs-${packageKind}-package-${sessionId}${draft ? '-DRAFT' : ''}.zip`;
     const artifact = await this.#artifacts.put(built.zip, {
       kind: 'fat-package',
       mime: 'application/zip',

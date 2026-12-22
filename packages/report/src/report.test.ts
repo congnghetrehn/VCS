@@ -104,7 +104,8 @@ describe('mẫu core-reports strict (Q1)', () => {
 
   it('loại chưa có dữ liệu hiện phase mở, không giả available', () => {
     expect(reportKindInfo('fat').available).toBe(true);
-    expect(reportKindInfo('loopcheck')).toMatchObject({ available: false, phase: 'P6.3.10' });
+    expect(reportKindInfo('loopcheck')).toMatchObject({ available: true, needsSource: 'fat-session' });
+    expect(reportKindInfo('sat')).toMatchObject({ available: true, needsSource: 'fat-session' });
     expect(reportKindInfo('training').available).toBe(false);
   });
 });

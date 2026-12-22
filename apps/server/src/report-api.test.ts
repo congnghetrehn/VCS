@@ -50,7 +50,7 @@ describe('REST /api/v1/reports + package (crusher thật)', () => {
     const templates = await inject({ method: 'GET', url: '/api/v1/reports/templates', headers: asInstructor });
     expect(templates.statusCode).toBe(200);
     expect(templates.json<{ kinds: { kind: string; available: boolean }[] }>().kinds
-      .find((k) => k.kind === 'loopcheck')?.available).toBe(false);
+      .find((k) => k.kind === 'loopcheck')?.available).toBe(true); // P6.3.10 mở loopcheck/sat
 
     // Procedure + phiên (chưa baseline/complete → chỉ DRAFT).
     const procedure = {

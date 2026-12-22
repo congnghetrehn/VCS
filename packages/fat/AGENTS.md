@@ -9,4 +9,4 @@
 - Chỉ import `schemas` (ép dependency-cruiser rule `fat-deps`); nằm trong
   CORE_FILES lint tất định (docs/AMENDMENTS.md/F12).
 - Bất biến chỉ-thêm nằm ở DB trigger + service; lõi chỉ quyết định luật,
-  không tự ghi. Mọi từ chối là Diagnostic FAT-*/PUN-* có hướng sửa.
+  không tự ghi. Mọi từ chối là Diagnostic FAT-*/PUN-*/LOOP-* có hướng sửa. P6.3.10: bước kind:loop strict + sinh checklist từ signal.kind/equipment + dung sai/kết luận điểm kiểm trong loopcheck.ts; thiếu scaling = UNBOUND không pass, thiếu polarity giả định NO lộ rõ LOOP-W003, không tự force DO/AO ở lõi.

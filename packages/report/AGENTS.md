@@ -13,4 +13,4 @@
   biên; lõi vẫn tất định theo đầu vào.
 - Thiếu dữ liệu hiện thiếu tường minh, không báo cáo rỗng giả cho loại
   chưa có dữ liệu-phase; ký lite không phải PKI pháp lý (D-018 chưa chốt),
-  mẫu FAT công ty thật X-009 chưa có.
+  mẫu FAT công ty thật X-009 chưa có. P6.3.10: báo cáo loopcheck/sat available (bảng dòng/điểm kiểm), manifest gói kind loopcheck|sat (fat giữ fat-package), điểm đo loop vào content hash.

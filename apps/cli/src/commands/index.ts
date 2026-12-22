@@ -67,6 +67,7 @@ import {
   fatSessionShowCommand,
   fatSessionSignCommand,
 } from './fat.js';
+import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1138,6 +1139,34 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (dir: string | undefined, opts: { json?: boolean; status?: string; severity?: string }) => {
       process.exitCode = await fatPunchListCommand(dir, opts);
+    });
+
+  const loopcheck = program
+    .command('loopcheck')
+    .description('Loop-check/SAT sinh checklist + validate (M6 §9.8, P6.3.10; parity API /api/v1/fat/loopcheck/*)');
+  loopcheck
+    .command('generate')
+    .description('Sinh procedure loopcheck|sat từ tag signal.kind + equipment (exit 0 đạt, 2 LOOP-*, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--id <id>', 'procedure id')
+    .option('--title <title>', 'tiêu đề procedure')
+    .option('--kind <kind>', 'loopcheck | sat')
+    .option('--version <version>', 'version procedure')
+    .option('--preview', 'chỉ preview, không ghi file')
+    .option('--witness-required', 'mọi dòng witnessRequired')
+    .option('--evidence-required', 'mọi dòng evidenceRequired')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { id?: string; title?: string; kind?: string; version?: string; preview?: boolean; witnessRequired?: boolean; evidenceRequired?: boolean; json?: boolean }) => {
+      process.exitCode = await loopcheckGenerateCommand(dir, opts);
+    });
+  loopcheck
+    .command('validate')
+    .description('Validate procedure loopcheck|sat (exit 0 đạt, 2 lỗi, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .argument('[id]', 'procedure id (vắng = mọi loopcheck/sat)')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, id: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await loopcheckValidateCommand(dir, id, opts);
     });
 
   return program;

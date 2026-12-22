@@ -521,6 +521,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'fat.loopcheck',
+        title: i18nText('fat.loop.title'),
+        keywords: ['loopcheck', 'loop', 'sat', 'f5', 'diem kiem', 'tu module kenh'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/fat/loopcheck`);
+        },
+      },
+      {
         id: 'fat.sessions',
         title: i18nText('fat.sessions.title'),
         keywords: ['fat', 'session', 'phien', 'nghiem thu'],
@@ -565,7 +573,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('fat.punch.title'),
         load: new LazyLoader(() => import('../views/FatPunchView.js')),
       },
-      ph('/p/:p/fat/loopcheck', 'module.fat', 'P6.3.10', 'shell.next.fat'),
+      {
+        path: '/p/:p/fat/loopcheck',
+        title: i18nText('fat.loop.title'),
+        load: new LazyLoader(() => import('../views/FatLoopcheckView.js')),
+      },
       {
         path: '/p/:p/fat/packages',
         title: i18nText('reports.title'),

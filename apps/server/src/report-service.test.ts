@@ -180,7 +180,7 @@ describe('ReportService P6.3.9 (Q1–Q3)', () => {
       documentNumber: 'FAT-CRUSHER-001',
       revision: '2',
     });
-    expect(templates.kinds.find((k) => k.kind === 'loopcheck')?.available).toBe(false);
+    expect(templates.kinds.find((k) => k.kind === 'loopcheck')?.available).toBe(true);
     expect(templates.sessions.some((x) => x.id === sessionId)).toBe(true);
 
     const preview = await s.reports.build(
@@ -234,6 +234,9 @@ describe('ReportService P6.3.9 (Q1–Q3)', () => {
     expect(trace.html).toContain('REQ-9');
     await expect(
       s.reports.build({ kind: 'loopcheck', format: 'html', preview: true }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-E002' })] });
+    await expect(
+      s.reports.build({ kind: 'equivalence', format: 'html', preview: true }, ENG),
     ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-W001' })] });
   }, 60_000);
 
@@ -334,5 +337,110 @@ describe('ReportService P6.3.9 (Q1–Q3)', () => {
     const pkgDl = await again.reports.download(pkg.artifactId, INS);
     expect(pkgDl.bytes.equals(pkg.bytes)).toBe(true);
     expect(again.reports.history().length).toBeGreaterThan(0);
+  }, 60_000);
+});
+
+
+describe('ReportService loopcheck P6.3.10 (Q3)', () => {
+  it('báo cáo loopcheck HTML/XLSX/JSON + sai kind chặn + gói DRAFT manifest loopcheck verify đạt', async () => {
+    const s = setup();
+    const preview = s.fat.loopGeneratePreview(
+      { procedureId: 'LOOP-RPT', title: 'Loop crusher', kind: 'loopcheck' },
+      ENG,
+    );
+    s.fat.loopGenerateCommit(preview.token, null, ENG);
+    const hash = s.baseline.scan().definitionHash;
+    s.repo.insertRun({
+      id: 'run-gate-loop', kind: 'test', started: '2026-12-22T09:00:00.000Z',
+      status: 'running', actor: 'eng', role: 'engineer', source: 'live',
+      selection: { baseline: { state: 'noBaseline', definitionHash: hash } },
+    });
+    s.repo.closeRun(
+      'run-gate-loop',
+      {
+        ended: '2026-12-22T09:01:00.000Z', status: 'done', gateVerdict: 'pass',
+        projectHash: 'ph-crusher', resultsHash: 'a'.repeat(64),
+        summary: { total: 1, pass: 1, fail: 0, error: 0, skip: 0, unbound: 0, notRun: 0, simMs: 1, wallMs: 1 },
+      },
+      [{ runId: 'run-gate-loop', testId: 'SMOKE-1', status: 'PASS', simMs: 10, hash: 'b'.repeat(64) }],
+    );
+    const created = await s.baseline.create({ label: 'B-LOOP-1' }, ENG);
+    const session = await s.fat.createSession(
+      { procedureId: 'LOOP-RPT', baselineId: created.id },
+      ENG,
+    );
+    await s.fat.transitionSession(session.id, 'running', ENG);
+    const detail = await s.fat.sessionDetail(session.id);
+    const snapshot = detail.snapshot as {
+      steps: Array<{ id: string; loop?: { tag: string } }>;
+    };
+    const ct01 = snapshot.steps.find((step) => step.loop?.tag === 'CT01');
+    expect(ct01).toBeDefined();
+    await s.fat.writeLoopResult(
+      session.id,
+      ct01?.id as string,
+      {
+        points: [
+          { pointId: 'pct0', measured: 0, unit: 'A', provenance: 'manual-entry' },
+          { pointId: 'pct50', measured: 101, unit: 'A', provenance: 'manual-entry' },
+          { pointId: 'pct100', measured: 200, unit: 'A', provenance: 'manual-entry' },
+        ],
+      },
+      ENG,
+    );
+
+    const html = await s.reports.build(
+      { kind: 'loopcheck', format: 'html', sourceId: session.id, preview: true },
+      WIT,
+    );
+    expect(html.draft).toBe(true);
+    expect(html.html).toContain('CT01');
+    expect(html.html).toContain('13824');
+    expect(html.html).toContain('manual-entry');
+    expect(html.html).toContain('UNBOUND');
+    expect(html.html).toContain('không tự force DO/AO');
+
+    const xlsx = await s.reports.build(
+      { kind: 'loopcheck', format: 'xlsx', sourceId: session.id, preview: true },
+      ENG,
+    );
+    expect(xlsx.bytes.subarray(0, 2).toString('latin1')).toBe('PK');
+    const json = await s.reports.build(
+      { kind: 'loopcheck', format: 'json', sourceId: session.id, preview: true },
+      ENG,
+    );
+    const parsed = JSON.parse(json.bytes.toString('utf8')) as {
+      document: {
+        kind: string;
+        sections: Array<{
+          id: string;
+          tables?: Array<{ id: string; rows: Array<Record<string, unknown>> }>;
+        }>;
+      };
+    };
+    expect(parsed.document.kind).toBe('loopcheck');
+    expect(parsed.document.sections.some((section) => section.id === 'loopcheck')).toBe(true);
+    const pointRows = parsed.document.sections
+      .find((section) => section.id === 'loopcheck')?.tables
+      ?.find((table) => table.id === 'loop-points')?.rows ?? [];
+    const ctRows = pointRows.filter((row) => row['tag'] === 'CT01');
+    expect(ctRows.map((row) => row['conclusion'])).toEqual(['pass', 'pass', 'pass']);
+
+    await expect(
+      s.reports.build({ kind: 'fat', format: 'html', sourceId: session.id, preview: true }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-E002' })] });
+    await expect(
+      s.reports.build({ kind: 'sat', format: 'html', sourceId: session.id, preview: true }, ENG),
+    ).rejects.toMatchObject({ diagnostics: [expect.objectContaining({ code: 'RPT-E002' })] });
+
+    await expect(s.reports.buildPackage(session.id, {}, ENG)).rejects.toMatchObject({
+      diagnostics: [expect.objectContaining({ code: 'PKG-E002' })],
+    });
+    const pkg = await s.reports.buildPackage(session.id, { draft: true }, ENG);
+    expect(pkg.filename).toContain('vcs-loopcheck-package-');
+    expect(pkg.draft).toBe(true);
+    const verified = await s.reports.verifyPackage(pkg.bytes, pkg.filename, WIT);
+    expect(verified.exitCode).toBe(0);
+    expect(verified.draft).toBe(true);
   }, 60_000);
 });
