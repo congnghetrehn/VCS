@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-/** Loại nguồn (tập con §7.1; fat-procedure thêm P6.3.7, historian/3d/requirements phase sau). */
+/** Loại nguồn (tập con §7.1; fat-procedure P6.3.7, plc-archive P6.8.2). */
 export const sourceKindSchema = z.enum([
   'io-list',
   'ce-matrix',
@@ -15,6 +15,7 @@ export const sourceKindSchema = z.enum([
   'instrument-list',
   'scada-tags',
   'fat-procedure',
+  'plc-archive',
 ]);
 export type SourceKind = z.infer<typeof sourceKindSchema>;
 export const SOURCE_KINDS: readonly SourceKind[] = sourceKindSchema.options;
@@ -42,6 +43,46 @@ export const projectRelativePathSchema = z
   .min(1)
   .refine(isProjectRelativePath, 'đường dẫn phải tương đối trong dự án (không .., tuyệt đối hay backslash)');
 
+
+/** Counts intake ghi vào sổ (mirror IntakeCounts của @vcs/importers —
+ * schemas không import importers; server map 1-1 khi ghi sổ). */
+export const sourceIntakeCountsSchema = z.object({
+  programs: z.number().int().min(0),
+  dataTypes: z.number().int().min(0),
+  tags: z.number().int().min(0),
+  routines: z.number().int().min(0),
+  rungs: z.number().int().min(0),
+  textLines: z.number().int().min(0),
+  modules: z.number().int().min(0),
+  tasks: z.number().int().min(0),
+  addOns: z.number().int().min(0),
+  diagnostics: z.object({
+    error: z.number().int().min(0),
+    warning: z.number().int().min(0),
+    info: z.number().int().min(0),
+  }),
+});
+export type SourceIntakeCounts = z.infer<typeof sourceIntakeCountsSchema>;
+
+/**
+ * Khối intake của mục kind `plc-archive` (P6.8.2 Q1=A): file gốc +
+ * snapshot viewer ở ArtifactStore `.vcs/artifacts/` ngoài git, sổ chỉ
+ * giữ hash/fingerprint/counts. `path` của entry trỏ artifact file gốc
+ * (`.vcs/artifacts/<2>/<sha256>`), `hash` là sha256 file gốc.
+ */
+export const sourceIntakeSchema = z.object({
+  fingerprint: z.string().regex(SHA256_RE),
+  rungVersion: z.string().min(1).optional(),
+  modelVersion: z.number().int().min(1),
+  fileSizeBytes: z.number().int().min(0),
+  archiveEntries: z.number().int().min(0).optional(),
+  originalArtifact: z.string().regex(SHA256_RE),
+  snapshotArtifact: z.string().regex(SHA256_RE),
+  counts: sourceIntakeCountsSchema,
+  protectedBlocks: z.number().int().min(0),
+});
+export type SourceIntake = z.infer<typeof sourceIntakeSchema>;
+
 /**
  * Một mục sổ nguồn (sources/sources.yaml v1).
  * - `hash`: sha256 của file nguồn tại lần import gần nhất; vắng mặt khi
@@ -62,6 +103,25 @@ export const sourceEntrySchema = z.object({
   status: sourceStatusSchema.default('new'),
   targets: z.array(projectRelativePathSchema).default([]),
   note: z.string().optional(),
+  intake: sourceIntakeSchema.optional(),
+}).superRefine((entry, ctx) => {
+  if (entry.kind === 'plc-archive') {
+    if (entry.intake === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['intake'], message: 'mục plc-archive phải có khối intake' });
+    }
+    if (entry.hash === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['hash'], message: 'mục plc-archive phải có hash file gốc' });
+    }
+    if (entry.intake !== undefined && entry.hash !== undefined && entry.intake.originalArtifact !== entry.hash) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['intake', 'originalArtifact'],
+        message: 'originalArtifact phải bằng hash file gốc của mục sổ',
+      });
+    }
+  } else if (entry.intake !== undefined) {
+    ctx.addIssue({ code: 'custom', path: ['intake'], message: 'khối intake chỉ dành cho kind plc-archive' });
+  }
 });
 export type SourceEntry = z.infer<typeof sourceEntrySchema>;
 

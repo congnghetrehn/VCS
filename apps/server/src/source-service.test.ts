@@ -288,4 +288,24 @@ describe('SourceService sổ nguồn', () => {
     await svc.commit(view.id, { actor: 'engineer', expectedHash: preview.hash });
     expect(readFileSync(join(dir, 'tags', 'tags.yaml'), 'utf8')).toContain('START_PB');
   });
+  it('plc-archive bị chặn ở luồng generic, không chép sources/files (P6.8.2)', async () => {
+    const dir = await makeProject();
+    const svc = new SourceService(dir);
+    const attempts = [
+      () => svc.add({ kind: 'plc-archive', name: 'x', filename: 'x.zap21', bytes: Buffer.from('zip') }),
+      () => svc.registerLegacy('plc-archive'),
+      () => svc.registerImported({ kind: 'plc-archive', filename: 'x.zap21', bytes: Buffer.from('zip'), targets: [], actor: 'engineer' }),
+    ];
+    for (const attempt of attempts) {
+      try {
+        attempt();
+        expect.unreachable('phải ném SourceServiceError');
+      } catch (err) {
+        expect(err).toBeInstanceOf(SourceServiceError);
+        expect((err as SourceServiceError).diagnostic.code).toBe('SRC-E006');
+        expect((err as SourceServiceError).diagnostic.message).toContain('/api/v1/intake/archives');
+      }
+    }
+    expect(existsSync(join(dir, 'sources', 'files'))).toBe(false);
+  });
 });

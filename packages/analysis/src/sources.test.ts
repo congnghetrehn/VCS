@@ -126,4 +126,23 @@ describe('slug/path/header/diff', () => {
     expect(d).toContain('+z');
     expect(d).toContain(' x');
   });
+  it('plc-archive serialize/parse roundtrip giữ khối intake (P6.8.2)', () => {
+    const e = entry({
+      id: 's3', kind: 'plc-archive', name: 'x.zap21',
+      path: `.vcs/artifacts/aa/${H1}`, hash: H1, status: 'imported',
+      lastImportAt: '2026-12-22T16:00:00.000Z', lastImportBy: 'engineer',
+      intake: {
+        fingerprint: 'b'.repeat(64), rungVersion: '0.1.0', modelVersion: 1,
+        fileSizeBytes: 10, archiveEntries: 1, originalArtifact: H1,
+        snapshotArtifact: 'c'.repeat(64),
+        counts: { programs: 8, dataTypes: 1, tags: 33, routines: 4, rungs: 6, textLines: 3, modules: 0, tasks: 0, addOns: 0, diagnostics: { error: 0, warning: 0, info: 1 } },
+        protectedBlocks: 0,
+      },
+    });
+    const text = serializeSourcesFile({ schemaVersion: 1, sources: [e] });
+    const parsed = parseSourcesFile(text);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.file.sources[0]).toEqual(e);
+    expect(serializeSourcesFile(parsed.file)).toBe(text);
+  });
 });
