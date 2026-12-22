@@ -563,3 +563,9 @@ P6.3.10 xong PR #180 merge develop `4f68ca8`, unit 6600/1, Windows 8/8. Tổng h
 
 ## 2026-12-22 09:45 +07 — Charmy_03 (plan P6.3.11)
 Plan P6.3.11 equivalence GP8, commit đầu docs/plans/P6.3.11.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 reference trace recording/controller thứ hai, open-loop mặc định; Q2 dung sai thời gian/analog, điểm tương đương, chấp nhận có lý do; Q3 run chỉ-thêm + báo cáo/gói verify. Option chốt A gộp.
+
+## 2026-12-22 10:35 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.11 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-22 10:35 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.3.11 gate full với phê duyệt gộp ạ, commit đầu docs/plans/P6.3.11.md. Xong em báo kèm tổng hợp gate và plan P6.3.12.
