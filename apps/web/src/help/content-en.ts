@@ -949,5 +949,76 @@ export const HELP_CONTENT_EN: HelpContent = {
     "limits": [
       "New HMI designer/runtime not out yet (P6.4.1)."
     ]
-  }
+  },
+    "overview-intake": {
+      "title": "Read a PLC archive without TIA",
+      "purpose": "Quickly inspect a PLC archive file (.zap21/.zip) with the rung sidecar bundled with VCS: program/tag/routine counts, diagnostics, opaque protected blocks and a fingerprint, without opening TIA Portal.",
+      "when": "When receiving an archive from a vendor or colleague, before formal import, or to confirm what an archive contains and whether it is readable.",
+      "steps": [
+        "Run vcs intake doctor to check the rung sidecar is ready (manifest, SHA-256, doctor).",
+        "Run vcs intake inspect <file> to read the archive and see counts/diagnostics/fingerprint.",
+        "Read INTAKE-* diagnostics if the file is rejected or has protected/saved-state blocks.",
+        "Use the Openness exporter for FAT-grade data; rung is intake/advisory only."
+      ],
+      "statuses": [
+        "Exit 0: readable. Exit 2: file rejected/corrupt/over limits. Exit 3: sidecar unavailable.",
+        "API GET /api/v1/intake/rung/health reports sidecar readiness; the webapp viewer is P6.8.2."
+      ],
+      "errors": [
+        "INTAKE-E001/E002: binary missing or checksum mismatch — place the pinned binary in the kit, never rely on PATH.",
+        "INTAKE-W001: know-how protected blocks show name/kind only, logic is not read."
+      ],
+      "limits": [
+        "No webapp viewer/upload yet (P6.8.2); use the CLI plus health API for now.",
+        "Fingerprints compare only within the rung reading path, not against Openness exports.",
+        "VCS never downloads rung automatically and never bypasses know-how protection."
+      ]
+    },
+    "intake-cli": {
+      "title": "Check a PLC archive with the CLI",
+      "purpose": "Workflow to check a PLC archive with vcs intake doctor/inspect and read counts, diagnostics and fingerprint before deciding the next import step.",
+      "when": "Whenever a new archive arrives or an archive looks corrupt or like the wrong version.",
+      "steps": [
+        "Run vcs intake doctor; on exit 3 fix the binary/manifest per the diagnostic and retry.",
+        "Run vcs intake inspect <file> (add --json for machine reading, --timeout-ms for large files).",
+        "Compare program/data type/tag/routine/rung/text line counts with expectations.",
+        "Read diagnostics: protected opaque and saved-state-only are warnings, not read failures.",
+        "Record the fingerprint with the intake record to compare later archives on the same path."
+      ],
+      "statuses": [
+        "Exit 0 readable; exit 2 file rejected/corrupt/over limits; exit 3 sidecar unavailable/checksum mismatch/doctor failure.",
+        "Hostile archives (traversal, symlink, zip bomb, encryption) are blocked before the sidecar runs."
+      ],
+      "errors": [
+        "INTAKE-E005/E006/E007: corrupt archive, unsafe entry or over limits — request the original file again, do not hand-fix the zip.",
+        "INTAKE-E008: rung refused the file (not a readable PLC project) — check the file/format."
+      ],
+      "limits": [
+        "Default limits: file ≤1 GiB, ≤100,000 entries, declared uncompressed ≤4 GiB, compression ratio ≤100:1, 120 s timeout.",
+        "Inspect results never print protected logic and do not replace the Openness exporter for FAT."
+      ]
+    },
+    "intake-diagnostics": {
+      "title": "INTAKE-* diagnostic codes",
+      "purpose": "Explains INTAKE-* codes when the rung sidecar is missing/wrong, an archive is rejected, or an archive has protected blocks/saved state.",
+      "when": "When the CLI/API returns an INTAKE-* diagnostic or health available=false.",
+      "steps": [
+        "Read the code and hint; E codes block, W codes warn while still readable.",
+        "Missing/wrong binary: place the pinned rung 0.1.0 binary in the kit or set VCS_RUNG_BIN explicitly.",
+        "Rejected archive: request the original file from TIA again, do not hand-edit zip structure.",
+        "Protected/saved-state: record the limitation and use the Openness exporter for full interfaces."
+      ],
+      "statuses": [
+        "INTAKE-E001 binary missing, E002 checksum mismatch/unverified, E003 doctor failure or version mismatch.",
+        "INTAKE-W001 protected opaque, W002 saved-state-only, W003 env override in use."
+      ],
+      "errors": [
+        "A checksum mismatch means the binary does not match the pinned manifest — do not continue, replace it from the right source.",
+        "Over-limit/zip-bomb archives are blocked before spawn to protect the machine."
+      ],
+      "limits": [
+        "Unavailable health does not crash VCS; only intake is explicitly off.",
+        "An unverified Windows binary in the manifest is refused execution until its real SHA-256 is measured."
+      ]
+    }
 };

@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -148,6 +148,12 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     [], ['verify-library', 'verify-sequences', 'verify-builder', 'verify-runs', 'verify-baselines', 'verify-equivalence', 'verify-mutation'], ['/p/:p/verify/dashboard']),
   topic('overview-fat', 'fat', [], ['tổng quan fat', 'fat overview', 'bản đồ nghiệm thu'],
     [], ['fat-procedures', 'fat-sessions', 'fat-punch', 'fat-witness', 'fat-signing', 'fat-loopcheck', 'reports'], ['/p/:p/fat/sessions']),
+  topic('overview-intake', 'intake', [], ['đọc archive plc', 'intake', 'rung', 'zap21', 'không cần tia', 'archive plc', 'sidecar'],
+    ['INTAKE-E001', 'INTAKE-W001'], ['intake-cli', 'intake-diagnostics', 'controller-setup'], ['/help', '/p/:p/controller/import']),
+  topic('intake-cli', 'intake', [], ['kiểm tra archive', 'intake doctor', 'intake inspect', 'cli archive', 'fingerprint', 'protected opaque'],
+    ['INTAKE-E002', 'INTAKE-E005', 'INTAKE-E008', 'INTAKE-W002'], ['overview-intake', 'intake-diagnostics'], ['/help']),
+  topic('intake-diagnostics', 'intake', [], ['mã intake', 'intake diagnostics', 'sai checksum', 'thiếu binary', 'doctor fail', 'archive bị từ chối', 'saved state'],
+    ['INTAKE-E001', 'INTAKE-E002', 'INTAKE-E003', 'INTAKE-E005', 'INTAKE-E006', 'INTAKE-E007', 'INTAKE-E008', 'INTAKE-W001', 'INTAKE-W002', 'INTAKE-W003'], ['intake-cli', 'overview-intake'], ['/help']),
   topic('hmi-screens', 'shell', ['/p/:p/hmi/screens'], ['hmi', 'màn hình vận hành', 'screen', 'legacy'],
     [], ['shell'], ['/']),
 ];

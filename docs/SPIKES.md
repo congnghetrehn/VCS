@@ -11,6 +11,7 @@
 - [S7 — Chuyển đổi mô hình 3D sang GLB (1 ngày; trước M6.6, nên làm sớm)](#s7--chuyển-đổi-mô-hình-3d-sang-glb-1-ngày-trước-m66-nên-làm-sớm)
 - [S8 — PDF bằng Playwright trên máy mục tiêu (0.5 ngày)](#s8--pdf-bằng-playwright-trên-máy-mục-tiêu-05-ngày)
 - [S9 — Biểu mẫu FAT thật → mapping import (0.5 ngày)](#s9--biểu-mẫu-fat-thật--mapping-import-05-ngày)
+- [S10 — rung đọc `.zap21` không cần TIA (đã chạy 2026-12-22)](#s10--rung-đọc-zap21-không-cần-tia-đã-chạy-2026-12-22)
 - [Mẫu `docs/spikes/Sx-<tên>.md`](#mẫu-docsspikessx-tênmd)
 
 > Spike = thí nghiệm **0.5–1 ngày** nhằm trả lời một câu hỏi có thể làm đổ kế hoạch. Kết quả ghi vào `docs/spikes/Sx-*.md` (mẫu cuối file) và cập nhật `OWNER-INBOX.md`/`STATE.md`. Spike **không** là mã sản phẩm: có thể bỏ.
@@ -26,6 +27,7 @@
 | **docs/SPIKES.md/S3** | TIA Openness xuất 1 block + 1 bảng tag: SimaticML trông thế nào ở bản TIA của anh? | trước P5.7 | Anh + AI viết exporter tối thiểu | Parser SimaticML, fixture, phiên bản hỗ trợ |
 | **docs/SPIKES.md/S7** | Mô hình 3D thật chuyển sang GLB giữ được phân cấp/tên node/pivot không? | trước P6.6.1 (nên sớm, song song M6.0) | Anh đưa mô hình (docs/OWNER-INBOX.md/X-011, docs/OWNER-INBOX.md/T-005); AI thử chuỗi chuyển đổi | Hợp đồng đầu vào 3D (docs/specs/M6-webapp-spec.md/§12.1), ngân sách tam giác/kích thước |
 | **docs/SPIKES.md/S8** | Chromium headless (Playwright) chạy được trên máy chạy FAT để in PDF không? | trước P6.3.9 | Anh kiểm trên máy mục tiêu (docs/OWNER-INBOX.md/T-006, docs/OWNER-INBOX.md/D-017); AI viết hướng dẫn/script mẫu | PDF tự động hay in từ trình duyệt (docs/specs/M6-webapp-spec.md/§9.11) |
+| **docs/SPIKES.md/S10** | rung 0.1.0 đọc `.zap21` TIA V21.0 base không cần TIA tới đâu (inventory/tag/protected/diff)? | trước M6.8 | AI đo trên `.zap21` tổng hợp S3/probe; anh cấp `_mod.zap21` cho diff | Intake/viewer/diff tư vấn M6.8; exporter Openness vẫn nguồn chuẩn FAT |
 | **docs/SPIKES.md/S9** | Biểu mẫu FAT thật của công ty map vào `fat/procedures` + mẫu báo cáo thế nào? | trước P6.3.7 (nên sớm) | Anh đưa biểu mẫu ẩn danh (docs/OWNER-INBOX.md/X-009); AI phân tích mapping | Profile import FAT + bố cục báo cáo (docs/specs/M6-webapp-spec.md/§9.8, §9.11) |
 
 ## S6 — Môi trường Windows (0.5 ngày)
@@ -70,6 +72,11 @@
 - **Anh đưa:** 1–2 quy trình FAT Excel/Word thật (ẩn danh) và mẫu báo cáo.
 - **AI làm:** phân tích cấu trúc (mục, bước, tiêu chí, ký), đề xuất mapping vào `fat/procedures` + bố cục báo cáo; liệt kê trường thiếu/ thừa.
 - **Đầu ra:** `docs/spikes/S9-fat-template.md` + profile import mẫu.
+
+## S10 — rung đọc `.zap21` không cần TIA (đã chạy 2026-12-22)
+- **Plan/báo cáo:** `docs/spikes/S10-rung-zap21-plan.md`, `docs/spikes/S10-rung-zap21.md`; plan tích hợp `docs/plans/M6.8-rung-intake.md`, phase đầu `docs/plans/P6.8.1.md`.
+- **Kết quả:** ĐẠT intake/viewer (inventory + tag table khớp 100% mẫu S3/probe, protected kín + diagnostic nêu tên, file hỏng từ chối rõ); ĐẠT MỘT PHẦN diff/baseline (fingerprint `.zap21`-so-`.zap21` ổn định, so chéo export còn false diff protected/dấu ngoặc kép, diff `_mod` CHƯA CHẠY chờ rig — docs/OWNER-INBOX.md/X-013).
+- **Quyết định:** M6.8 rung chỉ intake/tư vấn, đóng gói ghim version + SHA-256, không tự tải/PATH; exporter Openness nguồn chuẩn FAT/interface protected.
 
 ## Mẫu `docs/spikes/Sx-<tên>.md`
 ```

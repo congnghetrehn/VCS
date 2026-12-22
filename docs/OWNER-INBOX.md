@@ -22,7 +22,7 @@
   - [D-016 · Token vai trò + truy cập LAN cho witness/trainee (M6) · Chặn: P6.0.2 · Hạn mong muốn: trước P6.0.2 — ✅ ĐÃ QUYẾT A 2026-12-19 11:49 +07 (Q3 trong A hết Q1–Q3 P6.0.2)](#d-016--token-vai-trò--truy-cập-lan-cho-witnesstrainee-m6--chặn-p602--hạn-mong-muốn-trước-p602---đã-quyết-a-2026-12-19-1149-07-q3-trong-a-hết-q1q3-p602)
   - [D-017 · Môi trường PDF: Chromium/Playwright trên máy chạy FAT (M6) · Chặn: P6.3.9 · Hạn mong muốn: trước P6.3.9 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-021)](#d-017--môi-trường-pdf-chromiumplaywright-trên-máy-chạy-fat-m6--chặn-p639--hạn-mong-muốn-trước-p639---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-021)
   - [D-018 · Chính sách punch/deviation/waiver + chữ ký FAT (M6) · Chặn: P6.3.7 · Hạn mong muốn: trước P6.3.7 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-022)](#d-018--chính-sách-punchdeviationwaiver--chữ-ký-fat-m6--chặn-p637--hạn-mong-muốn-trước-p637---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-022)
-  - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604--đã-quyết-a-2026-12-19-anh-tiến-chốt-a-hết-p604)
+  - [D-019 · Logo/bảng màu/chuẩn HMI (M6) · Chặn: P6.0.4 — ✅ ĐÃ QUYẾT A 2026-12-19 (anh Tiến chốt A hết P6.0.4)](#d-019--logobảng-màuchuẩn-hmi-m6--chặn-p604---đã-quyết-a-2026-12-19-anh-tiến-chốt-a-hết-p604)
   - [D-020 · Kiến trúc server M6 + FAT-first + roadmap mới + ngoại lệ bắt đầu M6.0 — ✅ ĐÃ DUYỆT 2026-12-19 (anh Tiến)](#d-020--kiến-trúc-server-m6--fat-first--roadmap-mới--ngoại-lệ-bắt-đầu-m60---đã-duyệt-2026-12-19-anh-tiến)
   - [D-021 · Tiêu chí chấm điểm huấn luyện + người duyệt mô hình `modelApproved` (M6) · Chặn: P6.4.5 · Hạn mong muốn: trước P6.4.5 — ☐ ĐANG MỞ (mặc định spec tầng B, duyệt sau docs/OWNER-INBOX.md/R-024)](#d-021--tiêu-chí-chấm-điểm-huấn-luyện--người-duyệt-mô-hình-modelapproved-m6--chặn-p645--hạn-mong-muốn-trước-p645---đang-mở-mặc-định-spec-tầng-b-duyệt-sau-docsowner-inboxmdr-024)
 - [2. KIỂM THẬT (T) — cần anh chạy trên môi trường thật](#2-kiểm-thật-t--cần-anh-chạy-trên-môi-trường-thật)
@@ -43,6 +43,7 @@
   - [X-010 · Mẫu historian CSV của một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4](#x-010--mẫu-historian-csv-của-một-vòng-điều-khiển-thật-ẩn-danh--cần-trước-p654)
   - [X-011 · Mô hình 3D mẫu + quy ước tên thiết bị · cần trước P6.6.1 (spike docs/SPIKES.md/S7 — nên chuẩn bị sớm)](#x-011--mô-hình-3d-mẫu--quy-ước-tên-thiết-bị--cần-trước-p661-spike-docsspikesmds7--nên-chuẩn-bị-sớm)
   - [X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2](#x-012--mẫu-xuất-tag-scada--cần-trước-p612)
+  - [X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · cần trước P6.8.3](#x-013--file-_modzap21-sửa-1-hằng-số--1-comment-để-đo-diff-rung-m68p683--cần-trước-p683)
 - [4. THAY ĐỔI SPEC / LỚN (S)](#4-thay-đổi-spec--lớn-s)
   - [S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13](#s-001--prd-9-dùng-m1m8-cho-lĩnh-vực-chức-năng-trùng-số-milestone-m0m5-spec-change-request--nguồn-docs-audit-4-scr-001-prd-9-vs-13)
   - [S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002](#s-002--số-golden-test-m1-prd-13-nói--60-m1-16-nói--80--nguồn-docs-audit-4-scr-002)
@@ -506,6 +507,17 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Ẩn danh:** đổi tên dự án/khách hàng/IP máy chủ; tên tag có thể đổi tiền tố nhưng giữ cấu trúc đặt tên. Đặt ở `fixtures-real/scada/` (đã .gitignore), báo đường dẫn + tên/phiên bản SCADA trong chat kèm ID "docs/OWNER-INBOX.md/X-012". Lưu ý: khác docs/OWNER-INBOX.md/X-005 (SCADA đích + node id/S7 để nối thật) — mục này chỉ là **định dạng file export** cho importer.
 **Dùng để:** importer `scada-tags` + nhất quán nhiều nguồn (docs/specs/M6-webapp-spec.md/§7).
 **Phương án tạm AI đang dùng:** fixture export tổng hợp theo phỏng đoán cột (giới hạn: header thật có thể khác hẳn).
+
+### X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · cần trước P6.8.3
+**Cần (từng bước trên rig TIA V21.0 base):**
+1. Copy project `VCS_S3_Openness_V21` thành bản mới (Save as / copy thư mục project), mở bản copy trong TIA — không sửa bản gốc đã đo S10.
+2. Trong một block SCL/LAD không protected, sửa đúng **1 hằng số logic** (ghi lại tên block, dòng/network, giá trị cũ → giá trị mới) và đúng **1 comment** (ghi vị trí + nội dung cũ/mới). Không đổi tên block/tag, không thêm/xóa block.
+3. Compile (Ctrl+B / Compile > Software) cho hết lỗi, Save project (Ctrl+S).
+4. Archive: Project > Archive, chọn bản copy, lưu tên kết thúc `_mod.zap21` (vd `VCS_S3_Openness_V21_mod.zap21`).
+5. Gửi file `_mod.zap21` + ghi chú 2 thay đổi ở bước 2 (giá trị cũ/mới, comment cũ/mới) trong chat kèm ID "docs/OWNER-INBOX.md/X-013". File đặt ngoài repo (không commit `.zap21`).
+**Dùng để:** đo diff `.zap21`-so-`.zap21` của rung cho P6.8.3: diff phải chỉ hiện đúng hằng số + comment đã sửa, không false diff.
+**Phương án tạm AI đang dùng:** fingerprint ổn định trên cùng file đã đo S10; **chưa khẳng định diff** cho tới khi có `_mod.zap21` (docs/open-questions.md/OQ-621).
+**Binary Windows rung:** nếu kit Windows có `rung.exe` 0.1.0, gửi kèm thông tin nguồn + để AI đo SHA-256/kích thước/doctor trên rig rồi cập nhật manifest (docs/open-questions.md/OQ-619); trước đó health Windows từ chối thực thi entry chưa verify.
 
 ## 4. THAY ĐỔI SPEC / LỚN (S)
 
