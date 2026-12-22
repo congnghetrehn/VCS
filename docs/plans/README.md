@@ -28,3 +28,4 @@
 - [P6.3.7 — FAT procedures/session/punch/evidence](P6.3.7.md)
 - [P6.3.8 — F2 thực hiện phiên FAT + F3 witness + ký lite + delta/retest](P6.3.8.md)
 - [P6.3.9 — Reports + gói FAT + package verify](P6.3.9.md)
+- [P6.3.10 — Loop-check + SAT + giao diện tablet F5](P6.3.10.md)
