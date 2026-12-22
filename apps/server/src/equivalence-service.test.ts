@@ -267,4 +267,23 @@ describe('EquivalenceService open-loop recording-trace (Q1/Q2)', () => {
     expect(again.scorePercent).toBe(100);
     expect(again.result?.tags[0]?.classification).toBe('identical');
   }, 180000);
+
+  it('gate: id định nghĩa trùng hai file → validate/run chặn EQ-E001, không chạy bản đầu', async () => {
+    const { session, dir } = await openCrusher();
+    const recordingId = await recordFn01(session);
+    writeDefinition(dir, recordingId);
+    writeFileSync(
+      join(dir, 'verify', 'equivalence', 'EQ-FN01-copy.yaml'),
+      readFileSync(join(dir, 'verify', 'equivalence', 'EQ-FN01.yaml'), 'utf8'),
+      'utf8',
+    );
+    const eq = serviceOf(session);
+    await expect(eq.validate(ENG, { definitionId: 'EQ-FN01' })).rejects.toMatchObject({
+      status: 422,
+    });
+    await expect(eq.runDefinition(ENG, 'EQ-FN01')).rejects.toBeInstanceOf(
+      EquivalenceServiceError,
+    );
+    expect((await eq.listRuns()).total).toBe(0);
+  }, 120000);
 });

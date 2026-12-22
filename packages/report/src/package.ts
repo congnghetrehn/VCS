@@ -13,7 +13,12 @@ import * as yauzl from 'yauzl';
 import * as yazl from 'yazl';
 import { z } from 'zod';
 import { fatContentHash, type ExpandedProcedure, type ResultStatus } from '@vcs/fat';
-import { PKG_CATALOG, diag, type Diagnostic } from '@vcs/schemas';
+import {
+  PKG_CATALOG,
+  diag,
+  equivalenceDefinitionSchema,
+  type Diagnostic,
+} from '@vcs/schemas';
 import { canonicalJson, sha256Hex } from './model.js';
 import { isSecretLikeName } from './template.js';
 
@@ -1249,6 +1254,9 @@ export function recomputeEquivalenceVerdict(
     return !accepted.some(
       (a) =>
         a['tag'] === tag.tag &&
+        a['role'] === 'engineer' &&
+        typeof a['reason'] === 'string' &&
+        a['reason'].trim() !== '' &&
         (a['fromMs'] === undefined ||
           (tag.firstDiffMs !== null && typeof a['fromMs'] === 'number' && a['fromMs'] <= tag.firstDiffMs)) &&
         (a['toMs'] === undefined ||
@@ -1264,14 +1272,178 @@ export function recomputeEquivalenceVerdict(
     scorePercent,
     timeMatchPercent: compared === 0 ? 0 : (matched / compared) * 100,
     verdict:
-      tags.length > 0 && scorePercent >= minScore && (counts['value-diff'] ?? 0) === 0
+      (counts['identical'] ?? 0) + (counts['time-shift'] ?? 0) > 0 &&
+      scorePercent >= minScore &&
+      (counts['value-diff'] ?? 0) === 0
         ? 'pass'
         : 'fail',
     effectiveVerdict:
-      tags.length > 0 && scorePercent >= minScore && unaccepted.length === 0 ? 'pass' : 'fail',
+      (counts['identical'] ?? 0) + (counts['time-shift'] ?? 0) > 0 &&
+      scorePercent >= minScore &&
+      unaccepted.length === 0
+        ? 'pass'
+        : 'fail',
     firstDiffMs,
     counts,
   };
+}
+
+/**
+ * Đối chiếu ngữ nghĩa results equivalence (gate P6.3.11): định
+ * nghĩa strict + không tự so, minScore khớp định nghĩa, tag không
+ * trùng/không matched>compared, chấp nhận engineer+lý do trên
+ * value-diff, trace đúng hai phía eq-reference/eq-candidate,
+ * result/run không mâu thuẫn. Dùng chung build (chặn đóng gói) và
+ * verify (gói sửa đồng bộ manifest/SHA256SUMS/contentHash vẫn lệch
+ * khi số không khớp nhau).
+ */
+export function equivalenceSemanticProblems(
+  results: Omit<EquivalencePackageResults, 'snapshotHash' | 'contentHash'>,
+): string[] {
+  const problems: string[] = [];
+  const { run, definition, result, accepted, traces } = results;
+  const parsedDef = equivalenceDefinitionSchema.safeParse(definition);
+  if (!parsedDef.success) {
+    problems.push(
+      `định nghĩa trong results sai schema strict: ${parsedDef.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
+    );
+  } else {
+    const def = parsedDef.data;
+    if (def.id !== run.definitionId) {
+      problems.push(`definition.id ${def.id} lệch run.definitionId ${run.definitionId}`);
+    }
+    if (def.inputs.mode !== run.mode) {
+      problems.push(`definition.inputs.mode ${def.inputs.mode} lệch run.mode ${run.mode}`);
+    }
+    if (
+      def.reference.kind === 'controller' &&
+      def.reference.controller === def.candidate.controller
+    ) {
+      problems.push(
+        `reference và candidate cùng controller '${def.candidate.controller}' — tự so identical giả`,
+      );
+    }
+    if (def.reference.kind === 'recording-trace') {
+      if (!('recording' in def.inputs.source) || def.inputs.source.recording !== def.reference.recording) {
+        problems.push('reference recording-trace phải đi với inputs.source.recording cùng bản ghi');
+      }
+    }
+    if (result['minScorePercent'] !== def.acceptance.minScorePercent) {
+      problems.push(
+        `result.minScorePercent ${String(result['minScorePercent'])} lệch definition.acceptance.minScorePercent ${String(def.acceptance.minScorePercent)}`,
+      );
+    }
+  }
+  if (result['definitionId'] !== undefined && result['definitionId'] !== run.definitionId) {
+    problems.push(`result.definitionId ${JSON.stringify(result['definitionId'])} lệch run.definitionId ${run.definitionId}`);
+  }
+  if (result['mode'] !== undefined && result['mode'] !== run.mode) {
+    problems.push(`result.mode ${JSON.stringify(result['mode'])} lệch run.mode ${run.mode}`);
+  }
+  if (result['bestEffort'] !== undefined && result['bestEffort'] !== run.bestEffort) {
+    problems.push(
+      `result.bestEffort ${JSON.stringify(result['bestEffort'])} lệch run.bestEffort ${String(run.bestEffort)} — nhãn best-effort không được hạ`,
+    );
+  }
+  const tags = (Array.isArray(result['tags']) ? result['tags'] : []) as EqTagRow[];
+  const seenTags = new Set<string>();
+  for (const tag of tags) {
+    if (seenTags.has(tag.tag)) {
+      problems.push(`tag '${tag.tag}' trùng dòng trong result.tags — pha loãng điểm`);
+    }
+    seenTags.add(tag.tag);
+    if (
+      !Number.isInteger(tag.comparedPoints) ||
+      !Number.isInteger(tag.matchedPoints) ||
+      tag.comparedPoints < 0 ||
+      tag.matchedPoints < 0 ||
+      tag.matchedPoints > tag.comparedPoints
+    ) {
+      problems.push(
+        `tag '${tag.tag}' điểm lưới không hợp lệ matched ${String(tag.matchedPoints)}/compared ${String(tag.comparedPoints)}`,
+      );
+    }
+    if (
+      (tag.classification === 'identical' || tag.classification === 'time-shift') &&
+      tag.firstDiffMs !== null
+    ) {
+      problems.push(`tag '${tag.tag}' ${tag.classification} nhưng firstDiffMs=${String(tag.firstDiffMs)}`);
+    }
+    if (tag.classification === 'value-diff' && tag.firstDiffMs === null) {
+      problems.push(`tag '${tag.tag}' value-diff nhưng firstDiffMs null`);
+    }
+  }
+  const recomputed = recomputeEquivalenceVerdict(result, accepted);
+  const near = (a: unknown, b: number): boolean =>
+    typeof a === 'number' && Math.abs(a - b) <= 1e-9;
+  if (result['verdict'] !== undefined && result['verdict'] !== recomputed.verdict) {
+    problems.push(`result.verdict ${JSON.stringify(result['verdict'])} lệch tính lại ${recomputed.verdict}`);
+  }
+  if (result['scorePercent'] !== undefined && !near(result['scorePercent'], recomputed.scorePercent)) {
+    problems.push(
+      `result.scorePercent ${JSON.stringify(result['scorePercent'])} lệch tính lại ${String(recomputed.scorePercent)}`,
+    );
+  }
+  if (
+    result['timeMatchPercent'] !== undefined &&
+    !near(result['timeMatchPercent'], recomputed.timeMatchPercent)
+  ) {
+    problems.push(
+      `result.timeMatchPercent ${JSON.stringify(result['timeMatchPercent'])} lệch tính lại ${String(recomputed.timeMatchPercent)}`,
+    );
+  }
+  if (result['firstDiffMs'] !== undefined && result['firstDiffMs'] !== recomputed.firstDiffMs) {
+    problems.push(
+      `result.firstDiffMs ${JSON.stringify(result['firstDiffMs'])} lệch tính lại ${String(recomputed.firstDiffMs)}`,
+    );
+  }
+  if (result['counts'] !== undefined) {
+    const counts = result['counts'] as Record<string, unknown>;
+    for (const key of ['identical', 'time-shift', 'value-diff', 'missing']) {
+      if (counts[key] !== recomputed.counts[key]) {
+        problems.push(
+          `result.counts.${key} ${String(counts[key])} lệch tính lại ${String(recomputed.counts[key])}`,
+        );
+      }
+    }
+  }
+  for (const a of accepted) {
+    const tagName = typeof a['tag'] === 'string' ? a['tag'] : '';
+    const tag = tags.find((t) => t.tag === tagName);
+    if (tag === undefined || tag.classification !== 'value-diff') {
+      problems.push(`chấp nhận tag '${tagName}' không phải value-diff trong kết quả`);
+    }
+    if (a['role'] !== 'engineer') {
+      problems.push(`chấp nhận tag '${tagName}' vai ${String(a['role'])} — chỉ engineer`);
+    }
+    if (typeof a['reason'] !== 'string' || a['reason'].trim() === '') {
+      problems.push(`chấp nhận tag '${tagName}' thiếu lý do`);
+    }
+    if (
+      typeof a['fromMs'] === 'number' &&
+      typeof a['toMs'] === 'number' &&
+      a['fromMs'] > a['toMs']
+    ) {
+      problems.push(`chấp nhận tag '${tagName}' khoảng fromMs>toMs`);
+    }
+  }
+  const traceKinds = traces.map((t) => t.kind).sort();
+  if (traceKinds.join(',') !== 'eq-candidate,eq-reference') {
+    problems.push(
+      `traces phải đúng hai phía eq-reference+eq-candidate, khai [${traceKinds.join(', ')}]`,
+    );
+  }
+  if (run.baselineState !== undefined) {
+    if (run.baselineState === 'clean' && run.baselineId === undefined) {
+      problems.push('run.baselineState clean nhưng không baselineId');
+    }
+    if (run.baselineState !== 'clean' && run.baselineId !== undefined) {
+      problems.push(
+        `run.baselineState ${run.baselineState} nhưng gắn baselineId — dirty không gắn baseline giả`,
+      );
+    }
+  }
+  return problems;
 }
 
 function equivalenceReadme(manifest: FatPackageManifest): string {
@@ -1356,6 +1528,12 @@ export async function buildEquivalencePackage(
         `verdict/điểm khai (${run.verdict}/${run.effectiveVerdict}/${String(run.scorePercent)}) lệch tính lại (${recomputed.verdict}/${recomputed.effectiveVerdict}/${String(recomputed.scorePercent)}) — không đóng gói kết quả lệch`,
       ),
     ]);
+  }
+  const semanticProblems = equivalenceSemanticProblems(input.results);
+  if (semanticProblems.length > 0) {
+    throw new PackageError(
+      semanticProblems.map((p) => pkgDiag('PKG-E001', `results equivalence lệch ngữ nghĩa: ${p}`)),
+    );
   }
   if (run.baselineId !== undefined) {
     if (
@@ -1621,6 +1799,9 @@ function verifyEquivalenceSemantic(
       'results.json#contentHash',
       `content_hash tính lại ${contentHash.slice(0, 12)}… lệch manifest ${manifest.contentHash?.slice(0, 12) ?? 'thiếu'}…/results ${results.contentHash.slice(0, 12)}…`,
     );
+  }
+  for (const problem of equivalenceSemanticProblems(results)) {
+    mismatch('results.json#semantic', problem);
   }
   // Evidence trace: tập artifact khớp khai, bytes content-addressed.
   const referenced = new Map(results.traces.map((trace) => [trace.artifactId, trace]));

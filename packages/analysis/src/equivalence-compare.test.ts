@@ -258,6 +258,61 @@ describe('điểm/verdict/missing/ignore/chấp nhận', () => {
     expect(partial.unacceptedValueDiffTags).toEqual(['B_RUN']);
   });
 
+  it('gate: tag 0 điểm hai phía = missing; all-missing minScore 0 vẫn fail', () => {
+    const def = defOf('{ tags: ["*"] }', 'acceptance: { minScorePercent: 0 }');
+    const empty = compareEquivalence(
+      def,
+      side('rec-1', 100, 10, BOOL, []),
+      side('PLC1', 100, 10, BOOL, []),
+    );
+    expect(empty.tags[0]?.classification).toBe('missing');
+    expect(empty.verdict).toBe('fail');
+    const missing = compareEquivalence(
+      def,
+      side('rec-1', 100, 10, BOOL, [['M_RUN', 0, true]]),
+      side('PLC1', 100, 10, [], []),
+      { resolvedTags: ['M_RUN'] },
+    );
+    expect(missing.scorePercent).toBe(0);
+    expect(missing.verdict).toBe('fail');
+    expect(equivalenceVerdictView(missing, []).verdict).toBe('fail');
+  });
+
+  it('gate: chấp nhận lý do rỗng/vai trainee không phủ value-diff; stepMs hỏng fail', () => {
+    const def = defOf('{ tags: ["*"] }', 'acceptance: { minScorePercent: 0 }');
+    const tags = [
+      { name: 'A_RUN', kind: 'bool' as const },
+      { name: 'B_RUN', kind: 'bool' as const },
+    ];
+    const r = compareEquivalence(
+      def,
+      side('rec-1', 100, 10, tags, [
+        ['A_RUN', 0, false],
+        ['B_RUN', 0, false],
+        ['B_RUN', 2, true],
+      ]),
+      side('PLC1', 100, 10, tags, [
+        ['A_RUN', 0, false],
+        ['B_RUN', 0, false],
+      ]),
+    );
+    expect(r.tags[1]?.classification).toBe('value-diff');
+    for (const bad of [
+      { tag: 'B_RUN', reason: '  ', actor: 'x', role: 'engineer' as const, at: 't' },
+      { tag: 'B_RUN', reason: 'ok', actor: 'x', role: 'trainee' as const, at: 't' },
+    ]) {
+      expect(equivalenceVerdictView(r, [bad]).verdict).toBe('fail');
+    }
+    const broken = compareEquivalence(
+      def,
+      side('rec-1', 0, 10, BOOL, [['M_RUN', 0, true]]),
+      side('PLC1', 100, 10, BOOL, [['M_RUN', 0, true]]),
+    );
+    expect(broken.verdict).toBe('fail');
+    expect(broken.warnings.map((w) => w.code)).toContain('EQ-E006');
+    expect(Number.isNaN(broken.timeMatchPercent)).toBe(false);
+  });
+
   it('best-effort nhãn: phía external không tất định → EQ-W001', () => {
     const def = defOf('{ tags: ["*"] }');
     const pts: Array<[string, number, boolean]> = [['M_RUN', 0, false]];

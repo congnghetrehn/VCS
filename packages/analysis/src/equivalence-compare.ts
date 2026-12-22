@@ -157,11 +157,34 @@ export function compareEquivalence(
     ),
   ].sort();
 
-  const gridStepMs = Math.min(ref.info.stepMs, cand.info.stepMs);
-  const durationMs = Math.max(
-    ref.info.totalSteps * ref.info.stepMs,
-    cand.info.totalSteps * cand.info.stepMs,
-  );
+  // Trace hỏng/sửa tay (stepMs/totalSteps không hợp lệ) không được
+  // cho verdict pass giả với NaN: kẹp lưới về giá trị an toàn và
+  // ghi lỗi EQ-E006, verdict cuối ép fail (gate P6.3.11).
+  const traceShapeValid =
+    Number.isInteger(ref.info.stepMs) &&
+    ref.info.stepMs > 0 &&
+    Number.isInteger(cand.info.stepMs) &&
+    cand.info.stepMs > 0 &&
+    Number.isInteger(ref.info.totalSteps) &&
+    ref.info.totalSteps >= 0 &&
+    Number.isInteger(cand.info.totalSteps) &&
+    cand.info.totalSteps >= 0;
+  if (!traceShapeValid) {
+    warnings.push(
+      eqDiag(
+        'EQ-E006',
+        'error',
+        `trace stepMs/totalSteps không hợp lệ (reference ${String(ref.info.stepMs)}ms/${String(ref.info.totalSteps)} bước, candidate ${String(cand.info.stepMs)}ms/${String(cand.info.totalSteps)} bước) — verdict fail, không so trên lưới hỏng`,
+      ),
+    );
+  }
+  const gridStepMs = traceShapeValid ? Math.min(ref.info.stepMs, cand.info.stepMs) : 1;
+  const durationMs = traceShapeValid
+    ? Math.max(
+        ref.info.totalSteps * ref.info.stepMs,
+        cand.info.totalSteps * cand.info.stepMs,
+      )
+    : 0;
   const warmupMs = def.compare.warmupMs;
   const resampled = ref.info.stepMs !== cand.info.stepMs ? 'zero-order-hold' : null;
   if (resampled !== null) {
@@ -234,6 +257,23 @@ export function compareEquivalence(
             ? `thiếu ở trace reference${refTag !== tag ? ` (tagMap → '${refTag}')` : ''}`
             : 'thiếu ở trace candidate';
       // Điểm lưới vẫn tính vào mẫu số thời gian khớp (không đạt).
+      base.comparedPoints =
+        durationMs >= warmupMs ? Math.floor((durationMs - warmupMs) / gridStepMs) + 1 : 0;
+      base.diffSteps = base.comparedPoints;
+      tagResults.push(base);
+      continue;
+    }
+    if (!traceShapeValid || refPoints.length === 0 || candPoints.length === 0) {
+      // Tag khai trong trace nhưng không điểm nào (capture bị cắt/
+      // trace sửa tay) là thiếu bằng chứng — missing, không identical
+      // giả trên hai phía trống (gate P6.3.11).
+      base.note = !traceShapeValid
+        ? 'trace stepMs/totalSteps không hợp lệ — không so'
+        : refPoints.length === 0 && candPoints.length === 0
+          ? 'tag không có điểm ở cả hai trace (capture thiếu/bị cắt)'
+          : refPoints.length === 0
+            ? 'tag không có điểm ở trace reference (capture thiếu/bị cắt)'
+            : 'tag không có điểm ở trace candidate (capture thiếu/bị cắt)';
       base.comparedPoints =
         durationMs >= warmupMs ? Math.floor((durationMs - warmupMs) / gridStepMs) + 1 : 0;
       base.diffSteps = base.comparedPoints;
@@ -408,7 +448,8 @@ export function compareEquivalence(
       : ((counts.identical + counts['time-shift']) / tagResults.length) * 100;
   const timeMatchPercent = totalCompared === 0 ? 0 : (totalMatched / totalCompared) * 100;
   const verdict: 'pass' | 'fail' =
-    tagResults.length > 0 &&
+    traceShapeValid &&
+    counts.identical + counts['time-shift'] > 0 &&
     scorePercent >= def.acceptance.minScorePercent &&
     counts['value-diff'] === 0
       ? 'pass'
@@ -467,6 +508,8 @@ export function equivalenceVerdictView(
     const covered = accepted.some(
       (a) =>
         a.tag === tag.tag &&
+        a.role === 'engineer' &&
+        a.reason.trim() !== '' &&
         (a.fromMs === undefined || (tag.firstDiffMs !== null && a.fromMs <= tag.firstDiffMs)) &&
         (a.toMs === undefined || (tag.lastDiffMs !== null && a.toMs >= tag.lastDiffMs)),
     );
@@ -475,7 +518,9 @@ export function equivalenceVerdictView(
   }
   return {
     verdict:
-      result.tags.length > 0 &&
+      result.tags.some(
+        (t) => t.classification === 'identical' || t.classification === 'time-shift',
+      ) &&
       result.scorePercent >= result.minScorePercent &&
       unaccepted.length === 0
         ? 'pass'

@@ -251,7 +251,17 @@ export class EquivalenceService {
       diagnostics = parsed.diagnostics;
       if (definition !== undefined) path = `${EQUIVALENCE_DIR}/${definition.id}.yaml`;
     } else if (input.definitionId !== undefined) {
-      const entry = this.#readDefinitions().find((e) => e.definition?.id === input.definitionId);
+      const matches = this.#readDefinitions().filter(
+        (e) => e.definition?.id === input.definitionId,
+      );
+      if (matches.length > 1) {
+        fail(
+          422,
+          'EQ-E001',
+          `id định nghĩa '${input.definitionId}' trùng ở ${matches.map((m) => m.path).join(', ')} — đổi id hoặc xóa bản trùng trước khi validate/chạy`,
+        );
+      }
+      const entry = matches[0];
       if (entry === undefined) {
         fail(404, 'EQ-E009', `định nghĩa equivalence '${input.definitionId}' không tìm thấy`);
       }
@@ -455,7 +465,15 @@ export class EquivalenceService {
     if (this.#running) {
       fail(409, 'EQ-E007', 'đang có equivalence chạy — chờ xong rồi chạy lại');
     }
-    const entry = this.#readDefinitions().find((e) => e.definition?.id === definitionId);
+    const matches = this.#readDefinitions().filter((e) => e.definition?.id === definitionId);
+    if (matches.length > 1) {
+      fail(
+        422,
+        'EQ-E001',
+        `id định nghĩa '${definitionId}' trùng ở ${matches.map((m) => m.path).join(', ')} — không chạy bản đầu tiên im lặng, đổi id hoặc xóa bản trùng`,
+      );
+    }
+    const entry = matches[0];
     if (entry === undefined || entry.definition === undefined) {
       if (entry !== undefined) throw new EquivalenceServiceError(422, entry.diagnostics);
       fail(404, 'EQ-E009', `định nghĩa equivalence '${definitionId}' không tìm thấy`);
@@ -727,13 +745,20 @@ export class EquivalenceService {
   // --- Đọc run / chấp nhận / series ---------------------------------------------
 
   #acceptedOf(runId: string): EquivalenceAccepted[] {
-    const page = this.#deps.repo.listAudit({
-      limit: 500,
-      offset: 0,
-      action: 'equivalence.difference.accepted',
-      entity: runId,
-    });
-    return page.items
+    // Phân trang hết audit: cắt 500 im lặng làm chấp nhận thứ 501
+    // biến mất khỏi verdict/gói (gate P6.3.11).
+    const items: ReturnType<EquivalenceServiceDeps['repo']['listAudit']>['items'] = [];
+    for (let offset = 0; ; offset += 500) {
+      const page = this.#deps.repo.listAudit({
+        limit: 500,
+        offset,
+        action: 'equivalence.difference.accepted',
+        entity: runId,
+      });
+      items.push(...page.items);
+      if (items.length >= page.total || page.items.length === 0) break;
+    }
+    return items
       .slice()
       .sort((a, b) => a.id - b.id)
       .map((item) => {
@@ -861,8 +886,12 @@ export class EquivalenceService {
       fail(422, 'EQ-E008', `khoảng chấp nhận fromMs ${String(body.fromMs)} > toMs ${String(body.toMs)}`);
     }
     const detail = await this.getRun(runId);
-    if (detail.result === undefined) {
-      fail(422, 'EQ-E008', `run '${runId}' chưa có kết quả để chấp nhận khác biệt`);
+    if (detail.status !== 'done' || detail.result === undefined) {
+      fail(
+        422,
+        'EQ-E008',
+        `run '${runId}' status=${detail.status} chưa đóng done — chỉ chấp nhận khác biệt trên run đã đóng có kết quả`,
+      );
     }
     const tag = detail.result.tags.find((t) => t.tag === body.tag);
     if (tag === undefined) {
@@ -911,13 +940,16 @@ export class EquivalenceService {
     };
     const refSide = await loadSide('eq-reference', detail.result.reference);
     const candSide = await loadSide('eq-candidate', detail.result.candidate);
-    const s = equivalenceTagSeries(def, refSide, candSide, tag);
     const tagResult = detail.result.tags.find((t) => t.tag === tag);
+    if (tagResult === undefined) {
+      fail(404, 'EQ-E009', `tag '${tag}' không có trong kết quả run '${runId}'`);
+    }
+    const s = equivalenceTagSeries(def, refSide, candSide, tag);
     return {
       tag,
       kind: s.kind,
-      ...(tagResult !== undefined ? { classification: tagResult.classification } : {}),
-      firstDiffMs: tagResult?.firstDiffMs ?? null,
+      classification: tagResult.classification,
+      firstDiffMs: tagResult.firstDiffMs,
       analogTolerance: def.compare.analogTolerance,
       timeToleranceMs: def.compare.timeToleranceMs,
       reference: s.reference,
