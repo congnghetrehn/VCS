@@ -962,17 +962,45 @@ export const HELP_CONTENT_EN: HelpContent = {
       ],
       "statuses": [
         "Exit 0: readable. Exit 2: file rejected/corrupt/over limits. Exit 3: sidecar unavailable.",
-        "API GET /api/v1/intake/rung/health reports sidecar readiness; the webapp viewer is P6.8.2."
+        "The Data → Intake screen (/p/:p/data/intake) uploads archives and shows viewer/xref/coverage plus tag staging; the health API reports sidecar readiness."
       ],
       "errors": [
         "INTAKE-E001/E002: binary missing or checksum mismatch — place the pinned binary in the kit, never rely on PATH.",
         "INTAKE-W001: know-how protected blocks show name/kind only, logic is not read."
       ],
       "limits": [
-        "No webapp viewer/upload yet (P6.8.2); use the CLI plus health API for now.",
+        "The viewer shows only model-retained content; opaque/protected logic is not drawn, and the Openness exporter remains the FAT source.",
         "Fingerprints compare only within the rung reading path, not against Openness exports.",
         "VCS never downloads rung automatically and never bypasses know-how protection."
       ]
+    },
+    "intake-viewer": {
+          "title": "Upload an archive, use the viewer and tag staging",
+          "purpose": "Data → Intake screen: upload a PLC archive (.zap*/.zip), view inventory/tags/routines/xref/coverage with protected blocks as name/kind/number only, then preview the diff and tick tags into tags.yaml.",
+          "when": "When you receive a PLC archive and need to know what is inside, where tags are used, and bring controller-scope tags into the project under control.",
+          "steps": [
+                "An engineer picks the archive file, ticks the store-in-.vcs/ confirmation, then Upload + inspect; large files run as a background io job.",
+                "Read real counts/coverage, program/data type/add-on/task/module inventory, the tag table, and search by name/address.",
+                "Open routines/networks: ladder/text shows model-retained content; opaque/protected shows kind/reason only, never logic.",
+                "Read xref: ladder operands read/write/read_write, text := assignment is write and the rest unknown; conditionFor shows which instruction a tag conditions.",
+                "Click Preview diff in Tag staging: add/unchanged/conflict/skipped with reasons; absent existing tags are kept.",
+                "Tick the add tags you want and Commit; conflicts wait for a manual decision, and a tags.yaml hash change since preview blocks everything.",
+                "Export tags CSV/XLSX when you need an external table; witness/instructor view/export/preview, trainee gets 403."
+          ],
+          "statuses": [
+                "Sidecar health unavailable: intake is explicitly off, the rest of the server keeps running.",
+                "Missing artifacts (another machine without .vcs/): the ledger entry shows an honest INTAKE-E016 error; restore .vcs/ or upload again."
+          ],
+          "errors": [
+                "INTAKE-E015: upload exceeds the stream cap — check it is the right original file; the cap is never raised silently.",
+                "INTAKE-E017: conflict/skipped selected or tags.yaml changed — preview again and commit only the add group.",
+                "INTAKE-W005: program-scope/address-less/UDT tags are skipped with reasons; names/types are never silently changed."
+          ],
+          "limits": [
+                "Original file + snapshot live in .vcs/artifacts/ outside git; removing the ledger entry retains artifacts for gc dry-run.",
+                "Rung is intake/advisory only; the Openness exporter remains the FAT source of truth, and fingerprints do not compare across exports.",
+                "The unverified Windows rung binary (OQ-619) is refused execution until its real SHA-256 is measured."
+          ]
     },
     "intake-cli": {
       "title": "Check a PLC archive with the CLI",

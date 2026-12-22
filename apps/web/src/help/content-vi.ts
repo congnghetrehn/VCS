@@ -962,17 +962,45 @@ export const HELP_CONTENT_VI: HelpContent = {
       ],
       "statuses": [
         "Exit 0: đọc được. Exit 2: file bị từ chối/hỏng/vượt giới hạn. Exit 3: sidecar không khả dụng.",
-        "API GET /api/v1/intake/rung/health cho biết sidecar sẵn sàng hay không; viewer webapp thuộc P6.8.2."
+        "Màn Data → Intake (/p/:p/data/intake) upload archive, xem viewer/xref/coverage và tag staging; API health cho biết sidecar sẵn sàng hay không."
       ],
       "errors": [
         "INTAKE-E001/E002: thiếu binary hoặc sai checksum — đặt binary đúng version vào kit, không dùng PATH mặc định.",
         "INTAKE-W001: block know-how protected chỉ hiện tên/kind, không đọc logic."
       ],
       "limits": [
-        "Chưa có màn viewer/upload trên webapp (P6.8.2); hiện dùng CLI + API health.",
+        "Viewer chỉ hiện nội dung model rung giữ lại; opaque/protected không vẽ logic, exporter Openness vẫn chuẩn FAT.",
         "Fingerprint chỉ so trong cùng đường đọc rung; không so chéo với export Openness.",
         "VCS không tự tải rung và không vượt bảo vệ know-how."
       ]
+    },
+    "intake-viewer": {
+          "title": "Upload archive, xem viewer và tag staging",
+          "purpose": "Màn Data → Intake: upload archive PLC (.zap*/.zip), xem inventory/tag/routine/xref/coverage, block protected chỉ tên/kind/số, rồi preview diff và tick chọn tag đưa vào tags.yaml.",
+          "when": "Khi nhận archive PLC và cần biết bên trong có gì, tag nào dùng ở đâu, và đưa tag controller-scope vào dự án có kiểm soát.",
+          "steps": [
+                "Engineer chọn file archive, tick xác nhận lưu vào .vcs/ rồi Upload + inspect; file lớn chạy job nền lane io.",
+                "Xem counts/coverage đếm thật, inventory program/data type/add-on/task/module, bảng tag và tìm theo tên/địa chỉ.",
+                "Mở routine/network: ladder/text hiện nội dung model giữ lại; opaque/protected chỉ kind/reason, không lộ logic.",
+                "Đọc xref: operand ladder read/write/read_write, dòng text gán := là write còn lại unknown; conditionFor cho biết tag điều kiện cho lệnh nào.",
+                "Bấm Preview diff ở Tag staging: add/unchanged/conflict/skipped kèm lý do, tag cũ vắng mặt được giữ nguyên.",
+                "Tick phần add muốn lấy rồi Commit; xung đột chờ quyết thủ công, hash tags.yaml đổi từ preview sẽ chặn toàn bộ.",
+                "Xuất tag CSV/XLSX khi cần bảng ngoài; witness/instructor xem/xuất/preview, trainee bị 403."
+          ],
+          "statuses": [
+                "Health sidecar unavailable: intake tắt rõ ràng, server còn lại chạy bình thường.",
+                "Artifact thiếu (máy khác chưa có .vcs/): mục sổ hiện lỗi trung thực INTAKE-E016, khôi phục .vcs/ hoặc upload lại."
+          ],
+          "errors": [
+                "INTAKE-E015: upload vượt trần stream — kiểm đúng file gốc, không nới trần lặng lẽ.",
+                "INTAKE-E017: chọn xung đột/skipped hoặc tags.yaml đã đổi — preview lại, chỉ commit nhóm add.",
+                "INTAKE-W005: tag program-scope/thiếu địa chỉ/UDT bị bỏ qua kèm lý do, không tự đổi tên/kiểu."
+          ],
+          "limits": [
+                "File gốc + snapshot ở .vcs/artifacts/ ngoài git; xóa mục sổ giữ artifact cho gc dry-run.",
+                "Rung chỉ intake/tư vấn; exporter Openness vẫn là nguồn chuẩn FAT, fingerprint không so chéo export.",
+                "Binary Windows rung chưa verify (OQ-619) sẽ bị từ chối thực thi cho tới khi đo SHA-256 thật."
+          ]
     },
     "intake-cli": {
       "title": "Kiểm tra archive PLC bằng CLI",

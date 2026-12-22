@@ -390,7 +390,7 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
               {t(lang, 'intake.exportXlsx')}
             </Button>
           </div>
-          <div className="mt-2 overflow-x-auto">
+          <div className="mt-2 overflow-x-auto" tabIndex={0}>
             <table data-testid="intake-tags" className="w-full border-collapse text-left">
               <thead>
                 <tr>
@@ -433,14 +433,14 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
                       <p>
                         {t(lang, 'intake.opaque')}: {routine.body.opaqueKind}/{routine.body.reason}
                         {routine.body.text !== undefined && (
-                          <pre className="mt-1 overflow-x-auto whitespace-pre-wrap">
+                          <pre className="mt-1 overflow-x-auto whitespace-pre-wrap" tabIndex={0}>
                             {routine.body.text}
                           </pre>
                         )}
                       </p>
                     )}
                     {routine.body.kind === 'text' && (
-                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap">
+                      <pre className="mt-1 overflow-x-auto whitespace-pre-wrap" tabIndex={0}>
                         {routine.body.lines.join('\n')}
                       </pre>
                     )}
@@ -453,7 +453,7 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
                             {rung.content.kind})
                           </p>
                           {rung.content.kind === 'text' && (
-                            <pre className="overflow-x-auto whitespace-pre-wrap">
+                            <pre className="overflow-x-auto whitespace-pre-wrap" tabIndex={0}>
                               {rung.content.lines.join('\n')}
                             </pre>
                           )}
@@ -546,6 +546,7 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
                 </ul>
                 <pre
                   data-testid="intake-staging-diff"
+                  tabIndex={0}
                   className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded border border-line p-2 text-sm"
                 >
                   {staging.diff}
