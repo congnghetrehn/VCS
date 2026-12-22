@@ -18,6 +18,9 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 function parseScalar(text: string): number | boolean {
   const v = text.trim();
@@ -122,9 +125,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
     }
   };
 
-  const inputCls = 'min-h-11 rounded border border-line bg-surface px-2 py-1';
-  const btnCls = 'min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50';
-  const ghostCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+  const inputCls = inputClassName;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="run-faults-view">
@@ -133,12 +134,12 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
       <RunTabs lang={lang} projectId={projectId} active="faults" navigate={navigate} />
       {!canInject && <p className="mt-2 text-sm text-muted">{t(lang, 'run.faults.readOnly')}</p>}
       {error !== null && (
-        <p role="alert" className="mt-3 rounded border border-line px-3 py-2 text-sm" data-testid="faults-error">
+        <Alert level="error" lang={lang} testId="faults-error">
           {error}{' '}
-          <button type="button" className={ghostCls} onClick={() => { void reload(); }}>
+          <Button  onClick={() => { void reload(); }}>
             {t(lang, 'run.retry')}
-          </button>
-        </p>
+          </Button>
+        </Alert>
       )}
       {notice !== null && <p className="mt-3 text-sm" data-testid="faults-notice">{notice}</p>}
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.faults.loading')}</p>}
@@ -210,7 +211,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       ))}
                     </select>
                   </label>
-                  <button type="button" className={btnCls} data-testid="fault-inject"
+                  <Button variant="primary"  data-testid="fault-inject"
                     disabled={!canInject || busy || equipment.faultDefs.length === 0}
                     onClick={() => {
                       void runAction(async () => {
@@ -223,7 +224,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       });
                     }}>
                     {t(lang, 'run.faults.inject')}
-                  </button>
+                  </Button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-sm">
@@ -236,7 +237,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       ))}
                     </select>
                   </label>
-                  <button type="button" className={ghostCls} data-testid="fault-preset-apply"
+                  <Button  data-testid="fault-preset-apply"
                     disabled={!canInject || busy || equipment.presets.length === 0}
                     onClick={() => {
                       void runAction(async () => {
@@ -247,7 +248,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       });
                     }}>
                     {t(lang, 'run.faults.applyPreset')}
-                  </button>
+                  </Button>
                 </div>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
                   <label className="flex flex-col gap-1 text-sm">
@@ -279,7 +280,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                         onChange={(e) => { setParams((prev) => ({ ...prev, [name]: e.target.value })); }} />
                     </label>
                   ))}
-                  <button type="button" className={btnCls} data-testid="fault-signal-inject"
+                  <Button variant="primary"  data-testid="fault-signal-inject"
                     disabled={!canInject || busy || roleView === undefined || typeView === undefined}
                     onClick={() => {
                       void runAction(async () => {
@@ -303,7 +304,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       });
                     }}>
                     {t(lang, 'run.faults.signalFault')}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -340,7 +341,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                     <input className={inputCls} value={sourceValue} data-testid="fault-source-value"
                       onChange={(e) => { setSourceValue(e.target.value); }} />
                   </label>
-                  <button type="button" className={ghostCls} data-testid="fault-source-set"
+                  <Button  data-testid="fault-source-set"
                     disabled={!canControl || busy}
                     onClick={() => {
                       void runAction(async () => {
@@ -349,7 +350,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       });
                     }}>
                     {t(lang, 'run.faults.setSource')}
-                  </button>
+                  </Button>
                 </div>
                 <p className="mt-1 text-sm text-muted">{t(lang, 'run.faults.sourceHint')}</p>
                 <div className="mt-3 flex flex-wrap items-end gap-2">
@@ -358,7 +359,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                     <input className={inputCls} value={manualValue} data-testid="fault-manual-value"
                       onChange={(e) => { setManualValue(e.target.value); }} />
                   </label>
-                  <button type="button" className={ghostCls} data-testid="fault-manual-set"
+                  <Button  data-testid="fault-manual-set"
                     disabled={!canControl || busy}
                     onClick={() => {
                       void runAction(async () => {
@@ -367,14 +368,14 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       });
                     }}>
                     {t(lang, 'run.faults.setManual')}
-                  </button>
+                  </Button>
                 </div>
                 {equipment.quickActions.length > 0 && (
                   <>
                     <h3 className="mt-4 font-semibold">{t(lang, 'run.faults.quick')}</h3>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {equipment.quickActions.map((a) => (
-                        <button key={a.id} type="button" className={ghostCls}
+                        <Button key={a.id} 
                           data-testid={`fault-quick-${a.id}`}
                           disabled={!canControl || busy}
                           onClick={() => {
@@ -384,7 +385,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                             });
                           }}>
                           {t(lang, a.labelKey)} ({String(a.value)})
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </>
@@ -395,7 +396,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
 
           <div className="mt-6 flex items-center gap-3">
             <h2 className="font-semibold">{t(lang, 'run.faults.activeList')}</h2>
-            <button type="button" className={ghostCls} data-testid="fault-clear-all"
+            <Button  data-testid="fault-clear-all"
               disabled={!canInject || busy || view.counts.total === 0}
               onClick={() => {
                 void runAction(async () => {
@@ -404,7 +405,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                 });
               }}>
               {t(lang, 'run.faults.clearAll')}
-            </button>
+            </Button>
           </div>
           {view.faults.length === 0 && <p className="mt-2">{t(lang, 'run.faults.none')}</p>}
           {view.faults.length > 0 && (
@@ -446,7 +447,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                       </td>
                       <td className="px-2 py-1">
                         {f.state !== 'cleared' && (
-                          <button type="button" className={ghostCls} data-testid={`fault-clear-${f.id}`}
+                          <Button  data-testid={`fault-clear-${f.id}`}
                             disabled={!canInject || busy}
                             onClick={() => {
                               void runAction(async () => {
@@ -455,7 +456,7 @@ export default function RunFaultsView({ lang, projectId, navigate }: RouteViewPr
                               });
                             }}>
                             {t(lang, 'run.faults.clear')}
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>

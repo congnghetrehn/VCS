@@ -14,6 +14,8 @@ import {
   type ToTestPreview,
 } from '../api/recordings.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 interface DraftExpectation {
   key: string;
@@ -160,7 +162,7 @@ export function RecordingToTestWizard({
   return (
     <div className="mt-6 rounded border border-line p-4" data-testid="recording-wizard">
       <h3 className="font-bold">{t(lang, 'recordings.wizardTitle')}</h3>
-      {error !== null && <p className="mt-2 text-sm" role="alert">{error}</p>}
+      {error !== null && <Alert level="error" lang={lang}>{error}</Alert>}
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'recordings.wizardSlug')}
@@ -193,15 +195,14 @@ export function RecordingToTestWizard({
             <option value="none">none</option>
           </select>
         </label>
-        <button
-          type="button"
-          className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-50"
+        <Button variant="primary"
+          
           disabled={!canControl || busy !== ''}
           data-testid="wizard-load"
           onClick={() => { void runPreview(true); }}
         >
           {busy === 'preview' ? t(lang, 'recordings.previewing') : t(lang, 'recordings.loadCandidates')}
-        </button>
+        </Button>
       </div>
 
       {result !== null && (
@@ -259,13 +260,12 @@ export function RecordingToTestWizard({
                       onChange={(e) => { update(d.key, { message: e.target.value }); }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    className="rounded border border-line px-2 py-1"
+                  <Button
+                    
                     onClick={() => { setDrafts((prev) => prev.filter((x) => x.key !== d.key)); }}
                   >
                     {t(lang, 'recordings.remove')}
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -273,9 +273,8 @@ export function RecordingToTestWizard({
         </fieldset>
       )}
 
-      <button
-        type="button"
-        className="mt-3 rounded border border-line px-3 py-1.5"
+      <Button
+        className="mt-3"
         data-testid="wizard-add"
         onClick={() => {
           setDrafts((prev) => [
@@ -293,7 +292,7 @@ export function RecordingToTestWizard({
         }}
       >
         {t(lang, 'recordings.addExpectation')}
-      </button>
+      </Button>
 
       {writeEvents.length > 0 && (
         <fieldset className="mt-4">
@@ -367,15 +366,14 @@ export function RecordingToTestWizard({
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-50"
+        <Button variant="primary"
+          
           disabled={!canControl || busy !== ''}
           data-testid="wizard-preview"
           onClick={() => { void runPreview(false); }}
         >
           {busy === 'preview' ? t(lang, 'recordings.previewing') : t(lang, 'recordings.preview')}
-        </button>
+        </Button>
         {result !== null && (
           <span className="font-semibold" data-testid="wizard-preview-result">
             {result.passed ? t(lang, 'recordings.previewPassed') : t(lang, 'recordings.previewFailed')}
@@ -419,25 +417,23 @@ export function RecordingToTestWizard({
             data-testid="wizard-etag"
           />
         </label>
-        <button
-          type="button"
-          className="rounded bg-accent px-3 py-1.5 font-semibold text-accent-ink disabled:opacity-50"
+        <Button variant="primary"
+          
           disabled={!canSave || busy !== '' || (requirePreview && result?.passed !== true)}
           data-testid="wizard-save"
           onClick={() => { void save(); }}
         >
           {busy === 'save' ? t(lang, 'recordings.saving') : t(lang, 'recordings.saveTest')}
-        </button>
+        </Button>
         {saved !== '' && (
           <span className="text-sm font-semibold" data-testid="wizard-saved">
             {t(lang, 'recordings.savedTo')}: {saved}
           </span>
         )}
         {savedRef !== null && (
-          <button
-            type="button"
+          <Button
             data-testid="wizard-open-builder"
-            className="min-h-11 rounded border border-line px-3"
+            
             onClick={() => {
               const match = /^\/p\/([^/]+)\//.exec(window.location.pathname);
               if (match?.[1] !== undefined) {
@@ -448,7 +444,7 @@ export function RecordingToTestWizard({
             }}
           >
             {t(lang, 'verify.builder.openInBuilder')}
-          </button>
+          </Button>
         )}
       </div>
     </div>

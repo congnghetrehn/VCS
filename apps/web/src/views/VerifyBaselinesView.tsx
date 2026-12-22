@@ -20,7 +20,10 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { DirtyBanner } from '../shell/BaselineBanner.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { fmtTime } from './verify-runs-shared.js';
+import { fmtTime } from '../format.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -130,14 +133,14 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
         </p>
       )}
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>
             {t(lang, 'verify.baselines.error')}: {error}
           </p>
-          <button type="button" className="min-h-11 underline" onClick={() => { void reload(); }}>
+          <Button variant="ghost"  onClick={() => { void reload(); }}>
             {t(lang, 'verify.baselines.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {canCreate ? (
@@ -152,7 +155,7 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
             {t(lang, 'verify.baselines.label')}
             <input
               data-testid="baseline-label"
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               value={label}
               onChange={(e) => { setLabel(e.target.value); }}
               required
@@ -161,7 +164,7 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
           <label className="flex flex-col gap-1">
             {t(lang, 'verify.baselines.notes')}
             <input
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               value={notes}
               onChange={(e) => { setNotes(e.target.value); }}
             />
@@ -169,28 +172,27 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
           <label className="flex flex-col gap-1">
             {t(lang, 'verify.baselines.programCode')}
             <input
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               value={programCode}
               onChange={(e) => { setProgramCode(e.target.value); }}
             />
           </label>
-          <button
-            type="button"
+          <Button
             data-testid="baseline-preview"
-            className="min-h-11 rounded border border-line px-3"
+            
             disabled={busy}
             onClick={() => { void onPreview(); }}
           >
             {t(lang, 'verify.baselines.preview')}
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             data-testid="baseline-create"
-            className="min-h-11 rounded border border-line bg-surface-2 px-3 font-semibold"
+            
             disabled={busy || label.trim() === ''}
           >
             {t(lang, 'verify.baselines.create')}
-          </button>
+          </Button>
         </form>
       ) : (
         <p className="text-muted">{t(lang, 'verify.baselines.readOnly')}</p>
@@ -235,15 +237,14 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
       ) : items !== null ? (
         <>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <Button
               data-testid="baseline-compare"
-              className="min-h-11 rounded border border-line px-3"
+              
               disabled={picked.length !== 2 || busy}
               onClick={() => { void onCompare(); }}
             >
               {t(lang, 'verify.baselines.compare')}
-            </button>
+            </Button>
             <span className="text-muted">{t(lang, 'verify.baselines.comparePick')}</span>
           </div>
           <div className="overflow-x-auto">
@@ -272,9 +273,9 @@ export default function VerifyBaselinesView({ lang, projectId }: RouteViewProps)
                       />
                     </td>
                     <td className="px-2 py-1">
-                      <button type="button" className="min-h-11 underline" onClick={() => { void onDetail(b.id); }}>
+                      <Button variant="ghost"  onClick={() => { void onDetail(b.id); }}>
                         {b.label}
-                      </button>
+                      </Button>
                     </td>
                     <td className="px-2 py-1">{fmtTime(b.created)}</td>
                     <td className="px-2 py-1">{b.actor ?? '—'}</td>

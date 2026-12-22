@@ -13,9 +13,11 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
-const inputCls = 'min-h-11 rounded border border-line bg-surface px-2';
-const btnCls = 'min-h-11 rounded border border-line px-3';
+const inputCls = inputClassName;
 const STATUSES = ['open', 'in-progress', 'fixed', 'verified', 'closed', 'waived'];
 const NEXT: Record<string, string[]> = {
   open: ['in-progress', 'waived'],
@@ -118,12 +120,12 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
         <p data-testid="fat-punch-notice" className="rounded border border-line px-3 py-2">{notice}</p>
       )}
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>{error}</p>
-          <button type="button" className="min-h-11 underline" onClick={() => { void reload(); }}>
+          <Button variant="ghost"  onClick={() => { void reload(); }}>
             {t(lang, 'fat.procedures.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       <div className="flex flex-wrap gap-2">
         <label className="flex flex-col gap-1">
@@ -167,10 +169,10 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
             <input className={inputCls} value={assignee}
               onChange={(e) => { setAssignee(e.target.value); }} />
           </label>
-          <button type="button" data-testid="fat-punch-create" className={btnCls} disabled={busy}
+          <Button data-testid="fat-punch-create"  disabled={busy}
             onClick={() => { void onCreate(); }}>
             {t(lang, 'fat.punch.create')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -188,11 +190,11 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
                 : null;
             return (
               <li key={item.id} className="rounded border border-line p-3">
-                <button type="button" className="min-h-11 text-left font-semibold underline"
+                <Button variant="ghost" className="text-left"
                   data-testid={`fat-punch-${item.id}`}
                   onClick={() => { setSelected(selected === item.id ? null : item.id); }}>
                   [{item.severity}] {item.title} — {item.status}
-                </button>
+                </Button>
                 <span className="text-muted">
                   {' '}{item.id}
                   {item.assignee !== undefined ? ` · ${item.assignee}` : ''}
@@ -222,11 +224,11 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
                     {canTransition && (NEXT[item.status] ?? []).length > 0 && (
                       <div className="flex flex-wrap items-end gap-2">
                         {(NEXT[item.status] ?? []).map((to) => (
-                          <button key={to} type="button" className={btnCls} disabled={busy}
+                          <Button key={to}  disabled={busy}
                             data-testid={`fat-punch-to-${to}`}
                             onClick={() => { void onTransition(item, to); }}>
                             {t(lang, 'fat.punch.transition')}: {to}
-                          </button>
+                          </Button>
                         ))}
                         <label className="flex flex-col gap-1">
                           {t(lang, 'fat.punch.waiverReason')}
@@ -247,10 +249,10 @@ export default function FatPunchView({ lang, projectId }: RouteViewProps) {
                           <input data-testid="fat-punch-comment" className={inputCls} value={comment}
                             onChange={(e) => { setComment(e.target.value); }} />
                         </label>
-                        <button type="button" className={btnCls} disabled={busy}
+                        <Button  disabled={busy}
                           onClick={() => { void onComment(item); }}>
                           {t(lang, 'fat.punch.comment')}
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>

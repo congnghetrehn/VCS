@@ -7,6 +7,8 @@ import { t, type Lang } from '../i18n/index.js';
 import { restartShellConnection } from './shell-connection.js';
 import { useShellStore } from './shell-store.js';
 import { clearToken, loadToken, saveToken } from './ws-v2-client.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export function TokenDialog({ lang }: { lang: Lang }) {
   const open = useShellStore((s) => s.tokenDialogOpen);
@@ -29,7 +31,7 @@ export function TokenDialog({ lang }: { lang: Lang }) {
   };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="token-dialog-title"
@@ -44,9 +46,9 @@ export function TokenDialog({ lang }: { lang: Lang }) {
         </h2>
         <p className="mt-2 text-sm">{t(lang, 'shell.token.body')}</p>
         {authError !== null && (
-          <p className="mt-2 rounded bg-err-bg px-3 py-2 text-err" role="alert" data-testid="token-error">
+          <Alert level="error" lang={lang} testId="token-error">
             {t(lang, 'shell.token.error')}: {authError.code}: {authError.message}
-          </p>
+          </Alert>
         )}
         <label className="mt-3 block">
           {t(lang, 'shell.token.label')}
@@ -76,10 +78,9 @@ export function TokenDialog({ lang }: { lang: Lang }) {
           />
         </label>
         <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
+          <Button variant="primary"
             data-testid="token-submit"
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+            
             onClick={() => {
               saveToken(window.sessionStorage, token, actor);
               useShellStore.getState().set({ authError: null, tokenDialogOpen: false });
@@ -87,11 +88,10 @@ export function TokenDialog({ lang }: { lang: Lang }) {
             }}
           >
             {t(lang, 'shell.token.submit')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             data-testid="token-clear"
-            className="min-h-11 rounded border border-line px-4"
+            
             onClick={() => {
               clearToken(window.sessionStorage);
               setToken('');
@@ -101,15 +101,14 @@ export function TokenDialog({ lang }: { lang: Lang }) {
             }}
           >
             {t(lang, 'shell.token.clear')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             data-testid="token-cancel"
-            className="min-h-11 rounded border border-line px-4"
+            
             onClick={close}
           >
             {t(lang, 'shell.token.cancel')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

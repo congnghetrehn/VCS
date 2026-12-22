@@ -15,6 +15,9 @@ import { RenameDialog } from '../components/RenameDialog.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const RENAME_KINDS: RenameKind[] = ['tag', 'equipment', 'hmiScreen', 'test'];
 
@@ -79,16 +82,15 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
       )}
       {error !== null && (
         <div data-testid="refs-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'refs.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'refs.retry')}
-          </button>
+          </Button>
         </div>
       )}
       {data !== null && data.entities.length === 0 && (
@@ -103,7 +105,7 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
               {t(lang, 'refs.search')}
               <input
                 data-testid="refs-search"
-                className="min-h-11 rounded border border-line bg-surface px-2"
+                className={inputClassName}
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -113,7 +115,7 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
             <select
               aria-label={t(lang, 'refs.kind.all')}
               data-testid="refs-kind"
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               value={kindFilter}
               onChange={(e) => {
                 setKindFilter(e.target.value);
@@ -134,20 +136,18 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
             <ul data-testid="refs-entities" className="space-y-1">
               {entities.map((e) => (
                 <li key={`${e.kind}:${e.id}`}>
-                  <button
-                    type="button"
+                  <Button
+                    variant={selected?.kind === e.kind && selected.id === e.id ? 'primary' : 'secondary'}
                     data-testid={`refs-entity-${e.kind}-${e.id}`}
-                    className={`min-h-11 w-full rounded border border-line px-2 text-left ${
-                      selected?.kind === e.kind && selected.id === e.id ? 'bg-surface-3 font-semibold' : ''
-                    }`}
+                    className="w-full justify-start text-left"
                     onClick={() => void select(e)}
                   >
-                    <span className="text-muted">{e.kind}</span>{' '}
+                    <span>{e.kind}</span>{' '}
                     <span className="font-mono">{e.id}</span>{' '}
-                    <span className="text-muted">
+                    <span>
                       {e.file}:{String(e.line)}
                     </span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -163,16 +163,15 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
                     {t(lang, 'refs.definition')}: {selected.file}:{String(selected.line)}
                   </p>
                   {canRename && (RENAME_KINDS as string[]).includes(selected.kind) && (
-                    <button
-                      type="button"
+                    <Button
                       data-testid="refs-rename"
-                      className="mt-2 min-h-11 rounded border border-line px-4"
+                      className="mt-2"
                       onClick={() => {
                         setRenaming(selected);
                       }}
                     >
                       {t(lang, 'refs.rename')}
-                    </button>
+                    </Button>
                   )}
                   {impact !== null && (
                     <>

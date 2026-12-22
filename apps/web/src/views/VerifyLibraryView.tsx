@@ -17,6 +17,8 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 function unique(values: string[]): string[] {
   return [...new Set(values)].sort();
@@ -171,16 +173,15 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
       )}
       {error !== null && (
         <div data-testid="verify-library-error" className="mt-3">
-          <p role="alert">
+          <Alert level="error" lang={lang}>
             {t(lang, 'verify.library.error')}: {error}
-          </p>
-          <button
-            type="button"
-            className="mt-2 min-h-11 rounded border border-line px-4"
+          </Alert>
+          <Button
+            className="mt-2"
             onClick={() => void reload()}
           >
             {t(lang, 'verify.library.retry')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -238,17 +239,16 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   {filtered.map((tpl) => (
                     <tr
                       key={tpl.id}
-                      className={tpl.id === selectedId ? 'bg-black/5 dark:bg-white/10' : undefined}
+                      className={tpl.id === selectedId ? 'bg-row-selected' : undefined}
                     >
                       <td className="py-2 pr-3">
-                        <button
-                          type="button"
+                        <Button variant="ghost"
                           data-testid={`verify-template-${tpl.id}`}
-                          className="min-h-11 text-left underline-offset-2 hover:underline"
+                          className="text-left underline-offset-2 hover:underline"
                           onClick={() => { select(tpl); }}
                         >
                           {tpl.title[lang]} <span>({tpl.id})</span>
-                        </button>
+                        </Button>
                         {tpl.unavailable !== undefined && (
                           <span
                             data-testid={`verify-unavailable-${tpl.id}`}
@@ -348,10 +348,9 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                     ))}
                   </select>
                 </label>
-                <button
-                  type="button"
+                <Button
                   data-testid="verify-preview-button"
-                  className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+                  
                   disabled={
                     selected.unavailable !== undefined ||
                     busy !== null ||
@@ -364,7 +363,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   {busy === 'preview'
                     ? t(lang, 'verify.library.previewing')
                     : t(lang, 'verify.library.preview')}
-                </button>
+                </Button>
                 <label className="flex flex-col gap-1 text-sm">
                   {t(lang, 'verify.library.copyId')}
                   <input
@@ -375,26 +374,24 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                     disabled={selected.unavailable !== undefined || selected.generates === 'perSequence' || !canCopy}
                   />
                 </label>
-                <button
-                  type="button"
+                <Button
                   data-testid="verify-copy-button"
-                  className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+                  
                   disabled={selected.unavailable !== undefined || selected.generates === 'perSequence' || !canCopy || busy !== null}
                   onClick={() => void runCopy()}
                 >
                   {busy === 'copy'
                     ? t(lang, 'verify.library.copying')
                     : t(lang, 'verify.library.copy')}
-                </button>
+                </Button>
               </div>
               {!canCopy && (
                 <p className="mt-2 text-sm">{t(lang, 'verify.library.copyReadOnly')}</p>
               )}
               <div className="mt-2">
-                <button
-                  type="button"
+                <Button
                   data-testid="verify-apply-to-generate"
-                  className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+                  
                   disabled={selected.unavailable !== undefined}
                   onClick={() => {
                     if (projectId !== null) {
@@ -407,11 +404,10 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'verify.library.applyTo')}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   data-testid="verify-open-builder"
-                  className="ml-2 min-h-11 rounded border border-line px-4"
+                  className="ml-2"
                   onClick={() => {
                     if (projectId !== null) {
                       window.location.assign(`/p/${projectId}/verify/builder`);
@@ -419,7 +415,7 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'verify.builder.openInBuilder')}
-                </button>
+                </Button>
               </div>
               {copyResult !== null && (
                 <p role="status" data-testid="verify-copy-result" className="mt-2 text-sm">
@@ -427,14 +423,14 @@ export default function VerifyLibraryView({ lang, projectId }: RouteViewProps) {
                 </p>
               )}
               {copyError !== null && (
-                <p role="alert" data-testid="verify-copy-error" className="mt-2 text-sm">
+                <Alert level="error" lang={lang} testId="verify-copy-error">
                   {copyError}
-                </p>
+                </Alert>
               )}
               {previewError !== null && (
-                <p role="alert" data-testid="verify-preview-error" className="mt-2 text-sm">
+                <Alert level="error" lang={lang} testId="verify-preview-error">
                   {previewError}
-                </p>
+                </Alert>
               )}
               {preview !== null && (
                 <div className="mt-4" data-testid="verify-preview-result">

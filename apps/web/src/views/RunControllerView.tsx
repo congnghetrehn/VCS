@@ -12,6 +12,8 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function RunControllerView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -49,9 +51,6 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
     }
   };
 
-  const btnCls = 'min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50';
-  const ghostCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
-
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="run-controller-view">
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'run.controller.title')}</h1>
@@ -59,9 +58,9 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
       <RunTabs lang={lang} projectId={projectId} active="controller" navigate={navigate} />
       {!canControl && <p className="mt-2 text-sm text-muted">{t(lang, 'run.controller.readOnly')}</p>}
       {error !== null && (
-        <p role="alert" className="mt-3 rounded border border-line px-3 py-2 text-sm" data-testid="controller-error">
+        <Alert level="error" lang={lang} testId="controller-error">
           {error}
-        </p>
+        </Alert>
       )}
       {notice !== null && <p className="mt-3 text-sm" data-testid="controller-notice">{notice}</p>}
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.controller.loading')}</p>}
@@ -104,10 +103,9 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {c.actions.map((a) => (
-                  <button
+                  <Button
                     key={a.action}
-                    type="button"
-                    className={a.action === 'run' ? btnCls : ghostCls}
+                    variant={a.action === 'run' ? 'primary' : 'secondary'}
                     data-testid={`controller-${c.id}-${a.action}`}
                     disabled={!canControl || busy || !a.available}
                     title={a.reason}
@@ -120,7 +118,7 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
                     }}
                   >
                     {t(lang, `run.controller.${a.action}`)}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {c.actions.filter((a) => !a.available && a.reason !== undefined).map((a) => (

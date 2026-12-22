@@ -7,7 +7,6 @@ import { t, type Lang } from '../i18n/index.js';
 import type { ModuleRegistry, RouteEntry } from '../registry/registry.js';
 import { buildPath, type Router } from '../router/router-core.js';
 import { useSimStore } from '../store.js';
-import { Kbd } from '../ui/Kbd.js';
 import { buildMenu } from './menu.js';
 import { useShellStore } from './shell-store.js';
 import { THEMES, applyTheme, saveTheme } from './theme.js';
@@ -183,7 +182,7 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
   };
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 p-4 pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim/40 p-4 pt-20"
       role="dialog"
       aria-modal="true"
       aria-label={t(lang, 'shell.palette.label')}
@@ -237,7 +236,7 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
                 aria-selected={i === highlight}
                 data-testid="palette-item"
                 className={`flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 ${
-                  i === highlight ? 'bg-surface-3' : ''
+                  i === highlight ? 'bg-row-selected' : ''
                 }`}
                 onMouseDown={(e) => {
                   e.preventDefault();
@@ -252,65 +251,6 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
             ))
           )}
         </ul>
-      </div>
-    </div>
-  );
-}
-
-/** Hộp thoại phím tắt (phím ?). */
-export function ShortcutHelp({ lang }: { lang: Lang }) {
-  const open = useShellStore((s) => s.helpOpen);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') useShellStore.getState().set({ helpOpen: false });
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open ]);
-  if (!open) return null;
-  const close = (): void => {
-    useShellStore.getState().set({ helpOpen: false });
-  };
-  const rows: Array<{ keys: string; labelKey: string }> = [
-    { keys: 'Ctrl+K', labelKey: 'shell.help.palette' },
-    { keys: '?', labelKey: 'shell.help.help' },
-    { keys: 'Esc', labelKey: 'shell.help.close' },
-    { keys: 'Tab', labelKey: 'shell.help.menu' },
-  ];
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="shortcut-help-title"
-      data-testid="shortcut-help"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') close();
-      }}
-    >
-      <div className="w-full max-w-md rounded bg-surface p-4 text-ink shadow-xl">
-        <h2 id="shortcut-help-title" className="text-lg font-bold">
-          {t(lang, 'shell.help.title')}
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {rows.map((row) => (
-            <li key={row.keys} className="flex items-center gap-3">
-              <Kbd>{row.keys}</Kbd>
-              <span>{t(lang, row.labelKey)}</span>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          data-testid="shortcut-help-close"
-          className="mt-4 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
-          onClick={close}
-        >
-          {t(lang, 'ui.help.close')}
-        </button>
       </div>
     </div>
   );

@@ -22,6 +22,8 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { RecordingDetail } from './RecordingDetail.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 function shortHash(hash: string | undefined): string {
   return hash === undefined ? '—' : `${hash.slice(0, 12)}…`;
@@ -146,25 +148,23 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
           />
         </label>
         {activeId === undefined ? (
-          <button
-            type="button"
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+          <Button variant="primary"
+            
             disabled={!canControl || busy}
             data-testid="recording-start"
             onClick={() => { void runAction(async () => { await startRecording(label); setLabel(''); }); }}
           >
             {t(lang, 'recordings.start')}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+          <Button variant="primary"
+            
             disabled={!canControl || busy}
             data-testid="recording-stop"
             onClick={() => { void runAction(() => stopRecording()); }}
           >
             {t(lang, 'recordings.stop')}
-          </button>
+          </Button>
         )}
         {activeId !== undefined && (
           <span className="text-sm font-semibold" data-testid="recording-active">
@@ -174,17 +174,16 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
       </div>
 
       {error !== null && (
-        <div className="mt-4 rounded border border-line p-3" role="alert">
+        <Alert level="error" lang={lang}>
           <p className="font-semibold">{t(lang, 'recordings.error')}</p>
           <p className="text-sm">{error}</p>
-          <button
-            type="button"
-            className="mt-2 rounded border border-line px-2 py-1"
+          <Button
+            className="mt-2"
             onClick={() => { void reload(); }}
           >
             {t(lang, 'recordings.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {items === null && error === null && (
@@ -238,9 +237,8 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
                     </td>
                     <td className="py-2 pr-3">
                       <div data-testid="recording-replay-status">{t(lang, statusKey)}</div>
-                      <button
-                        type="button"
-                        className="mt-1 rounded border border-line px-2 py-1 disabled:opacity-50"
+                      <Button
+                        className="mt-1"
                         disabled={!canControl || busy || replayingId !== null || rec.ended === undefined}
                         data-testid="recording-replay"
                         onClick={() => { void onReplay(rec.id); }}
@@ -248,21 +246,19 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
                         {replayingId === rec.id
                           ? t(lang, 'recordings.replaying')
                           : t(lang, 'recordings.replay')}
-                      </button>
+                      </Button>
                     </td>
                     <td className="py-2">
-                      <button
-                        type="button"
-                        className="mr-1 rounded border border-line px-2 py-1 disabled:opacity-50"
+                      <Button
+                        className="mr-1"
                         disabled={rec.ended === undefined}
                         data-testid="recording-detail-open"
                         onClick={() => { setSelectedId(rec.id); }}
                       >
                         {t(lang, 'recordings.detail')}
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded border border-line px-2 py-1 disabled:opacity-50"
+                      </Button>
+                      <Button
+                        
                         disabled={!canDelete || busy || rec.id === activeId}
                         data-testid="recording-delete"
                         onClick={() => {
@@ -272,7 +268,7 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
                         }}
                       >
                         {t(lang, 'recordings.delete')}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );
@@ -304,14 +300,13 @@ export default function RunRecordingsView({ lang, projectId, navigate }: RouteVi
               data-testid="history-tag"
             />
           </label>
-          <button
-            type="button"
-            className="rounded border border-line px-3 py-1.5"
+          <Button
+            
             data-testid="history-load"
             onClick={() => { void onHistory(); }}
           >
             {t(lang, 'recordings.historyLoad')}
-          </button>
+          </Button>
         </div>
         {history !== null && history.points.length === 0 && (
           <p className="mt-2 text-sm text-muted">{t(lang, 'recordings.historyEmpty')}</p>

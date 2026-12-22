@@ -3,6 +3,8 @@
 
 import { useState } from 'react';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
+import { inputClassName } from '../ui/Field.js';
 import type { RunLayoutsState } from './use-run-layouts.js';
 
 export function RunLayoutBar({
@@ -24,7 +26,7 @@ export function RunLayoutBar({
       <label className="flex flex-col gap-1 text-sm">
         {t(lang, 'run.layout.select')}
         <select
-          className="min-h-11 rounded border border-line bg-surface px-2"
+          className={inputClassName}
           value={layouts.activeLayout.id}
           data-testid="layout-select"
           onChange={(e) => { layouts.setActiveLayout(e.target.value); }}
@@ -37,7 +39,7 @@ export function RunLayoutBar({
       <label className="flex flex-col gap-1 text-sm">
         {t(lang, 'run.layout.rename')}
         <input
-          className="min-h-11 rounded border border-line bg-surface px-2"
+          className={inputClassName}
           value={layouts.activeLayout.name}
           data-testid="layout-name"
           onChange={(e) => { layouts.renameActiveLayout(e.target.value); }}
@@ -46,15 +48,13 @@ export function RunLayoutBar({
       <label className="flex flex-col gap-1 text-sm">
         {t(lang, 'run.layout.newName')}
         <input
-          className="min-h-11 rounded border border-line bg-surface px-2"
+          className={inputClassName}
           value={newName}
           data-testid="layout-new-name"
           onChange={(e) => { setNewName(e.target.value); }}
         />
       </label>
-      <button
-        type="button"
-        className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+      <Button
         disabled={newName.trim() === ''}
         data-testid="layout-new"
         onClick={() => {
@@ -63,10 +63,8 @@ export function RunLayoutBar({
         }}
       >
         {t(lang, 'run.layout.new')}
-      </button>
-      <button
-        type="button"
-        className="min-h-11 rounded border border-line px-3"
+      </Button>
+      <Button
         data-testid="layout-delete"
         onClick={() => {
           if (window.confirm(t(lang, 'run.layout.deleteConfirm'))) {
@@ -75,24 +73,22 @@ export function RunLayoutBar({
         }}
       >
         {t(lang, 'run.layout.delete')}
-      </button>
-      <button
-        type="button"
-        className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
-        disabled={!canSave || layouts.saving}
+      </Button>
+      <Button
+        variant="primary"
+        loading={layouts.saving}
+        disabled={!canSave}
         data-testid="layout-save"
         onClick={() => { void layouts.save(); }}
       >
         {layouts.saving ? t(lang, 'run.layout.saving') : t(lang, 'run.layout.save')}
-      </button>
-      <button
-        type="button"
-        className="min-h-11 rounded border border-line px-3"
+      </Button>
+      <Button
         data-testid="layout-reload"
         onClick={() => { void layouts.reload(); }}
       >
         {t(lang, 'run.layout.reload')}
-      </button>
+      </Button>
       <span className="text-sm text-muted" data-testid="layout-dirty">
         {layouts.dirty ? t(lang, 'run.layout.dirty') : t(lang, 'run.layout.saved')}
       </span>

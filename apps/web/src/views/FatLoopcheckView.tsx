@@ -33,12 +33,13 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import {
   currentResult,
-  fatBtnCls as btnCls,
   fatInputCls as inputCls,
   snapshotSteps,
   statusMark,
   type SnapshotStep,
 } from './fat-shared.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 function fmt(value: boolean | number | null | undefined): string {
   if (value === null || value === undefined) return '—';
@@ -184,12 +185,12 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
         {!canEdit && <p className="text-sm">{t(lang, 'fat.loop.engineerOnly')}</p>}
       </header>
       {error !== null && (
-        <p role="alert" className="rounded border border-line p-3">
+        <Alert level="error" lang={lang}>
           {error}{' '}
-          <button type="button" className={btnCls} onClick={() => void reload()}>
+          <Button  onClick={() => void reload()}>
             {t(lang, 'fat.procedures.retry')}
-          </button>
-        </p>
+          </Button>
+        </Alert>
       )}
       {notice !== null && <p className="rounded border border-line p-3">{notice}</p>}
 
@@ -224,7 +225,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               onChange={(e) => { setGenEvidence(e.target.checked); }} />
             {t(lang, 'fat.loop.evidenceRequired')}
           </label>
-          <button type="button" data-testid="loop-generate-preview" className={btnCls}
+          <Button data-testid="loop-generate-preview" 
             disabled={!canEdit || busy}
             onClick={() => void run(async () => {
               const preview = await loopGeneratePreview({
@@ -239,8 +240,8 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               );
             })}>
             {t(lang, 'fat.loop.preview')}
-          </button>
-          <button type="button" data-testid="loop-generate-commit" className={btnCls}
+          </Button>
+          <Button data-testid="loop-generate-commit" 
             disabled={!canEdit || busy || genPreview === null || genPreview.procedure === null}
             onClick={() => void run(async () => {
               if (genPreview === null) return;
@@ -252,7 +253,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               setNotice(`${t(lang, 'fat.procedures.saved')}: ${saved.id} v${String(saved.version)}`);
             })}>
             {t(lang, 'fat.loop.commit')}
-          </button>
+          </Button>
         </div>
         {genPreview !== null && genPreview.diagnostics.length > 0 && (
           <ul className="mt-2 max-h-40 overflow-auto text-sm">
@@ -272,7 +273,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               disabled={!canEdit}
               onChange={(e) => { setImportFile(e.target.files?.[0] ?? null); }} />
           </label>
-          <button type="button" data-testid="loop-import-preview" className={btnCls}
+          <Button data-testid="loop-import-preview" 
             disabled={!canEdit || busy || importFile === null || procedureId === ''}
             onClick={() => void run(async () => {
               if (importFile === null) return;
@@ -293,8 +294,8 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               setNotice(`${String(preview.updatedTags.length)} tag: ${preview.updatedTags.join(', ')}`);
             })}>
             {t(lang, 'fat.loop.importPreview')}
-          </button>
-          <button type="button" data-testid="loop-import-commit" className={btnCls}
+          </Button>
+          <Button data-testid="loop-import-commit" 
             disabled={!canEdit || busy || importPreview === null || importPreview.procedure === null}
             onClick={() => void run(async () => {
               if (importPreview === null) return;
@@ -305,7 +306,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               setNotice(`${t(lang, 'fat.procedures.saved')}: ${saved.id} v${String(saved.version)}`);
             })}>
             {t(lang, 'fat.loop.importCommit')}
-          </button>
+          </Button>
         </div>
         {importPreview !== null && importPreview.diagnostics.length > 0 && (
           <ul className="mt-2 max-h-40 overflow-auto text-sm">
@@ -333,7 +334,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
             <input data-testid="loop-baseline" className={inputCls} value={baselineId}
               onChange={(e) => { setBaselineId(e.target.value); }} />
           </label>
-          <button type="button" data-testid="loop-create-session" className={btnCls}
+          <Button data-testid="loop-create-session" 
             disabled={!canEdit || busy || procedureId === ''}
             onClick={() => void run(async () => {
               const created = await createFatSession({
@@ -344,7 +345,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
               await openSession(created.id);
             })}>
             {t(lang, 'fat.loop.createSession')}
-          </button>
+          </Button>
           <label className="flex flex-col text-sm">
             {t(lang, 'fat.loop.session')}
             <select data-testid="loop-session-select" className={inputCls} value={sessionId}
@@ -359,7 +360,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
             </select>
           </label>
           {detail !== null && detail.state === 'draft' && (
-            <button type="button" data-testid="loop-ready" className={btnCls}
+            <Button data-testid="loop-ready" 
               disabled={!canEdit || busy}
               onClick={() => void run(async () => {
                 setDetail(await transitionFatSession(detail.id, 'ready', {
@@ -368,24 +369,24 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                 await reload();
               })}>
               {t(lang, 'fat.loop.ready')}
-            </button>
+            </Button>
           )}
           {detail !== null && detail.state === 'ready' && (
-            <button type="button" data-testid="loop-running" className={btnCls}
+            <Button data-testid="loop-running" 
               disabled={!canEdit || busy}
               onClick={() => void run(async () => {
                 setDetail(await transitionFatSession(detail.id, 'running'));
                 await reload();
               })}>
               {t(lang, 'fat.loop.running')}
-            </button>
+            </Button>
           )}
-          <button type="button" className={btnCls}
+          <Button 
             onClick={() => {
               if (projectId !== null) navigate(`/p/${projectId}/reports`);
             }}>
             {t(lang, 'fat.loop.report')}
-          </button>
+          </Button>
         </div>
         {detail !== null && (
           <p className="mt-2 text-sm">
@@ -460,11 +461,11 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                             }} />
                         </td>
                         <td className="p-2">
-                          <button type="button" className="min-h-11 text-left underline"
+                          <Button variant="ghost" className="text-left"
                             onClick={() => { setStepId(step.id); setMeasured({}); }}>
                             {loop?.tag} ({loop?.signalKind})
                             {loop?.unbound === true ? ` ${t(lang, 'fat.loop.unbound')}` : ''}
-                          </button>
+                          </Button>
                           {(loop?.warnings.length ?? 0) > 0 && (
                             <span className="block text-xs">{loop?.warnings.join(' ')}</span>
                           )}
@@ -493,7 +494,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                   onChange={(e) => { setBulkConfirm(e.target.checked); }} />
                 {t(lang, 'fat.loop.bulkConfirm')}
               </label>
-              <button type="button" data-testid="loop-bulk-submit" className={btnCls}
+              <Button data-testid="loop-bulk-submit" 
                 disabled={!canEdit || busy || !bulkConfirm || ticked.size === 0}
                 onClick={() => void run(async () => {
                   const entries = steps
@@ -509,7 +510,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                   await reload();
                 })}>
                 {t(lang, 'fat.loop.bulkSubmit')}
-              </button>
+              </Button>
             </div>
           </section>
 
@@ -585,7 +586,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                       <option value="C">C</option>
                     </select>
                   </label>
-                  <button type="button" data-testid="loop-submit" className={btnCls}
+                  <Button data-testid="loop-submit" 
                     disabled={!canEdit || busy}
                     onClick={() => void run(async () => {
                       const result = await writeLoopResult(detail.id, selected.id, {
@@ -599,13 +600,13 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                       await reload();
                     })}>
                     {t(lang, 'fat.loop.submit')}
-                  </button>
+                  </Button>
                   <label className="flex flex-col text-sm">
                     {t(lang, 'fat.loop.reason')}
                     <input data-testid="loop-reason" className={inputCls} value={reason}
                       disabled={!canEdit} onChange={(e) => { setReason(e.target.value); }} />
                   </label>
-                  <button type="button" data-testid="loop-na" className={btnCls}
+                  <Button data-testid="loop-na" 
                     disabled={!canEdit || busy}
                     onClick={() => void run(async () => {
                       await writeLoopResult(detail.id, selected.id, {
@@ -615,19 +616,19 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                       await reload();
                     })}>
                     {t(lang, 'fat.loop.na')}
-                  </button>
+                  </Button>
                   {role === 'witness' && selected.witnessRequired && (
-                    <button type="button" data-testid="loop-witness-confirm" className={btnCls}
+                    <Button data-testid="loop-witness-confirm" 
                       disabled={busy}
                       onClick={() => void run(async () => {
                         await confirmFatWitness(detail.id, { stepId: selected.id });
                         await openSession(detail.id);
                       })}>
                       {t(lang, 'fat.loop.witnessConfirm')}
-                    </button>
+                    </Button>
                   )}
                   {(role === 'witness' || canEdit) && (
-                    <button type="button" data-testid="loop-create-punch" className={btnCls}
+                    <Button data-testid="loop-create-punch" 
                       disabled={busy || punchTitle.trim() === ''}
                       onClick={() => void run(async () => {
                         await createFatPunch({
@@ -638,7 +639,7 @@ export default function FatLoopcheckView({ lang, projectId, navigate }: RouteVie
                         setNotice(punchTitle.trim());
                       })}>
                       Punch
-                    </button>
+                    </Button>
                   )}
                 </div>
               </>

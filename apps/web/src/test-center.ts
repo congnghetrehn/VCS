@@ -61,14 +61,14 @@ export function firstFailedTest(tests: TestResultWire[]): TestResultWire | undef
 export function statusTone(status: TestStatus): string {
   switch (status) {
     case 'PASS':
-      return 'text-green-700 dark:text-green-400';
+      return 'text-status-passed-fg';
     case 'FAIL':
     case 'ERROR':
-      return 'text-red-700 dark:text-red-400';
+      return 'text-status-failed-fg';
     case 'SKIP':
     case 'NOT_RUN':
-      return 'text-gray-500 dark:text-gray-400';
+      return 'text-muted';
     case 'UNBOUND':
-      return 'text-amber-700 dark:text-amber-400';
+      return 'text-status-unbound-fg';
   }
 }

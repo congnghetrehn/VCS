@@ -10,6 +10,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { legacyViewForRoutePath, legacyViewRoute } from './legacy-routes.js';
+import { Button } from '../ui/Button.js';
 
 export default function LegacyRouteView(props: RouteViewProps) {
   const view: LegacyView = legacyViewForRoutePath(props.routePath ?? '') ?? 'tags';
@@ -27,7 +28,7 @@ export default function LegacyRouteView(props: RouteViewProps) {
     <div data-testid="legacy-route">
       {(mismatch || noneOpen) && (
         <div
-          className="flex flex-wrap items-center gap-3 border-b border-line bg-warn-bg px-4 py-2 text-warn"
+          className="flex flex-wrap items-center gap-3 border-b border-notice-warning-border bg-notice-warning-bg px-4 py-2 text-notice-warning-fg"
           role="alert"
           data-testid="legacy-banner"
         >
@@ -37,10 +38,8 @@ export default function LegacyRouteView(props: RouteViewProps) {
               : t(props.lang, 'legacy.banner.none')}
           </span>
           {(
-            <button
-              type="button"
+            <Button
               data-testid="legacy-banner-open"
-              className="min-h-11 rounded border border-line px-3"
               onClick={() => {
                 void openProject(routeProjectId).then(() => {
                   window.location.assign((props.routePath ?? '').replace(':p', routeProjectId));
@@ -48,7 +47,7 @@ export default function LegacyRouteView(props: RouteViewProps) {
               }}
             >
               {t(props.lang, 'legacy.banner.open')}
-            </button>
+            </Button>
           )}
         </div>
       )}

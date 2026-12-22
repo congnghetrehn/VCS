@@ -27,11 +27,15 @@ import { t, type Lang } from '../i18n/index.js';
 import { TraceChart } from '../run/TraceChart.js';
 import type { TraceSignal } from '../run/trace-data.js';
 import { CodeEditor } from '../ui/CodeEditor.js';
+import { chartColor } from '../ui/tokens.js';
 import {
   collectLiterals,
   dominantEquipment,
   type RawRecord,
 } from './builder-core.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 export interface BuilderPanelsProps {
   lang: Lang;
@@ -91,9 +95,9 @@ function YamlPanel(props: BuilderPanelsProps) {
     <section className="mt-4" data-testid="builder-panel-yaml">
       <h2 className="font-semibold">{t(lang, 'verify.builder.tab.yaml')}</h2>
       {yamlError && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3" data-testid="builder-yaml-error">
+        <Alert level="warning" lang={lang} testId="builder-yaml-error">
           {t(lang, 'verify.builder.yamlError')}
-        </p>
+        </Alert>
       )}
       <div className="mt-2">
         <CodeEditor
@@ -106,10 +110,9 @@ function YamlPanel(props: BuilderPanelsProps) {
           onChange={setYaml}
         />
       </div>
-      <button
-        type="button"
+      <Button
         data-testid="builder-yaml-apply"
-        className="mt-2 min-h-11 rounded border border-line px-4"
+        className="mt-2"
         disabled={props.readOnly}
         onClick={() => {
           void (async () => {
@@ -141,12 +144,11 @@ function YamlPanel(props: BuilderPanelsProps) {
         }}
       >
         {t(lang, 'verify.builder.yamlApply')}
-      </button>
+      </Button>
     </section>
   );
 }
 
-const TRACE_COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2'];
 
 function DraftPanel(props: BuilderPanelsProps) {
   const { lang, doc } = props;
@@ -178,7 +180,7 @@ function DraftPanel(props: BuilderPanelsProps) {
       id: tag,
       stepped: true,
       label: tag,
-      color: TRACE_COLORS[i % TRACE_COLORS.length] as string,
+      color: chartColor(i),
       points,
     }));
   }, [result]);
@@ -218,10 +220,9 @@ function DraftPanel(props: BuilderPanelsProps) {
       <h2 className="font-semibold">{t(lang, 'verify.builder.tab.draft')}</h2>
       <p className="text-muted">{t(lang, 'verify.builder.draftNote')}</p>
       <div className="mt-2 flex gap-2">
-        <button
-          type="button"
+        <Button
           data-testid="builder-draft-run"
-          className="min-h-11 rounded border border-line px-4 font-semibold"
+          
           disabled={!props.canDraft || state === 'queued' || state === 'running'}
           onClick={() => {
             void run();
@@ -230,23 +231,22 @@ function DraftPanel(props: BuilderPanelsProps) {
           {state === 'queued' || state === 'running'
             ? t(lang, 'verify.builder.draftRunning')
             : t(lang, 'verify.builder.draftRun')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           data-testid="builder-draft-cancel"
-          className="min-h-11 rounded border border-line px-4"
+          
           disabled={jobId === null || (state !== 'queued' && state !== 'running')}
           onClick={() => {
             if (jobId !== null) void cancelBuilderDraft(jobId).catch(() => undefined);
           }}
         >
           {t(lang, 'verify.builder.draftCancel')}
-        </button>
+        </Button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3">
+        <Alert level="warning" lang={lang}>
           {error}
-        </p>
+        </Alert>
       )}
       {state !== null && (
         <p className="mt-2" data-testid="builder-draft-state">
@@ -257,9 +257,9 @@ function DraftPanel(props: BuilderPanelsProps) {
       {result !== null && (
         <>
           {result.error !== undefined && (
-            <p role="alert" className="mt-2 rounded border border-red-400 p-3">
+            <Alert level="warning" lang={lang}>
               {result.error.code}: {result.error.message}
-            </p>
+            </Alert>
           )}
           {result.warnings.map((w) => (
             <p key={w.code} className="mt-1 font-mono text-sm">
@@ -496,7 +496,7 @@ function ParameterizePanel(props: BuilderPanelsProps) {
                 <select
                   aria-label={`${t(lang, 'verify.builder.paramType')} ${row.path}`}
                   data-testid={`builder-param-type-${String(i)}`}
-                  className="min-h-11 rounded border border-line bg-surface px-2"
+                  className={inputClassName}
                   value={row.type}
                   disabled={!props.canEdit}
                   onChange={(e) => {
@@ -520,10 +520,9 @@ function ParameterizePanel(props: BuilderPanelsProps) {
       </table>
 
       <div className="mt-3 flex gap-2">
-        <button
-          type="button"
+        <Button
           data-testid="builder-param-preview"
-          className="min-h-11 rounded border border-line px-4"
+          
           disabled={!props.canEdit}
           onClick={() => {
             void (async () => {
@@ -537,11 +536,10 @@ function ParameterizePanel(props: BuilderPanelsProps) {
           }}
         >
           {t(lang, 'verify.builder.paramPreview')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           data-testid="builder-param-apply"
-          className="min-h-11 rounded border border-line px-4 font-semibold"
+          
           disabled={!props.canEdit}
           onClick={() => {
             void (async () => {
@@ -558,15 +556,15 @@ function ParameterizePanel(props: BuilderPanelsProps) {
           }}
         >
           {t(lang, 'verify.builder.paramApply')}
-        </button>
+        </Button>
       </div>
       {error !== null && (
-        <p role="alert" className="mt-2 rounded border border-red-400 p-3" data-testid="builder-param-error">
+        <Alert level="warning" lang={lang} testId="builder-param-error">
           {error}
-        </p>
+        </Alert>
       )}
       {saved !== null && (
-        <p className="mt-2 rounded border border-green-600 p-3" data-testid="builder-param-saved">
+        <p className="mt-2 rounded border border-notice-success-border p-3" data-testid="builder-param-saved">
           {saved}
         </p>
       )}

@@ -31,7 +31,9 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { fatBtnCls as btnCls, fatInputCls as inputCls } from './fat-shared.js';
+import { fatInputCls as inputCls } from './fat-shared.js';
+import { Alert } from '../ui/Alert.js';
+import { Button } from '../ui/Button.js';
 
 const OPERATORS = [
   'M-NEG',
@@ -263,16 +265,15 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
   if (list === null) {
     return (
       <div data-testid="mut-error">
-        <p role="alert">{error}</p>
-        <button
-          type="button"
-          className={btnCls}
+        <Alert level="error" lang={lang}>{error}</Alert>
+        <Button
+          
           onClick={() => {
             void reload();
           }}
         >
           {t(lang, 'verify.mutation.retry')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -286,9 +287,9 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
         <p className="text-sm">{t(lang, 'verify.mutation.subtitle')}</p>
         {!canEdit && <p data-testid="mut-readonly">{t(lang, 'verify.mutation.readOnly')}</p>}
         {error !== null && (
-          <p role="alert" data-testid="mut-error">
+          <Alert level="error" lang={lang} testId="mut-error">
             {error}
-          </p>
+          </Alert>
         )}
         {notice !== null && <p data-testid="mut-notice">{notice}</p>}
       </header>
@@ -427,10 +428,9 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
           ))}
         </div>
         <div className="space-x-2">
-          <button
-            type="button"
+          <Button
             data-testid="mut-run"
-            className={btnCls}
+            
             disabled={!canEdit || busy || list.total === 0}
             onClick={() => {
               void doRun();
@@ -439,21 +439,20 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
             {busy && progress !== null
               ? `${t(lang, 'verify.mutation.running')} ${String(progress)}%`
               : t(lang, 'verify.mutation.run')}
-          </button>
+          </Button>
           {progress !== null && (
             <span data-testid="mut-progress">{String(progress)}%</span>
           )}
           {activeRunId !== null && canEdit && (
-            <button
-              type="button"
+            <Button
               data-testid="mut-cancel"
-              className={btnCls}
+              
               onClick={() => {
                 void doCancel();
               }}
             >
               {t(lang, 'verify.mutation.cancel')}
-            </button>
+            </Button>
           )}
         </div>
       </fieldset>
@@ -466,10 +465,9 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
           <ul data-testid="mut-runs">
             {runs.map((run) => (
               <li key={run.id}>
-                <button
-                  type="button"
+                <Button
                   data-testid={`mut-run-item-${run.id}`}
-                  className={btnCls}
+                  
                   onClick={() => {
                     void openRun(run.id).catch((err: unknown) => {
                       setError(err instanceof Error ? err.message : String(err));
@@ -481,7 +479,7 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
                   {run.score !== undefined
                     ? ` · ${pct(run.score.classifiedScorePercent)} (${String(run.score.killed)}/${String(run.score.classifiedDenominator)})`
                     : ''}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -533,32 +531,29 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
             </p>
           )}
           <div className="space-x-2">
-            <button
-              type="button"
+            <Button
               data-testid="mut-report-html"
-              className={btnCls}
+              
               disabled={busy}
               onClick={() => {
                 void doReport('html');
               }}
             >
               {t(lang, 'verify.mutation.reportHtml')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="mut-report-xlsx"
-              className={btnCls}
+              
               disabled={busy}
               onClick={() => {
                 void doReport('xlsx');
               }}
             >
               {t(lang, 'verify.mutation.reportXlsx')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="mut-package"
-              className={btnCls}
+              
               disabled={!canEdit || busy}
               onClick={() => {
                 void doPackage();
@@ -567,7 +562,7 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
               {detail.status === 'done'
                 ? t(lang, 'verify.mutation.package')
                 : t(lang, 'verify.mutation.packageDraft')}
-            </button>
+            </Button>
             <label>
               {t(lang, 'verify.mutation.verifyPackage')}{' '}
               <input
@@ -613,16 +608,15 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
               {filteredResults.map((r) => (
                 <tr key={r.id} data-testid={`mut-row-${r.id}`}>
                   <td>
-                    <button
-                      type="button"
-                      className={btnCls}
+                    <Button
+                      
                       data-testid={`mut-select-${r.id}`}
                       onClick={() => {
                         setSelectedMutant(r.id);
                       }}
                     >
                       {r.id}
-                    </button>
+                    </Button>
                   </td>
                   <td>{r.operator}</td>
                   <td>
@@ -688,17 +682,16 @@ export default function VerifyMutationView({ lang, projectId }: RouteViewProps) 
                       }}
                     />
                   </label>{' '}
-                  <button
-                    type="button"
+                  <Button
                     data-testid="mut-classify-save"
-                    className={btnCls}
+                    
                     disabled={!canEdit || busy || classifyReason.trim().length < 3}
                     onClick={() => {
                       void doClassify();
                     }}
                   >
                     {t(lang, 'verify.mutation.classifySave')}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

@@ -34,6 +34,9 @@ import { TraceChart, type TraceChartHandle } from '../run/TraceChart.js';
 import { traceColor, type TraceSignal } from '../run/trace-data.js';
 import { useRunLayouts } from '../run/use-run-layouts.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const MAX_SIGNALS = 16;
 
@@ -229,9 +232,9 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
       <RunTabs lang={lang} projectId={projectId} active="scope" navigate={navigate} />
       <RunLayoutBar lang={lang} layouts={layouts} canSave={canSave} />
       {(notice !== null || layouts.error !== null) && (
-        <p className="mt-2 text-sm font-semibold" role="alert" data-testid="scope-notice">
+        <Alert level="warning" lang={lang} testId="scope-notice">
           {notice ?? layouts.error}
-        </p>
+        </Alert>
       )}
       {droppedLive > 0 && (
         <p className="mt-1 text-sm" data-testid="scope-dropped-live">
@@ -243,7 +246,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.scope.signal')}
           <input
-            className="min-h-11 rounded border border-line bg-surface px-2"
+            className={inputClassName}
             list="scope-tag-list"
             data-testid="scope-add-signal"
             value={addDraft}
@@ -255,9 +258,8 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
             <option key={def.name} value={def.name} />
           ))}
         </datalist>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+        <Button
+          
           disabled={addDraft.trim() === '' || signalTags.length >= MAX_SIGNALS}
           data-testid="scope-add-signal-btn"
           onClick={() => {
@@ -271,7 +273,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
           }}
         >
           {t(lang, 'run.scope.addSignal')}
-        </button>
+        </Button>
         <span className="text-sm text-muted" data-testid="scope-signal-count">
           {signalTags.length}/{MAX_SIGNALS}
         </span>
@@ -290,78 +292,69 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
             }}
           />
         </label>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        <Button
+          
           data-testid="scope-mode"
           onClick={() => { setPinned(pinned === null ? range : null); }}
         >
           {pinned === null ? t(lang, 'run.scope.pinned') : t(lang, 'run.scope.live')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-zoom-in"
           onClick={() => { setPinned(zoomRange(range, 0.5)); }}
         >
           {t(lang, 'run.scope.zoomIn')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-zoom-out"
           onClick={() => { setPinned(zoomRange(range, 2)); }}
         >
           {t(lang, 'run.scope.zoomOut')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-pan-left"
           onClick={() => { setPinned(panRange(range, -(range.to - range.from) / 4)); }}
         >
           {t(lang, 'run.scope.panLeft')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-pan-right"
           onClick={() => { setPinned(panRange(range, (range.to - range.from) / 4)); }}
         >
           {t(lang, 'run.scope.panRight')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-live"
           onClick={() => { setPinned(null); }}
         >
           {t(lang, 'run.scope.zoomReset')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-refresh-history"
           onClick={() => { void reloadHistory(); }}
         >
           {t(lang, 'run.scope.refreshHistory')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-export-csv"
           onClick={exportCsv}
         >
           {t(lang, 'run.scope.exportCsv')}
-        </button>
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        </Button>
+        <Button
+          
           data-testid="scope-export-png"
           onClick={exportPng}
         >
           {t(lang, 'run.scope.exportPng')}
-        </button>
+        </Button>
       </div>
 
       {signals.length === 0 ? (
@@ -450,9 +443,8 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
                   }}
                 />
               </label>
-              <button
-                type="button"
-                className="min-h-11 rounded border border-line px-2"
+              <Button
+                
                 data-testid={`scope-remove-${signal.tag}`}
                 onClick={() => {
                   layouts.updateActiveLayout((l) => ({
@@ -462,7 +454,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
                 }}
               >
                 {t(lang, 'run.scope.remove')}
-              </button>
+              </Button>
             </li>
           );
         })}
@@ -473,7 +465,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.scope.trigger.mode')}
           <select
-            className="min-h-11 rounded border border-line bg-surface px-2"
+            className={inputClassName}
             data-testid="scope-trigger-mode"
             value={trigger?.mode ?? 'off'}
             onChange={(e) => {
@@ -489,7 +481,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.scope.trigger.tag')}
           <input
-            className="min-h-11 rounded border border-line bg-surface px-2"
+            className={inputClassName}
             list="scope-tag-list"
             data-testid="scope-trigger-tag"
             value={trigger?.tag ?? ''}
@@ -508,7 +500,7 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
         <label className="flex flex-col gap-1 text-sm">
           {t(lang, 'run.scope.trigger.edge')}
           <select
-            className="min-h-11 rounded border border-line bg-surface px-2"
+            className={inputClassName}
             data-testid="scope-trigger-edge"
             value={trigger?.edge ?? 'rising'}
             onChange={(e) => {
@@ -551,15 +543,14 @@ export default function RunScopeView({ lang, projectId, navigate }: RouteViewPro
             onChange={(e) => { updateTrigger({ postMs: Math.max(0, Number(e.target.value) || 0) }); }}
           />
         </label>
-        <button
-          type="button"
-          className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+        <Button variant="primary"
+          
           disabled={trigger === undefined || trigger.mode === 'off'}
           data-testid="scope-trigger-find"
           onClick={findAndPinTrigger}
         >
           {t(lang, 'run.scope.trigger.find')}
-        </button>
+        </Button>
         {triggerAt !== null && (
           <span className="text-sm font-semibold" data-testid="scope-trigger-at">
             {t(lang, 'run.scope.trigger.at')} {triggerAt} ms

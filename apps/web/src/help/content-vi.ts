@@ -1,0 +1,953 @@
+// Nội dung Help vi khai báo có cấu trúc — @vcs/web (P6.7.0).
+// Nạp lười qua content.ts; không chôn chuỗi dài trong component.
+// Ba lớp: overview/workflow/contextual (bổ sung anh Tiến 16:40 22/12).
+import type { HelpContent } from './help-core.js';
+
+export const HELP_CONTENT_VI: HelpContent = {
+  "shell": {
+    "title": "Khung ứng dụng, giao diện và vai trò",
+    "purpose": "Khung chung quanh mọi màn: menu module, thanh mô phỏng, dock Problems/Events/Jobs, chọn giao diện sáng/tối/HMI-calm, ngôn ngữ và vai trò.",
+    "when": "Mọi lúc làm việc; đổi giao diện khi chuyển giữa văn phòng (sáng/tối) và phòng vận hành (HMI-calm theo ISA-101).",
+    "steps": [
+      "Chọn module ở menu trái; màn chi tiết mở trong vùng chính.",
+      "Đổi giao diện/ngôn ngữ ở thanh trên; lựa chọn được ghi nhớ trên máy này.",
+      "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs).",
+      "Bấm Trợ giúp hoặc phím ? để mở trợ giúp của màn hiện tại."
+    ],
+    "statuses": [
+      "Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn kèm biểu tượng và chữ.",
+      "HMI-calm: nền trung tính, trạng thái thường xám; màu mạnh chỉ cho bất thường (lỗi, chặn, bẩn, miễn trừ).",
+      "Nhãn vai trò cho biết quyền hiện tại; nút bị khóa kèm lý do khi vai trò không đủ quyền."
+    ],
+    "errors": [
+      "AUTH-E001: chưa xác thực hoặc token vai trò không hợp lệ — đăng nhập lại bằng token vai trò.",
+      "AUTH-E002: vai trò hiện tại không có quyền — đổi vai trò hoặc nhờ engineer thực hiện.",
+      "JOB-E001: việc nền lỗi — mở dock Jobs xem mã chẩn đoán và nhật ký."
+    ],
+    "limits": [
+      "Giao diện là bản web chạy trên máy chủ VCS; chưa có vỏ desktop Electron (spike đóng gói ở M6.7).",
+      "Token vai trò lưu phía máy chủ dạng băm; trình duyệt không giữ mật khẩu."
+    ]
+  },
+  "shortcuts": {
+    "title": "Phím tắt và bảng lệnh",
+    "purpose": "Thao tác nhanh bằng bàn phím: mở bảng lệnh, trợ giúp, điều hướng module mà không cần chuột.",
+    "when": "Khi làm việc lâu trên desktop; trên tablet dùng nút chạm (mục tiêu chạm tối thiểu 44px).",
+    "steps": [
+      "Ctrl+K (hoặc Cmd+K): mở bảng lệnh, gõ tên màn/chủ đề rồi Enter.",
+      "Phím ?: mở panel Trợ giúp của màn hiện tại.",
+      "Esc: đóng panel/hộp thoại và trả tiêu điểm về nút đã mở.",
+      "Tab/Shift+Tab: di chuyển tiêu điểm; vòng tiêu điểm luôn nhìn thấy."
+    ],
+    "statuses": [
+      "Tiêu điểm bàn phím có viền rõ ở mọi giao diện.",
+      "Chuyển động giảm theo cài đặt prefers-reduced-motion của hệ điều hành."
+    ],
+    "errors": [
+      "Phím ? không mở trợ giúp khi đang gõ trong ô nhập — bấm nút Trợ giúp ở thanh trên."
+    ],
+    "limits": [
+      "Phím tắt không hoạt động trong màn legacy nhúng."
+    ]
+  },
+  "help": {
+    "title": "Trợ giúp và tìm kiếm",
+    "purpose": "Tìm hướng dẫn theo từ khóa, module hoặc mã chẩn đoán; mỗi chủ đề gồm mục đích, bước làm, ý nghĩa trạng thái, lỗi thường gặp và giới hạn.",
+    "when": "Khi gặp mã chẩn đoán lạ, trạng thái không rõ, hoặc lần đầu dùng một màn.",
+    "steps": [
+      "Bấm Trợ giúp hoặc phím ? để xem chủ đề của màn hiện tại mà không mất ngữ cảnh.",
+      "Gõ từ khóa (có dấu hoặc không dấu) hoặc mã chẩn đoán như FAT-E001 để tìm.",
+      "Mở trang Trợ giúp đầy đủ để xem mọi chủ đề theo module.",
+      "Từ thông báo lỗi có mã chẩn đoán, bấm liên kết trợ giúp để tới đúng chủ đề."
+    ],
+    "statuses": [
+      "Kết quả tìm xếp theo độ khớp: mã chẩn đoán và tiêu đề nặng hơn nội dung."
+    ],
+    "errors": [
+      "Không thấy chủ đề: thử từ khóa ngắn hơn hoặc thuật ngữ tiếng Anh tương đương."
+    ],
+    "limits": [
+      "Nội dung trợ giúp là tài liệu tĩnh đi kèm bản cài, dùng được ngoại tuyến; chưa có tour hướng dẫn/video (P6.7.3)."
+    ]
+  },
+  "projects": {
+    "title": "Workspace và dự án",
+    "purpose": "Mở, tạo và chuyển dự án trong workspace; mỗi dự án là một thư mục định nghĩa trên đĩa, kết quả chạy lưu ở cơ sở dữ liệu và gói bằng chứng.",
+    "when": "Đầu phiên làm việc, hoặc khi bắt đầu dự án commissioning mới.",
+    "steps": [
+      "Chọn dự án trong danh sách để mở bảng điều khiển của dự án.",
+      "Tạo dự án mới bằng trình hướng dẫn: tên, mẫu khởi đầu, xác nhận.",
+      "Kiểm tra trạng thái bẩn (dirty) trước khi chuyển dự án."
+    ],
+    "statuses": [
+      "Dirty (bẩn): định nghĩa đã đổi so với baseline đã khóa — kèm biểu tượng và chữ, không chỉ màu.",
+      "Locked (đã khóa): baseline/FAT đã khóa, không sửa trực tiếp."
+    ],
+    "errors": [
+      "PJ-E001: dự án không hợp lệ — xem chi tiết chẩn đoán trong thông báo.",
+      "WA-E001: workspace không hợp lệ — kiểm tra workspace.yaml."
+    ],
+    "limits": [
+      "Chưa hỗ trợ nhiều người sửa cùng lúc trên cùng dự án."
+    ]
+  },
+  "dashboard": {
+    "title": "Bảng điều khiển dự án",
+    "purpose": "Tổng quan một dự án: trạng thái dữ liệu, kiểm chứng, FAT và việc đang chờ, để biết bước tiếp theo.",
+    "when": "Sau khi mở dự án và trước mỗi buổi FAT/commissioning.",
+    "steps": [
+      "Đọc các thẻ trạng thái theo module.",
+      "Bấm vào thẻ để tới màn chi tiết tương ứng.",
+      "Kiểm tra mục việc chờ và lỗi gần nhất ở dock Problems."
+    ],
+    "statuses": [
+      "Passed/Failed/Blocked kèm biểu tượng và chữ; Blocked nghĩa là thiếu điều kiện tiên quyết, không phải lỗi chương trình."
+    ],
+    "errors": [
+      "Thẻ trống nghĩa là chưa có dữ liệu chạy — chạy kiểm chứng hoặc tạo phiên FAT trước."
+    ],
+    "limits": [
+      "Số liệu là ảnh chụp từ cơ sở dữ liệu tại thời điểm tải; tải lại trang để cập nhật."
+    ]
+  },
+  "data-sources": {
+    "title": "Nguồn dữ liệu và nhập dữ liệu",
+    "purpose": "Khai báo và nhập IO list, tag list, bảng thiết bị từ Excel/CSV/export TIA vào dự án.",
+    "when": "Khi nhận dữ liệu mới hoặc cập nhật danh sách tín hiệu.",
+    "steps": [
+      "Chọn loại nguồn và tải file mẫu nếu cần.",
+      "Tải file lên, xem staging và ánh xạ cột.",
+      "Xác nhận nhập; đọc chẩn đoán từng dòng lỗi.",
+      "Chạy kiểm nhất quán sau khi nhập."
+    ],
+    "statuses": [
+      "Dòng lỗi hiển thị mã và vị trí; nhập một phần không âm thầm bỏ dòng."
+    ],
+    "errors": [
+      "SRC-E001/IO-E001: file hoặc cột không đúng định dạng — sửa file nguồn rồi nhập lại."
+    ],
+    "limits": [
+      "Import SCADA chưa có mẫu thật; kiểm tra kỹ ánh xạ cột với dữ liệu công ty."
+    ]
+  },
+  "data-consistency": {
+    "title": "Kiểm tra nhất quán dữ liệu",
+    "purpose": "Kiểm chéo giữa các nguồn: tag thiếu/thừa, địa chỉ trùng, kiểu lệch, thiết bị không khớp.",
+    "when": "Sau mỗi lần nhập dữ liệu và trước khi sinh test/FAT.",
+    "steps": [
+      "Chạy kiểm nhất quán.",
+      "Lọc theo mức error/warning.",
+      "Mở chi tiết từng lệch, sửa ở nguồn gốc.",
+      "Chạy lại tới khi hết error."
+    ],
+    "statuses": [
+      "Error chặn bước sau; warning là điểm cần rà soát."
+    ],
+    "errors": [
+      "CON-E001: lệch cấu trúc nguồn — xem gợi ý trong chẩn đoán.",
+      "CON-W001: cảnh báo nhất quán — ghi nhận hoặc sửa trước FAT."
+    ],
+    "limits": [
+      "Kiểm nhất quán không chứng minh dữ liệu đúng với hiện trường; vẫn cần loop check."
+    ]
+  },
+  "data-topology": {
+    "title": "Topology thiết bị",
+    "purpose": "Sơ đồ thiết bị và liên kết vật liệu/tín hiệu/interlock để rà soát cấu trúc nhà máy.",
+    "when": "Khi rà soát thiết kế hoặc truy vết ảnh hưởng của một thiết bị.",
+    "steps": [
+      "Chọn thiết bị trên sơ đồ.",
+      "Xem liên kết vào/ra và interlock.",
+      "Lọc theo khu vực/loại thiết bị."
+    ],
+    "statuses": [
+      "Cạnh vật liệu/tín hiệu/interlock phân biệt bằng màu kèm nhãn; interlock đỏ là an toàn."
+    ],
+    "errors": [
+      "TOP-E001: liên kết topology không hợp lệ — kiểm tra khai báo thiết bị."
+    ],
+    "limits": [
+      "Sơ đồ là bản khai báo, không phải P&ID chính thức."
+    ]
+  },
+  "data-design-review": {
+    "title": "Rà soát thiết kế",
+    "purpose": "Danh sách finding rà soát thiết kế sinh từ dữ liệu và quy tắc, để xử lý trước FAT.",
+    "when": "Sau kiểm nhất quán, trong buổi review thiết kế.",
+    "steps": [
+      "Mở danh sách finding theo mức.",
+      "Gán xử lý: sửa, chấp nhận có lý do, hoặc hoãn.",
+      "Chạy lại rà soát để xác nhận đã hết."
+    ],
+    "statuses": [
+      "Finding mở/đã xử lý kèm chữ; chấp nhận phải có lý do."
+    ],
+    "errors": [
+      "DR-001: cause không có effect trong ma trận C&E — bổ sung hoặc xóa cause thừa."
+    ],
+    "limits": [
+      "Quy tắc rà soát chưa phủ mọi tiêu chuẩn công ty; bổ sung theo dự án."
+    ]
+  },
+  "data-refs": {
+    "title": "Tham chiếu và truy vết",
+    "purpose": "Xem một đối tượng được tham chiếu ở đâu để đổi tên/xóa an toàn.",
+    "when": "Trước khi đổi tên tag/thiết bị hoặc xóa định nghĩa.",
+    "steps": [
+      "Tìm đối tượng.",
+      "Xem mọi nơi tham chiếu.",
+      "Đổi tên qua chức năng rename để cập nhật đồng bộ."
+    ],
+    "statuses": [
+      "Tham chiếu hỏng hiển thị mức error kèm vị trí."
+    ],
+    "errors": [
+      "REF-E001: tham chiếu tới đối tượng không tồn tại."
+    ],
+    "limits": [
+      "Tham chiếu trong chương trình PLC ngoài VCS không truy vết được."
+    ]
+  },
+  "data-legacy": {
+    "title": "Màn legacy IO và C&E",
+    "purpose": "Màn cũ cho IO list và ma trận Cause & Effect trong lúc module dữ liệu mới hoàn thiện.",
+    "when": "Khi cần xem/sửa ma trận C&E theo cách cũ hoặc đối chiếu dữ liệu.",
+    "steps": [
+      "Mở màn legacy tương ứng từ menu dữ liệu.",
+      "Kiểm tra ma trận và xuất kết quả nếu cần.",
+      "Ưu tiên nhập dữ liệu qua Nguồn dữ liệu mới."
+    ],
+    "statuses": [
+      "Banner legacy nhắc đây là màn chuyển tiếp."
+    ],
+    "errors": [
+      "CE-E001: trùng id cause trong ma trận."
+    ],
+    "limits": [
+      "Màn legacy sẽ bị thay khi module mới đủ tính năng; không thêm tính năng mới ở đây."
+    ]
+  },
+  "model-equipment": {
+    "title": "Mô hình thiết bị",
+    "purpose": "Khai báo mô hình thiết bị (motor, van…) dùng cho mô phỏng và sinh test.",
+    "when": "Khi thiết lập dự án hoặc bổ sung loại thiết bị.",
+    "steps": [
+      "Chọn loại thiết bị từ thư viện.",
+      "Đặt tham số và gắn tag.",
+      "Kiểm tra trạng thái mô hình khi chạy."
+    ],
+    "statuses": [
+      "Tham số ngoài khoảng hiển thị cảnh báo kèm giá trị."
+    ],
+    "errors": [
+      "Thiếu gắn tag: thiết bị hiện UNBOUND, không tự đoán."
+    ],
+    "limits": [
+      "Mô hình quá trình đầy đủ thuộc M6.5; hiện là mô hình thiết bị cơ bản."
+    ]
+  },
+  "controller-setup": {
+    "title": "Thiết lập bộ điều khiển",
+    "purpose": "Khai báo adapter PLC/PLCSIM, nhập chương trình và kiểm tra kết nối bridge.",
+    "when": "Khi nối VCS với PLCSIM/TIA hoặc đổi instance.",
+    "steps": [
+      "Chọn adapter và phiên bản API.",
+      "Nhập chương trình/export từ TIA.",
+      "Kiểm tra kết nối và tag list.",
+      "Chạy thử ở Tổng quan chạy."
+    ],
+    "statuses": [
+      "Kết nối đạt/lỗi kèm mã BRG và gợi ý sửa."
+    ],
+    "errors": [
+      "BRG-E020: API PLCSIM không tương thích — kiểm tra phiên bản và probe.",
+      "BRG-E022: thiếu quyền Windows PlcSimUsers/TIA Openness."
+    ],
+    "limits": [
+      "Rig thật cần TIA V21.0 base + PLCSIM Advanced V8.0 Update 1 theo pin dự án."
+    ]
+  },
+  "run-overview": {
+    "title": "Tổng quan chạy mô phỏng",
+    "purpose": "Khởi động/dừng/tạm dừng mô phỏng, chọn bộ điều khiển và xem trạng thái tổng.",
+    "when": "Mỗi phiên kiểm tra logic hoặc trình diễn.",
+    "steps": [
+      "Chọn bộ điều khiển (SoftPlc/PLCSIM).",
+      "Bấm Chạy; theo dõi thời gian mô phỏng.",
+      "Tạm dừng/bước từng chu kỳ khi gỡ lỗi.",
+      "Dừng và lưu ghi hình nếu cần bằng chứng."
+    ],
+    "statuses": [
+      "Running xanh kèm biểu tượng chạy; Paused vàng kèm biểu tượng dừng tạm."
+    ],
+    "errors": [
+      "RUN-E001: không khởi động được — xem chẩn đoán kèm theo."
+    ],
+    "limits": [
+      "SoftPlc là mô phỏng logic, không thay thế kiểm chứng trên PLC thật."
+    ]
+  },
+  "run-watch": {
+    "title": "Watch tag và force giá trị",
+    "purpose": "Theo dõi giá trị tag trực tiếp và ghi/force giá trị để kiểm tra logic.",
+    "when": "Khi gỡ lỗi logic hoặc chuẩn bị điều kiện test.",
+    "steps": [
+      "Thêm tag vào bảng watch.",
+      "Đọc giá trị và chất lượng tín hiệu.",
+      "Ghi giá trị; force khi cần giữ cố định.",
+      "Bỏ force sau khi xong."
+    ],
+    "statuses": [
+      "Giá trị force hiển thị nhãn rõ; tag stale có cảnh báo."
+    ],
+    "errors": [
+      "RUN-E002: ghi tag thất bại — kiểm tra kiểu và quyền."
+    ],
+    "limits": [
+      "Force trên PLCSIM thật ảnh hưởng instance đang chạy; chỉ dùng khi đã thống nhất."
+    ]
+  },
+  "run-scope": {
+    "title": "Scope biểu đồ",
+    "purpose": "Ghi và xem biểu đồ tín hiệu theo thời gian, trigger và con trỏ đo.",
+    "when": "Khi phân tích đáp ứng, dao động hoặc trình tự khởi động.",
+    "steps": [
+      "Chọn tín hiệu và thang đo.",
+      "Đặt trigger nếu cần bắt sự kiện.",
+      "Chạy mô phỏng, dùng con trỏ A/B đo khoảng.",
+      "Xuất dữ liệu biểu đồ khi cần báo cáo."
+    ],
+    "statuses": [
+      "Màu chuỗi phân biệt, không dùng đỏ alarm cho dữ liệu thường; trigger đỏ là mốc bất thường."
+    ],
+    "errors": [
+      "Không có dữ liệu: kiểm tra mô phỏng đang chạy và tín hiệu đã chọn."
+    ],
+    "limits": [
+      "Hiệu năng biểu đồ 20k điểm đã kiểm trên máy thật; dự án lớn hơn cần đo lại."
+    ]
+  },
+  "run-faults": {
+    "title": "Tiêm lỗi",
+    "purpose": "Tiêm lỗi cảm biến/thiết bị để kiểm tra phản ứng bảo vệ và alarm.",
+    "when": "Khi kiểm chứng interlock và xử lý sự cố.",
+    "steps": [
+      "Chọn điểm tiêm lỗi và kiểu lỗi.",
+      "Kích hoạt lỗi trong lúc chạy.",
+      "Quan sát alarm/interlock ở Events và Watch.",
+      "Gỡ lỗi và xác nhận phục hồi."
+    ],
+    "statuses": [
+      "Lỗi đang tiêm hiển thị nhãn đỏ kèm chữ; gỡ lỗi phải xác nhận."
+    ],
+    "errors": [
+      "Không tiêm được: điểm lỗi chưa gắn mô hình thiết bị."
+    ],
+    "limits": [
+      "Tiêm lỗi trên rig thật cần quy trình an toàn riêng của nhà máy."
+    ]
+  },
+  "run-events": {
+    "title": "Sự kiện và alarm",
+    "purpose": "Nhật ký sự kiện/alarm theo thời gian mô phỏng để truy vết diễn biến.",
+    "when": "Sau mỗi phiên chạy hoặc khi alarm xuất hiện.",
+    "steps": [
+      "Lọc sự kiện theo mức/loại.",
+      "Bấm sự kiện để xem ngữ cảnh tag.",
+      "Xuất nhật ký cho báo cáo."
+    ],
+    "statuses": [
+      "Alarm chưa xác nhận nổi bật kèm biểu tượng; đã xác nhận vẫn lưu vết."
+    ],
+    "errors": [
+      "Thiếu sự kiện mong đợi: kiểm tra điều kiện sinh alarm và thời gian mô phỏng."
+    ],
+    "limits": [
+      "Nhật ký là bằng chứng mô phỏng, không phải historian nhà máy."
+    ]
+  },
+  "run-recordings": {
+    "title": "Ghi hình và phát lại",
+    "purpose": "Ghi phiên chạy (input journal) để phát lại tất định và dựng test từ ghi hình.",
+    "when": "Khi cần bằng chứng tái lập hoặc biến phiên chạy tay thành kiểm thử.",
+    "steps": [
+      "Bật ghi trước khi chạy.",
+      "Thực hiện thao tác; dừng ghi.",
+      "Phát lại và so hash kết quả.",
+      "Dựng test từ ghi hình trong Builder."
+    ],
+    "statuses": [
+      "Phát lại SoftPlc phải trùng hash; controller ngoài là best-effort kèm cảnh báo."
+    ],
+    "errors": [
+      "REC-E001: ghi hình hỏng/không phát lại được — xem chẩn đoán."
+    ],
+    "limits": [
+      "Recording giữ vô hạn tới khi engineer xóa tường minh; quản lý dung lượng thủ công."
+    ]
+  },
+  "run-snapshots": {
+    "title": "Snapshot trạng thái",
+    "purpose": "Chụp trạng thái mô phỏng để khôi phục nhanh một điều kiện kiểm tra.",
+    "when": "Trước chuỗi thao tác dài hoặc khi cần lặp lại điều kiện hiếm.",
+    "steps": [
+      "Tạo snapshot tại trạng thái mong muốn.",
+      "Đặt tên và ghi chú điều kiện.",
+      "Khôi phục khi cần; xác nhận mất trạng thái hiện tại."
+    ],
+    "statuses": [
+      "Khôi phục bị chặn khi điều kiện không khớp, kèm lý do."
+    ],
+    "errors": [
+      "Snapshot không tương thích phiên bản: tạo lại từ phiên hiện tại."
+    ],
+    "limits": [
+      "Snapshot không thay thế baseline kiểm chứng đã khóa."
+    ]
+  },
+  "run-controller": {
+    "title": "Điều khiển PLC/PLCSIM",
+    "purpose": "Xem trạng thái bộ điều khiển và lệnh run/stop/mode qua bridge.",
+    "when": "Khi vận hành instance PLCSIM trong phiên kiểm tra.",
+    "steps": [
+      "Kiểm tra instance và chế độ hiện tại.",
+      "Gửi lệnh run/stop khi đủ quyền.",
+      "Xác nhận trạng thái sau lệnh."
+    ],
+    "statuses": [
+      "Lệnh không khả dụng hiển thị lý do; trạng thái CPU kèm chữ."
+    ],
+    "errors": [
+      "BRG-E011: instance PLCSIM chưa chạy — power-on/run trước."
+    ],
+    "limits": [
+      "SingleStep qua bridge chưa chứng minh đầy đủ trên rig (OQ-473)."
+    ]
+  },
+  "verify-library": {
+    "title": "Thư viện kịch bản",
+    "purpose": "Thư viện mẫu kịch bản kiểm chứng theo model, có mẫu PASS và FAIL thật để học và tái dùng.",
+    "when": "Khi bắt đầu bộ test cho thiết bị/trình tự mới.",
+    "steps": [
+      "Lọc mẫu theo model.",
+      "Xem điều kiện trước và kết quả mong đợi.",
+      "Áp mẫu vào dự án và gắn binding lệnh PLC thật.",
+      "Chạy thử để xác nhận PASS/FAIL như khai báo."
+    ],
+    "statuses": [
+      "UNBOUND: mẫu chưa gắn lệnh PLC thật, không tính là đạt."
+    ],
+    "errors": [
+      "VF-E001: kịch bản không hợp lệ — xem chẩn đoán schema."
+    ],
+    "limits": [
+      "29 mẫu/9 model hiện tại là fixture; bổ sung mẫu công ty khi có dữ liệu thật."
+    ]
+  },
+  "verify-sequences": {
+    "title": "Trình tự kiểm chứng (sequence)",
+    "purpose": "Soạn trình tự bước start/stop, permissive và NA cho thiết bị/trình tự công nghệ.",
+    "when": "Khi kiểm chứng trình tự khởi động/dừng như máy nghiền.",
+    "steps": [
+      "Chọn nhóm thiết bị và lệnh.",
+      "Soạn bước start/stop theo thứ tự.",
+      "Khai permissive và mục NA có lý do.",
+      "Lưu và chạy qua lượt kiểm chứng."
+    ],
+    "statuses": [
+      "Bước chưa gắn binding hiện UNBOUND rõ ràng."
+    ],
+    "errors": [
+      "SEQ-E001: trình tự không hợp lệ — kiểm tra bước và binding."
+    ],
+    "limits": [
+      "Crusher mẫu còn UNBOUND do thiếu group command thật."
+    ]
+  },
+  "verify-generate": {
+    "title": "Sinh kiểm thử tự động",
+    "purpose": "Sinh test từ dữ liệu/thiết bị theo trình hướng dẫn, xem trước trước khi lưu.",
+    "when": "Khi cần phủ nhanh nhiều thiết bị cùng loại.",
+    "steps": [
+      "Chọn phạm vi sinh test.",
+      "Xem trước danh sách test sinh ra.",
+      "Bỏ chọn mục không cần, xác nhận lưu.",
+      "Chạy bộ test vừa sinh."
+    ],
+    "statuses": [
+      "Test sinh ra ghi rõ nguồn sinh để truy vết."
+    ],
+    "errors": [
+      "VF-E002: không sinh được test — thiếu dữ liệu đầu vào nêu trong chẩn đoán."
+    ],
+    "limits": [
+      "Test sinh tự động vẫn cần rà soát kỹ thuật trước FAT."
+    ]
+  },
+  "verify-builder": {
+    "title": "Builder dựng kiểm thử",
+    "purpose": "Dựng test thủ công hoặc từ ghi hình, với nháp cô lập không phải bằng chứng cho tới khi lưu chính thức.",
+    "when": "Khi kịch bản đặc thù không có mẫu sẵn.",
+    "steps": [
+      "Tạo nháp, thêm bước và kỳ vọng.",
+      "Chạy thử nháp.",
+      "Lưu chính thức vào tests/manual.",
+      "Chạy qua gate để thành bằng chứng."
+    ],
+    "statuses": [
+      "Draft (nháp) có nhãn riêng, không tính vào gate."
+    ],
+    "errors": [
+      "VF-E003: test dựng không hợp lệ — xem vị trí lỗi trong chẩn đoán."
+    ],
+    "limits": [
+      "Builder chỉ ghi tests/manual/**; project.* không được shadow core."
+    ]
+  },
+  "verify-tests": {
+    "title": "Danh sách kiểm thử và Test Center",
+    "purpose": "Xem, chạy và theo dõi flaky của toàn bộ kiểm thử trong dự án.",
+    "when": "Hàng ngày khi phát triển logic và trước gate.",
+    "steps": [
+      "Lọc test theo trạng thái/model.",
+      "Chạy chọn lọc hoặc toàn bộ.",
+      "Mở test hỏng xem chi tiết và lịch sử flaky."
+    ],
+    "statuses": [
+      "Flaky có nhãn riêng; PASS/FAIL giữ chữ hệ thống kèm biểu tượng."
+    ],
+    "errors": [
+      "VF-E004: chạy test lỗi hạ tầng — phân biệt với test FAIL nghiệp vụ."
+    ],
+    "limits": [
+      "Flaky đỏ lại sau khi đã sửa gốc là lỗi thật, không bỏ qua."
+    ]
+  },
+  "verify-runs": {
+    "title": "Lượt chạy kiểm chứng và gate",
+    "purpose": "Lịch sử lượt chạy chỉ-thêm, kết luận gate, waiver có hạn và chặn CLI khi gate đỏ.",
+    "when": "Mỗi lần chạy bộ test chính thức và trước khi khóa baseline/FAT.",
+    "steps": [
+      "Chạy bộ test, chờ lượt chạy hoàn tất.",
+      "Đọc kết luận gate và test hỏng.",
+      "Xin waiver có lý do/hạn nếu chấp nhận rủi ro.",
+      "Khóa baseline khi gate đạt hoặc waiver còn hạn."
+    ],
+    "statuses": [
+      "Cancelled không tính bằng chứng; waiver hết hạn gate đỏ lại."
+    ],
+    "errors": [
+      "VF-E005: lượt chạy/gate không hợp lệ — xem chẩn đoán."
+    ],
+    "limits": [
+      "Runs giữ vô hạn, xóa tường minh có audit."
+    ]
+  },
+  "verify-compare": {
+    "title": "So sánh lượt chạy/baseline",
+    "purpose": "So sánh hai lượt chạy hoặc baseline để thấy khác biệt kết quả và định nghĩa.",
+    "when": "Khi điều tra hồi quy sau đổi logic.",
+    "steps": [
+      "Chọn hai đối tượng so sánh.",
+      "Xem khác biệt theo test/trạng thái.",
+      "Mở chi tiết mục lệch."
+    ],
+    "statuses": [
+      "Khác biệt phân loại kèm chữ, không chỉ màu."
+    ],
+    "errors": [
+      "Không so được: hai đối tượng khác loại/phiên bản schema."
+    ],
+    "limits": [
+      "So sánh không tự kết luận bản nào đúng; cần rà soát kỹ thuật."
+    ]
+  },
+  "verify-coverage": {
+    "title": "Độ phủ kiểm chứng",
+    "purpose": "Độ phủ dự kiến và đã chứng minh theo thiết bị/yêu cầu, tách bạch hai khái niệm.",
+    "when": "Khi lập kế hoạch test và trước FAT.",
+    "steps": [
+      "Xem độ phủ theo module/thiết bị.",
+      "Mở mục chưa phủ để sinh/dựng test bổ sung.",
+      "Chạy lại để chuyển dự kiến thành đã chứng minh."
+    ],
+    "statuses": [
+      "Dự kiến và đã chứng minh hiển thị riêng; không gộp số đẹp."
+    ],
+    "errors": [
+      "Độ phủ thấp bất thường: kiểm tra binding UNBOUND."
+    ],
+    "limits": [
+      "Độ phủ cao không bảo đảm chất lượng test; xem thêm mutation."
+    ]
+  },
+  "verify-dashboard": {
+    "title": "Bảng kiểm chứng",
+    "purpose": "Tổng quan gate, waiver, flaky và xu hướng chất lượng kiểm chứng của dự án.",
+    "when": "Đầu buổi review và trước FAT.",
+    "steps": [
+      "Đọc kết luận gate hiện tại.",
+      "Xem waiver còn hạn và test flaky.",
+      "Đi tới lượt chạy chi tiết khi cần."
+    ],
+    "statuses": [
+      "Gate verdict kèm biểu tượng/chữ; waiver sắp hết hạn cảnh báo."
+    ],
+    "errors": [
+      "Số liệu trống: chưa có lượt chạy chính thức."
+    ],
+    "limits": [
+      "Bảng là ảnh chụp dữ liệu; chạy lại gate để cập nhật."
+    ]
+  },
+  "verify-baselines": {
+    "title": "Baseline kiểm chứng",
+    "purpose": "Khóa tập định nghĩa và kết quả đạt gate thành baseline bất biến cho FAT.",
+    "when": "Khi gate đạt và chuẩn bị FAT hoặc phát hành bản kiểm chứng.",
+    "steps": [
+      "Kiểm tra gate đạt/waiver còn hạn và hash khớp.",
+      "Tạo baseline; baseline khóa ngay khi đủ điều kiện.",
+      "Mọi đổi định nghĩa sau đó hiện Dirty so với baseline."
+    ],
+    "statuses": [
+      "Locked bất biến; Dirty nghĩa là định nghĩa đã lệch baseline."
+    ],
+    "errors": [
+      "VF-E006: không khóa được baseline — điều kiện thiếu nêu trong chẩn đoán."
+    ],
+    "limits": [
+      "Baseline dirty không gắn được phiên FAT ký."
+    ]
+  },
+  "verify-equivalence": {
+    "title": "Kiểm chứng tương đương",
+    "purpose": "So hành vi hai bản chương trình/cấu hình trên cùng kích thích để phát hiện lệch.",
+    "when": "Khi refactor logic hoặc đổi phiên bản chương trình.",
+    "steps": [
+      "Chọn hai bản và bộ kích thích.",
+      "Chạy equivalence.",
+      "Xem điểm lệch đầu tiên và ngữ cảnh."
+    ],
+    "statuses": [
+      "Lệch hiển thị thời điểm và tín hiệu; đạt kèm phạm vi đã so."
+    ],
+    "errors": [
+      "EQ-E001: không chạy được equivalence.",
+      "EQ-W001: cảnh báo phạm vi so sánh chưa đầy đủ."
+    ],
+    "limits": [
+      "Tương đương chỉ trong phạm vi kích thích đã chạy, không phải chứng minh hình thức."
+    ]
+  },
+  "verify-mutation": {
+    "title": "Mutation testing",
+    "purpose": "Đo chất lượng bộ test bằng mutant: test tốt phải giết mutant, mutant sống cần phân loại.",
+    "when": "Định kỳ hoặc khi nghi bộ test yếu dù độ phủ cao.",
+    "steps": [
+      "Liệt kê mutant theo phạm vi.",
+      "Chạy mẫu/toàn bộ với seed ghi rõ.",
+      "Phân loại mutant sống: equivalent hoặc thiếu test.",
+      "Bổ sung test và xem trend score."
+    ],
+    "statuses": [
+      "Killed/Survived kèm chữ; score luôn kèm mẫu số."
+    ],
+    "errors": [
+      "MUT-E001: chạy mutation lỗi — xem chẩn đoán và seed."
+    ],
+    "limits": [
+      "Score mutation là chỉ số chất lượng test, không phải bằng chứng FAT hãng."
+    ]
+  },
+  "fat-procedures": {
+    "title": "Quy trình FAT",
+    "purpose": "Soạn quy trình nghiệm thu: mục kiểm tra thủ công/tự động, bằng chứng yêu cầu, nhập từ Excel qua staging.",
+    "when": "Trước buổi FAT, khi chuẩn bị hồ sơ nghiệm thu.",
+    "steps": [
+      "Tạo quy trình từ mẫu hoặc nhập Excel.",
+      "Soạn mục, kỳ vọng và bằng chứng yêu cầu.",
+      "Rà soát và gắn baseline khóa.",
+      "Mở phiên FAT từ quy trình."
+    ],
+    "statuses": [
+      "Mục yêu cầu bằng chứng không đạt bằng artifact bất kỳ; phải đúng loại."
+    ],
+    "errors": [
+      "FAT-E001: quy trình không hợp lệ — xem chẩn đoán schema."
+    ],
+    "limits": [
+      "Chưa có mẫu FAT công ty (X-009); quy trình mẫu là fixture crusher."
+    ]
+  },
+  "fat-sessions": {
+    "title": "Phiên FAT",
+    "purpose": "Thực hiện quy trình trên snapshot bất biến gắn baseline khóa; kết quả chỉ-thêm, bản mới supersedes bản cũ.",
+    "when": "Trong buổi FAT/SAT chính thức.",
+    "steps": [
+      "Mở phiên từ quy trình và baseline khóa.",
+      "Thực hiện từng mục, ghi kết quả và bằng chứng.",
+      "Ghi punch/deviation cho điểm chưa đạt.",
+      "Hoàn tất khi đủ mục; chuyển chứng kiến/ký."
+    ],
+    "statuses": [
+      "Dirty làm phiên mất hiệu lực và chặn ghi/ký.",
+      "Kết quả superseded vẫn xem được trong lịch sử."
+    ],
+    "errors": [
+      "FAT-E002: thao tác phiên không hợp lệ — điều kiện thiếu nêu rõ."
+    ],
+    "limits": [
+      "Phiên gắn baseline dirty không dùng làm bằng chứng ký."
+    ]
+  },
+  "fat-punch": {
+    "title": "Punch và deviation",
+    "purpose": "Quản lý điểm tồn A/B/C, waiver và deviation duyệt riêng trong nghiệm thu.",
+    "when": "Khi phát hiện khiếm khuyết hoặc sai lệch so với quy trình.",
+    "steps": [
+      "Tạo punch với mức A/B/C và mô tả.",
+      "Theo dõi xử lý và kiểm tra lại.",
+      "Waiver/deviation phải có lý do, hạn và người duyệt.",
+      "Đóng punch khi đã khắc phục và retest."
+    ],
+    "statuses": [
+      "Punch A mở chặn ký; waiver hết hạn chặn lại."
+    ],
+    "errors": [
+      "PUN-E001: punch không hợp lệ hoặc chuyển trạng thái sai."
+    ],
+    "limits": [
+      "Đóng punch không xóa lịch sử; mọi thay đổi có audit."
+    ]
+  },
+  "fat-witness": {
+    "title": "Chứng kiến FAT",
+    "purpose": "Chứng kiến tự xác nhận kết quả hiện hành; engineer không thay chứng kiến được.",
+    "when": "Cuối phiên FAT trước khi ký.",
+    "steps": [
+      "Chứng kiến đăng nhập vai trò witness.",
+      "Rà soát kết quả hiện hành và punch.",
+      "Xác nhận; xác nhận gắn với kết quả hiện hành."
+    ],
+    "statuses": [
+      "Thiếu xác nhận chứng kiến chặn ký; kết quả đổi sau xác nhận phải xác nhận lại."
+    ],
+    "errors": [
+      "FAT-E003: xác nhận chứng kiến không hợp lệ."
+    ],
+    "limits": [
+      "Xác nhận trong app chưa thay biên bản giấy nếu hợp đồng yêu cầu."
+    ]
+  },
+  "fat-signing": {
+    "title": "Ký lite FAT",
+    "purpose": "Engineer và witness ký lite trên content hash của phiên khi punch A sạch/waiver còn hạn; bản ký bất biến.",
+    "when": "Khi phiên hoàn tất, chứng kiến đã xác nhận và đủ điều kiện ký.",
+    "steps": [
+      "Kiểm tra điều kiện ký hiển thị trên màn phiên.",
+      "Engineer ký, witness ký.",
+      "Xuất gói FAT kèm bản ghi chữ ký và hash."
+    ],
+    "statuses": [
+      "Signed bất biến; sửa nội dung làm hash lệch và lộ rõ."
+    ],
+    "errors": [
+      "FAT-E004: không ký được — điều kiện thiếu nêu trong thông báo."
+    ],
+    "limits": [
+      "Ký lite chưa phải PKI/OTP pháp lý (D-018)."
+    ]
+  },
+  "fat-loopcheck": {
+    "title": "Loop check / SAT",
+    "purpose": "Sinh checklist kiểm tra vòng từ tag và equipment, dung sai analog 1% span cấu hình được, hệ thống tự kết luận, không tự force DO/AO.",
+    "when": "Khi kiểm tra vòng tín hiệu tại hiện trường/SAT.",
+    "steps": [
+      "Sinh checklist từ tag/thiết bị; mục thiếu schema hiện rõ.",
+      "Nhập giá trị đo hoặc nhập Excel qua staging.",
+      "Hệ thống kết luận đạt/không theo dung sai.",
+      "Xuất HTML/XLSX và gói ZIP verify."
+    ],
+    "statuses": [
+      "Analog ngoài dung sai hiện Failed kèm giá trị đo và giới hạn."
+    ],
+    "errors": [
+      "LOOP-E001: loop check không hợp lệ.",
+      "PKG-E001: gói xuất/verify lỗi."
+    ],
+    "limits": [
+      "Không tự force DO/AO; thao tác hiện trường theo quy trình an toàn nhà máy."
+    ]
+  },
+  "reports": {
+    "title": "Báo cáo và gói FAT",
+    "purpose": "Xuất báo cáo HTML tự chứa tất định, XLSX/JSON/JUnit, PDF khi có Chromium; gói ZIP có manifest và SHA256SUMS verify không cần DB.",
+    "when": "Sau FAT/kiểm chứng, khi bàn giao hồ sơ.",
+    "steps": [
+      "Chọn phiên/lượt chạy và định dạng báo cáo.",
+      "Xem trước; phiên chưa complete chỉ xuất DRAFT.",
+      "Xuất gói ZIP.",
+      "Verify gói độc lập trước bàn giao."
+    ],
+    "statuses": [
+      "DRAFT đóng dấu rõ; bản chính thức chỉ khi phiên complete/signed."
+    ],
+    "errors": [
+      "RPT-E001: sinh báo cáo lỗi.",
+      "PKG-E002: verify gói thất bại — file lệch nêu trong kết quả."
+    ],
+    "limits": [
+      "PDF phụ thuộc Chromium có sẵn; không có thì HTML in được, không tạo PDF giả.",
+      "Verify trong gói không phân biệt sửa cả manifest lẫn SHA256SUMS (chưa mỏ neo hash ngoài gói)."
+    ]
+  },
+  "audit": {
+    "title": "Kiểm toán (audit)",
+    "purpose": "Nhật ký chỉ-thêm mọi thay đổi quan trọng: ai, khi nào, đối tượng nào; witness xem chỉ-đọc.",
+    "when": "Khi truy vết thay đổi hoặc rà soát hồ sơ nghiệm thu.",
+    "steps": [
+      "Lọc theo đối tượng/người/thời gian.",
+      "Mở chi tiết bản ghi.",
+      "Đối chiếu với baseline/phiên liên quan."
+    ],
+    "statuses": [
+      "Bản ghi audit không sửa/xóa qua giao diện."
+    ],
+    "errors": [
+      "Không thấy bản ghi: kiểm tra bộ lọc và khoảng thời gian."
+    ],
+    "limits": [
+      "Audit trong DB dự án; sao lưu DB theo quy trình dự án."
+    ]
+  },
+  "overview": {
+    "title": "Tổng quan tính năng VCS",
+    "purpose": "Bản đồ tính năng VCS tới P6.3.12/G6.3 theo module: dữ liệu, chạy mô phỏng, kiểm chứng, FAT/nghiệm thu, báo cáo. Mỗi mục dẫn tới hướng dẫn từng bước và màn hình thật.",
+    "when": "Lần đầu dùng VCS, hoặc cần biết tính năng nào nằm ở module nào.",
+    "steps": [
+      "Dữ liệu: nhập IO/tag list, kiểm nhất quán, topology, rà soát thiết kế.",
+      "Chạy: mô phỏng SoftPlc/PLCSIM, watch/scope/faults/events, ghi hình và snapshot.",
+      "Kiểm chứng: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation.",
+      "FAT: quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT, gói FAT.",
+      "Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm."
+    ],
+    "statuses": [
+      "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound kèm biểu tượng và chữ ở mọi màn.",
+      "Màu mạnh dành cho bất thường; HMI-calm giữ nền trung tính theo ISA-101."
+    ],
+    "errors": [
+      "Không thấy tính năng: tìm trong Trợ giúp theo từ khóa hoặc mã chẩn đoán.",
+      "Màn placeholder ghi rõ phase dự kiến — tính năng chưa ra, không phải lỗi."
+    ],
+    "limits": [
+      "M6.4 HMI, M6.5 mô hình/điều khiển nâng cao, M6.6 3D chưa hoàn thành; overview chỉ phủ tới G6.3.",
+      "Chưa kiểm chứng trên PLC/SCADA thật của công ty; dữ liệu mẫu là fixture tổng hợp."
+    ]
+  },
+  "overview-data": {
+    "title": "Tổng quan module Dữ liệu",
+    "purpose": "Nơi dữ liệu dự án vào VCS và được kiểm chéo: nguồn dữ liệu/import, nhất quán, topology, rà soát thiết kế, tham chiếu.",
+    "when": "Đầu dự án, khi nhận IO list/tag list mới, hoặc trước khi chạy kiểm chứng.",
+    "steps": [
+      "Nhập nguồn dữ liệu (Excel/CSV/tag list) ở Nguồn dữ liệu.",
+      "Kiểm nhất quán giữa các nguồn.",
+      "Xem topology thiết bị và liên kết.",
+      "Rà soát thiết kế, xử lý finding.",
+      "Truy vết tham chiếu khi đổi tên/xóa."
+    ],
+    "statuses": [
+      "Lỗi nhất quán mức error chặn bước sau; warning cần rà soát nhưng không chặn."
+    ],
+    "errors": [
+      "Import lỗi định dạng: xem mã SRC/IO trong thông báo và sửa file nguồn."
+    ],
+    "limits": [
+      "Chưa có mẫu SCADA thật (X-012) nên import SCADA dựa trên fixture."
+    ]
+  },
+  "overview-run": {
+    "title": "Tổng quan module Chạy mô phỏng",
+    "purpose": "Chạy chương trình điều khiển trên SoftPlc hoặc PLCSIM qua bridge, quan sát tag/biểu đồ/sự kiện, tiêm lỗi, ghi hình để phát lại.",
+    "when": "Khi kiểm tra logic trước FAT, tái hiện lỗi, hoặc trình diễn nghiệm thu.",
+    "steps": [
+      "Mở Tổng quan chạy, chọn bộ điều khiển và khởi động.",
+      "Watch tag, force giá trị khi cần.",
+      "Scope ghi biểu đồ theo trigger.",
+      "Tiêm lỗi ở Faults, xem Events.",
+      "Ghi hình phiên chạy để phát lại hoặc dựng test."
+    ],
+    "statuses": [
+      "Running/Paused kèm biểu tượng; ghi từ SCADA hiệu lực ở bước kế tiếp."
+    ],
+    "errors": [
+      "Controller không kết nối: kiểm tra bridge/instance PLCSIM và mã BRG."
+    ],
+    "limits": [
+      "VM phát triển không có PLCSIM runtime; hành vi PLC thật chỉ chứng minh trên rig."
+    ]
+  },
+  "overview-verify": {
+    "title": "Tổng quan module Kiểm chứng",
+    "purpose": "Biến yêu cầu thành kiểm thử chạy được: thư viện kịch bản, sequence, sinh test, builder, lượt chạy/gate, baseline, equivalence và mutation.",
+    "when": "Sau khi dữ liệu ổn định và trước FAT; mỗi lần đổi logic phải chạy lại gate.",
+    "steps": [
+      "Chọn/soạn kịch bản trong thư viện hoặc sequence.",
+      "Sinh test tự động hoặc dựng tay bằng builder.",
+      "Chạy test, xem lượt chạy và kết luận gate.",
+      "Khóa baseline khi gate đạt.",
+      "Equivalence so hành vi hai bản; mutation đo chất lượng bộ test."
+    ],
+    "statuses": [
+      "PASS/FAIL giữ nguyên chữ hệ thống kèm biểu tượng; UNBOUND nghĩa là chưa gắn lệnh PLC thật.",
+      "Waived: miễn trừ có lý do và hạn, vẫn hiển thị rõ."
+    ],
+    "errors": [
+      "Gate đỏ: mở lượt chạy xem test hỏng và mã VF tương ứng."
+    ],
+    "limits": [
+      "Kịch bản mẫu là fixture; chưa có dữ liệu FAT thật của công ty (X-009)."
+    ]
+  },
+  "overview-fat": {
+    "title": "Tổng quan module FAT / nghiệm thu",
+    "purpose": "Tổ chức nghiệm thu nhà máy: quy trình FAT, phiên chạy gắn baseline khóa, punch/deviation, chứng kiến, ký lite, loop check/SAT và gói bằng chứng.",
+    "when": "Khi chuẩn bị và thực hiện FAT/SAT với khách hàng/chứng kiến.",
+    "steps": [
+      "Soạn quy trình FAT từ mẫu hoặc nhập Excel.",
+      "Mở phiên gắn baseline đã khóa, thực hiện từng mục.",
+      "Ghi punch/deviation cho điểm tồn.",
+      "Chứng kiến xác nhận, ký lite khi đủ điều kiện.",
+      "Xuất gói FAT và kiểm tra gói độc lập."
+    ],
+    "statuses": [
+      "Dirty làm phiên mất hiệu lực ký; punch A chưa sạch chặn ký.",
+      "Signed là bất biến: sửa phải tạo phiên/bản ghi mới."
+    ],
+    "errors": [
+      "Không ký được: thông báo nêu điều kiện thiếu (punch A, chứng kiến, dirty)."
+    ],
+    "limits": [
+      "Ký lite chưa phải chữ ký số pháp lý PKI/OTP (D-018 đang mở).",
+      "Gói FAT chưa có mỏ neo hash ngoài gói; sửa cả manifest lẫn SHA256SUMS thì verify trong gói không phân biệt được."
+    ]
+  },
+  "hmi-screens": {
+    "title": "Màn hình HMI",
+    "purpose": "Danh sách màn HMI hiện có; designer/runtime mới thuộc M6.4.",
+    "when": "Khi xem màn vận hành legacy hoặc chuẩn bị M6.4.",
+    "steps": [
+      "Mở danh sách màn HMI.",
+      "Chọn màn để xem.",
+      "Ghi nhận nhu cầu designer cho M6.4."
+    ],
+    "statuses": [
+      "Màn legacy có banner chuyển tiếp."
+    ],
+    "errors": [
+      "Màn không tải: kiểm tra dự án đã mở và dữ liệu HMI."
+    ],
+    "limits": [
+      "Designer/runtime HMI mới chưa ra (P6.4.1); không dùng màn legacy làm bằng chứng FAT mới."
+    ]
+  }
+};

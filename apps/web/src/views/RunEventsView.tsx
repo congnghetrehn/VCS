@@ -6,6 +6,9 @@ import { downloadEvents, fetchEvents, type EventsView } from '../api/run-console
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { RunTabs } from '../run/RunTabs.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const SOURCES = ['plant', 'audit', 'journal', 'diagnostic'];
 const CATEGORIES = [
@@ -61,9 +64,7 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
     void reload(q);
   }, [projectId, reload]);
 
-  const inputCls = 'min-h-11 rounded border border-line bg-surface px-2 py-1';
-  const btnCls = 'min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50';
-  const ghostCls = 'min-h-11 rounded border border-line px-3 disabled:opacity-50';
+  const inputCls = inputClassName;
 
   const field = (
     label: string,
@@ -84,9 +85,9 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
       <p className="mt-1 text-sm text-muted">{t(lang, 'run.events.subtitle')}</p>
       <RunTabs lang={lang} projectId={projectId} active="events" navigate={navigate} />
       {error !== null && (
-        <p role="alert" className="mt-3 rounded border border-line px-3 py-2 text-sm" data-testid="events-error">
+        <Alert level="error" lang={lang} testId="events-error">
           {error}
-        </p>
+        </Alert>
       )}
       <div className="mt-4 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm">
@@ -137,26 +138,26 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
             <option value="asc">{t(lang, 'run.events.dir.asc')}</option>
           </select>
         </label>
-        <button type="button" className={btnCls} data-testid="events-apply"
+        <Button variant="primary"  data-testid="events-apply"
           onClick={() => { const q = query(500); setApplied(q); void reload(q); }}>
           {t(lang, 'run.events.apply')}
-        </button>
-        <button type="button" className={ghostCls} data-testid="events-export-csv"
+        </Button>
+        <Button  data-testid="events-export-csv"
           onClick={() => {
             void downloadEvents((applied ?? query(5000)).replace('limit=500', 'limit=5000'), 'csv').catch((err: unknown) => {
               setError(err instanceof Error ? err.message : String(err));
             });
           }}>
           {t(lang, 'run.events.exportCsv')}
-        </button>
-        <button type="button" className={ghostCls} data-testid="events-export-json"
+        </Button>
+        <Button  data-testid="events-export-json"
           onClick={() => {
             void downloadEvents((applied ?? query(5000)).replace('limit=500', 'limit=5000'), 'json-export').catch((err: unknown) => {
               setError(err instanceof Error ? err.message : String(err));
             });
           }}>
           {t(lang, 'run.events.exportJson')}
-        </button>
+        </Button>
       </div>
 
       {view === null && error === null && <p className="mt-4">{t(lang, 'run.events.loading')}</p>}

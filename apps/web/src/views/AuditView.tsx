@@ -10,7 +10,10 @@ import {
 } from '../api/baselines.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
-import { fmtTime } from './verify-runs-shared.js';
+import { fmtTime } from '../format.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 const PAGE = 100;
 
@@ -85,7 +88,7 @@ export default function AuditView({ lang, projectId }: RouteViewProps) {
       {label}
       <input
         data-testid={testId}
-        className="min-h-11 rounded border border-line bg-surface px-2"
+        className={inputClassName}
         value={value}
         onChange={(e) => {
           set(e.target.value);
@@ -113,50 +116,47 @@ export default function AuditView({ lang, projectId }: RouteViewProps) {
         {field(t(lang, 'audit.filterActor'), actor, setActor, 'audit-filter-actor')}
         {field(t(lang, 'audit.filterFrom'), from, setFrom, 'audit-filter-from')}
         {field(t(lang, 'audit.filterTo'), to, setTo, 'audit-filter-to')}
-        <button
+        <Button
           type="submit"
           data-testid="audit-apply"
-          className="min-h-11 rounded border border-line bg-surface-2 px-3 font-semibold"
+          
         >
           {t(lang, 'audit.apply')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           data-testid="audit-export-csv"
-          className="min-h-11 rounded border border-line px-3"
+          
           onClick={() => {
             void onExport('csv');
           }}
         >
           {t(lang, 'audit.exportCsv')}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           data-testid="audit-export-json"
-          className="min-h-11 rounded border border-line px-3"
+          
           onClick={() => {
             void onExport('json');
           }}
         >
           {t(lang, 'audit.exportJson')}
-        </button>
+        </Button>
       </form>
 
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>
             {t(lang, 'audit.error')}: {error}
           </p>
-          <button
-            type="button"
-            className="min-h-11 underline"
+          <Button variant="ghost"
+            
             onClick={() => {
               void reload();
             }}
           >
             {t(lang, 'audit.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {items === null && error === null ? (
@@ -196,15 +196,14 @@ export default function AuditView({ lang, projectId }: RouteViewProps) {
             </table>
           </div>
           {items.length < total && (
-            <button
-              type="button"
-              className="min-h-11 self-start rounded border border-line px-3"
+            <Button
+              className="self-start"
               onClick={() => {
                 void loadMore();
               }}
             >
               {t(lang, 'audit.loadMore')} ({items.length}/{total})
-            </button>
+            </Button>
           )}
         </>
       ) : null}

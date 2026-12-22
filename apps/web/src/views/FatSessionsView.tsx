@@ -33,16 +33,18 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { onShellTopic } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { EVIDENCE_CANVAS } from '../ui/tokens.js';
 import FatGateSign from './fat-gate-sign.js';
 import {
   currentResult,
   evidenceRefs,
-  fatBtnCls as btnCls,
   fatInputCls as inputCls,
   snapshotSteps,
   statusMark,
   type SnapshotStep,
 } from './fat-shared.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function FatSessionsView({ lang, projectId, params, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -209,9 +211,9 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
       if (canvas === null) return;
       const ctx = canvas.getContext('2d');
       if (ctx !== null) {
-        ctx.fillStyle = '#111827';
+        ctx.fillStyle = EVIDENCE_CANVAS.bg;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#f9fafb';
+        ctx.fillStyle = EVIDENCE_CANVAS.fg;
         ctx.font = '16px sans-serif';
         ctx.fillText(`FAT ${detail.procedureId} ${step.id} ${step.title}`, 12, 28);
         ctx.font = '13px monospace';
@@ -244,12 +246,12 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
         <p data-testid="fat-session-notice" className="rounded border border-line px-3 py-2">{notice}</p>
       )}
       {error !== null && (
-        <div role="alert" className="rounded border border-line px-3 py-2">
+        <Alert level="error" lang={lang}>
           <p>{error}</p>
-          <button type="button" className="min-h-11 underline" onClick={() => { void reload(); }}>
+          <Button variant="ghost"  onClick={() => { void reload(); }}>
             {t(lang, 'fat.procedures.retry')}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {detail === null && (
@@ -266,7 +268,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                   ))}
                 </select>
               </label>
-              <button type="button" data-testid="fat-session-create" className={btnCls} disabled={busy}
+              <Button data-testid="fat-session-create"  disabled={busy}
                 onClick={() => {
                   void run(async () => {
                     const created = await createFatSession({ procedureId });
@@ -277,7 +279,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                   });
                 }}>
                 {t(lang, 'fat.sessions.create')}
-              </button>
+              </Button>
             </div>
           )}
           {items === null ? (
@@ -298,13 +300,13 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                 {items.map((item) => (
                   <tr key={item.id}>
                     <td className="border border-line px-2 py-1">
-                      <button type="button" className="min-h-11 underline" data-testid={`fat-session-${item.id}`}
+                      <Button variant="ghost"  data-testid={`fat-session-${item.id}`}
                         onClick={() => {
                           if (projectId !== null) navigate(`/p/${projectId}/fat/sessions/${item.id}`);
                           void openSession(item.id);
                         }}>
                         {item.id}
-                      </button>
+                      </Button>
                     </td>
                     <td className="border border-line px-2 py-1">{item.procedureId} v{item.procedureVersion ?? '?'}</td>
                     <td className="border border-line px-2 py-1">
@@ -335,17 +337,17 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                 : ''}
             </p>
             {detail.invalidated && (
-              <p role="alert" data-testid="fat-dirty-banner" className="mt-2 rounded border border-line px-3 py-2">
+              <Alert level="error" lang={lang} testId="fat-dirty-banner">
                 {t(lang, 'fat.f2.dirtyBanner')}
-              </p>
+              </Alert>
             )}
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={btnCls}
+              <Button 
                 onClick={() => {
                   if (projectId !== null) navigate(`/p/${projectId}/fat/witness/${detail.id}`);
                 }}>
                 {t(lang, 'fat.f2.witnessLink')}
-              </button>
+              </Button>
               {canEdit && detail.state === 'draft' && (
                 <>
                   <label className="flex flex-col gap-1">
@@ -353,7 +355,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     <input data-testid="fat-session-baseline" className={inputCls} value={baselineId}
                       onChange={(e) => { setBaselineId(e.target.value); }} />
                   </label>
-                  <button type="button" data-testid="fat-session-ready" className={btnCls} disabled={busy}
+                  <Button data-testid="fat-session-ready"  disabled={busy}
                     onClick={() => {
                       void run(async () => {
                         setDetail(await transitionFatSession(detail.id, 'ready', { baselineId }));
@@ -361,11 +363,11 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                       });
                     }}>
                     {t(lang, 'fat.sessions.ready')}
-                  </button>
+                  </Button>
                 </>
               )}
               {canEdit && detail.state === 'ready' && (
-                <button type="button" data-testid="fat-session-start" className={btnCls} disabled={busy}
+                <Button data-testid="fat-session-start"  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await transitionFatSession(detail.id, 'running'));
@@ -373,10 +375,10 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     });
                   }}>
                   {t(lang, 'fat.sessions.start')}
-                </button>
+                </Button>
               )}
               {canEdit && detail.state === 'running' && (
-                <button type="button" data-testid="fat-session-complete" className={btnCls} disabled={busy}
+                <Button data-testid="fat-session-complete"  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await completeFatSession(detail.id));
@@ -384,10 +386,10 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     });
                   }}>
                   {t(lang, 'fat.sessions.complete')}
-                </button>
+                </Button>
               )}
               {canEdit && detail.state !== 'closed' && detail.state !== 'signed' && (
-                <button type="button" className={btnCls} disabled={busy}
+                <Button  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await transitionFatSession(detail.id, 'closed'));
@@ -395,7 +397,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     });
                   }}>
                   {t(lang, 'fat.sessions.close')}
-                </button>
+                </Button>
               )}
             </div>
             {detail.gate.diagnostics.length > 0 && (
@@ -418,14 +420,14 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                       const r = currentResult(detail, s.id);
                       return (
                         <li key={s.id}>
-                          <button type="button" data-testid={`fat-step-${s.id}`}
+                          <Button variant="ghost" data-testid={`fat-step-${s.id}`}
                             aria-current={step?.id === s.id ? 'step' : undefined}
-                            className="min-h-11 w-full text-left underline-offset-2 hover:underline"
+                            className="w-full text-left underline-offset-2 hover:underline"
                             onClick={() => { setStepId(s.id); }}>
                             {statusMark(r?.status)} {s.id} {s.title}
                             {s.witnessRequired ? ' · witness' : ''}
                             {r !== undefined ? ` · ${r.status}` : ''}
-                          </button>
+                          </Button>
                         </li>
                       );
                     })}
@@ -481,11 +483,11 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                               <option value="C">C</option>
                             </select>
                           </label>
-                          <button type="button" data-testid="fat-execute-run" className={btnCls}
+                          <Button data-testid="fat-execute-run" 
                             disabled={busy || detail.invalidated}
                             onClick={() => { void run(executeStep); }}>
                             {busy ? t(lang, 'fat.f2.running') : `▶ ${t(lang, 'fat.f2.run')}`}
-                          </button>
+                          </Button>
                         </div>
                       )}
                       {executePhase !== null && (
@@ -542,7 +544,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                         <input className={inputCls} value={punchTitle}
                           onChange={(e) => { setPunchTitle(e.target.value); }} />
                       </label>
-                      <button type="button" data-testid="fat-result-record" className={btnCls}
+                      <Button data-testid="fat-result-record" 
                         disabled={busy || detail.invalidated}
                         onClick={() => {
                           void run(async () => {
@@ -564,7 +566,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                           });
                         }}>
                         {t(lang, 'fat.sessions.record')}
-                      </button>
+                      </Button>
                     </div>
                   )}
 
@@ -579,18 +581,18 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                   {(canEdit || role === 'witness') &&
                     detail.state !== 'signed' && detail.state !== 'closed' && (
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <button type="button" data-testid="fat-capture-screenshot" className={btnCls}
+                      <Button data-testid="fat-capture-screenshot" 
                         disabled={busy} onClick={() => { void run(async () => capture('screenshot')); }}>
                         {t(lang, 'fat.f2.captureScreenshot')}
-                      </button>
-                      <button type="button" data-testid="fat-capture-trace" className={btnCls}
+                      </Button>
+                      <Button data-testid="fat-capture-trace" 
                         disabled={busy} onClick={() => { void run(async () => capture('trace')); }}>
                         {t(lang, 'fat.f2.captureTrace')}
-                      </button>
-                      <button type="button" data-testid="fat-capture-tags" className={btnCls}
+                      </Button>
+                      <Button data-testid="fat-capture-tags" 
                         disabled={busy} onClick={() => { void run(async () => capture('tags')); }}>
                         {t(lang, 'fat.f2.captureTags')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                   <canvas ref={canvasRef} width={640} height={240} className="hidden" aria-hidden="true" />
@@ -602,7 +604,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                         onChange={(e) => { setComment(e.target.value); }} />
                     </label>
                     {(canEdit || role === 'witness') && (
-                      <button type="button" data-testid="fat-step-punch" className={btnCls} disabled={busy}
+                      <Button data-testid="fat-step-punch"  disabled={busy}
                         onClick={() => {
                           void run(async () => {
                             const created = await createFatPunch({
@@ -621,7 +623,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                           });
                         }}>
                         {t(lang, 'fat.f2.createPunch')}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
@@ -635,7 +637,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                           {canEdit && d.decision === undefined && (
                             <>
                               {' '}
-                              <button type="button" className="min-h-11 underline" disabled={busy}
+                              <Button variant="ghost"  disabled={busy}
                                 onClick={() => {
                                   void run(async () => {
                                     await decideFatDeviation(d.id, { decision: 'approved' });
@@ -643,9 +645,9 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                                   });
                                 }}>
                                 approved
-                              </button>
+                              </Button>
                               {' '}
-                              <button type="button" className="min-h-11 underline" disabled={busy}
+                              <Button variant="ghost"  disabled={busy}
                                 onClick={() => {
                                   void run(async () => {
                                     await decideFatDeviation(d.id, { decision: 'rejected' });
@@ -653,7 +655,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                                   });
                                 }}>
                                 rejected
-                              </button>
+                              </Button>
                             </>
                           )}
                         </li>
@@ -666,7 +668,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                         <input className={inputCls} value={deviationReason}
                           onChange={(e) => { setDeviationReason(e.target.value); }} />
                       </label>
-                      <button type="button" className={btnCls} disabled={busy}
+                      <Button  disabled={busy}
                         onClick={() => {
                           void run(async () => {
                             await createFatDeviation(detail.id, {
@@ -676,7 +678,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                           });
                         }}>
                         {t(lang, 'fat.sessions.deviation')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </>
@@ -694,8 +696,8 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     <li key={p.id}>
                       [{p.severity}] {p.status} — {p.title}
                       {canEdit && !['verified', 'closed', 'waived'].includes(p.status) && (
-                        <button type="button" data-testid={`fat-retest-${p.id}`}
-                          className="ml-2 min-h-11 underline" disabled={busy}
+                        <Button variant="ghost" data-testid={`fat-retest-${p.id}`}
+                          className="ml-2" disabled={busy}
                           onClick={() => {
                             void run(async () => {
                               const retest = await retestFatPunch(p.id, {});
@@ -709,7 +711,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                             });
                           }}>
                           {t(lang, 'fat.delta.retest')}
-                        </button>
+                        </Button>
                       )}
                     </li>
                   ))}

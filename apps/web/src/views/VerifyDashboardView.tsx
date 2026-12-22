@@ -20,7 +20,11 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { TraceChart } from '../run/TraceChart.js';
 import { useShellStore } from '../shell/shell-store.js';
-import { StatusBadge, fmtTime } from './verify-runs-shared.js';
+import { chartColor } from '../ui/tokens.js';
+import { fmtTime } from '../format.js';
+import { StatusBadge } from '../ui/StatusBadge.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
 
 export default function VerifyDashboardView({ lang, projectId, navigate }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
@@ -118,7 +122,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'passRate',
         label: 'pass-rate %',
-        color: '#059669',
+        color: chartColor(5),
         stepped: false,
         points: trend
           .map((p, i) => ({ t: i * 1000, v: p.passRate === null ? null : p.passRate * 100 }))
@@ -127,7 +131,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'coverage',
         label: 'coverage %',
-        color: '#2563eb',
+        color: chartColor(0),
         stepped: false,
         points: trend
           .map((p, i) => {
@@ -144,7 +148,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       {
         id: 'duration',
         label: 'wall s',
-        color: '#d97706',
+        color: chartColor(13),
         axis: 'duration',
         stepped: false,
         points: trend.map((p, i) => ({ t: i * 1000, v: p.wallMs / 1000 })),
@@ -163,9 +167,9 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
       </h1>
       <p className="mt-1 text-sm">{t(lang, 'verify.dashboard.subtitle')}</p>
       {error !== null && (
-        <p role="alert" className="mt-3" data-testid="verify-dashboard-error">
+        <Alert level="error" lang={lang} testId="verify-dashboard-error">
           {t(lang, 'verify.runs.error')}: {error}
-        </p>
+        </Alert>
       )}
       {data === null && error === null && (
         <p role="status" className="mt-3">
@@ -178,37 +182,35 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
             <div className="rounded border border-line p-4" data-testid="verify-dashboard-gate">
               <h2 className="text-sm font-semibold">{t(lang, 'verify.dashboard.gate')}</h2>
               <p className="mt-2">
-                <StatusBadge status={gate.verdict} />{' '}
+                <StatusBadge lang={lang} status={gate.verdict} />{' '}
                 <span className="text-sm">mode {gate.mode}</span>
               </p>
               <ul className="mt-2 text-sm">
                 {gate.items.map((item, i) => (
                   <li key={`${item.kind}-${item.key}-${String(i)}`}>
-                    <StatusBadge status={item.status} /> {item.kind}:{item.key} — {item.reasons.join('; ')}
+                    <StatusBadge lang={lang} status={item.status} /> {item.kind}:{item.key} — {item.reasons.join('; ')}
                   </li>
                 ))}
               </ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 {canRun && (
-                  <button
-                    type="button"
+                  <Button
                     data-testid="verify-dashboard-run-gate"
-                    className="min-h-11 rounded border border-line px-4"
+                    
                     disabled={busy}
                     onClick={() => void onRunGate()}
                   >
                     {t(lang, 'verify.dashboard.runGate')}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
+                <Button
                   data-testid="verify-dashboard-evaluate"
-                  className="min-h-11 rounded border border-line px-4"
+                  
                   disabled={busy}
                   onClick={() => void onEvaluate()}
                 >
                   {t(lang, 'verify.dashboard.evaluate')}
-                </button>
+                </Button>
               </div>
             </div>
             <div className="rounded border border-line p-4" data-testid="verify-dashboard-passrate">
@@ -219,9 +221,8 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
               {data.latestRun !== null && (
                 <p className="text-sm">
                   {t(lang, 'verify.dashboard.latestRun')}: {fmtTime(data.latestRun.started)}{' '}
-                  <button
-                    type="button"
-                    className="underline"
+                  <Button variant="ghost"
+                    
                     onClick={() => {
                       if (projectId !== null && data.latestRun !== null) {
                         navigate(
@@ -231,7 +232,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
                     }}
                   >
                     {data.latestRun.id}
-                  </button>
+                  </Button>
                 </p>
               )}
             </div>
@@ -247,15 +248,14 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
                     ? `${t(lang, 'verify.baselines.dirty')}: ${String(data.baseline.dirty.added.length + data.baseline.dirty.removed.length + data.baseline.dirty.changed.length)} ${t(lang, 'verify.baselines.dirtyFiles')}`
                     : t(lang, 'verify.baselines.noBaseline')}
               </p>
-              <button
-                type="button"
-                className="min-h-11 underline"
+              <Button variant="ghost"
+                
                 onClick={() => {
                   if (projectId !== null) navigate(`/p/${projectId}/verify/baselines`);
                 }}
               >
                 {t(lang, 'verify.baselines.title')}
-              </button>
+              </Button>
             </div>
             <div className="rounded border border-line p-4" data-testid="verify-dashboard-coverage">
               <h2 className="text-sm font-semibold">{t(lang, 'verify.dashboard.coverage')}</h2>
@@ -314,7 +314,7 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
               {waivers.map((w) => (
                 <li key={w.id} className="flex flex-wrap items-center gap-2 border-t border-line py-2">
                   <StatusBadge
-                    status={
+                    lang={lang} status={
                       w.active
                         ? t(lang, 'verify.dashboard.waiverActive')
                         : t(lang, 'verify.dashboard.waiverInactive')
@@ -325,13 +325,12 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
                     {fmtTime(w.created)} → {fmtTime(w.expires)}
                   </span>
                   {canWaive && w.active && (
-                    <button
-                      type="button"
-                      className="min-h-11 rounded border border-line px-3"
+                    <Button
+                      
                       onClick={() => void onRevoke(w.id)}
                     >
                       {t(lang, 'verify.dashboard.waiverRevoke')}
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}
@@ -380,15 +379,14 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
                   onChange={(e) => { setExpires(e.target.value); }}
                 />
               </label>
-              <button
-                type="button"
+              <Button
                 data-testid="verify-waiver-create"
-                className="min-h-11 rounded border border-line px-4"
+                
                 disabled={busy || scopeKey.trim() === '' || reason.trim() === ''}
                 onClick={() => void onCreateWaiver()}
               >
                 {t(lang, 'verify.dashboard.waiverCreate')}
-              </button>
+              </Button>
             </div>
           )}
         </>

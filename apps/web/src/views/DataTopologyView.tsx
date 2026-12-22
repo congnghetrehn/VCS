@@ -52,13 +52,14 @@ import {
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
 import { ScreenState } from '../ui/EmptyState.js';
+import { EDGE_COLORS, currentUiTheme } from '../ui/tokens.js';
+import { Button } from '../ui/Button.js';
+import { inputClassName } from '../ui/Field.js';
 
 const KINDS: TopologyEdgeKind[] = ['material', 'signal', 'interlock'];
-const KIND_COLOR: Record<TopologyEdgeKind, string> = {
-  material: '#1d4ed8',
-  signal: '#047857',
-  interlock: '#b91c1c',
-};
+function kindColor(kind: TopologyEdgeKind): string {
+  return EDGE_COLORS[currentUiTheme()][kind];
+}
 const EMPTY: TopologyFileView = { schemaVersion: 1, nodes: [], edges: [] };
 
 interface EquipmentNodeData extends Record<string, unknown> {
@@ -76,7 +77,7 @@ function EquipmentNodeView({ data, selected }: NodeProps<EquipmentNode>) {
       data-testid={`topology-node-${data.label}`}
       className={`min-w-36 rounded border-2 px-3 py-2 text-sm shadow ${
         data.orphan
-          ? 'border-err bg-surface text-err'
+          ? 'border-notice-error-border bg-notice-error-bg text-notice-error-fg'
           : selected
             ? 'border-accent bg-surface'
             : 'border-line bg-surface'
@@ -236,10 +237,10 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
           label: e.viaTag !== undefined ? `${e.kind} · ${e.viaTag}` : e.kind,
           selected: selectedEdge === e.id,
           animated: e.kind === 'signal',
-          style: { stroke: KIND_COLOR[e.kind], strokeWidth: 2 },
-          labelStyle: { fill: '#111827', fontWeight: 600 },
-          labelBgStyle: { fill: '#ffffff' },
-          markerEnd: { type: MarkerType.ArrowClosed, color: KIND_COLOR[e.kind] },
+          style: { stroke: kindColor(e.kind), strokeWidth: 2 },
+          labelStyle: { fill: 'var(--vcs-text)', fontWeight: 600 },
+          labelBgStyle: { fill: 'var(--vcs-surface)' },
+          markerEnd: { type: MarkerType.ArrowClosed, color: kindColor(e.kind) },
         })),
     [draft.edges, kindFilter, selectedEdge],
   );
@@ -374,26 +375,24 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
         emptyBody={data?.reason ?? t(lang, 'topology.empty.body')}
         emptyAction={
           <span className="flex flex-wrap justify-center gap-2">
-            <button
-              type="button"
+            <Button variant="primary"
               data-testid="topology-empty-suggest"
-              className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+              
               onClick={() => {
                 void openSuggest();
               }}
             >
               {t(lang, 'topology.empty.suggest')}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               data-testid="topology-empty-blank"
-              className="min-h-11 rounded border border-line px-4 font-semibold"
+              
               onClick={() => {
                 setStarted(true);
               }}
             >
               {t(lang, 'topology.empty.blank')}
-            </button>
+            </Button>
           </span>
         }
       >
@@ -402,7 +401,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
             {t(lang, 'topology.newEdgeKind')}{' '}
             <select
               data-testid="topology-new-kind"
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               value={newKind}
               disabled={!canEdit}
               onChange={(e) => {
@@ -428,55 +427,51 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                     setKindFilter((f) => ({ ...f, [k]: e.target.checked }));
                   }}
                 />
-                <span style={{ color: KIND_COLOR[k] }}>{t(lang, `topology.kind.${k}`)}</span>
+                <span style={{ color: kindColor(k) }}>{t(lang, `topology.kind.${k}`)}</span>
               </label>
             ))}
           </fieldset>
-          <button
-            type="button"
+          <Button
             data-testid="topology-undo"
-            className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+            
             disabled={!canEdit || past.length === 0}
             onClick={undo}
           >
             {t(lang, 'topology.undo')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             data-testid="topology-redo"
-            className="min-h-11 rounded border border-line px-3 disabled:opacity-50"
+            
             disabled={!canEdit || future.length === 0}
             onClick={redo}
           >
             {t(lang, 'topology.redo')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             data-testid="topology-suggest-open"
-            className="min-h-11 rounded border border-line px-3"
+            
             onClick={() => {
               void openSuggest();
             }}
           >
             {t(lang, 'topology.suggest')}
-          </button>
+          </Button>
           {dirty && (
             <span className="text-sm font-semibold" data-testid="topology-dirty">
               {t(lang, 'topology.dirty')}
             </span>
           )}
           {canEdit && (
-            <button
-              type="button"
+            <Button variant="primary"
               data-testid="topology-save"
-              className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+              
               disabled={!dirty || saving}
               onClick={() => {
                 void save();
               }}
             >
               {saving ? t(lang, 'topology.saving') : t(lang, 'topology.save')}
-            </button>
+            </Button>
           )}
         </div>
 
@@ -591,10 +586,9 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                   {draftDescendants(draft, selectedNode.equipment).join(', ') || '—'}
                 </p>
                 {canEdit && (
-                  <button
-                    type="button"
+                  <Button
                     data-testid="topology-delete-node"
-                    className="mt-3 min-h-11 rounded border border-err px-3 font-semibold text-err"
+                    className="mt-3 border-err"
                     onClick={() => {
                       if (window.confirm(t(lang, 'topology.deleteNode.confirm'))) {
                         mutate(removeNodes(draft, new Set([selectedNode.equipment])));
@@ -603,7 +597,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'topology.deleteNode')}
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : selectedEdgeObj !== undefined ? (
@@ -692,27 +686,25 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                   />
                 </label>
                 {canEdit && (
-                  <button
-                    type="button"
+                  <Button
                     data-testid="topology-delete-edge"
-                    className="mt-3 min-h-11 rounded border border-err px-3 font-semibold text-err"
+                    className="mt-3 border-err"
                     onClick={() => {
                       mutate({ ...draft, edges: draft.edges.filter((x) => x.id !== selectedEdgeObj.id) });
                       setSelectedEdge(null);
                     }}
                   >
                     {t(lang, 'topology.deleteEdge')}
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : (
               <p className="text-sm text-muted">{t(lang, 'topology.inspector.none')}</p>
             )}
             {selectedNodes.length > 1 && canEdit && (
-              <button
-                type="button"
+              <Button
                 data-testid="topology-delete-nodes"
-                className="mt-3 min-h-11 rounded border border-err px-3 font-semibold text-err"
+                className="mt-3 border-err"
                 onClick={() => {
                   if (window.confirm(t(lang, 'topology.deleteNode.confirm'))) {
                     mutate(removeNodes(draft, new Set(selectedNodes)));
@@ -721,7 +713,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                 }}
               >
                 {t(lang, 'topology.deleteNode')} ({selectedNodes.length})
-              </button>
+              </Button>
             )}
 
             {canEdit && (
@@ -744,10 +736,9 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                         </option>
                       ))}
                     </select>
-                    <button
-                      type="button"
+                    <Button
                       data-testid="topology-add-node"
-                      className="min-h-11 rounded border border-line px-3 font-semibold disabled:opacity-50"
+                      
                       disabled={addEquipment === ''}
                       onClick={() => {
                         mutate({
@@ -761,7 +752,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'topology.addNode')}
-                    </button>
+                    </Button>
                   </span>
                 </label>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
@@ -802,10 +793,9 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                     </select>
                   </label>
                 </div>
-                <button
-                  type="button"
+                <Button
                   data-testid="topology-add-edge"
-                  className="mt-2 min-h-11 rounded border border-line px-3 font-semibold disabled:opacity-50"
+                  className="mt-2"
                   disabled={edgeForm.from === '' || edgeForm.to === ''}
                   onClick={() => {
                     const edge = makeEdge(edgeForm.from, edgeForm.to, newKind);
@@ -819,7 +809,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'topology.addEdge')} ({t(lang, `topology.kind.${newKind}`)})
-                </button>
+                </Button>
               </div>
             )}
           </aside>
@@ -836,28 +826,26 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
           renderCell={(row, column) =>
             column.id === 'actions' ? (
               <span className="flex gap-2">
-                <button
-                  type="button"
+                <Button
                   data-testid={`topology-edge-select-${row.id}`}
-                  className="min-h-11 rounded border border-line px-2"
+                  
                   onClick={() => {
                     setSelectedEdge(row.id);
                     setSelectedNodes([]);
                   }}
                 >
                   {t(lang, 'topology.select')}
-                </button>
+                </Button>
                 {canEdit && (
-                  <button
-                    type="button"
+                  <Button
                     data-testid={`topology-edge-delete-${row.id}`}
-                    className="min-h-11 rounded border border-err px-2 text-err"
+                    className="border-err"
                     onClick={() => {
                       mutate({ ...draft, edges: draft.edges.filter((x) => x.id !== row.id) });
                     }}
                   >
                     {t(lang, 'topology.deleteEdge')}
-                  </button>
+                  </Button>
                 )}
               </span>
             ) : (
@@ -869,7 +857,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
         <h2 className="mt-4 font-bold">{t(lang, 'topology.diagnostics')}</h2>
         <ul className="text-sm" data-testid="topology-diagnostics">
           {issues.map((issue, i) => (
-            <li key={`${issue.code}-${String(i)}`} className={issue.severity === 'error' ? 'text-err' : ''}>
+            <li key={`${issue.code}-${String(i)}`} className={issue.severity === 'error' ? 'font-semibold text-notice-error-fg' : ''}>
               {issue.code}: {issue.message}
             </li>
           ))}
@@ -879,7 +867,7 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
 
       {suggest !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/40 p-4"
           role="dialog"
           aria-modal="true"
           aria-label={t(lang, 'topology.suggest.title')}
@@ -946,25 +934,23 @@ export default function DataTopologyView({ lang, projectId }: RouteViewProps) {
             )}
             <div className="mt-4 flex gap-2">
               {canEdit && suggest.suggestions.length > 0 && (
-                <button
-                  type="button"
+                <Button variant="primary"
                   data-testid="topology-suggest-apply"
-                  className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+                  
                   onClick={applyTicked}
                 >
                   {t(lang, 'topology.suggest.apply')}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
                 data-testid="topology-suggest-close"
-                className="min-h-11 rounded border border-line px-4"
+                
                 onClick={() => {
                   setSuggest(null);
                 }}
               >
                 {t(lang, 'topology.close')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

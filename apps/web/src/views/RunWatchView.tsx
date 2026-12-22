@@ -27,6 +27,9 @@ import {
 import { useRunLayouts } from '../run/use-run-layouts.js';
 import { shellCommand } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Button } from '../ui/Button.js';
+import { Alert } from '../ui/Alert.js';
+import { inputClassName } from '../ui/Field.js';
 
 type Row =
   | { kind: 'header'; id: string; groupId: string; name: string; count: number }
@@ -257,7 +260,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
           )}
           <span className="ml-auto flex flex-wrap items-center gap-1">
             <input
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               list="watch-tag-list"
               placeholder={t(lang, 'run.watch.addTag')}
               aria-label={`${t(lang, 'run.watch.addTag')} ${row.name}`}
@@ -267,16 +270,15 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
                 setAddDrafts((d) => ({ ...d, [`${row.groupId}:tag`]: e.target.value }));
               }}
             />
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2"
+            <Button
+              
               data-testid={`watch-add-tag-btn-${row.groupId}`}
               onClick={() => { addItem(row.groupId, 'tag'); }}
             >
               {t(lang, 'run.watch.addTag')}
-            </button>
+            </Button>
             <select
-              className="min-h-11 rounded border border-line bg-surface px-2"
+              className={inputClassName}
               aria-label={`${t(lang, 'run.watch.addEquipment')} ${row.name}`}
               data-testid={`watch-add-equipment-${row.groupId}`}
               value={addDrafts[`${row.groupId}:equipment`] ?? ''}
@@ -289,13 +291,12 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
                 <option key={id} value={id}>{id}</option>
               ))}
             </select>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2"
+            <Button
+              
               onClick={() => { addItem(row.groupId, 'equipment'); }}
             >
               {t(lang, 'run.watch.addEquipment')}
-            </button>
+            </Button>
             <input
               className="min-h-11 w-56 rounded border border-line bg-surface px-2"
               placeholder={t(lang, 'run.watch.exprPlaceholder')}
@@ -306,17 +307,15 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
                 setAddDrafts((d) => ({ ...d, [`${row.groupId}:expr`]: e.target.value }));
               }}
             />
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2"
+            <Button
+              
               data-testid={`watch-add-expr-btn-${row.groupId}`}
               onClick={() => { addItem(row.groupId, 'expr'); }}
             >
               {t(lang, 'run.watch.addExpr')}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2"
+            </Button>
+            <Button
+              
               onClick={() => {
                 layouts.updateActiveLayout((layout) => ({
                   ...layout,
@@ -325,7 +324,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
               }}
             >
               {t(lang, 'run.watch.deleteGroup')}
-            </button>
+            </Button>
           </span>
         </div>
       );
@@ -335,15 +334,14 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
         <div className="flex items-center gap-2 px-3" data-testid="watch-row-missing">
           <span className="font-mono">{row.label}</span>
           <span className="text-sm text-muted">{t(lang, 'run.watch.missing')}</span>
-          <button
-            type="button"
-            className="ml-auto min-h-11 rounded border border-line px-2"
+          <Button
+            className="ml-auto"
             onClick={() => {
               updateGroup(row.groupId, (items) => items.filter((_, i) => i !== row.itemIndex));
             }}
           >
             {t(lang, 'run.watch.remove')}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -359,15 +357,14 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
               ? `${t(lang, 'run.watch.exprError')}: ${result.error}`
               : formatTagValue(result?.value)}
           </span>
-          <button
-            type="button"
-            className="min-h-11 rounded border border-line px-2"
+          <Button
+            
             onClick={() => {
               updateGroup(row.groupId, (items) => items.filter((_, i) => i !== row.itemIndex));
             }}
           >
             {t(lang, 'run.watch.remove')}
-          </button>
+          </Button>
         </div>
       );
     }
@@ -393,7 +390,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
           )}
           {forcedNow && (
             <span
-              className="ml-2 rounded bg-accent px-1 text-xs font-bold text-accent-ink"
+              className="ml-2 rounded bg-action-primary-bg px-1 text-xs font-bold text-action-primary-text"
               data-testid={`watch-forced-${def.name}`}
             >
               {t(lang, 'run.watch.forced')}
@@ -420,46 +417,42 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
             disabled={!canWrite && !canForce}
             onChange={(e) => { setDrafts((d) => ({ ...d, [def.name]: e.target.value })); }}
           />
-          <button
-            type="button"
-            className="min-h-11 rounded border border-line px-2 disabled:opacity-50"
+          <Button
+            
             disabled={!canWrite}
             data-testid={`watch-write-${def.name}`}
             onClick={() => { void writeTag(def); }}
           >
             {t(lang, 'run.watch.write')}
-          </button>
+          </Button>
           {forcedNow ? (
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2 disabled:opacity-50"
+            <Button
+              
               disabled={!canForce}
               data-testid={`watch-unforce-${def.name}`}
               onClick={() => { void unforceTag(def); }}
             >
               {t(lang, 'run.watch.unforce')}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className="min-h-11 rounded border border-line px-2 disabled:opacity-50"
+            <Button
+              
               disabled={!canForce}
               data-testid={`watch-force-${def.name}`}
               onClick={() => { void forceTag(def); }}
             >
               {t(lang, 'run.watch.force')}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className="min-h-11 rounded border border-line px-2"
+          <Button
+            
             aria-label={`${t(lang, 'run.watch.remove')} ${def.name}`}
             onClick={() => {
               updateGroup(row.groupId, (items) => items.filter((_, i) => i !== row.itemIndex));
             }}
           >
             ×
-          </button>
+          </Button>
         </span>
       </div>
     );
@@ -477,9 +470,9 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
         </p>
       )}
       {(notice !== null || layouts.error !== null) && (
-        <p className="mt-2 text-sm font-semibold" role="alert" data-testid="watch-notice">
+        <Alert level="warning" lang={lang} testId="watch-notice">
           {notice ?? layouts.error}
-        </p>
+        </Alert>
       )}
       {layouts.diagnostics.length > 0 && (
         <ul className="mt-2 text-sm" data-testid="watch-layout-diagnostics">
@@ -491,16 +484,15 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <input
           type="search"
-          className="min-h-11 rounded border border-line bg-surface px-2"
+          className={inputClassName}
           placeholder={t(lang, 'run.watch.filter')}
           aria-label={t(lang, 'run.watch.filter')}
           data-testid="watch-filter"
           value={filter}
           onChange={(e) => { setFilter(e.target.value); }}
         />
-        <button
-          type="button"
-          className="min-h-11 rounded border border-line px-3"
+        <Button
+          
           data-testid="watch-add-group"
           onClick={() => {
             const n = layouts.activeLayout.watchGroups.length + 1;
@@ -514,7 +506,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
           }}
         >
           {t(lang, 'run.watch.addGroup')}
-        </button>
+        </Button>
         {!snapshotReady && <span className="text-sm text-muted">{t(lang, 'run.loading')}</span>}
       </div>
       <datalist id="watch-tag-list">
