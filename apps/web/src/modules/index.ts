@@ -373,6 +373,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'verify.equivalence',
+        title: i18nText('verify.equivalence.title'),
+        keywords: ['verify', 'equivalence', 'logic cu moi', 'so sanh', 'trace', 'regression'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/verify/equivalence`);
+        },
+      },
+      {
         id: 'verify.sequences',
         title: i18nText('verify.sequences.title'),
         keywords: ['verify', 'sequence', 'group', 'gs', 'khoi dong nhom'],
@@ -438,7 +446,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('verify.sequences.title'),
         load: new LazyLoader(() => import('../views/VerifySequencesView.js')),
       },
-      ph('/p/:p/verify/equivalence', 'module.verify', 'P6.3.11', 'shell.next.verify'),
+      {
+        path: '/p/:p/verify/equivalence',
+        title: i18nText('verify.equivalence.title'),
+        load: new LazyLoader(() => import('../views/VerifyEquivalenceView.js')),
+      },
       {
         path: '/p/:p/verify/baselines',
         title: i18nText('verify.baselines.title'),
