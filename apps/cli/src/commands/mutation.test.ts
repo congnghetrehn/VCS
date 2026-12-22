@@ -81,7 +81,14 @@ describe('vcs mutation list|run|show', () => {
       expect(await mutationListCommand(undefined, {})).toBe(3);
       expect(await mutationRunCommand(undefined, {})).toBe(3);
       expect(await mutationShowCommand(undefined, {})).toBe(3);
-      expect(await mutationRunCommand(dir, { operators: 'M-SAI' })).toBe(2);
+      // Tham số rác là exit 3, không rơi về mặc định chạy thật
+      // (gate đối kháng P6.3.12: --sample abc từng chạy mẫu 100).
+      expect(await mutationRunCommand(dir, { operators: 'M-SAI' })).toBe(3);
+      expect(await mutationListCommand(dir, { operators: 'M-SAI' })).toBe(3);
+      expect(await mutationRunCommand(dir, { sample: 'abc' })).toBe(3);
+      expect(await mutationRunCommand(dir, { sample: '6abc' })).toBe(3);
+      expect(await mutationRunCommand(dir, { seed: '1.5' })).toBe(3);
+      expect(await mutationRunCommand(dir, { workers: '' })).toBe(3);
     },
   );
 });

@@ -99,4 +99,85 @@ describe('báo cáo + gói mutation', () => {
       expect(history.some((h) => h.action === 'mutation.package.built')).toBe(true);
     },
   );
+
+  it(
+    'run cancelled: báo cáo/gói chỉ DRAFT, draft=false không gỡ dấu',
+    { timeout: 240_000 },
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'vcs-mut-rpt-'));
+      dirs.push(dir);
+      const projectDir = join(dir, 'crusher-sequence');
+      cpSync(CRUSHER, projectDir, { recursive: true });
+      rmSync(join(projectDir, '.vcs'), { recursive: true, force: true });
+      const session = await ProjectSession.open('crusher-sequence', projectDir, {
+        auth: new AuthLite({ bindHost: '127.0.0.1', tokenHashes: {} }),
+        config: resolveServerConfig({ port: 0 }),
+        noComms: true,
+      });
+      sessions.push(session);
+      // Run cancelled ghi tay qua repo: 2/6 mutant có kết quả.
+      const sampleIds = [
+        'M-NEG-FB_Motor-39-1',
+        'M-DEL-FB_Motor-40-1',
+        'M-ANDOR-OB1-33-2',
+        'M-ORD-OB1-64-1',
+        'M-CONST-OB1-24-1',
+        'M-NEG-FB_Motor-26-1',
+      ];
+      session.repo.insertRun({
+        id: 'run_mut_cancelled',
+        kind: 'mutation',
+        started: '2026-12-22T01:00:00.000Z',
+        status: 'running',
+        actor: 'eng',
+        role: 'engineer',
+        seed: 1,
+        source: 'live',
+        controllerMode: 'softplc-scl',
+        selection: {
+          mutation: { sample: 6, seed: 1, sampleIds },
+          baseline: { state: 'dirty', definitionHash: 'a'.repeat(64) },
+        },
+      });
+      for (const mutantId of sampleIds.slice(0, 2)) {
+        session.repo.insertMutationResult({
+          runId: 'run_mut_cancelled',
+          mutantId,
+          operator: mutantId.startsWith('M-NEG') ? 'M-NEG' : 'M-DEL',
+          file: 'plc/FB_Motor.scl',
+          line: 39,
+          col: 1,
+          description: 'probe',
+          spliceOffset: 0,
+          spliceLength: 1,
+          original: 'a',
+          replacement: 'b',
+          status: 'killed',
+        });
+      }
+      session.repo.closeRun('run_mut_cancelled', {
+        ended: '2026-12-22T01:01:00.000Z',
+        status: 'cancelled',
+        summary: { sample: 6, seed: 1, error: 'hủy' },
+      });
+      const actor = { actor: 'eng', role: 'engineer' as const };
+      const report = await session.reports.build(
+        { kind: 'mutation', format: 'html', sourceId: 'run_mut_cancelled', draft: false },
+        actor,
+      );
+      expect(report.draft).toBe(true);
+      await expect(
+        session.reports.buildMutationPackage('run_mut_cancelled', {}, actor),
+      ).rejects.toThrow(/PKG-E002/);
+      const pkg = await session.reports.buildMutationPackage(
+        'run_mut_cancelled',
+        { draft: true },
+        actor,
+      );
+      expect(pkg.draft).toBe(true);
+      const verified = await verifyFatPackage(pkg.bytes);
+      expect(verified.exitCode).toBe(0);
+      expect(verified.draft).toBe(true);
+    },
+  );
 });

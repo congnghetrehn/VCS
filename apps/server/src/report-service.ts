@@ -2207,7 +2207,9 @@ export class ReportService {
       );
     }
     const score = detail.score;
-    const draft = draftOpt ?? detail.status !== 'done';
+    // Run chưa done chỉ DRAFT (Q3=A): draft=false tường minh không
+    // gỡ được dấu DRAFT của run cancelled/error (gate đối kháng).
+    const draft = draftOpt === true || detail.status !== 'done';
     const pct = (v: number | null): string =>
       v === null ? '—' : `${v.toFixed(1)}%`;
     const sections: ReportSection[] = [

@@ -78,18 +78,43 @@ async function withMutation<T>(
   }
 }
 
-function parseOperators(raw: string | undefined): MutantOperator[] | undefined {
-  if (raw === undefined) return undefined;
-  return raw
+const OPERATORS: readonly string[] = [
+  'M-NEG',
+  'M-ANDOR',
+  'M-DEL',
+  'M-CONST',
+  'M-EDGE',
+  'M-NC',
+  'M-ORD',
+];
+
+/** Toán tử lạ/rỗng → undefined + cờ lỗi (tham số exit 3, không lọc im lặng). */
+function parseOperators(
+  raw: string | undefined,
+): { operators?: MutantOperator[]; invalid?: string } {
+  if (raw === undefined) return {};
+  const parts = raw
     .split(',')
     .map((s) => s.trim())
-    .filter((s) => s !== '') as MutantOperator[];
+    .filter((s) => s !== '');
+  const bad = parts.find((p) => !OPERATORS.includes(p));
+  if (parts.length === 0 || bad !== undefined) {
+    return { invalid: bad ?? raw };
+  }
+  return { operators: parts as MutantOperator[] };
 }
 
-function parseIntOpt(raw: string | undefined): number | undefined {
-  if (raw === undefined) return undefined;
+/**
+ * Số nguyên nghiêm: 'abc'/'6abc'/'1.5' là lỗi tham số (exit 3) —
+ * không rơi về mặc định sample 100 chạy thật (gate đối kháng).
+ */
+function parseIntOpt(
+  raw: string | undefined,
+): { value?: number; invalid?: string } {
+  if (raw === undefined) return {};
+  if (!/^-?\d+$/.test(raw.trim())) return { invalid: raw };
   const n = Number.parseInt(raw, 10);
-  return Number.isFinite(n) ? n : undefined;
+  return Number.isSafeInteger(n) ? { value: n } : { invalid: raw };
 }
 
 export async function mutationListCommand(
@@ -100,7 +125,14 @@ export async function mutationListCommand(
     console.error('vcs mutation list: dùng: vcs mutation list <dir> [--operators M-DEL,M-NEG] [--json]');
     return 3;
   }
-  const operators = parseOperators(opts.operators);
+  const parsedOps = parseOperators(opts.operators);
+  if (parsedOps.invalid !== undefined) {
+    console.error(
+      `vcs mutation list: --operators '${parsedOps.invalid}' không hợp lệ (7 toán tử ${OPERATORS.join(',')})`,
+    );
+    return 3;
+  }
+  const operators = parsedOps.operators;
   const result = await withMutation(dir, 'list', async (mut) => {
     const list = await mut.listMutants();
     const mutants =
@@ -154,24 +186,43 @@ export async function mutationRunCommand(
     );
     return 3;
   }
+  const intOpts = {
+    sample: parseIntOpt(opts.sample),
+    seed: parseIntOpt(opts.seed),
+    workers: parseIntOpt(opts.workers),
+    timeoutMs: parseIntOpt(opts.timeoutMs),
+  };
+  const ops = parseOperators(opts.operators);
+  for (const [name, parsed] of Object.entries(intOpts)) {
+    if (parsed.invalid !== undefined) {
+      console.error(
+        `vcs mutation run: --${name} '${parsed.invalid}' không phải số nguyên`,
+      );
+      return 3;
+    }
+  }
+  if (ops.invalid !== undefined) {
+    console.error(
+      `vcs mutation run: --operators '${ops.invalid}' không hợp lệ (7 toán tử ${OPERATORS.join(',')})`,
+    );
+    return 3;
+  }
   const result = await withMutation(dir, 'run', async (mut) => {
     const list = await mut.listMutants();
     const detail = await mut.runMutation(
       CLI_CTX,
       {
-        ...(parseIntOpt(opts.sample) !== undefined
-          ? { sample: parseIntOpt(opts.sample) }
+        ...(intOpts.sample.value !== undefined
+          ? { sample: intOpts.sample.value }
           : {}),
-        ...(parseIntOpt(opts.seed) !== undefined ? { seed: parseIntOpt(opts.seed) } : {}),
-        ...(parseOperators(opts.operators) !== undefined
-          ? { operators: parseOperators(opts.operators) }
-          : {}),
+        ...(intOpts.seed.value !== undefined ? { seed: intOpts.seed.value } : {}),
+        ...(ops.operators !== undefined ? { operators: ops.operators } : {}),
         ...(opts.set !== undefined ? { setId: opts.set } : {}),
-        ...(parseIntOpt(opts.workers) !== undefined
-          ? { workers: parseIntOpt(opts.workers) }
+        ...(intOpts.workers.value !== undefined
+          ? { workers: intOpts.workers.value }
           : {}),
-        ...(parseIntOpt(opts.timeoutMs) !== undefined
-          ? { timeoutMs: parseIntOpt(opts.timeoutMs) }
+        ...(intOpts.timeoutMs.value !== undefined
+          ? { timeoutMs: intOpts.timeoutMs.value }
           : {}),
       },
       {

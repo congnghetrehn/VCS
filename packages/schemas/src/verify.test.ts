@@ -16,11 +16,13 @@ import {
 const HASH = 'a'.repeat(64);
 
 describe('verify config schema', () => {
-  it('mặc định: skipExact, ngưỡng rỗng, gate warn', () => {
+  it('mặc định: skipExact, ngưỡng rỗng, gate warn, mutation không ngưỡng', () => {
     expect(DEFAULT_VERIFY_CONFIG).toEqual({
       schemaVersion: 1,
       generation: { dedupe: 'skipExact', sets: [] },
       coverage: { thresholds: {}, gate: { mode: 'warn', requiredSets: [], allowUnbound: true, requireGeneratedFresh: false } },
+      // P6.3.12 Q2=A: mutation.minScore vắng = không chặn gate.
+      mutation: {},
     });
   });
 

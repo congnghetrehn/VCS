@@ -747,13 +747,20 @@ export class MutationService {
       seed: parsed.seed,
       ...(parsed.operators !== undefined ? { operators: parsed.operators } : {}),
     });
+    // Mẫu yêu cầu có thể lớn hơn pool (sample trần 1000, pool
+    // crusher 155): sample ghi vào selection/summary/trend/gói là
+    // mẫu HIỆU DỤNG = số mutant thật chạy, yêu cầu gốc giữ ở
+    // requestedSample — không thì run done không đóng gói được
+    // (run.sample lệch sampleIds) và trend khai mẫu giả.
+    const effectiveSample = sample.length;
 
     const runId = newRecordId('run');
     const started = this.#iso();
     const attachment = this.#deps.runStore.baseline.attachment();
     const selection = {
       mutation: {
-        sample: parsed.sample,
+        sample: effectiveSample,
+        requestedSample: parsed.sample,
         seed: parsed.seed,
         operators: parsed.operators ?? null,
         setId: parsed.setId ?? null,
@@ -826,7 +833,7 @@ export class MutationService {
               total: baseline.total,
             },
             totalMutants: project.mutants.length,
-            sample: parsed.sample,
+            sample: effectiveSample,
             seed: parsed.seed,
           },
         });
@@ -903,7 +910,7 @@ export class MutationService {
       );
       const cancelled = isAborted();
       const summary = {
-        sample: parsed.sample,
+        sample: effectiveSample,
         seed: parsed.seed,
         totalMutants: project.mutants.length,
         baseline: {
@@ -931,7 +938,7 @@ export class MutationService {
         resultsArtifact: resultArtifact.id,
       });
       this.#audit(ctx, cancelled ? 'mutation.run.cancelled' : 'mutation.run.completed', runId, {
-        sample: parsed.sample,
+        sample: effectiveSample,
         seed: parsed.seed,
         score: summary.score,
         baselineState: attachment.selectionBaseline.state,
@@ -962,7 +969,7 @@ export class MutationService {
             ended: this.#iso(),
             status: cancelled ? 'cancelled' : 'error',
             summary: {
-              sample: parsed.sample,
+              sample: effectiveSample,
               seed: parsed.seed,
               totalMutants: project.mutants.length,
               score: scoreDto(score),

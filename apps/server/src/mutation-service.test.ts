@@ -221,6 +221,33 @@ describe('MutationService crusher (Q1/Q2)', () => {
   );
 
   it(
+    'sample yêu cầu lớn hơn pool: sample hiệu dụng = pool, requestedSample giữ gốc',
+    { timeout: 240_000 },
+    async () => {
+      const { session } = await openCrusher();
+      const mut = serviceOf(session);
+      // M-EDGE pool crusher = 1 mutant; yêu cầu 10 → chạy thật 1.
+      const run = await mut.runMutation(ENG, {
+        sample: 10,
+        seed: 1,
+        operators: ['M-EDGE'],
+        workers: 1,
+      });
+      expect(run.status).toBe('done');
+      expect(run.results).toHaveLength(1);
+      expect(run.sample).toBe(1);
+      expect(run.score?.sample).toBe(1);
+      const selection = run.selection as {
+        mutation: { sample: number; requestedSample: number; sampleIds: string[] };
+      };
+      expect(selection.mutation.sample).toBe(1);
+      expect(selection.mutation.requestedSample).toBe(10);
+      expect(selection.mutation.sampleIds).toHaveLength(1);
+      expect(mut.trend().latest?.sample).toBe(1);
+    },
+  );
+
+  it(
     'hủy giữa chừng: run cancelled, kết quả đã ghi giữ, không rác tạm',
     { timeout: 240_000 },
     async () => {

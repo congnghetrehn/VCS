@@ -2067,26 +2067,80 @@ export function mutationSemanticProblems(
   const mutSelection =
     typeof selection['mutation'] === 'object' && selection['mutation'] !== null
       ? (selection['mutation'] as Record<string, unknown>)
-      : {};
-  const sampleIds = Array.isArray(mutSelection['sampleIds'])
-    ? (mutSelection['sampleIds'] as unknown[]).filter(
+      : undefined;
+  if (mutSelection === undefined) {
+    problems.push('selection.mutation thiếu — không đối chiếu được sample/seed');
+  }
+  const sampleIdsRaw = mutSelection?.['sampleIds'];
+  const sampleIds = Array.isArray(sampleIdsRaw)
+    ? (sampleIdsRaw as unknown[]).filter(
         (v): v is string => typeof v === 'string',
       )
     : undefined;
-  if (sampleIds !== undefined) {
+  if (sampleIds === undefined || sampleIds.length !== (sampleIdsRaw as unknown[] | undefined)?.length) {
+    // Xóa sampleIds là đường cắt mutant sống khỏi results rồi sửa
+    // score đồng bộ — sampleIds bắt buộc (gate đối kháng P6.3.12).
+    problems.push('selection.mutation.sampleIds thiếu/không phải mảng id');
+  } else {
     const sampleSet = new Set(sampleIds);
     if (sampleSet.size !== sampleIds.length) {
       problems.push('selection.sampleIds trùng id');
     }
-    for (const id of sampleIds) {
-      if (!seen.has(id)) problems.push(`mutant mẫu '${id}' thiếu trong results`);
+    // Run done: results phải đủ đúng mẫu. Run chưa done (DRAFT
+    // cancelled/error/baseline-fail): results là tập con của mẫu —
+    // đóng gói DRAFT được, không đòi đủ (gate đối kháng P6.3.12).
+    if (run.status === 'done') {
+      for (const id of sampleIds) {
+        if (!seen.has(id)) problems.push(`mutant mẫu '${id}' thiếu trong results`);
+      }
     }
     for (const id of seen) {
       if (!sampleSet.has(id)) problems.push(`mutant '${id}' ngoài selection.sampleIds`);
     }
-    if (run.sample !== sampleIds.length && run.status === 'done') {
+    if (run.sample !== sampleIds.length) {
       problems.push(
         `run.sample ${String(run.sample)} lệch selection.sampleIds ${String(sampleIds.length)}`,
+      );
+    }
+  }
+  // run.sample/seed phải khớp selection (relabel một phía bị bắt
+  // dù sửa manifest/SHA256SUMS/content hash đồng bộ).
+  if (mutSelection !== undefined) {
+    if (mutSelection['sample'] !== run.sample) {
+      problems.push(
+        `run.sample ${String(run.sample)} lệch selection.mutation.sample ${String(mutSelection['sample'])}`,
+      );
+    }
+    if (mutSelection['seed'] !== run.seed) {
+      problems.push(
+        `run.seed ${String(run.seed)} lệch selection.mutation.seed ${String(mutSelection['seed'])}`,
+      );
+    }
+  }
+  // Baseline chéo selection: state lúc chạy ghi ở selection.baseline
+  // phải khớp run.baselineState/baselineId (dirty không gắn giả
+  // bằng cách sửa run + baseline.json đồng bộ).
+  const selBaseline =
+    typeof selection['baseline'] === 'object' && selection['baseline'] !== null
+      ? (selection['baseline'] as Record<string, unknown>)
+      : undefined;
+  if (selBaseline === undefined || typeof selBaseline['state'] !== 'string') {
+    problems.push('selection.baseline.state thiếu — không đối chiếu được baseline');
+  } else {
+    if (run.baselineState !== selBaseline['state']) {
+      problems.push(
+        `run.baselineState ${String(run.baselineState)} lệch selection.baseline.state ${String(selBaseline['state'])}`,
+      );
+    }
+    if (
+      selBaseline['state'] === 'clean' &&
+      selBaseline['baselineId'] !== run.baselineId
+    ) {
+      problems.push('selection.baseline.baselineId lệch run.baselineId khi clean');
+    }
+    if (selBaseline['state'] !== 'clean' && run.baselineId !== undefined) {
+      problems.push(
+        `selection.baseline.state ${String(selBaseline['state'])} nhưng run gắn baselineId — dirty không gắn baseline giả`,
       );
     }
   }
@@ -2121,6 +2175,14 @@ export function mutationSemanticProblems(
     }
     if (typeof c['reason'] !== 'string' || c['reason'].trim().length < 3) {
       problems.push(`phân loại mutant '${mutantId}' thiếu lý do`);
+    }
+    // Người phân loại + thời điểm là bằng chứng equivalent tay —
+    // thiếu là phân loại vô danh, không nhận (gate đối kháng).
+    if (typeof c['actor'] !== 'string' || c['actor'].trim() === '') {
+      problems.push(`phân loại mutant '${mutantId}' thiếu actor`);
+    }
+    if (typeof c['at'] !== 'string' || c['at'].trim() === '') {
+      problems.push(`phân loại mutant '${mutantId}' thiếu thời điểm at`);
     }
     if (typeof c['supersedesId'] === 'string') {
       const prev = classById.get(c['supersedesId']);
