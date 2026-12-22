@@ -399,6 +399,15 @@ function normalizeNode(node: unknown): unknown {
   return out;
 }
 
+function leafStrings(value: unknown, out: string[] = []): string[] {
+  if (typeof value === 'string') out.push(value);
+  else if (Array.isArray(value)) for (const v of value) leafStrings(v, out);
+  else if (typeof value === 'object' && value !== null) {
+    for (const v of Object.values(value as Record<string, unknown>)) leafStrings(v, out);
+  }
+  return out;
+}
+
 function fieldDiffs(left: Entity, right: Entity): IntakeDiffField[] {
   const fields: IntakeDiffField[] = [];
   const keys = [...new Set([...Object.keys(left.payload), ...Object.keys(right.payload)])].sort();
@@ -417,7 +426,25 @@ function fieldDiffs(left: Entity, right: Entity): IntakeDiffField[] {
       ];
       if (changed.length > 0 && changed.every(isCommentLine)) kind = 'documentation';
     }
-    fields.push({ field, kind, ...excerptPair(lv, rv) });
+    // Nội dung ladder/text dài: hiện leaf chuỗi khác nhau (hằng số,
+    // operand) thay vì excerpt JSON canonical khó đọc trong báo cáo.
+    const leftLeaves = leafStrings(lv);
+    const rightLeaves = leafStrings(rv);
+    const onlyLeft = [...new Set(leftLeaves.filter((x) => !rightLeaves.includes(x)))];
+    const onlyRight = [...new Set(rightLeaves.filter((x) => !leftLeaves.includes(x)))];
+    if (
+      (onlyLeft.length > 0 || onlyRight.length > 0) &&
+      canonical(lv).length + canonical(rv).length > 240
+    ) {
+      fields.push({
+        field,
+        kind,
+        ...(onlyLeft.length > 0 ? { left: short(onlyLeft.join(', ')) } : {}),
+        ...(onlyRight.length > 0 ? { right: short(onlyRight.join(', ')) } : {}),
+      });
+    } else {
+      fields.push({ field, kind, ...excerptPair(lv, rv) });
+    }
   }
   return fields;
 }

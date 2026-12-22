@@ -1,4 +1,4 @@
-// E2E P6.8.2: intake trọn UI trên bản sao tạm crusher-sequence với fake
+// E2E P6.8.2 + P6.8.3: intake trọn UI trên bản sao tạm crusher-sequence với fake
 // sidecar rung đóng gói trong thư mục tạm của test (manifest SHA/size
 // đúng fake binary, open JSON tổng hợp counts nhất quán, 1 protected
 // opaque). Upload UI → viewer counts/protected/xref → staging tick →
@@ -107,6 +107,34 @@ const OPEN_JSON = {
   version: 1,
 };
 
+const OPEN_JSON_MOD = JSON.parse(JSON.stringify(OPEN_JSON)) as typeof OPEN_JSON;
+OPEN_JSON_MOD.fingerprint = 'c'.repeat(64);
+{
+  const main = OPEN_JSON_MOD.project.controller.programs[0] as unknown as {
+    routines: Array<{ body: { rungs: Array<Record<string, unknown>> } }>;
+  };
+  const rung = main.routines[0]?.body.rungs[0] as {
+    comment: string | null;
+    content: { ladder: { series: Array<{ instruction: { operands: unknown[] } }> } };
+  };
+  rung.comment = 'comment moi P6.8.3';
+  rung.content.ladder.series[0]?.instruction.operands.push({
+    access: 'read', direction: 'input', kind: 'literal', label: null,
+    negated: false, pin: 'PT', shown: null, value: { text: 'T#120ms' },
+  });
+  const rungOrig = (OPEN_JSON.project.controller.programs[0] as unknown as {
+    routines: Array<{ body: { rungs: Array<Record<string, unknown>> } }>;
+  }).routines[0]?.body.rungs[0] as {
+    comment: string | null;
+    content: { ladder: { series: Array<{ instruction: { operands: unknown[] } }> } };
+  };
+  rungOrig.comment = 'comment cu P6.8.3';
+  rungOrig.content.ladder.series[0]?.instruction.operands.push({
+    access: 'read', direction: 'input', kind: 'literal', label: null,
+    negated: false, pin: 'PT', shown: null, value: { text: 'T#100ms' },
+  });
+}
+
 const DOCTOR_JSON = {
   app: null, canonical_version: 1, command: 'doctor',
   formats: [{ built: true, extensions: ['zap21'], id: 'tia', name: 'TIA Portal project' }],
@@ -158,7 +186,7 @@ test.beforeAll(async () => {
     `#!${process.execPath}`,
     `const cmd = process.argv[2];`,
     `if (cmd === 'doctor') { process.stdout.write(${JSON.stringify(JSON.stringify(DOCTOR_JSON))}); }`,
-    `else if (cmd === 'open') { process.stdout.write(${JSON.stringify(JSON.stringify(OPEN_JSON))}); }`,
+    `else if (cmd === 'open') { const fs = require('node:fs'); const data = fs.readFileSync(process.argv[process.argv.length - 1], 'utf8'); process.stdout.write(data.includes('VCS-MOD') ? ${JSON.stringify(JSON.stringify(OPEN_JSON_MOD))} : ${JSON.stringify(JSON.stringify(OPEN_JSON))}); }`,
     `else { process.exit(3); }`,
     '',
   ].join('\n');
@@ -276,6 +304,43 @@ test('intake crusher: upload → viewer/protected/xref → staging tick commit, 
   expect(ledger).toContain('kind: plc-archive');
   expect(ledger).toContain('tags/tags.yaml');
 
+  // P6.8.3: đặt baseline tư vấn từ archive đầu, upload bản mod tổng hợp
+  // (sửa comment + hằng T#100ms -> T#120ms, mô phỏng _mod; diff thật
+  // _mod.zap21 CHƯA CHẠY), diff baseline vs mod, xuất JSON.
+  await page.getByTestId('intake-baseline-name').fill('Baseline S3');
+  await page.getByTestId('intake-baseline-create').click();
+  await expect(page.getByTestId('intake-baselines')).toContainText('Baseline S3');
+  await page.getByTestId('intake-file').setInputFiles({
+    name: 'synthetic-mod.zap21',
+    mimeType: 'application/octet-stream',
+    buffer: buildZip('Program blocks/Main.xml', Buffer.from('<Main VCS-MOD/>')),
+  });
+  await page.getByTestId('intake-upload-button').click();
+  await expect(page.getByTestId('intake-notice')).toContainText('synthetic-mod.zap21');
+  await expect(page.getByTestId('intake-counts')).toContainText('programs 2');
+  const leftValues = await page
+    .locator('[data-testid="intake-diff-left"] option')
+    .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+  const baselineValue = leftValues.find((v) => v.startsWith('baseline:'));
+  expect(baselineValue).toBeDefined();
+  const rightValues = await page
+    .locator('[data-testid="intake-diff-right"] option')
+    .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+  const modValue = rightValues.find((v) => v.includes('mod')) ?? rightValues[rightValues.length - 1];
+  await page.getByTestId('intake-diff-left').selectOption(baselineValue as string);
+  await page.getByTestId('intake-diff-right').selectOption(modValue as string);
+  await page.getByTestId('intake-diff-run').click();
+  await expect(page.getByTestId('intake-diff-result')).toBeVisible();
+  await expect(page.getByTestId('intake-diff-summary')).toContainText('advisory-insufficient-coverage');
+  await expect(page.getByTestId('intake-diff-summary')).toContainText('unknown-protected 1');
+  await expect(page.getByTestId('intake-diff-items')).toContainText('T#120ms');
+  await expect(page.getByTestId('intake-diff-items')).toContainText('comment moi P6.8.3');
+  await expect(page.getByTestId('intake-diff-items')).toContainText('unknown-protected');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('intake-diff-export-json').click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toContain('.json');
+
   const axe = await new AxeBuilder({ page }).analyze();
   expect(
     axe.violations
@@ -290,5 +355,16 @@ test('intake crusher: upload → viewer/protected/xref → staging tick commit, 
   await page.evaluate(() => { window.scrollTo(0, 0); });
   await page.screenshot({
     path: join(process.cwd(), 'apps', 'web', 'public', 'help', 'data-intake-light.png'),
+  });
+  const shotDir683 = join(process.cwd(), 'docs', 'acceptance', 'M6', 'P6.8.3');
+  await mkdir(shotDir683, { recursive: true });
+  await page.getByTestId('intake-diff').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shotDir683, 'data-intake-diff.png'), fullPage: true });
+  await page.getByTestId('intake-diff').evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+  });
+  await page.waitForTimeout(300);
+  await page.screenshot({
+    path: join(process.cwd(), 'apps', 'web', 'public', 'help', 'data-intake-diff-light.png'),
   });
 });

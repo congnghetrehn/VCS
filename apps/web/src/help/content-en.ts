@@ -962,7 +962,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       ],
       "statuses": [
         "Exit 0: readable. Exit 2: file rejected/corrupt/over limits. Exit 3: sidecar unavailable.",
-        "The Data → Intake screen (/p/:p/data/intake) uploads archives and shows viewer/xref/coverage plus tag staging; the health API reports sidecar readiness."
+        "The Data → Intake screen (/p/:p/data/intake) uploads archives and shows viewer/xref/coverage, tag staging and advisory snapshot-vs-snapshot diff/baselines; the health API reports sidecar readiness."
       ],
       "errors": [
         "INTAKE-E001/E002: binary missing or checksum mismatch — place the pinned binary in the kit, never rely on PATH.",
@@ -1002,6 +1002,33 @@ export const HELP_CONTENT_EN: HelpContent = {
                 "The unverified Windows rung binary (OQ-619) is refused execution until its real SHA-256 is measured."
           ]
     },
+    "intake-diff": {
+          "title": "Set an advisory baseline, diff archives and export a change report",
+          "purpose": "Compare two PLC archive snapshots from the same rung read path (program/routine/rung/tag/interface/protected/xref), set an advisory baseline from an intaken archive, read the evidence-grade label and export a verifiable HTML/XLSX/JSON/ZIP change report.",
+          "when": "When a new archive arrives and you need to know how the program differs from the previous one at advisory level, before the official Openness export/FAT.",
+          "steps": [
+                "Upload both archives on Data → Intake; an engineer selects the original archive and sets an advisory baseline (ledger reference + audit, no FAT lock).",
+                "Pick the left side as an archive or baseline, the right side as the comparison archive, then Run advisory diff.",
+                "Read the added/removed/changed/unknown-protected table: logic is program change, documentation is comment/description/title only; quoted names are normalized so they do not create false diffs.",
+                "Read the evidence-grade label and each blocking reason (protected/opaque/diagnostics/pendingEdits/rung version mismatch).",
+                "Export the HTML/XLSX/JSON change report or ZIP; verify the package with vcs intake diff-verify <package.zip> (exit 0 ok, 2 mismatch, 3 corrupt).",
+                "CLI parity: vcs intake diff <snapshotA.json> <snapshotB.json> gives the same summary as the API."
+          ],
+          "statuses": [
+                "evidence-grade-advisory: both sides read fully enough for the coverage bar; advisory-insufficient-coverage: label blocked with INTAKE-W006 reasons.",
+                "unknown-protected: protected logic is unreadable, never concluded equal even when fingerprints match.",
+                "Witness/instructor can view diffs and export; only engineers create/delete baselines; trainees get 403."
+          ],
+          "errors": [
+                "INTAKE-E018: snapshots differ in modelVersion/convention or the baseline is dangling/pin-mismatched — re-intake with the same rung version or set a new baseline.",
+                "INTAKE-W006: evidence-grade label blocked by coverage — read each reason and cross-check with the Openness exporter before concluding."
+          ],
+          "limits": [
+                "The diff is advisory on the readable rung model, not FAT evidence or a FAT conclusion; the Openness exporter remains the FAT source of truth.",
+                "The real _mod.zap21 diff from the rig has NOT RUN (X-013) — no claim yet that the diff catches real PLC changes.",
+                "Advisory baselines can be deleted and do not lock the archive; deleting the source archive leaves a clearly shown dangling baseline."
+          ]
+    },
     "intake-cli": {
       "title": "Check a PLC archive with the CLI",
       "purpose": "Workflow to check a PLC archive with vcs intake doctor/inspect and read counts, diagnostics and fingerprint before deciding the next import step.",
@@ -1011,7 +1038,7 @@ export const HELP_CONTENT_EN: HelpContent = {
         "Run vcs intake inspect <file> (add --json for machine reading, --timeout-ms for large files).",
         "Compare program/data type/tag/routine/rung/text line counts with expectations.",
         "Read diagnostics: protected opaque and saved-state-only are warnings, not read failures.",
-        "Record the fingerprint with the intake record to compare later archives on the same path."
+        "Record the fingerprint with the intake record to compare later archives on the same path; diff two snapshots with vcs intake diff and verify a change report package with vcs intake diff-verify."
       ],
       "statuses": [
         "Exit 0 readable; exit 2 file rejected/corrupt/over limits; exit 3 sidecar unavailable/checksum mismatch/doctor failure.",
