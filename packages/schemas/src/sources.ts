@@ -125,9 +125,31 @@ export const sourceEntrySchema = z.object({
 });
 export type SourceEntry = z.infer<typeof sourceEntrySchema>;
 
+/**
+ * Baseline tư vấn intake (P6.8.3 Q2=A): tham chiếu một mục plc-archive
+ * đã intake + ghim fingerprint/hash tại thời điểm đặt, lưu trong sổ
+ * nguồn kèm audit append-only phía server. Không khóa FAT, không sửa
+ * bất biến baseline/chữ ký M6.3; archive nguồn bị xóa thì baseline treo
+ * hiện rõ và diff báo INTAKE-E018, không làm hỏng cả sổ.
+ */
+export const intakeBaselineSchema = z.object({
+  id: sourceIdSchema,
+  name: z.string().min(1).max(200),
+  archiveId: sourceIdSchema,
+  fingerprint: z.string().regex(SHA256_RE),
+  fileSha256: z.string().regex(SHA256_RE),
+  rungVersion: z.string().min(1).optional(),
+  modelVersion: z.number().int().min(1),
+  note: z.string().max(1000).optional(),
+  createdAt: z.string().min(1),
+  createdBy: z.string().min(1),
+});
+export type IntakeBaseline = z.infer<typeof intakeBaselineSchema>;
+
 export const sourcesFileSchema = z.object({
   schemaVersion: z.literal(1),
   sources: z.array(sourceEntrySchema).default([]),
+  intakeBaselines: z.array(intakeBaselineSchema).optional(),
 });
 export type SourcesFile = z.infer<typeof sourcesFileSchema>;
 
