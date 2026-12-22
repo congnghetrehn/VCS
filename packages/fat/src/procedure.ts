@@ -7,12 +7,13 @@
 import { createHash } from 'node:crypto';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { z } from 'zod';
-import { FAT_CATALOG, PUN_CATALOG, diag, type Diagnostic } from '@vcs/schemas';
+import { FAT_CATALOG, LOOP_CATALOG, PUN_CATALOG, diag, type Diagnostic } from '@vcs/schemas';
+import { loopDataSchema, validateLoopData, type LoopData } from './loopcheck.js';
 
 export const fatKindSchema = z.enum(['fat', 'sat', 'loopcheck']);
 export type FatKind = z.infer<typeof fatKindSchema>;
 
-export const stepKindSchema = z.enum(['manual', 'measure', 'auto', 'note', 'gate']);
+export const stepKindSchema = z.enum(['manual', 'measure', 'auto', 'note', 'gate', 'loop']);
 export type StepKind = z.infer<typeof stepKindSchema>;
 
 // Không '/' trong id: procedure id là tên file fat/procedures/<id>.yaml
@@ -68,6 +69,13 @@ export const fatStepSchema = z.discriminatedUnion('kind', [
       ...stepBase,
       kind: z.literal('gate'),
       rule: z.string().min(1).max(200),
+    })
+    .strict(),
+  z
+    .object({
+      ...stepBase,
+      kind: z.literal('loop'),
+      loop: loopDataSchema,
     })
     .strict(),
 ]);
@@ -128,7 +136,7 @@ export const DEFAULT_PUNCH_CONFIG: PunchConfig = {
 };
 
 export function fatDiag(code: string, message: string, file?: string): Diagnostic {
-  const catalog = code.startsWith('PUN-') ? PUN_CATALOG : FAT_CATALOG;
+  const catalog = code.startsWith('PUN-') ? PUN_CATALOG : code.startsWith('LOOP-') ? LOOP_CATALOG : FAT_CATALOG;
   return diag(
     code,
     catalog.get(code)?.severity ?? 'error',
@@ -231,6 +239,7 @@ export function serializeProcedure(proc: FatProcedure): string {
       if (s.select !== undefined) out['select'] = s.select;
     }
     if (s.kind === 'gate') out['rule'] = s.rule;
+    if (s.kind === 'loop') out['loop'] = s.loop;
     return out;
   };
   return stringifyYaml(
@@ -392,6 +401,19 @@ export function validateProcedure(
           fatDiag('FAT-E005', `bước ${step.id}: gate rule '${step.rule}' ngoài tập luật đóng`, file),
         );
       }
+      if (step.kind === 'loop') {
+        if (proc.kind === 'fat') {
+          diagnostics.push(
+            fatDiag('LOOP-E001', `bước ${step.id}: bước loop chỉ thuộc procedure loopcheck|sat, không thuộc fat`, file),
+          );
+        }
+        diagnostics.push(...validateLoopData(step.loop, step.id, file));
+      }
+      if (proc.kind === 'loopcheck' && step.kind !== 'loop' && step.kind !== 'note') {
+        diagnostics.push(
+          fatDiag('LOOP-E001', `bước ${step.id}: procedure loopcheck chỉ gồm bước loop/note, đang là ${step.kind}`, file),
+        );
+      }
     }
   }
   // Id sau expand phải duy nhất: bước con auto `<stepId>/<testId>` có
@@ -435,6 +457,8 @@ export interface ExpandedStep {
   min?: number;
   max?: number;
   rule?: string;
+  /** Bước loop: dữ liệu điểm kiểm snapshot (P6.3.10). */
+  loop?: LoopData;
 }
 
 export interface ExpandedProcedure {
@@ -480,6 +504,8 @@ export function expandProcedure(proc: FatProcedure, index: FatContextIndex): Exp
         });
       } else if (step.kind === 'gate') {
         steps.push({ ...base, rule: step.rule });
+      } else if (step.kind === 'loop') {
+        steps.push({ ...base, loop: step.loop });
       } else if (step.kind === 'auto') {
         const tests = selectAutoTests(step, index);
         if (step.test !== undefined || tests.length <= 1) {

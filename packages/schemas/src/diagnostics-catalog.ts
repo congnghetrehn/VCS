@@ -1878,6 +1878,25 @@ export const PKG_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PKG-W001': { severity: 'warning', title: 'Gói FAT DRAFT — phiên chưa complete', hint: 'Gói đóng dấu DRAFT trên report + manifest vì phiên chưa completed|signed|closed; không dùng làm bằng chứng nghiệm thu chính thức.' },
 });
 
+/** Danh mục mã loop-check/SAT (docs/specs/M6-webapp-spec.md/§9.8,
+ * P6.3.10 Q1–Q3=A docs/plans/P6.3.10.md). */
+export const LOOP_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'LOOP-E001': { severity: 'error', title: 'Bước loop không hợp lệ (schema/điểm kiểm không khớp scaling/polarity)', hint: 'Bước kind:loop chỉ trong procedure loopcheck|sat; điểm kiểm AI/AO 0/50/100% kỳ vọng raw+eng phải khớp scaling, DI/DO OFF/ON phải khớp polarity (NC đảo) — sinh lại checklist thay vì sửa tay kỳ vọng.' },
+  'LOOP-E002': { severity: 'error', title: 'Sinh checklist loopcheck không được (đầu vào tag/equipment)', hint: 'Cần ít nhất một tag có signal.kind DI/DO/AI/AO và tên tag không trùng; bổ sung signal.kind trong tags hoặc kiểm tra equipment.yaml rồi sinh lại.' },
+  'LOOP-E003': { severity: 'error', title: 'Kết quả điểm kiểm loop không hợp lệ (giá trị/đơn vị/provenance)', hint: 'Mỗi điểm kiểm cần giá trị đo hữu hạn đúng đơn vị kỳ vọng và provenance manual-entry|live-tag|imported (live-tag cần tham chiếu tag khớp dòng + thời điểm chụp, imported cần tham chiếu nguồn); NaN/inf/sai unit/thiếu điểm bị chặn, hệ thống không kết luận thay.' },
+  'LOOP-E004': { severity: 'error', title: 'Đánh dấu hàng loạt loop không hợp lệ (tick/xác nhận)', hint: 'Bulk chỉ áp dụng dòng đã tick và bắt buộc confirm tường minh; danh sách rỗng/trùng bước bị chặn — tick lại đúng dòng rồi xác nhận.' },
+  'LOOP-E005': { severity: 'error', title: 'Import Excel loopcheck không hợp lệ (mapping/cột/dòng)', hint: 'Mapping phải khai cột tag; dòng tag không tồn tại/trùng dòng/giá trị tủ-module-kênh-terminal-polarity-scaling sai được liệt kê từng dòng trong preview, commit bị chặn tới khi sửa mapping/tệp.' },
+  'LOOP-E006': { severity: 'error', title: 'Cấu hình dung sai fat/loopcheck.yaml không hợp lệ', hint: 'Sửa fat/loopcheck.yaml theo schema strict: tolerance.defaultPctSpan/bySignalKind/byEquipment/byStep là % span trong (0,100]; config sai bị chặn dùng, VCS không lặng lẽ quay về mặc định 1%.' },
+  'LOOP-E007': { severity: 'error', title: 'Không đủ quyền vai cho loopcheck', hint: 'Engineer sinh/import/ghi kết quả/đóng gói; witness xem/xác nhận chứng kiến/tạo punch không ghi kết quả; instructor xem; trainee 403. Kiểm tra vai của token hiện tại.' },
+  'LOOP-W001': { severity: 'warning', title: 'Dòng loop thiếu tủ/module/kênh/terminal', hint: 'Trường vị trí để trống tường minh, không bịa; bổ sung bằng import Excel loopcheck (cột tủ/module/kênh/terminal) hoặc sửa procedure rồi sinh phiên mới.' },
+  'LOOP-W002': { severity: 'warning', title: 'Dòng loop UNBOUND: AI/AO thiếu scaling', hint: 'Không tính được kỳ vọng raw/eng 0/50/100% nên dòng không kết luận pass được; bổ sung signal.scaling cho tag rồi sinh lại, hoặc ghi na kèm lý do trong phiên.' },
+  'LOOP-W003': { severity: 'warning', title: 'Dòng DI/DO thiếu polarity — kỳ vọng tính theo NO (giả định lộ rõ)', hint: 'Xác nhận polarity NO/NC của tín hiệu hiện trường; NC đảo kỳ vọng PLC so kích thích. Bổ sung signal.polarity hoặc import cột polarity rồi sinh lại trước khi nghiệm thu.' },
+  'LOOP-W004': { severity: 'warning', title: 'Trùng địa chỉ tín hiệu — dòng loop không chắc', hint: 'Nhiều tag cùng controller+address: kiểm tra I/O list địa chỉ nào đúng; VCS giữ mọi dòng kèm cảnh báo, không tự chọn tag thắng.' },
+  'LOOP-W005': { severity: 'warning', title: 'Tag không có signal.kind — không sinh dòng loop', hint: 'Gán signal.kind DI/DO/AI/AO cho tag trong tags nếu đây là tín hiệu hiện trường cần loop-check; tag nội bộ M/DB không sinh dòng.' },
+  'LOOP-W006': { severity: 'warning', title: 'Dòng loop thiếu/không khớp equipment', hint: 'Gán equipment cho tag hoặc khai thiết bị trong plant/equipment.yaml (signals role→tag); dòng vẫn sinh với equipment trống tường minh.' },
+  'LOOP-W007': { severity: 'warning', title: 'Id bước loop đã làm sạch/trùng sau làm sạch', hint: 'Tên tag chứa ký tự ngoài id bước hoặc hai tag cho cùng id sau làm sạch: id bước được hậu tố tất định, tên tag gốc giữ nguyên trong trường loop.tag.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

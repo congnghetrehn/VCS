@@ -175,6 +175,8 @@ export interface ResultWriteInput {
   /** auto: run nguồn + trạng thái hệ thống suy từ run_tests. */
   runId?: string;
   autoStatus?: 'pass' | 'fail';
+  /** loop: trạng thái hệ thống kết luận từ điểm kiểm (P6.3.10). */
+  loopStatus?: 'pass' | 'fail';
   evidenceCount: number;
   /** Fail: punch mới hoặc liên kết có sẵn. */
   hasPunch: boolean;
@@ -216,6 +218,21 @@ export function checkResultWrite(
     }
     if (input.status === 'na' || input.status === 'deferred') {
       status = input.status;
+    }
+  } else if (step.kind === 'loop') {
+    if (input.status !== undefined && input.status !== 'na' && input.status !== 'deferred') {
+      diagnostics.push(
+        fatDiag('LOOP-E003', `bước loop ${step.id}: người không chọn pass/fail — hệ thống kết luận từ điểm kiểm`),
+      );
+    }
+    if (input.status === 'na' || input.status === 'deferred') {
+      status = input.status;
+    } else if (input.loopStatus === undefined) {
+      diagnostics.push(
+        fatDiag('LOOP-E003', `bước loop ${step.id}: cần giá trị đo từng điểm kiểm để hệ thống kết luận (POST loop-results)`),
+      );
+    } else {
+      status = input.loopStatus;
     }
   } else if (step.kind === 'gate') {
     status = input.status;

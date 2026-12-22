@@ -2,3 +2,4 @@
 export * from './procedure.js';
 export * from './core.js';
 export * from './session.js';
+export * from './loopcheck.js';
