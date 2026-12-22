@@ -36,8 +36,11 @@ interface RecordedSample {
 }
 
 /** Dựng JSON open đúng schema rung từ recorded summary S10 (fake phát lại).
- * Programs/routines/data_types/diagnostics đủ số đếm; không logic thật. */
+ * Programs/routines/data_types/tags/rungs/diagnostics đủ số đếm để qua
+ * đối chiếu chéo counts của mapRungOpen; không logic thật. */
 function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
+  // Rungs ghi vào routine ladder đầu tiên (program protected không có rungs).
+  const firstLadderProgram = sample.protectedBlocks > 0 ? 1 : 0;
   const programs = Array.from({ length: sample.counts.programs }, (_, i) => {
     const hasRoutine = i < sample.counts.routines;
     const isProtected = sample.protectedBlocks > 0 && i === 0;
@@ -57,7 +60,12 @@ function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
             {
               body: isProtected
                 ? { opaque: { kind: 'KnowHowProtected', reason: 'protected', text: 'opaque' } }
-                : { rungs: [] },
+                : {
+                    rungs: Array.from(
+                      { length: i === firstLadderProgram ? sample.counts.rungs : 0 },
+                      (_, r) => ({ number: r + 1 }),
+                    ),
+                  },
               config: {},
               declaration: null,
               description: null,
@@ -107,7 +115,9 @@ function recordedOpenJson(sample: RecordedSample): Record<string, unknown> {
         programs,
         revision: 'V4.1',
         safety_signature: null,
-        tags: [],
+        tags: Array.from({ length: sample.counts.tags }, (_, t) => ({
+          name: `Tag_${String(t + 1)}`,
+        })),
         tasks: [],
       },
       diagnostics: sample.diagnostics.map((d) => ({

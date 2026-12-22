@@ -178,6 +178,33 @@ describe.skipIf(onWindows)('getRungHealth với fake sidecar', () => {
     }
   });
 
+  it('gate đối kháng: doctor fail thoáng qua không ghim cache, gọi lại khi khỏe → available', async () => {
+    const failed = await getRungHealth({
+      packagedSidecarDir: fake.dir,
+      env: {},
+      extraEnv: { FAKE_RUNG_MODE: 'doctor-fail', FAKE_RUNG_LOG: fake.logPath },
+    });
+    expect(failed.available).toBe(false);
+    // Không clear cache: failure không được cache.
+    const recovered = await getRungHealth({
+      packagedSidecarDir: fake.dir,
+      env: {},
+      extraEnv: { FAKE_RUNG_MODE: 'ok', FAKE_RUNG_LOG: fake.logPath },
+    });
+    expect(recovered.available).toBe(true);
+  });
+
+  it('gate đối kháng: env đặt nhưng binary đóng gói thắng → INTAKE-W003 nêu env không dùng', async () => {
+    const health = await getRungHealth({
+      packagedSidecarDir: fake.dir,
+      env: { VCS_RUNG_BIN: join(root, 'binary-khac') },
+    });
+    expect(health.available).toBe(true);
+    expect(health.source).toBe('packaged');
+    expect(health.diagnostics.map((d) => d.code)).toContain('INTAKE-W003');
+    expect(health.diagnostics[0]?.message).toContain('không được dùng');
+  });
+
   it('platform không có entry → INTAKE-E013; manifest hỏng → INTAKE-E004', async () => {
     const noEntry = await getRungHealth({
       packagedSidecarDir: fake.dir,

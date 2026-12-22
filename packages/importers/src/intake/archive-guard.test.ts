@@ -174,6 +174,51 @@ describe('archive guard', () => {
     expect(await readFile(path)).toEqual(zip);
   });
 
+  it('gate đối kháng: ADS colon + tên dành riêng Windows → INTAKE-E006', async () => {
+    for (const name of ['dir/file.txt:stream', 'CON', 'dir/nul.txt', 'com1', 'aux.xml']) {
+      const result = await preflightArchive(
+        await write('evil.zip', buildZip([{ name, data: Buffer.from('x') }])),
+      );
+      expect(result.ok, name).toBe(false);
+      expect(result.diagnostics[0]?.code, name).toBe('INTAKE-E006');
+    }
+  });
+
+  it('gate đối kháng: mode symlink khai version-made-by DOS vẫn chặn', async () => {
+    const zip = Buffer.from(
+      buildZip([
+        {
+          name: 'link',
+          data: Buffer.from('/etc/passwd'),
+          externalAttrs: (0o120777 << 16) >>> 0,
+        },
+      ]),
+    );
+    const centralAt = zip.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    zip.writeUInt16LE(20, centralAt + 4); // version made by: DOS, không phải Unix
+    const result = await preflightArchive(await write('dos-symlink.zip', zip));
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics[0]?.code).toBe('INTAKE-E006');
+  });
+
+  it('gate đối kháng: local header lệch central (flags/method/sizes) → INTAKE-E005', async () => {
+    const base = buildZip([{ name: 'a.txt', data: Buffer.from('hello') }]);
+    const flagsZip = Buffer.from(base);
+    flagsZip.writeUInt16LE(0x0801, 6); // local flags: mã hóa, central sạch
+    flagsZip.writeUInt16LE(9, 8); // local method lạ, central stored
+    const r1 = await preflightArchive(await write('local-flags.zip', flagsZip));
+    expect(r1.diagnostics[0]?.code).toBe('INTAKE-E005');
+    const sizesZip = Buffer.from(base);
+    sizesZip.writeUInt32LE(999_999, 18);
+    sizesZip.writeUInt32LE(999_999, 22);
+    const r2 = await preflightArchive(await write('local-sizes.zip', sizesZip));
+    expect(r2.diagnostics[0]?.code).toBe('INTAKE-E005');
+    const crcZip = Buffer.from(base);
+    crcZip.writeUInt32LE(0xdeadbeef, 14);
+    const r3 = await preflightArchive(await write('local-crc.zip', crcZip));
+    expect(r3.diagnostics[0]?.code).toBe('INTAKE-E005');
+  });
+
   it('preflight chặn thì không tạo thư mục tạm/bản sao', async () => {
     const path = await write(
       'evil.zap21',

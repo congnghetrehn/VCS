@@ -136,6 +136,10 @@ if (cmd === 'doctor') {
     emit({ error: { kind: 'refused', message: 'Zip archive: refused: synthetic damaged', next: null }, version: 1 });
     process.exit(2);
   }
+  if (mode === 'open-error-path') {
+    emit({ error: { kind: 'unsupported', message: process.argv[process.argv.length - 1] + ': Zip archive: not supported', next: null }, version: 1 });
+    process.exit(2);
+  }
   if (mode === 'open-unsupported') {
     emit({ error: { kind: 'unsupported', message: 'Zip archive: not supported: no controller program', next: 'rung doctor' }, version: 1 });
     process.exit(2);

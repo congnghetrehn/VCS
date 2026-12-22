@@ -65,6 +65,37 @@ describe('schema JSON rung chặt', () => {
     ] = 5;
     expect(mapRungOpen(parseOpen(raw2)).ok).toBe(false);
   });
+
+  it('gate đối kháng: counts tags/rungs/modules/tasks/add_ons giả → INTAKE-E010', () => {
+    for (const field of ['tags', 'rungs', 'modules', 'tasks', 'add_ons']) {
+      const raw = fakeOpenJson();
+      (raw['counts'] as Record<string, unknown>)[field] = 999;
+      const mapped = mapRungOpen(parseOpen(raw));
+      expect(mapped.ok, field).toBe(false);
+      if (!mapped.ok) expect(mapped.diagnostic.message).toContain(field);
+    }
+  });
+
+  it('gate đối kháng: protectedBlocks đếm routine opaque, không đếm program', () => {
+    const raw = fakeOpenJson();
+    const project = raw['project'] as Record<string, unknown>;
+    const controller = project['controller'] as Record<string, unknown>;
+    const programs = controller['programs'] as Record<string, unknown>[];
+    const routines = (programs[0] as Record<string, unknown>)['routines'] as Record<
+      string,
+      unknown
+    >[];
+    const opaque = {
+      opaque: { kind: 'KnowHowProtected', reason: 'protected', text: 'opaque' },
+    };
+    routines[0] = { ...routines[0], body: opaque };
+    routines.push({ ...routines[0], name: 'Protected2' });
+    (raw['counts'] as Record<string, unknown>)['routines'] = 2;
+    (raw['counts'] as Record<string, unknown>)['rungs'] = 0;
+    const mapped = mapRungOpen(parseOpen(raw));
+    expect(mapped.ok).toBe(true);
+    if (mapped.ok) expect(mapped.value.protectedBlocks).toBe(2);
+  });
 });
 
 describe('map diagnostics rung → INTAKE-* giữ message gốc', () => {
@@ -116,6 +147,7 @@ describe('map diagnostics rung → INTAKE-* giữ message gốc', () => {
     ((raw['counts'] as Record<string, unknown>)['diagnostics'] as Record<string, unknown>)[
       'warning'
     ] = 1;
+    (raw['counts'] as Record<string, unknown>)['rungs'] = 0;
     const mapped = mapRungOpen(parseOpen(raw));
     expect(mapped.ok).toBe(true);
     if (mapped.ok) {

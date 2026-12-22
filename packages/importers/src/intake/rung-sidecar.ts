@@ -415,13 +415,25 @@ export interface MappedRungOpen {
 }
 
 /** Map JSON open đã qua schema → model trung lập; đối chiếu chéo counts với
- * model thật (programs/data_types/routines/diagnostics) — lệch là E010.
+ * model thật — lệch là E010. Định nghĩa đếm đo trên rung thật S3/probe
+ * (gate P6.8.1): tags = controller.tags + Σ program.tags, rungs =
+ * Σ body.rungs, modules/tasks/add_ons/data_types = độ dài mảng tương ứng.
+ * text_lines KHÔNG đối chiếu: probe thật counts 57 trong khi Σ body.text
+ * = 51 (gồm dòng khai báo), chưa có định nghĩa suy ra được từ model.
  * Không đưa logic routine/protected vào kết quả. */
 export function mapRungOpen(
   open: RungOpen,
 ): { ok: true; value: MappedRungOpen } | { ok: false; diagnostic: Diagnostic } {
-  const programs = open.project.controller.programs;
+  const controller = open.project.controller;
+  const programs = controller.programs;
   const routineCount = programs.reduce((n, p) => n + p.routines.length, 0);
+  const tagCount =
+    controller.tags.length + programs.reduce((n, p) => n + p.tags.length, 0);
+  const rungCount = programs.reduce(
+    (n, p) =>
+      n + p.routines.reduce((m, r) => m + ('rungs' in r.body ? r.body.rungs.length : 0), 0),
+    0,
+  );
   const diagCounts = { error: 0, warning: 0, info: 0 };
   for (const d of open.project.diagnostics) diagCounts[d.severity] += 1;
   const mismatches: string[] = [];
@@ -435,6 +447,27 @@ export function mapRungOpen(
   }
   if (open.counts.routines !== routineCount) {
     mismatches.push(`counts.routines=${String(open.counts.routines)} != routines=${String(routineCount)}`);
+  }
+  if (open.counts.tags !== tagCount) {
+    mismatches.push(`counts.tags=${String(open.counts.tags)} != tags=${String(tagCount)}`);
+  }
+  if (open.counts.rungs !== rungCount) {
+    mismatches.push(`counts.rungs=${String(open.counts.rungs)} != rungs=${String(rungCount)}`);
+  }
+  if (open.counts.modules !== controller.modules.length) {
+    mismatches.push(
+      `counts.modules=${String(open.counts.modules)} != modules=${String(controller.modules.length)}`,
+    );
+  }
+  if (open.counts.tasks !== controller.tasks.length) {
+    mismatches.push(
+      `counts.tasks=${String(open.counts.tasks)} != tasks=${String(controller.tasks.length)}`,
+    );
+  }
+  if (open.counts.add_ons !== controller.add_ons.length) {
+    mismatches.push(
+      `counts.add_ons=${String(open.counts.add_ons)} != add_ons=${String(controller.add_ons.length)}`,
+    );
   }
   for (const sev of ['error', 'warning', 'info'] as const) {
     if (open.counts.diagnostics[sev] !== diagCounts[sev]) {
@@ -452,9 +485,12 @@ export function mapRungOpen(
       ),
     };
   }
-  const protectedBlocks = programs.filter((p) =>
-    p.routines.some((r) => 'opaque' in r.body),
-  ).length;
+  // Đếm routine opaque, không đếm program chứa chúng (gate P6.8.1:
+  // 2 routine protected trong cùng program phải ra 2).
+  const protectedBlocks = programs.reduce(
+    (n, p) => n + p.routines.filter((r) => 'opaque' in r.body).length,
+    0,
+  );
   return {
     ok: true,
     value: {

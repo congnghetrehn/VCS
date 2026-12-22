@@ -82,6 +82,16 @@ describe.skipIf(onWindows)('inspectArchive với fake sidecar', () => {
     await expectTempClean();
   });
 
+  it('gate đối kháng: message rung chứa đường bản sao tạm → thay bằng tên gốc', async () => {
+    const result = await inspectArchive(archivePath, opts('open-error-path'));
+    expect(result.outcome).toBe('rejected');
+    expect(result.diagnostics[0]?.code).toBe('INTAKE-E008');
+    expect(result.diagnostics[0]?.message).toContain('synthetic.zap21: Zip archive');
+    expect(result.diagnostics[0]?.message).not.toContain('vcs-intake-');
+    expect(result.diagnostics[0]?.message).not.toContain(tempRoot);
+    await expectTempClean();
+  });
+
   it('JSON sai schema / không phải JSON → sidecar-unavailable INTAKE-E010', async () => {
     for (const mode of ['open-bad-schema', 'open-bad-json']) {
       clearRungHealthCache();

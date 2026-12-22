@@ -140,11 +140,16 @@ function decodeEntryName(nameBytes: Buffer, flags: number): string | null {
   return nameBytes.toString('latin1');
 }
 
+const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+
 function entryNameProblem(name: string): string | null {
   if (name === '') return 'entry không có tên';
   if (name.includes('\\')) return `entry '${name}' chứa backslash (thoát thư mục kiểu Windows)`;
   if (name.startsWith('/') || name.startsWith('//')) return `entry '${name}' là đường tuyệt đối`;
   if (/^[A-Za-z]:/.test(name)) return `entry '${name}' chứa ổ đĩa Windows`;
+  // Dấu ':' ở bất kỳ đâu là alternate data stream kiểu Windows
+  // (dir/file.txt:stream) — chặn trước spawn (gate đối kháng P6.8.1).
+  if (name.includes(':')) return `entry '${name}' chứa ':' (alternate data stream Windows)`;
   const isDirectory = name.endsWith('/');
   const segments = name.split('/');
   for (let i = 0; i < segments.length; i += 1) {
@@ -157,6 +162,9 @@ function entryNameProblem(name: string): string | null {
     }
     if (/[. ]$/.test(segment) && segment !== '') {
       return `entry '${name}' có đoạn kết thúc bằng chấm/khoảng trắng (Windows)`;
+    }
+    if (segment !== '' && WINDOWS_RESERVED.test(segment)) {
+      return `entry '${name}' chứa tên thiết bị dành riêng Windows '${segment}'`;
     }
     // Ký tự điều khiển trong tên entry.
     for (const ch of segment) {
@@ -353,7 +361,6 @@ export async function preflightArchive(
           fileSha256,
         );
       }
-      const versionMadeBy = central.readUInt16LE(pos + 4);
       const flags = central.readUInt16LE(pos + 8);
       const method = central.readUInt16LE(pos + 10);
       const nameLength = central.readUInt16LE(pos + 28);
@@ -442,10 +449,11 @@ export async function preflightArchive(
           fileSha256,
         );
       }
-      // Unix mode ở external attrs khi version-made-by là Unix (3).
-      // Hardlink không có trường riêng trong zip; symlink/device/fifo/socket
-      // lộ qua file-type bits và bị chặn tại đây.
-      if (versionMadeBy >> 8 === 3) {
+      // Unix mode ở external attrs. Hardlink không có trường riêng trong
+      // zip; symlink/device/fifo/socket lộ qua file-type bits. Kiểm bất kể
+      // version-made-by: extractor khác nhau tôn trọng mode bits khác nhau,
+      // khai DOS mà nhét mode symlink là parser confusion (gate P6.8.1).
+      {
         const mode = externalAttrs >>> 16;
         const fileType = mode & 0o170000;
         if (fileType !== 0 && fileType !== 0o100000 && fileType !== 0o040000) {
@@ -527,6 +535,59 @@ export async function preflightArchive(
           intakeDiag(
             'INTAKE-E005',
             `archive ${fileName} entry '${name}' tên local header lệch central directory`,
+            filePath,
+          ),
+          fileSha256,
+        );
+      }
+      // Local header phải khớp central ở flags/method/crc/kích thước —
+      // lệch là parser confusion giữa guard và sidecar (gate P6.8.1).
+      // Bit 3 (data descriptor): local crc/sizes được phép 0, số thật ở
+      // descriptor sau dữ liệu + central. ZIP64 extra ở local cũng đọc.
+      const localFlags = local.readUInt16LE(6);
+      const localMethod = local.readUInt16LE(8);
+      if (localFlags !== flags || localMethod !== method) {
+        return fail(
+          fileName,
+          st.size,
+          intakeDiag(
+            'INTAKE-E005',
+            `archive ${fileName} entry '${name}' local header flags/method lệch central directory`,
+            filePath,
+          ),
+          fileSha256,
+        );
+      }
+      const localExtra = await readRange(
+        handle,
+        sizes.localOffset + 30 + localNameLength,
+        localExtraLength,
+      );
+      const localSizes = parseZip64Extra(localExtra, {
+        uncompressed: local.readUInt32LE(22),
+        compressed: local.readUInt32LE(18),
+        localOffset: 0,
+      });
+      const centralCrc = central.readUInt32LE(pos + 16);
+      const localCrc = local.readUInt32LE(14);
+      const hasDescriptor = (flags & 0x0008) !== 0;
+      if (
+        localSizes === null ||
+        (!hasDescriptor &&
+          (localCrc !== centralCrc ||
+            localSizes.compressed !== sizes.compressed ||
+            localSizes.uncompressed !== sizes.uncompressed)) ||
+        (hasDescriptor &&
+          ((localCrc !== 0 && localCrc !== centralCrc) ||
+            (localSizes.compressed !== 0 && localSizes.compressed !== sizes.compressed) ||
+            (localSizes.uncompressed !== 0 && localSizes.uncompressed !== sizes.uncompressed)))
+      ) {
+        return fail(
+          fileName,
+          st.size,
+          intakeDiag(
+            'INTAKE-E005',
+            `archive ${fileName} entry '${name}' local header crc/kích thước lệch central directory`,
             filePath,
           ),
           fileSha256,

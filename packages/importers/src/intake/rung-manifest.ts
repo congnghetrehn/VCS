@@ -314,7 +314,15 @@ export async function getRungHealth(opts: RungHealthOptions = {}): Promise<RungH
             chosen.path,
           ),
         ]
-      : [];
+      : envBinary !== undefined && envBinary !== ''
+        ? [
+            intakeDiag(
+              'INTAKE-W003',
+              `env VCS_RUNG_BIN=${envBinary} không được dùng: binary ${chosen.source} ưu tiên trước theo thứ tự resolver (${chosen.path})`,
+              chosen.path,
+            ),
+          ]
+        : [];
 
   if (!entry.verified || entry.sha256 === null || entry.sizeBytes === null) {
     return unavailable(
@@ -390,7 +398,10 @@ export async function getRungHealth(opts: RungHealthOptions = {}): Promise<RungH
     const run = await runSidecar(chosen.path, {
       args: ['doctor', '--json'],
       cwd: tmpdir(),
-      timeoutMs: opts.doctorTimeoutMs ?? Math.min(limits.timeoutMs, 30_000),
+      // Timeout doctor độc lập với timeout inspect: --timeout-ms ngắn của
+      // inspect không được thu hẹp doctor (gate P6.8.1: doctor bị giết ở
+      // 300 ms dưới tải VM → E003 giả thay vì E009 của inspect).
+      timeoutMs: opts.doctorTimeoutMs ?? 30_000,
       maxStdoutBytes: Math.min(limits.maxStdoutBytes, 1024 * 1024),
       maxStderrBytes: limits.maxStderrBytes,
       ...(opts.extraEnv !== undefined ? { extraEnv: opts.extraEnv } : {}),
@@ -472,5 +483,12 @@ export async function getRungHealth(opts: RungHealthOptions = {}): Promise<RungH
     };
   })();
   healthCache.set(cacheKey, doctorPromise);
+  // Chỉ cache kết quả đạt: doctor fail/timeout thoáng qua không được ghim
+  // health unavailable tới khi restart (gate P6.8.1 probe A10).
+  void doctorPromise.then((health) => {
+    if (!health.available && healthCache.get(cacheKey) === doctorPromise) {
+      healthCache.delete(cacheKey);
+    }
+  });
   return doctorPromise;
 }

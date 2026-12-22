@@ -61,6 +61,14 @@ export async function inspectArchive(
     };
   }
 
+  // Message/fact của rung có thể chứa đường bản sao tạm ngẫu nhiên;
+  // thay bằng tên gốc để kết quả tất định, không lộ thư mục tạm
+  // (gate P6.8.1: E008 in nguyên /tmp/vcs-intake-*/archive-*.zip).
+  const copyPath = prepared.copyPath;
+  const tempDir = prepared.dir;
+  const scrubTempPath = (text: string): string =>
+    text.split(copyPath).join(preflight.fileName).split(tempDir).join('.');
+
   try {
     const health = await getRungHealth({ ...opts, limits });
     if (!health.available || health.binaryPath === undefined) {
@@ -136,7 +144,7 @@ export async function inspectArchive(
           ...overrideDiags,
           intakeDiag(
             'INTAKE-E008',
-            `[rung:${parsed.value.error.kind}] ${parsed.value.error.message}`,
+            scrubTempPath(`[rung:${parsed.value.error.kind}] ${parsed.value.error.message}`),
             filePath,
           ),
         ],
@@ -199,13 +207,18 @@ export async function inspectArchive(
       // Fact File của rung là tên bản sao tạm ngẫu nhiên; trả tên gốc để
       // kết quả tất định và không lộ đường tạm.
       facts: mapped.value.facts.map((fact) =>
-        fact.label === 'File' ? { ...fact, value: preflight.fileName } : fact,
+        fact.label === 'File'
+          ? { ...fact, value: preflight.fileName }
+          : { ...fact, value: scrubTempPath(fact.value) },
       ),
       fingerprint: mapped.value.fingerprint,
       protectedBlocks: mapped.value.protectedBlocks,
       ...(health.doctorVersion !== undefined ? { rungVersion: health.doctorVersion } : {}),
       modelVersion: mapped.value.modelVersion,
-      diagnostics: [...overrideDiags, ...mapped.value.diagnostics],
+      diagnostics: [
+        ...overrideDiags,
+        ...mapped.value.diagnostics.map((d) => ({ ...d, message: scrubTempPath(d.message) })),
+      ],
     };
   } finally {
     await prepared.cleanup();

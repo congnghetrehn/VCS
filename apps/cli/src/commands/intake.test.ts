@@ -142,13 +142,13 @@ describe.skipIf(onWindows)('vcs intake CLI', () => {
           fault_routine: null, folder: null, kind: 'organization_block', main_routine: null,
           name: 'Main',
           routines: [{
-            body: { rungs: [] }, config: {}, declaration: null, description: null, folder: null,
+            body: { rungs: [{ number: 1 }] }, config: {}, declaration: null, description: null, folder: null,
             kind: 'routine', language: 'ladder', name: 'Main', pending_edits: false,
             safety: false, signature: null, source_language: 'LAD',
           }],
           safety: false, signature: null, tags: [],
         }],
-        revision: null, safety_signature: null, tags: [], tasks: [],
+        revision: null, safety_signature: null, tags: [{ name: 'Motor_Run' }], tasks: [],
       },
       diagnostics: [{
         code: 'saved-state-only', severity: 'info', message: 'saved state only',
