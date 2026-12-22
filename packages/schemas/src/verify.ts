@@ -58,6 +58,16 @@ export const verifyConfigSchema = z.strictObject({
         .prefault({}),
     })
     .prefault({}),
+  /** Mutation (P6.3.12 Q2=A): ngưỡng gate tùy chọn. */
+  mutation: z
+    .strictObject({
+      /**
+       * Ngưỡng % score đã phân loại của run mutation done gần nhất;
+       * vắng = không item gate, không chặn (mặc định).
+       */
+      minScore: z.number().min(0).max(100).optional(),
+    })
+    .prefault({}),
 });
 export type VerifyConfig = z.infer<typeof verifyConfigSchema>;
 

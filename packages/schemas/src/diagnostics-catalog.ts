@@ -1917,6 +1917,22 @@ export const EQ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'EQ-W005': { severity: 'warning', title: 'Lưới thời gian hai phía lệch — zero-order hold/warmup', hint: 'stepMs hai phía khác nhau nên phía thưa được giữ giá trị (zero-order hold) lên lưới mịn; warmup bỏ điểm đầu được ghi số điểm — xem compare trong kết quả/báo cáo.' },
 });
 
+/** Danh mục mã mutation M6 (docs/specs/M6-webapp-spec.md/§9.12 V11,
+ * P6.3.12 Q1–Q3=A docs/plans/P6.3.12.md). */
+export const MUT_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'MUT-E001': { severity: 'error', title: 'Tham số mutation không hợp lệ (mẫu/seed/toán tử/set/worker/timeout)', hint: 'sample 1–1000, seed nguyên không âm, operators thuộc 7 toán tử M-NEG/M-ANDOR/M-DEL/M-CONST/M-EDGE/M-NC/M-ORD, setId có trong verify/sets.yaml và resolve ra test, workers 1–16, timeoutMs 1000–600000 — sửa cấu hình rồi chạy lại.' },
+  'MUT-E002': { severity: 'error', title: 'Không liệt kê được mutant (thiếu SCL SoftPlc/mutant)', hint: 'Mutation chỉ áp dụng SCL của controller builtin siemens; dự án không có file .scl hoặc không sinh mutant nào theo toán tử đã chọn. Controller external không mutate được (hiện rõ trong danh sách controller).' },
+  'MUT-E003': { severity: 'error', title: 'Baseline gốc không 100% PASS — không chạy mutant', hint: 'Suite gốc (chưa mutant, cùng set) phải PASS toàn bộ mới đo mutation được; sửa test/logic cho baseline xanh rồi chạy lại, VCS không tính score trên nền đỏ.' },
+  'MUT-E004': { severity: 'error', title: 'Chạy mutation thất bại (worker/lane/store)', hint: 'Xem chi tiết kèm theo: lane cpu đang bận thì chờ/hủy job khác, worker lỗi/timeout ghi error từng mutant, store hỏng thì khôi phục .vcs/ — không sinh score giả khi lượt chạy hỏng.' },
+  'MUT-E005': { severity: 'error', title: 'Phân loại mutant không hợp lệ', hint: 'Chỉ phân loại mutant alive của run mutation đã đóng, kind equivalent/missing-test/missing-binding/accepted-risk kèm lý do; killed/invalid/error không phân loại được. Bản mới supersedes bản cũ, không sửa số gốc.' },
+  'MUT-E006': { severity: 'error', title: 'Không tìm thấy run/mutant mutation', hint: 'Kiểm tra run id kind=mutation và mutant id trong run đó của dự án đang mở (phân biệt hoa/thường).' },
+  'MUT-E007': { severity: 'error', title: 'Không đủ quyền vai cho mutation', hint: 'Engineer chạy/hủy/phân loại/đóng gói; witness/instructor xem; trainee 403. Kiểm tra vai của token hiện tại.' },
+  'MUT-W001': { severity: 'warning', title: 'Controller external không mutate được', hint: 'Chỉ SCL SoftPlc (builtin siemens) sinh mutant; controller external/PLC thật hiện mutatable=false kèm lý do và không vào pool mutant — score chỉ nói về logic SoftPlc.' },
+  'MUT-W002': { severity: 'warning', title: 'Chạy mutation lúc cây định nghĩa dirty/chưa baseline', hint: 'Run không gắn baseline_id và ghi rõ selection.baseline; tạo baseline (gate xanh) rồi chạy lại nếu cần bằng chứng gắn baseline khóa.' },
+  'MUT-W003': { severity: 'warning', title: 'Mutant error/timeout vào mẫu số score', hint: 'Mutant error (worker exit lạ/timeout sau thử lại) không tính killed và vẫn nằm trong mẫu số thô + đã phân loại; xem lý do từng mutant, tăng timeoutMs hoặc sửa môi trường worker rồi chạy lại.' },
+  'MUT-W004': { severity: 'warning', title: 'Score mutation dưới ngưỡng gate mutation.minScore', hint: 'Score đã phân loại của run mutation done gần nhất dưới mutation.minScore trong verify/verify.yaml (hoặc chưa có run/mẫu số 0); thêm test giết mutant sống, phân loại equivalent có lý do, hoặc hạ ngưỡng tường minh trong verify.yaml.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

@@ -83,3 +83,32 @@ export type {
   DirtyResult,
   DirtyState,
 } from './baseline-core.js';
+export {
+  MUTANT_OPERATORS,
+  MUTATION_CLASSIFICATION_KINDS,
+  MUTATION_THRESHOLD,
+  MUTATION_TIMEOUT_MS,
+  applyMutant,
+  applySplice,
+  buildMutationReport,
+  computeMutationScore,
+  listMutantsInFile,
+  mulberry32,
+  mutateIntLiteral,
+  mutateTimeLiteral,
+  parseEquivalentNotes,
+  renderMutationHtml,
+  sampleMutants,
+  seededShuffle,
+} from './mutation-core.js';
+export type {
+  EquivalentEntry,
+  Mutant,
+  MutantOperator,
+  MutantRunResult,
+  MutantStatus,
+  MutationClassificationKind,
+  MutationReport,
+  MutationRunFile,
+  MutationScore,
+} from './mutation-core.js';
