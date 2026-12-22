@@ -65,6 +65,12 @@ export const equivalenceCompareSchema = z.strictObject({
   timeToleranceMs: z.number().int().min(0).default(0),
   /** Bỏ đầu trace (ms tương đối) trước khi so. */
   warmupMs: z.number().int().min(0).default(0),
+  /**
+   * Ánh xạ tag candidate → tag reference khi hai controller dùng bộ
+   * tag riêng (vd FN01_RUN_CMD → FN01_RUN_CMD_OLD của PLC cũ).
+   * Vắng = cùng tên hai phía.
+   */
+  tagMap: z.record(z.string().min(1).max(256), z.string().min(1).max(256)).default({}),
 });
 export type EquivalenceCompare = z.infer<typeof equivalenceCompareSchema>;
 
@@ -81,6 +87,7 @@ export const equivalenceDefinitionSchema = z.strictObject({
     analogTolerance: { abs: 0, rel: 0 },
     timeToleranceMs: 0,
     warmupMs: 0,
+    tagMap: {},
   }),
   acceptance: z
     .strictObject({

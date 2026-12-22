@@ -142,6 +142,13 @@ export function serializeEquivalence(def: EquivalenceDefinition): string {
     analogTolerance: { abs: def.compare.analogTolerance.abs, rel: def.compare.analogTolerance.rel },
     timeToleranceMs: def.compare.timeToleranceMs,
     warmupMs: def.compare.warmupMs,
+    ...(Object.keys(def.compare.tagMap).length > 0
+      ? {
+          tagMap: Object.fromEntries(
+            Object.entries(def.compare.tagMap).sort(([a], [b]) => (a < b ? -1 : 1)),
+          ),
+        }
+      : {}),
   };
   out['acceptance'] = { minScorePercent: def.acceptance.minScorePercent };
   return stringifyYaml(out, { lineWidth: 0 });
@@ -218,12 +225,8 @@ export function validateEquivalence(
   // Tổ hợp mode/reference/source.
   const source = def.inputs.source;
   if (def.reference.kind === 'recording-trace') {
-    if (def.inputs.mode !== 'openLoop') {
-      err(
-        'EQ-E002',
-        'reference recording-trace chỉ chạy openLoop (không có controller cũ để đóng vòng closedLoop)',
-      );
-    }
+    // closedLoop hợp lệ: candidate replay journal với plant sống,
+    // reference là trace gốc — hiện điểm khác biệt đầu (§9.7).
     if (!('recording' in source)) {
       err(
         'EQ-E002',
@@ -238,9 +241,6 @@ export function validateEquivalence(
   }
   if ('testSet' in source && def.reference.kind !== 'controller') {
     err('EQ-E002', 'inputs.source.testSet cần reference controller để chạy cùng set ở phía cũ');
-  }
-  if (def.inputs.mode === 'closedLoop' && def.reference.kind !== 'controller') {
-    err('EQ-E002', 'closedLoop cần reference controller (cùng plant hai phía)');
   }
   if (def.inputs.durationMs !== undefined && def.inputs.mode !== 'closedLoop') {
     err('EQ-E002', 'inputs.durationMs chỉ dùng cho closedLoop; openLoop chạy trọn nguồn đầu vào');
@@ -269,13 +269,38 @@ export function validateEquivalence(
     err('EQ-E005', `testSet '${source.testSet}' không có trong verify/sets.yaml`);
   }
 
+  // tagMap: key = tag candidate, value = tag reference riêng.
+  const tagMapEntries = Object.entries(def.compare.tagMap);
+  const tagMapValues = new Set(tagMapEntries.map(([, v]) => v));
+  if (tagMapValues.size !== tagMapEntries.length) {
+    err('EQ-E002', 'compare.tagMap có value trùng — mỗi tag reference chỉ map một tag candidate');
+  }
+  for (const [key, value] of tagMapEntries) {
+    if (key === value) {
+      err('EQ-E002', `compare.tagMap '${key}' map vào chính nó — bỏ entry thừa`);
+    }
+    if (!matchesAnyGlob(def.compare.tags, key) || matchesAnyGlob(def.compare.ignore, key)) {
+      err('EQ-E002', `compare.tagMap key '${key}' không nằm trong compare.tags (hoặc bị ignore)`);
+    }
+  }
+
   // Resolve glob trên tag dự án.
   let resolvedTags: string[] = [];
   let ignoredTags: string[] = [];
   if (ctx.tags !== undefined) {
+    const known = new Set(ctx.tags);
+    for (const [key, value] of tagMapEntries) {
+      if (!known.has(key)) err('EQ-E005', `compare.tagMap key '${key}' không phải tag I/Q số/bool của dự án`);
+      if (!known.has(value)) err('EQ-E005', `compare.tagMap value '${value}' không phải tag I/Q số/bool của dự án`);
+    }
     const matched = ctx.tags.filter((t) => matchesAnyGlob(def.compare.tags, t));
     ignoredTags = matched.filter((t) => matchesAnyGlob(def.compare.ignore, t)).sort();
-    resolvedTags = matched.filter((t) => !matchesAnyGlob(def.compare.ignore, t)).sort();
+    resolvedTags = matched
+      .filter((t) => !matchesAnyGlob(def.compare.ignore, t))
+      // Tag chỉ phía reference (value của tagMap, không phải key)
+      // không tự thành dòng so candidate-missing.
+      .filter((t) => !tagMapValues.has(t) || t in def.compare.tagMap)
+      .sort();
     if (matched.length === 0) {
       err(
         'EQ-E004',

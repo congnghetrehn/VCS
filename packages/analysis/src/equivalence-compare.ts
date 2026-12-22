@@ -206,10 +206,11 @@ export function compareEquivalence(
   let nanSeen = false;
 
   for (const tag of resolvedTags) {
-    const rk = refKind.get(tag);
+    const refTag = def.compare.tagMap[tag] ?? tag;
+    const rk = refKind.get(refTag);
     const ck = candKind.get(tag);
     const kind = rk ?? ck ?? 'unknown';
-    const refPoints = refByTag.get(tag) ?? [];
+    const refPoints = refByTag.get(refTag) ?? [];
     const candPoints = candByTag.get(tag) ?? [];
     const base: EquivalenceTagResult = {
       tag,
@@ -230,7 +231,7 @@ export function compareEquivalence(
         rk === undefined && ck === undefined
           ? 'thiếu ở cả hai trace (tag chuỗi/M-DB hoặc ngoài coverage)'
           : rk === undefined
-            ? 'thiếu ở trace reference'
+            ? `thiếu ở trace reference${refTag !== tag ? ` (tagMap → '${refTag}')` : ''}`
             : 'thiếu ở trace candidate';
       // Điểm lưới vẫn tính vào mẫu số thời gian khớp (không đạt).
       base.comparedPoints =
@@ -500,13 +501,17 @@ export function equivalenceTagSeries(
   toleranceBand: Array<{ tMs: number; low: number; high: number }>;
   downsampled: boolean;
 } {
+  const refTag = def.compare.tagMap[tag] ?? tag;
   const kind =
-    ref.tags.find((t) => t.name === tag)?.kind ??
+    ref.tags.find((t) => t.name === refTag)?.kind ??
     cand.tags.find((t) => t.name === tag)?.kind ??
     'unknown';
-  const pick = (side: EquivalenceTraceSide): Array<{ tMs: number; value: boolean | number }> =>
+  const pick = (
+    side: EquivalenceTraceSide,
+    name: string,
+  ): Array<{ tMs: number; value: boolean | number }> =>
     side.points
-      .filter((p) => p.tag === tag)
+      .filter((p) => p.tag === name)
       .map((p) => ({ tMs: p.offset * side.info.stepMs, value: p.value }))
       .sort((a, b) => a.tMs - b.tMs);
   const down = (
@@ -519,8 +524,8 @@ export function equivalenceTagSeries(
     if (out[out.length - 1] !== last) out.push(last);
     return { points: out, downsampled: true };
   };
-  const r = down(pick(ref));
-  const c = down(pick(cand));
+  const r = down(pick(ref, refTag));
+  const c = down(pick(cand, tag));
   const tol = def.compare.analogTolerance;
   const toleranceBand =
     kind === 'number'

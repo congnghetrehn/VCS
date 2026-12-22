@@ -135,7 +135,7 @@ describe('validateEquivalence', () => {
     );
   });
 
-  it('tổ hợp sai: recording-trace + testSet/closedLoop/khác recording EQ-E002', () => {
+  it('tổ hợp sai: recording-trace + testSet/khác recording EQ-E002; closedLoop recording-trace hợp lệ', () => {
     const a = parseEquivalenceYaml(
       REC_YAML.replace('source: { recording: rec-1 }', 'source: { testSet: smoke }'),
       'x.yaml',
@@ -145,9 +145,9 @@ describe('validateEquivalence', () => {
     );
     const b = parseEquivalenceYaml(REC_YAML.replace('mode: openLoop', 'mode: closedLoop'), 'x.yaml')
       .definition as NonNullable<ReturnType<typeof parseEquivalenceYaml>['definition']>;
-    expect(validateEquivalence(b, 'x.yaml', ctx).diagnostics.map((d) => d.code)).toContain(
-      'EQ-E002',
-    );
+    expect(
+      validateEquivalence(b, 'x.yaml', ctx).diagnostics.filter((d) => d.severity === 'error'),
+    ).toEqual([]);
     const c = parseEquivalenceYaml(
       REC_YAML.replace('source: { recording: rec-1 }', 'source: { recording: rec_2026_001 }'),
       'x.yaml',

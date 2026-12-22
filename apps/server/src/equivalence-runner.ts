@@ -544,6 +544,7 @@ export async function runTestSetSide(
     }
     const host = new OrchestratorTestHost(bundle, {
       resolver: createHostResolver(bundle, obsTypes),
+      isolateControllerId: controllerId,
     });
     const startStep = bundle.sim.stepCount;
     const capture = new RecordingTraceCapture(

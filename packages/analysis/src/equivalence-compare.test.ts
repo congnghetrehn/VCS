@@ -283,6 +283,26 @@ describe('điểm/verdict/missing/ignore/chấp nhận', () => {
     expect(s.reference).toEqual([{ tMs: 0, value: 100 }]);
   });
 
+  it('tagMap: candidate M_RUN so với reference M_RUN_OLD, series đúng phía', () => {
+    const def = defOf('{ tags: ["M_RUN"], tagMap: { M_RUN: M_RUN_OLD } }');
+    const ref = side('PLC_OLD', 100, 10, [{ name: 'M_RUN_OLD', kind: 'bool' }], [
+      ['M_RUN_OLD', 0, false],
+      ['M_RUN_OLD', 2, true],
+    ]);
+    const cand = side('PLC1', 100, 10, BOOL, [
+      ['M_RUN', 0, false],
+      ['M_RUN', 2, true],
+    ]);
+    const r = compareEquivalence(def, ref, cand, { resolvedTags: ['M_RUN'] });
+    expect(r.tags[0]?.classification).toBe('identical');
+    expect(r.scorePercent).toBe(100);
+    const s = equivalenceTagSeries(def, ref, cand, 'M_RUN');
+    expect(s.reference).toEqual([
+      { tMs: 0, value: false },
+      { tMs: 200, value: true },
+    ]);
+  });
+
   it('perf: trace 1h step10ms × 200 tag so trong ngân sách segment sweep', () => {
     const def = defOf('{ tags: ["*"], analogTolerance: { abs: 0.5, rel: 0.01 }, timeToleranceMs: 100 }');
     const tags = Array.from({ length: 200 }, (_, i) => ({
