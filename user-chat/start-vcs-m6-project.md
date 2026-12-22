@@ -726,3 +726,9 @@ Dạ, em Mi chạy tiếp P6.8.2 ngay ạ; có tip em gửi snapshot sang laptop
 
 ## 2026-12-23 02:12 +07 — Charmy_03
 P6.8.2 xong PR #188 merge develop `4573059`, unit 6798/2, Windows 8/8. Tổng hợp gate: bắt 10 nhóm lỗi, quan trọng nhất tags path traversal ghi ngoài dự án; gate FULL 3 vòng/probe/CI/Windows. Plan P6.8.3 diff tư vấn 3 câu A, điều kiện cứng _mod.zap21.
+
+## 2026-12-23 06:09 +07 — anh Tiến
+Chốt A hết Q1–Q3 P6.8.3: triển khai code trong worktree (plan docs/plans/P6.8.3.md cùng PR), cài dependency, chạy lint/depcheck/typecheck/unit, commit, push nhánh, rồi gate độc lập bản sao sạch + probe đối kháng + PR + dispatch Windows + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi — với điều kiện tiên quyết cứng _mod.zap21 từ rig trước khi khẳng định diff bắt đúng thay đổi
+
+## 2026-12-23 06:09 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.8.3 gate full VM ạ, commit đầu docs/plans/P6.8.3.md. Chưa có _mod.zap21 nên phần khẳng định diff thật ghi CHƯA CHẠY. Xong em báo kèm tổng hợp gate và plan M6.4.
