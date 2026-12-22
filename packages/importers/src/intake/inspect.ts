@@ -31,6 +31,8 @@ export interface InspectArchiveOptions extends RungHealthOptions {
   /** Thư mục gốc cho thư mục tạm riêng (mặc định os.tmpdir()). */
   tempRoot?: string;
   killGraceMs?: number;
+  /** Tên hiển thị gốc khi filePath là bản tạm upload (P6.8.2). */
+  displayName?: string;
 }
 
 export async function inspectArchive(
@@ -59,8 +61,9 @@ async function inspectInternal(
   });
   const prepared = await prepareArchiveCopy(filePath, limits, opts.tempRoot);
   const preflight = prepared.preflight;
+  const displayName = opts.displayName ?? preflight.fileName;
   const base = {
-    fileName: preflight.fileName,
+    fileName: displayName,
     fileSizeBytes: preflight.fileSizeBytes,
     fileSha256: preflight.fileSha256 ?? '',
     ...(preflight.ok ? { archiveEntries: preflight.entries.length } : {}),
@@ -81,7 +84,7 @@ async function inspectInternal(
   const copyPath = prepared.copyPath;
   const tempDir = prepared.dir;
   const scrubTempPath = (text: string): string =>
-    text.split(copyPath).join(preflight.fileName).split(tempDir).join('.');
+    text.split(copyPath).join(displayName).split(tempDir).join('.');
 
   try {
     const health = await getRungHealth({ ...opts, limits });
@@ -215,7 +218,7 @@ async function inspectInternal(
     }
     const facts = mapped.value.facts.map((fact) =>
       fact.label === 'File'
-        ? { ...fact, value: preflight.fileName }
+        ? { ...fact, value: displayName }
         : { ...fact, value: scrubTempPath(fact.value) },
     );
     const diagnostics = [
@@ -238,7 +241,7 @@ async function inspectInternal(
       ...(withViewer
         ? {
             snapshot: buildViewerSnapshot(parsed.value, {
-              fileName: preflight.fileName,
+              fileName: displayName,
               fileSizeBytes: preflight.fileSizeBytes,
               fileSha256: preflight.fileSha256 ?? '',
               archiveEntries: preflight.entries.length,

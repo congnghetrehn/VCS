@@ -4,9 +4,11 @@
 // dedupe theo hash. GC không tự xóa: chỉ gcDryRun() liệt kê orphan.
 
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { createReadStream, createWriteStream, existsSync } from 'node:fs';
 import { mkdir, open, readFile, readdir, rename, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { Transform } from 'node:stream';
 import { StoreError, asStoreError } from './errors.js';
 import type { ArtifactRecord, StoreRepo } from './repo.js';
 import type { RunStore } from './store.js';
@@ -98,6 +100,79 @@ export class ArtifactStore {
     return { ...stored, deduplicated: existing !== undefined };
   }
 
+
+  /**
+   * Lưu file lớn theo stream (P6.8.2 archive PLC tới trần intake):
+   * copy + hash cùng lúc vào temp trong root, fsync, rename vào địa chỉ
+   * content-addressed; đã có sẵn → bỏ temp (dedupe). Không nạp RAM.
+   * expectedId (nếu cấp) lệch hash thật → STO-E003, không giữ temp.
+   */
+  async putFile(
+    sourcePath: string,
+    opts: { kind: string; mime: string; meta?: unknown; expectedId?: string },
+  ): Promise<PutArtifactResult> {
+    await mkdir(this.#root, { recursive: true });
+    const tmp = join(this.#root, `.tmp-${randomUUID()}`);
+    const hash = createHash('sha256');
+    let size = 0;
+    const meter = new Transform({
+      transform(chunk: Buffer, _enc, cb) {
+        hash.update(chunk);
+        size += chunk.length;
+        cb(null, chunk);
+      },
+    });
+    try {
+      await pipeline(createReadStream(sourcePath), meter, createWriteStream(tmp));
+      const fh = await open(tmp, 'r');
+      try {
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+    } catch (err) {
+      await unlink(tmp).catch(() => undefined);
+      throw asStoreError(err, `ghi artifact từ file (${opts.kind})`);
+    }
+    const id = hash.digest('hex');
+    if (opts.expectedId !== undefined && opts.expectedId !== id) {
+      await unlink(tmp).catch(() => undefined);
+      throw new StoreError(
+        'STO-E003',
+        `artifact từ file hash ${id} != kỳ vọng ${opts.expectedId} — file đã đổi, không lưu`,
+      );
+    }
+    const existing = this.#repo.getArtifact(id);
+    const target = this.pathFor(id);
+    try {
+      await mkdir(join(this.#root, id.slice(0, 2)), { recursive: true });
+      if (existsSync(target)) {
+        await unlink(tmp).catch(() => undefined);
+      } else {
+        try {
+          await rename(tmp, target);
+        } catch (err) {
+          await unlink(tmp).catch(() => undefined);
+          if (!existsSync(target)) throw err;
+        }
+      }
+    } catch (err) {
+      await unlink(tmp).catch(() => undefined);
+      throw asStoreError(err, `ghi artifact ${id} (${opts.kind})`);
+    }
+    const rec: ArtifactRecord = {
+      id,
+      kind: opts.kind,
+      mime: opts.mime,
+      size,
+      created: existing?.created ?? this.#now().toISOString(),
+      meta: opts.meta,
+    };
+    this.#repo.upsertArtifactRow(rec);
+    const stored = this.#repo.getArtifact(id) ?? rec;
+    return { ...stored, deduplicated: existing !== undefined };
+  }
+
   /** Đọc artifact; verify hash mặc định bật (bằng chứng FAT). */
   async get(id: string, opts?: { verify?: boolean }): Promise<Buffer> {
     const target = this.pathFor(id);
@@ -151,6 +226,17 @@ export class ArtifactStore {
     collect('SELECT artifact_id, meta_json FROM recordings');
     collect('SELECT artifact_id, meta_json FROM run_traces');
     collect('SELECT summary_json FROM runs');
+    // Sổ nguồn plc-archive (P6.8.2) tham chiếu artifact file gốc/snapshot
+    // ngoài DB — quét sources/sources.yaml để không báo orphan oan.
+    try {
+      const ledger = await readFile(
+        join(this.#store.projectDir, 'sources', 'sources.yaml'),
+        'utf8',
+      );
+      for (const m of ledger.matchAll(/[0-9a-f]{64}/g)) referenced.add(m[0]);
+    } catch {
+      // Không có sổ nguồn — không tham chiếu thêm.
+    }
     const orphans: GcDryRunResult['orphans'] = [];
     const known = new Set<string>();
     for (const rec of this.#repo.listArtifacts()) {
