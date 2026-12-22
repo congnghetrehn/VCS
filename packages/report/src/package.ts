@@ -159,6 +159,13 @@ export function recomputeFatContentHash(results: FatPackageResults): string | un
       resultId: r.id,
       status: r.status as ResultStatus,
       ...(r.runId !== undefined ? { runId: r.runId } : {}),
+      // P6.3.10: điểm đo loop vào content hash (sửa measured trong
+      // results.json mà không đổi hash = lệch); kết quả FAT cũ không
+      // có value kind loop nên hash cũ nguyên vẹn.
+      ...(typeof r.value === 'object' && r.value !== null &&
+      (r.value as { kind?: unknown }).kind === 'loop'
+        ? { value: r.value }
+        : {}),
       evidenceArtifactIds: r.evidence.map((e) => e.artifactId),
     })),
     punch: results.punch
@@ -230,9 +237,16 @@ export interface BuildFatPackageInput {
   timestamp: Date;
 }
 
+export type FatPackageKind = 'fat-package' | 'loopcheck' | 'sat';
+
+/** Manifest kind từ kind phiên: fat giữ 'fat-package' tương thích ngược. */
+export function packageKindForSession(sessionKind: string): FatPackageKind {
+  return sessionKind === 'loopcheck' || sessionKind === 'sat' ? sessionKind : 'fat-package';
+}
+
 export interface FatPackageManifest {
   schemaVersion: 1;
-  kind: 'fat-package';
+  kind: FatPackageKind;
   draft: boolean;
   sessionId: string;
   procedureId: string;
@@ -254,11 +268,11 @@ export interface BuildFatPackageResult {
 
 function packageReadme(manifest: FatPackageManifest): string {
   return [
-    `# Gói FAT VCS — phiên ${manifest.sessionId}${manifest.draft ? ' (DRAFT)' : ''}`,
+    `# Gói ${manifest.kind === 'fat-package' ? 'FAT' : manifest.kind} VCS — phiên ${manifest.sessionId}${manifest.draft ? ' (DRAFT)' : ''}`,
     '',
     manifest.draft
       ? '> **DRAFT**: phiên chưa completed|signed|closed — gói này không phải bằng chứng nghiệm thu chính thức.'
-      : '> Gói FAT bản chính (phiên completed|signed|closed).',
+      : '> Gói bản chính (phiên completed|signed|closed).',
     '',
     `- Procedure: ${manifest.procedureId}`,
     `- Trạng thái phiên: ${manifest.state}`,
@@ -412,7 +426,7 @@ export async function buildFatPackage(
   }
   const manifest: FatPackageManifest = {
     schemaVersion: 1,
-    kind: 'fat-package',
+    kind: packageKindForSession(session.kind),
     draft: results.draft,
     sessionId: session.id,
     procedureId: session.procedureId,
@@ -480,7 +494,7 @@ export interface PackageVerifyResult {
 
 const manifestSchema = z.strictObject({
   schemaVersion: z.literal(1),
-  kind: z.literal('fat-package'),
+  kind: z.enum(['fat-package', 'loopcheck', 'sat']),
   draft: z.boolean(),
   sessionId: z.string().min(1),
   procedureId: z.string().min(1),
@@ -904,6 +918,12 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
       );
     }
     if (session.id !== manifest.sessionId) mismatch('results.json', 'session id lệch manifest');
+    if (packageKindForSession(session.kind) !== manifest.kind) {
+      mismatch(
+        'manifest.json',
+        `manifest kind ${manifest.kind} lệch kind phiên ${session.kind} trong results.json`,
+      );
+    }
     if (session.procedureId !== manifest.procedureId) {
       mismatch('results.json', `procedureId ${session.procedureId} lệch manifest ${manifest.procedureId}`);
     }

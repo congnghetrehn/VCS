@@ -2444,6 +2444,10 @@ export class FatService {
         resultId: r.id,
         status: r.status as ResultStatus,
         ...(r.runId !== undefined ? { runId: r.runId } : {}),
+        ...(typeof r.value === 'object' && r.value !== null &&
+        (r.value as { kind?: unknown }).kind === 'loop'
+          ? { value: r.value }
+          : {}),
         evidenceArtifactIds: (Array.isArray(r.evidence) ? r.evidence : [])
           .map((e) => (e as { artifactId?: string }).artifactId)
           .filter((id): id is string => id !== undefined),

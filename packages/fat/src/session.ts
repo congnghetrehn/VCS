@@ -355,6 +355,8 @@ export interface SignContentInput {
     resultId: string;
     status: ResultStatus;
     runId?: string | undefined;
+    /** Giá trị kết quả vào hash khi khai (P6.3.10: điểm đo loop). */
+    value?: unknown;
     evidenceArtifactIds: readonly string[];
   }[];
   punch: readonly {
