@@ -61,9 +61,9 @@ test('menu điều hướng + dock Problems/Event/Jobs + palette Ctrl+K + phím 
   await expect(page).toHaveURL(/\/verify\//);
 
   await page.keyboard.press('?');
-  await expect(page.getByTestId('shortcut-help')).toBeVisible();
+  await expect(page.getByTestId('help-panel')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('shortcut-help')).toBeHidden();
+  await expect(page.getByTestId('help-panel')).toBeHidden();
 });
 
 test('theme HMI-calm + ngôn ngữ en', async ({ page }) => {
