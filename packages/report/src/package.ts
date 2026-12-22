@@ -320,6 +320,47 @@ export async function buildFatPackage(
   };
   const contentHash = recomputeFatContentHash(results);
   if (contentHash !== undefined) results.contentHash = contentHash;
+  // Phiên signed phải có chữ ký lite hiện hành engineer + witness gắn
+  // đúng content hash (P6.3.8) — thiếu là bằng chứng giả, chặn đóng gói.
+  if (session.state === 'signed') {
+    const current = results.signatures.filter((sig) => sig.current);
+    const roles = new Set(current.map((sig) => sig.role));
+    if (!roles.has('engineer') || !roles.has('witness')) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `phiên ${session.id} trạng thái signed nhưng thiếu chữ ký lite hiện hành engineer/witness — không đóng gói bản signed giả`),
+      ]);
+    }
+    for (const sig of current) {
+      if (sig.contentHash === undefined || sig.contentHash !== contentHash) {
+        throw new PackageError([
+          pkgDiag('PKG-E001', `chữ ký hiện hành ${sig.role}/${sig.name} thiếu content_hash hoặc lệch nội dung gói — không đóng gói`),
+        ]);
+      }
+    }
+  }
+  if (session.baselineId !== undefined) {
+    if (results.baseline === null || results.baseline.id !== session.baselineId || !results.baseline.locked) {
+      throw new PackageError([
+        pkgDiag('PKG-E001', `baseline của phiên ${session.id} thiếu/lệch id/chưa khóa — không đóng gói gói lệch baseline`),
+      ]);
+    }
+  }
+  // Evidence khai trong results phải có nguyên byte trong gói.
+  const inputEvidenceIds = new Set(input.evidence.map((ev) => ev.artifactId));
+  for (const row of results.results) {
+    for (const ref of row.evidence) {
+      if (!inputEvidenceIds.has(ref.artifactId)) {
+        throw new PackageError([
+          pkgDiag('PKG-E001', `evidence '${ref.name}' (${ref.artifactId.slice(0, 12)}…) khai trong results nhưng thiếu bytes đóng gói`),
+        ]);
+      }
+      if (isSecretLikeName(ref.name)) {
+        throw new PackageError([
+          pkgDiag('PKG-E003', `evidence '${ref.name}' giống tệp bí mật — bị chặn khỏi gói FAT`),
+        ]);
+      }
+    }
+  }
 
   const files = new Map<string, Buffer>();
   const add = (path: string, data: Buffer | string): void => {
@@ -459,16 +500,35 @@ function unsafeZipPath(name: string): boolean {
   );
 }
 
+const CRC32_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(data: Buffer): number {
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc = (CRC32_TABLE[(crc ^ byte) & 0xff] as number) ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
 async function readZipEntries(
   zipBytes: Buffer,
 ): Promise<Map<string, Buffer> | { error: string }> {
   return new Promise((resolvePromise) => {
+    let settled = false;
+    const settle = (value: Map<string, Buffer> | { error: string }): void => {
+      if (settled) return;
+      settled = true;
+      resolvePromise(value);
+    };
     yauzl.fromBuffer(
       zipBytes,
       { lazyEntries: true, validateEntrySizes: false, autoClose: true },
       (err, zip) => {
         if (err) {
-          resolvePromise({ error: err.message });
+          settle({ error: err.message });
           return;
         }
         const entries = new Map<string, Buffer>();
@@ -477,6 +537,7 @@ async function readZipEntries(
         let failed: string | undefined;
         zip.on('error', (e: Error) => {
           failed = e.message;
+          settle({ error: e.message });
         });
         zip.on('entry', (entry: yauzl.Entry) => {
           count += 1;
@@ -484,17 +545,26 @@ async function readZipEntries(
           const fail = (msg: string): void => {
             failed = msg;
             zip.close();
+            settle({ error: msg });
           };
           if (count > PACKAGE_VERIFY_LIMITS.maxEntries) {
             fail(`vượt trần ${String(PACKAGE_VERIFY_LIMITS.maxEntries)} entry`);
             return;
           }
-          if (name.endsWith('/')) {
-            zip.readEntry();
+          if (unsafeZipPath(name.replace(/\/$/, ''))) {
+            fail(`entry '${name}' đường dẫn nguy hiểm (traversal/tuyệt đối)`);
             return;
           }
-          if (unsafeZipPath(name)) {
-            fail(`entry '${name}' đường dẫn nguy hiểm (traversal/tuyệt đối)`);
+          // Symlink/fifo/device không phải tệp thường của gói v1:
+          // giải nén có thể trỏ ra ngoài thư mục đích.
+          const mode = (entry.externalFileAttributes >>> 16) & 0xffff;
+          const fileType = mode & 0o170000;
+          if (mode !== 0 && fileType !== 0o100000 && fileType !== 0o040000) {
+            fail(`entry '${name}' không phải tệp thường (symlink/đặc biệt) — gói FAT v1 chỉ chứa tệp thường`);
+            return;
+          }
+          if (name.endsWith('/')) {
+            zip.readEntry();
             return;
           }
           if (entries.has(name)) {
@@ -520,19 +590,39 @@ async function readZipEntries(
               return;
             }
             const chunks: Buffer[] = [];
-            stream.on('data', (c: Buffer) => { chunks.push(c); });
+            let actual = 0;
+            stream.on('data', (c: Buffer) => {
+              actual += c.length;
+              // Header khai size nhỏ nhưng stream nở lớn (zip-bomb
+              // trá hình): đếm byte thật, vượt khai/trần là hỏng.
+              if (actual > entry.uncompressedSize || actual > PACKAGE_VERIFY_LIMITS.maxUncompressedBytes) {
+                fail(`entry '${name}' giải nén vượt size khai trong header/trần chống zip-bomb`);
+                return;
+              }
+              chunks.push(c);
+            });
             stream.on('error', (e: Error) => { fail(e.message); });
             stream.on('end', () => {
-              entries.set(name, Buffer.concat(chunks));
+              if (failed !== undefined) return;
+              const data = Buffer.concat(chunks);
+              if (data.length !== entry.uncompressedSize) {
+                fail(`entry '${name}' size thực ${String(data.length)} lệch header ${String(entry.uncompressedSize)}`);
+                return;
+              }
+              if (crc32(data) !== entry.crc32) {
+                fail(`entry '${name}' CRC32 lệch header zip — tệp đã bị sửa/hỏng`);
+                return;
+              }
+              entries.set(name, data);
               zip.readEntry();
             });
           });
         });
         zip.on('end', () => {
-          resolvePromise(failed !== undefined ? { error: failed } : entries);
+          settle(failed !== undefined ? { error: failed } : entries);
         });
         zip.on('close', () => {
-          if (failed !== undefined) resolvePromise({ error: failed });
+          if (failed !== undefined) settle({ error: failed });
         });
         zip.readEntry();
       },
@@ -581,6 +671,16 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
   } catch {
     return corrupt('manifest.json không phải JSON hợp lệ');
   }
+  {
+    const seen = new Set<string>();
+    for (const f of manifest.files) {
+      if (seen.has(f.path)) return corrupt(`manifest.json khai trùng tệp '${f.path}'`);
+      seen.add(f.path);
+      if (f.path === 'manifest.json' || f.path === 'SHA256SUMS' || unsafeZipPath(f.path)) {
+        return corrupt(`manifest.json khai đường dẫn không hợp lệ '${f.path}'`);
+      }
+    }
+  }
 
   const items: PackageVerifyItem[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -598,7 +698,17 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
       mismatch('SHA256SUMS', `dòng không hợp lệ: ${line.slice(0, 80)}`);
       continue;
     }
-    sums.set(m[2] as string, m[1] as string);
+    const sumPath = m[2] as string;
+    if (sums.has(sumPath)) {
+      mismatch('SHA256SUMS', `dòng trùng cho '${sumPath}'`);
+      continue;
+    }
+    sums.set(sumPath, m[1] as string);
+  }
+  for (const sumPath of sums.keys()) {
+    if (sumPath === 'SHA256SUMS' || !entries.has(sumPath)) {
+      mismatch('SHA256SUMS', `dòng cho tệp không có trong gói: '${sumPath}'`);
+    }
   }
 
   const manifestFiles = new Map(manifest.files.map((f) => [f.path, f]));
@@ -630,7 +740,15 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
   } else {
     items.push({ path: 'manifest.json', status: 'ok' });
   }
-  items.push({ path: 'SHA256SUMS', status: 'ok' });
+  if (!items.some((i) => i.path === 'SHA256SUMS' && i.status !== 'ok')) {
+    items.push({ path: 'SHA256SUMS', status: 'ok' });
+  }
+  // Tệp lõi v1 bắt buộc: thiếu (kể cả khi manifest đã sửa theo) là lệch.
+  for (const core of ['README.md', 'report.html', 'results.json', 'procedure-snapshot.yaml', 'baseline.json', 'punch.xlsx']) {
+    if (!entries.has(core) && !manifestFiles.has(core)) {
+      mismatch(core, 'thiếu tệp lõi gói FAT v1 (entry/manifest)');
+    }
+  }
   // Thừa/đổi tên: entry không khai; cùng sha với tệp thiếu = đổi tên.
   const extra = [...entries.keys()].filter(
     (p) => p !== 'manifest.json' && p !== 'SHA256SUMS' && !manifestFiles.has(p),
@@ -668,82 +786,256 @@ export async function verifyFatPackage(zipBytes: Buffer): Promise<PackageVerifyR
   }
 
   // Nội dung ngữ nghĩa: results/baseline/snapshot/content_hash.
+  // results.json là dữ liệu ngoài: validate shape trước khi dùng,
+  // hỏng shape = lệch exit 2 nêu rõ, không throw sập verify/CLI.
   const resultsBytes = entries.get('results.json');
   const snapshotBytes = entries.get('procedure-snapshot.yaml');
   const baselineBytes = entries.get('baseline.json');
-  if (resultsBytes !== undefined && snapshotBytes !== undefined) {
-    let results: FatPackageResults | undefined;
+  const hex64 = z.string().regex(/^[0-9a-f]{64}$/);
+  const resultsSchema = z.looseObject({
+    format: z.literal('vcs-fat-results'),
+    version: z.literal(1),
+    draft: z.boolean(),
+    session: z.looseObject({
+      id: z.string().min(1),
+      procedureId: z.string().min(1),
+      state: z.string().min(1),
+      baselineId: z.string().optional(),
+      definitionHash: hex64.optional(),
+      procedureHash: z.string().optional(),
+    }),
+    snapshot: z.looseObject({ id: z.string().optional() }),
+    snapshotHash: hex64,
+    baseline: z
+      .looseObject({
+        id: z.string(),
+        locked: z.boolean(),
+        definitionHash: hex64.optional(),
+        files: z.array(
+          z.looseObject({ path: z.string(), sha256: hex64, size: z.number().int().min(0) }),
+        ),
+      })
+      .nullable(),
+    results: z.array(
+      z.looseObject({
+        id: z.string(),
+        stepId: z.string(),
+        status: z.string(),
+        current: z.boolean(),
+        evidence: z.array(
+          z.looseObject({
+            artifactId: hex64,
+            name: z.string(),
+            mime: z.string(),
+            size: z.number().int().min(0),
+          }),
+        ),
+      }),
+    ),
+    deviations: z.array(z.unknown()),
+    witnessConfirmations: z.array(
+      z.looseObject({
+        id: z.string(),
+        stepId: z.string(),
+        resultId: z.string(),
+        decision: z.string(),
+        byName: z.string(),
+        current: z.boolean(),
+      }),
+    ),
+    signatures: z.array(
+      z.looseObject({
+        id: z.string(),
+        name: z.string(),
+        role: z.string(),
+        at: z.string(),
+        current: z.boolean(),
+        contentHash: hex64.optional(),
+      }),
+    ),
+    punch: z.array(z.looseObject({ id: z.string(), severity: z.string(), status: z.string() })),
+    gate: z.looseObject({ canComplete: z.boolean(), canSign: z.boolean() }),
+    contentHash: hex64.optional(),
+  });
+  let results: FatPackageResults | undefined;
+  if (resultsBytes !== undefined) {
+    let raw: unknown;
     try {
-      results = JSON.parse(resultsBytes.toString('utf8')) as FatPackageResults;
+      raw = JSON.parse(resultsBytes.toString('utf8')) as unknown;
     } catch {
       mismatch('results.json', 'không phải JSON hợp lệ');
     }
-    if (results !== undefined) {
-      const rawResults = results as unknown as Record<string, unknown>;
-      if (rawResults['format'] !== 'vcs-fat-results' || rawResults['version'] !== 1) {
-        mismatch('results.json', 'format/version không phải vcs-fat-results v1');
-      }
-      if (results.draft !== manifest.draft) {
-        mismatch('manifest.json', `draft manifest=${String(manifest.draft)} lệch results=${String(results.draft)}`);
-      }
-      if ((rawResults['session'] as { id?: string } | undefined)?.id !== manifest.sessionId) {
-        mismatch('results.json', 'session id lệch manifest');
-      }
-      const snapshotSha = sha256Hex(snapshotBytes);
-      if (snapshotSha !== manifest.snapshotHash || snapshotSha !== results.snapshotHash) {
+    if (raw !== undefined) {
+      const parsed = resultsSchema.safeParse(raw);
+      if (!parsed.success) {
         mismatch(
-          'procedure-snapshot.yaml',
-          `snapshot hash lệch (thực ${snapshotSha.slice(0, 12)}…, manifest ${manifest.snapshotHash.slice(0, 12)}…)`,
+          'results.json',
+          `sai schema vcs-fat-results v1: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
         );
       } else {
-        // Snapshot YAML phải khớp snapshot trong results.json.
-        try {
-          const parsedSnapshot = parseYaml(snapshotBytes.toString('utf8')) as unknown;
-          if (canonicalJson(parsedSnapshot) !== canonicalJson(results.snapshot)) {
-            mismatch('procedure-snapshot.yaml', 'snapshot YAML lệch snapshot trong results.json');
-          }
-        } catch {
-          mismatch('procedure-snapshot.yaml', 'YAML hỏng');
-        }
-      }
-      const recomputed = recomputeFatContentHash(results);
-      if (recomputed !== manifest.contentHash || recomputed !== results.contentHash) {
-        mismatch(
-          'results.json#contentHash',
-          `content_hash tính lại ${recomputed?.slice(0, 12) ?? 'thiếu'}… lệch manifest ${manifest.contentHash?.slice(0, 12) ?? 'thiếu'}…/results ${results.contentHash?.slice(0, 12) ?? 'thiếu'}…`,
-        );
-      }
-      for (const sig of results.signatures) {
-        if (sig.current && sig.contentHash !== undefined && sig.contentHash !== recomputed) {
-          mismatch(
-            'results.json#signatures',
-            `chữ ký hiện hành ${sig.role}/${sig.name} content_hash lệch nội dung gói`,
-          );
-        }
-      }
-      // Evidence trong gói phải khớp artifactId + khai trong results.
-      for (const [path, data] of entries) {
-        if (!path.startsWith('evidence/')) continue;
-        const artifactId = path.slice('evidence/'.length).split('-')[0] ?? '';
-        if (/^[0-9a-f]{64}$/.test(artifactId) && sha256Hex(data) !== artifactId) {
-          mismatch(path, 'bytes evidence không khớp artifactId content-addressed trong tên tệp');
-        }
+        results = raw as FatPackageResults;
       }
     }
   }
-  if (baselineBytes !== undefined && manifest.definitionHash !== undefined) {
-    try {
-      const baseline = JSON.parse(baselineBytes.toString('utf8')) as FatPackageBaseline;
-      if (Array.isArray(baseline.files)) {
-        const recomputedDef = definitionHashOfFiles(baseline.files);
-        if (recomputedDef !== manifest.definitionHash || recomputedDef !== baseline.definitionHash) {
-          mismatch(
-            'baseline.json#definitionHash',
-            `definition hash tính lại ${recomputedDef.slice(0, 12)}… lệch manifest/baseline`,
+  if (results !== undefined && snapshotBytes !== undefined) {
+    const { session } = results;
+    if (results.draft !== manifest.draft) {
+      mismatch('manifest.json', `draft manifest=${String(manifest.draft)} lệch results=${String(results.draft)}`);
+    }
+    // Bản chính chỉ completed|signed|closed: relabel DRAFT thành bản
+    // chính (sửa cả manifest+results+hash) vẫn bị bắt ở đây.
+    if (!manifest.draft && !['completed', 'signed', 'closed'].includes(session.state)) {
+      mismatch(
+        'results.json#session',
+        `gói bản chính nhưng phiên đang ${session.state} — chưa complete chỉ được DRAFT đóng dấu`,
+      );
+    }
+    if (session.id !== manifest.sessionId) mismatch('results.json', 'session id lệch manifest');
+    if (session.procedureId !== manifest.procedureId) {
+      mismatch('results.json', `procedureId ${session.procedureId} lệch manifest ${manifest.procedureId}`);
+    }
+    if (session.state !== manifest.state) {
+      mismatch('results.json', `state phiên ${session.state} lệch manifest ${manifest.state}`);
+    }
+    if (session.baselineId !== manifest.baselineId) {
+      mismatch('results.json', 'baselineId phiên lệch manifest');
+    }
+    if (session.definitionHash !== manifest.definitionHash) {
+      mismatch('results.json', 'definitionHash phiên lệch manifest');
+    }
+    const snapshotId = (results.snapshot as { id?: string }).id;
+    if (snapshotId !== undefined && snapshotId !== session.procedureId) {
+      mismatch('procedure-snapshot.yaml', `snapshot id ${snapshotId} lệch procedureId phiên`);
+    }
+    const snapshotSha = sha256Hex(snapshotBytes);
+    if (snapshotSha !== manifest.snapshotHash || snapshotSha !== results.snapshotHash) {
+      mismatch(
+        'procedure-snapshot.yaml',
+        `snapshot hash lệch (thực ${snapshotSha.slice(0, 12)}…, manifest ${manifest.snapshotHash.slice(0, 12)}…)`,
+      );
+    } else {
+      try {
+        const parsedSnapshot = parseYaml(snapshotBytes.toString('utf8')) as unknown;
+        if (canonicalJson(parsedSnapshot) !== canonicalJson(results.snapshot)) {
+          mismatch('procedure-snapshot.yaml', 'snapshot YAML lệch snapshot trong results.json');
+        }
+      } catch {
+        mismatch('procedure-snapshot.yaml', 'YAML hỏng');
+      }
+    }
+    const recomputed = recomputeFatContentHash(results);
+    if (recomputed !== manifest.contentHash || recomputed !== results.contentHash) {
+      mismatch(
+        'results.json#contentHash',
+        `content_hash tính lại ${recomputed?.slice(0, 12) ?? 'thiếu'}… lệch manifest ${manifest.contentHash?.slice(0, 12) ?? 'thiếu'}…/results ${results.contentHash?.slice(0, 12) ?? 'thiếu'}…`,
+      );
+    }
+    const currentSigs = results.signatures.filter((sig) => sig.current);
+    for (const sig of currentSigs) {
+      if (sig.contentHash === undefined) {
+        mismatch(
+          'results.json#signatures',
+          `chữ ký hiện hành ${sig.role}/${sig.name} thiếu content_hash — không gắn nội dung gói`,
+        );
+      } else if (sig.contentHash !== recomputed) {
+        mismatch(
+          'results.json#signatures',
+          `chữ ký hiện hành ${sig.role}/${sig.name} content_hash lệch nội dung gói`,
+        );
+      }
+    }
+    if (session.state === 'signed') {
+      const roles = new Set(currentSigs.map((sig) => sig.role));
+      if (!roles.has('engineer') || !roles.has('witness')) {
+        mismatch(
+          'results.json#signatures',
+          'phiên signed nhưng thiếu chữ ký lite hiện hành engineer/witness — bằng chứng ký giả',
+        );
+      }
+    }
+    // Evidence: tập artifactId trong gói phải khớp đúng khai trong
+    // results (thiếu/thừa đều lệch), tên bí mật + size khai khớp thật.
+    const referenced = new Map<string, { name: string; size: number }>();
+    for (const row of results.results) {
+      for (const ref of row.evidence) {
+        if (!referenced.has(ref.artifactId)) referenced.set(ref.artifactId, ref);
+        if (isSecretLikeName(ref.name)) {
+          diagnostics.push(
+            pkgDiag('PKG-E003', `evidence '${ref.name}' khai trong results giống tệp bí mật`, 'results.json'),
           );
         }
-      } else {
-        mismatch('baseline.json', 'thiếu danh sách files để kiểm definition hash');
+      }
+    }
+    const packaged = new Map<string, string>();
+    for (const [path, data] of entries) {
+      if (!path.startsWith('evidence/')) continue;
+      const artifactId = path.slice('evidence/'.length).split('-')[0] ?? '';
+      if (!/^[0-9a-f]{64}$/.test(artifactId)) {
+        mismatch(path, 'tên evidence không có tiền tố artifactId sha256');
+        continue;
+      }
+      packaged.set(artifactId, path);
+      if (sha256Hex(data) !== artifactId) {
+        mismatch(path, 'bytes evidence không khớp artifactId content-addressed trong tên tệp');
+      }
+      const ref = referenced.get(artifactId);
+      if (ref === undefined) {
+        mismatch(path, 'evidence trong gói không khai trong results.json');
+      } else if (ref.size !== data.length) {
+        mismatch(path, `size evidence khai ${String(ref.size)} lệch byte thật ${String(data.length)}`);
+      }
+    }
+    for (const [artifactId, ref] of referenced) {
+      if (!packaged.has(artifactId)) {
+        mismatch(
+          `evidence/${artifactId}-${sanitizeEvidenceName(ref.name)}`,
+          'evidence khai trong results.json nhưng thiếu trong gói',
+        );
+      }
+    }
+    // Baseline đối chiếu chéo session/manifest/results.
+    if (session.baselineId !== undefined) {
+      if (results.baseline === null || results.baseline.id !== session.baselineId) {
+        mismatch('baseline.json', 'baseline trong results thiếu/lệch baselineId phiên');
+      } else if (!results.baseline.locked) {
+        mismatch('baseline.json', 'baseline gắn phiên chưa khóa (locked=false)');
+      }
+    } else if (results.baseline !== null) {
+      mismatch('baseline.json', 'phiên không gắn baseline nhưng results khai baseline');
+    }
+  }
+  if (baselineBytes !== undefined) {
+    try {
+      const baseline = JSON.parse(baselineBytes.toString('utf8')) as FatPackageBaseline & {
+        missing?: boolean;
+      };
+      if (manifest.definitionHash !== undefined) {
+        if (Array.isArray(baseline.files)) {
+          const recomputedDef = definitionHashOfFiles(baseline.files);
+          if (recomputedDef !== manifest.definitionHash || recomputedDef !== baseline.definitionHash) {
+            mismatch(
+              'baseline.json#definitionHash',
+              `definition hash tính lại ${recomputedDef.slice(0, 12)}… lệch manifest/baseline`,
+            );
+          }
+        } else {
+          mismatch('baseline.json', 'thiếu danh sách files để kiểm definition hash');
+        }
+        if (manifest.baselineId !== undefined && baseline.id !== manifest.baselineId) {
+          mismatch('baseline.json', `baseline id ${baseline.id} lệch manifest ${manifest.baselineId}`);
+        }
+        if (!baseline.locked) {
+          mismatch('baseline.json', 'baseline trong gói chưa khóa (locked!=true)');
+        }
+        if (
+          results?.baseline !== null &&
+          results?.baseline !== undefined &&
+          canonicalJson(baseline) !== canonicalJson(results.baseline)
+        ) {
+          mismatch('baseline.json', 'baseline.json lệch baseline trong results.json');
+        }
+      } else if (baseline.missing !== true) {
+        mismatch('baseline.json', 'manifest không khai definitionHash nhưng baseline.json không phải dấu thiếu tường minh');
       }
     } catch {
       mismatch('baseline.json', 'không phải JSON hợp lệ');

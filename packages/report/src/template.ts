@@ -134,10 +134,22 @@ export function isSecretLikeName(name: string): boolean {
   return (
     base.startsWith('.env') ||
     base.includes('.env.') ||
+    base.endsWith('.env') ||
     base.includes('token') ||
     base.includes('secret') ||
+    base.includes('password') ||
+    base.includes('passwd') ||
+    base.includes('credential') ||
+    base.includes('api-key') ||
+    base.includes('apikey') ||
+    base.includes('private-key') ||
+    base.includes('private_key') ||
     base.endsWith('.pem') ||
     base.endsWith('.key') ||
+    base.endsWith('.p12') ||
+    base.endsWith('.pfx') ||
+    base.endsWith('.keystore') ||
+    base.endsWith('.jks') ||
     base === 'id_rsa' ||
     base.startsWith('id_rsa.') ||
     base === 'id_ed25519' ||

@@ -31,7 +31,7 @@ function input(overrides: Partial<BuildFatPackageInput> = {}): BuildFatPackageIn
         procedureId: 'FAT-1',
         procedureVersion: '1',
         kind: 'fat',
-        state: 'signed',
+        state: 'completed',
         baselineId: 'base_1',
         procedureHash: 'f'.repeat(64),
         definitionHash,
@@ -239,5 +239,156 @@ describe('đóng gói FAT tất định (Q3)', () => {
     const v = await verifyFatPackage(noManifest);
     expect(v.exitCode).toBe(3);
     expect(v.diagnostics[0]?.code).toBe('PKG-E006');
+  });
+});
+
+
+// Hồi quy gate độc lập P6.3.9: kẻ sửa gói sửa cả manifest+SHA256SUMS
+// cho khớp vẫn phải bị bắt bởi đối chiếu ngữ nghĩa; results hỏng
+// shape không được throw sập verify.
+describe('verify đối kháng refix manifest (gate P6.3.9)', () => {
+  function refix(entries: Map<string, Buffer>): Map<string, Buffer> {
+    const manifest = JSON.parse(
+      (entries.get('manifest.json') as Buffer).toString('utf8'),
+    ) as Record<string, unknown>;
+    manifest['files'] = [...entries.entries()]
+      .filter(([path]) => path !== 'manifest.json' && path !== 'SHA256SUMS')
+      .map(([path, data]) => ({ path, size: data.length, sha256: sha256Hex(data) }))
+      .sort((a, b) => (a.path < b.path ? -1 : 1));
+    entries.set('manifest.json', Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`));
+    const sums = [...entries.entries()]
+      .filter(([path]) => path !== 'SHA256SUMS')
+      .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+      .sort((a, b) => (a.slice(66) < b.slice(66) ? -1 : 1))
+      .join('\n');
+    entries.set('SHA256SUMS', Buffer.from(`${sums}\n`));
+    return entries;
+  }
+  function editJson(
+    entries: Map<string, Buffer>,
+    path: string,
+    fn: (o: Record<string, unknown>) => void,
+  ): void {
+    const o = JSON.parse((entries.get(path) as Buffer).toString('utf8')) as Record<
+      string,
+      unknown
+    >;
+    fn(o);
+    entries.set(path, Buffer.from(`${JSON.stringify(o, null, 2)}\n`));
+  }
+
+  it('evidence tên bí mật mở rộng bị chặn PKG-E003', async () => {
+    for (const name of ['prod.env', 'cert.pfx', 'passwords.txt', 'api-key.txt', 'credentials.json']) {
+      await expect(
+        buildFatPackage(
+          input({ evidence: [{ artifactId: EVIDENCE_ID, name, mime: 'text/plain', bytes: EVIDENCE }] }),
+        ),
+      ).rejects.toThrow(/PKG-E003/);
+    }
+  });
+
+  it('relabel DRAFT thành bản chính + refix → exit 2', async () => {
+    const running = input();
+    running.results.session.state = 'running';
+    running.results.draft = true;
+    const entries = await unzip((await buildFatPackage(running)).zip);
+    editJson(entries, 'results.json', (o) => { o['draft'] = false; });
+    editJson(entries, 'manifest.json', (o) => { o['draft'] = false; });
+    expect((await verifyFatPackage(await rezip(refix(entries)))).exitCode).toBe(2);
+  });
+
+  it('results hỏng shape + refix → exit 2, không throw', async () => {
+    const entries = await unzip((await buildFatPackage(input())).zip);
+    editJson(entries, 'results.json', (o) => {
+      delete o['signatures'];
+      delete o['results'];
+      delete o['witnessConfirmations'];
+      delete o['punch'];
+    });
+    expect((await verifyFatPackage(await rezip(refix(entries)))).exitCode).toBe(2);
+  });
+
+  it('xóa evidence/tệp lõi + refix → exit 2; evidence thừa khai manifest → exit 2', async () => {
+    const noEvidence = await unzip((await buildFatPackage(input())).zip);
+    const evPath = [...noEvidence.keys()].find((path) => path.startsWith('evidence/')) as string;
+    noEvidence.delete(evPath);
+    expect((await verifyFatPackage(await rezip(refix(noEvidence)))).exitCode).toBe(2);
+
+    const noResults = await unzip((await buildFatPackage(input())).zip);
+    noResults.delete('results.json');
+    expect((await verifyFatPackage(await rezip(refix(noResults)))).exitCode).toBe(2);
+
+    const extra = await unzip((await buildFatPackage(input())).zip);
+    const extraBytes = Buffer.from('unreferenced-evidence');
+    extra.set(`evidence/${sha256Hex(extraBytes)}-extra.png`, extraBytes);
+    expect((await verifyFatPackage(await rezip(refix(extra)))).exitCode).toBe(2);
+  });
+
+  it('baseline lệch id/chưa khóa + refix → exit 2', async () => {
+    const entries = await unzip((await buildFatPackage(input())).zip);
+    editJson(entries, 'baseline.json', (o) => {
+      o['id'] = 'base_OTHER';
+      o['locked'] = false;
+    });
+    expect((await verifyFatPackage(await rezip(refix(entries)))).exitCode).toBe(2);
+  });
+
+  it('signed thiếu chữ ký engineer/witness: build chặn + verify exit 2', async () => {
+    const signed = input();
+    signed.results.session.state = 'signed';
+    await expect(buildFatPackage(signed)).rejects.toThrow(/PKG-E001/);
+    const entries = await unzip((await buildFatPackage(input())).zip);
+    editJson(entries, 'results.json', (o) => {
+      (o['session'] as Record<string, unknown>)['state'] = 'signed';
+    });
+    editJson(entries, 'manifest.json', (o) => { o['state'] = 'signed'; });
+    expect((await verifyFatPackage(await rezip(refix(entries)))).exitCode).toBe(2);
+  });
+
+  it('SHA256SUMS dòng ma/trùng + manifest trùng tệp → lệch/hỏng', async () => {
+    const ghost = await unzip((await buildFatPackage(input())).zip);
+    ghost.set(
+      'SHA256SUMS',
+      Buffer.from(`${(ghost.get('SHA256SUMS') as Buffer).toString('utf8')}${'a'.repeat(64)}  ghost.txt\n`),
+    );
+    expect((await verifyFatPackage(await rezip(ghost))).exitCode).toBe(2);
+
+    const dup = await unzip((await buildFatPackage(input())).zip);
+    editJson(dup, 'manifest.json', (o) => {
+      (o['files'] as unknown[]).push((o['files'] as unknown[])[0]);
+    });
+    const sums = [...dup.entries()]
+      .filter(([path]) => path !== 'SHA256SUMS')
+      .map(([path, data]) => `${sha256Hex(data)}  ${path}`)
+      .sort()
+      .join('\n');
+    dup.set('SHA256SUMS', Buffer.from(`${sums}\n`));
+    expect((await verifyFatPackage(await rezip(dup))).exitCode).toBe(3);
+  });
+
+  it('entry symlink/traversal → exit 3', async () => {
+    const entries = await unzip((await buildFatPackage(input())).zip);
+    entries.set('evidence-link', Buffer.from('/etc/passwd'));
+    refix(entries);
+    const zip = new yazl.ZipFile();
+    for (const path of [...entries.keys()].sort()) {
+      zip.addBuffer(entries.get(path) as Buffer, path, {
+        mtime: new Date('2026-12-22T02:00:00.000Z'),
+        mode: path === 'evidence-link' ? 0o120777 : 0o100644,
+        compress: true,
+        compressionLevel: 9,
+      });
+    }
+    zip.end();
+    const chunks: Buffer[] = [];
+    for await (const chunk of zip.outputStream) chunks.push(chunk as Buffer);
+    expect((await verifyFatPackage(Buffer.concat(chunks))).exitCode).toBe(3);
+
+    // Traversal: đổi tên entry cùng độ dài trong header zip thô.
+    const plain = await unzip((await buildFatPackage(input())).zip);
+    plain.set('aa/evil.txt', Buffer.from('x'));
+    const raw = await rezip(plain);
+    const patched = Buffer.from(raw.toString('latin1').split('aa/evil.txt').join('../evil.txt'), 'latin1');
+    expect((await verifyFatPackage(patched)).exitCode).toBe(3);
   });
 });
