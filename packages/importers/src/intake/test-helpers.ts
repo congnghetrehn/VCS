@@ -25,6 +25,89 @@ export const FAKE_DOCTOR_JSON = {
   version: 1,
 };
 
+/** Tag JSON đúng shape model rung 0.1.0 (mọi trường serde đều xuất hiện). */
+export function fakeTagJson(overrides?: Record<string, unknown>): Record<string, unknown> {
+  return {
+    address: '%Q0.0',
+    alias_for: null,
+    comments: [],
+    config: {},
+    constant: false,
+    data_type: 'Bool',
+    description: null,
+    dimensions: null,
+    external_access: null,
+    initial_value: null,
+    kind: 'base',
+    members: [],
+    name: 'Motor_Run',
+    safety: false,
+    usage: 'global',
+    ...(overrides ?? {}),
+  };
+}
+
+/** Rung ladder 1 network: contact Start_PB đọc → coil Motor_Run ghi. */
+export function fakeRungJson(number = 1): Record<string, unknown> {
+  const operand = (text: string, access: string): Record<string, unknown> => ({
+    access,
+    direction: 'unknown',
+    kind: 'tag',
+    label: null,
+    negated: false,
+    pin: null,
+    shown: null,
+    value: { text },
+  });
+  const instruction = (
+    mnemonic: string,
+    role: string,
+    symbol: unknown,
+    text: string,
+    access: string,
+  ): Record<string, unknown> => ({
+    attrs: {},
+    canonical: null,
+    instance: null,
+    mnemonic,
+    operands: [operand(text, access)],
+    role,
+    symbol,
+  });
+  return {
+    comment: null,
+    content: {
+      ladder: {
+        series: [
+          {
+            instruction: instruction(
+              'Contact',
+              'condition',
+              { contact: { edge: 'none', negated: false } },
+              'Start_PB',
+              'read',
+            ),
+          },
+          {
+            instruction: instruction(
+              'Coil',
+              'action',
+              { coil: { edge: 'none', latch: 'none', negated: false } },
+              'Motor_Run',
+              'write',
+            ),
+          },
+        ],
+      },
+    },
+    edit_state: null,
+    label: null,
+    number,
+    source_id: null,
+    title: null,
+  };
+}
+
 /** JSON open tối thiểu đúng schema rung 0.1.0 (1 program, 0 diagnostic). */
 export function fakeOpenJson(overrides?: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -37,7 +120,7 @@ export function fakeOpenJson(overrides?: Record<string, unknown>): Record<string
       programs: 1,
       routines: 1,
       rungs: 1,
-      tags: 1,
+      tags: 2,
       tasks: 0,
       text_lines: 0,
     },
@@ -69,7 +152,7 @@ export function fakeOpenJson(overrides?: Record<string, unknown>): Record<string
             name: 'Main',
             routines: [
               {
-                body: { rungs: [{ fake: true }] },
+                body: { rungs: [fakeRungJson(1)] },
                 config: {},
                 declaration: null,
                 description: null,
@@ -90,7 +173,7 @@ export function fakeOpenJson(overrides?: Record<string, unknown>): Record<string
         ],
         revision: 'V4.1',
         safety_signature: null,
-        tags: [{ name: 'Motor_Run' }],
+        tags: [fakeTagJson(), fakeTagJson({ address: '%I0.0', name: 'Start_PB' })],
         tasks: [],
       },
       diagnostics: [],
@@ -312,7 +395,7 @@ export function buildZip(entries: ZipEntrySpec[]): Buffer {
     central.writeUInt32LE(compressed, 20);
     central.writeUInt32LE(uncompressed, 24);
     central.writeUInt16LE(name.length, 28);
-    central.writeUInt32LE((entry.externalAttrs ?? (0o100644 << 16)) >>> 0, 38);
+    central.writeUInt32LE((entry.externalAttrs ?? 0o100644 << 16) >>> 0, 38);
     central.writeUInt32LE(offset, 42);
     centralParts.push(central, name);
     offset += local.length + name.length + data.length;

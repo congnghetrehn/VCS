@@ -126,3 +126,239 @@ export interface IntakeInspectResult {
   modelVersion?: number;
   diagnostics: Diagnostic[];
 }
+
+// ------------------------------------------------------------------ viewer
+// Snapshot viewer trung lập hãng (P6.8.2, docs/plans/P6.8.2.md/mục 5):
+// inventory/tag/routine/xref/protected opaque suy từ model rung đã qua zod
+// strict. Protected chỉ tên/kind/số — không text opaque, không declaration.
+
+export interface IntakeTag {
+  name: string;
+  dataType: string;
+  dimensions?: string;
+  description?: string;
+  /** usage model rung: global/local/input/output/in_out/static/temp/… */
+  usage: string;
+  kind: string;
+  aliasFor?: string;
+  address?: string;
+  constant: boolean;
+  initialValue?: string;
+  safety: boolean;
+  externalAccess?: string;
+  /** Phạm vi khai báo: controller/program/data-type/add-on/member. */
+  scope: 'controller' | 'program' | 'data-type' | 'add-on' | 'member';
+  /** Program/data type/add-on chứa tag (vắng với controller-scope). */
+  owner?: string;
+  members: IntakeTag[];
+  config: Record<string, string>;
+}
+
+export interface IntakeOperand {
+  pin?: string;
+  direction: string;
+  negated: boolean;
+  /** Text operand; vắng khi empty/power (sub-rung ở `power`). */
+  text?: string;
+  kind: string;
+  access: string;
+  label?: string;
+  /** Sub-rung cấp cho pin (instruction lồng), dạng node viewer. */
+  power?: IntakeNode;
+}
+
+export interface IntakeInstruction {
+  mnemonic: string;
+  canonical?: string;
+  role: string;
+  /** Symbol vẽ: contact/coil/box/inline/jump/label/return + negated/edge/latch khi có. */
+  symbol: string;
+  negated?: boolean;
+  edge?: string;
+  latch?: string;
+  instance?: string;
+  operands: IntakeOperand[];
+  attrs: Record<string, string>;
+}
+
+export type IntakeNode =
+  | { kind: 'series'; children: IntakeNode[] }
+  | { kind: 'parallel'; children: IntakeNode[] }
+  | { kind: 'instruction'; instruction: IntakeInstruction };
+
+export type IntakeRungContent =
+  | { kind: 'ladder'; node: IntakeNode }
+  | { kind: 'text'; language: string; lines: string[] }
+  | { kind: 'opaque'; opaqueKind: string; reason: string; protected: boolean; text?: string };
+
+export interface IntakeRung {
+  number: number;
+  label?: string;
+  title?: string;
+  comment?: string;
+  content: IntakeRungContent;
+}
+
+export type IntakeRoutineBody =
+  | { kind: 'empty' }
+  | { kind: 'rungs'; rungs: IntakeRung[] }
+  | { kind: 'text'; lines: string[] }
+  | { kind: 'opaque'; opaqueKind: string; reason: string; protected: boolean; text?: string };
+
+export interface IntakeRoutine {
+  name: string;
+  kind: string;
+  language: string;
+  sourceLanguage?: string;
+  safety: boolean;
+  description?: string;
+  pendingEdits: boolean;
+  folder?: string;
+  body: IntakeRoutineBody;
+}
+
+export interface IntakeProgram {
+  name: string;
+  kind: string;
+  description?: string;
+  folder?: string;
+  safety: boolean;
+  disabled: boolean;
+  mainRoutine?: string;
+  faultRoutine?: string;
+  children: string[];
+  /** Số block (config Number của model) khi khai. */
+  number?: string;
+  /** Declaration text; vắng khi program chứa routine protected. */
+  declaration?: string;
+  tags: IntakeTag[];
+  routines: IntakeRoutine[];
+  config: Record<string, string>;
+}
+
+export interface IntakeDataType {
+  name: string;
+  kind: string;
+  description?: string;
+  baseType?: string;
+  safety: boolean;
+  declaration?: string;
+  members: IntakeTag[];
+}
+
+export interface IntakeAddOn {
+  name: string;
+  description?: string;
+  revision?: string;
+  vendor?: string;
+  safety: boolean;
+  protected: boolean;
+  parameters: IntakeTag[];
+  localTags: IntakeTag[];
+  routines: IntakeRoutine[];
+}
+
+export interface IntakeTask {
+  name: string;
+  description?: string;
+  kind: string;
+  rate?: string;
+  priority?: string;
+  safety: boolean;
+  inhibited: boolean;
+  programs: string[];
+}
+
+export interface IntakeModule {
+  name: string;
+  catalogNumber?: string;
+  revision?: string;
+  parent?: string;
+  inhibited: boolean;
+  description?: string;
+}
+
+export interface IntakeProtectedBlock {
+  program: string;
+  routine: string;
+  kind: string;
+  number?: string;
+}
+
+/** Báo cáo độ phủ đếm thật (không phần trăm bịa, plan mục 5). */
+export interface IntakeCoverage {
+  counts: IntakeCounts;
+  protectedBlocks: IntakeProtectedBlock[];
+  routinesByBody: { rungs: number; text: number; opaque: number; empty: number };
+  opaqueByReason: Record<string, number>;
+  tagsWithAddress: number;
+  tagsWithoutAddress: number;
+  controllerTags: number;
+  programTags: number;
+  diagnosticsByCode: Record<string, number>;
+}
+
+export interface IntakeXrefUse {
+  program: string;
+  routine: string;
+  /** 'rung <number>' hoặc 'line <n>' (1-based). */
+  location: string;
+  instruction?: string;
+  operand: string;
+  access: 'read' | 'write' | 'read_write' | 'unknown';
+  source: 'ladder' | 'text';
+}
+
+export interface IntakeXrefEntry {
+  tag: string;
+  scope: IntakeTag['scope'];
+  owner?: string;
+  address?: string;
+  dataType: string;
+  uses: IntakeXrefUse[];
+  /** Instruction action/block cùng rung khi tag được đọc làm điều kiện. */
+  conditionFor: string[];
+}
+
+/** Snapshot viewer lưu ArtifactStore (JSON tất định, schemaVersion 1). */
+export interface IntakeViewerSnapshot {
+  schemaVersion: 1;
+  fileName: string;
+  fileSizeBytes: number;
+  fileSha256: string;
+  archiveEntries?: number;
+  fingerprint: string;
+  rungVersion?: string;
+  modelVersion: number;
+  counts: IntakeCounts;
+  facts: IntakeFact[];
+  diagnostics: Diagnostic[];
+  source: {
+    format: string;
+    convention: string;
+    reader: string;
+    software?: string;
+    softwareVersion?: string;
+    exportKind: string;
+  };
+  controller: {
+    name: string;
+    description?: string;
+    processor?: string;
+    revision?: string;
+  };
+  controllerTags: IntakeTag[];
+  programs: IntakeProgram[];
+  dataTypes: IntakeDataType[];
+  addOns: IntakeAddOn[];
+  tasks: IntakeTask[];
+  modules: IntakeModule[];
+  coverage: IntakeCoverage;
+  xref: IntakeXrefEntry[];
+}
+
+/** Kết quả inspect kèm snapshot viewer (P6.8.2) — CLI dùng bản không
+ * snapshot để không dump dữ liệu lớn; server lưu snapshot artifact. */
+export type IntakeInspectWithViewerResult = IntakeInspectResult & {
+  snapshot?: IntakeViewerSnapshot;
+};

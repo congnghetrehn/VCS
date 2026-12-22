@@ -1955,6 +1955,26 @@ export const INTAKE_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'INTAKE-W002': { severity: 'warning', title: 'Archive chỉ hiện trạng thái đã lưu (saved-state-only)', hint: 'File archive giữ các phiên bản cũ của đối tượng; rung chỉ hiện trạng thái đã lưu. Save project trong TIA trước khi archive nếu cần trạng thái mới nhất.' },
   'INTAKE-W003': { severity: 'warning', title: 'Binary rung lấy từ env VCS_RUNG_BIN tường minh (override)', hint: 'Health hiện override để truy vết; binary override vẫn phải khớp SHA-256/kích thước manifest và qua rung doctor. Bỏ env để quay về binary đóng gói.' },
   'INTAKE-W004': { severity: 'warning', title: 'Rung báo diagnostic mức warning khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết; đọc kỹ phần không đọc/best-effort trước khi dùng counts/fingerprint.' },
+  'INTAKE-E015': {
+    severity: 'error',
+    title: 'Upload archive vượt trần stream intake',
+    hint: 'File tải lên vượt trần byte riêng của route intake (cấu hình được, mặc định theo giới hạn intake). Kiểm tra đúng file archive gốc; không nới trần lặng lẽ, file tạm đã bị xóa và chưa ghi sổ.',
+  },
+  'INTAKE-E016': {
+    severity: 'error',
+    title: 'Artifact intake thiếu hoặc hỏng (file gốc/snapshot)',
+    hint: 'Mục sổ plc-archive trỏ artifact trong .vcs/artifacts/ nhưng file thiếu hoặc hash không khớp. Khôi phục thư mục .vcs/ từ bản sao của máy đã intake, hoặc upload lại archive; mục sổ giữ nguyên để truy vết.',
+  },
+  'INTAKE-E017': {
+    severity: 'error',
+    title: 'Tag staging xung đột hoặc tags.yaml đã đổi từ preview',
+    hint: 'Chỉ commit được tag nhóm add đã tick; xung đột tên/địa chỉ/kiểu chờ quyết thủ công và hash tags.yaml đổi giữa preview/commit đều chặn toàn bộ, không ghi file nào. Preview lại rồi chọn lại phần không xung đột.',
+  },
+  'INTAKE-W005': {
+    severity: 'warning',
+    title: 'Tag intake không ánh xạ được vào tags.yaml (staging bỏ qua)',
+    hint: 'Tag program-scope/interface, thiếu địa chỉ, kiểu UDT/array/struct hoặc tên không hợp lệ không tự đổi tên/kiểu im lặng. Xem lý do từng tag trong preview staging; cần thì khai tay trong tags.yaml hoặc qua exporter Openness.',
+  },
   'INTAKE-I001': { severity: 'info', title: 'Rung báo diagnostic mức info khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết.' },
 });
 
