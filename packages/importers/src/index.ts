@@ -156,6 +156,17 @@ export type {
 } from './intake/model.js';
 export { buildIntakeXref, buildViewerSnapshot } from './intake/viewer.js';
 export type { ViewerSnapshotInput } from './intake/viewer.js';
+export { diffIntakeSnapshots, normalizeOperandText, normalizeQuotedName } from './intake/diff.js';
+export type {
+  IntakeDiff,
+  IntakeDiffCategory,
+  IntakeDiffField,
+  IntakeDiffItem,
+  IntakeDiffKind,
+  IntakeDiffResult,
+  IntakeDiffSide,
+  IntakeDiffState,
+} from './intake/diff.js';
 export {
   clearRungHealthCache,
   findPackagedSidecarDir,
