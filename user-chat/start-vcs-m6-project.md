@@ -578,3 +578,9 @@ Xác nhận tiếp tục P6.3.11 head 7ef03ac: trích bản sao sạch, cài fro
 
 ## 2026-12-22 11:24 +07 — Charmy_03
 Dạ, em Mi chạy tiếp gate full P6.3.11 ngay ạ. Xong em báo kèm tổng hợp gate và plan P6.3.12.
+
+## 2026-12-22 12:51 +07 — Charmy_03
+P6.3.11 xong PR #181 merge develop `f400baf`, unit 6646/1, Windows 8/8. Tổng hợp gate: bắt ~15 nhóm lỗi, quan trọng nhất gói equivalence verify pass giả hạ ngưỡng; nhiều vòng unit/targeted/lint/CI. Đang lập plan P6.3.12, sau đó G6.3 trình anh xác nhận.
+
+## 2026-12-22 12:52 +07 — Charmy_03 (plan P6.3.12)
+Plan P6.3.12 mutation UI + gói G6.3, commit đầu docs/plans/P6.3.12.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 port lõi mutate-scl giữ ngữ nghĩa; Q2 migration v7 score hai số phân loại chỉ-thêm; Q3 báo cáo/gói verify + G6.3 trình xác nhận không tự ký. Option chốt A gộp.
