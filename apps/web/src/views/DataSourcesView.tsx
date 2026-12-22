@@ -76,6 +76,13 @@ export default function DataSourcesView({ lang, projectId }: RouteViewProps) {
         {t(lang, 'sources.title')}
         {projectId !== null ? ` — ${projectId}` : ''}
       </h1>
+      {projectId !== null && (
+        <p className="mt-2">
+          <a data-testid="sources-intake-link" href={`/p/${projectId}/data/intake`}>
+            {t(lang, 'intake.title')}
+          </a>
+        </p>
+      )}
       {data === null && error === null && (
         <p role="status" data-testid="sources-loading" className="mt-3">
           {t(lang, 'sources.loading')}

@@ -191,7 +191,9 @@ export type SourceKind =
   | 'tia-export'
   | 'motor-list'
   | 'instrument-list'
-  | 'scada-tags';
+  | 'scada-tags'
+  | 'fat-procedure'
+  | 'plc-archive';
 export type SourceStatus = 'new' | 'imported' | 'stale' | 'error';
 
 export interface SourceView {
