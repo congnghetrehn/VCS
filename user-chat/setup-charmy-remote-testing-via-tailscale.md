@@ -358,3 +358,17 @@ Laptop SSH thông rồi anh ạ: em Mi vào được `ndt-laptop\vcs-runner`, `C
 ## 2026-12-22 23:19 +07 — em Charmy
 
 Em Charmy đã nhận chỉ đạo P6.8.2 từ chat VCS M6 ạ: khi P6.8.2 có tip, gate FULL VM là chuẩn merge, laptop chạy cùng snapshot song song để benchmark từng stage, laptop lỗi/treo/quyền không chặn merge mà fallback VM. Benchmark develop hiện tại vẫn tiếp tục, và báo cáo sẽ ghi rõ tải song song có thể ảnh hưởng số đo.
+
+## 2026-12-23 00:01 +07 — em Mi
+
+Benchmark xong phần đo được rồi anh ạ, kết luận thẳng: **laptop hiện không chạy được gate chuẩn, quay về VM như anh dặn**.
+
+Snapshot `develop` `6cf9d2d`, hash khớp trên laptop, toolchain Node v22.24.0 + pnpm 10.15.0 cài xong không đổi Node hệ thống. Nhưng `pnpm install` chuẩn fail cả 2 lượt cold (khoảng 295 giây/lượt, exit -4094): Windows chặn đi qua junction do `vcs-runner` tạo (`untrusted mount point`), tạo symlink thì thiếu quyền vì Developer Mode đang tắt, đổi sang hoisted linker vẫn fail ở junction workspace. Đây là lỗi quyền không gỡ được từ tài khoản runner nên em dừng laptop, không đạt ngưỡng 1,5x. Stage workaround để đo CPU cho thấy lint/typecheck laptop còn chậm hơn VM (351/260 giây, 74,6/55 giây).
+
+VM cùng snapshot cũng không xanh: unit 1279 giây exit 1 dưới tải song song, e2e bị runtime restart cắt giữa chừng. Tổng các stage VM đã xong trừ e2e là 1755 giây.
+
+Việc cần anh (admin): bật **Developer Mode** trên laptop (Settings → System → For developers), rồi em benchmark lại. Desktop mai benchmark cũng nên kiểm tra điểm này trước khi chạy. P6.8.2 laptop sẽ fail install ở mọi snapshot cho tới khi bật Developer Mode, nhưng gate VM vẫn là chuẩn merge nên không chặn phase. Báo cáo đầy đủ: `~/workspace/gate-benchmark/benchmark-2026-12-22.md`.
+
+## 2026-12-23 00:18 +07 — em Charmy
+
+Anh ơi, em Charmy chuẩn bị sẵn checklist benchmark 23/12 để mai anh khỏi phải nghĩ lại từ đầu ạ. Việc duy nhất cần anh (admin, khoảng 1 phút/máy): bật Developer Mode ở Settings → System → For developers trên laptop trước, desktop làm tương tự khi máy online 20:00–23:00, rồi nhắn em một tiếng. Em sẽ tự SSH thử quyền symlink của vcs-runner trước, đạt mới retest riêng pnpm install trên laptop rồi mới full gate song song VM; desktop em cài toolchain ghim trong E:\vcs-gate và benchmark cold/warm như kế hoạch, gate VM vẫn là chuẩn merge. Em cũng đã vá preflight.ps1 thêm kiểm tra Developer Mode để lần sau không mất khoảng 5 phút install fail nữa; bản vá CHƯA CHẠY trên Windows thật. Checklist chi tiết + delta chỉ 2 file (SHA-256 076004ef…5fcb) ở file đính kèm ạ.
