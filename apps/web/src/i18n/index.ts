@@ -2111,6 +2111,7 @@ export const I18N_KEYS = [
   'help.module.verify',
   'help.module.fat',
   'help.module.reports',
+  'help.module.intake',
   'help.layer.overview',
   'help.layer.workflow',
   'help.layer.contextual',

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "rung",
+  "version": "0.1.0",
+  "expectedModelVersion": 1,
+  "expectedCanonicalVersion": 1,
+  "source": {
+    "note": "Binary đi theo bản phát hành/kit offline, không commit vào repo VCS và không tự tải khi chạy. Nâng version là quyết định riêng kèm fixture hồi quy S10.",
+    "project": "tractian/rung",
+    "release": "0.1.0",
+    "url": "https://github.com/tractian/rung/releases/tag/0.1.0"
+  },
+  "license": {
+    "licenseFileInArchive": "LICENSE",
+    "note": "Kit đóng gói phải kèm nguyên LICENSE + licenses/ của archive release tương ứng nền tảng.",
+    "noticeFile": "NOTICE.md",
+    "spdx": "Apache-2.0",
+    "thirdPartyLicensesDirInArchive": "licenses"
+  },
+  "binaries": [
+    {
+      "arch": "x64",
+      "archiveName": "rung-0.1.0-x86_64-unknown-linux-gnu.tar.gz",
+      "archiveSha256": "ab8aa6171df8ab128dc670507747495da1a0b2543f3fee5e4ef45f86941e15f9",
+      "platform": "linux",
+      "relativePath": "linux-x64/rung",
+      "sha256": "d89ed87f62dd395ff99a22cc5aec24674299d5486df7e3fc0dfeea1f6a373424",
+      "sizeBytes": 9682312,
+      "verified": true,
+      "verifiedNote": "SHA-256 binary + archive verify ở spike S10 (docs/spikes/S10-rung-zap21-plan.md mục 8, docs/spikes/S10-rung-zap21.md)."
+    },
+    {
+      "arch": "x64",
+      "archiveName": null,
+      "archiveSha256": null,
+      "platform": "win32",
+      "relativePath": "win32-x64/rung.exe",
+      "sha256": null,
+      "sizeBytes": null,
+      "verified": false,
+      "verifiedNote": "CHƯA VERIFY: chưa có binary Windows 0.1.0 từ release chính thức trên VM/rig để đo kích thước + SHA-256. Health từ chối thực thi entry chưa verify; điền số đo thật khi đóng kit Windows, không bịa hash."
+    }
+  ]
+}

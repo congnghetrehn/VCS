@@ -2109,6 +2109,7 @@ export const en: Dict = {
   'help.module.verify': "Verification",
   'help.module.fat': "FAT / acceptance",
   'help.module.reports': "Reports and audit",
+  'help.module.intake': "PLC archive intake",
   'help.layer.overview': "Feature overview",
   'help.layer.workflow': "Step-by-step workflow",
   'help.layer.contextual': "For this screen",

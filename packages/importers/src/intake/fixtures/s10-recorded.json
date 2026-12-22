@@ -1,0 +1,110 @@
+{
+  "canonicalVersion": 1,
+  "modelVersion": 1,
+  "note": "Recorded JSON S10 rút gọn (docs/spikes/S10-rung-zap21.md): chỉ counts/facts/diagnostics/fingerprint đo thật bằng rung 0.1.0 trên .zap21 tổng hợp V21.0 base. Không commit .zap21, không chứa logic chương trình/protected. Test dựng JSON open đúng schema từ số liệu này cho fake sidecar phát lại.",
+  "rungVersion": "0.1.0",
+  "samples": [
+    {
+      "counts": {
+        "dataTypes": 1,
+        "diagnostics": {
+          "error": 0,
+          "info": 1,
+          "warning": 0
+        },
+        "programs": 8,
+        "routines": 4,
+        "rungs": 6,
+        "tags": 33,
+        "textLines": 3
+      },
+      "diagnostics": [
+        {
+          "code": "saved-state-only",
+          "message": "A TIA Portal project file keeps earlier versions of its objects. Rung shows the saved state only.",
+          "program": null,
+          "severity": "info"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Format",
+          "value": "TIA Portal project"
+        },
+        {
+          "label": "CPU",
+          "value": "6ES7 511-1AL03-0AB0"
+        },
+        {
+          "label": "Firmware",
+          "value": "V4.1"
+        },
+        {
+          "label": "Software",
+          "value": "TIA Portal V21"
+        }
+      ],
+      "fileName": "VCS_S3_Openness_v21.zap21",
+      "fingerprint": "ef51f29283729abcb0c92518cf4aa14b5646dd9483b671cad14e680665d11b66",
+      "id": "s3-zap",
+      "protectedBlocks": 0
+    },
+    {
+      "counts": {
+        "dataTypes": 4,
+        "diagnostics": {
+          "error": 0,
+          "info": 2,
+          "warning": 1
+        },
+        "programs": 18,
+        "routines": 8,
+        "rungs": 4,
+        "tags": 96,
+        "textLines": 57
+      },
+      "diagnostics": [
+        {
+          "code": "protected-routine",
+          "message": "`FB_K3_Protected` is marked know-how protected and the file holds no networks for it. Its logic is not in the file, so it cannot be shown or compared.",
+          "program": "FB_K3_Protected",
+          "severity": "warning"
+        },
+        {
+          "code": "saved-state-only",
+          "message": "A TIA Portal project file keeps earlier versions of its objects. Rung shows the saved state only.",
+          "program": null,
+          "severity": "info"
+        },
+        {
+          "code": "protected-blocks",
+          "message": "1 block is know-how protected. They are listed by name, kind and number; their code is not read.",
+          "program": null,
+          "severity": "info"
+        }
+      ],
+      "facts": [
+        {
+          "label": "Format",
+          "value": "TIA Portal project"
+        },
+        {
+          "label": "CPU",
+          "value": "6ES7 511-1AL03-0AB0"
+        },
+        {
+          "label": "Firmware",
+          "value": "V4.1"
+        },
+        {
+          "label": "Software",
+          "value": "TIA Portal V21"
+        }
+      ],
+      "fileName": "VCS_RIG_PROBE.zap21",
+      "fingerprint": "6a731406d941a5646752b6aa434eb4023306cf81a2226d11f1274e06eaf9eb6c",
+      "id": "probe-zap",
+      "protectedBlocks": 1
+    }
+  ]
+}

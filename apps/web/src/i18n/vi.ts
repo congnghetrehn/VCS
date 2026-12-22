@@ -2109,6 +2109,7 @@ export const vi: Dict = {
   'help.module.verify': "Kiểm chứng",
   'help.module.fat': "FAT / nghiệm thu",
   'help.module.reports': "Báo cáo và kiểm toán",
+  'help.module.intake': "Đọc archive PLC (intake)",
   'help.layer.overview': "Tổng quan tính năng",
   'help.layer.workflow': "Hướng dẫn từng bước",
   'help.layer.contextual': "Theo màn hiện tại",

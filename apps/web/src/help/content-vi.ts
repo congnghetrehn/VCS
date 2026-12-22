@@ -949,5 +949,76 @@ export const HELP_CONTENT_VI: HelpContent = {
     "limits": [
       "Designer/runtime HMI mới chưa ra (P6.4.1); không dùng màn legacy làm bằng chứng FAT mới."
     ]
-  }
+  },
+    "overview-intake": {
+      "title": "Đọc archive PLC không cần TIA",
+      "purpose": "Kiểm tra nhanh file archive PLC (.zap21/.zip) bằng sidecar rung đóng gói kèm VCS: counts chương trình/tag/routine, diagnostic, block protected opaque và fingerprint, không cần mở TIA Portal.",
+      "when": "Khi nhận archive từ nhà cung cấp/đồng nghiệp, trước khi import chính thức, hoặc cần xác nhận archive chứa gì và có đọc được không.",
+      "steps": [
+        "Chạy vcs intake doctor để kiểm sidecar rung sẵn sàng (manifest, SHA-256, doctor).",
+        "Chạy vcs intake inspect <file> để đọc archive và xem counts/diagnostic/fingerprint.",
+        "Đọc diagnostic INTAKE-* nếu file bị từ chối hoặc có block protected/saved-state.",
+        "Dùng exporter Openness cho dữ liệu chuẩn FAT; rung chỉ intake/tư vấn."
+      ],
+      "statuses": [
+        "Exit 0: đọc được. Exit 2: file bị từ chối/hỏng/vượt giới hạn. Exit 3: sidecar không khả dụng.",
+        "API GET /api/v1/intake/rung/health cho biết sidecar sẵn sàng hay không; viewer webapp thuộc P6.8.2."
+      ],
+      "errors": [
+        "INTAKE-E001/E002: thiếu binary hoặc sai checksum — đặt binary đúng version vào kit, không dùng PATH mặc định.",
+        "INTAKE-W001: block know-how protected chỉ hiện tên/kind, không đọc logic."
+      ],
+      "limits": [
+        "Chưa có màn viewer/upload trên webapp (P6.8.2); hiện dùng CLI + API health.",
+        "Fingerprint chỉ so trong cùng đường đọc rung; không so chéo với export Openness.",
+        "VCS không tự tải rung và không vượt bảo vệ know-how."
+      ]
+    },
+    "intake-cli": {
+      "title": "Kiểm tra archive PLC bằng CLI",
+      "purpose": "Quy trình kiểm một archive PLC bằng vcs intake doctor/inspect, đọc counts, diagnostic và fingerprint để quyết định bước import tiếp theo.",
+      "when": "Mỗi lần nhận archive mới hoặc nghi archive hỏng/không đúng phiên bản.",
+      "steps": [
+        "Chạy vcs intake doctor; nếu exit 3, sửa binary/manifest theo diagnostic rồi chạy lại.",
+        "Chạy vcs intake inspect <file> (thêm --json khi cần máy đọc, --timeout-ms khi file lớn).",
+        "Đối chiếu counts chương trình/data type/tag/routine/rung/text line với kỳ vọng.",
+        "Đọc diagnostic: protected opaque và saved-state-only là cảnh báo, không phải lỗi đọc.",
+        "Lưu fingerprint cùng hồ sơ intake để so archive sau trong cùng đường đọc."
+      ],
+      "statuses": [
+        "Exit 0 đọc được; exit 2 file bị từ chối/hỏng/vượt giới hạn; exit 3 sidecar không khả dụng/sai checksum/doctor fail.",
+        "Archive độc (traversal, symlink, zip bomb, mã hóa) bị chặn trước khi sidecar chạy."
+      ],
+      "errors": [
+        "INTAKE-E005/E006/E007: archive hỏng, entry không an toàn hoặc vượt giới hạn — xin lại file gốc, không tự sửa zip.",
+        "INTAKE-E008: rung từ chối file (không phải project PLC đọc được) — kiểm đúng file/định dạng."
+      ],
+      "limits": [
+        "Giới hạn mặc định: file ≤1 GiB, ≤100.000 entry, giải nén khai báo ≤4 GiB, tỉ lệ nén ≤100:1, timeout 120 giây.",
+        "Kết quả inspect không in logic protected và không thay exporter Openness cho FAT."
+      ]
+    },
+    "intake-diagnostics": {
+      "title": "Mã chẩn đoán INTAKE-*",
+      "purpose": "Giải thích các mã INTAKE-* khi sidecar rung thiếu/sai, archive bị từ chối, hoặc archive có block protected/trạng thái đã lưu.",
+      "when": "Khi CLI/API trả diagnostic INTAKE-* hoặc health available=false.",
+      "steps": [
+        "Đọc mã và hint trong thông báo; mã E là lỗi chặn, W là cảnh báo vẫn đọc được.",
+        "Thiếu/sai binary: đặt đúng binary rung 0.1.0 vào kit hoặc env VCS_RUNG_BIN tường minh.",
+        "Archive bị từ chối: xin lại file gốc từ TIA, không sửa tay cấu trúc zip.",
+        "Protected/saved-state: ghi nhận giới hạn, dùng exporter Openness khi cần interface đầy đủ."
+      ],
+      "statuses": [
+        "INTAKE-E001 thiếu binary, E002 sai checksum/chưa verify, E003 doctor fail hoặc lệch version.",
+        "INTAKE-W001 protected opaque, W002 saved-state-only, W003 đang dùng env override."
+      ],
+      "errors": [
+        "Sai checksum nghĩa là binary không khớp manifest đã ghim — không chạy tiếp, thay binary đúng nguồn.",
+        "Archive vượt giới hạn/zip bomb bị chặn trước spawn để bảo vệ máy."
+      ],
+      "limits": [
+        "Health unavailable không làm sập VCS; chỉ tính năng intake tắt rõ ràng.",
+        "Binary Windows chưa verify trong manifest sẽ bị từ chối thực thi cho tới khi đo SHA-256 thật."
+      ]
+    }
 };

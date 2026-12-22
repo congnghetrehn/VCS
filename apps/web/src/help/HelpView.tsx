@@ -16,7 +16,7 @@ import {
 } from './help-core.js';
 import { HelpTopicView, layerLabelKey } from './HelpTopicView.js';
 
-const MODULES = ['shell', 'data', 'run', 'verify', 'fat', 'reports'];
+const MODULES = ['shell', 'data', 'run', 'verify', 'fat', 'reports', 'intake'];
 const LAYERS: HelpLayer[] = ['overview', 'workflow', 'contextual'];
 
 export default function HelpView({ lang, navigate, projectId }: RouteViewProps) {

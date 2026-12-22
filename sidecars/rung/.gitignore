@@ -1,0 +1,8 @@
+# Binary rung đi theo bản phát hành/kit offline, không commit vào repo.
+# Manifest + NOTICE là nguồn kiểm checksum/license khi đóng gói/chạy.
+linux-x64/
+win32-x64/
+darwin-arm64/
+darwin-x64/
+*.tar.gz
+*.zip

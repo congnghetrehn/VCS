@@ -1,6 +1,7 @@
 // Registry screenshot Help — ảnh thật chụp từ app (P6.7.0 bổ sung 16:40).
 // Chụp 22/12 từ server thật dự án crusher-sequence, nén/resize 1152px.
-// 22 mục registry / 18 file duy nhất (4 overview dùng chung ảnh màn gốc).
+// 24 mục registry / 20 file duy nhất (4 overview dùng chung ảnh màn gốc;
+// P6.8.1 thêm help-intake-overview + intake-terminal chụp thật 22/12).
 // File ở apps/web/public/help/, asset local offline, nạp lười (loading=lazy),
 // không vào bundle shell. Coverage test kiểm file tồn tại + alt + caption.
 import type { HelpScreenshot } from './help-core.js';
@@ -135,6 +136,16 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Help page with verification overview topic, dark theme',
     ['Cùng bố cục Help ở giao diện tối', 'Liên kết tới workflow và màn thật'],
     ['Same Help layout in dark theme', 'Links to workflows and real screens']),
+  shot('help-intake-overview-light', 'overview-intake', 'light',
+    'Trang Trợ giúp chủ đề Đọc archive PLC không cần TIA, giao diện sáng',
+    'Help page with the Read a PLC archive without TIA topic, light theme',
+    ['Chạy vcs intake doctor kiểm sidecar sẵn sàng', 'Chạy vcs intake inspect đọc counts/diagnostic/fingerprint', 'Đọc diagnostic INTAKE-* khi bị từ chối/protected'],
+    ['Run vcs intake doctor to check sidecar readiness', 'Run vcs intake inspect for counts/diagnostics/fingerprint', 'Read INTAKE-* diagnostics on rejection/protected blocks']),
+  shot('intake-terminal-light', 'intake-cli', 'light',
+    'Terminal chạy vcs intake doctor và inspect archive tổng hợp S3 bằng rung thật, counts 8/1/33/4/6/3 và fingerprint',
+    'Terminal running vcs intake doctor and inspect on the synthetic S3 archive with real rung, counts 8/1/33/4/6/3 and fingerprint',
+    ['Doctor: rung 0.1.0 sẵn sàng, nguồn packaged, exit 0', 'Inspect: counts/diagnostic/protected opaque', 'Fingerprint + SHA-256 file gốc, exit 0'],
+    ['Doctor: rung 0.1.0 ready, packaged source, exit 0', 'Inspect: counts/diagnostics/protected opaque', 'Fingerprint plus original file SHA-256, exit 0']),
   shot('help-panel-light', 'help', 'light',
     'Panel Trợ giúp trượt phải trên màn Tổng quan chạy, giao diện sáng',
     'Help panel sliding from the right over Run overview, light theme',

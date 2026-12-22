@@ -47,6 +47,8 @@ import {
   type ProjectSessionDeps,
 } from './project-session.js';
 import { registerEnvRoutes } from './routes/v1/env.js';
+import { registerIntakeRoutes } from './routes/v1/intake.js';
+import type { RungHealthOptions } from '@vcs/importers';
 import { registerWorkspaceRoutes } from './routes/v1/workspace.js';
 import type { SimulationService } from './sim-service.js';
 import {
@@ -75,6 +77,8 @@ export interface CreateServerOptions {
   projectId?: string;
   /** Trần chờ đóng job/adapter (test tiêm nhỏ). */
   closeTimeoutMs?: number;
+  /** P6.8.1: cấu hình sidecar rung nội bộ (Electron resources/kit/test). */
+  intake?: RungHealthOptions;
 }
 
 export interface RunningServer {
@@ -424,6 +428,11 @@ export async function createServer(
         ? null
         : { id: session.id, name: session.model.config.name };
     },
+  });
+  // P6.8.1: health sidecar rung cấp tiến trình (chưa upload/inspect HTTP).
+  registerIntakeRoutes(fastify, {
+    auth,
+    ...(opts?.intake !== undefined ? { healthOptions: opts.intake } : {}),
   });
 
   const api: RunningServer = {
