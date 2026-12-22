@@ -584,3 +584,9 @@ P6.3.11 xong PR #181 merge develop `f400baf`, unit 6646/1, Windows 8/8. Tổng h
 
 ## 2026-12-22 12:52 +07 — Charmy_03 (plan P6.3.12)
 Plan P6.3.12 mutation UI + gói G6.3, commit đầu docs/plans/P6.3.12.md, gate FULL kèm tổng hợp gate. Ba câu A: Q1 port lõi mutate-scl giữ ngữ nghĩa; Q2 migration v7 score hai số phân loại chỉ-thêm; Q3 báo cáo/gói verify + G6.3 trình xác nhận không tự ký. Option chốt A gộp.
+
+## 2026-12-22 13:03 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.3.12 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-22 13:03 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.3.12 gate full với phê duyệt gộp ạ, commit đầu docs/plans/P6.3.12.md. Xong em báo kèm tổng hợp gate và gói G6.3 trình anh xác nhận.
