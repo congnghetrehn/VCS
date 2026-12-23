@@ -135,6 +135,7 @@
 | `HMI-E005` | error | Symbol vi phạm sanitizer | Bỏ phần tử/thuộc tính cấm khỏi SVG (script, foreignObject, style, on*, href ngoài #id, javascript:/data:) — xem docs/specs/M4-comms-and-hmi-spec.md/§11.8. |
 | `HMI-E006` | error | Trùng widget id | Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng. |
 | `HMI-E007` | error | Yêu cầu HMI workspace/symbol/operator log không hợp lệ | Sửa yêu cầu: id a-z0-9_- (≤64, không đường dẫn), title/category không rỗng, SVG ≤512 KB qua sanitizer strict; trùng id phải overwrite kèm etag hiện tại; xóa operator log cần confirm + lý do + mốc xóa. |
+| `HMI-E008` | error | Yêu cầu trend/history không hợp lệ | Sửa yêu cầu trend: pen đúng một tag (bool/số tồn tại) hoặc expr, ≤8 pen, windowMs 30.000–86.400.000, trục fixed min<max; truy vấn history tối đa 8 tag, maxPoints 10–5.000, khoảng from≤to; xóa lịch sử cần confirm + lý do + mốc/retention đã cấu hình. |
 | `HMI-EXPORT-001` | error | File import màn hình/symbol vượt giới hạn 2 MB | File màn hình/symbol HMI tối đa 2 MB (docs/specs/M4-comms-and-hmi-spec.md/§11.8); chia nhỏ màn hình hoặc bỏ trường thừa. |
 | `HMI-EXPORT-002` | error | File import không phải JSON hợp lệ | File import phải là JSON hợp lệ do designer/API xuất ra; kiểm tra lại nội dung file. |
 | `HMI-EXPORT-003` | error | File import không đúng schema màn hình/symbol | Sửa file theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối). |
