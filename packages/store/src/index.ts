@@ -13,6 +13,8 @@ export type {
   AlarmHistoryKind,
   AlarmHistoryState,
   AlarmHistoryRecord,
+  OperatorActionKind,
+  OperatorActionRecord,
   BaselineRecord,
   BaselineGateVerdict,
   FatDeviationRecord,

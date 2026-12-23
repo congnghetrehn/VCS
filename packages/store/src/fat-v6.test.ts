@@ -57,7 +57,7 @@ describe('migration v6', () => {
     const store = openStore(dir);
     stores.push(store);
     const repo = new StoreRepo(store.driver);
-    expect(store.schemaVersion).toBe(8);
+    expect(store.schemaVersion).toBe(9);
     expect(repo.getFatSession('s-old')).toMatchObject({ state: 'completed' });
     expect(repo.listFatResults('s-old')[0]).toMatchObject({ id: 'r-old' });
     const sig = repo.listSignatures('s-old')[0];
@@ -126,6 +126,6 @@ describe('migration v6', () => {
     expect(() => { repo.updateFatSessionState('s1', 'running'); }).toThrow(/STO-E002/);
     repo.updateFatSessionState('s1', 'closed');
     expect(() => { repo.updateFatSessionState('s1', 'running'); }).toThrow(/STO-E002/);
-    expect(store.schemaVersion).toBe(8);
+    expect(store.schemaVersion).toBe(9);
   });
 });

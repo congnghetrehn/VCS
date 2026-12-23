@@ -64,7 +64,7 @@ describe('migration v7', () => {
     const store = openStore(dir);
     stores.push(store);
     const repo = new StoreRepo(store.driver);
-    expect(store.schemaVersion).toBe(8);
+    expect(store.schemaVersion).toBe(9);
     expect(repo.getRun('run-old')).toMatchObject({ kind: 'test', status: 'done' });
     expect(repo.listRunTraces('run-old')).toHaveLength(1);
     expect(repo.getRecording('rec-old')).toMatchObject({ runId: 'run-old' });

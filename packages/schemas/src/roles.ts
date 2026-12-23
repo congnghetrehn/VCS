@@ -33,6 +33,11 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   vận hành phải thấy alarm của mình, khác viewData dữ liệu kỹ thuật).
  * - ackAlarm: xác nhận/shelve alarm (engineer/witness/instructor;
  *   trainee chỉ xem, P6.4.1 Q2=A).
+ * - viewOperatorLog: đọc/xuất operator action log (P6.4.3 Q2=A:
+ *   engineer/witness/instructor; trainee chỉ ghi qua operateHmi/
+ *   writeTag, không đọc log — kể cả của mình).
+ * - deleteOperatorLog: xóa tường minh operator log (chỉ engineer,
+ *   kèm lý do + audit; giữ vô hạn nếu không xóa).
  * - manageWorkspace: tạo/mở/đóng/nạp lại/nhân bản/lưu trữ dự án
  *   (P6.0.3 Q1=A: chỉ engineer; witness/instructor xem danh sách qua
  *   viewData, trainee không thấy).
@@ -54,6 +59,8 @@ export const actionSchema = z.enum([
   'manageWorkspace',
   'viewAlarms',
   'ackAlarm',
+  'viewOperatorLog',
+  'deleteOperatorLog',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -70,6 +77,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewAudit',
     'viewAlarms',
     'ackAlarm',
+    'viewOperatorLog',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -78,6 +86,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'observeHmi',
     'viewAlarms',
     'ackAlarm',
+    'viewOperatorLog',
   ]),
   trainee: new Set<Action>(['operateHmi', 'observeHmi', 'writeTag', 'viewAlarms']),
 };

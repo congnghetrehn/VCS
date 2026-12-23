@@ -18,6 +18,9 @@
 // mutation_classifications chỉ-thêm;
 // v8 (P6.4.1, Q2=A docs/plans/P6.4.1.md) thêm alarms_history
 // chỉ-thêm + trigger chặn UPDATE/DELETE;
+// v9 (P6.4.3, Q2=A docs/plans/P6.4.3.md) thêm operator_actions
+// chỉ-thêm (UPDATE chặn tuyệt đối, DELETE chỉ qua permit một lần
+// cùng transaction với audit) + operator_delete_permits;
 // calibrations/training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
@@ -688,6 +691,39 @@ BEFORE DELETE ON alarms_history
 BEGIN SELECT RAISE(ABORT, 'STO-E002: alarms_history là chỉ-thêm, không DELETE được'); END;
 `;
 
+
+const SCHEMA_V9 = `
+CREATE TABLE IF NOT EXISTS operator_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('engineer','witness','instructor','trainee')),
+  kind TEXT NOT NULL CHECK (kind IN ('tag.write','tag.momentary.press','tag.momentary.release','tag.pulse','tag.release.disconnect','tag.release.pulse-expired')),
+  tag TEXT NOT NULL,
+  value_json TEXT NOT NULL,
+  screen_id TEXT,
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  wall_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_operator_actions_tag_sim ON operator_actions(tag, sim_ms, id);
+CREATE INDEX IF NOT EXISTS idx_operator_actions_actor_wall ON operator_actions(actor, wall_at, id);
+CREATE TABLE IF NOT EXISTS operator_delete_permits (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  actor TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+
+-- Operator log chỉ-thêm (P6.4.3 Q2=A): UPDATE chặn tuyệt đối; DELETE
+-- chỉ khi permit một lần tồn tại trong cùng transaction với audit
+-- (repo deleteOperatorActions tiêu hủy permit ngay sau khi xóa).
+CREATE TRIGGER IF NOT EXISTS trg_operator_actions_no_update
+BEFORE UPDATE ON operator_actions
+BEGIN SELECT RAISE(ABORT, 'STO-E002: operator_actions là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_operator_actions_no_delete
+BEFORE DELETE ON operator_actions
+WHEN NOT EXISTS (SELECT 1 FROM operator_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: operator_actions chỉ xóa qua đường engineer confirm + audit'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -697,6 +733,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
   { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
   { version: 8, name: 'schema-v8-alarms-history-append-only', sql: SCHEMA_V8 },
+  { version: 9, name: 'schema-v9-operator-actions-append-only', sql: SCHEMA_V9 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
