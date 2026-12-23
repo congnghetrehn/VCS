@@ -752,7 +752,19 @@ export class StoreRepo {
     } catch (err) {
       throw asStoreError(err, `ghi lịch sử alarm '${input.alarmId}' (${input.kind})`);
     }
-    return { id, wallAt, ...input };
+    return {
+      id,
+      alarmId: input.alarmId,
+      kind: input.kind,
+      fromState: input.fromState,
+      toState: input.toState,
+      simMs: input.simMs,
+      wallAt,
+      actor: input.actor,
+      role: input.role,
+      ...(input.value !== undefined ? { value: input.value } : {}),
+      detail: input.detail,
+    };
   }
 
   listAlarmHistory(opts: {

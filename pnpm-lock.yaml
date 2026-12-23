@@ -123,6 +123,9 @@ importers:
       '@fastify/websocket':
         specifier: 11.3.7
         version: 11.3.7
+      '@vcs/alarms':
+        specifier: workspace:*
+        version: link:../../packages/alarms
       '@vcs/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis
@@ -210,6 +213,9 @@ importers:
       '@fastify/websocket':
         specifier: 11.3.7
         version: 11.3.7
+      '@vcs/alarms':
+        specifier: workspace:*
+        version: link:../../packages/alarms
       '@vcs/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis

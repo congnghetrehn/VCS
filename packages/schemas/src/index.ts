@@ -426,6 +426,7 @@ export {
   runEventSchema,
   projectPlantEvents,
   projectAuditEvents,
+  projectAlarmEvents,
   projectJournalEvents,
   projectDiagnosticEvents,
   projectRunEvents,

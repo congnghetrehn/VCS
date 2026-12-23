@@ -1,0 +1,314 @@
+// AlarmService — @vcs/server (M6 §10.2, P6.4.1 Q1–Q3=A).
+// Nạp alarms/alarms.yaml (vắng = 0 alarm; hỏng lúc mở chặn mở ở
+// validateProject; sửa khi đang mở reload, hỏng giữ bản cũ +
+// diagnostic), engine pha gateways đọc tag qua broker, sự kiện ghi
+// alarms_history append-only + publish WS topic alarms; ack/shelve/
+// commit gợi ý ghi audit. Gợi ý chỉ preview, tick + etag mới ghi file.
+
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import {
+  AlarmEngine,
+  AlarmError,
+  serializeAlarmsYaml,
+  suggestAlarms,
+  type AlarmEvent,
+  type AlarmSuggestPreview,
+} from '@vcs/alarms';
+import {
+  ALM_CATALOG,
+  EMPTY_ALARMS_FILE,
+  diag,
+  parseAlarmsYaml,
+  type AlarmsFile,
+  type Diagnostic,
+  type EquipmentInstance,
+  type Role,
+  type TagDef,
+  type TagValue,
+} from '@vcs/schemas';
+import type { StoreRepo } from '@vcs/store';
+import { ceMatrixSchema, type CeMatrix } from '@vcs/testing';
+import type { AuditSink } from './auth.js';
+
+export const ALARMS_REL_PATH = 'alarms/alarms.yaml';
+
+export class AlarmServiceError extends Error {
+  readonly status: number;
+  readonly diagnostics: Diagnostic[];
+  constructor(status: number, diagnostics: Diagnostic[]) {
+    super(diagnostics[0]?.message ?? 'alarm error');
+    this.name = 'AlarmServiceError';
+    this.status = status;
+    this.diagnostics = diagnostics;
+  }
+}
+
+function almDiag(code: string, message: string): Diagnostic {
+  return diag(code, 'error', message, undefined, ALM_CATALOG.get(code)?.hint);
+}
+
+export interface AlarmActor {
+  actor: string;
+  role: Role;
+}
+
+export interface AlarmServiceOptions {
+  dir: string;
+  tags: readonly TagDef[];
+  equipment: readonly EquipmentInstance[];
+  repo: StoreRepo;
+  audit: AuditSink;
+  publish: (topic: string, type: string, data: unknown) => void;
+  readTag: (name: string) => TagValue | undefined;
+  writeTag: (name: string, value: TagValue) => void;
+  /** Định nghĩa đã validate lúc mở (validateProject); vắng = rỗng. */
+  initialFile?: AlarmsFile;
+  initialEtag?: string | null;
+}
+
+/** Đọc + parse + validate alarms.yaml; vắng file = rỗng + etag null. */
+export async function loadAlarmsFile(
+  dir: string,
+  tags: readonly TagDef[],
+  equipment: readonly EquipmentInstance[],
+): Promise<{ file: AlarmsFile; etag: string | null; diagnostics: Diagnostic[] }> {
+  let text: string;
+  try {
+    text = await readFile(join(dir, 'alarms', 'alarms.yaml'), 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { file: EMPTY_ALARMS_FILE, etag: null, diagnostics: [] };
+    }
+    return {
+      file: EMPTY_ALARMS_FILE,
+      etag: null,
+      diagnostics: [
+        almDiag(
+          'ALM-E001',
+          `không đọc được ${ALARMS_REL_PATH}: ${err instanceof Error ? err.message : String(err)}`,
+        ),
+      ],
+    };
+  }
+  const etag = createHash('sha256').update(text, 'utf8').digest('hex');
+  const parsed = parseAlarmsYaml(text, ALARMS_REL_PATH);
+  if (parsed.file === undefined) return { file: EMPTY_ALARMS_FILE, etag, diagnostics: parsed.diagnostics };
+  const diagnostics = AlarmEngine.validate(parsed.file, tags, equipment);
+  return { file: parsed.file, etag, diagnostics };
+}
+
+export class AlarmService {
+  readonly engine: AlarmEngine;
+  readonly #opts: AlarmServiceOptions;
+  #etag: string | null;
+  #diagnostics: Diagnostic[] = [];
+
+  constructor(opts: AlarmServiceOptions) {
+    this.#opts = opts;
+    this.#etag = opts.initialEtag ?? null;
+    this.engine = new AlarmEngine(opts.initialFile ?? EMPTY_ALARMS_FILE, {
+      tags: opts.tags,
+      equipment: opts.equipment,
+      host: {
+        readTag: opts.readTag,
+        writeTag: opts.writeTag,
+        onEvent: (event) => { this.#onEvent(event); },
+      },
+    });
+  }
+
+  #onEvent(event: AlarmEvent): void {
+    this.#opts.repo.appendAlarmHistory({
+      alarmId: event.alarmId,
+      kind: event.kind,
+      fromState: event.fromState,
+      toState: event.toState,
+      simMs: event.simMs,
+      ...(event.actor !== undefined ? { actor: event.actor } : {}),
+      ...(event.role !== undefined ? { role: event.role } : {}),
+      ...(event.value !== undefined ? { value: event.value } : {}),
+      ...(event.detail !== undefined ? { detail: event.detail } : {}),
+    });
+    this.#opts.publish('alarms', 'alarm.event', event);
+    this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
+  }
+
+  snapshot(): {
+    alarms: ReturnType<AlarmEngine['views']>;
+    counts: ReturnType<AlarmEngine['counts']>;
+    simMs: number;
+    etag: string | null;
+    diagnostics: Diagnostic[];
+  } {
+    return {
+      alarms: this.engine.views(),
+      counts: this.engine.counts(),
+      simMs: this.engine.simMs,
+      etag: this.#etag,
+      diagnostics: this.#diagnostics,
+    };
+  }
+
+  diagnostics(): Diagnostic[] {
+    return this.#diagnostics;
+  }
+
+  /** Reload sau files.changed: hỏng giữ bản cũ + diagnostic, không sập sim. */
+  async reload(): Promise<void> {
+    const loaded = await loadAlarmsFile(this.#opts.dir, this.#opts.tags, this.#opts.equipment);
+    if (loaded.diagnostics.length > 0) {
+      this.#diagnostics = loaded.diagnostics;
+      this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
+      return;
+    }
+    const diags = this.engine.replace(loaded.file);
+    this.#diagnostics = diags;
+    if (diags.length === 0) this.#etag = loaded.etag;
+    this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
+  }
+
+  #wrap<T>(fn: () => T): T {
+    try {
+      return fn();
+    } catch (err) {
+      if (err instanceof AlarmError) {
+        const code = err.diagnostic.code;
+        const status = code === 'ALM-E007' ? 404 : code === 'ALM-E006' ? 409 : 400;
+        throw new AlarmServiceError(status, [err.diagnostic]);
+      }
+      throw err;
+    }
+  }
+
+  ack(id: string, actor: AlarmActor): { diagnostics: Diagnostic[] } {
+    const r = this.#wrap(() => this.engine.ack(id, actor.actor, actor.role));
+    this.#opts.audit({
+      actor: actor.actor, role: actor.role, action: 'alarm.ack', entity: id,
+      detail: { kind: r.event.kind, simMs: r.event.simMs },
+    });
+    return { diagnostics: r.diagnostics };
+  }
+
+  shelve(id: string, durationMs: number, actor: AlarmActor): void {
+    const event = this.#wrap(() => this.engine.shelve(id, durationMs, actor.actor, actor.role));
+    this.#opts.audit({
+      actor: actor.actor, role: actor.role, action: 'alarm.shelve', entity: id,
+      detail: { durationMs, simMs: event.simMs },
+    });
+  }
+
+  unshelve(id: string, actor: AlarmActor): void {
+    const event = this.#wrap(() => this.engine.unshelve(id, actor.actor, actor.role));
+    this.#opts.audit({
+      actor: actor.actor, role: actor.role, action: 'alarm.unshelve', entity: id,
+      detail: { simMs: event.simMs },
+    });
+  }
+
+  history(opts: {
+    limit: number;
+    offset: number;
+    alarmId?: string | undefined;
+    kind?: string | undefined;
+    simFromMs?: number | undefined;
+    simToMs?: number | undefined;
+  }): ReturnType<StoreRepo['listAlarmHistory']> {
+    return this.#opts.repo.listAlarmHistory({
+      limit: opts.limit,
+      offset: opts.offset,
+      ...(opts.alarmId !== undefined ? { alarmId: opts.alarmId } : {}),
+      ...(opts.kind !== undefined
+        ? { kind: opts.kind as Parameters<StoreRepo['listAlarmHistory']>[0]['kind'] }
+        : {}),
+      ...(opts.simFromMs !== undefined ? { simFromMs: opts.simFromMs } : {}),
+      ...(opts.simToMs !== undefined ? { simToMs: opts.simToMs } : {}),
+    });
+  }
+
+  async #loadCe(): Promise<CeMatrix | undefined> {
+    try {
+      const text = await readFile(
+        join(this.#opts.dir, 'tests', 'ce-matrix.normalized.yaml'),
+        'utf8',
+      );
+      const parsed = ceMatrixSchema.safeParse(parseYaml(text) as unknown);
+      return parsed.success ? (parsed.data as CeMatrix) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Preview gợi ý — không ghi gì (Q3). Kèm etag hiện tại để commit kiểm. */
+  async suggest(): Promise<AlarmSuggestPreview & { etag: string | null; ceLoaded: boolean }> {
+    const ce = await this.#loadCe();
+    const preview = suggestAlarms({
+      tags: this.#opts.tags,
+      existing: this.engine.file,
+      ...(ce !== undefined ? { ce } : {}),
+    });
+    return { ...preview, etag: this.#etag, ceLoaded: ce !== undefined };
+  }
+
+  /**
+   * Commit mục tick chọn: etag lệch/conflict/id lạ → ALM-E008 409,
+   * không ghi gì; đạt → ghi atomic alarms.yaml + audit + reload engine.
+   */
+  async commitSuggest(
+    selectedIds: readonly string[],
+    expectedEtag: string | null,
+    actor: AlarmActor,
+  ): Promise<{ committed: string[]; etag: string }> {
+    if (expectedEtag !== this.#etag) {
+      throw new AlarmServiceError(409, [
+        almDiag('ALM-E008', `${ALARMS_REL_PATH} đã đổi từ lúc preview (etag lệch) — preview lại rồi tick lại`),
+      ]);
+    }
+    const preview = await this.suggest();
+    const byId = new Map(preview.suggestions.map((s) => [s.def.id, s]));
+    const chosen = [];
+    for (const id of selectedIds) {
+      const s = byId.get(id);
+      if (s === undefined) {
+        throw new AlarmServiceError(409, [
+          almDiag('ALM-E008', `gợi ý '${id}' không có trong preview hiện tại — preview lại`),
+        ]);
+      }
+      if (s.conflict !== undefined) {
+        throw new AlarmServiceError(409, [
+          almDiag('ALM-E008', `gợi ý '${id}' conflict: ${s.conflict} — bỏ tick mục này`),
+        ]);
+      }
+      chosen.push(s);
+    }
+    if (chosen.length === 0) {
+      throw new AlarmServiceError(400, [
+        almDiag('ALM-E008', 'chưa tick mục gợi ý nào — không ghi file'),
+      ]);
+    }
+    const next: AlarmsFile = {
+      classes: { ...this.engine.file.classes, ...preview.classesToAdd },
+      alarms: [...this.engine.file.alarms, ...chosen.map((s) => s.def)],
+    };
+    const diags = AlarmEngine.validate(next, this.#opts.tags, this.#opts.equipment);
+    if (diags.length > 0) throw new AlarmServiceError(400, diags);
+    const text = serializeAlarmsYaml(next);
+    const abs = join(this.#opts.dir, 'alarms', 'alarms.yaml');
+    await mkdir(dirname(abs), { recursive: true });
+    const tmp = `${abs}.tmp-${randomUUID()}`;
+    await writeFile(tmp, text, 'utf8');
+    await rename(tmp, abs);
+    this.#etag = createHash('sha256').update(text, 'utf8').digest('hex');
+    const replaceDiags = this.engine.replace(next);
+    this.#diagnostics = replaceDiags;
+    this.#opts.audit({
+      actor: actor.actor, role: actor.role, action: 'alarm.suggest_committed',
+      entity: ALARMS_REL_PATH,
+      detail: { committed: chosen.map((s) => s.def.id) },
+    });
+    this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
+    return { committed: chosen.map((s) => s.def.id), etag: this.#etag };
+  }
+}
