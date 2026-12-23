@@ -829,7 +829,8 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Chạy: mô phỏng SoftPlc/PLCSIM, watch/scope/faults/events, ghi hình và snapshot.",
       "Kiểm chứng: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation.",
       "FAT: quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT, gói FAT.",
-      "Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm."
+      "Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm.",
+      "Thư viện: data pack built-in/workspace/dự án, bật theo dự án bằng lock ghim hash, nâng cấp có preview diff/tác động."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound kèm biểu tượng và chữ ở mọi màn.",
@@ -840,7 +841,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Màn placeholder ghi rõ phase dự kiến — tính năng chưa ra, không phải lỗi."
     ],
     "limits": [
-      "M6.4 HMI, M6.5 mô hình/điều khiển nâng cao, M6.6 3D chưa hoàn thành; overview chỉ phủ tới G6.3.",
+      "M6.5 mô hình quá trình/điều khiển nâng cao và M6.6 3D chưa hoàn thành; pack chưa có chữ ký PKI, hash là mỏ neo duy nhất.",
       "Chưa kiểm chứng trên PLC/SCADA thật của công ty; dữ liệu mẫu là fixture tổng hợp."
     ]
   },
@@ -1427,4 +1428,85 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Diagnostic không thay duyệt mô hình của kỹ sư quá trình hay kiểm chứng kịch bản trên rig thật."
       ]
 },
+  "overview-libraries": {
+    "title": "Tổng quan Thư viện — data pack dùng lại giữa dự án",
+    "purpose": "Bản đồ Library Manager: 7 pack built-in (equipment, scenarios, sequences, HMI, reports, training, process-kit), pack workspace dùng chung và pack riêng dự án; bật theo dự án bằng packs.lock.yaml ghim version + hash.",
+    "when": "Khi muốn dùng lại template/symbol/faceplate/kịch bản giữa các dự án thay vì chép tay, hoặc kiểm dự án đang ghim pack nào.",
+    "steps": [
+      "Mở Thư viện của dự án: tab Có sẵn (built-in) xem 7 pack lõi, tab Đã cài xem pack workspace/dự án và built-in đã ghim.",
+      "Bấm Chi tiết để xem manifest, file + checksum, nguồn, ưu tiên và bản cùng id ở nguồn khác.",
+      "Engineer bật pack cho dự án; packs.lock.yaml ghi ghim source + version + hash để tái lập đúng bản.",
+      "Cài pack mới từ zip/thư mục, tạo pack từ dự án, hoặc nâng cấp có preview diff/tác động theo workflow riêng."
+    ],
+    "statuses": [
+      "Ưu tiên dự án > workspace > built-in; trùng id khác nguồn hiện PCK-W002 và bản nguồn thấp bị che (shadowed), không dùng lặng.",
+      "Đã bật/đã tắt theo ghim lock; hash lệch lock là trạng thái riêng, bản đã ghim mất là thiếu bản đã ghim — hệ thống không tự rơi xuống nguồn khác."
+    ],
+    "errors": [
+      "PCK-W002: trùng id pack giữa các nguồn — kiểm bản hiệu lực ở cột trạng thái và mục bản cùng id trong chi tiết.",
+      "PCK-W003/PCK-E007: bản đã ghim mất hoặc hash lệch — khôi phục đúng bản, bật lại tường minh, hoặc gỡ khỏi lock."
+    ],
+    "limits": [
+      "Chưa có chữ ký PKI: SHA256SUMS + hash trong lock là mỏ neo toàn vẹn duy nhất (PCK-W001) — chỉ cài pack từ nguồn tin cậy, sửa đồng bộ cả pack lẫn lock thì không phân biệt được.",
+      "Không marketplace online/tải mạng; consumer từng miền (scenario/faceplate/report/training) vẫn dùng định nghĩa core hiện tại, nối đọc nội dung pack là việc phase miền sau."
+    ]
+  },
+  "libraries": {
+    "title": "Library Manager — cài, bật/tắt và kiểm pack theo dự án",
+    "purpose": "Màn quản trị pack của dự án: danh sách 3 nguồn kèm trạng thái/ưu tiên, chi tiết manifest/file/checksum, cài từ zip hoặc thư mục tương đối workspace, bật/tắt/gỡ khỏi lock.",
+    "when": "Khi cài pack mới cho workspace/dự án, bật pack cho dự án hiện tại, hoặc xử lý cảnh báo trùng id/hash lệch/thiếu bản đã ghim.",
+    "steps": [
+      "Chọn tab Đã cài hoặc Có sẵn (built-in), tìm theo id/tên/loại nội dung nếu danh sách dài.",
+      "Bấm Chi tiết: kiểm manifest, provides/requires, file + SHA-256 từng file, hash pack.yaml/SHA256SUMS và ghim lock hiện tại.",
+      "Cài pack (engineer): chọn file zip hoặc nhập thư mục tương đối workspace/dự án, chọn đích workspace libraries (dùng chung) hay dự án packs/ (riêng), rồi bấm Cài.",
+      "Bật pack bản hiệu lực cho dự án; tắt giữ ghim với trạng thái đã tắt; gỡ khỏi lock chỉ bỏ ghim, không xóa vật lý pack workspace.",
+      "Xem trước nội dung text (YAML/JSON/SVG/MD) trong chi tiết để kiểm template trước khi bật."
+    ],
+    "statuses": [
+      "Có sẵn: chưa ghim; Đã bật/Đã tắt: theo packs.lock.yaml; Bị che: bản nguồn thấp hơn khi trùng id; Không hợp lệ: pack trên đĩa không qua validate, kèm mã PCK trong chi tiết.",
+      "Hash lệch lock: nội dung pack khác ghim — không dùng lặng; bật lại tường minh mới cập nhật ghim. Thiếu bản đã ghim: đúng nguồn/version đã ghim không còn.",
+      "Trainee chỉ thấy pack đã bật dạng rút gọn; witness/instructor xem đầy đủ nhưng không ghi được; engineer quản trị. Server ép quyền, ẩn nút chỉ là hỗ trợ."
+    ],
+    "errors": [
+      "PCK-E001/E002: pack.yaml/lock sai schema strict hoặc nội dung không khớp provides — sửa manifest/glob rồi cài lại.",
+      "PCK-E003: SHA256SUMS thiếu/thừa/lệch checksum — đóng gói lại từ nguồn sạch, không sửa tay checksum cho khớp file lạ.",
+      "PCK-E004/E005: executable/đuôi lạ hoặc magic/SVG không đạt (script/handler/tham chiếu ngoài bị từ chối) — chỉ data pack YAML/JSON/SVG/ảnh/GLB/tài liệu.",
+      "PCK-E008: đích cài đã tồn tại với nội dung khác — đổi version hoặc nâng cấp có preview, hệ thống không ghi đè lặng.",
+      "PCK-E009: pack phụ thuộc trong requires chưa có/không đúng khoảng version — cài pack phụ thuộc trước rồi bật lại.",
+      "PCK-E010: zip/thư mục không đọc được, path traversal/ADS/tên dành riêng Windows, duplicate entry, zip-bomb hoặc thao tác không thực thi được — xem thông điệp nêu đối tượng cụ thể."
+    ],
+    "limits": [
+      "Trần an toàn: zip ≤64 MiB, tổng nội dung ≤256 MiB, một file ≤64 MiB, ≤2000 file, tỉ lệ nén ≤100:1; SVG ≤512 KiB qua sanitizer strict.",
+      "Chưa PKI (PCK-W001) và không marketplace: hash chỉ chứng minh file khớp SHA256SUMS/lock, không chứng minh người đóng gói.",
+      "Không gỡ vật lý pack workspace qua UI để tránh xóa bản dự án khác đang ghim; dọn thư mục libraries là việc quản trị đĩa ngoài app."
+    ]
+  },
+  "libraries-workflow": {
+    "title": "Workflow tạo pack từ dự án và nâng cấp pack có preview",
+    "purpose": "Đóng gói định nghĩa dự án thành zip pack dùng lại (pack.yaml + SHA256SUMS) và nâng cấp pack đang dùng qua preview diff manifest/file + phân tích tác động trước khi áp atomic.",
+    "when": "Khi một dự án có template/symbol/kịch bản đáng dùng lại cho dự án khác, hoặc khi nhận bản pack mới cần thay bản đang ghim.",
+    "steps": [
+      "Tạo pack (engineer): nhập id, version x.y.z, tiêu đề vi/en; nạp danh sách file dự án và tick file định nghĩa muốn đóng gói.",
+      "Bấm Tạo + tải zip: server loại cứng secret/.vcs/.git/fixtures-real/node_modules, quét mẫu secret trong text và từ chối kèm tên file + loại mẫu (không in giá trị secret).",
+      "Kiểm zip vừa tạo bằng vcs packs validate <zip> hoặc cài thử vào workspace rồi xem chi tiết/checksum trước khi phát hành nội bộ.",
+      "Nâng cấp: mở Chi tiết pack đang dùng, chọn zip bản mới, bấm Xem preview nâng cấp để xem diff manifest, file thêm/xóa/đổi và định nghĩa dự án nào tham chiếu id pack/nội dung pack.",
+      "Chỉ bấm Áp nâng cấp khi diff/tác động đúng kỳ vọng; áp bị khóa theo hash bản đã preview, tráo file sau preview sẽ bị chặn và phải preview lại.",
+      "Sau khi áp, kiểm trạng thái đã bật + ghim lock version/hash mới; bản cũ trong workspace vẫn giữ cho dự án khác đang ghim."
+    ],
+    "statuses": [
+      "Preview chưa thay đổi gì trên đĩa; áp thành công mới cập nhật thư mục pack + packs.lock.yaml và ghi audit packs.upgrade.",
+      "Nâng cấp pack built-in sẽ cài bản mới vào workspace libraries để che bản built-in theo ưu tiên; gỡ khỏi lock + xóa bản workspace ngoài app mới quay về built-in."
+    ],
+    "errors": [
+      "PCK-E006: file chọn chứa secret hoặc thuộc đường cấm — bỏ file đó khỏi lựa chọn, không cố đóng gói kèm khóa/token.",
+      "PCK-E008: version đích đã tồn tại trong libraries với nội dung khác bản preview — tăng version pack thay vì ghi đè.",
+      "PCK-E010: chưa preview hoặc hash bản áp lệch bản đã preview — preview lại đúng file sẽ áp.",
+      "PCK-E003: zip bản mới checksum lệch — đóng gói lại từ nguồn, không áp bản đã bị sửa tay."
+    ],
+    "limits": [
+      "Tạo pack suy provides từ thư mục/đuôi file; pack phát hành chính thức nên rà manifest trong zip và validate lại bằng CLI.",
+      "Phân tích tác động khớp tham chiếu id dạng token trong file text định nghĩa dự án; tham chiếu gián tiếp qua biến/macro có thể không hiện — vẫn phải chạy test/gate của dự án sau nâng cấp.",
+      "Chưa PKI: preview/diff là cổng kiểm của người duyệt, không thay chữ ký người đóng gói."
+    ]
+  },
 };

@@ -88,11 +88,13 @@ export default function LibrariesView(props: RouteViewProps) {
   };
 
   const openDetail = (id: string): void => {
+    // Reset đồng bộ lúc bấm: reset sau fetch sẽ xóa file nâng cấp
+    // người dùng vừa chọn trong lúc chờ (race e2e P6.5.1 bắt được).
+    setContent(null);
+    setPreview(null);
+    setUpgradeFile(null);
     void run(async () => {
       setDetail(await fetchPackDetail(id));
-      setContent(null);
-      setPreview(null);
-      setUpgradeFile(null);
     });
   };
 
