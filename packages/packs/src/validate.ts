@@ -83,6 +83,13 @@ export type ValidatePackResult =
   | { ok: true; pack: ValidatedPack }
   | { ok: false; diagnostics: Diagnostic[] };
 
+/**
+ * Version tương thích pack của bản VCS này (milestone M6.5), dùng kiểm
+ * requires.vcs — khác version package 0.1.0. Pack khai >=6.0 theo
+ * spec §11.4 chạy được; pack đòi >=7.0 bị PCK-E009 tường minh.
+ */
+export const PACK_COMPAT_VERSION = '6.5.1';
+
 export function sha256Hex(data: Buffer | string): string {
   return createHash('sha256').update(data).digest('hex');
 }

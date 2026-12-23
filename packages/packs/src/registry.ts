@@ -24,6 +24,7 @@ import {
 import { loadPackDir, readPacksLock, PackError } from './loader.js';
 import {
   buildSha256Sums,
+  comparePackVersions,
   packExtension,
   packPathProblem,
   sha256Hex,
@@ -215,7 +216,17 @@ export async function scanPackRegistry(opts: ScanRegistryOptions): Promise<PackR
     });
   }
 
-  // Ưu tiên: bản valid nguồn cao nhất thắng; trùng id valid → W002.
+  // Lock đọc trước chọn winner: trong cùng nguồn ưu tiên cao nhất,
+  // bản đã ghim lock là bản hiệu lực của dự án (kể cả version cũ hơn
+  // bản mới nhất trong libraries — dự án khác có thể đã cài bản mới).
+  const { lock, diagnostics: lockDiagnostics } = await readPacksLock(opts.projectDir);
+  diagnostics.push(...lockDiagnostics);
+  const pinById = new Map(lock.packs.map((pin) => [pin.id, pin]));
+
+  // Ưu tiên: nguồn cao nhất thắng (dự án > workspace > built-in);
+  // trùng id khác nguồn → PCK-W002 + bản nguồn thấp shadowed. Nhiều
+  // version cùng nguồn workspace là bình thường (giữ bản cũ cho dự án
+  // đang ghim) — không cảnh báo, bản không hiệu lực vẫn 'available'.
   const validById = new Map<string, RegistryEntry[]>();
   for (const entry of entries) {
     if (entry.pack === undefined) continue;
@@ -224,25 +235,34 @@ export async function scanPackRegistry(opts: ScanRegistryOptions): Promise<PackR
     validById.set(entry.id, list);
   }
   for (const [id, list] of validById) {
-    const sorted = [...list].sort(
-      (a, b) => SOURCE_PRIORITY[b.source] - SOURCE_PRIORITY[a.source],
-    );
-    const winner = sorted[0];
+    const topPriority = Math.max(...list.map((e) => SOURCE_PRIORITY[e.source]));
+    const topSource = list.filter((e) => SOURCE_PRIORITY[e.source] === topPriority);
+    const pin = pinById.get(id);
+    const pinned =
+      pin !== undefined && SOURCE_PRIORITY[pin.source] === topPriority
+        ? topSource.find((e) => e.source === pin.source && e.version === pin.version)
+        : undefined;
+    const winner =
+      pinned ??
+      [...topSource].sort((a, b) => comparePackVersions(b.version, a.version))[0];
     if (winner !== undefined) winner.winner = true;
-    for (const loser of sorted.slice(1)) loser.status = 'shadowed';
-    if (sorted.length > 1 && winner !== undefined) {
+    for (const loser of list) {
+      if (loser !== winner && SOURCE_PRIORITY[loser.source] < topPriority) {
+        loser.status = 'shadowed';
+      }
+    }
+    const sources = new Set(list.map((e) => e.source));
+    if (sources.size > 1 && winner !== undefined) {
       diagnostics.push(
         packDiag(
           'PCK-W002',
-          `trùng id pack '${id}' ở ${sorted.map((e) => `${e.source}@${e.version}`).join(', ')} — chọn ${winner.source}@${winner.version} theo ưu tiên dự án > workspace > built-in, bản còn lại shadowed`,
+          `trùng id pack '${id}' ở ${list.map((e) => `${e.source}@${e.version}`).join(', ')} — chọn ${winner.source}@${winner.version} theo ưu tiên dự án > workspace > built-in, bản nguồn thấp shadowed`,
         ),
       );
     }
   }
 
   // Lock: đối chiếu ghim source+version+hash, không rơi lặng.
-  const { lock, diagnostics: lockDiagnostics } = await readPacksLock(opts.projectDir);
-  diagnostics.push(...lockDiagnostics);
   for (const pin of lock.packs) {
     const exact = entries.find(
       (e) => e.id === pin.id && e.source === pin.source && e.version === pin.version,
@@ -302,7 +322,7 @@ export async function scanPackRegistry(opts: ScanRegistryOptions): Promise<PackR
     (a, b) =>
       a.id.localeCompare(b.id) ||
       SOURCE_PRIORITY[b.source] - SOURCE_PRIORITY[a.source] ||
-      b.version.localeCompare(a.version),
+      comparePackVersions(b.version, a.version),
   );
   return { entries, lock, lockDiagnostics, diagnostics };
 }

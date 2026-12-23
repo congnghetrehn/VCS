@@ -2,6 +2,7 @@
 export {
   DEFAULT_PACK_LIMITS,
   PACK_ALLOWED_EXTENSIONS,
+  PACK_COMPAT_VERSION,
   buildSha256Sums,
   comparePackVersions,
   packExtension,

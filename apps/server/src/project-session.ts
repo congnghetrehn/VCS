@@ -109,6 +109,8 @@ import { HistoryService, loadTrendsFile } from './history-service.js';
 import { registerHistoryRoutes } from './routes/v1/history.js';
 import { TrainingService } from './training-service.js';
 import { registerTrainingRoutes } from './routes/v1/training.js';
+import { PacksService } from './packs-service.js';
+import { registerPacksRoutes } from './routes/v1/packs.js';
 import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -128,6 +130,10 @@ export interface ProjectSessionDeps {
   closeTimeoutMs?: number;
   /** Cấu hình sidecar rung cho intake (packagedSidecarDir/env/limits). */
   intakeOptions?: InspectArchiveOptions;
+  /** libraries/ workspace cho pack (P6.5.1; env VCS_LIBRARIES_DIR). */
+  librariesDir?: string;
+  /** Gốc workspace (cài pack từ thư mục tương đối). */
+  workspaceDir?: string;
 }
 
 /** Kết quả validate trước khi mở (chưa mở store/gateway/cổng). */
@@ -263,6 +269,7 @@ export class ProjectSession {
   readonly history: HistoryService;
   readonly faceplates: FaceplateService;
   readonly training: TrainingService;
+  readonly packs: PacksService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -314,6 +321,7 @@ export class ProjectSession {
       history: HistoryService;
       faceplates: FaceplateService;
       training: TrainingService;
+      packs: PacksService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -359,6 +367,7 @@ export class ProjectSession {
     this.history = parts.history;
     this.faceplates = parts.faceplates;
     this.training = parts.training;
+    this.packs = parts.packs;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -404,6 +413,7 @@ export class ProjectSession {
         this.reports.diagnostics(),
         this.alarms.diagnostics(),
         this.history.diagnostics(),
+        this.packs.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -698,6 +708,15 @@ export class ProjectSession {
       },
     });
     trainingHolder.current = training;
+    const packs = new PacksService({
+      projectDir: dir,
+      ...(deps.librariesDir !== undefined ? { librariesDir: deps.librariesDir } : {}),
+      ...(deps.workspaceDir !== undefined ? { workspaceDir: deps.workspaceDir } : {}),
+      audit: auditSink,
+    });
+    // Quét registry lúc mở để Problems có PCK-* ngay (pack hỏng/lock
+    // lệch không chặn mở dự án — chỉ diagnostic).
+    await packs.refresh().catch(() => undefined);
     // Journal tap P6.4.7 Q1: fault/source/force/alarm.*/snapshot/
     // reset nối vào phiên running (tag.write bỏ qua ở service —
     // operator log đã nối kèm actor). Lọc nhanh tại đây để đường ghi
@@ -948,6 +967,7 @@ export class ProjectSession {
       history,
       faceplates,
       training,
+      packs,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -1001,6 +1021,15 @@ export class ProjectSession {
       onChanged: () => {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path: 'training', etag: null });
+      },
+    });
+    registerPacksRoutes(fastify, {
+      packs: this.packs,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path: 'packs', etag: null });
       },
     });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });
