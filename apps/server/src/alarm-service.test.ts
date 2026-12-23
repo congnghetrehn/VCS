@@ -1,14 +1,14 @@
 // Test AlarmService + route quyền (P6.4.1 Q2/Q3=A): trainee xem,
 // witness/instructor ack, commit gợi ý chỉ engineer + etag, lịch sử
 // append-only, preview không ghi file.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseAlarmsYaml, type TagDef, type TagValue } from '@vcs/schemas';
 import { StoreRepo, openStore, type RunStore } from '@vcs/store';
-import { AlarmService } from './alarm-service.js';
+import { AlarmService, loadAlarmsFile } from './alarm-service.js';
 import { AuthLite, generateRoleToken } from './auth.js';
 import { registerAlarmRoutes } from './routes/v1/alarms.js';
 
@@ -138,5 +138,41 @@ describe('AlarmService + routes', () => {
     });
     expect(res.statusCode).toBe(403);
     await fastify.close();
+  });
+});
+
+describe('gate P6.4.1: commit gợi ý đối kháng', () => {
+  it('tick trùng id: 409, không ghi file trùng alarm', async () => {
+    const { dir, svc } = setup({ FN01_FAULT: false, TEMP: 100 });
+    await expect(
+      svc.commitSuggest(['ALM_TEMP_H', 'ALM_TEMP_H'], null, { actor: 'e', role: 'engineer' }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(existsSync(join(dir, 'alarms', 'alarms.yaml'))).toBe(false);
+  });
+
+  it('file trên đĩa đổi ngoài sau preview (chưa reload): etag đĩa lệch 409, không ghi đè', async () => {
+    const { dir, svc } = setup({ FN01_FAULT: false, TEMP: 100 });
+    mkdirSync(join(dir, 'alarms'), { recursive: true });
+    const external = 'classes: { warning: { priority: 3, color: token:warn } }\nalarms:\n  - { id: EXTERNAL1, source: FN01_FAULT, type: discrete, class: warning, message: { vi: ngoai, en: external } }\n';
+    writeFileSync(join(dir, 'alarms', 'alarms.yaml'), external);
+    await expect(
+      svc.commitSuggest(['ALM_TEMP_H'], null, { actor: 'e', role: 'engineer' }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toBe(external);
+  });
+
+  it('thư mục alarms là symlink thoát gốc: commit + load đều bị chặn, không ghi ra ngoài', async () => {
+    const { dir, svc } = setup({ FN01_FAULT: false, TEMP: 100 });
+    const outside = mkdtempSync(join(tmpdir(), 'vcs-alarm-outside-'));
+    dirs.push(outside);
+    symlinkSync(outside, join(dir, 'alarms'), 'dir');
+    await expect(
+      svc.commitSuggest(['ALM_TEMP_H'], null, { actor: 'e', role: 'engineer' }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(existsSync(join(outside, 'alarms.yaml'))).toBe(false);
+    writeFileSync(join(outside, 'alarms.yaml'), 'classes: {}\nalarms: []\n');
+    const loaded = await loadAlarmsFile(dir, TAGS, []);
+    expect(loaded.diagnostics.map((d) => d.code)).toContain('ALM-E001');
+    expect(loaded.file.alarms).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@
 import { compileExpr, createMapResolver, type CompiledExpr } from '@vcs/expr';
 import type { SimComponent } from '@vcs/kernel';
 import {
+  ALARM_ID_RE,
   ALM_CATALOG,
   alarmPriority,
   diag,
@@ -201,7 +202,30 @@ export class AlarmEngine implements SimComponent {
     }
     const resolver = createMapResolver({ tags: tagMap, roles, obs: {} });
     const runtimes: Runtime[] = [];
+    const seenIds = new Set<string>();
     for (const def of file.alarms) {
+      // File dựng trong code (commit gợi ý) không qua schema YAML nên
+      // validate phải tự chặn id sai/trùng + lớp lạ — nếu không, file
+      // ghi ra sẽ không parse lại được ở lần mở sau (gate P6.4.1).
+      if (!ALARM_ID_RE.test(def.id)) {
+        diagnostics.push(
+          diag('ALM-E001', 'error', `id alarm '${def.id}' không hợp lệ`, undefined, ALM_CATALOG.get('ALM-E001')?.hint),
+        );
+        continue;
+      }
+      if (seenIds.has(def.id.toLowerCase())) {
+        diagnostics.push(
+          diag('ALM-E002', 'error', `trùng id alarm '${def.id}' (so không phân biệt hoa/thường)`, undefined, ALM_CATALOG.get('ALM-E002')?.hint),
+        );
+        continue;
+      }
+      seenIds.add(def.id.toLowerCase());
+      if (file.classes[def.class] === undefined) {
+        diagnostics.push(
+          diag('ALM-E002', 'error', `alarm ${def.id} tham chiếu lớp '${def.class}' không khai trong classes`, undefined, ALM_CATALOG.get('ALM-E002')?.hint),
+        );
+        continue;
+      }
       const wantBool = def.type === 'discrete' || def.type === 'expr';
       const src = compileExpr(def.source, resolver, 'alarms/alarms.yaml');
       if (!src.ok) {
@@ -380,6 +404,17 @@ export class AlarmEngine implements SimComponent {
     };
     this.#emit(event);
     const diagnostics: Diagnostic[] = [];
+    if (rt.def.ackWriteTag !== undefined && this.#host.writeTag === undefined) {
+      diagnostics.push(
+        diag(
+          'ALM-W002',
+          'warning',
+          `alarm ${id}: host không cấp writeTag nên ackWriteTag '${rt.def.ackWriteTag}' chưa được ghi`,
+          undefined,
+          ALM_CATALOG.get('ALM-W002')?.hint,
+        ),
+      );
+    }
     if (rt.def.ackWriteTag !== undefined && this.#host.writeTag !== undefined) {
       try {
         this.#host.writeTag(rt.def.ackWriteTag, true);
@@ -441,6 +476,9 @@ export class AlarmEngine implements SimComponent {
       ...(role !== undefined ? { role } : {}),
     };
     this.#emit(event);
+    // Đang suppress thì không kích hoạt/xóa mới (plan mục 4): giữ
+    // deferred, hết suppress bước step sẽ phát transition đã chờ.
+    if (rt.suppressed) return event;
     if (rt.deferred === 'activate' && rt.condition) this.#activate(rt, simMs);
     else if (rt.deferred === 'clear' && !rt.condition) this.#clear(rt, simMs);
     rt.deferred = null;
@@ -511,9 +549,6 @@ export class AlarmEngine implements SimComponent {
     if (dtMs < 0) throw almError('ALM-E001', `bước alarm dtMs âm (${String(dtMs)})`);
     this.#simMs = simTimeMs;
     for (const rt of this.#runtimes) {
-      if (rt.shelvedUntilMs !== null && simTimeMs >= rt.shelvedUntilMs) {
-        this.#doUnshelve(rt, simTimeMs);
-      }
       const raw = this.#eval(rt.source, simTimeMs);
       if (rt.suppress !== undefined) {
         const suppressed = this.#eval(rt.suppress, simTimeMs) === true;
@@ -532,10 +567,29 @@ export class AlarmEngine implements SimComponent {
         if (suppressed) {
           rt.lastValue =
             typeof raw === 'number' || typeof raw === 'boolean' ? raw : rt.lastValue;
+          // Shelve hết hạn trong lúc suppress: vẫn unshelve đúng hạn
+          // nhưng transition deferred chờ hết suppress (không kích
+          // hoạt mới khi đang suppress).
+          if (rt.shelvedUntilMs !== null && simTimeMs >= rt.shelvedUntilMs) {
+            this.#doUnshelve(rt, simTimeMs);
+          }
           continue;
         }
       }
+      // Đánh giá điều kiện của bước này TRƯỚC khi xử lý shelve hết
+      // hạn: hết hạn đúng bước điều kiện đã mất thì không phát
+      // activated+cleared giả từ condition cũ (gate P6.4.1).
       rt.condition = this.#condition(rt, raw, simTimeMs);
+      if (rt.shelvedUntilMs !== null && simTimeMs >= rt.shelvedUntilMs) {
+        this.#doUnshelve(rt, simTimeMs);
+      } else if (rt.deferred !== null && rt.shelvedUntilMs === null) {
+        // Deferred còn lại sau unshelve-trong-suppress, nay hết
+        // suppress: phát transition đã chờ đủ delay khi shelve.
+        const deferred = rt.deferred;
+        rt.deferred = null;
+        if (deferred === 'activate' && rt.condition) this.#activate(rt, simTimeMs);
+        else if (deferred === 'clear' && !rt.condition) this.#clear(rt, simTimeMs);
+      }
       const shelved = rt.shelvedUntilMs !== null;
       if (rt.condition && (rt.state === 'normal' || rt.state === 'cleared-unack')) {
         rt.offSinceMs = null;
@@ -607,34 +661,91 @@ export class AlarmEngine implements SimComponent {
   }
 
   restore(s: unknown): void {
-    const snap = s as {
-      version?: unknown;
-      simMs?: unknown;
-      alarms?: Record<string, Partial<Runtime>> | null;
-    };
-    if (snap.version !== 1 || typeof snap.alarms !== 'object' || snap.alarms === null) {
-      throw almError('ALM-E001', 'snapshot alarm engine không đúng định dạng version 1');
+    // Validate chặt trước khi chạm runtime: snapshot hỏng (state lạ,
+    // simMs âm, kiểu sai) phải lỗi ồn ào, không nhận lặng thành trạng
+    // thái không tồn tại (gate P6.4.1). Lỗi → engine giữ nguyên.
+    const bad = (why: string): AlarmError =>
+      almError('ALM-E001', `snapshot alarm engine không đúng định dạng version 1: ${why}`);
+    if (typeof s !== 'object' || s === null) throw bad('không phải object');
+    const snap = s as { version?: unknown; simMs?: unknown; alarms?: unknown };
+    if (snap.version !== 1) throw bad('version khác 1');
+    if (typeof snap.simMs !== 'number' || !Number.isFinite(snap.simMs) || snap.simMs < 0) {
+      throw bad('simMs phải là số hữu hạn >= 0');
     }
-    for (const id of Object.keys(snap.alarms)) {
+    if (typeof snap.alarms !== 'object' || snap.alarms === null || Array.isArray(snap.alarms)) {
+      throw bad('alarms phải là object');
+    }
+    const alarms = snap.alarms as Record<string, unknown>;
+    const states: readonly string[] = ['normal', 'active-unack', 'active-ack', 'cleared-unack'];
+    const numOrNull = (v: unknown): v is number | null =>
+      v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0);
+    type Saved = {
+      state: AlarmState; condition: boolean; suppressed: boolean;
+      onSinceMs: number | null; offSinceMs: number | null;
+      activeSinceMs: number | null; shelvedUntilMs: number | null;
+      deferred: 'activate' | 'clear' | null;
+      lastValue: number | boolean | null;
+      prevRate: { value: number; simMs: number } | null;
+    };
+    const parsed = new Map<string, Saved>();
+    for (const [id, rawSaved] of Object.entries(alarms)) {
       if (!this.#runtimes.some((r) => r.def.id === id)) {
         throw almError('ALM-E007', `snapshot chứa alarm '${id}' không có trong định nghĩa hiện tại`);
       }
+      if (typeof rawSaved !== 'object' || rawSaved === null) throw bad(`alarm ${id} không phải object`);
+      const v = rawSaved as Record<string, unknown>;
+      if (typeof v['state'] !== 'string' || !states.includes(v['state'])) throw bad(`alarm ${id} state lạ`);
+      if (typeof v['condition'] !== 'boolean' || typeof v['suppressed'] !== 'boolean') {
+        throw bad(`alarm ${id} condition/suppressed phải boolean`);
+      }
+      for (const k of ['onSinceMs', 'offSinceMs', 'activeSinceMs', 'shelvedUntilMs'] as const) {
+        if (!numOrNull(v[k])) throw bad(`alarm ${id} ${k} phải là số >= 0 hoặc null`);
+      }
+      if (v['deferred'] !== null && v['deferred'] !== 'activate' && v['deferred'] !== 'clear') {
+        throw bad(`alarm ${id} deferred lạ`);
+      }
+      const lastValue = v['lastValue'];
+      if (lastValue !== null && typeof lastValue !== 'boolean' &&
+          !(typeof lastValue === 'number' && Number.isFinite(lastValue))) {
+        throw bad(`alarm ${id} lastValue sai kiểu`);
+      }
+      const prevRate = v['prevRate'];
+      if (prevRate !== null) {
+        if (typeof prevRate !== 'object' || prevRate === null) throw bad(`alarm ${id} prevRate sai kiểu`);
+        const pr = prevRate as Record<string, unknown>;
+        if (typeof pr['value'] !== 'number' || !Number.isFinite(pr['value']) ||
+            typeof pr['simMs'] !== 'number' || !Number.isFinite(pr['simMs']) || pr['simMs'] < 0) {
+          throw bad(`alarm ${id} prevRate sai kiểu`);
+        }
+      }
+      parsed.set(id, {
+        state: v['state'] as AlarmState,
+        condition: v['condition'],
+        suppressed: v['suppressed'],
+        onSinceMs: v['onSinceMs'] as number | null,
+        offSinceMs: v['offSinceMs'] as number | null,
+        activeSinceMs: v['activeSinceMs'] as number | null,
+        shelvedUntilMs: v['shelvedUntilMs'] as number | null,
+        deferred: v['deferred'] as Saved['deferred'],
+        lastValue: lastValue as number | boolean | null,
+        prevRate: prevRate as Saved['prevRate'],
+      });
     }
     this.reset();
-    this.#simMs = typeof snap.simMs === 'number' ? snap.simMs : 0;
+    this.#simMs = snap.simMs;
     for (const rt of this.#runtimes) {
-      const saved = snap.alarms[rt.def.id];
+      const saved = parsed.get(rt.def.id);
       if (saved === undefined) continue;
-      rt.state = saved.state ?? 'normal';
-      rt.condition = saved.condition ?? false;
-      rt.suppressed = saved.suppressed ?? false;
-      rt.onSinceMs = saved.onSinceMs ?? null;
-      rt.offSinceMs = saved.offSinceMs ?? null;
-      rt.activeSinceMs = saved.activeSinceMs ?? null;
-      rt.shelvedUntilMs = saved.shelvedUntilMs ?? null;
-      rt.deferred = saved.deferred ?? null;
-      rt.lastValue = saved.lastValue ?? null;
-      rt.prevRate = saved.prevRate ?? null;
+      rt.state = saved.state;
+      rt.condition = saved.condition;
+      rt.suppressed = saved.suppressed;
+      rt.onSinceMs = saved.onSinceMs;
+      rt.offSinceMs = saved.offSinceMs;
+      rt.activeSinceMs = saved.activeSinceMs;
+      rt.shelvedUntilMs = saved.shelvedUntilMs;
+      rt.deferred = saved.deferred;
+      rt.lastValue = saved.lastValue;
+      rt.prevRate = saved.prevRate;
     }
   }
 }

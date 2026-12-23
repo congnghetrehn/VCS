@@ -6,8 +6,8 @@
 // commit gợi ý ghi audit. Gợi ý chỉ preview, tick + etag mới ghi file.
 
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { mkdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
   AlarmEngine,
@@ -69,12 +69,47 @@ export interface AlarmServiceOptions {
   initialEtag?: string | null;
 }
 
+/**
+ * Đường alarms.yaml có nằm trong gốc dự án thật không (chặn symlink/
+ * junction thoát gốc như files.ts/intake — gate P6.4.1: commit gợi ý
+ * không được ghi ra ngoài dự án qua thư mục alarms là symlink).
+ * Kiểm tổ tiên tồn tại gần nhất của đích.
+ */
+async function alarmsPathInsideProject(dir: string): Promise<boolean> {
+  let rootReal: string;
+  try {
+    rootReal = await realpath(dir);
+  } catch {
+    return true; // gốc không đọc được: để readFile báo lỗi/ENOENT như cũ
+  }
+  let probe = join(dir, 'alarms', 'alarms.yaml');
+  for (;;) {
+    try {
+      const real = await realpath(probe);
+      const rel = relative(rootReal, real);
+      return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel));
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+      const parent = dirname(probe);
+      if (parent === probe) return false;
+      probe = parent;
+    }
+  }
+}
+
+function symlinkDiag(): Diagnostic {
+  return almDiag('ALM-E001', `${ALARMS_REL_PATH} thoát gốc dự án qua symlink — bị chặn, không đọc/ghi`);
+}
+
 /** Đọc + parse + validate alarms.yaml; vắng file = rỗng + etag null. */
 export async function loadAlarmsFile(
   dir: string,
   tags: readonly TagDef[],
   equipment: readonly EquipmentInstance[],
 ): Promise<{ file: AlarmsFile; etag: string | null; diagnostics: Diagnostic[] }> {
+  if (!(await alarmsPathInsideProject(dir))) {
+    return { file: EMPTY_ALARMS_FILE, etag: null, diagnostics: [symlinkDiag()] };
+  }
   let text: string;
   try {
     text = await readFile(join(dir, 'alarms', 'alarms.yaml'), 'utf8');
@@ -266,6 +301,33 @@ export class AlarmService {
         almDiag('ALM-E008', `${ALARMS_REL_PATH} đã đổi từ lúc preview (etag lệch) — preview lại rồi tick lại`),
       ]);
     }
+    if (new Set(selectedIds).size !== selectedIds.length) {
+      throw new AlarmServiceError(409, [
+        almDiag('ALM-E008', 'danh sách tick chứa id trùng — bỏ tick trùng rồi commit lại, chưa ghi file'),
+      ]);
+    }
+    if (!(await alarmsPathInsideProject(this.#opts.dir))) {
+      throw new AlarmServiceError(400, [symlinkDiag()]);
+    }
+    // Etag phải khớp file TRÊN ĐĨA hiện tại, không chỉ etag trong bộ
+    // nhớ: file sửa ngoài (watcher chưa reload) mà commit ghi đè là
+    // mất thay đổi lặng (gate P6.4.1).
+    let diskEtag: string | null = null;
+    try {
+      const diskText = await readFile(join(this.#opts.dir, 'alarms', 'alarms.yaml'), 'utf8');
+      diskEtag = createHash('sha256').update(diskText, 'utf8').digest('hex');
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw new AlarmServiceError(409, [
+          almDiag('ALM-E008', `không đọc được ${ALARMS_REL_PATH} trên đĩa để kiểm etag: ${err instanceof Error ? err.message : String(err)}`),
+        ]);
+      }
+    }
+    if (diskEtag !== expectedEtag) {
+      throw new AlarmServiceError(409, [
+        almDiag('ALM-E008', `${ALARMS_REL_PATH} trên đĩa đã đổi từ lúc preview (etag đĩa lệch) — preview lại rồi tick lại, chưa ghi đè`),
+      ]);
+    }
     const preview = await this.suggest();
     const byId = new Map(preview.suggestions.map((s) => [s.def.id, s]));
     const chosen = [];
@@ -295,8 +357,17 @@ export class AlarmService {
     const diags = AlarmEngine.validate(next, this.#opts.tags, this.#opts.equipment);
     if (diags.length > 0) throw new AlarmServiceError(400, diags);
     const text = serializeAlarmsYaml(next);
+    // File ghi ra phải parse lại được ngay: chặn ghi định nghĩa mà
+    // lần mở sau tự chặn mở dự án (id dài/trùng/lớp lạ — gate P6.4.1).
+    const reparsed = parseAlarmsYaml(text, ALARMS_REL_PATH);
+    if (reparsed.file === undefined || reparsed.diagnostics.length > 0) {
+      throw new AlarmServiceError(400, reparsed.diagnostics);
+    }
     const abs = join(this.#opts.dir, 'alarms', 'alarms.yaml');
     await mkdir(dirname(abs), { recursive: true });
+    if (!(await alarmsPathInsideProject(this.#opts.dir))) {
+      throw new AlarmServiceError(400, [symlinkDiag()]);
+    }
     const tmp = `${abs}.tmp-${randomUUID()}`;
     await writeFile(tmp, text, 'utf8');
     await rename(tmp, abs);

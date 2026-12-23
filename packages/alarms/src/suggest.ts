@@ -38,7 +38,17 @@ export const SUGGEST_CLASSES: Record<string, AlarmClass> = {
 
 function sanitizeId(raw: string): string {
   const cleaned = raw.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return `ALM_${cleaned === '' ? 'X' : cleaned}`;
+  const id = `ALM_${cleaned === '' ? 'X' : cleaned}`;
+  // ALARM_ID_RE tối đa 128 ký tự, gợi ý còn gắn _H/_L: tag tên dài
+  // phải cắt + hash tất định của tên gốc (tránh trùng sau cắt), nếu
+  // không commit sẽ ghi file không parse lại được (gate P6.4.1).
+  if (id.length <= 120) return id;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `${id.slice(0, 111)}_${hash.toString(16).padStart(8, '0')}`;
 }
 
 function round2(v: number): number {

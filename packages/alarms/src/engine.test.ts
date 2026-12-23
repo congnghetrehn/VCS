@@ -257,3 +257,82 @@ describe('suggest preview', () => {
     expect(preview.suggestions.every((s) => s.evidence.length > 10)).toBe(true);
   });
 });
+
+describe('gate P6.4.1: shelve/suppress/restore biên', () => {
+  const SHELVABLE = `${HEAD}alarms:\n  - { id: A1, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: x, en: y } }\n`;
+
+  it('shelve hết hạn đúng bước điều kiện đã mất: không activated+cleared giả', () => {
+    const { eng, values } = engine(SHELVABLE, { FN01_FAULT: false });
+    eng.step(0, 1000);
+    eng.shelve('A1', 5000, 'e', 'engineer');
+    values['FN01_FAULT'] = true;
+    eng.step(1000, 1000); eng.step(4000, 1000);
+    values['FN01_FAULT'] = false;
+    eng.step(5000, 1000);
+    expect(eng.stateOf('A1')).toBe('normal');
+    expect(eng.drainEvents().map((e) => e.kind)).toEqual(['shelved', 'unshelved']);
+  });
+
+  it('shelve hết hạn khi đang suppress: không kích hoạt, hết suppress mới phát', () => {
+    const yaml = `${HEAD}alarms:\n  - { id: A1, source: FN01_FAULT, type: discrete, shelvable: true, suppressWhen: MAINT, class: warning, message: { vi: x, en: y } }\n`;
+    const { eng, values } = engine(yaml, { FN01_FAULT: false, MAINT: false });
+    eng.step(0, 1000);
+    eng.shelve('A1', 5000, 'e', 'engineer');
+    values['FN01_FAULT'] = true;
+    eng.step(1000, 1000);
+    values['MAINT'] = true;
+    eng.step(2000, 1000);
+    eng.step(5000, 1000); // hết shelve nhưng còn suppress
+    expect(eng.stateOf('A1')).toBe('normal');
+    values['MAINT'] = false;
+    eng.step(6000, 1000);
+    expect(eng.stateOf('A1')).toBe('active-unack');
+    expect(eng.drainEvents().map((e) => `${e.kind}@${String(e.simMs)}`)).toEqual([
+      'shelved@0', 'suppressed@2000', 'unshelved@5000', 'unsuppressed@6000', 'activated@6000',
+    ]);
+  });
+
+  it('restore snapshot hỏng bị chặn ALM-E001 và engine giữ nguyên', () => {
+    const { eng } = engine(SHELVABLE, { FN01_FAULT: false });
+    eng.step(0, 1000);
+    expect(() => {
+      eng.restore({ version: 1, simMs: -5, alarms: { A1: { state: 'bogus', condition: 'yes', suppressed: false, onSinceMs: null, offSinceMs: null, activeSinceMs: null, shelvedUntilMs: 'soon', deferred: null, lastValue: null, prevRate: null } } });
+    }).toThrow(AlarmError);
+    expect(eng.stateOf('A1')).toBe('normal');
+    expect(eng.simMs).toBe(0);
+  });
+
+  it('ackWriteTag mà host không cấp writeTag: ALM-W002, không im lặng', () => {
+    const yaml = `${HEAD}alarms:\n  - { id: A1, source: FN01_FAULT, type: discrete, ackWriteTag: ACK_PLC, class: warning, message: { vi: x, en: y } }\n`;
+    const file = parseAlarmsYaml(yaml).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    const eng = new AlarmEngine(file, { tags: TAGS, host: { readTag: () => true } });
+    eng.step(0, 1000);
+    expect(eng.ack('A1', 'e', 'engineer').diagnostics.map((d) => d.code)).toEqual(['ALM-W002']);
+  });
+
+  it('validate file dựng trong code: id trùng/lớp lạ/id sai bị chặn', () => {
+    const base = parseAlarmsYaml(SHELVABLE).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    const def = base.alarms[0] as NonNullable<(typeof base.alarms)[0]>;
+    const dup = { classes: base.classes, alarms: [def, { ...def }] };
+    expect(AlarmEngine.validate(dup, TAGS).map((d) => d.code)).toContain('ALM-E002');
+    const noClass = { classes: {}, alarms: [def] };
+    expect(AlarmEngine.validate(noClass, TAGS).map((d) => d.code)).toContain('ALM-E002');
+    const badId = { classes: base.classes, alarms: [{ ...def, id: `A${'x'.repeat(200)}` }] };
+    expect(AlarmEngine.validate(badId, TAGS).map((d) => d.code)).toContain('ALM-E001');
+  });
+
+  it('suggest tag tên rất dài: id cắt + hash, vẫn hợp lệ và tất định', () => {
+    const longTag: TagDef = {
+      name: `AI_${'X'.repeat(200)}`, type: 'Real', area: 'I', address: '%IW0', controller: 'plc1',
+      signal: { kind: 'AI', scaling: { rawMin: 0, rawMax: 1000, engMin: 0, engMax: 200 } },
+    };
+    const a = suggestAlarms({ tags: [longTag], existing: { classes: {}, alarms: [] } });
+    const b = suggestAlarms({ tags: [longTag], existing: { classes: {}, alarms: [] } });
+    expect(a.suggestions.map((s) => s.def.id)).toEqual(b.suggestions.map((s) => s.def.id));
+    for (const s of a.suggestions) expect(s.def.id.length).toBeLessThanOrEqual(128);
+    expect(AlarmEngine.validate(
+      { classes: a.classesToAdd, alarms: a.suggestions.map((s) => s.def) },
+      [longTag],
+    )).toEqual([]);
+  });
+});
