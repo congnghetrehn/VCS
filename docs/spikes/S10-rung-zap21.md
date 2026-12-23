@@ -8,6 +8,7 @@
 - [Kết luận](#kết-luận)
 - [Quyết định đề xuất](#quyết-định-đề-xuất)
 - [Việc tiếp theo](#việc-tiếp-theo)
+- [Phụ lục 2026-12-23 — diff `_mod.zap21` thật (X-013)](#phụ-lục-2026-12-23--diff-_modzap21-thật-x-013)
 
 Câu hỏi: rung 0.1.0 có đọc đúng archive `.zap21` do TIA V21.0 base tạo không, đúng tới mức nào so với exporter Openness (nguồn chuẩn VCS), phần thiếu có được báo tường minh không, và fingerprint/diff có đủ tin cậy cho baseline FAT không? Plan + ngưỡng nghiêm đã chốt: docs/spikes/S10-rung-zap21-plan.md (PR #182).
 
@@ -64,3 +65,13 @@ Giới hạn bằng chứng: hai project tổng hợp nhỏ, LAD/SCL, không GRA
 1. Pha 2 tùy chọn: bản `_mod.zap21` sửa 1 hằng số + 1 comment để kiểm diff thay đổi chủ đích (kỳ vọng đúng 1 logic + 1 tài liệu).
 2. Mẫu lớn hơn/có GRAPH-FBD-safety trước khi mở rộng phạm vi kết luận.
 3. Phase tích hợp intake/viewer vào wizard M6/vendor registry M10+ theo quyết định trên, kèm checklist hardening zip/XML của rung cho zip import.
+
+## Phụ lục 2026-12-23 — diff `_mod.zap21` thật (X-013)
+
+ĐÃ CHẠY trên rig của anh Tiến + VM: copy `VCS_S3_Openness_V21` thành bản `_mod`, sửa đúng 1 hằng số logic **10 → 11** ở pin B của `FC_Calc` trong `Main` (OB1, cạnh `Tag_5`) và thêm comment network **"S10 mod diff test"**, compile 0 lỗi, Save, Archive `VCS_S3_Openness_v21_mod.zap21` (434.201 byte; bản gốc 437.488 byte). File không commit vào repo.
+
+- `rung open --json` bản `_mod` exit 0, counts không đổi (programs 8, data_types 1, tags 33, routines 4, rungs 6, text_lines 3, diagnostics info 1); fingerprint gốc `ef51f292…d11b66` → `_mod` `77a39892…be69`, khác nhau đúng kỳ vọng.
+- `rung diff` gốc → `_mod` exit 1 (có thay đổi): đúng **1 change category logic**, "The pin B of FC_Calc \"Tag_5\" changed from 10 to 11", `Main/Main/rung 2`, 5 networks unchanged, verdict "Two versions of one program". Chiều ngược `_mod` → gốc exit 1, đúng 11 → 10, cảnh báo thứ tự thời gian đúng. Không false diff logic nào.
+- **PHÁT HIỆN QUAN TRỌNG — comment network không được đọc:** "S10 mod diff test" không xuất hiện trong model rung (grep 0 lần trong open/diff JSON, `comment=null` cả hai phía) và diff không báo thay đổi tài liệu; diagnostics cũng không nêu tên việc không đọc network comment. Đây là thiếu mà không báo, khác hẳn protected ở phần chính.
+
+Kết luận cập nhật: điều kiện tiên quyết P6.8.3 về **diff logic thật ĐẠT** — diff `.zap21`-so-`.zap21` bắt đúng thay đổi hằng số, sạch false diff, cả hai chiều. **Diff comment network KHÔNG ĐẠT**: network comment LAD không được rung 0.1.0 đọc từ `.zap21` và không có diagnostic nêu tên, nên diff tài liệu qua rung chưa dùng làm bằng chứng và không kết luận đạt trọn "1 logic + 1 tài liệu". Rung vẫn chỉ intake/tư vấn; exporter Openness vẫn là nguồn chuẩn FAT. Theo dõi ở docs/open-questions.md/OQ-621 (phần comment còn mở) và docs/open-questions.md/OQ-632.
