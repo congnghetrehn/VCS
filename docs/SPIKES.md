@@ -75,7 +75,7 @@
 
 ## S10 — rung đọc `.zap21` không cần TIA (đã chạy 2026-12-22)
 - **Plan/báo cáo:** `docs/spikes/S10-rung-zap21-plan.md`, `docs/spikes/S10-rung-zap21.md`; plan tích hợp `docs/plans/M6.8-rung-intake.md`, phase đầu `docs/plans/P6.8.1.md`.
-- **Kết quả:** ĐẠT intake/viewer (inventory + tag table khớp 100% mẫu S3/probe, protected kín + diagnostic nêu tên, file hỏng từ chối rõ); ĐẠT MỘT PHẦN diff/baseline (fingerprint `.zap21`-so-`.zap21` ổn định, so chéo export còn false diff protected/dấu ngoặc kép, diff `_mod` CHƯA CHẠY chờ rig — docs/OWNER-INBOX.md/X-013).
+- **Kết quả:** ĐẠT intake/viewer (inventory + tag table khớp 100% mẫu S3/probe, protected kín + diagnostic nêu tên, file hỏng từ chối rõ); ĐẠT MỘT PHẦN diff/baseline (fingerprint `.zap21`-so-`.zap21` ổn định, so chéo export còn false diff protected/dấu ngoặc kép, diff `_mod` thật ĐÃ CHẠY 2026-12-23: logic 10→11 bắt đúng sạch false diff hai chiều, nhưng comment network LAD không được đọc và không diagnostic nêu tên — docs/OWNER-INBOX.md/X-013, phụ lục trong báo cáo S10).
 - **Quyết định:** M6.8 rung chỉ intake/tư vấn, đóng gói ghim version + SHA-256, không tự tải/PATH; exporter Openness nguồn chuẩn FAT/interface protected.
 
 ## Mẫu `docs/spikes/Sx-<tên>.md`
