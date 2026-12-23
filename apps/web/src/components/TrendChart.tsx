@@ -44,6 +44,7 @@ export function TrendChart(props: TrendChartProps) {
       viewBox={`0 0 ${String(WIDTH)} ${String(height)}`}
       className="w-full rounded border border-line bg-surface"
       role="img"
+      aria-label={props.pens.map((pen) => pen.label).join(', ')}
       data-testid={props.testId ?? 'trend-chart'}
       onPointerMove={handlePointer}
       onPointerLeave={() => props.onCursor?.(null)}

@@ -198,4 +198,9 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Operator log: START_PB momentary press/release rows on the overview screen, filters and CSV/JSON export, light theme',
     ['Actor/vai/kind/tag/giá trị/màn hình/sim ms/thời gian thật', 'Trainee chỉ ghi không đọc', 'Xóa tường minh engineer kèm lý do và audit'],
     ['Actor/role/kind/tag/value/screen/sim ms/wall time', 'Trainees write only, never read', 'Engineer explicit delete with reason and audit']),
+  shot('hmi-trends-light', 'hmi-trends', 'light',
+    'Màn Trend dự án Motor Interlock: biểu đồ pen lịch sử tag theo sim time, legend nhãn pen, chế độ live/lịch sử/ghim và nút xuất CSV/PNG, giao diện sáng',
+    'Motor Interlock Trend screen: tag-history pen chart by sim time, pen-label legend, live/history/pinned modes and CSV/PNG export buttons, light theme',
+    ['Pen tag vẽ từ lịch sử bền epoch/sim ms', 'Con trỏ đọc giá trị từng pen (step-fill)', 'Xuất CSV/PNG theo vai; sửa pen/retention chỉ engineer'],
+    ['Tag pens drawn from durable epoch/sim-ms history', 'Cursor reads each pen value (step-fill)', 'Role-gated CSV/PNG export; pen/retention editing is engineer-only']),
 ];

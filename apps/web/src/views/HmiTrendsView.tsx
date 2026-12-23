@@ -444,7 +444,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
             {pens.map((pen) => {
               const value = cursor.find((c) => c.penId === pen.id)?.value;
               return (
-                <span key={pen.id}>
+                <span key={pen.id} data-testid={`trend-legend-${pen.id}`}>
                   <span
                     aria-hidden="true"
                     style={{ color: tokenColorVar(pen.color), fontWeight: 700 }}
@@ -509,7 +509,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
                 </label>
               </div>
               {pens.map((pen, index) => (
-                <div key={`${pen.id}-${String(index)}`} className="flex flex-wrap items-end gap-2">
+                <div key={`${pen.id}-${String(index)}`} className="flex flex-wrap items-end gap-2" data-testid={`trend-pen-row-${pen.id}`}>
                   <label className="text-sm">
                     {t(lang, 'hmi.trend.penTag')}
                     <select
@@ -524,6 +524,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
                   <label className="text-sm">
                     {t(lang, 'hmi.trend.penLabel')}
                     <input className={inputClassName} value={pen.label}
+                      data-testid={`trend-pen-label-${pen.id}`}
                       onChange={(e) => { updatePen(index, { label: e.target.value }); }} />
                   </label>
                   <label className="text-sm">
@@ -536,6 +537,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
                   <label className="text-sm">
                     {t(lang, 'hmi.trend.penStyle')}
                     <select className={inputClassName} value={pen.style}
+                      data-testid={`trend-pen-style-${pen.id}`}
                       onChange={(e) => { updatePen(index, { style: e.target.value as 'line' | 'step' }); }}>
                       <option value="line">line</option>
                       <option value="step">step</option>
