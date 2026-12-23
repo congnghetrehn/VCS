@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 import { lagStep, rateLimitStep } from '../delay.js';
-import type { EquipmentModel } from '../registry.js';
+import { memRoles, type EquipmentModel } from '../registry.js';
 
 /**
  * Tham số motor_vfd (M2 §7.2 — 9 tham số + `faultNC` thêm theo OQ-269).
@@ -122,6 +122,7 @@ export const motorVfdModel: EquipmentModel<MotorVfdParams, MotorVfdState> = {
       synonyms: ['CUR', 'CURRENT', 'AMP', 'I_ACT'],
       descKeywords: ['current', 'amp', 'dòng', 'dòng điện', 'strom'],
     },
+    ...memRoles('hmiStart', 'hmiStop', 'hmiAuto', 'hmiMan', 'hmiReset', 'hmiSetpoint'),
   ],
   paramsSchema: motorVfdParamsSchema,
   defaultParams: {

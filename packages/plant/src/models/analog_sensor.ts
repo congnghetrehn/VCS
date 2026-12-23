@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { engToRaw } from '../adapter.js';
 import { lagStep } from '../delay.js';
-import type { EquipmentModel, ModelSlots, StepCtx } from '../registry.js';
+import { memRoles, type EquipmentModel, type ModelSlots, type StepCtx } from '../registry.js';
 
 // engMin/engMax/unit bắt buộc (OQ-284): zod optional + refine bắt buộc có mặt
 // (defaultParams không thể chứa giá trị mặc định cho trường "không default").
@@ -52,6 +52,7 @@ export const analogSensorModel: EquipmentModel<AnalogSensorParams, AnalogSensorS
       synonyms: ['RAW', 'PV', 'VALUE', 'MEAS'],
       descKeywords: ['measure', 'sensor', 'value', 'đo', 'giá trị đo', 'messwert'],
     },
+    ...memRoles('hmiReset'),
   ],
   paramsSchema: analogSensorParamsSchema,
   defaultParams: DEFAULT_PARAMS,

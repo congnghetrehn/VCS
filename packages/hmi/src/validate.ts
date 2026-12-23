@@ -113,6 +113,30 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
         ),
       );
     }
+    if (widget.type === 'symbol' && widget.onClick !== undefined && 'openFaceplate' in widget.onClick) {
+      const target = widget.onClick.openFaceplate === true ? widget.equipment : widget.onClick.openFaceplate;
+      if (target === undefined) {
+        diagnostics.push(diag('HMI-E009', 'error',
+          `widget '${widget.id}' (${path}): onClick openFaceplate:true cần widget.equipment`,
+          undefined, 'Gán equipment cho symbol hoặc ghi openFaceplate là id thiết bị.'));
+      } else if (ctx.equipment[target] === undefined) {
+        diagnostics.push(diag('HMI-E009', 'error',
+          `widget '${widget.id}' (${path}): faceplate thiết bị '${target}' không tồn tại`,
+          undefined, 'Kiểm tra id thiết bị trong equipment.yaml.'));
+      }
+    }
+    if (widget.type === 'symbol' && widget.onClick !== undefined && 'write' in widget.onClick) {
+      const info = ctx.tags[widget.onClick.write.tag];
+      if (info === undefined) {
+        diagnostics.push(diag('HMI-E002', 'error',
+          `widget '${widget.id}' (${path}): tag onClick '${widget.onClick.write.tag}' không tồn tại`,
+          undefined, 'Kiểm tra tên tag trong tags.yaml (phân biệt hoa/thường).'));
+      } else if (info.writable === false) {
+        diagnostics.push(diag('HMI-W002', 'warning',
+          `widget '${widget.id}' (${path}): tag onClick '${widget.onClick.write.tag}' không writable — click bị vô hiệu`,
+          undefined, 'Tag đích do controller/plant sở hữu; ghi từ HMI chỉ vào tag free/M/DB.'));
+      }
+    }
     if ((widget.type === 'button' || widget.type === 'numeric') && widget.tag !== undefined) {
       const info = ctx.tags[widget.tag];
       if (info === undefined) {
