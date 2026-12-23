@@ -9,10 +9,15 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { cp, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const PORT = 4174;
 const BASE = `http://127.0.0.1:${String(PORT)}`;
+
+// P6.4.3: designer trong shell bị sidebar/panel bóp canvas ở viewport
+// 1280 — kéo 10 đơn vị logic chỉ còn ~4px client, dưới ngưỡng cử chỉ
+// tin cậy. Màn hình kỹ thuật rộng là điều kiện vận hành designer.
+test.use({ viewport: { width: 1920, height: 1080 } });
 
 let server: ChildProcess | undefined;
 let tmpDir: string | undefined;
@@ -53,6 +58,21 @@ test.afterAll(async () => {
   }
 });
 
+// P6.4.3: nav HMI vào workspace; runtime/designer là route riêng
+// mở từ thẻ màn hình (không còn toggle mode trong legacy HmiView).
+async function openHmiScreen(page: Page, mode: 'runtime' | 'designer'): Promise<void> {
+  // Từ legacy: nút nav-hmi; từ runtime/designer/workspace shell: link
+  // về workspace (exit designer cũng về workspace, không có nav-hmi).
+  if ((await page.getByTestId('hmi-workspace-view').count()) === 0) {
+    const back = page.getByTestId('hmi-back-workspace');
+    if ((await back.count()) > 0) await back.click();
+    else await page.getByTestId('nav-hmi').click();
+  }
+  await expect(page.getByTestId('hmi-workspace-view')).toBeVisible();
+  await page.getByTestId(`hmi-open-${mode}-overview`).click();
+  await expect(page.getByTestId(`hmi-${mode}-view`)).toBeVisible();
+}
+
 test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ page, context }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
@@ -63,9 +83,8 @@ test('E2E HMI runtime: overview render + START momentary giữ/nhả', async ({ 
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
-  await page.getByTestId('nav-hmi').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await expect(page.getByTestId('hmi-screen-select')).toHaveValue('overview');
   await expect(page.getByTestId('hmi-runtime').getByText('Motor Interlock — Overview')).toBeVisible();
   const startBtn = page.getByTestId('hmi-button-btn-start');
   await expect(startBtn).toBeVisible();
@@ -92,7 +111,7 @@ test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11
   await expect(tagsPage.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   await expect(tagsPage.getByTestId('value-START_PB')).toHaveText('FALSE');
 
-  await page.getByTestId('nav-hmi').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
   const startBtn = page.getByTestId('hmi-button-btn-start');
   await expect(startBtn).toBeEnabled();
@@ -118,10 +137,7 @@ test('E2E HMI runtime: momentary nhả khi pointercancel / blur cửa sổ (§11
 test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publish → hết', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   await page.getByTestId('hmi-palette-text').click();
@@ -137,11 +153,12 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
   await page.getByTestId('hmi-publish').click();
   await put1;
   await page.getByTestId('hmi-designer-exit').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
   await expect(page.getByText('E2E-DESIGNER')).toBeVisible();
 
   // Dọn: xóa widget vừa thêm rồi Publish lại.
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
   {
     const canvasEl = page.getByTestId('hmi-canvas');
@@ -165,9 +182,7 @@ test('E2E HMI designer: thêm text → Publish → runtime thấy; xóa → Publ
 test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nudge → undo → Delete/undo', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   // Tọa độ logic màn hình 1280×720 → client theo bounding box canvas.
@@ -224,9 +239,7 @@ test('E2E HMI designer Phase 1: rubber-band chọn 2 nút → Shift+click → nu
 test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọn, mỗi thao tác một undo', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   const canvas = page.getByTestId('hmi-canvas');
@@ -282,9 +295,7 @@ test('E2E HMI designer Phase 2: kéo widget → resize góc → kéo tập chọ
 test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con → copy/paste → Publish → Ungroup', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   const canvas = page.getByTestId('hmi-canvas');
@@ -360,6 +371,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
   await page.getByTestId('hmi-publish').click();
   await put1;
   await page.getByTestId('hmi-designer-exit').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
   const runtimeBox = await page.getByTestId('hmi-runtime').boundingBox();
   const startBox = await page.getByTestId('hmi-button-btn-start').boundingBox();
@@ -370,7 +382,7 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
 
   // Dọn: vào lại designer, Ungroup bằng phím tắt, nudge cụm về (60,330),
   // Publish khôi phục màn hình gốc cho test khác.
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
   const groupClick = await at(150, 358);
   await page.mouse.click(groupClick.x, groupClick.y);
@@ -388,15 +400,14 @@ test('E2E HMI designer Phase 3: Group → kéo cụm → vào trong sửa con �
   await page.getByTestId('hmi-publish').click();
   await put2;
   await page.getByTestId('hmi-designer-exit').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
 });
 
 test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua thoát/vào designer', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   const canvas = page.getByTestId('hmi-canvas');
@@ -437,11 +448,12 @@ test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua tho�
   await expect(info).toContainText('(380, 330)');
   await page.keyboard.press('Control+c');
   await page.getByTestId('hmi-designer-exit').click();
+  await openHmiScreen(page, 'runtime');
   await expect(page.getByTestId('hmi-runtime')).toBeVisible();
 
   // Vào lại designer cùng phiên: clipboard còn, dán btn-reset_2 (400,350);
   // Ctrl+D nhân bản tiếp (420,370); xóa cả hai bản sao.
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
   await expect(page.getByTestId('hmi-paste')).toBeEnabled();
   await page.getByTestId('hmi-paste').click();
@@ -462,9 +474,7 @@ test('E2E HMI designer Phase 3: lock chặn kéo/xóa; clipboard sống qua tho�
 test('E2E HMI designer Phase 4: lưới + trợ giúp + zoom/pan, kéo/chọn/resize đúng tọa độ dưới viewport', async ({ page }) => {
   await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
-  await page.getByTestId('nav-hmi').click();
-  await expect(page.getByTestId('hmi-runtime')).toBeVisible();
-  await page.getByTestId('hmi-mode-design').click();
+  await openHmiScreen(page, 'designer');
   await expect(page.getByTestId('hmi-designer')).toBeVisible();
 
   const canvas = page.getByTestId('hmi-canvas');

@@ -231,6 +231,12 @@ export class HmiStore {
     }
     for (const name of names.filter((n) => n.endsWith('.json')).sort()) {
       const file = `hmi/symbols/${name}`;
+      // Symlink file/thư mục thoát gốc dự án: không đọc symbol ngoài
+      // dự án (ghi/xóa đã chặn; đọc cũng phải chặn — gate P6.4.3).
+      if (!(await this.#pathInsideProject(join(this.#symbolsDir(), name)))) {
+        errors.push(hmiE001(`symbol '${file}' thoát gốc dự án qua symlink — không đọc`, file));
+        continue;
+      }
       let text: string;
       try {
         text = await readFile(join(this.#symbolsDir(), name), 'utf8');
@@ -308,6 +314,13 @@ export class HmiStore {
         ok: false,
         code: 'invalid',
         diagnostics: [hmiE001(`id symbol '${id}' không hợp lệ (chỉ a-z 0-9 _ -, tối đa 64 ký tự)`, `hmi/symbols/${id}.json`)],
+      };
+    }
+    if (!(await this.#pathInsideProject(this.#symbolPath(id)))) {
+      return {
+        ok: false,
+        code: 'invalid',
+        diagnostics: [hmiE001(`symbol 'hmi/symbols/${id}.json' thoát gốc dự án qua symlink — không đọc`, `hmi/symbols/${id}.json`)],
       };
     }
     let text: string;

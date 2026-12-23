@@ -350,6 +350,22 @@ function validateDataAttr(name: string, value: string, diagnostics: Diagnostic[]
   }
 }
 
+/**
+ * Giải mã CSS escape (`\72` → `r`, `\(` → `(`) để kiểm tra: thuộc tính
+ * trình bày SVG (fill/stroke/clip-path/…) được trình duyệt phân tích như
+ * giá trị CSS, nên `u\72l(http://…)` tính thành external url() thật
+ * (gate P6.4.3 đo bằng Chromium) — kiểm trên chuỗi gốc sẽ lọt.
+ */
+function decodeCssEscapes(value: string): string {
+  return value.replace(/\\([0-9a-fA-F]{1,6})[ \t\r\n\f]?|\\([\s\S])/g, (_whole, hex?: string, ch?: string) => {
+    if (hex !== undefined) {
+      const num = Number.parseInt(hex, 16);
+      return num === 0 || num > 0x10ffff ? '\uFFFD' : String.fromCodePoint(num);
+    }
+    return ch ?? '';
+  });
+}
+
 function validateAttr(
   elementName: string,
   attr: SvgAttr,
@@ -370,11 +386,15 @@ function validateAttr(
     return;
   }
   const value = attr.value.trim();
+  // Bản CSS đã giải mã escape + bỏ comment để kiểm scheme/url: trình
+  // duyệt giải mã escape khi phân tích thuộc tính trình bày, nên
+  // `u\72l(http://…)`/`url/*x*/(http://…)` phải bị chặn như url() thường.
+  const cssValue = decodeCssEscapes(value.replace(/\/\*[\s\S]*?\*\//g, ''));
   // Scheme độc mã hóa khoảng trắng/ký tự điều khiển (java\tscript:) —
   // trình duyệt bỏ qua các ký tự đó khi phân tích URI nên phải chặn
   // trên bản đã nén, không chỉ chuỗi gốc (P6.4.3).
   let compact = '';
-  for (const ch of value.toLowerCase()) {
+  for (const ch of cssValue.toLowerCase()) {
     const code = ch.codePointAt(0) ?? 0;
     if (code > 0x20 && code !== 0x7f) compact += ch;
   }
@@ -412,19 +432,22 @@ function validateAttr(
   }
   // url(...) trong mọi thuộc tính (fill/stroke/clip-path/…): chỉ
   // url(#id) nội bộ tồn tại; url(http…)/url(data:…)/url(file…) là
-  // external ref bị cấm (Q3=A). Quét không phân biệt hoa/thường.
-  for (const match of value.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
-    const target = (match[2] ?? '').trim();
-    if (!target.startsWith('#') || !ids.has(target.slice(1))) {
-      diagnostics.push(
-        hmiE005(`thuộc tính '${attr.name}' chứa url() không phải id nội bộ tồn tại ('${attr.value}')`),
-      );
+  // external ref bị cấm (Q3=A). Quét không phân biệt hoa/thường, trên
+  // cả chuỗi gốc lẫn bản CSS đã giải mã escape/comment ở trên.
+  for (const text of cssValue === value ? [value] : [value, cssValue]) {
+    for (const match of text.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
+      const target = (match[2] ?? '').trim();
+      if (!target.startsWith('#') || !ids.has(target.slice(1))) {
+        diagnostics.push(
+          hmiE005(`thuộc tính '${attr.name}' chứa url() không phải id nội bộ tồn tại ('${attr.value}')`),
+        );
+        return;
+      }
+    }
+    if (/url\s*\(/i.test(text) && !/url\(\s*(['"]?)#[^'")]+\1\s*\)/i.test(text)) {
+      diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa url() sai dạng ('${attr.value}')`));
       return;
     }
-  }
-  if (/url\s*\(/i.test(value) && !/url\(\s*(['"]?)#[^'")]+\1\s*\)/i.test(value)) {
-    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa url() sai dạng ('${attr.value}')`));
-    return;
   }
   if (attr.name.startsWith('data-')) validateDataAttr(attr.name, attr.value, diagnostics);
 }

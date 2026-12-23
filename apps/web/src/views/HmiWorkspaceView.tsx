@@ -90,9 +90,11 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'hmi.ws.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'hmi.ws.subtitle')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/symbols`}>{t(lang, 'hmi.ws.symbols')}</a>
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/operator-log`}>{t(lang, 'hmi.ws.operatorLog')}</a>
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/alarms`}>{t(lang, 'hmi.ws.alarms')}</a>
+        {/* Điều hướng SPA (không link href reload toàn trang: mất
+            clipboard phiên designer + nối lại WS — gate P6.4.3). */}
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/symbols`); }}>{t(lang, 'hmi.ws.symbols')}</button>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</button>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</button>
       </div>
       {error !== null && (
         <div className="mt-3"><Alert level="error" lang={lang}>{error}</Alert></div>
@@ -156,15 +158,15 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <a className={buttonClassName('primary')} href={`/p/${projectId}/hmi/runtime/${s.id}`}>
+              <button type="button" className={buttonClassName('primary')} data-testid={`hmi-open-runtime-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}`); }}>
                 {t(lang, 'hmi.ws.openRuntime')}
-              </a>
-              <a className={buttonClassName()} href={`/p/${projectId}/hmi/designer/${s.id}`}>
+              </button>
+              <button type="button" className={buttonClassName()} data-testid={`hmi-open-designer-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/designer/${s.id}`); }}>
                 {t(lang, 'hmi.ws.openDesigner')}
-              </a>
-              <a className={buttonClassName('ghost')} href={`/p/${projectId}/hmi/runtime/${s.id}?kiosk=1`}>
+              </button>
+              <button type="button" className={buttonClassName('ghost')} onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}?kiosk=1`); }}>
                 {t(lang, 'hmi.ws.kiosk')}
-              </a>
+              </button>
             </div>
           </article>
         ))}

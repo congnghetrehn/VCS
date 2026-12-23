@@ -110,8 +110,8 @@ export default function HmiOperatorLogView(props: RouteViewProps) {
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'hmi.op.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'hmi.op.subtitle')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/screens`}>{t(lang, 'hmi.ws.title')}</a>
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/symbols`}>{t(lang, 'hmi.ws.symbols')}</a>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>{t(lang, 'hmi.ws.title')}</button>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/symbols`); }}>{t(lang, 'hmi.ws.symbols')}</button>
       </div>
       {!canView && (
         <div className="mt-3">

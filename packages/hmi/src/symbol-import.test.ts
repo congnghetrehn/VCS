@@ -62,6 +62,11 @@ describe('importSvgSymbol — từ chối ồn ào', () => {
     ['handler', '<g onclick="evil()"><circle r="1"/></g>'],
     ['style attr url ngoài', '<circle r="1" style="fill:url(http://evil.example/x)"/>'],
     ['fill url ngoài', '<rect width="1" height="1" fill="url(http://evil.example/x.svg#g)"/>'],
+    // Gate P6.4.3: CSS escape/comment trong thuộc tính trình bày được
+    // trình duyệt giải mã thành external url() thật (đo Chromium).
+    ['fill url CSS escape', '<rect width="1" height="1" fill="u\\72l(http://evil.example/x.svg#g)"/>'],
+    ['clip-path url CSS escape', '<rect width="1" height="1" clip-path="\\75rl(http://evil.example/x.svg#c)"/>'],
+    ['fill url CSS comment', '<rect width="1" height="1" fill="url/*x*/(http://evil.example/x.svg#g)"/>'],
     ['clip-path url data', '<rect width="1" height="1" clip-path="url(data:image/svg+xml,xxx)"/>'],
     ['href ngoài', '<use href="https://evil.example/x.svg#a"/>'],
     ['href treo', '<use href="#khong-co"/>'],

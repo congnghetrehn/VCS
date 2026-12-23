@@ -124,15 +124,15 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
             {screen?.title ?? screenId}
           </h1>
           <div className="mt-3 flex flex-wrap gap-2">
-            <a className={buttonClassName()} href={`/p/${projectId}/hmi/screens`}>
+            <button type="button" className={buttonClassName()} data-testid="hmi-back-workspace" onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>
               {t(lang, 'hmi.runtime.back')}
-            </a>
-            <a className={buttonClassName()} href={`/p/${projectId}/hmi/operator-log`}>
+            </button>
+            <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>
               {t(lang, 'hmi.ws.operatorLog')}
-            </a>
-            <a className={buttonClassName()} href={`/p/${projectId}/hmi/alarms`}>
+            </button>
+            <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>
               {t(lang, 'hmi.ws.alarms')}
-            </a>
+            </button>
           </div>
         </>
       )}

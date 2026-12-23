@@ -179,6 +179,37 @@ describe('HMI workspace + symbol manager routes', () => {
     expect(audit).toContain('hmi.symbol.deleted:my_pump:engineer');
   });
 
+  it('symlink file symbol thoát gốc: đọc/list bị chặn, không lộ nội dung ngoài dự án (gate P6.4.3)', async () => {
+    const { dir, fastify, engineer, trainee, auth } = setup();
+    const outside = mkdtempSync(join(tmpdir(), 'vcs-hmi-outside-file-'));
+    dirs.push(outside);
+    const outsideFile = join(outside, 'linked.json');
+    writeFileSync(
+      outsideFile,
+      JSON.stringify({
+        id: 'linked', title: 'SECRET-TITLE', category: 'x', size: { w: 48, h: 48 },
+        inputs: [], states: [{ name: 'normal', when: 'true' }], svg: '<circle r="1"/>',
+      }),
+    );
+    mkdirSync(join(dir, 'hmi', 'symbols'), { recursive: true });
+    symlinkSync(outsideFile, join(dir, 'hmi', 'symbols', 'linked.json'));
+
+    const read = await fastify.inject({
+      method: 'GET', url: '/api/v1/hmi/symbols/linked', headers: auth(trainee),
+    });
+    expect(read.statusCode).toBe(400);
+    expect(read.body).not.toContain('SECRET-TITLE');
+
+    const workspace = await fastify.inject({
+      method: 'GET', url: '/api/v1/hmi/workspace', headers: auth(engineer),
+    });
+    expect(workspace.statusCode).toBe(200);
+    expect(workspace.body).not.toContain('SECRET-TITLE');
+    const body = workspace.json<{ symbols: Array<{ id: string }>; errors: Array<{ message: string }> }>();
+    expect(body.symbols.find((s) => s.id === 'linked')).toBeUndefined();
+    expect(body.errors.some((e) => e.message.includes('thoát gốc dự án qua symlink'))).toBe(true);
+  });
+
   it('hai import đồng thời cùng id: đúng một thắng', async () => {
     const { fastify, engineer, auth } = setup();
     const payload = { id: 'race_pump', title: 'Bơm', category: 'pumps', svg: GOOD_SVG };

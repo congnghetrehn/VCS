@@ -140,8 +140,8 @@ export default function HmiSymbolsView(props: RouteViewProps) {
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'hmi.sym.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'hmi.sym.subtitle')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/screens`}>{t(lang, 'hmi.ws.title')}</a>
-        <a className={buttonClassName()} href={`/p/${projectId}/hmi/operator-log`}>{t(lang, 'hmi.ws.operatorLog')}</a>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>{t(lang, 'hmi.ws.title')}</button>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</button>
       </div>
       {error !== null && (
         <div className="mt-3"><Alert level="error" lang={lang}>{error}</Alert></div>
