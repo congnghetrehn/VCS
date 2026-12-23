@@ -197,8 +197,7 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
     }
   });
 
-  for (const op of ['ack', 'shelve', 'unshelve'] as const) {
-    fastify.post(`/api/v1/alarms/bulk/${op}`, async (req, reply) => {
+  const bulkHandler = (op: 'ack' | 'shelve' | 'unshelve') => async (req: FastifyRequest, reply: FastifyReply) => {
       const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);
       if (ctx === undefined) return;
       if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
@@ -216,8 +215,10 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
         sendError(reply, err);
         return;
       }
-    });
-  }
+  };
+  fastify.post('/api/v1/alarms/bulk/ack', bulkHandler('ack'));
+  fastify.post('/api/v1/alarms/bulk/shelve', bulkHandler('shelve'));
+  fastify.post('/api/v1/alarms/bulk/unshelve', bulkHandler('unshelve'));
 
   fastify.post('/api/v1/alarms/:id/ack', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);

@@ -12,6 +12,7 @@
 | `ALM-E006` | error | Ack không hợp lệ ở trạng thái hiện tại | Chỉ ack được alarm active-unack hoặc cleared-unack; alarm normal/active-ack không có gì để xác nhận. |
 | `ALM-E007` | error | Alarm không tồn tại | Kiểm id alarm trong alarms/alarms.yaml; danh sách hiện hành qua GET /api/v1/alarms. |
 | `ALM-E008` | error | Commit gợi ý alarm xung đột hoặc file đã đổi từ preview | Chỉ commit mục preview không conflict và etag alarms.yaml khớp lúc preview; preview lại rồi tick lại, không ghi đè lặng. |
+| `ALM-E009` | error | Yêu cầu hàng loạt hoặc cấu hình alarm không hợp lệ | Bulk ack/shelve: bỏ id trùng/rỗng rồi gửi lại (chưa áp dụng mục nào khi yêu cầu sai dạng); sửa cấu hình: kiểm định nghĩa alarms.yaml strict và etag hiện tại. |
 | `ALM-W001` | warning | Gợi ý alarm trùng id hiện có (conflict, không commit được) | Đổi id trong alarms.yaml hoặc bỏ mục gợi ý này; preview không tự ghi đè định nghĩa đang chạy. |
 | `ALM-W002` | warning | Ghi ackWriteTag thất bại | Ack đã ghi lịch sử nhưng ghi tag xác nhận cho PLC lỗi; kiểm quyền ghi/owner của tag và trạng thái controller. |
 | `AUTH-E001` | error | Chưa xác thực hoặc token vai trò không hợp lệ | Gửi Bearer token vai trò (vcs_<role>_…) hợp lệ, hoặc kết nối từ localhost. Token tạo ở workspace.yaml (chỉ lưu băm scrypt). |
