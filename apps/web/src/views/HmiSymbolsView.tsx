@@ -96,8 +96,8 @@ export default function HmiSymbolsView(props: RouteViewProps) {
       await updateHmiSymbol(selected.id, {
         title: editTitle.trim(),
         category: editCategory.trim(),
-        inputs: selected.symbol.inputs,
-        states: selected.symbol.states,
+        inputs: selected.inputs,
+        states: selected.states,
         expectedEtag: selected.etag,
       });
       setNotice(`${t(lang, 'hmi.sym.saved')}: ${selected.id}`);
@@ -124,7 +124,7 @@ export default function HmiSymbolsView(props: RouteViewProps) {
 
   const exportJson = (): void => {
     if (selected === undefined) return;
-    const blob = new Blob([JSON.stringify(selected.symbol, null, 2)], {
+    const blob = new Blob([JSON.stringify(selected, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -170,7 +170,7 @@ export default function HmiSymbolsView(props: RouteViewProps) {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {shown.map((s) => (
           <article key={s.id} className="rounded border border-line p-3" data-testid={`hmi-symbol-card-${s.id}`}>
-            <SymbolPreview symbol={s.symbol} label={s.title} />
+            <SymbolPreview symbol={s} label={s.title} />
             <h2 className="mt-2 font-semibold">
               {s.title} <code className="font-mono text-xs">{s.id}</code>
             </h2>

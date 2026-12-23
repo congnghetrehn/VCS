@@ -2,37 +2,29 @@
 // UI chỉ qua API (guardrail Electron: API base/token cấu hình, không
 // đọc file trực tiếp); lỗi server là Diagnostic có mã.
 import type { Diagnostic } from '@vcs/schemas';
-import type { HmiConfig, HmiScreen, HmiSymbol } from '@vcs/hmi';
+import type { HmiConfig, HmiSymbol } from '@vcs/hmi';
 import { loadToken } from '../shell/ws-v2-client.js';
 
 export interface HmiScreenUsageWire {
   id: string;
   title: string;
-  etag: string;
   isStartScreen: boolean;
   widgetCount: number;
   symbolsUsed: string[];
-  navigatesTo: string[];
   navigatedFrom: string[];
-  unreachable: boolean;
-  screen: HmiScreen;
 }
 
-export interface HmiSymbolUsageWire {
-  id: string;
-  title: string;
-  category: string;
+export interface HmiSymbolUsageWire extends HmiSymbol {
   source: 'standard' | 'project';
   overridesStandard: boolean;
   etag: string | null;
   usedIn: string[];
-  symbol: HmiSymbol;
 }
 
 export interface HmiWorkspaceWire {
   config: HmiConfig | null;
-  startScreenId: string | null;
   screens: HmiScreenUsageWire[];
+  unreachableScreens: string[];
   symbols: HmiSymbolUsageWire[];
   errors: Diagnostic[];
 }

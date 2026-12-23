@@ -932,23 +932,27 @@ export const HELP_CONTENT_EN: HelpContent = {
     ]
   },
   "hmi-screens": {
-    "title": "HMI screens",
-    "purpose": "Existing HMI screen list; new designer/runtime is M6.4.",
-    "when": "Viewing legacy operation screens or preparing M6.4.",
-    "steps": [
-      "Open HMI screen list.",
-      "Pick a screen to view.",
-      "Record designer needs for M6.4."
-    ],
-    "statuses": [
-      "Legacy screens carry a transition banner."
-    ],
-    "errors": [
-      "Screen does not load: check open project and HMI data."
-    ],
-    "limits": [
-      "New HMI designer/runtime not out yet (P6.4.1)."
-    ]
+      "title": "HMI workspace, runtime and designer",
+      "purpose": "Screen grid with thumbnails, symbols used, reached-from, screen templates and runtime/designer/kiosk entry points.",
+      "when": "When creating a screen, checking unreachable screens, or operating/designing a screen.",
+      "steps": [
+          "Search by id/title; read the start-screen badge and unreachable label.",
+          "Use Run to operate, Design to edit, Kiosk to hide page chrome.",
+          "Create from blank/overview/motor templates; the motor template only adds START/STOP buttons when you supply tags.",
+          "In runtime, momentary buttons hold while pressed and release on pointer-up/disconnect; successful writes enter the operator log."
+      ],
+      "statuses": [
+          "Thumbnails are simplified widget shapes; runtime states use text/icons, not colour alone.",
+          "On disconnect: a stale-data banner shows and widgets display ?."
+      ],
+      "errors": [
+          "HMI-E003: no screen with the selected id.",
+          "HMI-E001/HMI-E007: invalid screen/template — read the diagnostic location."
+      ],
+      "limits": [
+          "Templates never invent tags/equipment; no tag means no START/STOP buttons.",
+          "Kiosk does not lock trainees out of the shell yet; hard locking belongs to the training phase."
+      ]
   },
     "overview-intake": {
       "title": "Read a PLC archive without TIA",
@@ -1176,5 +1180,94 @@ export const HELP_CONTENT_EN: HelpContent = {
   "limits": [
     "Alarm diagnostics do not replace FAT conclusions; alarms are operator warnings in simulation and real thresholds need field data."
   ]
-}
+},
+  "overview-hmi": {
+      "title": "HMI workspace, symbols and operator log overview",
+      "purpose": "Map of M6.4 HMI: screen workspace, symbol manager, runtime/designer/kiosk, AlarmList and the append-only operator log.",
+      "when": "When starting HMI operation/design or tracing who wrote a tag.",
+      "steps": [
+          "Open the HMI workspace for screens, thumbnails, start screen and used-where.",
+          "Open the Symbol manager to import SVG or edit project symbol metadata.",
+          "Run the runtime to operate; every successful tag write enters the operator log.",
+          "Read the operator log (engineer/witness/instructor) or AlarmList for alarms."
+      ],
+      "statuses": [
+          "The start screen carries a text badge; unreachable screens are labelled.",
+          "Standard/project/overrides-standard symbols carry text labels with previews."
+      ],
+      "errors": [
+          "HMI-E005: SVG failed the strict sanitizer — fix the SVG, do not bypass it.",
+          "HMI-E007: invalid HMI workspace/symbol/operator-log request or etag conflict."
+      ],
+      "limits": [
+          "Trend HM-03 lands in P6.4.4, faceplate HM-04 in P6.4.5, training in P6.4.6–P6.4.7.",
+          "Kiosk currently only hides page chrome; it does not lock trainees out of the shell."
+      ]
+  },
+  "hmi-symbols": {
+      "title": "Symbol manager and SVG import",
+      "purpose": "Browse standard + project symbols, used-where, import SVG through the strict sanitizer, edit metadata and delete project symbols by etag.",
+      "when": "When the project needs its own symbols or must override a standard symbol.",
+      "steps": [
+          "Filter by category/search; select a symbol to see used-where.",
+          "Import: enter id/title/category, pick an .svg file or paste SVG, press Import.",
+          "On a project-symbol clash the server returns 409 with the etag; overwrite only via the explicit overwrite button.",
+          "Edit/delete applies to project symbols only; import the same id to override a standard symbol."
+      ],
+      "statuses": [
+          "Standard/Project/Overrides-standard are text labels; previews render only sanitized SVG.",
+          "A successful import reports the id; standard overrides are called out."
+      ],
+      "errors": [
+          "HMI-E005: script/event handler/external ref/data URI/DOCTYPE rejected, nothing written.",
+          "HMI-E007: malformed id, clash without overwrite, or stale etag — reload and retry."
+      ],
+      "limits": [
+          "No PNG import; SVG caps are 512 KB, 2000 elements, depth 64.",
+          "Deleting a used symbol makes screens report it missing; check used-where first."
+      ]
+  },
+  "operator-log": {
+      "title": "Operator log — append-only operation journal",
+      "purpose": "Records who (actor/role) wrote which tag, what value, on which screen, at sim ms and wall time; not editable via the normal API.",
+      "when": "When tracing operator actions, cross-checking FAT, or preparing later training scoring.",
+      "steps": [
+          "Operate in runtime: successful tag writes are logged automatically; Watch writes are not in this log.",
+          "Filter by actor/role/kind/tag; export CSV/JSON as evidence.",
+          "Explicit delete is engineer-only: enter a before-id mark plus reason and confirm; the audit entry remains."
+      ],
+      "statuses": [
+          "Kinds include tag.write, momentary press/release, pulse and release on disconnect/pulse expiry.",
+          "Trainees write only and cannot read even their own rows; witness/instructor read, engineer reads and deletes."
+      ],
+      "errors": [
+          "HMI-E007: delete without mark/reason/confirm is rejected and deletes nothing.",
+          "Exports capped at 5000 rows show a truncated warning — narrow the filter."
+      ],
+      "limits": [
+          "Alarm ack, navigate, force/inject are not in the operator log in P6.4.3.",
+          "Rows are kept indefinitely until an engineer deletes explicitly with audit."
+      ]
+  },
+  "hmi-diagnostics": {
+      "title": "HMI diagnostic codes",
+      "purpose": "Meaning of HMI-E001…E007 and HMI-W001/W002 and how to fix each.",
+      "when": "When a screen/symbol/import/operator-log action reports an HMI code.",
+      "steps": [
+          "Read the code, message and location in the diagnostic.",
+          "Fix the named object (screen, symbol, SVG, etag) and retry.",
+          "Do not bypass the sanitizer: rejecting hostile SVG is correct behaviour."
+      ],
+      "statuses": [
+          "E codes block the action; W codes are warnings to review before FAT."
+      ],
+      "errors": [
+          "HMI-E005: SVG failed the strict sanitizer.",
+          "HMI-E007: invalid workspace/symbol/operator-log request, etag conflict or missing delete confirmation.",
+          "HMI-E003: screen/symbol not found."
+      ],
+      "limits": [
+          "Diagnostics do not replace real-rig verification; vendor symbols need real data."
+      ]
+  },
 };

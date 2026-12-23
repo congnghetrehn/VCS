@@ -1,7 +1,7 @@
 // HMI workspace — @vcs/web (P6.4.3 HM-01): lưới màn hình + thumbnail +
 // dùng-ở-đâu + mẫu màn hình + kiosk. Dữ liệu qua API workspace.
 import { useCallback, useEffect, useState } from 'react';
-import { HMI_SCREEN_TEMPLATES, instantiateScreenTemplate, type HmiScreenTemplateId } from '@vcs/hmi';
+import { HMI_SCREEN_TEMPLATES, instantiateScreenTemplate, type HmiScreen, type HmiScreenTemplateId } from '@vcs/hmi';
 import { can } from '@vcs/schemas';
 import { createHmiClient } from '../api/hmi.js';
 import { fetchHmiWorkspace, type HmiWorkspaceWire } from '../api/hmi-workspace.js';
@@ -19,6 +19,7 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
   const role = useShellStore((s) => s.role);
   const canEdit = role !== null && can(role, 'editDefinitions');
   const [data, setData] = useState<HmiWorkspaceWire | null>(null);
+  const [screenDetails, setScreenDetails] = useState<Record<string, HmiScreen>>({});
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -31,7 +32,22 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
 
   const load = useCallback(async () => {
     try {
-      setData(await fetchHmiWorkspace());
+      const workspace = await fetchHmiWorkspace();
+      setData(workspace);
+      const client = createHmiClient();
+      const details = await Promise.all(
+        workspace.screens.map(async (entry) => {
+          try {
+            const got = await client.getScreen(entry.id);
+            return [entry.id, got.screen] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      setScreenDetails(
+        Object.fromEntries(details.filter((d) => d !== null)),
+      );
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -111,7 +127,12 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
             className="rounded border border-line p-3"
             data-testid={`hmi-screen-card-${s.id}`}
           >
-            <ScreenThumbnail screen={s.screen} label={s.title} />
+            {(() => {
+              const detail = screenDetails[s.id];
+              return detail !== undefined ? (
+                <ScreenThumbnail screen={detail} label={s.title} />
+              ) : null;
+            })()}
             <h2 className="mt-2 font-semibold">
               {s.title} <code className="font-mono text-xs">{s.id}</code>
               {s.isStartScreen && (
@@ -119,7 +140,7 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
                   {t(lang, 'hmi.ws.start')}
                 </span>
               )}
-              {s.unreachable && (
+              {(data?.unreachableScreens.includes(s.id) ?? false) && (
                 <span className="ml-2 rounded border border-line px-1 text-xs">
                   {t(lang, 'hmi.ws.unreachable')}
                 </span>

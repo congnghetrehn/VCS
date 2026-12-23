@@ -11,6 +11,7 @@ import {
   type HmiTagInfo,
 } from '@vcs/hmi';
 import type { TagValue } from '@vcs/schemas';
+import { createHmiClient } from '../api/hmi.js';
 import { createImportClient } from '../api/import.js';
 import { fetchHmiWorkspace, type HmiWorkspaceWire } from '../api/hmi-workspace.js';
 import { HmiDesigner } from '../components/HmiDesigner.js';
@@ -58,16 +59,19 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
   const [equipment, setEquipment] = useState<HmiEquipmentMap>({});
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<{ screen: HmiScreen; etag: string } | null>(null);
+  const [loaded, setLoaded] = useState<{ screen: HmiScreen; etag: string } | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
   useEffect(() => {
     const state = { alive: true };
     void (async () => {
       try {
-        const [workspace, plant] = await Promise.all([
+        const [workspace, plant, got] = await Promise.all([
           fetchHmiWorkspace(),
           createImportClient().getPlant(),
+          createHmiClient().getScreen(screenId).catch(() => null),
         ]);
+        if (got !== null) setLoaded(got);
         if (!state.alive) return;
         setData(workspace);
         setEquipment(
@@ -85,7 +89,7 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
   const entry = data?.screens.find((s) => s.id === screenId);
   const symbols = useMemo(() => {
     const out: Record<string, HmiSymbol> = {};
-    for (const s of data?.symbols ?? []) out[s.id] = s.symbol;
+    for (const s of data?.symbols ?? []) out[s.id] = s;
     return out;
   }, [data]);
   const tags = useMemo(() => {
@@ -109,8 +113,8 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
   const client = useMemo(() => shellWriteClient(), []);
   const getClient = useMemo(() => () => client, [client]);
 
-  const screen = published?.screen ?? entry?.screen;
-  const etag = published?.etag ?? entry?.etag ?? '';
+  const screen = published?.screen ?? loaded?.screen;
+  const etag = published?.etag ?? loaded?.etag ?? '';
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid={`hmi-${props.mode}-view`}>

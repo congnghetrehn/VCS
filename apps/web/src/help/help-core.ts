@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -158,8 +158,26 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     ['INTAKE-E002', 'INTAKE-E005', 'INTAKE-E008', 'INTAKE-E018', 'INTAKE-W002', 'INTAKE-W006'], ['overview-intake', 'intake-diff', 'intake-diagnostics'], ['/help']),
   topic('intake-diagnostics', 'intake', [], ['mã intake', 'intake diagnostics', 'sai checksum', 'thiếu binary', 'doctor fail', 'archive bị từ chối', 'saved state'],
     ['INTAKE-E001', 'INTAKE-E002', 'INTAKE-E003', 'INTAKE-E005', 'INTAKE-E006', 'INTAKE-E007', 'INTAKE-E008', 'INTAKE-E015', 'INTAKE-E016', 'INTAKE-E017', 'INTAKE-E018', 'INTAKE-W001', 'INTAKE-W002', 'INTAKE-W003', 'INTAKE-W005', 'INTAKE-W006'], ['intake-viewer', 'intake-diff', 'intake-cli', 'overview-intake'], ['/p/:p/data/intake', '/help']),
-  topic('hmi-screens', 'shell', ['/p/:p/hmi/screens'], ['hmi', 'màn hình vận hành', 'screen', 'legacy'],
-    [], ['shell'], ['/']),
+  topic('overview-hmi', 'hmi', [], ['tổng quan hmi', 'hmi overview', 'workspace hmi', 'symbol manager', 'operator log', 'kiosk'],
+    ['HMI-E005', 'HMI-E007'], ['hmi-screens', 'hmi-symbols', 'operator-log', 'hmi-diagnostics', 'alarm-list'],
+    ['/p/:p/hmi/screens', '/p/:p/hmi/symbols', '/p/:p/hmi/operator-log', '/p/:p/hmi/alarms', '/help']),
+  topic('hmi-screens', 'hmi', ['/p/:p/hmi/screens', '/p/:p/hmi/runtime/:id', '/p/:p/hmi/designer/:id'],
+    ['hmi workspace', 'màn hình vận hành', 'screen', 'thumbnail', 'dùng ở đâu', 'used where', 'mẫu màn hình', 'template', 'kiosk', 'runtime', 'designer'],
+    ['HMI-E001', 'HMI-E003', 'HMI-E007'], ['overview-hmi', 'hmi-symbols', 'operator-log', 'hmi-diagnostics'],
+    ['/p/:p/hmi/symbols', '/p/:p/hmi/operator-log', '/help']),
+  topic('hmi-symbols', 'hmi', ['/p/:p/hmi/symbols'],
+    ['symbol manager', 'quản lý symbol', 'import svg', 'sanitizer', 'symbol chuẩn', 'ghi đè symbol', 'etag symbol'],
+    ['HMI-E003', 'HMI-E005', 'HMI-E007'], ['overview-hmi', 'hmi-screens', 'hmi-diagnostics'],
+    ['/p/:p/hmi/screens', '/help']),
+  topic('operator-log', 'hmi', ['/p/:p/hmi/operator-log'],
+    ['operator log', 'nhật ký vận hành', 'ai ghi tag', 'append only', 'trainee chỉ ghi', 'xóa tường minh', 'xuất csv operator'],
+    ['HMI-E007'], ['overview-hmi', 'hmi-screens', 'audit'],
+    ['/p/:p/hmi/screens', '/p/:p/audit', '/help']),
+  topic('hmi-diagnostics', 'hmi', [],
+    ['mã hmi', 'hmi diagnostics', 'HMI-E005', 'HMI-E007', 'svg bị từ chối', 'symbol lỗi', 'màn hình lỗi'],
+    ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006', 'HMI-E007', 'HMI-W001', 'HMI-W002'],
+    ['overview-hmi', 'hmi-screens', 'hmi-symbols', 'operator-log'],
+    ['/p/:p/hmi/screens', '/p/:p/hmi/symbols', '/help']),
   topic('overview-alarm', 'alarm', [], ['tổng quan alarm', 'alarm overview', 'cảnh báo', 'ack', 'shelve', 'alarms.yaml', 'alarmlist', 'banner alarm'],
     ['ALM-E001', 'ALM-E006', 'ALM-E009'], ['alarm-list', 'alarm-engine', 'alarm-diagnostics', 'run-events'], ['/p/:p/hmi/alarms', '/p/:p/run/events', '/help']),
   topic('alarm-list', 'alarm', ['/p/:p/hmi/alarms'], ['danh sách alarm', 'alarm list', 'ack hàng loạt', 'bulk ack', 'cấu hình alarm', 'chattering', 'standing alarm', 'flood', 'xuất lịch sử alarm', '@ALM'],
@@ -184,10 +202,7 @@ export const HELP_ROUTE_EXEMPTIONS: Record<string, string> = {
   '/p/:p/controller/capabilities': 'placeholder P6.5.7 (M6.5)',
   '/p/:p/controller/*': 'placeholder catch-all M6.5',
   '/p/:p/run/*': 'placeholder catch-all M6.2',
-  '/p/:p/hmi/designer/:id': 'placeholder P6.4.1 (M6.4)',
-  '/p/:p/hmi/runtime/:id': 'placeholder P6.4.1 (M6.4)',
-  '/p/:p/hmi/symbols': 'placeholder P6.4.1 (M6.4)',
-  '/p/:p/hmi/trends': 'placeholder P6.4.3 (M6.4)',
+  '/p/:p/hmi/trends': 'placeholder P6.4.4 (M6.4)',
   '/p/:p/hmi/*': 'placeholder catch-all M6.4',
   '/p/:p/verify/*': 'placeholder catch-all M6.3',
   '/p/:p/fat/*': 'placeholder catch-all M6.3',
