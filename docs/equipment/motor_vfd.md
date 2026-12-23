@@ -18,6 +18,12 @@ Phiên bản: `1.0.0`
 | `vfdFaultOk` | DI | Bool | không | `VFD_OK`, `VFD_FAULT_OK`, `DRIVE_OK`, `FAULT_OK` |
 | `remote` | DI | Bool | không | `REMOTE`, `REM`, `AUTO_SEL` |
 | `currentFb` | AI | Int (A) | không | `CUR`, `CURRENT`, `AMP`, `I_ACT` |
+| `hmiStart` | MEM | Bool | không |  |
+| `hmiStop` | MEM | Bool | không |  |
+| `hmiAuto` | MEM | Bool | không |  |
+| `hmiMan` | MEM | Bool | không |  |
+| `hmiReset` | MEM | Bool | không |  |
+| `hmiSetpoint` | MEM | Real | không |  |
 
 ## Tham số
 

@@ -15,6 +15,10 @@ Phiên bản: `1.0.0`
 | `fault` | DI | Bool | không | `FAULT`, `FAULT_DI`, `ALARM` |
 | `closedLs` | DI | Bool | không | `CLOSED_LS`, `CLOSE_LS`, `CLOSED_LIMIT`, `LS_CLOSED` |
 | `openLs` | DI | Bool | không | `OPEN_LS`, `OPEN_LIMIT`, `LS_OPEN` |
+| `hmiAuto` | MEM | Bool | không |  |
+| `hmiMan` | MEM | Bool | không |  |
+| `hmiReset` | MEM | Bool | không |  |
+| `hmiSetpoint` | MEM | Real | không |  |
 
 ## Tham số
 
