@@ -1,6 +1,6 @@
 // Client REST /api/v1/alarms/* — @vcs/web (M6 §10.2, P6.4.1).
 // UI chỉ qua API (guardrail Electron); lỗi server là Diagnostic.
-import type { Diagnostic } from '@vcs/schemas';
+import type { AlarmsFile, AlarmStatisticsConfig, Diagnostic } from '@vcs/schemas';
 import { loadToken } from '../shell/ws-v2-client.js';
 
 export interface AlarmViewItem {
@@ -122,4 +122,134 @@ export function alarmExprValues(snap: AlarmSnapshot): Map<string, string | boole
     out.set(`@ALM:${a.id}.shelved`, a.shelvedUntilMs !== null);
   }
   return out;
+}
+
+// --- P6.4.2: bulk/config/stats/history/suggest/export ---
+
+export interface AlarmBulkResult {
+  results: Array<{ id: string; ok: boolean; error?: Diagnostic }>;
+  snapshot: AlarmSnapshot;
+}
+
+export interface AlarmHistoryItem {
+  id: number;
+  alarmId: string;
+  kind: string;
+  fromState: string;
+  toState: string;
+  simMs: number;
+  wallAt: string;
+  actor?: string | null;
+  role?: string | null;
+  value?: number | boolean;
+  detail?: string | null;
+}
+
+export interface AlarmConfigView {
+  file: AlarmsFile;
+  etag: string | null;
+  statistics: AlarmStatisticsConfig;
+}
+
+export interface AlarmStatsView {
+  config: AlarmStatisticsConfig;
+  simMs: number;
+  historyTruncated: boolean;
+  historyPoints: number;
+  rows: Array<{
+    id: string;
+    class: string;
+    state: string;
+    activations: number;
+    transitions: number;
+    maxTransitionsInWindow: number;
+    chattering: boolean;
+    standing: boolean;
+    standingMs: number | null;
+    lastActivatedMs: number | null;
+  }>;
+  chatteringIds: string[];
+  standingIds: string[];
+  flood: { isFlood: boolean; peakActivations: number; peakWindowStartMs: number | null };
+  byClass: Record<string, { total: number; active: number; unack: number }>;
+  totals: { activations: number; transitions: number; acknowledged: number; shelved: number };
+}
+
+export interface AlarmSuggestionView {
+  def: AlarmsFile['alarms'][number];
+  evidence: string;
+  sourceKind: 'tag' | 'ce';
+  conflict?: string;
+}
+
+export interface AlarmSuggestView {
+  suggestions: AlarmSuggestionView[];
+  classesToAdd: AlarmsFile['classes'];
+  etag: string | null;
+  ceLoaded: boolean;
+}
+
+export function bulkAckAlarms(ids: string[]): Promise<AlarmBulkResult> {
+  return postJson('/api/v1/alarms/bulk/ack', { ids });
+}
+
+export function bulkShelveAlarms(ids: string[], durationMs: number): Promise<AlarmBulkResult> {
+  return postJson('/api/v1/alarms/bulk/shelve', { ids, durationMs });
+}
+
+export function bulkUnshelveAlarms(ids: string[]): Promise<AlarmBulkResult> {
+  return postJson('/api/v1/alarms/bulk/unshelve', { ids });
+}
+
+export function fetchAlarmHistory(query: string): Promise<{
+  items: AlarmHistoryItem[];
+  total: number;
+  truncated: boolean;
+}> {
+  return requestJson(`/api/v1/alarms/history?${query}`);
+}
+
+export function fetchAlarmStats(): Promise<AlarmStatsView> {
+  return requestJson('/api/v1/alarms/stats');
+}
+
+export function fetchAlarmConfig(): Promise<AlarmConfigView> {
+  return requestJson('/api/v1/alarms/config');
+}
+
+export function putAlarmConfig(
+  config: unknown,
+  expectedEtag: string | null,
+): Promise<{ ok: boolean; etag: string; snapshot: AlarmSnapshot }> {
+  return requestJson('/api/v1/alarms/config', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ config, expectedEtag }),
+  });
+}
+
+export function fetchAlarmSuggest(): Promise<AlarmSuggestView> {
+  return requestJson('/api/v1/alarms/suggest');
+}
+
+export function commitAlarmSuggest(
+  selected: string[],
+  expectedEtag: string | null,
+): Promise<{ ok: boolean; committed: string[]; etag: string }> {
+  return postJson('/api/v1/alarms/suggest/commit', { selected, expectedEtag });
+}
+
+/** Tải xuất lịch sử CSV/JSON (kèm auth) thành file tải xuống. */
+export async function downloadAlarmHistory(format: 'csv' | 'json', query: string): Promise<void> {
+  const res = await fetch(`/api/v1/alarms/history/export?format=${format}&${query}`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new AlarmApiError(res.status, 'WA-E001', res.statusText);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `alarms-history.${format}`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
