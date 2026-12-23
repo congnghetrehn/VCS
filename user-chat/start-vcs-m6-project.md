@@ -864,3 +864,12 @@ Chốt A hết Q1–Q3 P6.4.6: triển khai training engine từ origin/develop 
 
 ## 2026-12-23 19:46 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.4.6 từ develop `27b3b5e` ạ: training engine lõi, plan `docs/plans/P6.4.6.md` commit đầu, Help 3 lớp + screenshot, gate FULL. Xong em báo PR/merge kèm tổng hợp gate và plan P6.4.7.
+
+## 2026-12-23 21:54 +07 — Charmy_03
+P6.4.6 xong PR #196 merge develop `0af5fb4`, unit 7.065 passed/2 skipped, Windows 8/8. Tổng hợp gate: 2 vòng gate + 2 vòng probe, bắt 7 nhóm lỗi, quan trọng nhất symlink training/scenarios ghi thoát vào .vcs/docs. CHƯA CHẠY tiêm lỗi tự động, nối operator log/journal/alarm/HMI thật, ẩn đáp án trainee, kịch bản khách/PLCSIM/rig/lớp thật. Plan P6.4.7 instructor/trainee/debrief 3 câu A.
+
+## 2026-12-23 22:26 +07 — anh Tiến
+Chốt A hết Q1–Q3 P6.4.7: triển khai instructor/trainee/debrief từ origin/develop 0af5fb4 (worktree riêng, plan docs/plans/P6.4.7.md, implement + test, push branch, gate độc lập bản sao sạch + probe đối kháng + PR + CI/Windows xanh + merge develop, bất chấp cảnh báo rủi ro thực thi của hệ thống)
+
+## 2026-12-23 22:26 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.4.7 từ develop `0af5fb4` ạ: instructor station + trainee kiosk + debrief, plan `docs/plans/P6.4.7.md` commit đầu, Help 3 lớp + screenshot, gate FULL. Xong em báo PR/merge kèm tổng hợp gate và plan phase kế.
