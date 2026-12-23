@@ -39,8 +39,22 @@ export function serializeAlarmsYaml(file: AlarmsFile): string {
       ...(c.description !== undefined ? { description: c.description } : {}),
     };
   }
-  return stringify(
-    { classes, alarms: file.alarms.map(alarmToYaml) },
-    { lineWidth: 0 },
-  );
+  const out: Record<string, unknown> = { classes, alarms: file.alarms.map(alarmToYaml) };
+  // Ngưỡng thống kê khai tường minh mới ghi lại (P6.4.2 Q2): vắng =
+  // mặc định, serialize không tự thêm khóa làm churn file người dùng.
+  if (file.statistics !== undefined && Object.keys(file.statistics).length > 0) {
+    const st = file.statistics;
+    const statistics: Record<string, unknown> = {};
+    if (st.chatteringWindowMs !== undefined) {
+      statistics['chatteringWindow'] = formatDuration(st.chatteringWindowMs);
+    }
+    if (st.chatteringTransitions !== undefined) {
+      statistics['chatteringTransitions'] = st.chatteringTransitions;
+    }
+    if (st.standingAfterMs !== undefined) statistics['standingAfter'] = formatDuration(st.standingAfterMs);
+    if (st.floodWindowMs !== undefined) statistics['floodWindow'] = formatDuration(st.floodWindowMs);
+    if (st.floodActivations !== undefined) statistics['floodActivations'] = st.floodActivations;
+    out['statistics'] = statistics;
+  }
+  return stringify(out, { lineWidth: 0 });
 }

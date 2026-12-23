@@ -11,3 +11,5 @@ export type {
 export { suggestAlarms, SUGGEST_CLASSES } from './suggest.js';
 export type { CeSuggestInput, AlarmSuggestion, AlarmSuggestPreview } from './suggest.js';
 export { serializeAlarmsYaml } from './serialize.js';
+export { computeAlarmStats } from './stats.js';
+export type { AlarmHistoryPoint, AlarmStatRow, AlarmStats } from './stats.js';
