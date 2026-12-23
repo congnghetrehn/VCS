@@ -792,3 +792,24 @@ Dạ, em Charmy chạy tiếp gate P6.4.3 từ bước checkout ạ. Laptop ch�
 
 ## 2026-12-23 14:32 +07 — Charmy_03
 Tiến độ gate P6.4.3: 11 stage đầu xanh (lint/depcheck/typecheck/parity/i18n/contrast/ui-tokens/cheats/hmi-json/build/bundle 272,1 KB), unit đang chạy; còn integration, probe, PR/CI/merge. Anh không cần làm gì, xong em báo verdict + tổng hợp gate + plan P6.4.4.
+
+## 2026-12-23 15:00 +07 — Charmy_03
+P6.4.3 xong PR #193 merge develop `866316d`, unit 6941, Windows 8/8. Tổng hợp gate: 2 vòng VM + 2 CI, bắt 5 nhóm lỗi, quan trọng nhất CSS-escape SVG và symlink symbol. Plan P6.4.4 trend 3 câu A.
+
+## 2026-12-23 15:04 +07 — anh Tiến (qua chat Tailscale)
+P6.4.4 gate VM chuẩn, laptop chạy song song phụ
+
+## 2026-12-23 15:04 +07 — Charmy_03
+Đã ghi nhận ạ: P6.4.4 gate VM chuẩn merge, laptop chạy song song phụ cùng tip, lỗi laptop không chặn merge.
+
+## 2026-12-23 15:04 +07 — anh Tiến (qua chat Tailscale)
+benchmark tiếp. Nếu sau p6.4.4 ko thấy laptop hơn hẳn vm thì giữ nguyên chạy mỗi vm
+
+## 2026-12-23 15:04 +07 — Charmy_03
+Đã ghi nhận: benchmark tiếp ở P6.4.4; sau phase này laptop không hơn hẳn VM thì giữ nguyên gate mỗi VM.
+
+## 2026-12-23 15:05 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.4.4 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 15:05 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.4.4 gate VM chuẩn merge, laptop song song phụ benchmark ạ, commit đầu docs/plans/P6.4.4.md. Xong em báo kèm tổng hợp gate và plan P6.4.5.
