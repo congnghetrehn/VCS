@@ -95,6 +95,28 @@ export const journalEventSchema = z.discriminatedUnion('kind', [
   z.strictObject({ ...eventBase, kind: z.literal('reset') }),
   z.strictObject({
     ...eventBase,
+    kind: z.literal('alarm.ack'),
+    alarmId: z.string().min(1),
+    actor: z.string().min(1),
+    role: z.enum(['engineer', 'witness', 'instructor', 'trainee']),
+  }),
+  z.strictObject({
+    ...eventBase,
+    kind: z.literal('alarm.shelve'),
+    alarmId: z.string().min(1),
+    actor: z.string().min(1),
+    role: z.enum(['engineer', 'witness', 'instructor', 'trainee']),
+    durationMs: z.number().int().positive(),
+  }),
+  z.strictObject({
+    ...eventBase,
+    kind: z.literal('alarm.unshelve'),
+    alarmId: z.string().min(1),
+    actor: z.string().min(1),
+    role: z.enum(['engineer', 'witness', 'instructor', 'trainee']),
+  }),
+  z.strictObject({
+    ...eventBase,
     kind: z.literal('snapshot.restore'),
     // SimSnapshot (kernel) — hình dạng kiểm ở orchestrator.restoreAll,
     // schema chỉ giữ JSON nguyên trạng để không nhân đôi hợp đồng.

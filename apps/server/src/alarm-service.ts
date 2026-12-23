@@ -68,6 +68,16 @@ export interface AlarmServiceOptions {
   writeTag: (name: string, value: TagValue) => void;
   /** Định nghĩa đã validate lúc mở (validateProject); vắng = rỗng. */
   initialFile?: AlarmsFile;
+  /**
+   * Ghi journal đầu vào khi ack/shelve/unshelve thành công (P6.4.2):
+   * host nối InputJournal của bundle; journal tắt = no-op phía host.
+   * Không gọi khi đang replay (suspendHistory) để tránh nhân đôi.
+   */
+  recordJournal?: (
+    input:
+      | { kind: 'alarm.ack' | 'alarm.unshelve'; alarmId: string; actor: string; role: Role }
+      | { kind: 'alarm.shelve'; alarmId: string; actor: string; role: Role; durationMs: number },
+  ) => void;
   initialEtag?: string | null;
 }
 
@@ -199,10 +209,11 @@ export class AlarmService {
   }
 
   /**
-   * Tạm ngưng ghi lịch sử cho transition không-actor (replay bản ghi
-   * trong phiên live chạy lại engine — không được nhân đôi hàng
-   * alarms_history append-only, gate P6.4.1). Ack/shelve của người
-   * dùng (có actor) vẫn ghi. Trả hàm khôi phục (idempotent).
+   * Tạm ngưng ghi lịch sử khi replay bản ghi trong phiên live (P6.4.2
+   * journal ack/shelve): mọi transition kể cả ack có actor đều không
+   * ghi hàng mới — hàng gốc đã có lúc ghi thật, replay chỉ tái tạo
+   * trạng thái. Cũng chặn ghi journal/audit nhân đôi qua ack() trong
+   * lúc replay. Trả hàm khôi phục (idempotent).
    */
   suspendHistory(): () => void {
     this.#historySuspended += 1;
@@ -216,7 +227,7 @@ export class AlarmService {
   }
 
   #onEvent(event: AlarmEvent): void {
-    if (this.#historySuspended > 0 && event.actor === undefined) {
+    if (this.#historySuspended > 0) {
       this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
       return;
     }
@@ -284,6 +295,9 @@ export class AlarmService {
 
   ack(id: string, actor: AlarmActor): { diagnostics: Diagnostic[] } {
     const r = this.#wrap(() => this.engine.ack(id, actor.actor, actor.role));
+    if (this.#historySuspended === 0) {
+      this.#opts.recordJournal?.({ kind: 'alarm.ack', alarmId: id, actor: actor.actor, role: actor.role });
+    }
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.ack', entity: id,
       detail: { kind: r.event.kind, simMs: r.event.simMs },
@@ -293,6 +307,11 @@ export class AlarmService {
 
   shelve(id: string, durationMs: number, actor: AlarmActor): void {
     const event = this.#wrap(() => this.engine.shelve(id, durationMs, actor.actor, actor.role));
+    if (this.#historySuspended === 0) {
+      this.#opts.recordJournal?.({
+        kind: 'alarm.shelve', alarmId: id, actor: actor.actor, role: actor.role, durationMs,
+      });
+    }
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.shelve', entity: id,
       detail: { durationMs, simMs: event.simMs },
@@ -301,6 +320,9 @@ export class AlarmService {
 
   unshelve(id: string, actor: AlarmActor): void {
     const event = this.#wrap(() => this.engine.unshelve(id, actor.actor, actor.role));
+    if (this.#historySuspended === 0) {
+      this.#opts.recordJournal?.({ kind: 'alarm.unshelve', alarmId: id, actor: actor.actor, role: actor.role });
+    }
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.unshelve', entity: id,
       detail: { simMs: event.simMs },

@@ -211,7 +211,34 @@ export function equivalenceApplier(fresh: FreshBundle): JournalReplayApplier {
       );
     },
     setTimeScale: () => undefined,
+    alarmAck: (alarmId, actor, role) => {
+      alarmEngineOf(bundle).ack(alarmId, actor, role as never);
+    },
+    alarmShelve: (alarmId, actor, role, durationMs) => {
+      alarmEngineOf(bundle).shelve(alarmId, durationMs, actor, role as never);
+    },
+    alarmUnshelve: (alarmId, actor, role) => {
+      alarmEngineOf(bundle).unshelve(alarmId, actor, role as never);
+    },
   };
+}
+
+function alarmEngineOf(bundle: SimulationBundle): {
+  ack(id: string, actor: string, role: never): unknown;
+  shelve(id: string, durationMs: number, actor: string, role: never): unknown;
+  unshelve(id: string, actor: string, role: never): unknown;
+} {
+  const comp = bundle.sim.getComponent('alarms') as
+    | {
+        ack?: (id: string, actor: string, role: never) => unknown;
+        shelve?: (id: string, durationMs: number, actor: string, role: never) => unknown;
+        unshelve?: (id: string, actor: string, role: never) => unknown;
+      }
+    | undefined;
+  if (comp?.ack === undefined || comp.shelve === undefined || comp.unshelve === undefined) {
+    throw new Error('bundle equivalence không có alarm engine cho journal alarm.*');
+  }
+  return comp as ReturnType<typeof alarmEngineOf>;
 }
 
 function sideInfo(
@@ -357,6 +384,15 @@ export async function runOpenLoopRecordingSide(
           }
           return;
         case 'timeScale':
+          return;
+        case 'alarm.ack':
+          await applier.alarmAck?.(event.alarmId, event.actor, event.role);
+          return;
+        case 'alarm.shelve':
+          await applier.alarmShelve?.(event.alarmId, event.actor, event.role, event.durationMs);
+          return;
+        case 'alarm.unshelve':
+          await applier.alarmUnshelve?.(event.alarmId, event.actor, event.role);
           return;
         case 'reset':
           await bundle.sim.resetAllAsync();

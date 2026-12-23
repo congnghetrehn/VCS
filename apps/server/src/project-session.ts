@@ -527,6 +527,9 @@ export class ProjectSession {
       },
       initialFile: alarmsFile,
       initialEtag: alarmsEtag,
+      recordJournal: (input) => {
+        bundle.sim.journal.record({ ...input, source: 'api', applied: 'immediate' });
+      },
     });
     bundle.sim.register('gateways', alarms.engine);
     hub.setSnapshotProvider('alarms', () => alarms.snapshot());

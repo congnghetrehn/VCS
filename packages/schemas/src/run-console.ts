@@ -218,6 +218,10 @@ function journalCategory(kind: JournalEvent['kind']): RunEventCategory {
     case 'timeScale':
     case 'reset':
       return 'control';
+    case 'alarm.ack':
+    case 'alarm.shelve':
+    case 'alarm.unshelve':
+      return 'alarm';
   }
 }
 
@@ -255,6 +259,12 @@ function journalSummary(e: JournalEvent): string {
       return 'reset mô phỏng';
     case 'snapshot.restore':
       return 'khôi phục snapshot (journal nhúng snapshot)';
+    case 'alarm.ack':
+      return `ack alarm ${e.alarmId} (${e.actor}/${e.role})`;
+    case 'alarm.shelve':
+      return `shelve alarm ${e.alarmId} ${String(e.durationMs)}ms (${e.actor}/${e.role})`;
+    case 'alarm.unshelve':
+      return `unshelve alarm ${e.alarmId} (${e.actor}/${e.role})`;
   }
 }
 

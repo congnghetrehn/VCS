@@ -52,6 +52,10 @@ export interface JournalReplayApplier {
   manualSet(equipment: string, value: number | boolean, name?: string): void | Promise<void>;
   cpuCommand(controller: string | undefined, action: 'run' | 'stop' | 'reset'): void | Promise<void>;
   setTimeScale?(scale: number | 'max'): void | Promise<void>;
+  /** Ack/shelve alarm lúc ghi (P6.4.2 journal); vắng = REC-E006 ồn ào. */
+  alarmAck?(alarmId: string, actor: string, role: string): void | Promise<void>;
+  alarmShelve?(alarmId: string, actor: string, role: string, durationMs: number): void | Promise<void>;
+  alarmUnshelve?(alarmId: string, actor: string, role: string): void | Promise<void>;
 }
 
 function unsupported(kind: string): never {
@@ -218,6 +222,18 @@ export async function replayRecordingWithTrace(
         }
         case 'timeScale':
           await applier.setTimeScale?.(event.value);
+          break;
+        case 'alarm.ack':
+          if (applier.alarmAck === undefined) unsupported('alarm.ack');
+          await applier.alarmAck(event.alarmId, event.actor, event.role);
+          break;
+        case 'alarm.shelve':
+          if (applier.alarmShelve === undefined) unsupported('alarm.shelve');
+          await applier.alarmShelve(event.alarmId, event.actor, event.role, event.durationMs);
+          break;
+        case 'alarm.unshelve':
+          if (applier.alarmUnshelve === undefined) unsupported('alarm.unshelve');
+          await applier.alarmUnshelve(event.alarmId, event.actor, event.role);
           break;
         case 'reset':
           await sim.resetAllAsync();
