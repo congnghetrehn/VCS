@@ -747,3 +747,12 @@ em hướng dẫn anh làm nốt diff _mod.zap21 bên side chat P6.8 Rung intake
 
 ## 2026-12-23 08:16 +07 — Charmy_03
 Dạ, em Mi đã chuyển yêu cầu sang side chat P6.8 Rung intake ạ. Bên đó sẽ hướng dẫn anh từng bước tạo _mod.zap21 và nhận file đối chiếu diff.
+
+## 2026-12-23 09:35 +07 — Charmy_03
+P6.4.1 xong PR #191 merge develop `893eb7d`, unit 6858, Windows 8/8. Tổng hợp gate: bắt 9 nhóm lỗi, quan trọng nhất etag/symlink/replay append-only; probe 1 + unit 2 + CI 2. Plan P6.4.2 3 câu A.
+
+## 2026-12-23 09:40 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.4.2 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 09:40 +07 — Charmy_03
+Dạ, em Mi chạy trọn P6.4.2 gate full VM ạ, commit đầu docs/plans/P6.4.2.md. Xong em báo kèm tổng hợp gate và plan phase kế.
