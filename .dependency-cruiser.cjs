@@ -135,6 +135,14 @@ module.exports = {
       from: { path: PKG('training') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'training') },
     },
+    {
+      // M6 §3.1 (P6.5.1): packs -> schemas (SVG sanitizer @vcs/hmi
+      // tiêm từ host server/CLI, không import trực tiếp).
+      name: 'packs-deps',
+      severity: 'error',
+      from: { path: PKG('packs') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'packs') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

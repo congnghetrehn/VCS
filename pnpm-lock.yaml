@@ -135,12 +135,18 @@ importers:
       '@vcs/fat':
         specifier: workspace:*
         version: link:../../packages/fat
+      '@vcs/hmi':
+        specifier: workspace:*
+        version: link:../../packages/hmi
       '@vcs/importers':
         specifier: workspace:*
         version: link:../../packages/importers
       '@vcs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@vcs/packs':
+        specifier: workspace:*
+        version: link:../../packages/packs
       '@vcs/plant':
         specifier: workspace:*
         version: link:../../packages/plant
@@ -237,6 +243,9 @@ importers:
       '@vcs/kernel':
         specifier: workspace:*
         version: link:../../packages/kernel
+      '@vcs/packs':
+        specifier: workspace:*
+        version: link:../../packages/packs
       '@vcs/plant':
         specifier: workspace:*
         version: link:../../packages/plant
@@ -505,6 +514,15 @@ importers:
       '@vcs/schemas':
         specifier: workspace:*
         version: link:../schemas
+
+  packages/packs:
+    dependencies:
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   packages/plant:
     dependencies:
