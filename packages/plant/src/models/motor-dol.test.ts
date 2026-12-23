@@ -50,7 +50,7 @@ function runCmdAt(setup: ReturnType<typeof makeMotorDolSetup>, atMs: number, toM
 }
 
 describe('motor_dol — định nghĩa (M2 §7.1)', () => {
-  it('6 role, synonyms nguyên văn §7.1, 15 tham số mặc định đúng spec', () => {
+  it('6 role plant + 5 role MEM faceplate, synonyms nguyên văn §7.1, 15 tham số mặc định đúng spec', () => {
     expect(motorDolModel.type).toBe('motor_dol');
     expect(motorDolModel.version).toBe('1.0.0');
     expect(motorDolModel.roles.map((r) => r.role)).toEqual([
@@ -60,6 +60,11 @@ describe('motor_dol — định nghĩa (M2 §7.1)', () => {
       'remote',
       'overloadOk',
       'currentFb',
+      'hmiStart',
+      'hmiStop',
+      'hmiAuto',
+      'hmiMan',
+      'hmiReset',
     ]);
     const byRole = new Map(motorDolModel.roles.map((r) => [r.role, r]));
     expect(byRole.get('runCmd')?.synonyms).toEqual(['RUN_CMD', 'START_CMD', 'RUN', 'START', 'CMD', 'BETRIEB_BEFEHL']);

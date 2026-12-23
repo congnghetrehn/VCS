@@ -91,7 +91,7 @@ export interface WsHubOptions {
     equipment: string; command: string; confirm?: boolean | undefined;
     tag: string; value: TagValue; pulseMs?: number | undefined;
     role: AuthContext['role'];
-  }) => { ok: true } | { ok: false; diagnostics: Diagnostic[] };
+  }) => { ok: true; kind?: string | undefined } | { ok: false; diagnostics: Diagnostic[] };
   /** Nhịp tick, ms (1000 / uiRateHz). */
   tickMs: number;
   maxConnections: number;
@@ -865,7 +865,11 @@ export class WsHub {
           })
           .parse(args);
         if (a.source === 'watch') require('viewData');
+        let faceplateScreenId: string | undefined;
         if (a.faceplate !== undefined) {
+          if (a.momentary === true) {
+            throw commandError('HMI-E009', 'lệnh faceplate không đi kèm momentary — pulse/set theo template');
+          }
           if ((a.source ?? 'hmi') !== 'hmi') {
             throw commandError('HMI-E009', 'lệnh faceplate phải đi nguồn hmi, không qua watch');
           }
@@ -885,6 +889,9 @@ export class WsHub {
             const d = checked.diagnostics[0];
             throw commandError(d?.code ?? 'HMI-E009', d?.message ?? 'lệnh faceplate không hợp lệ');
           }
+          // Operator log screenId do server suy từ kind đã đối chiếu,
+          // không tin screenId client khai (chống gán sai nguồn lệnh).
+          faceplateScreenId = `faceplate-${checked.kind ?? 'unknown'}`;
         }
         const r = serviceResult(service.tagWrite(a.name, a.value, a.source ?? 'hmi'));
         if ((a.source ?? 'hmi') === 'hmi') {
@@ -896,10 +903,10 @@ export class WsHub {
                 : 'tag.write';
           this.#logOperator({
             actor: ctx.actor, role: ctx.role, kind, tag: a.name, value: a.value,
-            screenId: a.screenId, simMs: service.simTimeMs,
+            screenId: faceplateScreenId ?? a.screenId, simMs: service.simTimeMs,
           });
         }
-        this.#applyHeld(conn, ctx, a.name, a.value, a.momentary, a.pulseMs, a.screenId);
+        this.#applyHeld(conn, ctx, a.name, a.value, a.momentary, a.pulseMs, faceplateScreenId ?? a.screenId);
         this.#auditWs(ctx, 'tag.write', a.name, {
           value: a.value,
           source: a.source ?? 'hmi',

@@ -203,6 +203,11 @@ export function validatePlantConfig(
     for (const role of model.roles) {
       const tagName = inst.signals?.[role.role];
       if (tagName === undefined) {
+        if (role.kind === 'MEM') {
+          // MEM chưa gán = faceplate chỉ đọc kèm lý do (Q2=A), không
+          // phải cảnh báo plant — tránh ngập PL-W001 mỗi thiết bị.
+          continue;
+        }
         if (role.optional === true) {
           warn('PL-W001', `Role ${role.role} của ${inst.id} chưa gán tag.`);
         } else {
@@ -223,6 +228,16 @@ export function validatePlantConfig(
           err(
             'PL-E002',
             `Tag MEM ${tagName} (role ${role.role} của ${inst.id}) ở area ${def.area} do plant/PLC sở hữu — role MEM cần tag M/DB ghi được từ HMI.`,
+          );
+          continue;
+        }
+        const memTypeOk = role.dataType === 'Bool'
+          ? def.type === 'Bool'
+          : def.type !== 'Bool' && def.type !== 'String';
+        if (!memTypeOk) {
+          err(
+            'PL-E002',
+            `Tag MEM ${tagName} kiểu ${def.type} không khớp role ${role.role} (${role.dataType}) của ${inst.id}.`,
           );
           continue;
         }

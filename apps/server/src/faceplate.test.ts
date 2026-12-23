@@ -98,6 +98,44 @@ describe('FaceplateService', () => {
   });
 });
 
+describe('probe đối kháng gate P6.4.5 (group binding/member pens)', () => {
+  it('group pen thành viên từ runFb; binding pulse ms giữ nguyên khi đối chiếu', () => {
+    const { service } = setup();
+    const got = service.get('group_line', 'engineer');
+    if (!('faceplate' in got)) throw new Error('group');
+    expect(got.faceplate.displays.filter((d) => d.role.startsWith('member:')).map((d) => d.tag))
+      .toEqual(['RUN_FB', 'RUN_FB']);
+    expect(service.validateCommand({
+      equipment: 'group_line', command: 'start', confirm: true,
+      tag: 'GRP_START', value: true, pulseMs: 500, role: 'trainee',
+    })).toEqual({ ok: true, kind: 'group' });
+  });
+
+  it('binding set:false/nhiều tag không đảo nghĩa thành pulse — chỉ đọc + HMI-E009', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-faceplate-set-'));
+    dirs.push(dir);
+    mkdirSync(join(dir, 'tests'), { recursive: true });
+    writeFileSync(join(dir, 'tests', 'bindings.yaml'), [
+      'groups:',
+      '  group_line:',
+      '    start: { set: { GRP_START: false } }',
+      '',
+    ].join('\n'));
+    const service = new FaceplateService({
+      dir, plant: () => [], catalog: () => catalog, brokerTags: () => brokerTags,
+      sequences: () => [{ id: 'group_line', title: 'x', path: 'sequences/group_line.yaml', etag: 'x', hash: 'y', group: [], startOrder: [], stopOrder: [], bound: true, na: {} }],
+    });
+    const { faceplates, errors } = service.list('engineer');
+    const group = faceplates.find((f) => f.equipmentId === 'group_line');
+    expect(group?.commands.find((c) => c.id === 'start')?.enabled).toBe(false);
+    expect(errors.some((e) => e.code === 'HMI-E009' && e.message.includes('action set'))).toBe(true);
+    expect(service.validateCommand({
+      equipment: 'group_line', command: 'start', confirm: true,
+      tag: 'GRP_START', value: true, pulseMs: 500, role: 'engineer',
+    }).ok).toBe(false);
+  });
+});
+
 describe('route faceplates theo vai', () => {
   it('trainee/witness xem được (witness khóa lệnh), lạ 404, localhost không token = engineer ngầm', async () => {
     const { dir, service } = setup();

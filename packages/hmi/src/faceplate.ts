@@ -219,6 +219,10 @@ export interface FaceplateEquipmentInput {
   kind?: FaceplateKind | undefined;
   /** Thành viên nhóm (group): id thiết bị con theo thứ tự sequence. */
   members?: readonly string[] | undefined;
+  /** Tag runFb thành viên nhóm cho pen popup trend (group, ≤8 pen). */
+  memberTags?: readonly { id: string; tag: string }[] | undefined;
+  /** Pulse ms theo role MEM khi binding nhóm khai khác 500 (group). */
+  commandPulseMs?: Readonly<Partial<Record<MemRole, number>>> | undefined;
   title?: string | undefined;
 }
 
@@ -235,6 +239,8 @@ export type FaceplateBlockReason =
   | 'tag-missing'
   | 'tag-not-writable'
   | 'tag-type-mismatch'
+  | 'duplicate-mem-tag'
+  | 'invalid-setpoint-range'
   | 'role-not-allowed';
 
 export interface FaceplateDisplay {
@@ -257,6 +263,8 @@ export interface FaceplateCommand {
   max?: number | undefined;
   unit?: string | undefined;
   tag?: string | undefined;
+  /** Pulse ms lệnh pulse (mặc định 500; binding nhóm có thể khai khác). */
+  pulseMs?: number | undefined;
   enabled: boolean;
   reason?: FaceplateBlockReason | undefined;
   /** Lý do chữ vi/en nêu đúng role/tag/vai (Q2: nêu lý do rõ). */
@@ -337,10 +345,35 @@ export function resolveFaceplate(
     };
   });
 
+  // Group: pen trend runFb từng thành viên (plan §4, tối đa 8 pen ở
+  // faceplateTrendPens) — hiện cả trong bảng hiển thị, không ẩn.
+  for (const member of equipment.memberTags ?? []) {
+    displays.push({
+      role: `member:${member.id}`,
+      label: L(`Chạy ${member.id}`, `${member.id} running`),
+      valueKind: 'bool',
+      tag: member.tag,
+      trend: true,
+    });
+  }
+
+  // Tag dùng cho >1 role (MEM trùng MEM hoặc trùng role hiển thị) là
+  // binding mơ hồ: start=stop cùng tag thì không phân biệt được lệnh.
+  const tagUseCount = new Map<string, number>();
+  for (const tag of Object.values(signals)) {
+    tagUseCount.set(tag, (tagUseCount.get(tag) ?? 0) + 1);
+  }
+
   const commands: FaceplateCommand[] = template.commands.map((def) => {
     const tag = signals[def.memRole];
-    const min = def.kind === 'numeric' ? (numParam(equipment.params, 'spMin') ?? def.min) : def.min;
-    const max = def.kind === 'numeric' ? (numParam(equipment.params, 'spMax') ?? def.max) : def.max;
+    // Chỉ pid dùng spMin/spMax params; VFD/valve_ctrl dải template
+    // 0–100 % cố định — params thiết bị không nới được (gate P6.4.5).
+    const min = def.kind === 'numeric' && kind === 'pid'
+      ? (numParam(equipment.params, 'spMin') ?? def.min) : def.min;
+    const max = def.kind === 'numeric' && kind === 'pid'
+      ? (numParam(equipment.params, 'spMax') ?? def.max) : def.max;
+    const pulseMs = def.kind === 'pulse'
+      ? (equipment.commandPulseMs?.[def.memRole] ?? FACEPLATE_PULSE_MS) : undefined;
     const base: FaceplateCommand = {
       id: def.id,
       memRole: def.memRole,
@@ -351,6 +384,7 @@ export function resolveFaceplate(
       ...(max !== undefined ? { max } : {}),
       ...(def.unit !== undefined ? { unit: def.unit } : {}),
       ...(tag !== undefined ? { tag } : {}),
+      ...(pulseMs !== undefined ? { pulseMs } : {}),
       enabled: false,
     };
     const block = (reason: FaceplateBlockReason, reasonText: FaceplateLabel): FaceplateCommand => ({
@@ -375,6 +409,12 @@ export function resolveFaceplate(
         `MEM tag '${tag}' (role ${def.memRole}) does not exist in the catalog`,
       ));
     }
+    if ((tagUseCount.get(tag) ?? 0) > 1) {
+      return block('duplicate-mem-tag', L(
+        `tag MEM '${tag}' (role ${def.memRole}) đang gán cho nhiều role của ${equipment.id} — mỗi lệnh MEM cần tag riêng`,
+        `MEM tag '${tag}' (role ${def.memRole}) is bound to multiple roles of ${equipment.id} — each MEM command needs its own tag`,
+      ));
+    }
     const wantType = def.kind === 'numeric' ? 'number' : 'bool';
     if (info.type !== wantType) {
       return block('tag-type-mismatch', L(
@@ -382,10 +422,18 @@ export function resolveFaceplate(
         `MEM tag '${tag}' is ${info.type}, command ${def.id} needs ${wantType}`,
       ));
     }
-    if (!info.writable) {
+    // Area I/Q do plant/PLC sở hữu kể cả khi broker báo writable
+    // (tag I free ghi được từ Watch) — MEM phải là tag M/DB.
+    if (!info.writable || info.area === 'I' || info.area === 'Q') {
       return block('tag-not-writable', L(
         `tag MEM '${tag}' không ghi được từ HMI (area ${info.area ?? '?'} do PLC/plant sở hữu) — dùng tag M/DB free`,
         `MEM tag '${tag}' is not HMI-writable (area ${info.area ?? '?'} owned by PLC/plant) — use a free M/DB tag`,
+      ));
+    }
+    if (min !== undefined && max !== undefined && min > max) {
+      return block('invalid-setpoint-range', L(
+        `dải setpoint của ${equipment.id} không hợp lệ: spMin ${String(min)} > spMax ${String(max)}`,
+        `setpoint range of ${equipment.id} is invalid: spMin ${String(min)} > spMax ${String(max)}`,
       ));
     }
     return { ...base, enabled: true };
@@ -483,7 +531,7 @@ export function validateFaceplateCommand(
     writes: [{
       tag: command.tag,
       value: true,
-      ...(command.kind === 'pulse' ? { pulseMs: FACEPLATE_PULSE_MS } : {}),
+      ...(command.kind === 'pulse' ? { pulseMs: command.pulseMs ?? FACEPLATE_PULSE_MS } : {}),
     }],
   };
 }

@@ -52,7 +52,7 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [armedId, setArmedId] = useState<string | null>(null);
-  const [armedAt, setArmedAt] = useState(0);
+  const [armedReadyId, setArmedReadyId] = useState<string | null>(null);
   const [setpointText, setSetpointText] = useState('');
   const [trend, setTrend] = useState<{ fromMs: number; toMs: number; points: Record<string, TrendPoint[]> } | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -69,11 +69,13 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
     return () => { alive = false; };
   }, [equipmentId]);
 
-  // Arm confirm hết hạn sau 3 s như nút HMI.
+  // Arm confirm: sẵn sàng sau 300 ms (timer ép re-render — sim pause
+  // không có tick giá trị thì nút không kẹt disabled), hết hạn 3 s.
   useEffect(() => {
-    if (armedId === null) return;
-    const timer = setTimeout(() => { setArmedId(null); }, 3000);
-    return () => { clearTimeout(timer); };
+    if (armedId === null) { setArmedReadyId(null); return; }
+    const ready = setTimeout(() => { setArmedReadyId(armedId); }, 300);
+    const expiry = setTimeout(() => { setArmedId(null); }, 3000);
+    return () => { clearTimeout(ready); clearTimeout(expiry); };
   }, [armedId]);
 
   const valuesByTag = useMemo(() => {
@@ -266,7 +268,7 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
             <div className="mt-4 flex flex-wrap gap-2" data-testid="faceplate-commands">
               {faceplate.commands.filter((c) => c.kind !== 'numeric').map((command) => {
                 const armed = armedId === command.id;
-                const armedReady = armed && Date.now() - armedAt >= 300;
+                const armedReady = armed && armedReadyId === command.id;
                 return (
                   <span key={command.id} className="flex flex-col gap-1">
                     <button
@@ -278,7 +280,6 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
                       onClick={() => {
                         if (command.dangerous && !armed) {
                           setArmedId(command.id);
-                          setArmedAt(Date.now());
                           return;
                         }
                         if (command.dangerous && !armedReady) return;
@@ -300,16 +301,19 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
 
             {faceplate.commands.filter((c) => c.kind === 'numeric').map((command) => {
               const armed = armedId === command.id;
-              const armedReady = armed && Date.now() - armedAt >= 300;
+              const armedReady = armed && armedReadyId === command.id;
               return (
                 <form
                   key={command.id}
                   className="mt-3 flex flex-wrap items-end gap-2"
                   onSubmit={(e) => {
                     e.preventDefault();
+                    if (setpointText.trim() === '' || !Number.isFinite(Number(setpointText))) {
+                      setError(t(lang, 'hmi.faceplate.setpointInvalid'));
+                      return;
+                    }
                     if (command.dangerous && !armed) {
                       setArmedId(command.id);
-                      setArmedAt(Date.now());
                       return;
                     }
                     if (command.dangerous && !armedReady) return;

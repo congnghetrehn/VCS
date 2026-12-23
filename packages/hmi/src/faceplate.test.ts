@@ -204,3 +204,60 @@ describe('onClick openFaceplate', () => {
     expect(bad2.diagnostics.some((d) => d.code === 'HMI-E009')).toBe(true);
   });
 });
+
+describe('probe đối kháng gate P6.4.5', () => {
+  it('MEM trỏ tag I free (broker writable) vẫn khóa tag-not-writable', () => {
+    const r = resolveFaceplate(
+      { id: 'M01', model: 'motor_dol', signals: { hmiStart: 'BTN_START' } },
+      { ...tags, BTN_START: { type: 'bool', writable: true, area: 'I' } },
+      'engineer',
+    );
+    if (!r.ok) throw new Error('resolve');
+    expect(r.faceplate.commands.find((c) => c.id === 'start')?.reason).toBe('tag-not-writable');
+    expect(validateFaceplateCommand(r.faceplate, 'start', undefined, true).ok).toBe(false);
+  });
+
+  it('params spMin/spMax không nới dải VFD 0–100; pid dải ngược khóa lệnh', () => {
+    const vfd = resolveFaceplate(
+      { id: 'V01', model: 'motor_vfd', signals: { hmiSetpoint: 'HMI_SP' }, params: { spMin: -50, spMax: 10000 } },
+      tags, 'engineer',
+    );
+    if (!vfd.ok) throw new Error('vfd');
+    expect(vfd.faceplate.commands.find((c) => c.id === 'setpoint')).toMatchObject({ min: 0, max: 100, enabled: true });
+    expect(validateFaceplateCommand(vfd.faceplate, 'setpoint', 500, true).ok).toBe(false);
+
+    const pid = resolveFaceplate(
+      { id: 'PID01', model: 'pid', signals: { pv: 'CUR', hmiSetpoint: 'HMI_SP' }, params: { spMin: 100, spMax: 0 } },
+      tags, 'engineer',
+    );
+    if (!pid.ok) throw new Error('pid');
+    expect(pid.faceplate.commands.find((c) => c.id === 'setpoint')?.reason).toBe('invalid-setpoint-range');
+  });
+
+  it('MEM trùng tag giữa các lệnh/role hiển thị → khóa duplicate-mem-tag', () => {
+    const fp = motor({ hmiStart: 'HMI_START', hmiStop: 'HMI_START', hmiAuto: 'HMI_AUTO', hmiMan: 'HMI_AUTO' });
+    for (const id of ['start', 'stop', 'auto', 'man']) {
+      expect(fp.commands.find((c) => c.id === id)?.reason, id).toBe('duplicate-mem-tag');
+    }
+    const fp2 = motor({ runFb: 'HMI_START', hmiStart: 'HMI_START' });
+    expect(fp2.commands.find((c) => c.id === 'start')?.reason).toBe('duplicate-mem-tag');
+  });
+
+  it('group pen trend runFb thành viên ≤8 + pulse ms binding giữ nguyên', () => {
+    const memberTags = Array.from({ length: 10 }, (_, i) => ({ id: `M${String(i)}`, tag: `RUN_${String(i)}` }));
+    const r = resolveFaceplate(
+      {
+        id: 'GRP1', model: 'group', kind: 'group',
+        signals: { hmiStart: 'HMI_START' }, members: memberTags.map((m) => m.id),
+        memberTags, commandPulseMs: { hmiStart: 200 },
+      },
+      tags, 'engineer',
+    );
+    if (!r.ok) throw new Error('group');
+    expect(faceplateTrendPens(r.faceplate)).toHaveLength(8);
+    expect(faceplateTrendPens(r.faceplate)[0]?.tag).toBe('RUN_0');
+    const yes = validateFaceplateCommand(r.faceplate, 'start', undefined, true);
+    expect(yes.ok).toBe(true);
+    if (yes.ok) expect(yes.writes).toEqual([{ tag: 'HMI_START', value: true, pulseMs: 200 }]);
+  });
+});

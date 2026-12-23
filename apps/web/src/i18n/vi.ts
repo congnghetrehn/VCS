@@ -2404,6 +2404,7 @@ export const vi: Dict = {
   'hmi.faceplate.trendEmpty': 'Chưa có mẫu lịch sử — chạy mô phỏng rồi xem lại. Pen:',
   'hmi.faceplate.disconnected': 'Mất kết nối — dữ liệu có thể cũ, lệnh bị khóa.',
   'hmi.faceplate.sent': 'Đã gửi lệnh qua WS (journal + operator log).',
+  'hmi.faceplate.setpointInvalid': 'Điểm đặt trống hoặc không phải số — nhập giá trị rồi áp dụng.',
   'hmi.command.faceplates': 'Faceplate thiết bị',
   'hmi.ws.faceplates': 'Faceplate',
   'hmi.watch.faceplate': 'Faceplate',

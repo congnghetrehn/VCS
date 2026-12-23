@@ -124,6 +124,26 @@ describe('role MEM faceplate (P6.4.5 Q2=A)', () => {
     eq.signals = { ...(eq.signals ?? {}), hmiStop: 'HMI_START' };
     expect(codes(validatePlantConfig(dup, dup.tags, models))).toContain('PL-E001');
   });
+
+  it('MEM chưa gán không cảnh báo PL-W001; MEM sai kiểu → PL-E002 (gate P6.4.5)', () => {
+    const models = createModelRegistry();
+    const model = defaultRegistry.get('motor_dol');
+    if (model === undefined) throw new Error('motor_dol chưa đăng ký');
+    models.register(model);
+    const unbound = memCfg('M');
+    const eq0 = unbound.equipment[0] as EquipmentInstance;
+    const signals = { ...(eq0.signals ?? {}) };
+    delete signals['hmiStart'];
+    eq0.signals = signals;
+    const diags = validatePlantConfig(unbound, unbound.tags, models);
+    expect(diags.filter((d) => d.message.includes('hmi'))).toEqual([]);
+
+    const wrongType = memCfg('M');
+    wrongType.tags.set('HMI_START', {
+      name: 'HMI_START', type: 'Real', area: 'M', address: '%MD0', controller: 'PLC1',
+    });
+    expect(codes(validatePlantConfig(wrongType, wrongType.tags, models))).toContain('PL-E002');
+  });
 });
 
 describe('validatePlantConfig', () => {

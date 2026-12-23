@@ -2404,6 +2404,7 @@ export const en: Dict = {
   'hmi.faceplate.trendEmpty': 'No history samples yet — run the simulation and check again. Pens:',
   'hmi.faceplate.disconnected': 'Disconnected — data may be stale, commands are locked.',
   'hmi.faceplate.sent': 'Command sent over WS (journal + operator log).',
+  'hmi.faceplate.setpointInvalid': 'Setpoint is empty or not a number — enter a value, then apply.',
   'hmi.command.faceplates': 'Equipment faceplates',
   'hmi.ws.faceplates': 'Faceplates',
   'hmi.watch.faceplate': 'Faceplate',
