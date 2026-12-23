@@ -1355,7 +1355,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Viết kịch bản strict: title vi/en, passScore, timeline (at hoặc when+after, inject/source/message/end), scoring với weight từng rule; khóa lạ/sai chính tả là lỗi TRN-E001, action chưa khai là TRN-E002.",
             "Kiểm bằng CLI vcs training validate <dự-án> hoặc panel Huấn luyện; diagnostics nêu file/rule/action cần sửa.",
             "Engineer duyệt mô hình trong training/model.yaml (modelApproved: true kèm approvedBy/approvedAt) trước khi chấm official; chưa duyệt thì banner cảnh báo và chỉ tạo được phiên practice ghi rõ không chính thức.",
-            "Tạo phiên (instructor/engineer cho trainee, hoặc trainee tự tạo phiên của mình), học viên thao tác HMI/Alarm thô, hệ thống tự nối operator log/journal/alarm history thành sự kiện (instructor/system vẫn ghi chuẩn hóa qua API); sự kiện trùng eventId bị khử trùng nên replay không nhân đôi và học viên ghi chuẩn hóa trực tiếp bị TRN-E007.",
+            "Tạo phiên (instructor/engineer cho trainee, hoặc trainee tự tạo phiên của mình), học viên thao tác HMI/Alarm thô, hệ thống tự nối operator log/journal/alarm history thành sự kiện (instructor/system vẫn ghi chuẩn hóa qua API); sự kiện trùng eventId bị khử trùng nên replay không nhân đôi và học viên ghi sự kiện trực tiếp qua API (kể cả kind thô) bị TRN-E007.",
             "Kết thúc + chấm để đóng dấu kết quả append-only; bấm Replay kiểm hash để chấm lại từ sự kiện đã lưu và so hash, không ghi kết quả mới."
       ],
       "statuses": [
@@ -1370,7 +1370,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "TRN-E004: sự kiện sai dạng, simMs không nguyên, hoặc tagWrite/ack/faceplate không khớp action map — cả lô không ghi mục nào.",
             "TRN-E005: đòi phiên official khi modelApproved=false, hoặc duyệt model thiếu approvedBy/approvedAt.",
             "TRN-E006: etag lệch khi ghi file training hoặc đường dẫn symlink/traversal thoát dự án — không ghi đè lặng.",
-            "TRN-E007: học viên ghi sự kiện chuẩn hóa trực tiếp bị từ chối; TRN-E008: lệnh giảng viên không chạy được trên sim; TRN-E009: checkpoint/debrief lệch hash hoặc xóa thiếu lý do."
+            "TRN-E007: học viên ghi sự kiện trực tiếp qua API bị từ chối — chỉ thao tác HMI/ack thật, hệ thống tự nối; TRN-E008: lệnh giảng viên không chạy được trên sim; TRN-E009: checkpoint/debrief lệch hash hoặc xóa thiếu lý do."
       ],
       "limits": [
             "Chấm điểm dùng sim time tất định (SoftPlc/lockstep); PLCSIM realtime, kịch bản khách thật và tablet/rig thật chưa chạy ở phase này.",
@@ -1398,7 +1398,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Xóa checkpoint/debrief chỉ engineer kèm lý do bắt buộc + audit; nhận xét không sửa/xóa được."
       ],
       "errors": [
-            "TRN-E007: học viên cố ghi sự kiện chuẩn hóa trực tiếp — chỉ thao tác HMI thô, hệ thống tự nối sự kiện.",
+            "TRN-E007: học viên cố ghi sự kiện trực tiếp qua API — chỉ thao tác HMI/faceplate/ack alarm thật, hệ thống tự nối sự kiện.",
             "TRN-E008: lệnh giảng viên không thực thi được trên sim (thiết bị/lỗi/tag sai, mốc timeline đã quyết, commandId trùng khác nội dung) — không ghi lệnh ma.",
             "TRN-E009: checkpoint/debrief lệch hash, sinh debrief khi phiên chưa kết thúc, hoặc xóa thiếu lý do — kiểm chứng lại từ sự kiện/kết quả đóng dấu."
       ],
@@ -1421,7 +1421,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Mọi mã TRN-E đều chặn thao tác và không ghi gì một phần (lô sự kiện lỗi là không ghi mục nào)."
       ],
       "errors": [
-            "TRN-E001 schema strict; TRN-E002 tham chiếu/trùng; TRN-E003 phiên/quyền phiên; TRN-E004 sự kiện/action map; TRN-E005 modelApproved; TRN-E006 etag/đường dẫn; TRN-E007 học viên ghi chuẩn hóa; TRN-E008 lệnh giảng viên/sim; TRN-E009 checkpoint/debrief hash/xóa."
+            "TRN-E001 schema strict; TRN-E002 tham chiếu/trùng; TRN-E003 phiên/quyền phiên; TRN-E004 sự kiện/action map; TRN-E005 modelApproved; TRN-E006 etag/đường dẫn; TRN-E007 học viên ghi sự kiện trực tiếp; TRN-E008 lệnh giảng viên/sim; TRN-E009 checkpoint/debrief hash/xóa."
       ],
       "limits": [
             "Diagnostic không thay duyệt mô hình của kỹ sư quá trình hay kiểm chứng kịch bản trên rig thật."

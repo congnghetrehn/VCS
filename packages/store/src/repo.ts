@@ -2660,7 +2660,7 @@ export class StoreRepo {
     ).n;
     const rows = this.#driver
       .prepare(
-        `SELECT * FROM training_sessions ${clause} ORDER BY started_wall_at DESC, id DESC LIMIT ? OFFSET ?`,
+        `SELECT * FROM training_sessions ${clause} ORDER BY rowid DESC LIMIT ? OFFSET ?`,
       )
       .all(...params, opts.limit, opts.offset);
     return { items: rows.map(toTrainingSession), total, limit: opts.limit, offset: opts.offset };
@@ -2834,7 +2834,10 @@ export class StoreRepo {
   }
 
   // training_commands/checkpoints/comments/debriefs/origins (v12,
-  // P6.4.7 Q2/Q3=A: append-only, khử trùng commandId, xóa permit)
+  // P6.4.7 Q2/Q3=A: append-only, khử trùng commandId, xóa permit).
+  // Danh sách sắp theo rowid (thứ tự chèn thật): wall_at cùng ms +
+  // id UUID ngẫu nhiên sẽ đảo freeze/unfreeze, trigger/skip, bản
+  // debrief mới nhất (probe gate P6.4.7).
   appendTrainingCommand(input: {
     id: string;
     sessionId: string;
@@ -2866,7 +2869,7 @@ export class StoreRepo {
 
   listTrainingCommands(sessionId: string): TrainingCommandRecord[] {
     const rows = this.#driver
-      .prepare('SELECT * FROM training_commands WHERE session_id=? ORDER BY wall_at, id')
+      .prepare('SELECT * FROM training_commands WHERE session_id=? ORDER BY rowid')
       .all(sessionId) as Array<Record<string, unknown>>;
     return rows.map(toTrainingCommand);
   }
@@ -2909,7 +2912,7 @@ export class StoreRepo {
 
   listTrainingCheckpoints(sessionId: string): TrainingCheckpointRecord[] {
     const rows = this.#driver
-      .prepare('SELECT * FROM training_checkpoints WHERE session_id=? ORDER BY wall_at, id')
+      .prepare('SELECT * FROM training_checkpoints WHERE session_id=? ORDER BY rowid')
       .all(sessionId) as Array<Record<string, unknown>>;
     return rows.map(toTrainingCheckpoint);
   }
@@ -2933,7 +2936,7 @@ export class StoreRepo {
 
   listTrainingComments(sessionId: string): TrainingCommentRecord[] {
     const rows = this.#driver
-      .prepare('SELECT * FROM training_comments WHERE session_id=? ORDER BY wall_at, id')
+      .prepare('SELECT * FROM training_comments WHERE session_id=? ORDER BY rowid')
       .all(sessionId) as Array<Record<string, unknown>>;
     return rows.map((row) => ({
       id: String(row['id']),
@@ -2982,7 +2985,7 @@ export class StoreRepo {
 
   listTrainingDebriefs(sessionId: string): TrainingDebriefRecord[] {
     const rows = this.#driver
-      .prepare('SELECT * FROM training_debriefs WHERE session_id=? ORDER BY wall_at, id')
+      .prepare('SELECT * FROM training_debriefs WHERE session_id=? ORDER BY rowid')
       .all(sessionId) as Array<Record<string, unknown>>;
     return rows.map(toTrainingDebrief);
   }

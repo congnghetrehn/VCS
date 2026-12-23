@@ -648,6 +648,14 @@ export class TrainingService {
     ctx: AuthContext,
   ): Promise<TrainingSessionRecord> {
     let trainee: string;
+    if (ctx.role === 'trainee' && input.official) {
+      throw new TrainingServiceError(403, [
+        trnDiag(
+          'TRN-E005',
+          'trainee không tự tạo phiên official — phiên chính thức do instructor/engineer tạo; trainee tự tạo chỉ practice (official=false)',
+        ),
+      ]);
+    }
     if (ctx.role === 'trainee') {
       if (input.trainee !== undefined && input.trainee !== ctx.actor) {
         throw new TrainingServiceError(403, [
@@ -843,7 +851,10 @@ export class TrainingService {
       checkpoints: this.#opts.repo
         .listTrainingCheckpoints(id)
         .map((c) => this.#checkpointView(c, ctx)),
-      comments,
+      // Nhận xét giảng viên là ghi chú debrief: trainee chỉ thấy sau
+      // khi phiên đóng (debrief rút gọn cũng chỉ sau finish); đang
+      // running mà lộ có thể thành gợi ý/đáp án (probe gate P6.4.7).
+      comments: isTrainee && session.state === 'running' ? [] : comments,
       debrief:
         latestDebrief === undefined
           ? null
@@ -872,17 +883,18 @@ export class TrainingService {
         trnDiag('TRN-E003', `phiên ${id} đã ${session.state} (append-only) — không ghi thêm sự kiện, tạo phiên mới nếu chạy lại`),
       ]);
     }
-    // Q1=A nguồn tin cậy: trainee không ghi sự kiện chuẩn hóa trực
-    // tiếp (action/alarm/tag là kết luận chấm điểm, chỉ instructor/
-    // system nối từ HMI thật). Lô trộn cũng từ chối toàn bộ.
-    if (
-      ctx.role === 'trainee' &&
-      inputs.some((i) => i.kind === 'action' || i.kind === 'alarm' || i.kind === 'tag')
-    ) {
+    // Q1=A nguồn tin cậy: trainee không ghi sự kiện trực tiếp qua
+    // API — kể cả kind "thô" tagWrite/ackAlarm/faceplate, vì khai
+    // báo qua API không phải thao tác HMI thật và simMs do client
+    // khai sẽ backdate được điểm response (probe gate P6.4.7).
+    // Sự kiện trainee chỉ vào qua ingest tự động operator log/
+    // alarm history/journal từ thao tác thật; instructor/engineer
+    // ghi hộ/replay vẫn qua đường này và audit actor rõ.
+    if (ctx.role === 'trainee') {
       throw new TrainingServiceError(403, [
         trnDiag(
           'TRN-E007',
-          'trainee chỉ tạo sự kiện qua thao tác HMI thô (tagWrite/ackAlarm/faceplate qua action map) hoặc thao tác HMI thật để hệ thống tự nối operator log/alarm history/journal — sự kiện action/alarm/tag chuẩn hóa chỉ instructor/system ghi, chưa ghi mục nào',
+          'trainee không ghi sự kiện trực tiếp qua API (kể cả tagWrite/ackAlarm/faceplate thô) — hãy thao tác HMI/faceplate/ack alarm thật, hệ thống tự nối operator log/alarm history/journal thành sự kiện; chưa ghi mục nào',
         ),
       ]);
     }
@@ -967,10 +979,15 @@ export class TrainingService {
     return { inserted, duplicates, liveScore };
   }
 
-  finishSession(
+  async finishSession(
     id: string,
     ctx: AuthContext,
-  ): { session: TrainingSessionRecord; result: TrainingScoreResult; alreadyFinished: boolean } {
+  ): Promise<{ session: TrainingSessionRecord; result: TrainingScoreResult; alreadyFinished: boolean }> {
+    // Thao tác HMI/alarm đã xảy ra trước lệnh finish nhưng ingest
+    // còn đang chờ đọc snapshot định nghĩa phải vào sự kiện trước
+    // khi đóng dấu; không drain thì trigger chặn ghi sau đóng và
+    // điểm đóng dấu thiếu thao tác cuối của trainee (probe gate).
+    await this.#ingestChain;
     const session = this.#mustSession(id);
     this.#assertCanRun(session, ctx);
     if (session.state === 'aborted') {
@@ -1023,7 +1040,8 @@ export class TrainingService {
     };
   }
 
-  abortSession(id: string, ctx: AuthContext): TrainingSessionRecord {
+  async abortSession(id: string, ctx: AuthContext): Promise<TrainingSessionRecord> {
+    await this.#ingestChain;
     const session = this.#mustSession(id);
     this.#assertCanRun(session, ctx);
     if (session.state === 'finished') {
@@ -1141,6 +1159,18 @@ export class TrainingService {
 
   #relativeMs(sessionId: string, absSimMs: number): number {
     return Math.max(0, Math.round(absSimMs - this.#sessionStartAbs(sessionId)));
+  }
+
+  /** Sự kiện ingest xảy ra trước mốc tạo phiên: không clamp về 0
+   * để tính điểm tại mốc 0 cho thao tác tiền phiên (probe gate). */
+  #beforeSessionStart(sessionId: string, absSimMs: number): boolean {
+    return absSimMs < this.#sessionStartAbs(sessionId);
+  }
+
+  #isFrozen(sessionId: string): boolean {
+    return trainingFrozen(
+      this.#commandLikes(this.#opts.repo.listTrainingCommands(sessionId)),
+    );
   }
 
   /** SimMs tương đối hiện tại; không hook sim thì mốc sự kiện cuối. */
@@ -1312,6 +1342,18 @@ export class TrainingService {
       const session = this.#latestRunningForTrainee(entry.actor);
       if (session === undefined) return { sessionId: null, inserted: 0, duplicates: 0 };
       const snap = await this.snapshot();
+      // Phiên có thể đã đóng trong lúc chờ snapshot (thao tác sau
+      // finish/abort): bỏ qua êm, không để trigger append-only ném
+      // lỗi ingest và không ghi vào phiên đã đóng dấu.
+      if (this.#opts.repo.getTrainingSession(session.id)?.state !== 'running') {
+        return { sessionId: session.id, inserted: 0, duplicates: 0 };
+      }
+      // Thao tác trước khi tạo phiên không vào điểm; thao tác lúc
+      // freeze (giảng giải, đồng hồ sim đứng) không tính response
+      // miễn phí — ack/vận hành thật vẫn ở operator log/audit.
+      if (this.#beforeSessionStart(session.id, entry.simMs) || this.#isFrozen(session.id)) {
+        return { sessionId: session.id, inserted: 0, duplicates: 0 };
+      }
       const simMs = this.#relativeMs(session.id, entry.simMs);
       const events: TrainingEvent[] = [
         {
@@ -1389,6 +1431,8 @@ export class TrainingService {
       let inserted = 0;
       let duplicates = 0;
       for (const session of sessions) {
+        if (this.#opts.repo.getTrainingSession(session.id)?.state !== 'running') continue;
+        if (this.#beforeSessionStart(session.id, record.simMs)) continue;
         const ev: TrainingEvent = {
           kind: 'alarm',
           id: record.alarmId,
@@ -1411,6 +1455,12 @@ export class TrainingService {
         const session = this.#latestRunningForTrainee(record.actor);
         if (session !== undefined) {
           const snap = await this.snapshot();
+          if (this.#opts.repo.getTrainingSession(session.id)?.state !== 'running') {
+            return { sessions: sessions.length, inserted, duplicates };
+          }
+          if (this.#beforeSessionStart(session.id, record.simMs) || this.#isFrozen(session.id)) {
+            return { sessions: sessions.length, inserted, duplicates };
+          }
           const name = resolveTrainingAction(snap.actions, {
             kind: 'ackAlarm',
             alarmId: record.alarmId,
@@ -1435,7 +1485,11 @@ export class TrainingService {
           }
         }
       }
-      for (const session of sessions) this.#publish(session, 'training.session.events');
+      for (const session of sessions) {
+        if (this.#opts.repo.getTrainingSession(session.id)?.state === 'running') {
+          this.#publish(session, 'training.session.events');
+        }
+      }
       return { sessions: sessions.length, inserted, duplicates };
     });
   }
@@ -1470,6 +1524,7 @@ export class TrainingService {
     const sessions = this.#runningSessions();
     let inserted = 0;
     for (const session of sessions) {
+      if (this.#beforeSessionStart(session.id, simTimeMs)) continue;
       const r = this.#opts.repo.appendTrainingCommand({
         id: `cmd-${randomUUID()}`,
         sessionId: session.id,
@@ -1543,15 +1598,10 @@ export class TrainingService {
     const scenario = this.#scenarioOf(session);
     const events = this.#storedEvents(id);
     const commandsBefore = this.#opts.repo.listTrainingCommands(id);
-    const simMs =
-      input.simMs !== undefined
-        ? input.simMs
-        : this.#nowRelativeMs(session);
-    if (!Number.isSafeInteger(simMs) || simMs < 0) {
-      throw new TrainingServiceError(400, [
-        trnDiag('TRN-E008', 'simMs lệnh instructor phải là số nguyên ≥0 (sim time tương đối phiên)'),
-      ]);
-    }
+    // Server đóng dấu simMs theo đồng hồ sim hiện tại; simMs client
+    // khai bị bỏ qua — bằng chứng lệnh/message/freeze không backdate
+    // được (probe gate P6.4.7). Audit vẫn giữ wall time.
+    const simMs = this.#nowRelativeMs(session);
     const bad = (msg: string): TrainingServiceError =>
       new TrainingServiceError(400, [trnDiag('TRN-E008', msg)]);
     // Chuẩn hóa payload theo kind: dedupe ổn định, trường thừa bị bỏ.
@@ -1652,17 +1702,10 @@ export class TrainingService {
     switch (input.kind) {
       case 'timeline.trigger': {
         const item = scenario.timeline[input.index as number] as TrainingScenario['timeline'][number];
-        if (item.inject !== undefined) {
-          const sim = this.#requireSim('timeline.trigger inject');
-          result = {
-            ...result,
-            ...this.#simOrThrow(
-              `tiêm lỗi ${item.inject.equipment}/${item.inject.fault}`,
-              sim.injectFault(item.inject.equipment, item.inject.fault),
-            ),
-            inject: item.inject,
-          };
-        }
+        // Source trước inject: ghi source là đặt giá trị (lặp lại vô
+        // hại), tiêm lỗi thì không. Inject trước mà source fail sẽ
+        // không ghi lệnh, retry cùng commandId tiêm lỗi lần hai
+        // (probe gate P6.4.7).
         if (item.source !== undefined) {
           const sim = this.#requireSim('timeline.trigger source');
           result = {
@@ -1672,6 +1715,17 @@ export class TrainingService {
               sim.writeTag(item.source.tag, item.source.value),
             ),
             source: item.source,
+          };
+        }
+        if (item.inject !== undefined) {
+          const sim = this.#requireSim('timeline.trigger inject');
+          result = {
+            ...result,
+            ...this.#simOrThrow(
+              `tiêm lỗi ${item.inject.equipment}/${item.inject.fault}`,
+              sim.injectFault(item.inject.equipment, item.inject.fault),
+            ),
+            inject: item.inject,
           };
         }
         if (item.message !== undefined) messageText = item.message.vi;
@@ -1733,6 +1787,32 @@ export class TrainingService {
       payload,
       payloadHash,
     });
+    // Source instructor/timeline đặt phải vào sự kiện tag để rule
+    // avoid whileTag chấm trên giá trị thật; journal tag.write bị
+    // ingest bỏ qua nên không có đường nào khác (probe gate).
+    const sourceSet =
+      input.kind === 'source.set'
+        ? { tag: String(normalized['tag']), value: normalized['value'] as boolean | number | string }
+        : input.kind === 'timeline.trigger' && 'source' in result
+          ? (result as { source: { tag: string; value: boolean | number | string } }).source
+          : undefined;
+    if (inserted && sourceSet !== undefined) {
+      const ev: TrainingEvent = {
+        kind: 'tag',
+        tag: sourceSet.tag,
+        value: sourceSet.value,
+        simMs,
+        eventId: `instructor-source:${input.commandId}`,
+        actor: ctx.actor,
+      };
+      this.#opts.repo.appendTrainingEvent({
+        sessionId: id,
+        eventId: ev.eventId,
+        simMs: ev.simMs,
+        kind: ev.kind,
+        payload: ev,
+      });
+    }
     this.#opts.audit({
       actor: ctx.actor,
       role: ctx.role,
@@ -1740,23 +1820,26 @@ export class TrainingService {
       entity: `training_sessions/${id}`,
       detail: { commandId: input.commandId, simMs, input: normalized, result },
     });
-    // WS không mang đáp án: chỉ kind/simMs; text chỉ khi là tin nhắn
+    // WS không mang đáp án: chỉ simMs; text chỉ khi là tin nhắn
     // gửi trainee (message hoặc timeline message).
     const publishText =
       input.kind === 'message' ? String(normalized['text']) : messageText;
     this.#opts.publish?.(`training:${id}`, 'training.instructor.command', {
       sessionId: id,
-      kind: input.kind,
       simMs,
+      // Không lộ kind lệnh (fault.inject/timeline.trigger...) cho
+      // trainee đang subscribe topic phiên mình; chỉ text tin nhắn
+      // là nội dung trainee được đọc (probe gate P6.4.7).
       ...(publishText !== undefined ? { text: publishText } : {}),
     });
     const commands = this.#opts.repo.listTrainingCommands(id);
+    const freshEvents = this.#storedEvents(id);
     return {
       command: record,
       inserted,
       frozen: trainingFrozen(commands),
-      timelineStates: trainingTimelineStates(scenario, events, this.#commandLikes(commands), simMs),
-      liveScore: scoreTraining(scenario, events, { finished: false }),
+      timelineStates: trainingTimelineStates(scenario, freshEvents, this.#commandLikes(commands), simMs),
+      liveScore: scoreTraining(scenario, freshEvents, { finished: false }),
     };
   }
 
@@ -1809,11 +1892,14 @@ export class TrainingService {
   }
 
   // --- Checkpoint + nhánh khôi phục (Q3=A) ------------------------------------
-  createCheckpoint(
+  async createCheckpoint(
     id: string,
     input: { label?: string | undefined },
     ctx: AuthContext,
-  ): { checkpoint: TrainingCheckpointView } {
+  ): Promise<{ checkpoint: TrainingCheckpointView }> {
+    // Ingest đang bay phải vào sự kiện trước khi chụp, nếu không
+    // snapshot sim và eventsHash/eventCount lệch nhau một thao tác.
+    await this.#ingestChain;
     this.#assertInstruct(ctx);
     const session = this.#mustSession(id);
     if (session.state !== 'running') {
@@ -1882,7 +1968,6 @@ export class TrainingService {
     this.#opts.publish?.(`training:${id}`, 'training.checkpoint.created', {
       sessionId: id,
       checkpointId,
-      label: record.label,
       simMs,
     });
     return { checkpoint: this.#checkpointView(record, ctx) };
@@ -1935,9 +2020,12 @@ export class TrainingService {
       }),
     );
     const hashMatches = hash === checkpoint.checkpointHash;
+    // Đối chiếu chéo với phiên: checkpoint tráo từ phiên/kịch bản
+    // khác tự khớp hash vẫn phải lệch (probe gate P6.4.7).
+    const scenarioMatches = checkpoint.scenarioHash === session.scenarioHash;
     return {
       checkpoint: this.#checkpointView(checkpoint, ctx),
-      matches: eventsMatches && hashMatches,
+      matches: eventsMatches && hashMatches && scenarioMatches,
       eventsMatches,
       hashMatches,
     };
@@ -2019,7 +2107,10 @@ export class TrainingService {
       actor: 'system',
       role: 'system',
       payload: {
-        absSimMs: snapMs,
+        // Mốc ảo: sự kiện chép giữ simMs tương đối gốc, ingest sau
+        // restore phải tiếp trục tương đối của checkpoint, không
+        // quay về 0 (probe gate P6.4.7).
+        absSimMs: snapMs - checkpoint.simMs,
         scenarioId: parent.scenarioId,
         trainee: parent.trainee,
         restoredFromCheckpoint: checkpoint.id,
@@ -2063,6 +2154,22 @@ export class TrainingService {
         result: { copiedEvents: copied.length },
       },
       payloadHash: sha256(trainingCanonicalJson({ checkpointId: checkpoint.id, branchId })),
+    });
+    // Restore để sim ở IDLE/PAUSED: ghi freeze cho nhánh để
+    // frozen=true nhất quán và instructor unfreeze chạy tiếp được,
+    // không kẹt "sim đứng mà không freeze" (probe gate P6.4.7).
+    this.#opts.repo.appendTrainingCommand({
+      id: `cmd-${randomUUID()}`,
+      sessionId: branchId,
+      commandId: `checkpoint-restore-freeze:${checkpoint.id}`,
+      kind: 'freeze',
+      simMs: checkpoint.simMs,
+      actor: 'system',
+      role: 'system',
+      payload: { input: { checkpointId: checkpoint.id }, result: { restoredPaused: true } },
+      payloadHash: sha256(
+        trainingCanonicalJson({ checkpointId: checkpoint.id, branchId, kind: 'freeze' }),
+      ),
     });
     this.#opts.audit({
       actor: ctx.actor,
@@ -2326,9 +2433,21 @@ export class TrainingService {
         redacted: true,
       };
     }
+    // Render lại từ payload đóng dấu theo lang yêu cầu: bản HTML lưu
+    // chỉ là một ngôn ngữ lúc sinh, xin lang khác không được trả
+    // nhầm ngôn ngữ cũ. Payload hỏng hình dạng thì trả bản lưu.
+    const payload = latest.payload as Partial<TrainingDebriefData> | null;
+    const html =
+      payload !== null &&
+      typeof payload === 'object' &&
+      typeof payload.sessionId === 'string' &&
+      Array.isArray(payload.rules) &&
+      Array.isArray(payload.events)
+        ? renderTrainingDebriefHtml(payload as TrainingDebriefData, lang)
+        : latest.html;
     return {
       debrief: this.#debriefSummary(latest, commentsNow),
-      html: latest.html,
+      html,
       redacted: false,
     };
   }
@@ -2368,12 +2487,29 @@ export class TrainingService {
       (session.resultHash === undefined || session.resultHash === latest.resultHash);
     const eventsMatches = sha256(trainingEventsCanonical(events)) === latest.eventsHash;
     const payload: unknown = latest.payload;
+    const data =
+      typeof payload === 'object' && payload !== null
+        ? (payload as Partial<TrainingDebriefData>)
+        : undefined;
+    // Đối chiếu chéo payload với phiên/cột đóng dấu: tráo payload+
+    // hash từ debrief phiên khác tự khớp vẫn phải lệch (probe gate).
     const payloadMatches =
-      typeof payload === 'object' &&
-      payload !== null &&
-      sha256(trainingDebriefCanonical(payload as TrainingDebriefData)) ===
-        latest.payloadHash;
-    const htmlMatches = sha256(latest.html) === latest.htmlHash;
+      data !== undefined &&
+      sha256(trainingDebriefCanonical(data as TrainingDebriefData)) === latest.payloadHash &&
+      data.sessionId === id &&
+      data.scenarioId === session.scenarioId &&
+      data.trainee === session.trainee &&
+      data.resultHash === latest.resultHash &&
+      data.eventsHash === latest.eventsHash &&
+      Array.isArray(data.comments) &&
+      data.comments.length === latest.commentsCount;
+    const htmlMatches =
+      sha256(latest.html) === latest.htmlHash &&
+      data !== undefined &&
+      Array.isArray(data.rules) &&
+      Array.isArray(data.events) &&
+      (latest.html === renderTrainingDebriefHtml(data as TrainingDebriefData, 'vi') ||
+        latest.html === renderTrainingDebriefHtml(data as TrainingDebriefData, 'en'));
     const commentsNow = this.#opts.repo.listTrainingComments(id).length;
     return {
       debrief: this.#debriefSummary(latest, commentsNow),
@@ -2417,14 +2553,12 @@ export class TrainingService {
   }
 
   #publish(session: TrainingSessionRecord, type: string): void {
+    // WS topic chưa kiểm quyền theo phiên (kiến trúc chung): payload
+    // chỉ id + trạng thái, không trainee/điểm/verdict — chi tiết qua
+    // REST đã kiểm quyền xem (probe gate P6.4.7).
     this.#opts.publish?.(`training:${session.id}`, type, {
       sessionId: session.id,
-      scenarioId: session.scenarioId,
-      trainee: session.trainee,
       state: session.state,
-      official: session.official,
-      verdict: session.verdict ?? null,
-      scorePercent: session.scorePercent ?? null,
     });
   }
 }

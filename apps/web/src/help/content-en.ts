@@ -1355,7 +1355,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Write the strict scenario: vi/en title, passScore, timeline (at or when+after, inject/source/message/end), scoring with a weight per rule; unknown keys are TRN-E001, undeclared actions are TRN-E002.",
             "Validate with vcs training validate <project> or the Training panel; diagnostics name the file/rule/action to fix.",
             "An engineer approves the model in training/model.yaml (modelApproved: true with approvedBy/approvedAt) before official scoring; until then a banner warns and only clearly-labelled practice sessions can be created.",
-            "Create a session (instructor/engineer for a trainee, or a trainee for themselves) and the trainee operates the raw HMI/alarms and the system wires operator log/journal/alarm history into events (instructor/system may still write normalized events via the API); duplicate eventIds are dropped so replay never double-counts and direct trainee normalized writes are refused with TRN-E007.",
+            "Create a session (instructor/engineer for a trainee, or a trainee for themselves) and the trainee operates the raw HMI/alarms and the system wires operator log/journal/alarm history into events (instructor/system may still write normalized events via the API); duplicate eventIds are dropped so replay never double-counts and direct trainee event writes via the API (including raw kinds) are refused with TRN-E007.",
             "Finish + score to seal the append-only result; use Replay hash check to re-score from stored events and compare hashes without writing a new result."
       ],
       "statuses": [
@@ -1370,7 +1370,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "TRN-E004: malformed event, non-integer simMs, or tagWrite/ack/faceplate matching no action-map entry — the whole batch writes nothing.",
             "TRN-E005: official session requested while modelApproved=false, or model approval missing approvedBy/approvedAt.",
             "TRN-E006: etag mismatch writing a training file or a symlink/traversal path escaping the project — never a silent overwrite.",
-            "TRN-E007: trainee direct normalized-event write refused; TRN-E008: instructor command could not run on the sim; TRN-E009: checkpoint/debrief hash mismatch or delete without a reason."
+            "TRN-E007: trainee direct event write via API refused — operate the real HMI/ack only, the system wires events itself; TRN-E008: instructor command could not run on the sim; TRN-E009: checkpoint/debrief hash mismatch or delete without a reason."
       ],
       "limits": [
             "Scoring uses deterministic sim time (SoftPlc/lockstep); realtime PLCSIM, real customer scenarios and real tablet/rig runs have not run in this phase.",
@@ -1398,7 +1398,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Deleting checkpoints/debriefs is engineer-only with a required reason + audit; comments cannot be edited or deleted."
       ],
       "errors": [
-            "TRN-E007: a trainee tried to write normalized events directly — operate the raw HMI only, the system wires events itself.",
+            "TRN-E007: a trainee tried to write events directly via the API — operate the real HMI/faceplate/alarm ack only, the system wires events itself.",
             "TRN-E008: an instructor command could not execute on the sim (bad equipment/fault/tag, already-decided timeline item, reused commandId with different payload) — no phantom command is recorded.",
             "TRN-E009: checkpoint/debrief hash mismatch, debrief requested before the session finished, or delete without a reason — re-verify from stored events/sealed result."
       ],
@@ -1421,7 +1421,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Every TRN-E code blocks the operation and writes nothing partially (a bad event batch writes no items)."
       ],
       "errors": [
-            "TRN-E001 strict schema; TRN-E002 reference/duplicate; TRN-E003 session/session rights; TRN-E004 event/action map; TRN-E005 modelApproved; TRN-E006 etag/path; TRN-E007 trainee normalized write; TRN-E008 instructor command/sim; TRN-E009 checkpoint/debrief hash/delete."
+            "TRN-E001 strict schema; TRN-E002 reference/duplicate; TRN-E003 session/session rights; TRN-E004 event/action map; TRN-E005 modelApproved; TRN-E006 etag/path; TRN-E007 trainee direct event write; TRN-E008 instructor command/sim; TRN-E009 checkpoint/debrief hash/delete."
       ],
       "limits": [
             "Diagnostics do not replace process-engineer model approval or validating scenarios on a real rig."

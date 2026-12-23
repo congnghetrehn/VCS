@@ -252,4 +252,39 @@ describe('migration v12 training instructor/checkpoint/debrief', () => {
     // origin của phiên nhánh vẫn trỏ id cha đã xóa (vết liên kết)
     expect(repo.getTrainingSessionOrigin('tr-branch')?.parentSessionId).toBe('tr-1');
   });
+  it('gate probe: danh sách v12 theo thứ tự chèn, không đảo bởi wall_at cùng ms + id ngẫu nhiên', () => {
+    const { repo } = openFresh();
+    createSession(repo);
+    const wallAt = '2026-12-23T00:00:00.000Z';
+    // id chèn trước lớn hơn id chèn sau: ORDER BY wall_at,id sẽ đảo
+    // freeze/unfreeze và bản debrief mới nhất.
+    repo.appendTrainingCommand({
+      id: 'cmd-zzz', sessionId: 'tr-1', commandId: 'freeze-1', kind: 'freeze',
+      simMs: 1000, actor: 'gv1', role: 'instructor', payload: {}, payloadHash: 'h1', wallAt,
+    });
+    repo.appendTrainingCommand({
+      id: 'cmd-aaa', sessionId: 'tr-1', commandId: 'unfreeze-1', kind: 'unfreeze',
+      simMs: 2000, actor: 'gv1', role: 'instructor', payload: {}, payloadHash: 'h2', wallAt,
+    });
+    expect(repo.listTrainingCommands('tr-1').map((c) => c.kind)).toEqual(['freeze', 'unfreeze']);
+    repo.createTrainingDebrief({
+      id: 'db-zzz', sessionId: 'tr-1', payload: {}, payloadHash: 'd1', html: '<html>1</html>',
+      htmlHash: 'e1', resultHash: 'f1', eventsHash: 'b1', commentsCount: 0,
+      generatedBy: 'gv1', generatedRole: 'instructor', wallAt,
+    });
+    repo.createTrainingDebrief({
+      id: 'db-aaa', sessionId: 'tr-1', payload: {}, payloadHash: 'd2', html: '<html>2</html>',
+      htmlHash: 'e2', resultHash: 'f2', eventsHash: 'b2', commentsCount: 1,
+      generatedBy: 'gv1', generatedRole: 'instructor', wallAt,
+    });
+    expect(repo.listTrainingDebriefs('tr-1').map((d) => d.id)).toEqual(['db-zzz', 'db-aaa']);
+    repo.appendTrainingComment({
+      id: 'cm-zzz', sessionId: 'tr-1', author: 'gv1', role: 'instructor', body: 'trước', wallAt,
+    });
+    repo.appendTrainingComment({
+      id: 'cm-aaa', sessionId: 'tr-1', author: 'gv1', role: 'instructor', body: 'sau', wallAt,
+    });
+    expect(repo.listTrainingComments('tr-1').map((c) => c.body)).toEqual(['trước', 'sau']);
+  });
+
 });

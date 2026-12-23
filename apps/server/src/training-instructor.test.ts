@@ -204,7 +204,7 @@ async function createSession(h: Harness, trainee = 'hv1'): Promise<string> {
 }
 
 describe('P6.4.7 Q1 nguồn tin cậy + ẩn đáp án', () => {
-  it('trainee chuẩn hóa 403 TRN-E007 (lô trộn không ghi), thô namespace eventId', async () => {
+  it('trainee ghi sự kiện trực tiếp 403 TRN-E007 kể cả thô backdate; ingest thật vẫn vào', async () => {
     const h = setup();
     const id = await createSession(h);
     for (const events of [
@@ -226,25 +226,28 @@ describe('P6.4.7 Q1 nguồn tin cậy + ẩn đáp án', () => {
       expect(r.json<{ error: { code: string } }>().error.code).toBe('TRN-E007');
     }
     expect(h.repo.listTrainingEvents(id)).toEqual([]);
-    // Thô + eventId trùng namespace hệ thống -> bị namespace hóa,
-    // không chặn ingest operator:41 thật sau đó.
-    const raw = await h.fastify.inject({
-      method: 'POST',
-      url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
-      payload: {
-        events: [
-          { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 5000, eventId: 'operator:41' },
-        ],
-      },
-    });
-    expect(raw.statusCode).toBe(200);
-    expect(h.repo.listTrainingEvents(id)[0]?.eventId).toBe('trainee:hv1:operator:41');
+    // Kind thô cũng là khai báo qua API, không phải thao tác HMI
+    // thật: ackAlarm backdate lấy điểm response phải bị chặn.
+    for (const events of [
+      [{ kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 5000, eventId: 'operator:41' }],
+      [{ kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 1000 }],
+      [{ kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 1000 }],
+    ]) {
+      const raw = await h.fastify.inject({
+        method: 'POST',
+        url: `/api/v1/training/sessions/${id}/events`,
+        headers: headers(h, 'trainee', 'hv1'),
+        payload: { events },
+      });
+      expect(raw.statusCode).toBe(403);
+      expect(raw.json<{ error: { code: string } }>().error.code).toBe('TRN-E007');
+    }
+    expect(h.repo.listTrainingEvents(id)).toEqual([]);
     const ingest = await h.svc.ingestOperatorAction({
       id: 41, actor: 'hv1', role: 'trainee', kind: 'tag.write',
       tag: 'HMI_STOP_AF01', value: true, simMs: 65_000,
     });
-    expect(ingest.inserted).toBe(2); // tag + action operator:41 không bị chặn
+    expect(ingest.inserted).toBe(2); // tag + action operator:41 từ thao tác thật
     await h.fastify.close();
   });
 
@@ -517,7 +520,7 @@ describe('P6.4.7 Q2 instructor station + kiosk + gương', () => {
     });
     expect(shelve.statusCode).toBe(403);
     // Kết thúc phiên -> kiosk mở, ack trainee lại 403 như P6.4.1.
-    h.svc.finishSession(id, { role: 'instructor', actor: 'gv1', via: 'token' });
+    await h.svc.finishSession(id, { role: 'instructor', actor: 'gv1', via: 'token' });
     const kioskAfter = await h.fastify.inject({
       method: 'GET',
       url: '/api/v1/training/kiosk',
@@ -564,7 +567,7 @@ describe('P6.4.7 Q3 checkpoint nhánh + debrief verify', () => {
     await h.svc.appendEvents(
       id,
       [{ kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 40_000, eventId: 'e3' }],
-      { role: 'trainee', actor: 'hv1', via: 'token' },
+      { role: 'instructor', actor: 'gv1', via: 'token' },
     );
     const parentEventsBefore = h.repo.listTrainingEvents(id).length;
     h.sim.setNow(200_000);
@@ -679,7 +682,7 @@ describe('P6.4.7 Q3 checkpoint nhánh + debrief verify', () => {
       });
       expect(c.statusCode).toBe(403);
     }
-    h.svc.finishSession(id, { role: 'instructor', actor: 'gv1', via: 'token' });
+    await h.svc.finishSession(id, { role: 'instructor', actor: 'gv1', via: 'token' });
     const comment = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/comments`,
@@ -789,4 +792,319 @@ describe('P6.4.7 Q3 checkpoint nhánh + debrief verify', () => {
     expect(h.audit.some((a) => a.startsWith('training.comment.added'))).toBe(true);
     await h.fastify.close();
   });
+  it('gate probe: nhận xét ẩn với trainee khi running, hiện sau finish; debrief đúng lang xin', async () => {
+    const h = setup();
+    const id = await createSession(h);
+    const instructor = headers(h, 'instructor', 'gv1');
+    await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/comments`,
+      headers: instructor,
+      payload: { body: 'ghi chú đáp án bí mật' },
+    });
+    const runningDetail = await h.fastify.inject({
+      method: 'GET',
+      url: `/api/v1/training/sessions/${id}`,
+      headers: headers(h, 'trainee', 'hv1'),
+    });
+    expect(runningDetail.body).not.toContain('ghi chú đáp án bí mật');
+    expect(runningDetail.json<{ comments: unknown[] }>().comments).toEqual([]);
+    await h.svc.finishSession(id, { role: 'instructor', actor: 'gv1', via: 'token' });
+    const finishedDetail = await h.fastify.inject({
+      method: 'GET',
+      url: `/api/v1/training/sessions/${id}`,
+      headers: headers(h, 'trainee', 'hv1'),
+    });
+    expect(finishedDetail.body).toContain('ghi chú đáp án bí mật');
+    // Sinh debrief tiếng Việt, xin bản English phải ra English.
+    await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/debrief`,
+      headers: instructor,
+      payload: { lang: 'vi' },
+    });
+    const en = await h.fastify.inject({
+      method: 'GET',
+      url: `/api/v1/training/sessions/${id}/debrief?lang=en`,
+      headers: instructor,
+    });
+    expect(en.json<{ html: string }>().html).toContain('Training debrief report');
+    expect(en.json<{ html: string }>().html).not.toContain('Báo cáo debrief huấn luyện');
+    await h.fastify.close();
+  });
+
+  it('gate probe: timeline trigger source fail không tiêm lỗi, retry không tiêm hai lần', async () => {
+    const h = setup();
+    const instructor = headers(h, 'instructor', 'gv1');
+    const put = await h.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/training/scenarios/tr_partial',
+      headers: instructor,
+      payload: {
+        expectedEtag: null,
+        content: [
+          'id: tr_partial',
+          'title: { vi: "Partial", en: "Partial" }',
+          'timeline:',
+          '  - { at: 10s, inject: { equipment: FN01, fault: overload }, source: { tag: TAG_LA, value: true } }',
+          'objectives: []',
+          'scoring:',
+          '  - { id: r1, title: { vi: "An toàn", en: "Safe" }, weight: 100, kind: avoid, forbid: { alarm: ALM_X } }',
+          '',
+        ].join('\n'),
+      },
+    });
+    expect(put.statusCode).toBe(200);
+    const created = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/training/sessions',
+      headers: instructor,
+      payload: { scenarioId: 'tr_partial', trainee: 'hv1', official: false },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json<{ session: { id: string } }>().session.id;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const r = await h.fastify.inject({
+        method: 'POST',
+        url: `/api/v1/training/sessions/${id}/instructor`,
+        headers: instructor,
+        payload: { commandId: 'partial-1', kind: 'timeline.trigger', index: 0 },
+      });
+      expect(r.statusCode).toBe(409);
+    }
+    expect(h.sim.calls.filter((c) => c.startsWith('inject:'))).toEqual([]);
+    expect(h.repo.listTrainingCommands(id).filter((c) => c.kind === 'timeline.trigger')).toEqual([]);
+    await h.fastify.close();
+  });
+
+  it('gate probe: finish drain ingest đang bay; ingest sau finish bỏ qua êm không ném trigger', async () => {
+    const h = setup();
+    const id = await createSession(h);
+    await h.svc.ingestAlarmHistory({
+      id: 7, alarmId: 'ALM_FN01_FAULT', kind: 'activated', simMs: 70_000,
+    });
+    // Thao tác ack của trainee xảy ra trước finish nhưng ingest chưa
+    // await (còn chờ đọc snapshot): finish phải chờ nó vào điểm.
+    const ingestP = h.svc.ingestAlarmHistory({
+      id: 9, alarmId: 'ALM_FN01_FAULT', kind: 'acknowledged', simMs: 90_000,
+      actor: 'hv1', role: 'trainee',
+    });
+    const finished = await h.svc.finishSession(id, {
+      role: 'instructor', actor: 'gv1', via: 'token',
+    });
+    expect((await ingestP).inserted).toBe(2);
+    expect(finished.result.rules.find((r) => r.id === 'r1')).toMatchObject({
+      status: 'passed',
+      responseMs: 20_000,
+    });
+    // Ingest đến sau khi phiên đóng: không ghi, không ném lỗi trigger.
+    const late = await h.svc.ingestOperatorAction({
+      id: 99, actor: 'hv1', role: 'trainee', kind: 'tag.pulse',
+      tag: 'AF01_HMI_MAN', value: true, simMs: 95_000,
+      faceplate: { equipment: 'AF01', command: 'man' },
+    });
+    expect(late.inserted).toBe(0);
+    const lateAlarm = await h.svc.ingestAlarmHistory({
+      id: 11, alarmId: 'ALM_FN01_FAULT', kind: 'cleared', simMs: 96_000,
+    });
+    expect(lateAlarm.inserted).toBe(0);
+    await h.fastify.close();
+  });
+
+  it('gate probe 2: trainee không tự official/bulk ack; WS không lộ kind/điểm; simMs lệnh server đóng dấu', async () => {
+    const h = setup();
+    const official = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/training/sessions',
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: { scenarioId: 'tr_fan_trip', official: true },
+    });
+    expect(official.statusCode).toBe(403);
+    expect(official.json<{ error: { code: string } }>().error.code).toBe('TRN-E005');
+    const id = await createSession(h);
+    const singleAck = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/alarms/ALM_FN01_FAULT/ack',
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: {},
+    });
+    expect(singleAck.statusCode).toBe(200);
+    const bulkAck = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/alarms/bulk/ack',
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: { ids: ['ALM_FN01_FAULT'] },
+    });
+    expect(bulkAck.statusCode).toBe(403);
+    const msg = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/instructor`,
+      headers: headers(h, 'instructor', 'gv1'),
+      payload: { commandId: 'msg-backdate', kind: 'message', text: 'chào', simMs: 999_999 },
+    });
+    expect(msg.statusCode).toBe(200);
+    expect(msg.json<{ command: { simMs: number } }>().command.simMs).toBe(0);
+    const cmdPub = h.published.find((x) => x.type === 'training.instructor.command');
+    expect(cmdPub?.data).toMatchObject({ sessionId: id, simMs: 0, text: 'chào' });
+    expect(cmdPub?.data).not.toHaveProperty('kind');
+    const createdPub = h.published.find((x) => x.type === 'training.session.created');
+    expect(Object.keys(createdPub?.data as object).sort()).toEqual(['sessionId', 'state']);
+    await h.fastify.close();
+  });
+
+  it('gate probe 2: ingest trước mốc phiên/lúc freeze không tính điểm; source.set vào whileTag', async () => {
+    const h = setup();
+    const id = await createSession(h); // start abs 60000
+    const early = await h.svc.ingestOperatorAction({
+      id: 1, actor: 'hv1', role: 'trainee', kind: 'tag.pulse',
+      tag: 'AF01_HMI_MAN', value: true, simMs: 59_000,
+      faceplate: { equipment: 'AF01', command: 'man' },
+    });
+    expect(early.inserted).toBe(0);
+    const earlyAlarm = await h.svc.ingestAlarmHistory({
+      id: 2, alarmId: 'ALM_FN01_FAULT', kind: 'activated', simMs: 59_500,
+    });
+    expect(earlyAlarm.inserted).toBe(0);
+    const instructor = headers(h, 'instructor', 'gv1');
+    await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/instructor`,
+      headers: instructor,
+      payload: { commandId: 'freeze-1', kind: 'freeze' },
+    });
+    const frozenOp = await h.svc.ingestOperatorAction({
+      id: 3, actor: 'hv1', role: 'trainee', kind: 'tag.pulse',
+      tag: 'AF01_HMI_MAN', value: true, simMs: 60_000,
+      faceplate: { equipment: 'AF01', command: 'man' },
+    });
+    expect(frozenOp.inserted).toBe(0);
+    await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/instructor`,
+      headers: instructor,
+      payload: { commandId: 'unfreeze-1', kind: 'unfreeze' },
+    });
+    // Instructor đặt source dầu thấp -> tag event; trainee start sau
+    // đó phải vi phạm avoid whileTag critical r4.
+    h.sim.setNow(65_000);
+    const src = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/instructor`,
+      headers: instructor,
+      payload: { commandId: 'src-oil', kind: 'source.set', tag: 'PS01_LOW_OIL', value: true },
+    });
+    expect(src.statusCode).toBe(200);
+    const start = await h.svc.ingestOperatorAction({
+      id: 4, actor: 'hv1', role: 'trainee', kind: 'tag.write',
+      tag: 'HMI_START_CR01', value: true, simMs: 70_000,
+    });
+    expect(start.inserted).toBe(2);
+    const detail = h.svc.sessionDetail(id, { role: 'instructor', actor: 'gv1', via: 'token' });
+    expect(detail.events).toContainEqual(
+      expect.objectContaining({ kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 5_000 }),
+    );
+    expect(detail.liveScore.rules.find((r) => r.id === 'r4')).toMatchObject({
+      status: 'violated',
+      violatedMs: 10_000,
+    });
+    await h.fastify.close();
+  });
+
+  it('gate probe 2: restore tiếp trục simMs checkpoint, frozen nhất quán, unfreeze chạy tiếp', async () => {
+    const h = setup();
+    const id = await createSession(h);
+    const instructor = headers(h, 'instructor', 'gv1');
+    await h.svc.appendEvents(
+      id,
+      [
+        { kind: 'alarm', id: 'ALM_FN01_FAULT', state: 'active', simMs: 10_000, eventId: 'e1' },
+        { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 20_000, eventId: 'e2' },
+      ],
+      { role: 'instructor', actor: 'gv1', via: 'token' },
+    );
+    h.sim.setNow(90_000); // checkpoint tương đối 30000
+    const created = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/checkpoints`,
+      headers: instructor,
+      payload: { label: 'mốc 30s' },
+    });
+    const cpId = created.json<{ checkpoint: { id: string } }>().checkpoint.id;
+    h.sim.setNow(200_000);
+    const restored = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/checkpoints/${cpId}/restore`,
+      headers: instructor,
+      payload: {},
+    });
+    expect(restored.statusCode).toBe(201);
+    const branchId = restored.json<{ session: { id: string } }>().session.id;
+    const branchDetail = h.svc.sessionDetail(branchId, {
+      role: 'instructor', actor: 'gv1', via: 'token',
+    });
+    expect(branchDetail.frozen).toBe(true);
+    const unfreeze = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${branchId}/instructor`,
+      headers: instructor,
+      payload: { commandId: 'branch-unfreeze', kind: 'unfreeze' },
+    });
+    expect(unfreeze.statusCode).toBe(200);
+    // Sim sau restore ở abs 90000; thao tác abs 95000 phải là
+    // tương đối 35000 của nhánh, không phải 5000.
+    const op = await h.svc.ingestOperatorAction({
+      id: 43, actor: 'hv1', role: 'trainee', kind: 'tag.pulse',
+      tag: 'AF01_HMI_MAN', value: true, simMs: 95_000,
+      faceplate: { equipment: 'AF01', command: 'man' },
+    });
+    expect(op.sessionId).toBe(branchId);
+    expect(op.inserted).toBe(2);
+    const events = h.repo.listTrainingEvents(branchId);
+    expect(events[events.length - 1]?.payload).toMatchObject({ kind: 'action', simMs: 35_000 });
+    await h.fastify.close();
+  });
+
+  it('gate probe 2: verify debrief phát hiện tráo payload/html/hash từ phiên khác', async () => {
+    const h = setup();
+    const instructor = headers(h, 'instructor', 'gv1');
+    const ids: string[] = [];
+    for (const trainee of ['hv1', 'hv2']) {
+      const sid = await createSession(h, trainee);
+      await h.svc.finishSession(sid, { role: 'instructor', actor: 'gv1', via: 'token' });
+      const gen = await h.fastify.inject({
+        method: 'POST',
+        url: `/api/v1/training/sessions/${sid}/debrief`,
+        headers: instructor,
+        payload: {},
+      });
+      expect(gen.statusCode).toBe(201);
+      ids.push(sid);
+    }
+    const [first, second] = ids as [string, string];
+    const other = h.repo.listTrainingDebriefs(second)[0] as unknown as Record<string, unknown>;
+    const mine = h.repo.listTrainingDebriefs(first)[0] as unknown as { id: string };
+    h.store.driver.exec('DROP TRIGGER trg_training_debriefs_no_update');
+    h.store.driver
+      .prepare(
+        'UPDATE training_debriefs SET payload_json=?, payload_hash=?, html=?, html_hash=? WHERE id=?',
+      )
+      .run(
+        JSON.stringify(other['payload']),
+        String(other['payloadHash']),
+        String(other['html']),
+        String(other['htmlHash']),
+        mine.id,
+      );
+    const verify = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${first}/debrief/verify`,
+      headers: instructor,
+      payload: {},
+    });
+    expect(
+      verify.json<{ matches: boolean; payloadMatches: boolean }>(),
+    ).toMatchObject({ matches: false, payloadMatches: false });
+    await h.fastify.close();
+  });
+
 });

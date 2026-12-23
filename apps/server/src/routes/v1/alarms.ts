@@ -118,11 +118,21 @@ function requireAck(
   opts: AlarmRoutesOptions,
   req: FastifyRequest,
   reply: FastifyReply,
+  allowTrainee = true,
 ): AuthContext | undefined {
   try {
     const ctx = authenticateRequest(opts.auth, req);
     if (can(ctx.role, 'ackAlarm')) return ctx;
-    if (ctx.role === 'trainee' && opts.traineeInTraining?.(ctx.actor) === true) return ctx;
+    // Ngoại lệ trainee chỉ ack ĐƠN alarm cụ thể trong phiên: bulk
+    // ack-all lấy credit ackAlarm mà không nhận diện alarm và ack
+    // cả alarm ngoài kịch bản (probe gate P6.4.7).
+    if (
+      allowTrainee &&
+      ctx.role === 'trainee' &&
+      opts.traineeInTraining?.(ctx.actor) === true
+    ) {
+      return ctx;
+    }
     opts.auth.requireRole(ctx, 'ackAlarm'); // ném AuthError 403 chuẩn
     return ctx;
   } catch (err) {
@@ -237,7 +247,7 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
 
   const bulkHandler = (op: 'ack' | 'shelve' | 'unshelve') => async (req: FastifyRequest, reply: FastifyReply) => {
       const ctx =
-        op === 'ack' ? requireAck(opts, req, reply) : requireAction(opts.auth, 'ackAlarm', req, reply);
+        op === 'ack' ? requireAck(opts, req, reply, false) : requireAction(opts.auth, 'ackAlarm', req, reply);
       if (ctx === undefined) return;
       if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
       try {

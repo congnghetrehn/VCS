@@ -280,26 +280,26 @@ export function registerTrainingRoutes(fastify: FastifyInstance, opts: TrainingR
     }
   });
 
-  fastify.post('/api/v1/training/sessions/:id/finish', (req, reply) => {
+  fastify.post('/api/v1/training/sessions/:id/finish', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runTraining', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const { id } = req.params as { id: string };
-      return opts.training.finishSession(decodeURIComponent(id), ctx);
+      return await opts.training.finishSession(decodeURIComponent(id), ctx);
     } catch (err) {
       sendError(reply, err);
       return;
     }
   });
 
-  fastify.post('/api/v1/training/sessions/:id/abort', (req, reply) => {
+  fastify.post('/api/v1/training/sessions/:id/abort', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runTraining', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const { id } = req.params as { id: string };
-      return { session: opts.training.abortSession(decodeURIComponent(id), ctx) };
+      return { session: await opts.training.abortSession(decodeURIComponent(id), ctx) };
     } catch (err) {
       sendError(reply, err);
       return;
@@ -378,14 +378,14 @@ export function registerTrainingRoutes(fastify: FastifyInstance, opts: TrainingR
     }
   });
 
-  fastify.post('/api/v1/training/sessions/:id/checkpoints', (req, reply) => {
+  fastify.post('/api/v1/training/sessions/:id/checkpoints', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const { id } = req.params as { id: string };
       const body = checkpointBodySchema.parse(req.body ?? {});
-      const r = opts.training.createCheckpoint(decodeURIComponent(id), body, ctx);
+      const r = await opts.training.createCheckpoint(decodeURIComponent(id), body, ctx);
       void reply.status(201);
       return r;
     } catch (err) {
