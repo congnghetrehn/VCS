@@ -60,7 +60,7 @@ export type ViewCommand =
   | { type: 'sim.timeScale'; value: number | 'max' }
   | { type: 'tags.subscribe'; names: string[] | '*' }
   | { type: 'tags.unsubscribe' }
-  | { type: 'tag.write'; name: string; value: TagValue; momentary?: boolean; pulseMs?: number }
+  | { type: 'tag.write'; name: string; value: TagValue; momentary?: boolean; pulseMs?: number; screenId?: string }
   | { type: 'plc.watch'; refs: string[] }
   | { type: 'plc.unwatch' }
   | { type: 'plc.write'; ref: string; value: TagValue }
@@ -235,13 +235,14 @@ export class WsClient {
   }
 
   /** P4.8 (§11.6): ghi tag; momentary/pulseMs — server nhả khi đóng/hết xung. */
-  writeTag(name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): boolean {
+  writeTag(name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number; screenId?: string }): boolean {
     return this.send({
       type: 'tag.write',
       name,
       value,
       ...(opts?.momentary !== undefined ? { momentary: opts.momentary } : {}),
       ...(opts?.pulseMs !== undefined ? { pulseMs: opts.pulseMs } : {}),
+      ...(opts?.screenId !== undefined ? { screenId: opts.screenId } : {}),
     });
   }
 

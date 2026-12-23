@@ -30,7 +30,14 @@ import {
   type SvgNode,
   type WidgetRuntimeState,
 } from '@vcs/hmi';
-import type { WsClient } from '../ws-client.js';
+export interface HmiWriteClient {
+  writeTag(
+    name: string,
+    value: TagValue,
+    opts?: { momentary?: boolean; pulseMs?: number; screenId?: string },
+  ): boolean;
+  subscribeTags(names: string[] | '*'): boolean;
+}
 import { alarmExprValues, fetchAlarms } from '../api/alarms.js';
 import { t, type Lang } from '../i18n/index.js';
 
@@ -45,7 +52,7 @@ export interface HmiRuntimeProps {
   values: ReadonlyMap<number, TagValue>;
   connected: boolean;
   /** Getter client WS (đánh giá lúc bấm nút, không giữ ref cũ). */
-  getClient: () => WsClient | null;
+  getClient: () => HmiWriteClient | null;
   lang: Lang;
   onNavigate?: (screenId: string) => void;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
@@ -253,7 +260,7 @@ export function HmiRuntime(props: HmiRuntimeProps) {
       onEditText={setEditText}
       onEditEnd={() => { setEditingId(null); }}
       onWrite={(name, value, opts) => {
-        getClient()?.writeTag(name, value, opts);
+        getClient()?.writeTag(name, value, { ...opts, screenId: screen.id });
       }}
       onNavigate={props.onNavigate}
       standard={props.standard}
