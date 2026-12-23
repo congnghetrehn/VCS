@@ -151,14 +151,16 @@ describe('convertRecordingToTest steps', () => {
     expect(r.warnings.some((w) => w.code === 'REC-W006')).toBe(true);
   });
 
-  it('timeScale bỏ kèm REC-W006; reset/restore blocked REC-E007 không nuốt', () => {
+  it('timeScale bỏ kèm REC-W006; reset/restore/alarm.* blocked REC-E007 không nuốt', () => {
     const r = convertRecordingToTest(file([
       ev({ seq: 0, offset: 0, kind: 'timeScale', value: 2 }),
       ev({ seq: 1, offset: 3, kind: 'reset' }),
       ev({ seq: 2, offset: 6, kind: 'snapshot.restore', snapshot: {} }),
+      ev({ seq: 3, offset: 7, kind: 'alarm.ack', alarmId: 'ALM_FN', actor: 'e', role: 'engineer', source: 'api' }),
+      ev({ seq: 4, offset: 8, kind: 'alarm.shelve', alarmId: 'ALM_FN', actor: 'e', role: 'engineer', durationMs: 60000, source: 'api' }),
     ]), { slug: 'blk' });
     expect(r.warnings.some((w) => w.code === 'REC-W006' && w.seq === 0)).toBe(true);
-    expect(r.blocked.map((b) => b.seq)).toEqual([1, 2]);
+    expect(r.blocked.map((b) => b.seq)).toEqual([1, 2, 3, 4]);
     expect(r.yaml).toContain('REC-E007 BLOCKED');
   });
 
