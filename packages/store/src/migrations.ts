@@ -29,6 +29,12 @@
 // training_events chỉ-thêm (phiên đã đóng không UPDATE, sự kiện không
 // UPDATE, DELETE chỉ qua permit engineer + lý do + audit) +
 // training_delete_permits; calibrations hoãn tới phase sở hữu.
+// v12 (P6.4.7, Q2/Q3=A docs/plans/P6.4.7.md) thêm training_commands
+// (lệnh instructor/hệ thống + tin nhắn, khử trùng commandId) +
+// training_checkpoints + training_comments + training_debriefs +
+// training_session_origins — tất cả append-only (UPDATE chặn tuyệt
+// đối, DELETE chỉ qua training_delete_permits engineer + lý do +
+// audit như v11).
 // Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
@@ -846,6 +852,110 @@ WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: training_sessions chỉ xóa qua đường engineer + lý do + audit'); END;
 `;
 
+const SCHEMA_V12 = `
+CREATE TABLE IF NOT EXISTS training_commands (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES training_sessions(id),
+  command_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('session.start','timeline.trigger','timeline.defer','timeline.skip','fault.inject','fault.clear','source.set','freeze','unfreeze','message','journal','checkpoint.create','checkpoint.restore')),
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  actor TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('engineer','witness','instructor','trainee','system')),
+  payload_json TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  wall_at TEXT NOT NULL,
+  UNIQUE (session_id, command_id)
+);
+CREATE INDEX IF NOT EXISTS idx_training_commands_session ON training_commands(session_id, sim_ms, id);
+CREATE TABLE IF NOT EXISTS training_checkpoints (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES training_sessions(id),
+  label TEXT NOT NULL,
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  snapshot_json TEXT NOT NULL,
+  scenario_hash TEXT NOT NULL,
+  events_hash TEXT NOT NULL,
+  event_count INTEGER NOT NULL CHECK (event_count >= 0),
+  live_score_json TEXT NOT NULL,
+  checkpoint_hash TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_role TEXT NOT NULL CHECK (created_role IN ('engineer','instructor')),
+  wall_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_training_checkpoints_session ON training_checkpoints(session_id, wall_at, id);
+CREATE TABLE IF NOT EXISTS training_comments (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES training_sessions(id),
+  author TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('engineer','instructor')),
+  body TEXT NOT NULL,
+  wall_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_training_comments_session ON training_comments(session_id, wall_at, id);
+CREATE TABLE IF NOT EXISTS training_debriefs (
+  id TEXT PRIMARY KEY,
+  session_id TEXT NOT NULL REFERENCES training_sessions(id),
+  payload_json TEXT NOT NULL,
+  payload_hash TEXT NOT NULL,
+  html TEXT NOT NULL,
+  html_hash TEXT NOT NULL,
+  result_hash TEXT NOT NULL,
+  events_hash TEXT NOT NULL,
+  comments_count INTEGER NOT NULL CHECK (comments_count >= 0),
+  generated_by TEXT NOT NULL,
+  generated_role TEXT NOT NULL CHECK (generated_role IN ('engineer','instructor')),
+  wall_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_training_debriefs_session ON training_debriefs(session_id, wall_at, id);
+CREATE TABLE IF NOT EXISTS training_session_origins (
+  session_id TEXT PRIMARY KEY REFERENCES training_sessions(id),
+  parent_session_id TEXT NOT NULL,
+  checkpoint_id TEXT NOT NULL,
+  wall_at TEXT NOT NULL
+);
+
+-- Instructor/checkpoint/debrief chỉ-thêm (P6.4.7 Q3=A): không UPDATE
+-- bất kỳ hàng nào; DELETE chỉ qua permit một lần cùng transaction với
+-- audit (engineer + lý do ở tầng service, mẫu v11). Origin không FK
+-- tới phiên cha/checkpoint: xóa cha/checkpoint tường minh không xóa
+-- vết liên kết của phiên nhánh.
+CREATE TRIGGER IF NOT EXISTS trg_training_commands_no_update
+BEFORE UPDATE ON training_commands
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_commands là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_commands_no_delete
+BEFORE DELETE ON training_commands
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_commands chỉ xóa qua đường engineer + lý do + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_checkpoints_no_update
+BEFORE UPDATE ON training_checkpoints
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_checkpoints là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_checkpoints_no_delete
+BEFORE DELETE ON training_checkpoints
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_checkpoints chỉ xóa qua đường engineer + lý do + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_comments_no_update
+BEFORE UPDATE ON training_comments
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_comments là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_comments_no_delete
+BEFORE DELETE ON training_comments
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_comments chỉ xóa qua đường engineer + lý do + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_debriefs_no_update
+BEFORE UPDATE ON training_debriefs
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_debriefs là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_debriefs_no_delete
+BEFORE DELETE ON training_debriefs
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_debriefs chỉ xóa qua đường engineer + lý do + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_origins_no_update
+BEFORE UPDATE ON training_session_origins
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_session_origins là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_origins_no_delete
+BEFORE DELETE ON training_session_origins
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_session_origins chỉ xóa qua đường engineer + lý do + audit'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -863,6 +973,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 9, name: 'schema-v9-operator-actions-append-only', sql: SCHEMA_V9 },
   { version: 10, name: 'schema-v10-history-samples-append-only', sql: SCHEMA_V10 },
   { version: 11, name: 'schema-v11-training-sessions-events-append-only', sql: SCHEMA_V11 },
+  { version: 12, name: 'schema-v12-training-instructor-checkpoint-debrief', sql: SCHEMA_V12 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

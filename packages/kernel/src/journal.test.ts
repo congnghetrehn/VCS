@@ -101,6 +101,28 @@ describe('InputJournal lõi', () => {
     hasher.dispose();
   });
 
+  it('tap listener (P6.4.7): nhận record cả khi recording tắt, không tích lũy', () => {
+    const seen: string[] = [];
+    const j = new InputJournal(() => ({ step: 7, simTimeMs: 700 }));
+    j.setListener((ev) => { seen.push(`${ev.kind}@${String(ev.simTimeMs)}/${String(ev.step)}`); });
+    // recording tắt: listener nhận, record trả undefined, count giữ 0
+    expect(j.record({ kind: 'fault.clearAll', source: 'api', applied: 'immediate' }))
+      .toBeUndefined();
+    expect(seen).toEqual(['fault.clearAll@700/7']);
+    expect(j.count).toBe(0);
+    // recording bật: vừa tích lũy vừa tap, hành vi cũ nguyên vẹn
+    j.begin();
+    const ev = j.record({ kind: 'reset', source: 'hmi', applied: 'immediate' });
+    expect(ev?.seq).toBe(0);
+    expect(j.count).toBe(1);
+    expect(seen).toEqual(['fault.clearAll@700/7', 'reset@700/7']);
+    j.end();
+    // gỡ listener: no-op tuyệt đối trở lại
+    j.setListener(undefined);
+    expect(j.record({ kind: 'reset', source: 'hmi', applied: 'immediate' })).toBeUndefined();
+    expect(seen).toHaveLength(2);
+  });
+
   it('begin chồng / end chưa begin → REC-E001', () => {
     const j = new InputJournal(() => ({ step: 0, simTimeMs: 0 }));
     expect(() => { j.end(); }).toThrow(JournalError);

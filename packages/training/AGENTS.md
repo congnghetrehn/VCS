@@ -6,4 +6,6 @@
   wall-clock/ngẫu nhiên (CORE_FILES lint).
 - Chỉ import `schemas` (depcheck rule `training-deps`). Đọc/ghi file
   YAML, DB append-only, audit và quyền vai là việc của host (server);
-  UI instructor/trainee đầy đủ thuộc P6.4.7.
+  Instructor/trainee/debrief lõi thuần ở `instructor.ts` (P6.4.7:
+  redact đáp án trainee, trạng thái timeline từ lệnh, canonical
+  checkpoint/debrief, render debrief HTML tất định).

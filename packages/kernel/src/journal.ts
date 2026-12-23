@@ -26,6 +26,13 @@ export class JournalError extends Error {
 export class InputJournal {
   readonly #clock: () => JournalClock;
   #enabled = false;
+  /**
+   * Tap quan sát đầu vào ngoài (P6.4.7 training nối journal): nhận
+   * mọi record() kể cả khi recording tắt, KHÔNG tích lũy sự kiện và
+   * không đổi hành vi recording/baseline (không listener = đường cũ
+   * nguyên vẹn). Host tự lọc kind + bắt lỗi listener.
+   */
+  #listener: ((event: JournalEvent) => void) | undefined;
   #events: JournalEvent[] = [];
   /** Bước đã chạy kể từ begin() — trục offset, không reset theo sim. */
   #stepsRun = 0;
@@ -36,6 +43,11 @@ export class InputJournal {
 
   get enabled(): boolean {
     return this.#enabled;
+  }
+
+  /** Gắn/gỡ tap quan sát (undefined = gỡ). Một listener duy nhất. */
+  setListener(listener: ((event: JournalEvent) => void) | undefined): void {
+    this.#listener = listener;
   }
 
   get count(): number {
@@ -82,7 +94,7 @@ export class InputJournal {
    * hiệu lực nên không vào journal — replay bỏ qua là đúng).
    */
   record(input: JournalEventInput): JournalEvent | undefined {
-    if (!this.#enabled) return undefined;
+    if (!this.#enabled && this.#listener === undefined) return undefined;
     const { step, simTimeMs } = this.#clock();
     const event = {
       ...input,
@@ -91,8 +103,9 @@ export class InputJournal {
       offset: this.#stepsRun,
       simTimeMs,
     };
-    this.#events.push(event);
-    return event;
+    if (this.#enabled) this.#events.push(event);
+    this.#listener?.(event);
+    return this.#enabled ? event : undefined;
   }
 
   /** Orchestrator gọi cuối mỗi bước thành công. */

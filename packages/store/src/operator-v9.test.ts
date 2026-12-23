@@ -48,7 +48,7 @@ describe('migration v9 operator_actions', () => {
 
     const store = openStore(dir);
     stores.push(store);
-    expect(store.schemaVersion).toBe(11);
+    expect(store.schemaVersion).toBe(12); // v12 P6.4.7
     const repo = new StoreRepo(store.driver);
     expect(repo.listAudit({ limit: 10, offset: 0 }).total).toBe(1);
     expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(1);

@@ -204,35 +204,47 @@ describe('TrainingService + routes', () => {
     const id = created.json<{ session: { id: string; trainee: string } }>().session.id;
     expect(created.json<{ session: { trainee: string } }>().session.trainee).toBe('hv1');
 
-    const events = [
+    // P6.4.7 Q1=A nguồn tin cậy: trainee không ghi sự kiện trực
+    // tiếp qua API (kể cả thô); instructor ghi hộ/replay qua action
+    // map kèm actor trainee, thao tác thật vào qua ingest tự động.
+    const systemEvents = [
       { kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, eventId: 'e0' },
       { kind: 'alarm', id: 'ALM_FN01_FAULT', state: 'active', simMs: 10_000, eventId: 'e1' },
-      { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 30_000, eventId: 'e2' },
-      { kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 40_000, eventId: 'e3' },
-      { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 90_000, eventId: 'e4' },
-      { kind: 'tagWrite', tag: 'HMI_START_CR01', value: true, simMs: 300_000, eventId: 'e5' },
+    ];
+    const sysAppended = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/events`,
+      headers: headers(h, 'instructor', 'gv1'),
+      payload: { events: systemEvents },
+    });
+    expect(sysAppended.statusCode).toBe(200);
+    const events = [
+      { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 30_000, eventId: 'e2', actor: 'hv1' },
+      { kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 40_000, eventId: 'e3', actor: 'hv1' },
+      { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 90_000, eventId: 'e4', actor: 'hv1' },
+      { kind: 'tagWrite', tag: 'HMI_START_CR01', value: true, simMs: 300_000, eventId: 'e5', actor: 'hv1' },
     ];
     const appended = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events },
     });
     expect(appended.statusCode).toBe(200);
     expect(appended.json<{ inserted: number; duplicates: number }>()).toMatchObject({
-      inserted: 6,
+      inserted: 4,
       duplicates: 0,
     });
     // Gửi lại cùng lô (replay/journal) → toàn trùng, không nhân đôi.
     const resent = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events },
     });
     expect(resent.json<{ inserted: number; duplicates: number }>()).toMatchObject({
       inserted: 0,
-      duplicates: 6,
+      duplicates: 4,
     });
     expect(h.repo.listTrainingEvents(id)).toHaveLength(6);
 
@@ -249,7 +261,9 @@ describe('TrainingService + routes', () => {
     }>();
     expect(fin.result.verdict).toBe('fail');
     expect(fin.result.percent).toBe(90);
-    expect(fin.result.criticalViolations).toHaveLength(1);
+    // P6.4.7 Q1: trainee không nhận chi tiết critical; instructor
+    // finish lại (idempotent) mới thấy criticalViolations đầy đủ.
+    expect(fin.result.criticalViolations).toHaveLength(0);
 
     const finished2 = await h.fastify.inject({
       method: 'POST',
@@ -257,6 +271,10 @@ describe('TrainingService + routes', () => {
       headers: headers(h, 'instructor', 'gv1'),
     });
     expect(finished2.json<{ alreadyFinished: boolean }>().alreadyFinished).toBe(true);
+    expect(
+      finished2.json<{ result: { criticalViolations: unknown[] } }>().result
+        .criticalViolations,
+    ).toHaveLength(1);
     expect(finished2.json<{ session: { resultHash: string } }>().session.resultHash).toBe(
       fin.session.resultHash,
     );
@@ -431,10 +449,13 @@ describe('TrainingService + routes', () => {
       payload: { scenarioId: 'tr_fan_trip', official: false },
     });
     const id = created.json<{ session: { id: string } }>().session.id;
+    // Instructor/system gửi chuẩn hóa được; lô có mục lỗi -> không
+    // ghi mục nào. Trainee gửi chuẩn hóa là 403 TRN-E007 (P6.4.7 Q1,
+    // test riêng ở training-instructor.test.ts).
     const bad = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: {
         events: [
           { kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0 },
@@ -448,7 +469,7 @@ describe('TrainingService + routes', () => {
     const badAction = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events: [{ kind: 'action', name: 'start(XX99)', simMs: 0 }] },
     });
     expect(badAction.statusCode).toBe(400);
@@ -488,7 +509,7 @@ describe('TrainingService + routes', () => {
     await h2.fastify.close();
   });
 
-  it('gate probe: trainee không giả mạo actor sự kiện; instructor ghi hộ giữ actor khai', async () => {
+  it('gate probe: trainee ghi sự kiện trực tiếp 403; instructor ghi hộ giữ actor khai', async () => {
     const h = setup();
     const created = await h.fastify.inject({
       method: 'POST',
@@ -502,10 +523,15 @@ describe('TrainingService + routes', () => {
       url: `/api/v1/training/sessions/${id}/events`,
       headers: headers(h, 'trainee', 'hv1'),
       payload: {
-        events: [{ kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, actor: 'gv1-gia-mao' }],
+        // P6.4.7 Q1 + gate probe: khai báo thô qua API không phải
+        // thao tác thật — trainee bị 403 TRN-E007, không ghi gì.
+        events: [
+          { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 0, actor: 'gv1-gia-mao' },
+        ],
       },
     });
-    expect(spoof.statusCode).toBe(200);
+    expect(spoof.statusCode).toBe(403);
+    expect(spoof.json<{ error: { code: string } }>().error.code).toBe('TRN-E007');
     const byInstructor = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
@@ -518,8 +544,8 @@ describe('TrainingService + routes', () => {
     });
     expect(byInstructor.statusCode).toBe(200);
     const payloads = h.repo.listTrainingEvents(id).map((e) => e.payload as { actor?: string });
-    expect(payloads[0]?.actor).toBe('hv1');
-    expect(payloads[1]?.actor).toBe('he-thong');
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]?.actor).toBe('he-thong');
     await h.fastify.close();
   });
 

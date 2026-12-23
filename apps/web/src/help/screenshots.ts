@@ -216,6 +216,11 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
   shot('training-overview', 'overview-training', 'light',
     'Panel Huấn luyện minh họa tổng quan training: banner modelApproved, kịch bản và phiên/điểm',
     'Training panel illustrating the training overview: modelApproved banner, scenarios and sessions/scores',
-    ['Điểm bắt đầu: kịch bản + action map', 'Duyệt model trước khi chấm official', 'Instructor/trainee đầy đủ P6.4.7'],
-    ['Start here: scenarios + action map', 'Approve the model before official scoring', 'Full instructor/trainee in P6.4.7'], 'training-engine-light'),
+    ['Điểm bắt đầu: kịch bản + action map', 'Duyệt model trước khi chấm official', 'Giảng viên điều khiển, học viên thao tác HMI thô'],
+    ['Start here: scenarios + action map', 'Approve the model before official scoring', 'Instructor drives, trainee operates the raw HMI'], 'training-engine-light'),
+  shot('training-instructor-light', 'training-instructor', 'light',
+    'Trạm giảng viên dự án Motor Interlock: chi tiết phiên đang chạy với điểm trực tiếp, timeline kích/hoãn/bỏ, tiêm lỗi, freeze, tin nhắn, checkpoint và gương HMI chỉ xem, giao diện sáng',
+    'Motor Interlock instructor station: running session detail with live score, timeline trigger/defer/skip, fault injection, freeze, messages, checkpoints and read-only HMI mirror, light theme',
+    ['Lệnh giảng viên qua journal + audit, khử trùng commandId', 'Học viên không thấy expect/forbid/critical', 'Checkpoint khôi phục thành nhánh mới, debrief verify hash'],
+    ['Instructor commands go through journal + audit, deduplicated by commandId', 'Trainees never see expect/forbid/critical', 'Checkpoints restore as a new branch, debrief verifies by hash']),
 ];

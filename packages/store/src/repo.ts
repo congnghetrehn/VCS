@@ -634,6 +634,127 @@ export interface TrainingEventAppendInput {
   wallAt?: string | undefined;
 }
 
+
+// --- Training instructor/checkpoint/debrief (migration v12, P6.4.7) --------
+// Lệnh instructor/hệ thống + checkpoint + nhận xét + debrief + origin
+// nhánh: append-only tuyệt đối (trigger v12), xóa chỉ qua permit
+// engineer + lý do + audit. role 'system' cho lệnh hệ thống tự nối
+// (session.start/journal) — không phải vai người dùng đăng nhập.
+export type TrainingCommandKind =
+  | 'session.start' | 'timeline.trigger' | 'timeline.defer' | 'timeline.skip'
+  | 'fault.inject' | 'fault.clear' | 'source.set' | 'freeze' | 'unfreeze'
+  | 'message' | 'journal' | 'checkpoint.create' | 'checkpoint.restore';
+
+export interface TrainingCommandRecord {
+  id: string;
+  sessionId: string;
+  commandId: string;
+  kind: TrainingCommandKind;
+  simMs: number;
+  actor: string;
+  role: Role | 'system';
+  payload: unknown;
+  payloadHash: string;
+  wallAt: string;
+}
+
+export interface TrainingCheckpointRecord {
+  id: string;
+  sessionId: string;
+  label: string;
+  simMs: number;
+  snapshot: unknown;
+  scenarioHash: string;
+  eventsHash: string;
+  eventCount: number;
+  liveScore: unknown;
+  checkpointHash: string;
+  createdBy: string;
+  createdRole: Role;
+  wallAt: string;
+}
+
+export interface TrainingCommentRecord {
+  id: string;
+  sessionId: string;
+  author: string;
+  role: Role;
+  body: string;
+  wallAt: string;
+}
+
+export interface TrainingDebriefRecord {
+  id: string;
+  sessionId: string;
+  payload: unknown;
+  payloadHash: string;
+  html: string;
+  htmlHash: string;
+  resultHash: string;
+  eventsHash: string;
+  commentsCount: number;
+  generatedBy: string;
+  generatedRole: Role;
+  wallAt: string;
+}
+
+export interface TrainingSessionOriginRecord {
+  sessionId: string;
+  parentSessionId: string;
+  checkpointId: string;
+  wallAt: string;
+}
+
+function toTrainingCommand(row: Record<string, unknown>): TrainingCommandRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    commandId: String(row['command_id']),
+    kind: row['kind'] as TrainingCommandKind,
+    simMs: Number(row['sim_ms']),
+    actor: String(row['actor']),
+    role: row['role'] as Role | 'system',
+    payload: parseJson((row['payload_json'] as string | null) ?? null, `training_commands ${String(row['id'])} payload`),
+    payloadHash: String(row['payload_hash']),
+    wallAt: String(row['wall_at']),
+  };
+}
+
+function toTrainingCheckpoint(row: Record<string, unknown>): TrainingCheckpointRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    label: String(row['label']),
+    simMs: Number(row['sim_ms']),
+    snapshot: parseJson((row['snapshot_json'] as string | null) ?? null, `training_checkpoints ${String(row['id'])} snapshot`),
+    scenarioHash: String(row['scenario_hash']),
+    eventsHash: String(row['events_hash']),
+    eventCount: Number(row['event_count']),
+    liveScore: parseJson((row['live_score_json'] as string | null) ?? null, `training_checkpoints ${String(row['id'])} liveScore`),
+    checkpointHash: String(row['checkpoint_hash']),
+    createdBy: String(row['created_by']),
+    createdRole: row['created_role'] as Role,
+    wallAt: String(row['wall_at']),
+  };
+}
+
+function toTrainingDebrief(row: Record<string, unknown>): TrainingDebriefRecord {
+  return {
+    id: String(row['id']),
+    sessionId: String(row['session_id']),
+    payload: parseJson((row['payload_json'] as string | null) ?? null, `training_debriefs ${String(row['id'])} payload`),
+    payloadHash: String(row['payload_hash']),
+    html: String(row['html']),
+    htmlHash: String(row['html_hash']),
+    resultHash: String(row['result_hash']),
+    eventsHash: String(row['events_hash']),
+    commentsCount: Number(row['comments_count']),
+    generatedBy: String(row['generated_by']),
+    generatedRole: row['generated_role'] as Role,
+    wallAt: String(row['wall_at']),
+  };
+}
+
 export class StoreRepo {
   readonly #driver: SqlDriver;
   readonly #now: () => Date;
@@ -2539,7 +2660,7 @@ export class StoreRepo {
     ).n;
     const rows = this.#driver
       .prepare(
-        `SELECT * FROM training_sessions ${clause} ORDER BY started_wall_at DESC, id DESC LIMIT ? OFFSET ?`,
+        `SELECT * FROM training_sessions ${clause} ORDER BY rowid DESC LIMIT ? OFFSET ?`,
       )
       .all(...params, opts.limit, opts.offset);
     return { items: rows.map(toTrainingSession), total, limit: opts.limit, offset: opts.offset };
@@ -2698,8 +2819,249 @@ export class StoreRepo {
           resultHash: existing.resultHash ?? null,
         },
       });
+      // Hàng con v12 xóa cùng permit/transaction (FK session_id).
+      this.#run('xóa lệnh training', 'DELETE FROM training_commands WHERE session_id=?', input.id);
+      this.#run('xóa checkpoint training', 'DELETE FROM training_checkpoints WHERE session_id=?', input.id);
+      this.#run('xóa nhận xét training', 'DELETE FROM training_comments WHERE session_id=?', input.id);
+      this.#run('xóa debrief training', 'DELETE FROM training_debriefs WHERE session_id=?', input.id);
+      this.#run('xóa origin training', 'DELETE FROM training_session_origins WHERE session_id=?', input.id);
       this.#run('xóa sự kiện training', 'DELETE FROM training_events WHERE session_id=?', input.id);
       this.#run('xóa phiên training', 'DELETE FROM training_sessions WHERE id=?', input.id);
+      this.#run('tiêu hủy permit xóa training', 'DELETE FROM training_delete_permits WHERE id=1');
+      deleted = true;
+    });
+    return deleted;
+  }
+
+  // training_commands/checkpoints/comments/debriefs/origins (v12,
+  // P6.4.7 Q2/Q3=A: append-only, khử trùng commandId, xóa permit).
+  // Danh sách sắp theo rowid (thứ tự chèn thật): wall_at cùng ms +
+  // id UUID ngẫu nhiên sẽ đảo freeze/unfreeze, trigger/skip, bản
+  // debrief mới nhất (probe gate P6.4.7).
+  appendTrainingCommand(input: {
+    id: string;
+    sessionId: string;
+    commandId: string;
+    kind: TrainingCommandKind;
+    simMs: number;
+    actor: string;
+    role: Role | 'system';
+    payload: unknown;
+    payloadHash: string;
+    wallAt?: string | undefined;
+  }): { record: TrainingCommandRecord; inserted: boolean } {
+    const existing = this.#driver
+      .prepare('SELECT * FROM training_commands WHERE session_id=? AND command_id=?')
+      .get(input.sessionId, input.commandId) as Record<string, unknown> | undefined;
+    if (existing !== undefined) return { record: toTrainingCommand(existing), inserted: false };
+    this.#run(
+      `ghi lệnh training phiên ${input.sessionId}`,
+      'INSERT INTO training_commands(id,session_id,command_id,kind,sim_ms,actor,role,payload_json,payload_hash,wall_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
+      input.id, input.sessionId, input.commandId, input.kind, input.simMs,
+      input.actor, input.role, JSON.stringify(input.payload), input.payloadHash,
+      input.wallAt ?? this.#iso(),
+    );
+    const row = this.#driver
+      .prepare('SELECT * FROM training_commands WHERE id=?')
+      .get(input.id) as Record<string, unknown>;
+    return { record: toTrainingCommand(row), inserted: true };
+  }
+
+  listTrainingCommands(sessionId: string): TrainingCommandRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM training_commands WHERE session_id=? ORDER BY rowid')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toTrainingCommand);
+  }
+
+  createTrainingCheckpoint(input: {
+    id: string;
+    sessionId: string;
+    label: string;
+    simMs: number;
+    snapshot: unknown;
+    scenarioHash: string;
+    eventsHash: string;
+    eventCount: number;
+    liveScore: unknown;
+    checkpointHash: string;
+    createdBy: string;
+    createdRole: Role;
+    wallAt?: string | undefined;
+  }): TrainingCheckpointRecord {
+    this.#run(
+      `tạo checkpoint training ${input.id}`,
+      `INSERT INTO training_checkpoints(id,session_id,label,sim_ms,snapshot_json,scenario_hash,events_hash,event_count,live_score_json,checkpoint_hash,created_by,created_role,wall_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      input.id, input.sessionId, input.label, input.simMs,
+      JSON.stringify(input.snapshot), input.scenarioHash, input.eventsHash,
+      input.eventCount, JSON.stringify(input.liveScore), input.checkpointHash,
+      input.createdBy, input.createdRole, input.wallAt ?? this.#iso(),
+    );
+    const rec = this.getTrainingCheckpoint(input.id);
+    if (rec === undefined) throw new StoreError('STO-E004', `checkpoint training ${input.id} vừa tạo đã mất`);
+    return rec;
+  }
+
+  getTrainingCheckpoint(id: string): TrainingCheckpointRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM training_checkpoints WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toTrainingCheckpoint(row);
+  }
+
+  listTrainingCheckpoints(sessionId: string): TrainingCheckpointRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM training_checkpoints WHERE session_id=? ORDER BY rowid')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toTrainingCheckpoint);
+  }
+
+  appendTrainingComment(input: {
+    id: string;
+    sessionId: string;
+    author: string;
+    role: Role;
+    body: string;
+    wallAt?: string | undefined;
+  }): TrainingCommentRecord {
+    const wallAt = input.wallAt ?? this.#iso();
+    this.#run(
+      `nhận xét training phiên ${input.sessionId}`,
+      'INSERT INTO training_comments(id,session_id,author,role,body,wall_at) VALUES (?,?,?,?,?,?)',
+      input.id, input.sessionId, input.author, input.role, input.body, wallAt,
+    );
+    return { ...input, wallAt };
+  }
+
+  listTrainingComments(sessionId: string): TrainingCommentRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM training_comments WHERE session_id=? ORDER BY rowid')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      id: String(row['id']),
+      sessionId: String(row['session_id']),
+      author: String(row['author']),
+      role: row['role'] as Role,
+      body: String(row['body']),
+      wallAt: String(row['wall_at']),
+    }));
+  }
+
+  createTrainingDebrief(input: {
+    id: string;
+    sessionId: string;
+    payload: unknown;
+    payloadHash: string;
+    html: string;
+    htmlHash: string;
+    resultHash: string;
+    eventsHash: string;
+    commentsCount: number;
+    generatedBy: string;
+    generatedRole: Role;
+    wallAt?: string | undefined;
+  }): TrainingDebriefRecord {
+    this.#run(
+      `sinh debrief training ${input.id}`,
+      `INSERT INTO training_debriefs(id,session_id,payload_json,payload_hash,html,html_hash,result_hash,events_hash,comments_count,generated_by,generated_role,wall_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+      input.id, input.sessionId, JSON.stringify(input.payload), input.payloadHash,
+      input.html, input.htmlHash, input.resultHash, input.eventsHash,
+      input.commentsCount, input.generatedBy, input.generatedRole,
+      input.wallAt ?? this.#iso(),
+    );
+    const rec = this.getTrainingDebrief(input.id);
+    if (rec === undefined) throw new StoreError('STO-E004', `debrief training ${input.id} vừa sinh đã mất`);
+    return rec;
+  }
+
+  getTrainingDebrief(id: string): TrainingDebriefRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM training_debriefs WHERE id=?').get(id) as
+      | Record<string, unknown>
+      | undefined;
+    return row === undefined ? undefined : toTrainingDebrief(row);
+  }
+
+  listTrainingDebriefs(sessionId: string): TrainingDebriefRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM training_debriefs WHERE session_id=? ORDER BY rowid')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map(toTrainingDebrief);
+  }
+
+  setTrainingSessionOrigin(input: {
+    sessionId: string;
+    parentSessionId: string;
+    checkpointId: string;
+    wallAt?: string | undefined;
+  }): TrainingSessionOriginRecord {
+    const wallAt = input.wallAt ?? this.#iso();
+    this.#run(
+      `ghi origin phiên nhánh training ${input.sessionId}`,
+      'INSERT INTO training_session_origins(session_id,parent_session_id,checkpoint_id,wall_at) VALUES (?,?,?,?)',
+      input.sessionId, input.parentSessionId, input.checkpointId, wallAt,
+    );
+    return { ...input, wallAt };
+  }
+
+  getTrainingSessionOrigin(sessionId: string): TrainingSessionOriginRecord | undefined {
+    const row = this.#driver
+      .prepare('SELECT * FROM training_session_origins WHERE session_id=?')
+      .get(sessionId) as Record<string, unknown> | undefined;
+    if (row === undefined) return undefined;
+    return {
+      sessionId: String(row['session_id']),
+      parentSessionId: String(row['parent_session_id']),
+      checkpointId: String(row['checkpoint_id']),
+      wallAt: String(row['wall_at']),
+    };
+  }
+
+  /** Xóa tường minh checkpoint/debrief: permit + audit + xóa một transaction. */
+  deleteTrainingCheckpoint(input: {
+    id: string;
+    actor: string;
+    role: Role;
+    reason: string;
+  }): boolean {
+    return this.#deleteTrainingChild('training_checkpoints', 'checkpoint', input);
+  }
+
+  deleteTrainingDebrief(input: {
+    id: string;
+    actor: string;
+    role: Role;
+    reason: string;
+  }): boolean {
+    return this.#deleteTrainingChild('training_debriefs', 'debrief', input);
+  }
+
+  #deleteTrainingChild(
+    table: 'training_checkpoints' | 'training_debriefs',
+    label: string,
+    input: { id: string; actor: string; role: Role; reason: string },
+  ): boolean {
+    let deleted = false;
+    this.#driver.transaction(() => {
+      const existing = this.#driver
+        .prepare(`SELECT id, session_id FROM ${table} WHERE id=?`)
+        .get(input.id) as { id: string; session_id: string } | undefined;
+      if (existing === undefined) return;
+      this.#run(
+        'permit xóa training',
+        'INSERT INTO training_delete_permits(id,actor,at) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET actor=excluded.actor, at=excluded.at',
+        input.actor,
+        this.#iso(),
+      );
+      this.appendAudit({
+        actor: input.actor,
+        role: input.role,
+        action: `training.${label}.deleted`,
+        entity: `${table}/${input.id}`,
+        detail: { reason: input.reason, sessionId: existing.session_id },
+      });
+      this.#run(`xóa ${label} training`, `DELETE FROM ${table} WHERE id=?`, input.id);
       this.#run('tiêu hủy permit xóa training', 'DELETE FROM training_delete_permits WHERE id=1');
       deleted = true;
     });

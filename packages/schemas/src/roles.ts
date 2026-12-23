@@ -55,6 +55,10 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   kỹ sư quá trình duyệt mô hình trước khi chấm chính thức).
  * - deleteTraining: xóa tường minh phiên + kết quả (chỉ engineer,
  *   kèm lý do + audit; giữ vô hạn nếu không xóa).
+ * - instructTraining: điều khiển phiên từ instructor station —
+ *   kích/hoãn/bỏ timeline, tiêm lỗi, freeze/checkpoint, tin nhắn,
+ *   nhận xét debrief (P6.4.7 Q2/Q3=A: engineer/instructor; witness
+ *   xem gương, trainee chỉ HMI thô + phiên mình).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -82,6 +86,7 @@ export const actionSchema = z.enum([
   'viewTraining',
   'approveTrainingModel',
   'deleteTraining',
+  'instructTraining',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -114,6 +119,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'manageTraining',
     'runTraining',
     'viewTraining',
+    'instructTraining',
   ]),
   trainee: new Set<Action>([
     'operateHmi',

@@ -1,21 +1,37 @@
-// Panel training tối thiểu — @vcs/web (P6.4.6 TR-01/TR-04): kịch bản
-// + banner modelApproved + tạo phiên practice/official + bảng phiên/
-// điểm + chi tiết rule + finish/abort/replay. Instructor station/
-// trainee kiosk/gương/debrief đầy đủ thuộc P6.4.7 (TR-02/TR-03).
+// Panel training — @vcs/web (P6.4.6 TR-01/TR-04 + P6.4.7 TR-02/
+// TR-03): kịch bản + banner modelApproved + tạo phiên + điểm trực
+// tiếp + trạm giảng viên (timeline/tiêm lỗi/freeze/tin nhắn/
+// checkpoint/gương) + góc nhìn trainee rút gọn (không đáp án) +
+// nhận xét append-only + debrief HTML verify được. Kiosk khóa shell
+// ở App.tsx (training-kiosk.ts); server vẫn là cổng quyền thật.
 import { useCallback, useEffect, useState } from 'react';
 import {
   abortTrainingSession,
+  addTrainingComment,
+  createTrainingCheckpoint,
   createTrainingSession,
+  deleteTrainingCheckpoint,
+  deleteTrainingDebrief,
   fetchTraining,
+  fetchTrainingDebrief,
+  fetchTrainingMirror,
   fetchTrainingSession,
   fetchTrainingSessions,
   finishTrainingSession,
+  generateTrainingDebrief,
+  instructorCommand,
   replayTrainingSession,
+  restoreTrainingCheckpoint,
+  verifyTrainingCheckpoint,
+  verifyTrainingDebrief,
+  type TrainingInstructorInput,
+  type TrainingMirrorWire,
   type TrainingScoreWire,
   type TrainingSessionDetailWire,
   type TrainingSessionWire,
   type TrainingSnapshotWire,
 } from '../api/training.js';
+import { useShellStore } from '../shell/shell-store.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { Alert } from '../ui/Alert.js';
@@ -33,6 +49,22 @@ export default function TrainingView(props: RouteViewProps) {
   const [trainee, setTrainee] = useState('');
   const [official, setOfficial] = useState(false);
   const [busy, setBusy] = useState(false);
+  const role = useShellStore((st) => st.role);
+  const canInstruct = role === 'engineer' || role === 'instructor';
+  const isTrainee = role === 'trainee';
+  const isEngineer = role === 'engineer';
+  const [msgText, setMsgText] = useState('');
+  const [equipment, setEquipment] = useState('');
+  const [fault, setFault] = useState('');
+  const [faultId, setFaultId] = useState('');
+  const [sourceTag, setSourceTag] = useState('');
+  const [sourceValue, setSourceValue] = useState('true');
+  const [checkpointLabel, setCheckpointLabel] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [commentBody, setCommentBody] = useState('');
+  const [mirror, setMirror] = useState<TrainingMirrorWire | null>(null);
+  const [debriefHtml, setDebriefHtml] = useState<string | null>(null);
+  const [verifyText, setVerifyText] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     const [s, list] = await Promise.all([fetchTraining(), fetchTrainingSessions()]);
@@ -75,6 +107,24 @@ export default function TrainingView(props: RouteViewProps) {
 
   const score: TrainingScoreWire | null = detail?.liveScore ?? null;
 
+  const refreshDetail = async (id: string): Promise<void> => {
+    setDetail(await fetchTrainingSession(id));
+  };
+
+  const sendInstructor = (input: Omit<TrainingInstructorInput, 'commandId'>): void => {
+    if (detail === null) return;
+    const sessionId = detail.session.id;
+    void run(async () => {
+      const commandId =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? `ui-${crypto.randomUUID()}`
+          : `ui-${String(Date.now())}-${String(Math.random())}`;
+      await instructorCommand(sessionId, { ...input, commandId });
+      setNotice(t(lang, 'training.commandSent'));
+      await refreshDetail(sessionId);
+    });
+  };
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="training-view">
       <h1 data-route-focus className="text-xl font-bold">
@@ -107,6 +157,13 @@ export default function TrainingView(props: RouteViewProps) {
                 : t(lang, 'training.modelNotApproved')}
             </Alert>
           </div>
+          {snap.redacted === true && (
+            <div className="mt-3" data-testid="training-redacted-note">
+              <Alert level="info" lang={lang}>
+                {t(lang, 'training.redactedNote')} {t(lang, 'training.traineeNote')}
+              </Alert>
+            </div>
+          )}
           {snap.diagnostics.length > 0 && (
             <div className="mt-3" data-testid="training-diagnostics">
               <Alert level="warning" lang={lang}>
@@ -164,6 +221,7 @@ export default function TrainingView(props: RouteViewProps) {
                 ))}
               </select>
             </label>
+            {!isTrainee && (
             <label className="flex flex-col gap-1 text-sm">
               {t(lang, 'training.trainee')}
               <input
@@ -175,6 +233,8 @@ export default function TrainingView(props: RouteViewProps) {
                 }}
               />
             </label>
+            )}
+            {!isTrainee && (
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -187,6 +247,7 @@ export default function TrainingView(props: RouteViewProps) {
               />
               {t(lang, 'training.official')}
             </label>
+            )}
             <button
               type="button"
               className={buttonClassName()}
@@ -362,6 +423,461 @@ export default function TrainingView(props: RouteViewProps) {
                 >
                   {t(lang, 'training.replay')}
                 </button>
+              </div>
+
+              {detail.origin !== null && (
+                <p className="mt-2 text-sm" data-testid="training-origin">
+                  {t(lang, 'training.origin')} {detail.origin.parentSessionId} · checkpoint{' '}
+                  {detail.origin.checkpointId}
+                </p>
+              )}
+              {detail.frozen && (
+                <p className="mt-2 text-sm font-bold" data-testid="training-frozen">
+                  {t(lang, 'training.frozen')}
+                </p>
+              )}
+              {(detail.session.scenario?.objectives.length ?? 0) > 0 && (
+                <div className="mt-3" data-testid="training-objectives">
+                  <h3 className="font-bold">{t(lang, 'training.objectives')}</h3>
+                  <ul className="mt-1 list-disc pl-5 text-sm">
+                    {detail.session.scenario?.objectives.map((o, i) => (
+                      <li key={i}>{o[lang]}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {detail.messages.length > 0 && (
+                <div className="mt-3" data-testid="training-messages">
+                  <h3 className="font-bold">{t(lang, 'training.messages')}</h3>
+                  <ul className="mt-1 text-sm">
+                    {detail.messages.map((m) => (
+                      <li key={m.commandId}>
+                        [{String(m.simMs)} ms] {m.actor}: {m.text}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {isTrainee && detail.session.state === 'running' && (
+                <p className="mt-3 text-sm" data-testid="training-kiosk-links">
+                  {t(lang, 'training.kioskBanner')}{' '}
+                  <a className="text-accent underline" href={`/p/${props.projectId ?? ''}/hmi/screens`}>
+                    {t(lang, 'training.kioskHmi')}
+                  </a>{' '}
+                  <a className="text-accent underline" href={`/p/${props.projectId ?? ''}/hmi/alarms`}>
+                    {t(lang, 'training.kioskAlarms')}
+                  </a>
+                </p>
+              )}
+
+              {canInstruct && detail.session.state === 'running' && (
+                <div className="mt-5 border-t border-line pt-4" data-testid="training-instructor">
+                  <h3 className="font-bold">{t(lang, 'training.instructor')}</h3>
+                  <h4 className="mt-3 font-bold">{t(lang, 'training.timeline')}</h4>
+                  <ul className="mt-1 text-sm">
+                    {detail.timelineStates.map((st) => (
+                      <li
+                        key={st.index}
+                        className="flex flex-wrap items-center gap-2 py-1"
+                        data-testid={`training-timeline-${String(st.index)}`}
+                      >
+                        <span>
+                          [{String(st.index)}]{' '}
+                          {(() => {
+                            const item = detail.session.scenario?.timeline[st.index];
+                            if (item === undefined) return '';
+                            if (item.inject !== undefined)
+                              return `inject ${item.inject.equipment}/${item.inject.fault}`;
+                            if (item.source !== undefined) return `source ${item.source.tag}`;
+                            if (item.message !== undefined) return 'message';
+                            if (item.end) return 'end';
+                            return '';
+                          })()}{' '}
+                          · {st.state} ·{' '}
+                          {t(lang, 'training.dueMs')}{' '}
+                          {st.effectiveDueMs === null ? '—' : String(st.effectiveDueMs)}
+                        </span>
+                        <button
+                          type="button"
+                          className={buttonClassName()}
+                          data-testid={`training-timeline-trigger-${String(st.index)}`}
+                          disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
+                          onClick={() => {
+                            sendInstructor({ kind: 'timeline.trigger', index: st.index });
+                          }}
+                        >
+                          {t(lang, 'training.trigger')}
+                        </button>
+                        <button
+                          type="button"
+                          className={buttonClassName()}
+                          data-testid={`training-timeline-defer-${String(st.index)}`}
+                          disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
+                          onClick={() => {
+                            sendInstructor({ kind: 'timeline.defer', index: st.index, deferMs: 60_000 });
+                          }}
+                        >
+                          {t(lang, 'training.defer')}
+                        </button>
+                        <button
+                          type="button"
+                          className={buttonClassName()}
+                          data-testid={`training-timeline-skip-${String(st.index)}`}
+                          disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
+                          onClick={() => {
+                            sendInstructor({ kind: 'timeline.skip', index: st.index });
+                          }}
+                        >
+                          {t(lang, 'training.skip')}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.equipment')}
+                      <input className={inputClassName} data-testid="training-fault-equipment" value={equipment} onChange={(e) => { setEquipment(e.target.value); }} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.fault')}
+                      <input className={inputClassName} data-testid="training-fault-name" value={fault} onChange={(e) => { setFault(e.target.value); }} />
+                    </label>
+                    <button type="button" className={buttonClassName()} data-testid="training-fault-inject" disabled={busy || equipment.trim() === '' || fault.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.inject', equipment: equipment.trim(), fault: fault.trim() }); }}>
+                      {t(lang, 'training.faultInject')}
+                    </button>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.faultId')}
+                      <input className={inputClassName} data-testid="training-fault-id" value={faultId} onChange={(e) => { setFaultId(e.target.value); }} />
+                    </label>
+                    <button type="button" className={buttonClassName()} data-testid="training-fault-clear" disabled={busy || faultId.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.clear', faultId: faultId.trim() }); }}>
+                      {t(lang, 'training.faultClear')}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.sourceTag')}
+                      <input className={inputClassName} data-testid="training-source-tag" value={sourceTag} onChange={(e) => { setSourceTag(e.target.value); }} />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.sourceValue')}
+                      <input className={inputClassName} data-testid="training-source-value" value={sourceValue} onChange={(e) => { setSourceValue(e.target.value); }} />
+                    </label>
+                    <button
+                      type="button"
+                      className={buttonClassName()}
+                      data-testid="training-source-set"
+                      disabled={busy || sourceTag.trim() === ''}
+                      onClick={() => {
+                        let value: unknown = sourceValue;
+                        try { value = JSON.parse(sourceValue) as unknown; } catch { value = sourceValue; }
+                        sendInstructor({ kind: 'source.set', tag: sourceTag.trim(), value });
+                      }}
+                    >
+                      {t(lang, 'training.sourceSet')}
+                    </button>
+                    <button type="button" className={buttonClassName()} data-testid="training-freeze" disabled={busy || detail.frozen} onClick={() => { sendInstructor({ kind: 'freeze' }); }}>
+                      {t(lang, 'training.freeze')}
+                    </button>
+                    <button type="button" className={buttonClassName()} data-testid="training-unfreeze" disabled={busy || !detail.frozen} onClick={() => { sendInstructor({ kind: 'unfreeze' }); }}>
+                      {t(lang, 'training.unfreeze')}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
+                      {t(lang, 'training.message')}
+                      <input className={inputClassName} data-testid="training-message-text" value={msgText} onChange={(e) => { setMsgText(e.target.value); }} />
+                    </label>
+                    <button type="button" className={buttonClassName()} data-testid="training-message-send" disabled={busy || msgText.trim() === ''} onClick={() => { sendInstructor({ kind: 'message', text: msgText.trim() }); setMsgText(''); }}>
+                      {t(lang, 'training.messageSend')}
+                    </button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1 text-sm">
+                      {t(lang, 'training.checkpointLabel')}
+                      <input className={inputClassName} data-testid="training-checkpoint-label" value={checkpointLabel} onChange={(e) => { setCheckpointLabel(e.target.value); }} />
+                    </label>
+                    <button
+                      type="button"
+                      className={buttonClassName()}
+                      data-testid="training-checkpoint-create"
+                      disabled={busy}
+                      onClick={() => {
+                        const sessionId = detail.session.id;
+                        void run(async () => {
+                          await createTrainingCheckpoint(sessionId, checkpointLabel.trim());
+                          setCheckpointLabel('');
+                          await refreshDetail(sessionId);
+                        });
+                      }}
+                    >
+                      {t(lang, 'training.checkpointCreate')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!isTrainee && (
+                <div className="mt-5 border-t border-line pt-4" data-testid="training-mirror-section">
+                  <h3 className="font-bold">{t(lang, 'training.mirror')}</h3>
+                  <button
+                    type="button"
+                    className={buttonClassName()}
+                    data-testid="training-mirror-load"
+                    disabled={busy}
+                    onClick={() => {
+                      const sessionId = detail.session.id;
+                      void run(async () => {
+                        setMirror(await fetchTrainingMirror(sessionId));
+                      });
+                    }}
+                  >
+                    {t(lang, 'training.mirrorLoad')}
+                  </button>
+                  {mirror !== null && (
+                    <div className="mt-2 text-sm" data-testid="training-mirror">
+                      <p>
+                        {t(lang, 'training.lastScreen')}: {mirror.lastScreenId ?? '—'}
+                        {mirror.mirrorAvailable ? '' : ` · ${t(lang, 'training.mirrorUnavailable')}`}
+                      </p>
+                      <h4 className="mt-2 font-bold">{t(lang, 'training.operatorLog')}</h4>
+                      <ul className="mt-1">
+                        {mirror.operatorRecent.slice(-10).map((entry, i) => (
+                          <li key={i}>{JSON.stringify(entry).slice(0, 240)}</li>
+                        ))}
+                      </ul>
+                      {mirror.mirror !== null && (
+                        <details className="mt-2">
+                          <summary>{t(lang, 'training.mirror')}</summary>
+                          <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap">
+                            {JSON.stringify(mirror.mirror, null, 1).slice(0, 4000)}
+                          </pre>
+                        </details>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-5 border-t border-line pt-4" data-testid="training-checkpoints">
+                <h3 className="font-bold">{t(lang, 'training.checkpoints')}</h3>
+                <ul className="mt-1 text-sm">
+                  {detail.checkpoints.map((cp) => (
+                    <li key={cp.id} className="flex flex-wrap items-center gap-2 py-1" data-testid={`training-checkpoint-${cp.id}`}>
+                      <span>
+                        {cp.label === '' ? cp.id : cp.label} · {String(cp.simMs)} ms ·{' '}
+                        {String(cp.eventCount)} {t(lang, 'training.events')} ·{' '}
+                        {cp.checkpointHash.slice(0, 12)}…
+                      </span>
+                      {canInstruct && (
+                        <button
+                          type="button"
+                          className={buttonClassName()}
+                          data-testid={`training-checkpoint-restore-${cp.id}`}
+                          disabled={busy}
+                          onClick={() => {
+                            void run(async () => {
+                              const r = await restoreTrainingCheckpoint(cp.id, false);
+                              setNotice(`${t(lang, 'training.restored')} ${r.session.id}`);
+                              await reload();
+                              await refreshDetail(r.session.id);
+                            });
+                          }}
+                        >
+                          {t(lang, 'training.checkpointRestore')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={buttonClassName()}
+                        data-testid={`training-checkpoint-verify-${cp.id}`}
+                        disabled={busy}
+                        onClick={() => {
+                          void run(async () => {
+                            const r = await verifyTrainingCheckpoint(cp.id);
+                            setVerifyText(r.matches ? t(lang, 'training.verifyMatches') : t(lang, 'training.verifyMismatch'));
+                          });
+                        }}
+                      >
+                        {t(lang, 'training.checkpointVerify')}
+                      </button>
+                      {isEngineer && (
+                        <button
+                          type="button"
+                          className={buttonClassName()}
+                          data-testid={`training-checkpoint-delete-${cp.id}`}
+                          disabled={busy || deleteReason.trim() === ''}
+                          onClick={() => {
+                            const sessionId = detail.session.id;
+                            void run(async () => {
+                              await deleteTrainingCheckpoint(cp.id, deleteReason.trim());
+                              await refreshDetail(sessionId);
+                            });
+                          }}
+                        >
+                          {t(lang, 'training.checkpointDelete')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {isEngineer && (
+                  <label className="mt-2 flex max-w-md flex-col gap-1 text-sm">
+                    {t(lang, 'training.deleteReason')}
+                    <input className={inputClassName} data-testid="training-delete-reason" value={deleteReason} onChange={(e) => { setDeleteReason(e.target.value); }} />
+                  </label>
+                )}
+              </div>
+
+              <div className="mt-5 border-t border-line pt-4" data-testid="training-comments">
+                <h3 className="font-bold">{t(lang, 'training.comments')}</h3>
+                <ul className="mt-1 text-sm">
+                  {detail.comments.map((c) => (
+                    <li key={c.id}>
+                      {c.actor} ({c.role}) · {c.createdWallAt}: {c.body}
+                    </li>
+                  ))}
+                </ul>
+                {canInstruct && (
+                  <div className="mt-2 flex flex-wrap items-end gap-2">
+                    <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
+                      {t(lang, 'training.commentAdd')}
+                      <input className={inputClassName} data-testid="training-comment-body" value={commentBody} onChange={(e) => { setCommentBody(e.target.value); }} />
+                    </label>
+                    <button
+                      type="button"
+                      className={buttonClassName()}
+                      data-testid="training-comment-add"
+                      disabled={busy || commentBody.trim() === ''}
+                      onClick={() => {
+                        const sessionId = detail.session.id;
+                        void run(async () => {
+                          await addTrainingComment(sessionId, commentBody.trim());
+                          setCommentBody('');
+                          await refreshDetail(sessionId);
+                        });
+                      }}
+                    >
+                      {t(lang, 'training.commentAdd')}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-5 border-t border-line pt-4" data-testid="training-debrief">
+                <h3 className="font-bold">{t(lang, 'training.debrief')}</h3>
+                {detail.debrief === null ? (
+                  <p className="mt-1 text-sm">{t(lang, 'training.debriefNone')}</p>
+                ) : (
+                  <p className="mt-1 text-sm">
+                    {detail.debrief.id} · {detail.debrief.createdBy} · {detail.debrief.createdWallAt} ·{' '}
+                    {detail.debrief.htmlHash.slice(0, 12)}…
+                  </p>
+                )}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {canInstruct && (
+                    <button
+                      type="button"
+                      className={buttonClassName()}
+                      data-testid="training-debrief-generate"
+                      disabled={busy || detail.session.state !== 'finished'}
+                      onClick={() => {
+                        const sessionId = detail.session.id;
+                        void run(async () => {
+                          await generateTrainingDebrief(sessionId, lang);
+                          await refreshDetail(sessionId);
+                        });
+                      }}
+                    >
+                      {t(lang, 'training.debriefGenerate')}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={buttonClassName()}
+                    data-testid="training-debrief-view"
+                    disabled={busy || detail.debrief === null}
+                    onClick={() => {
+                      const sessionId = detail.session.id;
+                      void run(async () => {
+                        const r = await fetchTrainingDebrief(sessionId, lang);
+                        setDebriefHtml(r.html);
+                      });
+                    }}
+                  >
+                    {t(lang, 'training.debriefView')}
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClassName()}
+                    data-testid="training-debrief-download"
+                    disabled={busy || detail.debrief === null}
+                    onClick={() => {
+                      const sessionId = detail.session.id;
+                      void run(async () => {
+                        const r = await fetchTrainingDebrief(sessionId, lang);
+                        const url = URL.createObjectURL(new Blob([r.html], { type: 'text/html' }));
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `debrief-${sessionId}.html`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      });
+                    }}
+                  >
+                    {t(lang, 'training.debriefDownload')}
+                  </button>
+                  <button
+                    type="button"
+                    className={buttonClassName()}
+                    data-testid="training-debrief-verify"
+                    disabled={busy || detail.debrief === null}
+                    onClick={() => {
+                      const sessionId = detail.session.id;
+                      void run(async () => {
+                        const r = await verifyTrainingDebrief(sessionId);
+                        setVerifyText(
+                          (r.matches ? t(lang, 'training.verifyMatches') : t(lang, 'training.verifyMismatch')) +
+                            (r.commentsStale ? ` ${t(lang, 'training.commentsStale')}` : ''),
+                        );
+                      });
+                    }}
+                  >
+                    {t(lang, 'training.debriefVerify')}
+                  </button>
+                  {isEngineer && detail.debrief !== null && (
+                    <button
+                      type="button"
+                      className={buttonClassName()}
+                      data-testid="training-debrief-delete"
+                      disabled={busy || deleteReason.trim() === ''}
+                      onClick={() => {
+                        const sessionId = detail.session.id;
+                        const debriefId = detail.debrief?.id ?? '';
+                        void run(async () => {
+                          await deleteTrainingDebrief(debriefId, deleteReason.trim());
+                          setDebriefHtml(null);
+                          await refreshDetail(sessionId);
+                        });
+                      }}
+                    >
+                      {t(lang, 'training.debriefDelete')}
+                    </button>
+                  )}
+                </div>
+                {verifyText !== null && (
+                  <p className="mt-2 text-sm" data-testid="training-verify-result" role="status">
+                    {verifyText}
+                  </p>
+                )}
+                {debriefHtml !== null && (
+                  <iframe
+                    className="mt-3 h-96 w-full rounded border border-line bg-surface"
+                    data-testid="training-debrief-frame"
+                    title={t(lang, 'training.debrief')}
+                    sandbox=""
+                    srcDoc={debriefHtml}
+                  />
+                )}
               </div>
               <p className="mt-3 text-sm text-muted">{t(lang, 'training.p647Note')}</p>
             </article>

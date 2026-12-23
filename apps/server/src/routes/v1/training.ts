@@ -1,9 +1,12 @@
-// REST /api/v1/training/* — @vcs/server (M6 §10.5/§14, P6.4.6
-// Q1–Q3=A). Quyền ép phía server từng route: xem viewTraining (mọi
-// vai, trainee chỉ phiên mình ở service), ghi kịch bản/actions
-// manageTraining (engineer/instructor), duyệt model
-// approveTrainingModel (chỉ engineer), tạo/ghi sự kiện/kết thúc
-// runTraining (trainee chỉ phiên mình), xóa deleteTraining (chỉ
+// REST /api/v1/training/* — @vcs/server (M6 §10.5/§14, P6.4.6 +
+// P6.4.7 Q1–Q3=A). Quyền ép phía server từng route: xem viewTraining
+// (mọi vai, trainee chỉ phiên mình + bản ẩn đáp án ở service), ghi
+// kịch bản/actions manageTraining, duyệt model approveTrainingModel
+// (chỉ engineer), tạo/ghi sự kiện thô/kết thúc runTraining (trainee
+// chỉ phiên mình, sự kiện chuẩn hóa 403 TRN-E007), lệnh instructor/
+// checkpoint/nhận xét/sinh debrief instructTraining (engineer/
+// instructor), gương mirror engineer/instructor/witness (trainee
+// 403 ở service), xóa phiên/checkpoint/debrief deleteTraining (chỉ
 // engineer + lý do). Route ghi kiểm origin như alarm/fat.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -14,6 +17,7 @@ import { isOriginAllowed } from '../../config.js';
 import {
   TrainingServiceError,
   type TrainingEventInput,
+  type TrainingInstructorInput,
   type TrainingService,
 } from '../../training-service.js';
 
@@ -96,6 +100,37 @@ const eventsBodySchema = z.object({
   events: z.array(eventInputSchema).min(1).max(1000),
 });
 
+
+const instructorBodySchema: z.ZodType<TrainingInstructorInput> = z.strictObject({
+  commandId: z.string().min(1).max(200),
+  kind: z.enum([
+    'timeline.trigger', 'timeline.defer', 'timeline.skip',
+    'fault.inject', 'fault.clear', 'source.set',
+    'freeze', 'unfreeze', 'message',
+  ]),
+  simMs: z.number().int().min(0).optional(),
+  index: z.number().int().min(0).max(10000).optional(),
+  deferMs: z.number().int().positive().max(86_400_000).optional(),
+  equipment: z.string().min(1).max(128).optional(),
+  fault: z.string().min(1).max(128).optional(),
+  faultId: z.string().min(1).max(256).optional(),
+  tag: z.string().min(1).max(256).optional(),
+  value: z.union([z.boolean(), z.number(), z.string().max(1000)]).optional(),
+  text: z.string().min(1).max(2000).optional(),
+});
+const checkpointBodySchema = z.object({
+  label: z.string().min(1).max(200).optional(),
+});
+const restoreBodySchema = z.object({
+  official: z.boolean().default(false),
+});
+const commentBodySchema = z.object({ body: z.string().min(1).max(4000) });
+const debriefQuerySchema = z.object({
+  format: z.enum(['json', 'html']).default('json'),
+  lang: z.enum(['vi', 'en']).default('vi'),
+});
+const langBodySchema = z.object({ lang: z.enum(['vi', 'en']).default('vi') });
+
 function sendError(reply: FastifyReply, err: unknown): void {
   if (err instanceof TrainingServiceError) {
     void reply.status(err.status).send({ error: err.diagnostics[0], diagnostics: err.diagnostics });
@@ -141,7 +176,7 @@ export function registerTrainingRoutes(fastify: FastifyInstance, opts: TrainingR
   fastify.get('/api/v1/training', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
     if (ctx === undefined) return;
-    return opts.training.snapshot();
+    return opts.training.snapshotFor(ctx);
   });
 
   fastify.put('/api/v1/training/scenarios/:id', async (req, reply) => {
@@ -245,26 +280,26 @@ export function registerTrainingRoutes(fastify: FastifyInstance, opts: TrainingR
     }
   });
 
-  fastify.post('/api/v1/training/sessions/:id/finish', (req, reply) => {
+  fastify.post('/api/v1/training/sessions/:id/finish', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runTraining', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const { id } = req.params as { id: string };
-      return opts.training.finishSession(decodeURIComponent(id), ctx);
+      return await opts.training.finishSession(decodeURIComponent(id), ctx);
     } catch (err) {
       sendError(reply, err);
       return;
     }
   });
 
-  fastify.post('/api/v1/training/sessions/:id/abort', (req, reply) => {
+  fastify.post('/api/v1/training/sessions/:id/abort', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runTraining', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
       const { id } = req.params as { id: string };
-      return { session: opts.training.abortSession(decodeURIComponent(id), ctx) };
+      return { session: await opts.training.abortSession(decodeURIComponent(id), ctx) };
     } catch (err) {
       sendError(reply, err);
       return;
@@ -292,6 +327,193 @@ export function registerTrainingRoutes(fastify: FastifyInstance, opts: TrainingR
       const { id } = req.params as { id: string };
       const body = deleteBodySchema.parse(req.body);
       return opts.training.deleteSession(decodeURIComponent(id), body.reason, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  // --- P6.4.7 instructor/trainee/debrief -------------------------------------
+  fastify.get('/api/v1/training/kiosk', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    return opts.training.kioskState(ctx);
+  });
+
+  fastify.post('/api/v1/training/sessions/:id/instructor', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = instructorBodySchema.parse(req.body);
+      return opts.training.executeInstructorCommand(decodeURIComponent(id), body, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.get('/api/v1/training/sessions/:id/mirror', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    try {
+      const { id } = req.params as { id: string };
+      return opts.training.mirror(decodeURIComponent(id), ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.get('/api/v1/training/sessions/:id/checkpoints', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    try {
+      const { id } = req.params as { id: string };
+      return opts.training.listCheckpoints(decodeURIComponent(id), ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/sessions/:id/checkpoints', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = checkpointBodySchema.parse(req.body ?? {});
+      const r = await opts.training.createCheckpoint(decodeURIComponent(id), body, ctx);
+      void reply.status(201);
+      return r;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/checkpoints/:id/restore', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = restoreBodySchema.parse(req.body ?? {});
+      const r = await opts.training.restoreCheckpoint(decodeURIComponent(id), body, ctx);
+      void reply.status(201);
+      return r;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/checkpoints/:id/verify', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      return opts.training.verifyCheckpoint(decodeURIComponent(id), ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/checkpoints/:id/delete', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'deleteTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = deleteBodySchema.parse(req.body);
+      return opts.training.deleteCheckpoint(decodeURIComponent(id), body.reason, ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/sessions/:id/comments', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = commentBodySchema.parse(req.body);
+      const r = opts.training.addComment(decodeURIComponent(id), body, ctx);
+      void reply.status(201);
+      return r;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/sessions/:id/debrief', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'instructTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = langBodySchema.parse(req.body ?? {});
+      const r = opts.training.generateDebrief(decodeURIComponent(id), ctx, body.lang);
+      void reply.status(201);
+      return r;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.get('/api/v1/training/sessions/:id/debrief', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    try {
+      const { id } = req.params as { id: string };
+      const q = debriefQuerySchema.parse(req.query);
+      const r = opts.training.getDebrief(decodeURIComponent(id), ctx, q.lang);
+      if (q.format === 'html') {
+        void reply
+          .header('content-type', 'text/html; charset=utf-8')
+          .header(
+            'content-disposition',
+            `attachment; filename="training-debrief-${r.debrief.id}.html"`,
+          )
+          .send(r.html);
+        return;
+      }
+      return r;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/sessions/:id/debrief/verify', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      return opts.training.verifyDebrief(decodeURIComponent(id), ctx);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/training/debriefs/:id/delete', (req, reply) => {
+    const ctx = requireAction(opts.auth, 'deleteTraining', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const body = deleteBodySchema.parse(req.body);
+      return opts.training.deleteDebrief(decodeURIComponent(id), body.reason, ctx);
     } catch (err) {
       sendError(reply, err);
       return;
