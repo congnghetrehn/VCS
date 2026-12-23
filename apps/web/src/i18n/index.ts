@@ -2406,6 +2406,7 @@ export const I18N_KEYS = [
   'hmi.faceplate.trendEmpty',
   'hmi.faceplate.disconnected',
   'hmi.faceplate.sent',
+  'hmi.faceplate.setpointInvalid',
   'hmi.command.faceplates',
   'hmi.ws.faceplates',
   'hmi.watch.faceplate',
