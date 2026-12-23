@@ -488,6 +488,9 @@ export class ProjectSession {
     const hub = new WsHub(routes, service, {
       auth: deps.auth,
       audit: auditSink,
+      operatorLog: (entry) => {
+        repo.appendOperatorAction(entry);
+      },
       tickMs: Math.max(1, Math.round(1000 / deps.config.uiRateHz)),
       maxConnections: deps.config.maxConnections,
       maxMessageBytes: deps.config.maxPayloadBytes,
@@ -996,6 +999,13 @@ export class ProjectSession {
       store: this.hmiStore,
       tags: hmiTags,
       equipment: hmiEquipment,
+      auth,
+      repo: this.repo,
+      audit: auditSink,
+      onChanged: (path, etag) => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path, etag });
+      },
       alarmIds: () => this.alarms.engine.file.alarms.map((a) => a.id),
       ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
       allowedOrigins: config.allowedOrigins,

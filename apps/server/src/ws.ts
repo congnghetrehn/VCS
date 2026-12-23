@@ -56,12 +56,35 @@ interface Connection {
    * (ghi false) khi kết nối đóng. Ghi theo từng kết nối: hai tab cùng giữ
    * một tag thì tab đóng sau nhả tag (ghi chú ở OQ-418).
    */
-  heldMomentary: Set<string>;
-  /** P4.8 (§11.6): timer nhả pulse (tag → timer wall). */
-  pulseTimers: Map<string, ReturnType<typeof setTimeout>>;
+  heldMomentary: Map<string, HeldWrite>;
+  /** P4.8 (§11.6): timer nhả pulse (tag → timer wall + người ghi). */
+  pulseTimers: Map<string, { timer: ReturnType<typeof setTimeout>; held: HeldWrite }>;
+}
+
+/** Người ghi momentary/pulse đang giữ (operator log lúc nhả, P6.4.3). */
+interface HeldWrite {
+  actor: string;
+  role: AuthContext['role'];
+  screenId?: string | undefined;
+}
+
+export type OperatorLogKind =
+  | 'tag.write' | 'tag.momentary.press' | 'tag.momentary.release'
+  | 'tag.pulse' | 'tag.release.disconnect' | 'tag.release.pulse-expired';
+
+export interface OperatorLogEntry {
+  actor: string;
+  role: AuthContext['role'];
+  kind: OperatorLogKind;
+  tag: string;
+  value: TagValue;
+  screenId?: string | undefined;
+  simMs: number;
 }
 
 export interface WsHubOptions {
+  /** Ghi operator action log cho tag.write nguồn hmi thành công (P6.4.3 HM-05). */
+  operatorLog?: (entry: OperatorLogEntry) => void;
   /** Nhịp tick, ms (1000 / uiRateHz). */
   tickMs: number;
   maxConnections: number;
@@ -125,6 +148,7 @@ export class WsHub {
   readonly #auth: AuthLite | undefined;
   readonly #bus: EventBus;
   readonly #audit: AuditSink | undefined;
+  readonly #operatorLog: ((entry: OperatorLogEntry) => void) | undefined;
   readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
   /** Hủy job theo id (JobService nối ở P6.0.2 commit jobs). */
   #jobCanceller: ((id: string, ctx: AuthContext) => unknown) | undefined;
@@ -143,6 +167,7 @@ export class WsHub {
     this.#auth = opts.auth;
     this.#bus = opts.eventBus ?? new EventBus();
     this.#audit = opts.audit;
+    this.#operatorLog = opts.operatorLog;
     this.#onDiagnostic = opts.onDiagnostic;
     this.#projectId = opts.projectId;
     this.#workspaceBus = opts.workspaceBus;
@@ -255,7 +280,7 @@ export class WsHub {
         topicUnsubs: new Map(),
         sub: null,
         plcWatch: null,
-        heldMomentary: new Set(),
+        heldMomentary: new Map(),
         pulseTimers: new Map(),
       };
       this.#connections.add(conn);
@@ -309,12 +334,50 @@ export class WsHub {
    * effort: ghi lỗi (tag đã xóa) thì bỏ qua, không làm sập hub.
    */
   #releaseHeld(conn: Connection): void {
-    for (const timer of conn.pulseTimers.values()) clearTimeout(timer);
+    for (const [name, entry] of conn.pulseTimers) {
+      clearTimeout(entry.timer);
+      const r = this.#service.tagWrite(name, false);
+      if (r.ok) {
+        this.#logOperator({
+          actor: entry.held.actor, role: entry.held.role,
+          kind: 'tag.release.disconnect', tag: name, value: false,
+          screenId: entry.held.screenId, simMs: this.#service.simTimeMs,
+        });
+      }
+    }
     conn.pulseTimers.clear();
-    for (const name of conn.heldMomentary) {
-      this.#service.tagWrite(name, false);
+    for (const [name, held] of conn.heldMomentary) {
+      const r = this.#service.tagWrite(name, false);
+      if (r.ok) {
+        this.#logOperator({
+          actor: held.actor, role: held.role,
+          kind: 'tag.release.disconnect', tag: name, value: false,
+          screenId: held.screenId, simMs: this.#service.simTimeMs,
+        });
+      }
     }
     conn.heldMomentary.clear();
+  }
+
+  /** Ghi operator log; lỗi DB không hủy ghi tag đã thành công nhưng lộ diagnostic + audit. */
+  #logOperator(entry: OperatorLogEntry): void {
+    if (this.#operatorLog === undefined) return;
+    try {
+      this.#operatorLog(entry);
+    } catch (err) {
+      const message = `ghi operator log '${entry.kind}' tag '${entry.tag}' lỗi: ${err instanceof Error ? err.message : String(err)}`;
+      this.#log.warn(message);
+      this.broadcastDiagnostics(diag('HMI-E007', 'error', message));
+      try {
+        this.#audit?.({
+          actor: entry.actor, role: entry.role,
+          action: 'hmi.operator_log.write_failed', entity: entry.tag,
+          detail: { kind: entry.kind, message },
+        });
+      } catch {
+        // Audit cũng hỏng (DB) — diagnostic trên đã lộ lỗi, không nuốt thêm.
+      }
+    }
   }
 
   /** Một tick: sim.state (khi RUNNING hoặc khi đổi) + tags.delta (nếu có). */
@@ -780,11 +843,26 @@ export class WsHub {
             // (writeTag qua HMI, không viewData) không ghi qua watch,
             // instructor/witness thiếu writeTag. Chỉ engineer qua cả hai.
             source: z.enum(['hmi', 'watch']).optional(),
+            // P6.4.3 HM-05: màn hình HMI nơi thao tác (operator log);
+            // id sai dạng bị zod chặn, vắng = không khai.
+            screenId: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/).optional(),
           })
           .parse(args);
         if (a.source === 'watch') require('viewData');
         const r = serviceResult(service.tagWrite(a.name, a.value, a.source ?? 'hmi'));
-        this.#applyHeld(conn, a.name, a.value, a.momentary, a.pulseMs);
+        if ((a.source ?? 'hmi') === 'hmi') {
+          const kind: OperatorLogKind =
+            a.momentary === true
+              ? (a.value === true ? 'tag.momentary.press' : 'tag.momentary.release')
+              : a.pulseMs !== undefined && a.value === true
+                ? 'tag.pulse'
+                : 'tag.write';
+          this.#logOperator({
+            actor: ctx.actor, role: ctx.role, kind, tag: a.name, value: a.value,
+            screenId: a.screenId, simMs: service.simTimeMs,
+          });
+        }
+        this.#applyHeld(conn, ctx, a.name, a.value, a.momentary, a.pulseMs, a.screenId);
         this.#auditWs(ctx, 'tag.write', a.name, {
           value: a.value,
           source: a.source ?? 'hmi',
@@ -974,25 +1052,35 @@ export class WsHub {
   /** Momentary/pulse giữ-nhả (P4.8 §11.6). */
   #applyHeld(
     conn: Connection,
+    ctx: AuthContext,
     name: string,
     value: TagValue,
     momentary: boolean | undefined,
     pulseMs: number | undefined,
+    screenId: string | undefined,
   ): void {
+    const held: HeldWrite = { actor: ctx.actor, role: ctx.role, screenId };
     if (momentary === true) {
-      if (value === true) conn.heldMomentary.add(name);
+      if (value === true) conn.heldMomentary.set(name, held);
       else conn.heldMomentary.delete(name);
     }
     if (pulseMs !== undefined && value === true) {
       const old = conn.pulseTimers.get(name);
-      if (old !== undefined) clearTimeout(old);
-      conn.pulseTimers.set(
-        name,
-        setTimeout(() => {
+      if (old !== undefined) clearTimeout(old.timer);
+      conn.pulseTimers.set(name, {
+        held,
+        timer: setTimeout(() => {
           conn.pulseTimers.delete(name);
-          this.#service.tagWrite(name, false);
+          const r = this.#service.tagWrite(name, false);
+          if (r.ok) {
+            this.#logOperator({
+              actor: held.actor, role: held.role,
+              kind: 'tag.release.pulse-expired', tag: name, value: false,
+              screenId: held.screenId, simMs: this.#service.simTimeMs,
+            });
+          }
         }, pulseMs),
-      );
+      });
     }
   }
 

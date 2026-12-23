@@ -9,9 +9,9 @@
 // Store chỉ làm fs + parse nhẹ; validate đầy đủ (tag/equipment/binding) ở
 // hmi-routes (nó có ctx từ project model).
 
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, open, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import {
   SCREEN_ID_RE,
@@ -19,6 +19,7 @@ import {
   parseScreenJson,
   parseSymbolJson,
   stringifyScreen,
+  stringifySymbol,
   type HmiConfig,
   type HmiScreen,
   type HmiSymbol,
@@ -47,14 +48,41 @@ export type HmiWriteScreenResult =
   | { ok: true; etag: string; created: boolean }
   | { ok: false; code: 'conflict' | 'too-big' | 'id-mismatch'; message: string; etag?: string };
 
+export interface HmiSymbolEntry {
+  id: string;
+  etag: string;
+  file: string;
+}
+
+export type HmiReadSymbolResult =
+  | { ok: true; symbol: HmiSymbol; etag: string }
+  | { ok: false; code: 'not-found' | 'invalid'; diagnostics: Diagnostic[] };
+
+export type HmiWriteSymbolResult =
+  | { ok: true; etag: string; created: boolean }
+  | {
+      ok: false;
+      code: 'conflict' | 'too-big' | 'id-mismatch' | 'symlink' | 'exists';
+      message: string;
+      etag?: string;
+    };
+
+export type HmiDeleteSymbolResult =
+  | { ok: true }
+  | { ok: false; code: 'not-found' | 'symlink' | 'invalid'; message: string };
+
 function hmiE001(message: string, file: string): Diagnostic {
   return diag('HMI-E001', 'error', message, { file }, 'Sửa JSON theo schema docs/specs/M4-comms-and-hmi-spec.md/§11.1–§11.2 (id, kích thước, khóa lạ bị từ chối).');
 }
 
 export class HmiStore {
   readonly #dir: string;
+  readonly #projectDir: string;
+  /** Hàng đợi ghi symbol: hai import đồng thời cùng etag chỉ một thắng. */
+  #symbolQueue: Promise<unknown> = Promise.resolve();
 
   constructor(projectDir: string, hmiRel = 'hmi/') {
+    this.#projectDir = projectDir;
     this.#dir = join(projectDir, ...hmiRel.split('/').filter((s) => s !== ''));
   }
 
@@ -218,5 +246,195 @@ export class HmiStore {
       symbols.push(parsed.symbol);
     }
     return { symbols, errors };
+  }
+
+  #symbolPath(id: string): string {
+    return join(this.#symbolsDir(), `${id}.json`);
+  }
+
+  /** Đích ghi có nằm trong gốc dự án thật không (chặn symlink thoát gốc). */
+  async #pathInsideProject(probe: string): Promise<boolean> {
+    let rootReal: string;
+    try {
+      rootReal = await realpath(this.#projectDir);
+    } catch {
+      return true;
+    }
+    let current = probe;
+    for (;;) {
+      try {
+        const real = await realpath(current);
+        const rel = relative(rootReal, real);
+        return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel));
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+        const parent = dirname(current);
+        if (parent === current) return false;
+        current = parent;
+      }
+    }
+  }
+
+  /** Đọc mọi màn hình parse được (workspace dùng-ở-đâu); lỗi file lộ ra. */
+  async readAllScreens(): Promise<{ screens: HmiScreen[]; errors: Diagnostic[] }> {
+    const { screens: entries, errors } = await this.listScreens();
+    const screens: HmiScreen[] = [];
+    for (const entry of entries) {
+      const read = await this.readScreen(entry.id);
+      if (read.ok) screens.push(read.screen);
+      else errors.push(...read.diagnostics);
+    }
+    return { screens, errors };
+  }
+
+  /** Symbol dự án kèm etag/file (symbol manager); file lỗi báo như listSymbols. */
+  async listSymbolEntries(): Promise<{
+    symbols: HmiSymbol[];
+    entries: HmiSymbolEntry[];
+    errors: Diagnostic[];
+  }> {
+    const { symbols, errors } = await this.listSymbols();
+    const entries: HmiSymbolEntry[] = symbols.map((symbol) => ({
+      id: symbol.id,
+      etag: hmiEtag(stringifySymbol(symbol)),
+      file: `hmi/symbols/${symbol.id}.json`,
+    }));
+    return { symbols, entries, errors };
+  }
+
+  async readSymbol(id: string): Promise<HmiReadSymbolResult> {
+    if (!SCREEN_ID_RE.test(id)) {
+      return {
+        ok: false,
+        code: 'invalid',
+        diagnostics: [hmiE001(`id symbol '${id}' không hợp lệ (chỉ a-z 0-9 _ -, tối đa 64 ký tự)`, `hmi/symbols/${id}.json`)],
+      };
+    }
+    let text: string;
+    try {
+      text = await readFile(this.#symbolPath(id), 'utf8');
+    } catch {
+      return { ok: false, code: 'not-found', diagnostics: [] };
+    }
+    const parsed = parseSymbolJson(text);
+    if (!parsed.ok) return { ok: false, code: 'invalid', diagnostics: parsed.diagnostics };
+    if (parsed.symbol.id !== id) {
+      return {
+        ok: false,
+        code: 'invalid',
+        diagnostics: [hmiE001(`tên file '${id}.json' khác id symbol '${parsed.symbol.id}'`, `hmi/symbols/${id}.json`)],
+      };
+    }
+    return { ok: true, symbol: parsed.symbol, etag: hmiEtag(stringifySymbol(parsed.symbol)) };
+  }
+
+  /**
+   * Ghi symbol dự án atomic (tmp+fsync+rename) trong hàng đợi tuần tự.
+   * expectedEtag: null = phải chưa tồn tại (trừ overwrite tường minh
+   * kèm etag khớp); chuỗi = etag đĩa hiện tại phải khớp.
+   */
+  writeSymbol(
+    symbol: HmiSymbol,
+    opts: { overwrite: boolean; expectedEtag: string | null },
+  ): Promise<HmiWriteSymbolResult> {
+    const run = this.#symbolQueue.then(() => this.#writeSymbolInner(symbol, opts));
+    this.#symbolQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #writeSymbolInner(
+    symbol: HmiSymbol,
+    opts: { overwrite: boolean; expectedEtag: string | null },
+  ): Promise<HmiWriteSymbolResult> {
+    if (!SCREEN_ID_RE.test(symbol.id)) {
+      return { ok: false, code: 'id-mismatch', message: `id symbol '${symbol.id}' không hợp lệ` };
+    }
+    const canonical = stringifySymbol(symbol);
+    if (Buffer.byteLength(canonical, 'utf8') > HMI_MAX_SCREEN_BYTES) {
+      return { ok: false, code: 'too-big', message: `symbol '${symbol.id}' vượt giới hạn 2 MB` };
+    }
+    if (!(await this.#pathInsideProject(this.#symbolPath(symbol.id)))) {
+      return {
+        ok: false,
+        code: 'symlink',
+        message: `hmi/symbols thoát gốc dự án qua symlink — bị chặn, không ghi symbol '${symbol.id}'`,
+      };
+    }
+    const current = await this.readSymbol(symbol.id);
+    if (current.ok) {
+      if (!opts.overwrite) {
+        return {
+          ok: false,
+          code: 'exists',
+          message: `symbol dự án '${symbol.id}' đã tồn tại — gửi overwrite kèm expectedEtag để ghi đè tường minh`,
+          etag: current.etag,
+        };
+      }
+      if (opts.expectedEtag !== current.etag) {
+        return {
+          ok: false,
+          code: 'conflict',
+          message: `etag không khớp — symbol '${symbol.id}' đã đổi (etag hiện tại ${current.etag}); tải lại rồi ghi lại`,
+          etag: current.etag,
+        };
+      }
+    } else if (current.code === 'invalid') {
+      // File hỏng trên đĩa: chỉ ghi đè khi overwrite tường minh, etag
+      // của nội dung hỏng không suy được nên không kiểm etag ở đây.
+      if (!opts.overwrite) {
+        return {
+          ok: false,
+          code: 'exists',
+          message: `file symbol '${symbol.id}' trên đĩa đang hỏng — gửi overwrite để thay thế tường minh`,
+        };
+      }
+    } else if (opts.expectedEtag !== null) {
+      return {
+        ok: false,
+        code: 'conflict',
+        message: `symbol '${symbol.id}' chưa tồn tại nhưng expectedEtag không phải null — tải lại rồi ghi lại`,
+      };
+    }
+    await mkdir(this.#symbolsDir(), { recursive: true });
+    // Kiểm lại sau mkdir: thư mục vừa tạo có thể là symlink cài sẵn.
+    if (!(await this.#pathInsideProject(this.#symbolPath(symbol.id)))) {
+      return {
+        ok: false,
+        code: 'symlink',
+        message: `hmi/symbols thoát gốc dự án qua symlink — bị chặn, không ghi symbol '${symbol.id}'`,
+      };
+    }
+    const tmp = join(this.#symbolsDir(), `.${symbol.id}.${randomUUID()}.tmp`);
+    const handle = await open(tmp, 'w');
+    try {
+      await handle.writeFile(canonical, 'utf8');
+      await handle.sync();
+    } finally {
+      await handle.close();
+    }
+    await rename(tmp, this.#symbolPath(symbol.id));
+    return { ok: true, etag: hmiEtag(canonical), created: !current.ok };
+  }
+
+  /** Xóa symbol dự án trong cùng hàng đợi ghi; symbol chuẩn không ở đây. */
+  deleteSymbol(id: string): Promise<HmiDeleteSymbolResult> {
+    const run = this.#symbolQueue.then(() => this.#deleteSymbolInner(id));
+    this.#symbolQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #deleteSymbolInner(id: string): Promise<HmiDeleteSymbolResult> {
+    if (!SCREEN_ID_RE.test(id)) {
+      return { ok: false, code: 'invalid', message: `id symbol '${id}' không hợp lệ` };
+    }
+    if (!(await this.#pathInsideProject(this.#symbolPath(id)))) {
+      return { ok: false, code: 'symlink', message: 'hmi/symbols thoát gốc dự án qua symlink — bị chặn, không xóa' };
+    }
+    const current = await this.readSymbol(id);
+    if (!current.ok && current.code === 'not-found') {
+      return { ok: false, code: 'not-found', message: `không có symbol dự án id '${id}'` };
+    }
+    await rm(this.#symbolPath(id), { force: true });
+    return { ok: true };
   }
 }
