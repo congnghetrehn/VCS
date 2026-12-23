@@ -5,6 +5,7 @@
 // Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
 import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { fetchTrainingKiosk, type TrainingKioskWire } from './api/training.js';
 import { fetchWorkspaceInfo } from './api/workspace.js';
 import type { LegacyView } from './LegacyApp.js';
 import { LEGACY_ROUTE_SUFFIX, legacyViewRoute } from './views/legacy-routes.js';
@@ -37,6 +38,7 @@ import { Alert } from './ui/Alert.js';
 import { Button } from './ui/Button.js';
 import { ToastViewport } from './ui/Toast.js';
 import { useShellStore } from './shell/shell-store.js';
+import { trainingKioskRedirect } from './shell/training-kiosk.js';
 import { applyTheme, initialTheme } from './shell/theme.js';
 import { effectiveLang, useSimSnapshot, useSimStore } from './store.js';
 
@@ -190,6 +192,10 @@ export function App() {
   const role = useShellStore((st) => st.role);
   const openProjectId = useShellStore((st) => st.projectId);
   const notice = useShellStore((st) => st.notice);
+  // Kiosk trainee P6.4.7: poll trạng thái phiên của chính trainee;
+  // locked thì khóa shell trong vùng training/HMI/alarm/help của dự
+  // án phiên, phiên xong/abort server báo locked=false là mở khóa.
+  const [trainingKiosk, setTrainingKiosk] = useState<(TrainingKioskWire & { projectId: string }) | null>(null);
   useRouteFocus(location.pathname);
 
   const legacyParams = matchPattern('/legacy/:view', location.pathname);
@@ -221,6 +227,41 @@ export function App() {
     };
   }, [legacyView, isKioskLegacy, router]);
   useShellKiosk(s.kiosk, !isLegacy);
+
+  useEffect(() => {
+    if (role !== 'trainee' || isLegacy) {
+      setTrainingKiosk(null);
+      return;
+    }
+    let alive = true;
+    const poll = (): void => {
+      fetchTrainingKiosk()
+        .then((k) => {
+          if (!alive) return;
+          // projectId từ dự án đang mở hoặc route hiện tại; chưa biết
+          // dự án thì chưa khóa (tránh redirect /p/undefined).
+          const fromPath = /^\/p\/([^/]+)\//.exec(window.location.pathname)?.[1];
+          const projectId = openProjectId ?? fromPath;
+          setTrainingKiosk(
+            k.locked && projectId !== undefined ? { ...k, projectId } : null,
+          );
+        })
+        .catch(() => {
+          if (alive) setTrainingKiosk(null);
+        });
+    };
+    poll();
+    const timer = window.setInterval(poll, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [role, isLegacy, location.pathname, openProjectId]);
+
+  useEffect(() => {
+    const target = trainingKioskRedirect(location.pathname, trainingKiosk);
+    if (target !== null) void router.navigate(target);
+  }, [location.pathname, trainingKiosk, router]);
 
   // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
   useEffect(() => {
@@ -396,6 +437,22 @@ export function App() {
       onKioskFullscreen={requestFullscreen}
       onKioskExit={exitKiosk}
     >
+      {trainingKiosk?.locked === true && (
+        <div className="px-4 pt-3" data-testid="training-kiosk-banner">
+          <Alert level="warning" lang={lang}>
+            {t(lang, 'training.kioskBanner')}{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/training`} className="underline">
+              {t(lang, 'training.title')}
+            </Link>{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/hmi/screens`} className="underline">
+              {t(lang, 'training.kioskHmi')}
+            </Link>{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/hmi/alarms`} className="underline">
+              {t(lang, 'training.kioskAlarms')}
+            </Link>
+          </Alert>
+        </div>
+      )}
       {notice !== null && (
         <Alert level="warning" lang={lang} testId="shell-notice">
           {notice}{' '}

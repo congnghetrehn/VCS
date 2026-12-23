@@ -1327,12 +1327,13 @@ export const HELP_CONTENT_EN: HelpContent = {
   },
   "overview-training": {
       "title": "Training overview",
-      "purpose": "M6.4 training map: strict YAML scenarios, action map, sim-time scoring, the modelApproved gate and practice/official sessions; full instructor/trainee UI lands in P6.4.7.",
+      "purpose": "M6.4 training map: strict YAML scenarios, action map, sim-time scoring, the modelApproved gate and practice/official sessions, the instructor station, answer-hiding trainee kiosk, checkpoints and verifiable debrief.",
       "when": "When preparing a training scenario, approving the model, or reviewing a session score.",
       "steps": [
             "Open Training in the project to see scenarios, the modelApproved banner and sessions.",
             "Read the Training engine workflow to author scenarios/action maps and understand the four rule kinds.",
-            "Create practice sessions while the model is unapproved; create official sessions only after an engineer approves the model."
+            "Create practice sessions while the model is unapproved; create official sessions only after an engineer approves the model.",
+            "Run the class with the Instructor station workflow: drive timeline/faults/freeze, trainee operates the raw HMI, close out with a debrief."
       ],
       "statuses": [
             "A text banner states whether the model is approved; sessions carry a practice/official label.",
@@ -1342,7 +1343,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "TRN-E005: official session requested before modelApproved — create practice or have an engineer approve the model first."
       ],
       "limits": [
-            "Instructor station, trainee kiosk shell lock, HMI mirror, messages and debrief belong to P6.4.7 and are not in this minimal panel."
+            "The timeline does not auto-inject exactly at due time unattended; the mirror is API state, not a screen stream; realtime PLCSIM/real classroom have not run."
       ]
 },
   "training-engine": {
@@ -1354,7 +1355,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Write the strict scenario: vi/en title, passScore, timeline (at or when+after, inject/source/message/end), scoring with a weight per rule; unknown keys are TRN-E001, undeclared actions are TRN-E002.",
             "Validate with vcs training validate <project> or the Training panel; diagnostics name the file/rule/action to fix.",
             "An engineer approves the model in training/model.yaml (modelApproved: true with approvedBy/approvedAt) before official scoring; until then a banner warns and only clearly-labelled practice sessions can be created.",
-            "Create a session (instructor/engineer for a trainee, or a trainee for themselves) and record action/alarm/tag or tagWrite/ackAlarm/faceplate events via the API with simMs; duplicate eventIds are dropped so replay never double-counts.",
+            "Create a session (instructor/engineer for a trainee, or a trainee for themselves) and the trainee operates the raw HMI/alarms and the system wires operator log/journal/alarm history into events (instructor/system may still write normalized events via the API); duplicate eventIds are dropped so replay never double-counts and direct trainee normalized writes are refused with TRN-E007.",
             "Finish + score to seal the append-only result; use Replay hash check to re-score from stored events and compare hashes without writing a new result."
       ],
       "statuses": [
@@ -1368,18 +1369,48 @@ export const HELP_CONTENT_EN: HelpContent = {
             "TRN-E003: session missing/closed, or a trainee touching another trainee's session / a witness trying to write.",
             "TRN-E004: malformed event, non-integer simMs, or tagWrite/ack/faceplate matching no action-map entry — the whole batch writes nothing.",
             "TRN-E005: official session requested while modelApproved=false, or model approval missing approvedBy/approvedAt.",
-            "TRN-E006: etag mismatch writing a training file or a symlink/traversal path escaping the project — never a silent overwrite."
+            "TRN-E006: etag mismatch writing a training file or a symlink/traversal path escaping the project — never a silent overwrite.",
+            "TRN-E007: trainee direct normalized-event write refused; TRN-E008: instructor command could not run on the sim; TRN-E009: checkpoint/debrief hash mismatch or delete without a reason."
       ],
       "limits": [
             "Scoring uses deterministic sim time (SoftPlc/lockstep); realtime PLCSIM, real customer scenarios and real tablet/rig runs have not run in this phase.",
-            "The timeline only computes due times from events; injecting faults into a running sim, freeze/checkpoint/mirror/messages/debrief belong to the P6.4.7 instructor station.",
+            "The timeline computes due times/states and the instructor triggers/defers/skips manually; it does not auto-inject exactly at due time unattended (see the Instructor station workflow).",
             "Official is a modelApproved flag plus audit, not a legal certificate/signature; results are kept indefinitely until an engineer deletes explicitly with a reason + audit.",
             "Roles: engineer/instructor manage scenarios and scoring, only an engineer approves the model/deletes sessions, trainees see only their own sessions/scores, witnesses view."
       ]
 },
+  "training-instructor": {
+      "title": "Instructor station, trainee kiosk and debrief",
+      "purpose": "The instructor drives a running session (timeline, fault injection, freeze, messages, checkpoints, read-only HMI mirror); the trainee only operates the raw HMI/alarms inside a kiosk-locked shell and never sees expect/forbid/critical answers; the HTML debrief is generated from the sealed result with append-only comments and hash verification.",
+      "when": "When running an instructor-led training session, while a trainee is in session, or when reviewing/verifying the debrief afterwards.",
+      "steps": [
+            "Create a session for the trainee and open its detail: the live score updates from events the system wires automatically (operator log, journal, alarm history) in sim time.",
+            "In the instructor station: trigger/defer 60s/skip each timeline item, inject an equipment/fault or clear by faultId, set a source tag, freeze/unfreeze the sim, message the trainee — every command goes through journal + audit and is deduplicated by commandId.",
+            "Load the HMI mirror to see the most recent screen, recent actions and sim/tag/alarm state of the trainee (read-only, no writes from the mirror).",
+            "Create a checkpoint to keep a milestone: hashed sim snapshot + scenario + events, append-only; restoring creates a new branch session linked to the original without rewriting history; verify the hash before trusting a checkpoint.",
+            "The trainee operates HMI screens/alarm list as in real operation (ack allowed inside their own session); the shell locks to Training/HMI/Alarms/Help of the project and unlocks when the session finishes or is aborted.",
+            "Finish the session to seal the score, add instructor comments (append-only), generate the HTML debrief, view/download it and verify to recompute score/hashes from stored events."
+      ],
+      "statuses": [
+            "Each timeline item: pending/due/deferred/triggered/skipped with the effective due sim ms after deferrals.",
+            "A frozen sim is labelled in text; unfreeze while not frozen is refused instead of starting the sim silently.",
+            "The trainee debrief is redacted (no critical/answers) but still carries comments; the full copy is engineer/instructor/witness only.",
+            "Deleting checkpoints/debriefs is engineer-only with a required reason + audit; comments cannot be edited or deleted."
+      ],
+      "errors": [
+            "TRN-E007: a trainee tried to write normalized events directly — operate the raw HMI only, the system wires events itself.",
+            "TRN-E008: an instructor command could not execute on the sim (bad equipment/fault/tag, already-decided timeline item, reused commandId with different payload) — no phantom command is recorded.",
+            "TRN-E009: checkpoint/debrief hash mismatch, debrief requested before the session finished, or delete without a reason — re-verify from stored events/sealed result."
+      ],
+      "limits": [
+            "The timeline does not auto-inject exactly at the due time unattended: the instructor triggers manually (due times and states are still computed and shown).",
+            "The mirror is API state plus most-recent screen/actions, not a pixel stream of the trainee screen; with several trainees on one sim, alarms wire into every running session.",
+            "Realtime PLCSIM, cooler and real classroom/rig runs have not run; a debrief is not a legal certificate."
+      ]
+},
   "training-diagnostics": {
       "title": "Training diagnostic codes (TRN)",
-      "purpose": "Meaning of TRN-E001…E006 and how to handle each when authoring scenarios, creating sessions or scoring.",
+      "purpose": "Meaning of TRN-E001…E009 and how to handle each when authoring scenarios, creating sessions or scoring.",
       "when": "When the training panel/CLI/API reports a TRN-coded error.",
       "steps": [
             "Read the code + message + named file/rule/action.",
@@ -1390,7 +1421,7 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Every TRN-E code blocks the operation and writes nothing partially (a bad event batch writes no items)."
       ],
       "errors": [
-            "TRN-E001 strict schema; TRN-E002 reference/duplicate; TRN-E003 session/session rights; TRN-E004 event/action map; TRN-E005 modelApproved; TRN-E006 etag/path."
+            "TRN-E001 strict schema; TRN-E002 reference/duplicate; TRN-E003 session/session rights; TRN-E004 event/action map; TRN-E005 modelApproved; TRN-E006 etag/path; TRN-E007 trainee normalized write; TRN-E008 instructor command/sim; TRN-E009 checkpoint/debrief hash/delete."
       ],
       "limits": [
             "Diagnostics do not replace process-engineer model approval or validating scenarios on a real rig."

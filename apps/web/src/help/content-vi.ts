@@ -1327,12 +1327,13 @@ export const HELP_CONTENT_VI: HelpContent = {
   },
   "overview-training": {
       "title": "Tổng quan huấn luyện (training)",
-      "purpose": "Bản đồ training M6.4: kịch bản YAML strict, action map, chấm điểm sim time, cổng modelApproved và phiên practice/official; instructor/trainee đầy đủ ở P6.4.7.",
+      "purpose": "Bản đồ training M6.4: kịch bản YAML strict, action map, chấm điểm sim time, cổng modelApproved và phiên practice/official, trạm giảng viên, kiosk học viên ẩn đáp án, checkpoint và debrief verify được.",
       "when": "Khi chuẩn bị kịch bản huấn luyện, duyệt mô hình, hoặc xem điểm một phiên.",
       "steps": [
             "Mở Huấn luyện trong dự án để xem kịch bản, banner modelApproved và các phiên.",
             "Đọc workflow Training engine để khai kịch bản/action map và hiểu 4 loại rule.",
-            "Tạo phiên practice khi mô hình chưa duyệt; chỉ tạo official sau khi engineer duyệt model."
+            "Tạo phiên practice khi mô hình chưa duyệt; chỉ tạo official sau khi engineer duyệt model.",
+            "Chạy buổi học theo workflow Trạm giảng viên: điều khiển timeline/lỗi/freeze, học viên thao tác HMI thô, tổng kết bằng debrief."
       ],
       "statuses": [
             "Banner chữ nêu rõ mô hình đã/chưa được phê duyệt; phiên ghi nhãn practice/official.",
@@ -1342,7 +1343,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "TRN-E005: chưa modelApproved mà đòi phiên official — tạo practice hoặc engineer duyệt model trước."
       ],
       "limits": [
-            "Instructor station, trainee kiosk khóa shell, gương HMI, tin nhắn và debrief thuộc P6.4.7, chưa có ở panel tối thiểu này."
+            "Timeline chưa tự tiêm đúng mốc due khi không ai bấm; gương là trạng thái API, không phải stream màn hình; PLCSIM realtime/lớp thật chưa chạy."
       ]
 },
   "training-engine": {
@@ -1354,7 +1355,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Viết kịch bản strict: title vi/en, passScore, timeline (at hoặc when+after, inject/source/message/end), scoring với weight từng rule; khóa lạ/sai chính tả là lỗi TRN-E001, action chưa khai là TRN-E002.",
             "Kiểm bằng CLI vcs training validate <dự-án> hoặc panel Huấn luyện; diagnostics nêu file/rule/action cần sửa.",
             "Engineer duyệt mô hình trong training/model.yaml (modelApproved: true kèm approvedBy/approvedAt) trước khi chấm official; chưa duyệt thì banner cảnh báo và chỉ tạo được phiên practice ghi rõ không chính thức.",
-            "Tạo phiên (instructor/engineer cho trainee, hoặc trainee tự tạo phiên của mình), ghi sự kiện action/alarm/tag hoặc tagWrite/ackAlarm/faceplate qua API với simMs; sự kiện trùng eventId bị khử trùng nên replay không nhân đôi.",
+            "Tạo phiên (instructor/engineer cho trainee, hoặc trainee tự tạo phiên của mình), học viên thao tác HMI/Alarm thô, hệ thống tự nối operator log/journal/alarm history thành sự kiện (instructor/system vẫn ghi chuẩn hóa qua API); sự kiện trùng eventId bị khử trùng nên replay không nhân đôi và học viên ghi chuẩn hóa trực tiếp bị TRN-E007.",
             "Kết thúc + chấm để đóng dấu kết quả append-only; bấm Replay kiểm hash để chấm lại từ sự kiện đã lưu và so hash, không ghi kết quả mới."
       ],
       "statuses": [
@@ -1368,18 +1369,48 @@ export const HELP_CONTENT_VI: HelpContent = {
             "TRN-E003: phiên không tồn tại/đã đóng, hoặc trainee đụng phiên người khác/witness cố ghi.",
             "TRN-E004: sự kiện sai dạng, simMs không nguyên, hoặc tagWrite/ack/faceplate không khớp action map — cả lô không ghi mục nào.",
             "TRN-E005: đòi phiên official khi modelApproved=false, hoặc duyệt model thiếu approvedBy/approvedAt.",
-            "TRN-E006: etag lệch khi ghi file training hoặc đường dẫn symlink/traversal thoát dự án — không ghi đè lặng."
+            "TRN-E006: etag lệch khi ghi file training hoặc đường dẫn symlink/traversal thoát dự án — không ghi đè lặng.",
+            "TRN-E007: học viên ghi sự kiện chuẩn hóa trực tiếp bị từ chối; TRN-E008: lệnh giảng viên không chạy được trên sim; TRN-E009: checkpoint/debrief lệch hash hoặc xóa thiếu lý do."
       ],
       "limits": [
             "Chấm điểm dùng sim time tất định (SoftPlc/lockstep); PLCSIM realtime, kịch bản khách thật và tablet/rig thật chưa chạy ở phase này.",
-            "Timeline mới tính mốc due từ sự kiện; tự tiêm lỗi vào sim đang chạy, freeze/checkpoint/gương/tin nhắn/debrief thuộc instructor station P6.4.7.",
+            "Timeline tính mốc due/trạng thái và giảng viên kích/hoãn/bỏ thủ công; chưa tự tiêm đúng due khi không ai bấm (xem workflow Trạm giảng viên).",
             "Official là cờ modelApproved + audit, không phải chứng chỉ/chữ ký pháp lý; kết quả giữ vô hạn tới khi engineer xóa tường minh kèm lý do + audit.",
             "Quyền: engineer/instructor quản trị kịch bản + chấm, chỉ engineer duyệt model/xóa phiên, trainee chỉ phiên/điểm của mình, witness xem."
       ]
 },
+  "training-instructor": {
+      "title": "Trạm giảng viên, kiosk học viên và debrief",
+      "purpose": "Giảng viên điều khiển phiên đang chạy (timeline, tiêm lỗi, freeze, tin nhắn, checkpoint, gương HMI chỉ xem); học viên chỉ thao tác HMI/Alarm thô trong shell khóa kiosk và không bao giờ thấy đáp án expect/forbid/critical; debrief HTML sinh từ kết quả đóng dấu kèm nhận xét append-only và kiểm chứng được bằng hash.",
+      "when": "Khi chạy một buổi huấn luyện có giảng viên, khi học viên đang trong phiên, hoặc khi tổng kết/verify debrief sau bài.",
+      "steps": [
+            "Tạo phiên cho học viên rồi mở chi tiết phiên: điểm trực tiếp cập nhật từ sự kiện hệ thống tự nối (operator log, journal, alarm history) theo sim time.",
+            "Ở trạm giảng viên: kích/hoãn 60s/bỏ từng mốc timeline, tiêm lỗi equipment/fault hoặc xóa lỗi theo faultId, đặt tag nguồn, freeze/unfreeze sim, gửi tin nhắn cho học viên — mọi lệnh qua journal + audit và khử trùng theo commandId.",
+            "Tải gương HMI để xem màn gần nhất, thao tác gần đây và trạng thái sim/tag/alarm của học viên (chỉ xem, không ghi từ gương).",
+            "Tạo checkpoint khi muốn giữ mốc: snapshot sim + kịch bản + sự kiện có hash, append-only; khôi phục tạo phiên nhánh mới liên kết phiên gốc, không sửa lịch sử; kiểm hash trước khi tin checkpoint.",
+            "Học viên thao tác trên màn HMI/Alarm list như vận hành thật (ack được trong phiên của mình); shell khóa ở Huấn luyện/HMI/Alarm/Help của dự án và tự mở khi phiên kết thúc hoặc bị hủy.",
+            "Kết thúc phiên để đóng dấu điểm, thêm nhận xét giảng viên (append-only), sinh debrief HTML, xem/tải file và bấm kiểm chứng để tính lại điểm/hash từ sự kiện đã lưu."
+      ],
+      "statuses": [
+            "Timeline từng mốc: pending/due/deferred/triggered/skipped kèm mốc sim ms hiệu lực sau hoãn.",
+            "Sim đóng băng hiện chữ rõ; unfreeze khi chưa freeze bị từ chối thay vì tự chạy sim.",
+            "Debrief của học viên là bản rút gọn không critical/đáp án nhưng vẫn có nhận xét; bản đầy đủ chỉ engineer/instructor/witness.",
+            "Xóa checkpoint/debrief chỉ engineer kèm lý do bắt buộc + audit; nhận xét không sửa/xóa được."
+      ],
+      "errors": [
+            "TRN-E007: học viên cố ghi sự kiện chuẩn hóa trực tiếp — chỉ thao tác HMI thô, hệ thống tự nối sự kiện.",
+            "TRN-E008: lệnh giảng viên không thực thi được trên sim (thiết bị/lỗi/tag sai, mốc timeline đã quyết, commandId trùng khác nội dung) — không ghi lệnh ma.",
+            "TRN-E009: checkpoint/debrief lệch hash, sinh debrief khi phiên chưa kết thúc, hoặc xóa thiếu lý do — kiểm chứng lại từ sự kiện/kết quả đóng dấu."
+      ],
+      "limits": [
+            "Timeline chưa tự tiêm đúng mốc due khi không ai bấm: giảng viên kích thủ công (mốc due vẫn tính và hiện trạng thái).",
+            "Gương là trạng thái API + màn/thao tác gần nhất, không phải stream hình ảnh màn hình học viên; nhiều học viên chung một sim thì alarm nối mọi phiên đang chạy.",
+            "PLCSIM realtime, cooler và lớp học/rig thật chưa chạy; debrief không phải chứng chỉ pháp lý."
+      ]
+},
   "training-diagnostics": {
       "title": "Mã chẩn đoán training (TRN)",
-      "purpose": "Ý nghĩa mã TRN-E001…E006 và cách xử lý từng mã khi khai kịch bản, tạo phiên hoặc chấm điểm.",
+      "purpose": "Ý nghĩa mã TRN-E001…E009 và cách xử lý từng mã khi khai kịch bản, tạo phiên hoặc chấm điểm.",
       "when": "Khi panel/CLI/API training báo lỗi có mã TRN.",
       "steps": [
             "Đọc mã + thông điệp + file/rule/action được nêu.",
@@ -1390,7 +1421,7 @@ export const HELP_CONTENT_VI: HelpContent = {
             "Mọi mã TRN-E đều chặn thao tác và không ghi gì một phần (lô sự kiện lỗi là không ghi mục nào)."
       ],
       "errors": [
-            "TRN-E001 schema strict; TRN-E002 tham chiếu/trùng; TRN-E003 phiên/quyền phiên; TRN-E004 sự kiện/action map; TRN-E005 modelApproved; TRN-E006 etag/đường dẫn."
+            "TRN-E001 schema strict; TRN-E002 tham chiếu/trùng; TRN-E003 phiên/quyền phiên; TRN-E004 sự kiện/action map; TRN-E005 modelApproved; TRN-E006 etag/đường dẫn; TRN-E007 học viên ghi chuẩn hóa; TRN-E008 lệnh giảng viên/sim; TRN-E009 checkpoint/debrief hash/xóa."
       ],
       "limits": [
             "Diagnostic không thay duyệt mô hình của kỹ sư quá trình hay kiểm chứng kịch bản trên rig thật."

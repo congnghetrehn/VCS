@@ -1,6 +1,7 @@
-// Client REST training — @vcs/web (P6.4.6 TR-01/TR-04). UI chỉ qua
-// API/WS (guardrail Electron); lỗi server là Diagnostic TRN-E00x.
-// Panel tối thiểu chứng minh engine; instructor/trainee đầy đủ P6.4.7.
+// Client REST training — @vcs/web (P6.4.6 TR-01/TR-04 + P6.4.7
+// TR-02/TR-03 instructor/trainee/debrief). UI chỉ qua API/WS
+// (guardrail Electron); lỗi server là Diagnostic TRN-E00x. Trainee
+// nhận bản rút gọn từ server (không expect/forbid/critical).
 import type {
   Diagnostic,
   TrainingActionsFile,
@@ -24,6 +25,8 @@ export interface TrainingSnapshotWire {
   actionsEtag: string | null;
   scenarios: TrainingScenarioEntryWire[];
   diagnostics: Diagnostic[];
+  /** true khi người gọi là trainee: kịch bản đã ẩn đáp án. */
+  redacted?: boolean;
 }
 
 export interface TrainingSessionWire {
@@ -41,6 +44,8 @@ export interface TrainingSessionWire {
   verdict?: 'pass' | 'fail';
   scorePercent?: number;
   resultHash?: string;
+  /** Snapshot kịch bản đóng dấu (trainee nhận bản rút gọn). */
+  scenario?: TrainingScenario;
 }
 
 export interface TrainingRuleResultWire {
@@ -69,11 +74,128 @@ export interface TrainingScoreWire {
   eventCount: number;
 }
 
+export interface TrainingCommandWire {
+  id: string;
+  sessionId: string;
+  commandId: string;
+  kind: string;
+  simMs: number;
+  actor: string;
+  role: string;
+  payload: unknown;
+  payloadHash: string;
+  createdWallAt: string;
+}
+
+export interface TrainingMessageWire {
+  commandId: string;
+  simMs: number;
+  actor: string;
+  text: string;
+}
+
+export interface TrainingTimelineStateWire {
+  index: number;
+  state: 'pending' | 'due' | 'deferred' | 'triggered' | 'skipped';
+  dueMs: number | null;
+  deferredMs: number;
+  effectiveDueMs: number | null;
+  decidedMs: number | null;
+}
+
+export interface TrainingCheckpointWire {
+  id: string;
+  sessionId: string;
+  label: string;
+  simMs: number;
+  scenarioHash: string;
+  eventsHash: string;
+  eventCount: number;
+  checkpointHash: string;
+  createdBy: string;
+  createdWallAt: string;
+  liveScore?: TrainingScoreWire;
+}
+
+export interface TrainingCommentWire {
+  id: string;
+  sessionId: string;
+  actor: string;
+  role: string;
+  body: string;
+  createdWallAt: string;
+}
+
+export interface TrainingDebriefSummaryWire {
+  id: string;
+  sessionId: string;
+  lang: 'vi' | 'en';
+  payloadHash: string;
+  htmlHash: string;
+  resultHash: string;
+  eventsHash: string;
+  commentsCount: number;
+  createdBy: string;
+  createdWallAt: string;
+}
+
 export interface TrainingSessionDetailWire {
   session: TrainingSessionWire;
   events: TrainingEvent[];
   liveScore: TrainingScoreWire;
-  timelineDue: Array<{ index: number; dueMs: number }>;
+  timelineDue: Array<{ index: number; dueMs: number; item?: unknown }>;
+  commands: TrainingCommandWire[];
+  messages: TrainingMessageWire[];
+  timelineStates: TrainingTimelineStateWire[];
+  frozen: boolean;
+  checkpoints: TrainingCheckpointWire[];
+  comments: TrainingCommentWire[];
+  debrief: TrainingDebriefSummaryWire | null;
+  origin: { parentSessionId: string; checkpointId: string } | null;
+}
+
+export interface TrainingKioskWire {
+  locked: boolean;
+  sessionId: string | null;
+  scenarioId: string | null;
+  // Server không trả projectId: endpoint thuộc dự án đang mở, shell
+  // tự gắn projectId từ route/dự án mở (App.tsx).
+}
+
+export interface TrainingMirrorWire {
+  session: TrainingSessionWire;
+  frozen: boolean;
+  timelineStates: TrainingTimelineStateWire[];
+  liveScore: TrainingScoreWire;
+  messages: TrainingMessageWire[];
+  operatorRecent: Array<Record<string, unknown>>;
+  lastScreenId: string | null;
+  mirrorAvailable: boolean;
+  mirror: { sim: unknown; tags: unknown; alarms: unknown; plant: unknown } | null;
+}
+
+export type TrainingInstructorKind =
+  | 'timeline.trigger'
+  | 'timeline.defer'
+  | 'timeline.skip'
+  | 'fault.inject'
+  | 'fault.clear'
+  | 'source.set'
+  | 'freeze'
+  | 'unfreeze'
+  | 'message';
+
+export interface TrainingInstructorInput {
+  commandId: string;
+  kind: TrainingInstructorKind;
+  index?: number;
+  deferMs?: number;
+  equipment?: string;
+  fault?: string;
+  faultId?: string;
+  tag?: string;
+  value?: unknown;
+  text?: string;
 }
 
 export class TrainingApiError extends Error {
@@ -169,5 +291,127 @@ export function replayTrainingSession(
   return requestJson(`/api/v1/training/sessions/${encodeURIComponent(id)}/replay`, {
     method: 'POST',
     body: {},
+  });
+}
+
+export function fetchTrainingKiosk(): Promise<TrainingKioskWire> {
+  return requestJson('/api/v1/training/kiosk');
+}
+
+export function instructorCommand(
+  sessionId: string,
+  input: TrainingInstructorInput,
+): Promise<{
+  command: TrainingCommandWire;
+  inserted: boolean;
+  frozen: boolean;
+  timelineStates: TrainingTimelineStateWire[];
+  liveScore: TrainingScoreWire;
+}> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/instructor`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function fetchTrainingMirror(sessionId: string): Promise<TrainingMirrorWire> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/mirror`);
+}
+
+export function createTrainingCheckpoint(
+  sessionId: string,
+  label: string,
+): Promise<{ checkpoint: TrainingCheckpointWire }> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/checkpoints`, {
+    method: 'POST',
+    body: { label },
+  });
+}
+
+export function restoreTrainingCheckpoint(
+  checkpointId: string,
+  official: boolean,
+): Promise<{
+  session: TrainingSessionWire;
+  origin: { parentSessionId: string; checkpointId: string };
+  copiedEvents: number;
+}> {
+  return requestJson(`/api/v1/training/checkpoints/${encodeURIComponent(checkpointId)}/restore`, {
+    method: 'POST',
+    body: { official },
+  });
+}
+
+export function verifyTrainingCheckpoint(checkpointId: string): Promise<{
+  matches: boolean;
+  eventsMatches: boolean;
+  hashMatches: boolean;
+}> {
+  return requestJson(`/api/v1/training/checkpoints/${encodeURIComponent(checkpointId)}/verify`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function deleteTrainingCheckpoint(
+  checkpointId: string,
+  reason: string,
+): Promise<{ deleted: boolean }> {
+  return requestJson(`/api/v1/training/checkpoints/${encodeURIComponent(checkpointId)}/delete`, {
+    method: 'POST',
+    body: { reason },
+  });
+}
+
+export function addTrainingComment(
+  sessionId: string,
+  body: string,
+): Promise<{ comment: TrainingCommentWire }> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/comments`, {
+    method: 'POST',
+    body: { body },
+  });
+}
+
+export function generateTrainingDebrief(
+  sessionId: string,
+  lang: 'vi' | 'en',
+): Promise<{ debrief: TrainingDebriefSummaryWire }> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/debrief`, {
+    method: 'POST',
+    body: { lang },
+  });
+}
+
+export function fetchTrainingDebrief(
+  sessionId: string,
+  lang: 'vi' | 'en',
+): Promise<{ debrief: TrainingDebriefSummaryWire; html: string; redacted: boolean }> {
+  return requestJson(
+    `/api/v1/training/sessions/${encodeURIComponent(sessionId)}/debrief?format=json&lang=${lang}`,
+  );
+}
+
+export function verifyTrainingDebrief(sessionId: string): Promise<{
+  matches: boolean;
+  resultMatches: boolean;
+  eventsMatches: boolean;
+  payloadMatches: boolean;
+  htmlMatches: boolean;
+  commentsStale: boolean;
+}> {
+  return requestJson(`/api/v1/training/sessions/${encodeURIComponent(sessionId)}/debrief/verify`, {
+    method: 'POST',
+    body: {},
+  });
+}
+
+export function deleteTrainingDebrief(
+  debriefId: string,
+  reason: string,
+): Promise<{ deleted: boolean }> {
+  return requestJson(`/api/v1/training/debriefs/${encodeURIComponent(debriefId)}/delete`, {
+    method: 'POST',
+    body: { reason },
   });
 }
