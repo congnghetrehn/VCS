@@ -477,15 +477,15 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                       <tr key={`${a.id}-${String(i)}`} className="border-t border-line">
                         <td className="px-2 py-1">
                           <input className={inputClassName} value={a.id} disabled={!canEdit}
-                            data-testid={`alarm-config-id-${String(i)}`}
+                            data-testid={`alarm-config-id-${String(i)}`} aria-label={`id ${a.id}`}
                             onChange={(e) => { updateDraftAlarm(i, { id: e.target.value }); }} />
                         </td>
                         <td className="px-2 py-1">
-                          <input className={inputClassName} value={a.source} disabled={!canEdit}
+                          <input className={inputClassName} value={a.source} disabled={!canEdit} aria-label={`source ${a.id}`}
                             onChange={(e) => { updateDraftAlarm(i, { source: e.target.value }); }} />
                         </td>
                         <td className="px-2 py-1">
-                          <select className={inputClassName} value={a.type} disabled={!canEdit}
+                          <select className={inputClassName} value={a.type} disabled={!canEdit} aria-label={`type ${a.id}`}
                             onChange={(e) => {
                               updateDraftAlarm(i, { type: e.target.value as typeof a.type });
                             }}>
@@ -494,7 +494,7 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                         </td>
                         <td className="px-2 py-1">
                           <input className={inputClassName} type="number" disabled={!canEdit}
-                            value={a.limit ?? ''}
+                            value={a.limit ?? ''} aria-label={`limit ${a.id}`}
                             onChange={(e) => {
                               updateDraftAlarm(i, {
                                 limit: e.target.value === '' ? undefined : Number(e.target.value),
@@ -503,16 +503,16 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                         </td>
                         <td className="px-2 py-1">
                           <input className={inputClassName} type="number" disabled={!canEdit}
-                            value={a.deadband}
+                            value={a.deadband} aria-label={`deadband ${a.id}`}
                             onChange={(e) => { updateDraftAlarm(i, { deadband: Number(e.target.value) }); }} />
                         </td>
                         <td className="px-2 py-1">
                           <input className={inputClassName} type="number" disabled={!canEdit}
-                            value={a.onDelayMs}
+                            value={a.onDelayMs} aria-label={`onDelayMs ${a.id}`}
                             onChange={(e) => { updateDraftAlarm(i, { onDelayMs: Number(e.target.value) }); }} />
                         </td>
                         <td className="px-2 py-1">
-                          <select className={inputClassName} value={a.class} disabled={!canEdit}
+                          <select className={inputClassName} value={a.class} disabled={!canEdit} aria-label={`class ${a.id}`}
                             onChange={(e) => { updateDraftAlarm(i, { class: e.target.value }); }}>
                             {Object.keys(draft.classes).map((c) => (
                               <option key={c} value={c}>{c}</option>
@@ -520,7 +520,7 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                           </select>
                         </td>
                         <td className="px-2 py-1">
-                          <select className={inputClassName} value={a.ack} disabled={!canEdit}
+                          <select className={inputClassName} value={a.ack} disabled={!canEdit} aria-label={`ack ${a.id}`}
                             onChange={(e) => {
                               updateDraftAlarm(i, { ack: e.target.value as typeof a.ack });
                             }}>
@@ -534,13 +534,13 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                             onChange={(e) => { updateDraftAlarm(i, { shelvable: e.target.checked }); }} />
                         </td>
                         <td className="px-2 py-1">
-                          <input className={inputClassName} value={a.message.vi} disabled={!canEdit}
+                          <input className={inputClassName} value={a.message.vi} disabled={!canEdit} aria-label={`message vi ${a.id}`}
                             onChange={(e) => {
                               updateDraftAlarm(i, { message: { ...a.message, vi: e.target.value } });
                             }} />
                         </td>
                         <td className="px-2 py-1">
-                          <input className={inputClassName} value={a.message.en} disabled={!canEdit}
+                          <input className={inputClassName} value={a.message.en} disabled={!canEdit} aria-label={`message en ${a.id}`}
                             onChange={(e) => {
                               updateDraftAlarm(i, { message: { ...a.message, en: e.target.value } });
                             }} />

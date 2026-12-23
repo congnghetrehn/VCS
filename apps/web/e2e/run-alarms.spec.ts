@@ -106,3 +106,60 @@ test('alarm panel: kích hoạt theo sim time, ack qua UI, lịch sử nguồn a
   await expect(page.getByTestId('alarm-row-ALM_HEARTBEAT')).toContainText('active-ack', { timeout: 10_000 });
   await expect(page.getByText('alarm.activated').first()).toBeVisible();
 });
+
+test('AlarmList P6.4.2: banner, bulk ack, lịch sử/thống kê/cấu hình/gợi ý', async ({ page }) => {
+  const shotDir = join(process.cwd(), 'docs', 'acceptance', 'M6', 'P6.4.2');
+  await mkdir(shotDir, { recursive: true });
+
+  // Step tiếp 120 bước (1,2s sim): heartbeat tắt rồi bật lại → active-unack mới.
+  await page.goto(`${BASE}/p/hello-tags/run/overview`);
+  await expect(page.getByTestId('run-overview-view')).toBeVisible();
+  await page.getByTestId('run-step-count').fill('120');
+  await page.getByTestId('run-btn-step').click();
+  await page.waitForTimeout(600);
+
+  // Banner toàn shell hiện active-unack, mở AlarmList từ banner.
+  await expect(page.getByTestId('alarm-banner')).toContainText('ALM_HEARTBEAT', { timeout: 10_000 });
+  await page.getByTestId('alarm-banner-open').click();
+  await expect(page.getByTestId('alarm-list-view')).toBeVisible();
+  await expect(page.getByTestId('alarm-row-ALM_HEARTBEAT')).toContainText('active-unack', { timeout: 10_000 });
+  await expect(page.getByTestId('alarm-banner')).toHaveCount(0);
+
+  // Lọc trạng thái + chọn + bulk ack → active-ack, kết quả 1/1.
+  await page.getByTestId('alarm-filter-state').selectOption('active-unack');
+  await page.getByTestId('alarm-select-ALM_HEARTBEAT').check();
+  await expect(page.getByTestId('alarm-selected-count')).toContainText('1');
+  await page.getByTestId('alarm-bulk-ack').click();
+  await expect(page.getByTestId('alarm-list-notice')).toContainText('1/1 ok', { timeout: 10_000 });
+  await page.getByTestId('alarm-filter-state').selectOption('');
+  await expect(page.getByTestId('alarm-row-ALM_HEARTBEAT')).toContainText('active-ack', { timeout: 10_000 });
+
+  // Lịch sử + thống kê.
+  await page.getByTestId('alarm-history-load').click();
+  await expect(page.getByTestId('alarm-history-table')).toContainText('ALM_HEARTBEAT', { timeout: 10_000 });
+  await page.getByTestId('alarm-stats-load').click();
+  await expect(page.getByTestId('alarm-stats-body')).toContainText('chattering', { timeout: 10_000 });
+  await expect(page.getByTestId('alarm-stats-table')).toContainText('ALM_HEARTBEAT');
+
+  // Cấu hình: tải, sửa message vi dòng đầu, lưu etag atomic.
+  await page.getByTestId('alarm-config-load').click();
+  await expect(page.getByTestId('alarm-config-table')).toBeVisible({ timeout: 10_000 });
+  const firstRowInputs = page.getByTestId('alarm-config-table').locator('tbody tr').first().locator('input');
+  await firstRowInputs.nth(6).fill('Đèn heartbeat đang sáng (đã sửa P6.4.2)');
+  await page.getByTestId('alarm-config-save').click();
+  await expect(page.getByTestId('alarm-list-notice')).toContainText('etag', { timeout: 10_000 });
+
+  // Gợi ý preview hiện danh sách (tick được mục không conflict nếu có).
+  await page.getByTestId('alarm-suggest-load').click();
+  await expect(page.getByTestId('alarm-suggest-list')).toBeVisible({ timeout: 10_000 });
+
+  const axe = await new AxeBuilder({ page }).analyze();
+  const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  expect(serious).toEqual([]);
+
+  await page.screenshot({ path: join(shotDir, 'alarm-list.png'), fullPage: true });
+  await page.screenshot({
+    path: join(process.cwd(), 'apps', 'web', 'public', 'help', 'alarm-list-light.png'),
+    fullPage: true,
+  });
+});

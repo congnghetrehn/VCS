@@ -1078,12 +1078,12 @@ export const HELP_CONTENT_EN: HelpContent = {
     },
   "overview-alarm": {
   "title": "Alarm overview: definitions, state machine, ack and history",
-  "purpose": "Map of the P6.4.1 core alarm feature: strict alarms/alarms.yaml definitions, a deterministic sim-time engine in the gateways phase, role-based ack/shelve, append-only history and tag/C&E suggestion previews. The full AlarmList lands in P6.4.2.",
+  "purpose": "Map of the P6.4.1–P6.4.2 alarm feature: strict alarms/alarms.yaml definitions, a deterministic sim-time engine in the gateways phase, AlarmList + banner, role-based ack/shelve including bulk, append-only history, chattering/standing/flood statistics and tag/C&E suggestion previews.",
   "when": "When simulation/FAT needs operator alarms — high temperature, fan fault, low level — with a trace of who acked and when (sim + wall).",
   "steps": [
     "Define alarms/alarms.yaml (classes + alarms) or review tag/C&E suggestion previews and tick-commit them (engineer only).",
     "Check definitions with vcs alarms validate <project> before opening; a broken file blocks opening instead of running wrong alarms silently.",
-    "Run the simulation and open Run → Events: the Alarm panel shows each alarm state on sim time.",
+    "Run the simulation and open HMI → Alarm list (the banner reports active-unack shell-wide) or the Alarm panel in Run → Events.",
     "Ack active-unack/cleared-unack alarms (engineer/witness/instructor; trainee view-only), shelve with a time limit when the alarm is shelvable.",
     "Read history in the same Events screen (alarm source) or GET /api/v1/alarms/history — append-only, never editable."
   ],
@@ -1096,8 +1096,35 @@ export const HELP_CONTENT_EN: HelpContent = {
     "ALM-E006: ack while the alarm is not waiting for ack; ALM-E005: shelving a non-shelvable alarm."
   ],
   "limits": [
-    "The Events panel is the P6.4.1 minimum; AlarmList/banner/configuration/chattering-standing statistics land in P6.4.2.",
+    "AlarmList lives in the current HMI (Q1=A); a separate HMI workspace is not built yet. Default statistics thresholds are not yet rationalized on real data.",
     "Suggested 90/10% range thresholds are preview defaults; an engineer must review them against real operation before committing."
+  ]
+},
+  "alarm-list": {
+  "title": "Alarm list: filter, bulk ack, configuration, statistics",
+  "purpose": "Full AlarmList screen under HMI → Alarm list (P6.4.2): shell-wide active-unack banner, state/class/text filters, bulk ack/shelve/unshelve, filtered history with CSV/JSON export, chattering/standing/flood statistics, direct configuration edit with atomic etag, and tick-to-commit suggestions.",
+  "when": "When operation/FAT needs handling many alarms at once, reviewing chattering/standing alarms, editing limit/message directly, or exporting history as evidence.",
+  "steps": [
+    "Open HMI → Alarm list (or the alarm banner, or the Alarm panel in Run → Events); filter by state/class/text and tick the alarms to handle.",
+    "Bulk Ack/Shelve 15 min/Unshelve: results are shown per item with codes; a failed item does not cancel successful ones, duplicate ids reject the whole request (ALM-E009).",
+    "History: filter by alarm/event kind, load the table, then export CSV/JSON for exactly that filter; hitting the export cap shows an explicit truncated flag — narrow the filter.",
+    "Statistics: load chattering/standing/flood computed from history with the statistics thresholds in alarms.yaml (defaults: chattering >3 transitions/10m, standing >24h, flood >10 activations/10m); defaults are not yet rationalized on real data.",
+    "Configuration (engineer only): load the configuration, edit source/type/limit/deadband/onDelay/class/ack/shelvable/message and statistics, add/remove alarms, then Save — atomic write with etag; if the file changed since load you get 409 with nothing overwritten, reload and edit again.",
+    "Suggestions: preview tag/C&E evidence, tick items to accept (duplicate-id conflicts cannot be ticked), then commit with the etag; engineer only.",
+    "Test/HMI/run expressions read alarm state via @ALM:<id>.state/.active/.unack/.condition/.suppressed/.shelved; unknown id/field is a compile error and alarm self-reference is blocked."
+  ],
+  "statuses": [
+    "The banner shows only while active-unack alarms exist and dismisses for the current set — a newly activated alarm shows it again; it is hidden on the AlarmList screen itself.",
+    "Trainee can view/filter/export but ack/shelve returns 403; witness/instructor can ack/shelve; only engineer edits configuration and commits suggestions.",
+    "Successful ack/shelve/unshelve while recording enters the journal (alarm.ack/shelve/unshelve) so replay recreates the state; failures never enter the journal."
+  ],
+  "errors": [
+    "ALM-E009: invalid bulk/configuration request (empty, duplicate ids, etag mismatch) — nothing is applied for a wholly rejected request.",
+    "ALM-E001 when saving configuration: unknown key/strict-schema violation with the field path; ALM-E008 suggestion conflict/etag — preview/reload and retry."
+  ],
+  "limits": [
+    "Statistics come from recorded history with a read cap: when the cap is hit, conclusions are a lower bound and the screen says so.",
+    "Statistics thresholds and suggestions are defaults not yet measured on real vendor alarm data; rationalisation needs field data (OQ-637)."
   ]
 },
   "alarm-engine": {
@@ -1124,8 +1151,8 @@ export const HELP_CONTENT_EN: HelpContent = {
   ],
   "limits": [
     "The engine runs on sim time, not wall clock: the same value sequence yields the same event sequence and replay hash.",
-    "@ALM:<id>.state is not yet wired into test/HMI expressions (P6.4.2); read state via panel/API/stateOf.",
-    "Chattering/standing statistics and alarm rationalisation are not in P6.4.1."
+    "@ALM:<id>.state/.active/.unack/.condition/.suppressed/.shelved is wired into test/HMI/run expressions (P6.4.2); unknown id/field is a compile error and self-reference is blocked.",
+    "Chattering/standing/flood statistics are on the AlarmList screen; threshold rationalisation needs real alarm data (OQ-637)."
   ]
 },
   "alarm-diagnostics": {
@@ -1139,7 +1166,7 @@ export const HELP_CONTENT_EN: HelpContent = {
   ],
   "statuses": [
     "ALM-E001 strict schema (including misspelled unknown keys), E002 duplicate id/unknown class, E003 bad source, E004 bad ackWriteTag.",
-    "ALM-E005 invalid shelve, E006 ack in wrong state, E007 unknown alarm, E008 commit conflict/etag.",
+    "ALM-E005 invalid shelve, E006 ack in wrong state, E007 unknown alarm, E008 commit conflict/etag, E009 invalid bulk/configuration request.",
     "ALM-W001 duplicate-id suggestion conflict, W002 ackWriteTag write failed after ack."
   ],
   "errors": [

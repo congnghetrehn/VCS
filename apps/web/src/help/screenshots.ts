@@ -172,4 +172,9 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     ['Kích hoạt theo sim time sau onDelay/deadband', 'Ack chuyển active-ack, ghi lịch sử append-only', 'Shelve có hạn với alarm shelvable'],
     ['Activation on sim time after onDelay/deadband', 'Ack moves to active-ack and appends history', 'Timed shelve for shelvable alarms'],
     'alarm-engine-light'),
+  shot('alarm-list-light', 'alarm-list', 'light',
+    'Màn Danh sách alarm: lọc trạng thái/lớp, chọn hàng loạt ack/shelve, lịch sử, thống kê và cấu hình, giao diện sáng',
+    'Alarm list screen: state/class filters, bulk ack/shelve selection, history, statistics and configuration, light theme',
+    ['Lọc + chọn hàng loạt, kết quả từng mục hiện rõ', 'Lịch sử lọc + xuất CSV/JSON, thống kê chattering/standing/flood', 'Cấu hình sửa trực tiếp etag atomic, gợi ý tick mới commit'],
+    ['Filter + bulk selection with per-item results', 'Filtered history + CSV/JSON export, chattering/standing/flood statistics', 'Direct configuration edit with atomic etag, tick-to-commit suggestions']),
 ];
