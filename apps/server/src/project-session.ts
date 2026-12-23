@@ -101,6 +101,8 @@ import { AlarmService, loadAlarmsFile } from './alarm-service.js';
 import { registerAlarmRoutes } from './routes/v1/alarms.js';
 import { HistoryService, loadTrendsFile } from './history-service.js';
 import { registerHistoryRoutes } from './routes/v1/history.js';
+import { TrainingService } from './training-service.js';
+import { registerTrainingRoutes } from './routes/v1/training.js';
 import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -254,6 +256,7 @@ export class ProjectSession {
   readonly alarms: AlarmService;
   readonly history: HistoryService;
   readonly faceplates: FaceplateService;
+  readonly training: TrainingService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -304,6 +307,7 @@ export class ProjectSession {
       alarms: AlarmService;
       history: HistoryService;
       faceplates: FaceplateService;
+      training: TrainingService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -348,6 +352,7 @@ export class ProjectSession {
     this.alarms = parts.alarms;
     this.history = parts.history;
     this.faceplates = parts.faceplates;
+    this.training = parts.training;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -594,6 +599,14 @@ export class ProjectSession {
       initialDiagnostics: trendsDiagnostics,
     });
     bundle.sim.register('gateways', history);
+    const training = new TrainingService({
+      dir,
+      repo,
+      audit: auditSink,
+      publish: (topic, type, data) => {
+        hub.eventBus.publish(topic, type, data);
+      },
+    });
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
     const consistency = new ConsistencyService(dir);
@@ -831,6 +844,7 @@ export class ProjectSession {
       alarms,
       history,
       faceplates,
+      training,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -874,6 +888,15 @@ export class ProjectSession {
           path: 'hmi/trends.json',
           etag: null,
         });
+      },
+    });
+    registerTrainingRoutes(fastify, {
+      training: this.training,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', { path: 'training', etag: null });
       },
     });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });

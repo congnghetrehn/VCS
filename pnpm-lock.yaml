@@ -165,6 +165,9 @@ importers:
       '@vcs/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@vcs/training':
+        specifier: workspace:*
+        version: link:../../packages/training
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens
@@ -255,6 +258,9 @@ importers:
       '@vcs/testing':
         specifier: workspace:*
         version: link:../../packages/testing
+      '@vcs/training':
+        specifier: workspace:*
+        version: link:../../packages/training
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens
