@@ -2031,6 +2031,25 @@ export const TRN_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'TRN-E009': { severity: 'error', title: 'Checkpoint/debrief training lệch hash hoặc không xóa được', hint: 'Verify tính lại điểm/events/hash: lệch nghĩa dữ liệu DB đã bị sửa ngoài đường append-only — giữ nguyên bằng chứng, kiểm backup/audit, không sinh đè lặng. Xóa checkpoint/debrief chỉ engineer kèm lý do. Xem docs/plans/P6.4.7.md Q3.' },
 });
 
+/** Pack/Library Manager (M6 §11.4, P6.5.1 Q1–Q3=A). PCK-W002 giữ đúng
+ * nghĩa spec §11.4: trùng id giữa các nguồn. Chưa PKI — hash là mỏ neo
+ * duy nhất (docs/open-questions.md/OQ-662). */
+export const PCK_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PCK-E001': { severity: 'error', title: 'pack.yaml/packs.lock.yaml không hợp lệ (schema strict)', hint: 'Sửa pack.yaml theo schema: id a-z0-9-, version semver x.y.z, title vi/en, provides ít nhất một loại glob tương đối, checksums {algorithm: sha256, file: SHA256SUMS}; khóa lạ là lỗi (kiểm chính tả trường). packs.lock.yaml hỏng cũng mã này — không sửa tay hash, bật lại pack để ghi lock đúng. Xem docs/plans/P6.5.1.md Q1/Q2.' },
+  'PCK-E002': { severity: 'error', title: 'Nội dung pack không khớp provides khai báo', hint: 'Mọi glob provides phải khớp ít nhất một file thật và mọi file nội dung phải thuộc ít nhất một glob (trừ pack.yaml/SHA256SUMS/README.md/CHANGELOG.md/LICENSE ở gốc). Thêm glob đúng loại hoặc bỏ file lạ khỏi pack.' },
+  'PCK-E003': { severity: 'error', title: 'Checksum pack lệch/thiếu/thừa (SHA256SUMS)', hint: 'SHA256SUMS bắt buộc liệt kê mọi file trừ chính nó, dạng "<sha256>  <đường tương đối>". Lệch nghĩa file đã bị sửa sau khi đóng gói — đóng gói lại từ nguồn tin cậy, không sửa SHA256SUMS cho khớp file lạ. Chưa PKI nên sửa đồng bộ cả file+SHA256SUMS+lock thì hash vẫn khớp (OQ-662).' },
+  'PCK-E004': { severity: 'error', title: 'File không được phép trong data pack (executable/đuôi lạ)', hint: 'Chỉ data pack YAML/JSON/SVG/PNG/JPEG/WebP/GIF/GLB/MD/TXT/CSV. Mã thực thi (.exe/.dll/.sh/.js/.ts/.ps1/.bat/.node/.wasm…) và file không đuôi bị từ chối — pack mã chỉ là built-in của VCS.' },
+  'PCK-E005': { severity: 'error', title: 'Nội dung file pack không khớp định dạng khai theo đuôi', hint: 'Ảnh/GLB kiểm magic bytes (GLB thêm version 2 + length khớp file), YAML/JSON phải parse được, SVG phải qua sanitizer strict (script/handler/external ref/CSS-escape bị từ chối). Đổi đuôi cho khớp nội dung thật hoặc thay file đúng định dạng.' },
+  'PCK-E006': { severity: 'error', title: 'Tạo pack từ dự án bị từ chối vì nguy cơ rò secret/file cấm', hint: 'Loại .vcs/.git/fixtures-real/node_modules/*.env*/*secret*/*.pem/*.key và file chứa mẫu token/khóa riêng/mật khẩu khỏi lựa chọn. Lỗi chỉ nêu file + loại mẫu, không in giá trị secret. Kiểm lại file trước khi chia sẻ pack.' },
+  'PCK-E007': { severity: 'error', title: 'Hash pack lệch ghim packs.lock.yaml', hint: 'Pack trên đĩa khác bản đã ghim (sửa tay lock, thay file, sửa SHA256SUMS). Pack không được dùng lặng: kiểm nguồn thay đổi, rồi bật lại tường minh để ghi ghim mới kèm audit, hoặc khôi phục đúng bản đã ghim.' },
+  'PCK-E008': { severity: 'error', title: 'Registry pack xung đột không giải quyết được', hint: 'Cùng id+version+nguồn nhưng khác hash, hoặc thư mục libraries/packs sai cấu trúc <id>/<version>. Đổi version cho bản khác nội dung hoặc dọn thư mục trùng; VCS không chọn bừa một bản.' },
+  'PCK-E009': { severity: 'error', title: 'Pack phụ thuộc/yêu cầu version không thỏa', hint: 'requires.vcs phải thỏa version VCS hiện tại và requires.packs phải có mặt đúng khoảng version trong registry trước khi bật. Cài/bật pack phụ thuộc trước, hoặc dùng bản pack tương thích.' },
+  'PCK-E010': { severity: 'error', title: 'Thao tác pack không thực thi được/không atomic', hint: 'Kiểm pack còn tồn tại, preview nâng cấp còn khớp hash bản mới (tráo bản sau preview bị chặn — preview lại), đĩa còn chỗ và không symlink chặn đường ghi. Thao tác lỗi không để lại partial-write: trạng thái cũ giữ nguyên.' },
+  'PCK-W001': { severity: 'warning', title: 'Pack chưa có chữ ký PKI — hash là mỏ neo duy nhất', hint: 'Checksum/lock phát hiện sửa lệch một phía nhưng không chứng minh nguồn gốc: ai sửa đồng bộ pack+SHA256SUMS+lock thì vẫn khớp. Chỉ cài pack từ nguồn tin cậy; PKI chờ quyết định D-018 (OQ-662).' },
+  'PCK-W002': { severity: 'warning', title: 'Trùng id pack giữa các nguồn — chọn theo ưu tiên dự án > workspace > built-in', hint: 'Bản thắng ưu tiên là bản dùng khi bật; bản thua hiện trạng thái shadowed, không dùng lặng. Muốn dùng bản nguồn thấp hơn: gỡ/đổi tên bản nguồn cao hơn hoặc nâng cấp tường minh.' },
+  'PCK-W003': { severity: 'warning', title: 'Pack đã ghim trong lock không còn ở nguồn đã ghim', hint: 'VCS không tự rơi xuống bản nguồn khác (version/hash khác ghim). Khôi phục pack vào đúng nguồn, hoặc bật lại tường minh bản còn lại để cập nhật lock kèm audit, hoặc gỡ khỏi lock.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
