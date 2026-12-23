@@ -1075,5 +1075,79 @@ export const HELP_CONTENT_VI: HelpContent = {
         "Health unavailable không làm sập VCS; chỉ tính năng intake tắt rõ ràng.",
         "Binary Windows chưa verify trong manifest sẽ bị từ chối thực thi cho tới khi đo SHA-256 thật."
       ]
-    }
+    },
+  "overview-alarm": {
+  "title": "Tổng quan Alarm: định nghĩa, máy trạng thái, ack và lịch sử",
+  "purpose": "Bản đồ tính năng alarm lõi P6.4.1: định nghĩa alarms/alarms.yaml strict, engine tất định theo sim time ở pha gateways, ack/shelve theo vai, lịch sử append-only và gợi ý preview từ tag/C&E. AlarmList đầy đủ ở P6.4.2.",
+  "when": "Khi cần cảnh báo vận hành trong mô phỏng/FAT: nhiệt độ cao, quạt lỗi, mức thấp — và cần vết ack ai, lúc nào (sim + wall).",
+  "steps": [
+    "Khai alarms/alarms.yaml (classes + alarms) hoặc xem gợi ý preview từ tag/C&E rồi tick commit (chỉ engineer).",
+    "Kiểm định nghĩa bằng vcs alarms validate <dự án> trước khi mở dự án; file hỏng chặn mở, không chạy alarm sai lặng.",
+    "Chạy mô phỏng và mở Run → Sự kiện: panel Alarm hiện trạng thái từng alarm theo sim time.",
+    "Ack alarm active-unack/cleared-unack (engineer/witness/instructor; trainee chỉ xem), shelve có hạn nếu alarm khai shelvable.",
+    "Đọc lịch sử ở cùng màn Sự kiện (nguồn alarm) hoặc GET /api/v1/alarms/history — append-only, không sửa/xóa được."
+  ],
+  "statuses": [
+    "normal → active-unack → active-ack → normal; xóa trước ack thành cleared-unack, ack lúc đó là returned.",
+    "ack: none kích hoạt thẳng active-ack và xóa thẳng normal; suppressed/shelved hiện kèm chữ, không chỉ màu."
+  ],
+  "errors": [
+    "ALM-E001/E002: alarms.yaml sai schema strict/trùng id/lớp không tồn tại — sửa theo dòng/cột đã báo.",
+    "ALM-E006: ack khi alarm không chờ ack; ALM-E005: shelve alarm không khai shelvable."
+  ],
+  "limits": [
+    "Panel trong Sự kiện là tối thiểu P6.4.1; AlarmList/banner/cấu hình/thống kê chattering-standing ở P6.4.2.",
+    "Ngưỡng gợi ý 90/10% dải là mặc định preview, kỹ sư phải rà theo vận hành thật trước khi commit."
+  ]
+},
+  "alarm-engine": {
+  "title": "Vận hành alarm: kích hoạt, ack, shelve và gợi ý preview",
+  "purpose": "Quy trình đầy đủ với alarm engine lõi: khai báo loại high/low/deviation/rate/discrete/expr, deadband, on/offDelay, suppressWhen, ack theo vai và commit gợi ý có etag.",
+  "when": "Khi thêm alarm mới, khi alarm kích hoạt trong chạy mô phỏng/FAT, hoặc khi cần shelve tạm một alarm đã biết nguyên nhân.",
+  "steps": [
+    "Khai alarm trong alarms/alarms.yaml: id, source (tag, eng(TAG) hoặc biểu thức), type, limit, deadband, onDelay/offDelay, class, message vi/en.",
+    "Chạy vcs alarms validate để kiểm schema + source biên dịch được; vcs alarms suggest chỉ in preview, không ghi file.",
+    "Muốn nhận gợi ý: GET /api/v1/alarms/suggest xem bằng chứng từng mục, tick chọn rồi POST commit kèm etag (chỉ engineer); conflict trùng id không commit được.",
+    "Chạy mô phỏng: điều kiện phải đúng liên tục đủ onDelay mới kích hoạt; trong deadband alarm giữ trạng thái, không nhấp nháy.",
+    "Ack tại panel Alarm trong Run → Sự kiện; shelve 15 phút (hoặc thời hạn khác qua API) chỉ với alarm shelvable, hết hạn tự unshelve và kích hoạt lại nếu điều kiện còn đúng.",
+    "Đối chiếu lịch sử alarm trong Sự kiện: activated/cleared/acknowledged/returned/shelved kèm sim ms, wall time, actor và vai."
+  ],
+  "statuses": [
+    "active-unack cần ack; active-ack đã xác nhận còn điều kiện; cleared-unack điều kiện đã hết nhưng chưa ack.",
+    "suppressed khi suppressWhen đúng: không kích hoạt mới, hết suppress đếm delay lại từ đầu.",
+    "Trainee xem được alarm/lịch sử nhưng ack bị 403; witness/instructor ack/shelve được; chỉ engineer commit gợi ý."
+  ],
+  "errors": [
+    "ALM-E003: source/suppressWhen sai kiểu hoặc tag không tồn tại; ALM-E004: ackWriteTag không phải Bool/tên lạ.",
+    "ALM-E008: commit gợi ý khi file đã đổi từ preview (etag lệch) hoặc mục conflict — preview lại rồi tick lại, không ghi đè lặng.",
+    "ALM-W002: ack đã ghi lịch sử nhưng ghi ackWriteTag cho PLC lỗi — kiểm quyền ghi/owner của tag."
+  ],
+  "limits": [
+    "Engine theo sim time, không wall clock: cùng chuỗi giá trị cho cùng chuỗi sự kiện, replay trùng hash.",
+    "Chưa nối @ALM:<id>.state vào biểu thức test/HMI (P6.4.2); trạng thái đọc qua panel/API/stateOf.",
+    "Thống kê chattering/standing và hợp lý hóa alarm chưa có ở P6.4.1."
+  ]
+},
+  "alarm-diagnostics": {
+  "title": "Mã chẩn đoán ALM-*",
+  "purpose": "Giải thích mã ALM-* khi alarms.yaml hỏng, ack/shelve không hợp lệ hoặc commit gợi ý xung đột.",
+  "when": "Khi mở dự án bị chặn vì alarms.yaml, panel Alarm hiện diagnostic, hoặc API/CLI trả mã ALM-*.",
+  "steps": [
+    "Đọc mã + dòng/cột + hint; ALM-E001/E002 sửa file định nghĩa, ALM-E003/E004 sửa source/ackWriteTag.",
+    "Ack/shelve lỗi: kiểm trạng thái hiện tại trong panel trước khi thao tác lại.",
+    "Commit gợi ý lỗi: preview lại để lấy etag mới và bỏ tick mục conflict."
+  ],
+  "statuses": [
+    "ALM-E001 schema strict (kể cả khóa lạ sai chính tả), E002 trùng id/lớp lạ, E003 source sai, E004 ackWriteTag sai.",
+    "ALM-E005 shelve không hợp lệ, E006 ack sai trạng thái, E007 alarm không tồn tại, E008 commit conflict/etag.",
+    "ALM-W001 gợi ý trùng id (conflict), W002 ghi ackWriteTag thất bại sau ack."
+  ],
+  "errors": [
+    "Sửa alarms.yaml khi dự án đang mở mà file hỏng: engine giữ bản cũ và hiện diagnostic trong Problems/panel, không sập mô phỏng.",
+    "Đừng sửa tay lịch sử alarm trong DB: trigger chặn UPDATE/DELETE (STO-E002), lịch sử là bằng chứng append-only."
+  ],
+  "limits": [
+    "Diagnostic alarm không thay kết luận FAT; alarm là cảnh báo vận hành trong mô phỏng, ngưỡng thật cần dữ liệu hiện trường."
+  ]
+}
 };

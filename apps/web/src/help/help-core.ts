@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -160,6 +160,13 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     ['INTAKE-E001', 'INTAKE-E002', 'INTAKE-E003', 'INTAKE-E005', 'INTAKE-E006', 'INTAKE-E007', 'INTAKE-E008', 'INTAKE-E015', 'INTAKE-E016', 'INTAKE-E017', 'INTAKE-E018', 'INTAKE-W001', 'INTAKE-W002', 'INTAKE-W003', 'INTAKE-W005', 'INTAKE-W006'], ['intake-viewer', 'intake-diff', 'intake-cli', 'overview-intake'], ['/p/:p/data/intake', '/help']),
   topic('hmi-screens', 'shell', ['/p/:p/hmi/screens'], ['hmi', 'màn hình vận hành', 'screen', 'legacy'],
     [], ['shell'], ['/']),
+  topic('overview-alarm', 'alarm', [], ['tổng quan alarm', 'alarm overview', 'cảnh báo', 'ack', 'shelve', 'alarms.yaml'],
+    ['ALM-E001', 'ALM-E006'], ['alarm-engine', 'alarm-diagnostics', 'run-events'], ['/p/:p/run/events', '/help']),
+  topic('alarm-engine', 'alarm', [], ['alarm engine', 'kích hoạt alarm', 'xác nhận alarm', 'deadband', 'onDelay', 'shelving', 'suppress', 'gợi ý alarm', 'alarms validate'],
+    ['ALM-E001', 'ALM-E002', 'ALM-E003', 'ALM-E005', 'ALM-E006', 'ALM-E008'], ['overview-alarm', 'alarm-diagnostics', 'run-events'], ['/p/:p/run/events', '/help']),
+  topic('alarm-diagnostics', 'alarm', [], ['mã alarm', 'alarm diagnostics', 'ALM-E001', 'ack không hợp lệ', 'shelve lỗi'],
+    ['ALM-E001', 'ALM-E002', 'ALM-E003', 'ALM-E004', 'ALM-E005', 'ALM-E006', 'ALM-E007', 'ALM-E008', 'ALM-W001', 'ALM-W002'],
+    ['overview-alarm', 'alarm-engine'], ['/p/:p/run/events', '/help']),
 ];
 
 /** Route placeholder (chưa có màn thật) được miễn Help kèm lý do phase. */
