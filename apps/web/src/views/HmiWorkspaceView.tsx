@@ -95,6 +95,7 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
         <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/symbols`); }}>{t(lang, 'hmi.ws.symbols')}</button>
         <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</button>
         <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</button>
+        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/trends`); }}>{t(lang, 'hmi.trend.title')}</button>
       </div>
       {error !== null && (
         <div className="mt-3"><Alert level="error" lang={lang}>{error}</Alert></div>

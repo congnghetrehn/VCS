@@ -18,6 +18,7 @@ import {
   trendCsv,
   validateTrendPens,
   DEFAULT_TRENDS_FILE,
+  type HmiTagInfo,
   type TrendsFile,
 } from '@vcs/hmi';
 import {
@@ -82,7 +83,7 @@ export function validateTrendsFile(
   equipment: readonly EquipmentInstance[],
   alarmIds: readonly string[] = [],
 ): Diagnostic[] {
-  const tagInfo: Record<string, { type: string; area: TagDef['area'] }> = {};
+  const tagInfo: Record<string, HmiTagInfo> = {};
   for (const t of tags) tagInfo[t.name] = { type: hmiTagTypeOf(t.type), area: t.area };
   const equipmentMap: Record<string, Record<string, string>> = {};
   for (const inst of equipment) equipmentMap[inst.id] = { ...(inst.signals ?? {}) };

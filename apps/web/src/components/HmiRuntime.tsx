@@ -20,6 +20,7 @@ import {
   resolveButtonPress,
   resolveButtonRelease,
   resolveNumericInput,
+  computeTrendRanges,
   tokenColorVar,
   type HmiEquipmentMap,
   type HmiScreen,
@@ -27,6 +28,7 @@ import {
   type HmiTagInfo,
   type HmiWidget,
   type RuntimeModel,
+  type TrendPoint,
   type SvgNode,
   type WidgetRuntimeState,
 } from '@vcs/hmi';
@@ -39,6 +41,8 @@ export interface HmiWriteClient {
   subscribeTags(names: string[] | '*'): boolean;
 }
 import { alarmExprValues, fetchAlarms } from '../api/alarms.js';
+import { fetchHistory, fetchTrendsConfig } from '../api/trends.js';
+import { trendPath } from '../views/trend-core.js';
 import { t, type Lang } from '../i18n/index.js';
 
 export interface HmiRuntimeProps {
@@ -301,6 +305,58 @@ function HmiRuntimeView(props: RuntimeViewProps) {
   const byId = useMemo(() => new Map(states.widgets.map((s) => [s.widgetId, s])), [states]);
   const { w, h } = model.screen.size;
 
+  // Widget trend (P6.4.4): pen tag vẽ từ history API (poll 2s, cửa sổ
+  // lùi từ mẫu mới nhất); pen expr chỉ hiện giá trị live trong legend.
+  const trendWidgets = useMemo(() => {
+    const out: Array<Extract<HmiWidget, { type: 'trend' }>> = [];
+    const walk = (widgets: readonly HmiWidget[]): void => {
+      for (const widget of widgets) {
+        if (widget.type === 'trend') out.push(widget);
+        else if (widget.type === 'group') walk(widget.children);
+      }
+    };
+    walk(model.screen.widgets);
+    return out;
+  }, [model]);
+  const [trendSeries, setTrendSeries] = useState<
+    Record<string, { fromMs: number; toMs: number; points: Record<string, TrendPoint[]> }>
+  >({});
+  useEffect(() => {
+    if (trendWidgets.length === 0) return;
+    let alive = true;
+    const load = async (): Promise<void> => {
+      try {
+        const cfg = await fetchTrendsConfig();
+        const toMs = Math.max(0, cfg.stats.maxSimMs ?? 0);
+        const next: typeof trendSeries = {};
+        for (const widget of trendWidgets) {
+          const tagPens = widget.pens.filter((pen) => pen.tag !== undefined);
+          const fromMs = Math.max(0, toMs - widget.windowMs);
+          const points: Record<string, TrendPoint[]> = {};
+          if (tagPens.length > 0) {
+            const result = await fetchHistory({
+              tags: tagPens.map((pen) => pen.tag as string),
+              fromMs,
+              toMs,
+              maxPoints: 500,
+              method: 'lttb',
+            });
+            for (const pen of tagPens) {
+              points[pen.id] = result.series.find((series) => series.tag === pen.tag)?.points ?? [];
+            }
+          }
+          next[widget.id] = { fromMs, toMs, points };
+        }
+        if (alive) setTrendSeries(next);
+      } catch {
+        // Giữ đường cũ; mất API thì banner mất kết nối đã lộ ở shell.
+      }
+    };
+    void load();
+    const timer = setInterval(() => { void load(); }, 2000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [trendWidgets]);
+
   const write = (name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): void => {
     props.onWrite(name, value, opts);
   };
@@ -466,6 +522,40 @@ function HmiRuntimeView(props: RuntimeViewProps) {
         return (
           <g key={key} transform={`translate(${String(widget.x)} ${String(widget.y)}) scale(${String(widget.w / symbol.size.w)} ${String(widget.h / symbol.size.h)})`}>
             {dyn.map((node, i) => (typeof node === 'string' ? node : renderSvgNode(node, `${key}-${String(i)}`)))}
+            {unknownMark}
+          </g>
+        );
+      }
+      case 'trend': {
+        const data = trendSeries[widget.id];
+        const fromMs = data?.fromMs ?? 0;
+        const toMs = Math.max(data?.toMs ?? widget.windowMs, fromMs + 1);
+        const pointsByPenId = data?.points ?? {};
+        const ranges = computeTrendRanges(widget.pens, pointsByPenId);
+        const plot = { width: widget.w, height: Math.max(10, widget.h - 28), fromMs, toMs };
+        return (
+          <g key={key} transform={`translate(${String(widget.x)} ${String(widget.y)})`} data-testid={`hmi-trend-${widget.id}`}>
+            <rect x={0} y={0} width={widget.w} height={widget.h} fill={tokenColorVar('token:bg')} stroke={tokenColorVar('token:border')} strokeWidth={1} />
+            {widget.title !== undefined && (
+              <text x={8} y={16} fontSize={13} fontWeight="bold" fill={tokenColorVar('token:fg')}>{widget.title}</text>
+            )}
+            <g transform={`translate(0 ${String(widget.title !== undefined ? 20 : 4)})`}>
+              {widget.pens.map((pen) => (
+                <path
+                  key={pen.id}
+                  d={trendPath(plot, ranges[pen.id] ?? [0, 1], pointsByPenId[pen.id] ?? [], pen.style)}
+                  fill="none"
+                  stroke={tokenColorVar(pen.color)}
+                  strokeWidth={2}
+                />
+              ))}
+            </g>
+            <text x={8} y={widget.h - 8} fontSize={11} fill={tokenColorVar('token:muted')}>
+              {widget.pens.map((pen, i) => {
+                const live = pen.expr !== undefined ? values[`pens[${String(i)}].expr`] : undefined;
+                return `${pen.label}${pen.expr !== undefined ? `=${live === undefined ? '?' : String(live)}` : ''}`;
+              }).join(' · ')}
+            </text>
             {unknownMark}
           </g>
         );
