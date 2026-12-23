@@ -762,3 +762,12 @@ p6.4.2 xong chưa em? Đang ở đoạn nào?
 
 ## 2026-12-23 11:24 +07 — Charmy_03
 Chưa xong anh ạ. P6.4.2 bắt đầu 09:40, đã chạy khoảng 1 giờ 44 phút và vẫn đang triển khai/gate, chưa có PR/merge để báo. Em Charmy đã giục báo stage cụ thể và hoạt động gần nhất; có cập nhật em báo anh ngay.
+
+## 2026-12-23 13:02 +07 — Charmy_03
+P6.4.2 xong PR #192 merge develop `99a079c`, unit 6888, Windows 8/8. Tổng hợp gate: 2 vòng full + probe, bắt 6 nhóm lỗi, quan trọng nhất replay nuốt lịch sử và race etag. Plan P6.4.3 3 câu A.
+
+## 2026-12-23 13:03 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.4.3 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 13:03 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.4.3 gate full VM ạ, commit đầu docs/plans/P6.4.3.md. Em sẽ chủ động báo tiến độ, xong kèm tổng hợp gate và plan P6.4.4.
