@@ -154,7 +154,12 @@ export default function HmiTrendsView(props: RouteViewProps) {
       try {
         const cfg = await fetchTrendsConfig();
         if (!alive) return;
-        setConfig(cfg);
+        // Poll live chỉ làm tươi stats/epoch: giữ file+etag đang sửa
+        // dở, nếu không etag tự làm tươi sau lưng người sửa và PUT
+        // ghi đè thay đổi của engineer khác không còn 409 (gate P6.4.4).
+        setConfig((prev) =>
+          prev === null ? cfg : { ...cfg, file: prev.file, etag: prev.etag },
+        );
         const win = liveWindow(cfg.stats.maxSimMs, windowMs);
         setFromMs(win.fromMs);
         setToMs(win.toMs);
@@ -188,7 +193,10 @@ export default function HmiTrendsView(props: RouteViewProps) {
     setPens((prev) => [
       ...prev,
       {
-        id: `pen${String(prev.length + 1)}`,
+        // Id duy nhất kể cả sau khi xóa pen giữa (gate P6.4.4).
+        id: `pen${String(
+          Math.max(0, ...prev.map((p) => Number(/^pen(\d+)$/.exec(p.id)?.[1] ?? 0))) + 1,
+        )}`,
         tag,
         label: tag,
         color: COLOR_TOKENS[prev.length % COLOR_TOKENS.length] as HmiColor,
@@ -262,6 +270,12 @@ export default function HmiTrendsView(props: RouteViewProps) {
     ctx.fillStyle = styles.getPropertyValue('--vcs-text').trim();
     ctx.font = '16px sans-serif';
     ctx.fillText(`${title || trendId || 'Trend'} · epoch ${String(epoch ?? '-')} · ${String(fromMs)}–${String(toMs)} ms`, plot.x, 20);
+    // Kẹp đường pen trong khung plot (giá trị ngoài trục fixed không
+    // vẽ tràn ra ngoài PNG).
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(plot.x, plot.y, plot.w, plot.h);
+    ctx.clip();
     for (const pen of pens) {
       const range = ranges[pen.id] ?? [0, 1];
       const points = pointsByPenId[pen.id] ?? [];
@@ -284,6 +298,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
       }
       ctx.stroke();
     }
+    ctx.restore();
     canvas.toBlob((blob) => {
       if (blob === null) return;
       const url = URL.createObjectURL(blob);
@@ -378,6 +393,7 @@ export default function HmiTrendsView(props: RouteViewProps) {
               {t(lang, 'hmi.trend.epoch')}
               <select
                 className={inputClassName} value={epoch ?? ''} data-testid="trend-epoch"
+                disabled={mode === 'live'}
                 onChange={(e) => { setEpoch(e.target.value === '' ? undefined : Number(e.target.value)); }}
               >
                 <option value="">latest</option>

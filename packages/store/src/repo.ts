@@ -213,6 +213,8 @@ export interface HistorySeriesRecord {
   anchor?: HistoryPointRecord | undefined;
   points: HistoryPointRecord[];
   totalInRange: number;
+  /** True khi points đã bị cắt trần raw (stride/earliest) so totalInRange. */
+  rawTruncated?: boolean | undefined;
 }
 
 export interface HistoryStatsRecord {
@@ -1058,6 +1060,17 @@ export class StoreRepo {
     wallAt?: string | undefined;
   }): number {
     if (input.samples.length === 0) return 0;
+    // Giá trị không hữu hạn không vào lịch sử (gate P6.4.4: Infinity
+    // lưu được ở SQLite REAL rồi JSON hóa thành null — đường cong
+    // hỏng im lặng; NaN thành NULL lỗi khó hiểu).
+    for (const sample of input.samples) {
+      if (!Number.isFinite(sample.value)) {
+        throw new StoreError(
+          'STO-E002',
+          `ghi mẫu lịch sử tag '${sample.tag}' epoch ${String(input.epoch)} sim ${String(input.simMs)}: giá trị không hữu hạn (${String(sample.value)}) bị từ chối`,
+        );
+      }
+    }
     const wallAt = input.wallAt ?? this.#iso();
     this.#driver.transaction(() => {
       const stmt = this.#driver.prepare(
@@ -1087,6 +1100,14 @@ export class StoreRepo {
     tags: readonly string[];
     fromMs: number;
     toMs: number;
+    /**
+     * Trần điểm thô nạp vào bộ nhớ mỗi tag (gate P6.4.4: cửa sổ 24 h
+     * @100 ms × 8 tag nạp toàn bộ trước downsample là hàng triệu
+     * hàng). 'stride' lấy đều mỗi N điểm + điểm cuối (trước LTTB/
+     * min-max); 'earliest' lấy N điểm đầu (CSV trần hàng, chính xác
+     * trong phần giữ). totalInRange vẫn là số thật, rawTruncated lộ rõ.
+     */
+    rawLimit?: { kind: 'stride' | 'earliest'; max: number } | undefined;
   }): HistorySeriesRecord[] {
     return input.tags.map((tag) => {
       const anchorRow = this.#driver
@@ -1094,21 +1115,56 @@ export class StoreRepo {
           'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms<? ORDER BY sim_ms DESC LIMIT 1',
         )
         .get(input.epoch, tag, input.fromMs) as { sim_ms: number; value: number } | undefined;
-      const rows = this.#driver
-        .prepare(
-          'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=? ORDER BY sim_ms',
-        )
-        .all(input.epoch, tag, input.fromMs, input.toMs) as Array<{
-        sim_ms: number;
-        value: number;
-      }>;
+      const total = (
+        this.#driver
+          .prepare(
+            'SELECT COUNT(*) AS n FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=?',
+          )
+          .get(input.epoch, tag, input.fromMs, input.toMs) as { n: number }
+      ).n;
+      let rows: Array<{ sim_ms: number; value: number }>;
+      const limit = input.rawLimit;
+      if (limit === undefined || total <= limit.max) {
+        rows = this.#driver
+          .prepare(
+            'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=? ORDER BY sim_ms',
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      } else if (limit.kind === 'earliest') {
+        rows = this.#driver
+          .prepare(
+            'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=? ORDER BY sim_ms LIMIT ?',
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs, limit.max) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      } else {
+        const stride = Math.ceil(total / limit.max);
+        rows = this.#driver
+          .prepare(
+            `SELECT sim_ms,value FROM (
+               SELECT sim_ms,value,ROW_NUMBER() OVER (ORDER BY sim_ms) AS rn
+               FROM history_samples
+               WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=?
+             ) WHERE (rn - 1) % ? = 0 OR rn = ? ORDER BY sim_ms`,
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs, stride, total) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      }
       return {
         tag,
         ...(anchorRow !== undefined
           ? { anchor: { t: anchorRow.sim_ms, v: anchorRow.value } }
           : {}),
         points: rows.map((r) => ({ t: r.sim_ms, v: r.value })),
-        totalInRange: rows.length,
+        totalInRange: total,
+        ...(rows.length < total ? { rawTruncated: true } : {}),
       };
     });
   }
@@ -1136,7 +1192,7 @@ export class StoreRepo {
    * Xóa tường minh lịch sử trend: đúng một tiêu chí trong
    * beforeEpoch (epoch < mốc) / beforeSimMs (epoch chỉ định, mặc
    * định epoch mới nhất, sim_ms < mốc) / retention (maxAgeMs theo
-   * mốc sim mới nhất của epoch hiện hành và/hoặc maxPointsPerTag
+   * mốc sim mới nhất của từng epoch và/hoặc maxPointsPerTag
    * giữ N điểm mới nhất mỗi (epoch,tag)). Permit + audit + xóa +
    * tiêu hủy permit một transaction. Không tiêu chí/retention rỗng
    * → STO-E002 không xóa gì (giữ vô hạn là mặc định Q2=A).
@@ -1190,15 +1246,18 @@ export class StoreRepo {
       } else if (input.retention !== undefined) {
         const { maxAgeMs, maxPointsPerTag } = input.retention;
         if (maxAgeMs !== null) {
-          const epoch = this.latestHistoryEpoch();
-          if (epoch !== null) {
-            const row = this.#driver
-              .prepare('SELECT MAX(sim_ms) AS hi FROM history_samples WHERE epoch=?')
-              .get(epoch) as { hi: number | null };
-            if (row.hi !== null) {
-              clauses.push('(epoch=? AND sim_ms<?)');
-              params.push(epoch, row.hi - maxAgeMs);
-            }
+          // Mỗi epoch theo mốc sim mới nhất của chính nó (gate P6.4.4:
+          // chỉ epoch mới nhất thì epoch cũ phình vô hạn dù đã áp
+          // retention, trái mục đích chặn dung lượng; trục sim các
+          // epoch độc lập nên tuổi tính trong từng epoch).
+          const epochs = this.#driver
+            .prepare(
+              'SELECT epoch,MAX(sim_ms) AS hi FROM history_samples GROUP BY epoch',
+            )
+            .all() as Array<{ epoch: number; hi: number }>;
+          for (const row of epochs) {
+            clauses.push('(epoch=? AND sim_ms<?)');
+            params.push(row.epoch, row.hi - maxAgeMs);
           }
         }
         if (maxPointsPerTag !== null) {

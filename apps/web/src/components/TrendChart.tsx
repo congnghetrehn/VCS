@@ -70,25 +70,31 @@ export function TrendChart(props: TrendChartProps) {
             </text>
           </g>
         ))}
-        {props.pens.map((pen) => {
+        {props.pens.map((pen, penIndex) => {
           const range = ranges[pen.id] ?? [0, 1];
           return (
             <g key={pen.id}>
-              {(pen.limitLines ?? []).map((line, i) => (
-                <g key={`${pen.id}-limit-${String(i)}`}>
-                  <line
-                    x1={0} x2={plotW}
-                    y1={trendY(plot, range, line.at)} y2={trendY(plot, range, line.at)}
-                    stroke={tokenColorVar(line.color)} strokeWidth={1.5} strokeDasharray="6 4"
-                  />
-                  <text
-                    x={plotW - 4} y={trendY(plot, range, line.at) - 4}
-                    fontSize={11} textAnchor="end" fill={tokenColorVar(line.color)}
-                  >
-                    {line.label ?? String(line.at)}
-                  </text>
-                </g>
-              ))}
+              {(pen.limitLines ?? []).map((line, i) => {
+                // Limit ngoài khoảng trục: vẽ ở mép kèm mũi tên + giá
+                // trị thật, không kẹp im lặng trông như ở mép (gate P6.4.4).
+                const outside = line.at > range[1] ? '↑' : line.at < range[0] ? '↓' : '';
+                const y = trendY(plot, range, line.at);
+                return (
+                  <g key={`${pen.id}-limit-${String(i)}`}>
+                    <line
+                      x1={0} x2={plotW}
+                      y1={y} y2={y}
+                      stroke={tokenColorVar(line.color)} strokeWidth={1.5} strokeDasharray="6 4"
+                    />
+                    <text
+                      x={plotW - 4} y={outside === '↑' ? y + 14 : y - 4}
+                      fontSize={11} textAnchor="end" fill={tokenColorVar(line.color)}
+                    >
+                      {`${line.label ?? String(line.at)}${outside === '' ? '' : ` ${String(line.at)} ${outside}`}`}
+                    </text>
+                  </g>
+                );
+              })}
               <path
                 d={trendPath(plot, range, props.pointsByPenId[pen.id] ?? [], pen.style)}
                 fill="none"
@@ -96,10 +102,17 @@ export function TrendChart(props: TrendChartProps) {
                 strokeWidth={2}
                 data-testid={`trend-pen-${pen.id}`}
               />
-              <text x={-8} y={12} fontSize={11} textAnchor="end" fill="var(--color-muted)">
+              {/* Nhãn trục từng pen xếp dọc + màu pen, không đè nhau. */}
+              <text
+                x={-8} y={12 + penIndex * 13} fontSize={11} textAnchor="end"
+                fill={tokenColorVar(pen.color)}
+              >
                 {range[1].toFixed(1)}
               </text>
-              <text x={-8} y={plotH} fontSize={11} textAnchor="end" fill="var(--color-muted)">
+              <text
+                x={-8} y={plotH - penIndex * 13} fontSize={11} textAnchor="end"
+                fill={tokenColorVar(pen.color)}
+              >
                 {range[0].toFixed(1)}
               </text>
             </g>

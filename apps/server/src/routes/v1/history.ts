@@ -50,19 +50,23 @@ const exportQuerySchema = z
   })
   .refine((q) => q.fromMs <= q.toMs, { message: 'fromMs phải ≤ toMs' });
 
-const deleteBodySchema = z.object({
-  confirm: z.boolean(),
-  reason: z.string(),
-  beforeEpoch: z.number().int().positive().optional(),
-  beforeSimMs: z.number().int().min(0).optional(),
-  epoch: z.number().int().positive().optional(),
-  applyRetention: z.boolean().optional(),
-});
+const deleteBodySchema = z
+  .object({
+    confirm: z.boolean(),
+    reason: z.string().trim().min(1).max(500),
+    beforeEpoch: z.number().int().positive().optional(),
+    beforeSimMs: z.number().int().min(0).optional(),
+    epoch: z.number().int().positive().optional(),
+    applyRetention: z.boolean().optional(),
+  })
+  .strict();
 
-const putBodySchema = z.object({
-  expectedEtag: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
-  file: z.unknown(),
-});
+const putBodySchema = z
+  .object({
+    expectedEtag: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+    file: z.unknown(),
+  })
+  .strict();
 
 function sendError(reply: FastifyReply, err: unknown): void {
   if (err instanceof HistoryServiceError) {

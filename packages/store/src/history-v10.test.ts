@@ -126,7 +126,8 @@ describe('migration v10 history_samples', () => {
         .map((p) => p.t),
     ).toEqual([8000, 9000, 10_000]);
 
-    // retention maxAgeMs=2000 epoch hiện hành (max 5000): xóa sim<3000 → 1 điểm.
+    // retention maxAgeMs=2000 theo từng epoch: e2 (max 5000) xóa sim<3000 → 1;
+    // e1 (max 10000, điểm 8000..10000) không mất điểm nào.
     expect(
       repo.deleteHistory({
         actor: 'e', role: 'engineer', reason: 'retention tuổi',
@@ -149,5 +150,42 @@ describe('migration v10 history_samples', () => {
     expect(audit.total).toBe(4);
     // Permit đã tiêu hủy: DELETE trực tiếp vẫn bị chặn.
     expect(() => store.driver.prepare('DELETE FROM history_samples').run()).toThrow(/STO-E002/);
+  });
+  it('gate P6.4.4: maxAge xóa cả epoch cũ, Inf bị từ chối, rawLimit stride/earliest', () => {
+    const { repo } = openFresh();
+    const e1 = repo.openHistoryEpoch('open');
+    for (let i = 0; i <= 10; i += 1) {
+      repo.appendHistorySamples({ epoch: e1, simMs: i * 1000, samples: [{ tag: 'A', value: i }] });
+    }
+    const e2 = repo.openHistoryEpoch('reset');
+    for (let i = 0; i <= 10; i += 1) {
+      repo.appendHistorySamples({ epoch: e2, simMs: i * 1000, samples: [{ tag: 'A', value: i }] });
+    }
+    // maxAge 5000: mỗi epoch xóa sim<5000 (5 điểm/epoch).
+    expect(
+      repo.deleteHistory({
+        actor: 'e', role: 'engineer', reason: 'retention tuổi mọi epoch',
+        retention: { maxAgeMs: 5000, maxPointsPerTag: null },
+      }),
+    ).toBe(10);
+    expect(repo.historyStats().totalSamples).toBe(12);
+    expect(() =>
+      repo.appendHistorySamples({
+        epoch: e2, simMs: 20_000, samples: [{ tag: 'A', value: Number.POSITIVE_INFINITY }],
+      }),
+    ).toThrow(/không hữu hạn/);
+    const stride = repo.queryHistory({
+      epoch: e2, tags: ['A'], fromMs: 0, toMs: 20_000,
+      rawLimit: { kind: 'stride', max: 3 },
+    })[0];
+    expect(stride?.totalInRange).toBe(6);
+    expect(stride?.rawTruncated).toBe(true);
+    expect(stride?.points.map((pt) => pt.t)).toEqual([5000, 7000, 9000, 10_000]);
+    const earliest = repo.queryHistory({
+      epoch: e2, tags: ['A'], fromMs: 0, toMs: 20_000,
+      rawLimit: { kind: 'earliest', max: 2 },
+    })[0];
+    expect(earliest?.points.map((pt) => pt.t)).toEqual([5000, 6000]);
+    expect(earliest?.totalInRange).toBe(6);
   });
 });

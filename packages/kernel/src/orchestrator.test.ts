@@ -1066,4 +1066,25 @@ describe('applyInbox — cấm gọi trong lúc đang chạy bước (B1, OQ-410
     expect(tags.get(0 as TagHandle)).toBe(true);
     expect(sim.stepCount).toBe(1);
   });
+  it('gate P6.4.4: component transient không vào snapshot, restore gọi restore(undefined), snapshot cũ restore được', () => {
+    const { sim } = makeGoldenSim();
+    const restored: unknown[] = ['chua-goi'];
+    const observer: SimComponent = {
+      id: 'history',
+      transient: true,
+      step: () => undefined,
+      reset: () => undefined,
+      snapshot: () => ({ epoch: 7 }),
+      restore: (s) => { restored[0] = s; },
+    };
+    sim.register('gateways', observer);
+    sim.stepOnce();
+    const snap = sim.snapshotAll();
+    expect(Object.keys(snap.components)).not.toContain('history');
+    sim.restoreAll(snap);
+    expect(restored[0]).toBeUndefined();
+    // Bundle không có observer (equivalence tươi) restore snapshot phiên live:
+    const { sim: fresh } = makeGoldenSim();
+    expect(() => { fresh.restoreAll(snap); }).not.toThrow();
+  });
 });

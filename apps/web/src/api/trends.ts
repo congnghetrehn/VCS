@@ -107,7 +107,9 @@ export interface HistoryQueryInput {
 
 function historyQueryString(input: HistoryQueryInput, withDownsample: boolean): string {
   const q = new URLSearchParams({
-    tags: input.tags.join(','),
+    // Nhiều pen cùng một tag (khác trục/style) là hợp lệ; API từ
+    // chối tags trùng nên client khử trùng (gate P6.4.4).
+    tags: [...new Set(input.tags)].join(','),
     fromMs: String(input.fromMs),
     toMs: String(input.toMs),
   });
@@ -148,8 +150,10 @@ export function deleteHistory(input: {
   return requestJson('/api/v1/history/delete', jsonInit('POST', input));
 }
 
-/** Tên tag dự án cho pen picker (GET /api/v1/tags hiện hành). */
+/** Tên tag bool/số cho pen picker (tag chuỗi không có lịch sử số). */
 export async function fetchTagNames(): Promise<string[]> {
-  const body = await requestJson<{ tags: Array<{ name: string }> }>('/api/v1/tags');
-  return body.tags.map((t) => t.name);
+  const body = await requestJson<{ tags: Array<{ name: string; type?: string }> }>(
+    '/api/v1/tags',
+  );
+  return body.tags.filter((t) => t.type !== 'String').map((t) => t.name);
 }

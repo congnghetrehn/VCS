@@ -129,6 +129,15 @@ describe('trendCsv + stepValueAt (tính tay)', () => {
     expect(stepValueAt([{ t: 1000, v: 5 }], 1000)).toBe(5);
   });
 
+  it('gate P6.4.4: formula có khoảng trắng đầu bị chặn; anchor chỉ step-fill không sinh hàng', () => {
+    const { csv, rows } = trendCsv([
+      { label: ' =PV', points: [{ t: 2000, v: 21 }], anchor: { t: 0, v: 20 } },
+      { label: 'Run', points: [{ t: 1000, v: 1 }] },
+    ]);
+    expect(rows).toBe(2);
+    expect(csv).toBe("﻿sim_ms,' =PV,Run\n1000,20,1\n2000,21,1\n");
+  });
+
   it('trần hàng + truncated lộ rõ', () => {
     const points = Array.from({ length: 10 }, (_, i) => ({ t: i * 1000, v: i }));
     const r = trendCsv([{ label: 'A', points }], { maxRows: 3 });

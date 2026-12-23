@@ -258,3 +258,55 @@ describe('routes history/trends quyền Q3=A', () => {
     expect(existsSync(join(outside, 'trends.json'))).toBe(false);
   });
 });
+
+describe('gate P6.4.4 đối kháng', () => {
+  it('epoch lạ query/export/delete 400 HMI-E008, không trả rỗng im lặng', () => {
+    const { history } = setup();
+    history.step(0);
+    expect(() =>
+      history.query({ tags: ['TT01_PV'], fromMs: 0, toMs: 1, maxPoints: 10, method: 'lttb', epoch: 777 }),
+    ).toThrow(/không tồn tại/);
+    expect(() =>
+      history.exportCsv({ tags: ['TT01_PV'], fromMs: 0, toMs: 1, epoch: 777 }),
+    ).toThrow(/không tồn tại/);
+    expect(() =>
+      history.deleteHistory(
+        { confirm: true, reason: 'dọn', beforeSimMs: 1000, epoch: 777 },
+        { actor: 'e', role: 'engineer' },
+      ),
+    ).toThrow(/không tồn tại/);
+  });
+
+  it('điểm neo tính trong trần maxPoints; CSV anchor không sinh hàng ngoài khoảng', () => {
+    const { history, values } = setup();
+    for (let i = 0; i < 100; i += 1) {
+      values.set('TT01_PV', i);
+      history.step(i * 1000);
+    }
+    const q = history.query({
+      tags: ['TT01_PV'], fromMs: 50_000, toMs: 99_000, maxPoints: 10, method: 'minmax',
+    });
+    expect(q.series[0]?.points.length).toBeLessThanOrEqual(10);
+    expect(q.series[0]?.points[0]).toEqual({ t: 49_000, v: 49 });
+    const csv = history.exportCsv({ tags: ['TT01_PV'], fromMs: 50_000, toMs: 51_000 });
+    expect(csv.body).toContain('50000,50');
+    expect(csv.body).not.toContain('49000');
+  });
+
+  it('xóa epoch hiện hành xong sampler ghi lại baseline ở mốc mẫu kế', () => {
+    const { history, values } = setup();
+    history.step(0);
+    values.set('TT01_PV', 25);
+    history.step(1000);
+    const del = history.deleteHistory(
+      { confirm: true, reason: 'dọn hết', beforeSimMs: 999_999 },
+      { actor: 'e', role: 'engineer' },
+    );
+    expect(del.deleted).toBeGreaterThan(0);
+    history.step(2000); // giá trị không đổi nhưng baseline phải ghi lại
+    const q = history.query({
+      tags: ['TT01_PV'], fromMs: 0, toMs: 9999, maxPoints: 10, method: 'lttb',
+    });
+    expect(q.series[0]?.points).toEqual([{ t: 2000, v: 25 }]);
+  });
+});

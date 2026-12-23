@@ -197,6 +197,11 @@ export interface HistoryQueryResult {
 
 export class HistoryService implements SimComponent {
   readonly id = 'history';
+  // Quan sát viên ngoài trạng thái sim: không vào snapshot (gate
+  // P6.4.4 — equivalence bundle tươi không sampler vẫn restore được
+  // snapshot phiên live; snapshot cũ không có history vẫn restore
+  // được, restore() mở epoch mới).
+  readonly transient = true;
   readonly #opts: HistoryServiceOptions;
   readonly #numericTags: readonly TagDef[];
   #file: TrendsFile;
@@ -248,21 +253,30 @@ export class HistoryService implements SimComponent {
     };
   }
 
-  /** Reload trends.json sau files.changed: hỏng giữ bản cũ + diagnostic. */
+  /**
+   * Reload trends.json sau files.changed: hỏng giữ bản cũ +
+   * diagnostic. Tuần tự qua cùng hàng đợi ghi (gate P6.4.4: reload
+   * đọc bản cũ chạy đua PUT ghi bản mới có thể đè ngược file/etag
+   * trong bộ nhớ bằng bản cũ).
+   */
   async reload(): Promise<void> {
-    const loaded = await loadTrendsFile(
-      this.#opts.dir,
-      this.#opts.tags,
-      this.#opts.equipment,
-      this.#opts.alarmIds?.() ?? [],
-    );
-    if (loaded.diagnostics.length > 0) {
-      this.#diagnostics = loaded.diagnostics;
-      return;
-    }
-    this.#file = loaded.file;
-    this.#etag = loaded.etag;
-    this.#diagnostics = [];
+    const run = this.#writeChain.then(async () => {
+      const loaded = await loadTrendsFile(
+        this.#opts.dir,
+        this.#opts.tags,
+        this.#opts.equipment,
+        this.#opts.alarmIds?.() ?? [],
+      );
+      if (loaded.diagnostics.length > 0) {
+        this.#diagnostics = loaded.diagnostics;
+        return;
+      }
+      this.#file = loaded.file;
+      this.#etag = loaded.etag;
+      this.#diagnostics = [];
+    });
+    this.#writeChain = run.catch(() => undefined);
+    return run;
   }
 
   #openEpoch(reason: HistoryEpochReason): void {
@@ -383,6 +397,16 @@ export class HistoryService implements SimComponent {
     };
   }
 
+  /** Epoch chỉ định phải tồn tại (gate P6.4.4: epoch lạ trả rỗng im
+   * lặng trông như "không có dữ liệu" — bằng chứng sai lệch). */
+  #assertEpoch(epoch: number): void {
+    if (!this.#opts.repo.listHistoryEpochs().some((e) => e.epoch === epoch)) {
+      throw new HistoryServiceError(400, [
+        hmiDiag('HMI-E008', `epoch lịch sử ${String(epoch)} không tồn tại — chọn epoch trong danh sách trends`),
+      ]);
+    }
+  }
+
   #assertTags(tags: readonly string[]): void {
     const byName = new Map(this.#opts.tags.map((t) => [t.name, t]));
     for (const tag of tags) {
@@ -415,6 +439,7 @@ export class HistoryService implements SimComponent {
     epoch?: number | undefined;
   }): HistoryQueryResult {
     this.#assertTags(input.tags);
+    if (input.epoch !== undefined) this.#assertEpoch(input.epoch);
     const epoch = input.epoch ?? this.epoch;
     if (epoch === null) {
       return {
@@ -431,16 +456,21 @@ export class HistoryService implements SimComponent {
       tags: input.tags,
       fromMs: input.fromMs,
       toMs: input.toMs,
+      // Trần raw trước downsample (stride đều, totalInRange vẫn thật).
+      rawLimit: { kind: 'stride', max: 60_000 },
     });
     return {
       epoch,
       sampleMs: this.#file.retention.sampleMs,
       method: input.method,
       series: raw.map((s) => {
+        // Điểm neo tính trong trần maxPoints trả về (gate P6.4.4:
+        // neo + maxPoints vượt trần hợp đồng API).
+        const budget = s.anchor !== undefined ? Math.max(1, input.maxPoints - 1) : input.maxPoints;
         const down =
           input.method === 'lttb'
-            ? downsampleLttb(s.points, input.maxPoints)
-            : downsampleMinMax(s.points, input.maxPoints);
+            ? downsampleLttb(s.points, budget)
+            : downsampleMinMax(s.points, budget);
         const points =
           s.anchor !== undefined && (down[0] === undefined || down[0].t > s.anchor.t)
             ? [s.anchor, ...down]
@@ -449,7 +479,7 @@ export class HistoryService implements SimComponent {
           tag: s.tag,
           points,
           totalInRange: s.totalInRange,
-          downsampled: down.length < s.points.length,
+          downsampled: s.rawTruncated === true || down.length < s.points.length,
         };
       }),
     };
@@ -462,22 +492,41 @@ export class HistoryService implements SimComponent {
     epoch?: number | undefined;
   }): { body: string; filename: string; rows: number; truncated: boolean } {
     this.#assertTags(input.tags);
+    if (input.epoch !== undefined) this.#assertEpoch(input.epoch);
     const epoch = input.epoch ?? this.epoch;
     const raw =
       epoch === null
-        ? input.tags.map((tag) => ({ tag, points: [] as TracePoint[] }))
+        ? input.tags.map((tag) => ({
+            tag,
+            points: [] as TracePoint[],
+            anchor: undefined as TracePoint | undefined,
+            rawTruncated: false,
+          }))
         : this.#opts.repo
-            .queryHistory({ epoch, tags: input.tags, fromMs: input.fromMs, toMs: input.toMs })
+            .queryHistory({
+              epoch,
+              tags: input.tags,
+              fromMs: input.fromMs,
+              toMs: input.toMs,
+              // CSV trần 50.000 hàng: chỉ cần 50.000 điểm đầu mỗi tag
+              // (điểm cần cho 50.000 mốc hợp đầu tiên có hạng ≤50.000
+              // trong tag của nó) — không nạp toàn bộ lịch sử.
+              rawLimit: { kind: 'earliest', max: 50_000 },
+            })
             .map((s) => ({
               tag: s.tag,
-              points: s.anchor !== undefined ? [s.anchor, ...s.points] : s.points,
+              points: s.points,
+              anchor: s.anchor,
+              rawTruncated: s.rawTruncated === true,
             }));
-    const out = trendCsv(raw.map((s) => ({ label: s.tag, points: s.points })));
+    const out = trendCsv(
+      raw.map((s) => ({ label: s.tag, points: s.points, anchor: s.anchor })),
+    );
     return {
       body: out.csv,
       filename: `trend-history-epoch${String(epoch ?? 0)}.csv`,
       rows: out.rows,
-      truncated: out.truncated,
+      truncated: out.truncated || raw.some((s) => s.rawTruncated),
     };
   }
 
@@ -509,6 +558,9 @@ export class HistoryService implements SimComponent {
         ),
       ]);
     }
+    if (input.beforeSimMs !== undefined && input.epoch !== undefined) {
+      this.#assertEpoch(input.epoch);
+    }
     try {
       const deleted = this.#opts.repo.deleteHistory({
         actor: actor.actor,
@@ -530,6 +582,12 @@ export class HistoryService implements SimComponent {
             }
           : {}),
       });
+      if (deleted > 0) {
+        // Sampler ghi lại baseline mọi tag ở mốc mẫu kế (gate
+        // P6.4.4: xóa mẫu epoch hiện hành mà giữ cache giá trị cũ
+        // thì trend trống vô hạn tới khi tag đổi — mất mốc hiện tại).
+        this.#lastValues.clear();
+      }
       return { deleted };
     } catch (err) {
       throw new HistoryServiceError(400, [

@@ -185,14 +185,19 @@ export function stepValueAt(points: readonly TrendPoint[], t: number): number | 
 }
 
 function csvCell(value: string): string {
-  // Chống CSV formula injection như alarm/operator export.
-  const guarded = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  // Chống CSV formula injection như alarm/operator export; khoảng
+  // trắng/tab đầu cũng bị Excel/Sheets bỏ qua trước khi nhận công
+  // thức nên phải chặn cả dạng " =…" (gate P6.4.4).
+  const guarded = /^[ \t\r]*[=+\-@|%]/.test(value) ? `'${value}` : value;
   return /[",\n\r]/.test(guarded) ? `"${guarded.replaceAll('"', '""')}"` : guarded;
 }
 
 export interface TrendCsvSeries {
   label: string;
   points: readonly TrendPoint[];
+  /** Điểm neo trước khoảng xuất: chỉ step-fill, không sinh hàng
+   * ngoài khoảng (gate P6.4.4). */
+  anchor?: TrendPoint | undefined;
 }
 
 export interface TrendCsvResult {
@@ -220,7 +225,9 @@ export function trendCsv(
   for (const t of rows) {
     const cells = [String(t)];
     for (const s of series) {
-      const v = stepValueAt(s.points, t);
+      const v =
+        stepValueAt(s.points, t) ??
+        (s.anchor !== undefined && s.anchor.t <= t ? s.anchor.v : undefined);
       cells.push(v === undefined ? '' : String(v));
     }
     lines.push(cells.join(','));
