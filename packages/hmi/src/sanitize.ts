@@ -4,8 +4,9 @@
 // symbol không được render.
 //
 // Quyết định tier B (ghi docs/open-questions.md/OQ-417):
-// - `class` được phép (vô hại khi <style> bị cấm); id trùng trong một
-//   symbol không kiểm (use href="#id" chỉ cần trỏ đúng id có sẵn).
+// - `class` được phép (vô hại khi <style> bị cấm); P6.4.3 siết: id
+//   trùng, thuộc tính trùng, href/url(#id) trỏ id không tồn tại đều bị
+//   từ chối (import SVG là untrusted input, Q3=A docs/plans/P6.4.3.md).
 // - `data-*` lạ được phép (vô hại); chỉ các data-* đã biết (data-show,
 //   data-fill-state, data-level, data-level-min/max, data-rotate,
 //   data-blink-state) được kiểm giá trị.
@@ -83,7 +84,13 @@ export const ALLOWED_SVG_ATTRS: ReadonlySet<string> = new Set([
   'offset',
   'stop-color',
   'stop-opacity',
+  'xmlns',
+  'xmlns:xlink',
 ]);
+
+/** Namespace SVG chuẩn duy nhất được phép (P6.4.3 import tài liệu svg). */
+export const SVG_XMLNS = 'http://www.w3.org/2000/svg';
+export const SVG_XLINK_XMLNS = 'http://www.w3.org/1999/xlink';
 
 /** Thuộc tính data-* điều khiển trạng thái (§11.5). */
 const DATA_SHOW_ATTRS = new Set(['data-show', 'data-blink-state']);
@@ -343,7 +350,12 @@ function validateDataAttr(name: string, value: string, diagnostics: Diagnostic[]
   }
 }
 
-function validateAttr(elementName: string, attr: SvgAttr, diagnostics: Diagnostic[]): void {
+function validateAttr(
+  elementName: string,
+  attr: SvgAttr,
+  diagnostics: Diagnostic[],
+  ids: ReadonlySet<string>,
+): void {
   const lower = attr.name.toLowerCase();
   if (lower.startsWith('on')) {
     diagnostics.push(hmiE005(`thuộc tính '${attr.name}' bị cấm trên <${elementName}> (trình xử lý sự kiện)`));
@@ -358,26 +370,93 @@ function validateAttr(elementName: string, attr: SvgAttr, diagnostics: Diagnosti
     return;
   }
   const value = attr.value.trim();
-  const valueLower = value.toLowerCase();
-  if (valueLower.includes('javascript:') || valueLower.includes('data:')) {
-    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa URI bị cấm ('${attr.value}')`));
+  // Scheme độc mã hóa khoảng trắng/ký tự điều khiển (java\tscript:) —
+  // trình duyệt bỏ qua các ký tự đó khi phân tích URI nên phải chặn
+  // trên bản đã nén, không chỉ chuỗi gốc (P6.4.3).
+  let compact = '';
+  for (const ch of value.toLowerCase()) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code > 0x20 && code !== 0x7f) compact += ch;
+  }
+  if (
+    compact.includes('javascript:') ||
+    compact.includes('data:') ||
+    compact.includes('vbscript:') ||
+    compact.includes('expression(') ||
+    compact.includes('@import')
+  ) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa URI/biểu thức bị cấm ('${attr.value}')`));
     return;
   }
-  if ((attr.name === 'href' || attr.name === 'xlink:href') && !value.startsWith('#')) {
-    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chỉ được trỏ tới id nội bộ ('#id'), nhận được '${attr.value}'`));
+  if (attr.name === 'xmlns' && value !== SVG_XMLNS) {
+    diagnostics.push(hmiE005(`thuộc tính 'xmlns' chỉ được là '${SVG_XMLNS}', nhận được '${attr.value}'`));
+    return;
+  }
+  if (attr.name === 'xmlns:xlink' && value !== SVG_XLINK_XMLNS) {
+    diagnostics.push(hmiE005(`thuộc tính 'xmlns:xlink' chỉ được là '${SVG_XLINK_XMLNS}', nhận được '${attr.value}'`));
+    return;
+  }
+  if (attr.name === 'href' || attr.name === 'xlink:href') {
+    if (elementName !== 'use' && elementName !== 'linearGradient' && elementName !== 'radialGradient') {
+      diagnostics.push(hmiE005(`thuộc tính '${attr.name}' không được phép trên <${elementName}>`));
+      return;
+    }
+    if (!value.startsWith('#') || value.length < 2) {
+      diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chỉ được trỏ tới id nội bộ ('#id'), nhận được '${attr.value}'`));
+      return;
+    }
+    if (!ids.has(value.slice(1))) {
+      diagnostics.push(hmiE005(`thuộc tính '${attr.name}' trỏ tới id '${value}' không tồn tại trong SVG`));
+      return;
+    }
+  }
+  // url(...) trong mọi thuộc tính (fill/stroke/clip-path/…): chỉ
+  // url(#id) nội bộ tồn tại; url(http…)/url(data:…)/url(file…) là
+  // external ref bị cấm (Q3=A). Quét không phân biệt hoa/thường.
+  for (const match of value.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi)) {
+    const target = (match[2] ?? '').trim();
+    if (!target.startsWith('#') || !ids.has(target.slice(1))) {
+      diagnostics.push(
+        hmiE005(`thuộc tính '${attr.name}' chứa url() không phải id nội bộ tồn tại ('${attr.value}')`),
+      );
+      return;
+    }
+  }
+  if (/url\s*\(/i.test(value) && !/url\(\s*(['"]?)#[^'")]+\1\s*\)/i.test(value)) {
+    diagnostics.push(hmiE005(`thuộc tính '${attr.name}' chứa url() sai dạng ('${attr.value}')`));
     return;
   }
   if (attr.name.startsWith('data-')) validateDataAttr(attr.name, attr.value, diagnostics);
 }
 
-function validateNode(node: SvgNode, diagnostics: Diagnostic[]): void {
+function collectIds(nodes: readonly (SvgNode | string)[], ids: Set<string>, diagnostics: Diagnostic[]): void {
+  for (const node of nodes) {
+    if (typeof node === 'string') continue;
+    const seenAttrs = new Set<string>();
+    for (const attr of node.attrs) {
+      if (seenAttrs.has(attr.name)) {
+        diagnostics.push(hmiE005(`thuộc tính '${attr.name}' trùng trên <${node.name}>`));
+      }
+      seenAttrs.add(attr.name);
+      if (attr.name === 'id') {
+        if (ids.has(attr.value)) {
+          diagnostics.push(hmiE005(`id '${attr.value}' trùng trong SVG symbol`));
+        }
+        ids.add(attr.value);
+      }
+    }
+    collectIds(node.children, ids, diagnostics);
+  }
+}
+
+function validateNode(node: SvgNode, diagnostics: Diagnostic[], ids: ReadonlySet<string>): void {
   if (!ALLOWED_SVG_ELEMENTS.has(node.name)) {
     diagnostics.push(hmiE005(`phần tử <${node.name}> bị cấm trong SVG symbol`));
     return;
   }
-  for (const attr of node.attrs) validateAttr(node.name, attr, diagnostics);
+  for (const attr of node.attrs) validateAttr(node.name, attr, diagnostics, ids);
   for (const child of node.children) {
-    if (typeof child !== 'string') validateNode(child, diagnostics);
+    if (typeof child !== 'string') validateNode(child, diagnostics, ids);
   }
 }
 
@@ -410,8 +489,10 @@ export function sanitizeSymbolSvg(svg: string): SanitizeResult {
   const parsed = parseSvgFragment(svg);
   if (!parsed.ok) return parsed;
   const diagnostics: Diagnostic[] = [];
+  const ids = new Set<string>();
+  collectIds(parsed.nodes, ids, diagnostics);
   for (const node of parsed.nodes) {
-    if (typeof node !== 'string') validateNode(node, diagnostics);
+    if (typeof node !== 'string') validateNode(node, diagnostics, ids);
   }
   if (diagnostics.length > 0) return { ok: false, diagnostics };
   return { ok: true, svg: serializeSvgNodes(parsed.nodes) };
