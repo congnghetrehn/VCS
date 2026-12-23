@@ -741,3 +741,9 @@ Chốt A hết Q1–Q3, em triển khai P6.4.1 + gate độc lập bản sao s�
 
 ## 2026-12-23 07:29 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.4.1 gate full VM ạ, commit đầu docs/plans/P6.4.1.md. Xong em báo kèm tổng hợp gate và plan P6.4.2.
+
+## 2026-12-23 08:16 +07 — anh Tiến
+em hướng dẫn anh làm nốt diff _mod.zap21 bên side chat P6.8 Rung intake
+
+## 2026-12-23 08:16 +07 — Charmy_03
+Dạ, em Mi đã chuyển yêu cầu sang side chat P6.8 Rung intake ạ. Bên đó sẽ hướng dẫn anh từng bước tạo _mod.zap21 và nhận file đối chiếu diff.
