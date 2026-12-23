@@ -800,21 +800,23 @@ export class SimulationService {
             name,
             description: preset.description,
           })),
-          roles: (model?.roles ?? []).map((r) => {
+          roles: (model?.roles ?? []).flatMap((r) => {
+            if (r.kind === 'MEM') return [];
+            const kind = r.kind;
             const role: RunFaultsView['equipment'][number]['roles'][number] = {
               role: r.role,
-              kind: r.kind,
+              kind,
               dataType: r.dataType,
               description: r.description,
               optional: r.optional === true,
               signalFaultTypes: (Object.keys(SIGNAL_FAULT_KINDS) as Array<keyof typeof SIGNAL_FAULT_KINDS>)
-                .filter((type) => SIGNAL_FAULT_KINDS[type].includes(r.kind))
+                .filter((type) => SIGNAL_FAULT_KINDS[type].includes(kind))
                 .map((type) => ({ type, params: SIGNAL_FAULT_PARAMS[type] })),
             };
             const tag = inst.signals?.[r.role];
             if (tag !== undefined) role.tag = tag;
             if (r.unit !== undefined) role.unit = r.unit;
-            return role;
+            return [role];
           }),
           observables,
           source: sources.get(inst.id) ?? null,

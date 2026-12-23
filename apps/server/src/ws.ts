@@ -85,6 +85,13 @@ export interface OperatorLogEntry {
 export interface WsHubOptions {
   /** Ghi operator action log cho tag.write nguồn hmi thành công (P6.4.3 HM-05). */
   operatorLog?: (entry: OperatorLogEntry) => void;
+  /** Đối chiếu lệnh faceplate khai trong tag.write (P6.4.5 Q3): lệch →
+   *  diagnostic HMI-E009, không ghi/không operator log. */
+  faceplateCommand?: (args: {
+    equipment: string; command: string; confirm?: boolean | undefined;
+    tag: string; value: TagValue; pulseMs?: number | undefined;
+    role: AuthContext['role'];
+  }) => { ok: true } | { ok: false; diagnostics: Diagnostic[] };
   /** Nhịp tick, ms (1000 / uiRateHz). */
   tickMs: number;
   maxConnections: number;
@@ -149,6 +156,7 @@ export class WsHub {
   readonly #bus: EventBus;
   readonly #audit: AuditSink | undefined;
   readonly #operatorLog: ((entry: OperatorLogEntry) => void) | undefined;
+  readonly #faceplateCommand: WsHubOptions['faceplateCommand'];
   readonly #onDiagnostic: ((d: Diagnostic) => void) | undefined;
   /** Hủy job theo id (JobService nối ở P6.0.2 commit jobs). */
   #jobCanceller: ((id: string, ctx: AuthContext) => unknown) | undefined;
@@ -168,6 +176,7 @@ export class WsHub {
     this.#bus = opts.eventBus ?? new EventBus();
     this.#audit = opts.audit;
     this.#operatorLog = opts.operatorLog;
+    this.#faceplateCommand = opts.faceplateCommand;
     this.#onDiagnostic = opts.onDiagnostic;
     this.#projectId = opts.projectId;
     this.#workspaceBus = opts.workspaceBus;
@@ -846,9 +855,37 @@ export class WsHub {
             // P6.4.3 HM-05: màn hình HMI nơi thao tác (operator log);
             // id sai dạng bị zod chặn, vắng = không khai.
             screenId: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/).optional(),
+            // P6.4.5 Q3: lệnh faceplate khai equipment/command/confirm —
+            // server đối chiếu template/binding MEM trước khi ghi.
+            faceplate: z.object({
+              equipment: z.string().min(1).max(128),
+              command: z.string().min(1).max(64),
+              confirm: z.boolean().optional(),
+            }).strict().optional(),
           })
           .parse(args);
         if (a.source === 'watch') require('viewData');
+        if (a.faceplate !== undefined) {
+          if ((a.source ?? 'hmi') !== 'hmi') {
+            throw commandError('HMI-E009', 'lệnh faceplate phải đi nguồn hmi, không qua watch');
+          }
+          if (this.#faceplateCommand === undefined) {
+            throw commandError('HMI-E009', 'server chưa nối đối chiếu faceplate — không ghi lệnh faceplate');
+          }
+          const checked = this.#faceplateCommand({
+            equipment: a.faceplate.equipment,
+            command: a.faceplate.command,
+            confirm: a.faceplate.confirm,
+            tag: a.name,
+            value: a.value,
+            pulseMs: a.pulseMs,
+            role: ctx.role,
+          });
+          if (!checked.ok) {
+            const d = checked.diagnostics[0];
+            throw commandError(d?.code ?? 'HMI-E009', d?.message ?? 'lệnh faceplate không hợp lệ');
+          }
+        }
         const r = serviceResult(service.tagWrite(a.name, a.value, a.source ?? 'hmi'));
         if ((a.source ?? 'hmi') === 'hmi') {
           const kind: OperatorLogKind =
@@ -866,6 +903,9 @@ export class WsHub {
         this.#auditWs(ctx, 'tag.write', a.name, {
           value: a.value,
           source: a.source ?? 'hmi',
+          ...(a.faceplate !== undefined
+            ? { faceplate: { equipment: a.faceplate.equipment, command: a.faceplate.command } }
+            : {}),
         });
         return r;
       }

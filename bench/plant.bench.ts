@@ -157,6 +157,7 @@ function buildPlant(): BuiltPlant {
       const id = `${entry.prefix}${String(i + 1).padStart(2, '0')}`;
       const signals: Record<string, string> = {};
       for (const role of entry.model.roles) {
+        if (role.kind === 'MEM') continue;
         const tagName = `${id}_${role.role.toUpperCase()}`;
         const area = role.kind === 'DI' || role.kind === 'AI' ? 'I' : 'Q';
         const def: TagDef = {
