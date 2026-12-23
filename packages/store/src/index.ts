@@ -48,6 +48,9 @@ export type {
   MutationClassificationKind,
   MutationResultRecord,
   MutationClassificationRecord,
+  TrainingSessionState,
+  TrainingSessionRecord,
+  TrainingEventRecord,
 } from './repo.js';
 export { ArtifactStore, ARTIFACT_ID_RE, sha256Hex } from './artifacts.js';
 export type { GcDryRunResult, PutArtifactResult } from './artifacts.js';

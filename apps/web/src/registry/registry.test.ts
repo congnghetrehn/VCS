@@ -59,7 +59,7 @@ describe('canAccess + menu 4 vai', () => {
     expect(ids).toContain('settings');
     expect(ids).toContain('libraries');
     expect(ids).toContain('fat');
-    expect(ids).not.toContain('train');
+    expect(ids).toContain('train'); // P6.4.6 training engine panel thật
   });
 
   it('witness: không settings/libraries, có fat/verify/reports', () => {
@@ -78,8 +78,8 @@ describe('canAccess + menu 4 vai', () => {
     expect(ids).toContain('run');
   });
 
-  it('trainee: chỉ hmi/legacy/help (không dữ liệu dự án)', () => {
-    expect(menuIds('trainee')).toEqual(['hmi', 'legacy', 'help']);
+  it('trainee: hmi/train/legacy/help (P6.4.6 chạy phiên mình, không dữ liệu dự án khác)', () => {
+    expect(menuIds('trainee')).toEqual(['hmi', 'train', 'legacy', 'help']);
   });
 
   it('role chưa biết (null) → module có requires bị ẩn, canAccess pending', () => {

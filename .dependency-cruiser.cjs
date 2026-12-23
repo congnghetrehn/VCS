@@ -128,6 +128,13 @@ module.exports = {
       from: { path: PKG('alarms') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'kernel', 'expr', 'alarms') },
     },
+    {
+      // M6 §3.1 (P6.4.6): training -> schemas (expr/testing types không cần ở lõi chấm điểm).
+      name: 'training-deps',
+      severity: 'error',
+      from: { path: PKG('training') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'training') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

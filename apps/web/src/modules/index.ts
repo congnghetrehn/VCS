@@ -757,11 +757,28 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.train'),
     icon: 'train',
     order: 130,
-    requires: { roles: ['engineer', 'instructor', 'trainee'] },
-    menu: false,
+    // P6.4.6: panel training engine; witness xem, trainee chỉ phiên mình
+    // (ép ở server). Instructor/trainee đầy đủ P6.4.7.
+    requires: { roles: ['engineer', 'witness', 'instructor', 'trainee'] },
+    menuPath: projectMenu('training'),
+    commands: [
+      {
+        id: 'training.open',
+        title: i18nText('training.command.open'),
+        keywords: ['training', 'huan luyen', 'scenario', 'kich ban', 'scoring', 'cham diem', 'trainee', 'instructor'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/training`);
+        },
+      },
+    ],
     routes: [
-      ph('/train/instructor/:session', 'module.train', 'P6.4.6', 'shell.next.train'),
-      ph('/train/trainee/:session', 'module.train', 'P6.4.6', 'shell.next.train'),
+      {
+        path: '/p/:p/training',
+        title: i18nText('training.title'),
+        load: new LazyLoader(() => import('../views/TrainingView.js')),
+      },
+      ph('/train/instructor/:session', 'module.train', 'P6.4.7', 'shell.next.train'),
+      ph('/train/trainee/:session', 'module.train', 'P6.4.7', 'shell.next.train'),
     ],
   },
   {

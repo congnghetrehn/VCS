@@ -546,6 +546,94 @@ export interface MutationClassificationRecord {
   supersedesId?: string | undefined;
 }
 
+
+// --- Training (migration v11, P6.4.6 Q2=A) -----------------------------------
+// Phiên + sự kiện chỉ-thêm: repo không có update ngoài đóng phiên một
+// lần (finish/abort), không delete ngoài permit engineer + lý do +
+// audit. scenario_json là snapshot định nghĩa lúc tạo phiên để replay
+// chấm lại đúng bản đã dùng dù file YAML sau đó đổi.
+
+export type TrainingSessionState = 'running' | 'finished' | 'aborted';
+
+export interface TrainingSessionRecord {
+  id: string;
+  scenarioId: string;
+  scenarioHash: string;
+  scenario: unknown;
+  trainee: string;
+  createdBy: string;
+  createdRole: Role;
+  state: TrainingSessionState;
+  official: boolean;
+  modelApproved: boolean;
+  startedWallAt: string;
+  endedWallAt?: string | undefined;
+  verdict?: 'pass' | 'fail' | undefined;
+  scorePercent?: number | undefined;
+  result?: unknown;
+  resultHash?: string | undefined;
+}
+
+export interface TrainingEventRecord {
+  sessionId: string;
+  seq: number;
+  eventId?: string | undefined;
+  simMs: number;
+  kind: 'action' | 'alarm' | 'tag';
+  payload: unknown;
+  wallAt: string;
+}
+
+const trainingSessionRowSchema = z.object({
+  id: z.string(),
+  scenario_id: z.string(),
+  scenario_hash: z.string(),
+  scenario_json: z.string(),
+  trainee: z.string(),
+  created_by: z.string(),
+  created_role: roleSchema,
+  state: z.enum(['running', 'finished', 'aborted']),
+  official: z.number(),
+  model_approved: z.number(),
+  started_wall_at: z.string(),
+  ended_wall_at: z.string().nullable(),
+  verdict: z.enum(['pass', 'fail']).nullable(),
+  score_percent: z.number().nullable(),
+  result_json: z.string().nullable(),
+  result_hash: z.string().nullable(),
+});
+
+function toTrainingSession(row: unknown): TrainingSessionRecord {
+  const r = trainingSessionRowSchema.parse(row);
+  return {
+    id: r.id,
+    scenarioId: r.scenario_id,
+    scenarioHash: r.scenario_hash,
+    scenario: parseJson(r.scenario_json, `training_sessions ${r.id} scenario`),
+    trainee: r.trainee,
+    createdBy: r.created_by,
+    createdRole: r.created_role,
+    state: r.state,
+    official: r.official === 1,
+    modelApproved: r.model_approved === 1,
+    startedWallAt: r.started_wall_at,
+    endedWallAt: r.ended_wall_at ?? undefined,
+    verdict: r.verdict ?? undefined,
+    scorePercent: r.score_percent ?? undefined,
+    result: parseJson(r.result_json, `training_sessions ${r.id} result`),
+    resultHash: r.result_hash ?? undefined,
+  };
+}
+
+export interface TrainingEventAppendInput {
+  sessionId: string;
+  eventId?: string | undefined;
+  simMs: number;
+  kind: 'action' | 'alarm' | 'tag';
+  payload: unknown;
+  wallAt?: string | undefined;
+}
+
 export class StoreRepo {
   readonly #driver: SqlDriver;
   readonly #now: () => Date;
@@ -2389,6 +2477,233 @@ export class StoreRepo {
         `run trace ${runId} meta`,
       ),
     }));
+  }
+
+  // training_sessions/training_events (P6.4.6 Q2=A: append-only,
+  // đóng phiên một lần, xóa tường minh qua permit + audit)
+  createTrainingSession(input: {
+    id: string;
+    scenarioId: string;
+    scenarioHash: string;
+    scenario: unknown;
+    trainee: string;
+    createdBy: string;
+    createdRole: Role;
+    official: boolean;
+    modelApproved: boolean;
+    startedWallAt?: string | undefined;
+  }): TrainingSessionRecord {
+    const startedWallAt = input.startedWallAt ?? this.#iso();
+    this.#run(
+      `tạo phiên training ${input.id}`,
+      `INSERT INTO training_sessions(id,scenario_id,scenario_hash,scenario_json,trainee,created_by,created_role,state,official,model_approved,started_wall_at)
+       VALUES (?,?,?,?,?,?,?,'running',?,?,?)`,
+      input.id,
+      input.scenarioId,
+      input.scenarioHash,
+      JSON.stringify(input.scenario),
+      input.trainee,
+      input.createdBy,
+      input.createdRole,
+      input.official ? 1 : 0,
+      input.modelApproved ? 1 : 0,
+      startedWallAt,
+    );
+    const rec = this.getTrainingSession(input.id);
+    if (rec === undefined) throw new StoreError('STO-E004', `phiên training ${input.id} vừa tạo đã mất`);
+    return rec;
+  }
+
+  getTrainingSession(id: string): TrainingSessionRecord | undefined {
+    const row = this.#driver.prepare('SELECT * FROM training_sessions WHERE id=?').get(id);
+    return row === undefined ? undefined : toTrainingSession(row);
+  }
+
+  listTrainingSessions(opts: {
+    limit: number;
+    offset: number;
+    trainee?: string | undefined;
+    scenarioId?: string | undefined;
+    state?: TrainingSessionState | undefined;
+  }): Page<TrainingSessionRecord> {
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts.trainee !== undefined) { where.push('trainee=?'); params.push(opts.trainee); }
+    if (opts.scenarioId !== undefined) { where.push('scenario_id=?'); params.push(opts.scenarioId); }
+    if (opts.state !== undefined) { where.push('state=?'); params.push(opts.state); }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM training_sessions ${clause}`).get(...params) as {
+        n: number;
+      }
+    ).n;
+    const rows = this.#driver
+      .prepare(
+        `SELECT * FROM training_sessions ${clause} ORDER BY started_wall_at DESC, id DESC LIMIT ? OFFSET ?`,
+      )
+      .all(...params, opts.limit, opts.offset);
+    return { items: rows.map(toTrainingSession), total, limit: opts.limit, offset: opts.offset };
+  }
+
+  /**
+   * Thêm sự kiện vào phiên đang chạy. eventId trùng trong cùng phiên
+   * → trả {inserted:false} (replay/journal gửi lại không nhân đôi),
+   * không ném lỗi; phiên đã đóng → trigger STO-E002.
+   */
+  appendTrainingEvent(input: TrainingEventAppendInput): { inserted: boolean; seq: number } {
+    let out = { inserted: false, seq: -1 };
+    this.#driver.transaction(() => {
+      out = this.#appendTrainingEventOne(input);
+    });
+    return out;
+  }
+
+  /**
+   * Thêm cả lô sự kiện trong MỘT transaction: lỗi giữa lô (trigger
+   * phiên đã đóng, DB) rollback toàn lô — không ghi một phần.
+   */
+  appendTrainingEventBatch(
+    inputs: ReadonlyArray<TrainingEventAppendInput>,
+  ): Array<{ inserted: boolean; seq: number }> {
+    let out: Array<{ inserted: boolean; seq: number }> = [];
+    this.#driver.transaction(() => {
+      out = inputs.map((input) => this.#appendTrainingEventOne(input));
+    });
+    return out;
+  }
+
+  #appendTrainingEventOne(input: TrainingEventAppendInput): { inserted: boolean; seq: number } {
+    if (input.eventId !== undefined) {
+      const dup = this.#driver
+        .prepare('SELECT seq FROM training_events WHERE session_id=? AND event_id=?')
+        .get(input.sessionId, input.eventId) as { seq: number } | undefined;
+      if (dup !== undefined) {
+        return { inserted: false, seq: dup.seq };
+      }
+    }
+    const row = this.#driver
+      .prepare('SELECT COALESCE(MAX(seq),-1) AS m FROM training_events WHERE session_id=?')
+      .get(input.sessionId) as { m: number };
+    const seq = row.m + 1;
+    this.#run(
+      `thêm sự kiện training phiên ${input.sessionId}`,
+      'INSERT INTO training_events(session_id,seq,event_id,sim_ms,kind,payload_json,wall_at) VALUES (?,?,?,?,?,?,?)',
+      input.sessionId,
+      seq,
+      input.eventId ?? null,
+      input.simMs,
+      input.kind,
+      JSON.stringify(input.payload),
+      input.wallAt ?? this.#iso(),
+    );
+    return { inserted: true, seq };
+  }
+
+  listTrainingEvents(sessionId: string): TrainingEventRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT * FROM training_events WHERE session_id=? ORDER BY seq')
+      .all(sessionId) as Array<Record<string, unknown>>;
+    return rows.map((row) => ({
+      sessionId: String(row['session_id']),
+      seq: Number(row['seq']),
+      eventId: (row['event_id'] as string | null) ?? undefined,
+      simMs: Number(row['sim_ms']),
+      kind: row['kind'] as TrainingEventRecord['kind'],
+      payload: parseJson(
+        (row['payload_json'] as string | null) ?? null,
+        `training_events ${sessionId}/${String(row['seq'])} payload`,
+      ),
+      wallAt: String(row['wall_at']),
+    }));
+  }
+
+  /** Đóng phiên finished một lần; đã đóng → trả bản hiện có (idempotent). */
+  finishTrainingSession(input: {
+    id: string;
+    verdict: 'pass' | 'fail';
+    scorePercent: number;
+    result: unknown;
+    resultHash: string;
+    endedWallAt?: string | undefined;
+  }): { session: TrainingSessionRecord; alreadyFinished: boolean } {
+    const existing = this.getTrainingSession(input.id);
+    if (existing === undefined) {
+      throw new StoreError('STO-E004', `phiên training ${input.id} không tồn tại`);
+    }
+    if (existing.state !== 'running') return { session: existing, alreadyFinished: true };
+    this.#run(
+      `đóng phiên training ${input.id}`,
+      `UPDATE training_sessions SET state='finished', ended_wall_at=?, verdict=?, score_percent=?, result_json=?, result_hash=?
+       WHERE id=? AND state='running'`,
+      input.endedWallAt ?? this.#iso(),
+      input.verdict,
+      input.scorePercent,
+      JSON.stringify(input.result),
+      input.resultHash,
+      input.id,
+    );
+    const rec = this.getTrainingSession(input.id);
+    if (rec === undefined) throw new StoreError('STO-E004', `phiên training ${input.id} vừa đóng đã mất`);
+    return { session: rec, alreadyFinished: false };
+  }
+
+  abortTrainingSession(id: string, endedWallAt?: string): TrainingSessionRecord {
+    const existing = this.getTrainingSession(id);
+    if (existing === undefined) throw new StoreError('STO-E004', `phiên training ${id} không tồn tại`);
+    if (existing.state !== 'running') return existing;
+    this.#run(
+      `hủy phiên training ${id}`,
+      `UPDATE training_sessions SET state='aborted', ended_wall_at=? WHERE id=? AND state='running'`,
+      endedWallAt ?? this.#iso(),
+      id,
+    );
+    const rec = this.getTrainingSession(id);
+    if (rec === undefined) throw new StoreError('STO-E004', `phiên training ${id} vừa hủy đã mất`);
+    return rec;
+  }
+
+  /**
+   * Xóa tường minh một phiên + sự kiện: permit + audit + xóa + tiêu
+   * hủy permit trong một transaction (engineer + lý do ở tầng service).
+   */
+  deleteTrainingSession(input: {
+    id: string;
+    actor: string;
+    role: Role;
+    reason: string;
+  }): boolean {
+    let deleted = false;
+    this.#driver.transaction(() => {
+      const existing = this.getTrainingSession(input.id);
+      if (existing === undefined) return;
+      this.#run(
+        'permit xóa training',
+        'INSERT INTO training_delete_permits(id,actor,at) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET actor=excluded.actor, at=excluded.at',
+        input.actor,
+        this.#iso(),
+      );
+      this.appendAudit({
+        actor: input.actor,
+        role: input.role,
+        action: 'training.session.deleted',
+        entity: `training_sessions/${input.id}`,
+        detail: {
+          reason: input.reason,
+          scenarioId: existing.scenarioId,
+          trainee: existing.trainee,
+          state: existing.state,
+          official: existing.official,
+          verdict: existing.verdict ?? null,
+          scorePercent: existing.scorePercent ?? null,
+          resultHash: existing.resultHash ?? null,
+        },
+      });
+      this.#run('xóa sự kiện training', 'DELETE FROM training_events WHERE session_id=?', input.id);
+      this.#run('xóa phiên training', 'DELETE FROM training_sessions WHERE id=?', input.id);
+      this.#run('tiêu hủy permit xóa training', 'DELETE FROM training_delete_permits WHERE id=1');
+      deleted = true;
+    });
+    return deleted;
   }
 
 }

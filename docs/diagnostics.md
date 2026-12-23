@@ -394,6 +394,12 @@
 | `TOP-W001` | warning | Chu trình dòng vật liệu (material) trong topology | Dòng vật liệu vòng tròn thường là lỗi hướng cạnh — kiểm tra chiều from→to; lưu vẫn được, design review (P6.1.5) sẽ xét tiếp. |
 | `TOP-W002` | warning | Thiết bị chưa có node trong topology | Thêm node cho thiết bị vào plant/topology.yaml, hoặc ghi nhận thiết bị ngoài phạm vi topology. |
 | `TOP-W003` | warning | Chu trình khóa liên động (interlock) trong topology | Khóa lẫn nhau có thể chủ đích; kiểm tra không khóa chết khi khởi động (design review DR-006 ở P6.1.5). |
+| `TRN-E001` | error | Định nghĩa training YAML không hợp lệ (schema strict) | Sửa training/scenarios/*.yaml, training/actions.yaml hoặc training/model.yaml theo schema: khóa lạ là lỗi (kiểm chính tả trường), response bắt buộc trigger+expect+within, sequence expect ≥2 action không lặp, avoid bắt buộc forbid. Xem docs/plans/P6.4.6.md mục 4. |
+| `TRN-E002` | error | Tham chiếu training không tồn tại hoặc trùng id/tên | Khai action trong training/actions.yaml trước khi kịch bản tham chiếu, hoặc đổi id rule/kịch bản/tên action trùng. Không chấm lặng theo tên tag. |
+| `TRN-E003` | error | Phiên training không tồn tại hoặc đã đóng | Kiểm id phiên; phiên đã finish/aborted là append-only, không ghi thêm sự kiện — tạo phiên mới nếu cần chạy lại. |
+| `TRN-E004` | error | Sự kiện training không hợp lệ hoặc không khớp action map | Sự kiện cần simMs nguyên ≥0 và đúng dạng action/alarm/tag, hoặc tagWrite/ackAlarm/faceplate khớp một action đã khai trong training/actions.yaml. |
+| `TRN-E005` | error | Mô hình chưa được phê duyệt cho huấn luyện chính thức (modelApproved) | Engineer duyệt training/model.yaml (modelApproved: true kèm approvedBy/approvedAt) trước khi tạo phiên official; phiên practice vẫn chạy được và ghi rõ official=false, không phải bằng chứng chính thức. |
+| `TRN-E006` | error | Ghi file training xung đột etag hoặc đường dẫn không an toàn | Nạp lại file để lấy etag hiện tại rồi ghi lại; chỉ ghi trong training/ của dự án, không symlink/traversal/.vcs. Không ghi đè lặng. |
 | `TS-E001` | error | Tag/equipment/observable không tồn tại | Kiểm tra tên tag/thiết bị/observable; xem gợi ý gần nhất trong thông báo. |
 | `TS-E002` | error | Role chưa gán cho thiết bị | Gán tag cho role trong equipment.yaml (ví dụ role 'runCmd' của motor). |
 | `TS-E003` | error | Trùng id test | Mỗi id test duy nhất toàn dự án; đổi id của test trùng (xem vị trí liên quan là lần dùng đầu). |

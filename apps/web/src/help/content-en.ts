@@ -1201,7 +1201,7 @@ export const HELP_CONTENT_EN: HelpContent = {
           "HMI-E007: invalid HMI workspace/symbol/operator-log request or etag conflict."
       ],
       "limits": [
-          "Trend HM-03 (P6.4.4) and faceplate HM-04 (P6.4.5) have landed; training is in P6.4.6–P6.4.7.",
+          "Trend HM-03 (P6.4.4) and faceplate HM-04 (P6.4.5) have landed; the P6.4.6 training engine has landed (minimal panel), instructor/trainee in P6.4.7.",
           "Kiosk currently only hides page chrome; it does not lock trainees out of the shell."
       ]
   },
@@ -1231,7 +1231,7 @@ export const HELP_CONTENT_EN: HelpContent = {
   "operator-log": {
       "title": "Operator log — append-only operation journal",
       "purpose": "Records who (actor/role) wrote which tag, what value, on which screen, at sim ms and wall time; not editable via the normal API.",
-      "when": "When tracing operator actions, cross-checking FAT, or preparing later training scoring.",
+      "when": "When tracing operator actions, cross-checking FAT, or cross-checking training scoring.",
       "steps": [
           "Operate in runtime: successful tag writes are logged automatically; Watch writes are not in this log.",
           "Filter by actor/role/kind/tag; export CSV/JSON as evidence.",
@@ -1325,4 +1325,75 @@ export const HELP_CONTENT_EN: HelpContent = {
           "Diagnostics do not replace real-rig verification; vendor symbols need real data."
       ]
   },
+  "overview-training": {
+      "title": "Training overview",
+      "purpose": "M6.4 training map: strict YAML scenarios, action map, sim-time scoring, the modelApproved gate and practice/official sessions; full instructor/trainee UI lands in P6.4.7.",
+      "when": "When preparing a training scenario, approving the model, or reviewing a session score.",
+      "steps": [
+            "Open Training in the project to see scenarios, the modelApproved banner and sessions.",
+            "Read the Training engine workflow to author scenarios/action maps and understand the four rule kinds.",
+            "Create practice sessions while the model is unapproved; create official sessions only after an engineer approves the model."
+      ],
+      "statuses": [
+            "A text banner states whether the model is approved; sessions carry a practice/official label.",
+            "Score/verdict/critical are text plus numbers; colour is never the only signal."
+      ],
+      "errors": [
+            "TRN-E005: official session requested before modelApproved — create practice or have an engineer approve the model first."
+      ],
+      "limits": [
+            "Instructor station, trainee kiosk shell lock, HMI mirror, messages and debrief belong to P6.4.7 and are not in this minimal panel."
+      ]
+},
+  "training-engine": {
+      "title": "Training engine — scenarios, action map, scoring",
+      "purpose": "Deterministic sim-time scoring for training/scenarios/*.yaml with the training/actions.yaml action map: response (act within a deadline), sequence (correct order), avoid (forbidden action/alarm), critical (a violation fails regardless of score).",
+      "when": "When authoring a training scenario, creating/scoring a session, checking replay, or when a trainee reviews their own score.",
+      "steps": [
+            "Declare the action map first: each verb(arg) action maps a tag write (tag+equals), an alarm ack (ackAlarm) or a faceplate command (equipment+command) — scoring uses action names, not tag names.",
+            "Write the strict scenario: vi/en title, passScore, timeline (at or when+after, inject/source/message/end), scoring with a weight per rule; unknown keys are TRN-E001, undeclared actions are TRN-E002.",
+            "Validate with vcs training validate <project> or the Training panel; diagnostics name the file/rule/action to fix.",
+            "An engineer approves the model in training/model.yaml (modelApproved: true with approvedBy/approvedAt) before official scoring; until then a banner warns and only clearly-labelled practice sessions can be created.",
+            "Create a session (instructor/engineer for a trainee, or a trainee for themselves) and record action/alarm/tag or tagWrite/ackAlarm/faceplate events via the API with simMs; duplicate eventIds are dropped so replay never double-counts.",
+            "Finish + score to seal the append-only result; use Replay hash check to re-score from stored events and compare hashes without writing a new result."
+      ],
+      "statuses": [
+            "Rules: passed/failed/violated/pending with a machine-readable reason (response-late, sequence-out-of-order, avoid-violated…) and sim-ms response time.",
+            "Critical violation: verdict fail regardless of total, e.g. 90/100 still fails and names the rule + violation simMs.",
+            "Sessions: running/finished/aborted with the practice/official label sealed at creation — later model approval never upgrades an old session."
+      ],
+      "errors": [
+            "TRN-E001: training YAML fails the strict schema (unknown key, response without within, sequence under 2 steps…).",
+            "TRN-E002: duplicate scenario/rule/action id or a reference to an action not declared in actions.yaml.",
+            "TRN-E003: session missing/closed, or a trainee touching another trainee's session / a witness trying to write.",
+            "TRN-E004: malformed event, non-integer simMs, or tagWrite/ack/faceplate matching no action-map entry — the whole batch writes nothing.",
+            "TRN-E005: official session requested while modelApproved=false, or model approval missing approvedBy/approvedAt.",
+            "TRN-E006: etag mismatch writing a training file or a symlink/traversal path escaping the project — never a silent overwrite."
+      ],
+      "limits": [
+            "Scoring uses deterministic sim time (SoftPlc/lockstep); realtime PLCSIM, real customer scenarios and real tablet/rig runs have not run in this phase.",
+            "The timeline only computes due times from events; injecting faults into a running sim, freeze/checkpoint/mirror/messages/debrief belong to the P6.4.7 instructor station.",
+            "Official is a modelApproved flag plus audit, not a legal certificate/signature; results are kept indefinitely until an engineer deletes explicitly with a reason + audit.",
+            "Roles: engineer/instructor manage scenarios and scoring, only an engineer approves the model/deletes sessions, trainees see only their own sessions/scores, witnesses view."
+      ]
+},
+  "training-diagnostics": {
+      "title": "Training diagnostic codes (TRN)",
+      "purpose": "Meaning of TRN-E001…E006 and how to handle each when authoring scenarios, creating sessions or scoring.",
+      "when": "When the training panel/CLI/API reports a TRN-coded error.",
+      "steps": [
+            "Read the code + message + named file/rule/action.",
+            "Fix that definition under training/ and validate again (vcs training validate).",
+            "On etag mismatch reload the snapshot for the current etag; never overwrite silently."
+      ],
+      "statuses": [
+            "Every TRN-E code blocks the operation and writes nothing partially (a bad event batch writes no items)."
+      ],
+      "errors": [
+            "TRN-E001 strict schema; TRN-E002 reference/duplicate; TRN-E003 session/session rights; TRN-E004 event/action map; TRN-E005 modelApproved; TRN-E006 etag/path."
+      ],
+      "limits": [
+            "Diagnostics do not replace process-engineer model approval or validating scenarios on a real rig."
+      ]
+},
 };

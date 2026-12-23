@@ -54,7 +54,7 @@ function seedFatChain(s: RunStore): void {
 }
 
 describe('openStore + migration v1+v2+v3', () => {
-  it('DB rỗng → 28 bảng (v1 11 + v2 3 + v3 4 + v5 1 + v6 1 + v7 2 + v8 1 + v9 2 + v10 3), user_version=10, schema_migrations có checksum', () => {
+  it('DB rỗng → 31 bảng (v1 11 + v2 3 + v3 4 + v5 1 + v6 1 + v7 2 + v8 1 + v9 2 + v10 3 + v11 3), user_version=11, schema_migrations có checksum', () => {
     const s = open(tmpProject());
     expect(s.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
     const tables = (
@@ -93,6 +93,9 @@ describe('openStore + migration v1+v2+v3', () => {
       'runs',
       'schema_migrations',
       'signatures',
+      'training_delete_permits',
+      'training_events',
+      'training_sessions',
     ]);
     const mig = s.driver.prepare('SELECT version, checksum FROM schema_migrations').all() as Array<{
       version: number;
@@ -119,7 +122,7 @@ describe('openStore + migration v1+v2+v3', () => {
       .run();
     s1.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(10);
+    expect(s2.schemaVersion).toBe(11);
     expect(s2.driver.prepare("SELECT value FROM projects_meta WHERE key='name'").get()).toEqual({
       value: 'demo',
     });
@@ -137,7 +140,7 @@ describe('openStore + migration v1+v2+v3', () => {
     );
     old.close();
     const s = open(dir);
-    expect(s.schemaVersion).toBe(10);
+    expect(s.schemaVersion).toBe(11);
     expect(s.driver.prepare('SELECT text FROM legacy_notes').get()).toEqual({ text: 'giữ lại' });
     const backups = readdirSync(join(dir, '.vcs', 'backup'));
     expect(backups.length).toBe(1);
@@ -286,7 +289,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     old.close();
 
     const s = open(dir);
-    expect(s.schemaVersion).toBe(10);
+    expect(s.schemaVersion).toBe(11);
     expect(s.driver.prepare('SELECT label FROM baselines WHERE id=?').get('b1')).toEqual({
       label: 'base',
     });
@@ -308,7 +311,7 @@ describe('migration v1 thật → v3 (P6.2.1 Q1 + P6.3.5 Q1)', () => {
     // Mở lại: idempotent, không backup thêm.
     s.close();
     const s2 = open(dir);
-    expect(s2.schemaVersion).toBe(10);
+    expect(s2.schemaVersion).toBe(11);
     expect(readdirSync(join(dir, '.vcs', 'backup'))).toHaveLength(1);
   });
 

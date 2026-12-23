@@ -72,6 +72,7 @@ import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence
 import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './mutation.js';
 import { intakeDiffCommand, intakeDiffVerifyCommand, intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 import { alarmsSuggestCommand, alarmsValidateCommand } from './alarms.js';
+import { trainingScoreCommand, trainingValidateCommand } from './training.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1290,6 +1291,34 @@ export function createProgram(): Command {
     .action(async (dir: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await alarmsSuggestCommand(dir, opts);
     });
+
+  const training = program
+    .command('training')
+    .description('Training engine lõi (M6.4, P6.4.6; parity API /api/v1/training)');
+  training
+    .command('validate')
+    .description('Kiểm training/scenarios/*.yaml + actions.yaml + model.yaml strict (exit 0 đạt, 2 định nghĩa lỗi, 3 không đọc được)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await trainingValidateCommand(dir, opts);
+    });
+  training
+    .command('score')
+    .description('Chấm tất định kịch bản với sự kiện JSON theo sim time (exit 0 pass, 2 fail/lỗi định nghĩa, 3 không đọc được)')
+    .argument('[scenario]', 'file kịch bản YAML')
+    .argument('[events]', 'file sự kiện JSON (mảng action/alarm/tag hoặc tagWrite/ackAlarm/faceplate)')
+    .option('--actions <file>', 'training/actions.yaml để resolve sự kiện thô + đối chiếu tham chiếu')
+    .option('--json', 'in JSON')
+    .action(
+      async (
+        scenario: string | undefined,
+        events: string | undefined,
+        opts: { actions?: string; json?: boolean },
+      ) => {
+        process.exitCode = await trainingScoreCommand(scenario, events, opts);
+      },
+    );
 
   return program;
 }

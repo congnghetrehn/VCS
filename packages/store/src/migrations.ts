@@ -25,7 +25,11 @@
 // history_samples (lịch sử trend sim time theo epoch, UPDATE chặn
 // tuyệt đối, DELETE chỉ qua permit một lần cùng transaction với
 // audit — retention không tự xóa ngầm) + history_delete_permits;
-// calibrations/training_sessions hoãn tới phase sở hữu. Forward-only:
+// v11 (P6.4.6, Q2=A docs/plans/P6.4.6.md) thêm training_sessions +
+// training_events chỉ-thêm (phiên đã đóng không UPDATE, sự kiện không
+// UPDATE, DELETE chỉ qua permit engineer + lý do + audit) +
+// training_delete_permits; calibrations hoãn tới phase sở hữu.
+// Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
 // tầng C (docs/AUTONOMY.md mục 2.10).
@@ -261,7 +265,6 @@ CREATE INDEX IF NOT EXISTS idx_recordings_created ON recordings(created);
 CREATE INDEX IF NOT EXISTS idx_run_traces_run ON run_traces(run_id);
 `;
 
-
 const SCHEMA_V3 = `
 ALTER TABLE runs ADD COLUMN actor TEXT;
 ALTER TABLE runs ADD COLUMN role TEXT;
@@ -425,7 +428,6 @@ WHEN EXISTS (SELECT 1 FROM baselines WHERE gate_run_id = OLD.id)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: run thuộc baseline đã khóa hoặc là gate run của baseline, không xóa được'); END;
 `;
 
-
 const SCHEMA_V5 = `
 ALTER TABLE fat_sessions ADD COLUMN procedure_hash TEXT;
 ALTER TABLE fat_sessions ADD COLUMN snapshot_artifact TEXT REFERENCES artifacts(id);
@@ -544,7 +546,6 @@ WHEN (OLD.state = 'closed' AND NEW.state IS NOT OLD.state)
   OR (OLD.state = 'signed' AND NEW.state NOT IN ('signed','closed'))
 BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT signed chỉ đi closed, closed là bất biến'); END;
 `;
-
 
 const SCHEMA_V7 = `
 -- Rebuild runs thêm kind 'mutation' vào CHECK (SQLite không ALTER
@@ -695,7 +696,6 @@ BEFORE DELETE ON alarms_history
 BEGIN SELECT RAISE(ABORT, 'STO-E002: alarms_history là chỉ-thêm, không DELETE được'); END;
 `;
 
-
 const SCHEMA_V9 = `
 CREATE TABLE IF NOT EXISTS operator_actions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -768,6 +768,84 @@ BEFORE DELETE ON history_epochs
 BEGIN SELECT RAISE(ABORT, 'STO-E002: history_epochs là vết epoch, không DELETE được'); END;
 `;
 
+const SCHEMA_V11 = `
+CREATE TABLE IF NOT EXISTS training_sessions (
+  id TEXT PRIMARY KEY,
+  scenario_id TEXT NOT NULL,
+  scenario_hash TEXT NOT NULL,
+  scenario_json TEXT NOT NULL,
+  trainee TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_role TEXT NOT NULL CHECK (created_role IN ('engineer','witness','instructor','trainee')),
+  state TEXT NOT NULL CHECK (state IN ('running','finished','aborted')),
+  official INTEGER NOT NULL CHECK (official IN (0,1)),
+  model_approved INTEGER NOT NULL CHECK (model_approved IN (0,1)),
+  started_wall_at TEXT NOT NULL,
+  ended_wall_at TEXT,
+  verdict TEXT CHECK (verdict IN ('pass','fail')),
+  score_percent REAL,
+  result_json TEXT,
+  result_hash TEXT,
+  CHECK (official = 0 OR model_approved = 1),
+  CHECK ((state = 'running' AND ended_wall_at IS NULL AND verdict IS NULL AND score_percent IS NULL AND result_json IS NULL AND result_hash IS NULL)
+      OR (state = 'finished' AND ended_wall_at IS NOT NULL AND verdict IS NOT NULL AND score_percent IS NOT NULL AND result_json IS NOT NULL AND result_hash IS NOT NULL)
+      OR (state = 'aborted' AND ended_wall_at IS NOT NULL AND verdict IS NULL AND score_percent IS NULL AND result_json IS NULL AND result_hash IS NULL))
+);
+CREATE INDEX IF NOT EXISTS idx_training_sessions_trainee ON training_sessions(trainee, started_wall_at, id);
+CREATE INDEX IF NOT EXISTS idx_training_sessions_scenario ON training_sessions(scenario_id, started_wall_at, id);
+CREATE TABLE IF NOT EXISTS training_events (
+  session_id TEXT NOT NULL REFERENCES training_sessions(id),
+  seq INTEGER NOT NULL CHECK (seq >= 0),
+  event_id TEXT,
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  kind TEXT NOT NULL CHECK (kind IN ('action','alarm','tag')),
+  payload_json TEXT NOT NULL,
+  wall_at TEXT NOT NULL,
+  PRIMARY KEY (session_id, seq)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_training_events_event_id
+  ON training_events(session_id, event_id) WHERE event_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS training_delete_permits (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  actor TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+
+-- Training chỉ-thêm (P6.4.6 Q2=A): sự kiện không UPDATE; không thêm
+-- sự kiện vào phiên đã đóng; phiên chỉ UPDATE một lần running ->
+-- finished/aborted (trigger chặn mọi UPDATE khi OLD đã đóng và chặn
+-- đổi định danh/đóng dấu official/model_approved/scenario); DELETE
+-- chỉ qua permit một lần cùng transaction với audit (engineer + lý do).
+CREATE TRIGGER IF NOT EXISTS trg_training_events_no_update
+BEFORE UPDATE ON training_events
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_events là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_events_no_insert_closed
+BEFORE INSERT ON training_events
+WHEN EXISTS (SELECT 1 FROM training_sessions WHERE id = NEW.session_id AND state != 'running')
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không thêm sự kiện vào phiên training đã đóng'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_events_no_delete
+BEFORE DELETE ON training_events
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_events chỉ xóa qua đường engineer + lý do + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_sessions_no_update_closed
+BEFORE UPDATE ON training_sessions
+WHEN OLD.state != 'running'
+BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên training đã đóng là append-only, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_sessions_no_rewrite_identity
+BEFORE UPDATE ON training_sessions
+WHEN NEW.id IS NOT OLD.id OR NEW.scenario_id IS NOT OLD.scenario_id
+  OR NEW.scenario_hash IS NOT OLD.scenario_hash OR NEW.scenario_json IS NOT OLD.scenario_json
+  OR NEW.trainee IS NOT OLD.trainee OR NEW.created_by IS NOT OLD.created_by
+  OR NEW.created_role IS NOT OLD.created_role
+  OR NEW.official IS NOT OLD.official OR NEW.model_approved IS NOT OLD.model_approved
+  OR NEW.started_wall_at IS NOT OLD.started_wall_at OR NEW.state = 'running'
+BEGIN SELECT RAISE(ABORT, 'STO-E002: không sửa định danh/đóng dấu phiên training, chỉ đóng phiên một lần'); END;
+CREATE TRIGGER IF NOT EXISTS trg_training_sessions_no_delete
+BEFORE DELETE ON training_sessions
+WHEN NOT EXISTS (SELECT 1 FROM training_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: training_sessions chỉ xóa qua đường engineer + lý do + audit'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -775,10 +853,16 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
   { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
   { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
-  { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
+  {
+    version: 7,
+    name: 'schema-v7-mutation-runs-results-classifications',
+    sql: SCHEMA_V7,
+    foreignKeysOff: true,
+  },
   { version: 8, name: 'schema-v8-alarms-history-append-only', sql: SCHEMA_V8 },
   { version: 9, name: 'schema-v9-operator-actions-append-only', sql: SCHEMA_V9 },
   { version: 10, name: 'schema-v10-history-samples-append-only', sql: SCHEMA_V10 },
+  { version: 11, name: 'schema-v11-training-sessions-events-append-only', sql: SCHEMA_V11 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;
