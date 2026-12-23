@@ -157,6 +157,15 @@ test('AlarmList P6.4.2: banner, bulk ack, lịch sử/thống kê/cấu hình/g�
   const serious = axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(serious).toEqual([]);
 
+  // Ảnh Help/acceptance phải thấy đầu trang AlarmList (gate P6.4.2:
+  // bản đầu chụp giữa trang, bảng cấu hình bị cắt trái).
+  await page.getByTestId('alarm-list-view').evaluate((el) => {
+    el.scrollIntoView({ block: 'start' });
+    let node: HTMLElement | null = el.parentElement;
+    while (node !== null) { node.scrollTop = 0; node = node.parentElement; }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(300);
   await page.screenshot({ path: join(shotDir, 'alarm-list.png'), fullPage: true });
   await page.screenshot({
     path: join(process.cwd(), 'apps', 'web', 'public', 'help', 'alarm-list-light.png'),

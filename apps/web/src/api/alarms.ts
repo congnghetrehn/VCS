@@ -240,7 +240,10 @@ export function commitAlarmSuggest(
 }
 
 /** Tải xuất lịch sử CSV/JSON (kèm auth) thành file tải xuống. */
-export async function downloadAlarmHistory(format: 'csv' | 'json', query: string): Promise<void> {
+export async function downloadAlarmHistory(
+  format: 'csv' | 'json',
+  query: string,
+): Promise<{ total: number; truncated: boolean }> {
   const res = await fetch(`/api/v1/alarms/history/export?format=${format}&${query}`, {
     headers: authHeaders(),
   });
@@ -252,4 +255,10 @@ export async function downloadAlarmHistory(format: 'csv' | 'json', query: string
   a.download = `alarms-history.${format}`;
   a.click();
   URL.revokeObjectURL(url);
+  // Trần xuất phải lộ ra UI (gate P6.4.2): CSV không mang cờ
+  // truncated trong thân file, chỉ header x-vcs-* của server.
+  return {
+    total: Number(res.headers.get('x-vcs-total') ?? '0'),
+    truncated: res.headers.get('x-vcs-truncated') === 'true',
+  };
 }

@@ -184,9 +184,14 @@ describe('gate P6.4.1/P6.4.2: replay không nhân đôi lịch sử + journal ac
     svc.engine.step(0, 1000);
     expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
     expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
-    svc.ack('ALM_FN', { actor: 'e', role: 'engineer' });
+    // Gate P6.4.2: ack thật qua service trong lúc replay bị chặn 409
+    // (không nuốt lịch sử/journal mà vẫn audit); replay áp thẳng
+    // engine như applier thật thì không nhân đôi hàng gốc.
+    expect(() => svc.ack('ALM_FN', { actor: 'e', role: 'engineer' }))
+      .toThrow(/đang replay/);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    svc.engine.ack('ALM_FN', 'e', 'engineer');
     expect(svc.engine.stateOf('ALM_FN')).toBe('active-ack');
-    // P6.4.2: ack replay từ journal không nhân đôi hàng gốc.
     expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
     resume();
     resume(); // idempotent
@@ -288,6 +293,33 @@ alarms:
     expect(suggestion).toBeDefined();
     await svc.commitSuggest([suggestion?.def.id as string], r.etag, { actor: 'e', role: 'engineer' });
     expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toContain('chatteringTransitions: 5');
+  });
+
+  it('gate P6.4.2: CSV export chống formula injection qua actor, số âm giữ nguyên', () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    svc.ack('ALM_FN', { actor: '=2+5+cmd', role: 'engineer' });
+    const csv = svc.historyExport('csv', {});
+    expect(csv.body).not.toMatch(/,=2\+5/);
+    expect(csv.body).toContain("'=2+5+cmd");
+  });
+
+  it('gate P6.4.2: hai updateConfig đồng thời cùng etag — đúng một thắng, một 409', async () => {
+    const { dir, svc } = setup({ FN01_FAULT: false, TEMP: 100 });
+    const mk = (msg: string) => parseAlarmsYaml(`classes: { warning: { priority: 3, color: token:warn } }
+alarms:
+  - { id: ALM_FN, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: "${msg}", en: "${msg}" } }
+`).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    const rs = await Promise.allSettled([
+      svc.updateConfig(mk('AAAA'), null, { actor: 'e', role: 'engineer' }),
+      svc.updateConfig(mk('BBBB'), null, { actor: 'e', role: 'engineer' }),
+    ]);
+    expect(rs.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = rs.filter((r) => r.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({ status: 409 });
+    const text = readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8');
+    expect(text.includes('AAAA') !== text.includes('BBBB')).toBe(true);
   });
 
   it('route quyền: trainee stats/config đọc 200, bulk ack 403; witness PUT config 403', async () => {

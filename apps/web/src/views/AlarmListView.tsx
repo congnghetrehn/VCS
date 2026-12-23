@@ -326,12 +326,18 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                 {t(lang, 'alarm.history.load')}
               </Button>
               <Button data-testid="alarm-history-export-csv" onClick={() => {
-                void run(async () => { await downloadAlarmHistory('csv', historyQuery()); });
+                void run(async () => {
+                  const r = await downloadAlarmHistory('csv', historyQuery());
+                  if (r.truncated) setNotice(`${t(lang, 'alarm.history.truncated')} (${String(r.total)})`);
+                });
               }}>
                 {t(lang, 'alarm.history.exportCsv')}
               </Button>
               <Button data-testid="alarm-history-export-json" onClick={() => {
-                void run(async () => { await downloadAlarmHistory('json', historyQuery()); });
+                void run(async () => {
+                  const r = await downloadAlarmHistory('json', historyQuery());
+                  if (r.truncated) setNotice(`${t(lang, 'alarm.history.truncated')} (${String(r.total)})`);
+                });
               }}>
                 {t(lang, 'alarm.history.exportJson')}
               </Button>

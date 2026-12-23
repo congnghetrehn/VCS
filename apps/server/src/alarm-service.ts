@@ -197,6 +197,7 @@ export class AlarmService {
   #etag: string | null;
   #diagnostics: Diagnostic[] = [];
   #historySuspended = 0;
+  #writeChain: Promise<unknown> = Promise.resolve();
 
   constructor(opts: AlarmServiceOptions) {
     this.#opts = opts;
@@ -216,8 +217,11 @@ export class AlarmService {
    * Tạm ngưng ghi lịch sử khi replay bản ghi trong phiên live (P6.4.2
    * journal ack/shelve): mọi transition kể cả ack có actor đều không
    * ghi hàng mới — hàng gốc đã có lúc ghi thật, replay chỉ tái tạo
-   * trạng thái. Cũng chặn ghi journal/audit nhân đôi qua ack() trong
-   * lúc replay. Trả hàm khôi phục (idempotent).
+   * trạng thái. Replay áp ack/shelve thẳng vào engine (applier),
+   * không qua ack()/shelve()/unshelve() của service: thao tác thật
+   * qua API trong lúc replay bị chặn 409 (gate P6.4.2) thay vì bị
+   * nuốt lịch sử/journal mà vẫn ghi audit. Trả hàm khôi phục
+   * (idempotent).
    */
   suspendHistory(): () => void {
     this.#historySuspended += 1;
@@ -297,11 +301,18 @@ export class AlarmService {
     }
   }
 
-  ack(id: string, actor: AlarmActor): { diagnostics: Diagnostic[] } {
-    const r = this.#wrap(() => this.engine.ack(id, actor.actor, actor.role));
-    if (this.#historySuspended === 0) {
-      this.#opts.recordJournal?.({ kind: 'alarm.ack', alarmId: id, actor: actor.actor, role: actor.role });
+  #assertNotReplaying(op: string, id: string): void {
+    if (this.#historySuspended > 0) {
+      throw new AlarmServiceError(409, [
+        almDiag('ALM-E009', `${op} alarm ${id} bị chặn: phiên đang replay bản ghi (lịch sử alarm tạm ngưng) — chờ replay xong rồi thao tác lại, chưa áp dụng gì`),
+      ]);
     }
+  }
+
+  ack(id: string, actor: AlarmActor): { diagnostics: Diagnostic[] } {
+    this.#assertNotReplaying('ack', id);
+    const r = this.#wrap(() => this.engine.ack(id, actor.actor, actor.role));
+    this.#opts.recordJournal?.({ kind: 'alarm.ack', alarmId: id, actor: actor.actor, role: actor.role });
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.ack', entity: id,
       detail: { kind: r.event.kind, simMs: r.event.simMs },
@@ -310,12 +321,11 @@ export class AlarmService {
   }
 
   shelve(id: string, durationMs: number, actor: AlarmActor): void {
+    this.#assertNotReplaying('shelve', id);
     const event = this.#wrap(() => this.engine.shelve(id, durationMs, actor.actor, actor.role));
-    if (this.#historySuspended === 0) {
-      this.#opts.recordJournal?.({
-        kind: 'alarm.shelve', alarmId: id, actor: actor.actor, role: actor.role, durationMs,
-      });
-    }
+    this.#opts.recordJournal?.({
+      kind: 'alarm.shelve', alarmId: id, actor: actor.actor, role: actor.role, durationMs,
+    });
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.shelve', entity: id,
       detail: { durationMs, simMs: event.simMs },
@@ -323,10 +333,9 @@ export class AlarmService {
   }
 
   unshelve(id: string, actor: AlarmActor): void {
+    this.#assertNotReplaying('unshelve', id);
     const event = this.#wrap(() => this.engine.unshelve(id, actor.actor, actor.role));
-    if (this.#historySuspended === 0) {
-      this.#opts.recordJournal?.({ kind: 'alarm.unshelve', alarmId: id, actor: actor.actor, role: actor.role });
-    }
+    this.#opts.recordJournal?.({ kind: 'alarm.unshelve', alarmId: id, actor: actor.actor, role: actor.role });
     this.#opts.audit({
       actor: actor.actor, role: actor.role, action: 'alarm.unshelve', entity: id,
       detail: { simMs: event.simMs },
@@ -446,7 +455,13 @@ export class AlarmService {
       };
     }
     const esc = (v: string | number | boolean | undefined | null): string => {
-      const text = v === undefined || v === null ? '' : String(v);
+      const raw = v === undefined || v === null ? '' : String(v);
+      // Chống CSV formula injection (gate P6.4.2): actor lấy từ header
+      // x-vcs-actor do người gọi đặt — chuỗi bắt đầu =/+/-/@ (kể cả
+      // sau khoảng trắng/tab) mở bằng Excel/Sheets sẽ thành công thức.
+      // Tiền tố dấu nháy đơn giữ nguyên văn hiển thị; số âm thật
+      // (kiểu number) không bị đụng.
+      const text = typeof v === 'string' && /^\s*[=+\-@]/.test(raw) ? `'${raw}` : raw;
       return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
     };
     const lines = [
@@ -491,11 +506,30 @@ export class AlarmService {
   }
 
   /**
+   * Hàng đợi ghi cấu hình (gate P6.4.2): hai PUT/commit đồng thời
+   * cùng expectedEtag phải tuần tự — nếu không cả hai cùng qua kiểm
+   * etag trước khi ghi và bản ghi sau đè lặng bản trước, phá đúng
+   * mục đích etag. Lỗi của lượt trước không chặn lượt sau.
+   */
+  async #writeConfig(
+    buildNext: () => { next: AlarmsFile; auditDetail: Record<string, unknown> } | Promise<{ next: AlarmsFile; auditDetail: Record<string, unknown> }>,
+    expectedEtag: string | null,
+    actor: AlarmActor,
+    auditAction: string,
+  ): Promise<{ etag: string }> {
+    const run = this.#writeChain.then(() =>
+      this.#writeConfigInner(buildNext, expectedEtag, actor, auditAction),
+    );
+    this.#writeChain = run.catch(() => undefined);
+    return run;
+  }
+
+  /**
    * Ghi alarms.yaml atomic dùng chung commit gợi ý + sửa cấu hình
    * (P6.4.2 Q3): etag bộ nhớ + etag đĩa + symlink thoát gốc + validate
    * compile + parse lại file ghi ra; bất kỳ lỗi nào = không ghi gì.
    */
-  async #writeConfig(
+  async #writeConfigInner(
     buildNext: () => { next: AlarmsFile; auditDetail: Record<string, unknown> } | Promise<{ next: AlarmsFile; auditDetail: Record<string, unknown> }>,
     expectedEtag: string | null,
     actor: AlarmActor,
