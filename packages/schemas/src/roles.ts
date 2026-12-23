@@ -45,6 +45,16 @@ export const ROLES: readonly Role[] = roleSchema.options;
  * - manageWorkspace: tạo/mở/đóng/nạp lại/nhân bản/lưu trữ dự án
  *   (P6.0.3 Q1=A: chỉ engineer; witness/instructor xem danh sách qua
  *   viewData, trainee không thấy).
+ * - manageTraining: quản trị kịch bản/action map + tạo/chấm phiên
+ *   cho trainee (P6.4.6 Q3=A: engineer/instructor).
+ * - runTraining: chạy phiên training (engineer/instructor/trainee;
+ *   trainee chỉ phiên của mình — ép ở service theo actor).
+ * - viewTraining: xem phiên/điểm (mọi vai; trainee chỉ của mình,
+ *   witness xem không ghi).
+ * - approveTrainingModel: duyệt modelApproved (chỉ engineer —
+ *   kỹ sư quá trình duyệt mô hình trước khi chấm chính thức).
+ * - deleteTraining: xóa tường minh phiên + kết quả (chỉ engineer,
+ *   kèm lý do + audit; giữ vô hạn nếu không xóa).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -67,6 +77,11 @@ export const actionSchema = z.enum([
   'deleteOperatorLog',
   'exportTrend',
   'deleteHistory',
+  'manageTraining',
+  'runTraining',
+  'viewTraining',
+  'approveTrainingModel',
+  'deleteTraining',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -85,6 +100,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'ackAlarm',
     'viewOperatorLog',
     'exportTrend',
+    'viewTraining',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -95,8 +111,18 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'ackAlarm',
     'viewOperatorLog',
     'exportTrend',
+    'manageTraining',
+    'runTraining',
+    'viewTraining',
   ]),
-  trainee: new Set<Action>(['operateHmi', 'observeHmi', 'writeTag', 'viewAlarms']),
+  trainee: new Set<Action>([
+    'operateHmi',
+    'observeHmi',
+    'writeTag',
+    'viewAlarms',
+    'runTraining',
+    'viewTraining',
+  ]),
 };
 
 /** Kiểm quyền thuần: vai `role` có được làm `action` không (§3.4). */

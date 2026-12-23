@@ -2018,6 +2018,16 @@ export const ALM_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'ALM-W002': { severity: 'warning', title: 'Ghi ackWriteTag thất bại', hint: 'Ack đã ghi lịch sử nhưng ghi tag xác nhận cho PLC lỗi; kiểm quyền ghi/owner của tag và trạng thái controller.' },
 });
 
+/** Training engine M6 §10.5 (P6.4.6). */
+export const TRN_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TRN-E001': { severity: 'error', title: 'Định nghĩa training YAML không hợp lệ (schema strict)', hint: 'Sửa training/scenarios/*.yaml, training/actions.yaml hoặc training/model.yaml theo schema: khóa lạ là lỗi (kiểm chính tả trường), response bắt buộc trigger+expect+within, sequence expect ≥2 action không lặp, avoid bắt buộc forbid. Xem docs/plans/P6.4.6.md mục 4.' },
+  'TRN-E002': { severity: 'error', title: 'Tham chiếu training không tồn tại hoặc trùng id/tên', hint: 'Khai action trong training/actions.yaml trước khi kịch bản tham chiếu, hoặc đổi id rule/kịch bản/tên action trùng. Không chấm lặng theo tên tag.' },
+  'TRN-E003': { severity: 'error', title: 'Phiên training không tồn tại hoặc đã đóng', hint: 'Kiểm id phiên; phiên đã finish/aborted là append-only, không ghi thêm sự kiện — tạo phiên mới nếu cần chạy lại.' },
+  'TRN-E004': { severity: 'error', title: 'Sự kiện training không hợp lệ hoặc không khớp action map', hint: 'Sự kiện cần simMs nguyên ≥0 và đúng dạng action/alarm/tag, hoặc tagWrite/ackAlarm/faceplate khớp một action đã khai trong training/actions.yaml.' },
+  'TRN-E005': { severity: 'error', title: 'Mô hình chưa được phê duyệt cho huấn luyện chính thức (modelApproved)', hint: 'Engineer duyệt training/model.yaml (modelApproved: true kèm approvedBy/approvedAt) trước khi tạo phiên official; phiên practice vẫn chạy được và ghi rõ official=false, không phải bằng chứng chính thức.' },
+  'TRN-E006': { severity: 'error', title: 'Ghi file training xung đột etag hoặc đường dẫn không an toàn', hint: 'Nạp lại file để lấy etag hiện tại rồi ghi lại; chỉ ghi trong training/ của dự án, không symlink/traversal/.vcs. Không ghi đè lặng.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

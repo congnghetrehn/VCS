@@ -25,6 +25,11 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     deleteOperatorLog: true,
     exportTrend: true, // P6.4.4 Q3=A
     deleteHistory: true,
+    manageTraining: true, // P6.4.6 Q3=A
+    runTraining: true,
+    viewTraining: true,
+    approveTrainingModel: true,
+    deleteTraining: true,
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -47,6 +52,11 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     deleteOperatorLog: false,
     exportTrend: true, // P6.4.4 Q3=A
     deleteHistory: false,
+    manageTraining: false, // P6.4.6: witness chỉ xem training
+    runTraining: false,
+    viewTraining: true,
+    approveTrainingModel: false,
+    deleteTraining: false,
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -69,6 +79,11 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     deleteOperatorLog: false,
     exportTrend: true,
     deleteHistory: false,
+    manageTraining: true, // P6.4.6 Q3=A
+    runTraining: true,
+    viewTraining: true,
+    approveTrainingModel: false, // chỉ engineer duyệt model
+    deleteTraining: false,
   },
   trainee: {
     viewData: false,
@@ -91,6 +106,11 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     deleteOperatorLog: false,
     exportTrend: false, // trainee xem live, không xuất
     deleteHistory: false,
+    manageTraining: false, // P6.4.6: trainee chỉ phiên của mình
+    runTraining: true,
+    viewTraining: true,
+    approveTrainingModel: false,
+    deleteTraining: false,
   },
 };
 
