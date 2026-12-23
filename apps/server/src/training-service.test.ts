@@ -204,8 +204,9 @@ describe('TrainingService + routes', () => {
     const id = created.json<{ session: { id: string; trainee: string } }>().session.id;
     expect(created.json<{ session: { trainee: string } }>().session.trainee).toBe('hv1');
 
-    // P6.4.7 Q1=A nguồn tin cậy: sự kiện chuẩn hóa tag/alarm do
-    // instructor/system ghi; trainee chỉ gửi HMI thô qua action map.
+    // P6.4.7 Q1=A nguồn tin cậy: trainee không ghi sự kiện trực
+    // tiếp qua API (kể cả thô); instructor ghi hộ/replay qua action
+    // map kèm actor trainee, thao tác thật vào qua ingest tự động.
     const systemEvents = [
       { kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, eventId: 'e0' },
       { kind: 'alarm', id: 'ALM_FN01_FAULT', state: 'active', simMs: 10_000, eventId: 'e1' },
@@ -218,15 +219,15 @@ describe('TrainingService + routes', () => {
     });
     expect(sysAppended.statusCode).toBe(200);
     const events = [
-      { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 30_000, eventId: 'e2' },
-      { kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 40_000, eventId: 'e3' },
-      { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 90_000, eventId: 'e4' },
-      { kind: 'tagWrite', tag: 'HMI_START_CR01', value: true, simMs: 300_000, eventId: 'e5' },
+      { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 30_000, eventId: 'e2', actor: 'hv1' },
+      { kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 40_000, eventId: 'e3', actor: 'hv1' },
+      { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 90_000, eventId: 'e4', actor: 'hv1' },
+      { kind: 'tagWrite', tag: 'HMI_START_CR01', value: true, simMs: 300_000, eventId: 'e5', actor: 'hv1' },
     ];
     const appended = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events },
     });
     expect(appended.statusCode).toBe(200);
@@ -238,7 +239,7 @@ describe('TrainingService + routes', () => {
     const resent = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events },
     });
     expect(resent.json<{ inserted: number; duplicates: number }>()).toMatchObject({
@@ -508,7 +509,7 @@ describe('TrainingService + routes', () => {
     await h2.fastify.close();
   });
 
-  it('gate probe: trainee không giả mạo actor sự kiện; instructor ghi hộ giữ actor khai', async () => {
+  it('gate probe: trainee ghi sự kiện trực tiếp 403; instructor ghi hộ giữ actor khai', async () => {
     const h = setup();
     const created = await h.fastify.inject({
       method: 'POST',
@@ -522,13 +523,15 @@ describe('TrainingService + routes', () => {
       url: `/api/v1/training/sessions/${id}/events`,
       headers: headers(h, 'trainee', 'hv1'),
       payload: {
-        // P6.4.7 Q1: trainee chỉ HMI thô; actor giả mạo bị ép về hv1.
+        // P6.4.7 Q1 + gate probe: khai báo thô qua API không phải
+        // thao tác thật — trainee bị 403 TRN-E007, không ghi gì.
         events: [
           { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 0, actor: 'gv1-gia-mao' },
         ],
       },
     });
-    expect(spoof.statusCode).toBe(200);
+    expect(spoof.statusCode).toBe(403);
+    expect(spoof.json<{ error: { code: string } }>().error.code).toBe('TRN-E007');
     const byInstructor = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
@@ -541,8 +544,8 @@ describe('TrainingService + routes', () => {
     });
     expect(byInstructor.statusCode).toBe(200);
     const payloads = h.repo.listTrainingEvents(id).map((e) => e.payload as { actor?: string });
-    expect(payloads[0]?.actor).toBe('hv1');
-    expect(payloads[1]?.actor).toBe('he-thong');
+    expect(payloads).toHaveLength(1);
+    expect(payloads[0]?.actor).toBe('he-thong');
     await h.fastify.close();
   });
 
