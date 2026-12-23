@@ -710,6 +710,7 @@ export class AlarmEngine implements SimComponent {
         throw bad(`alarm ${id} lastValue sai kiểu`);
       }
       const prevRate = v['prevRate'];
+      let prevRateParsed: Saved['prevRate'] = null;
       if (prevRate !== null) {
         if (typeof prevRate !== 'object') throw bad(`alarm ${id} prevRate sai kiểu`);
         const pr = prevRate as Record<string, unknown>;
@@ -717,6 +718,7 @@ export class AlarmEngine implements SimComponent {
             typeof pr['simMs'] !== 'number' || !Number.isFinite(pr['simMs']) || pr['simMs'] < 0) {
           throw bad(`alarm ${id} prevRate sai kiểu`);
         }
+        prevRateParsed = { value: pr['value'], simMs: pr['simMs'] };
       }
       parsed.set(id, {
         state: v['state'] as AlarmState,
@@ -728,7 +730,7 @@ export class AlarmEngine implements SimComponent {
         shelvedUntilMs: v['shelvedUntilMs'] as number | null,
         deferred: v['deferred'],
         lastValue,
-        prevRate,
+        prevRate: prevRateParsed,
       });
     }
     this.reset();
