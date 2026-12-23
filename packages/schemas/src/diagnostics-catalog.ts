@@ -1975,6 +1975,16 @@ export const INTAKE_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Tag intake không ánh xạ được vào tags.yaml (staging bỏ qua)',
     hint: 'Tag program-scope/interface, thiếu địa chỉ, kiểu UDT/array/struct hoặc tên không hợp lệ không tự đổi tên/kiểu im lặng. Xem lý do từng tag trong preview staging; cần thì khai tay trong tags.yaml hoặc qua exporter Openness.',
   },
+  'INTAKE-E018': {
+    severity: 'error',
+    title: 'Diff tư vấn không hợp lệ (snapshot không so được/baseline treo)',
+    hint: 'Chỉ so hai snapshot cùng đường đọc rung (cùng modelVersion/convention); baseline tư vấn trỏ archive đã xóa hoặc fingerprint/hash lệch ghim cũng bị chặn. Intake lại cả hai bằng cùng version rung, hoặc đặt baseline mới từ archive còn trong sổ. Diff chéo định dạng có false diff đã biết, không kết luận tự động.',
+  },
+  'INTAKE-W006': {
+    severity: 'warning',
+    title: 'Nhãn evidence-grade tư vấn bị chặn vì độ phủ chưa đủ',
+    hint: 'Protected/opaque, diagnostic error/warning, pendingEdits, export không full hoặc version rung lệch đều chặn nhãn evidence-grade; lý do từng mục nằm trong báo cáo diff. Nhãn này chỉ là tư vấn theo độ phủ model rung, không thay baseline/chữ ký FAT và không kết luận FAT.',
+  },
   'INTAKE-I001': { severity: 'info', title: 'Rung báo diagnostic mức info khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết.' },
 });
 

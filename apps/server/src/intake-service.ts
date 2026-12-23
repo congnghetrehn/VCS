@@ -22,17 +22,27 @@ import {
   SOURCES_FILE,
   parseSourcesFile,
   removeSource,
+  removeIntakeBaseline,
   serializeSourcesFile,
   slugifySourceId,
   uniqueSourceId,
+  upsertIntakeBaseline,
   upsertSource,
 } from '@vcs/analysis';
 import {
+  buildIntakeDiffPackage,
+  diffIntakeSnapshots,
   inspectArchiveWithViewer,
   parseIntakeSnapshot,
+  renderIntakeDiffHtml,
+  renderIntakeDiffJson,
+  renderIntakeDiffXlsx,
   safetyNetCheck,
   serializeTags,
   type InspectArchiveOptions,
+  type IntakeDiff,
+  type IntakeDiffExportFormat,
+  type IntakeDiffReportMeta,
   type IntakeInspectWithViewerResult,
   type IntakeTag,
   type IntakeViewerSnapshot,
@@ -47,6 +57,7 @@ import {
   projectSchema,
   tagsFileSchema,
   type Diagnostic,
+  type IntakeBaseline,
   type Role,
   type TagDef,
   type SourceEntry,
@@ -539,6 +550,198 @@ export class IntakeService {
       tagsHash: createHash('sha256').update(newText).digest('hex'),
       summary: preview.summary,
     };
+  }
+
+  // ------------------------------------------------- baseline/diff P6.8.3
+
+  /** Baseline tư vấn kèm trạng thái tham chiếu archive còn hay treo. */
+  listBaselines(): Array<{ baseline: IntakeBaseline; archivePresent: boolean }> {
+    const file = this.readLedger();
+    const archiveIds = new Set(
+      file.sources.filter((s) => s.kind === 'plc-archive').map((s) => s.id),
+    );
+    return (file.intakeBaselines ?? []).map((baseline) => ({
+      baseline,
+      archivePresent: archiveIds.has(baseline.archiveId),
+    }));
+  }
+
+  /**
+   * Đặt baseline tư vấn từ archive đã intake (Q2=A): ghim fingerprint/
+   * hash tại thời điểm đặt vào sổ + audit; không khóa FAT, xóa được.
+   */
+  async createBaseline(input: {
+    archiveId: string;
+    name?: string;
+    note?: string;
+    actor: IntakeActor;
+  }): Promise<IntakeBaseline> {
+    const { entry, snapshot } = await this.get(input.archiveId);
+    const intake = entry.intake;
+    if (intake === undefined || entry.hash === undefined) {
+      throw intakeError(422, 'INTAKE-E018', `archive '${input.archiveId}' thiếu khối intake/hash để đặt baseline tư vấn`);
+    }
+    const name = (input.name ?? `Baseline ${entry.name}`).trim().slice(0, 200);
+    if (name === '') {
+      throw intakeError(422, 'INTAKE-E018', 'tên baseline tư vấn không được rỗng');
+    }
+    const file = this.readLedger();
+    const id = uniqueSourceId(
+      slugifySourceId(name, 'plc-archive'),
+      new Set([
+        ...file.sources.map((s) => s.id),
+        ...(file.intakeBaselines ?? []).map((b) => b.id),
+      ]),
+    );
+    const baseline: IntakeBaseline = {
+      id,
+      name,
+      archiveId: entry.id,
+      fingerprint: intake.fingerprint,
+      fileSha256: entry.hash,
+      ...(intake.rungVersion !== undefined ? { rungVersion: intake.rungVersion } : {}),
+      modelVersion: intake.modelVersion,
+      ...(input.note !== undefined && input.note.trim() !== ''
+        ? { note: input.note.trim().slice(0, 1000) }
+        : {}),
+      createdAt: this.#now().toISOString(),
+      createdBy: input.actor.actor,
+    };
+    if (snapshot.fingerprint !== baseline.fingerprint) {
+      throw intakeError(422, 'INTAKE-E018', `snapshot '${entry.id}' lệch fingerprint sổ — không đặt baseline`);
+    }
+    this.writeLedger(upsertIntakeBaseline(file, baseline));
+    this.#audit({
+      actor: input.actor.actor,
+      role: input.actor.role,
+      action: 'intake.baseline_created',
+      entity: id,
+      detail: { archiveId: entry.id, fingerprint: baseline.fingerprint, name },
+    });
+    return baseline;
+  }
+
+  removeBaseline(id: string, actor: IntakeActor): IntakeBaseline {
+    const file = this.readLedger();
+    const baseline = (file.intakeBaselines ?? []).find((b) => b.id === id);
+    if (baseline === undefined) {
+      throw intakeError(404, 'INTAKE-E018', `không tìm thấy baseline tư vấn '${id}' trong sổ nguồn`);
+    }
+    this.writeLedger(removeIntakeBaseline(file, id));
+    this.#audit({
+      actor: actor.actor,
+      role: actor.role,
+      action: 'intake.baseline_removed',
+      entity: id,
+      detail: { archiveId: baseline.archiveId, fingerprint: baseline.fingerprint },
+    });
+    return baseline;
+  }
+
+  /**
+   * Diff tư vấn hai archive, hoặc baseline tư vấn (trái) vs archive
+   * (phải). Baseline treo/lệch ghim fingerprint/hash → INTAKE-E018.
+   */
+  async diffArchives(input: {
+    leftId?: string;
+    baselineId?: string;
+    rightId: string;
+  }): Promise<{ diff: IntakeDiff; meta: IntakeDiffReportMeta }> {
+    if (input.leftId !== undefined && input.baselineId !== undefined) {
+      throw intakeError(
+        422,
+        'INTAKE-E018',
+        'diff chỉ nhận một phía trái: leftId hoặc baselineId, không cả hai — bỏ một tham số rồi diff lại',
+      );
+    }
+    let leftId = input.leftId;
+    if (input.baselineId !== undefined) {
+      const baseline = (this.readLedger().intakeBaselines ?? []).find(
+        (b) => b.id === input.baselineId,
+      );
+      if (baseline === undefined) {
+        throw intakeError(404, 'INTAKE-E018', `không tìm thấy baseline tư vấn '${input.baselineId}' trong sổ nguồn`);
+      }
+      const entry = this.readLedger().sources.find(
+        (s) => s.id === baseline.archiveId && s.kind === 'plc-archive',
+      );
+      if (entry === undefined || entry.intake === undefined) {
+        throw intakeError(
+          422,
+          'INTAKE-E018',
+          `baseline tư vấn '${baseline.id}' treo: archive '${baseline.archiveId}' không còn trong sổ — đặt baseline mới từ archive còn hiện diện`,
+        );
+      }
+      if (entry.intake.fingerprint !== baseline.fingerprint || entry.hash !== baseline.fileSha256) {
+        throw intakeError(
+          422,
+          'INTAKE-E018',
+          `archive '${entry.id}' lệch ghim baseline '${baseline.id}' (fingerprint/hash đã đổi) — không so với bản khác im lặng, đặt baseline mới`,
+        );
+      }
+      leftId = entry.id;
+    }
+    if (leftId === undefined || leftId === '') {
+      throw intakeError(422, 'INTAKE-E018', 'diff cần leftId (archive trái) hoặc baselineId');
+    }
+    if (leftId === input.rightId) {
+      throw intakeError(
+        422,
+        'INTAKE-E018',
+        `diff cùng một archive '${leftId}' ở cả hai phía không có ý nghĩa — chọn archive phải khác archive trái/baseline`,
+      );
+    }
+    const [left, right] = await Promise.all([this.get(leftId), this.get(input.rightId)]);
+    const result = diffIntakeSnapshots(left.snapshot, right.snapshot);
+    if (!result.ok) throw new IntakeServiceError(422, result.diagnostics);
+    return {
+      diff: result.diff,
+      meta: {
+        leftId,
+        rightId: input.rightId,
+        ...(input.baselineId !== undefined ? { baselineId: input.baselineId } : {}),
+      },
+    };
+  }
+
+  /** Xuất change report HTML/XLSX/JSON/ZIP (verify được), có audit. */
+  async exportDiff(
+    input: { leftId?: string; baselineId?: string; rightId: string },
+    format: IntakeDiffExportFormat,
+    actor: IntakeActor,
+  ): Promise<{ filename: string; mime: string; bytes: Buffer }> {
+    const { diff, meta } = await this.diffArchives(input);
+    const fullMeta: IntakeDiffReportMeta = { ...meta, generatedAt: this.#now().toISOString() };
+    const base = `intake-diff-${sanitizeFilename(meta.leftId)}-vs-${sanitizeFilename(meta.rightId)}`;
+    let bytes: Buffer;
+    let mime: string;
+    if (format === 'html') {
+      bytes = Buffer.from(renderIntakeDiffHtml(diff, fullMeta), 'utf8');
+      mime = 'text/html; charset=utf-8';
+    } else if (format === 'json') {
+      bytes = Buffer.from(renderIntakeDiffJson(diff, fullMeta), 'utf8');
+      mime = 'application/json; charset=utf-8';
+    } else if (format === 'xlsx') {
+      bytes = await renderIntakeDiffXlsx(diff, fullMeta);
+      mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    } else {
+      bytes = (await buildIntakeDiffPackage(diff, fullMeta)).zip;
+      mime = 'application/zip';
+    }
+    this.#audit({
+      actor: actor.actor,
+      role: actor.role,
+      action: 'intake.diff_exported',
+      entity: meta.rightId,
+      detail: {
+        format,
+        leftId: meta.leftId,
+        ...(meta.baselineId !== undefined ? { baselineId: meta.baselineId } : {}),
+        label: diff.label.grade,
+        summary: diff.summary,
+      },
+    });
+    return { filename: `${base}.${format}`, mime, bytes };
   }
 
   /** Xuất bảng tag CSV/XLSX (controller + program + add-on), có audit. */

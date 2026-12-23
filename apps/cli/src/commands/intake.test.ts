@@ -4,8 +4,8 @@ import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearRungHealthCache } from '@vcs/importers';
-import { intakeDoctorCommand, intakeInspectCommand } from './intake.js';
+import { buildIntakeDiffPackage, clearRungHealthCache, diffIntakeSnapshots, parseIntakeSnapshot } from '@vcs/importers';
+import { intakeDiffCommand, intakeDiffVerifyCommand, intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 
 const onWindows = process.platform === 'win32';
 
@@ -213,5 +213,69 @@ describe.skipIf(onWindows)('vcs intake CLI', () => {
     expect(await intakeInspectCommand(undefined, {})).toBe(3);
     expect(await intakeInspectCommand(archivePath, { timeoutMs: 'abc' })).toBe(3);
     expect(await intakeInspectCommand(archivePath, { timeoutMs: '-5' })).toBe(3);
+  });
+});
+
+describe('vcs intake diff/diff-verify P6.8.3', () => {
+  function snapshotJson(fingerprint: string): string {
+    const counts = {
+      programs: 0, dataTypes: 0, tags: 0, routines: 0, rungs: 0, textLines: 0,
+      modules: 0, tasks: 0, addOns: 0, diagnostics: { error: 0, warning: 0, info: 0 },
+    };
+    return JSON.stringify({
+      schemaVersion: 1, fileName: 'x.zap21', fileSizeBytes: 4,
+      fileSha256: 'a'.repeat(64), fingerprint, rungVersion: '0.1.0', modelVersion: 1,
+      counts, facts: [], diagnostics: [],
+      source: { format: 'TIA Portal project', convention: 'siemens', reader: 'tia', exportKind: 'full' },
+      controller: { name: 'PLC_1' }, controllerTags: [], programs: [], dataTypes: [],
+      addOns: [], tasks: [], modules: [],
+      coverage: {
+        counts, protectedBlocks: [],
+        routinesByBody: { rungs: 0, text: 0, opaque: 0, empty: 0 },
+        opaqueByReason: {}, tagsWithAddress: 0, tagsWithoutAddress: 0,
+        controllerTags: 0, programTags: 0, diagnosticsByCode: {},
+      },
+      xref: [],
+    });
+  }
+
+  it('diff hai snapshot exit 0; snapshot hỏng exit 2; thiếu tham số exit 3', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'vcs-cli-diff-'));
+    const logs: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((...a: unknown[]) => {
+      logs.push(a.map(String).join(' '));
+    });
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const left = join(root, 'left.json');
+      const right = join(root, 'right.json');
+      await writeFile(left, snapshotJson('a'.repeat(64)), 'utf8');
+      await writeFile(right, snapshotJson('b'.repeat(64)), 'utf8');
+      expect(await intakeDiffCommand(left, right)).toBe(0);
+      expect(logs.join('\n')).toContain('không kết luận FAT');
+      // Fingerprint khác mà model rỗng như nhau: nhãn bị chặn, không kết luận không đổi.
+      expect(logs.join('\n')).toContain('advisory-insufficient-coverage');
+      const bad = join(root, 'bad.json');
+      await writeFile(bad, '{"x":1}', 'utf8');
+      expect(await intakeDiffCommand(left, bad)).toBe(2);
+      expect(await intakeDiffCommand(undefined, right)).toBe(3);
+      expect(await intakeDiffCommand(left, left)).toBe(2);
+
+      const parsedLeft = parseIntakeSnapshot(JSON.parse(snapshotJson('a'.repeat(64))) as unknown);
+      const parsedRight = parseIntakeSnapshot(JSON.parse(snapshotJson('b'.repeat(64))) as unknown);
+      const result = diffIntakeSnapshots(parsedLeft, parsedRight);
+      if (!result.ok) throw new Error('diff fixture phải ok');
+      const pkg = await buildIntakeDiffPackage(result.diff, { leftId: 'left', rightId: 'right' });
+      const zipPath = join(root, 'diff.zip');
+      await writeFile(zipPath, pkg.zip);
+      expect(await intakeDiffVerifyCommand(zipPath)).toBe(0);
+      await writeFile(zipPath, Buffer.from('hong'));
+      expect(await intakeDiffVerifyCommand(zipPath)).toBe(3);
+      expect(await intakeDiffVerifyCommand(undefined)).toBe(3);
+    } finally {
+      spy.mockRestore();
+      errSpy.mockRestore();
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

@@ -35,6 +35,8 @@ export {
   sourceProfilePath,
   upsertSource,
   removeSource,
+  upsertIntakeBaseline,
+  removeIntakeBaseline,
   headersMatch,
   lineDiffText,
   type SourceView,

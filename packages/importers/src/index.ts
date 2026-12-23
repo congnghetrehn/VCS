@@ -157,6 +157,31 @@ export type {
 export { buildIntakeXref, buildViewerSnapshot } from './intake/viewer.js';
 export type { ViewerSnapshotInput } from './intake/viewer.js';
 export {
+  buildIntakeDiffPackage,
+  intakeDiffContentHash,
+  renderIntakeDiffHtml,
+  renderIntakeDiffJson,
+  renderIntakeDiffXlsx,
+  verifyIntakeDiffPackage,
+} from './intake/diff-report.js';
+export type {
+  IntakeDiffExportFormat,
+  IntakeDiffPackageManifest,
+  IntakeDiffReportMeta,
+  IntakeDiffVerifyResult,
+} from './intake/diff-report.js';
+export { diffIntakeSnapshots, normalizeOperandText, normalizeQuotedName } from './intake/diff.js';
+export type {
+  IntakeDiff,
+  IntakeDiffCategory,
+  IntakeDiffField,
+  IntakeDiffItem,
+  IntakeDiffKind,
+  IntakeDiffResult,
+  IntakeDiffSide,
+  IntakeDiffState,
+} from './intake/diff.js';
+export {
   clearRungHealthCache,
   findPackagedSidecarDir,
   getRungHealth,

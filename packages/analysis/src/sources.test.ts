@@ -7,12 +7,14 @@ import {
   headersMatch,
   lineDiffText,
   parseSourcesFile,
+  removeIntakeBaseline,
   removeSource,
   serializeSourcesFile,
   slugifySourceId,
   sourceFilePath,
   sourceProfilePath,
   uniqueSourceId,
+  upsertIntakeBaseline,
   upsertSource,
 } from './sources.js';
 
@@ -144,5 +146,35 @@ describe('slug/path/header/diff', () => {
     expect(parsed.diagnostics).toEqual([]);
     expect(parsed.file.sources[0]).toEqual(e);
     expect(serializeSourcesFile(parsed.file)).toBe(text);
+  });
+  it('baseline tư vấn intake roundtrip + upsert/remove giữ sources (P6.8.3)', () => {
+    const baseline = {
+      id: 'baseline-s3', name: 'Baseline S3', archiveId: 's3',
+      fingerprint: 'b'.repeat(64), fileSha256: H1, rungVersion: '0.1.0',
+      modelVersion: 1, note: 'tu van', createdAt: '2026-12-23T00:00:00.000Z',
+      createdBy: 'engineer',
+    };
+    let file = upsertIntakeBaseline({ schemaVersion: 1, sources: [entry()] }, baseline);
+    file = upsertSource(file, entry({ id: 'io-2' }));
+    expect(file.intakeBaselines).toEqual([baseline]);
+    const text = serializeSourcesFile(file);
+    expect(text).toContain('intakeBaselines:');
+    const parsed = parseSourcesFile(text);
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.file.intakeBaselines).toEqual([baseline]);
+    expect(serializeSourcesFile(parsed.file)).toBe(text);
+    const removed = removeIntakeBaseline(parsed.file, 'baseline-s3');
+    expect(removed.intakeBaselines).toEqual([]);
+    expect(serializeSourcesFile(removed)).not.toContain('intakeBaselines');
+    const dup = parseSourcesFile(serializeSourcesFile({
+      schemaVersion: 1, sources: [], intakeBaselines: [baseline, baseline],
+    }));
+    expect(dup.diagnostics.map((d) => d.code)).toEqual(['SRC-E003']);
+    const collide = parseSourcesFile(serializeSourcesFile({
+      schemaVersion: 1,
+      sources: [entry()],
+      intakeBaselines: [{ ...baseline, id: entry().id }],
+    }));
+    expect(collide.diagnostics.map((d) => d.code)).toEqual(['SRC-E003']);
   });
 });

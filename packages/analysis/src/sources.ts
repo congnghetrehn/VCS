@@ -9,6 +9,7 @@ import {
   sourcesFileSchema,
   SRC_CATALOG,
   type Diagnostic,
+  type IntakeBaseline,
   type SourceEntry,
   type SourceKind,
   type SourceStatus,
@@ -57,8 +58,24 @@ export function parseSourcesFile(text: string | undefined): ParseSourcesResult {
     };
   }
   const diagnostics: Diagnostic[] = [];
+  const seenBaselines = new Set<string>();
+  for (const b of parsed.data.intakeBaselines ?? []) {
+    if (seenBaselines.has(b.id)) {
+      diagnostics.push(
+        diag('SRC-E003', 'error', `id baseline tư vấn '${b.id}' trùng trong sổ`, { file: SOURCES_FILE },
+          SRC_CATALOG.get('SRC-E003')?.hint),
+      );
+    }
+    seenBaselines.add(b.id);
+  }
   const seen = new Set<string>();
   for (const s of parsed.data.sources) {
+    if (seenBaselines.has(s.id)) {
+      diagnostics.push(
+        diag('SRC-E003', 'error', `id '${s.id}' trùng giữa nguồn và baseline tư vấn trong sổ`, { file: SOURCES_FILE },
+          SRC_CATALOG.get('SRC-E003')?.hint),
+      );
+    }
     if (seen.has(s.id)) {
       diagnostics.push(
         diag('SRC-E003', 'error', `id nguồn '${s.id}' trùng trong sổ`, { file: SOURCES_FILE },
@@ -121,7 +138,29 @@ export function serializeSourcesFile(file: SourcesFile): string {
       }
       return out;
     });
-  return stringifyYaml({ schemaVersion: 1, sources }, { lineWidth: 0 });
+  const intakeBaselines = [...(file.intakeBaselines ?? [])]
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map((b) => {
+      const out: Record<string, unknown> = {
+        id: b.id,
+        name: b.name,
+        archiveId: b.archiveId,
+        fingerprint: b.fingerprint,
+        fileSha256: b.fileSha256,
+      };
+      if (b.rungVersion !== undefined) out['rungVersion'] = b.rungVersion;
+      out['modelVersion'] = b.modelVersion;
+      if (b.note !== undefined) out['note'] = b.note;
+      out['createdAt'] = b.createdAt;
+      out['createdBy'] = b.createdBy;
+      return out;
+    });
+  return stringifyYaml(
+    intakeBaselines.length > 0
+      ? { schemaVersion: 1, sources, intakeBaselines }
+      : { schemaVersion: 1, sources },
+    { lineWidth: 0 },
+  );
 }
 
 /**
@@ -210,11 +249,25 @@ export function sourceProfilePath(id: string): string {
 /** Thêm/cập nhật một mục (giữ thứ tự còn lại; serialize sẽ sort). */
 export function upsertSource(file: SourcesFile, entry: SourceEntry): SourcesFile {
   const rest = file.sources.filter((s) => s.id !== entry.id);
-  return { schemaVersion: 1, sources: [...rest, entry] };
+  return { ...file, schemaVersion: 1, sources: [...rest, entry] };
 }
 
 export function removeSource(file: SourcesFile, id: string): SourcesFile {
-  return { schemaVersion: 1, sources: file.sources.filter((s) => s.id !== id) };
+  return { ...file, schemaVersion: 1, sources: file.sources.filter((s) => s.id !== id) };
+}
+
+/** Thêm/cập nhật baseline tư vấn intake (P6.8.3 Q2=A, không khóa FAT). */
+export function upsertIntakeBaseline(file: SourcesFile, baseline: IntakeBaseline): SourcesFile {
+  const rest = (file.intakeBaselines ?? []).filter((b) => b.id !== baseline.id);
+  return { ...file, schemaVersion: 1, intakeBaselines: [...rest, baseline] };
+}
+
+export function removeIntakeBaseline(file: SourcesFile, id: string): SourcesFile {
+  return {
+    ...file,
+    schemaVersion: 1,
+    intakeBaselines: (file.intakeBaselines ?? []).filter((b) => b.id !== id),
+  };
 }
 
 /**

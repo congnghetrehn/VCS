@@ -962,7 +962,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       ],
       "statuses": [
         "Exit 0: đọc được. Exit 2: file bị từ chối/hỏng/vượt giới hạn. Exit 3: sidecar không khả dụng.",
-        "Màn Data → Intake (/p/:p/data/intake) upload archive, xem viewer/xref/coverage và tag staging; API health cho biết sidecar sẵn sàng hay không."
+        "Màn Data → Intake (/p/:p/data/intake) upload archive, xem viewer/xref/coverage, tag staging và diff/baseline tư vấn snapshot-vs-snapshot; API health cho biết sidecar sẵn sàng hay không."
       ],
       "errors": [
         "INTAKE-E001/E002: thiếu binary hoặc sai checksum — đặt binary đúng version vào kit, không dùng PATH mặc định.",
@@ -1002,6 +1002,33 @@ export const HELP_CONTENT_VI: HelpContent = {
                 "Binary Windows rung chưa verify (OQ-619) sẽ bị từ chối thực thi cho tới khi đo SHA-256 thật."
           ]
     },
+    "intake-diff": {
+          "title": "Đặt baseline tư vấn, diff archive và xuất change report",
+          "purpose": "So hai snapshot archive PLC cùng đường đọc rung (program/routine/rung/tag/interface/protected/xref), đặt baseline tư vấn từ archive đã intake, đọc nhãn evidence-grade và xuất change report HTML/XLSX/JSON/ZIP verify được.",
+          "when": "Khi nhận archive mới và cần biết chương trình khác bản trước ở đâu ở mức tư vấn, trước khi export Openness/FAT chính thức.",
+          "steps": [
+                "Upload cả hai archive ở màn Data → Intake; engineer chọn archive gốc rồi đặt baseline tư vấn (tham chiếu sổ nguồn + audit, không khóa FAT).",
+                "Chọn phía trái là archive hoặc baseline, phía phải là archive so sánh, rồi Chạy diff tư vấn.",
+                "Đọc bảng added/removed/changed/unknown-protected: logic là thay đổi chương trình, documentation chỉ comment/description/title; tên quoted được chuẩn hóa nên không sinh diff giả.",
+                "Đọc nhãn evidence-grade và lý do chặn từng mục (protected/opaque/diagnostic/pendingEdits/version rung lệch).",
+                "Xuất change report HTML/XLSX/JSON hoặc ZIP; verify gói bằng vcs intake diff-verify <gói.zip> (exit 0 đạt, 2 lệch, 3 hỏng).",
+                "CLI parity: vcs intake diff <snapshotA.json> <snapshotB.json> cho cùng tóm tắt như API."
+          ],
+          "statuses": [
+                "evidence-grade-advisory: cả hai phía đọc đủ theo ngưỡng độ phủ; advisory-insufficient-coverage: nhãn bị chặn kèm lý do INTAKE-W006.",
+                "unknown-protected: block protected không đọc được logic, không kết luận bằng nhau kể cả fingerprint giống.",
+                "Witness/instructor xem diff và xuất được; engineer mới tạo/xóa baseline; trainee bị 403."
+          ],
+          "errors": [
+                "INTAKE-E018: snapshot khác modelVersion/convention hoặc baseline treo/lệch ghim fingerprint — intake lại cùng version rung hoặc đặt baseline mới.",
+                "INTAKE-W006: nhãn evidence-grade bị chặn độ phủ — đọc lý do từng mục, đối chiếu exporter Openness trước khi kết luận."
+          ],
+          "limits": [
+                "Diff chỉ là tư vấn trên model rung đọc được, không phải bằng chứng/kết luận FAT; exporter Openness vẫn là nguồn chuẩn FAT.",
+                "Diff thật trên bản _mod.zap21 từ rig CHƯA CHẠY (X-013) — chưa khẳng định diff bắt đúng thay đổi PLC thật.",
+                "Baseline tư vấn xóa được và không khóa archive; archive nguồn bị xóa thì baseline treo hiện rõ."
+          ]
+    },
     "intake-cli": {
       "title": "Kiểm tra archive PLC bằng CLI",
       "purpose": "Quy trình kiểm một archive PLC bằng vcs intake doctor/inspect, đọc counts, diagnostic và fingerprint để quyết định bước import tiếp theo.",
@@ -1011,7 +1038,7 @@ export const HELP_CONTENT_VI: HelpContent = {
         "Chạy vcs intake inspect <file> (thêm --json khi cần máy đọc, --timeout-ms khi file lớn).",
         "Đối chiếu counts chương trình/data type/tag/routine/rung/text line với kỳ vọng.",
         "Đọc diagnostic: protected opaque và saved-state-only là cảnh báo, không phải lỗi đọc.",
-        "Lưu fingerprint cùng hồ sơ intake để so archive sau trong cùng đường đọc."
+        "Lưu fingerprint cùng hồ sơ intake để so archive sau trong cùng đường đọc; diff hai snapshot bằng vcs intake diff, verify gói change report bằng vcs intake diff-verify."
       ],
       "statuses": [
         "Exit 0 đọc được; exit 2 file bị từ chối/hỏng/vượt giới hạn; exit 3 sidecar không khả dụng/sai checksum/doctor fail.",

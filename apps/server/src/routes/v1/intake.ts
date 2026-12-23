@@ -103,6 +103,22 @@ const commitBodySchema = z.object({
   expectedTagsHash: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
+const baselineBodySchema = z.object({
+  archiveId: z.string().min(1),
+  name: z.string().min(1).max(200).optional(),
+  note: z.string().max(1000).optional(),
+});
+
+const diffBodySchema = z.object({
+  leftId: z.string().min(1).optional(),
+  baselineId: z.string().min(1).optional(),
+  rightId: z.string().min(1),
+});
+
+const diffExportBodySchema = diffBodySchema.extend({
+  format: z.enum(['html', 'xlsx', 'json', 'zip']).default('zip'),
+});
+
 /** Route JSON per-project: list/get/remove/export/staging. */
 export function registerIntakeProjectRoutes(
   fastify: FastifyInstance,
@@ -173,6 +189,98 @@ export function registerIntakeProjectRoutes(
     try {
       const { id } = req.params as { id: string };
       return await intake.previewStaging(id);
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  // Baseline/diff tư vấn P6.8.3: engineer tạo/xóa baseline
+  // (editDefinitions), witness/instructor xem diff/xuất (viewData),
+  // trainee 403 mọi route; nhãn tư vấn, không kết luận FAT.
+  fastify.get('/api/v1/intake/baselines', (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    try {
+      return { baselines: intake.listBaselines() };
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/intake/baselines', async (req, reply) => {
+    const ctx = requireAction(auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = baselineBodySchema.parse(req.body ?? {});
+      const baseline = await intake.createBaseline({
+        archiveId: body.archiveId,
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.note !== undefined ? { note: body.note } : {}),
+        actor: ctx,
+      });
+      opts.onChanged?.();
+      return await reply.status(201).send({ baseline });
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.delete('/api/v1/intake/baselines/:id', (req, reply) => {
+    const ctx = requireAction(auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const { id } = req.params as { id: string };
+      const baseline = intake.removeBaseline(id, ctx);
+      opts.onChanged?.();
+      return { removed: baseline };
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/intake/diff', async (req, reply) => {
+    if (requireAction(auth, 'viewData', req, reply) === undefined) return;
+    try {
+      const body = diffBodySchema.parse(req.body ?? {});
+      return await intake.diffArchives({
+        ...(body.leftId !== undefined ? { leftId: body.leftId } : {}),
+        ...(body.baselineId !== undefined ? { baselineId: body.baselineId } : {}),
+        rightId: body.rightId,
+      });
+    } catch (err) {
+      sendError(reply, err);
+      return undefined;
+    }
+  });
+
+  fastify.post('/api/v1/intake/diff/export', async (req, reply) => {
+    const ctx = requireAction(auth, 'viewData', req, reply);
+    if (ctx === undefined) return;
+    // Export ghi audit append-only: route ghi, kiểm origin như baseline.
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = diffExportBodySchema.parse(req.body ?? {});
+      const out = await intake.exportDiff(
+        {
+          ...(body.leftId !== undefined ? { leftId: body.leftId } : {}),
+          ...(body.baselineId !== undefined ? { baselineId: body.baselineId } : {}),
+          rightId: body.rightId,
+        },
+        body.format,
+        ctx,
+      );
+      return await reply
+        .header('content-type', out.mime)
+        .header(
+          'content-disposition',
+          `attachment; filename*=UTF-8''${encodeURIComponent(out.filename)}`,
+        )
+        .send(out.bytes);
     } catch (err) {
       sendError(reply, err);
       return undefined;
