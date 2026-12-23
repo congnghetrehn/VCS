@@ -6325,3 +6325,11 @@ Log tới thời điểm 2026-12-21 08:28 +07.
 ---
 Log tới thời điểm 2026-12-21 09:24 +07.
 ---
+
+## 2026-12-23 19:43 +07 — Desktop gate tối nay và P6.4.6 chạy song song
+
+**Em Charmy:** Desktop gate tối nay và P6.4.6 chạy song song được anh ạ, hai việc không cần chờ nhau: anh chốt P6.4.6 ở chat VCS M6 thì gate VM chạy một mình, trong lúc đó anh làm 4 bước tay desktop theo hướng dẫn 17:17, khung 20:00–23:00 không bị ăn vào thời gian chờ phase. Benchmark desktop ghim snapshot cố định develop 27b3b5e (PR #195, 19:41), không đuổi theo tip P6.4.6 nếu merge giữa buổi tối. Anh nhắn "desktop sẵn sàng" là em đóng snapshot đúng mốc kèm SHA-256, chuyển lên E:\vcs-gate\incoming và chạy full stages; desktop lỗi/hang vẫn fallback VM, không chặn merge.
+
+---
+Log tới thời điểm 2026-12-23 19:43 +07.
+---
