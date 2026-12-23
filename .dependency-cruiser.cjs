@@ -121,6 +121,13 @@ module.exports = {
       from: { path: PKG('report') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'fat', 'report') },
     },
+    {
+      // M6 §3.1 (P6.4.1): alarms -> schemas, kernel, expr.
+      name: 'alarms-deps',
+      severity: 'error',
+      from: { path: PKG('alarms') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'kernel', 'expr', 'alarms') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

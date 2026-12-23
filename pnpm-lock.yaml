@@ -378,6 +378,21 @@ importers:
         specifier: 3.3.1
         version: 3.3.1
 
+  packages/alarms:
+    dependencies:
+      '@vcs/expr':
+        specifier: workspace:*
+        version: link:../expr
+      '@vcs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   packages/analysis:
     dependencies:
       '@vcs/expr':

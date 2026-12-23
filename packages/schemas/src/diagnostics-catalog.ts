@@ -1988,6 +1988,20 @@ export const INTAKE_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'INTAKE-I001': { severity: 'info', title: 'Rung báo diagnostic mức info khi đọc archive', hint: 'Message + mã gốc của rung giữ nguyên trong chi tiết.' },
 });
 
+/** Alarm engine M6 §10.2 (P6.4.1). */
+export const ALM_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'ALM-E001': { severity: 'error', title: 'Định nghĩa alarms.yaml không hợp lệ (schema strict)', hint: 'Sửa alarms/alarms.yaml theo schema: khóa lạ là lỗi (kiểm chính tả trường), loại analog bắt buộc limit, deviation bắt buộc setpoint, deadband không lớn hơn limit với deviation/rate. Xem docs/plans/P6.4.1.md mục 4.' },
+  'ALM-E002': { severity: 'error', title: 'Trùng id alarm hoặc lớp alarm không tồn tại', hint: 'Đổi id trùng (so không phân biệt hoa/thường) hoặc khai lớp trong classes trước khi tham chiếu.' },
+  'ALM-E003': { severity: 'error', title: 'Biểu thức nguồn/suppressWhen của alarm không biên dịch được hoặc sai kiểu', hint: 'source loại analog/rate/deviation phải ra số, discrete/expr/suppressWhen phải ra boolean; kiểm tên tag/$EQ.role trong source.' },
+  'ALM-E004': { severity: 'error', title: 'ackWriteTag không tồn tại hoặc không phải Bool', hint: 'ackWriteTag phải là tag Bool có trong catalog; sửa tên hoặc bỏ trường này.' },
+  'ALM-E005': { severity: 'error', title: 'Shelve không hợp lệ (alarm không shelvable hoặc thời hạn sai)', hint: 'Chỉ shelve alarm khai shelvable: true với thời hạn dương; muốn shelve thì sửa định nghĩa alarms.yaml (engineer).' },
+  'ALM-E006': { severity: 'error', title: 'Ack không hợp lệ ở trạng thái hiện tại', hint: 'Chỉ ack được alarm active-unack hoặc cleared-unack; alarm normal/active-ack không có gì để xác nhận.' },
+  'ALM-E007': { severity: 'error', title: 'Alarm không tồn tại', hint: 'Kiểm id alarm trong alarms/alarms.yaml; danh sách hiện hành qua GET /api/v1/alarms.' },
+  'ALM-E008': { severity: 'error', title: 'Commit gợi ý alarm xung đột hoặc file đã đổi từ preview', hint: 'Chỉ commit mục preview không conflict và etag alarms.yaml khớp lúc preview; preview lại rồi tick lại, không ghi đè lặng.' },
+  'ALM-W001': { severity: 'warning', title: 'Gợi ý alarm trùng id hiện có (conflict, không commit được)', hint: 'Đổi id trong alarms.yaml hoặc bỏ mục gợi ý này; preview không tự ghi đè định nghĩa đang chạy.' },
+  'ALM-W002': { severity: 'warning', title: 'Ghi ackWriteTag thất bại', hint: 'Ack đã ghi lịch sử nhưng ghi tag xác nhận cho PLC lỗi; kiểm quyền ghi/owner của tag và trạng thái controller.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
