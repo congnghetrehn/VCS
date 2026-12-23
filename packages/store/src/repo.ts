@@ -149,6 +149,43 @@ const alarmHistoryRowSchema = z.object({
   detail: optStr,
 });
 
+// --- Operator action log (P6.4.3 Q2=A, append-only) ------------------------------
+
+export type OperatorActionKind =
+  | 'tag.write'
+  | 'tag.momentary.press'
+  | 'tag.momentary.release'
+  | 'tag.pulse'
+  | 'tag.release.disconnect'
+  | 'tag.release.pulse-expired';
+
+export interface OperatorActionRecord {
+  id: number;
+  actor: string;
+  role: Role;
+  kind: OperatorActionKind;
+  tag: string;
+  value: boolean | number | string;
+  screenId?: string | undefined;
+  simMs: number;
+  wallAt: string;
+}
+
+const operatorActionRowSchema = z.object({
+  id: z.number(),
+  actor: z.string(),
+  role: roleSchema,
+  kind: z.enum([
+    'tag.write', 'tag.momentary.press', 'tag.momentary.release',
+    'tag.pulse', 'tag.release.disconnect', 'tag.release.pulse-expired',
+  ]),
+  tag: z.string(),
+  value_json: z.string(),
+  screen_id: optStr,
+  sim_ms: z.number(),
+  wall_at: z.string(),
+});
+
 // --- Append-only entities ---------------------------------------------------------
 
 export type BaselineGateVerdict = 'pass' | 'waived' | 'warn';
@@ -806,6 +843,133 @@ export class StoreRepo {
       };
     });
     return { items, total, limit: opts.limit, offset: opts.offset };
+  }
+
+  // operator_actions (append-only: append + đọc; xóa tường minh qua
+  // permit một lần + audit cùng transaction, trigger v9 là hàng rào cuối)
+  appendOperatorAction(input: {
+    actor: string;
+    role: Role;
+    kind: OperatorActionKind;
+    tag: string;
+    value: boolean | number | string;
+    screenId?: string | undefined;
+    simMs: number;
+    wallAt?: string | undefined;
+  }): OperatorActionRecord {
+    const wallAt = input.wallAt ?? this.#iso();
+    let id = 0;
+    try {
+      const r = this.#driver
+        .prepare(
+          'INSERT INTO operator_actions(actor,role,kind,tag,value_json,screen_id,sim_ms,wall_at) VALUES (?,?,?,?,?,?,?,?)',
+        )
+        .run(
+          input.actor, input.role, input.kind, input.tag,
+          JSON.stringify(input.value), input.screenId ?? null, input.simMs, wallAt,
+        );
+      id = r.lastInsertRowid;
+    } catch (err) {
+      throw asStoreError(err, `ghi operator log '${input.kind}' tag '${input.tag}'`);
+    }
+    return {
+      id, actor: input.actor, role: input.role, kind: input.kind, tag: input.tag,
+      value: input.value, screenId: input.screenId, simMs: input.simMs, wallAt,
+    };
+  }
+
+  listOperatorActions(opts: {
+    limit: number;
+    offset: number;
+    actor?: string | undefined;
+    role?: Role | undefined;
+    kind?: OperatorActionKind | undefined;
+    tag?: string | undefined;
+    simFromMs?: number | undefined;
+    simToMs?: number | undefined;
+  }): Page<OperatorActionRecord> {
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts.actor !== undefined) { where.push('actor=?'); params.push(opts.actor); }
+    if (opts.role !== undefined) { where.push('role=?'); params.push(opts.role); }
+    if (opts.kind !== undefined) { where.push('kind=?'); params.push(opts.kind); }
+    if (opts.tag !== undefined) { where.push('tag=?'); params.push(opts.tag); }
+    if (opts.simFromMs !== undefined) { where.push('sim_ms>=?'); params.push(opts.simFromMs); }
+    if (opts.simToMs !== undefined) { where.push('sim_ms<=?'); params.push(opts.simToMs); }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM operator_actions ${clause}`).get(...params) as {
+        n: number;
+      }
+    ).n;
+    const rows = this.#driver
+      .prepare(`SELECT * FROM operator_actions ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(...params, opts.limit, opts.offset);
+    const items = rows.map((row) => {
+      const r = operatorActionRowSchema.parse(row);
+      const value = parseJson(r.value_json, `operator_actions ${String(r.id)} value`);
+      if (typeof value !== 'boolean' && typeof value !== 'number' && typeof value !== 'string') {
+        throw new StoreError('STO-E004', `operator_actions ${String(r.id)}: value không phải bool/number/string`);
+      }
+      return {
+        id: r.id, actor: r.actor, role: r.role, kind: r.kind, tag: r.tag,
+        value, screenId: r.screen_id, simMs: r.sim_ms, wallAt: r.wall_at,
+      };
+    });
+    return { items, total, limit: opts.limit, offset: opts.offset };
+  }
+
+  /**
+   * Xóa tường minh operator log tới mốc (id < beforeId hoặc
+   * wall_at < beforeWallAt): permit + audit + xóa + tiêu hủy permit
+   * trong một transaction. Trả số hàng đã xóa. Không mốc nào →
+   * STO-E002, không xóa gì (giữ vô hạn là mặc định Q2=A).
+   */
+  deleteOperatorActions(input: {
+    actor: string;
+    role: Role;
+    reason: string;
+    beforeId?: number | undefined;
+    beforeWallAt?: string | undefined;
+  }): number {
+    if (input.beforeId === undefined && input.beforeWallAt === undefined) {
+      throw new StoreError('STO-E002', 'xóa operator log cần mốc beforeId hoặc beforeWallAt tường minh');
+    }
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (input.beforeId !== undefined) { where.push('id<?'); params.push(input.beforeId); }
+    if (input.beforeWallAt !== undefined) { where.push('wall_at<?'); params.push(input.beforeWallAt); }
+    const clause = where.join(' AND ');
+    let deleted = 0;
+    this.#driver.transaction(() => {
+      const count = (
+        this.#driver.prepare(`SELECT COUNT(*) AS n FROM operator_actions WHERE ${clause}`).get(...params) as {
+          n: number;
+        }
+      ).n;
+      deleted = count;
+      this.#run(
+        'permit xóa operator log',
+        'INSERT INTO operator_delete_permits(id,actor,at) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET actor=excluded.actor, at=excluded.at',
+        input.actor,
+        this.#iso(),
+      );
+      this.appendAudit({
+        actor: input.actor,
+        role: input.role,
+        action: 'hmi.operator_log.deleted',
+        entity: 'operator_actions',
+        detail: {
+          deleted: count,
+          reason: input.reason,
+          beforeId: input.beforeId ?? null,
+          beforeWallAt: input.beforeWallAt ?? null,
+        },
+      });
+      this.#run('xóa operator log', `DELETE FROM operator_actions WHERE ${clause}`, ...params);
+      this.#run('tiêu hủy permit xóa operator log', 'DELETE FROM operator_delete_permits WHERE id=1');
+    });
+    return deleted;
   }
 
   // baselines (append-only khi khóa; supersedes cho bản mới)

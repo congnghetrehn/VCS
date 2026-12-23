@@ -743,6 +743,11 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Trùng widget id',
     hint: 'Mỗi widget id duy nhất trong một màn hình (kể cả widget trong group); đổi id của widget trùng.',
   },
+  'HMI-E007': {
+    severity: 'error',
+    title: 'Yêu cầu HMI workspace/symbol/operator log không hợp lệ',
+    hint: 'Sửa yêu cầu: id a-z0-9_- (≤64, không đường dẫn), title/category không rỗng, SVG ≤512 KB qua sanitizer strict; trùng id phải overwrite kèm etag hiện tại; xóa operator log cần confirm + lý do + mốc xóa.',
+  },
   'HMI-W001': {
     severity: 'warning',
     title: 'Widget ngoài khung màn hình',

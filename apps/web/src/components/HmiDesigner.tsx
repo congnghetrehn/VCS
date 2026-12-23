@@ -62,7 +62,7 @@ import {
   type ResizeHandle,
   type Viewport,
 } from '../api/hmi-designer-geometry.js';
-import type { WsClient } from '../ws-client.js';
+import type { HmiWriteClient } from './HmiRuntime.js';
 import { t, type Lang } from '../i18n/index.js';
 
 export interface HmiDesignerProps {
@@ -74,7 +74,7 @@ export interface HmiDesignerProps {
   defs: readonly { name: string }[];
   values: ReadonlyMap<number, TagValue>;
   connected: boolean;
-  getClient: () => WsClient | null;
+  getClient: () => HmiWriteClient | null;
   lang: Lang;
   onPublished: (screen: HmiScreen, etag: string) => void;
   onExit: () => void;

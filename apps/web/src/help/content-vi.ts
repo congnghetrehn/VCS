@@ -932,23 +932,27 @@ export const HELP_CONTENT_VI: HelpContent = {
     ]
   },
   "hmi-screens": {
-    "title": "Màn hình HMI",
-    "purpose": "Danh sách màn HMI hiện có; designer/runtime mới thuộc M6.4.",
-    "when": "Khi xem màn vận hành legacy hoặc chuẩn bị M6.4.",
-    "steps": [
-      "Mở danh sách màn HMI.",
-      "Chọn màn để xem.",
-      "Ghi nhận nhu cầu designer cho M6.4."
-    ],
-    "statuses": [
-      "Màn legacy có banner chuyển tiếp."
-    ],
-    "errors": [
-      "Màn không tải: kiểm tra dự án đã mở và dữ liệu HMI."
-    ],
-    "limits": [
-      "Designer/runtime HMI mới chưa ra (P6.4.1); không dùng màn legacy làm bằng chứng FAT mới."
-    ]
+      "title": "HMI workspace, runtime và designer",
+      "purpose": "Lưới màn hình với thumbnail, symbol dùng, màn đi tới từ đâu, mẫu màn hình và mở runtime/designer/kiosk.",
+      "when": "Khi tạo màn hình mới, kiểm tra màn nào chưa có đường tới, hoặc vận hành/thiết kế một màn.",
+      "steps": [
+          "Tìm màn hình theo id/tiêu đề; đọc badge màn bắt đầu và nhãn chưa có đường tới.",
+          "Bấm Chạy để vận hành, Thiết kế để sửa, Kiosk để ẩn khung phụ của trang.",
+          "Tạo màn từ mẫu trống/tổng quan/động cơ; mẫu động cơ chỉ sinh nút START/STOP khi bạn khai tag.",
+          "Trong runtime, nút momentary giữ khi nhấn và nhả khi thả/đóng kết nối; ghi thành công vào operator log."
+      ],
+      "statuses": [
+          "Thumbnail là hình rút gọn widget; trạng thái runtime hiện chữ/biểu tượng, không chỉ màu.",
+          "Mất kết nối: banner dữ liệu có thể cũ và widget hiện dấu ?."
+      ],
+      "errors": [
+          "HMI-E003: không có màn hình id đã chọn.",
+          "HMI-E001/HMI-E007: màn hình/mẫu không hợp lệ — đọc diagnostic kèm vị trí."
+      ],
+      "limits": [
+          "Mẫu không bịa tag/equipment; chưa khai tag thì không có nút START/STOP.",
+          "Kiosk chưa khóa trainee khỏi shell; khóa cứng thuộc training phase sau."
+      ]
   },
     "overview-intake": {
       "title": "Đọc archive PLC không cần TIA",
@@ -1176,5 +1180,94 @@ export const HELP_CONTENT_VI: HelpContent = {
   "limits": [
     "Diagnostic alarm không thay kết luận FAT; alarm là cảnh báo vận hành trong mô phỏng, ngưỡng thật cần dữ liệu hiện trường."
   ]
-}
+},
+  "overview-hmi": {
+      "title": "Tổng quan HMI workspace, symbol và operator log",
+      "purpose": "Bản đồ HMI M6.4: workspace màn hình, symbol manager, runtime/designer/kiosk, AlarmList và operator log append-only.",
+      "when": "Khi bắt đầu vận hành/thiết kế HMI hoặc cần biết ai đã ghi tag nào.",
+      "steps": [
+          "Mở HMI workspace để xem màn hình, thumbnail, màn bắt đầu và dùng-ở-đâu.",
+          "Mở Symbol manager để import SVG/sửa metadata symbol dự án.",
+          "Chạy runtime để vận hành; mọi ghi tag thành công vào operator log.",
+          "Đọc operator log (engineer/witness/instructor) hoặc AlarmList khi có alarm."
+      ],
+      "statuses": [
+          "Màn bắt đầu có badge chữ; màn chưa có đường tới hiện nhãn riêng.",
+          "Symbol chuẩn/dự án/ghi đè chuẩn hiện nhãn chữ kèm preview."
+      ],
+      "errors": [
+          "HMI-E005: SVG không qua sanitizer strict — sửa SVG, không bỏ qua.",
+          "HMI-E007: yêu cầu HMI workspace/symbol/operator log không hợp lệ hoặc xung đột etag."
+      ],
+      "limits": [
+          "Trend HM-03 ở P6.4.4, faceplate HM-04 ở P6.4.5, training ở P6.4.6–P6.4.7.",
+          "Kiosk hiện chỉ ẩn khung phụ của trang, chưa khóa trainee khỏi shell."
+      ]
+  },
+  "hmi-symbols": {
+      "title": "Symbol manager và import SVG",
+      "purpose": "Xem symbol chuẩn + dự án, dùng-ở-đâu, import SVG qua sanitizer strict, sửa metadata và xóa symbol dự án theo etag.",
+      "when": "Khi cần biểu tượng riêng của dự án hoặc ghi đè symbol chuẩn bằng bản dự án.",
+      "steps": [
+          "Lọc theo danh mục/tìm kiếm; chọn symbol để xem dùng-ở-đâu.",
+          "Import: nhập id/tiêu đề/danh mục, chọn file .svg hoặc dán SVG, bấm Import.",
+          "Nếu trùng symbol dự án, server trả 409 kèm etag; chỉ ghi đè khi bạn bấm nút ghi đè tường minh.",
+          "Sửa metadata/xóa chỉ với symbol dự án; symbol chuẩn import cùng id để ghi đè."
+      ],
+      "statuses": [
+          "Chuẩn/Dự án/Ghi đè symbol chuẩn là nhãn chữ; preview chỉ render SVG đã qua sanitizer.",
+          "Import đạt hiện thông báo kèm id; ghi đè chuẩn được nêu rõ."
+      ],
+      "errors": [
+          "HMI-E005: script/event handler/external ref/data URI/DOCTYPE bị từ chối, không ghi file.",
+          "HMI-E007: id sai dạng, trùng không ghi đè, hoặc etag lệch — tải lại rồi thử lại."
+      ],
+      "limits": [
+          "Không import PNG; SVG trần 512 KB, 2000 phần tử, sâu 64.",
+          "Xóa symbol đang dùng khiến màn hình báo thiếu symbol; kiểm dùng-ở-đâu trước."
+      ]
+  },
+  "operator-log": {
+      "title": "Operator log — nhật ký vận hành append-only",
+      "purpose": "Ghi ai (actor/vai) đã ghi tag nào, giá trị gì, ở màn hình nào, sim ms và thời gian thật; không sửa được qua API thường.",
+      "when": "Khi truy vết thao tác vận hành, đối chiếu FAT, hoặc chuẩn bị chấm điểm training sau này.",
+      "steps": [
+          "Vận hành ở runtime: ghi tag thành công tự vào log; ghi từ Watch không vào log này.",
+          "Lọc theo actor/vai/loại/tag; xuất CSV/JSON khi cần lưu bằng chứng.",
+          "Xóa tường minh chỉ engineer: nhập mốc trước id + lý do và xác nhận; audit vẫn giữ."
+      ],
+      "statuses": [
+          "Kind gồm tag.write, momentary press/release, pulse và release khi đóng kết nối/hết xung.",
+          "Trainee chỉ ghi, không đọc kể cả log của mình; witness/instructor đọc, engineer đọc + xóa."
+      ],
+      "errors": [
+          "HMI-E007: xóa thiếu mốc/lý do/xác nhận bị từ chối, không mất hàng.",
+          "Xuất bị cắt ở trần 5000 hàng hiện cảnh báo truncated — thu hẹp bộ lọc."
+      ],
+      "limits": [
+          "Ack alarm, navigate, force/inject chưa vào operator log ở P6.4.3.",
+          "Giữ vô hạn tới khi engineer xóa tường minh có audit."
+      ]
+  },
+  "hmi-diagnostics": {
+      "title": "Mã chẩn đoán HMI",
+      "purpose": "Ý nghĩa mã HMI-E001…E007 và HMI-W001/W002, cách xử lý từng mã.",
+      "when": "Khi màn hình/symbol/import/operator log báo lỗi có mã HMI.",
+      "steps": [
+          "Đọc mã + thông điệp + vị trí trong diagnostic.",
+          "Sửa đúng đối tượng được nêu (màn hình, symbol, SVG, etag) rồi thử lại.",
+          "Không bỏ qua sanitizer: SVG độc bị từ chối là hành vi đúng."
+      ],
+      "statuses": [
+          "E là lỗi chặn thao tác; W là cảnh báo cần rà soát trước FAT."
+      ],
+      "errors": [
+          "HMI-E005: SVG không qua sanitizer strict.",
+          "HMI-E007: yêu cầu workspace/symbol/operator log không hợp lệ, xung đột etag hoặc thiếu xác nhận xóa.",
+          "HMI-E003: không tìm thấy màn hình/symbol."
+      ],
+      "limits": [
+          "Diagnostic không thay kiểm chứng trên rig thật; symbol hãng thật cần dữ liệu thật."
+      ]
+  },
 };

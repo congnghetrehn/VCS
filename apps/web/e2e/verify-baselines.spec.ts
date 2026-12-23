@@ -9,7 +9,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // Cổng riêng 4193 (4192 runs/gate).
 const PORT = 4193;
@@ -110,6 +110,26 @@ test.afterAll(async () => {
   }
 });
 
+// Chạy gate và chờ job MỚI xong thật: chữ "pass" của gate trước còn
+// trên dashboard nên chỉ chờ text sẽ qua ngay, tạo baseline bằng gate
+// run cũ (hash lệch cây dirty → VF-E018, gate P6.4.3 bắt ở CI e2e).
+async function runGateAndWait(page: Page): Promise<void> {
+  const done = page.waitForResponse(
+    async (resp) => {
+      if (!resp.url().includes('/api/v1/jobs/') || !resp.url().endsWith('/result')) return false;
+      const body = (await resp.json().catch(() => null)) as { job?: { state?: string } } | null;
+      return body?.job?.state === 'done';
+    },
+    { timeout: 120_000 },
+  );
+  await page.getByTestId('verify-dashboard-run-gate').click();
+  await done;
+  await expect(page.getByTestId('verify-dashboard-run-gate')).toBeEnabled();
+  await expect(page.getByTestId('verify-dashboard-gate')).toContainText('pass', {
+    timeout: 90_000,
+  });
+}
+
 test('gate xanh → tạo khóa → banner sạch → sửa dirty → compare → witness audit P6.3.6', async ({
   page,
 }) => {
@@ -120,10 +140,7 @@ test('gate xanh → tạo khóa → banner sạch → sửa dirty → compare �
   // Run gate xanh từ dashboard.
   await page.goto(`${BASE}/p/crusher-sequence/verify/dashboard`);
   await expect(page.getByTestId('verify-dashboard-view')).toBeVisible();
-  await page.getByTestId('verify-dashboard-run-gate').click();
-  await expect(page.getByTestId('verify-dashboard-gate')).toContainText('pass', {
-    timeout: 90_000,
-  });
+  await runGateAndWait(page);
 
   // V10: preview đủ điều kiện → tạo+khóa B-001 → banner sạch.
   await page.goto(`${BASE}/p/crusher-sequence/verify/baselines`);
@@ -150,10 +167,7 @@ test('gate xanh → tạo khóa → banner sạch → sửa dirty → compare �
   await page.screenshot({ path: join(shotDir, '03-dirty-banner.png'), fullPage: true });
 
   // Gate lại + baseline B-002 supersede → compare test ảnh hưởng.
-  await page.getByTestId('verify-dashboard-run-gate').click();
-  await expect(page.getByTestId('verify-dashboard-gate')).toContainText('pass', {
-    timeout: 90_000,
-  });
+  await runGateAndWait(page);
   await page.goto(`${BASE}/p/crusher-sequence/verify/baselines`);
   await page.getByTestId('baseline-label').fill('B-002');
   await page.getByTestId('baseline-create').click();

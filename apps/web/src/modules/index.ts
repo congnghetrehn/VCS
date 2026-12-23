@@ -305,6 +305,30 @@ export const MODULES: readonly WorkspaceModule[] = [
     menuPath: projectMenu('hmi/screens'),
     commands: [
       {
+        id: 'hmi.workspace',
+        title: i18nText('hmi.command.workspace'),
+        keywords: ['hmi', 'screen', 'man hinh', 'workspace', 'kiosk'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/screens`);
+        },
+      },
+      {
+        id: 'hmi.symbols',
+        title: i18nText('hmi.command.symbols'),
+        keywords: ['symbol', 'svg', 'import', 'bieu tuong'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/symbols`);
+        },
+      },
+      {
+        id: 'hmi.operator-log',
+        title: i18nText('hmi.command.operatorLog'),
+        keywords: ['operator', 'log', 'nhat ky', 'van hanh'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/operator-log`);
+        },
+      },
+      {
         id: 'hmi.alarms',
         title: i18nText('alarm.command.list'),
         keywords: ['alarm', 'alarmlist', 'canh bao', 'ack', 'shelve'],
@@ -314,16 +338,41 @@ export const MODULES: readonly WorkspaceModule[] = [
       },
     ],
     routes: [
-      legacyRoute('/p/:p/hmi/screens', 'module.hmi'),
-      ph('/p/:p/hmi/designer/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
-      ph('/p/:p/hmi/runtime/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
-      ph('/p/:p/hmi/symbols', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
+      {
+        path: '/p/:p/hmi/screens',
+        title: i18nText('hmi.ws.title'),
+        load: new LazyLoader(() => import('../views/HmiWorkspaceView.js')),
+      },
+      {
+        path: '/p/:p/hmi/designer/:id',
+        title: i18nText('module.hmi'),
+        load: new LazyLoader(async () => ({
+          default: (await import('../views/HmiScreenView.js')).HmiDesignerView,
+        })),
+      },
+      {
+        path: '/p/:p/hmi/runtime/:id',
+        title: i18nText('module.hmi'),
+        load: new LazyLoader(async () => ({
+          default: (await import('../views/HmiScreenView.js')).HmiRuntimeView,
+        })),
+      },
+      {
+        path: '/p/:p/hmi/symbols',
+        title: i18nText('hmi.sym.title'),
+        load: new LazyLoader(() => import('../views/HmiSymbolsView.js')),
+      },
+      {
+        path: '/p/:p/hmi/operator-log',
+        title: i18nText('hmi.op.title'),
+        load: new LazyLoader(() => import('../views/HmiOperatorLogView.js')),
+      },
       {
         path: '/p/:p/hmi/alarms',
         title: i18nText('alarm.list.title'),
         load: new LazyLoader(() => import('../views/AlarmListView.js')),
       },
-      ph('/p/:p/hmi/trends', 'module.hmi', 'P6.4.3', 'shell.next.hmi'),
+      ph('/p/:p/hmi/trends', 'module.hmi', 'P6.4.4', 'shell.next.hmi'),
       ph('/p/:p/hmi/*', 'module.hmi', 'M6.4', 'shell.next.hmi', '/legacy/hmi'),
     ],
   },
