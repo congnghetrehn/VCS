@@ -2,7 +2,15 @@
 // cổng official, trainee chỉ phiên mình, witness xem không ghi,
 // instructor quản trị không duyệt model/xóa, etag/symlink/traversal,
 // finish idempotent + replay không nhân đôi, critical fail qua API.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -249,9 +257,9 @@ describe('TrainingService + routes', () => {
       headers: headers(h, 'instructor', 'gv1'),
     });
     expect(finished2.json<{ alreadyFinished: boolean }>().alreadyFinished).toBe(true);
-    expect(
-      finished2.json<{ session: { resultHash: string } }>().session.resultHash,
-    ).toBe(fin.session.resultHash);
+    expect(finished2.json<{ session: { resultHash: string } }>().session.resultHash).toBe(
+      fin.session.resultHash,
+    );
 
     const replay = await h.fastify.inject({
       method: 'POST',
@@ -362,9 +370,9 @@ describe('TrainingService + routes', () => {
       payload: { expectedEtag: 'a'.repeat(64), content: changed },
     });
     expect(stale.statusCode).toBe(409);
-    expect(readFileSync(join(h.dir, 'training', 'scenarios', 'tr_fan_trip.yaml'), 'utf8')).toContain(
-      'passScore: 70',
-    );
+    expect(
+      readFileSync(join(h.dir, 'training', 'scenarios', 'tr_fan_trip.yaml'), 'utf8'),
+    ).toContain('passScore: 70');
     const ok = await h.fastify.inject({
       method: 'PUT',
       url: '/api/v1/training/scenarios/tr_fan_trip',
@@ -372,9 +380,9 @@ describe('TrainingService + routes', () => {
       payload: { expectedEtag: etag, content: changed },
     });
     expect(ok.statusCode).toBe(200);
-    expect(readFileSync(join(h.dir, 'training', 'scenarios', 'tr_fan_trip.yaml'), 'utf8')).toContain(
-      'passScore: 80',
-    );
+    expect(
+      readFileSync(join(h.dir, 'training', 'scenarios', 'tr_fan_trip.yaml'), 'utf8'),
+    ).toContain('passScore: 80');
 
     const traversal = await h.fastify.inject({
       method: 'PUT',
@@ -444,6 +452,125 @@ describe('TrainingService + routes', () => {
       payload: { events: [{ kind: 'action', name: 'start(XX99)', simMs: 0 }] },
     });
     expect(badAction.statusCode).toBe(400);
+    await h.fastify.close();
+  });
+
+  it('gate probe: symlink training/->.vcs và scenarios/->docs ghi bị chặn, không ghi thoát training/', async () => {
+    const h1 = setup(false);
+    symlinkSync(join(h1.dir, '.vcs'), join(h1.dir, 'training'), 'junction');
+    const putModel = await h1.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/training/model',
+      headers: headers(h1, 'engineer', 'ks1'),
+      payload: {
+        expectedEtag: null,
+        content: 'modelApproved: true\napprovedBy: "KS"\napprovedAt: "2026-12-23"\n',
+      },
+    });
+    expect(putModel.statusCode).toBe(400);
+    expect(putModel.json<{ error: { code: string } }>().error.code).toBe('TRN-E006');
+    expect(existsSync(join(h1.dir, '.vcs', 'model.yaml'))).toBe(false);
+    await h1.fastify.close();
+
+    const h2 = setup(false);
+    mkdirSync(join(h2.dir, 'training'), { recursive: true });
+    mkdirSync(join(h2.dir, 'docs'), { recursive: true });
+    writeFileSync(join(h2.dir, 'training', 'actions.yaml'), ACTIONS_YAML);
+    symlinkSync(join(h2.dir, 'docs'), join(h2.dir, 'training', 'scenarios'), 'junction');
+    const putScen = await h2.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/training/scenarios/tr_fan_trip',
+      headers: headers(h2, 'engineer', 'ks1'),
+      payload: { expectedEtag: null, content: SCENARIO_YAML },
+    });
+    expect(putScen.statusCode).toBe(400);
+    expect(existsSync(join(h2.dir, 'docs', 'tr_fan_trip.yaml'))).toBe(false);
+    await h2.fastify.close();
+  });
+
+  it('gate probe: trainee không giả mạo actor sự kiện; instructor ghi hộ giữ actor khai', async () => {
+    const h = setup();
+    const created = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/training/sessions',
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: { scenarioId: 'tr_fan_trip', official: false },
+    });
+    const id = created.json<{ session: { id: string } }>().session.id;
+    const spoof = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/events`,
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: {
+        events: [{ kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, actor: 'gv1-gia-mao' }],
+      },
+    });
+    expect(spoof.statusCode).toBe(200);
+    const byInstructor = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/events`,
+      headers: headers(h, 'instructor', 'gv1'),
+      payload: {
+        events: [
+          { kind: 'alarm', id: 'ALM_FN01_FAULT', state: 'active', simMs: 1000, actor: 'he-thong' },
+        ],
+      },
+    });
+    expect(byInstructor.statusCode).toBe(200);
+    const payloads = h.repo.listTrainingEvents(id).map((e) => e.payload as { actor?: string });
+    expect(payloads[0]?.actor).toBe('hv1');
+    expect(payloads[1]?.actor).toBe('he-thong');
+    await h.fastify.close();
+  });
+
+  it('gate probe: snapshot kịch bản hỏng trong DB lỗi TRN có mã, không crash/chấm lặng; abort phiên finished 409', async () => {
+    const h = setup();
+    h.repo.createTrainingSession({
+      id: 'tr-bad-snapshot',
+      scenarioId: 'tr_fan_trip',
+      scenarioHash: 'x',
+      scenario: { id: 'tr_fan_trip' },
+      trainee: 'hv1',
+      createdBy: 'gv1',
+      createdRole: 'instructor',
+      official: false,
+      modelApproved: false,
+    });
+    const detail = await h.fastify.inject({
+      method: 'GET',
+      url: '/api/v1/training/sessions/tr-bad-snapshot',
+      headers: headers(h, 'witness', 'w1'),
+    });
+    expect(detail.statusCode).toBe(500);
+    expect(detail.json<{ error: { code: string } }>().error.code).toBe('TRN-E001');
+    const finishBad = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/training/sessions/tr-bad-snapshot/finish',
+      headers: headers(h, 'instructor', 'gv1'),
+    });
+    expect(finishBad.statusCode).toBe(500);
+    expect(h.repo.getTrainingSession('tr-bad-snapshot')?.state).toBe('running');
+
+    const created = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/training/sessions',
+      headers: headers(h, 'trainee', 'hv1'),
+      payload: { scenarioId: 'tr_fan_trip', official: false },
+    });
+    const id = created.json<{ session: { id: string } }>().session.id;
+    const fin = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/finish`,
+      headers: headers(h, 'trainee', 'hv1'),
+    });
+    expect(fin.statusCode).toBe(200);
+    const abort = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/abort`,
+      headers: headers(h, 'instructor', 'gv1'),
+    });
+    expect(abort.statusCode).toBe(409);
+    expect(h.repo.getTrainingSession(id)?.state).toBe('finished');
     await h.fastify.close();
   });
 });

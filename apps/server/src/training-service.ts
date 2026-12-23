@@ -21,6 +21,7 @@ import {
   parseTrainingModelYaml,
   parseTrainingScenarioYaml,
   trainingEventSchema,
+  trainingScenarioSchema,
   trainingReferenceDiagnostics,
   type Diagnostic,
   type Role,
@@ -129,10 +130,37 @@ export class TrainingService {
     }
   }
 
+  /**
+   * Thành phần nào của đường dẫn (training/, training/scenarios/,
+   * file đích) là symlink/junction thì trả về đường dẫn tương đối
+   * của nó. Guard gốc project thôi chưa đủ: training -> .vcs hoặc
+   * scenarios -> docs vẫn nằm trong project nhưng ghi thoát khỏi
+   * training/ vào file hệ thống/tài liệu (probe gate P6.4.6).
+   */
+  async #symlinkComponent(relParts: string[]): Promise<string | null> {
+    for (let i = 1; i <= relParts.length; i += 1) {
+      const parts = relParts.slice(0, i);
+      try {
+        const st = await lstat(join(this.#opts.dir, ...parts));
+        if (st.isSymbolicLink()) return parts.join('/');
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        return parts.join('/');
+      }
+    }
+    return null;
+  }
+
   async #readRel(
     relParts: string[],
     relPath: string,
   ): Promise<{ text: string; etag: string } | { missing: true } | { blocked: Diagnostic }> {
+    const link = await this.#symlinkComponent(relParts);
+    if (link !== null) {
+      return {
+        blocked: trnDiag('TRN-E006', `${link} là symlink/junction — bị chặn, không đọc/ghi xuyên qua`, relPath),
+      };
+    }
     if (!(await this.#insideProject(relParts))) {
       return {
         blocked: trnDiag('TRN-E006', `${relPath} thoát gốc dự án qua symlink — bị chặn, không đọc/ghi`, relPath),
@@ -202,7 +230,7 @@ export class TrainingService {
           );
         } else {
           names = (await readdir(join(this.#opts.dir, ...scenDirParts)))
-            .filter((n) => n.endsWith('.yaml') || n.endsWith('.yml'))
+            .filter((n) => /\.ya?ml$/i.test(n))
             .sort();
         }
       } catch (err) {
@@ -263,56 +291,97 @@ export class TrainingService {
   }
 
   // --- Ghi định nghĩa (etag + atomic, tuần tự hóa) ---------------------------
+  /** Tuần tự hóa mọi PUT định nghĩa: kiểm tra trùng/ref + etag + ghi là một khối. */
+  #enqueueWrite<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.#writeChain.then(fn);
+    this.#writeChain = run.catch(() => undefined);
+    return run;
+  }
+
+  /** Chỉ gọi trong #enqueueWrite (đã tuần tự hóa). */
   async #writeRel(
     relParts: string[],
     relPath: string,
     content: string,
     expectedEtag: string | null,
   ): Promise<{ etag: string }> {
-    const run = this.#writeChain.then(async () => {
-      if (!(await this.#insideProject(relParts))) {
+    const linkBefore = await this.#symlinkComponent(relParts);
+    if (linkBefore !== null) {
+      throw new TrainingServiceError(400, [
+        trnDiag('TRN-E006', `${linkBefore} là symlink/junction — bị chặn, không ghi xuyên qua`, relPath),
+      ]);
+    }
+    if (!(await this.#insideProject(relParts))) {
+      throw new TrainingServiceError(400, [
+        trnDiag('TRN-E006', `${relPath} thoát gốc dự án qua symlink — bị chặn, không ghi`, relPath),
+      ]);
+    }
+    const current = await this.#readRel(relParts, relPath);
+    if ('blocked' in current) throw new TrainingServiceError(400, [current.blocked]);
+    const diskEtag = 'missing' in current ? null : current.etag;
+    if (diskEtag !== expectedEtag) {
+      throw new TrainingServiceError(409, [
+        trnDiag('TRN-E006', `${relPath} đã đổi từ lúc đọc (etag lệch) — đọc lại rồi ghi lại, chưa ghi đè`, relPath),
+      ]);
+    }
+    const abs = join(this.#opts.dir, ...relParts);
+    await mkdir(dirname(abs), { recursive: true });
+    const linkAfter = await this.#symlinkComponent(relParts);
+    if (linkAfter !== null) {
+      throw new TrainingServiceError(400, [
+        trnDiag('TRN-E006', `${linkAfter} là symlink/junction — bị chặn, không ghi xuyên qua`, relPath),
+      ]);
+    }
+    if (!(await this.#insideProject(relParts))) {
+      throw new TrainingServiceError(400, [
+        trnDiag('TRN-E006', `${relPath} thoát gốc dự án qua symlink — bị chặn, không ghi`, relPath),
+      ]);
+    }
+    // File đích đang là symlink thì rename sẽ thay symlink (không ghi
+    // xuyên), nhưng vẫn chặn tường minh cho rõ ý định.
+    try {
+      const st = await lstat(abs);
+      if (st.isSymbolicLink() || !st.isFile()) {
         throw new TrainingServiceError(400, [
-          trnDiag('TRN-E006', `${relPath} thoát gốc dự án qua symlink — bị chặn, không ghi`, relPath),
+          trnDiag('TRN-E006', `${relPath} là symlink/không phải file thường — bị chặn, không ghi`, relPath),
         ]);
       }
-      const current = await this.#readRel(relParts, relPath);
-      if ('blocked' in current) throw new TrainingServiceError(400, [current.blocked]);
-      const diskEtag = 'missing' in current ? null : current.etag;
-      if (diskEtag !== expectedEtag) {
-        throw new TrainingServiceError(409, [
-          trnDiag('TRN-E006', `${relPath} đã đổi từ lúc đọc (etag lệch) — đọc lại rồi ghi lại, chưa ghi đè`, relPath),
-        ]);
-      }
-      const abs = join(this.#opts.dir, ...relParts);
-      await mkdir(dirname(abs), { recursive: true });
-      if (!(await this.#insideProject(relParts))) {
-        throw new TrainingServiceError(400, [
-          trnDiag('TRN-E006', `${relPath} thoát gốc dự án qua symlink — bị chặn, không ghi`, relPath),
-        ]);
-      }
-      // File đích đang là symlink thì rename sẽ thay symlink (không ghi
-      // xuyên), nhưng vẫn chặn tường minh cho rõ ý định.
-      try {
-        const st = await lstat(abs);
-        if (st.isSymbolicLink() || !st.isFile()) {
-          throw new TrainingServiceError(400, [
-            trnDiag('TRN-E006', `${relPath} là symlink/không phải file thường — bị chặn, không ghi`, relPath),
-          ]);
-        }
-      } catch (err) {
-        if (err instanceof TrainingServiceError) throw err;
-        if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
-      }
-      const tmp = `${abs}.tmp-${randomUUID()}`;
-      await writeFile(tmp, content, 'utf8');
-      await rename(tmp, abs);
-      return { etag: sha256(content) };
-    });
-    this.#writeChain = run.catch(() => undefined);
-    return run;
+    } catch (err) {
+      if (err instanceof TrainingServiceError) throw err;
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+    }
+    const tmp = `${abs}.tmp-${randomUUID()}`;
+    await writeFile(tmp, content, 'utf8');
+    await rename(tmp, abs);
+    return { etag: sha256(content) };
   }
 
-  async putScenario(
+  putScenario(
+    id: string,
+    content: string,
+    expectedEtag: string | null,
+    ctx: AuthContext,
+  ): Promise<{ etag: string; snapshot: TrainingSnapshot }> {
+    return this.#enqueueWrite(() => this.#putScenarioLocked(id, content, expectedEtag, ctx));
+  }
+
+  putActions(
+    content: string,
+    expectedEtag: string | null,
+    ctx: AuthContext,
+  ): Promise<{ etag: string; snapshot: TrainingSnapshot }> {
+    return this.#enqueueWrite(() => this.#putActionsLocked(content, expectedEtag, ctx));
+  }
+
+  putModel(
+    content: string,
+    expectedEtag: string | null,
+    ctx: AuthContext,
+  ): Promise<{ etag: string; snapshot: TrainingSnapshot }> {
+    return this.#enqueueWrite(() => this.#putModelLocked(content, expectedEtag, ctx));
+  }
+
+  async #putScenarioLocked(
     id: string,
     content: string,
     expectedEtag: string | null,
@@ -353,7 +422,7 @@ export class TrainingService {
     return { etag: r.etag, snapshot: await this.snapshot() };
   }
 
-  async putActions(
+  async #putActionsLocked(
     content: string,
     expectedEtag: string | null,
     ctx: AuthContext,
@@ -379,7 +448,7 @@ export class TrainingService {
     return { etag: r.etag, snapshot: await this.snapshot() };
   }
 
-  async putModel(
+  async #putModelLocked(
     content: string,
     expectedEtag: string | null,
     ctx: AuthContext,
@@ -432,6 +501,11 @@ export class TrainingService {
       }
       trainee = ctx.actor;
     } else if (can(ctx.role, 'manageTraining')) {
+      if (input.trainee !== undefined && input.trainee.trim() === '') {
+        throw new TrainingServiceError(400, [
+          trnDiag('TRN-E003', 'trainee không được để trắng — khai tên học viên hoặc bỏ trống để lấy actor hiện tại'),
+        ]);
+      }
       trainee = input.trainee?.trim() !== undefined && input.trainee.trim() !== '' ? input.trainee.trim() : ctx.actor;
     } else {
       throw new TrainingServiceError(403, [
@@ -509,8 +583,40 @@ export class TrainingService {
 
   #scenarioOf(session: TrainingSessionRecord): TrainingScenario {
     // Snapshot định nghĩa lúc tạo phiên: replay chấm đúng bản đã dùng.
-    const parsed = session.scenario as TrainingScenario;
-    return parsed;
+    // Validate lại schema thay vì cast mù: snapshot JSON hỏng trong DB
+    // phải lỗi diagnostic có mã, không crash TypeError/chấm lặng
+    // (probe gate P6.4.6).
+    const parsed = trainingScenarioSchema.safeParse(session.scenario);
+    if (!parsed.success || parsed.data.id !== session.scenarioId) {
+      throw new TrainingServiceError(500, [
+        trnDiag(
+          'TRN-E001',
+          `snapshot kịch bản của phiên ${session.id} trong DB hỏng schema/id lệch '${session.scenarioId}' — không chấm trên định nghĩa hỏng, kiểm tra DB/backup`,
+        ),
+      ]);
+    }
+    return parsed.data;
+  }
+
+  /** Kết quả đã đóng dấu trong DB: validate hình dạng, không cast mù. */
+  #storedResult(session: TrainingSessionRecord): TrainingScoreResult {
+    // boundary: result_json trong DB là unknown thật, có thể null/hỏng.
+    const r = session.result as Partial<TrainingScoreResult> | null | undefined;
+    if (
+      r === undefined ||
+      r === null ||
+      typeof r !== 'object' ||
+      (r.verdict !== 'pass' && r.verdict !== 'fail') ||
+      typeof r.percent !== 'number' ||
+      !Array.isArray(r.rules) ||
+      typeof r.canonical !== 'string' ||
+      r.scenarioId !== session.scenarioId
+    ) {
+      throw new TrainingServiceError(500, [
+        trnDiag('TRN-E004', `kết quả đã đóng dấu của phiên ${session.id} trong DB hỏng — không trả/chấm đè kết quả rác`),
+      ]);
+    }
+    return r as TrainingScoreResult;
   }
 
   sessionDetail(
@@ -567,13 +673,21 @@ export class TrainingService {
     const normalized: TrainingEvent[] = inputs.map((input, i) => {
       const bad = (msg: string): TrainingServiceError =>
         new TrainingServiceError(400, [trnDiag('TRN-E004', `events[${String(i)}]: ${msg}`)]);
-      if (!Number.isInteger(input.simMs) || input.simMs < 0) {
+      if (!Number.isSafeInteger(input.simMs) || input.simMs < 0) {
         throw bad('simMs phải là số nguyên ≥0 (sim time, không wall-clock)');
       }
       const meta = {
         simMs: input.simMs,
         ...(input.eventId !== undefined ? { eventId: input.eventId } : {}),
-        actor: input.actor ?? ctx.actor,
+        // Actor sự kiện: chỉ vai quản trị (instructor/engineer ghi hộ/
+        // replay journal) mới khai actor khác; trainee bị ép actor xác
+        // thực của mình — không giả mạo người thao tác (probe gate).
+        actor:
+          can(ctx.role, 'manageTraining') &&
+          input.actor !== undefined &&
+          input.actor.trim() !== ''
+            ? input.actor.trim()
+            : ctx.actor,
       };
       if (input.kind === 'action' || input.kind === 'alarm' || input.kind === 'tag') {
         const parsed = trainingEventSchema.safeParse({ ...input, ...meta });
@@ -589,19 +703,27 @@ export class TrainingService {
       }
       return { kind: 'action', name, ...meta };
     });
-    let inserted = 0;
-    let duplicates = 0;
-    for (const ev of normalized) {
-      const r = this.#opts.repo.appendTrainingEvent({
+    // Phiên có thể đã bị đóng trong lúc await snapshot ở trên: kiểm
+    // lại trạng thái ngay trước khi ghi (vòng ghi đồng bộ, không chen).
+    const fresh = this.#mustSession(id);
+    this.#assertCanRun(fresh, ctx);
+    if (fresh.state !== 'running') {
+      throw new TrainingServiceError(409, [
+        trnDiag('TRN-E003', `phiên ${id} đã ${fresh.state} (append-only) — không ghi thêm sự kiện, tạo phiên mới nếu chạy lại`),
+      ]);
+    }
+    // Cả lô một transaction: lỗi giữa lô rollback toàn bộ.
+    const results = this.#opts.repo.appendTrainingEventBatch(
+      normalized.map((ev) => ({
         sessionId: id,
         ...(ev.eventId !== undefined ? { eventId: ev.eventId } : {}),
         simMs: ev.simMs,
         kind: ev.kind,
         payload: ev,
-      });
-      if (r.inserted) inserted += 1;
-      else duplicates += 1;
-    }
+      })),
+    );
+    const inserted = results.filter((r) => r.inserted).length;
+    const duplicates = results.length - inserted;
     const events = this.#storedEvents(id);
     const liveScore = scoreTraining(this.#scenarioOf(session), events, { finished: false });
     this.#publish(session, 'training.session.events');
@@ -618,6 +740,12 @@ export class TrainingService {
       throw new TrainingServiceError(409, [
         trnDiag('TRN-E003', `phiên ${id} đã aborted — không chấm kết quả cho phiên đã hủy`),
       ]);
+    }
+    if (session.state === 'finished') {
+      // Idempotent thật: trả kết quả đã đóng dấu, không chấm lại trên
+      // sự kiện/snapshot (kể cả khi dữ liệu sau đó hỏng — lỗi có mã ở
+      // #storedResult nếu chính kết quả đóng dấu hỏng).
+      return { session, result: this.#storedResult(session), alreadyFinished: true };
     }
     const events = this.#storedEvents(id);
     const result = scoreTraining(this.#scenarioOf(session), events, { finished: true });
@@ -646,14 +774,18 @@ export class TrainingService {
       });
       this.#publish(closed, 'training.session.finished');
     }
-    // Đã đóng từ trước: trả kết quả đã đóng dấu, không chấm lại đè.
-    const stored = alreadyFinished ? (closed.result as TrainingScoreResult) : result;
+    const stored = alreadyFinished ? this.#storedResult(closed) : result;
     return { session: closed, result: stored, alreadyFinished };
   }
 
   abortSession(id: string, ctx: AuthContext): TrainingSessionRecord {
     const session = this.#mustSession(id);
     this.#assertCanRun(session, ctx);
+    if (session.state === 'finished') {
+      throw new TrainingServiceError(409, [
+        trnDiag('TRN-E003', `phiên ${id} đã finished với kết quả đóng dấu — không hủy ngược được (xóa tường minh chỉ engineer + lý do)`),
+      ]);
+    }
     const aborted = this.#opts.repo.abortTrainingSession(id);
     if (session.state === 'running') {
       this.#opts.audit({

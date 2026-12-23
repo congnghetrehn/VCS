@@ -82,7 +82,12 @@ function triggerMsOf(rule: TrainingRule, events: readonly TrainingEvent[]): numb
   if (t === undefined) return 0;
   if (t.at !== undefined) return t.at;
   for (const ev of events) {
-    if (t.alarm !== undefined && ev.kind === 'alarm' && ev.id === t.alarm && ev.state === 'active') {
+    if (
+      t.alarm !== undefined &&
+      ev.kind === 'alarm' &&
+      ev.id === t.alarm &&
+      ev.state === 'active'
+    ) {
       return ev.simMs;
     }
     if (t.action !== undefined && ev.kind === 'action' && ev.name === t.action) return ev.simMs;
@@ -303,11 +308,31 @@ export function resolveTrainingAction(
 
 function matches(def: TrainingActionDef, input: TrainingRawInput): boolean {
   const m = def.match;
+  // Đầu vào thô thiếu trường (host chưa validate) không được khớp bừa
+  // qua so sánh undefined === undefined với match loại khác.
   if (input.kind === 'tagWrite') {
-    return m.tag === input.tag && m.equals === input.value;
+    return (
+      typeof input.tag === 'string' &&
+      input.tag !== '' &&
+      m.tag !== undefined &&
+      m.tag === input.tag &&
+      m.equals === input.value
+    );
   }
-  if (input.kind === 'ackAlarm') return m.ackAlarm === input.alarmId;
-  return m.faceplate?.equipment === input.equipment && m.faceplate.command === input.command;
+  if (input.kind === 'ackAlarm') {
+    return (
+      typeof input.alarmId === 'string' && input.alarmId !== '' && m.ackAlarm === input.alarmId
+    );
+  }
+  return (
+    typeof input.equipment === 'string' &&
+    input.equipment !== '' &&
+    typeof input.command === 'string' &&
+    input.command !== '' &&
+    m.faceplate !== undefined &&
+    m.faceplate.equipment === input.equipment &&
+    m.faceplate.command === input.command
+  );
 }
 
 export interface TrainingTimelineDue {

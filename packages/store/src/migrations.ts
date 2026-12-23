@@ -265,7 +265,6 @@ CREATE INDEX IF NOT EXISTS idx_recordings_created ON recordings(created);
 CREATE INDEX IF NOT EXISTS idx_run_traces_run ON run_traces(run_id);
 `;
 
-
 const SCHEMA_V3 = `
 ALTER TABLE runs ADD COLUMN actor TEXT;
 ALTER TABLE runs ADD COLUMN role TEXT;
@@ -429,7 +428,6 @@ WHEN EXISTS (SELECT 1 FROM baselines WHERE gate_run_id = OLD.id)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: run thuộc baseline đã khóa hoặc là gate run của baseline, không xóa được'); END;
 `;
 
-
 const SCHEMA_V5 = `
 ALTER TABLE fat_sessions ADD COLUMN procedure_hash TEXT;
 ALTER TABLE fat_sessions ADD COLUMN snapshot_artifact TEXT REFERENCES artifacts(id);
@@ -548,7 +546,6 @@ WHEN (OLD.state = 'closed' AND NEW.state IS NOT OLD.state)
   OR (OLD.state = 'signed' AND NEW.state NOT IN ('signed','closed'))
 BEGIN SELECT RAISE(ABORT, 'STO-E002: phiên FAT signed chỉ đi closed, closed là bất biến'); END;
 `;
-
 
 const SCHEMA_V7 = `
 -- Rebuild runs thêm kind 'mutation' vào CHECK (SQLite không ALTER
@@ -699,7 +696,6 @@ BEFORE DELETE ON alarms_history
 BEGIN SELECT RAISE(ABORT, 'STO-E002: alarms_history là chỉ-thêm, không DELETE được'); END;
 `;
 
-
 const SCHEMA_V9 = `
 CREATE TABLE IF NOT EXISTS operator_actions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -790,9 +786,10 @@ CREATE TABLE IF NOT EXISTS training_sessions (
   score_percent REAL,
   result_json TEXT,
   result_hash TEXT,
-  CHECK ((state = 'running' AND ended_wall_at IS NULL AND verdict IS NULL AND result_json IS NULL)
-      OR (state = 'finished' AND ended_wall_at IS NOT NULL AND verdict IS NOT NULL AND result_json IS NOT NULL AND result_hash IS NOT NULL)
-      OR (state = 'aborted' AND ended_wall_at IS NOT NULL))
+  CHECK (official = 0 OR model_approved = 1),
+  CHECK ((state = 'running' AND ended_wall_at IS NULL AND verdict IS NULL AND score_percent IS NULL AND result_json IS NULL AND result_hash IS NULL)
+      OR (state = 'finished' AND ended_wall_at IS NOT NULL AND verdict IS NOT NULL AND score_percent IS NOT NULL AND result_json IS NOT NULL AND result_hash IS NOT NULL)
+      OR (state = 'aborted' AND ended_wall_at IS NOT NULL AND verdict IS NULL AND score_percent IS NULL AND result_json IS NULL AND result_hash IS NULL))
 );
 CREATE INDEX IF NOT EXISTS idx_training_sessions_trainee ON training_sessions(trainee, started_wall_at, id);
 CREATE INDEX IF NOT EXISTS idx_training_sessions_scenario ON training_sessions(scenario_id, started_wall_at, id);
@@ -839,6 +836,7 @@ BEFORE UPDATE ON training_sessions
 WHEN NEW.id IS NOT OLD.id OR NEW.scenario_id IS NOT OLD.scenario_id
   OR NEW.scenario_hash IS NOT OLD.scenario_hash OR NEW.scenario_json IS NOT OLD.scenario_json
   OR NEW.trainee IS NOT OLD.trainee OR NEW.created_by IS NOT OLD.created_by
+  OR NEW.created_role IS NOT OLD.created_role
   OR NEW.official IS NOT OLD.official OR NEW.model_approved IS NOT OLD.model_approved
   OR NEW.started_wall_at IS NOT OLD.started_wall_at OR NEW.state = 'running'
 BEGIN SELECT RAISE(ABORT, 'STO-E002: không sửa định danh/đóng dấu phiên training, chỉ đóng phiên một lần'); END;
@@ -855,7 +853,12 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 4, name: 'schema-v4-baseline-definition-gate-git', sql: SCHEMA_V4 },
   { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
   { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
-  { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
+  {
+    version: 7,
+    name: 'schema-v7-mutation-runs-results-classifications',
+    sql: SCHEMA_V7,
+    foreignKeysOff: true,
+  },
   { version: 8, name: 'schema-v8-alarms-history-append-only', sql: SCHEMA_V8 },
   { version: 9, name: 'schema-v9-operator-actions-append-only', sql: SCHEMA_V9 },
   { version: 10, name: 'schema-v10-history-samples-append-only', sql: SCHEMA_V10 },

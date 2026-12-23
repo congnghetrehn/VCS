@@ -246,6 +246,7 @@ export const trainingActionsFileSchema = z
   })
   .superRefine((f, ctx) => {
     const seen = new Map<string, number>();
+    const seenMatch = new Map<string, number>();
     f.actions.forEach((a, i) => {
       const prev = seen.get(a.name);
       if (prev !== undefined) {
@@ -258,6 +259,20 @@ export const trainingActionsFileSchema = z
       } else {
         seen.set(a.name, i);
       }
+      // Hai tên khác nhau cùng một match: resolve sẽ lặng chọn tên đầu
+      // tiên — mơ hồ bằng chứng, chặn ngay khi khai.
+      const matchKey = JSON.stringify(a.match);
+      const prevMatch = seenMatch.get(matchKey);
+      if (prevMatch !== undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['actions', i, 'match'],
+          message: `match của '${a.name}' trùng match của '${f.actions[prevMatch]?.name ?? ''}' (actions[${String(prevMatch)}]) — một đầu vào thô chỉ được ánh xạ tới một action`,
+          params: { diagnosticCode: 'TRN-E002' },
+        });
+      } else {
+        seenMatch.set(matchKey, i);
+      }
     });
   });
 export type TrainingActionsFile = z.output<typeof trainingActionsFileSchema>;
@@ -267,8 +282,26 @@ export const EMPTY_TRAINING_ACTIONS: TrainingActionsFile = { actions: [] };
 export const trainingModelFileSchema = z
   .strictObject({
     modelApproved: z.boolean(),
-    approvedBy: z.string().min(1).max(200).optional(),
-    approvedAt: z.string().min(1).max(64).optional(),
+    approvedBy: z.string().trim().min(1).max(200).optional(),
+    approvedAt: z
+      .string()
+      .trim()
+      .max(64)
+      .refine(
+        (v) => {
+          const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(v);
+          if (m === null) return false;
+          const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+          return (
+            d.getUTCFullYear() === Number(m[1]) &&
+            d.getUTCMonth() === Number(m[2]) - 1 &&
+            d.getUTCDate() === Number(m[3]) &&
+            !Number.isNaN(Date.parse(v.replace(' ', 'T')))
+          );
+        },
+        { message: 'approvedAt phải là ngày ISO hợp lệ (YYYY-MM-DD hoặc datetime ISO)' },
+      )
+      .optional(),
     note: z.string().max(1000).optional(),
   })
   .superRefine((m, ctx) => {

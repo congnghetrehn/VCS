@@ -192,6 +192,38 @@ describe('migration v11 training_sessions/training_events', () => {
     expect(JSON.stringify(entry?.detail)).toContain('phiên tạo nhầm');
   });
 
+  it('gate probe: CHECK official=1 bắt buộc model_approved=1; aborted không mang verdict/result', () => {
+    const { store } = openFresh();
+    const insert = (id: string, state: string, official: number, approved: number, extra: string) =>
+      store.driver
+        .prepare(
+          `INSERT INTO training_sessions(id,scenario_id,scenario_hash,scenario_json,trainee,created_by,created_role,state,official,model_approved,started_wall_at${extra}) VALUES (?,?,?,?,?,?,?,?,?,?,?${extra === '' ? '' : ',?'})`,
+        )
+        .run(
+          id,
+          'tr_fan_trip',
+          'h',
+          '{}',
+          'hv',
+          'gv',
+          'instructor',
+          state,
+          official,
+          approved,
+          '2026-12-23',
+          ...(extra === '' ? [] : ['2026-12-23']),
+        );
+    expect(() => insert('tr-official-chua-duyet', 'running', 1, 0, '')).toThrow();
+    expect(() => insert('tr-official-da-duyet', 'running', 1, 1, '')).not.toThrow();
+    expect(() =>
+      store.driver
+        .prepare(
+          "INSERT INTO training_sessions(id,scenario_id,scenario_hash,scenario_json,trainee,created_by,created_role,state,official,model_approved,started_wall_at,ended_wall_at,verdict) VALUES ('tr-aborted-verdict','tr_fan_trip','h','{}','hv','gv','instructor','aborted',0,0,'2026-12-23','2026-12-23','pass')",
+        )
+        .run(),
+    ).toThrow();
+  });
+
   it('list lọc theo trainee/scenario/state', () => {
     const { repo } = openFresh();
     createSession(repo, 'tr-1');

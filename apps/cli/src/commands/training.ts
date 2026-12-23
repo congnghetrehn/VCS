@@ -5,7 +5,7 @@
 // score: chấm tất định một kịch bản với sự kiện JSON theo sim time
 // (exit 0 pass, 2 fail/định nghĩa lỗi, 3 không đọc được file).
 
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   EMPTY_TRAINING_ACTIONS,
@@ -36,6 +36,21 @@ export async function trainingValidateCommand(
   opts: { json?: boolean } = {},
 ): Promise<number> {
   const dir = resolve(dirArg ?? '.');
+  // Đường dẫn sai/không phải thư mục phải lỗi ồn ào (exit 3), không
+  // "đạt 0 kịch bản" lặng (probe gate P6.4.6). Thư mục project thật
+  // chưa có training/ vẫn đạt 0 kịch bản như cũ.
+  try {
+    const st = await stat(dir);
+    if (!st.isDirectory()) {
+      console.error(`vcs training validate: '${dir}' không phải thư mục project`);
+      return 3;
+    }
+  } catch (err) {
+    console.error(
+      `vcs training validate: không đọc được thư mục project '${dir}': ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return 3;
+  }
   const diagnostics: Diagnostic[] = [];
   let model = UNAPPROVED_TRAINING_MODEL;
   let actions: TrainingActionsFile = EMPTY_TRAINING_ACTIONS;
@@ -56,7 +71,7 @@ export async function trainingValidateCommand(
     let names: string[] = [];
     try {
       names = (await readdir(join(dir, 'training', 'scenarios')))
-        .filter((n) => n.endsWith('.yaml') || n.endsWith('.yml'))
+        .filter((n) => /\.ya?ml$/i.test(n))
         .sort();
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
@@ -123,7 +138,9 @@ export async function trainingScoreCommand(
   opts: { actions?: string; json?: boolean } = {},
 ): Promise<number> {
   if (scenarioArg === undefined || eventsArg === undefined) {
-    console.error('vcs training score: cần <scenario.yaml> <events.json> [--actions <actions.yaml>]');
+    console.error(
+      'vcs training score: cần <scenario.yaml> <events.json> [--actions <actions.yaml>]',
+    );
     return 3;
   }
   let scenarioText: string;
@@ -179,13 +196,55 @@ export async function trainingScoreCommand(
       console.error(`vcs training score: events[${String(i)}] không phải object`);
       return 2;
     }
-    if (item['kind'] === 'tagWrite' || item['kind'] === 'ackAlarm' || item['kind'] === 'faceplate') {
+    if (
+      item['kind'] === 'tagWrite' ||
+      item['kind'] === 'ackAlarm' ||
+      item['kind'] === 'faceplate'
+    ) {
+      // Sự kiện thô validate strict từng trường + khóa lạ: thiếu
+      // alarmId/tag/equipment không được khớp bừa action loại khác
+      // qua undefined, eventId sai kiểu không bị bỏ lặng (probe gate).
+      const kind = item['kind'];
+      const allowed = new Set(
+        kind === 'tagWrite'
+          ? ['kind', 'simMs', 'eventId', 'actor', 'tag', 'value']
+          : kind === 'ackAlarm'
+            ? ['kind', 'simMs', 'eventId', 'actor', 'alarmId']
+            : ['kind', 'simMs', 'eventId', 'actor', 'equipment', 'command'],
+      );
+      const unknown = Object.keys(item).filter((k) => !allowed.has(k));
       const simMs = item['simMs'];
-      if (typeof simMs !== 'number' || !Number.isInteger(simMs) || simMs < 0) {
-        console.error(`vcs training score: events[${String(i)}].simMs phải là số nguyên ≥0`);
+      const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
+      const fieldsOk =
+        kind === 'tagWrite'
+          ? nonEmpty(item['tag']) &&
+            (typeof item['value'] === 'boolean' ||
+              (typeof item['value'] === 'number' && Number.isFinite(item['value'])) ||
+              typeof item['value'] === 'string')
+          : kind === 'ackAlarm'
+            ? nonEmpty(item['alarmId'])
+            : nonEmpty(item['equipment']) && nonEmpty(item['command']);
+      if (
+        unknown.length > 0 ||
+        typeof simMs !== 'number' ||
+        !Number.isSafeInteger(simMs) ||
+        simMs < 0 ||
+        !fieldsOk ||
+        (item['eventId'] !== undefined && !nonEmpty(item['eventId'])) ||
+        (item['actor'] !== undefined && !nonEmpty(item['actor']))
+      ) {
+        console.error(
+          `vcs training score: events[${String(i)}] sự kiện thô ${kind} sai trường${unknown.length > 0 ? ` (khóa lạ: ${unknown.join(', ')})` : ''} — cần đủ trường đúng kiểu, simMs nguyên ≥0`,
+        );
         return 2;
       }
-      const name = resolveTrainingAction(actions, item as unknown as TrainingRawInput);
+      const raw: TrainingRawInput =
+        kind === 'tagWrite'
+          ? { kind, tag: item['tag'] as string, value: item['value'] as boolean | number | string }
+          : kind === 'ackAlarm'
+            ? { kind, alarmId: item['alarmId'] as string }
+            : { kind, equipment: item['equipment'] as string, command: item['command'] as string };
+      const name = resolveTrainingAction(actions, raw);
       if (name === undefined) {
         console.error(
           `vcs training score: events[${String(i)}] không khớp action map (cần --actions khai action tương ứng)`,
@@ -197,6 +256,7 @@ export async function trainingScoreCommand(
         name,
         simMs,
         ...(typeof item['eventId'] === 'string' ? { eventId: item['eventId'] } : {}),
+        ...(typeof item['actor'] === 'string' ? { actor: item['actor'] } : {}),
       });
       continue;
     }

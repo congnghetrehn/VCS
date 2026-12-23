@@ -625,6 +625,15 @@ function toTrainingSession(row: unknown): TrainingSessionRecord {
   };
 }
 
+export interface TrainingEventAppendInput {
+  sessionId: string;
+  eventId?: string | undefined;
+  simMs: number;
+  kind: 'action' | 'alarm' | 'tag';
+  payload: unknown;
+  wallAt?: string | undefined;
+}
+
 export class StoreRepo {
   readonly #driver: SqlDriver;
   readonly #now: () => Date;
@@ -2541,43 +2550,53 @@ export class StoreRepo {
    * → trả {inserted:false} (replay/journal gửi lại không nhân đôi),
    * không ném lỗi; phiên đã đóng → trigger STO-E002.
    */
-  appendTrainingEvent(input: {
-    sessionId: string;
-    eventId?: string | undefined;
-    simMs: number;
-    kind: 'action' | 'alarm' | 'tag';
-    payload: unknown;
-    wallAt?: string | undefined;
-  }): { inserted: boolean; seq: number } {
+  appendTrainingEvent(input: TrainingEventAppendInput): { inserted: boolean; seq: number } {
     let out = { inserted: false, seq: -1 };
     this.#driver.transaction(() => {
-      if (input.eventId !== undefined) {
-        const dup = this.#driver
-          .prepare('SELECT seq FROM training_events WHERE session_id=? AND event_id=?')
-          .get(input.sessionId, input.eventId) as { seq: number } | undefined;
-        if (dup !== undefined) {
-          out = { inserted: false, seq: dup.seq };
-          return;
-        }
-      }
-      const row = this.#driver
-        .prepare('SELECT COALESCE(MAX(seq),-1) AS m FROM training_events WHERE session_id=?')
-        .get(input.sessionId) as { m: number };
-      const seq = row.m + 1;
-      this.#run(
-        `thêm sự kiện training phiên ${input.sessionId}`,
-        'INSERT INTO training_events(session_id,seq,event_id,sim_ms,kind,payload_json,wall_at) VALUES (?,?,?,?,?,?,?)',
-        input.sessionId,
-        seq,
-        input.eventId ?? null,
-        input.simMs,
-        input.kind,
-        JSON.stringify(input.payload),
-        input.wallAt ?? this.#iso(),
-      );
-      out = { inserted: true, seq };
+      out = this.#appendTrainingEventOne(input);
     });
     return out;
+  }
+
+  /**
+   * Thêm cả lô sự kiện trong MỘT transaction: lỗi giữa lô (trigger
+   * phiên đã đóng, DB) rollback toàn lô — không ghi một phần.
+   */
+  appendTrainingEventBatch(
+    inputs: ReadonlyArray<TrainingEventAppendInput>,
+  ): Array<{ inserted: boolean; seq: number }> {
+    let out: Array<{ inserted: boolean; seq: number }> = [];
+    this.#driver.transaction(() => {
+      out = inputs.map((input) => this.#appendTrainingEventOne(input));
+    });
+    return out;
+  }
+
+  #appendTrainingEventOne(input: TrainingEventAppendInput): { inserted: boolean; seq: number } {
+    if (input.eventId !== undefined) {
+      const dup = this.#driver
+        .prepare('SELECT seq FROM training_events WHERE session_id=? AND event_id=?')
+        .get(input.sessionId, input.eventId) as { seq: number } | undefined;
+      if (dup !== undefined) {
+        return { inserted: false, seq: dup.seq };
+      }
+    }
+    const row = this.#driver
+      .prepare('SELECT COALESCE(MAX(seq),-1) AS m FROM training_events WHERE session_id=?')
+      .get(input.sessionId) as { m: number };
+    const seq = row.m + 1;
+    this.#run(
+      `thêm sự kiện training phiên ${input.sessionId}`,
+      'INSERT INTO training_events(session_id,seq,event_id,sim_ms,kind,payload_json,wall_at) VALUES (?,?,?,?,?,?,?)',
+      input.sessionId,
+      seq,
+      input.eventId ?? null,
+      input.simMs,
+      input.kind,
+      JSON.stringify(input.payload),
+      input.wallAt ?? this.#iso(),
+    );
+    return { inserted: true, seq };
   }
 
   listTrainingEvents(sessionId: string): TrainingEventRecord[] {

@@ -263,6 +263,49 @@ describe('action map + timeline due', () => {
     ).toBeUndefined();
   });
 
+  it('gate probe: đầu vào thô thiếu trường không khớp bừa action loại khác', () => {
+    const a = parseTrainingActionsYaml(ACTIONS_YAML);
+    if (a.value === undefined) throw new Error('actions parse failed');
+    // Host chưa validate gửi thiếu alarmId/equipment: undefined ===
+    // undefined từng khớp match tag/faceplate đầu tiên.
+    expect(
+      resolveTrainingAction(a.value, { kind: 'ackAlarm', alarmId: undefined as never }),
+    ).toBeUndefined();
+    expect(
+      resolveTrainingAction(a.value, {
+        kind: 'faceplate',
+        equipment: undefined as never,
+        command: undefined as never,
+      }),
+    ).toBeUndefined();
+    expect(
+      resolveTrainingAction(a.value, { kind: 'tagWrite', tag: '', value: true }),
+    ).toBeUndefined();
+  });
+
+  it('gate probe: modelApproved approvedBy trắng/approvedAt rác bị chặn; trùng match action bị chặn', () => {
+    expect(
+      parseTrainingModelYaml('modelApproved: true\napprovedBy: "   "\napprovedAt: "2026-12-23"\n')
+        .value,
+    ).toBeUndefined();
+    expect(
+      parseTrainingModelYaml('modelApproved: true\napprovedBy: "KS"\napprovedAt: "banana"\n').value,
+    ).toBeUndefined();
+    expect(
+      parseTrainingModelYaml('modelApproved: true\napprovedBy: "KS"\napprovedAt: "2026-02-30"\n')
+        .value,
+    ).toBeUndefined();
+    expect(
+      parseTrainingModelYaml('modelApproved: true\napprovedBy: " KS "\napprovedAt: "2026-12-23"\n')
+        .value?.approvedBy,
+    ).toBe('KS');
+    const dupMatch = parseTrainingActionsYaml(
+      'actions:\n  - { name: "stop(AF01)", match: { tag: HMI_STOP, equals: true } }\n  - { name: "halt(AF01)", match: { tag: HMI_STOP, equals: true } }\n',
+    );
+    expect(dupMatch.value).toBeUndefined();
+    expect(dupMatch.diagnostics.some((d) => d.code === 'TRN-E002')).toBe(true);
+  });
+
   it('timeline due: at cố định, when+after từ sự kiện, chưa kích hoạt chưa due', () => {
     const s = scenario();
     expect(trainingTimelineDue(s, [], 200_000).map((d) => d.index)).toEqual([0]);

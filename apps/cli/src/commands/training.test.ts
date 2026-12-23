@@ -41,7 +41,9 @@ describe('vcs training', () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(await trainingValidateCommand(project())).toBe(0);
-    expect(await trainingValidateCommand(project(SCENARIO.replace('passScore', 'passScroe')))).toBe(2);
+    expect(await trainingValidateCommand(project(SCENARIO.replace('passScore', 'passScroe')))).toBe(
+      2,
+    );
     expect(await trainingValidateCommand(project(SCENARIO, 'actions: []\n'))).toBe(2);
     const empty = mkdtempSync(join(tmpdir(), 'vcs-cli-training-empty-'));
     dirs.push(empty);
@@ -83,5 +85,33 @@ describe('vcs training', () => {
 
     expect(await trainingScoreCommand(join(dir, 'khong-co.yaml'), passEvents)).toBe(3);
     expect(await trainingScoreCommand(undefined, undefined)).toBe(3);
+  });
+
+  it('gate probe: validate thư mục không tồn tại exit 3; score sự kiện thô thiếu trường exit 2', async () => {
+    const errors: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation((m?: unknown) => {
+      errors.push(String(m));
+    });
+    expect(await trainingValidateCommand(join(tmpdir(), 'vcs-khong-ton-tai-p646'))).toBe(3);
+    const dir = project();
+    const bad = join(dir, 'bad.json');
+    writeFileSync(bad, JSON.stringify([{ kind: 'ackAlarm', simMs: 1000 }]));
+    expect(
+      await trainingScoreCommand(join(dir, 'training', 'scenarios', 'tr_demo.yaml'), bad, {
+        actions: join(dir, 'training', 'actions.yaml'),
+      }),
+    ).toBe(2);
+    expect(errors.join('\n')).toContain('sai trường');
+    writeFileSync(
+      bad,
+      JSON.stringify([{ kind: 'ackAlarm', alarmId: 'ALM_FN', simMs: 1000, khoaLa: 1 }]),
+    );
+    expect(
+      await trainingScoreCommand(join(dir, 'training', 'scenarios', 'tr_demo.yaml'), bad, {
+        actions: join(dir, 'training', 'actions.yaml'),
+      }),
+    ).toBe(2);
+    expect(errors.join('\n')).toContain('khóa lạ');
   });
 });
