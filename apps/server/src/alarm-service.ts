@@ -12,17 +12,21 @@ import { parse as parseYaml } from 'yaml';
 import {
   AlarmEngine,
   AlarmError,
+  computeAlarmStats,
   serializeAlarmsYaml,
   suggestAlarms,
+  type AlarmStats,
   type AlarmEvent,
   type AlarmSuggestPreview,
 } from '@vcs/alarms';
 import {
   ALM_CATALOG,
+  alarmStatistics,
   formatDiagnostic,
   EMPTY_ALARMS_FILE,
   diag,
   parseAlarmsYaml,
+  type AlarmStatisticsConfig,
   type AlarmsFile,
   type Diagnostic,
   type EquipmentInstance,
@@ -349,6 +353,119 @@ export class AlarmService {
     });
   }
 
+  /** Kết quả từng mục của thao tác hàng loạt (P6.4.2). */
+  #bulk(
+    ids: readonly string[],
+    actor: AlarmActor,
+    op: 'ack' | 'shelve' | 'unshelve',
+    durationMs?: number,
+  ): { results: Array<{ id: string; ok: boolean; error?: Diagnostic }>; snapshot: ReturnType<AlarmService['snapshot']> } {
+    if (ids.length === 0 || ids.some((id) => id.trim() === '')) {
+      throw new AlarmServiceError(400, [
+        almDiag('ALM-E009', `bulk ${op}: danh sách id rỗng hoặc chứa id trống — chọn ít nhất một alarm`),
+      ]);
+    }
+    if (new Set(ids).size !== ids.length) {
+      throw new AlarmServiceError(400, [
+        almDiag('ALM-E009', `bulk ${op}: danh sách chứa id trùng — bỏ trùng rồi gửi lại, chưa áp dụng mục nào`),
+      ]);
+    }
+    const results: Array<{ id: string; ok: boolean; error?: Diagnostic }> = [];
+    for (const id of ids) {
+      try {
+        if (op === 'ack') this.ack(id, actor);
+        else if (op === 'shelve') this.shelve(id, durationMs as number, actor);
+        else this.unshelve(id, actor);
+        results.push({ id, ok: true });
+      } catch (err) {
+        if (err instanceof AlarmServiceError) {
+          results.push({ id, ok: false, error: err.diagnostics[0] as Diagnostic });
+        } else {
+          throw err;
+        }
+      }
+    }
+    return { results, snapshot: this.snapshot() };
+  }
+
+  bulkAck(ids: readonly string[], actor: AlarmActor) {
+    return this.#bulk(ids, actor, 'ack');
+  }
+
+  bulkShelve(ids: readonly string[], durationMs: number, actor: AlarmActor) {
+    return this.#bulk(ids, actor, 'shelve', durationMs);
+  }
+
+  bulkUnshelve(ids: readonly string[], actor: AlarmActor) {
+    return this.#bulk(ids, actor, 'unshelve');
+  }
+
+  /** Cấu hình hiện hành cho UI sửa trực tiếp (P6.4.2 Q3). */
+  config(): { file: AlarmsFile; etag: string | null; statistics: AlarmStatisticsConfig } {
+    return {
+      file: this.engine.file,
+      etag: this.#etag,
+      statistics: alarmStatistics(this.engine.file),
+    };
+  }
+
+  /**
+   * Thống kê chattering/standing/flood từ alarms_history (Q2): đọc
+   * tối đa 50.000 hàng mới nhất, chạm trần lộ historyTruncated.
+   */
+  stats(): AlarmStats {
+    const page = this.#opts.repo.listAlarmHistory({ limit: 50_000, offset: 0 });
+    return computeAlarmStats({
+      history: page.items.map((r) => ({ alarmId: r.alarmId, kind: r.kind, simMs: r.simMs })),
+      views: this.engine.views(),
+      config: alarmStatistics(this.engine.file),
+      simMs: this.engine.simMs,
+      historyTruncated: page.total > page.items.length,
+    });
+  }
+
+  /** Xuất lịch sử đúng bộ lọc, trần 5.000 hàng + truncated tường minh. */
+  historyExport(
+    format: 'csv' | 'json',
+    filters: {
+      alarmId?: string | undefined;
+      kind?: string | undefined;
+      simFromMs?: number | undefined;
+      simToMs?: number | undefined;
+    },
+  ): { contentType: string; filename: string; body: string; total: number; truncated: boolean } {
+    const page = this.history({ limit: 5000, offset: 0, ...filters });
+    const truncated = page.total > page.items.length;
+    if (format === 'json') {
+      return {
+        contentType: 'application/json',
+        filename: 'alarms-history.json',
+        body: JSON.stringify({ total: page.total, truncated, items: page.items }, null, 2),
+        total: page.total,
+        truncated,
+      };
+    }
+    const esc = (v: string | number | boolean | undefined | null): string => {
+      const text = v === undefined || v === null ? '' : String(v);
+      return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    };
+    const lines = [
+      'id,alarmId,kind,fromState,toState,simMs,wallAt,actor,role,value,detail',
+      ...page.items.map((r) =>
+        [r.id, r.alarmId, r.kind, r.fromState, r.toState, r.simMs, r.wallAt, r.actor, r.role, r.value, r.detail]
+          .map(esc)
+          .join(','),
+      ),
+    ];
+    return {
+      contentType: 'text/csv',
+      filename: 'alarms-history.csv',
+      body: `${lines.join('\n')}\n`,
+      total: page.total,
+      truncated,
+    };
+  }
+
   async #loadCe(): Promise<CeMatrix | undefined> {
     try {
       const text = await readFile(
@@ -374,30 +491,27 @@ export class AlarmService {
   }
 
   /**
-   * Commit mục tick chọn: etag lệch/conflict/id lạ → ALM-E008 409,
-   * không ghi gì; đạt → ghi atomic alarms.yaml + audit + reload engine.
+   * Ghi alarms.yaml atomic dùng chung commit gợi ý + sửa cấu hình
+   * (P6.4.2 Q3): etag bộ nhớ + etag đĩa + symlink thoát gốc + validate
+   * compile + parse lại file ghi ra; bất kỳ lỗi nào = không ghi gì.
    */
-  async commitSuggest(
-    selectedIds: readonly string[],
+  async #writeConfig(
+    buildNext: () => { next: AlarmsFile; auditDetail: Record<string, unknown> } | Promise<{ next: AlarmsFile; auditDetail: Record<string, unknown> }>,
     expectedEtag: string | null,
     actor: AlarmActor,
-  ): Promise<{ committed: string[]; etag: string }> {
+    auditAction: string,
+  ): Promise<{ etag: string }> {
     if (expectedEtag !== this.#etag) {
       throw new AlarmServiceError(409, [
-        almDiag('ALM-E008', `${ALARMS_REL_PATH} đã đổi từ lúc preview (etag lệch) — preview lại rồi tick lại`),
-      ]);
-    }
-    if (new Set(selectedIds).size !== selectedIds.length) {
-      throw new AlarmServiceError(409, [
-        almDiag('ALM-E008', 'danh sách tick chứa id trùng — bỏ tick trùng rồi commit lại, chưa ghi file'),
+        almDiag('ALM-E008', `${ALARMS_REL_PATH} đã đổi từ lúc đọc (etag lệch) — đọc lại rồi sửa lại`),
       ]);
     }
     if (!(await alarmsPathInsideProject(this.#opts.dir))) {
       throw new AlarmServiceError(400, [symlinkDiag()]);
     }
     // Etag phải khớp file TRÊN ĐĨA hiện tại, không chỉ etag trong bộ
-    // nhớ: file sửa ngoài (watcher chưa reload) mà commit ghi đè là
-    // mất thay đổi lặng (gate P6.4.1).
+    // nhớ: file sửa ngoài (watcher chưa reload) mà ghi đè là mất
+    // thay đổi lặng (gate P6.4.1).
     let diskEtag: string | null = null;
     try {
       const diskText = await readFile(join(this.#opts.dir, 'alarms', 'alarms.yaml'), 'utf8');
@@ -411,40 +525,15 @@ export class AlarmService {
     }
     if (diskEtag !== expectedEtag) {
       throw new AlarmServiceError(409, [
-        almDiag('ALM-E008', `${ALARMS_REL_PATH} trên đĩa đã đổi từ lúc preview (etag đĩa lệch) — preview lại rồi tick lại, chưa ghi đè`),
+        almDiag('ALM-E008', `${ALARMS_REL_PATH} trên đĩa đã đổi từ lúc đọc (etag đĩa lệch) — đọc lại rồi sửa lại, chưa ghi đè`),
       ]);
     }
-    const preview = await this.suggest();
-    const byId = new Map(preview.suggestions.map((s) => [s.def.id, s]));
-    const chosen = [];
-    for (const id of selectedIds) {
-      const s = byId.get(id);
-      if (s === undefined) {
-        throw new AlarmServiceError(409, [
-          almDiag('ALM-E008', `gợi ý '${id}' không có trong preview hiện tại — preview lại`),
-        ]);
-      }
-      if (s.conflict !== undefined) {
-        throw new AlarmServiceError(409, [
-          almDiag('ALM-E008', `gợi ý '${id}' conflict: ${s.conflict} — bỏ tick mục này`),
-        ]);
-      }
-      chosen.push(s);
-    }
-    if (chosen.length === 0) {
-      throw new AlarmServiceError(400, [
-        almDiag('ALM-E008', 'chưa tick mục gợi ý nào — không ghi file'),
-      ]);
-    }
-    const next: AlarmsFile = {
-      classes: { ...this.engine.file.classes, ...preview.classesToAdd },
-      alarms: [...this.engine.file.alarms, ...chosen.map((s) => s.def)],
-    };
+    const { next, auditDetail } = await buildNext();
     const diags = AlarmEngine.validate(next, this.#opts.tags, this.#opts.equipment);
     if (diags.length > 0) throw new AlarmServiceError(400, diags);
     const text = serializeAlarmsYaml(next);
     // File ghi ra phải parse lại được ngay: chặn ghi định nghĩa mà
-    // lần mở sau tự chặn mở dự án (id dài/trùng/lớp lạ — gate P6.4.1).
+    // lần mở sau tự chặn mở dự án (gate P6.4.1).
     const reparsed = parseAlarmsYaml(text, ALARMS_REL_PATH);
     if (reparsed.file === undefined || reparsed.diagnostics.length > 0) {
       throw new AlarmServiceError(400, reparsed.diagnostics);
@@ -461,11 +550,88 @@ export class AlarmService {
     const replaceDiags = this.engine.replace(next);
     this.#diagnostics = replaceDiags;
     this.#opts.audit({
-      actor: actor.actor, role: actor.role, action: 'alarm.suggest_committed',
+      actor: actor.actor, role: actor.role, action: auditAction,
       entity: ALARMS_REL_PATH,
-      detail: { committed: chosen.map((s) => s.def.id) },
+      detail: auditDetail,
     });
     this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
-    return { committed: chosen.map((s) => s.def.id), etag: this.#etag };
+    return { etag: this.#etag };
+  }
+
+  /**
+   * Sửa cấu hình trực tiếp từ UI (Q3): toàn bộ định nghĩa mới +
+   * expectedEtag; engine reload giữ trạng thái alarm còn tồn tại.
+   */
+  async updateConfig(
+    next: AlarmsFile,
+    expectedEtag: string | null,
+    actor: AlarmActor,
+  ): Promise<{ etag: string; snapshot: ReturnType<AlarmService['snapshot']> }> {
+    const r = await this.#writeConfig(
+      () => ({
+        next,
+        auditDetail: { alarms: next.alarms.map((a) => a.id), classes: Object.keys(next.classes) },
+      }),
+      expectedEtag,
+      actor,
+      'alarm.config_updated',
+    );
+    return { etag: r.etag, snapshot: this.snapshot() };
+  }
+
+  /**
+   * Commit mục tick chọn: etag lệch/conflict/id lạ → ALM-E008 409,
+   * không ghi gì; đạt → ghi atomic alarms.yaml + audit + reload engine.
+   */
+  async commitSuggest(
+    selectedIds: readonly string[],
+    expectedEtag: string | null,
+    actor: AlarmActor,
+  ): Promise<{ committed: string[]; etag: string }> {
+    if (new Set(selectedIds).size !== selectedIds.length) {
+      throw new AlarmServiceError(409, [
+        almDiag('ALM-E008', 'danh sách tick chứa id trùng — bỏ tick trùng rồi commit lại, chưa ghi file'),
+      ]);
+    }
+    let committed: string[] = [];
+    const r = await this.#writeConfig(
+      async () => {
+        const preview = await this.suggest();
+        const byId = new Map(preview.suggestions.map((s) => [s.def.id, s]));
+        const chosen = [];
+        for (const id of selectedIds) {
+          const s = byId.get(id);
+          if (s === undefined) {
+            throw new AlarmServiceError(409, [
+              almDiag('ALM-E008', `gợi ý '${id}' không có trong preview hiện tại — preview lại`),
+            ]);
+          }
+          if (s.conflict !== undefined) {
+            throw new AlarmServiceError(409, [
+              almDiag('ALM-E008', `gợi ý '${id}' conflict: ${s.conflict} — bỏ tick mục này`),
+            ]);
+          }
+          chosen.push(s);
+        }
+        if (chosen.length === 0) {
+          throw new AlarmServiceError(400, [
+            almDiag('ALM-E008', 'chưa tick mục gợi ý nào — không ghi file'),
+          ]);
+        }
+        committed = chosen.map((s) => s.def.id);
+        const next: AlarmsFile = {
+          classes: { ...this.engine.file.classes, ...preview.classesToAdd },
+          alarms: [...this.engine.file.alarms, ...chosen.map((s) => s.def)],
+          ...(this.engine.file.statistics !== undefined
+            ? { statistics: this.engine.file.statistics }
+            : {}),
+        };
+        return { next, auditDetail: { committed } };
+      },
+      expectedEtag,
+      actor,
+      'alarm.suggest_committed',
+    );
+    return { committed, etag: r.etag };
   }
 }

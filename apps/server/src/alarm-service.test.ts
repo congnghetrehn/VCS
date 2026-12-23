@@ -229,3 +229,111 @@ alarms:
     expect(journal).toHaveLength(3);
   });
 });
+
+describe('P6.4.2 bulk/config/stats/export', () => {
+  it('bulk ack trộn đạt/lỗi: mục lỗi không hủy mục đạt, audit chỉ mục đạt', () => {
+    const { svc, audit } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const r = svc.bulkAck(['ALM_FN', 'KHONG_CO'], { actor: 'e', role: 'engineer' });
+    expect(r.results.map((x) => x.ok)).toEqual([true, false]);
+    expect(r.results[1]?.error?.code).toBe('ALM-E007');
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-ack');
+    expect(audit.filter((a) => a.startsWith('alarm.ack'))).toHaveLength(1);
+    expect(() => svc.bulkAck(['ALM_FN', 'ALM_FN'], { actor: 'e', role: 'engineer' }))
+      .toThrow(/id trùng/);
+    expect(() => svc.bulkAck([], { actor: 'e', role: 'engineer' })).toThrow(/rỗng/);
+  });
+
+  it('bulk shelve/unshelve + stats + export csv/json đúng bộ lọc', () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const shelved = svc.bulkShelve(['ALM_FN'], 60_000, { actor: 'w', role: 'witness' });
+    expect(shelved.results[0]?.ok).toBe(true);
+    expect(svc.snapshot().counts.shelved).toBe(1);
+    svc.bulkUnshelve(['ALM_FN'], { actor: 'w', role: 'witness' });
+    expect(svc.snapshot().counts.shelved).toBe(0);
+    const stats = svc.stats();
+    expect(stats.totals.activations).toBe(1);
+    expect(stats.historyTruncated).toBe(false);
+    expect(stats.config.chatteringTransitions).toBe(3);
+    const csv = svc.historyExport('csv', { alarmId: 'ALM_FN' });
+    expect(csv.body).toContain('alarmId');
+    expect(csv.body).toContain('ALM_FN');
+    expect(csv.truncated).toBe(false);
+    const json = svc.historyExport('json', { kind: 'activated' });
+    expect((JSON.parse(json.body) as { total: number }).total).toBe(1);
+  });
+
+  it('config: etag lệch 409 không đổi file, đạt ghi atomic giữ trạng thái + statistics', async () => {
+    const { dir, svc, audit } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    const next = parseAlarmsYaml(`classes: { warning: { priority: 3, color: token:warn } }
+statistics: { chatteringTransitions: 5 }
+alarms:
+  - { id: ALM_FN, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: "Quạt lỗi 2", en: "Fan fault 2" } }
+`).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    await expect(svc.updateConfig(next, 'b'.repeat(64), { actor: 'e', role: 'engineer' }))
+      .rejects.toMatchObject({ status: 409 });
+    expect(existsSync(join(dir, 'alarms', 'alarms.yaml'))).toBe(false);
+    const r = await svc.updateConfig(next, null, { actor: 'e', role: 'engineer' });
+    expect(r.etag).toMatch(/^[0-9a-f]{64}$/);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    expect(svc.config().statistics.chatteringTransitions).toBe(5);
+    expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toContain('chatteringTransitions: 5');
+    expect(audit).toContain('alarm.config_updated:alarms/alarms.yaml:engineer');
+    // Commit gợi ý sau config không làm mất statistics.
+    const preview = await svc.suggest();
+    const suggestion = preview.suggestions.find((s) => s.conflict === undefined);
+    expect(suggestion).toBeDefined();
+    await svc.commitSuggest([suggestion?.def.id as string], r.etag, { actor: 'e', role: 'engineer' });
+    expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toContain('chatteringTransitions: 5');
+  });
+
+  it('route quyền: trainee stats/config đọc 200, bulk ack 403; witness PUT config 403', async () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const trainee = generateRoleToken('trainee');
+    const witness = generateRoleToken('witness');
+    const engineer = generateRoleToken('engineer');
+    const fastify = Fastify();
+    registerAlarmRoutes(fastify, {
+      alarms: svc,
+      auth: new AuthLite({
+        bindHost: '127.0.0.1',
+        tokenHashes: { trainee: trainee.hash, witness: witness.hash, engineer: engineer.hash },
+      }),
+    });
+    const stats = await fastify.inject({
+      method: 'GET', url: '/api/v1/alarms/stats',
+      headers: { authorization: `Bearer ${trainee.token}` },
+    });
+    expect(stats.statusCode).toBe(200);
+    const bulk = await fastify.inject({
+      method: 'POST', url: '/api/v1/alarms/bulk/ack',
+      headers: { authorization: `Bearer ${trainee.token}` },
+      payload: { ids: ['ALM_FN'] },
+    });
+    expect(bulk.statusCode).toBe(403);
+    const put = await fastify.inject({
+      method: 'PUT', url: '/api/v1/alarms/config',
+      headers: { authorization: `Bearer ${witness.token}` },
+      payload: { expectedEtag: null, config: { classes: {}, alarms: [] } },
+    });
+    expect(put.statusCode).toBe(403);
+    const badConfig = await fastify.inject({
+      method: 'PUT', url: '/api/v1/alarms/config',
+      headers: { authorization: `Bearer ${engineer.token}` },
+      payload: { expectedEtag: null, config: { classes: {}, alarms: [], khoaLa: 1 } },
+    });
+    expect(badConfig.statusCode).toBe(400);
+    expect(badConfig.json<{ error: { code: string } }>().error.code).toBe('ALM-E001');
+    const exported = await fastify.inject({
+      method: 'GET', url: '/api/v1/alarms/history/export?format=csv',
+      headers: { authorization: `Bearer ${trainee.token}` },
+    });
+    expect(exported.statusCode).toBe(200);
+    expect(exported.headers['content-type']).toContain('text/csv');
+    await fastify.close();
+  });
+});
