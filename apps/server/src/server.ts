@@ -887,13 +887,16 @@ export async function createServer(
   // injectFault/controlSim/editDefinitions theo §3.4, P6.2.4; verify/*
   // preview viewData cho witness/instructor, sửa editDefinitions,
   // P6.3.2; baselines/fat/reports/packages tự ép vai theo Q3 P6.3.6/P6.3.7/P6.3.9 — witness
-  // tạo punch/bình luận, preview baseline) không qua guard này. Chưa
+  // tạo punch/bình luận, preview baseline) không qua guard này.
+  // alarms/history/training cũng tự ép quyền từng handler (P6.4.7:
+  // trainee ack trong phiên + ghi sự kiện thô phải tới được route,
+  // instructor/trainee không có editDefinitions). Chưa
   // mở dự án thì để delegation trả 409 PJ-E005 thay vì 403.
   fastify.addHook('onRequest', async (req, reply) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return;
     const path = req.url.split('?')[0] ?? '';
     if (!path.startsWith('/api/v1/')) return;
-    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify|baselines|fat|reports|packages|intake)(\/|$)/.test(path)) return;
+    if (/^\/api\/v1\/(workspace|files|jobs|audit|env|data|run|verify|baselines|fat|reports|packages|intake|alarms|history|training)(\/|$)/.test(path)) return;
     if (sessionRef.current === null || sessionRef.current.closing) return;
     try {
       const ctx = authenticateRequest(auth, req);
