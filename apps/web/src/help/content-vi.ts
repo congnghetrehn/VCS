@@ -1201,7 +1201,7 @@ export const HELP_CONTENT_VI: HelpContent = {
           "HMI-E007: yêu cầu HMI workspace/symbol/operator log không hợp lệ hoặc xung đột etag."
       ],
       "limits": [
-          "Trend HM-03 P6.4.4 và faceplate HM-04 P6.4.5 đã có; training ở P6.4.6–P6.4.7.",
+          "Trend HM-03 P6.4.4 và faceplate HM-04 P6.4.5 đã có; training engine P6.4.6 đã có (panel tối thiểu), instructor/trainee P6.4.7.",
           "Kiosk hiện chỉ ẩn khung phụ của trang, chưa khóa trainee khỏi shell."
       ]
   },
@@ -1231,7 +1231,7 @@ export const HELP_CONTENT_VI: HelpContent = {
   "operator-log": {
       "title": "Operator log — nhật ký vận hành append-only",
       "purpose": "Ghi ai (actor/vai) đã ghi tag nào, giá trị gì, ở màn hình nào, sim ms và thời gian thật; không sửa được qua API thường.",
-      "when": "Khi truy vết thao tác vận hành, đối chiếu FAT, hoặc chuẩn bị chấm điểm training sau này.",
+      "when": "Khi truy vết thao tác vận hành, đối chiếu FAT, hoặc đối chiếu chấm điểm training.",
       "steps": [
           "Vận hành ở runtime: ghi tag thành công tự vào log; ghi từ Watch không vào log này.",
           "Lọc theo actor/vai/loại/tag; xuất CSV/JSON khi cần lưu bằng chứng.",
@@ -1325,4 +1325,75 @@ export const HELP_CONTENT_VI: HelpContent = {
           "Diagnostic không thay kiểm chứng trên rig thật; symbol hãng thật cần dữ liệu thật."
       ]
   },
+  "overview-training": {
+      "title": "Tổng quan huấn luyện (training)",
+      "purpose": "Bản đồ training M6.4: kịch bản YAML strict, action map, chấm điểm sim time, cổng modelApproved và phiên practice/official; instructor/trainee đầy đủ ở P6.4.7.",
+      "when": "Khi chuẩn bị kịch bản huấn luyện, duyệt mô hình, hoặc xem điểm một phiên.",
+      "steps": [
+            "Mở Huấn luyện trong dự án để xem kịch bản, banner modelApproved và các phiên.",
+            "Đọc workflow Training engine để khai kịch bản/action map và hiểu 4 loại rule.",
+            "Tạo phiên practice khi mô hình chưa duyệt; chỉ tạo official sau khi engineer duyệt model."
+      ],
+      "statuses": [
+            "Banner chữ nêu rõ mô hình đã/chưa được phê duyệt; phiên ghi nhãn practice/official.",
+            "Điểm/verdict/critical hiện chữ kèm số, màu không là tín hiệu duy nhất."
+      ],
+      "errors": [
+            "TRN-E005: chưa modelApproved mà đòi phiên official — tạo practice hoặc engineer duyệt model trước."
+      ],
+      "limits": [
+            "Instructor station, trainee kiosk khóa shell, gương HMI, tin nhắn và debrief thuộc P6.4.7, chưa có ở panel tối thiểu này."
+      ]
+},
+  "training-engine": {
+      "title": "Training engine — kịch bản, action map, chấm điểm",
+      "purpose": "Chấm điểm tất định theo sim time cho kịch bản training/scenarios/*.yaml với action map training/actions.yaml: response (phản ứng trong hạn), sequence (đúng trình tự), avoid (tránh hành động/alarm), critical (vi phạm là fail bất kể điểm).",
+      "when": "Khi viết kịch bản huấn luyện, tạo/chấm phiên, kiểm replay, hoặc trainee xem điểm của mình.",
+      "steps": [
+            "Khai action map trước: mỗi action verb(arg) ánh xạ ghi tag (tag+equals), ack alarm (ackAlarm) hoặc lệnh faceplate (equipment+command) — chấm theo tên action, không theo tên tag.",
+            "Viết kịch bản strict: title vi/en, passScore, timeline (at hoặc when+after, inject/source/message/end), scoring với weight từng rule; khóa lạ/sai chính tả là lỗi TRN-E001, action chưa khai là TRN-E002.",
+            "Kiểm bằng CLI vcs training validate <dự-án> hoặc panel Huấn luyện; diagnostics nêu file/rule/action cần sửa.",
+            "Engineer duyệt mô hình trong training/model.yaml (modelApproved: true kèm approvedBy/approvedAt) trước khi chấm official; chưa duyệt thì banner cảnh báo và chỉ tạo được phiên practice ghi rõ không chính thức.",
+            "Tạo phiên (instructor/engineer cho trainee, hoặc trainee tự tạo phiên của mình), ghi sự kiện action/alarm/tag hoặc tagWrite/ackAlarm/faceplate qua API với simMs; sự kiện trùng eventId bị khử trùng nên replay không nhân đôi.",
+            "Kết thúc + chấm để đóng dấu kết quả append-only; bấm Replay kiểm hash để chấm lại từ sự kiện đã lưu và so hash, không ghi kết quả mới."
+      ],
+      "statuses": [
+            "Rule: passed/failed/violated/pending kèm lý do máy đọc được (response-late, sequence-out-of-order, avoid-violated…) và thời gian phản ứng sim ms.",
+            "Critical vi phạm: verdict fail bất kể tổng điểm, ví dụ 90/100 vẫn fail và nêu rule + simMs vi phạm.",
+            "Phiên: running/finished/aborted, nhãn practice/official đóng dấu lúc tạo — duyệt model sau không nâng cấp phiên cũ."
+      ],
+      "errors": [
+            "TRN-E001: YAML training sai schema strict (khóa lạ, response thiếu within, sequence dưới 2 bước…).",
+            "TRN-E002: trùng id kịch bản/rule/tên action hoặc tham chiếu action chưa khai trong actions.yaml.",
+            "TRN-E003: phiên không tồn tại/đã đóng, hoặc trainee đụng phiên người khác/witness cố ghi.",
+            "TRN-E004: sự kiện sai dạng, simMs không nguyên, hoặc tagWrite/ack/faceplate không khớp action map — cả lô không ghi mục nào.",
+            "TRN-E005: đòi phiên official khi modelApproved=false, hoặc duyệt model thiếu approvedBy/approvedAt.",
+            "TRN-E006: etag lệch khi ghi file training hoặc đường dẫn symlink/traversal thoát dự án — không ghi đè lặng."
+      ],
+      "limits": [
+            "Chấm điểm dùng sim time tất định (SoftPlc/lockstep); PLCSIM realtime, kịch bản khách thật và tablet/rig thật chưa chạy ở phase này.",
+            "Timeline mới tính mốc due từ sự kiện; tự tiêm lỗi vào sim đang chạy, freeze/checkpoint/gương/tin nhắn/debrief thuộc instructor station P6.4.7.",
+            "Official là cờ modelApproved + audit, không phải chứng chỉ/chữ ký pháp lý; kết quả giữ vô hạn tới khi engineer xóa tường minh kèm lý do + audit.",
+            "Quyền: engineer/instructor quản trị kịch bản + chấm, chỉ engineer duyệt model/xóa phiên, trainee chỉ phiên/điểm của mình, witness xem."
+      ]
+},
+  "training-diagnostics": {
+      "title": "Mã chẩn đoán training (TRN)",
+      "purpose": "Ý nghĩa mã TRN-E001…E006 và cách xử lý từng mã khi khai kịch bản, tạo phiên hoặc chấm điểm.",
+      "when": "Khi panel/CLI/API training báo lỗi có mã TRN.",
+      "steps": [
+            "Đọc mã + thông điệp + file/rule/action được nêu.",
+            "Sửa đúng định nghĩa trong training/ rồi validate lại (vcs training validate).",
+            "Etag lệch thì tải lại snapshot để lấy etag mới, không ghi đè lặng."
+      ],
+      "statuses": [
+            "Mọi mã TRN-E đều chặn thao tác và không ghi gì một phần (lô sự kiện lỗi là không ghi mục nào)."
+      ],
+      "errors": [
+            "TRN-E001 schema strict; TRN-E002 tham chiếu/trùng; TRN-E003 phiên/quyền phiên; TRN-E004 sự kiện/action map; TRN-E005 modelApproved; TRN-E006 etag/đường dẫn."
+      ],
+      "limits": [
+            "Diagnostic không thay duyệt mô hình của kỹ sư quá trình hay kiểm chứng kịch bản trên rig thật."
+      ]
+},
 };
