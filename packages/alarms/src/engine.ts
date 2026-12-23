@@ -711,7 +711,7 @@ export class AlarmEngine implements SimComponent {
       }
       const prevRate = v['prevRate'];
       if (prevRate !== null) {
-        if (typeof prevRate !== 'object' || prevRate === null) throw bad(`alarm ${id} prevRate sai kiểu`);
+        if (typeof prevRate !== 'object') throw bad(`alarm ${id} prevRate sai kiểu`);
         const pr = prevRate as Record<string, unknown>;
         if (typeof pr['value'] !== 'number' || !Number.isFinite(pr['value']) ||
             typeof pr['simMs'] !== 'number' || !Number.isFinite(pr['simMs']) || pr['simMs'] < 0) {
@@ -726,9 +726,9 @@ export class AlarmEngine implements SimComponent {
         offSinceMs: v['offSinceMs'] as number | null,
         activeSinceMs: v['activeSinceMs'] as number | null,
         shelvedUntilMs: v['shelvedUntilMs'] as number | null,
-        deferred: v['deferred'] as Saved['deferred'],
-        lastValue: lastValue as number | boolean | null,
-        prevRate: prevRate as Saved['prevRate'],
+        deferred: v['deferred'],
+        lastValue,
+        prevRate,
       });
     }
     this.reset();
