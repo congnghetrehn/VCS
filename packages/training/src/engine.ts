@@ -345,20 +345,22 @@ export interface TrainingTimelineDue {
  * Timeline due tất định từ sự kiện đã ghi: `at` cố định; `when` =
  * sự kiện alarm-active/action đầu tiên khớp + `after`. Item chưa có
  * sự kiện kích hoạt thì chưa due (không đoán). Thực thi inject vào
- * sim đang chạy thuộc instructor station P6.4.7.
+ * sim đang chạy: instructor kích tay ở P6.4.7 (tự tiêm đúng due
+ * chưa làm, ghi OQ).
  */
-export function trainingTimelineDue(
+/**
+ * Mốc due từng timeline item theo index (null = when chưa có sự kiện
+ * kích hoạt). Instructor station P6.4.7 suy trạng thái trigger/defer/
+ * skip từ đây + lệnh append-only.
+ */
+export function trainingTimelineDueMs(
   scenario: TrainingScenario,
   rawEvents: readonly TrainingEvent[],
-  upToMs: number,
-): TrainingTimelineDue[] {
+): Array<number | null> {
   const { events } = normalizeTrainingEvents(rawEvents);
-  const out: TrainingTimelineDue[] = [];
-  scenario.timeline.forEach((item, index) => {
-    let dueMs: number | null = null;
-    if (item.at !== undefined) {
-      dueMs = item.at;
-    } else if (item.when !== undefined) {
+  return scenario.timeline.map((item) => {
+    if (item.at !== undefined) return item.at;
+    if (item.when !== undefined) {
       for (const ev of events) {
         const hitAlarm =
           item.when.alarm !== undefined &&
@@ -367,13 +369,24 @@ export function trainingTimelineDue(
           ev.state === 'active';
         const hitAction =
           item.when.action !== undefined && ev.kind === 'action' && ev.name === item.when.action;
-        if (hitAlarm || hitAction) {
-          dueMs = ev.simMs + item.after;
-          break;
-        }
+        if (hitAlarm || hitAction) return ev.simMs + item.after;
       }
     }
-    if (dueMs !== null && dueMs <= upToMs) out.push({ index, dueMs, item });
+    return null;
+  });
+}
+
+export function trainingTimelineDue(
+  scenario: TrainingScenario,
+  rawEvents: readonly TrainingEvent[],
+  upToMs: number,
+): TrainingTimelineDue[] {
+  const out: TrainingTimelineDue[] = [];
+  trainingTimelineDueMs(scenario, rawEvents).forEach((dueMs, index) => {
+    const item = scenario.timeline[index];
+    if (dueMs !== null && dueMs <= upToMs && item !== undefined) {
+      out.push({ index, dueMs, item });
+    }
   });
   out.sort((a, b) => a.dueMs - b.dueMs || a.index - b.index);
   return out;

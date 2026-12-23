@@ -30,6 +30,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     viewTraining: true,
     approveTrainingModel: true,
     deleteTraining: true,
+    instructTraining: true, // P6.4.7 Q2=A
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -57,6 +58,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     viewTraining: true,
     approveTrainingModel: false,
     deleteTraining: false,
+    instructTraining: false, // P6.4.7: witness xem gương, không điều khiển
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -84,6 +86,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     viewTraining: true,
     approveTrainingModel: false, // chỉ engineer duyệt model
     deleteTraining: false,
+    instructTraining: true, // P6.4.7 Q2=A
   },
   trainee: {
     viewData: false,
@@ -111,6 +114,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     viewTraining: true,
     approveTrainingModel: false,
     deleteTraining: false,
+    instructTraining: false, // P6.4.7: trainee không điều khiển phiên
   },
 };
 
