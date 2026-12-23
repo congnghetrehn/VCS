@@ -734,9 +734,27 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.libraries'),
     icon: 'libraries',
     order: 110,
-    requires: { roles: ENGINEER },
+    // P6.5.1: Library Manager thật; engineer quản trị, witness/
+    // instructor xem, trainee chỉ pack đã bật (ép ở server).
+    requires: { roles: ['engineer', 'witness', 'instructor', 'trainee'] },
     menuPath: projectMenu('libraries'),
-    routes: [ph('/p/:p/libraries', 'module.libraries', 'P6.5.1', 'shell.next.libraries')],
+    commands: [
+      {
+        id: 'libraries.open',
+        title: i18nText('libraries.command.open'),
+        keywords: ['libraries', 'thu vien', 'pack', 'library manager', 'cai pack', 'nang cap pack'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/libraries`);
+        },
+      },
+    ],
+    routes: [
+      {
+        path: '/p/:p/libraries',
+        title: i18nText('libraries.title'),
+        load: new LazyLoader(() => import('../views/LibrariesView.js')),
+      },
+    ],
   },
   {
     id: 'twin',
