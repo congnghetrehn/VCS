@@ -1182,13 +1182,14 @@ export const HELP_CONTENT_VI: HelpContent = {
   ]
 },
   "overview-hmi": {
-      "title": "Tổng quan HMI workspace, symbol và operator log",
-      "purpose": "Bản đồ HMI M6.4: workspace màn hình, symbol manager, runtime/designer/kiosk, AlarmList và operator log append-only.",
+      "title": "Tổng quan HMI workspace, symbol, trend và operator log",
+      "purpose": "Bản đồ HMI M6.4: workspace màn hình, symbol manager, runtime/designer/kiosk, trend/lịch sử tag, AlarmList và operator log append-only.",
       "when": "Khi bắt đầu vận hành/thiết kế HMI hoặc cần biết ai đã ghi tag nào.",
       "steps": [
           "Mở HMI workspace để xem màn hình, thumbnail, màn bắt đầu và dùng-ở-đâu.",
           "Mở Symbol manager để import SVG/sửa metadata symbol dự án.",
           "Chạy runtime để vận hành; mọi ghi tag thành công vào operator log.",
+          "Xem Trend để đọc lịch sử tag theo sim time, xuất CSV/PNG theo vai.",
           "Đọc operator log (engineer/witness/instructor) hoặc AlarmList khi có alarm."
       ],
       "statuses": [
@@ -1200,7 +1201,7 @@ export const HELP_CONTENT_VI: HelpContent = {
           "HMI-E007: yêu cầu HMI workspace/symbol/operator log không hợp lệ hoặc xung đột etag."
       ],
       "limits": [
-          "Trend HM-03 ở P6.4.4, faceplate HM-04 ở P6.4.5, training ở P6.4.6–P6.4.7.",
+          "Trend HM-03 đã có ở P6.4.4; faceplate HM-04 ở P6.4.5, training ở P6.4.6–P6.4.7.",
           "Kiosk hiện chỉ ẩn khung phụ của trang, chưa khóa trainee khỏi shell."
       ]
   },
@@ -1249,10 +1250,37 @@ export const HELP_CONTENT_VI: HelpContent = {
           "Giữ vô hạn tới khi engineer xóa tường minh có audit."
       ]
   },
+  "hmi-trends": {
+      "title": "Trend và lịch sử tag",
+      "purpose": "Xem lịch sử tag theo sim time dạng pen (đường cong), live/lịch sử/ghim, con trỏ đọc giá trị, limit lines, xuất CSV/PNG và quản lý retention.",
+      "when": "Khi cần xem tín hiệu đã biến thiên ra sao trong lúc chạy, đối chiếu alarm/FAT, hoặc lưu bằng chứng xu hướng.",
+      "steps": [
+          "Live: cửa sổ cuộn theo mẫu mới nhất; chọn cửa sổ 30s–24h và epoch nếu cần xem trục cũ.",
+          "Lịch sử: nhập từ/tới sim ms rồi Truy vấn; Ghim: đóng băng cửa sổ đang xem để đọc con trỏ.",
+          "Di chuột trên biểu đồ để đọc giá trị từng pen tại con trỏ (step-fill).",
+          "Sửa pen/retention chỉ engineer: thêm pen tag, nhãn/màu/kiểu đường/trục/limit line, đặt id + tiêu đề rồi Lưu trend vào hmi/trends.json.",
+          "Xuất CSV/PNG chỉ engineer/witness/instructor; xóa lịch sử chỉ engineer kèm lý do + xác nhận, audit vẫn giữ."
+      ],
+      "statuses": [
+          "Epoch là một trục sim time: reset/restore/replay mở epoch mới, mẫu cũ không bị ghi đè hay trộn trục.",
+          "Downsample LTTB giữ hình dạng, min-max giữ cực trị; đã downsample hiện ghi chú dưới biểu đồ.",
+          "Limit line là đường đứt kèm nhãn chữ; màu pen luôn kèm nhãn pen trong legend."
+      ],
+      "errors": [
+          "HMI-E008: pen/truy vấn/xóa không hợp lệ (tag chuỗi, khoảng sai, thiếu xác nhận/lý do, retention chưa cấu hình) — sửa theo thông điệp, chưa ghi/xóa gì.",
+          "HMI-E002: pen tag không tồn tại — kiểm tên tag phân biệt hoa/thường.",
+          "CSV bị cắt ở trần 50.000 hàng hiện cảnh báo — thu hẹp khoảng thời gian."
+      ],
+      "limits": [
+          "Mẫu theo chu kỳ sampleMs cấu hình (mặc định 1s sim), chỉ điểm đổi; tag chuỗi và pen biểu thức không có lịch sử bền (pen biểu thức chỉ live trên màn hình HMI).",
+          "Retention không tự xóa ngầm: giữ vô hạn tới khi engineer xóa tường minh có audit.",
+          "Trend là bằng chứng mô phỏng theo sim time, không thay historian/SCADA thật của nhà máy."
+      ]
+  },
   "hmi-diagnostics": {
       "title": "Mã chẩn đoán HMI",
-      "purpose": "Ý nghĩa mã HMI-E001…E007 và HMI-W001/W002, cách xử lý từng mã.",
-      "when": "Khi màn hình/symbol/import/operator log báo lỗi có mã HMI.",
+      "purpose": "Ý nghĩa mã HMI-E001…E008 và HMI-W001/W002, cách xử lý từng mã.",
+      "when": "Khi màn hình/symbol/import/trend/operator log báo lỗi có mã HMI.",
       "steps": [
           "Đọc mã + thông điệp + vị trí trong diagnostic.",
           "Sửa đúng đối tượng được nêu (màn hình, symbol, SVG, etag) rồi thử lại.",
@@ -1264,6 +1292,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "errors": [
           "HMI-E005: SVG không qua sanitizer strict.",
           "HMI-E007: yêu cầu workspace/symbol/operator log không hợp lệ, xung đột etag hoặc thiếu xác nhận xóa.",
+          "HMI-E008: yêu cầu trend/history không hợp lệ (pen, khoảng truy vấn, retention, xóa lịch sử).",
           "HMI-E003: không tìm thấy màn hình/symbol."
       ],
       "limits": [

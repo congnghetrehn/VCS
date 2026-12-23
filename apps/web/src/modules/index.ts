@@ -329,6 +329,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'hmi.trends',
+        title: i18nText('hmi.command.trends'),
+        keywords: ['trend', 'history', 'lich su', 'do thi', 'pen'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/trends`);
+        },
+      },
+      {
         id: 'hmi.alarms',
         title: i18nText('alarm.command.list'),
         keywords: ['alarm', 'alarmlist', 'canh bao', 'ack', 'shelve'],
@@ -372,7 +380,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         title: i18nText('alarm.list.title'),
         load: new LazyLoader(() => import('../views/AlarmListView.js')),
       },
-      ph('/p/:p/hmi/trends', 'module.hmi', 'P6.4.4', 'shell.next.hmi'),
+      {
+        path: '/p/:p/hmi/trends',
+        title: i18nText('hmi.trend.title'),
+        load: new LazyLoader(() => import('../views/HmiTrendsView.js')),
+      },
       ph('/p/:p/hmi/*', 'module.hmi', 'M6.4', 'shell.next.hmi', '/legacy/hmi'),
     ],
   },

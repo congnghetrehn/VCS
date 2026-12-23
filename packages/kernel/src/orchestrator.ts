@@ -277,7 +277,14 @@ export class SimulationOrchestrator {
     }
     const components: Record<string, unknown> = {};
     for (const phase of PHASES) {
-      for (const c of this.#components[phase]) components[c.id] = c.snapshot();
+      for (const c of this.#components[phase]) {
+        // Component transient (quan sát viên, vd history P6.4.4) không
+        // là trạng thái sim — không vào snapshot (gate P6.4.4: đưa vào
+        // làm snapshot phiên live không restore được trên bundle tươi
+        // equivalence không có sampler, và snapshot cũ không restore
+        // được trên phiên mới).
+        if (c.transient !== true) components[c.id] = c.snapshot();
+      }
     }
     return {
       format: 'vcs-sim-snapshot',
@@ -314,7 +321,11 @@ export class SimulationOrchestrator {
     ) {
       throw simError('SIM-E003', 'restoreAll: snapshot không tương thích (format/version sai)');
     }
-    const known = new Set(this.#byId.keys());
+    const known = new Set(
+      [...this.#byId.values()]
+        .filter((e) => e.component.transient !== true)
+        .map((e) => e.component.id),
+    );
     const got = new Set(Object.keys(s.components));
     if (known.size !== got.size || [...known].some((id) => !got.has(id))) {
       throw simError(
@@ -335,7 +346,9 @@ export class SimulationOrchestrator {
     this.tags.restore(s.tags);
     for (const phase of PHASES) {
       for (const c of this.#components[phase]) {
-        c.restore(s.components[c.id]);
+        // Transient nhận undefined: tự mở trục mới (history epoch),
+        // không khôi phục trạng thái quan sát cũ.
+        c.restore(c.transient === true ? undefined : s.components[c.id]);
       }
     }
     this.#stepCount = s.stepCount;

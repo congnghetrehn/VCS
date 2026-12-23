@@ -205,7 +205,7 @@ describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓ
 });
 
 describe('HMI_CATALOG (M4 §15, P4.7)', () => {
-  it('chứa đủ 9 mã HMI (E001–E007, W001–W002; E007 P6.4.3) + 4 mã HMI-EXPORT-* (P4.8)', () => {
+  it('chứa đủ 10 mã HMI (E001–E008, W001–W002; E007 P6.4.3, E008 P6.4.4) + 4 mã HMI-EXPORT-* (P4.8)', () => {
     expect(HMI_CATALOG.codes()).toEqual([
       'HMI-E001',
       'HMI-E002',
@@ -214,6 +214,7 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
       'HMI-E005',
       'HMI-E006',
       'HMI-E007',
+      'HMI-E008',
       'HMI-EXPORT-001',
       'HMI-EXPORT-002',
       'HMI-EXPORT-003',
@@ -224,7 +225,7 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
   });
 
   it('mức độ theo spec §15: E* error, W* warning; mỗi mã có title + hint', () => {
-    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006', 'HMI-E007']) {
+    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006', 'HMI-E007', 'HMI-E008']) {
       expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
     }
     for (const code of ['HMI-EXPORT-001', 'HMI-EXPORT-002', 'HMI-EXPORT-003', 'HMI-EXPORT-004']) {

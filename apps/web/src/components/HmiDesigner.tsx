@@ -116,6 +116,13 @@ function widgetDefaults(type: string, id: string, x: number, y: number): HmiWidg
       return { id, type: 'numeric', x, y, w: 100, h: 30, value: '0', decimals: 0, mode: 'display', fontSize: 14, align: 'left' };
     case 'bar':
       return { id, type: 'bar', x, y, w: 24, h: 100, value: '0', min: 0, max: 100, orientation: 'vertical', showValue: false };
+    case 'trend':
+      // Pen mặc định expr 0 (chưa gắn tag giả); engineer sửa pen/tag
+      // trong JSON/designer props, runtime hiện rõ chưa gắn tag.
+      return {
+        id, type: 'trend', x, y, w: 480, h: 240, windowMs: 300_000,
+        pens: [{ id: 'pen1', expr: '0', label: 'pen 1', color: 'token:accent', axis: { kind: 'auto' }, style: 'line' }],
+      };
     default:
       return null;
   }
@@ -828,7 +835,7 @@ export function HmiDesigner(props: HmiDesignerProps) {
       <div style={{ display: 'flex', gap: 12 }}>
         <div style={{ flexShrink: 0, width: 200 }}>
           <h3>{t(lang, 'hmi.designer.palette')}</h3>
-          {['rect', 'text', 'lamp', 'button', 'numeric', 'bar'].map((kind) => (
+          {['rect', 'text', 'lamp', 'button', 'numeric', 'bar', 'trend'].map((kind) => (
             <button key={kind} type="button" data-testid={`hmi-palette-${kind}`} onClick={() => { addWidget(kind); }}>
               {t(lang, `hmi.palette.${kind}`)}
             </button>

@@ -181,6 +181,47 @@ function canonicalWidget(widget: HmiWidget): Record<string, unknown> {
         },
         [...WIDGET_COMMON_ORDER, 'symbol', 'inputs', 'equipment', 'props', 'label', 'onClick'],
       );
+    case 'trend':
+      return orderKeys(
+        {
+          ...base,
+          ...(widget.title !== undefined ? { title: widget.title } : {}),
+          windowMs: widget.windowMs,
+          pens: widget.pens.map((pen) =>
+            orderKeys(
+              {
+                id: pen.id,
+                ...(pen.tag !== undefined ? { tag: pen.tag } : {}),
+                ...(pen.expr !== undefined ? { expr: pen.expr } : {}),
+                label: pen.label,
+                color: pen.color,
+                axis:
+                  pen.axis.kind === 'fixed'
+                    ? { kind: 'fixed', min: pen.axis.min, max: pen.axis.max }
+                    : { kind: pen.axis.kind },
+                style: pen.style,
+                ...(pen.unit !== undefined ? { unit: pen.unit } : {}),
+                ...(pen.limitLines !== undefined
+                  ? {
+                      limitLines: pen.limitLines.map((line) =>
+                        orderKeys(
+                          {
+                            at: line.at,
+                            ...(line.label !== undefined ? { label: line.label } : {}),
+                            color: line.color,
+                          },
+                          ['at', 'label', 'color'],
+                        ),
+                      ),
+                    }
+                  : {}),
+              },
+              ['id', 'tag', 'expr', 'label', 'color', 'axis', 'style', 'unit', 'limitLines'],
+            ),
+          ),
+        },
+        [...WIDGET_COMMON_ORDER, 'title', 'windowMs', 'pens'],
+      );
     case 'group':
       return orderKeys(
         { ...base, children: widget.children.map(canonicalWidget) },

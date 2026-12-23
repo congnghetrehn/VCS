@@ -161,11 +161,10 @@ export async function serveCommand(dir: string | undefined, opts?: ServeOptions)
   if (opts?.silent !== true) {
     for (const d of server.startupWarnings) console.warn(formatDiagnostic(d));
   }
-  console.log(bannerOf(server));
-  if (opts?.open === true) {
-    openBrowser(server.url);
-  }
-  await new Promise<void>((resolve) => {
+  // Đăng ký handler tín hiệu TRƯỚC banner (gate P6.4.4: banner lọt ra
+  // pipe rồi tiến trình bị deschedule dưới tải → SIGTERM tới trước
+  // handler → exit 143 thay vì dừng sạch 0).
+  const signalled = new Promise<void>((resolve) => {
     process.once('SIGINT', () => {
       resolve();
     });
@@ -173,6 +172,11 @@ export async function serveCommand(dir: string | undefined, opts?: ServeOptions)
       resolve();
     });
   });
+  console.log(bannerOf(server));
+  if (opts?.open === true) {
+    openBrowser(server.url);
+  }
+  await signalled;
   await server.stop();
   return 0;
 }

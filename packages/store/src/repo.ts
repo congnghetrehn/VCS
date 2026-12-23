@@ -186,6 +186,45 @@ const operatorActionRowSchema = z.object({
   wall_at: z.string(),
 });
 
+// --- History trend (P6.4.4 Q2=A, append-only theo epoch) -------------------------
+
+export type HistoryEpochReason = 'open' | 'reset' | 'restore' | 'time-backwards' | 'replay-end';
+
+export interface HistoryEpochRecord {
+  epoch: number;
+  reason: HistoryEpochReason;
+  startedWallAt: string;
+}
+
+const historyEpochRowSchema = z.object({
+  epoch: z.number(),
+  reason: z.enum(['open', 'reset', 'restore', 'time-backwards', 'replay-end']),
+  started_wall_at: z.string(),
+});
+
+export interface HistoryPointRecord {
+  t: number;
+  v: number;
+}
+
+export interface HistorySeriesRecord {
+  tag: string;
+  /** Điểm gần nhất trước fromMs (neo step-fill), không tính totalInRange. */
+  anchor?: HistoryPointRecord | undefined;
+  points: HistoryPointRecord[];
+  totalInRange: number;
+  /** True khi points đã bị cắt trần raw (stride/earliest) so totalInRange. */
+  rawTruncated?: boolean | undefined;
+}
+
+export interface HistoryStatsRecord {
+  totalSamples: number;
+  latestEpoch: number | null;
+  /** Khoảng simMs của epoch mới nhất (null khi chưa có mẫu). */
+  minSimMs: number | null;
+  maxSimMs: number | null;
+}
+
 // --- Append-only entities ---------------------------------------------------------
 
 export type BaselineGateVerdict = 'pass' | 'waived' | 'warn';
@@ -968,6 +1007,310 @@ export class StoreRepo {
       });
       this.#run('xóa operator log', `DELETE FROM operator_actions WHERE ${clause}`, ...params);
       this.#run('tiêu hủy permit xóa operator log', 'DELETE FROM operator_delete_permits WHERE id=1');
+    });
+    return deleted;
+  }
+
+  // history_samples (P6.4.4 Q2=A: lịch sử trend sim time theo epoch,
+  // chỉ-thêm; xóa tường minh qua permit + audit, retention không tự chạy)
+  /** Mở epoch mới (max+1): open/reset/restore/time-backwards/replay-end. */
+  openHistoryEpoch(reason: HistoryEpochReason, wallAt?: string): number {
+    let epoch = 0;
+    this.#driver.transaction(() => {
+      const row = this.#driver
+        .prepare('SELECT COALESCE(MAX(epoch),0) AS m FROM history_epochs')
+        .get() as { m: number };
+      epoch = row.m + 1;
+      this.#run(
+        'mở epoch lịch sử trend',
+        'INSERT INTO history_epochs(epoch,reason,started_wall_at) VALUES (?,?,?)',
+        epoch,
+        reason,
+        wallAt ?? this.#iso(),
+      );
+    });
+    return epoch;
+  }
+
+  latestHistoryEpoch(): number | null {
+    const row = this.#driver.prepare('SELECT MAX(epoch) AS m FROM history_epochs').get() as {
+      m: number | null;
+    };
+    return row.m;
+  }
+
+  listHistoryEpochs(): HistoryEpochRecord[] {
+    const rows = this.#driver
+      .prepare('SELECT epoch,reason,started_wall_at FROM history_epochs ORDER BY epoch')
+      .all();
+    return rows.map((row) => {
+      const r = historyEpochRowSchema.parse(row);
+      return { epoch: r.epoch, reason: r.reason, startedWallAt: r.started_wall_at };
+    });
+  }
+
+  /**
+   * Ghi batch mẫu một mốc sim (một transaction). INSERT thường:
+   * trùng (epoch,tag,sim_ms) là lỗi ồn ào STO-*, không ghi đè mẫu cũ.
+   */
+  appendHistorySamples(input: {
+    epoch: number;
+    simMs: number;
+    samples: readonly { tag: string; value: number }[];
+    wallAt?: string | undefined;
+  }): number {
+    if (input.samples.length === 0) return 0;
+    // Giá trị không hữu hạn không vào lịch sử (gate P6.4.4: Infinity
+    // lưu được ở SQLite REAL rồi JSON hóa thành null — đường cong
+    // hỏng im lặng; NaN thành NULL lỗi khó hiểu).
+    for (const sample of input.samples) {
+      if (!Number.isFinite(sample.value)) {
+        throw new StoreError(
+          'STO-E002',
+          `ghi mẫu lịch sử tag '${sample.tag}' epoch ${String(input.epoch)} sim ${String(input.simMs)}: giá trị không hữu hạn (${String(sample.value)}) bị từ chối`,
+        );
+      }
+    }
+    const wallAt = input.wallAt ?? this.#iso();
+    this.#driver.transaction(() => {
+      const stmt = this.#driver.prepare(
+        'INSERT INTO history_samples(epoch,tag,sim_ms,value,wall_at) VALUES (?,?,?,?,?)',
+      );
+      for (const sample of input.samples) {
+        try {
+          stmt.run(input.epoch, sample.tag, input.simMs, sample.value, wallAt);
+        } catch (err) {
+          throw asStoreError(
+            err,
+            `ghi mẫu lịch sử tag '${sample.tag}' epoch ${String(input.epoch)} sim ${String(input.simMs)}`,
+          );
+        }
+      }
+    });
+    return input.samples.length;
+  }
+
+  /**
+   * Truy vấn điểm thô từng tag trong [fromMs,toMs] của một epoch,
+   * kèm điểm neo gần nhất trước fromMs (step-fill mép cửa sổ, không
+   * tính vào totalInRange). Downsample ở tầng server (@vcs/kernel).
+   */
+  queryHistory(input: {
+    epoch: number;
+    tags: readonly string[];
+    fromMs: number;
+    toMs: number;
+    /**
+     * Trần điểm thô nạp vào bộ nhớ mỗi tag (gate P6.4.4: cửa sổ 24 h
+     * @100 ms × 8 tag nạp toàn bộ trước downsample là hàng triệu
+     * hàng). 'stride' lấy đều mỗi N điểm + điểm cuối (trước LTTB/
+     * min-max); 'earliest' lấy N điểm đầu (CSV trần hàng, chính xác
+     * trong phần giữ). totalInRange vẫn là số thật, rawTruncated lộ rõ.
+     */
+    rawLimit?: { kind: 'stride' | 'earliest'; max: number } | undefined;
+  }): HistorySeriesRecord[] {
+    return input.tags.map((tag) => {
+      const anchorRow = this.#driver
+        .prepare(
+          'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms<? ORDER BY sim_ms DESC LIMIT 1',
+        )
+        .get(input.epoch, tag, input.fromMs) as { sim_ms: number; value: number } | undefined;
+      const total = (
+        this.#driver
+          .prepare(
+            'SELECT COUNT(*) AS n FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=?',
+          )
+          .get(input.epoch, tag, input.fromMs, input.toMs) as { n: number }
+      ).n;
+      let rows: Array<{ sim_ms: number; value: number }>;
+      const limit = input.rawLimit;
+      if (limit === undefined || total <= limit.max) {
+        rows = this.#driver
+          .prepare(
+            'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=? ORDER BY sim_ms',
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      } else if (limit.kind === 'earliest') {
+        rows = this.#driver
+          .prepare(
+            'SELECT sim_ms,value FROM history_samples WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=? ORDER BY sim_ms LIMIT ?',
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs, limit.max) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      } else {
+        const stride = Math.ceil(total / limit.max);
+        rows = this.#driver
+          .prepare(
+            `SELECT sim_ms,value FROM (
+               SELECT sim_ms,value,ROW_NUMBER() OVER (ORDER BY sim_ms) AS rn
+               FROM history_samples
+               WHERE epoch=? AND tag=? AND sim_ms>=? AND sim_ms<=?
+             ) WHERE (rn - 1) % ? = 0 OR rn = ? ORDER BY sim_ms`,
+          )
+          .all(input.epoch, tag, input.fromMs, input.toMs, stride, total) as Array<{
+          sim_ms: number;
+          value: number;
+        }>;
+      }
+      return {
+        tag,
+        ...(anchorRow !== undefined
+          ? { anchor: { t: anchorRow.sim_ms, v: anchorRow.value } }
+          : {}),
+        points: rows.map((r) => ({ t: r.sim_ms, v: r.value })),
+        totalInRange: total,
+        ...(rows.length < total ? { rawTruncated: true } : {}),
+      };
+    });
+  }
+
+  historyStats(): HistoryStatsRecord {
+    const total = (
+      this.#driver.prepare('SELECT COUNT(*) AS n FROM history_samples').get() as { n: number }
+    ).n;
+    const latestEpoch = this.latestHistoryEpoch();
+    let minSimMs: number | null = null;
+    let maxSimMs: number | null = null;
+    if (latestEpoch !== null) {
+      const row = this.#driver
+        .prepare(
+          'SELECT MIN(sim_ms) AS lo, MAX(sim_ms) AS hi FROM history_samples WHERE epoch=?',
+        )
+        .get(latestEpoch) as { lo: number | null; hi: number | null };
+      minSimMs = row.lo;
+      maxSimMs = row.hi;
+    }
+    return { totalSamples: total, latestEpoch, minSimMs, maxSimMs };
+  }
+
+  /**
+   * Xóa tường minh lịch sử trend: đúng một tiêu chí trong
+   * beforeEpoch (epoch < mốc) / beforeSimMs (epoch chỉ định, mặc
+   * định epoch mới nhất, sim_ms < mốc) / retention (maxAgeMs theo
+   * mốc sim mới nhất của từng epoch và/hoặc maxPointsPerTag
+   * giữ N điểm mới nhất mỗi (epoch,tag)). Permit + audit + xóa +
+   * tiêu hủy permit một transaction. Không tiêu chí/retention rỗng
+   * → STO-E002 không xóa gì (giữ vô hạn là mặc định Q2=A).
+   */
+  deleteHistory(input: {
+    actor: string;
+    role: Role;
+    reason: string;
+    beforeEpoch?: number | undefined;
+    beforeSimMs?: number | undefined;
+    epoch?: number | undefined;
+    retention?:
+      | { maxAgeMs: number | null; maxPointsPerTag: number | null }
+      | undefined;
+  }): number {
+    const criteria =
+      (input.beforeEpoch !== undefined ? 1 : 0) +
+      (input.beforeSimMs !== undefined ? 1 : 0) +
+      (input.retention !== undefined ? 1 : 0);
+    if (criteria !== 1) {
+      throw new StoreError(
+        'STO-E002',
+        'xóa lịch sử trend cần đúng một tiêu chí: beforeEpoch, beforeSimMs hoặc retention',
+      );
+    }
+    if (
+      input.retention !== undefined &&
+      input.retention.maxAgeMs === null &&
+      input.retention.maxPointsPerTag === null
+    ) {
+      throw new StoreError(
+        'STO-E002',
+        'retention chưa cấu hình (maxAgeMs/maxPointsPerTag đều null) — không xóa theo retention rỗng',
+      );
+    }
+    let deleted = 0;
+    this.#driver.transaction(() => {
+      const clauses: string[] = [];
+      const params: SqlParam[] = [];
+      if (input.beforeEpoch !== undefined) {
+        clauses.push('epoch<?');
+        params.push(input.beforeEpoch);
+      } else if (input.beforeSimMs !== undefined) {
+        const epoch = input.epoch ?? this.latestHistoryEpoch();
+        if (epoch === null) {
+          deleted = 0;
+          return;
+        }
+        clauses.push('epoch=? AND sim_ms<?');
+        params.push(epoch, input.beforeSimMs);
+      } else if (input.retention !== undefined) {
+        const { maxAgeMs, maxPointsPerTag } = input.retention;
+        if (maxAgeMs !== null) {
+          // Mỗi epoch theo mốc sim mới nhất của chính nó (gate P6.4.4:
+          // chỉ epoch mới nhất thì epoch cũ phình vô hạn dù đã áp
+          // retention, trái mục đích chặn dung lượng; trục sim các
+          // epoch độc lập nên tuổi tính trong từng epoch).
+          const epochs = this.#driver
+            .prepare(
+              'SELECT epoch,MAX(sim_ms) AS hi FROM history_samples GROUP BY epoch',
+            )
+            .all() as Array<{ epoch: number; hi: number }>;
+          for (const row of epochs) {
+            clauses.push('(epoch=? AND sim_ms<?)');
+            params.push(row.epoch, row.hi - maxAgeMs);
+          }
+        }
+        if (maxPointsPerTag !== null) {
+          // Ngưỡng sim_ms giữ lại mỗi (epoch,tag): điểm thứ N từ mới nhất.
+          const groups = this.#driver
+            .prepare(
+              'SELECT epoch,tag,COUNT(*) AS n FROM history_samples GROUP BY epoch,tag HAVING n>?',
+            )
+            .all(maxPointsPerTag) as Array<{ epoch: number; tag: string; n: number }>;
+          for (const group of groups) {
+            const threshold = this.#driver
+              .prepare(
+                'SELECT sim_ms FROM history_samples WHERE epoch=? AND tag=? ORDER BY sim_ms DESC LIMIT 1 OFFSET ?',
+              )
+              .get(group.epoch, group.tag, maxPointsPerTag - 1) as { sim_ms: number };
+            clauses.push('(epoch=? AND tag=? AND sim_ms<?)');
+            params.push(group.epoch, group.tag, threshold.sim_ms);
+          }
+        }
+        if (clauses.length === 0) {
+          deleted = 0;
+          return;
+        }
+      }
+      const clause = clauses.join(' OR ');
+      const count = (
+        this.#driver
+          .prepare(`SELECT COUNT(*) AS n FROM history_samples WHERE ${clause}`)
+          .get(...params) as { n: number }
+      ).n;
+      deleted = count;
+      this.#run(
+        'permit xóa lịch sử trend',
+        'INSERT INTO history_delete_permits(id,actor,at) VALUES (1,?,?) ON CONFLICT(id) DO UPDATE SET actor=excluded.actor, at=excluded.at',
+        input.actor,
+        this.#iso(),
+      );
+      this.appendAudit({
+        actor: input.actor,
+        role: input.role,
+        action: 'hmi.history.deleted',
+        entity: 'history_samples',
+        detail: {
+          deleted: count,
+          reason: input.reason,
+          beforeEpoch: input.beforeEpoch ?? null,
+          beforeSimMs: input.beforeSimMs ?? null,
+          epoch: input.epoch ?? null,
+          retention: input.retention ?? null,
+        },
+      });
+      this.#run('xóa lịch sử trend', `DELETE FROM history_samples WHERE ${clause}`, ...params);
+      this.#run('tiêu hủy permit xóa lịch sử trend', 'DELETE FROM history_delete_permits WHERE id=1');
     });
     return deleted;
   }

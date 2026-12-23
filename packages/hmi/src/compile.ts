@@ -260,6 +260,16 @@ function widgetExprFields(widget: HmiWidget, symbols: Readonly<Record<string, Hm
       }
       break;
     }
+    case 'trend':
+      // Pen expr chỉ live (P6.4.4): compile như biểu thức HMI, ngữ
+      // cảnh any vì bool (0/1) và number đều vẽ được; string hiện
+      // unknown ở runtime, không bịa đường cong.
+      for (const [i, pen] of widget.pens.entries()) {
+        if (pen.expr !== undefined) {
+          fields.push({ field: `pens[${String(i)}].expr`, source: pen.expr, context: 'any' });
+        }
+      }
+      break;
     case 'group':
       break;
   }
@@ -314,15 +324,22 @@ function collectScreenBindings(
         if (!refMap.has(key)) refMap.set(key, { ...ref, index: refMap.size });
       }
     }
-    // Tag trực tiếp (button.tag / numeric.tag) cũng cần subscribe.
+    // Tag trực tiếp (button.tag / numeric.tag / pen trend) cũng cần subscribe.
+    const directTags: string[] = [];
     if ((widget.type === 'button' || widget.type === 'numeric') && widget.tag !== undefined) {
-      const info = resolver.resolveTag(widget.tag);
+      directTags.push(widget.tag);
+    }
+    if (widget.type === 'trend') {
+      for (const pen of widget.pens) if (pen.tag !== undefined) directTags.push(pen.tag);
+    }
+    for (const tag of directTags) {
+      const info = resolver.resolveTag(tag);
       if (info !== undefined) {
-        const key = `${routeOfArea(info.area)}:${widget.tag}`;
+        const key = `${routeOfArea(info.area)}:${tag}`;
         if (!refMap.has(key)) {
           refMap.set(key, {
             index: refMap.size,
-            name: widget.tag,
+            name: tag,
             type: info.type,
             route: routeOfArea(info.area),
             ...(info.scaling !== undefined ? { scaling: info.scaling } : {}),

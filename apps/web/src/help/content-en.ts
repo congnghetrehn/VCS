@@ -1182,13 +1182,14 @@ export const HELP_CONTENT_EN: HelpContent = {
   ]
 },
   "overview-hmi": {
-      "title": "HMI workspace, symbols and operator log overview",
-      "purpose": "Map of M6.4 HMI: screen workspace, symbol manager, runtime/designer/kiosk, AlarmList and the append-only operator log.",
+      "title": "HMI workspace, symbols, trend and operator log overview",
+      "purpose": "Map of M6.4 HMI: screen workspace, symbol manager, runtime/designer/kiosk, trend/tag history, AlarmList and the append-only operator log.",
       "when": "When starting HMI operation/design or tracing who wrote a tag.",
       "steps": [
           "Open the HMI workspace for screens, thumbnails, start screen and used-where.",
           "Open the Symbol manager to import SVG or edit project symbol metadata.",
           "Run the runtime to operate; every successful tag write enters the operator log.",
+          "Open Trend to read tag history by sim time and export CSV/PNG by role.",
           "Read the operator log (engineer/witness/instructor) or AlarmList for alarms."
       ],
       "statuses": [
@@ -1200,7 +1201,7 @@ export const HELP_CONTENT_EN: HelpContent = {
           "HMI-E007: invalid HMI workspace/symbol/operator-log request or etag conflict."
       ],
       "limits": [
-          "Trend HM-03 lands in P6.4.4, faceplate HM-04 in P6.4.5, training in P6.4.6–P6.4.7.",
+          "Trend HM-03 landed in P6.4.4; faceplate HM-04 in P6.4.5, training in P6.4.6–P6.4.7.",
           "Kiosk currently only hides page chrome; it does not lock trainees out of the shell."
       ]
   },
@@ -1249,9 +1250,36 @@ export const HELP_CONTENT_EN: HelpContent = {
           "Rows are kept indefinitely until an engineer deletes explicitly with audit."
       ]
   },
+  "hmi-trends": {
+      "title": "Trend and tag history",
+      "purpose": "View tag history by sim time as pens (curves): live/history/pinned, cursor readouts, limit lines, CSV/PNG export and retention management.",
+      "when": "When you need to see how a signal moved during a run, cross-check alarms/FAT, or keep trend evidence.",
+      "steps": [
+          "Live: the window scrolls with the newest sample; pick a 30s–24h window and an epoch to view an older axis.",
+          "History: enter from/to sim ms and Query; Pinned: freeze the current window to read the cursor.",
+          "Move over the chart to read each pen value at the cursor (step-fill).",
+          "Editing pens/retention is engineer-only: add tag pens, label/colour/style/axis/limit line, set id + title, then Save trend to hmi/trends.json.",
+          "CSV/PNG export is engineer/witness/instructor only; deleting history is engineer-only with a reason + confirmation, the audit stays."
+      ],
+      "statuses": [
+          "An epoch is one sim-time axis: reset/restore/replay opens a new epoch; old samples are never overwritten or mixed.",
+          "LTTB downsampling keeps shape, min-max keeps extremes; a note appears under the chart when downsampled.",
+          "Limit lines are dashed with a text label; pen colours always pair with pen labels in the legend."
+      ],
+      "errors": [
+          "HMI-E008: invalid pen/query/delete (string tag, bad range, missing confirmation/reason, retention not configured) — fix per the message; nothing was written or deleted.",
+          "HMI-E002: pen tag does not exist — check the tag name case-sensitively.",
+          "CSV truncated at the 50,000-row cap shows a warning — narrow the time range."
+      ],
+      "limits": [
+          "Samples follow the configured sampleMs (default 1s sim), change points only; string tags and expression pens have no durable history (expression pens are live-only on HMI screens).",
+          "Retention never deletes silently: history is kept indefinitely until an engineer deletes explicitly with audit.",
+          "Trend is simulation evidence by sim time, not a substitute for the plant historian/SCADA."
+      ]
+  },
   "hmi-diagnostics": {
       "title": "HMI diagnostic codes",
-      "purpose": "Meaning of HMI-E001…E007 and HMI-W001/W002 and how to fix each.",
+      "purpose": "Meaning of HMI-E001…E008 and HMI-W001/W002 and how to fix each.",
       "when": "When a screen/symbol/import/operator-log action reports an HMI code.",
       "steps": [
           "Read the code, message and location in the diagnostic.",
@@ -1264,6 +1292,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "errors": [
           "HMI-E005: SVG failed the strict sanitizer.",
           "HMI-E007: invalid workspace/symbol/operator-log request, etag conflict or missing delete confirmation.",
+          "HMI-E008: invalid trend/history request (pen, query range, retention, history delete).",
           "HMI-E003: screen/symbol not found."
       ],
       "limits": [

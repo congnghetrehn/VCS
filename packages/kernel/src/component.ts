@@ -15,6 +15,15 @@ export type Phase = 'plant' | 'controllers' | 'gateways';
 /** Đơn vị mô phỏng: plant, controller, gateway — chạy theo pha (§6.7). */
 export interface SimComponent {
   readonly id: string;
+  /**
+   * True = quan sát viên ngoài trạng thái mô phỏng (vd sampler lịch
+   * sử trend P6.4.4): vẫn step/reset, nhưng không vào snapshot —
+   * snapshot cũ (trước khi có component này) restore được, bundle
+   * tươi không có component này (equivalence) restore snapshot phiên
+   * live được; restoreAll vẫn gọi restore(undefined) để nó mở trục
+   * mới. Mặc định false = trạng thái sim, snapshot bắt buộc khớp tập id.
+   */
+  readonly transient?: boolean | undefined;
   step(simTimeMs: number, dtMs: number): StepResult;
   reset(): StepResult;
   /** JSON-serializable. */

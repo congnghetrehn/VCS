@@ -21,6 +21,10 @@
 // v9 (P6.4.3, Q2=A docs/plans/P6.4.3.md) thêm operator_actions
 // chỉ-thêm (UPDATE chặn tuyệt đối, DELETE chỉ qua permit một lần
 // cùng transaction với audit) + operator_delete_permits;
+// v10 (P6.4.4, Q2=A docs/plans/P6.4.4.md) thêm history_epochs +
+// history_samples (lịch sử trend sim time theo epoch, UPDATE chặn
+// tuyệt đối, DELETE chỉ qua permit một lần cùng transaction với
+// audit — retention không tự xóa ngầm) + history_delete_permits;
 // calibrations/training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
@@ -724,6 +728,46 @@ WHEN NOT EXISTS (SELECT 1 FROM operator_delete_permits WHERE id = 1)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: operator_actions chỉ xóa qua đường engineer confirm + audit'); END;
 `;
 
+const SCHEMA_V10 = `
+CREATE TABLE IF NOT EXISTS history_epochs (
+  epoch INTEGER PRIMARY KEY,
+  reason TEXT NOT NULL CHECK (reason IN ('open','reset','restore','time-backwards','replay-end')),
+  started_wall_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS history_samples (
+  epoch INTEGER NOT NULL REFERENCES history_epochs(epoch),
+  tag TEXT NOT NULL,
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  value REAL NOT NULL,
+  wall_at TEXT NOT NULL,
+  PRIMARY KEY (epoch, tag, sim_ms)
+);
+CREATE INDEX IF NOT EXISTS idx_history_samples_epoch_sim ON history_samples(epoch, sim_ms);
+CREATE TABLE IF NOT EXISTS history_delete_permits (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  actor TEXT NOT NULL,
+  at TEXT NOT NULL
+);
+
+-- Lịch sử trend chỉ-thêm (P6.4.4 Q2=A): UPDATE chặn tuyệt đối (không
+-- ghi đè mẫu cũ kể cả khi restore về mốc cũ — epoch mới thay thế);
+-- DELETE chỉ khi permit một lần tồn tại trong cùng transaction với
+-- audit (repo deleteHistory tiêu hủy permit ngay sau khi xóa).
+CREATE TRIGGER IF NOT EXISTS trg_history_samples_no_update
+BEFORE UPDATE ON history_samples
+BEGIN SELECT RAISE(ABORT, 'STO-E002: history_samples là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_history_samples_no_delete
+BEFORE DELETE ON history_samples
+WHEN NOT EXISTS (SELECT 1 FROM history_delete_permits WHERE id = 1)
+BEGIN SELECT RAISE(ABORT, 'STO-E002: history_samples chỉ xóa qua đường engineer confirm + audit'); END;
+CREATE TRIGGER IF NOT EXISTS trg_history_epochs_no_update
+BEFORE UPDATE ON history_epochs
+BEGIN SELECT RAISE(ABORT, 'STO-E002: history_epochs là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_history_epochs_no_delete
+BEFORE DELETE ON history_epochs
+BEGIN SELECT RAISE(ABORT, 'STO-E002: history_epochs là vết epoch, không DELETE được'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -734,6 +778,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
   { version: 8, name: 'schema-v8-alarms-history-append-only', sql: SCHEMA_V8 },
   { version: 9, name: 'schema-v9-operator-actions-append-only', sql: SCHEMA_V9 },
+  { version: 10, name: 'schema-v10-history-samples-append-only', sql: SCHEMA_V10 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

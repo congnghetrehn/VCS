@@ -23,6 +23,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     ackAlarm: true,
     viewOperatorLog: true, // P6.4.3 Q2=A
     deleteOperatorLog: true,
+    exportTrend: true, // P6.4.4 Q3=A
+    deleteHistory: true,
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -43,6 +45,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     ackAlarm: true,
     viewOperatorLog: true,
     deleteOperatorLog: false,
+    exportTrend: true, // P6.4.4 Q3=A
+    deleteHistory: false,
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -63,6 +67,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     ackAlarm: true,
     viewOperatorLog: true,
     deleteOperatorLog: false,
+    exportTrend: true,
+    deleteHistory: false,
   },
   trainee: {
     viewData: false,
@@ -83,6 +89,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     ackAlarm: false,
     viewOperatorLog: false, // trainee chỉ ghi operator log
     deleteOperatorLog: false,
+    exportTrend: false, // trainee xem live, không xuất
+    deleteHistory: false,
   },
 };
 

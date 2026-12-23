@@ -15,4 +15,5 @@ export * from './stringify.js';
 export * from './symbol-import.js';
 export * from './workspace.js';
 export * from './symbols.js';
+export * from './trend.js';
 export * from './validate.js';
