@@ -1,0 +1,111 @@
+// Client REST /api/v1/alarms/* — @vcs/web (M6 §10.2, P6.4.1).
+// UI chỉ qua API (guardrail Electron); lỗi server là Diagnostic.
+import type { Diagnostic } from '@vcs/schemas';
+import { loadToken } from '../shell/ws-v2-client.js';
+
+export interface AlarmViewItem {
+  id: string;
+  state: 'normal' | 'active-unack' | 'active-ack' | 'cleared-unack';
+  condition: boolean;
+  suppressed: boolean;
+  shelvedUntilMs: number | null;
+  activeSinceMs: number | null;
+  lastValue: number | boolean | null;
+  type: string;
+  class: string;
+  priority: number;
+  message: { vi: string; en: string };
+  ackRequired: boolean;
+  shelvable: boolean;
+  equipment?: string;
+  unit?: string;
+  limit?: number;
+}
+
+export interface AlarmSnapshot {
+  alarms: AlarmViewItem[];
+  counts: {
+    activeUnack: number;
+    activeAck: number;
+    clearedUnack: number;
+    shelved: number;
+    suppressed: number;
+  };
+  simMs: number;
+  etag: string | null;
+  diagnostics: Diagnostic[];
+}
+
+export class AlarmApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  constructor(status: number, code: string, message: string) {
+    super(`${code}: ${message}`);
+    this.name = 'AlarmApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function authHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const { token, actor } = loadToken(window.sessionStorage);
+  return {
+    ...(token !== undefined ? { Authorization: `Bearer ${token}` } : {}),
+    ...(actor !== undefined ? { 'x-vcs-actor': actor } : {}),
+  };
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    ...init,
+    headers: { ...authHeaders(), ...((init?.headers ?? {}) as Record<string, string>) },
+  });
+  const text = await res.text();
+  let body: unknown;
+  try {
+    body = text === '' ? {} : (JSON.parse(text) as unknown);
+  } catch {
+    body = {};
+  }
+  if (!res.ok) {
+    const rec = typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {};
+    const err =
+      typeof rec['error'] === 'object' && rec['error'] !== null
+        ? (rec['error'] as Record<string, unknown>)
+        : {};
+    throw new AlarmApiError(
+      res.status,
+      typeof err['code'] === 'string' ? err['code'] : 'WA-E001',
+      typeof err['message'] === 'string' ? err['message'] : res.statusText,
+    );
+  }
+  return body as T;
+}
+
+function postJson<T>(path: string, body: unknown): Promise<T> {
+  return requestJson<T>(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchAlarms(): Promise<AlarmSnapshot> {
+  return requestJson<AlarmSnapshot>('/api/v1/alarms');
+}
+
+export function ackAlarm(id: string): Promise<{ ok: boolean; snapshot: AlarmSnapshot }> {
+  return postJson(`/api/v1/alarms/${encodeURIComponent(id)}/ack`, {});
+}
+
+export function shelveAlarm(
+  id: string,
+  durationMs: number,
+): Promise<{ ok: boolean; snapshot: AlarmSnapshot }> {
+  return postJson(`/api/v1/alarms/${encodeURIComponent(id)}/shelve`, { durationMs });
+}
+
+export function unshelveAlarm(id: string): Promise<{ ok: boolean; snapshot: AlarmSnapshot }> {
+  return postJson(`/api/v1/alarms/${encodeURIComponent(id)}/unshelve`, {});
+}

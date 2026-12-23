@@ -419,7 +419,7 @@ export function countRunEvents(events: readonly RunEvent[]): {
   bySource: Record<RunEventSource, number>;
   byCategory: Partial<Record<RunEventCategory, number>>;
 } {
-  const bySource: Record<RunEventSource, number> = { plant: 0, audit: 0, journal: 0, diagnostic: 0 };
+  const bySource: Record<RunEventSource, number> = { plant: 0, audit: 0, journal: 0, diagnostic: 0, alarm: 0 };
   const byCategory: Partial<Record<RunEventCategory, number>> = {};
   for (const e of events) {
     bySource[e.source] += 1;

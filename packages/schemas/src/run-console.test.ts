@@ -137,7 +137,7 @@ describe('gộp + sắp xếp hai trục', () => {
   });
   it('count theo nguồn/category', () => {
     const c = countRunEvents(all);
-    expect(c.bySource).toEqual({ plant: 5, audit: 3, journal: 6, diagnostic: 2 });
+    expect(c.bySource).toEqual({ plant: 5, audit: 3, journal: 6, diagnostic: 2, alarm: 0 });
     expect(c.byCategory['fault']).toBe(3);
     expect(c.total).toBe(16);
   });
