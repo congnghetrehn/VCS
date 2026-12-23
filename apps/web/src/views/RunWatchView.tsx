@@ -12,6 +12,7 @@ import { can, type TagValue, type WatchItem } from '@vcs/schemas';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { compileWatchExpr } from '../run/expr-eval.js';
+import { useAlarmExprValues } from '../run/use-alarm-expr-values.js';
 import {
   formatTagValue,
   parseWatchInput,
@@ -67,6 +68,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
   const parentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
+  const alarmValues = useAlarmExprValues();
 
   const defIndexByName = useMemo(() => {
     const map = new Map<string, number>();
@@ -166,7 +168,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
     const map = new Map<string, { value?: TagValue; error?: string }>();
     for (const row of rows) {
       if (row.kind !== 'expr') continue;
-      const compiled = compileWatchExpr(row.expr, defs);
+      const compiled = compileWatchExpr(row.expr, defs, alarmValues);
       if (!compiled.ok) map.set(row.id, { error: compiled.error });
       else {
         try {
@@ -177,7 +179,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
       }
     }
     return map;
-  }, [rows, defs, valuesByTag, simTimeMs]);
+  }, [rows, defs, valuesByTag, simTimeMs, alarmValues]);
 
   const forcedRefs = useMemo(() => new Set(forced.map((f) => f.ref)), [forced]);
   const isForced = (def: RunTagDef): boolean =>

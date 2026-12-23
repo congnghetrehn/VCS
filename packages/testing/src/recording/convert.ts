@@ -401,6 +401,9 @@ export function convertRecordingToTest(
           message: `timeScale seq ${String(event.seq)} (${String(event.value)}) bị bỏ: test chạy timeScale max, không đổi ngữ nghĩa sim`,
         });
         break;
+      case 'alarm.ack':
+      case 'alarm.shelve':
+      case 'alarm.unshelve':
       case 'reset':
       case 'snapshot.restore':
         blocked.push({

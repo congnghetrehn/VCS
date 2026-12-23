@@ -35,6 +35,8 @@ export interface HmiRoutesOptions {
   allowedOrigins?: readonly string[];
   /** --hmi-readonly: chặn mọi ghi (PUT/DELETE → 403). */
   hmiReadonly?: boolean;
+  /** Id alarm hiện hành cho `@ALM` trong biểu thức HMI (P6.4.2). */
+  alarmIds?: () => readonly string[];
 }
 
 function sendError(reply: FastifyReply, status: number, code: string, message: string): void {
@@ -133,7 +135,7 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
       return;
     }
     const { symbols, errors } = await loadSymbols();
-    const validation = validateScreen(screen, { tags: opts.tags, equipment: opts.equipment, symbols });
+    const validation = validateScreen(screen, { tags: opts.tags, equipment: opts.equipment, symbols, alarms: opts.alarmIds?.() ?? [] });
     if (validation.diagnostics.some((d) => d.severity === 'error')) {
       sendDiagnostics(reply, 400, validation.diagnostics);
       return;
@@ -186,7 +188,7 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
       return;
     }
     const { symbols } = await loadSymbols();
-    const validation = validateScreen(body.screen, { tags: opts.tags, equipment: opts.equipment, symbols });
+    const validation = validateScreen(body.screen, { tags: opts.tags, equipment: opts.equipment, symbols, alarms: opts.alarmIds?.() ?? [] });
     return { ok: !validation.diagnostics.some((d) => d.severity === 'error'), diagnostics: validation.diagnostics };
   });
 }

@@ -50,6 +50,7 @@ export type HmiEquipmentMap = Readonly<Record<string, Readonly<Record<string, st
 export function buildHmiResolverData(
   tags: Readonly<Record<string, HmiTagInfo>>,
   equipment: HmiEquipmentMap,
+  alarms?: readonly string[],
 ): MapResolverData {
   const resolvedTags: Record<string, { type: ExprType; area: MemArea; scaling?: Scaling }> = {};
   for (const [name, info] of Object.entries(tags)) {
@@ -63,12 +64,16 @@ export function buildHmiResolverData(
   for (const [equip, roleMap] of Object.entries(equipment)) {
     for (const [role, tagName] of Object.entries(roleMap)) roles[`${equip}.${role}`] = tagName;
   }
-  return { tags: resolvedTags, roles, obs: {} };
+  return { tags: resolvedTags, roles, obs: {}, ...(alarms !== undefined ? { alarms } : {}) };
 }
 
 /** Resolver HMI: tag + $EQ.role, không @EQ.obs. */
-export function createHmiResolver(tags: Readonly<Record<string, HmiTagInfo>>, equipment: HmiEquipmentMap): ExprResolver {
-  return createMapResolver(buildHmiResolverData(tags, equipment));
+export function createHmiResolver(
+  tags: Readonly<Record<string, HmiTagInfo>>,
+  equipment: HmiEquipmentMap,
+  alarms?: readonly string[],
+): ExprResolver {
+  return createMapResolver(buildHmiResolverData(tags, equipment, alarms));
 }
 
 const HISTORY_FNS: ReadonlySet<string> = new Set(['prev', 'rose', 'fell', 'changed', 'since']);

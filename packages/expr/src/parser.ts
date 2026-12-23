@@ -220,6 +220,31 @@ class Parser {
     }
     if (t.kind === 'dollar' || t.kind === 'at') {
       const isRole = t.kind === 'dollar';
+      // @ALM:<id>.<field> — trạng thái alarm (M6 §10.2, P6.4.2).
+      // Id alarm chứa dấu chấm/gạch: trường là đoạn sau dấu chấm cuối.
+      if (
+        t.kind === 'at' &&
+        this.tokens[this.pos + 1]?.kind === 'ident' &&
+        this.tokens[this.pos + 1]?.value === 'ALM' &&
+        this.tokens[this.pos + 2]?.kind === 'colon'
+      ) {
+        this.next();
+        this.next();
+        this.next();
+        const head = this.peek();
+        if (head.kind !== 'ident') {
+          this.error(head, "cần id alarm sau '@ALM:'", "Viết dạng `@ALM:ALM_CR01_TEMP_HH.state`.");
+          return { kind: 'tag', name: '', pos: t.pos };
+        }
+        const { parts } = this.parseDottedPath();
+        if (parts.length < 2) {
+          this.error(head, "thiếu trường sau id alarm (dạng `@ALM:<id>.state`)", "Trường dùng được: state, active, unack, condition, suppressed, shelved.");
+          return { kind: 'tag', name: parts[0] ?? '', pos: t.pos };
+        }
+        const field = parts[parts.length - 1] ?? '';
+        const id = parts.slice(0, -1).join('.');
+        return { kind: 'alarm', id, field, pos: t.pos };
+      }
       this.next();
       const head = this.peek();
       if (head.kind !== 'ident') {

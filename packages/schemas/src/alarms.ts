@@ -145,10 +145,56 @@ export const alarmDefSchema = z
   });
 export type AlarmDef = z.output<typeof alarmDefSchema>;
 
+const posDuration = durationSchema.refine((v) => v > 0, {
+  message: 'thời lượng ngưỡng thống kê phải dương',
+});
+
+/**
+ * Ngưỡng thống kê alarm (P6.4.2 Q2=A, HM-06): tùy chọn, khóa lạ là
+ * lỗi; vắng trường = mặc định `DEFAULT_ALARM_STATISTICS` (nêu rõ là
+ * mặc định chưa hợp lý hóa trên dữ liệu thật, OQ-637).
+ */
+export const alarmStatisticsSchema = z
+  .strictObject({
+    chatteringWindow: posDuration.optional(),
+    chatteringTransitions: z.number().int().positive().max(100_000).optional(),
+    standingAfter: posDuration.optional(),
+    floodWindow: posDuration.optional(),
+    floodActivations: z.number().int().positive().max(1_000_000).optional(),
+  })
+  .transform((v) => ({
+    ...(v.chatteringWindow !== undefined ? { chatteringWindowMs: v.chatteringWindow } : {}),
+    ...(v.chatteringTransitions !== undefined
+      ? { chatteringTransitions: v.chatteringTransitions }
+      : {}),
+    ...(v.standingAfter !== undefined ? { standingAfterMs: v.standingAfter } : {}),
+    ...(v.floodWindow !== undefined ? { floodWindowMs: v.floodWindow } : {}),
+    ...(v.floodActivations !== undefined ? { floodActivations: v.floodActivations } : {}),
+  }));
+export type AlarmStatisticsPartial = z.output<typeof alarmStatisticsSchema>;
+
+export interface AlarmStatisticsConfig {
+  chatteringWindowMs: number;
+  chatteringTransitions: number;
+  standingAfterMs: number;
+  floodWindowMs: number;
+  floodActivations: number;
+}
+
+/** Mặc định Q2: chattering >3 chuyển/10m, standing >24h, flood >10 kích hoạt/10m. */
+export const DEFAULT_ALARM_STATISTICS: AlarmStatisticsConfig = {
+  chatteringWindowMs: 10 * 60 * 1000,
+  chatteringTransitions: 3,
+  standingAfterMs: 24 * 3600 * 1000,
+  floodWindowMs: 10 * 60 * 1000,
+  floodActivations: 10,
+};
+
 export const alarmsFileSchema = z
   .strictObject({
     classes: z.record(z.string().regex(ALARM_CLASS_RE), alarmClassSchema).default({}),
     alarms: z.array(alarmDefSchema).default([]),
+    statistics: alarmStatisticsSchema.optional(),
   })
   .superRefine((f, ctx) => {
     const seen = new Map<string, number>();
@@ -202,6 +248,11 @@ export function parseAlarmsYaml(text: string, file = 'alarms/alarms.yaml'): Pars
   const out: ParseAlarmsResult = { diagnostics };
   if (r.value !== undefined) out.file = r.value;
   return out;
+}
+
+/** Ngưỡng thống kê hiệu lực: trường khai trong file ghi đè mặc định. */
+export function alarmStatistics(file: AlarmsFile): AlarmStatisticsConfig {
+  return { ...DEFAULT_ALARM_STATISTICS, ...(file.statistics ?? {}) };
 }
 
 /** Priority hiệu lực: ghi đè của alarm, không thì của lớp. */

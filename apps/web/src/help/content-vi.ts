@@ -1078,12 +1078,12 @@ export const HELP_CONTENT_VI: HelpContent = {
     },
   "overview-alarm": {
   "title": "Tổng quan Alarm: định nghĩa, máy trạng thái, ack và lịch sử",
-  "purpose": "Bản đồ tính năng alarm lõi P6.4.1: định nghĩa alarms/alarms.yaml strict, engine tất định theo sim time ở pha gateways, ack/shelve theo vai, lịch sử append-only và gợi ý preview từ tag/C&E. AlarmList đầy đủ ở P6.4.2.",
+  "purpose": "Bản đồ tính năng alarm P6.4.1–P6.4.2: định nghĩa alarms/alarms.yaml strict, engine tất định theo sim time ở pha gateways, AlarmList + banner, ack/shelve theo vai kể cả hàng loạt, lịch sử append-only, thống kê chattering/standing/flood và gợi ý preview từ tag/C&E.",
   "when": "Khi cần cảnh báo vận hành trong mô phỏng/FAT: nhiệt độ cao, quạt lỗi, mức thấp — và cần vết ack ai, lúc nào (sim + wall).",
   "steps": [
     "Khai alarms/alarms.yaml (classes + alarms) hoặc xem gợi ý preview từ tag/C&E rồi tick commit (chỉ engineer).",
     "Kiểm định nghĩa bằng vcs alarms validate <dự án> trước khi mở dự án; file hỏng chặn mở, không chạy alarm sai lặng.",
-    "Chạy mô phỏng và mở Run → Sự kiện: panel Alarm hiện trạng thái từng alarm theo sim time.",
+    "Chạy mô phỏng và mở HMI → Danh sách alarm (banner báo active-unack toàn shell) hoặc panel Alarm trong Run → Sự kiện.",
     "Ack alarm active-unack/cleared-unack (engineer/witness/instructor; trainee chỉ xem), shelve có hạn nếu alarm khai shelvable.",
     "Đọc lịch sử ở cùng màn Sự kiện (nguồn alarm) hoặc GET /api/v1/alarms/history — append-only, không sửa/xóa được."
   ],
@@ -1096,8 +1096,35 @@ export const HELP_CONTENT_VI: HelpContent = {
     "ALM-E006: ack khi alarm không chờ ack; ALM-E005: shelve alarm không khai shelvable."
   ],
   "limits": [
-    "Panel trong Sự kiện là tối thiểu P6.4.1; AlarmList/banner/cấu hình/thống kê chattering-standing ở P6.4.2.",
+    "AlarmList nằm trong HMI hiện có (Q1=A); HMI workspace riêng chưa làm. Ngưỡng thống kê mặc định chưa hợp lý hóa trên dữ liệu thật.",
     "Ngưỡng gợi ý 90/10% dải là mặc định preview, kỹ sư phải rà theo vận hành thật trước khi commit."
+  ]
+},
+  "alarm-list": {
+  "title": "Danh sách alarm: lọc, ack hàng loạt, cấu hình, thống kê",
+  "purpose": "Màn AlarmList đầy đủ tại HMI → Danh sách alarm (P6.4.2): banner active-unack toàn shell, lọc trạng thái/lớp/chữ, ack/shelve/unshelve hàng loạt, lịch sử lọc + xuất CSV/JSON, thống kê chattering/standing/flood, cấu hình sửa trực tiếp etag atomic và gợi ý tick commit.",
+  "when": "Khi vận hành/FAT cần xử lý nhiều alarm cùng lúc, rà alarm chattering/standing, sửa limit/message trực tiếp, hoặc xuất lịch sử làm bằng chứng.",
+  "steps": [
+    "Mở HMI → Danh sách alarm (hoặc banner alarm, hoặc panel Alarm trong Run → Sự kiện); lọc theo trạng thái/lớp/chữ rồi tick chọn alarm cần xử lý.",
+    "Ack/Shelve 15 phút/Unshelve hàng loạt: kết quả hiện từng mục đạt/lỗi kèm mã; mục lỗi không hủy mục đạt, id trùng bị từ chối toàn yêu cầu (ALM-E009).",
+    "Lịch sử: lọc theo alarm/loại sự kiện, tải bảng rồi xuất CSV/JSON đúng bộ lọc; chạm trần xuất thì cờ truncated hiện rõ, thu hẹp bộ lọc.",
+    "Thống kê: tải chattering/standing/flood tính từ lịch sử theo ngưỡng statistics trong alarms.yaml (mặc định chattering >3 chuyển/10m, standing >24h, flood >10 kích hoạt/10m); ngưỡng mặc định chưa hợp lý hóa trên dữ liệu thật.",
+    "Cấu hình (chỉ engineer): tải cấu hình, sửa source/type/limit/deadband/onDelay/class/ack/shelvable/message và statistics, thêm/xóa alarm rồi Lưu — ghi atomic kèm etag, file đã đổi từ lúc tải thì 409 không ghi đè, tải lại rồi sửa lại.",
+    "Gợi ý: xem preview bằng chứng tag/C&E, tick mục muốn nhận (conflict trùng id không tick được) rồi commit kèm etag; chỉ engineer commit.",
+    "Biểu thức test/HMI/run đọc trạng thái alarm bằng @ALM:<id>.state/.active/.unack/.condition/.suppressed/.shelved; id/trường lạ là lỗi biên dịch, alarm tự tham chiếu bị chặn."
+  ],
+  "statuses": [
+    "Banner chỉ hiện khi có active-unack, đóng tạm theo tập alarm hiện tại — alarm mới kích hoạt banner hiện lại; trên chính màn AlarmList banner ẩn.",
+    "Trainee xem/lọc/xuất được nhưng ack/shelve bị 403; witness/instructor ack/shelve được; chỉ engineer sửa cấu hình và commit gợi ý.",
+    "Ack/shelve/unshelve thành công khi đang ghi recording vào journal (alarm.ack/shelve/unshelve) nên replay tái tạo đúng trạng thái; lỗi không vào journal."
+  ],
+  "errors": [
+    "ALM-E009: yêu cầu hàng loạt/cấu hình không hợp lệ (rỗng, id trùng, etag lệch) — không áp dụng gì cho phần bị từ chối toàn yêu cầu.",
+    "ALM-E001 khi lưu cấu hình: khóa lạ/sai schema strict nêu đường dẫn trường; ALM-E008 gợi ý conflict/etag — preview/tải lại rồi thử lại."
+  ],
+  "limits": [
+    "Thống kê tính từ lịch sử đã ghi và trần đọc lịch sử: chạm trần thì kết luận là giới hạn dưới, màn hình nêu rõ.",
+    "Ngưỡng thống kê và gợi ý là mặc định chưa đo dữ liệu alarm hãng thật; hợp lý hóa cần dữ liệu hiện trường (OQ-637)."
   ]
 },
   "alarm-engine": {
@@ -1124,8 +1151,8 @@ export const HELP_CONTENT_VI: HelpContent = {
   ],
   "limits": [
     "Engine theo sim time, không wall clock: cùng chuỗi giá trị cho cùng chuỗi sự kiện, replay trùng hash.",
-    "Chưa nối @ALM:<id>.state vào biểu thức test/HMI (P6.4.2); trạng thái đọc qua panel/API/stateOf.",
-    "Thống kê chattering/standing và hợp lý hóa alarm chưa có ở P6.4.1."
+    "@ALM:<id>.state/.active/.unack/.condition/.suppressed/.shelved đã nối vào biểu thức test/HMI/run (P6.4.2); id/trường lạ lỗi biên dịch, tự tham chiếu bị chặn.",
+    "Thống kê chattering/standing/flood ở màn AlarmList; hợp lý hóa ngưỡng cần dữ liệu alarm thật (OQ-637)."
   ]
 },
   "alarm-diagnostics": {
@@ -1139,7 +1166,7 @@ export const HELP_CONTENT_VI: HelpContent = {
   ],
   "statuses": [
     "ALM-E001 schema strict (kể cả khóa lạ sai chính tả), E002 trùng id/lớp lạ, E003 source sai, E004 ackWriteTag sai.",
-    "ALM-E005 shelve không hợp lệ, E006 ack sai trạng thái, E007 alarm không tồn tại, E008 commit conflict/etag.",
+    "ALM-E005 shelve không hợp lệ, E006 ack sai trạng thái, E007 alarm không tồn tại, E008 commit conflict/etag, E009 yêu cầu hàng loạt/cấu hình không hợp lệ.",
     "ALM-W001 gợi ý trùng id (conflict), W002 ghi ackWriteTag thất bại sau ack."
   ],
   "errors": [

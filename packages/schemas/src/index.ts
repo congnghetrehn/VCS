@@ -104,8 +104,19 @@ export {
   EMPTY_ALARMS_FILE,
   parseAlarmsYaml,
   alarmPriority,
+  alarmStatisticsSchema,
+  DEFAULT_ALARM_STATISTICS,
+  alarmStatistics,
 } from './alarms.js';
-export type { AlarmType, AlarmClass, AlarmDef, AlarmsFile, ParseAlarmsResult } from './alarms.js';
+export type {
+  AlarmType,
+  AlarmClass,
+  AlarmDef,
+  AlarmsFile,
+  ParseAlarmsResult,
+  AlarmStatisticsPartial,
+  AlarmStatisticsConfig,
+} from './alarms.js';
 export { ROLES, ACTIONS, ROLE_ACTIONS, can, roleSchema, actionSchema, ROLE_TOKEN_RE, roleOfToken } from './roles.js';
 export type { Role, Action } from './roles.js';
 export {

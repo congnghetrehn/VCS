@@ -42,6 +42,17 @@ describe('compileWatchExpr', () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.evaluate(VALUES, 0)).toBe(100);
   });
+  it('@ALM với alarmValues sống (gate P6.4.2 watch/builder); thiếu map/id lạ lỗi rõ', () => {
+    const alarmValues = new Map<string, string | boolean>([
+      ['@ALM:ALM_FN.state', 'active-unack'],
+      ['@ALM:ALM_FN.unack', true],
+    ]);
+    const r = compileWatchExpr("@ALM:ALM_FN.state == 'active-unack' and @ALM:ALM_FN.unack", DEFS, alarmValues);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.evaluate(VALUES, 0)).toBe(true);
+    expect(compileWatchExpr('@ALM:ALM_FN.unack', DEFS).ok).toBe(false);
+    expect(compileWatchExpr('@ALM:KHONG_CO.unack', DEFS, alarmValues).ok).toBe(false);
+  });
   it('tag lạ / @obs → lỗi mã rõ, không giá trị giả', () => {
     const bad = compileWatchExpr('KHONG_CO and ESTOP_OK', DEFS);
     expect(bad.ok).toBe(false);

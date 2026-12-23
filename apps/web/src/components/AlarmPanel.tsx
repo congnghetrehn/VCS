@@ -1,7 +1,7 @@
-// Panel alarm tối thiểu trong màn Events — @vcs/web (P6.4.1 Q1=A).
-// AlarmList đầy đủ/banner/config để P6.4.2; panel này đọc/ack/shelve
-// qua API, trainee chỉ xem (server ép ackAlarm), trạng thái kèm chữ
-// + biểu tượng, không chỉ màu.
+// Panel alarm trong màn Events — @vcs/web (P6.4.1 Q1=A, P6.4.2 nối
+// sang AlarmList đầy đủ /p/:p/hmi/alarms). Panel đọc/ack/shelve qua
+// API, trainee chỉ xem (server ép ackAlarm), trạng thái kèm chữ +
+// biểu tượng, không chỉ màu.
 import { useCallback, useEffect, useState } from 'react';
 import { can } from '@vcs/schemas';
 import { ackAlarm, fetchAlarms, shelveAlarm, unshelveAlarm, type AlarmSnapshot } from '../api/alarms.js';
@@ -17,7 +17,11 @@ const STATE_ICON: Record<string, string> = {
   'cleared-unack': '◆',
 };
 
-export function AlarmPanel({ lang }: { lang: Lang }) {
+export function AlarmPanel({ lang, projectId, navigate }: {
+  lang: Lang;
+  projectId?: string | null;
+  navigate?: (url: string) => void;
+}) {
   const role = useShellStore((s) => s.role);
   const [snap, setSnap] = useState<AlarmSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +59,14 @@ export function AlarmPanel({ lang }: { lang: Lang }) {
     <section className="mt-6 rounded border border-line p-4" data-testid="alarm-panel">
       <h2 className="text-base font-bold">{t(lang, 'alarm.panel.title')}</h2>
       <p className="mt-1 text-sm text-muted">{t(lang, 'alarm.panel.subtitle')}</p>
+      {projectId !== null && projectId !== undefined && navigate !== undefined && (
+        <Button
+          data-testid="alarm-panel-open-list"
+          onClick={() => { navigate(`/p/${projectId}/hmi/alarms`); }}
+        >
+          {t(lang, 'alarm.panel.openList')}
+        </Button>
+      )}
       {error !== null && (
         <Alert level="error" lang={lang} testId="alarm-error">
           {error}

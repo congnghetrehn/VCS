@@ -35,7 +35,7 @@ import {
 } from '@vcs/schemas';
 import type { PlantEngine } from '@vcs/plant';
 import { convertRecordingToTest } from '@vcs/testing';
-import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
+import { attachAlarmEngine, loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
 import { CLI_EXTENSIONS } from '../extensions.js';
 
 export interface RunOptions {
@@ -280,6 +280,24 @@ async function isDirectory(path: string): Promise<boolean> {
 }
 
 /** Nạp project + bundle như `vcs run` (record/replay dùng chung). */
+function alarmEngineOf(bundle: SimulationBundle): {
+  ack(id: string, actor: string, role: never): unknown;
+  shelve(id: string, durationMs: number, actor: string, role: never): unknown;
+  unshelve(id: string, actor: string, role: never): unknown;
+} {
+  const comp = bundle.sim.getComponent('alarms') as
+    | {
+        ack?: (id: string, actor: string, role: never) => unknown;
+        shelve?: (id: string, durationMs: number, actor: string, role: never) => unknown;
+        unshelve?: (id: string, actor: string, role: never) => unknown;
+      }
+    | undefined;
+  if (comp?.ack === undefined || comp.shelve === undefined || comp.unshelve === undefined) {
+    throw new Error('bundle không có alarm engine cho journal alarm.*');
+  }
+  return comp as ReturnType<typeof alarmEngineOf>;
+}
+
 async function loadBundle(
   dir: string,
   stepMs?: number,
@@ -304,6 +322,15 @@ async function loadBundle(
       ...(plc !== null ? [plcExtension(plc.program)] : []),
     ],
   });
+  // Alarm engine như phiên live (P6.4.2): snapshot/journal alarm.*
+  // replay được qua CLI; dự án không alarms.yaml = engine rỗng,
+  // không ghi tag nên baseline hash không đổi.
+  try {
+    await attachAlarmEngine(bundle, dir, model.catalog.all(), model.plant ?? []);
+  } catch (err) {
+    console.log(err instanceof Error ? err.message : String(err));
+    return undefined;
+  }
   for (const d of bundle.diagnostics) console.log(formatDiagnostic(d));
   for (const c of bundle.controllers) {
     if (c instanceof ExternalAdapterBase) {
@@ -492,6 +519,15 @@ export async function runReplayCommand(
     manualSet: (equipment, value, name) => { needPlant().setManual(equipment, value, name); },
     cpuCommand: () => {
       throw new Error('controller ngoài: CLI replay không điều khiển cpuCommand — replay qua server');
+    },
+    alarmAck: (alarmId, actor, role) => {
+      alarmEngineOf(bundle).ack(alarmId, actor, role as never);
+    },
+    alarmShelve: (alarmId, actor, role, durationMs) => {
+      alarmEngineOf(bundle).shelve(alarmId, durationMs, actor, role as never);
+    },
+    alarmUnshelve: (alarmId, actor, role) => {
+      alarmEngineOf(bundle).unshelve(alarmId, actor, role as never);
     },
   };
   try {

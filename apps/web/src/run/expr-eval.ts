@@ -30,6 +30,7 @@ export type WatchExprResult =
 export function compileWatchExpr(
   source: string,
   defs: readonly RunTagDef[],
+  alarmValues?: ReadonlyMap<string, TagValue>,
 ): WatchExprResult {
   const tags: Record<string, ResolvedTagInfo> = {};
   const roles: Record<string, string> = {};
@@ -43,7 +44,15 @@ export function compileWatchExpr(
       roles[`${def.equipment}.${def.role}`] = def.name;
     }
   }
-  const resolver = createMapResolver({ tags, roles, obs: {} });
+  const alarmIds = alarmValues === undefined
+    ? undefined
+    : [...new Set([...alarmValues.keys()].map((k) => k.slice('@ALM:'.length, k.lastIndexOf('.'))))];
+  const resolver = createMapResolver({
+    tags,
+    roles,
+    obs: {},
+    ...(alarmIds !== undefined ? { alarms: alarmIds } : {}),
+  });
   const compiled = compileExpr(source, resolver, 'run/layouts.yaml');
   if (!compiled.ok) {
     return {
@@ -57,6 +66,7 @@ export function compileWatchExpr(
     evaluate(valuesByTag, nowMs) {
       const values = expr.refs.map((ref) => {
         // ref.name: tag | $EQ.role | @EQ.obs (obs không compile được ở trên).
+        if (ref.route === 'alarm') return alarmValues?.get(ref.name) ?? false;
         if (ref.name.startsWith('$')) {
           const tagName = roles[ref.name.slice(1)];
           return tagName !== undefined ? (valuesByTag.get(tagName) ?? false) : false;

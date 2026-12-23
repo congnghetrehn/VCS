@@ -223,3 +223,44 @@ describe('replayRecording — reset/restore trong journal', () => {
     expect(seen[seen.length - 1]).toBe(file.footer.totalSteps);
   });
 });
+
+describe('replayRecording — journal alarm ack/shelve (P6.4.2)', () => {
+  it('alarm.ack/shelve/unshelve áp qua applier đúng thứ tự, hash trùng', async () => {
+    const bundle = makeBundle();
+    const capture = new RecordingCapture(bundle, { id: 'rec-alarm' });
+    capture.start();
+    bundle.sim.runSteps(2);
+    bundle.sim.journal.record({
+      kind: 'alarm.ack', source: 'api', applied: 'immediate',
+      alarmId: 'ALM_X', actor: 'e1', role: 'engineer',
+    });
+    bundle.sim.journal.record({
+      kind: 'alarm.shelve', source: 'api', applied: 'immediate',
+      alarmId: 'ALM_X', actor: 'w1', role: 'witness', durationMs: 60_000,
+    });
+    bundle.sim.runSteps(1);
+    bundle.sim.journal.record({
+      kind: 'alarm.unshelve', source: 'api', applied: 'immediate',
+      alarmId: 'ALM_X', actor: 'w1', role: 'witness',
+    });
+    const file = capture.stop();
+    expect(file.events.map((e) => e.kind)).toEqual(['alarm.ack', 'alarm.shelve', 'alarm.unshelve']);
+    const applied: string[] = [];
+    const result = await replayRecording(makeBundle(), file, {
+      applier: {
+        plcWrite: () => undefined, force: () => undefined, unforce: () => undefined,
+        faultInject: () => undefined, faultClear: () => undefined,
+        faultClearAll: () => undefined, faultPreset: () => undefined,
+        sourceSet: () => undefined, manualSet: () => undefined,
+        cpuCommand: () => undefined,
+        alarmAck: (id, actor) => { applied.push(`ack:${id}:${actor}`); },
+        alarmShelve: (id, actor, _role, durationMs) => { applied.push(`shelve:${id}:${actor}:${String(durationMs)}`); },
+        alarmUnshelve: (id, actor) => { applied.push(`unshelve:${id}:${actor}`); },
+      },
+    });
+    expect(result.status).toBe('matched');
+    expect(applied).toEqual(['ack:ALM_X:e1', 'shelve:ALM_X:w1:60000', 'unshelve:ALM_X:w1']);
+    // Thiếu applier alarm → REC-E006 ồn ào, không bỏ qua lặng.
+    await expect(replayRecording(makeBundle(), file)).rejects.toThrow(/REC-E006/);
+  });
+});

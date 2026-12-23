@@ -177,18 +177,195 @@ describe('gate P6.4.1: commit gợi ý đối kháng', () => {
   });
 });
 
-describe('gate P6.4.1: replay không nhân đôi lịch sử', () => {
-  it('suspendHistory: transition không-actor không ghi, ack có actor vẫn ghi, resume ghi lại', () => {
+describe('gate P6.4.1/P6.4.2: replay không nhân đôi lịch sử + journal ack', () => {
+  it('suspendHistory: mọi transition kể cả ack không ghi hàng mới khi replay', () => {
     const { svc, repo } = setup({ FN01_FAULT: true, TEMP: 100 });
     const resume = svc.suspendHistory();
     svc.engine.step(0, 1000);
     expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
     expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
-    svc.ack('ALM_FN', { actor: 'e', role: 'engineer' });
-    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(1);
+    // Gate P6.4.2: ack thật qua service trong lúc replay bị chặn 409
+    // (không nuốt lịch sử/journal mà vẫn audit); replay áp thẳng
+    // engine như applier thật thì không nhân đôi hàng gốc.
+    expect(() => svc.ack('ALM_FN', { actor: 'e', role: 'engineer' }))
+      .toThrow(/đang replay/);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    svc.engine.ack('ALM_FN', 'e', 'engineer');
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-ack');
+    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
     resume();
     resume(); // idempotent
     svc.engine.step(1000, 1000);
-    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(1);
+    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
+  });
+
+  it('ack/shelve/unshelve thành công ghi journal, lỗi không ghi, replay không ghi lại', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-alarm-journal-'));
+    dirs.push(dir);
+    const store = openStore(dir);
+    stores.push(store);
+    const repo = new StoreRepo(store.driver);
+    const journal: string[] = [];
+    const file = parseAlarmsYaml(`classes: { warning: { priority: 3, color: token:warn } }
+alarms:
+  - { id: ALM_FN, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: "Quạt lỗi", en: "Fan fault" } }
+`).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    const svc = new AlarmService({
+      dir, tags: TAGS, equipment: [], repo,
+      audit: () => undefined,
+      publish: () => undefined,
+      readTag: (n) => ({ FN01_FAULT: true, TEMP: 100 })[n],
+      writeTag: () => undefined,
+      initialFile: file,
+      initialEtag: null,
+      recordJournal: (input) => { journal.push(`${input.kind}:${input.alarmId}:${input.actor}`); },
+    });
+    // Ack khi normal = lỗi, không vào journal.
+    expect(() => svc.ack('ALM_FN', { actor: 'e', role: 'engineer' })).toThrow();
+    expect(journal).toEqual([]);
+    svc.engine.step(0, 1000);
+    svc.ack('ALM_FN', { actor: 'e', role: 'engineer' });
+    svc.shelve('ALM_FN', 60_000, { actor: 'w', role: 'witness' });
+    svc.unshelve('ALM_FN', { actor: 'w', role: 'witness' });
+    expect(journal).toEqual(['alarm.ack:ALM_FN:e', 'alarm.shelve:ALM_FN:w', 'alarm.unshelve:ALM_FN:w']);
+    const resume = svc.suspendHistory();
+    svc.engine.step(2000, 1000);
+    resume();
+    expect(journal).toHaveLength(3);
+  });
+});
+
+describe('P6.4.2 bulk/config/stats/export', () => {
+  it('bulk ack trộn đạt/lỗi: mục lỗi không hủy mục đạt, audit chỉ mục đạt', () => {
+    const { svc, audit } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const r = svc.bulkAck(['ALM_FN', 'KHONG_CO'], { actor: 'e', role: 'engineer' });
+    expect(r.results.map((x) => x.ok)).toEqual([true, false]);
+    expect(r.results[1]?.error?.code).toBe('ALM-E007');
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-ack');
+    expect(audit.filter((a) => a.startsWith('alarm.ack'))).toHaveLength(1);
+    expect(() => svc.bulkAck(['ALM_FN', 'ALM_FN'], { actor: 'e', role: 'engineer' }))
+      .toThrow(/id trùng/);
+    expect(() => svc.bulkAck([], { actor: 'e', role: 'engineer' })).toThrow(/rỗng/);
+  });
+
+  it('bulk shelve/unshelve + stats + export csv/json đúng bộ lọc', () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const shelved = svc.bulkShelve(['ALM_FN'], 60_000, { actor: 'w', role: 'witness' });
+    expect(shelved.results[0]?.ok).toBe(true);
+    expect(svc.snapshot().counts.shelved).toBe(1);
+    svc.bulkUnshelve(['ALM_FN'], { actor: 'w', role: 'witness' });
+    expect(svc.snapshot().counts.shelved).toBe(0);
+    const stats = svc.stats();
+    expect(stats.totals.activations).toBe(1);
+    expect(stats.historyTruncated).toBe(false);
+    expect(stats.config.chatteringTransitions).toBe(3);
+    const csv = svc.historyExport('csv', { alarmId: 'ALM_FN' });
+    expect(csv.body).toContain('alarmId');
+    expect(csv.body).toContain('ALM_FN');
+    expect(csv.truncated).toBe(false);
+    const json = svc.historyExport('json', { kind: 'activated' });
+    expect((JSON.parse(json.body) as { total: number }).total).toBe(1);
+  });
+
+  it('config: etag lệch 409 không đổi file, đạt ghi atomic giữ trạng thái + statistics', async () => {
+    const { dir, svc, audit } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    const next = parseAlarmsYaml(`classes: { warning: { priority: 3, color: token:warn } }
+statistics: { chatteringTransitions: 5 }
+alarms:
+  - { id: ALM_FN, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: "Quạt lỗi 2", en: "Fan fault 2" } }
+`).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    await expect(svc.updateConfig(next, 'b'.repeat(64), { actor: 'e', role: 'engineer' }))
+      .rejects.toMatchObject({ status: 409 });
+    expect(existsSync(join(dir, 'alarms', 'alarms.yaml'))).toBe(false);
+    const r = await svc.updateConfig(next, null, { actor: 'e', role: 'engineer' });
+    expect(r.etag).toMatch(/^[0-9a-f]{64}$/);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    expect(svc.config().statistics.chatteringTransitions).toBe(5);
+    expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toContain('chatteringTransitions: 5');
+    expect(audit).toContain('alarm.config_updated:alarms/alarms.yaml:engineer');
+    // Commit gợi ý sau config không làm mất statistics.
+    const preview = await svc.suggest();
+    const suggestion = preview.suggestions.find((s) => s.conflict === undefined);
+    expect(suggestion).toBeDefined();
+    await svc.commitSuggest([suggestion?.def.id as string], r.etag, { actor: 'e', role: 'engineer' });
+    expect(readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8')).toContain('chatteringTransitions: 5');
+  });
+
+  it('gate P6.4.2: CSV export chống formula injection qua actor, số âm giữ nguyên', () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    svc.ack('ALM_FN', { actor: '=2+5+cmd', role: 'engineer' });
+    const csv = svc.historyExport('csv', {});
+    expect(csv.body).not.toMatch(/,=2\+5/);
+    expect(csv.body).toContain("'=2+5+cmd");
+  });
+
+  it('gate P6.4.2: hai updateConfig đồng thời cùng etag — đúng một thắng, một 409', async () => {
+    const { dir, svc } = setup({ FN01_FAULT: false, TEMP: 100 });
+    const mk = (msg: string) => parseAlarmsYaml(`classes: { warning: { priority: 3, color: token:warn } }
+alarms:
+  - { id: ALM_FN, source: FN01_FAULT, type: discrete, shelvable: true, class: warning, message: { vi: "${msg}", en: "${msg}" } }
+`).file as NonNullable<ReturnType<typeof parseAlarmsYaml>['file']>;
+    const rs = await Promise.allSettled([
+      svc.updateConfig(mk('AAAA'), null, { actor: 'e', role: 'engineer' }),
+      svc.updateConfig(mk('BBBB'), null, { actor: 'e', role: 'engineer' }),
+    ]);
+    expect(rs.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = rs.filter((r) => r.status === 'rejected');
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({ status: 409 });
+    const text = readFileSync(join(dir, 'alarms', 'alarms.yaml'), 'utf8');
+    expect(text.includes('AAAA') !== text.includes('BBBB')).toBe(true);
+  });
+
+  it('route quyền: trainee stats/config đọc 200, bulk ack 403; witness PUT config 403', async () => {
+    const { svc } = setup({ FN01_FAULT: true, TEMP: 100 });
+    svc.engine.step(0, 1000);
+    const trainee = generateRoleToken('trainee');
+    const witness = generateRoleToken('witness');
+    const engineer = generateRoleToken('engineer');
+    const fastify = Fastify();
+    registerAlarmRoutes(fastify, {
+      alarms: svc,
+      auth: new AuthLite({
+        bindHost: '127.0.0.1',
+        tokenHashes: { trainee: trainee.hash, witness: witness.hash, engineer: engineer.hash },
+      }),
+    });
+    const stats = await fastify.inject({
+      method: 'GET', url: '/api/v1/alarms/stats',
+      headers: { authorization: `Bearer ${trainee.token}` },
+    });
+    expect(stats.statusCode).toBe(200);
+    const bulk = await fastify.inject({
+      method: 'POST', url: '/api/v1/alarms/bulk/ack',
+      headers: { authorization: `Bearer ${trainee.token}` },
+      payload: { ids: ['ALM_FN'] },
+    });
+    expect(bulk.statusCode).toBe(403);
+    const put = await fastify.inject({
+      method: 'PUT', url: '/api/v1/alarms/config',
+      headers: { authorization: `Bearer ${witness.token}` },
+      payload: { expectedEtag: null, config: { classes: {}, alarms: [] } },
+    });
+    expect(put.statusCode).toBe(403);
+    const badConfig = await fastify.inject({
+      method: 'PUT', url: '/api/v1/alarms/config',
+      headers: { authorization: `Bearer ${engineer.token}` },
+      payload: { expectedEtag: null, config: { classes: {}, alarms: [], khoaLa: 1 } },
+    });
+    expect(badConfig.statusCode).toBe(400);
+    expect(badConfig.json<{ error: { code: string } }>().error.code).toBe('ALM-E001');
+    const exported = await fastify.inject({
+      method: 'GET', url: '/api/v1/alarms/history/export?format=csv',
+      headers: { authorization: `Bearer ${trainee.token}` },
+    });
+    expect(exported.statusCode).toBe(200);
+    expect(exported.headers['content-type']).toContain('text/csv');
+    await fastify.close();
   });
 });

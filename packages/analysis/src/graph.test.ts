@@ -334,3 +334,43 @@ describe('impactOf', () => {
     expect(b.diagnostics).toEqual(a.diagnostics);
   });
 });
+
+describe('buildReferenceGraph — alarm entity + @ALM (P6.4.2)', () => {
+  it('entity alarm từ alarms.yaml, cạnh @ALM từ test, impact where-used', () => {
+    const files: ProjectFile[] = [
+      ...baseFiles(),
+      {
+        path: 'alarms/alarms.yaml',
+        text: [
+          'classes:',
+          '  warning: { priority: 3, color: "token:warn" }',
+          'alarms:',
+          '  - id: ALM_ESTOP',
+          '    source: ESTOP_OK',
+          '    type: discrete',
+          '    class: warning',
+          '    message: { vi: "x", en: "x" }',
+          '',
+        ].join('\n'),
+      },
+      {
+        path: 'tests/a.test.yaml',
+        text: [
+          'suite: alarm',
+          'tests:',
+          '  - id: T1',
+          '    steps:',
+          '      - expect:',
+          '        - assert: "@ALM:ALM_ESTOP.active == false"',
+          '',
+        ].join('\n'),
+      },
+    ];
+    const graph = buildReferenceGraph(files);
+    expect(graph.entities.some((e) => e.kind === 'alarm' && e.id === 'ALM_ESTOP')).toBe(true);
+    const impact = impactOf(graph, 'alarm', 'ALM_ESTOP');
+    expect(impact.usedBy.length).toBeGreaterThan(0);
+    expect(impact.uses.some((e) => e.to.kind === 'tag' && e.to.id === 'ESTOP_OK')).toBe(true);
+    expect(graph.diagnostics.filter((d) => d.code === 'REF-E001')).toEqual([]);
+  });
+});

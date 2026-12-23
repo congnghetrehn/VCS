@@ -54,6 +54,25 @@ import { FileServiceError, type FileService } from './files.js';
 import type { JobService } from './jobs.js';
 import type { SimulationService } from './sim-service.js';
 
+/** Engine alarm của bundle cho replay journal ack/shelve (P6.4.2). */
+function alarmEngineOf(bundle: SimulationBundle): {
+  ack(id: string, actor: string, role: never): unknown;
+  shelve(id: string, durationMs: number, actor: string, role: never): unknown;
+  unshelve(id: string, actor: string, role: never): unknown;
+} {
+  const comp = bundle.sim.getComponent('alarms') as
+    | {
+        ack?: (id: string, actor: string, role: never) => unknown;
+        shelve?: (id: string, durationMs: number, actor: string, role: never) => unknown;
+        unshelve?: (id: string, actor: string, role: never) => unknown;
+      }
+    | undefined;
+  if (comp?.ack === undefined || comp.shelve === undefined || comp.unshelve === undefined) {
+    throw new Error('bundle không có alarm engine cho sự kiện journal alarm.* — mở dự án qua server có alarms');
+  }
+  return comp as ReturnType<typeof alarmEngineOf>;
+}
+
 export class RecordingServiceError extends Error {
   readonly diagnostic: Diagnostic;
   readonly status: number;
@@ -373,6 +392,17 @@ export class RecordingService {
         if (!r.ok) throw new Error(`controller.runstop: ${r.message ?? 'thất bại'}`);
       },
       setTimeScale: (scale) => { must(service?.setTimeScale(scale), 'timeScale'); },
+      // Journal ack/shelve (P6.4.2): áp thẳng engine, history đang
+      // ngưng (suspendAlarmHistory) nên không nhân đôi hàng/audit.
+      alarmAck: (alarmId, actor, role) => {
+        alarmEngineOf(this.#deps.bundle).ack(alarmId, actor, role as never);
+      },
+      alarmShelve: (alarmId, actor, role, durationMs) => {
+        alarmEngineOf(this.#deps.bundle).shelve(alarmId, durationMs, actor, role as never);
+      },
+      alarmUnshelve: (alarmId, actor, role) => {
+        alarmEngineOf(this.#deps.bundle).unshelve(alarmId, actor, role as never);
+      },
     };
   }
 

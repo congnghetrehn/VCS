@@ -6,7 +6,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { WA_CATALOG, diag } from '@vcs/schemas';
+import { ALM_CATALOG, WA_CATALOG, alarmsFileSchema, diag } from '@vcs/schemas';
 import { requireAction, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
 import { AlarmServiceError, type AlarmService } from '../../alarm-service.js';
@@ -24,6 +24,25 @@ const shelveBodySchema = z.object({
 const commitBodySchema = z.object({
   selected: z.array(z.string().min(1)).min(1).max(100_000),
   expectedEtag: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+});
+const bulkBodySchema = z.object({
+  ids: z.array(z.string().min(1)).min(1).max(10_000),
+});
+const bulkShelveBodySchema = bulkBodySchema.extend({
+  durationMs: z.number().int().positive().max(7 * 24 * 3600 * 1000),
+});
+const configBodySchema = z.object({
+  expectedEtag: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  config: z.unknown(),
+});
+const exportQuerySchema = z.object({
+  format: z.enum(['csv', 'json']).default('csv'),
+  alarmId: z.string().min(1).optional(),
+  kind: z
+    .enum(['activated', 'cleared', 'acknowledged', 'returned', 'shelved', 'unshelved', 'suppressed', 'unsuppressed'])
+    .optional(),
+  simFromMs: z.coerce.number().int().min(0).optional(),
+  simToMs: z.coerce.number().int().min(0).optional(),
 });
 const historyQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(5000).default(500),
@@ -117,6 +136,89 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
       return;
     }
   });
+
+  fastify.get('/api/v1/alarms/stats', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewAlarms', req, reply);
+    if (ctx === undefined) return;
+    return opts.alarms.stats();
+  });
+
+  fastify.get('/api/v1/alarms/config', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewAlarms', req, reply);
+    if (ctx === undefined) return;
+    return opts.alarms.config();
+  });
+
+  fastify.put('/api/v1/alarms/config', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = configBodySchema.parse(req.body);
+      const parsed = alarmsFileSchema.safeParse(body.config);
+      if (!parsed.success) {
+        const diagnostics = parsed.error.issues.map((i) =>
+          diag(
+            'ALM-E001',
+            'error',
+            `cấu hình alarm không hợp lệ tại ${i.path.join('.') || '(gốc)'}: ${i.message}`,
+            undefined,
+            ALM_CATALOG.get('ALM-E001')?.hint,
+          ),
+        );
+        void reply.status(400).send({ error: diagnostics[0], diagnostics });
+        return;
+      }
+      const r = await opts.alarms.updateConfig(parsed.data, body.expectedEtag, ctx);
+      opts.onChanged?.();
+      return { ok: true, ...r };
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.get('/api/v1/alarms/history/export', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewAlarms', req, reply);
+    if (ctx === undefined) return;
+    try {
+      const q = exportQuerySchema.parse(req.query);
+      const out = opts.alarms.historyExport(q.format, q);
+      void reply
+        .header('content-type', out.contentType)
+        .header('content-disposition', `attachment; filename="${out.filename}"`)
+        .header('x-vcs-total', String(out.total))
+        .header('x-vcs-truncated', String(out.truncated))
+        .send(out.body);
+      return;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  const bulkHandler = (op: 'ack' | 'shelve' | 'unshelve') => async (req: FastifyRequest, reply: FastifyReply) => {
+      const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);
+      if (ctx === undefined) return;
+      if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+      try {
+        if (op === 'shelve') {
+          const body = bulkShelveBodySchema.parse(req.body);
+          return { ok: true, ...opts.alarms.bulkShelve(body.ids, body.durationMs, ctx) };
+        }
+        const body = bulkBodySchema.parse(req.body);
+        return {
+          ok: true,
+          ...(op === 'ack' ? opts.alarms.bulkAck(body.ids, ctx) : opts.alarms.bulkUnshelve(body.ids, ctx)),
+        };
+      } catch (err) {
+        sendError(reply, err);
+        return;
+      }
+  };
+  fastify.post('/api/v1/alarms/bulk/ack', bulkHandler('ack'));
+  fastify.post('/api/v1/alarms/bulk/shelve', bulkHandler('shelve'));
+  fastify.post('/api/v1/alarms/bulk/unshelve', bulkHandler('unshelve'));
 
   fastify.post('/api/v1/alarms/:id/ack', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);

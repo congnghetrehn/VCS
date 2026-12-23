@@ -1998,6 +1998,7 @@ export const ALM_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'ALM-E006': { severity: 'error', title: 'Ack không hợp lệ ở trạng thái hiện tại', hint: 'Chỉ ack được alarm active-unack hoặc cleared-unack; alarm normal/active-ack không có gì để xác nhận.' },
   'ALM-E007': { severity: 'error', title: 'Alarm không tồn tại', hint: 'Kiểm id alarm trong alarms/alarms.yaml; danh sách hiện hành qua GET /api/v1/alarms.' },
   'ALM-E008': { severity: 'error', title: 'Commit gợi ý alarm xung đột hoặc file đã đổi từ preview', hint: 'Chỉ commit mục preview không conflict và etag alarms.yaml khớp lúc preview; preview lại rồi tick lại, không ghi đè lặng.' },
+  'ALM-E009': { severity: 'error', title: 'Yêu cầu hàng loạt hoặc cấu hình alarm không hợp lệ', hint: 'Bulk ack/shelve: bỏ id trùng/rỗng rồi gửi lại (chưa áp dụng mục nào khi yêu cầu sai dạng); sửa cấu hình: kiểm định nghĩa alarms.yaml strict và etag hiện tại.' },
   'ALM-W001': { severity: 'warning', title: 'Gợi ý alarm trùng id hiện có (conflict, không commit được)', hint: 'Đổi id trong alarms.yaml hoặc bỏ mục gợi ý này; preview không tự ghi đè định nghĩa đang chạy.' },
   'ALM-W002': { severity: 'warning', title: 'Ghi ackWriteTag thất bại', hint: 'Ack đã ghi lịch sử nhưng ghi tag xác nhận cho PLC lỗi; kiểm quyền ghi/owner của tag và trạng thái controller.' },
 });

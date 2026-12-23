@@ -303,12 +303,26 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 70,
     // Trainee thao tác HMI runtime (§3.4) nên module mở cho mọi vai.
     menuPath: projectMenu('hmi/screens'),
+    commands: [
+      {
+        id: 'hmi.alarms',
+        title: i18nText('alarm.command.list'),
+        keywords: ['alarm', 'alarmlist', 'canh bao', 'ack', 'shelve'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/alarms`);
+        },
+      },
+    ],
     routes: [
       legacyRoute('/p/:p/hmi/screens', 'module.hmi'),
       ph('/p/:p/hmi/designer/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
       ph('/p/:p/hmi/runtime/:id', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
       ph('/p/:p/hmi/symbols', 'module.hmi', 'P6.4.1', 'shell.next.hmi', '/legacy/hmi'),
-      ph('/p/:p/hmi/alarms', 'module.hmi', 'P6.4.2', 'shell.next.hmi'),
+      {
+        path: '/p/:p/hmi/alarms',
+        title: i18nText('alarm.list.title'),
+        load: new LazyLoader(() => import('../views/AlarmListView.js')),
+      },
       ph('/p/:p/hmi/trends', 'module.hmi', 'P6.4.3', 'shell.next.hmi'),
       ph('/p/:p/hmi/*', 'module.hmi', 'M6.4', 'shell.next.hmi', '/legacy/hmi'),
     ],

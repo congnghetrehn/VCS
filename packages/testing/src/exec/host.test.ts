@@ -385,3 +385,29 @@ describe('TestHost — journal nguồn test (P6.2.1, không bypass)', () => {
     expect(bundle.sim.journal.count).toBe(0);
   });
 });
+
+describe('TestHost — @ALM alarm expr (P6.4.2)', () => {
+  it('resolver lấy id từ component alarms, evaluate đọc state thật', async () => {
+    const { bundle, host } = await makeMotorInterlockSim();
+    let state = 'normal';
+    bundle.sim.register('gateways', {
+      id: 'alarms',
+      step: () => undefined,
+      reset: () => undefined,
+      snapshot: () => ({}),
+      restore: () => undefined,
+      views: () => [{
+        id: 'ALM_X', state, condition: state !== 'normal',
+        suppressed: false, shelvedUntilMs: null,
+      }],
+    } as never);
+    const { createHostResolver } = await import('./host.js');
+    const resolver = createHostResolver(bundle, {});
+    const r = compileExpr("@ALM:ALM_X.state == 'active-unack' and @ALM:ALM_X.unack", resolver);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(host.evaluate(r.compiled, 0)).toBe(false);
+    state = 'active-unack';
+    expect(host.evaluate(r.compiled, 0)).toBe(true);
+  });
+});

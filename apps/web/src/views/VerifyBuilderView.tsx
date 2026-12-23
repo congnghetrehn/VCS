@@ -26,6 +26,7 @@ import {
 import { t, type Lang } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { compileWatchExpr } from '../run/expr-eval.js';
+import { useAlarmExprValues } from '../run/use-alarm-expr-values.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { useSimSnapshot } from '../store.js';
 import { EntityPicker } from '../ui/EntityPicker.js';
@@ -93,6 +94,7 @@ function ExprInput(props: {
   onChange: (value: string) => void;
 }) {
   const snapshot = useSimSnapshot();
+  const alarmValues = useAlarmExprValues();
   const live = useMemo(() => {
     if (props.value.trim() === '') return null;
     const defs = snapshot.defs.map((def) => ({
@@ -109,7 +111,7 @@ function ExprInput(props: {
       ...(def.role !== undefined ? { role: def.role } : {}),
       ...(def.kind !== undefined ? { kind: def.kind } : {}),
     }));
-    const compiled = compileWatchExpr(props.value, defs);
+    const compiled = compileWatchExpr(props.value, defs, alarmValues);
     if (!compiled.ok) return { error: compiled.error };
     const valuesByTag = new Map<string, boolean | number | string>();
     snapshot.defs.forEach((def, i) => {
@@ -121,7 +123,7 @@ function ExprInput(props: {
     } catch (err) {
       return { error: err instanceof Error ? err.message : String(err) };
     }
-  }, [props.value, snapshot]);
+  }, [props.value, snapshot, alarmValues]);
   return (
     <label className="mt-3 block">
       {props.label}

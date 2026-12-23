@@ -65,6 +65,29 @@ export interface AlarmView {
   limit?: number;
 }
 
+/** Giá trị một trường `@ALM:<id>.<field>` từ view hiện hành (P6.4.2). */
+export function alarmExprValue(
+  view: Pick<AlarmView, 'state' | 'condition' | 'suppressed' | 'shelvedUntilMs'>,
+  field: string,
+): TagValue | undefined {
+  switch (field) {
+    case 'state':
+      return view.state;
+    case 'active':
+      return view.state === 'active-unack' || view.state === 'active-ack';
+    case 'unack':
+      return view.state === 'active-unack' || view.state === 'cleared-unack';
+    case 'condition':
+      return view.condition;
+    case 'suppressed':
+      return view.suppressed;
+    case 'shelved':
+      return view.shelvedUntilMs !== null;
+    default:
+      return undefined;
+  }
+}
+
 export interface AlarmHost {
   /** Đọc tag theo tên (I/Q + M/DB qua broker của host). */
   readTag(name: string): TagValue | undefined;
@@ -200,7 +223,12 @@ export class AlarmEngine implements SimComponent {
         roles[`${inst.id}.${role}`] = tag;
       }
     }
-    const resolver = createMapResolver({ tags: tagMap, roles, obs: {} });
+    const resolver = createMapResolver({
+      tags: tagMap,
+      roles,
+      obs: {},
+      alarms: file.alarms.map((a) => a.id),
+    });
     const runtimes: Runtime[] = [];
     const seenIds = new Set<string>();
     for (const def of file.alarms) {
@@ -307,11 +335,67 @@ export class AlarmEngine implements SimComponent {
         prevRate: null,
       });
     }
+    // @ALM trong source/suppressWhen: tự tham chiếu/vòng phụ thuộc là
+    // lỗi ALM-E003 (giá trị sẽ phụ thuộc thứ tự khai báo — sai lặng).
+    const deps = new Map<string, string[]>();
+    for (const rt of runtimes) {
+      const refs = [...rt.source.refs, ...(rt.suppress?.refs ?? [])]
+        .filter((r) => r.route === 'alarm')
+        .map((r) => r.name.slice('@ALM:'.length, r.name.lastIndexOf('.')));
+      deps.set(rt.def.id, refs);
+    }
+    for (const rt of runtimes) {
+      const seen = new Set<string>();
+      const stack = [...(deps.get(rt.def.id) ?? [])];
+      let cycle: string | undefined;
+      while (stack.length > 0) {
+        const cur = stack.pop() as string;
+        if (cur === rt.def.id) {
+          cycle = cur;
+          break;
+        }
+        if (seen.has(cur)) continue;
+        seen.add(cur);
+        stack.push(...(deps.get(cur) ?? []));
+      }
+      if (cycle !== undefined) {
+        diagnostics.push(
+          diag(
+            'ALM-E003',
+            'error',
+            `alarm ${rt.def.id} tham chiếu @ALM vòng tròn (tới chính nó qua ${cycle}) — bỏ vòng phụ thuộc trong source/suppressWhen`,
+            undefined,
+            ALM_CATALOG.get('ALM-E003')?.hint,
+          ),
+        );
+      }
+    }
     return { runtimes, diagnostics };
   }
 
   #eval(compiled: CompiledExpr, simMs: number): TagValue {
     const values = compiled.refs.map((ref) => {
+      if (ref.route === 'alarm') {
+        // @ALM:<id>.<field>: đọc trạng thái hiện hành của alarm đích
+        // (đã xử lý trong bước này nếu khai trước — tất định theo thứ
+        // tự khai báo; vòng phụ thuộc đã bị chặn lúc build).
+        const body = ref.name.slice('@ALM:'.length);
+        const dot = body.lastIndexOf('.');
+        const target = this.#runtimes.find((r) => r.def.id === body.slice(0, dot));
+        const v =
+          target === undefined
+            ? undefined
+            : alarmExprValue(
+                {
+                  state: target.state,
+                  condition: target.condition,
+                  suppressed: target.suppressed,
+                  shelvedUntilMs: target.shelvedUntilMs,
+                },
+                body.slice(dot + 1),
+              );
+        return v ?? (ref.type === 'bool' ? false : ref.type === 'string' ? 'normal' : 0);
+      }
       let name = ref.name;
       if (name.startsWith('$')) {
         const key = name.slice(1);

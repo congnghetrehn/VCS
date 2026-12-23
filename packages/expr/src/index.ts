@@ -9,7 +9,7 @@ export { lexExpr, offsetToPos } from './lexer.js';
 export type { LexResult, Token, TokenKind, TokenPos } from './lexer.js';
 export { parseExpr, SYNTH_POS } from './parser.js';
 export type { ParseResult } from './parser.js';
-export { createMapResolver, routeOfArea, suggestClosest } from './resolver.js';
+export { ALARM_EXPR_FIELDS, createMapResolver, routeOfArea, suggestClosest } from './resolver.js';
 export type {
   ExprResolver,
   MapResolverData,

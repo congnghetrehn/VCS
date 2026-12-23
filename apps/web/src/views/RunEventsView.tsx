@@ -85,7 +85,7 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'run.events.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'run.events.subtitle')}</p>
       <RunTabs lang={lang} projectId={projectId} active="events" navigate={navigate} />
-      <AlarmPanel lang={lang} />
+      <AlarmPanel lang={lang} projectId={projectId} navigate={navigate} />
       {error !== null && (
         <Alert level="error" lang={lang} testId="events-error">
           {error}
