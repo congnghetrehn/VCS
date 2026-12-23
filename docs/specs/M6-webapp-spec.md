@@ -569,6 +569,8 @@ F2 — Phiên FAT (engineer)
 ### 10.1 Workspace HMI
 Danh sách màn hình (lưới thumbnail, nhóm/ cây điều hướng, "dùng ở đâu"), **Designer/Runtime** (M4) trong khung, **quản lý symbol** (xem/ nhập SVG kèm báo cáo sanitizer/ sửa metadata & trạng thái/ xuất), **mẫu màn hình** (từ pack), chế độ **kiosk** cho trainee/ witness (route riêng, ẩn khung), **Operator action log** (mọi ghi từ HMI: vai trò/ thời điểm/ tag/ giá trị → event, dùng cho FAT và chấm điểm).
 
+**Đã làm P6.4.3 (HM-01 + HM-05, docs/STATE.md/§76):** workspace `/p/:p/hmi/screens` (thumbnail, badge màn bắt đầu, symbol dùng, đi-tới-từ, nhãn chưa có đường tới, mẫu trống/tổng quan/động cơ không bịa tag), runtime/designer trong khung, kiosk `?kiosk=1` ẩn khung phụ của trang (chưa khóa trainee khỏi shell — khóa cứng thuộc training), symbol manager `/p/:p/hmi/symbols` (chuẩn + dự án ghi đè chuẩn, dùng-ở-đâu, import SVG qua sanitizer strict từ chối ồn ào `HMI-E005`, sửa metadata/xóa symbol dự án theo etag, không import PNG), operator log `/p/:p/hmi/operator-log` append-only SQLite migration v9 (ghi tag HMI thành công gồm momentary/pulse/release; trainee chỉ ghi không đọc, witness/instructor đọc, engineer đọc + xóa tường minh có lý do/audit; giữ vô hạn tới xóa tường minh). Guardrail Electron giữ nguyên: UI chỉ qua API/WS, API base/token cấu hình được, sidecar server, data dir tách thư mục cài, native ABI, offline/CSP.
+
 ### 10.2 Alarm Engine (EN-07) và định nghĩa
 ```yaml
 # alarms/alarms.yaml
@@ -772,7 +774,7 @@ Quy tắc chung: mọi EN là **thư viện thuần + job/ API mỏng**, có CLI
 ---
 
 ## 14. Bề mặt API (tóm tắt; schema zod dùng chung ở `@vcs/schemas/api`)
-**REST `/api/v1`:** `workspace` (GET/POST projects, open/close, export/import) · `files` (GET/PUT/DELETE kèm `If-Match`, `POST rename`) · `jobs` (GET/ cancel) · `runs` (list/ detail/ compare/ artifacts) · `verify` (templates, generate/preview, sets, coverage, gate) · `fat` (procedures, sessions, results, evidence upload, signatures, deviations, punch) · `baselines` · `reports` (build/ download/ package) · `history` (tag history, query downsample) · `alarms` (defs, history, ack) · `training` (scenarios, sessions, recordings, debrief) · `process` (graphs, probes, calibrations, tuning) · `packs` · `twin` (mapping, models, optimize) · `refs` (where-used, impact, rename preview/apply) · `consistency` · `design-review` · `env` (health, logs, diag bundle) · `audit`.
+**REST `/api/v1`:** `workspace` (GET/POST projects, open/close, export/import) · `files` (GET/PUT/DELETE kèm `If-Match`, `POST rename`) · `jobs` (GET/ cancel) · `runs` (list/ detail/ compare/ artifacts) · `verify` (templates, generate/preview, sets, coverage, gate) · `fat` (procedures, sessions, results, evidence upload, signatures, deviations, punch) · `baselines` · `reports` (build/ download/ package) · `history` (tag history, query downsample) · `alarms` (defs, history, ack) · `hmi` (workspace, symbols/:id, symbols/import, operator-log + export/delete) · `training` (scenarios, sessions, recordings, debrief) · `process` (graphs, probes, calibrations, tuning) · `packs` · `twin` (mapping, models, optimize) · `refs` (where-used, impact, rename preview/apply) · `consistency` · `design-review` · `env` (health, logs, diag bundle) · `audit`.
 **WS topics (mục 3.3):** `sim`, `tags:*`, `alarms`, `jobs`, `run:<id>`, `fat:<id>`, `training:<id>`, `files`, `problems`, `comms`, `history:<sub>`.
 Mọi endpoint kiểm **vai trò** (mục 3.4), `Origin`, giới hạn kích thước; lỗi trả `Diagnostic`; thay đổi ghi `audit_log`.
 
@@ -828,7 +830,7 @@ Mỗi G{n} nộp `docs/acceptance/M6/G{n}.md` + thư mục ảnh/ video ngắn c
 ---
 
 ## 17. Mã chẩn đoán mới (đăng ký `DiagnosticCatalog`)
-`WA-*` ứng dụng/ khung · `PJ-*` dự án/ workspace · `JOB-*` · `STO-*` (DB/artifact) · `AUTH-*` · `CON-*` nhất quán (CON-E001 địa chỉ lệch, CON-E002 kiểu lệch, CON-W003 mô tả lệch, CON-W004 range lệch…) · `DR-001…012` design review · `REF-*` tham chiếu (REF-E001 treo) · `RUN-*`/`REC-*`/`RPL-*` (REC-E001 thiếu nguồn đầu vào, RPL-W002 controller không tất định) · `VF-*` kịch bản/ sinh/ coverage · `SEQ-*` · `FAT-*` (FAT-E001 baseline dirty, FAT-E002 gate chưa đạt, FAT-W003 deviation) · `PUN-*` · `BAS-*` · `EQV-*` · `PCK-*` (PCK-E001 schema, PCK-E002 checksum, PCK-W002 trùng id) · `PRC-*` (PRC-E010 vòng đại số, PRC-E011 thiếu đơn vị) · `CAL-*` · `ALM-*` · `TRN-*` · `TWN-*` (TWN-W001 node không thiết bị, TWN-W002 thiết bị không node, TWN-E003 GLB lỗi). Thông báo luôn nêu đối tượng, vị trí, **hướng sửa**.
+`WA-*` ứng dụng/ khung · `PJ-*` dự án/ workspace · `JOB-*` · `STO-*` (DB/artifact) · `AUTH-*` · `CON-*` nhất quán (CON-E001 địa chỉ lệch, CON-E002 kiểu lệch, CON-W003 mô tả lệch, CON-W004 range lệch…) · `DR-001…012` design review · `REF-*` tham chiếu (REF-E001 treo) · `RUN-*`/`REC-*`/`RPL-*` (REC-E001 thiếu nguồn đầu vào, RPL-W002 controller không tất định) · `VF-*` kịch bản/ sinh/ coverage · `SEQ-*` · `FAT-*` (FAT-E001 baseline dirty, FAT-E002 gate chưa đạt, FAT-W003 deviation) · `PUN-*` · `BAS-*` · `EQV-*` · `PCK-*` (PCK-E001 schema, PCK-E002 checksum, PCK-W002 trùng id) · `PRC-*` (PRC-E010 vòng đại số, PRC-E011 thiếu đơn vị) · `CAL-*` · `ALM-*` · `HMI-*` (HMI-E007 workspace/symbol/operator-log) · `TRN-*` · `TWN-*` (TWN-W001 node không thiết bị, TWN-W002 thiết bị không node, TWN-E003 GLB lỗi). Thông báo luôn nêu đối tượng, vị trí, **hướng sửa**.
 
 ---
 
@@ -851,7 +853,7 @@ Mỗi G{n} nộp `docs/acceptance/M6/G{n}.md` + thư mục ảnh/ video ngắn c
 **M6.1:** P6.1.1 Reference graph + Problems aggregation + rename · P6.1.2 Sổ nguồn + diff/ tác động + importers (motor/instrument/SCADA) · P6.1.3 Consistency engine + UI · P6.1.4 Topology + equipment designer trong khung · P6.1.5 Design review (DR-001…012) + UI · **G6.1**.
 **M6.2:** P6.2.1 InputJournal + Record/Replay + Trace/HistoryStore · P6.2.2 `PID_SIM` · P6.2.3 Run console: điều khiển/ watch/ scope · P6.2.4 Lỗi & nguồn/ sự kiện/ snapshot/ controller panel · P6.2.5 Recording UI + scrub + chuyển thành test · **G6.2**.
 **M6.3:** P6.3.1 Scenario library + template schema + pack `core-scenarios` · P6.3.2 Sequence model + test nhóm + mở rộng bindings · P6.3.3 Generation wizard + dedupe + Coverage · P6.3.4 Scenario builder · P6.3.5 Runs persist/ compare/ trend/ flaky/ gate + Verify dashboard · P6.3.6 Baseline + audit + dirty · P6.3.7 FAT procedures (schema/builder/Excel import) + session engine + punch + evidence · P6.3.8 Session UI (engineer/witness) + deviation + cổng + ký lite · P6.3.9 Reports (templates, PDF, XLSX) + gói FAT + `package verify` · P6.3.10 Loop-check + SAT + giao diện tablet · P6.3.11 Equivalence runner + UI · P6.3.12 Mutation UI · **G6.3** (GP1–GP4, GP8).
-**M6.4:** P6.4.1 HMI workspace + symbol manager + operator log · P6.4.2 Alarm engine + UI · P6.4.3 Trend + history API · P6.4.4 Faceplate + role `MEM` · P6.4.5 Training engine · P6.4.6 Instructor/Trainee UI + recording + debrief · **G6.4**.
+**M6.4:** P6.4.1 Alarm engine lõi · P6.4.2 AlarmList/UI alarm · P6.4.3 HMI workspace + symbol manager + operator log · P6.4.4 Trend + history API · P6.4.5 Faceplate + role `MEM` · P6.4.6 Training engine · P6.4.7 Instructor/Trainee UI + recording + debrief · **G6.4**. (Đánh số lại theo cắt của chủ sản phẩm 2026-12-23, đóng docs/open-questions.md/OQ-633 và docs/open-questions.md/OQ-641.)
 **M6.5:** P6.5.1 Packs + Library Manager + pack built-in · P6.5.2 Process Kit + Equipment Model DSL + validator · P6.5.3 Model Studio · P6.5.4 Calibration + historian import · P6.5.5 Tuning workbench · P6.5.6 Environment/ Settings/ Roles UI · P6.5.7 Controller workspace · **G6.5**.
 **M6.6:** P6.6.0 (song song) Spike S7 · P6.6.1 `twin` schema + viewer + hành vi · P6.6.2 Mapping UI + nhất quán 3D · P6.6.3 Tương tác + chụp bằng chứng + job tối ưu GLB · **G6.6**.
 **M6.7:** P6.7.1 e2e GP1–GP10 + ảnh bằng chứng · P6.7.2 Kiểm toán hiệu năng/ a11y/ i18n + sửa · P6.7.3 Trợ giúp trong ứng dụng + onboarding + tài liệu người dùng · **G6.7**.
@@ -928,7 +930,7 @@ Mỗi G{n} nộp `docs/acceptance/M6/G{n}.md` + thư mục ảnh/ video ngắn c
 /p/:p/model/{equipment|process|studio|calibration|tuning}
 /p/:p/controller/{code|viewer|import|adapters|capabilities}
 /p/:p/run/{overview|watch|scope|faults|events|recordings|snapshots|controller}
-/p/:p/hmi/{screens|designer/:id|runtime/:id|symbols|alarms|trends}
+/p/:p/hmi/{screens|designer/:id|runtime/:id|symbols|operator-log|alarms|trends}
 /p/:p/verify/{dashboard|library|generate|builder/:id|tests|runs|runs/:id|compare|coverage|sequences|equivalence|baselines}
 /p/:p/fat/{procedures|procedures/:id|sessions|sessions/:id|witness/:id|punch|loopcheck|packages}
 /p/:p/reports                       Trung tâm báo cáo
