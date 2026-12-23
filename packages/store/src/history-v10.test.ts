@@ -53,7 +53,7 @@ describe('migration v10 history_samples', () => {
 
     const store = openStore(dir);
     stores.push(store);
-    expect(store.schemaVersion).toBe(10);
+    expect(store.schemaVersion).toBe(11);
     const repo = new StoreRepo(store.driver);
     expect(repo.listOperatorActions({ limit: 10, offset: 0 }).total).toBe(1);
     expect(repo.latestHistoryEpoch()).toBeNull();
