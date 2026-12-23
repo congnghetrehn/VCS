@@ -203,6 +203,11 @@ export function validatePlantConfig(
     for (const role of model.roles) {
       const tagName = inst.signals?.[role.role];
       if (tagName === undefined) {
+        if (role.kind === 'MEM') {
+          // MEM chưa gán = faceplate chỉ đọc kèm lý do (Q2=A), không
+          // phải cảnh báo plant — tránh ngập PL-W001 mỗi thiết bị.
+          continue;
+        }
         if (role.optional === true) {
           warn('PL-W001', `Role ${role.role} của ${inst.id} chưa gán tag.`);
         } else {
@@ -213,6 +218,35 @@ export function validatePlantConfig(
       const def = tags.get(tagName);
       if (def === undefined) {
         err('TAG-E003', `Tag ${tagName} gán cho role ${role.role} của ${inst.id} không tồn tại.`);
+        continue;
+      }
+      if (role.kind === 'MEM') {
+        // P6.4.5: tag MEM phải ghi được từ HMI — area M/DB (controller
+        // memory) hoặc tag free; area I/Q do plant/PLC sở hữu thì lệnh
+        // faceplate không bao giờ ghi được nên báo ngay lúc validate.
+        if (def.area === 'I' || def.area === 'Q') {
+          err(
+            'PL-E002',
+            `Tag MEM ${tagName} (role ${role.role} của ${inst.id}) ở area ${def.area} do plant/PLC sở hữu — role MEM cần tag M/DB ghi được từ HMI.`,
+          );
+          continue;
+        }
+        const memTypeOk = role.dataType === 'Bool'
+          ? def.type === 'Bool'
+          : def.type !== 'Bool' && def.type !== 'String';
+        if (!memTypeOk) {
+          err(
+            'PL-E002',
+            `Tag MEM ${tagName} kiểu ${def.type} không khớp role ${role.role} (${role.dataType}) của ${inst.id}.`,
+          );
+          continue;
+        }
+        const firstMemUse = seenTags.get(tagName);
+        if (firstMemUse !== undefined) {
+          err('PL-E001', `Tag ${tagName} đã gán cho ${firstMemUse}, không gán lại cho role ${role.role} của ${inst.id}.`);
+          continue;
+        }
+        seenTags.set(tagName, `${inst.id}:${role.role}`);
         continue;
       }
       if (def.signal?.kind !== role.kind) {
@@ -372,7 +406,7 @@ export class PlantEngine implements SimComponent {
         const tagName = inst.signals?.[role.role];
         let handle: TagHandle | undefined;
         let range: Range | undefined;
-        if (tagName !== undefined) {
+        if (tagName !== undefined && role.kind !== 'MEM') {
           const def = cfg.tags.get(tagName) as TagDef;
           const h = this.#tags.handle(tagName);
           if (h === undefined) {
@@ -559,7 +593,7 @@ export class PlantEngine implements SimComponent {
       );
     }
     const h = ch.handle;
-    if (h === undefined) return undefined;
+    if (h === undefined || ch.kind === 'MEM') return undefined;
     const kind = ch.kind;
     let v: number | boolean;
     if (kind === 'DO') {
@@ -586,7 +620,7 @@ export class PlantEngine implements SimComponent {
       );
     }
     const h = ch.handle;
-    if (h === undefined) return;
+    if (h === undefined || ch.kind === 'MEM') return;
     const kind = ch.kind;
     const result = this.#faults.applyEmit(rt.id, ch.role, kind, v, this.#simTimeMs, this.#cfg.stepMs, rt.rng);
     if ('rawOverride' in result) {
@@ -889,7 +923,7 @@ export class PlantEngine implements SimComponent {
           `PlantEngine: role ${target.signal} không khai báo trong model ${rt.model.type} (PL-E001).`,
         );
       }
-      if (!SIGNAL_FAULT_KINDS[target.type].includes(ch.kind)) {
+      if (ch.kind === 'MEM' || !SIGNAL_FAULT_KINDS[target.type].includes(ch.kind)) {
         throw new Error(
           `PlantEngine: lỗi ${target.type} không áp dụng cho role kind ${ch.kind} (role ${target.signal}).`,
         );

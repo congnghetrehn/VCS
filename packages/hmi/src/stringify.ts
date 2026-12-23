@@ -175,7 +175,9 @@ function canonicalWidget(widget: HmiWidget): Record<string, unknown> {
                 onClick:
                   'navigate' in widget.onClick
                     ? { navigate: widget.onClick.navigate }
-                    : { write: { tag: widget.onClick.write.tag, value: widget.onClick.write.value } },
+                    : 'openFaceplate' in widget.onClick
+                      ? { openFaceplate: widget.onClick.openFaceplate }
+                      : { write: { tag: widget.onClick.write.tag, value: widget.onClick.write.value } },
               }
             : {}),
         },

@@ -36,6 +36,7 @@ import { HMI_CATALOG, diag, roleSchema, type Action, type Diagnostic } from '@vc
 import type { StoreRepo } from '@vcs/store';
 import { requireAction, type AuditSink, type AuthContext, type AuthLite } from './auth.js';
 import { isOriginAllowed } from './config.js';
+import type { FaceplateService } from './faceplate-service.js';
 import type { HmiStore } from './hmi-store.js';
 
 export interface HmiRoutesOptions {
@@ -55,6 +56,8 @@ export interface HmiRoutesOptions {
   /** Repo operator log + audit (P6.4.3). */
   repo?: StoreRepo;
   audit?: AuditSink;
+  /** Faceplate resolve theo vai (P6.4.5 HM-04). */
+  faceplates?: FaceplateService;
   /** Báo file HMI đổi (Problems/files.changed) sau ghi symbol. */
   onChanged?: (path: string, etag: string | null) => void;
 }
@@ -301,6 +304,32 @@ export function registerHmiRoutes(fastify: FastifyInstance, opts: HmiRoutesOptio
       hmiDiag('HMI-E007', `tham số không hợp lệ: ${err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`),
     ]);
   };
+
+  fastify.get('/api/v1/hmi/faceplates', async (req, reply) => {
+    const ctx = requireHmiAction('observeHmi', req, reply);
+    if (ctx === undefined) return;
+    if (opts.faceplates === undefined) {
+      sendDiagError(reply, 500, [hmiDiag('HMI-E009', 'server chưa nối FaceplateService (P6.4.5)')]);
+      return;
+    }
+    return opts.faceplates.list(ctx.role);
+  });
+
+  fastify.get('/api/v1/hmi/faceplates/:equipment', async (req, reply) => {
+    const ctx = requireHmiAction('observeHmi', req, reply);
+    if (ctx === undefined) return;
+    if (opts.faceplates === undefined) {
+      sendDiagError(reply, 500, [hmiDiag('HMI-E009', 'server chưa nối FaceplateService (P6.4.5)')]);
+      return;
+    }
+    const equipment = (req.params as { equipment: string }).equipment;
+    const got = opts.faceplates.get(equipment, ctx.role);
+    if (!('faceplate' in got)) {
+      sendDiagError(reply, 404, got.diagnostics);
+      return;
+    }
+    return got;
+  });
 
   fastify.get('/api/v1/hmi/workspace', async (req, reply) => {
     const ctx = requireHmiAction('observeHmi', req, reply);

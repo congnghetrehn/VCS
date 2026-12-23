@@ -753,6 +753,11 @@ export const HMI_CATALOG: DiagnosticCatalog = defineDiagnostics({
     title: 'Yêu cầu trend/history không hợp lệ',
     hint: 'Sửa yêu cầu trend: pen đúng một tag (bool/số tồn tại) hoặc expr, ≤8 pen, windowMs 30.000–86.400.000, trục fixed min<max; truy vấn history tối đa 8 tag, maxPoints 10–5.000, khoảng from≤to; xóa lịch sử cần confirm + lý do + mốc/retention đã cấu hình.',
   },
+  'HMI-E009': {
+    severity: 'error',
+    title: 'Yêu cầu faceplate không hợp lệ',
+    hint: 'Kiểm tra thiết bị/model có template lõi (motor/motor_vfd/valve_onoff/valve_ctrl/analog/pid/group), role MEM hmiStart/hmiStop/hmiAuto/hmiMan/hmiReset/hmiSetpoint đã gán tag M/DB free đúng kiểu trong signals, vai engineer/trainee mới ra lệnh, lệnh nguy hiểm kèm confirm:true.',
+  },
   'HMI-W001': {
     severity: 'warning',
     title: 'Widget ngoài khung màn hình',

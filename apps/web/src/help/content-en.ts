@@ -1201,7 +1201,7 @@ export const HELP_CONTENT_EN: HelpContent = {
           "HMI-E007: invalid HMI workspace/symbol/operator-log request or etag conflict."
       ],
       "limits": [
-          "Trend HM-03 landed in P6.4.4; faceplate HM-04 in P6.4.5, training in P6.4.6–P6.4.7.",
+          "Trend HM-03 (P6.4.4) and faceplate HM-04 (P6.4.5) have landed; training is in P6.4.6–P6.4.7.",
           "Kiosk currently only hides page chrome; it does not lock trainees out of the shell."
       ]
   },
@@ -1277,9 +1277,34 @@ export const HELP_CONTENT_EN: HelpContent = {
           "Trend is simulation evidence by sim time, not a substitute for the plant historian/SCADA."
       ]
   },
+  "hmi-faceplates": {
+        "title": "Equipment faceplates and MEM roles",
+        "purpose": "Per-equipment operating popup for the core motor, VFD motor, on/off valve, control valve, analog, PID and group/sequence set: status, role values, MEM commands, mini trend.",
+        "when": "When operating one specific device from an HMI screen, Watch, or the Faceplates page; when checking why a command is locked read-only.",
+        "steps": [
+              "Open a faceplate: click a symbol with onClick openFaceplate on the runtime, right-click a Watch row with equipment (or the Faceplate button), or HMI → Faceplates.",
+              "Read the icon+text status and role table; an unbound role is shown explicitly, never as a fake value.",
+              "Operate (engineer/trainee): Start/Open/Start group and VFD/valve setpoint are dangerous — click once to arm, wait for the button to change to the confirm label, then click again; Stop/Close/Auto/Man/Reset send immediately.",
+              "Setpoint: enter a number in the range shown next to the field and Apply (dangerous ones confirm in two steps as above).",
+              "View the 5-minute mini trend in the popup or open the full Trend; verify sent commands in the Operator log."
+        ],
+        "statuses": [
+              "Running/stopped, open/closed/moving, fault/tripped, beyond HH/LL limits, Auto/Man are icon + text; colour is never the only signal.",
+              "A locked button always carries its reason in text under it: missing MEM role, MEM tag missing/not writable/wrong type, or view-only role."
+        ],
+        "errors": [
+              "HMI-E009: equipment/model has no core template, command not in the template, target tag/value/pulse differs from the MEM binding, or a dangerous command lacks confirm — the server writes nothing.",
+              "Missing MEM is not a system fault: assign signals hmiStart/hmiStop/hmiAuto/hmiMan/hmiReset/hmiSetpoint to free M/DB tags of the right type in plant/equipment.yaml."
+        ],
+        "limits": [
+              "Commands only write MEM tags for the PLC to read; if the customer PLC program does not consume hmiStart/hmiSetpoint the machine will not react — VCS does not generate SCL to wire MEM.",
+              "No custom faceplates files or vendor templates in P6.4.5; an unknown model shows HMI-E009 instead of a guessed template.",
+              "Witness/instructor are view-only; trainee/engineer commands go through the journal + operator log + audit."
+        ]
+  },
   "hmi-diagnostics": {
       "title": "HMI diagnostic codes",
-      "purpose": "Meaning of HMI-E001…E008 and HMI-W001/W002 and how to fix each.",
+      "purpose": "Meaning of HMI-E001…E009 and HMI-W001/W002 and how to fix each.",
       "when": "When a screen/symbol/import/operator-log action reports an HMI code.",
       "steps": [
           "Read the code, message and location in the diagnostic.",
@@ -1293,6 +1318,7 @@ export const HELP_CONTENT_EN: HelpContent = {
           "HMI-E005: SVG failed the strict sanitizer.",
           "HMI-E007: invalid workspace/symbol/operator-log request, etag conflict or missing delete confirmation.",
           "HMI-E008: invalid trend/history request (pen, query range, retention, history delete).",
+          "HMI-E009: invalid faceplate request (template/MEM/confirm/role).",
           "HMI-E003: screen/symbol not found."
       ],
       "limits": [

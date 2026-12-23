@@ -9,11 +9,12 @@ import { analogSensorModel } from './analog_sensor.js';
 import { makeAnalogSensorSetup, makeModelSetup } from '../test-helpers.js';
 
 describe('analog_sensor model', () => {
-  it('đăng ký trong registry mặc định, 1 role raw AI Int, có source', () => {
+  it('đăng ký trong registry mặc định, 1 role raw AI Int + hmiReset MEM, có source', () => {
     const setup = makeAnalogSensorSetup({ source: { kind: 'const', value: 50 } });
     expect(setup.engine.getState('CR01_TT01')).toMatchObject({ pv: 0, engMin: 0, engMax: 100 });
-    expect(analogSensorModel.roles).toHaveLength(1);
+    expect(analogSensorModel.roles).toHaveLength(2);
     expect(analogSensorModel.roles[0]).toMatchObject({ role: 'raw', kind: 'AI', dataType: 'Int' });
+    expect(analogSensorModel.roles[1]).toMatchObject({ role: 'hmiReset', kind: 'MEM', optional: true });
     expect(analogSensorModel.hasSource).toBe(true);
     expect(analogSensorModel.faults).toHaveLength(0);
     expect(Object.keys(analogSensorModel.presets ?? {}).sort()).toEqual([

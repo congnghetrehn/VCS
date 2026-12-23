@@ -433,6 +433,7 @@ export function generateIoFixture(options: GenerateIoFixtureOptions = {}): Fixtu
       const equipment = `SM01_${code}`;
       devices.push({ id: equipment, model, station: 'SM01' });
       for (const role of def.roles) {
+        if (role.kind === 'MEM') continue;
         const suffix = role.synonyms[0] as string;
         const range = role.kind === 'AI' || role.kind === 'AO' ? aiRange(role.role, code.replace(/[0-9]+$/, '')) : null;
         pending.push({
@@ -474,6 +475,7 @@ export function generateIoFixture(options: GenerateIoFixtureOptions = {}): Fixtu
       devices.push({ id: equipment, model: entry.model, station: entry.station });
       const codePrefix = code.replace(/[0-9]+$/, '');
       for (const role of def.roles) {
+        if (role.kind === 'MEM') continue;
         const suffix = role.synonyms[0] as string;
         const range = role.kind === 'AI' || role.kind === 'AO' ? aiRange(role.role, codePrefix) : null;
         pending.push({

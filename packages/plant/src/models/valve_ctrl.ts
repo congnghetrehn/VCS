@@ -4,7 +4,7 @@
 import { z } from 'zod';
 
 import { lagStep, rateLimitStep } from '../delay.js';
-import type { EquipmentModel, ModelSlots, StepCtx } from '../registry.js';
+import { memRoles, type EquipmentModel, type ModelSlots, type StepCtx } from '../registry.js';
 
 export const valveCtrlParamsSchema = z.object({
   strokeTimeS: z.number().positive(),
@@ -86,6 +86,7 @@ export const valveCtrlModel: EquipmentModel<ValveCtrlParams, ValveCtrlState> = {
       synonyms: ['OPEN_LS', 'OPEN_LIMIT', 'LS_OPEN'],
       descKeywords: ['open', 'limit', 'mở', 'offen'],
     },
+    ...memRoles('hmiAuto', 'hmiMan', 'hmiReset', 'hmiSetpoint'),
   ],
   paramsSchema: valveCtrlParamsSchema,
   defaultParams: DEFAULT_PARAMS,

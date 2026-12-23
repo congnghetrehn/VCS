@@ -39,6 +39,7 @@ import { registerRestRoutes, type ProjectInfo } from './routes.js';
 import { registerCommsRoutes } from './comms-routes.js';
 import { registerTiaRoutes } from './tia-routes.js';
 import { HmiStore } from './hmi-store.js';
+import { FaceplateService } from './faceplate-service.js';
 import { registerHmiRoutes } from './hmi-routes.js';
 import { ImportSessionStore } from './import-session.js';
 import { registerImportRoutes } from './import-routes.js';
@@ -252,6 +253,7 @@ export class ProjectSession {
   readonly diagnosticsRing: DiagnosticsRing;
   readonly alarms: AlarmService;
   readonly history: HistoryService;
+  readonly faceplates: FaceplateService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -301,6 +303,7 @@ export class ProjectSession {
       diagnosticsRing: DiagnosticsRing;
       alarms: AlarmService;
       history: HistoryService;
+      faceplates: FaceplateService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -344,6 +347,7 @@ export class ProjectSession {
     this.diagnosticsRing = parts.diagnosticsRing;
     this.alarms = parts.alarms;
     this.history = parts.history;
+    this.faceplates = parts.faceplates;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -507,12 +511,21 @@ export class ProjectSession {
         hubRef.current?.broadcastSnapshotNow();
       },
     });
+    const sequences = new SequenceService(dir);
+    const faceplates = new FaceplateService({
+      dir,
+      plant: () => model.plant ?? [],
+      catalog: () => model.catalog.all(),
+      brokerTags: () => service.broker.list(),
+      sequences: () => sequences.list().sequences,
+    });
     const hub = new WsHub(routes, service, {
       auth: deps.auth,
       audit: auditSink,
       operatorLog: (entry) => {
         repo.appendOperatorAction(entry);
       },
+      faceplateCommand: (args) => faceplates.validateCommand(args),
       tickMs: Math.max(1, Math.round(1000 / deps.config.uiRateHz)),
       maxConnections: deps.config.maxConnections,
       maxMessageBytes: deps.config.maxPayloadBytes,
@@ -591,7 +604,6 @@ export class ProjectSession {
       equipment: new Set((model.plant ?? []).map((inst) => inst.id)),
     }));
     const scenarioLibrary = new ScenarioProjectLibrary(dir);
-    const sequences = new SequenceService(dir);
     // P6.3.5: coverage evidence từ RunStore; import .vcs/test-runs cũ
     // idempotent lúc mở (không xóa thư mục cũ, hỏng → diagnostic).
     const runStoreHolder: { current?: RunStoreService } = {};
@@ -818,6 +830,7 @@ export class ProjectSession {
       diagnosticsRing,
       alarms,
       history,
+      faceplates,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -1079,6 +1092,7 @@ export class ProjectSession {
       };
     }
     registerHmiRoutes(fastify, {
+      faceplates: this.faceplates,
       store: this.hmiStore,
       tags: hmiTags,
       equipment: hmiEquipment,

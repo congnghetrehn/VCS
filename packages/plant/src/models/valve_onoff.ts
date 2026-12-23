@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 
-import type { EquipmentModel, ModelSlots, StepCtx } from '../registry.js';
+import { memRoles, type EquipmentModel, type ModelSlots, type StepCtx } from '../registry.js';
 
 export const valveOnoffParamsSchema = z.object({
   travelTimeMs: z.number().positive(),
@@ -94,6 +94,7 @@ export const valveOnoffModel: EquipmentModel<ValveOnoffParams, ValveOnoffState> 
       synonyms: ['FAULT', 'FAULT_DI', 'ALARM'],
       descKeywords: ['fault', 'alarm', 'lỗi', 'fehler', 'störung'],
     },
+    ...memRoles('hmiStart', 'hmiStop', 'hmiAuto', 'hmiMan', 'hmiReset'),
   ],
   paramsSchema: valveOnoffParamsSchema,
   defaultParams: DEFAULT_PARAMS,

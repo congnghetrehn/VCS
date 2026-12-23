@@ -1201,7 +1201,7 @@ export const HELP_CONTENT_VI: HelpContent = {
           "HMI-E007: yêu cầu HMI workspace/symbol/operator log không hợp lệ hoặc xung đột etag."
       ],
       "limits": [
-          "Trend HM-03 đã có ở P6.4.4; faceplate HM-04 ở P6.4.5, training ở P6.4.6–P6.4.7.",
+          "Trend HM-03 P6.4.4 và faceplate HM-04 P6.4.5 đã có; training ở P6.4.6–P6.4.7.",
           "Kiosk hiện chỉ ẩn khung phụ của trang, chưa khóa trainee khỏi shell."
       ]
   },
@@ -1277,9 +1277,34 @@ export const HELP_CONTENT_VI: HelpContent = {
           "Trend là bằng chứng mô phỏng theo sim time, không thay historian/SCADA thật của nhà máy."
       ]
   },
+  "hmi-faceplates": {
+        "title": "Faceplate thiết bị và role MEM",
+        "purpose": "Popup vận hành theo thiết bị cho bộ lõi motor, motor VFD, van đóng/mở, van điều khiển, analog, PID và nhóm/sequence: trạng thái, giá trị role, lệnh MEM, mini trend.",
+        "when": "Khi vận hành một thiết bị cụ thể từ màn hình HMI, Watch, hoặc trang Faceplate; khi kiểm tra vì sao lệnh bị khóa chỉ-đọc.",
+        "steps": [
+              "Mở faceplate: click symbol có onClick openFaceplate trên runtime, chuột phải hàng Watch có equipment (hoặc nút Faceplate), hoặc trang HMI → Faceplate.",
+              "Đọc trạng thái icon+chữ và bảng role; role chưa gán hiện rõ 'Chưa gán role …', không có giá trị giả.",
+              "Ra lệnh (engineer/trainee): Start/Open/Start nhóm và setpoint VFD/van là lệnh nguy hiểm — bấm một lần để arm, chờ nút đổi 'Chắc chắn?' rồi bấm lại; Stop/Close/Auto/Man/Reset gửi ngay.",
+              "Setpoint: nhập số trong dải hiện cạnh ô rồi Áp dụng (nguy hiểm thì confirm hai bước như trên).",
+              "Xem mini trend 5 phút trong popup hoặc bấm Mở Trend đầy đủ; lệnh đã gửi kiểm ở Operator log."
+        ],
+        "statuses": [
+              "Chạy/dừng, mở/đóng/di chuyển, lỗi/trip, vượt giới hạn HH/LL, Auto/Man đều là icon + chữ, màu không là tín hiệu duy nhất.",
+              "Nút khóa luôn kèm lý do chữ dưới nút: thiếu role MEM, tag MEM không tồn tại/không ghi được/sai kiểu, hoặc vai chỉ xem."
+        ],
+        "errors": [
+              "HMI-E009: thiết bị/model không có template lõi, lệnh không thuộc template, tag đích/giá trị/pulse lệch binding MEM, hoặc lệnh nguy hiểm thiếu confirm — server không ghi gì.",
+              "Thiếu MEM không phải lỗi hệ thống: gán signals hmiStart/hmiStop/hmiAuto/hmiMan/hmiReset/hmiSetpoint tới tag M/DB free đúng kiểu trong plant/equipment.yaml."
+        ],
+        "limits": [
+              "Lệnh chỉ ghi tag MEM cho PLC tự đọc; chương trình PLC khách chưa nối hmiStart/hmiSetpoint thì máy không phản ứng — VCS không tự sinh SCL nối MEM.",
+              "Không có file faceplates tùy biến/template hãng ở P6.4.5; model lạ hiện HMI-E009 thay vì đoán template.",
+              "Witness/instructor chỉ xem; trainee/engineer ra lệnh qua journal + operator log + audit."
+        ]
+  },
   "hmi-diagnostics": {
       "title": "Mã chẩn đoán HMI",
-      "purpose": "Ý nghĩa mã HMI-E001…E008 và HMI-W001/W002, cách xử lý từng mã.",
+      "purpose": "Ý nghĩa mã HMI-E001…E009 và HMI-W001/W002, cách xử lý từng mã.",
       "when": "Khi màn hình/symbol/import/trend/operator log báo lỗi có mã HMI.",
       "steps": [
           "Đọc mã + thông điệp + vị trí trong diagnostic.",
@@ -1293,6 +1318,7 @@ export const HELP_CONTENT_VI: HelpContent = {
           "HMI-E005: SVG không qua sanitizer strict.",
           "HMI-E007: yêu cầu workspace/symbol/operator log không hợp lệ, xung đột etag hoặc thiếu xác nhận xóa.",
           "HMI-E008: yêu cầu trend/history không hợp lệ (pen, khoảng truy vấn, retention, xóa lịch sử).",
+          "HMI-E009: yêu cầu faceplate không hợp lệ (template/MEM/confirm/quyền vai).",
           "HMI-E003: không tìm thấy màn hình/symbol."
       ],
       "limits": [

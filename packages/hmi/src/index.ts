@@ -8,6 +8,7 @@ export * from './autobind.js';
 export * from './compile.js';
 export * from './controls.js';
 export * from './designer.js';
+export * from './faceplate.js';
 export * from './runtime.js';
 export * from './sanitize.js';
 export * from './schemas.js';

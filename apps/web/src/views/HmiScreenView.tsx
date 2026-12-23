@@ -15,6 +15,7 @@ import { createHmiClient } from '../api/hmi.js';
 import { createImportClient } from '../api/import.js';
 import { fetchHmiWorkspace, type HmiWorkspaceWire } from '../api/hmi-workspace.js';
 import { HmiDesigner } from '../components/HmiDesigner.js';
+import { FaceplatePopup } from '../components/FaceplatePopup.js';
 import { HmiRuntime, type HmiWriteClient } from '../components/HmiRuntime.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
@@ -60,6 +61,7 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<{ screen: HmiScreen; etag: string } | null>(null);
   const [loaded, setLoaded] = useState<{ screen: HmiScreen; etag: string } | null>(null);
+  const [faceplateId, setFaceplateId] = useState<string | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
   useEffect(() => {
@@ -172,8 +174,18 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
               );
             }}
             standard={data?.config?.standard}
+            onOpenFaceplate={(equipmentId) => { setFaceplateId(equipmentId); }}
           />
         </div>
+      )}
+      {faceplateId !== null && (
+        <FaceplatePopup
+          equipmentId={faceplateId}
+          lang={lang}
+          projectId={projectId}
+          navigate={props.navigate}
+          onClose={() => { setFaceplateId(null); }}
+        />
       )}
       {screen !== undefined && props.mode === 'designer' && (
         <div className="mt-4" data-testid="hmi-designer-host">

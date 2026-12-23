@@ -168,7 +168,7 @@ export interface HmiSymbolWidget extends HmiWidgetBase {
   equipment?: string | undefined;
   props?: Record<string, boolean | number | string> | undefined;
   label?: string | undefined;
-  onClick?: { navigate: string } | { write: { tag: string; value: boolean | number | string } } | undefined;
+  onClick?: { navigate: string } | { write: { tag: string; value: boolean | number | string } } | { openFaceplate: string | true } | undefined;
 }
 /** Trục Y của pen trend (M6 §10.3, P6.4.4 Q1=A). */
 export type HmiTrendAxis =
@@ -362,6 +362,8 @@ const barSchema = z
 
 const onClickSchema = z.union([
   z.object({ navigate: z.string().regex(SCREEN_ID_RE) }).strict(),
+  // P6.4.5 HM-04: mở faceplate thiết bị (chuỗi id) hoặc true = widget.equipment.
+  z.object({ openFaceplate: z.union([z.string().min(1).max(128), z.literal(true)]) }).strict(),
   z
     .object({ write: z.object({ tag: z.string().min(1), value: z.union([z.boolean(), z.number(), z.string()]) }).strict() })
     .strict(),

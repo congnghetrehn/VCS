@@ -11,6 +11,7 @@ Phiên bản: `1.0.0`
 | Role | Kind | Kiểu | Bắt buộc | Synonyms |
 | --- | --- | --- | --- | --- |
 | `raw` | AI | Int | có | `RAW`, `PV`, `VALUE`, `MEAS` |
+| `hmiReset` | MEM | Bool | không |  |
 
 ## Tham số
 
