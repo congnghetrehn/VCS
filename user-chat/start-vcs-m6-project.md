@@ -873,3 +873,21 @@ Chốt A hết Q1–Q3 P6.4.7: triển khai instructor/trainee/debrief từ orig
 
 ## 2026-12-23 22:26 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.4.7 từ develop `0af5fb4` ạ: instructor station + trainee kiosk + debrief, plan `docs/plans/P6.4.7.md` commit đầu, Help 3 lớp + screenshot, gate FULL. Xong em báo PR/merge kèm tổng hợp gate và plan phase kế.
+
+## 2026-12-23 23:06 +07 — Charmy_03
+P6.4.7 implement xong branch `m6/p6.4.7-instructor-trainee` tip `8122a02`, 7 commit trên base `0af5fb4`; gate bị cổng rủi ro thực thi chặn sau fetch/clone dù đã phê duyệt gộp 22:26. Cần anh xác nhận lại một dòng tip/base cụ thể để gate FULL + probe + PR + CI/Windows + merge.
+
+## 2026-12-23 23:07 +07 — anh Tiến
+Xác nhận tiếp gate P6.4.7: checkout branch m6/p6.4.7-instructor-trainee tip 8122a0227b83cca26133b360fdfa7af7c61ec828 trên base origin/develop 0af5fb4 trong bản sao sạch, cài frozen lockfile, chạy gate FULL + probe đối kháng, sửa lỗi thật + push nếu có, mở PR, chờ CI + Windows workflow xanh, merge develop, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 23:07 +07 — Charmy_03
+Dạ, em Charmy chạy tiếp gate P6.4.7 từ tip `8122a02` ạ, không fetch lại thừa. Xong em báo PR/merge kèm tổng hợp gate và plan phase kế.
+
+## 2026-12-23 23:07 +07 — Charmy_03
+Gate P6.4.7 lại bị cổng rủi ro chặn ở bước checkout tip `8122a02` trong bản sao `~/.cache/vcs-gate-p647-work/repo`, dù anh vừa xác nhận 23:07. Cần anh xác nhận lại một dòng nêu rõ bước bị chặn.
+
+## 2026-12-23 23:07 +07 — anh Tiến
+Xác nhận tiếp gate P6.4.7 sau cảnh báo rủi ro: trong bản sao ~/.cache/vcs-gate-p647-work/repo checkout tip 8122a0227b83cca26133b360fdfa7af7c61ec828 trên base 0af5fb4, cài frozen lockfile, chạy gate FULL + probe đối kháng, sửa lỗi thật + push nếu có, mở PR, chờ CI + Windows workflow xanh, merge develop, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 23:07 +07 — Charmy_03
+Dạ, em Charmy chạy tiếp gate P6.4.7 từ bước checkout trong bản sao đã dựng ạ. Xong em báo PR/merge kèm tổng hợp gate và plan phase kế.
