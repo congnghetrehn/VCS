@@ -332,6 +332,7 @@ export class OrchestratorTestHost implements TestHost {
     }
     if (ref.route === 'fast') return this.#readFast(name);
     if (ref.route === 'slow') return this.#readSlow(name);
+    if (ref.route === 'alarm') return this.#readAlarm(ref.name);
     // plant: tên dạng `@EQ.obs`.
     const body = ref.name.slice(1);
     const dot = body.indexOf('.');
@@ -344,6 +345,40 @@ export class OrchestratorTestHost implements TestHost {
       );
     }
     return v;
+  }
+
+  /** `@ALM:<id>.<field>` từ component alarms của bundle (P6.4.2). */
+  #readAlarm(refName: string): TagValue {
+    const body = refName.slice('@ALM:'.length);
+    const dot = body.lastIndexOf('.');
+    const id = dot < 0 ? body : body.slice(0, dot);
+    const field = dot < 0 ? '' : body.slice(dot + 1);
+    const comp = this.#sim.getComponent('alarms') as
+      | { views?: () => Array<Record<string, unknown>> }
+      | undefined;
+    const view = comp?.views?.().find((v) => v['id'] === id);
+    if (view === undefined) {
+      throw new TestHostError(
+        hostDiag('TS-E001', `alarm '${id}' không có trong engine của bundle test (@ALM:${id}.${field}) — kiểm alarms/alarms.yaml và factory có đăng ký alarm engine`),
+      );
+    }
+    const state = String(view['state']);
+    switch (field) {
+      case 'state':
+        return state;
+      case 'active':
+        return state === 'active-unack' || state === 'active-ack';
+      case 'unack':
+        return state === 'active-unack' || state === 'cleared-unack';
+      case 'condition':
+        return view['condition'] === true;
+      case 'suppressed':
+        return view['suppressed'] === true;
+      case 'shelved':
+        return view['shelvedUntilMs'] !== null && view['shelvedUntilMs'] !== undefined;
+      default:
+        throw new TestHostError(hostDiag('TS-E001', `trường alarm '${field}' không tồn tại (@ALM:${id}.${field})`));
+    }
   }
 
   readTagValue(name: string): TagValue {
@@ -731,6 +766,7 @@ function exprTypeOfDataType(t: string): ExprType {
 export function createHostResolver(
   bundle: SimulationBundle,
   obsTypes: Readonly<Record<string, ExprType>>,
+  alarmIds?: readonly string[],
 ): ExprResolver {
   const tags: Record<string, ResolvedTagInfo> = {};
   for (const t of bundle.project.tags) {
@@ -747,5 +783,15 @@ export function createHostResolver(
       roles[`${eq.id}.${role}`] = tag;
     }
   }
-  return createMapResolver({ tags, roles, obs: obsTypes });
+  // @ALM: id lấy từ engine đã đăng ký trong bundle khi caller không cấp.
+  const comp = bundle.sim.getComponent('alarms') as
+    | { views?: () => Array<{ id: string }> }
+    | undefined;
+  const alarms = alarmIds ?? comp?.views?.().map((v) => v.id);
+  return createMapResolver({
+    tags,
+    roles,
+    obs: obsTypes,
+    ...(alarms !== undefined ? { alarms } : {}),
+  });
 }

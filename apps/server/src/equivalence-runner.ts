@@ -46,8 +46,7 @@ import {
   type TestProgram,
   type TestResult,
 } from '@vcs/testing';
-import { AlarmEngine } from '@vcs/alarms';
-import { loadAlarmsFile } from './alarm-service.js';
+import { attachAlarmEngine } from './alarm-service.js';
 import { loadPlcProgram, plcExtension } from './plc.js';
 
 export interface EquivalenceSideRun {
@@ -120,30 +119,8 @@ export async function createEquivalenceBundle(
     ],
     errorPolicy: 'isolate',
   });
-  // Alarm engine phải có mặt như phiên live: snapshot bản ghi chứa
-  // component 'alarms', bundle equivalence thiếu nó thì closed-loop
-  // restoreAll SIM-E003 (gate P6.4.1). Host không onEvent: chạy
-  // equivalence không ghi alarms_history/audit của dự án.
-  const alarms = await loadAlarmsFile(dir, model.catalog.all(), model.plant ?? []);
-  if (alarms.diagnostics.length > 0) {
-    throw new Error(
-      `không nạp được alarms/alarms.yaml: ${alarms.diagnostics.map((d) => formatDiagnostic(d)).join('; ')}`,
-    );
-  }
-  const alarmBroker = new TagBroker(bundle, { now: () => 0 });
-  bundle.sim.register('gateways', new AlarmEngine(alarms.file, {
-    tags: model.catalog.all(),
-    equipment: model.plant ?? [],
-    host: {
-      readTag: (name) => {
-        try { return alarmBroker.read(name).value; } catch { return undefined; }
-      },
-      writeTag: (name, value) => {
-        const r = alarmBroker.write(name, value, 'gateway', { journalSource: 'gateway' });
-        if (!r.ok) throw new Error(r.message);
-      },
-    },
-  }));
+  // Alarm engine như phiên live (attachAlarmEngine, P6.4.2 @ALM).
+  await attachAlarmEngine(bundle, dir, model.catalog.all(), model.plant ?? []);
   await isolateController(bundle, controllerId);
   return {
     bundle,

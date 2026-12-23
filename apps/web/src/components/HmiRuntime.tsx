@@ -31,6 +31,7 @@ import {
   type WidgetRuntimeState,
 } from '@vcs/hmi';
 import type { WsClient } from '../ws-client.js';
+import { alarmExprValues, fetchAlarms } from '../api/alarms.js';
 import { t, type Lang } from '../i18n/index.js';
 
 export interface HmiRuntimeProps {
@@ -140,7 +141,30 @@ export function HmiRuntime(props: HmiRuntimeProps) {
   const [editText, setEditText] = useState('');
   const armedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const resolver = useMemo(() => createHmiResolver(tags, equipment), [tags, equipment]);
+  // @ALM trong biểu thức HMI (P6.4.2): snapshot alarm qua API, poll 2s;
+  // chưa nạp được thì biểu thức @ALM lỗi rõ thay vì giá trị giả.
+  const [alarmValues, setAlarmValues] = useState<ReadonlyMap<string, TagValue>>(new Map());
+  const [alarmIds, setAlarmIds] = useState<readonly string[] | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    const load = async (): Promise<void> => {
+      try {
+        const snap = await fetchAlarms();
+        if (!alive) return;
+        setAlarmValues(alarmExprValues(snap));
+        setAlarmIds(snap.alarms.map((a) => a.id));
+      } catch {
+        // Giữ giá trị cũ; mất API thì banner mất kết nối đã lộ ở shell.
+      }
+    };
+    void load();
+    const timer = setInterval(() => { void load(); }, 2000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
+  const resolver = useMemo(
+    () => createHmiResolver(tags, equipment, alarmIds),
+    [tags, equipment, alarmIds],
+  );
   const model = useMemo(() => buildRuntimeModel(screen, resolver, symbols, equipment), [screen, resolver, symbols, equipment]);
 
   const nowMs = props.nowMs ?? tickMs;
@@ -184,8 +208,12 @@ export function HmiRuntime(props: HmiRuntimeProps) {
         presentSet.add(def.name);
       }
     });
+    for (const [name, v] of alarmValues) {
+      byName[name] = v;
+      presentSet.add(name);
+    }
     return { valuesByName: byName, present: presentSet };
-  }, [defs, values]);
+  }, [defs, values, alarmValues]);
 
   if (!model.ok) {
     return (

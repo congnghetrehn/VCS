@@ -993,6 +993,7 @@ export class ProjectSession {
       store: this.hmiStore,
       tags: hmiTags,
       equipment: hmiEquipment,
+      alarmIds: () => this.alarms.engine.file.alarms.map((a) => a.id),
       ...(config.adminToken !== undefined ? { adminToken: config.adminToken } : {}),
       allowedOrigins: config.allowedOrigins,
       ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),

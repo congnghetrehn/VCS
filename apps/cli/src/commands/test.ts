@@ -30,7 +30,7 @@ import { createSimulation, type SimulationBundle } from '@vcs/kernel';
 import { defaultRegistry } from '@vcs/plant';
 import { globToRegExp, loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors } from '@vcs/schemas';
-import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
+import { attachAlarmEngine, loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
 import { openCliRunStore } from './verify.js';
 import {
   buildCeResultMatrix,
@@ -218,6 +218,8 @@ export function createProjectSimulationFactory(
               plc !== null ? [...CLI_EXTENSIONS, plcExtension(plc.program)] : [...CLI_EXTENSIONS],
           });
           bundle = created;
+          // Alarm engine như phiên live để @ALM chạy trong test (P6.4.2).
+          await attachAlarmEngine(created, dir, project.catalog.all(), project.plant ?? []);
           startPlcControllers(created);
           return created;
         })();

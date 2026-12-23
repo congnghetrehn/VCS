@@ -1,5 +1,5 @@
 // @vcs/alarms — alarm engine lõi M6 §10.2 (P6.4.1).
-export { AlarmEngine, AlarmError } from './engine.js';
+export { AlarmEngine, AlarmError, alarmExprValue } from './engine.js';
 export type {
   AlarmState,
   AlarmEventKind,

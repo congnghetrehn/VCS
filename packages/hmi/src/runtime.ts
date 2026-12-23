@@ -58,6 +58,8 @@ export function refTagName(ref: ExprRef, resolver: ExprResolver): string | undef
     if (dot <= 1) return undefined;
     return resolver.resolveRoleTag(ref.name.slice(1, dot), ref.name.slice(dot + 1));
   }
+  // @ALM:<id>.<field>: giá trị cấp theo chính tên ref từ snapshot alarm.
+  if (ref.route === 'alarm') return ref.name;
   if (ref.name.startsWith('@')) return undefined;
   return ref.name;
 }

@@ -12,7 +12,17 @@
 import { levenshtein, type MemArea, type Scaling } from '@vcs/schemas';
 import type { ExprType } from './ast.js';
 
-export type RefRoute = 'fast' | 'slow' | 'plant';
+export type RefRoute = 'fast' | 'slow' | 'plant' | 'alarm';
+
+/** Trường `@ALM:<id>.<field>` đọc được trong biểu thức (P6.4.2). */
+export const ALARM_EXPR_FIELDS: Readonly<Record<string, ExprType>> = {
+  state: 'string',
+  active: 'bool',
+  unack: 'bool',
+  condition: 'bool',
+  suppressed: 'bool',
+  shelved: 'bool',
+};
 
 /** Thông tin kiểu + định tuyến của một tag đã resolve. */
 export interface ResolvedTagInfo {
@@ -43,6 +53,13 @@ export interface ExprResolver {
   resolveRoleTag(equip: string, role: string): string | undefined;
   /** Observable của plant. Trả undefined khi thiết bị/observable không tồn tại. */
   resolveObs(equip: string, obs: string): ResolvedObsInfo | undefined;
+  /**
+   * Alarm `@ALM:<id>.<field>` (P6.4.2). Tùy chọn để host cũ không
+   * đổi: vắng mặt = biểu thức @ALM lỗi biên dịch rõ ràng. Trả
+   * undefined khi id/trường không tồn tại.
+   */
+  resolveAlarm?(id: string, field: string): ResolvedObsInfo | undefined;
+  alarmNames?(): string[];
   hasEquipment(equip: string): boolean;
   tagNames(): string[];
   equipmentNames(): string[];
@@ -80,6 +97,8 @@ export interface MapResolverData {
   roles: Readonly<Record<string, string>>;
   /** "EQ.obs" → kiểu observable. */
   obs: Readonly<Record<string, ExprType>>;
+  /** Id alarm khai trong alarms.yaml cho `@ALM:<id>.<field>` (P6.4.2). */
+  alarms?: readonly string[];
 }
 
 /**
@@ -125,5 +144,15 @@ export function createMapResolver(data: MapResolverData): ExprResolver {
         .map((k) => k.slice(prefix.length))
         .sort();
     },
+    ...(data.alarms !== undefined
+      ? {
+          resolveAlarm: (id: string, field: string) => {
+            if (!data.alarms?.includes(id)) return undefined;
+            const type = ALARM_EXPR_FIELDS[field];
+            return type === undefined ? undefined : { type };
+          },
+          alarmNames: () => [...(data.alarms ?? [])].sort(),
+        }
+      : {}),
   };
 }

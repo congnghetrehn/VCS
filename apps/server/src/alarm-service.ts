@@ -19,6 +19,7 @@ import {
 } from '@vcs/alarms';
 import {
   ALM_CATALOG,
+  formatDiagnostic,
   EMPTY_ALARMS_FILE,
   diag,
   parseAlarmsYaml,
@@ -29,6 +30,7 @@ import {
   type TagDef,
   type TagValue,
 } from '@vcs/schemas';
+import { TagBroker, type SimulationBundle } from '@vcs/kernel';
 import type { StoreRepo } from '@vcs/store';
 import { ceMatrixSchema, type CeMatrix } from '@vcs/testing';
 import type { AuditSink } from './auth.js';
@@ -133,6 +135,46 @@ export async function loadAlarmsFile(
   if (parsed.file === undefined) return { file: EMPTY_ALARMS_FILE, etag, diagnostics: parsed.diagnostics };
   const diagnostics = AlarmEngine.validate(parsed.file, tags, equipment);
   return { file: parsed.file, etag, diagnostics };
+}
+
+/**
+ * Đăng ký alarm engine vào bundle test/equivalence như phiên live
+ * (P6.4.2 @ALM + snapshot component 'alarms'): nạp alarms.yaml, hỏng
+ * = ném lỗi nêu diagnostic; host không onEvent nên không ghi
+ * alarms_history/audit của dự án. Trả engine đã đăng ký.
+ */
+export async function attachAlarmEngine(
+  bundle: SimulationBundle,
+  dir: string,
+  tags: readonly TagDef[],
+  equipment: readonly EquipmentInstance[],
+): Promise<AlarmEngine> {
+  const loaded = await loadAlarmsFile(dir, tags, equipment);
+  if (loaded.diagnostics.length > 0) {
+    throw new Error(
+      `không nạp được alarms/alarms.yaml: ${loaded.diagnostics.map((d) => formatDiagnostic(d)).join('; ')}`,
+    );
+  }
+  const broker = new TagBroker(bundle, { now: () => 0 });
+  const engine = new AlarmEngine(loaded.file, {
+    tags,
+    equipment,
+    host: {
+      readTag: (name) => {
+        try {
+          return broker.read(name).value;
+        } catch {
+          return undefined;
+        }
+      },
+      writeTag: (name, value) => {
+        const r = broker.write(name, value, 'gateway', { journalSource: 'gateway' });
+        if (!r.ok) throw new Error(r.message);
+      },
+    },
+  });
+  bundle.sim.register('gateways', engine);
+  return engine;
 }
 
 export class AlarmService {

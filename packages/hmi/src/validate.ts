@@ -22,6 +22,8 @@ export interface HmiValidateContext {
   tags: Readonly<Record<string, HmiTagInfo>>;
   equipment: HmiEquipmentMap;
   symbols: Readonly<Record<string, HmiSymbol>>;
+  /** Id alarm cho `@ALM:<id>.<field>` trong biểu thức HMI (P6.4.2). */
+  alarms?: readonly string[];
 }
 
 export interface HmiValidationResult {
@@ -132,7 +134,7 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
 
   // Biên dịch biểu thức (sau khi gộp autobind cho widget symbol).
   const resolved = resolveScreenInputs(screen, ctx.equipment);
-  const compiled = compileScreenBindings(resolved, createHmiResolver(ctx.tags, ctx.equipment), ctx.symbols);
+  const compiled = compileScreenBindings(resolved, createHmiResolver(ctx.tags, ctx.equipment, ctx.alarms), ctx.symbols);
   if (!compiled.ok) diagnostics.push(...compiled.diagnostics);
 
   const ok = !hasError(diagnostics);

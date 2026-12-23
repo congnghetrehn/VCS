@@ -109,3 +109,17 @@ export function shelveAlarm(
 export function unshelveAlarm(id: string): Promise<{ ok: boolean; snapshot: AlarmSnapshot }> {
   return postJson(`/api/v1/alarms/${encodeURIComponent(id)}/unshelve`, {});
 }
+
+/** Giá trị `@ALM:<id>.<field>` theo tên ref cho biểu thức HMI/run (P6.4.2). */
+export function alarmExprValues(snap: AlarmSnapshot): Map<string, string | boolean> {
+  const out = new Map<string, string | boolean>();
+  for (const a of snap.alarms) {
+    out.set(`@ALM:${a.id}.state`, a.state);
+    out.set(`@ALM:${a.id}.active`, a.state === 'active-unack' || a.state === 'active-ack');
+    out.set(`@ALM:${a.id}.unack`, a.state === 'active-unack' || a.state === 'cleared-unack');
+    out.set(`@ALM:${a.id}.condition`, a.condition);
+    out.set(`@ALM:${a.id}.suppressed`, a.suppressed);
+    out.set(`@ALM:${a.id}.shelved`, a.shelvedUntilMs !== null);
+  }
+  return out;
+}

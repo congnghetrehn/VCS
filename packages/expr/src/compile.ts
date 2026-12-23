@@ -23,6 +23,7 @@ import { evalMathFunction, EXPR_FUNCTIONS } from './functions.js';
 import type { TokenPos } from './lexer.js';
 import { parseExpr } from './parser.js';
 import {
+  ALARM_EXPR_FIELDS,
   routeOfArea,
   suggestClosest,
   type ExprResolver,
@@ -261,6 +262,47 @@ class Compiler {
     };
   }
 
+  private resolveAlarmRef(id: string, field: string, pos: TokenPos): { index: number; type: ExprType } | undefined {
+    if (this.resolver.resolveAlarm === undefined) {
+      this.err(
+        'TS-E001',
+        pos,
+        `biểu thức @ALM:${id}.${field} nhưng host chưa cấp danh sách alarm`,
+        'Chạy trong phiên dự án có alarms/alarms.yaml (test/HMI/run), hoặc bỏ @ALM khỏi biểu thức này.',
+      );
+      return undefined;
+    }
+    if (ALARM_EXPR_FIELDS[field] === undefined) {
+      const suggestion = suggestClosest(field, Object.keys(ALARM_EXPR_FIELDS));
+      this.err(
+        'TS-E001',
+        pos,
+        `trường alarm '${field}' không tồn tại (@ALM:${id}.${field})`,
+        suggestion === undefined
+          ? 'Trường dùng được: state, active, unack, condition, suppressed, shelved.'
+          : `Ý bạn là '${suggestion}'?`,
+      );
+      return undefined;
+    }
+    const info = this.resolver.resolveAlarm(id, field);
+    if (info === undefined) {
+      const suggestion = suggestClosest(id, this.resolver.alarmNames?.() ?? []);
+      this.err(
+        'TS-E001',
+        pos,
+        `alarm '${id}' không tồn tại (@ALM:${id}.${field})`,
+        suggestion === undefined
+          ? 'Kiểm tra id trong alarms/alarms.yaml.'
+          : `Ý bạn là '${suggestion}'?`,
+      );
+      return undefined;
+    }
+    return {
+      index: this.addRef(`alarm:${id}.${field}`, `@ALM:${id}.${field}`, info.type, 'alarm'),
+      type: info.type,
+    };
+  }
+
   /** Kiểm tra kiểu + resolve ref; trả kiểu của node (fallback 'number' khi lỗi để thu thêm lỗi khác). */
   private check(node: ExprNode): ExprType {
     switch (node.kind) {
@@ -302,6 +344,10 @@ class Compiler {
       case 'obs': {
         const resolved = this.resolveObsRef(node.equip, node.obs, node.pos);
         return resolved === undefined ? 'number' : resolved.type;
+      }
+      case 'alarm': {
+        const resolved = this.resolveAlarmRef(node.id, node.field, node.pos);
+        return resolved === undefined ? 'string' : resolved.type;
       }
       case 'unary': {
         const argType = this.check(node.arg);
@@ -413,13 +459,16 @@ class Compiler {
       }
       case 'tag':
       case 'role':
-      case 'obs': {
+      case 'obs':
+      case 'alarm': {
         const key =
           node.kind === 'tag'
             ? `tag:${node.name}`
             : node.kind === 'role'
               ? `role:${node.equip}.${node.role}`
-              : `obs:${node.equip}.${node.obs}`;
+              : node.kind === 'alarm'
+                ? `alarm:${node.id}.${node.field}`
+                : `obs:${node.equip}.${node.obs}`;
         const index = this.refIndexByKey.get(key) ?? 0;
         return (ctx) => ctx.values[index] ?? false;
       }

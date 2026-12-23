@@ -17,6 +17,7 @@ import {
   type TestHost,
 } from '@vcs/testing';
 import { SERVER_EXTENSIONS } from './extensions.js';
+import { attachAlarmEngine } from './alarm-service.js';
 import { loadPlcProgram, plcExtension, startPlcControllers } from './plc.js';
 
 /** Kiểu của observable theo key (y hệt CLI test.ts). */
@@ -66,6 +67,8 @@ export function createServerSimulationFactory(projectDir: string): SimulationFac
                 : [...SERVER_EXTENSIONS],
           });
           bundle = created;
+          // Alarm engine như phiên live để @ALM chạy trong test (P6.4.2).
+          await attachAlarmEngine(created, projectDir, project.catalog.all(), project.plant ?? []);
           startPlcControllers(created);
           return created;
         })();

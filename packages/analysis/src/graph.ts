@@ -19,6 +19,7 @@ export type EntityKind =
   | 'ceCell'
   | 'sequence'
   | 'gateway'
+  | 'alarm'
   | 'plcSymbol'
   | 'file';
 
@@ -258,6 +259,15 @@ class Builder {
             start,
             end: start + node.value.length,
           }, { renameable: mappable });
+          break;
+        }
+        case 'alarm': {
+          // @ALM:<id>.<field>: span trỏ id sau '@ALM:' (5 ký tự).
+          const start = mappable && info.inner !== null ? info.inner.start + node.pos.offset + 5 : info.span.start;
+          this.addEdge(from, { kind: 'alarm', id: node.id }, via, file, {
+            start,
+            end: start + node.id.length,
+          }, { renameable: false });
           break;
         }
         case 'role':
@@ -722,6 +732,25 @@ function extractScl(b: Builder, file: ProjectFile, knownTags: ReadonlySet<string
   }
 }
 
+function extractAlarms(b: Builder, file: ProjectFile, root: unknown): void {
+  for (const item of seqItems(mapGet(root, 'alarms'))) {
+    const id = scalarInfo(mapGet(item, 'id'));
+    if (id === null) continue;
+    const cls = scalarInfo(mapGet(item, 'class'));
+    const entity = b.addEntity('alarm', id.value, file.path, id.inner ?? id.span, {
+      ...(cls !== null ? { class: cls.value } : {}),
+    });
+    for (const field of ['source', 'suppressWhen']) {
+      const expr = scalarInfo(mapGet(item, field));
+      if (expr !== null) b.exprEdges(entity, `alarms[].${field}`, file.path, expr);
+    }
+    const equipment = scalarInfo(mapGet(item, 'equipment'));
+    if (equipment !== null) b.scalarEdge(entity, 'equipment', 'alarms[].equipment', file.path, equipment);
+    const ackTag = scalarInfo(mapGet(item, 'ackWriteTag'));
+    if (ackTag !== null) b.scalarEdge(entity, 'tag', 'alarms[].ackWriteTag', file.path, ackTag);
+  }
+}
+
 function classify(path: string): string {
   if (path === 'vcs.project.yaml' || path === 'vcs.project.yml') return 'project';
   if (/^tags\/[^/]+\.ya?ml$/.test(path) || path === 'tags.yaml') return 'tags';
@@ -736,6 +765,7 @@ function classify(path: string): string {
   if (path === 'hmi/hmi.yaml' || path === 'hmi/hmi.yml') return 'hmiConfig';
   if (/^hmi\/screens\/[^/]+\.json$/.test(path)) return 'screen';
   if (/^comms\/[^/]+\.ya?ml$/.test(path) || path === 'comms.yaml') return 'comms';
+  if (path === 'alarms/alarms.yaml' || path === 'alarms/alarms.yml') return 'alarms';
   if (/^plc\/.*\.scl$/i.test(path)) return 'scl';
   if (/\.(ya?ml|json)$/.test(path)) return 'generic';
   return 'ignore';
@@ -799,6 +829,9 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         break;
       case 'comms':
         extractComms(b, file, root);
+        break;
+      case 'alarms':
+        extractAlarms(b, file, root);
         break;
       default:
         // File YAML/JSON khác (scenarios/, alarms/, twin/...):

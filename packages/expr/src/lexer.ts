@@ -19,6 +19,7 @@ export type TokenKind =
   | 'at'
   | 'dollar'
   | 'dot'
+  | 'colon'
   | 'lparen'
   | 'rparen'
   | 'comma'
@@ -180,6 +181,11 @@ export function lexExpr(source: string, file?: string): LexResult {
     }
     if (ch === '.') {
       push('dot', ch, undefined, start);
+      i += 1;
+      continue;
+    }
+    if (ch === ':') {
+      push('colon', ch, undefined, start);
       i += 1;
       continue;
     }
