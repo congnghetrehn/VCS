@@ -30,7 +30,7 @@ import {
   type CurrentProject,
   type Diagnostic,
 } from '@vcs/schemas';
-import { hmiTagTypeOf, type HmiTagInfo } from '@vcs/hmi';
+import { hmiTagTypeOf, type HmiTagInfo, type TrendsFile } from '@vcs/hmi';
 import { ArtifactStore, StoreRepo, openStore, type RunStore } from '@vcs/store';
 import type { ServerConfig } from './config.js';
 import { SERVER_EXTENSIONS } from './extensions.js';
@@ -98,6 +98,8 @@ import { registerVerifyRunsRoutes } from './routes/v1/verify-runs.js';
 import { WorkspaceError } from './workspace.js';
 import { AlarmService, loadAlarmsFile } from './alarm-service.js';
 import { registerAlarmRoutes } from './routes/v1/alarms.js';
+import { HistoryService, loadTrendsFile } from './history-service.js';
+import { registerHistoryRoutes } from './routes/v1/history.js';
 import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -127,6 +129,10 @@ export interface ValidatedProject {
   /** alarms/alarms.yaml đã validate (P6.4.1); vắng file = rỗng. */
   alarmsFile: AlarmsFile;
   alarmsEtag: string | null;
+  /** hmi/trends.json đã parse (P6.4.4); hỏng không chặn mở, vào Problems. */
+  trendsFile: TrendsFile;
+  trendsEtag: string | null;
+  trendsDiagnostics: Diagnostic[];
   diagnostics: Diagnostic[];
 }
 
@@ -179,12 +185,24 @@ export async function validateProject(
   if (alarms.diagnostics.length > 0) {
     throw new ProjectInvalidError(alarms.diagnostics);
   }
+  // Trend definitions (P6.4.4 Q1): hỏng không chặn mở như alarm —
+  // trend sai không phải bằng chứng FAT, nhưng hiện Problems ồn ào
+  // và giữ mặc định, không dùng định nghĩa hỏng lặng.
+  const trends = await loadTrendsFile(
+    dir,
+    model.catalog.all(),
+    model.plant ?? [],
+    alarms.file.alarms.map((a) => a.id),
+  );
   return {
     model,
     plc,
     commsFile,
     alarmsFile: alarms.file,
     alarmsEtag: alarms.etag,
+    trendsFile: trends.file,
+    trendsEtag: trends.etag,
+    trendsDiagnostics: trends.diagnostics,
     diagnostics: [...model.diagnostics, ...(plc?.diagnostics ?? [])],
   };
 }
@@ -233,6 +251,7 @@ export class ProjectSession {
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
   readonly alarms: AlarmService;
+  readonly history: HistoryService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -281,6 +300,7 @@ export class ProjectSession {
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
       alarms: AlarmService;
+      history: HistoryService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -323,6 +343,7 @@ export class ProjectSession {
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
     this.alarms = parts.alarms;
+    this.history = parts.history;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -367,6 +388,7 @@ export class ProjectSession {
         this.fat.diagnostics(),
         this.reports.diagnostics(),
         this.alarms.diagnostics(),
+        this.history.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -429,7 +451,7 @@ export class ProjectSession {
     validated: ValidatedProject | undefined,
     registerCleanup: (close: () => void | Promise<void>) => void,
   ): Promise<ProjectSession> {
-    const { model, plc, commsFile, alarmsFile, alarmsEtag } =
+    const { model, plc, commsFile, alarmsFile, alarmsEtag, trendsFile, trendsEtag, trendsDiagnostics } =
       validated ?? (await validateProject(dir, { noComms: deps.noComms ?? false }));
     const bundle = await createSimulation(model, {
       extensions: [
@@ -536,6 +558,29 @@ export class ProjectSession {
     });
     bundle.sim.register('gateways', alarms.engine);
     hub.setSnapshotProvider('alarms', () => alarms.snapshot());
+    const history = new HistoryService({
+      dir,
+      tags: model.catalog.all(),
+      equipment: model.plant ?? [],
+      repo,
+      audit: auditSink,
+      readTag: (name) => {
+        try {
+          return service.broker.read(name).value;
+        } catch {
+          return undefined;
+        }
+      },
+      onDiagnostic: (d) => {
+        diagnosticsRing.push(d, service.simTimeMs, new Date().toISOString());
+        hub.broadcastDiagnostics(d);
+      },
+      alarmIds: () => alarms.engine.file.alarms.map((a) => a.id),
+      initialFile: trendsFile,
+      initialEtag: trendsEtag,
+      initialDiagnostics: trendsDiagnostics,
+    });
+    bundle.sim.register('gateways', history);
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
     const consistency = new ConsistencyService(dir);
@@ -600,6 +645,21 @@ export class ProjectSession {
     }));
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
+      if (change.path === 'hmi/trends.json') {
+        void history.reload().then(() => {
+          hub.eventBus.publish('problems', 'problems.snapshot', {
+            items: dedupeCeOrphanProblems(
+              aggregateProblems([
+                model.diagnostics,
+                service.projectDiagnostics,
+                alarms.diagnostics(),
+                history.diagnostics(),
+              ]),
+              designReview.suppressedOrphans(),
+            ),
+          });
+        });
+      }
       if (change.path.startsWith('alarms/')) {
         void alarms.reload().then(() => {
           hub.eventBus.publish('problems', 'problems.snapshot', {
@@ -608,6 +668,7 @@ export class ProjectSession {
                 model.diagnostics,
                 service.projectDiagnostics,
                 alarms.diagnostics(),
+                history.diagnostics(),
               ]),
               designReview.suppressedOrphans(),
             ),
@@ -637,6 +698,7 @@ export class ProjectSession {
             fat.diagnostics(),
             reports.diagnostics(),
             alarms.diagnostics(),
+            history.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -684,7 +746,14 @@ export class ProjectSession {
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
       files, projectDir: dir,
       baselineAttachment: () => runStore.baseline.attachment(),
-      suspendAlarmHistory: () => alarms.suspendHistory(),
+      suspendAlarmHistory: () => {
+        const resumeAlarms = alarms.suspendHistory();
+        const resumeHistory = history.suspendHistory();
+        return () => {
+          resumeHistory();
+          resumeAlarms();
+        };
+      },
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });
@@ -748,6 +817,7 @@ export class ProjectSession {
       snapshots,
       diagnosticsRing,
       alarms,
+      history,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -776,6 +846,19 @@ export class ProjectSession {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', {
           path: 'alarms/alarms.yaml',
+          etag: null,
+        });
+      },
+    });
+    registerHistoryRoutes(fastify, {
+      history: this.history,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      ...(config.hmiReadonly === true ? { hmiReadonly: true } : {}),
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: 'hmi/trends.json',
           etag: null,
         });
       },
