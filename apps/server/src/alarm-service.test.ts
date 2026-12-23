@@ -176,3 +176,19 @@ describe('gate P6.4.1: commit gợi ý đối kháng', () => {
     expect(loaded.file.alarms).toEqual([]);
   });
 });
+
+describe('gate P6.4.1: replay không nhân đôi lịch sử', () => {
+  it('suspendHistory: transition không-actor không ghi, ack có actor vẫn ghi, resume ghi lại', () => {
+    const { svc, repo } = setup({ FN01_FAULT: true, TEMP: 100 });
+    const resume = svc.suspendHistory();
+    svc.engine.step(0, 1000);
+    expect(svc.engine.stateOf('ALM_FN')).toBe('active-unack');
+    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(0);
+    svc.ack('ALM_FN', { actor: 'e', role: 'engineer' });
+    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(1);
+    resume();
+    resume(); // idempotent
+    svc.engine.step(1000, 1000);
+    expect(repo.listAlarmHistory({ limit: 10, offset: 0 }).total).toBe(1);
+  });
+});

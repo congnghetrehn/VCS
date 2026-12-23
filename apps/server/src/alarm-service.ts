@@ -140,6 +140,7 @@ export class AlarmService {
   readonly #opts: AlarmServiceOptions;
   #etag: string | null;
   #diagnostics: Diagnostic[] = [];
+  #historySuspended = 0;
 
   constructor(opts: AlarmServiceOptions) {
     this.#opts = opts;
@@ -155,7 +156,28 @@ export class AlarmService {
     });
   }
 
+  /**
+   * Tạm ngưng ghi lịch sử cho transition không-actor (replay bản ghi
+   * trong phiên live chạy lại engine — không được nhân đôi hàng
+   * alarms_history append-only, gate P6.4.1). Ack/shelve của người
+   * dùng (có actor) vẫn ghi. Trả hàm khôi phục (idempotent).
+   */
+  suspendHistory(): () => void {
+    this.#historySuspended += 1;
+    let done = false;
+    return () => {
+      if (!done) {
+        done = true;
+        this.#historySuspended -= 1;
+      }
+    };
+  }
+
   #onEvent(event: AlarmEvent): void {
+    if (this.#historySuspended > 0 && event.actor === undefined) {
+      this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
+      return;
+    }
     this.#opts.repo.appendAlarmHistory({
       alarmId: event.alarmId,
       kind: event.kind,

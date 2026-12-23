@@ -678,6 +678,7 @@ export class ProjectSession {
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
       files, projectDir: dir,
       baselineAttachment: () => runStore.baseline.attachment(),
+      suspendAlarmHistory: () => alarms.suspendHistory(),
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });
