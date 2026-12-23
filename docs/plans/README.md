@@ -32,3 +32,4 @@
 - [P6.3.11 — Equivalence runner + UI V9](P6.3.11.md)
 - [P6.3.12 — Mutation UI V11 + gói G6.3](P6.3.12.md)
 - [P6.7.0 — Nền UX/UI + khung Help](P6.7.0.md)
+- [P6.5.1 — Packs + Library Manager + pack built-in](P6.5.1.md)
