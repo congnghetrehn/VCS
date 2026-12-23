@@ -166,9 +166,7 @@ export function registerPacksRoutes(fastify: FastifyInstance, opts: PacksRoutesO
     }
   });
 
-  fastify.post(
-    '/api/v1/packs/install',
-    { bodyLimit: 92 * 1024 * 1024 },
+  fastify.post('/api/v1/packs/install', { bodyLimit: 92 * 1024 * 1024 },
     async (req, reply) => {
       const ctx = requireAction(opts.auth, 'managePacks', req, reply);
       if (ctx === undefined) return;
@@ -193,8 +191,9 @@ export function registerPacksRoutes(fastify: FastifyInstance, opts: PacksRoutesO
     },
   );
 
-  for (const action of ['enable', 'disable', 'remove'] as const) {
-    fastify.post(`/api/v1/packs/:id/${action}`, async (req, reply) => {
+  const lockAction =
+    (action: 'enable' | 'disable' | 'remove') =>
+    async (req: FastifyRequest, reply: FastifyReply) => {
       const ctx = requireAction(opts.auth, 'managePacks', req, reply);
       if (ctx === undefined) return;
       if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
@@ -213,12 +212,12 @@ export function registerPacksRoutes(fastify: FastifyInstance, opts: PacksRoutesO
         sendError(reply, err);
         return;
       }
-    });
-  }
+    };
+  fastify.post('/api/v1/packs/:id/enable', lockAction('enable'));
+  fastify.post('/api/v1/packs/:id/disable', lockAction('disable'));
+  fastify.post('/api/v1/packs/:id/remove', lockAction('remove'));
 
-  fastify.post(
-    '/api/v1/packs/:id/upgrade/preview',
-    { bodyLimit: 92 * 1024 * 1024 },
+  fastify.post('/api/v1/packs/:id/upgrade/preview', { bodyLimit: 92 * 1024 * 1024 },
     async (req, reply) => {
       const ctx = requireAction(opts.auth, 'managePacks', req, reply);
       if (ctx === undefined) return;
