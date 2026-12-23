@@ -80,6 +80,12 @@ export interface OperatorLogEntry {
   value: TagValue;
   screenId?: string | undefined;
   simMs: number;
+  /**
+   * Lệnh faceplate đã đối chiếu server (P6.4.7): không lưu vào
+   * operator_actions (screenId faceplate-<kind> là vết bền), chỉ để
+   * host nối action map training đúng equipment/command thật.
+   */
+  faceplate?: { equipment: string; command: string } | undefined;
 }
 
 export interface WsHubOptions {
@@ -904,6 +910,9 @@ export class WsHub {
           this.#logOperator({
             actor: ctx.actor, role: ctx.role, kind, tag: a.name, value: a.value,
             screenId: faceplateScreenId ?? a.screenId, simMs: service.simTimeMs,
+            ...(a.faceplate !== undefined
+              ? { faceplate: { equipment: a.faceplate.equipment, command: a.faceplate.command } }
+              : {}),
           });
         }
         this.#applyHeld(conn, ctx, a.name, a.value, a.momentary, a.pulseMs, faceplateScreenId ?? a.screenId);

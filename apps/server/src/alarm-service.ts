@@ -35,7 +35,7 @@ import {
   type TagValue,
 } from '@vcs/schemas';
 import { TagBroker, type SimulationBundle } from '@vcs/kernel';
-import type { StoreRepo } from '@vcs/store';
+import type { AlarmHistoryRecord, StoreRepo } from '@vcs/store';
 import { ceMatrixSchema, type CeMatrix } from '@vcs/testing';
 import type { AuditSink } from './auth.js';
 
@@ -77,6 +77,12 @@ export interface AlarmServiceOptions {
    * host nối InputJournal của bundle; journal tắt = no-op phía host.
    * Không gọi khi đang replay (suspendHistory) để tránh nhân đôi.
    */
+  /**
+   * Hàng alarms_history vừa ghi (P6.4.7 training nối alarm history):
+   * không gọi khi replay suspendHistory (không nhân đôi sự kiện
+   * training). Host tự bắt lỗi — lỗi nối không hủy transition alarm.
+   */
+  onHistory?: (record: AlarmHistoryRecord) => void;
   recordJournal?: (
     input:
       | { kind: 'alarm.ack' | 'alarm.unshelve'; alarmId: string; actor: string; role: Role }
@@ -239,7 +245,7 @@ export class AlarmService {
       this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
       return;
     }
-    this.#opts.repo.appendAlarmHistory({
+    const record = this.#opts.repo.appendAlarmHistory({
       alarmId: event.alarmId,
       kind: event.kind,
       fromState: event.fromState,
@@ -250,6 +256,7 @@ export class AlarmService {
       ...(event.value !== undefined ? { value: event.value } : {}),
       ...(event.detail !== undefined ? { detail: event.detail } : {}),
     });
+    this.#opts.onHistory?.(record);
     this.#opts.publish('alarms', 'alarm.event', event);
     this.#opts.publish('alarms', 'alarm.snapshot', this.snapshot());
   }

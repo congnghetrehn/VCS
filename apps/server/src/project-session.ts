@@ -11,7 +11,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { ProjectInvalidError, createSimulation, type SimulationBundle } from '@vcs/kernel';
+import {
+  ProjectInvalidError,
+  createSimulation,
+  type SimSnapshot,
+  type SimulationBundle,
+} from '@vcs/kernel';
 import {
   GatewayManager,
   RingLog,
@@ -25,6 +30,7 @@ import {
 import { loadProject, nodeFS, type ProjectModel } from '@vcs/project';
 import {
   PJ_CATALOG,
+  TRN_CATALOG,
   diag,
   hasErrors,
   type CurrentProject,
@@ -524,11 +530,40 @@ export class ProjectSession {
       brokerTags: () => service.broker.list(),
       sequences: () => sequences.list().sequences,
     });
+    // Training nối tự động (P6.4.7 Q1): hub/alarms tạo trước training
+    // nên dùng holder late-binding; lỗi nối lộ diagnostic TRN-E004 +
+    // audit, không hủy thao tác HMI/alarm đã thành công.
+    const trainingHolder: { current?: TrainingService } = {};
+    const reportTrainingIngestError = (source: string, err: unknown): void => {
+      const message = `nối ${source} vào phiên training lỗi: ${err instanceof Error ? err.message : String(err)}`;
+      diagnosticsRing.push(
+        diag('TRN-E004', 'error', message, undefined, TRN_CATALOG.get('TRN-E004')?.hint),
+        service.simTimeMs,
+        new Date().toISOString(),
+      );
+      try {
+        auditSink({
+          actor: 'system',
+          role: 'engineer',
+          action: 'training.ingest.failed',
+          entity: source,
+          detail: { message },
+        });
+      } catch {
+        // Audit cũng hỏng (DB): diagnostic trên đã lộ lỗi.
+      }
+    };
     const hub = new WsHub(routes, service, {
       auth: deps.auth,
       audit: auditSink,
       operatorLog: (entry) => {
-        repo.appendOperatorAction(entry);
+        const record = repo.appendOperatorAction(entry);
+        const training = trainingHolder.current;
+        if (training !== undefined) {
+          void training
+            .ingestOperatorAction({ ...entry, id: record.id })
+            .catch((err: unknown) => { reportTrainingIngestError('operator log', err); });
+        }
       },
       faceplateCommand: (args) => faceplates.validateCommand(args),
       tickMs: Math.max(1, Math.round(1000 / deps.config.uiRateHz)),
@@ -573,6 +608,14 @@ export class ProjectSession {
       recordJournal: (input) => {
         bundle.sim.journal.record({ ...input, source: 'api', applied: 'immediate' });
       },
+      onHistory: (record) => {
+        const training = trainingHolder.current;
+        if (training !== undefined) {
+          void training
+            .ingestAlarmHistory(record)
+            .catch((err: unknown) => { reportTrainingIngestError('alarm history', err); });
+        }
+      },
     });
     bundle.sim.register('gateways', alarms.engine);
     hub.setSnapshotProvider('alarms', () => alarms.snapshot());
@@ -606,6 +649,66 @@ export class ProjectSession {
       publish: (topic, type, data) => {
         hub.eventBus.publish(topic, type, data);
       },
+      // Sim hooks thật P6.4.7 Q2: tiêm lỗi qua journal plant
+      // (plantFaultInject tự ghi fault.inject), freeze pause/run,
+      // checkpoint SimSnapshot kernel, gương tag/alarm/plant đọc.
+      sim: {
+        nowMs: () => service.simTimeMs,
+        pause: () => { service.pause(); },
+        resume: () => { service.run(); },
+        injectFault: (equipment, fault) => {
+          const r = service.plantFaultInject(
+            { target: { equipment, fault }, when: { at: 'now' } },
+            'api',
+          );
+          return r.ok
+            ? { ok: true, ...(r.id !== undefined ? { id: r.id } : {}) }
+            : { ok: false, code: r.code ?? 'PL-E001', message: r.message ?? 'tiêm lỗi thất bại' };
+        },
+        clearFault: (faultId) => {
+          const r = service.plantFaultClear(faultId, 'api');
+          return r.ok
+            ? { ok: true }
+            : { ok: false, code: r.code ?? 'PL-E001', message: r.message ?? 'clear lỗi thất bại' };
+        },
+        writeTag: (tag, value) => {
+          const r = service.broker.write(tag, value, 'gateway', { journalSource: 'gateway' });
+          return r.ok ? { ok: true } : { ok: false, code: r.code, message: r.message };
+        },
+        createSnapshot: () => service.createSimSnapshot(),
+        restoreSnapshot: (snapshot) => {
+          const snap = snapshot as Partial<SimSnapshot> | null;
+          if (
+            snap === null ||
+            typeof snap !== 'object' ||
+            snap.format !== 'vcs-sim-snapshot' ||
+            snap.version !== 1 ||
+            typeof snap.simTimeMs !== 'number'
+          ) {
+            throw new Error('snapshot checkpoint không phải SimSnapshot v1 của kernel');
+          }
+          service.restoreSimSnapshot(snap as SimSnapshot);
+        },
+        mirror: () => ({
+          sim: service.simState(),
+          tags: service.snapshot(),
+          alarms: alarms.snapshot(),
+          plant: service.plantSnapshot() ?? null,
+        }),
+      },
+    });
+    trainingHolder.current = training;
+    // Journal tap P6.4.7 Q1: fault/source/force/alarm.*/snapshot/
+    // reset nối vào phiên running (tag.write bỏ qua ở service —
+    // operator log đã nối kèm actor). Lọc nhanh tại đây để đường ghi
+    // tag nóng không chạm DB training.
+    bundle.sim.journal.setListener((event) => {
+      if (event.kind === 'tag.write' || event.kind === 'plc.write') return;
+      try {
+        training.ingestJournalEvent(event);
+      } catch (err) {
+        reportTrainingIngestError('journal', err);
+      }
     });
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
@@ -868,6 +971,7 @@ export class ProjectSession {
     registerAlarmRoutes(fastify, {
       alarms: this.alarms,
       auth,
+      traineeInTraining: (actor) => this.training.hasRunningSessionForTrainee(actor),
       allowedOrigins: config.allowedOrigins,
       onChanged: () => {
         this.publishProblems();

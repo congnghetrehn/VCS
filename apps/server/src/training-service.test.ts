@@ -204,9 +204,20 @@ describe('TrainingService + routes', () => {
     const id = created.json<{ session: { id: string; trainee: string } }>().session.id;
     expect(created.json<{ session: { trainee: string } }>().session.trainee).toBe('hv1');
 
-    const events = [
+    // P6.4.7 Q1=A nguồn tin cậy: sự kiện chuẩn hóa tag/alarm do
+    // instructor/system ghi; trainee chỉ gửi HMI thô qua action map.
+    const systemEvents = [
       { kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, eventId: 'e0' },
       { kind: 'alarm', id: 'ALM_FN01_FAULT', state: 'active', simMs: 10_000, eventId: 'e1' },
+    ];
+    const sysAppended = await h.fastify.inject({
+      method: 'POST',
+      url: `/api/v1/training/sessions/${id}/events`,
+      headers: headers(h, 'instructor', 'gv1'),
+      payload: { events: systemEvents },
+    });
+    expect(sysAppended.statusCode).toBe(200);
+    const events = [
       { kind: 'ackAlarm', alarmId: 'ALM_FN01_FAULT', simMs: 30_000, eventId: 'e2' },
       { kind: 'faceplate', equipment: 'AF01', command: 'man', simMs: 40_000, eventId: 'e3' },
       { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 90_000, eventId: 'e4' },
@@ -220,7 +231,7 @@ describe('TrainingService + routes', () => {
     });
     expect(appended.statusCode).toBe(200);
     expect(appended.json<{ inserted: number; duplicates: number }>()).toMatchObject({
-      inserted: 6,
+      inserted: 4,
       duplicates: 0,
     });
     // Gửi lại cùng lô (replay/journal) → toàn trùng, không nhân đôi.
@@ -232,7 +243,7 @@ describe('TrainingService + routes', () => {
     });
     expect(resent.json<{ inserted: number; duplicates: number }>()).toMatchObject({
       inserted: 0,
-      duplicates: 6,
+      duplicates: 4,
     });
     expect(h.repo.listTrainingEvents(id)).toHaveLength(6);
 
@@ -249,7 +260,9 @@ describe('TrainingService + routes', () => {
     }>();
     expect(fin.result.verdict).toBe('fail');
     expect(fin.result.percent).toBe(90);
-    expect(fin.result.criticalViolations).toHaveLength(1);
+    // P6.4.7 Q1: trainee không nhận chi tiết critical; instructor
+    // finish lại (idempotent) mới thấy criticalViolations đầy đủ.
+    expect(fin.result.criticalViolations).toHaveLength(0);
 
     const finished2 = await h.fastify.inject({
       method: 'POST',
@@ -257,6 +270,10 @@ describe('TrainingService + routes', () => {
       headers: headers(h, 'instructor', 'gv1'),
     });
     expect(finished2.json<{ alreadyFinished: boolean }>().alreadyFinished).toBe(true);
+    expect(
+      finished2.json<{ result: { criticalViolations: unknown[] } }>().result
+        .criticalViolations,
+    ).toHaveLength(1);
     expect(finished2.json<{ session: { resultHash: string } }>().session.resultHash).toBe(
       fin.session.resultHash,
     );
@@ -431,10 +448,13 @@ describe('TrainingService + routes', () => {
       payload: { scenarioId: 'tr_fan_trip', official: false },
     });
     const id = created.json<{ session: { id: string } }>().session.id;
+    // Instructor/system gửi chuẩn hóa được; lô có mục lỗi -> không
+    // ghi mục nào. Trainee gửi chuẩn hóa là 403 TRN-E007 (P6.4.7 Q1,
+    // test riêng ở training-instructor.test.ts).
     const bad = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: {
         events: [
           { kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0 },
@@ -448,7 +468,7 @@ describe('TrainingService + routes', () => {
     const badAction = await h.fastify.inject({
       method: 'POST',
       url: `/api/v1/training/sessions/${id}/events`,
-      headers: headers(h, 'trainee', 'hv1'),
+      headers: headers(h, 'instructor', 'gv1'),
       payload: { events: [{ kind: 'action', name: 'start(XX99)', simMs: 0 }] },
     });
     expect(badAction.statusCode).toBe(400);
@@ -502,7 +522,10 @@ describe('TrainingService + routes', () => {
       url: `/api/v1/training/sessions/${id}/events`,
       headers: headers(h, 'trainee', 'hv1'),
       payload: {
-        events: [{ kind: 'tag', tag: 'PS01_LOW_OIL', value: true, simMs: 0, actor: 'gv1-gia-mao' }],
+        // P6.4.7 Q1: trainee chỉ HMI thô; actor giả mạo bị ép về hv1.
+        events: [
+          { kind: 'tagWrite', tag: 'HMI_STOP_AF01', value: true, simMs: 0, actor: 'gv1-gia-mao' },
+        ],
       },
     });
     expect(spoof.statusCode).toBe(200);

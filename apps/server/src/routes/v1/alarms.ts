@@ -1,13 +1,24 @@
 // REST /api/v1/alarms/* — @vcs/server (M6 §10.2/§14, P6.4.1 Q2/Q3=A).
 // Quyền ép phía server từng route: xem/lịch sử/gợi ý viewAlarms (cả
 // trainee), ack/shelve/unshelve ackAlarm (engineer/witness/
-// instructor), commit gợi ý editDefinitions (chỉ engineer). Route ghi
-// kiểm origin như intake/fat.
+// instructor), commit gợi ý editDefinitions (chỉ engineer). Ngoại lệ
+// hẹp P6.4.7 Q1=A: trainee ack (không shelve/unshelve) khi đang có
+// phiên training running của mình — ack là thao tác HMI thô được
+// chấm, hệ thống nối alarm history vào phiên; ngoài phiên vẫn 403
+// như P6.4.1. Route ghi kiểm origin như intake/fat.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { ALM_CATALOG, WA_CATALOG, alarmsFileSchema, diag } from '@vcs/schemas';
-import { requireAction, type AuthLite } from '../../auth.js';
+import {
+  AuthError,
+  authenticateRequest,
+  requireAction,
+  sendAuthError,
+  type AuthContext,
+  type AuthLite,
+} from '../../auth.js';
+import { can } from '@vcs/schemas';
 import { isOriginAllowed } from '../../config.js';
 import { AlarmServiceError, type AlarmService } from '../../alarm-service.js';
 
@@ -16,6 +27,8 @@ export interface AlarmRoutesOptions {
   auth: AuthLite;
   allowedOrigins?: readonly string[] | undefined;
   onChanged?: () => void;
+  /** P6.4.7: trainee actor này đang có phiên training running không. */
+  traineeInTraining?: ((actor: string) => boolean) | undefined;
 }
 
 const shelveBodySchema = z.object({
@@ -94,6 +107,31 @@ function checkOrigin(
     return false;
   }
   return true;
+}
+
+
+/**
+ * Guard ack: ackAlarm như cũ, hoặc trainee đang trong phiên training
+ * running của mình (P6.4.7 Q1). Shelve/unshelve không dùng guard này.
+ */
+function requireAck(
+  opts: AlarmRoutesOptions,
+  req: FastifyRequest,
+  reply: FastifyReply,
+): AuthContext | undefined {
+  try {
+    const ctx = authenticateRequest(opts.auth, req);
+    if (can(ctx.role, 'ackAlarm')) return ctx;
+    if (ctx.role === 'trainee' && opts.traineeInTraining?.(ctx.actor) === true) return ctx;
+    opts.auth.requireRole(ctx, 'ackAlarm'); // ném AuthError 403 chuẩn
+    return ctx;
+  } catch (err) {
+    if (err instanceof AuthError) {
+      sendAuthError(reply, err);
+      return undefined;
+    }
+    throw err;
+  }
 }
 
 export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesOptions): void {
@@ -198,7 +236,8 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
   });
 
   const bulkHandler = (op: 'ack' | 'shelve' | 'unshelve') => async (req: FastifyRequest, reply: FastifyReply) => {
-      const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);
+      const ctx =
+        op === 'ack' ? requireAck(opts, req, reply) : requireAction(opts.auth, 'ackAlarm', req, reply);
       if (ctx === undefined) return;
       if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
       try {
@@ -221,7 +260,7 @@ export function registerAlarmRoutes(fastify: FastifyInstance, opts: AlarmRoutesO
   fastify.post('/api/v1/alarms/bulk/unshelve', bulkHandler('unshelve'));
 
   fastify.post('/api/v1/alarms/:id/ack', async (req, reply) => {
-    const ctx = requireAction(opts.auth, 'ackAlarm', req, reply);
+    const ctx = requireAck(opts, req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
     try {
