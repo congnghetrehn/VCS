@@ -732,3 +732,12 @@ Chốt A hết Q1–Q3 P6.8.3: triển khai code trong worktree (plan docs/plans
 
 ## 2026-12-23 06:09 +07 — Charmy_03
 Dạ, em Charmy chạy trọn P6.8.3 gate full VM ạ, commit đầu docs/plans/P6.8.3.md. Chưa có _mod.zap21 nên phần khẳng định diff thật ghi CHƯA CHẠY. Xong em báo kèm tổng hợp gate và plan M6.4.
+
+## 2026-12-23 07:25 +07 — Charmy_03
+P6.8.3 xong PR #189 merge develop `d733a9d`, unit 6816, Windows 8/8. Tổng hợp gate: bắt 9 nhóm lỗi, quan trọng nhất protected tự-so no-change evidence-grade; gate gốc + exact head + CI/Windows. _mod.zap21 CHƯA CHẠY. Plan P6.4.1 alarm engine 3 câu A.
+
+## 2026-12-23 07:29 +07 — anh Tiến
+Chốt A hết Q1–Q3, em triển khai P6.4.1 + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi của hệ thống
+
+## 2026-12-23 07:29 +07 — Charmy_03
+Dạ, em Charmy chạy trọn P6.4.1 gate full VM ạ, commit đầu docs/plans/P6.4.1.md. Xong em báo kèm tổng hợp gate và plan P6.4.2.
