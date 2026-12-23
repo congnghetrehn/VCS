@@ -15,6 +15,7 @@ import {
   type HmiTagInfo,
 } from './compile.js';
 import { parseSvgFragment, sanitizeSymbolSvg, type SvgNode } from './sanitize.js';
+import { validateTrendPens } from './trend.js';
 import { parseHmiScreen, parseHmiSymbol, type HmiScreen, type HmiSymbol, type HmiWidget } from './schemas.js';
 
 /** Dữ liệu validate: tags + equipment + thư viện symbol (chuẩn + dự án). */
@@ -129,6 +130,13 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
           ),
         );
       }
+    }
+  }
+
+  // Widget trend: pen tag tồn tại + bool/số, id pen không trùng.
+  for (const { widget, path } of visits) {
+    if (widget.type === 'trend') {
+      diagnostics.push(...validateTrendPens(widget.pens, ctx.tags, `widget '${widget.id}' (${path})`));
     }
   }
 

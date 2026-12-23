@@ -170,6 +170,34 @@ export interface HmiSymbolWidget extends HmiWidgetBase {
   label?: string | undefined;
   onClick?: { navigate: string } | { write: { tag: string; value: boolean | number | string } } | undefined;
 }
+/** Trục Y của pen trend (M6 §10.3, P6.4.4 Q1=A). */
+export type HmiTrendAxis =
+  | { kind: 'auto' }
+  | { kind: 'shared' }
+  | { kind: 'fixed'; min: number; max: number };
+export interface HmiTrendLimitLine {
+  at: number;
+  label?: string | undefined;
+  color: HmiColor;
+}
+/** Pen trend: đúng một trong tag (có lịch sử bền) / expr (chỉ live). */
+export interface HmiTrendPen {
+  id: string;
+  tag?: string | undefined;
+  expr?: string | undefined;
+  label: string;
+  color: HmiColor;
+  axis: HmiTrendAxis;
+  style: 'line' | 'step';
+  unit?: string | undefined;
+  limitLines?: HmiTrendLimitLine[] | undefined;
+}
+export interface HmiTrendWidget extends HmiWidgetBase {
+  type: 'trend';
+  title?: string | undefined;
+  windowMs: number;
+  pens: HmiTrendPen[];
+}
 export interface HmiGroupWidget extends HmiWidgetBase {
   type: 'group';
   children: HmiWidget[];
@@ -185,6 +213,7 @@ export type HmiWidget =
   | HmiNumericWidget
   | HmiBarWidget
   | HmiSymbolWidget
+  | HmiTrendWidget
   | HmiGroupWidget;
 
 const widgetBaseFields = {
@@ -351,6 +380,59 @@ const symbolWidgetSchema = z
   })
   .strict();
 
+/** Trục pen trend: auto/shared/fixed (fixed cần min < max). */
+export const trendAxisSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('auto') }).strict(),
+  z.object({ kind: z.literal('shared') }).strict(),
+  z
+    .object({ kind: z.literal('fixed'), min: z.number(), max: z.number() })
+    .strict()
+    .refine((a) => a.max > a.min, { message: 'trục fixed: max phải lớn hơn min' }),
+]);
+
+export const trendLimitLineSchema = z
+  .object({
+    at: z.number(),
+    label: z.string().min(1).max(80).optional(),
+    color: colorSchema,
+  })
+  .strict();
+
+/** Pen trend (M6 §10.3): đúng một trong tag/expr, ≤4 limit lines. */
+export const trendPenSchema = z
+  .object({
+    id: z.string().regex(WIDGET_ID_RE, 'id pen phải bắt đầu bằng chữ/số, chỉ gồm chữ/số/_/- (≤ 64 ký tự)'),
+    tag: z.string().min(1).max(200).optional(),
+    expr: exprSchema.optional(),
+    label: z.string().min(1).max(80),
+    color: colorSchema,
+    axis: trendAxisSchema.default({ kind: 'auto' }),
+    style: z.enum(['line', 'step']).default('line'),
+    unit: z.string().min(1).max(16).optional(),
+    limitLines: z.array(trendLimitLineSchema).max(4).optional(),
+  })
+  .strict()
+  .refine((pen) => (pen.tag === undefined) !== (pen.expr === undefined), {
+    message: 'pen trend cần đúng một trong tag/expr',
+  });
+
+/** Cửa sổ trend 30 s…24 h (M6 §10.3). */
+export const trendWindowMsSchema = z
+  .number()
+  .int()
+  .min(30_000, 'windowMs tối thiểu 30.000 (30 s)')
+  .max(86_400_000, 'windowMs tối đa 86.400.000 (24 h)');
+
+const trendSchema = z
+  .object({
+    ...widgetBaseFields,
+    type: z.literal('trend'),
+    title: z.string().min(1).max(120).optional(),
+    windowMs: trendWindowMsSchema.default(300_000),
+    pens: z.array(trendPenSchema).min(1).max(8),
+  })
+  .strict();
+
 /** Widget nhóm: children là widget, tọa độ tương đối (§11.2). */
 const groupSchema = z
   .object({
@@ -372,6 +454,7 @@ export const HmiWidgetSchema = z.discriminatedUnion('type', [
   numericSchema,
   barSchema,
   symbolWidgetSchema,
+  trendSchema,
   groupSchema,
 ]);
 

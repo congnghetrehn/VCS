@@ -38,6 +38,10 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   writeTag, không đọc log — kể cả của mình).
  * - deleteOperatorLog: xóa tường minh operator log (chỉ engineer,
  *   kèm lý do + audit; giữ vô hạn nếu không xóa).
+ * - exportTrend: xuất CSV/PNG trend (P6.4.4 Q3=A:
+ *   engineer/witness/instructor; trainee xem live nhưng không xuất).
+ * - deleteHistory: xóa tường minh lịch sử trend (chỉ engineer, kèm
+ *   confirm + lý do + audit; retention không tự xóa ngầm).
  * - manageWorkspace: tạo/mở/đóng/nạp lại/nhân bản/lưu trữ dự án
  *   (P6.0.3 Q1=A: chỉ engineer; witness/instructor xem danh sách qua
  *   viewData, trainee không thấy).
@@ -61,6 +65,8 @@ export const actionSchema = z.enum([
   'ackAlarm',
   'viewOperatorLog',
   'deleteOperatorLog',
+  'exportTrend',
+  'deleteHistory',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -78,6 +84,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewAlarms',
     'ackAlarm',
     'viewOperatorLog',
+    'exportTrend',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -87,6 +94,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewAlarms',
     'ackAlarm',
     'viewOperatorLog',
+    'exportTrend',
   ]),
   trainee: new Set<Action>(['operateHmi', 'observeHmi', 'writeTag', 'viewAlarms']),
 };
