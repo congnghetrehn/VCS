@@ -59,6 +59,8 @@ export interface HmiRuntimeProps {
   getClient: () => HmiWriteClient | null;
   lang: Lang;
   onNavigate?: (screenId: string) => void;
+  /** Click symbol onClick.openFaceplate (P6.4.5 HM-04). */
+  onOpenFaceplate?: (equipmentId: string) => void;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
   standard?: ('default' | 'isa101') | undefined;
   /** Tiêm nowMs cho test; mặc định tick 100 ms nội bộ (data-rotate). */
@@ -134,7 +136,8 @@ export function htmlControlAbsolutePositions(
     for (const widget of list) {
       if (widget.type === 'group') {
         walk(widget.children, ox + widget.x, oy + widget.y);
-      } else if (widget.type === 'button' || widget.type === 'numeric') {
+      } else if (widget.type === 'button' || widget.type === 'numeric'
+        || (widget.type === 'symbol' && widget.onClick !== undefined)) {
         out.set(widget.id, { x: ox + widget.x, y: oy + widget.y });
       }
     }
@@ -267,6 +270,7 @@ export function HmiRuntime(props: HmiRuntimeProps) {
         getClient()?.writeTag(name, value, { ...opts, screenId: screen.id });
       }}
       onNavigate={props.onNavigate}
+      onOpenFaceplate={props.onOpenFaceplate}
       standard={props.standard}
     />
   );
@@ -292,6 +296,7 @@ interface RuntimeViewProps {
   onWrite: (name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }) => void;
   /** Màn hình đích khi nút navigate bấm (undefined = không điều hướng). */
   onNavigate: ((screenId: string) => void) | undefined;
+  onOpenFaceplate: ((equipmentId: string) => void) | undefined;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
   standard: ('default' | 'isa101') | undefined;
 }
@@ -593,7 +598,31 @@ function HmiRuntimeView(props: RuntimeViewProps) {
       const top = `${String((pos.y / h) * 100)}%`;
       const width = `${String((widget.w / w) * 100)}%`;
       const height = `${String((widget.h / h) * 100)}%`;
-      if (widget.type === 'button') {
+      if (widget.type === 'symbol' && widget.onClick !== undefined) {
+        const onClick = widget.onClick;
+        const label = widget.label ?? widget.equipment ?? widget.symbol;
+        out.push(
+          <button
+            key={widget.id}
+            type="button"
+            data-testid={`hmi-symbol-click-${widget.id}`}
+            aria-label={label}
+            disabled={!props.connected && 'write' in onClick}
+            style={{ position: 'absolute', left, top, width, height, background: 'transparent', border: 'none', cursor: 'pointer' }}
+            title={label}
+            onClick={() => {
+              if ('navigate' in onClick) {
+                props.onNavigate?.(onClick.navigate);
+              } else if ('openFaceplate' in onClick) {
+                const target = onClick.openFaceplate === true ? widget.equipment : onClick.openFaceplate;
+                if (target !== undefined) props.onOpenFaceplate?.(target);
+              } else {
+                write(onClick.write.tag, onClick.write.value);
+              }
+            }}
+          />,
+        );
+      } else if (widget.type === 'button') {
         const enabled = state?.values['enabled'] !== false;
         const active = state?.values['activeWhen'] === true;
         const current = widget.tag !== undefined ? props.valuesByName[widget.tag] : undefined;

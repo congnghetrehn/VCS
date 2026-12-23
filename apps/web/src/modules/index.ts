@@ -337,6 +337,14 @@ export const MODULES: readonly WorkspaceModule[] = [
         },
       },
       {
+        id: 'hmi.faceplates',
+        title: i18nText('hmi.command.faceplates'),
+        keywords: ['faceplate', 'motor', 'valve', 'pid', 'mem', 'thiet bi'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/hmi/faceplates`);
+        },
+      },
+      {
         id: 'hmi.alarms',
         title: i18nText('alarm.command.list'),
         keywords: ['alarm', 'alarmlist', 'canh bao', 'ack', 'shelve'],
@@ -379,6 +387,11 @@ export const MODULES: readonly WorkspaceModule[] = [
         path: '/p/:p/hmi/alarms',
         title: i18nText('alarm.list.title'),
         load: new LazyLoader(() => import('../views/AlarmListView.js')),
+      },
+      {
+        path: '/p/:p/hmi/faceplates',
+        title: i18nText('hmi.faceplate.title'),
+        load: new LazyLoader(() => import('../views/HmiFaceplatesView.js')),
       },
       {
         path: '/p/:p/hmi/trends',

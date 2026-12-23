@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { can, type TagValue, type WatchItem } from '@vcs/schemas';
+import { FaceplatePopup } from '../components/FaceplatePopup.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { compileWatchExpr } from '../run/expr-eval.js';
@@ -65,6 +66,7 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
   const [filter, setFilter] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [addDrafts, setAddDrafts] = useState<Record<string, string>>({});
+  const [faceplateId, setFaceplateId] = useState<string | null>(null);
   const parentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
@@ -382,6 +384,13 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
         className="grid items-center gap-2 px-3"
         style={{ gridTemplateColumns: 'minmax(180px,2fr) 110px 130px 90px 110px minmax(300px,3fr)' }}
         data-testid={`watch-row-${def.name}`}
+        onContextMenu={(e) => {
+          // Chuột phải Watch mở faceplate thiết bị (P6.4.5 HM-04).
+          if (def.equipment !== undefined) {
+            e.preventDefault();
+            setFaceplateId(def.equipment);
+          }
+        }}
       >
         <span className="min-w-0 truncate">
           <span className="font-mono font-semibold">{def.name}</span>
@@ -444,6 +453,14 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
               onClick={() => { void forceTag(def); }}
             >
               {t(lang, 'run.watch.force')}
+            </Button>
+          )}
+          {def.equipment !== undefined && (
+            <Button
+              data-testid={`watch-faceplate-${def.name}`}
+              onClick={() => { setFaceplateId(def.equipment as string); }}
+            >
+              {t(lang, 'hmi.watch.faceplate')}
             </Button>
           )}
           <Button
@@ -552,6 +569,15 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
           })}
         </div>
       </div>
+      {faceplateId !== null && (
+        <FaceplatePopup
+          equipmentId={faceplateId}
+          lang={lang}
+          projectId={projectId ?? ''}
+          navigate={navigate}
+          onClose={() => { setFaceplateId(null); }}
+        />
+      )}
     </section>
   );
 }
