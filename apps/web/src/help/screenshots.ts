@@ -203,4 +203,9 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     'Motor Interlock Trend screen: tag-history pen chart by sim time, pen-label legend, live/history/pinned modes and CSV/PNG export buttons, light theme',
     ['Pen tag vẽ từ lịch sử bền epoch/sim ms', 'Con trỏ đọc giá trị từng pen (step-fill)', 'Xuất CSV/PNG theo vai; sửa pen/retention chỉ engineer'],
     ['Tag pens drawn from durable epoch/sim-ms history', 'Cursor reads each pen value (step-fill)', 'Role-gated CSV/PNG export; pen/retention editing is engineer-only']),
+  shot('hmi-faceplate-light', 'hmi-faceplates', 'light',
+    'Popup faceplate động cơ M01 dự án Motor Interlock: trạng thái, bảng role runFb/overload, nút Start/Stop MEM, lý do khóa lệnh thiếu MEM và mini trend, giao diện sáng',
+    'Motor M01 faceplate popup in the Motor Interlock project: status, runFb/overload role table, MEM Start/Stop buttons, missing-MEM lock reasons and mini trend, light theme',
+    ['Lệnh nguy hiểm confirm hai bước, qua journal + operator log', 'Thiếu role MEM thì khóa kèm lý do chữ', 'Mini trend pen từ lịch sử bền, mở Trend đầy đủ'],
+    ['Dangerous commands confirm in two steps, via journal + operator log', 'Missing MEM role locks with a text reason', 'Mini-trend pens from durable history, full Trend link']),
 ];
