@@ -43,7 +43,7 @@
   - [X-010 · Mẫu historian CSV của một vòng điều khiển thật (ẩn danh) · cần trước P6.5.4](#x-010--mẫu-historian-csv-của-một-vòng-điều-khiển-thật-ẩn-danh--cần-trước-p654)
   - [X-011 · Mô hình 3D mẫu + quy ước tên thiết bị · cần trước P6.6.1 (spike docs/SPIKES.md/S7 — nên chuẩn bị sớm)](#x-011--mô-hình-3d-mẫu--quy-ước-tên-thiết-bị--cần-trước-p661-spike-docsspikesmds7--nên-chuẩn-bị-sớm)
   - [X-012 · Mẫu xuất tag SCADA · cần trước P6.1.2](#x-012--mẫu-xuất-tag-scada--cần-trước-p612)
-  - [X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · cần trước P6.8.3](#x-013--file-_modzap21-sửa-1-hằng-số--1-comment-để-đo-diff-rung-m68p683--cần-trước-p683)
+  - [X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · ĐÃ CÓ DỮ LIỆU 2026-12-23 (còn binary Windows)](#x-013--file-_modzap21-sửa-1-hằng-số--1-comment-để-đo-diff-rung-m68p683--đã-có-dữ-liệu-2026-12-23-còn-binary-windows)
 - [4. THAY ĐỔI SPEC / LỚN (S)](#4-thay-đổi-spec--lớn-s)
   - [S-001 · PRD §9 dùng M1–M8 cho lĩnh vực chức năng, trùng số milestone M0–M5 (Spec Change Request) · Nguồn: docs-audit §4 SCR-001, PRD §9 vs §13](#s-001--prd-9-dùng-m1m8-cho-lĩnh-vực-chức-năng-trùng-số-milestone-m0m5-spec-change-request--nguồn-docs-audit-4-scr-001-prd-9-vs-13)
   - [S-002 · Số golden test M1: PRD §13 nói ≥ 60, M1 §16 nói ≥ 80 · Nguồn: docs-audit §4 SCR-002](#s-002--số-golden-test-m1-prd-13-nói--60-m1-16-nói--80--nguồn-docs-audit-4-scr-002)
@@ -508,7 +508,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 **Dùng để:** importer `scada-tags` + nhất quán nhiều nguồn (docs/specs/M6-webapp-spec.md/§7).
 **Phương án tạm AI đang dùng:** fixture export tổng hợp theo phỏng đoán cột (giới hạn: header thật có thể khác hẳn).
 
-### X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · cần trước P6.8.3
+### X-013 · File `_mod.zap21` sửa 1 hằng số + 1 comment để đo diff rung (M6.8/P6.8.3) · ĐÃ CÓ DỮ LIỆU 2026-12-23 (còn binary Windows)
 **Cần (từng bước trên rig TIA V21.0 base):**
 1. Copy project `VCS_S3_Openness_V21` thành bản mới (Save as / copy thư mục project), mở bản copy trong TIA — không sửa bản gốc đã đo S10.
 2. Trong một block SCL/LAD không protected, sửa đúng **1 hằng số logic** (ghi lại tên block, dòng/network, giá trị cũ → giá trị mới) và đúng **1 comment** (ghi vị trí + nội dung cũ/mới). Không đổi tên block/tag, không thêm/xóa block.
@@ -516,7 +516,7 @@ Không phải code sai — code làm đúng "lỗi ồn ào + vị trí". Mâu t
 4. Archive: Project > Archive, chọn bản copy, lưu tên kết thúc `_mod.zap21` (vd `VCS_S3_Openness_V21_mod.zap21`).
 5. Gửi file `_mod.zap21` + ghi chú 2 thay đổi ở bước 2 (giá trị cũ/mới, comment cũ/mới) trong chat kèm ID "docs/OWNER-INBOX.md/X-013". File đặt ngoài repo (không commit `.zap21`).
 **Dùng để:** đo diff `.zap21`-so-`.zap21` của rung cho P6.8.3: diff phải chỉ hiện đúng hằng số + comment đã sửa, không false diff.
-**Phương án tạm AI đang dùng:** fingerprint ổn định trên cùng file đã đo S10; **chưa khẳng định diff** cho tới khi có `_mod.zap21` (docs/open-questions.md/OQ-621).
+**Kết quả 2026-12-23:** anh Tiến đã gửi `_mod.zap21` (10→11 pin B `FC_Calc` ở `Main`, comment network "S10 mod diff test", compile 0 lỗi). Diff logic ĐẠT sạch false diff cả hai chiều; comment network không được rung đọc và không diagnostic nêu tên — chi tiết docs/spikes/S10-rung-zap21.md/phụ lục X-013, theo dõi docs/open-questions.md/OQ-621. Phần còn chờ của mục này chỉ là binary Windows rung dưới đây.
 **Binary Windows rung:** nếu kit Windows có `rung.exe` 0.1.0, gửi kèm thông tin nguồn + để AI đo SHA-256/kích thước/doctor trên rig rồi cập nhật manifest (docs/open-questions.md/OQ-619); trước đó health Windows từ chối thực thi entry chưa verify.
 
 ## 4. THAY ĐỔI SPEC / LỚN (S)
