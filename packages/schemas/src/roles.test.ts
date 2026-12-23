@@ -19,6 +19,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     cancelJob: true,
     viewAudit: true,
     manageWorkspace: true, // P6.0.3 Q1=A
+    viewAlarms: true, // P6.4.1 Q2=A
+    ackAlarm: true,
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -35,6 +37,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     cancelJob: false,
     viewAudit: true,
     manageWorkspace: false,
+    viewAlarms: true, // P6.4.1 Q2=A
+    ackAlarm: true,
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -51,6 +55,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     cancelJob: false,
     viewAudit: false,
     manageWorkspace: false,
+    viewAlarms: true,
+    ackAlarm: true,
   },
   trainee: {
     viewData: false,
@@ -67,6 +73,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     cancelJob: false,
     viewAudit: false,
     manageWorkspace: false,
+    viewAlarms: true, // trainee xem alarm của mình
+    ackAlarm: false,
   },
 };
 

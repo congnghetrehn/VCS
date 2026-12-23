@@ -6,6 +6,7 @@
 import {
   countRunEvents,
   filterRunEvents,
+  projectAlarmEvents,
   projectAuditEvents,
   projectDiagnosticEvents,
   projectJournalEvents,
@@ -72,6 +73,7 @@ export interface RunEventsResult {
     audit: { total: number; fetched: number };
     journal: { enabled: boolean; length: number };
     diagnostics: { length: number; dropped: number };
+    alarm: { total: number; fetched: number };
   };
 }
 
@@ -95,6 +97,7 @@ export class RunEventsService {
   query(q: RunEventsQuery): RunEventsResult {
     const src = this.#service.runEventSources();
     const auditPage = this.#repo.listAudit({ limit: AUDIT_FETCH_CAP, offset: 0 });
+    const alarmPage = this.#repo.listAlarmHistory({ limit: AUDIT_FETCH_CAP, offset: 0 });
     const diagnosticItems = this.#ring.list().map((e) => ({
       seq: e.seq,
       diagnostic: e.diagnostic,
@@ -106,6 +109,7 @@ export class RunEventsService {
       ...projectAuditEvents(auditPage.items),
       ...projectJournalEvents(src.journalEvents),
       ...projectDiagnosticEvents(diagnosticItems),
+      ...projectAlarmEvents(alarmPage.items),
     ];
     const filtered = sortRunEvents(
       filterRunEvents(all, {
@@ -132,7 +136,7 @@ export class RunEventsService {
       src.journalEnabled
         ? 'Journal đang ghi: sự kiện đầu vào ngoài hiện theo sim time.'
         : 'Journal chỉ có dữ liệu khi đang ghi bản ghi (recording) — hiện không ghi nên nguồn journal rỗng.',
-      'Alarm/assert chưa có nguồn sự kiện thật trong engine — lọc hai loại này cho kết quả rỗng tường minh.',
+      'Alarm lấy từ alarms_history append-only (P6.4.1, cả hai trục sim+wall); assert chưa có nguồn thật — lọc assert cho kết quả rỗng tường minh.',
     ];
     if (src.plantInfo.dropped > 0) {
       notes.push(`Plant ring đã ghi đè ${String(src.plantInfo.dropped)} sự kiện cũ nhất.`);
@@ -160,6 +164,7 @@ export class RunEventsService {
         audit: { total: auditPage.total, fetched: auditPage.items.length },
         journal: { enabled: src.journalEnabled, length: src.journalEvents.length },
         diagnostics: { length: diagnosticItems.length, dropped: this.#ring.dropped },
+        alarm: { total: alarmPage.total, fetched: alarmPage.items.length },
       },
     };
   }

@@ -1075,5 +1075,79 @@ export const HELP_CONTENT_EN: HelpContent = {
         "Unavailable health does not crash VCS; only intake is explicitly off.",
         "An unverified Windows binary in the manifest is refused execution until its real SHA-256 is measured."
       ]
-    }
+    },
+  "overview-alarm": {
+  "title": "Alarm overview: definitions, state machine, ack and history",
+  "purpose": "Map of the P6.4.1 core alarm feature: strict alarms/alarms.yaml definitions, a deterministic sim-time engine in the gateways phase, role-based ack/shelve, append-only history and tag/C&E suggestion previews. The full AlarmList lands in P6.4.2.",
+  "when": "When simulation/FAT needs operator alarms — high temperature, fan fault, low level — with a trace of who acked and when (sim + wall).",
+  "steps": [
+    "Define alarms/alarms.yaml (classes + alarms) or review tag/C&E suggestion previews and tick-commit them (engineer only).",
+    "Check definitions with vcs alarms validate <project> before opening; a broken file blocks opening instead of running wrong alarms silently.",
+    "Run the simulation and open Run → Events: the Alarm panel shows each alarm state on sim time.",
+    "Ack active-unack/cleared-unack alarms (engineer/witness/instructor; trainee view-only), shelve with a time limit when the alarm is shelvable.",
+    "Read history in the same Events screen (alarm source) or GET /api/v1/alarms/history — append-only, never editable."
+  ],
+  "statuses": [
+    "normal → active-unack → active-ack → normal; clearing before ack gives cleared-unack, ack then is returned.",
+    "ack: none activates straight to active-ack and clears to normal; suppressed/shelved are shown as text, not colour only."
+  ],
+  "errors": [
+    "ALM-E001/E002: alarms.yaml strict-schema violation, duplicate id or unknown class — fix at the reported line/column.",
+    "ALM-E006: ack while the alarm is not waiting for ack; ALM-E005: shelving a non-shelvable alarm."
+  ],
+  "limits": [
+    "The Events panel is the P6.4.1 minimum; AlarmList/banner/configuration/chattering-standing statistics land in P6.4.2.",
+    "Suggested 90/10% range thresholds are preview defaults; an engineer must review them against real operation before committing."
+  ]
+},
+  "alarm-engine": {
+  "title": "Operating alarms: activation, ack, shelve and suggestion previews",
+  "purpose": "Full workflow for the core alarm engine: high/low/deviation/rate/discrete/expr types, deadband, on/offDelay, suppressWhen, role-based ack and etag-checked suggestion commits.",
+  "when": "When adding alarms, when an alarm activates during simulation/FAT, or when temporarily shelving an alarm with a known cause.",
+  "steps": [
+    "Define the alarm in alarms/alarms.yaml: id, source (tag, eng(TAG) or expression), type, limit, deadband, onDelay/offDelay, class, vi/en message.",
+    "Run vcs alarms validate to check schema and source compilation; vcs alarms suggest only prints a preview and writes nothing.",
+    "To accept suggestions: review evidence via GET /api/v1/alarms/suggest, tick items and POST commit with the etag (engineer only); duplicate-id conflicts cannot commit.",
+    "Run the simulation: the condition must hold continuously for onDelay before activation; inside the deadband the alarm holds state without chattering.",
+    "Ack in the Alarm panel under Run → Events; shelve 15 minutes (or another duration via API) only for shelvable alarms — expiry unshelves and re-activates if the condition still holds.",
+    "Cross-check alarm history in Events: activated/cleared/acknowledged/returned/shelved with sim ms, wall time, actor and role."
+  ],
+  "statuses": [
+    "active-unack needs ack; active-ack is acknowledged with the condition present; cleared-unack has cleared but still needs ack.",
+    "suppressed while suppressWhen holds: no new activation, and delays recount after unsuppression.",
+    "Trainee can view alarms/history but ack returns 403; witness/instructor can ack/shelve; only engineer commits suggestions."
+  ],
+  "errors": [
+    "ALM-E003: source/suppressWhen type error or unknown tag; ALM-E004: ackWriteTag is not a Bool or does not exist.",
+    "ALM-E008: suggestion commit after the file changed since preview (etag mismatch) or with a conflict item — preview again and re-tick, never overwrite silently.",
+    "ALM-W002: ack is recorded but writing ackWriteTag to the PLC failed — check tag write ownership/permissions."
+  ],
+  "limits": [
+    "The engine runs on sim time, not wall clock: the same value sequence yields the same event sequence and replay hash.",
+    "@ALM:<id>.state is not yet wired into test/HMI expressions (P6.4.2); read state via panel/API/stateOf.",
+    "Chattering/standing statistics and alarm rationalisation are not in P6.4.1."
+  ]
+},
+  "alarm-diagnostics": {
+  "title": "ALM-* diagnostic codes",
+  "purpose": "Explains ALM-* codes when alarms.yaml is broken, ack/shelve is invalid, or a suggestion commit conflicts.",
+  "when": "When project opening is blocked by alarms.yaml, the Alarm panel shows a diagnostic, or API/CLI returns an ALM-* code.",
+  "steps": [
+    "Read the code, line/column and hint; fix definitions for ALM-E001/E002 and source/ackWriteTag for ALM-E003/E004.",
+    "For ack/shelve errors, check the current state in the panel before retrying.",
+    "For suggestion commit errors, preview again for a fresh etag and untick conflict items."
+  ],
+  "statuses": [
+    "ALM-E001 strict schema (including misspelled unknown keys), E002 duplicate id/unknown class, E003 bad source, E004 bad ackWriteTag.",
+    "ALM-E005 invalid shelve, E006 ack in wrong state, E007 unknown alarm, E008 commit conflict/etag.",
+    "ALM-W001 duplicate-id suggestion conflict, W002 ackWriteTag write failed after ack."
+  ],
+  "errors": [
+    "Editing alarms.yaml into a broken state while the project is open keeps the previous definitions and shows diagnostics in Problems/panel without crashing the simulation.",
+    "Do not hand-edit alarm history in the DB: triggers block UPDATE/DELETE (STO-E002); history is append-only evidence."
+  ],
+  "limits": [
+    "Alarm diagnostics do not replace FAT conclusions; alarms are operator warnings in simulation and real thresholds need field data."
+  ]
+}
 };

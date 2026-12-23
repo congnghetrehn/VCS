@@ -123,6 +123,9 @@ importers:
       '@fastify/websocket':
         specifier: 11.3.7
         version: 11.3.7
+      '@vcs/alarms':
+        specifier: workspace:*
+        version: link:../../packages/alarms
       '@vcs/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis
@@ -210,6 +213,9 @@ importers:
       '@fastify/websocket':
         specifier: 11.3.7
         version: 11.3.7
+      '@vcs/alarms':
+        specifier: workspace:*
+        version: link:../../packages/alarms
       '@vcs/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis
@@ -377,6 +383,21 @@ importers:
       yazl:
         specifier: 3.3.1
         version: 3.3.1
+
+  packages/alarms:
+    dependencies:
+      '@vcs/expr':
+        specifier: workspace:*
+        version: link:../expr
+      '@vcs/kernel':
+        specifier: workspace:*
+        version: link:../kernel
+      '@vcs/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
 
   packages/analysis:
     dependencies:

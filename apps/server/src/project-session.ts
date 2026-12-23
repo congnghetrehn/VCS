@@ -96,6 +96,9 @@ import { BuilderService } from './builder-service.js';
 import { registerVerifyBuilderRoutes } from './routes/v1/verify-builder.js';
 import { registerVerifyRunsRoutes } from './routes/v1/verify-runs.js';
 import { WorkspaceError } from './workspace.js';
+import { AlarmService, loadAlarmsFile } from './alarm-service.js';
+import { registerAlarmRoutes } from './routes/v1/alarms.js';
+import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
 export const SESSION_CLOSE_TIMEOUT_MS = 5000;
@@ -121,6 +124,9 @@ export interface ValidatedProject {
   model: ProjectModel;
   plc: PlcLoadResult | null;
   commsFile: CommsFile | undefined;
+  /** alarms/alarms.yaml đã validate (P6.4.1); vắng file = rỗng. */
+  alarmsFile: AlarmsFile;
+  alarmsEtag: string | null;
   diagnostics: Diagnostic[];
 }
 
@@ -167,10 +173,18 @@ export async function validateProject(
       commsFile = parsed.file;
     }
   }
+  // Alarm definitions (P6.4.1 Q1/Q3): hỏng = chặn mở như comms —
+  // alarm sai lặng nguy hiểm hơn không mở được dự án.
+  const alarms = await loadAlarmsFile(dir, model.catalog.all(), model.plant ?? []);
+  if (alarms.diagnostics.length > 0) {
+    throw new ProjectInvalidError(alarms.diagnostics);
+  }
   return {
     model,
     plc,
     commsFile,
+    alarmsFile: alarms.file,
+    alarmsEtag: alarms.etag,
     diagnostics: [...model.diagnostics, ...(plc?.diagnostics ?? [])],
   };
 }
@@ -218,6 +232,7 @@ export class ProjectSession {
   readonly builder: BuilderService;
   readonly snapshots: SnapshotService;
   readonly diagnosticsRing: DiagnosticsRing;
+  readonly alarms: AlarmService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -265,6 +280,7 @@ export class ProjectSession {
       builder: BuilderService;
       snapshots: SnapshotService;
       diagnosticsRing: DiagnosticsRing;
+      alarms: AlarmService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -306,6 +322,7 @@ export class ProjectSession {
     this.builder = parts.builder;
     this.snapshots = parts.snapshots;
     this.diagnosticsRing = parts.diagnosticsRing;
+    this.alarms = parts.alarms;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -349,6 +366,7 @@ export class ProjectSession {
         this.verify.diagnostics(),
         this.fat.diagnostics(),
         this.reports.diagnostics(),
+        this.alarms.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -411,7 +429,7 @@ export class ProjectSession {
     validated: ValidatedProject | undefined,
     registerCleanup: (close: () => void | Promise<void>) => void,
   ): Promise<ProjectSession> {
-    const { model, plc, commsFile } =
+    const { model, plc, commsFile, alarmsFile, alarmsEtag } =
       validated ?? (await validateProject(dir, { noComms: deps.noComms ?? false }));
     const bundle = await createSimulation(model, {
       extensions: [
@@ -487,6 +505,31 @@ export class ProjectSession {
     registerCleanup(() => {
       hub.stop('project closing');
     });
+    const alarms = new AlarmService({
+      dir,
+      tags: model.catalog.all(),
+      equipment: model.plant ?? [],
+      repo,
+      audit: auditSink,
+      publish: (topic, type, data) => {
+        hub.eventBus.publish(topic, type, data);
+      },
+      readTag: (name) => {
+        try {
+          return service.broker.read(name).value;
+        } catch {
+          return undefined;
+        }
+      },
+      writeTag: (name, value) => {
+        const r = service.broker.write(name, value, 'gateway', { journalSource: 'gateway' });
+        if (!r.ok) throw new Error(r.message);
+      },
+      initialFile: alarmsFile,
+      initialEtag: alarmsEtag,
+    });
+    bundle.sim.register('gateways', alarms.engine);
+    hub.setSnapshotProvider('alarms', () => alarms.snapshot());
     const data = new DataService(dir);
     const sources = new SourceService(dir, { data });
     const consistency = new ConsistencyService(dir);
@@ -551,6 +594,20 @@ export class ProjectSession {
     }));
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
+      if (change.path.startsWith('alarms/')) {
+        void alarms.reload().then(() => {
+          hub.eventBus.publish('problems', 'problems.snapshot', {
+            items: dedupeCeOrphanProblems(
+              aggregateProblems([
+                model.diagnostics,
+                service.projectDiagnostics,
+                alarms.diagnostics(),
+              ]),
+              designReview.suppressedOrphans(),
+            ),
+          });
+        });
+      }
       data.invalidate();
       runStore.baseline.invalidate();
       consistency.invalidate();
@@ -573,6 +630,7 @@ export class ProjectSession {
             verify.diagnostics(),
             fat.diagnostics(),
             reports.diagnostics(),
+            alarms.diagnostics(),
           ]),
           designReview.suppressedOrphans(),
         ),
@@ -620,6 +678,7 @@ export class ProjectSession {
       cpuCommand: (cpuId, action) => manager.cpuCommand(cpuId, action),
       files, projectDir: dir,
       baselineAttachment: () => runStore.baseline.attachment(),
+      suspendAlarmHistory: () => alarms.suspendHistory(),
     });
     const runEvents = new RunEventsService({ service, repo, ring: diagnosticsRing });
     const snapshots = new SnapshotService({ dir, service, artifacts, audit: auditSink });
@@ -682,6 +741,7 @@ export class ProjectSession {
       builder,
       snapshots,
       diagnosticsRing,
+      alarms,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -702,6 +762,18 @@ export class ProjectSession {
     const fastify = this.routes;
     const { auth, config } = this.#deps;
     registerFilesRoutes(fastify, { files: this.files, auth, audit: auditSink });
+    registerAlarmRoutes(fastify, {
+      alarms: this.alarms,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: 'alarms/alarms.yaml',
+          etag: null,
+        });
+      },
+    });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });
     registerAuditRoutes(fastify, { repo: this.repo, auth });
     registerBaselinesRoutes(fastify, {

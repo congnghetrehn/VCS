@@ -71,6 +71,7 @@ import { loopcheckGenerateCommand, loopcheckValidateCommand } from './loopcheck.
 import { equivalenceRunCommand, equivalenceValidateCommand } from './equivalence.js';
 import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './mutation.js';
 import { intakeDiffCommand, intakeDiffVerifyCommand, intakeDoctorCommand, intakeInspectCommand } from './intake.js';
+import { alarmsSuggestCommand, alarmsValidateCommand } from './alarms.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1268,6 +1269,26 @@ export function createProgram(): Command {
     .option('--json', 'in JSON')
     .action(async (file: string | undefined, opts: { json?: boolean }) => {
       process.exitCode = await intakeDiffVerifyCommand(file, opts);
+    });
+
+  const alarms = program
+    .command('alarms')
+    .description('Alarm engine lõi (M6.4, P6.4.1; parity API /api/v1/alarms)');
+  alarms
+    .command('validate')
+    .description('Kiểm alarms/alarms.yaml strict + source (exit 0 đạt, 2 định nghĩa lỗi, 3 không đọc được dự án)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await alarmsValidateCommand(dir, opts);
+    });
+  alarms
+    .command('suggest')
+    .description('Preview gợi ý alarm từ tag/C&E, không ghi file (exit 0 preview, 2 alarms.yaml lỗi, 3 không đọc được dự án)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--json', 'in JSON')
+    .action(async (dir: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await alarmsSuggestCommand(dir, opts);
     });
 
   return program;

@@ -4,6 +4,16 @@
 
 | Mã | Mức | Tiêu đề | Gợi ý |
 | --- | --- | --- | --- |
+| `ALM-E001` | error | Định nghĩa alarms.yaml không hợp lệ (schema strict) | Sửa alarms/alarms.yaml theo schema: khóa lạ là lỗi (kiểm chính tả trường), loại analog bắt buộc limit, deviation bắt buộc setpoint, deadband không lớn hơn limit với deviation/rate. Xem docs/plans/P6.4.1.md mục 4. |
+| `ALM-E002` | error | Trùng id alarm hoặc lớp alarm không tồn tại | Đổi id trùng (so không phân biệt hoa/thường) hoặc khai lớp trong classes trước khi tham chiếu. |
+| `ALM-E003` | error | Biểu thức nguồn/suppressWhen của alarm không biên dịch được hoặc sai kiểu | source loại analog/rate/deviation phải ra số, discrete/expr/suppressWhen phải ra boolean; kiểm tên tag/$EQ.role trong source. |
+| `ALM-E004` | error | ackWriteTag không tồn tại hoặc không phải Bool | ackWriteTag phải là tag Bool có trong catalog; sửa tên hoặc bỏ trường này. |
+| `ALM-E005` | error | Shelve không hợp lệ (alarm không shelvable hoặc thời hạn sai) | Chỉ shelve alarm khai shelvable: true với thời hạn dương; muốn shelve thì sửa định nghĩa alarms.yaml (engineer). |
+| `ALM-E006` | error | Ack không hợp lệ ở trạng thái hiện tại | Chỉ ack được alarm active-unack hoặc cleared-unack; alarm normal/active-ack không có gì để xác nhận. |
+| `ALM-E007` | error | Alarm không tồn tại | Kiểm id alarm trong alarms/alarms.yaml; danh sách hiện hành qua GET /api/v1/alarms. |
+| `ALM-E008` | error | Commit gợi ý alarm xung đột hoặc file đã đổi từ preview | Chỉ commit mục preview không conflict và etag alarms.yaml khớp lúc preview; preview lại rồi tick lại, không ghi đè lặng. |
+| `ALM-W001` | warning | Gợi ý alarm trùng id hiện có (conflict, không commit được) | Đổi id trong alarms.yaml hoặc bỏ mục gợi ý này; preview không tự ghi đè định nghĩa đang chạy. |
+| `ALM-W002` | warning | Ghi ackWriteTag thất bại | Ack đã ghi lịch sử nhưng ghi tag xác nhận cho PLC lỗi; kiểm quyền ghi/owner của tag và trạng thái controller. |
 | `AUTH-E001` | error | Chưa xác thực hoặc token vai trò không hợp lệ | Gửi Bearer token vai trò (vcs_<role>_…) hợp lệ, hoặc kết nối từ localhost. Token tạo ở workspace.yaml (chỉ lưu băm scrypt). |
 | `AUTH-E002` | error | Vai trò hiện tại không có quyền cho thao tác này | Đăng nhập bằng vai trò có quyền theo ma trận docs/specs/M6-webapp-spec.md/§3.4 (vd sửa định nghĩa cần engineer). |
 | `AUTH-E003` | error | Bind ngoài loopback nhưng chưa cấu hình token vai trò nào | Cấu hình ít nhất một token vai trò trong workspace.yaml (auth.tokens) trước khi bind ngoài 127.0.0.1, hoặc bind lại localhost. |

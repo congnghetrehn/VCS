@@ -9,8 +9,9 @@ import { RunTabs } from '../run/RunTabs.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
+import { AlarmPanel } from '../components/AlarmPanel.js';
 
-const SOURCES = ['plant', 'audit', 'journal', 'diagnostic'];
+const SOURCES = ['plant', 'audit', 'journal', 'diagnostic', 'alarm'];
 const CATEGORIES = [
   'state', 'fault', 'alarm', 'write', 'source', 'control',
   'snapshot', 'runtime', 'assert', 'audit', 'diagnostic', 'info',
@@ -84,6 +85,7 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'run.events.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'run.events.subtitle')}</p>
       <RunTabs lang={lang} projectId={projectId} active="events" navigate={navigate} />
+      <AlarmPanel lang={lang} />
       {error !== null && (
         <Alert level="error" lang={lang} testId="events-error">
           {error}
@@ -166,7 +168,7 @@ export default function RunEventsView({ lang, projectId, navigate }: RouteViewPr
           <p className="mt-3 text-sm" data-testid="events-total">
             {t(lang, 'run.events.total')}: {view.total} · plant {view.counts.bySource['plant'] ?? 0} ·
             audit {view.counts.bySource['audit'] ?? 0} · journal {view.counts.bySource['journal'] ?? 0} ·
-            diagnostic {view.counts.bySource['diagnostic'] ?? 0}
+            diagnostic {view.counts.bySource['diagnostic'] ?? 0} · alarm {view.counts.bySource['alarm'] ?? 0}
           </p>
           {view.truncated && <p className="mt-1 text-sm text-muted">{t(lang, 'run.events.truncated')}</p>}
           {view.notes.map((note) => (

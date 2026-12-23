@@ -86,6 +86,8 @@ export interface RecordingServiceDeps {
   /** P6.2.5 preview: thư mục dự án để dựng bundle tươi chạy test nháp. */
   projectDir?: string;
   /** P6.3.6 Q2: gắn baseline cho run record/replay như run test. */
+  /** Gate P6.4.1: replay không nhân đôi alarms_history (transition không-actor). */
+  suspendAlarmHistory?: () => () => void;
   baselineAttachment?: () => {
     baselineId?: string;
     selectionBaseline: { state: string; definitionHash: string; baselineId?: string; baselineLabel?: string };
@@ -379,6 +381,15 @@ export class RecordingService {
    * pause sim, khôi phục snapshot gốc, áp journal, so hash. Hàng runs
    * kind=replay + audit recording.replayed ghi cả khi lệch hash.
    */
+  async #withAlarmHistorySuspended<T>(fn: () => Promise<T>): Promise<T> {
+    const resume = this.#deps.suspendAlarmHistory?.();
+    try {
+      return await fn();
+    } finally {
+      resume?.();
+    }
+  }
+
   async replay(
     ctx: AuthContext,
     id: string,
@@ -406,11 +417,11 @@ export class RecordingService {
     });
     this.#deps.service?.pause();
     try {
-      const result = await replayRecording(this.#deps.bundle, file, {
+      const result = await this.#withAlarmHistorySuspended(() => replayRecording(this.#deps.bundle, file, {
         applier: this.#applier(),
         ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
         ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
-      });
+      }));
       const ended = this.#nowIso();
       this.#deps.repo.updateRun(runId, {
         status: result.status === 'mismatch' ? 'error' : 'done',
@@ -697,13 +708,13 @@ export class RecordingService {
       snapshotError = err instanceof Error ? err.message : String(err);
     }
     try {
-      const { result, trace } = await replayRecordingWithTrace(this.#deps.bundle, file, {
+      const { result, trace } = await this.#withAlarmHistorySuspended(() => replayRecordingWithTrace(this.#deps.bundle, file, {
         applier: this.#applier(),
         captureTrace: true,
         createdAt: this.#nowIso(),
         ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
         ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
-      });
+      }));
       if (trace === undefined) throw new Error('derive-trace không sinh trace');
       const artifact = await this.#deps.artifacts.put(
         gzipSync(Buffer.from(serializeRecordingTrace(trace), 'utf8')),
@@ -882,7 +893,7 @@ export class RecordingService {
     this.#deps.service?.pause();
     const until = offset >= file.footer.totalSteps ? file.footer.totalSteps : offset + 1;
     try {
-      const { result, stepsReplayed } = await replayRecordingWithTrace(
+      const { result, stepsReplayed } = await this.#withAlarmHistorySuspended(() => replayRecordingWithTrace(
         this.#deps.bundle,
         file,
         {
@@ -891,7 +902,7 @@ export class RecordingService {
           ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
           ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
         },
-      );
+      ));
       this.#deps.audit?.({
         actor: ctx.actor, role: ctx.role, action: 'recording.seek', entity: id,
         detail: { offset, stepsReplayed, deterministic: result.deterministic },

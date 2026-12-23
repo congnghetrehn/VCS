@@ -10,6 +10,9 @@ export { StoreRepo, newRecordId } from './repo.js';
 export type {
   ArtifactRecord,
   AuditRecord,
+  AlarmHistoryKind,
+  AlarmHistoryState,
+  AlarmHistoryRecord,
   BaselineRecord,
   BaselineGateVerdict,
   FatDeviationRecord,

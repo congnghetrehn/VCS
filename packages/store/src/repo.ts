@@ -114,6 +114,41 @@ const auditRowSchema = z.object({
   detail_json: z.string().nullable(),
 });
 
+// --- Alarm history (P6.4.1 Q2=A, append-only) ------------------------------------
+
+export type AlarmHistoryKind =
+  | 'activated' | 'cleared' | 'acknowledged' | 'returned'
+  | 'shelved' | 'unshelved' | 'suppressed' | 'unsuppressed';
+export type AlarmHistoryState = 'normal' | 'active-unack' | 'active-ack' | 'cleared-unack';
+
+export interface AlarmHistoryRecord {
+  id: number;
+  alarmId: string;
+  kind: AlarmHistoryKind;
+  fromState: AlarmHistoryState;
+  toState: AlarmHistoryState;
+  simMs: number;
+  wallAt: string;
+  actor?: string | undefined;
+  role?: Role | undefined;
+  value?: number | boolean | undefined;
+  detail?: string | undefined;
+}
+
+const alarmHistoryRowSchema = z.object({
+  id: z.number(),
+  alarm_id: z.string(),
+  kind: z.enum(['activated', 'cleared', 'acknowledged', 'returned', 'shelved', 'unshelved', 'suppressed', 'unsuppressed']),
+  from_state: z.enum(['normal', 'active-unack', 'active-ack', 'cleared-unack']),
+  to_state: z.enum(['normal', 'active-unack', 'active-ack', 'cleared-unack']),
+  sim_ms: z.number(),
+  wall_at: z.string(),
+  actor: optStr,
+  role: z.string().nullable().transform((v) => (v === null ? undefined : roleSchema.parse(v))),
+  value_json: z.string().nullable(),
+  detail: optStr,
+});
+
 // --- Append-only entities ---------------------------------------------------------
 
 export type BaselineGateVerdict = 'pass' | 'waived' | 'warn';
@@ -682,6 +717,92 @@ export class StoreRepo {
         action: r.action,
         entity: r.entity,
         detail: parseJson(r.detail_json, `audit ${String(r.id)} detail`),
+      };
+    });
+    return { items, total, limit: opts.limit, offset: opts.offset };
+  }
+
+  // alarms_history (append-only: chỉ append + đọc, trigger v8 chặn sửa/xóa)
+  appendAlarmHistory(input: {
+    alarmId: string;
+    kind: AlarmHistoryKind;
+    fromState: AlarmHistoryState;
+    toState: AlarmHistoryState;
+    simMs: number;
+    wallAt?: string | undefined;
+    actor?: string | undefined;
+    role?: Role | undefined;
+    value?: number | boolean | undefined;
+    detail?: string | undefined;
+  }): AlarmHistoryRecord {
+    const wallAt = input.wallAt ?? this.#iso();
+    let id = 0;
+    try {
+      const r = this.#driver
+        .prepare(
+          'INSERT INTO alarms_history(alarm_id,kind,from_state,to_state,sim_ms,wall_at,actor,role,value_json,detail) VALUES (?,?,?,?,?,?,?,?,?,?)',
+        )
+        .run(
+          input.alarmId, input.kind, input.fromState, input.toState, input.simMs,
+          wallAt, input.actor ?? null, input.role ?? null,
+          input.value === undefined ? null : JSON.stringify(input.value),
+          input.detail ?? null,
+        );
+      id = r.lastInsertRowid;
+    } catch (err) {
+      throw asStoreError(err, `ghi lịch sử alarm '${input.alarmId}' (${input.kind})`);
+    }
+    return {
+      id,
+      alarmId: input.alarmId,
+      kind: input.kind,
+      fromState: input.fromState,
+      toState: input.toState,
+      simMs: input.simMs,
+      wallAt,
+      actor: input.actor,
+      role: input.role,
+      ...(input.value !== undefined ? { value: input.value } : {}),
+      detail: input.detail,
+    };
+  }
+
+  listAlarmHistory(opts: {
+    limit: number;
+    offset: number;
+    alarmId?: string | undefined;
+    kind?: AlarmHistoryKind | undefined;
+    simFromMs?: number | undefined;
+    simToMs?: number | undefined;
+  }): Page<AlarmHistoryRecord> {
+    const where: string[] = [];
+    const params: SqlParam[] = [];
+    if (opts.alarmId !== undefined) { where.push('alarm_id=?'); params.push(opts.alarmId); }
+    if (opts.kind !== undefined) { where.push('kind=?'); params.push(opts.kind); }
+    if (opts.simFromMs !== undefined) { where.push('sim_ms>=?'); params.push(opts.simFromMs); }
+    if (opts.simToMs !== undefined) { where.push('sim_ms<=?'); params.push(opts.simToMs); }
+    const clause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
+    const total = (
+      this.#driver.prepare(`SELECT COUNT(*) AS n FROM alarms_history ${clause}`).get(...params) as { n: number }
+    ).n;
+    const rows = this.#driver
+      .prepare(`SELECT * FROM alarms_history ${clause} ORDER BY id DESC LIMIT ? OFFSET ?`)
+      .all(...params, opts.limit, opts.offset);
+    const items = rows.map((row) => {
+      const r = alarmHistoryRowSchema.parse(row);
+      const value = parseJson(r.value_json, `alarms_history ${String(r.id)} value`);
+      return {
+        id: r.id,
+        alarmId: r.alarm_id,
+        kind: r.kind,
+        fromState: r.from_state,
+        toState: r.to_state,
+        simMs: r.sim_ms,
+        wallAt: r.wall_at,
+        actor: r.actor,
+        role: r.role,
+        ...(typeof value === 'number' || typeof value === 'boolean' ? { value } : {}),
+        detail: r.detail,
       };
     });
     return { items, total, limit: opts.limit, offset: opts.offset };

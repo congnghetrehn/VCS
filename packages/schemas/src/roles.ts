@@ -29,6 +29,10 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   force/injectFault, không ghi tag thường).
  * - cancelJob: hủy job (thao tác thay đổi trạng thái hệ thống).
  * - viewAudit: xem audit log (bằng chứng FAT — engineer + witness).
+ * - viewAlarms: xem alarm/lịch sử alarm (P6.4.1 Q2=A: cả trainee —
+ *   vận hành phải thấy alarm của mình, khác viewData dữ liệu kỹ thuật).
+ * - ackAlarm: xác nhận/shelve alarm (engineer/witness/instructor;
+ *   trainee chỉ xem, P6.4.1 Q2=A).
  * - manageWorkspace: tạo/mở/đóng/nạp lại/nhân bản/lưu trữ dự án
  *   (P6.0.3 Q1=A: chỉ engineer; witness/instructor xem danh sách qua
  *   viewData, trainee không thấy).
@@ -48,6 +52,8 @@ export const actionSchema = z.enum([
   'cancelJob',
   'viewAudit',
   'manageWorkspace',
+  'viewAlarms',
+  'ackAlarm',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -62,9 +68,18 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'createPunch',
     'observeHmi',
     'viewAudit',
+    'viewAlarms',
+    'ackAlarm',
   ]),
-  instructor: new Set<Action>(['viewData', 'controlSim', 'injectFault', 'observeHmi']),
-  trainee: new Set<Action>(['operateHmi', 'observeHmi', 'writeTag']),
+  instructor: new Set<Action>([
+    'viewData',
+    'controlSim',
+    'injectFault',
+    'observeHmi',
+    'viewAlarms',
+    'ackAlarm',
+  ]),
+  trainee: new Set<Action>(['operateHmi', 'observeHmi', 'writeTag', 'viewAlarms']),
 };
 
 /** Kiểm quyền thuần: vai `role` có được làm `action` không (§3.4). */

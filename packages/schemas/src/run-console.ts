@@ -15,7 +15,7 @@ import type { JournalEvent } from './recording.js';
 
 // --- Sự kiện hợp nhất -------------------------------------------------------
 
-export const runEventSourceSchema = z.enum(['plant', 'audit', 'journal', 'diagnostic']);
+export const runEventSourceSchema = z.enum(['plant', 'audit', 'journal', 'diagnostic', 'alarm']);
 export type RunEventSource = z.infer<typeof runEventSourceSchema>;
 
 export const runEventCategorySchema = z.enum([
@@ -155,6 +155,44 @@ export function projectAuditEvents(items: readonly AuditEventInput[]): RunEvent[
       summary: `${a.action} ${a.entity}`,
     };
     if (a.detail !== undefined) out.detail = a.detail;
+    return out;
+  });
+}
+
+export interface AlarmEventInput {
+  id: number;
+  alarmId: string;
+  kind: string;
+  fromState: string;
+  toState: string;
+  simMs: number;
+  wallAt: string;
+  actor?: string | undefined;
+  role?: string | undefined;
+  value?: number | boolean | undefined;
+  detail?: string | undefined;
+}
+
+/** Lịch sử alarm append-only → sự kiện hợp nhất (P6.4.1): cả hai trục
+ * thật (sim_ms + wall_at cùng hàng DB), category alarm. */
+export function projectAlarmEvents(items: readonly AlarmEventInput[]): RunEvent[] {
+  return items.map((a) => {
+    const out: RunEvent = {
+      id: `alarm:${String(a.id)}`,
+      source: 'alarm',
+      category: 'alarm',
+      kind: `alarm.${a.kind}`,
+      simTimeMs: a.simMs,
+      wallAt: a.wallAt,
+      severity: a.kind === 'activated' ? 'warning' : 'info',
+      summary: `${a.alarmId} ${a.kind}: ${a.fromState} → ${a.toState}`,
+    };
+    if (a.actor !== undefined) out.actor = a.actor;
+    if (a.role !== undefined) out.role = a.role;
+    const detail: Record<string, unknown> = {};
+    if (a.value !== undefined) detail['value'] = a.value;
+    if (a.detail !== undefined) detail['detail'] = a.detail;
+    if (Object.keys(detail).length > 0) out.detail = detail;
     return out;
   });
 }
@@ -381,7 +419,7 @@ export function countRunEvents(events: readonly RunEvent[]): {
   bySource: Record<RunEventSource, number>;
   byCategory: Partial<Record<RunEventCategory, number>>;
 } {
-  const bySource: Record<RunEventSource, number> = { plant: 0, audit: 0, journal: 0, diagnostic: 0 };
+  const bySource: Record<RunEventSource, number> = { plant: 0, audit: 0, journal: 0, diagnostic: 0, alarm: 0 };
   const byCategory: Partial<Record<RunEventCategory, number>> = {};
   for (const e of events) {
     bySource[e.source] += 1;

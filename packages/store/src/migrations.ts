@@ -16,8 +16,9 @@
 // 'mutation' vào CHECK (giữ dữ liệu/trigger/index, FK tắt ngoài
 // transaction + foreign_key_check ở runner) + mutation_results +
 // mutation_classifications chỉ-thêm;
-// alarms_history/calibrations/
-// training_sessions hoãn tới phase sở hữu. Forward-only:
+// v8 (P6.4.1, Q2=A docs/plans/P6.4.1.md) thêm alarms_history
+// chỉ-thêm + trigger chặn UPDATE/DELETE;
+// calibrations/training_sessions hoãn tới phase sở hữu. Forward-only:
 // thêm migration mới vào cuối mảng, KHÔNG sửa SQL đã phát hành (checksum
 // trong schema_migrations sẽ lệch → STO-E001 dừng ồn ào). Đổi schema là
 // tầng C (docs/AUTONOMY.md mục 2.10).
@@ -660,6 +661,33 @@ WHEN NOT EXISTS (SELECT 1 FROM run_delete_permits WHERE run_id = OLD.run_id)
 BEGIN SELECT RAISE(ABORT, 'STO-E002: mutation_classifications chỉ xóa cùng run qua đường engineer confirm + audit'); END;
 `;
 
+const SCHEMA_V8 = `
+CREATE TABLE IF NOT EXISTS alarms_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  alarm_id TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('activated','cleared','acknowledged','returned','shelved','unshelved','suppressed','unsuppressed')),
+  from_state TEXT NOT NULL CHECK (from_state IN ('normal','active-unack','active-ack','cleared-unack')),
+  to_state TEXT NOT NULL CHECK (to_state IN ('normal','active-unack','active-ack','cleared-unack')),
+  sim_ms INTEGER NOT NULL CHECK (sim_ms >= 0),
+  wall_at TEXT NOT NULL,
+  actor TEXT,
+  role TEXT,
+  value_json TEXT,
+  detail TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_alarms_history_alarm_sim ON alarms_history(alarm_id, sim_ms, id);
+CREATE INDEX IF NOT EXISTS idx_alarms_history_kind_sim ON alarms_history(kind, sim_ms, id);
+
+-- Lịch sử alarm chỉ-thêm tuyệt đối (P6.4.1 Q2=A): ack/shelve là hàng
+-- mới, không sửa/xóa hàng cũ kể cả công cụ ngoài mở DB.
+CREATE TRIGGER IF NOT EXISTS trg_alarms_history_no_update
+BEFORE UPDATE ON alarms_history
+BEGIN SELECT RAISE(ABORT, 'STO-E002: alarms_history là chỉ-thêm, không UPDATE được'); END;
+CREATE TRIGGER IF NOT EXISTS trg_alarms_history_no_delete
+BEFORE DELETE ON alarms_history
+BEGIN SELECT RAISE(ABORT, 'STO-E002: alarms_history là chỉ-thêm, không DELETE được'); END;
+`;
+
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, name: 'schema-v1-11-tables', sql: SCHEMA_V1 },
   { version: 2, name: 'schema-v2-runs-recordings-traces', sql: SCHEMA_V2 },
@@ -668,6 +696,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 5, name: 'schema-v5-fat-session-snapshot-deviation-punch', sql: SCHEMA_V5 },
   { version: 6, name: 'schema-v6-fat-witness-signatures-lite', sql: SCHEMA_V6 },
   { version: 7, name: 'schema-v7-mutation-runs-results-classifications', sql: SCHEMA_V7, foreignKeysOff: true },
+  { version: 8, name: 'schema-v8-alarms-history-append-only', sql: SCHEMA_V8 },
 ];
 
 export const LATEST_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]?.version ?? 0;

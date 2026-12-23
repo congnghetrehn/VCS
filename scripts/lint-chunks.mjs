@@ -15,7 +15,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const eslintBin = join(root, 'node_modules', 'eslint', 'bin', 'eslint.js');
 
 const CHUNKS = [
-  ['packages/analysis', 'packages/report', 'packages/schemas'],
+  ['packages/analysis', 'packages/report', 'packages/schemas', 'packages/alarms'],
   ['apps/server', 'apps/cli'],
   ['apps/web'],
   ['packages/kernel', 'packages/runtime-iec', 'packages/plant', 'packages/testing'],
