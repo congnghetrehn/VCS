@@ -1225,3 +1225,26 @@ Tiến độ P6.7.1 lúc ~20:02 +07 anh Tiến ơi — em Charmy báo ngắn ạ
 Đã có 3 commit: `69e907a` plan `docs/plans/P6.7.1.md` + SKILL-ux-ui-webapp vào repo; `6d0ba53` palette bản sắc + token nhóm/accent-2 + contrast 462 cặp + Button danger-outline; `8917057` (20:02) menu 6 nhóm workflow + tile màu nhóm + active route lồng — đúng taxonomy anh duyệt, libraries→Thiết kế, twin→Điều khiển. Bằng chứng kiểm kèm commit: menu test 8/8 passed, depcheck 789 module không vi phạm; lint từng báo 1 lỗi `'_order' is defined but never used` ở `menu.ts` đã sửa trước commit, log chạy lại sạch.
 
 Đang làm tiếp ngay lúc em kiểm: phân cấp nút primary trên các view (FatSessions/Projects/Reports/VerifyDashboard + i18n đang sửa dở trong worktree). Bước tiếp theo: xong phân cấp nút/raw button → chụp lại Help phần shell → gate độc lập FULL + probe → PR + CI/Windows → merge `develop` khi xanh. Em không hứa giờ xong; đổi stage, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ạ.
+
+## 2026-12-24 20:27 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~20:27 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 33 phút từ 19:54, vẫn ở stage implement (đoạn cuối), implementer đang hoạt động thật, không hang, không cổng chờ duyệt, chưa push branch/chưa mở PR.
+
+Mới từ lượt 20:02: thêm 3 commit, tổng 6 commit trên `m6/p6.7.1-ux-visual-hierarchy` — `46f2433` thẻ nhóm workflow dashboard + primary màu FAT/Verify/Reports/Projects + eyebrow/icon; `9f9e657` sửa vòng import `modules-view` lộ qua depcheck; `6003890` (20:13) raw button 276→39 ngoại lệ đã khai + phân cấp primary/segmented/danger-outline.
+
+Ngay lúc em kiểm đang chụp lại Help theo shell mới: 37 ảnh `apps/web/public/help/*.png` đã đổi trong worktree (mới nhất `twin-light.png` 20:26), kèm `content-vi.ts`/`content-en.ts`, `screenshots.ts` và e2e `shell.spec.ts`/`twin.spec.ts` đang sửa dở, chưa commit.
+
+Bước tiếp: commit Help/e2e → kiểm đích → gate độc lập FULL + probe đối kháng → push, PR + CI/Windows → merge `develop` khi xanh. Em không hứa giờ xong; đổi stage, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ạ.
+
+## 2026-12-24 20:52 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~20:52 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 58 phút từ 19:54, đã chuyển stage từ implement sang **gate độc lập FULL**, không hang, chưa có verdict/lỗi báo về.
+
+Implementer xong lúc ~20:29 với 8 commit trên `m6/p6.7.1-ux-visual-hierarchy`, tip `d477ce6`; hai commit mới từ lượt trước là `c02cdde` Help 3 lớp theo menu 6 nhóm workflow + chụp lại 37/38 screenshot và `d477ce6` STATE §88 + số liệu/ngoại lệ raw button. Gate chạy trên bản sao sạch `~/.cache/gate-p671` từ ~20:29: log đã ghi tới install, parity/i18n/contrast/ui-tokens/depcheck, typecheck, diagnostics, equipment, lint, build, bundle; unit shard 1 xong log lúc 20:43, shard 2 lúc 20:48, và ngay lúc em kiểm tiến trình `vitest run --shard=3/4` đang chạy thật, log shard 3 còn ghi lúc 20:53. Coordinator im là vì đang chờ gate con ạ.
+
+Bước tiếp: unit shard 3–4 + phần gate còn lại/probe đối kháng → verdict; FAIL thì sửa gốc rồi gate lại phần liên quan, PASS mới push branch, mở PR, chờ CI/Windows xanh rồi merge `develop`. Em không hứa giờ xong; gate đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 21:16 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~21:16 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 82 phút từ 19:54, đã qua stage khó nhất rồi: **gate độc lập FULL PASS, không chặn merge** trên tip `d477ce6`, giờ đang ở stage finisher, không hang, chưa có lỗi/cổng chờ duyệt.
+
+Bằng chứng mới từ lượt 20:54: gate chạy hết unit shard 3–4, integration và e2e probe (log cuối `16-e2e-probe-dom.log` ghi 21:11 +07), verdict PASS. Finisher khởi động ngay sau đó, đang hoạt động thật lúc em kiểm (chạy ~5 phút) và đã commit thêm `852d313` sửa số đếm Button/variant trên tip gate + ghi OQ-689 a11y menu disabled/drawer. Worktree sạch, chỉ còn 4 file `docs/test/T-002/*/build.bat` CRLF quen thuộc không đưa vào commit.
+
+Bước tiếp: push branch `m6/p6.7.1-ux-visual-hierarchy` → mở PR → chờ CI + Windows xanh đúng head → merge `develop` và verify. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
