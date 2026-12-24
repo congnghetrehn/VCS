@@ -1075,3 +1075,12 @@ Từ lượt 13:48: gate v2 đã chạy hết — shard 2: **1.945 passed / 1 sk
 Gate v3 trên tip mới: install `exit=0`, targeted **66/66 passed** (menu/registry/check-bundle/twin/twin-api — 3 lỗi v2 đã hết). Nhưng **shard 1 vòng 3: 1.527 passed / 1 failed**, lỗi mới nguyên văn ngắn: `FAIL apps/cli/src/commands/plant.test.ts … /bin/sh: 1: pnpm: not found` — test spawn `pnpm vcs plant run` mà shell con trong bản sao gate không thấy `pnpm` trên PATH; đây là dấu hiệu môi trường gate, coordinator cần chạy lại test/shard đó với PATH đúng để xác nhận, em chưa kết luận code đỏ ạ. Probe2-fix **34 PASS / 2 FAIL** từ lượt trước vẫn chưa thấy log chạy lại sau `4179abb`.
 
 Bước tiếp theo: hết shard 4 → chạy lại plant với PATH đúng + chốt probe2 → commit docs bổ sung → push branch → PR/CI/Windows → merge `develop` khi đủ điều kiện. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 14:38 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.6.1 lúc ~14:38 ạ: **đã qua gate, push branch và mở PR #201, đang chờ CI** — tổng khoảng **122 phút** kể từ lúc anh chốt A 12:36. Không treo, không chờ anh duyệt; coordinator đang chờ kiểm CI (process `sleep 270` rồi `gh run list` cho branch lúc em kiểm) ạ.
+
+Từ lượt 14:13: gate v3 shard 4 xong **1.798 passed** nhưng có **1 error** sau test witness/trainee preview; chạy lại plant với PATH đúng **35/35 passed** nên lỗi `pnpm: not found` đúng là môi trường gate. Coordinator đã commit sửa watcher Problems `8e325b4` + docs gate/OQ-679 `168b326`, push branch `m6/p6.6.1-3d-twin`. Gate v4 nhẹ trên tip mới: targeted **101/101 passed**, typecheck/parity/i18n khớp, bundle **ĐẠT** (index 305,5/350 KB gzip; twin lazy 156,5/200 KB), baseline hash 3 passed.
+
+**PR #201** (head `168b326`) đang OPEN: CI `check`, `test (ubuntu-latest, node 22)` và `integration (ubuntu-latest, node 22)` đều **SUCCESS**; còn `e2e (ubuntu, node 22)` **IN_PROGRESS** từ 14:21. Các job Windows trong run CI này đang **SKIPPED** — em chưa kết luận, coordinator cần xác nhận run Windows riêng theo quy trình trước merge ạ.
+
+Bước tiếp theo: e2e xong + xác nhận Windows → merge `develop` khi đủ điều kiện → báo cáo cuối kèm tổng hợp gate. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
