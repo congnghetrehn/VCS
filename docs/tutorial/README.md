@@ -61,16 +61,16 @@ G Changelog tutorial + tương thích phiên bản.
 |---|---|---|
 | 0 | [VCS là gì, workflow toàn cảnh](00-vcs-la-gi.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
 | 1 | [Cài, chạy, mở crusher, tour giao diện](01-cai-chay-mo-crusher.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
-| 2 | Project, workspace, baseline | Dự kiến P6.9.2 |
-| 3 | Nguồn dữ liệu và import IO list | Dự kiến P6.9.2 |
-| 4 | Equipment, topology, process model, packs | Dự kiến P6.9.2 |
-| 5 | Nhất quán và truy vết, design review | Dự kiến P6.9.2 |
-| 6 | Controller adapters, code, comms | Dự kiến P6.9.2 |
-| 7 | Rung intake (.zap21) | Dự kiến P6.9.2 |
-| 8 | Chạy mô phỏng | Dự kiến P6.9.2 |
-| 9 | Scope, trend, sự kiện | Dự kiến P6.9.2 |
-| 10 | Tiêm lỗi và alarm | Dự kiến P6.9.2 |
-| 11 | HMI, faceplate, kiosk | Dự kiến P6.9.2 |
+| 2 | [Project, workspace, baseline](02-project-workspace-baseline.md) | Đã viết (P6.9.2) |
+| 3 | [Nguồn dữ liệu và import IO list](03-nguon-du-lieu-import-io.md) | Đã viết (P6.9.2) |
+| 4 | [Equipment, topology, process model, packs](04-equipment-topology-process-packs.md) | Đã viết (P6.9.2) |
+| 5 | [Nhất quán và truy vết, design review](05-nhat-quan-truy-vet-design-review.md) | Đã viết (P6.9.2) |
+| 6 | [Controller adapters, code, comms](06-controller-adapters-code-comms.md) | Đã viết (P6.9.2) |
+| 7 | [Rung intake (.zap21)](07-rung-intake-zap21.md) | Đã viết (P6.9.2) |
+| 8 | [Chạy mô phỏng](08-chay-mo-phong.md) | Đã viết (P6.9.2) |
+| 9 | [Scope, trend, sự kiện](09-scope-trend-su-kien.md) | Đã viết (P6.9.2) |
+| 10 | [Tiêm lỗi và alarm](10-tiem-loi-alarm.md) | Đã viết (P6.9.2) |
+| 11 | [HMI, faceplate, kiosk](11-hmi-faceplate-kiosk.md) | Đã viết (P6.9.2) |
 | 12 | [Đọc ma trận C&E](12-doc-ma-tran-ce.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
 | 13 | Sinh và soạn test | Dự kiến P6.9.3 |
 | 14 | Kiểm chứng nâng cao | Dự kiến P6.9.3 |
