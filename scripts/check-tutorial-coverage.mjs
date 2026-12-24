@@ -1,0 +1,321 @@
+#!/usr/bin/env node
+// check-tutorial-coverage — đối chiếu docs/tutorial/coverage-matrix.md
+// với code thật (P6.9.1, plan docs/plans/P6.9.1.md mục 3).
+//
+// Kiểm chứng chéo (không hard-code kết quả):
+//   - Route: quét path:/legacyRoute()/ph() trong
+//     apps/web/src/modules/index.ts.
+//   - Help topic: quét topic('<id>', ...) trong
+//     apps/web/src/help/help-core.ts.
+//   - Lệnh CLI lá: quét cây .command() trong
+//     apps/cli/src/commands/index.ts (cùng cách check-parity.mjs).
+//   - Hàng shell trong ma trận là kiểm kê tay (menu/dock/phím tắt/
+//     theme/ngôn ngữ/kiosk): không parse nguồn, nhưng vẫn kiểm chương
+//     đích + loại bao phủ + waiver có lý do như mọi hàng khác.
+// Ma trận phải khai đủ mọi route/topic/CLI đúng một lần, không khai
+// định danh không có trong code, chương đích thuộc 0–21 hoặc phụ lục
+// A–G, loại bao phủ thuộc tập cho phép, hàng waiver phải có lý do
+// không rỗng. Kèm kiểm link/ảnh trong docs/tutorial/: link tương đối
+// phải trỏ file tồn tại, ảnh phải tồn tại và alt text không rỗng.
+//
+// Chạy: node scripts/check-tutorial-coverage.mjs
+//       [--root <dir>] [--matrix <file>] [--tutorial-dir <dir>]
+// Exit 0 khi khớp; exit 1 + danh sách lệch (đối tượng/vị trí/hướng sửa).
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const scriptDir = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+function argValue(name) {
+  const i = args.indexOf(name);
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : undefined;
+}
+const ROOT = resolve(argValue('--root') ?? join(scriptDir, '..'));
+const MATRIX = resolve(argValue('--matrix') ?? join(ROOT, 'docs/tutorial/coverage-matrix.md'));
+const TUTORIAL_DIR = resolve(argValue('--tutorial-dir') ?? join(ROOT, 'docs/tutorial'));
+
+const errors = [];
+function fail(object, location, fix) {
+  errors.push(`LỆCH: ${object} | vị trí: ${location} | hướng sửa: ${fix}`);
+}
+
+function read(rel) {
+  const abs = join(ROOT, rel);
+  if (!existsSync(abs)) {
+    fail(rel, abs, 'file nguồn phải tồn tại; kiểm lại đường dẫn hoặc khôi phục file');
+    return '';
+  }
+  return readFileSync(abs, 'utf8');
+}
+
+/** Route pattern từ registry module (path:/legacyRoute()/ph()). */
+function discoverRoutes() {
+  const text = read('apps/web/src/modules/index.ts');
+  const routes = [];
+  const re = /(?:path:\s*|legacyRoute\(\s*|ph\(\s*)'([^']+)'/g;
+  let m;
+  while ((m = re.exec(text)) !== null) routes.push(m[1]);
+  return routes;
+}
+
+/** Help topic id từ topic('<id>', ...) trong help-core. */
+function discoverHelpTopics() {
+  const text = read('apps/web/src/help/help-core.ts');
+  const topics = [];
+  const re = /\btopic\('([^']+)'/g;
+  let m;
+  while ((m = re.exec(text)) !== null) topics.push(m[1]);
+  return topics;
+}
+
+/** Lệnh CLI lá từ cây .command() (cùng thuật toán check-parity.mjs). */
+function discoverCli() {
+  const text = read('apps/cli/src/commands/index.ts');
+  const vars = new Map([['program', '']]);
+  const nodes = [];
+  const re = /(?:const\s+(\w+)\s*=\s*)?(\w+)\s*\.command\('([^']+)'\)/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const [, varName, receiver, name] = m;
+    if (!vars.has(receiver)) continue;
+    const parent = vars.get(receiver);
+    const path = parent === '' ? name : `${parent} ${name}`;
+    if (varName !== undefined) vars.set(varName, path);
+    nodes.push({ path, varName, parent, end: re.lastIndex });
+  }
+  const parents = new Set(nodes.map((n) => n.parent).filter((p) => p !== ''));
+  const leaves = [];
+  for (const node of nodes) {
+    if (!parents.has(node.path)) {
+      leaves.push(node.path);
+      continue;
+    }
+    if (node.varName !== undefined) {
+      const nextUseMatch = new RegExp(`\\b${node.varName}\\s*\\.command\\(`).exec(
+        text.slice(node.end),
+      );
+      const segment =
+        nextUseMatch === null
+          ? text.slice(node.end)
+          : text.slice(node.end, node.end + nextUseMatch.index);
+      if (segment.includes('.action(')) leaves.push(node.path);
+    }
+  }
+  return leaves.map((p) => `vcs ${p}`);
+}
+
+const KINDS = new Set(['route', 'help', 'cli', 'shell']);
+const COVERAGE_TYPES = new Set(['làm theo', 'bài phụ', 'tra cứu', 'giới hạn đã biết', 'waiver']);
+const STATUSES = new Set(['đã viết (P6.9.1)', 'dự kiến P6.9.2', 'dự kiến P6.9.3', 'waiver']);
+
+/** Tách hàng bảng Markdown theo | không nằm trong code span. */
+function splitRow(line) {
+  const cells = [];
+  let cur = '';
+  let inCode = false;
+  for (const ch of line.trim().replace(/^\||\|$/g, '')) {
+    if (ch === '`') inCode = !inCode;
+    if (ch === '|' && !inCode) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function parseMatrix() {
+  if (!existsSync(MATRIX)) {
+    fail('coverage-matrix.md', MATRIX, 'tạo ma trận bao phủ tutorial (P6.9.1)');
+    return [];
+  }
+  const rows = [];
+  const lines = readFileSync(MATRIX, 'utf8').split('\n');
+  lines.forEach((line, idx) => {
+    if (!line.startsWith('|')) return;
+    const cells = splitRow(line);
+    if (cells.length !== 6 || !KINDS.has(cells[0])) return;
+    const [kind, idCell, chapterCell, type, status, reason] = cells;
+    const idMatch = /^`([^`]+)`$/.exec(idCell);
+    if (idMatch === null) {
+      fail(
+        `hàng ${kind} dòng ${String(idx + 1)}`,
+        MATRIX,
+        'định danh phải nằm trong một code span, vd `/p/:p/dashboard`',
+      );
+      return;
+    }
+    rows.push({ kind, id: idMatch[1], chapterCell, type, status, reason, line: idx + 1 });
+  });
+  return rows;
+}
+
+function checkChapterCell(row) {
+  const refs = [
+    ...row.chapterCell.matchAll(/Chương\s+(\d+)/g),
+    ...row.chapterCell.matchAll(/Phụ lục\s+([A-Z])/g),
+  ];
+  if (refs.length === 0) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      'cột chương phải trỏ "Chương 0–21" hoặc "Phụ lục A–G"',
+    );
+    return;
+  }
+  for (const m of row.chapterCell.matchAll(/Chương\s+(\d+)/g)) {
+    const n = Number(m[1]);
+    if (n < 0 || n > 21) {
+      fail(
+        `${row.kind} \`${row.id}\``,
+        `${MATRIX}:${String(row.line)}`,
+        `chương ${String(n)} không tồn tại trong cấu trúc 0–21; sửa cột chương`,
+      );
+    }
+  }
+  for (const m of row.chapterCell.matchAll(/Phụ lục\s+([A-Z])/g)) {
+    if (!'ABCDEFG'.includes(m[1])) {
+      fail(
+        `${row.kind} \`${row.id}\``,
+        `${MATRIX}:${String(row.line)}`,
+        `phụ lục ${m[1]} không tồn tại trong cấu trúc A–G; sửa cột chương`,
+      );
+    }
+  }
+}
+
+function checkKind(kind, discovered, rows, sourceLabel) {
+  const inMatrix = new Map();
+  for (const row of rows.filter((r) => r.kind === kind)) {
+    if (inMatrix.has(row.id)) {
+      fail(
+        `${kind} \`${row.id}\``,
+        `${MATRIX}:${String(row.line)}`,
+        'định danh trùng dòng trong ma trận; giữ đúng một dòng',
+      );
+    }
+    inMatrix.set(row.id, row);
+  }
+  const discoveredSet = new Set(discovered);
+  for (const id of discovered) {
+    if (!inMatrix.has(id)) {
+      fail(
+        `${kind} \`${id}\``,
+        sourceLabel,
+        'chưa khai trong ma trận: thêm dòng với chương/bước + loại bao phủ, hoặc waiver kèm lý do',
+      );
+    }
+  }
+  for (const id of inMatrix.keys()) {
+    if (!discoveredSet.has(id)) {
+      fail(
+        `${kind} \`${id}\``,
+        MATRIX,
+        'ma trận khai định danh không có trong code (đã gỡ/đổi tên?); sửa hoặc xóa dòng kèm changelog tutorial',
+      );
+    }
+  }
+  return inMatrix.size;
+}
+
+/** Kiểm link/ảnh Markdown trong thư mục tutorial (đệ quy .md). */
+function checkTutorialLinks() {
+  if (!existsSync(TUTORIAL_DIR)) {
+    fail('docs/tutorial', TUTORIAL_DIR, 'thư mục tutorial phải tồn tại');
+    return { files: 0, links: 0, images: 0 };
+  }
+  const mdFiles = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      // File _*.md là khuôn/template chứa ví dụ cú pháp, không phải
+      // chương học — không kiểm link/ảnh trong đó.
+      else if (entry.name.endsWith('.md') && !entry.name.startsWith('_')) mdFiles.push(abs);
+    }
+  };
+  walk(TUTORIAL_DIR);
+  let links = 0;
+  let images = 0;
+  for (const file of mdFiles) {
+    const text = readFileSync(file, 'utf8');
+    // Ảnh ![alt](src) trước, rồi link [text](href) không phải ảnh.
+    for (const m of text.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)) {
+      images += 1;
+      const [, alt, src] = m;
+      if (alt.trim() === '') {
+        fail(`ảnh ${src}`, file, 'alt text rỗng; mô tả nội dung chính của ảnh');
+      }
+      checkRelativeTarget(file, src, 'ảnh');
+    }
+    for (const m of text.matchAll(/(?<!!)\[[^\]]*\]\(([^)\s]+)\)/g)) {
+      links += 1;
+      checkRelativeTarget(file, m[1], 'link');
+    }
+  }
+  return { files: mdFiles.length, links, images };
+}
+
+function checkRelativeTarget(fromFile, target, label) {
+  if (/^(https?:|mailto:|#)/.test(target)) return;
+  const pathPart = target.split('#')[0];
+  if (pathPart === '') return;
+  const abs = resolve(dirname(fromFile), decodeURIComponent(pathPart));
+  if (!existsSync(abs)) {
+    fail(`${label} ${target}`, fromFile, 'đích link/ảnh nội bộ không tồn tại; sửa đường dẫn hoặc tạo file');
+  }
+}
+
+const routes = discoverRoutes();
+const topics = discoverHelpTopics();
+const cli = discoverCli();
+const rows = parseMatrix();
+
+for (const row of rows) {
+  checkChapterCell(row);
+  if (!COVERAGE_TYPES.has(row.type)) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `loại bao phủ "${row.type}" không thuộc tập: ${[...COVERAGE_TYPES].join(' / ')}`,
+    );
+  }
+  if (!STATUSES.has(row.status)) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `trạng thái "${row.status}" không thuộc tập: ${[...STATUSES].join(' / ')}`,
+    );
+  }
+  if (row.type === 'waiver' && (row.reason === '' || row.reason === '—')) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      'hàng waiver thiếu lý do; ghi lý do không bao phủ ở cột cuối',
+    );
+  }
+}
+
+const routeCount = checkKind('route', routes, rows, 'apps/web/src/modules/index.ts');
+const helpCount = checkKind('help', topics, rows, 'apps/web/src/help/help-core.ts');
+const cliCount = checkKind('cli', cli, rows, 'apps/cli/src/commands/index.ts');
+const shellCount = rows.filter((r) => r.kind === 'shell').length;
+const linkStats = checkTutorialLinks();
+
+if (errors.length > 0) {
+  process.stdout.write(`check-tutorial-coverage: ${String(errors.length)} lệch\n`);
+  for (const e of errors) process.stdout.write(`${e}\n`);
+  process.exit(1);
+}
+process.stdout.write(
+  `check-tutorial-coverage: KHỚP — ma trận ${String(rows.length)} dòng ` +
+    `(route ${String(routeCount)}/${String(routes.length)}, help ${String(helpCount)}/${String(topics.length)}, ` +
+    `cli ${String(cliCount)}/${String(cli.length)}, shell ${String(shellCount)}); ` +
+    `tutorial ${String(linkStats.files)} file .md, ${String(linkStats.links)} link, ${String(linkStats.images)} ảnh đều tồn tại + alt không rỗng\n`,
+);
