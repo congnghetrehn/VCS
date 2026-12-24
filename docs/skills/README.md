@@ -10,7 +10,6 @@
 | [`SKILL-ui-pwa-hmi.md`](SKILL-ui-pwa-hmi.md) | Web UI, bảng thời gian thực, HMI/SVG designer, a11y, i18n, PWA | P0.6, P2.8, P3.8, P4.6–P4.8, P0.9 |
 | [`SKILL-siemens-integration.md`](SKILL-siemens-integration.md) | PLCSIM Advanced, TIA Openness, SimaticML, S7comm, OPC UA node id — **quy trình "sự thật trước"** | P4.4, P5.* (bắt buộc) |
 | [`SKILL-fat-and-reporting.md`](SKILL-fat-and-reporting.md) | Procedure/phiên/kết quả/punch/deviation/evidence/báo cáo FAT-SAT-loop-check, bất biến chỉ-thêm | P6.3.7–P6.3.10 (bắt buộc) |
-
 | [`SKILL-process-modeling.md`](SKILL-process-modeling.md) | Process Model Kit, đồ thị khối, vòng đại số, đơn vị, seed, Equipment Model DSL + golden, giới hạn modelApproved/FAT | P6.5.2–P6.5.5 (bắt buộc) |
 | [`SKILL-3d-twin.md`](SKILL-3d-twin.md) | 3D twin read-only, GLB/twin.yaml validator, binding node↔thiết bị/tag/alarm, ngân sách asset, fallback WebGL, giới hạn FAT | P6.6.1–P6.6.3 (bắt buộc) |
 

@@ -11,14 +11,14 @@ import {
   type TwinDef,
   type TwinNodeDef,
   type TwinResolvedNodeDto,
+  type TwinResolvedColors,
   type TwinResolvedSceneDto,
-  type TwinStateColors,
 } from '@vcs/schemas';
 import { parseTwinYamlWithSchema } from './yaml-safe.js';
 
 export const TWIN_REL_PATH = 'twin/twin.yaml';
 
-export const DEFAULT_TWIN_COLORS: Required<TwinStateColors> = {
+export const DEFAULT_TWIN_COLORS: TwinResolvedColors = {
   run: '#2e9e5b',
   stop: '#8a919c',
   fault: '#d64541',

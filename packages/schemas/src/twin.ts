@@ -145,6 +145,9 @@ export function twinDiag(
 
 // ---- DTO API /api/v1/twin (P6.6.1 Q2) ----
 
+/** Màu trạng thái đã giải đủ 6 khóa phía server (không undefined). */
+export type TwinResolvedColors = { [K in TwinNodeState]: string };
+
 export interface TwinResolvedSceneDto {
   model: string;
   background: string;
@@ -154,7 +157,7 @@ export interface TwinResolvedSceneDto {
     directional: number;
     directionalPosition: TwinVec3;
   };
-  colors: Required<TwinStateColors>;
+  colors: TwinResolvedColors;
 }
 
 export interface TwinResolvedNodeDto {
@@ -171,7 +174,7 @@ export interface TwinResolvedNodeDto {
     rotationDeg?: TwinVec3;
     scale?: TwinVec3;
   };
-  colors: Required<TwinStateColors>;
+  colors: TwinResolvedColors;
   decorative: boolean;
   /** Chỉ xuất hiện khi vai được thấy node internal. */
   internal?: boolean;

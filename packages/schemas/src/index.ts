@@ -942,6 +942,7 @@ export type {
   TwinNodeDef,
   TwinDef,
   TwinResolvedSceneDto,
+  TwinResolvedColors,
   TwinResolvedNodeDto,
   TwinModelStatsDto,
   TwinSceneDto,

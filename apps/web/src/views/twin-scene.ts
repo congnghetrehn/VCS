@@ -207,7 +207,7 @@ export async function mountTwinScene(
           new THREE.Vector3(scale?.[0] ?? 1, scale?.[1] ?? 1, scale?.[2] ?? 1),
         );
         instanced.setMatrixAt(index, matrix);
-        instanced.setColorAt(index, new THREE.Color(node.colors.unknown ?? '#5b7fa6'));
+        instanced.setColorAt(index, new THREE.Color(node.colors.unknown));
         targets.set(node.id, {
           nodeId: node.id,
           materials: [material],
@@ -227,7 +227,7 @@ export async function mountTwinScene(
         // Node procedural: hộp tại transform/lưới mặc định.
         const mesh = new THREE.Mesh(
           new THREE.BoxGeometry(1, 1, 1),
-          new THREE.MeshStandardMaterial({ color: node.colors.unknown ?? '#5b7fa6' }),
+          new THREE.MeshStandardMaterial({ color: node.colors.unknown }),
         );
         mesh.position.set(index * 2.5 - (nodes.length - 1) * 1.25, 0.5, 0);
         applyTransform(mesh, node, 0);

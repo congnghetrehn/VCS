@@ -82,7 +82,7 @@ export function twinNodeLive(
   }
   return {
     state,
-    color: node.colors[state] ?? '#5b7fa6',
+    color: node.colors[state],
     ...(tagValue !== undefined ? { tagValue } : {}),
     ...(alarm !== undefined ? { alarm } : {}),
   };
