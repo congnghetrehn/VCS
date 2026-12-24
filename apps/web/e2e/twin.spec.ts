@@ -1,13 +1,18 @@
-// E2E P6.6.1: 3D twin read-only trên bản sao tạm motor-interlock
-// (fixture twin/ synthetic GLB 96 tam giác đi kèm example): canvas
+// E2E P6.6.1+P6.6.2: 3D twin read-only + mapping editor + scene
+// nhiều model + behaviors trên bản sao tạm motor-interlock (fixture
+// twin/ synthetic 2 instance x 96 tam giác đi kèm example; bản sao
+// tạm thêm tag số OPEN_PCT/LEVEL + behavior valve/tank vì example
+// chỉ có tag Bool — repo example không đổi tag/baseline): canvas
 // WebGL render thật (headless swiftshader — không phải FPS GPU
-// thật), click node danh sách -> thông tin -> faceplate hiện có,
-// fallback list ?twinFallback=1, trainee API không nhận node
-// internal/yaml và PUT bị 403, route ghi bịa 404, axe 0
-// serious/critical, ảnh thật Help twin-light.png.
+// thật), mapping gợi ý không tự gán/validate/lưu etag/conflict 409,
+// behavior quay đổi theo simTime + van/tank/alarm panel, click node
+// danh sách -> thông tin -> faceplate hiện có, fallback list
+// ?twinFallback=1 vẫn mapping/behaviors, trainee API không nhận
+// node internal/yaml/catalog và PUT bị 403, route ghi bịa 404, axe
+// 0 serious/critical, ảnh thật Help twin-light.png.
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes, scryptSync } from 'node:crypto';
-import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -34,6 +39,53 @@ test.beforeAll(async () => {
     filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
   });
   await rm(join(projectDir, '.vcs'), { recursive: true, force: true });
+  // Bản sao tạm e2e: tag số + valve/tank (example repo chỉ tag Bool,
+  // không sửa example/baseline hash). Giá trị mặc định 0 -> van 0°,
+  // tank scaleY 0.100 theo công thức tính tay.
+  await appendFile(
+    join(projectDir, 'tags', 'tags.yaml'),
+    [
+      '  - name: OPEN_PCT',
+      '    type: Real',
+      '    area: M',
+      '    address: "%MD64"',
+      '    controller: PLC1',
+      '  - name: LEVEL',
+      '    type: Real',
+      '    area: M',
+      '    address: "%MD68"',
+      '    controller: PLC1',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  const twinYamlPath = join(projectDir, 'twin', 'twin.yaml');
+  const twinYaml = await readFile(twinYamlPath, 'utf8');
+  await writeFile(
+    twinYamlPath,
+    twinYaml +
+      [
+        '  - id: valve_m02',
+        '    kind: valve',
+        '    node: M02',
+        '    axis: z',
+        '    tag: OPEN_PCT',
+        '    inputMin: 0',
+        '    inputMax: 100',
+        '    minDeg: 0',
+        '    maxDeg: 90',
+        '  - id: tank_m02',
+        '    kind: tankLevel',
+        '    node: M02',
+        '    tag: LEVEL',
+        '    inputMin: 0',
+        '    inputMax: 10',
+        '    minScaleY: 0.1',
+        '    maxScaleY: 1',
+        '',
+      ].join('\n'),
+    'utf8',
+  );
   traineeToken = `vcs_trainee_${randomBytes(32).toString('hex')}`;
   await writeFile(
     join(root, 'workspace.yaml'),
@@ -89,7 +141,7 @@ async function expectAxeClean(page: Page): Promise<void> {
   expect(serious).toEqual([]);
 }
 
-test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc internal', async ({
+test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fallback/trainee lọc', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -98,10 +150,17 @@ test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc int
   await expect(page.getByTestId('twin-view')).toBeVisible();
   await expect(page.getByTestId('twin-readonly-banner')).toContainText('TWN-W001');
   await expect(page.getByTestId('twin-readonly-banner')).toContainText('synthetic');
-  await expect(page.getByTestId('twin-stats')).toContainText('96');
+  await expect(page.getByTestId('twin-stats')).toContainText('192');
+  await expect(page.getByTestId('twin-stats')).toContainText('lineA');
+  await expect(page.getByTestId('twin-stats')).toContainText('lineB');
   // Engineer thấy node internal demo; danh sách đủ node binding.
   await expect(page.getByTestId('twin-node-M01')).toBeVisible();
   await expect(page.getByTestId('twin-node-INTERNAL_DEMO')).toBeVisible();
+  await expect(page.getByTestId('twin-node-M02')).toBeVisible();
+  await expect(page.getByTestId('twin-behavior-spin_shaft')).toBeVisible();
+  await expect(page.getByTestId('twin-behavior-blink_fault')).toBeVisible();
+  await expect(page.getByTestId('twin-behavior-valve_m02')).toBeVisible();
+  await expect(page.getByTestId('twin-behavior-tank_m02')).toBeVisible();
   await expect(page.getByTestId('twin-node-list')).toContainText('RUN_FB');
 
   // Canvas WebGL thật: phần tử canvas + FPS đo hiện sau ~1s +
@@ -130,6 +189,54 @@ test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc int
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(helpDir, 'twin-light.png') });
 
+  // Behaviors: chạy sim ngắn -> góc quay đổi theo simTime; van/tank
+  // tại giá trị tag mặc định 0 -> 0.0°/scaleY 0.100 (tính tay).
+  await page.getByTestId('btn-run').click();
+  await expect
+    .poll(async () => page.getByTestId('twin-behavior-spin_shaft').textContent(), {
+      timeout: 15_000,
+    })
+    .not.toContain('0.0°');
+  await page.getByTestId('btn-pause').click();
+  await expect(page.getByTestId('twin-behavior-valve_m02')).toContainText('0.0°');
+  await expect(page.getByTestId('twin-behavior-tank_m02')).toContainText('scaleY 0.100');
+  await expect(page.getByTestId('twin-behavior-blink_fault')).toContainText('alarmBlink');
+
+  // Mapping editor: gợi ý chỉ điền nháp (chưa lưu), tìm/chọn tag số,
+  // preview, validate, chưa confirm thì Save disabled, confirm+save
+  // thành công; etag cũ dùng lại qua API -> 409 không ghi đè.
+  const dtoBefore = (await (
+    await fetch(`${BASE}/api/v1/twin`)
+  ).json()) as { etag: string };
+  await page.getByTestId('twin-node-M01').click();
+  await expect(page.getByTestId('twin-mapping')).toBeVisible();
+  await page.getByTestId('twin-suggestion-equipment-M01').click();
+  await expect(page.getByTestId('twin-mapping-notice')).toContainText('chưa lưu');
+  await page.getByTestId('twin-node-M02').click();
+  await expect(page.getByTestId('twin-mapping')).toContainText('lineB');
+  await page.getByTestId('twin-mapping-search').fill('OPEN');
+  await page.getByTestId('twin-mapping-tag').selectOption('OPEN_PCT');
+  await expect(page.getByTestId('twin-mapping-preview')).toContainText('OPEN_PCT');
+  await page.getByTestId('twin-mapping-validate').click();
+  await expect(page.getByTestId('twin-mapping-notice')).toContainText('hợp lệ');
+  await expect(page.getByTestId('twin-mapping-save')).toBeDisabled();
+  await page.getByTestId('twin-mapping-confirm').check();
+  await page.getByTestId('twin-mapping-save').click();
+  await expect(page.getByTestId('twin-mapping-notice')).toContainText('Đã lưu mapping');
+  await expect(page.getByTestId('twin-node-list')).toContainText('OPEN_PCT');
+  await expect(page.getByTestId('twin-detail')).toContainText('OPEN_PCT');
+  const conflict = await fetch(`${BASE}/api/v1/twin/mapping`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      etag: dtoBefore.etag,
+      nodeId: 'M02',
+      assignment: { tag: 'LEVEL' },
+      confirmed: true,
+    }),
+  });
+  expect(conflict.status).toBe(409);
+
   // Click node danh sách -> thông tin; M01 -> faceplate hiện có.
   await page.getByTestId('twin-node-FAULT_LAMP_NODE').click();
   await expect(page.getByTestId('twin-detail')).toContainText('FAULT_LAMP');
@@ -151,6 +258,8 @@ test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc int
   await expect(page.getByTestId('twin-canvas')).toHaveCount(0);
   await page.getByTestId('twin-node-M01_SHAFT').click();
   await expect(page.getByTestId('twin-detail')).toContainText('RUN_CMD');
+  await expect(page.getByTestId('twin-mapping')).toBeVisible();
+  await expect(page.getByTestId('twin-behaviors')).toBeVisible();
   await expectAxeClean(page);
 
   // Trainee: DTO không node internal/ghi chú/yaml; PUT/validate 403;
@@ -169,6 +278,20 @@ test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc int
   expect(JSON.stringify(traineeDto)).not.toContain('internalNote');
   expect(traineeDto.yaml).toBeUndefined();
 
+  const traineeCatalog = await fetch(`${BASE}/api/v1/twin/mapping-catalog`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(traineeCatalog.status).toBe(403);
+  const lineBModel = await fetch(`${BASE}/api/v1/twin/model?instance=lineB`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(lineBModel.status).toBe(200);
+  expect((await lineBModel.arrayBuffer()).byteLength).toBeGreaterThan(1_000);
+  const ghostModel = await fetch(`${BASE}/api/v1/twin/model?instance=ghost`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(ghostModel.status).toBe(404);
+
   const traineePut = await fetch(`${BASE}/api/v1/twin`, {
     method: 'PUT',
     headers: {
@@ -179,7 +302,7 @@ test('Twin P6.6.1: canvas render/click node/faceplate/fallback/trainee lọc int
   });
   expect(traineePut.status).toBe(403);
 
-  for (const path of ['/api/v1/twin/write', '/api/v1/twin/command', '/api/v1/twin/tags/RUN_CMD']) {
+  for (const path of ['/api/v1/twin/write', '/api/v1/twin/command', '/api/v1/twin/tags/RUN_CMD', '/api/v1/twin/behaviors/write']) {
     const res = await fetch(`${BASE}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

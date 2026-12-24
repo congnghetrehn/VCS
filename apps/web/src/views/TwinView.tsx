@@ -34,6 +34,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { subscribeRunTags, useRunStore } from '../run/run-store.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { useSimStore } from '../store.js';
 import { Alert } from '../ui/Alert.js';
 import { buttonClassName } from '../ui/Button.js';
 import {
@@ -138,7 +139,11 @@ export default function TwinView(props: RouteViewProps) {
       ),
     ]);
     const read = (): void => {
-      const { defs, values, simTimeMs: nextSimTimeMs } = useRunStore.getState();
+      const { defs, values, simTimeMs: runSimTimeMs } = useRunStore.getState();
+      // simTime chuẩn từ sim.state (tick cả khi không tag nào đổi —
+      // tags.delta rỗng không phát, rotate hằng phải vẫn quay theo
+      // simTime); run store chỉ fallback khi chưa có sim snapshot.
+      const nextSimTimeMs = useSimStore.getState().sim?.simTimeMs ?? runSimTimeMs;
       setSimTimeMs((prev) => (prev === nextSimTimeMs ? prev : nextSimTimeMs));
       const next = new Map<string, TagValue>();
       defs.forEach((def, i) => {
