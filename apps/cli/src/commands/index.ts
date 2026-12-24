@@ -79,6 +79,11 @@ import {
   packsListCommand,
   packsValidateCommand,
 } from './packs.js';
+import {
+  processGoldenCommand,
+  processRunCommand,
+  processValidateCommand,
+} from './process.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1325,6 +1330,53 @@ export function createProgram(): Command {
         process.exitCode = await trainingScoreCommand(scenario, events, opts);
       },
     );
+
+  const processCmd = program
+    .command('process')
+    .description('Process Kit + Equipment DSL (M6.5, P6.5.2; parity API /api/v1/process; chưa modelApproved)');
+  processCmd
+    .command('validate')
+    .description('Kiểm plant/process.yaml, file đồ thị hoặc pack (equipment DSL golden + process graph) (exit 0 đạt, 2 không hợp lệ, 3 không đọc được)')
+    .argument('[path]', 'thư mục dự án, file process.yaml hoặc pack zip/thư mục')
+    .option('--json', 'in JSON')
+    .action(async (path: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await processValidateCommand(path, opts);
+    });
+  processCmd
+    .command('run')
+    .description('Chạy đồ thị process step-test tất định (exit 0 đạt, 2 đồ thị/chạy lỗi, 3 tham số)')
+    .argument('[path]', 'thư mục dự án hoặc file process.yaml')
+    .option('--until <duration>', 'thời lượng mô phỏng 500ms|5s|2m (mặc định 5s)')
+    .option('--duration-ms <n>', 'thời lượng mô phỏng ms (ghi đè --until)')
+    .option('--step-ms <n>', 'ghi đè stepMs của đồ thị')
+    .option('--seed <n>', 'ghi đè seed (noise tất định theo seed)')
+    .option('--input <name=value>', 'giá trị đầu vào hằng (lặp được)', (v: string, acc: string[]) => [...acc, v], [] as string[])
+    .option('--probe <ids>', 'khối probe ngăn dấu phẩy (mặc định mọi khối)')
+    .option('--json', 'in JSON')
+    .action(
+      async (
+        path: string | undefined,
+        opts: {
+          until?: string;
+          durationMs?: string;
+          stepMs?: string;
+          seed?: string;
+          input?: string[];
+          probe?: string;
+          json?: boolean;
+        },
+      ) => {
+        process.exitCode = await processRunCommand(path, opts);
+      },
+    );
+  processCmd
+    .command('golden')
+    .description('Chạy golden timeline equipment DSL trong file/pack, kiểm hash (exit 0 pass, 2 fail/không hợp lệ, 3 không đọc được)')
+    .argument('[path]', 'file DSL yaml hoặc pack zip/thư mục')
+    .option('--json', 'in JSON')
+    .action(async (path: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await processGoldenCommand(path, opts);
+    });
 
   const packs = program
     .command('packs')
