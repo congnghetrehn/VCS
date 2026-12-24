@@ -1,11 +1,14 @@
 // Client REST /api/v1/twin — @vcs/web (P6.6.1 + P6.6.2 mapping/
-// scene nhiều model/behaviors). UI chỉ qua API/WS (guardrail
+// scene nhiều model/behaviors + P6.6.3 bookmark trạng thái xem).
+// UI chỉ qua API/WS (guardrail
 // Electron: token qua loadToken như packs/process); server ép quyền
 // thật — viewTwin xem mọi vai (DTO lọc internal), mapping catalog
 // engineer/instructor/witness, ghi twin.yaml/mapping chỉ engineer
 // xác nhận tường minh. Twin read-only: client này không có hàm ghi
 // tag/lệnh thiết bị.
 import type {
+  TwinBookmarkDef,
+  TwinBookmarksDto,
   TwinMappingAssignment,
   TwinMappingCatalogDto,
   TwinMappingValidateDto,
@@ -159,4 +162,20 @@ export async function fetchTwinModel(instanceId?: string): Promise<ArrayBuffer> 
     throw new TwinApiError(res.status, code, message);
   }
   return res.arrayBuffer();
+}
+
+/** Bookmark camera đã lọc vai phía server (internal không lộ vai thấp). */
+export function fetchTwinBookmarks(): Promise<TwinBookmarksDto> {
+  return requestJson<TwinBookmarksDto>('/api/v1/twin/bookmarks');
+}
+
+/** Ghi toàn bộ bookmark (engineer, etag atomic validate-trước-ghi). */
+export function putTwinBookmarks(
+  bookmarks: TwinBookmarkDef[],
+  etag?: string,
+): Promise<TwinBookmarksDto> {
+  return requestJson<TwinBookmarksDto>('/api/v1/twin/bookmarks', {
+    method: 'PUT',
+    body: { bookmarks, ...(etag !== undefined ? { etag } : {}) },
+  });
 }

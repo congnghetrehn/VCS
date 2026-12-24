@@ -1,6 +1,7 @@
 // Schema 3D twin read-only — @vcs/schemas (M6 §12, P6.6.1 Q1–Q3=A +
-// P6.6.2 Q1–Q3=A mapping/scene nhiều model/behaviors,
-// docs/plans/P6.6.2.md, docs/skills/SKILL-3d-twin.md). Chỉ hình dạng
+// P6.6.2 Q1–Q3=A mapping/scene nhiều model/behaviors + P6.6.3
+// Q1–Q3=A tương tác/behaviors mở rộng/rotate tích phân/bookmark,
+// docs/plans/P6.6.3.md, docs/skills/SKILL-3d-twin.md). Chỉ hình dạng
 // strict ở đây; ngữ nghĩa (GLB validator/ngân sách tổng, binding/
 // behavior theo catalog dự án, xung đột behavior, lọc vai internal,
 // trạng thái node) kiểm ở @vcs/twin + server. Twin tuyệt đối
@@ -114,6 +115,17 @@ export const twinSceneDefSchema = z.strictObject({
     })
     .optional(),
   colors: stateColors.optional(),
+  /**
+   * Tỉ lệ đo khoảng cách (P6.6.3 Q1): 1 đơn vị tọa độ scene =
+   * metersPerUnit mét (model mm khai 0.001). Tỉ lệ 0/âm/NaN bị
+   * schema chặn; vắng = 1 m/đơn vị, nhãn đơn vị `m`.
+   */
+  measure: z
+    .strictObject({
+      metersPerUnit: z.number().min(0.000000001).max(1_000_000),
+      unit: z.string().min(1).max(16).optional(),
+    })
+    .optional(),
 });
 export type TwinSceneDef = z.output<typeof twinSceneDefSchema>;
 
@@ -210,6 +222,46 @@ export const twinBehaviorSchema = z.discriminatedUnion('kind', [
     dutyPercent: z.number().min(10).max(90).optional(),
     color: color.optional(),
   }),
+  // P6.6.3 Q2 behaviors mở rộng — vẫn chỉ hiển thị read-only.
+  z.strictObject({
+    ...behaviorBase,
+    kind: z.literal('translate'),
+    axis: behaviorAxis,
+    tag: z.string().min(1).max(256),
+    unit: behaviorUnit,
+    inputMin: behaviorInputBound,
+    inputMax: behaviorInputBound,
+    /** Offset mét theo trục tại fraction 0/1, trần |offset| ≤ 1000 m. */
+    minOffsetM: z.number().min(-1000).max(1000),
+    maxOffsetM: z.number().min(-1000).max(1000),
+  }),
+  z.strictObject({
+    ...behaviorBase,
+    kind: z.literal('visibility'),
+    /** Đúng một trong alarmId/tag (tag Bool). */
+    alarmId: z.string().min(1).max(128).optional(),
+    tag: z.string().min(1).max(256).optional(),
+    /** Hiện khi nguồn active (mặc định) hay inactive. */
+    visibleWhen: z.enum(['active', 'inactive']).optional(),
+  }),
+  z.strictObject({
+    ...behaviorBase,
+    kind: z.literal('label'),
+    tag: z.string().min(1).max(256),
+    unit: behaviorUnit,
+    /** Template text thuần chứa đúng một `{value}` (lõi kiểm E008). */
+    template: z.string().min(1).max(200),
+  }),
+  z.strictObject({
+    ...behaviorBase,
+    kind: z.literal('hotspot'),
+    /** Đúng một trong alarmId/tag (tag Bool). */
+    alarmId: z.string().min(1).max(128).optional(),
+    tag: z.string().min(1).max(256).optional(),
+    /** Text điểm nóng khi active (text thuần, escape ở hiển thị). */
+    text: z.union([z.string().min(1).max(200), localized]),
+    color: color.optional(),
+  }),
 ]);
 export type TwinBehaviorDef = z.output<typeof twinBehaviorSchema>;
 export type TwinBehaviorKind = TwinBehaviorDef['kind'];
@@ -226,6 +278,46 @@ export const twinDefSchema = z.strictObject({
   behaviors: z.array(twinBehaviorSchema).max(500).optional(),
 });
 export type TwinDef = z.output<typeof twinDefSchema>;
+
+// ---- Bookmark camera theo dự án (P6.6.3 Q1) ----
+// Trạng thái XEM lưu twin/bookmarks.yaml: camera + selection/isolate/
+// ẩn kèm theo. Engineer ghi etag atomic validate-trước-ghi; đọc lọc
+// vai phía server (bookmark internal/ref internal bị lọc hẳn cho
+// witness/trainee). Không trường lệnh/ghi tag nào ở đây.
+
+export const TWIN_BOOKMARK_ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
+export const MAX_TWIN_BOOKMARKS = 100;
+
+export const twinBookmarkSchema = z.strictObject({
+  id: z.string().regex(TWIN_BOOKMARK_ID_RE),
+  name: z.string().min(1).max(120),
+  camera: z.strictObject({
+    position: vec3,
+    target: vec3,
+    fov: z.number().min(10).max(120).optional(),
+  }),
+  selectedNodeId: z.string().regex(TWIN_NODE_ID_RE).optional(),
+  isolatedNodeIds: z.array(z.string().regex(TWIN_NODE_ID_RE)).max(2000).optional(),
+  hiddenNodeIds: z.array(z.string().regex(TWIN_NODE_ID_RE)).max(2000).optional(),
+  isolatedInstanceId: z.string().regex(TWIN_NODE_ID_RE).optional(),
+  /** Bookmark nội bộ: chỉ engineer/instructor đọc; bắt buộc khi chứa ref internal. */
+  internal: z.boolean().optional(),
+});
+export type TwinBookmarkDef = z.output<typeof twinBookmarkSchema>;
+
+export const twinBookmarksFileSchema = z.strictObject({
+  kind: z.literal('twinBookmarks').optional(),
+  version: z.literal(1),
+  bookmarks: z.array(twinBookmarkSchema).max(MAX_TWIN_BOOKMARKS),
+});
+export type TwinBookmarksFile = z.output<typeof twinBookmarksFileSchema>;
+
+export interface TwinBookmarksDto {
+  etag?: string;
+  /** Đã lọc theo vai phía server (internal không lộ vai thấp). */
+  bookmarks: TwinBookmarkDef[];
+  diagnostics: Diagnostic[];
+}
 
 /** Diagnostic twin từ catalog (severity/hint một nguồn). */
 export function twinDiag(
@@ -285,6 +377,8 @@ export interface TwinResolvedSceneDto {
     directionalPosition: TwinVec3;
   };
   colors: TwinResolvedColors;
+  /** Tỉ lệ đo đã giải mặc định: 1 đơn vị scene = metersPerUnit mét. */
+  measure: { metersPerUnit: number; unit: string };
 }
 
 export interface TwinResolvedNodeDto {

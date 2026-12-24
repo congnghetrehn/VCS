@@ -35,6 +35,13 @@ export const EDGE_COLORS: Record<
 /** Anh bang chung FAT ve canvas: nen/chu co dinh nhu giay in, khong theo theme. */
 export const EVIDENCE_CANVAS = { bg: '#111827', fg: '#f9fafb' } as const;
 
+/** Sprite nhãn twin 3D: nền/chữ/border cố định đọc được trên mọi scene/theme. */
+export const TWIN_LABEL_SPRITE = {
+  bg: 'rgba(24, 32, 44, 0.88)',
+  fg: '#ffffff',
+  border: '#5b7fa6',
+} as const;
+
 export function currentUiTheme(): UiTheme {
   if (typeof document === 'undefined') return 'light';
   const theme = document.documentElement.dataset['theme'];

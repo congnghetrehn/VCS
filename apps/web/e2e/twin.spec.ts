@@ -1,8 +1,10 @@
-// E2E P6.6.1+P6.6.2: 3D twin read-only + mapping editor + scene
-// nhiều model + behaviors trên bản sao tạm motor-interlock (fixture
-// twin/ synthetic 2 instance x 96 tam giác đi kèm example; bản sao
-// tạm thêm tag số OPEN_PCT/LEVEL + behavior valve/tank vì example
-// chỉ có tag Bool — repo example không đổi tag/baseline): canvas
+// E2E P6.6.1+P6.6.2+P6.6.3: 3D twin read-only + mapping editor +
+// scene nhiều model + behaviors + tương tác selection/isolate/
+// bookmark/đo + pack core-twin trên bản sao tạm motor-interlock
+// (fixture twin/ synthetic 2 instance x 96 tam giác đi kèm example;
+// bản sao tạm thêm tag số OPEN_PCT/LEVEL/SPEED_DEG_S + behavior
+// valve/tank/translate/rotate-tag vì example chỉ có tag Bool — repo
+// example không đổi tag/baseline): canvas
 // WebGL render thật (headless swiftshader — không phải FPS GPU
 // thật), mapping gợi ý không tự gán/validate/lưu etag/conflict 409,
 // behavior quay đổi theo simTime + van/tank/alarm panel, click node
@@ -55,6 +57,11 @@ test.beforeAll(async () => {
       '    area: M',
       '    address: "%MD68"',
       '    controller: PLC1',
+      '  - name: SPEED_DEG_S',
+      '    type: Real',
+      '    area: M',
+      '    address: "%MD72"',
+      '    controller: PLC1',
       '',
     ].join('\n'),
     'utf8',
@@ -82,6 +89,21 @@ test.beforeAll(async () => {
         '    inputMax: 10',
         '    minScaleY: 0.1',
         '    maxScaleY: 1',
+        '  - id: translate_m02',
+        '    kind: translate',
+        '    node: M02',
+        '    axis: x',
+        '    tag: OPEN_PCT',
+        '    inputMin: 0',
+        '    inputMax: 100',
+        '    minOffsetM: -0.5',
+        '    maxOffsetM: 1.5',
+        '  - id: rotate_speed_fins',
+        '    kind: rotate',
+        '    node: M01_FINS',
+        '    axis: y',
+        '    tag: SPEED_DEG_S',
+        '    phaseDeg: 10',
         '',
       ].join('\n'),
     'utf8',
@@ -141,7 +163,7 @@ async function expectAxeClean(page: Page): Promise<void> {
   expect(serious).toEqual([]);
 }
 
-test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fallback/trainee lọc', async ({
+test('Twin P6.6.3: scene 2 model/mapping/behaviors/tương tác/bookmark/đo/pack/canvas/faceplate/Watch/fallback/trainee lọc', async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -161,6 +183,13 @@ test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fa
   await expect(page.getByTestId('twin-behavior-blink_fault')).toBeVisible();
   await expect(page.getByTestId('twin-behavior-valve_m02')).toBeVisible();
   await expect(page.getByTestId('twin-behavior-tank_m02')).toBeVisible();
+  await expect(page.getByTestId('twin-behavior-translate_m02')).toContainText('-0.500 m');
+  await expect(page.getByTestId('twin-behavior-rotate_speed_fins')).toContainText('10.0°');
+  await expect(page.getByTestId('twin-behavior-rotate_speed_fins')).toContainText('tổng tích lũy 10.0°');
+  await expect(page.getByTestId('twin-behavior-pole_visibility')).toContainText('visibility');
+  await expect(page.getByTestId('twin-behavior-m01_label')).toContainText('M01 FALSE');
+  await expect(page.getByTestId('twin-node-label-M01')).toContainText('M01 FALSE');
+  await expect(page.getByTestId('twin-behavior-fault_hotspot')).toContainText('hotspot');
   await expect(page.getByTestId('twin-node-list')).toContainText('RUN_FB');
 
   // Canvas WebGL thật: phần tử canvas + FPS đo hiện sau ~1s +
@@ -252,8 +281,80 @@ test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fa
     timeout: 10_000,
   });
   await expect(page.getByTestId('faceplate-title')).toContainText('M01');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('faceplate');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('M01');
   await page.getByTestId('faceplate-close').click();
   await expect(page.getByTestId('faceplate-popup')).toBeHidden();
+
+  // P6.6.3 Q1: selection twin, isolate/hide/show-all, đo, bookmark.
+  await page.getByTestId('twin-node-M01').click();
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('twin');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('node M01');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('tag RUN_FB');
+  await expect(page.getByTestId('twin-view-tools')).toBeVisible();
+  await expect(page.getByTestId('twin-measure-result')).toContainText('5.000 m');
+  await page.getByTestId('twin-measure-b').fill('NaN, 0, 0');
+  await expect(page.getByTestId('twin-measure-error')).toContainText('TWN-E009');
+  await page.getByTestId('twin-measure-b').fill('3, 4, 0');
+  await expect(page.getByTestId('twin-measure-result')).toContainText('5.000 m');
+  await page.getByTestId('twin-isolate-selected').click();
+  await expect(page.getByTestId('twin-node-isolated-M01')).toBeVisible();
+  await page.getByTestId('twin-show-all').click();
+  await page.getByTestId('twin-hide-selected').click();
+  await expect(page.getByTestId('twin-node-hidden-M01')).toBeVisible();
+  await page.getByTestId('twin-show-all').click();
+  await expect(page.getByTestId('twin-node-hidden-M01')).toHaveCount(0);
+  await page.getByTestId('twin-isolate-instance').selectOption('lineB');
+  await page.getByTestId('twin-show-all').click();
+  await expect(page.getByTestId('twin-isolate-instance')).toHaveValue('');
+
+  await page.getByTestId('twin-bookmark-name').fill('Tong quan e2e');
+  await page.getByTestId('twin-bookmark-save').click();
+  await expect(page.getByTestId('twin-bookmark-tong-quan-e2e')).toBeVisible();
+  await expect(page.getByTestId('twin-bookmark-notice')).toContainText('Đã lưu bookmark');
+  await page.getByTestId('twin-node-FAULT_LAMP_NODE').click();
+  await expect(page.getByTestId('twin-detail')).toContainText('FAULT_LAMP');
+  await page.getByTestId('twin-bookmark-apply-tong-quan-e2e').click();
+  await expect(page.getByTestId('twin-detail')).toContainText('RUN_FB');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('node M01');
+
+  // Bookmark internal qua API: trainee lọc hẳn, etag cũ 409.
+  const bookmarksBefore = (await (await fetch(`${BASE}/api/v1/twin/bookmarks`)).json()) as {
+    etag: string;
+    bookmarks: Array<Record<string, unknown>>;
+  };
+  const putInternal = await fetch(`${BASE}/api/v1/twin/bookmarks`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      etag: bookmarksBefore.etag,
+      bookmarks: [
+        ...bookmarksBefore.bookmarks,
+        {
+          id: 'internal-e2e',
+          name: 'Internal e2e secret',
+          camera: { position: [1, 2, 3], target: [0, 0, 0], fov: 45 },
+          selectedNodeId: 'INTERNAL_DEMO',
+          internal: true,
+        },
+      ],
+    }),
+  });
+  expect(putInternal.status).toBe(200);
+  const staleBookmark = await fetch(`${BASE}/api/v1/twin/bookmarks`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ etag: bookmarksBefore.etag, bookmarks: bookmarksBefore.bookmarks }),
+  });
+  expect(staleBookmark.status).toBe(409);
+  const traineeBookmarks = await fetch(`${BASE}/api/v1/twin/bookmarks`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  const traineeBookmarksText = await traineeBookmarks.text();
+  expect(traineeBookmarksText).toContain('tong-quan-e2e');
+  expect(traineeBookmarksText).not.toContain('internal-e2e');
+  expect(traineeBookmarksText).not.toContain('Internal e2e secret');
+  expect(traineeBookmarksText).not.toContain('INTERNAL_DEMO');
 
   await expectAxeClean(page);
 
@@ -265,7 +366,32 @@ test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fa
   await expect(page.getByTestId('twin-detail')).toContainText('RUN_CMD');
   await expect(page.getByTestId('twin-mapping')).toBeVisible();
   await expect(page.getByTestId('twin-behaviors')).toBeVisible();
+  await expect(page.getByTestId('twin-view-tools')).toBeVisible();
+  await expect(page.getByTestId('twin-measure-result')).toContainText('5.000 m');
+  await expect(page.getByTestId('twin-bookmark-tong-quan-e2e')).toBeVisible();
+  await expect(page.getByTestId('twin-bookmark-internal-e2e')).toBeVisible();
+  await page.getByTestId('twin-isolate-selected').click();
+  await expect(page.getByTestId('twin-node-isolated-M01_SHAFT')).toBeVisible();
+  await page.getByTestId('twin-show-all').click();
   await expectAxeClean(page);
+
+  // Watch -> twin qua SPA navigation (selection store không reload):
+  // chọn FAULT_LAMP ở Watch, quay twin phải chọn FAULT_LAMP_NODE.
+  await page.getByTestId('menu-run').click();
+  await expect(page.getByTestId('run-overview-view')).toBeVisible();
+  await page.getByTestId('run-tab-watch').click();
+  await expect(page.getByTestId('run-watch-view')).toBeVisible();
+  await page.getByTestId('watch-filter').fill('FAULT_LAMP');
+  await page.getByTestId('watch-select-FAULT_LAMP').first().click();
+  await expect(page.getByTestId('watch-select-FAULT_LAMP').first()).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByTestId('menu-twin').click();
+  await expect(page.getByTestId('twin-view')).toBeVisible();
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('watch');
+  await expect(page.getByTestId('twin-selection-sync')).toContainText('tag FAULT_LAMP');
+  await expect(page.getByTestId('twin-detail')).toContainText('FAULT_LAMP');
 
   // Trainee: DTO không node internal/ghi chú/yaml; PUT/validate 403;
   // route ghi tag/lệnh bịa 404 (twin không đường ghi).
@@ -307,7 +433,39 @@ test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fa
   });
   expect(traineePut.status).toBe(403);
 
-  for (const path of ['/api/v1/twin/write', '/api/v1/twin/command', '/api/v1/twin/tags/RUN_CMD', '/api/v1/twin/behaviors/write']) {
+  // Pack core-twin: engineer thấy available, trainee chưa bật không
+  // thấy; bật -> trainee thấy rút gọn; tắt -> lại không thấy.
+  const engineerPacks = (await (await fetch(`${BASE}/api/v1/packs`)).json()) as {
+    packs: Array<{ id: string; status: string }>;
+  };
+  expect(engineerPacks.packs).toHaveLength(8);
+  expect(engineerPacks.packs.find((p) => p.id === 'core-twin')?.status).toBe('available');
+  const traineePacksBefore = await fetch(`${BASE}/api/v1/packs`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(await traineePacksBefore.text()).not.toContain('core-twin');
+  const enableCoreTwin = await fetch(`${BASE}/api/v1/packs/core-twin/enable`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  expect(enableCoreTwin.status).toBe(200);
+  const traineePacksEnabled = await fetch(`${BASE}/api/v1/packs`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(await traineePacksEnabled.text()).toContain('core-twin');
+  const disableCoreTwin = await fetch(`${BASE}/api/v1/packs/core-twin/disable`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
+  expect(disableCoreTwin.status).toBe(200);
+  const traineePacksAfter = await fetch(`${BASE}/api/v1/packs`, {
+    headers: { authorization: `Bearer ${traineeToken}` },
+  });
+  expect(await traineePacksAfter.text()).not.toContain('core-twin');
+
+  for (const path of ['/api/v1/twin/write', '/api/v1/twin/command', '/api/v1/twin/tags/RUN_CMD', '/api/v1/twin/behaviors/write', '/api/v1/twin/selection', '/api/v1/twin/isolate', '/api/v1/twin/bookmarks/write-tag', '/api/v1/twin/measure/write']) {
     const res = await fetch(`${BASE}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

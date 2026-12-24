@@ -1,5 +1,6 @@
 # twin/twin.yaml — examples/motor-interlock (P6.6.1 + P6.6.2
-# mapping/scene nhiều model/behaviors Q1-Q3=A).
+# mapping/scene nhiều model/behaviors + P6.6.3 tương tác/đo/
+# visibility/label/hotspot Q1-Q3=A).
 # Fixture SYNTHETIC: GLB procedural sinh bằng
 # scripts/gen-twin-fixture.mjs (sha256 ghi ở log sinh file), mô hình
 # hiện trường thật X-011 chưa có — không tuyên bố độ trung thực
@@ -8,9 +9,11 @@
 # là động cơ dự phòng synthetic gắn cùng thiết bị M01 của example.
 # Twin read-only (TWN-W001): màu/behavior theo tag/alarm mô phỏng,
 # không điều khiển thiết bị từ 3D; lệnh qua faceplate M01 hiện có.
-# Behavior fixture: quay trục tốc độ hằng + nhấp nháy đèn lỗi theo
-# tag Bool (example chỉ có tag Bool; valve/tank tag số kiểm bằng
-# unit/API/e2e bản sao tạm thêm tag số). Node INTERNAL_DEMO minh họa
+# Behavior fixture: quay trục tốc độ hằng, nhấp nháy đèn lỗi,
+# visibility cột đèn theo OVL_OK, label M01 theo RUN_FB, hotspot
+# lỗi theo FAULT_LAMP (example chỉ có tag Bool; translate/valve/
+# tank/rotate-tag số kiểm bằng unit/API/e2e bản sao tạm thêm tag
+# số). Đo 2 điểm theo scene.measure 1 đơn vị = 1 m synthetic. Node INTERNAL_DEMO minh họa
 # lọc server: trainee/witness không nhận node/ghi chú internal.
 kind: twinScene
 version: 1
@@ -36,6 +39,9 @@ scene:
     ambient: 0.9
     directional: 1.6
     directionalPosition: [5, 8, 4]
+  measure:
+    metersPerUnit: 1
+    unit: m
 nodes:
   - id: M01
     label:
@@ -126,4 +132,22 @@ behaviors:
     tag: FAULT_LAMP
     periodMs: 1000
     dutyPercent: 50
+    color: "#d64541"
+  - id: pole_visibility
+    kind: visibility
+    node: FAULT_POLE_NODE
+    tag: OVL_OK
+    visibleWhen: active
+  - id: m01_label
+    kind: label
+    node: M01
+    tag: RUN_FB
+    template: "M01 {value}"
+  - id: fault_hotspot
+    kind: hotspot
+    node: FAULT_LAMP_NODE
+    tag: FAULT_LAMP
+    text:
+      vi: "Lỗi động cơ M01"
+      en: "Motor M01 fault"
     color: "#d64541"

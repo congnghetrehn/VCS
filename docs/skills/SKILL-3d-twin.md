@@ -12,11 +12,12 @@
 - [8. Lỗi hay gặp](#8-lỗi-hay-gặp)
 - [9. Checklist tự kiểm](#9-checklist-tự-kiểm)
 - [10. Bài học P6.6.2: mapping/scene nhiều model/behaviors](#10-bài-học-p662-mappingscene-nhiều-modelbehaviors)
+- [11. Bài học P6.6.3: tương tác/behaviors mở rộng/rotate tích phân/pack mẫu](#11-bài-học-p663-tương-tácbehaviors-mở-rộngrotate-tích-phânpack-mẫu)
 
 > Dùng khi: làm 3D twin (viewer/mapping/behaviors M6.6), validator
 > GLB/twin.yaml, binding node↔thiết bị/tag/alarm, pack chứa model
 > 3D, hiệu năng/fallback WebGL. Nguồn sự thật:
-> docs/specs/M6-webapp-spec.md/§12, docs/plans/P6.6.1.md + docs/plans/P6.6.2.md (Q1–Q3=A). Skill không thay spec; mâu thuẫn thì
+> docs/specs/M6-webapp-spec.md/§12, docs/plans/P6.6.1.md + docs/plans/P6.6.2.md + docs/plans/P6.6.3.md (Q1–Q3=A). Skill không thay spec; mâu thuẫn thì
 > spec/AMENDMENTS thắng.
 
 ## 1. Nguyên tắc bất biến
@@ -138,7 +139,9 @@
   hồi blob URL. Leak WebGL context là lỗi thật (trình duyệt giới
   hạn số context) — test vòng đời mount/unmount.
 - Camera mặc định từ twin.yaml; orbit/pan/zoom phía client không
-  ghi ngược định nghĩa (bookmark camera là phase sau nếu cần).
+  ghi ngược định nghĩa. Bookmark camera lưu riêng
+  `twin/bookmarks.yaml` (P6.6.3, engineer etag atomic + audit),
+  không sửa twin.yaml và không phải đường điều khiển.
 
 ## 7. Giới hạn FAT/bằng chứng
 
@@ -179,6 +182,14 @@
 - [ ] Shell bundle ≤ trần cũ; chunk 3D ≤ trần riêng, lazy thật.
 - [ ] Fallback list dùng được khi không WebGL/context lost.
 - [ ] Dispose đủ khi đóng màn/đổi dự án; FPS/chất lượng hiện UI.
+- [ ] Selection/isolate/đo chỉ từ DTO lọc vai; bookmark internal/
+  hỏng không lộ tên/camera/ref cho witness/trainee.
+- [ ] Rotate tag tích phân lịch sử: replay/scrub/snapshot cùng
+  lịch sử trùng góc; gap đầu TWN-W005, đoạn hỏng TWN-W004.
+- [ ] Label/hotspot/bookmark name text thuần, không innerHTML;
+  đo điểm/tỉ lệ hỏng TWN-E009, không số giả.
+- [ ] Pack twin mẫu qua validator + pin + ngân sách; chưa bật
+  TWN-E006, trainee chỉ phần đã bật/không internal.
 - [ ] Help 3 lớp vi/en + screenshot thật; fixture ghi synthetic.
 - [ ] Đo hiệu năng ghi môi trường; chưa GPU thật thì ghi CHƯA CHẠY.
 
@@ -219,9 +230,9 @@
   được). Twin đọc simTime từ `sim.state` (tick khi RUNNING),
   run-store delta rỗng vẫn tiến simTime + regression test.
   Không `Date.now`/`Math.random` trong tính transform; rotate
-  theo tag tốc độ là hàm giá trị hiện tại + simTime, KHÔNG tích
-  phân lịch sử — ghi giới hạn, đừng tuyên bố góc vật lý tích lũy.
-- **Internal mở rộng cả instance/behavior.** Node thuộc instance
+  theo tag ở P6.6.2 từng là hàm giá trị hiện tại + sim time,
+  P6.6.3 đã thay bằng tích phân lịch sử mẫu (mục 11) — không
+  khôi phục công thức cũ gây nhảy góc.
   internal và behavior trên node internal đều lọc server cho
   witness/trainee (DTO/Problems/diagnostic/model byte/catalog);
   `TWN-E004` khi có internal thay thông báo chung để số tổng
@@ -232,3 +243,77 @@
   `packages/twin`; hằng dùng chung (màu blink mặc định) đặt ở
   `@vcs/schemas` để không hex hard-code lọt ui-tokens và không
   trôi hai phía.
+
+## 11. Bài học P6.6.3: tương tác/behaviors mở rộng/rotate tích phân/pack mẫu
+
+- **Selection/isolate/đo là trạng thái xem suy từ DTO đã lọc
+  server.** Một store chọn dùng chung phía web
+  (equipment/tag/twinNode + nguồn twin/watch/faceplate/hmi):
+  chọn node twin tô sáng Watch, Watch/faceplate chọn thì twin
+  khớp tag chính xác trước, thiết bị sau. Không endpoint
+  selection/isolate/measure riêng, không ghi tag/journal/
+  operator-log; vai thấp không nhận id internal trong DTO nên
+  không thể chọn/isolate/đo phần ẩn. Áp bookmark ở client vẫn
+  bỏ ref vắng trong DTO vai hiện hành (phòng thủ sâu).
+- **Bookmark lọc hẳn, không cắt một phần.** Bookmark
+  `internal: true` hoặc chứa ref node/instance internal bị lọc
+  toàn bộ phía server cho witness/trainee — tên/camera cũng có
+  thể lộ vị trí phần ẩn. Ghi bookmark chứa ref internal mà
+  không khai `internal: true` bị `TWN-E009`; engineer ghi etag
+  atomic validate-trước-ghi + audit chỉ count/etag, instructor/
+  witness/trainee đọc/áp phần được phép. Bài học probe thật:
+  file bookmark hỏng chứa ref ghost + tên/id nhạy cảm từng lọt
+  vai thấp vì không có cờ internal — luật đúng là vai thấp chỉ
+  nhận bookmark **validate sạch theo def + không internal**;
+  engineer/instructor nhận cả bản hỏng để sửa, vai thấp chỉ
+  chẩn đoán chung `TWN-E009` ở DTO/Problems.
+- **Rotate tag tích phân lịch sử, chính sách gap tường minh.**
+  Mẫu `{simTimeMs, speedDegPerSec | null}` piecewise-constant:
+  `accumulated = phase + Σ speed_i·(min(t_{i+1},T)−t_i)/1000`,
+  góc normalize [-180,180) kèm tổng chưa modulo. Trước mẫu đầu
+  tốc độ 0 + `TWN-W005` (không đoán quá khứ, không
+  `speed_hiện_tại × simTime`); giữa/sau mẫu cuối giữ tốc độ
+  cuối; đoạn null/NaN/Infinity/sai loại/|speed|>3600 tốc độ
+  đoạn 0 + `TWN-W004`, đoạn hiện tại hỏng cô lập hẳn; mẫu trùng
+  thời điểm mẫu sau thắng, ngoài thứ tự sort tất định, trần
+  100.000 mẫu + |accumulated|≤1e12°. Web quan sát lịch sử và
+  cắt nhánh tương lai khi simTime lùi rồi chạy lại; snapshot
+  lịch sử JSON thuần khôi phục cùng góc. Giới hạn còn mở:
+  journal/recording server chưa tự cấp lịch sử đầy đủ khi mở
+  màn muộn — ghi `TWN-W005`, không tuyên bố góc tuyệt đối.
+- **Behavior mới vẫn property-conflict + cô lập runtime.**
+  translate `position:<axis>` (fraction clamp, offset mét trần
+  1000), visibility `visibility` (đúng một alarm/tag Bool, ẩn
+  behavior thắng isolate, tag hỏng không ẩn lặng), label
+  `label` (đúng một `{value}`, định dạng tất định, text thuần),
+  hotspot `hotspot` (đúng một alarm/tag Bool, text localized).
+  Translate khác trục và label+hotspot cùng node được phép;
+  cùng node+property là `TWN-E008`. Label/hotspot/bookmark name
+  hiển thị React text/canvas `fillText`, tuyệt đối không
+  innerHTML — markup hiện nguyên văn dạng chữ. Sprite hotspot
+  thắng label, panel hiện cả hai; node ẩn/isolate/behavior-ẩn
+  không pick/hover nhưng vẫn hàng + badge ở fallback list.
+- **Đo khoảng cách phải khai tỉ lệ scene.** `scene.measure.
+  metersPerUnit` tường minh (mặc định 1 đơn vị = 1 m), điểm
+  nhập tay/node/click canvas; điểm NaN/Infinity/vượt trần,
+  tỉ lệ 0/âm/vượt trần chặn `TWN-E009`, không hiện số giả.
+  Đo là read-only và phụ thuộc tỉ lệ khai: sai tỉ lệ là sai số
+  hệ thống, không phải bằng chứng vị trí hiện trường.
+- **Pack mẫu synthetic phải qua đúng đường pack thật.**
+  `core-twin@1.0.0` sinh 2 GLB hộp đặt tên tất định trong code
+  pack, pin sha256 từng instance khóa cứng bằng test (builder
+  đổi là đỏ ồn ào, cập nhật pin chủ đích), scene 2 instance +
+  đủ 8 behaviors + node/behavior internal demo qua
+  `validatePackTwinContent` + validator pack + ngân sách tổng.
+  Built-in **chưa bật không tự khả dụng** cho twin: model ref
+  `pack:core-twin/...` bị `TWN-E006`, trainee không thấy pack;
+  bật mới dùng, tắt chặn lại. Tag/thiết bị/alarm `SAMPLE_*`
+  phải mapping lại theo dự án; README/Help ghi synthetic,
+  X-011 chưa có, geometry GLB asset chung không giấu hộp
+  internal.
+- **Mirror OQ-679 khóa mọi behavior + đo bằng số tính tay hai
+  phía.** Lõi `packages/twin` và web `twin-core.ts` cùng bảng
+  kỳ vọng độc lập cho rotate tích phân/valve/tankLevel/
+  alarmBlink/translate/visibility/label/hotspot/đo; sửa ngữ
+  nghĩa phải sửa cả hai + test cùng PR. Mirror vẫn tồn tại nên
+  OQ-679 thu hẹp, không đóng hẳn khi chưa gộp logic/depcheck.

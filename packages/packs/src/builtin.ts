@@ -1,4 +1,5 @@
-// 7 pack built-in — @vcs/packs (M6 §11.4 LB-03, P6.5.1 Q2=A).
+// 8 pack built-in — @vcs/packs (M6 §11.4 LB-03, P6.5.1 Q2=A;
+// core-twin synthetic P6.6.3 Q3=A).
 // Nội dung data thật rút từ định nghĩa core hiện có (equipment model
 // @vcs/plant, scenario template P6.3.1, sequence schema P6.3.2,
 // symbol/faceplate @vcs/hmi, mẫu báo cáo core-reports, training
@@ -15,6 +16,7 @@ import {
   MOTOR_DOL_DSL_YAML,
   VALVE_ONOFF_DSL_YAML,
 } from './builtin-equipment-dsl.js';
+import { coreTwinManifestAndContents } from './builtin-twin.js';
 
 export interface BuiltinPack {
   manifest: PackManifest;
@@ -23,15 +25,19 @@ export interface BuiltinPack {
 
 function makePack(
   manifest: Omit<PackManifest, 'checksums'>,
-  contents: Record<string, string>,
+  contents: Record<string, string | Buffer>,
 ): BuiltinPack {
   const full: PackManifest = {
     ...manifest,
     checksums: { algorithm: 'sha256', file: 'SHA256SUMS' },
   };
-  const files: PackFileInput[] = Object.entries(contents).map(([path, text]) => ({
+  const files: PackFileInput[] = Object.entries(contents).map(([path, content]) => ({
     path,
-    data: Buffer.from(text.endsWith('\n') ? text : `${text}\n`, 'utf8'),
+    // Buffer (GLB core-twin) giữ nguyên byte để pin sha256 không lệch;
+    // text chuẩn hóa newline cuối như 7 pack cũ.
+    data: Buffer.isBuffer(content)
+      ? Buffer.from(content)
+      : Buffer.from(content.endsWith('\n') ? content : `${content}\n`, 'utf8'),
   }));
   files.push({
     path: 'pack.yaml',
@@ -822,6 +828,9 @@ note: "Engine @vcs/process thực thi từ P6.5.2; bed=1 là hệ số cản tru
   },
 );
 
+const CORE_TWIN_PARTS = coreTwinManifestAndContents();
+const CORE_TWIN = makePack(CORE_TWIN_PARTS.manifest, CORE_TWIN_PARTS.contents);
+
 const BUILTIN_PACKS: readonly BuiltinPack[] = [
   CORE_EQUIPMENT,
   CORE_SCENARIOS,
@@ -830,9 +839,10 @@ const BUILTIN_PACKS: readonly BuiltinPack[] = [
   CORE_REPORTS,
   CORE_TRAINING,
   PROCESS_KIT,
+  CORE_TWIN,
 ];
 
-/** 7 pack built-in (bản sao file để caller không sửa bản gốc). */
+/** 8 pack built-in (bản sao file để caller không sửa bản gốc). */
 export function builtinPacks(): BuiltinPack[] {
   return BUILTIN_PACKS.map((pack) => ({
     manifest: pack.manifest,

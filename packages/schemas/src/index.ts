@@ -935,6 +935,10 @@ export {
   twinNodeDefSchema,
   twinBehaviorSchema,
   twinDefSchema,
+  TWIN_BOOKMARK_ID_RE,
+  MAX_TWIN_BOOKMARKS,
+  twinBookmarkSchema,
+  twinBookmarksFileSchema,
   twinDiag,
 } from './twin.js';
 export type {
@@ -961,4 +965,7 @@ export type {
   TwinMappingCatalogDto,
   TwinMappingAssignment,
   TwinMappingValidateDto,
+  TwinBookmarkDef,
+  TwinBookmarksFile,
+  TwinBookmarksDto,
 } from './twin.js';

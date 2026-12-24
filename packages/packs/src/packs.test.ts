@@ -1,7 +1,7 @@
 // Test lõi @vcs/packs (P6.5.1 Q1/Q2): ca độc zip/SVG/checksum/
 // executable/traversal/ADS/duplicate/zip-bomb/header lệch, ưu tiên
 // registry, lock hash-mismatch/missing, diff/impact, tạo pack loại
-// secret, 7 built-in validate + nội dung parse theo schema miền.
+// secret, 8 built-in validate + nội dung parse theo schema miền.
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -433,7 +433,7 @@ describe('registry 3 nguồn + lock + atomic', () => {
     expect(acme.find((e) => e.winner)?.source).toBe('project');
     expect(acme.find((e) => e.source === 'workspace')?.status).toBe('shadowed');
     expect(registry.diagnostics.map((d) => d.code)).toContain('PCK-W002');
-    expect(registry.entries.filter((e) => e.source === 'builtin')).toHaveLength(7);
+    expect(registry.entries.filter((e) => e.source === 'builtin')).toHaveLength(8);
   });
 
   it('lock bật khớp hash = enabled; sửa tay hash = hash-mismatch E007; mất pack = missing W003 không rơi nguồn', async () => {
@@ -570,8 +570,8 @@ describe('tạo pack từ dự án — loại secret', () => {
   });
 });
 
-describe('7 pack built-in', () => {
-  it('đủ 7 id, validate đạt, manifest parse strict', () => {
+describe('8 pack built-in', () => {
+  it('đủ 8 id, validate đạt, manifest parse strict', () => {
     expect([...BUILTIN_PACK_IDS].sort()).toEqual([
       'core-equipment',
       'core-hmi',
@@ -579,6 +579,7 @@ describe('7 pack built-in', () => {
       'core-scenarios',
       'core-sequences',
       'core-training',
+      'core-twin',
       'process-kit',
     ]);
     for (const pack of builtinPacks()) {
@@ -671,5 +672,46 @@ describe('7 pack built-in', () => {
     if (!blocked.ok) {
       expect(blocked.diagnostics.some((d) => d.code === 'PRC-E007')).toBe(true);
     }
+  });
+
+  it('core-twin@1.0.0 synthetic: 2 GLB pin sha khóa cứng + đủ 8 behavior + internal demo (P6.6.3 Q3)', () => {
+    const pack = builtinPacks().find((p) => p.manifest.id === 'core-twin');
+    expect(pack?.manifest.version).toBe('1.0.0');
+    expect(pack?.manifest.provides).toEqual({
+      twinBehaviors: ['twin/*.yaml'],
+      assets: ['twin/models/*.glb'],
+    });
+    const byPath = new Map((pack?.files ?? []).map((f) => [f.path, f.data]));
+    // Sha khóa cứng: builder/parts đổi là test đỏ ồn ào, phải chủ đích
+    // cập nhật pin trong twin.yaml + số này cùng lúc (không tự khớp).
+    expect(sha256Hex(byPath.get('twin/models/sample-motor.glb') ?? Buffer.alloc(0))).toBe(
+      '4f61020af779e7c62a8c19cc05205a710b25de69b522b961b6f80c80ff54c146',
+    );
+    expect(sha256Hex(byPath.get('twin/models/sample-pump.glb') ?? Buffer.alloc(0))).toBe(
+      '8549c8c70053965c766224cd1a1f9c1e5841c8b730502842a2d3b99ca93cb9ac',
+    );
+    const twinYaml = byPath.get('twin/twin.yaml')?.toString('utf8') ?? '';
+    expect(twinYaml).toContain('synthetic: true');
+    expect(twinYaml).toContain('sha256: 4f61020af779e7c62a8c19cc05205a710b25de69b522b961b6f80c80ff54c146');
+    expect(twinYaml).toContain('sha256: 8549c8c70053965c766224cd1a1f9c1e5841c8b730502842a2d3b99ca93cb9ac');
+    for (const kind of [
+      'rotate',
+      'valve',
+      'tankLevel',
+      'alarmBlink',
+      'translate',
+      'visibility',
+      'label',
+      'hotspot',
+    ]) {
+      expect(twinYaml, kind).toContain(`kind: ${kind}`);
+    }
+    expect(twinYaml).toContain('id: INTERNAL_DEMO');
+    expect(twinYaml).toContain('internal: true');
+    expect(twinYaml).toContain('SAMPLE_RUN_FB');
+    const readme = byPath.get('README.md')?.toString('utf8') ?? '';
+    expect(readme).toContain('X-011');
+    expect(readme).toContain('KHÔNG phải bằng chứng FAT');
+    expect(validatePackFiles(pack?.files ?? [], { vcsVersion: '6.6.3' }).ok).toBe(true);
   });
 });

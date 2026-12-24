@@ -1,6 +1,7 @@
 // @vcs/twin — 3D twin read-only lõi thuần (M6 §12, P6.6.1 +
-// P6.6.2 mapping/scene nhiều model/behaviors Q1–Q3=A,
-// docs/plans/P6.6.2.md, docs/skills/SKILL-3d-twin.md).
+// P6.6.2 mapping/scene nhiều model/behaviors + P6.6.3 tương tác/
+// behaviors mở rộng/rotate tích phân Q1–Q3=A,
+// docs/plans/P6.6.3.md, docs/skills/SKILL-3d-twin.md).
 // Không three.js/I/O/ghi tag ở lõi; renderer web + host server/CLI
 // ở biên.
 export {
@@ -67,7 +68,11 @@ export {
 export type { TwinSceneBudget } from './scene.js';
 export {
   MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC,
+  MAX_TWIN_ROTATE_ACCUMULATED_DEG,
+  MAX_TWIN_ROTATE_HISTORY_SAMPLES,
   evaluateTwinBehaviors,
+  formatTwinLabelValue,
+  integrateTwinRotate,
   normalizeTwinAngleDeg,
   twinBehaviorProperty,
 } from './behavior.js';
@@ -77,7 +82,26 @@ export type {
   TwinBehaviorInput,
   TwinBehaviorNodeTransform,
   TwinBehaviorResult,
+  TwinRotateIntegration,
+  TwinRotateSpeedSample,
 } from './behavior.js';
+export {
+  MAX_TWIN_MEASURE_COORD,
+  MAX_TWIN_MEASURE_METERS_PER_UNIT,
+  TWIN_BOOKMARKS_REL_PATH,
+  filterTwinViewStateForRole,
+  measureTwinDistance,
+  parseTwinBookmarks,
+  parseTwinMeasurePoint,
+  twinBookmarkReferencesInternal,
+  twinBookmarksForRole,
+  validateTwinBookmarks,
+} from './interaction.js';
+export type {
+  ParseTwinBookmarksResult,
+  TwinMeasureResult,
+  TwinViewState,
+} from './interaction.js';
 export {
   applyTwinMappingToNode,
   applyTwinMappingYaml,

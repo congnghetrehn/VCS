@@ -200,7 +200,11 @@ export function parseTwinDef(yaml: string, file: string = TWIN_REL_PATH): ParseT
         );
       }
     }
-    if (behavior.kind === 'valve' || behavior.kind === 'tankLevel') {
+    if (
+      behavior.kind === 'valve' ||
+      behavior.kind === 'tankLevel' ||
+      behavior.kind === 'translate'
+    ) {
       if (!(behavior.inputMax > behavior.inputMin)) {
         diagnostics.push(
           twinDiag(
@@ -211,14 +215,30 @@ export function parseTwinDef(yaml: string, file: string = TWIN_REL_PATH): ParseT
         );
       }
     }
-    if (behavior.kind === 'alarmBlink') {
+    if (
+      behavior.kind === 'alarmBlink' ||
+      behavior.kind === 'visibility' ||
+      behavior.kind === 'hotspot'
+    ) {
       const sources =
         (behavior.alarmId !== undefined ? 1 : 0) + (behavior.tag !== undefined ? 1 : 0);
       if (sources !== 1) {
         diagnostics.push(
           twinDiag(
             'TWN-E008',
-            `'${file}' behavior '${behavior.id}' alarmBlink phải khai đúng một trong alarmId/tag Bool`,
+            `'${file}' behavior '${behavior.id}' ${behavior.kind} phải khai đúng một trong alarmId/tag Bool`,
+            file,
+          ),
+        );
+      }
+    }
+    if (behavior.kind === 'label') {
+      const placeholders = behavior.template.split('{value}').length - 1;
+      if (placeholders !== 1) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior '${behavior.id}' label template phải chứa đúng một {value} (thấy ${String(placeholders)}) — template là text thuần, không biểu thức/HTML`,
             file,
           ),
         );
@@ -390,6 +410,10 @@ export function resolveTwinScene(
       warn: def.scene.colors?.warn ?? DEFAULT_TWIN_COLORS.warn,
       unknown: def.scene.colors?.unknown ?? DEFAULT_TWIN_COLORS.unknown,
       unbound: def.scene.colors?.unbound ?? DEFAULT_TWIN_COLORS.unbound,
+    },
+    measure: {
+      metersPerUnit: def.scene.measure?.metersPerUnit ?? 1,
+      unit: def.scene.measure?.unit ?? 'm',
     },
   };
 }
