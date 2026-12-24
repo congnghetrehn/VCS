@@ -151,6 +151,15 @@ module.exports = {
       from: { path: PKG('process') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'expr', 'process') },
     },
+    {
+      // M6 §3.1/§12 (P6.6.1): twin -> schemas (expr chưa cần ở nền
+      // read-only; three.js chỉ ở apps/web chunk lazy, validator pack
+      // tiêm từ host server/CLI vào @vcs/packs).
+      name: 'twin-deps',
+      severity: 'error',
+      from: { path: PKG('twin') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'twin') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',
