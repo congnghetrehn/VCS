@@ -209,9 +209,7 @@ export function registerTwinRoutes(
     }
   });
 
-  fastify.put(
-    '/api/v1/twin/bookmarks',
-    { bodyLimit: 512 * 1024 },
+  fastify.put('/api/v1/twin/bookmarks', { bodyLimit: 512 * 1024 },
     async (req, reply) => {
       const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
       if (ctx === undefined) return;
