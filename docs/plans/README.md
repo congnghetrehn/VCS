@@ -35,3 +35,4 @@
 - [P6.5.1 — Packs + Library Manager + pack built-in](P6.5.1.md)
 - [P6.5.2 — Process Kit + Equipment Model DSL + validator](P6.5.2.md)
 - [P6.5.3 — Model Studio canvas + process shadow read-only + historian CSV đối chiếu](P6.5.3.md)
+- [P6.9.1 — Tutorial kiểm kê + khung + chương mẫu 0/1/12](P6.9.1.md)

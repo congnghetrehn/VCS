@@ -74,7 +74,8 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:contrast": "node scripts/check-contrast.mjs",
     "check:ui-tokens": "node scripts/check-ui-tokens.mjs",
-    "check:rung-sidecar": "node scripts/check-rung-sidecar.mjs"
+    "check:rung-sidecar": "node scripts/check-rung-sidecar.mjs",
+    "check:tutorial": "node scripts/check-tutorial-coverage.mjs"
   },
   "type": "module",
   "version": "0.1.0"
