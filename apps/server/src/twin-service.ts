@@ -669,7 +669,7 @@ export class TwinService {
       throw new TwinServiceError(
         [
           twinDiag(
-            'TWIN-E001',
+            'TWN-E001',
             `${TWIN_REL_PATH} chưa tồn tại nhưng etag được gửi — đọc lại rồi ghi`,
             TWIN_REL_PATH,
           ),
