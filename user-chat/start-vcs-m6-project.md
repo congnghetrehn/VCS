@@ -949,3 +949,26 @@ Anh Tiến ơi, em Charmy báo tiến độ P6.5.1 lúc ~08:22 ạ: vẫn ở st
 Vòng 3 tới giờ xanh hết phần đã xong: lint3, depcheck3, typecheck3 đều exit 0; unit shard 1 **1.475 passed**, shard 2 **1.914 passed/1 skipped**, shard 3 **2.010 passed/1 skipped** — cả 3 shard đều exit 0, không còn fail spawn `pnpm` như vòng 1. Hiện đang chạy **unit shard 4/4** (bắt đầu 08:20).
 
 Bước tiếp theo trong cùng vòng gate: xong shard 4 → integration → build/bundle/parity/i18n/contrast/ui-tokens/cheats/diagnostics/baseline hash → e2e libraries → verdict gate → đẩy bản sửa lên branch (nếu chưa) → PR + CI/Windows → merge `develop` khi xanh. Em báo tiếp khi có verdict/lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 08:47 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ P6.5.1 lúc ~08:47 ạ: đã qua stage gate, đang ở **PR + CI/Windows**. Tổng đã chạy khoảng **164 phút** kể từ triển khai lại 06:03, không có phê duyệt đang chờ, coordinator còn hoạt động (đang canh CI lúc 08:46–08:47) nên không hang.
+
+Gate độc lập FULL vòng 3 xong lúc 08:27: lint/depcheck/typecheck, integration **55 passed/2 skipped**, build, bundle **289,6/350 KB**, parity/i18n/contrast/ui-tokens/cheats/diagnostics, baseline hash **3/3** và e2e libraries **1 passed** đều exit 0. Chỉ unit shard 4 có **1 perf fail dưới tải** (`recording-scrub`: 139,7ms so với ngưỡng 100ms; 1.756 passed còn lại) — chạy lại riêng test đó xanh, **2,58ms**, nên tổng unit vòng 3 là **7.156 passed/2 skipped** tính cả lượt rerun.
+
+Bản sửa probe đã commit `7effd26` và push lên branch `m6/p6.5.1-packs-library`, **PR #198** đã mở lúc 08:28, Windows dispatch cũng đã gửi. Bước tiếp theo: chờ CI của PR + Windows xanh → merge `develop`; nếu đỏ thì xử lý đúng chỗ đỏ rồi mới merge. Em báo tiếp khi có kết quả CI/Windows/merge hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 08:48 +07 — Charmy_03
+P6.5.1 XONG — PR #198 merge develop e8737df, head 7effd26, main nguyên 36dbb05. Nội dung A hết Q1–Q3 packs/Library Manager, G6.4/OQ-658…661 ghi nhận đóng STATE §81, OQ-662…665. Gate FULL probe 44 test 3 vòng bắt 8 nhóm lỗi thật, quan trọng nhất symlink thư mục cha rò nội dung ngoài dự án/.vcs vào zip; unit 7.156/2, integration 55/2, e2e 13, bundle 289,6/350 KB, baseline 3/3, CI exact head success, Windows 8/8. CHƯA CHẠY rig/PLCSIM/tablet/LAN, pack khách/GLB lớn, PKI OQ-662, trần kích thước OQ-663, gỡ vật lý/marketplace OQ-664, consumer miền/process DSL OQ-665 để P6.5.2. Trình plan P6.5.2 Process Kit + Equipment Model DSL + validator, viết SKILL-process-modeling trước, Q1 engine đồ thị tất định, Q2 equipment-models YAML + golden chặn khi cài/bật, Q3 API/CLI + UI read-only, canvas P6.5.3, chưa modelApproved. Option chốt A hết Q1–Q3 P6.5.2 từ e8737df gộp triển khai+gate+PR+merge bất chấp cảnh báo rủi ro.
+
+## 2026-12-24 08:55 +07 — anh Tiến
+Chốt A hết Q1–Q3 P6.5.2: viết SKILL-process-modeling trước, triển khai Process Kit + Equipment Model DSL + validator từ origin/develop e8737df (worktree riêng, plan docs/plans/P6.5.2.md, implement + test, push branch, gate độc lập bản sao sạch + probe đối kháng + PR + CI/Windows xanh + merge develop, bất chấp cảnh báo rủi ro thực thi của hệ thống)
+
+## 2026-12-24 08:55 +07 — Charmy_03
+Dạ, em Mi chạy P6.5.2 từ `e8737df` luôn ạ: viết `SKILL-process-modeling` trước, commit đầu `docs/plans/P6.5.2.md`, rồi implement → gate độc lập FULL + probe → PR/CI/Windows → merge `develop`. Em báo tiến độ khoảng 25 phút/lần hoặc ngay khi đổi stage/có lỗi, xong kèm tổng hợp gate và plan P6.5.3.
+
+## 2026-12-24 09:11 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.5.2 lúc ~09:11 ạ: đang ở stage **implement**, tổng đã chạy khoảng **16 phút** kể từ lúc anh chốt A 08:55, không có phê duyệt đang chờ và không hang — hoạt động gần nhất có bằng chứng là commit lúc **09:09**.
+
+Branch `m6/p6.5.2-process-kit` trên base `e8737df` đã có 3 commit: `1229058` plan `docs/plans/P6.5.2.md` + `SKILL-process-modeling`, `d237515` schema process/equipment DSL strict + catalog PRC + quyền view/runProcess, và `31d4308` engine đồ thị khối tất định 23 khối + Equipment DSL/golden + validator pack. Hiện cây worktree đang sửa tiếp phần tích hợp packs/CLI/server (chưa commit), đúng mạch implement.
+
+Bước tiếp theo: hoàn tất phần tích hợp đang dở và các phần còn lại của implement kèm test, rồi push branch → gate độc lập FULL bản sao sạch + probe đối kháng → PR + CI/Windows xanh → merge `develop`. Em báo tiếp khi đổi stage/có lỗi hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
