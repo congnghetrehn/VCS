@@ -11,6 +11,8 @@
 | [`SKILL-siemens-integration.md`](SKILL-siemens-integration.md) | PLCSIM Advanced, TIA Openness, SimaticML, S7comm, OPC UA node id — **quy trình "sự thật trước"** | P4.4, P5.* (bắt buộc) |
 | [`SKILL-fat-and-reporting.md`](SKILL-fat-and-reporting.md) | Procedure/phiên/kết quả/punch/deviation/evidence/báo cáo FAT-SAT-loop-check, bất biến chỉ-thêm | P6.3.7–P6.3.10 (bắt buộc) |
 
+| [`SKILL-process-modeling.md`](SKILL-process-modeling.md) | Process Model Kit, đồ thị khối, vòng đại số, đơn vị, seed, Equipment Model DSL + golden, giới hạn modelApproved/FAT | P6.5.2–P6.5.5 (bắt buộc) |
+
 Thêm: `docs/SPIKES.md` (các thử nghiệm nhỏ nên làm **trước** để giảm rủi ro) và `docs/facts/` (sổ sự thật về giao diện hãng — xem skill Siemens).
 
 **Cách dùng trong prompt:** thêm dòng *"Nạp thêm: docs/agent/SOUL.md, docs/skills/SKILL-… (mục …)"* sau dòng "Đọc:". AI đọc skill **sau** spec và tự kiểm bằng checklist cuối skill trước khi báo xong.
