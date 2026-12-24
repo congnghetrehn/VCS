@@ -365,7 +365,7 @@ function checkTrainingDataRefs() {
   const manifest = join(TUTORIAL_DIR, 'training-data.md');
   const declared = new Set();
   if (existsSync(manifest)) {
-    for (const m of readFileSync(manifest, 'utf8').matchAll(/`(training-data/[A-Za-z0-9._\/-]+)`/g)) {
+    for (const m of readFileSync(manifest, 'utf8').matchAll(/`(training-data\/[A-Za-z0-9._/-]+)`/g)) {
       declared.add(m[1].replace(/\/$/, ''));
     }
   }
@@ -380,7 +380,7 @@ function checkTrainingDataRefs() {
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (entry.name.endsWith('.md') && !entry.name.startsWith('_') && abs !== manifest) {
-        for (const m of readFileSync(abs, 'utf8').matchAll(/training-data/[A-Za-z0-9._\/-]+/g)) {
+        for (const m of readFileSync(abs, 'utf8').matchAll(/training-data\/[A-Za-z0-9._/-]+/g)) {
           const ref = m[0].replace(/[.,;:)]+$/, '').replace(/\/$/, '');
           refs += 1;
           if (!declared.has(ref)) {
