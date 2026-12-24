@@ -15,12 +15,15 @@ function runBundle(args: string[]): { status: number; out: string } {
   return { status: r.status ?? 1, out: `${r.stdout}${r.stderr}` };
 }
 
-async function tempDist(jsBytes: number): Promise<string> {
+async function tempDist(
+  jsBytes: number,
+  opts: { twinChunk?: boolean; twinInIndex?: boolean } = {},
+): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'vcs-bundle-'));
   await mkdir(join(dir, 'assets'), { recursive: true });
   await writeFile(
     join(dir, 'index.html'),
-    '<script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">',
+    `<script type="module" src="/assets/index-abc.js"></script><link rel="stylesheet" href="/assets/index-abc.css">${opts.twinInIndex === true ? '<script type="module" src="/assets/twin-scene-xyz.js"></script>' : ''}`,
     'utf8',
   );
   // Nội dung khó nén để gzip ≈ raw.
@@ -33,6 +36,10 @@ async function tempDist(jsBytes: number): Promise<string> {
   }).join('');
   await writeFile(join(dir, 'assets', 'index-abc.js'), chunk, 'utf8');
   await writeFile(join(dir, 'assets', 'index-abc.css'), 'body{margin:0}', 'utf8');
+  if (opts.twinChunk !== false) {
+    // Chunk 3D lazy P6.6.1: tồn tại trong assets, không lọt index.
+    await writeFile(join(dir, 'assets', 'twin-scene-xyz.js'), 'export const twin = 1;', 'utf8');
+  }
   return dir;
 }
 
@@ -50,6 +57,20 @@ describe('check-bundle (P6.0.4)', () => {
     const r = runBundle(['--dist', dist, '--budget-kb', '10']);
     expect(r.status).toBe(1);
     expect(r.out).toContain('VƯỢT ngân sách');
+  });
+
+  it('thiếu chunk twin-scene (three lọt shell) → exit 1', async () => {
+    const dist = await tempDist(10_000, { twinChunk: false });
+    const r = runBundle(['--dist', dist]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('twin-scene');
+  });
+
+  it('chunk twin-scene lọt index.html → exit 1 (shell không tải Three.js)', async () => {
+    const dist = await tempDist(10_000, { twinInIndex: true });
+    const r = runBundle(['--dist', dist]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('lọt index.html');
   });
 
   it('thiếu dist → exit 1 nêu hướng sửa build', () => {
