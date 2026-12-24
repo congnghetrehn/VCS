@@ -275,4 +275,47 @@ describe('xuất chống injection + escape', () => {
     expect(html).toContain('PRC-W001');
     expect(html).toContain('X-010');
   });
+
+  it('gate P6.5.3: ISO ngày ma bị PRC-E013, không chuẩn hoá lặng; nhuận đúng qua', () => {
+    const isoMapping: HistorianMappingDto = { ...MAPPING, timeUnit: 'iso' };
+    for (const csv of [
+      'time_s,feed,pressure_csv\n2026-02-30T00:00:00Z,1,1\n2026-03-03T00:00:00Z,1,1\n',
+      'time_s,feed,pressure_csv\n2026-02-29T00:00:00Z,1,1\n2026-03-02T00:00:00Z,1,1\n',
+      'time_s,feed,pressure_csv\n2026-01-01T24:00:00Z,1,1\n2026-01-03T00:00:00Z,1,1\n',
+      'time_s,feed,pressure_csv\n2026-01-01T00:00:00+99:99,1,1\n2026-01-02T00:00:00Z,1,1\n',
+    ]) {
+      const out = compareHistorian(graphOk(), csv, isoMapping);
+      expect(out.result, csv).toBeUndefined();
+      expect(codes(out.diagnostics), csv).toContain('PRC-E013');
+    }
+    const leap = compareHistorian(
+      graphOk(),
+      'time_s,feed,pressure_csv\n2024-02-29T00:00:00+07:00,1,1\n2024-02-29T01:00:00+07:00,2,2\n',
+      isoMapping,
+    );
+    expect(leap.result?.probes[0]?.rmse).toBe(0);
+  });
+
+  it('gate P6.5.3: RMSE lệch ~1e308 hữu hạn theo thang; diff tràn bị PRC-E013', () => {
+    const big = compareHistorian(
+      graphOk(),
+      'time_s,feed,pressure_csv\n0,1,1e308\n1,1,-1e308\n',
+      MAPPING,
+    );
+    expect(big.result).toBeDefined();
+    const probe = big.result?.probes[0];
+    expect(Number.isFinite(probe?.rmse)).toBe(true);
+    expect(probe?.rmse).toBeCloseTo(1e308, -300);
+    expect(Number.isFinite(probe?.mae)).toBe(true);
+    expect(big.result?.reportHtml).not.toContain('Infinity');
+    expect(JSON.stringify(big.result?.probes)).not.toContain('null');
+    // model 1e308 - csv -1e308: lệch không biểu diễn được -> lỗi rõ.
+    const diffOverflow = compareHistorian(
+      graphOk(),
+      'time_s,feed,pressure_csv\n0,1e308,-1e308\n1,1,1\n',
+      MAPPING,
+    );
+    expect(diffOverflow.result).toBeUndefined();
+    expect(codes(diffOverflow.diagnostics)).toContain('PRC-E013');
+  });
 });

@@ -213,6 +213,22 @@ export class ProcessShadow implements SimComponent {
     const graph = this.#graph;
     const shadow = graph.def.shadow;
     if (shadow === undefined) return;
+    if (!Number.isFinite(dtMs) || !Number.isFinite(simTimeMs)) {
+      // dt NaN làm accumulator/droppedSteps NaN vĩnh viễn: shadow
+      // chết lặng mà state vẫn running — cô lập tường minh thay vì
+      // xuất DTO hỏng (null trong JSON).
+      this.#isolate(
+        [
+          processDiag(
+            'PRC-E005',
+            `shadow nhận dt/simTime không hữu hạn (dt ${String(dtMs)}ms, sim ${String(simTimeMs)}ms)`,
+            graph.file,
+          ),
+        ],
+        'dt bước sim không hữu hạn',
+      );
+      return;
+    }
     this.#accumulatorMs += Math.max(0, dtMs);
     const due = Math.floor(this.#accumulatorMs / this.#stepMs);
     if (due <= 0) return;
@@ -277,11 +293,28 @@ export class ProcessShadow implements SimComponent {
       this.#outputs = result.outputs;
       this.#blockOutputs = result.blockOutputs;
       this.#lastStepSimMs = simTimeMs;
-      this.#linkSuggestions = graph.links.map((link) => ({
+      const suggestions = graph.links.map((link) => ({
         to: link.to,
         from: link.from,
         value: (result.outputs[link.from] ?? 0) * link.scale + link.offset,
       }));
+      const badSuggestion = suggestions.find((sg) => !Number.isFinite(sg.value));
+      if (badSuggestion !== undefined) {
+        // Gợi ý tràn Infinity thành null lặng trong JSON DTO — cô lập
+        // như đầu vào tràn, không xuất giá trị hỏng dạng gợi ý.
+        this.#isolate(
+          [
+            processDiag(
+              'PRC-E005',
+              `shadow link gợi ý '${badSuggestion.from}' -> '${badSuggestion.to}' tràn số không hữu hạn sau scale/offset tại sim ${String(simTimeMs)}ms`,
+              graph.file,
+            ),
+          ],
+          `link gợi ý '${badSuggestion.to}' tràn số`,
+        );
+        return;
+      }
+      this.#linkSuggestions = suggestions;
       for (const alarm of shadow.alarms ?? []) {
         const value = this.#targetValue(alarm.target);
         if (value !== undefined) {

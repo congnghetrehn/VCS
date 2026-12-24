@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProcessBlockCatalogDto } from '@vcs/schemas';
 import {
   addBlock,
+  autoLayout,
   addDeclaredInput,
   addOutput,
   applyAutoLayout,
@@ -308,5 +309,36 @@ describe('serializeProcessYaml', () => {
       blocks: [{ id: 'g1', type: 'Gain', in: '1', params: { k: Number.NaN } }],
     };
     expect(() => serializeProcessYaml(bad)).toThrow(/không hữu hạn/);
+  });
+
+  it('gate P6.5.3: tọa độ NaN/khổng lồ/biên duplicate/auto-layout 500 khối trong trần layout', () => {
+    const def = baseDef();
+    const added = addBlock(def, CATALOG, 'Gain', { x: Number.NaN, y: 1e12 });
+    const addedPos = added.def.layout?.blocks[added.id];
+    expect(Number.isFinite(addedPos?.x)).toBe(true);
+    expect(addedPos?.y).toBe(100_000);
+    expect(() => serializeProcessYaml(added.def)).not.toThrow();
+
+    const edge: StudioDef = {
+      ...baseDef(),
+      layout: { blocks: { g1: { x: 100_000, y: 100_000 } } },
+    };
+    const dup = duplicateBlock(edge, 'g1');
+    const dupPos = dup?.def.layout?.blocks[dup.id];
+    expect(Math.abs(dupPos?.x ?? 0)).toBeLessThanOrEqual(100_000);
+    expect(Math.abs(dupPos?.y ?? 0)).toBeLessThanOrEqual(100_000);
+
+    const chain: StudioDef = {
+      version: 1,
+      inputs: [{ name: 'feed', unit: 'mbar' }],
+      blocks: [{ id: 'b0', type: 'Gain', in: 'input:feed', unit: 'mbar' }],
+    };
+    for (let i = 1; i < 500; i += 1) {
+      chain.blocks.push({ id: `b${String(i)}`, type: 'Gain', in: `b${String(i - 1)}.out` });
+    }
+    for (const pos of Object.values(autoLayout(chain, CATALOG))) {
+      expect(Math.abs(pos.x)).toBeLessThanOrEqual(100_000);
+      expect(Math.abs(pos.y)).toBeLessThanOrEqual(100_000);
+    }
   });
 });

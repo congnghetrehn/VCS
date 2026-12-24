@@ -253,6 +253,30 @@ describe('P6.5.3 shadow read-only', () => {
     expect(body.droppedSteps).toBe(990);
     expect(body.trend.length).toBeLessThanOrEqual(10);
   });
+  it('gate P6.5.3: link gợi ý tràn + dt NaN cô lập PRC-W004, DTO không null lặng', async () => {
+    const h = setup();
+    const yaml = shadowYaml(2).replace('scale: 1, offset: 0', 'scale: 1e308, offset: 1e308');
+    expect((await putGraph(h, yaml)).statusCode).toBe(200);
+    const component = h.service.shadowComponent();
+    if (component === undefined) throw new Error('no shadow');
+    component.step(0, 100);
+    let body = (await shadowDto(h)).json<ProcessShadowDto>();
+    expect(body.state).toBe('isolated');
+    expect(body.diagnostics.map((d) => d.code)).toContain('PRC-W004');
+    expect(body.diagnostics.map((d) => d.code)).toContain('PRC-E005');
+    expect(body.linkSuggestions).toEqual([]);
+    expect(JSON.stringify(body)).not.toContain('null');
+
+    const h2 = setup();
+    await putGraph(h2, shadowYaml(2));
+    const component2 = h2.service.shadowComponent();
+    if (component2 === undefined) throw new Error('no shadow');
+    component2.step(0, Number.NaN);
+    body = (await shadowDto(h2)).json<ProcessShadowDto>();
+    expect(body.state).toBe('isolated');
+    expect(Number.isFinite(body.droppedSteps)).toBe(true);
+    expect(body.diagnostics.map((d) => d.code)).toContain('PRC-W004');
+  });
 });
 
 describe('P6.5.3 historian API', () => {

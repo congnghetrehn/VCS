@@ -34,7 +34,35 @@ export const MAX_HISTORIAN_SAMPLES = 2000;
 const NUMBER_RE = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
 /** ISO 8601 bắt buộc offset/Z: không phụ thuộc múi giờ máy chạy. */
 const ISO_RE =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * Date.parse chuẩn hoá lặng ngày không tồn tại (2026-02-30 -> 02/03)
+ * nên kiểm lịch tường minh trước: tháng/ngày nhuận/giờ/phút/giây/
+ * offset hợp lệ. Ngày ma trong CSV historian là lỗi dữ liệu
+ * PRC-E013, không tự dời mốc thời gian đối chiếu.
+ */
+function isValidIsoCalendar(text: string): boolean {
+  const m = ISO_RE.exec(text);
+  if (m === null) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const hour = Number(m[4]);
+  const minute = Number(m[5]);
+  const second = m[6] === undefined ? 0 : Number(m[6]);
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false;
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] as number;
+  if (day < 1 || day > daysInMonth) return false;
+  const offset = m[8] as string;
+  if (offset !== 'Z') {
+    const offHour = Number(offset.slice(1, 3));
+    const offMinute = Number(offset.slice(4, 6));
+    if (offHour > 14 || offMinute > 59 || (offHour === 14 && offMinute !== 0)) return false;
+  }
+  return true;
+}
 
 export interface HistorianCsv {
   headers: string[];
@@ -337,7 +365,7 @@ export function compareHistorian(
     let tMs: number | undefined;
     if (mapping.timeUnit === 'iso') {
       const text = raw.trim();
-      if (!ISO_RE.test(text)) {
+      if (!isValidIsoCalendar(text)) {
         err(
           'PRC-E013',
           `hàng ${String(r + 2)} cột thời gian '${mapping.timeColumn}': '${raw}' không phải ISO 8601 kèm offset/Z`,
@@ -486,49 +514,72 @@ export function compareHistorian(
     const frac = b.tMs === a.tMs ? 0 : (tMs - a.tMs) / (b.tMs - a.tMs);
     const va = a.values[probeIdx] as number;
     const vb = b.values[probeIdx] as number;
-    return va + frac * (vb - va);
+    // Dạng lồi tránh tràn vb-va khi hai mẫu đối dấu khổng lồ.
+    return va * (1 - frac) + vb * frac;
   };
 
-  const probes: HistorianProbeResultDto[] = probeCsv.map((probe, probeIdx) => {
-    let sumSq = 0;
-    let sumAbs = 0;
-    let sumErr = 0;
+  const probes: HistorianProbeResultDto[] = [];
+  for (let probeIdx = 0; probeIdx < probeCsv.length; probeIdx += 1) {
+    const probe = probeCsv[probeIdx] as (typeof probeCsv)[number];
     let maxAbs = 0;
     let maxAtMs = 0;
     const all = timesMs.map((tMs, r) => {
       const csv = probe.values[r] as number;
       const model = modelAt(probeIdx, tMs);
       const error = model - csv;
-      sumSq += error * error;
-      sumAbs += Math.abs(error);
-      sumErr += error;
-      if (Math.abs(error) > maxAbs) {
+      if (Number.isFinite(error) && Math.abs(error) > maxAbs) {
         maxAbs = Math.abs(error);
         maxAtMs = tMs;
       }
       return { tMs, csv, model, error };
     });
+    // Lệch tràn số (model/csv đối dấu ~1e308) hoặc mẫu nội suy không
+    // hữu hạn: từ chối tường minh, không trả RMSE Infinity thành
+    // null lặng trong JSON/báo cáo.
+    const badSample = all.find(
+      (sample) => !Number.isFinite(sample.model) || !Number.isFinite(sample.error),
+    );
+    if (badSample !== undefined) {
+      err(
+        'PRC-E013',
+        `probe '${probe.target}' cột '${probe.column}' tại ${String(badSample.tMs)}ms: lệch model-csv tràn số không hữu hạn (model ${String(badSample.model)}, csv ${String(badSample.csv)}; kiểm thang đo/đơn vị cột)`,
+      );
+      return { diagnostics };
+    }
     const n = all.length;
+    // Cộng theo thang maxAbs: sumSq trực tiếp tràn Infinity với lệch
+    // ~1e308 dù RMSE thật hữu hạn.
+    let sumSqScaled = 0;
+    let sumAbsScaled = 0;
+    let sumErrScaled = 0;
+    if (maxAbs > 0) {
+      for (const sample of all) {
+        const scaled = sample.error / maxAbs;
+        sumSqScaled += scaled * scaled;
+        sumAbsScaled += Math.abs(scaled);
+        sumErrScaled += scaled;
+      }
+    }
     const stride =
       n > MAX_HISTORIAN_SAMPLES ? Math.ceil(n / MAX_HISTORIAN_SAMPLES) : 1;
     const samples =
       stride === 1
         ? all
         : all.filter((_, i) => i % stride === 0 || i === n - 1);
-    return {
+    probes.push({
       target: probe.target,
       column: probe.column,
       unit: probe.unit,
       n,
-      rmse: Math.sqrt(sumSq / n),
-      mae: sumAbs / n,
+      rmse: maxAbs * Math.sqrt(sumSqScaled / n),
+      mae: maxAbs * (sumAbsScaled / n),
       maxAbsError: maxAbs,
       maxAtMs,
-      bias: sumErr / n,
+      bias: maxAbs * (sumErrScaled / n),
       samples,
       stride,
-    };
-  });
+    });
+  }
 
   const csvSha256 = createHash('sha256').update(csvText, 'utf8').digest('hex');
   const result: HistorianCompareResultDto = {

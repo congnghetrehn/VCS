@@ -24,6 +24,22 @@ export function cloneDef(def: StudioDef): StudioDef {
   return JSON.parse(JSON.stringify(def)) as StudioDef;
 }
 
+/** Trần tọa độ layout server chấp nhận (schema/compile PRC-E006). */
+export const MAX_LAYOUT_COORD = 100_000;
+
+/**
+ * Kẹp tọa độ canvas vào trần layout: vị trí không hữu hạn (kéo/thả
+ * hỏng) về mặc định, khổng lồ kẹp biên — canvas không sinh layout
+ * mà serialize ném lỗi hoặc server từ chối 422 khi lưu.
+ */
+function clampPos(pos: { x: number; y: number }): { x: number; y: number } {
+  const clamp = (v: number): number =>
+    Number.isFinite(v)
+      ? Math.max(-MAX_LAYOUT_COORD, Math.min(MAX_LAYOUT_COORD, Math.round(v)))
+      : 40;
+  return { x: clamp(pos.x), y: clamp(pos.y) };
+}
+
 /** Bản sao record bỏ một khóa động (không delete tại chỗ). */
 function omitKey<T>(record: Record<string, T>, key: string): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([k]) => k !== key));
@@ -111,7 +127,7 @@ export function addBlock(
   next.layout = {
     blocks: {
       ...(next.layout?.blocks ?? {}),
-      [id]: { x: Math.round(pos.x), y: Math.round(pos.y) },
+      [id]: clampPos(pos),
     },
   };
   return { def: next, id };
@@ -216,7 +232,7 @@ export function duplicateBlock(
   next.layout = {
     blocks: {
       ...(next.layout?.blocks ?? {}),
-      [newId]: { x: pos.x + 32, y: pos.y + 32 },
+      [newId]: clampPos({ x: pos.x + 32, y: pos.y + 32 }),
     },
   };
   return { def: next, id: newId };
@@ -232,10 +248,7 @@ export function moveBlock(
   next.layout = {
     blocks: {
       ...(next.layout?.blocks ?? {}),
-      [id]: {
-        x: Math.max(-100_000, Math.min(100_000, Math.round(pos.x))),
-        y: Math.max(-100_000, Math.min(100_000, Math.round(pos.y))),
-      },
+      [id]: clampPos(pos),
     },
   };
   return next;
@@ -604,12 +617,21 @@ export function autoLayout(
     if (!changed) break;
   }
   const perLayer = new Map<number, number>();
-  const layout: Record<string, { x: number; y: number }> = {};
-  for (const block of def.blocks) {
+  const placement = def.blocks.map((block) => {
     const layer = depth.get(block.id) ?? 0;
     const index = perLayer.get(layer) ?? 0;
     perLayer.set(layer, index + 1);
-    layout[block.id] = { x: 40 + layer * 240, y: 40 + index * 150 };
+    return { id: block.id, layer, index };
+  });
+  // Chuỗi 500 khối: bước cố định 240 đẩy x vượt trần layout 100.000
+  // (server 422 khi lưu) — thu bước theo số lớp/hàng để luôn trong trần.
+  const maxLayer = Math.max(0, ...placement.map((pl) => pl.layer));
+  const maxIndex = Math.max(0, ...placement.map((pl) => pl.index));
+  const stepX = maxLayer === 0 ? 240 : Math.min(240, Math.floor(99_960 / maxLayer));
+  const stepY = maxIndex === 0 ? 150 : Math.min(150, Math.floor(99_960 / maxIndex));
+  const layout: Record<string, { x: number; y: number }> = {};
+  for (const pl of placement) {
+    layout[pl.id] = clampPos({ x: 40 + pl.layer * stepX, y: 40 + pl.index * stepY });
   }
   return layout;
 }
