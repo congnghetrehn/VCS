@@ -1041,3 +1041,19 @@ Chốt A hết Q1–Q3 P6.6.1 + xác nhận G6.5/OQ-662…672 (gap: chưa PKI/mo
 
 ## 2026-12-24 12:36 +07 — Charmy_03
 Dạ, em Mi mở M6.6 luôn ạ: ghi nhận xác nhận G6.5/OQ-662…672 + gap vào STATE trong PR P6.6.1, viết `SKILL-3d-twin` trước, commit đầu `docs/plans/P6.6.1.md`, triển khai 3D twin read-only từ `014f669` (Three.js offline lazy chunk, GLB pack validator, binding không điều khiển từ 3D, ngân sách hiệu năng + fallback 2D), gate độc lập FULL + probe, PR/CI/Windows rồi merge `develop`. Báo tiến độ khoảng 25 phút/lần hoặc ngay khi đổi stage/có lỗi; xong kèm tổng hợp gate, số bundle/FPS đo và plan P6.6.2.
+
+## 2026-12-24 12:57 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.6.1 lúc ~12:57 ạ: **đang ở stage implement web UI 3D twin**, đã chạy khoảng **20 phút** kể từ lúc anh chốt A 12:36, chưa có lỗi/hang và không chờ anh duyệt gì thêm ạ.
+
+Bằng chứng gần nhất: branch `m6/p6.6.1-3d-twin` đã có **4 commit** trên base `014f669` — plan `docs/plans/P6.6.1.md` + `SKILL-3d-twin`, schemas twin strict + catalog `TWN`, lõi thuần GLB validator/`twin.yaml`/binding, và commit mới nhất `67738c9` lúc **12:51** là TwinService + `/api/v1/twin` read-only phía server (tổng diff đã commit 36 file, +4.350 dòng). Phần web đang làm dở chưa commit: `TwinView.tsx` vừa sửa lúc **12:56**, kèm `twin-scene.ts`, `twin-core.ts` + test, API client, i18n vi/en, ADR Three.js và `package.json`/`pnpm-lock.yaml` cho chunk 3D.
+
+Bước tiếp theo: xong web UI + Help/screenshot → commit/push branch → gate độc lập FULL bản sao sạch + probe đối kháng → PR/CI/Windows → merge `develop` khi đủ điều kiện. Em báo tiếp khi đổi stage/có lỗi hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 13:22 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ P6.6.1 lúc ~13:22 ạ: **implement đã xong, đang ở stage gate độc lập FULL bản sao sạch + probe đối kháng**, tổng đã chạy khoảng **46 phút** kể từ lúc anh chốt A 12:36. Không treo, không chờ anh duyệt gì thêm — nhưng probe vòng 1 có bắt lỗi thật, em báo ngay bên dưới ạ.
+
+Từ lượt 12:57: branch `m6/p6.6.1-3d-twin` nay có **8 commit**, tip `34d1c1f` lúc **13:18** (STATE §84 đóng G6.5 + OQ-673…679 + parity/spec twin), trước đó là TwinView + chunk three lazy 12:57, fixture GLB synthetic + đo validate fixture lớn 13:01, Help 3 lớp + e2e canvas/fallback/trainee + screenshot 13:07. Cây worktree sạch trừ 4 file `build.bat` CRLF có sẵn. Gate bản sao sạch khởi động ~13:19: install `exit=0` (26,2s), **lint đang chạy** lúc 13:21 (chunk `apps/server apps/cli`).
+
+**Probe đối kháng vòng 1: 69 PASS / 23 FAIL** — gate bắt đúng chỗ cần bắt ạ. Nhóm chính: GLB validator còn lọt extension không khai trong used/required, accessor/NORMAL/TEXCOORD/COLOR count lệch/khổng lồ, animation input/output lệch, material factor + camera yfov `1e999` (Infinity), JSON duplicate key, scene node trùng/vừa root vừa child, node lặp mesh drawn 30M tam giác + 20.000 primitives vượt trần; và diagnostics cho trainee còn lộ id/tên node internal — nguyên văn ngắn: `FAIL trainee diagnostics không lộ SECRET01/SecretBody … (tên node GLB: M01_Body, SecretBody)`, kèm lộ `internalNote` qua lỗi cú pháp YAML. Đây là lỗi gate phải sửa gốc + regression trước khi qua, chưa tới stage PR ạ.
+
+Bước tiếp theo: coordinator sửa các FAIL probe → chạy lại probe → hết các stage gate (lint/depcheck/typecheck/parity/i18n/contrast/build/bundle + unit/integration/e2e) → push branch → PR/CI/Windows → merge `develop` khi đủ điều kiện. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
