@@ -141,11 +141,25 @@ export interface RouteEntry {
   load?: LazyLoader<{ default: ComponentType<RouteViewProps> }>;
 }
 
+/**
+ * Thẻ nhóm workflow cho dashboard (P6.7.1): App tính từ registry
+ * thật theo vai/dự án rồi truyền xuống view — view không import
+ * modules/index (tránh vòng modules → view lười → modules).
+ */
+export interface MenuGroupCard {
+  group: ModuleGroupId;
+  titleKey: string;
+  /** Module đầu tiên vào được trong nhóm (đã lọc vai/capability). */
+  targetUrl: string;
+}
+
 export interface RouteViewProps {
   params: Record<string, string>;
   projectId: string | null;
   lang: 'vi' | 'en';
   navigate: (url: string) => void;
+  /** Thẻ 6 nhóm workflow (chỉ dashboard dùng; vắng = không hiện). */
+  menuGroupCards?: readonly MenuGroupCard[];
   /** Pattern route đã khớp, vd /p/:p/data/io. */
   routePath?: string;
 }

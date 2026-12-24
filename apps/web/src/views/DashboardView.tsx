@@ -2,7 +2,7 @@
 // pipeline đếm thật (không % giả; thẻ FAT/punch P6.3.7),
 // việc cần làm, audit lọc/phân trang, jobs, git (commit UI hoãn PJ-05).
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { FolderOpen } from 'lucide-react';
 import type { DashboardSummary } from '@vcs/schemas';
 import {
@@ -15,11 +15,8 @@ import {
 } from '../api/workspace.js';
 import { fetchFatDashboard, type FatDashboardDto } from '../api/fat.js';
 import { t } from '../i18n/index.js';
-import { createModuleRegistry } from '../modules/index.js';
 import type { IconId, ModuleGroupId, RouteViewProps } from '../registry/registry.js';
 import { GROUP_CLASSES, MODULE_ICONS } from '../shell/icons.js';
-import { buildMenuGroups } from '../shell/menu.js';
-import { useShellStore } from '../shell/shell-store.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
@@ -37,11 +34,10 @@ const GROUP_CARD_ICON: Record<ModuleGroupId, IconId> = {
   training: 'train',
   system: 'settings',
 };
-const dashboardRegistry = createModuleRegistry();
 /** Cache dashboard theo dự án: chuyển route hiện ngay, nạp lại nền. */
 const dashboardCache = new Map<string, DashboardSummary>();
 
-export default function DashboardView({ lang, navigate, projectId }: RouteViewProps) {
+export default function DashboardView({ lang, navigate, projectId, menuGroupCards }: RouteViewProps) {
   const id = projectId ?? '';
   const [dash, setDash] = useState<DashboardSummary | null>(() => dashboardCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -51,18 +47,9 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
   const [jobs, setJobs] = useState<JobsPage | null>(null);
   const [jobsOffset, setJobsOffset] = useState(0);
   const [fat, setFat] = useState<FatDashboardDto | null>(null);
-  const role = useShellStore((s) => s.role);
-  const groupCards = useMemo(
-    () =>
-      buildMenuGroups(dashboardRegistry, role, new Set(), id, '')
-        .map((group) => ({
-          group: group.group,
-          titleKey: group.titleKey,
-          target: group.items.find((item) => item.url !== null)?.url ?? null,
-        }))
-        .filter((card) => card.target !== null),
-    [role, id],
-  );
+  // Thẻ nhóm do App tính từ registry thật theo vai (P6.7.1); view
+  // không tự dựng registry để tránh vòng import modules ↔ view.
+  const groupCards = menuGroupCards ?? [];
 
   const reload = useCallback(async () => {
     try {
@@ -179,7 +166,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-groups">
             {groupCards.map((card) => {
               const Icon = MODULE_ICONS[GROUP_CARD_ICON[card.group]];
-              const target = card.target as string;
+              const target = card.targetUrl;
               return (
                 <li key={card.group}>
                   <a

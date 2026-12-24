@@ -11,6 +11,7 @@ import type { Role } from '@vcs/schemas';
 import {
   MODULE_GROUPS,
   type IconId,
+  type MenuGroupCard,
   type ModuleGroupId,
   type ModuleRegistry,
 } from '../registry/registry.js';
@@ -98,6 +99,23 @@ export function buildMenu(
     active: item.active,
     disabledReasonKey: item.disabledReasonKey,
   }));
+}
+
+/** Thẻ nhóm dashboard: đích = module đầu tiên vào được mỗi nhóm. */
+export function buildMenuGroupCards(
+  registry: ModuleRegistry,
+  role: Role | null,
+  capabilities: ReadonlySet<string>,
+  projectId: string | null,
+): MenuGroupCard[] {
+  return buildMenuGroups(registry, role, capabilities, projectId, '').flatMap(
+    (group) => {
+      const target = group.items.find((item) => item.url !== null)?.url;
+      return target === undefined || target === null
+        ? []
+        : [{ group: group.group, titleKey: group.titleKey, targetUrl: target }];
+    },
+  );
 }
 
 /** Menu đã gom nhóm; nhóm không còn mục sau lọc vai thì ẩn hẳn. */

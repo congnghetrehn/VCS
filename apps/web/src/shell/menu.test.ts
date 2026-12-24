@@ -3,7 +3,7 @@
 // rỗng ẩn hẳn, active route lồng đúng một mục, chưa mở dự án.
 import { describe, expect, it } from 'vitest';
 import { createModuleRegistry } from '../modules/index.js';
-import { buildMenu, buildMenuGroups, matchRoutePattern } from './menu.js';
+import { buildMenu, buildMenuGroupCards, buildMenuGroups, matchRoutePattern } from './menu.js';
 
 const registry = createModuleRegistry();
 const caps = new Set<string>();
@@ -109,5 +109,18 @@ describe('buildMenuGroups (P6.7.1 Q1=A)', () => {
     expect(matchRoutePattern('/', '/')).toBe(true);
     expect(matchRoutePattern('/', '/help')).toBe(false);
     expect(matchRoutePattern('/legacy/:view', '/legacy/tags')).toBe(true);
+  });
+
+  it('buildMenuGroupCards: engineer đủ 6 thẻ đích module đầu nhóm; trainee ẩn overview/verify', () => {
+    const eng = buildMenuGroupCards(registry, 'engineer', caps, 'x');
+    expect(eng.map((c) => c.group)).toEqual([
+      'overview', 'design', 'control', 'verify', 'training', 'system',
+    ]);
+    expect(eng.find((c) => c.group === 'design')?.targetUrl).toBe('/p/x/data/io');
+    expect(eng.find((c) => c.group === 'verify')?.targetUrl).toBe('/p/x/verify/dashboard');
+    const trainee = buildMenuGroupCards(registry, 'trainee', caps, 'x');
+    expect(trainee.map((c) => c.group)).toEqual(['design', 'control', 'training', 'system']);
+    expect(trainee.find((c) => c.group === 'design')?.targetUrl).toBe('/p/x/libraries');
+    expect(trainee.find((c) => c.group === 'control')?.targetUrl).toBe('/p/x/hmi/screens');
   });
 });
