@@ -1,14 +1,16 @@
 // Validator nội dung twin trong data pack — @vcs/twin (P6.6.1
-// Q1/Q3). Host server/CLI tiêm hàm này hợp nhất với
+// Q1/Q3 + P6.6.2 scene nhiều model/behaviors/mapping hình học).
+// Host server/CLI tiêm hàm này hợp nhất với
 // validatePackProcessContent vào ValidatePackOptions.validateContent
 // của @vcs/packs: cài/bật/nâng cấp/tạo pack đều qua đây, GLB độc/
 // vượt ngân sách hoặc twin.yaml ref thoát pack là chặn. Ngân sách
 // theo pack: tổng tam giác/byte mọi GLB trong pack cũng theo trần
 // cứng (một pack không lách bằng nhiều model nhỏ cộng lại quá tải).
 
+import { createHash } from 'node:crypto';
 import { twinDiag, type Diagnostic } from '@vcs/schemas';
-import { estimateTwinDrawnTriangles } from './binding.js';
-import { parseTwinDef, parseTwinModelRef } from './def.js';
+import { estimateTwinSceneBudget, TWIN_SCENE_BUDGET_LIMITS } from './scene.js';
+import { parseTwinDef, parseTwinModelRef, twinModelInstances, twinNodeInstanceId } from './def.js';
 import {
   MAX_GLB_BYTES,
   MAX_GLB_TRIANGLES,
@@ -82,55 +84,88 @@ export function validatePackTwinContent(
     const parsed = parseTwinDef(textOf(file), file.path);
     diagnostics.push(...parsed.diagnostics);
     if (parsed.def === undefined) continue;
-    const ref = parseTwinModelRef(parsed.def.scene.model, 'pack', file.path);
-    diagnostics.push(...ref.diagnostics);
-    if (ref.modelRef?.kind !== 'packRelative') continue;
-    const modelFile = byNormalized.get(normalizedPath(ref.modelRef.path));
-    if (modelFile === undefined) {
-      diagnostics.push(
-        twinDiag(
-          'TWN-E006',
-          `'${file.path}' model '${parsed.def.scene.model}' không có trong pack — đóng gói GLB kèm twin.yaml hoặc sửa ref`,
-          file.path,
-        ),
-      );
-      continue;
-    }
-    // modelNode phải có trong GLB của pack (binding hình học kiểm
-    // ngay khi cài; binding thiết bị/tag kiểm theo dự án khi mở).
-    const glb = glbStatsByPath.get(normalizedPath(ref.modelRef.path));
-    const names = new Set(glb?.stats?.nodeNames ?? []);
-    const duplicates = new Set(glb?.stats?.duplicateNodeNames ?? []);
-    if (glb?.stats !== undefined) {
-      const drawn = estimateTwinDrawnTriangles(parsed.def, glb.stats);
-      if (drawn > MAX_GLB_TRIANGLES) {
+    // Mọi instance: ref tương đối trong pack, GLB có mặt, pin sha256
+    // (nếu khai) khớp byte trong pack — sai là chặn cài/bật/nâng cấp.
+    const statsByInstance = new Map<string, ReturnType<typeof validateGlb>['stats']>();
+    let allInstancesResolved = true;
+    for (const inst of twinModelInstances(parsed.def)) {
+      const ref = parseTwinModelRef(inst.model, 'pack', file.path);
+      diagnostics.push(...ref.diagnostics);
+      if (ref.modelRef?.kind !== 'packRelative') {
+        allInstancesResolved = false;
+        continue;
+      }
+      const modelFile = byNormalized.get(normalizedPath(ref.modelRef.path));
+      if (modelFile === undefined) {
+        allInstancesResolved = false;
         diagnostics.push(
           twinDiag(
-            'TWN-E004',
-            `'${file.path}' twin vẽ ước lượng ${String(drawn)} tam giác (node lặp clone/instance subtree) vượt trần ${String(MAX_GLB_TRIANGLES)}`,
+            'TWN-E006',
+            `'${file.path}' instance '${inst.id}' model '${inst.model}' không có trong pack — đóng gói GLB kèm twin.yaml hoặc sửa ref`,
             file.path,
           ),
         );
+        continue;
       }
-      for (const node of parsed.def.nodes) {
-        if (node.modelNode === undefined) continue;
-        if (!names.has(node.modelNode)) {
+      if (inst.sha256 !== undefined) {
+        const actual = createHash('sha256').update(bytesOf(modelFile)).digest('hex');
+        if (actual !== inst.sha256) {
+          allInstancesResolved = false;
           diagnostics.push(
             twinDiag(
-              'TWN-E005',
-              `'${file.path}' node '${node.id}' modelNode '${node.modelNode}' không có trong GLB '${ref.modelRef.path}' của pack`,
+              'TWN-E007',
+              `'${file.path}' instance '${inst.id}' pin sha256 ${inst.sha256.slice(0, 12)}… lệch byte GLB trong pack ${actual.slice(0, 12)}… — model đã đổi, xác nhận bản mới rồi cập nhật pin`,
               file.path,
             ),
           );
-        } else if (duplicates.has(node.modelNode)) {
-          diagnostics.push(
-            twinDiag(
-              'TWN-E005',
-              `'${file.path}' node '${node.id}' modelNode '${node.modelNode}' trùng tên trong GLB của pack — binding mơ hồ`,
-              file.path,
-            ),
-          );
+          continue;
         }
+      }
+      const glb = glbStatsByPath.get(normalizedPath(ref.modelRef.path));
+      statsByInstance.set(inst.id, glb?.stats);
+      if (glb?.stats === undefined) allInstancesResolved = false;
+    }
+    if (!allInstancesResolved) continue;
+    // Ngân sách tổng scene trong pack (instance/clone/procedural).
+    const budget = estimateTwinSceneBudget(parsed.def, statsByInstance);
+    for (const exceeded of budget.exceeded) {
+      const label =
+        TWIN_SCENE_BUDGET_LIMITS.find((l) => l.metric === exceeded.metric)?.label ??
+        exceeded.metric;
+      diagnostics.push(
+        twinDiag(
+          'TWN-E004',
+          `'${file.path}' scene twin ${label} ${String(exceeded.total)} vượt trần tổng ${String(exceeded.limit)} (gồm mọi instance/clone)`,
+          file.path,
+        ),
+      );
+    }
+    // modelNode phải có trong GLB của đúng instance (binding hình
+    // học kiểm ngay khi cài; thiết bị/tag/behavior đích kiểm theo
+    // dự án khi mở — behavior cấu trúc/xung đột đã ở parseTwinDef).
+    for (const node of parsed.def.nodes) {
+      if (node.modelNode === undefined) continue;
+      const instanceId = twinNodeInstanceId(parsed.def, node);
+      const stats = instanceId !== undefined ? statsByInstance.get(instanceId) : undefined;
+      if (stats === undefined) continue;
+      const names = new Set(stats.nodeNames);
+      const duplicates = new Set(stats.duplicateNodeNames);
+      if (!names.has(node.modelNode)) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E005',
+            `'${file.path}' node '${node.id}' modelNode '${node.modelNode}' không có trong GLB instance '${instanceId ?? ''}' của pack`,
+            file.path,
+          ),
+        );
+      } else if (duplicates.has(node.modelNode)) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E005',
+            `'${file.path}' node '${node.id}' modelNode '${node.modelNode}' trùng tên trong GLB instance '${instanceId ?? ''}' của pack — binding mơ hồ`,
+            file.path,
+          ),
+        );
       }
     }
   }
