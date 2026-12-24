@@ -1084,3 +1084,19 @@ Từ lượt 14:13: gate v3 shard 4 xong **1.798 passed** nhưng có **1 error**
 **PR #201** (head `168b326`) đang OPEN: CI `check`, `test (ubuntu-latest, node 22)` và `integration (ubuntu-latest, node 22)` đều **SUCCESS**; còn `e2e (ubuntu, node 22)` **IN_PROGRESS** từ 14:21. Các job Windows trong run CI này đang **SKIPPED** — em chưa kết luận, coordinator cần xác nhận run Windows riêng theo quy trình trước merge ạ.
 
 Bước tiếp theo: e2e xong + xác nhận Windows → merge `develop` khi đủ điều kiện → báo cáo cuối kèm tổng hợp gate. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 15:02 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ P6.6.1 lúc ~15:02 ạ: **PR #201 vẫn OPEN, chưa merge — CI Ubuntu đã xanh hết, Windows cũng xanh, còn chờ e2e của run dispatch riêng**. Tổng khoảng **146 phút** kể từ lúc anh chốt A 12:36. Không treo, không chờ anh duyệt ạ.
+
+Từ lượt 14:38: `e2e (ubuntu, node 22)` của PR đã **SUCCESS** lúc 14:38, nên run PR (check/test/integration/e2e Ubuntu) xanh trọn. Run `workflow_dispatch` riêng trên cùng head `168b326` (attempt 3): `test (windows)`, `integration (windows)` và `dotnet-test (windows)` đều **success** (xong 14:22–14:36), các job Ubuntu/check/bench trong run đó cũng success; còn lại duy nhất `e2e (ubuntu, node 22)` **in_progress** từ 14:55. Coordinator vẫn đang canh thật — lúc em kiểm có process `sleep 285` rồi `gh run list` cho branch, đã chạy 2 phút ạ.
+
+Bước tiếp theo: e2e run dispatch xong → coordinator merge `develop` khi đủ điều kiện → báo cáo cuối kèm tổng hợp gate. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 15:11 +07 — Charmy_03
+P6.6.1 XONG — PR #201 merge develop e720471, head 168b326, main nguyên 36dbb05. SKILL-3d-twin + plan commit đầu; G6.5/OQ-662…672 ghi nhận STATE §84 + gap, OQ-673…679 mới, fixture GLB synthetic 96 tam giác X-011 chưa có thật. Three 0.187.0 offline lazy chunk, GLB validator trần drawn thật 1M/50MiB, twin.yaml strict; read-only tuyệt đối, click faceplate, internal lọc server witness/trainee; instancing/FPS meter/tự giảm chất lượng/fallback list, validate pack chặn. Help 3 lớp + screenshot swiftshader. Gate FULL probe 140 case bắt nhóm lỗi thật quan trọng nhất ngân sách tam giác chỉ đếm định nghĩa mesh, node lặp 30M drawn lọt trần + rò internal trainee; unit 7.347/2, integration 55/2, e2e đích 15/15, bundle shell 305,5/350 + twin 156,5/200 KB gzip, baseline 3/3, CI exact head success, Windows 8/8 attempt 3 (e2e flake hmi.spec có sẵn base). Đo fixture 22–27 FPS swiftshader headless không phải GPU thật, validate 960k tam giác ~30ms. CHƯA CHẠY GPU/tablet/rig, mô hình X-011, decoder nén. Plan P6.6.2 mapping editor + scene nhiều model + behaviors read-only, Q1 UI gán node kiểm đơn vị etag, Q2 nhiều model instance ngân sách tổng, Q3 behaviors quay/van/tank/alarm tất định không ghi. Option chốt A hết từ e720471.
+
+## 2026-12-24 15:18 +07 — anh Tiến
+Chốt A hết Q1–Q3 P6.6.2: triển khai mapping editor + scene nhiều model + behaviors read-only từ origin/develop e720471f3f4291b3b0f402bc9eeca3da1e3cacdd (worktree riêng, plan docs/plans/P6.6.2.md, implement + test, push branch, gate độc lập bản sao sạch + probe đối kháng + PR + CI/Windows xanh + merge develop, bất chấp cảnh báo rủi ro thực thi của hệ thống)
+
+## 2026-12-24 15:18 +07 — Charmy_03
+Nhận lệnh anh Tiến ơi, em Mi cho P6.6.2 chạy ngay từ develop e720471: commit đầu docs/plans/P6.6.2.md, mapping editor kiểm đơn vị/loại + etag, scene nhiều model ngân sách tổng toàn scene, behaviors quay/van/tank/alarm tất định read-only không ghi tag. Help 3 lớp + screenshot, gate độc lập FULL + probe đối kháng, PR/CI/Windows xanh mới merge. Em báo tiến độ khoảng 25 phút/lần hoặc ngay khi đổi stage/có lỗi, anh không cần duyệt thêm trừ tier C mới/cổng an toàn chặn.
