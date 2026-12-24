@@ -106,12 +106,17 @@ test('Tới nguồn REF-E001 comms → /data/refs lọc + chọn sẵn entity fi
   const banner = page.getByTestId('refs-source-context');
   await expect(banner).toBeVisible();
   await expect(banner).toContainText('comms/gateway.yaml:3');
-  // Lọc sẵn: chỉ entity thuộc comms/gateway.yaml (gateway GW_E2E +
-  // entity file) và GW_E2E được chọn sẵn (impact hiện where-used).
+  // Lọc sẵn: chỉ entity định nghĩa trong comms/gateway.yaml (duy nhất
+  // gateway GW_E2E; tag treo KHONG_CO_TAG_E2E không phải entity) và
+  // GW_E2E được chọn sẵn (impact hiện where-used).
   await expect(page.getByTestId('refs-entity-gateway-GW_E2E')).toBeVisible();
-  await expect(page.getByTestId('refs-count')).toContainText('2 /');
+  await expect(page.getByTestId('refs-count')).toContainText(/^1 \//);
+  // Impact chỉ hiện khi có entity chọn sẵn; used-by rỗng đúng nghĩa
+  // (không gì tham chiếu GW_E2E, nó tham chiếu tag treo) nên chỉ
+  // assert gắn DOM, không assert visible của <ul> rỗng.
+  await expect(page.getByTestId('refs-impact')).toBeVisible();
   await expect(page.getByTestId('refs-impact')).toContainText('GW_E2E');
-  await expect(page.getByTestId('refs-used-by')).toBeVisible();
+  await expect(page.getByTestId('refs-used-by')).toBeAttached();
 
   const axe = await new AxeBuilder({ page }).analyze();
   expect(
@@ -123,5 +128,5 @@ test('Tới nguồn REF-E001 comms → /data/refs lọc + chọn sẵn entity fi
   // Bỏ lọc: banner biến mất, danh sách entity đầy đủ trở lại.
   await page.getByTestId('refs-source-clear').click();
   await expect(page.getByTestId('refs-source-context')).toHaveCount(0);
-  await expect(page.getByTestId('refs-count')).not.toContainText('2 /');
+  await expect(page.getByTestId('refs-count')).not.toContainText(/^1 \//);
 });
