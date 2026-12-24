@@ -21,6 +21,7 @@ export type {
 export {
   buildScenarioLibrary,
   entryFromYaml,
+  isLegacyPlantScenario,
   loadScenarioSetsYaml,
   matchScenarioSet,
   summarizeEntry,

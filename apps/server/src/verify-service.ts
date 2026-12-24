@@ -61,6 +61,7 @@ import {
   coverageToCsv,
   emptyBindings,
   entryFromYaml,
+  isLegacyPlantScenario,
   generateCeTests,
   loadBindings,
   loadScenarioSetsYaml,
@@ -293,12 +294,17 @@ export class VerifyService {
       if (loaded.bindings !== undefined) bindings = loaded.bindings;
       else diagnostics.push(...loaded.diagnostics);
     }
-    // Template dự án scenarios/*.yaml + pack lõi.
+    // Template dự án scenarios/*.yaml + pack lõi. Plant scenario M2
+    // legacy cùng namespace (name/steps/expects|simulation, không
+    // kind) không phải template — bỏ qua không diagnostic (consumer
+    // riêng là CLI `vcs plant`); có kind/lai/không khớp hình vẫn parse
+    // template và báo VF-E001 như cũ (HOTFIX 2026-12-24 §2.4).
     const projectEntries = [];
     for (const file of this.#listYaml('scenarios')) {
       const rel = `scenarios/${file}`;
       const text = this.#read(rel);
       if (text === undefined) continue;
+      if (isLegacyPlantScenario(text)) continue;
       const { entry, diagnostics: diags } = entryFromYaml(text, 'project', rel);
       diagnostics.push(...diags);
       if (entry !== undefined) projectEntries.push(entry);

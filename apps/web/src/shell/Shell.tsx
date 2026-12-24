@@ -394,6 +394,10 @@ export function Shell(props: ShellProps) {
           <aside
             aria-label={t(lang, 'shell.inspector.title')}
             data-testid="shell-inspector"
+            // Vùng cuộn phải focus được bằng bàn phím kể cả khi nội
+            // dung inspector không có phần tử focus (axe
+            // scrollable-region-focusable, gate hotfix Problems).
+            tabIndex={0}
             className="hidden w-72 shrink-0 overflow-y-auto border-l border-line p-3 md:block"
           >
             <h2 className="font-bold">{t(lang, 'shell.inspector.title')}</h2>

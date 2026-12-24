@@ -47,6 +47,7 @@ import {
   diffLines,
   emptyBindings,
   expandScenarioTemplate,
+  isLegacyPlantScenario,
   hasYamlComments,
   loadBindings,
   parameterizeTest,
@@ -93,11 +94,17 @@ function vfError(
 export const MANUAL_TEST_RE =
   /^tests\/manual\/(?:(?!\.{1,2}\/)[A-Za-z0-9_.-]+\/)*(?!\.{1,2}\.test\.yaml$)[A-Za-z0-9_.-]+\.test\.yaml$/;
 
-export function builderSourceOf(path: string): BuilderSourceKind {
+export function builderSourceOf(path: string, text?: string): BuilderSourceKind {
   if (path.startsWith('tests/manual/')) return 'manual';
   if (path.startsWith('tests/recorded/')) return 'recorded';
   if (path.startsWith('tests/generated/')) return 'generated';
-  if (path.startsWith('scenarios/')) return 'template';
+  if (path.startsWith('scenarios/')) {
+    // Plant scenario M2 legacy cùng namespace không phải verify
+    // template (HOTFIX 2026-12-24 §2.4) — phân biệt bằng nội dung khi
+    // điểm đọc có text; không có text giữ nhãn template theo đường dẫn.
+    if (text !== undefined && isLegacyPlantScenario(text)) return 'other';
+    return 'template';
+  }
   return 'other';
 }
 
@@ -289,6 +296,9 @@ export class BuilderService {
     for (const path of templatePaths) {
       const text = this.#read(path);
       if (text === undefined) continue;
+      // Plant scenario legacy không phải template/test của builder —
+      // không liệt kê (HOTFIX 2026-12-24 §2.4).
+      if (builderSourceOf(path, text) !== 'template') continue;
       const idMatch = /^id:\s*(\S+)\s*$/m.exec(text);
       const id = idMatch?.[1] ?? path;
       summaries.push({
@@ -335,7 +345,7 @@ export class BuilderService {
       throw new BuilderServiceError(422, parsed.diagnostics);
     }
     const ctx = this.#context();
-    const source = builderSourceOf(path);
+    const source = builderSourceOf(path, text);
     const test = builderTest(parsed.document);
     const generated = test['generated'];
     return {

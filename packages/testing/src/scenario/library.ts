@@ -34,6 +34,34 @@ export interface ScenarioLibrary {
   diagnostics: Diagnostic[];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Nhận diện plant scenario M2 legacy trong namespace scenarios/ chung
+ * với verify template P6.3 (HOTFIX 2026-12-24, Problems triage §2.4):
+ * đúng hình name (chuỗi không rỗng) + steps (mảng) + (expects mảng
+ * hoặc simulation object) và KHÔNG có khóa `kind`. Có `kind` (bất kể
+ * giá trị), thiếu một phần của hình legacy, YAML hỏng/scalar → false
+ * để đường parse template báo VF-E001 như cũ, không nuốt im lặng.
+ * Consumer của plant scenario là CLI `vcs plant`; đổi tên thư mục một
+ * phía là quyết định riêng (OQ-684).
+ */
+export function isLegacyPlantScenario(yamlText: string): boolean {
+  let root: unknown;
+  try {
+    root = parseYaml(yamlText) as unknown;
+  } catch {
+    return false;
+  }
+  if (!isRecord(root)) return false;
+  if ('kind' in root) return false;
+  if (typeof root['name'] !== 'string' || root['name'] === '') return false;
+  if (!Array.isArray(root['steps'])) return false;
+  return Array.isArray(root['expects']) || isRecord(root['simulation']);
+}
+
 /** Dựng entry từ YAML (pack lõi hoặc file dự án); lỗi → diagnostic VF-E001. */
 export function entryFromYaml(
   yamlText: string,

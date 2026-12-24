@@ -766,6 +766,15 @@ function classify(path: string): string {
   if (/^hmi\/screens\/[^/]+\.json$/.test(path)) return 'screen';
   if (/^comms\/[^/]+\.ya?ml$/.test(path) || path === 'comms.yaml') return 'comms';
   if (path === 'alarms/alarms.yaml' || path === 'alarms/alarms.yml') return 'alarms';
+  // Hồ sơ import (HOTFIX 2026-12-24): giá trị tag/condition/equipment/
+  // controller trong ce-profile (causeColumns/effectHeaderRows) và
+  // import-profile (mapping) là tên header cột hoặc số hàng/cột Excel,
+  // không phải tham chiếu — không quét generic hai vùng đó (file entity
+  // vẫn tạo ở vòng đầu; YAML hỏng vẫn REF-W003). Riêng
+  // import-profile.defaults là giá trị thật áp khi import — quét đúng
+  // subtree đó ở switch dưới.
+  if (/^io\/ce-profile\.ya?ml$/.test(path)) return 'ceProfile';
+  if (/^io\/import-profile\.ya?ml$/.test(path)) return 'importProfile';
   if (/^plc\/.*\.scl$/i.test(path)) return 'scl';
   if (/\.(ya?ml|json)$/.test(path)) return 'generic';
   return 'ignore';
@@ -832,6 +841,22 @@ export function buildReferenceGraph(files: readonly ProjectFile[]): ReferenceGra
         break;
       case 'alarms':
         extractAlarms(b, file, root);
+        break;
+      case 'ceProfile':
+        // Chỉ file entity (where-used cấp file); nội dung là header
+        // cột/hàng Excel — rename tag/equipment không được sửa vào đây.
+        break;
+      case 'importProfile':
+        // mapping/transforms/headers là tên cột — không quét; defaults
+        // là giá trị thật (equipment/controller mặc định khi import)
+        // nên treo phải REF-E001 và rename phải cập nhật.
+        scanNode(
+          b,
+          mapGet(root, 'defaults'),
+          { kind: 'file', id: file.path },
+          file.path,
+          'file.defaults',
+        );
         break;
       default:
         // File YAML/JSON khác (scenarios/, alarms/, twin/...):
