@@ -1,0 +1,4 @@
+Tag,Description,Signal Type,Address,Equipment,Controller
+TT02,Nhiet do vong bi 2,AI,%IW14,,PLC1
+LSH02,Muc cao 2,DI,%I0.6,,PLC1
+START_TT02,Lenh khoi dong thu,DI,%I5.4,,PLC1

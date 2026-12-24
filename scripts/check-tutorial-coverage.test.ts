@@ -222,4 +222,26 @@ describe('check-tutorial-coverage (P6.9.1)', () => {
     expect(r.out).toContain('khong-co-file-nay.md');
     expect(r.out).toContain('alt text rỗng');
   });
+
+  it('tham chiếu training-data chưa khai manifest → đỏ; khai + file tồn tại → xanh', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-training-'));
+    await writeFile(
+      join(dir, 'chuong.md'),
+      '# Chương tạm\n\nMở `training-data/ch03/io-list-mau.csv` để import.\n',
+      'utf8',
+    );
+    const bad = runChecker(['--tutorial-dir', dir]);
+    expect(bad.status).toBe(1);
+    expect(bad.out).toContain('training-data/ch03/io-list-mau.csv');
+    await mkdir(join(dir, 'training-data', 'ch03'), { recursive: true });
+    await writeFile(join(dir, 'training-data', 'ch03', 'io-list-mau.csv'), 'Tag\nTT02\n', 'utf8');
+    await writeFile(
+      join(dir, 'training-data.md'),
+      '# Manifest\n\n| `training-data/ch03/io-list-mau.csv` | Chương 3 | synthetic |\n',
+      'utf8',
+    );
+    const ok = runChecker(['--tutorial-dir', dir]);
+    expect(ok.status).toBe(0);
+    expect(ok.out).toContain('training-data 1 tham chiếu/1 mục manifest');
+  });
 });

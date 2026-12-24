@@ -120,6 +120,8 @@ const COVERAGE_TYPES = new Set(['làm theo', 'bài phụ', 'tra cứu', 'giới 
 const STATUSES = new Set([
   'đã viết (P6.9.1)',
   'đã viết một phần (P6.9.1)',
+  'đã viết (P6.9.2)',
+  'đã viết một phần (P6.9.2)',
   'dự kiến P6.9.2',
   'dự kiến P6.9.3',
   'waiver',
@@ -351,6 +353,50 @@ function checkRelativeTarget(fromFile, target, label) {
   }
 }
 
+/**
+ * Training-data (P6.9.2, quyết định kit training offline 2026-12-25):
+ * mọi tham chiếu `training-data/...` trong chương tutorial phải có
+ * dòng khai trong manifest docs/tutorial/training-data.md, và file
+ * manifest khai dưới training-data/ phải tồn tại thật trong repo
+ * (bộ kit P6.9.4 đóng gói từ đây + kiểm checksum). Tham chiếu file
+ * không khai = học viên học bằng kit sẽ thiếu file — đỏ nêu tên.
+ */
+function checkTrainingDataRefs() {
+  const manifest = join(TUTORIAL_DIR, 'training-data.md');
+  const declared = new Set();
+  if (existsSync(manifest)) {
+    for (const m of readFileSync(manifest, 'utf8').matchAll(/`(training-data\/[A-Za-z0-9._\/-]+)`/g)) {
+      declared.add(m[1].replace(/\/$/, ''));
+    }
+  }
+  for (const rel of declared) {
+    if (/\.[A-Za-z0-9]+$/.test(rel) && !existsSync(join(TUTORIAL_DIR, rel))) {
+      fail(rel, manifest, 'file manifest khai không tồn tại trong docs/tutorial/; tạo fixture hoặc sửa manifest');
+    }
+  }
+  let refs = 0;
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (entry.name.endsWith('.md') && !entry.name.startsWith('_') && abs !== manifest) {
+        for (const m of readFileSync(abs, 'utf8').matchAll(/training-data\/[A-Za-z0-9._\/-]+/g)) {
+          const ref = m[0].replace(/[.,;:)]+$/, '').replace(/\/$/, '');
+          refs += 1;
+          if (!declared.has(ref)) {
+            fail(ref, abs, 'file tutorial tham chiếu chưa khai trong training-data.md; thêm dòng manifest (chương/bước, nguồn, synthetic) hoặc sửa tham chiếu');
+          }
+        }
+      }
+    }
+  };
+  walk(TUTORIAL_DIR);
+  if (refs > 0 && !existsSync(manifest)) {
+    fail('training-data.md', manifest, 'chương tham chiếu training-data nhưng thiếu manifest; tạo docs/tutorial/training-data.md');
+  }
+  return { declared: declared.size, refs };
+}
+
 const routes = discoverRoutes();
 const topics = discoverHelpTopics();
 const cli = discoverCli();
@@ -418,6 +464,7 @@ const helpCount = checkKind('help', topics, rows, 'apps/web/src/help/help-core.t
 const cliCount = checkKind('cli', cli, rows, 'apps/cli/src/commands/index.ts');
 const shellCount = rows.filter((r) => r.kind === 'shell').length;
 const linkStats = checkTutorialLinks();
+const trainingStats = checkTrainingDataRefs();
 
 if (errors.length > 0) {
   process.stdout.write(`check-tutorial-coverage: ${String(errors.length)} lệch\n`);
@@ -428,5 +475,6 @@ process.stdout.write(
   `check-tutorial-coverage: KHỚP — ma trận ${String(rows.length)} dòng ` +
     `(route ${String(routeCount)}/${String(routes.length)}, help ${String(helpCount)}/${String(topics.length)}, ` +
     `cli ${String(cliCount)}/${String(cli.length)}, shell ${String(shellCount)}); ` +
-    `tutorial ${String(linkStats.files)} file .md, ${String(linkStats.links)} link, ${String(linkStats.images)} ảnh đều tồn tại + alt không rỗng\n`,
+    `tutorial ${String(linkStats.files)} file .md, ${String(linkStats.links)} link, ${String(linkStats.images)} ảnh đều tồn tại + alt không rỗng; ` +
+    `training-data ${String(trainingStats.refs)} tham chiếu/${String(trainingStats.declared)} mục manifest đều khai + tồn tại\n`,
 );
