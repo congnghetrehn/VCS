@@ -1,9 +1,10 @@
-// REST /api/v1/twin — @vcs/server (M6 §12, P6.6.1 Q2=A).
+// REST /api/v1/twin — @vcs/server (M6 §12, P6.6.1 + P6.6.2 Q1–Q3).
 // Read-only twin: GET scene/model mọi vai (viewTwin, DTO lọc
-// internal phía server cho trainee/witness), PUT định nghĩa +
-// POST validate chỉ engineer (editDefinitions + origin như
-// process/packs). KHÔNG route ghi tag/lệnh/journal/operator-log
-// từ twin cho bất kỳ vai nào.
+// internal phía server cho trainee/witness), mapping catalog
+// engineer/instructor/witness (viewData, trainee 403), PUT định
+// nghĩa/mapping + POST validate chỉ engineer (editDefinitions +
+// origin như process/packs). KHÔNG route ghi tag/lệnh/journal/
+// operator-log từ twin/behavior/mapping cho bất kỳ vai nào.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -26,6 +27,34 @@ const putBodySchema = z.strictObject({
   etag: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 const validateBodySchema = z.strictObject({ yaml: yamlSchema });
+const assignmentSchema = z.strictObject({
+  equipment: z.string().min(1).max(128).nullable().optional(),
+  tag: z.string().min(1).max(256).nullable().optional(),
+  alarmId: z.string().min(1).max(128).nullable().optional(),
+  unit: z.string().min(1).max(64).nullable().optional(),
+  stateRule: z
+    .strictObject({
+      op: z.enum(['gt', 'gte', 'lt', 'lte', 'eq', 'neq']),
+      value: z.number().min(-1_000_000_000).max(1_000_000_000),
+    })
+    .nullable()
+    .optional(),
+  modelInstance: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/).nullable().optional(),
+  modelNode: z.string().min(1).max(256).nullable().optional(),
+});
+const mappingValidateBodySchema = z.strictObject({
+  nodeId: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+  assignment: assignmentSchema,
+});
+const mappingPutBodySchema = z.strictObject({
+  etag: z.string().regex(/^[0-9a-f]{64}$/),
+  nodeId: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+  assignment: assignmentSchema,
+  confirmed: z.boolean(),
+});
+const modelQuerySchema = z.strictObject({
+  instance: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/).optional(),
+});
 
 function sendError(reply: FastifyReply, err: unknown): void {
   if (err instanceof TwinServiceError) {
@@ -110,11 +139,59 @@ export function registerTwinRoutes(
     }
   });
 
+  fastify.get('/api/v1/twin/mapping-catalog', async (req, reply) => {
+    // viewData: engineer/instructor/witness; trainee 403 (không thấy
+    // catalog/gợi ý mapping, DTO twin của trainee đã lọc internal).
+    const ctx = requireAction(opts.auth, 'viewData', req, reply);
+    if (ctx === undefined) return;
+    try {
+      return await opts.twin.mappingCatalog(ctx.role);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/twin/mapping/validate', { bodyLimit: 64 * 1024 }, async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = mappingValidateBodySchema.parse(req.body);
+      return await opts.twin.validateMapping(body.nodeId, body.assignment);
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.put('/api/v1/twin/mapping', { bodyLimit: 64 * 1024 }, async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = mappingPutBodySchema.parse(req.body);
+      const dto = await opts.twin.writeMapping(
+        body.etag,
+        body.nodeId,
+        body.assignment,
+        body.confirmed,
+        ctx,
+      );
+      opts.onChanged?.();
+      return dto;
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
   fastify.get('/api/v1/twin/model', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'viewTwin', req, reply);
     if (ctx === undefined) return;
     try {
-      const { bytes, etag } = await opts.twin.modelBytes(ctx.role);
+      const query = modelQuerySchema.parse(req.query ?? {});
+      const { bytes, etag } = await opts.twin.modelBytes(ctx.role, query.instance);
       const ifNoneMatch = req.headers['if-none-match'];
       void reply.header('etag', `"${etag}"`);
       void reply.header('cache-control', 'private, no-cache');

@@ -371,13 +371,13 @@ export interface TwinMappingCatalogDto {
 
 /** Gán mapping một node: vắng = giữ, null = xóa trường, giá trị = đặt. */
 export interface TwinMappingAssignment {
-  equipment?: string | null;
-  tag?: string | null;
-  alarmId?: string | null;
-  unit?: string | null;
-  stateRule?: { op: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq'; value: number } | null;
-  modelInstance?: string | null;
-  modelNode?: string | null;
+  equipment?: string | null | undefined;
+  tag?: string | null | undefined;
+  alarmId?: string | null | undefined;
+  unit?: string | null | undefined;
+  stateRule?: { op: 'gt' | 'gte' | 'lt' | 'lte' | 'eq' | 'neq'; value: number } | null | undefined;
+  modelInstance?: string | null | undefined;
+  modelNode?: string | null | undefined;
 }
 
 export interface TwinMappingValidateDto {

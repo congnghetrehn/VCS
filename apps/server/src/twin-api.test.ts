@@ -116,8 +116,13 @@ function setup(withFixture = true): Harness {
     librariesDir,
     audit: auditSink,
     catalog: () => ({
-      tags: [{ name: 'RUN_FB', kind: 'bool' as const }],
-      equipment: [{ id: 'M01' }],
+      tags: [
+        { name: 'RUN_FB', kind: 'bool' as const },
+        { name: 'OPEN_PCT', kind: 'number' as const, unit: '%' },
+        { name: 'PRESS', kind: 'number' as const, unit: 'bar' },
+        { name: 'LEVEL', kind: 'number' as const, unit: 'm' },
+      ],
+      equipment: [{ id: 'M01' }, { id: 'M02' }],
       alarms: [{ id: 'ALM_M01', equipment: 'M01' }],
     }),
   });
@@ -478,5 +483,230 @@ describe('P6.6.1 gate độc lập — validate/cache/symlink/lọc internal', (
     ).rejects.toThrow(/TWN-E006/);
     expect(existsSync(join(h.projectDir, 'elsewhere', 'twin.yaml'))).toBe(false);
     expect(readFileSync(join(h.projectDir, 'elsewhere', 'models', 'motor.glb')).length).toBeGreaterThan(0);
+  });
+});
+
+const MULTI_YAML = [
+  '# mapping comment phai giu',
+  'version: 1',
+  'synthetic: true',
+  'scene:',
+  '  models:',
+  '    - { id: lineA, model: twin/models/motor.glb }',
+  '    - { id: lineB, model: twin/models/motor.glb, transform: { position: [4, 0, 0] } }',
+  '    - { id: secretLine, model: twin/models/motor.glb, internal: true }',
+  'nodes:',
+  '  - { id: M01, modelInstance: lineA, modelNode: M01_Body, equipment: M01, tag: RUN_FB }',
+  '  - { id: M02, modelInstance: lineB, modelNode: M01_Body, equipment: M02 }',
+  '  - { id: SEC, modelInstance: secretLine, modelNode: M01_Body, equipment: M01, tag: PRESS, internalNote: "bi mat mapping" }',
+  'behaviors:',
+  '  - { id: spin, kind: rotate, node: M01, axis: y, speedDegPerSec: 90 }',
+  '  - { id: spinSec, kind: rotate, node: SEC, axis: y, speedDegPerSec: 10 }',
+  '  - { id: blinkSec, kind: alarmBlink, node: M01, alarmId: ALM_M01, periodMs: 1000, internal: true }',
+  '',
+].join('\n');
+
+function setupMulti(): Harness {
+  const h = setup(true);
+  writeFileSync(join(h.projectDir, 'twin', 'twin.yaml'), MULTI_YAML, 'utf8');
+  return h;
+}
+
+describe('P6.6.2 twin API scene nhieu model + mapping + behaviors', () => {
+  it('DTO nhieu instance loc internal node/instance/behavior theo vai; model byte tung instance', async () => {
+    const h = setupMulti();
+    const trainee = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'trainee'),
+    });
+    expect(trainee.statusCode).toBe(200);
+    const dto = trainee.json<{
+
+      scene: { models: Array<{ id: string; sha256?: string; source?: string }> };
+      nodes: Array<{ id: string; modelInstance?: string }>;
+      behaviors: Array<{ id: string }>;
+      model?: { instances?: number; drawnTriangles?: number };
+      modelStats?: Array<{ instanceId: string }>;
+    }>();
+    expect(dto.scene.models.map((m) => m.id)).toEqual(['lineA', 'lineB']);
+    expect(dto.scene.models[0]?.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(dto.scene.models[0]?.source).toBe('project');
+    expect(dto.nodes.map((n) => n.id)).toEqual(['M01', 'M02']);
+    expect(dto.nodes[1]?.modelInstance).toBe('lineB');
+    expect(dto.behaviors.map((b) => b.id)).toEqual(['spin']);
+    expect(dto.model?.instances).toBe(2);
+    expect(dto.modelStats?.map((m) => m.instanceId)).toEqual(['lineA', 'lineB']);
+    expect(trainee.body).not.toContain('secretLine');
+    expect(trainee.body).not.toContain('bi mat mapping');
+    expect(trainee.body).not.toContain('spinSec');
+
+    const instructor = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'instructor'),
+    });
+    const idto = instructor.json<typeof dto>();
+    expect(idto.scene.models.map((m) => m.id)).toEqual(['lineA', 'lineB', 'secretLine']);
+    expect(idto.behaviors.map((b) => b.id)).toEqual(['spin', 'spinSec', 'blinkSec']);
+
+    const lineB = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=lineB', headers: headers(h, 'trainee'),
+    });
+    expect(lineB.statusCode).toBe(200);
+    const secret = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=secretLine', headers: headers(h, 'trainee'),
+    });
+    expect(secret.statusCode).toBe(403);
+    expect(secret.body).not.toContain('secretLine');
+    const ghost = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=ghost', headers: headers(h, 'engineer'),
+    });
+    expect(ghost.statusCode).toBe(404);
+    expect(ghost.body).toContain('TWN-E007');
+  });
+
+  it('mapping catalog quyen vai + goi y khong tu gan; validate don vi; PUT xac nhan/etag/audit', async () => {
+    const h = setupMulti();
+    const traineeCatalog = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/mapping-catalog', headers: headers(h, 'trainee'),
+    });
+    expect(traineeCatalog.statusCode).toBe(403);
+    const witnessCatalog = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/mapping-catalog', headers: headers(h, 'witness'),
+    });
+    expect(witnessCatalog.statusCode).toBe(200);
+    expect(witnessCatalog.body).not.toContain('SEC');
+    const catalog = witnessCatalog.json<{
+
+      etag: string;
+      suggestions: Record<string, Array<{ target: string; score: number }>>;
+    }>();
+    expect(catalog.suggestions['M01']?.[0]).toMatchObject({ target: 'M01', score: 100 });
+    // Goi y khong tu gan: file chua doi sau khi doc catalog.
+    expect(readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8')).toBe(MULTI_YAML);
+
+    const badValidate = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/twin/mapping/validate',
+      headers: headers(h, 'engineer'),
+      payload: { nodeId: 'M02', assignment: { tag: 'PRESS', unit: 'mbar' } },
+    });
+    expect(badValidate.statusCode).toBe(200);
+    expect(badValidate.body).toContain('TWN-E005');
+    const witnessValidate = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/twin/mapping/validate',
+      headers: headers(h, 'witness'),
+      payload: { nodeId: 'M02', assignment: { tag: 'OPEN_PCT', unit: '%' } },
+    });
+    expect(witnessValidate.statusCode).toBe(403);
+
+    const unconfirmed = await h.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/twin/mapping',
+      headers: headers(h, 'engineer'),
+      payload: {
+        etag: catalog.etag,
+        nodeId: 'M02',
+        assignment: { tag: 'OPEN_PCT', unit: '%' },
+        confirmed: false,
+      },
+    });
+    expect(unconfirmed.statusCode).toBe(422);
+    expect(readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8')).toBe(MULTI_YAML);
+
+    for (const role of ['trainee', 'witness', 'instructor'] as const) {
+      const denied = await h.fastify.inject({
+        method: 'PUT',
+        url: '/api/v1/twin/mapping',
+        headers: headers(h, role),
+        payload: {
+          etag: catalog.etag,
+          nodeId: 'M02',
+          assignment: { tag: 'OPEN_PCT', unit: '%' },
+          confirmed: true,
+        },
+      });
+      expect(denied.statusCode, role).toBe(403);
+    }
+
+    const saved = await h.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/twin/mapping',
+      headers: headers(h, 'engineer'),
+      payload: {
+        etag: catalog.etag,
+        nodeId: 'M02',
+        assignment: { tag: 'OPEN_PCT', unit: '%' },
+        confirmed: true,
+      },
+    });
+    expect(saved.statusCode).toBe(200);
+    const savedDto = saved.json<{ nodes: Array<{ id: string; tag?: string }> }>();
+    expect(savedDto.nodes.find((n) => n.id === 'M02')?.tag).toBe('OPEN_PCT');
+    const onDisk = readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8');
+    expect(onDisk).toContain('# mapping comment phai giu');
+    expect(onDisk).toContain('OPEN_PCT');
+    expect(h.audit.some((a) => a.startsWith('twin.mapping.write:'))).toBe(true);
+
+    const conflict = await h.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/twin/mapping',
+      headers: headers(h, 'engineer'),
+      payload: {
+        etag: catalog.etag,
+        nodeId: 'M02',
+        assignment: { tag: 'LEVEL', unit: 'm' },
+        confirmed: true,
+      },
+    });
+    expect(conflict.statusCode).toBe(409);
+  });
+
+  it('pin sha256 lech -> Problems TWN-E007 + model byte 422; behavior sai loai PUT 422 khong ghi', async () => {
+    const h = setup(true);
+    const pinned = [
+      'version: 1',
+      'scene:',
+      `  models: [{ id: lineA, model: twin/models/motor.glb, sha256: "${'0'.repeat(64)}" }]`,
+      'nodes: [{ id: M01, modelInstance: lineA, modelNode: M01_Body, equipment: M01, tag: RUN_FB }]',
+      '',
+    ].join('\n');
+    writeFileSync(join(h.projectDir, 'twin', 'twin.yaml'), pinned, 'utf8');
+    const dtoRes = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'engineer'),
+    });
+    expect(dtoRes.body).toContain('TWN-E007');
+    expect(h.twin.diagnostics().some((d) => d.code === 'TWN-E007')).toBe(true);
+    const model = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=lineA', headers: headers(h, 'engineer'),
+    });
+    expect(model.statusCode).toBe(422);
+    expect(model.body).toContain('TWN-E007');
+
+    const before = readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8');
+    const etag = dtoRes.json<{ etag: string }>().etag;
+    const badBehavior = await h.fastify.inject({
+      method: 'PUT',
+      url: '/api/v1/twin',
+      headers: headers(h, 'engineer'),
+      payload: {
+        etag,
+        yaml: [
+          'version: 1',
+          'scene: { model: twin/models/motor.glb }',
+          'nodes: [{ id: M01, modelNode: M01_Body, equipment: M01 }]',
+          'behaviors: [{ id: v, kind: valve, node: M01, axis: z, tag: RUN_FB, inputMin: 0, inputMax: 100, minDeg: 0, maxDeg: 90 }]',
+          '',
+        ].join('\n'),
+      },
+    });
+    expect(badBehavior.statusCode).toBe(422);
+    expect(badBehavior.body).toContain('TWN-E008');
+    expect(readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8')).toBe(before);
+    // Khong route ghi tag/behavior bi danh.
+    for (const url of ['/api/v1/twin/behavior/write', '/api/v1/twin/mapping/write-tag']) {
+      const r = await h.fastify.inject({
+        method: 'POST', url, headers: headers(h, 'engineer'), payload: {},
+      });
+      expect(r.statusCode, url).toBe(404);
+    }
   });
 });
