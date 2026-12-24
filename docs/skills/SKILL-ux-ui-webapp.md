@@ -355,11 +355,13 @@ Problems PR #203), branch `m6/p6.7.1-ux-visual-hierarchy`:
 - Raw `<button>` (quét `apps/web/src/**/*.tsx`, loại `*.test.tsx`):
   **276 → 39**. Chuyển 237 về `Button`/`IconButton` variant
   (primary theo vùng, secondary mặc định, ghost, danger-outline;
-  danger đặc chỉ xác nhận cuối). Cuối phase: 462 `<Button>` +
-  13 `<IconButton>` trong src; literal `variant="primary"` 52
-  (rải theo màn/vùng/dialog, không đồng thời), `danger-outline`
-  20, `danger` 4, `ghost` 126, secondary là mặc định không ghi
-  literal. Segmented/tab/list-selected không dùng primary
+  danger đặc chỉ xác nhận cuối). Cuối phase (đếm lại trên tip
+  gate, `grep -rn --include='*.tsx' '<Button\b' apps/web/src`
+  loại `*.test.tsx`, tương tự cho từng literal variant):
+  611 `<Button>` + 13 `<IconButton>` trong src; literal
+  `variant="primary"` 75 (rải theo màn/vùng/dialog, không đồng
+  thời), `danger-outline` 21, `danger` 7, `ghost` 165,
+  secondary là mặc định không ghi literal. Segmented/tab/list-selected không dùng primary
   (selected = secondary + `aria-pressed`/`aria-selected`/
   `aria-current`, unselected = ghost).
 - Contrast: `check-contrast` **369 → 462 cặp** 3 theme WCAG 2.1
