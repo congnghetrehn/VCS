@@ -76,8 +76,8 @@ export function CommandPalette({ router, registry, lang, projectId }: CommandPal
       out.push({
         id: `menu:${item.moduleId}`,
         title: `${t(lang, 'shell.command.go')} ${t(lang, item.titleKey)}`,
-        detail: url,
-        keywords: item.moduleId,
+        detail: `${t(lang, item.groupTitleKey)} · ${url}`,
+        keywords: `${item.moduleId} ${item.group} ${t(lang, item.groupTitleKey)}`,
         run: () => {
           void router.navigate(url);
         },
