@@ -926,3 +926,10 @@ Anh Tiến ơi, em Mi báo tiến độ P6.5.1 lúc ~07:08 ạ: đã chạy kho�
 Kết quả unit tới giờ: shard 2 xanh (1.913 passed), shard 3 xanh (2.010 passed), shard 1 có **1 fail**: `apps/web/src/shell/menu.test.ts` — menu trainee nay có thêm `libraries` nên lệch kỳ vọng cũ `hmi/train/legacy/help`. Implementer cần xử lý fail này (sửa kỳ vọng theo Q3 hoặc ẩn menu với trainee) trước khi push báo tip.
 
 Bước tiếp theo: xong shard 4 → sửa 1 fail trên + chạy lại đích → push branch báo tip → gate độc lập FULL VM + probe đối kháng → PR + CI/Windows → merge `develop`. Em báo tiếp khi đổi stage, có lỗi mới, hoặc ở lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 07:32 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.5.1 lúc ~07:32 ạ: đã đổi stage sang **gate độc lập FULL** trên bản sao sạch. Tổng đã chạy khoảng **89 phút** kể từ triển khai lại 06:03; implementer đã xong và push branch `m6/p6.5.1-packs-library` tip `9c3a568` (fail menu trainee ở lượt trước đã xử lý trong commit này theo Q3), gate đang chạy khoảng **20 phút**, log còn cập nhật lúc 07:32 nên không hang.
+
+Kết quả gate tới giờ: lint, lint-packs, depcheck, typecheck đều **exit 0**. Unit shard 1: **1 failed / 1.470 passed** (`apps/cli/src/commands/plant.test.ts` — spawn `pnpm vcs plant run` thật); shard 2: **2 failed / 1.911 passed / 1 skipped** (`apps/cli/src/commands/run.test.ts` — spawn `pnpm vcs validate` và `pnpm vcs run --hash` thật). Cả 3 fail đều ở nhóm spawn `pnpm` thật và fail rất nhanh (17–31ms) — gate cần phân loại nguyên nhân (môi trường PATH của bản sao gate hay lỗi thật) và chạy lại đích, em chưa kết luận thay gate ạ. Unit shard 3 đang chạy.
+
+Bước tiếp theo: gate xong các shard còn lại → phân loại/xử lý 3 fail trên + probe đối kháng + các stage còn lại → PR + CI/Windows → merge `develop` khi xanh. Em báo tiếp khi đổi stage, có verdict gate/lỗi mới, hoặc ở lượt kiểm kế; em chưa hứa giờ xong ạ.
