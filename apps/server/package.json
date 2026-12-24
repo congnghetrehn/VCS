@@ -11,6 +11,7 @@
     "@vcs/kernel": "workspace:*",
     "@vcs/packs": "workspace:*",
     "@vcs/plant": "workspace:*",
+    "@vcs/process": "workspace:*",
     "@vcs/project": "workspace:*",
     "@vcs/report": "workspace:*",
     "@vcs/runtime-iec": "workspace:*",
