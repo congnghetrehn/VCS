@@ -1,6 +1,6 @@
 // Test CLI vcs packs (P6.5.1): validate/list/install/create exit
 // 0/2/3, cài không ghi đè lặng, tạo pack loại secret không lộ giá trị.
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -113,5 +113,25 @@ describe('vcs packs CLI', () => {
     ).toBe(2);
     expect(errors.join('\n')).not.toContain('khoa-bi-mat-456');
     expect(existsSync(join(ws, 'leak.zip'))).toBe(false);
+  });
+
+  it('create qua symlink thư mục cha ra ngoài dự án bị từ chối (gate probe)', async () => {
+    const { ws, project } = setup();
+    const outside = join(ws, 'outside');
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'leak.yaml'), 'id: leak\n');
+    symlinkSync(outside, join(project, 'link-out'));
+    const out = join(ws, 'leak2.zip');
+    expect(
+      await packsCreateCommand(project, {
+        id: 'leak-pack',
+        version: '1.0.0',
+        titleVi: 'Rò',
+        titleEn: 'Leak',
+        files: 'link-out/leak.yaml',
+        out,
+      }),
+    ).toBe(2);
+    expect(existsSync(out)).toBe(false);
   });
 });

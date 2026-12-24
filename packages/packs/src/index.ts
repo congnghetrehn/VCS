@@ -44,6 +44,7 @@ export {
   listProjectPackFiles,
   packImpact,
   providedContentIds,
+  readProjectFileForCreate,
   scanPackRegistry,
   scanProjectTextFiles,
   secretPatternLabel,

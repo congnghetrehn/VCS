@@ -5,7 +5,7 @@
 // preview→áp hash lệch chặn, tạo pack loại secret, requires thiếu
 // PCK-E009, lock sửa tay hash lệch/corrupt, SVG độc qua sanitizer
 // thật @vcs/hmi.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -465,6 +465,97 @@ describe('P6.5.1 tạo pack từ dự án', () => {
       });
       expect(r.statusCode, path).toBeGreaterThanOrEqual(400);
     }
+    await h.fastify.close();
+  });
+});
+
+describe('P6.5.1 gate probe đối kháng', () => {
+  it('create qua symlink thư mục cha ra ngoài/.vcs bị từ chối, không rò nội dung', async () => {
+    const h = setup();
+    const outside = join(h.ws, 'outside');
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'leak.yaml'), 'id: leak\nnote: ngoai-du-an\n');
+    symlinkSync(outside, join(h.projectDir, 'link-out'));
+    mkdirSync(join(h.projectDir, '.vcs'), { recursive: true });
+    writeFileSync(join(h.projectDir, '.vcs', 'state.yaml'), 'id: state\n');
+    symlinkSync(join(h.projectDir, '.vcs'), join(h.projectDir, 'link-vcs'));
+    for (const file of ['link-out/leak.yaml', 'link-vcs/state.yaml']) {
+      const r = await h.fastify.inject({
+        method: 'POST',
+        url: '/api/v1/packs/create',
+        headers: headers(h, 'engineer'),
+        payload: {
+          id: 'leak-pack',
+          version: '1.0.0',
+          title: { vi: 'Rò', en: 'Leak' },
+          files: [file],
+        },
+      });
+      expect(r.statusCode, file).not.toBe(200);
+      expect(r.body, file).not.toContain('ngoai-du-an');
+    }
+    await h.fastify.close();
+  });
+
+  it('nâng cấp: trạng thái đổi sau preview (disable) → áp 409, lock giữ nguyên', async () => {
+    const h = setup();
+    await installZip(h, packZip('plant-pack', '1.0.0'));
+    await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/plant-pack/enable',
+      headers: headers(h, 'engineer'), payload: {},
+    });
+    const preview = await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/plant-pack/upgrade/preview',
+      headers: headers(h, 'engineer'),
+      payload: { zipBase64: packZip('plant-pack', '2.0.0').toString('base64') },
+    });
+    expect(preview.statusCode).toBe(200);
+    const { previewHash } = preview.json<{ previewHash: string }>();
+    await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/plant-pack/disable',
+      headers: headers(h, 'engineer'), payload: {},
+    });
+    const apply = await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/plant-pack/upgrade',
+      headers: headers(h, 'engineer'), payload: { previewHash },
+    });
+    expect(apply.statusCode).toBe(409);
+    const lock = readFileSync(join(h.projectDir, 'packs.lock.yaml'), 'utf8');
+    expect(lock).toContain('version: 1.0.0');
+    expect(lock).toContain('enabled: false');
+    await h.fastify.close();
+  });
+
+  it('librariesDir trong dự án/.vcs: cài workspace bị từ chối 409, không ghi', async () => {
+    const h = setup();
+    const svc = new PacksService({
+      projectDir: h.projectDir,
+      librariesDir: join(h.projectDir, '.vcs', 'libraries'),
+      workspaceDir: h.ws,
+      audit: () => undefined,
+    });
+    await expect(
+      svc.install(
+        { target: 'workspace', zip: packZip('plant-pack', '1.0.0') },
+        { actor: 'engineer1', role: 'engineer', via: 'token' },
+      ),
+    ).rejects.toThrow(/nằm trong dự án/);
+    expect(existsSync(join(h.projectDir, '.vcs', 'libraries', 'plant-pack'))).toBe(false);
+    // libraries là thư mục cha + id trùng tên thư mục dự án (proj1):
+    // đích libraries/proj1/1.0.0 rơi vào trong dự án cũng bị chặn.
+    const svcParent = new PacksService({
+      projectDir: h.projectDir,
+      librariesDir: h.ws,
+      workspaceDir: h.ws,
+      audit: () => undefined,
+    });
+    await expect(
+      svcParent.install(
+        { target: 'workspace', zip: packZip('proj1', '1.0.0') },
+        { actor: 'engineer1', role: 'engineer', via: 'token' },
+      ),
+    ).rejects.toThrow(/nằm trong dự án/);
+    expect(existsSync(join(h.projectDir, '1.0.0'))).toBe(false);
     await h.fastify.close();
   });
 });

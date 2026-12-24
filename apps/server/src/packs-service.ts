@@ -4,13 +4,12 @@
 // thao tác ghi; quyền ép ở route + rút gọn trainee ở đây. SVG
 // sanitizer strict @vcs/hmi tiêm vào validator pack.
 
-import { lstat, readFile, realpath } from 'node:fs/promises';
-import { isAbsolute, join, resolve, sep } from 'node:path';
+import { lstat, realpath } from 'node:fs/promises';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
 import {
   PACK_COMPAT_VERSION,
   PackError,
-  createPackPathProblem,
   createPackZip,
   diffPacks,
   entryToSummary,
@@ -20,6 +19,7 @@ import {
   loadPackZipBuffer,
   packImpact,
   packVersionSatisfies,
+  readProjectFileForCreate,
   scanPackRegistry,
   scanProjectTextFiles,
   sha256Hex,
@@ -68,6 +68,13 @@ interface PendingUpgrade {
   /** Bản cũ để rollback swap dự án khi ghi lock lỗi. */
   oldPack?: ValidatedPack;
   wasEnabled: boolean;
+  /**
+   * Fingerprint trạng thái hiện tại lúc preview (nguồn/version/hash
+   * bản đang hiệu lực + ghim lock). Áp phải khớp — bản hiện tại bị
+   * thay/tắt/bật lại sau preview là tráo trạng thái, buộc preview lại
+   * thay vì ghi đè theo diff/impact đã cũ.
+   */
+  fromFingerprint: string;
 }
 
 const TEXT_CONTENT_EXTENSIONS = new Set(['.yaml', '.yml', '.json', '.svg', '.md', '.txt', '.csv']);
@@ -290,10 +297,57 @@ export class PacksService {
     return { base, dest: join(base, pack.manifest.id) };
   }
 
+  /**
+   * libraries workspace không được nằm trong dự án (kể cả .vcs/):
+   * VCS_LIBRARIES_DIR cấu hình nhầm vào dự án sẽ ghi pack vào store/
+   * định nghĩa dự án và registry tự nuốt chính nó. Kiểm lexical +
+   * realpath khi thư mục đã tồn tại (symlink trỏ vào dự án).
+   */
+  async #assertLibrariesOutsideProject(): Promise<void> {
+    if (this.#librariesDir === undefined) return;
+    const inside = (base: string, target: string): boolean => {
+      const rel = relative(resolve(base), resolve(target));
+      return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel));
+    };
+    let bad = inside(this.#projectDir, this.#librariesDir);
+    if (!bad) {
+      const [realLib, realProject] = await Promise.all([
+        realpath(this.#librariesDir).catch(() => null),
+        realpath(this.#projectDir).catch(() => null),
+      ]);
+      if (realLib !== null && realProject !== null) bad = inside(realProject, realLib);
+    }
+    if (bad) {
+      throw new PackError(
+        'PCK-E010',
+        `thư mục libraries '${this.#librariesDir}' nằm trong dự án '${this.#projectDir}' (VCS_LIBRARIES_DIR cấu hình nhầm?) — đặt libraries ngoài dự án, không ghi pack vào .vcs/định nghĩa dự án`,
+        409,
+      );
+    }
+  }
+
+  /**
+   * Đích cài workspace libraries/<id>/<version> không được rơi vào
+   * trong dự án (libraries là thư mục cha + id trùng tên thư mục dự
+   * án là ca lọt qua guard libraries-ở-trong-dự-án).
+   */
+  #assertDestOutsideProject(dest: string): void {
+    const rel = relative(resolve(this.#projectDir), resolve(dest));
+    if (rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..' && !isAbsolute(rel))) {
+      throw new PackError(
+        'PCK-E010',
+        `đích cài pack workspace '${dest}' nằm trong dự án '${this.#projectDir}' — đặt VCS_LIBRARIES_DIR ngoài dự án`,
+        409,
+      );
+    }
+  }
+
   /** Cài pack từ zip/thư mục vào workspace libraries hoặc packs/ dự án. */
   async install(input: PackInstallInput, ctx: AuthContext): Promise<PackDetailDto> {
+    if (input.target === 'workspace') await this.#assertLibrariesOutsideProject();
     const pack = await this.#loadInstallInput(input);
     const { base, dest } = this.#destFor(pack, input.target);
+    if (input.target === 'workspace') this.#assertDestOutsideProject(dest);
     const existing = await lstat(dest).catch(() => null);
     if (existing !== null) {
       const loaded = await loadPackDir(dest, this.#validateOpts());
@@ -429,6 +483,24 @@ export class PacksService {
     return this.detail(id, ctx.role);
   }
 
+  /** Fingerprint bản hiện hiệu lực + ghim lock của một id trong registry. */
+  #fromFingerprint(registry: PackRegistry, id: string): string {
+    const current =
+      registry.entries.find((e) => e.id === id && e.winner) ??
+      registry.entries.find((e) => e.id === id && e.lock !== undefined);
+    const pin = registry.lock.packs.find((p) => p.id === id);
+    return sha256Hex(
+      JSON.stringify({
+        source: current?.source ?? null,
+        version: current?.version ?? null,
+        status: current?.status ?? null,
+        manifestHash: current?.pack?.manifestHash ?? null,
+        sumsHash: current?.pack?.sumsHash ?? null,
+        pin: pin ?? null,
+      }),
+    );
+  }
+
   /**
    * Preview nâng cấp: diff manifest/file + impact định nghĩa dự án.
    * Bản mới giữ trong bộ nhớ theo previewHash; áp phải khớp hash đã
@@ -455,6 +527,7 @@ export class PacksService {
       );
     }
     const toSource: PackSource = current.source === 'builtin' ? 'workspace' : current.source;
+    if (toSource === 'workspace') await this.#assertLibrariesOutsideProject();
     const previewHash = sha256Hex(
       `${id}@${next.manifest.version}:${next.manifestHash}:${next.sumsHash}`,
     );
@@ -477,6 +550,7 @@ export class PacksService {
       toSource,
       ...(current.pack !== undefined ? { oldPack: current.pack } : {}),
       wasEnabled: current.lock?.enabled ?? current.status === 'enabled',
+      fromFingerprint: this.#fromFingerprint(registry, id),
     });
     return {
       id,
@@ -512,10 +586,20 @@ export class PacksService {
     }
     const registry = await this.#registry();
     this.#assertLockWritable(registry);
+    if (this.#fromFingerprint(registry, id) !== pending.fromFingerprint) {
+      this.#pendingUpgrades.delete(id);
+      throw new PackError(
+        'PCK-E010',
+        `pack '${id}' đã đổi trạng thái sau preview (bản hiện tại/lock khác lúc preview) — preview lại để diff/impact đúng trước khi áp`,
+        409,
+      );
+    }
+    if (pending.toSource === 'workspace') await this.#assertLibrariesOutsideProject();
     const next = pending.pack;
     let swappedProject = false;
     if (pending.toSource === 'workspace') {
       const { base, dest } = this.#destFor(next, 'workspace');
+      this.#assertDestOutsideProject(dest);
       const existing = await lstat(dest).catch(() => null);
       if (existing === null) {
         await installPackFiles(next.files, base, dest);
@@ -593,20 +677,9 @@ export class PacksService {
   ): Promise<{ filename: string; zip: Buffer }> {
     const files = [];
     for (const path of input.files) {
-      const problem = createPackPathProblem(path);
-      if (problem !== null) throw new PackError('PCK-E006', problem);
-      const abs = resolve(this.#projectDir, ...path.split('/'));
-      if (!abs.startsWith(resolve(this.#projectDir) + sep)) {
-        throw new PackError('PCK-E006', `file '${path}' nằm ngoài dự án`);
-      }
-      const st = await lstat(abs).catch(() => null);
-      if (st === null || !st.isFile() || st.isSymbolicLink()) {
-        throw new PackError('PCK-E006', `file '${path}' không tồn tại hoặc là symlink/không phải file`, 404);
-      }
-      if (st.nlink > 1) {
-        throw new PackError('PCK-E006', `file '${path}' là hardlink bị từ chối`);
-      }
-      files.push({ path, data: await readFile(abs) });
+      // Helper chung @vcs/packs: realpath containment — symlink thư
+      // mục cha trỏ ra ngoài/.vcs bị từ chối, không rò nội dung.
+      files.push(await readProjectFileForCreate(this.#projectDir, path));
     }
     const created = createPackZip(
       {

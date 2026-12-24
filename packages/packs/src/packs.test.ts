@@ -167,19 +167,41 @@ describe('validatePackFiles — ca độc nội dung', () => {
       packFiles({ manifest, extra: [{ path: 'assets/x.png', data: Buffer.from('MZ....') }] }),
     );
     expect(codes(pngBad)).toContain('PCK-E005');
-    const glb = Buffer.alloc(20);
+    // GLB thật tối thiểu: header + chunk JSON (gate P6.5.1: fixture cũ
+    // header+8 byte 0 không phải GLB hợp lệ — chunk đầu bắt buộc JSON).
+    const jsonBody = Buffer.from('{"asset":{"version":"2.0"}} '.padEnd(28, ' '));
+    const glb = Buffer.alloc(12 + 8 + jsonBody.length);
     glb.write('glTF', 0, 'latin1');
     glb.writeUInt32LE(2, 4);
     glb.writeUInt32LE(999, 8);
+    glb.writeUInt32LE(jsonBody.length, 12);
+    glb.write('JSON', 16, 'latin1');
+    jsonBody.copy(glb, 20);
     const glbBad = validatePackFiles(
       packFiles({ manifest, extra: [{ path: 'assets/model.glb', data: glb }] }),
     );
     expect(codes(glbBad)).toContain('PCK-E005');
-    glb.writeUInt32LE(20, 8);
+    glb.writeUInt32LE(glb.length, 8);
     const glbOk = validatePackFiles(
       packFiles({ manifest, extra: [{ path: 'assets/model.glb', data: glb }] }),
     );
     expect(glbOk.ok).toBe(true);
+    // Chỉ header (không chunk) + ảnh chỉ magic đều là giả/cắt ngắn.
+    const headerOnly = Buffer.alloc(12);
+    headerOnly.write('glTF', 0, 'latin1');
+    headerOnly.writeUInt32LE(2, 4);
+    headerOnly.writeUInt32LE(12, 8);
+    for (const [path, data] of [
+      ['assets/model.glb', headerOnly],
+      ['assets/x.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+      ['assets/x.jpg', Buffer.from([0xff, 0xd8, 0xff])],
+      ['assets/x.gif', Buffer.from('GIF89a')],
+      ['assets/x.webp', Buffer.from('RIFF\x04\x00\x00\x00WEBP')],
+    ] as Array<[string, Buffer]>) {
+      const r = validatePackFiles(packFiles({ manifest, extra: [{ path, data }] }));
+      expect(r.ok, path).toBe(false);
+      expect(codes(r), path).toContain('PCK-E005');
+    }
   });
 
   it('SVG độc: script/handler/external ref/CSS-escape/DOCTYPE đều PCK-E005', () => {
@@ -207,6 +229,55 @@ describe('validatePackFiles — ca độc nội dung', () => {
       }),
     });
     expect(codes(injected)).toContain('PCK-E005');
+  });
+
+  it('gate probe: xung đột file/thư mục, executable đổi đuôi text, SVG slash/unquoted', () => {
+    const docsManifest = MANIFEST.replace(
+      'alarmTemplates: [alarms/*.yaml]',
+      'alarmTemplates: [alarms/*.yaml]\n  docs: [docs/**]',
+    );
+    // 'docs/a.yaml' là file đồng thời là thư mục của file khác; thư
+    // mục khác hoa-thường gộp lặng trên Windows.
+    for (const extra of [
+      [
+        { path: 'docs/a.yaml', data: Buffer.from('x: 1\n') },
+        { path: 'docs/a.yaml/b.yaml', data: Buffer.from('y: 2\n') },
+      ],
+      [
+        { path: 'Docs/a.md', data: Buffer.from('# a\n') },
+        { path: 'docs/b.md', data: Buffer.from('# b\n') },
+      ],
+    ]) {
+      const r = validatePackFiles(packFiles({ manifest: docsManifest, extra }));
+      expect(r.ok).toBe(false);
+      expect(codes(r)).toContain('PCK-E010');
+    }
+    // Executable/script đổi đuôi text bị chối theo magic/shebang.
+    const mz = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(64, 0x20)]);
+    const elf = Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.alloc(64, 0x20)]);
+    for (const [path, data] of [
+      ['docs/a.txt', mz],
+      ['docs/a.md', elf],
+      ['docs/a.yaml', mz],
+      ['docs/run.txt', Buffer.from('#!/bin/sh\nrm -rf /\n')],
+    ] as Array<[string, Buffer]>) {
+      const r = validatePackFiles(
+        packFiles({ manifest: docsManifest, extra: [{ path, data }] }),
+      );
+      expect(r.ok, path).toBe(false);
+      expect(codes(r), path).toContain('PCK-E005');
+    }
+    // SVG: handler sau '/' và href không dấu nháy (pre-check thuần,
+    // không cần sanitizer host).
+    for (const svg of [
+      '<svg/onload="alert(1)"></svg>',
+      '<svg><a href=https://evil.example>x</a></svg>',
+      '<svg><animate onbegin="alert(1)"/></svg>',
+    ]) {
+      const r = validatePackFiles(packFiles({ replace: { 'symbols/valve.svg': svg } }));
+      expect(r.ok, svg).toBe(false);
+      expect(codes(r), svg).toContain('PCK-E005');
+    }
   });
 
   it('YAML/JSON hỏng PCK-E005; đường traversal/ADS/reserved PCK-E010', () => {

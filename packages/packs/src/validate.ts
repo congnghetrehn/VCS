@@ -205,28 +205,83 @@ export function packGlobMatches(glob: string, path: string): boolean {
   return matchFrom(0, 0);
 }
 
+/**
+ * Executable đổi đuôi text: magic PE/ELF/Mach-O hoặc shebang ở byte 0
+ * trong file text/SVG/tài liệu gốc → từ chối (Q1: chỉ data pack).
+ * Script trích trong tài liệu phải thụt lề/code block, không ở byte 0.
+ */
+function executableMagicProblem(path: string, data: Buffer): string | null {
+  const starts = (bytes: number[]): boolean => bytes.every((b, i) => data[i] === b);
+  if (starts([0x4d, 0x5a])) return `file '${path}' chứa magic PE/MZ (executable đổi đuôi)`;
+  if (starts([0x7f, 0x45, 0x4c, 0x46])) {
+    return `file '${path}' chứa magic ELF (executable đổi đuôi)`;
+  }
+  if (
+    starts([0xfe, 0xed, 0xfa, 0xce]) ||
+    starts([0xfe, 0xed, 0xfa, 0xcf]) ||
+    starts([0xce, 0xfa, 0xed, 0xfe]) ||
+    starts([0xcf, 0xfa, 0xed, 0xfe]) ||
+    starts([0xca, 0xfe, 0xba, 0xbe])
+  ) {
+    return `file '${path}' chứa magic Mach-O (executable đổi đuôi)`;
+  }
+  if (starts([0x23, 0x21])) return `file '${path}' bắt đầu bằng shebang (script đổi đuôi)`;
+  return null;
+}
+
 function magicProblem(path: string, data: Buffer): string | null {
   const ext = packExtension(path);
   const starts = (bytes: number[], offset = 0): boolean =>
     bytes.every((b, i) => data[offset + i] === b);
+  const ascii = (text: string, offset = 0): boolean =>
+    data.subarray(offset, offset + text.length).toString('latin1') === text;
   switch (ext) {
-    case '.png':
-      return starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-        ? null
-        : `file '${path}' đuôi .png nhưng magic bytes không phải PNG`;
+    case '.png': {
+      if (!starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
+        return `file '${path}' đuôi .png nhưng magic bytes không phải PNG`;
+      }
+      // Cấu trúc tối thiểu: IHDR (chunk đầu, dài 13) + IEND ở cuối —
+      // chỉ signature 8 byte là file cắt ngắn/giả magic.
+      if (
+        data.length < 45 ||
+        data.readUInt32BE(8) !== 13 ||
+        !ascii('IHDR', 12) ||
+        !ascii('IEND', data.length - 8)
+      ) {
+        return `file '${path}' PNG thiếu cấu trúc IHDR/IEND (file cắt ngắn hoặc giả magic)`;
+      }
+      return null;
+    }
     case '.jpg':
     case '.jpeg':
-      return starts([0xff, 0xd8, 0xff])
+      if (!starts([0xff, 0xd8, 0xff])) {
+        return `file '${path}' đuôi ${ext} nhưng magic bytes không phải JPEG`;
+      }
+      return data.length > 10 && starts([0xff, 0xd9], data.length - 2)
         ? null
-        : `file '${path}' đuôi ${ext} nhưng magic bytes không phải JPEG`;
-    case '.gif':
-      return starts([0x47, 0x49, 0x46, 0x38])
+        : `file '${path}' JPEG thiếu marker kết thúc EOI (file cắt ngắn hoặc giả magic)`;
+    case '.gif': {
+      if (!ascii('GIF87a') && !ascii('GIF89a')) {
+        return `file '${path}' đuôi .gif nhưng magic bytes không phải GIF`;
+      }
+      const width = data.length >= 10 ? data.readUInt16LE(6) : 0;
+      const height = data.length >= 10 ? data.readUInt16LE(8) : 0;
+      return data.length >= 14 && width > 0 && height > 0 && data[data.length - 1] === 0x3b
         ? null
-        : `file '${path}' đuôi .gif nhưng magic bytes không phải GIF`;
-    case '.webp':
-      return starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)
+        : `file '${path}' GIF thiếu logical screen/trailer (file cắt ngắn hoặc giả magic)`;
+    }
+    case '.webp': {
+      if (!ascii('RIFF') || !ascii('WEBP', 8)) {
+        return `file '${path}' đuôi .webp nhưng magic bytes không phải WebP (RIFF/WEBP)`;
+      }
+      const riffSize = data.length >= 8 ? data.readUInt32LE(4) : -1;
+      const chunk = data.subarray(12, 16).toString('latin1');
+      return data.length >= 21 &&
+        riffSize === data.length - 8 &&
+        (chunk === 'VP8 ' || chunk === 'VP8L' || chunk === 'VP8X')
         ? null
-        : `file '${path}' đuôi .webp nhưng magic bytes không phải WebP (RIFF/WEBP)`;
+        : `file '${path}' WebP lệch kích thước RIFF hoặc thiếu chunk VP8 (file cắt ngắn/giả magic)`;
+    }
     case '.glb': {
       if (!starts([0x67, 0x6c, 0x54, 0x46])) {
         return `file '${path}' đuôi .glb nhưng magic bytes không phải glTF binary`;
@@ -238,6 +293,39 @@ function magicProblem(path: string, data: Buffer): string | null {
       if (length !== data.length) {
         return `file '${path}' GLB khai length ${String(length)} lệch kích thước file ${String(data.length)}`;
       }
+      // Chunk: đầu tiên bắt buộc JSON parse được, mỗi chunk dài bội 4
+      // và nằm trọn trong file, tổng chunk lấp đúng length — header
+      // đúng mà không chunk là GLB giả/cắt ngắn.
+      let offset = 12;
+      let first = true;
+      while (offset < data.length) {
+        if (offset + 8 > data.length) {
+          return `file '${path}' GLB chunk header bị cắt ngắn tại byte ${String(offset)}`;
+        }
+        const chunkLength = data.readUInt32LE(offset);
+        const chunkType = data.subarray(offset + 4, offset + 8).toString('latin1');
+        if (chunkLength % 4 !== 0 || offset + 8 + chunkLength > data.length) {
+          return `file '${path}' GLB chunk '${chunkType}' khai ${String(chunkLength)} byte tràn file/không bội 4`;
+        }
+        if (first) {
+          if (chunkType !== 'JSON') {
+            return `file '${path}' GLB chunk đầu là '${chunkType}', bắt buộc JSON`;
+          }
+          try {
+            const parsed: unknown = JSON.parse(
+              data.subarray(offset + 8, offset + 8 + chunkLength).toString('utf8'),
+            );
+            if (typeof parsed !== 'object' || parsed === null) {
+              return `file '${path}' GLB JSON chunk không phải object glTF`;
+            }
+          } catch {
+            return `file '${path}' GLB JSON chunk không parse được`;
+          }
+        }
+        first = false;
+        offset += 8 + chunkLength;
+      }
+      if (first) return `file '${path}' GLB không có chunk JSON (chỉ header)`;
       return null;
     }
     default:
@@ -259,7 +347,8 @@ export function svgPrecheckProblem(svg: string): string | null {
   if (/<\s*(script|foreignobject|iframe|object|embed|link|meta|base|form|input|button|audio|video)\b/i.test(svg)) {
     return 'SVG chứa phần tử thực thi/nhúng ngoài (script/foreignObject/…) bị từ chối';
   }
-  if (/\son[a-z]+\s*=/i.test(svg)) return 'SVG chứa event handler on* bị từ chối';
+  // Handler sau khoảng trắng hoặc `/` (<svg/onload=…> trình duyệt vẫn parse).
+  if (/[\s/]on[a-z]+\s*=/i.test(svg)) return 'SVG chứa event handler on* bị từ chối';
   if (/javascript\s*:/i.test(svg)) return 'SVG chứa javascript: URI bị từ chối';
   // CSS escape: url(\68 ttps://…) hoặc expression( — giải mã escape
   // đơn giản rồi kiểm lại mẫu nguy hiểm trên bản đã giải.
@@ -271,11 +360,12 @@ export function svgPrecheckProblem(svg: string): string | null {
   }
   if (/expression\s*\(/i.test(unescaped)) return 'SVG chứa CSS expression() bị từ chối';
   if (/@import/i.test(unescaped)) return 'SVG chứa @import bị từ chối';
-  // href/xlink:href/src chỉ được fragment nội bộ #id.
-  const refRe = /\b(?:href|xlink:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  // href/xlink:href/src chỉ được fragment nội bộ #id — cả dạng
+  // không dấu nháy (href=https://…) trình duyệt vẫn đi theo.
+  const refRe = /\b(?:href|xlink:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
   let m: RegExpExecArray | null;
   while ((m = refRe.exec(svg)) !== null) {
-    const value = (m[1] ?? m[2] ?? '').trim();
+    const value = (m[1] ?? m[2] ?? m[3] ?? '').trim();
     if (!value.startsWith('#')) {
       return `SVG chứa tham chiếu ngoài '${value.slice(0, 64)}' (chỉ #fragment nội bộ được phép)`;
     }
@@ -410,6 +500,38 @@ export function validatePackFiles(
       `pack tổng ${String(totalBytes)} byte vượt trần ${String(limits.maxTotalBytes)} byte`,
     );
   }
+  // Xung đột file/thư mục: 'a.yaml' + 'a.yaml/b.yaml' không cài được
+  // lên đĩa; 'Docs/a' + 'docs/b' gộp thư mục lặng trên Windows
+  // (case-insensitive) rồi checksum lệch khó hiểu — từ chối ngay.
+  {
+    const normalizedFiles = new Set(
+      input.map((f) => f.path.normalize('NFC').toLowerCase()),
+    );
+    const dirOriginalByNormalized = new Map<string, string>();
+    for (const file of input) {
+      const segments = file.path.split('/');
+      for (let i = 1; i < segments.length; i += 1) {
+        const dir = segments.slice(0, i).join('/');
+        const normalizedDir = dir.normalize('NFC').toLowerCase();
+        if (normalizedFiles.has(normalizedDir)) {
+          err(
+            'PCK-E010',
+            `file '${file.path}' nằm dưới '${dir}' vốn là một file trong pack (xung đột file/thư mục)`,
+            file.path,
+          );
+        }
+        const previousDir = dirOriginalByNormalized.get(normalizedDir);
+        if (previousDir !== undefined && previousDir !== dir) {
+          err(
+            'PCK-E010',
+            `thư mục '${dir}' trùng chuẩn hóa hoa-thường/Unicode với '${previousDir}' (gộp lặng trên Windows)`,
+            file.path,
+          );
+        }
+        dirOriginalByNormalized.set(normalizedDir, dir);
+      }
+    }
+  }
 
   const byPath = new Map(input.map((f) => [f.path, f]));
   const manifestFile = byPath.get('pack.yaml');
@@ -483,7 +605,11 @@ export function validatePackFiles(
 
   // Đuôi file + magic + text parse + SVG.
   for (const file of input) {
-    if (isRootMetaFile(file.path)) continue;
+    if (isRootMetaFile(file.path)) {
+      const exec = executableMagicProblem(file.path, file.data);
+      if (exec !== null) err('PCK-E005', exec, file.path);
+      continue;
+    }
     const ext = packExtension(file.path);
     if (!PACK_ALLOWED_EXTENSIONS.has(ext)) {
       err(
@@ -503,6 +629,10 @@ export function validatePackFiles(
     }
     const magic = magicProblem(file.path, file.data);
     if (magic !== null) err('PCK-E005', magic, file.path);
+    if (TEXT_EXTENSIONS.has(ext)) {
+      const exec = executableMagicProblem(file.path, file.data);
+      if (exec !== null) err('PCK-E005', exec, file.path);
+    }
     if (TEXT_EXTENSIONS.has(ext)) {
       const text = textProblem(file.path, file.data);
       if (text !== null) err('PCK-E005', text, file.path);

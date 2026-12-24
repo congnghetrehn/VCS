@@ -5,18 +5,18 @@
 // tiêm vào @vcs/packs như server. Chưa PKI: hash SHA256SUMS là mỏ neo
 // duy nhất (PCK-W001 in kèm mọi validate đạt).
 
-import { lstat, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve, sep } from 'node:path';
+import { lstat, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
 import {
   PACK_COMPAT_VERSION,
   PackError,
-  createPackPathProblem,
   createPackZip,
   entryToSummary,
   installPackFiles,
   loadPackDir,
   loadPackZipFile,
+  readProjectFileForCreate,
   scanPackRegistry,
   type ValidatedPack,
 } from '@vcs/packs';
@@ -248,26 +248,17 @@ export async function packsCreateCommand(
   }
   const files = [];
   for (const path of paths) {
-    const problem = createPackPathProblem(path);
-    if (problem !== null) {
-      console.error(
-        formatDiagnostic({ code: 'PCK-E006', severity: 'error', message: problem }),
-      );
-      return 2;
+    try {
+      // Helper chung @vcs/packs: realpath containment — symlink thư
+      // mục cha trỏ ra ngoài/.vcs bị từ chối như server.
+      files.push(await readProjectFileForCreate(projectDir, path));
+    } catch (err) {
+      if (err instanceof PackError) {
+        console.error(formatDiagnostic(err.diagnostic));
+        return err.status === 404 ? 3 : 2;
+      }
+      throw err;
     }
-    const abs = resolve(projectDir, ...path.split('/'));
-    if (!abs.startsWith(projectDir + sep)) {
-      console.error(`vcs packs create: file '${path}' nằm ngoài dự án`);
-      return 2;
-    }
-    const st = await lstat(abs).catch(() => null);
-    if (st === null || !st.isFile() || st.isSymbolicLink() || st.nlink > 1) {
-      console.error(
-        `vcs packs create: file '${path}' không đọc được hoặc là symlink/hardlink`,
-      );
-      return 3;
-    }
-    files.push({ path, data: await readFile(abs) });
   }
   let created;
   try {

@@ -5,8 +5,8 @@
 // khác. Impact quét định nghĩa dự án tìm tham chiếu id pack + id nội
 // dung pack cung cấp.
 
-import { lstat, readFile, readdir } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { lstat, readFile, readdir, realpath } from 'node:fs/promises';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import {
   packDiag,
@@ -553,6 +553,57 @@ export function createPackPathProblem(path: string): string | null {
     return `file '${path}' thuộc loại secret/cấu hình workspace bị loại cứng khỏi pack`;
   }
   return null;
+}
+
+/**
+ * Đọc một file dự án để tạo pack với guard symlink đầy đủ (server +
+ * CLI dùng chung): đường khai phải qua createPackPathProblem, file
+ * không symlink/hardlink, và realpath phải nằm trong realpath dự án
+ * mà không rơi vào đoạn cấm (.vcs/.git/fixtures-real/secret) — symlink
+ * thư mục cha trỏ ra ngoài hoặc vào .vcs đều bị từ chối, không rò
+ * nội dung ngoài dự án vào zip pack.
+ */
+export async function readProjectFileForCreate(
+  projectDir: string,
+  path: string,
+): Promise<PackFileInput> {
+  const problem = createPackPathProblem(path);
+  if (problem !== null) throw new PackError('PCK-E006', problem);
+  const abs = resolve(projectDir, ...path.split('/'));
+  if (!abs.startsWith(resolve(projectDir) + sep)) {
+    throw new PackError('PCK-E006', `file '${path}' nằm ngoài dự án`);
+  }
+  const st = await lstat(abs).catch(() => null);
+  if (st === null || !st.isFile() || st.isSymbolicLink()) {
+    throw new PackError(
+      'PCK-E006',
+      `file '${path}' không tồn tại hoặc là symlink/không phải file`,
+      404,
+    );
+  }
+  if (st.nlink > 1) {
+    throw new PackError('PCK-E006', `file '${path}' là hardlink bị từ chối`, 404);
+  }
+  const [realFile, realProject] = await Promise.all([
+    realpath(abs),
+    realpath(projectDir),
+  ]);
+  const rel = relative(realProject, realFile);
+  if (rel === '' || rel.startsWith(`..${sep}`) || rel === '..' || isAbsolute(rel)) {
+    throw new PackError(
+      'PCK-E006',
+      `file '${path}' thoát dự án qua symlink thư mục cha — từ chối tạo pack`,
+    );
+  }
+  const relPosix = rel.split(sep).join('/');
+  const realProblem = createPackPathProblem(relPosix);
+  if (realProblem !== null) {
+    throw new PackError(
+      'PCK-E006',
+      `file '${path}' trỏ qua symlink tới '${relPosix}' bị loại cứng khỏi pack`,
+    );
+  }
+  return { path, data: await readFile(realFile) };
 }
 
 const SECRET_PATTERNS: Array<{ label: string; re: RegExp }> = [
