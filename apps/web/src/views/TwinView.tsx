@@ -890,7 +890,7 @@ export default function TwinView(props: RouteViewProps) {
                             )}
                             {isolatedNodeIds !== null &&
                               isolatedNodeIds.includes(node.id) && (
-                                <span className="ml-2 text-xs text-muted">
+                                <span className="ml-2 text-xs text-muted" data-testid={`twin-node-isolated-${node.id}`}>
                                   {t(lang, 'twin.view.isolatedBadge')}
                                 </span>
                               )}

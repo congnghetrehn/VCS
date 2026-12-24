@@ -298,7 +298,7 @@ test('Twin P6.6.3: scene 2 model/mapping/behaviors/tương tác/bookmark/đo/pac
   await page.getByTestId('twin-measure-b').fill('3, 4, 0');
   await expect(page.getByTestId('twin-measure-result')).toContainText('5.000 m');
   await page.getByTestId('twin-isolate-selected').click();
-  await expect(page.getByTestId('twin-node-M01')).toContainText('isolate');
+  await expect(page.getByTestId('twin-node-isolated-M01')).toBeVisible();
   await page.getByTestId('twin-show-all').click();
   await page.getByTestId('twin-hide-selected').click();
   await expect(page.getByTestId('twin-node-hidden-M01')).toBeVisible();
@@ -371,7 +371,7 @@ test('Twin P6.6.3: scene 2 model/mapping/behaviors/tương tác/bookmark/đo/pac
   await expect(page.getByTestId('twin-bookmark-tong-quan-e2e')).toBeVisible();
   await expect(page.getByTestId('twin-bookmark-internal-e2e')).toBeVisible();
   await page.getByTestId('twin-isolate-selected').click();
-  await expect(page.getByTestId('twin-node-M01_SHAFT')).toContainText('isolate');
+  await expect(page.getByTestId('twin-node-isolated-M01_SHAFT')).toBeVisible();
   await page.getByTestId('twin-show-all').click();
   await expectAxeClean(page);
 

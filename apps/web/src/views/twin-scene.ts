@@ -21,6 +21,7 @@ import {
   type TwinQuality,
   type TwinTrs,
 } from './twin-core.js';
+import { TWIN_LABEL_SPRITE } from '../ui/tokens.js';
 
 export interface TwinSceneCallbacks {
   onPick: (nodeId: string) => void;
@@ -663,12 +664,12 @@ export async function mountTwinScene(
     canvas.height = 128;
     const ctx = canvas.getContext('2d');
     if (ctx !== null) {
-      ctx.fillStyle = 'rgba(24, 32, 44, 0.88)';
+      ctx.fillStyle = TWIN_LABEL_SPRITE.bg;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.strokeStyle = color;
       ctx.lineWidth = 6;
       ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = TWIN_LABEL_SPRITE.fg;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       let fontSize = 46;
@@ -703,7 +704,7 @@ export async function mountTwinScene(
       if (text === undefined) removeLabelSprite(target.nodeId);
       return;
     }
-    const color = behavior?.hotspotColor ?? '#5b7fa6';
+    const color = behavior?.hotspotColor ?? TWIN_LABEL_SPRITE.border;
     let entry = labelSprites.get(target.nodeId);
     if (entry === undefined || entry.text !== text || entry.color !== color) {
       removeLabelSprite(target.nodeId);
