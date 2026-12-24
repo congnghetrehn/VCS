@@ -1,7 +1,7 @@
 // Test CLI `vcs process validate|run|golden` (P6.5.2 Q3=A):
 // exit 0/2/3, đồ thị tính tay, vòng đại số PRC-E010, golden DSL
 // built-in pass + sửa tay fail, pack chứa DSL, tham số sai.
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
@@ -135,5 +135,39 @@ describe('vcs process CLI', () => {
     expect(await processValidateCommand(packDir)).toBe(0);
     expect(await processGoldenCommand(packDir)).toBe(0);
     expect(await processGoldenCommand(undefined)).toBe(3);
+  });
+});
+
+describe('gate độc lập P6.5.2 — regression CLI', () => {
+  it('plant/ là symlink -> validate exit 3, không đọc process.yaml ngoài dự án', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'vcs-cli-outside-'));
+    dirs.push(outside);
+    writeFileSync(join(outside, 'process.yaml'), GRAPH);
+    const dir = mkdtempSync(join(tmpdir(), 'vcs-cli-proj-'));
+    dirs.push(dir);
+    symlinkSync(outside, join(dir, 'plant'), 'junction');
+    expect(await processValidateCommand(dir)).toBe(3);
+  });
+
+  it('--seed vượt uint32 -> exit 3; --input constructor= cấp đúng đầu vào', async () => {
+    const dir = projectWithGraph(
+      [
+        'kind: processGraph',
+        'version: 1',
+        'inputs:',
+        '  - { name: constructor, unit: mbar }',
+        'blocks:',
+        '  - { id: g1, type: Gain, in: "input:constructor", params: { k: 2 }, unit: mbar }',
+        'outputs:',
+        '  - { name: pressure, from: g1.out, unit: mbar }',
+        '',
+      ].join('\n'),
+    );
+    expect(await processRunCommand(dir, { seed: '99999999999999999999' })).toBe(3);
+    expect(
+      await processRunCommand(dir, { durationMs: '0', input: ['constructor=21'], json: true }),
+    ).toBe(0);
+    const printed = logSpy.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(printed).toContain('"pressure": 42');
   });
 });

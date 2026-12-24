@@ -291,3 +291,110 @@ describe('validator nội dung pack', () => {
     expect(codes(diagnostics)).toContain('PRC-E010');
   });
 });
+
+describe('gate độc lập P6.5.2 — regression probe đối kháng', () => {
+  function minimal(mut: (d: EquipmentModelDef) => void): EquipmentModelDef {
+    const def: EquipmentModelDef = {
+      kind: 'equipmentModelDsl',
+      version: 1,
+      id: 'probe_model',
+      title: { vi: 'x', en: 'x' },
+      roles: [
+        { name: 'cmd', kind: 'DO', dataType: 'Bool' },
+        { name: 'running', kind: 'DI', dataType: 'Bool', output: 'cmd' },
+      ],
+      observables: [{ key: 'obs', expr: '1' }],
+      step: {},
+      golden: {
+        stepMs: 100, durationMs: 0,
+        expect: [{ atMs: 0, values: { running: false } }],
+        hash: '0'.repeat(64),
+      },
+    };
+    mut(def);
+    def.golden.hash = equipmentGoldenHash(def);
+    return def;
+  }
+
+  it('golden expect values rỗng -> PRC-E007, không pass checked=0', () => {
+    const def = minimal((d) => { d.golden.expect = [{ atMs: 0, values: {} }]; });
+    const c = compileEquipmentModel(def);
+    expect(c.model).toBeUndefined();
+    expect(codes(c.diagnostics)).toContain('PRC-E007');
+  });
+
+  it('observable trùng role đầu ra -> PRC-E008 (không ghi đè values lặng)', () => {
+    const def = minimal((d) => {
+      d.observables = [{ key: 'running', expr: '999' }];
+      d.golden.expect = [{ atMs: 0, values: { running: 999 } }];
+    });
+    const c = compileEquipmentModel(def);
+    expect(c.model).toBeUndefined();
+    expect(codes(c.diagnostics)).toContain('PRC-E008');
+  });
+
+  it('golden params vượt min/max đã khai -> PRC-E007', () => {
+    const def = minimal((d) => {
+      d.params = [{ name: 'rated', type: 'number', default: 10, min: 0, max: 20 }];
+      d.observables = [{ key: 'obs', expr: 'rated' }];
+      d.golden.params = { rated: 99999 };
+      d.golden.expect = [{ atMs: 0, values: { obs: 99999 } }];
+    });
+    const c = compileEquipmentModel(def);
+    expect(c.model).toBeUndefined();
+    expect(codes(c.diagnostics)).toContain('PRC-E007');
+  });
+
+  it('trần công việc golden: 256 equation × 100k bước -> PRC-E006 khi compile', () => {
+    const def = minimal((d) => {
+      d.state = [{ name: 'n', type: 'number', init: 0 }];
+      d.step = {
+        equations: Array.from({ length: 256 }, (_, i) => ({
+          set: 'n', expr: `n + ${String(i % 7)}`,
+        })),
+      };
+      d.golden.stepMs = 1;
+      d.golden.durationMs = 99_999;
+      d.golden.expect = [{ atMs: 99_999, values: { running: false } }];
+    });
+    const c = compileEquipmentModel(def);
+    expect(c.model).toBeUndefined();
+    expect(codes(c.diagnostics)).toContain('PRC-E006');
+  });
+
+  it('instance step đầu vào NaN/sai kiểu -> ok=false; param override lạ ném rõ', () => {
+    const c = compileEquipmentModel(minimal(() => undefined));
+    if (c.model === undefined) throw new Error('compile fail');
+    const inst = new EquipmentInstance(c.model);
+    const nan = inst.step({ cmd: Number.NaN }, new Set(), 100, 0);
+    expect(nan.ok).toBe(false);
+    expect(codes(nan.diagnostics)).toContain('PRC-E008');
+    const wrong = inst.step({ cmd: 'yes' }, new Set(), 100, 0);
+    expect(wrong.ok).toBe(false);
+    expect(() => new EquipmentInstance(c.model, { khongCo: 1 })).toThrow(RangeError);
+  });
+
+  it('diagnostic PRC-E007 không nhúng kỳ vọng/thực tế (witness qua packs list)', () => {
+    const def = minimal((d) => {
+      d.golden.expect = [{ atMs: 0, values: { obs: 424242 } }];
+    });
+    const c = compileEquipmentModel(def);
+    if (c.model === undefined) throw new Error('compile fail');
+    const r = runEquipmentGolden(c.model);
+    expect(r.pass).toBe(false);
+    expect(r.mismatches[0]?.expected).toBe(424242);
+    for (const d of r.diagnostics) expect(d.message).not.toContain('424242');
+  });
+
+  it('pack path hoa/backslash/dot-slash chứa DSL thiếu golden vẫn bị chặn PRC-E009', () => {
+    const bad = 'kind: equipmentModelDsl\nversion: 1\nid: bad_model\n';
+    for (const path of [
+      'equipment-models/bad.YAML',
+      'Equipment-Models/bad.yaml',
+      'equipment-models\\bad.yaml',
+      './equipment-models/bad.yaml',
+    ]) {
+      expect(codes(validatePackProcessContent([{ path, data: bad }])), path).toContain('PRC-E009');
+    }
+  });
+});

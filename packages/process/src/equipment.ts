@@ -18,6 +18,10 @@ import { compilePureExpr, evaluatePureExpr } from './expr-util.js';
 import { parseSafeYamlWithSchema } from './yaml-safe.js';
 
 export const MAX_EQUIPMENT_GOLDEN_STEPS = 100_000;
+/** Trần công việc golden: bước × (số biểu thức + ký tự biểu thức/16). */
+export const MAX_EQUIPMENT_GOLDEN_WORK = 5_000_000;
+/** Tổng ký tự biểu thức trong một DSL (chống compile DoS). */
+export const MAX_EQUIPMENT_EXPR_CHARS = 100_000;
 
 type Scalar = number | boolean | string;
 
@@ -141,6 +145,9 @@ export function compileEquipmentModel(
     if (typeOfScalar(param.default) !== declaredType(param.type)) {
       err('PRC-E008', `param '${param.name}' default ${JSON.stringify(param.default)} không khớp type ${param.type}`);
     }
+    if (typeof param.default === 'number' && !Number.isFinite(param.default)) {
+      err('PRC-E008', `param '${param.name}' default không hữu hạn`);
+    }
     if (param.type === 'number' && typeof param.default === 'number') {
       if (param.min !== undefined && param.default < param.min) {
         err('PRC-E008', `param '${param.name}' default ${String(param.default)} < min ${String(param.min)}`);
@@ -157,6 +164,9 @@ export function compileEquipmentModel(
   for (const state of def.state ?? []) {
     declareVar(state.name, declaredType(state.type), 'state');
     stateTypes.set(state.name, declaredType(state.type));
+    if (typeof state.init === 'number' && !Number.isFinite(state.init)) {
+      err('PRC-E008', `state '${state.name}' init không hữu hạn`);
+    }
     if (typeOfScalar(state.init) !== declaredType(state.type)) {
       err('PRC-E008', `state '${state.name}' init ${JSON.stringify(state.init)} không khớp type ${state.type}`);
     }
@@ -179,15 +189,28 @@ export function compileEquipmentModel(
     if (observableKeys.includes(obs.key)) err('PRC-E008', `trùng observable '${obs.key}'`);
     observableKeys.push(obs.key);
   }
+  // Observable và role đầu ra dùng chung không gian khóa values/
+  // golden expect — trùng nhau là observable ghi đè role lặng.
+  // (Observable trùng tên state là mẫu phơi bày có chủ đích, vd
+  // key speedPct expr speedPct của DSL built-in — vẫn hợp lệ.)
+  for (const key of observableKeys) {
+    if (outputRoles.includes(key)) {
+      err('PRC-E008', `observable '${key}' trùng tên role đầu ra — khóa golden/values sẽ ghi đè lặng, đổi tên observable`);
+    }
+  }
   vars.set('simTimeMs', 'number');
   vars.set('dtMs', 'number');
   const varList = [...vars.entries()].map(([name, type]) => ({ name, type }));
 
+  let exprChars = 0;
+  let exprCount = 0;
   const compileChecked = (
     source: string,
     context: string,
     expected?: ExprType,
   ): CompiledExpr | undefined => {
+    exprChars += source.length;
+    exprCount += 1;
     const r = compilePureExpr(source, varList, {
       allowExternal: false,
       file,
@@ -254,8 +277,24 @@ export function compileEquipmentModel(
       `golden ${String(goldenSteps)} bước vượt trần ${String(MAX_EQUIPMENT_GOLDEN_STEPS)} (durationMs ${String(golden.durationMs)}, stepMs ${String(golden.stepMs)})`,
     );
   }
+  if (exprChars > MAX_EQUIPMENT_EXPR_CHARS) {
+    err(
+      'PRC-E006',
+      `tổng ký tự biểu thức DSL ${String(exprChars)} vượt trần ${String(MAX_EQUIPMENT_EXPR_CHARS)} (chống compile DoS)`,
+    );
+  }
+  const goldenWork = goldenSteps * (exprCount + Math.ceil(exprChars / 16));
+  if (goldenWork > MAX_EQUIPMENT_GOLDEN_WORK) {
+    err(
+      'PRC-E006',
+      `công việc golden ${String(goldenWork)} vượt trần ${String(MAX_EQUIPMENT_GOLDEN_WORK)} (${String(goldenSteps)} bước × ${String(exprCount)} biểu thức) — giảm duration/tăng stepMs/rút gọn step equations, validator cài pack không bị chặn hàng chục giây`,
+    );
+  }
   const expectKeys = new Set([...observableKeys, ...outputRoles]);
   for (const point of golden.expect) {
+    if (Object.keys(point.values).length === 0) {
+      err('PRC-E007', `golden expect atMs=${String(point.atMs)} values rỗng — golden phải khẳng định ít nhất một giá trị mỗi điểm, không pass checked=0 lặng`);
+    }
     if (point.atMs % golden.stepMs !== 0 || point.atMs > golden.durationMs) {
       err('PRC-E007', `golden expect atMs=${String(point.atMs)} không phải bội stepMs ${String(golden.stepMs)} trong durationMs ${String(golden.durationMs)}`);
     }
@@ -274,6 +313,14 @@ export function compileEquipmentModel(
       err('PRC-E007', `golden params '${name}' không phải param đã khai`);
     } else if (typeOfScalar(value) !== expected) {
       err('PRC-E007', `golden params '${name}' kiểu ${typeOfScalar(value)} lệch param kiểu ${expected}`);
+    } else if (typeof value === 'number') {
+      const param = (def.params ?? []).find((pp) => pp.name === name);
+      if (param?.min !== undefined && value < param.min) {
+        err('PRC-E007', `golden params '${name}' = ${String(value)} < min ${String(param.min)} đã khai`);
+      }
+      if (param?.max !== undefined && value > param.max) {
+        err('PRC-E007', `golden params '${name}' = ${String(value)} > max ${String(param.max)} đã khai`);
+      }
     }
   }
   const inputRoleTypes = new Map(
@@ -333,6 +380,20 @@ export class EquipmentInstance {
     paramOverrides: Readonly<Record<string, Scalar>> = {},
   ) {
     this.#model = model;
+    for (const [name, value] of Object.entries(paramOverrides)) {
+      const param = (model.def.params ?? []).find((pp) => pp.name === name);
+      if (param === undefined) {
+        throw new RangeError(`EquipmentInstance param override '${name}' không phải param đã khai của model '${model.def.id}'`);
+      }
+      if (typeOfScalar(value) !== declaredType(param.type)) {
+        throw new TypeError(`EquipmentInstance param '${name}' kiểu ${typeOfScalar(value)} lệch khai ${param.type}`);
+      }
+      if (typeof value === 'number') {
+        if (!Number.isFinite(value)) throw new RangeError(`EquipmentInstance param '${name}' không hữu hạn`);
+        if (param.min !== undefined && value < param.min) throw new RangeError(`EquipmentInstance param '${name}' = ${String(value)} < min ${String(param.min)}`);
+        if (param.max !== undefined && value > param.max) throw new RangeError(`EquipmentInstance param '${name}' = ${String(value)} > max ${String(param.max)}`);
+      }
+    }
     this.#paramOverrides = { ...paramOverrides };
     this.reset();
   }
@@ -380,6 +441,31 @@ export class EquipmentInstance {
         ok: false,
       };
     }
+    if (!Number.isFinite(dtMs) || dtMs < 0 || !Number.isFinite(simTimeMs) || simTimeMs < 0) {
+      return {
+        values: {},
+        diagnostics: [processDiag('PRC-E008', `model '${def.id}' dtMs/simTimeMs phải hữu hạn >= 0 (nhận ${String(dtMs)}/${String(simTimeMs)})`, this.#model.file)],
+        ok: false,
+      };
+    }
+    for (const role of def.roles) {
+      if (!isInputRole(role.kind) || !Object.hasOwn(inputs, role.name)) continue;
+      const value = inputs[role.name] as Scalar;
+      if (typeOfScalar(value) !== roleType(role.dataType)) {
+        return {
+          values: {},
+          diagnostics: [processDiag('PRC-E008', `model '${def.id}' đầu vào '${role.name}' kiểu ${typeOfScalar(value)} lệch role ${role.dataType} tại t=${String(simTimeMs)}ms`, this.#model.file)],
+          ok: false,
+        };
+      }
+      if (typeof value === 'number' && !Number.isFinite(value)) {
+        return {
+          values: {},
+          diagnostics: [processDiag('PRC-E005', `model '${def.id}' đầu vào '${role.name}' không hữu hạn (${String(value)}) tại t=${String(simTimeMs)}ms — dừng, không lan lặng qua when/so sánh`, this.#model.file)],
+          ok: false,
+        };
+      }
+    }
     for (const faultId of this.#model.faultIds) {
       const active = faults.has(faultId);
       const was = this.#faultActive.has(faultId);
@@ -392,10 +478,14 @@ export class EquipmentInstance {
       else this.#faultActive.delete(faultId);
     }
     const vars: Record<string, TagValue> = {};
-    for (const param of def.params ?? []) vars[param.name] = this.#paramOverrides[param.name] ?? param.default;
+    for (const param of def.params ?? []) {
+      vars[param.name] = Object.hasOwn(this.#paramOverrides, param.name)
+        ? (this.#paramOverrides[param.name] as Scalar)
+        : param.default;
+    }
     for (const role of def.roles) {
       if (!isInputRole(role.kind)) continue;
-      const value = inputs[role.name];
+      const value = Object.hasOwn(inputs, role.name) ? inputs[role.name] : undefined;
       vars[role.name] =
         value ?? (role.dataType === 'Bool' ? false : role.dataType === 'String' ? '' : 0);
     }
@@ -560,13 +650,21 @@ export function runEquipmentGolden(model: CompiledEquipmentModel): EquipmentGold
     diagnostics.push(
       processDiag(
         'PRC-E007',
-        `model '${def.id}' golden lệch ${String(mismatches.length)} điểm; đầu tiên tại t=${String(first?.atMs)}ms khóa '${first?.key ?? ''}': kỳ vọng ${JSON.stringify(first?.expected)}, thực tế ${JSON.stringify(first?.actual)}`,
+        // Không nhúng kỳ vọng/thực tế vào message: diagnostic đi qua
+        // packs list/registry tới witness; giá trị chi tiết chỉ ở
+        // mismatches (engineer/instructor/CLI).
+        `model '${def.id}' golden lệch ${String(mismatches.length)} điểm; đầu tiên tại t=${String(first?.atMs)}ms khóa '${first?.key ?? ''}' (giá trị kỳ vọng/thực tế ở mismatches)`,
         model.file,
       ),
     );
   }
+  if (checked === 0 && !diagnostics.some((d) => d.severity === 'error')) {
+    diagnostics.push(
+      processDiag('PRC-E007', `model '${def.id}' golden không kiểm điểm nào (checked=0) — expect rỗng không phải bằng chứng`, model.file),
+    );
+  }
   return {
-    pass: mismatches.length === 0 && !diagnostics.some((d) => d.severity === 'error'),
+    pass: checked > 0 && mismatches.length === 0 && !diagnostics.some((d) => d.severity === 'error'),
     checked,
     mismatches,
     diagnostics,

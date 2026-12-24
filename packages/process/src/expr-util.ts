@@ -46,6 +46,30 @@ export function compilePureExpr(
   vars: readonly PureExprVar[],
   opts: { allowExternal: boolean; file: string; context: string },
 ): PureExprResult {
+  try {
+    return compilePureExprInner(source, vars, opts);
+  } catch (err) {
+    // Biểu thức lồng sâu (vd 900 dấu ngoặc trong trần 2.000 ký tự)
+    // làm parser/walk đệ quy tràn stack — diagnostic PRC-E004,
+    // không ném sập API validate/pack validator.
+    return {
+      externalInputs: [],
+      diagnostics: [
+        processDiag(
+          'PRC-E004',
+          `${opts.context}: biểu thức lồng quá sâu/không phân tích được (${err instanceof Error ? err.message : 'lỗi không rõ'}) — rút gọn biểu thức`,
+          opts.file,
+        ),
+      ],
+    };
+  }
+}
+
+function compilePureExprInner(
+  source: string,
+  vars: readonly PureExprVar[],
+  opts: { allowExternal: boolean; file: string; context: string },
+): PureExprResult {
   const diagnostics: Diagnostic[] = [];
   const externalInputs: string[] = [];
   const parsed = parseExpr(source, opts.file);

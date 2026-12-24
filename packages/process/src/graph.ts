@@ -24,6 +24,10 @@ export const MAX_PROCESS_BLOCKS = 500;
 export const MAX_PROCESS_STEPS = 100_000;
 export const MAX_PROCESS_BLOCK_STEPS = 5_000_000;
 export const MAX_PROCESS_SAMPLES = 10_000;
+/** Tổng ký tự biểu thức trong một đồ thị (chống compile DoS, PRC-E006). */
+export const MAX_PROCESS_EXPR_CHARS = 100_000;
+/** Tổng điểm series một lượt chạy (PRC-E006). */
+export const MAX_PROCESS_SERIES_POINTS = 200_000;
 
 export type InputSource =
   | { kind: 'const'; value: number }
@@ -65,6 +69,8 @@ export interface CompiledProcessGraph {
   links: Array<{ to: string; from: string; scale: number; offset: number }>;
   declaredInputs: Array<{ name: string; unit: string; default?: number }>;
   externalInputs: string[];
+  /** Trọng số công việc/bước: khối + ký tự biểu thức/16 (trần DoS chạy). */
+  workPerStep: number;
   diagnostics: Diagnostic[];
 }
 
@@ -105,7 +111,13 @@ function resolveGlobalParams(
   const out = new Map<string, number>();
   for (const [name, raw] of Object.entries(def.params ?? {})) {
     if (typeof raw === 'number') {
-      out.set(name, raw);
+      if (!Number.isFinite(raw)) {
+        diagnostics.push(
+          processDiag('PRC-E003', `params.${name} = ${String(raw)} không hữu hạn`, file),
+        );
+      } else {
+        out.set(name, raw);
+      }
     } else {
       const dur = parseDurationS(raw);
       if (dur === undefined) {
@@ -272,9 +284,22 @@ function parseInputRef(
   file: string,
   diagnostics: Diagnostic[],
 ): { source?: InputSource; external?: string } {
-  if (typeof raw === 'number') return { source: { kind: 'const', value: raw } };
+  if (typeof raw === 'number') {
+    if (!Number.isFinite(raw)) {
+      diagnostics.push(processDiag('PRC-E003', `${ctx}: hằng số ${String(raw)} không hữu hạn`, file));
+      return {};
+    }
+    return { source: { kind: 'const', value: raw } };
+  }
   const text = raw.trim();
-  if (CONST_RE.test(text)) return { source: { kind: 'const', value: Number(text) } };
+  if (CONST_RE.test(text)) {
+    const value = Number(text);
+    if (!Number.isFinite(value)) {
+      diagnostics.push(processDiag('PRC-E003', `${ctx}: hằng số '${text}' tràn số không hữu hạn`, file));
+      return {};
+    }
+    return { source: { kind: 'const', value } };
+  }
   if (text.startsWith('input:')) {
     const name = text.slice('input:'.length);
     if (!declaredInputs.has(name)) {
@@ -333,6 +358,9 @@ export function compileProcessGraph(
       err('PRC-E002', `inputs[] trùng tên '${input.name}'`);
       continue;
     }
+    if (input.default !== undefined && !Number.isFinite(input.default)) {
+      err('PRC-E003', `inputs[] '${input.name}' default ${String(input.default)} không hữu hạn`);
+    }
     declaredInputNames.add(input.name);
     declaredInputs.push({
       name: input.name,
@@ -349,6 +377,7 @@ export function compileProcessGraph(
 
   const externalInputs = new Set<string>();
   const blocks: CompiledBlock[] = [];
+  let exprChars = 0;
 
   def.blocks.forEach((block, index) => {
     const spec = BLOCK_SPECS[block.type];
@@ -361,6 +390,10 @@ export function compileProcessGraph(
       const paramSpec = knownParams.get(name);
       if (paramSpec === undefined) {
         if (block.type === 'Expr' && typeof raw === 'number') {
+          if (!Number.isFinite(raw)) {
+            err('PRC-E003', `${ctx}: hằng số biểu thức '${name}' = ${String(raw)} không hữu hạn`);
+            continue;
+          }
           exprParams[name] = raw;
           continue;
         }
@@ -468,6 +501,12 @@ export function compileProcessGraph(
       if (source === undefined) {
         err('PRC-E003', `${ctx}: thiếu biểu thức (trường expr của khối hoặc params.expr)`);
       } else {
+        exprChars += source.length;
+        for (const name of Object.keys(exprParams)) {
+          if (Object.hasOwn(inputs, name)) {
+            err('PRC-E003', `${ctx}: tên '${name}' vừa là cổng đầu vào vừa là hằng số params — đổi tên một phía, không ghi đè lặng`);
+          }
+        }
         const vars = [
           ...Object.keys(inputs).map((name) => ({ name, type: 'number' as const })),
           ...Object.keys(exprParams).map((name) => ({ name, type: 'number' as const })),
@@ -505,6 +544,7 @@ export function compileProcessGraph(
       const whens = new Map<string, CompiledExpr>();
       states.forEach((st) => {
         (st.transitions ?? []).forEach((tr, i) => {
+          exprChars += tr.when.length;
           const r = compilePureExpr(
             tr.when,
             [
@@ -531,6 +571,12 @@ export function compileProcessGraph(
     blocks.push(compiled);
   });
 
+  if (exprChars > MAX_PROCESS_EXPR_CHARS) {
+    err(
+      'PRC-E006',
+      `tổng ký tự biểu thức ${String(exprChars)} vượt trần ${String(MAX_PROCESS_EXPR_CHARS)} (chống compile/run DoS) — rút gọn biểu thức hoặc chia đồ thị`,
+    );
+  }
   const byId = new Map(blocks.map((b) => [b.id, b]));
 
   // Kiểm đầu ra tham chiếu tồn tại
@@ -602,7 +648,7 @@ export function compileProcessGraph(
     if (output.unit !== undefined && derived !== undefined && derived !== output.unit) {
       err(
         'PRC-E011',
-        `output '${output.name}' khai đơn vị '${output.unit}' nhưng '${output.from}' suy ra '${derived}' (engine không đổi đơn vị lặng; dùng Gain hệ số tường minh)`,
+        `output '${output.name}' khai đơn vị '${output.unit}' nhưng '${output.from}' suy ra '${derived}' (engine không đổi đơn vị lặng, Gain giữ nguyên đơn vị; đổi đơn vị bằng Expr/Product/Lookup1D hệ số tường minh + khai unit đích ở khối đó)`,
       );
     }
     outputs.push({
@@ -620,6 +666,13 @@ export function compileProcessGraph(
     }
     if (!/^[A-Za-z][A-Za-z0-9_-]*\.[A-Za-z][A-Za-z0-9_]*$/.test(link.to)) {
       err('PRC-E002', `link to '${link.to}' phải dạng EQ.role (vd PT01.source)`);
+      continue;
+    }
+    if (
+      (link.scale !== undefined && !Number.isFinite(link.scale)) ||
+      (link.offset !== undefined && !Number.isFinite(link.offset))
+    ) {
+      err('PRC-E003', `link tới '${link.to}': scale/offset phải hữu hạn`);
       continue;
     }
     links.push({
@@ -656,6 +709,7 @@ export function compileProcessGraph(
       links,
       declaredInputs,
       externalInputs: externalList,
+      workPerStep: blocks.length + Math.ceil(exprChars / 16),
       diagnostics,
     },
     diagnostics,
@@ -811,10 +865,19 @@ function deriveUnits(
         case 'StateMachine':
           setOut('out', declared ?? '-');
           break;
-        case 'MassBalance':
-          setOut('out', declared ?? 't');
+        case 'MassBalance': {
+          // Dòng vào/ra phải cùng đơn vị; khối lượng suy từ inflow
+          // 't/h' -> 't', 'kg/h' -> 'kg'. Không suy được thì khai báo
+          // của kỹ sư, vắng cả hai mặc định 't' (plan 3.1).
+          const flowUnit = checkPair(block, 'inflow', 'outflow');
+          const massUnit =
+            flowUnit !== undefined && flowUnit.endsWith('/h')
+              ? flowUnit.slice(0, -2)
+              : undefined;
+          setOut('out', massUnit ?? (declared === undefined ? 't' : undefined));
           block.outputUnits.pct = '%';
           break;
+        }
         default:
           // Product/PowerLawResistance/Integrator/Derivative/Lookup1D/Expr:
           // hệ số mang đơn vị — kỹ sư khai, engine không tự suy.
@@ -909,6 +972,12 @@ export class ProcessEngine {
     this.#graph = graph;
     this.#stepMs = opts?.stepMs ?? graph.stepMs;
     this.#seed = opts?.seed ?? graph.seed;
+    if (!Number.isInteger(this.#stepMs) || this.#stepMs < 1 || this.#stepMs > 60_000) {
+      throw new RangeError(`ProcessEngine stepMs ${String(this.#stepMs)} ngoài trần 1..60000`);
+    }
+    if (!Number.isInteger(this.#seed) || this.#seed < 0 || this.#seed > 4_294_967_295) {
+      throw new RangeError(`ProcessEngine seed ${String(this.#seed)} phải là số nguyên 0..4294967295`);
+    }
     this.#resetState();
   }
 
@@ -954,6 +1023,56 @@ export class ProcessEngine {
   }
 
   restore(snapshot: ProcessSnapshot): Diagnostic[] {
+    const invalid = (message: string): Diagnostic[] => [
+      processDiag('PRC-E002', `snapshot không hợp lệ: ${message} — không khôi phục lặng`, this.#graph.file),
+    ];
+    // Snapshot có thể đến từ JSON ngoài tiến trình: kiểm runtime qua
+    // unknown, không tin kiểu tĩnh của caller.
+    const raw: unknown = snapshot;
+    const rawBlocks: unknown = snapshot.blocks;
+    const rawOutputs: unknown = snapshot.outputs;
+    if (
+      typeof raw !== 'object' || raw === null ||
+      !Number.isInteger(snapshot.stepIndex) || snapshot.stepIndex < 0 ||
+      typeof rawBlocks !== 'object' || rawBlocks === null ||
+      typeof rawOutputs !== 'object' || rawOutputs === null
+    ) {
+      return invalid('stepIndex phải là số nguyên >= 0 và blocks/outputs phải là object');
+    }
+    for (const [id, state] of Object.entries(snapshot.blocks)) {
+      const block = this.#graph.byId.get(id);
+      if (block === undefined) return invalid(`trạng thái khối lạ '${id}'`);
+      const rawState: unknown = state;
+      if (typeof rawState !== 'object' || rawState === null || Array.isArray(rawState)) {
+        return invalid(`trạng thái khối '${id}' không phải object`);
+      }
+      for (const [key, value] of Object.entries(state)) {
+        const okValue =
+          value === null || typeof value === 'boolean' || typeof value === 'string' ||
+          (typeof value === 'number' && Number.isFinite(value)) ||
+          (Array.isArray(value) && value.every((v) => typeof v === 'number' && Number.isFinite(v)));
+        if (!okValue) return invalid(`trạng thái khối '${id}.${key}' không phải giá trị JSON hữu hạn`);
+      }
+      if (block.type === 'StateMachine') {
+        const states = block.params.states as StateMachineStateDef[];
+        if (typeof state.stateId !== 'string' || !states.some((st) => st.id === state.stateId)) {
+          return invalid(`StateMachine '${id}' stateId '${String(state.stateId)}' không thuộc states đã khai`);
+        }
+        if (typeof state.stateTimeS !== 'number' || !Number.isFinite(state.stateTimeS) || state.stateTimeS < 0) {
+          return invalid(`StateMachine '${id}' stateTimeS phải là số hữu hạn >= 0`);
+        }
+      }
+    }
+    for (const [id, out] of Object.entries(snapshot.outputs)) {
+      if (!this.#graph.byId.has(id)) return invalid(`đầu ra khối lạ '${id}'`);
+      const rawOut: unknown = out;
+      if (typeof rawOut !== 'object' || rawOut === null) return invalid(`đầu ra khối '${id}' không phải object`);
+      for (const [key, value] of Object.entries(out)) {
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+          return invalid(`đầu ra '${id}.${key}' không hữu hạn`);
+        }
+      }
+    }
     if (snapshot.stepMs !== this.#stepMs || snapshot.seed !== this.#seed) {
       return [
         processDiag(
@@ -1006,13 +1125,37 @@ export class ProcessEngine {
           return source.value;
         case 'external':
         case 'input':
-          return external[source.name];
+          // hasOwn: tên 'constructor'/'hasOwnProperty' không được rò
+          // giá trị thừa kế Object.prototype thành đầu vào lặng.
+          return Object.hasOwn(external, source.name) ? external[source.name] : undefined;
         case 'block': {
           const target = graph.byId.get(source.blockId);
           const map = target?.stateful === true ? statefulOut : algebraic;
           return map.get(source.blockId)?.[source.output];
         }
       }
+    };
+
+    const inputProblem = (
+      block: CompiledBlock,
+      port: string,
+      v: number | undefined,
+    ): Diagnostic | undefined => {
+      if (v === undefined) {
+        return processDiag(
+          'PRC-E002',
+          `khối '${block.id}' cổng '${port}': thiếu giá trị đầu vào tại t=${String(tMs)}ms (cấp qua inputs/series/--input, không mặc định 0 lặng)`,
+          graph.file,
+        );
+      }
+      if (typeof v !== 'number' || !Number.isFinite(v)) {
+        return processDiag(
+          'PRC-E005',
+          `khối '${block.id}' cổng '${port}': giá trị đầu vào không hữu hạn (${String(v)}) tại t=${String(tMs)}ms — run dừng, không lan giá trị hỏng qua Switch/Lookup/Hysteresis`,
+          graph.file,
+        );
+      }
+      return undefined;
     };
 
     const evalAlgebraic = (
@@ -1023,17 +1166,9 @@ export class ProcessEngine {
         const ins: Record<string, number> = {};
         for (const [port, source] of Object.entries(block.inputs)) {
           const v = resolve(source, values, statefulOut);
-          if (v === undefined) {
-            return {
-              values,
-              failed: processDiag(
-                'PRC-E002',
-                `khối '${block.id}' cổng '${port}': thiếu giá trị đầu vào tại t=${String(tMs)}ms (cấp qua inputs/series/--input, không mặc định 0 lặng)`,
-                graph.file,
-              ),
-            };
-          }
-          ins[port] = v;
+          const problem = inputProblem(block, port, v);
+          if (problem !== undefined) return { values, failed: problem };
+          ins[port] = v as number;
         }
         const out = computeAlgebraic(block, ins, external, tMs);
         if (out === undefined) {
@@ -1070,25 +1205,29 @@ export class ProcessEngine {
     if (phaseA.failed !== undefined) {
       return { tMs, outputs: {}, probe: {}, diagnostics: [phaseA.failed], ok: false };
     }
-    // Pha B: cập nhật khối trạng thái (đầu vào đại số pha A, trạng thái khác bước trước)
+    // Pha B: cập nhật khối trạng thái trên bản sao (đầu vào đại số
+    // pha A, trạng thái khác bước trước). Bước lỗi ở bất kỳ pha nào
+    // cũng không commit trạng thái — retry cùng bước không tích
+    // phân/đẩy buffer hai lần lặng.
     const newStateful = new Map<string, Record<string, number>>();
+    const nextStates = new Map<string, BlockState>();
     for (const block of graph.statefulBlocks) {
       const ins: Record<string, number> = {};
       for (const [port, source] of Object.entries(block.inputs)) {
         const v = resolve(source, phaseA.values, prevStateful);
-        if (v === undefined) {
-          diagnostics.push(
-            processDiag(
-              'PRC-E002',
-              `khối '${block.id}' cổng '${port}': thiếu giá trị đầu vào tại t=${String(tMs)}ms (cấp qua inputs/series/--input, không mặc định 0 lặng)`,
-              graph.file,
-            ),
-          );
+        const problem = inputProblem(block, port, v);
+        if (problem !== undefined) {
+          diagnostics.push(problem);
           return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
         }
-        ins[port] = v;
+        ins[port] = v as number;
       }
-      const state = this.#states.get(block.id) ?? {};
+      const prev = this.#states.get(block.id) ?? {};
+      const state: BlockState = {
+        ...prev,
+        ...(Array.isArray(prev.buffer) ? { buffer: [...(prev.buffer as number[])] } : {}),
+      };
+      nextStates.set(block.id, state);
       const result = stepStateful(block, state, ins, dt, tMs, external);
       if (result.failed !== undefined) {
         diagnostics.push(result.failed);
@@ -1114,6 +1253,7 @@ export class ProcessEngine {
       return { tMs, outputs: {}, probe: {}, diagnostics: [...diagnostics, phaseC.failed], ok: false };
     }
 
+    for (const [id, state] of nextStates) this.#states.set(id, state);
     this.#outputs = new Map([...newStateful, ...phaseC.values]);
     this.#stepIndex += 1;
     const outputs: Record<string, number> = {};
@@ -1155,15 +1295,18 @@ function computeAlgebraic(
       const last = table[table.length - 1] ?? first;
       if (x <= first[0]) return { out: first[1] };
       if (x >= last[0]) return { out: last[1] };
-      for (let i = 1; i < table.length; i += 1) {
-        const hi = table[i] ?? last;
-        if (x <= hi[0]) {
-          const lo = table[i - 1] ?? first;
-          const frac = (x - lo[0]) / (hi[0] - lo[0]);
-          return { out: lo[1] + frac * (hi[1] - lo[1]) };
-        }
+      // Nhị phân: bảng 1.000 điểm không quét tuyến tính mỗi bước.
+      let loIdx = 0;
+      let hiIdx = table.length - 1;
+      while (hiIdx - loIdx > 1) {
+        const mid = (loIdx + hiIdx) >> 1;
+        if ((table[mid]?.[0] ?? 0) <= x) loIdx = mid;
+        else hiIdx = mid;
       }
-      return { out: last[1] };
+      const lo = table[loIdx] ?? first;
+      const hi = table[hiIdx] ?? last;
+      const frac = (x - lo[0]) / (hi[0] - lo[0]);
+      return { out: lo[1] + frac * (hi[1] - lo[1]) };
     }
     case 'PowerLawResistance': {
       const flow = ins.flow ?? 0;
@@ -1280,13 +1423,23 @@ function stepStateful(
           ),
         };
       }
-      const buffer = state.buffer as number[];
+      // Head pointer + nén định kỳ: shift() mỗi bước là O(buffer)
+      // (delay 50s/dt 1ms -> 50k phần tử dời mỗi bước).
+      let buffer = state.buffer as number[];
+      let head = typeof state.head === 'number' ? state.head : 0;
       buffer.push(x);
-      if (buffer.length > steps) {
-        state.y = buffer.shift() ?? num('init');
+      if (buffer.length - head > steps) {
+        state.y = buffer[head] ?? num('init');
+        head += 1;
+        if (head >= 1024 && head * 2 >= buffer.length) {
+          buffer = buffer.slice(head);
+          head = 0;
+        }
       } else {
         state.y = num('init');
       }
+      state.buffer = buffer;
+      state.head = head;
       break;
     }
     case 'Hysteresis': {
@@ -1453,6 +1606,9 @@ export function runProcessGraph(
   if (!Number.isInteger(stepMs) || stepMs < 1 || stepMs > 60_000) {
     return fail('PRC-E006', `stepMs ${String(stepMs)} ngoài trần 1..60000`);
   }
+  if (!Number.isInteger(seed) || seed < 0 || seed > 4_294_967_295) {
+    return fail('PRC-E006', `seed ${String(seed)} phải là số nguyên 0..4294967295`);
+  }
   if (!Number.isFinite(durationMs) || durationMs < 0 || durationMs > 7 * 86_400_000) {
     return fail('PRC-E006', `durationMs ${String(durationMs)} ngoài trần 0..${String(7 * 86_400_000)} (7 ngày)`);
   }
@@ -1463,10 +1619,10 @@ export function runProcessGraph(
       `chạy ${String(steps)} bước vượt trần ${String(MAX_PROCESS_STEPS)} (durationMs ${String(durationMs)}, stepMs ${String(stepMs)}) — tăng stepMs hoặc giảm duration`,
     );
   }
-  if (steps * graph.blocks.length > MAX_PROCESS_BLOCK_STEPS) {
+  if (steps * graph.workPerStep > MAX_PROCESS_BLOCK_STEPS) {
     return fail(
       'PRC-E006',
-      `khối×bước ${String(steps * graph.blocks.length)} vượt trần ${String(MAX_PROCESS_BLOCK_STEPS)} (${String(graph.blocks.length)} khối × ${String(steps)} bước)`,
+      `công việc chạy ${String(steps * graph.workPerStep)} vượt trần ${String(MAX_PROCESS_BLOCK_STEPS)} (trọng số ${String(graph.workPerStep)}/bước = ${String(graph.blocks.length)} khối + biểu thức, × ${String(steps)} bước) — tăng stepMs hoặc giảm duration/biểu thức`,
     );
   }
   const probeIds = opts.probe ?? graph.blocks.map((b) => b.id);
@@ -1477,6 +1633,14 @@ export function runProcessGraph(
   }
   // Kiểm đầu vào đủ + hữu hạn trước khi chạy
   const series = opts.series ?? {};
+  let seriesPoints = 0;
+  for (const points of Object.values(series)) seriesPoints += points.length;
+  if (seriesPoints > MAX_PROCESS_SERIES_POINTS) {
+    return fail(
+      'PRC-E006',
+      `series tổng ${String(seriesPoints)} điểm vượt trần ${String(MAX_PROCESS_SERIES_POINTS)}`,
+    );
+  }
   for (const [name, points] of Object.entries(series)) {
     for (const point of points) {
       if (!Number.isFinite(point.value) || !Number.isFinite(point.atMs) || point.atMs < 0) {
@@ -1494,7 +1658,9 @@ export function runProcessGraph(
     if (input.default === undefined) needed.push(input.name);
   }
   for (const name of needed) {
-    if (opts.inputs?.[name] === undefined && (series[name]?.length ?? 0) === 0) {
+    const hasInput = opts.inputs !== undefined && Object.hasOwn(opts.inputs, name);
+    const hasSeries = Object.hasOwn(series, name) && (series[name]?.length ?? 0) > 0;
+    if (!hasInput && !hasSeries) {
       return fail(
         'PRC-E002',
         `thiếu giá trị đầu vào '${name}' (cấp inputs/series/--input; không mặc định 0 lặng)`,
@@ -1504,26 +1670,33 @@ export function runProcessGraph(
 
   const engine = new ProcessEngine(graph, { stepMs, seed });
   const allSamples: ProcessRunResult['samples'] = [];
-  const sortedSeries = new Map(
-    Object.entries(series).map(([name, points]) => [
-      name,
-      [...points].sort((a, b) => a.atMs - b.atMs),
-    ]),
-  );
+  // Con trỏ series tiến theo t tăng dần: quét lại từ đầu mỗi bước là
+  // O(bước × điểm) — 10k điểm × 100k bước chặn event loop hàng chục giây.
+  const seriesState = Object.entries(series).map(([name, points]) => ({
+    name,
+    points: [...points].sort((a, b) => a.atMs - b.atMs),
+    index: 0,
+  }));
+  const external: Record<string, number> = {};
+  for (const input of graph.declaredInputs) {
+    if (input.default !== undefined) external[input.name] = input.default;
+  }
+  for (const [name, value] of Object.entries(opts.inputs ?? {})) {
+    // defineProperty: khóa '__proto__' thành own property, không đổi prototype.
+    Object.defineProperty(external, name, {
+      value, enumerable: true, writable: true, configurable: true,
+    });
+  }
   for (let i = 0; i < steps; i += 1) {
     const tMs = i * stepMs;
-    const external: Record<string, number> = {};
-    for (const input of graph.declaredInputs) {
-      if (input.default !== undefined) external[input.name] = input.default;
-    }
-    Object.assign(external, opts.inputs ?? {});
-    for (const [name, points] of sortedSeries) {
-      let value: number | undefined;
-      for (const point of points) {
-        if (point.atMs <= tMs) value = point.value;
-        else break;
+    for (const entry of seriesState) {
+      while (
+        entry.index < entry.points.length &&
+        (entry.points[entry.index]?.atMs ?? Infinity) <= tMs
+      ) {
+        external[entry.name] = entry.points[entry.index]?.value ?? 0;
+        entry.index += 1;
       }
-      if (value !== undefined) external[name] = value;
     }
     const result = engine.step(external);
     diagnostics.push(...result.diagnostics);

@@ -4,7 +4,7 @@
 // vắng process.yaml hợp lệ, PUT validate/etag/atomic, run step-test
 // tính tay + PRC-W001 chưa modelApproved, equipment models built-in
 // + golden, pack DSL golden lệch/thiếu bị chặn khi cài qua packs API.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -332,6 +332,69 @@ describe('P6.5.2 equipment models + golden + pack chặn', () => {
     // DSL nguyên bản cài được.
     const r3 = await install(packZip(MOTOR_DOL_DSL_YAML));
     expect(r3.statusCode).toBe(201);
+    await h.fastify.close();
+  });
+});
+
+describe('gate độc lập P6.5.2 — regression probe đối kháng API', () => {
+  it('hai PUT đồng thời cùng etag: một 200 một 409, không ghi đè lặng', async () => {
+    const h = setup();
+    const first = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/process',
+      headers: headers(h, 'engineer'), payload: { yaml: GRAPH_YAML },
+    });
+    expect(first.statusCode).toBe(200);
+    const etag = first.json<{ etag: string }>().etag;
+    const yamlB = GRAPH_YAML.replace('seed: 7', 'seed: 8');
+    const yamlC = GRAPH_YAML.replace('seed: 7', 'seed: 9');
+    const [rB, rC] = await Promise.all([
+      h.fastify.inject({
+        method: 'PUT', url: '/api/v1/process',
+        headers: headers(h, 'engineer'), payload: { yaml: yamlB, etag },
+      }),
+      h.fastify.inject({
+        method: 'PUT', url: '/api/v1/process',
+        headers: headers(h, 'engineer'), payload: { yaml: yamlC, etag },
+      }),
+    ]);
+    expect([rB.statusCode, rC.statusCode].sort()).toEqual([200, 409]);
+    await h.fastify.close();
+  });
+
+  it('process.yaml là thư mục -> exists=true + PRC-E001, không coi vắng lặng', async () => {
+    const h = setup();
+    mkdirSync(join(h.projectDir, 'plant', 'process.yaml'), { recursive: true });
+    const r = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/process', headers: headers(h, 'engineer'),
+    });
+    expect(r.statusCode).toBe(200);
+    const body = r.json<{ exists: boolean; diagnostics: Array<{ code: string }> }>();
+    expect(body.exists).toBe(true);
+    expect(body.diagnostics.map((d) => d.code)).toContain('PRC-E001');
+    await h.fastify.close();
+  });
+
+  it('process.yaml quá 1 MiB trên đĩa -> PRC-E006 không nạp hết vào bộ nhớ', async () => {
+    const h = setup();
+    mkdirSync(join(h.projectDir, 'plant'), { recursive: true });
+    writeFileSync(join(h.projectDir, 'plant', 'process.yaml'), 'x'.repeat(1024 * 1024 + 1));
+    const r = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/process', headers: headers(h, 'engineer'),
+    });
+    const body = r.json<{ exists: boolean; diagnostics: Array<{ code: string }> }>();
+    expect(body.exists).toBe(true);
+    expect(body.diagnostics.map((d) => d.code)).toContain('PRC-E006');
+    await h.fastify.close();
+  });
+
+  it('body run quá trần route 8 MiB -> 413 (không theo bodyLimit toàn cục 30MB)', async () => {
+    const h = setup();
+    const r = await h.fastify.inject({
+      method: 'POST', url: '/api/v1/process/run',
+      headers: headers(h, 'witness'),
+      payload: { yaml: 'x'.repeat(9 * 1024 * 1024), durationMs: 0 },
+    });
+    expect(r.statusCode).toBe(413);
     await h.fastify.close();
   });
 });

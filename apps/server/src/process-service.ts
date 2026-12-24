@@ -8,7 +8,7 @@
 // process.write/run/golden. Quyền ép ở route.
 
 import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
 import { PACK_COMPAT_VERSION, scanPackRegistry } from '@vcs/packs';
@@ -145,6 +145,8 @@ export class ProcessService {
   readonly #librariesDir: string | undefined;
   readonly #audit: AuditSink;
   #lastDiagnostics: Diagnostic[] = [];
+  /** Hàng đợi ghi process.yaml: hai PUT cùng etag không cùng qua kiểm rồi ghi đè lặng. */
+  #writeQueue: Promise<unknown> = Promise.resolve();
 
   constructor(opts: ProcessServiceOptions) {
     this.#projectDir = resolve(opts.projectDir);
@@ -171,6 +173,8 @@ export class ProcessService {
    */
   async #containmentProblem(): Promise<Diagnostic | undefined> {
     const plantDir = join(this.#projectDir, 'plant');
+    const isMissing = (err: unknown): boolean =>
+      typeof err === 'object' && err !== null && (err as { code?: string }).code === 'ENOENT';
     try {
       const st = await lstat(plantDir);
       if (st.isSymbolicLink()) {
@@ -183,9 +187,20 @@ export class ProcessService {
             PROCESS_REL_PATH,
           );
         }
+      } else if (!st.isDirectory()) {
+        return processDiag(
+          'PRC-E001',
+          `'plant' không phải thư mục — không đọc/ghi được ${PROCESS_REL_PATH}`,
+          PROCESS_REL_PATH,
+        );
       }
-    } catch {
-      return undefined; // plant/ chưa có -> process.yaml vắng
+    } catch (err) {
+      if (isMissing(err)) return undefined; // plant/ chưa có -> process.yaml vắng
+      return processDiag(
+        'PRC-E001',
+        `không kiểm được 'plant/' (${err instanceof Error ? err.message : 'lỗi không rõ'}) — từ chối đọc/ghi ${PROCESS_REL_PATH} lặng`,
+        PROCESS_REL_PATH,
+      );
     }
     try {
       const st = await lstat(this.#processPath());
@@ -196,20 +211,80 @@ export class ProcessService {
           PROCESS_REL_PATH,
         );
       }
-    } catch {
-      return undefined;
+      if (!st.isFile()) {
+        return processDiag(
+          'PRC-E001',
+          `'${PROCESS_REL_PATH}' không phải file thường (thư mục/thiết bị) — không coi là vắng lặng`,
+          PROCESS_REL_PATH,
+        );
+      }
+    } catch (err) {
+      if (isMissing(err)) return undefined;
+      return processDiag(
+        'PRC-E001',
+        `không kiểm được '${PROCESS_REL_PATH}' (${err instanceof Error ? err.message : 'lỗi không rõ'})`,
+        PROCESS_REL_PATH,
+      );
     }
     return undefined;
   }
 
-  async #readYaml(): Promise<{ yaml?: string; etag?: string; diagnostics: Diagnostic[] }> {
+  async #readYaml(): Promise<{
+    yaml?: string;
+    etag?: string;
+    exists?: boolean;
+    diagnostics: Diagnostic[];
+  }> {
     const problem = await this.#containmentProblem();
-    if (problem !== undefined) return { diagnostics: [problem] };
+    if (problem !== undefined) return { exists: true, diagnostics: [problem] };
+    try {
+      // Kiểm kích thước trước khi đọc: file vài GB trên đĩa không được
+      // nạp hết vào bộ nhớ rồi mới báo vượt trần.
+      const st = await stat(this.#processPath());
+      if (st.size > MAX_PROCESS_YAML_BYTES) {
+        return {
+          exists: true,
+          diagnostics: [
+            processDiag(
+              'PRC-E006',
+              `'${PROCESS_REL_PATH}' ${String(st.size)} byte vượt trần ${String(MAX_PROCESS_YAML_BYTES)} byte`,
+              PROCESS_REL_PATH,
+            ),
+          ],
+        };
+      }
+    } catch (err) {
+      if (
+        typeof err === 'object' && err !== null &&
+        (err as { code?: string }).code === 'ENOENT'
+      ) {
+        return { diagnostics: [] };
+      }
+      return {
+        exists: true,
+        diagnostics: [
+          processDiag(
+            'PRC-E001',
+            `không đọc được '${PROCESS_REL_PATH}' (${err instanceof Error ? err.message : 'lỗi không rõ'}) — không coi là vắng lặng`,
+            PROCESS_REL_PATH,
+          ),
+        ],
+      };
+    }
     let data: Buffer;
     try {
       data = await readFile(this.#processPath());
-    } catch {
-      return { diagnostics: [] };
+    } catch (err) {
+      return {
+        exists: true,
+        diagnostics: [
+          processDiag(
+            'PRC-E001',
+            `không đọc được '${PROCESS_REL_PATH}' (${err instanceof Error ? err.message : 'lỗi không rõ'})`,
+            PROCESS_REL_PATH,
+          ),
+        ],
+      };
     }
     if (data.length > MAX_PROCESS_YAML_BYTES) {
       return {
@@ -223,7 +298,7 @@ export class ProcessService {
         ],
       };
     }
-    return { yaml: data.toString('utf8'), etag: sha256Hex(data), diagnostics: [] };
+    return { yaml: data.toString('utf8'), etag: sha256Hex(data), exists: true, diagnostics: [] };
   }
 
   #compile(yaml: string): {
@@ -245,7 +320,7 @@ export class ProcessService {
     const read = await this.#readYaml();
     if (read.yaml === undefined) {
       const dto = graphDto(
-        read.etag !== undefined,
+        read.exists === true,
         read.etag,
         undefined,
         undefined,
@@ -270,6 +345,18 @@ export class ProcessService {
    * phần), etag lệch -> 409, ghi atomic tmp+rename trong plant/.
    */
   async writeGraph(
+    yaml: string,
+    etag: string | undefined,
+    ctx: AuthContext,
+  ): Promise<ProcessGraphDto> {
+    // Tuần tự hóa trong tiến trình: kiểm etag + ghi là một đoạn tới
+    // hạn, PUT thứ hai cùng etag cũ phải thấy etag mới và nhận 409.
+    const run = this.#writeQueue.then(() => this.#writeGraphInner(yaml, etag, ctx));
+    this.#writeQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #writeGraphInner(
     yaml: string,
     etag: string | undefined,
     ctx: AuthContext,
@@ -502,7 +589,16 @@ export class ProcessService {
               ...(m.actual !== undefined ? { actual: m.actual } : {}),
             },
       ),
-      diagnostics: result.diagnostics,
+      // Witness: diagnostic PRC-E007 gốc chứa kỳ vọng/thực tế điểm
+      // lệch đầu tiên — lược giá trị như mismatches, chỉ giữ mã +
+      // thông điệp chung (đáp án nội bộ không rò qua diagnostics).
+      diagnostics: witness
+        ? result.diagnostics.map((d) =>
+            d.code === 'PRC-E007'
+              ? { ...d, message: `model '${id}' golden lệch (chi tiết kỳ vọng/thực tế chỉ engineer/instructor)` }
+              : d,
+          )
+        : result.diagnostics,
       modelApproved: false,
     };
   }

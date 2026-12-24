@@ -504,3 +504,186 @@ describe('an toàn: overflow/trần/YAML độc', () => {
     ]);
   });
 });
+
+describe('gate độc lập P6.5.2 — regression probe đối kháng', () => {
+  it('input tên constructor thiếu giá trị -> PRC-E002, không rò Object.prototype thành 100 lặng', () => {
+    const def = {
+      version: 1 as const,
+      inputs: [{ name: 'constructor', unit: '-' }],
+      blocks: [
+        { id: 'lk', type: 'Lookup1D' as const, in: 'input:constructor', params: { table: [[0, 0], [10, 100]] as Array<[number, number]> } },
+      ],
+      outputs: [{ name: 'y', from: 'lk.out', unit: '-' }],
+    };
+    const c = compile(def);
+    if (c.graph === undefined) throw new Error('compile fail');
+    const missing = runProcessGraph(c.graph, { durationMs: 0 });
+    expect(missing.ok).toBe(false);
+    expect(codes(missing.diagnostics)).toContain('PRC-E002');
+    const provided = runProcessGraph(c.graph, {
+      durationMs: 0,
+      inputs: Object.fromEntries([['constructor', 5]]),
+    });
+    expect(provided.ok).toBe(true);
+    expect(provided.samples[0]?.outputs.y).toBe(50);
+  });
+
+  it('NaN đầu vào ngoài vào Lookup/Hysteresis -> PRC-E005 dừng, không giữ/trả cuối bảng lặng', () => {
+    const c = compile({
+      version: 1,
+      inputs: [{ name: 'x', unit: '-' }],
+      blocks: [
+        { id: 'lk', type: 'Lookup1D', in: 'input:x', params: { table: [[0, 0], [10, 100]] } },
+        { id: 'h', type: 'Hysteresis', in: 'input:x', params: { on: 60, off: 40, init: true } },
+      ],
+      outputs: [{ name: 'y', from: 'lk.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    const engine = new ProcessEngine(c.graph);
+    const r = engine.step({ x: Number.NaN });
+    expect(r.ok).toBe(false);
+    expect(codes(r.diagnostics)).toContain('PRC-E005');
+  });
+
+  it('bước lỗi không commit trạng thái: retry không tích phân hai lần', () => {
+    const c = compile({
+      version: 1,
+      stepMs: 1000,
+      blocks: [
+        { id: 'itg', type: 'Integrator', in: '10', params: { lo: 0, hi: 1000, init: 0 } },
+        { id: 'big', type: 'Gain', in: 'itg.out', params: { k: 1e308 } },
+      ],
+      outputs: [{ name: 'y', from: 'itg.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    const engine = new ProcessEngine(c.graph);
+    expect(engine.step({}).ok).toBe(false);
+    expect(engine.snapshot().blocks.itg?.y).toBe(0);
+    expect(engine.step({}).ok).toBe(false);
+    expect(engine.snapshot().blocks.itg?.y).toBe(0);
+    expect(engine.snapshot().stepIndex).toBe(0);
+  });
+
+  it('MassBalance đơn vị suy từ inflow: t/h khai kg -> PRC-E011; kg/h khai kg đạt', () => {
+    const mk = (flowUnit: string) => ({
+      version: 1 as const,
+      inputs: [
+        { name: 'fin', unit: flowUnit, default: 36 },
+        { name: 'fout', unit: flowUnit, default: 0 },
+      ],
+      blocks: [
+        {
+          id: 'mb', type: 'MassBalance' as const,
+          in: { inflow: 'input:fin', outflow: 'input:fout' },
+          params: { capacity: 40, init: 12 }, unit: 'kg',
+        },
+      ],
+      outputs: [{ name: 'm', from: 'mb.out', unit: 'kg' }],
+    });
+    expect(codes(compile(mk('t/h')).diagnostics)).toContain('PRC-E011');
+    const okRun = runOk(mk('kg/h'), { durationMs: 0 });
+    expect(okRun.samples[0]?.outputs.m).toBeCloseTo(12.001, 9);
+  });
+
+  it('Expr lồng 900 ngoặc -> PRC-E004 diagnostic, không ném RangeError', () => {
+    const c = compile({
+      version: 1,
+      blocks: [{ id: 'e', type: 'Expr', expr: `${'('.repeat(900)}1${')'.repeat(900)}` }],
+      outputs: [{ name: 'y', from: 'e.out', unit: '-' }],
+    });
+    expect(c.graph).toBeUndefined();
+    expect(codes(c.diagnostics)).toContain('PRC-E004');
+  });
+
+  it('seed ngoài miền -> PRC-E006; ProcessEngine seed NaN ném RangeError rõ', () => {
+    const c = compile({
+      version: 1,
+      blocks: [{ id: 'n', type: 'SeededNoise', params: { std: 1, mean: 0 } }],
+      outputs: [{ name: 'y', from: 'n.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    for (const seed of [Number.NaN, -1, 1.5, 2 ** 40]) {
+      const r = runProcessGraph(c.graph, { durationMs: 0, seed });
+      expect(r.ok).toBe(false);
+      expect(codes(r.diagnostics)).toContain('PRC-E006');
+    }
+    expect(() => new ProcessEngine(c.graph as never, { seed: Number.NaN })).toThrow(RangeError);
+  });
+
+  it('restore snapshot hỏng (stepIndex âm/stateId lạ) bị từ chối, engine giữ nguyên', () => {
+    const c = compile({
+      version: 1,
+      blocks: [
+        {
+          id: 'sm', type: 'StateMachine', in: '0',
+          params: {
+            states: [
+              { id: 'A', output: 1, transitions: [{ when: 'input > 0', to: 'B' }] },
+              { id: 'B', output: 2 },
+            ],
+            initState: 'A',
+          },
+        },
+      ],
+      outputs: [{ name: 'y', from: 'sm.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    const engine = new ProcessEngine(c.graph);
+    const bad = engine.restore({
+      stepIndex: -5, stepMs: 100, seed: 1,
+      blocks: { sm: { stateId: 'NOPE', stateTimeS: 0, y: 999 } },
+      outputs: { sm: { out: 999 } },
+    });
+    expect(codes(bad)).toContain('PRC-E002');
+    const r = engine.step({});
+    expect(r.ok).toBe(true);
+    expect(r.tMs).toBe(0);
+    expect(r.outputs.y).toBe(1);
+  });
+
+  it('series con trỏ: 10.000 điểm tại t=0 + điểm đổi giữa chừng cho giá trị đúng', () => {
+    const c = compile({
+      version: 1,
+      stepMs: 1,
+      inputs: [{ name: 'x', unit: '-' }],
+      blocks: [{ id: 'g', type: 'Gain', in: 'input:x' }],
+      outputs: [{ name: 'y', from: 'g.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    const points = Array.from({ length: 10_000 }, () => ({ atMs: 0, value: 1 }));
+    points.push({ atMs: 5000, value: 7 });
+    const r = runProcessGraph(c.graph, { durationMs: 10_000, series: { x: points } });
+    expect(r.ok).toBe(true);
+    expect(r.samples.at(-1)?.outputs.y).toBe(7);
+  });
+
+  it('trần công việc chạy tính cả biểu thức dài -> PRC-E006 thay vì chặn hàng chục giây', () => {
+    const expr = `x${'+x'.repeat(899)}`;
+    const blocks: Array<Record<string, unknown>> = [{ id: 'src', type: 'Gain', in: '1' }];
+    for (let i = 0; i < 10; i += 1) {
+      blocks.push({ id: `e${String(i)}`, type: 'Expr', in: { x: 'src.out' }, expr });
+    }
+    const c = compile({
+      version: 1, stepMs: 1,
+      blocks: blocks as never,
+      outputs: [{ name: 'y', from: 'e0.out', unit: '-' }],
+    });
+    if (c.graph === undefined) throw new Error('compile fail');
+    const r = runProcessGraph(c.graph, { durationMs: 9999 });
+    expect(r.ok).toBe(false);
+    expect(codes(r.diagnostics)).toContain('PRC-E006');
+  });
+
+  it('DeadTime buffer dài (delay 5s/dt 10ms) ra đúng tại t=5000ms', () => {
+    const r = runOk(
+      {
+        version: 1, stepMs: 10,
+        blocks: [{ id: 'd', type: 'DeadTime', in: '7', params: { delay: 5, init: 0 } }],
+        outputs: [{ name: 'y', from: 'd.out', unit: '-' }],
+      },
+      { durationMs: 6000 },
+    );
+    expect(r.samples.find((smp) => smp.tMs === 4990)?.outputs.y).toBe(0);
+    expect(r.samples.find((smp) => smp.tMs === 5000)?.outputs.y).toBe(7);
+  });
+});

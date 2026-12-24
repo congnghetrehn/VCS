@@ -166,7 +166,7 @@
 |---|---|---|
 | Vòng đại số "chạy tạm bằng lặp" | Kết quả phụ thuộc vòng lặp, che lỗi mô hình | `PRC-E010` + chèn khối trạng thái có ý nghĩa vật lý |
 | dt lớn hơn tau/delay | Đáp ứng sai lượng tử, DeadTime lệch bước | dt ≤ tau/10; khai lượng tử hóa DeadTime |
-| Trộn đơn vị mbar/bar, t/h/kg/s | Sai hệ số 1000 lặng | `PRC-E011` + Gain đổi đơn vị tường minh |
+| Trộn đơn vị mbar/bar, t/h/kg/s | Sai hệ số 1000 lặng | `PRC-E011`; Gain giữ nguyên đơn vị — đổi bằng Expr/Product/Lookup1D hệ số + khai unit đích ở khối đó |
 | Golden sinh từ implementation | Tự chứng minh chính mình | Tính tay/đối chiếu code/hiện trường, ghi provenance |
 | Sửa expect cho xanh | Mất bằng chứng | Hash golden + cấm sửa kỳ vọng không lý do (AGENTS.md) |
 | Nhiễu không seed/không nguồn std | Không tái lập, che thiếu động học | Seed theo (seed, blockId), std có nguồn ghi mô hình |
@@ -178,7 +178,7 @@
 
 - [ ] Khối dùng có trong catalog, ngữ nghĩa đúng docs/plans/P6.5.2.md/mục 3.2?
 - [ ] Vòng nào qua khối trạng thái, vòng nào bị `PRC-E010` — có test cả hai?
-- [ ] Đơn vị mọi output khai + khớp suy được; đổi đơn vị bằng Gain tường minh?
+- [ ] Đơn vị mọi output khai + khớp suy được; đổi đơn vị bằng Expr/Product/Lookup1D hệ số tường minh + khai unit đích (Gain giữ nguyên đơn vị)?
 - [ ] Cùng seed/đầu vào chạy hai lượt + snapshot/restore trùng khớp từng mẫu?
 - [ ] NaN/Infinity/overflow/trần DoS/YAML độc đều diagnostic có mã + test?
 - [ ] Golden tính tay/đối chiếu độc lập, hash khớp, sửa tay bị phát hiện?

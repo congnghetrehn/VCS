@@ -13,6 +13,7 @@ import {
   loadPackZipFile,
 } from '@vcs/packs';
 import {
+  MAX_PROCESS_YAML_BYTES,
   compileProcessGraph,
   parseSafeYaml,
   parseDurationS,
@@ -52,6 +53,9 @@ async function resolveTarget(pathArg: string): Promise<Target> {
   }
   if (st.isFile()) {
     if (path.endsWith('.zip')) return { kind: 'pack', path };
+    if (st.size > MAX_PROCESS_YAML_BYTES) {
+      return { kind: 'unreadable', message: `'${pathArg}' ${String(st.size)} byte vượt trần YAML process ${String(MAX_PROCESS_YAML_BYTES)} byte` };
+    }
     const yaml = await readFile(path, 'utf8').catch(() => null);
     if (yaml === null) return { kind: 'unreadable', message: `không đọc được '${pathArg}'` };
     return { kind: 'graph', yaml, file: pathArg };
@@ -59,10 +63,17 @@ async function resolveTarget(pathArg: string): Promise<Target> {
   if (st.isDirectory()) {
     const packManifest = await lstat(join(path, 'pack.yaml')).catch(() => null);
     if (packManifest !== null && packManifest.isFile()) return { kind: 'pack', path };
+    const plantStat = await lstat(join(path, 'plant')).catch(() => null);
+    if (plantStat !== null && plantStat.isSymbolicLink()) {
+      return { kind: 'unreadable', message: `'plant/' là symlink bị từ chối (không đọc process.yaml ngoài dự án lặng)` };
+    }
     const processPath = join(path, 'plant', 'process.yaml');
     const processStat = await lstat(processPath).catch(() => null);
     if (processStat !== null && processStat.isSymbolicLink()) {
       return { kind: 'unreadable', message: `'plant/process.yaml' là symlink bị từ chối` };
+    }
+    if (processStat !== null && processStat.isFile() && processStat.size > MAX_PROCESS_YAML_BYTES) {
+      return { kind: 'unreadable', message: `'plant/process.yaml' ${String(processStat.size)} byte vượt trần YAML process ${String(MAX_PROCESS_YAML_BYTES)} byte` };
     }
     const yaml = await readFile(processPath, 'utf8').catch(() => null);
     if (yaml === null) {
@@ -207,8 +218,12 @@ export async function processRunCommand(
   if (stepMs === null) return 3;
   const seed = parseNonNegativeInt(opts.seed, '--seed');
   if (seed === null) return 3;
+  if (seed !== undefined && seed > 4_294_967_295) {
+    console.error(`vcs process run: --seed phải <= 4294967295, nhận '${String(opts.seed)}'`);
+    return 3;
+  }
 
-  const inputs: Record<string, number> = {};
+  const inputMap = new Map<string, number>();
   for (const entry of opts.input ?? []) {
     const eq = entry.indexOf('=');
     const name = eq > 0 ? entry.slice(0, eq) : '';
@@ -217,8 +232,10 @@ export async function processRunCommand(
       console.error(`vcs process run: --input phải là name=value số hữu hạn, nhận '${entry}'`);
       return 3;
     }
-    inputs[name] = value;
+    inputMap.set(name, value);
   }
+  // fromEntries: 'constructor'/'__proto__' thành own property thật.
+  const inputs: Record<string, number> = Object.fromEntries(inputMap);
   const probe =
     opts.probe !== undefined
       ? opts.probe.split(',').map((s) => s.trim()).filter((s) => s !== '')

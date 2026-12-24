@@ -3,6 +3,8 @@
 export { BLOCK_SPECS, blockSpec, clamp, hashString32, rngNext } from './blocks.js';
 export type { BlockSpec, ParamKind, ParamSpec } from './blocks.js';
 export {
+  MAX_PROCESS_EXPR_CHARS,
+  MAX_PROCESS_SERIES_POINTS,
   MAX_PROCESS_BLOCKS,
   MAX_PROCESS_BLOCK_STEPS,
   MAX_PROCESS_SAMPLES,
@@ -28,6 +30,7 @@ export type {
 export {
   EquipmentInstance,
   MAX_EQUIPMENT_GOLDEN_STEPS,
+  MAX_EQUIPMENT_GOLDEN_WORK,
   canonicalJson,
   compileEquipmentModel,
   equipmentGoldenHash,

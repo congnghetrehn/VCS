@@ -53,6 +53,10 @@ const runBodySchema = z.strictObject({
         .max(10_000),
     )
     .refine((r) => Object.keys(r).length <= 512, 'tối đa 512 chuỗi đầu vào')
+    .refine(
+      (r) => Object.values(r).reduce((sum, points) => sum + points.length, 0) <= 200_000,
+      'tổng điểm series tối đa 200000',
+    )
     .optional(),
   probe: z.array(z.string().min(1).max(64)).max(512).optional(),
 });
@@ -112,7 +116,7 @@ export function registerProcessRoutes(
     }
   });
 
-  fastify.put('/api/v1/process', async (req, reply) => {
+  fastify.put('/api/v1/process', { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
@@ -127,7 +131,7 @@ export function registerProcessRoutes(
     }
   });
 
-  fastify.post('/api/v1/process/validate', async (req, reply) => {
+  fastify.post('/api/v1/process/validate', { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runProcess', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
@@ -140,7 +144,7 @@ export function registerProcessRoutes(
     }
   });
 
-  fastify.post('/api/v1/process/run', async (req, reply) => {
+  fastify.post('/api/v1/process/run', { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runProcess', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
@@ -175,7 +179,7 @@ export function registerProcessRoutes(
     }
   });
 
-  fastify.post('/api/v1/process/equipment-models/:id/golden', async (req, reply) => {
+  fastify.post('/api/v1/process/equipment-models/:id/golden', { bodyLimit: 64 * 1024 }, async (req, reply) => {
     const ctx = requireAction(opts.auth, 'runProcess', req, reply);
     if (ctx === undefined) return;
     if (!checkOrigin(opts.allowedOrigins, req, reply)) return;

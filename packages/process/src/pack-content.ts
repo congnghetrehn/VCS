@@ -23,7 +23,18 @@ function textOf(file: PackContentFile): string {
 }
 
 function isYaml(path: string): boolean {
-  return path.endsWith('.yaml') || path.endsWith('.yml');
+  const lower = path.toLowerCase();
+  return lower.endsWith('.yaml') || lower.endsWith('.yml');
+}
+
+/**
+ * Chuẩn hóa đường dẫn để nhận diện thư mục miền: Windows không phân
+ * biệt hoa/thường và chấp nhận backslash — `Equipment-Models/x.YAML`
+ * hay `equipment-models\x.yaml` không được lách validator golden
+ * rồi ghi đè/thay model khi cài trên Windows.
+ */
+function normalizedPath(path: string): string {
+  return path.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/{2,}/g, '/').toLowerCase();
 }
 
 /**
@@ -42,8 +53,9 @@ export function validatePackProcessContent(
   const diagnostics: Diagnostic[] = [];
   const modelIds = new Map<string, string>();
   for (const file of files) {
-    const inEquipment = file.path.startsWith('equipment-models/') && isYaml(file.path);
-    const inProcess = file.path.startsWith('process/') && isYaml(file.path);
+    const normalized = normalizedPath(file.path);
+    const inEquipment = normalized.startsWith('equipment-models/') && isYaml(file.path);
+    const inProcess = normalized.startsWith('process/') && isYaml(file.path);
     if (!inEquipment && !inProcess) continue;
     const text = textOf(file);
     const parsed = parseSafeYaml(text, file.path);
