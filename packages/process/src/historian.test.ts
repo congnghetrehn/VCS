@@ -147,7 +147,7 @@ describe('compareHistorian lỗi mapping/dữ liệu', () => {
     }
   });
 
-  it('mapping cột/đích lạ, trùng cột, thiếu đầu vào, đơn vị lệch E011, probe phụ E013', () => {
+  it('mapping cột/đích lạ, trùng cột, thiếu đầu vào, đơn vị lệch E011; probe phụ bed.pct chạy', () => {
     const cases: Array<{ mapping: HistorianMappingDto; code: string }> = [
       { mapping: { ...MAPPING, timeColumn: 'nope' }, code: 'PRC-E013' },
       {
@@ -208,9 +208,12 @@ describe('compareHistorian lỗi mapping/dữ liệu', () => {
       ],
       outputs: [{ name: 'mass', from: 'bed.out', unit: 't' }],
     });
+    // Đầu ra phụ bed.pct đối chiếu trực tiếp: mẫu t=0 sau bước đầu
+    // dt=100ms: mass 12 + 36*0.1/3600 = 12.001t -> 30.0025%; mẫu
+    // t=1000ms sau 11 bước: 12.011t -> 30.0275%.
     const aux = compareHistorian(
       auxGraph,
-      'time_s,feed,pct_csv\n0,36,30\n1,36,32.5\n',
+      'time_s,feed,pct_csv\n0,36,30.0025\n1,36,30.0275\n',
       {
         timeColumn: 'time_s',
         timeUnit: 's',
@@ -218,8 +221,7 @@ describe('compareHistorian lỗi mapping/dữ liệu', () => {
         probes: [{ column: 'pct_csv', target: 'bed.pct', unit: '%' }],
       },
     );
-    expect(aux.result).toBeUndefined();
-    expect(codes(aux.diagnostics)).toContain('PRC-E013');
+    expect(aux.result?.probes[0]?.rmse).toBeCloseTo(0, 9);
   });
 });
 

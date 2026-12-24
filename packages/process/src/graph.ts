@@ -932,6 +932,8 @@ export interface ProcessStepResult {
   outputs: Record<string, number>;
   /** Đầu ra chính `out` từng khối (probe). */
   probe: Record<string, number>;
+  /** Mọi đầu ra từng khối (kể cả phụ pct/rest/hotOut) cho shadow/historian. */
+  blockOutputs: Record<string, Record<string, number>>;
   diagnostics: Diagnostic[];
   ok: boolean;
 }
@@ -1228,7 +1230,7 @@ export class ProcessEngine {
     // Pha A
     const phaseA = evalAlgebraic(prevStateful);
     if (phaseA.failed !== undefined) {
-      return { tMs, outputs: {}, probe: {}, diagnostics: [phaseA.failed], ok: false };
+      return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics: [phaseA.failed], ok: false };
     }
     // Pha B: cập nhật khối trạng thái trên bản sao (đầu vào đại số
     // pha A, trạng thái khác bước trước). Bước lỗi ở bất kỳ pha nào
@@ -1243,7 +1245,7 @@ export class ProcessEngine {
         const problem = inputProblem(block, port, v);
         if (problem !== undefined) {
           diagnostics.push(problem);
-          return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+          return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
         }
         ins[port] = v as number;
       }
@@ -1256,7 +1258,7 @@ export class ProcessEngine {
       const result = stepStateful(block, state, ins, dt, tMs, external);
       if (result.failed !== undefined) {
         diagnostics.push(result.failed);
-        return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+        return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
       }
       diagnostics.push(...result.diagnostics);
       const bad = Object.entries(result.outputs).find(([, v]) => !Number.isFinite(v));
@@ -1268,14 +1270,14 @@ export class ProcessEngine {
             graph.file,
           ),
         );
-        return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+        return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
       }
       newStateful.set(block.id, result.outputs);
     }
     // Pha C: đại số lại với đầu ra trạng thái mới
     const phaseC = evalAlgebraic(newStateful);
     if (phaseC.failed !== undefined) {
-      return { tMs, outputs: {}, probe: {}, diagnostics: [...diagnostics, phaseC.failed], ok: false };
+      return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics: [...diagnostics, phaseC.failed], ok: false };
     }
 
     for (const [id, state] of nextStates) this.#states.set(id, state);
@@ -1286,10 +1288,12 @@ export class ProcessEngine {
       outputs[output.name] = this.#outputs.get(output.blockId)?.[output.output] ?? 0;
     }
     const probe: Record<string, number> = {};
+    const blockOutputs: Record<string, Record<string, number>> = {};
     for (const block of graph.blocks) {
       probe[block.id] = this.#outputs.get(block.id)?.out ?? 0;
+      blockOutputs[block.id] = { ...(this.#outputs.get(block.id) ?? {}) };
     }
-    return { tMs, outputs, probe, diagnostics, ok: true };
+    return { tMs, outputs, probe, blockOutputs, diagnostics, ok: true };
   }
 }
 

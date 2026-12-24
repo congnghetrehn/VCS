@@ -1,11 +1,16 @@
 // Process Kit + Equipment DSL service — @vcs/server (M6 §11.1,
-// P6.5.2 Q1–Q3=A, docs/plans/P6.5.2.md). Đọc/ghi plant/process.yaml
-// (vắng file = trạng thái hợp lệ, hành vi sim cũ nguyên vẹn — engine
-// chưa nối vòng sim chính, chưa modelApproved PRC-W001), validate/run
+// P6.5.2 Q1–Q3=A, docs/plans/P6.5.2.md; P6.5.3 Q1–Q3=A
+// docs/plans/P6.5.3.md). Đọc/ghi plant/process.yaml (vắng file =
+// trạng thái hợp lệ, hành vi sim cũ nguyên vẹn), validate/run
 // step-test chỉ-đọc (engine mới mỗi lượt, không rò trạng thái),
-// equipment DSL từ pack đã bật + built-in core-equipment, golden
-// witness chỉ pass/fail + đếm (không lộ expect/actual). Audit
-// process.write/run/golden. Quyền ép ở route.
+// shadow read-only cạnh sim (chỉ hàm đọc tag/observable, tuyệt đối
+// không ghi ngược thiết bị/tag/journal, trạng thái transient tách
+// snapshot), historian CSV đối chiếu + duyệt tay audit (không tự
+// modelApproved/sửa params), equipment DSL từ pack đã bật + built-in
+// core-equipment, golden witness chỉ pass/fail + đếm (không lộ
+// expect/actual). Chưa modelApproved PRC-W001. Audit
+// process.write/run/golden/historian.compare/historian.review.
+// Quyền ép ở route.
 
 import { createHash, randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -15,6 +20,7 @@ import { PACK_COMPAT_VERSION, scanPackRegistry } from '@vcs/packs';
 import {
   BLOCK_SPECS,
   MAX_PROCESS_YAML_BYTES,
+  compareHistorian,
   compileEquipmentModel,
   compileProcessGraph,
   parseEquipmentModelYaml,
@@ -22,8 +28,10 @@ import {
   runProcessGraph,
   validateEquipmentModelYaml,
   validatePackProcessContent,
+  validateShadowBindings,
   type CompiledProcessGraph,
   type ProcessRunOptions,
+  type ShadowCatalog,
 } from '@vcs/process';
 import {
   PROCESS_BLOCK_TYPES,
@@ -31,12 +39,18 @@ import {
   type Diagnostic,
   type EquipmentGoldenResultDto,
   type EquipmentModelSummaryDto,
+  type HistorianCompareResultDto,
+  type HistorianMappingDto,
+  type HistorianReviewDto,
   type ProcessBlockCatalogDto,
   type ProcessGraphDef,
   type ProcessGraphDto,
   type ProcessRunResultDto,
+  type ProcessShadowDto,
+  type TagValue,
 } from '@vcs/schemas';
 import type { AuditSink, AuthContext } from './auth.js';
+import { ProcessShadow, type ProcessShadowCurrent } from './process-shadow.js';
 
 export class ProcessServiceError extends Error {
   readonly diagnostics: Diagnostic[];
@@ -53,6 +67,17 @@ export interface ProcessServiceOptions {
   projectDir: string;
   librariesDir?: string;
   audit: AuditSink;
+  /**
+   * Nối shadow read-only (P6.5.3 Q2): catalog dự án để validate
+   * binding + hàm CHỈ ĐỌC tag/observable. Vắng = không shadow
+   * (test/CLI), binding không kiểm theo catalog thật.
+   */
+  shadow?: {
+    catalog: () => ShadowCatalog;
+    readTag: (name: string) => TagValue | undefined;
+    readObservable: (equipment: string, key: string) => unknown;
+    onDiagnostic?: (d: Diagnostic) => void;
+  };
 }
 
 export interface ProcessRunInput {
@@ -187,7 +212,11 @@ export class ProcessService {
   readonly #projectDir: string;
   readonly #librariesDir: string | undefined;
   readonly #audit: AuditSink;
+  readonly #shadowCatalog: (() => ShadowCatalog) | undefined;
+  readonly #shadow: ProcessShadow | undefined;
   #lastDiagnostics: Diagnostic[] = [];
+  /** Đồ thị đã compile hiện tại cho shadow đọc mỗi bước sim (không I/O). */
+  #current: ProcessShadowCurrent = {};
   /** Hàng đợi ghi process.yaml: hai PUT cùng etag không cùng qua kiểm rồi ghi đè lặng. */
   #writeQueue: Promise<unknown> = Promise.resolve();
 
@@ -195,6 +224,48 @@ export class ProcessService {
     this.#projectDir = resolve(opts.projectDir);
     this.#librariesDir = opts.librariesDir;
     this.#audit = opts.audit;
+    this.#shadowCatalog = opts.shadow?.catalog;
+    this.#shadow =
+      opts.shadow === undefined
+        ? undefined
+        : new ProcessShadow({
+            current: () => this.#current,
+            catalog: opts.shadow.catalog,
+            readTag: opts.shadow.readTag,
+            readObservable: opts.shadow.readObservable,
+            ...(opts.shadow.onDiagnostic !== undefined
+              ? { onDiagnostic: opts.shadow.onDiagnostic }
+              : {}),
+          });
+  }
+
+  /** Component shadow để project-session đăng ký pha gateways; vắng khi không nối. */
+  shadowComponent(): ProcessShadow | undefined {
+    return this.#shadow;
+  }
+
+  /** Trạng thái shadow read-only (absent khi chưa nối/chưa có đồ thị). */
+  shadowDto(): ProcessShadowDto {
+    if (this.#shadow !== undefined) return this.#shadow.dto();
+    return {
+      state: 'absent',
+      stepMs: this.#current.graph?.stepMs ?? 100,
+      droppedSteps: 0,
+      probe: {},
+      outputs: {},
+      linkSuggestions: [],
+      alarms: [],
+      trend: [],
+      diagnostics: [
+        processDiag(
+          'PRC-W001',
+          'process shadow chưa modelApproved — probe/trend/alarm/link chỉ gợi ý đọc, không ghi thiết bị/tag/journal, không dùng FAT/training official',
+          PROCESS_REL_PATH,
+        ),
+      ],
+      readOnly: true,
+      modelApproved: false,
+    };
   }
 
   /** Diagnostics process.yaml lần đọc gần nhất (Problems hợp nhất). */
@@ -352,10 +423,19 @@ export class ProcessService {
     const parsed = parseProcessGraphYaml(yaml, PROCESS_REL_PATH);
     if (parsed.def === undefined) return { diagnostics: parsed.diagnostics };
     const compiled = compileProcessGraph(parsed.def, PROCESS_REL_PATH);
+    const diagnostics = [...compiled.diagnostics];
+    // Shadow binding/links kiểm theo catalog dự án thật (P6.5.3 Q2):
+    // lỗi binding hiện ở DTO/Problems + chặn ghi, nhưng đồ thị vẫn
+    // xem/step-test được và shadow tự cô lập lúc chạy.
+    if (compiled.graph !== undefined && this.#shadowCatalog !== undefined) {
+      diagnostics.push(
+        ...validateShadowBindings(compiled.graph, this.#shadowCatalog()),
+      );
+    }
     return {
       def: parsed.def,
       ...(compiled.graph !== undefined ? { graph: compiled.graph } : {}),
-      diagnostics: compiled.diagnostics,
+      diagnostics,
     };
   }
 
@@ -370,10 +450,15 @@ export class ProcessService {
         read.diagnostics,
       );
       this.#lastDiagnostics = read.diagnostics;
+      this.#current = read.etag !== undefined ? { etag: read.etag } : {};
       return dto;
     }
     const compiled = this.#compile(read.yaml);
     this.#lastDiagnostics = compiled.diagnostics;
+    this.#current = {
+      ...(read.etag !== undefined ? { etag: read.etag } : {}),
+      ...(compiled.graph !== undefined ? { graph: compiled.graph } : {}),
+    };
     return graphDto(true, read.etag, compiled.def, compiled.graph, compiled.diagnostics);
   }
 
@@ -414,7 +499,10 @@ export class ProcessService {
       ]);
     }
     const compiled = this.#compile(yaml);
-    if (compiled.graph === undefined) {
+    if (
+      compiled.graph === undefined ||
+      compiled.diagnostics.some((d) => d.severity === 'error')
+    ) {
       throw new ProcessServiceError(compiled.diagnostics, 422);
     }
     const problem = await this.#containmentProblem();
@@ -456,6 +544,8 @@ export class ProcessService {
     }
     const newEtag = sha256Hex(yaml);
     this.#lastDiagnostics = compiled.diagnostics;
+    // Shadow nhận đồ thị mới ở bước sim kế (etag đổi -> dựng lại).
+    this.#current = { etag: newEtag, graph: compiled.graph };
     this.#audit({
       actor: ctx.actor,
       role: ctx.role,
@@ -519,6 +609,100 @@ export class ProcessService {
       stepMs: result.stepMs,
       seed: result.seed,
       diagnostics: result.diagnostics,
+      modelApproved: false,
+    };
+  }
+
+  /**
+   * Historian CSV đối chiếu chỉ-đọc (P6.5.3 Q3): replay đồ thị đã
+   * lưu bằng series đầu vào từ CSV, chỉ số RMSE/MAE/max/bias + báo
+   * cáo HTML/CSV đã escape/chống injection. Không sửa params, không
+   * modelApproved. Audit process.historian.compare.
+   */
+  async historianCompare(
+    input: {
+      csv: string;
+      mapping: HistorianMappingDto;
+      stepMs?: number;
+      seed?: number;
+    },
+    ctx: AuthContext,
+  ): Promise<HistorianCompareResultDto> {
+    const read = await this.#readYaml();
+    if (read.yaml === undefined) {
+      throw new ProcessServiceError(
+        read.diagnostics.length > 0
+          ? read.diagnostics
+          : [
+              processDiag(
+                'PRC-E002',
+                `chưa có ${PROCESS_REL_PATH} — tạo đồ thị process trước khi đối chiếu historian`,
+                PROCESS_REL_PATH,
+              ),
+            ],
+        422,
+      );
+    }
+    const compiled = this.#compile(read.yaml);
+    if (compiled.graph === undefined) {
+      throw new ProcessServiceError(compiled.diagnostics, 422);
+    }
+    const outcome = compareHistorian(compiled.graph, input.csv, input.mapping, {
+      ...(input.stepMs !== undefined ? { stepMs: input.stepMs } : {}),
+      ...(input.seed !== undefined ? { seed: input.seed } : {}),
+    });
+    if (outcome.result === undefined) {
+      throw new ProcessServiceError(outcome.diagnostics, 422);
+    }
+    this.#audit({
+      actor: ctx.actor,
+      role: ctx.role,
+      action: 'process.historian.compare',
+      entity: PROCESS_REL_PATH,
+      detail: {
+        csvSha256: outcome.result.csvSha256,
+        rows: outcome.result.rows,
+        probes: outcome.result.probes.map((probe) => ({
+          target: probe.target,
+          rmse: probe.rmse,
+          maxAbsError: probe.maxAbsError,
+          n: probe.n,
+        })),
+      },
+    });
+    return outcome.result;
+  }
+
+  /**
+   * Duyệt tay historian (chỉ engineer, ép ở route): ghi audit nhận
+   * xét + hash CSV + chỉ số tóm tắt. TUYỆT ĐỐI không đổi
+   * modelApproved, không sửa params/process.yaml.
+   */
+  historianReview(
+    input: {
+      csvSha256: string;
+      note: string;
+      summary: HistorianReviewDto['summary'];
+    },
+    ctx: AuthContext,
+  ): HistorianReviewDto {
+    this.#audit({
+      actor: ctx.actor,
+      role: ctx.role,
+      action: 'process.historian.review',
+      entity: PROCESS_REL_PATH,
+      detail: {
+        csvSha256: input.csvSha256,
+        note: input.note,
+        summary: input.summary,
+        modelApproved: false,
+      },
+    });
+    return {
+      csvSha256: input.csvSha256,
+      note: input.note,
+      summary: input.summary,
+      reviewedBy: ctx.actor,
       modelApproved: false,
     };
   }

@@ -311,15 +311,8 @@ export function compareHistorian(
       );
       continue;
     }
-    if (resolvedProbe.kind === 'block' && resolvedProbe.output !== 'out') {
-      // Probe engine chỉ trả đầu ra chính; đầu ra phụ đối chiếu qua
-      // outputs[] khai tường minh thay vì trả số sai lặng.
-      err(
-        'PRC-E013',
-        `${what}: đầu ra phụ đối chiếu qua outputs[] (khai output trỏ tới '${probe.target}' rồi map tên output đó)`,
-      );
-      continue;
-    }
+    // Đầu ra phụ (bed.pct/splitter.rest/…) đối chiếu trực tiếp qua
+    // blockOutputs của engine — không cần khai outputs[] trung gian.
     const knownUnit = shadowTargetUnit(graph, probe.target);
     if (knownUnit !== undefined && knownUnit !== probe.unit) {
       err(
@@ -473,7 +466,7 @@ export function compareHistorian(
       values: targetDefs.map(({ resolved }) =>
         resolved.kind === 'output'
           ? (result.outputs[resolved.name] ?? 0)
-          : (result.probe[resolved.blockId] ?? 0),
+          : (result.blockOutputs[resolved.blockId]?.[resolved.output] ?? 0),
       ),
     });
   }
