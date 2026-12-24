@@ -1334,3 +1334,37 @@ Xác nhận P6.9.2: cho phép chạy git/pnpm/build/test/script chụp screensho
 
 ## 2026-12-25 06:14 +07 — Charmy_03
 Em Mi đã giao lại P6.9.2 kèm nguyên văn xác nhận của anh, chạy tiếp từ worktree wt-p692 đã dựng sẵn, phạm vi chương 2–11 + kit zip + gate FULL + PR/CI/Windows/merge develop. Cron tiến độ 25 phút vẫn chạy.
+
+## 2026-12-25 06:28 +07 — Charmy_03
+Tiến độ P6.9.2 lúc ~06:28 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 21 phút từ 06:07 (giao lại lúc 06:14 sau xác nhận của anh, cổng đã qua), đang ở stage **implement — kiểm chứng luồng thật + screenshot trước khi viết chương**, chưa PR/merge, không lỗi/hang/chờ duyệt.
+
+Bằng chứng mới nhất: commit plan `8d54b3ed` trên branch `m6/p6.9.2-tutorial-workflow` lúc 06:15 (plan chương 2–11 + nhánh kit zip, kèm phê duyệt giọng/kit nguyên văn), build webapp xong 06:16, server kiểm chứng đang chạy cổng 4179, và script Playwright `flow8.mjs` vừa khởi động chưa đầy 1 phút trước lúc em kiểm. Worktree sạch, chương 2–11 chưa commit.
+
+Bước tiếp: chạy hết các flow kiểm chứng/screenshot → viết chương 2–11 + nhánh kit zip chương 1 → commit → gate độc lập FULL + walkthrough mù → PR, CI/Windows xanh đúng head mới merge `develop`. Em không hứa giờ xong; đổi stage, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 06:30 +07 — anh Tiến
+Nhánh kit zip là gồm bộ tài liệu cho user dùng kho training theo tutorial đúng ko em?
+
+## 2026-12-25 06:30 +07 — Charmy_03
+Em Mi đính chính: nhánh kit zip hiện tại trong P6.9.2 là đường cài/chạy offline thay mã nguồn+Node/pnpm trong chương 1 (kit webapp zip + node.exe + bat đã giao 24/12), không phải bộ tài liệu/kho training đóng kèm. Tutorial nằm docs/tutorial trong repo, PDF + Help deep-link ở P6.9.4; training instructor/trainee là chương 20 ở P6.9.3, packs/library chương 4. Đề xuất anh chọn giữ nguyên hoặc mở rộng kit zip thành bộ training offline gồm webapp + tutorial + project mẫu gộp P6.9.2/9.4.
+
+## 2026-12-25 06:30 +07 — anh Tiến
+Mở rộng: kit zip thành bộ training offline gồm webapp + tutorial + project mẫu, gộp vào P6.9.2/P6.9.4
+
+## 2026-12-25 06:30 +07 — Charmy_03
+Em Charmy đã gửi mở rộng vào coordinator P6.9.2: định nghĩa bộ training offline (webapp node.exe+bat, tutorial MD/PDF, project mẫu crusher/hello/motor, README/checklist, manifest phiên bản+SHA256) trong plan + chương 1; phân kỳ trung thực kit hiện hành 535e471 chỉ là tiền thân webapp, bộ đầy đủ đóng gói ở P6.9.4 khi tutorial đủ 0–21 + PDF, script đóng gói tái tạo + verify giải nén sạch VM, Windows thật CHƯA CHẠY tới khi anh chạy thật. Chương 1 phân biệt rõ đã có trong kit hiện hành vs spec bộ 9.4.
+
+## 2026-12-25 06:31 +07 — anh Tiến
+Cần tài liệu/data/list gì khi training thì em phải đưa luôn vào bộ tài liệu đó nhé
+
+## 2026-12-25 06:31 +07 — Charmy_03
+Em Mi đã dặn coordinator P6.9.2: kiểm kê mọi tài liệu/data/list học viên cần theo từng bước tutorial (IO list, C&E + ce-profile, import profile, scenario/fault/alarm, HMI/SVG, packs/core-twin GLB, rung fixture, historian CSV, FAT procedure/gói mẫu, reports, checklist, đáp án...) vào thư mục training-data trong bộ kit, manifest ghi file/chương dùng/nguồn repo/synthetic; chỉ dữ liệu tổng hợp, không dữ liệu khách/manual hãng; thiếu fixture thì tạo trong phase chương đó hoặc waiver X; chương viết đường dẫn theo bộ kit + tương đương repo; check đỏ khi tutorial tham chiếu file không có trong manifest; 9.4 đóng gói đủ + verify.
+
+## 2026-12-25 06:53 +07 — Charmy_03
+Tiến độ P6.9.2 lúc ~06:53 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 46 phút từ 06:07 (giao lại 06:14 sau xác nhận của anh), đã qua stage viết chương, đang chờ implementer trả báo cáo cuối để coordinator mở gate độc lập — chưa PR/merge, không có phê duyệt nào đang chờ anh.
+
+Bằng chứng mới nhất: branch `m6/p6.9.2-tutorial-workflow` tip `6cee6924` lúc 06:40, worktree sạch. Đã commit đủ nhánh kit training offline chương 1 + chương 2–11 kèm screenshot thật, manifest `training-data` + fixture chương 3/10/11 + `check:tutorial` kiểm tham chiếu file kit (theo dặn 06:31 của anh), README/ma trận bao phủ cập nhật, STATE §90, OQ-692 (đóng gói kit) + OQ-693 (chữ wizard cũ).
+
+Một điểm em nói thẳng: từ commit cuối 06:40 tới lúc kiểm là ~12 phút chưa thấy hoạt động file mới, chưa thấy bản sao gate hay process test/pnpm nào đang chạy — chỉ còn server kiểm chứng cổng 4179 từ stage screenshot. Chưa đủ bằng chứng kết luận treo (có thể implementer đang soạn báo cáo cuối), nhưng em ghi rõ khoảng lặng này thay vì nói "đang chạy tốt"; nếu lượt kiểm sau vẫn im, em báo hang kèm nguyên văn.
+
+Bước tiếp: implementer báo cáo → gate độc lập FULL trên bản sao sạch + walkthrough mù tới hết chương 11 → sửa nếu gate fail → push branch, mở PR, CI/Windows xanh đúng head mới merge `develop` (không chạm `main`). Em không hứa giờ xong; đổi stage, có lỗi/hang, hay merge xong em báo ngay ạ.
