@@ -21,6 +21,7 @@ import {
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { Download, Eye, Package } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
@@ -168,6 +169,9 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
   return (
     <section className="flex flex-col gap-4 p-4">
       <header>
+        <p className="text-[11px] font-bold tracking-wider text-group-verify uppercase">
+          {t(lang, 'menu.group.verify')}
+        </p>
         <h1 className="text-xl font-bold">{t(lang, 'reports.title')}</h1>
         <p className="text-muted">{t(lang, 'reports.subtitle')}</p>
         {data !== null && (
@@ -304,15 +308,17 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
               disabled={busy || sourceMissing}
               onClick={() => { void onPreview(); }}
             >
+              <Eye aria-hidden="true" size={16} />
               {t(lang, 'reports.preview')}
             </Button>
-            <Button
+            <Button variant="primary"
               data-testid="reports-build-btn"
               
               disabled={busy || sourceMissing || !canBuild}
               title={canBuild ? undefined : t(lang, 'reports.engineerOnly')}
               onClick={() => { void onBuild(); }}
             >
+              <Download aria-hidden="true" size={16} />
               {t(lang, 'reports.buildDownload')}
             </Button>
           </div>
@@ -373,6 +379,7 @@ export default function ReportsView({ lang, projectId }: RouteViewProps) {
                 title={canBuild ? undefined : t(lang, 'reports.engineerOnly')}
                 onClick={() => { void onPackage(); }}
               >
+                <Package aria-hidden="true" size={16} />
                 {t(lang, 'reports.packageBuild')}
               </Button>
               {pkg !== null && (
