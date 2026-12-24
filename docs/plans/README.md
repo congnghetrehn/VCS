@@ -34,3 +34,4 @@
 - [P6.7.0 — Nền UX/UI + khung Help](P6.7.0.md)
 - [P6.5.1 — Packs + Library Manager + pack built-in](P6.5.1.md)
 - [P6.5.2 — Process Kit + Equipment Model DSL + validator](P6.5.2.md)
+- [P6.5.3 — Model Studio canvas + process shadow read-only + historian CSV đối chiếu](P6.5.3.md)
