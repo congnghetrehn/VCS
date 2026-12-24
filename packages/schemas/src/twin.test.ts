@@ -1,7 +1,7 @@
 // Test schema twin strict + catalog TWN (P6.6.1 Q1/Q2).
 import { describe, expect, it } from 'vitest';
 import { TWN_CATALOG } from './diagnostics-catalog.js';
-import { twinDefSchema, twinDiag } from './twin.js';
+import { twinBookmarksFileSchema, twinDefSchema, twinDiag } from './twin.js';
 
 const VALID = {
   kind: 'twinScene',
@@ -135,15 +135,70 @@ describe('twinDefSchema P6.6.2 scene nhiều model + behaviors', () => {
 });
 
 describe('TWN_CATALOG', () => {
-  it('đủ E001..E008 + W001..W004 đúng severity', () => {
-    for (const code of ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006', 'TWN-E007', 'TWN-E008']) {
+  it('đủ E001..E009 + W001..W005 đúng severity (P6.6.3 thêm E009/W005)', () => {
+    for (const code of ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006', 'TWN-E007', 'TWN-E008', 'TWN-E009']) {
       expect(TWN_CATALOG.get(code)?.severity, code).toBe('error');
     }
-    for (const code of ['TWN-W001', 'TWN-W002', 'TWN-W003', 'TWN-W004']) {
+    for (const code of ['TWN-W001', 'TWN-W002', 'TWN-W003', 'TWN-W004', 'TWN-W005']) {
       expect(TWN_CATALOG.get(code)?.severity, code).toBe('warning');
     }
     const d = twinDiag('TWN-E005', 'node M01 binding tag X không tồn tại', 'twin/twin.yaml');
     expect(d.code).toBe('TWN-E005');
     expect(d.hint).toContain('twin.yaml');
+  });
+});
+
+describe('P6.6.3 schema behavior mới + measure + bookmark', () => {
+  const withBehavior = (behavior: unknown) => ({
+    ...VALID,
+    behaviors: [behavior],
+  });
+  it('translate/visibility/label/hotspot hợp lệ; khóa lạ/trần bị chặn', () => {
+    for (const behavior of [
+      { id: 'a', kind: 'translate', node: 'M01', axis: 'x', tag: 'OPEN', inputMin: 0, inputMax: 100, minOffsetM: -1, maxOffsetM: 2 },
+      { id: 'a', kind: 'visibility', node: 'M01', tag: 'FAULT', visibleWhen: 'inactive' },
+      { id: 'a', kind: 'label', node: 'M01', tag: 'LEVEL', template: 'Mức {value}' },
+      { id: 'a', kind: 'hotspot', node: 'M01', alarmId: 'ALM', text: { vi: 'Lỗi', en: 'Fault' } },
+    ]) {
+      expect(twinDefSchema.safeParse(withBehavior(behavior)).success, behavior.kind).toBe(true);
+    }
+    for (const behavior of [
+      { id: 'a', kind: 'translate', node: 'M01', axis: 'x', tag: 'OPEN', inputMin: 0, inputMax: 100, minOffsetM: 0, maxOffsetM: 1001 },
+      { id: 'a', kind: 'translate', node: 'M01', axis: 'w', tag: 'OPEN', inputMin: 0, inputMax: 100, minOffsetM: 0, maxOffsetM: 1 },
+      { id: 'a', kind: 'visibility', node: 'M01', tag: 'FAULT', writeTag: 'X' },
+      { id: 'a', kind: 'label', node: 'M01', tag: 'LEVEL', template: 'x'.repeat(201) },
+      { id: 'a', kind: 'hotspot', node: 'M01', tag: 'FAULT', text: '' },
+    ]) {
+      expect(twinDefSchema.safeParse(withBehavior(behavior)).success, behavior.kind).toBe(false);
+    }
+  });
+  it('scene.measure tỉ lệ (0, 1e6]; 0/âm/NaN/khổng lồ bị chặn', () => {
+    const withMeasure = (metersPerUnit: number) => ({
+      ...VALID,
+      scene: { model: 'twin/models/motor.glb', measure: { metersPerUnit } },
+    });
+    expect(twinDefSchema.safeParse(withMeasure(0.001)).success).toBe(true);
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 1_000_001]) {
+      expect(twinDefSchema.safeParse(withMeasure(bad)).success, String(bad)).toBe(false);
+    }
+  });
+  it('bookmark file strict: trần 100, camera hữu hạn, khóa lạ chặn', () => {
+    const bookmark = {
+      id: 'overview', name: 'Tổng quan',
+      camera: { position: [6, 4, 8], target: [0, 1, 0], fov: 45 },
+      selectedNodeId: 'M01', isolatedNodeIds: ['M01'],
+    };
+    expect(twinBookmarksFileSchema.safeParse({ version: 1, bookmarks: [bookmark] }).success).toBe(true);
+    expect(twinBookmarksFileSchema.safeParse({
+      version: 1,
+      bookmarks: Array.from({ length: 101 }, (_, i) => ({ ...bookmark, id: `b${String(i)}` })),
+    }).success).toBe(false);
+    expect(twinBookmarksFileSchema.safeParse({
+      version: 1, bookmarks: [{ ...bookmark, command: 'start' }],
+    }).success).toBe(false);
+    expect(twinBookmarksFileSchema.safeParse({
+      version: 1,
+      bookmarks: [{ ...bookmark, camera: { position: [Number.NaN, 0, 0], target: [0, 0, 0] } }],
+    }).success).toBe(false);
   });
 });

@@ -228,10 +228,43 @@ export function resolveTwinBindings(
     if (behavior.kind === 'rotate' && behavior.tag !== undefined) {
       checkTag(behavior.tag, 'number', behavior.unit);
     }
-    if (behavior.kind === 'valve' || behavior.kind === 'tankLevel') {
+    if (
+      behavior.kind === 'valve' ||
+      behavior.kind === 'tankLevel' ||
+      behavior.kind === 'translate'
+    ) {
       checkTag(behavior.tag, 'number', behavior.unit);
     }
-    if (behavior.kind === 'alarmBlink') {
+    if (behavior.kind === 'label') {
+      // Label nhận mọi loại tag; chỉ kiểm tồn tại + đơn vị khai khớp.
+      const tag = tags.get(behavior.tag);
+      if (tag === undefined) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `behavior '${behavior.id}' trên node '${behavior.node}' tag '${behavior.tag}' không tồn tại trong catalog tag dự án`,
+            file,
+          ),
+        );
+      } else if (
+        behavior.unit !== undefined &&
+        tag.unit !== undefined &&
+        behavior.unit !== tag.unit
+      ) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `behavior '${behavior.id}' trên node '${behavior.node}' khai unit '${behavior.unit}' lệch unit catalog '${tag.unit}' của tag '${behavior.tag}' — twin không đổi đơn vị lặng`,
+            file,
+          ),
+        );
+      }
+    }
+    if (
+      behavior.kind === 'alarmBlink' ||
+      behavior.kind === 'visibility' ||
+      behavior.kind === 'hotspot'
+    ) {
       if (behavior.tag !== undefined) checkTag(behavior.tag, 'bool', undefined);
       if (behavior.alarmId !== undefined && !alarms.has(behavior.alarmId)) {
         diagnostics.push(
