@@ -3,6 +3,7 @@
 // không node/ghi chú internal, ghi chỉ engineer etag atomic +
 // validate-trước-ghi + audit, model bytes đã validate + etag/304,
 // pack GLB độc bị chặn khi cài qua packs API, không route ghi tag.
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -695,6 +696,34 @@ describe('P6.6.2 twin API scene nhieu model + mapping + behaviors', () => {
     });
     expect(dtoRes.body).toContain('TWN-E007');
     expect(h.twin.diagnostics().some((d) => d.code === 'TWN-E007')).toBe(true);
+    // DTO/modelStats hiện sha256 byte HIỆN HÀNH cạnh pin lệch +
+    // source để engineer xác nhận bản mới (gate P6.6.2) — hiển thị
+    // tách khỏi byte phục vụ, model byte dưới vẫn 422.
+    const currentSha = createHash('sha256')
+      .update(readFileSync(join(h.projectDir, 'twin', 'models', 'motor.glb')))
+      .digest('hex');
+    const pinDto = dtoRes.json<{
+      scene: {
+        models: Array<{
+          sha256?: string;
+          pinnedSha256?: string;
+          source?: string;
+        }>;
+      };
+      modelStats?: Array<{
+        instanceId: string;
+        sha256?: string;
+        pinnedSha256?: string;
+        source?: string;
+      }>;
+    }>();
+    expect(pinDto.scene.models[0]?.sha256).toBe(currentSha);
+    expect(pinDto.scene.models[0]?.pinnedSha256).toBe('0'.repeat(64));
+    expect(pinDto.scene.models[0]?.source).toBe('project');
+    expect(pinDto.modelStats?.[0]?.instanceId).toBe('lineA');
+    expect(pinDto.modelStats?.[0]?.sha256).toBe(currentSha);
+    expect(pinDto.modelStats?.[0]?.pinnedSha256).toBe('0'.repeat(64));
+    expect(pinDto.modelStats?.[0]?.source).toBe('project');
     const model = await h.fastify.inject({
       method: 'GET', url: '/api/v1/twin/model?instance=lineA', headers: headers(h, 'engineer'),
     });

@@ -259,7 +259,11 @@ export interface TwinResolvedModelInstanceDto {
   model: string;
   /** Pin sha256 khai trong twin.yaml (nếu có). */
   pinnedSha256?: string;
-  /** Sha256 byte GLB hiện hành server giải được (winner đổi là thấy). */
+  /**
+   * Sha256 byte GLB hiện hành server giải được (winner đổi là
+   * thấy, kể cả khi lệch pinnedSha256 — byte phục vụ vẫn bị chặn
+   * 422 tới khi pin được xác nhận/cập nhật).
+   */
   sha256?: string;
   /** Nguồn giải: 'project' hoặc 'pack:<id>@<version>'. */
   source?: string;
@@ -330,7 +334,10 @@ export interface TwinModelStatsDto {
 
 export interface TwinInstanceStatsDto extends TwinModelStatsDto {
   instanceId: string;
+  /** Sha256 byte hiện hành (kể cả pin lệch; byte vẫn chặn 422). */
   sha256?: string;
+  /** Pin sha256 khai trong twin.yaml (nếu có), cạnh sha256 hiện hành. */
+  pinnedSha256?: string;
   source?: string;
 }
 

@@ -83,7 +83,15 @@ interface ReadDef {
 
 interface ResolvedModel {
   bytes?: Buffer;
+  /** Etag byte PHỤC VỤ renderer — vắng khi pin lệch/GLB hỏng. */
   etag?: string;
+  /**
+   * Sha256 byte GLB hiện hành để hiển thị DTO/modelStats, tách
+   * khỏi etag: pin lệch vẫn hiện hash mới cạnh pinnedSha256 để
+   * engineer xác nhận/cập nhật pin, nhưng bytes/etag bị bỏ nên
+   * model byte vẫn 422 (gate P6.6.2).
+   */
+  sha256?: string;
   stats?: GlbStats;
   diagnostics: Diagnostic[];
   /** 'project' hoặc 'pack:<id>@<version>' bản winner hiện hành. */
@@ -288,8 +296,9 @@ export class TwinService {
       if (cached !== undefined) return cached;
       const bytes = await readFile(abs);
       const validated = validateGlb(bytes, path);
+      const hash = sha256Hex(bytes);
       const model: ResolvedModel = {
-        ...(validated.ok ? { bytes, etag: sha256Hex(bytes) } : {}),
+        ...(validated.ok ? { bytes, etag: hash, sha256: hash } : {}),
         ...(validated.stats !== undefined ? { stats: validated.stats } : {}),
         diagnostics: validated.diagnostics,
         source: 'project',
@@ -364,8 +373,9 @@ export class TwinService {
     const cached = this.#modelCache.get(cacheKey);
     if (cached !== undefined) return cached;
     const validated = validateGlb(file.data, `pack:${packId}/${path}`);
+    const hash = sha256Hex(file.data);
     const model: ResolvedModel = {
-      ...(validated.ok ? { bytes: file.data, etag: sha256Hex(file.data) } : {}),
+      ...(validated.ok ? { bytes: file.data, etag: hash, sha256: hash } : {}),
       ...(validated.stats !== undefined ? { stats: validated.stats } : {}),
       diagnostics: validated.diagnostics,
       source: `pack:${packId}@${entry.pack.manifest.version}`,
@@ -395,6 +405,9 @@ export class TwinService {
       return {
         ...(model.stats !== undefined ? { stats: model.stats } : {}),
         ...(model.source !== undefined ? { source: model.source } : {}),
+        // Sha256 hiện hành giữ để DTO hiện cạnh pin lệch; bytes/etag
+        // bỏ nên modelBytes vẫn 422 — hiển thị không phải phục vụ.
+        ...(model.sha256 !== undefined ? { sha256: model.sha256 } : {}),
         // Byte lệch pin không phục vụ renderer; stats giữ để binding/
         // ngân sách vẫn chẩn đoán được, Problems nêu rõ winner đổi.
         diagnostics: [
@@ -489,7 +502,8 @@ export class TwinService {
     const scene = resolveTwinScene(def, role);
     for (const instDto of scene.models) {
       const resolved = models.get(instDto.id);
-      if (resolved?.etag !== undefined) instDto.sha256 = resolved.etag;
+      const currentSha = resolved?.sha256 ?? resolved?.etag;
+      if (currentSha !== undefined) instDto.sha256 = currentSha;
       if (resolved?.source !== undefined) instDto.source = resolved.source;
     }
     const nodes = twinNodesForRole(def, role);
@@ -519,6 +533,7 @@ export class TwinService {
       const resolved = models.get(instDto.id);
       const stats = resolved?.stats;
       if (stats === undefined) return [];
+      const currentSha = resolved?.sha256 ?? resolved?.etag;
       return [
         {
           instanceId: instDto.id,
@@ -535,7 +550,10 @@ export class TwinService {
           materials: stats.materials,
           instances: 1,
           drawCallsEstimate: stats.drawnPrimitives ?? stats.primitives,
-          ...(resolved?.etag !== undefined ? { sha256: resolved.etag } : {}),
+          ...(currentSha !== undefined ? { sha256: currentSha } : {}),
+          ...(instDto.pinnedSha256 !== undefined
+            ? { pinnedSha256: instDto.pinnedSha256 }
+            : {}),
           ...(resolved?.source !== undefined ? { source: resolved.source } : {}),
         },
       ];
