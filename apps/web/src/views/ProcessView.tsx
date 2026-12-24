@@ -32,6 +32,7 @@ import {
   formatProcessNumber,
   parseInputValues,
 } from './process-core.js';
+import ProcessShadowHistorian from './ProcessShadowHistorian.js';
 import ProcessStudio from './ProcessStudio.js';
 
 export default function ProcessView(props: RouteViewProps) {
@@ -228,6 +229,10 @@ export default function ProcessView(props: RouteViewProps) {
                 setResult(null);
               }}
             />
+          )}
+
+          {role !== 'trainee' && (
+            <ProcessShadowHistorian lang={lang} graph={graph} role={role} />
           )}
 
           {!graph.exists ? (
