@@ -63,6 +63,16 @@ test.afterAll(async () => {
 async function openHmiScreen(page: Page, mode: 'runtime' | 'designer'): Promise<void> {
   // Từ legacy: nút nav-hmi; từ runtime/designer/workspace shell: link
   // về workspace (exit designer cũng về workspace, không có nav-hmi).
+  // Phải chờ một trong ba mốc hiện rồi mới rẽ nhánh: count() ngay sau
+  // designer-exit có thể thấy cả workspace lẫn back chưa render và
+  // chọn nhầm nav-hmi (chỉ có ở legacy) → click chờ hết timeout
+  // (flake CI PR #203 attempt 1+3, hmi.spec:295).
+  await page.waitForFunction(() =>
+    ['hmi-workspace-view', 'hmi-back-workspace', 'nav-hmi'].some((id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      return el !== null && el.checkVisibility();
+    }),
+  );
   if ((await page.getByTestId('hmi-workspace-view').count()) === 0) {
     const back = page.getByTestId('hmi-back-workspace');
     if ((await back.count()) > 0) await back.click();

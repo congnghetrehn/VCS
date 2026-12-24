@@ -24,19 +24,54 @@ export function filterDiagnostics(
   });
 }
 
-/** Màn đích khi nhảy nguồn theo file diagnostic (DH-05); null = không map được. */
+/**
+ * Màn đích khi nhảy nguồn theo file diagnostic (DH-05, HOTFIX
+ * 2026-12-24 §3); null = không map được (ẩn nút, không thả vào refs
+ * không ngữ cảnh). Route đối chiếu modules/index.ts. Mọi đích mang
+ * ?src=<file gốc>&line=<n> (line khi có) để màn đích hiện ngữ cảnh.
+ * File diagnostic đôi khi mang tiền tố examples/<project>/ (vd DR-008
+ * file examples/crusher-sequence/io/CE_matrix.xlsx) — bóc tiền tố khi
+ * map, src giữ nguyên văn.
+ */
 export function problemTarget(item: ProblemItem, projectId: string | null): string | null {
-  if (projectId === null || projectId === '' || item.file === undefined) return null;
+  if (projectId === null || projectId === '' || item.file === undefined || item.file === '') {
+    return null;
+  }
   const p = encodeURIComponent(projectId);
-  const file = item.file;
-  if (file.startsWith('tags/')) return `/p/${p}/data/io`;
-  if (file.startsWith('plant/')) return `/p/${p}/model/equipment`;
-  if (file.startsWith('hmi/')) return `/p/${p}/hmi/screens`;
-  if (file.startsWith('plc/')) return `/p/${p}/controller/code`;
-  if (file.includes('ce-matrix') || file.startsWith('tests/bindings')) return `/p/${p}/data/ce`;
-  if (file.startsWith('tests/')) return `/p/${p}/verify/tests`;
-  if (file.startsWith('comms/')) return `/p/${p}/data/refs`;
-  return `/p/${p}/data/refs`;
+  const file = item.file.replace(/^examples\/[^/]+\//, '');
+  const lower = file.toLowerCase();
+  let route: string | null = null;
+  if (file.startsWith('tags/')) route = `/p/${p}/data/io`;
+  else if (file.startsWith('plant/')) route = `/p/${p}/model/equipment`;
+  else if (file.startsWith('hmi/')) route = `/p/${p}/hmi/screens`;
+  else if (file.startsWith('plc/')) route = `/p/${p}/controller/code`;
+  else if (
+    /^io\/ce-profile\.ya?ml$/.test(lower) ||
+    /^io\/ce[-_]matrix\./.test(lower) ||
+    lower.includes('ce-matrix') ||
+    file.startsWith('tests/bindings')
+  ) {
+    route = `/p/${p}/data/ce`;
+  } else if (file.startsWith('io/')) route = `/p/${p}/data/import`;
+  else if (file.startsWith('tests/')) route = `/p/${p}/verify/tests`;
+  else if (file.startsWith('comms/')) route = `/p/${p}/data/refs`;
+  else if (file.startsWith('alarms/')) route = `/p/${p}/hmi/alarms`;
+  else if (file.startsWith('twin/')) route = `/p/${p}/twin/viewer`;
+  else if (file.startsWith('training/')) route = `/p/${p}/training`;
+  else if (file.startsWith('fat/')) route = `/p/${p}/fat/procedures`;
+  else if (file.startsWith('sequences/')) route = `/p/${p}/verify/sequences`;
+  else if (file.startsWith('scenarios/')) route = `/p/${p}/verify/library`;
+  else if (file.startsWith('verify/equivalence/')) route = `/p/${p}/verify/equivalence`;
+  else if (file.startsWith('verify/')) route = `/p/${p}/verify/dashboard`;
+  else if (file.startsWith('sources/')) route = `/p/${p}/data/sources`;
+  else if (file.startsWith('run/')) route = `/p/${p}/run/overview`;
+  else if (file.startsWith('process/')) route = `/p/${p}/model/process`;
+  if (route === null) return null;
+  const line =
+    item.line !== undefined && Number.isFinite(item.line) && item.line > 0
+      ? `&line=${String(Math.trunc(item.line))}`
+      : '';
+  return `${route}?src=${encodeURIComponent(item.file)}${line}`;
 }
 
 const SEVERITY_KIND: Record<ProblemItem['severity'], StatusKind> = {

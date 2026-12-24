@@ -12,6 +12,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Pick a module in the left menu; detail screens open in the main area.",
       "Change theme/language in the top bar; the choice is remembered on this machine.",
       "Check the bottom dock for Problems, Events and background Jobs.",
+      "In the Problems dock, Go to source jumps to the screen owning the diagnostic file (with file/line context); items with no target screen have no such button.",
       "Press Help or the ? key for help on the current screen."
     ],
     "statuses": [
@@ -196,7 +197,8 @@ export const HELP_CONTENT_EN: HelpContent = {
     "steps": [
       "Find the object.",
       "Review all references.",
-      "Rename via the rename function for consistent updates."
+      "Rename via the rename function for consistent updates.",
+      "Jumping here from Problems (comms/ files) pre-filters entities of the source file with a context banner; Show all entities clears the filter."
     ],
     "statuses": [
       "Broken references show error level with position."
