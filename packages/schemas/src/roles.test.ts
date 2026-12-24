@@ -35,6 +35,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     managePacks: true,
     viewProcess: true, // P6.5.2 Q3=A
     runProcess: true,
+    viewTwin: true, // P6.6.1 Q2=A: twin read-only mọi vai
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -67,6 +68,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     managePacks: false,
     viewProcess: true, // P6.5.2 Q3=A: xem + chạy step-test chỉ-đọc
     runProcess: true,
+    viewTwin: true, // P6.6.1: witness xem, node internal bị lọc ở service
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -99,6 +101,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     managePacks: false,
     viewProcess: true, // P6.5.2 Q3=A: xem + chạy step-test chỉ-đọc
     runProcess: true,
+    viewTwin: true, // P6.6.1: instructor xem gồm node internal
   },
   trainee: {
     viewData: false,
@@ -131,6 +134,7 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     managePacks: false,
     viewProcess: false, // P6.5.2 Q3=A: trainee không thấy mô hình/golden
     runProcess: false,
+    viewTwin: true, // P6.6.1: trainee xem twin đã lọc internal, không ghi định nghĩa
   },
 };
 

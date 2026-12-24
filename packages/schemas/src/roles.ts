@@ -70,6 +70,10 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   witness — phép tính không ghi định nghĩa; ghi process.yaml chỉ
  *   engineer qua editDefinitions; expect golden chi tiết chỉ
  *   engineer/instructor, ép ở service).
+ * - viewTwin: xem 3D twin read-only (P6.6.1 Q2=A: mọi vai;
+ *   node/ghi chú internal lọc ở service cho trainee/witness, ghi
+ *   twin.yaml chỉ engineer qua editDefinitions; twin không có
+ *   đường ghi tag/lệnh cho bất kỳ vai nào).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -102,6 +106,7 @@ export const actionSchema = z.enum([
   'managePacks',
   'viewProcess',
   'runProcess',
+  'viewTwin',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -124,6 +129,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewPacks',
     'viewProcess',
     'runProcess',
+    'viewTwin',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -141,6 +147,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewPacks',
     'viewProcess',
     'runProcess',
+    'viewTwin',
   ]),
   trainee: new Set<Action>([
     'operateHmi',
@@ -149,6 +156,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewAlarms',
     'runTraining',
     'viewTraining',
+    'viewTwin',
   ]),
 };
 
