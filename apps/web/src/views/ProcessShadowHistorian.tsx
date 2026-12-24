@@ -532,6 +532,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                     <td className="p-1">
                       <select
                         className={inputClassName}
+                        aria-label={`${t(lang, 'process.historian.column')} ${row.name}`}
                         data-testid={`process-historian-input-column-${row.name}`}
                         value={row.column}
                         onChange={(e) => {
@@ -548,6 +549,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                     <td className="p-1">
                       <input
                         className={`${inputClassName} w-24`}
+                        aria-label={`${t(lang, 'process.historian.unit')} ${row.name}`}
                         data-testid={`process-historian-input-unit-${row.name}`}
                         value={row.unit}
                         onChange={(e) => {
@@ -591,6 +593,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                   <td className="p-1">
                     <select
                       className={inputClassName}
+                      aria-label={`${t(lang, 'process.historian.column')} ${String(i + 1)}`}
                       data-testid={`process-historian-probe-column-${String(i)}`}
                       value={row.column}
                       onChange={(e) => {
@@ -607,6 +610,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                   <td className="p-1">
                     <select
                       className={inputClassName}
+                      aria-label={`${t(lang, 'process.historian.target')} ${String(i + 1)}`}
                       data-testid={`process-historian-probe-target-${String(i)}`}
                       value={row.target}
                       onChange={(e) => {
@@ -642,6 +646,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                   <td className="p-1">
                     <input
                       className={`${inputClassName} w-24`}
+                      aria-label={`${t(lang, 'process.historian.unit')} ${String(i + 1)}`}
                       data-testid={`process-historian-probe-unit-${String(i)}`}
                       value={row.unit}
                       onChange={(e) => {

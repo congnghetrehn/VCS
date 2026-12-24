@@ -1510,38 +1510,48 @@ export const HELP_CONTENT_EN: HelpContent = {
     ]
   },
   "overview-process": {
-      "title": "Process Kit + Equipment DSL overview",
-      "purpose": "Feature map for process modelling: the deterministic plant/process.yaml block graph (23 process-kit catalog blocks), read-only step-test/probe, and data-only equipment model DSL in packs with golden timelines checked on install/enable.",
+      "title": "Model Studio + Process Kit + Equipment DSL overview",
+      "purpose": "P6.5.3 process-modelling map: Model Studio canvas editing the deterministic plant/process.yaml block graph (23 process-kit catalog blocks), read-only shadow beside the sim, historian CSV RMSE comparison, step-test/probe, and data-only equipment model DSL in packs with golden timelines checked on install/enable.",
       "when": "When you need process response simulation (bed level, underpressure, mixed temperature, transport delay…) to check control logic before commissioning, or to package reusable equipment models across projects.",
       "steps": [
-          "Open Model → Process (/p/:p/model/process): not-modelApproved banner, block/port/params/unit table, outputs/links and PRC-* diagnostics.",
-          "With no plant/process.yaml the screen shows an empty state and current simulation is unchanged; create the graph file via the process workflow, then Reload.",
-          "Run a step-test with constant/step inputs plus probes to see samples and charts; a fresh engine per run, no device writes.",
-          "The Equipment DSL panel lists models from enabled packs + built-in (motor_dol_dsl, valve_onoff_dsl); use Run golden to check timeline + hash."
+          "Open Model → Process (/p/:p/model/process): not-modelApproved banner, Model Studio canvas, shadow/historian panels, block/port/params/unit table, outputs/links and PRC-* diagnostics.",
+          "With no plant/process.yaml the current simulation is unchanged; an engineer creates a starter graph on the canvas and saves by etag, or writes via file/API/CLI. Instructor/witness see the canvas read-only; trainees cannot open the screen/API.",
+          "Canvas: drag/drop or click catalog blocks, click an output port then an input port to connect (known unit mismatches are refused immediately), edit params/units/outputs/inputs, delete/duplicate, undo/redo and auto-layout; Validate then Save so the server checks PRC-E010/E011/E012 and writes atomically by etag.",
+          "Shadow: declare shadow.inputs bindings from tags/equipment observables, alarms/trend and link suggestions in process.yaml; run the sim to see probes/outputs/link suggestions/trend/alarm suggestions — shadow never writes back to devices/tags/journal.",
+          "Historian: paste/load CSV, map the time column (s/ms/ISO with offset) plus column→input and column→probe/output with units, compare for RMSE/MAE/max error/bias and an overlaid CSV–model chart, download HTML/JSON/CSV and record an engineer manual review in audit.",
+          "Run step-tests with constant/step inputs plus probes; in the Equipment DSL panel use Run golden to check timeline + hash. Every result remains not modelApproved."
       ],
       "statuses": [
-          "Not modelApproved (PRC-W001) is the default state of every graph/DSL in P6.5.2 — results are reference/practice only.",
+          "Not modelApproved (PRC-W001) is the default state of every graph/shadow/historian/DSL in P6.5.3 — results are reference/practice only, never FAT/official-training evidence.",
           "Stateful blocks (lag, integrator, DeadTime…) break algebraic loops; a pure algebraic loop is blocked with PRC-E010 naming the cycle.",
-          "Witnesses can view/run step-tests and goldens but never see golden expected values; trainees cannot open the screen/API."
+          "Engineers edit/save the canvas and record historian manual reviews; instructor/witness view canvas/shadow/historian and run step-test/compare/golden but cannot edit/save/review or see golden expected values; trainees get 403 with no menu/API.",
+          "Shadow absent/disabled/running/isolated state is separate from sim snapshots; shadow errors/NaN/DoS are isolated as PRC-W004 while the main sim keeps running and no-shadow baselines stay unchanged."
       ],
       "errors": [
           "PRC-E010: algebraic loop — insert a stateful block (FirstOrderLag/DeadTime/Integrator) into the loop or remove the feedback link.",
           "PRC-E011: missing/mismatched units — declare output units and check Sum/Mixer/Switch/TemperatureMix unit pairs.",
-          "PRC-W002: external @EQ.obs inputs must be supplied when running step-test/CLI; their units are not statically checked."
+          "PRC-W002: external @EQ.obs inputs must be supplied for step-test/CLI; with shadow/historian enabled they need a binding/mapping, never a silent 0 default.",
+          "PRC-E012: shadow binding/link EQ.role target or tag/observable source does not exist or has the wrong kind — fix equipment/role/tag/observable names against the project catalog.",
+          "PRC-E013: invalid historian CSV/mapping — check duplicate headers, strictly increasing time, finite mapped cells, non-duplicated columns/targets and the 8 MiB/200,000-row/64-column/4,096-char-cell caps.",
+          "PRC-W004: shadow isolated by binding/NaN/missing value/work cap — the main sim does not crash; fix the graph/binding for a new etag or reset the sim."
       ],
       "limits": [
-          "The engine is not wired into the main simulation loop and links do not write devices; not FAT/official-training evidence.",
+          "Shadow runs beside the sim but links are read-only suggestions; there are no real device/tag write links, no modelApproved and no FAT/official-training evidence.",
           "Block parameters (k, tau, effectiveness…) need field calibration + process-engineer modelApproved sign-off in a later phase.",
-          "Drag-and-drop canvas belongs to Model Studio P6.5.3; this phase edits graphs via file/API/CLI."
+          "Synthetic historian fixtures only verify the mechanism; real field historian data is still pending X-010, so a good fixture RMSE does not prove field correctness. Automatic calibration that edits params belongs to a later phase."
       ]
   },
   "process": {
-      "title": "Process screen: block graph, step-test and equipment golden",
-      "purpose": "View plant/process.yaml as tables (blocks, port → source, params, units, stateful/algebraic), outputs/links/inputs, run deterministic step-tests with probes + SVG charts, and run goldens for equipment DSL in packs.",
-      "when": "When reviewing a project's process graph, trying a step response, or checking whether an equipment DSL still matches its locked golden timeline.",
+      "title": "Process screen: Model Studio, shadow, historian, step-test and golden",
+      "purpose": "Edit plant/process.yaml in the Model Studio canvas (engineer; instructor/witness read-only), watch read-only shadow beside the sim, compare historian CSV, review block/output/link/input tables, run deterministic step-tests and equipment DSL goldens.",
+      "when": "When building/editing a process graph, observing a shadow model beside the sim without write-back, comparing historian CSV, trying a step response, or checking an equipment DSL against its locked golden timeline.",
       "steps": [
           "Read the not-modelApproved banner and PRC-* diagnostics before trusting any number.",
-          "Review the block table: ports wired to the right sources (block.output, input:name, @EQ.obs, constants), params and units; stateful blocks are labelled because they break loops.",
+          "Canvas: drag/drop or click process-kit palette blocks; drag a block header to set layout; click an output port then an input port to connect — a known unit mismatch shows an error and does not connect, while unknown units are decided by the server on Validate/Save.",
+          "Selected-block inspector: edit catalog params ($global param, 4s duration, Lookup1D table/StateMachine states JSON, Expr), declared output unit and port source block.output/input:name/@EQ.obs/constant or disconnect; add/remove outputs (unit required) and declared inputs; delete/duplicate blocks, undo/redo and layered auto-layout.",
+          "Validate writes nothing; Save sends deterministically serialized YAML with the etag — the server validates before an atomic write, returns 409 if the file changed elsewhere and 422 for PRC-E010 algebraic loops/PRC-E011 units/PRC-E012 bindings. With no file, an engineer saves the starter graph to create process.yaml.",
+          "Shadow: run/step the sim, then read absent/disabled/running/isolated state, probes/outputs, scaled link suggestions, hysteresis alarm suggestions, SVG trend and diagnostics. Link values are never written to devices/tags/journal.",
+          "Historian: paste/load CSV (8 MiB core cap), choose the time column + s/ms/ISO, map column→input and column→probe/output with units (name-based suggestions), then Compare; read RMSE/MAE/max/bias/n, the overlaid chart and injection-safe HTML/JSON/CSV downloads. An engineer note records a manual-review audit entry; review never sets modelApproved or edits params.",
           "Step-test: enter duration, step ms, seed; one input per line as name=value (external inputs as EQ.obs without @); optionally a step-change time + post-step values for inputs that already have an initial value.",
           "Tick probe blocks and Run step-test: sample table (first 50 rows), output/probe charts and run diagnostics (PRC-W001 always present).",
           "Equipment DSL: Run golden per model; PASS/FAIL with check/mismatch counts (witnesses do not see expected/actual detail)."
@@ -1549,46 +1559,56 @@ export const HELP_CONTENT_EN: HelpContent = {
       "statuses": [
           "Same graph + inputs + seed gives the same result (noise is deterministic per seed + blockId); changing the seed changes the noise sequence.",
           "Returned samples carry a stride when downsampled — displayed sample step = stride × stepMs, stated on the result.",
-          "A missing process.yaml is not an error: empty screen, legacy simulation unchanged, baseline hashes unchanged."
+          "Missing process.yaml/shadow is not an error: the starter canvas is only an unsaved draft, shadow is absent, the legacy simulation is unchanged and baseline hashes stay 3/3 unchanged.",
+          "Shadow state is separate from snapshots: restore/reset starts a new shadow axis; trend is a sim-time ring buffer and catch-up drops are counted as droppedSteps instead of slowing the sim.",
+          "Historian replays the saved graph and linearly interpolates the model at CSV timestamps; DTO samples are downsampled to at most 2,000/probe with stride, while metrics use every valid timestamp."
       ],
       "errors": [
           "PRC-E002: dangling reference/missing run input — supply every declared + @EQ.obs input; there is no silent 0 default.",
           "PRC-E005: NaN/Infinity/overflow during a run names the block/step and stops — check params (division, power, integration) and extreme inputs.",
           "PRC-E006: DoS caps on blocks/steps/duration exceeded — shorten the duration or raise stepMs; caps protect the shared server.",
-          "PRC-E007/PRC-E009: DSL golden hash/timeline mismatch or missing golden — the pack is blocked on install/enable; repackage from reviewed source."
+          "PRC-E007/PRC-E009: DSL golden hash/timeline mismatch or missing golden — the pack is blocked on install/enable; repackage from reviewed source.",
+          "PRC-E012/PRC-W004: invalid shadow binding/link or isolated shadow — read the diagnostic naming the binding/target, fix process.yaml/catalog and save a new etag; never silence it by hand-writing a suggested value into a tag.",
+          "PRC-E013: invalid historian CSV/mapping — fix headers/increasing time/duplicate columns/NaN/units/caps; unmapped columns are not number-parsed, formula cells never execute and exports are CSV-injection safe."
       ],
       "limits": [
-          "Read-only screen: no YAML editing/canvas here; write graphs via file, PUT /api/v1/process (engineer, etag) or CLI validate/run.",
-          "Step-tests write no devices and never enter journal/FAT/training; links are declarative only, not executed.",
+          "Only engineers edit/save the canvas and record historian manual reviews; instructor/witness are canvas read-only but may validate/step-test/historian-compare/run goldens under server permissions. Trainees see no screen/shadow/historian and APIs return 403.",
+          "Step-test/shadow/historian write no devices/tags/journal/FAT/training; links only produce suggestions and modelApproved stays false. Synthetic historian fixtures do not replace field data X-010.",
           "HeatExchanger assumes equal heat-capacity rates and PowerLawResistance bed is a dimensionless resistance factor — simple models needing calibration."
       ]
   },
   "process-workflow": {
-      "title": "Workflow: author process.yaml, package equipment DSL, calibrate",
-      "purpose": "How to create reusable process graphs + equipment DSL: write strict YAML, validate via CLI/API, hand-check one point, lock golden + hash, package into a pack and calibrate in the field before modelApproved.",
+      "title": "Workflow: Model Studio, shadow, historian, equipment DSL, calibrate",
+      "purpose": "How to create reusable process graphs: build on the canvas or in strict YAML, validate/save by etag, hand-check one point, enable read-only shadow, compare historian CSV with manual review, package equipment DSL + golden, and calibrate in the field before modelApproved.",
       "when": "When starting a process model for a new project, adding an equipment model to a shared pack, or preparing calibration data with the process engineer.",
       "steps": [
-          "Write plant/process.yaml: kind processGraph, stepMs/seed, declared inputs with units, wired blocks, outputs with units, links if needed; global $name params and 500ms|4s|2m durations work for time params.",
-          "Check with vcs process validate <project> (exit 0/2/3) or POST /api/v1/process/validate; fix every PRC-E010 algebraic loop and PRC-E011 unit issue before running.",
+          "Build on the Model Studio canvas or write plant/process.yaml: kind processGraph, stepMs/seed, declared inputs with units/defaults, wired blocks, outputs with units, EQ.role links if needed and layout.blocks canvas coordinates; global $name params and 500ms|4s|2m durations work for time params. Canvas serialization preserves $param/duration/shadow/layout with fixed field order.",
+          "Use canvas Validate, vcs process validate <project> (exit 0/2/3) or POST /api/v1/process/validate; fix every PRC-E010 algebraic loop, PRC-E011 unit issue and PRC-E012 binding before Save. Save is atomic by etag — on 409 reload, review the difference manually and edit the new copy instead of blindly overwriting.",
           "Hand-compute one checkpoint (e.g. a first-order lag reaches 63.2% of a step after 1 tau) and compare with vcs process run --until 5s --input name=value / the UI step-test.",
           "Equipment DSL: write equipment-models/<model>.yaml with kind equipmentModelDsl (roles/params/state/faults/observables/transitions/equations) plus a hand-computed/code-compared golden timeline and canonical hash; check with vcs process golden <file|pack>.",
           "Package the DSL into a pack (provides equipmentModels) via Library Manager/CLI packs; the validator runs the golden on install/enable — failure blocks, never edit expect just to go green.",
-          "Calibrate: record parameter sources (datasheet/field measurement/estimate), compare model response with real data, and only propose modelApproved when the process engineer signs off."
+          "Enable shadow: add shadow.enabled/stepMs, shadow.inputs bindings for declared/@EQ.obs inputs from tags or equipment observables with unit/scale/offset, alarms target/op/threshold/hysteresis and trend.probe/maxPoints. Every input without a default needs a binding; link EQ.role targets must exist and match known role units. Run the sim and verify probes/trend/alarm/link suggestions plus that target tags do not change because of shadow.",
+          "Compare historian data: prepare strictly increasing CSV time (s/ms or ISO with mandatory offset/Z), map column→input/probe with units and no reused columns; read RMSE/MAE/max-at/bias and the overlaid chart, download HTML/JSON/CSV. Engineer manual review audits the CSV hash + note + summary; it never sets modelApproved or edits params.",
+          "Calibrate: record parameter sources (datasheet/field measurement/estimate), compare model response with real data, and only propose modelApproved when the process engineer signs off at a separate gate."
       ],
       "statuses": [
           "The golden hash locks model + expect together: hand-editing either without updating the hash yields PRC-E007 on install/enable/golden run.",
           "Descriptive catalog files with kind equipmentModel (P6.5.1) do not execute and need no golden; only kind equipmentModelDsl runs.",
-          "Sample motor/valve DSLs are timeline-compared against the code models but do not replace the 9 plant models in simulation yet."
+          "Sample motor/valve DSLs are timeline-compared against the code models but do not replace the 9 plant models in simulation yet.",
+          "Shadow is a transient gateways-phase component with its own engine accumulating sim dt by shadow.stepMs; catch-up/work caps and PRC-W004 isolation protect the main sim and its state stays out of snapshots.",
+          "Historian is a pure replay of the saved graph; the self-contained HTML report is fully escaped, CSV export is formula-injection safe and JSON keeps metrics/hash/modelApproved=false."
       ],
       "errors": [
           "PRC-E001: strict YAML/schema — unknown keys, aliases/anchors/custom tags, duplicate keys and .nan/.inf are rejected; check field spelling.",
           "PRC-E003/PRC-E004: params out of range or impure Expr/StateMachine expressions (history/eng/@ALM forbidden) — move stateful logic into StateMachine blocks/DSL transitions.",
-          "PRC-E008: DSL semantic errors (output role without expr, duplicate variables, set on non-state, wrong expr type) — fix the definition, do not loosen the validator."
+          "PRC-E008: DSL semantic errors (output role without expr, duplicate variables, set on non-state, wrong expr type) — fix the definition, do not loosen the validator.",
+          "PRC-E012: shadow binding/link target missing, wrong kind or unit-mismatched — check tags, equipment observables/roles and units in the project catalog; legacy links-only graphs without shadow keep P6.5.2 behaviour.",
+          "PRC-E013: historian CSV over caps, duplicate/empty headers, ragged columns, blank mid-file rows, broken quotes, duplicate/backwards time, ISO without offset, mapped NaN or duplicate/missing mapping — fix data/mapping, do not loosen the parser."
       ],
       "limits": [
           "No pack PKI yet: golden hash + SHA256SUMS + lock edited together still pass — install packs only from trusted sources (PCK-W001).",
           "Code-model fault injection params (stuckAtPos pct, slowTravel factor) are expressed as DSL params or freeze-at-current-position — document the limit in the pack README.",
-          "An uncalibrated model is not FAT/official-training material even when its golden passes; the golden only proves the DSL matches the locked timeline."
+          "An uncalibrated model is not FAT/official-training material even when its golden passes, shadow runs or historian RMSE is low; golden only proves DSL/timeline match and shadow/historian only prove mechanism + comparison. Real field historian X-010, a real plant/cooler and large-graph rig load are still NOT RUN; automatic calibration and modelApproved belong to later phases."
       ]
   },
 };

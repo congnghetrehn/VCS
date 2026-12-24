@@ -793,6 +793,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           <div className="mt-2 flex flex-wrap gap-1 text-sm">
             <input
               className={`${inputClassName} w-28`}
+              aria-label={t(lang, 'process.studio.outputName')}
               data-testid="process-output-name"
               placeholder={t(lang, 'process.studio.outputName')}
               value={outputName}
@@ -803,6 +804,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
             />
             <select
               className={inputClassName}
+              aria-label={t(lang, 'process.studio.outputFrom')}
               data-testid="process-output-from"
               value={outputFrom}
               disabled={readOnly}
@@ -823,6 +825,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
             </select>
             <input
               className={`${inputClassName} w-24`}
+              aria-label={t(lang, 'process.studio.unit')}
               data-testid="process-output-unit"
               placeholder={t(lang, 'process.studio.unit')}
               value={outputUnit}
@@ -877,6 +880,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           <div className="mt-2 flex flex-wrap gap-1 text-sm">
             <input
               className={`${inputClassName} w-28`}
+              aria-label={t(lang, 'process.studio.inputName')}
               data-testid="process-input-name"
               placeholder={t(lang, 'process.studio.inputName')}
               value={inputName}
@@ -887,6 +891,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
             />
             <input
               className={`${inputClassName} w-24`}
+              aria-label={t(lang, 'process.studio.unit')}
               data-testid="process-input-unit"
               placeholder={t(lang, 'process.studio.unit')}
               value={inputUnit}

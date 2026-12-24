@@ -1510,38 +1510,48 @@ export const HELP_CONTENT_VI: HelpContent = {
     ]
   },
   "overview-process": {
-      "title": "Tổng quan Process Kit + Equipment DSL",
-      "purpose": "Bản đồ tính năng mô hình quá trình: đồ thị khối tất định plant/process.yaml (23 khối catalog process-kit), step-test/probe chỉ-đọc, và equipment model DSL data thuần trong pack có golden timeline kiểm khi cài/bật.",
+      "title": "Tổng quan Model Studio + Process Kit + Equipment DSL",
+      "purpose": "Bản đồ tính năng mô hình quá trình P6.5.3: Model Studio canvas sửa đồ thị khối tất định plant/process.yaml (23 khối catalog process-kit), shadow chỉ-đọc cạnh sim, historian CSV đối chiếu RMSE, step-test/probe, và equipment model DSL data thuần trong pack có golden timeline kiểm khi cài/bật.",
       "when": "Khi cần mô phỏng đáp ứng quá trình (lớp vật liệu, áp suất âm, nhiệt độ trộn, trễ vận chuyển…) để kiểm logic điều khiển trước commissioning, hoặc đóng gói model thiết bị dùng lại giữa dự án.",
       "steps": [
-          "Mở Mô hình → Quá trình (/p/:p/model/process): banner chưa modelApproved, bảng khối/cổng/params/đơn vị, outputs/links và diagnostics PRC-*.",
-          "Chưa có plant/process.yaml thì màn hiện trạng thái trống và mô phỏng hiện tại giữ nguyên; tạo file đồ thị theo workflow quá trình rồi Nạp lại.",
-          "Chạy step-test với đầu vào hằng/bước nhảy + probe để xem mẫu và biểu đồ; engine mới mỗi lượt, không ghi thiết bị.",
-          "Panel Equipment DSL liệt kê model trong pack đã bật + built-in (motor_dol_dsl, valve_onoff_dsl); bấm Chạy golden để kiểm timeline + hash."
+          "Mở Mô hình → Quá trình (/p/:p/model/process): banner chưa modelApproved, Model Studio canvas, panel shadow/historian, bảng khối/cổng/params/đơn vị, outputs/links và diagnostics PRC-*.",
+          "Chưa có plant/process.yaml thì mô phỏng hiện tại giữ nguyên; engineer tạo đồ thị khởi đầu ngay trên canvas rồi lưu etag, hoặc viết file/API/CLI. Instructor/witness chỉ xem canvas, trainee không vào màn/API.",
+          "Canvas: kéo/thả hoặc bấm khối từ catalog, bấm cổng ra rồi cổng vào để nối (lệch đơn vị biết chắc bị từ chối ngay), sửa params/đơn vị/output/input, xóa/nhân bản, undo/redo, auto-layout; Validate rồi Lưu để server kiểm PRC-E010/E011/E012 và ghi atomic theo etag.",
+          "Shadow: khai shadow.inputs binding ← tag/observable thiết bị, alarms/trend và links gợi ý trong process.yaml; chạy sim để xem probe/output/link gợi ý/trend/alarm gợi ý — shadow tuyệt đối không ghi ngược thiết bị/tag/journal.",
+          "Historian: dán/tải CSV, map cột thời gian (s/ms/ISO kèm offset) + cột→đầu vào + cột→probe/output kèm đơn vị, đối chiếu để xem RMSE/MAE/lệch lớn nhất/bias, biểu đồ chồng CSV–mô hình, tải HTML/JSON/CSV và duyệt tay engineer ghi audit.",
+          "Chạy step-test với đầu vào hằng/bước nhảy + probe; panel Equipment DSL bấm Chạy golden để kiểm timeline + hash. Mọi kết quả đều chưa modelApproved."
       ],
       "statuses": [
-          "Chưa modelApproved (PRC-W001) là trạng thái mặc định của mọi đồ thị/DSL ở P6.5.2 — kết quả chỉ tham khảo/practice.",
+          "Chưa modelApproved (PRC-W001) là trạng thái mặc định của mọi đồ thị/shadow/historian/DSL ở P6.5.3 — kết quả chỉ tham khảo/practice, không là bằng chứng FAT/training official.",
           "Khối có trạng thái (lag, integrator, DeadTime…) phá vòng đại số; vòng thuần đại số bị PRC-E010 chặn kèm chu trình.",
-          "Witness xem/chạy step-test và golden nhưng không thấy giá trị kỳ vọng golden; trainee không vào được màn/API."
+          "Engineer sửa/lưu canvas và duyệt tay historian; instructor/witness xem canvas/shadow/historian, chạy step-test/compare/golden nhưng không sửa/lưu/duyệt và không thấy kỳ vọng golden; trainee 403, không menu/API.",
+          "Shadow absent/disabled/running/isolated tách khỏi snapshot sim; lỗi/NaN/DoS shadow bị cô lập PRC-W004, sim chính vẫn chạy và baseline vắng shadow không đổi."
       ],
       "errors": [
           "PRC-E010: vòng đại số — chèn khối có trạng thái (FirstOrderLag/DeadTime/Integrator) vào vòng hoặc bỏ liên kết ngược.",
           "PRC-E011: đơn vị thiếu/lệch — khai unit cho output và kiểm cặp đơn vị Sum/Mixer/Switch/TemperatureMix.",
-          "PRC-W002: đầu vào ngoài @EQ.obs cần cấp giá trị khi chạy step-test/CLI, đơn vị chưa kiểm tĩnh."
+          "PRC-W002: đầu vào ngoài @EQ.obs cần cấp giá trị khi chạy step-test/CLI; khi bật shadow/historian phải có binding/mapping cho đầu vào ngoài, không mặc định 0 lặng.",
+          "PRC-E012: binding shadow/link đích EQ.role/nguồn tag-observable không tồn tại hoặc sai loại — sửa tên thiết bị/role/tag/observable theo catalog dự án.",
+          "PRC-E013: historian CSV/mapping hỏng — kiểm header trùng, thời gian tăng nghiêm ngặt, ô đã map là số hữu hạn, mapping không trùng cột/đích và trần 8 MiB/200.000 hàng/64 cột/4.096 ký tự ô.",
+          "PRC-W004: shadow bị cô lập do binding/NaN/thiếu giá trị/quá trần công việc — sim chính không sập; sửa đồ thị/binding để etag mới hoặc reset sim."
       ],
       "limits": [
-          "Engine chưa nối vòng mô phỏng chính và links chưa ghi thiết bị; chưa dùng làm bằng chứng FAT/training official.",
+          "Shadow chạy cạnh sim nhưng links chỉ là gợi ý đọc; chưa có links ghi thiết bị/tag thật, chưa modelApproved và chưa dùng làm bằng chứng FAT/training official.",
           "Tham số khối (k, tau, hiệu suất…) cần hiệu chỉnh hiện trường + kỹ sư quá trình duyệt modelApproved ở phase sau.",
-          "Canvas kéo-thả thuộc Model Studio P6.5.3; phase này sửa đồ thị bằng file/API/CLI."
+          "Historian fixture tổng hợp chỉ kiểm cơ chế; dữ liệu historian hiện trường thật còn chờ X-010 nên RMSE đẹp trên fixture không chứng minh mô hình đúng hiện trường. Calibration tự sửa params thuộc phase sau."
       ]
   },
   "process": {
-      "title": "Màn Quá trình: đồ thị khối, step-test và equipment golden",
-      "purpose": "Xem plant/process.yaml dạng bảng (khối, cổng → nguồn, params, đơn vị, khối trạng thái/đại số), outputs/links/đầu vào, chạy step-test tất định với probe + biểu đồ SVG, và chạy golden cho equipment DSL trong pack.",
-      "when": "Khi rà soát đồ thị quá trình của dự án, thử đáp ứng bước nhảy (step-test), hoặc kiểm một equipment DSL còn khớp golden timeline đã khóa hay không.",
+      "title": "Màn Quá trình: Model Studio, shadow, historian, step-test và golden",
+      "purpose": "Sửa plant/process.yaml bằng Model Studio canvas (engineer; instructor/witness read-only), xem shadow chỉ-đọc cạnh sim, đối chiếu historian CSV, rà bảng khối/outputs/links/đầu vào, chạy step-test tất định và golden equipment DSL trong pack.",
+      "when": "Khi dựng/sửa đồ thị quá trình, quan sát mô hình shadow cạnh sim mà không ghi ngược, đối chiếu CSV historian, thử step-test, hoặc kiểm equipment DSL còn khớp golden timeline đã khóa.",
       "steps": [
           "Đọc banner cảnh báo chưa modelApproved và diagnostics PRC-* trước khi tin bất kỳ con số nào.",
-          "Rà bảng khối: cổng nối đúng nguồn (block.output, input:name, @EQ.obs, hằng số), params và đơn vị; khối trạng thái được ghi rõ vì chúng phá vòng.",
+          "Canvas: kéo/thả hoặc bấm khối trong palette process-kit; kéo đầu khối để xếp layout; bấm cổng ra rồi cổng vào để nối — lệch đơn vị biết chắc hiện lỗi và không nối, chưa biết đơn vị thì server chốt khi Validate/Lưu.",
+          "Inspector khối đang chọn: sửa params theo catalog ($param toàn cục, duration 4s, bảng Lookup1D/states JSON, Expr), đơn vị đầu ra, nguồn cổng block.output/input:name/@EQ.obs/hằng số hoặc gỡ nối; thêm/xóa output (unit bắt buộc) và declared input; xóa/nhân bản khối, undo/redo, auto-layout phân lớp.",
+          "Validate không ghi đĩa; Lưu gửi YAML serialize tất định kèm etag — server validate-trước-ghi atomic, 409 khi file đã đổi nơi khác, 422 khi PRC-E010 vòng đại số/PRC-E011 đơn vị/PRC-E012 binding. Chưa có file thì engineer lưu đồ thị khởi đầu để tạo process.yaml.",
+          "Shadow: chạy/bước sim rồi xem trạng thái absent/disabled/running/isolated, probe/output, link gợi ý đã scale/offset, alarm gợi ý có hysteresis, trend SVG và diagnostics. Giá trị link không bao giờ được ghi vào thiết bị/tag/journal.",
+          "Historian: dán/tải CSV (tối đa 8 MiB phía lõi), chọn cột thời gian + s/ms/ISO, map từng cột→đầu vào và cột→probe/output kèm đơn vị (UI gợi ý theo tên cột), bấm Đối chiếu; xem RMSE/MAE/max/bias/n, biểu đồ chồng, tải báo cáo HTML/JSON/CSV chống injection. Engineer nhập ghi chú duyệt tay để ghi audit; duyệt không modelApproved, không sửa params.",
           "Step-test: nhập thời lượng, bước ms, seed; đầu vào mỗi dòng name=value (đầu vào ngoài viết EQ.obs không có @); tùy chọn bước nhảy tại ms + giá trị sau nhảy cho đầu vào đã có giá trị ban đầu.",
           "Tick khối probe cần xem, bấm Chạy step-test: bảng mẫu (tối đa 50 dòng đầu), biểu đồ đầu ra/probe và diagnostics chạy (PRC-W001 luôn có).",
           "Equipment DSL: bấm Chạy golden từng model; kết quả PASS/FAIL kèm số điểm kiểm/điểm lệch (witness không thấy kỳ vọng/thực tế chi tiết)."
@@ -1549,46 +1559,56 @@ export const HELP_CONTENT_VI: HelpContent = {
       "statuses": [
           "Cùng đồ thị + đầu vào + seed cho cùng kết quả (noise tất định theo seed + blockId); đổi seed là đổi chuỗi noise.",
           "Mẫu trả về có stride khi downsample — bước mẫu hiển thị = stride × stepMs, khai ngay trên kết quả.",
-          "Vắng process.yaml không phải lỗi: màn trống, sim cũ nguyên vẹn, baseline hash không đổi."
+          "Vắng process.yaml/shadow không phải lỗi: canvas khởi đầu chỉ là bản nháp chưa lưu, shadow absent, sim cũ nguyên vẹn, baseline hash 3/3 không đổi.",
+          "Shadow trạng thái tách snapshot: restore/reset mở trục shadow mới; trend là vòng đệm theo sim time, bước bị bỏ vì trần bắt kịp được đếm droppedSteps chứ không đuổi làm chậm sim.",
+          "Historian replay bằng engine đồ thị đã lưu, mô hình nội suy tuyến tính tại mốc CSV; mẫu DTO downsample tối đa 2.000/probe kèm stride, chỉ số tính trên toàn bộ mốc hợp lệ."
       ],
       "errors": [
           "PRC-E002: tham chiếu treo/thiếu đầu vào khi chạy — cấp đủ đầu vào khai + @EQ.obs, không có mặc định 0 lặng.",
           "PRC-E005: NaN/Infinity/overflow khi chạy nêu khối/bước và dừng — kiểm params (chia, lũy thừa, tích phân) và đầu vào cực trị.",
           "PRC-E006: vượt trần DoS khối/bước/thời lượng — giảm thời lượng hoặc tăng stepMs; trần bảo vệ server dùng chung.",
-          "PRC-E007/PRC-E009: golden DSL lệch hash/timeline hoặc thiếu golden — pack bị chặn cài/bật, đóng gói lại từ nguồn đã rà."
+          "PRC-E007/PRC-E009: golden DSL lệch hash/timeline hoặc thiếu golden — pack bị chặn cài/bật, đóng gói lại từ nguồn đã rà.",
+          "PRC-E012/PRC-W004: shadow binding/link sai hoặc shadow bị cô lập — đọc diagnostic nêu binding/đích, sửa process.yaml/catalog rồi lưu etag mới; không tắt cảnh báo bằng cách ghi tay giá trị gợi ý vào tag.",
+          "PRC-E013: CSV historian/mapping không hợp lệ — sửa header/thời gian tăng/trùng cột/NaN/đơn vị/trần; cột chưa map không bị parse số, ô công thức không được thực thi và báo cáo xuất chống CSV injection."
       ],
       "limits": [
-          "Màn chỉ đọc: không sửa YAML/canvas tại đây; ghi đồ thị qua file, PUT /api/v1/process (engineer, etag) hoặc CLI validate/run.",
-          "Step-test không ghi thiết bị, không vào journal/FAT/training; links chỉ khai báo, chưa thực thi.",
+          "Chỉ engineer sửa/lưu canvas và duyệt tay historian; instructor/witness read-only trên canvas nhưng vẫn validate/step-test/historian compare/golden theo quyền server. Trainee không thấy màn/shadow/historian và API trả 403.",
+          "Step-test/shadow/historian không ghi thiết bị/tag/journal/FAT/training; links chỉ xuất gợi ý, modelApproved luôn false. Fixture historian tổng hợp không thay dữ liệu hiện trường X-010.",
           "HeatExchanger giả thiết suất nhiệt hai phía bằng nhau, PowerLawResistance bed là hệ số cản không thứ nguyên — mô hình đơn giản cần hiệu chỉnh."
       ]
   },
   "process-workflow": {
-      "title": "Workflow viết process.yaml, đóng gói equipment DSL và hiệu chỉnh",
-      "purpose": "Quy trình tạo đồ thị quá trình + equipment DSL dùng lại được: viết YAML strict, validate bằng CLI/API, step-test tính tay một điểm, khóa golden + hash, đóng gói pack và hiệu chỉnh hiện trường trước modelApproved.",
+      "title": "Workflow Model Studio, shadow, historian, equipment DSL và hiệu chỉnh",
+      "purpose": "Quy trình tạo đồ thị quá trình dùng lại được: dựng bằng canvas hoặc YAML strict, validate/lưu etag, tính tay một điểm, bật shadow chỉ-đọc, đối chiếu historian CSV và duyệt tay, đóng gói equipment DSL + golden, hiệu chỉnh hiện trường trước modelApproved.",
       "when": "Khi bắt đầu mô hình quá trình cho dự án mới, thêm model thiết bị vào pack dùng chung, hoặc chuẩn bị số liệu hiệu chỉnh với kỹ sư quá trình.",
       "steps": [
-          "Viết plant/process.yaml: kind processGraph, stepMs/seed, inputs khai đơn vị, blocks nối cổng, outputs khai unit, links nếu cần; tham số toàn cục $name và duration 500ms|4s|2m dùng được cho param thời gian.",
-          "Kiểm bằng vcs process validate <dự án> (exit 0/2/3) hoặc POST /api/v1/process/validate; sửa hết PRC-E010 vòng đại số và PRC-E011 đơn vị trước khi chạy.",
+          "Dựng đồ thị trên Model Studio canvas hoặc viết plant/process.yaml: kind processGraph, stepMs/seed, inputs khai đơn vị/default, blocks nối cổng, outputs khai unit, links EQ.role nếu cần, layout.blocks tọa độ canvas; tham số toàn cục $name và duration 500ms|4s|2m dùng được cho param thời gian. Canvas serialize giữ $param/duration/shadow/layout và thứ tự trường cố định.",
+          "Bấm Validate trên canvas hoặc kiểm bằng vcs process validate <dự án> (exit 0/2/3) / POST /api/v1/process/validate; sửa hết PRC-E010 vòng đại số, PRC-E011 đơn vị và PRC-E012 binding trước khi Lưu. Lưu etag atomic — gặp 409 thì nạp lại, rà diff thủ công rồi sửa trên bản mới, không ghi đè mù.",
           "Tính tay một điểm kiểm (vd lag bậc một sau 1 tau đạt 63,2% bước nhảy) rồi đối chiếu vcs process run --until 5s --input name=value / step-test trên UI.",
           "Equipment DSL: viết equipment-models/<model>.yaml kind equipmentModelDsl (roles/params/state/faults/observables/transitions/equations) kèm golden timeline tính tay/đối chiếu model code + hash canonical; kiểm vcs process golden <file|pack>.",
           "Đóng gói DSL vào pack (provides equipmentModels) qua Library Manager/CLI packs; validator chạy golden khi cài/bật — fail là chặn, không sửa expect cho xanh.",
-          "Hiệu chỉnh: ghi nguồn tham số (datasheet/đo hiện trường/ước lượng), so đáp ứng mô hình với dữ liệu thật, chỉ đề xuất modelApproved khi kỹ sư quá trình duyệt."
+          "Bật shadow: thêm shadow.enabled/stepMs, shadow.inputs binding đầu vào khai/@EQ.obs ← tag hoặc equipment observable kèm unit/scale/offset, alarms target/op/threshold/hysteresis và trend.probe/maxPoints. Mọi đầu vào không default phải có binding; links đích EQ.role phải tồn tại và khớp đơn vị role khi biết chắc. Chạy sim, kiểm probe/trend/alarm/link gợi ý và chứng minh tag đích không đổi bởi shadow.",
+          "Đối chiếu historian: chuẩn bị CSV thời gian tăng nghiêm ngặt (s/ms hoặc ISO bắt buộc offset/Z), map cột→đầu vào/probe kèm đơn vị, không dùng trùng cột; đọc RMSE/MAE/max tại mốc/bias và biểu đồ chồng, tải HTML/JSON/CSV. Engineer duyệt tay ghi audit hash CSV + ghi chú + tóm tắt; không tự modelApproved, không tự sửa params.",
+          "Hiệu chỉnh: ghi nguồn tham số (datasheet/đo hiện trường/ước lượng), so đáp ứng mô hình với dữ liệu thật, chỉ đề xuất modelApproved khi kỹ sư quá trình duyệt ở phase/cổng riêng."
       ],
       "statuses": [
           "Golden hash khóa cả model + expect: sửa tay một trong hai mà không cập nhật hash sẽ PRC-E007 khi cài/bật/chạy golden.",
           "File mô tả catalog kind equipmentModel (P6.5.1) không thực thi và không bắt golden; chỉ kind equipmentModelDsl mới chạy được.",
-          "DSL mẫu motor/valve đối chiếu model code bằng test timeline nhưng chưa thay 9 model plant trong sim."
+          "DSL mẫu motor/valve đối chiếu model code bằng test timeline nhưng chưa thay 9 model plant trong sim.",
+          "Shadow là component transient pha gateways, engine riêng tích lũy dt sim theo shadow.stepMs; trần bắt kịp/công việc và cô lập PRC-W004 bảo vệ sim chính, trạng thái không vào snapshot.",
+          "Historian là lõi thuần replay đồ thị đã lưu; báo cáo HTML tự chứa escape đầy đủ, CSV xuất chống formula injection, JSON giữ chỉ số/hash/modelApproved=false."
       ],
       "errors": [
           "PRC-E001: YAML/schema strict — khóa lạ, alias/anchor/custom tag, trùng khóa, .nan/.inf đều bị từ chối; kiểm chính tả trường.",
           "PRC-E003/PRC-E004: params ngoài miền hoặc biểu thức Expr/StateMachine không thuần (history/eng/@ALM bị cấm) — đưa logic trạng thái vào khối StateMachine/DSL transitions.",
-          "PRC-E008: DSL sai ngữ nghĩa (role đầu ra thiếu expr, trùng biến, set không phải state, expr sai kiểu) — sửa định nghĩa, không nới validator."
+          "PRC-E008: DSL sai ngữ nghĩa (role đầu ra thiếu expr, trùng biến, set không phải state, expr sai kiểu) — sửa định nghĩa, không nới validator.",
+          "PRC-E012: shadow binding/link đích không tồn tại/sai loại/lệch đơn vị — kiểm tag, equipment observable/role và unit trong catalog dự án; đồ thị cũ chỉ có links mà không có shadow vẫn giữ hành vi P6.5.2.",
+          "PRC-E013: historian CSV vượt trần, header trùng/rỗng, lệch cột, hàng trống giữa file, quote hỏng, thời gian trùng/lùi/ISO thiếu offset, ô map NaN hoặc mapping trùng/thiếu — sửa dữ liệu/mapping, không nới parser."
       ],
       "limits": [
           "Chưa PKI cho pack: golden hash + SHA256SUMS + lock sửa đồng bộ vẫn qua được — chỉ cài pack từ nguồn tin cậy (PCK-W001).",
           "Fault có tham số lúc tiêm của model code (stuckAtPos pct, slowTravel factor) biểu diễn bằng param DSL hoặc đóng băng tại vị trí hiện tại — ghi giới hạn trong README pack.",
-          "Mô hình chưa hiệu chỉnh không dùng FAT/training official dù golden PASS; golden chỉ chứng minh DSL khớp timeline đã khóa."
+          "Mô hình chưa hiệu chỉnh không dùng FAT/training official dù golden PASS/shadow chạy/historian RMSE thấp; golden chỉ chứng minh DSL khớp timeline, shadow/historian chỉ là bằng chứng cơ chế + đối chiếu. Historian hiện trường thật X-010, plant/cooler thật và tải đồ thị lớn trên rig còn CHƯA CHẠY; calibration tự động sửa params và modelApproved thuộc phase sau."
       ]
   },
 };
