@@ -5,6 +5,7 @@
 
 import { isMap, isSeq, parseDocument } from 'yaml';
 import {
+  TWIN_UNIT_RE,
   twinDiag,
   type Diagnostic,
   type TwinDef,
@@ -13,7 +14,7 @@ import {
   type TwinNodeDef,
 } from '@vcs/schemas';
 import { resolveTwinBindings, type TwinCatalog, type TwinStatsByInstance } from './binding.js';
-import { TWIN_REL_PATH } from './def.js';
+import { TWIN_REL_PATH, twinModelInstances } from './def.js';
 import type { GlbStats } from './glb.js';
 
 /** Chuẩn hóa tên để khớp: lowercase, bỏ dấu, token [a-z0-9]+. */
@@ -159,6 +160,55 @@ export function validateTwinMappingAssignment(
     };
   }
   const draftNode = applyTwinMappingToNode(node, assignment);
+  // Kiểm tường minh phần resolveTwinBindings không thấy: instance
+  // ghost/mơ hồ làm stats instance undefined nên binding modelNode
+  // bị bỏ qua lặng, unit sai định dạng schema chỉ bắt khi parse YAML
+  // lúc ghi — preview xanh giả cả hai (gate P6.6.2). Cùng mã/thông
+  // điệp parseTwinDef (TWN-E007 instance, TWN-E005 đơn vị).
+  const explicit: Diagnostic[] = [];
+  const instances = twinModelInstances(def);
+  if (
+    draftNode.modelInstance !== undefined &&
+    !instances.some((inst) => inst.id === draftNode.modelInstance)
+  ) {
+    explicit.push(
+      twinDiag(
+        'TWN-E007',
+        `'${file}' node '${nodeId}' modelInstance '${draftNode.modelInstance}' không tồn tại trong scene (instance: ${instances.map((x) => x.id).join(', ') || 'không có'})`,
+        file,
+      ),
+    );
+  } else if (
+    draftNode.modelInstance === undefined &&
+    draftNode.modelNode !== undefined &&
+    instances.length > 1
+  ) {
+    explicit.push(
+      twinDiag(
+        'TWN-E007',
+        `'${file}' node '${nodeId}' có modelNode '${draftNode.modelNode}' nhưng scene có ${String(instances.length)} instance mà node không khai modelInstance — khai tường minh instance chứa node, twin không đoán instance đầu`,
+        file,
+      ),
+    );
+  }
+  if (draftNode.modelNode === '') {
+    explicit.push(
+      twinDiag(
+        'TWN-E005',
+        `node twin '${nodeId}' modelNode rỗng — khai tên node trong GLB hoặc xóa modelNode (node procedural)`,
+        file,
+      ),
+    );
+  }
+  if (draftNode.unit !== undefined && !TWIN_UNIT_RE.test(draftNode.unit)) {
+    explicit.push(
+      twinDiag(
+        'TWN-E005',
+        `node twin '${nodeId}' khai unit '${draftNode.unit}' sai định dạng đơn vị — dùng đơn vị kỹ thuật như rpm, bar, %, m (tối đa 32 ký tự, bắt đầu bằng chữ/%/°) hoặc xóa unit`,
+        file,
+      ),
+    );
+  }
   const draftDef: TwinDef = {
     ...def,
     nodes: def.nodes.map((n) => (n.id === nodeId ? draftNode : n)),
@@ -166,9 +216,12 @@ export function validateTwinMappingAssignment(
     // lỗi behavior cũ không che lỗi gán đang xem.
     behaviors: [],
   };
-  const diagnostics = resolveTwinBindings(draftDef, catalog, stats, file).filter(
-    (d) => d.message.includes(`'${nodeId}'`),
-  );
+  const diagnostics = [
+    ...explicit,
+    ...resolveTwinBindings(draftDef, catalog, stats, file).filter((d) =>
+      d.message.includes(`'${nodeId}'`),
+    ),
+  ];
   return { diagnostics, draftNode };
 }
 

@@ -441,6 +441,63 @@ describe('binding behavior + mapping lõi', () => {
     expect(reparsed.def?.nodes.find((n) => n.id === 'M02')?.equipment).toBeUndefined();
     expect(codes(applyTwinMappingYaml(MULTI_YAML, 'GHOST', { tag: 'RUN_FB' }).diagnostics)).toContain('TWN-E005');
   });
+  it('preview không xanh giả: instance ghost/mơ hồ nhiều instance TWN-E007, unit sai định dạng TWN-E005', () => {
+    // Gate độc lập P6.6.2 probe: cả ba ca từng trả diagnostics []
+    // (stats instance undefined bỏ qua binding, unit chỉ schema bắt
+    // lúc ghi). Đường ghi đã chặn — preview phải chặn cùng mã.
+    const def = parseTwinDef(MULTI_YAML).def as TwinDef;
+    const stats = validateGlb(triangleGlb(), 'motor.glb').stats;
+    const statsMap = new Map([
+      ['lineA', stats],
+      ['lineB', stats],
+    ]);
+    const ghost = validateTwinMappingAssignment(
+      def,
+      'M01',
+      { modelInstance: 'ghost' },
+      catalog,
+      statsMap,
+    );
+    expect(codes(ghost.diagnostics)).toContain('TWN-E007');
+    expect(ghost.diagnostics[0]?.message).toContain('ghost');
+    const ambiguous = validateTwinMappingAssignment(
+      def,
+      'M01',
+      { modelInstance: null },
+      catalog,
+      statsMap,
+    );
+    expect(codes(ambiguous.diagnostics)).toContain('TWN-E007');
+    // Xóa cả modelNode thì không mơ hồ nữa (node procedural).
+    const procedural = validateTwinMappingAssignment(
+      def,
+      'M01',
+      { modelInstance: null, modelNode: null },
+      catalog,
+      statsMap,
+    );
+    expect(procedural.diagnostics).toEqual([]);
+    const badUnitFormat = validateTwinMappingAssignment(
+      def,
+      'M01',
+      { tag: 'PRESS', unit: '!!!<script>' },
+      catalog,
+      statsMap,
+    );
+    expect(codes(badUnitFormat.diagnostics)).toContain('TWN-E005');
+    expect(
+      badUnitFormat.diagnostics.some((d) => d.message.includes('sai định dạng')),
+    ).toBe(true);
+    // Instance tồn tại + unit đúng định dạng vẫn xanh (không chặn thừa).
+    const good = validateTwinMappingAssignment(
+      def,
+      'M01',
+      { modelInstance: 'lineB', tag: 'PRESS', unit: 'bar' },
+      catalog,
+      statsMap,
+    );
+    expect(good.diagnostics).toEqual([]);
+  });
 });
 
 describe('lọc internal instance/behavior', () => {

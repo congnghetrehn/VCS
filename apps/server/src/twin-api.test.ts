@@ -590,6 +590,26 @@ describe('P6.6.2 twin API scene nhieu model + mapping + behaviors', () => {
     });
     expect(badValidate.statusCode).toBe(200);
     expect(badValidate.body).toContain('TWN-E005');
+    // Preview không xanh giả (gate P6.6.2): instance ghost, xóa
+    // modelInstance khi nhiều instance + còn modelNode, unit sai
+    // định dạng — diagnostics phải có mã, không [].
+    for (const [assignment, code] of [
+      [{ modelInstance: 'ghost' }, 'TWN-E007'],
+      [{ modelInstance: null }, 'TWN-E007'],
+      [{ tag: 'PRESS', unit: '!!!<script>' }, 'TWN-E005'],
+    ] as const) {
+      const preview = await h.fastify.inject({
+        method: 'POST',
+        url: '/api/v1/twin/mapping/validate',
+        headers: headers(h, 'engineer'),
+        payload: { nodeId: 'M02', assignment },
+      });
+      expect(preview.statusCode).toBe(200);
+      const previewDto = preview.json<{ diagnostics: Array<{ code: string }> }>();
+      expect(previewDto.diagnostics.map((d) => d.code)).toContain(code);
+    }
+    // Preview hỏng không ghi file.
+    expect(readFileSync(join(h.projectDir, 'twin', 'twin.yaml'), 'utf8')).toBe(MULTI_YAML);
     const witnessValidate = await h.fastify.inject({
       method: 'POST',
       url: '/api/v1/twin/mapping/validate',
