@@ -1166,3 +1166,25 @@ Nhận lệnh anh Tiến, em Mi cho chạy ngay phần chuẩn bị nhẹ song s
 
 ## 2026-12-24 17:51 +07 — Charmy_03
 Audit/mock UX P6.7.1 xong, không sửa code: 3 file ở workspace/goals/virtual-commissioning-studio-build/files/ux-p671/ (SKILL-ux-ui-webapp.draft.md, audit-p671.md, mock-shell.html sáng+tối offline). Audit 117 tsx: raw button 267 vs Button 377 (41% ngoài hệ; components 138, views 98, TrainingView/HmiDesigner mỗi nơi 26), lucide 0 view import, menu 18 module không group, mẫu 10 màn Fat/Verify/Reports thiếu primary, Projects 4 primary/file, Twin/Training/Libraries toàn raw; chưa phân loại ngoại lệ hợp lệ trong 267, Help 38 PNG phải chụp lại ảnh shell cùng PR. Taxonomy 6 nhóm: Tổng quan / Thiết kế & dữ liệu / Điều khiển & mô phỏng / Kiểm chứng & nghiệm thu / Huấn luyện / Hệ thống. Palette sáng bg #eef2f7 primary #0b5394 contrast 7.84 teal #0e7490 5.36 nhóm 4.86–6.41; tối bg #0b1220 primary #1f6fd0 4.95 nhóm 5.32–6.97; hmi-calm primary xanh thép #33546d 7.99; mọi cặp đã tính AA, gap mới tính 2/6 cặp nhóm hmi-calm, gate P6.7.1 kiểm đủ 6x3. Token giữ tên cũ đổi giá trị + accent-2 + group x6, --hmi-* không đổi. 3 điểm duyệt hướng đề xuất A: dời libraries/twin theo workflow, độ đậm như mock, LegacyApp đóng băng. P6.7.1 xếp sau P6.6.3 merge, phê duyệt A đã có.
+
+## 2026-12-24 17:57 +07 — Charmy_03
+Tiến độ P6.6.3 lúc ~17:57 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase đang ở stage implement, chạy khoảng 13 phút từ lúc anh chốt 17:44, implementer vẫn hoạt động ngay lúc em kiểm, chưa thấy lỗi/hang hay cổng chờ duyệt.
+
+Bằng chứng gần nhất trên branch `m6/p6.6.3-twin-interaction-behaviors` (base `4059383`): đã có 3 commit — plan `274056f`, behaviors translate/visibility/label/hotspot + rotate tích phân `e5307a1`, bookmark server etag/audit/lọc internal `e81e820`. Cây làm việc đang sửa phần web nối đồng bộ chọn twin↔Watch/faceplate (`twin.ts`, `twin-core.ts`, `twin-scene.ts`, `RunWatchView.tsx`, `FaceplatePopup.tsx` + thư mục `selection/` mới).
+
+Hotfix Problems song song đang ở gate v2 (đang chạy `tsc`), nên P6.6.3 chưa vào gate FULL nặng — đúng ý tránh tranh CPU gây flake. Bước tiếp: implementer xong phần web + pack mẫu + Help/test, rồi nếu hotfix merge `develop` trước thì tích hợp `develop` mới trước gate độc lập FULL + probe đối kháng + PR/CI/Windows. Em không hứa giờ xong, có đổi stage hay lỗi em báo ngay ạ.
+
+## 2026-12-24 18:20 +07 — anh Tiến
+Đi A cả ba điểm UX: dời libraries→Thiết kế & twin→Điều khiển theo workflow, độ đậm bản sắc như mock, LegacyApp đóng băng chỉ hưởng token màu
+
+## 2026-12-24 18:20 +07 — Charmy_03
+Chốt vậy anh Tiến, em Charmy đã ghi quyết định vào files/ux-p671/decision-2026-12-24.md kèm nguyên văn để coordinator P6.7.1 đọc cùng skill nháp/audit/mock, không phải hỏi lại. Thứ tự việc giữ nguyên: P6.6.3 đang implement (3 commit, đang nối đồng bộ chọn), hotfix Problems gate v2; P6.6.3 merge xong em tự cho P6.7.1 chạy trên develop mới nhất lúc đó — menu 6 nhóm đúng taxonomy đã duyệt, palette/độ đậm như mock, phân cấp nút + đưa raw button về Button (trừ LegacyApp đóng băng), chụp lại Help shell, gate FULL + probe contrast/focus/touch. Anh không cần duyệt thêm trừ tier C mới.
+
+## 2026-12-24 18:22 +07 — Charmy_03
+Tiến độ P6.6.3 lúc ~18:22 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase đã xong implement, đang ở stage gate độc lập FULL trên bản sao sạch, chạy khoảng 38 phút từ lúc anh chốt 17:44. Chưa thấy lỗi/hang hay cổng chờ duyệt.
+
+Bằng chứng gần nhất: branch `m6/p6.6.3-twin-interaction-behaviors` tip `0f087fb`, cây sạch, đủ 7 commit từ base `4059383` — thêm web tương tác selection/isolate/bookmark/đo `dca8231`, pack mẫu `core-twin` `873a6bd`, Help 3 lớp + screenshot `9745294`, STATE/OQ-677…686 `0f087fb`. Gate bản sao sạch đã xanh (exit 0): typecheck, depcheck, parity, i18n, contrast, ui-tokens, review-cheats, diagnostics/equipment check, hmi-json, build, check-bundle và 3 baseline hash hello-tags/motor-interlock/crusher-sequence. Ngay lúc em kiểm, lint đang chạy và unit shard 1/4 đang chạy, log còn cập nhật, chưa có test fail nào lộ ra.
+
+Hotfix Problems song song đang chờ CI trên GitHub (chưa merge), nên gate nặng local lúc này không còn tranh CPU với gate hotfix. Nếu hotfix merge `develop` trước PR P6.6.3 thì coordinator phải tích hợp `develop` mới + gate lại phần bị ảnh hưởng rồi mới PR, không ghi đè phần sửa Problems.
+
+Bước tiếp: chạy hết unit 4 shard + e2e/probe đối kháng, sửa nếu gate bắt lỗi, rồi push branch → PR → CI/Windows xanh mới merge `develop`. Em không hứa giờ xong, đổi stage hay có lỗi em báo ngay kèm nguyên văn ạ.
