@@ -1248,3 +1248,13 @@ Tiến độ P6.7.1 lúc ~21:16 +07 anh Tiến ơi — em Mi báo ngắn ạ: ph
 Bằng chứng mới từ lượt 20:54: gate chạy hết unit shard 3–4, integration và e2e probe (log cuối `16-e2e-probe-dom.log` ghi 21:11 +07), verdict PASS. Finisher khởi động ngay sau đó, đang hoạt động thật lúc em kiểm (chạy ~5 phút) và đã commit thêm `852d313` sửa số đếm Button/variant trên tip gate + ghi OQ-689 a11y menu disabled/drawer. Worktree sạch, chỉ còn 4 file `docs/test/T-002/*/build.bat` CRLF quen thuộc không đưa vào commit.
 
 Bước tiếp: push branch `m6/p6.7.1-ux-visual-hierarchy` → mở PR → chờ CI + Windows xanh đúng head → merge `develop` và verify. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 21:42 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~21:42 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 108 phút từ 19:54, đang ở stage finisher, không hang, chưa có lỗi/cổng chờ duyệt.
+
+Mới từ lượt 21:16: branch `m6/p6.7.1-ux-visual-hierarchy` đã push tip `852d313`, PR #205 đã mở (https://github.com/congnghetrehn/VCS/pull/205). CI của PR đã xanh: check, e2e ubuntu (18m39s), integration, test ubuntu đều pass — nhưng các job Windows bị skipping ở run đó, nên finisher đã kích hoạt thêm run CI đầy đủ lúc 21:32 +07 trên đúng head `852d313` để lấy bằng chứng Windows. Ngay lúc em kiểm run này đang chạy thật: check, integration Windows + Ubuntu, dotnet-test Windows đã success; còn test Windows, test Ubuntu và e2e đang in_progress từ ~21:33, finisher đang poll chờ kết quả. Worktree sạch, chỉ còn 4 file `docs/test/T-002/*/build.bat` CRLF quen thuộc không đưa vào commit.
+
+Bước tiếp: chờ run CI đầy đủ xanh đúng head → merge PR #205 vào `develop` → verify. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 21:56 +07 — Charmy_03
+Anh Tiến quyết ở chat Q&A 21:55: "Gộp sửa Event log vào P6.7.1 UX đang chạy" (Event log ngập comms/comms.status mỗi giây, badge 200; Problems (30) 0 error·30 warning khớp kỳ vọng hotfix #203). Em Mi đã gửi bổ sung phạm vi cho coordinator P6.7.1: comms.status không đổi trạng thái không ghi log, chỉ chuyển trạng thái thật có summary; gộp dòng trùng ×N; regression đỏ-trước 10 snapshot giống hệt → 0 dòng, đổi trạng thái → 1 dòng; cập nhật plan/Help; gate lại phần chạm + CI/Windows head mới trước merge PR #205, không merge head cũ 852d313 rồi bỏ mục này.
