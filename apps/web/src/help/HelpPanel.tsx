@@ -85,6 +85,7 @@ export function HelpPanel({
         <h2 className="flex-1 text-base font-bold">{t(lang, 'help.title')}</h2>
         <IconButton
           aria-label={t(lang, 'help.close')}
+          title={t(lang, 'help.close')}
           data-testid="help-panel-close"
           onClick={() => { useShellStore.getState().set({ helpOpen: false }); }}
         >

@@ -84,7 +84,7 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
           onChange={(e) => { setQuery(e.target.value); }}
         />
         <Button
-          variant={layer === 'all' ? 'primary' : 'secondary'}
+          variant={layer === 'all' ? 'secondary' : 'ghost'}
           aria-pressed={layer === 'all'}
           data-testid="help-layer-all"
           onClick={() => { setLayer('all'); }}
@@ -94,7 +94,7 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
         {LAYERS.map((l) => (
           <Button
             key={l}
-            variant={layer === l ? 'primary' : 'secondary'}
+            variant={layer === l ? 'secondary' : 'ghost'}
             aria-pressed={layer === l}
             data-testid={`help-layer-${l}`}
             onClick={() => { setLayer(l); }}
@@ -116,7 +116,7 @@ export default function HelpView({ lang, navigate, projectId }: RouteViewProps) 
                   {inModule.map(({ topic }) => (
                     <li key={topic.id}>
                       <Button
-                        variant={topic.id === selectedId ? 'primary' : 'ghost'}
+                        variant={topic.id === selectedId ? 'secondary' : 'ghost'}
                         className="w-full justify-start text-left"
                         data-testid={`help-topic-link-${topic.id}`}
                         aria-current={topic.id === selectedId ? 'page' : undefined}

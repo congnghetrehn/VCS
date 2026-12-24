@@ -62,6 +62,7 @@ import {
   type ResizeHandle,
   type Viewport,
 } from '../api/hmi-designer-geometry.js';
+import { Button } from '../ui/Button.js';
 import type { HmiWriteClient } from './HmiRuntime.js';
 import { t, type Lang } from '../i18n/index.js';
 
@@ -752,27 +753,27 @@ export function HmiDesigner(props: HmiDesignerProps) {
   return (
     <div data-testid="hmi-designer">
       <div>
-        <button type="button" data-testid="hmi-designer-exit" onClick={props.onExit}>
+        <Button variant="ghost" data-testid="hmi-designer-exit" onClick={props.onExit}>
           {t(lang, 'hmi.designer.back')}
-        </button>
+        </Button>
         <strong data-testid="hmi-designer-title">{draftScreen.title}</strong>
         <span data-testid="hmi-draft-status">
           {draftSavedAt === null
             ? t(lang, 'hmi.designer.draft.unsaved')
             : `${t(lang, 'hmi.designer.draft.saved')} ${new Date(draftSavedAt).toLocaleTimeString()}`}
         </span>
-        <button type="button" data-testid="hmi-undo" disabled={!canUndo(designer)} onClick={() => { setDesigner((d) => undo(d)); }}>
+        <Button variant="ghost" data-testid="hmi-undo" disabled={!canUndo(designer)} onClick={() => { setDesigner((d) => undo(d)); }}>
           {t(lang, 'hmi.designer.undo')}
-        </button>
-        <button type="button" data-testid="hmi-redo" disabled={!canRedo(designer)} onClick={() => { setDesigner((d) => redo(d)); }}>
+        </Button>
+        <Button variant="ghost" data-testid="hmi-redo" disabled={!canRedo(designer)} onClick={() => { setDesigner((d) => redo(d)); }}>
           {t(lang, 'hmi.designer.redo')}
-        </button>
-        <button type="button" data-testid="hmi-test-mode" onClick={() => { setTestMode((v) => !v); }}>
+        </Button>
+        <Button data-testid="hmi-test-mode" onClick={() => { setTestMode((v) => !v); }}>
           {testMode ? t(lang, 'hmi.designer.test.off') : t(lang, 'hmi.designer.test.on')}
-        </button>
-        <button type="button" data-testid="hmi-import" onClick={() => fileRef.current?.click()}>
+        </Button>
+        <Button variant="ghost" data-testid="hmi-import" onClick={() => fileRef.current?.click()}>
           {t(lang, 'hmi.designer.import')}
-        </button>
+        </Button>
         <input
           ref={fileRef}
           type="file"
@@ -784,38 +785,38 @@ export function HmiDesigner(props: HmiDesignerProps) {
             e.target.value = '';
           }}
         />
-        <button type="button" data-testid="hmi-export" onClick={onExport}>
+        <Button variant="ghost" data-testid="hmi-export" onClick={onExport}>
           {t(lang, 'hmi.designer.export')}
-        </button>
-        <button type="button" data-testid="hmi-publish" disabled={busy !== null} onClick={() => void publish(false)}>
+        </Button>
+        <Button variant="primary" data-testid="hmi-publish" disabled={busy !== null} onClick={() => void publish(false)}>
           {t(lang, 'hmi.designer.publish')}
-        </button>
+        </Button>
         <label>
           <input type="checkbox" data-testid="hmi-snap" checked={snap} onChange={(e) => { setSnap(e.target.checked); }} />
           {t(lang, 'hmi.designer.snap')}
         </label>
-        <button type="button" data-testid="hmi-zoom-out" onClick={() => { zoomBy(1 / 1.25); }}>
+        <Button variant="ghost" data-testid="hmi-zoom-out" onClick={() => { zoomBy(1 / 1.25); }}>
           {t(lang, 'hmi.designer.zoomOut')}
-        </button>
+        </Button>
         <span data-testid="hmi-zoom-level">{String(Math.round(viewport.scale * 100))}%</span>
-        <button type="button" data-testid="hmi-zoom-in" onClick={() => { zoomBy(1.25); }}>
+        <Button variant="ghost" data-testid="hmi-zoom-in" onClick={() => { zoomBy(1.25); }}>
           {t(lang, 'hmi.designer.zoomIn')}
-        </button>
-        <button type="button" data-testid="hmi-zoom-fit" onClick={() => { setViewport(FIT_VIEWPORT); }}>
+        </Button>
+        <Button variant="ghost" data-testid="hmi-zoom-fit" onClick={() => { setViewport(FIT_VIEWPORT); }}>
           {t(lang, 'hmi.designer.zoomFit')}
-        </button>
-        <button type="button" data-testid="hmi-help" onClick={() => { setHelpOpen(true); }}>
+        </Button>
+        <Button variant="ghost" data-testid="hmi-help" onClick={() => { setHelpOpen(true); }}>
           {t(lang, 'hmi.designer.help')}
-        </button>
+        </Button>
       </div>
 
       {helpOpen ? (
         <div data-testid="hmi-help-dialog" role="dialog" aria-label={t(lang, 'hmi.designer.help.title')}>
           <h3>{t(lang, 'hmi.designer.help.title')}</h3>
           <p style={{ whiteSpace: 'pre-line' }}>{t(lang, 'hmi.designer.help.body')}</p>
-          <button type="button" data-testid="hmi-help-close" onClick={() => { setHelpOpen(false); }}>
+          <Button variant="ghost" data-testid="hmi-help-close" onClick={() => { setHelpOpen(false); }}>
             {t(lang, 'hmi.designer.help.close')}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -823,12 +824,12 @@ export function HmiDesigner(props: HmiDesignerProps) {
       {conflict !== null ? (
         <div data-testid="hmi-publish-conflict">
           <p>{conflict}</p>
-          <button type="button" data-testid="hmi-conflict-reload" disabled={busy !== null} onClick={() => void reloadPublished()}>
+          <Button data-testid="hmi-conflict-reload" disabled={busy !== null} onClick={() => void reloadPublished()}>
             {t(lang, 'hmi.designer.conflict.reload')}
-          </button>
-          <button type="button" data-testid="hmi-conflict-overwrite" disabled={busy !== null} onClick={() => void publish(true)}>
+          </Button>
+          <Button variant="danger" data-testid="hmi-conflict-overwrite" disabled={busy !== null} onClick={() => void publish(true)}>
             {t(lang, 'hmi.designer.conflict.overwrite')}
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -846,36 +847,36 @@ export function HmiDesigner(props: HmiDesignerProps) {
             </button>
           ))}
           <div>
-            <button type="button" data-testid="hmi-paste" disabled={!hasDesignerClipboard()} onClick={doPaste}>
+            <Button variant="ghost" data-testid="hmi-paste" disabled={!hasDesignerClipboard()} onClick={doPaste}>
               {t(lang, 'hmi.designer.paste')}
-            </button>
+            </Button>
           </div>
           {selection.length > 0 ? (
             <div>
-              <button type="button" data-testid="hmi-group" disabled={!canGroup} onClick={doGroup}>
+              <Button variant="ghost" data-testid="hmi-group" disabled={!canGroup} onClick={doGroup}>
                 {t(lang, 'hmi.designer.group')}
-              </button>
-              <button type="button" data-testid="hmi-ungroup" disabled={!canUngroup} onClick={doUngroup}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-ungroup" disabled={!canUngroup} onClick={doUngroup}>
                 {t(lang, 'hmi.designer.ungroup')}
-              </button>
-              <button type="button" data-testid="hmi-copy" onClick={doCopy}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-copy" onClick={doCopy}>
                 {t(lang, 'hmi.designer.copy')}
-              </button>
-              <button type="button" data-testid="hmi-lock" onClick={toggleLock}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-lock" onClick={toggleLock}>
                 {t(lang, allLocked ? 'hmi.designer.unlock' : 'hmi.designer.lock')}
-              </button>
-              <button type="button" data-testid="hmi-duplicate" onClick={doDuplicate}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-duplicate" onClick={doDuplicate}>
                 {t(lang, 'hmi.designer.duplicate')}
-              </button>
-              <button type="button" data-testid="hmi-delete" onClick={() => { apply({ kind: 'delete', ids: [...selection] }); }}>
+              </Button>
+              <Button variant="danger-outline" data-testid="hmi-delete" onClick={() => { apply({ kind: 'delete', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.delete')}
-              </button>
-              <button type="button" data-testid="hmi-to-front" onClick={() => { apply({ kind: 'toFront', ids: [...selection] }); }}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-to-front" onClick={() => { apply({ kind: 'toFront', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.toFront')}
-              </button>
-              <button type="button" data-testid="hmi-to-back" onClick={() => { apply({ kind: 'toBack', ids: [...selection] }); }}>
+              </Button>
+              <Button variant="ghost" data-testid="hmi-to-back" onClick={() => { apply({ kind: 'toBack', ids: [...selection] }); }}>
                 {t(lang, 'hmi.designer.toBack')}
-              </button>
+              </Button>
             </div>
           ) : null}
         </div>

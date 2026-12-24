@@ -199,7 +199,7 @@ export default function VerifyGenerateView({ lang, projectId }: RouteViewProps) 
             {[1, 2, 3, 4].map((n) => (
               <li key={n}>
                 <Button
-                  variant={step === n ? 'primary' : 'secondary'}
+                  variant={step === n ? 'secondary' : 'ghost'}
                   data-testid={`verify-generate-step-${String(n)}`}
                   aria-current={step === n ? 'step' : undefined}
                   onClick={() => {

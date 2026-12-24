@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CircleHelp } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
+import { IconButton } from './Button.js';
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
@@ -43,18 +44,17 @@ export function HelpPopover({ lang, title, children }: HelpPopoverProps) {
 
   return (
     <span ref={rootRef} className="relative inline-block">
-      <button
-        type="button"
+      <IconButton variant="ghost" title={t(lang, 'ui.help.label')}
         data-testid="help-popover-button"
         aria-label={t(lang, 'ui.help.label')}
         aria-expanded={open}
-        className="flex min-h-11 min-w-11 items-center justify-center rounded"
+
         onClick={() => {
           setOpen((o) => !o);
         }}
       >
         <CircleHelp aria-hidden="true" size={18} />
-      </button>
+      </IconButton>
       {open && (
         <span
           role="dialog"
@@ -64,16 +64,15 @@ export function HelpPopover({ lang, title, children }: HelpPopoverProps) {
         >
           <span className="flex items-start justify-between gap-2">
             <strong>{title}</strong>
-            <button
-              type="button"
+            <IconButton variant="ghost" title={t(lang, 'ui.help.close')}
               aria-label={t(lang, 'ui.help.close')}
-              className="min-h-11 px-2 underline"
+              className="underline"
               onClick={() => {
                 setOpen(false);
               }}
             >
               ×
-            </button>
+            </IconButton>
           </span>
           <span className="mt-2 block text-sm">{children}</span>
         </span>

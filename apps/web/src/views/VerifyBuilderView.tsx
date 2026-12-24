@@ -9,6 +9,7 @@
 // builder-panels (commit sau). Server ép quyền §3.4.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type {
   BuilderDocumentDto,
   BuilderTestResponse,
@@ -528,7 +529,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
         {(['timeline', 'yaml', 'draft', 'parameterize'] as const).map((name) => (
           <Button
             key={name}
-            variant={tab === name ? 'primary' : 'secondary'}
+            variant={tab === name ? 'secondary' : 'ghost'}
             aria-pressed={tab === name}
             data-testid={`builder-tab-${name}`}
             onClick={() => {
@@ -798,6 +799,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                           </Button>
                           <IconButton
                             aria-label={`${t(lang, 'verify.builder.moveUp')} ${kind} ${String(index)}`}
+                            title={t(lang, 'verify.builder.moveUp')}
                             data-testid={`builder-up-${section}-${String(index)}`}
                             
                             disabled={readOnly || index === 0}
@@ -806,10 +808,11 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                               setSelection({ section, index: index - 1 });
                             }}
                           >
-                            ↑
+                            <ChevronUp aria-hidden="true" size={18} />
                           </IconButton>
                           <IconButton
                             aria-label={`${t(lang, 'verify.builder.moveDown')} ${kind} ${String(index)}`}
+                            title={t(lang, 'verify.builder.moveDown')}
                             data-testid={`builder-down-${section}-${String(index)}`}
                             
                             disabled={readOnly || index === items.length - 1}
@@ -818,7 +821,7 @@ export default function VerifyBuilderView(props: RouteViewProps) {
                               setSelection({ section, index: index + 1 });
                             }}
                           >
-                            ↓
+                            <ChevronDown aria-hidden="true" size={18} />
                           </IconButton>
                           <Button
                             aria-label={`${t(lang, 'verify.builder.duplicate')} ${kind} ${String(index)}`}

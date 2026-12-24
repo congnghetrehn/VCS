@@ -23,7 +23,7 @@ import { subscribeRunTags, useRunStore } from '../run/run-store.js';
 import { shellCommand } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 
 function shellWriteClient(): HmiWriteClient {
   return {
@@ -126,15 +126,15 @@ function HmiScreenView(props: RouteViewProps & { mode: 'runtime' | 'designer' })
             {screen?.title ?? screenId}
           </h1>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={buttonClassName()} data-testid="hmi-back-workspace" onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>
+            <Button variant="ghost" data-testid="hmi-back-workspace" onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>
               {t(lang, 'hmi.runtime.back')}
-            </button>
-            <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>
+            </Button>
+            <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>
               {t(lang, 'hmi.ws.operatorLog')}
-            </button>
-            <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>
+            </Button>
+            <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>
               {t(lang, 'hmi.ws.alarms')}
-            </button>
+            </Button>
           </div>
         </>
       )}

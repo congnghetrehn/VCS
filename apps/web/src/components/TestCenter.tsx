@@ -24,6 +24,7 @@ import {
   progressPercent,
   statusTone,
 } from '../test-center.js';
+import { Button } from '../ui/Button.js';
 
 /** Suite demo mặc định (M3 §12.2: 26 C&E + 7 file motor + 1 manual). */
 const DEMO_FILES = [
@@ -171,9 +172,9 @@ export function TestCenter({
           value={filesText}
           onChange={(e) => { setFilesText(e.target.value); }}
           rows={5}
-          className="border border-gray-300 p-1 font-mono text-sm dark:border-gray-700 dark:bg-gray-800"
+          className="border border-line p-1 font-mono text-sm bg-surface"
         />
-        <span className="text-sm text-gray-500">{t(lang, 'test.filesHint')}</span>
+        <span className="text-sm text-muted">{t(lang, 'test.filesHint')}</span>
       </label>
       <div className="flex flex-wrap gap-3">
         <label>
@@ -182,7 +183,7 @@ export function TestCenter({
             data-testid="test-grep"
             value={grep}
             onChange={(e) => { setGrep(e.target.value); }}
-            className="border border-gray-300 p-1 dark:border-gray-700 dark:bg-gray-800"
+            className="border border-line p-1 bg-surface"
           />
         </label>
         <label>
@@ -191,7 +192,7 @@ export function TestCenter({
             data-testid="test-tag"
             value={tag}
             onChange={(e) => { setTag(e.target.value); }}
-            className="border border-gray-300 p-1 dark:border-gray-700 dark:bg-gray-800"
+            className="border border-line p-1 bg-surface"
           />
         </label>
         <label>
@@ -200,7 +201,7 @@ export function TestCenter({
             data-testid="test-seed"
             value={seed}
             onChange={(e) => { setSeed(e.target.value); }}
-            className="w-20 border border-gray-300 p-1 dark:border-gray-700 dark:bg-gray-800"
+            className="w-20 border border-line p-1 bg-surface"
           />
         </label>
         <label>
@@ -212,18 +213,17 @@ export function TestCenter({
           />{' '}
           {t(lang, 'test.failFast')}
         </label>
-        <button
+        <Button variant="primary"
           data-testid="test-run"
-          type="button"
           onClick={() => void run()}
           disabled={running}
-          className="border border-gray-400 px-3 py-1 disabled:opacity-50"
+
         >
           {running ? t(lang, 'test.running') : t(lang, 'test.run')}
-        </button>
+        </Button>
       </div>
       {error !== null && (
-        <p data-testid="test-error" className="text-red-700 dark:text-red-400">
+        <p data-testid="test-error" className="text-err">
           {error}
         </p>
       )}
@@ -235,9 +235,9 @@ export function TestCenter({
               ? '…'
               : `${String(progress.done)}/${String(progress.total)} — ${progress.lastId} (${progress.lastStatus})`}
           </span>
-          <div className="h-2 w-full bg-gray-200 dark:bg-gray-700">
+          <div className="h-2 w-full bg-surface-3">
             <div
-              className="h-2 bg-blue-600"
+              className="h-2 bg-accent"
               style={{ width: `${String(progress === null ? 0 : progressPercent(progress.done, progress.total))}%` }}
             />
           </div>
@@ -256,7 +256,7 @@ export function TestCenter({
               data-testid="test-status-filter"
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value as TestStatus | 'all'); }}
-              className="border border-gray-300 p-1 dark:border-gray-700 dark:bg-gray-800"
+              className="border border-line p-1 bg-surface"
             >
               <option value="all">{t(lang, 'test.status.all')}</option>
               {(['PASS', 'FAIL', 'ERROR', 'SKIP', 'UNBOUND', 'NOT_RUN'] as const).map((s) => (
@@ -270,16 +270,15 @@ export function TestCenter({
               value={query}
               onChange={(e) => { setQuery(e.target.value); }}
               placeholder={t(lang, 'test.filter.placeholder')}
-              className="border border-gray-300 p-1 dark:border-gray-700 dark:bg-gray-800"
+              className="border border-line p-1 bg-surface"
             />
-            <button
+            <Button
               data-testid="test-report"
-              type="button"
               onClick={() => void buildReport()}
-              className="border border-gray-400 px-3 py-1"
+
             >
               {t(lang, 'test.report')}
-            </button>
+            </Button>
             {reportHref !== null && (
               <a data-testid="test-report-link" href={reportHref} target="_blank" rel="noreferrer">
                 {t(lang, 'test.reportOpen')}
@@ -300,7 +299,7 @@ export function TestCenter({
                   key={test.id}
                   data-testid={`test-row-${test.id}`}
                   onClick={() => { setSelectedId(test.id); }}
-                  className={`cursor-pointer ${selectedId === test.id ? 'bg-gray-100 dark:bg-gray-800' : ''}`}
+                  className={`cursor-pointer ${selectedId === test.id ? 'bg-surface-2' : ''}`}
                 >
                   <td className="font-mono">{test.id}</td>
                   <td>{test.title}</td>
@@ -315,19 +314,18 @@ export function TestCenter({
         </>
       )}
       {results === null && !running && job === null && (
-        <p className="text-gray-500">{t(lang, 'test.noResults')}</p>
+        <p className="text-muted">{t(lang, 'test.noResults')}</p>
       )}
       {!kiosk && (
         <div className="border-t pt-2">
-          <button
-            type="button"
+          <Button variant="ghost"
             data-testid="test-yaml-toggle"
             onClick={() => {
               setShowYaml((v) => !v);
             }}
           >
             {t(lang, 'yaml.testEditor')}
-          </button>
+          </Button>
           {showYaml && (
             <YamlEditor
               lang={lang}
@@ -351,7 +349,7 @@ function TestDetail({ test, jobId, lang }: { test: TestResultWire; jobId: string
         {t(lang, 'test.detail')}: {test.id} — {test.title}
       </h3>
       {test.error !== undefined && (
-        <p className="text-red-700 dark:text-red-400">
+        <p className="text-err">
           {test.error.code}: {test.error.message}
         </p>
       )}

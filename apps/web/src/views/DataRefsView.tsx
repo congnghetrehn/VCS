@@ -208,7 +208,8 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
               {entities.map((e) => (
                 <li key={`${e.kind}:${e.id}`}>
                   <Button
-                    variant={selected?.kind === e.kind && selected.id === e.id ? 'primary' : 'secondary'}
+                    variant={selected?.kind === e.kind && selected.id === e.id ? 'secondary' : 'ghost'}
+                    aria-pressed={selected?.kind === e.kind && selected.id === e.id}
                     data-testid={`refs-entity-${e.kind}-${e.id}`}
                     className="w-full justify-start text-left"
                     onClick={() => void select(e)}

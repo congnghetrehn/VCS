@@ -9,7 +9,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { Button, buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { ScreenThumbnail } from './hmi-shared.js';
 
@@ -92,11 +92,11 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
       <div className="mt-3 flex flex-wrap gap-2">
         {/* Điều hướng SPA (không link href reload toàn trang: mất
             clipboard phiên designer + nối lại WS — gate P6.4.3). */}
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/symbols`); }}>{t(lang, 'hmi.ws.symbols')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/trends`); }}>{t(lang, 'hmi.trend.title')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/faceplates`); }}>{t(lang, 'hmi.ws.faceplates')}</button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/symbols`); }}>{t(lang, 'hmi.ws.symbols')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/trends`); }}>{t(lang, 'hmi.trend.title')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/faceplates`); }}>{t(lang, 'hmi.ws.faceplates')}</Button>
       </div>
       {error !== null && (
         <div className="mt-3"><Alert level="error" lang={lang}>{error}</Alert></div>
@@ -160,15 +160,15 @@ export default function HmiWorkspaceView(props: RouteViewProps) {
               )}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={buttonClassName('primary')} data-testid={`hmi-open-runtime-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}`); }}>
+              <Button data-testid={`hmi-open-runtime-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}`); }}>
                 {t(lang, 'hmi.ws.openRuntime')}
-              </button>
-              <button type="button" className={buttonClassName()} data-testid={`hmi-open-designer-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/designer/${s.id}`); }}>
+              </Button>
+              <Button variant="ghost" data-testid={`hmi-open-designer-${s.id}`} onClick={() => { props.navigate(`/p/${projectId}/hmi/designer/${s.id}`); }}>
                 {t(lang, 'hmi.ws.openDesigner')}
-              </button>
-              <button type="button" className={buttonClassName('ghost')} onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}?kiosk=1`); }}>
+              </Button>
+              <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/runtime/${s.id}?kiosk=1`); }}>
                 {t(lang, 'hmi.ws.kiosk')}
-              </button>
+              </Button>
             </div>
           </article>
         ))}

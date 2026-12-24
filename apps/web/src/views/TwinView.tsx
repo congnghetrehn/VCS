@@ -43,7 +43,7 @@ import { useSharedSelectionStore } from '../selection/selection-store.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { useSimStore } from '../store.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import {
   evaluateTwinBehaviors,
   formatTwinValue,
@@ -739,6 +739,9 @@ export default function TwinView(props: RouteViewProps) {
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="twin-view">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <p className="text-[11px] font-bold tracking-wider text-group-control uppercase">
+            {t(lang, 'menu.group.control')}
+          </p>
           <h1 data-route-focus className="text-xl font-bold">
             {t(lang, 'twin.title')}
           </h1>
@@ -746,18 +749,14 @@ export default function TwinView(props: RouteViewProps) {
         </div>
         <div className="flex gap-2">
           {fallback === null ? (
-            <button
-              type="button"
-              className={buttonClassName('secondary')}
+            <Button
               data-testid="twin-show-list"
               onClick={() => { setFallback('forced'); }}
             >
               {t(lang, 'twin.showList')}
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className={buttonClassName('secondary')}
+            <Button
               data-testid="twin-show-canvas"
               onClick={() => {
                 setFallback(null);
@@ -765,11 +764,9 @@ export default function TwinView(props: RouteViewProps) {
               }}
             >
               {t(lang, 'twin.showCanvas')}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={buttonClassName('secondary')}
+          <Button variant="ghost"
             data-testid="twin-refresh"
             onClick={() => {
               setValidationDto(null);
@@ -779,7 +776,7 @@ export default function TwinView(props: RouteViewProps) {
             }}
           >
             {t(lang, 'twin.refresh')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -1004,14 +1001,12 @@ export default function TwinView(props: RouteViewProps) {
                   )}
                 </dl>
                   {selected.equipment !== undefined && (
-                    <button
-                      type="button"
-                      className={`${buttonClassName('primary')} mt-3`}
+                    <Button variant="primary"
                       data-testid="twin-open-faceplate"
                       onClick={() => { setFaceplateEquipment(selected.equipment ?? null); }}
-                    >
+                     className="mt-3">
                       {t(lang, 'twin.openFaceplate')}
-                    </button>
+                    </Button>
                   )}
                 </>
               )}
@@ -1039,9 +1034,7 @@ export default function TwinView(props: RouteViewProps) {
                   .join(' · ')}`}
           </p>
           <div className="mt-3 flex flex-wrap items-end gap-2">
-            <button
-              type="button"
-              className={buttonClassName('secondary')}
+            <Button
               data-testid="twin-isolate-selected"
               disabled={selectedId === null}
               onClick={() => {
@@ -1052,10 +1045,8 @@ export default function TwinView(props: RouteViewProps) {
               }}
             >
               {t(lang, 'twin.view.isolateSelected')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName('secondary')}
+            </Button>
+            <Button
               data-testid="twin-hide-selected"
               disabled={selectedId === null}
               onClick={() => {
@@ -1070,10 +1061,8 @@ export default function TwinView(props: RouteViewProps) {
               }}
             >
               {t(lang, 'twin.view.hideSelected')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName('secondary')}
+            </Button>
+            <Button variant="ghost"
               data-testid="twin-show-all"
               onClick={() => {
                 setIsolatedNodeIds(null);
@@ -1082,7 +1071,7 @@ export default function TwinView(props: RouteViewProps) {
               }}
             >
               {t(lang, 'twin.view.showAll')}
-            </button>
+            </Button>
             <label className="block text-sm">
               {t(lang, 'twin.view.isolateInstance')}
               <select
@@ -1133,18 +1122,14 @@ export default function TwinView(props: RouteViewProps) {
                           {t(lang, 'twin.detail.internal')}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        className={buttonClassName('secondary')}
+                      <Button variant="ghost"
                         data-testid={`twin-bookmark-apply-${bookmark.id}`}
                         onClick={() => { applyBookmark(bookmark); }}
                       >
                         {t(lang, 'twin.bookmark.apply')}
-                      </button>
+                      </Button>
                       {isEngineer && (
-                        <button
-                          type="button"
-                          className={buttonClassName('secondary')}
+                        <Button variant="danger-outline"
                           data-testid={`twin-bookmark-delete-${bookmark.id}`}
                           disabled={bookmarkBusy}
                           onClick={() => {
@@ -1157,7 +1142,7 @@ export default function TwinView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'twin.bookmark.delete')}
-                        </button>
+                        </Button>
                       )}
                     </li>
                   ))}
@@ -1188,15 +1173,13 @@ export default function TwinView(props: RouteViewProps) {
                     />
                     {t(lang, 'twin.bookmark.internal')}
                   </label>
-                  <button
-                    type="button"
-                    className={buttonClassName('primary')}
+                  <Button variant="primary"
                     data-testid="twin-bookmark-save"
                     disabled={bookmarkBusy}
                     onClick={saveCurrentBookmark}
                   >
                     {t(lang, 'twin.bookmark.save')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {bookmarkNotice !== null && (
@@ -1233,24 +1216,20 @@ export default function TwinView(props: RouteViewProps) {
                 </label>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  className={buttonClassName('secondary')}
+                <Button
                   data-testid="twin-measure-use-a"
                   disabled={selectedId === null}
                   onClick={() => { useSelectedForMeasure('A'); }}
                 >
                   {t(lang, 'twin.measure.useSelectedA')}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClassName('secondary')}
+                </Button>
+                <Button
                   data-testid="twin-measure-use-b"
                   disabled={selectedId === null}
                   onClick={() => { useSelectedForMeasure('B'); }}
                 >
                   {t(lang, 'twin.measure.useSelectedB')}
-                </button>
+                </Button>
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -1309,10 +1288,8 @@ export default function TwinView(props: RouteViewProps) {
                       <p className="text-sm font-medium">{t(lang, 'twin.mapping.suggestions')}</p>
                       <div className="mt-1 flex flex-wrap gap-2">
                         {(mappingCatalog?.suggestions[selected.id] ?? []).map((suggestion) => (
-                          <button
+                          <Button variant="ghost"
                             key={`${suggestion.kind}:${suggestion.target}`}
-                            type="button"
-                            className={buttonClassName('secondary')}
                             data-testid={`twin-suggestion-${suggestion.kind}-${suggestion.target}`}
                             disabled={!isEngineer}
                             onClick={() => {
@@ -1321,7 +1298,7 @@ export default function TwinView(props: RouteViewProps) {
                           >
                             {suggestion.kind}: {suggestion.target} ({String(suggestion.score)}{' '}
                             {suggestion.reason})
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </div>
@@ -1478,9 +1455,7 @@ export default function TwinView(props: RouteViewProps) {
                         {t(lang, 'twin.mapping.confirm')}
                       </label>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          className={buttonClassName('secondary')}
+                        <Button
                           data-testid="twin-mapping-validate"
                           disabled={mappingBusy}
                           onClick={() =>
@@ -1499,10 +1474,8 @@ export default function TwinView(props: RouteViewProps) {
                           }
                         >
                           {t(lang, 'twin.editor.validate')}
-                        </button>
-                        <button
-                          type="button"
-                          className={buttonClassName('primary')}
+                        </Button>
+                        <Button variant="primary"
                           data-testid="twin-mapping-save"
                           disabled={mappingBusy || !mappingConfirmed || dto.etag === undefined}
                           onClick={() =>
@@ -1524,7 +1497,7 @@ export default function TwinView(props: RouteViewProps) {
                           }
                         >
                           {t(lang, 'twin.mapping.save')}
-                        </button>
+                        </Button>
                       </div>
                     </>
                   )}
@@ -1625,18 +1598,14 @@ export default function TwinView(props: RouteViewProps) {
             />
             <div className="mt-2 flex flex-wrap gap-2">
               {yamlDraft === '' && (
-                <button
-                  type="button"
-                  className={buttonClassName('secondary')}
+                <Button variant="ghost"
                   data-testid="twin-editor-template"
                   onClick={() => { setYamlDraft(TEMPLATE_YAML); }}
                 >
                   {t(lang, 'twin.editor.template')}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className={buttonClassName('secondary')}
+              <Button
                 data-testid="twin-editor-validate"
                 disabled={editorBusy || yamlDraft.trim() === ''}
                 onClick={() =>
@@ -1647,10 +1616,8 @@ export default function TwinView(props: RouteViewProps) {
                 }
               >
                 {t(lang, 'twin.editor.validate')}
-              </button>
-              <button
-                type="button"
-                className={buttonClassName('primary')}
+              </Button>
+              <Button variant="primary"
                 data-testid="twin-editor-save"
                 disabled={editorBusy || yamlDraft.trim() === ''}
                 onClick={() =>
@@ -1664,7 +1631,7 @@ export default function TwinView(props: RouteViewProps) {
                 }
               >
                 {editorBusy ? t(lang, 'twin.editor.saving') : t(lang, 'twin.editor.save')}
-              </button>
+              </Button>
             </div>
             {editorNotice !== null && (
               <p className="mt-2 text-sm" data-testid="twin-editor-notice">

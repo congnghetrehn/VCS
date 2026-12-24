@@ -123,10 +123,10 @@ export function PlcEditor({ value, theme, onChange }: PlcEditorProps) {
 
   if (failed) {
     return (
-      <div className="border border-gray-300 p-4 dark:border-gray-700" role="alert">
+      <div className="border border-line p-4" role="alert">
         Không tải được editor (Monaco). Thử tải lại trang.
       </div>
     );
   }
-  return <div ref={containerRef} className="min-h-[320px] flex-1 border border-gray-300 dark:border-gray-700" data-testid="plc-editor" />;
+  return <div ref={containerRef} className="min-h-[320px] flex-1 border border-line" data-testid="plc-editor" />;
 }

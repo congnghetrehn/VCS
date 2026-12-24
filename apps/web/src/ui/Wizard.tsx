@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from './Button.js';
 
 export interface WizardStep {
   id: string;
@@ -43,42 +44,38 @@ export function Wizard(props: WizardProps) {
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         {props.onCancel !== undefined && (
-          <button
-            type="button"
+          <Button variant="ghost"
             data-testid="wizard-cancel"
-            className="min-h-11 rounded border border-line px-4"
+
             onClick={props.onCancel}
           >
             {t(props.lang, 'ui.confirm.cancel')}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button variant="ghost"
           data-testid="wizard-back"
           disabled={index === 0}
-          className="min-h-11 rounded border border-line px-4 disabled:opacity-50"
+
           onClick={() => {
             setIndex((i) => Math.max(0, i - 1));
           }}
         >
           {t(props.lang, 'ui.wizard.back')}
-        </button>
+        </Button>
         {last ? (
-          <button
-            type="button"
+          <Button variant="primary"
             data-testid="wizard-finish"
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+
             onClick={() => {
               if (step.validate === undefined || step.validate()) props.onFinish();
             }}
           >
             {t(props.lang, 'ui.wizard.finish')}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button variant="primary"
             data-testid="wizard-next"
-            className="min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+
             onClick={() => {
               if (step.validate === undefined || step.validate()) {
                 setIndex((i) => Math.min(props.steps.length - 1, i + 1));
@@ -86,7 +83,7 @@ export function Wizard(props: WizardProps) {
             }}
           >
             {t(props.lang, 'ui.wizard.next')}
-          </button>
+          </Button>
         )}
       </div>
     </section>

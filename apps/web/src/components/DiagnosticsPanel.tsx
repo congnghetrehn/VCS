@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
 import { DiagnosticList } from '../ui/DiagnosticList.js';
+import { Button } from '../ui/Button.js';
 
 export function DiagnosticsPanel({ lang }: { lang: Lang }) {
   const s = useSimSnapshot();
@@ -14,19 +15,18 @@ export function DiagnosticsPanel({ lang }: { lang: Lang }) {
   return (
     <section
       aria-label={t(lang, 'diag.title')}
-      className="border-t border-gray-300 px-4 py-2 dark:border-gray-700"
+      className="border-t border-line px-4 py-2"
       data-testid="diagnostics-panel"
     >
-      <button
+      <Button variant="ghost"
         aria-expanded={open}
         data-testid="diagnostics-toggle"
         onClick={() => {
           setOpen((o) => !o);
         }}
-        type="button"
       >
         {t(lang, 'diag.title')} ({s.diagnostics.length})
-      </button>
+      </Button>
       {open &&
         (s.diagnostics.length === 0 ? (
           <p>{t(lang, 'diag.empty')}</p>

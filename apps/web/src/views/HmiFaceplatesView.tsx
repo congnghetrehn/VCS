@@ -8,7 +8,7 @@ import { FaceplatePopup } from '../components/FaceplatePopup.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 
 export default function HmiFaceplatesView(props: RouteViewProps) {
@@ -45,15 +45,15 @@ export default function HmiFaceplatesView(props: RouteViewProps) {
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'hmi.faceplate.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'hmi.faceplate.subtitle')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>
           {t(lang, 'hmi.ws.title')}
-        </button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/trends`); }}>
+        </Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/trends`); }}>
           {t(lang, 'hmi.trend.title')}
-        </button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>
+        </Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>
           {t(lang, 'hmi.ws.operatorLog')}
-        </button>
+        </Button>
       </div>
       <label className="mt-4 flex max-w-sm flex-col gap-1 text-sm">
         {t(lang, 'hmi.faceplate.search')}
@@ -84,14 +84,12 @@ export default function HmiFaceplatesView(props: RouteViewProps) {
             <p className="mt-1 text-sm" data-testid={`faceplate-card-state-${f.equipmentId}`}>
               {f.readOnly ? t(lang, 'hmi.faceplate.readOnlyShort') : t(lang, 'hmi.faceplate.operable')}
             </p>
-            <button
-              type="button"
-              className={`${buttonClassName()} mt-2`}
+            <Button
               data-testid={`faceplate-open-${f.equipmentId}`}
               onClick={() => { setOpenId(f.equipmentId); }}
-            >
+             className="mt-2">
               {t(lang, 'hmi.faceplate.open')}
-            </button>
+            </Button>
           </article>
         ))}
       </div>

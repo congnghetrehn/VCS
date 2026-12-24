@@ -19,6 +19,7 @@ import {
   type ValidateResult,
 } from '../api/import.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -239,25 +240,24 @@ export function ImportWizard({ lang }: { lang: Lang }) {
           <li
             key={s.n}
             data-testid={`import-step-${String(s.n)}`}
-            className={s.n === step ? 'font-bold underline' : s.n < step ? 'text-gray-500' : undefined}
+            className={s.n === step ? 'font-bold underline' : s.n < step ? 'text-muted' : undefined}
           >
             {s.label}
           </li>
         ))}
       </ol>
       {error !== null && (
-        <div className="mb-2 bg-red-100 px-4 py-1 text-red-800 dark:bg-red-900 dark:text-red-100" role="alert">
+        <div className="mb-2 bg-err-bg px-4 py-1 text-err" role="alert">
           <span data-testid="import-error">
             {t(lang, 'import.error')}: {error}
           </span>{' '}
-          <button
+          <Button
             onClick={() => {
               setError(null);
             }}
-            type="button"
           >
             {t(lang, 'error.dismiss')}
-          </button>
+          </Button>
         </div>
       )}
       {busy && <p data-testid="import-loading">{t(lang, 'import.loading')}</p>}
@@ -277,12 +277,12 @@ export function ImportWizard({ lang }: { lang: Lang }) {
               }}
             />
           </label>
-          <p className="text-sm text-gray-500">{t(lang, 'import.fileHint')}</p>
+          <p className="text-sm text-muted">{t(lang, 'import.fileHint')}</p>
           <p className="text-sm">
             <a data-testid="import-download-template" href="/api/v1/import/template" download="io-list-template.xlsx">
               {t(lang, 'import.downloadTemplate')}
             </a>{' '}
-            <span className="text-gray-500">{t(lang, 'import.downloadTemplateHint')}</span>
+            <span className="text-muted">{t(lang, 'import.downloadTemplateHint')}</span>
           </p>
           {fileName !== '' && (
             <p data-testid="import-file-name">{fileName}</p>
@@ -308,12 +308,12 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </label>
           )}
           <div className="flex gap-2">
-            <button data-testid="import-next-1" disabled={busy || sessionId === null} onClick={() => void goStep2()} type="button">
+            <Button variant="primary" data-testid="import-next-1" disabled={busy || sessionId === null} onClick={() => void goStep2()}>
               {t(lang, 'import.next')}
-            </button>
-            <button data-testid="import-cancel" disabled={busy || sessionId === null} onClick={() => void onCancel()} type="button">
+            </Button>
+            <Button variant="ghost" data-testid="import-cancel" disabled={busy || sessionId === null} onClick={() => void onCancel()}>
               {t(lang, 'import.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -331,7 +331,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             {t(lang, 'import.columns')}: <span data-testid="import-columns">{sheetData.columns.join(', ')}</span>
           </p>
           <h3>{t(lang, 'import.preview')}</h3>
-          <div className="max-h-96 overflow-auto border border-gray-300 dark:border-gray-700">
+          <div className="max-h-96 overflow-auto border border-line">
             <table data-testid="import-preview">
               <thead>
                 <tr>
@@ -357,15 +357,15 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </table>
           </div>
           <div className="flex gap-2">
-            <button data-testid="import-back-2" disabled={busy} onClick={() => { setStep(1); }} type="button">
+            <Button variant="ghost" data-testid="import-back-2" disabled={busy} onClick={() => { setStep(1); }}>
               {t(lang, 'import.back')}
-            </button>
-            <button data-testid="import-next-2" disabled={busy} onClick={() => void goStep3()} type="button">
+            </Button>
+            <Button variant="primary" data-testid="import-next-2" disabled={busy} onClick={() => void goStep3()}>
               {t(lang, 'import.next')}
-            </button>
-            <button data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()} type="button">
+            </Button>
+            <Button variant="ghost" data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()}>
               {t(lang, 'import.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -426,9 +426,9 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </div>
           )}
           <div className="flex gap-2">
-            <button data-testid="import-apply-mapping" disabled={busy} onClick={() => void onApplyMapping()} type="button">
+            <Button data-testid="import-apply-mapping" disabled={busy} onClick={() => void onApplyMapping()}>
               {t(lang, 'import.applyMapping')}
-            </button>
+            </Button>
           </div>
           <p>
             {t(lang, 'import.records')}: <span data-testid="import-total-rows">{mappingData.totalRows}</span>
@@ -437,7 +437,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             {' · '}
             {t(lang, 'import.mapping')}: {mappingData.profile.name}
           </p>
-          <div className="max-h-64 overflow-auto border border-gray-300 dark:border-gray-700">
+          <div className="max-h-64 overflow-auto border border-line">
             <table data-testid="import-records-preview">
               <thead>
                 <tr>
@@ -458,15 +458,15 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </table>
           </div>
           <div className="flex gap-2">
-            <button data-testid="import-back-3" disabled={busy} onClick={() => { setStep(2); }} type="button">
+            <Button variant="ghost" data-testid="import-back-3" disabled={busy} onClick={() => { setStep(2); }}>
               {t(lang, 'import.back')}
-            </button>
-            <button data-testid="import-next-3" disabled={busy} onClick={() => void goStep4()} type="button">
+            </Button>
+            <Button variant="primary" data-testid="import-next-3" disabled={busy} onClick={() => void goStep4()}>
               {t(lang, 'import.next')}
-            </button>
-            <button data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()} type="button">
+            </Button>
+            <Button variant="ghost" data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()}>
               {t(lang, 'import.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -526,7 +526,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
           {filteredDiagnostics.length === 0 ? (
             <p>{t(lang, 'import.noDiagnostics')}</p>
           ) : (
-            <div className="max-h-64 overflow-auto border border-gray-300 dark:border-gray-700">
+            <div className="max-h-64 overflow-auto border border-line">
               <table data-testid="import-diag-table">
                 <thead>
                   <tr>
@@ -545,7 +545,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
                       onClick={() => {
                         setSelectedDiag(d);
                       }}
-                      className={selectedDiag === d ? 'bg-yellow-100 dark:bg-yellow-900' : undefined}
+                      className={selectedDiag === d ? 'bg-row-selected' : undefined}
                     >
                       <td>{d.severity}</td>
                       <td>{d.code}</td>
@@ -553,19 +553,18 @@ export function ImportWizard({ lang }: { lang: Lang }) {
                       <td>{d.message}</td>
                       <td>
                         {d.code === 'IO-W002' && d.line !== undefined && (
-                          <button
+                          <Button variant="ghost"
                             data-testid={`import-quickfix-${String(d.line)}`}
                             disabled={busy || validateData.acceptedCleanRows.includes(d.line)}
                             onClick={(e) => {
                               e.stopPropagation();
                               void onQuickfix(d.line as number);
                             }}
-                            type="button"
                           >
                             {validateData.acceptedCleanRows.includes(d.line)
                               ? t(lang, 'import.quickfixDone')
                               : t(lang, 'import.quickfix')}
-                          </button>
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -590,7 +589,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </div>
           )}
           <h4>{t(lang, 'import.preview')}</h4>
-          <div className="max-h-64 overflow-auto border border-gray-300 dark:border-gray-700">
+          <div className="max-h-64 overflow-auto border border-line">
             <table data-testid="import-preview-step4">
               <thead>
                 <tr>
@@ -608,7 +607,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
                       key={fileRow}
                       id={`import-preview-row-${String(fileRow)}`}
                       className={
-                        selectedLine === fileRow ? 'bg-yellow-100 dark:bg-yellow-900' : undefined
+                        selectedLine === fileRow ? 'bg-row-selected' : undefined
                       }
                     >
                       <td>{fileRow}</td>
@@ -622,15 +621,15 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             </table>
           </div>
           <div className="flex gap-2">
-            <button data-testid="import-back-4" disabled={busy} onClick={() => { setStep(3); }} type="button">
+            <Button variant="ghost" data-testid="import-back-4" disabled={busy} onClick={() => { setStep(3); }}>
               {t(lang, 'import.back')}
-            </button>
-            <button data-testid="import-next-4" disabled={busy} onClick={() => void goStep5()} type="button">
+            </Button>
+            <Button variant="primary" data-testid="import-next-4" disabled={busy} onClick={() => void goStep5()}>
               {t(lang, 'import.next')}
-            </button>
-            <button data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()} type="button">
+            </Button>
+            <Button variant="ghost" data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()}>
               {t(lang, 'import.cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -647,7 +646,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             {' · '}
             {t(lang, 'import.unchanged')}: <span data-testid="import-diff-unchanged">{diffData.unchanged.length}</span>
           </p>
-          <div className="max-h-64 overflow-auto border border-gray-300 dark:border-gray-700">
+          <div className="max-h-64 overflow-auto border border-line">
             <table data-testid="import-diff-table">
               <thead>
                 <tr>
@@ -669,15 +668,15 @@ export function ImportWizard({ lang }: { lang: Lang }) {
           </div>
           {commitData === null ? (
             <div className="flex gap-2">
-              <button data-testid="import-back-5" disabled={busy} onClick={() => { setStep(4); }} type="button">
+              <Button variant="ghost" data-testid="import-back-5" disabled={busy} onClick={() => { setStep(4); }}>
                 {t(lang, 'import.back')}
-              </button>
-              <button data-testid="import-commit" disabled={busy} onClick={() => void onCommit()} type="button">
+              </Button>
+              <Button variant="primary" data-testid="import-commit" disabled={busy} onClick={() => void onCommit()}>
                 {t(lang, 'import.commit')}
-              </button>
-              <button data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()} type="button">
+              </Button>
+              <Button variant="ghost" data-testid="import-cancel" disabled={busy} onClick={() => void onCancel()}>
                 {t(lang, 'import.cancel')}
-              </button>
+              </Button>
             </div>
           ) : (
             <div>
@@ -689,15 +688,14 @@ export function ImportWizard({ lang }: { lang: Lang }) {
               <p data-testid="import-restart-banner" role="alert">
                 {t(lang, 'import.restartBanner')}
               </p>
-              <button
+              <Button variant="ghost"
                 data-testid="import-restart"
                 onClick={() => {
                   resetAll();
                 }}
-                type="button"
               >
                 {t(lang, 'import.cancel')}
-              </button>
+              </Button>
             </div>
           )}
         </div>

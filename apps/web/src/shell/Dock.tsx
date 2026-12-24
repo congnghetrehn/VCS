@@ -37,6 +37,7 @@ export function Dock({ lang, onJump }: { lang: Lang; onJump?: (url: string) => v
         <IconButton variant="ghost"
           data-testid="dock-collapse"
           aria-label={t(lang, 'shell.dock.toggle')}
+          title={t(lang, 'shell.dock.toggle')}
           aria-expanded={shell.dockOpen}
           className="ml-auto"
           onClick={() => {

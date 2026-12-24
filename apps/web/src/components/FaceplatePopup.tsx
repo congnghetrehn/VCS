@@ -23,7 +23,7 @@ import { shellCommand } from '../shell/shell-connection.js';
 import { useSharedSelectionStore } from '../selection/selection-store.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { TrendChart } from './TrendChart.js';
 
@@ -214,15 +214,13 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
               </p>
             )}
           </div>
-          <button
+          <Button variant="ghost"
             ref={closeRef}
-            type="button"
-            className={buttonClassName()}
             data-testid="faceplate-close"
             onClick={props.onClose}
           >
             {t(lang, 'hmi.faceplate.close')}
-          </button>
+          </Button>
         </div>
 
         {!connected && (
@@ -280,9 +278,7 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
                 const armedReady = armed && armedReadyId === command.id;
                 return (
                   <span key={command.id} className="flex flex-col gap-1">
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button variant={command.dangerous ? (armed ? 'danger' : 'danger-outline') : 'secondary'}
                       data-testid={`faceplate-cmd-${command.id}`}
                       disabled={!command.enabled || !connected || (command.dangerous && armed && !armedReady)}
                       title={command.reasonText?.[lang] ?? command.tag ?? ''}
@@ -297,7 +293,7 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
                       }}
                     >
                       {armed ? t(lang, 'hmi.confirm.sure') : command.label[lang]}
-                    </button>
+                    </Button>
                     {!command.enabled && command.reasonText !== undefined && (
                       <span className="max-w-56 text-xs text-muted" data-testid={`faceplate-reason-${command.id}`}>
                         {command.reasonText[lang]}
@@ -344,15 +340,14 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
                       onChange={(e) => { setSetpointText(e.target.value); }}
                     />
                   </label>
-                  <button
+                  <Button variant={command.dangerous ? (armed ? 'danger' : 'danger-outline') : 'secondary'}
                     type="submit"
-                    className={buttonClassName()}
                     data-testid={`faceplate-cmd-${command.id}`}
                     disabled={!command.enabled || !connected || (command.dangerous && armed && !armedReady)}
                     title={command.reasonText?.[lang] ?? command.tag ?? ''}
                   >
                     {armed ? t(lang, 'hmi.confirm.sure') : t(lang, 'hmi.faceplate.apply')}
-                  </button>
+                  </Button>
                   {!command.enabled && command.reasonText !== undefined && (
                     <span className="text-xs text-muted" data-testid={`faceplate-reason-${command.id}`}>
                       {command.reasonText[lang]}
@@ -365,14 +360,12 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
             <div className="mt-5" data-testid="faceplate-trend">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-semibold">{t(lang, 'hmi.faceplate.trend')}</h3>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                <Button variant="ghost"
                   data-testid="faceplate-open-trends"
                   onClick={() => { props.navigate(`/p/${props.projectId}/hmi/trends`); }}
                 >
                   {t(lang, 'hmi.faceplate.openTrends')}
-                </button>
+                </Button>
               </div>
               {chartPens.length === 0 ? (
                 <p className="mt-2 text-sm text-muted">{t(lang, 'hmi.faceplate.noTrendPens')}</p>

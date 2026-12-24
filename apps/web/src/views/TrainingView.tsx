@@ -35,8 +35,9 @@ import { useShellStore } from '../shell/shell-store.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
+import { Plus, RefreshCw } from 'lucide-react';
 
 export default function TrainingView(props: RouteViewProps) {
   const lang = props.lang;
@@ -127,6 +128,9 @@ export default function TrainingView(props: RouteViewProps) {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="training-view">
+      <p className="text-[11px] font-bold tracking-wider text-group-training uppercase">
+        {t(lang, 'menu.group.training')}
+      </p>
       <h1 data-route-focus className="text-xl font-bold">
         {t(lang, 'training.title')}
       </h1>
@@ -248,9 +252,7 @@ export default function TrainingView(props: RouteViewProps) {
               {t(lang, 'training.official')}
             </label>
             )}
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button variant="primary"
               data-testid="training-create"
               disabled={busy || scenarioId === ''}
               onClick={() => {
@@ -272,19 +274,19 @@ export default function TrainingView(props: RouteViewProps) {
                 });
               }}
             >
+              <Plus aria-hidden="true" size={16} />
               {t(lang, 'training.create')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName()}
+            </Button>
+            <Button variant="ghost"
               data-testid="training-refresh"
               disabled={busy}
               onClick={() => {
                 void run(reload);
               }}
             >
+              <RefreshCw aria-hidden="true" size={16} />
               {t(lang, 'training.refresh')}
-            </button>
+            </Button>
           </div>
           {!snap.officialAllowed && (
             <p className="mt-2 text-sm text-muted">{t(lang, 'training.officialLocked')}</p>
@@ -319,16 +321,14 @@ export default function TrainingView(props: RouteViewProps) {
                       {s.scorePercent !== undefined ? `${String(s.scorePercent)}%` : '—'}
                     </td>
                     <td className="p-2">
-                      <button
-                        type="button"
-                        className={buttonClassName()}
+                      <Button
                         data-testid={`training-open-${s.id}`}
                         onClick={() => {
                           openDetail(s.id);
                         }}
                       >
                         {t(lang, 'training.open')}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}
@@ -370,9 +370,7 @@ export default function TrainingView(props: RouteViewProps) {
                 ))}
               </ul>
               <div className="mt-4 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                <Button variant="primary"
                   data-testid="training-finish"
                   disabled={busy || detail.session.state !== 'running'}
                   onClick={() => {
@@ -387,10 +385,8 @@ export default function TrainingView(props: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'training.finish')}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                </Button>
+                <Button variant="danger-outline"
                   data-testid="training-abort"
                   disabled={busy || detail.session.state !== 'running'}
                   onClick={() => {
@@ -402,10 +398,8 @@ export default function TrainingView(props: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'training.abort')}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                </Button>
+                <Button
                   data-testid="training-replay"
                   disabled={busy}
                   onClick={() => {
@@ -422,7 +416,7 @@ export default function TrainingView(props: RouteViewProps) {
                   }}
                 >
                   {t(lang, 'training.replay')}
-                </button>
+                </Button>
               </div>
 
               {detail.origin !== null && (
@@ -497,9 +491,7 @@ export default function TrainingView(props: RouteViewProps) {
                           {t(lang, 'training.dueMs')}{' '}
                           {st.effectiveDueMs === null ? '—' : String(st.effectiveDueMs)}
                         </span>
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        <Button
                           data-testid={`training-timeline-trigger-${String(st.index)}`}
                           disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
                           onClick={() => {
@@ -507,10 +499,8 @@ export default function TrainingView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'training.trigger')}
-                        </button>
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        </Button>
+                        <Button variant="ghost"
                           data-testid={`training-timeline-defer-${String(st.index)}`}
                           disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
                           onClick={() => {
@@ -518,10 +508,8 @@ export default function TrainingView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'training.defer')}
-                        </button>
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        </Button>
+                        <Button variant="ghost"
                           data-testid={`training-timeline-skip-${String(st.index)}`}
                           disabled={busy || st.state === 'triggered' || st.state === 'skipped'}
                           onClick={() => {
@@ -529,7 +517,7 @@ export default function TrainingView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'training.skip')}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -542,16 +530,16 @@ export default function TrainingView(props: RouteViewProps) {
                       {t(lang, 'training.fault')}
                       <input className={inputClassName} data-testid="training-fault-name" value={fault} onChange={(e) => { setFault(e.target.value); }} />
                     </label>
-                    <button type="button" className={buttonClassName()} data-testid="training-fault-inject" disabled={busy || equipment.trim() === '' || fault.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.inject', equipment: equipment.trim(), fault: fault.trim() }); }}>
+                    <Button data-testid="training-fault-inject" disabled={busy || equipment.trim() === '' || fault.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.inject', equipment: equipment.trim(), fault: fault.trim() }); }}>
                       {t(lang, 'training.faultInject')}
-                    </button>
+                    </Button>
                     <label className="flex flex-col gap-1 text-sm">
                       {t(lang, 'training.faultId')}
                       <input className={inputClassName} data-testid="training-fault-id" value={faultId} onChange={(e) => { setFaultId(e.target.value); }} />
                     </label>
-                    <button type="button" className={buttonClassName()} data-testid="training-fault-clear" disabled={busy || faultId.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.clear', faultId: faultId.trim() }); }}>
+                    <Button variant="ghost" data-testid="training-fault-clear" disabled={busy || faultId.trim() === ''} onClick={() => { sendInstructor({ kind: 'fault.clear', faultId: faultId.trim() }); }}>
                       {t(lang, 'training.faultClear')}
-                    </button>
+                    </Button>
                   </div>
                   <div className="mt-3 flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1 text-sm">
@@ -562,9 +550,7 @@ export default function TrainingView(props: RouteViewProps) {
                       {t(lang, 'training.sourceValue')}
                       <input className={inputClassName} data-testid="training-source-value" value={sourceValue} onChange={(e) => { setSourceValue(e.target.value); }} />
                     </label>
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button
                       data-testid="training-source-set"
                       disabled={busy || sourceTag.trim() === ''}
                       onClick={() => {
@@ -574,31 +560,29 @@ export default function TrainingView(props: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'training.sourceSet')}
-                    </button>
-                    <button type="button" className={buttonClassName()} data-testid="training-freeze" disabled={busy || detail.frozen} onClick={() => { sendInstructor({ kind: 'freeze' }); }}>
+                    </Button>
+                    <Button data-testid="training-freeze" disabled={busy || detail.frozen} onClick={() => { sendInstructor({ kind: 'freeze' }); }}>
                       {t(lang, 'training.freeze')}
-                    </button>
-                    <button type="button" className={buttonClassName()} data-testid="training-unfreeze" disabled={busy || !detail.frozen} onClick={() => { sendInstructor({ kind: 'unfreeze' }); }}>
+                    </Button>
+                    <Button variant="ghost" data-testid="training-unfreeze" disabled={busy || !detail.frozen} onClick={() => { sendInstructor({ kind: 'unfreeze' }); }}>
                       {t(lang, 'training.unfreeze')}
-                    </button>
+                    </Button>
                   </div>
                   <div className="mt-3 flex flex-wrap items-end gap-2">
                     <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm">
                       {t(lang, 'training.message')}
                       <input className={inputClassName} data-testid="training-message-text" value={msgText} onChange={(e) => { setMsgText(e.target.value); }} />
                     </label>
-                    <button type="button" className={buttonClassName()} data-testid="training-message-send" disabled={busy || msgText.trim() === ''} onClick={() => { sendInstructor({ kind: 'message', text: msgText.trim() }); setMsgText(''); }}>
+                    <Button variant="primary" data-testid="training-message-send" disabled={busy || msgText.trim() === ''} onClick={() => { sendInstructor({ kind: 'message', text: msgText.trim() }); setMsgText(''); }}>
                       {t(lang, 'training.messageSend')}
-                    </button>
+                    </Button>
                   </div>
                   <div className="mt-3 flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1 text-sm">
                       {t(lang, 'training.checkpointLabel')}
                       <input className={inputClassName} data-testid="training-checkpoint-label" value={checkpointLabel} onChange={(e) => { setCheckpointLabel(e.target.value); }} />
                     </label>
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button
                       data-testid="training-checkpoint-create"
                       disabled={busy}
                       onClick={() => {
@@ -611,7 +595,7 @@ export default function TrainingView(props: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'training.checkpointCreate')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -619,9 +603,7 @@ export default function TrainingView(props: RouteViewProps) {
               {!isTrainee && (
                 <div className="mt-5 border-t border-line pt-4" data-testid="training-mirror-section">
                   <h3 className="font-bold">{t(lang, 'training.mirror')}</h3>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  <Button variant="ghost"
                     data-testid="training-mirror-load"
                     disabled={busy}
                     onClick={() => {
@@ -632,7 +614,7 @@ export default function TrainingView(props: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'training.mirrorLoad')}
-                  </button>
+                  </Button>
                   {mirror !== null && (
                     <div className="mt-2 text-sm" data-testid="training-mirror">
                       <p>
@@ -669,9 +651,7 @@ export default function TrainingView(props: RouteViewProps) {
                         {cp.checkpointHash.slice(0, 12)}…
                       </span>
                       {canInstruct && (
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        <Button
                           data-testid={`training-checkpoint-restore-${cp.id}`}
                           disabled={busy}
                           onClick={() => {
@@ -684,11 +664,9 @@ export default function TrainingView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'training.checkpointRestore')}
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        type="button"
-                        className={buttonClassName()}
+                      <Button variant="ghost"
                         data-testid={`training-checkpoint-verify-${cp.id}`}
                         disabled={busy}
                         onClick={() => {
@@ -699,11 +677,9 @@ export default function TrainingView(props: RouteViewProps) {
                         }}
                       >
                         {t(lang, 'training.checkpointVerify')}
-                      </button>
+                      </Button>
                       {isEngineer && (
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        <Button variant="danger-outline"
                           data-testid={`training-checkpoint-delete-${cp.id}`}
                           disabled={busy || deleteReason.trim() === ''}
                           onClick={() => {
@@ -715,7 +691,7 @@ export default function TrainingView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'training.checkpointDelete')}
-                        </button>
+                        </Button>
                       )}
                     </li>
                   ))}
@@ -743,9 +719,7 @@ export default function TrainingView(props: RouteViewProps) {
                       {t(lang, 'training.commentAdd')}
                       <input className={inputClassName} data-testid="training-comment-body" value={commentBody} onChange={(e) => { setCommentBody(e.target.value); }} />
                     </label>
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button
                       data-testid="training-comment-add"
                       disabled={busy || commentBody.trim() === ''}
                       onClick={() => {
@@ -758,7 +732,7 @@ export default function TrainingView(props: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'training.commentAdd')}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -775,9 +749,7 @@ export default function TrainingView(props: RouteViewProps) {
                 )}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {canInstruct && (
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button variant="primary"
                       data-testid="training-debrief-generate"
                       disabled={busy || detail.session.state !== 'finished'}
                       onClick={() => {
@@ -789,11 +761,9 @@ export default function TrainingView(props: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'training.debriefGenerate')}
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  <Button
                     data-testid="training-debrief-view"
                     disabled={busy || detail.debrief === null}
                     onClick={() => {
@@ -805,10 +775,8 @@ export default function TrainingView(props: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'training.debriefView')}
-                  </button>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  </Button>
+                  <Button variant="ghost"
                     data-testid="training-debrief-download"
                     disabled={busy || detail.debrief === null}
                     onClick={() => {
@@ -825,10 +793,8 @@ export default function TrainingView(props: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'training.debriefDownload')}
-                  </button>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  </Button>
+                  <Button variant="ghost"
                     data-testid="training-debrief-verify"
                     disabled={busy || detail.debrief === null}
                     onClick={() => {
@@ -843,11 +809,9 @@ export default function TrainingView(props: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'training.debriefVerify')}
-                  </button>
+                  </Button>
                   {isEngineer && detail.debrief !== null && (
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button variant="danger-outline"
                       data-testid="training-debrief-delete"
                       disabled={busy || deleteReason.trim() === ''}
                       onClick={() => {
@@ -861,7 +825,7 @@ export default function TrainingView(props: RouteViewProps) {
                       }}
                     >
                       {t(lang, 'training.debriefDelete')}
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {verifyText !== null && (

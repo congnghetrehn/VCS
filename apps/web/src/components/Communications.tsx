@@ -21,6 +21,7 @@ import {
   s7CardState,
   type AgentState,
 } from '../adapter-cards.js';
+import { Button } from '../ui/Button.js';
 
 const STATE_DOT: Record<string, string> = {
   running: '●',
@@ -227,7 +228,7 @@ export function Communications({ lang }: { lang: Lang }) {
     <section aria-label={t(lang, 'comms.title')}>
       <h2>{t(lang, 'comms.title')}</h2>
       {error !== null && (
-        <p data-testid="comms-error" role="alert" className="mb-1 text-red-600">
+        <p data-testid="comms-error" role="alert" className="mb-1 text-err">
           {error}
         </p>
       )}
@@ -240,7 +241,7 @@ export function Communications({ lang }: { lang: Lang }) {
               <article
                 key={gw.id}
                 data-testid={`comms-gateway-${gw.id}`}
-                className={`border p-2 ${selected?.id === gw.id ? 'border-blue-500' : 'border-gray-300 dark:border-gray-700'}`}
+                className={`border p-2 ${selected?.id === gw.id ? 'border-accent bg-row-selected' : 'border-line'}`}
               >
                 <button
                   onClick={() => {
@@ -252,7 +253,7 @@ export function Communications({ lang }: { lang: Lang }) {
                   <span data-testid={`comms-state-${gw.id}`} title={gw.state}>
                     {STATE_DOT[gw.state] ?? '?'} {gw.id}
                   </span>{' '}
-                  <span className="text-sm text-gray-500">
+                  <span className="text-sm text-muted">
                     ({gw.kind === 'opcua-server' ? 'OPC UA' : gw.kind === 's7-server' ? 'S7 server' : 'Modbus'})
                   </span>
                 </button>
@@ -271,25 +272,24 @@ export function Communications({ lang }: { lang: Lang }) {
                   {gw.stats.startedAtWallMs !== undefined ? ` · ${formatTime(gw.stats.startedAtWallMs)}` : ''}
                 </p>
                 {gw.stats.lastError !== undefined && (
-                  <p className="text-sm text-red-600" data-testid={`comms-error-${gw.id}`}>
+                  <p className="text-sm text-err" data-testid={`comms-error-${gw.id}`}>
                     {gw.stats.lastError}
                   </p>
                 )}
                 {gw.warnings.map((w) => (
-                  <p key={w.code} className="text-sm text-amber-600">
+                  <p key={w.code} className="text-sm text-warn">
                     {w.code}: {w.message}
                   </p>
                 ))}
-                <button
+                <Button
                   data-testid={`comms-toggle-${gw.id}`}
                   disabled={busy === `gw-${gw.id}`}
                   onClick={() => {
                     void toggleGateway(gw);
                   }}
-                  type="button"
                 >
                   {gw.state === 'running' ? t(lang, 'comms.stop') : t(lang, 'comms.start')}
-                </button>
+                </Button>
               </article>
             ))}
           </div>
@@ -357,7 +357,7 @@ export function Communications({ lang }: { lang: Lang }) {
                 <p key={a.id} data-testid={`comms-adapter-${a.id}`}>
                   {a.id} ({a.kind === 'opcua-adapter' ? 'OPC UA' : 'Modbus'}) — {a.state} · scan{' '}
                   {a.diagnostics.scanCount}
-                  <button
+                  <Button variant="ghost"
                     data-testid={`comms-reconnect-${a.id}`}
                     disabled={busy === `ad-${a.id}`}
                     onClick={() => {
@@ -367,16 +367,15 @@ export function Communications({ lang }: { lang: Lang }) {
                         s.setCommsList(list);
                       });
                     }}
-                    type="button"
                   >
                     {t(lang, 'comms.reconnect')}
-                  </button>
+                  </Button>
                 </p>
               ))}
           </div>
           {selected !== undefined && (
             <div className="mt-2">
-              <div className="flex gap-2 border-b border-gray-300 dark:border-gray-700" role="tablist">
+              <div className="flex gap-2 border-b border-line" role="tablist">
                 {(['mapping', 'log', 'security'] as const).map((name) => (
                   <button
                     key={name}
@@ -412,7 +411,7 @@ export function Communications({ lang }: { lang: Lang }) {
                       {filteredMapping.length} / {mapping?.length ?? 0}
                     </span>
                   </div>
-                  <div className="my-1 flex flex-wrap items-center gap-2 border border-gray-300 p-2 dark:border-gray-700">
+                  <div className="my-1 flex flex-wrap items-center gap-2 border border-line p-2">
                     <select
                       data-testid="comms-edit-tag"
                       value={editTag}
@@ -464,17 +463,16 @@ export function Communications({ lang }: { lang: Lang }) {
                         type="text"
                       />
                     )}
-                    <button
+                    <Button variant="primary"
                       data-testid="comms-edit-save"
                       disabled={busy === 'edit' || editTag === ''}
                       onClick={() => {
                         void saveMappingEdit();
                       }}
-                      type="button"
                     >
                       {t(lang, 'comms.edit.save')}
-                    </button>
-                    <span className="text-sm text-gray-500">{t(lang, 'comms.edit.removeNote')}</span>
+                    </Button>
+                    <span className="text-sm text-muted">{t(lang, 'comms.edit.removeNote')}</span>
                   </div>
                   {mapping === null ? (
                     <p>{t(lang, 'comms.loading')}</p>
@@ -493,7 +491,7 @@ export function Communications({ lang }: { lang: Lang }) {
                             <div
                               key={`${row.tag}-${String(vi.index)}`}
                               data-testid={`comms-mapping-row-${row.tag}`}
-                              className="grid border-b border-gray-300 px-2 dark:border-gray-700"
+                              className="grid border-b border-line px-2"
                               style={{
                                 gridTemplateColumns: selected.kind === 'modbus-server' ? '1fr 1fr 1fr 2fr' : '2fr 2fr 1fr',
                                 height: '36px',
@@ -518,16 +516,15 @@ export function Communications({ lang }: { lang: Lang }) {
                                   <span>{row.dataType}</span>
                                 </>
                               )}
-                              <button
+                              <Button variant="danger-outline"
                                 data-testid={`comms-mapping-remove-${row.tag}`}
                                 disabled={busy === `rm-${row.tag}`}
                                 onClick={() => {
                                   void removeMappingRow(row.tag);
                                 }}
-                                type="button"
                               >
                                 {t(lang, 'comms.edit.remove')}
-                              </button>
+                              </Button>
                             </div>
                           );
                         })}
@@ -579,7 +576,7 @@ export function Communications({ lang }: { lang: Lang }) {
                         </option>
                       ))}
                     </select>
-                    <button
+                    <Button variant="danger-outline"
                       data-testid="comms-log-clear"
                       onClick={() => {
                         void runAction('clear', async () => {
@@ -587,10 +584,9 @@ export function Communications({ lang }: { lang: Lang }) {
                           s.clearCommsLog();
                         });
                       }}
-                      type="button"
                     >
                       {t(lang, 'comms.log.clear')}
-                    </button>
+                    </Button>
                     <span data-testid="comms-log-count">{filteredLog.length}</span>
                   </div>
                   <div className="my-1 flex flex-wrap gap-2">
@@ -648,7 +644,7 @@ export function Communications({ lang }: { lang: Lang }) {
                           {selected.configSummary.allowAnonymous ? t(lang, 'comms.yes') : t(lang, 'comms.no')}
                         </p>
                       )}
-                      <p className="text-sm text-gray-500">{t(lang, 'comms.security.policyNote')}</p>
+                      <p className="text-sm text-muted">{t(lang, 'comms.security.policyNote')}</p>
                       <h3>{t(lang, 'comms.security.trusted')}</h3>
                       {pki.trusted.length === 0 ? (
                         <p>{t(lang, 'comms.security.empty')}</p>
@@ -657,22 +653,20 @@ export function Communications({ lang }: { lang: Lang }) {
                           {pki.trusted.map((c) => (
                             <li key={c.file} data-testid={`comms-cert-trusted-${c.thumbprint}`}>
                               {c.subject} ({c.thumbprint.slice(0, 16)}…)
-                              <button
+                              <Button variant="danger-outline"
                                 onClick={() => {
                                   void pkiAction('reject', c.file);
                                 }}
-                                type="button"
                               >
                                 {t(lang, 'comms.security.reject')}
-                              </button>
-                              <button
+                              </Button>
+                              <Button variant="danger-outline"
                                 onClick={() => {
                                   void pkiAction('delete', c.file, 'trusted');
                                 }}
-                                type="button"
                               >
                                 {t(lang, 'comms.security.delete')}
-                              </button>
+                              </Button>
                             </li>
                           ))}
                         </ul>
@@ -685,22 +679,20 @@ export function Communications({ lang }: { lang: Lang }) {
                           {pki.rejected.map((c) => (
                             <li key={c.file} data-testid={`comms-cert-rejected-${c.thumbprint}`}>
                               {c.subject} ({c.thumbprint.slice(0, 16)}…)
-                              <button
+                              <Button
                                 onClick={() => {
                                   void pkiAction('trust', c.file);
                                 }}
-                                type="button"
                               >
                                 {t(lang, 'comms.security.trust')}
-                              </button>
-                              <button
+                              </Button>
+                              <Button variant="danger-outline"
                                 onClick={() => {
                                   void pkiAction('delete', c.file, 'rejected');
                                 }}
-                                type="button"
                               >
                                 {t(lang, 'comms.security.delete')}
-                              </button>
+                              </Button>
                             </li>
                           ))}
                         </ul>
@@ -741,13 +733,13 @@ function PlcsimCard({ lang, adapter, busy, onCpu, onUpdateTags, onReconnect }: A
   return (
     <article
       data-testid={`comms-plcsim-card-${id}`}
-      className="border border-gray-300 p-2 dark:border-gray-700"
+      className="border border-line p-2"
     >
       <h3>
         {t(lang, 'comms.plcsim.title')}
         {adapter !== undefined ? ` — ${adapter.id}` : ''}
       </h3>
-      <p data-testid={`comms-plcsim-agent-${id}`} className={c.connected ? undefined : 'text-amber-600'}>
+      <p data-testid={`comms-plcsim-agent-${id}`} className={c.connected ? undefined : 'text-warn'}>
         {agentText(lang, c.agent)}
         {adapter !== undefined ? ` · ${adapter.state}` : ''}
       </p>
@@ -773,66 +765,61 @@ function PlcsimCard({ lang, adapter, busy, onCpu, onUpdateTags, onReconnect }: A
             {t(lang, 'comms.plcsim.cycle')}: {c.connected ? displayNum(c.cycleCount) : '—'}
           </p>
           {c.missingTags.length > 0 && (
-            <p data-testid={`comms-plcsim-missing-${id}`} role="alert" className="text-sm text-amber-600">
+            <p data-testid={`comms-plcsim-missing-${id}`} role="alert" className="text-sm text-warn">
               {t(lang, 'comms.plcsim.missingTags')}: {c.missingTags.join(', ')}
             </p>
           )}
           {adapter.diagnostics.faults.map((f) => (
-            <p key={f.code} className="text-sm text-red-600">
+            <p key={f.code} className="text-sm text-err">
               {f.code} ×{f.count}: {f.message}
             </p>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               data-testid={`comms-plcsim-run-${id}`}
               disabled={!c.canRun || busy !== null}
               onClick={() => {
                 onCpu(id, 'run');
               }}
-              type="button"
             >
               {t(lang, 'comms.plcsim.run')}
-            </button>
-            <button
+            </Button>
+            <Button
               data-testid={`comms-plcsim-stop-${id}`}
               disabled={!c.canStopReset || busy !== null}
               onClick={() => {
                 onCpu(id, 'stop');
               }}
-              type="button"
             >
               {t(lang, 'comms.plcsim.cpuStop')}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               data-testid={`comms-plcsim-reset-${id}`}
               disabled={!c.canStopReset || busy !== null}
               onClick={() => {
                 onCpu(id, 'reset');
               }}
-              type="button"
             >
               {t(lang, 'comms.plcsim.reset')}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               data-testid={`comms-plcsim-tags-${id}`}
               disabled={!c.canUpdateTags || busy !== null}
               onClick={() => {
                 onUpdateTags(id);
               }}
-              type="button"
             >
               {t(lang, 'comms.plcsim.updateTags')}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               data-testid={`comms-reconnect-${id}`}
               disabled={busy !== null}
               onClick={() => {
                 onReconnect(id);
               }}
-              type="button"
             >
               {t(lang, 'comms.reconnect')}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -846,13 +833,13 @@ function S7Card({ lang, adapter, busy, onReconnect }: AdapterCardProps) {
   return (
     <article
       data-testid={`comms-s7-card-${id}`}
-      className="border border-gray-300 p-2 dark:border-gray-700"
+      className="border border-line p-2"
     >
       <h3>
         {t(lang, 'comms.s7.title')}
         {adapter !== undefined ? ` — ${adapter.id}` : ''}
       </h3>
-      <p data-testid={`comms-s7-agent-${id}`} className={c.connected ? undefined : 'text-amber-600'}>
+      <p data-testid={`comms-s7-agent-${id}`} className={c.connected ? undefined : 'text-warn'}>
         {agentText(lang, c.agent)}
         {adapter !== undefined ? ` · ${adapter.state}` : ''}
       </p>
@@ -865,7 +852,7 @@ function S7Card({ lang, adapter, busy, onReconnect }: AdapterCardProps) {
             {t(lang, 'comms.s7.queuedWrites')}: {displayNum(c.queuedWrites)}
           </p>
           {c.faults.map((f) => (
-            <p key={f.code} data-testid={`comms-s7-fault-${id}-${f.code}`} className="text-sm text-red-600">
+            <p key={f.code} data-testid={`comms-s7-fault-${id}-${f.code}`} className="text-sm text-err">
               {f.code} ×{f.count}: {f.message}
             </p>
           ))}
@@ -879,16 +866,15 @@ function S7Card({ lang, adapter, busy, onReconnect }: AdapterCardProps) {
               </ul>
             </div>
           )}
-          <button
+          <Button variant="ghost"
             data-testid={`comms-reconnect-${id}`}
             disabled={busy !== null}
             onClick={() => {
               onReconnect(id);
             }}
-            type="button"
           >
             {t(lang, 'comms.reconnect')}
-          </button>
+          </Button>
         </>
       )}
     </article>

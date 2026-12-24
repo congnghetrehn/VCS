@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from './Button.js';
 
 export interface ZodIssueLike {
   path: readonly PropertyKey[];
@@ -169,13 +170,13 @@ export function ZodForm<T>(props: ZodFormProps<T>) {
           </div>
         );
       })}
-      <button
+      <Button variant="primary"
         type="submit"
         data-testid="zodform-submit"
-        className="mt-4 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink"
+        className="mt-4"
       >
         {props.submitLabel ?? t(props.lang, 'ui.form.submit')}
-      </button>
+      </Button>
     </form>
   );
 }
