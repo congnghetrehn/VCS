@@ -683,6 +683,31 @@ export function compileProcessGraph(
     });
   }
 
+  // Layout canvas (P6.5.3 Q1): chỉ vị trí hiển thị, engine không đọc
+  // khi chạy; id lạ/tọa độ hỏng là lỗi tường minh, không bỏ qua lặng
+  // (sai chính tả id khối trong layout nghĩa là canvas mất khối đó).
+  const layoutBlocks = def.layout?.blocks ?? {};
+  if (Object.keys(layoutBlocks).length > MAX_PROCESS_BLOCKS) {
+    err(
+      'PRC-E006',
+      `layout có ${String(Object.keys(layoutBlocks).length)} mục, vượt trần ${String(MAX_PROCESS_BLOCKS)}`,
+    );
+  }
+  for (const [id, pos] of Object.entries(layoutBlocks)) {
+    if (!blockIds.has(id)) {
+      err('PRC-E002', `layout.blocks trỏ khối không tồn tại '${id}'`);
+    }
+    if (
+      !Number.isFinite(pos.x) || !Number.isFinite(pos.y) ||
+      Math.abs(pos.x) > 100_000 || Math.abs(pos.y) > 100_000
+    ) {
+      err(
+        'PRC-E006',
+        `layout.blocks.${id} tọa độ (${String(pos.x)}, ${String(pos.y)}) ngoài trần hữu hạn ±100000`,
+      );
+    }
+  }
+
   const externalList = [...externalInputs].sort();
   if (externalList.length > 0) {
     diagnostics.push(
