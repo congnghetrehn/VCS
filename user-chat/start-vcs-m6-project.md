@@ -933,3 +933,19 @@ Anh Tiến ơi, em Charmy báo tiến độ P6.5.1 lúc ~07:32 ạ: đã đổi 
 Kết quả gate tới giờ: lint, lint-packs, depcheck, typecheck đều **exit 0**. Unit shard 1: **1 failed / 1.470 passed** (`apps/cli/src/commands/plant.test.ts` — spawn `pnpm vcs plant run` thật); shard 2: **2 failed / 1.911 passed / 1 skipped** (`apps/cli/src/commands/run.test.ts` — spawn `pnpm vcs validate` và `pnpm vcs run --hash` thật). Cả 3 fail đều ở nhóm spawn `pnpm` thật và fail rất nhanh (17–31ms) — gate cần phân loại nguyên nhân (môi trường PATH của bản sao gate hay lỗi thật) và chạy lại đích, em chưa kết luận thay gate ạ. Unit shard 3 đang chạy.
 
 Bước tiếp theo: gate xong các shard còn lại → phân loại/xử lý 3 fail trên + probe đối kháng + các stage còn lại → PR + CI/Windows → merge `develop` khi xanh. Em báo tiếp khi đổi stage, có verdict gate/lỗi mới, hoặc ở lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 07:58 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ P6.5.1 lúc ~07:58 ạ: vẫn ở stage **gate độc lập FULL**, tổng đã chạy khoảng **115 phút** kể từ triển khai lại 06:03 (gate khoảng 45 phút), log còn cập nhật lúc 07:57 nên không hang, không có phê duyệt đang chờ.
+
+Tin tốt trước: 3 fail spawn `pnpm` em báo lượt trước đã rõ là **môi trường gate** — chạy lại đích xanh 3/3. Unit shard 3 xanh (2.010 passed/1 skipped); shard 4 lượt đầu đỏ do `/tmp` đầy đĩa (ENOSPC, 6 failed), chuyển TMPDIR sang ổ home rồi chạy lại xanh **1.757/1.757**. Integration 55 passed; build, bundle, parity, i18n, contrast, ui-tokens, cheats, diagnostics, baseline hash đều exit 0; e2e đích 13 passed.
+
+Phần gate bắt lỗi thật: probe đối kháng vòng 1 **9 failed/35 passed**, vòng 2 còn 1 failed, sau sửa vòng 3 xanh **44/44**; unit-fix cũng từ 1 failed → xanh 42/42, kèm lint/typecheck/depcheck-fix. CLI probe tay: tạo/validate/install pack đạt, pack chứa symlink thoát dự án bị từ chối đúng mã `PCK-E006`, file không tồn tại exit 3. Em chưa kết luận bản sửa đã lên branch — chờ verdict gate/coordinator xác nhận tip.
+
+Hiện gate đang chạy **vòng 3 kiểm lại toàn bộ** sau sửa (lint3 bắt đầu 07:56 → depcheck/typecheck → unit 4 shard → integration/build/bundle/parity/i18n/contrast/ui-tokens/cheats/diagnostics/baseline → e2e libraries). Xong vòng này mới tới verdict, đẩy bản sửa (nếu chưa), PR + CI/Windows → merge `develop` khi xanh. Em báo tiếp khi có verdict/lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 08:22 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.5.1 lúc ~08:22 ạ: vẫn ở stage **gate độc lập FULL vòng 3** (kiểm lại toàn bộ sau sửa probe), tổng đã chạy khoảng **139 phút** kể từ triển khai lại 06:03. Log gate còn cập nhật lúc 08:21 nên không hang, không có phê duyệt đang chờ.
+
+Vòng 3 tới giờ xanh hết phần đã xong: lint3, depcheck3, typecheck3 đều exit 0; unit shard 1 **1.475 passed**, shard 2 **1.914 passed/1 skipped**, shard 3 **2.010 passed/1 skipped** — cả 3 shard đều exit 0, không còn fail spawn `pnpm` như vòng 1. Hiện đang chạy **unit shard 4/4** (bắt đầu 08:20).
+
+Bước tiếp theo trong cùng vòng gate: xong shard 4 → integration → build/bundle/parity/i18n/contrast/ui-tokens/cheats/diagnostics/baseline hash → e2e libraries → verdict gate → đẩy bản sửa lên branch (nếu chưa) → PR + CI/Windows → merge `develop` khi xanh. Em báo tiếp khi có verdict/lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
