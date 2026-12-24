@@ -5,7 +5,7 @@
   reader/writer tự viết chống traversal/ADS/duplicate/zip-bomb/header
   lệch, loader thư mục/zip, registry 3 nguồn ưu tiên
   dự án > workspace > built-in, lock ghim hash, diff/impact, tạo pack
-  loại secret, 7 pack built-in nhúng.
+  loại secret, 8 pack built-in nhúng (core-twin synthetic P6.6.3: 2 GLB hộp đặt tên pin sha256 + 8 behavior read-only, tag SAMPLE_* phải mapping lại, X-011 chưa có).
 - Chỉ import `schemas` (depcheck rule `packs-deps`, spec §3.1). SVG
   sanitizer strict của `@vcs/hmi` tiêm từ host (server/CLI) qua
   `ValidatePackOptions.sanitizeSvg`; pre-check thuần trong package vẫn

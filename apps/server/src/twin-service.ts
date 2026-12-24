@@ -439,7 +439,7 @@ export class TwinService {
     }
   }
 
-  /** Model từ pack đã bật/built-in winner qua registry (hash ghim lock). */
+  /** Model từ pack winner ĐÃ BẬT qua registry (hash ghim lock). Built-in chưa bật cũng TWN-E006 như pack thường (P6.6.3 Q3: trainee chỉ thấy phần đã bật). */
   async #packModelBytes(packId: string, path: string): Promise<ResolvedModel> {
     const registry = await scanPackRegistry({
       projectDir: this.#projectDir,
@@ -453,7 +453,7 @@ export class TwinService {
         e.winner &&
         e.pack !== undefined &&
         e.pack.manifest.id === packId &&
-        (e.status === 'enabled' || e.source === 'builtin'),
+        e.status === 'enabled',
     );
     if (entry?.pack === undefined) {
       return {

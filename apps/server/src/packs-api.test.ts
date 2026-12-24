@@ -116,14 +116,14 @@ async function installZip(h: Harness, zip: Buffer, target = 'workspace') {
 }
 
 describe('P6.5.1 packs API quyền + registry', () => {
-  it('list: engineer/witness/instructor đủ 7 built-in; trainee rỗng restricted; token sai 401', async () => {
+  it('list: engineer/witness/instructor đủ 8 built-in; trainee rỗng restricted; token sai 401', async () => {
     const h = setup();
     for (const role of ['engineer', 'witness', 'instructor'] as const) {
       const r = await h.fastify.inject({ method: 'GET', url: '/api/v1/packs', headers: headers(h, role) });
       expect(r.statusCode, role).toBe(200);
       const body = r.json<{ packs: { id: string; status: string }[]; restricted: boolean }>();
       expect(body.restricted).toBe(false);
-      expect(body.packs).toHaveLength(7);
+      expect(body.packs).toHaveLength(8);
       expect(body.packs.every((p) => p.status === 'available')).toBe(true);
     }
     const trainee = await h.fastify.inject({ method: 'GET', url: '/api/v1/packs', headers: headers(h, 'trainee') });

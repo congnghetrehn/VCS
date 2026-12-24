@@ -910,3 +910,97 @@ describe('P6.6.3 twin bookmarks trang thai xem + loc vai', () => {
     expect(get.json<{ bookmarks: unknown[] }>().bookmarks).toEqual([]);
   });
 });
+
+describe('P6.6.3 pack core-twin mau + bat/tat + loc internal', () => {
+  it('chua bat core-twin -> TWN-E006/model 422; bat -> model pin doc duoc, trainee khong internal; tat -> E006 lai', async () => {
+    const h = setup(true);
+    writeFileSync(
+      join(h.projectDir, 'twin', 'twin.yaml'),
+      [
+        'kind: twinScene',
+        'version: 1',
+        'synthetic: true',
+        'scene:',
+        '  models:',
+        '    - id: motorLine',
+        '      model: pack:core-twin/twin/models/sample-motor.glb',
+        '      sha256: 4f61020af779e7c62a8c19cc05205a710b25de69b522b961b6f80c80ff54c146',
+        '    - id: pumpLine',
+        '      model: pack:core-twin/twin/models/sample-pump.glb',
+        '      sha256: 8549c8c70053965c766224cd1a1f9c1e5841c8b730502842a2d3b99ca93cb9ac',
+        '      transform: { position: [4.2, 0, 0] }',
+        '  measure: { metersPerUnit: 1, unit: m }',
+        'nodes:',
+        '  - { id: MOTOR, modelInstance: motorLine, modelNode: Sample_MotorBody, equipment: M01, tag: RUN_FB }',
+        '  - { id: PUMP, modelInstance: pumpLine, modelNode: Sample_PumpBody, equipment: M02, tag: RUN_FB }',
+        '  - { id: INTERNAL_DEMO, modelInstance: motorLine, modelNode: Sample_InternalSensor, equipment: M01, tag: RUN_FB, internal: true, internalNote: "core-twin internal khong cho trainee" }',
+        'behaviors:',
+        '  - { id: pump_label, kind: label, node: PUMP, tag: RUN_FB, template: "PUMP {value}" }',
+        '  - { id: internal_label, kind: label, node: INTERNAL_DEMO, tag: RUN_FB, template: "INT {value}", internal: true }',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+
+    // Built-in chua bat khong tu kha dung: DTO + model deu E006.
+    const before = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'engineer'),
+    });
+    expect(before.body).toContain('TWN-E006');
+    expect(before.body).toContain('core-twin');
+    const modelBefore = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=motorLine', headers: headers(h, 'engineer'),
+    });
+    expect(modelBefore.statusCode).toBe(422);
+    expect(modelBefore.body).toContain('TWN-E006');
+    const traineePacksBefore = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/packs', headers: headers(h, 'trainee'),
+    });
+    expect(traineePacksBefore.body).not.toContain('core-twin');
+
+    const enable = await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/core-twin/enable',
+      headers: headers(h, 'engineer'), payload: {},
+    });
+    expect(enable.statusCode).toBe(200);
+    expect(enable.json<{ status: string }>().status).toBe('enabled');
+    expect(h.audit).toContain('packs.enable:core-twin:engineer');
+
+    const engineer = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'engineer'),
+    });
+    expect(engineer.body).not.toContain('TWN-E006');
+    expect(engineer.body).toContain('INTERNAL_DEMO');
+    const trainee = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'trainee'),
+    });
+    expect(trainee.statusCode).toBe(200);
+    expect(trainee.body).toContain('MOTOR');
+    expect(trainee.body).toContain('PUMP');
+    expect(trainee.body).not.toContain('INTERNAL_DEMO');
+    expect(trainee.body).not.toContain('internal_label');
+    expect(trainee.body).not.toContain('core-twin internal khong cho trainee');
+    expect(JSON.stringify(h.twin.diagnostics())).not.toContain('INTERNAL_DEMO');
+
+    for (const instance of ['motorLine', 'pumpLine']) {
+      const model = await h.fastify.inject({
+        method: 'GET', url: `/api/v1/twin/model?instance=${instance}`,
+        headers: headers(h, 'trainee'),
+      });
+      expect(model.statusCode, instance).toBe(200);
+      expect(model.rawPayload.subarray(0, 4).toString('latin1')).toBe('glTF');
+    }
+
+    const disable = await h.fastify.inject({
+      method: 'POST', url: '/api/v1/packs/core-twin/disable',
+      headers: headers(h, 'engineer'), payload: {},
+    });
+    expect(disable.statusCode).toBe(200);
+    const modelAfter = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/model?instance=motorLine', headers: headers(h, 'trainee'),
+    });
+    expect(modelAfter.statusCode).toBe(422);
+    expect(modelAfter.body).toContain('TWN-E006');
+    await h.fastify.close();
+  });
+});
