@@ -13,6 +13,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
 import { PACK_COMPAT_VERSION, scanPackRegistry } from '@vcs/packs';
 import {
+  BLOCK_SPECS,
   MAX_PROCESS_YAML_BYTES,
   compileEquipmentModel,
   compileProcessGraph,
@@ -25,10 +26,12 @@ import {
   type ProcessRunOptions,
 } from '@vcs/process';
 import {
+  PROCESS_BLOCK_TYPES,
   processDiag,
   type Diagnostic,
   type EquipmentGoldenResultDto,
   type EquipmentModelSummaryDto,
+  type ProcessBlockCatalogDto,
   type ProcessGraphDef,
   type ProcessGraphDto,
   type ProcessRunResultDto,
@@ -69,6 +72,38 @@ function sha256Hex(data: Buffer | string): string {
   return createHash('sha256').update(data).digest('hex');
 }
 
+/** Catalog 23 khối cho Model Studio canvas — một nguồn BLOCK_SPECS (P6.5.3 Q1). */
+export function processBlockCatalog(): ProcessBlockCatalogDto[] {
+  return PROCESS_BLOCK_TYPES.map((type) => {
+    const spec = BLOCK_SPECS[type];
+    return {
+      type,
+      inputs: [...spec.inputs],
+      optionalInputs: [...(spec.optionalInputs ?? [])],
+      outputs: [...spec.outputs],
+      stateful: spec.stateful,
+      description: spec.description,
+      params: spec.params.map((p) => ({
+        name: p.name,
+        kind: p.kind,
+        ...(p.default !== undefined
+          ? {
+              default:
+                typeof p.default === 'object'
+                  ? p.default.map((pair) => [pair[0], pair[1]] as [number, number])
+                  : p.default,
+            }
+          : {}),
+        ...(p.required === true ? { required: true } : {}),
+        ...(p.min !== undefined ? { min: p.min } : {}),
+        ...(p.max !== undefined ? { max: p.max } : {}),
+        ...(p.exclusiveMin === true ? { exclusiveMin: true } : {}),
+        ...(p.duration === true ? { duration: true } : {}),
+      })),
+    };
+  });
+}
+
 function graphDto(
   exists: boolean,
   etag: string | undefined,
@@ -85,6 +120,11 @@ function graphDto(
           params: b.params,
           ...(b.declaredUnit !== undefined ? { unit: b.declaredUnit } : {}),
           stateful: b.stateful,
+          outputUnits: Object.fromEntries(
+            Object.entries(b.outputUnits).filter(
+              (entry): entry is [string, string] => entry[1] !== undefined,
+            ),
+          ),
         }))
       : (def?.blocks ?? []).map((b) => ({
           id: b.id,
@@ -96,7 +136,8 @@ function graphDto(
           ),
           params: b.params ?? {},
           ...(b.unit !== undefined ? { unit: b.unit } : {}),
-          stateful: false,
+          stateful: BLOCK_SPECS[b.type].stateful,
+          outputUnits: {},
         }));
   return {
     exists,
@@ -130,6 +171,8 @@ function graphDto(
       })),
     externalInputs: graph?.externalInputs ?? [],
     diagnostics,
+    ...(def !== undefined ? { def } : {}),
+    catalog: processBlockCatalog(),
     modelApproved: false,
   };
 }

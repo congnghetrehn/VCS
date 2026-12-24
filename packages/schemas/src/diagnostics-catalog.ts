@@ -2050,9 +2050,10 @@ export const PCK_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PCK-W003': { severity: 'warning', title: 'Pack đã ghim trong lock không còn ở nguồn đã ghim', hint: 'VCS không tự rơi xuống bản nguồn khác (version/hash khác ghim). Khôi phục pack vào đúng nguồn, hoặc bật lại tường minh bản còn lại để cập nhật lock kèm audit, hoặc gỡ khỏi lock.' },
 });
 
-/** Process Model Kit + Equipment Model DSL (M6 §11.1, P6.5.2 Q1–Q3=A).
+/** Process Model Kit + Equipment Model DSL (M6 §11.1, P6.5.2 Q1–Q3=A;
+ * P6.5.3 Q1–Q3=A thêm canvas/shadow/historian E012/E013/W004).
  * PRC-E010/E011 giữ đúng nghĩa spec §11.1/§17: vòng đại số / đơn vị.
- * Chưa modelApproved — PRC-W001 trên mọi lượt chạy. */
+ * Chưa modelApproved — PRC-W001 trên mọi lượt chạy/shadow/historian. */
 export const PRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PRC-E001': { severity: 'error', title: 'process.yaml/equipment DSL không hợp lệ (YAML/schema strict)', hint: 'Sửa theo schema strict: khóa lạ là lỗi (kiểm chính tả trường), alias/anchor/custom tag/trùng khóa bị từ chối, số phải hữu hạn (.nan/.inf không hợp lệ). Xem docs/plans/P6.5.2.md mục 3 + docs/skills/SKILL-process-modeling.md.' },
   'PRC-E002': { severity: 'error', title: 'Tham chiếu process treo/trùng hoặc khối ngoài catalog', hint: 'Kiểm id khối/output/input không trùng, tham chiếu block.output/@EQ.obs/input:name tồn tại, cổng đầu vào đúng tên catalog, type thuộc 23 khối process-kit. Khối mới phải vào engine + catalog có test, không chế trong YAML.' },
@@ -2068,6 +2069,9 @@ export const PRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PRC-W001': { severity: 'warning', title: 'Mô hình quá trình chưa modelApproved — không dùng FAT/training official', hint: 'Kết quả step-test/golden chỉ tham khảo/practice cho tới khi kỹ sư quá trình duyệt mô hình + dải hiệu chỉnh. Không ghi kết quả process vào bằng chứng FAT hay chấm huấn luyện chính thức.' },
   'PRC-W002': { severity: 'warning', title: 'Đầu vào ngoài @EQ.obs cần cấp giá trị khi chạy, đơn vị chưa kiểm tĩnh', hint: 'Validate tĩnh không có giá trị/đơn vị observable thiết bị; cấp giá trị qua step-test/API/CLI --input và đối chiếu đơn vị bằng review. Chạy thiếu giá trị là lỗi, không mặc định 0 lặng.' },
   'PRC-W003': { severity: 'warning', title: 'MassBalance chạm kẹp capacity/0 — khối lượng thừa/thiếu bị cắt', hint: 'Mức chạm trần/sàn nên phần dòng vượt bị cắt khỏi mô hình. Kiểm capacity/dòng vào-ra; nếu tràn thật là hiện tượng cần mô hình, thêm khối/đầu ra tràn tường minh thay vì để kẹp lặng.' },
+  'PRC-E012': { severity: 'error', title: 'Shadow binding đích/nguồn không tồn tại hoặc sai loại (P6.5.3)', hint: 'shadow.inputs name phải là đầu vào khai/@EQ.obs của đồ thị, nguồn tag phải tồn tại kiểu số/Bool, nguồn thiết bị + observable phải thuộc plant, links[].to EQ.role phải tồn tại; đầu vào cần giá trị mà thiếu binding/default là lỗi, không mặc định 0 lặng. Shadow chỉ đọc — sửa binding trong process.yaml/canvas, link không bao giờ ghi thiết bị.' },
+  'PRC-E013': { severity: 'error', title: 'Historian CSV/mapping không hợp lệ (P6.5.3)', hint: 'Kiểm trần byte/hàng/cột/ô, header không trùng, cột thời gian tăng nghiêm ngặt (trùng/lùi là lỗi nêu hàng), ô cột đã map phải là số hữu hạn, mapping cột→input/probe không trùng và đích tồn tại. CSV là dữ liệu không tin cậy: công thức trong ô không được thực thi, xuất báo cáo chống CSV injection.' },
+  'PRC-W004': { severity: 'warning', title: 'Process shadow bị cô lập — sim chính vẫn chạy, kết quả shadow không tin cậy (P6.5.3)', hint: 'Shadow dừng do lỗi/NaN/thiếu giá trị đầu vào/quá trần công việc; mô phỏng chính, tag, journal và snapshot không bị ảnh hưởng. Sửa binding/đồ thị (etag mới) hoặc reset sim để shadow dựng lại; không dùng probe/trend/alarm gợi ý cũ làm bằng chứng FAT (PRC-W001).' },
 });
 
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.

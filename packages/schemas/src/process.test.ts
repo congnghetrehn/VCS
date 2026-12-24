@@ -1,4 +1,5 @@
-// Test schema process/equipment DSL strict + catalog PRC (P6.5.2 Q1/Q2).
+// Test schema process/equipment DSL strict + catalog PRC (P6.5.2 Q1/Q2;
+// P6.5.3 Q1/Q2 layout canvas + shadow strict, mã E012/E013/W004).
 import { describe, expect, it } from 'vitest';
 import { PRC_CATALOG } from './diagnostics-catalog.js';
 import {
@@ -57,6 +58,64 @@ describe('processGraphSchema strict', () => {
     });
     expect(r.success).toBe(true);
   });
+
+  it('layout canvas + shadow read-only strict (P6.5.3 Q1/Q2)', () => {
+    const base = {
+      version: 1,
+      inputs: [{ name: 'feed', unit: 't/h' }],
+      blocks: [{ id: 'g1', type: 'Gain', in: 'input:feed', unit: 't/h' }],
+      outputs: [{ name: 'y', from: 'g1.out', unit: 't/h' }],
+    };
+    expect(
+      processGraphSchema.safeParse({
+        ...base,
+        layout: { blocks: { g1: { x: 40, y: -20 } } },
+        shadow: {
+          enabled: true,
+          stepMs: 100,
+          inputs: [
+            { name: 'feed', source: { kind: 'tag', tag: 'FT01_PV' }, unit: 't/h' },
+            {
+              name: 'FN01.speedPct',
+              source: { kind: 'equipment', equipment: 'FN01', observable: 'speedPct' },
+              unit: '%',
+              scale: 0.01,
+            },
+          ],
+          alarms: [{ id: 'y_high', target: 'y', op: 'gt', threshold: 12, hysteresis: 0.5 }],
+          trend: { probe: ['g1', 'y'], maxPoints: 600 },
+        },
+      }).success,
+    ).toBe(true);
+    // Tọa độ ngoài trần / không hữu hạn, khóa lạ trong shadow, nguồn
+    // lạ, alarm op lạ, trend maxPoints vượt trần đều bị từ chối.
+    for (const bad of [
+      { ...base, layout: { blocks: { g1: { x: 100_001, y: 0 } } } },
+      { ...base, layout: { blocks: { g1: { x: Number.NaN, y: 0 } } } },
+      { ...base, layout: { blocks: { g1: { x: 0, y: 0, z: 1 } } } },
+      { ...base, shadow: { writeBack: true } },
+      {
+        ...base,
+        shadow: {
+          inputs: [{ name: 'feed', source: { kind: 'opcua', node: 'x' }, unit: 't/h' }],
+        },
+      },
+      {
+        ...base,
+        shadow: {
+          inputs: [{ name: 'feed', source: { kind: 'tag', tag: 'FT01_PV' } }],
+        },
+      },
+      {
+        ...base,
+        shadow: { alarms: [{ id: 'a1', target: 'y', op: 'eq', threshold: 1 }] },
+      },
+      { ...base, shadow: { trend: { maxPoints: 10_001 } } },
+      { ...base, shadow: { stepMs: 0 } },
+    ]) {
+      expect(processGraphSchema.safeParse(bad).success).toBe(false);
+    }
+  });
 });
 
 describe('equipmentModelSchema strict', () => {
@@ -95,13 +154,13 @@ describe('equipmentModelSchema strict', () => {
 });
 
 describe('PRC_CATALOG', () => {
-  it('E010 vòng đại số + E011 đơn vị đúng spec §11.1/§17, đủ E001…E011/W001…W003', () => {
-    for (let i = 1; i <= 11; i += 1) {
+  it('E010 vòng đại số + E011 đơn vị đúng spec §11.1/§17, đủ E001…E013/W001…W004', () => {
+    for (let i = 1; i <= 13; i += 1) {
       const code = `PRC-E${String(i).padStart(3, '0')}`;
       expect(PRC_CATALOG.has(code), code).toBe(true);
       expect(PRC_CATALOG.get(code)?.severity).toBe('error');
     }
-    for (let i = 1; i <= 3; i += 1) {
+    for (let i = 1; i <= 4; i += 1) {
       const code = `PRC-W${String(i).padStart(3, '0')}`;
       expect(PRC_CATALOG.get(code)?.severity).toBe('warning');
     }
