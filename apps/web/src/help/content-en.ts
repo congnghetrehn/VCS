@@ -6,17 +6,17 @@ import type { HelpContent } from './help-core.js';
 export const HELP_CONTENT_EN: HelpContent = {
   "shell": {
     "title": "Application shell, themes and roles",
-    "purpose": "The frame around every screen: module menu, simulation bar, Problems/Events/Jobs dock, light/dark/HMI-calm themes, language and role.",
+    "purpose": "The frame around every screen: a six-group workflow menu (Overview → Design & data → Control & simulation → Verification & acceptance → Training → System), simulation bar, Problems/Events/Jobs dock, light/dark/HMI-calm themes, language and role.",
     "when": "Throughout work; switch themes between office (light/dark) and control room (ISA-101 HMI-calm).",
     "steps": [
-      "Pick a module in the left menu; detail screens open in the main area.",
+      "Pick a module in the left menu by workflow group: Libraries sits under Design & data, 3D Twin under Control & simulation; detail screens open in the main area and the open item is highlighted with a group-colour bar. Groups with no module your role can open are hidden entirely. On tablet/narrow viewports the menu collapses into a drawer: open it with the menu button, close via the dimmed area or Esc.",
       "Change theme/language in the top bar; the choice is remembered on this machine.",
       "Check the bottom dock for Problems, Events and background Jobs.",
       "In the Problems dock, Go to source jumps to the screen owning the diagnostic file (with file/line context); items with no target screen have no such button.",
       "Press Help or the ? key for help on the current screen."
     ],
     "statuses": [
-      "Colour is never the only signal: every status carries an icon and text.",
+      "Group colour on menu icon tiles, the small eyebrow heading on screens and dashboard group cards is workflow orientation only — never a status or alarm. Colour is never the only signal: every status carries an icon and text; red/yellow are reserved for real alarms/abnormal states.",
       "HMI-calm: neutral background, normal states grey; strong colour only for abnormal states.",
       "The role badge shows current permissions; locked buttons state why."
     ],
@@ -94,11 +94,12 @@ export const HELP_CONTENT_EN: HelpContent = {
   },
   "dashboard": {
     "title": "Project dashboard",
-    "purpose": "One-project overview: data, verification and FAT status plus pending work, so the next step is obvious.",
+    "purpose": "One-project overview: data, verification and FAT status, pending work and six workflow-group cards, so the next step is obvious.",
     "when": "After opening a project and before each FAT/commissioning session.",
     "steps": [
       "Read the per-module status cards.",
-      "Click a card to open the matching detail screen.",
+      "Click a workflow-group card (Overview, Design & data, Control & simulation, Verification & acceptance, Training, System) to jump to the first module of that group your role can open; card colour is group orientation, not a status.",
+      "Click a status card to open the matching detail screen.",
       "Check pending work and recent problems in the Problems dock."
     ],
     "statuses": [
@@ -824,26 +825,26 @@ export const HELP_CONTENT_EN: HelpContent = {
   },
   "overview": {
     "title": "VCS feature overview",
-    "purpose": "Feature map up to P6.3.12/G6.3 by module: data, run, verification, FAT/acceptance, reports. Each item links to step-by-step workflow and the real screen.",
+    "purpose": "Feature map following the six workflow groups of the menu: Overview, Design & data, Control & simulation, Verification & acceptance, Training, System. Each item links to step-by-step workflow and the real screen.",
     "when": "First time using VCS, or locating a feature.",
     "steps": [
-      "Data: import IO/tag lists, consistency, topology, design review.",
-      "Run: SoftPlc/PLCSIM simulation, watch/scope/faults/events, recordings, snapshots.",
-      "Verification: scenario library, sequences, builder, test runs, gate/baseline, equivalence, mutation.",
-      "FAT: procedures, sessions, punch, witness, lite signing, loop check/SAT, FAT package.",
-      "Reports and audit: export reports, verify packages, append-only log.",
-      "Libraries: built-in/workspace/project data packs, per-project enable with hash-pinned lock, upgrade with diff/impact preview."
+      "Overview: project list and project dashboard with the six workflow-group cards.",
+      "Design & data: IO/tag-list import, consistency, topology, process model and the Libraries data packs (built-in/workspace/project, per-project enable with hash-pinned lock, upgrade with diff/impact preview).",
+      "Control & simulation: controller/PLCSIM, simulation run with watch/scope/faults/events, recordings/snapshots, HMI and the read-only 3D Twin.",
+      "Verification & acceptance: scenario library, sequences, builder, test runs, gate/baseline, equivalence, mutation, audit, FAT (procedures, sessions, punch, witness, lite signing, loop check/SAT) and reports/FAT package.",
+      "Training: scenarios, instructor/trainee sessions, checkpoints and hash-verified debrief.",
+      "System: environment, settings, legacy screens and Help. Groups with no module your role can open are hidden from the menu."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound always carry icon plus text.",
-      "Strong colour is for abnormal states; HMI-calm stays neutral per ISA-101."
+      "Menu/card group colour is workflow orientation, not a status/alarm; strong colour (red/yellow) is for real abnormal states, HMI-calm stays neutral per ISA-101."
     ],
     "errors": [
       "Cannot find a feature: search Help by keyword or diagnostic code.",
       "Placeholder screens state their planned phase; the feature is not out yet."
     ],
     "limits": [
-      "M6.5 process model/advanced control and M6.6 3D are not complete; packs have no PKI signature yet, hash is the only anchor.",
+      "A process model that is not modelApproved and the synthetic twin fixture are not FAT/field evidence; packs have no PKI signature yet, hash is the only anchor.",
       "Not yet proven on company PLC/SCADA; samples are synthetic fixtures."
     ]
   },
@@ -1435,7 +1436,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "Library Manager map: 8 built-in packs (equipment, scenarios, sequences, HMI, reports, training, process-kit, synthetic core-twin), shared workspace packs and project-local packs; enable per project via packs.lock.yaml pinning version + hash.",
     "when": "When reusing templates/symbols/faceplates/scenarios across projects instead of copying by hand, or checking which packs a project pins.",
     "steps": [
-      "Open the project Libraries screen: Available (built-in) lists the 8 core packs including core-twin@1.0.0 (synthetic twin scene, 2 sha256-pinned GLBs + 8 read-only behaviors), Installed lists workspace/project packs and pinned built-ins.",
+      "Open the project Libraries screen under Design & data in the left menu: Available (built-in) lists the 8 core packs including core-twin@1.0.0 (synthetic twin scene, 2 sha256-pinned GLBs + 8 read-only behaviors), Installed lists workspace/project packs and pinned built-ins.",
       "Open Details to inspect the manifest, files + checksums, source, priority and same-id copies in other sources.",
       "An engineer enables a pack for the project; packs.lock.yaml records source + version + hash so the exact copy is reproducible.",
       "Install a new pack from zip/folder, create a pack from the project, or upgrade with diff/impact preview via the dedicated workflow."
@@ -1619,7 +1620,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "purpose": "P6.6.1–P6.6.3 twin feature map: a multi-instance scene of self-contained GLBs (project twin/models/ or an enabled pack, per-instance transform + sha256 pin), a mapping editor assigning node-to-equipment/tag/alarm with name suggestions that only save after explicit user confirmation, shared twin↔Watch/faceplate-HMI selection, node/instance isolate/hide, per-project camera bookmarks, two-point distance measuring by scene scale, all 8 read-only behaviors rotate/valve/tankLevel/alarmBlink/translate/visibility/label/hotspot computed deterministically from sim time/tags/alarms (tag rotate integrates speed history), and the synthetic core-twin sample pack. The twin is strictly read-only (TWN-W001): no device control and no tag/journal/operator-log writes from twin/behavior/mapping/selection/isolate/bookmark/measure screen or API.",
     "when": "When you need spatial equipment-state observation beside the 2D HMI, location-orientation training, or binding review on a model before commissioning.",
     "steps": [
-      "Open 3D Twin (/p/:p/twin/viewer, /mapping, /behaviors — same screen): read-only/synthetic banner, multi-instance canvas + node list + detail/mapping/behaviors panels + TWN-* diagnostics + twin.yaml editor for engineers.",
+      "Open 3D Twin under Control & simulation in the left menu (/p/:p/twin/viewer, /mapping, /behaviors — same screen): read-only/synthetic banner, multi-instance canvas + node list + detail/mapping/behaviors panels + TWN-* diagnostics + twin.yaml editor for engineers.",
       "With no twin/twin.yaml the simulation is unchanged, the Three.js chunk is not loaded, and the screen says so explicitly; an engineer creates twin.yaml plus a self-contained GLB under twin/models/ or a pack:<id>/<path>.glb reference, then Validates/Saves with etag.",
       "Drag to orbit, scroll to zoom, right-drag to pan; hover for a value tooltip, click a node on canvas/list to select it, use Open faceplate for the existing HMI mechanism (its own confirm + audit).",
       "View-interaction panel: shared selection shows source twin/watch/faceplate + node/equipment/tag; Isolate node/instance, Hide node and Show all only change display; an engineer saves camera + selection/isolate/hide bookmarks (atomic etag + audit), every role applies readable bookmarks; measure by typing x,y,z points, using the selected node position, or enabling click-measure on canvas, with results by scene.measure.metersPerUnit.",

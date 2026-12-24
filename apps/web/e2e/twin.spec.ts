@@ -205,11 +205,12 @@ test('Twin P6.6.3: scene 2 model/mapping/behaviors/tương tác/bookmark/đo/pac
   await page.evaluate(() => {
     const wrap = document.querySelector('[data-testid="twin-canvas-wrap"]');
     wrap?.scrollIntoView({ block: 'start' });
-    // Lùi lên để khung ảnh gồm cả banner/stats phía trên canvas.
+    // Lùi lên để khung ảnh gồm cả banner/stats phía trên canvas
+    // (P6.7.1: 170 thay 110 vì eyebrow/h1 + banner cao hơn).
     let el: Element | null = wrap;
     while (el !== null) {
       if (el.scrollHeight > el.clientHeight) {
-        el.scrollTop = Math.max(0, el.scrollTop - 110);
+        el.scrollTop = Math.max(0, el.scrollTop - 170);
         break;
       }
       el = el.parentElement;

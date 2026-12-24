@@ -1,7 +1,11 @@
 // Registry screenshot Help — ảnh thật chụp từ app (P6.7.0 bổ sung 16:40).
-// Chụp 22/12 từ server thật dự án crusher-sequence, nén/resize 1152px.
-// 24 mục registry / 20 file duy nhất (4 overview dùng chung ảnh màn gốc;
-// P6.8.1 thêm help-intake-overview + intake-terminal chụp thật 22/12).
+// P6.7.1 (24/12) chụp lại 37/38 file sau đổi shell 6 nhóm workflow/palette
+// (chỉ intake-terminal là ảnh terminal, không đổi giao diện, giữ nguyên):
+// 18 file do e2e spec trạng thái thật ghi thẳng vào public/help
+// (alarm/hmi/libraries/process/training/twin/intake, 1280x720 hoặc
+// 1152x800), 19 file crusher/help chụp 1152x720 từ server thật.
+// 48 mục registry / 38 file duy nhất (10 overview/workflow dùng chung
+// ảnh màn gốc qua sharedSrcId). Twin render headless swiftshader.
 // File ở apps/web/public/help/, asset local offline, nạp lười (loading=lazy),
 // không vào bundle shell. Coverage test kiểm file tồn tại + alt + caption.
 import type { HelpScreenshot } from './help-core.js';
@@ -37,10 +41,10 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     ['Chọn dự án để mở bảng điều khiển', 'Tạo dự án mới bằng trình hướng dẫn'],
     ['Pick a project to open its dashboard', 'Create a project with the wizard']),
   shot('dashboard-light', 'dashboard', 'light',
-    'Bảng điều khiển dự án Crusher Sequence với thẻ trạng thái từng module, giao diện sáng',
-    'Crusher Sequence project dashboard with per-module status cards, light theme',
-    ['Thẻ Dữ liệu/Controller kèm trạng thái', 'Thẻ Kiểm chứng và Baseline/FAT', 'Dock Problems/Events/Jobs ở cuối màn'],
-    ['Data/Controller cards with status', 'Verification and Baseline/FAT cards', 'Problems/Events/Jobs dock at the bottom']),
+    'Bảng điều khiển dự án Crusher Sequence với thẻ 6 nhóm workflow và thẻ trạng thái từng module, menu trái 6 nhóm, giao diện sáng',
+    'Crusher Sequence project dashboard with six workflow-group cards and per-module status cards, six-group left menu, light theme',
+    ['Thẻ 6 nhóm workflow màu định hướng, bấm tới module đầu tiên của nhóm', 'Thẻ trạng thái Dữ liệu/Controller/Kiểm chứng/Baseline-FAT', 'Menu trái 6 nhóm + dock Problems/Events/Jobs'],
+    ['Six workflow-group cards in orientation colours, jumping to the group first module', 'Data/Controller/Verification/Baseline-FAT status cards', 'Six-group left menu + Problems/Events/Jobs dock']),
   shot('dashboard-dark', 'dashboard', 'dark',
     'Bảng điều khiển dự án Crusher Sequence, giao diện tối',
     'Crusher Sequence project dashboard, dark theme',
@@ -129,8 +133,8 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
   shot('help-overview-light', 'overview', 'light',
     'Trang Trợ giúp chủ đề tổng quan tính năng VCS, giao diện sáng',
     'Help page with the VCS feature overview topic, light theme',
-    ['Tìm kiếm theo từ khóa/mã chẩn đoán', 'Lọc theo lớp overview/workflow/contextual', 'Danh sách chủ đề theo module'],
-    ['Search by keyword/diagnostic code', 'Filter by overview/workflow/contextual layer', 'Topic list by module']),
+    ['Menu trái 6 nhóm workflow, Trợ giúp ở nhóm Hệ thống', 'Tìm kiếm theo từ khóa/mã chẩn đoán, lọc lớp overview/workflow/contextual', 'Danh sách chủ đề theo module'],
+    ['Six-group workflow left menu, Help under System', 'Search by keyword/diagnostic code, filter by overview/workflow/contextual layer', 'Topic list by module']),
   shot('help-overview-dark', 'overview-verify', 'dark',
     'Trang Trợ giúp chủ đề tổng quan kiểm chứng, giao diện tối',
     'Help page with verification overview topic, dark theme',
@@ -224,8 +228,8 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     ['Lệnh giảng viên qua journal + audit, khử trùng commandId', 'Học viên không thấy expect/forbid/critical', 'Checkpoint khôi phục thành nhánh mới, debrief verify hash'],
     ['Instructor commands go through journal + audit, deduplicated by commandId', 'Trainees never see expect/forbid/critical', 'Checkpoints restore as a new branch, debrief verifies by hash']),
   shot('libraries-light', 'libraries', 'light',
-    'Library Manager tab Có sẵn (built-in): 8 pack lõi core-equipment/scenarios/sequences/hmi/reports/training, process-kit và core-twin synthetic với version, nguồn, trạng thái, provides và nút Chi tiết/Bật, giao diện sáng',
-    'Library Manager Available (built-in) tab: 8 core packs core-equipment/scenarios/sequences/hmi/reports/training, process-kit and synthetic core-twin with version, source, status, provides and Details/Enable buttons, light theme',
+    'Library Manager (nhóm Thiết kế & dữ liệu) tab Có sẵn (built-in): 8 pack lõi core-equipment/scenarios/sequences/hmi/reports/training, process-kit và core-twin synthetic với version, nguồn, trạng thái, provides và nút Chi tiết/Bật, giao diện sáng',
+    'Library Manager (Design & data group) Available (built-in) tab: 8 core packs core-equipment/scenarios/sequences/hmi/reports/training, process-kit and synthetic core-twin with version, source, status, provides and Details/Enable buttons, light theme',
     ['Tab Đã cài / Có sẵn (built-in), tìm theo id/tên/loại nội dung', 'Ưu tiên dự án > workspace > built-in, bản hiệu lực ghi rõ', 'Chưa PKI: SHA256SUMS là mỏ neo toàn vẹn duy nhất'],
     ['Installed / Available (built-in) tabs, search by id/title/content kind', 'Priority project > workspace > built-in, effective copy labelled', 'No PKI yet: SHA256SUMS is the only integrity anchor']),
   shot('libraries-overview', 'overview-libraries', 'light',
@@ -264,8 +268,8 @@ export const HELP_SCREENSHOTS: HelpScreenshot[] = [
     ['Mapping cột→đầu vào/probe kèm đơn vị; server kiểm PRC-E013 thời gian/trùng/NaN/trần', 'Báo cáo HTML escape + CSV chống injection; duyệt tay chỉ ghi audit', 'Fixture tổng hợp không thay historian hiện trường thật X-010'],
     ['Column→input/probe mapping with units; server checks PRC-E013 time/duplicates/NaN/caps', 'Escaped HTML report + injection-safe CSV; manual review only writes audit', 'Synthetic fixture does not replace real field historian X-010']),
   shot('twin-light', 'twin', 'light',
-    'Màn 3D Twin dự án Motor Interlock: banner read-only TWN-W001 + synthetic, canvas GLB procedural 96 tam giác (thân/trục/đế/đèn lỗi/cảm biến nội bộ) tô màu theo RUN_FB, thống kê tam giác/FPS/chất lượng, danh sách node trạng thái/giá trị và panel thông tin, giao diện sáng, render headless swiftshader',
-    'Motor Interlock 3D Twin screen: TWN-W001 read-only + synthetic banner, procedural 96-triangle GLB canvas (body/shaft/base/fault lamp/internal sensor) coloured by RUN_FB, triangle/FPS/quality stats, node state/value list and detail panel, light theme, headless swiftshader render',
+    'Màn 3D Twin (nhóm Điều khiển & mô phỏng) dự án Motor Interlock: banner read-only TWN-W001 + synthetic, canvas GLB procedural 96 tam giác (thân/trục/đế/đèn lỗi/cảm biến nội bộ) tô màu theo RUN_FB, thống kê tam giác/FPS/chất lượng, danh sách node trạng thái/giá trị và panel thông tin, giao diện sáng, render headless swiftshader',
+    'Motor Interlock 3D Twin screen (Control & simulation group): TWN-W001 read-only + synthetic banner, procedural 96-triangle GLB canvas (body/shaft/base/fault lamp/internal sensor) coloured by RUN_FB, triangle/FPS/quality stats, node state/value list and detail panel, light theme, headless swiftshader render',
     ['Scene 2 instance lineA/lineB cùng GLB synthetic, tổng 192 tam giác/16 primitive (headless swiftshader, không phải GPU thật)', 'Read-only TWN-W001 + tương tác P6.6.3: đồng bộ chọn Watch/faceplate, isolate/bookmark/đo và 8 behaviors không điều khiển/ghi tag, lệnh qua faceplate hiện có', 'Node/instance/behavior/bookmark internal chỉ engineer/instructor thấy; trainee/witness lọc ở server; fixture synthetic X-011 chưa có mô hình thật'],
     ['2-instance scene lineA/lineB sharing one synthetic GLB, 192 triangles/16 primitives total (headless swiftshader, not a real GPU)', 'Read-only TWN-W001 + P6.6.3 interaction: Watch/faceplate shared selection, isolate/bookmarks/measure and 8 behaviors never control/write tags; commands via the existing faceplate', 'Internal nodes/instances/behaviors/bookmarks only for engineer/instructor; trainee/witness filtered server-side; synthetic fixture, real X-011 model pending']),
   shot('twin-overview', 'overview-twin', 'light',

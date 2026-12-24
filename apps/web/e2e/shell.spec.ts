@@ -16,9 +16,24 @@ test('shell /: logo, menu registry, danh sách dự án thật P6.0.5, sim bar, 
   page,
 }) => {
   await gotoShell(page);
-  await expect(page.getByTestId('shell-logo')).toHaveText('VCS');
+  // Mark "V" trang trí aria-hidden; tên truy cập của logo là "VCS".
+  await expect(page.getByTestId('shell-logo')).toHaveAccessibleName('VCS');
   await expect(page.getByTestId('menu-data')).toBeVisible();
   await expect(page.getByTestId('menu-settings')).toBeVisible();
+  // P6.7.1 Q1: menu 6 nhóm workflow đúng thứ tự; libraries ở Thiết kế
+  // & dữ liệu, twin ở Điều khiển & mô phỏng (chốt A bổ sung 24/12).
+  const groupIds = ['overview', 'design', 'control', 'verify', 'training', 'system'];
+  for (const g of groupIds) {
+    await expect(page.getByTestId(`menu-group-title-${g}`)).toBeVisible();
+  }
+  await expect(page.getByTestId('menu-group-design').getByTestId('menu-libraries')).toBeVisible();
+  await expect(page.getByTestId('menu-group-control').getByTestId('menu-twin')).toBeVisible();
+  await expect(page.getByTestId('menu-group-verify').getByTestId('menu-audit')).toBeVisible();
+  // Route lồng sáng đúng một mục menu (aria-current).
+  await page.goto('/p/hello-tags/fat/sessions');
+  await expect(page.getByTestId('menu-fat')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('[data-testid^="menu-"][aria-current="page"]')).toHaveCount(1);
+  await page.goto('/');
   await expect(page.getByTestId('projects-view')).toBeVisible();
   await expect(page.getByTestId('project-card-hello-tags')).toBeVisible();
   await expect(page.getByTestId('btn-run')).toBeVisible();
