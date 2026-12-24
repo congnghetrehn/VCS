@@ -110,7 +110,9 @@ import { registerHistoryRoutes } from './routes/v1/history.js';
 import { TrainingService } from './training-service.js';
 import { registerTrainingRoutes } from './routes/v1/training.js';
 import { PacksService } from './packs-service.js';
+import { ProcessService } from './process-service.js';
 import { registerPacksRoutes } from './routes/v1/packs.js';
+import { registerProcessRoutes } from './routes/v1/process.js';
 import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -270,6 +272,7 @@ export class ProjectSession {
   readonly faceplates: FaceplateService;
   readonly training: TrainingService;
   readonly packs: PacksService;
+  readonly process: ProcessService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -322,6 +325,7 @@ export class ProjectSession {
       faceplates: FaceplateService;
       training: TrainingService;
       packs: PacksService;
+      process: ProcessService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -368,6 +372,7 @@ export class ProjectSession {
     this.faceplates = parts.faceplates;
     this.training = parts.training;
     this.packs = parts.packs;
+    this.process = parts.process;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -414,6 +419,7 @@ export class ProjectSession {
         this.alarms.diagnostics(),
         this.history.diagnostics(),
         this.packs.diagnostics(),
+        this.process.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -717,6 +723,14 @@ export class ProjectSession {
     // Quét registry lúc mở để Problems có PCK-* ngay (pack hỏng/lock
     // lệch không chặn mở dự án — chỉ diagnostic).
     await packs.refresh().catch(() => undefined);
+    const process = new ProcessService({
+      projectDir: dir,
+      ...(deps.librariesDir !== undefined ? { librariesDir: deps.librariesDir } : {}),
+      audit: auditSink,
+    });
+    // Đọc process.yaml lúc mở để Problems có PRC-* ngay; vắng file là
+    // hợp lệ, hỏng chỉ diagnostic không chặn mở dự án.
+    await process.refresh().catch(() => undefined);
     // Journal tap P6.4.7 Q1: fault/source/force/alarm.*/snapshot/
     // reset nối vào phiên running (tag.write bỏ qua ở service —
     // operator log đã nối kèm actor). Lọc nhanh tại đây để đường ghi
@@ -968,6 +982,7 @@ export class ProjectSession {
       faceplates,
       training,
       packs,
+      process,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -1030,6 +1045,18 @@ export class ProjectSession {
       onChanged: () => {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', { path: 'packs', etag: null });
+      },
+    });
+    registerProcessRoutes(fastify, {
+      process: this.process,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: 'plant/process.yaml',
+          etag: null,
+        });
       },
     });
     registerJobsRoutes(fastify, { jobs: this.jobs, auth });

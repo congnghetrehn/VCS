@@ -64,6 +64,12 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   dự án mình dạng rút gọn — ép ở service, không qua action này).
  * - managePacks: cài/bật/tắt/gỡ lock/nâng cấp/tạo pack (chỉ
  *   engineer — pack là định nghĩa dùng cho FAT/huấn luyện).
+ * - viewProcess: xem đồ thị process/equipment DSL (P6.5.2 Q3=A:
+ *   engineer/witness/instructor; trainee không thấy mô hình/golden).
+ * - runProcess: chạy step-test/golden chỉ-đọc (engineer/instructor/
+ *   witness — phép tính không ghi định nghĩa; ghi process.yaml chỉ
+ *   engineer qua editDefinitions; expect golden chi tiết chỉ
+ *   engineer/instructor, ép ở service).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -94,6 +100,8 @@ export const actionSchema = z.enum([
   'instructTraining',
   'viewPacks',
   'managePacks',
+  'viewProcess',
+  'runProcess',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -114,6 +122,8 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'exportTrend',
     'viewTraining',
     'viewPacks',
+    'viewProcess',
+    'runProcess',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -129,6 +139,8 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewTraining',
     'instructTraining',
     'viewPacks',
+    'viewProcess',
+    'runProcess',
   ]),
   trainee: new Set<Action>([
     'operateHmi',

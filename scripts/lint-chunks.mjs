@@ -24,6 +24,8 @@ const CHUNKS = [
     // lint toàn repo/CI không phủ hai package này.
     'packages/packs',
     'packages/training',
+    // P6.5.2: process mới — lint chunk phủ từ đầu.
+    'packages/process',
   ],
   ['apps/server', 'apps/cli'],
   ['apps/web'],

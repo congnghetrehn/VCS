@@ -143,6 +143,14 @@ module.exports = {
       from: { path: PKG('packs') },
       to: { path: '^packages/', pathNot: ALLOWED('schemas', 'packs') },
     },
+    {
+      // M6 §3.1 (P6.5.2): process -> schemas, expr (kernel không cần;
+      // validator pack tiêm từ host server/CLI vào @vcs/packs).
+      name: 'process-deps',
+      severity: 'error',
+      from: { path: PKG('process') },
+      to: { path: '^packages/', pathNot: ALLOWED('schemas', 'expr', 'process') },
+    },
     // apps/web chỉ import schemas, expr, hmi (M0 §3.5 + B7).
     {
       name: 'web-deps',

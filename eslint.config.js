@@ -24,6 +24,7 @@ const CORE_FILES = [
   'packages/fat/src/**/*.ts',
   'packages/alarms/src/**/*.ts',
   'packages/training/src/**/*.ts',
+  'packages/process/src/**/*.ts',
 ];
 
 const NO_TIME_RANDOM = {

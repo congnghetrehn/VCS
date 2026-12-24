@@ -640,4 +640,36 @@ describe('7 pack built-in', () => {
     const lock = parsePacksLockYaml('version: 1\npacks: []\n');
     expect(lock.diagnostics).toEqual([]);
   });
+
+  it('core-equipment 1.1.0 kèm DSL motor/valve; hook validateContent lỗi chặn pack (P6.5.2)', () => {
+    const core = builtinPacks().find((p) => p.manifest.id === 'core-equipment');
+    expect(core?.manifest.version).toBe('1.1.0');
+    const paths = core?.files.map((f) => f.path) ?? [];
+    expect(paths).toContain('equipment-models/motor-dol.yaml');
+    expect(paths).toContain('equipment-models/valve-onoff.yaml');
+    const kit = builtinPacks().find((p) => p.manifest.id === 'process-kit');
+    expect(kit?.manifest.version).toBe('1.1.0');
+
+    // Hook nội dung miền host tiêm: diagnostic error -> pack invalid
+    // (validator thật @vcs/process kiểm ở server test).
+    const seen: string[] = [];
+    const blocked = validatePackFiles(core?.files ?? [], {
+      vcsVersion: '6.5.2',
+      validateContent: (files) => {
+        seen.push(...files.map((f) => f.path));
+        return [
+          {
+            code: 'PRC-E007',
+            severity: 'error',
+            message: 'golden lệch (test hook)',
+          },
+        ];
+      },
+    });
+    expect(seen).toContain('equipment-models/motor-dol.yaml');
+    expect(blocked.ok).toBe(false);
+    if (!blocked.ok) {
+      expect(blocked.diagnostics.some((d) => d.code === 'PRC-E007')).toBe(true);
+    }
+  });
 });

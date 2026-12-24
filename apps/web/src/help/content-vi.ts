@@ -1509,4 +1509,86 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Chưa PKI: preview/diff là cổng kiểm của người duyệt, không thay chữ ký người đóng gói."
     ]
   },
+  "overview-process": {
+      "title": "Tổng quan Process Kit + Equipment DSL",
+      "purpose": "Bản đồ tính năng mô hình quá trình: đồ thị khối tất định plant/process.yaml (23 khối catalog process-kit), step-test/probe chỉ-đọc, và equipment model DSL data thuần trong pack có golden timeline kiểm khi cài/bật.",
+      "when": "Khi cần mô phỏng đáp ứng quá trình (lớp vật liệu, áp suất âm, nhiệt độ trộn, trễ vận chuyển…) để kiểm logic điều khiển trước commissioning, hoặc đóng gói model thiết bị dùng lại giữa dự án.",
+      "steps": [
+          "Mở Mô hình → Quá trình (/p/:p/model/process): banner chưa modelApproved, bảng khối/cổng/params/đơn vị, outputs/links và diagnostics PRC-*.",
+          "Chưa có plant/process.yaml thì màn hiện trạng thái trống và mô phỏng hiện tại giữ nguyên; tạo file đồ thị theo workflow quá trình rồi Nạp lại.",
+          "Chạy step-test với đầu vào hằng/bước nhảy + probe để xem mẫu và biểu đồ; engine mới mỗi lượt, không ghi thiết bị.",
+          "Panel Equipment DSL liệt kê model trong pack đã bật + built-in (motor_dol_dsl, valve_onoff_dsl); bấm Chạy golden để kiểm timeline + hash."
+      ],
+      "statuses": [
+          "Chưa modelApproved (PRC-W001) là trạng thái mặc định của mọi đồ thị/DSL ở P6.5.2 — kết quả chỉ tham khảo/practice.",
+          "Khối có trạng thái (lag, integrator, DeadTime…) phá vòng đại số; vòng thuần đại số bị PRC-E010 chặn kèm chu trình.",
+          "Witness xem/chạy step-test và golden nhưng không thấy giá trị kỳ vọng golden; trainee không vào được màn/API."
+      ],
+      "errors": [
+          "PRC-E010: vòng đại số — chèn khối có trạng thái (FirstOrderLag/DeadTime/Integrator) vào vòng hoặc bỏ liên kết ngược.",
+          "PRC-E011: đơn vị thiếu/lệch — khai unit cho output và kiểm cặp đơn vị Sum/Mixer/Switch/TemperatureMix.",
+          "PRC-W002: đầu vào ngoài @EQ.obs cần cấp giá trị khi chạy step-test/CLI, đơn vị chưa kiểm tĩnh."
+      ],
+      "limits": [
+          "Engine chưa nối vòng mô phỏng chính và links chưa ghi thiết bị; chưa dùng làm bằng chứng FAT/training official.",
+          "Tham số khối (k, tau, hiệu suất…) cần hiệu chỉnh hiện trường + kỹ sư quá trình duyệt modelApproved ở phase sau.",
+          "Canvas kéo-thả thuộc Model Studio P6.5.3; phase này sửa đồ thị bằng file/API/CLI."
+      ]
+  },
+  "process": {
+      "title": "Màn Quá trình: đồ thị khối, step-test và equipment golden",
+      "purpose": "Xem plant/process.yaml dạng bảng (khối, cổng → nguồn, params, đơn vị, khối trạng thái/đại số), outputs/links/đầu vào, chạy step-test tất định với probe + biểu đồ SVG, và chạy golden cho equipment DSL trong pack.",
+      "when": "Khi rà soát đồ thị quá trình của dự án, thử đáp ứng bước nhảy (step-test), hoặc kiểm một equipment DSL còn khớp golden timeline đã khóa hay không.",
+      "steps": [
+          "Đọc banner cảnh báo chưa modelApproved và diagnostics PRC-* trước khi tin bất kỳ con số nào.",
+          "Rà bảng khối: cổng nối đúng nguồn (block.output, input:name, @EQ.obs, hằng số), params và đơn vị; khối trạng thái được ghi rõ vì chúng phá vòng.",
+          "Step-test: nhập thời lượng, bước ms, seed; đầu vào mỗi dòng name=value (đầu vào ngoài viết EQ.obs không có @); tùy chọn bước nhảy tại ms + giá trị sau nhảy cho đầu vào đã có giá trị ban đầu.",
+          "Tick khối probe cần xem, bấm Chạy step-test: bảng mẫu (tối đa 50 dòng đầu), biểu đồ đầu ra/probe và diagnostics chạy (PRC-W001 luôn có).",
+          "Equipment DSL: bấm Chạy golden từng model; kết quả PASS/FAIL kèm số điểm kiểm/điểm lệch (witness không thấy kỳ vọng/thực tế chi tiết)."
+      ],
+      "statuses": [
+          "Cùng đồ thị + đầu vào + seed cho cùng kết quả (noise tất định theo seed + blockId); đổi seed là đổi chuỗi noise.",
+          "Mẫu trả về có stride khi downsample — bước mẫu hiển thị = stride × stepMs, khai ngay trên kết quả.",
+          "Vắng process.yaml không phải lỗi: màn trống, sim cũ nguyên vẹn, baseline hash không đổi."
+      ],
+      "errors": [
+          "PRC-E002: tham chiếu treo/thiếu đầu vào khi chạy — cấp đủ đầu vào khai + @EQ.obs, không có mặc định 0 lặng.",
+          "PRC-E005: NaN/Infinity/overflow khi chạy nêu khối/bước và dừng — kiểm params (chia, lũy thừa, tích phân) và đầu vào cực trị.",
+          "PRC-E006: vượt trần DoS khối/bước/thời lượng — giảm thời lượng hoặc tăng stepMs; trần bảo vệ server dùng chung.",
+          "PRC-E007/PRC-E009: golden DSL lệch hash/timeline hoặc thiếu golden — pack bị chặn cài/bật, đóng gói lại từ nguồn đã rà."
+      ],
+      "limits": [
+          "Màn chỉ đọc: không sửa YAML/canvas tại đây; ghi đồ thị qua file, PUT /api/v1/process (engineer, etag) hoặc CLI validate/run.",
+          "Step-test không ghi thiết bị, không vào journal/FAT/training; links chỉ khai báo, chưa thực thi.",
+          "HeatExchanger giả thiết suất nhiệt hai phía bằng nhau, PowerLawResistance bed là hệ số cản không thứ nguyên — mô hình đơn giản cần hiệu chỉnh."
+      ]
+  },
+  "process-workflow": {
+      "title": "Workflow viết process.yaml, đóng gói equipment DSL và hiệu chỉnh",
+      "purpose": "Quy trình tạo đồ thị quá trình + equipment DSL dùng lại được: viết YAML strict, validate bằng CLI/API, step-test tính tay một điểm, khóa golden + hash, đóng gói pack và hiệu chỉnh hiện trường trước modelApproved.",
+      "when": "Khi bắt đầu mô hình quá trình cho dự án mới, thêm model thiết bị vào pack dùng chung, hoặc chuẩn bị số liệu hiệu chỉnh với kỹ sư quá trình.",
+      "steps": [
+          "Viết plant/process.yaml: kind processGraph, stepMs/seed, inputs khai đơn vị, blocks nối cổng, outputs khai unit, links nếu cần; tham số toàn cục $name và duration 500ms|4s|2m dùng được cho param thời gian.",
+          "Kiểm bằng vcs process validate <dự án> (exit 0/2/3) hoặc POST /api/v1/process/validate; sửa hết PRC-E010 vòng đại số và PRC-E011 đơn vị trước khi chạy.",
+          "Tính tay một điểm kiểm (vd lag bậc một sau 1 tau đạt 63,2% bước nhảy) rồi đối chiếu vcs process run --until 5s --input name=value / step-test trên UI.",
+          "Equipment DSL: viết equipment-models/<model>.yaml kind equipmentModelDsl (roles/params/state/faults/observables/transitions/equations) kèm golden timeline tính tay/đối chiếu model code + hash canonical; kiểm vcs process golden <file|pack>.",
+          "Đóng gói DSL vào pack (provides equipmentModels) qua Library Manager/CLI packs; validator chạy golden khi cài/bật — fail là chặn, không sửa expect cho xanh.",
+          "Hiệu chỉnh: ghi nguồn tham số (datasheet/đo hiện trường/ước lượng), so đáp ứng mô hình với dữ liệu thật, chỉ đề xuất modelApproved khi kỹ sư quá trình duyệt."
+      ],
+      "statuses": [
+          "Golden hash khóa cả model + expect: sửa tay một trong hai mà không cập nhật hash sẽ PRC-E007 khi cài/bật/chạy golden.",
+          "File mô tả catalog kind equipmentModel (P6.5.1) không thực thi và không bắt golden; chỉ kind equipmentModelDsl mới chạy được.",
+          "DSL mẫu motor/valve đối chiếu model code bằng test timeline nhưng chưa thay 9 model plant trong sim."
+      ],
+      "errors": [
+          "PRC-E001: YAML/schema strict — khóa lạ, alias/anchor/custom tag, trùng khóa, .nan/.inf đều bị từ chối; kiểm chính tả trường.",
+          "PRC-E003/PRC-E004: params ngoài miền hoặc biểu thức Expr/StateMachine không thuần (history/eng/@ALM bị cấm) — đưa logic trạng thái vào khối StateMachine/DSL transitions.",
+          "PRC-E008: DSL sai ngữ nghĩa (role đầu ra thiếu expr, trùng biến, set không phải state, expr sai kiểu) — sửa định nghĩa, không nới validator."
+      ],
+      "limits": [
+          "Chưa PKI cho pack: golden hash + SHA256SUMS + lock sửa đồng bộ vẫn qua được — chỉ cài pack từ nguồn tin cậy (PCK-W001).",
+          "Fault có tham số lúc tiêm của model code (stuckAtPos pct, slowTravel factor) biểu diễn bằng param DSL hoặc đóng băng tại vị trí hiện tại — ghi giới hạn trong README pack.",
+          "Mô hình chưa hiệu chỉnh không dùng FAT/training official dù golden PASS; golden chỉ chứng minh DSL khớp timeline đã khóa."
+      ]
+  },
 };
