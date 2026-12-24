@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { t, type Lang } from '../i18n/index.js';
 import type { ProblemItem } from '../registry/registry.js';
 import { StatusBadge, type StatusKind } from './StatusBadge.js';
+import { Button } from './Button.js';
 
 export type SeverityFilter = 'all' | 'error' | 'warning' | 'info';
 
@@ -175,16 +176,15 @@ export function DiagnosticList({ items, lang, testId, projectId, onJump }: Diagn
                 )}
                 {d.hint !== undefined && <span className="text-muted">— {d.hint}</span>}
                 {target !== null && onJump !== undefined && (
-                  <button
-                    type="button"
+                  <Button variant="ghost"
                     data-testid="diag-jump"
-                    className="min-h-11 rounded border border-line px-2 underline"
+                    className="underline"
                     onClick={() => {
                       onJump(target);
                     }}
                   >
                     {t(lang, 'ui.diag.jump')}
-                  </button>
+                  </Button>
                 )}
               </li>
             );

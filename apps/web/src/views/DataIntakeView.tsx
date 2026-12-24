@@ -303,7 +303,8 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
               <li key={entry.id} className="flex flex-wrap items-center gap-2">
                 <Button
                   data-testid={`intake-open-${entry.id}`}
-                  variant={entry.id === selectedId ? 'primary' : 'secondary'}
+                  variant={entry.id === selectedId ? 'secondary' : 'ghost'}
+                  aria-pressed={entry.id === selectedId}
                   lang={lang}
                   onClick={() => {
                     setError(null);

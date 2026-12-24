@@ -43,6 +43,7 @@ import {
   statusMark,
   type SnapshotStep,
 } from './fat-shared.js';
+import { Check, ClipboardCheck, Play, Plus } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 
@@ -239,6 +240,9 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
   return (
     <section className="flex flex-col gap-4 p-4">
       <header>
+        <p className="text-[11px] font-bold tracking-wider text-group-verify uppercase">
+          {t(lang, 'menu.group.verify')}
+        </p>
         <h1 className="text-xl font-bold">{t(lang, 'fat.f2.title')}</h1>
         <p className="text-muted">{t(lang, 'fat.sessions.subtitle')}</p>
       </header>
@@ -268,7 +272,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                   ))}
                 </select>
               </label>
-              <Button data-testid="fat-session-create"  disabled={busy}
+              <Button variant="primary" data-testid="fat-session-create"  disabled={busy}
                 onClick={() => {
                   void run(async () => {
                     const created = await createFatSession({ procedureId });
@@ -278,6 +282,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     setDetail(created);
                   });
                 }}>
+                <Plus aria-hidden="true" size={16} />
                 {t(lang, 'fat.sessions.create')}
               </Button>
             </div>
@@ -342,7 +347,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
               </Alert>
             )}
             <div className="mt-2 flex flex-wrap gap-2">
-              <Button 
+              <Button variant="ghost"
                 onClick={() => {
                   if (projectId !== null) navigate(`/p/${projectId}/fat/witness/${detail.id}`);
                 }}>
@@ -355,41 +360,44 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
                     <input data-testid="fat-session-baseline" className={inputCls} value={baselineId}
                       onChange={(e) => { setBaselineId(e.target.value); }} />
                   </label>
-                  <Button data-testid="fat-session-ready"  disabled={busy}
+                  <Button variant="primary" data-testid="fat-session-ready"  disabled={busy}
                     onClick={() => {
                       void run(async () => {
                         setDetail(await transitionFatSession(detail.id, 'ready', { baselineId }));
                         await reload();
                       });
                     }}>
+                    <ClipboardCheck aria-hidden="true" size={16} />
                     {t(lang, 'fat.sessions.ready')}
                   </Button>
                 </>
               )}
               {canEdit && detail.state === 'ready' && (
-                <Button data-testid="fat-session-start"  disabled={busy}
+                <Button variant="primary" data-testid="fat-session-start"  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await transitionFatSession(detail.id, 'running'));
                       await reload();
                     });
                   }}>
+                  <Play aria-hidden="true" size={16} />
                   {t(lang, 'fat.sessions.start')}
                 </Button>
               )}
               {canEdit && detail.state === 'running' && (
-                <Button data-testid="fat-session-complete"  disabled={busy}
+                <Button variant="primary" data-testid="fat-session-complete"  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await completeFatSession(detail.id));
                       await reload();
                     });
                   }}>
+                  <Check aria-hidden="true" size={16} />
                   {t(lang, 'fat.sessions.complete')}
                 </Button>
               )}
               {canEdit && detail.state !== 'closed' && detail.state !== 'signed' && (
-                <Button  disabled={busy}
+                <Button variant="danger-outline" className="ml-auto"  disabled={busy}
                   onClick={() => {
                     void run(async () => {
                       setDetail(await transitionFatSession(detail.id, 'closed'));

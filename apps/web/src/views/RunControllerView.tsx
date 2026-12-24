@@ -105,7 +105,7 @@ export default function RunControllerView({ lang, projectId, navigate }: RouteVi
                 {c.actions.map((a) => (
                   <Button
                     key={a.action}
-                    variant={a.action === 'run' ? 'primary' : 'secondary'}
+                    variant={a.action === 'reset' ? 'danger-outline' : 'secondary'}
                     data-testid={`controller-${c.id}-${a.action}`}
                     disabled={!canControl || busy || !a.available}
                     title={a.reason}

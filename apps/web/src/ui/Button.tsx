@@ -1,5 +1,7 @@
-// Button + IconButton — @vcs/web (P6.7.0 Q2): một nguồn nút bấm
-// primary/secondary/danger/success/ghost, cỡ desktop/tablet (chạm
+// Button + IconButton — @vcs/web (P6.7.0 Q2 + P6.7.1): một nguồn nút
+// bấm primary/secondary/danger/danger-outline/success/ghost (ghost
+// nền/viền trong suốt lùi hẳn; danger-outline cho nút mở vùng nguy
+// hiểm, danger đặc chỉ ở xác nhận cuối dialog), cỡ desktop/tablet (chạm
 // ≥44px), loading/disabled/focus theo token hành động. Không tự chế
 // lớp màu nút ở màn hình nữa (docs/specs/M6-webapp-spec.md/§5.3).
 
@@ -7,7 +9,13 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'success' | 'ghost';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'danger'
+  | 'danger-outline'
+  | 'success'
+  | 'ghost';
 export type ButtonSize = 'desktop' | 'tablet';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
@@ -19,8 +27,10 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
     'border-action-danger-border bg-action-danger-bg text-action-danger-text hover:bg-action-danger-hover active:bg-action-danger-active',
   success:
     'border-action-success-border bg-action-success-bg text-action-success-text hover:bg-action-success-hover active:bg-action-success-active',
+  'danger-outline':
+    'border-action-danger-border bg-transparent text-err hover:bg-danger-zone active:bg-action-danger-bg active:text-action-danger-text',
   ghost:
-    'border-action-ghost-border bg-action-ghost-bg text-action-ghost-text hover:bg-action-ghost-hover active:bg-action-ghost-active',
+    'border-transparent bg-transparent text-action-ghost-text hover:bg-action-ghost-hover active:bg-action-ghost-active',
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
@@ -60,7 +70,7 @@ export function Button(props: ButtonProps) {
       disabled={isDisabled}
       aria-busy={loading || undefined}
       data-variant={variant}
-      className={`inline-flex items-center justify-center gap-2 rounded border font-semibold disabled:cursor-not-allowed disabled:border-action-disabled-border disabled:bg-action-disabled-bg disabled:text-action-disabled-text ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className ?? ''}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg border font-semibold disabled:cursor-not-allowed disabled:border-action-disabled-border disabled:bg-action-disabled-bg disabled:text-action-disabled-text ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]} ${className ?? ''}`}
     >
       {loading && (
         <LoaderCircle
@@ -97,5 +107,5 @@ export function buttonClassName(
   variant: ButtonVariant = 'secondary',
   size: ButtonSize = 'tablet',
 ): string {
-  return `inline-flex items-center justify-center gap-2 rounded border font-semibold ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]}`;
+  return `inline-flex items-center justify-center gap-2 rounded-lg border font-semibold ${SIZE_CLASS[size]} ${VARIANT_CLASS[variant]}`;
 }

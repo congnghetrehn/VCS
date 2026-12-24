@@ -10,6 +10,7 @@ import { createImportClient } from '../api/import.js';
 import { HmiRuntime } from './HmiRuntime.js';
 import { HmiDesigner } from './HmiDesigner.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export interface HmiViewProps {
   getClient: () => WsClient | null;
@@ -159,24 +160,13 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
               <option key={s.id} value={s.id}>{`${s.title} (${s.id})`}</option>
             ))}
           </select>
-          <button
-            type="button"
-            data-testid="hmi-mode-run"
-            disabled={mode === 'run'}
-            onClick={() => { setMode('run'); }}
-          >
+          <Button variant={mode === 'run' ? 'secondary' : 'ghost'} aria-pressed={mode === 'run'} data-testid="hmi-mode-run" onClick={() => { setMode('run'); }}>
             {t(lang, 'hmi.run')}
-          </button>
-          <button
-            type="button"
-            data-testid="hmi-mode-design"
-            disabled={mode === 'design'}
-            onClick={() => { setMode('design'); }}
-          >
+          </Button>
+          <Button variant={mode === 'design' ? 'secondary' : 'ghost'} aria-pressed={mode === 'design'} data-testid="hmi-mode-design" onClick={() => { setMode('design'); }}>
             {t(lang, 'hmi.design')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button variant="danger-outline"
             data-testid="hmi-delete-screen"
             onClick={() => {
               if (deleteArmed) void deleteScreen();
@@ -184,7 +174,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
             }}
           >
             {deleteArmed ? t(lang, 'hmi.delete.sure') : t(lang, 'hmi.delete')}
-          </button>
+          </Button>
         </div>
       )}
       <div>
@@ -194,9 +184,9 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
           placeholder={t(lang, 'hmi.create.placeholder')}
           onChange={(e) => { setNewId(e.target.value); }}
         />
-        <button type="button" data-testid="hmi-create-screen" disabled={newId.trim() === ''} onClick={() => void createScreen()}>
+        <Button variant="primary" data-testid="hmi-create-screen" disabled={newId.trim() === ''} onClick={() => void createScreen()}>
           {t(lang, 'hmi.create')}
-        </button>
+        </Button>
       </div>
       {screen !== null && symbols !== null ? (
         mode === 'run' ? (

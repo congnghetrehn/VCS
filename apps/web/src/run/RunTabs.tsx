@@ -34,7 +34,7 @@ export function RunTabs({
       {TABS.map((tab) => (
         <Button
           key={tab.id}
-          variant={tab.id === active ? 'primary' : 'secondary'}
+          variant={tab.id === active ? 'secondary' : 'ghost'}
           data-testid={`run-tab-${tab.id}`}
           aria-current={tab.id === active ? 'page' : undefined}
           onClick={() => { navigate(`/p/${projectId}/run/${tab.id}`); }}

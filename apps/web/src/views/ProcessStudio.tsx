@@ -15,7 +15,7 @@ import type {
 import { saveProcessGraph, validateProcessYaml } from '../api/process.js';
 import { t, type Lang } from '../i18n/index.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button, buttonClassName } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import {
   addBlock,
@@ -332,9 +332,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={buttonClassName()}
+        <Button variant="ghost"
           data-testid="process-studio-undo"
           disabled={readOnly || history.past.length === 0}
           onClick={() => {
@@ -342,10 +340,8 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           }}
         >
           {t(lang, 'process.studio.undo')}
-        </button>
-        <button
-          type="button"
-          className={buttonClassName()}
+        </Button>
+        <Button variant="ghost"
           data-testid="process-studio-redo"
           disabled={readOnly || history.future.length === 0}
           onClick={() => {
@@ -353,10 +349,8 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           }}
         >
           {t(lang, 'process.studio.redo')}
-        </button>
-        <button
-          type="button"
-          className={buttonClassName()}
+        </Button>
+        <Button variant="ghost"
           data-testid="process-studio-autolayout"
           disabled={readOnly}
           onClick={() => {
@@ -364,10 +358,8 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           }}
         >
           {t(lang, 'process.studio.autoLayout')}
-        </button>
-        <button
-          type="button"
-          className={buttonClassName()}
+        </Button>
+        <Button
           data-testid="process-studio-validate"
           disabled={busy}
           onClick={() => {
@@ -375,10 +367,8 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           }}
         >
           {t(lang, 'process.studio.validate')}
-        </button>
-        <button
-          type="button"
-          className={buttonClassName()}
+        </Button>
+        <Button variant="primary"
           data-testid="process-studio-save"
           disabled={readOnly || busy || !dirty}
           onClick={() => {
@@ -386,7 +376,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
           }}
         >
           {busy ? t(lang, 'process.studio.saving') : t(lang, 'process.studio.save')}
-        </button>
+        </Button>
         {dirty && (
           <span className="text-sm text-muted" data-testid="process-studio-dirty">
             {t(lang, 'process.studio.dirty')}
@@ -602,9 +592,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                 {selectedSpec !== undefined ? ` — ${selectedSpec.description}` : ''}
               </p>
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                <Button variant="ghost"
                   data-testid="process-studio-duplicate"
                   disabled={readOnly}
                   onClick={() => {
@@ -616,10 +604,8 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                   }}
                 >
                   {t(lang, 'process.studio.duplicate')}
-                </button>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                </Button>
+                <Button variant="danger-outline"
                   data-testid="process-studio-delete"
                   disabled={readOnly}
                   onClick={() => {
@@ -628,7 +614,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                   }}
                 >
                   {t(lang, 'process.studio.delete')}
-                </button>
+                </Button>
               </div>
               <label>
                 {t(lang, 'process.studio.unit')}
@@ -749,9 +735,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                           }}
                         />
                       </label>
-                      <button
-                        type="button"
-                        className={buttonClassName()}
+                      <Button variant="ghost"
                         data-testid={`process-port-disconnect-${selected.id}-${port}`}
                         disabled={readOnly || current === undefined}
                         onClick={() => {
@@ -759,7 +743,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                         }}
                       >
                         {t(lang, 'process.studio.disconnect')}
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}
@@ -776,9 +760,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                 <span>
                   {output.name} ← {output.from} ({output.unit ?? '?'})
                 </span>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                <Button variant="danger-outline"
                   data-testid={`process-output-remove-${output.name}`}
                   disabled={readOnly}
                   onClick={() => {
@@ -786,7 +768,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                   }}
                 >
                   {t(lang, 'process.studio.remove')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -834,9 +816,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                 setOutputUnit(e.target.value);
               }}
             />
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button
               data-testid="process-output-add"
               disabled={readOnly}
               onClick={() => {
@@ -850,7 +830,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
               }}
             >
               {t(lang, 'process.studio.addOutput')}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -863,9 +843,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                   {input.name} ({input.unit})
                   {input.default !== undefined ? ` = ${String(input.default)}` : ''}
                 </span>
-                <button
-                  type="button"
-                  className={buttonClassName()}
+                <Button variant="danger-outline"
                   data-testid={`process-input-remove-${input.name}`}
                   disabled={readOnly}
                   onClick={() => {
@@ -873,7 +851,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                   }}
                 >
                   {t(lang, 'process.studio.remove')}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -900,9 +878,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
                 setInputUnit(e.target.value);
               }}
             />
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button
               data-testid="process-input-add"
               disabled={readOnly}
               onClick={() => {
@@ -916,7 +892,7 @@ export default function ProcessStudio(props: ProcessStudioProps) {
               }}
             >
               {t(lang, 'process.studio.addInput')}
-            </button>
+            </Button>
           </div>
           {diagnostics.length > 0 && (
             <div className="mt-3" data-testid="process-studio-diagnostics">

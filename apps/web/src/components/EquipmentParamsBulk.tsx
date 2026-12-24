@@ -23,6 +23,8 @@ import { formatParamValue, parseParamValue } from '../plant-designer.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { DataTable } from '../ui/DataTable.js';
 import type { DataColumn } from '../ui/data-table-core.js';
+import { Button, IconButton } from '../ui/Button.js';
+import { RotateCcw } from 'lucide-react';
 
 interface CellDraft {
   raw: string;
@@ -290,8 +292,7 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
                 />
               )}
               {canEdit && (row.params?.[field.name] !== undefined || cell !== undefined) && (
-                <button
-                  type="button"
+                <IconButton size="desktop"
                   data-testid={`params-reset-${row.id}-${field.name}`}
                   title={t(lang, 'params.resetCell')}
                   aria-label={`${t(lang, 'params.resetCell')} ${row.id} ${field.name}`}
@@ -299,8 +300,8 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
                     resetCell(row.id, field);
                   }}
                 >
-                  ↺
-                </button>
+                  <RotateCcw aria-hidden="true" size={16} />
+                </IconButton>
               )}
               {cell?.error !== undefined && (
                 <span role="alert" className="text-err">
@@ -343,24 +344,22 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
               }}
             />
           </label>
-          <button
-            type="button"
+          <Button
             data-testid="params-apply-selected"
-            className="min-h-11 rounded border border-line px-3 font-semibold disabled:opacity-50"
+
             disabled={selected.length === 0}
             onClick={applyBulk}
           >
             {t(lang, 'params.applySelected')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button variant="ghost"
             data-testid="params-reset-selected"
-            className="min-h-11 rounded border border-line px-3 font-semibold disabled:opacity-50"
+
             disabled={selected.length === 0}
             onClick={resetBulk}
           >
             {t(lang, 'params.resetSelected')}
-          </button>
+          </Button>
           {bulkError !== null && (
             <span role="alert" className="text-err">
               {bulkError}
@@ -384,17 +383,16 @@ export function EquipmentParamsBulk({ lang, models, equipment, onSaved }: Equipm
         </ul>
       )}
       {canEdit && (
-        <button
-          type="button"
+        <Button variant="primary"
           data-testid="params-save"
-          className="mt-2 min-h-11 rounded bg-accent px-4 font-semibold text-accent-ink disabled:opacity-50"
+          className="mt-2"
           disabled={changes.length === 0 || hasCellError || saving}
           onClick={() => {
             void save();
           }}
         >
           {saving ? t(lang, 'params.saving') : t(lang, 'params.save')}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 // việc cần làm, audit lọc/phân trang, jobs, git (commit UI hoãn PJ-05).
 
 import { useCallback, useEffect, useState } from 'react';
+import { FolderOpen } from 'lucide-react';
 import type { DashboardSummary } from '@vcs/schemas';
 import {
   fetchAudit,
@@ -14,17 +15,29 @@ import {
 } from '../api/workspace.js';
 import { fetchFatDashboard, type FatDashboardDto } from '../api/fat.js';
 import { t } from '../i18n/index.js';
-import type { RouteViewProps } from '../registry/registry.js';
+import type { IconId, ModuleGroupId, RouteViewProps } from '../registry/registry.js';
+import { GROUP_CLASSES, MODULE_ICONS } from '../shell/icons.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 import { inputClassName } from '../ui/Field.js';
 
 const PAGE_SIZE = 10;
+/** Icon đại diện thẻ nhóm workflow (P6.7.1, như mock): module tiêu
+ * biểu của nhóm; tile màu theo nhóm, đích là module đầu tiên vào
+ * được theo vai/dự án từ buildMenuGroups thật. */
+const GROUP_CARD_ICON: Record<ModuleGroupId, IconId> = {
+  overview: 'dashboard',
+  design: 'data',
+  control: 'run',
+  verify: 'fat',
+  training: 'train',
+  system: 'settings',
+};
 /** Cache dashboard theo dự án: chuyển route hiện ngay, nạp lại nền. */
 const dashboardCache = new Map<string, DashboardSummary>();
 
-export default function DashboardView({ lang, navigate, projectId }: RouteViewProps) {
+export default function DashboardView({ lang, navigate, projectId, menuGroupCards }: RouteViewProps) {
   const id = projectId ?? '';
   const [dash, setDash] = useState<DashboardSummary | null>(() => dashboardCache.get(id) ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +47,9 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
   const [jobs, setJobs] = useState<JobsPage | null>(null);
   const [jobsOffset, setJobsOffset] = useState(0);
   const [fat, setFat] = useState<FatDashboardDto | null>(null);
+  // Thẻ nhóm do App tính từ registry thật theo vai (P6.7.1); view
+  // không tự dựng registry để tránh vòng import modules ↔ view.
+  const groupCards = menuGroupCards ?? [];
 
   const reload = useCallback(async () => {
     try {
@@ -113,6 +129,9 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6" data-testid="dashboard-view">
+      <p className="text-[11px] font-bold tracking-wider text-group-overview uppercase">
+        {t(lang, 'menu.group.overview')}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <h1 data-route-focus className="text-xl font-bold">
           {t(lang, 'dashboard.title')} — {dash.project.name}
@@ -130,6 +149,7 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
                 });
             }}
           >
+            <FolderOpen aria-hidden="true" size={16} />
             {t(lang, 'dashboard.openProject')}
           </Button>
         )}
@@ -140,13 +160,49 @@ export default function DashboardView({ lang, navigate, projectId }: RouteViewPr
         </p>
       )}
 
+      {dash.open && groupCards.length > 0 && (
+        <>
+          <h2 className="mt-6 font-bold">{t(lang, 'dashboard.workflow')}</h2>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="dashboard-groups">
+            {groupCards.map((card) => {
+              const Icon = MODULE_ICONS[GROUP_CARD_ICON[card.group]];
+              const target = card.targetUrl;
+              return (
+                <li key={card.group}>
+                  <a
+                    href={target}
+                    data-testid={`dashboard-group-${card.group}`}
+                    className="flex min-h-11 flex-col gap-1 rounded-xl border border-line bg-panel p-4 hover:bg-row-hover"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(target);
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`mb-1 grid h-9 w-9 place-items-center rounded-lg ${GROUP_CLASSES[card.group].tile}`}
+                    >
+                      <Icon size={20} />
+                    </span>
+                    <span className="font-semibold">{t(lang, card.titleKey)}</span>
+                    <span className="text-sm text-muted">
+                      {t(lang, `dashboard.group.${card.group}.desc`)}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
       <h2 className="mt-6 font-bold">{t(lang, 'dashboard.pipeline')}</h2>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {dash.stages.map((stage) => (
           <li
             key={stage.id}
             data-testid={`dashboard-stage-${stage.id}`}
-            className="rounded border border-line bg-panel p-4"
+            className="rounded-xl border border-line bg-panel p-4"
           >
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-semibold">{t(lang, `dashboard.stage.${stage.id}`)}</h3>

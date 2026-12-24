@@ -16,6 +16,7 @@ function mod(partial: Partial<WorkspaceModule> & { id: string }): WorkspaceModul
   return {
     title: i18nText('module.data'),
     icon: 'data',
+    group: 'design',
     order: 1,
     routes: [{ path: `/${partial.id}`, title: i18nText('module.data') }],
     ...partial,

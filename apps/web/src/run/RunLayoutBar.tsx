@@ -65,6 +65,7 @@ export function RunLayoutBar({
         {t(lang, 'run.layout.new')}
       </Button>
       <Button
+        variant="danger-outline"
         data-testid="layout-delete"
         onClick={() => {
           if (window.confirm(t(lang, 'run.layout.deleteConfirm'))) {
@@ -75,7 +76,6 @@ export function RunLayoutBar({
         {t(lang, 'run.layout.delete')}
       </Button>
       <Button
-        variant="primary"
         loading={layouts.saving}
         disabled={!canSave}
         data-testid="layout-save"
@@ -84,6 +84,7 @@ export function RunLayoutBar({
         {layouts.saving ? t(lang, 'run.layout.saving') : t(lang, 'run.layout.save')}
       </Button>
       <Button
+        variant="ghost"
         data-testid="layout-reload"
         onClick={() => { void layouts.reload(); }}
       >

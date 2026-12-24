@@ -13,6 +13,7 @@ import { useSimSnapshot, useSimStore, type WsDiagnostic } from '../store.js';
 import { buildTagMetaMap, type TagMetaMap } from '../tag-manager.js';
 import { PlcEditor } from './PlcEditor.js';
 import { PlantFaultPanel } from './PlantFaultPanel.js';
+import { Button } from '../ui/Button.js';
 
 export interface PlcWorkspaceProps {
   lang: Lang;
@@ -209,18 +210,17 @@ export function PlcWorkspace({
     <div className="flex flex-1 flex-col gap-3 overflow-auto p-4" data-testid="plc-workspace">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-bold">{t(lang, 'plc.title')}</h2>
-        <button data-testid="plc-build" disabled={busy} onClick={() => void doBuild()} type="button">
+        <Button data-testid="plc-build" disabled={busy} onClick={() => void doBuild()}>
           {t(lang, 'plc.build')}
-        </button>
-        <button
+        </Button>
+        <Button variant="primary"
           data-testid="plc-save"
           disabled={busy || s.plcCurrentPath === null || !s.plcDirty}
           onClick={() => void saveCurrent()}
-          type="button"
         >
           {t(lang, 'plc.save')}
           {s.plcDirty ? ` (${t(lang, 'plc.unsaved')})` : ''}
-        </button>
+        </Button>
         <span data-testid="plc-build-status">
           {s.plcFiles.length === 0
             ? ''
@@ -257,9 +257,9 @@ export function PlcWorkspace({
               placeholder="VD: FB_New.scl"
               value={newFileName}
             />
-            <button data-testid="plc-newfile" disabled={busy} onClick={() => void createFile()} type="button">
+            <Button variant="ghost" data-testid="plc-newfile" disabled={busy} onClick={() => void createFile()}>
               {t(lang, 'plc.newFile')}
-            </button>
+            </Button>
           </div>
         </section>
 
@@ -294,7 +294,7 @@ export function PlcWorkspace({
         </section>
       </div>
 
-      <section aria-label={t(lang, 'plc.watch')} className="border-t border-gray-300 pt-2 dark:border-gray-700">
+      <section aria-label={t(lang, 'plc.watch')} className="border-t border-line pt-2">
         <h3 className="font-bold">{t(lang, 'plc.watch')}</h3>
         <div className="flex gap-1">
           <input
@@ -309,9 +309,9 @@ export function PlcWorkspace({
             placeholder={t(lang, 'plc.watchPlaceholder')}
             value={newRef}
           />
-          <button data-testid="plc-watch-add" onClick={addRef} type="button">
+          <Button data-testid="plc-watch-add" onClick={addRef}>
             {t(lang, 'plc.watchAdd')}
-          </button>
+          </Button>
         </div>
         {s.plcWatchRefs.length === 0 ? (
           <p>{t(lang, 'plc.noWatch')}</p>
@@ -379,7 +379,7 @@ export function PlcWorkspace({
                             }}
                             value={writeInputs[ref] ?? ''}
                           />
-                          <button
+                          <Button
                             data-testid={`plc-watch-write-${ref}`}
                             onClick={() => {
                               if (v === undefined) return;
@@ -392,26 +392,24 @@ export function PlcWorkspace({
                                 );
                               }
                             }}
-                            type="button"
                           >
                             {t(lang, 'plc.write')}
-                          </button>
+                          </Button>
                         </span>
                       </td>
                       <td className="whitespace-nowrap px-2 py-1">
                         {forced ? (
-                          <button
+                          <Button variant="ghost"
                             data-testid={`plc-watch-unforce-${ref}`}
                             onClick={() => {
                               useSimStore.getState().markPlcForced(ref, false);
                               onPlcUnforce(ref);
                             }}
-                            type="button"
                           >
                             {t(lang, 'plc.unforce')}
-                          </button>
+                          </Button>
                         ) : (
-                          <button
+                          <Button variant="danger-outline"
                             data-testid={`plc-watch-force-${ref}`}
                             disabled={v === undefined}
                             onClick={() => {
@@ -419,22 +417,20 @@ export function PlcWorkspace({
                               useSimStore.getState().markPlcForced(ref, true);
                               onPlcForce(ref, v);
                             }}
-                            type="button"
                           >
                             {t(lang, 'plc.force')}
-                          </button>
+                          </Button>
                         )}
                       </td>
                       <td className="whitespace-nowrap px-2 py-1">
-                        <button
+                        <Button variant="danger-outline"
                           data-testid={`plc-watch-remove-${ref}`}
                           onClick={() => {
                             removeRef(ref);
                           }}
-                          type="button"
                         >
                           {t(lang, 'plc.remove')}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );

@@ -6,17 +6,17 @@ import type { HelpContent } from './help-core.js';
 export const HELP_CONTENT_VI: HelpContent = {
   "shell": {
     "title": "Khung ứng dụng, giao diện và vai trò",
-    "purpose": "Khung chung quanh mọi màn: menu module, thanh mô phỏng, dock Problems/Events/Jobs, chọn giao diện sáng/tối/HMI-calm, ngôn ngữ và vai trò.",
+    "purpose": "Khung chung quanh mọi màn: menu 6 nhóm theo workflow (Tổng quan → Thiết kế & dữ liệu → Điều khiển & mô phỏng → Kiểm chứng & nghiệm thu → Huấn luyện → Hệ thống), thanh mô phỏng, dock Problems/Events/Jobs, chọn giao diện sáng/tối/HMI-calm, ngôn ngữ và vai trò.",
     "when": "Mọi lúc làm việc; đổi giao diện khi chuyển giữa văn phòng (sáng/tối) và phòng vận hành (HMI-calm theo ISA-101).",
     "steps": [
-      "Chọn module ở menu trái; màn chi tiết mở trong vùng chính.",
+      "Chọn module ở menu trái theo nhóm workflow: Thư viện nằm ở Thiết kế & dữ liệu, 3D Twin ở Điều khiển & mô phỏng; màn chi tiết mở trong vùng chính, mục đang mở được tô nền + vạch màu nhóm. Nhóm không có module nào vào được theo vai trò sẽ ẩn hẳn. Trên tablet/màn hẹp menu thu vào ngăn kéo, bấm nút menu để mở và bấm vùng mờ hoặc Esc để đóng.",
       "Đổi giao diện/ngôn ngữ ở thanh trên; lựa chọn được ghi nhớ trên máy này.",
-      "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs).",
+      "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs). Event log chỉ ghi sự kiện thật: nhịp tim trạng thái gateway comms mỗi giây không vào log, chỉ chuyển trạng thái gateway/endpoint mới ghi một dòng (vd comms mb1: running → stopped); dòng trùng liên tiếp gộp thành một dòng ×N và số trên tab đếm theo dòng đã gộp.",
       "Ở dock Problems, bấm Tới nguồn để nhảy đúng màn của file diagnostic (kèm ngữ cảnh file/dòng); mục không map được màn đích thì không có nút này.",
       "Bấm Trợ giúp hoặc phím ? để mở trợ giúp của màn hiện tại."
     ],
     "statuses": [
-      "Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn kèm biểu tượng và chữ.",
+      "Màu nhóm ở ô biểu tượng menu, tiêu đề nhỏ trên đầu màn (eyebrow) và thẻ nhóm ở Bảng điều khiển chỉ để định hướng vị trí trong workflow — không phải trạng thái hay alarm. Màu không bao giờ là tín hiệu duy nhất: trạng thái luôn kèm biểu tượng và chữ; đỏ/vàng chỉ dành cho alarm/bất thường thật.",
       "HMI-calm: nền trung tính, trạng thái thường xám; màu mạnh chỉ cho bất thường (lỗi, chặn, bẩn, miễn trừ).",
       "Nhãn vai trò cho biết quyền hiện tại; nút bị khóa kèm lý do khi vai trò không đủ quyền."
     ],
@@ -94,11 +94,12 @@ export const HELP_CONTENT_VI: HelpContent = {
   },
   "dashboard": {
     "title": "Bảng điều khiển dự án",
-    "purpose": "Tổng quan một dự án: trạng thái dữ liệu, kiểm chứng, FAT và việc đang chờ, để biết bước tiếp theo.",
+    "purpose": "Tổng quan một dự án: trạng thái dữ liệu, kiểm chứng, FAT, việc đang chờ và thẻ 6 nhóm workflow để đi thẳng tới bước tiếp theo.",
     "when": "Sau khi mở dự án và trước mỗi buổi FAT/commissioning.",
     "steps": [
       "Đọc các thẻ trạng thái theo module.",
-      "Bấm vào thẻ để tới màn chi tiết tương ứng.",
+      "Bấm thẻ nhóm workflow (Tổng quan, Thiết kế & dữ liệu, Điều khiển & mô phỏng, Kiểm chứng & nghiệm thu, Huấn luyện, Hệ thống) để tới module đầu tiên vào được của nhóm theo vai trò; màu thẻ là màu định hướng của nhóm, không phải trạng thái.",
+      "Bấm vào thẻ trạng thái để tới màn chi tiết tương ứng.",
       "Kiểm tra mục việc chờ và lỗi gần nhất ở dock Problems."
     ],
     "statuses": [
@@ -824,26 +825,26 @@ export const HELP_CONTENT_VI: HelpContent = {
   },
   "overview": {
     "title": "Tổng quan tính năng VCS",
-    "purpose": "Bản đồ tính năng VCS tới P6.3.12/G6.3 theo module: dữ liệu, chạy mô phỏng, kiểm chứng, FAT/nghiệm thu, báo cáo. Mỗi mục dẫn tới hướng dẫn từng bước và màn hình thật.",
+    "purpose": "Bản đồ tính năng VCS theo 6 nhóm workflow của menu: Tổng quan, Thiết kế & dữ liệu, Điều khiển & mô phỏng, Kiểm chứng & nghiệm thu, Huấn luyện, Hệ thống. Mỗi mục dẫn tới hướng dẫn từng bước và màn hình thật.",
     "when": "Lần đầu dùng VCS, hoặc cần biết tính năng nào nằm ở module nào.",
     "steps": [
-      "Dữ liệu: nhập IO/tag list, kiểm nhất quán, topology, rà soát thiết kế.",
-      "Chạy: mô phỏng SoftPlc/PLCSIM, watch/scope/faults/events, ghi hình và snapshot.",
-      "Kiểm chứng: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation.",
-      "FAT: quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT, gói FAT.",
-      "Báo cáo và kiểm toán: xuất báo cáo, kiểm tra gói, xem nhật ký chỉ-thêm.",
-      "Thư viện: data pack built-in/workspace/dự án, bật theo dự án bằng lock ghim hash, nâng cấp có preview diff/tác động."
+      "Tổng quan: danh sách dự án và bảng điều khiển dự án với thẻ 6 nhóm workflow.",
+      "Thiết kế & dữ liệu: nhập IO/tag list, kiểm nhất quán, topology, mô hình quá trình và Thư viện data pack built-in/workspace/dự án (bật theo dự án bằng lock ghim hash, nâng cấp có preview diff/tác động).",
+      "Điều khiển & mô phỏng: controller/PLCSIM, chạy mô phỏng watch/scope/faults/events, ghi hình/snapshot, HMI và 3D Twin chỉ-đọc.",
+      "Kiểm chứng & nghiệm thu: thư viện kịch bản, sequence, builder, chạy test, gate/baseline, equivalence, mutation, kiểm toán, FAT (quy trình, phiên, punch, chứng kiến, ký lite, loop check/SAT) và báo cáo/gói FAT.",
+      "Huấn luyện: kịch bản, phiên giảng viên/học viên, checkpoint và debrief so hash.",
+      "Hệ thống: môi trường, cài đặt, màn legacy và Trợ giúp. Nhóm không có module vào được theo vai trò sẽ ẩn khỏi menu."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound kèm biểu tượng và chữ ở mọi màn.",
-      "Màu mạnh dành cho bất thường; HMI-calm giữ nền trung tính theo ISA-101."
+      "Màu nhóm menu/thẻ chỉ định hướng workflow, không phải trạng thái/alarm; màu mạnh (đỏ/vàng) dành cho bất thường thật, HMI-calm giữ nền trung tính theo ISA-101."
     ],
     "errors": [
       "Không thấy tính năng: tìm trong Trợ giúp theo từ khóa hoặc mã chẩn đoán.",
       "Màn placeholder ghi rõ phase dự kiến — tính năng chưa ra, không phải lỗi."
     ],
     "limits": [
-      "M6.5 mô hình quá trình/điều khiển nâng cao và M6.6 3D chưa hoàn thành; pack chưa có chữ ký PKI, hash là mỏ neo duy nhất.",
+      "Mô hình quá trình chưa modelApproved và twin fixture synthetic không phải bằng chứng FAT/hiện trường; pack chưa có chữ ký PKI, hash là mỏ neo duy nhất.",
       "Chưa kiểm chứng trên PLC/SCADA thật của công ty; dữ liệu mẫu là fixture tổng hợp."
     ]
   },
@@ -1435,7 +1436,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Bản đồ Library Manager: 8 pack built-in (equipment, scenarios, sequences, HMI, reports, training, process-kit, core-twin synthetic), pack workspace dùng chung và pack riêng dự án; bật theo dự án bằng packs.lock.yaml ghim version + hash.",
     "when": "Khi muốn dùng lại template/symbol/faceplate/kịch bản giữa các dự án thay vì chép tay, hoặc kiểm dự án đang ghim pack nào.",
     "steps": [
-      "Mở Thư viện của dự án: tab Có sẵn (built-in) xem 8 pack lõi gồm core-twin@1.0.0 (scene twin synthetic 2 GLB pin sha256 + 8 behavior read-only), tab Đã cài xem pack workspace/dự án và built-in đã ghim.",
+      "Mở Thư viện của dự án ở nhóm Thiết kế & dữ liệu trong menu trái: tab Có sẵn (built-in) xem 8 pack lõi gồm core-twin@1.0.0 (scene twin synthetic 2 GLB pin sha256 + 8 behavior read-only), tab Đã cài xem pack workspace/dự án và built-in đã ghim.",
       "Bấm Chi tiết để xem manifest, file + checksum, nguồn, ưu tiên và bản cùng id ở nguồn khác.",
       "Engineer bật pack cho dự án; packs.lock.yaml ghi ghim source + version + hash để tái lập đúng bản.",
       "Cài pack mới từ zip/thư mục, tạo pack từ dự án, hoặc nâng cấp có preview diff/tác động theo workflow riêng."
@@ -1619,7 +1620,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "purpose": "Bản đồ tính năng twin P6.6.1–P6.6.3: scene nhiều model instance GLB tự chứa (dự án twin/models/ hoặc pack đã bật, transform + pin sha256 từng instance), mapping editor gán node↔thiết bị/tag/alarm có gợi ý theo tên nhưng người dùng xác nhận mới lưu, đồng bộ chọn twin↔Watch/faceplate-HMI, isolate/ẩn node-instance, bookmark camera theo dự án, đo khoảng cách 2 điểm theo tỉ lệ scene, 8 behaviors read-only rotate/valve/tankLevel/alarmBlink/translate/visibility/label/hotspot tính tất định từ sim time/tag/alarm (rotate tag tích phân lịch sử tốc độ), pack mẫu core-twin synthetic. Twin tuyệt đối read-only (TWN-W001): không điều khiển thiết bị, không ghi tag/journal/operator-log từ màn/API twin/behavior/mapping/selection/isolate/bookmark/đo.",
     "when": "Khi cần quan sát không gian trạng thái thiết bị cạnh HMI 2D, đào tạo định hướng vị trí thiết bị, hoặc rà binding thiết bị/tag trên mô hình trước commissioning.",
     "steps": [
-      "Mở 3D Twin (/p/:p/twin/viewer, /mapping, /behaviors cùng màn): banner read-only/synthetic, canvas nhiều instance + danh sách node + panel thông tin/mapping/behaviors + chẩn đoán TWN-* + editor twin.yaml cho engineer.",
+      "Mở 3D Twin ở nhóm Điều khiển & mô phỏng trong menu trái (/p/:p/twin/viewer, /mapping, /behaviors cùng màn): banner read-only/synthetic, canvas nhiều instance + danh sách node + panel thông tin/mapping/behaviors + chẩn đoán TWN-* + editor twin.yaml cho engineer.",
       "Chưa có twin/twin.yaml thì mô phỏng giữ nguyên, chunk Three.js không được tải, màn báo vắng tường minh; engineer tạo twin.yaml + đặt GLB tự chứa vào twin/models/ hoặc tham chiếu pack:<id>/<path>.glb rồi Validate/Lưu etag.",
       "Kéo xoay, lăn chuột zoom, chuột phải pan; rê chuột xem tooltip giá trị, bấm node trên canvas/danh sách để chọn, bấm Mở faceplate để dùng cơ chế HMI hiện có (confirm + audit riêng của faceplate).",
       "Panel Tương tác xem: selection dùng chung hiện nguồn twin/watch/faceplate + node/thiết bị/tag; Isolate node/instance, Ẩn node, Hiện tất cả chỉ đổi hiển thị; engineer lưu bookmark camera + chọn/isolate/ẩn (etag atomic + audit), mọi vai áp bookmark đọc được; đo nhập điểm x,y,z, dùng vị trí node đang chọn hoặc bật click đo trên canvas, kết quả theo scene.measure.metersPerUnit.",

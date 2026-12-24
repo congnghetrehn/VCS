@@ -28,7 +28,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import {
   canEnable,
@@ -173,6 +173,9 @@ export default function LibrariesView(props: RouteViewProps) {
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-6" data-testid="libraries-view">
+      <p className="text-[11px] font-bold tracking-wider text-group-design uppercase">
+        {t(lang, 'menu.group.design')}
+      </p>
       <h1 data-route-focus className="text-xl font-bold">
         {t(lang, 'libraries.title')}
       </h1>
@@ -202,9 +205,7 @@ export default function LibrariesView(props: RouteViewProps) {
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button variant={tab === 'installed' ? 'secondary' : 'ghost'}
               data-testid="libraries-tab-installed"
               aria-pressed={tab === 'installed'}
               onClick={() => {
@@ -212,18 +213,16 @@ export default function LibrariesView(props: RouteViewProps) {
               }}
             >
               {t(lang, 'libraries.tab.installed')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName()}
-              data-testid="libraries-tab-builtin"
+            </Button>
+            <Button variant={tab === 'builtin' ? 'secondary' : 'ghost'}
+          data-testid="libraries-tab-builtin"
               aria-pressed={tab === 'builtin'}
               onClick={() => {
                 setTab('builtin');
               }}
             >
               {t(lang, 'libraries.tab.builtin')}
-            </button>
+            </Button>
             <label className="sr-only" htmlFor="libraries-search">
               {t(lang, 'libraries.search')}
             </label>
@@ -237,16 +236,14 @@ export default function LibrariesView(props: RouteViewProps) {
                 setQuery(e.target.value);
               }}
             />
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button
               disabled={busy}
               onClick={() => {
                 void run(reload);
               }}
             >
               {t(lang, 'libraries.refresh')}
-            </button>
+            </Button>
           </div>
 
           {list.diagnostics.length > 0 && (
@@ -298,9 +295,7 @@ export default function LibrariesView(props: RouteViewProps) {
                     <td className="p-2">{Object.keys(pack.provides).join(', ')}</td>
                     <td className="p-2">
                       <div className="flex flex-wrap gap-1">
-                        <button
-                          type="button"
-                          className={buttonClassName()}
+                        <Button variant="ghost"
                           data-testid={`pack-detail-${pack.id}`}
                           disabled={busy}
                           onClick={() => {
@@ -308,11 +303,9 @@ export default function LibrariesView(props: RouteViewProps) {
                           }}
                         >
                           {t(lang, 'libraries.detail')}
-                        </button>
+                        </Button>
                         {canManage && canEnable(pack) && (
-                          <button
-                            type="button"
-                            className={buttonClassName()}
+                          <Button
                             data-testid={`pack-enable-${pack.id}`}
                             disabled={busy}
                             onClick={() => {
@@ -320,12 +313,10 @@ export default function LibrariesView(props: RouteViewProps) {
                             }}
                           >
                             {t(lang, 'libraries.enable')}
-                          </button>
+                          </Button>
                         )}
                         {canManage && pack.winner && pack.status === 'enabled' && (
-                          <button
-                            type="button"
-                            className={buttonClassName()}
+                          <Button variant="ghost"
                             data-testid={`pack-disable-${pack.id}`}
                             disabled={busy}
                             onClick={() => {
@@ -333,7 +324,7 @@ export default function LibrariesView(props: RouteViewProps) {
                             }}
                           >
                             {t(lang, 'libraries.disable')}
-                          </button>
+                          </Button>
                         )}
                         {canManage &&
                           pack.winner &&
@@ -341,9 +332,7 @@ export default function LibrariesView(props: RouteViewProps) {
                             pack.status === 'disabled' ||
                             pack.status === 'hash-mismatch' ||
                             pack.status === 'missing') && (
-                            <button
-                              type="button"
-                              className={buttonClassName()}
+                            <Button variant="danger-outline"
                               data-testid={`pack-remove-${pack.id}`}
                               disabled={busy}
                               onClick={() => {
@@ -351,7 +340,7 @@ export default function LibrariesView(props: RouteViewProps) {
                               }}
                             >
                               {t(lang, 'libraries.remove')}
-                            </button>
+                            </Button>
                           )}
                       </div>
                     </td>
@@ -447,9 +436,7 @@ export default function LibrariesView(props: RouteViewProps) {
                           {file.sha256.slice(0, 12)}…
                         </span>
                         {!restricted && /\.(yaml|yml|json|svg|md|txt|csv)$/i.test(file.path) && (
-                          <button
-                            type="button"
-                            className={buttonClassName()}
+                          <Button variant="ghost"
                             data-testid={`pack-content-${file.path}`}
                             disabled={busy}
                             onClick={() => {
@@ -459,7 +446,7 @@ export default function LibrariesView(props: RouteViewProps) {
                             }}
                           >
                             {t(lang, 'libraries.contentPreview')}
-                          </button>
+                          </Button>
                         )}
                       </li>
                     ))}
@@ -496,15 +483,13 @@ export default function LibrariesView(props: RouteViewProps) {
                         }}
                       />
                     </label>
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button
                       data-testid="libraries-upgrade-preview"
                       disabled={busy || upgradeFile === null}
                       onClick={submitUpgradePreview}
                     >
                       {t(lang, 'libraries.upgradePreview')}
-                    </button>
+                    </Button>
                   </div>
                   {preview !== null && (
                     <div className="mt-3 text-sm" data-testid="libraries-upgrade-diff">
@@ -563,15 +548,13 @@ export default function LibrariesView(props: RouteViewProps) {
                           ))}
                         </ul>
                       )}
-                      <button
-                        type="button"
-                        className={`${buttonClassName()} mt-3`}
+                      <Button variant="primary"
                         data-testid="libraries-upgrade-apply"
                         disabled={busy}
                         onClick={submitUpgradeApply}
-                      >
+                       className="mt-3">
                         {t(lang, 'libraries.upgradeApply')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -621,15 +604,13 @@ export default function LibrariesView(props: RouteViewProps) {
                       <option value="project">{t(lang, 'libraries.target.project')}</option>
                     </select>
                   </label>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  <Button variant="primary"
                     data-testid="libraries-install-submit"
                     disabled={busy || (installFile === null && installDir.trim() === '')}
                     onClick={submitInstall}
                   >
                     {t(lang, 'libraries.install')}
-                  </button>
+                  </Button>
                 </div>
               </article>
 
@@ -681,9 +662,7 @@ export default function LibrariesView(props: RouteViewProps) {
                       }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  <Button variant="ghost"
                     data-testid="libraries-create-load"
                     disabled={busy}
                     onClick={() => {
@@ -693,10 +672,8 @@ export default function LibrariesView(props: RouteViewProps) {
                     }}
                   >
                     {t(lang, 'libraries.createLoadFiles')}
-                  </button>
-                  <button
-                    type="button"
-                    className={buttonClassName()}
+                  </Button>
+                  <Button variant="primary"
                     data-testid="libraries-create-submit"
                     disabled={
                       busy ||
@@ -708,7 +685,7 @@ export default function LibrariesView(props: RouteViewProps) {
                     onClick={submitCreate}
                   >
                     {t(lang, 'libraries.create')}
-                  </button>
+                  </Button>
                 </div>
                 {projectFiles !== null && (
                   <div className="mt-3 max-h-64 overflow-auto text-sm" data-testid="libraries-create-files">

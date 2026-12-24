@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import type { FaultRequest, FaultTiming } from '@vcs/schemas';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
+import { Button } from '../ui/Button.js';
 
 export interface PlantFaultPanelProps {
   lang: Lang;
@@ -114,7 +115,7 @@ export function PlantFaultPanel({
     return (
       <section
         aria-label={t(lang, 'plant.title')}
-        className="border-t border-gray-300 px-4 py-2 dark:border-gray-700"
+        className="border-t border-line px-4 py-2"
         data-testid="plant-fault-panel"
       >
         <h2>{t(lang, 'plant.title')}</h2>
@@ -126,7 +127,7 @@ export function PlantFaultPanel({
     return (
       <section
         aria-label={t(lang, 'plant.title')}
-        className="border-t border-gray-300 px-4 py-2 dark:border-gray-700"
+        className="border-t border-line px-4 py-2"
         data-testid="plant-fault-panel"
       >
         <h2>{t(lang, 'plant.title')}</h2>
@@ -138,7 +139,7 @@ export function PlantFaultPanel({
   return (
     <section
       aria-label={t(lang, 'plant.title')}
-      className="border-t border-gray-300 px-4 py-2 dark:border-gray-700"
+      className="border-t border-line px-4 py-2"
       data-testid="plant-fault-panel"
     >
       <h2>{t(lang, 'plant.title')}</h2>
@@ -177,7 +178,7 @@ export function PlantFaultPanel({
                     </option>
                   ))}
                 </select>
-                <button
+                <Button
                   data-testid={`plant-fault-inject-${eq.id}`}
                   onClick={() => {
                     if (faultId === '') return;
@@ -187,10 +188,9 @@ export function PlantFaultPanel({
                     });
                     refreshSoon();
                   }}
-                  type="button"
                 >
                   {t(lang, 'plant.inject')}
-                </button>
+                </Button>
               </div>
             ) : null}
             {eq.presets.length > 0 ? (
@@ -209,7 +209,7 @@ export function PlantFaultPanel({
                     </option>
                   ))}
                 </select>
-                <button
+                <Button variant="ghost"
                   data-testid={`plant-fault-preset-${eq.id}`}
                   onClick={() => {
                     if (presetName === '') return;
@@ -219,10 +219,9 @@ export function PlantFaultPanel({
                     });
                     refreshSoon();
                   }}
-                  type="button"
                 >
                   {t(lang, 'plant.preset')}
-                </button>
+                </Button>
               </div>
             ) : null}
             <div>
@@ -234,16 +233,15 @@ export function PlantFaultPanel({
                   {activeFaults.map((f) => (
                     <li key={f.id} data-testid={`plant-fault-${f.id}`}>
                       {describeTarget(f.target)} — {f.state} ({String(f.sinceMs)} ms)
-                      <button
+                      <Button variant="ghost"
                         data-testid={`plant-fault-clear-${f.id}`}
                         onClick={() => {
                           onPlantFaultClear(f.id);
                           refreshSoon();
                         }}
-                        type="button"
                       >
                         {t(lang, 'plant.clear')}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>

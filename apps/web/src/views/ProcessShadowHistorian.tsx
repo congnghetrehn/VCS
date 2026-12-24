@@ -20,7 +20,7 @@ import {
 } from '../api/process.js';
 import { t, type Lang } from '../i18n/index.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { formatProcessNumber } from './process-core.js';
 import {
@@ -105,16 +105,14 @@ function ShadowPanel(props: { lang: Lang }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="font-bold">{t(lang, 'process.shadow.title')}</h2>
-        <button
-          type="button"
-          className={buttonClassName()}
+        <Button variant="ghost"
           data-testid="process-shadow-refresh"
           onClick={() => {
             void reload();
           }}
         >
           {t(lang, 'process.shadow.refresh')}
-        </button>
+        </Button>
       </div>
       <div className="mt-3">
         <Alert level="warning" lang={lang}>
@@ -659,24 +657,20 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                     />
                   </td>
                   <td className="p-1">
-                    <button
-                      type="button"
-                      className={buttonClassName()}
+                    <Button variant="danger-outline"
                       data-testid={`process-historian-probe-remove-${String(i)}`}
                       onClick={() => {
                         setProbes((prev) => prev.filter((_, j) => j !== i));
                       }}
                     >
                       {t(lang, 'process.studio.remove')}
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <button
-            type="button"
-            className={`${buttonClassName()} mt-2`}
+          <Button variant="ghost"
             data-testid="process-historian-probe-add"
             onClick={() => {
               const used = new Set(probes.map((p) => p.target));
@@ -694,25 +688,23 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                 },
               ]);
             }}
-          >
+           className="mt-2">
             {t(lang, 'process.historian.addProbe')}
-          </button>
+          </Button>
         </div>
       </div>
 
-      <button
-        type="button"
-        className={`${buttonClassName()} mt-4`}
+      <Button variant="primary"
         data-testid="process-historian-compare"
         disabled={busy || !graph.exists}
         onClick={() => {
           void submitCompare();
         }}
-      >
+       className="mt-4">
         {busy
           ? t(lang, 'process.historian.comparing')
           : t(lang, 'process.historian.compare')}
-      </button>
+      </Button>
 
       {result !== null && (
         <div className="mt-4" data-testid="process-historian-result">
@@ -840,9 +832,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
           )}
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button variant="ghost"
               data-testid="process-historian-download-html"
               onClick={() => {
                 downloadText(
@@ -853,10 +843,8 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
               }}
             >
               {t(lang, 'process.historian.downloadHtml')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName()}
+            </Button>
+            <Button variant="ghost"
               data-testid="process-historian-download-json"
               onClick={() => {
                 downloadText(
@@ -880,10 +868,8 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
               }}
             >
               {t(lang, 'process.historian.downloadJson')}
-            </button>
-            <button
-              type="button"
-              className={buttonClassName()}
+            </Button>
+            <Button variant="ghost"
               data-testid="process-historian-download-csv"
               onClick={() => {
                 downloadText(
@@ -894,7 +880,7 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
               }}
             >
               {t(lang, 'process.historian.downloadCsv')}
-            </button>
+            </Button>
           </div>
 
           <div className="mt-4" data-testid="process-historian-review">
@@ -919,19 +905,17 @@ function HistorianPanel(props: ProcessShadowHistorianProps) {
                     }}
                   />
                 </label>
-                <button
-                  type="button"
-                  className={`${buttonClassName()} mt-2`}
+                <Button variant="primary"
                   data-testid="process-historian-review-submit"
                   disabled={reviewBusy || note.trim() === ''}
                   onClick={() => {
                     void submitReview();
                   }}
-                >
+                 className="mt-2">
                   {reviewBusy
                     ? t(lang, 'process.historian.reviewing')
                     : t(lang, 'process.historian.reviewSubmit')}
-                </button>
+                </Button>
               </>
             ) : (
               <p className="mt-2 text-sm text-muted">

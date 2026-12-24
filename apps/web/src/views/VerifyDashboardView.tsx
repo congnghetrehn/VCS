@@ -23,6 +23,7 @@ import { useShellStore } from '../shell/shell-store.js';
 import { chartColor } from '../ui/tokens.js';
 import { fmtTime } from '../format.js';
 import { StatusBadge } from '../ui/StatusBadge.js';
+import { ClipboardCheck, Play } from 'lucide-react';
 import { Button } from '../ui/Button.js';
 import { Alert } from '../ui/Alert.js';
 
@@ -161,6 +162,9 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6" data-testid="verify-dashboard-view">
+      <p className="text-[11px] font-bold tracking-wider text-group-verify uppercase">
+        {t(lang, 'menu.group.verify')}
+      </p>
       <h1 data-route-focus className="text-xl font-bold">
         {t(lang, 'verify.dashboard.title')}
         {projectId !== null ? ` — ${projectId}` : ''}
@@ -194,21 +198,23 @@ export default function VerifyDashboardView({ lang, projectId, navigate }: Route
               </ul>
               <div className="mt-3 flex flex-wrap gap-2">
                 {canRun && (
-                  <Button
+                  <Button variant="primary"
                     data-testid="verify-dashboard-run-gate"
                     
                     disabled={busy}
                     onClick={() => void onRunGate()}
                   >
+                    <Play aria-hidden="true" size={16} />
                     {t(lang, 'verify.dashboard.runGate')}
                   </Button>
                 )}
-                <Button
+                <Button variant={canRun ? 'secondary' : 'primary'}
                   data-testid="verify-dashboard-evaluate"
                   
                   disabled={busy}
                   onClick={() => void onEvaluate()}
                 >
+                  <ClipboardCheck aria-hidden="true" size={16} />
                   {t(lang, 'verify.dashboard.evaluate')}
                 </Button>
               </div>

@@ -20,19 +20,21 @@ function run(script: string, args: string[]): { status: number; out: string } {
   return { status: r.status ?? 1, out: `${r.stdout}${r.stderr}` };
 }
 
-describe('check-contrast (P6.7.0)', () => {
+describe('check-contrast (P6.7.0 + P6.7.1 màu nhóm/accent-2)', () => {
   it('repo thật: 3 theme đạt WCAG 2.1 AA + tokens.ts khớp CSS', () => {
     const r = run(CONTRAST, []);
     expect(r.status).toBe(0);
     expect(r.out).toContain('ĐẠT');
-    expect(r.out).toContain('369 cặp');
+    // 369 cặp P6.7.0 + 93 cặp P6.7.1 (6 nhóm×3 theme×4 + accent-2×5×3
+    // + danger-outline×2×3) = 462.
+    expect(r.out).toContain('462 cặp');
   });
 
   it('cặp chữ/nền dưới ngưỡng → đỏ nêu cặp + tỷ lệ', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-contrast-'));
     const css = await readFile(REAL_CSS, 'utf8');
     // Chữ chính light thành xám nhạt trên trắng: ~2.3:1 < 4.5:1.
-    const broken = css.replace('--vcs-text: #111827;', '--vcs-text: #9ca3af;');
+    const broken = css.replace('--vcs-text: #0f1e33;', '--vcs-text: #9ca3af;');
     expect(broken).not.toBe(css);
     const cssPath = join(dir, 'index.css');
     await writeFile(cssPath, broken, 'utf8');
@@ -52,6 +54,18 @@ describe('check-contrast (P6.7.0)', () => {
     const r = run(CONTRAST, ['--css', cssPath, '--tokens', REAL_TOKENS]);
     expect(r.status).toBe(1);
     expect(r.out).toContain('--vcs-status-blocked-bg');
+  });
+
+  it('thiếu token nhóm P6.7.1 → đỏ nêu token thiếu', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-contrast-'));
+    const css = await readFile(REAL_CSS, 'utf8');
+    const broken = css.replace(/--vcs-group-design-tile: #[0-9a-f]{6};\n/, '');
+    expect(broken).not.toBe(css);
+    const cssPath = join(dir, 'index.css');
+    await writeFile(cssPath, broken, 'utf8');
+    const r = run(CONTRAST, ['--css', cssPath, '--tokens', REAL_TOKENS]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('--vcs-group-design-tile');
   });
 
   it('tokens.ts lệch CSS var → đỏ', async () => {

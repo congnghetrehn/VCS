@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { CircleCheck, Info, OctagonX, TriangleAlert, X } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
 import type { AlertLevel } from './Alert.js';
+import { Button, IconButton } from './Button.js';
 
 export type ToastLevel = AlertLevel;
 
@@ -136,30 +137,28 @@ function ToastCard({ item, lang }: { item: ToastItem; lang: Lang }) {
         </p>
         {item.body !== undefined && <p className="mt-1 text-sm">{item.body}</p>}
         {item.actionLabel !== undefined && item.onAction !== undefined && (
-          <button
-            type="button"
+          <Button variant="ghost"
             data-testid="toast-action"
-            className="mt-1 min-h-11 font-semibold underline"
+            className="mt-1 underline"
             onClick={() => {
               item.onAction?.();
               dismiss(item.id);
             }}
           >
             {item.actionLabel}
-          </button>
+          </Button>
         )}
       </div>
-      <button
-        type="button"
+      <IconButton variant="ghost" title={t(lang, 'ui.toast.dismiss')}
         data-testid="toast-dismiss"
         aria-label={t(lang, 'ui.toast.dismiss')}
-        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded"
+
         onClick={() => {
           dismiss(item.id);
         }}
       >
         <X aria-hidden="true" size={18} />
-      </button>
+      </IconButton>
     </div>
   );
 }

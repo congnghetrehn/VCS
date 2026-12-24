@@ -15,6 +15,7 @@ import {
 } from '../api/import.js';
 import { t, type Lang } from '../i18n/index.js';
 import { formatRoleValue } from '../plant-designer.js';
+import { Button } from '../ui/Button.js';
 
 export interface EquipmentInspectorProps {
   lang: Lang;
@@ -183,15 +184,14 @@ export function EquipmentInspector({
               {selected.faults.map((f) => (
                 <li key={f.id}>
                   {f.id} — {f.state}{' '}
-                  <button
+                  <Button variant="ghost"
                     data-testid={`fault-clear-${f.id}`}
                     onClick={() => {
                       onPlantFaultClear(f.id);
                     }}
-                    type="button"
                   >
                     {t(lang, 'inspector.clear')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -212,7 +212,7 @@ export function EquipmentInspector({
                   </option>
                 ))}
               </select>{' '}
-              <button
+              <Button
                 data-testid="fault-inject"
                 disabled={faultSel === ''}
                 onClick={() => {
@@ -221,10 +221,9 @@ export function EquipmentInspector({
                     when: { at: 'now' },
                   });
                 }}
-                type="button"
               >
                 {t(lang, 'inspector.inject')}
-              </button>
+              </Button>
             </div>
           )}
           {selected.presets.length > 0 && (
@@ -243,16 +242,15 @@ export function EquipmentInspector({
                   </option>
                 ))}
               </select>{' '}
-              <button
+              <Button variant="ghost"
                 data-testid="preset-apply"
                 disabled={presetSel === ''}
                 onClick={() => {
                   onPlantFaultPreset(selected.id, presetSel);
                 }}
-                type="button"
               >
                 {t(lang, 'inspector.applyPreset')}
-              </button>
+              </Button>
             </div>
           )}
           {selectedModel?.hasSource === true && (
@@ -279,15 +277,14 @@ export function EquipmentInspector({
                   setSourceValue(e.target.value);
                 }}
               />{' '}
-              <button
+              <Button
                 data-testid="inspector-source-set"
                 onClick={() => {
                   applySource();
                 }}
-                type="button"
               >
                 {t(lang, 'inspector.set')}
-              </button>
+              </Button>
               {sourceError !== null && <span data-testid="inspector-source-error"> {sourceError}</span>}
             </div>
           )}

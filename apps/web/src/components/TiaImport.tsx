@@ -13,6 +13,7 @@ import {
   type TiaImportResultWire,
 } from '../api/tia.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export function TiaImport({ lang }: { lang: Lang }) {
   const api = useMemo(() => createTiaClient(), []);
@@ -77,36 +78,34 @@ export function TiaImport({ lang }: { lang: Lang }) {
             ))}
           </select>
         </label>
-        <button
+        <Button
           data-testid="tia-dry-run"
           disabled={busy || dir.trim() === ''}
           onClick={() => {
             void run(false);
           }}
-          type="button"
         >
           {t(lang, 'tia.dryRun')}
-        </button>
-        <button
+        </Button>
+        <Button variant="primary"
           data-testid="tia-commit"
           disabled={busy || dir.trim() === '' || result === null || result.commit.refused}
           onClick={() => {
             void run(true);
           }}
-          type="button"
         >
           {t(lang, 'tia.commit')}
-        </button>
+        </Button>
       </div>
-      <p className="text-sm text-gray-500">{t(lang, 'tia.dirHint')}</p>
+      <p className="text-sm text-muted">{t(lang, 'tia.dirHint')}</p>
       {busy && <p data-testid="tia-loading">{t(lang, 'tia.loading')}</p>}
       {error !== null && (
-        <p data-testid="tia-error" role="alert" className="text-red-600">
+        <p data-testid="tia-error" role="alert" className="text-err">
           {error}
         </p>
       )}
       {committed && (
-        <p data-testid="tia-committed" className="text-green-700">
+        <p data-testid="tia-committed" className="text-ok">
           {t(lang, 'tia.committed')}
         </p>
       )}

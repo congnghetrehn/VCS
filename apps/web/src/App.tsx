@@ -33,6 +33,7 @@ import {
   refreshTagSearch,
 } from './shell/search-providers.js';
 import { startShellConnection } from './shell/shell-connection.js';
+import { buildMenuGroupCards } from './shell/menu.js';
 import { Shell } from './shell/Shell.js';
 import { Alert } from './ui/Alert.js';
 import { Button } from './ui/Button.js';
@@ -101,6 +102,12 @@ function RouteContent(props: {
   lang: 'vi' | 'en';
 }) {
   const { route } = props;
+  const role = useShellStore((st) => st.role);
+  const routeProjectId = props.params['p'] ?? null;
+  const menuGroupCards = useMemo(
+    () => buildMenuGroupCards(moduleRegistry, role, new Set(), routeProjectId),
+    [role, routeProjectId],
+  );
   const [loaded, setLoaded] = useState<ComponentType<RouteViewProps> | null>(() =>
     route.load === undefined ? null : (loadedRouteCache.get(route.load) ?? null),
   );
@@ -177,6 +184,7 @@ function RouteContent(props: {
       projectId={props.params['p'] ?? null}
       lang={props.lang}
       routePath={props.route.path}
+      menuGroupCards={menuGroupCards}
       navigate={(url) => {
         void props.router.navigate(url);
       }}

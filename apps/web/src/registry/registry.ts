@@ -27,6 +27,7 @@ export type IconId =
   | 'run'
   | 'hmi'
   | 'verify'
+  | 'audit'
   | 'fat'
   | 'reports'
   | 'libraries'
@@ -36,6 +37,37 @@ export type IconId =
   | 'train'
   | 'legacy'
   | 'help';
+
+/**
+ * Nhóm menu theo workflow virtual commissioning (P6.7.1 Q1=A, anh
+ * Tiến chốt 2026-12-24): 6 nhóm cố định, module mới phải thuộc một
+ * nhóm; thêm nhóm thứ bảy là quyết định tầng C (đổi taxonomy toàn
+ * hệ). Màu nhóm chỉ định hướng (tile/tiêu đề/vạch active), không
+ * mang nghĩa trạng thái — xem docs/skills/SKILL-ux-ui-webapp.md/§3.
+ */
+export type ModuleGroupId =
+  | 'overview'
+  | 'design'
+  | 'control'
+  | 'verify'
+  | 'training'
+  | 'system';
+
+export interface ModuleGroupDef {
+  id: ModuleGroupId;
+  title: I18nText;
+}
+
+/** Thứ tự nhóm = thứ tự workflow: tổng quan → thiết kế → điều khiển
+ * → kiểm chứng/nghiệm thu → huấn luyện → hệ thống. */
+export const MODULE_GROUPS: readonly ModuleGroupDef[] = [
+  { id: 'overview', title: i18nText('menu.group.overview') },
+  { id: 'design', title: i18nText('menu.group.design') },
+  { id: 'control', title: i18nText('menu.group.control') },
+  { id: 'verify', title: i18nText('menu.group.verify') },
+  { id: 'training', title: i18nText('menu.group.training') },
+  { id: 'system', title: i18nText('menu.group.system') },
+];
 
 export interface Requires {
   roles?: readonly Role[];
@@ -109,11 +141,25 @@ export interface RouteEntry {
   load?: LazyLoader<{ default: ComponentType<RouteViewProps> }>;
 }
 
+/**
+ * Thẻ nhóm workflow cho dashboard (P6.7.1): App tính từ registry
+ * thật theo vai/dự án rồi truyền xuống view — view không import
+ * modules/index (tránh vòng modules → view lười → modules).
+ */
+export interface MenuGroupCard {
+  group: ModuleGroupId;
+  titleKey: string;
+  /** Module đầu tiên vào được trong nhóm (đã lọc vai/capability). */
+  targetUrl: string;
+}
+
 export interface RouteViewProps {
   params: Record<string, string>;
   projectId: string | null;
   lang: 'vi' | 'en';
   navigate: (url: string) => void;
+  /** Thẻ 6 nhóm workflow (chỉ dashboard dùng; vắng = không hiện). */
+  menuGroupCards?: readonly MenuGroupCard[];
   /** Pattern route đã khớp, vd /p/:p/data/io. */
   routePath?: string;
 }
@@ -122,6 +168,9 @@ export interface WorkspaceModule {
   id: string;
   title: I18nText;
   icon: IconId;
+  /** Nhóm menu workflow (P6.7.1 Q1=A); bắt buộc, xem MODULE_GROUPS. */
+  group: ModuleGroupId;
+  /** Thứ tự trong nhóm (menu sắp nhóm trước, order sau). */
   order: number;
   routes: readonly Omit<RouteEntry, 'moduleId'>[];
   requires?: Requires;

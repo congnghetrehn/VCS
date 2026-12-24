@@ -11,6 +11,7 @@ import {
   type RenamePreviewResponse,
 } from '../api/data.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export interface RenameDialogProps {
   lang: Lang;
@@ -116,24 +117,22 @@ export function RenameDialog({ lang, kind, oldId, onClose, onApplied }: RenameDi
             </p>
             <div className="mt-3 flex gap-2">
               {undoId !== null && (
-                <button
-                  type="button"
+                <Button variant="ghost"
                   data-testid="rename-undo"
-                  className="min-h-11 rounded border border-line px-4"
+
                   disabled={busy}
                   onClick={() => void doUndo()}
                 >
                   {t(lang, 'rename.undo')}
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button variant="ghost"
                 data-testid="rename-close"
-                className="min-h-11 rounded border border-line px-4"
+
                 onClick={onClose}
               >
                 {t(lang, 'rename.close')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
@@ -151,7 +150,7 @@ export function RenameDialog({ lang, kind, oldId, onClose, onApplied }: RenameDi
               />
             </label>
             {error !== null && (
-              <p role="alert" data-testid="rename-error" className="mt-2 text-red-600">
+              <p role="alert" data-testid="rename-error" className="mt-2 text-err">
                 {error}
               </p>
             )}
@@ -205,32 +204,29 @@ export function RenameDialog({ lang, kind, oldId, onClose, onApplied }: RenameDi
               </div>
             )}
             <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
+              <Button
                 data-testid="rename-preview-btn"
-                className="min-h-11 rounded border border-line px-4"
+
                 disabled={busy}
                 onClick={() => void doPreview()}
               >
                 {t(lang, 'rename.preview')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button variant="primary"
                 data-testid="rename-apply"
-                className="min-h-11 rounded border border-line px-4 font-semibold"
+
                 disabled={!canApply}
                 onClick={() => void doApply()}
               >
                 {t(lang, 'rename.apply')}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button variant="ghost"
                 data-testid="rename-cancel"
-                className="min-h-11 rounded border border-line px-4"
+
                 onClick={onClose}
               >
                 {t(lang, 'rename.cancel')}
-              </button>
+              </Button>
             </div>
           </>
         )}

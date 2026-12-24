@@ -14,8 +14,8 @@ import { Link } from '../router/router-react.js';
 import { effectiveLang, useSimSnapshot, useSimStore, type Theme } from '../store.js';
 import { AlarmBanner } from '../components/AlarmBanner.js';
 import { BaselineBanner, BaselineStatus } from './BaselineBanner.js';
-import { MODULE_ICONS } from './icons.js';
-import { buildMenu } from './menu.js';
+import { GROUP_CLASSES, MODULE_ICONS } from './icons.js';
+import { buildMenuGroups } from './menu.js';
 import { activeJobCount, problemCounts, useShellStore } from './shell-store.js';
 import { THEMES, applyTheme, saveTheme } from './theme.js';
 import { Button, IconButton } from '../ui/Button.js';
@@ -46,55 +46,75 @@ export function Shell(props: ShellProps) {
   const shell = useShellStore();
   const set = useShellStore.getState().set;
   const projectId = props.routeProjectId ?? shell.projectId;
-  const menu = buildMenu(registry, shell.role, new Set(), projectId, pathname);
+  const menuGroups = buildMenuGroups(registry, shell.role, new Set(), projectId, pathname);
   const counts = problemCounts(shell.problems);
   const bellCount = activeJobCount(shell.jobs) + counts.error;
   const stale = shell.connection !== 'connected';
 
+  // Menu gom 6 nhóm workflow (P6.7.1 Q1=A): tiêu đề nhóm i18n, icon
+  // tile màu nhóm 32px, active nền tile + vạch trái 3px màu nhóm +
+  // chữ đậm + aria-current (không chỉ đổi màu). Nhóm rỗng theo vai
+  // đã ẩn ở buildMenuGroups.
   const menuNav = (
-    <nav aria-label={t(lang, 'shell.menu.label')} data-testid="shell-menu">
-      <ul className="flex flex-col gap-0.5 p-2">
-        {menu.map((item) => {
-          const Icon = MODULE_ICONS[item.icon];
-          const inner = (
-            <>
-              <Icon aria-hidden="true" size={18} />
-              <span>{t(lang, item.titleKey)}</span>
-            </>
-          );
-          return (
-            <li key={item.moduleId}>
-              {item.url !== null ? (
-                <Link
-                  router={router}
-                  to={item.url}
-                  aria-current={item.active ? 'page' : undefined}
-                  data-testid={`menu-${item.moduleId}`}
-                  className={`flex min-h-11 items-center gap-2 rounded px-3 ${
-                    item.active
-                      ? 'bg-row-selected font-bold'
-                      : 'hover:bg-row-hover'
-                  }`}
-                  onClick={() => {
-                    set({ drawerOpen: false });
-                  }}
-                >
-                  {inner}
-                </Link>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  data-testid={`menu-${item.moduleId}`}
-                  title={t(lang, item.disabledReasonKey ?? '')}
-                  className="flex min-h-11 items-center gap-2 rounded px-3 text-muted opacity-60"
-                >
-                  {inner}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label={t(lang, 'shell.menu.label')} data-testid="shell-menu" className="pb-3">
+      {menuGroups.map((group) => (
+        <div key={group.group} data-testid={`menu-group-${group.group}`}>
+          <h2
+            data-testid={`menu-group-title-${group.group}`}
+            className="px-4 pt-4 pb-1 text-[11px] font-bold tracking-wider text-muted uppercase first:pt-3"
+          >
+            {t(lang, group.titleKey)}
+          </h2>
+          <ul className="flex flex-col gap-0.5 px-2">
+            {group.items.map((item) => {
+              const Icon = MODULE_ICONS[item.icon];
+              const classes = GROUP_CLASSES[item.group];
+              const inner = (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${classes.tile}`}
+                  >
+                    <Icon size={18} />
+                  </span>
+                  <span className="min-w-0">{t(lang, item.titleKey)}</span>
+                </>
+              );
+              return (
+                <li key={item.moduleId}>
+                  {item.url !== null ? (
+                    <Link
+                      router={router}
+                      to={item.url}
+                      aria-current={item.active ? 'page' : undefined}
+                      data-testid={`menu-${item.moduleId}`}
+                      className={`flex min-h-11 items-center gap-2.5 rounded-lg border-l-[3px] px-2 py-1 ${
+                        item.active
+                          ? `${classes.activeBg} ${classes.activeBar} font-bold`
+                          : 'border-l-transparent hover:bg-row-hover'
+                      }`}
+                      onClick={() => {
+                        set({ drawerOpen: false });
+                      }}
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <span
+                      aria-disabled="true"
+                      data-testid={`menu-${item.moduleId}`}
+                      title={t(lang, item.disabledReasonKey ?? '')}
+                      className="flex min-h-11 items-center gap-2.5 rounded-lg border-l-[3px] border-l-transparent px-2 py-1 text-muted opacity-60"
+                    >
+                      {inner}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
     </nav>
   );
 
@@ -116,6 +136,7 @@ export function Shell(props: ShellProps) {
           <IconButton variant="ghost"
             className="lg:hidden"
             aria-label={t(lang, 'shell.menu.open')}
+            title={t(lang, 'shell.menu.open')}
             aria-expanded={shell.drawerOpen}
             data-testid="shell-drawer-open"
             onClick={() => {
@@ -128,10 +149,16 @@ export function Shell(props: ShellProps) {
         <Link
           router={router}
           to="/"
-          className="flex min-h-11 items-center px-2 text-lg font-bold tracking-wide"
-          title={t(lang, 'app.title')}
+          className="flex min-h-11 items-center gap-2 px-2 text-lg font-bold tracking-wide"
+          title={t(lang, 'shell.brand.subtitle')}
           data-testid="shell-logo"
         >
+          <span
+            aria-hidden="true"
+            className="grid h-9 w-9 place-items-center rounded-lg bg-action-primary-bg text-base font-extrabold text-action-primary-text"
+          >
+            V
+          </span>
           {t(lang, 'shell.logo')}
         </Link>
         <label className="flex items-center gap-1">
@@ -191,6 +218,7 @@ export function Shell(props: ShellProps) {
               <IconButton variant="ghost"
                 data-testid="shell-bell"
                 aria-label={`${t(lang, 'shell.bell')}: ${String(bellCount)}`}
+                title={t(lang, 'shell.bell')}
                 className="relative"
                 onClick={() => {
                   set({
@@ -278,6 +306,7 @@ export function Shell(props: ShellProps) {
               <Button variant="ghost"
                 data-testid="shell-help-open"
                 aria-label={t(lang, 'help.open')}
+                title={t(lang, 'help.open')}
                 onClick={() => { set({ helpOpen: true }); }}
               >
                 <CircleHelp aria-hidden="true" size={20} />
@@ -286,6 +315,7 @@ export function Shell(props: ShellProps) {
               <IconButton variant="ghost"
                 data-testid="shell-inspector-toggle"
                 aria-label={t(lang, 'shell.inspector.toggle')}
+                title={t(lang, 'shell.inspector.toggle')}
                 aria-expanded={shell.inspectorOpen}
                 
                 onClick={() => {
@@ -297,6 +327,7 @@ export function Shell(props: ShellProps) {
               <IconButton variant="ghost"
                 data-testid="shell-dock-toggle"
                 aria-label={t(lang, 'shell.dock.toggle')}
+                title={t(lang, 'shell.dock.toggle')}
                 aria-expanded={shell.dockOpen}
                 className="hidden lg:flex"
                 onClick={() => {
@@ -350,14 +381,15 @@ export function Shell(props: ShellProps) {
             data-testid={shell.drawerOpen ? 'shell-drawer' : undefined}
             className={
               shell.drawerOpen
-                ? 'fixed inset-y-0 left-0 z-40 w-64 shrink-0 overflow-y-auto bg-panel-raised shadow-xl lg:static lg:w-52 lg:shadow-none'
-                : 'hidden w-52 shrink-0 overflow-y-auto border-r border-line lg:block'
+                ? 'fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] shrink-0 overflow-y-auto bg-panel-raised shadow-xl lg:static lg:w-60 lg:shadow-none'
+                : 'hidden w-60 shrink-0 overflow-y-auto border-r border-line bg-panel lg:block'
             }
           >
             {shell.drawerOpen && (
               <IconButton variant="ghost"
                 data-testid="shell-drawer-close"
                 aria-label={t(lang, 'shell.menu.close')}
+                title={t(lang, 'shell.menu.close')}
                 className="lg:hidden"
                 onClick={() => {
                   set({ drawerOpen: false });

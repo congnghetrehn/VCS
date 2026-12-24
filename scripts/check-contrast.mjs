@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // check-contrast — tương phản WCAG 2.1 AA cho token ngữ nghĩa
-// (P6.7.0 Q1, docs/specs/M6-webapp-spec.md/§5.3). Đọc token thật từ
+// (P6.7.0 Q1 + P6.7.1 Q2 màu nhóm/accent-2/danger-outline, docs/specs/M6-webapp-spec.md/§5.3). Đọc token thật từ
 // apps/web/src/index.css (3 theme light/dark/HMI-calm), tính tỷ lệ
 // cho mọi cặp chữ/nền + icon/viền/focus/biểu đồ khai báo dưới đây:
 // chữ thường ≥ 4.5:1, chữ lớn/icon/viền/focus/series ≥ 3:1. Thiếu
@@ -129,6 +129,25 @@ function pairs() {
     out.push([`status-${name}-fg`, `status-${name}-bg`, TEXT, `badge trạng thái ${name}`]);
     out.push([`status-${name}-border`, 'surface', LARGE, `viền badge ${name}`]);
   }
+  // P6.7.1 Q2=A: accent-2 (eyebrow/link phụ) chỉ dùng làm chữ trên
+  // surface/app-bg/panel — sáng #0e7490 trên surface-3/row-selected
+  // chỉ 4.25/4.39 nên không đăng ký/không dùng ở nền chọn.
+  for (const bg of ['surface', 'app-bg', 'panel', 'panel-raised', 'table-bg']) {
+    out.push(['accent-2', bg, TEXT, `chữ accent-2 trên ${bg}`]);
+  }
+  // 6 nhóm workflow × 3 theme: icon trên tile + eyebrow nhóm trên
+  // surface (chữ, AA 4.5), nhãn mục active (text trên tile), vòng
+  // focus trên tile (UI component, ≥3).
+  for (const g of ['overview', 'design', 'control', 'verify', 'training', 'system']) {
+    out.push([`group-${g}`, `group-${g}-tile`, TEXT, `icon nhóm ${g} trên tile`]);
+    out.push([`group-${g}`, 'surface', TEXT, `eyebrow nhóm ${g} trên surface`]);
+    out.push(['text', `group-${g}-tile`, TEXT, `nhãn active trên tile nhóm ${g}`]);
+    out.push(['focus', `group-${g}-tile`, LARGE, `vòng focus trên tile nhóm ${g}`]);
+  }
+  // Danger-outline (nút mở vùng nguy hiểm): chữ err trên nền vùng
+  // nguy hiểm khi hover + trên surface thường.
+  out.push(['err', 'danger-zone-bg', TEXT, 'chữ danger-outline trên danger-zone']);
+  out.push(['err', 'surface', TEXT, 'chữ danger-outline trên surface']);
   out.push(['focus', 'surface', LARGE, 'vòng focus trên surface']);
   out.push(['focus', 'app-bg', LARGE, 'vòng focus trên nền app']);
   out.push(['paper-ink', 'paper', TEXT, 'chữ trên giấy báo cáo']);

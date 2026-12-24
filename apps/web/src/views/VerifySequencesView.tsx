@@ -324,7 +324,7 @@ export default function VerifySequencesView({ lang, projectId }: RouteViewProps)
             {data.sequences.map((seq) => (
               <li key={seq.id}>
                 <Button
-                  variant={seq.id === selectedId ? 'primary' : 'secondary'}
+                  variant={seq.id === selectedId ? 'secondary' : 'ghost'}
                   data-testid={`seq-item-${seq.id}`}
                   aria-pressed={seq.id === selectedId}
                   onClick={() => void select(seq.id)}

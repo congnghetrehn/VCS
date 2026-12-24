@@ -16,10 +16,28 @@ import {
 import type { ProblemItem } from '../registry/registry.js';
 import { useSimStore } from '../store.js';
 import type { WsSocketLike } from '../ws-client.js';
+import {
+  diffCommsState,
+  parseCommsState,
+  type CommsStateSnapshot,
+} from './event-log.js';
 import { useShellStore } from './shell-store.js';
 import { WsV2Client, loadToken } from './ws-v2-client.js';
 
 let client: WsV2Client | null = null;
+
+/**
+ * Baseline trạng thái gateway lần gần nhất (P6.7.1 21:55): comms.status
+ * nhịp tim 1s chỉ vào Event log khi diff ra chuyển trạng thái thật.
+ * null = chưa có baseline (mới nối/nối lại) → snapshot/status đầu chỉ
+ * đặt baseline, không ghi.
+ */
+let lastCommsState: CommsStateSnapshot | null = null;
+
+/** Xóa baseline comms (nối lại token mới; test regression Event log). */
+export function resetCommsEventBaseline(): void {
+  lastCommsState = null;
+}
 
 /** Listener topic động (run console đăng ký tags/plc khi mount). */
 const topicListeners = new Map<string, Set<(event: EventV2) => void>>();
@@ -107,7 +125,8 @@ function eventSummary(event: EventV2): string {
   return '';
 }
 
-function applyEvent(event: EventV2): void {
+/** Áp một sự kiện WS v2 vào shell store (export cho test regression). */
+export function applyShellEvent(event: EventV2): void {
   const listeners = topicListeners.get(event.topic);
   if (listeners !== undefined) {
     for (const handler of [...listeners]) handler(event);
@@ -181,13 +200,39 @@ function applyEvent(event: EventV2): void {
       if (Array.isArray(rec?.['gateways'])) {
         shell.set({ commsGatewayCount: rec['gateways'].length });
       }
+      if (event.type === 'snapshot' || event.type === 'comms.status') {
+        const next = parseCommsState(data);
+        if (next !== null) {
+          // Snapshot (nối/nối lại) chỉ đặt baseline; comms.status diff
+          // với baseline, chuyển trạng thái thật mới ghi Event log —
+          // nhịp tim stats mỗi giây không ghi (P6.7.1 21:55).
+          const summaries =
+            event.type === 'snapshot' ? [] : diffCommsState(lastCommsState, next);
+          lastCommsState = next;
+          for (const summary of summaries) {
+            shell.pushEvent({
+              atMs: Date.now(),
+              topic: 'comms',
+              type: 'comms.status',
+              summary,
+            });
+          }
+        }
+      }
       break;
     }
     default:
       break;
   }
-  // Topic tags/plc nhịp 10 Hz: không đổ vào event log shell.
-  if (event.type !== 'snapshot' && event.topic !== 'tags' && event.topic !== 'plc') {
+  // Topic tags/plc nhịp 10 Hz + comms.status nhịp tim 1s: không đổ
+  // thẳng vào Event log (comms đã diff chuyển trạng thái ở trên;
+  // trùng liên tiếp còn được gộp ×N ở pushEvent).
+  if (
+    event.type !== 'snapshot' &&
+    event.topic !== 'tags' &&
+    event.topic !== 'plc' &&
+    event.type !== 'comms.status'
+  ) {
     shell.pushEvent({
       atMs: Date.now(),
       topic: event.topic,
@@ -290,7 +335,7 @@ export function startShellConnection(): void {
         useSimStore.getState().applyState(welcome.sim);
         void fetchShellRest();
       },
-      onEvent: applyEvent,
+      onEvent: applyShellEvent,
       onAuthError: (diagnostic) => {
         useShellStore.getState().set({
           authError: { code: diagnostic.code, message: diagnostic.message },
@@ -316,6 +361,7 @@ export function startShellConnection(): void {
 export function restartShellConnection(): void {
   client?.stop();
   client = null;
+  resetCommsEventBaseline();
   useShellStore.getState().set({ role: null, actor: null, viaLocalhost: false });
   startShellConnection();
 }

@@ -7,17 +7,12 @@
 import { create } from 'zustand';
 import type { JobSummary, ProjectSummary, Role, SimState } from '@vcs/schemas';
 import type { ProblemItem } from '../registry/registry.js';
+import { appendShellEvent, type ShellEvent } from './event-log.js';
+
+export type { ShellEvent } from './event-log.js';
 
 export type ShellConnection = 'connecting' | 'connected' | 'disconnected' | 'auth-error';
 export type DockTab = 'problems' | 'events' | 'jobs';
-
-export interface ShellEvent {
-  /** Wall time hiển thị (nhãn), không vào logic tất định. */
-  atMs: number;
-  topic: string;
-  type: string;
-  summary: string;
-}
 
 export interface InspectorEntity {
   kind: string;
@@ -67,7 +62,7 @@ export interface ShellState {
   addProblems: (items: ProblemItem[]) => void;
 }
 
-/** Số event log tối đa giữ trong shell. */
+/** Số dòng Event log tối đa giữ trong shell (sau gộp trùng liên tiếp). */
 export const SHELL_EVENT_CAP = 200;
 
 export const useShellStore = create<ShellState>()((set) => ({
@@ -102,11 +97,8 @@ export const useShellStore = create<ShellState>()((set) => ({
     set(partial);
   },
   pushEvent(event) {
-    set((s) => {
-      const next = [...s.events, event];
-      if (next.length > SHELL_EVENT_CAP) next.splice(0, next.length - SHELL_EVENT_CAP);
-      return { events: next };
-    });
+    // Gộp trùng liên tiếp ×N (event-log.ts): badge/cap theo dòng đã gộp.
+    set((s) => ({ events: appendShellEvent(s.events, event, SHELL_EVENT_CAP) }));
   },
   upsertJob(job) {
     set((s) => {

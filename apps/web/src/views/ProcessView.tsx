@@ -23,7 +23,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import {
   buildStepSeries,
@@ -192,16 +192,14 @@ export default function ProcessView(props: RouteViewProps) {
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={buttonClassName()}
+            <Button
               disabled={busy}
               onClick={() => {
                 void run(reload);
               }}
             >
               {t(lang, 'process.refresh')}
-            </button>
+            </Button>
             {graph.exists && (
               <span className="text-sm text-muted">
                 {t(lang, 'process.graphSummary')}: {t(lang, 'process.stepMs')}={graph.stepMs} ·{' '}
@@ -451,15 +449,13 @@ export default function ProcessView(props: RouteViewProps) {
                     ))}
                   </div>
                 </fieldset>
-                <button
-                  type="button"
-                  className={`${buttonClassName()} mt-3`}
+                <Button variant="primary"
                   data-testid="process-run"
                   disabled={busy}
                   onClick={submitStepTest}
-                >
+                 className="mt-3">
                   {busy ? t(lang, 'process.running') : t(lang, 'process.run')}
-                </button>
+                </Button>
 
                 {result !== null && (
                   <div className="mt-4" data-testid="process-result">
@@ -602,9 +598,7 @@ export default function ProcessView(props: RouteViewProps) {
                               <span>
                                 {model.golden.expectPoints} · {model.golden.hash.slice(0, 12)}…
                               </span>
-                              <button
-                                type="button"
-                                className={buttonClassName()}
+                              <Button
                                 data-testid={`process-golden-${model.id}`}
                                 disabled={busy}
                                 onClick={() => {
@@ -615,7 +609,7 @@ export default function ProcessView(props: RouteViewProps) {
                                 }}
                               >
                                 {t(lang, 'process.goldenRun')}
-                              </button>
+                              </Button>
                               {g !== undefined && (
                                 <span data-testid={`process-golden-result-${model.id}`}>
                                   {g.pass

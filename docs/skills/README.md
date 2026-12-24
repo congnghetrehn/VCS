@@ -11,6 +11,7 @@
 | [`SKILL-siemens-integration.md`](SKILL-siemens-integration.md) | PLCSIM Advanced, TIA Openness, SimaticML, S7comm, OPC UA node id — **quy trình "sự thật trước"** | P4.4, P5.* (bắt buộc) |
 | [`SKILL-fat-and-reporting.md`](SKILL-fat-and-reporting.md) | Procedure/phiên/kết quả/punch/deviation/evidence/báo cáo FAT-SAT-loop-check, bất biến chỉ-thêm | P6.3.7–P6.3.10 (bắt buộc) |
 | [`SKILL-process-modeling.md`](SKILL-process-modeling.md) | Process Model Kit, đồ thị khối, vòng đại số, đơn vị, seed, Equipment Model DSL + golden, giới hạn modelApproved/FAT | P6.5.2–P6.5.5 (bắt buộc) |
+| [`SKILL-ux-ui-webapp.md`](SKILL-ux-ui-webapp.md) | UX/UI webapp: menu nhóm workflow, màu nhóm/token, phân cấp nút, icon lucide, contrast/touch, Help screenshot | P6.7.1 trở đi (mọi phase chạm `apps/web/src`) |
 | [`SKILL-3d-twin.md`](SKILL-3d-twin.md) | 3D twin read-only, GLB/twin.yaml validator, binding node↔thiết bị/tag/alarm, ngân sách asset, fallback WebGL, giới hạn FAT | P6.6.1–P6.6.3 (bắt buộc) |
 
 Thêm: `docs/SPIKES.md` (các thử nghiệm nhỏ nên làm **trước** để giảm rủi ro) và `docs/facts/` (sổ sự thật về giao diện hãng — xem skill Siemens).

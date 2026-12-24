@@ -10,6 +10,7 @@ import {
   type SourceView,
 } from '../api/data.js';
 import { t } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export interface SourceImportWizardProps {
   lang: 'vi' | 'en';
@@ -205,15 +206,14 @@ export function SourceImportWizard({ lang, source, canWrite, onCommitted }: Sour
             </>
           )}
           {canWrite ? (
-            <button
-              type="button"
+            <Button variant="primary"
               data-testid="source-commit"
-              className="mt-4 min-h-11 rounded border border-line px-4 font-semibold disabled:opacity-50"
+              className="mt-4"
               disabled={busy || preview.blocked}
               onClick={() => void commit()}
             >
               {source.lastImportAt !== undefined ? t(lang, 'sources.reimport') : t(lang, 'sources.commit')}
-            </button>
+            </Button>
           ) : (
             <p className="mt-4 text-muted">{t(lang, 'sources.readonly')}</p>
           )}

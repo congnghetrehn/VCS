@@ -30,6 +30,7 @@ import {
   type TagRow,
 } from '../tag-manager.js';
 import { TagValueCell } from './TagValueCell.js';
+import { Button } from '../ui/Button.js';
 
 const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7rem 7rem 8rem 11rem 6rem';
 
@@ -229,34 +230,33 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           />
           {t(lang, 'tags.groupBy')}
         </label>
-        <button data-testid="tag-export-csv" onClick={exportCsv} type="button">
+        <Button variant="ghost" data-testid="tag-export-csv" onClick={exportCsv}>
           {t(lang, 'tags.exportCsv')}
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           data-testid="tag-refresh"
           onClick={() => {
             void loadMeta();
           }}
-          type="button"
         >
           {t(lang, 'tags.refresh')}
-        </button>
+        </Button>
         <span data-testid="tags-count">
           {rows.length} / {s.defs.length} tag
         </span>
       </div>
-      <p className="mb-1 text-sm text-gray-500" data-testid="tag-source-note">
+      <p className="mb-1 text-sm text-muted" data-testid="tag-source-note">
         {t(lang, 'tags.sourceNote')}
         {metaError !== null && ` — ${metaError}`}
       </p>
       {editError !== null && (
-        <p className="mb-1 text-red-600" data-testid="tag-edit-error" role="alert">
+        <p className="mb-1 text-err" data-testid="tag-edit-error" role="alert">
           {editError}
         </p>
       )}
       <div role="table" aria-label={t(lang, 'tags.title')} className="flex min-h-0 flex-1 flex-col">
       <div
-        className="grid border-b border-gray-300 font-semibold dark:border-gray-700"
+        className="grid border-b border-line font-semibold"
         role="row"
         style={{ gridTemplateColumns: COLS }}
       >
@@ -286,7 +286,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
               return (
                 <div
                   key={item.key}
-                  className="flex items-center border-b border-gray-300 bg-gray-100 px-2 font-semibold dark:border-gray-700 dark:bg-gray-800"
+                  className="flex items-center border-b border-line bg-surface-2 px-2 font-semibold"
                   data-testid={`tag-group-${item.equipment === '' ? 'unassigned' : item.equipment}`}
                   role="row"
                   style={{
@@ -377,7 +377,7 @@ function TagManagerRow({
   const flashing = s.changed.has(row.defIndex);
   return (
     <div
-      className="grid items-center border-b border-gray-100 dark:border-gray-800"
+      className="grid items-center border-b border-line"
       data-testid={`tag-${def.name}`}
       role="row"
       style={{
@@ -436,14 +436,13 @@ function TagManagerRow({
       </span>
       <span role="cell">
         {canRename && (
-          <button
-            type="button"
+          <Button variant="ghost"
             data-testid={`tag-rename-${def.name}`}
-            className="min-h-11 rounded border border-line px-2"
+
             onClick={onRename}
           >
             {t(lang, 'tags.rename')}
-          </button>
+          </Button>
         )}
       </span>
     </div>

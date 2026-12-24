@@ -26,7 +26,7 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
-import { Button, buttonClassName } from '../ui/Button.js';
+import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
 import { cursorValues, liveWindow } from './trend-core.js';
 
@@ -339,9 +339,9 @@ export default function HmiTrendsView(props: RouteViewProps) {
       <h1 data-route-focus className="text-xl font-bold">{t(lang, 'hmi.trend.title')}</h1>
       <p className="mt-1 text-sm text-muted">{t(lang, 'hmi.trend.subtitle')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>{t(lang, 'hmi.ws.title')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</button>
-        <button type="button" className={buttonClassName()} onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/screens`); }}>{t(lang, 'hmi.ws.title')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/alarms`); }}>{t(lang, 'hmi.ws.alarms')}</Button>
+        <Button variant="ghost" onClick={() => { props.navigate(`/p/${projectId}/hmi/operator-log`); }}>{t(lang, 'hmi.ws.operatorLog')}</Button>
       </div>
       {error !== null && <div className="mt-3"><Alert level="error" lang={lang}>{error}</Alert></div>}
       {notice !== null && <div className="mt-3"><Alert level="success" lang={lang}>{notice}</Alert></div>}
@@ -373,7 +373,8 @@ export default function HmiTrendsView(props: RouteViewProps) {
               {(['live', 'history', 'pinned'] as Mode[]).map((m) => (
                 <Button
                   key={m} lang={lang} data-testid={`trend-mode-${m}`}
-                  variant={mode === m ? 'primary' : 'secondary'}
+                  variant={mode === m ? 'secondary' : 'ghost'}
+                  aria-pressed={mode === m}
                   onClick={() => { setMode(m); }}
                 >
                   {t(lang, `hmi.trend.mode.${m}`)}

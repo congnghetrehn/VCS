@@ -4,6 +4,7 @@
 // /api/v1/workspace, lỗi Diagnostic hiện nguyên mã + message.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, FolderOpen, Plus, Upload } from 'lucide-react';
 import type { PackageJob, ProjectSummary, WorkspaceInfo } from '@vcs/schemas';
 import {
   deleteProject,
@@ -100,6 +101,9 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6" data-testid="projects-view">
+      <p className="text-[11px] font-bold tracking-wider text-group-overview uppercase">
+        {t(lang, 'menu.group.overview')}
+      </p>
       <div className="flex flex-wrap items-center gap-3">
         <h1 data-route-focus className="text-xl font-bold">
           {t(lang, 'projects.title')}
@@ -114,6 +118,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               setDialog({ kind: 'import' });
             }}
           >
+            <Upload aria-hidden="true" size={16} />
             {t(lang, 'projects.import')}
           </Button>
           <Button variant="primary"
@@ -124,6 +129,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               navigate('/projects/new');
             }}
           >
+            <Plus aria-hidden="true" size={16} />
             {t(lang, 'projects.create')}
           </Button>
         </div>
@@ -157,13 +163,14 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
         {FILTERS.map((f) => (
           <Button
             key={f}
-            variant={filter === f ? 'primary' : 'secondary'}
+            variant={filter === f ? 'secondary' : 'ghost'}
             data-testid={`projects-filter-${f}`}
             aria-pressed={filter === f}
             onClick={() => {
               setFilter(f);
             }}
           >
+            {filter === f && <Check aria-hidden="true" size={16} />}
             {t(lang, `projects.filter.${f}`)}
           </Button>
         ))}
@@ -217,7 +224,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
           <li
             key={project.id}
             data-testid={`project-card-${project.id}`}
-            className="rounded border border-line bg-panel p-4"
+            className="rounded-xl border border-line bg-panel p-4"
           >
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-bold">{project.name}</h2>
@@ -251,7 +258,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               </p>
             ))}
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="primary"
+              <Button
                 data-testid={`project-open-${project.id}`}
                 disabled={busy || project.archived || project.status === 'invalid' || !canManage}
                 
@@ -259,9 +266,10 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
                   open(project);
                 }}
               >
+                <FolderOpen aria-hidden="true" size={16} />
                 {t(lang, 'projects.open')}
               </Button>
-              <Button
+              <Button variant="ghost"
                 data-testid={`project-pin-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project'}
                 
@@ -273,7 +281,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               >
                 {t(lang, project.pinned ? 'projects.unpin' : 'projects.pin')}
               </Button>
-              <Button
+              <Button variant="ghost"
                 data-testid={`project-rename-${project.id}`}
                 disabled={busy || !canManage}
                 
@@ -283,7 +291,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               >
                 {t(lang, 'projects.rename')}
               </Button>
-              <Button
+              <Button variant="ghost"
                 data-testid={`project-duplicate-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project'}
                 
@@ -293,7 +301,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               >
                 {t(lang, 'projects.duplicate')}
               </Button>
-              <Button
+              <Button variant="ghost"
                 data-testid={`project-export-${project.id}`}
                 disabled={busy || !canManage}
                 
@@ -303,7 +311,7 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
               >
                 {t(lang, 'projects.export')}
               </Button>
-              <Button
+              <Button variant="ghost"
                 data-testid={`project-archive-${project.id}`}
                 disabled={busy || !canManage || info?.kind === 'project' || project.open}
                 
@@ -316,10 +324,9 @@ export default function ProjectsView({ lang, navigate }: RouteViewProps) {
                 {t(lang, project.archived ? 'projects.unarchive' : 'projects.archive')}
               </Button>
               {project.archived && (
-                <Button
+                <Button variant="danger-outline"
                   data-testid={`project-delete-${project.id}`}
                   disabled={busy || !canManage || info?.kind === 'project'}
-                  className="border-err"
                   onClick={() => {
                     setDialog({ kind: 'delete', project });
                   }}
