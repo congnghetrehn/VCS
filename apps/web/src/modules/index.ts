@@ -148,9 +148,23 @@ export const MODULES: readonly WorkspaceModule[] = [
     order: 40,
     requires: { roles: VIEW_DATA },
     menuPath: projectMenu('model/equipment'),
+    commands: [
+      {
+        id: 'process.open',
+        title: i18nText('process.command.open'),
+        keywords: ['process', 'qua trinh', 'process kit', 'equipment dsl', 'golden', 'step test', 'khoi'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/model/process`);
+        },
+      },
+    ],
     routes: [
       legacyRoute('/p/:p/model/equipment', 'module.model'),
-      ph('/p/:p/model/process', 'module.model', 'P6.5.2', 'shell.next.model'),
+      {
+        path: '/p/:p/model/process',
+        title: i18nText('process.title'),
+        load: new LazyLoader(() => import('../views/ProcessView.js')),
+      },
       ph('/p/:p/model/studio', 'module.model', 'P6.5.3', 'shell.next.model'),
       ph('/p/:p/model/calibration', 'module.model', 'P6.5.4', 'shell.next.model'),
       ph('/p/:p/model/tuning', 'module.model', 'P6.5.5', 'shell.next.model'),
