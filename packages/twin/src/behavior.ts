@@ -6,6 +6,7 @@
 // Không hàm ghi tag/journal/lệnh ở đây — chỉ số hiển thị.
 
 import {
+  TWIN_ALARM_BLINK_DEFAULT_COLOR,
   twinDiag,
   type Diagnostic,
   type TagValue,
@@ -231,7 +232,7 @@ export function evaluateTwinBehaviors(
         const blinkOn = active && phase < duty;
         const entry = target(behavior.node);
         entry.blinkOn = blinkOn;
-        if (blinkOn) entry.blinkColor = behavior.color ?? '#d64541';
+        if (blinkOn) entry.blinkColor = behavior.color ?? TWIN_ALARM_BLINK_DEFAULT_COLOR;
         else delete entry.blinkColor;
         results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, blinkOn });
         break;

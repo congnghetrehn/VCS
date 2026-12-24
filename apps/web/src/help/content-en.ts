@@ -1613,10 +1613,10 @@ export const HELP_CONTENT_EN: HelpContent = {
   },
   "overview-twin": {
     "title": "3D Twin read-only overview",
-    "purpose": "P6.6.1 twin feature map: a self-contained GLB model (project twin/models/ or an enabled pack) bound node-to-equipment/tag/alarm in twin/twin.yaml, coloured by live simulated tag/alarm state, click a node for detail/existing faceplate. The twin is strictly read-only (TWN-W001): no device control and no tag/journal/operator-log writes from the twin screen or API.",
+    "purpose": "P6.6.1+P6.6.2 twin feature map: a multi-instance scene of self-contained GLBs (project twin/models/ or an enabled pack, per-instance transform + sha256 pin), a mapping editor assigning node-to-equipment/tag/alarm with name suggestions that only save after explicit user confirmation, read-only rotate/valve/tank/alarm-blink behaviors computed deterministically from sim time/tags, state colours, and click-a-node detail/existing faceplate. The twin is strictly read-only (TWN-W001): no device control and no tag/journal/operator-log writes from twin/behavior/mapping screen or API.",
     "when": "When you need spatial equipment-state observation beside the 2D HMI, location-orientation training, or binding review on a model before commissioning.",
     "steps": [
-      "Open 3D Twin (/p/:p/twin/viewer): read-only/synthetic banner, GLB canvas + node state/value list + detail panel + TWN-* diagnostics + twin.yaml editor for engineers.",
+      "Open 3D Twin (/p/:p/twin/viewer, /mapping, /behaviors — same screen): read-only/synthetic banner, multi-instance canvas + node list + detail/mapping/behaviors panels + TWN-* diagnostics + twin.yaml editor for engineers.",
       "With no twin/twin.yaml the simulation is unchanged, the Three.js chunk is not loaded, and the screen says so explicitly; an engineer creates twin.yaml plus a self-contained GLB under twin/models/ or a pack:<id>/<path>.glb reference, then Validates/Saves with etag.",
       "Drag to orbit, scroll to zoom, right-drag to pan; hover for a value tooltip, click a node on canvas/list to select it, use Open faceplate for the existing HMI mechanism (its own confirm + audit).",
       "No WebGL/context lost/model error: the 2D list fallback (TWN-W003) keeps state/values/click-to-faceplate; Show list/Show 3D switches manually any time."
@@ -1625,34 +1625,39 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Node colours: run green, stop grey, fault red (active alarm), warn yellow (cleared-unack), unknown pale blue (no value yet/numeric tag without stateRule), unbound pale grey, always with a state word — never colour alone.",
       "Every role can view the twin; internal nodes/notes reach only engineer/instructor via the server DTO, witness/trainee are filtered server-side and in Problems. GLB geometry is a shared asset: internal hides binding/notes, not shapes/node names in the file — split the model to hide those.",
       "Measured FPS + auto quality are shown: low FPS steps pixelRatio/shadows down high/medium/low with hysteresis so weak machines stay usable.",
-      "The motor-interlock fixture is a synthetic/procedural 96-triangle GLB; the real field model X-011 is not available, so no geometric/positional fidelity is claimed."
+      "The motor-interlock fixture is a synthetic/procedural 96-triangle-per-instance GLB in a 2-instance scene (192 drawn triangles total); the real field model X-011 is not available, so no geometric/positional fidelity is claimed.",
+      "Mapping: name suggestions only fill the draft, Validate checks target/unit/type (TWN-E005), preview shows colour/tooltip, and only tick-confirm + save-etag writes twin.yaml (audit twin.mapping.write); engineers edit, instructor/witness view, trainee sees no catalog/internal mapping.",
+      "Behaviors: rotate (constant speed or tag °/s), valve by %/numeric range, tankLevel scaleY, alarmBlink by alarm/Bool tag — same sim time + tags give the same transform/colour; same node+property conflicts are rejected TWN-E008 and bad runtime inputs are isolated TWN-W004 without crashing the scene."
     ],
     "errors": [
       "TWN-E005: equipment/tag/alarm binding target missing, unit mismatch, or modelNode absent/duplicated in the GLB — fix twin.yaml against the project catalog; errors surface in Problems, never silently.",
       "TWN-W002: unbound node not declared decorative — bind equipment/tag/alarm or declare decorative: true.",
       "TWN-E002/E003/E004: GLB external ref/hostile data URI, broken structure/accessor/NaN vertex/index out of count/lying min-max, unsupported extension (Draco/meshopt/KTX2), or hard-budget excess — re-export a self-contained GLB within budget.",
-      "TWN-E006: model reference escapes twin/pack scope or file missing — check twin/models/*.glb or pack:<id>/<path>.glb of an enabled pack."
+      "TWN-E006: model reference escapes twin/pack scope or file missing — check twin/models/*.glb or pack:<id>/<path>.glb of an enabled pack.",
+      "TWN-E007: invalid multi-model scene (both model+models, duplicate instance, node missing modelInstance with several instances, sha256 pin mismatch after pack winner/hash change) — fix the declaration or deliberately update the pin; pin-mismatched bytes are never served.",
+      "TWN-E008/W004: invalid behavior declaration/target/type/unit/conflict is blocked on save; missing/NaN/over-cap runtime tag inputs isolate that one behavior while the rest of the scene keeps running."
     ],
     "limits": [
       "The twin observes simulation; it is not FAT evidence. Correct colours do not prove field model/position/binding correctness — real equipment/tag verification is still required.",
-      "Hard budgets: GLB ≤50 MiB, ≤1,000,000 triangles, ≤64 textures (≤4096px/side), ≤2000 twin nodes; the ≥30 FPS at ≤1M triangles target on an integrated-GPU laptop is not yet measured on a real GPU (headless swiftshader is no substitute).",
-      "Mapping UI (P6.6.2) and twin behaviors/animation (P6.6.3) do not exist yet; bindings are declared via twin.yaml/etag editor."
+      "Hard budgets are scene TOTALS (every instance + clones + procedural): GLB bytes ≤50 MiB, drawn triangles ≤1,000,000, primitives ≤5000, textures ≤64, accessor bytes ≤50 MiB, instances ≤256, twin nodes ≤2000, behaviors ≤500; 1000 instances are blocked explicitly. The ≥30 FPS at ≤1M triangles target on an integrated-GPU laptop is not yet measured on a real GPU (headless swiftshader is no substitute).",
+      "No drag-drop/pivot gizmo or Watch/HMI selection sync/bookmark/isolate/section yet; mapping is pick/search/suggest + confirm. Tag-speed rotate is a function of current value + sim time, not an integral of speed history."
     ]
   },
   "twin": {
-    "title": "3D Twin screen: canvas, node list, faceplate and twin.yaml editor",
-    "purpose": "Observe the GLB coloured by tags (WS tags, 100 ms coalescing) and alarm snapshot (2 s poll), select a node for equipment/tag/value/alarm/note detail, open the equipment faceplate, and let engineers edit twin.yaml via Validate/Save-etag with validate-before-write atomicity + twin.write audit.",
+    "title": "3D Twin screen: multi-model canvas, mapping editor, behaviors, faceplate, twin.yaml editor",
+    "purpose": "Observe the multi-instance scene coloured by tags (WS tags, 100 ms coalescing) and alarm snapshot (2 s poll), select a node for instance/equipment/tag/value/alarm detail, assign mapping via search/suggestions + preview + Validate + confirm + save-etag, watch rotate/valve/tank/blink behaviors by sim time, open the faceplate, and let engineers edit twin.yaml via Validate/Save-etag atomicity + audit.",
     "when": "During operation/training when state-by-location matters, when checking node bindings after editing twin.yaml, or on a no-WebGL machine that still needs the state list.",
     "steps": [
       "Read the TWN-W001/synthetic banner and TWN-* diagnostics before trusting node colours; model stats show triangles/textures/estimated draw calls/FPS/quality.",
       "Canvas: orbit, zoom, pan; hover tooltip shows node name + state + tag = value + note (plain text, XSS-escaped); click selects with an orange outline and updates the detail panel.",
       "The node list is always beside/below the canvas: colour dot + state word + tag = value + binding; click a node name to select even in fallback, Open faceplate in the panel operates the device via the existing HMI.",
       "Engineer: edit YAML, Validate for diagnostics without writing, Save (etag) for server schema + GLB + binding checks then atomic write; 409 means the file changed elsewhere — reload and diff, 422 means TWN-* errors remain and the old file is untouched.",
-      "Witness/instructor/trainee are view-only (editor locked, stated on screen); instructor sees internal nodes, witness/trainee never receive internal nodes/notes from the server."
+      "Mapping editor: pick a node on canvas/list, click a name suggestion to fill the draft only (never auto-assign), search/select equipment/tag/alarm, check colour/tooltip preview, Validate unit/type immediately (TWN-E005), tick confirm, then Save mapping (etag) — 409 conflict, 422 invalid, old file untouched; YAML comments outside the node are preserved.",
+      "The behaviors panel shows simTime + each behavior (angle/scaleY/blink/TWN-W004); transforms apply on canvas and stay readable in list fallback. Roles: engineer edits mapping/YAML, instructor views including internal but cannot edit, witness views non-internal, trainee sees no mapping panel/catalog/internal."
     ],
     "statuses": [
       "Active alarm overrides tag colour to fault, cleared-unack to warn; Bool TRUE=run/FALSE=stop; numeric tags need a stateRule for run/stop, otherwise honest unknown.",
-      "Repeated modelNode/procedural nodes are instanced (one draw call per group, per-instance colour) when the source is a single mesh; decorative nodes raise no unbound warning.",
+      "Repeated (instance, modelNode)/procedural nodes are instanced/cloned within the correct instance (duplicate node names across models never mix); stats show each instance plus total triangles/primitives/draw calls/FPS. Internal nodes/instances/behaviors are server-filtered for witness/trainee including diagnostics/Problems.",
       "Closing the screen/switching project disposes geometry/material/texture/context; context loss switches to the list fallback with a reason, never a blank screen.",
       "Alarm snapshot load failure shows a stale-alarm-colour warning while tags stay live over WS — the screen never freezes silently."
     ],
@@ -1660,7 +1665,8 @@ export const HELP_CONTENT_EN: HelpContent = {
       "TWN-E001: twin.yaml strict-schema/hostile-YAML failure (alias, duplicate key, __proto__, NaN/Infinity, duplicate node id) — fix per the diagnostic location/field.",
       "TWN-E005/TWN-W002: bad binding target/unit/modelNode or unbound node — shown in screen diagnostics + Problems; the node stays listed, never vanishes silently.",
       "TWN-W003: list fallback from no WebGL/context lost/model render error/forced list — read the attached reason, retry Show 3D on another machine/browser.",
-      "Save etag 409/422: never overwrite blindly; reload the new version or fix all TWN-* errors, then save again."
+      "Save etag/mapping 409/422: never overwrite blindly; reload the new version or fix all TWN-* errors, then save again. Without tick-confirm the Save mapping button is locked and the API returns 422 — suggestions never save themselves.",
+      "TWN-E007/E008/W004: bad scene instance/pin, conflicting/bad-target behavior, or isolated bad runtime behavior input — read the behaviors panel/diagnostics and fix the twin.yaml declaration."
     ],
     "limits": [
       "The twin sends no commands and writes no tag/journal/operator-log; all device operation goes through faceplate/HMI with its own confirm/audit — a node click is not a command.",
@@ -1670,15 +1676,17 @@ export const HELP_CONTENT_EN: HelpContent = {
   },
   "twin-workflow": {
     "title": "Twin workflow: export GLB, write twin.yaml, pack it, budgets",
-    "purpose": "Reusable twin build process: export a self-contained GLB within budget, name nodes stably, write twin/twin.yaml equipment/tag/alarm bindings, validate/save with etag, optionally pack GLB + twin/*.yaml into a data pack so the validator blocks hostile GLBs on install/enable/upgrade/create.",
+    "purpose": "Reusable twin build process: export self-contained GLBs within the scene-total budget, name nodes stably, write twin/twin.yaml single/multi-instance scene + bindings/mapping + read-only behaviors, validate/save with etag, optionally pack GLB + twin/*.yaml into a data pack so the validator blocks invalid scene/behavior/mapping on install/enable/upgrade/create.",
     "when": "Adding a twin to a new project, receiving a CAD/E3D model, packing a sample twin for reuse, or preparing the real field model X-011.",
     "steps": [
       "Export binary glTF 2.0 GLB self-contained: embedded BIN buffer/images or small png/jpeg/webp data-URI images; no external http/file/path URIs, no Draco/meshopt/KTX2/sparse/morph in this foundation — the validator rejects them explicitly (TWN-E002/E003) instead of rendering approximately.",
-      "Stay within hard budgets: file ≤50 MiB, ≤1,000,000 triangles, ≤64 textures ≤4096px/side and ≤32M total pixels, ≤5000 GLB nodes; decimate/LOD/atlas in the external pipeline, share modelNode across repeated equipment for instancing.",
+      "Stay within scene-TOTAL hard budgets: sum every instance (same model counted per draw) + clone subtrees + procedural — bytes ≤50 MiB, drawn triangles ≤1,000,000, primitives ≤5000, textures ≤64/≤32M pixels, accessor bytes ≤50 MiB, instances ≤256; decimate/LOD/atlas externally, never multiply instances to dodge the single-GLB cap.",
       "Name GLB nodes stably and uniquely for bound nodes (e.g. M01_Body); a duplicated name makes binding to it fail with TWN-E005.",
-      "Write strict twin/twin.yaml: kind twinScene, version 1, honest synthetic flag, scene.model (twin/models/*.glb or pack:<id>/<path>.glb), optional camera/lights/colors, nodes[] with unique id + modelNode/equipment/tag/alarmId/unit/stateRule/transform/colors/decorative/internal/note. There is no command/write-tag field in the schema.",
+      "Write strict twin/twin.yaml: kind twinScene, version 1, honest synthetic flag; legacy scene.model (main instance) OR scene.models[] {id, model, quoted sha256 pin, finite transform position/rotationDeg/scale, internal} — never both. nodes[] globally unique id + modelInstance (required with several instances) + modelNode/equipment/tag/alarmId/unit/stateRule/colors/decorative/internal. behaviors[] up to 500: strict rotate/valve/tankLevel/alarmBlink, no same node+property conflict. There is no command/write-tag field in the schema.",
+      "Day-to-day mapping uses the Mapping editor panel instead of hand edits: suggestions only propose, Validate/preview, explicit confirm, save-etag preserving YAML comments; hand-edited twin.yaml still goes through Validate/Save-etag.",
+      "Pin sha256 per instance to lock a model: write sha256: \"abc…\" quoted (an unquoted all-digit pin is parsed by YAML as a number); a pack winner/hash change against the pin lands in Problems TWN-E007 and bytes are not served — updating a pin is a deliberate decision, and the DTO shows current sha/source so winner changes are visible.",
       "Validate on screen (engineer) or save with etag: the server checks schema + GLB (structure, accessor/bufferView overflow, finite vertices, matching min/max, indices within count, texture headers/pixels) + catalog bindings before the atomic write; fix all TWN-E*, review TWN-W002 unbound.",
-      "Pack it: place *.glb + twin/*.yaml in the pack with correct provides/assets manifest entries; the pack validator checks every GLB + twin yaml + relative model ref + modelNode on install/enable/upgrade/create — failure blocks, never edit expectations to go green.",
+      "Pack it: place *.glb + twin/*.yaml in the pack with correct provides/assets manifest entries; the pack validator checks every instance GLB + twin yaml scene/behaviors + relative model ref + pin + modelNode in the correct instance + scene-total budget on install/enable/upgrade/create — failure blocks, never edit expectations to go green. Behavior tag/alarm targets are checked when the project opens (packs have no catalog).",
       "Check roles: sign in as trainee/witness and confirm internal nodes/notes are absent; check Show list fallback and a no-WebGL machine; state synthetic vs real X-011 model in the note/project Help."
     ],
     "statuses": [
@@ -1694,7 +1702,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     ],
     "limits": [
       "The real field model X-011 (CAD/E3D pipeline, true positions/coordinates, target-machine LOD) is not available; the synthetic fixture only proves binding/render/fallback mechanics.",
-      "No Draco/meshopt/KTX2 decoders, no animation/behaviors P6.6.3, no drag-drop mapping UI P6.6.2, no multi-user Watch/HMI selection sync yet.",
+      "No Draco/meshopt/KTX2 decoders, no drag-drop/pivot gizmo, no Watch/HMI selection sync/bookmark/isolate/section, no GLB animation; behaviors are read-only transform/colour from sim time/tags and tag rotate does not integrate speed history.",
       "FPS/budget measurement on real GPU/tablet/rig is NOT RUN; headless swiftshader/CPU validation numbers state their environment and do not replace target-machine acceptance."
     ]
   },

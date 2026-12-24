@@ -164,6 +164,9 @@ const behaviorUnit = z.string().regex(TWIN_UNIT_RE).optional();
  * nghĩa XOR (speed/tag, alarmId/tag), khoảng input, đích tồn tại/
  * loại/đơn vị và xung đột cùng node+property kiểm ở lõi (TWN-E008).
  */
+/** Màu nhấp nháy alarm mặc định (một nguồn lõi/web mirror, OQ-679). */
+export const TWIN_ALARM_BLINK_DEFAULT_COLOR = '#d64541';
+
 export const twinBehaviorSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     ...behaviorBase,

@@ -927,6 +927,7 @@ export {
   TWIN_NODE_ID_RE,
   TWIN_COLOR_RE,
   TWIN_UNIT_RE,
+  TWIN_ALARM_BLINK_DEFAULT_COLOR,
   twinNodeStateSchema,
   twinTransformSchema,
   twinModelInstanceSchema,

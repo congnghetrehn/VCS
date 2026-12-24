@@ -5,11 +5,12 @@
 // behavior.ts — cùng bảng tính tay, test hai phía khóa cùng kỳ vọng
 // (docs/plans/P6.6.2.md mục 3.2, OQ-679). Đổi ngữ nghĩa phải sửa cả
 // lõi + file này + test.
-import type {
-  TagValue,
-  TwinBehaviorDef,
-  TwinNodeState,
-  TwinResolvedNodeDto,
+import {
+  TWIN_ALARM_BLINK_DEFAULT_COLOR,
+  type TagValue,
+  type TwinBehaviorDef,
+  type TwinNodeState,
+  type TwinResolvedNodeDto,
 } from '@vcs/schemas';
 import type { AlarmViewItem } from '../api/alarms.js';
 
@@ -301,7 +302,7 @@ export function evaluateTwinBehaviors(
         const blinkOn = active && phase < duty;
         const entry = target(behavior.node);
         entry.blinkOn = blinkOn;
-        if (blinkOn) entry.blinkColor = behavior.color ?? '#d64541';
+        if (blinkOn) entry.blinkColor = behavior.color ?? TWIN_ALARM_BLINK_DEFAULT_COLOR;
         else delete entry.blinkColor;
         results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, blinkOn });
         break;
