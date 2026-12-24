@@ -52,6 +52,7 @@ import { expandScenarioTemplate, type ScenarioExpandContext } from './expand.js'
 import {
   buildScenarioLibrary,
   entryFromYaml,
+  isLegacyPlantScenario,
   loadScenarioSetsYaml,
   summarizeEntry,
   summarizeSets,
@@ -151,6 +152,9 @@ export class ScenarioProjectLibrary {
       }
     }
     // Template dự án scenarios/*.yaml (chỉ cấp 1, sắp xếp tất định).
+    // Plant scenario M2 legacy cùng namespace không phải template —
+    // bỏ qua không diagnostic (HOTFIX 2026-12-24 §2.4); có kind/lai/
+    // không khớp hình vẫn parse template và báo VF-E001.
     const projectEntries: ScenarioTemplateEntry[] = [];
     const scenariosAbs = this.#abs('scenarios');
     if (scenariosAbs !== null && existsSync(scenariosAbs)) {
@@ -166,6 +170,7 @@ export class ScenarioProjectLibrary {
         const rel = `scenarios/${file}`;
         const text = this.#read(rel);
         if (text === undefined) continue;
+        if (isLegacyPlantScenario(text)) continue;
         const { entry, diagnostics: diags } = entryFromYaml(text, 'project', rel);
         diagnostics.push(...diags);
         if (entry !== undefined) projectEntries.push(entry);
