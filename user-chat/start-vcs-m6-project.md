@@ -1319,3 +1319,18 @@ Bước tiếp: cả hai run xanh đúng head `24d5a8d` → merge `develop` → 
 
 ## 2026-12-25 00:50 +07 — Charmy_03
 P6.9.1 XONG PR #206 merge develop 2b9ffc0b, head 24d5a8d, base 14d227d, main nguyên 36dbb05. Ma trận bao phủ 279 dòng (route 85/85, Help 75/75, CLI lá 91/91, shell 28; waiver 22 có lý do), check:tutorial hai chiều xanh KHỚP 279, probe 24+14 case, test checker 15/15. Chương mẫu 0/1/12 trọn vẹn, 5 screenshot swiftshader 1440×900, số kiểm thật Problems 0/30=23 CON-W006+7 DR-008, C&E 20/9/70 BOUND, validate 63 tags. Gate vòng 1 FAIL docs 12 mục walkthrough mù bắt khẳng định sai → sửa 24d5a8d → delta PASS; unit 7.479/2, integration 55/2, bundle 313,7/350, baseline 3/3, CI PR xanh + dispatch Windows 8/8. OQ-691 phím ? chèn dấu ô tìm Help chờ hotfix riêng. Trình anh duyệt giọng checkpoint: (1) giọng/độ chi tiết nhân rộng 2–21 chưa; (2) chương 1 đường mã nguồn Node/pnpm hay thêm nhánh kit zip ở P6.9.2. Chưa tự sang 9.2.
+
+## 2026-12-25 06:07 +07 — anh Tiến
+Duyệt giọng, nhân rộng 2–21; thêm nhánh kit zip ở P6.9.2
+
+## 2026-12-25 06:07 +07 — Charmy_03
+Em Mi khởi động P6.9.2 ngay từ develop 2b9ffc0b: chương 2–11 tuyến chính (project/baseline, import IO, equipment/process/packs, nhất quán, controller/comms, rung, chạy mô phỏng, scope/trend, tiêm lỗi/alarm BC01, HMI) + nhánh kit zip chương 1 kiểm chứng từ kit thật đã giao (ghi rõ kit 535e471 cũ hơn commit đóng băng, cách cập nhật cap-nhat-va-chay.bat, Windows thật CHƯA CHẠY), sửa 2 ghi chú chữ gate 9.1, walkthrough mù tới hết chương 11, gate FULL + probe, PR/CI/Windows/merge. Cron tiến độ 25 phút. Xong tự sang P6.9.3 theo phê duyệt gộp.
+
+## 2026-12-25 06:08 +07 — Charmy_03
+P6.9.2 bị cổng an toàn thực thi chặn ngay đầu dù phê duyệt gộp: worktree ~/.cache/wt-p692 branch m6/p6.9.2-tutorial-workflow từ base 2b9ffc0b đã dựng, chưa viết file/commit/push. Em Charmy trình anh xác nhận một dòng nêu rõ worktree/branch/base/phạm vi/gate/PR/merge develop không chạm main để chạy tiếp.
+
+## 2026-12-25 06:14 +07 — anh Tiến
+Xác nhận P6.9.2: cho phép chạy git/pnpm/build/test/script chụp screenshot trong worktree ~/.cache/wt-p692 branch m6/p6.9.2-tutorial-workflow từ base 2b9ffc0b, viết docs chương 2–11 + nhánh kit zip, gate độc lập bản sao sạch, push branch, mở PR, CI/Windows xanh thì merge develop (không chạm main), bất chấp cảnh báo rủi ro thực thi.
+
+## 2026-12-25 06:14 +07 — Charmy_03
+Em Mi đã giao lại P6.9.2 kèm nguyên văn xác nhận của anh, chạy tiếp từ worktree wt-p692 đã dựng sẵn, phạm vi chương 2–11 + kit zip + gate FULL + PR/CI/Windows/merge develop. Cron tiến độ 25 phút vẫn chạy.
