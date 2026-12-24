@@ -204,3 +204,29 @@ defaults, scenarios file lai hai hình, problemTarget file lạ.
 PR `gh` CLI, CI xanh gồm Windows (dispatch nếu skip), merge
 `develop`, verify merge có trong `origin/develop`. Cập nhật
 STATE §86 + OQ-684 cùng PR.
+
+## 7. Trạng thái triển khai (implementer, 2026-12-24)
+
+Đã làm trên branch `fix/problems-triage-regression` (base `62b96fb`):
+graph profile `5011f30`, scenarios shape `c25d875`, "Tới nguồn"
+`8f3ba51`, golden Problems `190eb27`, e2e problems-jump cổng 4188
+`a3c5773`, docs STATE §86 + OQ-684 (commit docs). Test mới chứng minh
+đỏ trên code cũ trước khi sửa (graph 4/6 fail, verify-shape 4/8,
+problemTarget 28/28, golden 2/3 đúng 33/57/0), xanh sau sửa
+(golden+shape 12/12, golden+demo 11/11, hash `--until 5s` 3/3 không
+đổi, eslint file chạm + tsc root/web exit 0).
+
+Lệch thực tế so với §2.2/§4.1: **gán equipment 21 tag lệnh đã thử và
+REVERT** — hash + bindings.expected không lệch nhưng sinh motor test
+mất 14 test `M.start_inhibit_STOP_<EQ>` + control (87→73, B49 coi tag
+có equipment là tự thân không `set` được), đúng điều kiện fallback
+§2.2. Crusher sau sửa **30 warning/0 error** (không phải 9), motor
+5/0, hello 0/0; allowlist golden gồm 21 tag lệnh kèm lý do virtual
+input/B49. Consumer scenarios/ thứ ba ngoài §2.4 là
+`ScenarioProjectLibrary` (@vcs/testing) — đã sửa cùng helper chung
+`isLegacyPlantScenario`, builder summaries cũng loại legacy.
+
+CHƯA CHẠY ở lượt implementer: e2e problems-jump + gate độc lập FULL
+bản sao sạch/probe đối kháng/PR/CI Windows/merge (gate P6.6.2 đang
+chạy nặng cùng VM; coordinator làm sau, tích hợp develop mới nhất +
+đánh số lại §86/OQ-684 nếu P6.6.2 đã lấy §85/OQ-680…683 khác dự kiến).
