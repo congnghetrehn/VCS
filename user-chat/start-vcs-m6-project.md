@@ -1271,3 +1271,10 @@ Anh Tiến quyết trình tự ở chat Q&A 22:15: "P6.7.1 xong là sang P6.9, p
 
 ## 2026-12-24 22:17 +07 — Charmy_03
 Anh Tiến chốt Q1–Q3 P6.9 đều A lúc 22:16: "Anh chốt Q1-Q3 đều là A theo đề xuất plan P6.9" (Markdown docs/tutorial + PDF cùng nguồn + Help deep-link; tiếng Việt trước; ma trận bao phủ 100% + walkthrough mù G6.9), phê duyệt gộp P6.9.1→9.4 sau P6.7.1 merge không hỏi lại. Em Charmy đã cập nhật coordinator: báo cáo cuối P6.7.1 không nhắc chốt Q1–Q3 nữa; merge xong parent tự khởi động P6.9.1 (kiểm kê route/Help/CLI, coverage-matrix + script gate, khung/khuôn chương, chương mẫu 0–1 + 12 C&E trình anh duyệt giọng trước P6.9.2); không chạy song song trước merge; waiver GP/kiểm toán/Electron giữ nguyên.
+
+## 2026-12-24 22:33 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~22:33 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 159 phút từ 19:54, đang ở stage finisher chờ CI đầy đủ đúng head cuối, không hang, chưa có lỗi/cổng chờ duyệt.
+
+Mới từ lượt 22:07: waiver GP1–GP10/kiểm toán/Electron (G6.7 chưa đóng, OQ-690) đã ghi vào commit `e86a215` lúc 22:16 và push lên PR #205. CI của PR trên đúng head `e86a215` vừa xanh xong lúc 22:30: check, test Ubuntu, integration Ubuntu, e2e Ubuntu đều success — các job Windows bị skipped như các lần trước, nên finisher vừa kích hoạt run CI đầy đủ (workflow_dispatch) lúc 22:32 trên đúng head này để lấy bằng chứng Windows, run đang queued.
+
+Bước tiếp: chờ run CI đầy đủ xanh đúng head `e86a215` → merge PR #205 vào `develop` → verify, rồi tự khởi động P6.9.1 theo phê duyệt gộp anh chốt 22:16. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
