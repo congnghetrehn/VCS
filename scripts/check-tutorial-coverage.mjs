@@ -12,11 +12,20 @@
 //   - Hàng shell trong ma trận là kiểm kê tay (menu/dock/phím tắt/
 //     theme/ngôn ngữ/kiosk): không parse nguồn, nhưng vẫn kiểm chương
 //     đích + loại bao phủ + waiver có lý do như mọi hàng khác.
-// Ma trận phải khai đủ mọi route/topic/CLI đúng một lần, không khai
-// định danh không có trong code, chương đích thuộc 0–21 hoặc phụ lục
-// A–G, loại bao phủ thuộc tập cho phép, hàng waiver phải có lý do
-// không rỗng. Kèm kiểm link/ảnh trong docs/tutorial/: link tương đối
-// phải trỏ file tồn tại, ảnh phải tồn tại và alt text không rỗng.
+// Ma trận phải khai đủ mọi route/topic/CLI đúng một lần (hàng shell
+// kiểm kê tay cũng không được trùng định danh), không khai định danh
+// không có trong code, chương đích thuộc 0–21 hoặc phụ lục A–G, loại
+// bao phủ thuộc tập cho phép, hàng waiver phải có lý do thật (không
+// rỗng, không "-" / "—") và loại/trạng thái waiver phải nhất quán.
+// Hàng bảng bắt đầu bằng loại hợp lệ mà sai số cột (≠6) là lệch nêu
+// dòng, không bỏ qua lặng. Kèm kiểm link/ảnh trong docs/tutorial/:
+// link tương đối phải trỏ file tồn tại, anchor #... phải khớp tiêu đề
+// trong file đích (slug kiểu GitHub), ảnh phải tồn tại và alt text
+// không rỗng; link chứa % không hợp lệ báo lệch có tên, không crash.
+// LƯU Ý ngữ nghĩa: script chỉ kiểm định danh/chương đích thuộc cấu
+// trúc, KHÔNG kiểm gán chương có đúng nội dung không (vd twin→chương
+// 19, operator-log→chương 10) — phần đó là review tay theo plan P6.9
+// ở mỗi cổng, ghi rõ trong docs/tutorial/coverage-matrix.md.
 //
 // Chạy: node scripts/check-tutorial-coverage.mjs
 //       [--root <dir>] [--matrix <file>] [--tutorial-dir <dir>]
@@ -54,7 +63,7 @@ function read(rel) {
 function discoverRoutes() {
   const text = read('apps/web/src/modules/index.ts');
   const routes = [];
-  const re = /(?:path:\s*|legacyRoute\(\s*|ph\(\s*)'([^']+)'/g;
+  const re = /(?:path:\s*|legacyRoute\(\s*|ph\(\s*)['"]([^'"]+)['"]/g;
   let m;
   while ((m = re.exec(text)) !== null) routes.push(m[1]);
   return routes;
@@ -64,7 +73,7 @@ function discoverRoutes() {
 function discoverHelpTopics() {
   const text = read('apps/web/src/help/help-core.ts');
   const topics = [];
-  const re = /\btopic\('([^']+)'/g;
+  const re = /\btopic\(['"]([^'"]+)['"]/g;
   let m;
   while ((m = re.exec(text)) !== null) topics.push(m[1]);
   return topics;
@@ -75,7 +84,7 @@ function discoverCli() {
   const text = read('apps/cli/src/commands/index.ts');
   const vars = new Map([['program', '']]);
   const nodes = [];
-  const re = /(?:const\s+(\w+)\s*=\s*)?(\w+)\s*\.command\('([^']+)'\)/g;
+  const re = /(?:const\s+(\w+)\s*=\s*)?(\w+)\s*\.command\(['"]([^'"]+)['"]\)/g;
   let m;
   while ((m = re.exec(text)) !== null) {
     const [, varName, receiver, name] = m;
@@ -108,7 +117,13 @@ function discoverCli() {
 
 const KINDS = new Set(['route', 'help', 'cli', 'shell']);
 const COVERAGE_TYPES = new Set(['làm theo', 'bài phụ', 'tra cứu', 'giới hạn đã biết', 'waiver']);
-const STATUSES = new Set(['đã viết (P6.9.1)', 'dự kiến P6.9.2', 'dự kiến P6.9.3', 'waiver']);
+const STATUSES = new Set([
+  'đã viết (P6.9.1)',
+  'đã viết một phần (P6.9.1)',
+  'dự kiến P6.9.2',
+  'dự kiến P6.9.3',
+  'waiver',
+]);
 
 /** Tách hàng bảng Markdown theo | không nằm trong code span. */
 function splitRow(line) {
@@ -138,7 +153,15 @@ function parseMatrix() {
   lines.forEach((line, idx) => {
     if (!line.startsWith('|')) return;
     const cells = splitRow(line);
-    if (cells.length !== 6 || !KINDS.has(cells[0])) return;
+    if (!KINDS.has(cells[0])) return; // tiêu đề/separator/bảng khác
+    if (cells.length !== 6) {
+      fail(
+        `hàng ${cells[0]} dòng ${String(idx + 1)}`,
+        `${MATRIX}:${String(idx + 1)}`,
+        `hàng ma trận phải đủ 6 cột (Loại | Định danh | Chương | Loại bao phủ | Trạng thái | Lý do), đang có ${String(cells.length)} cột: ${line.trim()}`,
+      );
+      return;
+    }
     const [kind, idCell, chapterCell, type, status, reason] = cells;
     const idMatch = /^`([^`]+)`$/.exec(idCell);
     if (idMatch === null) {
@@ -262,13 +285,69 @@ function checkTutorialLinks() {
   return { files: mdFiles.length, links, images };
 }
 
+/** Slug tiêu đề kiểu GitHub: thường hóa, bỏ dấu câu, khoảng trắng → -. */
+function headingSlug(text) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[`*_~]/g, '')
+    .replace(/[^\p{L}\p{N} _-]/gu, '')
+    .replace(/ /g, '-');
+}
+
+const anchorCache = new Map();
+/** Tập anchor hợp lệ của một file .md (tiêu đề ATX, trùng → -1, -2…). */
+function anchorsOf(file) {
+  const cached = anchorCache.get(file);
+  if (cached !== undefined) return cached;
+  const anchors = new Set();
+  const seen = new Map();
+  let inFence = false;
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    if (inFence) continue;
+    const m = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m === null) continue;
+    const base = headingSlug(m[1]);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    anchors.add(n === 0 ? base : `${base}-${String(n)}`);
+  }
+  anchorCache.set(file, anchors);
+  return anchors;
+}
+
 function checkRelativeTarget(fromFile, target, label) {
-  if (/^(https?:|mailto:|#)/.test(target)) return;
-  const pathPart = target.split('#')[0];
-  if (pathPart === '') return;
-  const abs = resolve(dirname(fromFile), decodeURIComponent(pathPart));
+  if (/^(https?:|mailto:)/.test(target)) return;
+  const hashIdx = target.indexOf('#');
+  const pathPart = hashIdx >= 0 ? target.slice(0, hashIdx) : target;
+  const anchorPart = hashIdx >= 0 ? target.slice(hashIdx + 1) : '';
+  let decodedPath;
+  let decodedAnchor;
+  try {
+    decodedPath = decodeURIComponent(pathPart);
+    decodedAnchor = decodeURIComponent(anchorPart);
+  } catch {
+    fail(
+      `${label} ${target}`,
+      fromFile,
+      'link chứa mã % không hợp lệ (vd %zz); sửa URL-encoding hoặc bỏ % khỏi đường dẫn/anchor',
+    );
+    return;
+  }
+  const abs = decodedPath === '' ? fromFile : resolve(dirname(fromFile), decodedPath);
   if (!existsSync(abs)) {
     fail(`${label} ${target}`, fromFile, 'đích link/ảnh nội bộ không tồn tại; sửa đường dẫn hoặc tạo file');
+    return;
+  }
+  if (decodedAnchor !== '' && abs.endsWith('.md')) {
+    if (!anchorsOf(abs).has(decodedAnchor)) {
+      fail(
+        `${label} ${target}`,
+        fromFile,
+        `anchor #${decodedAnchor} không khớp tiêu đề nào trong ${abs}; sửa anchor theo slug GitHub của tiêu đề đích`,
+      );
+    }
   }
 }
 
@@ -293,12 +372,44 @@ for (const row of rows) {
       `trạng thái "${row.status}" không thuộc tập: ${[...STATUSES].join(' / ')}`,
     );
   }
-  if (row.type === 'waiver' && (row.reason === '' || row.reason === '—')) {
+  const reason = row.reason.trim();
+  const hasReason = reason !== '' && reason !== '—' && reason !== '-';
+  if ((row.type === 'waiver' || row.status === 'waiver') && !hasReason) {
     fail(
       `${row.kind} \`${row.id}\``,
       `${MATRIX}:${String(row.line)}`,
-      'hàng waiver thiếu lý do; ghi lý do không bao phủ ở cột cuối',
+      'hàng waiver thiếu lý do; ghi lý do không bao phủ thật ở cột cuối (không rỗng, không "-" / "—")',
     );
+  }
+  if (row.type === 'waiver' && row.status !== 'waiver') {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `loại bao phủ waiver nhưng trạng thái "${row.status}"; hàng waiver phải có trạng thái waiver`,
+    );
+  }
+  if (row.status === 'waiver' && row.type !== 'waiver') {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `trạng thái waiver nhưng loại bao phủ "${row.type}"; nhất quán loại/trạng thái waiver hoặc đổi trạng thái thành dự kiến/đã viết`,
+    );
+  }
+}
+
+// Hàng shell kiểm kê tay: không có nguồn code đối chiếu, nhưng trùng
+// định danh vẫn là lệch (hai dòng cùng id làm tổng số/bao phủ sai lặng).
+const shellSeen = new Map();
+for (const row of rows.filter((r) => r.kind === 'shell')) {
+  const first = shellSeen.get(row.id);
+  if (first !== undefined) {
+    fail(
+      `shell \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `định danh shell trùng dòng ${String(first)} trong ma trận; giữ đúng một dòng`,
+    );
+  } else {
+    shellSeen.set(row.id, row.line);
   }
 }
 

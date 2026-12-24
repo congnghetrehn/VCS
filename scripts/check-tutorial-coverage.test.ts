@@ -106,6 +106,110 @@ describe('check-tutorial-coverage (P6.9.1)', () => {
     expect(r.out).toContain('chương 99 không tồn tại');
   });
 
+  it('dòng shell trùng id → exit 1 nêu id trùng', async () => {
+    const matrix = await tempMatrix((text) => {
+      const line = text.split('\n').find((l) => l.startsWith('| shell | `sim-bar`'));
+      return `${text}\n${line ?? ''}\n`;
+    });
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('shell `sim-bar`');
+    expect(r.out).toContain('trùng');
+  });
+
+  it('dòng shell sai format 5 cột → exit 1 nêu dòng, không bỏ qua lặng', async () => {
+    const matrix = await tempMatrix(
+      (text) => `${text}\n| shell | \`dong-thieu-cot\` | Chương 1 | làm theo | đã viết (P6.9.1) |\n`,
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('đủ 6 cột');
+    expect(r.out).toContain('dong-thieu-cot');
+  });
+
+  it('waiver lý do "-" → exit 1 thiếu lý do', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        /\| shell \| `electron-installer` \|([^|]*)\| waiver \| waiver \|[^|]*\|/,
+        '| shell | `electron-installer` |$1| waiver | waiver | - |',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('electron-installer');
+    expect(r.out).toContain('thiếu lý do');
+  });
+
+  it('trạng thái waiver nhưng loại làm theo → exit 1 không nhất quán', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        /\| shell \| `electron-installer` \|([^|]*)\| waiver \| waiver \|/,
+        '| shell | `electron-installer` |$1| làm theo | waiver |',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('electron-installer');
+    expect(r.out).toContain('nhất quán');
+  });
+
+  it('loại waiver nhưng trạng thái dự kiến → exit 1 không nhất quán', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        /\| shell \| `electron-installer` \|([^|]*)\| waiver \| waiver \|/,
+        '| shell | `electron-installer` |$1| waiver | dự kiến P6.9.3 |',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('trạng thái waiver');
+  });
+
+  it('link chứa %zz → exit 1 báo lệch có tên, không crash stack', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-pct-'));
+    await writeFile(join(dir, 'chuong.md'), '# Chương tạm\n\n[xem](file%zz.md)\n', 'utf8');
+    const r = runChecker(['--tutorial-dir', dir]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('file%zz.md');
+    expect(r.out).toContain('mã % không hợp lệ');
+    expect(r.out).not.toContain('URIError');
+  });
+
+  it('route/topic nháy kép trong nguồn tạm vẫn bị bắt thiếu dòng', async () => {
+    const root = await tempRoot((rel, text) => {
+      if (rel.endsWith('modules/index.ts')) {
+        return `${text}\nconst fakeRoute2 = { path: "/p/:p/fake-route-nhay-kep" };\nvoid fakeRoute2;\n`;
+      }
+      if (rel.endsWith('help-core.ts')) {
+        return `${text}\nconst fakeTopic2 = topic("fake-topic-nhay-kep", 'shell', [], [], [], [], []);\nvoid fakeTopic2;\n`;
+      }
+      return text;
+    });
+    const r = runChecker(['--root', root]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('/p/:p/fake-route-nhay-kep');
+    expect(r.out).toContain('fake-topic-nhay-kep');
+  });
+
+  it('anchor khớp tiêu đề tiếng Việt → xanh; anchor sai → exit 1 nêu anchor', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-anchor-'));
+    await writeFile(
+      join(dir, 'chuong.md'),
+      '# Chương tạm\n\n## Kết quả phải thấy\n\n[đúng](#kết-quả-phải-thấy)\n',
+      'utf8',
+    );
+    const ok = runChecker(['--tutorial-dir', dir]);
+    expect(ok.status).toBe(0);
+    await writeFile(
+      join(dir, 'chuong.md'),
+      '# Chương tạm\n\n## Kết quả phải thấy\n\n[sai](#khong-co-tieu-de-nay)\n',
+      'utf8',
+    );
+    const bad = runChecker(['--tutorial-dir', dir]);
+    expect(bad.status).toBe(1);
+    expect(bad.out).toContain('#khong-co-tieu-de-nay');
+  });
+
   it('link .md hỏng + ảnh thiếu alt trong tutorial tạm → exit 1', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-links-'));
     await writeFile(

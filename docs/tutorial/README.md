@@ -27,9 +27,12 @@ chức năng nào bị bỏ sót mà không có lý do ghi rõ.
 - Ngày viết/kiểm số liệu: 2026-12-24.
 - Ngôn ngữ: tiếng Việt. Thư mục [en/](en/README.md) mới là khung;
   bản tiếng Anh dịch sau cổng G6.9 khi nội dung tiếng Việt ổn định.
-- Hình thức chạy: kit web hiện tại (server cục bộ + trình duyệt).
-  Chưa có bản đóng gói Electron/installer trong bản này — chương 1
-  hướng dẫn đúng hình thức đang bàn giao, không hứa hình thức khác.
+- Hình thức chạy: **mã nguồn + Node 22/pnpm 10** (server cục bộ +
+  trình duyệt), chương 1 dạy đúng đường này. Chưa có bản đóng gói
+  Electron/installer; đường kit zip đóng sẵn `node.exe` cho máy rig
+  offline chưa thuộc tutorial này — có dạy đường kit hay không là
+  điểm chủ sản phẩm xác nhận ở checkpoint duyệt giọng chương mẫu,
+  chưa chốt thì tutorial không tự thêm bước kit.
 
 Mọi số liệu kỳ vọng trong chương (số tag, Problems, số cause/effect/
 cell…) đã kiểm trên commit đóng băng ở trên. Máy bạn chạy commit khác
@@ -78,7 +81,7 @@ G Changelog tutorial + tương thích phiên bản.
 | 19 | 3D twin | Dự kiến P6.9.3 |
 | 20 | Đào tạo instructor/trainee | Dự kiến P6.9.3 |
 | 21 | Vận hành và quản trị | Dự kiến P6.9.3 |
-| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), kiểm bằng script |
+| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 279 dòng, kiểm bằng script `check:tutorial` |
 | B–G | Diagnostic, thuật ngữ, checklist, CLI, đáp án, changelog | Dự kiến P6.9.3–P6.9.4 |
 
 Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết.

@@ -23,7 +23,12 @@
 ## Bạn sẽ làm được gì
 
 Bạn chạy được VCS theo đúng hình thức bàn giao hiện tại — server cục
-bộ từ mã nguồn + trình duyệt, chưa có installer/Electron — mở dự án
+bộ từ **mã nguồn + Node/pnpm** + trình duyệt, chưa có
+installer/Electron. Đường kit zip đóng sẵn `node.exe` (bản chép đi
+máy rig không internet) **chưa thuộc chương này**: chương này không
+có bước tải/giải nén kit, và việc tutorial có dạy đường kit hay
+không là điểm chủ sản phẩm xác nhận ở checkpoint duyệt giọng chương
+mẫu — chưa chốt thì không tự suy ra bước kit. Bạn mở dự án
 mẫu crusher-sequence, đọc đúng trạng thái ban đầu
 **Controller: IDLE · Problems: 0 error · 30 warning**, và chỉ được
 từng vùng giao diện: thanh trên, sim bar, menu 6 nhóm workflow, dock
@@ -118,46 +123,89 @@ mọi lệnh.
    Khi cần gateway thật (chương 6) bạn bỏ cờ này. Cổng mặc định là
    4170, host mặc định `127.0.0.1` — chỉ máy của bạn mở được.
 
-6. Mở trình duyệt tới `http://127.0.0.1:4170/`. Bạn vào màn **Dự
+   **Chờ dòng sẵn sàng rồi mới mở trình duyệt.** Server mất vài giây
+   nạp dự án mới nghe cổng; terminal in vài dòng log JSON, và dòng
+   chốt sẵn sàng nguyên văn là:
+
+   ```text
+   vcs 0.1.0 server đang chạy tại http://127.0.0.1:4170/ (project: Crusher Sequence)
+   ```
+
+   Chưa thấy dòng này thì đừng mở trình duyệt — trang sẽ báo không
+   kết nối được dù lệnh đúng. Nếu bạn đổi cổng bằng `--port`, số
+   cổng trong dòng này đổi theo; cứ đọc URL ngay trong dòng sẵn
+   sàng đó mà mở.
+
+6. Thấy dòng sẵn sàng ở bước 5 rồi mới mở trình duyệt tới
+   `http://127.0.0.1:4170/`. Bạn vào màn **Dự
    án**: thẻ **Crusher Sequence** có nhãn **Đang mở** và id
    `crusher-sequence`. Dòng thông báo "Đang serve trực tiếp một dự
    án: tạo/nhân bản/lưu trữ/xóa/nhập cần serve thư mục workspace" là
    đúng khi serve một dự án; quản lý nhiều dự án là chương 2. Bấm
    **Mở** trên thẻ, hoặc bấm **Tổng quan** ở menu trái.
 
-   ![Màn Dự án: thẻ Crusher Sequence đang mở, menu 6 nhóm bên trái, sim bar phía trên, dock Problems/Event log/Jobs và thanh trạng thái phía dưới](assets/ch01/projects.png)
+   ![Màn Dự án: thẻ Crusher Sequence đang mở, menu trái hiện tới nhóm Kiểm chứng & nghiệm thu mục Audit, sim bar phía trên, dock Problems/Event log/Jobs và thanh trạng thái phía dưới](assets/ch01/projects.png)
 
    *Hình 1.1 — (5) Server đang phục vụ một dự án nên thẻ ghi Đang mở;
-   (6) nút Mở trên thẻ Crusher Sequence; menu trái đã hiện đủ 6 nhóm
-   workflow; thanh trạng thái cuối màn hình đã ghi Controller: IDLE
-   và Problems: 0 error · 30 warning.*
+   (6) nút Mở trên thẻ Crusher Sequence. Ở khung 1440×900 menu trái
+   trong ảnh chỉ hiện tới **Kiểm chứng & nghiệm thu → Audit**; phần
+   còn lại của nhóm đó (FAT, Báo cáo) cùng hai nhóm **Huấn luyện** và
+   **Hệ thống** nằm dưới vùng cuộn của menu — bước 7 dặn cuộn menu
+   trái để thấy. Thanh trạng thái cuối màn hình đã ghi
+   Controller: IDLE và Problems: 0 error · 30 warning.*
 
 7. Ở màn **Dashboard dự án — Crusher Sequence**, đi một vòng giao
    diện theo thứ tự trên xuống, trái sang phải, chưa bấm **Chạy**:
 
    - Thanh trên: logo **VCS**, ô chọn dự án
      `Crusher Sequence (đang mở)`, nhãn **Đã kết nối**, ô
-     **Tìm kiếm / lệnh Ctrl+K**, **Vai trò: engineer (localhost)**,
-     chọn ngôn ngữ **Tiếng Việt**, chọn giao diện **Sáng**, nút
-     **Trợ giúp**.
-   - Sim bar **Điều khiển mô phỏng**: **Chạy**, **Tạm dừng**, **Bước**,
-     **Đặt lại**, **Tốc độ 1×**, **Thời gian mô phỏng: 00:00.000**,
-     **Số bước: 0**, **PLC scan: 0 · Lỗi PLC: 0**,
-     **Trạng thái: IDLE**, **Đang trễ (lagging): FALSE**.
+     **Tìm kiếm / lệnh Ctrl+K**, **chuông Thông báo** ngay sau ô tìm
+     kiếm (badge số trên chuông = job đang chạy + số error; crusher
+     sạch 0 error/0 job nên lúc này **không có badge** — có error
+     hoặc job chạy mới hiện số; bấm chuông mở dock Problems/Jobs),
+     **Vai trò: engineer (localhost)**, chọn ngôn ngữ **Tiếng Việt**,
+     chọn giao diện **Sáng**, nút **Trợ giúp**, và hai nút biểu tượng
+     cuối thanh trên: **Bật/tắt panel chi tiết** (panel Chi tiết bên
+     phải) và **Thu/mở panel dưới** (dock Problems/Event log/Jobs) —
+     di chuột lên biểu tượng để thấy tên nút, chương này chưa cần
+     bấm hai nút đó.
+   - Sim bar — thanh điều khiển mô phỏng ngay dưới thanh trên, nhận
+     diện bằng hàng nút **Chạy / Tạm dừng / Bước / Đặt lại** (chữ
+     "Điều khiển mô phỏng" là nhãn cho trình đọc màn hình, không
+     hiện thành chữ nhìn thấy): **Tốc độ 1×**,
+     **Thời gian mô phỏng: 00:00.000**, **Số bước: 0**,
+     **PLC scan: 0 · Lỗi PLC: 0**, **Trạng thái: IDLE**,
+     **Đang trễ (lagging): FALSE**, và dòng thứ hai
+     **Tốc độ đạt được: 0** (chưa chạy nên tốc độ mô phỏng đạt được
+     bằng 0; chương 8 đọc dòng này khi chạy nhanh).
    - Menu trái 6 nhóm: **Tổng quan** (Dự án, Tổng quan) ·
      **Thiết kế & dữ liệu** (Dữ liệu, Mô hình, Thư viện) ·
      **Điều khiển & mô phỏng** (Controller, Chạy, HMI, 3D Twin) ·
      **Kiểm chứng & nghiệm thu** (Kiểm chứng, Audit, FAT, Báo cáo) ·
      **Huấn luyện** (Huấn luyện) · **Hệ thống** (Môi trường, Cài đặt,
-     Giao diện cũ, Trợ giúp). Lưu ý trung thực: **Môi trường** và
-     **Cài đặt** hiện là màn placeholder chưa tới phase triển khai,
-     bấm vào sẽ thấy thông báo đó thay vì chức năng thật.
+     Giao diện cũ, Trợ giúp). Ở khung 1440×900 menu trái không hiện
+     hết một lượt: **cuộn menu trái xuống** mới thấy FAT/Báo cáo và
+     hai nhóm Huấn luyện/Hệ thống dưới fold — thiếu trên màn hình
+     không có nghĩa thiếu trong app. Lưu ý trung thực: **Môi trường**
+     và **Cài đặt** hiện là màn placeholder chưa tới phase triển
+     khai, bấm vào sẽ thấy thông báo đó thay vì chức năng thật.
+     **Giao diện cũ** không mở một app riêng: nó đi qua đường
+     redirect `/legacy/tags` rồi nhảy thẳng tới màn IO legacy trong
+     khung mới (`/p/crusher-sequence/data/io`) — các màn legacy
+     (Tags/PLC/Import/TIA/Plant/Test/C&E/Comms/HMI) sống trong khung
+     route mới, đường `/legacy/:view` chỉ là lối tắt cũ redirect
+     sang route mới tương ứng (vd `/legacy/ce` →
+     `/p/crusher-sequence/data/ce`, chương 12 dùng màn đó).
    - Vùng giữa: banner **Chưa có baseline hiện hành** kèm
      **Tạo baseline mới** (chưa bấm ở chương này), thẻ **Đi theo
      workflow** đúng 6 nhóm, và **Pipeline sẵn sàng (số đếm thật)**
      bắt đầu bằng Dữ liệu: tags 63.
    - Panel **Chi tiết** bên phải: route hiện tại, module, dự án,
-     `Problems: 0 error · 30 warning`, `Jobs: 0`.
+     `Problems: 0 error · 30 warning`, `Jobs: 0`, và khối
+     **Vendor đã đăng ký** liệt kê adapter hãng server đã nạp (trên
+     ảnh: Siemens Import SimaticML/TIA export · PLCSIM Advanced · S7
+     (PUT/GET) · SCL · LAD (xem)) — đây là danh sách khả năng đã đăng
+     ký, không có nghĩa đang nối PLC hãng nào.
    - Dock dưới cùng: ba tab **Problems (30)**, **Event log (0)**,
      **Jobs (0)**.
    - Thanh trạng thái cuối màn hình: `Controller: IDLE`,
@@ -166,13 +214,16 @@ mọi lệnh.
      `Baseline: Chưa có baseline hiện hành`, `Phiên bản: 0.1.0`,
      `engineer (localhost)`.
 
-   ![Dashboard Crusher Sequence: thanh trên, sim bar IDLE, menu 6 nhóm workflow, thẻ Đi theo workflow, panel Chi tiết ghi Problems 0 error 30 warning, dock và thanh trạng thái](assets/ch01/shell-dashboard.png)
+   ![Dashboard Crusher Sequence: thanh trên có chuông Thông báo và hai nút toggle panel, sim bar IDLE với dòng Tốc độ đạt được 0, menu trái hiện tới Audit, thẻ Đi theo workflow đủ 6 nhóm, panel Chi tiết ghi Problems 0 error 30 warning và Vendor đã đăng ký, dock và thanh trạng thái](assets/ch01/shell-dashboard.png)
 
-   *Hình 1.2 — (7) Tour một màn hình: thanh trên và sim bar ở trên
-   cùng; menu 6 nhóm bên trái (Thư viện thuộc Thiết kế & dữ liệu);
-   thẻ Đi theo workflow ở giữa; panel Chi tiết bên phải; dock
-   Problems (30)/Event log (0)/Jobs (0) và thanh trạng thái
-   Controller: IDLE ở dưới cùng.*
+   *Hình 1.2 — (7) Tour một màn hình: thanh trên (chuông Thông báo
+   không badge, hai nút toggle panel ở cuối) và sim bar ở trên cùng,
+   dòng Tốc độ đạt được: 0 ngay dưới hàng nút Chạy/Tạm dừng; menu
+   trái trong ảnh hiện tới Audit (Thư viện thuộc Thiết kế & dữ
+   liệu), phần dưới phải cuộn menu mới thấy; thẻ Đi theo workflow ở
+   giữa hiện đủ 6 nhóm; panel Chi tiết bên phải kèm khối Vendor đã
+   đăng ký; dock Problems (30)/Event log (0)/Jobs (0) và thanh trạng
+   thái Controller: IDLE ở dưới cùng.*
 
 8. Bấm tab **Problems (30)** ở dock để mở danh sách. Đối chiếu ba
    điểm: bộ lọc **Lọc theo mức** đang **Tất cả**; các dòng đầu gồm
@@ -196,21 +247,50 @@ mọi lệnh.
    sinh báo cáo. Jobs là nơi theo dõi việc chạy lâu ở các chương sau.
 
 10. Nhấn **Ctrl+K** (hoặc bấm ô **Tìm kiếm / lệnh**). Command palette
-    mở danh sách lệnh/màn hình kèm tên nhóm workflow, ví dụ
-    `Run console: Tổng quan`, `HMI workspace`, `Sinh test tự động`,
-    `Quy trình FAT`. Nhấn **Esc** để đóng mà không đi đâu cả. Phím
-    tắt còn lại của khung: **?** mở Help ở bước 11, **Esc** đóng
-    panel/palette đang mở.
+    mở với ô gõ ở trên và danh sách dài bên dưới — nhưng lúc mới mở
+    bạn chỉ thấy khoảng 30 mục đầu (lệnh đăng ký từ module, vd
+    `Run console: Tổng quan`, `Run console: Watch`…), **không hiện
+    tên nhóm workflow** và mục bạn cần thường chưa nằm trong phần
+    thấy được. Cơ chế đúng là **gõ để lọc**: gõ `Thư viện` vào ô,
+    danh sách rút còn vài dòng, trong đó dòng
+    **Đi tới Thư viện** hiện kèm chi tiết bên phải
+    `Thiết kế & dữ liệu · /p/crusher-sequence/libraries` — đó là
+    cách palette cho biết màn thuộc nhóm nào và đường route của nó.
+    Thử tiếp bằng cách xóa chữ rồi gõ lần lượt `HMI workspace`
+    (ra dòng `HMI workspace` và
+    `HMI workspace — /p/crusher-sequence/hmi/screens`),
+    `Sinh test` (ra `Sinh test tự động` +
+    `…/verify/generate`), `Quy trình FAT` (ra `Quy trình FAT` +
+    `…/fat/procedures`). Palette còn tìm theo **nội dung dự án**:
+    gõ `ESTOP_OK` ra dòng tag `ESTOP_OK` kèm tên dự án
+    `crusher-sequence` (bấm vào sẽ nhảy tới màn IO) — cùng cơ chế
+    tìm dự án/tag/nguồn dữ liệu/equipment/finding design-review.
+    Trong bài này **không nhấn Enter, không bấm dòng nào** (Enter
+    là điều hướng thật); nhấn **Esc** để đóng mà không đi đâu cả.
+    Phím tắt còn lại của khung: **?** mở Help ở bước 11, **Esc**
+    đóng panel/palette đang mở.
 
-    ![Command palette mở bằng Ctrl+K trên Dashboard, liệt kê lệnh Run console, HMI, kiểm chứng và FAT](assets/ch01/command-palette.png)
+    ![Command palette Ctrl+K trên Dashboard sau khi gõ Thư viện: dòng Đi tới Thư viện hiện chi tiết Thiết kế & dữ liệu kèm route /p/crusher-sequence/libraries](assets/ch01/command-palette.png)
 
-    *Hình 1.4 — (10) Command palette Ctrl+K: gõ để lọc lệnh/màn hình
-    thay vì nhớ đường menu; Esc đóng và ở nguyên màn hiện tại.*
+    *Hình 1.4 — (10) Command palette sau khi **gõ** `Thư viện`:
+    dòng Đi tới Thư viện là dòng duy nhất hiện tên nhóm
+    (Thiết kế & dữ liệu) + route ở phía phải; các dòng còn lại là
+    lệnh/màn cùng tên. Chưa gõ thì palette chỉ hiện các mục đầu,
+    không có tên nhóm. Esc đóng và ở nguyên màn hiện tại.*
 
-11. Bấm **Trợ giúp** ở thanh trên (hoặc nhấn **?** khi không đang gõ
-    trong ô nhập). Panel Help mở đúng chủ đề của màn hiện tại — Help
-    theo ngữ cảnh — và có ô tìm kiếm theo từ khóa/mã diagnostic.
-    Nhấn **Esc** để đóng; tiêu điểm trả về nút **Trợ giúp**. Mục
+11. Bấm **Trợ giúp** ở thanh trên. Panel Help mở đúng chủ đề của màn
+    hiện tại — Help theo ngữ cảnh — và có ô tìm kiếm theo từ
+    khóa/mã diagnostic. Nhấn **Esc** để đóng; tiêu điểm trả về nút
+    **Trợ giúp**. Cách mở thứ hai là phím **?** khi không đang gõ
+    trong ô nhập — nhưng biết trước lỗi đã ghi nhận của bản này
+    (OQ-691): nhấn **?** mở panel đồng thời **chèn luôn dấu `?` vào
+    ô tìm kiếm** của panel, nên danh sách kết quả lọc theo "?" và
+    che mất chủ đề màn hiện tại; **xóa dấu `?` trong ô tìm** (phím
+    Backspace) là thấy lại đúng chủ đề. Mở bằng **?** rồi Esc thì
+    tiêu điểm về thân trang (body), không về nút **Trợ giúp** — chỉ
+    mở bằng nút mới trả tiêu điểm về nút. Học chương này cứ mở bằng
+    nút cho sạch; phím **?** dùng được khi bạn nhớ thao tác xóa dấu.
+    Mục
     **Trợ giúp** trong nhóm Hệ thống mở trang Help đầy đủ ba lớp:
     tổng quan bản đồ tính năng, workflow từng bước, contextual theo
     màn/trạng thái. Tutorial bạn đang đọc là tuyến học dài; Help là
@@ -275,16 +355,17 @@ Problems; FAT thật cũng đọc Problems theo đúng kỷ luật này.
   `Problems: 0 error · 30 warning`; sim bar ghi
   `Thời gian mô phỏng: 00:00.000`, `Số bước: 0`.
 - [ ] Bạn chỉ được Thư viện ở nhóm Thiết kế & dữ liệu, 3D Twin ở
-  nhóm Điều khiển & mô phỏng, và mở/đóng được dock Problems,
-  Event log, Jobs, command palette Ctrl+K, Help bằng nút
-  **Trợ giúp** hoặc phím **?**.
+  nhóm Điều khiển & mô phỏng (cuộn menu trái hoặc gõ lọc trong
+  Ctrl+K), và mở/đóng được dock Problems, Event log, Jobs, command
+  palette Ctrl+K, Help bằng nút **Trợ giúp**; bạn biết phím **?**
+  chèn dấu `?` vào ô tìm Help và cách xóa nó (OQ-691).
 
 ## Nếu không giống hình
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | `pnpm: command not found` hoặc Node không phải v22 | Chưa cài đúng Node 22/pnpm 10, hoặc pnpm chưa trên PATH | Cài Node 22 + pnpm 10, hoặc thay `pnpm` bằng `npx -y pnpm@10.15.0` ở mọi lệnh; kiểm lại bước 1 |
-| Mở `127.0.0.1:4170` báo không kết nối được | Server chưa chạy, đã Ctrl+C, hoặc terminal serve báo lỗi nạp dự án | Chạy lại bước 5 và đọc lỗi nguyên văn trong terminal; lỗi nạp dự án thì chạy bước 3 `validate` để xem diagnostic |
+| Mở `127.0.0.1:4170` báo không kết nối được | Thường nhất: mở trình duyệt trước khi server sẵn sàng (chưa thấy dòng `vcs 0.1.0 server đang chạy tại …` ở bước 5); hoặc server chưa chạy/đã Ctrl+C, hoặc terminal serve báo lỗi nạp dự án | Nếu terminal vẫn đang nạp và chưa in dòng sẵn sàng: **chờ thêm vài giây** rồi tải lại trang, đừng chạy lại bước 5 (chạy lại chỉ gây cổng bị chiếm). Chỉ khi terminal đã dừng hoặc in lỗi mới đọc lỗi nguyên văn; lỗi nạp dự án thì chạy bước 3 `validate` để xem diagnostic |
 | Cổng 4170 đã bị chiếm | Một server VCS khác đang chạy | Dừng server cũ, hoặc chạy `pnpm vcs serve examples/crusher-sequence --no-comms --port 4171` rồi mở `http://127.0.0.1:4171/`; nhớ cổng mới ở mọi bước sau |
 | Trang trắng hoặc giao diện cũ | Chưa build web, hoặc `apps/web/dist` là bản build của commit khác | Chạy lại bước 4 build rồi tải lại trang; vẫn lệch thì kiểm commit đang chạy có đúng commit đóng băng không |
 | Problems không phải 0 error/30 warning | Đang mở dự án khác, dự án crusher đã bị sửa, hoặc chạy commit khác | Kiểm tên dự án trên thanh trạng thái là Crusher Sequence; khôi phục bản sao sạch của `examples/crusher-sequence`; đối chiếu commit. Error thật trên bản sạch cùng commit là lỗi phải báo kèm ảnh + dòng Problems nguyên văn, không tự sửa số kỳ vọng |
@@ -303,12 +384,18 @@ tutorial: mỗi chương sau chỉ đào sâu một vùng trên bản đồ này
 
 ## Bài tập
 
-1. Không nhìn bảng ở bước 7, dùng Ctrl+K tìm và ghi lại: **Thư viện**
-   thuộc nhóm nào, **3D Twin** thuộc nhóm nào, **Audit** thuộc nhóm
-   nào? Đóng palette bằng Esc, không điều hướng.
-2. Mở dock Problems, dùng ô **Tìm** và bộ lọc mức để tự đếm lại hai
-   nhóm `CON-W006` và `DR-008`. Ghi số đếm của bạn trước khi xem đáp
-   án.
+1. Không nhìn bảng ở bước 7, nhấn Ctrl+K rồi **gõ lọc** lần lượt
+   `Thư viện`, `3D Twin`, `Audit`; ở mỗi lần đọc dòng **Đi tới …**
+   và ghi lại nhóm workflow hiện ở chi tiết phía phải dòng đó (vd
+   gõ `Thư viện` → dòng Đi tới Thư viện ghi
+   `Thiết kế & dữ liệu · /p/crusher-sequence/libraries`). Đóng
+   palette bằng Esc, không nhấn Enter điều hướng.
+2. Mở dock Problems, giữ **Lọc theo mức** = **Tất cả** và **Nguồn**
+   = **Tất cả**. Gõ `CON-W006` vào ô **Tìm**: danh sách lọc còn
+   đúng nhóm đó nhưng **không có số đếm hiện sẵn** — cuộn danh sách
+   và tự đếm từng dòng warning `CON-W006`. Xóa chữ trong ô Tìm, gõ
+   `DR-008` và đếm tương tự. Ghi số đếm của bạn trước khi xem đáp
+   án; đếm xong xóa ô Tìm để trả danh sách 30 dòng.
 
 **Đáp án/kết quả kỳ vọng:** (1) Thư viện — Thiết kế & dữ liệu;
 3D Twin — Điều khiển & mô phỏng; Audit — Kiểm chứng & nghiệm thu.

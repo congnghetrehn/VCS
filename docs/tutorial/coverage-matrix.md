@@ -10,14 +10,14 @@
 
 Ma trận này là phụ lục A của tutorial. Mỗi dòng là một chức năng tại commit đóng băng `14d227ddb1fb26ffdccab29b4554e168539e6f58` (phiên bản app `0.1.0`, ngày kiểm kê 2026-12-24): route trong `apps/web/src/modules/index.ts`, Help topic trong `apps/web/src/help/help-core.ts`, lệnh CLI lá trong `apps/cli/src/commands/index.ts` (đối chiếu `vcs --help` chạy thật), và tính năng shell/menu/dock/phím tắt/theme/ngôn ngữ/kiosk kiểm kê tay từ shell + i18n vi.
 
-Cột "Chương/bước dự kiến" trỏ chương 0–21 hoặc phụ lục A–G theo cấu trúc plan P6.9. Loại bao phủ: `làm theo` (tuyến chính crusher), `bài phụ` (hello-tags/motor-interlock/pack/archive mẫu hoặc CLI song song), `tra cứu` (phụ lục/legacy/overview), `giới hạn đã biết` (chờ dữ liệu/rig thật hoặc lỗi đã ghi OQ), `waiver` (không bao phủ, cột cuối bắt buộc ghi lý do). Trạng thái `đã viết (P6.9.1)` chỉ cho chương 0, 1, 12; còn lại dự kiến P6.9.2 (chương 2–11) hoặc P6.9.3 (chương 13–21 + phụ lục).
+Cột "Chương/bước dự kiến" trỏ chương 0–21 hoặc phụ lục A–G theo cấu trúc plan P6.9. Loại bao phủ: `làm theo` (tuyến chính crusher), `bài phụ` (hello-tags/motor-interlock/pack/archive mẫu hoặc CLI song song), `tra cứu` (phụ lục/legacy/overview), `giới hạn đã biết` (chờ dữ liệu/rig thật hoặc lỗi đã ghi OQ), `waiver` (không bao phủ, cột cuối bắt buộc ghi lý do). Trạng thái `đã viết (P6.9.1)` chỉ cho chương 0, 1, 12; `đã viết một phần (P6.9.1)` cho dòng mà chương mẫu đã dạy một phần còn phần còn lại thuộc chương/phụ lục chưa viết (cột cuối ghi rõ phần nào chưa viết); còn lại dự kiến P6.9.2 (chương 2–11) hoặc P6.9.3 (chương 13–21 + phụ lục). Phụ lục C là thuật ngữ + phím tắt + taxonomy menu (gồm bảng redirect legacy trong taxonomy), không phải nơi chứa nội dung legacy chính — nội dung legacy nằm ở chương của màn đó (IO chương 3, C&E chương 12) và tour chương 1.
 
-Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `check:tutorial` trong `package.json`; test `scripts/check-tutorial-coverage.test.ts` chạy trong `pnpm test` nên CI bắt được mà không sửa `ci.yml`). Script parse route/Help topic/CLI lá từ code, đối chiếu ma trận hai chiều, kiểm chương đích hợp lệ, waiver có lý do, và kiểm link/ảnh trong `docs/tutorial/`. Thêm route/topic/lệnh mới mà không thêm dòng ma trận thì script đỏ và nêu tên định danh.
+Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `check:tutorial` trong `package.json`; test `scripts/check-tutorial-coverage.test.ts` chạy trong `pnpm test` nên CI bắt được mà không sửa `ci.yml`). Script parse route/Help topic/CLI lá từ code (nháy đơn lẫn nháy kép), đối chiếu ma trận hai chiều, kiểm chương đích hợp lệ, hàng shell trùng id/sai số cột, waiver có lý do thật và loại/trạng thái waiver nhất quán, và kiểm link/ảnh/anchor `#...` trong `docs/tutorial/` (anchor theo slug GitHub của tiêu đề đích). Thêm route/topic/lệnh mới mà không thêm dòng ma trận thì script đỏ và nêu tên định danh. **Giới hạn của script:** nó chỉ kiểm định danh tồn tại + chương đích thuộc cấu trúc 0–21/A–G, không kiểm gán chương có đúng nội dung không (vd twin→chương 19, operator-log→chương 10, compare runs→chương 13) — ngữ nghĩa gán chương là **review tay theo plan P6.9** ở mỗi cổng phase, gate độc lập đối chiếu chương đã viết với từng dòng trạng thái "đã viết".
 
 ## Tổng số
 
-- Tổng dòng: **276** — route 85, help 75, cli 91, shell 25.
-- Theo loại bao phủ: bài phụ 90, giới hạn đã biết 9, làm theo 134, tra cứu 21, waiver 22.
+- Tổng dòng: **279** — route 85, help 75, cli 91, shell 28.
+- Theo loại bao phủ: bài phụ 90, giới hạn đã biết 9, làm theo 136, tra cứu 22, waiver 22.
 - Waiver: 22 dòng, mọi dòng đều có lý do ở cột cuối (placeholder/catch-all chưa có màn thật, Electron/GP/kiểm toán theo OQ-690).
 - Đã viết ở P6.9.1: chương 0, 1, 12. Chương còn lại là dự kiến, chưa viết — ma trận không tuyên bố đã có nội dung.
 
@@ -65,7 +65,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | route | `/p/:p/hmi/designer/:id` | Chương 11 — designer widget/symbol | làm theo | dự kiến P6.9.2 | — |
 | route | `/p/:p/hmi/runtime/:id` | Chương 11 — runtime, kiosk/tablet | làm theo | dự kiến P6.9.2 | — |
 | route | `/p/:p/hmi/symbols` | Chương 11 — symbol manager, import SVG an toàn | làm theo | dự kiến P6.9.2 | — |
-| route | `/p/:p/hmi/operator-log` | Chương 11 — operator log | làm theo | dự kiến P6.9.2 | — |
+| route | `/p/:p/hmi/operator-log` | Chương 10 — operator log (cùng tiêm lỗi/alarm theo plan P6.9) | làm theo | dự kiến P6.9.2 | phía trainee nhắc lại chương 20 |
 | route | `/p/:p/hmi/alarms` | Chương 10 — alarm list ack/shelve/flood/standing | làm theo | dự kiến P6.9.2 | — |
 | route | `/p/:p/hmi/faceplates` | Chương 11 — faceplate motor/VFD/valve/analog/PID/group, role MEM | làm theo | dự kiến P6.9.2 | PID_Compact không phải bằng chứng hãng |
 | route | `/p/:p/hmi/trends` | Chương 9 — HMI trend, pen, xuất dữ liệu | làm theo | dự kiến P6.9.2 | — |
@@ -79,7 +79,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | route | `/p/:p/verify/tests` | Chương 13 — chạy test, đọc fail, flaky | làm theo | dự kiến P6.9.3 | — |
 | route | `/p/:p/verify/runs` | Chương 13 — runs, compare, trend | làm theo | dự kiến P6.9.3 | — |
 | route | `/p/:p/verify/runs/:id` | Chương 13 — chi tiết một lượt chạy | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/compare` | Chương 14 — compare runs/baseline | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/verify/compare` | Chương 13 — compare runs (baseline compare đào sâu Chương 14) | làm theo | dự kiến P6.9.3 | theo plan P6.9: compare runs ở chương sinh/chạy test |
 | route | `/p/:p/verify/coverage` | Chương 13 — coverage chưa phủ | làm theo | dự kiến P6.9.3 | — |
 | route | `/p/:p/verify/sequences` | Chương 13 — sequences/permissive GS | làm theo | dự kiến P6.9.3 | — |
 | route | `/p/:p/verify/equivalence` | Chương 14 — equivalence logic cũ/mới | làm theo | dự kiến P6.9.3 | — |
@@ -108,7 +108,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | route | `/train/trainee/:session` | Chương 20 — — | waiver | waiver | placeholder P6.4.7; panel thật ở /p/:p/training chương 20 |
 | route | `/env` | Chương 21 — — | waiver | waiver | placeholder P6.5.6, chưa có màn thật; vận hành/quản trị chương 21 qua CLI + thanh trạng thái |
 | route | `/settings` | Chương 21 — — | waiver | waiver | placeholder P6.5.6, chưa có màn thật; token/vai trò chương 21 + nút vai trò trên shell |
-| route | `/legacy/:view` | Phụ lục C — 9 view legacy Tags/PLC/Import/TIA/Plant/Test/C&E/Comms/HMI | tra cứu | dự kiến P6.9.3 | LegacyApp đóng băng, chỉ tra cứu; tuyến chính dùng khung mới |
+| route | `/legacy/:view` | Chương 1 — tour: Giao diện cũ đi qua redirect `/legacy/tags` → `/p/:p/data/io`; bảng redirect 9 view tra cứu Phụ lục C (taxonomy menu) | tra cứu | đã viết một phần (P6.9.1) | `/legacy/:view` là redirect sang route mới của dự án đang mở, không phải app riêng; phần bảng tra cứu Phụ lục C dự kiến P6.9.3 chưa viết |
 | route | `/help` | Chương 1 — Help theo ngữ cảnh, tìm kiếm, phím ? | làm theo | đã viết (P6.9.1) | — |
 | help | `shell` | Chương 1 — tour shell/dock/theme/kiosk | làm theo | đã viết (P6.9.1) | — |
 | help | `shortcuts` | Chương 1 — Ctrl+K, phím ? | làm theo | đã viết (P6.9.1) | — |
@@ -120,7 +120,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | help | `data-topology` | Chương 4 — topology | làm theo | dự kiến P6.9.2 | — |
 | help | `data-design-review` | Chương 5 — design review | làm theo | dự kiến P6.9.2 | — |
 | help | `data-refs` | Chương 5 — refs/where-used | làm theo | dự kiến P6.9.2 | — |
-| help | `data-legacy` | Chương 12 — màn legacy IO/C&E; IO ở chương 3 | làm theo | đã viết (P6.9.1) | — |
+| help | `data-legacy` | Chương 12 — phần C&E của màn legacy; phần IO Chương 3 | làm theo | đã viết một phần (P6.9.1) | phần C&E đã viết chương 12; phần IO chương 3 chưa viết, dự kiến P6.9.2 |
 | help | `model-equipment` | Chương 4 — equipment model | làm theo | dự kiến P6.9.2 | — |
 | help | `controller-setup` | Chương 6 — adapter/code/import | bài phụ | dự kiến P6.9.2 | — |
 | help | `run-overview` | Chương 8 — run console | làm theo | dự kiến P6.9.2 | — |
@@ -164,7 +164,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | help | `overview-hmi` | Chương 11 — bản đồ tổng quan miền chức năng | tra cứu | dự kiến P6.9.2 | — |
 | help | `hmi-screens` | Chương 11 — HMI | làm theo | dự kiến P6.9.2 | — |
 | help | `hmi-symbols` | Chương 11 — HMI | làm theo | dự kiến P6.9.2 | — |
-| help | `operator-log` | Chương 11 — operator log | làm theo | dự kiến P6.9.2 | — |
+| help | `operator-log` | Chương 10 — operator log (cùng tiêm lỗi/alarm theo plan P6.9) | làm theo | dự kiến P6.9.2 | phía trainee nhắc lại chương 20 |
 | help | `hmi-trends` | Chương 9 — HMI | làm theo | dự kiến P6.9.2 | — |
 | help | `hmi-faceplates` | Chương 11 — HMI | làm theo | dự kiến P6.9.2 | — |
 | help | `hmi-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | dự kiến P6.9.3 | — |
@@ -206,7 +206,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | cli | `vcs req import` | Chương 5 — import requirements, truy vết | bài phụ | dự kiến P6.9.2 | — |
 | cli | `vcs ce import` | Chương 12 — import C&E theo ce-profile | làm theo | đã viết (P6.9.1) | — |
 | cli | `vcs ce status` | Chương 12 — đọc tóm tắt 20/9/70 | làm theo | đã viết (P6.9.1) | — |
-| cli | `vcs ce suggest-bindings` | Chương 12 — gợi ý bindings | bài phụ | đã viết (P6.9.1) | — |
+| cli | `vcs ce suggest-bindings` | Chương 12 bước 11 — gợi ý bindings chế độ xem (không `--accept-confident`) + nút Gợi ý trong Bindings editor | bài phụ | đã viết (P6.9.1) | mặc định chỉ in, không ghi file; áp dụng/lưu để chương 13 |
 | cli | `vcs ce generate` | Chương 13 — sinh test từ C&E + bindings | bài phụ | dự kiến P6.9.3 | — |
 | cli | `vcs comms export` | Chương 6 — Modbus export/lock | bài phụ | dự kiến P6.9.2 | — |
 | cli | `vcs comms lock` | Chương 6 — Modbus export/lock | bài phụ | dự kiến P6.9.2 | — |
@@ -282,17 +282,20 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | shell | `dock-event-log` | Chương 1 — Event log chỉ sự kiện thật, gộp trùng ×N | làm theo | đã viết (P6.9.1) | không còn nhịp tim comms.status sau sửa 38dab53 |
 | shell | `dock-jobs` | Chương 1 — tab Jobs, badge; vận hành sâu chương 21 | làm theo | đã viết (P6.9.1) | — |
 | shell | `status-bar` | Chương 1 — Controller/Comms/Problems/Baseline/Phiên bản/vai trò | làm theo | đã viết (P6.9.1) | — |
-| shell | `command-palette-ctrl-k` | Chương 1 — Ctrl+K tìm lệnh/màn, hiện tên nhóm | làm theo | đã viết (P6.9.1) | — |
-| shell | `phim-tat` | Chương 1 — Ctrl+K, phím ? mở Help, Esc đóng panel | làm theo | đã viết (P6.9.1) | bảng đầy đủ Phụ lục C |
+| shell | `command-palette-ctrl-k` | Chương 1 bước 10 — Ctrl+K mở chỉ thấy ~30 mục đầu không tên nhóm; phải gõ lọc, dòng Đi tới … mới hiện nhóm + route ở chi tiết phải | làm theo | đã viết (P6.9.1) | ví dụ đã kiểm thật: gõ Thư viện/HMI workspace/Sinh test/Quy trình FAT |
+| shell | `phim-tat` | Chương 1 — Ctrl+K, phím ? mở Help, Esc đóng panel | làm theo | đã viết (P6.9.1) | phím ? chèn dấu ? vào ô tìm Help (OQ-691), chương 1 dặn xóa; bảng đầy đủ Phụ lục C |
 | shell | `help-theo-ngu-canh` | Chương 1 — nút Trợ giúp đúng chủ đề màn hiện tại | làm theo | đã viết (P6.9.1) | deep-link tutorial toàn bộ ở P6.9.4 |
 | shell | `theme-sang-toi-hmi-calm` | Chương 1 — Sáng/Tối/HMI-calm (ISA-101) | làm theo | đã viết (P6.9.1) | screenshot tutorial dùng Sáng |
 | shell | `ngon-ngu-vi-en` | Chương 1 — Tiếng Việt/English trên thanh trên | làm theo | đã viết (P6.9.1) | tutorial tiếng Việt trước, en sau G6.9 |
-| shell | `inspector-chi-tiet` | Chương 1 — panel Chi tiết bên phải, Problems/Jobs của dự án | làm theo | đã viết (P6.9.1) | — |
+| shell | `inspector-chi-tiet` | Chương 1 — panel Chi tiết bên phải, Problems/Jobs của dự án, khối Vendor đã đăng ký, nút toggle panel chi tiết/dock | làm theo | đã viết (P6.9.1) | — |
+| shell | `chuong-thong-bao` | Chương 1 — chuông Thông báo trên thanh trên, badge = job đang chạy + error (crusher sạch không badge), bấm mở dock | làm theo | đã viết (P6.9.1) | — |
+| shell | `palette-search-providers` | Chương 1 bước 10 — gõ trong Ctrl+K tìm nội dung dự án: tag (vd ESTOP_OK), dự án, nguồn dữ liệu, equipment, finding design-review | làm theo | đã viết (P6.9.1) | dùng sâu theo chương của từng loại nội dung (tag/IO chương 3, finding chương 5) |
+| shell | `pwa-manifest-offline` | Chương 21 — PWA manifest/cài app, service worker precache asset, navigation rớt mạng → trang offline | tra cứu | dự kiến P6.9.3 | manifest + sw thật có trong code; /api không qua cache, dữ liệu vẫn cần server local — offline không chạy được mô phỏng |
 | shell | `kiosk-tablet` | Chương 11 — kiosk/toàn màn hình, drawer tablet | làm theo | dự kiến P6.9.2 | drawer thiếu Escape/focus-trap: OQ-689 |
 | shell | `vai-tro-token` | Chương 21 — engineer/instructor/trainee/witness, token, localhost | làm theo | dự kiến P6.9.3 | chương 0 giới thiệu vai, chương 1 vai engineer (localhost) |
 | shell | `menu-disabled-a11y` | Chương 1 — nhãn menu disabled mờ, lý do ở title | giới hạn đã biết | đã viết (P6.9.1) | OQ-689: tương phản hiệu dụng 2,91–2,92:1, chưa sửa |
 | shell | `drawer-tablet-a11y` | Chương 11 — drawer tablet đóng bằng scrim/nút đóng/chọn mục | giới hạn đã biết | dự kiến P6.9.2 | OQ-689: chưa Escape/focus-trap |
-| shell | `electron-installer` | Chương 1 — — | waiver | waiver | OQ-690: spike đóng gói Electron .exe hoãn, chương 1 theo kit web hiện tại, không hứa installer |
+| shell | `electron-installer` | Chương 1 — — | waiver | waiver | OQ-690: spike đóng gói Electron .exe hoãn, chương 1 dạy mã nguồn + Node/pnpm, không hứa installer/kit zip |
 | shell | `gp1-gp10-e2e` | Chương 21 — — | waiver | waiver | OQ-690: e2e hành trình GP1–GP10 trọn gói hoãn, G6.7 chưa đóng |
 | shell | `kiem-toan-perf-a11y-i18n` | Chương 21 — — | waiver | waiver | OQ-690: kiểm toán cuối perf/a11y/i18n toàn cục hoãn; giới hạn a11y cụ thể ở OQ-689 |
 | shell | `du-lieu-that-io-ce` | Chương 3 — IO list/C&E thật của dự án người học | giới hạn đã biết | dự kiến P6.9.2 | X-002/X-004 chưa có dữ liệu thật; tutorial dùng crusher tổng hợp |
@@ -300,4 +303,4 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | shell | `archive-rung-that` | Chương 7 — archive .zap21 thật của dự án | giới hạn đã biết | dự kiến P6.9.2 | X-009…X-012 chờ dữ liệu/mẫu thật; rung chỉ tư vấn, không đọc comment network |
 | shell | `mo-hinh-3d-that` | Chương 19 — model GLB hiện trường | giới hạn đã biết | dự kiến P6.9.3 | X-011 chưa có model thật; pack core-twin synthetic |
 | shell | `diagnostic-catalog` | Phụ lục B — tra mã diagnostic theo nhóm, màn mở, sửa ở đâu | tra cứu | dự kiến P6.9.3 | sinh từ catalog, không một bước cho từng mã |
-| shell | `legacy-views` | Phụ lục C — Tags/PLC/Import/TIA/Plant/Test/C&E/Comms/HMI | tra cứu | dự kiến P6.9.3 | LegacyApp đóng băng chỉ tra cứu |
+| shell | `legacy-views` | Chương 1 — màn legacy trong khung mới + redirect Giao diện cũ; từng view ở chương của màn đó (IO Chương 3, C&E Chương 12); bảng tra cứu Phụ lục C | tra cứu | đã viết một phần (P6.9.1) | LegacyApp đóng băng; phần IO chương 3 + bảng Phụ lục C chưa viết (P6.9.2/P6.9.3) |

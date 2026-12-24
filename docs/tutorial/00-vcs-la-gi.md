@@ -53,7 +53,7 @@ Workflow sáu chặng, và nơi bạn sẽ gặp chúng trong tutorial:
 | 2. Mô hình | Dựng equipment, topology, process model, packs | Thiết kế & dữ liệu · chương 4 |
 | 3. Controller | Nạp code SCL/Openness/rung, chọn adapter, nối tín hiệu | Điều khiển & mô phỏng · chương 6, 7 |
 | 4. Chạy/quan sát | Chạy mô phỏng, watch/scope/trend, tiêm lỗi, alarm, HMI, twin | Điều khiển & mô phỏng · chương 8–11, 19 |
-| 5. Kiểm chứng | Đọc C&E, sinh/chạy test, equivalence, mutation, baseline | Kiểm chứng & nghiệm thu · chương 12–15 |
+| 5. Kiểm chứng | Đọc C&E, sinh/chạy test, equivalence, mutation, baseline | Kiểm chứng & nghiệm thu · chương 12–15 (riêng màn C&E mở bằng **Dữ liệu** ở nhóm Thiết kế & dữ liệu rồi tab **C&E** — chương 12 thuộc tuyến Kiểm chứng nhưng màn hình nằm ở nhóm Dữ liệu) |
 | 6. FAT/gói | Procedure, phiên FAT, witness, punch, gói bàn giao verify độc lập | Kiểm chứng & nghiệm thu · chương 16–18 |
 
 Nhóm **Tổng quan** (Dự án, Tổng quan) là điểm vào và bảng sức khỏe dự

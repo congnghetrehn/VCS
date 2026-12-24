@@ -160,8 +160,12 @@ sự cố. OP01/FN01 là phụ trợ: chỉ hàng nào ghi rõ mới cắt chún
    ```
 
    Dòng đầu phải ghi:
-   `C&E: 20 cause · 9 effect · 70 cell · 0 cause mồ côi · 0 effect mồ côi (tests/ce-matrix.normalized.yaml)`
-   và gần cuối: `Cells: 70 BOUND · 0 UNBOUND`. Danh sách cause/effect
+   `C&E: 20 cause · 9 effect · 70 cell · 0 cause mồ côi · 0 effect mồ côi (tests/ce-matrix.normalized.yaml)`.
+   Sau danh sách 20 cause + 9 effect, **giữa output** (không phải
+   cuối) là dòng `  Cells: 70 BOUND · 0 UNBOUND`, rồi mới tới 70
+   dòng chi tiết từng ô dạng `CE-001 → E-01 (trip): BOUND` kéo dài
+   tới hết output — thấy dòng Cells rồi cuộn tiếp vẫn còn 70 dòng
+   BOUND là đúng, đừng tưởng lệnh in thừa. Danh sách cause/effect
    in kèm phải khớp bảng ở mục Kết quả phải thấy. `BOUND` nghĩa là
    mọi ô đã nối được cách kích cause và quan sát effect qua bindings;
    ô `UNBOUND` nếu có sẽ ghi lý do tường minh, không bị bỏ qua lặng.
@@ -217,8 +221,17 @@ sự cố. OP01/FN01 là phụ trợ: chỉ hàng nào ghi rõ mới cắt chún
     **Tải lên để xem trước**, xem preview/diff rồi mới **Commit** khi
     thật sự muốn ghi normalized — chương này không commit.
 
-11. Cuộn xuống dưới lưới, bấm **Mở Bindings editor** và chỉ đọc,
-    không bấm **Lưu**. Đối chiếu với file
+11. Cuộn xuống dưới lưới, bấm **Mở Bindings editor** và chỉ đọc.
+    Editor này là vùng soạn thảo **Monaco YAML** sửa trực tiếp
+    `bindings.yaml`, kèm hàng nút **Validate**, **Lưu**, **Gợi ý**,
+    **Áp dụng gợi ý đã chấp nhận** và **Thử khởi động** (chọn thiết
+    bị rồi thử start thật trên host dùng một lần). Trong bài đọc
+    này: **không gõ vào vùng soạn thảo, không bấm Lưu, không bấm
+    Áp dụng gợi ý đã chấp nhận, không bấm Thử khởi động** — gõ nhầm
+    một ký tự rồi Lưu là ghi đè bindings của dự án đang mở. Chỉ
+    được bấm **Gợi ý** để xem danh sách gợi ý bindings máy đề xuất
+    (kèm số gợi ý) rồi để nguyên đó, không áp dụng. Đối chiếu nội
+    dung editor với file
     `examples/crusher-sequence/tests/bindings.yaml`: phần `global`
     khai setup đóng permissive `ESTOP_OK` + bảy `STOP_<EQ>` ở giá trị
     `true`, `startOrder: [FN01, OP01, BC03, BC02, BC01, CR01, AF01]`,
@@ -228,8 +241,31 @@ sự cố. OP01/FN01 là phụ trợ: chỉ hàng nào ghi rõ mới cắt chún
     biết đang chạy (`runFb == true`), đã dừng (`runCmd == false`),
     tag lỗi và danh sách permissive chặn khởi động. Đó là cầu nối
     biến ô C&E trừu tượng thành test chạy được: cause có cách kích,
-    effect có cách quan sát thì ô `BOUND`. Đọc xong chuyển màn bằng
-    menu trái, không lưu thay đổi nào.
+    effect có cách quan sát thì ô `BOUND`.
+
+    Cùng cơ chế gợi ý đó có ở CLI, chạy xem mà không ghi gì (mặc
+    định chỉ in gợi ý ra terminal; chỉ cờ `--accept-confident` mới
+    ghi `tests/bindings.yaml` — **không dùng cờ đó trong bài này**):
+
+    ```sh
+    pnpm vcs ce suggest-bindings --help
+    pnpm vcs ce suggest-bindings examples/crusher-sequence
+    ```
+
+    Lệnh in YAML gợi ý từng cause/effect kèm `confidence` và lý do
+    (vd `CE-001` gợi ý inject fault `vfdTrip` vào AF01, lý do
+    "motor_vfd + fault → inject vfdTrip"), và dòng chốt nguyên văn:
+
+    ```text
+    suggest-bindings: 29/29 cause/effect confident · 0 chưa bind được · 7 equipment có tag lệnh
+    ```
+
+    29 = 20 cause + 9 effect đều có gợi ý tin cậy, khớp trạng thái
+    70/70 ô BOUND ở bước 9. Đây là gợi ý để người kỹ sư duyệt, không
+    phải bindings đã được chấp nhận: nút **Gợi ý** trong editor và
+    lệnh CLI trên đều chỉ *xem*, việc áp dụng/lưu là quyết định
+    riêng ở chương 13 khi sinh test. Đọc xong chuyển màn bằng menu
+    trái, không lưu thay đổi nào.
 
 ## Kết quả phải thấy
 
@@ -289,7 +325,9 @@ chính xác ô Excel sinh ra nó thay vì tranh luận từ trí nhớ.
   `delay: null` nghĩa là delay nằm trong ký hiệu ô.
 - [ ] Bạn chỉ được trong bindings: setup permissive, `startOrder`,
   xung start/stop/reset 200 ms và biểu thức chạy/dừng của một thiết
-  bị bất kỳ.
+  bị bất kỳ; bạn chạy được `vcs ce suggest-bindings` ở chế độ xem
+  (dòng chốt `29/29 cause/effect confident`) và biết nút **Gợi ý**
+  trong Bindings editor cũng chỉ để xem, chưa áp dụng/lưu.
 
 ## Nếu không giống hình
 
