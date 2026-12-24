@@ -223,6 +223,11 @@ test('Twin P6.6.2: scene 2 model/mapping lưu etag/behaviors/canvas/faceplate/fa
   await page.getByTestId('twin-mapping-confirm').check();
   await page.getByTestId('twin-mapping-save').click();
   await expect(page.getByTestId('twin-mapping-notice')).toContainText('Đã lưu mapping');
+  // Notice phải sống qua DTO reload sau lưu (gate P6.6.2: effect
+  // theo object identity từng xóa notice ngay) — chờ effect chạy
+  // xong rồi khẳng định lại, không chỉ bắt khoảnh khắc đầu.
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('twin-mapping-notice')).toContainText('Đã lưu mapping');
   await expect(page.getByTestId('twin-node-list')).toContainText('OPEN_PCT');
   await expect(page.getByTestId('twin-detail')).toContainText('OPEN_PCT');
   const conflict = await fetch(`${BASE}/api/v1/twin/mapping`, {

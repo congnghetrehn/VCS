@@ -11,6 +11,7 @@ import {
   type TwinBehaviorDef,
   type TwinNodeState,
   type TwinResolvedNodeDto,
+  type TwinVec3,
 } from '@vcs/schemas';
 import type { AlarmViewItem } from '../api/alarms.js';
 
@@ -310,6 +311,107 @@ export function evaluateTwinBehaviors(
     }
   }
   return { transforms, results };
+}
+
+/** Quaternion [x,y,z,w] đơn vị (cùng quy ước Three.js). */
+export type TwinQuaternion = readonly [number, number, number, number];
+
+/** Transform TRS thuần cho instancing renderer (không Three.js). */
+export interface TwinTrs {
+  position: TwinVec3;
+  quaternion: TwinQuaternion;
+  scale: TwinVec3;
+}
+
+function multiplyQuaternion(a: TwinQuaternion, b: TwinQuaternion): TwinQuaternion {
+  // a ⊗ b: áp b trước, a sau (R = Ra·Rb, như THREE.Quaternion.multiply).
+  return [
+    a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+    a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+    a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+    a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+  ];
+}
+
+/** Euler XYZ độ -> quaternion, khớp THREE.Euler mặc định 'XYZ'. */
+export function twinQuaternionFromEulerDeg(rotationDeg: TwinVec3): TwinQuaternion {
+  const half = rotationDeg.map((deg) => (deg * Math.PI) / 360);
+  const qx: TwinQuaternion = [Math.sin(half[0] ?? 0), 0, 0, Math.cos(half[0] ?? 0)];
+  const qy: TwinQuaternion = [0, Math.sin(half[1] ?? 0), 0, Math.cos(half[1] ?? 0)];
+  const qz: TwinQuaternion = [0, 0, Math.sin(half[2] ?? 0), Math.cos(half[2] ?? 0)];
+  return multiplyQuaternion(multiplyQuaternion(qx, qy), qz);
+}
+
+function rotateByQuaternion(q: TwinQuaternion, v: TwinVec3): TwinVec3 {
+  // v' = v + 2·(qxyz × (qxyz × v + w·v)), q đơn vị.
+  const cx = q[1] * v[2] - q[2] * v[1] + q[3] * v[0];
+  const cy = q[2] * v[0] - q[0] * v[2] + q[3] * v[1];
+  const cz = q[0] * v[1] - q[1] * v[0] + q[3] * v[2];
+  return [
+    v[0] + 2 * (q[1] * cz - q[2] * cy),
+    v[1] + 2 * (q[2] * cx - q[0] * cz),
+    v[2] + 2 * (q[0] * cy - q[1] * cx),
+  ];
+}
+
+/**
+ * Transform LOCAL của một clone node lặp, đúng ngữ nghĩa đường
+ * clone đơn trong renderer: node.transform ghi đè từng thành phần,
+ * vắng thì giữ transform local của node GLB nguồn, clone thứ
+ * index>0 không khai position thì dịch +index·2.5 theo x local.
+ * InstancedMesh phải dùng cùng local này rồi compose với world
+ * transform của cha nguồn (instance group) — dùng thẳng
+ * node.transform.position làm world là lệch vị trí khi instance
+ * có transform (INFO gate P6.6.2).
+ */
+export function twinCloneLocalTransform(
+  transform: TwinResolvedNodeDto['transform'],
+  source: TwinTrs,
+  index: number,
+): TwinTrs {
+  return {
+    position:
+      transform?.position !== undefined
+        ? [...transform.position]
+        : [
+            source.position[0] + (index > 0 ? index * 2.5 : 0),
+            source.position[1],
+            source.position[2],
+          ],
+    quaternion:
+      transform?.rotationDeg !== undefined
+        ? twinQuaternionFromEulerDeg(transform.rotationDeg)
+        : [...source.quaternion],
+    scale: transform?.scale !== undefined ? [...transform.scale] : [...source.scale],
+  };
+}
+
+/**
+ * Compose world = parent ∘ local (TRS). Scale cha không đều +
+ * local xoay sinh shear mà TRS không biểu diễn được (clone theo
+ * hierarchy giữ shear, instanced xấp xỉ bỏ shear) — scale instance
+ * đều là trường hợp đúng tuyệt đối.
+ */
+export function twinComposeTransform(parent: TwinTrs, local: TwinTrs): TwinTrs {
+  const scaled: TwinVec3 = [
+    local.position[0] * parent.scale[0],
+    local.position[1] * parent.scale[1],
+    local.position[2] * parent.scale[2],
+  ];
+  const rotated = rotateByQuaternion(parent.quaternion, scaled);
+  return {
+    position: [
+      parent.position[0] + rotated[0],
+      parent.position[1] + rotated[1],
+      parent.position[2] + rotated[2],
+    ],
+    quaternion: multiplyQuaternion(parent.quaternion, local.quaternion),
+    scale: [
+      parent.scale[0] * local.scale[0],
+      parent.scale[1] * local.scale[1],
+      parent.scale[2] * local.scale[2],
+    ],
+  };
 }
 
 /** Lọc catalog mapping theo tìm kiếm (chuẩn hóa bỏ dấu, chứa chuỗi). */

@@ -13,8 +13,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { TwinResolvedNodeDto, TwinSceneDto } from '@vcs/schemas';
 import {
   nextTwinQuality,
+  twinCloneLocalTransform,
+  twinComposeTransform,
+  twinQuaternionFromEulerDeg,
   type TwinBehaviorNodeTransform,
   type TwinQuality,
+  type TwinTrs,
 } from './twin-core.js';
 
 export interface TwinSceneCallbacks {
@@ -268,45 +272,73 @@ export async function mountTwinScene(
       instanced.castShadow = true;
       instanced.receiveShadow = true;
       const matrix = new THREE.Matrix4();
-      const quaternion = new THREE.Quaternion();
-      const euler = new THREE.Euler();
-      // Transform nguồn GLB (vị trí/xoay/scale world, vd model mm
-      // scale 0.001) là nền instance; transform node twin ghi đè
-      // từng thành phần khi khai — không bỏ scale nguồn lặng.
-      const sourcePos = new THREE.Vector3();
-      const sourceQuat = new THREE.Quaternion();
-      const sourceScale = new THREE.Vector3(1, 1, 1);
+      // Cùng ngữ nghĩa clone đơn: transform node twin là LOCAL dưới
+      // cha của node GLB nguồn (thừa hưởng instance group), vắng
+      // thành phần nào giữ local nguồn (vd scale mm 0.001). Compose
+      // local với world của cha nguồn — không dùng position node
+      // thẳng làm world (lệch khi instance có transform, gate
+      // P6.6.2 INFO). Procedural không cha instance: scene-level
+      // như clone hộp đơn.
+      let sourceLocal: TwinTrs | undefined;
+      let parentWorld: TwinTrs | undefined;
       if (source !== undefined) {
         source.updateWorldMatrix(true, false);
-        source.matrixWorld.decompose(sourcePos, sourceQuat, sourceScale);
+        sourceLocal = {
+          position: [source.position.x, source.position.y, source.position.z],
+          quaternion: [
+            source.quaternion.x,
+            source.quaternion.y,
+            source.quaternion.z,
+            source.quaternion.w,
+          ],
+          scale: [source.scale.x, source.scale.y, source.scale.z],
+        };
+        const parentPos = new THREE.Vector3();
+        const parentQuat = new THREE.Quaternion();
+        const parentScale = new THREE.Vector3(1, 1, 1);
+        source.parent?.matrixWorld.decompose(parentPos, parentQuat, parentScale);
+        parentWorld = {
+          position: [parentPos.x, parentPos.y, parentPos.z],
+          quaternion: [parentQuat.x, parentQuat.y, parentQuat.z, parentQuat.w],
+          scale: [parentScale.x, parentScale.y, parentScale.z],
+        };
       }
       nodes.forEach((node, index) => {
-        const position = node.transform?.position;
-        const base =
-          position !== undefined
-            ? new THREE.Vector3(position[0], position[1], position[2])
-            : source !== undefined
-              ? sourcePos.clone().add(new THREE.Vector3(index * 2.5, 0, 0))
-              : new THREE.Vector3(index * 2.5 - (nodes.length - 1) * 1.25, 0.5, 0);
-        const rotation = node.transform?.rotationDeg;
-        if (rotation !== undefined) {
-          euler.set(
-            THREE.MathUtils.degToRad(rotation[0]),
-            THREE.MathUtils.degToRad(rotation[1]),
-            THREE.MathUtils.degToRad(rotation[2]),
-          );
-          quaternion.setFromEuler(euler);
-        } else {
-          quaternion.copy(sourceQuat);
-        }
-        const scale = node.transform?.scale;
-        matrix.compose(
-          base,
-          quaternion,
-          scale !== undefined
-            ? new THREE.Vector3(scale[0], scale[1], scale[2])
-            : sourceScale.clone(),
+        const world: TwinTrs =
+          sourceLocal !== undefined && parentWorld !== undefined
+            ? twinComposeTransform(
+                parentWorld,
+                twinCloneLocalTransform(node.transform, sourceLocal, index),
+              )
+            : {
+                position: node.transform?.position ?? [
+                  index * 2.5 - (nodes.length - 1) * 1.25,
+                  0.5,
+                  0,
+                ],
+                quaternion:
+                  node.transform?.rotationDeg !== undefined
+                    ? twinQuaternionFromEulerDeg(node.transform.rotationDeg)
+                    : [0, 0, 0, 1],
+                scale: node.transform?.scale ?? [1, 1, 1],
+              };
+        const base = new THREE.Vector3(
+          world.position[0],
+          world.position[1],
+          world.position[2],
         );
+        const quaternion = new THREE.Quaternion(
+          world.quaternion[0],
+          world.quaternion[1],
+          world.quaternion[2],
+          world.quaternion[3],
+        );
+        const baseScale = new THREE.Vector3(
+          world.scale[0],
+          world.scale[1],
+          world.scale[2],
+        );
+        matrix.compose(base, quaternion, baseScale);
         instanced.setMatrixAt(index, matrix);
         instanced.setColorAt(index, new THREE.Color(node.colors.unknown));
         targets.set(node.id, {
@@ -317,10 +349,7 @@ export async function mountTwinScene(
             index,
             basePosition: base.clone(),
             baseQuaternion: quaternion.clone(),
-            baseScale:
-              scale !== undefined
-                ? new THREE.Vector3(scale[0], scale[1], scale[2])
-                : sourceScale.clone(),
+            baseScale: baseScale.clone(),
           },
           object: instanced,
           baseRotation: new THREE.Euler(),

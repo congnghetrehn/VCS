@@ -234,8 +234,10 @@ export default function TwinView(props: RouteViewProps) {
     };
   }, [canViewMapping, dto?.exists, dto?.etag]);
 
-  // Nháp mapping đồng bộ theo node đang chọn; đổi node là bỏ xác
-  // nhận/chẩn đoán cũ (không mang xác nhận sang node khác).
+  // Nháp mapping đồng bộ theo node đang chọn (object identity đổi
+  // mỗi DTO mới — vd ngay sau lưu mapping). Chỉ đồng bộ nháp ở đây:
+  // gộp reset notice vào effect này xóa "Đã lưu mapping" ngay sau
+  // setDto+setMappingNotice cùng lượt lưu (gate P6.6.2).
   const selectedNodeForDraft = dto?.nodes.find((n) => n.id === selectedId);
   useEffect(() => {
     setMappingDraft({
@@ -244,10 +246,15 @@ export default function TwinView(props: RouteViewProps) {
       alarmId: selectedNodeForDraft?.alarmId ?? '',
       unit: selectedNodeForDraft?.unit ?? '',
     });
+  }, [selectedNodeForDraft]);
+  // Đổi node THẬT (selectedId đổi) mới bỏ xác nhận/chẩn đoán/notice
+  // cũ — không mang xác nhận sang node khác, notice lưu/validate
+  // của cùng node sống qua DTO reload sau lưu.
+  useEffect(() => {
     setMappingConfirmed(false);
     setMappingDiagnostics([]);
     setMappingNotice(null);
-  }, [selectedNodeForDraft]);
+  }, [selectedId]);
 
   // Mount renderer: chỉ khi có scene + WebGL + không fallback.
   const sceneDto =
