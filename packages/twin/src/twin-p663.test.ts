@@ -459,6 +459,12 @@ describe('bookmark validate/lọc vai + view state', () => {
     // Node thuộc instance internal cũng là ref internal.
     const viaInstance = { ...normal, id: 'via', selectedNodeId: 'HIDDEN1' };
     expect(twinBookmarksForRole([viaInstance], def, 'trainee')).toEqual([]);
+    // Bookmark hỏng ref ghost: vai thấp không nhận tên/camera/ref,
+    // engineer vẫn nhận để sửa.
+    const ghost = { ...normal, id: 'ghost-view', name: 'Ten bi mat', selectedNodeId: 'GHOST' };
+    expect(twinBookmarksForRole([ghost], def, 'trainee')).toEqual([]);
+    expect(twinBookmarksForRole([ghost], def, 'witness')).toEqual([]);
+    expect(twinBookmarksForRole([ghost], def, 'engineer')).toHaveLength(1);
   });
 
   it('view state lọc ref internal/ghost cho vai thấp, giữ cho engineer', () => {

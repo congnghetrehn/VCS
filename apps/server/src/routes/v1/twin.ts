@@ -1,14 +1,22 @@
-// REST /api/v1/twin — @vcs/server (M6 §12, P6.6.1 + P6.6.2 Q1–Q3).
-// Read-only twin: GET scene/model mọi vai (viewTwin, DTO lọc
-// internal phía server cho trainee/witness), mapping catalog
+// REST /api/v1/twin — @vcs/server (M6 §12, P6.6.1 + P6.6.2 Q1–Q3 +
+// P6.6.3 bookmark trạng thái xem).
+// Read-only twin: GET scene/model/bookmarks mọi vai (viewTwin, DTO
+// lọc internal phía server cho trainee/witness), mapping catalog
 // engineer/instructor/witness (viewData, trainee 403), PUT định
-// nghĩa/mapping + POST validate chỉ engineer (editDefinitions +
-// origin như process/packs). KHÔNG route ghi tag/lệnh/journal/
-// operator-log từ twin/behavior/mapping cho bất kỳ vai nào.
+// nghĩa/mapping/bookmarks + POST validate chỉ engineer
+// (editDefinitions + origin như process/packs). KHÔNG route ghi
+// tag/lệnh/journal/operator-log từ twin/behavior/mapping/bookmark
+// cho bất kỳ vai nào.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { WA_CATALOG, diag, twinDiag } from '@vcs/schemas';
+import {
+  MAX_TWIN_BOOKMARKS,
+  WA_CATALOG,
+  diag,
+  twinBookmarkSchema,
+  twinDiag,
+} from '@vcs/schemas';
 import { MAX_TWIN_YAML_BYTES } from '@vcs/twin';
 import { requireAction, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
@@ -55,8 +63,12 @@ const mappingPutBodySchema = z.strictObject({
 const modelQuerySchema = z.strictObject({
   instance: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/).optional(),
 });
+const bookmarksPutBodySchema = z.strictObject({
+  etag: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  bookmarks: z.array(twinBookmarkSchema).max(MAX_TWIN_BOOKMARKS),
+});
 
-function sendError(reply: FastifyReply, err: unknown): void {
+function sendError(reply: FastifyReply, err: unknown, zodCode = 'TWN-E001'): void {
   if (err instanceof TwinServiceError) {
     void reply
       .status(err.status)
@@ -66,7 +78,7 @@ function sendError(reply: FastifyReply, err: unknown): void {
   if (err instanceof z.ZodError) {
     void reply.status(400).send({
       error: twinDiag(
-        'TWN-E001',
+        zodCode,
         `tham số twin không hợp lệ: ${err.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`,
       ),
     });
@@ -185,6 +197,36 @@ export function registerTwinRoutes(
       return;
     }
   });
+
+  fastify.get('/api/v1/twin/bookmarks', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewTwin', req, reply);
+    if (ctx === undefined) return;
+    try {
+      return await opts.twin.readBookmarks(ctx.role);
+    } catch (err) {
+      sendError(reply, err, 'TWN-E009');
+      return;
+    }
+  });
+
+  fastify.put(
+    '/api/v1/twin/bookmarks',
+    { bodyLimit: 512 * 1024 },
+    async (req, reply) => {
+      const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+      if (ctx === undefined) return;
+      if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+      try {
+        const body = bookmarksPutBodySchema.parse(req.body);
+        const dto = await opts.twin.writeBookmarks(body.bookmarks, body.etag, ctx);
+        opts.onChanged?.();
+        return dto;
+      } catch (err) {
+        sendError(reply, err, 'TWN-E009');
+        return;
+      }
+    },
+  );
 
   fastify.get('/api/v1/twin/model', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'viewTwin', req, reply);

@@ -237,11 +237,13 @@ export function validateTwinBookmarks(
 }
 
 /**
- * Bookmark vai được đọc: engineer/instructor đủ; witness/trainee bị
- * lọc HẲN bookmark internal/chứa ref internal (không cắt một phần —
- * tên/camera cũng có thể lộ phần ẩn). Def vắng/hỏng: vai thấp nhận
- * rỗng (không chứng minh được không-internal), vai cao nhận đủ kèm
- * chẩn đoán def ở tầng server.
+ * Bookmark vai được đọc: engineer/instructor đủ (kể cả bookmark hỏng
+ * để sửa); witness/trainee chỉ nhận bookmark validate sạch theo def
+ * VÀ không internal/chứa ref internal — lọc HẲN, không cắt một phần
+ * (tên/camera/ref ghost của bookmark hỏng cũng có thể lộ nội dung
+ * engineer đặt, gate test API P6.6.3 bắt được). Def vắng/hỏng: vai
+ * thấp nhận rỗng (không chứng minh được không-internal), vai cao
+ * nhận đủ kèm chẩn đoán def ở tầng server.
  */
 export function twinBookmarksForRole(
   bookmarks: readonly TwinBookmarkDef[],
@@ -250,7 +252,11 @@ export function twinBookmarksForRole(
 ): TwinBookmarkDef[] {
   if (canSeeTwinInternal(role)) return [...bookmarks];
   if (def === undefined) return [];
-  return bookmarks.filter((b) => !twinBookmarkReferencesInternal(b, def));
+  return bookmarks.filter(
+    (b) =>
+      !twinBookmarkReferencesInternal(b, def) &&
+      validateTwinBookmarks([b], def).length === 0,
+  );
 }
 
 export interface TwinViewState {

@@ -759,3 +759,154 @@ describe('P6.6.2 twin API scene nhieu model + mapping + behaviors', () => {
     }
   });
 });
+
+describe('P6.6.3 twin bookmarks trang thai xem + loc vai', () => {
+  const normalBookmark = {
+    id: 'overview', name: 'Tong quan',
+    camera: { position: [6, 4, 8], target: [0, 1, 0], fov: 45 },
+    selectedNodeId: 'M01',
+  };
+  const internalBookmark = {
+    id: 'secret-view', name: 'Noi bo bi mat',
+    camera: { position: [1, 1, 1], target: [0, 0, 0] },
+    selectedNodeId: 'secret', internal: true,
+  };
+
+  it('engineer ghi etag atomic + audit; vai thap loc han internal; etag cu 409', async () => {
+    const h = setup();
+    const empty = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, 'trainee'),
+    });
+    expect(empty.statusCode).toBe(200);
+    expect(empty.json<{ bookmarks: unknown[] }>().bookmarks).toEqual([]);
+
+    const put = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [normalBookmark, internalBookmark] },
+    });
+    expect(put.statusCode).toBe(200);
+    const putBody = put.json<{ etag: string; bookmarks: Array<{ id: string }> }>();
+    expect(putBody.etag).toMatch(/^[0-9a-f]{64}$/);
+    expect(putBody.bookmarks.map((b) => b.id)).toEqual(['overview', 'secret-view']);
+    expect(h.audit).toContain('twin.bookmarks.write:twin/bookmarks.yaml:engineer');
+    expect(existsSync(join(h.projectDir, 'twin', 'bookmarks.yaml'))).toBe(true);
+
+    for (const role of ['trainee', 'witness'] as const) {
+      const r = await h.fastify.inject({
+        method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, role),
+      });
+      expect(r.statusCode, role).toBe(200);
+      expect(r.json<{ bookmarks: Array<{ id: string }> }>().bookmarks.map((b) => b.id)).toEqual(['overview']);
+      expect(r.body).not.toContain('secret-view');
+      expect(r.body).not.toContain('Noi bo bi mat');
+      expect(r.body).not.toContain('"secret"');
+    }
+    const instructor = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, 'instructor'),
+    });
+    expect(instructor.json<{ bookmarks: unknown[] }>().bookmarks).toHaveLength(2);
+
+    // Etag cu dung lai -> 409 khong ghi de; thieu etag khi file da co -> 409.
+    const stale = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { etag: '0'.repeat(64), bookmarks: [normalBookmark] },
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.body).toContain('TWN-E009');
+    const noEtag = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [normalBookmark] },
+    });
+    expect(noEtag.statusCode).toBe(409);
+    // Vai thap ghi -> 403.
+    for (const role of ['trainee', 'witness', 'instructor'] as const) {
+      const r = await h.fastify.inject({
+        method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, role),
+        payload: { etag: putBody.etag, bookmarks: [] },
+      });
+      expect(r.statusCode, role).toBe(403);
+    }
+    // Xoa bang PUT danh sach rong dung etag.
+    const cleared = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { etag: putBody.etag, bookmarks: [] },
+    });
+    expect(cleared.statusCode).toBe(200);
+    expect(cleared.json<{ bookmarks: unknown[] }>().bookmarks).toEqual([]);
+  });
+
+  it('ref ghost/internal khong khai internal -> 422 TWN-E009 khong ghi mot phan', async () => {
+    const h = setup();
+    const ghost = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [{ ...normalBookmark, selectedNodeId: 'GHOST' }] },
+    });
+    expect(ghost.statusCode).toBe(422);
+    expect(ghost.body).toContain('TWN-E009');
+    expect(existsSync(join(h.projectDir, 'twin', 'bookmarks.yaml'))).toBe(false);
+    const sneaky = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [{ ...internalBookmark, internal: undefined }] },
+    });
+    expect(sneaky.statusCode).toBe(422);
+    expect(sneaky.body).toContain('internal: true');
+    expect(existsSync(join(h.projectDir, 'twin', 'bookmarks.yaml'))).toBe(false);
+    // Schema sai (camera NaN qua JSON khong duoc, dung khoa la) -> 400 TWN-E009.
+    const badSchema = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [{ ...normalBookmark, command: 'start' }] },
+    });
+    expect(badSchema.statusCode).toBe(400);
+    expect(badSchema.body).toContain('TWN-E009');
+  });
+
+  it('file bookmark hong: chan doan loc vai o DTO/Problems, scene van doc duoc', async () => {
+    const h = setup();
+    writeFileSync(
+      join(h.projectDir, 'twin', 'bookmarks.yaml'),
+      'version: 1\nbookmarks:\n  - { id: secret-view, name: "Noi bo bi mat", camera: { position: [1,2,3], target: [0,0,0] }, selectedNodeId: GHOST }\n',
+      'utf8',
+    );
+    const engineer = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+    });
+    expect(engineer.body).toContain('GHOST');
+    expect(engineer.body).toContain('TWN-E009');
+    const trainee = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, 'trainee'),
+    });
+    expect(trainee.body).toContain('TWN-E009');
+    expect(trainee.body).not.toContain('GHOST');
+    expect(trainee.body).not.toContain('secret-view');
+    expect(trainee.body).not.toContain('Noi bo bi mat');
+    const scene = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'trainee'),
+    });
+    expect(scene.statusCode).toBe(200);
+    expect(scene.body).toContain('TWN-E009');
+    expect(scene.body).not.toContain('GHOST');
+    expect(h.twin.diagnostics().some((d) => d.code === 'TWN-E009')).toBe(true);
+    expect(JSON.stringify(h.twin.diagnostics())).not.toContain('GHOST');
+    // Route ghi bia van 404.
+    for (const url of ['/api/v1/twin/bookmarks/write-tag', '/api/v1/twin/selection', '/api/v1/twin/isolate']) {
+      const r = await h.fastify.inject({
+        method: 'POST', url, headers: headers(h, 'engineer'), payload: {},
+      });
+      expect(r.statusCode, url).toBe(404);
+    }
+  });
+
+  it('chua co twin.yaml: ghi bookmark 422; doc vai thap rong', async () => {
+    const h = setup(false);
+    const put = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/bookmarks', headers: headers(h, 'engineer'),
+      payload: { bookmarks: [normalBookmark] },
+    });
+    expect(put.statusCode).toBe(422);
+    expect(put.body).toContain('TWN-E009');
+    const get = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/bookmarks', headers: headers(h, 'trainee'),
+    });
+    expect(get.json<{ bookmarks: unknown[] }>().bookmarks).toEqual([]);
+  });
+});
