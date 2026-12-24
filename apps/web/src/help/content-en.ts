@@ -1509,4 +1509,86 @@ export const HELP_CONTENT_EN: HelpContent = {
       "No PKI: preview/diff is the reviewer's gate, not a packager signature."
     ]
   },
+  "overview-process": {
+      "title": "Process Kit + Equipment DSL overview",
+      "purpose": "Feature map for process modelling: the deterministic plant/process.yaml block graph (23 process-kit catalog blocks), read-only step-test/probe, and data-only equipment model DSL in packs with golden timelines checked on install/enable.",
+      "when": "When you need process response simulation (bed level, underpressure, mixed temperature, transport delay…) to check control logic before commissioning, or to package reusable equipment models across projects.",
+      "steps": [
+          "Open Model → Process (/p/:p/model/process): not-modelApproved banner, block/port/params/unit table, outputs/links and PRC-* diagnostics.",
+          "With no plant/process.yaml the screen shows an empty state and current simulation is unchanged; create the graph file via the process workflow, then Reload.",
+          "Run a step-test with constant/step inputs plus probes to see samples and charts; a fresh engine per run, no device writes.",
+          "The Equipment DSL panel lists models from enabled packs + built-in (motor_dol_dsl, valve_onoff_dsl); use Run golden to check timeline + hash."
+      ],
+      "statuses": [
+          "Not modelApproved (PRC-W001) is the default state of every graph/DSL in P6.5.2 — results are reference/practice only.",
+          "Stateful blocks (lag, integrator, DeadTime…) break algebraic loops; a pure algebraic loop is blocked with PRC-E010 naming the cycle.",
+          "Witnesses can view/run step-tests and goldens but never see golden expected values; trainees cannot open the screen/API."
+      ],
+      "errors": [
+          "PRC-E010: algebraic loop — insert a stateful block (FirstOrderLag/DeadTime/Integrator) into the loop or remove the feedback link.",
+          "PRC-E011: missing/mismatched units — declare output units and check Sum/Mixer/Switch/TemperatureMix unit pairs.",
+          "PRC-W002: external @EQ.obs inputs must be supplied when running step-test/CLI; their units are not statically checked."
+      ],
+      "limits": [
+          "The engine is not wired into the main simulation loop and links do not write devices; not FAT/official-training evidence.",
+          "Block parameters (k, tau, effectiveness…) need field calibration + process-engineer modelApproved sign-off in a later phase.",
+          "Drag-and-drop canvas belongs to Model Studio P6.5.3; this phase edits graphs via file/API/CLI."
+      ]
+  },
+  "process": {
+      "title": "Process screen: block graph, step-test and equipment golden",
+      "purpose": "View plant/process.yaml as tables (blocks, port → source, params, units, stateful/algebraic), outputs/links/inputs, run deterministic step-tests with probes + SVG charts, and run goldens for equipment DSL in packs.",
+      "when": "When reviewing a project's process graph, trying a step response, or checking whether an equipment DSL still matches its locked golden timeline.",
+      "steps": [
+          "Read the not-modelApproved banner and PRC-* diagnostics before trusting any number.",
+          "Review the block table: ports wired to the right sources (block.output, input:name, @EQ.obs, constants), params and units; stateful blocks are labelled because they break loops.",
+          "Step-test: enter duration, step ms, seed; one input per line as name=value (external inputs as EQ.obs without @); optionally a step-change time + post-step values for inputs that already have an initial value.",
+          "Tick probe blocks and Run step-test: sample table (first 50 rows), output/probe charts and run diagnostics (PRC-W001 always present).",
+          "Equipment DSL: Run golden per model; PASS/FAIL with check/mismatch counts (witnesses do not see expected/actual detail)."
+      ],
+      "statuses": [
+          "Same graph + inputs + seed gives the same result (noise is deterministic per seed + blockId); changing the seed changes the noise sequence.",
+          "Returned samples carry a stride when downsampled — displayed sample step = stride × stepMs, stated on the result.",
+          "A missing process.yaml is not an error: empty screen, legacy simulation unchanged, baseline hashes unchanged."
+      ],
+      "errors": [
+          "PRC-E002: dangling reference/missing run input — supply every declared + @EQ.obs input; there is no silent 0 default.",
+          "PRC-E005: NaN/Infinity/overflow during a run names the block/step and stops — check params (division, power, integration) and extreme inputs.",
+          "PRC-E006: DoS caps on blocks/steps/duration exceeded — shorten the duration or raise stepMs; caps protect the shared server.",
+          "PRC-E007/PRC-E009: DSL golden hash/timeline mismatch or missing golden — the pack is blocked on install/enable; repackage from reviewed source."
+      ],
+      "limits": [
+          "Read-only screen: no YAML editing/canvas here; write graphs via file, PUT /api/v1/process (engineer, etag) or CLI validate/run.",
+          "Step-tests write no devices and never enter journal/FAT/training; links are declarative only, not executed.",
+          "HeatExchanger assumes equal heat-capacity rates and PowerLawResistance bed is a dimensionless resistance factor — simple models needing calibration."
+      ]
+  },
+  "process-workflow": {
+      "title": "Workflow: author process.yaml, package equipment DSL, calibrate",
+      "purpose": "How to create reusable process graphs + equipment DSL: write strict YAML, validate via CLI/API, hand-check one point, lock golden + hash, package into a pack and calibrate in the field before modelApproved.",
+      "when": "When starting a process model for a new project, adding an equipment model to a shared pack, or preparing calibration data with the process engineer.",
+      "steps": [
+          "Write plant/process.yaml: kind processGraph, stepMs/seed, declared inputs with units, wired blocks, outputs with units, links if needed; global $name params and 500ms|4s|2m durations work for time params.",
+          "Check with vcs process validate <project> (exit 0/2/3) or POST /api/v1/process/validate; fix every PRC-E010 algebraic loop and PRC-E011 unit issue before running.",
+          "Hand-compute one checkpoint (e.g. a first-order lag reaches 63.2% of a step after 1 tau) and compare with vcs process run --until 5s --input name=value / the UI step-test.",
+          "Equipment DSL: write equipment-models/<model>.yaml with kind equipmentModelDsl (roles/params/state/faults/observables/transitions/equations) plus a hand-computed/code-compared golden timeline and canonical hash; check with vcs process golden <file|pack>.",
+          "Package the DSL into a pack (provides equipmentModels) via Library Manager/CLI packs; the validator runs the golden on install/enable — failure blocks, never edit expect just to go green.",
+          "Calibrate: record parameter sources (datasheet/field measurement/estimate), compare model response with real data, and only propose modelApproved when the process engineer signs off."
+      ],
+      "statuses": [
+          "The golden hash locks model + expect together: hand-editing either without updating the hash yields PRC-E007 on install/enable/golden run.",
+          "Descriptive catalog files with kind equipmentModel (P6.5.1) do not execute and need no golden; only kind equipmentModelDsl runs.",
+          "Sample motor/valve DSLs are timeline-compared against the code models but do not replace the 9 plant models in simulation yet."
+      ],
+      "errors": [
+          "PRC-E001: strict YAML/schema — unknown keys, aliases/anchors/custom tags, duplicate keys and .nan/.inf are rejected; check field spelling.",
+          "PRC-E003/PRC-E004: params out of range or impure Expr/StateMachine expressions (history/eng/@ALM forbidden) — move stateful logic into StateMachine blocks/DSL transitions.",
+          "PRC-E008: DSL semantic errors (output role without expr, duplicate variables, set on non-state, wrong expr type) — fix the definition, do not loosen the validator."
+      ],
+      "limits": [
+          "No pack PKI yet: golden hash + SHA256SUMS + lock edited together still pass — install packs only from trusted sources (PCK-W001).",
+          "Code-model fault injection params (stuckAtPos pct, slowTravel factor) are expressed as DSL params or freeze-at-current-position — document the limit in the pack README.",
+          "An uncalibrated model is not FAT/official-training material even when its golden passes; the golden only proves the DSL matches the locked timeline."
+      ]
+  },
 };

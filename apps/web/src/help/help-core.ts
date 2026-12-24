@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics' || id === 'libraries'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics' || id === 'libraries' || id === 'process'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'overview-libraries', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'overview-libraries', 'overview-process', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -224,6 +224,18 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     ['PCK-E003', 'PCK-E006', 'PCK-E008', 'PCK-E010', 'PCK-W001'],
     ['overview-libraries', 'libraries', 'overview-training'],
     ['/p/:p/libraries', '/p/:p/training', '/help']),
+  topic('overview-process', 'model', [], ['tổng quan quá trình', 'process overview', 'process kit', 'equipment dsl', 'mô hình quá trình', 'khối quá trình', 'modelApproved'],
+    ['PRC-W001'], ['process', 'process-workflow', 'overview-libraries', 'model-equipment'], ['/p/:p/model/process', '/p/:p/libraries', '/help']),
+  topic('process', 'model', ['/p/:p/model/process'],
+    ['process kit', 'đồ thị khối', 'process.yaml', 'step-test', 'probe khối', 'vòng đại số', 'algebraic loop', 'đơn vị khối', 'seed noise', 'equipment dsl', 'golden timeline', 'motor_dol_dsl', 'valve_onoff_dsl', 'chưa modelApproved'],
+    ['PRC-E001', 'PRC-E002', 'PRC-E003', 'PRC-E004', 'PRC-E005', 'PRC-E006', 'PRC-E007', 'PRC-E008', 'PRC-E009', 'PRC-E010', 'PRC-E011', 'PRC-W001', 'PRC-W002', 'PRC-W003'],
+    ['overview-process', 'process-workflow', 'libraries', 'model-equipment'],
+    ['/p/:p/libraries', '/p/:p/model/equipment', '/help']),
+  topic('process-workflow', 'model', [],
+    ['viết process.yaml', 'thêm khối quá trình', 'hiệu chỉnh mô hình', 'calibration process', 'vcs process validate', 'vcs process run', 'vcs process golden', 'đóng gói equipment dsl', 'golden hash'],
+    ['PRC-E007', 'PRC-E009', 'PRC-E010', 'PRC-E011', 'PRC-W001', 'PRC-W002'],
+    ['overview-process', 'process', 'libraries-workflow'],
+    ['/p/:p/model/process', '/p/:p/libraries', '/help']),
 ];
 
 /** Route placeholder (chưa có màn thật) được miễn Help kèm lý do phase. */
@@ -231,7 +243,6 @@ export const HELP_ROUTE_EXEMPTIONS: Record<string, string> = {
   '/p/:p/data/equipment': 'placeholder P6.1.2 — Help khi màn thật ra',
   '/p/:p/data/requirements': 'placeholder P6.1.2 — Help khi màn thật ra',
   '/p/:p/data/*': 'placeholder catch-all M6.1',
-  '/p/:p/model/process': 'placeholder P6.5.2 (M6.5)',
   '/p/:p/model/studio': 'placeholder P6.5.3 (M6.5)',
   '/p/:p/model/calibration': 'placeholder P6.5.4 (M6.5)',
   '/p/:p/model/tuning': 'placeholder P6.5.5 (M6.5)',
