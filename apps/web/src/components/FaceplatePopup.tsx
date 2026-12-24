@@ -20,6 +20,7 @@ import { fetchHistory, fetchTrendsConfig } from '../api/trends.js';
 import { t, type Lang } from '../i18n/index.js';
 import { subscribeRunTags, useRunStore } from '../run/run-store.js';
 import { shellCommand } from '../shell/shell-connection.js';
+import { useSharedSelectionStore } from '../selection/selection-store.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { buttonClassName } from '../ui/Button.js';
@@ -58,6 +59,14 @@ export function FaceplatePopup(props: FaceplatePopupProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
+  // Selection dùng chung (P6.6.3 Q1): mở faceplate/HMI thiết bị ->
+  // twin chọn node khớp thiết bị, Watch tô sáng tag thiết bị. Chỉ
+  // trạng thái xem client, không ghi tag/journal.
+  useEffect(() => {
+    useSharedSelectionStore
+      .getState()
+      .setSelection({ equipmentId }, 'faceplate');
+  }, [equipmentId]);
   useEffect(() => { closeRef.current?.focus(); }, []);
   useEffect(() => {
     let alive = true;

@@ -1,5 +1,6 @@
 // Renderer 3D twin bằng Three.js — @vcs/web (P6.6.1 + P6.6.2 scene
-// nhiều model/behaviors). File này CHỈ được dynamic import từ
+// nhiều model/behaviors + P6.6.3 tương tác isolate/ẩn/đo/bookmark
+// camera/label-hotspot sprite). File này CHỈ được dynamic import từ
 // TwinView khi mở màn twin có scene (chunk twin-3d lazy, trần riêng
 // check-bundle; shell/màn khác không tải three). Model byte từng
 // instance đã validate phía server (GLB tự chứa, không external
@@ -10,7 +11,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import type { TwinResolvedNodeDto, TwinSceneDto } from '@vcs/schemas';
+import type { TwinResolvedNodeDto, TwinSceneDto, TwinVec3 } from '@vcs/schemas';
 import {
   nextTwinQuality,
   twinCloneLocalTransform,
@@ -26,15 +27,37 @@ export interface TwinSceneCallbacks {
   onHover: (nodeId: string | null, clientX: number, clientY: number) => void;
   onStats: (fps: number, quality: TwinQuality, drawCalls: number) => void;
   onContextLost: () => void;
+  /** Click ở chế độ đo: điểm giao trên model + node khớp nếu có. */
+  onMeasurePoint?: (point: TwinVec3, nodeId: string | null) => void;
+}
+
+export interface TwinViewFilter {
+  /** null/rỗng = không isolate node. */
+  isolatedNodeIds: ReadonlySet<string> | null;
+  hiddenNodeIds: ReadonlySet<string>;
+  isolatedInstanceId: string | null;
+}
+
+export interface TwinCameraState {
+  position: TwinVec3;
+  target: TwinVec3;
+  fov: number;
 }
 
 export interface TwinSceneHandle {
   setNodeColors: (colors: ReadonlyMap<string, string>) => void;
-  /** Behavior transform/màu blink đã tính tất định ở twin-core. */
+  /** Behavior transform/màu/nhãn đã tính tất định ở twin-core. */
   setBehaviorTransforms: (
     transforms: ReadonlyMap<string, TwinBehaviorNodeTransform>,
   ) => void;
   setSelected: (nodeId: string | null) => void;
+  /** Isolate/ẩn-hiện node-instance (trạng thái xem, P6.6.3 Q1). */
+  setViewFilter: (filter: TwinViewFilter) => void;
+  setMeasureMode: (enabled: boolean) => void;
+  setMeasurePoints: (a: TwinVec3 | null, b: TwinVec3 | null) => void;
+  getCamera: () => TwinCameraState;
+  setCamera: (camera: TwinCameraState) => void;
+  getNodeWorldPosition: (nodeId: string) => TwinVec3 | null;
   dispose: () => void;
 }
 
@@ -50,9 +73,11 @@ interface TintTarget {
     baseScale: THREE.Vector3;
   };
   object: THREE.Object3D;
-  /** Góc/scale gốc của object (behavior cộng/nhân lên trên). */
+  /** Góc/scale/vị trí gốc của object (behavior cộng/nhân lên trên). */
   baseRotation: THREE.Euler;
   baseScale: THREE.Vector3;
+  basePosition: THREE.Vector3;
+  instanceId: string;
 }
 
 function isMesh(object: THREE.Object3D): object is THREE.Mesh {
@@ -354,6 +379,8 @@ export async function mountTwinScene(
           object: instanced,
           baseRotation: new THREE.Euler(),
           baseScale: new THREE.Vector3(1, 1, 1),
+          basePosition: base.clone(),
+          instanceId,
         });
       });
       instanced.instanceMatrix.needsUpdate = true;
@@ -381,6 +408,8 @@ export async function mountTwinScene(
           object: mesh,
           baseRotation: mesh.rotation.clone(),
           baseScale: mesh.scale.clone(),
+          basePosition: mesh.position.clone(),
+          instanceId: node.modelInstance ?? firstInstanceId,
         });
         registerPick(mesh, node.id);
         return;
@@ -401,6 +430,8 @@ export async function mountTwinScene(
         object,
         baseRotation: object.rotation.clone(),
         baseScale: object.scale.clone(),
+        basePosition: object.position.clone(),
+        instanceId: node.modelInstance ?? instanceId,
       });
       registerPick(object, node.id);
     });
@@ -411,18 +442,57 @@ export async function mountTwinScene(
   selection.visible = false;
   scene.add(selection);
 
+  // Trạng thái xem P6.6.3: isolate/ẩn tay + visibility behavior +
+  // chế độ đo. Node ẩn không pick/hover được (raycaster không tự bỏ
+  // object visible=false nên lọc tường minh theo effectiveVisible).
+  let viewFilter: TwinViewFilter = {
+    isolatedNodeIds: null,
+    hiddenNodeIds: new Set<string>(),
+    isolatedInstanceId: null,
+  };
+  let behaviorTransforms: ReadonlyMap<string, TwinBehaviorNodeTransform> =
+    new Map();
+  let measureMode = false;
+  const effectiveVisible = (target: TintTarget): boolean => {
+    if (behaviorTransforms.get(target.nodeId)?.visible === false) return false;
+    if (viewFilter.hiddenNodeIds.has(target.nodeId)) return false;
+    const isolated = viewFilter.isolatedNodeIds;
+    if (isolated !== null && isolated.size > 0 && !isolated.has(target.nodeId)) {
+      return false;
+    }
+    if (
+      viewFilter.isolatedInstanceId !== null &&
+      target.instanceId !== viewFilter.isolatedInstanceId
+    ) {
+      return false;
+    }
+    return true;
+  };
+  // Đường đo + marker 2 điểm (ẩn tới khi có đủ điểm).
+  const measureGeometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(),
+    new THREE.Vector3(),
+  ]);
+  const measureLine = new THREE.Line(
+    measureGeometry,
+    new THREE.LineBasicMaterial({ color: 0xff8c00 }),
+  );
+  measureLine.visible = false;
+  scene.add(measureLine);
+  const measureMarkers = [0, 1].map(() => {
+    const marker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.06, 12, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff8c00 }),
+    );
+    marker.visible = false;
+    scene.add(marker);
+    return marker;
+  });
+
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let hovered: string | null = null;
-  const pickAt = (event: PointerEvent): string | null => {
-    const rect = renderer.domElement.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return null;
-    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(pickObjects, false);
-    const hit = hits[0];
-    if (hit === undefined) return null;
+  const nodeIdOfHit = (hit: THREE.Intersection): string | null => {
     if (hit.object instanceof THREE.InstancedMesh && hit.instanceId !== undefined) {
       for (const target of targets.values()) {
         if (target.instanced?.mesh === hit.object && target.instanced.index === hit.instanceId) {
@@ -433,6 +503,30 @@ export async function mountTwinScene(
     }
     return pickNodeByObject.get(hit.object) ?? null;
   };
+  const pickHitAt = (
+    event: PointerEvent,
+  ): { nodeId: string | null; point: TwinVec3 } | null => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pickObjects, false);
+    for (const hit of hits) {
+      const nodeId = nodeIdOfHit(hit);
+      if (nodeId !== null) {
+        const target = targets.get(nodeId);
+        if (target === undefined || !effectiveVisible(target)) continue;
+      }
+      return {
+        nodeId,
+        point: [hit.point.x, hit.point.y, hit.point.z],
+      };
+    }
+    return null;
+  };
+  const pickAt = (event: PointerEvent): string | null =>
+    pickHitAt(event)?.nodeId ?? null;
   // Raycast geometry lớn (tới 1M tam giác) mỗi pointermove là đóng
   // băng UI: throttle 50 ms + trailing event cuối thắng.
   let lastPickAt = 0;
@@ -466,6 +560,11 @@ export async function mountTwinScene(
     }
   };
   const onClick = (event: PointerEvent): void => {
+    if (measureMode && callbacks.onMeasurePoint !== undefined) {
+      const hit = pickHitAt(event);
+      if (hit !== null) callbacks.onMeasurePoint(hit.point, hit.nodeId);
+      return;
+    }
     const nodeId = pickAt(event);
     if (nodeId !== null) callbacks.onPick(nodeId);
   };
@@ -525,8 +624,6 @@ export async function mountTwinScene(
   // Màu trạng thái + behavior blink/transform áp chung một đường:
   // blinkColor (pha bật) thắng màu trạng thái, pha tắt trả màu gốc.
   let stateColors: ReadonlyMap<string, string> = new Map();
-  let behaviorTransforms: ReadonlyMap<string, TwinBehaviorNodeTransform> =
-    new Map();
   let selectedNodeId: string | null = null;
   const paint = (): void => {
     for (const target of targets.values()) {
@@ -550,6 +647,90 @@ export async function mountTwinScene(
       }
     }
   };
+  // Sprite nhãn label/hotspot: canvas fillText text thuần (không
+  // HTML/innerHTML), hotspot thắng label khi cả hai cùng node. Text
+  // đổi mới vẽ lại texture; node ẩn/isolate thì sprite ẩn theo.
+  interface LabelSprite {
+    sprite: THREE.Sprite;
+    texture: THREE.CanvasTexture;
+    text: string;
+    color: string;
+  }
+  const labelSprites = new Map<string, LabelSprite>();
+  const drawLabelSprite = (text: string, color: string): THREE.CanvasTexture => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx !== null) {
+      ctx.fillStyle = 'rgba(24, 32, 44, 0.88)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let fontSize = 46;
+      ctx.font = `600 ${String(fontSize)}px sans-serif`;
+      while (ctx.measureText(text).width > canvas.width - 32 && fontSize > 18) {
+        fontSize -= 4;
+        ctx.font = `600 ${String(fontSize)}px sans-serif`;
+      }
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width - 32);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  };
+  const removeLabelSprite = (nodeId: string): void => {
+    const existing = labelSprites.get(nodeId);
+    if (existing === undefined) return;
+    scene.remove(existing.sprite);
+    existing.texture.dispose();
+    existing.sprite.material.dispose();
+    labelSprites.delete(nodeId);
+  };
+  const syncLabelSprite = (
+    target: TintTarget,
+    behavior: TwinBehaviorNodeTransform | undefined,
+    visible: boolean,
+  ): void => {
+    const text = behavior?.hotspotText ?? behavior?.labelText;
+    if (text === undefined || text === '' || !visible) {
+      const existing = labelSprites.get(target.nodeId);
+      if (existing !== undefined) existing.sprite.visible = false;
+      if (text === undefined) removeLabelSprite(target.nodeId);
+      return;
+    }
+    const color = behavior?.hotspotColor ?? '#5b7fa6';
+    let entry = labelSprites.get(target.nodeId);
+    if (entry === undefined || entry.text !== text || entry.color !== color) {
+      removeLabelSprite(target.nodeId);
+      const texture = drawLabelSprite(text, color);
+      const sprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true }),
+      );
+      sprite.scale.set(1.8, 0.45, 1);
+      sprite.renderOrder = 10;
+      scene.add(sprite);
+      entry = { sprite, texture, text, color };
+      labelSprites.set(target.nodeId, entry);
+    }
+    const world = new THREE.Vector3();
+    if (target.instanced !== undefined) {
+      world.copy(target.instanced.basePosition);
+      const offset = behavior?.positionOffsetM;
+      world.x += offset?.x ?? 0;
+      world.y += offset?.y ?? 0;
+      world.z += offset?.z ?? 0;
+    } else {
+      target.object.getWorldPosition(world);
+    }
+    entry.sprite.position.set(world.x, world.y + 1.15, world.z);
+    entry.sprite.visible = true;
+  };
+
   const applyBehaviors = (): void => {
     const matrix = new THREE.Matrix4();
     const behaviorQuat = new THREE.Quaternion();
@@ -557,7 +738,9 @@ export async function mountTwinScene(
     for (const target of targets.values()) {
       const behavior = behaviorTransforms.get(target.nodeId);
       const rotation = behavior?.rotationDeg;
+      const offset = behavior?.positionOffsetM;
       const scaleY = behavior?.scaleY ?? 1;
+      const visible = effectiveVisible(target);
       if (target.instanced !== undefined) {
         behaviorEuler.set(
           THREE.MathUtils.degToRad(rotation?.x ?? 0),
@@ -565,18 +748,30 @@ export async function mountTwinScene(
           THREE.MathUtils.degToRad(rotation?.z ?? 0),
         );
         behaviorQuat.setFromEuler(behaviorEuler);
+        const position = target.instanced.basePosition.clone();
+        position.x += offset?.x ?? 0;
+        position.y += offset?.y ?? 0;
+        position.z += offset?.z ?? 0;
         matrix.compose(
-          target.instanced.basePosition,
+          position,
           target.instanced.baseQuaternion.clone().multiply(behaviorQuat),
-          new THREE.Vector3(
-            target.instanced.baseScale.x,
-            target.instanced.baseScale.y * scaleY,
-            target.instanced.baseScale.z,
-          ),
+          visible
+            ? new THREE.Vector3(
+                target.instanced.baseScale.x,
+                target.instanced.baseScale.y * scaleY,
+                target.instanced.baseScale.z,
+              )
+            : new THREE.Vector3(0, 0, 0),
         );
         target.instanced.mesh.setMatrixAt(target.instanced.index, matrix);
         target.instanced.mesh.instanceMatrix.needsUpdate = true;
       } else {
+        target.object.visible = visible;
+        target.object.position.set(
+          target.basePosition.x + (offset?.x ?? 0),
+          target.basePosition.y + (offset?.y ?? 0),
+          target.basePosition.z + (offset?.z ?? 0),
+        );
         target.object.rotation.set(
           target.baseRotation.x + THREE.MathUtils.degToRad(rotation?.x ?? 0),
           target.baseRotation.y + THREE.MathUtils.degToRad(rotation?.y ?? 0),
@@ -588,12 +783,20 @@ export async function mountTwinScene(
           target.baseScale.z,
         );
       }
+      syncLabelSprite(target, behavior, visible);
     }
     paint();
     if (selectedNodeId !== null) {
       const target = targets.get(selectedNodeId);
-      if (target !== undefined && target.instanced === undefined) {
+      if (
+        target !== undefined &&
+        target.instanced === undefined &&
+        effectiveVisible(target)
+      ) {
         selection.setFromObject(target.object);
+        selection.visible = true;
+      } else if (target !== undefined && !effectiveVisible(target)) {
+        selection.visible = false;
       }
     }
   };
@@ -614,12 +817,71 @@ export async function mountTwinScene(
         return;
       }
       const target = targets.get(nodeId);
-      if (target === undefined) {
+      if (target === undefined || !effectiveVisible(target)) {
         selection.visible = false;
         return;
       }
       selection.setFromObject(target.object);
       selection.visible = true;
+    },
+    setViewFilter(filter) {
+      viewFilter = filter;
+      applyBehaviors();
+    },
+    setMeasureMode(enabled) {
+      measureMode = enabled;
+      renderer.domElement.style.cursor = enabled ? 'crosshair' : '';
+    },
+    setMeasurePoints(a, b) {
+      const points = [a, b];
+      points.forEach((point, i) => {
+        const marker = measureMarkers[i] as THREE.Mesh;
+        if (point === null) {
+          marker.visible = false;
+        } else {
+          marker.position.set(point[0], point[1], point[2]);
+          marker.visible = true;
+        }
+      });
+      if (a !== null && b !== null) {
+        measureGeometry.setFromPoints([
+          new THREE.Vector3(a[0], a[1], a[2]),
+          new THREE.Vector3(b[0], b[1], b[2]),
+        ]);
+        measureLine.visible = true;
+      } else {
+        measureLine.visible = false;
+      }
+    },
+    getCamera() {
+      return {
+        position: [camera.position.x, camera.position.y, camera.position.z],
+        target: [controls.target.x, controls.target.y, controls.target.z],
+        fov: camera.fov,
+      };
+    },
+    setCamera(next) {
+      camera.position.set(next.position[0], next.position[1], next.position[2]);
+      controls.target.set(next.target[0], next.target[1], next.target[2]);
+      camera.fov = next.fov;
+      camera.updateProjectionMatrix();
+      controls.update();
+    },
+    getNodeWorldPosition(nodeId) {
+      const target = targets.get(nodeId);
+      if (target === undefined) return null;
+      if (target.instanced !== undefined) {
+        const offset = behaviorTransforms.get(nodeId)?.positionOffsetM;
+        const base = target.instanced.basePosition;
+        return [
+          base.x + (offset?.x ?? 0),
+          base.y + (offset?.y ?? 0),
+          base.z + (offset?.z ?? 0),
+        ];
+      }
+      const world = new THREE.Vector3();
+      target.object.getWorldPosition(world);
+      return [world.x, world.y, world.z];
     },
     dispose() {
       disposed = true;
@@ -649,6 +911,13 @@ export async function mountTwinScene(
           }
         }
       });
+      for (const nodeId of [...labelSprites.keys()]) removeLabelSprite(nodeId);
+      measureGeometry.dispose();
+      (measureLine.material as THREE.Material).dispose();
+      for (const marker of measureMarkers) {
+        marker.geometry.dispose();
+        (marker.material as THREE.Material).dispose();
+      }
       selection.geometry.dispose();
       (selection.material as THREE.Material).dispose();
       renderer.dispose();

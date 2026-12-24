@@ -1,10 +1,11 @@
 // Logic hiển thị twin thuần phía web — @vcs/web (P6.6.1 Q2/Q3 +
-// P6.6.2 behavior mirror). Web không import @vcs/twin (depcheck
-// web-deps: schemas/expr/hmi) nên suy trạng thái/chất lượng/behavior
-// ở đây là bản mirror nhỏ của packages/twin/src/state.ts +
-// behavior.ts — cùng bảng tính tay, test hai phía khóa cùng kỳ vọng
-// (docs/plans/P6.6.2.md mục 3.2, OQ-679). Đổi ngữ nghĩa phải sửa cả
-// lõi + file này + test.
+// P6.6.2 behavior mirror + P6.6.3 behaviors mở rộng/rotate tích
+// phân/đo). Web không import @vcs/twin (depcheck web-deps:
+// schemas/expr/hmi) nên suy trạng thái/chất lượng/behavior/đo ở đây
+// là bản mirror của packages/twin/src/state.ts + behavior.ts +
+// interaction.ts — cùng bảng tính tay, test hai phía khóa cùng kỳ
+// vọng mọi behavior (docs/plans/P6.6.3.md mục 3, OQ-679). Đổi ngữ
+// nghĩa phải sửa cả lõi + file này + test hai phía.
 import {
   TWIN_ALARM_BLINK_DEFAULT_COLOR,
   type TagValue,
@@ -140,19 +141,26 @@ export function webglAvailable(): boolean {
   }
 }
 
-// ---- Behavior read-only mirror (P6.6.2 Q3, OQ-679) ----
-// Bản mirror của packages/twin/src/behavior.ts: cùng bảng tính tay
-// docs/plans/P6.6.2.md mục 3.2, test hai phía khóa cùng kỳ vọng.
-// Tính thuần từ simTimeMs + tag/alarm, không Date.now/Math.random;
-// đầu vào hỏng cô lập từng behavior (problem TWN-W004), không
-// transform NaN. Đổi ngữ nghĩa phải sửa lõi + file này + test.
+// ---- Behavior read-only mirror (P6.6.2 Q3 + P6.6.3 Q2, OQ-679) ----
+// Bản mirror của packages/twin/src/behavior.ts + interaction.ts (đo):
+// cùng bảng tính tay docs/plans/P6.6.3.md mục 3, test hai phía khóa
+// cùng kỳ vọng (lõi twin-p663.test.ts + twin-core.test.ts). Tính thuần
+// từ simTimeMs + tag/alarm + lịch sử mẫu tốc độ rotate, không
+// Date.now/Math.random; đầu vào hỏng cô lập từng behavior (problem
+// TWN-W004), thiếu lịch sử rotate ghi chú TWN-W005, không transform
+// NaN. Đổi ngữ nghĩa phải sửa lõi + file này + test hai phía.
 export type TwinBehaviorAxis = 'x' | 'y' | 'z';
 
 export interface TwinBehaviorNodeTransform {
   rotationDeg?: Partial<Record<TwinBehaviorAxis, number>>;
+  positionOffsetM?: Partial<Record<TwinBehaviorAxis, number>>;
   scaleY?: number;
   blinkColor?: string;
   blinkOn?: boolean;
+  visible?: boolean;
+  labelText?: string;
+  hotspotText?: string;
+  hotspotColor?: string;
 }
 
 export interface TwinBehaviorResult {
@@ -160,7 +168,11 @@ export interface TwinBehaviorResult {
   node: string;
   kind: TwinBehaviorDef['kind'];
   value?: number;
+  accumulatedDeg?: number;
   blinkOn?: boolean;
+  visible?: boolean;
+  text?: string;
+  note?: string;
   problem?: string;
 }
 
@@ -169,9 +181,218 @@ export interface TwinBehaviorEvaluation {
   results: TwinBehaviorResult[];
 }
 
+export interface TwinRotateSpeedSample {
+  simTimeMs: number;
+  speedDegPerSec: number | null;
+}
+
+export interface TwinRotateIntegration {
+  angleDeg: number;
+  accumulatedDeg: number;
+  gapBeforeFirst: boolean;
+  invalidSegments: number;
+  invalidSamples: number;
+  currentInvalid: boolean;
+  problem?: string;
+}
+
+const MAX_SPEED = 3600;
+const MAX_ACCUMULATED = 1e12;
+const MAX_HISTORY_SAMPLES = 100_000;
+
 export function normalizeTwinAngleDeg(angleDeg: number): number {
   const wrapped = (((angleDeg + 180) % 360) + 360) % 360 - 180;
   return wrapped === 0 ? 0 : wrapped;
+}
+
+function validSpeed(speed: number | null): speed is number {
+  return speed !== null && Number.isFinite(speed) && Math.abs(speed) <= MAX_SPEED;
+}
+
+/** Tích phân rotate từng đoạn (mirror lõi, plan mục 3.2 tính tay). */
+export function integrateTwinRotate(
+  samples: readonly TwinRotateSpeedSample[],
+  simTimeMs: number,
+  phaseDeg: number,
+): TwinRotateIntegration {
+  const base: TwinRotateIntegration = {
+    angleDeg: normalizeTwinAngleDeg(phaseDeg),
+    accumulatedDeg: phaseDeg,
+    gapBeforeFirst: false,
+    invalidSegments: 0,
+    invalidSamples: 0,
+    currentInvalid: false,
+  };
+  if (!Number.isFinite(simTimeMs) || simTimeMs < 0 || !Number.isFinite(phaseDeg)) {
+    return { ...base, problem: 'simTime/phase rotate không hữu hạn' };
+  }
+  if (samples.length > MAX_HISTORY_SAMPLES) {
+    return {
+      ...base,
+      problem: `lịch sử rotate ${String(samples.length)} mẫu vượt trần ${String(MAX_HISTORY_SAMPLES)} mẫu`,
+    };
+  }
+  let invalidSamples = 0;
+  const usable: TwinRotateSpeedSample[] = [];
+  for (const sample of samples) {
+    if (!Number.isFinite(sample.simTimeMs) || sample.simTimeMs < 0) {
+      invalidSamples += 1;
+      continue;
+    }
+    usable.push(sample);
+  }
+  usable.sort((a, b) => a.simTimeMs - b.simTimeMs);
+  const deduped: TwinRotateSpeedSample[] = [];
+  for (const sample of usable) {
+    const last = deduped[deduped.length - 1];
+    if (last !== undefined && last.simTimeMs === sample.simTimeMs) {
+      deduped[deduped.length - 1] = sample;
+    } else {
+      deduped.push(sample);
+    }
+  }
+  const relevant = deduped.filter((s) => s.simTimeMs <= simTimeMs);
+  if (relevant.length === 0) {
+    return { ...base, gapBeforeFirst: true, invalidSamples };
+  }
+  let accumulated = phaseDeg;
+  let invalidSegments = 0;
+  for (let i = 0; i < relevant.length; i += 1) {
+    const sample = relevant[i] as TwinRotateSpeedSample;
+    const next = relevant[i + 1];
+    const end = Math.min(next?.simTimeMs ?? simTimeMs, simTimeMs);
+    const durationMs = end - sample.simTimeMs;
+    if (durationMs <= 0) continue;
+    if (!validSpeed(sample.speedDegPerSec)) {
+      invalidSegments += 1;
+      continue;
+    }
+    accumulated += (sample.speedDegPerSec * durationMs) / 1000;
+    if (!Number.isFinite(accumulated) || Math.abs(accumulated) > MAX_ACCUMULATED) {
+      return {
+        ...base,
+        gapBeforeFirst: (relevant[0]?.simTimeMs ?? 0) > 0,
+        invalidSegments,
+        invalidSamples,
+        problem: `tổng góc tích lũy vượt trần ±${String(MAX_ACCUMULATED)} độ — không modulo mất chính xác lặng`,
+      };
+    }
+  }
+  const lastSample = relevant[relevant.length - 1] as TwinRotateSpeedSample;
+  return {
+    angleDeg: normalizeTwinAngleDeg(accumulated),
+    accumulatedDeg: accumulated === 0 ? 0 : accumulated,
+    gapBeforeFirst: (relevant[0]?.simTimeMs ?? 0) > 0,
+    invalidSegments,
+    invalidSamples,
+    currentInvalid: !validSpeed(lastSample.speedDegPerSec),
+  };
+}
+
+/** Định dạng giá trị label tất định (mirror lõi). */
+export function formatTwinLabelValue(value: TagValue): string | undefined {
+  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) return undefined;
+    if (Number.isInteger(value)) return String(value);
+    return value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  let out = '';
+  const sliced = value.slice(0, 200);
+  for (let i = 0; i < sliced.length; i += 1) {
+    const code = sliced.charCodeAt(i);
+    out += code < 0x20 || code === 0x7f ? ' ' : sliced.charAt(i);
+  }
+  return out;
+}
+
+/**
+ * Đo khoảng cách 2 điểm (mirror lõi interaction.ts): 3-4-5 tỉ lệ 1
+ * -> 5 m; điểm/tỉ lệ hỏng -> problem TWN-E009, không số giả.
+ */
+export function measureTwinDistance(
+  a: readonly number[],
+  b: readonly number[],
+  metersPerUnit: number,
+): { distanceUnits?: number; distanceMeters?: number; problem?: string } {
+  for (const [label, point] of [
+    ['điểm A', a],
+    ['điểm B', b],
+  ] as const) {
+    if (point.length !== 3) {
+      return { problem: `TWN-E009 ${label} phải có đúng 3 tọa độ [x, y, z]` };
+    }
+    for (const coord of point) {
+      if (!Number.isFinite(coord) || Math.abs(coord) > 100_000) {
+        return {
+          problem: `TWN-E009 ${label} tọa độ ${String(coord)} không hữu hạn/vượt trần ±100000`,
+        };
+      }
+    }
+  }
+  if (!Number.isFinite(metersPerUnit) || metersPerUnit <= 0 || metersPerUnit > 1_000_000) {
+    return {
+      problem: `TWN-E009 tỉ lệ metersPerUnit ${String(metersPerUnit)} phải trong (0, 1000000]`,
+    };
+  }
+  const dx = (b[0] as number) - (a[0] as number);
+  const dy = (b[1] as number) - (a[1] as number);
+  const dz = (b[2] as number) - (a[2] as number);
+  const distanceUnits = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const distanceMeters = distanceUnits * metersPerUnit;
+  if (!Number.isFinite(distanceUnits) || !Number.isFinite(distanceMeters)) {
+    return { problem: 'TWN-E009 khoảng cách tính ra không hữu hạn' };
+  }
+  return { distanceUnits, distanceMeters };
+}
+
+/** Parse điểm đo nhập tay "x, y, z" (mirror lõi). */
+export function parseTwinMeasurePoint(
+  text: string,
+): { point?: TwinVec3; problem?: string } {
+  const parts = text.split(/[,\s]+/).filter((p) => p !== '');
+  const nums = parts.map((p) => Number(p));
+  if (parts.length !== 3 || nums.some((n) => !Number.isFinite(n))) {
+    return {
+      problem: `TWN-E009 điểm đo '${text}' phải là 3 số hữu hạn dạng "x, y, z"`,
+    };
+  }
+  const point: TwinVec3 = [nums[0] as number, nums[1] as number, nums[2] as number];
+  const check = measureTwinDistance(point, point, 1);
+  if (check.problem !== undefined) return { problem: check.problem };
+  return { point };
+}
+
+/**
+ * Cập nhật lịch sử quan sát tốc độ rotate (web): nén đoạn cùng tốc
+ * độ, simTime lùi rồi chạy lại thì cắt nhánh mẫu tương lai từ điểm
+ * đó (timeline mới thắng — restart/scrub tất định theo chuỗi quan
+ * sát). Trả mảng mới khi đổi, nguyên mảng khi không đổi.
+ */
+export function observeTwinRotateSpeed(
+  history: readonly TwinRotateSpeedSample[],
+  simTimeMs: number,
+  speedDegPerSec: number | null,
+): TwinRotateSpeedSample[] {
+  if (!Number.isFinite(simTimeMs) || simTimeMs < 0) return [...history];
+  const kept = history.filter((s) => s.simTimeMs < simTimeMs);
+  const sameTime = history.find((s) => s.simTimeMs === simTimeMs);
+  if (sameTime !== undefined && sameTime.speedDegPerSec === speedDegPerSec) {
+    // Cùng mẫu tại thời điểm này và không mẫu tương lai mâu thuẫn:
+    // giữ nguyên (scrub về đúng điểm đã ghi).
+    if (history.every((s) => s.simTimeMs <= simTimeMs)) return [...history];
+    return [...kept, sameTime];
+  }
+  const last = kept[kept.length - 1];
+  if (
+    sameTime === undefined &&
+    last !== undefined &&
+    last.speedDegPerSec === speedDegPerSec &&
+    history.every((s) => s.simTimeMs <= simTimeMs)
+  ) {
+    return [...history];
+  }
+  return [...kept, { simTimeMs, speedDegPerSec }];
 }
 
 export function evaluateTwinBehaviors(
@@ -180,6 +401,8 @@ export function evaluateTwinBehaviors(
     simTimeMs: number;
     tagValues: ReadonlyMap<string, TagValue>;
     alarmActive: ReadonlySet<string>;
+    rotateHistory?: ReadonlyMap<string, readonly TwinRotateSpeedSample[]>;
+    lang?: 'vi' | 'en';
   },
 ): TwinBehaviorEvaluation {
   const transforms = new Map<string, TwinBehaviorNodeTransform>();
@@ -224,31 +447,89 @@ export function evaluateTwinBehaviors(
     }
     return value;
   };
+  const boolSource = (
+    behavior: TwinBehaviorDef & { alarmId?: string | undefined; tag?: string | undefined },
+  ): boolean | undefined => {
+    if (behavior.alarmId !== undefined) return input.alarmActive.has(behavior.alarmId);
+    if (behavior.tag !== undefined) {
+      const value = input.tagValues.get(behavior.tag);
+      if (value === undefined) {
+        isolate(behavior, `tag '${behavior.tag}' chưa có giá trị`);
+        return undefined;
+      }
+      if (typeof value !== 'boolean') {
+        isolate(behavior, `tag '${behavior.tag}' cần Bool`);
+        return undefined;
+      }
+      return value;
+    }
+    isolate(behavior, `thiếu alarmId/tag nguồn ${behavior.kind}`);
+    return undefined;
+  };
   for (const behavior of behaviors) {
     switch (behavior.kind) {
       case 'rotate': {
-        let speed = behavior.speedDegPerSec;
-        if (behavior.tag !== undefined) {
-          speed = numericTag(behavior, behavior.tag);
-          if (speed === undefined) continue;
+        const phase = behavior.phaseDeg ?? 0;
+        if (behavior.tag === undefined) {
+          const speed = behavior.speedDegPerSec;
+          if (speed === undefined || !validSpeed(speed)) {
+            isolate(behavior, 'thiếu tốc độ quay hằng hợp lệ');
+            continue;
+          }
+          const accumulated = phase + (speed * simTimeMs) / 1000;
+          if (!Number.isFinite(accumulated) || Math.abs(accumulated) > MAX_ACCUMULATED) {
+            isolate(behavior, 'tổng góc quay vượt trần tích lũy');
+            continue;
+          }
+          const angle = normalizeTwinAngleDeg(accumulated);
+          const entry = target(behavior.node);
+          entry.rotationDeg = { ...entry.rotationDeg, [behavior.axis]: angle };
+          results.push({
+            behaviorId: behavior.id, node: behavior.node, kind: behavior.kind,
+            value: angle, accumulatedDeg: accumulated === 0 ? 0 : accumulated,
+          });
+          break;
         }
-        if (speed === undefined || !Number.isFinite(speed) || Math.abs(speed) > 3600) {
-          isolate(behavior, 'tốc độ quay thiếu/vượt trần ±3600 °/s');
+        const currentSpeed = numericTag(behavior, behavior.tag);
+        if (currentSpeed === undefined) continue;
+        if (Math.abs(currentSpeed) > MAX_SPEED) {
+          isolate(behavior, `tốc độ ${String(currentSpeed)} °/s vượt trần ±3600 °/s`);
           continue;
         }
-        const rawAngle = (behavior.phaseDeg ?? 0) + (speed * simTimeMs) / 1000;
-        if (!Number.isFinite(rawAngle)) {
-          isolate(behavior, 'góc quay không hữu hạn');
+        const history = input.rotateHistory?.get(behavior.id);
+        if (history === undefined || history.length === 0) {
+          const angle = normalizeTwinAngleDeg(phase);
+          const entry = target(behavior.node);
+          entry.rotationDeg = { ...entry.rotationDeg, [behavior.axis]: angle };
+          results.push({
+            behaviorId: behavior.id, node: behavior.node, kind: behavior.kind,
+            value: angle, accumulatedDeg: phase,
+            note: 'TWN-W005 chưa có lịch sử tốc độ — góc = phase',
+          });
+          break;
+        }
+        const integrated = integrateTwinRotate(history, simTimeMs, phase);
+        if (integrated.problem !== undefined) {
+          isolate(behavior, integrated.problem);
           continue;
         }
-        const angle = normalizeTwinAngleDeg(rawAngle);
+        const notes: string[] = [];
+        if (integrated.gapBeforeFirst) notes.push('TWN-W005 khoảng trước mẫu đầu tốc độ 0');
+        if (integrated.invalidSegments > 0 || integrated.invalidSamples > 0) {
+          notes.push(`TWN-W004 ${String(integrated.invalidSegments)} đoạn tốc độ hỏng tính 0`);
+        }
         const entry = target(behavior.node);
-        entry.rotationDeg = { ...entry.rotationDeg, [behavior.axis]: angle };
-        results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, value: angle });
+        entry.rotationDeg = { ...entry.rotationDeg, [behavior.axis]: integrated.angleDeg };
+        results.push({
+          behaviorId: behavior.id, node: behavior.node, kind: behavior.kind,
+          value: integrated.angleDeg, accumulatedDeg: integrated.accumulatedDeg,
+          ...(notes.length > 0 ? { note: notes.join('; ') } : {}),
+        });
         break;
       }
       case 'valve':
-      case 'tankLevel': {
+      case 'tankLevel':
+      case 'translate': {
         const value = numericTag(behavior, behavior.tag);
         if (value === undefined) continue;
         if (!(behavior.inputMax > behavior.inputMin)) {
@@ -268,6 +549,21 @@ export function evaluateTwinBehaviors(
           const entry = target(behavior.node);
           entry.rotationDeg = { ...entry.rotationDeg, [behavior.axis]: angle };
           results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, value: angle });
+        } else if (behavior.kind === 'translate') {
+          const offsetM = behavior.minOffsetM + fraction * (behavior.maxOffsetM - behavior.minOffsetM);
+          if (!Number.isFinite(offsetM) || Math.abs(offsetM) > 1000) {
+            isolate(behavior, 'offset translate không hữu hạn/vượt trần 1000 m');
+            continue;
+          }
+          const entry = target(behavior.node);
+          entry.positionOffsetM = {
+            ...entry.positionOffsetM,
+            [behavior.axis]: offsetM === 0 ? 0 : offsetM,
+          };
+          results.push({
+            behaviorId: behavior.id, node: behavior.node, kind: behavior.kind,
+            value: offsetM === 0 ? 0 : offsetM,
+          });
         } else {
           const scaleY = behavior.minScaleY + fraction * (behavior.maxScaleY - behavior.minScaleY);
           if (!Number.isFinite(scaleY) || scaleY <= 0) {
@@ -280,24 +576,8 @@ export function evaluateTwinBehaviors(
         break;
       }
       case 'alarmBlink': {
-        let active: boolean;
-        if (behavior.alarmId !== undefined) {
-          active = input.alarmActive.has(behavior.alarmId);
-        } else if (behavior.tag !== undefined) {
-          const value = input.tagValues.get(behavior.tag);
-          if (value === undefined) {
-            isolate(behavior, `tag '${behavior.tag}' chưa có giá trị`);
-            continue;
-          }
-          if (typeof value !== 'boolean') {
-            isolate(behavior, `tag '${behavior.tag}' cần Bool`);
-            continue;
-          }
-          active = value;
-        } else {
-          isolate(behavior, 'thiếu alarmId/tag');
-          continue;
-        }
+        const active = boolSource(behavior);
+        if (active === undefined) continue;
         const duty = (behavior.dutyPercent ?? 50) / 100;
         const phase = (simTimeMs % behavior.periodMs) / behavior.periodMs;
         const blinkOn = active && phase < duty;
@@ -306,6 +586,57 @@ export function evaluateTwinBehaviors(
         if (blinkOn) entry.blinkColor = behavior.color ?? TWIN_ALARM_BLINK_DEFAULT_COLOR;
         else delete entry.blinkColor;
         results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, blinkOn });
+        break;
+      }
+      case 'visibility': {
+        const active = boolSource(behavior);
+        if (active === undefined) continue;
+        const visible = (behavior.visibleWhen ?? 'active') === 'active' ? active : !active;
+        target(behavior.node).visible = visible;
+        results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, visible });
+        break;
+      }
+      case 'label': {
+        const value = input.tagValues.get(behavior.tag);
+        if (value === undefined) {
+          isolate(behavior, `tag '${behavior.tag}' chưa có giá trị`);
+          continue;
+        }
+        const formatted = formatTwinLabelValue(value);
+        if (formatted === undefined) {
+          isolate(behavior, `tag '${behavior.tag}' giá trị không hữu hạn — không nhãn giả`);
+          continue;
+        }
+        const withUnit =
+          behavior.unit !== undefined && behavior.unit !== '-'
+            ? `${formatted} ${behavior.unit}`
+            : formatted;
+        const text = behavior.template.replace('{value}', withUnit).slice(0, 500);
+        target(behavior.node).labelText = text;
+        results.push({ behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, text });
+        break;
+      }
+      case 'hotspot': {
+        const active = boolSource(behavior);
+        if (active === undefined) continue;
+        const entry = target(behavior.node);
+        if (!active) {
+          delete entry.hotspotText;
+          delete entry.hotspotColor;
+          results.push({
+            behaviorId: behavior.id, node: behavior.node, kind: behavior.kind, visible: false,
+          });
+          break;
+        }
+        const rawText =
+          typeof behavior.text === 'string' ? behavior.text : behavior.text[input.lang ?? 'vi'];
+        const text = (formatTwinLabelValue(rawText) ?? '').slice(0, 500);
+        entry.hotspotText = text;
+        entry.hotspotColor = behavior.color ?? TWIN_ALARM_BLINK_DEFAULT_COLOR;
+        results.push({
+          behaviorId: behavior.id, node: behavior.node, kind: behavior.kind,
+          visible: true, text,
+        });
         break;
       }
     }

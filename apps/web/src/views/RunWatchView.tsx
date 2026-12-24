@@ -27,6 +27,7 @@ import {
   type RunTagDef,
 } from '../run/run-store.js';
 import { useRunLayouts } from '../run/use-run-layouts.js';
+import { useSharedSelectionStore } from '../selection/selection-store.js';
 import { shellCommand } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Button } from '../ui/Button.js';
@@ -67,6 +68,11 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [addDrafts, setAddDrafts] = useState<Record<string, string>>({});
   const [faceplateId, setFaceplateId] = useState<string | null>(null);
+  // Selection dùng chung twin/Watch/faceplate (P6.6.3 Q1): chọn tag
+  // ở Watch -> twin chọn node khớp; chọn node twin -> hàng tag khớp
+  // tô sáng tại đây. Chỉ trạng thái xem, không ghi tag/journal.
+  const sharedTagName = useSharedSelectionStore((s) => s.tagName);
+  const sharedEquipmentId = useSharedSelectionStore((s) => s.equipmentId);
   const parentRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => subscribeRunTags(), []);
@@ -379,11 +385,17 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
         ? `${formatTagValue(rawToEngValue(value, def.scaling))}${def.scaling.unit !== undefined ? ` ${def.scaling.unit}` : ''}`
         : '—';
     const forcedNow = isForced(def);
+    const sharedSelected =
+      sharedTagName === def.name ||
+      (sharedTagName === null &&
+        sharedEquipmentId !== null &&
+        def.equipment === sharedEquipmentId);
     return (
       <div
-        className="grid items-center gap-2 px-3"
+        className={`grid items-center gap-2 px-3 ${sharedSelected ? 'bg-surface' : ''}`}
         style={{ gridTemplateColumns: 'minmax(180px,2fr) 110px 130px 90px 110px minmax(300px,3fr)' }}
         data-testid={`watch-row-${def.name}`}
+        data-shared-selected={sharedSelected ? 'true' : undefined}
         onContextMenu={(e) => {
           // Chuột phải Watch mở faceplate thiết bị (P6.4.5 HM-04).
           if (def.equipment !== undefined) {
@@ -393,7 +405,24 @@ export default function RunWatchView({ lang, projectId, navigate }: RouteViewPro
         }}
       >
         <span className="min-w-0 truncate">
-          <span className="font-mono font-semibold">{def.name}</span>
+          <button
+            type="button"
+            className="font-mono font-semibold underline-offset-2 hover:underline"
+            data-testid={`watch-select-${def.name}`}
+            aria-pressed={sharedSelected}
+            onClick={() => {
+              useSharedSelectionStore.getState().setSelection(
+                {
+                  tagName: def.name,
+                  equipmentId: def.equipment ?? null,
+                  twinNodeId: null,
+                },
+                'watch',
+              );
+            }}
+          >
+            {def.name}
+          </button>
           {def.equipment !== undefined && (
             <span className="text-sm text-muted">
               {' '}· {def.equipment}{def.role !== undefined ? `.${def.role}` : ''}

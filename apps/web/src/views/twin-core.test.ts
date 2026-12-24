@@ -1,13 +1,20 @@
-// Test twin-core web (P6.6.1): cùng bảng tính tay trạng thái với
-// packages/twin/src/state.ts — hai phía không được trôi ngữ nghĩa.
+// Test twin-core web (P6.6.1 + P6.6.3 mirror): cùng bảng tính tay
+// trạng thái/behavior/đo với packages/twin (state.ts/behavior.ts/
+// interaction.ts, twin-p663.test.ts) — hai phía không trôi ngữ nghĩa
+// (OQ-679). Số kỳ vọng tính tay độc lập, ghi phép tính.
 import { describe, expect, it } from 'vitest';
 import type { TwinResolvedNodeDto } from '@vcs/schemas';
 import type { AlarmViewItem } from '../api/alarms.js';
 import {
   evaluateTwinBehaviors,
+  formatTwinLabelValue,
   formatTwinValue,
+  integrateTwinRotate,
+  measureTwinDistance,
   nextTwinQuality,
   normalizeTwinAngleDeg,
+  observeTwinRotateSpeed,
+  parseTwinMeasurePoint,
   resolveTwinLabel,
   twinCatalogMatches,
   twinCloneLocalTransform,
@@ -213,5 +220,95 @@ describe('transform clone/instanced thuần (INFO gate P6.6.2)', () => {
       twinCloneLocalTransform({ position: [2, 0, 0] }, source, 1),
     );
     close(instanced.position, [4, 0, -4]);
+  });
+});
+
+describe('P6.6.3 mirror behavior moi + rotate tich phan + do (cung bang tinh tay loi)', () => {
+  it('translate/visibility/label/hotspot dung so tinh tay plan muc 3.1', () => {
+    const behaviors = [
+      { id: 'slide', kind: 'translate' as const, node: 'GATE', axis: 'x' as const, tag: 'OPEN_PCT', unit: '%', inputMin: 0, inputMax: 100, minOffsetM: -0.5, maxOffsetM: 1.5 },
+      { id: 'vis', kind: 'visibility' as const, node: 'LAMP', tag: 'FAULT' },
+      { id: 'lab', kind: 'label' as const, node: 'TANK', tag: 'LEVEL', unit: 'm', template: 'Muc {value}' },
+      { id: 'hot', kind: 'hotspot' as const, node: 'M01', tag: 'FAULT', text: { vi: 'Qua tai', en: 'Overload' }, color: '#ff0000' },
+    ];
+    const out = evaluateTwinBehaviors(behaviors, {
+      simTimeMs: 1000,
+      tagValues: new Map<string, number | boolean>([['OPEN_PCT', 25], ['FAULT', true], ['LEVEL', 2.5]]),
+      alarmActive: new Set<string>(),
+    });
+    // fraction 0.25 -> -0.5 + 0.25*2 = 0 m (cung loi).
+    expect(out.results.find((r) => r.behaviorId === 'slide')?.value).toBe(0);
+    expect(out.transforms.get('LAMP')?.visible).toBe(true);
+    expect(out.results.find((r) => r.behaviorId === 'lab')?.text).toBe('Muc 2.5 m');
+    expect(out.transforms.get('M01')?.hotspotText).toBe('Qua tai');
+    const off = evaluateTwinBehaviors(behaviors, {
+      simTimeMs: 1000,
+      tagValues: new Map<string, number | boolean>([['OPEN_PCT', 150], ['FAULT', false], ['LEVEL', Number.NaN]]),
+      alarmActive: new Set<string>(),
+    });
+    expect(off.results.find((r) => r.behaviorId === 'slide')?.value).toBe(1.5);
+    expect(off.transforms.get('LAMP')?.visible).toBe(false);
+    expect(off.results.find((r) => r.behaviorId === 'lab')?.problem).toContain('TWN-W004');
+    expect(off.transforms.get('M01')?.hotspotText).toBeUndefined();
+    expect(formatTwinLabelValue('<script>x</script>')).toBe('<script>x</script>');
+  });
+
+  it('rotate tich phan doan doi toc do/scrub/gap/doan hong/nhieu vong nhu loi', () => {
+    const history = [
+      { simTimeMs: 0, speedDegPerSec: 90 },
+      { simTimeMs: 2000, speedDegPerSec: -45 },
+    ];
+    // phase 10: T=2000 -> 190 -> -170; T=4000 -> 100; scrub 1000 -> 100.
+    expect(integrateTwinRotate(history, 2000, 10)).toMatchObject({ accumulatedDeg: 190, angleDeg: -170 });
+    expect(integrateTwinRotate(history, 4000, 10).angleDeg).toBe(100);
+    expect(integrateTwinRotate(history, 1000, 10).angleDeg).toBe(100);
+    expect(integrateTwinRotate([{ simTimeMs: 1000, speedDegPerSec: 90 }], 2000, 0))
+      .toMatchObject({ accumulatedDeg: 90, gapBeforeFirst: true });
+    const broken = [
+      { simTimeMs: 0, speedDegPerSec: 90 },
+      { simTimeMs: 1000, speedDegPerSec: null },
+      { simTimeMs: 2000, speedDegPerSec: 45 },
+    ];
+    expect(integrateTwinRotate(broken, 3000, 0).accumulatedDeg).toBe(135);
+    expect(integrateTwinRotate([{ simTimeMs: 0, speedDegPerSec: 360 }], 10_000, 30))
+      .toMatchObject({ accumulatedDeg: 3630, angleDeg: 30 });
+    const spin = [{ id: 'spin', kind: 'rotate' as const, node: 'SHAFT', axis: 'y' as const, tag: 'SPEED', phaseDeg: 30 }];
+    const noHistory = evaluateTwinBehaviors(spin, {
+      simTimeMs: 5000, tagValues: new Map([['SPEED', 90]]), alarmActive: new Set<string>(),
+    });
+    expect(noHistory.results[0]?.value).toBe(30);
+    expect(noHistory.results[0]?.note).toContain('TWN-W005');
+  });
+
+  it('observe lich su: nen doan cung toc do, scrub/restart cat nhanh tuong lai', () => {
+    let history = observeTwinRotateSpeed([], 0, 90);
+    history = observeTwinRotateSpeed(history, 1000, 90);
+    expect(history).toEqual([{ simTimeMs: 0, speedDegPerSec: 90 }]);
+    history = observeTwinRotateSpeed(history, 2000, -45);
+    expect(integrateTwinRotate(history, 4000, 10).accumulatedDeg).toBe(100);
+    // Scrub ve 1000 roi chay lai toc do khac: nhanh -45 tu 2000 bi cat.
+    const branched = observeTwinRotateSpeed(history, 1000, 0);
+    expect(branched).toEqual([
+      { simTimeMs: 0, speedDegPerSec: 90 },
+      { simTimeMs: 1000, speedDegPerSec: 0 },
+    ]);
+    // phase 10 + 90*1 + 0*3 = 100 tai T=4000 tren nhanh moi.
+    expect(integrateTwinRotate(branched, 4000, 10).accumulatedDeg).toBe(100);
+    // Restart ve 0 toc do moi: lich su cu bi thay han.
+    expect(observeTwinRotateSpeed(history, 0, 45)).toEqual([
+      { simTimeMs: 0, speedDegPerSec: 45 },
+    ]);
+  });
+
+  it('do 3-4-5 + ti le mm + diem/ti le hong TWN-E009 nhu loi', () => {
+    expect(measureTwinDistance([0, 0, 0], [3, 4, 0], 1)).toEqual({
+      distanceUnits: 5, distanceMeters: 5,
+    });
+    expect(measureTwinDistance([0, 0, 0], [3000, 4000, 0], 0.001).distanceMeters).toBe(5);
+    expect(measureTwinDistance([Number.NaN, 0, 0], [0, 0, 0], 1).problem).toContain('TWN-E009');
+    expect(measureTwinDistance([0, 0, 0], [1, 0, 0], 0).problem).toContain('TWN-E009');
+    expect(measureTwinDistance([0, 0, 0], [1, 0, 0], -1).problem).toContain('TWN-E009');
+    expect(parseTwinMeasurePoint('3, 4, 0').point).toEqual([3, 4, 0]);
+    expect(parseTwinMeasurePoint('a b c').problem).toContain('TWN-E009');
   });
 });

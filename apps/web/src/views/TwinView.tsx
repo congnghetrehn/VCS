@@ -1,5 +1,6 @@
 // Màn 3D twin read-only — @vcs/web (P6.6.1 + P6.6.2 mapping editor/
-// scene nhiều model/behaviors Q1–Q3=A).
+// scene nhiều model/behaviors + P6.6.3 tương tác đồng bộ chọn/
+// isolate/bookmark/đo + behaviors mở rộng/rotate tích phân Q1–Q3=A).
 // Chunk Three.js (twin-scene) chỉ dynamic import khi scene tồn tại
 // + WebGL khả dụng + không ép list: vắng twin.yaml/màn khác không
 // tải chunk 3D. Tag live qua WS topic tags hiện có, coalesce áp
@@ -13,17 +14,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   TagValue,
+  TwinBookmarkDef,
+  TwinBookmarksDto,
   TwinMappingAssignment,
   TwinMappingCatalogDto,
   TwinResolvedNodeDto,
   TwinSceneDto,
+  TwinVec3,
 } from '@vcs/schemas';
 import { fetchAlarms, type AlarmViewItem } from '../api/alarms.js';
 import {
   TwinApiError,
+  fetchTwinBookmarks,
   fetchTwinMappingCatalog,
   fetchTwinModel,
   fetchTwinScene,
+  putTwinBookmarks,
   putTwinMapping,
   putTwinYaml,
   validateTwinMapping,
@@ -33,6 +39,7 @@ import { FaceplatePopup } from '../components/FaceplatePopup.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { subscribeRunTags, useRunStore } from '../run/run-store.js';
+import { useSharedSelectionStore } from '../selection/selection-store.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { useSimStore } from '../store.js';
 import { Alert } from '../ui/Alert.js';
@@ -40,11 +47,15 @@ import { buttonClassName } from '../ui/Button.js';
 import {
   evaluateTwinBehaviors,
   formatTwinValue,
+  measureTwinDistance,
+  observeTwinRotateSpeed,
+  parseTwinMeasurePoint,
   resolveTwinLabel,
   twinCatalogMatches,
   twinNodeLive,
   webglAvailable,
   type TwinQuality,
+  type TwinRotateSpeedSample,
 } from './twin-core.js';
 import type { TwinSceneHandle } from './twin-scene.js';
 
@@ -104,6 +115,29 @@ export default function TwinView(props: RouteViewProps) {
   const [editorBusy, setEditorBusy] = useState(false);
   const [editorNotice, setEditorNotice] = useState<string | null>(null);
   const [validationDto, setValidationDto] = useState<TwinSceneDto | null>(null);
+  // Trạng thái xem P6.6.3: isolate/ẩn/bookmark/đo/lịch sử rotate.
+  // Chỉ hiển thị phía client + bookmark lưu server; không ghi
+  // tag/journal/lệnh, ref internal không có trong DTO vai thấp.
+  const [isolatedNodeIds, setIsolatedNodeIds] = useState<string[] | null>(null);
+  const [hiddenNodeIds, setHiddenNodeIds] = useState<string[]>([]);
+  const [isolatedInstanceId, setIsolatedInstanceId] = useState<string | null>(null);
+  const [bookmarksDto, setBookmarksDto] = useState<TwinBookmarksDto | null>(null);
+  const [bookmarkName, setBookmarkName] = useState('');
+  const [bookmarkInternal, setBookmarkInternal] = useState(false);
+  const [bookmarkNotice, setBookmarkNotice] = useState<string | null>(null);
+  const [bookmarkBusy, setBookmarkBusy] = useState(false);
+  const [measureAText, setMeasureAText] = useState('0, 0, 0');
+  const [measureBText, setMeasureBText] = useState('3, 4, 0');
+  const [measureClickMode, setMeasureClickMode] = useState(false);
+  const [measureNotice, setMeasureNotice] = useState<string | null>(null);
+  const measureNextRef = useRef<'A' | 'B'>('A');
+  const [rotateHistory, setRotateHistory] = useState<
+    ReadonlyMap<string, readonly TwinRotateSpeedSample[]>
+  >(new Map());
+  const sharedEquipmentId = useSharedSelectionStore((st) => st.equipmentId);
+  const sharedTagName = useSharedSelectionStore((st) => st.tagName);
+  const sharedTwinNodeId = useSharedSelectionStore((st) => st.twinNodeId);
+  const sharedSource = useSharedSelectionStore((st) => st.source);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<TwinSceneHandle | null>(null);
 
@@ -210,11 +244,126 @@ export default function TwinView(props: RouteViewProps) {
             .filter((a) => a.state === 'active-unack' || a.state === 'active-ack')
             .map((a) => a.id),
         ),
+        rotateHistory,
+        lang,
       }),
-    [dto, simTimeMs, tagValues, alarms],
+    [dto, simTimeMs, tagValues, alarms, rotateHistory, lang],
   );
   const behaviorRef = useRef(behaviorEval);
   behaviorRef.current = behaviorEval;
+
+  // Lịch sử quan sát tốc độ rotate theo tag (P6.6.3 Q2): mẫu tại
+  // simTime khi giá trị đổi (nén đoạn cùng tốc độ), đoạn tag hỏng
+  // sau khi đã có mẫu ghi null (tốc độ đoạn 0 + W004 ở evaluate),
+  // simTime lùi rồi chạy lại cắt nhánh tương lai (observeTwinRotateSpeed).
+  useEffect(() => {
+    const rotateBehaviors = (dto?.behaviors ?? []).filter(
+      (b) => b.kind === 'rotate' && b.tag !== undefined,
+    );
+    if (rotateBehaviors.length === 0) return;
+    setRotateHistory((prev) => {
+      let next: Map<string, readonly TwinRotateSpeedSample[]> | null = null;
+      for (const behavior of rotateBehaviors) {
+        if (behavior.kind !== 'rotate' || behavior.tag === undefined) continue;
+        const value = tagValues.get(behavior.tag);
+        const existing = prev.get(behavior.id) ?? [];
+        if (value === undefined && existing.length === 0) continue;
+        const speed =
+          typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 3600
+            ? value
+            : null;
+        const observed = observeTwinRotateSpeed(existing, simTimeMs, speed);
+        const unchanged =
+          observed.length === existing.length &&
+          observed.every(
+            (sample, i) =>
+              sample.simTimeMs === (existing[i] as TwinRotateSpeedSample).simTimeMs &&
+              sample.speedDegPerSec === (existing[i] as TwinRotateSpeedSample).speedDegPerSec,
+          );
+        if (!unchanged) {
+          next ??= new Map(prev);
+          next.set(behavior.id, observed);
+        }
+      }
+      return next ?? prev;
+    });
+  }, [dto, tagValues, simTimeMs]);
+
+  // Chọn node twin -> selection dùng chung (Watch/faceplate đọc).
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      setSelectedId(nodeId);
+      const node = dto?.nodes.find((n) => n.id === nodeId);
+      useSharedSelectionStore.getState().setSelection(
+        {
+          twinNodeId: nodeId,
+          equipmentId: node?.equipment ?? null,
+          tagName: node?.tag ?? null,
+        },
+        'twin',
+      );
+    },
+    [dto],
+  );
+  const selectNodeRef = useRef(selectNode);
+  selectNodeRef.current = selectNode;
+
+  // Selection từ Watch/faceplate-HMI -> twin chọn node khớp (ưu tiên
+  // tag chính xác, sau thiết bị). Chỉ setSelectedId, không ghi ngược
+  // store (nguồn chọn giữ nguyên, tránh vòng effect).
+  useEffect(() => {
+    if (sharedSource === null || sharedSource === 'twin' || dto === null) return;
+    const match =
+      (sharedTagName !== null
+        ? dto.nodes.find((n) => n.tag === sharedTagName)
+        : undefined) ??
+      (sharedEquipmentId !== null
+        ? dto.nodes.find((n) => n.equipment === sharedEquipmentId)
+        : undefined);
+    if (match !== undefined) {
+      setSelectedId((prev) => (prev === match.id ? prev : match.id));
+    }
+  }, [sharedSource, sharedTagName, sharedEquipmentId, dto]);
+
+  // Bookmark đã lọc vai từ server; nạp khi scene tồn tại/đổi etag.
+  useEffect(() => {
+    if (dto?.exists !== true) return;
+    let alive = true;
+    fetchTwinBookmarks()
+      .then((next) => {
+        if (alive) setBookmarksDto(next);
+      })
+      .catch((err: unknown) => {
+        if (alive) {
+          setBookmarkNotice(err instanceof Error ? err.message : String(err));
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [dto?.exists, dto?.etag]);
+
+  // Đo 2 điểm: parse + tính thuần twin-core (mirror lõi), lỗi
+  // TWN-E009 hiện tường minh, không số giả.
+  const measureA = useMemo(() => parseTwinMeasurePoint(measureAText), [measureAText]);
+  const measureB = useMemo(() => parseTwinMeasurePoint(measureBText), [measureBText]);
+  const measureScale = dto?.scene?.measure ?? { metersPerUnit: 1, unit: 'm' };
+  const measureResult = useMemo(() => {
+    if (measureA.point === undefined || measureB.point === undefined) return null;
+    return measureTwinDistance(measureA.point, measureB.point, measureScale.metersPerUnit);
+  }, [measureA, measureB, measureScale.metersPerUnit]);
+  const measureProblem =
+    measureA.problem ?? measureB.problem ?? measureResult?.problem ?? null;
+  const viewFilterRef = useRef({ isolatedNodeIds, hiddenNodeIds, isolatedInstanceId });
+  viewFilterRef.current = { isolatedNodeIds, hiddenNodeIds, isolatedInstanceId };
+  const measurePointsRef = useRef<{ a: TwinVec3 | null; b: TwinVec3 | null }>({
+    a: null,
+    b: null,
+  });
+  measurePointsRef.current = {
+    a: measureA.point ?? null,
+    b: measureB.point ?? null,
+  };
 
   // Catalog mapping: engineer/instructor/witness (server viewData),
   // trainee không fetch/không thấy panel mapping. Gợi ý chỉ đề xuất.
@@ -297,7 +446,18 @@ export default function TwinView(props: RouteViewProps) {
         );
         if (wasDisposed() || containerRef.current === null) return;
         mountState.handle = await mountTwinScene(containerRef.current, sceneDto, modelBytes, {
-          onPick: (nodeId) => { setSelectedId(nodeId); },
+          onPick: (nodeId) => { selectNodeRef.current(nodeId); },
+          onMeasurePoint: (point) => {
+            const text = point.map((c) => String(Math.round(c * 1000) / 1000)).join(', ');
+            if (measureNextRef.current === 'A') {
+              setMeasureAText(text);
+              measureNextRef.current = 'B';
+            } else {
+              setMeasureBText(text);
+              measureNextRef.current = 'A';
+            }
+            setMeasureNotice(null);
+          },
           onHover: (nodeId, x, y) => {
             setHover(nodeId === null ? null : { nodeId, x, y });
           },
@@ -318,6 +478,18 @@ export default function TwinView(props: RouteViewProps) {
         mountState.handle.setNodeColors(colors);
         mountState.handle.setBehaviorTransforms(behaviorRef.current.transforms);
         mountState.handle.setSelected(selectedRef.current);
+        mountState.handle.setViewFilter({
+          isolatedNodeIds:
+            viewFilterRef.current.isolatedNodeIds !== null
+              ? new Set(viewFilterRef.current.isolatedNodeIds)
+              : null,
+          hiddenNodeIds: new Set(viewFilterRef.current.hiddenNodeIds),
+          isolatedInstanceId: viewFilterRef.current.isolatedInstanceId,
+        });
+        mountState.handle.setMeasurePoints(
+          measurePointsRef.current.a,
+          measurePointsRef.current.b,
+        );
       } catch (err) {
         if (!wasDisposed()) {
           setFallback('model-error');
@@ -343,6 +515,21 @@ export default function TwinView(props: RouteViewProps) {
   useEffect(() => {
     sceneRef.current?.setSelected(selectedId);
   }, [selectedId, sceneReady]);
+
+  useEffect(() => {
+    sceneRef.current?.setViewFilter({
+      isolatedNodeIds: isolatedNodeIds !== null ? new Set(isolatedNodeIds) : null,
+      hiddenNodeIds: new Set(hiddenNodeIds),
+      isolatedInstanceId,
+    });
+  }, [isolatedNodeIds, hiddenNodeIds, isolatedInstanceId, sceneReady]);
+
+  useEffect(() => {
+    sceneRef.current?.setMeasureMode(measureClickMode);
+  }, [measureClickMode, sceneReady]);
+  useEffect(() => {
+    sceneRef.current?.setMeasurePoints(measureA.point ?? null, measureB.point ?? null);
+  }, [measureA, measureB, sceneReady]);
 
   const selected = dto?.nodes.find((n) => n.id === selectedId);
   const selectedLive = selected !== undefined ? liveByNode.get(selected.id) : undefined;
@@ -420,6 +607,132 @@ export default function TwinView(props: RouteViewProps) {
       }));
     }
     setMappingNotice(t(lang, 'twin.mapping.suggestionDraft'));
+  };
+
+  // ---- Bookmark + đo (P6.6.3 Q1) ----
+  const formatPoint = (point: TwinVec3): string =>
+    point.map((c) => String(Math.round(c * 1000) / 1000)).join(', ');
+  const useSelectedForMeasure = (which: 'A' | 'B'): void => {
+    if (selected === undefined) return;
+    const world = sceneRef.current?.getNodeWorldPosition(selected.id);
+    const instance = dto?.scene?.models.find(
+      (m) => m.id === (selected.modelInstance ?? dto.scene?.models[0]?.id),
+    );
+    const fallback: TwinVec3 | null =
+      selected.transform?.position !== undefined && instance !== undefined
+        ? [
+            instance.transform.position[0] + selected.transform.position[0],
+            instance.transform.position[1] + selected.transform.position[1],
+            instance.transform.position[2] + selected.transform.position[2],
+          ]
+        : null;
+    const point = world ?? fallback;
+    if (point === null) {
+      setMeasureNotice(
+        `TWN-E009 node '${selected.id}' chưa có vị trí scene xác định (không canvas/transform) — nhập điểm tay hoặc bật click đo`,
+      );
+      return;
+    }
+    if (which === 'A') setMeasureAText(formatPoint(point));
+    else setMeasureBText(formatPoint(point));
+    setMeasureNotice(null);
+  };
+  const applyBookmark = (bookmark: TwinBookmarkDef): void => {
+    // Phòng thủ sâu: ref không có trong DTO vai hiện hành bị bỏ qua
+    // (server đã lọc bookmark internal cho vai thấp).
+    const visibleNodeIds = new Set((dto?.nodes ?? []).map((n) => n.id));
+    const visibleInstanceIds = new Set((dto?.scene?.models ?? []).map((m) => m.id));
+    sceneRef.current?.setCamera({
+      position: bookmark.camera.position,
+      target: bookmark.camera.target,
+      fov: bookmark.camera.fov ?? dto?.scene?.camera.fov ?? 45,
+    });
+    if (
+      bookmark.selectedNodeId !== undefined &&
+      visibleNodeIds.has(bookmark.selectedNodeId)
+    ) {
+      selectNode(bookmark.selectedNodeId);
+    }
+    const isolated = (bookmark.isolatedNodeIds ?? []).filter((id) =>
+      visibleNodeIds.has(id),
+    );
+    setIsolatedNodeIds(isolated.length > 0 ? isolated : null);
+    setHiddenNodeIds(
+      (bookmark.hiddenNodeIds ?? []).filter((id) => visibleNodeIds.has(id)),
+    );
+    setIsolatedInstanceId(
+      bookmark.isolatedInstanceId !== undefined &&
+        visibleInstanceIds.has(bookmark.isolatedInstanceId)
+        ? bookmark.isolatedInstanceId
+        : null,
+    );
+    setBookmarkNotice(t(lang, 'twin.bookmark.applied'));
+  };
+  const runBookmarks = async (
+    next: TwinBookmarkDef[],
+    successNotice: string,
+  ): Promise<void> => {
+    setBookmarkBusy(true);
+    try {
+      const saved = await putTwinBookmarks(next, bookmarksDto?.etag);
+      setBookmarksDto(saved);
+      setBookmarkNotice(successNotice);
+    } catch (err) {
+      setBookmarkNotice(err instanceof Error ? err.message : String(err));
+      // Etag lệch/lỗi ghi: nạp lại danh sách server để không ghi đè lặng.
+      fetchTwinBookmarks()
+        .then((fresh) => { setBookmarksDto(fresh); })
+        .catch(() => undefined);
+    } finally {
+      setBookmarkBusy(false);
+    }
+  };
+  const saveCurrentBookmark = (): void => {
+    const existing = bookmarksDto?.bookmarks ?? [];
+    const name =
+      bookmarkName.trim() !== ''
+        ? bookmarkName.trim()
+        : `Bookmark ${String(existing.length + 1)}`;
+    const slug =
+      name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48) || 'bookmark';
+    let id = /^[a-z]/.test(slug) ? slug : `bm-${slug}`;
+    let suffix = 2;
+    while (existing.some((b) => b.id === id)) {
+      id = `${slug}-${String(suffix)}`;
+      suffix += 1;
+    }
+    const camera = sceneRef.current?.getCamera() ??
+      (dto?.scene !== undefined
+        ? {
+            position: dto.scene.camera.position,
+            target: dto.scene.camera.target,
+            fov: dto.scene.camera.fov,
+          }
+        : { position: [6, 4.5, 8] as TwinVec3, target: [0, 0.8, 0] as TwinVec3, fov: 45 });
+    const bookmark: TwinBookmarkDef = {
+      id,
+      name,
+      camera,
+      ...(selectedId !== null ? { selectedNodeId: selectedId } : {}),
+      ...(isolatedNodeIds !== null && isolatedNodeIds.length > 0
+        ? { isolatedNodeIds }
+        : {}),
+      ...(hiddenNodeIds.length > 0 ? { hiddenNodeIds } : {}),
+      ...(isolatedInstanceId !== null ? { isolatedInstanceId } : {}),
+      ...(bookmarkInternal || selected?.internal === true
+        ? { internal: true }
+        : {}),
+    };
+    setBookmarkName('');
+    void runBookmarks([...existing, bookmark], t(lang, 'twin.bookmark.saved'));
   };
 
   return (
@@ -561,7 +874,7 @@ export default function TwinView(props: RouteViewProps) {
                               type="button"
                               className="font-medium underline-offset-2 hover:underline"
                               data-testid={`twin-node-${node.id}`}
-                              onClick={() => { setSelectedId(node.id); }}
+                              onClick={() => { selectNode(node.id); }}
                             >
                               {resolveTwinLabel(node, lang)}
                             </button>
@@ -570,6 +883,32 @@ export default function TwinView(props: RouteViewProps) {
                                 {t(lang, 'twin.detail.internal')}
                               </span>
                             ) : null}
+                            {hiddenNodeIds.includes(node.id) && (
+                              <span className="ml-2 text-xs text-muted" data-testid={`twin-node-hidden-${node.id}`}>
+                                {t(lang, 'twin.view.hiddenBadge')}
+                              </span>
+                            )}
+                            {isolatedNodeIds !== null &&
+                              isolatedNodeIds.includes(node.id) && (
+                                <span className="ml-2 text-xs text-muted">
+                                  {t(lang, 'twin.view.isolatedBadge')}
+                                </span>
+                              )}
+                            {behaviorEval.transforms.get(node.id)?.visible === false && (
+                              <span className="ml-2 text-xs text-muted" data-testid={`twin-node-behavior-hidden-${node.id}`}>
+                                {t(lang, 'twin.view.behaviorHiddenBadge')}
+                              </span>
+                            )}
+                            {behaviorEval.transforms.get(node.id)?.labelText !== undefined && (
+                              <span className="ml-2 text-xs" data-testid={`twin-node-label-${node.id}`}>
+                                {behaviorEval.transforms.get(node.id)?.labelText}
+                              </span>
+                            )}
+                            {behaviorEval.transforms.get(node.id)?.hotspotText !== undefined && (
+                              <span className="ml-2 text-xs font-semibold" data-testid={`twin-node-hotspot-${node.id}`}>
+                                {behaviorEval.transforms.get(node.id)?.hotspotText}
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-2">
                             <span
@@ -679,6 +1018,273 @@ export default function TwinView(props: RouteViewProps) {
             </div>
           </div>
         </>
+      )}
+
+      {dto?.exists === true && dto.scene !== undefined && (
+        <div className="mt-6 rounded border border-line p-3" data-testid="twin-view-tools">
+          <h2 className="font-semibold">{t(lang, 'twin.view.title')}</h2>
+          <p className="mt-1 text-sm text-muted">{t(lang, 'twin.view.hint')}</p>
+          <p className="mt-2 text-sm" data-testid="twin-selection-sync">
+            {t(lang, 'twin.view.selectionSync')}:{' '}
+            {sharedSource === null
+              ? t(lang, 'twin.view.selectionNone')
+              : `${sharedSource} · ${[
+                  sharedTwinNodeId !== null ? `node ${sharedTwinNodeId}` : null,
+                  sharedEquipmentId !== null
+                    ? `${t(lang, 'twin.detail.equipment')} ${sharedEquipmentId}`
+                    : null,
+                  sharedTagName !== null ? `tag ${sharedTagName}` : null,
+                ]
+                  .filter((v) => v !== null)
+                  .join(' · ')}`}
+          </p>
+          <div className="mt-3 flex flex-wrap items-end gap-2">
+            <button
+              type="button"
+              className={buttonClassName('secondary')}
+              data-testid="twin-isolate-selected"
+              disabled={selectedId === null}
+              onClick={() => {
+                if (selectedId !== null) {
+                  setIsolatedNodeIds([selectedId]);
+                  setHiddenNodeIds((prev) => prev.filter((id) => id !== selectedId));
+                }
+              }}
+            >
+              {t(lang, 'twin.view.isolateSelected')}
+            </button>
+            <button
+              type="button"
+              className={buttonClassName('secondary')}
+              data-testid="twin-hide-selected"
+              disabled={selectedId === null}
+              onClick={() => {
+                if (selectedId !== null) {
+                  setHiddenNodeIds((prev) =>
+                    prev.includes(selectedId) ? prev : [...prev, selectedId],
+                  );
+                  setIsolatedNodeIds((prev) =>
+                    prev === null ? null : prev.filter((id) => id !== selectedId),
+                  );
+                }
+              }}
+            >
+              {t(lang, 'twin.view.hideSelected')}
+            </button>
+            <button
+              type="button"
+              className={buttonClassName('secondary')}
+              data-testid="twin-show-all"
+              onClick={() => {
+                setIsolatedNodeIds(null);
+                setHiddenNodeIds([]);
+                setIsolatedInstanceId(null);
+              }}
+            >
+              {t(lang, 'twin.view.showAll')}
+            </button>
+            <label className="block text-sm">
+              {t(lang, 'twin.view.isolateInstance')}
+              <select
+                className="mt-1 block rounded border border-line bg-surface p-2"
+                data-testid="twin-isolate-instance"
+                value={isolatedInstanceId ?? ''}
+                onChange={(event) => {
+                  setIsolatedInstanceId(
+                    event.target.value === '' ? null : event.target.value,
+                  );
+                }}
+              >
+                <option value="">{t(lang, 'twin.view.allInstances')}</option>
+                {dto.scene.models.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">
+            <div data-testid="twin-bookmarks">
+              <h3 className="font-semibold">{t(lang, 'twin.bookmark.title')}</h3>
+              {(bookmarksDto?.diagnostics ?? []).length > 0 && (
+                <ul className="mt-1 space-y-1 text-sm" data-testid="twin-bookmark-diagnostics">
+                  {(bookmarksDto?.diagnostics ?? []).map((d, i) => (
+                    <li key={`${d.code}-${String(i)}`}>
+                      <strong>{d.code}</strong> {d.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(bookmarksDto?.bookmarks ?? []).length === 0 ? (
+                <p className="mt-1 text-sm text-muted">{t(lang, 'twin.bookmark.none')}</p>
+              ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {(bookmarksDto?.bookmarks ?? []).map((bookmark) => (
+                    <li
+                      key={bookmark.id}
+                      className="flex flex-wrap items-center gap-2 rounded border border-line px-3 py-2"
+                      data-testid={`twin-bookmark-${bookmark.id}`}
+                    >
+                      <span className="font-medium">{bookmark.name}</span>
+                      {bookmark.internal === true && (
+                        <span className="text-xs text-muted">
+                          {t(lang, 'twin.detail.internal')}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className={buttonClassName('secondary')}
+                        data-testid={`twin-bookmark-apply-${bookmark.id}`}
+                        onClick={() => { applyBookmark(bookmark); }}
+                      >
+                        {t(lang, 'twin.bookmark.apply')}
+                      </button>
+                      {isEngineer && (
+                        <button
+                          type="button"
+                          className={buttonClassName('secondary')}
+                          data-testid={`twin-bookmark-delete-${bookmark.id}`}
+                          disabled={bookmarkBusy}
+                          onClick={() => {
+                            void runBookmarks(
+                              (bookmarksDto?.bookmarks ?? []).filter(
+                                (b) => b.id !== bookmark.id,
+                              ),
+                              t(lang, 'twin.bookmark.saved'),
+                            );
+                          }}
+                        >
+                          {t(lang, 'twin.bookmark.delete')}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!isEngineer ? (
+                <p className="mt-2 text-sm text-muted" data-testid="twin-bookmark-readonly">
+                  {t(lang, 'twin.bookmark.readOnly')}
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-end gap-2">
+                  <label className="block text-sm">
+                    {t(lang, 'twin.bookmark.name')}
+                    <input
+                      className="mt-1 block rounded border border-line bg-surface p-2"
+                      data-testid="twin-bookmark-name"
+                      value={bookmarkName}
+                      placeholder={t(lang, 'twin.bookmark.namePlaceholder')}
+                      onChange={(event) => { setBookmarkName(event.target.value); }}
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      data-testid="twin-bookmark-internal"
+                      checked={bookmarkInternal}
+                      onChange={(event) => { setBookmarkInternal(event.target.checked); }}
+                    />
+                    {t(lang, 'twin.bookmark.internal')}
+                  </label>
+                  <button
+                    type="button"
+                    className={buttonClassName('primary')}
+                    data-testid="twin-bookmark-save"
+                    disabled={bookmarkBusy}
+                    onClick={saveCurrentBookmark}
+                  >
+                    {t(lang, 'twin.bookmark.save')}
+                  </button>
+                </div>
+              )}
+              {bookmarkNotice !== null && (
+                <p className="mt-2 text-sm" data-testid="twin-bookmark-notice">
+                  {bookmarkNotice}
+                </p>
+              )}
+            </div>
+
+            <div data-testid="twin-measure">
+              <h3 className="font-semibold">{t(lang, 'twin.measure.title')}</h3>
+              <p className="mt-1 text-sm text-muted">
+                {t(lang, 'twin.measure.hint')} {t(lang, 'twin.measure.scale')}: 1 ={' '}
+                {String(measureScale.metersPerUnit)} {measureScale.unit}
+              </p>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <label className="block text-sm">
+                  {t(lang, 'twin.measure.pointA')}
+                  <input
+                    className="mt-1 w-full rounded border border-line bg-surface p-2"
+                    data-testid="twin-measure-a"
+                    value={measureAText}
+                    onChange={(event) => { setMeasureAText(event.target.value); }}
+                  />
+                </label>
+                <label className="block text-sm">
+                  {t(lang, 'twin.measure.pointB')}
+                  <input
+                    className="mt-1 w-full rounded border border-line bg-surface p-2"
+                    data-testid="twin-measure-b"
+                    value={measureBText}
+                    onChange={(event) => { setMeasureBText(event.target.value); }}
+                  />
+                </label>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={buttonClassName('secondary')}
+                  data-testid="twin-measure-use-a"
+                  disabled={selectedId === null}
+                  onClick={() => { useSelectedForMeasure('A'); }}
+                >
+                  {t(lang, 'twin.measure.useSelectedA')}
+                </button>
+                <button
+                  type="button"
+                  className={buttonClassName('secondary')}
+                  data-testid="twin-measure-use-b"
+                  disabled={selectedId === null}
+                  onClick={() => { useSelectedForMeasure('B'); }}
+                >
+                  {t(lang, 'twin.measure.useSelectedB')}
+                </button>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    data-testid="twin-measure-click-mode"
+                    checked={measureClickMode}
+                    onChange={(event) => {
+                      setMeasureClickMode(event.target.checked);
+                      measureNextRef.current = 'A';
+                    }}
+                  />
+                  {t(lang, 'twin.measure.clickMode')}
+                </label>
+              </div>
+              {measureProblem !== null ? (
+                <p className="mt-2 text-sm" data-testid="twin-measure-error">
+                  {measureProblem}
+                </p>
+              ) : measureResult?.distanceMeters !== undefined ? (
+                <p className="mt-2 text-sm" data-testid="twin-measure-result">
+                  {t(lang, 'twin.measure.result')}:{' '}
+                  <strong>
+                    {measureResult.distanceMeters.toFixed(3)} {measureScale.unit}
+                  </strong>{' '}
+                  ({(measureResult.distanceUnits ?? 0).toFixed(3)} scene)
+                </p>
+              ) : null}
+              {measureNotice !== null && (
+                <p className="mt-1 text-sm" data-testid="twin-measure-notice">
+                  {measureNotice}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {dto?.exists === true && dto.scene !== undefined && (
@@ -949,11 +1555,27 @@ export default function TwinView(props: RouteViewProps) {
                   >
                     <strong>{result.behaviorId}</strong> {result.kind} → {result.node}
                     {result.value !== undefined
-                      ? ` · ${result.kind === 'tankLevel' ? `scaleY ${result.value.toFixed(3)}` : `${result.value.toFixed(1)}°`}`
+                      ? ` · ${
+                          result.kind === 'tankLevel'
+                            ? `scaleY ${result.value.toFixed(3)}`
+                            : result.kind === 'translate'
+                              ? `${result.value.toFixed(3)} m`
+                              : `${result.value.toFixed(1)}°`
+                        }`
+                      : ''}
+                    {result.accumulatedDeg !== undefined
+                      ? ` · ${t(lang, 'twin.behaviors.accumulated')} ${result.accumulatedDeg.toFixed(1)}°`
                       : ''}
                     {result.blinkOn !== undefined
                       ? ` · ${result.blinkOn ? t(lang, 'twin.behaviors.blinkOn') : t(lang, 'twin.behaviors.blinkOff')}`
                       : ''}
+                    {result.visible !== undefined
+                      ? ` · ${result.visible ? t(lang, 'twin.behaviors.visible') : t(lang, 'twin.behaviors.hidden')}`
+                      : ''}
+                    {result.text !== undefined ? ` · ${result.text}` : ''}
+                    {result.note !== undefined ? (
+                      <span className="text-muted"> · {result.note}</span>
+                    ) : null}
                     {result.problem !== undefined ? (
                       <span className="text-muted"> · {result.problem}</span>
                     ) : null}
