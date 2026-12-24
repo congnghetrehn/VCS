@@ -15,7 +15,7 @@ const codes = (ds: Array<{ code: string }>): string[] => ds.map((d) => d.code);
 /** Van đơn giản tính tay: pos += dt/50 khi openCmd (100ms -> +2%/bước). */
 function demoValve(): EquipmentModelDef {
   const def: EquipmentModelDef = {
-    kind: 'equipmentModel',
+    kind: 'equipmentModelDsl',
     version: 1,
     id: 'demo_valve',
     title: { vi: 'Van mẫu', en: 'Demo valve' },
@@ -98,7 +98,7 @@ describe('equipment DSL compile/step/golden', () => {
 
   it('transition một-chuyển/bước + set đồng thời + fault since/cleared', () => {
     const def: EquipmentModelDef = {
-      kind: 'equipmentModel',
+      kind: 'equipmentModelDsl',
       version: 1,
       id: 'demo_motor',
       title: { vi: 'Motor mẫu', en: 'Demo motor' },
@@ -199,7 +199,7 @@ describe('equipment DSL compile/step/golden', () => {
 
   it('validateEquipmentModelYaml: YAML độc alias -> PRC-E001', () => {
     const r = validateEquipmentModelYaml(
-      'kind: equipmentModel\nversion: 1\nid: &x demo\ntitle: *x\n',
+      'kind: equipmentModelDsl\nversion: 1\nid: &x demo\ntitle: *x\n',
       'equipment-models/demo.yaml',
     );
     expect(r.model).toBeUndefined();
@@ -259,6 +259,20 @@ describe('validator nội dung pack', () => {
       { path: 'equipment-models/x.yaml', data: 'kind: somethingElse\nversion: 1\n' },
     ]);
     expect(codes(d4)).toContain('PRC-E001');
+  });
+
+  it('file mô tả kind equipmentModel (P6.5.1) qua không cần golden; thiếu id -> PRC-E001', () => {
+    const ok = validatePackProcessContent([
+      {
+        path: 'equipment-models/motor_dol.yaml',
+        data: 'kind: equipmentModel\nid: motor_dol\nversion: 1.0.0\n',
+      },
+    ]);
+    expect(ok.filter((d) => d.severity === 'error')).toEqual([]);
+    const bad = validatePackProcessContent([
+      { path: 'equipment-models/x.yaml', data: 'kind: equipmentModel\nversion: 1.0.0\n' },
+    ]);
+    expect(codes(bad)).toContain('PRC-E001');
   });
 
   it('process graph trong pack vòng đại số -> PRC-E010 chặn', () => {

@@ -8,6 +8,7 @@
 import { lstat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
+import { validatePackProcessContent } from '@vcs/process';
 import {
   PACK_COMPAT_VERSION,
   PackError,
@@ -22,7 +23,11 @@ import {
 } from '@vcs/packs';
 import { formatDiagnostic, type Diagnostic } from '@vcs/schemas';
 
-const VALIDATE_OPTS = { sanitizeSvg: sanitizeSymbolSvg, vcsVersion: PACK_COMPAT_VERSION };
+const VALIDATE_OPTS = {
+  sanitizeSvg: sanitizeSymbolSvg,
+  validateContent: validatePackProcessContent,
+  vcsVersion: PACK_COMPAT_VERSION,
+};
 
 function printDiagnostics(diagnostics: Diagnostic[]): void {
   for (const d of diagnostics) console.error(formatDiagnostic(d));

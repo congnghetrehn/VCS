@@ -11,6 +11,10 @@
 import { stringify as stringifyYaml } from 'yaml';
 import type { PackManifest } from '@vcs/schemas';
 import { buildSha256Sums, type PackFileInput } from './validate.js';
+import {
+  MOTOR_DOL_DSL_YAML,
+  VALVE_ONOFF_DSL_YAML,
+} from './builtin-equipment-dsl.js';
 
 export interface BuiltinPack {
   manifest: PackManifest;
@@ -44,11 +48,11 @@ function makePack(
 const CORE_EQUIPMENT = makePack(
   {
     id: 'core-equipment',
-    version: '1.0.0',
+    version: '1.1.0',
     title: { vi: 'Thiết bị lõi', en: 'Core equipment' },
     description: {
-      vi: 'Catalog 9 model thiết bị plant hiện có: roles, faults, observables, tham số mặc định.',
-      en: 'Catalog of the 9 current plant equipment models: roles, faults, observables, default params.',
+      vi: 'Catalog 9 model thiết bị plant + DSL mẫu motor_dol_dsl/valve_onoff_dsl có golden (P6.5.2), chưa thay model plant.',
+      en: 'Catalog of the 9 plant equipment models plus motor_dol_dsl/valve_onoff_dsl DSL samples with golden timelines (P6.5.2); does not replace plant models yet.',
     },
     author: 'VCS',
     requires: { vcs: '>=6.0' },
@@ -60,9 +64,15 @@ const CORE_EQUIPMENT = makePack(
 Catalog data của 9 model thiết bị đang chạy trong @vcs/plant
 (motor_dol, motor_vfd, valve_onoff, valve_ctrl, damper,
 analog_sensor, switch_di, silo_bin, conveyor_simple).
-Engine plant vẫn dùng model code built-in; pack này là bản data để
-tra cứu/chia sẻ và là nền cho Equipment Model DSL (P6.5.2).
+Engine plant vẫn dùng model code built-in. Từ P6.5.2 pack kèm hai
+DSL data thuần có golden (equipment-models/motor-dol.yaml,
+valve-onoff.yaml) đối chiếu model code bằng test timeline;
+validator chạy golden khi cài/bật pack, fail là chặn. DSL chưa thay
+9 model plant trong sim và chưa modelApproved — không dùng làm bằng
+chứng FAT/training official.
 `,
+    'equipment-models/motor-dol.yaml': MOTOR_DOL_DSL_YAML,
+    'equipment-models/valve-onoff.yaml': VALVE_ONOFF_DSL_YAML,
     'equipment-models/catalog.yaml': `kind: equipmentCatalog
 version: 1
 models:
@@ -746,7 +756,7 @@ scoring:
 const PROCESS_KIT = makePack(
   {
     id: 'process-kit',
-    version: '1.0.0',
+    version: '1.1.0',
     title: { vi: 'Bộ khối quá trình', en: 'Process kit' },
     description: {
       vi: 'Catalog khối quá trình tất định §11.1 (tham số/đơn vị) + đồ thị mẫu lớp vật liệu/áp suất âm.',
@@ -759,12 +769,13 @@ const PROCESS_KIT = makePack(
   {
     'README.md': `# process-kit
 
-Catalog data khối quá trình theo spec §11.1. Engine Process Model
-Kit + Equipment Model DSL thuộc P6.5.2 — pack này chưa được engine
-thực thi ở P6.5.1, chỉ là định nghĩa khối/tham số/đơn vị để Model
-Studio và validator phase sau dùng. Không khẳng định mô hình quá
-trình đúng hiện trường: cần hiệu chỉnh + kỹ sư quá trình duyệt
-(modelApproved) trước huấn luyện chính thức.
+Catalog khối quá trình theo spec §11.1, engine @vcs/process thực thi
+thật từ P6.5.2 (đồ thị process.yaml, topo sort, vòng đại số
+PRC-E010, đơn vị PRC-E011, seed tất định). Đồ thị mẫu
+example-bed-underpressure.yaml được validator biên dịch khi cài/bật
+pack. Chưa modelApproved: không khẳng định mô hình đúng hiện
+trường, cần hiệu chỉnh + kỹ sư quá trình duyệt trước FAT/training
+official.
 `,
     'process/blocks.yaml': `kind: processBlockCatalog
 version: 1
@@ -782,7 +793,7 @@ blocks:
   - { id: DeadTime, inputs: [in], params: [{ name: delay, unit: s, default: 1 }], description: "Trễ chết ring buffer" }
   - { id: Hysteresis, inputs: [in], params: [{ name: on, unit: "-", default: 60 }, { name: off, unit: "-", default: 40 }], description: "Ngưỡng bật/tắt có trễ" }
   - { id: Lookup1D, inputs: [in], params: [{ name: table, unit: "-", default: "[[0,0],[100,100]]" }], description: "Nội suy tuyến tính bảng 1D" }
-  - { id: PowerLawResistance, inputs: [flow, bed], params: [{ name: k, unit: "-", default: 1.2 }, { name: n, unit: "-", default: 1.8 }], description: "Chênh áp dp = k*Q^n*f(bed)" }
+  - { id: PowerLawResistance, inputs: [flow, bed], params: [{ name: k, unit: "-", default: 1.2 }, { name: n, unit: "-", default: 1.8 }], description: "Chênh áp dp = k*sign(Q)*|Q|^n*max(0,bed); bed là hệ số cản không thứ nguyên (1 = trung tính)" }
   - { id: MassBalance, inputs: [inflow, outflow], params: [{ name: capacity, unit: t, default: 40 }, { name: init, unit: t, default: 12 }], description: "Cân bằng khối lượng bin/lớp vật liệu" }
   - { id: Splitter, inputs: [in], params: [{ name: ratio, unit: "-", default: 0.5 }], description: "Chia lưu lượng theo tỉ lệ" }
   - { id: Mixer, inputs: [a, b], params: [], description: "Trộn hai dòng lưu lượng" }
@@ -800,13 +811,13 @@ params: { k_bed: 1.2, n: 1.8, tau_p: "4s" }
 blocks:
   - { id: flow1, type: Expr, expr: "@FN01.speedPct/100 * q_nom", params: { q_nom: 60 } }
   - { id: bed1, type: MassBalance, in: { inflow: "@KILN.dischargeTph", outflow: "@GR1.transportTph" }, params: { capacity: 40, init: 12 } }
-  - { id: dp1, type: PowerLawResistance, in: { flow: flow1.out, bed: bed1.out }, params: { k: "$k_bed", n: "$n" } }
+  - { id: dp1, type: PowerLawResistance, in: { flow: flow1.out, bed: "1" }, params: { k: "$k_bed", n: "$n" } }
   - { id: p1, type: FirstOrderLag, in: dp1.out, params: { tau: "$tau_p" } }
 outputs:
   - { name: underPressure1, from: p1.out, unit: mbar }
 links:
   - { to: "PT01.source", from: underPressure1, scale: 1, offset: 0 }
-note: "Ví dụ định nghĩa; engine thực thi thuộc P6.5.2, tham số cần hiệu chỉnh hiện trường."
+note: "Engine @vcs/process thực thi từ P6.5.2; bed=1 là hệ số cản trung tính (muốn theo khối lượng lớp vật liệu thì chuẩn hoá bed1.out qua Expr), tham số cần hiệu chỉnh hiện trường, chưa modelApproved."
 `,
   },
 );

@@ -7,6 +7,7 @@
 import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
+import { validatePackProcessContent } from '@vcs/process';
 import {
   PACK_COMPAT_VERSION,
   PackError,
@@ -108,6 +109,7 @@ export class PacksService {
       projectDir: this.#projectDir,
       ...(this.#librariesDir !== undefined ? { librariesDir: this.#librariesDir } : {}),
       sanitizeSvg: sanitizeSymbolSvg,
+      validateContent: validatePackProcessContent,
       vcsVersion: PACK_COMPAT_VERSION,
     });
     this.#lastDiagnostics = registry.diagnostics;
@@ -120,7 +122,11 @@ export class PacksService {
   }
 
   #validateOpts() {
-    return { sanitizeSvg: sanitizeSymbolSvg, vcsVersion: PACK_COMPAT_VERSION };
+    return {
+      sanitizeSvg: sanitizeSymbolSvg,
+      validateContent: validatePackProcessContent,
+      vcsVersion: PACK_COMPAT_VERSION,
+    };
   }
 
   async list(role: Role): Promise<PackListDto> {

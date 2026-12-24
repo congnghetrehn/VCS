@@ -62,9 +62,20 @@ export type SvgSanitizer = (
   svg: string,
 ) => { ok: true; svg: string } | { ok: false; diagnostics: Diagnostic[] };
 
+/**
+ * Validator nội dung miền host tiêm (P6.5.2: @vcs/process
+ * validatePackProcessContent kiểm equipment DSL golden + process
+ * graph/catalog). packs -> schemas không import process nên tiêm từ
+ * server/CLI như sanitizeSvg; diagnostic lỗi từ hook chặn cài/bật.
+ */
+export type PackContentValidator = (
+  files: readonly PackFileInput[],
+) => Diagnostic[];
+
 export interface ValidatePackOptions {
   limits?: Partial<PackLimits>;
   sanitizeSvg?: SvgSanitizer;
+  validateContent?: PackContentValidator;
   /** Version VCS hiện tại để kiểm requires.vcs (vd "6.5.1"). */
   vcsVersion?: string;
 }
@@ -688,6 +699,16 @@ export function validatePackFiles(
         path,
       );
     }
+  }
+
+  // Validator nội dung miền (equipment DSL golden/process graph,
+  // P6.5.2 Q2): chạy sau checksum/provides để nội dung đã toàn vẹn;
+  // lỗi từ hook (PRC-*) chặn cài/bật như lỗi pack.
+  if (
+    opts?.validateContent !== undefined &&
+    !diagnostics.some((d) => d.severity === 'error')
+  ) {
+    diagnostics.push(...opts.validateContent(input));
   }
 
   if (diagnostics.some((d) => d.severity === 'error')) {

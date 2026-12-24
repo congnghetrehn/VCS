@@ -265,6 +265,17 @@ export function compileEquipmentModel(
       }
     }
   }
+  const paramTypes = new Map(
+    (def.params ?? []).map((param) => [param.name, declaredType(param.type)]),
+  );
+  for (const [name, value] of Object.entries(golden.params ?? {})) {
+    const expected = paramTypes.get(name);
+    if (expected === undefined) {
+      err('PRC-E007', `golden params '${name}' không phải param đã khai`);
+    } else if (typeOfScalar(value) !== expected) {
+      err('PRC-E007', `golden params '${name}' kiểu ${typeOfScalar(value)} lệch param kiểu ${expected}`);
+    }
+  }
   const inputRoleTypes = new Map(
     def.roles.filter((r) => isInputRole(r.kind)).map((r) => [r.name, roleType(r.dataType)]),
   );
@@ -311,13 +322,18 @@ export interface EquipmentStepResult {
 /** Một instance DSL chạy được; trạng thái JSON snapshot được. */
 export class EquipmentInstance {
   readonly #model: CompiledEquipmentModel;
+  readonly #paramOverrides: Record<string, Scalar>;
   #state: Record<string, Scalar> = {};
   #faultSince = new Map<string, number>();
   #faultClearedAt = new Map<string, number>();
   #faultActive = new Set<string>();
 
-  constructor(model: CompiledEquipmentModel) {
+  constructor(
+    model: CompiledEquipmentModel,
+    paramOverrides: Readonly<Record<string, Scalar>> = {},
+  ) {
     this.#model = model;
+    this.#paramOverrides = { ...paramOverrides };
     this.reset();
   }
 
@@ -376,7 +392,7 @@ export class EquipmentInstance {
       else this.#faultActive.delete(faultId);
     }
     const vars: Record<string, TagValue> = {};
-    for (const param of def.params ?? []) vars[param.name] = param.default;
+    for (const param of def.params ?? []) vars[param.name] = this.#paramOverrides[param.name] ?? param.default;
     for (const role of def.roles) {
       if (!isInputRole(role.kind)) continue;
       const value = inputs[role.name];
@@ -488,7 +504,7 @@ export function runEquipmentGolden(model: CompiledEquipmentModel): EquipmentGold
       ),
     );
   }
-  const instance = new EquipmentInstance(model);
+  const instance = new EquipmentInstance(model, def.golden.params ?? {});
   const golden = def.golden;
   const tolerance = golden.tolerance ?? 1e-6;
   const inputsAt = new Map<number, Array<NonNullable<EquipmentModelDef['golden']['inputs']>[number]>>();

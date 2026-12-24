@@ -61,7 +61,7 @@ describe('processGraphSchema strict', () => {
 
 describe('equipmentModelSchema strict', () => {
   const base = {
-    kind: 'equipmentModel',
+    kind: 'equipmentModelDsl',
     version: 1,
     id: 'demo_valve',
     title: { vi: 'Van mẫu', en: 'Demo valve' },

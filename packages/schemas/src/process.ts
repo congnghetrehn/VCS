@@ -162,7 +162,9 @@ export type EquipmentRoleKind = z.infer<typeof equipmentRoleKindSchema>;
 const scalarValue = z.union([finite, z.boolean(), z.string().max(500)]);
 
 export const equipmentModelSchema = z.strictObject({
-  kind: z.literal('equipmentModel'),
+  // DSL thực thi được; file mô tả catalog P6.5.1 giữ kind
+  // 'equipmentModel' (không thực thi, không bắt golden).
+  kind: z.literal('equipmentModelDsl'),
   version: z.literal(1),
   id: z.string().regex(EQUIPMENT_MODEL_ID_RE),
   title: localized,
@@ -260,6 +262,8 @@ export const equipmentModelSchema = z.strictObject({
     stepMs: z.number().int().min(1).max(60_000),
     durationMs: z.number().int().min(0).max(86_400_000),
     tolerance: z.number().min(0).max(1).optional(),
+    /** Ghi đè param mặc định khi chạy golden (vd ratedCurrentA để kiểm dòng). */
+    params: z.record(z.string().regex(PROCESS_NAME_RE), scalarValue).optional(),
     inputs: z
       .array(
         z.strictObject({

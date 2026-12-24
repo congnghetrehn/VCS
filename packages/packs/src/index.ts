@@ -16,6 +16,7 @@ export {
 } from './validate.js';
 export type {
   PackFileInput,
+  PackContentValidator,
   PackLimits,
   SvgSanitizer,
   ValidatePackOptions,
@@ -57,4 +58,8 @@ export type {
   ScanRegistryOptions,
 } from './registry.js';
 export { BUILTIN_PACK_IDS, builtinPacks } from './builtin.js';
+export {
+  MOTOR_DOL_DSL_YAML,
+  VALVE_ONOFF_DSL_YAML,
+} from './builtin-equipment-dsl.js';
 export type { BuiltinPack } from './builtin.js';

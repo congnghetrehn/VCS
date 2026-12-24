@@ -84,11 +84,25 @@ export function validatePackProcessContent(
         }
         continue;
       }
-      if (kind !== 'equipmentModel') {
+      if (kind === 'equipmentModel') {
+        // File mô tả catalog (P6.5.1): không thực thi, không bắt
+        // golden; chỉ kiểm id để tránh file rác lọt vào pack.
+        if (typeof root.id !== 'string' || root.id.length === 0) {
+          diagnostics.push(
+            processDiag(
+              'PRC-E001',
+              `'${file.path}': equipmentModel mô tả cần id chuỗi không rỗng`,
+              file.path,
+            ),
+          );
+        }
+        continue;
+      }
+      if (kind !== 'equipmentModelDsl') {
         diagnostics.push(
           processDiag(
             'PRC-E001',
-            `'${file.path}': kind '${typeof kind === 'string' ? kind : typeof kind}' không hợp lệ trong equipment-models/ (equipmentModel hoặc equipmentCatalog)`,
+            `'${file.path}': kind '${typeof kind === 'string' ? kind : typeof kind}' không hợp lệ trong equipment-models/ (equipmentModelDsl, equipmentModel mô tả hoặc equipmentCatalog)`,
             file.path,
           ),
         );
