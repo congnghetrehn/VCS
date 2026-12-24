@@ -70,6 +70,11 @@ export function Dock({ lang, onJump }: { lang: Lang; onJump?: (url: string) => v
                       {event.topic}/{event.type}
                     </strong>
                     <span>{event.summary}</span>
+                    {(event.count ?? 1) > 1 && (
+                      <span className="text-muted" data-testid="dock-event-count">
+                        ×{event.count}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

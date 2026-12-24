@@ -371,7 +371,7 @@ Problems PR #203), branch `m6/p6.7.1-ux-visual-hierarchy`:
   (mock `#2b7dde` với chữ trắng chỉ 4.12:1); accent-2 sáng
   `#0e7490` không dùng làm chữ trên surface-3/row-selected
   (4.25/4.39:1), chỉ trên surface/app-bg/panel/table-bg.
-- Bundle: shell **313.2 KB gzip / 350 KB**, twin lazy
+- Bundle: shell **313.7 KB gzip / 350 KB** (313.2 trước bổ sung Event log 21:55), twin lazy
   **159.3 KB gzip / 200 KB** (`check-bundle` ĐẠT). Baseline hash
   3/3 không đổi. i18n 2.853 khóa vi/en khớp.
 - Screenshot Help: chụp lại **37/38 file** (19 crusher/help

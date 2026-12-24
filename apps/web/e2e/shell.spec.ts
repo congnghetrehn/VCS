@@ -65,6 +65,10 @@ test('menu điều hướng + dock Problems/Event/Jobs + palette Ctrl+K + phím 
   await expect(page.getByTestId('dock-problems')).toBeVisible();
   await page.getByTestId('dock-tab-events').click();
   await expect(page.getByTestId('dock-panel')).toBeVisible();
+  // P6.7.1 bổ sung 21:55: comms.status nhịp tim 1s không vào Event
+  // log — chờ hơn 2 nhịp, không dòng comms/comms.status summary trống.
+  await page.waitForTimeout(2600);
+  await expect(page.getByTestId('dock-panel')).not.toContainText('comms/comms.status');
   await page.getByTestId('dock-tab-jobs').click();
   await expect(page.getByTestId('dock-panel')).toBeVisible();
 

@@ -11,7 +11,7 @@ export const HELP_CONTENT_EN: HelpContent = {
     "steps": [
       "Pick a module in the left menu by workflow group: Libraries sits under Design & data, 3D Twin under Control & simulation; detail screens open in the main area and the open item is highlighted with a group-colour bar. Groups with no module your role can open are hidden entirely. On tablet/narrow viewports the menu collapses into a drawer: open it with the menu button, close via the dimmed area or Esc.",
       "Change theme/language in the top bar; the choice is remembered on this machine.",
-      "Check the bottom dock for Problems, Events and background Jobs.",
+      "Check the bottom dock for Problems, Events and background Jobs. The Event log records real events only: the per-second comms gateway status heartbeat is not logged — only actual gateway/endpoint state transitions get a line (e.g. comms mb1: running → stopped); consecutive duplicates collapse into one ×N line and the tab badge counts collapsed lines.",
       "In the Problems dock, Go to source jumps to the screen owning the diagnostic file (with file/line context); items with no target screen have no such button.",
       "Press Help or the ? key for help on the current screen."
     ],

@@ -11,7 +11,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     "steps": [
       "Chọn module ở menu trái theo nhóm workflow: Thư viện nằm ở Thiết kế & dữ liệu, 3D Twin ở Điều khiển & mô phỏng; màn chi tiết mở trong vùng chính, mục đang mở được tô nền + vạch màu nhóm. Nhóm không có module nào vào được theo vai trò sẽ ẩn hẳn. Trên tablet/màn hẹp menu thu vào ngăn kéo, bấm nút menu để mở và bấm vùng mờ hoặc Esc để đóng.",
       "Đổi giao diện/ngôn ngữ ở thanh trên; lựa chọn được ghi nhớ trên máy này.",
-      "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs).",
+      "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs). Event log chỉ ghi sự kiện thật: nhịp tim trạng thái gateway comms mỗi giây không vào log, chỉ chuyển trạng thái gateway/endpoint mới ghi một dòng (vd comms mb1: running → stopped); dòng trùng liên tiếp gộp thành một dòng ×N và số trên tab đếm theo dòng đã gộp.",
       "Ở dock Problems, bấm Tới nguồn để nhảy đúng màn của file diagnostic (kèm ngữ cảnh file/dòng); mục không map được màn đích thì không có nút này.",
       "Bấm Trợ giúp hoặc phím ? để mở trợ giúp của màn hiện tại."
     ],
