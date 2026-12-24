@@ -894,6 +894,10 @@ export class ProjectSession {
       hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation/fat.execute/fat.evidence/fat.witness/fat.sign/fat.delta',
     }));
     const publishWatcherProblems = (): void => {
+      // Refresh async (twin/process/…) có thể resolve sau khi session
+      // đóng watcher + store: Problems lúc đó vô nghĩa và verify
+      // evidence chạm DB đã đóng → unhandled rejection. Guard lifecycle.
+      if (files.closed) return;
       hub.eventBus.publish('problems', 'problems.snapshot', {
         items: dedupeCeOrphanProblems(
           aggregateProblems([

@@ -74,6 +74,7 @@ export class FileService {
   readonly #rootReal: string;
   #watcher: FSWatcher | undefined;
   #onChange: ((change: FileChange) => void) | undefined;
+  #closed = false;
   readonly #debounce = new Map<string, ReturnType<typeof setTimeout>>();
   /** Tự ghi gần đây path → etag (null = xóa) để watcher không tự kích. */
   readonly #selfWrites = new Map<string, string | null>();
@@ -85,6 +86,11 @@ export class FileService {
 
   get root(): string {
     return this.#root;
+  }
+
+  /** Đã close watcher: callback async muộn không được phát/chạm session. */
+  get closed(): boolean {
+    return this.#closed;
   }
 
   // --- Đường dẫn -------------------------------------------------------------
@@ -304,6 +310,7 @@ export class FileService {
   // --- Watcher -----------------------------------------------------------------
 
   #emit(change: FileChange): void {
+    if (this.#closed) return;
     this.#onChange?.(change);
   }
 
@@ -313,6 +320,7 @@ export class FileService {
    * (server nối vào EventBus topic files: files.changed {path,etag}).
    */
   startWatching(onChange: (change: FileChange) => void): void {
+    this.#closed = false;
     this.#onChange = onChange;
     if (this.#watcher !== undefined) return;
     const root = this.#root;
@@ -363,6 +371,7 @@ export class FileService {
   }
 
   async close(): Promise<void> {
+    this.#closed = true;
     for (const t of this.#debounce.values()) clearTimeout(t);
     this.#debounce.clear();
     await this.#watcher?.close();
