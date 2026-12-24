@@ -230,3 +230,14 @@ CHƯA CHẠY ở lượt implementer: e2e problems-jump + gate độc lập FULL
 bản sao sạch/probe đối kháng/PR/CI Windows/merge (gate P6.6.2 đang
 chạy nặng cùng VM; coordinator làm sau, tích hợp develop mới nhất +
 đánh số lại §86/OQ-684 nếu P6.6.2 đã lấy §85/OQ-680…683 khác dự kiến).
+
+Probe đối kháng coordinator (sau implementer): `import-profile`
+`defaults.equipment` là giá trị thật — bỏ quét toàn file làm rename
+equipment không cập nhật defaults và defaults treo không báo (đo bằng
+script tsx). Đã sửa tách `ceProfile`/`importProfile`, import chỉ quét
+subtree `defaults`; test mới đỏ 1/7 trước sửa, xanh 7/7 sau, eslint
+file chạm exit 0. Probe còn lại xanh đúng kỳ vọng: header ce-profile
+trùng tên tag thật không sinh cạnh/rename không sửa profile;
+`isLegacyPlantScenario` biên (kind lạ, name rỗng, steps không mảng,
+thiếu expects+simulation, simulation scalar, YAML hỏng, scalar) đều
+false → đường template báo lỗi.

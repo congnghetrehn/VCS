@@ -110,6 +110,56 @@ describe('graph — profile import không phải tham chiếu (HOTFIX 2026-12-24
     ).toBe(true);
   });
 
+  it('io/import-profile.yaml defaults là giá trị thật: treo báo REF-E001, rename cập nhật defaults không sửa mapping', () => {
+    const files: ProjectFile[] = [
+      {
+        path: 'vcs.project.yaml',
+        text: 'schemaVersion: 1\nname: Demo\ncontrollers:\n  - id: PLC1\n    mode: builtin\n',
+      },
+      {
+        path: 'plant/equipment.yaml',
+        text: '- id: BC01\n  model: conveyor_simple\n  controller: PLC1\n  signals: {}\n',
+      },
+      {
+        path: 'io/import-profile.yaml',
+        text: [
+          'name: io-list',
+          'mapping:',
+          "  tag: 'Tag Name'",
+          "  equipment: 'Equipment'",
+          'defaults:',
+          '  equipment: BC01',
+          '  controller: PLC1',
+          '',
+        ].join('\n'),
+      },
+    ];
+    // defaults.equipment/controller là giá trị áp khi import — cạnh thật,
+    // mapping tên cột vẫn không sinh cạnh.
+    const g = buildReferenceGraph(files);
+    const profileEdges = g.edges.filter((e) => e.file === 'io/import-profile.yaml');
+    expect(profileEdges.map((e) => `${e.to.kind}:${e.to.id}`).sort()).toEqual([
+      'controller:PLC1',
+      'equipment:BC01',
+    ]);
+    expect(danglingFrom(files, 'io/import-profile.yaml')).toEqual([]);
+    const preview = previewRename(files, 'equipment', 'BC01', 'BC09');
+    expect(preview.blocked).toBe(false);
+    const profileDiff = preview.files.find((f) => f.file === 'io/import-profile.yaml');
+    expect(profileDiff).toBeDefined();
+    expect(profileDiff?.newText).toContain('equipment: BC09');
+    expect(profileDiff?.newText).toContain("equipment: 'Equipment'");
+    // defaults treo không im lặng.
+    const dangling = files.map((f) =>
+      f.path === 'io/import-profile.yaml'
+        ? { ...f, text: f.text.replace('equipment: BC01', 'equipment: KHONG_CO') }
+        : f,
+    );
+    const d = danglingFrom(dangling, 'io/import-profile.yaml');
+    expect(d).toHaveLength(1);
+    expect(d[0]?.message).toContain('KHONG_CO');
+  });
+
   it('io/ce-profile.yml transposed: cột/hàng số + chữ cột không sinh cạnh', () => {
     const files: ProjectFile[] = [
       {
