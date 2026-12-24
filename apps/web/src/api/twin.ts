@@ -1,19 +1,33 @@
-// Client REST /api/v1/twin — @vcs/web (P6.6.1 Q2=A). UI chỉ qua
-// API/WS (guardrail Electron: token qua loadToken như packs/
-// process); server ép quyền thật — viewTwin xem mọi vai (DTO lọc
-// internal), ghi twin.yaml/validate chỉ engineer. Twin read-only:
-// client này không có hàm ghi tag/lệnh thiết bị.
-import type { TwinSceneDto } from '@vcs/schemas';
+// Client REST /api/v1/twin — @vcs/web (P6.6.1 + P6.6.2 mapping/
+// scene nhiều model/behaviors). UI chỉ qua API/WS (guardrail
+// Electron: token qua loadToken như packs/process); server ép quyền
+// thật — viewTwin xem mọi vai (DTO lọc internal), mapping catalog
+// engineer/instructor/witness, ghi twin.yaml/mapping chỉ engineer
+// xác nhận tường minh. Twin read-only: client này không có hàm ghi
+// tag/lệnh thiết bị.
+import type {
+  TwinMappingAssignment,
+  TwinMappingCatalogDto,
+  TwinMappingValidateDto,
+  TwinSceneDto,
+} from '@vcs/schemas';
 import { loadToken } from '../shell/ws-v2-client.js';
 
 export class TwinApiError extends Error {
   readonly status: number;
   readonly code: string;
-  constructor(status: number, code: string, message: string) {
+  readonly diagnostics: Array<{ code: string; message: string }>;
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    diagnostics: Array<{ code: string; message: string }> = [],
+  ) {
     super(`${code}: ${message}`);
     this.name = 'TwinApiError';
     this.status = status;
     this.code = code;
+    this.diagnostics = diagnostics;
   }
 }
 
@@ -52,10 +66,29 @@ async function requestJson<T>(
       typeof rec['error'] === 'object' && rec['error'] !== null
         ? (rec['error'] as Record<string, unknown>)
         : {};
+    const diagnostics = Array.isArray(rec['diagnostics'])
+      ? rec['diagnostics'].flatMap((d) =>
+          typeof d === 'object' && d !== null
+            ? [
+                {
+                  code:
+                    typeof (d as Record<string, unknown>)['code'] === 'string'
+                      ? ((d as Record<string, unknown>)['code'] as string)
+                      : 'TWN-E001',
+                  message:
+                    typeof (d as Record<string, unknown>)['message'] === 'string'
+                      ? ((d as Record<string, unknown>)['message'] as string)
+                      : '',
+                },
+              ]
+            : [],
+        )
+      : [];
     throw new TwinApiError(
       res.status,
       typeof err['code'] === 'string' ? err['code'] : 'TWN-E001',
       typeof err['message'] === 'string' ? err['message'] : res.statusText,
+      diagnostics,
     );
   }
   return body as T;
@@ -80,8 +113,38 @@ export function putTwinYaml(yaml: string, etag?: string): Promise<TwinSceneDto> 
 }
 
 /** Byte GLB đã validate phía server (renderer không tải URI ngoài). */
-export async function fetchTwinModel(): Promise<ArrayBuffer> {
-  const res = await fetch('/api/v1/twin/model', { headers: authHeaders() });
+export function fetchTwinMappingCatalog(): Promise<TwinMappingCatalogDto> {
+  return requestJson<TwinMappingCatalogDto>('/api/v1/twin/mapping-catalog');
+}
+
+export function validateTwinMapping(
+  nodeId: string,
+  assignment: TwinMappingAssignment,
+): Promise<TwinMappingValidateDto> {
+  return requestJson<TwinMappingValidateDto>('/api/v1/twin/mapping/validate', {
+    method: 'POST',
+    body: { nodeId, assignment },
+  });
+}
+
+/** Ghi mapping: confirmed phải true (gợi ý không tự gán), etag hiện hành. */
+export function putTwinMapping(
+  etag: string,
+  nodeId: string,
+  assignment: TwinMappingAssignment,
+  confirmed: boolean,
+): Promise<TwinSceneDto> {
+  return requestJson<TwinSceneDto>('/api/v1/twin/mapping', {
+    method: 'PUT',
+    body: { etag, nodeId, assignment, confirmed },
+  });
+}
+
+/** Byte GLB một instance đã validate phía server (không tải URI ngoài). */
+export async function fetchTwinModel(instanceId?: string): Promise<ArrayBuffer> {
+  const query =
+    instanceId !== undefined ? `?instance=${encodeURIComponent(instanceId)}` : '';
+  const res = await fetch(`/api/v1/twin/model${query}`, { headers: authHeaders() });
   if (!res.ok) {
     const text = await res.text();
     let code = 'TWN-E006';

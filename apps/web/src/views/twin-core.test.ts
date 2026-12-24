@@ -4,9 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { TwinResolvedNodeDto } from '@vcs/schemas';
 import type { AlarmViewItem } from '../api/alarms.js';
 import {
+  evaluateTwinBehaviors,
   formatTwinValue,
   nextTwinQuality,
+  normalizeTwinAngleDeg,
   resolveTwinLabel,
+  twinCatalogMatches,
   twinNodeLive,
 } from './twin-core.js';
 
@@ -87,5 +90,41 @@ describe('format/label/quality', () => {
     expect(nextTwinQuality('high', [12])).toBe('medium');
     expect(nextTwinQuality('low', [80])).toBe('medium');
     expect(nextTwinQuality('medium', [30])).toBe('medium');
+  });
+});
+
+describe('evaluateTwinBehaviors mirror lõi (cùng bảng tính tay P6.6.2)', () => {
+  const behaviors = [
+    { id: 'spin', kind: 'rotate' as const, node: 'M01', axis: 'y' as const, speedDegPerSec: 90 },
+    { id: 'valve', kind: 'valve' as const, node: 'V01', axis: 'z' as const, tag: 'OPEN_PCT', inputMin: 0, inputMax: 100, minDeg: 0, maxDeg: 90 },
+    { id: 'tank', kind: 'tankLevel' as const, node: 'V01', tag: 'LEVEL', inputMin: 0, inputMax: 10, minScaleY: 0.1, maxScaleY: 1 },
+    { id: 'blink', kind: 'alarmBlink' as const, node: 'M01', alarmId: 'ALM_M01', periodMs: 1000, dutyPercent: 50 },
+  ];
+  it('rotate/valve/tank/blink đúng số tính tay + tất định', () => {
+    const input = {
+      simTimeMs: 5000,
+      tagValues: new Map<string, number>([['OPEN_PCT', 25], ['LEVEL', 5]]),
+      alarmActive: new Set(['ALM_M01']),
+    };
+    const first = evaluateTwinBehaviors(behaviors, input);
+    expect(first.transforms.get('M01')?.rotationDeg?.y).toBe(90);
+    expect(first.transforms.get('V01')?.rotationDeg?.z).toBe(22.5);
+    expect(first.transforms.get('V01')?.scaleY).toBeCloseTo(0.55, 12);
+    // simTime 5000 mod 1000 = 0 -> pha bật.
+    expect(first.transforms.get('M01')?.blinkOn).toBe(true);
+    expect(evaluateTwinBehaviors(behaviors, input).results).toEqual(first.results);
+    expect(normalizeTwinAngleDeg(180)).toBe(-180);
+  });
+  it('tag NaN/thiếu cô lập TWN-W004, behavior khác vẫn chạy; catalog search bỏ dấu', () => {
+    const mixed = evaluateTwinBehaviors(behaviors, {
+      simTimeMs: 1000,
+      tagValues: new Map<string, number>([['OPEN_PCT', Number.NaN], ['LEVEL', 5]]),
+      alarmActive: new Set(),
+    });
+    expect(mixed.results.find((r) => r.behaviorId === 'valve')?.problem).toContain('TWN-W004');
+    expect(mixed.transforms.get('M01')?.rotationDeg?.y).toBe(90);
+    expect(twinCatalogMatches('dong co', 'Động cơ M01')).toBe(true);
+    expect(twinCatalogMatches('run', 'RUN_FB')).toBe(true);
+    expect(twinCatalogMatches('xyz', 'RUN_FB')).toBe(false);
   });
 });

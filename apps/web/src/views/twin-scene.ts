@@ -1,15 +1,21 @@
-// Renderer 3D twin bằng Three.js — @vcs/web (P6.6.1 Q1/Q3).
-// File này CHỈ được dynamic import từ TwinView khi mở màn twin có
-// scene (chunk twin-3d lazy, trần riêng check-bundle; shell/màn
-// khác không tải three). Model byte đã validate phía server
-// (GLB tự chứa, không external URI) — loader không tải mạng ngoài.
-// Read-only: renderer chỉ tô màu/chọn node, không ghi tag/lệnh.
-// Dispose đầy đủ geometry/material/texture/renderer khi đóng màn.
+// Renderer 3D twin bằng Three.js — @vcs/web (P6.6.1 + P6.6.2 scene
+// nhiều model/behaviors). File này CHỈ được dynamic import từ
+// TwinView khi mở màn twin có scene (chunk twin-3d lazy, trần riêng
+// check-bundle; shell/màn khác không tải three). Model byte từng
+// instance đã validate phía server (GLB tự chứa, không external
+// URI) — loader không tải mạng ngoài. Read-only: renderer chỉ tô
+// màu/chọn node/áp behavior transform hiển thị tính từ sim time/tag
+// (twin-core mirror), không ghi tag/lệnh. Dispose đầy đủ geometry/
+// material/texture/renderer mọi instance khi đóng màn/đổi dự án.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { TwinResolvedNodeDto, TwinSceneDto } from '@vcs/schemas';
-import { nextTwinQuality, type TwinQuality } from './twin-core.js';
+import {
+  nextTwinQuality,
+  type TwinBehaviorNodeTransform,
+  type TwinQuality,
+} from './twin-core.js';
 
 export interface TwinSceneCallbacks {
   onPick: (nodeId: string) => void;
@@ -20,6 +26,10 @@ export interface TwinSceneCallbacks {
 
 export interface TwinSceneHandle {
   setNodeColors: (colors: ReadonlyMap<string, string>) => void;
+  /** Behavior transform/màu blink đã tính tất định ở twin-core. */
+  setBehaviorTransforms: (
+    transforms: ReadonlyMap<string, TwinBehaviorNodeTransform>,
+  ) => void;
   setSelected: (nodeId: string | null) => void;
   dispose: () => void;
 }
@@ -27,9 +37,18 @@ export interface TwinSceneHandle {
 interface TintTarget {
   nodeId: string;
   materials: THREE.MeshStandardMaterial[];
-  /** InstancedMesh + chỉ số instance khi node lặp cùng geometry. */
-  instanced?: { mesh: THREE.InstancedMesh; index: number };
+  /** InstancedMesh + chỉ số + transform gốc khi node lặp geometry. */
+  instanced?: {
+    mesh: THREE.InstancedMesh;
+    index: number;
+    basePosition: THREE.Vector3;
+    baseQuaternion: THREE.Quaternion;
+    baseScale: THREE.Vector3;
+  };
   object: THREE.Object3D;
+  /** Góc/scale gốc của object (behavior cộng/nhân lên trên). */
+  baseRotation: THREE.Euler;
+  baseScale: THREE.Vector3;
 }
 
 function isMesh(object: THREE.Object3D): object is THREE.Mesh {
@@ -87,7 +106,7 @@ function applyTransform(
 export async function mountTwinScene(
   container: HTMLElement,
   dto: TwinSceneDto,
-  modelBytes: ArrayBuffer,
+  modelBytesByInstance: ReadonlyMap<string, ArrayBuffer>,
   callbacks: TwinSceneCallbacks,
 ): Promise<TwinSceneHandle> {
   const sceneDef = dto.scene;
@@ -136,34 +155,81 @@ export async function mountTwinScene(
   scene.add(grid);
 
   const loader = new GLTFLoader();
-  let gltf: Awaited<ReturnType<GLTFLoader['parseAsync']>>;
-  try {
-    gltf = await loader.parseAsync(modelBytes, '');
-  } catch (err) {
-    // Mount hỏng không để lại canvas/WebGL context treo: đóng màn/
-    // thử lại nhiều lần không cạn context của trình duyệt.
+  // Chỉ số object GLB theo (instance, tên): node binding trỏ đúng
+  // instance của nó, tên trùng giữa các model không lẫn nhau.
+  const byInstanceName = new Map<string, Map<string, THREE.Object3D>>();
+  const cleanupMountFailure = (): void => {
     controls.dispose();
-    grid.geometry.dispose();
-    (grid.material as THREE.Material).dispose();
+    scene.traverse((object) => {
+      if (isMesh(object)) {
+        object.geometry.dispose();
+        const list = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+        for (const material of list) {
+          for (const value of Object.values(material)) {
+            if ((value as THREE.Texture | null)?.isTexture === true) {
+              (value as THREE.Texture).dispose();
+            }
+          }
+          material.dispose();
+        }
+      }
+    });
     renderer.dispose();
     renderer.forceContextLoss();
     renderer.domElement.remove();
+  };
+  try {
+    for (const inst of sceneDef.models) {
+      const bytes = modelBytesByInstance.get(inst.id);
+      if (bytes === undefined) {
+        throw new Error(`thiếu byte GLB instance '${inst.id}'`);
+      }
+      const gltf = await loader.parseAsync(bytes, '');
+      const group = new THREE.Group();
+      group.name = `twin-instance:${inst.id}`;
+      group.position.set(
+        inst.transform.position[0],
+        inst.transform.position[1],
+        inst.transform.position[2],
+      );
+      group.rotation.set(
+        THREE.MathUtils.degToRad(inst.transform.rotationDeg[0]),
+        THREE.MathUtils.degToRad(inst.transform.rotationDeg[1]),
+        THREE.MathUtils.degToRad(inst.transform.rotationDeg[2]),
+      );
+      group.scale.set(
+        inst.transform.scale[0],
+        inst.transform.scale[1],
+        inst.transform.scale[2],
+      );
+      group.add(gltf.scene);
+      scene.add(group);
+      const byName = new Map<string, THREE.Object3D>();
+      gltf.scene.traverse((object) => {
+        if (object.name !== '' && !byName.has(object.name)) {
+          byName.set(object.name, object);
+        }
+      });
+      byInstanceName.set(inst.id, byName);
+    }
+  } catch (err) {
+    // Mount hỏng (một instance parse lỗi) không để lại canvas/WebGL
+    // context treo: đóng màn/thử lại nhiều lần không cạn context.
+    cleanupMountFailure();
     throw err;
   }
-  scene.add(gltf.scene);
-
-  // Chỉ số object GLB theo tên (validator server đã chặn binding
-  // tên trùng; ở đây lấy object đầu tiên khớp tên).
-  const byName = new Map<string, THREE.Object3D>();
-  gltf.scene.traverse((object) => {
-    if (object.name !== '' && !byName.has(object.name)) byName.set(object.name, object);
-  });
 
   // Nhóm node lặp cùng modelNode/procedural -> instancing khi nguồn
   // là một Mesh đơn (plan thuần ở lõi twin, mirror tại renderer).
+  const firstInstanceId = sceneDef.models[0]?.id ?? 'main';
   const groups = new Map<string, TwinResolvedNodeDto[]>();
   for (const node of dto.nodes) {
-    const key = node.modelNode ?? 'procedural-box';
+    const key =
+      node.modelNode === undefined
+        ? 'procedural-box'
+        : `${node.modelInstance ?? firstInstanceId}\u0000${node.modelNode}`;
     const list = groups.get(key);
     if (list === undefined) groups.set(key, [node]);
     else list.push(node);
@@ -182,7 +248,12 @@ export async function mountTwinScene(
   };
 
   for (const [key, nodes] of groups) {
-    const source = key === 'procedural-box' ? undefined : byName.get(key);
+    const [instanceId, modelNodeName] =
+      key === 'procedural-box' ? [firstInstanceId, undefined] : key.split('\u0000');
+    const source =
+      modelNodeName === undefined
+        ? undefined
+        : byInstanceName.get(instanceId)?.get(modelNodeName);
     const sourceSkinned =
       source !== undefined &&
       (source as { isSkinnedMesh?: boolean }).isSkinnedMesh === true;
@@ -241,8 +312,19 @@ export async function mountTwinScene(
         targets.set(node.id, {
           nodeId: node.id,
           materials: [material],
-          instanced: { mesh: instanced, index },
+          instanced: {
+            mesh: instanced,
+            index,
+            basePosition: base.clone(),
+            baseQuaternion: quaternion.clone(),
+            baseScale:
+              scale !== undefined
+                ? new THREE.Vector3(scale[0], scale[1], scale[2])
+                : sourceScale.clone(),
+          },
           object: instanced,
+          baseRotation: new THREE.Euler(),
+          baseScale: new THREE.Vector3(1, 1, 1),
         });
       });
       instanced.instanceMatrix.needsUpdate = true;
@@ -268,6 +350,8 @@ export async function mountTwinScene(
           nodeId: node.id,
           materials: [mesh.material],
           object: mesh,
+          baseRotation: mesh.rotation.clone(),
+          baseScale: mesh.scale.clone(),
         });
         registerPick(mesh, node.id);
         return;
@@ -275,12 +359,20 @@ export async function mountTwinScene(
       const object = index === 0 ? source : source.clone(true);
       if (index > 0) {
         applyTransform(object, node, index);
-        scene.add(object);
+        // Clone nằm cùng cha với nguồn để thừa hưởng transform
+        // instance (group) như bản gốc.
+        (source.parent ?? scene).add(object);
       } else if (node.transform !== undefined) {
         applyTransform(object, node, 0);
       }
       const materials = cloneMaterials(object);
-      targets.set(node.id, { nodeId: node.id, materials, object });
+      targets.set(node.id, {
+        nodeId: node.id,
+        materials,
+        object,
+        baseRotation: object.rotation.clone(),
+        baseScale: object.scale.clone(),
+      });
       registerPick(object, node.id);
     });
   }
@@ -401,29 +493,93 @@ export async function mountTwinScene(
   };
   loop();
 
-  return {
-    setNodeColors(colors) {
-      for (const [nodeId, color] of colors) {
-        const target = targets.get(nodeId);
-        if (target === undefined) continue;
-        if (target.instanced !== undefined) {
-          target.instanced.mesh.setColorAt(
-            target.instanced.index,
-            new THREE.Color(color),
-          );
-          if (target.instanced.mesh.instanceColor !== null) {
-            target.instanced.mesh.instanceColor.needsUpdate = true;
-          }
-        } else {
-          for (const material of target.materials) {
-            material.color.set(color);
-            material.emissive.set(color);
-            material.emissiveIntensity = 0.18;
-          }
+  // Màu trạng thái + behavior blink/transform áp chung một đường:
+  // blinkColor (pha bật) thắng màu trạng thái, pha tắt trả màu gốc.
+  let stateColors: ReadonlyMap<string, string> = new Map();
+  let behaviorTransforms: ReadonlyMap<string, TwinBehaviorNodeTransform> =
+    new Map();
+  let selectedNodeId: string | null = null;
+  const paint = (): void => {
+    for (const target of targets.values()) {
+      const behavior = behaviorTransforms.get(target.nodeId);
+      const color = behavior?.blinkColor ?? stateColors.get(target.nodeId);
+      if (color === undefined) continue;
+      if (target.instanced !== undefined) {
+        target.instanced.mesh.setColorAt(
+          target.instanced.index,
+          new THREE.Color(color),
+        );
+        if (target.instanced.mesh.instanceColor !== null) {
+          target.instanced.mesh.instanceColor.needsUpdate = true;
+        }
+      } else {
+        for (const material of target.materials) {
+          material.color.set(color);
+          material.emissive.set(color);
+          material.emissiveIntensity = 0.18;
         }
       }
+    }
+  };
+  const applyBehaviors = (): void => {
+    const matrix = new THREE.Matrix4();
+    const behaviorQuat = new THREE.Quaternion();
+    const behaviorEuler = new THREE.Euler();
+    for (const target of targets.values()) {
+      const behavior = behaviorTransforms.get(target.nodeId);
+      const rotation = behavior?.rotationDeg;
+      const scaleY = behavior?.scaleY ?? 1;
+      if (target.instanced !== undefined) {
+        behaviorEuler.set(
+          THREE.MathUtils.degToRad(rotation?.x ?? 0),
+          THREE.MathUtils.degToRad(rotation?.y ?? 0),
+          THREE.MathUtils.degToRad(rotation?.z ?? 0),
+        );
+        behaviorQuat.setFromEuler(behaviorEuler);
+        matrix.compose(
+          target.instanced.basePosition,
+          target.instanced.baseQuaternion.clone().multiply(behaviorQuat),
+          new THREE.Vector3(
+            target.instanced.baseScale.x,
+            target.instanced.baseScale.y * scaleY,
+            target.instanced.baseScale.z,
+          ),
+        );
+        target.instanced.mesh.setMatrixAt(target.instanced.index, matrix);
+        target.instanced.mesh.instanceMatrix.needsUpdate = true;
+      } else {
+        target.object.rotation.set(
+          target.baseRotation.x + THREE.MathUtils.degToRad(rotation?.x ?? 0),
+          target.baseRotation.y + THREE.MathUtils.degToRad(rotation?.y ?? 0),
+          target.baseRotation.z + THREE.MathUtils.degToRad(rotation?.z ?? 0),
+        );
+        target.object.scale.set(
+          target.baseScale.x,
+          target.baseScale.y * scaleY,
+          target.baseScale.z,
+        );
+      }
+    }
+    paint();
+    if (selectedNodeId !== null) {
+      const target = targets.get(selectedNodeId);
+      if (target !== undefined && target.instanced === undefined) {
+        selection.setFromObject(target.object);
+      }
+    }
+  };
+
+  return {
+    setNodeColors(colors) {
+      stateColors = colors;
+      paint();
+    },
+    setBehaviorTransforms(transforms) {
+      behaviorTransforms = transforms;
+      applyBehaviors();
     },
     setSelected(nodeId) {
+      selectedNodeId = nodeId;
       if (nodeId === null) {
         selection.visible = false;
         return;
