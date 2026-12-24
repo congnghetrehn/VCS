@@ -1188,3 +1188,14 @@ Bằng chứng gần nhất: branch `m6/p6.6.3-twin-interaction-behaviors` tip `
 Hotfix Problems song song đang chờ CI trên GitHub (chưa merge), nên gate nặng local lúc này không còn tranh CPU với gate hotfix. Nếu hotfix merge `develop` trước PR P6.6.3 thì coordinator phải tích hợp `develop` mới + gate lại phần bị ảnh hưởng rồi mới PR, không ghi đè phần sửa Problems.
 
 Bước tiếp: chạy hết unit 4 shard + e2e/probe đối kháng, sửa nếu gate bắt lỗi, rồi push branch → PR → CI/Windows xanh mới merge `develop`. Em không hứa giờ xong, đổi stage hay có lỗi em báo ngay kèm nguyên văn ạ.
+
+## 2026-12-24 18:47 +07 — Charmy_03
+Tiến độ P6.6.3 lúc ~18:47 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase vẫn ở stage gate độc lập FULL trên bản sao sạch, khoảng 63 phút từ lúc anh chốt 17:44; gate agent chạy ~31 phút, log unit shard 4/4 còn cập nhật ngay lúc em kiểm nên không phải hang. Tip vẫn `0f087fb` trên branch `m6/p6.6.3-twin-interaction-behaviors`, chưa push/chưa PR.
+
+Phần đã xanh có log: static checks (typecheck/depcheck/parity/i18n/contrast/ui-tokens/cheats/diagnostics/equipment/hmi-json), build + check-bundle, 3 baseline hash, probe đối kháng core `TOTAL pass=205 fail=0` và API `TOTAL pass=77 fail=0`, e2e twin 1 passed, unit shard 3/4 xanh 2.109 passed.
+
+Nhưng gate đã bắt lỗi, em báo nguyên văn ngắn để anh nắm: unit shard 1/4 `3 failed | 1543 passed` (baselines-api, CLI baseline, `pnpm vcs plant run` spawn pnpm), shard 2/4 `2 failed | 1925 passed` (cả hai đều spawn `pnpm vcs validate/run`), lint kết thúc `ELIFECYCLE Command failed` ở chunk cuối (các chunk trước chỉ warnings, 0 errors), e2e `libraries.spec.ts:181` fail cả lượt đầu lẫn rerun với `Test timeout of 30000ms exceeded`. Em chưa kết luận đây là lỗi thật của P6.6.3 hay flake/môi trường gate (mấy test spawn pnpm fail rất nhanh 81–99ms) — gate phải phân loại, chạy lại riêng từng chỗ và sửa nếu là lỗi thật, không được bỏ qua.
+
+Hotfix Problems song song: coordinator vẫn đang chạy và canh CI của PR #203, em chưa thấy bằng chứng đã merge `develop` trong chat/log; nếu hotfix merge trước thì P6.6.3 vẫn phải tích hợp `develop` mới + gate lại phần bị ảnh hưởng trước PR như đã hẹn.
+
+Bước tiếp: unit shard 4/4 → integration → verdict gate kèm phân loại 5 unit fail + lint + e2e libraries, sửa/chạy lại nếu cần, rồi mới push branch → PR → CI/Windows xanh mới merge. Em không hứa giờ xong, có verdict hay lỗi mới em báo ngay ạ.
