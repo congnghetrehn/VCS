@@ -221,6 +221,15 @@ export async function createServer(
     ...(opts?.noComms !== undefined ? { noComms: opts.noComms } : {}),
     ...(opts?.templatesDir !== undefined ? { templatesDir: opts.templatesDir } : {}),
     workspaceBus,
+    // P6.5.1: libraries workspace (env VCS_LIBRARIES_DIR ghi đè —
+    // Electron data-dir tách thư mục cài); dự án đơn = cạnh thư mục
+    // dự án, không ghi vào trong dự án.
+    librariesDir:
+      config.librariesDir ??
+      (workspace.kind === 'workspace'
+        ? join(workspace.root, 'libraries')
+        : join(dirname(workspace.root), 'libraries')),
+    ...(workspace.kind === 'workspace' ? { workspaceDir: workspace.root } : {}),
     ...(opts?.intake !== undefined ? { intakeOptions: opts.intake } : {}),
     logger: fastify.log,
     ...(opts?.closeTimeoutMs !== undefined ? { closeTimeoutMs: opts.closeTimeoutMs } : {}),

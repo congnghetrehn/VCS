@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics' || id === 'libraries'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'overview-libraries', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -212,6 +212,18 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     ['TRN-E001', 'TRN-E002', 'TRN-E003', 'TRN-E004', 'TRN-E005', 'TRN-E006', 'TRN-E007', 'TRN-E008', 'TRN-E009'],
     ['overview-training', 'training-engine', 'training-instructor'],
     ['/p/:p/training', '/help']),
+  topic('overview-libraries', 'libraries', [], ['tổng quan thư viện', 'libraries overview', 'data pack', 'library manager', 'pack dùng lại', 'built-in pack'],
+    ['PCK-W001', 'PCK-W002'], ['libraries', 'libraries-workflow', 'verify-library', 'overview-training'], ['/p/:p/libraries', '/help']),
+  topic('libraries', 'libraries', ['/p/:p/libraries'],
+    ['library manager', 'thư viện pack', 'data pack', 'cài pack', 'install pack', 'bật pack', 'enable pack', 'packs.lock.yaml', 'sha256sums', 'pack.yaml', 'trùng id pack', 'shadowed', 'hash lệch lock', 'trainee pack'],
+    ['PCK-E001', 'PCK-E002', 'PCK-E003', 'PCK-E004', 'PCK-E005', 'PCK-E006', 'PCK-E007', 'PCK-E008', 'PCK-E009', 'PCK-E010', 'PCK-W001', 'PCK-W002', 'PCK-W003'],
+    ['overview-libraries', 'libraries-workflow', 'verify-library', 'hmi-symbols'],
+    ['/p/:p/verify/library', '/p/:p/hmi/symbols', '/help']),
+  topic('libraries-workflow', 'libraries', [],
+    ['tạo pack', 'create pack', 'nâng cấp pack', 'upgrade pack', 'preview diff pack', 'impact pack', 'xuất zip pack', 'vcs packs', 'loại secret pack'],
+    ['PCK-E003', 'PCK-E006', 'PCK-E008', 'PCK-E010', 'PCK-W001'],
+    ['overview-libraries', 'libraries', 'overview-training'],
+    ['/p/:p/libraries', '/p/:p/training', '/help']),
 ];
 
 /** Route placeholder (chưa có màn thật) được miễn Help kèm lý do phase. */
@@ -230,7 +242,6 @@ export const HELP_ROUTE_EXEMPTIONS: Record<string, string> = {
   '/p/:p/hmi/*': 'placeholder catch-all M6.4',
   '/p/:p/verify/*': 'placeholder catch-all M6.3',
   '/p/:p/fat/*': 'placeholder catch-all M6.3',
-  '/p/:p/libraries': 'placeholder P6.5.1 (M6.5)',
   '/p/:p/twin/viewer': 'placeholder P6.6.1 (M6.6)',
   '/p/:p/twin/mapping': 'placeholder P6.6.2 (M6.6)',
   '/p/:p/twin/behaviors': 'placeholder P6.6.3 (M6.6)',

@@ -829,7 +829,8 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Run: SoftPlc/PLCSIM simulation, watch/scope/faults/events, recordings, snapshots.",
       "Verification: scenario library, sequences, builder, test runs, gate/baseline, equivalence, mutation.",
       "FAT: procedures, sessions, punch, witness, lite signing, loop check/SAT, FAT package.",
-      "Reports and audit: export reports, verify packages, append-only log."
+      "Reports and audit: export reports, verify packages, append-only log.",
+      "Libraries: built-in/workspace/project data packs, per-project enable with hash-pinned lock, upgrade with diff/impact preview."
     ],
     "statuses": [
       "Passed/Failed/Blocked/Dirty/Locked/Waived/Unbound always carry icon plus text.",
@@ -840,7 +841,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Placeholder screens state their planned phase; the feature is not out yet."
     ],
     "limits": [
-      "M6.4 HMI, M6.5 advanced model/control and M6.6 3D are not complete; overview covers up to G6.3.",
+      "M6.5 process model/advanced control and M6.6 3D are not complete; packs have no PKI signature yet, hash is the only anchor.",
       "Not yet proven on company PLC/SCADA; samples are synthetic fixtures."
     ]
   },
@@ -1427,4 +1428,85 @@ export const HELP_CONTENT_EN: HelpContent = {
             "Diagnostics do not replace process-engineer model approval or validating scenarios on a real rig."
       ]
 },
+  "overview-libraries": {
+    "title": "Libraries overview — reusable data packs across projects",
+    "purpose": "Library Manager map: 7 built-in packs (equipment, scenarios, sequences, HMI, reports, training, process-kit), shared workspace packs and project-local packs; enable per project via packs.lock.yaml pinning version + hash.",
+    "when": "When reusing templates/symbols/faceplates/scenarios across projects instead of copying by hand, or checking which packs a project pins.",
+    "steps": [
+      "Open the project Libraries screen: Available (built-in) lists the 7 core packs, Installed lists workspace/project packs and pinned built-ins.",
+      "Open Details to inspect the manifest, files + checksums, source, priority and same-id copies in other sources.",
+      "An engineer enables a pack for the project; packs.lock.yaml records source + version + hash so the exact copy is reproducible.",
+      "Install a new pack from zip/folder, create a pack from the project, or upgrade with diff/impact preview via the dedicated workflow."
+    ],
+    "statuses": [
+      "Priority is project > workspace > built-in; duplicate ids across sources raise PCK-W002 and the lower-source copy is shadowed, never silently used.",
+      "Enabled/disabled follow the lock pin; lock hash mismatch and missing pinned copy are explicit states — the system never falls back to another source silently."
+    ],
+    "errors": [
+      "PCK-W002: duplicate pack id across sources — check the effective copy in the status column and same-id copies in Details.",
+      "PCK-W003/PCK-E007: pinned copy missing or hash mismatch — restore the exact copy, explicitly re-enable, or remove from lock."
+    ],
+    "limits": [
+      "No PKI signature yet: SHA256SUMS + lock hash are the only integrity anchor (PCK-W001) — install only from trusted sources; editing pack and lock together is indistinguishable.",
+      "No online marketplace or network download; domain consumers (scenario/faceplate/report/training) still use current core definitions, wiring them to pack content is a later domain phase."
+    ]
+  },
+  "libraries": {
+    "title": "Library Manager — install, enable/disable and inspect packs per project",
+    "purpose": "Project pack administration: three-source list with status/priority, manifest/file/checksum detail, install from zip or workspace-relative folder, enable/disable/remove from lock.",
+    "when": "When installing a pack for the workspace/project, enabling a pack for the current project, or handling duplicate-id/hash-mismatch/missing-pin warnings.",
+    "steps": [
+      "Pick the Installed or Available (built-in) tab; search by id/title/content kind when the list is long.",
+      "Open Details: check manifest, provides/requires, files with per-file SHA-256, pack.yaml/SHA256SUMS hashes and the current lock pin.",
+      "Install (engineer): choose a zip file or type a folder relative to workspace/project, pick workspace libraries (shared) or project packs/ (local), then Install.",
+      "Enable the effective copy for the project; disable keeps the pin as disabled; remove from lock only drops the pin and never deletes workspace files.",
+      "Preview text content (YAML/JSON/SVG/MD) in Details to inspect templates before enabling."
+    ],
+    "statuses": [
+      "Available: not pinned; Enabled/Disabled: per packs.lock.yaml; Shadowed: lower-source copy of a duplicate id; Invalid: on-disk pack failed validation, with PCK codes in Details.",
+      "Lock hash mismatch: pack content differs from the pin and is not silently used; explicit re-enable updates the pin. Missing pinned copy: the exact pinned source/version is gone.",
+      "Trainees only see enabled packs in reduced form; witness/instructor view everything but cannot write; engineers administer. The server enforces roles; hidden buttons are only a hint."
+    ],
+    "errors": [
+      "PCK-E001/E002: pack.yaml/lock violates the strict schema or content does not match provides — fix manifest/globs and reinstall.",
+      "PCK-E003: SHA256SUMS missing/extra/checksum mismatch — repackage from a clean source, never hand-edit checksums to match unknown files.",
+      "PCK-E004/E005: executable/unknown extension or bad magic/SVG (script/handler/external refs rejected) — data packs only: YAML/JSON/SVG/images/GLB/docs.",
+      "PCK-E008: install target already exists with different content — bump the version or upgrade with preview; nothing is silently overwritten.",
+      "PCK-E009: a requires dependency is missing or outside the version range — install the dependency first, then enable again.",
+      "PCK-E010: unreadable zip/folder, path traversal/ADS/Windows reserved name, duplicate entry, zip-bomb or unexecutable operation — the message names the exact object."
+    ],
+    "limits": [
+      "Safety caps: zip ≤64 MiB, total content ≤256 MiB, single file ≤64 MiB, ≤2000 files, compression ratio ≤100:1; SVG ≤512 KiB through the strict sanitizer.",
+      "No PKI (PCK-W001) and no marketplace: hashes prove files match SHA256SUMS/lock, not who packaged them.",
+      "Workspace packs are not physically deleted from the UI, to avoid removing copies other projects pin; cleaning libraries/ is disk administration outside the app."
+    ]
+  },
+  "libraries-workflow": {
+    "title": "Workflow: create a pack from a project and upgrade with preview",
+    "purpose": "Package project definitions into a reusable pack zip (pack.yaml + SHA256SUMS) and upgrade an in-use pack through manifest/file diff + impact analysis before an atomic apply.",
+    "when": "When a project has templates/symbols/scenarios worth reusing elsewhere, or a new pack version must replace the pinned one.",
+    "steps": [
+      "Create (engineer): enter id, version x.y.z, vi/en titles; load project files and tick the definition files to package.",
+      "Create + download zip: the server hard-excludes secrets/.vcs/.git/fixtures-real/node_modules, scans text for secret patterns and rejects with file + pattern kind (never printing the secret value).",
+      "Verify the new zip with vcs packs validate <zip> or install it into the workspace and inspect details/checksums before internal release.",
+      "Upgrade: open Details of the in-use pack, choose the new zip, Preview upgrade to see manifest diff, added/removed/changed files and which project definitions reference the pack id/content ids.",
+      "Apply only when diff/impact match expectations; apply is bound to the previewed hash, swapping the file after preview is blocked and needs a new preview.",
+      "After applying, verify enabled status + new lock version/hash pin; the old workspace copy stays for other projects pinning it."
+    ],
+    "statuses": [
+      "Preview changes nothing on disk; a successful apply updates the pack folder + packs.lock.yaml and writes a packs.upgrade audit entry.",
+      "Upgrading a built-in installs the new copy into workspace libraries to shadow the built-in by priority; removing the lock pin plus deleting the workspace copy outside the app returns to built-in."
+    ],
+    "errors": [
+      "PCK-E006: a selected file contains a secret or is on a forbidden path — unselect it; never package keys/tokens.",
+      "PCK-E008: the target version already exists in libraries with different content than previewed — bump the pack version instead of overwriting.",
+      "PCK-E010: no preview yet or apply hash differs from the previewed copy — preview the exact file to apply again.",
+      "PCK-E003: new zip checksum mismatch — repackage from source; do not apply a hand-edited copy."
+    ],
+    "limits": [
+      "Create infers provides from folders/extensions; for an official pack, review the manifest inside the zip and re-validate with the CLI.",
+      "Impact analysis matches token references in project definition text files; indirect references via variables/macros may not show — still run the project tests/gate after upgrading.",
+      "No PKI: preview/diff is the reviewer's gate, not a packager signature."
+    ]
+  },
 };

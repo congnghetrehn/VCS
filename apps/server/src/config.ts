@@ -30,6 +30,10 @@ export interface ServerConfig {
   rungSidecarDir?: string;
   /** Trần byte upload archive intake (env VCS_INTAKE_MAX_UPLOAD_BYTES). */
   intakeMaxUploadBytes?: number;
+  /** Thư mục libraries workspace cho pack (env VCS_LIBRARIES_DIR;
+   * Electron/data-dir tách khỏi thư mục cài — guardrail đóng gói).
+   * Vắng = <workspace>/libraries (dự án đơn: cạnh thư mục dự án). */
+  librariesDir?: string;
 }
 
 export interface ServerConfigInput {
@@ -46,6 +50,7 @@ export interface ServerConfigInput {
   tlsKeyPath?: string | undefined;
   rungSidecarDir?: string | undefined;
   intakeMaxUploadBytes?: number | undefined;
+  librariesDir?: string | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -118,6 +123,10 @@ export function resolveServerConfig(
   if (envTlsKey !== undefined && envTlsKey !== '') out.tlsKeyPath = envTlsKey;
   const envRungDir = env['VCS_RUNG_SIDECAR_DIR'];
   if (envRungDir !== undefined && envRungDir !== '') out.rungSidecarDir = envRungDir;
+  const envLibrariesDir = env['VCS_LIBRARIES_DIR'];
+  if (envLibrariesDir !== undefined && envLibrariesDir !== '') {
+    out.librariesDir = envLibrariesDir;
+  }
   const envIntakeMax = env['VCS_INTAKE_MAX_UPLOAD_BYTES'];
   if (envIntakeMax !== undefined && envIntakeMax !== '') {
     const n = Number(envIntakeMax);
@@ -163,6 +172,7 @@ export function resolveServerConfig(
   if (o.tlsCertPath !== undefined) out.tlsCertPath = o.tlsCertPath;
   if (o.tlsKeyPath !== undefined) out.tlsKeyPath = o.tlsKeyPath;
   if (o.rungSidecarDir !== undefined) out.rungSidecarDir = o.rungSidecarDir;
+  if (o.librariesDir !== undefined) out.librariesDir = o.librariesDir;
   if (o.intakeMaxUploadBytes !== undefined) {
     if (!Number.isInteger(o.intakeMaxUploadBytes) || o.intakeMaxUploadBytes <= 0) {
       throw new Error(

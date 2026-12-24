@@ -73,6 +73,12 @@ import { mutationListCommand, mutationRunCommand, mutationShowCommand } from './
 import { intakeDiffCommand, intakeDiffVerifyCommand, intakeDoctorCommand, intakeInspectCommand } from './intake.js';
 import { alarmsSuggestCommand, alarmsValidateCommand } from './alarms.js';
 import { trainingScoreCommand, trainingValidateCommand } from './training.js';
+import {
+  packsCreateCommand,
+  packsInstallCommand,
+  packsListCommand,
+  packsValidateCommand,
+} from './packs.js';
 import { VERSION, versionCommand } from './version.js';
 
 export function createProgram(): Command {
@@ -1317,6 +1323,78 @@ export function createProgram(): Command {
         opts: { actions?: string; json?: boolean },
       ) => {
         process.exitCode = await trainingScoreCommand(scenario, events, opts);
+      },
+    );
+
+  const packs = program
+    .command('packs')
+    .description('Data pack + Library Manager (M6.5, P6.5.1; parity API /api/v1/packs)');
+  packs
+    .command('list')
+    .description('Liệt kê pack dự án/workspace/built-in + trạng thái lock (exit 0, 2 có lỗi registry, 3 không đọc được)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--workspace <dir>', 'gốc workspace (libraries/ bên trong)')
+    .option('--libraries <dir>', 'thư mục libraries tường minh')
+    .option('--json', 'in JSON')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: { workspace?: string; libraries?: string; json?: boolean },
+      ) => {
+        process.exitCode = await packsListCommand(dir, opts);
+      },
+    );
+  packs
+    .command('validate')
+    .description('Kiểm pack zip/thư mục strict: manifest, SHA256SUMS, đuôi/magic/SVG, zip an toàn (exit 0 đạt, 2 không hợp lệ, 3 không đọc được)')
+    .argument('[path]', 'file zip hoặc thư mục pack')
+    .option('--json', 'in JSON')
+    .action(async (path: string | undefined, opts: { json?: boolean }) => {
+      process.exitCode = await packsValidateCommand(path, opts);
+    });
+  packs
+    .command('install')
+    .description('Cài pack zip/thư mục vào workspace libraries hoặc packs/ dự án, không ghi đè lặng (exit 0, 2 xung đột/không hợp lệ, 3 tham số)')
+    .argument('[path]', 'file zip hoặc thư mục pack')
+    .option('--workspace <dir>', 'cài vào <workspace>/libraries/<id>/<version>')
+    .option('--libraries <dir>', 'cài vào <libraries>/<id>/<version>')
+    .option('--project <dir>', 'cài vào <project>/packs/<id>')
+    .option('--json', 'in JSON')
+    .action(
+      async (
+        path: string | undefined,
+        opts: { workspace?: string; libraries?: string; project?: string; json?: boolean },
+      ) => {
+        process.exitCode = await packsInstallCommand(path, opts);
+      },
+    );
+  packs
+    .command('create')
+    .description('Tạo pack zip từ file định nghĩa dự án, loại secret/.vcs/.git/fixtures-real (exit 0, 2 rò secret/không hợp lệ, 3 tham số)')
+    .argument('[dir]', 'thư mục dự án')
+    .option('--id <id>', 'id pack (chữ thường, số, gạch ngang)')
+    .option('--version <version>', 'version x.y.z')
+    .option('--title-vi <title>', 'tiêu đề tiếng Việt')
+    .option('--title-en <title>', 'tiêu đề tiếng Anh')
+    .option('--files <list>', 'danh sách file tương đối dự án, cách nhau dấu phẩy')
+    .option('--out <file>', 'file zip xuất')
+    .option('--force', 'ghi đè file zip xuất đã tồn tại')
+    .option('--json', 'in JSON')
+    .action(
+      async (
+        dir: string | undefined,
+        opts: {
+          id?: string;
+          version?: string;
+          titleVi?: string;
+          titleEn?: string;
+          files?: string;
+          out?: string;
+          force?: boolean;
+          json?: boolean;
+        },
+      ) => {
+        process.exitCode = await packsCreateCommand(dir, opts);
       },
     );
 

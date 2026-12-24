@@ -15,7 +15,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const eslintBin = join(root, 'node_modules', 'eslint', 'bin', 'eslint.js');
 
 const CHUNKS = [
-  ['packages/analysis', 'packages/report', 'packages/schemas', 'packages/alarms'],
+  [
+    'packages/analysis',
+    'packages/report',
+    'packages/schemas',
+    'packages/alarms',
+    // Gate P6.5.1: packs (mới) + training (P6.4.6) từng vắng chunk —
+    // lint toàn repo/CI không phủ hai package này.
+    'packages/packs',
+    'packages/training',
+  ],
   ['apps/server', 'apps/cli'],
   ['apps/web'],
   ['packages/kernel', 'packages/runtime-iec', 'packages/plant', 'packages/testing'],

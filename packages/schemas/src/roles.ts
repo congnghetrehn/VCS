@@ -59,6 +59,11 @@ export const ROLES: readonly Role[] = roleSchema.options;
  *   kích/hoãn/bỏ timeline, tiêm lỗi, freeze/checkpoint, tin nhắn,
  *   nhận xét debrief (P6.4.7 Q2/Q3=A: engineer/instructor; witness
  *   xem gương, trainee chỉ HMI thô + phiên mình).
+ * - viewPacks: xem Library Manager đầy đủ (P6.5.1 Q3=A:
+ *   engineer/witness/instructor; trainee chỉ thấy pack đã bật của
+ *   dự án mình dạng rút gọn — ép ở service, không qua action này).
+ * - managePacks: cài/bật/tắt/gỡ lock/nâng cấp/tạo pack (chỉ
+ *   engineer — pack là định nghĩa dùng cho FAT/huấn luyện).
  */
 export const actionSchema = z.enum([
   'viewData',
@@ -87,6 +92,8 @@ export const actionSchema = z.enum([
   'approveTrainingModel',
   'deleteTraining',
   'instructTraining',
+  'viewPacks',
+  'managePacks',
 ]);
 export type Action = z.infer<typeof actionSchema>;
 export const ACTIONS: readonly Action[] = actionSchema.options;
@@ -106,6 +113,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'viewOperatorLog',
     'exportTrend',
     'viewTraining',
+    'viewPacks',
   ]),
   instructor: new Set<Action>([
     'viewData',
@@ -120,6 +128,7 @@ export const ROLE_ACTIONS: Readonly<Record<Role, ReadonlySet<Action>>> = {
     'runTraining',
     'viewTraining',
     'instructTraining',
+    'viewPacks',
   ]),
   trainee: new Set<Action>([
     'operateHmi',

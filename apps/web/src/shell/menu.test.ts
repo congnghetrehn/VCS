@@ -25,9 +25,9 @@ describe('buildMenu', () => {
     expect(items.find((i) => i.moduleId === 'legacy')?.url).toBe('/legacy/tags');
   });
 
-  it('trainee chỉ thấy hmi/train/legacy/help (P6.4.6 phiên mình)', () => {
+  it('trainee chỉ thấy hmi/libraries/train/legacy/help (P6.4.6 phiên mình + P6.5.1 pack đã bật rút gọn)', () => {
     const items = buildMenu(registry, 'trainee', caps, 'x', '/p/x/hmi/screens');
-    expect(items.map((i) => i.moduleId)).toEqual(['hmi', 'train', 'legacy', 'help']);
+    expect(items.map((i) => i.moduleId)).toEqual(['hmi', 'libraries', 'train', 'legacy', 'help']);
     expect(items[0]?.active).toBe(true);
   });
 });
