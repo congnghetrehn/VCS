@@ -1258,3 +1258,16 @@ Bước tiếp: chờ run CI đầy đủ xanh đúng head → merge PR #205 và
 
 ## 2026-12-24 21:56 +07 — Charmy_03
 Anh Tiến quyết ở chat Q&A 21:55: "Gộp sửa Event log vào P6.7.1 UX đang chạy" (Event log ngập comms/comms.status mỗi giây, badge 200; Problems (30) 0 error·30 warning khớp kỳ vọng hotfix #203). Em Mi đã gửi bổ sung phạm vi cho coordinator P6.7.1: comms.status không đổi trạng thái không ghi log, chỉ chuyển trạng thái thật có summary; gộp dòng trùng ×N; regression đỏ-trước 10 snapshot giống hệt → 0 dòng, đổi trạng thái → 1 dòng; cập nhật plan/Help; gate lại phần chạm + CI/Windows head mới trước merge PR #205, không merge head cũ 852d313 rồi bỏ mục này.
+
+## 2026-12-24 22:07 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~22:07 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 133 phút từ 19:54, đang ở stage finisher chờ CI head mới, không hang, chưa có lỗi/cổng chờ duyệt.
+
+Mới từ lượt 21:42 + bổ sung Event log 21:55: phần sửa đã xong và commit `38dab53` lúc 22:01:13 +07 — "Event log không ghi comms.status nhịp tim, chỉ chuyển trạng thái gateway + gộp trùng ×N", kèm plan/Help/STATE cập nhật; log gate phần chạm ghi tới 22:01 (build/bundle/e2e-shell). Branch đã push, PR #205 nay ở đúng head `38dab53`, không merge head cũ `852d313`. CI PR đang chạy thật: check + integration Ubuntu đã success; test Ubuntu và e2e đang in_progress từ 22:01; các job Windows ở run PR này bị skipped như lần trước. Finisher đang poll run CI này.
+
+Bước tiếp: chờ test Ubuntu + e2e xanh đúng head `38dab53` → chạy CI đầy đủ lấy bằng chứng Windows đúng head → merge PR #205 vào `develop` và verify. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 22:15 +07 — Charmy_03
+Anh Tiến quyết trình tự ở chat Q&A 22:15: "P6.7.1 xong là sang P6.9, phần GP/kiểm toán/Electron còn lại hoãn và ghi waiver tường minh". Em Mi đã gửi coordinator P6.7.1: ghi waiver vào STATE §88 + OQ mới trong PR #205 trước merge (hoãn e2e GP1–GP10, kiểm toán cuối perf/a11y/i18n, Electron spike; G6.7 chưa đóng; mở lại khi anh quyết hoặc trước đóng M6/đẩy main), không ghi M6.7 hoàn thành, không tự xếp P6.7.2/7.3, không tự chạy P6.9.1 khi Q1–Q3 P6.9 chưa chốt.
+
+## 2026-12-24 22:17 +07 — Charmy_03
+Anh Tiến chốt Q1–Q3 P6.9 đều A lúc 22:16: "Anh chốt Q1-Q3 đều là A theo đề xuất plan P6.9" (Markdown docs/tutorial + PDF cùng nguồn + Help deep-link; tiếng Việt trước; ma trận bao phủ 100% + walkthrough mù G6.9), phê duyệt gộp P6.9.1→9.4 sau P6.7.1 merge không hỏi lại. Em Charmy đã cập nhật coordinator: báo cáo cuối P6.7.1 không nhắc chốt Q1–Q3 nữa; merge xong parent tự khởi động P6.9.1 (kiểm kê route/Help/CLI, coverage-matrix + script gate, khung/khuôn chương, chương mẫu 0–1 + 12 C&E trình anh duyệt giọng trước P6.9.2); không chạy song song trước merge; waiver GP/kiểm toán/Electron giữ nguyên.
