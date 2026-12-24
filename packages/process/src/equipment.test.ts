@@ -364,14 +364,15 @@ describe('gate độc lập P6.5.2 — regression probe đối kháng', () => {
 
   it('instance step đầu vào NaN/sai kiểu -> ok=false; param override lạ ném rõ', () => {
     const c = compileEquipmentModel(minimal(() => undefined));
-    if (c.model === undefined) throw new Error('compile fail');
-    const inst = new EquipmentInstance(c.model);
+    const model = c.model;
+    if (model === undefined) throw new Error('compile fail');
+    const inst = new EquipmentInstance(model);
     const nan = inst.step({ cmd: Number.NaN }, new Set(), 100, 0);
     expect(nan.ok).toBe(false);
     expect(codes(nan.diagnostics)).toContain('PRC-E008');
     const wrong = inst.step({ cmd: 'yes' }, new Set(), 100, 0);
     expect(wrong.ok).toBe(false);
-    expect(() => new EquipmentInstance(c.model, { khongCo: 1 })).toThrow(RangeError);
+    expect(() => new EquipmentInstance(model, { khongCo: 1 })).toThrow(RangeError);
   });
 
   it('diagnostic PRC-E007 không nhúng kỳ vọng/thực tế (witness qua packs list)', () => {
