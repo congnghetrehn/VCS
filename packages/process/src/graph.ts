@@ -683,6 +683,31 @@ export function compileProcessGraph(
     });
   }
 
+  // Layout canvas (P6.5.3 Q1): chỉ vị trí hiển thị, engine không đọc
+  // khi chạy; id lạ/tọa độ hỏng là lỗi tường minh, không bỏ qua lặng
+  // (sai chính tả id khối trong layout nghĩa là canvas mất khối đó).
+  const layoutBlocks = def.layout?.blocks ?? {};
+  if (Object.keys(layoutBlocks).length > MAX_PROCESS_BLOCKS) {
+    err(
+      'PRC-E006',
+      `layout có ${String(Object.keys(layoutBlocks).length)} mục, vượt trần ${String(MAX_PROCESS_BLOCKS)}`,
+    );
+  }
+  for (const [id, pos] of Object.entries(layoutBlocks)) {
+    if (!blockIds.has(id)) {
+      err('PRC-E002', `layout.blocks trỏ khối không tồn tại '${id}'`);
+    }
+    if (
+      !Number.isFinite(pos.x) || !Number.isFinite(pos.y) ||
+      Math.abs(pos.x) > 100_000 || Math.abs(pos.y) > 100_000
+    ) {
+      err(
+        'PRC-E006',
+        `layout.blocks.${id} tọa độ (${String(pos.x)}, ${String(pos.y)}) ngoài trần hữu hạn ±100000`,
+      );
+    }
+  }
+
   const externalList = [...externalInputs].sort();
   if (externalList.length > 0) {
     diagnostics.push(
@@ -907,6 +932,8 @@ export interface ProcessStepResult {
   outputs: Record<string, number>;
   /** Đầu ra chính `out` từng khối (probe). */
   probe: Record<string, number>;
+  /** Mọi đầu ra từng khối (kể cả phụ pct/rest/hotOut) cho shadow/historian. */
+  blockOutputs: Record<string, Record<string, number>>;
   diagnostics: Diagnostic[];
   ok: boolean;
 }
@@ -1203,7 +1230,7 @@ export class ProcessEngine {
     // Pha A
     const phaseA = evalAlgebraic(prevStateful);
     if (phaseA.failed !== undefined) {
-      return { tMs, outputs: {}, probe: {}, diagnostics: [phaseA.failed], ok: false };
+      return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics: [phaseA.failed], ok: false };
     }
     // Pha B: cập nhật khối trạng thái trên bản sao (đầu vào đại số
     // pha A, trạng thái khác bước trước). Bước lỗi ở bất kỳ pha nào
@@ -1218,7 +1245,7 @@ export class ProcessEngine {
         const problem = inputProblem(block, port, v);
         if (problem !== undefined) {
           diagnostics.push(problem);
-          return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+          return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
         }
         ins[port] = v as number;
       }
@@ -1231,7 +1258,7 @@ export class ProcessEngine {
       const result = stepStateful(block, state, ins, dt, tMs, external);
       if (result.failed !== undefined) {
         diagnostics.push(result.failed);
-        return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+        return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
       }
       diagnostics.push(...result.diagnostics);
       const bad = Object.entries(result.outputs).find(([, v]) => !Number.isFinite(v));
@@ -1243,14 +1270,14 @@ export class ProcessEngine {
             graph.file,
           ),
         );
-        return { tMs, outputs: {}, probe: {}, diagnostics, ok: false };
+        return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics, ok: false };
       }
       newStateful.set(block.id, result.outputs);
     }
     // Pha C: đại số lại với đầu ra trạng thái mới
     const phaseC = evalAlgebraic(newStateful);
     if (phaseC.failed !== undefined) {
-      return { tMs, outputs: {}, probe: {}, diagnostics: [...diagnostics, phaseC.failed], ok: false };
+      return { tMs, outputs: {}, probe: {}, blockOutputs: {}, diagnostics: [...diagnostics, phaseC.failed], ok: false };
     }
 
     for (const [id, state] of nextStates) this.#states.set(id, state);
@@ -1261,10 +1288,12 @@ export class ProcessEngine {
       outputs[output.name] = this.#outputs.get(output.blockId)?.[output.output] ?? 0;
     }
     const probe: Record<string, number> = {};
+    const blockOutputs: Record<string, Record<string, number>> = {};
     for (const block of graph.blocks) {
       probe[block.id] = this.#outputs.get(block.id)?.out ?? 0;
+      blockOutputs[block.id] = { ...(this.#outputs.get(block.id) ?? {}) };
     }
-    return { tMs, outputs, probe, diagnostics, ok: true };
+    return { tMs, outputs, probe, blockOutputs, diagnostics, ok: true };
   }
 }
 

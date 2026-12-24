@@ -1,13 +1,18 @@
-// Client REST process/equipment DSL — @vcs/web (P6.5.2 Q3=A).
-// UI chỉ qua API (guardrail Electron: token qua loadToken như
-// packs); server ép quyền thật — viewProcess xem, runProcess
-// step-test/golden, ghi process.yaml chỉ engineer qua API/CLI/file
-// (UI read-only phase này). Chưa modelApproved.
+// Client REST process/equipment DSL — @vcs/web (P6.5.2 Q3=A;
+// P6.5.3 Q1–Q3 canvas lưu etag + shadow/historian). UI chỉ qua API
+// (guardrail Electron: token qua loadToken như packs); server ép
+// quyền thật — viewProcess xem, runProcess step-test/golden/
+// historian compare, ghi process.yaml + duyệt historian chỉ
+// engineer. Chưa modelApproved; shadow chỉ đọc không ghi ngược.
 import type {
   EquipmentGoldenResultDto,
   EquipmentModelSummaryDto,
+  HistorianCompareResultDto,
+  HistorianMappingDto,
+  HistorianReviewDto,
   ProcessGraphDto,
   ProcessRunResultDto,
+  ProcessShadowDto,
 } from '@vcs/schemas';
 import { loadToken } from '../shell/ws-v2-client.js';
 
@@ -66,6 +71,28 @@ export function fetchProcessGraph(): Promise<ProcessGraphDto> {
   return requestJson<ProcessGraphDto>('/api/v1/process');
 }
 
+/** Validate YAML canvas gửi lên, không ghi đĩa (diagnostic đầy đủ). */
+export function validateProcessYaml(yaml: string): Promise<ProcessGraphDto> {
+  return requestJson<ProcessGraphDto>('/api/v1/process/validate', {
+    method: 'POST',
+    body: { yaml },
+  });
+}
+
+/**
+ * Lưu process.yaml từ canvas: server validate-trước-ghi atomic +
+ * etag (409 lệch, 422 lỗi PRC-*). Chỉ engineer (editDefinitions).
+ */
+export function saveProcessGraph(
+  yaml: string,
+  etag: string | undefined,
+): Promise<ProcessGraphDto> {
+  return requestJson<ProcessGraphDto>('/api/v1/process', {
+    method: 'PUT',
+    body: { yaml, ...(etag !== undefined ? { etag } : {}) },
+  });
+}
+
 export interface ProcessRunRequest {
   durationMs: number;
   stepMs?: number;
@@ -93,4 +120,44 @@ export function runEquipmentGolden(id: string): Promise<EquipmentGoldenResultDto
     `/api/v1/process/equipment-models/${encodeURIComponent(id)}/golden`,
     { method: 'POST', body: {} },
   );
+}
+
+
+/**
+ * Shadow read-only cạnh sim (P6.5.3 Q2): probe/output/link gợi ý/
+ * trend/alarm gợi ý. Server không có đường ghi ngược thiết bị/tag/
+ * journal; trainee 403.
+ */
+export function fetchProcessShadow(): Promise<ProcessShadowDto> {
+  return requestJson<ProcessShadowDto>('/api/v1/process/shadow');
+}
+
+/**
+ * Historian CSV đối chiếu (P6.5.3 Q3): replay đồ thị đã lưu, trả
+ * RMSE/max lệch + báo cáo HTML/CSV đã escape/chống injection.
+ * Không tự modelApproved, không sửa params.
+ */
+export function compareHistorian(
+  csv: string,
+  mapping: HistorianMappingDto,
+): Promise<HistorianCompareResultDto> {
+  return requestJson<HistorianCompareResultDto>(
+    '/api/v1/process/historian/compare',
+    { method: 'POST', body: { csv, mapping } },
+  );
+}
+
+/**
+ * Duyệt tay historian (chỉ engineer): ghi audit hash CSV + ghi chú +
+ * tóm tắt chỉ số. Không phê duyệt mô hình, không sửa params.
+ */
+export function reviewHistorian(input: {
+  csvSha256: string;
+  note: string;
+  summary: HistorianReviewDto['summary'];
+}): Promise<HistorianReviewDto> {
+  return requestJson<HistorianReviewDto>('/api/v1/process/historian/review', {
+    method: 'POST',
+    body: input,
+  });
 }

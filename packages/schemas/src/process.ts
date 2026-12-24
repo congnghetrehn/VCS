@@ -1,9 +1,12 @@
 // Schema Process Model Kit + Equipment Model DSL — @vcs/schemas
-// (M6 §11.1, P6.5.2 Q1–Q3=A, docs/plans/P6.5.2.md). Chỉ hình dạng strict
-// ở đây; ngữ nghĩa (tham chiếu/params từng khối/đơn vị/vòng đại số/
-// golden) kiểm ở @vcs/process compile — schemas không import expr.
-// Chưa modelApproved: kết quả process không là bằng chứng FAT/training
-// official (PRC-W001).
+// (M6 §11.1, P6.5.2 Q1–Q3=A, docs/plans/P6.5.2.md; P6.5.3 Q1–Q3=A
+// docs/plans/P6.5.3.md thêm layout canvas + shadow read-only +
+// historian DTO). Chỉ hình dạng strict ở đây; ngữ nghĩa (tham
+// chiếu/params từng khối/đơn vị/vòng đại số/golden/binding shadow/
+// mapping historian) kiểm ở @vcs/process + server — schemas không
+// import expr. Chưa modelApproved: kết quả process/shadow/historian
+// không là bằng chứng FAT/training official (PRC-W001); shadow tuyệt
+// đối không ghi ngược thiết bị/tag/journal, link chỉ là gợi ý.
 
 import { z } from 'zod';
 import { PRC_CATALOG } from './diagnostics-catalog.js';
@@ -151,8 +154,85 @@ export const processGraphSchema = z.strictObject({
     )
     .max(200)
     .optional(),
+  /**
+   * Vị trí khối trên Model Studio canvas (P6.5.3 Q1). Optional để
+   * process.yaml cũ vẫn hợp lệ; engine không đọc layout khi chạy,
+   * compile kiểm id tồn tại + tọa độ trong trần.
+   */
+  layout: z
+    .strictObject({
+      blocks: z.record(
+        z.string().regex(PROCESS_NAME_RE),
+        z.strictObject({
+          x: finite.min(-100_000).max(100_000),
+          y: finite.min(-100_000).max(100_000),
+        }),
+      ),
+    })
+    .optional(),
+  /**
+   * Shadow read-only (P6.5.3 Q2): binding đầu vào ← tag/observable
+   * thiết bị (chỉ đọc), alarm ngưỡng gợi ý, trend probe. Giá trị
+   * links[] chỉ xuất dạng gợi ý — không ghi thiết bị/tag/journal.
+   * Tồn tại/đơn vị đích kiểm ở server theo catalog dự án
+   * (PRC-E012/PRC-E011), hình dạng strict ở đây.
+   */
+  shadow: z
+    .strictObject({
+      enabled: z.boolean().optional(),
+      stepMs: z.number().int().min(1).max(60_000).optional(),
+      inputs: z
+        .array(
+          z.strictObject({
+            /** Tên đầu vào khai (inputs[]) hoặc EQ.obs của đầu vào ngoài. */
+            name: z.string().min(1).max(128),
+            source: z.discriminatedUnion('kind', [
+              z.strictObject({
+                kind: z.literal('tag'),
+                tag: z.string().min(1).max(128),
+              }),
+              z.strictObject({
+                kind: z.literal('equipment'),
+                equipment: z.string().min(1).max(64),
+                observable: z.string().regex(PROCESS_NAME_RE),
+              }),
+            ]),
+            unit: z.string().regex(PROCESS_UNIT_RE),
+            scale: finite.optional(),
+            offset: finite.optional(),
+          }),
+        )
+        .max(200)
+        .optional(),
+      alarms: z
+        .array(
+          z.strictObject({
+            id: z.string().regex(PROCESS_NAME_RE),
+            /** Output name, blockId (probe out) hoặc blockId.output. */
+            target: z.string().min(1).max(128),
+            op: z.enum(['gt', 'gte', 'lt', 'lte']),
+            threshold: finite,
+            hysteresis: finite.min(0).optional(),
+            severity: z.enum(['info', 'warning', 'critical']).optional(),
+            message: z.string().max(500).optional(),
+          }),
+        )
+        .max(200)
+        .optional(),
+      trend: z
+        .strictObject({
+          /** Output name / blockId / blockId.output cần ghi trend vòng đệm. */
+          probe: z.array(z.string().min(1).max(128)).max(64).optional(),
+          maxPoints: z.number().int().min(1).max(10_000).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 export type ProcessGraphDef = z.output<typeof processGraphSchema>;
+export type ProcessShadowDef = NonNullable<ProcessGraphDef['shadow']>;
+export type ProcessShadowInputDef = NonNullable<ProcessShadowDef['inputs']>[number];
+export type ProcessShadowAlarmDef = NonNullable<ProcessShadowDef['alarms']>[number];
 
 // ---- Equipment Model DSL (data pack, Q2) ----
 
@@ -319,6 +399,28 @@ export interface ProcessBlockDto {
   params: Record<string, unknown>;
   unit?: string;
   stateful: boolean;
+  /** Đơn vị suy được từng đầu ra (chỉ mục biết chắc; P6.5.3 canvas nối cổng). */
+  outputUnits: Record<string, string>;
+}
+
+/** Một khối trong catalog process-kit do server cấp cho canvas (P6.5.3 Q1). */
+export interface ProcessBlockCatalogDto {
+  type: ProcessBlockType;
+  inputs: string[];
+  optionalInputs: string[];
+  outputs: string[];
+  stateful: boolean;
+  description: string;
+  params: Array<{
+    name: string;
+    kind: 'number' | 'boolean' | 'table' | 'states' | 'expr';
+    default?: number | boolean | Array<[number, number]>;
+    required?: boolean;
+    min?: number;
+    max?: number;
+    exclusiveMin?: boolean;
+    duration?: boolean;
+  }>;
 }
 
 export interface ProcessGraphDto {
@@ -334,7 +436,106 @@ export interface ProcessGraphDto {
   /** Đầu vào ngoài `@EQ.obs` cần cấp giá trị khi chạy (PRC-W002). */
   externalInputs: string[];
   diagnostics: Diagnostic[];
-  /** Luôn false ở P6.5.2 — chưa phê duyệt mô hình (PRC-W001). */
+  /**
+   * Định nghĩa gốc đã parse (giữ `$param`/duration/hằng Expr/layout/
+   * shadow) cho Model Studio canvas sửa + serialize lại (P6.5.3 Q1);
+   * vắng khi chưa có file hoặc YAML không parse được.
+   */
+  def?: ProcessGraphDef;
+  /** Catalog 23 khối process-kit (nguồn sự thật BLOCK_SPECS phía server). */
+  catalog: ProcessBlockCatalogDto[];
+  /** Luôn false — chưa phê duyệt mô hình (PRC-W001). */
+  modelApproved: false;
+}
+
+// ---- DTO shadow read-only (P6.5.3 Q2) ----
+
+export type ProcessShadowState = 'absent' | 'disabled' | 'running' | 'isolated';
+
+export interface ProcessShadowAlarmDto {
+  id: string;
+  target: string;
+  op: 'gt' | 'gte' | 'lt' | 'lte';
+  threshold: number;
+  severity: 'info' | 'warning' | 'critical';
+  active: boolean;
+  /** Sim ms lúc alarm gợi ý bật gần nhất; vắng khi chưa từng bật. */
+  sinceMs?: number;
+  value?: number;
+  message?: string;
+}
+
+export interface ProcessShadowDto {
+  state: ProcessShadowState;
+  /** Etag process.yaml shadow đang chạy; vắng khi absent. */
+  graphEtag?: string;
+  /** Sim ms lúc engine shadow dựng lại gần nhất (đồ thị đổi/reset). */
+  startedAtSimMs?: number;
+  /** Sim ms mẫu shadow gần nhất. */
+  lastStepSimMs?: number;
+  stepMs: number;
+  /** Bước shadow bị bỏ vì vượt trần bắt kịp (không đuổi theo làm chậm sim). */
+  droppedSteps: number;
+  /** Probe đầu ra chính từng khối (chỉ đọc). */
+  probe: Record<string, number>;
+  outputs: Record<string, number>;
+  /** Giá trị links[] dạng GỢI Ý (đã scale/offset) — không ghi thiết bị/tag. */
+  linkSuggestions: Array<{ to: string; from: string; value: number }>;
+  alarms: ProcessShadowAlarmDto[];
+  trend: Array<{ tMs: number; values: Record<string, number> }>;
+  diagnostics: Diagnostic[];
+  /** Nhãn cố định: shadow không ghi ngược, không phải bằng chứng FAT. */
+  readOnly: true;
+  modelApproved: false;
+}
+
+// ---- DTO historian CSV đối chiếu (P6.5.3 Q3) ----
+
+export interface HistorianMappingDto {
+  /** Cột thời gian + đơn vị khai tường minh (s/ms) hoặc ISO 8601. */
+  timeColumn: string;
+  timeUnit: 's' | 'ms' | 'iso';
+  inputs: Array<{ column: string; name: string; unit: string }>;
+  probes: Array<{ column: string; target: string; unit: string }>;
+}
+
+export interface HistorianProbeResultDto {
+  target: string;
+  column: string;
+  unit: string;
+  n: number;
+  rmse: number;
+  mae: number;
+  maxAbsError: number;
+  maxAtMs: number;
+  bias: number;
+  /** Mẫu chồng CSV vs mô hình tại mốc CSV (downsample khai stride). */
+  samples: Array<{ tMs: number; csv: number; model: number; error: number }>;
+  stride: number;
+}
+
+export interface HistorianCompareResultDto {
+  /** SHA-256 của CSV gốc gửi lên (mỏ neo duyệt tay). */
+  csvSha256: string;
+  rows: number;
+  durationMs: number;
+  stepMs: number;
+  seed: number;
+  probes: HistorianProbeResultDto[];
+  diagnostics: Diagnostic[];
+  /** Báo cáo tự chứa đã escape/chống injection (server sinh). */
+  reportHtml: string;
+  reportCsv: string;
+  modelApproved: false;
+}
+
+export interface HistorianReviewDto {
+  csvSha256: string;
+  note: string;
+  /** Chỉ số tóm tắt engineer duyệt tay (server kiểm hữu hạn). */
+  summary: Array<{ target: string; rmse: number; maxAbsError: number; n: number }>;
+  reviewedBy: string;
+  /** Duyệt tay không phê duyệt mô hình, không sửa params. */
   modelApproved: false;
 }
 

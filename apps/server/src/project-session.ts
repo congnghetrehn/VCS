@@ -28,6 +28,7 @@ import {
   type CommsFile,
 } from '@vcs/comms';
 import { loadProject, nodeFS, type ProjectModel } from '@vcs/project';
+import { defaultRegistry } from '@vcs/plant';
 import {
   PJ_CATALOG,
   TRN_CATALOG,
@@ -727,10 +728,64 @@ export class ProjectSession {
       projectDir: dir,
       ...(deps.librariesDir !== undefined ? { librariesDir: deps.librariesDir } : {}),
       audit: auditSink,
+      // Shadow read-only (P6.5.3 Q2): catalog tag/plant thật để
+      // validate binding tồn tại/đơn vị + hàm CHỈ ĐỌC. Không truyền
+      // bất kỳ đường ghi nào (broker.write/journal/DB) vào shadow.
+      shadow: {
+        catalog: () => ({
+          tags: model.catalog.all().map((tag) => ({
+            name: tag.name,
+            ...(tag.signal?.scaling?.unit !== undefined
+              ? { unit: tag.signal.scaling.unit }
+              : {}),
+            kind:
+              tag.type === 'Bool'
+                ? ('bool' as const)
+                : tag.type === 'String'
+                  ? ('string' as const)
+                  : ('number' as const),
+          })),
+          equipment: (model.plant ?? []).map((inst) => {
+            const eqModel = defaultRegistry.get(inst.model);
+            return {
+              id: inst.id,
+              observables: (eqModel?.observables ?? []).map((o) => ({
+                key: o.key,
+                ...(o.unit !== undefined ? { unit: o.unit } : {}),
+              })),
+              roles: (eqModel?.roles ?? []).map((r) => ({
+                name: r.role,
+                ...(r.unit !== undefined ? { unit: r.unit } : {}),
+                kind: r.kind,
+              })),
+            };
+          }),
+        }),
+        readTag: (name) => {
+          try {
+            return service.broker.read(name).value;
+          } catch {
+            return undefined;
+          }
+        },
+        readObservable: (equipment, key) =>
+          service.plant()?.getObservable(equipment, key),
+        onDiagnostic: (d) => {
+          diagnosticsRing.push(d, service.simTimeMs, new Date().toISOString());
+          hub.broadcastDiagnostics(d);
+        },
+      },
     });
     // Đọc process.yaml lúc mở để Problems có PRC-* ngay; vắng file là
     // hợp lệ, hỏng chỉ diagnostic không chặn mở dự án.
     await process.refresh().catch(() => undefined);
+    // Shadow transient pha gateways: vắng process.yaml/shadow thì
+    // step là no-op rẻ, baseline/hash sim không đổi; trạng thái tách
+    // snapshot (transient như history sampler P6.4.4).
+    const shadowComponent = process.shadowComponent();
+    if (shadowComponent !== undefined) {
+      bundle.sim.register('gateways', shadowComponent);
+    }
     // Journal tap P6.4.7 Q1: fault/source/force/alarm.*/snapshot/
     // reset nối vào phiên running (tag.write bỏ qua ở service —
     // operator log đã nối kèm actor). Lọc nhanh tại đây để đường ghi
@@ -815,6 +870,25 @@ export class ProjectSession {
                 service.projectDiagnostics,
                 alarms.diagnostics(),
                 history.diagnostics(),
+              ]),
+              designReview.suppressedOrphans(),
+            ),
+          });
+        });
+      }
+      if (change.path === 'plant/process.yaml') {
+        // Sửa tay ngoài UI: nạp lại đồ thị cho Problems + shadow
+        // (etag mới -> shadow dựng lại ở bước sim kế, hỏng binding
+        // thì cô lập PRC-W004, sim không sập).
+        void process.refresh().then(() => {
+          hub.eventBus.publish('problems', 'problems.snapshot', {
+            items: dedupeCeOrphanProblems(
+              aggregateProblems([
+                model.diagnostics,
+                service.projectDiagnostics,
+                alarms.diagnostics(),
+                history.diagnostics(),
+                process.diagnostics(),
               ]),
               designReview.suppressedOrphans(),
             ),

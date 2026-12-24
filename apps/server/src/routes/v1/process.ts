@@ -1,16 +1,18 @@
-// REST /api/v1/process/* — @vcs/server (M6 §11.1, P6.5.2 Q3=A).
+// REST /api/v1/process/* — @vcs/server (M6 §11.1, P6.5.2 Q3=A;
+// P6.5.3 Q1–Q3=A canvas lưu qua PUT cũ + shadow/historian).
 // Quyền ép phía server từng route: xem viewProcess
-// (engineer/witness/instructor), chạy step-test/golden runProcess,
-// ghi process.yaml editDefinitions (chỉ engineer); trainee 403 mọi
-// route (không thấy golden/đáp án nội bộ). Route ghi/chạy kiểm origin
-// như packs/training. Chưa modelApproved: mọi DTO mang
-// modelApproved=false + PRC-W001 khi chạy, không dùng FAT/training
-// official.
+// (engineer/witness/instructor), chạy step-test/golden/historian
+// compare runProcess, ghi process.yaml + duyệt tay historian
+// editDefinitions (chỉ engineer); trainee 403 mọi route (không thấy
+// mô hình/golden/shadow). Route ghi/chạy kiểm origin như
+// packs/training. Chưa modelApproved: mọi DTO mang
+// modelApproved=false + PRC-W001, shadow chỉ đọc không ghi ngược,
+// không dùng FAT/training official.
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { WA_CATALOG, diag, processDiag } from '@vcs/schemas';
-import { MAX_PROCESS_YAML_BYTES } from '@vcs/process';
+import { MAX_HISTORIAN_BYTES, MAX_PROCESS_YAML_BYTES } from '@vcs/process';
 import { requireAction, type AuthLite } from '../../auth.js';
 import { isOriginAllowed } from '../../config.js';
 import {
@@ -59,6 +61,53 @@ const runBodySchema = z.strictObject({
     )
     .optional(),
   probe: z.array(z.string().min(1).max(64)).max(512).optional(),
+});
+
+const historianMappingSchema = z.strictObject({
+  timeColumn: z.string().min(1).max(256),
+  timeUnit: z.enum(['s', 'ms', 'iso']),
+  inputs: z
+    .array(
+      z.strictObject({
+        column: z.string().min(1).max(256),
+        name: z.string().min(1).max(128),
+        unit: z.string().min(1).max(32),
+      }),
+    )
+    .max(200),
+  probes: z
+    .array(
+      z.strictObject({
+        column: z.string().min(1).max(256),
+        target: z.string().min(1).max(128),
+        unit: z.string().min(1).max(32),
+      }),
+    )
+    .min(1)
+    .max(64),
+});
+const historianCompareBodySchema = z.strictObject({
+  // Trần ký tự rộng hơn trần byte lõi (UTF-8 đa byte bị lõi chặn
+  // PRC-E013 theo byte thật); bodyLimit route chặn payload thô.
+  csv: z.string().min(1).max(MAX_HISTORIAN_BYTES),
+  mapping: historianMappingSchema,
+  stepMs: z.number().int().min(1).max(60_000).optional(),
+  seed: z.number().int().min(0).max(4_294_967_295).optional(),
+});
+const historianReviewBodySchema = z.strictObject({
+  csvSha256: z.string().regex(/^[0-9a-f]{64}$/),
+  note: z.string().min(1).max(2000),
+  summary: z
+    .array(
+      z.strictObject({
+        target: z.string().min(1).max(128),
+        rmse: z.number().min(0),
+        maxAbsError: z.number().min(0),
+        n: z.number().int().min(1).max(200_000),
+      }),
+    )
+    .min(1)
+    .max(64),
 });
 
 function sendError(reply: FastifyReply, err: unknown): void {
@@ -167,6 +216,55 @@ export function registerProcessRoutes(
       return;
     }
   });
+
+  fastify.get('/api/v1/process/shadow', async (req, reply) => {
+    const ctx = requireAction(opts.auth, 'viewProcess', req, reply);
+    if (ctx === undefined) return;
+    try {
+      return opts.process.shadowDto();
+    } catch (err) {
+      sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.post('/api/v1/process/historian/compare', { bodyLimit: 12 * 1024 * 1024 },
+    async (req, reply) => {
+      const ctx = requireAction(opts.auth, 'runProcess', req, reply);
+      if (ctx === undefined) return;
+      if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+      try {
+        const body = historianCompareBodySchema.parse(req.body);
+        return await opts.process.historianCompare(
+          {
+            csv: body.csv,
+            mapping: body.mapping,
+            ...(body.stepMs !== undefined ? { stepMs: body.stepMs } : {}),
+            ...(body.seed !== undefined ? { seed: body.seed } : {}),
+          },
+          ctx,
+        );
+      } catch (err) {
+        sendError(reply, err);
+        return;
+      }
+    },
+  );
+
+  fastify.post('/api/v1/process/historian/review', { bodyLimit: 64 * 1024 },
+    async (req, reply) => {
+      const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+      if (ctx === undefined) return;
+      if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+      try {
+        const body = historianReviewBodySchema.parse(req.body);
+        return opts.process.historianReview(body, ctx);
+      } catch (err) {
+        sendError(reply, err);
+        return;
+      }
+    },
+  );
 
   fastify.get('/api/v1/process/equipment-models', async (req, reply) => {
     const ctx = requireAction(opts.auth, 'viewProcess', req, reply);
