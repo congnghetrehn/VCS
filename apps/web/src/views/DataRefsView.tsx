@@ -2,7 +2,7 @@
 // where-used/impact, chẩn đoán REF-*, rename (engineer) qua dialog diff.
 // Đủ 4 trạng thái loading/error/empty/data; server ép quyền viewData.
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchImpact,
   fetchRefs,
@@ -21,6 +21,29 @@ import { inputClassName } from '../ui/Field.js';
 
 const RENAME_KINDS: RenameKind[] = ['tag', 'equipment', 'hmiScreen', 'test'];
 
+/**
+ * Ngữ cảnh "Tới nguồn" từ Problems (HOTFIX 2026-12-24 §3): ?src=<file>
+ * &line=<n>. Query lạ/thiếu/hỏng → null, màn chạy như thường.
+ */
+function sourceContextFromLocation(): { src: string; line: number | null } | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const src = params.get('src');
+    if (src === null || src === '') return null;
+    const rawLine = params.get('line');
+    const line = rawLine === null ? NaN : Number(rawLine);
+    return { src, line: Number.isFinite(line) && line > 0 ? Math.trunc(line) : null };
+  } catch {
+    return null;
+  }
+}
+
+/** Entity thuộc file nguồn; src có thể mang tiền tố examples/<project>/. */
+function entityInSource(entity: RefEntity, src: string): boolean {
+  return entity.file === src || entity.file === src.replace(/^examples\/[^/]+\//, '');
+}
+
 export default function DataRefsView({ lang, projectId }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
   const canRename = role === 'engineer';
@@ -31,6 +54,14 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
   const [selected, setSelected] = useState<RefEntity | null>(null);
   const [impact, setImpact] = useState<ImpactResponse | null>(null);
   const [renaming, setRenaming] = useState<RefEntity | null>(null);
+  // Ngữ cảnh nguồn đọc lại mỗi render (router giữ query khi navigate;
+  // nhảy từ Problems sang src khác phải lọc lại). Người dùng bấm
+  // "Hiện mọi entity" thì ghi nhớ src đã bỏ lọc, src mới vẫn lọc.
+  const sourceContext = sourceContextFromLocation();
+  const [clearedSrc, setClearedSrc] = useState<string | null>(null);
+  const activeSrc =
+    sourceContext !== null && sourceContext.src !== clearedSrc ? sourceContext.src : null;
+  const preselectedFor = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -54,12 +85,13 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
     const q = query.trim().toLowerCase();
     return (data?.entities ?? []).filter(
       (e) =>
+        (activeSrc === null || entityInSource(e, activeSrc)) &&
         (kindFilter === 'all' || e.kind === kindFilter) &&
         (q === '' || `${e.kind} ${e.id} ${e.file}`.toLowerCase().includes(q)),
     );
-  }, [data, query, kindFilter]);
+  }, [data, query, kindFilter, activeSrc]);
 
-  async function select(entity: RefEntity): Promise<void> {
+  const select = useCallback(async (entity: RefEntity): Promise<void> => {
     setSelected(entity);
     setImpact(null);
     try {
@@ -67,7 +99,18 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
-  }
+  }, []);
+
+  // Chọn sẵn entity đầu tiên thuộc file nguồn (ưu tiên entity thật
+  // hơn entity file) đúng một lần cho mỗi src.
+  useEffect(() => {
+    if (data === null || activeSrc === null) return;
+    if (preselectedFor.current === activeSrc) return;
+    preselectedFor.current = activeSrc;
+    const candidates = data.entities.filter((e) => entityInSource(e, activeSrc));
+    const pick = candidates.find((e) => e.kind !== 'file') ?? candidates[0];
+    if (pick !== undefined) void select(pick);
+  }, [data, activeSrc, select]);
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-6" data-testid="data-refs-view">
@@ -75,6 +118,29 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
         {t(lang, 'refs.title')}
         {projectId !== null ? ` — ${projectId}` : ''}
       </h1>
+      {sourceContext !== null && activeSrc !== null && (
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2 rounded border border-line bg-surface px-3 py-2"
+          data-testid="refs-source-context"
+          role="status"
+        >
+          <span>
+            {t(lang, 'refs.sourceContext')}:{' '}
+            <span className="font-mono">
+              {sourceContext.src}
+              {sourceContext.line !== null ? `:${String(sourceContext.line)}` : ''}
+            </span>
+          </span>
+          <Button
+            data-testid="refs-source-clear"
+            onClick={() => {
+              setClearedSrc(sourceContext.src);
+            }}
+          >
+            {t(lang, 'refs.sourceClear')}
+          </Button>
+        </div>
+      )}
       {data === null && error === null && (
         <p role="status" data-testid="refs-loading" className="mt-3">
           {t(lang, 'refs.loading')}
@@ -132,6 +198,11 @@ export default function DataRefsView({ lang, projectId }: RouteViewProps) {
               {String(entities.length)} / {String(data.entities.length)}
             </span>
           </div>
+          {entities.length === 0 && activeSrc !== null && query === '' && kindFilter === 'all' && (
+            <p className="mt-3" data-testid="refs-source-empty">
+              {t(lang, 'refs.sourceEmpty')}
+            </p>
+          )}
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             <ul data-testid="refs-entities" className="space-y-1">
               {entities.map((e) => (

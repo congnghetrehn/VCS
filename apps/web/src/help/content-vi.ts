@@ -12,6 +12,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Chọn module ở menu trái; màn chi tiết mở trong vùng chính.",
       "Đổi giao diện/ngôn ngữ ở thanh trên; lựa chọn được ghi nhớ trên máy này.",
       "Xem dock cuối màn để biết lỗi (Problems), sự kiện (Events) và việc nền (Jobs).",
+      "Ở dock Problems, bấm Tới nguồn để nhảy đúng màn của file diagnostic (kèm ngữ cảnh file/dòng); mục không map được màn đích thì không có nút này.",
       "Bấm Trợ giúp hoặc phím ? để mở trợ giúp của màn hiện tại."
     ],
     "statuses": [
@@ -196,7 +197,8 @@ export const HELP_CONTENT_VI: HelpContent = {
     "steps": [
       "Tìm đối tượng.",
       "Xem mọi nơi tham chiếu.",
-      "Đổi tên qua chức năng rename để cập nhật đồng bộ."
+      "Đổi tên qua chức năng rename để cập nhật đồng bộ.",
+      "Nhảy từ Problems (file comms/) tới đây sẽ lọc sẵn entity thuộc file nguồn và hiện banner ngữ cảnh; bấm Hiện mọi entity để bỏ lọc."
     ],
     "statuses": [
       "Tham chiếu hỏng hiển thị mức error kèm vị trí."
