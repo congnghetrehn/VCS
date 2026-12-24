@@ -463,7 +463,17 @@ export function validateGlb(
   if (accessors.length > MAX_GLB_ACCESSORS) {
     push('TWN-E004', `'${file}' GLB ${String(accessors.length)} accessor vượt trần ${String(MAX_GLB_ACCESSORS)}`);
   }
-  interface AccInfo { count: number; componentType: number; type: string; hasBufferView: boolean }
+  interface AccInfo {
+    count: number;
+    componentType: number;
+    type: string;
+    hasBufferView: boolean;
+    bvIndex?: number;
+    byteOffset: number;
+    stride?: number;
+    declaredMin?: number[];
+    declaredMax?: number[];
+  }
   const accInfos: Array<AccInfo | undefined> = accessors.map((raw, i) => {
     if (!isRec(raw)) {
       push('TWN-E003', `'${file}' GLB accessors[${String(i)}] không phải object`);
@@ -544,7 +554,26 @@ export function validateGlb(
         return undefined;
       }
     }
-    return { count, componentType, type, hasBufferView: bvIndex !== undefined };
+    const bv = bvIndex !== undefined ? bvInfos[bvIndex] : undefined;
+    const declared = (bound: 'min' | 'max'): number[] | undefined => {
+      const values = raw[bound];
+      return Array.isArray(values) && values.every((v) => isFiniteNumber(v))
+        ? values
+        : undefined;
+    };
+    const declaredMin = declared('min');
+    const declaredMax = declared('max');
+    return {
+      count,
+      componentType,
+      type,
+      hasBufferView: bvIndex !== undefined,
+      ...(bvIndex !== undefined ? { bvIndex } : {}),
+      byteOffset,
+      ...(bv?.byteStride !== undefined ? { stride: bv.byteStride } : {}),
+      ...(declaredMin !== undefined ? { declaredMin } : {}),
+      ...(declaredMax !== undefined ? { declaredMax } : {}),
+    };
   });
 
   // Images/textures: ngân sách số lượng + dimension/pixel từ header thật.
@@ -687,6 +716,82 @@ export function validateGlb(
   let triangles = 0;
   let vertices = 0;
   let primitives = 0;
+  // Quét dữ liệu thật của POSITION/indices (không chỉ cấu trúc):
+  // đỉnh NaN/Infinity, min/max khai lệch, index vượt count đều là
+  // GLB hỏng/độc — renderer không phải nơi phát hiện đầu tiên.
+  // Chi phí bị chặn bởi trần file 50 MiB; mỗi accessor quét 1 lần.
+  const binView =
+    bin !== undefined
+      ? new DataView(bin.buffer, bin.byteOffset, bin.byteLength)
+      : undefined;
+  const scannedPositions = new Set<number>();
+  const scanPosition = (accIndex: number, where: string): void => {
+    if (scannedPositions.has(accIndex) || binView === undefined) return;
+    scannedPositions.add(accIndex);
+    const acc = accInfos[accIndex];
+    const bv = acc?.bvIndex !== undefined ? bvInfos[acc.bvIndex] : undefined;
+    if (acc === undefined || bv === undefined) return;
+    const stride = acc.stride ?? 12;
+    const base = bv.byteOffset + acc.byteOffset;
+    const actualMin = [Infinity, Infinity, Infinity];
+    const actualMax = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < acc.count; i += 1) {
+      for (let axis = 0; axis < 3; axis += 1) {
+        const v = binView.getFloat32(base + i * stride + axis * 4, true);
+        if (!Number.isFinite(v)) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB ${where} POSITION đỉnh ${String(i)} trục ${String(axis)} không hữu hạn (${String(v)}) — xuất lại model, twin không render đỉnh NaN/Infinity`,
+          );
+          return;
+        }
+        if (v < (actualMin[axis] as number)) actualMin[axis] = v;
+        if (v > (actualMax[axis] as number)) actualMax[axis] = v;
+      }
+    }
+    const mismatch = (declared: number[] | undefined, actual: number[]): boolean =>
+      declared !== undefined &&
+      declared.some((v, axis) => {
+        const a = actual[axis] as number;
+        return Math.abs(v - a) > Math.max(1e-6, Math.abs(a) * 1e-5);
+      });
+    if (mismatch(acc.declaredMin, actualMin) || mismatch(acc.declaredMax, actualMax)) {
+      push(
+        'TWN-E003',
+        `'${file}' GLB ${where} POSITION min/max khai [${String(acc.declaredMin)}..${String(acc.declaredMax)}] lệch dữ liệu thật [${actualMin.join(',')}..${actualMax.join(',')}] (khai lệch)`,
+      );
+    }
+  };
+  const scanIndices = (
+    accIndex: number,
+    positionCount: number,
+    where: string,
+  ): void => {
+    if (binView === undefined) return;
+    const acc = accInfos[accIndex];
+    const bv = acc?.bvIndex !== undefined ? bvInfos[acc.bvIndex] : undefined;
+    if (acc === undefined || bv === undefined) return;
+    const elemBytes = COMPONENT_BYTES[acc.componentType] ?? 2;
+    const stride = acc.stride ?? elemBytes;
+    const base = bv.byteOffset + acc.byteOffset;
+    for (let i = 0; i < acc.count; i += 1) {
+      const offset = base + i * stride;
+      const v =
+        acc.componentType === 5121
+          ? binView.getUint8(offset)
+          : acc.componentType === 5125
+            ? binView.getUint32(offset, true)
+            : binView.getUint16(offset, true);
+      if (v >= positionCount) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB ${where} indices[${String(i)}]=${String(v)} vượt POSITION count ${String(positionCount)} (khai lệch/tràn)`,
+        );
+        return;
+      }
+    }
+  };
+
   meshes.forEach((rawMesh, mi) => {
     if (!isRec(rawMesh) || !Array.isArray(rawMesh['primitives']) || rawMesh['primitives'].length === 0) {
       push('TWN-E003', `'${file}' GLB meshes[${String(mi)}] thiếu primitives[]`);
@@ -716,6 +821,7 @@ export function validateGlb(
         push('TWN-E003', `'${file}' GLB ${where} POSITION phải là VEC3 FLOAT có bufferView`);
         return;
       }
+      scanPosition(positionIndex, where);
       for (const [attr, accIndex] of Object.entries(attributes ?? {})) {
         if (!isNonNegInt(accIndex) || accInfos[accIndex] === undefined) {
           push('TWN-E003', `'${file}' GLB ${where}.attributes.${attr} accessor không tồn tại/hỏng`);
@@ -743,6 +849,7 @@ export function validateGlb(
           push('TWN-E003', `'${file}' GLB ${where}.indices phải là SCALAR uint có bufferView`);
           return;
         }
+        scanIndices(indicesIndex, position.count, where);
         drawCount = indices.count;
       }
       if (mode === 4) {

@@ -48,12 +48,16 @@ function makeGlb(json: unknown, bin: Buffer = Buffer.alloc(0)): Buffer {
 }
 
 /** GLB 1 tam giác: POSITION 3 đỉnh float (36B) + indices uint16 (6B). */
-function triangleGlb(extra: Record<string, unknown> = {}): Buffer {
+function triangleGlb(
+  extra: Record<string, unknown> = {},
+  mutateBin?: (bin: Buffer) => void,
+): Buffer {
   const positions = Buffer.alloc(36);
   [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((v, i) => positions.writeFloatLE(v, i * 4));
   const indices = Buffer.alloc(6);
   [0, 1, 2].forEach((v, i) => indices.writeUInt16LE(v, i * 2));
   const bin = Buffer.concat([positions, indices, Buffer.alloc(2)]);
+  mutateBin?.(bin);
   return makeGlb(
     {
       asset: { version: '2.0' },
@@ -87,6 +91,38 @@ function pngHeader(width: number, height: number): Buffer {
 }
 
 const codes = (ds: Array<{ code: string }>): string[] => ds.map((d) => d.code);
+
+describe('validateGlb — quét dữ liệu POSITION/indices', () => {
+  it('đỉnh NaN -> TWN-E003', () => {
+    const result = validateGlb(
+      triangleGlb({}, (bin) => bin.writeFloatLE(Number.NaN, 0)),
+      'models/nan.glb',
+    );
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E003');
+  });
+  it('min/max khai lệch dữ liệu thật -> TWN-E003', () => {
+    const result = validateGlb(
+      triangleGlb({
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [0.5, 1, 0] },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+        ],
+      }),
+      'models/lie.glb',
+    );
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E003');
+  });
+  it('index vượt POSITION count -> TWN-E003', () => {
+    const result = validateGlb(
+      triangleGlb({}, (bin) => bin.writeUInt16LE(7, 36 + 4)),
+      'models/oor.glb',
+    );
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E003');
+  });
+});
 
 describe('validateGlb — hợp lệ + stats tính tay', () => {
   it('1 tam giác: ok, triangles=1, nodeNames đúng', () => {
