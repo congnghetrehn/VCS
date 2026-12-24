@@ -349,8 +349,59 @@ Mọi phase chạm UI (kể cả phase tính năng có màn mới) phải qua:
 
 ## 13. Số liệu P6.7.1 và danh sách ngoại lệ raw button
 
-Cập nhật ở commit docs cuối P6.7.1: số raw `<button>` trước/sau,
-danh sách file ngoại lệ + trần số + lý do từng file (khóa bằng
-`apps/web/src/ui/raw-button-budget.test.ts`), số cặp contrast, số
-screenshot Help chụp lại. LegacyApp đóng băng (anh chốt A3
-2026-12-24): 16 raw giữ nguyên, chỉ hưởng token màu.
+Đo trên base `ad11b39` (develop sau PR #204 P6.6.3 + hotfix
+Problems PR #203), branch `m6/p6.7.1-ux-visual-hierarchy`:
+
+- Raw `<button>` (quét `apps/web/src/**/*.tsx`, loại `*.test.tsx`):
+  **276 → 39**. Chuyển 237 về `Button`/`IconButton` variant
+  (primary theo vùng, secondary mặc định, ghost, danger-outline;
+  danger đặc chỉ xác nhận cuối). Cuối phase: 462 `<Button>` +
+  13 `<IconButton>` trong src; literal `variant="primary"` 52
+  (rải theo màn/vùng/dialog, không đồng thời), `danger-outline`
+  20, `danger` 4, `ghost` 126, secondary là mặc định không ghi
+  literal. Segmented/tab/list-selected không dùng primary
+  (selected = secondary + `aria-pressed`/`aria-selected`/
+  `aria-current`, unselected = ghost).
+- Contrast: `check-contrast` **369 → 462 cặp** 3 theme WCAG 2.1
+  AA (thêm accent-2, 6 nhóm × 3 theme × tile/eyebrow/text/focus,
+  danger-outline); sát ngưỡng nhất dark badge info 4.63:1/4.5:1.
+  Hai lệch mock tối thiểu vì AA: dark primary-hover `#1c66bd`
+  (mock `#2b7dde` với chữ trắng chỉ 4.12:1); accent-2 sáng
+  `#0e7490` không dùng làm chữ trên surface-3/row-selected
+  (4.25/4.39:1), chỉ trên surface/app-bg/panel/table-bg.
+- Bundle: shell **313.2 KB gzip / 350 KB**, twin lazy
+  **159.3 KB gzip / 200 KB** (`check-bundle` ĐẠT). Baseline hash
+  3/3 không đổi. i18n 2.853 khóa vi/en khớp.
+- Screenshot Help: chụp lại **37/38 file** (19 crusher/help
+  1152×720 server thật + 18 trạng thái thật do e2e spec ghi:
+  alarm/hmi/libraries/process/training/twin headless
+  swiftshader/intake); `intake-terminal-light.png` là ảnh
+  terminal không đổi giao diện nên giữ nguyên. Registry 48 mục /
+  38 file, 10 mục dùng chung file qua `sharedSrcId`.
+
+Ngoại lệ raw `<button>` còn lại (tổng trần 39, khóa bằng
+`apps/web/src/ui/raw-button-budget.test.ts` — file ngoài danh
+sách phải 0, file trong danh sách không vượt trần; test cũng
+khóa mọi `IconButton` có `aria-label` + `title` tooltip):
+
+| File | Trần | Lý do |
+|---|---:|---|
+| `LegacyApp.tsx` | 16 | đóng băng A3 2026-12-24, chỉ hưởng token màu |
+| `ui/Button.tsx` | 1 | chính component Button |
+| `ui/Tabs.tsx` | 1 | tab `role=tab`/`aria-selected` |
+| `ui/DataTable.tsx` | 1 | tiêu đề cột sắp xếp |
+| `ui/Alert.tsx` | 1 | link mã chẩn đoán underline mở Help |
+| `shell/Shell.tsx` | 1 | scrim phủ đóng drawer tablet |
+| `components/HmiRuntime.tsx` | 3 | widget/symbol/numeric HMI runtime ISA-101 trên canvas |
+| `components/TagValueCell.tsx` | 1 | ô giá trị Bool TRUE/FALSE chọn ghi |
+| `components/Communications.tsx` | 2 | hàng chọn gateway + tab `role=tab` |
+| `components/CeView.tsx` | 1 | ô ma trận C&E chọn cause/effect |
+| `components/PlantDesigner.tsx` | 2 | hàng chọn gợi ý + hàng chọn thiết bị |
+| `components/PlcWorkspace.tsx` | 1 | hàng chọn file PLC |
+| `components/HmiDesigner.tsx` | 3 | mục palette widget/symbol (2) + hàng chọn problem |
+| `views/ProcessStudio.tsx` | 3 | mục palette kéo-thả + cổng in/out node canvas |
+| `views/TwinView.tsx` | 1 | hàng chọn node twin |
+| `views/RunWatchView.tsx` | 1 | hàng chọn tag watch (`aria-pressed`) |
+
+Thêm ngoại lệ mới phải sửa cả bảng này + `RAW_BUDGET` trong test
+kèm lý do; giảm được ngoại lệ thì hạ trần + tổng 39 tương ứng.
