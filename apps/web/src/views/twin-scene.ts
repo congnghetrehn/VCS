@@ -1,0 +1,417 @@
+// Renderer 3D twin bằng Three.js — @vcs/web (P6.6.1 Q1/Q3).
+// File này CHỈ được dynamic import từ TwinView khi mở màn twin có
+// scene (chunk twin-3d lazy, trần riêng check-bundle; shell/màn
+// khác không tải three). Model byte đã validate phía server
+// (GLB tự chứa, không external URI) — loader không tải mạng ngoài.
+// Read-only: renderer chỉ tô màu/chọn node, không ghi tag/lệnh.
+// Dispose đầy đủ geometry/material/texture/renderer khi đóng màn.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { TwinResolvedNodeDto, TwinSceneDto } from '@vcs/schemas';
+import { nextTwinQuality, type TwinQuality } from './twin-core.js';
+
+export interface TwinSceneCallbacks {
+  onPick: (nodeId: string) => void;
+  onHover: (nodeId: string | null, clientX: number, clientY: number) => void;
+  onStats: (fps: number, quality: TwinQuality, drawCalls: number) => void;
+  onContextLost: () => void;
+}
+
+export interface TwinSceneHandle {
+  setNodeColors: (colors: ReadonlyMap<string, string>) => void;
+  setSelected: (nodeId: string | null) => void;
+  dispose: () => void;
+}
+
+interface TintTarget {
+  nodeId: string;
+  materials: THREE.MeshStandardMaterial[];
+  /** InstancedMesh + chỉ số instance khi node lặp cùng geometry. */
+  instanced?: { mesh: THREE.InstancedMesh; index: number };
+  object: THREE.Object3D;
+}
+
+function isMesh(object: THREE.Object3D): object is THREE.Mesh {
+  return (object as THREE.Mesh).isMesh;
+}
+
+function cloneMaterials(object: THREE.Object3D): THREE.MeshStandardMaterial[] {
+  const materials: THREE.MeshStandardMaterial[] = [];
+  object.traverse((child) => {
+    if (!isMesh(child)) return;
+    const original = child.material;
+    const list = Array.isArray(original) ? original : [original];
+    const cloned = list.map((material) => {
+      const standard =
+        material instanceof THREE.MeshStandardMaterial
+          ? material.clone()
+          : new THREE.MeshStandardMaterial({
+              color: (material as THREE.MeshBasicMaterial).color,
+            });
+      materials.push(standard);
+      return standard;
+    });
+    child.material = Array.isArray(original) ? cloned : (cloned[0] as THREE.Material);
+    child.castShadow = true;
+    child.receiveShadow = true;
+  });
+  return materials;
+}
+
+function applyTransform(
+  object: THREE.Object3D,
+  node: TwinResolvedNodeDto,
+  fallbackIndex: number,
+): void {
+  const position = node.transform?.position;
+  if (position !== undefined) object.position.set(position[0], position[1], position[2]);
+  else if (fallbackIndex > 0) object.position.x += fallbackIndex * 2.5;
+  const rotation = node.transform?.rotationDeg;
+  if (rotation !== undefined) {
+    object.rotation.set(
+      THREE.MathUtils.degToRad(rotation[0]),
+      THREE.MathUtils.degToRad(rotation[1]),
+      THREE.MathUtils.degToRad(rotation[2]),
+    );
+  }
+  const scale = node.transform?.scale;
+  if (scale !== undefined) object.scale.set(scale[0], scale[1], scale[2]);
+}
+
+/**
+ * Mount scene twin vào container. Ném lỗi khi WebGL/parse model
+ * hỏng — TwinView bắt và hiện fallback list + lý do (TWN-W003),
+ * không màn trắng.
+ */
+export async function mountTwinScene(
+  container: HTMLElement,
+  dto: TwinSceneDto,
+  modelBytes: ArrayBuffer,
+  callbacks: TwinSceneCallbacks,
+): Promise<TwinSceneHandle> {
+  const sceneDef = dto.scene;
+  if (sceneDef === undefined) throw new Error('twin scene DTO thiếu scene');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.domElement.setAttribute('data-testid', 'twin-canvas');
+  renderer.domElement.setAttribute('aria-label', '3D twin canvas');
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(sceneDef.background);
+  const camera = new THREE.PerspectiveCamera(
+    sceneDef.camera.fov,
+    1,
+    0.1,
+    1000,
+  );
+  camera.position.set(
+    sceneDef.camera.position[0],
+    sceneDef.camera.position[1],
+    sceneDef.camera.position[2],
+  );
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.target.set(
+    sceneDef.camera.target[0],
+    sceneDef.camera.target[1],
+    sceneDef.camera.target[2],
+  );
+  controls.enableDamping = true;
+  controls.update();
+
+  scene.add(new THREE.AmbientLight(0xffffff, sceneDef.lights.ambient));
+  const directional = new THREE.DirectionalLight(0xffffff, sceneDef.lights.directional);
+  directional.position.set(
+    sceneDef.lights.directionalPosition[0],
+    sceneDef.lights.directionalPosition[1],
+    sceneDef.lights.directionalPosition[2],
+  );
+  directional.castShadow = true;
+  scene.add(directional);
+  const grid = new THREE.GridHelper(20, 20, 0x9aa5b1, 0xcbd2da);
+  grid.position.y = -0.01;
+  scene.add(grid);
+
+  const loader = new GLTFLoader();
+  const gltf = await loader.parseAsync(modelBytes, '');
+  scene.add(gltf.scene);
+
+  // Chỉ số object GLB theo tên (validator server đã chặn binding
+  // tên trùng; ở đây lấy object đầu tiên khớp tên).
+  const byName = new Map<string, THREE.Object3D>();
+  gltf.scene.traverse((object) => {
+    if (object.name !== '' && !byName.has(object.name)) byName.set(object.name, object);
+  });
+
+  // Nhóm node lặp cùng modelNode/procedural -> instancing khi nguồn
+  // là một Mesh đơn (plan thuần ở lõi twin, mirror tại renderer).
+  const groups = new Map<string, TwinResolvedNodeDto[]>();
+  for (const node of dto.nodes) {
+    const key = node.modelNode ?? 'procedural-box';
+    const list = groups.get(key);
+    if (list === undefined) groups.set(key, [node]);
+    else list.push(node);
+  }
+
+  const targets = new Map<string, TintTarget>();
+  const pickObjects: THREE.Object3D[] = [];
+  const pickNodeByObject = new Map<THREE.Object3D, string>();
+  const registerPick = (object: THREE.Object3D, nodeId: string): void => {
+    object.traverse((child) => {
+      if (isMesh(child)) {
+        pickObjects.push(child);
+        if (!pickNodeByObject.has(child)) pickNodeByObject.set(child, nodeId);
+      }
+    });
+  };
+
+  for (const [key, nodes] of groups) {
+    const source = key === 'procedural-box' ? undefined : byName.get(key);
+    if (nodes.length >= 2 && (source === undefined || isMesh(source))) {
+      // InstancedMesh: một draw call cho cả nhóm lặp, màu theo instance.
+      const geometry =
+        source !== undefined && isMesh(source)
+          ? source.geometry
+          : new THREE.BoxGeometry(1, 1, 1);
+      const material = new THREE.MeshStandardMaterial({ color: 0xffffff });
+      const instanced = new THREE.InstancedMesh(geometry, material, nodes.length);
+      instanced.castShadow = true;
+      instanced.receiveShadow = true;
+      const matrix = new THREE.Matrix4();
+      const quaternion = new THREE.Quaternion();
+      const euler = new THREE.Euler();
+      nodes.forEach((node, index) => {
+        const position = node.transform?.position;
+        const base =
+          position !== undefined
+            ? new THREE.Vector3(position[0], position[1], position[2])
+            : source !== undefined
+              ? source.getWorldPosition(new THREE.Vector3()).add(
+                  new THREE.Vector3(index * 2.5, 0, 0),
+                )
+              : new THREE.Vector3(index * 2.5 - (nodes.length - 1) * 1.25, 0.5, 0);
+        const rotation = node.transform?.rotationDeg;
+        euler.set(
+          THREE.MathUtils.degToRad(rotation?.[0] ?? 0),
+          THREE.MathUtils.degToRad(rotation?.[1] ?? 0),
+          THREE.MathUtils.degToRad(rotation?.[2] ?? 0),
+        );
+        quaternion.setFromEuler(euler);
+        const scale = node.transform?.scale;
+        matrix.compose(
+          base,
+          quaternion,
+          new THREE.Vector3(scale?.[0] ?? 1, scale?.[1] ?? 1, scale?.[2] ?? 1),
+        );
+        instanced.setMatrixAt(index, matrix);
+        instanced.setColorAt(index, new THREE.Color(node.colors.unknown ?? '#5b7fa6'));
+        targets.set(node.id, {
+          nodeId: node.id,
+          materials: [material],
+          instanced: { mesh: instanced, index },
+          object: instanced,
+        });
+      });
+      instanced.instanceMatrix.needsUpdate = true;
+      if (instanced.instanceColor !== null) instanced.instanceColor.needsUpdate = true;
+      if (source !== undefined) source.visible = false;
+      scene.add(instanced);
+      pickObjects.push(instanced);
+      continue;
+    }
+    nodes.forEach((node, index) => {
+      if (source === undefined) {
+        // Node procedural: hộp tại transform/lưới mặc định.
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshStandardMaterial({ color: node.colors.unknown ?? '#5b7fa6' }),
+        );
+        mesh.position.set(index * 2.5 - (nodes.length - 1) * 1.25, 0.5, 0);
+        applyTransform(mesh, node, 0);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        targets.set(node.id, {
+          nodeId: node.id,
+          materials: [mesh.material],
+          object: mesh,
+        });
+        registerPick(mesh, node.id);
+        return;
+      }
+      const object = index === 0 ? source : source.clone(true);
+      if (index > 0) {
+        applyTransform(object, node, index);
+        scene.add(object);
+      } else if (node.transform !== undefined) {
+        applyTransform(object, node, 0);
+      }
+      const materials = cloneMaterials(object);
+      targets.set(node.id, { nodeId: node.id, materials, object });
+      registerPick(object, node.id);
+    });
+  }
+
+  // Vòng chọn: hộp bao quanh object được chọn (không đổi màu trạng thái).
+  const selection = new THREE.BoxHelper(new THREE.Object3D(), 0xff8c00);
+  selection.visible = false;
+  scene.add(selection);
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let hovered: string | null = null;
+  const pickAt = (event: PointerEvent): string | null => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(pickObjects, false);
+    const hit = hits[0];
+    if (hit === undefined) return null;
+    if (hit.object instanceof THREE.InstancedMesh && hit.instanceId !== undefined) {
+      for (const target of targets.values()) {
+        if (target.instanced?.mesh === hit.object && target.instanced.index === hit.instanceId) {
+          return target.nodeId;
+        }
+      }
+      return null;
+    }
+    return pickNodeByObject.get(hit.object) ?? null;
+  };
+  const onPointerMove = (event: PointerEvent): void => {
+    const nodeId = pickAt(event);
+    if (nodeId !== hovered) {
+      hovered = nodeId;
+      renderer.domElement.style.cursor = nodeId === null ? '' : 'pointer';
+    }
+    callbacks.onHover(nodeId, event.clientX, event.clientY);
+  };
+  const onClick = (event: PointerEvent): void => {
+    const nodeId = pickAt(event);
+    if (nodeId !== null) callbacks.onPick(nodeId);
+  };
+  const onContextLost = (event: Event): void => {
+    event.preventDefault();
+    callbacks.onContextLost();
+  };
+  renderer.domElement.addEventListener('pointermove', onPointerMove);
+  renderer.domElement.addEventListener('click', onClick);
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+
+  const resize = (): void => {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (width === 0 || height === 0) return;
+    renderer.setSize(width, height);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(container);
+
+  let quality: TwinQuality = 'high';
+  let frames = 0;
+  let fpsWindowStart = performance.now();
+  const fpsSamples: number[] = [];
+  let raf = 0;
+  let disposed = false;
+  const applyQuality = (next: TwinQuality): void => {
+    quality = next;
+    const cap = next === 'high' ? 2 : next === 'medium' ? 1.25 : 1;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+    directional.castShadow = next === 'high';
+    resize();
+  };
+  const loop = (): void => {
+    if (disposed) return;
+    raf = requestAnimationFrame(loop);
+    controls.update();
+    renderer.render(scene, camera);
+    frames += 1;
+    const now = performance.now();
+    if (now - fpsWindowStart >= 1000) {
+      const fps = Math.round((frames * 1000) / (now - fpsWindowStart));
+      frames = 0;
+      fpsWindowStart = now;
+      fpsSamples.push(fps);
+      if (fpsSamples.length > 3) fpsSamples.shift();
+      const next = nextTwinQuality(quality, fpsSamples);
+      if (next !== quality) applyQuality(next);
+      callbacks.onStats(fps, quality, renderer.info.render.calls);
+    }
+  };
+  loop();
+
+  return {
+    setNodeColors(colors) {
+      for (const [nodeId, color] of colors) {
+        const target = targets.get(nodeId);
+        if (target === undefined) continue;
+        if (target.instanced !== undefined) {
+          target.instanced.mesh.setColorAt(
+            target.instanced.index,
+            new THREE.Color(color),
+          );
+          if (target.instanced.mesh.instanceColor !== null) {
+            target.instanced.mesh.instanceColor.needsUpdate = true;
+          }
+        } else {
+          for (const material of target.materials) {
+            material.color.set(color);
+            material.emissive.set(color);
+            material.emissiveIntensity = 0.18;
+          }
+        }
+      }
+    },
+    setSelected(nodeId) {
+      if (nodeId === null) {
+        selection.visible = false;
+        return;
+      }
+      const target = targets.get(nodeId);
+      if (target === undefined) {
+        selection.visible = false;
+        return;
+      }
+      selection.setFromObject(target.object);
+      selection.visible = true;
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('click', onClick);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+      controls.dispose();
+      scene.traverse((object) => {
+        if (isMesh(object)) {
+          object.geometry.dispose();
+          const list = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+          for (const material of list) {
+            const standard = material as THREE.MeshStandardMaterial;
+            standard.map?.dispose();
+            standard.normalMap?.dispose();
+            standard.roughnessMap?.dispose();
+            standard.metalnessMap?.dispose();
+            standard.emissiveMap?.dispose();
+            material.dispose();
+          }
+        }
+      });
+      selection.geometry.dispose();
+      (selection.material as THREE.Material).dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      renderer.domElement.remove();
+    },
+  };
+}

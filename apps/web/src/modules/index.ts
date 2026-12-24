@@ -775,10 +775,27 @@ export const MODULES: readonly WorkspaceModule[] = [
     title: i18nText('module.twin'),
     icon: 'twin',
     order: 120,
-    requires: { roles: VIEW_DATA },
+    // P6.6.1: twin read-only thật; mọi vai xem (server lọc node/
+    // ghi chú internal khỏi DTO cho witness/trainee), chỉ engineer
+    // sửa twin.yaml. Mapping/behaviors vẫn placeholder P6.6.2/3.
+    requires: { roles: ['engineer', 'witness', 'instructor', 'trainee'] },
     menuPath: projectMenu('twin/viewer'),
+    commands: [
+      {
+        id: 'twin.open',
+        title: i18nText('twin.command.open'),
+        keywords: ['twin', '3d', 'mo hinh 3d', 'digital twin', 'glb', 'quan sat 3d'],
+        run: (ctx) => {
+          if (ctx.projectId !== null) ctx.navigate(`/p/${ctx.projectId}/twin/viewer`);
+        },
+      },
+    ],
     routes: [
-      ph('/p/:p/twin/viewer', 'module.twin', 'P6.6.1', 'shell.next.twin'),
+      {
+        path: '/p/:p/twin/viewer',
+        title: i18nText('twin.title'),
+        load: new LazyLoader(() => import('../views/TwinView.js')),
+      },
       ph('/p/:p/twin/mapping', 'module.twin', 'P6.6.2', 'shell.next.twin'),
       ph('/p/:p/twin/behaviors', 'module.twin', 'P6.6.3', 'shell.next.twin'),
       ph('/p/:p/twin/*', 'module.twin', 'M6.6', 'shell.next.twin'),
