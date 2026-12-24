@@ -1,5 +1,6 @@
-// @vcs/twin — 3D twin nền read-only lõi thuần (M6 §12, P6.6.1
-// Q1–Q3=A, docs/plans/P6.6.1.md, docs/skills/SKILL-3d-twin.md).
+// @vcs/twin — 3D twin read-only lõi thuần (M6 §12, P6.6.1 +
+// P6.6.2 mapping/scene nhiều model/behaviors Q1–Q3=A,
+// docs/plans/P6.6.2.md, docs/skills/SKILL-3d-twin.md).
 // Không three.js/I/O/ghi tag ở lõi; renderer web + host server/CLI
 // ở biên.
 export {
@@ -24,7 +25,7 @@ export {
   imageDimensions,
   validateGlb,
 } from './glb.js';
-export type { GlbLimits, GlbStats, GlbValidation } from './glb.js';
+export type { GlbLimits, GlbNodeStats, GlbStats, GlbValidation } from './glb.js';
 export {
   MAX_TWIN_YAML_BYTES,
   MAX_TWIN_YAML_DEPTH,
@@ -41,10 +42,49 @@ export {
   parseTwinDef,
   parseTwinModelRef,
   resolveTwinScene,
+  twinBehaviorsForRole,
+  twinInternalIds,
+  twinModelInstances,
+  twinNodeInstanceId,
   twinNodesForRole,
 } from './def.js';
 export type { ParseTwinDefResult, TwinModelRef } from './def.js';
-export { estimateTwinDrawnTriangles, resolveTwinBindings } from './binding.js';
+export {
+  estimateTwinDrawnTriangles,
+  resolveTwinBindings,
+  twinStatsMap,
+} from './binding.js';
+export type { TwinStatsByInstance } from './binding.js';
+export {
+  MAX_TWIN_ACCESSOR_BYTES,
+  MAX_TWIN_BEHAVIORS,
+  MAX_TWIN_MODEL_INSTANCES,
+  TWIN_SCENE_BUDGET_LIMITS,
+  estimateTwinSceneBudget,
+  saturatingAdd,
+  saturatingMul,
+} from './scene.js';
+export type { TwinSceneBudget } from './scene.js';
+export {
+  MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC,
+  evaluateTwinBehaviors,
+  normalizeTwinAngleDeg,
+  twinBehaviorProperty,
+} from './behavior.js';
+export type {
+  TwinBehaviorAxis,
+  TwinBehaviorEvaluation,
+  TwinBehaviorInput,
+  TwinBehaviorNodeTransform,
+  TwinBehaviorResult,
+} from './behavior.js';
+export {
+  applyTwinMappingToNode,
+  applyTwinMappingYaml,
+  suggestTwinMappings,
+  twinNameTokens,
+  validateTwinMappingAssignment,
+} from './mapping.js';
 export type {
   TwinCatalog,
   TwinCatalogAlarm,

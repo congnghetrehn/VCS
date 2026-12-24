@@ -63,6 +63,15 @@ describe('run-store', () => {
     expect(s.simTimeMs).toBe(0);
   });
 
+  it('delta rỗng vẫn tiến simTime (behavior quay không đứng yên)', () => {
+    useRunStore.getState().applySnapshot(SNAPSHOT);
+    useRunStore.getState().applyDelta({ simTimeMs: 2500, changes: [] });
+    const s = useRunStore.getState();
+    expect(s.simTimeMs).toBe(2500);
+    expect(s.values).toEqual([false, 0]);
+    expect(s.changed.size).toBe(0);
+  });
+
   it('markForced thêm/bỏ badge', () => {
     useRunStore.getState().applySnapshot(SNAPSHOT);
     useRunStore.getState().markForced('%I0.7', true);

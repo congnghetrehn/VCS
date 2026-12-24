@@ -1,18 +1,32 @@
-// Màn 3D twin read-only — @vcs/web (P6.6.1 Q2/Q3=A).
+// Màn 3D twin read-only — @vcs/web (P6.6.1 + P6.6.2 mapping editor/
+// scene nhiều model/behaviors Q1–Q3=A).
 // Chunk Three.js (twin-scene) chỉ dynamic import khi scene tồn tại
 // + WebGL khả dụng + không ép list: vắng twin.yaml/màn khác không
 // tải chunk 3D. Tag live qua WS topic tags hiện có, coalesce áp
-// màu 100 ms; alarm snapshot REST poll 2 s. Click node chọn +
-// thông tin, nút mở FaceplatePopup hiện có — twin không ghi
-// tag/journal/operator-log. Fallback list luôn dùng được khi
-// không WebGL/context lost/model lỗi (TWN-W003).
+// màu/behavior 100 ms theo simTime; alarm snapshot REST poll 2 s.
+// Click node chọn + thông tin/mapping, nút mở FaceplatePopup hiện
+// có — twin không ghi tag/journal/operator-log; mapping chỉ ghi
+// định nghĩa twin.yaml khi engineer xác nhận tường minh (gợi ý theo
+// tên chỉ điền nháp). Fallback list luôn dùng được khi không
+// WebGL/context lost/model lỗi (TWN-W003), mapping/behavior dạng
+// text vẫn hiện ở fallback.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TagValue, TwinSceneDto } from '@vcs/schemas';
+import type {
+  TagValue,
+  TwinMappingAssignment,
+  TwinMappingCatalogDto,
+  TwinResolvedNodeDto,
+  TwinSceneDto,
+} from '@vcs/schemas';
 import { fetchAlarms, type AlarmViewItem } from '../api/alarms.js';
 import {
+  TwinApiError,
+  fetchTwinMappingCatalog,
   fetchTwinModel,
   fetchTwinScene,
+  putTwinMapping,
   putTwinYaml,
+  validateTwinMapping,
   validateTwinYaml,
 } from '../api/twin.js';
 import { FaceplatePopup } from '../components/FaceplatePopup.js';
@@ -20,11 +34,14 @@ import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { subscribeRunTags, useRunStore } from '../run/run-store.js';
 import { useShellStore } from '../shell/shell-store.js';
+import { useSimStore } from '../store.js';
 import { Alert } from '../ui/Alert.js';
 import { buttonClassName } from '../ui/Button.js';
 import {
+  evaluateTwinBehaviors,
   formatTwinValue,
   resolveTwinLabel,
+  twinCatalogMatches,
   twinNodeLive,
   webglAvailable,
   type TwinQuality,
@@ -67,6 +84,22 @@ export default function TwinView(props: RouteViewProps) {
   const [alarms, setAlarms] = useState<AlarmViewItem[]>([]);
   const [alarmStale, setAlarmStale] = useState(false);
   const [tagValues, setTagValues] = useState<ReadonlyMap<string, TagValue>>(new Map());
+  const [simTimeMs, setSimTimeMs] = useState(0);
+  const [mappingCatalog, setMappingCatalog] =
+    useState<TwinMappingCatalogDto | null>(null);
+  const [mappingSearch, setMappingSearch] = useState('');
+  const [mappingDraft, setMappingDraft] = useState<{
+    equipment: string;
+    tag: string;
+    alarmId: string;
+    unit: string;
+  }>({ equipment: '', tag: '', alarmId: '', unit: '' });
+  const [mappingConfirmed, setMappingConfirmed] = useState(false);
+  const [mappingBusy, setMappingBusy] = useState(false);
+  const [mappingNotice, setMappingNotice] = useState<string | null>(null);
+  const [mappingDiagnostics, setMappingDiagnostics] = useState<
+    Array<{ code: string; message: string }>
+  >([]);
   const [yamlDraft, setYamlDraft] = useState('');
   const [editorBusy, setEditorBusy] = useState(false);
   const [editorNotice, setEditorNotice] = useState<string | null>(null);
@@ -99,11 +132,19 @@ export default function TwinView(props: RouteViewProps) {
   // (delta 10 Hz không re-render từng delta, giá trị cuối thắng).
   useEffect(() => subscribeRunTags(), []);
   useEffect(() => {
-    const boundTags = new Set(
-      (dto?.nodes ?? []).flatMap((n) => (n.tag !== undefined ? [n.tag] : [])),
-    );
+    const boundTags = new Set([
+      ...(dto?.nodes ?? []).flatMap((n) => (n.tag !== undefined ? [n.tag] : [])),
+      ...(dto?.behaviors ?? []).flatMap((b) =>
+        'tag' in b && b.tag !== undefined ? [b.tag] : [],
+      ),
+    ]);
     const read = (): void => {
-      const { defs, values } = useRunStore.getState();
+      const { defs, values, simTimeMs: runSimTimeMs } = useRunStore.getState();
+      // simTime chuẩn từ sim.state (tick cả khi không tag nào đổi —
+      // tags.delta rỗng không phát, rotate hằng phải vẫn quay theo
+      // simTime); run store chỉ fallback khi chưa có sim snapshot.
+      const nextSimTimeMs = useSimStore.getState().sim?.simTimeMs ?? runSimTimeMs;
+      setSimTimeMs((prev) => (prev === nextSimTimeMs ? prev : nextSimTimeMs));
       const next = new Map<string, TagValue>();
       defs.forEach((def, i) => {
         const value = values[i];
@@ -156,9 +197,74 @@ export default function TwinView(props: RouteViewProps) {
   const selectedRef = useRef(selectedId);
   selectedRef.current = selectedId;
 
+  // Behavior tất định từ simTime + tag/alarm (mirror lõi, OQ-679):
+  // cùng input + simTime -> cùng transform; đầu vào hỏng cô lập
+  // TWN-W004 hiện ở panel, scene vẫn chạy.
+  const behaviorEval = useMemo(
+    () =>
+      evaluateTwinBehaviors(dto?.behaviors ?? [], {
+        simTimeMs,
+        tagValues,
+        alarmActive: new Set(
+          alarms
+            .filter((a) => a.state === 'active-unack' || a.state === 'active-ack')
+            .map((a) => a.id),
+        ),
+      }),
+    [dto, simTimeMs, tagValues, alarms],
+  );
+  const behaviorRef = useRef(behaviorEval);
+  behaviorRef.current = behaviorEval;
+
+  // Catalog mapping: engineer/instructor/witness (server viewData),
+  // trainee không fetch/không thấy panel mapping. Gợi ý chỉ đề xuất.
+  const canViewMapping = role !== 'trainee';
+  useEffect(() => {
+    if (!canViewMapping || dto?.exists !== true) return;
+    let alive = true;
+    fetchTwinMappingCatalog()
+      .then((catalog) => {
+        if (alive) setMappingCatalog(catalog);
+      })
+      .catch(() => {
+        if (alive) setMappingCatalog(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [canViewMapping, dto?.exists, dto?.etag]);
+
+  // Nháp mapping đồng bộ theo node đang chọn (object identity đổi
+  // mỗi DTO mới — vd ngay sau lưu mapping). Chỉ đồng bộ nháp ở đây:
+  // gộp reset notice vào effect này xóa "Đã lưu mapping" ngay sau
+  // setDto+setMappingNotice cùng lượt lưu (gate P6.6.2).
+  const selectedNodeForDraft = dto?.nodes.find((n) => n.id === selectedId);
+  useEffect(() => {
+    setMappingDraft({
+      equipment: selectedNodeForDraft?.equipment ?? '',
+      tag: selectedNodeForDraft?.tag ?? '',
+      alarmId: selectedNodeForDraft?.alarmId ?? '',
+      unit: selectedNodeForDraft?.unit ?? '',
+    });
+  }, [selectedNodeForDraft]);
+  // Đổi node THẬT (selectedId đổi) mới bỏ xác nhận/chẩn đoán/notice
+  // cũ — không mang xác nhận sang node khác, notice lưu/validate
+  // của cùng node sống qua DTO reload sau lưu.
+  useEffect(() => {
+    setMappingConfirmed(false);
+    setMappingDiagnostics([]);
+    setMappingNotice(null);
+  }, [selectedId]);
+
   // Mount renderer: chỉ khi có scene + WebGL + không fallback.
   const sceneDto =
-    dto !== null && dto.exists && dto.scene !== undefined && fallback === null ? dto : null;
+    dto !== null &&
+    dto.exists &&
+    dto.scene !== undefined &&
+    dto.scene.models.length > 0 &&
+    fallback === null
+      ? dto
+      : null;
   const sceneReady = sceneDto !== null;
   useEffect(() => {
     if (sceneDto === null) return;
@@ -173,7 +279,19 @@ export default function TwinView(props: RouteViewProps) {
     const wasDisposed = (): boolean => mountState.disposed;
     void (async () => {
       try {
-        const modelBytes = await fetchTwinModel();
+        // Byte từng instance (dedupe theo sha256 khi cùng model lặp
+        // instance — ngân sách khai báo vẫn đếm từng instance).
+        const bytesBySha = new Map<string, Promise<ArrayBuffer>>();
+        const modelBytes = new Map<string, ArrayBuffer>();
+        for (const inst of sceneDto.scene?.models ?? []) {
+          const cacheKey = inst.sha256 ?? inst.id;
+          let pending = bytesBySha.get(cacheKey);
+          if (pending === undefined) {
+            pending = fetchTwinModel(inst.id);
+            bytesBySha.set(cacheKey, pending);
+          }
+          modelBytes.set(inst.id, await pending);
+        }
         const { mountTwinScene } = await import(
           /* viteChunkName: "twin-3d" */ './twin-scene.js'
         );
@@ -198,6 +316,7 @@ export default function TwinView(props: RouteViewProps) {
         const colors = new Map<string, string>();
         for (const [nodeId, live] of liveRef.current) colors.set(nodeId, live.color);
         mountState.handle.setNodeColors(colors);
+        mountState.handle.setBehaviorTransforms(behaviorRef.current.transforms);
         mountState.handle.setSelected(selectedRef.current);
       } catch (err) {
         if (!wasDisposed()) {
@@ -218,7 +337,8 @@ export default function TwinView(props: RouteViewProps) {
     const colors = new Map<string, string>();
     for (const [nodeId, live] of liveByNode) colors.set(nodeId, live.color);
     sceneRef.current?.setNodeColors(colors);
-  }, [liveByNode, sceneReady]);
+    sceneRef.current?.setBehaviorTransforms(behaviorEval.transforms);
+  }, [liveByNode, behaviorEval, sceneReady]);
 
   useEffect(() => {
     sceneRef.current?.setSelected(selectedId);
@@ -242,6 +362,64 @@ export default function TwinView(props: RouteViewProps) {
     } finally {
       setEditorBusy(false);
     }
+  };
+
+  // ---- Mapping editor (P6.6.2 Q1) ----
+  const mappingAssignment = (): TwinMappingAssignment => ({
+    equipment: mappingDraft.equipment === '' ? null : mappingDraft.equipment,
+    tag: mappingDraft.tag === '' ? null : mappingDraft.tag,
+    alarmId: mappingDraft.alarmId === '' ? null : mappingDraft.alarmId,
+    unit: mappingDraft.unit === '' ? null : mappingDraft.unit,
+  });
+  const previewNode: TwinResolvedNodeDto | undefined =
+    selected === undefined ? undefined : { ...selected };
+  if (previewNode !== undefined) {
+    if (mappingDraft.equipment === '') delete previewNode.equipment;
+    else previewNode.equipment = mappingDraft.equipment;
+    if (mappingDraft.tag === '') delete previewNode.tag;
+    else previewNode.tag = mappingDraft.tag;
+    if (mappingDraft.alarmId === '') delete previewNode.alarmId;
+    else previewNode.alarmId = mappingDraft.alarmId;
+    if (mappingDraft.unit === '') delete previewNode.unit;
+    else previewNode.unit = mappingDraft.unit;
+    previewNode.bound =
+      mappingDraft.equipment !== '' ||
+      mappingDraft.tag !== '' ||
+      mappingDraft.alarmId !== '';
+  }
+  const previewLive =
+    previewNode !== undefined
+      ? twinNodeLive(previewNode, tagValues, alarms)
+      : undefined;
+  const runMapping = async (fn: () => Promise<void>): Promise<void> => {
+    setMappingBusy(true);
+    setMappingNotice(null);
+    try {
+      await fn();
+    } catch (err) {
+      if (err instanceof TwinApiError && err.diagnostics.length > 0) {
+        setMappingDiagnostics(err.diagnostics);
+      }
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMappingBusy(false);
+    }
+  };
+  const applySuggestion = (kind: 'equipment' | 'tag', target: string): void => {
+    // Gợi ý chỉ điền nháp — chưa lưu, chưa xác nhận.
+    setMappingConfirmed(false);
+    setMappingDiagnostics([]);
+    if (kind === 'equipment') {
+      setMappingDraft((prev) => ({ ...prev, equipment: target }));
+    } else {
+      const catalogTag = mappingCatalog?.tags.find((tag) => tag.name === target);
+      setMappingDraft((prev) => ({
+        ...prev,
+        tag: target,
+        unit: catalogTag?.unit ?? prev.unit,
+      }));
+    }
+    setMappingNotice(t(lang, 'twin.mapping.suggestionDraft'));
   };
 
   return (
@@ -323,9 +501,10 @@ export default function TwinView(props: RouteViewProps) {
       {dto?.exists === true && dto.scene !== undefined && (
         <>
           <p className="mt-4 text-sm text-muted" data-testid="twin-stats">
-            {t(lang, 'twin.stats')}: {dto.scene.model}
+            {t(lang, 'twin.stats')}:{' '}
+            {dto.scene.models.map((m) => `${m.id}: ${m.model}`).join(' · ')}
             {dto.model !== undefined
-              ? ` · ${String(dto.model.triangles)} ${t(lang, 'twin.stats.triangles')}${dto.model.drawnTriangles !== undefined && dto.model.drawnTriangles !== dto.model.triangles ? ` · ${String(dto.model.drawnTriangles)} ${t(lang, 'twin.stats.drawnTriangles')}` : ''} · ${String(dto.model.textures)} ${t(lang, 'twin.stats.textures')} · ${String(drawCalls ?? dto.model.drawCallsEstimate)} ${t(lang, 'twin.stats.drawCalls')}`
+              ? ` · ${String(dto.model.instances ?? dto.scene.models.length)} ${t(lang, 'twin.stats.instances')} · ${String(dto.model.triangles)} ${t(lang, 'twin.stats.triangles')}${dto.model.drawnTriangles !== undefined && dto.model.drawnTriangles !== dto.model.triangles ? ` · ${String(dto.model.drawnTriangles)} ${t(lang, 'twin.stats.drawnTriangles')}` : ''} · ${String(dto.model.primitives ?? 0)} ${t(lang, 'twin.stats.primitives')} · ${String(dto.model.textures)} ${t(lang, 'twin.stats.textures')} · ${String(drawCalls ?? dto.model.drawCallsEstimate)} ${t(lang, 'twin.stats.drawCalls')}`
               : ''}
             {fps !== null
               ? ` · ${t(lang, 'twin.stats.fps')} ${String(fps)} · ${t(lang, 'twin.stats.quality')} ${quality}`
@@ -466,6 +645,12 @@ export default function TwinView(props: RouteViewProps) {
                       <dd className="inline">{selected.modelNode}</dd>
                     </div>
                   )}
+                  {selected.modelInstance !== undefined && (
+                    <div>
+                      <dt className="inline font-medium">{t(lang, 'twin.detail.instance')}: </dt>
+                      <dd className="inline">{selected.modelInstance}</dd>
+                    </div>
+                  )}
                   {selected.note !== undefined && (
                     <div>
                       <dt className="inline font-medium">{t(lang, 'twin.detail.note')}: </dt>
@@ -494,6 +679,290 @@ export default function TwinView(props: RouteViewProps) {
             </div>
           </div>
         </>
+      )}
+
+      {dto?.exists === true && dto.scene !== undefined && (
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          {canViewMapping && (
+            <div className="rounded border border-line p-3" data-testid="twin-mapping">
+              <h2 className="font-semibold">{t(lang, 'twin.mapping.title')}</h2>
+              <p className="mt-1 text-sm text-muted">{t(lang, 'twin.mapping.hint')}</p>
+              {selected === undefined ? (
+                <p className="mt-2 text-sm text-muted">{t(lang, 'twin.detail.none')}</p>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm">
+                    {t(lang, 'twin.mapping.node')}:{' '}
+                    <strong>{resolveTwinLabel(selected, lang)}</strong> ({selected.id})
+                    {selected.modelInstance !== undefined
+                      ? ` · ${selected.modelInstance}/${selected.modelNode ?? ''}`
+                      : ''}
+                  </p>
+                  {(mappingCatalog?.suggestions[selected.id] ?? []).length > 0 && (
+                    <div className="mt-2" data-testid="twin-mapping-suggestions">
+                      <p className="text-sm font-medium">{t(lang, 'twin.mapping.suggestions')}</p>
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {(mappingCatalog?.suggestions[selected.id] ?? []).map((suggestion) => (
+                          <button
+                            key={`${suggestion.kind}:${suggestion.target}`}
+                            type="button"
+                            className={buttonClassName('secondary')}
+                            data-testid={`twin-suggestion-${suggestion.kind}-${suggestion.target}`}
+                            disabled={!isEngineer}
+                            onClick={() => {
+                              applySuggestion(suggestion.kind, suggestion.target);
+                            }}
+                          >
+                            {suggestion.kind}: {suggestion.target} ({String(suggestion.score)}{' '}
+                            {suggestion.reason})
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <label className="mt-3 block text-sm font-medium" htmlFor="twin-mapping-search">
+                    {t(lang, 'twin.mapping.search')}
+                  </label>
+                  <input
+                    id="twin-mapping-search"
+                    className="mt-1 w-full rounded border border-line bg-surface p-2 text-sm"
+                    data-testid="twin-mapping-search"
+                    value={mappingSearch}
+                    disabled={!isEngineer}
+                    onChange={(event) => { setMappingSearch(event.target.value); }}
+                  />
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <label className="block text-sm">
+                      {t(lang, 'twin.detail.equipment')}
+                      <select
+                        className="mt-1 w-full rounded border border-line bg-surface p-2"
+                        data-testid="twin-mapping-equipment"
+                        value={mappingDraft.equipment}
+                        disabled={!isEngineer}
+                        onChange={(event) => {
+                          setMappingConfirmed(false);
+                          setMappingDraft((prev) => ({ ...prev, equipment: event.target.value }));
+                        }}
+                      >
+                        <option value="">{t(lang, 'twin.mapping.none')}</option>
+                        {(mappingCatalog?.equipment ?? [])
+                          .filter(
+                            (e) =>
+                              e.id === mappingDraft.equipment ||
+                              twinCatalogMatches(mappingSearch, e.id),
+                          )
+                          .map((e) => (
+                            <option key={e.id} value={e.id}>{e.id}</option>
+                          ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm">
+                      {t(lang, 'twin.detail.tag')}
+                      <select
+                        className="mt-1 w-full rounded border border-line bg-surface p-2"
+                        data-testid="twin-mapping-tag"
+                        value={mappingDraft.tag}
+                        disabled={!isEngineer}
+                        onChange={(event) => {
+                          const tagName = event.target.value;
+                          const catalogTag = mappingCatalog?.tags.find(
+                            (tag) => tag.name === tagName,
+                          );
+                          setMappingConfirmed(false);
+                          setMappingDraft((prev) => ({
+                            ...prev,
+                            tag: tagName,
+                            unit: catalogTag?.unit ?? prev.unit,
+                          }));
+                        }}
+                      >
+                        <option value="">{t(lang, 'twin.mapping.none')}</option>
+                        {(mappingCatalog?.tags ?? [])
+                          .filter(
+                            (tag) =>
+                              tag.name === mappingDraft.tag ||
+                              twinCatalogMatches(mappingSearch, tag.name),
+                          )
+                          .map((tag) => (
+                            <option key={tag.name} value={tag.name}>
+                              {tag.name} ({tag.kind}{tag.unit !== undefined ? `, ${tag.unit}` : ''})
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm">
+                      {t(lang, 'twin.detail.alarm')}
+                      <select
+                        className="mt-1 w-full rounded border border-line bg-surface p-2"
+                        data-testid="twin-mapping-alarm"
+                        value={mappingDraft.alarmId}
+                        disabled={!isEngineer}
+                        onChange={(event) => {
+                          setMappingConfirmed(false);
+                          setMappingDraft((prev) => ({ ...prev, alarmId: event.target.value }));
+                        }}
+                      >
+                        <option value="">{t(lang, 'twin.mapping.none')}</option>
+                        {(mappingCatalog?.alarms ?? [])
+                          .filter(
+                            (a) =>
+                              a.id === mappingDraft.alarmId ||
+                              twinCatalogMatches(mappingSearch, a.id),
+                          )
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.id}{a.equipment !== undefined ? ` (${a.equipment})` : ''}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                    <label className="block text-sm">
+                      {t(lang, 'twin.mapping.unit')}
+                      <input
+                        className="mt-1 w-full rounded border border-line bg-surface p-2"
+                        data-testid="twin-mapping-unit"
+                        value={mappingDraft.unit}
+                        disabled={!isEngineer}
+                        onChange={(event) => {
+                          setMappingConfirmed(false);
+                          setMappingDraft((prev) => ({ ...prev, unit: event.target.value }));
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {previewNode !== undefined && previewLive !== undefined && (
+                    <p className="mt-3 text-sm" data-testid="twin-mapping-preview">
+                      <span
+                        aria-hidden
+                        className="mr-2 inline-block h-3 w-3 rounded-full border border-line align-middle"
+                        style={{ backgroundColor: previewLive.color }}
+                      />
+                      {t(lang, 'twin.mapping.preview')}: {resolveTwinLabel(previewNode, lang)}{' '}
+                      {t(lang, `twin.state.${previewLive.state}`)}
+                      {previewNode.tag !== undefined
+                        ? ` · ${previewNode.tag} = ${formatTwinValue(previewLive.tagValue, previewNode.unit)}`
+                        : ''}
+                      {previewNode.equipment !== undefined
+                        ? ` · ${previewNode.equipment}`
+                        : ''}
+                    </p>
+                  )}
+                  {mappingDiagnostics.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-sm" data-testid="twin-mapping-diagnostics">
+                      {mappingDiagnostics.map((d, i) => (
+                        <li key={`${d.code}-${String(i)}`} className="rounded border border-line px-3 py-2">
+                          <strong>{d.code}</strong> {d.message}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {!isEngineer ? (
+                    <p className="mt-2 text-sm text-muted" data-testid="twin-mapping-readonly">
+                      {t(lang, 'twin.mapping.readOnly')}
+                    </p>
+                  ) : (
+                    <>
+                      <label className="mt-3 flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          data-testid="twin-mapping-confirm"
+                          checked={mappingConfirmed}
+                          onChange={(event) => { setMappingConfirmed(event.target.checked); }}
+                        />
+                        {t(lang, 'twin.mapping.confirm')}
+                      </label>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className={buttonClassName('secondary')}
+                          data-testid="twin-mapping-validate"
+                          disabled={mappingBusy}
+                          onClick={() =>
+                            void runMapping(async () => {
+                              const result = await validateTwinMapping(
+                                selected.id,
+                                mappingAssignment(),
+                              );
+                              setMappingDiagnostics(result.diagnostics);
+                              setMappingNotice(
+                                result.diagnostics.length === 0
+                                  ? t(lang, 'twin.mapping.valid')
+                                  : t(lang, 'twin.mapping.invalid'),
+                              );
+                            })
+                          }
+                        >
+                          {t(lang, 'twin.editor.validate')}
+                        </button>
+                        <button
+                          type="button"
+                          className={buttonClassName('primary')}
+                          data-testid="twin-mapping-save"
+                          disabled={mappingBusy || !mappingConfirmed || dto.etag === undefined}
+                          onClick={() =>
+                            void runMapping(async () => {
+                              if (dto.etag === undefined) return;
+                              const saved = await putTwinMapping(
+                                dto.etag,
+                                selected.id,
+                                mappingAssignment(),
+                                mappingConfirmed,
+                              );
+                              setDto(saved);
+                              setYamlDraft(saved.yaml ?? '');
+                              setValidationDto(null);
+                              setMappingConfirmed(false);
+                              setMappingDiagnostics([]);
+                              setMappingNotice(t(lang, 'twin.mapping.saved'));
+                            })
+                          }
+                        >
+                          {t(lang, 'twin.mapping.save')}
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  {mappingNotice !== null && (
+                    <p className="mt-2 text-sm" data-testid="twin-mapping-notice">
+                      {mappingNotice}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="rounded border border-line p-3" data-testid="twin-behaviors">
+            <h2 className="font-semibold">{t(lang, 'twin.behaviors.title')}</h2>
+            <p className="mt-1 text-sm text-muted">
+              {t(lang, 'twin.behaviors.hint')} · simTime {String(simTimeMs)} ms
+            </p>
+            {behaviorEval.results.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">{t(lang, 'twin.behaviors.none')}</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {behaviorEval.results.map((result) => (
+                  <li
+                    key={result.behaviorId}
+                    className="rounded border border-line px-3 py-2"
+                    data-testid={`twin-behavior-${result.behaviorId}`}
+                  >
+                    <strong>{result.behaviorId}</strong> {result.kind} → {result.node}
+                    {result.value !== undefined
+                      ? ` · ${result.kind === 'tankLevel' ? `scaleY ${result.value.toFixed(3)}` : `${result.value.toFixed(1)}°`}`
+                      : ''}
+                    {result.blinkOn !== undefined
+                      ? ` · ${result.blinkOn ? t(lang, 'twin.behaviors.blinkOn') : t(lang, 'twin.behaviors.blinkOff')}`
+                      : ''}
+                    {result.problem !== undefined ? (
+                      <span className="text-muted"> · {result.problem}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       )}
 
       <div className="mt-6">

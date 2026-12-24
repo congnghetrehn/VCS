@@ -1,24 +1,36 @@
-# twin/twin.yaml — examples/motor-interlock (P6.6.1 Q1-Q3=A).
+# twin/twin.yaml — examples/motor-interlock (P6.6.1 + P6.6.2
+# mapping/scene nhiều model/behaviors Q1-Q3=A).
 # Fixture SYNTHETIC: GLB procedural sinh bằng
 # scripts/gen-twin-fixture.mjs (sha256 ghi ở log sinh file), mô hình
 # hiện trường thật X-011 chưa có — không tuyên bố độ trung thực
-# hình học/vị trí. Twin read-only (TWN-W001): màu node theo
-# tag/alarm mô phỏng, không điều khiển thiết bị từ 3D; lệnh qua
-# faceplate M01 hiện có. Node INTERNAL_DEMO minh họa lọc server:
-# trainee/witness không nhận node/ghi chú internal qua DTO.
+# hình học/vị trí. Scene hai instance (lineA/lineB) cùng một GLB
+# synthetic để minh họa ngân sách tổng/transform instance; node M02
+# là động cơ dự phòng synthetic gắn cùng thiết bị M01 của example.
+# Twin read-only (TWN-W001): màu/behavior theo tag/alarm mô phỏng,
+# không điều khiển thiết bị từ 3D; lệnh qua faceplate M01 hiện có.
+# Behavior fixture: quay trục tốc độ hằng + nhấp nháy đèn lỗi theo
+# tag Bool (example chỉ có tag Bool; valve/tank tag số kiểm bằng
+# unit/API/e2e bản sao tạm thêm tag số). Node INTERNAL_DEMO minh họa
+# lọc server: trainee/witness không nhận node/ghi chú internal.
 kind: twinScene
 version: 1
 synthetic: true
 title:
   vi: "Motor M01 — twin synthetic"
   en: "Motor M01 — synthetic twin"
-note: "GLB procedural 96 tam giác (8 hộp đặt tên); binding thiết bị/tag thật của example motor-interlock."
+note: "GLB procedural 96 tam giác/instance (8 hộp đặt tên), scene 2 instance tổng 192 tam giác vẽ; binding thiết bị/tag thật của example motor-interlock."
 scene:
-  model: twin/models/motor.glb
+  models:
+    - id: lineA
+      model: twin/models/motor.glb
+      transform: { position: [0, 0, 0] }
+    - id: lineB
+      model: twin/models/motor.glb
+      transform: { position: [3.4, 0, 0], rotationDeg: [0, 180, 0] }
   background: "#eef1f5"
   camera:
-    position: [4.5, 3.2, 5.5]
-    target: [0, 0.7, 0]
+    position: [6.5, 4.2, 8]
+    target: [1.7, 0.7, 0]
     fov: 45
   lights:
     ambient: 0.9
@@ -29,6 +41,7 @@ nodes:
     label:
       vi: "Động cơ M01"
       en: "Motor M01"
+    modelInstance: lineA
     modelNode: M01_Body
     equipment: M01
     tag: RUN_FB
@@ -37,6 +50,7 @@ nodes:
     label:
       vi: "Trục M01"
       en: "M01 shaft"
+    modelInstance: lineA
     modelNode: M01_Shaft
     equipment: M01
     tag: RUN_CMD
@@ -44,6 +58,7 @@ nodes:
     label:
       vi: "Đèn lỗi"
       en: "Fault lamp"
+    modelInstance: lineA
     modelNode: FAULT_Lamp
     equipment: M01
     tag: FAULT_LAMP
@@ -55,12 +70,14 @@ nodes:
     label:
       vi: "Đế máy (trang trí)"
       en: "Machine base (decorative)"
+    modelInstance: lineA
     modelNode: M01_Base
     decorative: true
   - id: M01_FINS
     label:
       vi: "Cánh tản nhiệt M01"
       en: "M01 cooling fins"
+    modelInstance: lineA
     modelNode: M01_Fins
     equipment: M01
     tag: RUN_FB
@@ -68,20 +85,45 @@ nodes:
     label:
       vi: "Hộp đấu dây (trang trí)"
       en: "Terminal box (decorative)"
+    modelInstance: lineA
     modelNode: M01_TerminalBox
     decorative: true
   - id: FAULT_POLE_NODE
     label:
       vi: "Cột đèn lỗi (trang trí)"
       en: "Fault lamp pole (decorative)"
+    modelInstance: lineA
     modelNode: FAULT_Pole
     decorative: true
   - id: INTERNAL_DEMO
     label:
       vi: "Cảm biến nội bộ (demo lọc vai)"
       en: "Internal sensor (role-filter demo)"
+    modelInstance: lineA
     modelNode: INTERNAL_Sensor
     equipment: M01
     tag: OVL_OK
     internal: true
     internalNote: "Chỉ engineer/instructor thấy node + ghi chú này; trainee/witness bị lọc ở DTO server."
+  - id: M02
+    label:
+      vi: "Động cơ dự phòng M02 (synthetic, instance lineB)"
+      en: "Standby motor M02 (synthetic, lineB instance)"
+    modelInstance: lineB
+    modelNode: M01_Body
+    equipment: M01
+    tag: RUN_FB
+    note: "Instance thứ hai cùng GLB synthetic; mapping editor gán lại thiết bị/tag cho node này khi thử."
+behaviors:
+  - id: spin_shaft
+    kind: rotate
+    node: M01_SHAFT
+    axis: y
+    speedDegPerSec: 90
+  - id: blink_fault
+    kind: alarmBlink
+    node: FAULT_LAMP_NODE
+    tag: FAULT_LAMP
+    periodMs: 1000
+    dutyPercent: 50
+    color: "#d64541"
