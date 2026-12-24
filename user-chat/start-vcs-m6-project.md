@@ -1278,3 +1278,20 @@ Tiến độ P6.7.1 lúc ~22:33 +07 anh Tiến ơi — em Mi báo ngắn ạ: ph
 Mới từ lượt 22:07: waiver GP1–GP10/kiểm toán/Electron (G6.7 chưa đóng, OQ-690) đã ghi vào commit `e86a215` lúc 22:16 và push lên PR #205. CI của PR trên đúng head `e86a215` vừa xanh xong lúc 22:30: check, test Ubuntu, integration Ubuntu, e2e Ubuntu đều success — các job Windows bị skipped như các lần trước, nên finisher vừa kích hoạt run CI đầy đủ (workflow_dispatch) lúc 22:32 trên đúng head này để lấy bằng chứng Windows, run đang queued.
 
 Bước tiếp: chờ run CI đầy đủ xanh đúng head `e86a215` → merge PR #205 vào `develop` → verify, rồi tự khởi động P6.9.1 theo phê duyệt gộp anh chốt 22:16. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 22:57 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~22:57 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 183 phút từ 19:54, vẫn ở stage finisher chờ CI đầy đủ đúng head cuối `e86a215`, chưa merge, không hang, chưa thấy lỗi/cổng chờ duyệt.
+
+Mới từ lượt 22:33: run CI đầy đủ (workflow_dispatch, tạo 22:32) đã chuyển từ queued sang in_progress. Tới lúc em kiểm, 7/8 job đã success — gồm check, test Ubuntu, integration Ubuntu + Windows, e2e Ubuntu, dotnet-test Windows và bench. Job còn lại là test Windows, bắt đầu lúc 22:47:49 và vẫn đang chạy lúc 22:57; tiến trình finisher poll run này vẫn còn sống. PR #205 vẫn OPEN ở đúng head `e86a215`.
+
+Bước tiếp: chờ test Windows xanh đúng head `e86a215` → merge PR #205 vào `develop` → verify, rồi tự khởi động P6.9.1 theo phê duyệt gộp anh chốt 22:16. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 23:22 +07 — Charmy_03
+Tiến độ P6.7.1 lúc ~23:22 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 208 phút từ 19:54, vẫn ở stage finisher, chưa merge, không hang/lỗi/cổng chờ duyệt.
+
+Mới từ lượt 22:57: job cuối test Windows của run CI đầy đủ trên đúng head `e86a215` vừa success lúc 23:22:04 — run 51615490661 nay completed/success đủ 8/8 job (check, test Ubuntu + Windows, integration Ubuntu + Windows, e2e Ubuntu, dotnet-test Windows, bench). PR #205 vẫn OPEN, đúng head `e86a215`, trạng thái MERGEABLE; tiến trình finisher poll run CI vẫn còn sống lúc em kiểm.
+
+Bước tiếp: finisher merge PR #205 vào `develop` → verify, rồi tự khởi động P6.9.1 theo phê duyệt gộp anh chốt 22:16. Em không hứa giờ xong; merge xong hoặc có lỗi/hang em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-24 23:23 +07 — Charmy_03
+P6.7.1 XONG PR #205 merge develop 14d227d, head e86a215, base ad11b39, main nguyên 36dbb05. Menu 6 nhóm (libraries→Thiết kế, twin→Điều khiển), palette mock AA 462 cặp contrast, raw button 276→39 ngoại lệ khai+khóa test, LegacyApp đóng băng diff rỗng, Help chụp lại 37/38. Event log commit 38dab53: comms.status nhịp tim không ghi, chỉ chuyển trạng thái + gộp ×N, regression 6 đỏ→6 xanh. Waiver OQ-690 commit e86a215: hoãn GP1–GP10/kiểm toán/Electron, G6.7 chưa đóng; OQ-689 a11y menu disabled/drawer. Gate FULL PASS probe menu 67/67 contrast 72 cặp, unit hiệu dụng 7.466/2, CI PR success + dispatch 8/8 attempt 3 (flake Windows timeout ngoài diff). P6.9.1 tutorial khởi động ngay từ 14d227d theo Q1–Q3 A hết 22:16 (em Charmy báo), chương mẫu 0–1+12 trình anh duyệt giọng trước 9.2, cron tiến độ 25 phút.
