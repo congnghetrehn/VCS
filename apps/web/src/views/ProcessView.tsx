@@ -1,10 +1,11 @@
-// Process Kit + Equipment DSL — @vcs/web (P6.5.2 Q3=A): màn
-// read-only đồ thị plant/process.yaml (bảng khối/cổng/params/đơn
-// vị/outputs/links/diagnostics), step-test probe + biểu đồ SVG
-// thuần (không canvas — Model Studio P6.5.3), panel equipment model
-// DSL + chạy golden theo vai. Banner chưa modelApproved cố định:
-// không dùng FAT/training official. Server ép quyền thật
-// (viewProcess/runProcess; trainee không vào route + API 403).
+// Process Kit + Equipment DSL — @vcs/web (P6.5.2 Q3=A; P6.5.3
+// Q1–Q3 Model Studio): canvas plant/process.yaml (engineer sửa/lưu
+// etag, instructor/witness read-only), bảng khối/cổng/params/đơn
+// vị/outputs/links/diagnostics, step-test probe + biểu đồ SVG
+// thuần, panel equipment model DSL + chạy golden theo vai. Banner
+// chưa modelApproved cố định: không dùng FAT/training official.
+// Server ép quyền thật (viewProcess/runProcess/editDefinitions;
+// trainee không vào route + API 403).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   EquipmentGoldenResultDto,
@@ -20,6 +21,7 @@ import {
 } from '../api/process.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
+import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { buttonClassName } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
@@ -30,9 +32,11 @@ import {
   formatProcessNumber,
   parseInputValues,
 } from './process-core.js';
+import ProcessStudio from './ProcessStudio.js';
 
 export default function ProcessView(props: RouteViewProps) {
   const lang = props.lang;
+  const role = useShellStore((s) => s.role);
   const [graph, setGraph] = useState<ProcessGraphDto | null>(null);
   const [models, setModels] = useState<EquipmentModelSummaryDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -210,6 +214,21 @@ export default function ProcessView(props: RouteViewProps) {
               </span>
             )}
           </div>
+
+          {role !== 'trainee' && (
+            <ProcessStudio
+              lang={lang}
+              graph={graph}
+              readOnly={role !== 'engineer'}
+              onSaved={(saved) => {
+                setGraph(saved);
+                setProbe(new Set(saved.blocks.map((b) => b.id)));
+                setStepMs(String(saved.stepMs));
+                setSeed(String(saved.seed));
+                setResult(null);
+              }}
+            />
+          )}
 
           {!graph.exists ? (
             <p className="mt-4 text-sm text-muted" data-testid="process-empty">

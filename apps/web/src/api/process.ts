@@ -1,8 +1,9 @@
-// Client REST process/equipment DSL — @vcs/web (P6.5.2 Q3=A).
-// UI chỉ qua API (guardrail Electron: token qua loadToken như
-// packs); server ép quyền thật — viewProcess xem, runProcess
-// step-test/golden, ghi process.yaml chỉ engineer qua API/CLI/file
-// (UI read-only phase này). Chưa modelApproved.
+// Client REST process/equipment DSL — @vcs/web (P6.5.2 Q3=A;
+// P6.5.3 Q1–Q3 canvas lưu etag + shadow/historian). UI chỉ qua API
+// (guardrail Electron: token qua loadToken như packs); server ép
+// quyền thật — viewProcess xem, runProcess step-test/golden/
+// historian compare, ghi process.yaml + duyệt historian chỉ
+// engineer. Chưa modelApproved; shadow chỉ đọc không ghi ngược.
 import type {
   EquipmentGoldenResultDto,
   EquipmentModelSummaryDto,
@@ -64,6 +65,28 @@ async function requestJson<T>(
 
 export function fetchProcessGraph(): Promise<ProcessGraphDto> {
   return requestJson<ProcessGraphDto>('/api/v1/process');
+}
+
+/** Validate YAML canvas gửi lên, không ghi đĩa (diagnostic đầy đủ). */
+export function validateProcessYaml(yaml: string): Promise<ProcessGraphDto> {
+  return requestJson<ProcessGraphDto>('/api/v1/process/validate', {
+    method: 'POST',
+    body: { yaml },
+  });
+}
+
+/**
+ * Lưu process.yaml từ canvas: server validate-trước-ghi atomic +
+ * etag (409 lệch, 422 lỗi PRC-*). Chỉ engineer (editDefinitions).
+ */
+export function saveProcessGraph(
+  yaml: string,
+  etag: string | undefined,
+): Promise<ProcessGraphDto> {
+  return requestJson<ProcessGraphDto>('/api/v1/process', {
+    method: 'PUT',
+    body: { yaml, ...(etag !== undefined ? { etag } : {}) },
+  });
 }
 
 export interface ProcessRunRequest {
