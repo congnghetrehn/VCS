@@ -69,12 +69,77 @@ describe('twinDefSchema strict', () => {
   });
 });
 
+describe('twinDefSchema P6.6.2 scene nhiều model + behaviors', () => {
+  const MULTI = {
+    kind: 'twinScene',
+    version: 1,
+    scene: {
+      models: [
+        { id: 'lineA', model: 'twin/models/motor.glb', transform: { position: [0, 0, 0], scale: [1, 1, 1] } },
+        { id: 'lineB', model: 'pack:demo/models/motor.glb', internal: true },
+      ],
+    },
+    nodes: [{ id: 'M01', modelInstance: 'lineA', modelNode: 'M01_Body', equipment: 'M01', tag: 'RUN_FB' }],
+    behaviors: [
+      { id: 'spin', kind: 'rotate', node: 'M01', axis: 'y', speedDegPerSec: 90 },
+      { id: 'valve', kind: 'valve', node: 'M01', axis: 'z', tag: 'OPEN_PCT', inputMin: 0, inputMax: 100, minDeg: 0, maxDeg: 90 },
+      { id: 'tank', kind: 'tankLevel', node: 'M01', tag: 'LEVEL', inputMin: 0, inputMax: 10, minScaleY: 0.1, maxScaleY: 1 },
+      { id: 'blink', kind: 'alarmBlink', node: 'M01', alarmId: 'ALM1', periodMs: 1000 },
+    ],
+  };
+  it('chấp nhận models[] + behaviors 4 loại', () => {
+    expect(twinDefSchema.safeParse(MULTI).success).toBe(true);
+  });
+  it('transform tỉ lệ 0/âm/khổng lồ + góc/NaN/Infinity bị chặn', () => {
+    for (const scale of [[0, 1, 1], [-1, 1, 1], [1001, 1, 1], [Number.NaN, 1, 1], [Infinity, 1, 1]]) {
+      expect(
+        twinDefSchema.safeParse({
+          ...MULTI,
+          scene: { models: [{ id: 'a', model: 'twin/models/m.glb', transform: { scale } }] },
+        }).success,
+        JSON.stringify(scale),
+      ).toBe(false);
+    }
+    expect(
+      twinDefSchema.safeParse({
+        ...MULTI,
+        nodes: [{ id: 'M01', transform: { rotationDeg: [0, 3601, 0] } }],
+      }).success,
+    ).toBe(false);
+    expect(
+      twinDefSchema.safeParse({
+        ...MULTI,
+        nodes: [{ id: 'M01', transform: { position: [Infinity, 0, 0] } }],
+      }).success,
+    ).toBe(false);
+  });
+  it('behavior khóa lạ/ghi tag + trần tốc độ/period bị chặn', () => {
+    for (const behavior of [
+      { id: 'b', kind: 'rotate', node: 'M01', axis: 'y', speedDegPerSec: 3601 },
+      { id: 'b', kind: 'rotate', node: 'M01', axis: 'y', writeTag: 'RUN_CMD' },
+      { id: 'b', kind: 'alarmBlink', node: 'M01', alarmId: 'A', periodMs: 99 },
+      { id: 'b', kind: 'script', node: 'M01', code: 'x' },
+      { id: 'b', kind: 'tankLevel', node: 'M01', tag: 'L', inputMin: 0, inputMax: 1, minScaleY: 0, maxScaleY: 1 },
+    ]) {
+      expect(twinDefSchema.safeParse({ ...MULTI, behaviors: [behavior] }).success, behavior.kind).toBe(false);
+    }
+  });
+  it('trần instance/behavior ở schema', () => {
+    const models = Array.from({ length: 257 }, (_, i) => ({ id: `m${String(i)}`, model: 'twin/models/m.glb' }));
+    expect(twinDefSchema.safeParse({ ...MULTI, scene: { models } }).success).toBe(false);
+    const behaviors = Array.from({ length: 501 }, (_, i) => ({
+      id: `b${String(i)}`, kind: 'rotate', node: 'M01', axis: 'y', speedDegPerSec: 1,
+    }));
+    expect(twinDefSchema.safeParse({ ...MULTI, behaviors }).success).toBe(false);
+  });
+});
+
 describe('TWN_CATALOG', () => {
-  it('đủ E001..E006 + W001..W003 đúng severity', () => {
-    for (const code of ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006']) {
+  it('đủ E001..E008 + W001..W004 đúng severity', () => {
+    for (const code of ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006', 'TWN-E007', 'TWN-E008']) {
       expect(TWN_CATALOG.get(code)?.severity, code).toBe('error');
     }
-    for (const code of ['TWN-W001', 'TWN-W002', 'TWN-W003']) {
+    for (const code of ['TWN-W001', 'TWN-W002', 'TWN-W003', 'TWN-W004']) {
       expect(TWN_CATALOG.get(code)?.severity, code).toBe('warning');
     }
     const d = twinDiag('TWN-E005', 'node M01 binding tag X không tồn tại', 'twin/twin.yaml');

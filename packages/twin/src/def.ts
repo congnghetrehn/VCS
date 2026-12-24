@@ -1,6 +1,7 @@
-// twin.yaml def: parse strict + model ref + mặc định scene + lọc
-// vai — @vcs/twin (P6.6.1 Q1/Q2). Lọc internal ở đây là hàm thuần
-// dùng bởi server DTO (trainee/witness không nhận node/ghi chú
+// twin.yaml def: parse strict + scene nhiều model/behavior semantic
+// + model ref + mặc định scene + lọc vai — @vcs/twin (P6.6.1 Q1/Q2 +
+// P6.6.2 Q1–Q3). Lọc internal (node/instance/behavior) ở đây là hàm
+// thuần dùng bởi server DTO (trainee/witness không nhận mục
 // internal); web không tự lọc thay server.
 
 import {
@@ -8,12 +9,15 @@ import {
   twinDiag,
   type Diagnostic,
   type Role,
+  type TwinBehaviorDef,
   type TwinDef,
+  type TwinModelInstanceDef,
   type TwinNodeDef,
   type TwinResolvedNodeDto,
   type TwinResolvedColors,
   type TwinResolvedSceneDto,
 } from '@vcs/schemas';
+import { twinBehaviorProperty } from './behavior.js';
 import { parseTwinYamlWithSchema } from './yaml-safe.js';
 
 export const TWIN_REL_PATH = 'twin/twin.yaml';
@@ -32,28 +36,210 @@ export interface ParseTwinDefResult {
   diagnostics: Diagnostic[];
 }
 
-/** Parse twin.yaml strict + node id trùng (schema không bắt trùng). */
+/**
+ * Danh sách instance đã chuẩn hóa: dạng một model P6.6.1
+ * `scene.model` = instance `main`; dạng mới `scene.models[]` giữ
+ * nguyên thứ tự khai. Def chưa qua parseTwinDef (khai cả hai/vắng cả
+ * hai) trả models[] nếu có, else instance main từ model nếu có.
+ */
+export function twinModelInstances(def: TwinDef): TwinModelInstanceDef[] {
+  if (def.scene.models !== undefined) return def.scene.models;
+  if (def.scene.model !== undefined) {
+    return [
+      {
+        id: 'main',
+        model: def.scene.model,
+        ...(def.scene.modelSha256 !== undefined
+          ? { sha256: def.scene.modelSha256 }
+          : {}),
+      },
+    ];
+  }
+  return [];
+}
+
+/** Instance id hiệu lực của node (mặc định instance đầu khi một model). */
+export function twinNodeInstanceId(def: TwinDef, node: TwinNodeDef): string | undefined {
+  if (node.modelInstance !== undefined) return node.modelInstance;
+  const instances = twinModelInstances(def);
+  return instances.length === 1 ? instances[0]?.id : undefined;
+}
+
+/**
+ * Parse twin.yaml strict + semantic schema không bắt được: scene
+ * model/models XOR + instance id trùng (TWN-E007), node id trùng
+ * toàn cục (TWN-E001), node trỏ instance không tồn tại/mơ hồ nhiều
+ * instance (TWN-E007), behavior id trùng/node đích/XOR/khoảng
+ * input/xung đột cùng node+property (TWN-E008). Lỗi bất kỳ là def
+ * không dùng được — không render/ghi một phần.
+ */
 export function parseTwinDef(yaml: string, file: string = TWIN_REL_PATH): ParseTwinDefResult {
   const parsed = parseTwinYamlWithSchema(yaml, file, twinDefSchema);
   if (parsed.value === undefined) return { diagnostics: parsed.diagnostics };
+  const def = parsed.value;
   const diagnostics: Diagnostic[] = [];
+  const hasModel = def.scene.model !== undefined;
+  const hasModels = def.scene.models !== undefined;
+  if (hasModel === hasModels) {
+    diagnostics.push(
+      twinDiag(
+        'TWN-E007',
+        hasModel
+          ? `'${file}' scene khai cả model lẫn models[] — chọn một dạng: scene.model (một model) hoặc scene.models[] (nhiều instance)`
+          : `'${file}' scene thiếu model/models[] — khai scene.model hoặc scene.models[] instance`,
+        file,
+      ),
+    );
+  }
+  if (def.scene.modelSha256 !== undefined && !hasModel) {
+    diagnostics.push(
+      twinDiag(
+        'TWN-E007',
+        `'${file}' scene.modelSha256 chỉ dùng với scene.model; scene.models[] pin sha256 từng instance`,
+        file,
+      ),
+    );
+  }
+  const instances = twinModelInstances(def);
+  const instanceIds = new Map<string, number>();
+  instances.forEach((inst, i) => {
+    const prev = instanceIds.get(inst.id);
+    if (prev !== undefined) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E007',
+          `'${file}' instance id '${inst.id}' trùng ở scene.models[${String(prev)}] và scene.models[${String(i)}] — instance id phải duy nhất toàn scene`,
+          file,
+        ),
+      );
+    } else {
+      instanceIds.set(inst.id, i);
+    }
+  });
   const seen = new Map<string, number>();
-  parsed.value.nodes.forEach((node, i) => {
+  def.nodes.forEach((node, i) => {
     const prev = seen.get(node.id);
     if (prev !== undefined) {
       diagnostics.push(
         twinDiag(
           'TWN-E001',
-          `'${file}' node id '${node.id}' trùng ở nodes[${String(prev)}] và nodes[${String(i)}] — id phải duy nhất để binding/Problems trỏ đúng`,
+          `'${file}' node id '${node.id}' trùng ở nodes[${String(prev)}] và nodes[${String(i)}] — id phải duy nhất toàn cục (kể cả giữa các model) để binding/Problems trỏ đúng`,
           file,
         ),
       );
     } else {
       seen.set(node.id, i);
     }
+    if (node.modelInstance !== undefined && !instanceIds.has(node.modelInstance)) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E007',
+          `'${file}' node '${node.id}' modelInstance '${node.modelInstance}' không tồn tại trong scene (instance: ${instances.map((x) => x.id).join(', ') || 'không có'})`,
+          file,
+        ),
+      );
+    } else if (
+      node.modelInstance === undefined &&
+      node.modelNode !== undefined &&
+      instances.length > 1
+    ) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E007',
+          `'${file}' node '${node.id}' có modelNode '${node.modelNode}' nhưng scene có ${String(instances.length)} instance mà node không khai modelInstance — khai tường minh instance chứa node, twin không đoán instance đầu`,
+          file,
+        ),
+      );
+    }
+  });
+  const nodeIds = new Set(def.nodes.map((n) => n.id));
+  const behaviorIds = new Map<string, number>();
+  const propertyOwner = new Map<string, string>();
+  (def.behaviors ?? []).forEach((behavior, i) => {
+    const prev = behaviorIds.get(behavior.id);
+    if (prev !== undefined) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E008',
+          `'${file}' behavior id '${behavior.id}' trùng ở behaviors[${String(prev)}] và behaviors[${String(i)}]`,
+          file,
+        ),
+      );
+    } else {
+      behaviorIds.set(behavior.id, i);
+    }
+    if (!nodeIds.has(behavior.node)) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E008',
+          `'${file}' behavior '${behavior.id}' trỏ node '${behavior.node}' không tồn tại trong twin.yaml`,
+          file,
+        ),
+      );
+    }
+    if (behavior.kind === 'rotate') {
+      const sources =
+        (behavior.speedDegPerSec !== undefined ? 1 : 0) +
+        (behavior.tag !== undefined ? 1 : 0);
+      if (sources !== 1) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior '${behavior.id}' rotate phải khai đúng một trong speedDegPerSec/tag tốc độ`,
+            file,
+          ),
+        );
+      }
+      if (behavior.unit !== undefined && behavior.tag === undefined) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior '${behavior.id}' khai unit nhưng không có tag tốc độ`,
+            file,
+          ),
+        );
+      }
+    }
+    if (behavior.kind === 'valve' || behavior.kind === 'tankLevel') {
+      if (!(behavior.inputMax > behavior.inputMin)) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior '${behavior.id}' inputMin ${String(behavior.inputMin)} phải < inputMax ${String(behavior.inputMax)}`,
+            file,
+          ),
+        );
+      }
+    }
+    if (behavior.kind === 'alarmBlink') {
+      const sources =
+        (behavior.alarmId !== undefined ? 1 : 0) + (behavior.tag !== undefined ? 1 : 0);
+      if (sources !== 1) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E008',
+            `'${file}' behavior '${behavior.id}' alarmBlink phải khai đúng một trong alarmId/tag Bool`,
+            file,
+          ),
+        );
+      }
+    }
+    const propertyKey = `${behavior.node}\u0000${twinBehaviorProperty(behavior)}`;
+    const owner = propertyOwner.get(propertyKey);
+    if (owner !== undefined) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E008',
+          `'${file}' behavior '${behavior.id}' xung đột với behavior '${owner}' cùng node '${behavior.node}' property ${twinBehaviorProperty(behavior)} — từ chối khai báo xung đột, gộp hoặc bỏ một behavior (twin không chọn thắng lặng)`,
+          file,
+        ),
+      );
+    } else {
+      propertyOwner.set(propertyKey, behavior.id);
+    }
   });
   if (diagnostics.length > 0) return { diagnostics };
-  return { def: parsed.value, diagnostics: [] };
+  return { def, diagnostics: [] };
 }
 
 export type TwinModelRef =
@@ -112,10 +298,80 @@ export function parseTwinModelRef(
   return { modelRef: { kind: 'project', path: ref }, diagnostics: [] };
 }
 
-/** Scene DTO đã điền mặc định camera/ánh sáng/màu (một nguồn cho web). */
-export function resolveTwinScene(def: TwinDef): TwinResolvedSceneDto {
+/** Vai được thấy mục internal: chỉ engineer + instructor. */
+export function canSeeTwinInternal(role: Role): boolean {
+  return role === 'engineer' || role === 'instructor';
+}
+
+/** Id/ref internal của def (node + instance + behavior + model ref). */
+export function twinInternalIds(def: TwinDef): {
+  nodeIds: Set<string>;
+  instanceIds: Set<string>;
+  behaviorIds: Set<string>;
+  modelRefs: Set<string>;
+  tags: Set<string>;
+} {
+  const instances = twinModelInstances(def);
+  const internalInstances = instances.filter((i) => i.internal === true);
+  const instanceIds = new Set(internalInstances.map((i) => i.id));
+  const nodeIds = new Set<string>();
+  const tags = new Set<string>();
+  for (const node of def.nodes) {
+    const instanceId = twinNodeInstanceId(def, node);
+    if (node.internal === true || (instanceId !== undefined && instanceIds.has(instanceId))) {
+      nodeIds.add(node.id);
+      if (node.tag !== undefined) tags.add(node.tag);
+    }
+  }
+  const behaviorIds = new Set<string>();
+  for (const behavior of def.behaviors ?? []) {
+    if (behavior.internal === true || nodeIds.has(behavior.node)) {
+      behaviorIds.add(behavior.id);
+      if ('tag' in behavior && behavior.tag !== undefined) tags.add(behavior.tag);
+    }
+  }
   return {
-    model: def.scene.model,
+    nodeIds,
+    instanceIds,
+    behaviorIds,
+    modelRefs: new Set(internalInstances.map((i) => i.model)),
+    tags,
+  };
+}
+
+function resolveTransform(
+  transform: TwinModelInstanceDef['transform'],
+): { position: [number, number, number]; rotationDeg: [number, number, number]; scale: [number, number, number] } {
+  return {
+    position: transform?.position ?? [0, 0, 0],
+    rotationDeg: transform?.rotationDeg ?? [0, 0, 0],
+    scale: transform?.scale ?? [1, 1, 1],
+  };
+}
+
+/**
+ * Scene DTO đã điền mặc định camera/ánh sáng/màu + instance vai
+ * được thấy (internal lọc cho trainee/witness, kể cả trường tương
+ * thích `model` là instance đầu vai được thấy — không lộ ref
+ * internal). Server bổ sung sha256/source hiện hành từng instance.
+ */
+export function resolveTwinScene(
+  def: TwinDef,
+  role: Role = 'engineer',
+): TwinResolvedSceneDto {
+  const seeInternal = canSeeTwinInternal(role);
+  const models = twinModelInstances(def)
+    .filter((inst) => seeInternal || inst.internal !== true)
+    .map((inst) => ({
+      id: inst.id,
+      model: inst.model,
+      ...(inst.sha256 !== undefined ? { pinnedSha256: inst.sha256 } : {}),
+      transform: resolveTransform(inst.transform),
+      ...(inst.internal === true ? { internal: true } : {}),
+    }));
+  return {
+    model: models[0]?.model ?? '',
+    models,
     background: def.scene.background ?? '#eef1f5',
     camera: {
       position: def.scene.camera?.position ?? [6, 4.5, 8],
@@ -142,28 +398,30 @@ export function nodeIsBound(node: TwinNodeDef): boolean {
   return node.equipment !== undefined || node.tag !== undefined || node.alarmId !== undefined;
 }
 
-/** Vai được thấy node/ghi chú internal: chỉ engineer + instructor. */
-export function canSeeTwinInternal(role: Role): boolean {
-  return role === 'engineer' || role === 'instructor';
-}
-
 /**
- * Node DTO đã lọc theo vai: internal node bị loại hẳn cho
- * trainee/witness; internalNote chỉ engineer/instructor. Đây là
- * hàng rào DTO phía server — web nhận gì hiện nấy.
+ * Node DTO đã lọc theo vai: node internal hoặc thuộc instance
+ * internal bị loại hẳn cho trainee/witness; internalNote chỉ
+ * engineer/instructor. Hàng rào DTO phía server — web nhận gì hiện nấy.
  */
 export function twinNodesForRole(
   def: TwinDef,
   role: Role,
 ): TwinResolvedNodeDto[] {
-  const sceneColors = resolveTwinScene(def).colors;
+  const sceneColors = resolveTwinScene(def, role).colors;
   const seeInternal = canSeeTwinInternal(role);
+  const internal = twinInternalIds(def);
   const out: TwinResolvedNodeDto[] = [];
   for (const node of def.nodes) {
-    if (node.internal === true && !seeInternal) continue;
+    if (!seeInternal && internal.nodeIds.has(node.id)) continue;
+    const instanceId = twinNodeInstanceId(def, node);
     out.push({
       id: node.id,
       ...(node.label !== undefined ? { label: node.label } : {}),
+      ...(instanceId !== undefined && node.modelNode !== undefined
+        ? { modelInstance: instanceId }
+        : node.modelInstance !== undefined
+          ? { modelInstance: node.modelInstance }
+          : {}),
       ...(node.modelNode !== undefined ? { modelNode: node.modelNode } : {}),
       ...(node.equipment !== undefined ? { equipment: node.equipment } : {}),
       ...(node.tag !== undefined ? { tag: node.tag } : {}),
@@ -206,10 +464,21 @@ export function twinNodesForRole(
 }
 
 /**
- * Lọc diagnostics nhắc id node internal khỏi DTO vai không đủ quyền
- * (thông báo binding của node ẩn không được lộ tên/id qua Problems
- * của màn twin; Problems toàn cục phía server cũng dùng hàm này
- * khi phục vụ trainee/witness — xem TwinService).
+ * Behavior DTO đã lọc theo vai: behavior internal/trên node
+ * internal/thuộc instance internal bị loại cho trainee/witness.
+ */
+export function twinBehaviorsForRole(def: TwinDef, role: Role): TwinBehaviorDef[] {
+  if (canSeeTwinInternal(role)) return [...(def.behaviors ?? [])];
+  const internal = twinInternalIds(def);
+  return (def.behaviors ?? []).filter((b) => !internal.behaviorIds.has(b.id));
+}
+
+/**
+ * Lọc diagnostics nhắc mục internal khỏi DTO vai không đủ quyền
+ * (node/instance/behavior id, model ref internal, tag internal).
+ * Ngân sách tổng TWN-E004 khi def có internal được thay thông báo
+ * chung (số tổng gồm phần internal không lộ độ lớn phần ẩn).
+ * Problems toàn cục phía server cũng dùng hàm này (lọc như trainee).
  */
 export function filterTwinDiagnosticsForRole(
   diagnostics: readonly Diagnostic[],
@@ -218,9 +487,9 @@ export function filterTwinDiagnosticsForRole(
 ): Diagnostic[] {
   if (canSeeTwinInternal(role)) return [...diagnostics];
   if (def === undefined) {
-    // Def hỏng: message parse có thể chứa id node internal/snippet
-    // YAML (internalNote) mà không biết id nào để lọc — vai thấp chỉ
-    // nhận mã + thông báo chung, chi tiết dành engineer/instructor.
+    // Def hỏng: message parse có thể chứa id internal/snippet YAML
+    // (internalNote) mà không biết id nào để lọc — vai thấp chỉ nhận
+    // mã + thông báo chung, chi tiết dành engineer/instructor.
     return diagnostics.map((d) =>
       twinDiag(
         d.code,
@@ -229,9 +498,30 @@ export function filterTwinDiagnosticsForRole(
       ),
     );
   }
-  const internalIds = def.nodes.filter((n) => n.internal === true).map((n) => n.id);
-  if (internalIds.length === 0) return [...diagnostics];
-  return diagnostics.filter(
-    (d) => !internalIds.some((id) => d.message.includes(`'${id}'`) || d.message.includes(` ${id} `)),
-  );
+  const internal = twinInternalIds(def);
+  const hasInternal =
+    internal.nodeIds.size > 0 || internal.instanceIds.size > 0 || internal.behaviorIds.size > 0;
+  if (!hasInternal) return [...diagnostics];
+  const needles = [
+    ...[...internal.nodeIds].map((id) => `'${id}'`),
+    ...[...internal.instanceIds].map((id) => `'${id}'`),
+    ...[...internal.behaviorIds].map((id) => `'${id}'`),
+    ...internal.modelRefs,
+  ];
+  const out: Diagnostic[] = [];
+  for (const d of diagnostics) {
+    if (d.code === 'TWN-E004') {
+      out.push(
+        twinDiag(
+          d.code,
+          'scene twin vượt ngân sách cứng tổng — chi tiết số đo chỉ engineer/instructor xem (lọc nội dung internal)',
+          d.file,
+        ),
+      );
+      continue;
+    }
+    if (needles.some((needle) => needle !== '' && d.message.includes(needle))) continue;
+    out.push(d);
+  }
+  return out;
 }

@@ -84,10 +84,24 @@ export interface GlbStats {
   drawnVertices?: number;
   /** Tam giác subtree theo tên node (scene mặc định) — ngân sách clone twin. */
   nodeTriangles?: Record<string, number>;
+  /** Tổng accessor byte khai báo (count × elemBytes, bão hòa trần+1). */
+  accessorBytes?: number;
+  /** Primitive vẽ của scene mặc định (subtree root nhân bản theo node). */
+  drawnPrimitives?: number;
+  /** Thống kê subtree theo tên node — ngân sách clone/instance tổng. */
+  nodeStats?: Record<string, GlbNodeStats>;
   /** Tên node GLB trong scene mặc định — binding modelNode tra ở đây. */
   nodeNames: string[];
   /** Tên node trùng: binding theo tên đó mơ hồ -> TWN-E005 khi tham chiếu. */
   duplicateNodeNames: string[];
+}
+
+/** Ngân sách subtree một node GLB đặt tên (clone twin nhân bản). */
+export interface GlbNodeStats {
+  triangles: number;
+  drawnVertices: number;
+  primitives: number;
+  accessorBytes: number;
 }
 
 export interface GlbValidation {
@@ -627,6 +641,8 @@ export function validateGlb(
     componentType: number;
     type: string;
     hasBufferView: boolean;
+    /** count × elemBytes bão hòa tại trần byte+1 (không tràn/Infinity). */
+    byteSize: number;
     bvIndex?: number;
     byteOffset: number;
     stride?: number;
@@ -739,6 +755,7 @@ export function validateGlb(
       count,
       componentType,
       type,
+      byteSize: Math.min(MAX_GLB_BYTES + 1, count * elemBytes),
       hasBufferView: bvIndex !== undefined,
       ...(bvIndex !== undefined ? { bvIndex } : {}),
       byteOffset,
@@ -898,6 +915,8 @@ export function validateGlb(
   /** Tam giác/đỉnh points-lines theo từng mesh (nhân bản theo node ở dưới). */
   const meshTriangles: number[] = [];
   const meshDrawnVertices: number[] = [];
+  const meshPrimitives: number[] = [];
+  const meshAccessorBytes: number[] = [];
   // Quét dữ liệu thật của POSITION/indices (không chỉ cấu trúc):
   // đỉnh NaN/Infinity, min/max khai lệch, index vượt count đều là
   // GLB hỏng/độc — renderer không phải nơi phát hiện đầu tiên.
@@ -1009,6 +1028,8 @@ export function validateGlb(
   meshes.forEach((rawMesh, mi) => {
     meshTriangles[mi] = 0;
     meshDrawnVertices[mi] = 0;
+    meshPrimitives[mi] = 0;
+    meshAccessorBytes[mi] = 0;
     if (!isRec(rawMesh) || !Array.isArray(rawMesh['primitives']) || rawMesh['primitives'].length === 0) {
       push('TWN-E003', `'${file}' GLB meshes[${String(mi)}] thiếu primitives[]`);
       return;
@@ -1071,6 +1092,26 @@ export function validateGlb(
           );
         }
         scanFiniteAccessor(accIndex, `${where}.attributes.${attr}`);
+      }
+      meshPrimitives[mi] = (meshPrimitives[mi] ?? 0) + 1;
+      {
+        // Accessor byte của primitive: attribute + indices, bão hòa
+        // trần+1 — clone/instance nhân bản ở ngân sách scene tổng.
+        let primBytes = position.byteSize;
+        for (const [attr, accIndex] of Object.entries(attributes ?? {})) {
+          if (attr === 'POSITION') continue;
+          if (isNonNegInt(accIndex) && accInfos[accIndex] !== undefined) {
+            primBytes = Math.min(MAX_GLB_BYTES + 1, primBytes + accInfos[accIndex].byteSize);
+          }
+        }
+        const indicesIndex = rawPrim['indices'];
+        if (isNonNegInt(indicesIndex) && accInfos[indicesIndex] !== undefined) {
+          primBytes = Math.min(MAX_GLB_BYTES + 1, primBytes + accInfos[indicesIndex].byteSize);
+        }
+        meshAccessorBytes[mi] = Math.min(
+          MAX_GLB_BYTES + 1,
+          (meshAccessorBytes[mi] ?? 0) + primBytes,
+        );
       }
       vertices += position.count;
       const mode = rawPrim['mode'] ?? 4;
@@ -1261,6 +1302,8 @@ export function validateGlb(
   const reachable = new Set<number>();
   const subtreeTriangles = new Map<number, number>();
   const subtreeVertices = new Map<number, number>();
+  const subtreePrimitives = new Map<number, number>();
+  const subtreeAccessorBytes = new Map<number, number>();
   // Iterative post-order: chuỗi node sâu tới trần 5.000 không đệ quy
   // (RangeError stack) — validator không bao giờ ném, chỉ diagnostic.
   const nodeState = new Map<number, 'visiting' | 'done'>();
@@ -1289,15 +1332,24 @@ export function validateGlb(
       const meshIndex = raw?.['mesh'];
       let tri = isNonNegInt(meshIndex) ? (meshTriangles[meshIndex] ?? 0) : 0;
       let vert = isNonNegInt(meshIndex) ? (meshDrawnVertices[meshIndex] ?? 0) : 0;
+      let prim = isNonNegInt(meshIndex) ? (meshPrimitives[meshIndex] ?? 0) : 0;
+      let accBytes = isNonNegInt(meshIndex) ? (meshAccessorBytes[meshIndex] ?? 0) : 0;
       const children =
         raw !== undefined && Array.isArray(raw['children']) ? raw['children'] : [];
       for (const child of children as unknown[]) {
         if (!isNonNegInt(child) || child >= nodes.length) continue;
         tri += subtreeTriangles.get(child) ?? 0;
         vert += subtreeVertices.get(child) ?? 0;
+        prim += subtreePrimitives.get(child) ?? 0;
+        accBytes = Math.min(
+          MAX_GLB_BYTES + 1,
+          accBytes + (subtreeAccessorBytes.get(child) ?? 0),
+        );
       }
       subtreeTriangles.set(index, tri);
       subtreeVertices.set(index, vert);
+      subtreePrimitives.set(index, prim);
+      subtreeAccessorBytes.set(index, accBytes);
       nodeState.set(index, 'done');
     }
   }
@@ -1324,6 +1376,7 @@ export function validateGlb(
   const nodeNames: string[] = [];
   const nameCounts = new Map<string, number>();
   const nodeTriangles: Record<string, number> = {};
+  const nodeStats: Record<string, GlbNodeStats> = {};
   for (const index of [...reachable].sort((a, b) => a - b)) {
     const name = nodeNameByIndex[index];
     if (name === undefined) continue;
@@ -1331,6 +1384,12 @@ export function validateGlb(
     nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
     if (nodeTriangles[name] === undefined) {
       nodeTriangles[name] = subtreeTriangles.get(index) ?? 0;
+      nodeStats[name] = {
+        triangles: subtreeTriangles.get(index) ?? 0,
+        drawnVertices: subtreeVertices.get(index) ?? 0,
+        primitives: subtreePrimitives.get(index) ?? 0,
+        accessorBytes: subtreeAccessorBytes.get(index) ?? 0,
+      };
     }
   }
   skins.forEach((raw, i) => {
@@ -1471,6 +1530,16 @@ export function validateGlb(
     });
   });
 
+  const totalAccessorBytes = accInfos.reduce(
+    (sum, acc) => Math.min(MAX_GLB_BYTES + 1, sum + (acc?.byteSize ?? 0)),
+    0,
+  );
+  if (totalAccessorBytes > limits.maxBytes) {
+    push(
+      'TWN-E004',
+      `'${file}' GLB tổng accessor byte khai báo vượt ngân sách ${String(limits.maxBytes)} byte (accessor chồng lấn/khai khổng lồ cấp phát renderer) — giảm accessor/count ở pipeline ngoài`,
+    );
+  }
   const stats: GlbStats = {
     bytes: buf.length,
     triangles,
@@ -1485,7 +1554,13 @@ export function validateGlb(
     animations: animations.length,
     drawnTriangles,
     drawnVertices,
+    accessorBytes: totalAccessorBytes,
+    drawnPrimitives: defaultRoots.reduce(
+      (sum, rootIndex) => sum + (subtreePrimitives.get(rootIndex) ?? 0),
+      0,
+    ),
     nodeTriangles,
+    nodeStats,
     nodeNames,
     duplicateNodeNames: [...nameCounts.entries()]
       .filter(([, count]) => count > 1)

@@ -1615,10 +1615,10 @@ export const HELP_CONTENT_VI: HelpContent = {
   },
   "overview-twin": {
     "title": "Tổng quan 3D Twin read-only",
-    "purpose": "Bản đồ tính năng twin P6.6.1: mô hình GLB tự chứa (dự án twin/models/ hoặc pack đã bật) gắn binding node↔thiết bị/tag/alarm trong twin/twin.yaml, tô màu trạng thái theo tag/alarm mô phỏng thời gian thực, click node mở thông tin/faceplate hiện có. Twin tuyệt đối read-only (TWN-W001): không điều khiển thiết bị, không ghi tag/journal/operator-log từ màn/API twin.",
+    "purpose": "Bản đồ tính năng twin P6.6.1+P6.6.2: scene nhiều model instance GLB tự chứa (dự án twin/models/ hoặc pack đã bật, transform + pin sha256 từng instance), mapping editor gán node↔thiết bị/tag/alarm có gợi ý theo tên nhưng người dùng xác nhận mới lưu, behaviors read-only quay/van/tank/nhấp nháy alarm tính tất định từ sim time/tag, tô màu trạng thái, click node mở thông tin/faceplate hiện có. Twin tuyệt đối read-only (TWN-W001): không điều khiển thiết bị, không ghi tag/journal/operator-log từ màn/API twin/behavior/mapping.",
     "when": "Khi cần quan sát không gian trạng thái thiết bị cạnh HMI 2D, đào tạo định hướng vị trí thiết bị, hoặc rà binding thiết bị/tag trên mô hình trước commissioning.",
     "steps": [
-      "Mở 3D Twin (/p/:p/twin/viewer): banner read-only/synthetic, canvas GLB + danh sách node trạng thái/giá trị + panel thông tin + chẩn đoán TWN-* + editor twin.yaml cho engineer.",
+      "Mở 3D Twin (/p/:p/twin/viewer, /mapping, /behaviors cùng màn): banner read-only/synthetic, canvas nhiều instance + danh sách node + panel thông tin/mapping/behaviors + chẩn đoán TWN-* + editor twin.yaml cho engineer.",
       "Chưa có twin/twin.yaml thì mô phỏng giữ nguyên, chunk Three.js không được tải, màn báo vắng tường minh; engineer tạo twin.yaml + đặt GLB tự chứa vào twin/models/ hoặc tham chiếu pack:<id>/<path>.glb rồi Validate/Lưu etag.",
       "Kéo xoay, lăn chuột zoom, chuột phải pan; rê chuột xem tooltip giá trị, bấm node trên canvas/danh sách để chọn, bấm Mở faceplate để dùng cơ chế HMI hiện có (confirm + audit riêng của faceplate).",
       "Không WebGL/context lost/model lỗi: fallback danh sách 2D (TWN-W003) vẫn đủ trạng thái/giá trị/click mở faceplate; nút Xem danh sách/Xem 3D chuyển tay bất cứ lúc nào."
@@ -1627,34 +1627,39 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Màu node: run xanh, stop xám, fault đỏ (alarm active), warn vàng (cleared-unack), unknown xanh dương nhạt (chưa giá trị/tag số không stateRule), unbound xám nhạt kèm chữ trạng thái — không chỉ dựa màu.",
       "Mọi vai xem được twin; node/ghi chú internal chỉ engineer/instructor nhận qua DTO server, witness/trainee bị lọc ở server và Problems. Hình học GLB là asset chung: internal ẩn binding/ghi chú, không giấu hình/tên node trong file — muốn giấu hẳn phải tách model.",
       "FPS đo + chất lượng tự động hiện trên màn: FPS thấp hạ pixelRatio/tắt shadow theo bậc high/medium/low (hysteresis), máy yếu vẫn quan sát được.",
-      "Fixture motor-interlock là GLB synthetic/procedural 96 tam giác; mô hình hiện trường thật X-011 chưa có nên không tuyên bố độ trung thực hình học/vị trí."
+      "Fixture motor-interlock là GLB synthetic/procedural 96 tam giác/instance, scene 2 instance tổng 192 tam giác vẽ; mô hình hiện trường thật X-011 chưa có nên không tuyên bố độ trung thực hình học/vị trí.",
+      "Mapping: gợi ý theo tên chỉ điền nháp, Validate kiểm đích/đơn vị/loại (TWN-E005), xem trước màu/tooltip, tích xác nhận + lưu etag mới ghi twin.yaml (audit twin.mapping.write); engineer sửa, instructor/witness xem, trainee không thấy catalog/mapping internal.",
+      "Behaviors: rotate (tốc độ hằng hoặc tag °/s), valve theo %/khoảng số, tankLevel scaleY, alarmBlink theo alarm/tag Bool — cùng sim time + tag cho cùng transform/màu; xung đột cùng node+property bị từ chối TWN-E008, đầu vào runtime hỏng cô lập TWN-W004 không sập scene."
     ],
     "errors": [
       "TWN-E005: binding đích thiết bị/tag/alarm không tồn tại, lệch đơn vị, hoặc modelNode vắng/trùng tên trong GLB — sửa twin.yaml theo catalog dự án, lỗi hiện ở Problems không im lặng.",
       "TWN-W002: node không binding mà không khai decorative — gắn equipment/tag/alarm hoặc khai decorative: true.",
       "TWN-E002/E003/E004: GLB có external ref/data URI độc, cấu trúc/accessor/đỉnh NaN/index vượt count/min-max khai lệch, extension chưa decoder (Draco/meshopt/KTX2), hoặc vượt ngân sách cứng — xuất lại GLB tự chứa trong trần.",
-      "TWN-E006: model ref thoát phạm vi twin/pack hoặc file không tồn tại — kiểm đường twin/models/*.glb hoặc pack:<id>/<path>.glb của pack đã bật."
+      "TWN-E006: model ref thoát phạm vi twin/pack hoặc file không tồn tại — kiểm đường twin/models/*.glb hoặc pack:<id>/<path>.glb của pack đã bật.",
+      "TWN-E007: scene nhiều model sai (khai cả model+models, instance trùng, node thiếu modelInstance khi nhiều instance, pin sha256 lệch hash/winner pack đổi) — sửa khai báo hoặc cập nhật pin có chủ đích, byte lệch pin không được phục vụ.",
+      "TWN-E008/W004: behavior khai báo/đích/loại/đơn vị/xung đột sai bị chặn khi lưu; tag runtime thiếu/NaN/vượt trần tốc độ bị cô lập từng behavior, scene còn lại vẫn chạy."
     ],
     "limits": [
       "Twin là quan sát mô phỏng, không phải bằng chứng FAT; màu đúng không chứng minh mô hình/vị trí/binding hiện trường đúng — vẫn cần kiểm chứng thiết bị/tag thật.",
-      "Ngân sách cứng: GLB ≤50 MiB, ≤1.000.000 tam giác, ≤64 texture (≤4096px/cạnh), node twin ≤2000; mục tiêu ≥30 FPS ở ≤1M tam giác trên laptop GPU tích hợp chưa đo GPU thật (headless swiftshader không thay thế).",
-      "Mapping UI (P6.6.2) và behaviors/animation twin (P6.6.3) chưa có; hiện binding khai bằng twin.yaml/editor etag."
+      "Ngân sách cứng TỔNG toàn scene (mọi instance + clone + procedural): byte GLB ≤50 MiB, tam giác vẽ ≤1.000.000, primitive ≤5000, texture ≤64, accessor byte ≤50 MiB, instance ≤256, node twin ≤2000, behavior ≤500; 1000 instance bị trần chặn tường minh. Mục tiêu ≥30 FPS ở ≤1M tam giác trên laptop GPU tích hợp chưa đo GPU thật (headless swiftshader không thay thế).",
+      "Chưa có gizmo kéo-thả/pivot 3D, đồng bộ chọn Watch/HMI/bookmark/isolate/mặt cắt; mapping bằng panel chọn/tìm/gợi ý + xác nhận. Rotate theo tag tốc độ là hàm giá trị hiện tại + sim time, không tích phân lịch sử khi tốc độ đổi."
     ]
   },
   "twin": {
-    "title": "Màn 3D Twin: canvas, danh sách node, faceplate và editor twin.yaml",
-    "purpose": "Quan sát mô hình GLB tô màu theo tag (WS tags, coalesce 100 ms) và alarm snapshot (poll 2 s), chọn node xem thiết bị/tag/giá trị/alarm/ghi chú, mở faceplate thiết bị, và engineer sửa twin.yaml bằng Validate/Lưu etag validate-trước-ghi atomic + audit twin.write.",
+    "title": "Màn 3D Twin: canvas nhiều model, mapping editor, behaviors, faceplate, editor twin.yaml",
+    "purpose": "Quan sát scene nhiều instance tô màu theo tag (WS tags, coalesce 100 ms) và alarm snapshot (poll 2 s), chọn node xem instance/thiết bị/tag/giá trị/alarm, gán mapping bằng tìm kiếm/gợi ý + preview + Validate + xác nhận + lưu etag, xem behaviors quay/van/tank/blink theo sim time, mở faceplate, và engineer sửa twin.yaml bằng Validate/Lưu etag atomic + audit.",
     "when": "Khi vận hành/đào tạo cần nhìn trạng thái theo vị trí thiết bị, kiểm binding node sau khi sửa twin.yaml, hoặc máy không WebGL vẫn cần danh sách trạng thái.",
     "steps": [
       "Đọc banner TWN-W001/synthetic và chẩn đoán TWN-* trước khi tin màu node; thống kê model hiện tam giác/texture/draw call ước lượng/FPS/chất lượng.",
       "Canvas: kéo xoay, zoom, pan; hover tooltip hiện tên node + trạng thái + tag = giá trị + ghi chú (text thuần, escape XSS); click node chọn và khoanh cam, panel thông tin cập nhật.",
       "Danh sách node luôn hiện cạnh/dưới canvas: chấm màu + chữ trạng thái + tag = giá trị + binding; bấm tên node để chọn kể cả khi fallback, bấm Mở faceplate trong panel để thao tác thiết bị qua HMI hiện có.",
       "Engineer: sửa YAML trong editor, Validate để xem chẩn đoán không ghi đĩa, Lưu etag để server kiểm schema + GLB + binding rồi ghi atomic; 409 nghĩa là file đã đổi nơi khác — nạp lại rà diff, 422 nghĩa là còn lỗi TWN-* và file cũ giữ nguyên.",
-      "Vai witness/instructor/trainee chỉ xem (editor khóa, ghi rõ); instructor thấy node internal, witness/trainee không nhận node/ghi chú internal từ server."
+      "Mapping editor: chọn node canvas/danh sách, bấm gợi ý theo tên chỉ điền nháp (không tự gán), tìm/chọn thiết bị/tag/alarm, xem preview màu/tooltip, Validate kiểm đơn vị/loại ngay (TWN-E005), tích xác nhận rồi Lưu mapping (etag) — 409 xung đột, 422 chưa hợp lệ, file cũ giữ nguyên; comment YAML ngoài node được giữ.",
+      "Panel behaviors hiện simTime + từng behavior (góc/scaleY/blink/TWN-W004); transform áp lên canvas và vẫn đọc được ở fallback list. Vai: engineer sửa mapping/YAML, instructor xem cả internal nhưng không sửa, witness xem phần không internal, trainee không thấy panel mapping/catalog/internal."
     ],
     "statuses": [
       "Alarm active thắng màu tag thành fault, cleared-unack thành warn; tag Bool TRUE=run/FALSE=stop; tag số cần stateRule mới run/stop, không rule là unknown trung thực.",
-      "Node lặp cùng modelNode/procedural được instancing (một draw call/nhóm, màu theo instance) khi nguồn là mesh đơn; node trang trí decorative không cảnh báo unbound.",
+      "Node lặp cùng (instance, modelNode)/procedural được instancing/clone đúng instance (tên node trùng giữa model không lẫn); thống kê hiện từng instance + tổng tam giác/primitive/draw call/FPS. Node/instance/behavior internal lọc server cho witness/trainee kể cả diagnostic/Problems.",
       "Đổi dự án/đóng màn: renderer dispose geometry/material/texture/context; context lost tự chuyển fallback list kèm lý do, không màn trắng.",
       "Alarm snapshot nạp lỗi: banner cảnh báo màu alarm có thể cũ, tag vẫn live qua WS — không đóng băng lặng toàn màn."
     ],
@@ -1662,7 +1667,8 @@ export const HELP_CONTENT_VI: HelpContent = {
       "TWN-E001: twin.yaml sai schema strict/YAML độc (alias, trùng khóa, __proto__, NaN/Infinity, node id trùng) — sửa theo diagnostic nêu vị trí/trường.",
       "TWN-E005/TWN-W002: binding sai đích/đơn vị/modelNode hoặc node unbound — hiện ở chẩn đoán màn + Problems; node lỗi vẫn liệt kê, không biến mất lặng.",
       "TWN-W003: fallback list do không WebGL/context lost/model render lỗi/ép danh sách — đọc lý do kèm theo, thử Xem 3D sau khi đổi máy/trình duyệt.",
-      "Lưu etag 409/422: không ghi đè mù; nạp lại bản mới hoặc sửa hết lỗi TWN-* rồi lưu lại."
+      "Lưu etag/mapping 409/422: không ghi đè mù; nạp lại bản mới hoặc sửa hết lỗi TWN-* rồi lưu lại. Chưa tích xác nhận thì nút Lưu mapping khóa và API trả 422 — gợi ý không bao giờ tự lưu.",
+      "TWN-E007/E008/W004: scene instance/pin sai, behavior xung đột/sai đích, hoặc đầu vào behavior runtime hỏng bị cô lập — đọc panel behaviors/chẩn đoán, sửa khai báo trong twin.yaml."
     ],
     "limits": [
       "Twin không gửi lệnh/ghi tag/journal/operator-log; mọi thao tác thiết bị đi qua faceplate/HMI với confirm/audit riêng — đừng coi click node là lệnh.",
@@ -1672,15 +1678,17 @@ export const HELP_CONTENT_VI: HelpContent = {
   },
   "twin-workflow": {
     "title": "Workflow tạo twin: xuất GLB, viết twin.yaml, đóng gói pack, ngân sách",
-    "purpose": "Quy trình dựng twin dùng lại được: xuất GLB tự chứa trong ngân sách, đặt tên node ổn định, viết twin/twin.yaml binding thiết bị/tag/alarm, validate/lưu etag, tùy chọn đóng gói GLB + twin/*.yaml vào data pack để validator chặn GLB độc khi cài/bật/nâng cấp/tạo pack.",
+    "purpose": "Quy trình dựng twin dùng lại được: xuất GLB tự chứa trong ngân sách tổng, đặt tên node ổn định, viết twin/twin.yaml scene một/nhiều instance + binding/mapping + behaviors read-only, validate/lưu etag, tùy chọn đóng gói GLB + twin/*.yaml vào data pack để validator chặn scene/behavior/mapping sai khi cài/bật/nâng cấp/tạo pack.",
     "when": "Khi thêm twin cho dự án mới, nhận mô hình từ CAD/E3D, đóng gói twin mẫu vào pack dùng chung, hoặc chuẩn bị mô hình hiện trường thật X-011.",
     "steps": [
       "Xuất GLB (glTF 2.0 binary) tự chứa: buffer/image nhúng BIN hoặc data URI ảnh png/jpeg/webp nhỏ; cấm URI ngoài http/file/đường dẫn, cấm Draco/meshopt/KTX2/sparse/morph ở nền này — validator từ chối tường minh TWN-E002/E003 thay vì render gần đúng.",
-      "Giữ ngân sách cứng: file ≤50 MiB, ≤1.000.000 tam giác, ≤64 texture ≤4096px/cạnh và ≤32M pixel tổng, ≤5000 node GLB; decimate/LOD/texture atlas ở pipeline ngoài, thiết bị lặp dùng chung modelNode để instancing.",
+      "Giữ ngân sách cứng TỔNG scene: cộng mọi instance (cùng model đếm đủ từng lần vẽ) + clone subtree + procedural — byte ≤50 MiB, tam giác vẽ ≤1.000.000, primitive ≤5000, texture ≤64/≤32M pixel, accessor byte ≤50 MiB, instance ≤256; decimate/LOD/atlas ở pipeline ngoài, đừng nhân instance để lách trần một GLB.",
       "Đặt tên node GLB ổn định, duy nhất cho node sẽ binding (vd M01_Body); tên trùng khiến binding theo tên đó bị TWN-E005.",
-      "Viết twin/twin.yaml strict: kind twinScene, version 1, synthetic khai thật, scene.model (twin/models/*.glb hoặc pack:<id>/<path>.glb), camera/lights/colors tùy chọn, nodes[] id duy nhất + modelNode/equipment/tag/alarmId/unit/stateRule/transform/colors/decorative/internal/note. Không trường lệnh/ghi tag — schema không có.",
+      "Viết twin/twin.yaml strict: kind twinScene, version 1, synthetic khai thật; scene.model cũ (instance main) HOẶC scene.models[] {id, model, sha256 pin có quote, transform position/rotationDeg/scale hữu hạn, internal} — không khai cả hai. nodes[] id duy nhất toàn cục + modelInstance (bắt buộc khi nhiều instance) + modelNode/equipment/tag/alarmId/unit/stateRule/colors/decorative/internal. behaviors[] tối đa 500: rotate/valve/tankLevel/alarmBlink strict, không xung đột cùng node+property. Không trường lệnh/ghi tag — schema không có.",
+      "Mapping thường ngày dùng panel Mapping editor thay vì sửa tay: gợi ý theo tên chỉ đề xuất, Validate/preview, xác nhận tường minh, lưu etag giữ comment YAML; sửa tay twin.yaml vẫn qua Validate/Lưu etag như cũ.",
+      "Pin sha256 từng instance khi cần khóa model: viết sha256: \"abc…\" có quote (không quote toàn chữ số bị YAML hiểu là số); pack winner/hash đổi lệch pin vào Problems TWN-E007 và byte không phục vụ — cập nhật pin là quyết định có chủ đích, DTO hiện sha/source hiện hành để thấy winner đổi.",
       "Validate trên màn (engineer) hoặc lưu etag: server kiểm schema + GLB (cấu trúc, accessor/bufferView tràn, đỉnh hữu hạn, min/max khớp, index trong count, texture header/pixel) + binding catalog trước khi ghi atomic; sửa hết TWN-E* , rà TWN-W002 unbound.",
-      "Đóng gói pack: đặt *.glb + twin/*.yaml trong pack, khai provides/assets đúng manifest; validator pack kiểm mọi GLB + twin yaml + model ref tương đối + modelNode khi cài/bật/nâng cấp/tạo pack — fail là chặn, không sửa kỳ vọng cho xanh.",
+      "Đóng gói pack: đặt *.glb + twin/*.yaml trong pack, khai provides/assets đúng manifest; validator pack kiểm mọi instance GLB + twin yaml scene/behaviors + model ref tương đối + pin + modelNode đúng instance + ngân sách tổng khi cài/bật/nâng cấp/tạo pack — fail là chặn, không sửa kỳ vọng cho xanh. Đích tag/alarm behavior kiểm khi mở dự án (pack không có catalog).",
       "Kiểm vai: đăng nhập trainee/witness xác nhận không thấy node/ghi chú internal; kiểm fallback Xem danh sách và máy không WebGL; ghi rõ synthetic hay mô hình thật X-011 trong note/Help dự án."
     ],
     "statuses": [
@@ -1696,7 +1704,7 @@ export const HELP_CONTENT_VI: HelpContent = {
     ],
     "limits": [
       "Mô hình hiện trường thật X-011 (pipeline CAD/E3D, vị trí/tọa độ thật, LOD theo máy đích) chưa có; fixture synthetic chỉ chứng minh cơ chế binding/render/fallback.",
-      "Chưa decoder Draco/meshopt/KTX2, chưa animation/behaviors P6.6.3, chưa mapping UI kéo-thả P6.6.2, chưa đồng bộ chọn đa người dùng Watch/HMI.",
+      "Chưa decoder Draco/meshopt/KTX2, chưa gizmo kéo-thả/pivot, chưa đồng bộ chọn Watch/HMI/bookmark/isolate/mặt cắt, chưa animation GLB; behaviors là transform/màu read-only tính từ sim time/tag, rotate tag không tích phân lịch sử tốc độ.",
       "Đo FPS/ngân sách trên GPU/tablet/rig thật còn CHƯA CHẠY; số headless swiftshader/validate CPU chỉ ghi môi trường, không thay nghiệm thu máy đích."
     ]
   },

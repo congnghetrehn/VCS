@@ -136,7 +136,12 @@ export const useRunStore = create<RunState>()((set, get) => ({
         dropped += merged.dropped;
       }
     }
-    if (changed.size === 0) return;
+    if (changed.size === 0) {
+      // Delta rỗng vẫn mang simTime mới (behavior quay theo simTime
+      // không được đứng yên chỉ vì không tag nào đổi).
+      if (simTimeMs !== prev.simTimeMs) set({ simTimeMs });
+      return;
+    }
     set({
       values,
       simTimeMs,
