@@ -8,15 +8,17 @@
 - [4. Đơn vị](#4-đơn-vị)
 - [5. Tất định, seed và nhiễu](#5-tất-định-seed-và-nhiễu)
 - [6. Equipment Model DSL và golden](#6-equipment-model-dsl-và-golden)
-- [7. Giới hạn FAT/modelApproved](#7-giới-hạn-fatmodelapproved)
-- [8. Lỗi hay gặp](#8-lỗi-hay-gặp)
-- [9. Checklist tự kiểm](#9-checklist-tự-kiểm)
+- [7. Model Studio, shadow và historian (P6.5.3)](#7-model-studio-shadow-và-historian-p653)
+- [8. Giới hạn FAT/modelApproved](#8-giới-hạn-fatmodelapproved)
+- [9. Lỗi hay gặp](#9-lỗi-hay-gặp)
+- [10. Checklist tự kiểm](#10-checklist-tự-kiểm)
 
 > Dùng khi: làm Process Model Kit (khối/engine/step-test), Equipment
 > Model DSL trong pack, validator golden, Model Studio/calibration/
 > tuning sau này (M6.5, P6.5.2 trở đi). Nguồn sự thật:
 > docs/specs/M6-webapp-spec.md/§11.1, docs/plans/P6.5.2.md (ngữ nghĩa
-> từng khối + tính tay). Skill không thay spec; mâu thuẫn thì
+> từng khối + tính tay), docs/plans/P6.5.3.md (canvas/shadow/
+> historian). Skill không thay spec; mâu thuẫn thì
 > spec/AMENDMENTS thắng.
 
 ## 1. Nguyên tắc bất biến
@@ -61,9 +63,16 @@
   tham số; không biểu thức trong params. Tham số hiệu chỉnh
   (calibration P6.5.4) ghi diff process.yaml có vết, không sửa trạng
   thái engine trực tiếp.
-- `links` tới thiết bị là khai báo đích; khi chưa nối vào vòng sim
-  chính phải ghi rõ "chỉ validate, chưa ghi" ở UI/docs — không để
-  người dùng tưởng giá trị đã vào plant/FAT.
+- `links` tới thiết bị là khai báo đích; P6.5.3 chỉ xuất **giá trị
+  gợi ý** qua shadow read-only, tuyệt đối chưa ghi thiết bị/tag/
+  journal/DB. UI/docs phải ghi rõ "không ghi ngược, không phải bằng
+  chứng FAT" — không để người dùng tưởng giá trị đã vào plant/FAT.
+- `layout.blocks.<id>.{x,y}` chỉ là tọa độ canvas optional strict
+  trong `process.yaml`; engine không đọc layout khi chạy, compile
+  vẫn kiểm id tồn tại/tọa độ hữu hạn/trần. Lưu từ canvas serialize
+  YAML tất định (comment/format tay có thể mất) và vẫn qua validate
+  server + etag atomic; client kiểm đơn vị khi nối chỉ là phản hồi
+  sớm, server là trọng tài `PRC-E010`/`PRC-E011`/finite/DoS.
 - Vắng `plant/process.yaml` = không có mô hình quá trình, hành vi cũ
   nguyên vẹn. Không tự sinh file mẫu vào dự án người dùng.
 
@@ -143,7 +152,35 @@
 - Trainee không thấy golden expect/đáp án nội bộ; witness chỉ
   pass/fail. Golden là đáp án kiểm chứng, không phải tài liệu vận hành.
 
-## 7. Giới hạn FAT/modelApproved
+## 7. Model Studio, shadow và historian (P6.5.3)
+
+- **Canvas:** catalog + đơn vị đầu ra do server cấp từ một nguồn
+  `BLOCK_SPECS`; UI không import process engine/Node/server
+  (guardrail Electron). Kéo/thả và bấm palette đều thêm khối; nối
+  cổng lệch đơn vị biết chắc bị từ chối ngay, chưa biết đơn vị thì
+  cho nối tạm nhưng lưu phải qua compile server. Engineer sửa/lưu,
+  instructor/witness chỉ đọc, trainee 403 và không thấy màn.
+- **Shadow:** chỉ chạy khi có `shadow` và `enabled !== false`;
+  binding input/link đích sai loại/không tồn tại/lệch đơn vị là
+  `PRC-E012`. Shadow là component transient pha gateways, engine
+  riêng, `snapshot()` không chứa trạng thái shadow, trần bắt kịp +
+  trần công việc/bước và đếm `droppedSteps`. NaN/thiếu giá trị/
+  overflow/lỗi engine → cô lập dính `PRC-W004` tới khi etag đồ thị
+  đổi hoặc reset/restore; sim chính vẫn chạy, không chậm theo lỗi
+  shadow. Không truyền bất kỳ hàm ghi nào vào shadow — chỉ hàm đọc
+  tag/observable; link chỉ là gợi ý đã scale/offset.
+- **Historian:** CSV là dữ liệu không tin cậy — trần byte/hàng/cột/
+  ô, parser RFC4180, thời gian tăng nghiêm ngặt (ISO bắt buộc offset
+  hoặc Z), cột đã map phải số hữu hạn strict, mapping trùng cột/đích
+  hoặc lệch đơn vị là `PRC-E013`, thiếu input mapping là lỗi chứ
+  không mặc định 0. Replay bằng engine thật; chỉ số RMSE/MAE/max
+  lệch + thời điểm/bias/n; báo cáo HTML tự chứa không script/nguồn
+  ngoài, escape đầy đủ, CSV xuất chống formula injection (số âm đã
+  format không bị tiền tố). Duyệt tay của engineer chỉ ghi audit —
+  không tự `modelApproved`, không tự sửa params; fixture tổng hợp
+  không chứng minh đúng hiện trường khi X-010 chưa có.
+
+## 8. Giới hạn FAT/modelApproved
 
 - Chưa `modelApproved` (kỹ sư quá trình duyệt mô hình + dải điều kiện
   hiệu chỉnh) thì kết quả process/step-test/golden **không** là bằng
@@ -160,7 +197,7 @@
   dùng ngoài giả thiết là trách nhiệm kỹ sư, engine không tự cảnh báo
   được mọi lạm dụng.
 
-## 8. Lỗi hay gặp
+## 9. Lỗi hay gặp
 
 | Lỗi | Hậu quả | Chống |
 |---|---|---|
@@ -170,11 +207,14 @@
 | Golden sinh từ implementation | Tự chứng minh chính mình | Tính tay/đối chiếu code/hiện trường, ghi provenance |
 | Sửa expect cho xanh | Mất bằng chứng | Hash golden + cấm sửa kỳ vọng không lý do (AGENTS.md) |
 | Nhiễu không seed/không nguồn std | Không tái lập, che thiếu động học | Seed theo (seed, blockId), std có nguồn ghi mô hình |
-| Tưởng links đã ghi vào plant | FAT trên giá trị không tồn tại | Ghi rõ chưa nối sim; banner chưa modelApproved |
+| Tưởng links đã ghi vào plant | FAT trên giá trị không tồn tại | Shadow chỉ gợi ý read-only; banner chưa modelApproved; test tag thật không đổi |
+| Shadow NaN/đồ thị nặng làm chậm sim | Sim chính treo vì mô hình phụ | Cô lập `PRC-W004`, trần bắt kịp/công việc, đếm droppedSteps |
+| CSV historian chứa công thức/HTML | Injection khi mở báo cáo/bảng tính | Escape HTML/JSON, chống formula injection CSV, trần parser `PRC-E013` |
+| Duyệt historian = modelApproved | FAT trên mô hình chưa hiệu chỉnh thật | Duyệt tay chỉ audit; cổng modelApproved riêng OQ-672 |
 | Pack DSL thiếu golden vẫn cài được | Model không kiểm chứng vào dự án | Validator chặn cài/bật `PRC-E009` |
 | Alias YAML bomb trong pack | DoS parser | Chặn alias/anchor/tag/trần kích thước ở parser |
 
-## 9. Checklist tự kiểm
+## 10. Checklist tự kiểm
 
 - [ ] Khối dùng có trong catalog, ngữ nghĩa đúng docs/plans/P6.5.2.md/mục 3.2?
 - [ ] Vòng nào qua khối trạng thái, vòng nào bị `PRC-E010` — có test cả hai?
@@ -183,6 +223,9 @@
 - [ ] NaN/Infinity/overflow/trần DoS/YAML độc đều diagnostic có mã + test?
 - [ ] Golden tính tay/đối chiếu độc lập, hash khớp, sửa tay bị phát hiện?
 - [ ] Cài/bật pack chứa DSL fail golden bị chặn thật qua API/CLI, không chỉ unit?
-- [ ] UI/docs ghi chưa modelApproved, không FAT/training official, links chưa nối sim?
+- [ ] UI/docs ghi chưa modelApproved, không FAT/training official, shadow/links không ghi ngược?
+- [ ] Canvas nối lệch đơn vị bị từ chối, lưu etag qua validate server, trainee 403?
+- [ ] Shadow lỗi/NaN/DoS cô lập `PRC-W004`, snapshot không chứa shadow, droppedSteps đếm đúng?
+- [ ] Historian mapping/thời gian/đơn vị/trần/injection `PRC-E013`, RMSE tính tay khớp, duyệt tay không modelApproved?
 - [ ] Trainee không thấy golden/route process; witness không thấy expect?
 - [ ] Baseline hash 3 dự án mẫu không đổi; vắng process.yaml hành vi cũ?
