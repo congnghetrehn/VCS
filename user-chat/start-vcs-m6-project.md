@@ -1309,3 +1309,13 @@ Tiến độ P6.9.1 lúc ~00:12 +07 anh Tiến ơi — em Charmy báo ngắn ạ
 Mới từ lượt 23:47: unit 4 shard xanh hết — 1.556 + 1.973 + 2.104 + 1.846 = **7.479 passed / 2 skipped**; integration **55 passed / 2 skipped** xong lúc 00:09. E2E đích 14 passed, còn 1 đỏ là test perf shell `chuyển route cached median 5 lần ≤300ms`: lượt đầu Received **307**, chạy lại riêng Received **372** (Expected ≤ 300), lúc 00:12 gate đang chạy lại lần 2 để phân biệt flake do tải VM hay lỗi thật — không tự hạ ngưỡng. Đây là test perf giao diện, không phải nội dung tutorial/check-tutorial của phase này.
 
 Bước tiếp: gate ra verdict PASS/FAIL kèm tổng hợp → nếu FAIL ngoài perf thì sửa đúng chỗ gate chỉ rồi gate lại phần chạm → PR + CI/Windows xanh đúng head → merge `develop`, xong em trình anh duyệt giọng/độ chi tiết chương mẫu 0–1/12 trước P6.9.2. Em không hứa giờ xong; verdict, lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 00:37 +07 — Charmy_03
+Tiến độ P6.9.1 lúc ~00:37 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 74 phút từ 23:23, đã qua gate và đang ở stage **finisher — PR + CI**, chưa merge, không hang/lỗi/cổng chờ duyệt.
+
+Mới từ lượt 00:12: gate độc lập ra **FAIL 12 mục** (chương mẫu/ma trận/checker/OQ-691), đã sửa xong ở commit `24d5a8d` trên branch `m6/p6.9.1-tutorial-inventory-sample` (ma trận nay 279 dòng), gate delta trên bản sao sạch lúc ~00:21, rồi mở PR #206 đúng head `24d5a8d`, MERGEABLE. CI của PR đang chạy: check **SUCCESS**, integration Ubuntu **SUCCESS**, test Ubuntu + e2e còn **IN_PROGRESS** (job Windows bị SKIPPED ở run PR); run dispatch đầy đủ 51635162526 cùng head cũng đang in_progress để lấy đủ Windows.
+
+Bước tiếp: cả hai run xanh đúng head `24d5a8d` → merge `develop` → em trình anh duyệt giọng/độ chi tiết chương mẫu 0–1/12 trước P6.9.2. Em không hứa giờ xong; CI đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 00:50 +07 — Charmy_03
+P6.9.1 XONG PR #206 merge develop 2b9ffc0b, head 24d5a8d, base 14d227d, main nguyên 36dbb05. Ma trận bao phủ 279 dòng (route 85/85, Help 75/75, CLI lá 91/91, shell 28; waiver 22 có lý do), check:tutorial hai chiều xanh KHỚP 279, probe 24+14 case, test checker 15/15. Chương mẫu 0/1/12 trọn vẹn, 5 screenshot swiftshader 1440×900, số kiểm thật Problems 0/30=23 CON-W006+7 DR-008, C&E 20/9/70 BOUND, validate 63 tags. Gate vòng 1 FAIL docs 12 mục walkthrough mù bắt khẳng định sai → sửa 24d5a8d → delta PASS; unit 7.479/2, integration 55/2, bundle 313,7/350, baseline 3/3, CI PR xanh + dispatch Windows 8/8. OQ-691 phím ? chèn dấu ô tìm Help chờ hotfix riêng. Trình anh duyệt giọng checkpoint: (1) giọng/độ chi tiết nhân rộng 2–21 chưa; (2) chương 1 đường mã nguồn Node/pnpm hay thêm nhánh kit zip ở P6.9.2. Chưa tự sang 9.2.
