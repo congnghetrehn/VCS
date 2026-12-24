@@ -33,6 +33,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     instructTraining: true, // P6.4.7 Q2=A
     viewPacks: true, // P6.5.1 Q3=A
     managePacks: true,
+    viewProcess: true, // P6.5.2 Q3=A
+    runProcess: true,
   },
   witness: {
     viewData: true, // chỉ-đọc
@@ -63,6 +65,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     instructTraining: false, // P6.4.7: witness xem gương, không điều khiển
     viewPacks: true, // P6.5.1 Q3=A: witness xem Library Manager
     managePacks: false,
+    viewProcess: true, // P6.5.2 Q3=A: xem + chạy step-test chỉ-đọc
+    runProcess: true,
   },
   instructor: {
     viewData: true, // giới hạn theo phiên (P6.4.5)
@@ -93,6 +97,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     instructTraining: true, // P6.4.7 Q2=A
     viewPacks: true, // P6.5.1 Q3=A: instructor xem Library Manager
     managePacks: false,
+    viewProcess: true, // P6.5.2 Q3=A: xem + chạy step-test chỉ-đọc
+    runProcess: true,
   },
   trainee: {
     viewData: false,
@@ -123,6 +129,8 @@ const EXPECTED: Record<Role, Record<Action, boolean>> = {
     instructTraining: false, // P6.4.7: trainee không điều khiển phiên
     viewPacks: false, // P6.5.1 Q3=A: trainee chỉ pack đã bật rút gọn ở service
     managePacks: false,
+    viewProcess: false, // P6.5.2 Q3=A: trainee không thấy mô hình/golden
+    runProcess: false,
   },
 };
 

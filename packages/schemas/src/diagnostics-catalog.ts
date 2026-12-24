@@ -2050,6 +2050,26 @@ export const PCK_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PCK-W003': { severity: 'warning', title: 'Pack đã ghim trong lock không còn ở nguồn đã ghim', hint: 'VCS không tự rơi xuống bản nguồn khác (version/hash khác ghim). Khôi phục pack vào đúng nguồn, hoặc bật lại tường minh bản còn lại để cập nhật lock kèm audit, hoặc gỡ khỏi lock.' },
 });
 
+/** Process Model Kit + Equipment Model DSL (M6 §11.1, P6.5.2 Q1–Q3=A).
+ * PRC-E010/E011 giữ đúng nghĩa spec §11.1/§17: vòng đại số / đơn vị.
+ * Chưa modelApproved — PRC-W001 trên mọi lượt chạy. */
+export const PRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'PRC-E001': { severity: 'error', title: 'process.yaml/equipment DSL không hợp lệ (YAML/schema strict)', hint: 'Sửa theo schema strict: khóa lạ là lỗi (kiểm chính tả trường), alias/anchor/custom tag/trùng khóa bị từ chối, số phải hữu hạn (.nan/.inf không hợp lệ). Xem docs/plans/P6.5.2.md mục 3 + docs/skills/SKILL-process-modeling.md.' },
+  'PRC-E002': { severity: 'error', title: 'Tham chiếu process treo/trùng hoặc khối ngoài catalog', hint: 'Kiểm id khối/output/input không trùng, tham chiếu block.output/@EQ.obs/input:name tồn tại, cổng đầu vào đúng tên catalog, type thuộc 23 khối process-kit. Khối mới phải vào engine + catalog có test, không chế trong YAML.' },
+  'PRC-E003': { severity: 'error', title: 'Tham số khối/model không hợp lệ (thiếu/thừa/kiểu/range)', hint: 'Params lạ là lỗi; kiểm kiểu + range từng khối (tau/delay > 0, lo <= hi, on > off, ratio/effectiveness 0..1, bảng Lookup1D x tăng nghiêm ngặt). $param phải khai ở params toàn cục; duration dạng 500ms/4s/2m.' },
+  'PRC-E004': { severity: 'error', title: 'Biểu thức process/DSL không biên dịch được hoặc không thuần', hint: 'Expr/DSL chỉ dùng @vcs/expr thuần: biến đã khai (cổng/params/state/role/fault), cấm hàm history prev/rose/fell/changed/since trong đồ thị (đánh giá hai pha) và hàm lạ. Chia cho 0 cho 0 theo ngữ nghĩa SCL của expr — muốn chặn thì kiểm mẫu số trong biểu thức.' },
+  'PRC-E005': { severity: 'error', title: 'Giá trị process không hữu hạn khi chạy (NaN/Infinity/overflow)', hint: 'Run dừng tại khối/bước nêu trong thông báo, không lan giá trị hỏng. Kiểm hệ số khuếch đại vòng phản hồi, PowerLaw với flow lớn, Product/Expr tràn số, đầu vào ngoài quá lớn.' },
+  'PRC-E006': { severity: 'error', title: 'Vượt trần process chống DoS (khối/bước/thời gian/bảng)', hint: 'Trần: 500 khối, 100.000 bước, khối×bước 5.000.000, Lookup1D 1.000 điểm, StateMachine 64 trạng thái, YAML 1 MiB. Giảm duration/tăng stepMs/chia đồ thị; vượt trần không bị cắt cụt lặng.' },
+  'PRC-E007': { severity: 'error', title: 'Golden equipment DSL lệch timeline hoặc hash', hint: 'Timeline chạy thật khác expect hoặc hash canonical không khớp (sửa tay model/expect mà không cập nhật hash). Tính tay lại kỳ vọng hoặc sửa model rồi đóng gói lại kèm hash mới; không sửa expect cho xanh không lý do.' },
+  'PRC-E008': { severity: 'error', title: 'Equipment Model DSL sai ngữ nghĩa (role/state/observable/gán kiểu)', hint: 'Role DI/AI bắt buộc output expr, role đầu vào cấm output; tên role/param/state/observable/fault không trùng và không đè biến hệ thống; set chỉ gán state đã khai đúng kiểu; preset chỉ trỏ fault đã khai.' },
+  'PRC-E009': { severity: 'error', title: 'Pack chứa equipment DSL thiếu golden — chặn cài/bật', hint: 'Mỗi equipment-models/*.yaml kind equipmentModel phải kèm golden timeline + hash và validator chạy đạt khi cài/bật/nâng cấp pack. Bổ sung golden tính tay/đối chiếu độc lập rồi đóng gói lại.' },
+  'PRC-E010': { severity: 'error', title: 'Vòng đại số trong đồ thị process', hint: 'Chu trình chỉ gồm khối không trạng thái không giải được tất định. Chèn khối trạng thái có ý nghĩa vật lý vào vòng (FirstOrderLag/DeadTime/Integrator/MassBalance…) hoặc cắt vòng bằng đầu vào ngoài.' },
+  'PRC-E011': { severity: 'error', title: 'Đơn vị process thiếu hoặc lệch', hint: 'outputs[].unit bắt buộc; hai đầu vào Sum/Mixer/Switch/TemperatureMix/HeatExchanger phải cùng đơn vị khi biết; đơn vị khai phải khớp đơn vị suy được. Engine không đổi đơn vị lặng — dùng Gain hệ số tường minh để đổi (mbar/bar, t/h/kg/s).' },
+  'PRC-W001': { severity: 'warning', title: 'Mô hình quá trình chưa modelApproved — không dùng FAT/training official', hint: 'Kết quả step-test/golden chỉ tham khảo/practice cho tới khi kỹ sư quá trình duyệt mô hình + dải hiệu chỉnh. Không ghi kết quả process vào bằng chứng FAT hay chấm huấn luyện chính thức.' },
+  'PRC-W002': { severity: 'warning', title: 'Đầu vào ngoài @EQ.obs cần cấp giá trị khi chạy, đơn vị chưa kiểm tĩnh', hint: 'Validate tĩnh không có giá trị/đơn vị observable thiết bị; cấp giá trị qua step-test/API/CLI --input và đối chiếu đơn vị bằng review. Chạy thiếu giá trị là lỗi, không mặc định 0 lặng.' },
+  'PRC-W003': { severity: 'warning', title: 'MassBalance chạm kẹp capacity/0 — khối lượng thừa/thiếu bị cắt', hint: 'Mức chạm trần/sàn nên phần dòng vượt bị cắt khỏi mô hình. Kiểm capacity/dòng vào-ra; nếu tràn thật là hiện tượng cần mô hình, thêm khối/đầu ra tràn tường minh thay vì để kẹp lặng.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck
