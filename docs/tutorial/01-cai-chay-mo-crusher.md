@@ -4,7 +4,8 @@
 
 - [Bạn sẽ làm được gì](#bạn-sẽ-làm-được-gì)
 - [Khái niệm trong 5 phút](#khái-niệm-trong-5-phút)
-- [Làm theo từng bước](#làm-theo-từng-bước)
+- [Chọn đường: mã nguồn hay bộ training offline (kit zip)](#chọn-đường-mã-nguồn-hay-bộ-training-offline-kit-zip)
+- [Làm theo từng bước (đường mã nguồn)](#làm-theo-từng-bước-đường-mã-nguồn)
 - [Kết quả phải thấy](#kết-quả-phải-thấy)
 - [Checkpoint](#checkpoint)
 - [Nếu không giống hình](#nếu-không-giống-hình)
@@ -22,13 +23,13 @@
 
 ## Bạn sẽ làm được gì
 
-Bạn chạy được VCS theo đúng hình thức bàn giao hiện tại — server cục
-bộ từ **mã nguồn + Node/pnpm** + trình duyệt, chưa có
-installer/Electron. Đường kit zip đóng sẵn `node.exe` (bản chép đi
-máy rig không internet) **chưa thuộc chương này**: chương này không
-có bước tải/giải nén kit, và việc tutorial có dạy đường kit hay
-không là điểm chủ sản phẩm xác nhận ở checkpoint duyệt giọng chương
-mẫu — chưa chốt thì không tự suy ra bước kit. Bạn mở dự án
+Bạn chạy được VCS theo một trong hai đường: **mã nguồn + Node/pnpm**
+(máy có internet, đúng commit đóng băng của tutorial) hoặc **bộ
+training offline dạng kit zip** (máy không internet, không cài
+Node/pnpm — mục riêng ngay dưới đây phân biệt rõ kit hiện hành đã có
+gì và bộ đầy đủ sẽ có gì). Chưa có installer/Electron. Hai đường hội
+tụ tại cùng một checkpoint: mở crusher-sequence và đọc đúng trạng
+thái ban đầu. Bạn mở dự án
 mẫu crusher-sequence, đọc đúng trạng thái ban đầu
 **Controller: IDLE · Problems: 0 error · 30 warning**, và chỉ được
 từng vùng giao diện: thanh trên, sim bar, menu 6 nhóm workflow, dock
@@ -65,7 +66,107 @@ Thiết kế & dữ liệu · Điều khiển & mô phỏng · Kiểm chứng & 
 lại; **3D Twin** nằm ở Điều khiển & mô phỏng vì twin quan sát trạng
 thái đang chạy, dù twin chỉ đọc và không điều khiển thiết bị.
 
-## Làm theo từng bước
+## Chọn đường: mã nguồn hay bộ training offline (kit zip)
+
+**Bộ training offline** là một zip phát cho học viên không internet,
+gồm bốn phần: (a) webapp chạy không cần cài Node/pnpm (`node.exe`
+portable + file `.bat` double-click), (b) tutorial đi kèm (Markdown +
+PDF khi có), (c) project mẫu crusher-sequence + hello-tags +
+motor-interlock đúng phiên bản, (d) `training-data/` — mọi
+file/data/list cần khi làm theo tutorial (manifest ở
+[training-data.md](training-data.md)) — kèm README checklist bắt đầu
+nhanh và `MANIFEST.yaml` ghi phiên bản app/commit đóng băng, phiên
+bản tutorial, ngày đóng, SHA256 từng phần chính.
+
+Nói thẳng mức hiện tại: **kit đang lưu hành**
+(`vcs-webapp-kit-2026-12-24.zip`, đóng từ develop `535e471` ngày
+2026-12-24) là **tiền thân chỉ webapp**, chưa phải bộ training đầy
+đủ. Bộ đầy đủ theo cấu trúc trên đóng ở phase P6.9.4 khi tutorial đủ
+chương 0–21 + PDF. Bảng dưới đây là bằng chứng listing thật của kit
+hiện hành — đừng suy ra kit hiện tại có thứ ở cột "Sẽ có".
+
+| Thành phần | ĐÃ CÓ trong kit hiện hành (`535e471`) | SẼ CÓ ở bộ training P6.9.4 |
+|---|---|---|
+| Webapp offline | `node.exe` v22.14.0, `app/` (server/CLI/web đã build, `templates/`, `examples/`), `chay-crusher.bat`, `chay-pid-loop.bat`, `chay-workspace.bat`, `logs/` | Build đúng commit đóng băng của tutorial, ghi trong `MANIFEST.yaml` |
+| Project mẫu | crusher-sequence, pid-loop, hello-tags trong `app/examples/` | Thêm motor-interlock, đủ bốn mẫu đúng phiên bản |
+| Tutorial | **Không có** — đọc tutorial từ repo/bản in riêng | `tutorial/` Markdown + PDF cùng nguồn + ảnh |
+| Training-data | **Không có** | `training-data/` theo chương + manifest |
+| Checklist/manifest | `README.md` của kit (giải nén/chạy/lỗi thường gặp/cập nhật) | README checklist bắt đầu nhanh + `MANIFEST.yaml` checksum |
+| Cập nhật | `cap-nhat-va-chay.bat` (copy sang máy internet có repo, xem dưới) | Giữ nguyên cơ chế, ghi rõ trong checklist |
+
+Ba lệch phải biết trước khi học bằng kit hiện hành:
+
+1. Kit cũ hơn commit đóng băng của tutorial (`535e471` so với
+   `14d227d`, cách nhau 72 commit): giao diện kit **chưa có menu 6
+   nhóm workflow** của chương này và nhãn/ảnh trong tutorial có thể
+   lệch so với màn hình kit. Học khái niệm và số liệu cốt lõi vẫn
+   được; đối chiếu nhãn từng nút thì dùng đường mã nguồn.
+2. Kit đóng trước bản sửa Problems của dự án mẫu, nên số Problems
+   trên crusher trong kit **có thể khác** checkpoint 0 error/30
+   warning của tutorial. Thấy khác thì ghi lại mã + số lượng, đừng
+   tự sửa dự án mẫu trong kit cho khớp số.
+3. Kit không kèm binary sidecar rung nên intake `.zap21` (chương 7)
+   không dùng được trong kit; server báo rõ trạng thái đó. Kit chỉ
+   nghe `127.0.0.1`, không nối PLCSIM/PLC/SCADA thật, không mở LAN.
+
+**Đi đường kit hiện hành** (máy Windows không internet):
+
+1. Giải nén toàn bộ zip ra ổ local ngắn, không khoảng trắng, ví dụ
+   `C:\vcs-webapp-kit` (trong zip đã có sẵn thư mục gốc đó). Đừng
+   giải nén lên ổ mạng, đừng giải nén đè kit cũ (đổi tên/xóa kit cũ
+   trước), đừng double-click `.bat` khi còn ở trong cửa sổ zip. Sau
+   giải nén khoảng 241 MB.
+2. Double-click `chay-crusher.bat`. Cửa sổ console in banner
+   `VCS Webapp Kit offline 2026-12-24`, dòng
+   `Ban webapp: develop 535e471 (PR #199, P6.5.2)` và kiểm tra Node
+   in `v22.14.0`. Nếu SmartScreen hỏi: **More info → Run anyway**;
+   antivirus hỏi thì **Allow** đúng file `node.exe` trong kit, đừng
+   tắt antivirus.
+3. Chờ vài giây: console in log JSON có dòng chứa
+   `"msg":"Server listening at http://127.0.0.1:4170"` và trình
+   duyệt **tự mở** `http://127.0.0.1:4170`. Sau khoảng 30 giây chưa
+   tự mở thì mở tay địa chỉ đó. Giữ nguyên cửa sổ console — đóng là
+   dừng server; log ghi đồng thời ra `logs\server-<ngày-giờ>.log`.
+   Dừng server: Ctrl+C trong console (hỏi
+   `Terminate batch job (Y/N)?` thì gõ `Y` rồi Enter) hoặc đóng cửa
+   sổ. Mỗi lúc chỉ một server ở cổng 4170: muốn mở
+   `chay-workspace.bat` (workspace trống tự tạo dự án, chương 2) hay
+   `chay-pid-loop.bat` (bài phụ PID) thì dừng server cũ trước.
+4. Trong trình duyệt, mở Crusher Sequence rồi nhảy tới bước 7 của
+   đường mã nguồn dưới đây để tour giao diện — nhớ ba lệch ở trên khi
+   đối chiếu nhãn/Problems. Checkpoint hội tụ của hai đường là mục
+   Checkpoint cuối chương, với ngoại lệ Problems/nhãn đã ghi cho kit.
+
+Mức bằng chứng, nói đúng: tổ hợp `node.exe` Windows + thư viện native
+SQLite + các file `.bat` của kit hiện hành **chưa chạy trên Windows
+thật** tại thời điểm đóng kit (README kit ghi rõ; phần đã kiểm là
+build + chạy server từ bản giải nén trên VM Linux với Node Linux).
+Lần chạy đầu trên máy Windows của bạn chính là phép kiểm đó; lỗi thì
+chụp cửa sổ console trước khi đóng, gửi kèm file log mới nhất trong
+`logs\`.
+
+**Cập nhật bản mới trên máy có internet + repo** (không áp dụng cho
+máy offline): copy `cap-nhat-va-chay.bat` từ kit vào gốc thư mục clone
+repo (cạnh `.git`, ví dụ `C:\vcs-test\`), double-click một lần dùng
+mãi. Nó chạy trọn chuỗi 5 bước in trên console: chuyển nhánh
+`develop` → `git pull --ff-only` → in commit đang đứng →
+`pnpm install --frozen-lockfile` → build giao diện web → chạy server
+crusher và mở `http://127.0.0.1:4170`. Bước nào lỗi nó dừng ngay tại
+bước đó; nó **không bao giờ tự reset/stash/force** cây làm việc của
+bạn. Chạy file này trong thư mục kit offline sẽ báo không thấy `.git`
+rồi dừng — đó là đúng thiết kế. Máy internet chưa có pnpm: cài Node
+22 rồi chạy `corepack enable` và
+`corepack prepare pnpm@10.15.0 --activate` trước.
+
+Giới hạn tái tạo: repo hiện **chưa có script đóng kit** — kit hiện
+hành đóng tay một lần, không tái tạo được từ develop hiện tại bằng
+một lệnh. Script đóng gói tái tạo + manifest/checksum + verify giải
+nén bản sạch thuộc P6.9.4 theo spec ở `docs/plans/P6.9.2.md` mục 7;
+chương này không hứa kit mới theo lịch nào khác.
+
+**Đi đường mã nguồn** thì làm tiếp các bước đánh số dưới đây.
+
+## Làm theo từng bước (đường mã nguồn)
 
 Mở terminal tại thư mục gốc mã nguồn VCS (thư mục chứa
 `package.json` và `examples/`). Mọi lệnh dưới đây chạy từ đó. Nếu máy
@@ -285,7 +386,8 @@ mọi lệnh.
     trong ô nhập — nhưng biết trước lỗi đã ghi nhận của bản này
     (OQ-691): nhấn **?** mở panel đồng thời **chèn luôn dấu `?` vào
     ô tìm kiếm** của panel, nên danh sách kết quả lọc theo "?" và
-    che mất chủ đề màn hiện tại; **xóa dấu `?` trong ô tìm** (phím
+    danh sách kết quả lọc theo dấu `?` nên chủ đề của màn hiện tại
+    không còn hiện trong kết quả; **xóa dấu `?` trong ô tìm** (phím
     Backspace) là thấy lại đúng chủ đề. Mở bằng **?** rồi Esc thì
     tiêu điểm về thân trang (body), không về nút **Trợ giúp** — chỉ
     mở bằng nút mới trả tiêu điểm về nút. Học chương này cứ mở bằng
@@ -354,6 +456,11 @@ Problems; FAT thật cũng đọc Problems theo đúng kỷ luật này.
 - [ ] Thanh trạng thái ghi `Controller: IDLE` và
   `Problems: 0 error · 30 warning`; sim bar ghi
   `Thời gian mô phỏng: 00:00.000`, `Số bước: 0`.
+- [ ] Nếu đi đường kit: bạn giải nén ở ổ local không khoảng trắng,
+  chạy `chay-crusher.bat`, trình duyệt mở `http://127.0.0.1:4170`,
+  và bạn nêu được ba lệch của kit hiện hành so với tutorial (menu
+  chưa 6 nhóm, Problems có thể khác 0/30, không intake rung) cùng
+  mức bằng chứng Windows thật chưa chạy.
 - [ ] Bạn chỉ được Thư viện ở nhóm Thiết kế & dữ liệu, 3D Twin ở
   nhóm Điều khiển & mô phỏng (cuộn menu trái hoặc gõ lọc trong
   Ctrl+K), và mở/đóng được dock Problems, Event log, Jobs, command
