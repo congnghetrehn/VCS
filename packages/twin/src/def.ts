@@ -216,7 +216,19 @@ export function filterTwinDiagnosticsForRole(
   def: TwinDef | undefined,
   role: Role,
 ): Diagnostic[] {
-  if (canSeeTwinInternal(role) || def === undefined) return [...diagnostics];
+  if (canSeeTwinInternal(role)) return [...diagnostics];
+  if (def === undefined) {
+    // Def hỏng: message parse có thể chứa id node internal/snippet
+    // YAML (internalNote) mà không biết id nào để lọc — vai thấp chỉ
+    // nhận mã + thông báo chung, chi tiết dành engineer/instructor.
+    return diagnostics.map((d) =>
+      twinDiag(
+        d.code,
+        'twin.yaml/model không hợp lệ — chi tiết chẩn đoán chỉ engineer/instructor xem (lọc nội dung internal)',
+        d.file,
+      ),
+    );
+  }
   const internalIds = def.nodes.filter((n) => n.internal === true).map((n) => n.id);
   if (internalIds.length === 0) return [...diagnostics];
   return diagnostics.filter(

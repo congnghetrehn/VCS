@@ -481,3 +481,408 @@ describe('validatePackTwinContent', () => {
     expect(codes(ghostNode)).toContain('TWN-E005');
   });
 });
+
+describe('validateGlb — gate độc lập P6.6.1 (probe đối kháng)', () => {
+  it('extension lén trong bufferView/node không khai extensionsUsed -> TWN-E003', () => {
+    const meshopt = validateGlb(
+      triangleGlb({
+        bufferViews: [
+          {
+            buffer: 0,
+            byteOffset: 0,
+            byteLength: 36,
+            extensions: {
+              EXT_meshopt_compression: {
+                buffer: 0, byteOffset: 0, byteLength: 36, byteStride: 12, count: 3, mode: 'ATTRIBUTES',
+              },
+            },
+          },
+          { buffer: 0, byteOffset: 36, byteLength: 6 },
+        ],
+      }),
+      'models/meshopt-hidden.glb',
+    );
+    expect(meshopt.ok).toBe(false);
+    expect(codes(meshopt.diagnostics)).toContain('TWN-E003');
+    const instancing = validateGlb(
+      triangleGlb({
+        nodes: [
+          {
+            name: 'M01_Body',
+            mesh: 0,
+            extensions: { EXT_mesh_gpu_instancing: { attributes: { TRANSLATION: 0 } } },
+          },
+        ],
+      }),
+      'models/instancing-hidden.glb',
+    );
+    expect(instancing.ok).toBe(false);
+    expect(codes(instancing.diagnostics)).toContain('TWN-E003');
+    const nonString = validateGlb(
+      triangleGlb({ extensionsRequired: [123] }),
+      'models/ext-type.glb',
+    );
+    expect(nonString.ok).toBe(false);
+  });
+  it('số 1e999 (Infinity) trong material -> TWN-E003', () => {
+    const glb = triangleGlb({
+      materials: [{ pbrMetallicRoughness: { metallicFactor: 0.5 } }],
+    });
+    const jsonLen = glb.readUInt32LE(12);
+    const jsonText = glb.subarray(20, 20 + jsonLen).toString('utf8');
+    const evilText = jsonText.replace('0.5', '1e999');
+    const bin = glb.subarray(20 + jsonLen + 8);
+    const jsonBuf = pad4(Buffer.from(evilText, 'utf8'), 0x20);
+    const total = 12 + 8 + jsonBuf.length + 8 + bin.length;
+    const out = Buffer.alloc(total);
+    out.write('glTF', 0, 'latin1');
+    out.writeUInt32LE(2, 4);
+    out.writeUInt32LE(total, 8);
+    out.writeUInt32LE(jsonBuf.length, 12);
+    out.write('JSON', 16, 'latin1');
+    jsonBuf.copy(out, 20);
+    const binOff = 20 + jsonBuf.length;
+    out.writeUInt32LE(bin.length, binOff);
+    out.write('BIN\0', binOff + 4, 'latin1');
+    bin.copy(out, binOff + 8);
+    const result = validateGlb(out, 'models/inf.glb');
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E003');
+  });
+  it('accessor không bufferView count khổng lồ -> TWN-E004 cấp phát renderer', () => {
+    const result = validateGlb(
+      triangleGlb({
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+          { componentType: 5126, count: 100_000_000, type: 'VEC4' },
+        ],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0, COLOR_0: 2 }, indices: 1 }] }],
+      }),
+      'models/zero-accessor.glb',
+    );
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E004');
+  });
+  it('attribute count lệch POSITION / NORMAL NaN / type sai -> TWN-E003', () => {
+    const countMismatch = validateGlb(
+      triangleGlb({
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+          { bufferView: 0, componentType: 5126, count: 1, type: 'VEC3' },
+        ],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 2 }, indices: 1 }] }],
+      }),
+      'models/normal-count.glb',
+    );
+    expect(countMismatch.ok).toBe(false);
+    const typeMismatch = validateGlb(
+      triangleGlb({
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+          { bufferView: 0, componentType: 5126, count: 3, type: 'SCALAR' },
+        ],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 2 }, indices: 1 }] }],
+      }),
+      'models/normal-type.glb',
+    );
+    expect(typeMismatch.ok).toBe(false);
+    // NORMAL riêng bufferView chứa NaN (bin: pos36 + normal36 + idx6).
+    const positions = Buffer.alloc(36);
+    [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((v, i) => positions.writeFloatLE(v, i * 4));
+    const normals = Buffer.alloc(36);
+    normals.writeFloatLE(Number.NaN, 0);
+    const indices = Buffer.alloc(6);
+    [0, 1, 2].forEach((v, i) => indices.writeUInt16LE(v, i * 2));
+    const nanNormal = validateGlb(
+      makeGlb(
+        {
+          asset: { version: '2.0' },
+          scene: 0,
+          scenes: [{ nodes: [0] }],
+          nodes: [{ name: 'M01_Body', mesh: 0 }],
+          meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 2 }, indices: 1 }] }],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 2, componentType: 5123, count: 3, type: 'SCALAR' },
+            { bufferView: 1, componentType: 5126, count: 3, type: 'VEC3' },
+          ],
+          bufferViews: [
+            { buffer: 0, byteOffset: 0, byteLength: 36 },
+            { buffer: 0, byteOffset: 36, byteLength: 36 },
+            { buffer: 0, byteOffset: 72, byteLength: 6 },
+          ],
+          buffers: [{ byteLength: 78 }],
+        },
+        Buffer.concat([positions, normals, indices, Buffer.alloc(2)]),
+      ),
+      'models/normal-nan.glb',
+    );
+    expect(nanNormal.ok).toBe(false);
+    expect(codes(nanNormal.diagnostics)).toContain('TWN-E003');
+  });
+  it('POSITION thiếu min/max + offset không căn -> TWN-E003', () => {
+    const noBounds = validateGlb(
+      triangleGlb({
+        accessors: [
+          { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3' },
+          { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+        ],
+      }),
+      'models/no-bounds.glb',
+    );
+    expect(noBounds.ok).toBe(false);
+    const bin = Buffer.alloc(44);
+    [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((v, i) => bin.writeFloatLE(v, 2 + i * 4));
+    [0, 1, 2].forEach((v, i) => bin.writeUInt16LE(v, 38 + i * 2));
+    const misaligned = validateGlb(
+      makeGlb(
+        {
+          asset: { version: '2.0' },
+          scene: 0,
+          scenes: [{ nodes: [0] }],
+          nodes: [{ name: 'M01_Body', mesh: 0 }],
+          meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+          accessors: [
+            { bufferView: 0, byteOffset: 2, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+          ],
+          bufferViews: [
+            { buffer: 0, byteOffset: 0, byteLength: 38 },
+            { buffer: 0, byteOffset: 38, byteLength: 6 },
+          ],
+          buffers: [{ byteLength: 44 }],
+        },
+        bin,
+      ),
+      'models/misaligned.glb',
+    );
+    expect(misaligned.ok).toBe(false);
+    expect(codes(misaligned.diagnostics)).toContain('TWN-E003');
+  });
+  it('node lặp mesh nhân bản tam giác vẽ vượt trần -> TWN-E004 drawn', () => {
+    const nodes = Array.from({ length: 10 }, (_v, i) => ({ name: `N${String(i)}`, mesh: 0 }));
+    const result = validateGlb(
+      triangleGlb({ nodes, scenes: [{ nodes: nodes.map((_v, i) => i) }] }),
+      'models/repeat.glb',
+      { maxTriangles: 5 },
+    );
+    // Định nghĩa 1 tam giác <= trần 5, vẽ thật 10 node x 1 = 10 > 5.
+    expect(result.stats?.triangles).toBe(1);
+    expect(result.stats?.drawnTriangles).toBe(10);
+    expect(result.ok).toBe(false);
+    expect(codes(result.diagnostics)).toContain('TWN-E004');
+  });
+  it('primitive vượt trần + scene rỗng/root-child trùng -> chặn', () => {
+    const manyPrim = validateGlb(
+      triangleGlb({
+        meshes: [
+          {
+            primitives: Array.from({ length: 6 }, () => ({
+              attributes: { POSITION: 0 },
+              indices: 1,
+            })),
+          },
+        ],
+      }),
+      'models/prims.glb',
+      { maxPrimitives: 5 },
+    );
+    expect(manyPrim.ok).toBe(false);
+    expect(codes(manyPrim.diagnostics)).toContain('TWN-E004');
+    const rootChild = validateGlb(
+      triangleGlb({
+        nodes: [
+          { name: 'M01_Body', mesh: 0 },
+          { name: 'Parent', children: [0] },
+        ],
+        scenes: [{ nodes: [0, 1] }],
+      }),
+      'models/root-child.glb',
+    );
+    expect(rootChild.ok).toBe(false);
+    const noScene = validateGlb(triangleGlb({ scenes: [], scene: undefined }), 'models/no-scene.glb');
+    expect(noScene.ok).toBe(false);
+  });
+  it('animation input/output lệch + IBM count lệch joints -> TWN-E003', () => {
+    const positions = Buffer.alloc(36);
+    [0, 0, 0, 1, 0, 0, 0, 1, 0].forEach((v, i) => positions.writeFloatLE(v, i * 4));
+    const indices = Buffer.alloc(6);
+    [0, 1, 2].forEach((v, i) => indices.writeUInt16LE(v, i * 2));
+    const animIn = Buffer.alloc(12);
+    [0, 0.5, 1].forEach((v, i) => animIn.writeFloatLE(v, i * 4));
+    const bin = Buffer.concat([positions, indices, Buffer.alloc(2), animIn, Buffer.alloc(24), Buffer.alloc(128)]);
+    const base = {
+      asset: { version: '2.0' },
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ name: 'M01_Body', mesh: 0 }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: 36 },
+        { buffer: 0, byteOffset: 36, byteLength: 6 },
+        { buffer: 0, byteOffset: 44, byteLength: 12 },
+        { buffer: 0, byteOffset: 56, byteLength: 24 },
+        { buffer: 0, byteOffset: 80, byteLength: 128 },
+      ],
+      buffers: [{ byteLength: bin.length }],
+    };
+    const animBad = validateGlb(
+      makeGlb(
+        {
+          ...base,
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+            { bufferView: 2, componentType: 5126, count: 3, type: 'SCALAR', min: [0], max: [1] },
+            { bufferView: 3, componentType: 5126, count: 2, type: 'VEC3' },
+          ],
+          animations: [
+            {
+              channels: [{ sampler: 0, target: { node: 0, path: 'translation' } }],
+              samplers: [{ input: 2, output: 3 }],
+            },
+          ],
+        },
+        bin,
+      ),
+      'models/anim-bad.glb',
+    );
+    expect(animBad.ok).toBe(false);
+    const ibmBad = validateGlb(
+      makeGlb(
+        {
+          ...base,
+          nodes: [{ name: 'M01_Body', mesh: 0, skin: 0 }],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [1, 1, 0] },
+            { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+            { bufferView: 4, componentType: 5126, count: 2, type: 'MAT4' },
+          ],
+          skins: [{ joints: [0], inverseBindMatrices: 2 }],
+        },
+        bin,
+      ),
+      'models/ibm-bad.glb',
+    );
+    expect(ibmBad.ok).toBe(false);
+  });
+  it('binding không lộ tên GLB internal; def hỏng lọc message chung cho trainee', () => {
+    const parsed = parseTwinDef(
+      [
+        'version: 1',
+        'scene: {model: twin/models/motor.glb}',
+        'nodes:',
+        '  - {id: PUB01, modelNode: KhongCo, equipment: M01}',
+        '  - {id: SECRET01, internal: true, internalNote: bi-mat, modelNode: SecretBody, equipment: KHONG_TON_TAI}',
+        '',
+      ].join('\n'),
+    );
+    expect(parsed.def).toBeDefined();
+    if (parsed.def === undefined) return;
+    const catalog: TwinCatalog = { tags: [], equipment: [{ id: 'M01' }], alarms: [] };
+    const stats = {
+      bytes: 1, triangles: 1, vertices: 3, textures: 0, texturePixels: 0, images: 0,
+      glbNodes: 2, meshes: 1, primitives: 1, materials: 0, animations: 0,
+      drawnTriangles: 1, drawnVertices: 0, nodeTriangles: { SecretBody: 1 },
+      nodeNames: ['M01_Body', 'SecretBody'], duplicateNodeNames: [],
+    };
+    const trainee = filterTwinDiagnosticsForRole(
+      resolveTwinBindings(parsed.def, catalog, stats),
+      parsed.def,
+      'trainee',
+    );
+    const joined = trainee.map((d) => d.message).join(' | ');
+    expect(joined).not.toContain('SECRET01');
+    expect(joined).not.toContain('SecretBody');
+    const dup = parseTwinDef(
+      [
+        'version: 1',
+        'scene: {model: twin/models/motor.glb}',
+        'nodes:',
+        '  - {id: SECRET01, internal: true, internalNote: bi-mat, decorative: true}',
+        '  - {id: SECRET01, internal: true, decorative: true}',
+        '',
+      ].join('\n'),
+    );
+    expect(dup.def).toBeUndefined();
+    const filtered = filterTwinDiagnosticsForRole(dup.diagnostics, undefined, 'trainee');
+    expect(filtered.some((d) => d.message.includes('SECRET01'))).toBe(false);
+    const engineer = filterTwinDiagnosticsForRole(dup.diagnostics, undefined, 'engineer');
+    expect(engineer.some((d) => d.message.includes('SECRET01'))).toBe(true);
+  });
+  it('twin node lặp clone subtree lớn vượt ngân sách drawn -> TWN-E004', () => {
+    const nodesYaml = Array.from(
+      { length: 2000 },
+      (_v, i) => `  - {id: N${String(i)}, modelNode: BigBody, equipment: M01}`,
+    ).join('\n');
+    const parsed = parseTwinDef(
+      `version: 1\nscene: {model: twin/models/motor.glb}\nnodes:\n${nodesYaml}\n`,
+    );
+    expect(parsed.def).toBeDefined();
+    if (parsed.def === undefined) return;
+    const catalog: TwinCatalog = { tags: [], equipment: [{ id: 'M01' }], alarms: [] };
+    const stats = {
+      bytes: 1, triangles: 900_000, vertices: 3, textures: 0, texturePixels: 0, images: 0,
+      glbNodes: 1, meshes: 1, primitives: 1, materials: 0, animations: 0,
+      drawnTriangles: 900_000, drawnVertices: 0, nodeTriangles: { BigBody: 900_000 },
+      nodeNames: ['BigBody'], duplicateNodeNames: [],
+    };
+    const diags = resolveTwinBindings(parsed.def, catalog, stats);
+    expect(codes(diags)).toContain('TWN-E004');
+  });
+});
+
+describe('validateGlb — JSON duplicate key (gate P6.6.1)', () => {
+  it('khóa trùng thường + trùng qua escape unicode -> TWN-E003; chuỗi chứa ngoặc hợp lệ qua', () => {
+    const glb = triangleGlb({ extras: { note: '{"asset":1} "quoted" [x]' } });
+    expect(validateGlb(glb, 'models/braces.glb').ok).toBe(true);
+    const jsonLen = glb.readUInt32LE(12);
+    const jsonText = glb.subarray(20, 20 + jsonLen).toString('utf8');
+    const bin = glb.subarray(20 + jsonLen + 8);
+    const rebuild = (text: string): Buffer => {
+      const jsonBuf = pad4(Buffer.from(text, 'utf8'), 0x20);
+      const total = 12 + 8 + jsonBuf.length + 8 + bin.length;
+      const out = Buffer.alloc(total);
+      out.write('glTF', 0, 'latin1');
+      out.writeUInt32LE(2, 4);
+      out.writeUInt32LE(total, 8);
+      out.writeUInt32LE(jsonBuf.length, 12);
+      out.write('JSON', 16, 'latin1');
+      jsonBuf.copy(out, 20);
+      const binOff = 20 + jsonBuf.length;
+      out.writeUInt32LE(bin.length, binOff);
+      out.write('BIN\0', binOff + 4, 'latin1');
+      bin.copy(out, binOff + 8);
+      return out;
+    };
+    const dup = rebuild(jsonText.replace('"asset"', '"asset":{"version":"1.0"},"asset"'));
+    expect(validateGlb(dup, 'models/dup.glb').ok).toBe(false);
+    const dupEscaped = rebuild(
+      jsonText.replace('"asset"', '"\\u0061sset":{"version":"1.0"},"asset"'),
+    );
+    const escapedResult = validateGlb(dupEscaped, 'models/dup-escaped.glb');
+    expect(escapedResult.ok).toBe(false);
+    expect(codes(escapedResult.diagnostics)).toContain('TWN-E003');
+  });
+});
+
+describe('validateGlb — chuỗi node sâu (gate P6.6.1)', () => {
+  it('chuỗi 5000 node (trần) không ném RangeError, drawn đúng 1', () => {
+    const count = 5000;
+    const nodes = Array.from({ length: count }, (_v, i) => ({
+      name: `N${String(i)}`,
+      ...(i === count - 1 ? { mesh: 0 } : {}),
+      ...(i < count - 1 ? { children: [i + 1] } : {}),
+    }));
+    const result = validateGlb(
+      triangleGlb({ nodes, scenes: [{ nodes: [0] }] }),
+      'models/chain.glb',
+    );
+    expect(result.ok).toBe(true);
+    expect(result.stats?.drawnTriangles).toBe(1);
+    expect(result.stats?.nodeNames).toHaveLength(count);
+  });
+});

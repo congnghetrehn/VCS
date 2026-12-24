@@ -9,11 +9,13 @@ export {
   MAX_GLB_ANIMATIONS,
   MAX_GLB_BUFFER_VIEWS,
   MAX_GLB_BYTES,
+  MAX_GLB_DRAWN_VERTICES,
   MAX_GLB_IMAGES,
   MAX_GLB_JSON_BYTES,
   MAX_GLB_MATERIALS,
   MAX_GLB_MESHES,
   MAX_GLB_NODES,
+  MAX_GLB_PRIMITIVES,
   MAX_GLB_SKINS,
   MAX_GLB_TEXTURES,
   MAX_GLB_TRIANGLES,
@@ -42,7 +44,7 @@ export {
   twinNodesForRole,
 } from './def.js';
 export type { ParseTwinDefResult, TwinModelRef } from './def.js';
-export { resolveTwinBindings } from './binding.js';
+export { estimateTwinDrawnTriangles, resolveTwinBindings } from './binding.js';
 export type {
   TwinCatalog,
   TwinCatalogAlarm,

@@ -136,7 +136,20 @@ export async function mountTwinScene(
   scene.add(grid);
 
   const loader = new GLTFLoader();
-  const gltf = await loader.parseAsync(modelBytes, '');
+  let gltf: Awaited<ReturnType<GLTFLoader['parseAsync']>>;
+  try {
+    gltf = await loader.parseAsync(modelBytes, '');
+  } catch (err) {
+    // Mount hỏng không để lại canvas/WebGL context treo: đóng màn/
+    // thử lại nhiều lần không cạn context của trình duyệt.
+    controls.dispose();
+    grid.geometry.dispose();
+    (grid.material as THREE.Material).dispose();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    renderer.domElement.remove();
+    throw err;
+  }
   scene.add(gltf.scene);
 
   // Chỉ số object GLB theo tên (validator server đã chặn binding
@@ -170,7 +183,10 @@ export async function mountTwinScene(
 
   for (const [key, nodes] of groups) {
     const source = key === 'procedural-box' ? undefined : byName.get(key);
-    if (nodes.length >= 2 && (source === undefined || isMesh(source))) {
+    const sourceSkinned =
+      source !== undefined &&
+      (source as { isSkinnedMesh?: boolean }).isSkinnedMesh === true;
+    if (nodes.length >= 2 && (source === undefined || (isMesh(source) && !sourceSkinned))) {
       // InstancedMesh: một draw call cho cả nhóm lặp, màu theo instance.
       const geometry =
         source !== undefined && isMesh(source)
@@ -183,28 +199,42 @@ export async function mountTwinScene(
       const matrix = new THREE.Matrix4();
       const quaternion = new THREE.Quaternion();
       const euler = new THREE.Euler();
+      // Transform nguồn GLB (vị trí/xoay/scale world, vd model mm
+      // scale 0.001) là nền instance; transform node twin ghi đè
+      // từng thành phần khi khai — không bỏ scale nguồn lặng.
+      const sourcePos = new THREE.Vector3();
+      const sourceQuat = new THREE.Quaternion();
+      const sourceScale = new THREE.Vector3(1, 1, 1);
+      if (source !== undefined) {
+        source.updateWorldMatrix(true, false);
+        source.matrixWorld.decompose(sourcePos, sourceQuat, sourceScale);
+      }
       nodes.forEach((node, index) => {
         const position = node.transform?.position;
         const base =
           position !== undefined
             ? new THREE.Vector3(position[0], position[1], position[2])
             : source !== undefined
-              ? source.getWorldPosition(new THREE.Vector3()).add(
-                  new THREE.Vector3(index * 2.5, 0, 0),
-                )
+              ? sourcePos.clone().add(new THREE.Vector3(index * 2.5, 0, 0))
               : new THREE.Vector3(index * 2.5 - (nodes.length - 1) * 1.25, 0.5, 0);
         const rotation = node.transform?.rotationDeg;
-        euler.set(
-          THREE.MathUtils.degToRad(rotation?.[0] ?? 0),
-          THREE.MathUtils.degToRad(rotation?.[1] ?? 0),
-          THREE.MathUtils.degToRad(rotation?.[2] ?? 0),
-        );
-        quaternion.setFromEuler(euler);
+        if (rotation !== undefined) {
+          euler.set(
+            THREE.MathUtils.degToRad(rotation[0]),
+            THREE.MathUtils.degToRad(rotation[1]),
+            THREE.MathUtils.degToRad(rotation[2]),
+          );
+          quaternion.setFromEuler(euler);
+        } else {
+          quaternion.copy(sourceQuat);
+        }
         const scale = node.transform?.scale;
         matrix.compose(
           base,
           quaternion,
-          new THREE.Vector3(scale?.[0] ?? 1, scale?.[1] ?? 1, scale?.[2] ?? 1),
+          scale !== undefined
+            ? new THREE.Vector3(scale[0], scale[1], scale[2])
+            : sourceScale.clone(),
         );
         instanced.setMatrixAt(index, matrix);
         instanced.setColorAt(index, new THREE.Color(node.colors.unknown));
@@ -282,13 +312,37 @@ export async function mountTwinScene(
     }
     return pickNodeByObject.get(hit.object) ?? null;
   };
-  const onPointerMove = (event: PointerEvent): void => {
+  // Raycast geometry lớn (tới 1M tam giác) mỗi pointermove là đóng
+  // băng UI: throttle 50 ms + trailing event cuối thắng.
+  let lastPickAt = 0;
+  let pendingHover: PointerEvent | null = null;
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  const applyHover = (event: PointerEvent): void => {
+    lastPickAt = performance.now();
     const nodeId = pickAt(event);
     if (nodeId !== hovered) {
       hovered = nodeId;
       renderer.domElement.style.cursor = nodeId === null ? '' : 'pointer';
     }
     callbacks.onHover(nodeId, event.clientX, event.clientY);
+  };
+  const onPointerMove = (event: PointerEvent): void => {
+    const wait = 50 - (performance.now() - lastPickAt);
+    if (wait <= 0) {
+      applyHover(event);
+      return;
+    }
+    pendingHover = event;
+    if (hoverTimer === undefined) {
+      hoverTimer = setTimeout(() => {
+        hoverTimer = undefined;
+        if (pendingHover !== null) {
+          const pending = pendingHover;
+          pendingHover = null;
+          applyHover(pending);
+        }
+      }, wait);
+    }
   };
   const onClick = (event: PointerEvent): void => {
     const nodeId = pickAt(event);
@@ -384,6 +438,8 @@ export async function mountTwinScene(
     },
     dispose() {
       disposed = true;
+      if (hoverTimer !== undefined) clearTimeout(hoverTimer);
+      pendingHover = null;
       cancelAnimationFrame(raf);
       observer.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -397,12 +453,13 @@ export async function mountTwinScene(
             ? object.material
             : [object.material];
           for (const material of list) {
-            const standard = material as THREE.MeshStandardMaterial;
-            standard.map?.dispose();
-            standard.normalMap?.dispose();
-            standard.roughnessMap?.dispose();
-            standard.metalnessMap?.dispose();
-            standard.emissiveMap?.dispose();
+            // Mọi texture gắn material (map/normal/ao/alpha/bump/
+            // displacement/light/env...), không chỉ 5 slot thường gặp.
+            for (const value of Object.values(material)) {
+              if ((value as THREE.Texture | null)?.isTexture === true) {
+                (value as THREE.Texture).dispose();
+              }
+            }
             material.dispose();
           }
         }

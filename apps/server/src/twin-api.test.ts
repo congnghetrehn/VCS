@@ -3,7 +3,7 @@
 // không node/ghi chú internal, ghi chỉ engineer etag atomic +
 // validate-trước-ghi + audit, model bytes đã validate + etag/304,
 // pack GLB độc bị chặn khi cài qua packs API, không route ghi tag.
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -342,5 +342,141 @@ describe('P6.6.1 twin API read-only + quyền vai', () => {
     expect(good.statusCode).toBe(201);
     expect(existsSync(join(h.projectDir, 'twin', 'twin.yaml'))).toBe(false);
     await h.fastify.close();
+  });
+});
+
+describe('P6.6.1 gate độc lập — validate/cache/symlink/lọc internal', () => {
+  it('validate draft không chạm Problems: draft tốt không xóa lỗi thật, draft hỏng không rò internal', async () => {
+    const h = setup();
+    // Binding hỏng trên đĩa -> Problems có E005 (secret equipment M01
+    // hợp lệ trong fixture; sửa tag thành không tồn tại).
+    writeFileSync(
+      join(h.projectDir, 'twin', 'twin.yaml'),
+      TWIN_YAML.replace('tag: RUN_FB', 'tag: KHONG_CO'),
+      'utf8',
+    );
+    await h.twin.refresh();
+    expect(h.twin.diagnostics().map((d) => d.code)).toContain('TWN-E005');
+    const validDraft = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/twin/validate',
+      headers: headers(h, 'engineer'),
+      payload: { yaml: TWIN_YAML },
+    });
+    expect(validDraft.statusCode).toBe(200);
+    expect(h.twin.diagnostics().map((d) => d.code)).toContain('TWN-E005');
+    const brokenDraft = await h.fastify.inject({
+      method: 'POST',
+      url: '/api/v1/twin/validate',
+      headers: headers(h, 'engineer'),
+      payload: {
+        yaml: 'version: 1\nscene: {model: twin/models/motor.glb}\nnodes:\n  - id: secret\n    internalNote: "bi-mat-draft-chua-dong\n',
+      },
+    });
+    expect(brokenDraft.statusCode).toBe(200);
+    const problems = h.twin.diagnostics().map((d) => d.message).join(' | ');
+    expect(problems).not.toContain('bi-mat-draft');
+    expect(problems).not.toContain('secret');
+  });
+  it('def hỏng trên đĩa: trainee DTO + Problems không lộ id internal, engineer thấy chi tiết', async () => {
+    const h = setup();
+    writeFileSync(
+      join(h.projectDir, 'twin', 'twin.yaml'),
+      [
+        'version: 1',
+        'scene: {model: twin/models/motor.glb}',
+        'nodes:',
+        '  - {id: secret, internal: true, internalNote: bi-mat, decorative: true}',
+        '  - {id: secret, internal: true, decorative: true}',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const trainee = await h.fastify.inject({
+      method: 'GET',
+      url: '/api/v1/twin',
+      headers: headers(h, 'trainee'),
+    });
+    expect(trainee.statusCode).toBe(200);
+    expect(trainee.body).not.toContain('secret');
+    expect(trainee.body).not.toContain('bi-mat');
+    await h.twin.refresh();
+    expect(h.twin.diagnostics().map((d) => d.message).join(' | ')).not.toContain('secret');
+    const engineer = await h.fastify.inject({
+      method: 'GET',
+      url: '/api/v1/twin',
+      headers: headers(h, 'engineer'),
+    });
+    expect(engineer.body).toContain('secret');
+  });
+  it('cache model: thay file cùng size + reset mtime vẫn phục vụ byte mới (ino/ctime)', async () => {
+    const h = setup();
+    const modelPath = join(h.projectDir, 'twin', 'models', 'motor.glb');
+    const fixedTime = new Date(1_700_000_000_000);
+    utimesSync(modelPath, fixedTime, fixedTime);
+    const first = await h.twin.modelBytes('engineer');
+    // GLB cùng độ dài, đỉnh x=2 thay 1 (min/max khớp), mtime reset y hệt.
+    const positions = Buffer.alloc(36);
+    [0, 0, 0, 2, 0, 0, 0, 1, 0].forEach((v, i) => positions.writeFloatLE(v, i * 4));
+    const indices = Buffer.alloc(6);
+    [0, 1, 2].forEach((v, i) => indices.writeUInt16LE(v, i * 2));
+    const bin = pad4(Buffer.concat([positions, indices]));
+    const jsonBuf = pad4(
+      Buffer.from(
+        JSON.stringify({
+          asset: { version: '2.0' },
+          scene: 0,
+          scenes: [{ nodes: [0] }],
+          nodes: [{ name: 'M01_Body', mesh: 0 }],
+          meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+          accessors: [
+            { bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0, 0, 0], max: [2, 1, 0] },
+            { bufferView: 1, componentType: 5123, count: 3, type: 'SCALAR' },
+          ],
+          bufferViews: [
+            { buffer: 0, byteOffset: 0, byteLength: 36 },
+            { buffer: 0, byteOffset: 36, byteLength: 6 },
+          ],
+          buffers: [{ byteLength: 42 }],
+        }),
+        'utf8',
+      ),
+      0x20,
+    );
+    const total = 12 + 8 + jsonBuf.length + 8 + bin.length;
+    const header = Buffer.alloc(12);
+    header.write('glTF', 0, 'latin1');
+    header.writeUInt32LE(2, 4);
+    header.writeUInt32LE(total, 8);
+    const jsonHeader = Buffer.alloc(8);
+    jsonHeader.writeUInt32LE(jsonBuf.length, 0);
+    jsonHeader.write('JSON', 4, 'latin1');
+    const binHeader = Buffer.alloc(8);
+    binHeader.writeUInt32LE(bin.length, 0);
+    binHeader.write('BIN\0', 4, 'latin1');
+    const replacement = Buffer.concat([header, jsonHeader, jsonBuf, binHeader, bin]);
+    expect(replacement.length).toBe(first.bytes.length);
+    writeFileSync(modelPath, replacement);
+    utimesSync(modelPath, fixedTime, fixedTime);
+    const second = await h.twin.modelBytes('engineer');
+    expect(second.etag).not.toBe(first.etag);
+    expect(second.bytes.equals(replacement)).toBe(true);
+  });
+  it('twin/ symlink trỏ trong dự án vẫn bị chặn đọc/ghi qua symlink', async () => {
+    const h = setup(false);
+    mkdirSync(join(h.projectDir, 'elsewhere', 'models'), { recursive: true });
+    writeFileSync(join(h.projectDir, 'elsewhere', 'models', 'motor.glb'), triangleGlb());
+    symlinkSync(join(h.projectDir, 'elsewhere'), join(h.projectDir, 'twin'), 'junction');
+    const dto = await h.twin.readScene('engineer');
+    expect(dto.scene).toBeUndefined();
+    expect(dto.diagnostics.map((d) => d.code)).toContain('TWN-E006');
+    await expect(
+      h.twin.writeScene(TWIN_YAML, undefined, {
+        actor: 'eng1',
+        role: 'engineer',
+      } as Parameters<TwinService['writeScene']>[2]),
+    ).rejects.toThrow(/TWN-E006/);
+    expect(existsSync(join(h.projectDir, 'elsewhere', 'twin.yaml'))).toBe(false);
+    expect(readFileSync(join(h.projectDir, 'elsewhere', 'models', 'motor.glb')).length).toBeGreaterThan(0);
   });
 });

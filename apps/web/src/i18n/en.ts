@@ -2764,6 +2764,7 @@ export const en: Dict = {
   'twin.diagnostics.none': "No twin diagnostics.",
   'twin.stats': "Model",
   'twin.stats.triangles': "triangles",
+  'twin.stats.drawnTriangles': "drawn triangles (incl. node instances)",
   'twin.stats.textures': "textures",
   'twin.stats.drawCalls': "estimated draw calls",
   'twin.stats.fps': "measured FPS",

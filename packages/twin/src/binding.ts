@@ -6,7 +6,7 @@
 
 import { twinDiag, type Diagnostic, type TwinDef } from '@vcs/schemas';
 import { nodeIsBound, TWIN_REL_PATH } from './def.js';
-import type { GlbStats } from './glb.js';
+import { MAX_GLB_TRIANGLES, type GlbStats } from './glb.js';
 
 export interface TwinCatalogTag {
   name: string;
@@ -144,10 +144,12 @@ export function resolveTwinBindings(
     }
     if (node.modelNode !== undefined && glbNames !== undefined) {
       if (!glbNames.has(node.modelNode)) {
+        // Không liệt kê tên node GLB trong message: danh sách có thể
+        // chứa tên thiết bị internal, diagnostics phục vụ mọi vai.
         diagnostics.push(
           twinDiag(
             'TWN-E005',
-            `node twin '${node.id}' modelNode '${node.modelNode}' không có trong GLB (tên node GLB: ${[...glbNames].slice(0, 12).join(', ') || '(không node đặt tên)'})`,
+            `node twin '${node.id}' modelNode '${node.modelNode}' không có trong scene mặc định của GLB — kiểm tên node trong model (binding theo tên chính xác)`,
             file,
           ),
         );
@@ -162,5 +164,40 @@ export function resolveTwinBindings(
       }
     }
   }
+  if (glbStats !== undefined) {
+    const drawn = estimateTwinDrawnTriangles(def, glbStats);
+    if (drawn > MAX_GLB_TRIANGLES) {
+      diagnostics.push(
+        twinDiag(
+          'TWN-E004',
+          `twin vẽ ước lượng ${String(drawn)} tam giác (scene GLB ${String(glbStats.drawnTriangles ?? glbStats.triangles)} + node twin lặp clone/instance subtree) vượt trần ${String(MAX_GLB_TRIANGLES)} — giảm số node lặp cùng modelNode lớn hoặc decimate model`,
+          file,
+        ),
+      );
+    }
+  }
   return diagnostics;
+}
+
+/**
+ * Ước lượng tam giác vẽ thật của twin: scene GLB mặc định (đã nhân
+ * bản node lặp trong GLB) + mỗi node twin lặp cùng modelNode thêm
+ * một bản subtree (clone hoặc instance đều vẽ thêm; bản gốc trong
+ * scene đã đếm) + hộp procedural 12 tam giác/node không modelNode.
+ * Node đơn modelNode không cộng (đã nằm trong scene).
+ */
+export function estimateTwinDrawnTriangles(def: TwinDef, glbStats: GlbStats): number {
+  let drawn = glbStats.drawnTriangles ?? glbStats.triangles;
+  const groups = new Map<string, number>();
+  for (const node of def.nodes) {
+    if (node.modelNode === undefined) {
+      drawn += 12;
+    } else {
+      groups.set(node.modelNode, (groups.get(node.modelNode) ?? 0) + 1);
+    }
+  }
+  for (const [modelNode, count] of groups) {
+    if (count >= 2) drawn += (count - 1) * (glbStats.nodeTriangles?.[modelNode] ?? 0);
+  }
+  return drawn;
 }

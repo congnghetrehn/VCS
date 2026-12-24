@@ -2766,6 +2766,7 @@ export const I18N_KEYS = [
   'twin.diagnostics.none',
   'twin.stats',
   'twin.stats.triangles',
+  'twin.stats.drawnTriangles',
   'twin.stats.textures',
   'twin.stats.drawCalls',
   'twin.stats.fps',

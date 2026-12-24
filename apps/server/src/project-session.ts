@@ -893,6 +893,34 @@ export class ProjectSession {
       sessionId: topic.slice('fat:'.length),
       hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation/fat.execute/fat.evidence/fat.witness/fat.sign/fat.delta',
     }));
+    const publishWatcherProblems = (): void => {
+      hub.eventBus.publish('problems', 'problems.snapshot', {
+        items: dedupeCeOrphanProblems(
+          aggregateProblems([
+            model.diagnostics,
+            service.projectDiagnostics,
+            data.graph().diagnostics,
+            consistency.diagnostics(),
+            topology.diagnostics(),
+            designReview.diagnostics(),
+            runLayouts.diagnostics(),
+            scenarioLibrary.diagnostics(),
+            sequences.diagnostics(),
+            equivalence.diagnostics(),
+            mutation.diagnostics(),
+            verify.diagnostics(),
+            fat.diagnostics(),
+            reports.diagnostics(),
+            alarms.diagnostics(),
+            history.diagnostics(),
+            packs.diagnostics(),
+            process.diagnostics(),
+            twin.diagnostics(),
+          ]),
+          designReview.suppressedOrphans(),
+        ),
+      });
+    };
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       if (change.path === 'hmi/trends.json') {
@@ -944,34 +972,17 @@ export class ProjectSession {
           });
         });
       }
+      if (change.path.startsWith('twin/')) {
+        // Sửa tay twin.yaml/model ngoài UI: nạp lại binding/GLB cho
+        // Problems (DTO vốn đọc tươi mỗi GET, Problems thì không).
+        void twin.refresh().then(publishWatcherProblems);
+      }
       data.invalidate();
       runStore.baseline.invalidate();
       consistency.invalidate();
       topology.invalidate();
       designReview.invalidate();
-      hub.eventBus.publish('problems', 'problems.snapshot', {
-        items: dedupeCeOrphanProblems(
-          aggregateProblems([
-            model.diagnostics,
-            service.projectDiagnostics,
-            data.graph().diagnostics,
-            consistency.diagnostics(),
-            topology.diagnostics(),
-            designReview.diagnostics(),
-            runLayouts.diagnostics(),
-            scenarioLibrary.diagnostics(),
-            sequences.diagnostics(),
-            equivalence.diagnostics(),
-            mutation.diagnostics(),
-            verify.diagnostics(),
-            fat.diagnostics(),
-            reports.diagnostics(),
-            alarms.diagnostics(),
-            history.diagnostics(),
-          ]),
-          designReview.suppressedOrphans(),
-        ),
-      });
+      publishWatcherProblems();
     });
     registerCleanup(() => files.close());
     hub.setSnapshotProvider('files', () => files.snapshot());

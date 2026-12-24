@@ -2764,6 +2764,7 @@ export const vi: Dict = {
   'twin.diagnostics.none': "Không chẩn đoán twin.",
   'twin.stats': "Model",
   'twin.stats.triangles': "tam giác",
+  'twin.stats.drawnTriangles': "tam giác vẽ (gồm nhân bản node)",
   'twin.stats.textures': "texture",
   'twin.stats.drawCalls': "draw call ước lượng",
   'twin.stats.fps': "FPS đo",

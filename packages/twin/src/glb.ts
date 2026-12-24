@@ -24,6 +24,13 @@ export const MAX_GLB_BUFFER_VIEWS = 20_000;
 export const MAX_GLB_IMAGES = 256;
 export const MAX_GLB_ANIMATIONS = 64;
 export const MAX_GLB_SKINS = 64;
+/** Trần primitive tổng (draw call): JSON 8 MiB khai được ~100k primitive. */
+export const MAX_GLB_PRIMITIVES = 5_000;
+/**
+ * Trần đỉnh vẽ mode points/lines (0 tam giác theo plan §3.1 nhưng
+ * vẫn tốn vertex throughput; node lặp mesh nhân bản đỉnh vẽ).
+ */
+export const MAX_GLB_DRAWN_VERTICES = 3_000_000;
 
 export interface GlbLimits {
   maxBytes: number;
@@ -36,6 +43,8 @@ export interface GlbLimits {
   maxMaterials: number;
   maxJsonBytes: number;
   maxDataUriImageBytes: number;
+  maxPrimitives: number;
+  maxDrawnVertices: number;
 }
 
 export const DEFAULT_GLB_LIMITS: GlbLimits = {
@@ -49,6 +58,8 @@ export const DEFAULT_GLB_LIMITS: GlbLimits = {
   maxMaterials: MAX_GLB_MATERIALS,
   maxJsonBytes: MAX_GLB_JSON_BYTES,
   maxDataUriImageBytes: MAX_DATA_URI_IMAGE_BYTES,
+  maxPrimitives: MAX_GLB_PRIMITIVES,
+  maxDrawnVertices: MAX_GLB_DRAWN_VERTICES,
 };
 
 export interface GlbStats {
@@ -63,7 +74,17 @@ export interface GlbStats {
   primitives: number;
   materials: number;
   animations: number;
-  /** Tên node GLB (không rỗng) theo thứ tự khai — binding modelNode tra ở đây. */
+  /**
+   * Tam giác vẽ thật của scene mặc định: node lặp cùng mesh nhân
+   * bản (định nghĩa mesh đếm 1 lần ở `triangles`, GPU vẽ mỗi node).
+   * Ngân sách trần áp lên số này, không chỉ định nghĩa.
+   */
+  drawnTriangles?: number;
+  /** Đỉnh vẽ mode points/lines của scene mặc định (nhân bản theo node). */
+  drawnVertices?: number;
+  /** Tam giác subtree theo tên node (scene mặc định) — ngân sách clone twin. */
+  nodeTriangles?: Record<string, number>;
+  /** Tên node GLB trong scene mặc định — binding modelNode tra ở đây. */
   nodeNames: string[];
   /** Tên node trùng: binding theo tên đó mơ hồ -> TWN-E005 khi tham chiếu. */
   duplicateNodeNames: string[];
@@ -116,6 +137,19 @@ const SUPPORTED_REQUIRED_EXTENSIONS = new Set([
   'KHR_materials_variants',
 ]);
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+/** Ngữ nghĩa attribute chuẩn glTF: type/componentType bắt buộc. */
+const ATTRIBUTE_RULES: Array<{
+  pattern: RegExp;
+  types: string[];
+  componentTypes: number[];
+}> = [
+  { pattern: /^NORMAL$/, types: ['VEC3'], componentTypes: [5126] },
+  { pattern: /^TANGENT$/, types: ['VEC4'], componentTypes: [5126] },
+  { pattern: /^TEXCOORD_\d+$/, types: ['VEC2'], componentTypes: [5126, 5121, 5123] },
+  { pattern: /^COLOR_\d+$/, types: ['VEC3', 'VEC4'], componentTypes: [5126, 5121, 5123] },
+  { pattern: /^JOINTS_\d+$/, types: ['VEC4'], componentTypes: [5121, 5123] },
+  { pattern: /^WEIGHTS_\d+$/, types: ['VEC4'], componentTypes: [5126, 5121, 5123] },
+];
 
 type Rec = Record<string, unknown>;
 
@@ -132,6 +166,95 @@ function show(value: unknown): string {
 }
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * Tìm khóa trùng trong JSON chunk (JSON.parse last-wins lặng: công
+ * cụ khác đọc bản đầu sẽ lệch ngữ nghĩa với twin). Scanner giả định
+ * JSON đã parse hợp lệ; chuỗi giải mã escape để so khóa đúng
+ * ("asset" trùng "\u0061sset"). Trả tên khóa trùng đầu tiên.
+ */
+export function findDuplicateJsonKey(text: string): string | undefined {
+  let pos = 0;
+  const skipWs = (): void => {
+    while (pos < text.length && ' \t\n\r'.includes(text[pos] as string)) pos += 1;
+  };
+  const parseString = (): string => {
+    const start = pos;
+    pos += 1; // dấu ngoặc mở
+    while (pos < text.length) {
+      const ch = text[pos] as string;
+      if (ch === '\\') {
+        pos += 2;
+        continue;
+      }
+      pos += 1;
+      if (ch === '"') break;
+    }
+    try {
+      return JSON.parse(text.slice(start, pos)) as string;
+    } catch {
+      return text.slice(start, pos);
+    }
+  };
+  const parseValue = (depth: number): string | undefined => {
+    if (depth > 128) return undefined;
+    skipWs();
+    const ch = text[pos];
+    if (ch === '{') {
+      pos += 1;
+      const keys = new Set<string>();
+      skipWs();
+      if (text[pos] === '}') {
+        pos += 1;
+        return undefined;
+      }
+      for (;;) {
+        skipWs();
+        const key = parseString();
+        if (keys.has(key)) return key;
+        keys.add(key);
+        skipWs();
+        pos += 1; // ':'
+        const dup = parseValue(depth + 1);
+        if (dup !== undefined) return dup;
+        skipWs();
+        if (text[pos] === ',') {
+          pos += 1;
+          continue;
+        }
+        pos += 1; // '}'
+        return undefined;
+      }
+    }
+    if (ch === '[') {
+      pos += 1;
+      skipWs();
+      if (text[pos] === ']') {
+        pos += 1;
+        return undefined;
+      }
+      for (;;) {
+        const dup = parseValue(depth + 1);
+        if (dup !== undefined) return dup;
+        skipWs();
+        if (text[pos] === ',') {
+          pos += 1;
+          continue;
+        }
+        pos += 1; // ']'
+        return undefined;
+      }
+    }
+    if (ch === '"') {
+      parseString();
+      return undefined;
+    }
+    // Số/true/false/null: đọc tới dấu phân cách.
+    while (pos < text.length && !',}] \t\n\r'.includes(text[pos] as string)) pos += 1;
+    return undefined;
+  };
+  return parseValue(0);
 }
 
 /** Dimension ảnh từ header PNG/JPEG/WebP; undefined = không đọc được. */
@@ -322,34 +445,14 @@ export function validateGlb(
     push('TWN-E003', `'${file}' GLB JSON chunk không phải object glTF`);
     return fail();
   }
-  // Khóa cấm + độ sâu: JSON độc không được chạm prototype/đệ quy sâu.
-  const walk = (value: unknown, path: string, depth: number): void => {
-    if (diagnostics.length >= 50) return;
-    if (depth > 64) {
-      push('TWN-E003', `'${file}' GLB JSON sâu hơn 64 cấp tại '${path}'`);
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach((item, i) => { walk(item, `${path}[${String(i)}]`, depth + 1); });
-      return;
-    }
-    if (isRec(value)) {
-      for (const [key, item] of Object.entries(value)) {
-        if (FORBIDDEN_KEYS.has(key)) {
-          push('TWN-E003', `'${file}' GLB JSON khóa cấm '${key}' tại '${path}'`);
-          continue;
-        }
-        walk(item, path === '' ? key : `${path}.${key}`, depth + 1);
-      }
-    }
-  };
-  walk(root, '', 0);
-
-  const asset = isRec(root['asset']) ? root['asset'] : undefined;
-  if (asset === undefined || typeof asset['version'] !== 'string' || !asset['version'].startsWith('2')) {
-    push('TWN-E003', `'${file}' GLB asset.version phải là "2.x" (glTF 2.0)`);
+  const duplicateKey = findDuplicateJsonKey(jsonText);
+  if (duplicateKey !== undefined) {
+    push(
+      'TWN-E003',
+      `'${file}' GLB JSON khóa trùng '${duplicateKey}' — JSON.parse last-wins lặng làm lệch ngữ nghĩa giữa công cụ, xuất lại GLB không trùng khóa`,
+    );
+    return fail();
   }
-
   const arrayOf = (name: string): unknown[] => {
     const value = root[name];
     if (value === undefined) return [];
@@ -359,12 +462,68 @@ export function validateGlb(
     }
     return value;
   };
-  const extensionsUsed = arrayOf('extensionsUsed').filter(
-    (e): e is string => typeof e === 'string',
-  );
-  const extensionsRequired = arrayOf('extensionsRequired').filter(
-    (e): e is string => typeof e === 'string',
-  );
+  const extensionList = (name: string): string[] => {
+    const raw = arrayOf(name);
+    if (raw.some((e) => typeof e !== 'string')) {
+      push('TWN-E003', `'${file}' GLB '${name}' phải là mảng chuỗi tên extension`);
+    }
+    return raw.filter((e): e is string => typeof e === 'string');
+  };
+  const extensionsUsed = extensionList('extensionsUsed');
+  const extensionsRequired = extensionList('extensionsRequired');
+  const extensionsUsedSet = new Set(extensionsUsed);
+
+  // Khóa cấm + độ sâu + số không hữu hạn (1e999 -> Infinity khi
+  // JSON.parse: material/camera/light factor độc) + extension
+  // object không khai trong extensionsUsed (meshopt/gpu_instancing
+  // lén trong bufferView/node: renderer bỏ qua lặng, hình sai).
+  // extras là dữ liệu ứng dụng, không phải extension — bỏ qua luật
+  // extension trong extras nhưng vẫn chặn khóa cấm/số độc.
+  const walk = (value: unknown, path: string, depth: number, inExtras: boolean): void => {
+    if (diagnostics.length >= 50) return;
+    if (depth > 64) {
+      push('TWN-E003', `'${file}' GLB JSON sâu hơn 64 cấp tại '${path}'`);
+      return;
+    }
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      push('TWN-E003', `'${file}' GLB JSON số không hữu hạn tại '${path}' (1e999/Infinity không hợp lệ trong glTF)`);
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((item, i) => { walk(item, `${path}[${String(i)}]`, depth + 1, inExtras); });
+      return;
+    }
+    if (isRec(value)) {
+      for (const [key, item] of Object.entries(value)) {
+        if (FORBIDDEN_KEYS.has(key)) {
+          push('TWN-E003', `'${file}' GLB JSON khóa cấm '${key}' tại '${path}'`);
+          continue;
+        }
+        if (key === 'extensions' && isRec(item) && !inExtras) {
+          for (const ext of Object.keys(item)) {
+            if (UNSUPPORTED_EXTENSIONS.has(ext)) {
+              push(
+                'TWN-E003',
+                `'${file}' GLB extension '${ext}' tại '${path}' chưa có decoder ở nền twin — xuất GLB không nén Draco/meshopt/KTX2`,
+              );
+            } else if (!extensionsUsedSet.has(ext)) {
+              push(
+                'TWN-E003',
+                `'${file}' GLB extension '${ext}' tại '${path}' không khai trong extensionsUsed — từ chối thay vì render thiếu ngữ nghĩa lặng`,
+              );
+            }
+          }
+        }
+        walk(item, path === '' ? key : `${path}.${key}`, depth + 1, inExtras || key === 'extras');
+      }
+    }
+  };
+  walk(root, '', 0, false);
+
+  const asset = isRec(root['asset']) ? root['asset'] : undefined;
+  if (asset === undefined || typeof asset['version'] !== 'string' || !asset['version'].startsWith('2')) {
+    push('TWN-E003', `'${file}' GLB asset.version phải là "2.x" (glTF 2.0)`);
+  }
   for (const ext of extensionsUsed) {
     if (UNSUPPORTED_EXTENSIONS.has(ext)) {
       push(
@@ -474,6 +633,10 @@ export function validateGlb(
     declaredMin?: number[];
     declaredMax?: number[];
   }
+  // Accessor không bufferView = mảng 0 renderer tự cấp phát
+  // count*elemBytes (Three GLTFLoader): tổng cấp phát phải theo
+  // ngân sách file, count khai khổng lồ là DoS tab trình duyệt.
+  let zeroAccessorBytes = 0;
   const accInfos: Array<AccInfo | undefined> = accessors.map((raw, i) => {
     if (!isRec(raw)) {
       push('TWN-E003', `'${file}' GLB accessors[${String(i)}] không phải object`);
@@ -537,6 +700,14 @@ export function validateGlb(
         return undefined;
       }
       const bv = bvInfos[bvIndex];
+      const componentBytes = COMPONENT_BYTES[componentType] ?? 1;
+      if ((bv.byteOffset + byteOffset) % componentBytes !== 0) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB accessors[${String(i)}] offset ${String(bv.byteOffset + byteOffset)} không căn ${String(componentBytes)} byte của componentType — renderer đọc lệch/throw`,
+        );
+        return undefined;
+      }
       const stride = bv.byteStride ?? elemBytes;
       if (stride < elemBytes) {
         push(
@@ -554,6 +725,7 @@ export function validateGlb(
         return undefined;
       }
     }
+    if (bvIndex === undefined) zeroAccessorBytes += count * elemBytes;
     const bv = bvIndex !== undefined ? bvInfos[bvIndex] : undefined;
     const declared = (bound: 'min' | 'max'): number[] | undefined => {
       const values = raw[bound];
@@ -575,6 +747,13 @@ export function validateGlb(
       ...(declaredMax !== undefined ? { declaredMax } : {}),
     };
   });
+
+  if (zeroAccessorBytes > limits.maxBytes) {
+    push(
+      'TWN-E004',
+      `'${file}' GLB accessor không bufferView khai tổng ${String(zeroAccessorBytes)} byte mảng 0 renderer phải cấp phát, vượt ngân sách ${String(limits.maxBytes)} byte — nhúng dữ liệu thật vào BIN hoặc giảm count`,
+    );
+  }
 
   // Images/textures: ngân sách số lượng + dimension/pixel từ header thật.
   const images = arrayOf('images');
@@ -716,6 +895,9 @@ export function validateGlb(
   let triangles = 0;
   let vertices = 0;
   let primitives = 0;
+  /** Tam giác/đỉnh points-lines theo từng mesh (nhân bản theo node ở dưới). */
+  const meshTriangles: number[] = [];
+  const meshDrawnVertices: number[] = [];
   // Quét dữ liệu thật của POSITION/indices (không chỉ cấu trúc):
   // đỉnh NaN/Infinity, min/max khai lệch, index vượt count đều là
   // GLB hỏng/độc — renderer không phải nơi phát hiện đầu tiên.
@@ -762,12 +944,44 @@ export function validateGlb(
       );
     }
   };
+  // Quét hữu hạn mọi accessor FLOAT được tham chiếu (NORMAL/TANGENT/
+  // TEXCOORD/COLOR/WEIGHTS/animation/IBM): NaN ngoài POSITION cũng
+  // làm shader/renderer sai lặng. Mỗi accessor quét 1 lần.
+  const scannedFinite = new Set<number>();
+  const scanFiniteAccessor = (accIndex: number, where: string): void => {
+    if (scannedFinite.has(accIndex) || binView === undefined) return;
+    scannedFinite.add(accIndex);
+    const acc = accInfos[accIndex];
+    const bv = acc?.bvIndex !== undefined ? bvInfos[acc.bvIndex] : undefined;
+    if (acc === undefined || bv === undefined || acc.componentType !== 5126) return;
+    const components = TYPE_COMPONENTS[acc.type] ?? 1;
+    const stride = acc.stride ?? components * 4;
+    const base = bv.byteOffset + acc.byteOffset;
+    for (let i = 0; i < acc.count; i += 1) {
+      for (let c = 0; c < components; c += 1) {
+        const v = binView.getFloat32(base + i * stride + c * 4, true);
+        if (!Number.isFinite(v)) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB ${where} phần tử ${String(i)} thành phần ${String(c)} không hữu hạn (${String(v)}) — xuất lại model, twin không render NaN/Infinity`,
+          );
+          return;
+        }
+      }
+    }
+  };
+  const scannedIndices = new Set<string>();
   const scanIndices = (
     accIndex: number,
     positionCount: number,
     where: string,
   ): void => {
     if (binView === undefined) return;
+    // Primitive lặp cùng indices accessor: quét 1 lần theo cặp
+    // (accessor, positionCount), tránh CPU nhân bản theo primitive.
+    const cacheKey = `${String(accIndex)}:${String(positionCount)}`;
+    if (scannedIndices.has(cacheKey)) return;
+    scannedIndices.add(cacheKey);
     const acc = accInfos[accIndex];
     const bv = acc?.bvIndex !== undefined ? bvInfos[acc.bvIndex] : undefined;
     if (acc === undefined || bv === undefined) return;
@@ -793,6 +1007,8 @@ export function validateGlb(
   };
 
   meshes.forEach((rawMesh, mi) => {
+    meshTriangles[mi] = 0;
+    meshDrawnVertices[mi] = 0;
     if (!isRec(rawMesh) || !Array.isArray(rawMesh['primitives']) || rawMesh['primitives'].length === 0) {
       push('TWN-E003', `'${file}' GLB meshes[${String(mi)}] thiếu primitives[]`);
       return;
@@ -821,11 +1037,40 @@ export function validateGlb(
         push('TWN-E003', `'${file}' GLB ${where} POSITION phải là VEC3 FLOAT có bufferView`);
         return;
       }
+      if (position.declaredMin === undefined || position.declaredMax === undefined) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB ${where} POSITION thiếu min/max (glTF bắt buộc khai bounds đỉnh) — xuất lại model kèm min/max đúng dữ liệu`,
+        );
+      }
       scanPosition(positionIndex, where);
+      // Mọi attribute cùng count với POSITION (glTF) + kiểu thành
+      // phần đúng ngữ nghĩa: count lệch/type sai làm GPU đọc ngoài
+      // buffer attribute hoặc shader nhận dữ liệu rác lặng.
       for (const [attr, accIndex] of Object.entries(attributes ?? {})) {
         if (!isNonNegInt(accIndex) || accInfos[accIndex] === undefined) {
           push('TWN-E003', `'${file}' GLB ${where}.attributes.${attr} accessor không tồn tại/hỏng`);
+          continue;
         }
+        if (attr === 'POSITION') continue;
+        const acc = accInfos[accIndex];
+        if (acc.count !== position.count) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB ${where}.attributes.${attr} count ${String(acc.count)} lệch POSITION count ${String(position.count)} — mọi attribute phải cùng số đỉnh`,
+          );
+        }
+        const rule = ATTRIBUTE_RULES.find((r) => r.pattern.test(attr));
+        if (
+          rule !== undefined &&
+          (!rule.types.includes(acc.type) || !rule.componentTypes.includes(acc.componentType))
+        ) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB ${where}.attributes.${attr} phải là ${rule.types.join('/')} componentType ${rule.componentTypes.join('/')}, khai ${acc.type}/${String(acc.componentType)}`,
+          );
+        }
+        scanFiniteAccessor(accIndex, `${where}.attributes.${attr}`);
       }
       vertices += position.count;
       const mode = rawPrim['mode'] ?? 4;
@@ -856,9 +1101,16 @@ export function validateGlb(
         if (drawCount % 3 !== 0) {
           push('TWN-E003', `'${file}' GLB ${where} TRIANGLES count ${String(drawCount)} không chia hết 3`);
         }
-        triangles += Math.floor(drawCount / 3);
+        const primTriangles = Math.floor(drawCount / 3);
+        triangles += primTriangles;
+        meshTriangles[mi] = (meshTriangles[mi] ?? 0) + primTriangles;
       } else if (mode === 5 || mode === 6) {
-        triangles += Math.max(0, drawCount - 2);
+        const primTriangles = Math.max(0, drawCount - 2);
+        triangles += primTriangles;
+        meshTriangles[mi] = (meshTriangles[mi] ?? 0) + primTriangles;
+      } else {
+        // Points/lines: 0 tam giác nhưng đỉnh vẽ theo ngân sách riêng.
+        meshDrawnVertices[mi] = (meshDrawnVertices[mi] ?? 0) + drawCount;
       }
       if (
         rawPrim['material'] !== undefined &&
@@ -874,6 +1126,12 @@ export function validateGlb(
       `'${file}' GLB ${String(triangles)} tam giác vượt trần ${String(limits.maxTriangles)} — đơn giản hóa (decimate/LOD) ở pipeline ngoài`,
     );
   }
+  if (primitives > limits.maxPrimitives) {
+    push(
+      'TWN-E004',
+      `'${file}' GLB ${String(primitives)} primitive vượt trần ${String(limits.maxPrimitives)} (draw call) — gộp mesh/material ở pipeline ngoài`,
+    );
+  }
 
   // Nodes/scenes/skins/animations/cameras: chỉ số + cây không chu trình.
   const nodes = arrayOf('nodes');
@@ -885,8 +1143,7 @@ export function validateGlb(
     push('TWN-E004', `'${file}' GLB ${String(skins.length)} skin vượt trần ${String(MAX_GLB_SKINS)}`);
   }
   const cameras = arrayOf('cameras');
-  const nodeNames: string[] = [];
-  const nameCounts = new Map<string, number>();
+  const nodeNameByIndex: Array<string | undefined> = [];
   const childParent = new Map<number, number>();
   nodes.forEach((raw, i) => {
     if (!isRec(raw)) {
@@ -897,8 +1154,7 @@ export function validateGlb(
       if (raw['name'].length > 256) {
         push('TWN-E003', `'${file}' GLB nodes[${String(i)}].name dài hơn 256 ký tự`);
       }
-      nodeNames.push(raw['name']);
-      nameCounts.set(raw['name'], (nameCounts.get(raw['name']) ?? 0) + 1);
+      nodeNameByIndex[i] = raw['name'];
     }
     if (raw['mesh'] !== undefined && (!isNonNegInt(raw['mesh']) || raw['mesh'] >= meshes.length)) {
       push('TWN-E003', `'${file}' GLB nodes[${String(i)}].mesh ${show(raw['mesh'])} không tồn tại`);
@@ -952,6 +1208,12 @@ export function validateGlb(
     }
   }
   const scenes = arrayOf('scenes');
+  if (scenes.length === 0) {
+    push('TWN-E003', `'${file}' GLB không có scenes[] — twin cần scene mặc định để render/binding`);
+  }
+  // Node chỉ thuộc một scene, không vừa root vừa child: renderer
+  // reparent lặng làm cây vẽ khác khai báo.
+  const sceneRootOf = new Map<number, number>();
   scenes.forEach((raw, i) => {
     if (!isRec(raw) || !Array.isArray(raw['nodes'])) {
       push('TWN-E003', `'${file}' GLB scenes[${String(i)}] thiếu nodes[]`);
@@ -960,27 +1222,148 @@ export function validateGlb(
     for (const nodeIndex of raw['nodes'] as unknown[]) {
       if (!isNonNegInt(nodeIndex) || nodeIndex >= nodes.length) {
         push('TWN-E003', `'${file}' GLB scenes[${String(i)}].nodes chứa chỉ số không hợp lệ ${String(nodeIndex)}`);
+        continue;
       }
+      if (sceneRootOf.has(nodeIndex)) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB nodes[${String(nodeIndex)}] là root của cả scenes[${String(sceneRootOf.get(nodeIndex))}] và scenes[${String(i)}] (hoặc trùng trong một scene)`,
+        );
+      }
+      if (childParent.has(nodeIndex)) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB nodes[${String(nodeIndex)}] vừa là root scenes[${String(i)}] vừa là con của nodes[${String(childParent.get(nodeIndex))}]`,
+        );
+      }
+      sceneRootOf.set(nodeIndex, i);
     }
   });
+  const defaultSceneIndex =
+    root['scene'] !== undefined && isNonNegInt(root['scene']) && root['scene'] < scenes.length
+      ? root['scene']
+      : 0;
   if (root['scene'] !== undefined && (!isNonNegInt(root['scene']) || root['scene'] >= scenes.length)) {
     push('TWN-E003', `'${file}' GLB scene mặc định ${show(root['scene'])} không tồn tại`);
   }
+  const defaultScene = isRec(scenes[defaultSceneIndex]) ? scenes[defaultSceneIndex] : undefined;
+  const defaultRoots: number[] =
+    defaultScene !== undefined && Array.isArray(defaultScene['nodes'])
+      ? (defaultScene['nodes'] as unknown[]).filter(
+          (n): n is number => isNonNegInt(n) && n < nodes.length,
+        )
+      : [];
+  if (scenes.length > 0 && defaultRoots.length === 0) {
+    push('TWN-E003', `'${file}' GLB scene mặc định không có node root nào — model rỗng không render được`);
+  }
+  // Reachable từ scene mặc định = đúng phần renderer vẽ/binding tra
+  // tên. Node ở scene khác không tính ngân sách vẽ, không bind được.
+  const reachable = new Set<number>();
+  const subtreeTriangles = new Map<number, number>();
+  const subtreeVertices = new Map<number, number>();
+  // Iterative post-order: chuỗi node sâu tới trần 5.000 không đệ quy
+  // (RangeError stack) — validator không bao giờ ném, chỉ diagnostic.
+  const nodeState = new Map<number, 'visiting' | 'done'>();
+  for (const rootIndex of defaultRoots) {
+    const stack: Array<{ index: number; expanded: boolean }> = [
+      { index: rootIndex, expanded: false },
+    ];
+    while (stack.length > 0) {
+      const frame = stack.pop() as { index: number; expanded: boolean };
+      const { index } = frame;
+      if (!frame.expanded) {
+        if (nodeState.has(index)) continue;
+        nodeState.set(index, 'visiting');
+        reachable.add(index);
+        stack.push({ index, expanded: true });
+        const raw = isRec(nodes[index]) ? nodes[index] : undefined;
+        const children =
+          raw !== undefined && Array.isArray(raw['children']) ? raw['children'] : [];
+        for (const child of children as unknown[]) {
+          if (!isNonNegInt(child) || child >= nodes.length) continue;
+          if (!nodeState.has(child)) stack.push({ index: child, expanded: false });
+        }
+        continue;
+      }
+      const raw = isRec(nodes[index]) ? nodes[index] : undefined;
+      const meshIndex = raw?.['mesh'];
+      let tri = isNonNegInt(meshIndex) ? (meshTriangles[meshIndex] ?? 0) : 0;
+      let vert = isNonNegInt(meshIndex) ? (meshDrawnVertices[meshIndex] ?? 0) : 0;
+      const children =
+        raw !== undefined && Array.isArray(raw['children']) ? raw['children'] : [];
+      for (const child of children as unknown[]) {
+        if (!isNonNegInt(child) || child >= nodes.length) continue;
+        tri += subtreeTriangles.get(child) ?? 0;
+        vert += subtreeVertices.get(child) ?? 0;
+      }
+      subtreeTriangles.set(index, tri);
+      subtreeVertices.set(index, vert);
+      nodeState.set(index, 'done');
+    }
+  }
+  const drawnTriangles = defaultRoots.reduce(
+    (sum, rootIndex) => sum + (subtreeTriangles.get(rootIndex) ?? 0),
+    0,
+  );
+  const drawnVertices = defaultRoots.reduce(
+    (sum, rootIndex) => sum + (subtreeVertices.get(rootIndex) ?? 0),
+    0,
+  );
+  if (drawnTriangles > limits.maxTriangles) {
+    push(
+      'TWN-E004',
+      `'${file}' GLB scene mặc định vẽ ${String(drawnTriangles)} tam giác (node lặp mesh nhân bản; định nghĩa ${String(triangles)}) vượt trần ${String(limits.maxTriangles)} — giảm node lặp/decimate/LOD ở pipeline ngoài`,
+    );
+  }
+  if (drawnVertices > limits.maxDrawnVertices) {
+    push(
+      'TWN-E004',
+      `'${file}' GLB scene mặc định vẽ ${String(drawnVertices)} đỉnh points/lines vượt trần ${String(limits.maxDrawnVertices)} — giảm mật độ điểm/đường hoặc node lặp`,
+    );
+  }
+  const nodeNames: string[] = [];
+  const nameCounts = new Map<string, number>();
+  const nodeTriangles: Record<string, number> = {};
+  for (const index of [...reachable].sort((a, b) => a - b)) {
+    const name = nodeNameByIndex[index];
+    if (name === undefined) continue;
+    nodeNames.push(name);
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    if (nodeTriangles[name] === undefined) {
+      nodeTriangles[name] = subtreeTriangles.get(index) ?? 0;
+    }
+  }
   skins.forEach((raw, i) => {
-    if (!isRec(raw) || !Array.isArray(raw['joints'])) {
-      push('TWN-E003', `'${file}' GLB skins[${String(i)}] thiếu joints[]`);
+    if (!isRec(raw) || !Array.isArray(raw['joints']) || raw['joints'].length === 0) {
+      push('TWN-E003', `'${file}' GLB skins[${String(i)}] thiếu joints[] không rỗng`);
       return;
     }
-    for (const joint of raw['joints'] as unknown[]) {
+    const joints = raw['joints'] as unknown[];
+    for (const joint of joints) {
       if (!isNonNegInt(joint) || joint >= nodes.length) {
         push('TWN-E003', `'${file}' GLB skins[${String(i)}].joints chứa chỉ số không hợp lệ ${String(joint)}`);
       }
     }
+    if (raw['inverseBindMatrices'] !== undefined) {
+      const ibmIndex = raw['inverseBindMatrices'];
+      if (!isNonNegInt(ibmIndex) || accInfos[ibmIndex] === undefined) {
+        push('TWN-E003', `'${file}' GLB skins[${String(i)}].inverseBindMatrices accessor không tồn tại`);
+      } else {
+        const ibm = accInfos[ibmIndex];
+        if (ibm.type !== 'MAT4' || ibm.componentType !== 5126 || ibm.count !== joints.length) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB skins[${String(i)}].inverseBindMatrices phải là MAT4 FLOAT count bằng joints (${String(joints.length)}), khai ${ibm.type}/${String(ibm.componentType)}/count ${String(ibm.count)}`,
+          );
+        }
+        scanFiniteAccessor(ibmIndex, `skins[${String(i)}].inverseBindMatrices`);
+      }
+    }
     if (
-      raw['inverseBindMatrices'] !== undefined &&
-      (!isNonNegInt(raw['inverseBindMatrices']) || accInfos[raw['inverseBindMatrices']] === undefined)
+      raw['skeleton'] !== undefined &&
+      (!isNonNegInt(raw['skeleton']) || raw['skeleton'] >= nodes.length)
     ) {
-      push('TWN-E003', `'${file}' GLB skins[${String(i)}].inverseBindMatrices accessor không tồn tại`);
+      push('TWN-E003', `'${file}' GLB skins[${String(i)}].skeleton không tồn tại`);
     }
   });
   const animations = arrayOf('animations');
@@ -1006,21 +1389,84 @@ export function validateGlb(
           );
         }
       }
+      const inputIndex = sampler['input'];
+      if (isNonNegInt(inputIndex) && accInfos[inputIndex] !== undefined) {
+        const input = accInfos[inputIndex];
+        if (input.type !== 'SCALAR' || input.componentType !== 5126) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB animations[${String(i)}].samplers[${String(si)}].input phải là SCALAR FLOAT (thời gian giây), khai ${input.type}/${String(input.componentType)}`,
+          );
+        }
+        scanFiniteAccessor(inputIndex, `animations[${String(i)}].samplers[${String(si)}].input`);
+      }
+      const outputIndex = sampler['output'];
+      if (isNonNegInt(outputIndex)) {
+        scanFiniteAccessor(outputIndex, `animations[${String(i)}].samplers[${String(si)}].output`);
+      }
+      if (
+        sampler['interpolation'] !== undefined &&
+        !['LINEAR', 'STEP', 'CUBICSPLINE'].includes(show(sampler['interpolation']))
+      ) {
+        push(
+          'TWN-E003',
+          `'${file}' GLB animations[${String(i)}].samplers[${String(si)}].interpolation '${show(sampler['interpolation'])}' không hợp lệ`,
+        );
+      }
     });
     (raw['channels'] as unknown[]).forEach((channel, ci) => {
       if (!isRec(channel) || !isRec(channel['target'])) {
         push('TWN-E003', `'${file}' GLB animations[${String(i)}].channels[${String(ci)}] thiếu target`);
         return;
       }
-      if (!isNonNegInt(channel['sampler']) || channel['sampler'] >= animSamplers.length) {
+      const samplerIndex = channel['sampler'];
+      if (!isNonNegInt(samplerIndex) || samplerIndex >= animSamplers.length) {
         push('TWN-E003', `'${file}' GLB animations[${String(i)}].channels[${String(ci)}].sampler không tồn tại`);
       }
       const target = channel['target'];
       if (target['node'] !== undefined && (!isNonNegInt(target['node']) || target['node'] >= nodes.length)) {
         push('TWN-E003', `'${file}' GLB animations[${String(i)}].channels[${String(ci)}].target.node không tồn tại`);
       }
-      if (!['translation', 'rotation', 'scale', 'weights'].includes(String(target['path']))) {
+      const path = String(target['path']);
+      if (!['translation', 'rotation', 'scale', 'weights'].includes(path)) {
         push('TWN-E003', `'${file}' GLB animations[${String(i)}].channels[${String(ci)}].target.path không hợp lệ`);
+        return;
+      }
+      if (path === 'weights') {
+        push(
+          'TWN-E003',
+          `'${file}' GLB animations[${String(i)}].channels[${String(ci)}] path weights cần morph targets chưa được hỗ trợ ở nền twin`,
+        );
+        return;
+      }
+      // Output khớp input count + type theo path (CUBICSPLINE x3:
+      // in-tangent/value/out-tangent mỗi keyframe).
+      const sampler = isNonNegInt(samplerIndex) && isRec(animSamplers[samplerIndex])
+        ? animSamplers[samplerIndex]
+        : undefined;
+      const inputAcc =
+        sampler !== undefined && isNonNegInt(sampler['input'])
+          ? accInfos[sampler['input']]
+          : undefined;
+      const outputAcc =
+        sampler !== undefined && isNonNegInt(sampler['output'])
+          ? accInfos[sampler['output']]
+          : undefined;
+      if (inputAcc !== undefined && outputAcc !== undefined) {
+        const expectedType = path === 'rotation' ? 'VEC4' : 'VEC3';
+        const factor = sampler?.['interpolation'] === 'CUBICSPLINE' ? 3 : 1;
+        if (outputAcc.type !== expectedType || outputAcc.componentType !== 5126) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB animations[${String(i)}].channels[${String(ci)}] path ${path} output phải là ${expectedType} FLOAT, khai ${outputAcc.type}/${String(outputAcc.componentType)}`,
+          );
+        }
+        if (outputAcc.count !== inputAcc.count * factor) {
+          push(
+            'TWN-E003',
+            `'${file}' GLB animations[${String(i)}].channels[${String(ci)}] output count ${String(outputAcc.count)} lệch input count ${String(inputAcc.count)}${factor === 3 ? ' x3 CUBICSPLINE' : ''}`,
+          );
+        }
       }
     });
   });
@@ -1037,6 +1483,9 @@ export function validateGlb(
     primitives,
     materials: materials.length,
     animations: animations.length,
+    drawnTriangles,
+    drawnVertices,
+    nodeTriangles,
     nodeNames,
     duplicateNodeNames: [...nameCounts.entries()]
       .filter(([, count]) => count > 1)

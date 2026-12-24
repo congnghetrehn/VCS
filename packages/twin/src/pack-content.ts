@@ -7,6 +7,7 @@
 // cứng (một pack không lách bằng nhiều model nhỏ cộng lại quá tải).
 
 import { twinDiag, type Diagnostic } from '@vcs/schemas';
+import { estimateTwinDrawnTriangles } from './binding.js';
 import { parseTwinDef, parseTwinModelRef } from './def.js';
 import {
   MAX_GLB_BYTES,
@@ -101,6 +102,16 @@ export function validatePackTwinContent(
     const names = new Set(glb?.stats?.nodeNames ?? []);
     const duplicates = new Set(glb?.stats?.duplicateNodeNames ?? []);
     if (glb?.stats !== undefined) {
+      const drawn = estimateTwinDrawnTriangles(parsed.def, glb.stats);
+      if (drawn > MAX_GLB_TRIANGLES) {
+        diagnostics.push(
+          twinDiag(
+            'TWN-E004',
+            `'${file.path}' twin vẽ ước lượng ${String(drawn)} tam giác (node lặp clone/instance subtree) vượt trần ${String(MAX_GLB_TRIANGLES)}`,
+            file.path,
+          ),
+        );
+      }
       for (const node of parsed.def.nodes) {
         if (node.modelNode === undefined) continue;
         if (!names.has(node.modelNode)) {

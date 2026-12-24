@@ -18,9 +18,11 @@ import { PACK_COMPAT_VERSION, scanPackRegistry } from '@vcs/packs';
 import { validatePackProcessContent } from '@vcs/process';
 import {
   MAX_GLB_BYTES,
+  MAX_GLB_TRIANGLES,
   MAX_TWIN_YAML_BYTES,
   TWIN_REL_PATH,
   estimateTwinDrawCalls,
+  estimateTwinDrawnTriangles,
   filterTwinDiagnosticsForRole,
   parseTwinDef,
   parseTwinModelRef,
@@ -129,15 +131,14 @@ export class TwinService {
     try {
       const st = await lstat(twinDir);
       if (st.isSymbolicLink()) {
-        const real = await realpath(twinDir);
-        const rel = relative(this.#projectDir, real);
-        if (rel.startsWith(`..${sep}`) || rel === '..') {
-          return twinDiag(
-            'TWN-E006',
-            `'twin/' là symlink trỏ ra ngoài dự án — từ chối đọc/ghi ${TWIN_REL_PATH}`,
-            TWIN_REL_PATH,
-          );
-        }
+        // Mọi symlink twin/ đều từ chối (kể cả trỏ trong dự án):
+        // ghi twin.yaml qua symlink sang thư mục khác là ghi ngoài
+        // vị trí khai báo, cùng luật twin.yaml/model không symlink.
+        return twinDiag(
+          'TWN-E006',
+          `'twin/' là symlink — từ chối đọc/ghi ${TWIN_REL_PATH} qua symlink, dùng thư mục thật trong dự án`,
+          TWIN_REL_PATH,
+        );
       } else if (!st.isDirectory()) {
         return twinDiag(
           'TWN-E006',
@@ -268,7 +269,9 @@ export class TwinService {
           ],
         };
       }
-      const cacheKey = `project:${path}:${String(st.mtimeMs)}:${String(st.size)}`;
+      // ino+ctimeMs: thay file cùng size và reset mtime (touch -r)
+      // vẫn đổi ctime/ino — cache không phục vụ byte cũ (OQ-679).
+      const cacheKey = `project:${path}:${String(st.ino)}:${String(st.ctimeMs)}:${String(st.mtimeMs)}:${String(st.size)}`;
       if (this.#modelCache?.key === cacheKey) return this.#modelCache.model;
       const bytes = await readFile(abs);
       const validated = validateGlb(bytes, path);
@@ -372,6 +375,7 @@ export class TwinService {
     return {
       bytes: stats.bytes,
       triangles: stats.triangles,
+      drawnTriangles: estimateTwinDrawnTriangles(def, stats),
       textures: stats.textures,
       texturePixels: stats.texturePixels,
       glbNodes: stats.glbNodes,
@@ -384,14 +388,26 @@ export class TwinService {
     };
   }
 
-  async #dto(read: ReadDef, role: Role): Promise<TwinSceneDto> {
+  async #dto(
+    read: ReadDef,
+    role: Role,
+    updateProblems = true,
+  ): Promise<TwinSceneDto> {
     if (!read.exists) {
-      this.#lastProblems = [];
+      if (updateProblems) this.#lastProblems = [];
       return { exists: false, synthetic: false, nodes: [], diagnostics: [], readOnly: true };
     }
     if (read.def === undefined) {
       const diagnostics = filterTwinDiagnosticsForRole(read.diagnostics, undefined, role);
-      this.#lastProblems = read.diagnostics.filter((d) => d.code !== 'TWN-W001');
+      if (updateProblems) {
+        // Problems broadcast mọi vai: lọc như trainee (def hỏng ->
+        // message chung, không snippet/id internal).
+        this.#lastProblems = filterTwinDiagnosticsForRole(
+          read.diagnostics.filter((d) => d.code !== 'TWN-W001'),
+          undefined,
+          'trainee',
+        );
+      }
       return {
         exists: true,
         ...(read.etag !== undefined ? { etag: read.etag } : {}),
@@ -416,11 +432,13 @@ export class TwinService {
         TWIN_REL_PATH,
       ),
     ];
-    this.#lastProblems = filterTwinDiagnosticsForRole(
-      all.filter((d) => d.code !== 'TWN-W001'),
-      def,
-      'trainee',
-    );
+    if (updateProblems) {
+      this.#lastProblems = filterTwinDiagnosticsForRole(
+        all.filter((d) => d.code !== 'TWN-W001'),
+        def,
+        'trainee',
+      );
+    }
     return {
       exists: true,
       ...(read.etag !== undefined ? { etag: read.etag } : {}),
@@ -454,6 +472,9 @@ export class TwinService {
       ]);
     }
     const parsed = parseTwinDef(yaml, TWIN_REL_PATH);
+    // Validate bản nháp KHÔNG chạm Problems toàn cục (OQ-679): draft
+    // hợp lệ không xóa lỗi thật, draft hỏng không rò snippet/id
+    // internal vào Problems broadcast mọi vai.
     return this.#dto(
       {
         exists: true,
@@ -463,6 +484,7 @@ export class TwinService {
         diagnostics: parsed.diagnostics,
       },
       'engineer',
+      false,
     );
   }
 
@@ -582,6 +604,24 @@ export class TwinService {
       );
     }
     const model = await this.#resolveModel(read.def);
+    if (
+      model.bytes !== undefined &&
+      model.stats !== undefined &&
+      estimateTwinDrawnTriangles(read.def, model.stats) > MAX_GLB_TRIANGLES
+    ) {
+      // Ngân sách clone/instance phía twin.yaml: không phục vụ byte
+      // cho renderer vẽ vượt trần (diagnostic E004 ở DTO/Problems).
+      throw new TwinServiceError(
+        [
+          twinDiag(
+            'TWN-E004',
+            `twin vẽ ước lượng ${String(estimateTwinDrawnTriangles(read.def, model.stats))} tam giác vượt trần ${String(MAX_GLB_TRIANGLES)} — giảm node lặp cùng modelNode lớn hoặc decimate model`,
+            TWIN_REL_PATH,
+          ),
+        ],
+        422,
+      );
+    }
     if (model.bytes === undefined || model.etag === undefined) {
       throw new TwinServiceError(
         filterTwinDiagnosticsForRole(

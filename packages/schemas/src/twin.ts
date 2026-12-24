@@ -187,6 +187,8 @@ export interface TwinResolvedNodeDto {
 export interface TwinModelStatsDto {
   bytes: number;
   triangles: number;
+  /** Tam giác vẽ ước lượng gồm nhân bản node/clone twin (ngân sách). */
+  drawnTriangles?: number;
   textures: number;
   texturePixels: number;
   glbNodes: number;

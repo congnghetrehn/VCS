@@ -149,6 +149,12 @@ export default function TwinView(props: RouteViewProps) {
     }
     return map;
   }, [dto, tagValues, alarms]);
+  // Ref mới nhất để áp màu/chọn ngay khi mount xong (effect màu chạy
+  // trước khi scene async sẵn sàng thì không mất lần áp đầu).
+  const liveRef = useRef(liveByNode);
+  liveRef.current = liveByNode;
+  const selectedRef = useRef(selectedId);
+  selectedRef.current = selectedId;
 
   // Mount renderer: chỉ khi có scene + WebGL + không fallback.
   const sceneDto =
@@ -189,6 +195,10 @@ export default function TwinView(props: RouteViewProps) {
           return;
         }
         sceneRef.current = mountState.handle;
+        const colors = new Map<string, string>();
+        for (const [nodeId, live] of liveRef.current) colors.set(nodeId, live.color);
+        mountState.handle.setNodeColors(colors);
+        mountState.handle.setSelected(selectedRef.current);
       } catch (err) {
         if (!wasDisposed()) {
           setFallback('model-error');
@@ -315,7 +325,7 @@ export default function TwinView(props: RouteViewProps) {
           <p className="mt-4 text-sm text-muted" data-testid="twin-stats">
             {t(lang, 'twin.stats')}: {dto.scene.model}
             {dto.model !== undefined
-              ? ` · ${String(dto.model.triangles)} ${t(lang, 'twin.stats.triangles')} · ${String(dto.model.textures)} ${t(lang, 'twin.stats.textures')} · ${String(drawCalls ?? dto.model.drawCallsEstimate)} ${t(lang, 'twin.stats.drawCalls')}`
+              ? ` · ${String(dto.model.triangles)} ${t(lang, 'twin.stats.triangles')}${dto.model.drawnTriangles !== undefined && dto.model.drawnTriangles !== dto.model.triangles ? ` · ${String(dto.model.drawnTriangles)} ${t(lang, 'twin.stats.drawnTriangles')}` : ''} · ${String(dto.model.textures)} ${t(lang, 'twin.stats.textures')} · ${String(drawCalls ?? dto.model.drawCallsEstimate)} ${t(lang, 'twin.stats.drawCalls')}`
               : ''}
             {fps !== null
               ? ` · ${t(lang, 'twin.stats.fps')} ${String(fps)} · ${t(lang, 'twin.stats.quality')} ${quality}`
