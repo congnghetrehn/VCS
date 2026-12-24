@@ -20,6 +20,7 @@
     "@vcs/store": "workspace:*",
     "@vcs/testing": "workspace:*",
     "@vcs/training": "workspace:*",
+    "@vcs/twin": "workspace:*",
     "@vcs/vendor-siemens": "workspace:*",
     "better-sqlite3": "13.2.0",
     "chokidar": "4.0.3",

@@ -114,6 +114,8 @@ import { PacksService } from './packs-service.js';
 import { ProcessService } from './process-service.js';
 import { registerPacksRoutes } from './routes/v1/packs.js';
 import { registerProcessRoutes } from './routes/v1/process.js';
+import { TwinService } from './twin-service.js';
+import { registerTwinRoutes } from './routes/v1/twin.js';
 import type { AlarmsFile } from '@vcs/schemas';
 
 /** Trần chờ mặc định khi đóng job/adapter (tiêm được khi test). */
@@ -274,6 +276,7 @@ export class ProjectSession {
   readonly training: TrainingService;
   readonly packs: PacksService;
   readonly process: ProcessService;
+  readonly twin: TwinService;
   readonly projectInfo: ProjectInfo;
   /** Diagnostic lúc nạp (model/PLC/bundle/store) — Problems sau khi mở. */
   readonly startupDiagnostics: Diagnostic[];
@@ -327,6 +330,7 @@ export class ProjectSession {
       training: TrainingService;
       packs: PacksService;
       process: ProcessService;
+      twin: TwinService;
       projectInfo: ProjectInfo;
       startupDiagnostics: Diagnostic[];
       routes: FastifyInstance;
@@ -374,6 +378,7 @@ export class ProjectSession {
     this.training = parts.training;
     this.packs = parts.packs;
     this.process = parts.process;
+    this.twin = parts.twin;
     this.projectInfo = parts.projectInfo;
     this.startupDiagnostics = parts.startupDiagnostics;
     this.routes = parts.routes;
@@ -421,6 +426,7 @@ export class ProjectSession {
         this.history.diagnostics(),
         this.packs.diagnostics(),
         this.process.diagnostics(),
+        this.twin.diagnostics(),
       ]),
       this.designReview.suppressedOrphans(),
     );
@@ -786,6 +792,34 @@ export class ProjectSession {
     if (shadowComponent !== undefined) {
       bundle.sim.register('gateways', shadowComponent);
     }
+    // 3D twin read-only (P6.6.1): catalog tag/thiết bị/alarm thật để
+    // kiểm binding; không nối sim component/ghi tag nào — trạng thái
+    // sống phía web đọc WS tags + alarm snapshot hiện có.
+    const twin = new TwinService({
+      projectDir: dir,
+      ...(deps.librariesDir !== undefined ? { librariesDir: deps.librariesDir } : {}),
+      audit: auditSink,
+      catalog: () => ({
+        tags: model.catalog.all().map((tag) => ({
+          name: tag.name,
+          ...(tag.signal?.scaling?.unit !== undefined
+            ? { unit: tag.signal.scaling.unit }
+            : {}),
+          kind:
+            tag.type === 'Bool'
+              ? ('bool' as const)
+              : tag.type === 'String'
+                ? ('string' as const)
+                : ('number' as const),
+        })),
+        equipment: (model.plant ?? []).map((inst) => ({ id: inst.id })),
+        alarms: alarms.snapshot().alarms.map((alarm) => ({
+          id: alarm.id,
+          ...(alarm.equipment !== undefined ? { equipment: alarm.equipment } : {}),
+        })),
+      }),
+    });
+    await twin.refresh().catch(() => undefined);
     // Journal tap P6.4.7 Q1: fault/source/force/alarm.*/snapshot/
     // reset nối vào phiên running (tag.write bỏ qua ở service —
     // operator log đã nối kèm actor). Lọc nhanh tại đây để đường ghi
@@ -859,6 +893,38 @@ export class ProjectSession {
       sessionId: topic.slice('fat:'.length),
       hint: 'snapshot phiên qua GET /api/v1/fat/sessions/:id; WS fat:<sessionId> phát fat.session/fat.result/fat.punch/fat.deviation/fat.execute/fat.evidence/fat.witness/fat.sign/fat.delta',
     }));
+    const publishWatcherProblems = (): void => {
+      // Refresh async (twin/process/…) có thể resolve sau khi session
+      // đóng watcher + store: Problems lúc đó vô nghĩa và verify
+      // evidence chạm DB đã đóng → unhandled rejection. Guard lifecycle.
+      if (files.closed) return;
+      hub.eventBus.publish('problems', 'problems.snapshot', {
+        items: dedupeCeOrphanProblems(
+          aggregateProblems([
+            model.diagnostics,
+            service.projectDiagnostics,
+            data.graph().diagnostics,
+            consistency.diagnostics(),
+            topology.diagnostics(),
+            designReview.diagnostics(),
+            runLayouts.diagnostics(),
+            scenarioLibrary.diagnostics(),
+            sequences.diagnostics(),
+            equivalence.diagnostics(),
+            mutation.diagnostics(),
+            verify.diagnostics(),
+            fat.diagnostics(),
+            reports.diagnostics(),
+            alarms.diagnostics(),
+            history.diagnostics(),
+            packs.diagnostics(),
+            process.diagnostics(),
+            twin.diagnostics(),
+          ]),
+          designReview.suppressedOrphans(),
+        ),
+      });
+    };
     files.startWatching((change) => {
       hub.eventBus.publish('files', 'files.changed', change);
       if (change.path === 'hmi/trends.json') {
@@ -910,34 +976,17 @@ export class ProjectSession {
           });
         });
       }
+      if (change.path.startsWith('twin/')) {
+        // Sửa tay twin.yaml/model ngoài UI: nạp lại binding/GLB cho
+        // Problems (DTO vốn đọc tươi mỗi GET, Problems thì không).
+        void twin.refresh().then(publishWatcherProblems);
+      }
       data.invalidate();
       runStore.baseline.invalidate();
       consistency.invalidate();
       topology.invalidate();
       designReview.invalidate();
-      hub.eventBus.publish('problems', 'problems.snapshot', {
-        items: dedupeCeOrphanProblems(
-          aggregateProblems([
-            model.diagnostics,
-            service.projectDiagnostics,
-            data.graph().diagnostics,
-            consistency.diagnostics(),
-            topology.diagnostics(),
-            designReview.diagnostics(),
-            runLayouts.diagnostics(),
-            scenarioLibrary.diagnostics(),
-            sequences.diagnostics(),
-            equivalence.diagnostics(),
-            mutation.diagnostics(),
-            verify.diagnostics(),
-            fat.diagnostics(),
-            reports.diagnostics(),
-            alarms.diagnostics(),
-            history.diagnostics(),
-          ]),
-          designReview.suppressedOrphans(),
-        ),
-      });
+      publishWatcherProblems();
     });
     registerCleanup(() => files.close());
     hub.setSnapshotProvider('files', () => files.snapshot());
@@ -1057,6 +1106,7 @@ export class ProjectSession {
       training,
       packs,
       process,
+      twin,
       projectInfo,
       startupDiagnostics: [
         ...store.warnings,
@@ -1129,6 +1179,18 @@ export class ProjectSession {
         this.publishProblems();
         this.hub.eventBus.publish('files', 'files.changed', {
           path: 'plant/process.yaml',
+          etag: null,
+        });
+      },
+    });
+    registerTwinRoutes(fastify, {
+      twin: this.twin,
+      auth,
+      allowedOrigins: config.allowedOrigins,
+      onChanged: () => {
+        this.publishProblems();
+        this.hub.eventBus.publish('files', 'files.changed', {
+          path: 'twin/twin.yaml',
           etag: null,
         });
       },

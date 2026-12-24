@@ -159,6 +159,20 @@ describe('FileService ghi + etag If-Match', () => {
       await files.close();
     }
   });
+
+  it('watcher: sau close không phát onChange nữa (callback async muộn của session)', async () => {
+    const dir = await tempProject();
+    const files = new FileService(dir);
+    const changes: Array<{ path: string; etag: string | null }> = [];
+    files.startWatching((c) => { changes.push(c); });
+    expect(files.closed).toBe(false);
+    await files.close();
+    expect(files.closed).toBe(true);
+    files.write('tests/after-close.yaml', Buffer.from('x'), undefined);
+    await writeFile(join(dir, 'tests', 'external-after-close.yaml'), 'y');
+    await new Promise((r) => setTimeout(r, 500));
+    expect(changes).toEqual([]);
+  });
 });
 
 describe('REST /api/v1/files', () => {

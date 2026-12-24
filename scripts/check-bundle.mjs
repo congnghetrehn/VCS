@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // check-bundle — ngân sách bundle shell (P6.0.4, M6 §16): JS+CSS khởi
 // tạo (asset tham chiếu từ dist/index.html) ≤ 350 KB gzip; Monaco/
-// chart/3D nạp lười không tính. Đỏ khi vượt hoặc thiếu dist.
+// chart nạp lười không tính. Chunk 3D twin (P6.6.1 Q1=A, Three.js
+// offline) có trần riêng 200 KB gzip (đo 2026-12-24: 156,3 KB) và
+// CẤM lọt index.html — chỉ tải khi mở màn twin có scene. Đỏ khi
+// vượt, thiếu dist, hoặc thiếu chunk twin-scene (three lọt shell).
 // Chạy: node scripts/check-bundle.mjs [--dist <dir>] [--budget-kb <n>]
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -58,5 +61,36 @@ if (totalGzip > BUDGET_BYTES) {
     'check-bundle: VƯỢT ngân sách — code-split phần nặng (Monaco/chart/3D nạp lười), cấm import * lucide.',
   );
   process.exit(1);
+}
+// Chunk 3D twin: tồn tại, lazy thật (không trong index.html), trần riêng.
+const TWIN_CHUNK_BUDGET_BYTES = 200 * 1024;
+const assetsDir = join(DIST, 'assets');
+const twinChunks = existsSync(assetsDir)
+  ? readdirSync(assetsDir).filter((f) => /^twin-scene-.*\.js$/.test(f))
+  : [];
+if (twinChunks.length === 0) {
+  console.error(
+    'check-bundle: thiếu chunk twin-scene-*.js — Three.js phải tách chunk lazy (P6.6.1 Q1), kiểm dynamic import twin-scene.',
+  );
+  process.exit(1);
+}
+for (const chunk of twinChunks) {
+  if ([...assets].some((a) => a.endsWith(chunk))) {
+    console.error(
+      `check-bundle: chunk 3D ${chunk} lọt index.html — shell không được tải Three.js, twin-scene chỉ dynamic import khi mở màn twin.`,
+    );
+    process.exit(1);
+  }
+  const raw = readFileSync(join(assetsDir, chunk));
+  const gz = gzipSync(raw).length;
+  console.log(
+    `  assets/${chunk} (3D lazy): ${(raw.length / 1024).toFixed(1)} KB raw, ${(gz / 1024).toFixed(1)} KB gzip / trần ${(TWIN_CHUNK_BUDGET_BYTES / 1024).toFixed(0)} KB`,
+  );
+  if (gz > TWIN_CHUNK_BUDGET_BYTES) {
+    console.error(
+      'check-bundle: chunk 3D VƯỢT trần riêng — tree-shake/import hẹp three addons, không nới trần lặng lẽ (ADR-0016).',
+    );
+    process.exit(1);
+  }
 }
 console.log('check-bundle: ĐẠT');

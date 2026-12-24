@@ -2074,6 +2074,21 @@ export const PRC_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'PRC-W004': { severity: 'warning', title: 'Process shadow bị cô lập — sim chính vẫn chạy, kết quả shadow không tin cậy (P6.5.3)', hint: 'Shadow dừng do lỗi/NaN/thiếu giá trị đầu vào/quá trần công việc; mô phỏng chính, tag, journal và snapshot không bị ảnh hưởng. Sửa binding/đồ thị (etag mới) hoặc reset sim để shadow dựng lại; không dùng probe/trend/alarm gợi ý cũ làm bằng chứng FAT (PRC-W001).' },
 });
 
+/** 3D twin read-only (M6 §12, P6.6.1 Q1–Q3=A). Twin chỉ quan sát:
+ * không mã nào cho phép ghi tag/lệnh từ twin; GLB/twin.yaml là dữ
+ * liệu không tin cậy nên validator chặn trước renderer. */
+export const TWN_CATALOG: DiagnosticCatalog = defineDiagnostics({
+  'TWN-E001': { severity: 'error', title: 'twin.yaml không hợp lệ (YAML/schema strict)', hint: 'Sửa theo schema strict: khóa lạ là lỗi (kiểm chính tả trường), alias/anchor/custom tag/trùng khóa/__proto__ bị từ chối, số phải hữu hạn (.nan/.inf không hợp lệ), node id không trùng. Xem docs/plans/P6.6.1.md + docs/skills/SKILL-3d-twin.md.' },
+  'TWN-E002': { severity: 'error', title: 'GLB chứa tham chiếu ngoài hoặc data URI độc/quá lớn', hint: 'Model phải tự chứa để offline + hash kiểm được: buffer chỉ BIN nhúng, image chỉ bufferView hoặc data:image png/jpeg/webp base64 nhỏ magic khớp mime. URI http/file/đường dẫn, buffer data URI, mime lạ bị từ chối — đóng gói lại GLB tự chứa ở pipeline ngoài, không nới validator.' },
+  'TWN-E003': { severity: 'error', title: 'GLB cấu trúc/accessor/bufferView/extension không hợp lệ', hint: 'Kiểm chunk JSON/BIN, accessor count/componentType/bufferView nằm trọn trong BIN, chỉ số node/mesh/material/texture trong phạm vi, cây node không chu trình/trùng con. Sparse accessor và extension bắt buộc chưa hỗ trợ (Draco/meshopt/KTX2) bị từ chối tường minh tới khi có decoder + test.' },
+  'TWN-E004': { severity: 'error', title: 'Vượt ngân sách cứng 3D twin (file/tam giác/texture/node)', hint: 'Trần: GLB 50 MiB, 1.000.000 tam giác, 64 texture, dimension 4096, tổng 32 Mpx texture, 5.000 node GLB, 2.000 node twin, YAML 1 MiB. Đơn giản hóa model/texture ở pipeline ngoài; vượt trần không bị cắt cụt lặng và không sửa hằng cho qua.' },
+  'TWN-E005': { severity: 'error', title: 'Binding twin đích không tồn tại hoặc sai đơn vị', hint: 'equipment/tag/alarmId phải tồn tại trong catalog dự án, modelNode phải có trong GLB, đơn vị khai phải khớp đơn vị catalog khi cả hai biết. Sửa twin.yaml hoặc catalog; twin không đoán đích từ tên node và không tô màu mặc định che binding hỏng.' },
+  'TWN-E006': { severity: 'error', title: 'Model ref twin không giải được hoặc thoát phạm vi', hint: 'Model chỉ là asset dự án dưới twin/ (twin/models/*.glb), pack:<pack-id>/<path>.glb từ pack đã bật/built-in, hoặc đường tương đối trong chính pack chứa twin.yaml. Đường tuyệt đối/traversal/symlink thoát gốc/model vắng bị từ chối.' },
+  'TWN-W001': { severity: 'warning', title: '3D twin chỉ quan sát read-only — không phải bằng chứng FAT', hint: 'Màu/trạng thái node theo tag/alarm mô phỏng; fixture synthetic không thay mô hình hiện trường thật (X-011), pack/model chưa PKI (hash là mỏ neo duy nhất). Nghiệm thu dựa HMI/faceplate/alarm/FAT procedure, không dựa ảnh/màu 3D.' },
+  'TWN-W002': { severity: 'warning', title: 'Node twin không có binding thiết bị/tag/alarm', hint: 'Gán equipment/tag/alarmId cho node, hoặc khai decorative: true nếu node chỉ trang trí. Node unbound hiện màu/trạng thái riêng và vào Problems, không im lặng như thiết bị bình thường.' },
+  'TWN-W003': { severity: 'warning', title: '3D twin đang giảm chất lượng hoặc fallback 2D/list', hint: 'Máy yếu/không WebGL/context lost: pixelRatio/shadow/hiệu ứng giảm theo FPS đo hoặc danh sách node 2D thay canvas, trạng thái/giá trị/faceplate vẫn dùng được. Kiểm GPU/trình duyệt nếu cần chất lượng đầy đủ; không tắt cảnh báo bằng cách ép render.' },
+});
+
 /** Regex quét mã chẩn đoán: tiền tố 2–4 chữ hoa, rồi -E/-W/-L/-P/-S/-T/-U/-I, rồi 3 chữ số.
  * Mở rộng cho SCL (L/P/U) để `gen-diagnostics --check` kiểm được mã SCL dùng
  * trong parser (không thì mã lạ lọt qua im lặng); P1.3 thêm T/S cho typecheck

@@ -79,8 +79,17 @@ describe('canAccess + menu 4 vai', () => {
     expect(ids).toContain('run');
   });
 
-  it('trainee: hmi/libraries/train/legacy/help (P6.4.6 phiên mình + P6.5.1 chỉ pack đã bật, server rút gọn)', () => {
-    expect(menuIds('trainee')).toEqual(['hmi', 'libraries', 'train', 'legacy', 'help']);
+  it('trainee: hmi/libraries/twin/train/legacy/help (P6.6.1 twin read-only mọi vai + P6.5.1 chỉ pack đã bật)', () => {
+    expect(menuIds('trainee')).toEqual([
+      'hmi',
+      'libraries',
+      'twin',
+      'train',
+      'legacy',
+      'help',
+    ]);
+    expect(menuIds('witness')).toContain('twin');
+    expect(menuIds('instructor')).toContain('twin');
   });
 
   it('role chưa biết (null) → module có requires bị ẩn, canAccess pending', () => {

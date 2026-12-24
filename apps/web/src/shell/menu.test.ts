@@ -25,9 +25,18 @@ describe('buildMenu', () => {
     expect(items.find((i) => i.moduleId === 'legacy')?.url).toBe('/legacy/tags');
   });
 
-  it('trainee chỉ thấy hmi/libraries/train/legacy/help (P6.4.6 phiên mình + P6.5.1 pack đã bật rút gọn)', () => {
+  it('trainee chỉ thấy hmi/libraries/twin/train/legacy/help (P6.6.1 twin read-only mọi vai, server lọc internal)', () => {
     const items = buildMenu(registry, 'trainee', caps, 'x', '/p/x/hmi/screens');
-    expect(items.map((i) => i.moduleId)).toEqual(['hmi', 'libraries', 'train', 'legacy', 'help']);
+    expect(items.map((i) => i.moduleId)).toEqual([
+      'hmi',
+      'libraries',
+      'twin',
+      'train',
+      'legacy',
+      'help',
+    ]);
     expect(items[0]?.active).toBe(true);
+    const witness = buildMenu(registry, 'witness', caps, 'x', '/p/x/twin/viewer');
+    expect(witness.find((i) => i.moduleId === 'twin')?.active).toBe(true);
   });
 });
