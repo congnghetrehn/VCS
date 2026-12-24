@@ -1100,3 +1100,17 @@ Chốt A hết Q1–Q3 P6.6.2: triển khai mapping editor + scene nhiều model
 
 ## 2026-12-24 15:18 +07 — Charmy_03
 Nhận lệnh anh Tiến ơi, em Mi cho P6.6.2 chạy ngay từ develop e720471: commit đầu docs/plans/P6.6.2.md, mapping editor kiểm đơn vị/loại + etag, scene nhiều model ngân sách tổng toàn scene, behaviors quay/van/tank/alarm tất định read-only không ghi tag. Help 3 lớp + screenshot, gate độc lập FULL + probe đối kháng, PR/CI/Windows xanh mới merge. Em báo tiến độ khoảng 25 phút/lần hoặc ngay khi đổi stage/có lỗi, anh không cần duyệt thêm trừ tier C mới/cổng an toàn chặn.
+
+## 2026-12-24 15:27 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ P6.6.2 lúc ~15:27 ạ: **đang ở stage implement, chạy khoảng 9 phút kể từ lúc anh chốt A 15:18, chưa tới gate/PR**. Không treo, không chờ anh duyệt ạ.
+
+Bằng chứng lúc em kiểm: implementer vẫn hoạt động (hoạt động gần nhất khoảng 17 giây trước lúc kiểm), worktree riêng `wt-p662`, branch `m6/p6.6.2-mapping-scene-behaviors` đã có 2 commit local trên base `e720471` — `f62e188` plan `docs/plans/P6.6.2.md` và `a86e699` schema scene nhiều model/behaviors + lõi ngân sách tổng/mapping/behavior tất định. Hiện đang sửa tiếp `apps/server/src/twin-service.ts` (1 file modified, chưa commit), chưa có PR ạ.
+
+Bước tiếp theo: implementer làm tiếp mapping editor + scene nhiều model + behaviors read-only kèm test/Help, xong mới push branch → gate độc lập FULL + probe đối kháng → PR/CI/Windows → merge `develop` khi xanh. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
+
+## 2026-12-24 15:52 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ P6.6.2 lúc ~15:52 ạ: **đang ở cuối stage implement, tự kiểm trước commit docs cuối + push — chưa tới gate độc lập/PR**. Tổng khoảng **34 phút** kể từ lúc anh chốt A 15:18. Không treo, không chờ anh duyệt ạ.
+
+Từ lượt 15:27 (2 commit): branch `m6/p6.6.2-mapping-scene-behaviors` nay đã có **6 commit local** trên base `e720471` — thêm `928a438` server nhiều instance/pin sha256 + mapping catalog/validate/PUT etag, `544fcdb` web mapping editor + renderer nhiều model + behaviors read-only, `956e603` fixture 2 instance + e2e mapping/behaviors, `337fbdb` Help 3 lớp + caption 2 instance. Còn 6 file modified chưa commit (`twin-service.ts` + docs STATE/open-questions/parity/SKILL-3d-twin/spec). Bằng chứng lúc em kiểm: implementer hoạt động 1 giây trước, đang chạy `tsc --noEmit` web + `eslint` tự kiểm, chưa push branch/chưa có PR ạ.
+
+Bước tiếp theo: commit nốt phần docs/service → push branch → gate độc lập FULL bản sao sạch + probe đối kháng → PR/CI/Windows → merge `develop` khi xanh. Em báo tiếp khi đổi stage/có lỗi mới hoặc lượt kiểm kế; em chưa hứa giờ xong ạ.
