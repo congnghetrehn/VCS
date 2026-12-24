@@ -9,6 +9,7 @@ import { lstat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
 import { validatePackProcessContent } from '@vcs/process';
+import { validatePackTwinContent } from '@vcs/twin';
 import {
   PACK_COMPAT_VERSION,
   PackError,
@@ -25,7 +26,10 @@ import { formatDiagnostic, type Diagnostic } from '@vcs/schemas';
 
 const VALIDATE_OPTS = {
   sanitizeSvg: sanitizeSymbolSvg,
-  validateContent: validatePackProcessContent,
+  validateContent: (files: readonly { path: string; data: Buffer }[]) => [
+    ...validatePackProcessContent(files),
+    ...validatePackTwinContent(files),
+  ],
   vcsVersion: PACK_COMPAT_VERSION,
 };
 

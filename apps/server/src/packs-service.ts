@@ -2,12 +2,13 @@
 // docs/plans/P6.5.1.md). Registry quét tươi mỗi lần gọi (file là nguồn
 // sự thật, không cache lệch đĩa); ghi qua @vcs/packs atomic; audit mọi
 // thao tác ghi; quyền ép ở route + rút gọn trainee ở đây. SVG
-// sanitizer strict @vcs/hmi tiêm vào validator pack.
+// sanitizer strict @vcs/hmi tiêm vào validator pack; nội dung
+// process + twin (GLB/twin.yaml P6.6.1) kiểm hợp nhất khi cài/bật.
 
 import { lstat, realpath } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { sanitizeSymbolSvg } from '@vcs/hmi';
-import { validatePackProcessContent } from '@vcs/process';
+import { validatePackContentAll } from './twin-service.js';
 import {
   PACK_COMPAT_VERSION,
   PackError,
@@ -109,7 +110,7 @@ export class PacksService {
       projectDir: this.#projectDir,
       ...(this.#librariesDir !== undefined ? { librariesDir: this.#librariesDir } : {}),
       sanitizeSvg: sanitizeSymbolSvg,
-      validateContent: validatePackProcessContent,
+      validateContent: validatePackContentAll,
       vcsVersion: PACK_COMPAT_VERSION,
     });
     this.#lastDiagnostics = registry.diagnostics;
@@ -124,7 +125,7 @@ export class PacksService {
   #validateOpts() {
     return {
       sanitizeSvg: sanitizeSymbolSvg,
-      validateContent: validatePackProcessContent,
+      validateContent: validatePackContentAll,
       vcsVersion: PACK_COMPAT_VERSION,
     };
   }

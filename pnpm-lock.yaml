@@ -177,6 +177,9 @@ importers:
       '@vcs/training':
         specifier: workspace:*
         version: link:../../packages/training
+      '@vcs/twin':
+        specifier: workspace:*
+        version: link:../../packages/twin
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens
@@ -276,6 +279,9 @@ importers:
       '@vcs/training':
         specifier: workspace:*
         version: link:../../packages/training
+      '@vcs/twin':
+        specifier: workspace:*
+        version: link:../../packages/twin
       '@vcs/vendor-siemens':
         specifier: workspace:*
         version: link:../../packages/vendor-siemens

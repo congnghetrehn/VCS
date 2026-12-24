@@ -23,11 +23,15 @@ import {
   validatePackProcessContent,
   type CompiledProcessGraph,
 } from '@vcs/process';
+import { validatePackTwinContent } from '@vcs/twin';
 import { formatDiagnostic, type Diagnostic } from '@vcs/schemas';
 
 const VALIDATE_OPTS = {
   sanitizeSvg: sanitizeSymbolSvg,
-  validateContent: validatePackProcessContent,
+  validateContent: (files: readonly { path: string; data: Buffer }[]) => [
+    ...validatePackProcessContent(files),
+    ...validatePackTwinContent(files),
+  ],
   vcsVersion: PACK_COMPAT_VERSION,
 };
 

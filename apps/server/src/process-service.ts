@@ -27,7 +27,6 @@ import {
   parseProcessGraphYaml,
   runProcessGraph,
   validateEquipmentModelYaml,
-  validatePackProcessContent,
   validateShadowBindings,
   type CompiledProcessGraph,
   type ProcessRunOptions,
@@ -50,6 +49,7 @@ import {
   type TagValue,
 } from '@vcs/schemas';
 import type { AuditSink, AuthContext } from './auth.js';
+import { validatePackContentAll } from './twin-service.js';
 import { ProcessShadow, type ProcessShadowCurrent } from './process-shadow.js';
 
 export class ProcessServiceError extends Error {
@@ -712,7 +712,7 @@ export class ProcessService {
       projectDir: this.#projectDir,
       ...(this.#librariesDir !== undefined ? { librariesDir: this.#librariesDir } : {}),
       sanitizeSvg: sanitizeSymbolSvg,
-      validateContent: validatePackProcessContent,
+      validateContent: validatePackContentAll,
       vcsVersion: PACK_COMPAT_VERSION,
     });
     // Pack đã bật (winner) trước, built-in sau; trùng id lấy bản đầu
