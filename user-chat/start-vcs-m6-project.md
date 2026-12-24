@@ -1302,3 +1302,10 @@ Tiến độ P6.9.1 lúc ~23:47 +07 anh Tiến ơi — em Mi báo ngắn ạ: ph
 Implement đã xong lúc 23:34 với 4 commit trên branch `m6/p6.9.1-tutorial-inventory-sample`, tip `819ba41`, cây sạch: plan P6.9.1 → ma trận bao phủ 276 dòng + script `check-tutorial-coverage` vào gate → khung `docs/tutorial/` + chương mẫu 0/1/12 kèm screenshot thật trên base `14d227d` → STATE §89 + checkpoint duyệt giọng. Gate khởi động ngay sau đó, đã chạy khoảng 12 phút và còn hoạt động gần nhất khoảng 1–2 phút trước lúc em kiểm.
 
 Bước tiếp: gate ra verdict PASS/FAIL kèm bằng chứng → nếu FAIL thì sửa đúng chỗ gate chỉ rồi gate lại phần chạm → PR + CI/Windows xanh đúng head → merge `develop`, xong em trình anh duyệt giọng/độ chi tiết chương mẫu 0–1/12 trước khi viết hàng loạt P6.9.2. Em không hứa giờ xong; gate đỏ, có lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 00:12 +07 — Charmy_03
+Tiến độ P6.9.1 lúc ~00:12 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 49 phút từ 23:23, vẫn ở stage **gate độc lập FULL** (gần cuối), chưa có verdict chính thức, chưa PR/merge, không hang.
+
+Mới từ lượt 23:47: unit 4 shard xanh hết — 1.556 + 1.973 + 2.104 + 1.846 = **7.479 passed / 2 skipped**; integration **55 passed / 2 skipped** xong lúc 00:09. E2E đích 14 passed, còn 1 đỏ là test perf shell `chuyển route cached median 5 lần ≤300ms`: lượt đầu Received **307**, chạy lại riêng Received **372** (Expected ≤ 300), lúc 00:12 gate đang chạy lại lần 2 để phân biệt flake do tải VM hay lỗi thật — không tự hạ ngưỡng. Đây là test perf giao diện, không phải nội dung tutorial/check-tutorial của phase này.
+
+Bước tiếp: gate ra verdict PASS/FAIL kèm tổng hợp → nếu FAIL ngoài perf thì sửa đúng chỗ gate chỉ rồi gate lại phần chạm → PR + CI/Windows xanh đúng head → merge `develop`, xong em trình anh duyệt giọng/độ chi tiết chương mẫu 0–1/12 trước P6.9.2. Em không hứa giờ xong; verdict, lỗi/hang, hay merge xong em báo ngay kèm nguyên văn ngắn ạ.
