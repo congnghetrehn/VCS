@@ -1611,4 +1611,91 @@ export const HELP_CONTENT_EN: HelpContent = {
           "An uncalibrated model is not FAT/official-training material even when its golden passes, shadow runs or historian RMSE is low; golden only proves DSL/timeline match and shadow/historian only prove mechanism + comparison. Real field historian X-010, a real plant/cooler and large-graph rig load are still NOT RUN; automatic calibration and modelApproved belong to later phases."
       ]
   },
+  "overview-twin": {
+    "title": "3D Twin read-only overview",
+    "purpose": "P6.6.1 twin feature map: a self-contained GLB model (project twin/models/ or an enabled pack) bound node-to-equipment/tag/alarm in twin/twin.yaml, coloured by live simulated tag/alarm state, click a node for detail/existing faceplate. The twin is strictly read-only (TWN-W001): no device control and no tag/journal/operator-log writes from the twin screen or API.",
+    "when": "When you need spatial equipment-state observation beside the 2D HMI, location-orientation training, or binding review on a model before commissioning.",
+    "steps": [
+      "Open 3D Twin (/p/:p/twin/viewer): read-only/synthetic banner, GLB canvas + node state/value list + detail panel + TWN-* diagnostics + twin.yaml editor for engineers.",
+      "With no twin/twin.yaml the simulation is unchanged, the Three.js chunk is not loaded, and the screen says so explicitly; an engineer creates twin.yaml plus a self-contained GLB under twin/models/ or a pack:<id>/<path>.glb reference, then Validates/Saves with etag.",
+      "Drag to orbit, scroll to zoom, right-drag to pan; hover for a value tooltip, click a node on canvas/list to select it, use Open faceplate for the existing HMI mechanism (its own confirm + audit).",
+      "No WebGL/context lost/model error: the 2D list fallback (TWN-W003) keeps state/values/click-to-faceplate; Show list/Show 3D switches manually any time."
+    ],
+    "statuses": [
+      "Node colours: run green, stop grey, fault red (active alarm), warn yellow (cleared-unack), unknown pale blue (no value yet/numeric tag without stateRule), unbound pale grey, always with a state word — never colour alone.",
+      "Every role can view the twin; internal nodes/notes reach only engineer/instructor via the server DTO, witness/trainee are filtered server-side and in Problems. GLB geometry is a shared asset: internal hides binding/notes, not shapes/node names in the file — split the model to hide those.",
+      "Measured FPS + auto quality are shown: low FPS steps pixelRatio/shadows down high/medium/low with hysteresis so weak machines stay usable.",
+      "The motor-interlock fixture is a synthetic/procedural 96-triangle GLB; the real field model X-011 is not available, so no geometric/positional fidelity is claimed."
+    ],
+    "errors": [
+      "TWN-E005: equipment/tag/alarm binding target missing, unit mismatch, or modelNode absent/duplicated in the GLB — fix twin.yaml against the project catalog; errors surface in Problems, never silently.",
+      "TWN-W002: unbound node not declared decorative — bind equipment/tag/alarm or declare decorative: true.",
+      "TWN-E002/E003/E004: GLB external ref/hostile data URI, broken structure/accessor/NaN vertex/index out of count/lying min-max, unsupported extension (Draco/meshopt/KTX2), or hard-budget excess — re-export a self-contained GLB within budget.",
+      "TWN-E006: model reference escapes twin/pack scope or file missing — check twin/models/*.glb or pack:<id>/<path>.glb of an enabled pack."
+    ],
+    "limits": [
+      "The twin observes simulation; it is not FAT evidence. Correct colours do not prove field model/position/binding correctness — real equipment/tag verification is still required.",
+      "Hard budgets: GLB ≤50 MiB, ≤1,000,000 triangles, ≤64 textures (≤4096px/side), ≤2000 twin nodes; the ≥30 FPS at ≤1M triangles target on an integrated-GPU laptop is not yet measured on a real GPU (headless swiftshader is no substitute).",
+      "Mapping UI (P6.6.2) and twin behaviors/animation (P6.6.3) do not exist yet; bindings are declared via twin.yaml/etag editor."
+    ]
+  },
+  "twin": {
+    "title": "3D Twin screen: canvas, node list, faceplate and twin.yaml editor",
+    "purpose": "Observe the GLB coloured by tags (WS tags, 100 ms coalescing) and alarm snapshot (2 s poll), select a node for equipment/tag/value/alarm/note detail, open the equipment faceplate, and let engineers edit twin.yaml via Validate/Save-etag with validate-before-write atomicity + twin.write audit.",
+    "when": "During operation/training when state-by-location matters, when checking node bindings after editing twin.yaml, or on a no-WebGL machine that still needs the state list.",
+    "steps": [
+      "Read the TWN-W001/synthetic banner and TWN-* diagnostics before trusting node colours; model stats show triangles/textures/estimated draw calls/FPS/quality.",
+      "Canvas: orbit, zoom, pan; hover tooltip shows node name + state + tag = value + note (plain text, XSS-escaped); click selects with an orange outline and updates the detail panel.",
+      "The node list is always beside/below the canvas: colour dot + state word + tag = value + binding; click a node name to select even in fallback, Open faceplate in the panel operates the device via the existing HMI.",
+      "Engineer: edit YAML, Validate for diagnostics without writing, Save (etag) for server schema + GLB + binding checks then atomic write; 409 means the file changed elsewhere — reload and diff, 422 means TWN-* errors remain and the old file is untouched.",
+      "Witness/instructor/trainee are view-only (editor locked, stated on screen); instructor sees internal nodes, witness/trainee never receive internal nodes/notes from the server."
+    ],
+    "statuses": [
+      "Active alarm overrides tag colour to fault, cleared-unack to warn; Bool TRUE=run/FALSE=stop; numeric tags need a stateRule for run/stop, otherwise honest unknown.",
+      "Repeated modelNode/procedural nodes are instanced (one draw call per group, per-instance colour) when the source is a single mesh; decorative nodes raise no unbound warning.",
+      "Closing the screen/switching project disposes geometry/material/texture/context; context loss switches to the list fallback with a reason, never a blank screen.",
+      "Alarm snapshot load failure shows a stale-alarm-colour warning while tags stay live over WS — the screen never freezes silently."
+    ],
+    "errors": [
+      "TWN-E001: twin.yaml strict-schema/hostile-YAML failure (alias, duplicate key, __proto__, NaN/Infinity, duplicate node id) — fix per the diagnostic location/field.",
+      "TWN-E005/TWN-W002: bad binding target/unit/modelNode or unbound node — shown in screen diagnostics + Problems; the node stays listed, never vanishes silently.",
+      "TWN-W003: list fallback from no WebGL/context lost/model render error/forced list — read the attached reason, retry Show 3D on another machine/browser.",
+      "Save etag 409/422: never overwrite blindly; reload the new version or fix all TWN-* errors, then save again."
+    ],
+    "limits": [
+      "The twin sends no commands and writes no tag/journal/operator-log; all device operation goes through faceplate/HMI with its own confirm/audit — a node click is not a command.",
+      "Colour/state follow the current simulation (sim time/simulated tags); the twin does not connect to a real PLC/device — real SCADA is the separate comms path.",
+      "The GLB model is served to every role that can view the twin: do not embed secrets in GLB geometry/node names if trainees may view it; internal only hides binding/notes in the DTO."
+    ]
+  },
+  "twin-workflow": {
+    "title": "Twin workflow: export GLB, write twin.yaml, pack it, budgets",
+    "purpose": "Reusable twin build process: export a self-contained GLB within budget, name nodes stably, write twin/twin.yaml equipment/tag/alarm bindings, validate/save with etag, optionally pack GLB + twin/*.yaml into a data pack so the validator blocks hostile GLBs on install/enable/upgrade/create.",
+    "when": "Adding a twin to a new project, receiving a CAD/E3D model, packing a sample twin for reuse, or preparing the real field model X-011.",
+    "steps": [
+      "Export binary glTF 2.0 GLB self-contained: embedded BIN buffer/images or small png/jpeg/webp data-URI images; no external http/file/path URIs, no Draco/meshopt/KTX2/sparse/morph in this foundation — the validator rejects them explicitly (TWN-E002/E003) instead of rendering approximately.",
+      "Stay within hard budgets: file ≤50 MiB, ≤1,000,000 triangles, ≤64 textures ≤4096px/side and ≤32M total pixels, ≤5000 GLB nodes; decimate/LOD/atlas in the external pipeline, share modelNode across repeated equipment for instancing.",
+      "Name GLB nodes stably and uniquely for bound nodes (e.g. M01_Body); a duplicated name makes binding to it fail with TWN-E005.",
+      "Write strict twin/twin.yaml: kind twinScene, version 1, honest synthetic flag, scene.model (twin/models/*.glb or pack:<id>/<path>.glb), optional camera/lights/colors, nodes[] with unique id + modelNode/equipment/tag/alarmId/unit/stateRule/transform/colors/decorative/internal/note. There is no command/write-tag field in the schema.",
+      "Validate on screen (engineer) or save with etag: the server checks schema + GLB (structure, accessor/bufferView overflow, finite vertices, matching min/max, indices within count, texture headers/pixels) + catalog bindings before the atomic write; fix all TWN-E*, review TWN-W002 unbound.",
+      "Pack it: place *.glb + twin/*.yaml in the pack with correct provides/assets manifest entries; the pack validator checks every GLB + twin yaml + relative model ref + modelNode on install/enable/upgrade/create — failure blocks, never edit expectations to go green.",
+      "Check roles: sign in as trainee/witness and confirm internal nodes/notes are absent; check Show list fallback and a no-WebGL machine; state synthetic vs real X-011 model in the note/project Help."
+    ],
+    "statuses": [
+      "Missing twin.yaml is a valid state: simulation/baseline hashes unchanged and the 3D chunk is not loaded; a present-but-broken model yields TWN-* diagnostics + fallback while the sim keeps running.",
+      "Same GLB + twin.yaml + tag/alarm gives the same colour/state (pure derivation, 100 ms coalescing, last value wins); FPS/auto-quality only changes resolution/shadows, never state semantics.",
+      "Passing the pack twin validator does not prove field correctness; SHA256SUMS/lock is the integrity anchor, no PKI yet — install packs only from trusted sources."
+    ],
+    "errors": [
+      "TWN-E004 over budget: reduce triangles/textures/file in the export pipeline, split the scene, or instance repeated equipment — never raise the cap in code to pass.",
+      "TWN-E002 external ref: embed buffer/images in the GLB or ship the asset in pack/project and reference twin/models/ or pack: — the twin loads nothing from the network.",
+      "TWN-E006 escaping model ref: paths must be twin/**/*.glb in the project or relative inside the pack; backslash/absolute/../ are rejected.",
+      "Unit mismatch binding (TWN-E005): declare unit exactly matching tag scaling, no silent conversion; numeric tags add a stateRule, Bool tags need none."
+    ],
+    "limits": [
+      "The real field model X-011 (CAD/E3D pipeline, true positions/coordinates, target-machine LOD) is not available; the synthetic fixture only proves binding/render/fallback mechanics.",
+      "No Draco/meshopt/KTX2 decoders, no animation/behaviors P6.6.3, no drag-drop mapping UI P6.6.2, no multi-user Watch/HMI selection sync yet.",
+      "FPS/budget measurement on real GPU/tablet/rig is NOT RUN; headless swiftshader/CPU validation numbers state their environment and do not replace target-machine acceptance."
+    ]
+  },
 };

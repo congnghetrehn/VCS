@@ -48,7 +48,7 @@ function topic(
 ): HelpTopicMeta {
   const layer: HelpLayer = id.startsWith('overview')
     ? 'overview'
-    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics' || id === 'libraries' || id === 'process'
+    : id === 'shell' || id === 'shortcuts' || id === 'help' || id === 'intake-diagnostics' || id === 'alarm-diagnostics' || id === 'hmi-diagnostics' || id === 'libraries' || id === 'process' || id === 'twin'
       ? 'contextual'
       : 'workflow';
   return { id, layer, module, routes, keywords, codes, related, relatedRoutes };
@@ -139,7 +139,7 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
   topic('audit', 'reports', ['/p/:p/audit'], ['kiểm toán', 'audit', 'nhật ký thay đổi', 'chỉ thêm', 'append only'],
     [], ['reports', 'verify-dashboard'], ['/p/:p/reports', '/p/:p/verify/dashboard']),
   topic('overview', 'shell', [], ['tổng quan', 'overview', 'bản đồ tính năng', 'feature map', 'vcs làm được gì'],
-    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'overview-libraries', 'overview-process', 'projects'], ['/', '/help']),
+    [], ['overview-data', 'overview-run', 'overview-verify', 'overview-fat', 'overview-intake', 'overview-alarm', 'overview-hmi', 'overview-training', 'overview-libraries', 'overview-process', 'overview-twin', 'projects'], ['/', '/help']),
   topic('overview-data', 'data', [], ['tổng quan dữ liệu', 'data overview', 'bản đồ dữ liệu'],
     [], ['data-sources', 'data-consistency', 'data-topology', 'data-design-review', 'data-refs'], ['/p/:p/data/sources']),
   topic('overview-run', 'run', [], ['tổng quan chạy', 'run overview map', 'bản đồ mô phỏng'],
@@ -236,6 +236,18 @@ export const HELP_TOPICS: HelpTopicMeta[] = [
     ['PRC-E007', 'PRC-E009', 'PRC-E010', 'PRC-E011', 'PRC-E012', 'PRC-E013', 'PRC-W001', 'PRC-W002', 'PRC-W004'],
     ['overview-process', 'process', 'libraries-workflow'],
     ['/p/:p/model/process', '/p/:p/libraries', '/help']),
+  topic('overview-twin', 'twin', [], ['tổng quan 3d twin', '3d twin overview', 'digital twin', 'mô hình 3d', 'glb', 'quan sát 3d', 'twin read-only'],
+    ['TWN-W001', 'TWN-W002', 'TWN-W003'], ['twin', 'twin-workflow', 'overview-hmi', 'overview-libraries'], ['/p/:p/twin/viewer', '/help']),
+  topic('twin', 'twin', ['/p/:p/twin/viewer'],
+    ['3d twin', 'twin viewer', 'mô hình glb', 'node twin', 'binding thiết bị 3d', 'màu trạng thái 3d', 'fallback danh sách', 'không webgl', 'context lost', 'twin.yaml', 'node nội bộ', 'faceplate từ 3d', 'fps twin', 'chất lượng tự động'],
+    ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006', 'TWN-W001', 'TWN-W002', 'TWN-W003'],
+    ['overview-twin', 'twin-workflow', 'libraries', 'hmi-faceplates'],
+    ['/p/:p/libraries', '/p/:p/hmi/faceplates', '/help']),
+  topic('twin-workflow', 'twin', [],
+    ['viết twin.yaml', 'tạo twin', 'xuất glb', 'binding node', 'đóng gói twin pack', 'validate twin', 'ngân sách tam giác', 'instancing', 'mô hình hiện trường x-011', 'synthetic fixture twin'],
+    ['TWN-E001', 'TWN-E002', 'TWN-E003', 'TWN-E004', 'TWN-E005', 'TWN-E006', 'TWN-W001', 'TWN-W002'],
+    ['overview-twin', 'twin', 'libraries-workflow'],
+    ['/p/:p/twin/viewer', '/p/:p/libraries', '/help']),
 ];
 
 /** Route placeholder (chưa có màn thật) được miễn Help kèm lý do phase. */
@@ -253,7 +265,6 @@ export const HELP_ROUTE_EXEMPTIONS: Record<string, string> = {
   '/p/:p/hmi/*': 'placeholder catch-all M6.4',
   '/p/:p/verify/*': 'placeholder catch-all M6.3',
   '/p/:p/fat/*': 'placeholder catch-all M6.3',
-  '/p/:p/twin/viewer': 'placeholder P6.6.1 (M6.6)',
   '/p/:p/twin/mapping': 'placeholder P6.6.2 (M6.6)',
   '/p/:p/twin/behaviors': 'placeholder P6.6.3 (M6.6)',
   '/p/:p/twin/*': 'placeholder catch-all M6.6',

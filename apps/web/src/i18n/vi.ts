@@ -2778,4 +2778,5 @@ export const vi: Dict = {
   'twin.editor.readOnly': "Vai của bạn chỉ xem twin; chỉ engineer sửa twin.yaml.",
   'twin.editor.template': "Tạo twin.yaml mẫu",
   'twin.alarmStale': "Không nạp được alarm snapshot — màu alarm có thể cũ, tag vẫn live qua WS.",
+  'help.module.twin': "3D Twin",
 };

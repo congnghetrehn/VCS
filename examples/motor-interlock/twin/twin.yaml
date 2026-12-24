@@ -57,6 +57,25 @@ nodes:
       en: "Machine base (decorative)"
     modelNode: M01_Base
     decorative: true
+  - id: M01_FINS
+    label:
+      vi: "Cánh tản nhiệt M01"
+      en: "M01 cooling fins"
+    modelNode: M01_Fins
+    equipment: M01
+    tag: RUN_FB
+  - id: M01_TERMINAL
+    label:
+      vi: "Hộp đấu dây (trang trí)"
+      en: "Terminal box (decorative)"
+    modelNode: M01_TerminalBox
+    decorative: true
+  - id: FAULT_POLE_NODE
+    label:
+      vi: "Cột đèn lỗi (trang trí)"
+      en: "Fault lamp pole (decorative)"
+    modelNode: FAULT_Pole
+    decorative: true
   - id: INTERNAL_DEMO
     label:
       vi: "Cảm biến nội bộ (demo lọc vai)"

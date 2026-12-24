@@ -413,6 +413,7 @@ export default function TwinView(props: RouteViewProps) {
               {selected === undefined ? (
                 <p className="mt-2 text-sm text-muted">{t(lang, 'twin.detail.none')}</p>
               ) : (
+                <>
                 <dl className="mt-2 space-y-1 text-sm">
                   <div>
                     <dt className="inline font-medium">{t(lang, 'twin.col.node')}: </dt>
@@ -467,6 +468,7 @@ export default function TwinView(props: RouteViewProps) {
                       <dd className="inline">{selected.internalNote}</dd>
                     </div>
                   )}
+                </dl>
                   {selected.equipment !== undefined && (
                     <button
                       type="button"
@@ -477,7 +479,7 @@ export default function TwinView(props: RouteViewProps) {
                       {t(lang, 'twin.openFaceplate')}
                     </button>
                   )}
-                </dl>
+                </>
               )}
             </div>
           </div>

@@ -2780,6 +2780,7 @@ export const I18N_KEYS = [
   'twin.editor.readOnly',
   'twin.editor.template',
   'twin.alarmStale',
+  'help.module.twin',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];

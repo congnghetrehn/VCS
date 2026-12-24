@@ -2778,4 +2778,5 @@ export const en: Dict = {
   'twin.editor.readOnly': "Your role can only view the twin; only an engineer edits twin.yaml.",
   'twin.editor.template': "Create sample twin.yaml",
   'twin.alarmStale': "Alarm snapshot could not be loaded — alarm colours may be stale; tags stay live over WS.",
+  'help.module.twin': "3D Twin",
 };
