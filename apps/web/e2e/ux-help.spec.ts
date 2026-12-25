@@ -91,9 +91,26 @@ test('Help 3 lớp: panel contextual bằng nút + phím ?, Esc trả tiêu đi�
   await expect(page.getByTestId('help-panel')).toBeHidden();
   await expect(page.getByTestId('shell-help-open')).toBeFocused();
 
-  // Phím ? mở lại panel.
+  // Phím ? mở lại panel (OQ-691): bỏ focus về body trước, ô tìm phải
+  // rỗng (không bị chèn dấu ?), chủ đề màn hiện tại hiện; Esc trả
+  // tiêu điểm về nút Trợ giúp chứ không về body.
+  await page.evaluate(() => {
+    const el = document.activeElement;
+    if (el instanceof HTMLElement) el.blur();
+  });
   await page.keyboard.press('?');
   await expect(page.getByTestId('help-panel')).toBeVisible();
+  await expect(page.getByTestId('help-panel-search')).toBeFocused();
+  await expect(page.getByTestId('help-panel-search')).toHaveValue('');
+  await expect(page.getByTestId('help-topic-run-overview')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('help-panel')).toBeHidden();
+  await expect(page.getByTestId('shell-help-open')).toBeFocused();
+
+  // Mở lại bằng ? rồi đi trang Help đầy đủ.
+  await page.keyboard.press('?');
+  await expect(page.getByTestId('help-panel')).toBeVisible();
+  await expect(page.getByTestId('help-panel-search')).toHaveValue('');
   await page.getByTestId('help-open-full').click();
   await expect(page).toHaveURL(/\/help\?topic=/);
   await expect(page.getByTestId('help-page')).toBeVisible();

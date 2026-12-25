@@ -22,6 +22,7 @@ import { DirtyGuards, Router, browserHistory, matchPattern } from './router/rout
 import { Link, useRoute, useRouteFocus } from './router/router-react.js';
 import { CommandPalette } from './shell/CommandPalette.js';
 import { HelpPanel } from './help/HelpPanel.js';
+import { shellShortcutAction } from './help/help-core.js';
 import { Dock } from './shell/Dock.js';
 import { GlobalSimBar } from './shell/GlobalSimBar.js';
 import { PlaceholderView } from './shell/PlaceholderView.js';
@@ -272,29 +273,30 @@ export function App() {
   }, [location.pathname, trainingKiosk, router]);
 
   // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
+  // Quyết định thuần ở shellShortcutAction (help-core, OQ-691): action
+  // khác null thì preventDefault — nhánh ? thiếu preventDefault sẽ
+  // chèn ký tự ? vào ô tìm Help vừa được focus. HMI designer có trợ
+  // giúp '?' riêng: không mở chồng HelpPanel (panel cướp focus vào ô
+  // tìm kiếm, Esc không đóng được dialog HMI).
   useEffect(() => {
     if (isLegacy) return;
     const onKey = (e: KeyboardEvent): void => {
       const target = e.target as HTMLElement | null;
-      const typing =
-        target !== null &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable);
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
+      const action = shellShortcutAction({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        targetTagName: target?.tagName ?? null,
+        targetContentEditable: target?.isContentEditable === true,
+        targetInHmiDesigner:
+          target !== null && target.closest('[data-testid="hmi-designer"]') !== null,
+      });
+      if (action === null) return;
+      e.preventDefault();
+      if (action === 'palette') {
         useShellStore.getState().set({ paletteOpen: true });
-      } else if (
-        e.key === '?' &&
-        !typing &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        // HMI designer có trợ giúp '?' riêng: không mở chồng HelpPanel
-        // (panel cướp focus vào ô tìm kiếm, Esc không đóng được dialog HMI).
-        (target === null || target.closest('[data-testid="hmi-designer"]') === null)
-      ) {
+      } else {
         useShellStore.getState().set({ helpOpen: true });
       }
     };

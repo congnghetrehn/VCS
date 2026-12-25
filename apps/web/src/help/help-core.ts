@@ -520,3 +520,65 @@ export function checkHelpScreenshots(
   }
   return errors;
 }
+
+/** Sự kiện phím tối thiểu để quyết định phím tắt shell (thuần, test được). */
+export interface ShellShortcutEvent {
+  key: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  altKey?: boolean;
+  targetTagName?: string | null;
+  targetContentEditable?: boolean;
+  targetInHmiDesigner?: boolean;
+}
+
+export type ShellShortcutAction = 'palette' | 'help' | null;
+
+/**
+ * Quyết định phím tắt shell: Ctrl/Cmd+K → palette (kể cả khi đang gõ),
+ * `?` ngoài ô nhập → Help. HMI designer có trợ giúp `?` riêng nên
+ * không mở chồng HelpPanel. Caller PHẢI preventDefault khi action
+ * khác null — thiếu preventDefault ở nhánh `?` là gốc OQ-691 (panel
+ * focus ô tìm nên ký tự `?` rơi vào ô, lọc che chủ đề màn hiện tại).
+ */
+export function shellShortcutAction(e: ShellShortcutEvent): ShellShortcutAction {
+  if ((e.ctrlKey === true || e.metaKey === true) && e.key.toLowerCase() === 'k') {
+    return 'palette';
+  }
+  const typing =
+    e.targetTagName === 'INPUT' ||
+    e.targetTagName === 'TEXTAREA' ||
+    e.targetTagName === 'SELECT' ||
+    e.targetContentEditable === true;
+  if (
+    e.key === '?' &&
+    !typing &&
+    e.ctrlKey !== true &&
+    e.metaKey !== true &&
+    e.altKey !== true &&
+    e.targetInHmiDesigner !== true
+  ) {
+    return 'help';
+  }
+  return null;
+}
+
+/**
+ * Esc đóng HelpPanel trả tiêu điểm về đâu: phần tử trước khi mở nếu là
+ * phần tử thật còn trong DOM; mở bằng phím `?` khi focus ở body (hoặc
+ * opener đã rời DOM) thì về nút Trợ giúp của shell thay vì body
+ * (OQ-691).
+ */
+export function helpFocusRestore(
+  opener: { tagName: string; isConnected: boolean } | null,
+): 'opener' | 'help-button' {
+  if (
+    opener === null ||
+    !opener.isConnected ||
+    opener.tagName === 'BODY' ||
+    opener.tagName === 'HTML'
+  ) {
+    return 'help-button';
+  }
+  return 'opener';
+}
