@@ -8,19 +8,19 @@
 
 ## Cách đọc và cách kiểm
 
-Ma trận này là phụ lục A của tutorial. Mỗi dòng là một chức năng tại commit đóng băng `14d227ddb1fb26ffdccab29b4554e168539e6f58` (phiên bản app `0.1.0`, kiểm kê P6.9.1 ngày 2026-12-24, cập nhật trạng thái chương 2–11 ngày 2026-12-25): route trong `apps/web/src/modules/index.ts`, Help topic trong `apps/web/src/help/help-core.ts`, lệnh CLI lá trong `apps/cli/src/commands/index.ts` (đối chiếu `vcs --help` chạy thật), và tính năng shell/menu/dock/phím tắt/theme/ngôn ngữ/kiosk kiểm kê tay từ shell + i18n vi.
+Ma trận này là phụ lục A của tutorial. Mỗi dòng là một chức năng tại commit đóng băng `14d227ddb1fb26ffdccab29b4554e168539e6f58` (phiên bản app `0.1.0`, kiểm kê P6.9.1 ngày 2026-12-24, cập nhật trạng thái chương 2–11 (P6.9.2) và 13–21 + phụ lục B–G (P6.9.3) ngày 2026-12-25): route trong `apps/web/src/modules/index.ts`, Help topic trong `apps/web/src/help/help-core.ts`, lệnh CLI lá trong `apps/cli/src/commands/index.ts` (đối chiếu `vcs --help` chạy thật), và tính năng shell/menu/dock/phím tắt/theme/ngôn ngữ/kiosk kiểm kê tay từ shell + i18n vi.
 
-Cột "Chương/bước dự kiến" trỏ chương 0–21 hoặc phụ lục A–G theo cấu trúc plan P6.9. Loại bao phủ: `làm theo` (tuyến chính crusher), `bài phụ` (hello-tags/motor-interlock/pack/archive mẫu hoặc CLI song song), `tra cứu` (phụ lục/legacy/overview), `giới hạn đã biết` (chờ dữ liệu/rig thật hoặc lỗi đã ghi OQ), `waiver` (không bao phủ, cột cuối bắt buộc ghi lý do). Trạng thái gắn với phase-chương và script kiểm nhất quán này: `đã viết (P6.9.1)` chỉ chương 0, 1, 12; `đã viết (P6.9.2)` chương chính 2–11 (tham chiếu phụ tới chương đã viết 0–12 được phép, vd help `data-legacy` phần IO chương 3 + phần C&E chương 12); `dự kiến P6.9.3` chương chính 13–21 hoặc phụ lục A–G; `đã viết một phần (P6.9.1)` cho dòng chương mẫu đã dạy một phần còn phần còn lại thuộc chương/phụ lục chưa viết (cột cuối bắt buộc ghi rõ phần nào chưa viết); `waiver` miễn quy tắc chương nhưng bắt buộc lý do. Gán sai phase-chương (vd đã viết P6.9.2 mà chương chính 13, dự kiến P6.9.3 mà chương chính 2) là lệch script bắt. Phụ lục C là thuật ngữ + phím tắt + taxonomy menu (gồm bảng redirect legacy trong taxonomy), không phải nơi chứa nội dung legacy chính — nội dung legacy nằm ở chương của màn đó (IO chương 3, C&E chương 12) và tour chương 1.
+Cột "Chương/bước dự kiến" trỏ chương 0–21 hoặc phụ lục A–G theo cấu trúc plan P6.9. Loại bao phủ: `làm theo` (tuyến chính crusher), `bài phụ` (hello-tags/motor-interlock/pack/archive mẫu hoặc CLI song song), `tra cứu` (phụ lục/legacy/overview), `giới hạn đã biết` (chờ dữ liệu/rig thật hoặc lỗi đã ghi OQ), `waiver` (không bao phủ, cột cuối bắt buộc ghi lý do). Trạng thái gắn với phase-chương và script kiểm nhất quán này: `đã viết (P6.9.1)` chỉ chương 0, 1, 12; `đã viết (P6.9.2)` chương chính 2–11 (tham chiếu phụ tới chương đã viết 0–12 được phép, vd help `data-legacy` phần IO chương 3 + phần C&E chương 12); `đã viết (P6.9.3)` chương chính 13–21 hoặc phụ lục A–G (2 dòng legacy một phần P6.9.1 đã hoàn tất ở phụ lục C P6.9.3); `waiver` miễn quy tắc chương nhưng bắt buộc lý do. Gán sai phase-chương (vd đã viết P6.9.2 mà chương chính 13, dự kiến P6.9.3 mà chương chính 2) là lệch script bắt. Phụ lục C là thuật ngữ + phím tắt + taxonomy menu (gồm bảng redirect legacy trong taxonomy), không phải nơi chứa nội dung legacy chính — nội dung legacy nằm ở chương của màn đó (IO chương 3, C&E chương 12) và tour chương 1.
 
-Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `check:tutorial` trong `package.json`; test `scripts/check-tutorial-coverage.test.ts` chạy trong `pnpm test` nên CI bắt được mà không sửa `ci.yml`). Script parse route/Help topic/CLI lá từ code (nháy đơn lẫn nháy kép), đối chiếu ma trận hai chiều, kiểm chương đích hợp lệ, trạng thái khớp phase-chương (đã viết P6.9.2 chương chính 2–11, dự kiến P6.9.3 chương chính 13–21/phụ lục, đã viết một phần bắt buộc ghi phần chưa viết), hàng shell trùng id/sai số cột, waiver có lý do thật và loại/trạng thái waiver nhất quán, tham chiếu `training-data/…` (kể cả kiểu backslash Windows) phải khai manifest và mọi mục manifest khai — file hay thư mục — phải tồn tại, và kiểm link/ảnh/anchor `#...` trong `docs/tutorial/` (anchor theo slug GitHub của tiêu đề đích). Thêm route/topic/lệnh mới mà không thêm dòng ma trận thì script đỏ và nêu tên định danh. **Giới hạn của script:** nó kiểm định danh tồn tại + chương đích thuộc cấu trúc 0–21/A–G + trạng thái khớp phase-chương, nhưng không kiểm gán chương có đúng nội dung không (vd twin→chương 19, operator-log→chương 10, compare runs→chương 13) — ngữ nghĩa gán chương là **review tay theo plan P6.9** ở mỗi cổng phase, gate độc lập đối chiếu chương đã viết với từng dòng trạng thái "đã viết". Audit grep của gate: dòng CLI đã viết phải thấy tên lệnh nguyên văn ngoài ma trận, dòng route phải thấy route nguyên văn (thay `:p` bằng id dự án mẫu); help topic id và shell id là định danh nội bộ không hiện trên giao diện nên ngoại lệ grep nguyên văn — đối chiếu theo màn/nhãn chương dạy (nút Trợ giúp theo ngữ cảnh mở đúng chủ đề của màn, shell đối chiếu nhãn menu/dock/phím tắt), không bịa id vào chương cho học viên.
+Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `check:tutorial` trong `package.json`; test `scripts/check-tutorial-coverage.test.ts` chạy trong `pnpm test` nên CI bắt được mà không sửa `ci.yml`). Script parse route/Help topic/CLI lá từ code (nháy đơn lẫn nháy kép), đối chiếu ma trận hai chiều, kiểm chương đích hợp lệ, trạng thái khớp phase-chương (đã viết P6.9.2 chương chính 2–11, đã viết P6.9.3 chương chính 13–21/phụ lục, đã viết một phần bắt buộc ghi phần chưa viết), hàng shell trùng id/sai số cột, waiver có lý do thật và loại/trạng thái waiver nhất quán, tham chiếu `training-data/…` (kể cả kiểu backslash Windows) phải khai manifest và mọi mục manifest khai — file hay thư mục — phải tồn tại, và kiểm link/ảnh/anchor `#...` trong `docs/tutorial/` (anchor theo slug GitHub của tiêu đề đích). Thêm route/topic/lệnh mới mà không thêm dòng ma trận thì script đỏ và nêu tên định danh. **Giới hạn của script:** nó kiểm định danh tồn tại + chương đích thuộc cấu trúc 0–21/A–G + trạng thái khớp phase-chương, nhưng không kiểm gán chương có đúng nội dung không (vd twin→chương 19, operator-log→chương 10, compare runs→chương 13) — ngữ nghĩa gán chương là **review tay theo plan P6.9** ở mỗi cổng phase, gate độc lập đối chiếu chương đã viết với từng dòng trạng thái "đã viết". Audit grep của gate: dòng CLI đã viết phải thấy tên lệnh nguyên văn ngoài ma trận, dòng route phải thấy route nguyên văn (thay `:p` bằng id dự án mẫu); help topic id và shell id là định danh nội bộ không hiện trên giao diện nên ngoại lệ grep nguyên văn — đối chiếu theo màn/nhãn chương dạy (nút Trợ giúp theo ngữ cảnh mở đúng chủ đề của màn, shell đối chiếu nhãn menu/dock/phím tắt), không bịa id vào chương cho học viên.
 
 ## Tổng số
 
 - Tổng dòng: **279** — route 85, help 75, cli 91, shell 28.
 - Theo loại bao phủ: bài phụ 90, giới hạn đã biết 9, làm theo 136, tra cứu 22, waiver 22.
-- Theo trạng thái (parse thật): đã viết (P6.9.2) **115**, dự kiến P6.9.3 **111**, đã viết (P6.9.1) **29**, đã viết một phần (P6.9.1) **2**, waiver **22** — tổng 279.
+- Theo trạng thái (parse thật): đã viết (P6.9.3) **113**, đã viết (P6.9.2) **115**, đã viết (P6.9.1) **29**, waiver **22** — tổng 279. Không còn dòng dự kiến/một phần.
 - Waiver: 22 dòng, mọi dòng đều có lý do ở cột cuối (placeholder/catch-all chưa có màn thật, Electron/GP/kiểm toán theo OQ-690).
-- Đã viết: chương 0, 1, 12 ở P6.9.1 và chương 2–11 ở P6.9.2. Chương 13–21 + phụ lục B–G là dự kiến P6.9.3, chưa viết — ma trận không tuyên bố đã có nội dung cho phần dự kiến.
+- Đã viết đủ chương 0–21 + phụ lục A–G: 0/1/12 ở P6.9.1, 2–11 ở P6.9.2, 13–21 + phụ lục B–G ở P6.9.3. Còn P6.9.4: PDF chính thức, Help mục Tutorial/deep-link, đóng bộ kit training, walkthrough mù toàn tuyến, trình G6.9.
 
 ## Bảng bao phủ
 
@@ -71,45 +71,45 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | route | `/p/:p/hmi/faceplates` | Chương 11 — faceplate motor/VFD/valve/analog/PID/group, role MEM | làm theo | đã viết (P6.9.2) | PID_Compact không phải bằng chứng hãng |
 | route | `/p/:p/hmi/trends` | Chương 9 — HMI trend, pen, xuất dữ liệu | làm theo | đã viết (P6.9.2) | — |
 | route | `/p/:p/hmi/*` | Chương 11 — — | waiver | waiver | catch-all placeholder M6.4, không phải màn chức năng |
-| route | `/p/:p/verify/dashboard` | Chương 13 — verify dashboard, gate verdict | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/library` | Chương 13 — thư viện kịch bản | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/generate` | Chương 13 — generate wizard sinh test | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/builder` | Chương 13 — scenario builder | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/builder/:id` | Chương 13 — builder chi tiết một kịch bản | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/test-center` | Chương 13 — test center (màn legacy trong khung) | bài phụ | dự kiến P6.9.3 | màn legacy đóng băng |
-| route | `/p/:p/verify/tests` | Chương 13 — chạy test, đọc fail, flaky | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/runs` | Chương 13 — runs, compare, trend | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/runs/:id` | Chương 13 — chi tiết một lượt chạy | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/compare` | Chương 13 — compare runs (baseline compare đào sâu Chương 14) | làm theo | dự kiến P6.9.3 | theo plan P6.9: compare runs ở chương sinh/chạy test |
-| route | `/p/:p/verify/coverage` | Chương 13 — coverage chưa phủ | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/sequences` | Chương 13 — sequences/permissive GS | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/equivalence` | Chương 14 — equivalence logic cũ/mới | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/mutation` | Chương 14 — mutation killed/survived | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/verify/baselines` | Chương 14 — baseline compare; đóng baseline ở chương 16 | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/verify/dashboard` | Chương 13 — verify dashboard, gate verdict | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/library` | Chương 13 — thư viện kịch bản | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/generate` | Chương 13 — generate wizard sinh test | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/builder` | Chương 13 — scenario builder | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/builder/:id` | Chương 13 — builder chi tiết một kịch bản | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/test-center` | Chương 13 — test center (màn legacy trong khung) | bài phụ | đã viết (P6.9.3) | màn legacy đóng băng |
+| route | `/p/:p/verify/tests` | Chương 13 — chạy test, đọc fail, flaky | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/runs` | Chương 13 — runs, compare, trend | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/runs/:id` | Chương 13 — chi tiết một lượt chạy | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/compare` | Chương 13 — compare runs (baseline compare đào sâu Chương 14) | làm theo | đã viết (P6.9.3) | theo plan P6.9: compare runs ở chương sinh/chạy test |
+| route | `/p/:p/verify/coverage` | Chương 13 — coverage chưa phủ | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/sequences` | Chương 13 — sequences/permissive GS | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/equivalence` | Chương 14 — equivalence logic cũ/mới | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/mutation` | Chương 14 — mutation killed/survived | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/verify/baselines` | Chương 14 — baseline compare; đóng baseline ở chương 16 | làm theo | đã viết (P6.9.3) | — |
 | route | `/p/:p/verify/*` | Chương 13 — — | waiver | waiver | catch-all placeholder M6.3, không phải màn chức năng |
-| route | `/p/:p/audit` | Chương 18 — audit trail đọc/xuất | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/procedures` | Chương 16 — soạn/sửa procedure FAT | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/procedures/:id` | Chương 16 — procedure chi tiết | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/sessions` | Chương 17 — danh sách phiên FAT | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/sessions/:id` | Chương 17 — chạy phiên FAT từng bước | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/witness/:id` | Chương 17 — witness confirm | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/sessions/:id/witness` | Chương 17 — witness trong phiên | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/punch` | Chương 17 — punch/deviation/waiver | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/loopcheck` | Chương 16 — loopcheck/SAT checklist | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/fat/packages` | Chương 18 — gói FAT trong màn báo cáo | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/audit` | Chương 18 — audit trail đọc/xuất | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/procedures` | Chương 16 — soạn/sửa procedure FAT | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/procedures/:id` | Chương 16 — procedure chi tiết | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/sessions` | Chương 17 — danh sách phiên FAT | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/sessions/:id` | Chương 17 — chạy phiên FAT từng bước | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/witness/:id` | Chương 17 — witness confirm | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/sessions/:id/witness` | Chương 17 — witness trong phiên | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/punch` | Chương 17 — punch/deviation/waiver | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/loopcheck` | Chương 16 — loopcheck/SAT checklist | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/fat/packages` | Chương 18 — gói FAT trong màn báo cáo | làm theo | đã viết (P6.9.3) | — |
 | route | `/p/:p/fat/*` | Chương 17 — — | waiver | waiver | catch-all placeholder M6.3, không phải màn chức năng |
-| route | `/p/:p/reports` | Chương 18 — reports PDF/XLSX/JSON, đóng + verify gói FAT | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/reports` | Chương 18 — reports PDF/XLSX/JSON, đóng + verify gói FAT | làm theo | đã viết (P6.9.3) | — |
 | route | `/p/:p/libraries` | Chương 4 — packs + Library Manager | làm theo | đã viết (P6.9.2) | ở nhóm Thiết kế & dữ liệu |
-| route | `/p/:p/twin/viewer` | Chương 19 — 3D twin viewer read-only | làm theo | dự kiến P6.9.3 | ở nhóm Điều khiển & mô phỏng; model thật chờ X-011 |
-| route | `/p/:p/twin/mapping` | Chương 19 — mapping editor node/thiết bị/tag | làm theo | dự kiến P6.9.3 | — |
-| route | `/p/:p/twin/behaviors` | Chương 19 — behaviors rotate/translate/visibility/label/hotspot | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/twin/viewer` | Chương 19 — 3D twin viewer read-only | làm theo | đã viết (P6.9.3) | ở nhóm Điều khiển & mô phỏng; model thật chờ X-011 |
+| route | `/p/:p/twin/mapping` | Chương 19 — mapping editor node/thiết bị/tag | làm theo | đã viết (P6.9.3) | — |
+| route | `/p/:p/twin/behaviors` | Chương 19 — behaviors rotate/translate/visibility/label/hotspot | làm theo | đã viết (P6.9.3) | — |
 | route | `/p/:p/twin/*` | Chương 19 — — | waiver | waiver | catch-all placeholder M6.6, không phải màn chức năng |
-| route | `/p/:p/training` | Chương 20 — instructor/trainee/debrief | làm theo | dự kiến P6.9.3 | — |
+| route | `/p/:p/training` | Chương 20 — instructor/trainee/debrief | làm theo | đã viết (P6.9.3) | — |
 | route | `/train/instructor/:session` | Chương 20 — — | waiver | waiver | placeholder P6.4.7; panel thật ở /p/:p/training chương 20 |
 | route | `/train/trainee/:session` | Chương 20 — — | waiver | waiver | placeholder P6.4.7; panel thật ở /p/:p/training chương 20 |
 | route | `/env` | Chương 21 — — | waiver | waiver | placeholder P6.5.6, chưa có màn thật; vận hành/quản trị chương 21 qua CLI + thanh trạng thái |
 | route | `/settings` | Chương 21 — — | waiver | waiver | placeholder P6.5.6, chưa có màn thật; token/vai trò chương 21 + nút vai trò trên shell |
-| route | `/legacy/:view` | Chương 1 — tour: Giao diện cũ đi qua redirect `/legacy/tags` → `/p/:p/data/io`; bảng redirect 9 view tra cứu Phụ lục C (taxonomy menu) | tra cứu | đã viết một phần (P6.9.1) | `/legacy/:view` là redirect sang route mới của dự án đang mở, không phải app riêng; phần bảng tra cứu Phụ lục C dự kiến P6.9.3 chưa viết |
+| route | `/legacy/:view` | Phụ lục C — bảng redirect 9 view (taxonomy menu); tour Chương 1: Giao diện cũ đi qua redirect `/legacy/tags` → `/p/:p/data/io` | tra cứu | đã viết (P6.9.3) | `/legacy/:view` là redirect sang route mới của dự án đang mở, không phải app riêng; tour chương 1 đã viết P6.9.1, bảng Phụ lục C viết P6.9.3 |
 | route | `/help` | Chương 1 — Help theo ngữ cảnh, tìm kiếm, phím ? | làm theo | đã viết (P6.9.1) | — |
 | help | `shell` | Chương 1 — tour shell/dock/theme/kiosk | làm theo | đã viết (P6.9.1) | — |
 | help | `shortcuts` | Chương 1 — Ctrl+K, phím ? | làm theo | đã viết (P6.9.1) | — |
@@ -132,83 +132,83 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | help | `run-recordings` | Chương 9 — run console | làm theo | đã viết (P6.9.2) | — |
 | help | `run-snapshots` | Chương 8 — run console | làm theo | đã viết (P6.9.2) | — |
 | help | `run-controller` | Chương 8 — run console | làm theo | đã viết (P6.9.2) | — |
-| help | `verify-library` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-sequences` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-generate` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-builder` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-tests` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-runs` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-compare` | Chương 14 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-coverage` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-dashboard` | Chương 13 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-baselines` | Chương 14 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-equivalence` | Chương 14 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `verify-mutation` | Chương 14 — kiểm chứng | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-procedures` | Chương 16 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-sessions` | Chương 17 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-punch` | Chương 17 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-witness` | Chương 17 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-signing` | Chương 17 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `fat-loopcheck` | Chương 16 — FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `reports` | Chương 18 — báo cáo + gói FAT | làm theo | dự kiến P6.9.3 | — |
-| help | `audit` | Chương 18 — audit trail | làm theo | dự kiến P6.9.3 | — |
+| help | `verify-library` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-sequences` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-generate` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-builder` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-tests` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-runs` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-compare` | Chương 14 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-coverage` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-dashboard` | Chương 13 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-baselines` | Chương 14 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-equivalence` | Chương 14 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `verify-mutation` | Chương 14 — kiểm chứng | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-procedures` | Chương 16 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-sessions` | Chương 17 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-punch` | Chương 17 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-witness` | Chương 17 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-signing` | Chương 17 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `fat-loopcheck` | Chương 16 — FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `reports` | Chương 18 — báo cáo + gói FAT | làm theo | đã viết (P6.9.3) | — |
+| help | `audit` | Chương 18 — audit trail | làm theo | đã viết (P6.9.3) | — |
 | help | `overview` | Chương 0 — bản đồ tính năng + workflow 6 chặng | làm theo | đã viết (P6.9.1) | — |
 | help | `overview-data` | Chương 3 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `overview-run` | Chương 8 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
-| help | `overview-verify` | Chương 13 — bản đồ tổng quan miền chức năng | tra cứu | dự kiến P6.9.3 | — |
-| help | `overview-fat` | Chương 16 — bản đồ tổng quan miền chức năng | tra cứu | dự kiến P6.9.3 | — |
+| help | `overview-verify` | Chương 13 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.3) | — |
+| help | `overview-fat` | Chương 16 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.3) | — |
 | help | `overview-intake` | Chương 7 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `intake-viewer` | Chương 7 — rung intake, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | help | `intake-diff` | Chương 7 — rung intake, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | help | `intake-cli` | Chương 7 — rung intake, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
-| help | `intake-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | dự kiến P6.9.3 | — |
+| help | `intake-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | đã viết (P6.9.3) | — |
 | help | `overview-hmi` | Chương 11 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `hmi-screens` | Chương 11 — HMI | làm theo | đã viết (P6.9.2) | — |
 | help | `hmi-symbols` | Chương 11 — HMI | làm theo | đã viết (P6.9.2) | — |
 | help | `operator-log` | Chương 10 — operator log (cùng tiêm lỗi/alarm theo plan P6.9) | làm theo | đã viết (P6.9.2) | phía trainee nhắc lại chương 20 |
 | help | `hmi-trends` | Chương 9 — HMI | làm theo | đã viết (P6.9.2) | — |
 | help | `hmi-faceplates` | Chương 11 — HMI | làm theo | đã viết (P6.9.2) | — |
-| help | `hmi-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | dự kiến P6.9.3 | — |
+| help | `hmi-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | đã viết (P6.9.3) | — |
 | help | `overview-alarm` | Chương 10 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `alarm-list` | Chương 10 — alarm | làm theo | đã viết (P6.9.2) | — |
 | help | `alarm-engine` | Chương 10 — alarm | làm theo | đã viết (P6.9.2) | — |
-| help | `alarm-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | dự kiến P6.9.3 | — |
-| help | `overview-training` | Chương 20 — bản đồ tổng quan miền chức năng | tra cứu | dự kiến P6.9.3 | — |
-| help | `training-engine` | Chương 20 — đào tạo | làm theo | dự kiến P6.9.3 | — |
-| help | `training-instructor` | Chương 20 — đào tạo | làm theo | dự kiến P6.9.3 | — |
-| help | `training-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | dự kiến P6.9.3 | — |
+| help | `alarm-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | đã viết (P6.9.3) | — |
+| help | `overview-training` | Chương 20 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.3) | — |
+| help | `training-engine` | Chương 20 — đào tạo | làm theo | đã viết (P6.9.3) | — |
+| help | `training-instructor` | Chương 20 — đào tạo | làm theo | đã viết (P6.9.3) | — |
+| help | `training-diagnostics` | Phụ lục B — tra mã chẩn đoán theo nhóm | tra cứu | đã viết (P6.9.3) | — |
 | help | `overview-libraries` | Chương 4 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `libraries` | Chương 4 — packs/Library Manager | làm theo | đã viết (P6.9.2) | — |
 | help | `libraries-workflow` | Chương 4 — packs/Library Manager | làm theo | đã viết (P6.9.2) | — |
 | help | `overview-process` | Chương 4 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.2) | — |
 | help | `process` | Chương 4 — process model | làm theo | đã viết (P6.9.2) | — |
 | help | `process-workflow` | Chương 4 — process model | làm theo | đã viết (P6.9.2) | — |
-| help | `overview-twin` | Chương 19 — bản đồ tổng quan miền chức năng | tra cứu | dự kiến P6.9.3 | — |
-| help | `twin` | Chương 19 — 3D twin read-only | làm theo | dự kiến P6.9.3 | — |
-| help | `twin-workflow` | Chương 19 — 3D twin read-only | làm theo | dự kiến P6.9.3 | — |
-| cli | `vcs version` | Phụ lục E — tra cứu phiên bản | tra cứu | dự kiến P6.9.3 | — |
+| help | `overview-twin` | Chương 19 — bản đồ tổng quan miền chức năng | tra cứu | đã viết (P6.9.3) | — |
+| help | `twin` | Chương 19 — 3D twin read-only | làm theo | đã viết (P6.9.3) | — |
+| help | `twin-workflow` | Chương 19 — 3D twin read-only | làm theo | đã viết (P6.9.3) | — |
+| cli | `vcs version` | Phụ lục E — tra cứu phiên bản | tra cứu | đã viết (P6.9.3) | — |
 | cli | `vcs validate` | Chương 1 — kiểm tra crusher trước khi mở web | làm theo | đã viết (P6.9.1) | — |
 | cli | `vcs run` | Chương 8 — chạy/record/replay headless | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs run record` | Chương 8 — chạy/record/replay headless | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs run to-test` | Chương 8 — chạy/record/replay headless | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs run replay` | Chương 8 — chạy/record/replay headless | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs serve` | Chương 1 — chạy server + mở trình duyệt | làm theo | đã viết (P6.9.1) | — |
-| cli | `vcs ir dump` | Phụ lục E — IR nội bộ, tra cứu | tra cứu | dự kiến P6.9.3 | — |
-| cli | `vcs golden run` | Phụ lục E — golden YAML, tra cứu | tra cứu | dự kiến P6.9.3 | — |
+| cli | `vcs ir dump` | Phụ lục E — IR nội bộ, tra cứu | tra cứu | đã viết (P6.9.3) | — |
+| cli | `vcs golden run` | Phụ lục E — golden YAML, tra cứu | tra cứu | đã viết (P6.9.3) | — |
 | cli | `vcs import-io` | Chương 3 — import IO list bằng CLI | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs suggest` | Chương 4 — gợi ý equipment từ tags | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs plant validate` | Chương 4 — plant vòng kín | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs plant run` | Chương 4 — plant vòng kín | bài phụ | đã viết (P6.9.2) | — |
-| cli | `vcs test` | Chương 13 — chạy suite test | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs test gen` | Chương 13 — sinh test | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs report build` | Chương 18 — sinh báo cáo | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs package build` | Chương 18 — gói FAT build/verify độc lập | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs package verify` | Chương 18 — gói FAT build/verify độc lập | bài phụ | dự kiến P6.9.3 | — |
+| cli | `vcs test` | Chương 13 — chạy suite test | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs test gen` | Chương 13 — sinh test | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs report build` | Chương 18 — sinh báo cáo | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs package build` | Chương 18 — gói FAT build/verify độc lập | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs package verify` | Chương 18 — gói FAT build/verify độc lập | bài phụ | đã viết (P6.9.3) | — |
 | cli | `vcs req import` | Chương 5 — import requirements, truy vết | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs ce import` | Chương 12 — import C&E theo ce-profile | làm theo | đã viết (P6.9.1) | — |
 | cli | `vcs ce status` | Chương 12 — đọc tóm tắt 20/9/70 | làm theo | đã viết (P6.9.1) | — |
 | cli | `vcs ce suggest-bindings` | Chương 12 bước 11 — gợi ý bindings chế độ xem (không `--accept-confident`) + nút Gợi ý trong Bindings editor | bài phụ | đã viết (P6.9.1) | mặc định chỉ in, không ghi file; áp dụng/lưu để chương 13 |
-| cli | `vcs ce generate` | Chương 13 — sinh test từ C&E + bindings | bài phụ | dự kiến P6.9.3 | — |
+| cli | `vcs ce generate` | Chương 13 — sinh test từ C&E + bindings | bài phụ | đã viết (P6.9.3) | — |
 | cli | `vcs comms export` | Chương 6 — Modbus export/lock | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs comms lock` | Chương 6 — Modbus export/lock | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs s7 probe` | Chương 6 — probe S7 classic | giới hạn đã biết | đã viết (P6.9.2) | cần PLCSIM/PLC/rig thật, không chạy trong tuyến crusher nội bộ |
@@ -228,48 +228,48 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | cli | `vcs data sources add` | Chương 3 — sổ nguồn dữ liệu | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs data sources import` | Chương 3 — sổ nguồn dữ liệu | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs data sources reimport` | Chương 3 — sổ nguồn dữ liệu | bài phụ | đã viết (P6.9.2) | — |
-| cli | `vcs verify library` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify preview` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify copy` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify sequences list` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify sequences validate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify sequences preview` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify generate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify builder validate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify gate` | Chương 14 — gate verdict/waiver | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify compare` | Chương 14 — compare runs | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify runs list` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify runs show` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs verify coverage` | Chương 13 — verify library/builder/runs/coverage | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs baseline create` | Chương 16 — baseline create/list/show/dirty | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs baseline list` | Chương 16 — baseline create/list/show/dirty | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs baseline show` | Chương 16 — baseline create/list/show/dirty | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs baseline compare` | Chương 14 — so sánh baseline | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs baseline dirty` | Chương 16 — baseline create/list/show/dirty | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat procedure validate` | Chương 16 — procedure validate/import | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat procedure import` | Chương 16 — procedure validate/import | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session list` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session show` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session export` | Chương 18 — xuất phiên/gói | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session gate` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session sign` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat session delta` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs fat punch` | Chương 17 — session/punch/sign/delta | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs loopcheck generate` | Chương 16 — loopcheck generate/validate | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs loopcheck validate` | Chương 16 — loopcheck generate/validate | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs equivalence validate` | Chương 14 — equivalence | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs equivalence run` | Chương 14 — equivalence | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs mutation list` | Chương 14 — mutation | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs mutation run` | Chương 14 — mutation | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs mutation show` | Chương 14 — mutation | bài phụ | dự kiến P6.9.3 | — |
+| cli | `vcs verify library` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify preview` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify copy` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify sequences list` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify sequences validate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify sequences preview` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify generate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify builder validate` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify gate` | Chương 14 — gate verdict/waiver | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify compare` | Chương 14 — compare runs | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify runs list` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify runs show` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs verify coverage` | Chương 13 — verify library/builder/runs/coverage | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs baseline create` | Chương 16 — baseline create/list/show/dirty | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs baseline list` | Chương 16 — baseline create/list/show/dirty | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs baseline show` | Chương 16 — baseline create/list/show/dirty | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs baseline compare` | Chương 14 — so sánh baseline | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs baseline dirty` | Chương 16 — baseline create/list/show/dirty | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat procedure validate` | Chương 16 — procedure validate/import | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat procedure import` | Chương 16 — procedure validate/import | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session list` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session show` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session export` | Chương 18 — xuất phiên/gói | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session gate` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session sign` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat session delta` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs fat punch` | Chương 17 — session/punch/sign/delta | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs loopcheck generate` | Chương 16 — loopcheck generate/validate | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs loopcheck validate` | Chương 16 — loopcheck generate/validate | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs equivalence validate` | Chương 14 — equivalence | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs equivalence run` | Chương 14 — equivalence | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs mutation list` | Chương 14 — mutation | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs mutation run` | Chương 14 — mutation | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs mutation show` | Chương 14 — mutation | bài phụ | đã viết (P6.9.3) | — |
 | cli | `vcs intake doctor` | Chương 7 — rung doctor/inspect/diff, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs intake inspect` | Chương 7 — rung doctor/inspect/diff, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs intake diff` | Chương 7 — rung doctor/inspect/diff, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs intake diff-verify` | Chương 7 — rung doctor/inspect/diff, chỉ tư vấn | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs alarms validate` | Chương 10 — alarm validate/suggest | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs alarms suggest` | Chương 10 — alarm validate/suggest | bài phụ | đã viết (P6.9.2) | — |
-| cli | `vcs training validate` | Chương 20 — training validate/score | bài phụ | dự kiến P6.9.3 | — |
-| cli | `vcs training score` | Chương 20 — training validate/score | bài phụ | dự kiến P6.9.3 | — |
+| cli | `vcs training validate` | Chương 20 — training validate/score | bài phụ | đã viết (P6.9.3) | — |
+| cli | `vcs training score` | Chương 20 — training validate/score | bài phụ | đã viết (P6.9.3) | — |
 | cli | `vcs process validate` | Chương 4 — process validate/run/golden | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs process run` | Chương 4 — process validate/run/golden | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs process golden` | Chương 4 — process validate/run/golden | bài phụ | đã viết (P6.9.2) | — |
@@ -291,9 +291,9 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | shell | `inspector-chi-tiet` | Chương 1 — panel Chi tiết bên phải, Problems/Jobs của dự án, khối Vendor đã đăng ký, nút toggle panel chi tiết/dock | làm theo | đã viết (P6.9.1) | — |
 | shell | `chuong-thong-bao` | Chương 1 — chuông Thông báo trên thanh trên, badge = job đang chạy + error (crusher sạch không badge), bấm mở dock | làm theo | đã viết (P6.9.1) | — |
 | shell | `palette-search-providers` | Chương 1 bước 10 — gõ trong Ctrl+K tìm nội dung dự án: tag (vd ESTOP_OK), dự án, nguồn dữ liệu, equipment, finding design-review | làm theo | đã viết (P6.9.1) | dùng sâu theo chương của từng loại nội dung (tag/IO chương 3, finding chương 5) |
-| shell | `pwa-manifest-offline` | Chương 21 — PWA manifest/cài app, service worker precache asset, navigation rớt mạng → trang offline | tra cứu | dự kiến P6.9.3 | manifest + sw thật có trong code; /api không qua cache, dữ liệu vẫn cần server local — offline không chạy được mô phỏng |
+| shell | `pwa-manifest-offline` | Chương 21 — PWA manifest/cài app, service worker precache asset, navigation rớt mạng → trang offline | tra cứu | đã viết (P6.9.3) | manifest + sw thật có trong code; /api không qua cache, dữ liệu vẫn cần server local — offline không chạy được mô phỏng |
 | shell | `kiosk-tablet` | Chương 11 — kiosk/toàn màn hình, drawer tablet | làm theo | đã viết (P6.9.2) | drawer thiếu Escape/focus-trap: OQ-689 |
-| shell | `vai-tro-token` | Chương 21 — engineer/instructor/trainee/witness, token, localhost | làm theo | dự kiến P6.9.3 | chương 0 giới thiệu vai, chương 1 vai engineer (localhost) |
+| shell | `vai-tro-token` | Chương 21 — engineer/instructor/trainee/witness, token, localhost | làm theo | đã viết (P6.9.3) | chương 0 giới thiệu vai, chương 1 vai engineer (localhost) |
 | shell | `menu-disabled-a11y` | Chương 1 — nhãn menu disabled mờ, lý do ở title | giới hạn đã biết | đã viết (P6.9.1) | OQ-689: tương phản hiệu dụng 2,91–2,92:1, chưa sửa |
 | shell | `drawer-tablet-a11y` | Chương 11 — drawer tablet đóng bằng scrim/nút đóng/chọn mục | giới hạn đã biết | đã viết (P6.9.2) | OQ-689: chưa Escape/focus-trap |
 | shell | `electron-installer` | Chương 1 — — | waiver | waiver | OQ-690: spike đóng gói Electron .exe/installer vẫn hoãn theo waiver; kit training zip là đường khác đã chốt 2026-12-25 (chương 1 nhánh kit, spec/manifest P6.9.2, đóng bộ đầy đủ P6.9.4) — waiver này chỉ cho Electron installer, không phủ kit training |
@@ -302,6 +302,6 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | shell | `du-lieu-that-io-ce` | Chương 3 — IO list/C&E thật của dự án người học | giới hạn đã biết | đã viết (P6.9.2) | X-002/X-004 chưa có dữ liệu thật; tutorial dùng crusher tổng hợp |
 | shell | `scada-that` | Chương 6 — SCADA OPC UA/S7 thật | giới hạn đã biết | đã viết (P6.9.2) | X-005 chưa có node/tag thật; fixture tổng hợp, ghi từ SCADA hiệu lực bước kế |
 | shell | `archive-rung-that` | Chương 7 — archive .zap21 thật của dự án | giới hạn đã biết | đã viết (P6.9.2) | X-009…X-012 chờ dữ liệu/mẫu thật; rung chỉ tư vấn, không đọc comment network |
-| shell | `mo-hinh-3d-that` | Chương 19 — model GLB hiện trường | giới hạn đã biết | dự kiến P6.9.3 | X-011 chưa có model thật; pack core-twin synthetic |
-| shell | `diagnostic-catalog` | Phụ lục B — tra mã diagnostic theo nhóm, màn mở, sửa ở đâu | tra cứu | dự kiến P6.9.3 | sinh từ catalog, không một bước cho từng mã |
-| shell | `legacy-views` | Chương 1 — màn legacy trong khung mới + redirect Giao diện cũ; từng view ở chương của màn đó (IO Chương 3, C&E Chương 12); bảng tra cứu Phụ lục C | tra cứu | đã viết một phần (P6.9.1) | LegacyApp đóng băng; phần IO đã viết chương 3 ở P6.9.2, còn bảng tra cứu redirect Phụ lục C dự kiến P6.9.3 chưa viết |
+| shell | `mo-hinh-3d-that` | Chương 19 — model GLB hiện trường | giới hạn đã biết | đã viết (P6.9.3) | X-011 chưa có model thật; pack core-twin synthetic |
+| shell | `diagnostic-catalog` | Phụ lục B — tra mã diagnostic theo nhóm, màn mở, sửa ở đâu | tra cứu | đã viết (P6.9.3) | sinh từ catalog, không một bước cho từng mã |
+| shell | `legacy-views` | Phụ lục C — bảng tra cứu redirect Giao diện cũ; màn legacy trong khung mới Chương 1, từng view ở chương của màn đó (IO Chương 3, C&E Chương 12) | tra cứu | đã viết (P6.9.3) | LegacyApp đóng băng; IO chương 3 P6.9.2, C&E chương 12 P6.9.1, bảng redirect Phụ lục C P6.9.3 |

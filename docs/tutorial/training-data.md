@@ -35,6 +35,10 @@ thiếu là đỏ. Đóng gói bộ đầy đủ + checksum ở P6.9.4.
 | `training-data/ch10/alarms-mau.yaml` | Chương 10 — alarm mẫu ALM_FAULT_BC01 (đường thay thế cho Xem gợi ý) | Sinh từ gợi ý alarm của crusher, validate bằng CLI | YAML 1 alarm, 2 lớp | synthetic |
 | `training-data/ch11/symbol-mau.svg` | Chương 11 — import symbol SVG sạch | Tạo mới P6.9.2 | SVG hình băng tải đơn giản | synthetic |
 | `training-data/ch11/symbol-doc.svg` | Chương 11 — SVG chứa script/onclick, sanitizer phải từ chối | Tạo mới P6.9.2 | SVG lỗi cố ý | synthetic |
+| `training-data/ch13/tutorial-fn01.test.yaml` | Chương 13 — test tay mẫu chép vào bản sao thành `tests/manual/tutorial-fn01.test.yaml` | Tạo mới P6.9.3, validate/chạy thật | YAML 1 test TUT-FN01-START-STOP | synthetic |
+| `training-data/ch14/sets-mau.yaml` | Chương 14 — set smoke chép thành `verify/sets.yaml` trong bản sao | Tạo mới P6.9.3, gate chạy thật | YAML set theo tag smoke | synthetic |
+| `training-data/ch14/verify-gate-mau.yaml` | Chương 14 — gate block + requiredSets smoke chép thành `verify/verify.yaml` | Tạo mới P6.9.3, gate pass thật | YAML cấu hình gate | synthetic |
+| `training-data/ch15/checklist-san-sang-fat.md` | Chương 15 — checklist capstone điền ngoài cây định nghĩa | Tạo mới P6.9.3, kỳ vọng số crusher đã kiểm chương 13–14 | Markdown checklist | synthetic |
 | `training-data/ch16/FAT-CRUSHER-TRAINING.yaml` | Chương 16–18 — procedure FAT mẫu import vào bản sao crusher, chạy phiên + đóng gói + verify | Tạo mới P6.9.3, validate/chạy thật trọn vòng CLI | YAML procedure FAT | synthetic |
 | `training-data/ch16/checklist-fat-trong.md` | Chương 16 — checklist FAT trống in/chép ra giấy | Tạo mới P6.9.3 | Markdown checklist | synthetic |
 | `training-data/ch20/actions.yaml` | Chương 20 bước 1–3 — chép thành `training/actions.yaml` trong bản sao motor-interlock | Tạo mới P6.9.3, validate thật | YAML 3 action start/stop/reset | synthetic |

@@ -96,8 +96,8 @@ kiểm chứng → **FAT/gói (chương 16–18)**.
    `examples/crusher-sequence` thành bản sao học tập (vd
    `crusher-sequence` ở thư mục làm việc riêng của bạn), rồi chép
    file fixture `training-data/ch16/FAT-CRUSHER-TRAINING.yaml`
-   (trong kit: `training-data/ch16/…`; trong repo:
-   `docs/tutorial/training-data/ch16/…`) vào bản sao thành
+   (trong repo: `docs/tutorial/training-data/ch16/FAT-CRUSHER-TRAINING.yaml`)
+   vào bản sao thành
    `fat/procedures/FAT-CRUSHER-TRAINING.yaml`. Tên file phải khớp
    `id` trong file — lệch là `FAT-E001`. Mở file đọc trước khi
    chạy: 2 mục, 6 bước gồm đủ năm loại `manual` (1.1, có

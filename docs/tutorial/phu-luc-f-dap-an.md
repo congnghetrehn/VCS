@@ -14,7 +14,7 @@ Phụ lục gom **số liệu checkpoint chính** của từng chương để t�
 nhanh mà không lật lại từng chương. Nguồn số: checkpoint/kết quả
 trong chính chương đó, đã kiểm chạy thật tại commit đóng băng
 `14d227ddb1fb26ffdccab29b4554e168539e6f58`, app `0.1.0` (chương mẫu
-0/1/12 kiểm 2026-12-24, chương 2–11 và 19–21 kiểm 2026-12-25).
+0/1/12 kiểm 2026-12-24, chương 2–21 kiểm 2026-12-25).
 Đáp án đầy đủ của bài tập nằm cuối mỗi chương; phụ lục này không
 thay phần giải thích ở đó. Số lệch khi bạn chạy commit khác, dự án
 đã sửa, hoặc bản sao đã có phiên/bookmark tự tạo là chuyện thường —
@@ -41,18 +41,14 @@ kỳ vọng cho khớp máy mình.
 
 ## Số kỳ vọng chương 13–18
 
-Chương 13–18 (sinh/soạn test, kiểm chứng nâng cao, capstone, chuẩn
-bị FAT, phiên FAT, gói FAT + verify) thuộc phần viết song song của
-P6.9.3. Phụ lục này **không ghi số chưa kiểm** cho các chương đó:
-số kỳ vọng chính của chương 13–18 lấy từ checkpoint/kết quả trong
-chính các chương khi tích hợp, và coordinator bổ sung bảng số
-13–18 vào đây cùng lúc chuyển trạng thái ma trận bao phủ. Trước khi
-bảng đó có mặt, tự chấm chương 13–18 bằng checkpoint cuối từng
-chương. Ba mốc định tính đã chốt trong plan để đối chiếu khi đọc:
-gói FAT đúng verify xanh, gói sửa 1 byte verify đỏ, và giới hạn
-OQ-594 (chưa mỏ neo hash ngoài gói) phải được nêu tại chỗ — số cụ
-thể đi kèm các mốc đó chỉ ghi khi chương tương ứng đã kiểm chạy
-thật.
+| Chương | Số/dòng kỳ vọng chính | Điều kiện |
+|---|---|---|
+| 13 | Suite **PASS 114/114** crusher nguyên trạng, **115/115** kèm fixture `TUT-FN01-START-STOP`; dòng C&E **70/70**; `vcs verify sequences preview` exit **2**, **7** dòng GS UNBOUND `SEQ-W001`; coverage ce **70/70**, equipmentFault **26/54 (48,1%)**, ioDigital **13/37 (35,1%)**, ioAnalog **0/2**, sequence **0/1** | Bản sao crusher; preview wizard mặc định chưa bấm Sinh; CLI coverage lớp chứng minh 0 là giới hạn đã ghi, lấy số chứng minh ở màn Coverage |
+| 14 | Gate `pass (mode block)` + `pass set:smoke`; compare hai run **newFail 0**; equivalence `EQ-TUTORIAL` **100% identical trên 2 tag** recording FN01 kèm `EQ-W004`; mutation mẫu **6**, seed **1**, killed **4**/alive **2**, score thô **66,7% (4/6)**, sau phân loại M-ORD equivalent **80,0% (4/5)**; baseline compare `tutorial-1 → tutorial-2` **+0 −0 ~1 tệp** | Fixture `training-data/ch14/sets-mau.yaml` + `training-data/ch14/verify-gate-mau.yaml` chép vào bản sao; equivalence chỉ chứng minh phạm vi 2 tag/recording đã ghi |
+| 15 | Chạy lại suite **115/115 PASS** + ô C&E **70/70**, coverage stale **0**, gate block/smoke pass, baseline `tutorial-2` hiện hành/đã khóa/cây sạch, checklist **12 mục** điền số đo thật | Kết luận đúng phạm vi "sẵn sàng chuẩn bị FAT cho phạm vi đã kiểm chứng", không phải đủ bằng chứng FAT toàn hệ; GS UNBOUND + B/C vắng mặt ghi là giới hạn |
+| 16 | `fat procedure validate` exit **0**, **6 bước**, hash `ff647a972341…`; loop-check **63 dòng, 2 UNBOUND** (`LOOP-W002` thiếu scaling); gate pass trước baseline, baseline `FAT-TRAINING-01` đã khóa **32 tệp**, `baseline dirty` exit **0** sạch | Procedure `training-data/ch16/FAT-CRUSHER-TRAINING.yaml`; gắn `requirement: [CE-001]` bị `FAT-E004` là kỳ vọng dạy học |
+| 17 | Phiên `signed`, tiến độ **5/5**, **6 pass / 0 fail / 0 notrun**; bước 2.2 có fail gốc + pass supersede + deviation duyệt; witness tự xác nhận 1.1; phiên delta `ready` chứa đúng bước **2.2**, phiên gốc vẫn `signed` | Ký lite engineer+witness, không PKI; witness tự xác nhận, actor tự khai |
+| 18 | Gói `fat-training.zip` từ phiên `signed` không DRAFT, **10 mục**, verify exit **0 ĐẠT** không cần DB/dự án; bản sửa 1 byte verify exit **2 LỆCH** chỉ đúng `report.html` mã `PKG-E005` (LỆCH 2 khác HỎNG 3); sha256 ZIP ghi ngoài gói | Thiếu mỏ neo hash ngoài gói thì sửa đồng bộ report + manifest + `SHA256SUMS` qua được verify trong gói — giới hạn OQ-594; số byte/hash gói của bạn khác theo session-id |
 
 ## Số kỳ vọng chương 19–21
 
