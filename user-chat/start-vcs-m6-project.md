@@ -1530,3 +1530,12 @@ Gate đã xanh: check-tutorial/parity/i18n/contrast/ui-tokens, docs, depcheck, t
 3. Unit đang chạy 1 fail `fat-api.test.ts` ma trận vai Q3 30103ms — chưa rõ timeout tải hay lỗi thật.
 
 Bước tiếp: unit nốt → integration → verdict phân loại; đỏ thật sửa gốc + delta, nghi flake chạy lại riêng chứng minh, không sửa kỳ vọng. Gate PASS mới push/PR/CI/Windows/merge develop.
+
+## 2026-12-25 14:47 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ đợt hotfix ạ 🔧
+
+Đợt đã chạy ~83 phút từ lúc anh chốt 13:24, coordinator vẫn đang chạy (hoạt động gần nhất có bằng chứng: commit mới lúc 14:46:25, cây làm việc sạch — không hang). Stage hiện tại: **sửa sau gate độc lập FULL vòng 1**, chưa mở PR (gh api: mới nhất vẫn #210 đã merge), đúng chuỗi gate PASS mới push.
+
+So với lượt 14:22, gate đã ra điểm đỏ và vừa có commit sửa `517bd1eb` trên nhánh `m6/hotfix-oq691-696`: F1 checklist chương 15 về 0 error, F2 token không dán trùng auth (OQ-696), checkpoint kit chương 2 bỏ bước 1–3/7. Cả OQ-691/693/694/695/696 + kit chương 2 đều đã implement; OQ-696 không phát sinh tier C. Em chưa có verdict chi tiết của gate nên chưa khẳng định 3 điểm đỏ lượt trước (probe compare OQ-695, perf route 375ms, unit `fat-api.test.ts`) đã được phân loại là lỗi thật hay flake/tải — delta gate trên tip mới sẽ xác nhận, không sửa kỳ vọng để cho xanh.
+
+Bước tiếp: delta gate exact tip `517bd1eb` → PASS mới push/PR, CI + Windows xanh đúng head mới merge `develop`, `main` không chạm. Em không hứa giờ xong, có đỏ thật/tier C em báo ngay nguyên văn ngắn ạ.
