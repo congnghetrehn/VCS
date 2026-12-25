@@ -245,7 +245,7 @@
 - [89. P6.9.1 Tutorial kiểm kê + khung + chương mẫu 0/1/12 (2026-12-24)](#89-p691-tutorial-kiểm-kê--khung--chương-mẫu-0112-2026-12-24)
 - [90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)](#90-p692-tutorial-chương-211--bộ-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 - [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-đã-merge-pr-208-develop-1ad9a879)
-- [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập--trình-g69)
+- [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-đã-merge-pr-209-develop-984fde3d--g69-đã-ký-2026-12-25-1306-07)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9355,6 +9355,33 @@ Anh Tiến chốt nguyên văn 2026-12-24 17:44 +07: "Chốt A hết Q1–Q3 P6.
 
 **CHƯA CHẠY/giới hạn:** gate độc lập bản sao sạch + probe đối kháng, push/PR/CI/Windows/merge, unit toàn repo, e2e toàn suite, coverage local — coordinator/CI làm sau, implementer chỉ test đích vì hotfix Problems gate song song. GPU/tablet/rig thật, mô hình hiện trường X-011, FPS thật CHƯA CHẠY; fixture/pack synthetic không chứng minh hình học/vị trí/FAT. Rotate lịch sử hiện web quan sát từ lúc mở màn, journal/recording server tự cấp lịch sử đầy đủ khi mở muộn/replay recording còn OQ-685 (mở muộn phase + W005). Internal lọc node/instance/behavior/label/hotspot/bookmark ở server nhưng hình học/tên node trong GLB asset chung vẫn giới hạn OQ-676. Gizmo/mặt cắt/scrollTexture/animation/báo cáo lệch đầy đủ/đồng bộ đa người dùng còn mở (OQ-677/OQ-682); consumer sao chép/áp core-twin bằng UI + template/mẫu thật OQ-686; sprite nhiều node/đo click scene lớn GPU thật OQ-687; witness đọc được `INTERNAL_DEMO`/`internalNote` qua nội dung pack (quyền `viewPacks` P6.5.1) trong khi twin DTO lọc witness và trainee 403 — quyết định quyền riêng OQ-688, chưa sửa phase này, cần anh Tiến quyết nếu pack khách internal phải ẩn khỏi witness. Twin/selection/isolate/bookmark/đo/behaviors là quan sát read-only, không bằng chứng FAT, không đường ghi tag/journal/operator-log/lệnh/điều khiển.
 
+**Addendum xác nhận cổng G6.6 — anh Tiến xác nhận 2026-12-25
+13:07 +07**, nguyên văn quyết định: "Xác nhận luôn G6.6 +
+OQ-673…688, em ghi STATE". Phạm vi xác nhận: 3D twin
+P6.6.1–P6.6.3 (PR #201/#202/#204, develop `ad11b39`) + hotfix
+Problems PR #203, cùng các OQ-673…688 đã trình ở cổng G6.6 —
+trạng thái từng OQ trong `docs/open-questions.md` cập nhật "đã
+xác nhận cổng G6.6 2026-12-25 13:07 +07", **không đóng phần mở
+của OQ nào**. Gap ghi rõ kèm xác nhận, xác nhận cổng không
+đồng nghĩa các gap này đã xong: fixture/pack GLB vẫn synthetic
+vì X-011 chưa có mô hình hiện trường thật; GPU/tablet/rig thật
+CHƯA CHẠY (bằng chứng FPS/scene là headless swiftshader);
+decoder Draco/meshopt/KTX2 chưa có, GLB nén vẫn bị từ chối
+`TWN-E003`; OQ-684 (cơ chế khai cố ý không gán/allowlist
+Problems 30 warning + nghĩa `equipment` B49 + namespace
+`scenarios/`, tầng C), OQ-685 (journal/recording server cấp lịch
+sử rotate khi mở muộn/reload) và OQ-688 (witness đọc nội dung
+pack internal qua quyền `viewPacks`) vẫn là việc mở/quyết định
+riêng sau; các phần mở khác của OQ-673…687 (mô hình thật,
+ngân sách máy đích, internal chỉ ẩn binding không ẩn hình GLB,
+gizmo/mặt cắt/animation/báo cáo lệch, mirror lõi/web, consumer
+áp `core-twin` bằng UI, sprite/đo scene lớn) giữ nguyên trạng
+thái mở/đóng-một-phần như bảng OQ. Đề xuất P6.6.4 (gizmo +
+mặt cắt read-only, rotate journal server + ẩn pack internal
+khỏi witness, UI áp `core-twin` preview-diff) **chưa được
+duyệt, không tự chạy**. Twin vẫn quan sát read-only tuyệt đối,
+không bằng chứng FAT/vị trí hiện trường.
+
 ## 88. P6.7.1 UX/UI phân cấp thị giác — menu 6 nhóm workflow, palette bản sắc, kỷ luật nút (2026-12-24)
 
 Anh Tiến chốt A hết Q1–Q3 UX/UI 2026-12-24 17:49 +07 và A cả ba điểm bổ sung 18:20 +07, nguyên văn: "Đi A cả ba điểm UX: dời libraries→Thiết kế & twin→Điều khiển theo workflow, độ đậm bản sắc như mock, LegacyApp đóng băng chỉ hưởng token màu". Phê duyệt gộp đứng 2026-12-19 (triển khai + gate độc lập bản sao sạch + PR + merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi). Plan `docs/plans/P6.7.1.md` kèm tier C/guardrail Electron; skill `docs/skills/SKILL-ux-ui-webapp.md` từ nháp đã duyệt, số liệu cuối ở mục 13 của skill. Base thật `ad11b39` (merge PR #204 P6.6.3, đã chứa hotfix Problems PR #203 `11b2fda`), branch `m6/p6.7.1-ux-visual-hierarchy`, worktree riêng, implementer chỉ commit local — không push/PR/merge, coordinator/gate độc lập FULL + probe + PR/CI/Windows làm sau. Commit: `69e907a` plan+skill; `6d0ba53` palette/token/contrast/Button danger-outline; `8917057` menu 6 nhóm; `46f2433` dashboard thẻ nhóm + primary mẫu; `9f9e657` fix vòng import dashboard→modules (depcheck); `6003890` raw button + phân cấp; `c02cdde` Help + screenshot; commit docs cuối này.
@@ -9549,7 +9576,7 @@ exact head, GPU/tablet/rig thật, archive rung/historian thật
 (X-009…X-012), Windows thật kit. Không tự ký G6.9/G6.6/G6.7,
 không chạm main `36dbb05`.
 
-## 92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)
+## 92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)
 
 Tiếp chuỗi local không fetch + duyệt gộp 9.3+9.4 anh Tiến chốt
 2026-12-25 08:57 +07 (nguyên văn `docs/plans/P6.9.4.md` mục 1):
@@ -9613,9 +9640,42 @@ minh; đổi UI/số mẫu cập nhật chương/screenshot/số cùng PR;
 fixture đi cùng chương + kit; deprecated không xóa lặng;
 milestone rà tuyến Đi nhanh + PDF/kit mới).
 
-CHƯA CHẠY: Windows thật kit (`node.exe`/`.bat`/native SQLite —
-verify Linux cấu trúc/checksum/text + smoke server Node Linux
-tương đương ở gate), GPU/tablet/rig/PLC/SCADA thật, dữ liệu thật
+CHƯA CHẠY tại thời điểm trình gói: Windows thật kit
+(`node.exe`/`.bat`/native SQLite — verify Linux cấu trúc/
+checksum/text + smoke server Node Linux tương đương ở gate),
+GPU/tablet/rig/PLC/SCADA thật, dữ liệu thật
 X-002/004/005/009/010/011/012, e2e toàn bộ ngoài spec đích gate
-chọn. Không tự ký G6.9 (trình gói cho anh Tiến ký sau gate/PR/
-merge), không tự đóng G6.6/G6.7/waiver OQ-690, không chạm main.
+chọn.
+
+**G6.9 ĐÃ KÝ — anh Tiến ký 2026-12-25 13:06 +07**, nguyên văn
+quyết định: "Ký G6.9: tutorial 0–21 + phụ lục + PDF + Help +
+kit training đạt, ghi STATE §92, chưa đẩy main". Phạm vi đạt
+được ký: tutorial đủ chương 0–21 + phụ lục A–G, ma trận bao phủ
+280 dòng (route 85/85, Help 76/76, CLI 91/91, shell 28) với 22
+waiver có lý do, Help topic `tutorial` vi/en, PDF chính thức
+242 trang cùng nguồn Markdown, bộ kit training offline
+`vcs-training-kit-2026-12-25.zip` 102.887.209 byte SHA256
+`809d963d37b85db828495e609795e3236dabaaf8c2c32160c075bb02feaaaeda`
+verify độc lập ĐẠT (18.682 file, checksum khớp, probe đối kháng
+đỏ đúng), qua PR #206 (P6.9.1) → #207 (P6.9.2) → #208 (P6.9.3) →
+#209 (P6.9.4) merge `develop` `984fde3d`, CI + Windows dispatch
+xanh exact head từng PR, walkthrough mù toàn tuyến ở gate.
+
+Gap còn mở tại lúc ký, không che: **Windows thật kit CHƯA CHẠY**
+(`windowsVerified: false` trong MANIFEST) — chờ anh Tiến chạy
+checklist README kit lần đầu trên máy Windows thật (banner, Node
+v22.14.0, cổng 4170, Problems 0 error/30 warning, C&E 70 BOUND,
+PDF/`training-data/` đủ) trước khi phát học viên diện rộng;
+GPU/tablet/rig/PLC/SCADA/hardware thật và dữ liệu thật
+X-002/004/005/009/010/011/012 chưa có/chưa chạy; waiver
+**OQ-690** (e2e GP1–GP10, kiểm toán cuối perf/a11y/i18n, spike
+Electron) còn mở nên **G6.7/M6.7 chưa đóng**; **G6.6 +
+OQ-673…688 anh Tiến đã xác nhận riêng 2026-12-25 13:07 +07**
+(addendum §87, gap twin/X-011/GPU/OQ-684/685/688 giữ nguyên
+mở, P6.6.4 chưa duyệt); hotfix/đợt docs sau: OQ-691 (phím `?` chèn
+dấu ô tìm Help), OQ-693 (chữ wizard cũ), OQ-694/OQ-695
+(`REF-E001` dương tính giả), OQ-696 (chưa UI/CLI cấp token),
+biến thể checkpoint kit chương 2. **Chưa đẩy `main`** theo
+D-001 (`main` nguyên `36dbb05`): gói đóng M6/đẩy `main` là
+quyết định riêng của anh Tiến, chỉ trình sau khi xử lý hoặc
+waiver lại tường minh OQ-690 và các cổng còn mở liên quan.
