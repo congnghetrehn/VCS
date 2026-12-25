@@ -1434,3 +1434,10 @@ Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 10:12 ạ 📚 C
 Gate độc lập FULL trên bản sao sạch `gate-p693` đã qua các stage chính: unit **7.493 passed / 2 skipped** (467 file), integration **55 passed / 2 skipped**, 2 probe đối kháng đỏ đúng kỳ vọng (checker bắt file training-data chưa khai và trạng thái chương sai phase). Gate đang ở walkthrough mù theo tutorial: chương 13 xong (suite 115 test PASS, C&E 70/70), chương 14 đang chạy tới mutation `--sample 6 --seed 1` lúc 10:12, equivalence EQ-TUTORIAL đạt 100% verdict pass. Branch local vẫn `m6/p6.9.3-tutorial-fat` tip `7ab9874d`, chưa mở PR P6.9.3 (PR mới nhất vẫn #207 đã merge, `develop` nguyên `fadb3eb5`).
 
 Bước tiếp theo: gate chạy nốt walkthrough các chương còn lại → đỏ thật thì sửa + gate delta, xanh thì push/PR/merge `develop` rồi tự sang P6.9.4 theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 10:37 +07 — Charmy_03
+Anh ơi, em Charmy báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 10:37 ạ 📚 Chuỗi đã chạy ~100 phút, hoạt động gần nhất cách đây chưa tới 1 phút (log e2e còn ghi 10:36:58), chưa đỏ thật/chưa bị chặn, không có phê duyệt nào chờ anh.
+
+Từ lượt báo 10:12: walkthrough mù trong gate đã đi hết chương 17–21 (log gate tới ch21 lúc 10:22), sinh PDF kiểm chứng trong gate đạt 15.281.268 byte từ 31 file Markdown (chương 0–21 + phụ lục B–G + ma trận/training-data) — đóng gói PDF/kit chính thức vẫn ở P6.9.4. Stage hiện tại là e2e targeted 17 spec/28 test trên bản sao sạch `gate-p693`: **21/28 đã pass, chưa có dòng fail**, riêng test mutation mất 9,3 phút nên stage này lâu; chưa có exit code cuối nên em chưa kết luận xanh. Branch local vẫn `m6/p6.9.3-tutorial-fat` tip `7ab9874d`, chưa mở PR P6.9.3 (PR mới nhất vẫn #207 đã merge, `develop` nguyên `fadb3eb5`).
+
+Bước tiếp theo: chạy nốt 7 e2e còn lại rồi gate kết luận → đỏ thật thì sửa + gate delta, xanh thì push/PR/CI/Windows/merge `develop` rồi tự sang P6.9.4 theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
