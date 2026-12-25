@@ -36,7 +36,14 @@ const HTML_PATH = HTML_OUT ? resolve(HTML_OUT) : OUT.replace(/\.pdf$/, '.html');
  * F1: file:///home/… lộ đường dẫn + ảnh hỏng khi chuyển máy).
  */
 function imgSrc(abs) {
-  const rel = relative(dirname(HTML_PATH), abs).split(sep).join('/');
+  // HTML nằm trong cây tutorial có assets/ cạnh bên (docs/tutorial/
+  // hoặc kit tutorial/ đã chép assets trước khi sinh PDF): src tương
+  // đối theo cây tutorial (assets/…) — mở offline đúng, PDF nhúng đúng.
+  const htmlDir = dirname(HTML_PATH);
+  if (htmlDir === TUT || existsSync(join(htmlDir, 'assets'))) {
+    return relative(TUT, abs).split(sep).join('/');
+  }
+  const rel = relative(htmlDir, abs).split(sep).join('/');
   if (rel && !rel.startsWith('../') && rel !== '..') return rel;
   const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' }[extname(abs).toLowerCase()] ?? 'application/octet-stream';
   return `data:${mime};base64,${readFileSync(abs).toString('base64')}`;
