@@ -71,6 +71,32 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Help content is static documentation shipped with the install and works offline; no guided tour/video yet (P6.7.3)."
     ]
   },
+  "tutorial": {
+    "title": "Hands-on tutorial and the offline training kit",
+    "purpose": "A self-study route through the full virtual-commissioning workflow on the crusher-sequence sample: 22 chapters (0–21) plus appendices A–G, one action per step with exact UI labels, real screenshots, verified expected numbers, checkpoints and exercise answers. The tutorial ships with the offline training kit (webapp + tutorial Markdown/PDF + sample projects + training-data); it is not embedded in this webapp.",
+    "when": "First time using VCS, preparing a training session, or checking which chapter covers a screen/feature before opening the PDF.",
+    "steps": [
+      "Fast track for newcomers: chapter 0 (VCS and workflow) → 1 (install/run/open crusher) → 3 (data/IO import) → 8 (run simulation) → 12 (read the C&E matrix) → 13 (generate/author tests) → 16–18 (FAT preparation, FAT session, FAT package + verify without a database).",
+      "Chapter map: 2 project/baseline, 4 equipment/topology/process/packs, 5 consistency/traceability, 6 controller/comms, 7 rung archive intake, 9 scope/trend, 10 fault injection/alarms, 11 HMI, 14 advanced verification (equivalence/mutation/coverage), 15 full-workflow capstone, 19 read-only 3D twin, 20 instructor/trainee training, 21 operations/administration.",
+      "Reference appendices: A coverage matrix (which chapter owns every route/Help topic/CLI command, waivers with reasons), B diagnostic codes by group, C glossary/shortcuts, D real-project checklist, E CLI reference, F answers + expected numbers, G changelog + version compatibility and the tutorial-update rule after each Gx gate.",
+      "Open the material: in the training kit read tutorial/vcs-tutorial.pdf (official print build, chapter anchors) or tutorial/README.md (same-source Markdown); exercise files live in training-data/ by chapter, declared in tutorial/training-data.md. In the source repo the same content is under docs/tutorial/.",
+      "Run the exercises: extract the kit to a local path without spaces, double-click chay-crusher.bat (port 4170), then follow chapter 1; whenever a chapter says open/import a file, use that chapter's training-data/ file instead of inventing data."
+    ],
+    "statuses": [
+      "Expected numbers match app 0.1.0 at the frozen commit recorded in appendix G; on another build, check appendix G + the coverage matrix before concluding the tutorial is wrong.",
+      "A passed checkpoint means your machine matches the learning route; if a checkpoint fails, stop at the chapter's If-it-does-not-look-like-the-picture section instead of continuing in a wrong state."
+    ],
+    "errors": [
+      "No tutorial/ or training-data/ folder: you have the old webapp-only kit, not the training kit — use the full training kit or read docs/tutorial/ in the repo.",
+      "Problems/cell counts differ from the tutorial: check the open project is a clean crusher-sequence copy and the app build matches the frozen commit in appendix G; an edited/imported/session-bearing copy legitimately changes the numbers.",
+      "Exercise files do not match the manifest: compare the kit MANIFEST.yaml (version/commit/SHA256 per section) — a partial extract or a mix with an old kit means re-extracting into an empty folder."
+    ],
+    "limits": [
+      "The webapp does not serve tutorial Markdown/PDF directly: this Help topic is the map plus the path to the kit/repo material and works offline; chapter deep links are anchors inside the kit PDF/Markdown.",
+      "Exercise data is synthetic/sample data, not customer data or vendor manuals; the internal simulation is not a real PLC and training/practice is not FAT evidence or an official certificate — evidence limits are stated in place per chapter (self-confirming witness, lite signing without PKI, read-only twin).",
+      "Vietnamese is the reference tutorial language; the English tutorial is translated after the Vietnamese text stabilizes through gate G6.9."
+    ]
+  },
   "projects": {
     "title": "Workspace and projects",
     "purpose": "Open, create and switch projects in the workspace; each project is a definition folder on disk, run results live in the database and evidence packages.",

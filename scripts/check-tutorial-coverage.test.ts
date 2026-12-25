@@ -289,6 +289,19 @@ describe('check-tutorial-coverage (P6.9.1)', () => {
     expect(r.out).toContain('không khớp chương chính Chương 2');
   });
 
+  it('dòng help tutorial hạ trạng thái xuống P6.9.3 (chương chính 0) → đỏ không khớp phase-chương', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        /(\| help \| `tutorial` \|[^\n]*\|) đã viết \(P6\.9\.4\) \|/,
+        '$1 đã viết (P6.9.3) |',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('tutorial');
+    expect(r.out).toContain('không khớp chương chính Chương 0');
+  });
+
   it('tham chiếu training-data chưa khai manifest → đỏ; khai + file tồn tại → xanh', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-training-'));
     await writeFile(

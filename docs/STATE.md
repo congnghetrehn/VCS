@@ -244,7 +244,8 @@
 - [88. P6.7.1 UX/UI phân cấp thị giác — menu 6 nhóm workflow, palette bản sắc, kỷ luật nút (2026-12-24)](#88-p671-uxui-phân-cấp-thị-giác--menu-6-nhóm-workflow-palette-bản-sắc-kỷ-luật-nút-2026-12-24)
 - [89. P6.9.1 Tutorial kiểm kê + khung + chương mẫu 0/1/12 (2026-12-24)](#89-p691-tutorial-kiểm-kê--khung--chương-mẫu-0112-2026-12-24)
 - [90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)](#90-p692-tutorial-chương-211--bộ-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập)
-- [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, implementer xong, chờ gate độc lập)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-implementer-xong-chờ-gate-độc-lập)
+- [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-đã-merge-pr-208-develop-1ad9a879)
+- [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập--trình-g69)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9490,7 +9491,7 @@ bước 11 chương 1 về phím `?` đúng hành vi thật (OQ-691 giữ nguyê
 G6.9/G6.6/G6.7, không tự đóng OQ cũ. Gate độc lập/push/PR/merge do
 coordinator sau implementer.
 
-## 91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, implementer xong, chờ gate độc lập)
+## 91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)
 
 Chuỗi local không fetch + duyệt gộp 9.3+9.4 anh Tiến chốt
 2026-12-25 08:57 +07 (nguyên văn trong `docs/plans/P6.9.3.md`):
@@ -9547,3 +9548,63 @@ walkthrough mù capstone→FAT→verify (bước kế), CI/Windows
 exact head, GPU/tablet/rig thật, archive rung/historian thật
 (X-009…X-012), Windows thật kit. Không tự ký G6.9/G6.6/G6.7,
 không chạm main `36dbb05`.
+
+## 92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)
+
+Tiếp chuỗi local không fetch + duyệt gộp 9.3+9.4 anh Tiến chốt
+2026-12-25 08:57 +07 (nguyên văn `docs/plans/P6.9.4.md` mục 1):
+P6.9.3 merge PR #208 develop `1ad9a879` (CI 4/4 + dispatch
+Windows 8/8 exact head `365f344a`, gate FULL bắt 3 lỗi docs
+chương 14/phụ lục G đã sửa + delta PASS), branch
+`m6/p6.9.4-tutorial-kit` từ cây local head đó (tree khớp develop
+sau merge, kiểm `gh api`, không fetch), `main` nguyên `36dbb05`.
+
+Đã làm: (1) Help topic `tutorial` vi/en đủ 7 mục nội dung
+(`apps/web/src/help/help-core.ts` + content-vi/en): bản đồ chương
+0–21/phụ lục A–G, tuyến Đi nhanh, đường PDF/Markdown/
+`training-data/` trong bộ kit, deep-link chương là anchor
+PDF/Markdown trong kit + route `/help` thật — webapp không phục vụ
+Markdown trực tiếp, không mở bề mặt server mới. Ma trận 280 dòng
+(route 85, help 76/76, cli 91, shell 28), đã viết P6.9.4 1,
+P6.9.3 113, P6.9.2 115, P6.9.1 29, waiver 22; checker nhận trạng
+thái `đã viết (P6.9.4)` chương 0–21/phụ lục + test probe hạ trạng
+thái topic tutorial xuống P6.9.3 chương 0 phải đỏ.
+(2) PDF chính thức cùng nguồn Markdown bằng
+`scripts/build-tutorial-pdf.mjs` (Chromium headless, không thêm
+dependency), đóng trong kit tại `tutorial/vcs-tutorial.pdf`,
+không commit binary vào repo. (3) Script đóng gói tái tạo
+`scripts/package-training-kit.mjs` theo spec
+`docs/plans/P6.9.2.md` mục 7: `vcs-training-kit/` gồm README
+checklist/checkpoint, `MANIFEST.yaml` (app version, commit đóng
+băng `14d227d`, commit tutorial, ngày đóng, SHA256 node.exe +
+từng phần app/tutorial/training-data/root, `windowsVerified:
+false`), `chay-crusher/workspace/pid-loop.bat` +
+`cap-nhat-va-chay.bat` cổng 4170, `node.exe` portable, `app/`
+(server/cli/web dist + examples crusher/hello/motor/pid-loop +
+templates + runtime deps ghim đúng `apps/server`+`apps/cli`,
+`proper-lockfile` cố ý vắng mặt theo tsup config), `tutorial/`
+Markdown+PDF+assets, `training-data/` đầy đủ, `logs/`. Runtime
+node_modules tái dùng kit tiền thân chỉ khi deps ghim khớp tuyệt
+đối (lệch dừng lỗi) hoặc `npm install` staging prebuild win32;
+thiếu dist/node.exe/Chromium/zip-unzip là lỗi rõ, không kit giả.
+Chế độ `--verify <zip>` giải nén bản sạch kiểm cấu trúc, checksum
+MANIFEST từng phần, mọi tham chiếu `training-data/…` trong
+tutorial tồn tại trong kit, PDF thật ≥1 MB, đủ 22 chương, `.bat`
+đúng cổng 4170, không lộ `/home/`. (4) Chương 1/README tutorial/
+phụ lục G hết trạng thái SẼ CÓ/chờ: bộ training đầy đủ đã đóng,
+phân biệt kit webapp tiền thân `535e471`, Windows thật CHƯA CHẠY
+ghi tại chỗ; phụ lục G chốt lịch sử P6.9.1–P6.9.4 + waiver
+OQ-690 còn mở. (5) Luật cập nhật tutorial sau mỗi cổng Gx ghi
+quy ước phase ở `docs/tutorial/README.md` (plan phase ghi ảnh
+hưởng tutorial/Help; cổng Gx trình ký gồm ma trận xanh +
+changelog + walkthrough chương bị ảnh hưởng hoặc waiver tường
+minh; đổi UI/số mẫu cập nhật chương/screenshot/số cùng PR;
+fixture đi cùng chương + kit; deprecated không xóa lặng;
+milestone rà tuyến Đi nhanh + PDF/kit mới).
+
+CHƯA CHẠY: Windows thật kit (`node.exe`/`.bat`/native SQLite —
+verify Linux cấu trúc/checksum/text + smoke server Node Linux
+tương đương ở gate), GPU/tablet/rig/PLC/SCADA thật, dữ liệu thật
+X-002/004/005/009/010/011/012, e2e toàn bộ ngoài spec đích gate
+chọn. Không tự ký G6.9 (trình gói cho anh Tiến ký sau gate/PR/
+merge), không tự đóng G6.6/G6.7/waiver OQ-690, không chạm main.
