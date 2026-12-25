@@ -1616,3 +1616,23 @@ Anh Tiến ơi, em Mi báo tiến độ gói tự làm M6 lúc 21:01 ạ 🌿
 - **Bước tiếp:** sửa cho GP1 xanh → chạy tiếp GP2–GP10 + audit perf (ngưỡng 300ms không hạ)/a11y/i18n → gate độc lập FULL → PR + CI/Windows exact head xanh mới merge develop → cập nhật tracker/dashboard → lập gói đóng M6 trình anh ký (Electron .exe vẫn hoãn chờ anh quyết, em không tự ký/đẩy main). Kit Windows thật vẫn chờ bằng chứng riêng của anh, không chặn gói này.
 
 Em không hứa giờ xong; GP1 còn đỏ qua các lượt kiểm tới hoặc lộ nguyên nhân cần anh quyết thì em báo ngay nguyên văn ngắn ạ.
+
+## 2026-12-25 21:26 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ gói tự làm M6 lúc 21:26 ạ 🌿
+
+- **Stage:** Phase B (P6.7.2 — mở lại một phần waiver OQ-690: e2e GP1–GP10 + audit perf/a11y/i18n trên VM), đang implement + chạy e2e golden trong worktree `wt-p672` (plan commit `900d9b8a`, chưa mở PR). Phase A compare.tags đã xong: PR #212 merge develop `a011ab50` lúc 20:24, hiện không có PR nào đang mở, chưa thấy chạm main.
+- **Đã chạy:** coordinator ~2 giờ 04 phút từ chốt 19:22. Hoạt động gần nhất có bằng chứng ngay lúc kiểm: tiến trình Playwright `loopcheck.spec.ts`/GP4 đang chạy, log mới nhất 21:27 — không chững, không hang.
+- **Kết quả mới từ log e2e:** GP5, GP6, GP7, GP9 đã passed; GP10 đỏ lượt đầu (click `faceplate-cmd-start` ở `gp10.spec.ts:98`) rồi passed lượt chạy lại 21:26 (52,7s); GP4 đang chạy. Em chưa thấy log chứng minh GP1 xanh trong lượt kiểm này nên chưa kết luận GP1 đã hết đỏ. Một điểm cần theo dõi: CI trên develop sau merge PR #212 đỏ riêng job `e2e (ubuntu)` lúc 20:40 (check/test/integration/dotnet đều success) — chưa rõ nguyên nhân gốc, Phase B đang chạy e2e golden trên VM nên sẽ đối chiếu ở gate.
+- **Bước tiếp:** chạy nốt GP còn lại + audit perf/a11y/i18n → gate độc lập FULL → PR + CI/Windows exact head xanh mới merge develop → cập nhật tracker/dashboard → lập gói đóng M6 trình anh ký (Electron .exe vẫn hoãn chờ anh quyết, em không tự ký đóng M6/đẩy main). Kit Windows thật vẫn chờ bằng chứng riêng của anh, không chặn gói này.
+
+Chưa có tier C mới cần anh quyết. Em không hứa giờ xong; lượt kiểm sau em báo tiếp ạ.
+
+## 2026-12-25 21:52 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ gói tự làm M6 lúc 21:52 ạ 🌿 Có bước tiến rõ từ lượt 21:26: Phase B đã implement xong và đang **gate độc lập FULL**.
+
+- **Stage:** P6.7.2 (e2e GP1–GP10 + audit perf/a11y/i18n, mở lại một phần waiver OQ-690) — branch `m6/p6.7.2-gp-audit`, tip `b1f6379c`, cây worktree sạch, chưa mở PR. Phase A compare.tags đã xong từ trước: PR #212 merge develop `a011ab50` lúc 20:24; develop vẫn ở đó, main `36dbb05` không chạm.
+- **Đã chạy:** coordinator ~2 giờ 30 phút từ chốt 19:22. Hoạt động gần nhất có bằng chứng ngay lúc kiểm 21:52: gate đang chạy `vitest run --coverage` trong bản sao sạch `gate-p672`, log `unit.log` cập nhật 21:52 — không chững, không hang.
+- **Kết quả mới:** commit đã ghi GP1 trọn + GP2 + GP3, GP5/GP6/GP9/GP10 (GP7 ghi "một phần", GP4/GP8 có ảnh chạy lại — em chưa kết luận xanh trọn GP4/GP7/GP8), audit a11y (axe 17 màn, OQ-689), perf route cached median/p95 ngưỡng 300ms, i18n 2.861 khóa. Gate tới 21:50 đã qua install, check parity/i18n/contrast (462 cặp AA)/tutorial (ma trận 281 dòng khớp)/typecheck/lint (0 errors, 57 warnings)/build và 3 log hash hello-tags/motor-interlock/crusher-sequence; đang ở unit+coverage, sau đó còn e2e/integration của gate.
+- **Bước tiếp:** gate FULL xanh → push + mở PR → CI/Windows exact head xanh mới merge develop → cập nhật tracker/dashboard → lập gói đóng M6 trình anh ký (Electron .exe vẫn hoãn chờ anh quyết, em không tự ký đóng M6/đẩy main). Kit Windows thật vẫn chờ bằng chứng riêng của anh, không chặn gói này.
+
+Chưa có lỗi/hang/tier C mới cần anh quyết. Em không hứa giờ xong; lượt kiểm sau em báo tiếp theo kết quả gate/PR ạ.
