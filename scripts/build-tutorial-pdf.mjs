@@ -55,7 +55,7 @@ function inline(s, fileSlug) {
   const codes = [];
   let t = esc(s).replace(/`([^`]+)`/g, (_, c) => {
     codes.push(`<code>${c}</code>`);
-    return `\u0000${codes.length - 1}\u0000`;
+    return `\uE000${codes.length - 1}\uE001`;
   });
   t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
     const abs = resolve(TUT, src);
@@ -74,7 +74,7 @@ function inline(s, fileSlug) {
   t = t
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
-  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[Number(i)]);
+  t = t.replace(/\uE000(\d+)\uE001/g, (_, i) => codes[Number(i)]);
   return t;
 }
 
