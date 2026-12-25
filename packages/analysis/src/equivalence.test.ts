@@ -157,6 +157,73 @@ describe('validateEquivalence', () => {
     );
   });
 
+  // OQ-697: pattern treo một phần phải lộ từng pattern (warning),
+  // không bỏ im lặng; khớp 0 toàn bộ giữ EQ-E004 error duy nhất.
+  const defWithCompare = (compare: string) =>
+    parseEquivalenceYaml(
+      REC_YAML.replace('compare: { tags: ["*_RUN_CMD"], timeToleranceMs: 100 }', compare),
+      'x.yaml',
+    ).definition as NonNullable<ReturnType<typeof parseEquivalenceYaml>['definition']>;
+
+  it('OQ-697 tags treo một phần → EQ-W006 từng pattern, không error, resolved giữ nguyên', () => {
+    const def = defWithCompare(
+      'compare: { tags: ["*_RUN_CMD", "ZZZ_*", "QQQ_?"], ignore: ["*_DIAG*", "NOPE_*"] }',
+    );
+    const r = validateEquivalence(def, 'x.yaml', ctx);
+    const w006 = r.diagnostics.filter((d) => d.code === 'EQ-W006');
+    expect(w006.map((d) => d.message)).toEqual([
+      expect.stringContaining("'ZZZ_*'"),
+      expect.stringContaining("'QQQ_?'"),
+    ]);
+    expect(w006.every((d) => d.severity === 'warning' && d.file === 'x.yaml')).toBe(true);
+    const w007 = r.diagnostics.filter((d) => d.code === 'EQ-W007');
+    expect(w007).toHaveLength(1);
+    expect(w007[0]?.message).toContain("'NOPE_*'");
+    expect(w007[0]?.severity).toBe('warning');
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(r.resolvedTags).toEqual(['CR01_RUN_CMD']);
+  });
+
+  it('OQ-697 khớp 0 toàn bộ → chỉ EQ-E004, không chồng EQ-W006', () => {
+    const def = defWithCompare('compare: { tags: ["ZZZ_*", "QQQ_*"] }');
+    const r = validateEquivalence(def, 'x.yaml', ctx);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['EQ-E004']);
+    expect(r.resolvedTags).toEqual([]);
+  });
+
+  it('OQ-697 ignore khớp tag ngoài compare / glob dùng chung khớp đủ → sạch', () => {
+    const outside = defWithCompare('compare: { tags: ["*_RUN_CMD"], ignore: ["ALM_*"] }');
+    expect(validateEquivalence(outside, 'x.yaml', ctx).diagnostics).toEqual([]);
+    const shared = defWithCompare(
+      'compare: { tags: ["*_RUN_CMD", "ALM_*"], ignore: ["*_DIAG*"] }',
+    );
+    const r = validateEquivalence(shared, 'x.yaml', ctx);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.resolvedTags).toEqual(['ALM_HIGH', 'CR01_RUN_CMD']);
+  });
+
+  it('OQ-697 pattern trùng báo một lần; invalid giữ EQ-E002 không chồng warning', () => {
+    const def = defWithCompare(
+      'compare: { tags: ["*_RUN_CMD", "ZZZ_*", "ZZZ_*", "CR[01]_*"], ignore: ["NOPE_*", "NOPE_*"] }',
+    );
+    const codes = validateEquivalence(def, 'x.yaml', ctx).diagnostics.map((d) => d.code);
+    expect(codes.filter((c) => c === 'EQ-W006')).toHaveLength(1);
+    expect(codes.filter((c) => c === 'EQ-W007')).toHaveLength(1);
+    expect(codes.filter((c) => c === 'EQ-E002')).toHaveLength(1);
+  });
+
+  it('OQ-697 ignore nuốt hết vẫn EQ-E004 + EQ-W007 cho ignore treo khác; không ctx không kết luận', () => {
+    const def = defWithCompare('compare: { tags: ["*_RUN_CMD"], ignore: ["*", "NOPE_*"] }');
+    expect(validateEquivalence(def, 'x.yaml', ctx).diagnostics.map((d) => d.code)).toEqual([
+      'EQ-W007',
+      'EQ-E004',
+    ]);
+    const partial = defWithCompare(
+      'compare: { tags: ["*_RUN_CMD", "ZZZ_*"], ignore: ["NOPE_*"] }',
+    );
+    expect(validateEquivalence(partial, 'x.yaml').diagnostics).toEqual([]);
+  });
+
   it('glob chứa regex bị chối EQ-E002; matchGlob * và ?', () => {
     expect(matchGlob('*_RUN_CMD', 'CR01_RUN_CMD')).toBe(true);
     expect(matchGlob('CR0?_RUN_CMD', 'CR01_RUN_CMD')).toBe(true);

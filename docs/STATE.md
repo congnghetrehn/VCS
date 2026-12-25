@@ -247,6 +247,7 @@
 - [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-đã-merge-pr-208-develop-1ad9a879)
 - [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-đã-merge-pr-209-develop-984fde3d--g69-đã-ký-2026-12-25-1306-07)
 - [93. Hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2 (2026-12-25, sau ký G6.9, chờ gate độc lập)](#93-hotfix-oq-691693694695696--checkpoint-kit-chương-2-2026-12-25-sau-ký-g69-chờ-gate-độc-lập)
+- [94. Phase A compare.tags/ignore pattern treo (OQ-697) (2026-12-25, implementer xong, chờ gate độc lập)](#94-phase-a-comparetagsignore-pattern-treo-oq-697-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9817,3 +9818,77 @@ push/PR/CI/Windows dispatch/merge (coordinator), e2e toàn bộ,
 Windows thật kit + đóng lại kit sau hotfix, UI cấp/thu hồi/audit/
 hạn token + HTTPS D-016, GPU/tablet/rig/dữ liệu thật X. `main`
 nguyên `36dbb05`, không tự ký milestone mới.
+
+## 94. Phase A compare.tags/ignore pattern treo (OQ-697) (2026-12-25, implementer xong, chờ gate độc lập)
+
+Anh Tiến chốt 2026-12-25 19:22 +07: "Chạy luôn phần tự làm được:
+sửa compare.tags + e2e GP/audit perf-a11y-i18n trên VM + cập nhật
+tracker/dashboard, xong trình gói đóng M6". Đợt này chỉ Phase A
+implement + commit local; branch `m6/compare-tags-diagnostic` cắt từ
+`517bd1eb` (tip hotfix OQ-691…696, tree khớp merge PR #211
+`adb077f1` develop — kiểm `gh api` metadata, không fetch/clone/
+pull), plan `docs/plans/HF-compare-tags.md`. Không schema/migration,
+bất biến FAT/gói FAT/pack, ma trận quyền, dependency, `ci.yml`;
+`main` nguyên `36dbb05`.
+
+**OQ-697 ĐÓNG** — pattern `compare.tags`/`compare.ignore` treo một
+phần hết im lặng. Gốc: `validateEquivalence` chỉ báo `EQ-E004` khi
+tổng pattern khớp 0 tag I/Q số/bool hoặc ignore nuốt hết, và
+`EquivalenceService.diagnostics()` cho Problems validate không ctx
+nên cả `EQ-E004` tổng cũng không hiện trong dock. Sửa: hai mã
+warning mới `EQ-W006` (từng pattern tags khớp 0 khi còn pattern khác
+khớp) + `EQ-W007` (từng pattern ignore khớp 0 tag I/Q số/bool;
+ignore khớp tag ngoài phạm vi compare không báo) trong catalog
+(`docs/diagnostics.md` sinh lại 502 mã, `--check` khớp); khớp 0
+toàn bộ/ignore nuốt hết giữ `EQ-E004` error duy nhất; pattern
+invalid giữ `EQ-E002` không chồng warning, trùng lặp báo một lần,
+không ctx không kết luận. **Warning không phải error** (mặc định
+tầng B ghi plan mục 3–4): định nghĩa dùng chung nhiều dự án không bị
+chặn lưu/chạy, resolvedTags/verdict/score không đổi — warning lộ ở
+validate/list/màn Equivalence, đi vào `result.warnings` của run
+(bằng chứng pass không giấu phạm vi hẹp), CLI validate in stderr +
+exit 0 khi chỉ warning. Problems có ctx: `EquivalenceService` nhận
+dep `problemsContext` do `ProjectSession` cấp controllers + tag I/Q
+non-String từ model đã nạp (cùng cách `#context()` dựng cho
+validate/run đọc tươi) nên `EQ-E004`/`EQ-W006`/`EQ-W007` và
+`EQ-E005` controller treo hiện trong dock. Tutorial chương 14
+(bảng "Nếu không giống hình") + phụ lục B (`EQ-*` 17 (10/7/0),
+catalog 502 mã/357 error/140 warning/5 info, hàng mã hay gặp) +
+Help verify-equivalence vi/en đồng bộ; ma trận bao phủ không đổi
+(không route/CLI/Help-topic mới).
+
+**Giới hạn còn lại (không phải OQ mở mới):** ctx Problems là snapshot
+model lúc mở session — sửa tag/controller ngoài UI cần mở lại dự án
+(validate/run vẫn đọc tươi); `EQ-E005` recording/testSet treo chưa
+vào Problems (store/sets đổi ngoài model, vẫn hiện ở màn
+Equivalence/validate); `compareEquivalence` trên trace không thêm
+W006/W007 theo tag trace (thiếu phía trace đã có EQ-W002/missing).
+Kit training đóng trước đợt này lệch thêm ở catalog/chương 14/phụ
+lục B/Help/Problems equivalence — đóng lại kit cùng đợt sau hotfix
+OQ-691…696 (STATE §93), Windows thật vẫn `windowsVerified: false`.
+
+**Tự kiểm implementer ĐÃ CHẠY** (log file + exit từng lệnh, không
+pipe tail trong chuỗi `&&`): test đỏ trước — unit analysis 3
+failed/13 passed (W006/W007 vắng), server Problems 1 failed
+(diagnostics `[]` vì không ctx), server run 1 failed (warnings chỉ
+`EQ-W004`); sau sửa unit đích 54/54 (equivalence +
+equivalence-compare + catalog), server OQ-697 2/2 (Problems ctx +
+run pass 100% kèm W006/W007), golden Problems 3/3 (crusher giữ
+0 error/30 warning), unit rộng liên quan 19 file **319 passed**
+(toàn packages/analysis, catalog, server equivalence
+service/api/closed/report + problems-golden, CLI equivalence,
+help-core); lint 8 file TS chạm exit 0; typecheck root + web exit
+0; depcheck 791 module/2900 dependency exit 0;
+`docs:diagnostics --check` khớp 502 mã; check:tutorial KHỚP 281
+dòng cli 92/92; check:parity KHỚP 66 hàng/92 CLI; check:i18n 2854
+khóa; build web exit 0; e2e đích problems-jump **2/2** trên build
+mới; baseline hash 3/3 exit 0 khớp ghim (hello-tags `21096ab2…1d53`,
+motor-interlock `11597335…5537`, crusher-sequence `99d5b5d5…e375`,
+`--until 5s --hash`).
+
+**CHƯA CHẠY:** gate độc lập FULL bản sao sạch + probe đối kháng,
+push/PR/CI/Windows dispatch/merge (coordinator), e2e GP1–GP10 +
+audit perf/a11y/i18n + tracker/dashboard + gói đóng M6 (Phase
+B/C theo chốt 19:22), e2e toàn bộ, đóng lại kit training + Windows
+thật, rig/GPU/tablet/dữ liệu thật X. Không tự ký milestone/gói
+đóng M6.

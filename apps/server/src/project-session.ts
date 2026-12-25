@@ -882,6 +882,17 @@ export class ProjectSession {
     });
     const equivalence = new EquivalenceService(dir, {
       repo, artifacts, verify, runStore, jobs, audit: auditSink,
+      // OQ-697: ctx đồng bộ cho Problems từ model đã nạp (cùng cách
+      // EquivalenceService.#context dựng tags/controllers cho
+      // validate/run đọc tươi; ở đây snapshot model lúc mở session).
+      problemsContext: () => ({
+        controllers: model.config.controllers.map((c) => c.id),
+        tags: model.catalog
+          .all()
+          .filter((t) => (t.area === 'I' || t.area === 'Q') && t.type !== 'String')
+          .map((t) => t.name)
+          .sort(),
+      }),
     });
     const mutation = new MutationService(dir, {
       repo, artifacts, verify, runStore, jobs, audit: auditSink,

@@ -15,10 +15,11 @@ sinh tự động từ catalog trong code, không sửa tay. Phụ lục này kh
 chép lại toàn bộ catalog; nó dạy cách đi từ một mã bất kỳ tới đúng
 màn hình và đúng nơi sửa.
 
-Số liệu catalog tại commit đóng băng
-`14d227ddb1fb26ffdccab29b4554e168539e6f58`, đếm thật 2026-12-25 từ
-`docs/diagnostics.md`: **500 mã** thuộc **46 tiền tố**, gồm
-**357 error, 138 warning, 5 info**. Hầu hết mã theo dạng
+Số liệu catalog đếm thật 2026-12-25 từ `docs/diagnostics.md` sau
+hotfix OQ-697: **502 mã** thuộc **46 tiền tố**, gồm
+**357 error, 140 warning, 5 info** (bản đóng băng
+`14d227ddb1fb26ffdccab29b4554e168539e6f58` là 500 mã/138 warning;
++2 là `EQ-W006`/`EQ-W007` pattern compare treo). Hầu hết mã theo dạng
 `<TIỀN TỐ>-E###` (error, chặn thao tác), `<TIỀN TỐ>-W###` (warning,
 cần rà trước FAT), `<TIỀN TỐ>-I###` (info). Ngoại lệ cần biết:
 `DR-001`…`DR-012` không có chữ mức trong mã; SCL/LAD có mã dạng
@@ -69,7 +70,7 @@ khác thì số mã có thể khác — tra `docs/diagnostics.md` của đúng b
 | `COM-*` | Comms Modbus/OPC UA/S7 | 15 (7/7/1) | Controller → Adapters/Comms | `comms/comms.yaml`, gateway (chương 6) |
 | `CON-*` | Nhất quán A/B/C | 11 (5/6/0) | Dữ liệu → Nhất quán | Nguồn IO/PLC/SCADA gốc rồi import lại (chương 5) |
 | `DR-*` | Design review | 12 (3/9/0) | Dữ liệu → Design review | Ma trận C&E/topology/sequence (chương 5) |
-| `EQ-*` | Equivalence | 15 (10/5/0) | Kiểm chứng → Equivalence | `verify/equivalence/*.yaml` (chương 14) |
+| `EQ-*` | Equivalence | 17 (10/7/0) | Kiểm chứng → Equivalence | `verify/equivalence/*.yaml` (chương 14) |
 | `FAT-*` | FAT procedure/session/punch | 32 (30/2/0) | FAT → Procedures/Sessions/Punch | `fat/procedures/*.yaml`, phiên FAT (chương 16–17) |
 | `HMI-*` | HMI/symbol/faceplate/trend | 15 (13/2/0) | HMI → Workspace/Symbols/Faceplate | Màn HMI, symbol SVG, signals MEM (chương 11) |
 | `INTAKE-*` | Rung intake .zap21 | 25 (18/6/1) | Dữ liệu → Intake | Archive/sidecar rung (chương 7) |
@@ -115,6 +116,7 @@ khác thì số mã có thể khác — tra `docs/diagnostics.md` của đúng b
 |---|---|---|
 | `CON-W006` + `DR-008` | Problems crusher 0 error · 30 warning (chương 1, 5, 12) | 23 CON-W006 (tín hiệu chưa gán thiết bị/thiết bị không tín hiệu — phần lớn là tag lệnh/hệ thống cố ý không gán) + 7 DR-008 (trip chốt thiếu đường reset trong C&E). Đây là allowlist kỳ vọng của dự án mẫu, tutorial giải thích từng nhóm; đừng gán equipment bừa cho tag lệnh để làm đẹp Problems — có thể mất test inhibit. Cơ chế khai "cố ý không gán" còn mở OQ-684 |
 | `REF-E001` trỏ profile/equivalence | Chương 3 sau import IO; chương 14 equivalence | Mapping tên cột trong `sources/profiles/*.yaml` và enum `inputs.mode: openLoop` trong `verify/equivalence/*.yaml` không sinh `REF-E001` ở bản hiện hành. Thấy mã này trỏ hai chỗ đó là đang chạy bản cũ hoặc `defaults:`/expr thật đang treo — đọc file/dòng nguyên văn; cấm tạo tag/equipment/controller tên `Tag`/`Equipment`/`Controller`/`openLoop` để dập lỗi |
+| `EQ-W006` / `EQ-W007` (+ `EQ-E004`) | Chương 14 equivalence, Problems | Pattern `compare.tags`/`compare.ignore` không khớp tag I/Q số/bool nào của dự án hiện tại: warning từng pattern treo một phần, không chặn lưu/chạy, verdict chỉ tính pattern còn khớp và warning đi kèm kết quả run. Sửa chính tả glob hoặc bỏ pattern ở bản sao dự án này nếu định nghĩa dùng chung nhiều dự án. Khớp 0 toàn bộ/ignore nuốt hết là `EQ-E004` error, hiện cả trong dock Problems |
 | `INTAKE-E001` | Chương 7, màn Intake/CLI doctor | Sidecar rung vắng/tắt có chủ đích trên máy học, không phải lỗi dự án. Cấp sidecar hợp lệ mới đọc được archive; diff rung chỉ tư vấn, Openness là nguồn chuẩn FAT |
 | `HMI-E005` / `HMI-E007` | Chương 11, import symbol | SVG chứa script/onclick bị sanitizer từ chối là hành vi đúng; trùng id thì đi đúng trình tự ghi đè tường minh, không sửa file cho lách sanitizer |
 | `PID-W001` | Problems khi dùng PID_Compact mô phỏng | Kết quả PID trong VCS không phải bằng chứng FAT/hãng. Ghi giới hạn trong hồ sơ, kiểm chứng trên rig/hãng khi nghiệm thu |

@@ -287,3 +287,78 @@ describe('EquivalenceService open-loop recording-trace (Q1/Q2)', () => {
     expect((await eq.listRuns()).total).toBe(0);
   }, 120000);
 });
+
+describe('OQ-697 Problems có ctx equivalence (compare pattern treo)', () => {
+  it('treo một phần EQ-W006/W007 + khớp 0 EQ-E004 hiện trong session.problems()', async () => {
+    const { session, dir } = await openCrusher();
+    mkdirSync(join(dir, 'verify', 'equivalence'), { recursive: true });
+    const def = (id: string, compare: string): string =>
+      [
+        'schemaVersion: 1',
+        `id: ${id}`,
+        'reference: { kind: recording-trace, recording: rec-x }',
+        'candidate: { kind: controller, controller: PLC1 }',
+        'inputs: { mode: openLoop, source: { recording: rec-x } }',
+        `compare: ${compare}`,
+        'acceptance: { minScorePercent: 100 }',
+        '',
+      ].join('\n');
+    writeFileSync(
+      join(dir, 'verify', 'equivalence', 'EQ-PARTIAL.yaml'),
+      def('EQ-PARTIAL', "{ tags: ['FN01_RUN_CMD', 'ZZZ_*'], ignore: ['NOPE_*'] }"),
+      'utf8',
+    );
+    writeFileSync(
+      join(dir, 'verify', 'equivalence', 'EQ-EMPTY.yaml'),
+      def('EQ-EMPTY', "{ tags: ['QQQ_*'] }"),
+      'utf8',
+    );
+    const eqDiags = session.equivalence
+      .diagnostics()
+      .filter((d) => d.code.startsWith('EQ-'));
+    expect(eqDiags.map((d) => d.code).sort()).toEqual(['EQ-E004', 'EQ-W006', 'EQ-W007']);
+    expect(eqDiags.find((d) => d.code === 'EQ-W006')?.message).toContain("'ZZZ_*'");
+    expect(eqDiags.find((d) => d.code === 'EQ-W006')?.file).toBe(
+      'verify/equivalence/EQ-PARTIAL.yaml',
+    );
+    expect(eqDiags.find((d) => d.code === 'EQ-W007')?.message).toContain("'NOPE_*'");
+    expect(eqDiags.find((d) => d.code === 'EQ-E004')?.file).toBe(
+      'verify/equivalence/EQ-EMPTY.yaml',
+    );
+    // Dock Problems gộp cùng diagnostic (không chỉ màn Equivalence).
+    const problems = session.problems().filter((d) => d.code.startsWith('EQ-'));
+    expect(problems.map((d) => d.code).sort()).toEqual(['EQ-E004', 'EQ-W006', 'EQ-W007']);
+  }, 120000);
+});
+
+describe('OQ-697 run mang warning pattern treo, verdict không đổi', () => {
+  it('pattern treo một phần: run pass 100% + EQ-W006/W007 trong result.warnings', async () => {
+    const { session, dir } = await openCrusher();
+    const recordingId = await recordFn01(session);
+    mkdirSync(join(dir, 'verify', 'equivalence'), { recursive: true });
+    writeFileSync(
+      join(dir, 'verify', 'equivalence', 'EQ-PARTIAL-RUN.yaml'),
+      [
+        'schemaVersion: 1',
+        'id: EQ-PARTIAL-RUN',
+        'reference: { kind: recording-trace, recording: ' + recordingId + ' }',
+        'candidate: { kind: controller, controller: PLC1 }',
+        'inputs: { mode: openLoop, source: { recording: ' + recordingId + ' } }',
+        "compare: { tags: ['FN01_RUN_CMD', 'ZZZ_*'], ignore: ['NOPE_*'] }",
+        'acceptance: { minScorePercent: 100 }',
+        '',
+      ].join('\n'),
+      'utf8',
+    );
+    const eq = serviceOf(session);
+    const validated = await eq.validate(ENG, { definitionId: 'EQ-PARTIAL-RUN' });
+    expect(validated.ok).toBe(true);
+    expect(validated.diagnostics.map((d) => d.code).sort()).toEqual(['EQ-W006', 'EQ-W007']);
+    const detail = await eq.runDefinition(ENG, 'EQ-PARTIAL-RUN');
+    expect(detail.verdict).toBe('pass');
+    expect(detail.scorePercent).toBe(100);
+    const codes = (detail.result?.warnings ?? []).map((w) => w.code);
+    expect(codes).toContain('EQ-W006');
+    expect(codes).toContain('EQ-W007');
+  }, 120000);
+});

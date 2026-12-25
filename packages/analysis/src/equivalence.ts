@@ -301,6 +301,33 @@ export function validateEquivalence(
       // không tự thành dòng so candidate-missing.
       .filter((t) => !tagMapValues.has(t) || t in def.compare.tagMap)
       .sort();
+    // OQ-697: pattern treo một phần lộ từng pattern (warning, không
+    // chặn lưu/chạy, verdict không đổi — định nghĩa dùng chung nhiều
+    // dự án vẫn dùng được). Khớp 0 toàn bộ giữ EQ-E004 duy nhất bên
+    // dưới (message đã liệt kê mọi pattern). Pattern invalid đã có
+    // EQ-E002, pattern trùng chỉ báo một lần. Ignore khớp tag ngoài
+    // phạm vi compare không báo (ignore phòng thủ/dùng chung).
+    const warn = (code: string, message: string): void => {
+      diagnostics.push(eqDiag(code, 'warning', message, file));
+    };
+    if (matched.length > 0) {
+      for (const pattern of new Set(def.compare.tags)) {
+        if (isValidGlob(pattern) && !ctx.tags.some((t) => matchGlob(pattern, t))) {
+          warn(
+            'EQ-W006',
+            `compare.tags pattern '${pattern}' không khớp tag I/Q số/bool nào của dự án — pattern này không đóng góp tag so sánh nào`,
+          );
+        }
+      }
+    }
+    for (const pattern of new Set(def.compare.ignore)) {
+      if (isValidGlob(pattern) && !ctx.tags.some((t) => matchGlob(pattern, t))) {
+        warn(
+          'EQ-W007',
+          `compare.ignore pattern '${pattern}' không khớp tag I/Q số/bool nào của dự án — pattern này không loại trừ tag nào`,
+        );
+      }
+    }
     if (matched.length === 0) {
       err(
         'EQ-E004',

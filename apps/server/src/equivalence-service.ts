@@ -88,6 +88,15 @@ export interface EquivalenceServiceDeps {
   jobs?: JobService;
   audit?: AuditSink;
   now?: () => Date;
+  /**
+   * Ngữ cảnh đồng bộ cho Problems (OQ-697): controllers + tag I/Q
+   * số/bool từ model session đã nạp, để EQ-E004/EQ-W006/EQ-W007/
+   * EQ-E005 controller hiện trong dock. Vắng = validate không ctx
+   * như cũ. Recording/testSet không cấp ở đây (store/sets đổi ngoài
+   * model) — treo hai loại đó vẫn hiện ở màn Equivalence/validate,
+   * nơi #context() đọc tươi.
+   */
+  problemsContext?: () => EquivalenceValidateContext;
 }
 
 interface DefinitionEntry {
@@ -306,13 +315,19 @@ export class EquivalenceService {
     };
   }
 
-  /** Diagnostic định nghĩa cho Problems (đồng bộ, không ngữ cảnh treo). */
+  /**
+   * Diagnostic định nghĩa cho Problems (đồng bộ). Có problemsContext
+   * thì validate kèm controllers/tags của model session (OQ-697:
+   * EQ-E004 khớp 0 + EQ-W006/W007 pattern treo hiện trong dock);
+   * không có thì chỉ diagnostic không cần ngữ cảnh như trước.
+   */
   diagnostics(): Diagnostic[] {
+    const ctx = this.#deps.problemsContext?.() ?? {};
     const out: Diagnostic[] = [];
     for (const entry of this.#readDefinitions()) {
       out.push(...entry.diagnostics);
       if (entry.definition !== undefined) {
-        out.push(...validateEquivalence(entry.definition, entry.path).diagnostics);
+        out.push(...validateEquivalence(entry.definition, entry.path, ctx).diagnostics);
       }
     }
     return out;
@@ -524,6 +539,12 @@ export class EquivalenceService {
         validated.ignoredTags,
         opts,
       );
+      // OQ-697: warning validate (EQ-W006/W007 pattern treo) đi vào
+      // bằng chứng run — verdict pass không giấu phạm vi so hẹp hơn
+      // khai báo. Chỉ warning; error đã chặn ở validate phía trên.
+      for (const d of validated.diagnostics) {
+        if (d.severity === 'warning') result.warnings.push(d);
+      }
       if (attachment.baselineId === undefined) {
         result.warnings.push(
           eqDiag(

@@ -1930,6 +1930,8 @@ export const EQ_CATALOG: DiagnosticCatalog = defineDiagnostics({
   'EQ-W003': { severity: 'warning', title: 'Giá trị NaN/infinite trong trace so sánh', hint: 'NaN/inf hai phía giống hệt được ghi identical kèm cảnh báo này; khác nhau là value-diff. Kiểm tra logic sinh giá trị không hữu hạn trước khi nghiệm thu.' },
   'EQ-W004': { severity: 'warning', title: 'Chạy equivalence lúc cây định nghĩa dirty/chưa baseline', hint: 'Run không gắn baseline_id và ghi rõ selection.baseline; tạo baseline (gate xanh) rồi chạy lại nếu cần bằng chứng gắn baseline khóa.' },
   'EQ-W005': { severity: 'warning', title: 'Lưới thời gian hai phía lệch — zero-order hold/warmup', hint: 'stepMs hai phía khác nhau nên phía thưa được giữ giá trị (zero-order hold) lên lưới mịn; warmup bỏ điểm đầu được ghi số điểm — xem compare trong kết quả/báo cáo.' },
+  'EQ-W006': { severity: 'warning', title: 'Pattern compare.tags treo một phần — không khớp tag nào', hint: 'Pattern này không khớp tag I/Q số/bool nào của dự án hiện tại nên không tag nào thuộc pattern được so; kiểm tra chính tả glob, hoặc bỏ pattern ở bản sao của dự án này nếu định nghĩa dùng chung nhiều dự án. Tag String/M-DB không so được. Cảnh báo không chặn lưu/chạy và không đổi verdict — phạm vi so thật là các pattern còn khớp.' },
+  'EQ-W007': { severity: 'warning', title: 'Pattern compare.ignore treo — không khớp tag nào', hint: 'Pattern ignore này không khớp tag I/Q số/bool nào của dự án hiện tại nên không loại trừ được tag nào; kiểm tra chính tả glob nếu định loại một tag cụ thể, hoặc bỏ pattern ở bản sao của dự án này nếu định nghĩa dùng chung nhiều dự án. Cảnh báo không chặn lưu/chạy và không đổi verdict.' },
 });
 
 /** Danh mục mã mutation M6 (docs/specs/M6-webapp-spec.md/§9.12 V11,
