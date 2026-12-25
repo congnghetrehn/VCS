@@ -1,0 +1,5 @@
+# Chép thành training/model.yaml trong BẢN SAO motor-interlock.
+# false là chủ đích: phiên tutorial là practice, KHÔNG official,
+# không phải bằng chứng FAT/chứng chỉ. Chỉ engineer duyệt mô hình
+# thật mới đổi true kèm approvedBy/approvedAt (chương 20).
+modelApproved: false

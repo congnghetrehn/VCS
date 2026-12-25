@@ -1,0 +1,10 @@
+# Action map tutorial chương 20 (synthetic) — chép thành
+# training/actions.yaml trong BẢN SAO motor-interlock.
+# Chấm theo tên action; match nối thao tác thật (ghi tag) với tên đó.
+actions:
+  - name: "start(M01)"
+    match: { tag: START_PB, equals: true }
+  - name: "stop(M01)"
+    match: { tag: STOP_OK, equals: false }
+  - name: "reset(M01)"
+    match: { tag: RESET_PB, equals: true }

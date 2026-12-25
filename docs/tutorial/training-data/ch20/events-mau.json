@@ -1,0 +1,5 @@
+[
+  { "kind": "action", "name": "reset(M01)", "simMs": 20000 },
+  { "kind": "tag", "tag": "OVL_OK", "value": true, "simMs": 25000 },
+  { "kind": "action", "name": "start(M01)", "simMs": 30000 }
+]

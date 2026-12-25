@@ -1,0 +1,38 @@
+# Kịch bản tutorial chương 20 (synthetic) — chép vào
+# training/scenarios/ trong BẢN SAO motor-interlock.
+# Timeline KHÔNG tự tiêm khi tới mốc: giảng viên bấm Kích hoạt
+# (giới hạn ghi trong chương 20). Điểm practice, không official.
+id: tutorial-motor-overload
+title: { vi: "Motor M01 quá tải — reset đúng trình tự", en: "Motor M01 overload — reset in order" }
+level: basic
+passScore: 70
+objectives:
+  - { vi: "Sau quá tải: reset trước, chỉ khởi động lại khi OVL_OK đã khỏe.", en: "After overload: reset first, restart only once OVL_OK is healthy." }
+timeline:
+  - at: 10s
+    inject: { equipment: M01, fault: overload }
+    message: { vi: "Motor M01 quá tải.", en: "Motor M01 overloaded." }
+  - at: 120s
+    end: true
+scoring:
+  - id: reset-in-time
+    title: { vi: "Reset trong 60s sau mốc quá tải", en: "Reset within 60s of the overload mark" }
+    weight: 40
+    kind: response
+    trigger: { at: 10s }
+    expect: "reset(M01)"
+    within: 60s
+  - id: reset-then-start
+    title: { vi: "Reset rồi mới khởi động lại", en: "Reset before restarting" }
+    weight: 40
+    kind: sequence
+    trigger: { at: 10s }
+    expect: ["reset(M01)", "start(M01)"]
+    within: 90s
+  - id: no-start-while-overload
+    title: { vi: "Không khởi động khi OVL_OK còn false", en: "No start while OVL_OK is false" }
+    weight: 20
+    kind: avoid
+    critical: true
+    forbid: { action: "start(M01)" }
+    whileTag: { tag: OVL_OK, equals: false }

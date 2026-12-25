@@ -1,0 +1,97 @@
+# Phụ lục G — Changelog tutorial và tương thích phiên bản
+
+## Mục lục
+
+- [Bản tutorial này khớp với phần mềm nào](#bản-tutorial-này-khớp-với-phần-mềm-nào)
+- [Lịch sử phiên bản tutorial](#lịch-sử-phiên-bản-tutorial)
+- [Luật cập nhật tutorial sau mỗi cổng Gx](#luật-cập-nhật-tutorial-sau-mỗi-cổng-gx)
+- [Khi số liệu máy bạn khác tutorial](#khi-số-liệu-máy-bạn-khác-tutorial)
+
+Phụ lục này là khung changelog/tương thích lập ở P6.9.3 và **chốt ở
+P6.9.4** cùng PDF, Help deep-link và bộ kit training offline đầy đủ.
+Trước khi chốt, các dòng "dự kiến/chờ" dưới đây là trạng thái thật —
+đừng đọc chúng thành đã giao.
+
+## Bản tutorial này khớp với phần mềm nào
+
+| Hạng mục | Giá trị |
+|---|---|
+| Phiên bản app | `0.1.0` (`vcs version` in `vcs 0.1.0`) |
+| Commit đóng băng số liệu/giao diện | `14d227ddb1fb26ffdccab29b4554e168539e6f58` (P6.7.1, menu 6 nhóm) |
+| Ngôn ngữ | Tiếng Việt là bản chuẩn; thư mục `en/` mới là khung, dịch sau cổng G6.9 khi bản Việt ổn định |
+| Đường chạy học | Mã nguồn + Node 22/pnpm 10 (chương 1) và bộ training offline đóng gói ở P6.9.4; kit webapp hiện hành đóng 2026-12-24 từ develop `535e471` **không** phải bộ training đầy đủ — lệch menu/Problems, không kèm tutorial, training-data hay motor-interlock (chương 1 phân biệt ĐÃ CÓ/SẼ CÓ) |
+| Ma trận bao phủ | 279 dòng (route 85, help 75, cli 91, shell 28), waiver 22 có lý do; kiểm bằng `check:tutorial` |
+| Screenshot | Theme Sáng, tiếng Việt, 1440×900, Chromium headless swiftshader từ server thật; không phải GPU/tablet/rig thật |
+
+Chạy commit khác commit đóng băng thì nhãn menu, số Problems, số
+cell/rule và cả danh sách lệnh CLI/mã diagnostic có thể đã đổi hợp
+lệ. Đối chiếu changelog này + ma trận bao phủ trước khi kết luận
+tutorial sai.
+
+## Lịch sử phiên bản tutorial
+
+| Mốc | Nội dung | Trạng thái |
+|---|---|---|
+| P6.9.1 (2026-12-24/25) | Khung tutorial + ma trận bao phủ 279 dòng + chương mẫu 0, 1, 12 duyệt giọng/độ chi tiết; checker `check:tutorial`; phát hiện OQ-691 (phím `?` chèn dấu vào ô tìm Help) | Đã merge; chương mẫu là chuẩn giọng cho 2–21 |
+| P6.9.2 (2026-12-25) | Chương 2–11 theo cùng khuôn, số kiểm chạy thật; fixture training-data chương 3, 6, 10, 11 + manifest; nhánh kit zip trong chương 1, mở rộng thành bộ training offline trọn gói (đóng ở P6.9.4); OQ-692 (đóng gói kit), OQ-693 (chữ wizard cũ), OQ-694 (`REF-E001` profile sổ nguồn) | Đã merge PR #207; kit đầy đủ chưa đóng |
+| P6.9.3 (đang viết) | Chương 13–21 + phụ lục B–G: kiểm chứng/capstone/FAT/gói (13–18), twin/đào tạo/vận hành (19–21), diagnostic/thuật ngữ/checklist/CLI/đáp án/changelog (B–G); fixture training chương 20; phụ lục F bổ sung số 13–18 khi tích hợp | Khung phụ lục G này lập tại đây; chưa chốt |
+| P6.9.4 (dự kiến, chốt phụ lục này) | PDF chính thức cùng nguồn Markdown + Help mục Tutorial/deep-link offline + đóng bộ kit training đầy đủ (webapp đúng commit đóng băng + tutorial + project mẫu + `training-data/` + manifest/checksum, verify giải nén sạch; Windows thật ghi rõ CHƯA CHẠY tới khi chạy máy thật) + walkthrough mù toàn tuyến 0–21 + trình gói G6.9 chủ sản phẩm ký | Chưa giao; không tự ký G6.9 |
+
+Waiver còn hiệu lực liên quan tutorial/vận hành: **OQ-690** hoãn e2e
+hành trình GP1–GP10 trọn gói, kiểm toán cuối perf/a11y/i18n và spike
+Electron — cổng G6.7/M6.7 chưa đóng, mở lại khi chủ sản phẩm quyết
+hoặc trước đóng M6/đẩy main. Các giới hạn dữ liệu thật còn mở được
+nêu tại chỗ trong chương: X-010 historian, X-011 mô hình 3D, X-012
+mẫu SCADA, OQ-684 (khai cố ý không gán/namespace scenarios), OQ-685
+(lịch sử rotate server), OQ-688 (witness đọc nội dung pack), OQ-689
+(a11y menu disabled/drawer), OQ-691 (phím `?`).
+
+## Luật cập nhật tutorial sau mỗi cổng Gx
+
+Tóm tắt luật đã chốt; bản quy ước đầy đủ ghi vào quy trình phase ở
+P6.9.4. Áp dụng cho mọi cổng milestone sau này (Gx của M7/M8/M9/
+M10… và các phase đổi giao diện/số liệu):
+
+1. **Mỗi phase mới ghi ảnh hưởng tutorial/Help trong plan của
+   phase**: chương nào đổi nhãn/số liệu/luồng, Help topic nào đổi,
+   fixture `training-data/` nào thêm/sửa, screenshot nào chụp lại.
+   Không ghi được ảnh hưởng thì ghi rõ "không ảnh hưởng" kèm lý do.
+2. **Điều kiện trình ký cổng Gx** gồm: ma trận bao phủ xanh
+   (`check:tutorial` khớp route/help/cli/shell của bản mới, waiver
+   mới có lý do), changelog tutorial (phụ lục này) có dòng cho cổng
+   đó, và walkthrough mù chương bị ảnh hưởng bởi người/agent không
+   viết chương. Thiếu một trong ba thì phải có **waiver tường minh**
+   ghi phạm vi + điều kiện mở lại — không lặng lẽ bỏ qua.
+3. **Số liệu kỳ vọng kiểm chạy thật** trên commit đóng băng mới
+   trước khi viết/sửa chương; số chưa kiểm không khẳng định. Đổi
+   commit đóng băng thì cập nhật bảng tương thích ở đầu phụ lục này
+   + đầu mỗi chương bị ảnh hưởng trong cùng thay đổi.
+4. **Fixture đi cùng chương**: bước nào bảo mở/import/đối chiếu file
+   thì file có trong `training-data/` + khai manifest
+   (file/chương-bước/nguồn/synthetic-hay-thật); chỉ synthetic/mẫu,
+   không dữ liệu khách thật, không manual hãng bản quyền. Tutorial
+   tham chiếu file mà manifest không có thì checker đỏ.
+5. **Screenshot chụp lại khi nhãn/màn đổi**: theme Sáng, tiếng Việt,
+   1440×900, server thật, caption đánh số khớp bước, alt text,
+   không lộ token/đường dẫn cá nhân. Ảnh Help cũ chỉ tái dùng khi
+   đúng màn/nhãn tại commit đóng băng và ghi rõ nguồn.
+6. **Giới hạn bằng chứng nêu tại chỗ**: thay đổi nào chạm FAT/
+   training/twin/rung/PID phải giữ cảnh báo giới hạn trong chương
+   liên quan (witness tự xác nhận, ký lite không PKI, rung chỉ tư
+   vấn, twin read-only, training không chứng chỉ…). Bỏ cảnh báo
+   phải có quyết định + bằng chứng mới, không sửa lặng.
+7. **Bản tiếng Anh dịch sau** khi bản Việt của cổng đó ổn định;
+   không để bản dịch đi trước nội dung chưa chốt.
+
+## Khi số liệu máy bạn khác tutorial
+
+1. Kiểm `vcs version` + commit bản đang chạy và đối chiếu bảng
+   tương thích ở đầu phụ lục. Khác commit đóng băng thì đọc dòng
+   changelog của mốc gần nhất trước khi kết luận lỗi.
+2. Kiểm dự án đang mở có đúng mẫu sạch không: bản sao đã tạo
+   phiên/bookmark/baseline, đã import/commit, đã bật pack thì
+   Problems/điểm/danh sách đổi là hành vi đúng.
+3. Cùng commit, cùng dự án sạch mà số vẫn lệch: ghi ảnh màn hình,
+   dòng diagnostic nguyên văn, bước vừa làm và commit — đó là báo
+   cáo lỗi đủ tái hiện (xem cuối [phụ lục B](phu-luc-b-diagnostic.md)).
+   Đừng tự sửa số kỳ vọng trong tutorial cho khớp.
