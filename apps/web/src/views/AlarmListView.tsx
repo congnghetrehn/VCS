@@ -27,13 +27,14 @@ import {
   type AlarmStatsView,
   type AlarmSuggestView,
 } from '../api/alarms.js';
+import { fetchTrainingKiosk } from '../api/training.js';
 import { t } from '../i18n/index.js';
 import type { RouteViewProps } from '../registry/registry.js';
 import { useShellStore } from '../shell/shell-store.js';
 import { Alert } from '../ui/Alert.js';
 import { Button } from '../ui/Button.js';
 import { inputClassName } from '../ui/Field.js';
-import { configToPutForm, filterAlarms } from './alarm-list-core.js';
+import { canAckSingleAlarm, configToPutForm, filterAlarms } from './alarm-list-core.js';
 
 const STATE_ICON: Record<string, string> = {
   normal: '○',
@@ -51,6 +52,27 @@ const TYPES = ['high', 'highHigh', 'low', 'lowLow', 'deviation', 'rate', 'discre
 export default function AlarmListView({ lang }: RouteViewProps) {
   const role = useShellStore((s) => s.role);
   const canAck = role !== null && can(role, 'ackAlarm');
+  // Trainee trong phiên training running được ack ĐƠN (ngoại lệ hẹp
+  // server P6.4.7 Q1=A); bulk/shelve/unshelve vẫn theo ma trận canAck.
+  const [traineeInTraining, setTraineeInTraining] = useState(false);
+  useEffect(() => {
+    if (role !== 'trainee') {
+      setTraineeInTraining(false);
+      return;
+    }
+    let alive = true;
+    fetchTrainingKiosk()
+      .then((k) => {
+        if (alive) setTraineeInTraining(k.locked);
+      })
+      .catch(() => {
+        if (alive) setTraineeInTraining(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [role]);
+  const canAckSingle = canAckSingleAlarm(role, traineeInTraining);
   const canEdit = role !== null && can(role, 'editDefinitions');
   const [snap, setSnap] = useState<AlarmSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -223,7 +245,7 @@ export default function AlarmListView({ lang }: RouteViewProps) {
               onClick={() => { bulk('unshelve'); }}>
               {t(lang, 'alarm.list.bulkUnshelve')}
             </Button>
-            {!canAck && <span className="text-sm text-muted">{t(lang, 'alarm.panel.readonly')}</span>}
+            {!canAckSingle && <span className="text-sm text-muted">{t(lang, 'alarm.panel.readonly')}</span>}
           </div>
 
           {shown.length === 0 && <p className="mt-4">{t(lang, 'alarm.panel.empty')}</p>}
@@ -270,7 +292,7 @@ export default function AlarmListView({ lang }: RouteViewProps) {
                       <td className="px-2 py-1">
                         <div className="flex flex-wrap gap-1">
                           {(a.state === 'active-unack' || a.state === 'cleared-unack') && (
-                            <Button data-testid={`alarm-ack-${a.id}`} disabled={!canAck}
+                            <Button data-testid={`alarm-ack-${a.id}`} disabled={!canAckSingle}
                               onClick={() => {
                                 void run(async () => { setSnap((await ackAlarm(a.id)).snapshot); });
                               }}>

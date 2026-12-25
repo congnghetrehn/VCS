@@ -504,9 +504,9 @@ export class VerifyService {
             ? { reason: 'chưa có tests/ce-matrix.normalized.yaml — import C&E trước' }
             : {}),
         },
-        { id: 'alarm', available: false, phase: 'P6.4.2', reason: 'alarm engine chưa có' },
+        { id: 'alarm', available: false, phase: 'sau M6 (chưa xếp phase)', reason: 'sinh test từ alarm chưa nối — alarm engine đã có ở Run/HMI (P6.4.1/P6.4.2), nguồn sinh test/coverage alarm chưa làm' },
         { id: 'pid', available: false, phase: 'P6.5.5', reason: 'PID tuning chưa có' },
-        { id: 'comms', available: false, phase: 'P6.5.7', reason: 'comms workspace chưa có' },
+        { id: 'comms', available: false, phase: 'sau M6 (chưa xếp phase)', reason: 'sinh test comms chưa nối — comms thật cần rig/gateway, không sinh test giả' },
       ],
       templates: ctx.entries.map((entry) => ({
         id: entry.template.id,

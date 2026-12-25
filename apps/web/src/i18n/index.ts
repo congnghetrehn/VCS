@@ -2858,6 +2858,13 @@ export const I18N_KEYS = [
   'twin.behaviors.hidden',
   'twin.behaviors.accumulated',
   'help.module.twin',
+  'plc.editor.loadFailed',
+  'intake.diff.missingValue',
+  'recordings.diff.unchanged',
+  'recordings.provenance.noTrace',
+  'fat.sessions.witnessMissing',
+  'designReview.notRunShort',
+  'twin.measure.noScene',
 ] as const;
 
 export type I18nKey = (typeof I18N_KEYS)[number];

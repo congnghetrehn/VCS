@@ -42,7 +42,7 @@ function slugOf(id: string): string {
 }
 
 /** Diff dòng đơn giản: + dòng mới, − dòng mất (không thư viện ngoài). */
-export function yamlDiff(prev: string, next: string): string {
+export function yamlDiff(prev: string, next: string, unchanged = '(không đổi)'): string {
   if (prev === '') return next;
   const prevSet = new Set(prev.split('\n'));
   const nextSet = new Set(next.split('\n'));
@@ -53,7 +53,7 @@ export function yamlDiff(prev: string, next: string): string {
   for (const line of prev.split('\n')) {
     if (!nextSet.has(line)) out.push(`- ${line}`);
   }
-  return out.length === 0 ? '(không đổi)' : out.join('\n');
+  return out.length === 0 ? unchanged : out.join('\n');
 }
 
 export function RecordingToTestWizard({
@@ -208,7 +208,7 @@ export function RecordingToTestWizard({
       {result !== null && (
         <p className="mt-3 text-sm" data-testid="wizard-provenance">
           {t(lang, 'recordings.provenance')}: {result.provenance}
-          {result.hasTrace ? '' : ' (chưa có trace)'}
+          {result.hasTrace ? '' : ` (${t(lang, 'recordings.provenance.noTrace')})`}
         </p>
       )}
 
@@ -392,7 +392,7 @@ export function RecordingToTestWizard({
           <div>
             <h4 className="font-semibold">{t(lang, 'recordings.yamlDiff')}</h4>
             <pre tabIndex={0} className="mt-1 max-h-96 overflow-auto rounded bg-surface p-2 font-mono text-xs" data-testid="wizard-yaml-diff">
-              {yamlDiff(prevYaml, result.yaml)}
+              {yamlDiff(prevYaml, result.yaml, t(lang, 'recordings.diff.unchanged'))}
             </pre>
           </div>
         </div>

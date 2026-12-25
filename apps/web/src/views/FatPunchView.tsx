@@ -23,7 +23,9 @@ const NEXT: Record<string, string[]> = {
   open: ['in-progress', 'waived'],
   'in-progress': ['fixed', 'open', 'waived'],
   fixed: ['verified', 'in-progress', 'waived'],
-  verified: ['closed', 'fixed'],
+  // verified chỉ → closed: server FSM từ chối verified→fixed (PUN-E002,
+  // GP1 P6.7.2 bắt được nút UI hứa chuyển trạng thái không hợp lệ).
+  verified: ['closed'],
   closed: [],
   waived: ['open'],
 };

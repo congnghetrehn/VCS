@@ -70,7 +70,7 @@ Bốn khái niệm phải phân biệt trước khi bấm bất cứ nút sinh n
   (`SEQ-W001`, `VF-E004`…) và không sinh test giả. Crusher có hai
   nhóm UNBOUND cố ý: sequence GS thiếu bindings nhóm, và template
   van/băng-tải-kẹt không có thiết bị áp dụng trong dự án này.
-- **Draft builder không phải bằng chứng.** **Run isolated draft**
+- **Draft builder không phải bằng chứng.** **Chạy nháp cô lập**
   chạy cô lập để xem timeline; nó không ghi RunStore, không tính
   coverage, không vào FAT. Bằng chứng chỉ sinh khi test đã lưu
   chính thức được chạy qua suite/gate và persist thành run.
@@ -83,7 +83,8 @@ Bốn khái niệm phải phân biệt trước khi bấm bất cứ nút sinh n
 Giới hạn bằng chứng nói ngay: suite 114 PASS của crusher gồm
 26 test C&E + 87 test motor sinh sẵn + 1 test tay demo. Nó không phủ
 sequence nhóm (GS UNBOUND), không phủ alarm/PID/comms (template
-chưa khả dụng, mở ở P6.4.2/P6.5.5/P6.5.7), và không thay thế test
+chưa khả dụng: alarm engine đã có nhưng sinh test từ alarm chưa nối,
+comms cần rig/gateway, PID mở ở P6.5.5), và không thay thế test
 trên PLCSIM/PLC thật. Vòng PID dùng PID_Compact nội bộ phát cảnh báo
 `PID-W001` — không phải bằng chứng FAT của hãng (chương 0/6).
 
@@ -109,8 +110,10 @@ trên mở Help theo ngữ cảnh của màn đang xem.
    core-scenarios + mẫu dự án `scenarios/*.yaml`; mẫu chưa khả dụng
    hiện phase mở, không sinh test giả. Bảng có **33 mẫu core**: lọc
    **Nguồn** = `core`, để ý ba dòng **Chưa khả dụng** —
-   `core.alarm.trigger_ack` mở ở P6.4.2, `core.comms.smoke` mở ở
-   P6.5.7, `core.pid.step_response` mở ở P6.5.5 — và cột **Áp dụng
+   `core.alarm.trigger_ack` và `core.comms.smoke` ghi "sau M6 (chưa
+   xếp phase)" kèm lý do (alarm engine đã giao ở P6.4.1/P6.4.2 nhưng
+   sinh test từ `alarms.yaml` chưa nối; comms thật cần rig/gateway),
+   `core.pid.step_response` mở ở P6.5.5 — và cột **Áp dụng
    được**: `core.motor.start_stop` áp dụng 7 thiết bị,
    `core.conveyor.pull_cord` 3 thiết bị, các mẫu van 0 thiết bị.
    Cuối bảng là các set truy vấn tag: smoke 6 mẫu khớp,
@@ -124,7 +127,7 @@ trên mở Help theo ngữ cảnh của màn đang xem.
    `set regression: 28 template khớp`, `set fat: 32 template khớp`,
    `set sat: 14 template khớp`, exit 0.
 
-   ![Màn Thư viện kịch bản crusher: bộ lọc Danh mục Tag Mức Nguồn, bảng tên mẫu loại mức nguồn version/hash áp dụng được, dòng alarm chưa khả dụng mở ở P6.4.2, Problems 0 error 30 warning](assets/ch13/verify-library.png)
+   ![Màn Thư viện kịch bản crusher: bộ lọc Danh mục Tag Mức Nguồn, bảng tên mẫu loại mức nguồn version/hash áp dụng được, dòng alarm chưa khả dụng (ảnh chụp trước P6.7.2, nhãn phase trong ảnh còn ghi P6.4.2), Problems 0 error 30 warning](assets/ch13/verify-library.png)
 
    *Hình 13.1 — (2) Thư viện kịch bản: bộ lọc Danh mục/Tag/Mức/
    Nguồn ở trên, cột Áp dụng được cho biết mẫu expand được cho bao
@@ -332,18 +335,17 @@ trên mở Help theo ngữ cảnh của màn đang xem.
 
 9. Soạn test tay bằng builder và fixture mẫu. Mở **Scenario
    builder** (Ctrl+K gõ `builder`, route
-   `/p/crusher-sequence/verify/builder`). Lưu ý nhãn màn này tại
-   commit đóng băng còn tiếng Anh (**Create manual test**,
-   **Timeline**, **YAML**, **Run & view**, **Parameterize**) dù
-   giao diện đang tiếng Việt — chương trích đúng nhãn bạn thấy,
-   không dịch hộ. Danh sách liệt kê mọi test hiện có kèm **Source**
-   (Generated/Manual/…) và **File**; test generated ghi **Read-
-   only**. Bấm **Open** ở dòng `CE-005` (route chi tiết
+   `/p/crusher-sequence/verify/builder`). Nhãn màn này đã dịch
+   tiếng Việt ở P6.7.2 (**Tạo test thủ công**, **Timeline**,
+   **YAML**, **Chạy & xem**, **Tham số hóa**; tên riêng Scenario
+   builder/Timeline/YAML giữ nguyên). Danh sách liệt kê mọi test
+   hiện có kèm **Nguồn** (Generated/Thủ công/…) và **Tệp**; test
+   generated ghi **Chỉ đọc**. Bấm **Mở** ở dòng `CE-005` (route chi tiết
    `/p/crusher-sequence/verify/builder/CE-005?path=tests%2Fgenerated%2Fce.test.yaml`):
    tiêu đề **Scenario builder: CE-005**, dòng nguồn ghi test sinh tự
-   động không sửa tay, bốn tab **Timeline/YAML/Run & view/
-   Parameterize**, nút **Copy to manual**. Chỉ đọc timeline/YAML
-   của CE-005, không copy, không sửa; quay lại bằng **← Test list**.
+   động không sửa tay, bốn tab **Timeline/YAML/Chạy & xem/
+   Tham số hóa**, nút **Chép sang thủ công**. Chỉ đọc timeline/YAML
+   của CE-005, không copy, không sửa; quay lại bằng **← Danh sách test**.
 
    Test tay của bài này lấy từ fixture synthetic
    `training-data/ch13/tutorial-fn01.test.yaml` (trong repo:
@@ -355,7 +357,7 @@ trên mở Help theo ngữ cảnh của màn đang xem.
    đọc timeline: setup đóng `ESTOP_OK` + `STOP_FN01`, pulse
    `START_FN01` 200 ms, chờ `$FN01.runFb == true`, kỳ vọng
    `runCmd == true`, pulse `STOP_FN01`, kỳ vọng `runCmd == false`.
-   Ở tab **Run & view** bấm **Run isolated draft** để xem nháp chạy
+   Ở tab **Chạy & xem** bấm **Chạy nháp cô lập** để xem nháp chạy
    cô lập — nhớ dòng cảnh báo của màn: draft không phải bằng chứng,
    không ghi test-runs/coverage/FAT. Validate chính thức bằng CLI:
 
@@ -368,11 +370,12 @@ trên mở Help theo ngữ cảnh của màn đang xem.
    `TUT-FN01-START-STOP` và `DEMO-STARTUP-ORDER`. Validate sạch chỉ
    nói DSL/tag/role resolve được; test có PASS hay không là bước 10.
 
-   ![Màn Scenario builder: form Create manual test với File path và Test id, bảng Id Title Source File liệt kê test C&E generated read-only](assets/ch13/verify-builder.png)
+   ![Màn Scenario builder: form tạo test thủ công với đường dẫn file và Test id, bảng Id Tiêu đề Nguồn Tệp liệt kê test C&E generated chỉ đọc](assets/ch13/verify-builder.png)
 
    *Hình 13.4 — (9) Scenario builder: tạo test tay chỉ ghi
-   tests/manual, test generated trong danh sách ghi Read-only;
-   nhãn màn này còn tiếng Anh tại commit đóng băng.*
+   tests/manual, test generated trong danh sách ghi Chỉ đọc;
+   ảnh chụp trước P6.7.2 nên nhãn trong ảnh còn tiếng Anh, nhãn
+   hiện hành theo bước 9.*
 
 10. Chạy chọn lọc trước khi chạy toàn bộ. Mở **Test kiểm chứng**
     (route `/p/crusher-sequence/verify/tests`): mỗi dòng là kết quả

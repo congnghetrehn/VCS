@@ -110,9 +110,12 @@ test('builder V4 tạo manual inject+expect, YAML, draft, copy generated, tham s
   await expect(page.getByTestId('builder-card-expect-0')).toContainText('within');
   await page.getByTestId('builder-card-expect-0').getByRole('button').first().click();
   await page.getByTestId('builder-expr-input').fill('$CR01.runFb == false');
-  await expect(page.getByTestId('builder-diagnostics')).toContainText('No diagnostics', {
-    timeout: 10_000,
-  });
+  await expect(page.getByTestId('builder-diagnostics')).toContainText(
+    'Không có chẩn đoán — loader M3 sạch.',
+    {
+      timeout: 10_000,
+    },
+  );
   await page.screenshot({ path: join(shotDir, '02-builder-timeline.png'), fullPage: true });
 
   // Lưu + nạp lại: thẻ inject còn nguyên trên đĩa.
@@ -132,7 +135,9 @@ test('builder V4 tạo manual inject+expect, YAML, draft, copy generated, tham s
 
   // Chạy draft cô lập: dấu kỳ vọng + trạng thái xong, không bằng chứng.
   await page.getByTestId('builder-tab-draft').click();
-  await expect(page.getByTestId('builder-panel-draft')).toContainText('not evidence');
+  await expect(page.getByTestId('builder-panel-draft')).toContainText(
+    'Nháp không phải bằng chứng: không ghi test-runs/coverage/FAT, sim đang chạy không bị chạm.',
+  );
   await page.getByTestId('builder-draft-run').click();
   await expect(page.getByTestId('builder-draft-state')).toContainText('done', {
     timeout: 60_000,

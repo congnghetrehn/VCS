@@ -78,7 +78,7 @@ describe('REST /api/v1/verify/generate|coverage|config (crusher thật)', () => 
     }>();
     expect(body.sources.find((s) => s.id === 'alarm')).toMatchObject({
       available: false,
-      phase: 'P6.4.2',
+      phase: 'sau M6 (chưa xếp phase)',
     });
     expect(body.sources.find((s) => s.id === 'pid')?.phase).toBe('P6.5.5');
     expect(body.ce.available).toBe(true);

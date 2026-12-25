@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type * as monaco from 'monaco-editor';
 import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
-import type { Theme } from '../store.js';
+import { effectiveLang, useSimSnapshot, type Theme } from '../store.js';
+import { t } from '../i18n/index.js';
 
 /** Từ khóa SCL (quy ước viết hoa, như mẫu M1 §13) — highlight tối thiểu. */
 const SCL_KEYWORDS = [
@@ -35,6 +36,7 @@ export interface PlcEditorProps {
 }
 
 export function PlcEditor({ value, theme, onChange }: PlcEditorProps) {
+  const lang = effectiveLang(useSimSnapshot());
   const containerRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const onChangeRef = useRef(onChange);
@@ -124,7 +126,7 @@ export function PlcEditor({ value, theme, onChange }: PlcEditorProps) {
   if (failed) {
     return (
       <div className="border border-line p-4" role="alert">
-        Không tải được editor (Monaco). Thử tải lại trang.
+        {t(lang, 'plc.editor.loadFailed')}
       </div>
     );
   }

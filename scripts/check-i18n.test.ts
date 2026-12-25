@@ -16,7 +16,11 @@ function runI18n(root?: string): { status: number; out: string } {
   return { status: r.status ?? 1, out: `${r.stdout}${r.stderr}` };
 }
 
-async function tempRoot(viBody: string, usage: string): Promise<string> {
+async function tempRoot(
+  viBody: string,
+  usage: string,
+  enBody = "export const en = {\n  'a.one': 'One',\n  'a.two': 'Two',\n};\n",
+): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'vcs-i18n-'));
   const i18nDir = join(dir, 'apps', 'web', 'src', 'i18n');
   await mkdir(i18nDir, { recursive: true });
@@ -26,11 +30,7 @@ async function tempRoot(viBody: string, usage: string): Promise<string> {
     'utf8',
   );
   await writeFile(join(i18nDir, 'vi.ts'), viBody, 'utf8');
-  await writeFile(
-    join(i18nDir, 'en.ts'),
-    "export const en = {\n  'a.one': 'One',\n  'a.two': 'Two',\n};\n",
-    'utf8',
-  );
+  await writeFile(join(i18nDir, 'en.ts'), enBody, 'utf8');
   await writeFile(join(dir, 'apps', 'web', 'src', 'usage.ts'), usage, 'utf8');
   return dir;
 }
@@ -50,6 +50,27 @@ describe('check-i18n (P6.0.4)', () => {
     const r = runI18n(root);
     expect(r.status).toBe(1);
     expect(r.out).toContain("vi thiếu khóa 'a.two'");
+  });
+
+  it('placeholder lệch vi/en → exit 1 nêu khóa (P6.7.2)', async () => {
+    const root = await tempRoot(
+      "export const vi = {\n  'a.one': 'Một {count}',\n  'a.two': 'Hai',\n};\n",
+      "export const x = t(lang, 'a.one');\n",
+      "export const en = {\n  'a.one': 'One {total}',\n  'a.two': 'Two',\n};\n",
+    );
+    const r = runI18n(root);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("placeholder lệch vi/en 'a.one'");
+  });
+
+  it('giá trị rỗng → exit 1 nêu khóa (P6.7.2)', async () => {
+    const root = await tempRoot(
+      "export const vi = {\n  'a.one': '',\n  'a.two': 'Hai',\n};\n",
+      "export const x = t(lang, 'a.one');\n",
+    );
+    const r = runI18n(root);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain("vi giá trị rỗng 'a.one'");
   });
 
   it('code dùng khóa chưa khai → exit 1 nêu khóa + vị trí', async () => {
