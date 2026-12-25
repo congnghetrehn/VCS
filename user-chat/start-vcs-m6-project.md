@@ -1509,3 +1509,24 @@ Anh Tiến ơi, em Mi báo nhanh tiến độ đợt hotfix ạ 🔧
 Hiện đang làm **OQ-696** — mới thấy file test mới `apps/cli/src/commands/token.test.ts` chưa commit, chưa có dấu hiệu chạm schema/quyền/mô hình bảo mật nên chưa phát sinh tier C. Checkpoint kit chương 2 chưa tới lượt, PR chưa mở (em kiểm `gh api` chưa có PR open), gate độc lập FULL sẽ chạy sau khi implement xong cả đợt.
 
 Chưa có lỗi/hang gì ạ. Bước tiếp: xong OQ-696 + checkpoint kit chương 2 → gate FULL + probe từng OQ → PR/CI/Windows xanh đúng head mới merge `develop`, `main` không chạm. Em không hứa giờ xong, có đỏ thật/tier C em báo ngay.
+
+## 2026-12-25 13:59 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ đợt hotfix ạ 🔧
+
+Đã sang stage **gate độc lập FULL**: implement xong cả đợt, nhánh local `m6/hotfix-oq691-696` tip `85209990`, cây sạch. So với lượt trước, **OQ-696 + checkpoint kit chương 2 đã implement xong** (cùng OQ-691/693/694/695 đã xong từ trước), không phát sinh tier C ở OQ-696 nên không phải dừng mục nào.
+
+Đợt chạy ~33 phút từ lúc anh chốt 13:24; gate agent chạy được ~9 phút trên bản sao sạch exact tip (`~/.cache/gate-hf696`), hoạt động gần nhất cách lúc em kiểm ~1 phút — log gate đã có install/probe/typecheck/depcheck… và đang chạy lint, chưa có lỗi/hang/verdict. PR chưa mở (gh api: PR mới nhất vẫn #210 đã merge, chưa có PR hotfix), đúng chuỗi gate trước push.
+
+Bước tiếp: gate PASS → push/PR, CI + Windows xanh đúng head mới merge `develop`, `main` không chạm; gate FAIL thì sửa gốc + delta gate. Em không hứa giờ xong, có đỏ thật em báo ngay nguyên văn ngắn ạ.
+
+## 2026-12-25 14:22 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ đợt hotfix ạ 🔧
+
+Vẫn ở stage **gate độc lập FULL**, đợt chạy ~58 phút từ lúc anh chốt 13:24, gate agent chạy ~33 phút trên bản sao sạch exact tip `85209990`. Hoạt động gần nhất đúng lúc kiểm 14:22, không hang. Implement xong cả **OQ-691/693/694/695/696 + checkpoint kit chương 2**, OQ-696 không tier C. PR chưa mở.
+
+Gate đã xanh: check-tutorial/parity/i18n/contrast/ui-tokens, docs, depcheck, typecheck, lint, build, bundle, smoke-dist, hash 3/3. **3 điểm đỏ chưa verdict:**
+1. Probe: `FAIL 695 compare dangling tag REF` — probe 691/694/696 PASS.
+2. e2e-targeted 14/15, đỏ perf route cached median 375ms > 300ms (`shell.spec.ts:190`); e2e Help ?, problems-jump, data-sources, token sai passed.
+3. Unit đang chạy 1 fail `fat-api.test.ts` ma trận vai Q3 30103ms — chưa rõ timeout tải hay lỗi thật.
+
+Bước tiếp: unit nốt → integration → verdict phân loại; đỏ thật sửa gốc + delta, nghi flake chạy lại riêng chứng minh, không sửa kỳ vọng. Gate PASS mới push/PR/CI/Windows/merge develop.
