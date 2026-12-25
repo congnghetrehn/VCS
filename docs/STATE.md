@@ -248,6 +248,8 @@
 - [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-đã-merge-pr-209-develop-984fde3d--g69-đã-ký-2026-12-25-1306-07)
 - [93. Hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2 (2026-12-25, sau ký G6.9, chờ gate độc lập)](#93-hotfix-oq-691693694695696--checkpoint-kit-chương-2-2026-12-25-sau-ký-g69-chờ-gate-độc-lập)
 - [94. Phase A compare.tags/ignore pattern treo (OQ-697) (2026-12-25, implementer xong, chờ gate độc lập)](#94-phase-a-comparetagsignore-pattern-treo-oq-697-2026-12-25-implementer-xong-chờ-gate-độc-lập)
+- [95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, gate FULL FAIL hẹp GP6 → fixer → delta PASS, G6.7 chưa đóng)](#95-p672-gp1gp10--kiểm-toán-perfa11yi18n-2026-12-25-gate-full-fail-hẹp-gp6--fixer--delta-pass-g67-chưa-đóng)
+- [96. Gói đóng M6 trình ký (2026-12-25, chờ anh Tiến quyết A/B/C, chưa ký, chưa đẩy main)](#96-gói-đóng-m6-trình-ký-2026-12-25-chờ-anh-tiến-quyết-abc-chưa-ký-chưa-đẩy-main)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10013,3 +10015,52 @@ P6.7.2 (lệch bản webapp trong kit, đóng gói đầy đủ ở P6.9.4).
 Spec golden mới vào CI thường —
 thời gian e2e tăng ~8–57s/spec + khởi động server, gate chú ý
 flake tải VM (alarm/trend timing GP5, twin swiftshader GP10).
+
+## 96. Gói đóng M6 trình ký (2026-12-25, chờ anh Tiến quyết A/B/C, chưa ký, chưa đẩy main)
+
+Anh Tiến chốt 2026-12-25 19:22 +07 "…xong trình gói đóng M6"
+(docs/STATE.md/§94–§95). Phase A merge PR #212 `a011ab50`
+(OQ-697 đóng), Phase B P6.7.2 merge PR #213, `develop`
+`40f90169ac87457eb346a7a221efaf14420a8b59`, `main` nguyên
+`36dbb05`. Gói đóng ở `docs/acceptance/M6.md` (quy ước gói
+milestone `docs/acceptance/M{n}.md` như M0–M5 ở §8; hồ sơ cổng
+ở `docs/acceptance/M6/G*.md`), docs-only, branch
+`docs/m6-closing-package` từ cây local `39ba0897` (tree khớp
+`develop` sau PR #213, kiểm `gh api`, không fetch/clone).
+
+Nội dung gói: bảng cổng G6.0–G6.6 + G6.9 đã xác nhận/ký
+(G6.9 ký 2026-12-25 13:06, G6.6 xác nhận 13:07), **G6.7 chưa
+đóng** — GP 9/10 PASS, GP7 FAIL một phần OQ-698, perf median
+gate 193/181ms, axe 17/17 0 serious/critical OQ-700, i18n
+2861 khóa OQ-699/701, OQ-689 đóng, OQ-702/703 mở, Electron
+`.exe`/ký số vẫn hoãn phần còn lại waiver OQ-690; tổng kết
+M6.0–M6.9 + M6.8 rung; bằng chứng gate độc lập/CI, baseline
+hash 3/3 không đổi, tutorial ma trận 281 dòng, kit training
+P6.9.4 `809d963d…` + kit hotfix `7836a1e9…` (brief
+coordinator) chờ anh chạy Windows thật `windowsVerified:
+false` và lệch thêm sau Phase A/B phải đóng lại trước phát
+học viên diện rộng. Gap ghi đầy đủ trong gói: Electron, GP7
+calibration/tuning, kit Windows, GPU/tablet/rig/PLC/SCADA
+thật, dữ liệu thật X-002/004/005/009/010/011/012, OQ mở quan
+trọng 684/685/688/696 phần mở/699/700/701/702/703 + cụm
+OQ-476…507/OQ-613…657 chưa xác nhận cổng riêng + pre-M6 mở
+một phần, D-017/D-018/D-021 đang mở, P6.6.4 chưa duyệt; kèm
+lệch chữ trạng thái docs/open-questions.md (OQ-517…537 và
+OQ-662…672 vẫn ghi "☐ mở" dù STATE §56/§84 ghi đã đóng theo
+xác nhận G6.2/G6.5 — gói này không tự sửa hàng loạt, đồng bộ
+ở commit ghi ký, OQ-665 giữ mở một phần).
+
+Quyết định trình anh, **không tự ký, không PR
+`develop` → `main`, không đóng waiver OQ-690 toàn bộ**:
+A ký đóng M6 với waiver Electron + gap ghi rõ (khuyến nghị),
+sau ký ghi §8 rồi mới PR `develop` → `main` theo D-001 CI
+xanh merge; B làm Electron spike/`.exe` (+ ký số nếu có chứng
+thư) trước rồi đóng; C chưa đóng, xử lý mục anh chỉ định
+(kit Windows/GP7/OQ-702…) trước. Chưa có chốt của anh thì
+gói nằm ở `develop` làm hồ sơ trình ký, `main` nguyên
+`36dbb05`, M7/M8 vẫn để trống không đoán nội dung.
+
+**CHƯA CHẠY:** ký M6, PR/merge `main`, Electron/`.exe`/ký số,
+kit Windows thật + đóng lại kit sau Phase A/B, GP7
+calibration/tuning, GPU/tablet/rig/PLC/SCADA thật, dữ liệu
+thật X, P6.6.4.
