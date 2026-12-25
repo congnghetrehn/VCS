@@ -85,6 +85,7 @@ import {
   processValidateCommand,
 } from './process.js';
 import { VERSION, versionCommand } from './version.js';
+import { tokenGenerateCommand } from './token.js';
 
 export function createProgram(): Command {
   const program = new Command();
@@ -1449,6 +1450,19 @@ export function createProgram(): Command {
         process.exitCode = await packsCreateCommand(dir, opts);
       },
     );
+
+  const token = program
+    .command('token')
+    .description('Token vai trò LAN (OQ-696: CLI cấp token; UI thu hồi/audit chờ phase quản trị)');
+  token
+    .command('generate')
+    .description(
+      'Sinh token vai engineer/witness/instructor/trainee: in token một lần + hash scrypt + đoạn workspace.yaml mẫu để admin tự dán, không tự ghi file (exit 0, 3 vai sai)',
+    )
+    .argument('[role]', 'vai: engineer | witness | instructor | trainee')
+    .action((role: string | undefined) => {
+      process.exitCode = tokenGenerateCommand(role);
+    });
 
   return program;
 }
