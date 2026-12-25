@@ -1448,3 +1448,17 @@ Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 11:02 ạ 📚 C
 Bước mới từ lượt báo 10:37: gate local đã đi tới bước push và mở **PR #208** lúc 10:53 — "P6.9.3 Tutorial chương 13–21 + phụ lục A–G", head `365f344a`, 11 commit/60 file, mergeable, base `develop` (vẫn nguyên `fadb3eb5`, chưa merge). CI trên đúng head đó: `check`, integration Ubuntu + Windows, bench, dotnet-test đã **success**; còn `test` Ubuntu, `test` Windows và `e2e` Ubuntu đang chạy từ 10:53, chưa có kết luận cuối nên em chưa kết luận xanh toàn bộ.
 
 Bước tiếp theo: CI xanh hết thì merge `develop` rồi tự sang P6.9.4 (PDF + Help deep-link + đóng gói kit training đầy đủ + walkthrough toàn tuyến + gói G6.9 trình ký) theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 11:27 +07 — Charmy_03
+Anh ơi, em Charmy báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 11:27 ạ 📚 Chuỗi đã chạy ~150 phút, coordinator còn hoạt động, log gate còn ghi lúc 11:27, chưa thấy đỏ thật/cổng chặn.
+
+Tin mới từ lượt báo 11:02: **P6.9.3 đã xong** — PR #208 merge `develop` lúc 11:12, merge commit `1ad9a879` (develop hiện đúng commit đó). Chuỗi tự sang **P6.9.4** theo duyệt gộp của anh: branch local `m6/p6.9.4-tutorial-kit` tip `7ecd4d9a` lúc 11:22, đang ở gate độc lập FULL trên bản sao sạch `gate-p694` từ ~11:23. Các stage đầu đã qua: `check:tutorial` KHỚP ma trận **280 dòng** (route 85/85, Help **76/76** — đã thêm deep-link, CLI 91/91), parity/i18n/contrast/tokens/depcheck/typecheck/docs-check xanh, checker-test 30/30 passed; stage hiện tại là lint, chưa có kết luận gate cuối nên em chưa kết luận xanh toàn bộ. Chưa mở PR P6.9.4.
+
+Bước tiếp theo: gate chạy nốt các stage còn lại (unit/integration/e2e/walkthrough toàn tuyến + kiểm PDF/kit) → đỏ thật thì sửa + gate delta, xanh thì push/PR/CI/Windows/merge `develop`, rồi trình gói G6.9 để anh ký. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 11:52 +07 — Charmy_03
+Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 11:52 ạ 📚 Chuỗi đã chạy ~175 phút, coordinator còn hoạt động, log gate còn ghi lúc 11:52, chưa thấy đỏ thật/cổng chặn.
+
+Từ lượt báo 11:27, gate độc lập FULL P6.9.4 trên bản sao sạch `gate-p694` đã qua thêm: build 3/3 task + bundle ĐẠT (313,8/350 KB gzip), hash 3 mẫu baseline đã ghi, PDF kit trong gate 15.333.273 byte + danh sách zip kit 20.481 mục, 2 probe đối kháng đỏ đúng kỳ vọng (checker bắt file training-data giả chưa khai), lint xong 0 error/57 warning, 6/6 chunk xanh. Stage hiện tại là unit test toàn repo, chạy từ ~11:30, log còn ghi 11:52 và chưa thấy dòng fail thật — chưa có exit code cuối nên em chưa kết luận xanh toàn bộ. Chưa mở PR P6.9.4; `develop` vẫn `1ad9a879` (PR #208 P6.9.3 đã merge).
+
+Bước tiếp theo: gate chạy nốt unit → integration/e2e/walkthrough toàn tuyến + kiểm PDF/kit → đỏ thật thì sửa + gate delta, xanh thì push/PR/CI/Windows/merge `develop`, rồi trình gói G6.9 để anh ký. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
