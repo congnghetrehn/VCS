@@ -1597,3 +1597,12 @@ Anh Tiến ơi, em Mi báo tiến độ gói tự làm M6 lúc 20:11 ạ:
 - **Bước tiếp:** CI/Windows exact head xanh hết → merge develop → sang e2e GP1–GP10 + audit perf/a11y/i18n trên VM → cập nhật tracker/dashboard → lập gói đóng M6 trình anh ký (không tự ký, Electron .exe vẫn hoãn chờ anh quyết). Kit Windows thật vẫn chờ bằng chứng riêng của anh, không chặn gói này.
 
 Chưa có lỗi/hang/tier C mới. Em không hứa giờ xong, lượt kiểm sau em báo tiếp ạ.
+
+## 2026-12-25 20:36 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo nhanh tiến độ gói M6 self-work lúc 20:36 ạ 🌿
+
+- **Đã xong chặng 1:** PR #212 “HF compare.tags: EQ-W006/W007 pattern treo + ctx Problems (OQ-697)” đã merge develop lúc 20:24 +07, merge commit `a011ab50` (head `3c1c326e`, CI exact head xanh trước merge). Develop hiện ở `a011ab50`, main không chạm.
+- **Đang chạy:** coordinator đã chạy ~74 phút, hoạt động gần nhất cách ~12 phút (chưa tới ngưỡng chững 25 phút). CI trên develop sau merge đang `in_progress`: còn `test (windows-latest)` + `e2e (ubuntu)`; check/integration (ubuntu+windows)/test ubuntu/dotnet-test đã success, bench skipped.
+- **Chưa có PR mới** cho chặng e2e GP1–GP10/audit perf-a11y-i18n — đó là bước tiếp, rồi cập nhật tracker/dashboard và lập gói đóng M6 trình anh ký (Electron .exe vẫn hoãn chờ anh quyết, em không tự ký đóng M6/đẩy main). Chưa thấy lỗi/hang/tier C mới cần anh xử lý.
+
+Em không hứa giờ xong; lượt kiểm kế em báo tiếp theo bằng chứng PR/CI mới ạ.
