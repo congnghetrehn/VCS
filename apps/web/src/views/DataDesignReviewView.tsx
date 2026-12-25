@@ -239,7 +239,7 @@ export default function DataDesignReviewView({ lang, projectId }: RouteViewProps
                 <option value="all">{t(lang, 'designReview.filterAll')}</option>
                 {data.rules.map((r) => (
                   <option key={r.rule} value={r.rule}>
-                    {r.rule} ({r.findings}){r.status === 'not-run' ? ' — chưa chạy' : ''}
+                    {r.rule} ({r.findings}){r.status === 'not-run' ? ` — ${t(lang, 'designReview.notRunShort')}` : ''}
                   </option>
                 ))}
               </select>

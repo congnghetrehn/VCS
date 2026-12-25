@@ -629,7 +629,7 @@ export default function TwinView(props: RouteViewProps) {
     const point = world ?? fallback;
     if (point === null) {
       setMeasureNotice(
-        `TWN-E009 node '${selected.id}' chưa có vị trí scene xác định (không canvas/transform) — nhập điểm tay hoặc bật click đo`,
+        `TWN-E009 node '${selected.id}' ${t(lang, 'twin.measure.noScene')}`,
       );
       return;
     }

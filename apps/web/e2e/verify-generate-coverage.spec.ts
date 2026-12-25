@@ -98,7 +98,7 @@ test('wizard V3 sinh motor+CE tick xóa legacy, coverage V7 P6.3.3', async ({ pa
   await expect(page.getByTestId('verify-generate-view')).toBeVisible();
   await expect(page.getByTestId('verify-generate-step1')).toBeVisible();
   // Nguồn chưa khả dụng hiện rõ phase, checkbox disabled.
-  await expect(page.getByTestId('verify-source-unavailable-alarm')).toContainText('P6.4.2');
+  await expect(page.getByTestId('verify-source-unavailable-alarm')).toContainText('sau M6');
   await expect(page.getByTestId('verify-source-alarm')).toBeDisabled();
   await expect(page.getByTestId('verify-source-unavailable-pid')).toContainText('P6.5.5');
   await page.getByTestId('verify-source-sequence').uncheck();
@@ -167,7 +167,7 @@ test('wizard V3 sinh motor+CE tick xóa legacy, coverage V7 P6.3.3', async ({ pa
   await page.goto(`${BASE}/p/crusher-sequence/verify/coverage`);
   await expect(page.getByTestId('verify-coverage-view')).toBeVisible();
   await expect(page.getByTestId('verify-coverage-ce')).toContainText('100%');
-  await expect(page.getByTestId('verify-coverage-nodata-alarm')).toContainText('P6.4.2');
+  await expect(page.getByTestId('verify-coverage-nodata-alarm')).toContainText('sau M6');
   await expect(page.getByTestId('verify-coverage-evidence')).toContainText('0');
   await page.getByTestId('verify-coverage-drill-ce').click();
   await expect(page.getByTestId('verify-coverage-items-ce')).toBeVisible();

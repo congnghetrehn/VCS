@@ -338,7 +338,7 @@ export default function FatSessionsView({ lang, projectId, params, navigate }: R
               {' · '}{t(lang, 'fat.sessions.progress')}: {detail.progress.done}/{detail.progress.total}
               {' · '}{detail.progress.pass} pass / {detail.progress.fail} fail / {detail.progress.notrun} notrun
               {detail.witnessMissingStepIds.length > 0
-                ? ` · witness thiếu: ${detail.witnessMissingStepIds.join(', ')}`
+                ? ` · ${t(lang, 'fat.sessions.witnessMissing')}: ${detail.witnessMissingStepIds.join(', ')}`
                 : ''}
             </p>
             {detail.invalidated && (

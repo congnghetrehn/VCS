@@ -489,7 +489,8 @@ export default function DataIntakeView({ lang, projectId }: RouteViewProps) {
                           {item.detail}
                           {item.fields.map((f) => (
                             <span key={f.field} className="block font-mono text-sm">
-                              {f.field}: {f.left ?? '(không có)'} → {f.right ?? '(không có)'}
+                              {f.field}: {f.left ?? t(lang, 'intake.diff.missingValue')} →{' '}
+                              {f.right ?? t(lang, 'intake.diff.missingValue')}
                             </span>
                           ))}
                         </td>

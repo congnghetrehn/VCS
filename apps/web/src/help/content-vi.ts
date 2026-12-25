@@ -26,7 +26,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "JOB-E001: việc nền lỗi — mở dock Jobs xem mã chẩn đoán và nhật ký."
     ],
     "limits": [
-      "Giao diện là bản web chạy trên máy chủ VCS; chưa có vỏ desktop Electron (spike đóng gói ở M6.7).",
+      "Giao diện là bản web chạy trên máy chủ VCS; chưa có vỏ desktop Electron (spike đóng gói đang hoãn theo waiver OQ-690, chờ quyết định).",
       "Token vai trò lưu phía máy chủ dạng băm; trình duyệt không giữ mật khẩu."
     ]
   },
@@ -68,7 +68,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Không thấy chủ đề: thử từ khóa ngắn hơn hoặc thuật ngữ tiếng Anh tương đương."
     ],
     "limits": [
-      "Nội dung trợ giúp là tài liệu tĩnh đi kèm bản cài, dùng được ngoại tuyến; chưa có tour hướng dẫn/video (P6.7.3)."
+      "Nội dung trợ giúp là tài liệu tĩnh đi kèm bản cài, dùng được ngoại tuyến; chưa có tour tương tác/video trong webapp — lộ trình tự học nằm ở Tutorial/kit training offline (chủ đề Tutorial)."
     ]
   },
   "tutorial": {

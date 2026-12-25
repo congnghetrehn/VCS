@@ -2,12 +2,12 @@ kind: template
 id: core.comms.smoke
 version: 1
 title: { vi: "Comms smoke", en: "Comms smoke" }
-description: { vi: "Kiểm tra truyền thông gateway/adapter — chưa khả dụng tới khi có controller workspace.", en: "Gateway/adapter comms check — unavailable until the controller workspace lands." }
+description: { vi: "Kiểm tra truyền thông gateway/adapter — comms thật cần rig/gateway, sinh test comms chưa nối.", en: "Gateway/adapter comms check — real comms needs a rig/gateway; comms test generation is not wired yet." }
 category: comms
 severity: minor
 tags: [sat, comms]
 applicability:
   models: [motor_dol]
 unavailable:
-  phase: P6.5.7
-  reason: { vi: "Controller workspace + adapter capabilities mở ở P6.5.7; comms thật cần rig/gateway, không sinh test giả.", en: "Controller workspace opens in P6.5.7; real comms needs a rig/gateway." }
+  phase: sau M6 (chưa xếp phase)
+  reason: { vi: "Comms thật cần rig/gateway để kiểm chứng; sinh test comms chưa nối, không sinh test giả.", en: "Real comms needs a rig/gateway; comms test generation is not wired yet." }

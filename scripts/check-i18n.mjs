@@ -4,7 +4,10 @@
 //   - I18N_KEYS trong apps/web/src/i18n/index.ts;
 //   - khóa trong vi.ts/en.ts phải khớp đúng tập I18N_KEYS (thiếu/thừa đỏ);
 //   - mọi khóa literal dùng trong apps/web/src qua t(lang, 'key'),
-//     i18nText('key'), titleKey: 'key' phải nằm trong I18N_KEYS.
+//     i18nText('key'), titleKey: 'key' phải nằm trong I18N_KEYS;
+//   - placeholder nội suy {ten} khớp vi/en từng khóa + giá trị không
+//     rỗng (P6.7.2 kiểm toán i18n: lệch placeholder làm mất biến khi
+//     đổi ngôn ngữ mà parité khóa không bắt được).
 // Chạy: node scripts/check-i18n.mjs [--root <dir>]
 // Exit 0 khi khớp; exit 1 + danh sách lệch (đối tượng/vị trí/hướng sửa).
 
@@ -112,9 +115,46 @@ function usedKeys() {
   return used;
 }
 
+/** Giá trị chuỗi từng khóa trong vi.ts/en.ts (dòng `'key': "..."`). */
+function dictValues(lang) {
+  const text = read(`apps/web/src/i18n/${lang}.ts`);
+  const values = new Map();
+  const pattern = /^\s*'([^']+)':\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/gm;
+  for (const m of text.matchAll(pattern)) values.set(m[1], m[2].slice(1, -1));
+  return values;
+}
+
+function placeholders(value) {
+  return [...value.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1]).sort();
+}
+
 const declared = declaredKeys();
 checkSet('vi', declared, dictKeys('vi'), 'apps/web/src/i18n/vi.ts');
 checkSet('en', declared, dictKeys('en'), 'apps/web/src/i18n/en.ts');
+
+const viValues = dictValues('vi');
+const enValues = dictValues('en');
+for (const key of declared) {
+  const vi = viValues.get(key);
+  const en = enValues.get(key);
+  if (vi !== undefined && vi.trim() === '') {
+    fail(`vi giá trị rỗng '${key}'`, 'apps/web/src/i18n/vi.ts', 'điền chuỗi vi cho khóa');
+  }
+  if (en !== undefined && en.trim() === '') {
+    fail(`en giá trị rỗng '${key}'`, 'apps/web/src/i18n/en.ts', 'điền chuỗi en cho khóa');
+  }
+  if (vi !== undefined && en !== undefined) {
+    const viPh = placeholders(vi);
+    const enPh = placeholders(en);
+    if (viPh.join(',') !== enPh.join(',')) {
+      fail(
+        `placeholder lệch vi/en '${key}' (vi {${viPh.join('},{')}} vs en {${enPh.join('},{')}})`,
+        'apps/web/src/i18n/vi.ts + en.ts',
+        'đồng bộ tên placeholder nội suy hai ngôn ngữ',
+      );
+    }
+  }
+}
 
 const declaredSet = new Set(declared);
 for (const [key, location] of usedKeys()) {
@@ -133,5 +173,5 @@ if (errors.length > 0) {
   process.exit(1);
 }
 console.log(
-  `check-i18n: KHỚP — ${declared.length} khóa vi/en đầy đủ, mọi khóa literal trong code đã khai.`,
+  `check-i18n: KHỚP — ${declared.length} khóa vi/en đầy đủ, placeholder khớp, mọi khóa literal trong code đã khai.`,
 );

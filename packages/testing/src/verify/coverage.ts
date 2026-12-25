@@ -2,7 +2,8 @@
 // dự kiến = phân tích tĩnh định nghĩa test; chứng minh = chỉ test
 // PASS thật (results.json khớp id + generated.hash, stale không phủ).
 // Ngưỡng verify.yaml xét lớp chứng minh, dưới ngưỡng chỉ VF-W003
-// warning (cổng chặn P6.3.5). Alarm chưa có engine/dữ liệu (P6.4.2)
+// warning (cổng chặn P6.3.5). Coverage alarm chưa nối dữ liệu alarm
+// thật (engine đã giao P6.4.1/P6.4.2; nối coverage để sau M6, OQ P6.7.2)
 // → noData, không hiển thị 0%.
 
 import { defaultRegistry, type ModelRegistry } from '@vcs/plant';
@@ -561,7 +562,7 @@ export function computeCoverage(input: {
     kindResult('ioAnalog', analogItems, config),
     kindResult('ce', ceItems, config, { unbound: unboundCells.size }),
     kindResult('equipmentFault', faultItems, config),
-    kindResult('alarm', [], config, { noData: true, unavailablePhase: 'P6.4.2' }),
+    kindResult('alarm', [], config, { noData: true, unavailablePhase: 'sau M6 (chưa xếp phase)' }),
     kindResult('sequence', sequenceItems, config),
     kindResult('requirement', requirementItems, config),
   ];

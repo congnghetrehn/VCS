@@ -136,7 +136,7 @@ describe('coverage hai lớp', () => {
       if (k.kind === 'alarm') {
         expect(k.noData).toBe(true);
         expect(k.provenPct).toBeNull();
-        expect(k.unavailablePhase).toBe('P6.4.2');
+        expect(k.unavailablePhase).toBe('sau M6 (chưa xếp phase)');
       } else {
         expect(k.proven, k.kind).toBe(0);
       }
@@ -245,7 +245,7 @@ describe('coverage hai lớp', () => {
     });
     const csv = coverageToCsv(r.kinds);
     expect(csv.startsWith('\uFEFFkind,id,label')).toBe(true);
-    expect(csv).toContain('alarm,,noData (P6.4.2)');
+    expect(csv).toContain('alarm,,noData (sau M6 (chưa xếp phase))');
     expect(csv).toContain('ce,CE-001×E-01');
   });
 

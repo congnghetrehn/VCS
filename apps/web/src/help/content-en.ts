@@ -26,7 +26,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "JOB-E001: background job failed — open the Jobs dock for the diagnostic code and log."
     ],
     "limits": [
-      "This is the web UI served by the VCS server; no Electron desktop shell yet (packaging spike in M6.7).",
+      "This is the web UI served by the VCS server; no Electron desktop shell yet (packaging spike deferred under waiver OQ-690, awaiting a decision).",
       "Role tokens are stored server-side as hashes; the browser keeps no password."
     ]
   },
@@ -68,7 +68,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "No topic found: try a shorter keyword or the equivalent English term."
     ],
     "limits": [
-      "Help content is static documentation shipped with the install and works offline; no guided tour/video yet (P6.7.3)."
+      "Help content is static documentation shipped with the install and works offline; no in-app guided tour/video yet — the self-study path is the Tutorial/offline training kit (Tutorial topic)."
     ]
   },
   "tutorial": {
