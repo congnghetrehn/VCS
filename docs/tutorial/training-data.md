@@ -35,6 +35,12 @@ thiếu là đỏ. Đóng gói bộ đầy đủ + checksum ở P6.9.4.
 | `training-data/ch10/alarms-mau.yaml` | Chương 10 — alarm mẫu ALM_FAULT_BC01 (đường thay thế cho Xem gợi ý) | Sinh từ gợi ý alarm của crusher, validate bằng CLI | YAML 1 alarm, 2 lớp | synthetic |
 | `training-data/ch11/symbol-mau.svg` | Chương 11 — import symbol SVG sạch | Tạo mới P6.9.2 | SVG hình băng tải đơn giản | synthetic |
 | `training-data/ch11/symbol-doc.svg` | Chương 11 — SVG chứa script/onclick, sanitizer phải từ chối | Tạo mới P6.9.2 | SVG lỗi cố ý | synthetic |
+| `training-data/ch16/FAT-CRUSHER-TRAINING.yaml` | Chương 16–18 — procedure FAT mẫu import vào bản sao crusher, chạy phiên + đóng gói + verify | Tạo mới P6.9.3, validate/chạy thật trọn vòng CLI | YAML procedure FAT | synthetic |
+| `training-data/ch16/checklist-fat-trong.md` | Chương 16 — checklist FAT trống in/chép ra giấy | Tạo mới P6.9.3 | Markdown checklist | synthetic |
+| `training-data/ch20/actions.yaml` | Chương 20 bước 1–3 — chép thành `training/actions.yaml` trong bản sao motor-interlock | Tạo mới P6.9.3, validate thật | YAML 3 action start/stop/reset | synthetic |
+| `training-data/ch20/model.yaml` | Chương 20 bước 1, 4–5 — mô hình đào tạo chưa duyệt | Tạo mới P6.9.3, `modelApproved: false` chủ đích | YAML model | synthetic |
+| `training-data/ch20/scenarios/tutorial-motor-overload.yaml` | Chương 20 bước 1–6 — kịch bản quá tải chấm điểm | Tạo mới P6.9.3, passScore 70, rule 40/40/20 | YAML scenario training | synthetic |
+| `training-data/ch20/events-mau.json` | Chương 20 bước 3 — sự kiện mẫu chấm PASS 100/100 bằng CLI | Tạo mới P6.9.3, score thật PASS 100, biến thể critical FAIL 80 | JSON sự kiện | synthetic |
 
 ## File đã có sẵn trong repo/webapp (đóng vào bộ kit)
 
@@ -57,6 +63,6 @@ Các mục này không nằm dưới `training-data/` trong repo; chương trỏ
 |---|---|---|---|
 | Archive rung `.zap21` mẫu | 7 | Waiver P6.9.2 | Repo không có fixture archive, sidecar rung vắng trên VM (INTAKE-E001); học viên đọc màn hình/CLI doctor + giới hạn, archive thật chờ X-009…X-012 |
 | Historian CSV mẫu | 4 | Waiver P6.9.2 | Process/shadow chưa modelApproved, dữ liệu historian thật chờ X-010; chương dạy bằng màn hình + giới hạn |
-| Procedure FAT mẫu, gói FAT mẫu verify + gói sửa 1 byte, reports mẫu, checklist trống | 16–18 | Chờ P6.9.3 tạo, P6.9.4 đóng bộ | Fixture chương 12–21 thuộc phase viết chương đó |
-| Phụ lục diagnostic/thuật ngữ, đáp án bài tập + số kỳ vọng | Phụ lục B/C/F | Chờ P6.9.3–9.4 | Sinh từ catalog/tutorial khi nội dung đủ 0–21 |
-| PDF tutorial | Toàn bộ | Chờ P6.9.4 | Sinh từ cùng nguồn Markdown khi tutorial đủ bộ |
+| Gói FAT mẫu verify + gói sửa 1 byte, reports mẫu | 18 | Sinh tại chỗ P6.9.3, không commit binary | Chương 18 dạy đóng gói bằng `vcs package build` từ phiên FAT mẫu chương 17, verify ĐẠT, chép gói sửa đúng 1 byte verify LỆCH; report sinh bằng `vcs report build` — file sinh ra phụ thuộc session-id nên không đóng sẵn vào kit, kit đóng procedure + lệnh sinh |
+| Phụ lục diagnostic/thuật ngữ, đáp án bài tập + số kỳ vọng | Phụ lục B/C/F | Đã viết P6.9.3 | Phụ lục B sinh từ catalog `docs/diagnostics.md`, F gom số kỳ vọng đã kiểm từng chương |
+| PDF tutorial | Toàn bộ | Thử P6.9.3, chính thức P6.9.4 | `scripts/build-tutorial-pdf.mjs` sinh từ cùng nguồn Markdown qua Chromium headless, không thêm dependency; bản chính thức đóng trong bộ kit 9.4 |
