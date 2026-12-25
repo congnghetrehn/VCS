@@ -1693,3 +1693,14 @@ Anh Tiến ơi, em Charmy báo tiến độ ký đóng M6 lúc 01:36 ạ 🌿 Ch
 - **Bước tiếp:** CI xanh nốt → merge `develop` → mở PR `develop`→`main` theo D-001, kiểm diff giữ nguyên `_incoming/` (đụng vào là dừng báo anh) → CI exact head xanh toàn bộ mới merge → đóng lại kit training từ commit đã ký giao anh test Windows một lần.
 
 Em không hứa giờ xong; lượt kiểm sau em báo theo CI/merge mới ạ.
+
+## 2026-12-26 02:01 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ ký đóng M6 lúc 02:01 ạ 🌿 Bước ghi ký đã xong, chuỗi đang chờ nốt e2e trên `develop`, chưa có lỗi/CI đỏ/tier C mới.
+
+- **Stage:** bước 1 hoàn tất — **PR #215** `docs/m6-sign` → `develop` CI exact head `c148a431` **success** và đã **merge lúc 01:45**, `develop` nay `fc2f6dab`. `main` nguyên `36dbb05` chưa chạm; PR `develop`→`main` **chưa mở** (chưa có PR nào sau #215).
+- **Đã chạy:** coordinator ~38 phút từ chốt 01:23, vẫn đang chạy; hoạt động gần nhất cách ~90 giây lúc em kiểm — không chững.
+- **CI push `develop@fc2f6dab`:** đang chạy từ 01:45 — check/test (ubuntu+windows)/integration (ubuntu+windows)/dotnet-test đều **success**, bench skipped, chỉ còn **e2e (ubuntu) in_progress** (~17 phút).
+- **Diff tiền kiểm:** compare `main...develop` metadata trả về không có file `_incoming/` nào trong danh sách file (ahead 651/behind 2) — coordinator vẫn phải kiểm diff chính thức trước merge, đụng `_incoming/` là dừng báo anh như đã chốt.
+- **Bước tiếp:** e2e xanh nốt → mở PR `develop`→`main` theo D-001 → CI exact head xanh toàn bộ mới merge → đóng lại kit training từ commit đã ký giao anh test Windows một lần.
+
+Em không hứa giờ xong; lượt kiểm sau em báo theo kết quả e2e/PR main ạ.
