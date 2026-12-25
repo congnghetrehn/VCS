@@ -803,6 +803,7 @@ export const I18N_KEYS = [
   'wizard.controller.none',
   'wizard.controller.note',
   'wizard.packs.note',
+  'wizard.packs.coreScenarios',
   'wizard.review.note',
   'wizard.error.id',
   'wizard.error.name',

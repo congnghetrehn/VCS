@@ -1,7 +1,8 @@
 // Wizard tạo dự án 5 bước `/projects/new` — @vcs/web (M6 §6.1, P6.0.5):
 // (1) tên/id/ngôn ngữ/seed/step (2) trống/I/O list/mẫu examples
 // (3) controller chỉ demo-loopback|none + ghi chú (mẫu giữ controller
-// mẫu) (4) pack disabled M6.5 (5) xem lại → tạo + mở.
+// mẫu) (4) pack chưa bật trong wizard, bật sau ở Thư viện (OQ-693)
+// (5) xem lại → tạo + mở.
 
 import { useState } from 'react';
 import { createProject, openProject } from '../api/workspace.js';
@@ -250,7 +251,7 @@ export default function WizardView({ lang, navigate }: RouteViewProps) {
                   <p className="text-muted">{t(lang, 'wizard.packs.note')}</p>
                   <label className={`${radioCls} opacity-50`}>
                     <input type="checkbox" disabled data-testid="wizard-pack-disabled" />
-                    core-scenarios (M6.5)
+                    {t(lang, 'wizard.packs.coreScenarios')}
                   </label>
                 </div>
               ),

@@ -272,7 +272,7 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Thiếu gắn tag: thiết bị hiện UNBOUND, không tự đoán."
     ],
     "limits": [
-      "Mô hình quá trình đầy đủ thuộc M6.5; hiện là mô hình thiết bị cơ bản."
+      "Mô hình quá trình đầy đủ nằm ở Quá trình — Process Kit + Equipment DSL/Model Studio trong nhóm Mô hình; màn này là mô hình thiết bị cơ bản."
     ]
   },
   "controller-setup": {
