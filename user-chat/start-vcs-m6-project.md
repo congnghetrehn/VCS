@@ -1579,3 +1579,11 @@ Chạy luôn phần tự làm được: sửa compare.tags + e2e GP/audit perf-a
 
 ## 2026-12-25 19:22 +07 — Charmy_03
 Em Mi khởi động gói tự làm chuỗi local không fetch từ develop adb077f1, 3 phase: A sửa compare.tags/ignore pattern treo (mở OQ mới, diagnostic từng pattern + Problems ctx, gate/PR/CI/Windows/merge), B mở lại một phần OQ-690 trên VM (e2e GP1–GP10 + ảnh, audit perf ngưỡng 300ms không hạ/a11y gồm OQ-689 nếu sửa nhỏ được/i18n, Electron .exe vẫn hoãn), C cập nhật tracker/dashboard không re-share + lập docs/acceptance gói đóng M6 trình anh ký (không tự ký/đẩy main). Chỉ dừng tier C/đỏ thật/scope đổi/cổng chặn. Kit Windows chờ bằng chứng anh chạy song song không chặn. Cron tiến độ 25 phút, chững >25 phút báo thẳng.
+
+## 2026-12-25 19:46 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo nhanh tiến độ gói tự làm M6 lúc 19:46 ạ:
+
+- **Stage hiện tại:** Phase A sửa `compare.tags` — implement đã xong, đang **gate độc lập FULL** trên bản sao sạch.
+- **Đã chạy:** coordinator ~24 phút (từ 19:22); gate agent đang chạy ~13,5 phút, hoạt động gần nhất chỉ cách lúc kiểm tra ~5 giây nên chưa có dấu hiệu chững/hang.
+- **Kết quả mới:** commit local trên branch `m6/compare-tags-diagnostic`, tip `3c1c326e`, base `517bd1eb` (head PR #211 đã merge vào develop). Chưa push, chưa mở PR mới; PR gần nhất trên GitHub vẫn là #211. Chưa thấy lỗi, hang hay tier C nào cần anh quyết.
+- **Bước tiếp:** gate FULL xong → push + mở PR → chờ CI/Windows exact head xanh mới merge develop; sau đó mới sang e2e GP1–GP10/audit perf-a11y-i18n, cập nhật tracker/dashboard và lập gói đóng M6 trình anh ký. Main vẫn không chạm, em không tự ký đóng M6 đâu ạ.
