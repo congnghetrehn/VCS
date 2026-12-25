@@ -14,9 +14,9 @@ training offline đầy đủ. **Cổng G6.9 đã được chủ sản phẩm k�
 nêu tại chỗ: Windows thật kit CHƯA CHẠY (`windowsVerified: false`,
 chờ chạy checklist README kit trên máy Windows thật trước phát
 học viên diện rộng), GPU/tablet/rig/dữ liệu thật X chưa, waiver
-OQ-690/G6.7 chưa đóng, G6.6 + OQ-673…688 chờ xác nhận riêng,
-hotfix OQ-691/693/694/695/696 + biến thể checkpoint kit chương 2.
-Chưa đẩy `main` theo D-001.
+OQ-690/G6.7 chưa đóng, G6.6 + OQ-673…688 đã xác nhận 2026-12-25 13:07 +07 (gap giữ nguyên mở),
+hotfix OQ-691/693/694/695/696 + biến thể checkpoint kit chương 2
+(STATE §87 addendum ghi xác nhận G6.6). Chưa đẩy `main` theo D-001.
 
 ## Bản tutorial này khớp với phần mềm nào
 
