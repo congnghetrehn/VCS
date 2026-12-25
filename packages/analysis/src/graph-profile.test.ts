@@ -245,3 +245,144 @@ describe('graph — profile import không phải tham chiếu (HOTFIX 2026-12-24
     expect(preview.files.map((f) => f.file)).toContain('tags/tags.yaml');
   });
 });
+
+describe('graph — profile sổ nguồn + enum equivalence (OQ-694/OQ-695)', () => {
+  const base: ProjectFile[] = [
+    {
+      path: 'vcs.project.yaml',
+      text: 'schemaVersion: 1\nname: Demo\ncontrollers:\n  - id: PLC1\n    mode: builtin\n',
+    },
+    {
+      path: 'plant/equipment.yaml',
+      text: '- id: BC01\n  model: conveyor_simple\n  controller: PLC1\n  signals: {}\n',
+    },
+    {
+      path: 'tags/tags.yaml',
+      text: 'tags:\n  - name: M_RUN\n    type: Bool\n    area: Q\n    controller: PLC1\n',
+    },
+  ];
+
+  it('OQ-694 sources/profiles/*.yaml mapping tên cột + headers → 0 REF-E001, không cạnh mapping', () => {
+    const files: ProjectFile[] = [
+      ...base,
+      {
+        path: 'sources/profiles/io-list-mau.yaml',
+        text: [
+          'name: io-list-mau',
+          'kind: io-list',
+          'format: csv',
+          'headerRow: 1',
+          'firstDataRow: 2',
+          'mapping:',
+          '  tag: Tag',
+          '  equipment: Equipment',
+          '  controller: Controller',
+          'headers: [Tag, Equipment, Controller]',
+          '',
+        ].join('\n'),
+      },
+    ];
+    const g = buildReferenceGraph(files);
+    expect(g.edges.filter((e) => e.file === 'sources/profiles/io-list-mau.yaml')).toEqual([]);
+    expect(danglingFrom(files, 'sources/profiles/io-list-mau.yaml')).toEqual([]);
+    expect(
+      g.entities.some((e) => e.kind === 'file' && e.id === 'sources/profiles/io-list-mau.yaml'),
+    ).toBe(true);
+  });
+
+  it('OQ-694 defaults profile sổ nguồn là giá trị thật: treo REF-E001, rename cập nhật defaults không sửa mapping', () => {
+    const profile = [
+      'name: io-list-mau',
+      'mapping:',
+      '  tag: Tag',
+      '  equipment: Equipment',
+      'defaults:',
+      '  equipment: BC01',
+      '  controller: PLC1',
+      '',
+    ].join('\n');
+    const files: ProjectFile[] = [
+      ...base,
+      { path: 'sources/profiles/io-list-mau.yaml', text: profile },
+    ];
+    const g = buildReferenceGraph(files);
+    expect(
+      g.edges
+        .filter((e) => e.file === 'sources/profiles/io-list-mau.yaml')
+        .map((e) => `${e.to.kind}:${e.to.id}`)
+        .sort(),
+    ).toEqual(['controller:PLC1', 'equipment:BC01']);
+    expect(danglingFrom(files, 'sources/profiles/io-list-mau.yaml')).toEqual([]);
+    const preview = previewRename(files, 'equipment', 'BC01', 'BC09');
+    expect(preview.blocked).toBe(false);
+    const diff = preview.files.find((f) => f.file === 'sources/profiles/io-list-mau.yaml');
+    expect(diff?.newText).toContain('equipment: BC09');
+    expect(diff?.newText).toContain('equipment: Equipment');
+    const dangling = files.map((f) =>
+      f.path === 'sources/profiles/io-list-mau.yaml'
+        ? { ...f, text: f.text.replace('equipment: BC01', 'equipment: KHONG_CO') }
+        : f,
+    );
+    const d = danglingFrom(dangling, 'sources/profiles/io-list-mau.yaml');
+    expect(d).toHaveLength(1);
+    expect(d[0]?.message).toContain('KHONG_CO');
+  });
+
+  it('OQ-694 rename tag trùng tên header "Tag" không sửa profile sổ nguồn', () => {
+    const files: ProjectFile[] = [
+      ...base,
+      {
+        path: 'tags/extra.yaml',
+        text: 'tags:\n  - name: Tag\n    type: Bool\n    area: I\n    controller: PLC1\n',
+      },
+      {
+        path: 'sources/profiles/io-list-mau.yaml',
+        text: 'name: x\nmapping:\n  tag: Tag\n  equipment: Equipment\nheaders: [Tag, Equipment]\n',
+      },
+      { path: 'training/drill.yaml', text: 'steps:\n  - tag: Tag\n' },
+    ];
+    const preview = previewRename(files, 'tag', 'Tag', 'TagRenamed');
+    expect(preview.blocked).toBe(false);
+    expect(preview.files.map((f) => f.file)).not.toContain('sources/profiles/io-list-mau.yaml');
+    expect(preview.files.map((f) => f.file)).toContain('training/drill.yaml');
+  });
+
+  const equivalence = (mode: string, extraInputs = ''): ProjectFile => ({
+    path: 'verify/equivalence/EQ-TUTORIAL.yaml',
+    text: [
+      'schemaVersion: 1',
+      'id: EQ-TUTORIAL',
+      'reference: { kind: recording-trace, recording: rec-1 }',
+      'candidate: { kind: controller, controller: PLC1 }',
+      `inputs: { mode: ${mode}, source: { recording: rec-1 }${extraInputs} }`,
+      'compare: { tags: [M_RUN] }',
+      'acceptance: { minScorePercent: 100 }',
+      '',
+    ].join('\n'),
+  });
+
+  it('OQ-695 equivalence inputs.mode openLoop/closedLoop/openLoopReplay → 0 REF-E001', () => {
+    for (const mode of ['openLoop', 'closedLoop', 'openLoopReplay']) {
+      const files = [...base, equivalence(mode)];
+      expect(danglingFrom(files, 'verify/equivalence/EQ-TUTORIAL.yaml')).toEqual([]);
+    }
+  });
+
+  it('OQ-695 tag treo thật trong inputs equivalence vẫn REF-E001 (chỉ miễn enum mode)', () => {
+    const files = [...base, equivalence('openLoop', ', guard: KHONG_CO_TAG')];
+    const d = danglingFrom(files, 'verify/equivalence/EQ-TUTORIAL.yaml');
+    expect(d).toHaveLength(1);
+    expect(d[0]?.message).toContain('KHONG_CO_TAG');
+    expect(d[0]?.message).not.toContain('openLoop');
+  });
+
+  it('OQ-695 inputs widget ngoài equivalence: expr tag treo vẫn REF-E001 kể cả tên openLoop', () => {
+    const files: ProjectFile[] = [
+      ...base,
+      { path: 'scenarios/demo.yaml', text: 'widgets:\n  - inputs: { mode: openLoop }\n' },
+    ];
+    const d = danglingFrom(files, 'scenarios/demo.yaml');
+    expect(d).toHaveLength(1);
+    expect(d[0]?.message).toContain('openLoop');
+  });
+});

@@ -81,12 +81,17 @@ thực là `AUTH-E001`, vai không đủ quyền là `AUTH-E002`,
 **Giới hạn hiện hành cần biết trước khi hứa với hiện trường:**
 
 - Màn **Môi trường** (`/env`) và **Cài đặt** (`/settings`) ở nhóm
-  Hệ thống hiện là **placeholder chưa có màn thật**: quản trị vai/
-  token hôm nay đi qua nút **Vai trò** trên thanh trên + file
-  `workspace.yaml` do quản trị viên chuẩn bị; chưa có giao diện tạo/
-  thu hồi token trong webapp, và CLI cũng không có lệnh cấp token.
-  Đừng tự chế băm scrypt bằng tay theo trí nhớ — sai định dạng là
-  `AUTH-E004` và khóa cả lớp ngoài cửa.
+  Hệ thống hiện là **placeholder chưa có màn thật**: chưa có giao
+  diện tạo/thu hồi token trong webapp. Đường chính thức hôm nay là
+  CLI `vcs token generate <role>` (bước 3): lệnh sinh token + băm
+  scrypt và in đoạn `workspace.yaml` mẫu, quản trị viên tự dán
+  **hash** vào file rồi khởi động lại server; người dùng nhập token
+  qua nút **Vai trò** trên thanh trên. CLI cố ý không tự ghi
+  `workspace.yaml` — mỗi vai chỉ một hash nên dán đè là xoay token,
+  quyết định thu hồi token cũ thuộc quản trị viên. UI cấp/thu hồi/
+  audit/hạn token vẫn chờ phase quản trị. Đừng tự chế băm scrypt
+  bằng tay theo trí nhớ — sai định dạng là `AUTH-E004` và khóa cả
+  lớp ngoài cửa.
 - Chưa có bản đóng gói Electron/installer (waiver OQ-690), kiểm toán
   cuối perf/a11y/i18n và e2e hành trình GP1–GP10 trọn gói cũng đang
   hoãn theo waiver đó — đừng tuyên bố các cổng này đã đóng khi bàn
@@ -150,7 +155,29 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
    trong `workspace.yaml` (thiếu là `AUTH-E003` từ chối khởi động),
    cặp `VCS_TLS_CERT` + `VCS_TLS_KEY` cho HTTPS, tường lửa chỉ mở
    cổng cần thiết trong mạng hiện trường — và vẫn nhớ token
-   engineer không bao giờ phát cho lớp học.
+   engineer không bao giờ phát cho lớp học. Cấp token từng vai
+   bằng CLI chính thức (chạy trên máy quản trị, không chạy trong
+   buổi học và không chụp màn hình output):
+
+   ```sh
+   pnpm vcs token generate witness
+   ```
+
+   Lệnh in token dạng `vcs_witness_<64 ký tự hex>` **đúng một
+   lần** kèm đoạn mẫu `auth.tokens.witness: "scrypt$…"` và cảnh
+   báo không chia sẻ. Quy trình quản trị viên: (1) sao chép token
+   giao cho đúng người qua kênh riêng; (2) dán đoạn `auth:` mẫu
+   vào `workspace.yaml` ở gốc workspace — chỉ dán **hash**
+   `scrypt$…`, tuyệt đối không dán token thô; nếu file đã có
+   `auth.tokens` thì chỉ thêm/đè dòng của vai đó; (3) khởi động
+   lại server để nạp hash mới; (4) người dùng dán token ở nút
+   **Vai trò** và kiểm vai hiển thị đúng. Vai hợp lệ là
+   `engineer`/`witness`/`instructor`/`trainee`; vai sai lệnh báo
+   lỗi rõ và exit 3, không sinh token. Mất/lộ token: chạy lại
+   lệnh cho vai đó, dán đè hash và khởi động lại — token cũ hết
+   hiệu lực ngay, đó là cách thu hồi duy nhất hiện nay (một hash
+   cho mỗi vai, nên mọi người cùng vai dùng chung một token; cần
+   thu hồi theo từng người thì chờ phase quản trị).
 
 4. Về màn **Dự án** (nhóm Tổng quan). Mỗi thẻ dự án có nút **Mở**,
    **Ghim**, **Đổi tên**, **Nhân bản**, **Xuất zip**, **Lưu trữ**;
@@ -229,13 +256,16 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
    thật cho kịch bản đó chưa được kiểm chứng trong tutorial này.
 
 8. Đọc hai mục cuối nhóm **Hệ thống** để không hứa quá: **Môi
-   trường** và **Cài đặt** hiện là placeholder ghi phase dự kiến +
-   việc tiếp theo, không phải màn quản trị thật; **Giao diện cũ** đi
+   trường** và **Cài đặt** hiện là placeholder chưa có màn riêng,
+   chữ trên màn trỏ đường hiện hành (thanh trạng thái, nút vai trò,
+   CLI `vcs token generate`), không phải màn quản trị thật;
+   **Giao diện cũ** đi
    qua redirect sang route mới của dự án đang mở (bảng redirect 9
    view ở [phụ lục C](phu-luc-c-thuat-ngu.md)), không phải app riêng.
    Quản trị hôm nay gồm đúng những gì chương đã đi qua: nút vai trò/
-   token, `workspace.yaml` do quản trị viên chuẩn bị, màn Dự án,
-   Thư viện packs, CLI và quy trình backup của hiện trường.
+   token, CLI `vcs token generate` + `workspace.yaml` do quản trị
+   viên dán hash, màn Dự án, Thư viện packs, CLI và quy trình
+   backup của hiện trường.
 
 ## Kết quả phải thấy
 
@@ -244,7 +274,9 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
   giải thích sessionStorage + roles-lite không phải xác thực doanh
   nghiệp, ô token trống khi bạn bấm **Hủy**.
 - `pnpm vcs version` in `vcs 0.1.0`; `serve --help` cho thấy mặc
-  định `--host 127.0.0.1`, `--port 4170`.
+  định `--host 127.0.0.1`, `--port 4170`; `pnpm vcs token generate
+  --help` cho thấy cú pháp cấp token theo vai (không chạy sinh
+  token thật trong buổi học).
 - Màn **Dự án** có đủ **Mở/Ghim/Đổi tên/Nhân bản/Xuất zip/Lưu trữ**
   từng thẻ và **Nhập zip/Tạo dự án** phía trên; xuất zip motor-
   interlock ra file có manifest/hash, cảnh báo loại trừ bí mật nếu
@@ -266,7 +298,10 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
   nhưng không duyệt `modelApproved`, trainee chỉ HMI + phiên mình.
 - [ ] Bạn nêu đúng điều kiện LAN: token vai trong `workspace.yaml`
   trước khi bind ngoài loopback (`AUTH-E003`), HTTPS cả cặp cert/
-  key, token không chia sẻ và không nằm trong gói zip/ảnh chụp.
+  key, token không chia sẻ và không nằm trong gói zip/ảnh chụp;
+  bạn mô tả được quy trình `vcs token generate <role>` → giao
+  token kênh riêng → dán hash vào `workspace.yaml` → khởi động
+  lại server, và xoay token bằng cách dán đè hash.
 - [ ] Bạn xuất được zip một dự án, đọc cảnh báo loại trừ bí mật, và
   nêu quy trình backup workspace + thử khôi phục; `packs list` cho
   đúng 8 pack và bạn giải thích ghim `packs.lock.yaml` + chưa PKI.
@@ -276,10 +311,10 @@ vai engineer. Không bước nào trong chương cần token thật hay mở LAN
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | Nút sửa/quản trị ẩn hoặc bấm bị 403 `AUTH-E002` | Vai hiện tại không đủ quyền; menu ẩn chỉ là hiển thị, server ép quyền thật | Kiểm nút **Vai trò**; đăng nhập token vai đúng việc được cấp. Không mượn token engineer để "cho nhanh" |
-| Token bị từ chối `AUTH-E001` | Token sai vai/sai chuỗi, token đã đổi, hoặc dán thừa khoảng trắng | Dán lại đúng token được cấp qua kênh riêng; nếu vẫn lỗi, quản trị viên kiểm `auth.tokens` trong `workspace.yaml` và cấp lại — không gửi token qua chat/ảnh để nhờ kiểm |
+| Token bị từ chối `AUTH-E001` | Token sai vai/sai chuỗi, token đã bị xoay (hash đã dán đè), hoặc dán thừa khoảng trắng | Dán lại đúng token được cấp qua kênh riêng; nếu vẫn lỗi, quản trị viên kiểm `auth.tokens` trong `workspace.yaml`, cấp lại bằng `vcs token generate <role>` + dán đè hash + khởi động lại server — không gửi token qua chat/ảnh để nhờ kiểm |
 | Server không khởi động khi bind LAN, `AUTH-E003` | Bind ngoài loopback nhưng chưa cấu hình token vai nào | Cấu hình token vai trong `workspace.yaml` trước, hoặc bind lại `127.0.0.1`. Đây là chặn an toàn đúng thiết kế |
 | Server dừng nêu lỗi TLS | Đặt một trong `VCS_TLS_CERT`/`VCS_TLS_KEY`, hoặc file cert/key không đọc được/không khớp máy | Đặt cả hai file mkcert đúng máy đích, kiểm quyền đọc; hệ thống cố ý không rơi về HTTP lặng |
-| `AUTH-E004` khi khởi động | `workspace.yaml` sai schema hoặc `auth.tokens.<role>` không phải băm scrypt đúng định dạng (ví dụ dán token thô vào file) | Quản trị viên sửa file theo schema: chỉ lưu băm, không dán token thô. Không tự chế băm bằng tay nếu không có quy trình đã kiểm |
+| `AUTH-E004` khi khởi động | `workspace.yaml` sai schema hoặc `auth.tokens.<role>` không phải băm scrypt đúng định dạng (ví dụ dán token thô vào file) | Quản trị viên sinh lại bằng `vcs token generate <role>` và dán đúng đoạn `auth.tokens.<role>: "scrypt$…"` lệnh in ra; chỉ lưu băm, không dán token thô, không tự chế băm bằng tay |
 | Cảnh báo `AUTH-W001` | Còn dùng `VCS_ADMIN_TOKEN` cũ ánh xạ engineer | Chuyển sang token vai trong `workspace.yaml`; biến cũ sẽ bị bỏ ở bản sau |
 | Không tạo/nhân bản/lưu trữ được dự án | Đang serve trực tiếp một thư mục dự án, hoặc vai không phải engineer | Serve thư mục workspace (chương 2) bằng vai engineer; serve một dự án chỉ để học/chạy dự án đó |
 | Nhập zip bị từ chối `PJ-E012`/`PJ-E013`/`PJ-E014` | Gói không phải gói VCS xuất, nội dung lệch manifest/hash, hoặc entry zip nguy hiểm | Chỉ nhập gói do **Xuất zip**/`vcs workspace export` sinh; gói lệch hash coi như hỏng/bị sửa — lấy lại từ backup, không sửa manifest cho khớp |
@@ -295,8 +330,9 @@ Roles-lite + token băm scrypt + bind localhost mặc định là hàng rào
 vừa đủ cho hiện trường một máy chủ lớp học, với điều kiện người vận
 hành hiểu giới hạn của nó: actor tự khai, không xác thực doanh
 nghiệp, localhost là engineer. Quản trị tốt trong VCS vì thế gồm cả
-việc không hứa quá: chưa màn Cài đặt/Môi trường thật, chưa cấp token
-bằng giao diện, chưa PKI cho pack, chưa Electron/PWA offline độc
+việc không hứa quá: chưa màn Cài đặt/Môi trường thật, cấp token
+bằng CLI chứ chưa có giao diện cấp/thu hồi/audit, chưa PKI cho
+pack, chưa Electron/PWA offline độc
 lập. Nói rõ các giới hạn đó trước buổi FAT/lớp học rẻ hơn nhiều so
 với phát hiện giữa buổi rằng token engineer đã phát cho cả lớp.
 

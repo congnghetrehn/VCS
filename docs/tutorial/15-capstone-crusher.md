@@ -75,17 +75,17 @@ Ba nguyên tắc đọc số trong capstone:
    controller IDLE sau khi **Đặt lại** nếu phiên trước còn dở.
    Mở dock **Problems** và phân loại từng dòng thay vì đọc tổng số
    mù: trạng thái kỳ vọng sau chương 13–14 là **30 warning**
-   allowlist đã biết (23 `CON-W006` + 7 `DR-008`) và tối đa **1
-   error `REF-E001`** dương tính giả nói tag `openLoop` không tồn
-   tại trong `verify/equivalence/EQ-TUTORIAL.yaml` (chương 14 bước
-   5). Không xóa định nghĩa equivalence để Problems đẹp lại: xóa
-   sẽ làm mất bằng chứng và làm cây lệch baseline `tutorial-2`.
+   allowlist đã biết (23 `CON-W006` + 7 `DR-008`) và **0 error** —
+   định nghĩa equivalence `inputs.mode: openLoop` ở chương 14
+   bước 5 không sinh `REF-E001` ở bản hiện hành. Không xóa định
+   nghĩa equivalence để Problems đẹp lại: xóa sẽ làm mất bằng
+   chứng và làm cây lệch baseline `tutorial-2`.
    Nếu còn thấy 2 error `REF-E001` trỏ `scenarios/project.*.yaml`
    với placeholder `${eq}`, bạn chưa thu hồi file copy mẫu ở chương
    13 bước 4 — dừng capstone tại đây, quay lại xử lý theo chương
    13 rồi chạy lại gate/tạo baseline mới theo chương 14, vì xóa
    file sau khi baseline đã khóa sẽ làm cây dirty. Mọi error ngoài
-   hai dạng dương tính giả đã nêu là error thật: ghi nguyên văn
+   dạng placeholder `${eq}` đó là error thật: ghi nguyên văn
    mã/vị trí và kết luận chưa sẵn sàng cho tới khi xử lý xong.
 
 2. Kiểm chặng dữ liệu bằng C&E, không bằng cảm giác "ma trận trông
@@ -300,7 +300,7 @@ Ba nguyên tắc đọc số trong capstone:
 
 | Hạng mục | Số kỳ vọng trên bản sao sau chương 13–14 | Chỗ nhìn |
 |---|---|---|
-| Problems | 30 warning allowlist; tối đa 1 `REF-E001` dương tính giả `openLoop`; 0 error thật | Dock Problems |
+| Problems | 30 warning allowlist; 0 error (equivalence `openLoop` không sinh `REF-E001`) | Dock Problems |
 | C&E bind | 20 cause · 9 effect · 70 cell · 70 BOUND · 0 UNBOUND | `vcs ce status` |
 | Chạy tay FN01 | Sau 30 bước: `FN01_RUN_CMD` + `FN01_RUN_FB` TRUE, rồi Đặt lại về IDLE | Watch/sim bar |
 | Suite đầy đủ | 115 PASS · FAIL/ERROR/UNBOUND/NOT_RUN 0 · sim 545600 ms | Output `vcs test`, run mới nhất ở Runs |
@@ -334,7 +334,7 @@ Ba nguyên tắc đọc số trong capstone:
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| Problems có error ngoài `openLoop`/`${eq}` đã biết | Định nghĩa bản sao đã lệch thật hoặc đang mở nhầm dự án | Kiểm tên dự án, đọc mã/vị trí nguyên văn, xử lý nguyên nhân gốc; capstone kết luận chưa sẵn sàng cho tới khi hết error thật |
+| Problems có error ngoài placeholder `${eq}` chương 13 | Định nghĩa bản sao đã lệch thật hoặc đang mở nhầm dự án | Kiểm tên dự án, đọc mã/vị trí nguyên văn, xử lý nguyên nhân gốc; capstone kết luận chưa sẵn sàng cho tới khi hết error thật |
 | `ce status` BOUND dưới 70 | Bindings C&E thiếu/hỏng sau khi sửa dữ liệu | Quay lại chương 12 đối chiếu ô UNBOUND và lý do; không chạy suite để "xem có sao không" rồi vẫn kết luận đủ |
 | FN01 RUN_FB không lên sau 30 bước | Permissive chưa đóng, force cũ ép ngược, hoặc sim chưa Đặt lại trước khi ghi | Kiểm `ESTOP_OK`/`STOP_FN01`/`START_FN01` TRUE, khối Đang force; Đặt lại rồi làm lại đúng bước 4 |
 | Suite ra 114 thay vì 115 | Bản sao chưa có fixture TUT chương 13 | Bổ sung fixture + validate theo chương 13, chạy lại; hoặc ghi rõ bạn đang capstone trên crusher nguyên trạng và sửa checklist tương ứng |
@@ -393,8 +393,11 @@ xanh; mục 3 suite đầy đủ, mục 4 ô C&E 70 PASS và mục 6 coverage
 chứng minh vẫn chưa đạt vì chưa có run toàn bộ nào persist bằng
 chứng cho 114/115 test và 70 ô — kết luận đúng là chưa sẵn sàng
 dù gate pass, việc tiếp theo là chạy suite bước 5 rồi đọc lại
-coverage/Runs. (3) (a) là dương tính giả đã biết tại commit đóng
-băng: ghi riêng ở mục 1 checklist, không khai tag giả, không xóa
-định nghĩa equivalence. (b) là error thật do gõ sai tên tag: chặn
+coverage/Runs. (3) (a) không còn là kỳ vọng ở bản hiện hành:
+`inputs.mode: openLoop` là enum, bộ quét không sinh `REF-E001`
+cho nó — thấy dòng này nghĩa là đang chạy bản cũ hoặc file đã
+lệch; không khai tag giả, không xóa định nghĩa equivalence, kiểm
+phiên bản + đọc nguyên văn vị trí và chưa kết luận capstone tới
+khi rõ nguyên nhân. (b) là error thật do gõ sai tên tag: chặn
 capstone, sửa tên tag về `START_BC01`, chạy lại test liên quan +
 suite/gate và kiểm baseline trước khi kết luận lại.

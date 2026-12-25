@@ -272,7 +272,7 @@ export const HELP_CONTENT_EN: HelpContent = {
       "Missing tag binding shows UNBOUND; nothing is guessed."
     ],
     "limits": [
-      "Full process models are M6.5; this is basic equipment modelling."
+      "Full process models live in Process — Process Kit + Equipment DSL/Model Studio under Model; this screen is basic equipment modelling."
     ]
   },
   "controller-setup": {

@@ -16,9 +16,9 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 
 ## Tổng số
 
-- Tổng dòng: **280** — route 85, help 76, cli 91, shell 28.
-- Theo loại bao phủ: bài phụ 90, giới hạn đã biết 9, làm theo 136, tra cứu 23, waiver 22.
-- Theo trạng thái (parse thật): đã viết (P6.9.4) **1**, đã viết (P6.9.3) **113**, đã viết (P6.9.2) **115**, đã viết (P6.9.1) **29**, waiver **22** — tổng 280. Không còn dòng dự kiến/một phần.
+- Tổng dòng: **281** — route 85, help 76, cli 92, shell 28.
+- Theo loại bao phủ: bài phụ 91, giới hạn đã biết 9, làm theo 136, tra cứu 23, waiver 22.
+- Theo trạng thái (parse thật): đã viết (P6.9.4) **2**, đã viết (P6.9.3) **113**, đã viết (P6.9.2) **115**, đã viết (P6.9.1) **29**, waiver **22** — tổng 281. Không còn dòng dự kiến/một phần. Dòng CLI thứ 92 (`vcs token generate`) thêm ở hotfix OQ-696 sau ký G6.9, trạng thái ghi theo phase-chương P6.9.4 (chương 21) kèm ghi chú hotfix ở cột cuối.
 - Waiver: 22 dòng, mọi dòng đều có lý do ở cột cuối (placeholder/catch-all chưa có màn thật, Electron/GP/kiểm toán theo OQ-690).
 - Đã viết đủ chương 0–21 + phụ lục A–G: 0/1/12 ở P6.9.1, 2–11 ở P6.9.2, 13–21 + phụ lục B–G ở P6.9.3. P6.9.4: PDF chính thức cùng nguồn, Help topic `tutorial` (bản đồ chương/phụ lục + đường kit/PDF, deep-link anchor trong kit), script đóng bộ kit training + verify giải nén, walkthrough mù toàn tuyến. **G6.9 đã ký 2026-12-25 13:06 +07** (STATE §92; gap Windows thật kit/GPU/tablet/rig/dữ liệu thật X chưa chạy, waiver OQ-690 còn mở).
 
@@ -278,6 +278,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | cli | `vcs packs validate` | Chương 4 — packs list/validate/install/create | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs packs install` | Chương 4 — packs list/validate/install/create | bài phụ | đã viết (P6.9.2) | — |
 | cli | `vcs packs create` | Chương 4 — packs list/validate/install/create | bài phụ | đã viết (P6.9.2) | — |
+| cli | `vcs token generate` | Chương 21 — cấp token vai trò bằng CLI, dán hash vào workspace.yaml | bài phụ | đã viết (P6.9.4) | hotfix OQ-696 sau ký G6.9; UI cấp/thu hồi/audit/hạn token còn chờ phase quản trị |
 | shell | `menu-6-nhom` | Chương 1 — tour Tổng quan/Thiết kế & dữ liệu/Điều khiển & mô phỏng/Kiểm chứng & nghiệm thu/Huấn luyện/Hệ thống | làm theo | đã viết (P6.9.1) | libraries ở Thiết kế, twin ở Điều khiển |
 | shell | `sim-bar` | Chương 1 — Chạy/Tạm dừng/Bước/Đặt lại/Tốc độ, trạng thái IDLE; dùng sâu ở chương 8 | làm theo | đã viết (P6.9.1) | — |
 | shell | `dock-problems` | Chương 1 — Problems 0 error/30 warning, lọc, Tới nguồn | làm theo | đã viết (P6.9.1) | — |
@@ -285,7 +286,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 | shell | `dock-jobs` | Chương 1 — tab Jobs, badge; vận hành sâu chương 21 | làm theo | đã viết (P6.9.1) | — |
 | shell | `status-bar` | Chương 1 — Controller/Comms/Problems/Baseline/Phiên bản/vai trò | làm theo | đã viết (P6.9.1) | — |
 | shell | `command-palette-ctrl-k` | Chương 1 bước 10 — Ctrl+K mở chỉ thấy ~30 mục đầu không tên nhóm; phải gõ lọc, dòng Đi tới … mới hiện nhóm + route ở chi tiết phải | làm theo | đã viết (P6.9.1) | ví dụ đã kiểm thật: gõ Thư viện/HMI workspace/Sinh test/Quy trình FAT |
-| shell | `phim-tat` | Chương 1 — Ctrl+K, phím ? mở Help, Esc đóng panel | làm theo | đã viết (P6.9.1) | phím ? chèn dấu ? vào ô tìm Help (OQ-691), chương 1 dặn xóa; bảng đầy đủ Phụ lục C |
+| shell | `phim-tat` | Chương 1 — Ctrl+K, phím ? mở Help, Esc đóng panel | làm theo | đã viết (P6.9.1) | hotfix OQ-691: phím ? mở Help ô tìm rỗng, Esc trả tiêu điểm về phần tử trước/nút Trợ giúp; bảng đầy đủ Phụ lục C |
 | shell | `help-theo-ngu-canh` | Chương 1 — nút Trợ giúp đúng chủ đề màn hiện tại | làm theo | đã viết (P6.9.1) | deep-link tutorial toàn bộ ở P6.9.4 |
 | shell | `theme-sang-toi-hmi-calm` | Chương 1 — Sáng/Tối/HMI-calm (ISA-101) | làm theo | đã viết (P6.9.1) | screenshot tutorial dùng Sáng |
 | shell | `ngon-ngu-vi-en` | Chương 1 — Tiếng Việt/English trên thanh trên | làm theo | đã viết (P6.9.1) | tutorial tiếng Việt trước, en sau G6.9 |

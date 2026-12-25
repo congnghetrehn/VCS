@@ -12,7 +12,9 @@ import {
   checkHelpContent,
   checkHelpCoverage,
   checkHelpScreenshots,
+  helpFocusRestore,
   normalizeSearchText,
+  shellShortcutAction,
   resolveHelpRoute,
   searchHelp,
   topicForPath,
@@ -158,5 +160,45 @@ describe('Help search', () => {
     expect(resolveHelpRoute('/p/:p/dashboard', 'crusher')).toBe('/p/crusher/dashboard');
     expect(resolveHelpRoute('/p/:p/fat/sessions/:id', 'crusher')).toBeNull();
     expect(resolveHelpRoute('/help', null)).toBe('/help');
+  });
+});
+
+
+describe('phím tắt shell + trả tiêu điểm Help (OQ-691)', () => {
+  it('phím ? ngoài ô nhập → mở Help (App preventDefault theo action này, ô tìm không nhận dấu ?)', () => {
+    expect(shellShortcutAction({ key: '?', targetTagName: 'BODY' })).toBe('help');
+    expect(shellShortcutAction({ key: '?', targetTagName: 'BUTTON' })).toBe('help');
+    expect(shellShortcutAction({ key: '?', targetTagName: null })).toBe('help');
+  });
+
+  it('phím ? khi đang gõ / có modifier / trong HMI designer → không mở HelpPanel', () => {
+    for (const tag of ['INPUT', 'TEXTAREA', 'SELECT']) {
+      expect(shellShortcutAction({ key: '?', targetTagName: tag })).toBeNull();
+    }
+    expect(
+      shellShortcutAction({ key: '?', targetTagName: 'DIV', targetContentEditable: true }),
+    ).toBeNull();
+    expect(shellShortcutAction({ key: '?', ctrlKey: true, targetTagName: 'BODY' })).toBeNull();
+    expect(shellShortcutAction({ key: '?', metaKey: true, targetTagName: 'BODY' })).toBeNull();
+    expect(shellShortcutAction({ key: '?', altKey: true, targetTagName: 'BODY' })).toBeNull();
+    // HMI designer có trợ giúp ? riêng (tự preventDefault + toggle dialog).
+    expect(
+      shellShortcutAction({ key: '?', targetTagName: 'DIV', targetInHmiDesigner: true }),
+    ).toBeNull();
+  });
+
+  it('Ctrl/Cmd+K → palette kể cả khi đang gõ (hành vi hiện hành giữ nguyên)', () => {
+    expect(shellShortcutAction({ key: 'k', ctrlKey: true, targetTagName: 'INPUT' })).toBe('palette');
+    expect(shellShortcutAction({ key: 'K', metaKey: true, targetTagName: 'BODY' })).toBe('palette');
+    expect(shellShortcutAction({ key: 'k', targetTagName: 'BODY' })).toBeNull();
+  });
+
+  it('Esc đóng Help: opener thật → trả opener; opener body/rỗng/đã rời DOM → nút Trợ giúp', () => {
+    expect(helpFocusRestore({ tagName: 'BUTTON', isConnected: true })).toBe('opener');
+    expect(helpFocusRestore({ tagName: 'A', isConnected: true })).toBe('opener');
+    expect(helpFocusRestore({ tagName: 'BODY', isConnected: true })).toBe('help-button');
+    expect(helpFocusRestore({ tagName: 'HTML', isConnected: true })).toBe('help-button');
+    expect(helpFocusRestore({ tagName: 'BUTTON', isConnected: false })).toBe('help-button');
+    expect(helpFocusRestore(null)).toBe('help-button');
   });
 });

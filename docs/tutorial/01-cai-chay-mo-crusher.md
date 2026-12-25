@@ -392,16 +392,13 @@ mọi lệnh.
     hiện tại — Help theo ngữ cảnh — và có ô tìm kiếm theo từ
     khóa/mã diagnostic. Nhấn **Esc** để đóng; tiêu điểm trả về nút
     **Trợ giúp**. Cách mở thứ hai là phím **?** khi không đang gõ
-    trong ô nhập — nhưng biết trước lỗi đã ghi nhận của bản này
-    (OQ-691): nhấn **?** mở panel đồng thời **chèn luôn dấu `?` vào
-    ô tìm kiếm** của panel, nên danh sách kết quả lọc theo "?" và
-    danh sách kết quả lọc theo dấu `?` nên chủ đề của màn hiện tại
-    không còn hiện trong kết quả; **xóa dấu `?` trong ô tìm** (phím
-    Backspace) là thấy lại đúng chủ đề. Mở bằng **?** rồi Esc thì
-    tiêu điểm về thân trang (body), không về nút **Trợ giúp** — chỉ
-    mở bằng nút mới trả tiêu điểm về nút. Học chương này cứ mở bằng
-    nút cho sạch; phím **?** dùng được khi bạn nhớ thao tác xóa dấu.
-    Mục
+    trong ô nhập (và không ở trong HMI designer, nơi có trợ giúp
+    `?` riêng): panel mở với **ô tìm rỗng** và chủ đề của màn hiện
+    tại hiện ngay; **Esc** đóng và trả tiêu điểm về phần tử bạn
+    đang đứng trước khi mở — nếu trước đó tiêu điểm ở thân trang
+    thì về nút **Trợ giúp**. Thử cả hai cách mở để tay quen phím
+    **?**, vì đây là đường tra cứu nhanh nhất khi học các chương
+    sau. Mục
     **Trợ giúp** trong nhóm Hệ thống mở trang Help đầy đủ ba lớp:
     tổng quan bản đồ tính năng, workflow từng bước, contextual theo
     màn/trạng thái. Tutorial bạn đang đọc là tuyến học dài; Help là
@@ -474,8 +471,9 @@ Problems; FAT thật cũng đọc Problems theo đúng kỷ luật này.
 - [ ] Bạn chỉ được Thư viện ở nhóm Thiết kế & dữ liệu, 3D Twin ở
   nhóm Điều khiển & mô phỏng (cuộn menu trái hoặc gõ lọc trong
   Ctrl+K), và mở/đóng được dock Problems, Event log, Jobs, command
-  palette Ctrl+K, Help bằng nút **Trợ giúp**; bạn biết phím **?**
-  chèn dấu `?` vào ô tìm Help và cách xóa nó (OQ-691).
+  palette Ctrl+K, Help bằng nút **Trợ giúp** và phím **?** (ô tìm
+  rỗng, chủ đề màn hiện tại hiện; Esc trả tiêu điểm về nút Trợ
+  giúp/phần tử trước khi mở).
 
 ## Nếu không giống hình
 

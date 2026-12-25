@@ -68,13 +68,14 @@ Bốn lớp đừng trộn:
 
 Quyền và mạng: mặc định server bind `127.0.0.1`, vai
 `engineer (localhost)` không cần token. Mở ra LAN là quyết định
-triển khai riêng: đặt token quản trị qua biến môi trường
-`VCS_ADMIN_TOKEN`, HTTPS qua cặp `VCS_TLS_CERT` + `VCS_TLS_KEY`
-(thiếu/sai một trong hai thì server dừng nêu lỗi, không rơi xuống
-HTTP im lặng), và phân vai engineer/instructor/trainee/witness ép ở
-server (vai chỉ xem bấm nút ghi sẽ bị chặn 403, không phải chỉ mờ
-nút). Kit offline chương 1 cố ý chỉ nghe localhost — đừng sửa
-launcher để mở LAN.
+triển khai riêng: cấp token từng vai bằng CLI `vcs token generate
+<role>`, dán hash scrypt vào `workspace.yaml` (chương 21; biến cũ
+`VCS_ADMIN_TOKEN` đã deprecated), HTTPS qua cặp `VCS_TLS_CERT` +
+`VCS_TLS_KEY` (thiếu/sai một trong hai thì server dừng nêu lỗi,
+không rơi xuống HTTP im lặng), và phân vai
+engineer/instructor/trainee/witness ép ở server (vai chỉ xem bấm
+nút ghi sẽ bị chặn 403, không phải chỉ mờ nút). Kit offline chương
+1 cố ý chỉ nghe localhost — đừng sửa launcher để mở LAN.
 
 ## Làm theo từng bước
 

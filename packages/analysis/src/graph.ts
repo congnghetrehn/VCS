@@ -353,7 +353,21 @@ function scanNode(
     if (k === 'inputs' && isMap(value)) {
       for (const entry of mapEntries(value)) {
         const v = scalarInfo(entry.value);
-        if (v !== null) b.exprEdges(from, `${viaPrefix}.inputs.${entry.key.value}`, file, v);
+        if (v === null) continue;
+        // OQ-695: inputs.mode của định nghĩa equivalence
+        // (verify/equivalence/*.yaml) là enum openLoop/closedLoop
+        // (dạng tắt openLoopReplay), không phải expr/tên tag — miễn
+        // đúng trường enum này; entry inputs khác vẫn quét expr như
+        // widget HMI nên tag treo thật vẫn REF-E001.
+        if (
+          viaPrefix === 'file' &&
+          entry.key.value === 'mode' &&
+          /^verify\/equivalence\/[^/]+\.ya?ml$/.test(file) &&
+          (v.value === 'openLoop' || v.value === 'closedLoop' || v.value === 'openLoopReplay')
+        ) {
+          continue;
+        }
+        b.exprEdges(from, `${viaPrefix}.inputs.${entry.key.value}`, file, v);
       }
       continue;
     }
@@ -775,6 +789,10 @@ function classify(path: string): string {
   // subtree đó ở switch dưới.
   if (/^io\/ce-profile\.ya?ml$/.test(path)) return 'ceProfile';
   if (/^io\/import-profile\.ya?ml$/.test(path)) return 'importProfile';
+  // OQ-694: profile sổ nguồn (sources/profiles/<id>.yaml) cùng lớp hồ
+  // sơ import — mapping/headers là tên cột, defaults là giá trị thật
+  // (quét đúng subtree defaults ở switch dưới, rename cập nhật defaults).
+  if (/^sources\/profiles\/[^/]+\.ya?ml$/.test(path)) return 'importProfile';
   if (/^plc\/.*\.scl$/i.test(path)) return 'scl';
   if (/\.(ya?ml|json)$/.test(path)) return 'generic';
   return 'ignore';

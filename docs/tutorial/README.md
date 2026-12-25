@@ -95,7 +95,7 @@ G Changelog tutorial + tương thích phiên bản.
 | 19 | [3D twin read-only](19-twin-3d.md) | Đã viết (P6.9.3) |
 | 20 | [Đào tạo instructor/trainee](20-dao-tao.md) | Đã viết (P6.9.3) |
 | 21 | [Vận hành và quản trị](21-van-hanh-quan-tri.md) | Đã viết (P6.9.3) |
-| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 280 dòng, kiểm bằng script `check:tutorial` |
+| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 281 dòng (hotfix OQ-696 thêm CLI token), kiểm bằng script `check:tutorial` |
 | B | [Tra diagnostic theo nhóm](phu-luc-b-diagnostic.md) | Đã viết (P6.9.3) |
 | C | [Thuật ngữ, phím tắt, taxonomy menu](phu-luc-c-thuat-ngu.md) | Đã viết (P6.9.3) |
 | D | [Checklist dự án thật](phu-luc-d-checklist-du-an-that.md) | Đã viết (P6.9.3) |
@@ -106,8 +106,9 @@ G Changelog tutorial + tương thích phiên bản.
 Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết,
 đã được duyệt giọng 2026-12-25; chương 2–11 viết ở P6.9.2,
 chương 13–21 + phụ lục B–G viết ở P6.9.3 theo cùng khuôn — đủ
-tuyến 0–21. Ma trận bao phủ 280 dòng: đã viết P6.9.4 **1** (Help
-topic `tutorial`), đã viết P6.9.3 **113**, đã viết P6.9.2 **115**,
+tuyến 0–21. Ma trận bao phủ 281 dòng: đã viết P6.9.4 **2** (Help
+topic `tutorial` + CLI `vcs token generate` hotfix OQ-696), đã
+viết P6.9.3 **113**, đã viết P6.9.2 **115**,
 đã viết P6.9.1 **29**, waiver **22** (parse thật từ ma trận, kiểm
 bằng `check:tutorial`); không còn dòng dự kiến/một phần. PDF chính
 thức sinh từ cùng nguồn Markdown bằng

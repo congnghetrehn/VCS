@@ -26,3 +26,32 @@ describe('i18n t()', () => {
     expect(Object.keys(en)).toHaveLength(I18N_KEYS.length);
   });
 });
+
+describe('chữ hẹn phase đã qua (OQ-693)', () => {
+  const stale =
+    /M6\.[0-9]|P6\.[0-9]\.[0-9]|đến ở M|chưa bật được ở phase|Tạm dùng|arrive in|in this phase|This phase only|meanwhile|phase này chỉ|cổng chặn ở/;
+
+  it('note wizard controller/pack là mô tả hiện hành, trỏ màn thật (vi/en)', () => {
+    for (const dict of [vi, en]) {
+      expect(dict['wizard.controller.note']).not.toMatch(stale);
+      expect(dict['wizard.controller.note']).toContain('Controller');
+      expect(dict['wizard.packs.note']).not.toMatch(stale);
+      expect(dict['wizard.packs.coreScenarios']).not.toMatch(stale);
+      expect(dict['wizard.packs.coreScenarios']).toContain('core-scenarios');
+    }
+    expect(vi['wizard.packs.note']).toContain('Thư viện');
+    expect(en['wizard.packs.note']).toContain('Libraries');
+  });
+
+  it('shell.next.* placeholder không hẹn phase đã qua, trỏ mục menu thật', () => {
+    for (const key of I18N_KEYS.filter((k) => k.startsWith('shell.next.'))) {
+      expect(vi[key], `vi ${key}`).not.toMatch(stale);
+      expect(en[key], `en ${key}`).not.toMatch(stale);
+    }
+  });
+
+  it('verify.coverage.subtitle không hẹn cổng chặn phase đã qua', () => {
+    expect(vi['verify.coverage.subtitle']).not.toMatch(stale);
+    expect(en['verify.coverage.subtitle']).not.toMatch(stale);
+  });
+});

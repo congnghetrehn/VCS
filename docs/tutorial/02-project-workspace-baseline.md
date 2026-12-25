@@ -55,11 +55,12 @@ kiểm chứng là đóng băng một trạng thái chưa biết đúng sai — 
 
 Giới hạn bằng chứng của chương: tạo/nhân bản/lưu trữ dự án là thao
 tác quản lý file trong workspace của bạn, không phải bằng chứng FAT.
-Wizard tạo dự án hiện chỉ có controller **demo-loopback** hoặc
-**không controller**; chữ trên wizard còn nhắc phase cũ ("cấu hình ở
-Controller workspace M6.5", "Pack dữ liệu đến ở M6.5") — đó là chữ
-giao diện chưa cập nhật, thực tế controller thật học ở chương 6 và
-pack bật ở **Thư viện** chương 4.
+Wizard tạo dự án chỉ chọn controller **demo-loopback** hoặc
+**không controller** và chưa bật pack ngay khi tạo — đúng như chữ
+trên wizard ghi: controller thật (SoftPlc/PLCSIM/S7/OPC UA/Modbus)
+cấu hình sau khi tạo dự án ở các mục **Controller** trong menu trái
+(chương 6), pack dữ liệu cài/bật sau ở mục **Thư viện** (Library
+Manager, chương 4).
 
 ## Làm theo từng bước
 
@@ -70,7 +71,11 @@ workspace bản sao để không sửa `examples/` gốc — chép ba thư mục
 `vcs-workspace/` cạnh mã nguồn. Đường kit: dừng server cũ rồi
 double-click `chay-workspace.bat` (workspace trống trong kit; các
 thẻ dự án mẫu sẽ không có sẵn, bạn tạo dự án ở bước 4 rồi mở crusher
-bằng `chay-crusher.bat` khi cần tuyến chính).
+bằng `chay-crusher.bat` khi cần tuyến chính). Đường kit bỏ qua
+bước 1–3 và 7 (không thẻ mẫu/crusher trong workspace trống để mở
+hay quay lại): làm bước 4–6 tạo `tutorial-import`, rồi bước 8 đọc
+baseline trên chính `tutorial-import` (banner/màn baseline của dự
+án đó, bỏ phần CLI song song của bước 8).
 
 1. Chạy server phục vụ workspace (mã nguồn):
 
@@ -130,8 +135,10 @@ bằng `chay-crusher.bat` khi cần tuyến chính).
    **Tiếp**. Bước 3 **Controller**: chọn **Demo loopback
    (BTN_START → LAMP_RUN, chạy ngay)** — dự án trống này có sẵn hai
    tag demo đó, chương 3 sẽ thấy chúng trong diff import. Bấm
-   **Tiếp**. Bước 4 **Pack**: wizard ghi pack chưa bật được ở phase
-   này (chữ cũ, xem mục Khái niệm) — không chọn gì, bấm **Tiếp**.
+   **Tiếp**. Bước 4 **Pack**: wizard ghi chưa bật pack ngay khi tạo
+   dự án, tạo xong vào mục **Thư viện** để cài/bật pack như
+   `core-scenarios` (ô chọn `core-scenarios — bật sau ở Thư viện`
+   đang khóa đúng như vậy) — không chọn gì, bấm **Tiếp**.
 
 6. Bước 5 **Xem lại** phải ghi đúng: Id `tutorial-import`, Tên
    `Tutorial Import`, Mẫu `empty`, Controller `demo-loopback`,
@@ -194,6 +201,12 @@ bằng `chay-crusher.bat` khi cần tuyến chính).
 
 ## Checkpoint
 
+Tick đúng biến thể theo đường bạn học — hai đường cho cùng khái
+niệm project/workspace/baseline nhưng trạng thái ban đầu khác nhau
+(mã nguồn có sẵn 3 thẻ mẫu, kit là workspace trống).
+
+**Đường mã nguồn** (workspace bản sao 3 dự án mẫu):
+
 - [ ] Bạn serve được workspace và nêu được khác biệt với serve một
   dự án ở chương 1 (dòng sẵn sàng, nút quản lý mở khóa).
 - [ ] Thẻ Crusher Sequence ghi **Đang mở** sau bước 3 và thanh trạng
@@ -203,6 +216,29 @@ bằng `chay-crusher.bat` khi cần tuyến chính).
   khi thao tác.
 - [ ] Bạn chỉ được chỗ tạo baseline và giải thích vì sao chưa tạo ở
   chương này; CLI `baseline list` in `dirty: noBaseline`.
+
+**Đường kit** (workspace trống qua `chay-workspace.bat`):
+
+- [ ] Bạn chạy `chay-workspace.bat`, trình duyệt mở
+  `http://127.0.0.1:4170` ở màn **Dự án** của workspace trống:
+  không có thẻ Crusher/Hello/Motor mẫu, không thông báo khóa quản
+  lý, nút **Tạo dự án**/**Nhập zip** dùng được — bạn nêu được khác
+  biệt với `chay-crusher.bat` chương 1 (serve trực tiếp một dự án,
+  quản lý bị khóa).
+- [ ] Bạn tạo `tutorial-import` bằng wizard đúng bước 4–6 (Trống,
+  Demo loopback, Pack để nguyên ghi chú bật sau ở **Thư viện**):
+  Dashboard của nó ghi tags **2** (BTN_START, LAMP_RUN), Problems
+  `0 error · 0 warning`, banner **Chưa có baseline hiện hành**;
+  thẻ `tutorial-import` xuất hiện ở màn Dự án khi quay lại.
+- [ ] Bạn chỉ được chỗ tạo baseline trên banner/màn baseline của
+  `tutorial-import` và giải thích vì sao chưa tạo ở chương này
+  (chưa gate xanh — chương 14/16); không bấm **Tạo + khóa
+  baseline**.
+- [ ] Khi chương sau cần tuyến chính crusher, bạn dừng server
+  workspace rồi chạy `chay-crusher.bat`, kiểm thanh trạng thái
+  `Dự án: Crusher Sequence`, `Problems: 0 error · 30 warning`
+  trước khi thao tác; bạn kiểm tên dự án trên thanh trạng thái
+  mỗi lần đổi launcher.
 
 ## Nếu không giống hình
 

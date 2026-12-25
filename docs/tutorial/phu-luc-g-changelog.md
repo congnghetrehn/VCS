@@ -16,7 +16,9 @@ chờ chạy checklist README kit trên máy Windows thật trước phát
 học viên diện rộng), GPU/tablet/rig/dữ liệu thật X chưa, waiver
 OQ-690/G6.7 chưa đóng, G6.6 + OQ-673…688 đã xác nhận 2026-12-25 13:07 +07 (gap giữ nguyên mở),
 hotfix OQ-691/693/694/695/696 + biến thể checkpoint kit chương 2
-(STATE §87 addendum ghi xác nhận G6.6). Chưa đẩy `main` theo D-001.
+đã làm sau ký (hàng lịch sử dưới; STATE §93) — kit đóng 25/12 cũ
+hơn docs/code ở các điểm đó, chờ đóng lại kit đợt sau. Chưa đẩy
+`main` theo D-001.
 
 ## Bản tutorial này khớp với phần mềm nào
 
@@ -26,7 +28,7 @@ hotfix OQ-691/693/694/695/696 + biến thể checkpoint kit chương 2
 | Commit đóng băng số liệu/giao diện | `14d227ddb1fb26ffdccab29b4554e168539e6f58` (P6.7.1, menu 6 nhóm) |
 | Ngôn ngữ | Tiếng Việt là bản chuẩn; thư mục `en/` mới là khung, dịch sau cổng G6.9 khi bản Việt ổn định |
 | Đường chạy học | Mã nguồn + Node 22/pnpm 10 (chương 1) và bộ training offline đầy đủ đã đóng P6.9.4 (`vcs-training-kit-<ngày>.zip`: webapp + tutorial Markdown/PDF + 4 project mẫu + `training-data/` + `MANIFEST.yaml`; Windows thật CHƯA CHẠY khi đóng, `windowsVerified: false`); kit webapp đóng 2026-12-24 từ develop `535e471` chỉ là tiền thân chỉ-webapp, không học bằng kit cũ (chương 1 phân biệt) |
-| Ma trận bao phủ | 280 dòng (route 85, help 76 gồm topic `tutorial` P6.9.4, cli 91, shell 28), waiver 22 có lý do; kiểm bằng `check:tutorial` |
+| Ma trận bao phủ | 281 dòng (route 85, help 76 gồm topic `tutorial` P6.9.4, cli 92 gồm `vcs token generate` hotfix OQ-696, shell 28), waiver 22 có lý do; kiểm bằng `check:tutorial` |
 | Screenshot | Theme Sáng, tiếng Việt, 1440×900, Chromium headless swiftshader từ server thật; không phải GPU/tablet/rig thật |
 
 Chạy commit khác commit đóng băng thì nhãn menu, số Problems, số
@@ -42,6 +44,7 @@ tutorial sai.
 | P6.9.2 (2026-12-25) | Chương 2–11 theo cùng khuôn, số kiểm chạy thật; fixture training-data chương 3, 6, 10, 11 + manifest; nhánh kit zip trong chương 1, mở rộng thành bộ training offline trọn gói (đóng ở P6.9.4); OQ-692 (đóng gói kit), OQ-693 (chữ wizard cũ), OQ-694 (`REF-E001` profile sổ nguồn) | Đã merge PR #207; kit đầy đủ đóng ở P6.9.4 |
 | P6.9.3 (2026-12-25) | Chương 13–21 + phụ lục B–G: kiểm chứng/capstone/FAT/gói (13–18), twin/đào tạo/vận hành (19–21), diagnostic/thuật ngữ/checklist/CLI/đáp án/changelog (B–G); fixture training-data chương 13, 14, 15, 16, 20 + manifest 18 mục; phụ lục F đủ số kỳ vọng 0–21; PDF build thử cùng nguồn; OQ-695 (REF-E001 enum openLoop), OQ-696 (chưa UI/CLI cấp token) | Đã merge PR #208, develop `1ad9a879`; gate FULL bắt 3 lỗi docs đã sửa + delta PASS |
 | P6.9.4 (2026-12-25) | PDF chính thức cùng nguồn Markdown (`scripts/build-tutorial-pdf.mjs`) + Help topic `tutorial` vi/en (bản đồ 0–21/phụ lục, deep-link anchor PDF/Markdown trong kit, route `/help` thật) + script đóng bộ kit training đầy đủ `scripts/package-training-kit.mjs` (webapp + node.exe/.bat + tutorial MD/PDF + 4 project mẫu + `training-data/` + README checklist + `MANIFEST.yaml` SHA256 từng phần; `--verify` giải nén sạch kiểm cấu trúc/checksum/tham chiếu; Windows thật CHƯA CHẠY, `windowsVerified: false`) + chương 1/README/phụ lục G hết trạng thái chờ + luật cập nhật tutorial sau mỗi cổng Gx ghi quy ước phase ở README tutorial + walkthrough mù toàn tuyến 0–21 ở gate | Đã merge PR #209, develop `984fde3d`; **G6.9 chủ sản phẩm ĐÃ KÝ 2026-12-25 13:06 +07** (STATE §92) với gap Windows thật kit/GPU/tablet/rig/dữ liệu thật X chưa chạy; waiver OQ-690 còn mở (G6.7 chưa đóng), G6.6 chờ xác nhận riêng, chưa đẩy main |
+| Hotfix OQ-691/693/694/695/696 (2026-12-25, sau ký G6.9) | Phím `?` mở Help ô tìm rỗng + Esc trả tiêu điểm đúng (chương 1, phụ lục C); chữ wizard/shell placeholder/coverage hết hẹn phase đã qua (chương 2); profile sổ nguồn + enum equivalence hết `REF-E001` giả (chương 3/14/15, phụ lục B/F); CLI `vcs token generate <role>` cấp token chính thức, OQ-696 đóng một phần — UI cấp/thu hồi/audit/hạn + HTTPS D-016 còn chờ phase quản trị (chương 6/21, phụ lục E, ma trận CLI 91→92); checkpoint chương 2 thêm biến thể đường kit | Docs/code đã sửa kèm regression test; **kit `vcs-training-kit-2026-12-25.zip` đóng trước hotfix nên cũ hơn** ở chương 1/2/3/14/15/21 + phụ lục B/C/E/F/G, chữ wizard/Help và CLI token chưa có trong `vcs.bat` của kit — đóng lại kit đợt sau trước phát học viên diện rộng, cùng checklist Windows thật còn chờ |
 
 Waiver còn hiệu lực liên quan tutorial/vận hành: **OQ-690** hoãn e2e
 hành trình GP1–GP10 trọn gói, kiểm toán cuối perf/a11y/i18n và spike
@@ -50,12 +53,12 @@ hoặc trước đóng M6/đẩy main. Các giới hạn dữ liệu thật còn
 nêu tại chỗ trong chương: X-010 historian, X-011 mô hình 3D, X-012
 mẫu SCADA, OQ-684 (khai cố ý không gán/namespace scenarios), OQ-685
 (lịch sử rotate server), OQ-688 (witness đọc nội dung pack), OQ-689
-(a11y menu disabled/drawer), OQ-691 (phím `?` chèn dấu vào ô tìm
-Help), OQ-693 (chữ wizard cũ), OQ-694/OQ-695 (`REF-E001` dương
-tính giả profile sổ nguồn/enum `openLoop` — chương 14/15 dạy phân
-biệt, cấm khai tag giả), OQ-696 (chưa UI/CLI cấp token vai trò —
-chương 17/21 ghi giới hạn). OQ-692 (đóng gói kit training) đã
-đóng ở P6.9.4; Windows thật kit chờ chạy máy thật.
+(a11y menu disabled/drawer). OQ-691/693/694/695 đã đóng ở đợt
+hotfix sau ký G6.9; OQ-696 đóng một phần bằng CLI `vcs token
+generate` — UI cấp/thu hồi/audit/hạn token + HTTPS LAN D-016 còn
+mở chờ phase quản trị (chương 21). OQ-692 (đóng gói kit training)
+đã đóng ở P6.9.4; Windows thật kit chờ chạy máy thật và kit đóng
+lại sau hotfix trước phát học viên diện rộng.
 
 ## Luật cập nhật tutorial sau mỗi cổng Gx
 

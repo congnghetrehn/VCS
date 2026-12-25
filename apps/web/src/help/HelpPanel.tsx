@@ -10,6 +10,7 @@ import { inputClassName } from '../ui/Field.js';
 import { loadHelpContent } from './content.js';
 import {
   HELP_TOPICS,
+  helpFocusRestore,
   resolveHelpRoute,
   searchHelp,
   topicForPath,
@@ -56,7 +57,19 @@ export function HelpPanel({
     return () => {
       alive = false;
       document.removeEventListener('keydown', onKey);
-      if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+      // OQ-691: mở bằng phím ? khi focus ở body thì opener là body —
+      // trả tiêu điểm về nút Trợ giúp thay vì body; opener thật còn
+      // trong DOM thì trả về đúng opener.
+      const opener = openerRef.current;
+      if (
+        opener instanceof HTMLElement &&
+        helpFocusRestore({ tagName: opener.tagName, isConnected: opener.isConnected }) ===
+          'opener'
+      ) {
+        opener.focus();
+      } else {
+        document.querySelector<HTMLElement>('[data-testid="shell-help-open"]')?.focus();
+      }
     };
   }, [open, lang, pathname]);
 
