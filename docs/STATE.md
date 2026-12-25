@@ -249,7 +249,7 @@
 - [93. Hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2 (2026-12-25, sau ký G6.9, chờ gate độc lập)](#93-hotfix-oq-691693694695696--checkpoint-kit-chương-2-2026-12-25-sau-ký-g69-chờ-gate-độc-lập)
 - [94. Phase A compare.tags/ignore pattern treo (OQ-697) (2026-12-25, implementer xong, chờ gate độc lập)](#94-phase-a-comparetagsignore-pattern-treo-oq-697-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 - [95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, gate FULL FAIL hẹp GP6 → fixer → delta PASS, G6.7 chưa đóng)](#95-p672-gp1gp10--kiểm-toán-perfa11yi18n-2026-12-25-gate-full-fail-hẹp-gp6--fixer--delta-pass-g67-chưa-đóng)
-- [96. Gói đóng M6 trình ký (2026-12-25, chờ anh Tiến quyết A/B/C, chưa ký, chưa đẩy main)](#96-gói-đóng-m6-trình-ký-2026-12-25-chờ-anh-tiến-quyết-abc-chưa-ký-chưa-đẩy-main)
+- [96. Gói đóng M6 ĐÃ KÝ (2026-12-26 01:23 +07, waiver Electron + gap ghi rõ)](#96-gói-đóng-m6-đã-ký-2026-12-26-0123-07-waiver-electron--gap-ghi-rõ)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -455,6 +455,7 @@ Chỉ liệt kê **ID** (chi tiết ở `docs/OWNER-INBOX.md`; câu hỏi/ giả
 | M3        | docs/acceptance/M3.md | 2026-12-01 | Tiến | 8/10 docs/specs/M3-test-automation-spec.md/§12.4 ĐẠT (G3, PR #68 9096e8e); #6 vùng notBefore chưa tô trên chart, #7 junit.xml không hợp lệ XSD (50 lỗi); gap bench closedloop VM 919–962 < 1000 (implementer đo cùng code 1273–1366 PASS, không hạ ngưỡng); 2 mutant thiếu test chấp nhận sống (M-CONST-OB1-24-1, M-EDGE-FB_Motor-39-1); R-011–R-016 đã duyệt (B1–B77, B65/B66 giữ tier B); X-004 giữ mặc định B; OQ-407/408/409 giữ B27/B28; message observe theo Bảng 2; còn mở (không chặn ký): OQ-407/408/409 (sửa spec sau), OQ-400 (phase riêng), T-003/T-004 |
 | M4        | docs/acceptance/M4.md | 2026-12-02 | Tiến | 11/13 docs/specs/M4-comms-and-hmi-spec.md/§17 ĐẠT (G4, PR #82 eabadfb); #2 (UaExpert) + #9 (màn hình crusher-sequence) CHƯA ĐẠT — chấp nhận ký với gap (kiểm tay UaExpert sau ở FAT; màn hình crusher-sequence tạo ở phase sau); gap bench closedloop VM P4.8/P4.9 920–985 < 1000 (nhiễu tải, develop cùng cửa sổ cũng FAIL; G4 đo 1286 PASS lúc máy yên, không hạ ngưỡng); flake họ docs/open-questions.md/OQ-055 chấp nhận ngoại lệ (adapter batch-write + manager.test.ts:605 timeout, ngưỡng không hạ); R-017 đã duyệt (121 điểm tier B, B1–B12 + OQ-410–419); X-005 giữ fixture tổng hợp; C3 dùng Phụ lục B; C5 kiểm ở FAT; §14 chưa đo (Modbus perf, adapter step(), HMI 500 widget) — đo ở phase sau; còn mở (không chặn ký): X-005 (dữ liệu thật), T-003/T-004, OQ-400 (phase riêng) |
 | M5        | docs/acceptance/M5.md | 2026-12-16 | Tiến | 7/11 ĐẠT, 2 một phần, 2 chưa (#4 importer dữ liệu thật, #6 demo mode-B) — chủ sản phẩm chốt A hết 2026-12-16: ký với gap ghi rõ, chấp nhận E06/E07 DIFF timer, hoãn V19; conformance V21 12/14 PASS |
+| M6        | docs/acceptance/M6.md | 2026-12-26 01:23 +07 | Tiến | **ĐÃ KÝ** — anh Tiến chốt nguyên văn: "A: Ký đóng M6 với waiver Electron + gap ghi rõ, em ghi STATE §8/§96 rồi PR develop→main CI xanh merge"; ký với waiver Electron + gap ghi rõ: G6.7 đóng theo waiver phần còn lại docs/open-questions.md/OQ-690 (Electron `.exe`/ký số **CHƯA làm**, hoãn phase đóng gói sau M6), GP7 FAIL một phần docs/open-questions.md/OQ-698, kit training Windows thật CHƯA CHẠY + đóng lại kit bản M6 đã ký chờ Windows thật, GPU/tablet/rig/dữ liệu thật X chưa, docs/open-questions.md/OQ-684/685/688/696 phần mở/699/700/701/702/703 còn mở, P6.6.4 chưa duyệt (gap đầy đủ docs/acceptance/M6.md + docs/STATE.md/§96, không OQ nào tự đóng bởi chữ ký này); sau commit ghi ký vào `develop` mới PR `develop` → `main` theo docs/OWNER-INBOX.md/D-001, CI xanh mới merge |
 
 ## 9. Ghi chú (10 dòng — đọc & nội hóa, 2026-11-24)
 
@@ -10016,7 +10017,9 @@ Spec golden mới vào CI thường —
 thời gian e2e tăng ~8–57s/spec + khởi động server, gate chú ý
 flake tải VM (alarm/trend timing GP5, twin swiftshader GP10).
 
-## 96. Gói đóng M6 trình ký (2026-12-25, chờ anh Tiến quyết A/B/C, chưa ký, chưa đẩy main)
+## 96. Gói đóng M6 ĐÃ KÝ (2026-12-26 01:23 +07, waiver Electron + gap ghi rõ)
+
+**ĐÃ KÝ 2026-12-26 01:23 +07.** Anh Tiến chốt nguyên văn: "A: Ký đóng M6 với waiver Electron + gap ghi rõ, em ghi STATE §8/§96 rồi PR develop→main CI xanh merge". G6.7 đóng theo waiver phần còn lại docs/open-questions.md/OQ-690 — Electron `.exe`/ký số **CHƯA làm**, hoãn sang phase đóng gói sau M6, không ghi là đã làm. Gap ghi trong mục này và docs/acceptance/M6.md giữ nguyên đầy đủ; chữ ký này không tự đóng OQ/gap nào. Bước tiếp: commit ghi ký này vào `develop`, rồi PR `develop` → `main` theo docs/OWNER-INBOX.md/D-001, CI xanh mới merge; kit đóng lại bản M6 đã ký (gộp lệch Phase A/B + ghi ký) chờ chạy Windows thật trước phát học viên diện rộng.
 
 Anh Tiến chốt 2026-12-25 19:22 +07 "…xong trình gói đóng M6"
 (docs/STATE.md/§94–§95). Phase A merge PR #212 `a011ab50`
@@ -10029,8 +10032,7 @@ milestone `docs/acceptance/M{n}.md` như M0–M5 ở §8; hồ sơ cổng
 `develop` sau PR #213, kiểm `gh api`, không fetch/clone).
 
 Nội dung gói: bảng cổng G6.0–G6.6 + G6.9 đã xác nhận/ký
-(G6.9 ký 2026-12-25 13:06, G6.6 xác nhận 13:07), **G6.7 chưa
-đóng** — GP 9/10 PASS, GP7 FAIL một phần OQ-698, perf median
+(G6.9 ký 2026-12-25 13:06, G6.6 xác nhận 13:07), **G6.7 lúc trình chưa đóng, nay đóng theo waiver Electron khi ký M6 (Electron CHƯA làm)** — GP 9/10 PASS, GP7 FAIL một phần OQ-698, perf median
 gate 193/181ms, axe 17/17 0 serious/critical OQ-700, i18n
 2861 khóa OQ-699/701, OQ-689 đóng, OQ-702/703 mở, Electron
 `.exe`/ký số vẫn hoãn phần còn lại waiver OQ-690; tổng kết
@@ -10046,21 +10048,22 @@ trọng 684/685/688/696 phần mở/699/700/701/702/703 + cụm
 OQ-476…507/OQ-613…657 chưa xác nhận cổng riêng + pre-M6 mở
 một phần, D-017/D-018/D-021 đang mở, P6.6.4 chưa duyệt; kèm
 lệch chữ trạng thái docs/open-questions.md (OQ-517…537 và
-OQ-662…672 vẫn ghi "☐ mở" dù STATE §56/§84 ghi đã đóng theo
-xác nhận G6.2/G6.5 — gói này không tự sửa hàng loạt, đồng bộ
-ở commit ghi ký, OQ-665 giữ mở một phần).
+OQ-662…672 cột Trạng thái vẫn ghi "☐ mở" dù STATE §56/§84 ghi đã đóng theo
+xác nhận G6.2/G6.5 — đã đồng bộ cột Trạng thái ở commit ghi ký
+này theo đúng xác nhận đã có, OQ-665 giữ mở một phần phần
+consumer chuyển phase miền sau).
 
-Quyết định trình anh, **không tự ký, không PR
-`develop` → `main`, không đóng waiver OQ-690 toàn bộ**:
-A ký đóng M6 với waiver Electron + gap ghi rõ (khuyến nghị),
-sau ký ghi §8 rồi mới PR `develop` → `main` theo D-001 CI
-xanh merge; B làm Electron spike/`.exe` (+ ký số nếu có chứng
-thư) trước rồi đóng; C chưa đóng, xử lý mục anh chỉ định
-(kit Windows/GP7/OQ-702…) trước. Chưa có chốt của anh thì
-gói nằm ở `develop` làm hồ sơ trình ký, `main` nguyên
-`36dbb05`, M7/M8 vẫn để trống không đoán nội dung.
+Quyết định đã chốt: **A — ký đóng M6 với waiver Electron +
+gap ghi rõ** (nguyên văn ở đầu mục; B làm Electron trước và
+C xử lý mục chỉ định trước không được chọn). Đã ghi ký ở §8
+cùng commit này; waiver OQ-690 không đóng toàn bộ — phần
+Electron `.exe`/ký số còn hoãn, G6.7 đóng theo waiver đó.
+Sau commit ghi ký vào `develop` mới PR `develop` → `main`
+theo D-001, CI xanh mới merge; tại commit ghi ký `main` vẫn
+nguyên `36dbb05`, M7/M8 vẫn để trống không đoán nội dung.
 
-**CHƯA CHẠY:** ký M6, PR/merge `main`, Electron/`.exe`/ký số,
-kit Windows thật + đóng lại kit sau Phase A/B, GP7
+**CHƯA CHẠY:** PR/merge `main` (sau commit ghi ký vào
+`develop`), Electron/`.exe`/ký số,
+kit Windows thật + đóng lại kit bản M6 đã ký (gộp lệch Phase A/B), GP7
 calibration/tuning, GPU/tablet/rig/PLC/SCADA thật, dữ liệu
 thật X, P6.6.4.
