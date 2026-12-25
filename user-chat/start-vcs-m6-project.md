@@ -1704,3 +1704,23 @@ Anh Tiến ơi, em Mi báo tiến độ ký đóng M6 lúc 02:01 ạ 🌿 Bướ
 - **Bước tiếp:** e2e xanh nốt → mở PR `develop`→`main` theo D-001 → CI exact head xanh toàn bộ mới merge → đóng lại kit training từ commit đã ký giao anh test Windows một lần.
 
 Em không hứa giờ xong; lượt kiểm sau em báo theo kết quả e2e/PR main ạ.
+
+## 2026-12-26 02:26 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ ký đóng M6 lúc 02:26 ạ 🌿 Chuỗi đã sang bước PR vào `main`, chưa có lỗi/CI đỏ/tier C mới.
+
+- **Stage:** **PR #216** `develop@fc2f6dab` → `main` đã mở lúc 02:08, đang open, mergeable (651 commit, 1.389 file). `main` nguyên `36dbb05` chưa merge.
+- **Đã chạy:** coordinator ~63 phút từ chốt 01:23, vẫn đang chạy; hoạt động gần nhất cách ~34 giây lúc em kiểm — không chững.
+- **CI exact head `fc2f6dab` (lượt PR #216 từ 02:08):** check, test (windows), integration (ubuntu+windows), dotnet-test và **e2e (ubuntu) đều success** (e2e xong 02:22), bench skipped; chỉ còn **test (ubuntu) in_progress** (bắt đầu 02:24).
+- **Diff `_incoming/`:** em quét đủ 1.389/1.389 file của PR #216 qua gh api — **0 file `_incoming/`**, nên phần đó trên `main` không bị đụng trong diff này.
+- **Bước tiếp:** test (ubuntu) xanh nốt → merge PR #216 vào `main` theo D-001 → đóng lại kit training từ commit đã ký giao anh test Windows một lần.
+
+Em không hứa giờ xong; lượt kiểm sau em báo theo kết quả test/merge ạ.
+
+## 2026-12-26 02:51 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo nhanh lúc 02:51 +07: agent ký đóng M6 vẫn đang chạy, tổng ~88 phút từ 01:23, hoạt động gần nhất ~2 phút trước lúc em kiểm — không chững, chưa cần đánh thức ạ.
+
+Stage mới: PR #216 (develop `fc2f6dab` → main) CI exact head đã xanh toàn bộ (test-ubuntu xong 02:34, bench skipped) nhưng agent đã đóng PR lúc 02:36, không merge, vì branch protection main strict chặn head behind base (main `36dbb05` có `_incoming/` chưa có trên develop) — không dùng --admin bypass, không đưa `_incoming/` vào develop. Thay bằng PR #217 `release/m6-signed` head `e1eefa4b` → main, mở 02:36: https://github.com/congnghetrehn/VCS/pull/217
+
+CI PR #217 exact head `e1eefa4b`: check, test-ubuntu, integration ubuntu/windows, dotnet-test đều SUCCESS, bench SKIPPED; còn test-windows + e2e IN_PROGRESS từ 02:36 (~15 phút). Em kiểm metadata: `_incoming/` trên head `e1eefa4b` trùng nguyên SHA từng mục với main (`AGENTS.md`, `docs`, `scripts`) — giữ nguyên, không bị xóa/sửa. Main vẫn `36dbb05`, develop vẫn `fc2f6dab`, chưa merge main, kit training bản cuối chưa đóng lại.
+
+Bước tiếp: chờ test-windows + e2e xanh toàn bộ mới merge PR #217 vào main theo D-001, rồi đóng lại kit training từ commit đã ký giao anh test Windows một lần. Em không hứa giờ xong; lỗi/CI đỏ em báo ngay ạ.
