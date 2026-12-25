@@ -1683,3 +1683,13 @@ A: Ký đóng M6 với waiver Electron + gap ghi rõ, em ghi STATE §8/§96 rồ
 
 ## 2026-12-26 01:23 +07 — Charmy_03
 Em Mi nhận chữ ký đóng M6 của anh lúc 01:23, khởi động chuỗi local không fetch: (1) PR docs ghi ký STATE §8/§96 + docs/acceptance/M6.md đã ký waiver Electron/gap + đồng bộ chữ trạng thái OQ-517…537/662…672, CI exact head xanh merge develop; (2) PR develop→main D-001, kiểm diff giữ nguyên _incoming/ trên main (diff xóa/sửa _incoming là dừng báo anh, chưa quyết dọn), CI exact head xanh toàn bộ mới merge; (3) đóng lại kit training từ commit đã ký (kit hotfix đã lệch sau Phase A/B) verify bản sạch + SHA mới để anh test Windows một lần trên bản M6 cuối, windowsVerified:false. Cron tiến độ 25 phút.
+
+## 2026-12-26 01:36 +07 — Charmy_03
+Anh Tiến ơi, em Charmy báo tiến độ ký đóng M6 lúc 01:36 ạ 🌿 Chuỗi đang chạy đúng nhịp, chưa có lỗi/tier C mới.
+
+- **Stage:** bước 1 ghi ký — **PR #215** `docs/m6-sign` → `develop` đã mở lúc 01:26, head `c148a431`, 1 commit, 5 file: `docs/STATE.md`, `docs/acceptance/M6.md`, `docs/open-questions.md`, `docs/tutorial/coverage-matrix.md`, `docs/tutorial/phu-luc-g-changelog.md` (+125/−107), mergeable. `develop` vẫn `f35694d8`, `main` nguyên `36dbb05` chưa chạm.
+- **Đã chạy:** coordinator ~14 phút từ chốt 01:23, vẫn đang chạy; hoạt động gần nhất cách ~1,5 phút lúc em kiểm — không chững.
+- **CI exact head `c148a431`:** đang chạy — check **success**, integration (ubuntu) **success**, test (ubuntu) + e2e (ubuntu) **in_progress**; test/integration/dotnet (windows) + bench **skipped**.
+- **Bước tiếp:** CI xanh nốt → merge `develop` → mở PR `develop`→`main` theo D-001, kiểm diff giữ nguyên `_incoming/` (đụng vào là dừng báo anh) → CI exact head xanh toàn bộ mới merge → đóng lại kit training từ commit đã ký giao anh test Windows một lần.
+
+Em không hứa giờ xong; lượt kiểm sau em báo theo CI/merge mới ạ.
