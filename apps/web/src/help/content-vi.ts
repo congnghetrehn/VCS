@@ -662,7 +662,9 @@ export const HELP_CONTENT_VI: HelpContent = {
     ],
     "errors": [
       "EQ-E001: không chạy được equivalence.",
-      "EQ-W001: cảnh báo phạm vi so sánh chưa đầy đủ."
+      "EQ-W001: cảnh báo phạm vi so sánh chưa đầy đủ.",
+      "EQ-W006/EQ-W007: pattern compare.tags/ignore không khớp tag I/Q số/bool nào — cảnh báo phạm vi so hẹp hơn khai báo, không chặn chạy; sửa chính tả glob hoặc bỏ pattern ở bản sao dự án này.",
+      "EQ-E004: compare.tags khớp 0 tag hoặc ignore nuốt hết — không còn tag để so, hiện cả trong Problems."
     ],
     "limits": [
       "Tương đương chỉ trong phạm vi kích thích đã chạy, không phải chứng minh hình thức."

@@ -144,5 +144,20 @@ e2e problems-jump toàn bộ + push/PR/CI/Windows do coordinator.
 
 ## 7. Kết quả implementer
 
-(Điền ở commit cuối đợt: test đỏ→xanh, số liệu tự kiểm, OQ-697
-đóng/mở một phần, CHƯA CHẠY.)
+OQ-697 đóng (STATE §94). Test đỏ trước: unit analysis 3
+failed/13 passed, server Problems 1 failed (diagnostics rỗng vì
+không ctx), server run 1 failed (result.warnings chỉ EQ-W004).
+Sau sửa: unit đích 54/54, server OQ-697 2/2 (Problems ctx hiện
+EQ-E004/W006/W007; run pass 100% kèm W006/W007, verdict không
+đổi), golden Problems 3/3 (crusher 0 error/30 warning), unit rộng
+liên quan 19 file 319 passed; lint 8 file chạm + typecheck root/
+web + depcheck (791/2900) exit 0; docs:diagnostics --check khớp
+502 mã; check:tutorial KHỚP 281 dòng, check:parity KHỚP 66 hàng,
+check:i18n 2854 khóa; build web exit 0, e2e problems-jump 2/2;
+baseline hash 3/3 khớp ghim. Chương 14 + phụ lục B (EQ-* 17
+(10/7/0), catalog 502 mã) + Help vi/en đồng bộ. Giới hạn: ctx
+Problems snapshot model lúc mở session; EQ-E005 recording/testSet
+chưa vào Problems; kit training đóng lại đợt sau. CHƯA CHẠY: gate
+độc lập FULL + probe đối kháng, push/PR/CI/Windows/merge, e2e
+GP/audit/tracker/dashboard/gói đóng M6 (coordinator/Phase B/C),
+e2e toàn bộ, Windows thật kit.

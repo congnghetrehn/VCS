@@ -662,7 +662,9 @@ export const HELP_CONTENT_EN: HelpContent = {
     ],
     "errors": [
       "EQ-E001: equivalence cannot run.",
-      "EQ-W001: comparison scope incomplete warning."
+      "EQ-W001: comparison scope incomplete warning.",
+      "EQ-W006/EQ-W007: a compare.tags/ignore pattern matches no numeric/bool I/Q tag — compared scope is narrower than declared; warning only, fix the glob spelling or drop the pattern in this project copy.",
+      "EQ-E004: compare.tags matches zero tags or ignore swallows all — nothing left to compare; also shown in Problems."
     ],
     "limits": [
       "Equivalence holds only for executed stimuli, not formal proof."
