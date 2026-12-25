@@ -127,6 +127,8 @@ const STATUSES = new Set([
   'đã viết một phần (P6.9.1)',
   'đã viết (P6.9.2)',
   'đã viết một phần (P6.9.2)',
+  'đã viết (P6.9.3)',
+  'đã viết một phần (P6.9.3)',
   'dự kiến P6.9.2',
   'dự kiến P6.9.3',
   'waiver',

@@ -1,0 +1,56 @@
+# Procedure FAT mẫu TỔNG HỢP cho tutorial chương 16–18 (P6.9.3).
+# Không phải mẫu FAT công ty thật (mẫu thật chờ X-009). Chép file này
+# vào bản sao dự án crusher thành fat/procedures/FAT-CRUSHER-TRAINING.yaml
+# rồi validate bằng: pnpm vcs fat procedure validate <bản-sao> FAT-CRUSHER-TRAINING
+kind: fat
+id: FAT-CRUSHER-TRAINING
+version: 1
+title: FAT crusher — bài học tổng hợp chương 16–18
+sections:
+  - id: "1"
+    title: Kiểm tra tĩnh
+    steps:
+      - id: "1.1"
+        kind: manual
+        title: Đối chiếu nhãn thiết bị AF01/CR01/BC01 với IO list
+        instruction: Đọc nhãn trên tủ/màn hình mô phỏng, so với tag AF01, CR01, BC01 trong IO list của dự án mẫu.
+        acceptance: Ba nhãn khớp IO list, không nhãn mờ/thiếu.
+        witnessRequired: true
+      - id: "1.2"
+        kind: measure
+        title: Điện áp nguồn điều khiển 24 VDC
+        instruction: Nhập giá trị đo được (bài học dùng 24.1 V). Hệ thống tự kết luận theo min/max, người không chọn pass/fail.
+        acceptance: 22.8 V ≤ giá trị đo ≤ 25.2 V (biên inclusive).
+        quantity: voltage
+        unit: V
+        min: 22.8
+        max: 25.2
+      - id: "1.3"
+        kind: note
+        title: Ghi nhận điều kiện bài học
+        instruction: Ghi chú phiên chạy trên mô phỏng nội bộ crusher-sequence, không nối PLC thật.
+        acceptance: Note chỉ ghi nhận, không tính cổng hoàn tất.
+  - id: "2"
+    title: Liên động và cổng
+    steps:
+      - id: "2.1"
+        kind: auto
+        title: C&E CE-001 — AF01 VFD trip
+        instruction: Bấm Chạy ở bước auto; kết quả do hệ thống ghi từ run thuộc baseline của phiên, không sửa tay.
+        acceptance: Test CE-001 PASS trong run gắn đúng baseline.
+        # Không khai requirement ở đây: crusher mẫu chưa có
+        # tests/requirements.yaml nên khai requirement: [CE-001] sẽ bị
+        # chặn FAT-E004 (requirement treo) — chương 16 bước validate
+        # dùng chính lỗi này để dạy đọc diagnostic.
+        test: CE-001
+      - id: "2.2"
+        kind: manual
+        title: Kiểm tra đèn báo lỗi tủ điều khiển
+        instruction: Quan sát đèn báo lỗi; bài học cố ý ghi fail lần đầu để tạo punch, sửa xong ghi lại pass (bản mới supersedes bản cũ).
+        acceptance: Đèn báo lỗi sáng đúng khi có fault, tắt khi hết fault.
+      - id: "2.3"
+        kind: gate
+        title: Không còn punch A mở
+        instruction: Bước gate tự đánh giá theo luật đóng, không nhập kết quả tay.
+        acceptance: punch.openA == 0 tại thời điểm hoàn tất/ký.
+        rule: punch.openA == 0

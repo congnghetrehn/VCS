@@ -25,7 +25,7 @@ chức năng nào bị bỏ sót mà không có lý do ghi rõ.
 - Commit đóng băng: `14d227ddb1fb26ffdccab29b4554e168539e6f58`
   (P6.7.1, giao diện menu 6 nhóm đã chốt).
 - Ngày viết/kiểm số liệu: chương mẫu 0/1/12 kiểm 2026-12-24,
-  chương 2–11 kiểm chạy thật 2026-12-25, cùng commit đóng băng ở
+  chương 2–21 kiểm chạy thật 2026-12-25, cùng commit đóng băng ở
   trên.
 - Ngôn ngữ: tiếng Việt. Thư mục [en/](en/README.md) mới là khung;
   bản tiếng Anh dịch sau cổng G6.9 khi nội dung tiếng Việt ổn định.
@@ -82,27 +82,33 @@ G Changelog tutorial + tương thích phiên bản.
 | 10 | [Tiêm lỗi và alarm](10-tiem-loi-alarm.md) | Đã viết (P6.9.2) |
 | 11 | [HMI, faceplate, kiosk](11-hmi-faceplate-kiosk.md) | Đã viết (P6.9.2) |
 | 12 | [Đọc ma trận C&E](12-doc-ma-tran-ce.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
-| 13 | Sinh và soạn test | Dự kiến P6.9.3 |
-| 14 | Kiểm chứng nâng cao | Dự kiến P6.9.3 |
-| 15 | Bài tập capstone kiểm chứng | Dự kiến P6.9.3 |
-| 16 | Chuẩn bị FAT | Dự kiến P6.9.3 |
-| 17 | Chạy phiên FAT | Dự kiến P6.9.3 |
-| 18 | Gói bàn giao và báo cáo | Dự kiến P6.9.3 |
-| 19 | 3D twin | Dự kiến P6.9.3 |
-| 20 | Đào tạo instructor/trainee | Dự kiến P6.9.3 |
-| 21 | Vận hành và quản trị | Dự kiến P6.9.3 |
+| 13 | [Sinh và soạn test từ C&E](13-sinh-soan-test-ce.md) | Đã viết (P6.9.3) |
+| 14 | [Kiểm chứng nâng cao](14-kiem-chung-nang-cao.md) | Đã viết (P6.9.3) |
+| 15 | [Capstone crusher](15-capstone-crusher.md) | Đã viết (P6.9.3) |
+| 16 | [Chuẩn bị FAT](16-chuan-bi-fat.md) | Đã viết (P6.9.3) |
+| 17 | [Chạy phiên FAT](17-phien-fat.md) | Đã viết (P6.9.3) |
+| 18 | [Gói FAT, báo cáo, verify](18-goi-fat-bao-cao.md) | Đã viết (P6.9.3) |
+| 19 | [3D twin read-only](19-twin-3d.md) | Đã viết (P6.9.3) |
+| 20 | [Đào tạo instructor/trainee](20-dao-tao.md) | Đã viết (P6.9.3) |
+| 21 | [Vận hành và quản trị](21-van-hanh-quan-tri.md) | Đã viết (P6.9.3) |
 | A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 279 dòng, kiểm bằng script `check:tutorial` |
-| B–G | Diagnostic, thuật ngữ, checklist, CLI, đáp án, changelog | Dự kiến P6.9.3–P6.9.4 |
+| B | [Tra diagnostic theo nhóm](phu-luc-b-diagnostic.md) | Đã viết (P6.9.3) |
+| C | [Thuật ngữ, phím tắt, taxonomy menu](phu-luc-c-thuat-ngu.md) | Đã viết (P6.9.3) |
+| D | [Checklist dự án thật](phu-luc-d-checklist-du-an-that.md) | Đã viết (P6.9.3) |
+| E | [CLI tra cứu](phu-luc-e-cli.md) | Đã viết (P6.9.3) |
+| F | [Đáp án + số kỳ vọng](phu-luc-f-dap-an.md) | Đã viết (P6.9.3) |
+| G | [Changelog + tương thích](phu-luc-g-changelog.md) | Khung P6.9.3, chốt P6.9.4 |
 
 Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết,
-đã được duyệt giọng 2026-12-25; chương 2–11 đã viết ở P6.9.2
-theo cùng khuôn. Chương 13–21 + phụ lục B–G dự kiến P6.9.3, chưa
-có file; đừng tìm link của chúng ở đây. Ma trận bao phủ 279
-dòng: đã viết P6.9.2 **115**, dự kiến P6.9.3 **111**, đã viết
-P6.9.1 **29**, đã viết một phần P6.9.1 **2**, waiver **22** (parse
-thật từ ma trận, kiểm bằng `check:tutorial`). PDF sinh từ cùng
-nguồn Markdown, Help deep-link toàn bộ và đóng bộ training
-offline thuộc P6.9.4, chưa có trong bản này.
+đã được duyệt giọng 2026-12-25; chương 2–11 viết ở P6.9.2,
+chương 13–21 + phụ lục B–G viết ở P6.9.3 theo cùng khuôn — đủ
+tuyến 0–21. Ma trận bao phủ 279 dòng: đã viết P6.9.3 **113**,
+đã viết P6.9.2 **115**, đã viết P6.9.1 **29**, waiver **22**
+(parse thật từ ma trận, kiểm bằng `check:tutorial`); không còn
+dòng dự kiến/một phần. PDF đã build thử từ cùng nguồn Markdown
+ở P6.9.3 (`scripts/build-tutorial-pdf.mjs`); PDF chính thức,
+Help mục Tutorial/deep-link và đóng bộ training offline đầy đủ
+thuộc P6.9.4, chưa có trong bản này.
 
 ## Cách dùng mỗi chương
 

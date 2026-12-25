@@ -273,6 +273,22 @@ describe('check-tutorial-coverage (P6.9.1)', () => {
     expect(r.out).toContain('không khớp chương chính Chương 2');
   });
 
+  it('trạng thái đã viết (P6.9.3) gán chương chính 2 → đỏ không khớp phase-chương', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        '| cli | `vcs test` | Chương 13',
+        '| cli | `vcs test` | Chương 2',
+      ).replace(
+        /(\| cli \| `vcs test` \|[^\n]*\|) (?:dự kiến P6\.9\.3|đã viết \(P6\.9\.3\)) \|/,
+        '$1 đã viết (P6.9.3) |',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('vcs test');
+    expect(r.out).toContain('không khớp chương chính Chương 2');
+  });
+
   it('tham chiếu training-data chưa khai manifest → đỏ; khai + file tồn tại → xanh', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-training-'));
     await writeFile(

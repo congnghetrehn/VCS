@@ -1,0 +1,28 @@
+# Test tay mẫu tutorial chương 13 (synthetic) — chép vào bản sao dự án
+# thành tests/manual/tutorial-fn01.test.yaml rồi validate/chạy.
+# FN01 là máy đầu chuỗi khởi động nên không cần máy hạ nguồn chạy trước;
+# vẫn phải đóng permissive ESTOP_OK + STOP_FN01.
+suite: tutorial-manual
+description: Test tay mau tutorial chuong 13 - FN01 khoi dong va dung
+tests:
+  - id: TUT-FN01-START-STOP
+    title: "Tutorial — FN01 khởi động rồi dừng"
+    tags: [tutorial, smoke]
+    requirement: []
+    isolation: baseline
+    setup:
+      - set: { ESTOP_OK: true, STOP_FN01: true }
+    steps:
+      - pulse: { tag: START_FN01, ms: 200 }
+      - wait: { until: $FN01.runFb == true, timeout: 5000 }
+      - expect:
+        - within: 2000
+          assert: $FN01.runCmd == true
+          message: "TUT: FN01 có lệnh chạy sau start"
+      - pulse: { tag: STOP_FN01, ms: 200 }
+      - expect:
+        - within: 2000
+          assert: $FN01.runCmd == false
+          message: "TUT: FN01 mất lệnh chạy sau stop"
+    teardown:
+      - clearFault: all
