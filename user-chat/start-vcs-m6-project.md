@@ -1587,3 +1587,13 @@ Anh Tiến ơi, em Charmy báo nhanh tiến độ gói tự làm M6 lúc 19:46 �
 - **Đã chạy:** coordinator ~24 phút (từ 19:22); gate agent đang chạy ~13,5 phút, hoạt động gần nhất chỉ cách lúc kiểm tra ~5 giây nên chưa có dấu hiệu chững/hang.
 - **Kết quả mới:** commit local trên branch `m6/compare-tags-diagnostic`, tip `3c1c326e`, base `517bd1eb` (head PR #211 đã merge vào develop). Chưa push, chưa mở PR mới; PR gần nhất trên GitHub vẫn là #211. Chưa thấy lỗi, hang hay tier C nào cần anh quyết.
 - **Bước tiếp:** gate FULL xong → push + mở PR → chờ CI/Windows exact head xanh mới merge develop; sau đó mới sang e2e GP1–GP10/audit perf-a11y-i18n, cập nhật tracker/dashboard và lập gói đóng M6 trình anh ký. Main vẫn không chạm, em không tự ký đóng M6 đâu ạ.
+
+## 2026-12-25 20:11 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo tiến độ gói tự làm M6 lúc 20:11 ạ:
+
+- **Stage hiện tại:** sửa compare.tags — coordinator đang chạy ~49 phút (từ chốt 19:22), hoạt động gần nhất cách ~4 phút lúc kiểm, không chững.
+- **Kết quả mới:** PR #212 đã mở vào develop, head `3c1c326e` (HF compare.tags: EQ-W006/W007 pattern treo + ctx Problems, OQ-697), cập nhật 20:08. Develop vẫn `adb077f1` (PR #211), main không chạm.
+- **CI exact head `3c1c326e`:** integration ubuntu + windows ✅, dotnet-test windows ✅, bench ✅; còn đang chạy: e2e ubuntu, test ubuntu/windows, check (lint/typecheck/depcheck). Chưa merge vì chưa xanh hết.
+- **Bước tiếp:** CI/Windows exact head xanh hết → merge develop → sang e2e GP1–GP10 + audit perf/a11y/i18n trên VM → cập nhật tracker/dashboard → lập gói đóng M6 trình anh ký (không tự ký, Electron .exe vẫn hoãn chờ anh quyết). Kit Windows thật vẫn chờ bằng chứng riêng của anh, không chặn gói này.
+
+Chưa có lỗi/hang/tier C mới. Em không hứa giờ xong, lượt kiểm sau em báo tiếp ạ.
