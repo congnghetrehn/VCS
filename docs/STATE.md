@@ -9893,7 +9893,7 @@ B/C theo chốt 19:22), e2e toàn bộ, đóng lại kit training + Windows
 thật, rig/GPU/tablet/dữ liệu thật X. Không tự ký milestone/gói
 đóng M6.
 
-## 95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, implementer xong, chờ gate độc lập)
+## 95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, gate FULL FAIL hẹp GP6 → fixer → delta PASS, G6.7 chưa đóng)
 
 Anh Tiến chốt 2026-12-25 19:22 +07 mở lại một phần waiver
 docs/open-questions.md/OQ-690 (docs/STATE.md/§88): (a) e2e
@@ -9969,7 +9969,25 @@ thật (sinh test chưa nối: docs/open-questions.md/OQ-699);
 hardcode thông điệp lỗi còn ~20 chỗ ghi
 docs/open-questions.md/OQ-701.
 
-**Tự kiểm implementer ĐÃ CHẠY** (log file + exit từng lệnh):
+**Gate độc lập:** FULL vòng 1 FAIL hẹp GP6 (trainee chưa ack
+alarm thật qua UI) → fixer `f6b49012` → delta PASS exact tip:
+GP6 gate 2 lượt 19,9/18,9s + GP5 22,8s, unit liên quan 97/97,
+baseline 3/3; probe quyền trainee ack không phiên/phiên hv2
+người khác/sau finish đều 403, bulk/shelve 403, engineer 200,
+payload không lộ đáp án (`commands=[]`, timeline rỗng); perf
+median gate 193/181ms, axe 17/17 0 serious/critical, i18n 2861
+khóa. Probe mở thêm docs/open-questions.md/OQ-702 (trainee
+finish/abort phiên official do instructor tạo — `#assertCanRun`
+không phân biệt official, hành vi có sẵn P6.4.6, chờ anh chốt
+official chỉ instructor/engineer?) và
+docs/open-questions.md/OQ-703 (AlarmListView hỏi kiosk 1 lần
+lúc mount; trainee đứng sẵn `/hmi/alarms` trước khi tạo phiên
+thấy ack disabled tới reload, ngược lại bấm nhận 403 lỗi rõ —
+đề xuất poll 2s). GP tổng **9/10 PASS**, GP7 FAIL một phần
+OQ-698, OQ-689 đóng, OQ-699/700/701 mở, Electron hoãn phần còn
+lại OQ-690, **G6.7 chưa đóng, không tự ký**.
+
+**Implementer ĐÃ CHẠY trước gate** (log file + exit từng lệnh):
 e2e GP đích từng spec như trên + audit-a11y 2/2 (axe 17 màn +
 bàn phím OQ-689) + perf-audit 2 lượt PASS + verify-generate-
 coverage 1/1 + shell/ux-help 12/12; unit đích 62/62
@@ -9987,8 +10005,11 @@ ghim (hello-tags `21096ab2…1d53`, motor-interlock
 GP7 calibration/tuning/áp thông số (OQ-698), GPU/tablet/rig
 PLCSIM-TIA/Windows thật (GP3/GP4 viewport giả lập, GP10
 swiftshader + GLB synthetic), dữ liệu thật X-009/X-010/X-011,
-pack hãng thật, PKI/OTP (D-018), e2e toàn suite, gate độc lập
-FULL bản sao sạch + probe đối kháng, push/PR/CI/Windows
-dispatch/merge (coordinator). Spec golden mới vào CI thường —
+pack hãng thật, PKI/OTP (D-018), e2e toàn suite; OQ-702/703
+chưa sửa (chờ anh chốt/UX sau). Push/PR/CI/Windows
+dispatch/merge develop là bước đóng phase ngay sau hồ sơ gate
+này, kết quả ở PR. Kit training offline chưa đóng gói lại theo
+P6.7.2 (lệch bản webapp trong kit, đóng gói đầy đủ ở P6.9.4).
+Spec golden mới vào CI thường —
 thời gian e2e tăng ~8–57s/spec + khởi động server, gate chú ý
 flake tải VM (alarm/trend timing GP5, twin swiftshader GP10).
