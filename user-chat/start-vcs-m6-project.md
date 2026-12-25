@@ -1377,3 +1377,12 @@ Tiến độ P6.9.2 lúc ~07:17 +07 anh Tiến ơi — em Mi báo ngắn ạ: ph
 Điểm đỏ duy nhất: **integration 2 failed / 53 passed / 2 skipped**, cả hai `Test timed out in 5000ms` — `conformance-fake.test.ts > 14/14 PASS qua VBP/1 lockstep` và `ws-broker.test.ts > hello → welcome; subscribe '*'`, timeout lúc lint/unit/integration chồng tải, chưa kết luận flake.
 
 Bước tiếp: lint/unit exit code thật → chạy lại riêng 2 integration fail khi rảnh tải (đỏ lại là lỗi thật) → e2e/walkthrough mù hết chương 11 + probe → push, PR, CI/Windows xanh đúng head mới merge `develop`. Không hứa giờ xong.
+
+## 2026-12-25 07:42 +07 — Charmy_03
+Tiến độ P6.9.2 lúc ~07:42 +07 anh Tiến ơi — em Charmy báo ngắn ạ: phase chạy khoảng 95 phút từ 06:07, vẫn ở **gate độc lập FULL trên bản sao sạch** `~/.cache/gate-p692`, tip vẫn `6cee6924`, chưa push/PR/merge, không treo.
+
+Tin tốt: hai integration timeout chạy lại riêng **xanh 07:40** (`conformance-fake` + `ws-broker`, 2 file/9 test). Unit toàn repo xong 07:39: **7.485 passed / 3 failed / 2 skipped**; 3 fail dạng tải nặng (`baselines-api`/`fat-api` timeout 30.000ms, `fat-service` perf 5.784ms > 5.000ms), chạy lại riêng 3 file **13/13 passed** — dấu hiệu flake chồng tải, coordinator vẫn ghi rõ trong báo cáo gate. Lint chunk chạy lại 07:41: **0 errors, 2 warnings**; exit code lint tổng chờ chốt vì chunk trước `exit null`.
+
+Gate đang sang **kiểm chứng lệnh CLI thật theo tutorial** (07:41): validate hello/motor/pid-loop, baseline list, import-io `training-data/ch03/io-list-mau.csv` + `io-list-loi.csv`, topology/consistency/packs/process/alarms/intake — 07:42:18 đang `process validate` crusher.
+
+Bước tiếp: xong CLI + walkthrough mù/e2e + probe → chốt lint → push, PR, CI/Windows xanh đúng head mới merge `develop`. Không hứa giờ xong.
