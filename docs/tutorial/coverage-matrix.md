@@ -20,7 +20,7 @@ Kiểm tự động: `node scripts/check-tutorial-coverage.mjs` (đăng ký `che
 - Theo loại bao phủ: bài phụ 90, giới hạn đã biết 9, làm theo 136, tra cứu 23, waiver 22.
 - Theo trạng thái (parse thật): đã viết (P6.9.4) **1**, đã viết (P6.9.3) **113**, đã viết (P6.9.2) **115**, đã viết (P6.9.1) **29**, waiver **22** — tổng 280. Không còn dòng dự kiến/một phần.
 - Waiver: 22 dòng, mọi dòng đều có lý do ở cột cuối (placeholder/catch-all chưa có màn thật, Electron/GP/kiểm toán theo OQ-690).
-- Đã viết đủ chương 0–21 + phụ lục A–G: 0/1/12 ở P6.9.1, 2–11 ở P6.9.2, 13–21 + phụ lục B–G ở P6.9.3. P6.9.4: PDF chính thức cùng nguồn, Help topic `tutorial` (bản đồ chương/phụ lục + đường kit/PDF, deep-link anchor trong kit), script đóng bộ kit training + verify giải nén, walkthrough mù toàn tuyến, trình G6.9 (không tự ký).
+- Đã viết đủ chương 0–21 + phụ lục A–G: 0/1/12 ở P6.9.1, 2–11 ở P6.9.2, 13–21 + phụ lục B–G ở P6.9.3. P6.9.4: PDF chính thức cùng nguồn, Help topic `tutorial` (bản đồ chương/phụ lục + đường kit/PDF, deep-link anchor trong kit), script đóng bộ kit training + verify giải nén, walkthrough mù toàn tuyến. **G6.9 đã ký 2026-12-25 13:06 +07** (STATE §92; gap Windows thật kit/GPU/tablet/rig/dữ liệu thật X chưa chạy, waiver OQ-690 còn mở).
 
 ## Bảng bao phủ
 

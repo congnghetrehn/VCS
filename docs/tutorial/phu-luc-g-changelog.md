@@ -9,8 +9,14 @@
 
 Phụ lục này lập khung ở P6.9.3 và **đã chốt ở P6.9.4** cùng PDF
 chính thức, Help mục Tutorial/deep-link anchor trong kit và bộ kit
-training offline đầy đủ. Cổng G6.9 vẫn chờ chủ sản phẩm ký — phụ lục
-này không tự ký thay.
+training offline đầy đủ. **Cổng G6.9 đã được chủ sản phẩm ký
+2026-12-25 13:06 +07** (ghi `docs/STATE.md` §92) với gap còn mở
+nêu tại chỗ: Windows thật kit CHƯA CHẠY (`windowsVerified: false`,
+chờ chạy checklist README kit trên máy Windows thật trước phát
+học viên diện rộng), GPU/tablet/rig/dữ liệu thật X chưa, waiver
+OQ-690/G6.7 chưa đóng, G6.6 + OQ-673…688 chờ xác nhận riêng,
+hotfix OQ-691/693/694/695/696 + biến thể checkpoint kit chương 2.
+Chưa đẩy `main` theo D-001.
 
 ## Bản tutorial này khớp với phần mềm nào
 
@@ -35,7 +41,7 @@ tutorial sai.
 | P6.9.1 (2026-12-24/25) | Khung tutorial + ma trận bao phủ 279 dòng + chương mẫu 0, 1, 12 duyệt giọng/độ chi tiết; checker `check:tutorial`; phát hiện OQ-691 (phím `?` chèn dấu vào ô tìm Help) | Đã merge; chương mẫu là chuẩn giọng cho 2–21 |
 | P6.9.2 (2026-12-25) | Chương 2–11 theo cùng khuôn, số kiểm chạy thật; fixture training-data chương 3, 6, 10, 11 + manifest; nhánh kit zip trong chương 1, mở rộng thành bộ training offline trọn gói (đóng ở P6.9.4); OQ-692 (đóng gói kit), OQ-693 (chữ wizard cũ), OQ-694 (`REF-E001` profile sổ nguồn) | Đã merge PR #207; kit đầy đủ đóng ở P6.9.4 |
 | P6.9.3 (2026-12-25) | Chương 13–21 + phụ lục B–G: kiểm chứng/capstone/FAT/gói (13–18), twin/đào tạo/vận hành (19–21), diagnostic/thuật ngữ/checklist/CLI/đáp án/changelog (B–G); fixture training-data chương 13, 14, 15, 16, 20 + manifest 18 mục; phụ lục F đủ số kỳ vọng 0–21; PDF build thử cùng nguồn; OQ-695 (REF-E001 enum openLoop), OQ-696 (chưa UI/CLI cấp token) | Đã merge PR #208, develop `1ad9a879`; gate FULL bắt 3 lỗi docs đã sửa + delta PASS |
-| P6.9.4 (2026-12-25) | PDF chính thức cùng nguồn Markdown (`scripts/build-tutorial-pdf.mjs`) + Help topic `tutorial` vi/en (bản đồ 0–21/phụ lục, deep-link anchor PDF/Markdown trong kit, route `/help` thật) + script đóng bộ kit training đầy đủ `scripts/package-training-kit.mjs` (webapp + node.exe/.bat + tutorial MD/PDF + 4 project mẫu + `training-data/` + README checklist + `MANIFEST.yaml` SHA256 từng phần; `--verify` giải nén sạch kiểm cấu trúc/checksum/tham chiếu; Windows thật CHƯA CHẠY, `windowsVerified: false`) + chương 1/README/phụ lục G hết trạng thái chờ + luật cập nhật tutorial sau mỗi cổng Gx ghi quy ước phase ở README tutorial + walkthrough mù toàn tuyến 0–21 ở gate | Trình gói G6.9 chủ sản phẩm ký; không tự ký G6.9/G6.6/G6.7, waiver OQ-690 còn mở |
+| P6.9.4 (2026-12-25) | PDF chính thức cùng nguồn Markdown (`scripts/build-tutorial-pdf.mjs`) + Help topic `tutorial` vi/en (bản đồ 0–21/phụ lục, deep-link anchor PDF/Markdown trong kit, route `/help` thật) + script đóng bộ kit training đầy đủ `scripts/package-training-kit.mjs` (webapp + node.exe/.bat + tutorial MD/PDF + 4 project mẫu + `training-data/` + README checklist + `MANIFEST.yaml` SHA256 từng phần; `--verify` giải nén sạch kiểm cấu trúc/checksum/tham chiếu; Windows thật CHƯA CHẠY, `windowsVerified: false`) + chương 1/README/phụ lục G hết trạng thái chờ + luật cập nhật tutorial sau mỗi cổng Gx ghi quy ước phase ở README tutorial + walkthrough mù toàn tuyến 0–21 ở gate | Đã merge PR #209, develop `984fde3d`; **G6.9 chủ sản phẩm ĐÃ KÝ 2026-12-25 13:06 +07** (STATE §92) với gap Windows thật kit/GPU/tablet/rig/dữ liệu thật X chưa chạy; waiver OQ-690 còn mở (G6.7 chưa đóng), G6.6 chờ xác nhận riêng, chưa đẩy main |
 
 Waiver còn hiệu lực liên quan tutorial/vận hành: **OQ-690** hoãn e2e
 hành trình GP1–GP10 trọn gói, kiểm toán cuối perf/a11y/i18n và spike

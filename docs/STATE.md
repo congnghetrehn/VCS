@@ -245,7 +245,7 @@
 - [89. P6.9.1 Tutorial kiểm kê + khung + chương mẫu 0/1/12 (2026-12-24)](#89-p691-tutorial-kiểm-kê--khung--chương-mẫu-0112-2026-12-24)
 - [90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)](#90-p692-tutorial-chương-211--bộ-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 - [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-đã-merge-pr-208-develop-1ad9a879)
-- [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập--trình-g69)
+- [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-đã-merge-pr-209-develop-984fde3d--g69-đã-ký-2026-12-25-1306-07)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9549,7 +9549,7 @@ exact head, GPU/tablet/rig thật, archive rung/historian thật
 (X-009…X-012), Windows thật kit. Không tự ký G6.9/G6.6/G6.7,
 không chạm main `36dbb05`.
 
-## 92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, implementer xong, chờ gate độc lập + trình G6.9)
+## 92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)
 
 Tiếp chuỗi local không fetch + duyệt gộp 9.3+9.4 anh Tiến chốt
 2026-12-25 08:57 +07 (nguyên văn `docs/plans/P6.9.4.md` mục 1):
@@ -9613,9 +9613,41 @@ minh; đổi UI/số mẫu cập nhật chương/screenshot/số cùng PR;
 fixture đi cùng chương + kit; deprecated không xóa lặng;
 milestone rà tuyến Đi nhanh + PDF/kit mới).
 
-CHƯA CHẠY: Windows thật kit (`node.exe`/`.bat`/native SQLite —
-verify Linux cấu trúc/checksum/text + smoke server Node Linux
-tương đương ở gate), GPU/tablet/rig/PLC/SCADA thật, dữ liệu thật
+CHƯA CHẠY tại thời điểm trình gói: Windows thật kit
+(`node.exe`/`.bat`/native SQLite — verify Linux cấu trúc/
+checksum/text + smoke server Node Linux tương đương ở gate),
+GPU/tablet/rig/PLC/SCADA thật, dữ liệu thật
 X-002/004/005/009/010/011/012, e2e toàn bộ ngoài spec đích gate
-chọn. Không tự ký G6.9 (trình gói cho anh Tiến ký sau gate/PR/
-merge), không tự đóng G6.6/G6.7/waiver OQ-690, không chạm main.
+chọn.
+
+**G6.9 ĐÃ KÝ — anh Tiến ký 2026-12-25 13:06 +07**, nguyên văn
+quyết định: "Ký G6.9: tutorial 0–21 + phụ lục + PDF + Help +
+kit training đạt, ghi STATE §92, chưa đẩy main". Phạm vi đạt
+được ký: tutorial đủ chương 0–21 + phụ lục A–G, ma trận bao phủ
+280 dòng (route 85/85, Help 76/76, CLI 91/91, shell 28) với 22
+waiver có lý do, Help topic `tutorial` vi/en, PDF chính thức
+242 trang cùng nguồn Markdown, bộ kit training offline
+`vcs-training-kit-2026-12-25.zip` 102.887.209 byte SHA256
+`809d963d37b85db828495e609795e3236dabaaf8c2c32160c075bb02feaaaeda`
+verify độc lập ĐẠT (18.682 file, checksum khớp, probe đối kháng
+đỏ đúng), qua PR #206 (P6.9.1) → #207 (P6.9.2) → #208 (P6.9.3) →
+#209 (P6.9.4) merge `develop` `984fde3d`, CI + Windows dispatch
+xanh exact head từng PR, walkthrough mù toàn tuyến ở gate.
+
+Gap còn mở tại lúc ký, không che: **Windows thật kit CHƯA CHẠY**
+(`windowsVerified: false` trong MANIFEST) — chờ anh Tiến chạy
+checklist README kit lần đầu trên máy Windows thật (banner, Node
+v22.14.0, cổng 4170, Problems 0 error/30 warning, C&E 70 BOUND,
+PDF/`training-data/` đủ) trước khi phát học viên diện rộng;
+GPU/tablet/rig/PLC/SCADA/hardware thật và dữ liệu thật
+X-002/004/005/009/010/011/012 chưa có/chưa chạy; waiver
+**OQ-690** (e2e GP1–GP10, kiểm toán cuối perf/a11y/i18n, spike
+Electron) còn mở nên **G6.7/M6.7 chưa đóng**; **G6.6 +
+OQ-673…688** vẫn chờ anh xác nhận cổng riêng, ký G6.9 không
+thay xác nhận đó; hotfix/đợt docs sau: OQ-691 (phím `?` chèn
+dấu ô tìm Help), OQ-693 (chữ wizard cũ), OQ-694/OQ-695
+(`REF-E001` dương tính giả), OQ-696 (chưa UI/CLI cấp token),
+biến thể checkpoint kit chương 2. **Chưa đẩy `main`** theo
+D-001 (`main` nguyên `36dbb05`): gói đóng M6/đẩy `main` là
+quyết định riêng của anh Tiến, chỉ trình sau khi xử lý hoặc
+waiver lại tường minh OQ-690 và các cổng còn mở liên quan.
