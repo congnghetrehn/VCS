@@ -55,7 +55,8 @@ fan, instrument, motor, motor_vfd…) theo danh mục
 discrete/drives/instruments/valves/vessels, cộng symbol dự án import
 từ SVG qua **sanitizer strict** — SVG chứa script/handler bị từ
 chối ồn ào, không lặng lẽ cắt rồi dùng. Symbol chuẩn không sửa/xóa
-trực tiếp; import cùng id để ghi đè bằng bản dự án. Mỗi symbol ghi
+trực tiếp; ghi đè bằng import cùng id rồi bấm nút ghi đè hiện ra
+sau lần từ chối trùng id (bước 5). Mỗi symbol ghi
 **Dùng ở** màn hình nào, chưa dùng thì ghi "Chưa dùng ở màn hình
 nào".
 
@@ -144,20 +145,38 @@ không làm trên mẫu gốc dùng chung.
    valves/vessels; danh sách 11 symbol **Chuẩn** (Băng tải conveyor,
    Quạt fan, Thiết bị đo instrument, Động cơ motor, Động cơ biến
    tần motor_vfd…) đều ghi **Chưa dùng ở màn hình nào** trên mẫu
-   chưa màn hình. Khối **Import symbol SVG** có **Id symbol**,
-   **Tiêu đề**, **File .svg**/**Nội dung SVG**, **Ghi đè bản dự án
-   hiện có**, nút **Import**; ghi chú symbol chuẩn không sửa/xóa
-   trực tiếp, import cùng id để ghi đè bằng bản dự án. Thực hành
-   trên bản sao: import `training-data/ch11/symbol-mau.svg` (kit;
-   mã nguồn `docs/tutorial/training-data/ch11/symbol-mau.svg`) với
-   id `tutorial-conveyor` — kỳ vọng **Đã import symbol** và symbol
-   xuất hiện nhãn **Dự án**. Rồi thử `training-data/ch11/symbol-doc.svg`
-   (SVG chứa `<script>` và `onclick`) với id khác: kỳ vọng sanitizer
-   **từ chối rõ ràng** và không tạo symbol. Mức bằng chứng ghi
-   thẳng: hai file fixture đã tạo và kiểm nội dung, thao tác import
-   trên UI là bài bạn chạy trên bản sao của mình — kết quả khác kỳ
-   vọng (đặc biệt symbol-doc được nhận) là lỗi an toàn phải dừng và
-   báo nguyên văn, không dùng symbol đó.
+   chưa màn hình. Khối **Import symbol SVG** có bốn trường bắt
+   buộc điền đủ: **Id symbol**, **Tiêu đề**, **Danh mục** (ô chữ tự
+   do, không phải danh sách chọn), **File .svg** (chọn file thì nội
+   dung tự đổ vào ô **Nội dung SVG**), và nút **Import** — **không
+   có ô tick ghi đè**; ghi chú symbol chuẩn không sửa/xóa trực
+   tiếp, import cùng id để ghi đè bằng bản dự án. Thực hành trên
+   bản sao, điền đúng từng trường: **Id symbol** =
+   `tutorial-conveyor`, **Tiêu đề** = `Băng tải tutorial`,
+   **Danh mục** = `drives` (băng tải thuộc nhóm truyền động như
+   symbol conveyor chuẩn), **File .svg** =
+   `training-data/ch11/symbol-mau.svg` (kit; mã nguồn
+   `docs/tutorial/training-data/ch11/symbol-mau.svg`), rồi bấm
+   **Import** — kỳ vọng thông báo **Đã import symbol:
+   tutorial-conveyor** và symbol xuất hiện trong danh sách với
+   nhãn **Dự án**, danh mục `drives`. Bỏ trống **Danh mục** (hoặc
+   Tiêu đề) thì server từ chối `HMI-E007 … category: Too small:
+   expected string to have >=1 characters` và không tạo symbol —
+   trường bắt buộc thật, không phải trang trí. Ghi đè đi theo trình
+   tự hai nhịp: import lại **cùng id** `tutorial-conveyor` (đủ
+   trường như trên) → hệ thống từ chối `HMI-E007` "symbol dự án
+   'tutorial-conveyor' đã tồn tại — gửi overwrite kèm expectedEtag
+   để ghi đè tường minh", **lúc đó** nút **Ghi đè bản dự án hiện
+   có** mới xuất hiện cạnh nút Import; bấm nút đó mới thay bản cũ
+   (UI tự gửi etag bản hiện tại kèm theo, bạn không gõ etag). Chưa
+   thấy nút ghi đè nghĩa là chưa có lần import trùng id nào bị từ
+   chối — đừng tìm ô tick. Rồi thử
+   `training-data/ch11/symbol-doc.svg` (SVG chứa `<script>` và
+   `onclick`) với id `tutorial-doc`, Tiêu đề `Symbol độc`, Danh
+   mục `drives`: kỳ vọng sanitizer từ chối `HMI-E005` (phần tử
+   `<script>` bị cấm, thuộc tính `onclick` bị cấm) và không tạo
+   symbol. Kết quả khác kỳ vọng (đặc biệt symbol-doc được nhận) là
+   lỗi an toàn phải dừng và báo nguyên văn, không dùng symbol đó.
 
    ![Symbol manager: danh sách symbol chuẩn conveyor fan instrument motor motor_vfd theo danh mục, mỗi symbol ghi chưa dùng ở màn hình nào](assets/ch11/hmi-symbols.png)
 
@@ -166,12 +185,16 @@ không làm trên mẫu gốc dùng chung.
    strict.*
 
 6. **Faceplate** (route `/p/crusher-sequence/hmi/faceplates`): đọc
-   dòng luật đầu màn về tag MEM và vai ra lệnh. Danh sách thiết bị
-   ghi loại faceplate từng máy: AF01 motor_vfd Động cơ VFD, BC01/
-   BC02/BC03 conveyor_simple Động cơ, BIN01 silo_bin Analog, CR01/
-   FN01/OP01 motor_dol Động cơ, CT01/TT01 analog_sensor Analog,
-   LSH01/LSHH01 switch_di Analog — và **mọi máy đều "Chỉ đọc (thiếu
-   MEM hoặc vai chỉ xem)"** kèm nút **Mở faceplate**. Mở faceplate
+   dòng luật đầu màn về tag MEM và vai ra lệnh. Danh sách có **14
+   faceplate** — 13 thiết bị của crusher cộng một faceplate nhóm:
+   AF01 motor_vfd Động cơ VFD, BC01/BC02/BC03 conveyor_simple Động
+   cơ, BIN01 silo_bin Analog, CR01/FN01/OP01 motor_dol Động cơ,
+   CT01/TT01 analog_sensor Analog, LSH01/LSHH01/**PS01** switch_di
+   Analog, và **crusher — Nhóm/Sequence** (faceplate nhóm của cả
+   dây chuyền, không phải thiết bị thứ 14 trong topology). **Cả 14
+   đều "Chỉ đọc (thiếu MEM hoặc vai chỉ xem)"** kèm nút **Mở
+   faceplate** — mọi nút lệnh bị vô hiệu vì thiếu role MEM, kể cả
+   lệnh của faceplate nhóm. Mở faceplate
    BC01 để xem trạng thái/feedback ở chế độ chỉ đọc; nút lệnh không
    ghi được vì dự án không khai `hmiStart/hmiStop/…` cho BC01. Muốn
    vận hành qua faceplate ở dự án thật: khai tag MEM, logic PLC xử
@@ -214,8 +237,8 @@ không làm trên mẫu gốc dùng chung.
 | Tạo tutorial-main | **Đã tạo màn hình: tutorial-main**, 2 widget, Chưa có đường tới, nút Chạy/Thiết kế/Kiosk |
 | Designer | Palette widget + symbol, Bản nháp chưa lưu, Thuộc tính/Vấn đề, **Không có vấn đề** |
 | Runtime/kiosk | Route runtime đúng id, Về workspace/Operator log/Danh sách alarm, kiosk ẩn khung phụ |
-| Symbol | **11 symbol Chuẩn**, chưa dùng ở màn nào; import SVG qua sanitizer strict |
-| Faceplate | Mọi thiết bị **Chỉ đọc (thiếu MEM hoặc vai chỉ xem)**, luật MEM ghi đầu màn |
+| Symbol | **11 symbol Chuẩn** chưa dùng ở màn nào; import đủ Id/Tiêu đề/Danh mục `drives`/file → **Đã import symbol: tutorial-conveyor** nhãn Dự án; trùng id → `HMI-E007` rồi nút **Ghi đè bản dự án hiện có** mới hiện; symbol-doc → `HMI-E005` |
+| Faceplate | **14 faceplate** (13 thiết bị gồm PS01 switch_di + crusher Nhóm/Sequence), cả 14 **Chỉ đọc (thiếu MEM hoặc vai chỉ xem)**, luật MEM ghi đầu màn |
 
 ## Checkpoint
 
@@ -223,8 +246,10 @@ không làm trên mẫu gốc dùng chung.
   được khác biệt bản nháp với bản publish.
 - [ ] Bạn giải thích luật MEM: vì sao faceplate crusher chỉ đọc và
   muốn ra lệnh phải khai gì ở dự án thật.
-- [ ] Bạn phân biệt symbol chuẩn/dự án, ghi đè bằng import cùng id,
-  và kỳ vọng sanitizer với SVG chứa script.
+- [ ] Bạn phân biệt symbol chuẩn/dự án, điền đủ Id/Tiêu đề/Danh
+  mục khi import, ghi đè đúng trình tự trùng id → `HMI-E007` → nút
+  **Ghi đè bản dự án hiện có**, và nêu kỳ vọng sanitizer `HMI-E005`
+  với SVG chứa script.
 - [ ] Bạn nêu giới hạn kiosk/drawer tablet (OQ-689, chưa khóa
   trainee) và vai nào làm được việc gì trên HMI.
 
@@ -236,7 +261,9 @@ không làm trên mẫu gốc dùng chung.
 | Designer báo Vấn đề khi gắn widget | Tag không tồn tại, đơn vị/giới hạn sai, symbol thiếu | Đọc từng dòng Vấn đề và sửa ở Thuộc tính; không publish khi còn vấn đề |
 | Runtime trắng/không số sống | Màn chưa publish bản nháp, widget chưa gắn tag, hoặc sim chưa chạy | Publish sau khi Vấn đề sạch, gắn tag thật ở designer, kiểm sim time đang tiến ở sim bar |
 | Faceplate không ra lệnh được | Thiếu tag MEM hoặc vai chỉ xem — trạng thái đúng của mẫu | Đọc dòng lý do trên faceplate; dự án thật khai MEM + logic PLC xử lý MEM, không nối tắt RUN_CMD |
-| Import SVG bị từ chối | Sanitizer strict bắt script/handler/tham chiếu ngoài | Đúng kỳ vọng với symbol-doc; với SVG thật, làm sạch file ở công cụ vẽ rồi import lại, không tìm cách tắt sanitizer |
+| Import SVG bị từ chối `HMI-E005` | Sanitizer strict bắt script/handler/tham chiếu ngoài | Đúng kỳ vọng với symbol-doc; với SVG thật, làm sạch file ở công cụ vẽ rồi import lại, không tìm cách tắt sanitizer |
+| Import bị từ chối `HMI-E007` category/title Too small | Bỏ trống **Danh mục** hoặc **Tiêu đề** — hai trường bắt buộc, nút Import không tự kiểm trước | Điền đủ bốn trường (bước 5: Danh mục `drives`) rồi bấm Import lại |
+| Không thấy nút/ô ghi đè symbol | UI không có ô tick ghi đè; nút chỉ hiện sau lần import trùng id bị từ chối | Import lại cùng id đủ trường → đọc `HMI-E007` đã tồn tại → bấm nút **Ghi đè bản dự án hiện có** vừa xuất hiện |
 | Kiosk vẫn thoát ra shell được | Kiosk hiện tại chỉ ẩn khung phụ, chưa khóa trainee | Đúng giới hạn đã ghi; khóa phiên huấn luyện học ở chương 20, vận hành thật cần quản trị thiết bị riêng |
 
 ## Vì sao bước này tồn tại
@@ -253,16 +280,21 @@ thống kiểm chứng được, không phải lớp sơn trên mô phỏng.
 1. Tạo thêm màn từ mẫu **Động cơ** với id `tutorial-motor`, mở
    designer và ghi số widget + Vấn đề; so với màn Tổng quan 2
    widget.
-2. Import `training-data/ch11/symbol-mau.svg` id
-   `tutorial-conveyor` (nếu chưa làm ở bước 5), rồi thử import lại
-   cùng id không tick ghi đè và ghi thông báo hệ thống trả về.
+2. Import `training-data/ch11/symbol-mau.svg` với Id
+   `tutorial-conveyor`, Tiêu đề `Băng tải tutorial`, Danh mục
+   `drives` (nếu chưa làm ở bước 5), rồi import lại cùng id đủ
+   trường và ghi thông báo hệ thống trả về cùng nút mới xuất hiện.
 
 **Đáp án/kết quả kỳ vọng:** (1) Màn Động cơ tạo thành công với
-widget mẫu của động cơ và Vấn đề sạch nếu chưa sửa gì; số widget cụ
-thể đọc trên thẻ màn hình của bạn — điểm chấm là bạn đối chiếu được
-mẫu Tổng quan (2 widget, chưa gắn tag giả) với mẫu Động cơ và giải
-thích tag mẫu gắn vào đâu. (2) Import đầu: **Đã import symbol**,
-nhãn Dự án. Import lại cùng id không ghi đè: hệ thống phải báo
-trùng/từ chối rõ ràng thay vì lặng lẽ đè; tick **Ghi đè bản dự án
-hiện có** mới thay bản cũ. Symbol-doc chứa script phải bị từ chối ở
-mọi trường hợp.
+**2 widget** — một widget Chữ (tiêu đề màn) và một **Symbol
+`motor`** — Vấn đề sạch nếu chưa sửa gì, thẻ màn hình ghi 2 widget
+như mẫu Tổng quan; khác biệt là widget thứ hai: Tổng quan là khung
+vùng trống chưa gắn tag, Động cơ là symbol motor chưa gắn
+equipment/tag (chưa điền tag START/STOP ở khối tạo màn thì không
+có nút lệnh nào — mẫu không bịa tag). (2) Import đầu: **Đã import
+symbol: tutorial-conveyor**, nhãn Dự án, danh mục `drives`.
+Import lại cùng id: bị từ chối `HMI-E007` "đã tồn tại — gửi
+overwrite kèm expectedEtag…" và nút **Ghi đè bản dự án hiện có**
+xuất hiện; bấm nút đó mới thay bản cũ, hệ thống không lặng lẽ đè.
+Bỏ trống Danh mục bị từ chối `HMI-E007` category Too small.
+Symbol-doc chứa script bị từ chối `HMI-E005` ở mọi trường hợp.

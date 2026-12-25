@@ -146,8 +146,10 @@ Crusher đang mở, server `--no-comms`, Problems 0/30.
    Đây là trạng thái đúng của tuyến tutorial nội bộ.*
 
 5. Đọc cấu hình gateway bằng file ví dụ có sẵn (không chạy): mở
-   `examples/scada/modbus/comms.yaml` (bộ kit đóng kèm ở
-   training-data phần ch06 khi đóng bộ). File khai một
+   `training-data/ch06/comms.yaml` (kit) hoặc
+   `docs/tutorial/training-data/ch06/comms.yaml` (mã nguồn; bản
+   gốc trong repo là `examples/scada/modbus/comms.yaml`, manifest
+   training-data khai cả hai đường). File khai một
    `modbusServers` id `modbus-motor`, controller PLC1, host
    `127.0.0.1`, port 1502, unitIds [1], `autoMap` include `*` và
    một dòng map ghim `FAULT_LAMP` vào coil 10 cho địa chỉ SCADA ổn
@@ -158,8 +160,11 @@ Crusher đang mở, server `--no-comms`, Problems 0/30.
    chỉ SCADA không trôi khi thêm tag. Bài phụ trên bản sao
    motor-interlock: chép file ví dụ vào bản sao, chạy `comms
    export`, đối chiếu CSV sinh ra với
-   `examples/scada/modbus/modbus-motor-interlock.generated.csv` có
-   sẵn. **Không** chép comms.yaml vào crusher mẫu và không bỏ
+   `training-data/ch06/modbus-motor-interlock.generated.csv`
+   (kit; mã nguồn
+   `docs/tutorial/training-data/ch06/modbus-motor-interlock.generated.csv`,
+   bản gốc `examples/scada/modbus/modbus-motor-interlock.generated.csv`)
+   có sẵn. **Không** chép comms.yaml vào crusher mẫu và không bỏ
    `--no-comms` trong tuyến chính — gateway chạy thật là bài riêng
    trên bản sao, có cổng mạng thật phải quản.
 
@@ -230,10 +235,13 @@ khả năng, cái gì chờ rig.
 ## Bài tập
 
 1. Trên bản sao motor-interlock, chép
-   `examples/scada/modbus/comms.yaml` thành `comms/comms.yaml` rồi
-   chạy `pnpm vcs comms export <bản-sao>`; đối chiếu địa chỉ coil
-   của `FAULT_LAMP` trong CSV sinh ra với file
-   `modbus-motor-interlock.generated.csv` có sẵn.
+   `training-data/ch06/comms.yaml` (kit; mã nguồn
+   `docs/tutorial/training-data/ch06/comms.yaml`) thành
+   `comms/comms.yaml` của bản sao rồi chạy
+   `pnpm vcs comms export <bản-sao>`; đối chiếu địa chỉ coil của
+   `FAULT_LAMP` trong CSV sinh ra với file
+   `training-data/ch06/modbus-motor-interlock.generated.csv` có
+   sẵn.
 2. Đọc `FB_Delay.scl` và liệt kê bốn thời gian trễ cùng điều kiện
    kích hoạt của chúng.
 

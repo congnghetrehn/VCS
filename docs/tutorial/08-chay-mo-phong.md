@@ -93,7 +93,8 @@ thái ban đầu? Trace sống sẽ bị xóa trục thời gian." — bấm đ�
    *Hình 8.1 — (1) Sau một lần Bước 10: 00:01.000, 10 bước, vẫn
    IDLE. Bước tay là cách đo tất định của chương này.*
 
-2. Tạo snapshot mốc sạch: tab **Snapshot** của run console. Đọc
+2. Tạo snapshot mốc sạch: tab **Snapshot** của run console (route
+   `/p/crusher-sequence/run/snapshots`). Đọc
    dòng trạng thái `Thời gian mô phỏng: 0 ms · Số bước: 0 · IDLE ·
    Tất định: true` và `PLC1 (builtin): snapshot=true,
    deterministic=true`. Điền **Tên snapshot** = `truoc-khoi-dong`
@@ -112,7 +113,7 @@ thái ban đầu? Trace sống sẽ bị xóa trục thời gian." — bấm đ�
    thước là của lần chụp này; của bạn có thể khác vài byte, mốc
    0 ms/0 bước mới là điểm kiểm.*
 
-3. Sang tab **Watch**. Nhóm mặc định theo thiết bị (AF01 6 dòng,
+3. Sang tab **Watch** (route `/p/crusher-sequence/run/watch`). Nhóm mặc định theo thiết bị (AF01 6 dòng,
    BC01 6 dòng…), cột Tên/Raw/Eng/Quality/Owner/**Ghi / Force**.
    Thêm các tag lệnh vào nhóm đầu tiên (AF01): gõ tên tag vào ô
    **Thêm tag** của nhóm rồi bấm nút **Thêm tag** cạnh ô — lặp cho
@@ -180,7 +181,8 @@ thái ban đầu? Trace sống sẽ bị xóa trục thời gian." — bấm đ�
    khác mọi người — đó là lý do đo kiểm chứng dùng Bước. Đặt tốc độ
    về `1×` khi xong.
 
-8. Ghi/phát lại: tab **Ghi/Phát lại**. Điền **Nhãn bản ghi (tùy
+8. Ghi/phát lại: tab **Ghi/Phát lại** (route
+   `/p/crusher-sequence/run/recordings`). Điền **Nhãn bản ghi (tùy
    chọn)** nếu muốn, bấm **Bắt đầu ghi**: màn ghi **● Đang ghi:
    rec-…** và bảng bản ghi có dòng mới (Bước, Sự kiện, Hash trace,
    Chế độ **Tất định**, **Chưa phát lại**). Bấm **Bước** vài lần
@@ -193,7 +195,8 @@ thái ban đầu? Trace sống sẽ bị xóa trục thời gian." — bấm đ�
    `pnpm vcs run replay --help`, `pnpm vcs run to-test --help`
    (chuyển bản ghi thành test — chương 13).
 
-9. Tab **Controller** của run console: thẻ `PLC1 · builtin ·
+9. Tab **Controller** của run console (route
+   `/p/crusher-sequence/run/controller`): thẻ `PLC1 · builtin ·
    siemens`, Trạng thái `RUN`, Scan bằng số bước đã chạy, Scan cuối
    (sim ms) bằng sim time hiện tại, Capability
    `snapshot=true, deterministic=true`, dòng đo adapter ghi RTT/

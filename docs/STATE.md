@@ -9432,17 +9432,55 @@ theo spec plan mục 7 — **OQ-692** mới. Training-data: manifest
 (ch03 io-list mẫu/lỗi, ch10 alarms-mau, ch11 symbol sạch/độc),
 nguồn repo sẵn có cho project mẫu/template/C&E/packs/scada ví dụ;
 waiver archive .zap21 (chờ X-009…012), historian CSV (X-010),
-fixture chương 12–21 để P6.9.3. Checker `check:tutorial` mở rộng:
-tham chiếu `training-data/...` trong chương phải khai manifest + file
-tồn tại, probe đỏ/xanh đã chứng minh, vitest checker 16/16. Ma trận
-279 dòng: 116 dòng chương 2–11 chuyển đã viết (P6.9.2), help
-data-legacy đã viết đủ; còn dự kiến P6.9.3 chương 13–21/phụ lục,
+fixture chương 12–21 để P6.9.3; vòng sửa gate bổ sung fixture ch06
+comms.yaml + CSV mapping kỳ vọng chép từ examples/scada/modbus để
+đường kit `training-data/ch06/…` chính xác khớp manifest. Checker
+`check:tutorial` mở rộng: tham chiếu `training-data/...` trong
+chương phải khai manifest + mục khai tồn tại, probe đỏ/xanh đã
+chứng minh, vitest checker 16/16 trước vòng sửa gate, 20/20 sau
+(thêm 4 ca: backslash Windows, manifest khai thư mục không tồn
+tại, trạng thái đã viết P6.9.2 gán chương 13, dự kiến P6.9.3 gán
+chương 2). Ma trận 279 dòng parse thật: đã viết (P6.9.2) **115**
+(gồm help data-legacy hoàn tất phần IO chương 3; số 116 ghi ở bản
+implementer đầu là đếm sai, đã sửa mọi nơi theo parse), dự kiến
+P6.9.3 **111**, đã viết (P6.9.1) **29**, đã viết một phần (P6.9.1)
+**2**, waiver **22**; còn dự kiến P6.9.3 chương 13–21/phụ lục,
 P6.9.4 PDF/Help deep-link/bộ training/walkthrough/G6.9 trình anh ký.
+
+Vòng sửa gate độc lập FAIL (fixer 2026-12-25, kiểm chứng chạy thật
+trên bản sao/server thật trước khi sửa chữ): bổ sung CLI thật vào
+chương 3 (`data sources add/import/reimport` trọn vòng sau wizard:
+add chép file trạng thái new, import dry-run unchanged 3, thiếu
+--yes exit 3, --yes commit+audit, reimport unchanged 3) và chương 4
+(`plant validate` 25 PL-W001 + OK 13/63, `plant run` scenario
+a-normal-overload PASS 501 bước, `process run` bản sao Gain
+feed=21→pressure=42 ×4 mẫu PRC-W001, `process golden` crusher
+exit 3/pack không DSL exit 2/DSL built-in trích tạm PASS
+checked=21 + lệch expect PRC-E007, `packs create/validate/install`
+trọn vòng bản sao + PCK-W001) — 10 lệnh gate nêu tên nay grep thấy
+ngoài ma trận; chương 11 import symbol điền đủ Danh mục `drives`
+(trống → HMI-E007 category Too small, đủ → Đã import symbol:
+tutorial-conveyor nhãn Dự án), ghi đè đúng trình tự trùng id
+HMI-E007 → nút Ghi đè bản dự án hiện có (không ô tick), symbol-doc
+HMI-E005 giữ nguyên, faceplate đủ 14 (13 thiết bị gồm PS01 +
+crusher Nhóm/Sequence, cả 14 chỉ đọc thiếu MEM — API thật), đáp án
+mẫu Động cơ 2 widget · Symbol motor; chương 9 Δt sửa 700→600 ms
+RUN_CMD→RUN_FB (đo WS thật: ghi START sau bước 28/2800, RUN_CMD
+bước 29/2900, RUN_FB bước 35/3500; 700 ms là ghi START→RUN_FB);
+chương 3 dock sau commit 3 error REF-E001 trỏ mapping profile
+nguồn (lỗi quét tên cột — **OQ-694** mới), mở lại thêm SIM-E001
+loopback BTN_START thành 4 (dọn loopback:[] hết SIM), nguồn thứ
+hai nhân đôi 6 REF-E001; README/ma trận cập nhật phê duyệt kit
+25/12 + trạng thái 2–11 + lý do waiver Electron tách khỏi kit
+training; checker bịt 4 lỗ probe kèm test 20/20.
 
 CHƯA CHẠY ghi đúng mức: Windows thật của kit (chỉ listing/script),
 PLCSIM/S7/bridge/conformance rig, archive rung thật + diff thật,
-historian/SCADA thật, import SVG hai fixture trên UI (bài học viên
-chạy bản sao, kỳ vọng sanitizer ghi rõ), PDF/Help deep-link (P6.9.4).
+historian/SCADA thật, import SVG hai fixture bấm tay trên UI trình
+duyệt (đã chạy API thật cùng đường UI gọi: trống Danh mục HMI-E007,
+drives thành công, trùng id 409 HMI-E007 + etag → overwrite thành
+công, symbol-doc HMI-E005; nút ghi đè đối chiếu code UI), PDF/Help
+deep-link (P6.9.4).
 Chữ wizard tạo dự án cũ "M6.5" phát hiện khi kiểm thật — **OQ-693**
 mới, chương 2 cảnh báo, không sửa code trong PR tutorial. Sửa chữ
 bước 11 chương 1 về phím `?` đúng hành vi thật (OQ-691 giữ nguyên);

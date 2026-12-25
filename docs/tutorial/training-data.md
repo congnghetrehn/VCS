@@ -30,6 +30,8 @@ thiếu là đỏ. Đóng gói bộ đầy đủ + checksum ở P6.9.4.
 |---|---|---|---|---|
 | `training-data/ch03/io-list-mau.csv` | Chương 3 — import trọn wizard vào dự án tutorial-import | Tạo mới P6.9.2, số đã kiểm chạy thật | CSV 3 bản ghi | synthetic |
 | `training-data/ch03/io-list-loi.csv` | Chương 3 bài tập — đọc diagnostic import, không commit | Tạo mới P6.9.2, diagnostic đã kiểm chạy thật | CSV 4 bản ghi, lỗi cố ý | synthetic |
+| `training-data/ch06/comms.yaml` | Chương 6 bước 5 + bài tập — cấu hình gateway Modbus ví dụ, chép vào bản sao motor-interlock thành `comms/comms.yaml` | Chép nguyên bản từ `examples/scada/modbus/comms.yaml` (P6.9.2 fixer, gate yêu cầu đường kit chính xác) | YAML modbusServers, port 1502, FAULT_LAMP coil 10 | synthetic |
+| `training-data/ch06/modbus-motor-interlock.generated.csv` | Chương 6 bài tập — CSV mapping kỳ vọng đối chiếu sau `comms export` | Chép nguyên bản từ `examples/scada/modbus/modbus-motor-interlock.generated.csv` | CSV mapping Modbus | synthetic |
 | `training-data/ch10/alarms-mau.yaml` | Chương 10 — alarm mẫu ALM_FAULT_BC01 (đường thay thế cho Xem gợi ý) | Sinh từ gợi ý alarm của crusher, validate bằng CLI | YAML 1 alarm, 2 lớp | synthetic |
 | `training-data/ch11/symbol-mau.svg` | Chương 11 — import symbol SVG sạch | Tạo mới P6.9.2 | SVG hình băng tải đơn giản | synthetic |
 | `training-data/ch11/symbol-doc.svg` | Chương 11 — SVG chứa script/onclick, sanitizer phải từ chối | Tạo mới P6.9.2 | SVG lỗi cố ý | synthetic |
@@ -46,7 +48,7 @@ Các mục này không nằm dưới `training-data/` trong repo; chương trỏ
 | Template IO list Excel | Chương 3 | `templates/io-list-template.xlsx` | `app/templates/` |
 | Ma trận C&E Excel + ce-profile | Chương 3/12 | `examples/crusher-sequence/io/CE_matrix.xlsx`, `io/ce-profile.yaml` | Theo project mẫu |
 | Bindings/sequences/test mẫu crusher | Chương 5/8/13 | `examples/crusher-sequence/tests/`, `sequences/` | Theo project mẫu |
-| Ví dụ comms Modbus + tag-table SCADA | Chương 6 bài phụ | `examples/scada/modbus/comms.yaml`, `examples/scada/tag-table/` | `training-data/` phần ch06 khi đóng bộ 9.4 |
+| Ví dụ comms Modbus + tag-table SCADA | Chương 6 bài phụ | `examples/scada/modbus/comms.yaml`, `examples/scada/tag-table/` | File chương 6 dùng trực tiếp đã chép vào fixture `training-data/ch06/` ở bảng trên; tag-table/uaexpert còn lại đóng kèm `training-data/ch06/` khi đóng bộ 9.4 nếu chương bổ sung bài dùng chúng |
 | Pack built-in (core-equipment, core-hmi, core-reports, core-scenarios, core-sequences, core-training, core-twin + GLB synthetic, process-kit) | Chương 4/19 | Đóng theo webapp, xem Thư viện | Theo webapp |
 
 ## Waiver và mục chờ phase sau

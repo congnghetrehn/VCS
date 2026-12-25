@@ -108,7 +108,8 @@ bằng `chay-crusher.bat` khi cần tuyến chính).
    gõ thẳng route `/p/<id>/…` của dự án chưa mở không tự đổi dự án
    đang mở trên server.
 
-4. Bấm **Dự án** ở menu trái (nhóm Tổng quan), rồi **Tạo dự án**.
+4. Bấm **Dự án** ở menu trái (nhóm Tổng quan), rồi **Tạo dự án**
+   (route `/projects/new`).
    Wizard **Tạo dự án mới** có 5 bước ghi trên đầu: **Bước 1: Thông
    tin**, **Bước 2: Mẫu**, **Bước 3: Controller**, **Bước 4: Pack**,
    **Bước 5: Xem lại**. Ở bước 1 điền **Id dự án (tên thư mục)** =

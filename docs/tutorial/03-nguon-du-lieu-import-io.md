@@ -64,7 +64,8 @@ trình giữ nguyên, số dòng/diagnostic sẽ khác.
 Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 `Problems: 0 error · 30 warning`).
 
-1. Menu trái nhóm **Thiết kế & dữ liệu** → **Dữ liệu**. Màn **Nguồn
+1. Menu trái nhóm **Thiết kế & dữ liệu** → **Dữ liệu** (route
+   `/p/crusher-sequence/data/sources`). Màn **Nguồn
    dữ liệu — crusher-sequence** hiện: khối **Gợi ý đăng ký từ dự án
    cũ** ghi `C&E matrix (legacy) — io/ce-profile.yaml (SRC-W003)`
    kèm nút **Đăng ký một bấm**; form **Thêm nguồn** với **Loại
@@ -176,24 +177,101 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    nhận tags/thiết bị mới**. Đọc đúng câu đó: file trên đĩa đã đổi,
    sim đang chạy vẫn giữ bản cũ trong bộ nhớ tới khi khởi động lại
    server/mở lại dự án. Đây là lý do ghi chú ở màn IO bước 2 tồn
-   tại. Kiểm dock Problems của tutorial-import sau commit và ghi lại
-   số bạn thấy; error mới xuất hiện thì đọc mã + đối tượng trước khi
-   đi tiếp, không học cách bỏ qua.
+   tại. Kiểm dock Problems của tutorial-import sau commit: kỳ vọng
+   **3 error · 0 warning**, cả ba đều mã `REF-E001` "Tham chiếu
+   treo" trỏ vào `sources/profiles/io-list-mau.yaml` — lần lượt tag
+   `Tag` (dòng `tag: Tag`), equipment `Equipment`, controller
+   `Controller` trong khối `mapping:`. Đọc đúng bản chất: đây
+   **không phải import hỏng** (bước 4 validate 0 lỗi, diff bước 5
+   đúng, 3 tag đã ghi vào `tags/tags.yaml`) và cũng không phải bạn
+   phải tạo tag/equipment/controller mang tên `Tag`/`Equipment`/
+   `Controller`. Đó là lỗi đã biết của bộ quét tham chiếu
+   (OQ-694): nó đọc **tên cột** trong mapping của profile nguồn
+   (`sources/profiles/…`) như thể là tham chiếu tag/equipment/
+   controller thật, trong khi mapping trỏ tên cột header — đúng
+   bài học mapping/defaults ở đầu chương, lần này chính sản phẩm
+   lẫn. Ba error này ở lại dock của tutorial-import cho tới khi
+   lỗi quét được sửa; chúng không chặn học tiếp, nhưng ở dự án
+   thật bạn phải phân biệt được REF-E001 kiểu này (trỏ vào
+   `mapping:` của profile) với tham chiếu treo thật (tag bị xóa
+   mà chương trình/layout còn trỏ tới) — loại thứ hai mới là dừng
+   và sửa dữ liệu. Thêm một mốc nữa phải biết trước: khi bạn khởi
+   động lại server/mở lại tutorial-import theo câu nhắc sau
+   commit, dock thành **4 error** — ba `REF-E001` trên cộng một
+   `SIM-E001` "controller 'PLC1' lỗi khi khởi tạo —
+   LoopbackController.init: loopback.in: tag 'BTN_START' không tồn
+   tại". Cái thứ tư này là hệ quả đúng của diff bước 5: import đã
+   xóa `BTN_START`/`LAMP_RUN` mà controller demo-loopback của
+   wizard chương 2 còn trỏ tới hai tag đó. Ở sân tập, dọn bằng
+   cách sửa `vcs.project.yaml` của tutorial-import: giữ controller
+   `PLC1` (ba tag mới đều thuộc PLC1 — xóa cả controller sẽ sinh
+   `PRJ-E005` controller không tồn tại cho từng tag) nhưng đổi
+   `loopback: [{in: BTN_START, out: LAMP_RUN}]` thành
+   `loopback: []`, rồi mở lại dự án: `SIM-E001` hết, dock còn
+   đúng 3 `REF-E001` của OQ-694. Ở dự án thật, bài học là import
+   xóa tag thì phải rà mọi cấu hình còn trỏ tag đó (controller,
+   layout, comms) trong cùng một thay đổi — diff xóa ở bước 5 là
+   nơi nhìn thấy trước việc này.
 
-10. Bài phụ CLI song song (terminal thứ hai, từ thư mục mã nguồn;
-    đường kit bỏ qua):
+10. Bài phụ CLI song song — sổ nguồn bằng lệnh (terminal thứ hai,
+    từ thư mục mã nguồn; đường kit bỏ qua phần CLI, làm trên UI ở
+    bước 1). Wizard bước 5–9 đã tự đăng ký nguồn `io-list-mau`
+    vào sổ khi commit; bài phụ này đăng ký **cùng file** dưới tên
+    thứ hai để bạn thấy đủ vòng đời nguồn mà không đổi dữ liệu tag
+    (diff sẽ là không đổi). Đường dẫn dự án theo workspace chương
+    2 (`vcs-workspace/tutorial-import`); bạn serve workspace ở
+    thư mục khác thì thay tiền tố tương ứng:
 
     ```sh
     pnpm vcs import-io docs/tutorial/training-data/ch03/io-list-mau.csv
     pnpm vcs data sources list vcs-workspace/crusher-sequence
+    pnpm vcs data sources list vcs-workspace/tutorial-import
+    pnpm vcs data sources add vcs-workspace/tutorial-import io-list docs/tutorial/training-data/ch03/io-list-mau.csv --name "IO list mau tutorial"
+    pnpm vcs data sources import vcs-workspace/tutorial-import io-list-mau-tutorial --dry-run
+    pnpm vcs data sources import vcs-workspace/tutorial-import io-list-mau-tutorial
+    pnpm vcs data sources import vcs-workspace/tutorial-import io-list-mau-tutorial --yes
+    pnpm vcs data sources reimport vcs-workspace/tutorial-import io-list-mau-tutorial --dry-run
+    pnpm vcs data sources reimport vcs-workspace/tutorial-import io-list-mau-tutorial --yes
     ```
 
-    Lệnh đầu in lưới 4 dòng, header dòng 1, 3 bản ghi, mapping 6
-    field đều `high` và preview 3 bản ghi — cùng sự thật wizard hiện,
-    nhưng CLI preview **không** chạy kiểm tra diagnostic của bước 4
-    và không ghi file khi thiếu `--commit`. Lệnh thứ hai in gợi ý
-    legacy `ce-matrix từ io/ce-profile.yaml (SRC-W003)` và
-    `Chưa có nguồn nào trong sổ.` — khớp màn hình bước 1.
+    Đọc kết quả từng lệnh: `import-io` in lưới 4 dòng, header dòng
+    1, 3 bản ghi, mapping 6 field đều `high` và preview 3 bản ghi —
+    cùng sự thật wizard hiện, nhưng CLI preview **không** chạy kiểm
+    tra diagnostic của bước 4 và không ghi file khi thiếu
+    `--commit`. `data sources list` trên crusher in gợi ý legacy
+    `ce-matrix từ io/ce-profile.yaml (SRC-W003)` và `Chưa có nguồn
+    nào trong sổ.` — khớp màn hình bước 1; trên tutorial-import nó
+    in một dòng `io-list-mau  io-list  imported  …` là nguồn wizard
+    đã đăng ký. `data sources add` **chép file vào dự án**
+    (`sources/files/io-list-mau-tutorial-<hash8>.csv`, giới hạn
+    50MB) + ghi sổ trạng thái `new` + audit — đây là thao tác ghi
+    file thật, chỉ thêm file được phép lưu trong dự án như cảnh
+    báo ở bước 1; id nguồn sinh từ `--name`
+    (`io-list-mau-tutorial`). `data sources import … --dry-run`
+    chỉ xem trước: cảnh báo `IO-W001` TT02 thiếu engMin/engMax và
+    diff `{"added":0,"changed":0,"removed":0,"unchanged":3}` (tag
+    đã import bằng wizard nên không đổi), **không ghi gì**. Bỏ
+    `--dry-run` mà cũng không có `--yes` thì lệnh in cùng diff rồi
+    dừng `chưa ghi — thêm --yes để commit` với **exit 3** — cổng
+    xác nhận tường minh, không commit lặng. Thêm `--yes` mới commit
+    một giao dịch + audit (`Đã import nguồn
+    'io-list-mau-tutorial' + ghi audit.`). `data sources reimport`
+    là đường nạp lại nguồn **đã** import khi file gốc đổi bản mới:
+    cùng cơ chế diff/`--dry-run`/`--yes`, audit ghi
+    `source.reimported`; ở đây file không đổi nên diff vẫn
+    `unchanged:3` và dòng chốt `Đã reimport nguồn … + ghi audit.`
+    Sau bài phụ, `data sources list` tutorial-import có hai dòng
+    `imported` (`io-list-mau` của wizard và `io-list-mau-tutorial`
+    của CLI) — hai sổ ghi cùng một file là hệ quả cố ý của bài
+    phụ, dự án thật chỉ đăng ký mỗi file một nguồn. Hệ quả nhìn
+    thấy được của lỗi OQ-694: nguồn thứ hai có profile riêng
+    (`sources/profiles/io-list-mau-tutorial.yaml`) nên khi mở lại
+    dự án dock nhân đôi thành **6 error `REF-E001`** (hai profile
+    × ba tên cột mapping), cộng `SIM-E001` loopback thành 7 nếu
+    bạn chưa dọn `loopback: []` ở bước 9. Số error tăng theo số
+    profile chứ không theo mức hỏng dữ liệu — thêm một lý do nữa
+    để dự án thật đăng ký mỗi file đúng một nguồn và đọc file/dòng
+    trong từng thông báo trước khi kết luận.
 
 11. Mở lại crusher (ô chọn dự án), kiểm `Problems: 0 error · 30
     warning` nguyên vẹn. Toàn bộ ghi dữ liệu của chương nằm trong
@@ -215,8 +293,8 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 | Import bước 3 | 6 field mapping gợi ý **high** đúng tên cột header |
 | Import bước 4 | **Lỗi: 0 · Cảnh báo: 1** — `IO-W001` dòng 2, TT02 thiếu engMin/engMax |
 | Import bước 5 | **Thêm: 3 · Xóa: 2 · Đổi: 0 · Không đổi: 0** (xóa BTN_START, LAMP_RUN) |
-| Sau commit | **Đã commit**, 5 file đã ghi gồm `tags/tags.yaml` + normalized CSV + import-profile + report json/html, câu nhắc khởi động lại server |
-| CLI | `import-io` preview 3 bản ghi mapping high; `data sources list` in SRC-W003 + sổ trống |
+| Sau commit | **Đã commit**, 5 file đã ghi gồm `tags/tags.yaml` + normalized CSV + import-profile + report json/html, câu nhắc khởi động lại server; dock Problems ngay sau commit **3 error · 0 warning** đều `REF-E001` trỏ `mapping:` trong `sources/profiles/io-list-mau.yaml` (lỗi quét tên cột OQ-694, không phải import hỏng); mở lại dự án thêm `SIM-E001` loopback BTN_START thành 4, dọn `loopback: []` thì hết SIM |
+| CLI | `import-io` preview 3 bản ghi mapping high; `data sources list` crusher in SRC-W003 + sổ trống, tutorial-import in nguồn `io-list-mau` imported; `data sources add` chép file + trạng thái `new`; `data sources import --dry-run` diff unchanged 3 không ghi, thiếu `--yes` exit 3 chưa ghi, `--yes` commit + audit; `data sources reimport` diff unchanged 3 + audit reimported |
 
 ## Checkpoint
 
@@ -237,6 +315,7 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 | Mapping gợi ý không phải high / field không gán | Header file khác synonym hệ thống biết | Đổi ô **Cột** sang đúng tên header trong file của bạn; đừng gõ giá trị mẫu vào ô mapping |
 | Bước 4 có error (vd `IO-E001` trùng tag, `IO-E010` địa chỉ không hợp lệ) | File có dòng lỗi thật | Dừng, sửa file nguồn rồi import lại từ bước 1; error không commit được một cách an toàn — bài tập cuối chương luyện đúng tình huống này |
 | Diff xóa nhiều tag ngoài dự kiến | Import thay toàn bộ danh sách tag theo file; bạn đang ở dự án thật hoặc file thiếu dòng | **Không commit.** Kiểm tên dự án trên thanh trạng thái và tính đầy đủ của file; diff là cổng kiểm cuối trước khi ghi |
+| Sau commit dock hiện 3 error `REF-E001` trỏ `sources/profiles/io-list-mau.yaml`; mở lại thành 4 với `SIM-E001` loopback; sau bài phụ CLI nguồn thứ hai thành 6 `REF-E001` (7 nếu chưa dọn loopback) | `REF-E001`: bộ quét tham chiếu đọc tên cột trong `mapping:` (Tag/Equipment/Controller) như tham chiếu thật — lỗi đã biết OQ-694, mỗi profile nguồn sinh 3. `SIM-E001`: controller demo-loopback còn trỏ `BTN_START` đã bị import xóa — hệ quả đúng của diff | Xác nhận các `REF-E001` đều trỏ dòng `mapping:` của profile nguồn và bước 4/5 đã đúng số; **không** tạo tag/equipment/controller tên `Tag`/`Equipment`/`Controller` để dập lỗi. `SIM-E001` loopback dọn bằng `loopback: []` trong `vcs.project.yaml` (giữ controller PLC1) rồi mở lại. REF-E001 trỏ file khác (chương trình, layout, comms) là tham chiếu treo thật — dừng và sửa dữ liệu |
 | Commit xong màn IO vẫn thấy tag cũ | Sim/server chưa nạp lại file trên đĩa | Khởi động lại server hoặc mở lại dự án theo câu nhắc sau commit; kiểm `tags/tags.yaml` trên đĩa đã đổi chưa trước khi kết luận import hỏng |
 | Nút Thêm nguồn/Tải lên bị mờ | Vai trò hiện tại chỉ xem; engineer mới thêm/commit/xóa nguồn (server ép quyền) | Học bằng vai engineer trên localhost như chương 1; vai trò/token học sâu ở chương 6/21 |
 

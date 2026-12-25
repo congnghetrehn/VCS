@@ -59,7 +59,8 @@ bằng hai trục riêng.
 
 Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
 
-1. Tab **Scope** của run console. Đọc dòng mô tả: "Tối đa 16 tín
+1. Tab **Scope** của run console (route
+   `/p/crusher-sequence/run/scope`). Đọc dòng mô tả: "Tối đa 16 tín
    hiệu: bool bậc thang, analog nhiều trục Y, trigger
    cạnh/mức/biểu thức, cursor Δt/Δy, zoom/pan, ghim xem lại
    history, xuất CSV/PNG." Trạng thái sạch: **Tín hiệu 0/16**,
@@ -93,12 +94,19 @@ Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
 
 3. Đo cạnh khởi động bằng Scope + Bước: sang Watch làm lại chuỗi
    chương 8 tới khi BC01 sắp khởi động (permissive + FN01, OP01,
-   BC03, BC02 đã chạy, bước 28), ghi `START_BC01` = TRUE, về Scope
-   bấm **Bước** trên sim bar từng bước và nhìn bậc thang
-   `BC01_RUN_CMD` lên trước, `BC01_RUN_FB` lên sau 7 bước (bước
-   35), `FAULT_BC01` giữ 0. Đặt cursor A tại cạnh RUN_CMD, Shift+
-   click đặt cursor B tại cạnh RUN_FB: Δt phải xấp xỉ 700 ms sim —
-   cùng con số đo bằng đếm bước chương 8, nay đọc bằng đồ thị.
+   BC03, BC02 đã chạy, bước 28/sim 2800 ms), ghi `START_BC01` =
+   TRUE, về Scope bấm **Bước** trên sim bar từng bước và nhìn bậc
+   thang: `BC01_RUN_CMD` lên TRUE ngay bước kế (bước 29/sim
+   2900 ms — logic PLC chốt lệnh ở scan đầu tiên sau khi ghi START),
+   `BC01_RUN_FB` lên TRUE ở bước 35/sim 3500 ms, `FAULT_BC01` giữ
+   0. Đặt cursor A tại cạnh RUN_CMD, Shift+click đặt cursor B tại
+   cạnh RUN_FB: **Δt RUN_CMD→RUN_FB = 600 ms sim** (3500 − 2900,
+   sáu bước ramp/feedback của plant). Phân biệt hai khoảng hay bị
+   trộn: **700 ms là ghi START (mốc bước 28/2800 ms) → RUN_FB**
+   (bảy bước chương 8 đếm), còn Δt giữa hai cạnh tín hiệu trên
+   Scope là 600 ms vì RUN_CMD đã lên ở bước đầu tiên của bảy bước
+   đó. Cursor đo cạnh-tới-cạnh; đếm bước chương 8 đo lệnh-ghi-tới-
+   feedback — cùng một quá trình, hai mốc đầu khác nhau.
    Xuất **CSV** nếu muốn giữ số liệu thô của cửa sổ đang xem; xuất
    **PNG** là ảnh biểu đồ cho báo cáo, không thay CSV khi cần số.
 
@@ -109,7 +117,7 @@ Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
    cạnh đó. Tắt trigger về **Tắt** khi học xong để không tự ghim
    cửa sổ cũ gây hiểu nhầm "sóng đứng yên".
 
-5. Tab **Sự kiện**. Đầu màn là panel **Alarm (engine lõi)** thu gọn:
+5. Tab **Sự kiện** (route `/p/crusher-sequence/run/events`). Đầu màn là panel **Alarm (engine lõi)** thu gọn:
    đếm theo trạng thái và dòng alarm hiện có (crusher sạch chưa
    khai alarm thì ghi chưa có alarm nào; bản sao đã làm chương 10
    sẽ hiện ALM_FAULT_BC01 normal). Dưới là bộ lọc **Nguồn**
@@ -174,7 +182,7 @@ Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
 |---|---|
 | Scope sạch | **0/16**, "Chưa có tín hiệu — thêm tag để vẽ" |
 | Thêm BC01_RUN_FB | **1/16**, min 0 · max 0 · cuối 0, bố cục Chưa lưu |
-| Cạnh khởi động BC01 | RUN_CMD lên trước, RUN_FB sau 7 bước, Δt cursor ≈ 700 ms sim, FAULT giữ 0 |
+| Cạnh khởi động BC01 | Ghi START sau bước 28/2800 ms; RUN_CMD TRUE bước 29/2900 ms, RUN_FB TRUE bước 35/3500 ms, **Δt cursor RUN_CMD→RUN_FB = 600 ms** (700 ms là ghi START→RUN_FB), FAULT giữ 0 |
 | Trigger | Kiểu Tắt/Cạnh/Mức/Biểu thức bool, Pre/Post ms, tag/biểu thức trigger |
 | Sự kiện | Lọc nguồn/loại/thiết bị/mức, hai trục sim/wall, tổng khớp lọc tách nguồn, xuất CSV/JSON |
 | HMI Trend | Chưa pen, cửa sổ 30s–24h, epoch latest, downsample LTTB/min-max, chu kỳ mẫu 1000 ms |
@@ -182,7 +190,8 @@ Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
 ## Checkpoint
 
 - [ ] Bạn thêm được tín hiệu Scope, đọc min/max/cuối và đặt cursor
-  A/B đo Δt cạnh RUN_CMD→RUN_FB khoảng 700 ms.
+  A/B đo Δt cạnh RUN_CMD→RUN_FB = 600 ms và giải thích vì sao
+  ghi START→RUN_FB lại là 700 ms (RUN_CMD lên ở bước đầu tiên).
 - [ ] Bạn lọc Sự kiện theo nguồn/loại/trục sim để dựng thứ tự một
   sự cố, không trộn wall time vào kết luận sim.
 - [ ] Bạn phân biệt Scope, Sự kiện, HMI Trend bằng câu hỏi mỗi công
@@ -196,7 +205,7 @@ Crusher mở sạch, sim 0 ms (khôi phục snapshot chương 8 nếu cần).
 |---|---|---|
 | Thêm tín hiệu không bật nút | Ô Tín hiệu chưa có tên tag hợp lệ | Gõ đúng `BC01_RUN_FB` và chọn từ gợi ý; tag không tồn tại thì nút Thêm tín hiệu giữ mờ |
 | Sóng đứng yên dù sim đang chạy | Cửa sổ đang ghim/xem lại history, trigger đã chụp cửa sổ cũ, hoặc tín hiệu thật sự không đổi | Bấm **Về sống**, tắt trigger, kiểm sim time trên sim bar có tăng không và tag có đổi ở Watch không |
-| Cursor Δt không ra 700 ms | Đặt cursor lệch cạnh, hoặc chuỗi khởi động tốn bước thừa do ghi START muộn | Đặt A đúng cạnh RUN_CMD, B đúng cạnh RUN_FB; đối chiếu đếm bước chương 8 — số bước là chuẩn, cursor là cách đọc |
+| Cursor Δt ra 700 ms thay vì 600 ms | Cursor A đặt tại mốc ghi START (bước 28/2800 ms) chứ không phải cạnh RUN_CMD (bước 29/2900 ms), hoặc đặt lệch cạnh | Đặt A đúng cạnh lên của RUN_CMD, B đúng cạnh lên của RUN_FB: 3500 − 2900 = 600 ms. 700 ms chỉ đúng cho khoảng ghi START→RUN_FB; đối chiếu đếm bước chương 8 — số bước là chuẩn, cursor là cách đọc |
 | Sự kiện lọc assert rỗng | Assert chưa có nguồn thật ở bản này | Đúng giới hạn ghi trên màn; dùng plant/journal/alarm để dựng sự cố, không kết luận "không có assert nào fail" từ danh sách rỗng |
 | Trend không thấy đỉnh ngắn | Chu kỳ mẫu 1000 ms + downsample làm mượt | Kiểm bằng Scope/history gốc ở độ phân giải bước sim; trend dài hạn không dùng để phủ nhận đỉnh ngắn |
 
