@@ -93,7 +93,7 @@ training; nhận diện bộ đúng bằng thư mục `tutorial/` + `training-da
 
 | Thành phần | Trong bộ training P6.9.4 |
 |---|---|
-| Webapp offline | `node.exe` portable, `app/` (server/CLI/web đã build, `templates/`, `examples/`, runtime ghim version), `chay-crusher.bat`, `chay-pid-loop.bat`, `chay-workspace.bat`, `cap-nhat-va-chay.bat`, `logs/` |
+| Webapp offline | `node.exe` portable, `app/` (server/CLI/web đã build, `templates/`, `examples/`, runtime ghim version), `chay-crusher.bat`, `chay-pid-loop.bat`, `chay-workspace.bat`, `cap-nhat-va-chay.bat`, `vcs.bat` (shim CLI), `logs/` |
 | Project mẫu | crusher-sequence, hello-tags, motor-interlock, pid-loop trong `app/examples/` |
 | Tutorial | `tutorial/` Markdown chương 0–21 + phụ lục A–G + ảnh + `vcs-tutorial.pdf` cùng nguồn |
 | Training-data | `training-data/` theo chương (ch03/ch06/ch10/ch11/ch13/ch14/ch15/ch16/ch20) + manifest `tutorial/training-data.md` |
@@ -119,7 +119,7 @@ riêng trước khi sửa.
    chương 0 rồi chương 1 này; file thực hành từng chương lấy ở
    thư mục `training-data/` theo số chương đang học.
 3. Double-click `chay-crusher.bat`. Cửa sổ console in banner
-   `VCS Training Kit offline`, kiểm tra Node in phiên bản `v22.x`.
+   `VCS Training Kit offline`, kiểm tra Node in đúng phiên bản `v22.14.0` (khớp `MANIFEST.yaml` mục nodeExe).
    Nếu SmartScreen hỏi: **More info → Run anyway**; antivirus hỏi thì
    **Allow** đúng file `node.exe` trong kit, đừng tắt antivirus.
 4. Chờ vài giây: console in log có dòng server listening tại
@@ -129,7 +129,7 @@ riêng trước khi sửa.
    `logs\server-<ngày-giờ>.log`. Dừng server: Ctrl+C trong console
    (hỏi `Terminate batch job (Y/N)?` thì gõ `Y` rồi Enter) hoặc đóng
    cửa sổ. Mỗi lúc chỉ một server ở cổng 4170: muốn mở
-   `chay-workspace.bat` (workspace trống tự tạo dự án, chương 2) hay
+   `chay-workspace.bat` (workspace trống ở thư mục `workspace\` trong kit, tạo lần đầu nếu chưa có, tự tạo dự án chương 2 — không có thẻ mẫu sẵn, không sửa `app\examples\` gốc) hay
    `chay-pid-loop.bat` (bài phụ PID) thì dừng server cũ trước; cổng
    4170 bận nghĩa là một server VCS khác đang chạy.
 5. Trong trình duyệt, mở Crusher Sequence rồi nhảy tới bước 7 của
@@ -139,6 +139,16 @@ riêng trước khi sửa.
    là **0 error · 30 warning**, C&E 20 cause · 9 effect · 70 cell
    BOUND; lệch thì đối chiếu checklist trong `README.md` của kit +
    `MANIFEST.yaml` trước khi kết luận.
+
+Lệnh CLI trong kit: mở Command Prompt tại thư mục kit và gõ
+`vcs <lệnh>` — file `vcs.bat` cạnh `node.exe` chuyển tiếp sang CLI
+đóng kèm, ví dụ `vcs version` in `vcs 0.1.0`,
+`vcs validate app\examples\crusher-sequence`. Các chương sau ghi
+lệnh dạng `pnpm vcs …` cho đường mã nguồn; đường kit bỏ tiền tố
+`pnpm`, phần còn lại giống nhau (phụ lục E). Đường dẫn dự án trong
+lệnh kit tính từ thư mục kit; bản sao dự án bạn tạo để học nên để
+ngoài `app\examples\` gốc (ví dụ `workspace\` của
+`chay-workspace.bat` hoặc thư mục riêng cạnh kit).
 
 Mức bằng chứng, nói đúng: cấu trúc/checksum/file tham chiếu của bộ
 training đã kiểm tự động khi đóng kit và server đã smoke từ bản giải

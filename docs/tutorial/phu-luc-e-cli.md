@@ -23,8 +23,11 @@ này chỉ cho một dòng mục đích + chương dạy, không thay `--help`.
 
 - Học bằng mã nguồn: tiền tố `pnpm vcs …` ở thư mục gốc mã nguồn
   (ví dụ `pnpm vcs version` in `vcs 0.1.0`). Học bằng bộ kit
-  training offline: bỏ tiền tố `pnpm`, chạy `vcs …` của kit. Phần
-  còn lại của lệnh giống nhau.
+  training offline: mở Command Prompt tại thư mục kit, bỏ tiền tố
+  `pnpm`, chạy `vcs …` qua shim `vcs.bat` cạnh `node.exe` (ví dụ
+  `vcs version`, `vcs validate app\examples\crusher-sequence`).
+  Phần còn lại của lệnh giống nhau; đường dẫn dự án tính từ thư
+  mục kit.
 - Exit code là một phần của kết quả: đa số lệnh quy ước `0` đạt,
   `1` có FAIL/bị từ chối có kiểm soát, `2` lỗi dữ liệu/không đạt,
   `3` sai tham số/không đọc được — nhưng từng lệnh có bảng riêng

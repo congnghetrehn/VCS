@@ -44,7 +44,12 @@ hoặc trước đóng M6/đẩy main. Các giới hạn dữ liệu thật còn
 nêu tại chỗ trong chương: X-010 historian, X-011 mô hình 3D, X-012
 mẫu SCADA, OQ-684 (khai cố ý không gán/namespace scenarios), OQ-685
 (lịch sử rotate server), OQ-688 (witness đọc nội dung pack), OQ-689
-(a11y menu disabled/drawer), OQ-691 (phím `?`).
+(a11y menu disabled/drawer), OQ-691 (phím `?` chèn dấu vào ô tìm
+Help), OQ-693 (chữ wizard cũ), OQ-694/OQ-695 (`REF-E001` dương
+tính giả profile sổ nguồn/enum `openLoop` — chương 14/15 dạy phân
+biệt, cấm khai tag giả), OQ-696 (chưa UI/CLI cấp token vai trò —
+chương 17/21 ghi giới hạn). OQ-692 (đóng gói kit training) đã
+đóng ở P6.9.4; Windows thật kit chờ chạy máy thật.
 
 ## Luật cập nhật tutorial sau mỗi cổng Gx
 

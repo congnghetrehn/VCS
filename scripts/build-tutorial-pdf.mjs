@@ -10,9 +10,9 @@
 // ở 9.3; bộ kit 9.4 đóng kèm).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,6 +25,22 @@ function opt(name, fallback) {
 }
 const OUT = resolve(opt('--out', join(TUT, 'vcs-tutorial.pdf')));
 const HTML_OUT = opt('--html', null);
+const HTML_PATH = HTML_OUT ? resolve(HTML_OUT) : OUT.replace(/\.pdf$/, '.html');
+
+/**
+ * Src ảnh trong HTML: đường TƯƠNG ĐỐI từ thư mục HTML tới assets khi
+ * HTML nằm trong/cạnh cây tutorial (kit: tutorial/vcs-tutorial.html
+ * + tutorial/assets/… mở offline đúng, PDF Chromium nhúng đúng).
+ * HTML xuất ra ngoài cây (vd /tmp) thì nhúng data URI. Tuyệt đối
+ * không ghi đường dẫn tuyệt đối máy build vào HTML/PDF (gate P6.9.4
+ * F1: file:///home/… lộ đường dẫn + ảnh hỏng khi chuyển máy).
+ */
+function imgSrc(abs) {
+  const rel = relative(dirname(HTML_PATH), abs).split(sep).join('/');
+  if (rel && !rel.startsWith('../') && rel !== '..') return rel;
+  const mime = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' }[extname(abs).toLowerCase()] ?? 'application/octet-stream';
+  return `data:${mime};base64,${readFileSync(abs).toString('base64')}`;
+}
 
 // Thứ tự đọc: README (bìa/giới thiệu) → chương 00–21 → phụ lục B–G →
 // ma trận A + manifest training-data cuối (tra cứu).
@@ -59,7 +75,7 @@ function inline(s, fileSlug) {
   });
   t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
     const abs = resolve(TUT, src);
-    return `<img alt="${alt}" src="file://${abs}">`;
+    return `<img alt="${alt}" src="${imgSrc(abs)}">`;
   });
   t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) => {
     const md = /^([^#]+\.md)(#.*)?$/.exec(href);
@@ -272,7 +288,7 @@ function findChromium() {
 }
 
 const { files, html } = buildHtml();
-const htmlPath = HTML_OUT ? resolve(HTML_OUT) : OUT.replace(/\.pdf$/, '.html');
+const htmlPath = HTML_PATH;
 writeFileSync(htmlPath, html, 'utf8');
 const chrome = findChromium();
 if (!chrome) {

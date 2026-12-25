@@ -7,7 +7,7 @@
 //
 // Đóng gói (chạy ở gốc repo, sau `pnpm build`):
 //   node scripts/package-training-kit.mjs \
-//     --node-exe <node.exe|kit-tien-than.zip> \
+//     --node-exe <node.exe|kit-tien-than.zip> --node-version v22.14.0 \
 //     [--runtime-from <kit-tien-than.zip>] \
 //     [--out <zip>] [--staging <dir>] [--commit <sha>] [--date YYYY-MM-DD]
 //   Thiếu --runtime-from thì `npm install --omit=dev` trong staging
@@ -39,7 +39,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT_NAME = 'vcs-training-kit';
 const FROZEN_COMMIT = '14d227ddb1fb26ffdccab29b4554e168539e6f58';
 const EXAMPLES = ['crusher-sequence', 'hello-tags', 'motor-interlock', 'pid-loop'];
-const BATS = ['chay-crusher.bat', 'chay-workspace.bat', 'chay-pid-loop.bat', 'cap-nhat-va-chay.bat'];
+const BATS = ['chay-crusher.bat', 'chay-workspace.bat', 'chay-pid-loop.bat', 'cap-nhat-va-chay.bat', 'vcs.bat'];
 
 const args = process.argv.slice(2);
 function opt(name, fallback = null) {
@@ -105,7 +105,7 @@ function runtimeDeps() {
   return Object.fromEntries(Object.entries(deps).sort(([a], [b]) => a.localeCompare(b)));
 }
 
-function batRun({ title, banner, projectArg, projectCheck, openNote }) {
+function batRun({ title, banner, projectArg, projectCheck, openNote, mkdirWorkspace = false }) {
   const lines = [
     '@echo off',
     'chcp 65001 >nul',
@@ -125,6 +125,7 @@ function batRun({ title, banner, projectArg, projectCheck, openNote }) {
     'if not exist "%~dp0node.exe" goto :thieu_node',
     'if not exist "%~dp0app\\apps\\server\\dist\\main.js" goto :thieu_app',
     ...(projectCheck ? [`if not exist "%~dp0${projectCheck}" goto :thieu_app`] : []),
+    ...(mkdirWorkspace ? ['if not exist "%~dp0workspace" mkdir "%~dp0workspace"'] : []),
     'echo Kiem tra Node di kem kit:',
     '"%~dp0node.exe" --version',
     'if errorlevel 1 goto :loi_node',
@@ -253,7 +254,29 @@ function batUpdate() {
   return lines.join('\r\n');
 }
 
-function kitReadme({ date, appVersion, commit }) {
+function batVcs() {
+  const lines = [
+    '@echo off',
+    'chcp 65001 >nul',
+    'setlocal EnableExtensions',
+    'rem Shim CLI cua kit: go "vcs <lenh>" tu thu muc kit (phu luc E).',
+    'rem Vi du: vcs version | vcs validate app\\examples\\crusher-sequence',
+    'if not exist "%~dp0node.exe" goto :thieu_node',
+    'if not exist "%~dp0app\\apps\\cli\\dist\\index.js" goto :thieu_app',
+    '"%~dp0node.exe" "%~dp0app\\apps\\cli\\dist\\index.js" %*',
+    'exit /b %ERRORLEVEL%',
+    ':thieu_node',
+    'echo LOI: khong thay node.exe canh vcs.bat. Giai nen toan bo kit ra C:\\vcs-training-kit roi chay lai.',
+    'exit /b 1',
+    ':thieu_app',
+    'echo LOI: khong thay app\\apps\\cli\\dist\\index.js trong kit. Giai nen lai toan bo zip vao thu muc trong.',
+    'exit /b 1',
+    '',
+  ];
+  return lines.join('\r\n');
+}
+
+function kitReadme({ date, appVersion, commit, nodeVersion }) {
   return `# Bộ kit training offline VCS — webapp + tutorial + training-data
 
 Kit đóng ngày **${date}**, app **${appVersion}**, tutorial/kit tại commit
@@ -280,7 +303,8 @@ PLCSIM/PLC/SCADA thật.
    - **Đừng giải nén đè lên kit cũ** (đổi tên/xóa kit cũ trước), đừng
      double-click \`.bat\` khi còn ở trong cửa sổ zip.
 2. Kiểm nhanh đủ các mục ở gốc kit: \`README.md\` (file này),
-   \`MANIFEST.yaml\`, \`node.exe\`, 4 file \`chay-*.bat\`/\`cap-nhat-va-chay.bat\`,
+   \`MANIFEST.yaml\`, \`node.exe\`, 3 file \`chay-*.bat\`,
+   \`cap-nhat-va-chay.bat\`, \`vcs.bat\` (shim CLI),
    \`app/\`, \`tutorial/\`, \`training-data/\`, \`logs/\`.
 
 ## 2. Chạy và học
@@ -290,8 +314,9 @@ PLCSIM/PLC/SCADA thật.
 | Học tuyến chính | Mở \`tutorial/vcs-tutorial.pdf\` (hoặc \`tutorial/README.md\`), bắt đầu chương 0 → 1 |
 | Chạy dự án mẫu chính | Double-click \`chay-crusher.bat\` → trình duyệt mở http://127.0.0.1:4170 |
 | Bài phụ PID | Double-click \`chay-pid-loop.bat\` |
-| Workspace trống tự tạo dự án | Double-click \`chay-workspace.bat\` |
-| File thực hành từng chương | \`training-data/chXX/\` — chương bảo mở/import file nào thì lấy đúng file đó; danh mục + nguồn ở \`tutorial/training-data.md\` |
+| Workspace trống tự tạo dự án (chương 2) | Double-click \`chay-workspace.bat\` — serve thư mục \`workspace/\` trong kit (tạo lần đầu nếu chưa có), không có thẻ mẫu sẵn; dự án bạn tạo nằm ở đó, không sửa \`app/examples/\` gốc |
+| Lệnh CLI của kit (chương 13–18/20, phụ lục E) | Mở Command Prompt tại thư mục kit, gõ \`vcs <lệnh>\` (file \`vcs.bat\` cạnh \`node.exe\`), ví dụ \`vcs version\`, \`vcs validate app\\examples\\crusher-sequence\` |
+| File thực hành từng chương | Thư mục \`training-data/\` theo số chương — chương bảo mở/import file nào thì lấy đúng file đó; danh mục + nguồn ở \`tutorial/training-data.md\` |
 | Cập nhật từ repo (máy có internet) | Copy \`cap-nhat-va-chay.bat\` vào gốc clone repo rồi chạy ở đó — không chạy trong kit |
 
 Giữ nguyên cửa sổ console khi học (đóng là dừng server); log ghi ở
@@ -303,8 +328,9 @@ Defender/antivirus. Cổng 4170 bận nghĩa là một server VCS khác đang ch
 
 ## 3. Checklist checkpoint lần chạy đầu
 
-- [ ] Console in banner VCS Training Kit, kiểm tra Node in phiên bản
-      \`v22.x\`, log có dòng server listening tại \`http://127.0.0.1:4170\`.
+- [ ] Console in banner VCS Training Kit, kiểm tra Node in đúng phiên bản
+      \`${nodeVersion}\` (khớp \`MANIFEST.yaml\` mục nodeExe), log có dòng
+      server listening tại \`http://127.0.0.1:4170\`.
 - [ ] Trình duyệt mở được webapp, dự án Crusher Sequence hiện ở menu/danh
       sách dự án (chương 1).
 - [ ] Dock Problems của crusher sạch: **0 error · 30 warning** (allowlist
@@ -333,8 +359,9 @@ Defender/antivirus. Cổng 4170 bận nghĩa là một server VCS khác đang ch
 
 \`\`\`
 vcs-training-kit/
-  README.md  MANIFEST.yaml  node.exe
+  README.md  MANIFEST.yaml  node.exe  vcs.bat
   chay-crusher.bat  chay-workspace.bat  chay-pid-loop.bat  cap-nhat-va-chay.bat
+  workspace/      sinh khi chạy chay-workspace.bat lần đầu (dự án tự tạo chương 2)
   app/            webapp đã build + project mẫu + templates + runtime
   tutorial/       Markdown chương 0–21 + phụ lục A–G + assets + vcs-tutorial.pdf
   training-data/  file thực hành synthetic theo chương (khai ở tutorial/training-data.md)
@@ -352,6 +379,10 @@ function build() {
   }
   const nodeExeArg = opt('--node-exe');
   if (!nodeExeArg) fail('thiếu --node-exe <node.exe|kit-tien-than.zip> (Node portable Windows đi kèm kit)');
+  const nodeVersion = opt('--node-version');
+  if (!nodeVersion || !/^v\d+\.\d+\.\d+$/.test(nodeVersion)) {
+    fail('thiếu/sai --node-version vX.Y.Z (version thật của node.exe đi kèm, ghi vào MANIFEST — spec P6.9.2 mục 7; đo bằng node.exe --version trên Windows hoặc README kit tiền thân)');
+  }
   const required = [
     'apps/server/dist/main.js', 'apps/cli/dist', 'apps/web/dist/index.html',
     'templates', 'docs/tutorial/README.md', 'docs/tutorial/training-data',
@@ -476,13 +507,15 @@ function build() {
   }));
   writeFileSync(join(kit, 'chay-workspace.bat'), batRun({
     title: 'Workspace trong',
-    banner: 'Dang mo: Workspace trong (tu tao du an moi tu wizard/mau)',
-    projectArg: "'%~dp0app\\examples'",
-    projectCheck: 'app\\examples',
-    openNote: 'Workspace chua 4 du an mau; tao du an moi theo chuong 2.',
+    banner: 'Dang mo: Workspace trong (thu muc workspace trong kit, tu tao du an moi chuong 2)',
+    projectArg: "'%~dp0workspace'",
+    projectCheck: null,
+    mkdirWorkspace: true,
+    openNote: 'Workspace trong: chua co the du an mau; tao du an moi theo chuong 2, du an nam o workspace\\ trong kit.',
   }));
+  writeFileSync(join(kit, 'vcs.bat'), batVcs());
   writeFileSync(join(kit, 'cap-nhat-va-chay.bat'), batUpdate());
-  writeFileSync(join(kit, 'README.md'), kitReadme({ date, appVersion, commit }));
+  writeFileSync(join(kit, 'README.md'), kitReadme({ date, appVersion, commit, nodeVersion }));
 
   // MANIFEST.yaml: version/commit/ngày + SHA256 từng phần chính
   const sections = {
@@ -512,6 +545,7 @@ function build() {
     `tutorialCommit: ${commit}`,
     'windowsVerified: false # Windows thật CHƯA CHẠY khi đóng bộ này; xem README mục trạng thái kiểm chứng',
     'nodeExe:',
+    `  version: ${nodeVersion}`,
     `  bytes: ${nodeExe.bytes}`,
     `  sha256: ${nodeExe.sha256}`,
     'sections:',
@@ -593,8 +627,10 @@ function verify(zipPath) {
     if (Number(sectionField(name, 'files')) !== s.files) problems.push(`số file phần ${name} lệch MANIFEST`);
     if (Number(sectionField(name, 'bytes')) !== s.bytes) problems.push(`dung lượng phần ${name} lệch MANIFEST`);
   }
-  const nodeSha = /nodeExe:\n {2}bytes: (\d+)\n {2}sha256: (\S+)/.exec(manifest);
-  if (!nodeSha || nodeSha[2] !== sha256File(join(kit, 'node.exe'))) problems.push('checksum node.exe lệch MANIFEST');
+  const nodeSha = /nodeExe:\n {2}version: (v\d+\.\d+\.\d+)\n {2}bytes: (\d+)\n {2}sha256: (\S+)/.exec(manifest);
+  if (!nodeSha) problems.push('MANIFEST nodeExe thiếu version/bytes/sha256 đúng khuôn');
+  else if (nodeSha[3] !== sha256File(join(kit, 'node.exe'))) problems.push('checksum node.exe lệch MANIFEST');
+  else if (Number(nodeSha[2]) !== statSync(join(kit, 'node.exe')).size) problems.push('dung lượng node.exe lệch MANIFEST');
 
   // Mọi tham chiếu training-data/… trong tutorial phải tồn tại trong kit.
   const refs = new Set();
@@ -604,6 +640,20 @@ function verify(zipPath) {
       refs.add(m[0].replace(/[.,;:)]+$/, '').replace(/\/$/, ''));
     }
     if (text.includes('/home/')) problems.push(`tutorial/${rel} lộ đường dẫn cá nhân /home/`);
+  }
+  for (const rel of walkFiles(join(kit, 'tutorial')).filter((f) => f.endsWith('.html'))) {
+    const text = readFileSync(join(kit, 'tutorial', rel), 'utf8');
+    if (text.includes('/home/') || text.includes('file:///')) {
+      problems.push(`tutorial/${rel} chứa đường dẫn tuyệt đối máy đóng gói (/home/ hoặc file:///) — ảnh phải tương đối assets/ hoặc data URI`);
+    }
+  }
+  for (const rel of ['README.md', 'MANIFEST.yaml', ...BATS]) {
+    if (readFileSync(join(kit, rel), 'utf8').includes('/home/')) problems.push(`${rel} lộ đường dẫn cá nhân /home/`);
+  }
+  for (const rel of walkFiles(join(kit, 'app', 'examples')).filter((f) => f.endsWith('.json'))) {
+    if (readFileSync(join(kit, 'app', 'examples', rel), 'utf8').includes('/home/')) {
+      problems.push(`app/examples/${rel} chứa đường dẫn cá nhân /home/ — scrub thành đường tương đối trong repo`);
+    }
   }
   for (const ref of refs) {
     if (ref === 'training-data') continue;
@@ -615,13 +665,20 @@ function verify(zipPath) {
   if (pdf.length < 1_000_000) problems.push(`PDF tutorial quá nhỏ (${pdf.length} byte) — nghi thiếu chương/ảnh`);
   const chapters = walkFiles(join(kit, 'tutorial')).filter((f) => /^\d\d-[^/]+\.md$/.test(f));
   if (chapters.length !== 22) problems.push(`tutorial có ${chapters.length} chương .md, kỳ vọng 22 (00–21)`);
-  for (const bat of BATS) {
+  for (const bat of BATS.filter((b) => b !== 'vcs.bat')) {
     const text = readFileSync(join(kit, bat), 'utf8');
     if (!text.includes('4170')) problems.push(`${bat} không nhắc cổng 4170`);
-    if (text.includes('/home/')) problems.push(`${bat} lộ đường dẫn cá nhân /home/`);
+  }
+  const vcsBat = readFileSync(join(kit, 'vcs.bat'), 'utf8');
+  if (!vcsBat.includes('app\\apps\\cli\\dist\\index.js') || !vcsBat.includes('%*')) {
+    problems.push('vcs.bat không shim đúng node.exe + app\\apps\\cli\\dist\\index.js + %*');
+  }
+  const wsBat = readFileSync(join(kit, 'chay-workspace.bat'), 'utf8');
+  if (!wsBat.includes("'%~dp0workspace'") || wsBat.includes('app\\examples')) {
+    problems.push('chay-workspace.bat phải serve workspace trống %~dp0workspace, không serve app\\examples (4 mẫu)');
   }
   const readme = readFileSync(join(kit, 'README.md'), 'utf8');
-  for (const token of ['chay-crusher.bat', '4170', 'MANIFEST.yaml', 'training-data/', 'CHƯA CHẠY']) {
+  for (const token of ['chay-crusher.bat', 'chay-workspace.bat', 'vcs.bat', '4170', 'MANIFEST.yaml', 'training-data/', 'CHƯA CHẠY']) {
     if (!readme.includes(token)) problems.push(`README kit thiếu "${token}"`);
   }
 
