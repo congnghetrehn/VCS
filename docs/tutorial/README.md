@@ -24,15 +24,25 @@ chức năng nào bị bỏ sót mà không có lý do ghi rõ.
 - Phiên bản app: `0.1.0`.
 - Commit đóng băng: `14d227ddb1fb26ffdccab29b4554e168539e6f58`
   (P6.7.1, giao diện menu 6 nhóm đã chốt).
-- Ngày viết/kiểm số liệu: 2026-12-24.
+- Ngày viết/kiểm số liệu: chương mẫu 0/1/12 kiểm 2026-12-24,
+  chương 2–11 kiểm chạy thật 2026-12-25, cùng commit đóng băng ở
+  trên.
 - Ngôn ngữ: tiếng Việt. Thư mục [en/](en/README.md) mới là khung;
   bản tiếng Anh dịch sau cổng G6.9 khi nội dung tiếng Việt ổn định.
-- Hình thức chạy: **mã nguồn + Node 22/pnpm 10** (server cục bộ +
-  trình duyệt), chương 1 dạy đúng đường này. Chưa có bản đóng gói
-  Electron/installer; đường kit zip đóng sẵn `node.exe` cho máy rig
-  offline chưa thuộc tutorial này — có dạy đường kit hay không là
-  điểm chủ sản phẩm xác nhận ở checkpoint duyệt giọng chương mẫu,
-  chưa chốt thì tutorial không tự thêm bước kit.
+- Hình thức chạy: hai đường đã chốt 2026-12-25 (duyệt giọng +
+  thêm nhánh kit zip, mở rộng thành bộ training offline). Đường
+  chính hiện hành: **mã nguồn + Node 22/pnpm 10** (server cục bộ +
+  trình duyệt), chương 1 dạy trọn đường này. Đường kit: chương 1
+  có nhánh **bộ training offline** phân biệt rõ **ĐÃ CÓ** kit
+  webapp hiện hành đóng 2026-12-24 từ develop `535e471` (trước
+  commit đóng băng — menu/nhãn và Problems có thể lệch checkpoint
+  chương 1, không kèm tutorial, training-data hay motor-interlock) với
+  **SẼ CÓ** bộ training đầy đủ (webapp đúng commit đóng băng +
+  tutorial + project mẫu + `training-data/` theo chương) đóng gói
+  ở P6.9.4 theo spec/manifest trong repo — chưa có bộ đầy đủ để
+  tải ở bản tutorial này, đừng coi kit hiện hành là bộ training.
+  Chưa có bản đóng gói Electron/installer (waiver OQ-690, khác
+  đường kit zip training).
 
 Mọi số liệu kỳ vọng trong chương (số tag, Problems, số cause/effect/
 cell…) đã kiểm trên commit đóng băng ở trên. Máy bạn chạy commit khác
@@ -61,16 +71,16 @@ G Changelog tutorial + tương thích phiên bản.
 |---|---|---|
 | 0 | [VCS là gì, workflow toàn cảnh](00-vcs-la-gi.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
 | 1 | [Cài, chạy, mở crusher, tour giao diện](01-cai-chay-mo-crusher.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
-| 2 | Project, workspace, baseline | Dự kiến P6.9.2 |
-| 3 | Nguồn dữ liệu và import IO list | Dự kiến P6.9.2 |
-| 4 | Equipment, topology, process model, packs | Dự kiến P6.9.2 |
-| 5 | Nhất quán và truy vết, design review | Dự kiến P6.9.2 |
-| 6 | Controller adapters, code, comms | Dự kiến P6.9.2 |
-| 7 | Rung intake (.zap21) | Dự kiến P6.9.2 |
-| 8 | Chạy mô phỏng | Dự kiến P6.9.2 |
-| 9 | Scope, trend, sự kiện | Dự kiến P6.9.2 |
-| 10 | Tiêm lỗi và alarm | Dự kiến P6.9.2 |
-| 11 | HMI, faceplate, kiosk | Dự kiến P6.9.2 |
+| 2 | [Project, workspace, baseline](02-project-workspace-baseline.md) | Đã viết (P6.9.2) |
+| 3 | [Nguồn dữ liệu và import IO list](03-nguon-du-lieu-import-io.md) | Đã viết (P6.9.2) |
+| 4 | [Equipment, topology, process model, packs](04-equipment-topology-process-packs.md) | Đã viết (P6.9.2) |
+| 5 | [Nhất quán và truy vết, design review](05-nhat-quan-truy-vet-design-review.md) | Đã viết (P6.9.2) |
+| 6 | [Controller adapters, code, comms](06-controller-adapters-code-comms.md) | Đã viết (P6.9.2) |
+| 7 | [Rung intake (.zap21)](07-rung-intake-zap21.md) | Đã viết (P6.9.2) |
+| 8 | [Chạy mô phỏng](08-chay-mo-phong.md) | Đã viết (P6.9.2) |
+| 9 | [Scope, trend, sự kiện](09-scope-trend-su-kien.md) | Đã viết (P6.9.2) |
+| 10 | [Tiêm lỗi và alarm](10-tiem-loi-alarm.md) | Đã viết (P6.9.2) |
+| 11 | [HMI, faceplate, kiosk](11-hmi-faceplate-kiosk.md) | Đã viết (P6.9.2) |
 | 12 | [Đọc ma trận C&E](12-doc-ma-tran-ce.md) | Đã viết (P6.9.1, mẫu duyệt giọng) |
 | 13 | Sinh và soạn test | Dự kiến P6.9.3 |
 | 14 | Kiểm chứng nâng cao | Dự kiến P6.9.3 |
@@ -84,10 +94,15 @@ G Changelog tutorial + tương thích phiên bản.
 | A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 279 dòng, kiểm bằng script `check:tutorial` |
 | B–G | Diagnostic, thuật ngữ, checklist, CLI, đáp án, changelog | Dự kiến P6.9.3–P6.9.4 |
 
-Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết.
-Chương chưa viết không có file; đừng tìm link của chúng ở đây.
-PDF sinh từ cùng nguồn Markdown và Help deep-link toàn bộ thuộc
-P6.9.4, chưa có trong bản này.
+Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết,
+đã được duyệt giọng 2026-12-25; chương 2–11 đã viết ở P6.9.2
+theo cùng khuôn. Chương 13–21 + phụ lục B–G dự kiến P6.9.3, chưa
+có file; đừng tìm link của chúng ở đây. Ma trận bao phủ 279
+dòng: đã viết P6.9.2 **115**, dự kiến P6.9.3 **111**, đã viết
+P6.9.1 **29**, đã viết một phần P6.9.1 **2**, waiver **22** (parse
+thật từ ma trận, kiểm bằng `check:tutorial`). PDF sinh từ cùng
+nguồn Markdown, Help deep-link toàn bộ và đóng bộ training
+offline thuộc P6.9.4, chưa có trong bản này.
 
 ## Cách dùng mỗi chương
 

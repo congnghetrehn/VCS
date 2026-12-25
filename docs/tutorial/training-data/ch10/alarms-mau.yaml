@@ -1,0 +1,22 @@
+# alarms-mau.yaml — fixture tổng hợp tutorial chương 10 (synthetic).
+# Cách dùng: chép thành alarms/alarms.yaml trong BẢN SAO dự án crusher
+# rồi mở lại dự án; hoặc dùng nút Xem gợi ý + tick ALM_FAULT_BC01 trên UI
+# để server tự sinh file tương đương. Không dùng cho dự án thật.
+classes:
+  critical:
+    priority: 1
+    color: token:fault
+    description: Alarm nghiêm trọng (gợi ý P6.4.1)
+  warning:
+    priority: 3
+    color: token:warn
+    description: Alarm cảnh báo (gợi ý P6.4.1)
+alarms:
+  - id: ALM_FAULT_BC01
+    source: FAULT_BC01
+    type: discrete
+    class: critical
+    message:
+      vi: FAULT_BC01 lỗi
+      en: FAULT_BC01 fault
+    equipment: BC01

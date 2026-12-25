@@ -9377,8 +9377,113 @@ Anh Tiến chốt A hết Q1–Q3 plan P6.9 2026-12-24 22:16 +07, nguyên văn: 
 - **Số liệu kiểm thật tại base:** `vcs validate examples/crusher-sequence` exit 0 `OK: Crusher Sequence — 63 tags, 1 controllers`; server thật + Chromium headless bản sao crusher `--no-comms`: thanh trạng thái `Controller: IDLE · Comms: 0 · Problems: 0 error · 30 warning · Baseline: Chưa có baseline hiện hành · Phiên bản: 0.1.0 · engineer (localhost)`, menu 6 nhóm đúng nhãn, dock `Problems (30)/Event log (0)/Jobs (0)`, Event log `Chưa có sự kiện nào.` (không nhịp tim comms.status), C&E `0 PASS · 0 FAIL · 0 UNBOUND · 70 NOT_RUN`. Phân nhóm 30 warning đối chiếu golden `apps/server/src/problems-golden.test.ts`: **23 CON-W006** (21 tag lệnh START/STOP/RESET × 7 thiết bị + ESTOP_OK + BIN01) **+ 7 DR-008**, quy tắc error mới = dừng. `vcs ce status` exit 0: `20 cause · 9 effect · 70 cell · 0 mồ côi`, `70 BOUND · 0 UNBOUND`; `vcs ce import … --report` exit 0: `20/9/70 · 0 lỗi`, diff `99 không đổi` (ghi 2 file báo cáo `reports/ce-import-*`, không ghi normalized; file sinh khi kiểm đã xóa khỏi mẫu). Screenshot thật 5 file `docs/tutorial/assets/ch01/{projects,shell-dashboard,dock-problems,command-palette}.png` + `ch12/ce-matrix.png`, Sáng/vi/1440×900/headless swiftshader, caption đánh số khớp bước (số không vẽ lên ảnh), không lộ đường dẫn/token; ảnh command-palette chụp lại ở vòng sửa gate theo đúng cơ chế gõ `Thư viện` (bản cũ chụp palette mới mở gây hiểu nhầm hiện tên nhóm).
 - **Help deep-link để P6.9.4, không làm ở 9.1:** tutorial Markdown chưa được webapp phục vụ/đóng gói offline, thêm link trong Help lúc này sẽ là link chết hoặc phải quyết serve/bundle — đúng quyết định của P6.9.4 (PDF + Help mục Tutorial + deep-link toàn bộ theo số đo bundle). Không đổi ngữ nghĩa sản phẩm, không sửa code web/server trong PR tutorial. Lỗi sản phẩm phát hiện khi viết/gate walkthrough: **có một lỗi mới ghi nhận docs/open-questions.md/OQ-691** — phím `?` mở Help chèn dấu `?` vào ô tìm kiếm của panel (handler không `preventDefault`), Esc trả tiêu điểm về body thay vì nút Trợ giúp; lỗi có từ base `14d227d`, chương 1 dặn cách vòng qua, đề xuất hotfix riêng ngoài PR tutorial (env/settings placeholder + OQ-689/690 đã ghi từ trước). Không tự đóng OQ cũ.
 
-**Tự kiểm implementer ĐÃ CHẠY (log file + exit từng lệnh):** install frozen exit 0; `vcs --help`/`serve --help`/`ce --help`/`ce import --help` exit 0; validate crusher exit 0; build web exit 0; chụp screenshot headless exit 0 kèm text trạng thái thật; `ce status` + `ce import --report` exit 0; `node scripts/check-tutorial-coverage.mjs` exit 0 KHỚP 276 dòng (route 85/85, help 75/75, cli 91/91, shell 25; 6 file .md, 43 link, 5 ảnh); vitest `scripts/check-tutorial-coverage.test.ts` 7/7 exit 0; eslint 2 file script mới exit 0; typecheck exit 0; depcheck exit 0 (790 module/2.896 dependency). Baseline hash 3 project không chạy vì không chạm code chạy (chỉ docs + script kiểm + đăng ký package.json scripts); build web đã chạy phục vụ screenshot.
+**Tự kiểm implementer ĐÃ CHẠY (log file + exit từng lệnh):** install frozen exit 0; `vcs --help`/`serve --help`/`ce --help`/`ce import --help` exit 0; validate crusher exit 0; build web exit 0; chụp screenshot headless exit 0 kèm text trạng thái thật; `ce status` + `ce import --report` exit 0; `node scripts/check-tutorial-coverage.mjs` exit 0 KHỚP 276 dòng (route 85/85, help 75/75, cli 91/91, shell 25; 6 file .md, 43 link, 5 ảnh) **[đính chính P6.9.2: số này là trước vòng sửa gate P6.9.1; sau vòng sửa ma trận là 279 dòng, shell 28 — lịch sử giữ nguyên văn, số đúng hiện hành 279/28]**; vitest `scripts/check-tutorial-coverage.test.ts` 7/7 exit 0; eslint 2 file script mới exit 0; typecheck exit 0; depcheck exit 0 (790 module/2.896 dependency). Baseline hash 3 project không chạy vì không chạm code chạy (chỉ docs + script kiểm + đăng ký package.json scripts); build web đã chạy phục vụ screenshot.
 
 **Vòng sửa gate độc lập FAIL (fixer, 2026-12-25):** gate kỹ thuật xanh (unit 7.479/2, integration 55/2, lint/build/bundle/baseline) nhưng FAIL khẳng định chương/ma trận — walkthrough gate phát hiện: suggest-bindings khai đã viết mà chương 12 không nhắc, legacy gán Phụ lục C mâu thuẫn định nghĩa phụ lục, caption projects.png khẳng định menu đủ 6 nhóm trong khi ảnh chỉ tới Audit, palette viết sai cơ chế (mở không hiện tên nhóm, phải gõ lọc), phím `?` chèn dấu vào ô tìm Help, help `data-legacy` trạng thái quá tay, tour thiếu chuông/toggle/Tốc độ đạt được/Vendor, thiếu chờ dòng log sẵn sàng serve, Bindings editor thiếu cảnh báo Monaco/Lưu/Áp dụng/Thử khởi động, lệch nhỏ chương 0/12/bài tập + gán chương operator-log/compare, checker còn lỗ (shell trùng id/sai cột bỏ qua lặng, waiver `-`, waiver không nhất quán, `%zz` crash, nháy kép, chưa kiểm anchor). Fixer đối chiếu code + chạy thật trước khi sửa: `ce suggest-bindings --help` + chạy trên bản sao crusher exit 0 dòng chốt 29/29, diff bản sao 0 file đổi (không ghi); `ce status` exit 0 `Cells:` ở giữa output trước 70 dòng BOUND chi tiết; serve bản sao in đúng dòng sẵn sàng; headless palette gõ `Thư viện`/`HMI workspace`/`Sinh test`/`Quy trình FAT`/`3D Twin`/`Audit`/`ESTOP_OK` ra đúng dòng chương viết + chụp lại ảnh palette; phím `?` tái hiện ô tìm = `"?"`, Esc focus BODY, mở bằng nút ô tìm rỗng Esc focus nút Trợ giúp; `/legacy/tags` redirect thật tới `/p/crusher-sequence/data/io`; chuông aria `Thông báo (jobs, problems): 0` không badge; PWA manifest + service worker có thật trong code. Sau sửa: `check:tutorial` exit 0 KHỚP **279 dòng** (shell 28), vitest checker **15/15** exit 0, eslint script+test exit 0, typecheck exit 0, depcheck exit 0 (790 module/2.896 dependency), `git diff --check` exit 0. Mở OQ-691 cho lỗi phím `?`, không sửa code sản phẩm trong PR này.
 
 **CHƯA CHẠY/giới hạn:** gate độc lập FULL bản sao sạch + probe đối kháng + walkthrough mù chương mẫu, push/PR/CI/Windows/merge develop — coordinator làm sau; **checkpoint duyệt giọng: chương mẫu 0/1/12 trình anh Tiến duyệt sau P6.9.1 merge, duyệt xong mới viết hàng loạt P6.9.2**; chương 2–11 (P6.9.2), 13–21 + phụ lục B–G (P6.9.3), PDF/Help deep-link/walkthrough toàn tuyến/gói G6.9 (P6.9.4), bản en sau G6.9 đều chưa làm; screenshot headless swiftshader không phải GPU/tablet thật, số liệu là fixture crusher tổng hợp không bằng chứng hiện trường/FAT.
+
+## 90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)
+
+Phê duyệt nguyên văn: anh Tiến duyệt giọng 2026-12-25 06:07 +07
+"Duyệt giọng, nhân rộng 2–21; thêm nhánh kit zip ở P6.9.2"; xác nhận
+06:14 +07 chạy git/pnpm/build/test/screenshot trong worktree
+`~/.cache/wt-p692` branch `m6/p6.9.2-tutorial-workflow` base
+`2b9ffc0b`, gate độc lập bản sao sạch, push/PR/merge develop khi CI
+xanh, không chạm main, bất chấp cảnh báo rủi ro thực thi; mở rộng
+06:30 +07 "Mở rộng: kit zip thành bộ training offline gồm webapp +
+tutorial + project mẫu, gộp vào P6.9.2/P6.9.4"; bổ sung 06:31 +07
+"Cần tài liệu/data/list gì khi training thì em phải đưa luôn vào bộ
+tài liệu đó nhé". Plan `docs/plans/P6.9.2.md` (mục 7 spec bộ training
++ kiểm kê training-data). UI/số liệu đóng băng `14d227d`, app 0.1.0.
+
+Đã viết trọn chương 2–11 tiếng Việt đúng khuôn giọng duyệt (project/
+workspace/baseline; nguồn dữ liệu/import IO; equipment/topology/
+process/packs; nhất quán/truy vết/design review; controller/code/
+comms; rung intake; chạy mô phỏng; scope/trend/sự kiện; tiêm lỗi/
+alarm; HMI/faceplate/kiosk), nhánh bộ training offline vào chương 1
+(bảng ĐÃ CÓ kit hiện hành vs SẼ CÓ bộ P6.9.4), screenshot thật
+Sáng/tiếng Việt/1440×900 headless swiftshader từng chương trừ chương
+7 (màn intake lộ đường dẫn tuyệt đối sidecar — không chụp, ghi rõ
+trong chương). Số kỳ vọng kiểm chạy thật tại base trên bản sao
+workspace (server thật + CLI + headless): validate crusher 63 tag/
+hello 12/motor 8/pid 3; Problems crusher 0 error/30 warning (23
+CON-W006 + 7 DR-008); import fixture ch03 (3 dòng, IO-W001×1, diff
+thêm 3/xóa 2; file lỗi IO-E001+IO-E010+IO-W001×2); topology 13/13;
+consistency 63 thực thể khớp 41/23 cảnh báo; design review 7 DR-008;
+refs 232 (bản sạch); khởi động chuỗi FN01→BC01 mỗi máy 7 bước
+(FN01 bước 7 … BC01 bước 35, sim 00:03.500); pull-cord BC01 RUN_CMD
+rớt ngay bước kế, RUN_FB rớt sau 9 bước, alarm normal; overload BC01
+FAULT_BC01 + alarm active-unack 1 → ack → reset đúng trình tự;
+alarms suggest 11 gợi ý, fixture ch10 validate 1 alarm/2 lớp; HMI
+tạo màn tutorial-main 2 widget, designer palette/Vấn đề sạch,
+faceplate mọi thiết bị chỉ đọc thiếu MEM, 11 symbol chuẩn.
+
+Kit hiện hành `vcs-webapp-kit-2026-12-24.zip` chỉ đọc listing/README/
+script (không chạy .bat/.exe): đóng từ develop `535e471` (trước đóng
+băng 72 commit), có node.exe v22.14.0 + 4 .bat + app build +
+crusher/pid-loop/hello-tags + logs; KHÔNG tutorial, KHÔNG
+training-data, KHÔNG motor-interlock, không script đóng kit trong
+repo. Chương 1 cảnh báo ba lệch (menu/nhãn trước P6.7.1, Problems có
+thể khác 0/30 trước hotfix PR #203, không intake rung) + đường cập
+nhật cap-nhat-va-chay.bat. Script đóng gói + bộ đầy đủ để P6.9.4
+theo spec plan mục 7 — **OQ-692** mới. Training-data: manifest
+`docs/tutorial/training-data.md`, 5 fixture synthetic tạo mới
+(ch03 io-list mẫu/lỗi, ch10 alarms-mau, ch11 symbol sạch/độc),
+nguồn repo sẵn có cho project mẫu/template/C&E/packs/scada ví dụ;
+waiver archive .zap21 (chờ X-009…012), historian CSV (X-010),
+fixture chương 12–21 để P6.9.3; vòng sửa gate bổ sung fixture ch06
+comms.yaml + CSV mapping kỳ vọng chép từ examples/scada/modbus để
+đường kit `training-data/ch06/…` chính xác khớp manifest. Checker
+`check:tutorial` mở rộng: tham chiếu `training-data/...` trong
+chương phải khai manifest + mục khai tồn tại, probe đỏ/xanh đã
+chứng minh, vitest checker 16/16 trước vòng sửa gate, 20/20 sau
+(thêm 4 ca: backslash Windows, manifest khai thư mục không tồn
+tại, trạng thái đã viết P6.9.2 gán chương 13, dự kiến P6.9.3 gán
+chương 2). Ma trận 279 dòng parse thật: đã viết (P6.9.2) **115**
+(gồm help data-legacy hoàn tất phần IO chương 3; số 116 ghi ở bản
+implementer đầu là đếm sai, đã sửa mọi nơi theo parse), dự kiến
+P6.9.3 **111**, đã viết (P6.9.1) **29**, đã viết một phần (P6.9.1)
+**2**, waiver **22**; còn dự kiến P6.9.3 chương 13–21/phụ lục,
+P6.9.4 PDF/Help deep-link/bộ training/walkthrough/G6.9 trình anh ký.
+
+Vòng sửa gate độc lập FAIL (fixer 2026-12-25, kiểm chứng chạy thật
+trên bản sao/server thật trước khi sửa chữ): bổ sung CLI thật vào
+chương 3 (`data sources add/import/reimport` trọn vòng sau wizard:
+add chép file trạng thái new, import dry-run unchanged 3, thiếu
+--yes exit 3, --yes commit+audit, reimport unchanged 3) và chương 4
+(`plant validate` 25 PL-W001 + OK 13/63, `plant run` scenario
+a-normal-overload PASS 501 bước, `process run` bản sao Gain
+feed=21→pressure=42 ×4 mẫu PRC-W001, `process golden` crusher
+exit 3/pack không DSL exit 2/DSL built-in trích tạm PASS
+checked=21 + lệch expect PRC-E007, `packs create/validate/install`
+trọn vòng bản sao + PCK-W001) — 10 lệnh gate nêu tên nay grep thấy
+ngoài ma trận; chương 11 import symbol điền đủ Danh mục `drives`
+(trống → HMI-E007 category Too small, đủ → Đã import symbol:
+tutorial-conveyor nhãn Dự án), ghi đè đúng trình tự trùng id
+HMI-E007 → nút Ghi đè bản dự án hiện có (không ô tick), symbol-doc
+HMI-E005 giữ nguyên, faceplate đủ 14 (13 thiết bị gồm PS01 +
+crusher Nhóm/Sequence, cả 14 chỉ đọc thiếu MEM — API thật), đáp án
+mẫu Động cơ 2 widget · Symbol motor; chương 9 Δt sửa 700→600 ms
+RUN_CMD→RUN_FB (đo WS thật: ghi START sau bước 28/2800, RUN_CMD
+bước 29/2900, RUN_FB bước 35/3500; 700 ms là ghi START→RUN_FB);
+chương 3 dock sau commit 3 error REF-E001 trỏ mapping profile
+nguồn (lỗi quét tên cột — **OQ-694** mới), mở lại thêm SIM-E001
+loopback BTN_START thành 4 (dọn loopback:[] hết SIM), nguồn thứ
+hai nhân đôi 6 REF-E001; README/ma trận cập nhật phê duyệt kit
+25/12 + trạng thái 2–11 + lý do waiver Electron tách khỏi kit
+training; checker bịt 4 lỗ probe kèm test 20/20.
+
+CHƯA CHẠY ghi đúng mức: Windows thật của kit (chỉ listing/script),
+PLCSIM/S7/bridge/conformance rig, archive rung thật + diff thật,
+historian/SCADA thật, import SVG hai fixture bấm tay trên UI trình
+duyệt (đã chạy API thật cùng đường UI gọi: trống Danh mục HMI-E007,
+drives thành công, trùng id 409 HMI-E007 + etag → overwrite thành
+công, symbol-doc HMI-E005; nút ghi đè đối chiếu code UI), PDF/Help
+deep-link (P6.9.4).
+Chữ wizard tạo dự án cũ "M6.5" phát hiện khi kiểm thật — **OQ-693**
+mới, chương 2 cảnh báo, không sửa code trong PR tutorial. Sửa chữ
+bước 11 chương 1 về phím `?` đúng hành vi thật (OQ-691 giữ nguyên);
+đính chính số ma trận P6.9.1 276→279 tại chỗ §89. Không tự ký
+G6.9/G6.6/G6.7, không tự đóng OQ cũ. Gate độc lập/push/PR/merge do
+coordinator sau implementer.

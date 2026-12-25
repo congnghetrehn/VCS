@@ -222,4 +222,76 @@ describe('check-tutorial-coverage (P6.9.1)', () => {
     expect(r.out).toContain('khong-co-file-nay.md');
     expect(r.out).toContain('alt text rỗng');
   });
+
+  it('tham chiếu training-data kiểu Windows backslash chưa khai → đỏ nêu đường chuẩn hóa', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-backslash-'));
+    await writeFile(
+      join(dir, 'chuong.md'),
+      '# Chương tạm\n\nMở `training-data\\ch99\\fake.csv` để import.\n',
+      'utf8',
+    );
+    const r = runChecker(['--tutorial-dir', dir]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('training-data/ch99/fake.csv');
+    expect(r.out).toContain('chưa khai trong training-data.md');
+  });
+
+  it('manifest khai thư mục training-data không extension mà không tồn tại → đỏ', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-manifest-dir-'));
+    await writeFile(join(dir, 'chuong.md'), '# Chương tạm\n', 'utf8');
+    await writeFile(
+      join(dir, 'training-data.md'),
+      '# Manifest\n\n| `training-data/ch99` | Chương 99 | synthetic |\n',
+      'utf8',
+    );
+    const r = runChecker(['--tutorial-dir', dir]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('training-data/ch99');
+    expect(r.out).toContain('không tồn tại');
+  });
+
+  it('trạng thái đã viết (P6.9.2) gán chương chính 13 → đỏ không khớp phase-chương', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace(
+        '| route | `/projects/new` | Chương 2',
+        '| route | `/projects/new` | Chương 13',
+      ),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('/projects/new');
+    expect(r.out).toContain('không khớp chương chính Chương 13');
+  });
+
+  it('trạng thái dự kiến P6.9.3 gán chương chính 2 → đỏ không khớp phase-chương', async () => {
+    const matrix = await tempMatrix((text) =>
+      text.replace('| cli | `vcs test` | Chương 13', '| cli | `vcs test` | Chương 2'),
+    );
+    const r = runChecker(['--matrix', matrix]);
+    expect(r.status).toBe(1);
+    expect(r.out).toContain('vcs test');
+    expect(r.out).toContain('không khớp chương chính Chương 2');
+  });
+
+  it('tham chiếu training-data chưa khai manifest → đỏ; khai + file tồn tại → xanh', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'vcs-tutorial-training-'));
+    await writeFile(
+      join(dir, 'chuong.md'),
+      '# Chương tạm\n\nMở `training-data/ch03/io-list-mau.csv` để import.\n',
+      'utf8',
+    );
+    const bad = runChecker(['--tutorial-dir', dir]);
+    expect(bad.status).toBe(1);
+    expect(bad.out).toContain('training-data/ch03/io-list-mau.csv');
+    await mkdir(join(dir, 'training-data', 'ch03'), { recursive: true });
+    await writeFile(join(dir, 'training-data', 'ch03', 'io-list-mau.csv'), 'Tag\nTT02\n', 'utf8');
+    await writeFile(
+      join(dir, 'training-data.md'),
+      '# Manifest\n\n| `training-data/ch03/io-list-mau.csv` | Chương 3 | synthetic |\n',
+      'utf8',
+    );
+    const ok = runChecker(['--tutorial-dir', dir]);
+    expect(ok.status).toBe(0);
+    expect(ok.out).toContain('training-data 1 tham chiếu/1 mục manifest');
+  });
 });

@@ -1,0 +1,5 @@
+Tag,Description,Signal Type,Address,Equipment,Controller
+TT02,Nhiet do vong bi 2,AI,%IW14,,PLC1
+TT02,Trung ten tag,AI,%IW16,,PLC1
+LSH02,Muc cao 2,DI,XYZ,,PLC1
+BAD TAG,Ten co dau cach,DI,%I0.7,,PLC1
