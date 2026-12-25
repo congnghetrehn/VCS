@@ -5,7 +5,7 @@
 // dưới Problems/Event log/Jobs (slot), thanh trạng thái. Tablet: menu
 // drawer, không dock, chạm ≥44px; kiosk giữ wake-lock/fullscreen.
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Bell, CircleHelp, Menu, PanelBottom, PanelRight, Search, X } from 'lucide-react';
 import { t, type Lang } from '../i18n/index.js';
 import type { ModuleRegistry, RouteEntry, VendorRegistry } from '../registry/registry.js';
@@ -50,6 +50,53 @@ export function Shell(props: ShellProps) {
   const counts = problemCounts(shell.problems);
   const bellCount = activeJobCount(shell.jobs) + counts.error;
   const stale = shell.connection !== 'connected';
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+  const drawerOpenButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // Drawer tablet (OQ-689, P6.7.2): khi mở ở viewport < lg, Escape
+  // đóng + trả focus về nút mở, Tab/Shift+Tab bẫy trong drawer
+  // (chuẩn dialog), mở thì focus nút đóng. Desktop (lg+) menu là
+  // sidebar thường trực nên không bẫy focus.
+  useEffect(() => {
+    if (!shell.drawerOpen) return;
+    if (!window.matchMedia('(max-width: 1023px)').matches) return;
+    const drawer = drawerRef.current;
+    if (drawer === null) return;
+    const focusables = (): HTMLElement[] =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), select:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null);
+    drawer
+      .querySelector<HTMLElement>('[data-testid="shell-drawer-close"]')
+      ?.focus();
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        set({ drawerOpen: false });
+        drawerOpenButtonRef.current?.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusables();
+      if (items.length === 0) return;
+      const first = items[0] as HTMLElement;
+      const last = items[items.length - 1] as HTMLElement;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !drawer.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !drawer.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [shell.drawerOpen, set]);
 
   // Menu gom 6 nhóm workflow (P6.7.1 Q1=A): tiêu đề nhóm i18n, icon
   // tile màu nhóm 32px, active nền tile + vạch trái 3px màu nhóm +
@@ -73,7 +120,9 @@ export function Shell(props: ShellProps) {
                 <>
                   <span
                     aria-hidden="true"
-                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${classes.tile}`}
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${classes.tile}${
+                      item.url === null ? ' opacity-60' : ''
+                    }`}
                   >
                     <Icon size={18} />
                   </span>
@@ -100,13 +149,23 @@ export function Shell(props: ShellProps) {
                       {inner}
                     </Link>
                   ) : (
+                    // OQ-689: nhãn disabled không giảm opacity (tương
+                    // phản hiệu dụng cũ 2,91–2,92:1) — chỉ tile icon
+                    // trang trí mờ; chữ text-muted đạt AA theo
+                    // check-contrast. Focus được + lý do qua
+                    // aria-describedby cho bàn phím/screen-reader.
                     <span
                       aria-disabled="true"
+                      tabIndex={0}
+                      aria-describedby={`menu-${item.moduleId}-reason`}
                       data-testid={`menu-${item.moduleId}`}
                       title={t(lang, item.disabledReasonKey ?? '')}
-                      className="flex min-h-11 items-center gap-2.5 rounded-lg border-l-[3px] border-l-transparent px-2 py-1 text-muted opacity-60"
+                      className="flex min-h-11 cursor-not-allowed items-center gap-2.5 rounded-lg border-l-[3px] border-l-transparent px-2 py-1 text-muted"
                     >
                       {inner}
+                      <span id={`menu-${item.moduleId}-reason`} className="sr-only">
+                        {t(lang, item.disabledReasonKey ?? '')}
+                      </span>
                     </span>
                   )}
                 </li>
@@ -134,6 +193,7 @@ export function Shell(props: ShellProps) {
       <header className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-1">
         {!sim.kiosk && (
           <IconButton variant="ghost"
+            ref={drawerOpenButtonRef}
             className="lg:hidden"
             aria-label={t(lang, 'shell.menu.open')}
             title={t(lang, 'shell.menu.open')}
@@ -378,6 +438,7 @@ export function Shell(props: ShellProps) {
         )}
         {!sim.kiosk && (
           <div
+            ref={drawerRef}
             data-testid={shell.drawerOpen ? 'shell-drawer' : undefined}
             className={
               shell.drawerOpen
