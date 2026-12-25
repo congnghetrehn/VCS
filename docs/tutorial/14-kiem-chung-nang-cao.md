@@ -286,7 +286,10 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
 8. Phân loại hai mutant sống, không để alive treo vô chủ. Trong
    **Lịch sử run** bấm run mẫu 6, đọc **Score đã phân loại/Score
    thô**, **Baseline gốc: 114/114 PASS** (115/115 nếu kèm fixture
-   TUT và baseline mutation chạy trên bản sao đó), bảng **Kết quả
+   TUT và baseline mutation chạy trên bản sao đó; kỳ vọng này
+   cho run tạo từ màn hình này — run mutation tạo bằng CLI có
+   thể hiện baseline 0/0 ở chi tiết API, khi đó đối chiếu suite
+   PASS ở chương 13 thay vì kết luận mutation hỏng), bảng **Kết quả
    theo mutant** lọc **Lọc trạng thái** = `alive` còn hai dòng.
    Bấm `M-ORD-OB1-64-1`: **Diff splice (gốc → mutant)** cho thấy
    gán `"FAULT_BC03" := "DB_BC03".qFault;` đổi chỗ với lời gọi
@@ -350,7 +353,7 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
     **Xem trước** đọc số file/gate đủ điều kiện, rồi **Tạo + khóa
     baseline**. Bảng hiện `tutorial-1 … gate pass … hiện hành · đã
     khóa`, dòng trạng thái sạch khớp baseline. Trên bản sao đã có
-    fixture chương 13–14, baseline gồm **33 tệp** định nghĩa.
+    fixture chương 13–14, baseline gồm **34 tệp** định nghĩa (30 tệp crusher sạch + 4 tệp fixture chương 13–14: test tay TUT, `verify/sets.yaml`, `verify/verify.yaml`, `verify/equivalence/EQ-TUTORIAL.yaml`).
     Sau đó sửa đúng một dòng tiêu đề trong
     `sequences/crusher.yaml` của bản sao: `title: Dây chuyền
     nghiền` thành `title: Dây chuyền nghiền (tutorial)`. Quay lại
@@ -368,9 +371,10 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
 
     Kết quả kỳ vọng: dòng đầu `compare tutorial-1 → tutorial-2:
     +0 -0 ~1 tệp · gate pass→pass`, diff đúng một dòng title của
-    `sequences/crusher.yaml`, coverage delta mọi loại không đổi
-    (ce 0→0 theo bằng chứng gắn baseline của set smoke, ioDigital
-    2.7→2.7). Danh sách **test bị ảnh hưởng** in rất dài — gần như
+    `sequences/crusher.yaml`, coverage delta mọi loại bằng 0
+    (trên tuyến đầy đủ đã chạy suite chương 13: ce 100→100,
+    ioDigital 35,1→35,1, equipmentFault 48,1→48,1; số tuyệt đối
+    theo bằng chứng đã gắn baseline của bạn, delta 0 mới là kỳ vọng). Danh sách **test bị ảnh hưởng** in rất dài — gần như
     toàn bộ suite — dù chỉ đổi một dòng tiêu đề: đó là ước lượng
     bảo thủ theo đồ thị phụ thuộc file, không phải khẳng định mọi
     test đó sẽ đổi kết quả. Đọc compare theo thứ tự: file đổi →
