@@ -1567,3 +1567,15 @@ Em Charmy đổi thứ tự cho khỏi test hai lần: đóng lại kit bản m�
 
 ## 2026-12-25 16:02 +07 — Charmy_03
 Kit training bản hotfix đóng xong giao anh chạy Windows: vcs-training-kit-2026-12-25-hotfix.zip 102.933.189 byte SHA256 7836a1e999a32c6a43832d88b6ed3584ce381c49dbf75d8bb5c089087ed3831d, nguồn 517bd1eb/develop adb077f1, manifest tutorialCommit 517bd1eb windowsVerified false node v22.14.0, PDF 246 trang, verify giải nén sạch ĐẠT 18.682 file, smoke CLI version/validate crusher 63 tags/token vai sai exit3, probe xóa training-data đỏ exit1. Kit cũ không ghi đè. Checklist giao anh: dừng webapp PR210 cổng 4170 Ctrl+C, đổi tên C:\vcs-training-kit cũ thành cu-g69, giải nén kit mới vào C:\, kiểm MANIFEST tutorialCommit/windowsVerified, chạy chay-crusher.bat SmartScreen More info Run anyway, banner+v22.14.0+listening 127.0.0.1:4170, Problems 0/30, C&E 70 BOUND, PDF mục lục 0–21, training-data ch03/06/10/11/13/14/15/16/20, vcs token generate engineer che token+hash không dán workspace.yaml/chat. Gửi 6 ảnh/log; lỗi chụp console + logs\server-*.log. Đạt mới ghi xác nhận Windows STATE lượt sau.
+
+## 2026-12-25 19:22 +07 — anh Tiến
+còn bước nào em có thể tự làm mà ko cần anh ko?
+
+## 2026-12-25 19:22 +07 — Charmy_03
+Em Charmy liệt kê phần tự làm được không cần anh: (1) sửa compare.tags/ignore pattern treo im lặng (mở OQ + diagnostic từng pattern + cấp ctx Problems, gate/PR/merge develop); (2) phần waiver OQ-690 làm được trên VM: e2e GP1–GP10 + ảnh bằng chứng, kiểm toán cuối perf/a11y/i18n, sửa lỗi phát hiện trong phạm vi; Electron spike chỉ chuẩn bị guardrail/script, đóng gói .exe/ký số/SmartScreen cần Windows thật; (3) cập nhật VCS Tracker + dashboard snapshot develop mới nhất; (4) rà STATE/OQ còn mở, lập gói đóng M6 trình anh ký (không tự ký, không đẩy main); (5) verify sâu kit/PDF/docs, dọn OQ chữ nhỏ không tier C. Cần anh: bằng chứng kit Windows thật, ký gói đóng M6/đẩy main, quyết waiver hay làm Electron, D-016 HTTPS/token quản trị UI-thu hồi-audit (tier C), duyệt P6.6.4, rig K4/K5/delta + dữ liệu X, desktop benchmark sẵn sàng, FileSync bước laptop. Đề xuất chạy luôn gói tự làm được.
+
+## 2026-12-25 19:22 +07 — anh Tiến
+Chạy luôn phần tự làm được: sửa compare.tags + e2e GP/audit perf-a11y-i18n trên VM + cập nhật tracker/dashboard, xong trình gói đóng M6
+
+## 2026-12-25 19:22 +07 — Charmy_03
+Em Mi khởi động gói tự làm chuỗi local không fetch từ develop adb077f1, 3 phase: A sửa compare.tags/ignore pattern treo (mở OQ mới, diagnostic từng pattern + Problems ctx, gate/PR/CI/Windows/merge), B mở lại một phần OQ-690 trên VM (e2e GP1–GP10 + ảnh, audit perf ngưỡng 300ms không hạ/a11y gồm OQ-689 nếu sửa nhỏ được/i18n, Electron .exe vẫn hoãn), C cập nhật tracker/dashboard không re-share + lập docs/acceptance gói đóng M6 trình anh ký (không tự ký/đẩy main). Chỉ dừng tier C/đỏ thật/scope đổi/cổng chặn. Kit Windows chờ bằng chứng anh chạy song song không chặn. Cron tiến độ 25 phút, chững >25 phút báo thẳng.
