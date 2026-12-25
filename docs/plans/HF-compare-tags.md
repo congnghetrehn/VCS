@@ -75,6 +75,10 @@ Quy tắc biên:
   tag đó vẫn treo theo nghĩa compare) + hint catalog hướng sửa.
 - Không ctx.tags → không kết luận treo (giữ ngữ nghĩa ctx vắng =
   không resolve glob như hiện hành).
+- Warning validate đi vào `result.warnings` của run equivalence
+  (bằng chứng pass không giấu phạm vi hẹp); CLI validate in mọi
+  diagnostic ra stderr và exit 0 khi chỉ có warning (hành vi sẵn
+  có theo severity, không đổi).
 
 Problems có ctx: `EquivalenceService` nhận dep tùy chọn
 `problemsContext?: () => EquivalenceValidateContext` do
