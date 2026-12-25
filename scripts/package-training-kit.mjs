@@ -32,7 +32,6 @@ import {
   cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
   rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -363,7 +362,9 @@ function build() {
   const cliDist = readdirSync(join(ROOT, 'apps/cli/dist')).filter((f) => f.endsWith('.js'));
   if (!cliDist.length) fail('apps/cli/dist không có file .js — chạy pnpm build trước');
 
-  const staging = resolve(opt('--staging', join(tmpdir(), `vcs-kit-staging-${date}`)));
+  // Staging mặc định cạnh thư mục làm việc, KHÔNG os.tmpdir: kit ~300 MB
+  // giải nén, /tmp tmpfs nhỏ (512 MB trên VM gate) sẽ đầy giữa chừng.
+  const staging = resolve(opt('--staging', join(process.cwd(), `.vcs-kit-staging-${date}`)));
   const kit = join(staging, KIT_NAME);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(join(kit, 'logs'), { recursive: true });
@@ -394,7 +395,7 @@ function build() {
   const runtimeFrom = opt('--runtime-from');
   if (runtimeFrom) {
     if (!existsSync(runtimeFrom)) fail(`--runtime-from không tồn tại: ${runtimeFrom}`);
-    const tmp = mkdtempSync(join(tmpdir(), 'vcs-kit-runtime-'));
+    const tmp = mkdtempSync(join(dirname(staging), '.vcs-kit-runtime-'));
     unzipEntries(resolve(runtimeFrom), ['*/app/package.json', '*/app/node_modules/*'], tmp);
     const prevPkgPath = findFile(tmp, 'app/package.json');
     if (!prevPkgPath) fail(`kit tiền thân ${runtimeFrom} không có app/package.json`);
@@ -431,7 +432,7 @@ function build() {
   const nodeExeSrc = resolve(nodeExeArg);
   if (!existsSync(nodeExeSrc)) fail(`--node-exe không tồn tại: ${nodeExeArg}`);
   if (nodeExeSrc.endsWith('.zip')) {
-    const tmp = mkdtempSync(join(tmpdir(), 'vcs-kit-node-'));
+    const tmp = mkdtempSync(join(dirname(staging), '.vcs-kit-node-'));
     unzipEntries(nodeExeSrc, ['*/node.exe'], tmp);
     const found = findFile(tmp, 'node.exe');
     if (!found) fail(`zip ${nodeExeArg} không chứa node.exe`);
@@ -545,7 +546,8 @@ function build() {
 function verify(zipPath) {
   const zip = resolve(zipPath);
   if (!existsSync(zip)) fail(`zip không tồn tại: ${zipPath}`);
-  const tmp = mkdtempSync(join(tmpdir(), 'vcs-kit-verify-'));
+  // Giải nén verify cạnh file zip (đĩa thật), không os.tmpdir nhỏ.
+  const tmp = mkdtempSync(join(dirname(zip), '.vcs-kit-verify-'));
   unzipEntries(zip, ['*'], tmp);
   const kit = join(tmp, KIT_NAME);
   const problems = [];
@@ -560,6 +562,7 @@ function verify(zipPath) {
   for (const rel of need) if (!existsSync(join(kit, rel))) problems.push(`thiếu ${rel}`);
   if (problems.length) {
     console.error(`package-training-kit --verify: HỎNG cấu trúc:\n  ${problems.join('\n  ')}`);
+    rmSync(tmp, { recursive: true, force: true });
     process.exit(1);
   }
 
@@ -624,6 +627,7 @@ function verify(zipPath) {
 
   if (problems.length) {
     console.error(`package-training-kit --verify: LỆCH/HỎNG ${problems.length} điểm:\n  ${problems.join('\n  ')}`);
+    rmSync(tmp, { recursive: true, force: true });
     process.exit(1);
   }
   const totalFiles = walkFiles(kit).length;
