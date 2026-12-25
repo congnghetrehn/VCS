@@ -1386,3 +1386,19 @@ Tin tốt: hai integration timeout chạy lại riêng **xanh 07:40** (`conforma
 Gate đang sang **kiểm chứng lệnh CLI thật theo tutorial** (07:41): validate hello/motor/pid-loop, baseline list, import-io `training-data/ch03/io-list-mau.csv` + `io-list-loi.csv`, topology/consistency/packs/process/alarms/intake — 07:42:18 đang `process validate` crusher.
 
 Bước tiếp: xong CLI + walkthrough mù/e2e + probe → chốt lint → push, PR, CI/Windows xanh đúng head mới merge `develop`. Không hứa giờ xong.
+
+## 2026-12-25 08:07 +07 — Charmy_03
+Tiến độ P6.9.2 lúc ~08:07 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 120 phút từ 06:07, gate độc lập đã bắt được lỗi thật và vừa sửa xong, đang vào **gate delta trên bản sao sạch mới** `~/.cache/gate-p692-delta` — chưa push/PR/merge, không treo.
+
+Walkthrough/CLI/probe lòi lỗi ở CLI chương 3/4, symbol/faceplate chương 11, `dt 600ms` chương 9, dock `REF-E001`, ma trận dòng 115, checker tutorial còn 4 lỗ (backslash `training-data`, manifest thư mục, status-chương…). Đã sửa 2 commit 08:06:56–08:06:57, tip mới `1856035a`, worktree sạch. Kiểm lại: checker test **20/20**, `check:tutorial` KHỚP 279 dòng (route 85/85, help 75/75, cli 91/91), training-data **20 tham chiếu / 8 mục manifest** đều khai + tồn tại, eslint `exit=0`, depcheck sạch.
+
+Bước tiếp: gate delta tip `1856035a` xanh → push, PR, CI/Windows xanh đúng head mới merge `develop`. Không hứa giờ xong.
+
+## 2026-12-25 08:16 +07 — Charmy_03
+P6.9.2 gate delta PASS tip 1856035a, develop không tiến (2b9ffc0b), nhưng cổng rủi ro chặn lại sau fetch trước push. Chưa sửa 2 literal chương 3, chưa push/PR/CI/merge. Em Charmy trình anh xác nhận một dòng nêu worktree/branch/tip/base/phạm vi còn lại để chạy tiếp.
+
+## 2026-12-25 08:20 +07 — anh Tiến
+Xác nhận đi tiếp P6.9.2 bất chấp cảnh báo rủi ro thực thi sau fetch: trong ~/.cache/wt-p692, branch m6/p6.9.2-tutorial-workflow, tip 1856035affdcf6d9c2b6a42eebe0b62dea2b4c7e, base 2b9ffc0b66b9406623c25721d6736af59487295c — kiểm và nếu đúng thì sửa 2 literal chương 3 trong 1 commit docs nhỏ + chạy check:tutorial, push branch, mở PR vào develop, chờ CI và dispatch Windows trên đúng head, xanh thì merge develop, không chạm main.
+
+## 2026-12-25 08:20 +07 — Charmy_03
+Em Mi đã giao chạy tiếp đúng phạm vi xác nhận: kiểm tip/base, sửa 2 literal chương 3 nếu đúng lỗi + check:tutorial, push, PR develop, CI + Windows exact head xanh mới merge, main không chạm; báo cáo cuối kèm tổng hợp gate, xong parent khởi động P6.9.3.
