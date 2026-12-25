@@ -246,6 +246,7 @@
 - [90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)](#90-p692-tutorial-chương-211--bộ-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 - [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, đã merge PR #208 develop 1ad9a879)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-đã-merge-pr-208-develop-1ad9a879)
 - [92. P6.9.4 PDF chính thức + Help Tutorial + bộ kit training offline (2026-12-25, đã merge PR #209 develop 984fde3d — G6.9 ĐÃ KÝ 2026-12-25 13:06 +07)](#92-p694-pdf-chính-thức--help-tutorial--bộ-kit-training-offline-2026-12-25-đã-merge-pr-209-develop-984fde3d--g69-đã-ký-2026-12-25-1306-07)
+- [93. Hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2 (2026-12-25, sau ký G6.9, chờ gate độc lập)](#93-hotfix-oq-691693694695696--checkpoint-kit-chương-2-2026-12-25-sau-ký-g69-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9679,3 +9680,140 @@ biến thể checkpoint kit chương 2. **Chưa đẩy `main`** theo
 D-001 (`main` nguyên `36dbb05`): gói đóng M6/đẩy `main` là
 quyết định riêng của anh Tiến, chỉ trình sau khi xử lý hoặc
 waiver lại tường minh OQ-690 và các cổng còn mở liên quan.
+
+## 93. Hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2 (2026-12-25, sau ký G6.9, chờ gate độc lập)
+
+Anh Tiến chốt 2026-12-25 13:24 +07, nguyên văn: "Làm đợt hotfix
+OQ-691/693/694/695/696 + checkpoint kit chương 2". Branch
+`m6/hotfix-oq691-696` cắt từ `41b5744a` (tip `docs/g69-signoff` sau
+ký G6.9 §92 + xác nhận G6.6 13:07), plan
+`docs/plans/HF-oq691-696.md` cùng đợt. Không sửa `ci.yml`,
+dependency, schema/migration, ma trận quyền, định dạng gói FAT/pack;
+không fetch/push/PR/merge ở lượt implementer.
+
+(1) **OQ-691 ĐÓNG** — phím `?` mở Help: quyết định phím tắt tách
+thành hàm thuần `shellShortcutAction` + `helpFocusRestore` ở
+`apps/web/src/help/help-core.ts`; `App.tsx` preventDefault mọi
+action khác null (gốc lỗi là nhánh `?` thiếu preventDefault nên ký
+tự rơi vào ô tìm vừa focus), giữ nguyên điều kiện không kích hoạt
+khi đang gõ input/textarea/select/contenteditable, không
+Ctrl/Meta/Alt, ngoại lệ HMI designer trợ giúp `?` riêng (designer
+tự preventDefault + toggle, không vỡ); Esc trả tiêu điểm về opener
+thật còn trong DOM, opener body/rời DOM thì về nút **Trợ giúp**
+(`shell-help-open`). Test đỏ 4 → unit help-core 12/12; e2e ux-help
+thêm assert blur→`?`→ô tìm rỗng/chủ đề hiện→Esc về nút Trợ giúp:
+trên dist cũ tái hiện đúng ô tìm nhận `?` (đỏ), build web mới 2/2
+xanh. Chương 1 + phụ lục C bỏ dặn xóa dấu/mở bằng nút cho sạch.
+
+(2) **OQ-693 ĐÓNG** — chữ hẹn phase đã qua: note wizard
+controller/pack vi/en thành mô tả hiện hành (controller thật cấu
+hình sau khi tạo ở mục Controller; pack bật sau ở **Thư viện**),
+nhãn cứng `core-scenarios (M6.5)` thành khóa i18n
+`wizard.packs.coreScenarios` vi/en, hành vi wizard không đổi
+(checkbox vẫn khóa). Rà cùng lớp toàn i18n: `shell.next.*`
+placeholder (16 khóa) hết "(M6.x)/tạm dùng legacy/meanwhile", trỏ
+mục menu thật hoặc nói rõ chưa có màn riêng (env/settings trỏ nút
+vai trò + CLI token); `verify.coverage.subtitle` bỏ hẹn cổng chặn
+P6.3.5, ghi đúng dưới ngưỡng hiện cảnh báo; 
+`dashboard.status.placeholder` thành "Chưa có màn riêng"; Help
+`model-equipment` limits trỏ Process Kit/Model Studio đã có. Giữ
+có chủ đích, không phải chữ hẹn sai: nhãn phase placeholder route
+chưa có màn riêng (studio/calibration/tuning/viewer/capabilities/
+env/settings trong modules + ma trận waiver), Electron M6.7 theo
+waiver OQ-690, "Bản đồ HMI/training M6.4" là nhãn lịch sử. Test
+i18n đỏ 3 → xanh; check:i18n 2854 khóa khớp. Chương 2 bỏ cảnh báo
+chữ cũ.
+
+(3) **OQ-694 + OQ-695 ĐÓNG** — `REF-E001` dương tính giả:
+`packages/analysis` graph `classify()` nhận
+`sources/profiles/*.yaml` như importProfile (không quét
+mapping/headers tên cột, vẫn quét `defaults` giá trị thật + rename
+cập nhật defaults như `io/import-profile.yaml`); miễn đúng
+`inputs.mode` enum openLoop/closedLoop/openLoopReplay trong
+`verify/equivalence/*.yaml`, entry inputs khác và inputs widget
+ngoài equivalence vẫn quét expr. Regression graph-profile đỏ 5/6
+test mới (test guard ngoài equivalence xanh sẵn) → 13/13 xanh:
+mapping 0 REF, defaults treo REF, rename tag trùng header không
+sửa profile, mode 3 dạng 0 REF, tag treo thật trong inputs vẫn
+REF. Golden Problems crusher giữ 0 error/30 warning
+(problems-golden 3/3), analysis graph/rename/consistency/profile
+115/115. Chương 3 kỳ vọng sau commit 0/0, mở lại 1 `SIM-E001`
+loopback, dọn `loopback: []` về 0/0, nguồn thứ hai không nhân
+error; chương 14/15 + checklist capstone kỳ vọng 0 error (caption
+ảnh 14.1 ghi rõ ảnh chụp trước hotfix còn 1 error trong dock);
+phụ lục B/F cập nhật, vẫn cấm tạo tag/equipment/controller giả tên
+cột/`openLoop` để dập lỗi.
+
+(4) **OQ-696 ĐÓNG MỘT PHẦN** — CLI cấp token chính thức
+`vcs token generate <role>` (`apps/cli/src/commands/token.ts`,
+đăng ký `token generate` trong commands/index.ts) dùng
+`generateRoleToken` sẵn có của `@vcs/server` (cli đã phụ thuộc
+server/schemas, không dependency mới): in token
+`vcs_<role>_<64hex>` đúng một lần + hash scrypt + đoạn
+`auth.tokens.<role>: "scrypt$…"` mẫu + cảnh báo không chia sẻ/chỉ
+lưu hash; **không tự ghi `workspace.yaml`** (1 hash/vai, dán đè =
+xoay/thu hồi token cũ thuộc quyết định quản trị viên), không log
+token nơi khác, vai sai/thiếu lỗi rõ exit 3. Test CLI đỏ (lệnh
+chưa tồn tại) → 4/4 xanh: format 4 vai, hash verify qua
+`verifyTokenHash` + AuthLite authenticate đúng vai, token sai
+vai/sai chuỗi `AUTH-E001`, token hiện đúng một lần, hai lần sinh
+khác nhau; CLI thật `--help` exit 0, sinh engineer exit 0 (token
+chỉ kiểm shape trong log, không lưu), vai `admin` exit 3. Ma trận
+tutorial CLI 91→92, tổng 280→281 dòng (route 85, help 76, cli 92,
+shell 28, waiver 22), check:tutorial KHỚP 281 dòng cli 92/92;
+parity thêm hàng cấp token: 66 hàng, 92 lệnh CLI, check:parity
+KHỚP. Chương 21 dạy trọn quy trình sinh → giao kênh riêng → dán
+hash → khởi động lại server → nhập ở nút Vai trò → xoay token;
+chương 6 bỏ dạy `VCS_ADMIN_TOKEN` deprecated sang token vai + CLI;
+phụ lục E/README/phụ lục G cập nhật số. **Còn mở OQ-696:** UI
+cấp/thu hồi token, audit cấp token, hạn token, thu hồi theo từng
+người (hiện 1 hash/vai dùng chung), HTTPS LAN D-016 — chờ phase
+quản trị, không schema/quyền/mô hình mới trong đợt này.
+
+(5) **Checkpoint kit chương 2**: checkpoint tách hai biến thể tick
+nguyên văn được — đường mã nguồn (workspace 3 thẻ mẫu, như cũ) và
+đường kit (workspace trống qua `chay-workspace.bat`: không thẻ
+mẫu, tạo `tutorial-import` wizard tags 2/Problems 0/0/banner
+baseline, chỉ chỗ baseline không tạo, tuyến crusher qua
+`chay-crusher.bat` kiểm 0 error/30 warning + tên dự án mỗi lần đổi
+launcher); nhất quán chương 1 checkpoint kit. Không đóng lại kit
+zip trong đợt này.
+
+**Kit lệch docs/code sau hotfix (phải đóng lại trước phát học viên
+diện rộng):** `vcs-training-kit-2026-12-25.zip` 102.887.209 byte
+SHA256 `809d963d…eda` đóng ở P6.9.4 trước hotfix nên cũ hơn ở:
+chương 1 (còn dặn xóa dấu `?`), chương 2 (còn cảnh báo chữ wizard
+cũ + checkpoint chưa có biến thể kit), chương 3 (còn kỳ vọng 3
+`REF-E001` giả), chương 14/15 (còn kỳ vọng tối đa 1 REF giả
+`openLoop`), chương 6/21 (chưa dạy CLI token, chương 6 còn
+`VCS_ADMIN_TOKEN`), phụ lục B/C/E/F/G + README (số CLI 91/280
+dòng), chữ wizard/Help/shell placeholder trong webapp kit là bản
+cũ, và CLI trong kit (`vcs.bat` shim bản cũ) **chưa có**
+`vcs token generate`. Đóng kit đợt sau gộp các điểm này cùng
+checklist Windows thật còn chờ (`windowsVerified: false`).
+
+**Tự kiểm implementer ĐÃ CHẠY** (log file + exit từng lệnh, không
+pipe tail trong chuỗi &&): test đỏ trước từng OQ (694/695: 5 đỏ;
+691: 4 đỏ; 693: 3 đỏ; 696: module chưa tồn tại) rồi xanh; unit
+rộng liên quan 17 file **323 passed** (toàn packages/analysis,
+help-core, i18n, cli token, problems-golden, auth server,
+check-tutorial-coverage script test); typecheck root + web exit 0
+(`pnpm --filter @vcs/cli typecheck` riêng đỏ sẵn ở base do
+declaration better-sqlite3 chỉ vào qua root/store tsconfig — lỗi
+có từ trước, không do đợt này, root typecheck là chuẩn và xanh);
+lint 17 file TS/TSX chạm exit 0; depcheck 791 module/2900
+dependency exit 0; check:tutorial KHỚP 281 dòng cli 92/92;
+check:parity KHỚP 66 hàng/92 CLI; check:i18n 2854 khóa; build web
+exit 0; e2e đích ux-help 2/2 + problems-jump/data-sources 3/3
+xanh trên build mới (lượt chạy nhầm toàn bộ 94 e2e đã dừng giữa
+chừng, data-sources timeout do tranh CPU với lượt hash song song,
+chạy lại một mình xanh; screenshot acceptance churn đã khôi phục,
+không commit); baseline hash 3/3 exit 0 khớp ghim (hello-tags
+`21096ab2…1d53`, motor-interlock `11597335…5537`, crusher-sequence
+`99d5b5d5…e375`, `--until 5s --hash`).
+
+**CHƯA CHẠY:** gate độc lập FULL bản sao sạch + probe đối kháng,
+push/PR/CI/Windows dispatch/merge (coordinator), e2e toàn bộ,
+Windows thật kit + đóng lại kit sau hotfix, UI cấp/thu hồi/audit/
+hạn token + HTTPS D-016, GPU/tablet/rig/dữ liệu thật X. `main`
+nguyên `36dbb05`, không tự ký milestone mới.
