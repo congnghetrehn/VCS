@@ -205,8 +205,10 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    wizard chương 2 còn trỏ tới hai tag đó. Ở sân tập, dọn bằng
    cách sửa `vcs.project.yaml` của tutorial-import: giữ controller
    `PLC1` (ba tag mới đều thuộc PLC1 — xóa cả controller sẽ sinh
-   `PRJ-E005` controller không tồn tại cho từng tag) nhưng đổi
-   `loopback: [{in: BTN_START, out: LAMP_RUN}]` thành
+   `PRJ-E005` controller không tồn tại cho từng tag) nhưng trong
+   khối `config:` của PLC1, đổi block YAML
+   `loopback:` / `- in: BTN_START` / `out: LAMP_RUN` (wizard ghi
+   dạng block nhiều dòng, không phải flow một dòng) thành
    `loopback: []`, rồi mở lại dự án: `SIM-E001` hết, dock còn
    đúng 3 `REF-E001` của OQ-694. Ở dự án thật, bài học là import
    xóa tag thì phải rà mọi cấu hình còn trỏ tag đó (controller,
@@ -249,7 +251,7 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
     báo ở bước 1; id nguồn sinh từ `--name`
     (`io-list-mau-tutorial`). `data sources import … --dry-run`
     chỉ xem trước: cảnh báo `IO-W001` TT02 thiếu engMin/engMax và
-    diff `{"added":0,"changed":0,"removed":0,"unchanged":3}` (tag
+    diff `{"added":0,"changed":0,"removed":0,"unchanged":3,"keptManual":0}` (tag
     đã import bằng wizard nên không đổi), **không ghi gì**. Bỏ
     `--dry-run` mà cũng không có `--yes` thì lệnh in cùng diff rồi
     dừng `chưa ghi — thêm --yes để commit` với **exit 3** — cổng
