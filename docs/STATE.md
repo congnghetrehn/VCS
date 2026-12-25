@@ -9578,8 +9578,11 @@ không commit binary vào repo. (3) Script đóng gói tái tạo
 checklist/checkpoint, `MANIFEST.yaml` (app version, commit đóng
 băng `14d227d`, commit tutorial, ngày đóng, SHA256 node.exe +
 từng phần app/tutorial/training-data/root, `windowsVerified:
-false`), `chay-crusher/workspace/pid-loop.bat` +
-`cap-nhat-va-chay.bat` cổng 4170, `node.exe` portable, `app/`
+false`), `chay-crusher/pid-loop.bat` cổng 4170, `chay-workspace.bat`
+serve workspace trống `workspace/` trong kit (tạo lần đầu),
+`cap-nhat-va-chay.bat`, shim CLI `vcs.bat` (lệnh `vcs …` phụ lục
+E/chương 16/20), `node.exe` portable v22.14.0 ghi version
+MANIFEST, `app/`
 (server/cli/web dist + examples crusher/hello/motor/pid-loop +
 templates + runtime deps ghim đúng `apps/server`+`apps/cli`,
 `proper-lockfile` cố ý vắng mặt theo tsup config), `tutorial/`
@@ -9590,7 +9593,15 @@ thiếu dist/node.exe/Chromium/zip-unzip là lỗi rõ, không kit giả.
 Chế độ `--verify <zip>` giải nén bản sạch kiểm cấu trúc, checksum
 MANIFEST từng phần, mọi tham chiếu `training-data/…` trong
 tutorial tồn tại trong kit, PDF thật ≥1 MB, đủ 22 chương, `.bat`
-đúng cổng 4170, không lộ `/home/`. (4) Chương 1/README tutorial/
+đúng cổng 4170, `vcs.bat` shim đúng CLI, workspace bat serve
+workspace trống, không lộ `/home/` trong tutorial MD/HTML, root
+và examples JSON. HTML tutorial ảnh tương đối `assets/…` (ngoài
+cây tutorial mới data URI), không đường dẫn tuyệt đối máy build.
+Gate FULL vòng 1 FAIL 3 lỗi đường kit (HTML lộ path, workspace
+bat serve 4 mẫu, thiếu shim `vcs`) + reports crusher chứa
+`/home/…` dù kỹ thuật xanh toàn bộ; đã sửa gốc, đóng lại kit
+102.887.209 byte SHA256 `809d963d…eda`, verify ĐẠT 18.682 file,
+chờ delta gate. OQ-692 đóng. (4) Chương 1/README tutorial/
 phụ lục G hết trạng thái SẼ CÓ/chờ: bộ training đầy đủ đã đóng,
 phân biệt kit webapp tiền thân `535e471`, Windows thật CHƯA CHẠY
 ghi tại chỗ; phụ lục G chốt lịch sử P6.9.1–P6.9.4 + waiver
