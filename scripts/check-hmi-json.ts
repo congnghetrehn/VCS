@@ -1,5 +1,5 @@
 // Kiểm tra JSON màn hình HMI trong repo ở dạng tất định (M4 §11.1, P4.8).
-// JSON màn hình KHÔNG sửa tay: chỉ designer (PUT /api/hmi/screens/:id) hoặc
+// JSON màn hình KHÔNG sửa tay: chỉ designer (PUT /api/v1/hmi/screens/:id) hoặc
 // generator (scripts/gen-hmi-sample.ts) mới được ghi. Sửa tay làm vỡ dạng
 // tất định (thứ tự khóa cố định, 2 dấu cách, LF, tọa độ làm tròn ≤ 2 chữ số
 // thập phân) → script này báo lỗi.
@@ -70,7 +70,7 @@ export function checkHmiJson(root: string): HmiJsonCheckResult {
       failures.push({
         file: rel,
         reason:
-          'không ở dạng tất định — ghi lại bằng designer (PUT /api/hmi/screens/:id) hoặc generator (scripts/gen-hmi-sample.ts), không sửa tay',
+          'không ở dạng tất định — ghi lại bằng designer (PUT /api/v1/hmi/screens/:id) hoặc generator (scripts/gen-hmi-sample.ts), không sửa tay',
       });
     }
   }

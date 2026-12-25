@@ -20,6 +20,7 @@ import {
   resolveButtonPress,
   resolveButtonRelease,
   resolveNumericInput,
+  computeTrendRanges,
   tokenColorVar,
   type HmiEquipmentMap,
   type HmiScreen,
@@ -27,10 +28,21 @@ import {
   type HmiTagInfo,
   type HmiWidget,
   type RuntimeModel,
+  type TrendPoint,
   type SvgNode,
   type WidgetRuntimeState,
 } from '@vcs/hmi';
-import type { WsClient } from '../ws-client.js';
+export interface HmiWriteClient {
+  writeTag(
+    name: string,
+    value: TagValue,
+    opts?: { momentary?: boolean; pulseMs?: number; screenId?: string },
+  ): boolean;
+  subscribeTags(names: string[] | '*'): boolean;
+}
+import { alarmExprValues, fetchAlarms } from '../api/alarms.js';
+import { fetchHistory, fetchTrendsConfig } from '../api/trends.js';
+import { trendPath } from '../views/trend-core.js';
 import { t, type Lang } from '../i18n/index.js';
 
 export interface HmiRuntimeProps {
@@ -44,11 +56,13 @@ export interface HmiRuntimeProps {
   values: ReadonlyMap<number, TagValue>;
   connected: boolean;
   /** Getter client WS (đánh giá lúc bấm nút, không giữ ref cũ). */
-  getClient: () => WsClient | null;
+  getClient: () => HmiWriteClient | null;
   lang: Lang;
   onNavigate?: (screenId: string) => void;
+  /** Click symbol onClick.openFaceplate (P6.4.5 HM-04). */
+  onOpenFaceplate?: (equipmentId: string) => void;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
-  standard?: 'default' | 'isa101';
+  standard?: ('default' | 'isa101') | undefined;
   /** Tiêm nowMs cho test; mặc định tick 100 ms nội bộ (data-rotate). */
   nowMs?: number;
 }
@@ -109,6 +123,29 @@ function effectiveStroke(
   return widget.stroke;
 }
 
+/**
+ * Vị trí tuyệt đối của điều khiển HTML (button/numeric) theo id: cộng dồn
+ * offset mọi group tổ tiên (Phase 0 T-OQ-018 — trước đây đệ quy không cộng
+ * offset nên button/numeric trong group lệch đúng bằng offset group).
+ */
+export function htmlControlAbsolutePositions(
+  widgets: readonly HmiWidget[],
+): Map<string, { x: number; y: number }> {
+  const out = new Map<string, { x: number; y: number }>();
+  const walk = (list: readonly HmiWidget[], ox: number, oy: number): void => {
+    for (const widget of list) {
+      if (widget.type === 'group') {
+        walk(widget.children, ox + widget.x, oy + widget.y);
+      } else if (widget.type === 'button' || widget.type === 'numeric'
+        || (widget.type === 'symbol' && widget.onClick !== undefined)) {
+        out.set(widget.id, { x: ox + widget.x, y: oy + widget.y });
+      }
+    }
+  };
+  walk(widgets, 0, 0);
+  return out;
+}
+
 export function HmiRuntime(props: HmiRuntimeProps) {
   const { screen, symbols, tags, equipment, defs, values, connected, getClient, lang } = props;
   const [tickMs, setTickMs] = useState(0);
@@ -118,7 +155,30 @@ export function HmiRuntime(props: HmiRuntimeProps) {
   const [editText, setEditText] = useState('');
   const armedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const resolver = useMemo(() => createHmiResolver(tags, equipment), [tags, equipment]);
+  // @ALM trong biểu thức HMI (P6.4.2): snapshot alarm qua API, poll 2s;
+  // chưa nạp được thì biểu thức @ALM lỗi rõ thay vì giá trị giả.
+  const [alarmValues, setAlarmValues] = useState<ReadonlyMap<string, TagValue>>(new Map());
+  const [alarmIds, setAlarmIds] = useState<readonly string[] | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    const load = async (): Promise<void> => {
+      try {
+        const snap = await fetchAlarms();
+        if (!alive) return;
+        setAlarmValues(alarmExprValues(snap));
+        setAlarmIds(snap.alarms.map((a) => a.id));
+      } catch {
+        // Giữ giá trị cũ; mất API thì banner mất kết nối đã lộ ở shell.
+      }
+    };
+    void load();
+    const timer = setInterval(() => { void load(); }, 2000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
+  const resolver = useMemo(
+    () => createHmiResolver(tags, equipment, alarmIds),
+    [tags, equipment, alarmIds],
+  );
   const model = useMemo(() => buildRuntimeModel(screen, resolver, symbols, equipment), [screen, resolver, symbols, equipment]);
 
   const nowMs = props.nowMs ?? tickMs;
@@ -162,8 +222,12 @@ export function HmiRuntime(props: HmiRuntimeProps) {
         presentSet.add(def.name);
       }
     });
+    for (const [name, v] of alarmValues) {
+      byName[name] = v;
+      presentSet.add(name);
+    }
     return { valuesByName: byName, present: presentSet };
-  }, [defs, values]);
+  }, [defs, values, alarmValues]);
 
   if (!model.ok) {
     return (
@@ -203,9 +267,10 @@ export function HmiRuntime(props: HmiRuntimeProps) {
       onEditText={setEditText}
       onEditEnd={() => { setEditingId(null); }}
       onWrite={(name, value, opts) => {
-        getClient()?.writeTag(name, value, opts);
+        getClient()?.writeTag(name, value, { ...opts, screenId: screen.id });
       }}
       onNavigate={props.onNavigate}
+      onOpenFaceplate={props.onOpenFaceplate}
       standard={props.standard}
     />
   );
@@ -231,6 +296,7 @@ interface RuntimeViewProps {
   onWrite: (name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }) => void;
   /** Màn hình đích khi nút navigate bấm (undefined = không điều hướng). */
   onNavigate: ((screenId: string) => void) | undefined;
+  onOpenFaceplate: ((equipmentId: string) => void) | undefined;
   /** Bảng màu §11.2 (hmi.yaml standard; mặc định 'default'). */
   standard: ('default' | 'isa101') | undefined;
 }
@@ -243,6 +309,58 @@ function HmiRuntimeView(props: RuntimeViewProps) {
   );
   const byId = useMemo(() => new Map(states.widgets.map((s) => [s.widgetId, s])), [states]);
   const { w, h } = model.screen.size;
+
+  // Widget trend (P6.4.4): pen tag vẽ từ history API (poll 2s, cửa sổ
+  // lùi từ mẫu mới nhất); pen expr chỉ hiện giá trị live trong legend.
+  const trendWidgets = useMemo(() => {
+    const out: Array<Extract<HmiWidget, { type: 'trend' }>> = [];
+    const walk = (widgets: readonly HmiWidget[]): void => {
+      for (const widget of widgets) {
+        if (widget.type === 'trend') out.push(widget);
+        else if (widget.type === 'group') walk(widget.children);
+      }
+    };
+    walk(model.screen.widgets);
+    return out;
+  }, [model]);
+  const [trendSeries, setTrendSeries] = useState<
+    Record<string, { fromMs: number; toMs: number; points: Record<string, TrendPoint[]> }>
+  >({});
+  useEffect(() => {
+    if (trendWidgets.length === 0) return;
+    let alive = true;
+    const load = async (): Promise<void> => {
+      try {
+        const cfg = await fetchTrendsConfig();
+        const toMs = Math.max(0, cfg.stats.maxSimMs ?? 0);
+        const next: typeof trendSeries = {};
+        for (const widget of trendWidgets) {
+          const tagPens = widget.pens.filter((pen) => pen.tag !== undefined);
+          const fromMs = Math.max(0, toMs - widget.windowMs);
+          const points: Record<string, TrendPoint[]> = {};
+          if (tagPens.length > 0) {
+            const result = await fetchHistory({
+              tags: tagPens.map((pen) => pen.tag as string),
+              fromMs,
+              toMs,
+              maxPoints: 500,
+              method: 'lttb',
+            });
+            for (const pen of tagPens) {
+              points[pen.id] = result.series.find((series) => series.tag === pen.tag)?.points ?? [];
+            }
+          }
+          next[widget.id] = { fromMs, toMs, points };
+        }
+        if (alive) setTrendSeries(next);
+      } catch {
+        // Giữ đường cũ; mất API thì banner mất kết nối đã lộ ở shell.
+      }
+    };
+    void load();
+    const timer = setInterval(() => { void load(); }, 2000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [trendWidgets]);
 
   const write = (name: string, value: TagValue, opts?: { momentary?: boolean; pulseMs?: number }): void => {
     props.onWrite(name, value, opts);
@@ -413,6 +531,40 @@ function HmiRuntimeView(props: RuntimeViewProps) {
           </g>
         );
       }
+      case 'trend': {
+        const data = trendSeries[widget.id];
+        const fromMs = data?.fromMs ?? 0;
+        const toMs = Math.max(data?.toMs ?? widget.windowMs, fromMs + 1);
+        const pointsByPenId = data?.points ?? {};
+        const ranges = computeTrendRanges(widget.pens, pointsByPenId);
+        const plot = { width: widget.w, height: Math.max(10, widget.h - 28), fromMs, toMs };
+        return (
+          <g key={key} transform={`translate(${String(widget.x)} ${String(widget.y)})`} data-testid={`hmi-trend-${widget.id}`}>
+            <rect x={0} y={0} width={widget.w} height={widget.h} fill={tokenColorVar('token:bg')} stroke={tokenColorVar('token:border')} strokeWidth={1} />
+            {widget.title !== undefined && (
+              <text x={8} y={16} fontSize={13} fontWeight="bold" fill={tokenColorVar('token:fg')}>{widget.title}</text>
+            )}
+            <g transform={`translate(0 ${String(widget.title !== undefined ? 20 : 4)})`}>
+              {widget.pens.map((pen) => (
+                <path
+                  key={pen.id}
+                  d={trendPath(plot, ranges[pen.id] ?? [0, 1], pointsByPenId[pen.id] ?? [], pen.style)}
+                  fill="none"
+                  stroke={tokenColorVar(pen.color)}
+                  strokeWidth={2}
+                />
+              ))}
+            </g>
+            <text x={8} y={widget.h - 8} fontSize={11} fill={tokenColorVar('token:muted')}>
+              {widget.pens.map((pen, i) => {
+                const live = pen.expr !== undefined ? values[`pens[${String(i)}].expr`] : undefined;
+                return `${pen.label}${pen.expr !== undefined ? `=${live === undefined ? '?' : String(live)}` : ''}`;
+              }).join(' · ')}
+            </text>
+            {unknownMark}
+          </g>
+        );
+      }
       case 'group': {
         return (
           <g key={key} transform={`translate(${String(widget.x)} ${String(widget.y)})`}>
@@ -429,20 +581,48 @@ function HmiRuntimeView(props: RuntimeViewProps) {
     }
   };
 
-  const htmlControls = (widgets: readonly HmiWidget[]): React.ReactNode[] => {
+  const htmlControls = (
+    widgets: readonly HmiWidget[],
+    positions: ReadonlyMap<string, { x: number; y: number }>,
+  ): React.ReactNode[] => {
     const out: React.ReactNode[] = [];
     for (const widget of widgets) {
       if (widget.type === 'group') {
-        out.push(...htmlControls(widget.children));
+        out.push(...htmlControls(widget.children, positions));
         continue;
       }
       const state = byId.get(widget.id);
       const unknown = state?.unknown === true || !props.connected;
-      const left = `${String((widget.x / w) * 100)}%`;
-      const top = `${String((widget.y / h) * 100)}%`;
+      const pos = positions.get(widget.id) ?? { x: widget.x, y: widget.y };
+      const left = `${String((pos.x / w) * 100)}%`;
+      const top = `${String((pos.y / h) * 100)}%`;
       const width = `${String((widget.w / w) * 100)}%`;
       const height = `${String((widget.h / h) * 100)}%`;
-      if (widget.type === 'button') {
+      if (widget.type === 'symbol' && widget.onClick !== undefined) {
+        const onClick = widget.onClick;
+        const label = widget.label ?? widget.equipment ?? widget.symbol;
+        out.push(
+          <button
+            key={widget.id}
+            type="button"
+            data-testid={`hmi-symbol-click-${widget.id}`}
+            aria-label={label}
+            disabled={!props.connected && 'write' in onClick}
+            style={{ position: 'absolute', left, top, width, height, background: 'transparent', border: 'none', cursor: 'pointer' }}
+            title={label}
+            onClick={() => {
+              if ('navigate' in onClick) {
+                props.onNavigate?.(onClick.navigate);
+              } else if ('openFaceplate' in onClick) {
+                const target = onClick.openFaceplate === true ? widget.equipment : onClick.openFaceplate;
+                if (target !== undefined) props.onOpenFaceplate?.(target);
+              } else {
+                write(onClick.write.tag, onClick.write.value);
+              }
+            }}
+          />,
+        );
+      } else if (widget.type === 'button') {
         const enabled = state?.values['enabled'] !== false;
         const active = state?.values['activeWhen'] === true;
         const current = widget.tag !== undefined ? props.valuesByName[widget.tag] : undefined;
@@ -560,7 +740,7 @@ function HmiRuntimeView(props: RuntimeViewProps) {
         <rect x={0} y={0} width={w} height={h} fill={tokenColorVar('token:bg')} />
         {model.screen.widgets.map((widget) => renderWidget(widget, byId.get(widget.id)))}
       </svg>
-      {htmlControls(model.screen.widgets)}
+      {htmlControls(model.screen.widgets, htmlControlAbsolutePositions(model.screen.widgets))}
     </div>
   );
 }

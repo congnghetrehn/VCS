@@ -1,0 +1,31 @@
+{
+  "kind": "FB",
+  "name": "FB_PidLoop",
+  "interface": {
+    "input": [
+      { "name": "sp", "type": "Real" },
+      { "name": "pv", "type": "Real" }
+    ],
+    "output": [{ "name": "outVal", "type": "Real" }],
+    "static": [{ "name": "pid", "type": "PID_Compact" }]
+  },
+  "networks": [
+    {
+      "id": "N1",
+      "rung": [
+        {
+          "t": "box",
+          "fn": "PID_Compact",
+          "instance": { "local": "#pid" },
+          "inputs": {
+            "Setpoint": { "local": "#sp" },
+            "PV": { "local": "#pv" },
+            "Kp": { "const": 2, "type": "Real" },
+            "Ti": { "const": 2, "type": "Real" }
+          },
+          "outputs": { "Out": { "local": "#outVal" } }
+        }
+      ]
+    }
+  ]
+}

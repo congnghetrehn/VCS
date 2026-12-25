@@ -61,6 +61,7 @@ const GLOBAL_TYPES: Record<string, IrType> = {
   q_out: 'Bool',
   et_out: 'Time',
   mem_bit: 'Bool',
+  out_real: 'Real',
 };
 
 /** resolveGlobal cho test: biến global → local ref (kiểu theo bảng trên). */
@@ -90,6 +91,7 @@ function testCtx(overrides: Partial<FlgLowerContext> = {}): FlgLowerContext {
         { id: 'db_motor_inst', name: 'DB_Motor_Inst', fbName: 'FB_Motor', fields: [], size: 0 },
       ],
       ['db_ton1', { id: 'db_ton1', name: 'DB_TON1', fbName: 'TON', fields: [], size: 16 }],
+      ['db_pid1', { id: 'db_pid1', name: 'DB_PID1', fbName: 'PID_SIM', fields: [], size: 92 }],
     ]),
     source: 'test.xml',
     ...overrides,
@@ -798,7 +800,7 @@ describe('lowerPinGraph — lệnh không hỗ trợ (SML-U003)', () => {
   const unknownNet = `<Parts>
     ${acc('21', 'Start_PB')}
     ${acc('22', 'Motor_Run')}
-    ${part('23', 'PID_Compact')}
+    ${part('23', 'UNKNOWN_BOX_X')}
     ${part('24', 'Coil')}
   </Parts><Wires>
     ${wire('30', `${rail()}${nameCon('23', 'en')}${nameCon('24', 'in')}`)}
@@ -817,7 +819,7 @@ describe('lowerPinGraph — lệnh không hỗ trợ (SML-U003)', () => {
     const { lowered, diagnostics } = lower(unknownNet, {}, 'stub');
     expect(diagnostics.map((d) => d.code)).toContain('SML-U003');
     expect(lowered).toBeDefined();
-    expect(lowered?.unsupported).toEqual(['Part PID_Compact']);
+    expect(lowered?.unsupported).toEqual(['Part UNKNOWN_BOX_X']);
     const sentinel = lowered?.stmts.find((s) => s.op === 'callSys' && s.fn === SML_UNSUPPORTED_SENTINEL);
     expect(sentinel).toBeDefined();
     // Coil sau stub đọc out = false → Motor_Run := false (qua Contact? không —
@@ -929,5 +931,62 @@ describe('lowerPinGraph — biến local dạng struct', () => {
       type: 'Real',
       ref: { k: 'static', path: ['Motor', 'Speed'] },
     });
+  });
+});
+
+describe('lowerPinGraph — alias PID_Compact (P6.2.2)', () => {
+  const pidPart = `<Part Name="PID_Compact" UId="23"><Instance Scope="GlobalVariable" UId="29"><Component Name="DB_PID1" /></Instance></Part>`;
+
+  it('Part PID_Compact pin interface PID_SIM → callSys PID_SIM + PID-W001', () => {
+    const net = `<Parts>
+      ${accConst('21', 'Real', '50.0')}
+      ${accConst('22', 'Real', '40.0')}
+      ${acc('24', 'Out_Real')}
+      ${pidPart}
+    </Parts><Wires>
+      ${wire('30', `${rail()}${nameCon('23', 'en')}`)}
+      ${wire('31', `${ident('21')}${nameCon('23', 'setpoint')}`)}
+      ${wire('32', `${ident('22')}${nameCon('23', 'pv')}`)}
+      ${wire('33', `${nameCon('23', 'out')}${ident('24')}`)}
+    </Wires>`;
+    const { lowered, diagnostics } = lower(net);
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(diagnostics.filter((d) => d.code === 'PID-W001')).toHaveLength(1);
+    const call = lowered?.stmts.find((s) => s.op === 'callSys');
+    expect(call?.op === 'callSys' && call.fn).toBe('PID_SIM');
+    if (call?.op === 'callSys') {
+      expect(call.inArgs.map(([n]) => n)).toEqual(['Setpoint', 'PV']);
+      expect(call.outArgs.map(([n]) => n)).toEqual(['Out']);
+    }
+  });
+
+  it('Part PID_Compact pin ngoài interface → SML-E010 ồn ào', () => {
+    const net = `<Parts>
+      ${accConst('21', 'Real', '50.0')}
+      ${pidPart}
+    </Parts><Wires>
+      ${wire('30', `${rail()}${nameCon('23', 'en')}`)}
+      ${wire('31', `${ident('21')}${nameCon('23', 'tham_so_la')}`)}
+    </Wires>`;
+    const { diagnostics: parseDiags } = parseFlgNet(parseNet(net), 'test.xml');
+    expect(parseDiags.some((d) => d.code === 'SML-E010' && d.message.includes('tham_so_la'))).toBe(true);
+  });
+
+  it('Call PID_Compact Parameter ngoài interface → SML-E010 + PID-W001', () => {
+    const net = `<Parts>
+      ${accConst('21', 'Real', '50.0')}
+      <Call UId="23"><CallInfo Name="PID_Compact" BlockType="FB">
+        <Instance Scope="GlobalVariable" UId="29"><Component Name="DB_PID1" /></Instance>
+        <Parameter Name="Setpoint" Section="Input" Type="Real" />
+        <Parameter Name="Tham_So_La" Section="Input" Type="Real" />
+      </CallInfo></Call>
+    </Parts><Wires>
+      ${wire('30', `${rail()}${nameCon('23', 'en')}`)}
+      ${wire('31', `${ident('21')}${nameCon('23', 'setpoint')}`)}
+      ${wire('32', `${ident('21')}${nameCon('23', 'tham_so_la')}`)}
+    </Wires>`;
+    const { diagnostics } = lower(net);
+    expect(diagnostics.some((d) => d.code === 'SML-E010' && d.message.includes('Tham_So_La'))).toBe(true);
+    expect(diagnostics.some((d) => d.code === 'PID-W001')).toBe(true);
   });
 });

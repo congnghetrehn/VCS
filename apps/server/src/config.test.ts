@@ -72,6 +72,30 @@ describe('resolveServerConfig', () => {
     expect(c.host).toBe('127.0.0.1');
   });
 
+  it('TLS D-007: env VCS_TLS_CERT/VCS_TLS_KEY cả hai → đặt; cờ input thắng env', () => {
+    const c = resolveServerConfig(undefined, {
+      VCS_TLS_CERT: 'C:/certs/lan.pem',
+      VCS_TLS_KEY: 'C:/certs/lan-key.pem',
+    });
+    expect(c.tlsCertPath).toBe('C:/certs/lan.pem');
+    expect(c.tlsKeyPath).toBe('C:/certs/lan-key.pem');
+    const c2 = resolveServerConfig(
+      { tlsCertPath: 'a.pem', tlsKeyPath: 'a-key.pem' },
+      { VCS_TLS_CERT: 'b.pem', VCS_TLS_KEY: 'b-key.pem' },
+    );
+    expect(c2.tlsCertPath).toBe('a.pem');
+    expect(resolveServerConfig(undefined, {}).tlsCertPath).toBeUndefined();
+  });
+
+  it('TLS D-007: chỉ đặt một trong cert/key → ném, không chạy im lặng HTTP', () => {
+    expect(() => resolveServerConfig(undefined, { VCS_TLS_CERT: 'a.pem' })).toThrow(
+      'VCS_TLS_CERT/VCS_TLS_KEY',
+    );
+    expect(() => resolveServerConfig({ tlsKeyPath: 'a-key.pem' }, {})).toThrow(
+      'VCS_TLS_CERT/VCS_TLS_KEY',
+    );
+  });
+
   it('hmiReadonly: env VCS_HMI_READONLY=1 → true; 0/false → không đặt; cờ CLI thắng env', () => {
     expect(resolveServerConfig(undefined, {}).hmiReadonly).toBeUndefined();
     expect(resolveServerConfig(undefined, { VCS_HMI_READONLY: '1' }).hmiReadonly).toBe(true);
@@ -93,6 +117,10 @@ describe('isOriginAllowed (OQ-036)', () => {
     expect(isOriginAllowed('http://localhost', [])).toBe(true);
     expect(isOriginAllowed('http://127.0.0.1:3000', [])).toBe(true);
     expect(isOriginAllowed('http://127.0.0.1', [])).toBe(true);
+    // D-007: HTTPS localhost (mkcert) cũng là origin tin cậy.
+    expect(isOriginAllowed('https://localhost:4170', [])).toBe(true);
+    expect(isOriginAllowed('https://127.0.0.1:4170', [])).toBe(true);
+    expect(isOriginAllowed('https://localhost.evil.example', [])).toBe(false);
   });
 
   it('origin trong danh sách cho phép → cho phép, còn lại → từ chối', () => {

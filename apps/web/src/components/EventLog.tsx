@@ -1,5 +1,5 @@
 // Event log plant (M2 §10.4, P2.8 commit 8, OQ-389).
-// Poll GET /api/plant 1 s; server đã cắt ≤ 100 dòng mới nhất — UI hiện đúng
+// Poll GET /api/v1/plant 1 s; server đã cắt ≤ 100 dòng mới nhất — UI hiện đúng
 // số đó, không cắt thêm, không tự sinh event.
 
 import { useEffect, useMemo, useState } from 'react';

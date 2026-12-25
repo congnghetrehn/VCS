@@ -355,3 +355,108 @@ describe('hash helpers', () => {
     );
   });
 });
+
+describe('TestRunner — dispose factory (OQ-413 điểm 14)', () => {
+  it('gọi dispose sau khi chạy xong để dừng adapter ngoài', async () => {
+    let disposed = 0;
+    const base = makeFactory();
+    const factory: SimulationFactory = {
+      ...base,
+      dispose: () => {
+        disposed += 1;
+        return Promise.resolve();
+      },
+    };
+    const p = loadProgram(suiteYaml('s', [PASS_ITEM]), 's.test.yaml');
+    const r = await makeRunner(factory).runSuiteAsync([p]);
+    expect(r.summary.pass).toBe(1);
+    expect(disposed).toBe(1);
+  });
+
+  it('vẫn gọi dispose khi createHost ném lỗi', async () => {
+    let disposed = 0;
+    const factory: SimulationFactory = {
+      name: 'boom',
+      createHost: () => Promise.reject(new Error('không tạo được host')),
+      dispose: () => {
+        disposed += 1;
+        return Promise.resolve();
+      },
+    };
+    const p = loadProgram(suiteYaml('s', [PASS_ITEM]), 's.test.yaml');
+    await expect(makeRunner(factory).runSuiteAsync([p])).rejects.toThrow('không tạo được host');
+    expect(disposed).toBe(1);
+  });
+});
+
+describe('AbortSignal (P6.0.2 JobService)', () => {
+  function runnerWith(opts: {
+    signal?: AbortSignal;
+    onProgress?: (p: { done: number }) => void;
+  }): TestRunner {
+    return new TestRunner({
+      factory: makeFactory(),
+      meta: {
+        project: 'motor-interlock',
+        vcsVersion: '0.1.0',
+        seed: 1,
+        sim: { stepMs: 10, plcScanMs: 10, timeScale: 'max' },
+        lang: 'vi',
+      },
+      wallNow: () => FIXED_WALL,
+      ...(opts.signal !== undefined ? { signal: opts.signal } : {}),
+      ...(opts.onProgress !== undefined ? { onProgress: opts.onProgress } : {}),
+    });
+  }
+
+  it('abort trước khi chạy: mọi test NOT_RUN, không tạo host chạy test nào', async () => {
+    const ctl = new AbortController();
+    ctl.abort();
+    const p = loadProgram(suiteYaml('s1', [PASS_ITEM, PASS_ITEM.replace('T_start_ok', 'T_b')]), 's1.yaml');
+    const r = await runnerWith({ signal: ctl.signal }).runSuiteAsync([p]);
+    expect(r.tests.map((x) => x.status)).toEqual(['NOT_RUN', 'NOT_RUN']);
+    expect(r.summary.notRun).toBe(2);
+  });
+
+  it('abort giữa suite qua onProgress: test đã xong giữ kết quả, còn lại NOT_RUN', async () => {
+    const ctl = new AbortController();
+    const items = [PASS_ITEM, PASS_ITEM.replace('T_start_ok', 'T_b'), PASS_ITEM.replace('T_start_ok', 'T_c')];
+    const p = loadProgram(suiteYaml('s1', items), 's1.yaml');
+    const r = await runnerWith({
+      signal: ctl.signal,
+      onProgress: (prog) => {
+        if (prog.done === 1) ctl.abort();
+      },
+    }).runSuiteAsync([p]);
+    const byId = new Map(r.tests.map((x) => [x.id, x.status]));
+    expect(byId.get('T_start_ok')).toBe('PASS');
+    expect(byId.get('T_b')).toBe('NOT_RUN');
+    expect(byId.get('T_c')).toBe('NOT_RUN');
+  });
+
+  it('signal không abort → hash y hệt không truyền signal', async () => {
+    const p = loadProgram(suiteYaml('s1', [PASS_ITEM]), 's1.yaml');
+    const plain = await runnerWith({}).runSuiteAsync([p]);
+    const withSignal = await runnerWith({ signal: new AbortController().signal }).runSuiteAsync([p]);
+    expect(withSignal.resultsHash).toBe(plain.resultsHash);
+    expect(withSignal.tests[0]?.status).toBe('PASS');
+  });
+
+  it('hủy suite nhiều test ngắn hoàn tất <= 2s (đo thật)', async () => {
+    const ctl = new AbortController();
+    const items = Array.from({ length: 20 }, (_, i) =>
+      PASS_ITEM.replace('T_start_ok', `T_${String(i)}`),
+    );
+    const p = loadProgram(suiteYaml('s1', items), 's1.yaml');
+    const start = Date.now();
+    const r = await runnerWith({
+      signal: ctl.signal,
+      onProgress: (prog) => {
+        if (prog.done === 2) ctl.abort();
+      },
+    }).runSuiteAsync([p]);
+    const elapsed = Date.now() - start;
+    expect(elapsed).toBeLessThanOrEqual(2000);
+    expect(r.summary.notRun).toBe(18);
+  });
+});

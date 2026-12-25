@@ -11,3 +11,10 @@ export function formatSimTime(ms: number): string {
   const pad3 = (n: number): string => String(n).padStart(3, '0');
   return `${pad2(minutes)}:${pad2(seconds)}.${pad3(millis)}`;
 }
+
+/** Thời gian tường ISO → chuỗi locale; thiếu/hỏng giữ nguyên dấu. */
+export function fmtTime(iso: string | undefined): string {
+  if (iso === undefined) return '-';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}

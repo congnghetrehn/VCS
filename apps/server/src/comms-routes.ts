@@ -1,6 +1,6 @@
 // REST comms.* — @vcs/server (M4 §10.1, P4.6).
 // Gateways / mapping / export / log / pki / status qua GatewayManager.
-// GET công khai (chỉ đọc, như các GET /api/* khác); POST yêu cầu Origin
+// GET công khai (chỉ đọc, như các GET /api/v1/* khác); POST yêu cầu Origin
 // hợp lệ + Bearer token khi VCS_ADMIN_TOKEN được đặt (không đặt → không
 // yêu cầu token, mạng nội bộ tin cậy). Body sai → 400 COM-E001; id lạ → 404.
 
@@ -13,6 +13,8 @@ export interface CommsRoutesOptions {
   manager: GatewayManager;
   adminToken?: string;
   allowedOrigins?: readonly string[];
+  /** Journal đầu vào ngoài (P6.2.1): lệnh CPU qua REST là nguồn 'api'. */
+  onCpuCommand?: (id: string, action: 'run' | 'stop' | 'reset') => void;
 }
 
 const mappingEditSchema = z.union([
@@ -62,9 +64,9 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
   const gatewayExists = (id: string): boolean =>
     manager.list().gateways.some((g) => g.id === id);
 
-  fastify.get('/api/comms/gateways', () => manager.list());
+  fastify.get('/api/v1/comms/gateways', () => manager.list());
 
-  fastify.post('/api/comms/gateways/:id/start', async (req, reply) => {
+  fastify.post('/api/v1/comms/gateways/:id/start', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     if (!gatewayExists(id)) {
@@ -75,7 +77,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, ...r };
   });
 
-  fastify.post('/api/comms/gateways/:id/stop', async (req, reply) => {
+  fastify.post('/api/v1/comms/gateways/:id/stop', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     if (!gatewayExists(id)) {
@@ -86,7 +88,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, ...r };
   });
 
-  fastify.get('/api/comms/mapping/:id', (req, reply) => {
+  fastify.get('/api/v1/comms/mapping/:id', (req, reply) => {
     const id = (req.params as { id: string }).id;
     const m = manager.mapping(id);
     if (m === undefined) {
@@ -96,7 +98,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return m;
   });
 
-  fastify.post('/api/comms/mapping/:id', async (req, reply) => {
+  fastify.post('/api/v1/comms/mapping/:id', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     if (!gatewayExists(id)) {
@@ -121,7 +123,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, rows: r.rows };
   });
 
-  fastify.get('/api/comms/export/:id.csv', (req, reply) => {
+  fastify.get('/api/v1/comms/export/:id.csv', (req, reply) => {
     const id = (req.params as { id: string }).id;
     const out = manager.exportCsv(id);
     if (out === undefined) {
@@ -134,7 +136,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
       .send(out.csv);
   });
 
-  fastify.get('/api/comms/log', (req, reply) => {
+  fastify.get('/api/v1/comms/log', (req, reply) => {
     const parsed = logQuerySchema.safeParse(req.query);
     if (!parsed.success) {
       sendError(
@@ -154,7 +156,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     });
   });
 
-  fastify.post('/api/comms/log/verbose', async (req, reply) => {
+  fastify.post('/api/v1/comms/log/verbose', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const parsed = verboseSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -169,13 +171,13 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { gateway: parsed.data.gateway, verbose: parsed.data.on };
   });
 
-  fastify.post('/api/comms/log/clear', async (req, reply) => {
+  fastify.post('/api/v1/comms/log/clear', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     manager.clearLog();
     return { ok: true };
   });
 
-  fastify.get('/api/comms/pki/:id', async (req, reply) => {
+  fastify.get('/api/v1/comms/pki/:id', async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const out = await manager.pki(id);
     if (out === undefined) {
@@ -185,7 +187,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return out;
   });
 
-  fastify.post('/api/comms/pki/:id/trust', async (req, reply) => {
+  fastify.post('/api/v1/comms/pki/:id/trust', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const parsed = pkiFileSchema.safeParse(req.body);
@@ -205,7 +207,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, ok: true };
   });
 
-  fastify.post('/api/comms/pki/:id/reject', async (req, reply) => {
+  fastify.post('/api/v1/comms/pki/:id/reject', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const parsed = pkiFileSchema.safeParse(req.body);
@@ -225,7 +227,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, ok: true };
   });
 
-  fastify.post('/api/comms/pki/:id/delete', async (req, reply) => {
+  fastify.post('/api/v1/comms/pki/:id/delete', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const parsed = pkiDeleteSchema.safeParse(req.body);
@@ -246,9 +248,9 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
   });
 
   // P5.9a (M5 §11.2): thẻ PLCSIM/S7 đọc adapters; lệnh CPU + cập nhật tag list.
-  fastify.get('/api/comms/adapters', () => ({ adapters: manager.list().adapters }));
+  fastify.get('/api/v1/comms/adapters', () => ({ adapters: manager.list().adapters }));
 
-  fastify.post('/api/comms/adapters/:id/cpu', async (req, reply) => {
+  fastify.post('/api/v1/comms/adapters/:id/cpu', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const parsed = cpuSchema.safeParse(req.body);
@@ -262,10 +264,11 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
       sendError(reply, status, r.code ?? 'COM-E001', r.message ?? 'lệnh CPU lỗi');
       return;
     }
+    opts.onCpuCommand?.(id, parsed.data.action);
     return { id, ok: true, action: parsed.data.action };
   });
 
-  fastify.post('/api/comms/adapters/:id/tags/update', async (req, reply) => {
+  fastify.post('/api/v1/comms/adapters/:id/tags/update', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const r = await manager.refreshAdapterTags(id);
@@ -277,7 +280,7 @@ export function registerCommsRoutes(fastify: FastifyInstance, opts: CommsRoutesO
     return { id, ok: true, missingTags: r.missingTags ?? [] };
   });
 
-  fastify.post('/api/comms/adapters/:id/reconnect', async (req, reply) => {
+  fastify.post('/api/v1/comms/adapters/:id/reconnect', async (req, reply) => {
     if (!requireAdmin(req, reply)) return;
     const id = (req.params as { id: string }).id;
     const r = await manager.reconnectAdapter(id);

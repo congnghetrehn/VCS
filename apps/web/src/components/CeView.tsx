@@ -13,6 +13,7 @@ import { t, type Lang } from '../i18n/index.js';
 import { buildCellStatus, cellStatus, countCellsByStatus, findCell } from '../ce-view.js';
 import { statusTone } from '../test-center.js';
 import { BindingsEditor } from './BindingsEditor.js';
+import { Button } from '../ui/Button.js';
 
 const ceClient = createCeClient();
 const testClient = createTestClient();
@@ -136,12 +137,12 @@ export function CeView({
     <div className="p-4" data-testid="ce-view">
       <h2 className="text-lg font-bold">{t(lang, 'ce.title')}</h2>
       {error !== null && (
-        <p className="text-red-700 dark:text-red-400" role="alert">
+        <p className="text-err" role="alert">
           {error}
         </p>
       )}
       {matrix === null ? (
-        <p className="text-gray-500">{t(lang, 'ce.noMatrix')}</p>
+        <p className="text-muted">{t(lang, 'ce.noMatrix')}</p>
       ) : (
         <>
           {counts !== null && (
@@ -151,9 +152,9 @@ export function CeView({
             </p>
           )}
           <div>
-            <button type="button" data-testid="ce-generate" disabled={generateBusy} onClick={() => { void doGenerate(); }}>
+            <Button variant="primary" data-testid="ce-generate" disabled={generateBusy} onClick={() => { void doGenerate(); }}>
               {t(lang, 'ce.generate')}
-            </button>
+            </Button>
             {generateResult !== null && (
               <span data-testid="ce-generate-result">
                 {String(generateResult.tests)} test · {String(generateResult.unbound)} unbound
@@ -179,7 +180,7 @@ export function CeView({
                   </td>
                   {matrix.effects.map((effect) => {
                     const cell = findCell(matrix, cause.id, effect.id);
-                    if (cell === undefined) return <td key={effect.id} className="border-b text-center text-gray-300">—</td>;
+                    if (cell === undefined) return <td key={effect.id} className="border-b text-center text-muted">—</td>;
                     const st = cellStatus(statusMap, unbound, cause.id, effect.id);
                     return (
                       <td key={effect.id} className="border-b text-center">
@@ -213,7 +214,7 @@ export function CeView({
             {t(lang, 'ce.status')}: <span className={statusTone(selectedStatus.status)}>{selectedStatus.status}</span>
           </p>
           {selectedStatus.unboundReason !== undefined && (
-            <p className="text-gray-600 dark:text-gray-400">
+            <p className="text-muted">
               {t(lang, 'ce.unboundReason')}: {selectedStatus.unboundReason}
             </p>
           )}
@@ -223,26 +224,24 @@ export function CeView({
             </p>
           )}
           {selectedStatus.testIds.length > 0 && (
-            <button
-              type="button"
+            <Button variant="ghost"
               data-testid="ce-open-in-test"
               onClick={() => {
                 onOpenTest(selectedStatus.testIds[0] as string);
               }}
             >
               {t(lang, 'ce.openInTest')}
-            </button>
+            </Button>
           )}
           {selectedStatus.status === 'UNBOUND' && !kiosk && (
-            <button
-              type="button"
+            <Button variant="ghost"
               data-testid="ce-open-bindings"
               onClick={() => {
                 setShowBindings(true);
               }}
             >
               {t(lang, 'ce.openBindings')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -257,31 +256,30 @@ export function CeView({
               setImportFile(e.target.files?.[0] ?? null);
             }}
           />
-          <button type="button" data-testid="ce-import-upload" disabled={importFile === null || importBusy} onClick={() => { void doImport(); }}>
+          <Button data-testid="ce-import-upload" disabled={importFile === null || importBusy} onClick={() => { void doImport(); }}>
             {t(lang, 'ce.importUpload')}
-          </button>
+          </Button>
           {importSession !== null && (
             <p>
               {t(lang, 'ce.importReady')}: {String(importSession.causes)} cause · {String(importSession.effects)}{' '}
               effect · {String(importSession.cells)} cell
-              <button type="button" data-testid="ce-import-commit" disabled={importBusy} onClick={() => { void doCommit(); }}>
+              <Button variant="primary" data-testid="ce-import-commit" disabled={importBusy} onClick={() => { void doCommit(); }}>
                 {t(lang, 'ce.importCommit')}
-              </button>
+              </Button>
             </p>
           )}
         </div>
       )}
       {!kiosk && showBindings && <BindingsEditor lang={lang} />}
       {!kiosk && !showBindings && (
-        <button
-          type="button"
+        <Button variant="ghost"
           data-testid="ce-show-bindings"
           onClick={() => {
             setShowBindings(true);
           }}
         >
           {t(lang, 'ce.openBindings')}
-        </button>
+        </Button>
       )}
     </div>
   );

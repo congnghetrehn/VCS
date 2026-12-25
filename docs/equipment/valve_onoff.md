@@ -15,6 +15,11 @@ Phiên bản: `1.0.0`
 | `openLs` | DI | Bool | có | `OPEN_LS`, `OPEN_LIMIT`, `LS_OPEN` |
 | `closedLs` | DI | Bool | có | `CLOSED_LS`, `CLOSE_LS`, `CLOSED_LIMIT`, `LS_CLOSED` |
 | `fault` | DI | Bool | không | `FAULT`, `FAULT_DI`, `ALARM` |
+| `hmiStart` | MEM | Bool | không |  |
+| `hmiStop` | MEM | Bool | không |  |
+| `hmiAuto` | MEM | Bool | không |  |
+| `hmiMan` | MEM | Bool | không |  |
+| `hmiReset` | MEM | Bool | không |  |
 
 ## Tham số
 
@@ -59,7 +64,7 @@ Phiên bản: `1.0.0`
 
 ## Chuyển đổi
 
-- pos == 0 → CLOSED; pos == 100 → OPEN; dir +1 → OPENING; dir −1 → CLOSING; còn lại INTERMEDIATE.
+- pos ≤ eps (1e-9) → CLOSED; pos ≥ 100−eps → OPEN; dir +1 → OPENING; dir −1 → CLOSING; còn lại INTERMEDIATE (eps: OQ-302).
 - Cả hai lệnh cùng true (double solenoid) → hold + warn 1 lần (OQ-277).
 - stuckOpen → pos=100; stuckClosed → pos=0; stuckAtPos → đóng băng tại pos lúc fault bật (OQ-278).
 

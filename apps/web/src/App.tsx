@@ -1,157 +1,72 @@
-// App — @vcs/web (M0 §8.3).
-// Khung: header (tên dự án, badge kết nối, đổi ngôn ngữ, dark mode) +
-// Sim bar + bảng Tags + Diagnostics panel. WS client nối cùng origin
-// (OQ-058); message server → store; lỗi server hiện ở banner lastError.
+// App — @vcs/web (P6.0.4): gốc điều hướng khung M6.
+// Route mới mặc định `/` (shell + module registry, Phụ lục A); view cũ
+// mount nguyên vẹn ở `/legacy/{tags,plc,import,tia,plant,test,ce,comms,
+// hmi}` (WS v1 + SimBar v1, song song shell WS v2 một bản — F2).
+// Kiosk (?kiosk=1) ở `/` giữ hành vi cũ: Test Center + C&E legacy.
 
-import { useEffect, useRef, useState } from 'react';
-import type { TagValue } from '@vcs/schemas';
-import { DiagnosticsPanel } from './components/DiagnosticsPanel.js';
-import { Communications } from './components/Communications.js';
-import { HmiView } from './components/HmiView.js';
-import { EquipmentInspector } from './components/EquipmentInspector.js';
-import { EventLog } from './components/EventLog.js';
-import { ImportWizard } from './components/ImportWizard.js';
-import { TiaImport } from './components/TiaImport.js';
-import { PlantDesigner } from './components/PlantDesigner.js';
-import { PlcWorkspace } from './components/PlcWorkspace.js';
-import { SimBar } from './components/SimBar.js';
-import { TagManager } from './components/TagManager.js';
-import { TestCenter } from './components/TestCenter.js';
-import { CeView } from './components/CeView.js';
-import type { RunResultWire } from './api/test.js';
-import { effectiveLang, useSimSnapshot, useSimStore, type Theme } from './store.js';
-import { t, type Lang } from './i18n/index.js';
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { fetchTrainingKiosk, type TrainingKioskWire } from './api/training.js';
+import { fetchWorkspaceInfo } from './api/workspace.js';
+import type { LegacyView } from './LegacyApp.js';
+import { LEGACY_ROUTE_SUFFIX, legacyViewRoute } from './views/legacy-routes.js';
+
+const KioskLegacyApp = lazy(async () => {
+  const m = await import('./LegacyApp.js');
+  return { default: m.LegacyApp };
+});
+import { t } from './i18n/index.js';
+import { createModuleRegistry, createVendorRegistry } from './modules/index.js';
 import { wakeLockAvailable } from './pwa.js';
-import { applyPwaUpdate } from './pwa-register.js';
-import { WsClient, type WsSocketLike } from './ws-client.js';
+import type { RouteEntry, RouteViewProps } from './registry/registry.js';
+import { DirtyGuards, Router, browserHistory, matchPattern } from './router/router-core.js';
+import { Link, useRoute, useRouteFocus } from './router/router-react.js';
+import { CommandPalette } from './shell/CommandPalette.js';
+import { HelpPanel } from './help/HelpPanel.js';
+import { shellShortcutAction } from './help/help-core.js';
+import { Dock } from './shell/Dock.js';
+import { GlobalSimBar } from './shell/GlobalSimBar.js';
+import { PlaceholderView } from './shell/PlaceholderView.js';
+import { TokenDialog } from './shell/TokenDialog.js';
+import {
+  refreshDesignReviewSearch,
+  refreshEquipmentSearch,
+  refreshSourceSearch,
+  refreshTagSearch,
+} from './shell/search-providers.js';
+import { startShellConnection } from './shell/shell-connection.js';
+import { buildMenuGroupCards } from './shell/menu.js';
+import { Shell } from './shell/Shell.js';
+import { Alert } from './ui/Alert.js';
+import { Button } from './ui/Button.js';
+import { ToastViewport } from './ui/Toast.js';
+import { useShellStore } from './shell/shell-store.js';
+import { trainingKioskRedirect } from './shell/training-kiosk.js';
+import { applyTheme, initialTheme } from './shell/theme.js';
+import { effectiveLang, useSimSnapshot, useSimStore } from './store.js';
 
-const LANG_KEY = 'vcs.lang';
-const THEME_KEY = 'vcs.theme';
+export const moduleRegistry = createModuleRegistry();
+export const vendorRegistry = createVendorRegistry();
+export const dirtyGuards = new DirtyGuards();
 
-/** URL WS cùng origin (OQ-058): dev qua Vite proxy /ws, prod cùng Fastify. */
-export function wsUrl(): string {
-  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return `${proto}//${window.location.host}/ws`;
-}
+let routerSingleton: Router<RouteEntry> | null = null;
 
-function initialTheme(): Theme {
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
-}
-
-function initialLang(): Lang | null {
-  try {
-    const saved = window.localStorage.getItem(LANG_KEY);
-    if (saved === 'vi' || saved === 'en') return saved;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-export function App() {
-  const s = useSimSnapshot();
-  const lang = effectiveLang(s);
-  const clientRef = useRef<WsClient | null>(null);
-  const [view, setView] = useState<'tags' | 'plc' | 'import' | 'tia' | 'plant' | 'test' | 'ce' | 'comms' | 'hmi'>('tags');
-  // P3.8 — job test + kết quả gần nhất (C&E view đọc kết quả; Test Center
-  // giữ lại khi chuyển view) + grep khởi đầu cho Test Center khi mở test
-  // từ một ô C&E.
-  const [lastJobId, setLastJobId] = useState<string | null>(null);
-  const [lastResults, setLastResults] = useState<RunResultWire | null>(null);
-  const [testGrep, setTestGrep] = useState('');
-
-  useEffect(() => {
-    const store = useSimStore.getState();
-    store.setTheme(initialTheme());
-    const savedLang = initialLang();
-    if (savedLang !== null) store.setLang(savedLang);
-    // boundary: WebSocket DOM thỏa mãn WsSocketLike ở runtime (cùng các
-    // thành viên send/close/onopen/onmessage/onclose/onerror); kiểu tĩnh
-    // của handler DOM (Event) hẹp hơn unknown nên cần cast.
-    const client = new WsClient(wsUrl(), (url) => new WebSocket(url) as unknown as WsSocketLike, {
-      onConnectionChange: (status) => {
-        useSimStore.getState().setConnection(status);
-      },
-      onInvalidMessage: (reason) => {
-        useSimStore.getState().setLastError(reason);
-      },
-      onMessage: (msg) => {
-        const st = useSimStore.getState();
-        switch (msg.type) {
-          case 'welcome':
-            st.setProject(msg.project.name, msg.project.language);
-            st.applyState(msg.sim);
-            break;
-          case 'sim.state':
-            st.applyState(msg);
-            break;
-          case 'tags.snapshot':
-            st.applySnapshot(msg);
-            break;
-          case 'tags.delta':
-            st.applyDelta(msg);
-            break;
-          case 'diagnostics':
-            st.applyDiagnostics(msg);
-            break;
-          case 'plc.values':
-            st.applyPlcValues(msg);
-            break;
-          case 'test.progress':
-            st.setTestProgress(msg);
-            break;
-          case 'comms.status':
-            st.applyCommsStatus(msg);
-            break;
-          case 'comms.log':
-            st.appendCommsLog(msg);
-            break;
-          case 'error':
-            st.setLastError(`${msg.code}: ${msg.message}`);
-            break;
-        }
-      },
+/** Router dùng chung của khung (khởi tạo lười ở lần render đầu). */
+export function appRouter(): Router<RouteEntry> {
+  if (routerSingleton === null) {
+    routerSingleton = new Router<RouteEntry>({
+      routes: moduleRegistry.routes(),
+      history: browserHistory(window),
+      dirtyGuards,
+      confirmLeave: () => window.confirm(t('vi', 'shell.dirtyConfirm')),
     });
-    clientRef.current = client;
-    client.connect();
-    return () => {
-      client.stop();
-      clientRef.current = null;
-    };
-  }, []);
+  }
+  return routerSingleton;
+}
 
+/** Wake Lock kiosk cho shell (legacy có bản riêng trong LegacyApp). */
+function useShellKiosk(kiosk: boolean, active: boolean): void {
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', s.theme === 'dark');
-    try {
-      window.localStorage.setItem(THEME_KEY, s.theme);
-    } catch {
-      // localStorage không dùng được (chế độ riêng tư…): theme chỉ giữ trong phiên.
-    }
-  }, [s.theme]);
-
-  // P0.9 (OQ-229): kiosk chặn zoom/pull-to-refresh ngoài ý muốn bằng viewport
-  // maximum-scale + user-scalable=no; chế độ thường giữ zoom (a11y P0.6).
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="viewport"]');
-    if (meta === null) return;
-    meta.setAttribute(
-      'content',
-      s.kiosk
-        ? 'width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no'
-        : 'width=device-width, initial-scale=1.0',
-    );
-  }, [s.kiosk]);
-
-  // P0.9 (OQ-228): Wake Lock khi vào kiosk, xin lại khi tab hiện lại, nhả
-  // khi thoát kiosk. Không hỗ trợ/bị từ chối → kiosk chạy tiếp, ghi chú.
-  useEffect(() => {
-    if (!s.kiosk) return;
+    if (!kiosk || !active) return;
     const store = useSimStore.getState();
     const supported = wakeLockAvailable(window.navigator);
     store.setWakeLock(supported, false);
@@ -163,7 +78,7 @@ export function App() {
         sentinel = await window.navigator.wakeLock.request('screen');
         if (!cancelled) useSimStore.getState().setWakeLock(true, true);
       } catch {
-        // Bị từ chối (vd trình duyệt chặn): kiosk chạy tiếp không Wake Lock.
+        // Bị từ chối: kiosk chạy tiếp không Wake Lock.
       }
     };
     const onVisibility = (): void => {
@@ -176,18 +91,283 @@ export function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       if (sentinel !== null) void sentinel.release().catch(() => undefined);
     };
-  }, [s.kiosk]);
+  }, [kiosk, active]);
+}
 
-  /** P0.9 (OQ-227): Fullscreen chỉ từ nút bấm; fail thì kiosk chạy tiếp. */
-  const requestFullscreen = async (): Promise<void> => {
-    try {
-      await document.documentElement.requestFullscreen();
-    } catch {
-      // Trình duyệt chặn/không hỗ trợ: kiosk chạy tiếp trong cửa sổ.
+const loadedRouteCache = new Map<object, ComponentType<RouteViewProps>>();
+
+function RouteContent(props: {
+  router: Router<RouteEntry>;
+  route: RouteEntry;
+  params: Record<string, string>;
+  lang: 'vi' | 'en';
+}) {
+  const { route } = props;
+  const role = useShellStore((st) => st.role);
+  const routeProjectId = props.params['p'] ?? null;
+  const menuGroupCards = useMemo(
+    () => buildMenuGroupCards(moduleRegistry, role, new Set(), routeProjectId),
+    [role, routeProjectId],
+  );
+  const [loaded, setLoaded] = useState<ComponentType<RouteViewProps> | null>(() =>
+    route.load === undefined ? null : (loadedRouteCache.get(route.load) ?? null),
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setLoadError(null);
+    if (route.load === undefined) return;
+    const cached = loadedRouteCache.get(route.load);
+    if (cached !== undefined) {
+      setLoaded(() => cached);
+      return;
     }
-  };
+    setLoaded(null);
+    route.load
+      .load()
+      .then((mod) => {
+        if (route.load !== undefined) loadedRouteCache.set(route.load, mod.default);
+        if (!cancelled) setLoaded(() => mod.default);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [route, attempt]);
+  if (route.load === undefined) {
+    return (
+      <PlaceholderView
+        router={props.router}
+        route={route}
+        lang={props.lang}
+        subPath={props.params['*'] ?? props.params['id'] ?? props.params['session']}
+      />
+    );
+  }
+  if (loadError !== null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" data-testid="route-load-error">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <Alert level="error" lang={props.lang}>
+          {loadError}
+        </Alert>
+        <Button
+          className="mt-4"
+          onClick={() => {
+            void route.load?.retry().catch(() => undefined);
+            setAttempt((a) => a + 1);
+          }}
+        >
+          {t(props.lang, 'projects.retry')}
+        </Button>
+      </section>
+    );
+  }
+  if (loaded === null) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 py-10" aria-busy="true">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(props.lang, route.title.key)}
+        </h1>
+        <div className="vcs-skeleton mt-4 h-6 w-2/3" aria-hidden="true" />
+      </section>
+    );
+  }
+  const View = loaded;
+  return (
+    <View
+      params={props.params}
+      projectId={props.params['p'] ?? null}
+      lang={props.lang}
+      routePath={props.route.path}
+      menuGroupCards={menuGroupCards}
+      navigate={(url) => {
+        void props.router.navigate(url);
+      }}
+    />
+  );
+}
 
-  /** P0.9 (OQ-226): thoát kiosk + gỡ ?kiosk=1 khỏi URL (reload không vào lại). */
+export function App() {
+  const router = useMemo(appRouter, []);
+  const { location, match } = useRoute(router);
+  const s = useSimSnapshot();
+  const lang = effectiveLang(s);
+  const role = useShellStore((st) => st.role);
+  const openProjectId = useShellStore((st) => st.projectId);
+  const notice = useShellStore((st) => st.notice);
+  // Kiosk trainee P6.4.7: poll trạng thái phiên của chính trainee;
+  // locked thì khóa shell trong vùng training/HMI/alarm/help của dự
+  // án phiên, phiên xong/abort server báo locked=false là mở khóa.
+  const [trainingKiosk, setTrainingKiosk] = useState<(TrainingKioskWire & { projectId: string }) | null>(null);
+  useRouteFocus(location.pathname);
+
+  const legacyParams = matchPattern('/legacy/:view', location.pathname);
+  const legacyViewRaw = legacyParams?.['view'] ?? '';
+  const legacyView =
+    legacyViewRaw in LEGACY_ROUTE_SUFFIX ? (legacyViewRaw as LegacyView) : null;
+  const isKioskLegacy = s.kiosk && location.pathname === '/';
+  const isLegacy = isKioskLegacy;
+
+  // Q3=A (P6.0.5): /legacy/* redirect sang route mới của dự án đang mở;
+  // chưa mở dự án nào thì về danh sách dự án.
+  useEffect(() => {
+    if (legacyView === null || isKioskLegacy) return;
+    let cancelled = false;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (cancelled) return;
+        const target =
+          info.currentProject !== null
+            ? legacyViewRoute(legacyView, info.currentProject.id)
+            : '/';
+        void router.navigate(target);
+      })
+      .catch(() => {
+        if (!cancelled) void router.navigate('/');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [legacyView, isKioskLegacy, router]);
+  useShellKiosk(s.kiosk, !isLegacy);
+
+  useEffect(() => {
+    if (role !== 'trainee' || isLegacy) {
+      setTrainingKiosk(null);
+      return;
+    }
+    let alive = true;
+    const poll = (): void => {
+      fetchTrainingKiosk()
+        .then((k) => {
+          if (!alive) return;
+          // projectId từ dự án đang mở hoặc route hiện tại; chưa biết
+          // dự án thì chưa khóa (tránh redirect /p/undefined).
+          const fromPath = /^\/p\/([^/]+)\//.exec(window.location.pathname)?.[1];
+          const projectId = openProjectId ?? fromPath;
+          setTrainingKiosk(
+            k.locked && projectId !== undefined ? { ...k, projectId } : null,
+          );
+        })
+        .catch(() => {
+          if (alive) setTrainingKiosk(null);
+        });
+    };
+    poll();
+    const timer = window.setInterval(poll, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [role, isLegacy, location.pathname, openProjectId]);
+
+  useEffect(() => {
+    const target = trainingKioskRedirect(location.pathname, trainingKiosk);
+    if (target !== null) void router.navigate(target);
+  }, [location.pathname, trainingKiosk, router]);
+
+  // Phím tắt shell: Ctrl+K palette, ? trợ giúp (không khi đang gõ).
+  // Quyết định thuần ở shellShortcutAction (help-core, OQ-691): action
+  // khác null thì preventDefault — nhánh ? thiếu preventDefault sẽ
+  // chèn ký tự ? vào ô tìm Help vừa được focus. HMI designer có trợ
+  // giúp '?' riêng: không mở chồng HelpPanel (panel cướp focus vào ô
+  // tìm kiếm, Esc không đóng được dialog HMI).
+  useEffect(() => {
+    if (isLegacy) return;
+    const onKey = (e: KeyboardEvent): void => {
+      const target = e.target as HTMLElement | null;
+      const action = shellShortcutAction({
+        key: e.key,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        targetTagName: target?.tagName ?? null,
+        targetContentEditable: target?.isContentEditable === true,
+        targetInHmiDesigner:
+          target !== null && target.closest('[data-testid="hmi-designer"]') !== null,
+      });
+      if (action === null) return;
+      e.preventDefault();
+      if (action === 'palette') {
+        useShellStore.getState().set({ paletteOpen: true });
+      } else {
+        useShellStore.getState().set({ helpOpen: true });
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isLegacy]);
+
+  useEffect(() => {
+    void refreshTagSearch(openProjectId);
+    void refreshSourceSearch(openProjectId);
+    void refreshEquipmentSearch(openProjectId);
+    void refreshDesignReviewSearch(openProjectId);
+  }, [openProjectId]);
+
+  // Chưa mở dự án thì WS v2 chưa có session để welcome vai trò; lấy vai
+  // qua REST workspace để danh sách dự án/wizard dùng được (P6.0.5).
+  useEffect(() => {
+    if (role !== null || isLegacy) return;
+    void fetchWorkspaceInfo()
+      .then((info) => {
+        if (info.auth !== undefined && useShellStore.getState().role === null) {
+          useShellStore.getState().set({
+            role: info.auth.role,
+            actor: info.auth.actor,
+            viaLocalhost: info.auth.via === 'localhost',
+          });
+        }
+      })
+      .catch(() => undefined);
+  }, [role, isLegacy]);
+
+  // WS v2 shell (legacy dùng WS v1 riêng trong LegacyApp).
+  useEffect(() => {
+    if (!isLegacy) startShellConnection();
+  }, [isLegacy]);
+
+  // Theme khởi tạo cho shell (legacy tự áp trong LegacyApp).
+  useEffect(() => {
+    if (isLegacy) return;
+    const theme = initialTheme(window);
+    useSimStore.getState().setTheme(theme);
+    applyTheme(theme, document);
+    const savedLang = window.localStorage.getItem('vcs.lang');
+    if (savedLang === 'vi' || savedLang === 'en') useSimStore.getState().setLang(savedLang);
+  }, [isLegacy]);
+
+  if (legacyView !== null && !isKioskLegacy) {
+    return (
+      <p className="px-4 py-6" role="status" data-testid="legacy-redirect">
+        {t(lang, 'ui.state.loading')}
+      </p>
+    );
+  }
+  if (isLegacy) {
+    return (
+      <Suspense fallback={<p role="status">{t(lang, 'ui.state.loading')}</p>}>
+        <KioskLegacyApp
+          view="test"
+          onNavigate={(next) => {
+            void router.navigate(legacyViewRoute(next, openProjectId ?? ''));
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  const requestFullscreen = (): void => {
+    void document.documentElement.requestFullscreen().catch(() => undefined);
+  };
   const exitKiosk = (): void => {
     const url = new URL(window.location.href);
     url.searchParams.delete('kiosk');
@@ -195,322 +375,108 @@ export function App() {
     useSimStore.getState().setKiosk(false);
   };
 
-  /** P0.9 (OQ-222): bấm "Tải lại" trên banner cập nhật (dirty → hỏi trước). */
-  const onReloadUpdate = (): void => {
-    if (useSimStore.getState().plcDirty) {
-      if (!window.confirm(t(lang, 'pwa.update.confirmDirty'))) return;
+  let content: React.ReactNode;
+  if (match === null) {
+    content = (
+      <section className="mx-auto max-w-2xl px-4 py-10" data-testid="shell-notfound">
+        <h1 data-route-focus className="text-xl font-bold">
+          {t(lang, 'shell.notFound.title')}
+        </h1>
+        <p className="mt-2">{t(lang, 'shell.notFound.body')}</p>
+        <p className="mt-4">
+          <Link router={router} to="/" className="text-accent underline">
+            {t(lang, 'shell.notFound.home')}
+          </Link>
+        </p>
+      </section>
+    );
+  } else {
+    const access = moduleRegistry.routeAccess(match.route, role, new Set());
+    if (!access.ok && access.reason === 'pending') {
+      content = (
+        <section className="mx-auto max-w-2xl px-4 py-10" aria-busy="true">
+          <h1 data-route-focus className="text-xl font-bold">
+            {t(lang, match.route.title.key)}
+          </h1>
+          <div className="vcs-skeleton mt-4 h-6 w-2/3" aria-hidden="true" />
+          <div className="vcs-skeleton mt-2 h-6 w-1/2" aria-hidden="true" />
+          <p className="mt-4" role="status">
+            {t(lang, 'shell.guard.pending')}
+          </p>
+        </section>
+      );
+    } else if (!access.ok) {
+      content = (
+        <section className="mx-auto max-w-2xl px-4 py-10" data-testid="shell-forbidden">
+          <h1 data-route-focus className="text-xl font-bold">
+            {t(lang, 'shell.forbidden.title')}
+          </h1>
+          <p className="mt-2">{t(lang, 'shell.forbidden.body')}</p>
+        </section>
+      );
+    } else {
+      content = (
+        <RouteContent router={router} route={match.route} params={match.params} lang={lang} />
+      );
     }
-    applyPwaUpdate();
-  };
+  }
 
-  const connectionText = t(lang, `header.connection.${s.connection}`);
   return (
-    <div
-      className={`flex h-screen flex-col bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100${
-        s.kiosk ? ' overscroll-none touch-manipulation' : ''
-      }`}
-    >
-      <header className="flex flex-wrap items-center gap-3 border-b border-gray-300 px-4 py-2 dark:border-gray-700">
-        <h1 className="text-lg font-bold">{t(lang, 'app.title')}</h1>
-        <span>
-          {t(lang, 'header.project')}: {s.projectName}
-        </span>
-        <span data-testid="connection-badge">{connectionText}</span>
-        {!s.kiosk && (
-          <>
-            <label>
-              {t(lang, 'header.language')}{' '}
-              <select
-                data-testid="lang-select"
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v !== 'vi' && v !== 'en') return;
-                  useSimStore.getState().setLang(v);
-                  try {
-                    window.localStorage.setItem(LANG_KEY, v);
-                  } catch {
-                    // Bỏ qua: lựa chọn chỉ giữ trong phiên.
-                  }
-                }}
-                value={lang}
-              >
-                <option value="vi">Tiếng Việt</option>
-                <option value="en">English</option>
-              </select>
-            </label>
-            <button
-              data-testid="theme-toggle"
-              onClick={() => {
-                useSimStore.getState().setTheme(s.theme === 'dark' ? 'light' : 'dark');
-              }}
-              type="button"
-            >
-              {s.theme === 'dark' ? t(lang, 'header.theme.light') : t(lang, 'header.theme.dark')}
-            </button>
-          </>
-        )}
-      </header>
-      {s.kiosk && (
-        <div className="flex flex-wrap items-center gap-3 border-b border-gray-300 bg-gray-100 px-4 py-1 dark:border-gray-700 dark:bg-gray-800">
-          <button
-            data-testid="kiosk-fullscreen"
-            onClick={() => {
-              void requestFullscreen();
-            }}
-            type="button"
-          >
-            {t(lang, 'kiosk.fullscreen')}
-          </button>
-          <button data-testid="kiosk-exit" onClick={exitKiosk} type="button">
-            {t(lang, 'kiosk.exit')}
-          </button>
-          {!s.wakeLockSupported && (
-            <span data-testid="kiosk-wake-lock-note">{t(lang, 'kiosk.noWakeLock')}</span>
-          )}
-        </div>
-      )}
-      {s.lastError !== null && (
-        <div className="bg-red-100 px-4 py-1 text-red-800 dark:bg-red-900 dark:text-red-100" role="alert">
-          <span data-testid="last-error">
-            {t(lang, 'error.title')}: {s.lastError}
-          </span>{' '}
-          <button
-            onClick={() => {
-              useSimStore.getState().setLastError(null);
-            }}
-            type="button"
-          >
-            {t(lang, 'error.dismiss')}
-          </button>
-        </div>
-      )}
-      {s.updateAvailable && (
-        <div className="bg-amber-100 px-4 py-1 text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-          <span data-testid="pwa-update-banner">{t(lang, 'pwa.update.available')}</span>{' '}
-          <button data-testid="pwa-update-reload" onClick={onReloadUpdate} type="button">
-            {t(lang, 'pwa.update.reload')}
-          </button>
-        </div>
-      )}
-      <SimBar
-        lang={lang}
-        onCommand={(cmd) => {
-          clientRef.current?.command(cmd);
-        }}
-        onTimeScale={(v) => {
-          clientRef.current?.timeScale(v);
-        }}
-      />
-      {!s.kiosk ? (
-        <nav aria-label="views" className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700">
-          <button
-            data-testid="nav-tags"
-            onClick={() => {
-              setView('tags');
-            }}
-            type="button"
-            className={view === 'tags' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.tags')}
-          </button>
-          <button
-            data-testid="nav-plc"
-            onClick={() => {
-              setView('plc');
-            }}
-            type="button"
-            className={view === 'plc' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.plc')}
-          </button>
-          <button
-            data-testid="nav-import"
-            onClick={() => {
-              setView('import');
-            }}
-            type="button"
-            className={view === 'import' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.import')}
-          </button>
-          <button
-            data-testid="nav-tia"
-            onClick={() => {
-              setView('tia');
-            }}
-            type="button"
-            className={view === 'tia' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.tia')}
-          </button>
-          <button
-            data-testid="nav-plant"
-            onClick={() => {
-              setView('plant');
-            }}
-            type="button"
-            className={view === 'plant' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.plant')}
-          </button>
-          <button
-            data-testid="nav-test"
-            onClick={() => {
-              setView('test');
-            }}
-            type="button"
-            className={view === 'test' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.test')}
-          </button>
-          <button
-            data-testid="nav-ce"
-            onClick={() => {
-              setView('ce');
-            }}
-            type="button"
-            className={view === 'ce' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.ce')}
-          </button>
-          <button
-            data-testid="nav-comms"
-            onClick={() => {
-              setView('comms');
-            }}
-            type="button"
-            className={view === 'comms' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.comms')}
-          </button>
-          <button
-            data-testid="nav-hmi"
-            onClick={() => {
-              setView('hmi');
-            }}
-            type="button"
-            className={view === 'hmi' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.hmi')}
-          </button>
-        </nav>
-      ) : (
-        // B77 — kiosk chỉ hiện Test Center + C&E view.
-        <nav aria-label="views" className="flex gap-2 border-b border-gray-300 px-4 py-1 dark:border-gray-700">
-          <button
-            data-testid="nav-test"
-            onClick={() => {
-              setView('test');
-            }}
-            type="button"
-            className={view === 'test' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.test')}
-          </button>
-          <button
-            data-testid="nav-ce"
-            onClick={() => {
-              setView('ce');
-            }}
-            type="button"
-            className={view === 'ce' ? 'font-bold underline' : undefined}
-          >
-            {t(lang, 'nav.ce')}
-          </button>
-        </nav>
-      )}
-      {view === 'tia' ? (
-        <TiaImport lang={lang} />
-      ) : view === 'import' ? (
-        <ImportWizard lang={lang} />
-      ) : view === 'test' ? (
-        <TestCenter
-          lang={lang}
-          initialGrep={testGrep}
-          initialJobId={lastJobId}
-          initialResults={lastResults}
-          onJobDone={(jobId, results) => {
-            setLastJobId(jobId);
-            setLastResults(results);
-          }}
-        />
-      ) : view === 'ce' ? (
-        <CeView
-          lang={lang}
-          lastJobId={lastJobId}
-          onOpenTest={(testId) => {
-            setTestGrep(testId);
-            setView('test');
-          }}
-        />
-      ) : view === 'plant' ? (
+    <Shell
+      router={router}
+      registry={moduleRegistry}
+      vendorRegistry={vendorRegistry}
+      pathname={location.pathname}
+      routeProjectId={match?.params['p'] ?? null}
+      routeModuleId={match?.route.moduleId ?? null}
+      simBar={<GlobalSimBar lang={lang} />}
+      dock={<Dock lang={lang} onJump={(url) => { void router.navigate(url); }} />}
+      overlays={
         <>
-          <PlantDesigner lang={lang} />
-          <EquipmentInspector
+          <TokenDialog lang={lang} />
+          <CommandPalette
+            router={router}
+            registry={moduleRegistry}
             lang={lang}
-            onPlantManualSet={(equipment, value) => {
-              clientRef.current?.plantManualSet(equipment, value);
-            }}
-            onPlantSourceSet={(equipment, source) => {
-              clientRef.current?.plantSourceSet(equipment, source);
-            }}
-            onPlantFaultClear={(id) => {
-              clientRef.current?.plantFaultClear(id);
-            }}
-            onPlantFaultInject={(request) => {
-              clientRef.current?.plantFaultInject(request);
-            }}
-            onPlantFaultPreset={(equipment, preset, when) => {
-              clientRef.current?.plantFaultPreset(equipment, preset, when);
-            }}
+            projectId={match?.params['p'] ?? useShellStore.getState().projectId}
           />
-          <EventLog lang={lang} />
+          <HelpPanel lang={lang} pathname={location.pathname} navigate={(url) => { void router.navigate(url); }} />
+          <ToastViewport lang={lang} />
         </>
-      ) : view === 'tags' ? (
-        <TagManager
-          lang={lang}
-          onWriteTag={(name: string, value: TagValue) => {
-            const sent = clientRef.current?.writeTag(name, value) ?? false;
-            if (!sent) {
-              // OQ-059: write lúc mất kết nối thì bỏ + hiện trạng thái.
-              useSimStore.getState().setLastError(t(lang, 'header.connection.disconnected'));
-            }
-          }}
-        />
-      ) : view === 'comms' ? (
-        <Communications lang={lang} />
-      ) : view === 'hmi' ? (
-        <HmiView getClient={() => clientRef.current} lang={lang} />
-      ) : (
-        <PlcWorkspace
-          lang={lang}
-          onPlcForce={(ref, value) => {
-            clientRef.current?.plcForce(ref, value);
-          }}
-          onPlcUnforce={(ref) => {
-            clientRef.current?.plcUnforce(ref);
-          }}
-          onPlcUnwatch={() => {
-            clientRef.current?.plcUnwatch();
-          }}
-          onPlcWatch={(refs) => {
-            clientRef.current?.plcWatch(refs);
-          }}
-          onPlcWrite={(ref, value) => {
-            clientRef.current?.plcWrite(ref, value);
-          }}
-          onPlantFaultClear={(id) => {
-            clientRef.current?.plantFaultClear(id);
-          }}
-          onPlantFaultInject={(request) => {
-            clientRef.current?.plantFaultInject(request);
-          }}
-          onPlantFaultPreset={(equipment, preset, when) => {
-            clientRef.current?.plantFaultPreset(equipment, preset, when);
-          }}
-        />
+      }
+      onKioskFullscreen={requestFullscreen}
+      onKioskExit={exitKiosk}
+    >
+      {trainingKiosk?.locked === true && (
+        <div className="px-4 pt-3" data-testid="training-kiosk-banner">
+          <Alert level="warning" lang={lang}>
+            {t(lang, 'training.kioskBanner')}{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/training`} className="underline">
+              {t(lang, 'training.title')}
+            </Link>{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/hmi/screens`} className="underline">
+              {t(lang, 'training.kioskHmi')}
+            </Link>{' '}
+            <Link router={router} to={`/p/${trainingKiosk.projectId}/hmi/alarms`} className="underline">
+              {t(lang, 'training.kioskAlarms')}
+            </Link>
+          </Alert>
+        </div>
       )}
-      <DiagnosticsPanel lang={lang} />
-    </div>
+      {notice !== null && (
+        <Alert level="warning" lang={lang} testId="shell-notice">
+          {notice}{' '}
+          <Button variant="ghost"
+            
+            onClick={() => {
+              useShellStore.getState().set({ notice: null });
+            }}
+          >
+            {t(lang, 'shell.notice.dismiss')}
+          </Button>
+        </Alert>
+      )}
+      {content}
+    </Shell>
   );
 }

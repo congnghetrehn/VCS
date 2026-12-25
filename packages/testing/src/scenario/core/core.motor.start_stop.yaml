@@ -1,0 +1,24 @@
+kind: template
+id: core.motor.start_stop
+version: 1
+title: { vi: "Motor khởi động/dừng", en: "Motor start/stop" }
+description: { vi: "Khởi động đủ chuỗi tiền điều kiện, có phản hồi chạy, rồi dừng và mất phản hồi.", en: "Start with precondition chain, run feedback, then stop and lose feedback." }
+category: equipment/motor
+severity: major
+tags: [smoke, regression, fat, sat, interlock]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+  rolesRequired: [runCmd, runFb]
+testTitle: "Motor ${eq} — start/stop"
+steps:
+  - { log: "Start ${eq} rồi stop" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${startTimeoutMs}", assert: "${runningExpr}", message: "M.start_stop: ${eq} khởi động được" }
+  - { action: stopEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "${stoppedExpr}", message: "M.start_stop: ${eq} dừng sau stop" }
+      - if: hasRole(runFb)
+        expect:
+          - { within: "${modelParam.stopDelayMs + toleranceMs}", assert: "$${eq}.runFb == false", message: "M.start_stop: ${eq} mất phản hồi chạy sau stop" }
+teardown: [{ clearFault: all }]

@@ -98,14 +98,14 @@ vcs-tia-export-v21 --tia-version 21 (--attach [--pid N] | --project <file.ap21>)
   mẫu `OB1` khớp block OB Number 1 (thường tên `Main`). Mẫu không khớp
   block nào → exit 1 + liệt kê tên đã thấy.
 - `--include sources`: nguồn `.scl` chưa xuất được (API
-  `GenerateSource` chưa chứng minh — OQ-453): từng block vào
+  `GenerateSource` chưa chứng minh — chưa hỗ trợ theo docs/OWNER-INBOX.md/D-015 quyết A 2026-12-17, docs/open-questions.md/OQ-453 đã đóng): từng block vào
   `skipped[]` kèm lý do + warning, exit 1, không ghi file giả.
   `--include hw`: chỉ metadata CPU vào manifest `plc{}`, không file
   hardware riêng ở P5.6.
 - `--skip-protected`: chấp nhận để tương thích spec; hành vi **luôn**
   là bỏ qua + `TIA-W010` kể cả khi không có cờ.
-- `--compile`: bị từ chối exit 2 (API chưa chứng minh, đổi trạng thái
-  project — OQ-453). Compile trong TIA rồi xuất lại.
+- `--compile`: **chưa hỗ trợ — bị từ chối exit 2** (API chưa chứng minh, đổi trạng thái
+  project; docs/OWNER-INBOX.md/D-015 quyết A 2026-12-17). Compile trong TIA rồi xuất lại.
 - `--json`: tóm tắt máy đọc được ra stdout, log người đọc sang stderr;
   không có cờ này log ra stdout, dòng cuối `overall: PASS/FAIL`.
 

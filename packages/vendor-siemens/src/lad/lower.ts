@@ -124,9 +124,12 @@ function lowerBox(box: ValidatedBox, rlo: string, out: IrStmt[]): void {
         inArgs: box.inputs.map((i) => [i.name, convertIfNeeded(i.type, i.expr, i.target ?? i.type)] as [string, IrExpr]),
         outArgs: box.outputs.map((o) => [o.name, o.ref] as [string, IrLValue]),
       });
-      // rlo sau = output Q-like của instance (OQ-184).
-      const qRef = qLikeRef(box.instance, box.qLike);
-      out.push(assignStmt({ k: 'local', name: rlo }, { op: 'load', type: 'Bool', ref: qRef }));
+      // rlo sau = output Q-like của instance (OQ-184); PID_SIM không có
+      // Q-like → rlo giữ nguyên (P6.2.2).
+      if (box.qLike !== undefined) {
+        const qRef = qLikeRef(box.instance, box.qLike);
+        out.push(assignStmt({ k: 'local', name: rlo }, { op: 'load', type: 'Bool', ref: qRef }));
+      }
       return;
     }
     case 'compare': {
@@ -266,7 +269,8 @@ export function compileLad(input: unknown, opts: CompileLadOptions = {}): Compil
   }
   const { block, networkMap } = lowerLad(validated);
   ctx.blocks.set(block.id, block);
-  return { program: programFromCtx(ctx), networkMap, diagnostics: [] };
+  // Giữ warning (vd PID-W001 alias PID_Compact) — không nuốt khi thành công.
+  return { program: programFromCtx(ctx), networkMap, diagnostics: sortDiagnostics(validated.diagnostics) };
 }
 
 /** Biên dịch trực tiếp một LadBlock đã có (bỏ qua bước parse zod). */
@@ -279,5 +283,5 @@ export function compileLadBlock(block: LadBlock, opts: CompileLadOptions = {}): 
   }
   const { block: irBlock, networkMap } = lowerLad(validated);
   ctx.blocks.set(irBlock.id, irBlock);
-  return { program: programFromCtx(ctx), networkMap, diagnostics: [] };
+  return { program: programFromCtx(ctx), networkMap, diagnostics: sortDiagnostics(validated.diagnostics) };
 }

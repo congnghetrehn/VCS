@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { TagValue } from '@vcs/schemas';
 import { t, type Lang } from '../i18n/index.js';
 import type { SnapshotDef } from '../store.js';
+import { Button } from '../ui/Button.js';
 
 export interface TagValueCellProps {
   def: SnapshotDef;
@@ -25,11 +26,11 @@ export function TagValueCell({ def, value, lang, onWriteTag }: TagValueCellProps
     return (
       <span className="inline-flex items-center gap-2">
         <span
-          aria-label={on ? 'TRUE' : 'FALSE'}
-          className={on ? 'inline-block h-2.5 w-2.5 rounded-full bg-green-500' : 'inline-block h-2.5 w-2.5 rounded-full bg-gray-400'}
+          aria-hidden="true"
+          className={on ? 'inline-block h-2.5 w-2.5 rounded-full bg-ok' : 'inline-block h-2.5 w-2.5 rounded-full bg-muted'}
         />
         <button
-          aria-label={`${t(lang, 'tags.write.toggle')} ${def.name}`}
+          aria-label={`${t(lang, 'tags.write.toggle')} ${def.name} ${on ? 'TRUE' : 'FALSE'}`}
           data-testid={`toggle-${def.name}`}
           onClick={() => {
             onWriteTag(def.name, !on);
@@ -73,7 +74,7 @@ export function TagValueCell({ def, value, lang, onWriteTag }: TagValueCellProps
           value={shown}
         />
         {error !== null && (
-          <span className="text-red-600" data-testid={`error-${def.name}`}>
+          <span className="text-err" data-testid={`error-${def.name}`}>
             {error}
           </span>
         )}
@@ -112,16 +113,15 @@ export function TagValueCell({ def, value, lang, onWriteTag }: TagValueCellProps
       <span data-testid={`value-text-${def.name}`}>
         {typeof value === 'boolean' ? (value ? 'TRUE' : 'FALSE') : String(value ?? '')}
       </span>
-      <button
+      <Button
         data-testid={`try-write-${def.name}`}
         onClick={() => {
           onWriteTag(def.name, tryValue);
         }}
         title={t(lang, 'tags.write.tryTitle')}
-        type="button"
       >
         {t(lang, 'tags.write.try')}
-      </button>
+      </Button>
     </span>
   );
 }

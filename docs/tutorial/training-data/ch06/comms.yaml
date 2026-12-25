@@ -1,0 +1,22 @@
+# comms.yaml — ví dụ Modbus TCP (M4 §5.1, §6.3).
+# Dùng với dự án examples/motor-interlock: chép file này thành
+# <dự án>/comms/comms.yaml rồi chạy `vcs comms export <dự án>`
+# (không cần server đang chạy — export chỉ đọc tags.yaml + file này).
+modbusServers:
+  - id: modbus-motor
+    controller: PLC1
+    enabled: true
+    host: 127.0.0.1
+    port: 1502
+    unitIds: [1]
+    byteOrder: ABCD
+    addressBase: 0
+    gapPolicy: zero
+    readOnlyException: 3
+    autoMap:
+      include: "*"
+      memory: true
+    map:
+      # Ghi đè: ghim FAULT_LAMP vào coil 10 (địa chỉ ổn định cho SCADA),
+      # thay vì coil 1 theo autoMap. autoMap vẫn gán các tag còn lại.
+      - { tag: FAULT_LAMP, table: coil, address: 10 }

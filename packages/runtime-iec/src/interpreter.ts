@@ -85,12 +85,16 @@ export interface CompiledBlock {
   run(frame: Frame): void;
 }
 
-/** Handler cho một system block (P1.5 điền vào; P1.4 registry trống). */
+/** Handler cho một system block (P1.5 điền vào; P1.4 registry trống).
+ * `reportFault` (P6.2.2): kênh báo RuntimeFault không throw cho handler
+ * (PID_SIM báo PID-E001 khi tham số sai) — interpreter gắn block/src của
+ * lời gọi, FaultCollector gom theo vị trí. Handler cũ bỏ qua tham số này. */
 export type SysCallHandler = (
   instance: DbView | undefined,
   inArgs: Map<string, TagValue>,
   outArgs: Map<string, Ref>,
   nowMs: number,
+  reportFault?: (code: RuntimeFaultCode, message: string) => void,
 ) => void;
 
 /** Bộ nhớ PLC mà interpreter làm việc cùng. */
@@ -309,11 +313,9 @@ export function refreshLiveTimer(
       q = true;
     }
   } else {
-    // TONR: ET kẹp PT (OQ-456), _accum chỉ chốt khi IN xuống ở lần gọi.
-    const fAccum = timerField(fields, '_accum');
-    const accum =
-      fAccum === undefined ? 0 : readMemValue(store, base + fAccum.byteOffset, fAccum);
-    et = Math.min((typeof accum === 'number' ? accum : 0) + elapsed, pt);
+    // TONR: ET kẹp PT (OQ-456); ET là accum, `_start` đã lùi theo ET
+    // tích lũy khi bắt đầu đoạn chạy (T-OQ-021) nên elapsed là tổng.
+    et = Math.min(elapsed, pt);
     q = et >= pt;
   }
   writeMemValue(store, base + f('ET').byteOffset, f('ET'), et);
@@ -2156,7 +2158,9 @@ export class Interpreter {
             stmt.instance !== undefined
               ? this.resolveInstance(stmt.instance, frame, info)
               : undefined;
-          handler(instance, inArgs, outArgs, this.nowMs);
+          handler(instance, inArgs, outArgs, this.nowMs, (code, message) => {
+            this.#record(code, fctx, message);
+          });
         };
       }
     }

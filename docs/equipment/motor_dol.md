@@ -16,6 +16,11 @@ Phiên bản: `1.0.0`
 | `remote` | DI | Bool | không | `REMOTE`, `REM`, `AUTO_SEL` |
 | `overloadOk` | DI | Bool | không | `OVL_OK`, `OL_OK`, `THERMAL_OK`, `OVERLOAD_OK`, `OVL` |
 | `currentFb` | AI | Int (A) | không | `CUR`, `CURRENT`, `AMP`, `I_ACT` |
+| `hmiStart` | MEM | Bool | không |  |
+| `hmiStop` | MEM | Bool | không |  |
+| `hmiAuto` | MEM | Bool | không |  |
+| `hmiMan` | MEM | Bool | không |  |
+| `hmiReset` | MEM | Bool | không |  |
 
 ## Tham số
 

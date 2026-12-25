@@ -1,0 +1,24 @@
+kind: template
+id: core.vfd.ramp_to_speed
+version: 1
+title: { vi: "Biến tần ramp tới tốc độ đặt", en: "VFD ramps to speed reference" }
+description: { vi: "Force speedRef, khởi động, speedFb đạt tốc độ đặt trong thời gian ramp tương ứng.", en: "Force speedRef, start, speedFb reaches reference within proportional ramp time." }
+category: equipment/vfd
+severity: major
+tags: [smoke, regression, fat, sat]
+applicability:
+  models: [motor_vfd]
+  rolesRequired: [runCmd, speedRef, runFb, speedFb]
+parameters:
+  - { name: speedPct, type: number, default: 50, min: 1, max: 100 }
+  - { name: tolerancePct, type: number, default: 2, min: 0, max: 20 }
+testTitle: "Biến tần ${eq} — ramp tới ${speedPct}%"
+steps:
+  - { log: "Chạy ${eq} tới ${speedPct}%" }
+  - force: { "${signal.speedRef}": "${rawOf(speedRef, speedPct)}" }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${modelParam.accelTimeS * speedPct * 10 + toleranceMs}", assert: "eng($${eq}.speedFb) >= ${speedPct - tolerancePct}", message: "VFD.ramp: ${eq} đạt tốc độ đặt" }
+teardown:
+  - { unforce: ["${signal.speedRef}"] }
+  - { clearFault: all }

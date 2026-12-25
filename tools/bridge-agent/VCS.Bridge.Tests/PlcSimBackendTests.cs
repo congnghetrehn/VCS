@@ -46,15 +46,18 @@ public class PlcSimBackendTests
         // Live 2026-12-15: TagInfos rỗng ngay sau UpdateTagList, đầy dần.
         public IReadOnlyList<string> TagNames =>
             TagListDelayPolls-- > 0 ? new List<string>() : Tags.Keys.ToList();
+        public Dictionary<string, PlcSimTagInfo> TagInfoOverrides = new Dictionary<string, PlcSimTagInfo>();
         public IReadOnlyList<PlcSimTagInfo> TagInfos =>
             TagListDelayPolls-- > 0
                 ? new List<PlcSimTagInfo>()
-                : Tags.Select(kv => new PlcSimTagInfo
-                {
-                    Name = kv.Key,
-                    PrimitiveType = kv.Value is bool ? "Bool" : kv.Value is ushort ? "Word" : kv.Value is byte ? "Byte" : "Int16",
-                    DataType = kv.Value is bool ? "Bool" : "Int",
-                }).ToList();
+                : Tags.Select(kv => TagInfoOverrides.TryGetValue(kv.Key, out PlcSimTagInfo? o)
+                    ? o
+                    : new PlcSimTagInfo
+                    {
+                        Name = kv.Key,
+                        PrimitiveType = kv.Value is bool ? "Bool" : kv.Value is ushort ? "Word" : kv.Value is byte ? "Byte" : "Int16",
+                        DataType = kv.Value is bool ? "Bool" : "Int",
+                    }).ToList();
         public short ReadInt16(string name) => Convert.ToInt16(Tags[name]);
         public bool ReadBool(string name) => Convert.ToBoolean(Tags[name]);
         public int ReadInt32(string name) => Convert.ToInt32(Tags[name]);
@@ -219,11 +222,94 @@ public class PlcSimBackendTests
     }
 
     [Fact]
-    public void SetTimeMode_CT_ThrowsBrgE020()
+    public void SetTimeMode_CT_SetsMode2AndRegisters()
+    {
+        // T-OQ-023: SingleStep_CT=2 (probe rig 2026-12-18) nối backend;
+        // lag CT đo trên rig sau, chưa khẳng định ở đây.
+        (PlcSimBackend backend, FakeApi api) = Make();
+        backend.AdoptInstance("VCS_2");
+        backend.SetTimeMode("singleStepCT");
+        Assert.Equal(2, api.Instances["VCS_2"].OperatingMode);
+        Assert.Contains("RegisterSync", api.Instances["VCS_2"].Calls);
+        backend.SetTimeMode("default");
+        Assert.Equal(0, api.Instances["VCS_2"].OperatingMode);
+    }
+
+    [Fact]
+    public void SetTimeMode_CP_StillThrowsBrgE020()
     {
         (PlcSimBackend backend, _) = Make();
-        BridgeError ex = Assert.Throws<BridgeError>(() => backend.SetTimeMode("singleStepCT"));
+        BridgeError ex = Assert.Throws<BridgeError>(() => backend.SetTimeMode("singleStepCP"));
         Assert.Equal("BRG-E020", ex.Code);
+    }
+
+    [Fact]
+    public void StringTag_UnspecifiedPrim_DataTypeString_ReadWriteList()
+    {
+        // T-OQ-022: rig 2026-12-18 tag String PrimitiveDataType=
+        // Unspecified; DataType nói String thì đọc/ghi/list phải dùng nó.
+        (PlcSimBackend backend, FakeApi api) = Make();
+        FakeInstance inst = api.Instances["VCS_2"];
+        inst.Tags["DB_RIG_Str.strTag"] = "HELLO_RIG";
+        inst.TagInfoOverrides["DB_RIG_Str.strTag"] = new PlcSimTagInfo
+        {
+            Name = "DB_RIG_Str.strTag", PrimitiveType = "Unspecified", DataType = "String[32]",
+        };
+        backend.AdoptInstance("VCS_2");
+        backend.UpdateTagList("VCS_2");
+        TagInfo listed = backend.ListTags("VCS_2").Single(t => t.Name == "DB_RIG_Str.strTag");
+        Assert.Equal("String[32]", listed.Type);
+        Assert.Equal("HELLO_RIG", backend.ReadTags("VCS_2", new[] { "DB_RIG_Str.strTag" })["DB_RIG_Str.strTag"]);
+        backend.WriteTags("VCS_2", new[]
+        {
+            new SymValue { Name = "DB_RIG_Str.strTag", Type = "", Value = "K2-PROBE" },
+        });
+        Assert.Equal("K2-PROBE", inst.Tags["DB_RIG_Str.strTag"]);
+    }
+
+    [Fact]
+    public void StringTag_UnspecifiedBoth_ThrowsBrgE014WithDetail()
+    {
+        // Không đoán: cả hai trường không nói kiểu → BRG-E014 kèm
+        // nguyên văn + dump STagInfo để probe rig một lượt.
+        (PlcSimBackend backend, FakeApi api) = Make();
+        FakeInstance inst = api.Instances["VCS_2"];
+        inst.Tags["DB_RIG_Str.strTag"] = "HELLO_RIG";
+        inst.TagInfoOverrides["DB_RIG_Str.strTag"] = new PlcSimTagInfo
+        {
+            Name = "DB_RIG_Str.strTag", PrimitiveType = "Unspecified", DataType = "",
+            Detail = "Name=DB_RIG_Str.strTag; PrimitiveDataType=Unspecified; SomeField=42",
+        };
+        backend.AdoptInstance("VCS_2");
+        backend.UpdateTagList("VCS_2");
+        BridgeError ex = Assert.Throws<BridgeError>(
+            () => backend.ReadTags("VCS_2", new[] { "DB_RIG_Str.strTag" }));
+        Assert.Equal("BRG-E014", ex.Code);
+        Assert.Contains("PrimitiveDataType=Unspecified", ex.Message);
+        Assert.Contains("SomeField=42", ex.Message);
+        BridgeError ex2 = Assert.Throws<BridgeError>(() => backend.WriteTags("VCS_2", new[]
+        {
+            new SymValue { Name = "DB_RIG_Str.strTag", Type = "", Value = "X" },
+        }));
+        Assert.Equal("BRG-E014", ex2.Code);
+        Assert.Contains("SomeField=42", ex2.Message);
+    }
+
+    [Fact]
+    public void WStringTag_NotGuessed_ThrowsBrgE014()
+    {
+        (PlcSimBackend backend, FakeApi api) = Make();
+        FakeInstance inst = api.Instances["VCS_2"];
+        inst.Tags["DB_RIG_Str.wTag"] = "HELLO";
+        inst.TagInfoOverrides["DB_RIG_Str.wTag"] = new PlcSimTagInfo
+        {
+            Name = "DB_RIG_Str.wTag", PrimitiveType = "Unspecified", DataType = "WString[32]",
+        };
+        backend.AdoptInstance("VCS_2");
+        backend.UpdateTagList("VCS_2");
+        BridgeError ex = Assert.Throws<BridgeError>(
+            () => backend.ReadTags("VCS_2", new[] { "DB_RIG_Str.wTag" }));
+        Assert.Equal("BRG-E014", ex.Code);
     }
 
     [Fact]

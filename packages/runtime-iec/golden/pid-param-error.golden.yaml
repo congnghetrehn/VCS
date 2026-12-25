@@ -1,0 +1,29 @@
+id: pid-param-error
+description: "PID_SIM Kp âm: ParamError + fault PID-E001, giữ Out cũ, sửa Kp chạy tiếp (P6.2.2)"
+expectedFrom: spec
+config: { scanPeriodMs: 100 }
+sources:
+  - file: io.scl
+    text: |
+      DATA_BLOCK "IO" STRUCT
+        kp : Real;
+      END_STRUCT;
+      BEGIN
+        "IO".kp := 2.0;
+      END_DATA_BLOCK
+  - file: main.scl
+    text: |
+      DATA_BLOCK "PID1" "PID_SIM"
+      BEGIN
+      END_DATA_BLOCK
+      ORGANIZATION_BLOCK "Main"
+      BEGIN
+        "PID1"(Setpoint := 50.0, PV := 40.0, Kp := "IO".kp, Ti := 2.0);
+      END_ORGANIZATION_BLOCK
+organization: [{ ob: 1 }]
+steps:
+  - { t: 0, expect: { '"PID1".Out': 0, '"PID1".ParamError': false } }
+  - { t: 100, expect: { '"PID1".Out': 20 } }
+  - { t: 200, set: { '"IO".kp': -1.0 }, expect: { '"PID1".Out': 20, '"PID1".ParamError': true }, faults: [PID-E001] }
+  - { t: 300, expect: { '"PID1".Out': 20, '"PID1".ParamError': true }, faults: [PID-E001] }
+  - { t: 400, set: { '"IO".kp': 2.0 }, expect: { '"PID1".Out': 23, '"PID1".ParamError': false } }

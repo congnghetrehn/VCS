@@ -52,6 +52,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm depcheck
+      - run: pnpm check:i18n
       - run: pnpm docs:diagnostics --check
       - run: pnpm docs:equipment --check
       - run: pnpm review:cheats
@@ -103,8 +104,17 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      # OQ-434/T-OQ-017: python-snap7 ghim 3.7.0 (bản P5.5 đã dùng; wheel
+      # py3-none-any, không cần lib native riêng) + VCS_REQUIRE_SNAP7=1 để
+      # test interop snap7 FAIL rõ nếu thiếu, không skip im lặng trên CI.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'python-snap7==3.7.0'
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:integration
+        env:
+          VCS_REQUIRE_SNAP7: '1'
 
   integration-windows:
     name: integration (windows-latest, node 22)
@@ -163,6 +173,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm build
+      # T-OQ-013/T-OQ-017: smoke bundle dist ngay sau build (job e2e đã
+      # build sẵn nên rẻ nhất, không thêm job/build riêng).
+      - run: pnpm smoke:dist
+      - run: pnpm check:bundle
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

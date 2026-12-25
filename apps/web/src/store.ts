@@ -6,9 +6,9 @@
 // getState() lúc render). Ô vừa đổi nằm trong `changed` (nháy 800 ms).
 
 import { create } from 'zustand';
-import type { ServerMessage, SimState, TagValue } from '@vcs/schemas';
+import type { SimState, TagValue } from '@vcs/schemas';
 import type { Lang } from './i18n/index.js';
-import type { ConnectionStatus } from './ws-client.js';
+import type { ConnectionStatus, ViewMessage } from './ws-client.js';
 import type {
   CommsAdapterWire,
   CommsGatewayWire,
@@ -19,7 +19,7 @@ import type {
 export const COMMS_LOG_CAP = 200;
 
 export type SnapshotDef = Extract<
-  ServerMessage,
+  ViewMessage,
   { type: 'tags.snapshot' }
 >['defs'][number];
 
@@ -30,26 +30,27 @@ export type SnapshotDef = Extract<
  * `exactOptionalPropertyTypes` hai kiểu không gán được cho nhau.
  */
 export type WsDiagnostic = Extract<
-  ServerMessage,
+  ViewMessage,
   { type: 'diagnostics' }
 >['items'][number];
 
-export type SnapshotMessage = Extract<ServerMessage, { type: 'tags.snapshot' }>;
-export type DeltaMessage = Extract<ServerMessage, { type: 'tags.delta' }>;
-export type DiagnosticsMessage = Extract<ServerMessage, { type: 'diagnostics' }>;
+export type SnapshotMessage = Extract<ViewMessage, { type: 'tags.snapshot' }>;
+export type DeltaMessage = Extract<ViewMessage, { type: 'tags.delta' }>;
+export type DiagnosticsMessage = Extract<ViewMessage, { type: 'diagnostics' }>;
 
-export type Theme = 'light' | 'dark';
+/** Giao diện khung M6 (P6.0.4 Q2=A): sáng/tối/HMI-calm ISA-101-like. */
+export type Theme = 'light' | 'dark' | 'hmi-calm';
 
 /** Thời gian ô đổi giữ class flash (ms). */
 export const FLASH_MS = 800;
 
-export type PlcValuesMessage = Extract<ServerMessage, { type: 'plc.values' }>;
+export type PlcValuesMessage = Extract<ViewMessage, { type: 'plc.values' }>;
 
-export type TestProgressMessage = Extract<ServerMessage, { type: 'test.progress' }>;
+export type TestProgressMessage = Extract<ViewMessage, { type: 'test.progress' }>;
 
-export type CommsStatusMessage = Extract<ServerMessage, { type: 'comms.status' }>;
+export type CommsStatusMessage = Extract<ViewMessage, { type: 'comms.status' }>;
 
-export type CommsLogMessage = Extract<ServerMessage, { type: 'comms.log' }>;
+export type CommsLogMessage = Extract<ViewMessage, { type: 'comms.log' }>;
 
 export interface SimStoreState {
   defs: SnapshotDef[];
@@ -70,7 +71,7 @@ export interface SimStoreState {
   filterArea: string;
   /** Tăng tối đa 1 lần/frame; component subscribe tick để render lại. */
   renderTick: number;
-  /** P1.7 — PLC Workspace: file trong plc/ (từ POST /api/plc/build). */
+  /** P1.7 — PLC Workspace: file trong plc/ (từ POST /api/v1/plc/build). */
   plcFiles: string[];
   /** File đang mở trong editor (đường dẫn tương đối trong plc/). */
   plcCurrentPath: string | null;
@@ -80,7 +81,7 @@ export interface SimStoreState {
   plcSavedContent: string;
   /** true khi nội dung editor khác nội dung đã lưu. */
   plcDirty: boolean;
-  /** Diagnostics của lần Build gần nhất (POST /api/plc/build). */
+  /** Diagnostics của lần Build gần nhất (POST /api/v1/plc/build). */
   plcDiagnostics: WsDiagnostic[];
   /** Ref đang Watch theo thứ tự đăng ký (khớp chỉ số plc.values). */
   plcWatchRefs: string[];
@@ -101,9 +102,9 @@ export interface SimStoreState {
   testProgress: TestProgressMessage | null;
   setTestProgress(msg: TestProgressMessage): void;
 
-  /** P4.6 — danh sách gateway đầy đủ (REST GET /api/comms/gateways). */
+  /** P4.6 — danh sách gateway đầy đủ (REST GET /api/v1/comms/gateways). */
   commsGateways: CommsGatewayWire[];
-  /** P4.6 — adapter ngoài (REST GET /api/comms/gateways). */
+  /** P4.6 — adapter ngoài (REST GET /api/v1/comms/gateways). */
   commsAdapters: CommsAdapterWire[];
   /** P4.6 — log comms (mới nhất cuối, tối đa COMMS_LOG_CAP mục). */
   commsLog: CommsLogEntryWire[];
@@ -112,7 +113,7 @@ export interface SimStoreState {
   applyCommsStatus(msg: CommsStatusMessage): void;
   /** WS `comms.log`: thêm mục mới, cắt cũ nhất khi vượt COMMS_LOG_CAP. */
   appendCommsLog(msg: CommsLogMessage): void;
-  /** Xóa toàn bộ log comms trong store (sau POST /api/comms/log/clear). */
+  /** Xóa toàn bộ log comms trong store (sau POST /api/v1/comms/log/clear). */
   clearCommsLog(): void;
 
   setUpdateAvailable(value: boolean): void;

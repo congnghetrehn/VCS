@@ -15,6 +15,15 @@ export type Phase = 'plant' | 'controllers' | 'gateways';
 /** Đơn vị mô phỏng: plant, controller, gateway — chạy theo pha (§6.7). */
 export interface SimComponent {
   readonly id: string;
+  /**
+   * True = quan sát viên ngoài trạng thái mô phỏng (vd sampler lịch
+   * sử trend P6.4.4): vẫn step/reset, nhưng không vào snapshot —
+   * snapshot cũ (trước khi có component này) restore được, bundle
+   * tươi không có component này (equivalence) restore snapshot phiên
+   * live được; restoreAll vẫn gọi restore(undefined) để nó mở trục
+   * mới. Mặc định false = trạng thái sim, snapshot bắt buộc khớp tập id.
+   */
+  readonly transient?: boolean | undefined;
   step(simTimeMs: number, dtMs: number): StepResult;
   reset(): StepResult;
   /** JSON-serializable. */
@@ -109,6 +118,13 @@ export interface ControllerIntrospection {
    * async (test, GatewayManager.reconnectAdapter) await được.
    */
   stop(): void | Promise<void>;
+  /**
+   * Dừng scan nhưng GIỮ nguyên output hiện tại (không zero Q) —
+   * cô lập một phía equivalence (P6.3.11): controller không được
+   * chọn dừng ghi output mà không phá trạng thái đầu trace.
+   * Tùy chọn; vắng thì caller dùng stop() thường.
+   */
+  stopHoldOutputs?(): void;
   /**
    * C6 (M5 §2 hàng 6, §6.5): đăng ký ref để adapter ngoài đọc nền theo lô
    * (cache + watch set). Tùy chọn — SoftPlc không cài (đọc trực tiếp bộ

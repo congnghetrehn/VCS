@@ -10,7 +10,7 @@ export { DelayLine, lagStep, rateLimitStep, hysteresisStep, onDelayStep, offDela
 export type { DelayTimerState } from './delay.js';
 export { generateEquipmentMarkdown } from './docgen.js';
 export { PlantEngine, validatePlantConfig } from './engine.js';
-export type { PlantConfig, PlantSnapshot } from './engine.js';
+export type { PlantConfig, PlantSnapshot, EquipmentSourceState } from './engine.js';
 export { plantExtension } from './extension.js';
 export { EventLog, EVENT_LOG_MAX } from './events.js';
 export type { PlantEvent, PlantEventType } from './events.js';

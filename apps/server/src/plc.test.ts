@@ -1,4 +1,4 @@
-// Test WS plc.* + REST /api/plc/* — @vcs/server (P1.7, OQ-206/207/208/216).
+// Test WS plc.* + REST /api/v1/plc/* — @vcs/server (P1.7, OQ-206/207/208/216).
 // Client `ws` thật trên port: 0, project demo examples/motor-interlock
 // (sim DỪNG — ghi PLC qua introspection không cần scan chạy).
 
@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
 import { afterEach, describe, expect, it } from 'vitest';
-import { serverMessageSchema, type ServerMessage } from '@vcs/schemas';
+import { decodeViewMessage, encodeViewCommand, type ViewMessage } from './ws-test-client.js';
 import { createServer, type RunningServer } from './server.js';
 import { discoverPlcFiles, loadPlcProgram } from './plc.js';
 
@@ -44,10 +44,10 @@ async function startServer(dir: string): Promise<{ server: RunningServer; wsUrl:
 /** Client WS tối thiểu cho plc.*: parse mọi message bằng schema. */
 class TestClient {
   readonly ws: WebSocket;
-  readonly messages: ServerMessage[] = [];
+  readonly messages: ViewMessage[] = [];
   #waiters: Array<{
-    pred: (m: ServerMessage) => boolean;
-    resolve: (m: ServerMessage) => void;
+    pred: (m: ViewMessage) => boolean;
+    resolve: (m: ViewMessage) => void;
     reject: (e: Error) => void;
     timer: ReturnType<typeof setTimeout>;
   }> = [];
@@ -56,7 +56,8 @@ class TestClient {
     this.ws = new WebSocket(url);
     clients.push(this);
     this.ws.on('message', (data) => {
-      const msg = serverMessageSchema.parse(JSON.parse(rawToString(data)) as unknown);
+      const msg = decodeViewMessage(rawToString(data));
+      if (msg === undefined) return;
       this.messages.push(msg);
       for (const w of [...this.#waiters]) {
         if (w.pred(msg)) {
@@ -86,17 +87,17 @@ class TestClient {
   }
 
   send(obj: unknown): void {
-    this.ws.send(JSON.stringify(obj));
+    for (const wire of encodeViewCommand(obj)) this.ws.send(JSON.stringify(wire));
   }
 
-  async hello(): Promise<Extract<ServerMessage, { type: 'welcome' }>> {
-    const p = this.waitFor((m): m is Extract<ServerMessage, { type: 'welcome' }> => m.type === 'welcome');
-    this.send({ type: 'hello', protocolVersion: 1 });
+  async hello(): Promise<Extract<ViewMessage, { type: 'welcome' }>> {
+    const p = this.waitFor((m): m is Extract<ViewMessage, { type: 'welcome' }> => m.type === 'welcome');
+    this.send({ type: 'hello', protocolVersion: 2 });
     return p;
   }
 
-  waitFor<T extends ServerMessage>(
-    pred: (m: ServerMessage) => m is T,
+  waitFor<T extends ViewMessage>(
+    pred: (m: ViewMessage) => m is T,
     timeoutMs = 3000,
   ): Promise<T> {
     const found = this.messages.find(pred);
@@ -108,8 +109,8 @@ class TestClient {
         reject(new Error('hết thời gian chờ message'));
       }, timeoutMs);
       this.#waiters.push({
-        pred: (m: ServerMessage): boolean => pred(m),
-        resolve: (m: ServerMessage) => {
+        pred: (m: ViewMessage): boolean => pred(m),
+        resolve: (m: ViewMessage) => {
           resolve(m as T);
         },
         reject,
@@ -119,8 +120,8 @@ class TestClient {
   }
 
   /** Đợi message khớp pred xuất hiện SAU thời điểm gọi (bỏ qua message cũ). */
-  waitForNext<T extends ServerMessage>(
-    pred: (m: ServerMessage) => m is T,
+  waitForNext<T extends ViewMessage>(
+    pred: (m: ViewMessage) => m is T,
     timeoutMs = 3000,
   ): Promise<T> {
     const seen = this.messages.length;
@@ -131,8 +132,8 @@ class TestClient {
         reject(new Error('hết thời gian chờ message'));
       }, timeoutMs);
       this.#waiters.push({
-        pred: (m: ServerMessage): boolean => pred(m) && this.messages.indexOf(m) >= seen,
-        resolve: (m: ServerMessage) => {
+        pred: (m: ViewMessage): boolean => pred(m) && this.messages.indexOf(m) >= seen,
+        resolve: (m: ViewMessage) => {
           resolve(m as T);
         },
         reject,
@@ -142,7 +143,7 @@ class TestClient {
   }
 
   /** Không có message khớp pred trong timeoutMs (LWW / unwatch). */
-  async expectNo(pred: (m: ServerMessage) => boolean, timeoutMs = 400): Promise<void> {
+  async expectNo(pred: (m: ViewMessage) => boolean, timeoutMs = 400): Promise<void> {
     const before = this.messages.filter(pred).length;
     await new Promise((r) => setTimeout(r, timeoutMs));
     expect(this.messages.filter(pred).length).toBe(before);
@@ -159,13 +160,13 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
 
     c.send({ type: 'plc.watch', refs: ['RUN_CMD'] });
     const v0 = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'plc.values' }> => m.type === 'plc.values',
+      (m): m is Extract<ViewMessage, { type: 'plc.values' }> => m.type === 'plc.values',
     );
     expect(v0.values).toEqual([[0, false]]);
 
     c.send({ type: 'plc.write', ref: 'RUN_CMD', value: true });
     const v1 = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'plc.values' }> =>
+      (m): m is Extract<ViewMessage, { type: 'plc.values' }> =>
         m.type === 'plc.values' && m.values.some(([i, v]) => i === 0 && v === true),
     );
     expect(v1.values).toEqual([[0, true]]);
@@ -182,7 +183,7 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     await c.open();
     await c.hello();
     c.send({ type: 'plc.watch', refs: ['RUN_CMD'] });
-    await c.waitForNext((m): m is Extract<ServerMessage, { type: 'plc.values' }> => m.type === 'plc.values');
+    await c.waitForNext((m): m is Extract<ViewMessage, { type: 'plc.values' }> => m.type === 'plc.values');
     const n = c.messages.filter((m) => m.type === 'plc.values').length;
     c.send({ type: 'plc.unwatch' });
     c.send({ type: 'plc.write', ref: 'RUN_CMD', value: true });
@@ -197,14 +198,14 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     await c.hello();
     c.send({ type: 'sim.command', cmd: 'run' });
     const running = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'sim.state' }> =>
+      (m): m is Extract<ViewMessage, { type: 'sim.state' }> =>
         m.type === 'sim.state' && m.plc !== undefined && m.plc.scanCount >= 2,
       5000,
     );
     expect(running.plc?.scanCount).toBeGreaterThanOrEqual(2);
     c.send({ type: 'sim.command', cmd: 'pause' });
     const paused = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'sim.state' }> =>
+      (m): m is Extract<ViewMessage, { type: 'sim.state' }> =>
         m.type === 'sim.state' && m.state === 'PAUSED',
       3000,
     );
@@ -218,7 +219,7 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     await c.hello();
     c.send({ type: 'plc.write', ref: 'RUN_CMD', value: 5 });
     const err = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'error' }> => m.type === 'error',
+      (m): m is Extract<ViewMessage, { type: 'error' }> => m.type === 'error',
     );
     expect(err.code).toBe('TAG-E001');
   });
@@ -229,11 +230,11 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     await c.open();
     await c.hello();
     c.send({ type: 'plc.watch', refs: ['START_PB'] });
-    await c.waitForNext((m): m is Extract<ServerMessage, { type: 'plc.values' }> => m.type === 'plc.values');
+    await c.waitForNext((m): m is Extract<ViewMessage, { type: 'plc.values' }> => m.type === 'plc.values');
 
     c.send({ type: 'plc.force', ref: 'START_PB', value: true });
     const v1 = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'plc.values' }> =>
+      (m): m is Extract<ViewMessage, { type: 'plc.values' }> =>
         m.type === 'plc.values' && m.values.some(([i, v]) => i === 0 && v === true),
     );
     expect(v1.values).toEqual([[0, true]]);
@@ -241,7 +242,7 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     c.send({ type: 'plc.unforce', ref: 'START_PB' });
     c.send({ type: 'plc.write', ref: 'START_PB', value: false });
     const v2 = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'plc.values' }> =>
+      (m): m is Extract<ViewMessage, { type: 'plc.values' }> =>
         m.type === 'plc.values' && m.values.some(([i, v]) => i === 0 && v === false),
     );
     expect(v2.values).toEqual([[0, false]]);
@@ -254,7 +255,7 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     await c.hello();
     c.send({ type: 'plc.watch', refs: ['NOPE'] });
     const err = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'error' }> => m.type === 'error',
+      (m): m is Extract<ViewMessage, { type: 'error' }> => m.type === 'error',
     );
     expect(err.code).toBe('TAG-E003');
     // Không đăng ký: write không tạo plc.values.
@@ -269,25 +270,25 @@ describe('WS plc.* (motor-interlock, sim dừng)', () => {
     expect(welcome.sim.plc).toBeUndefined();
     c.send({ type: 'plc.watch', refs: ['LAMP_RUN'] });
     const err = await c.waitForNext(
-      (m): m is Extract<ServerMessage, { type: 'error' }> => m.type === 'error',
+      (m): m is Extract<ViewMessage, { type: 'error' }> => m.type === 'error',
     );
     expect(err.code).toBe('SIM-E001');
   });
 });
 
-describe('REST /api/plc/* (OQ-208)', () => {
+describe('REST /api/v1/plc/* (OQ-208)', () => {
   it('build ok + files: ghi file hợp lệ, chặn đường ra ngoài plc/', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-plc-rest-'));
     await cp(MOTOR, dir, { recursive: true });
     const { httpUrl } = await startServer(dir);
 
-    const build1 = await fetch(`${httpUrl}api/plc/build`, { method: 'POST' });
+    const build1 = await fetch(`${httpUrl}api/v1/plc/build`, { method: 'POST' });
     expect(build1.status).toBe(200);
     const b1 = (await build1.json()) as { ok: boolean; files: string[] };
     expect(b1.ok).toBe(true);
     expect(b1.files).toEqual(['FB_Motor.scl', 'FB_Motor_DB.scl', 'OB1.scl']);
 
-    const save = await fetch(`${httpUrl}api/plc/files`, {
+    const save = await fetch(`${httpUrl}api/v1/plc/files`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -296,12 +297,12 @@ describe('REST /api/plc/* (OQ-208)', () => {
       }),
     });
     expect(save.status).toBe(200);
-    const build2 = await fetch(`${httpUrl}api/plc/build`, { method: 'POST' });
+    const build2 = await fetch(`${httpUrl}api/v1/plc/build`, { method: 'POST' });
     const b2 = (await build2.json()) as { ok: boolean; files: string[] };
     expect(b2.ok).toBe(true);
     expect(b2.files).toContain('FB_Dummy.scl');
 
-    const escape = await fetch(`${httpUrl}api/plc/files`, {
+    const escape = await fetch(`${httpUrl}api/v1/plc/files`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ path: '../escape.scl', content: 'x' }),
@@ -309,7 +310,7 @@ describe('REST /api/plc/* (OQ-208)', () => {
     expect(escape.status).toBe(400);
     await expect(readFile(join(dir, 'escape.scl'), 'utf8')).rejects.toThrow();
 
-    const badBody = await fetch(`${httpUrl}api/plc/files`, {
+    const badBody = await fetch(`${httpUrl}api/v1/plc/files`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ path: 'x.scl' }),
@@ -317,17 +318,17 @@ describe('REST /api/plc/* (OQ-208)', () => {
     expect(badBody.status).toBe(400);
   });
 
-  it('GET /api/plc/files đọc nội dung; thiếu → 404; ra ngoài → 400', async () => {
+  it('GET /api/v1/plc/files đọc nội dung; thiếu → 404; ra ngoài → 400', async () => {
     const { httpUrl } = await startServer(MOTOR);
-    const ok = await fetch(`${httpUrl}api/plc/files?path=${encodeURIComponent('OB1.scl')}`);
+    const ok = await fetch(`${httpUrl}api/v1/plc/files?path=${encodeURIComponent('OB1.scl')}`);
     expect(ok.status).toBe(200);
     const body = (await ok.json()) as { path: string; content: string };
     expect(body.path).toBe('OB1.scl');
     expect(body.content).toContain('ORGANIZATION_BLOCK "Main"');
-    const missing = await fetch(`${httpUrl}api/plc/files?path=${encodeURIComponent('NOPE.scl')}`);
+    const missing = await fetch(`${httpUrl}api/v1/plc/files?path=${encodeURIComponent('NOPE.scl')}`);
     expect(missing.status).toBe(404);
     const escape = await fetch(
-      `${httpUrl}api/plc/files?path=${encodeURIComponent('../vcs.project.yaml')}`,
+      `${httpUrl}api/v1/plc/files?path=${encodeURIComponent('../vcs.project.yaml')}`,
     );
     expect(escape.status).toBe(400);
   });
@@ -336,12 +337,12 @@ describe('REST /api/plc/* (OQ-208)', () => {
     const dir = await mkdtemp(join(tmpdir(), 'vcs-plc-rest-'));
     await cp(MOTOR, dir, { recursive: true });
     const { httpUrl } = await startServer(dir);
-    await fetch(`${httpUrl}api/plc/files`, {
+    await fetch(`${httpUrl}api/v1/plc/files`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ path: 'BROKEN.scl', content: 'FUNCTION_BLOCK "X" BADTOKEN' }),
     });
-    const build = await fetch(`${httpUrl}api/plc/build`, { method: 'POST' });
+    const build = await fetch(`${httpUrl}api/v1/plc/build`, { method: 'POST' });
     const b = (await build.json()) as { ok: boolean; diagnostics: Array<{ severity: string }> };
     expect(b.ok).toBe(false);
     expect(b.diagnostics.some((d) => d.severity === 'error')).toBe(true);

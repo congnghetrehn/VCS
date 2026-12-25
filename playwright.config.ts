@@ -4,15 +4,15 @@
 // `pnpm vcs serve` phục vụ apps/web/dist đã build (OQ-044/066): CI chạy
 // `pnpm build` trước `pnpm test:e2e`; local `test:e2e` tự build nếu dist
 // thiếu (scripts/ensure-web-dist.mjs).
-// Kiểm cuộn 20 000 dòng (perf-scroll.spec.ts) CHẠY TAY, không vào CI:
-//   VCS_RUN_PERF=1 pnpm exec playwright test perf-scroll
+// Perf (perf-scroll 20 000 dòng, perf-topology 2 000 node) CHẠY TAY,
+// không vào CI: VCS_RUN_PERF=1 pnpm exec playwright test perf-topology
 import { defineConfig, devices } from '@playwright/test';
 
 const runPerf = process.env.VCS_RUN_PERF === '1';
 
 export default defineConfig({
   testDir: 'apps/web/e2e',
-  testIgnore: runPerf ? [] : ['**/perf-scroll.spec.ts'],
+  testIgnore: runPerf ? [] : ['**/perf-*.spec.ts'],
   workers: 1,
   timeout: 30_000,
   expect: { timeout: 10_000 },

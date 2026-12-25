@@ -1,0 +1,13 @@
+kind: template
+id: core.sequence.group_start
+version: 2
+title: { vi: "Sequence test nhóm GS-01…GS-07", en: "Sequence group tests GS-01..GS-07" }
+description: { vi: "Sinh test nhóm GS-01…GS-07 từ sequences/*.yaml + bindings groups (lệnh PLC thật) theo docs/specs/M6-webapp-spec.md/§9.4; thiếu binding thì từng ca UNBOUND có lý do.", en: "Generate GS-01..GS-07 group tests from sequences/*.yaml plus group bindings (real PLC commands); missing bindings make each case UNBOUND with a reason." }
+category: sequence
+severity: major
+tags: [fat, sequence]
+applicability:
+  models: [motor_dol, motor_vfd, conveyor_simple]
+parameters:
+  - { name: sequenceId, type: string, required: true }
+generates: perSequence

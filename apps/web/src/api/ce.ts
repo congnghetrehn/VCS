@@ -116,17 +116,17 @@ export interface CeClient {
 export function createCeClient(fetchFn: FetchFn = fetch): CeClient {
   return {
     importCe: (filename, contentBase64) =>
-      fetchJson(fetchFn, '/api/ce/import', jsonInit({ filename, contentBase64 })),
+      fetchJson(fetchFn, '/api/v1/ce/import', jsonInit({ filename, contentBase64 })),
     commitCeImport: (sessionId) =>
-      fetchJson(fetchFn, `/api/ce/import/${encodeURIComponent(sessionId)}/commit`, jsonInit({})),
-    getMatrix: () => fetchJson(fetchFn, '/api/ce/matrix'),
-    getUnbound: () => fetchJson(fetchFn, '/api/ce/unbound'),
-    getBindings: () => fetchJson(fetchFn, '/api/ce/bindings'),
-    saveBindings: (yaml) => fetchJson(fetchFn, '/api/ce/bindings', jsonInit({ yaml })),
-    getSuggest: () => fetchJson(fetchFn, '/api/ce/suggest'),
-    applyBindings: () => fetchJson(fetchFn, '/api/ce/bindings/apply', jsonInit({})),
-    generateCe: () => fetchJson(fetchFn, '/api/ce/generate', jsonInit({})),
-    tryEquipment: (equipment) => fetchJson(fetchFn, '/api/ce/try', jsonInit({ equipment })),
-    validateCe: (kind, yaml) => fetchJson(fetchFn, '/api/ce/validate', jsonInit({ kind, yaml })),
+      fetchJson(fetchFn, `/api/v1/ce/import/${encodeURIComponent(sessionId)}/commit`, jsonInit({})),
+    getMatrix: () => fetchJson(fetchFn, '/api/v1/ce/matrix'),
+    getUnbound: () => fetchJson(fetchFn, '/api/v1/ce/unbound'),
+    getBindings: () => fetchJson(fetchFn, '/api/v1/ce/bindings'),
+    saveBindings: (yaml) => fetchJson(fetchFn, '/api/v1/ce/bindings', jsonInit({ yaml })),
+    getSuggest: () => fetchJson(fetchFn, '/api/v1/ce/suggest'),
+    applyBindings: () => fetchJson(fetchFn, '/api/v1/ce/bindings/apply', jsonInit({})),
+    generateCe: () => fetchJson(fetchFn, '/api/v1/ce/generate', jsonInit({})),
+    tryEquipment: (equipment) => fetchJson(fetchFn, '/api/v1/ce/try', jsonInit({ equipment })),
+    validateCe: (kind, yaml) => fetchJson(fetchFn, '/api/v1/ce/validate', jsonInit({ kind, yaml })),
   };
 }

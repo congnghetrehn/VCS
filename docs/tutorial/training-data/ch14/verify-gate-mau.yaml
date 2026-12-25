@@ -1,0 +1,10 @@
+# Cấu hình gate mẫu tutorial chương 14 (synthetic) — chép vào bản sao
+# dự án thành verify/verify.yaml. Khác mặc định của crusher mẫu ở hai
+# điểm: mode block (gate đỏ là chặn, không chỉ cảnh báo) và
+# requiredSets [smoke] (gate chạy đúng set smoke thay vì toàn bộ suite).
+schemaVersion: 1
+coverage:
+  thresholds: {}
+  gate:
+    mode: block
+    requiredSets: [smoke]

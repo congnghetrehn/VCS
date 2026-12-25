@@ -4,7 +4,7 @@
 // controller PLC1) để report/commit không ghi vào cây repo.
 
 import { createHash } from 'node:crypto';
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -260,6 +260,51 @@ describe('vcs tia import — dry-run + commit', () => {
       const { code, err } = await runCaptured({ from: p.exportDir, mergeIo: csvPath });
       expect(code).toBe(2);
       expect(err).toContain('dòng 3');
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+
+  it('OQ-468: bố cục lồng plc/PLC_1/{blocks,types,tags}/ + manifest → import như thư mục phẳng', async () => {
+    const p = await makeProject();
+    try {
+      const nested: Record<string, string> = {
+        'tags-basic.xml': 'plc/PLC_1/tags/tags-basic.xml',
+        'udt-pump.xml': 'plc/PLC_1/types/udt-pump.xml',
+      };
+      const manifestFiles = [];
+      for (const name of FIXTURE_XML) {
+        const rel = nested[name] ?? `plc/PLC_1/blocks/${name}`;
+        await mkdir(join(p.exportDir, ...rel.split('/').slice(0, -1)), { recursive: true });
+        await rename(join(p.exportDir, name), join(p.exportDir, ...rel.split('/')));
+        const content = await readFile(join(p.exportDir, ...rel.split('/')), 'utf8');
+        manifestFiles.push({ path: rel, sha256: normalizedSha256(content) });
+      }
+      await writeFile(
+        join(p.exportDir, 'manifest.json'),
+        JSON.stringify({ exporterVersion: '1.4.0', tiaVersion: 'V21', exportedAtUtc: '2026-12-15T00:00:00Z', files: manifestFiles }),
+        'utf8',
+      );
+      const { code, out } = await runCaptured({ from: p.exportDir });
+      expect(code).toBe(0);
+      expect(out).toContain('Import: 8 file · 8 block · 25 tag');
+    } finally {
+      await p.cleanup();
+    }
+  });
+
+  it('OQ-468: manifest liệt kê đường dẫn ngoài thư mục export → exit 2', async () => {
+    const p = await makeProject();
+    try {
+      await writeFile(
+        join(p.exportDir, 'manifest.json'),
+        JSON.stringify({ files: [{ path: '../tags/tags.yaml.xml', sha256: '0'.repeat(64) }] }),
+        'utf8',
+      );
+      const { code, err } = await runCaptured({ from: p.exportDir });
+      expect(code).toBe(2);
+      expect(err).toContain('ngoài thư mục export');
     } finally {
       await p.cleanup();
     }

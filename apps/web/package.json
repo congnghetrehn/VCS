@@ -9,17 +9,25 @@
   },
   "dependencies": {
     "@tanstack/react-virtual": "3.14.26",
+    "@vcs/expr": "workspace:*",
     "@vcs/hmi": "workspace:*",
     "@vcs/schemas": "workspace:*",
+    "@xyflow/react": "13.0.3",
+    "lucide-react": "1.85.0",
     "monaco-editor": "0.57.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.187.0",
+    "uplot": "1.6.32",
     "zustand": "5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@types/yauzl": "3.4.0",
+    "@types/yazl": "3.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "tailwindcss": "4.3.5",
     "vite": "8.3.7",
@@ -27,6 +35,8 @@
     "workbox-precaching": "7.4.1",
     "workbox-routing": "7.4.1",
     "workbox-strategies": "7.4.1",
-    "workbox-window": "7.4.1"
+    "workbox-window": "7.4.1",
+    "yauzl": "3.4.0",
+    "yazl": "3.3.1"
   }
 }

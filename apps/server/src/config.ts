@@ -14,12 +14,26 @@ export interface ServerConfig {
   maxPayloadBytes: number;
   /** Origin cho phép thêm ngoài localhost (khớp chính xác). */
   allowedOrigins: string[];
-  /** Token quản trị cho POST /api/comms/* (§10.1, env VCS_ADMIN_TOKEN).
+  /** Token quản trị cho POST /api/v1/comms/* (§10.1, env VCS_ADMIN_TOKEN).
    * Không đặt → không yêu cầu token (mạng nội bộ tin cậy). */
   adminToken?: string;
   /** Chỉ đọc HMI (P4.8, §11.9, env VCS_HMI_READONLY / --hmi-readonly):
-   * PUT/DELETE /api/hmi/* → 403. */
+   * PUT/DELETE /api/v1/hmi/* → 403. */
   hmiReadonly?: boolean;
+  /** TLS cho LAN (D-007, ADR-0009: mkcert; env VCS_TLS_CERT/VCS_TLS_KEY).
+   * Cả hai cùng đặt → server chạy HTTPS; không đặt → HTTP như cũ.
+   * Chỉ đặt một trong hai → lỗi cấu hình, không chạy im lặng HTTP. */
+  tlsCertPath?: string;
+  tlsKeyPath?: string;
+  /** Thư mục sidecar rung nội bộ (env VCS_RUNG_SIDECAR_DIR; Electron
+   * resources/kit offline/e2e — guardrail đóng gói P6.8.2). */
+  rungSidecarDir?: string;
+  /** Trần byte upload archive intake (env VCS_INTAKE_MAX_UPLOAD_BYTES). */
+  intakeMaxUploadBytes?: number;
+  /** Thư mục libraries workspace cho pack (env VCS_LIBRARIES_DIR;
+   * Electron/data-dir tách khỏi thư mục cài — guardrail đóng gói).
+   * Vắng = <workspace>/libraries (dự án đơn: cạnh thư mục dự án). */
+  librariesDir?: string;
 }
 
 export interface ServerConfigInput {
@@ -32,6 +46,11 @@ export interface ServerConfigInput {
   allowedOrigins?: string[] | undefined;
   adminToken?: string | undefined;
   hmiReadonly?: boolean | undefined;
+  tlsCertPath?: string | undefined;
+  tlsKeyPath?: string | undefined;
+  rungSidecarDir?: string | undefined;
+  intakeMaxUploadBytes?: number | undefined;
+  librariesDir?: string | undefined;
 }
 
 export const DEFAULT_SERVER_CONFIG: ServerConfig = {
@@ -98,6 +117,26 @@ export function resolveServerConfig(
   if (envHmiReadonly !== undefined && envHmiReadonly !== '') {
     if (envHmiReadonly !== '0' && envHmiReadonly.toLowerCase() !== 'false') out.hmiReadonly = true;
   }
+  const envTlsCert = env['VCS_TLS_CERT'];
+  if (envTlsCert !== undefined && envTlsCert !== '') out.tlsCertPath = envTlsCert;
+  const envTlsKey = env['VCS_TLS_KEY'];
+  if (envTlsKey !== undefined && envTlsKey !== '') out.tlsKeyPath = envTlsKey;
+  const envRungDir = env['VCS_RUNG_SIDECAR_DIR'];
+  if (envRungDir !== undefined && envRungDir !== '') out.rungSidecarDir = envRungDir;
+  const envLibrariesDir = env['VCS_LIBRARIES_DIR'];
+  if (envLibrariesDir !== undefined && envLibrariesDir !== '') {
+    out.librariesDir = envLibrariesDir;
+  }
+  const envIntakeMax = env['VCS_INTAKE_MAX_UPLOAD_BYTES'];
+  if (envIntakeMax !== undefined && envIntakeMax !== '') {
+    const n = Number(envIntakeMax);
+    if (!Number.isInteger(n) || n <= 0) {
+      throw new Error(
+        `VCS_INTAKE_MAX_UPLOAD_BYTES: phải là số nguyên > 0, nhận '${envIntakeMax}'`,
+      );
+    }
+    out.intakeMaxUploadBytes = n;
+  }
   const o: ServerConfigInput = input ?? {};
   if (o.port !== undefined) {
     if (!Number.isInteger(o.port) || o.port < 0 || o.port > 65535) {
@@ -130,12 +169,31 @@ export function resolveServerConfig(
   if (o.allowedOrigins !== undefined) out.allowedOrigins = [...o.allowedOrigins];
   if (o.adminToken !== undefined) out.adminToken = o.adminToken;
   if (o.hmiReadonly !== undefined) out.hmiReadonly = o.hmiReadonly;
+  if (o.tlsCertPath !== undefined) out.tlsCertPath = o.tlsCertPath;
+  if (o.tlsKeyPath !== undefined) out.tlsKeyPath = o.tlsKeyPath;
+  if (o.rungSidecarDir !== undefined) out.rungSidecarDir = o.rungSidecarDir;
+  if (o.librariesDir !== undefined) out.librariesDir = o.librariesDir;
+  if (o.intakeMaxUploadBytes !== undefined) {
+    if (!Number.isInteger(o.intakeMaxUploadBytes) || o.intakeMaxUploadBytes <= 0) {
+      throw new Error(
+        `intakeMaxUploadBytes: phải là số nguyên > 0, nhận '${String(o.intakeMaxUploadBytes)}'`,
+      );
+    }
+    out.intakeMaxUploadBytes = o.intakeMaxUploadBytes;
+  }
+  if ((out.tlsCertPath === undefined) !== (out.tlsKeyPath === undefined)) {
+    throw new Error(
+      'VCS_TLS_CERT/VCS_TLS_KEY: phải đặt cả hai (cert + key mkcert) hoặc không đặt cả hai; ' +
+        `hiện cert=${out.tlsCertPath === undefined ? 'chưa đặt' : 'đã đặt'}, ` +
+        `key=${out.tlsKeyPath === undefined ? 'chưa đặt' : 'đã đặt'}`,
+    );
+  }
   return out;
 }
 
 /**
  * Origin được phép bắt tay WS (OQ-036): rỗng (client không trình duyệt),
- * `http://localhost:*` / `http://127.0.0.1:*` mọi cổng, hoặc khớp chính xác
+ * `http(s)://localhost:*` / `http(s)://127.0.0.1:*` mọi cổng, hoặc khớp chính xác
  * một origin trong danh sách cho phép. Còn lại → từ chối.
  */
 export function isOriginAllowed(
@@ -143,6 +201,6 @@ export function isOriginAllowed(
   allowedOrigins: readonly string[],
 ): boolean {
   if (origin === undefined || origin === '') return true;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
   return allowedOrigins.includes(origin);
 }

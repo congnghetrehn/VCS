@@ -1,5 +1,5 @@
-// Handler system block — @vcs/runtime-iec (M1 §9, P1.5).
-// 11 handler thuần theo `SysCallHandler` (P1.4): nhận `instance` (DbView của
+// Handler system block — @vcs/runtime-iec (M1 §9, P1.5; PID_SIM P6.2.2).
+// 12 handler thuần theo `SysCallHandler` (P1.4): nhận `instance` (DbView của
 // instance DB), inArgs đã tính sẵn, outArgs (Ref, có thể rỗng), `nowMs` =
 // sim ms của scan hiện tại (SoftPlc đặt `interpreter.nowMs` trước mỗi scan,
 // OQ-130). Đọc/ghi field qua `instance.store` + offset trong `def.layout` +
@@ -20,6 +20,7 @@ import {
   type SysCallHandler,
 } from '../interpreter.js';
 import { getStdBlockDef, STD_BLOCKS, type StdBlockDef } from './defs.js';
+import { stepPid, type PidInputs, type PidState } from './pid.js';
 
 /** Lấy field bắt buộc của def (thiếu = lỗi nội bộ lúc build def). */
 function mustField(fields: ReadonlyMap<string, IrField>, name: string): IrField {
@@ -291,7 +292,6 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
   const fET = mustField(fields, 'ET');
   const fStart = mustField(fields, '_start');
   const fRunning = mustField(fields, '_running');
-  const fAccum = mustField(fields, '_accum');
   return (instance, inArgs, outArgs, nowMs) => {
     const view = mustInstance(instance, 'TONR');
     const inVal = reqBool(inArgs, 'IN', 'TONR');
@@ -299,37 +299,39 @@ function makeTonr(def: StdBlockDef): SysCallHandler {
     const pt = Math.max(reqNum(inArgs, 'PT', 'TONR'), 0);
     storeTimerInputs(view, fields, 'TONR', inVal, pt);
     if (r) {
-      // R thắng IN cùng scan (OQ-166).
+      // R thắng IN cùng scan (OQ-166). ET là accum (T-OQ-021: TONR_TIME
+      // 16 byte, không có `_accum` riêng — đo rig 2026-12-18).
       writeOut(view, fET, 0, outArgs);
       writeOut(view, fQ, false, outArgs);
-      writeField(view, fAccum, 0);
       writeField(view, fRunning, false);
       return;
     }
     if (pt <= 0) {
-      // PT ≤ 0: Q = IN, ET = 0, `_accum` giữ 0, stateless (OQ-166).
+      // PT ≤ 0: Q = IN, ET = 0 (accum xóa), stateless (OQ-166).
       writeOut(view, fQ, inVal, outArgs);
       writeOut(view, fET, 0, outArgs);
-      writeField(view, fAccum, 0);
       writeField(view, fRunning, false);
       return;
     }
     if (inVal) {
       if (!readBool(view, fRunning)) {
-        writeField(view, fStart, nowMs);
+        // Bắt đầu đoạn chạy: lùi `_start` theo ET đã tích lũy để
+        // `now - _start` là tổng thời gian IN=true (ET đóng vai accum).
+        // ET kẹp PT ở đây để PT thu nhỏ giữa chừng không làm ET vượt PT.
+        const base = Math.min(Math.max(readNum(view, fET), 0), pt);
+        writeField(view, fStart, nowMs - base);
         writeField(view, fRunning, true);
       }
       // ET kẹp ở PT (OQ-456, đo TIA: IN giữ 2s PT=1s → ET=T#1S).
-      const et = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
+      const et = Math.min(nowMs - readNum(view, fStart), pt);
       writeOut(view, fET, et, outArgs);
       writeOut(view, fQ, et >= pt, outArgs);
     } else if (readBool(view, fRunning)) {
-      // IN xuống: cộng dồn thời gian đã chạy rồi dừng (giữ `_accum`).
-      const accum = Math.min(readNum(view, fAccum) + (nowMs - readNum(view, fStart)), pt);
-      writeField(view, fAccum, accum);
+      // IN xuống: chốt ET (accum) rồi dừng; IN lên lại đếm tiếp từ ET.
+      const et = Math.min(nowMs - readNum(view, fStart), pt);
       writeField(view, fRunning, false);
-      writeOut(view, fET, accum, outArgs);
-      writeOut(view, fQ, accum >= pt, outArgs);
+      writeOut(view, fET, et, outArgs);
+      writeOut(view, fQ, et >= pt, outArgs);
     }
     // IN false và không chạy: giữ nguyên ET/Q (đã đúng từ lần ghi trước).
   };
@@ -416,7 +418,107 @@ function makeCtud(def: StdBlockDef): SysCallHandler {
   };
 }
 
-/** Tạo registry handler cho đủ 11 system block (M1 §9). */
+
+/**
+ * PID_SIM (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2): adapter mỏng quanh
+ * lõi thuần `stepPid` (pid.ts). Mọi input tùy chọn — thiếu arg lấy init
+ * trong def (một nguồn sự thật), giá trị hiệu dụng ghi ngược instance DB
+ * để watch thấy đúng tham số đang chạy. Trạng thái đọc/ghi qua field ẩn
+ * trong DB (snapshot/restore/retain/journal-replay bao trùm). Tham số
+ * sai: ParamError=true + fault PID-E001 qua `reportFault`, giữ Out cũ,
+ * không throw giết scan. PID không tự chạy khi không gọi (khác timer
+ * OQ-457): dt là khoảng sim thật giữa hai lần gọi.
+ */
+function makePidSim(def: StdBlockDef): SysCallHandler {
+  const fields = fieldMap(def);
+  const defaults = new Map<string, number | boolean>();
+  for (const f of def.input) {
+    if (f.init !== undefined) defaults.set(f.name, f.init);
+  }
+  const optNum = (inArgs: ReadonlyMap<string, TagValue>, name: string): number => {
+    const v = inArgs.get(name);
+    if (v === undefined) return defaults.get(name) as number;
+    if (typeof v !== 'number') throw new Error(`std PID_SIM: tham số '${name}' phải là số`);
+    return v;
+  };
+  const optBoolPid = (inArgs: ReadonlyMap<string, TagValue>, name: string): boolean => {
+    const v = inArgs.get(name);
+    if (v === undefined) return defaults.get(name) as boolean;
+    if (typeof v !== 'boolean') throw new Error(`std PID_SIM: tham số '${name}' phải là Bool`);
+    return v;
+  };
+  return (instance, inArgs, outArgs, nowMs, reportFault) => {
+    const view = mustInstance(instance, 'PID_SIM');
+    const inputs: PidInputs = {
+      setpoint: optNum(inArgs, 'Setpoint'),
+      pv: optNum(inArgs, 'PV'),
+      kp: optNum(inArgs, 'Kp'),
+      ti: optNum(inArgs, 'Ti'),
+      td: optNum(inArgs, 'Td'),
+      tf: optNum(inArgs, 'Tf'),
+      spMin: optNum(inArgs, 'SPmin'),
+      spMax: optNum(inArgs, 'SPmax'),
+      outMin: optNum(inArgs, 'OUTmin'),
+      outMax: optNum(inArgs, 'OUTmax'),
+      direction: optBoolPid(inArgs, 'Direction'),
+      mode: optNum(inArgs, 'Mode'),
+      manualValue: optNum(inArgs, 'ManualValue'),
+      trackValue: optNum(inArgs, 'TrackValue'),
+      reset: optBoolPid(inArgs, 'Reset'),
+    };
+    // Ghi giá trị hiệu dụng ngược DB (kể cả khi ParamError: watch thấy
+    // đúng tham số sai đang được truyền).
+    for (const f of def.input) {
+      const v = inArgs.get(f.name) ?? defaults.get(f.name);
+      if (v !== undefined) writeField(view, mustField(fields, f.name), v);
+    }
+    const initialized = readBool(view, mustField(fields, '_initialized'));
+    const lastCallMs = readNum(view, mustField(fields, '_lastCallMs'));
+    const state: PidState = {
+      integral: readNum(view, mustField(fields, '_integral')),
+      deriv: readNum(view, mustField(fields, '_deriv')),
+      prevPV: readNum(view, mustField(fields, '_prevPV')),
+      prevOut: readNum(view, mustField(fields, '_prevOut')),
+      lastCallMs,
+      prevMode: readNum(view, mustField(fields, '_prevMode')),
+      initialized,
+      prevError: readNum(view, mustField(fields, 'Error')),
+      prevSaturatedHigh: readBool(view, mustField(fields, 'SaturatedHigh')),
+      prevSaturatedLow: readBool(view, mustField(fields, 'SaturatedLow')),
+      prevActiveMode: readNum(view, mustField(fields, 'ActiveMode')),
+    };
+    const dtMs = initialized ? nowMs - lastCallMs : 0;
+    const result = stepPid(state, inputs, dtMs);
+    if (result.outputs.paramError) {
+      // Chỉ ghi ParamError + Out cũ; trạng thái/output còn lại giữ nguyên
+      // trong DB (kể cả _lastCallMs — dt lần sau tính cả khoảng lỗi).
+      writeOut(view, mustField(fields, 'Out'), result.outputs.out, outArgs);
+      writeOut(view, mustField(fields, 'ParamError'), true, outArgs);
+      reportFault?.(
+        'PID-E001',
+        `PID_SIM: ${result.paramErrorReason ?? 'tham số không hợp lệ'} — giữ Out cũ, không cập nhật trạng thái`,
+      );
+      return;
+    }
+    const next = result.state;
+    writeField(view, mustField(fields, '_integral'), next.integral);
+    writeField(view, mustField(fields, '_deriv'), next.deriv);
+    writeField(view, mustField(fields, '_prevPV'), next.prevPV);
+    writeField(view, mustField(fields, '_prevOut'), next.prevOut);
+    // _lastCallMs ghi nowMs tuyệt đối (lõi chỉ cộng dt tương đối).
+    writeField(view, mustField(fields, '_lastCallMs'), nowMs);
+    writeField(view, mustField(fields, '_prevMode'), next.prevMode);
+    writeField(view, mustField(fields, '_initialized'), true);
+    writeOut(view, mustField(fields, 'Out'), result.outputs.out, outArgs);
+    writeOut(view, mustField(fields, 'Error'), result.outputs.error, outArgs);
+    writeOut(view, mustField(fields, 'SaturatedHigh'), result.outputs.saturatedHigh, outArgs);
+    writeOut(view, mustField(fields, 'SaturatedLow'), result.outputs.saturatedLow, outArgs);
+    writeOut(view, mustField(fields, 'ActiveMode'), result.outputs.activeMode, outArgs);
+    writeOut(view, mustField(fields, 'ParamError'), false, outArgs);
+  };
+}
+
+/** Tạo registry handler cho đủ 12 system block (M1 §9 + PID_SIM M6 §8.5). */
 export function createStdSysCalls(): Map<string, SysCallHandler> {
   const makers: Record<string, (def: StdBlockDef) => SysCallHandler> = {
     R_TRIG: makeRTrig,
@@ -430,6 +532,7 @@ export function createStdSysCalls(): Map<string, SysCallHandler> {
     CTU: makeCtu,
     CTD: makeCtd,
     CTUD: makeCtud,
+    PID_SIM: makePidSim,
   };
   const out = new Map<string, SysCallHandler>();
   for (const [name, def] of STD_BLOCKS) {

@@ -1,6 +1,6 @@
 // Helper thuần cho Test Center (P3.8) — không React, test được bằng vitest.
 // Web không import `@vcs/testing` (đồ thị phụ thuộc cấm) nên dùng kiểu
-// wire của `api/test.ts`.
+// wire của `api/v1/test.ts`.
 
 import type { TestExpectationWire, TestResultWire, TestStatus } from './api/test.js';
 
@@ -61,14 +61,14 @@ export function firstFailedTest(tests: TestResultWire[]): TestResultWire | undef
 export function statusTone(status: TestStatus): string {
   switch (status) {
     case 'PASS':
-      return 'text-green-700 dark:text-green-400';
+      return 'text-status-passed-fg';
     case 'FAIL':
     case 'ERROR':
-      return 'text-red-700 dark:text-red-400';
+      return 'text-status-failed-fg';
     case 'SKIP':
     case 'NOT_RUN':
-      return 'text-gray-500 dark:text-gray-400';
+      return 'text-muted';
     case 'UNBOUND':
-      return 'text-amber-700 dark:text-amber-400';
+      return 'text-status-unbound-fg';
   }
 }

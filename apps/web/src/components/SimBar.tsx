@@ -7,6 +7,8 @@ import { formatSimTime } from '../format.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
 import { simBarRange } from '../adapter-cards.js';
+import { Pause, Play } from 'lucide-react';
+import { Button } from '../ui/Button.js';
 
 const TIME_SCALES: Array<{ value: number | 'max'; label: string }> = [
   { value: 0.1, label: '0.1×' },
@@ -30,47 +32,45 @@ export function SimBar({ lang, onCommand, onTimeScale }: SimBarProps) {
   return (
     <section
       aria-label={t(lang, 'sim.state')}
-      className="flex flex-wrap items-center gap-2 border-b border-gray-300 px-4 py-2 dark:border-gray-700"
+      className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-2"
     >
-      <button
+      <Button
         data-testid="btn-run"
         disabled={state === 'RUNNING'}
         onClick={() => {
           onCommand('run');
         }}
-        type="button"
       >
+        <Play aria-hidden="true" size={16} />
         {t(lang, 'sim.run')}
-      </button>
-      <button
+      </Button>
+      <Button
         data-testid="btn-pause"
         disabled={state !== 'RUNNING'}
         onClick={() => {
           onCommand('pause');
         }}
-        type="button"
       >
+        <Pause aria-hidden="true" size={16} />
         {t(lang, 'sim.pause')}
-      </button>
-      <button
+      </Button>
+      <Button variant="ghost"
         data-testid="btn-step"
         disabled={state === 'RUNNING'}
         onClick={() => {
           onCommand('step');
         }}
-        type="button"
       >
         {t(lang, 'sim.step')}
-      </button>
-      <button
+      </Button>
+      <Button variant="ghost"
         data-testid="btn-reset"
         onClick={() => {
           onCommand('reset');
         }}
-        type="button"
       >
         {t(lang, 'sim.reset')}
-      </button>
+      </Button>
       <label>
         {t(lang, 'sim.timeScale')}{' '}
         <select

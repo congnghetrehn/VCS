@@ -1,0 +1,21 @@
+# sequences/group_line.yaml — fixture group-line (P6.3.2): dòng vật liệu
+# A → B → C, start ngược dòng C → B → A, stop xuôi dòng có trễ.
+schemaVersion: 1
+id: group_line
+title: Dây chuyền nhóm A-B-C
+description: Fixture tổng hợp SoftPlc cho test nhóm GS-01…GS-07.
+group: [C, B, A]
+start:
+  - { eq: C, command: start, waitFor: "$C.runFb == true", timeout: 5s }
+  - { eq: B, command: start, waitFor: "$B.runFb == true", timeout: 5s }
+  - { eq: A, command: start, waitFor: "$A.runFb == true", timeout: 5s }
+stop:
+  - { eq: A, command: stop, waitFor: "not $A.runFb", timeout: 5s }
+  - { eq: B, command: stop, waitFor: "not $B.runFb", timeout: 5s, delay: 1s }
+  - { eq: C, command: stop, waitFor: "not $C.runFb", timeout: 5s, delay: 1s }
+materialPath: [A, B, C]
+trip: { propagation: upstream, downstream: runOut }
+permissives:
+  - { id: perm_ok, expr: "PERM_OK == true" }
+abortPolicy: stopStarted
+restart: { requiresReset: true, resetScope: group }

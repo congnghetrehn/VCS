@@ -834,3 +834,10 @@ Log thô: `/tmp/x003c-import-noprofile.txt`, `/tmp/x003c-import-noprofile-report
 4. **PRV01 là 1 thiết bị làm sạch table, điều khiển đơn giản nên không cần đo gì cả.** → giải thích vì sao PRV01 chỉ có 1 tín hiệu `Y01_PON1`; PRV01 vẫn đếm trong 199 thiết bị (1 `valve_onoff`/`openCmd`).
 5. **F5/F6 (OQ-402): CÓ ưu tiên sửa ở phase tiếp theo.** → OQ-402 đã ghi quyết định này; chưa sửa trong nhánh đo này.
 
+## Cập nhật 2026-12-17 — OQ-403/F7 đã sửa (T-OQ-011)
+
+Hòa điểm role đối nghịch không còn tie-break A–Z: tín hiệu hòa điểm cao nhất giữa `openCmd`/`closeCmd` (và các cặp đối nghịch khác) mà không có bằng chứng phân biệt → **không gán**, `unassignedTags` ghi lý do "hòa điểm role đối nghịch … cần override". Đối chiếu số vòng 3 (không đo lại file thật — file ở `fixtures-real/` gitignored, suy ra từ cơ chế + test đơn vị tính tay):
+
+- **W1/W2 (có `roleOverrides: PON1 → openCmd`): 199/199 KHÔNG đổi** — override exact phá hòa (openCmd 1,0 vs closeCmd 0,40), test đơn vị khóa ca này.
+- **W1a (không override): 199 gán → 36 gán + 163 unassigned-có-lý-do** — 163 `PON1` trước đây gán `closeCmd` sai im lặng, nay lộ rõ chờ override. Đây là thay đổi chủ đích của OQ-403, không phải hồi quy.
+- **W4 (coarse STE):** `Y01 → closeCmd`, `Y02 → openCmd` không còn xảy ra — mọi `Y*` hòa điểm đều unassigned-có-lý-do.

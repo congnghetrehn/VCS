@@ -1,0 +1,13 @@
+kind: template
+id: core.alarm.trigger_ack
+version: 1
+title: { vi: "Alarm kích hoạt/xóa/ack", en: "Alarm trigger/clear/ack" }
+description: { vi: "Test alarm từng alarm (docs/specs/M6-webapp-spec.md/§9.1) — alarm engine đã có, sinh test từ alarm chưa nối.", en: "Per-alarm test — alarm engine exists, generating tests from alarms is not wired yet." }
+category: alarm
+severity: major
+tags: [fat, alarm]
+applicability:
+  models: [analog_sensor, switch_di]
+unavailable:
+  phase: sau M6 (chưa xếp phase)
+  reason: { vi: "Alarm engine + UI đã giao ở P6.4.1/P6.4.2; sinh test từ alarms.yaml chưa nối nên chưa sinh test thật từ template này.", en: "Alarm engine and UI shipped in P6.4.1/P6.4.2; generating tests from alarms.yaml is not wired yet." }

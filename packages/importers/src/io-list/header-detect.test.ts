@@ -52,6 +52,25 @@ describe('detectHeader', () => {
     expect(detectHeader(g)).toEqual({ headerRow: 6, firstDataRow: 8, matches: 3 });
   });
 
+  it('header export TIA Portal tag table (OQ-401): Name/Path/Data Type/Logical Address/Comment', () => {
+    const g = grid([
+      ['Name', 'Path', 'Data Type', 'Logical Address', 'Comment / Equipment', 'Hmi Visible'],
+      ['DI_4G1ND01_P01_PS', 'IQ\\DI', 'Bool', '%I0.0', 'Pressure switch', 'True'],
+      ['DQ_4G1ND01_Y01_PON1', 'IQ\\DQ', 'Bool', '%Q3.0', null, 'True'],
+    ]);
+    expect(detectHeader(g)).toEqual({ headerRow: 1, firstDataRow: 2, matches: 3 });
+  });
+
+  it('content sniffing dò header khi chỉ 2 khớp synonym nhưng cột dưới là kind/địa chỉ (OQ-401)', () => {
+    const g = grid([
+      ['Name', 'Path', 'Logical Address'],
+      ['DI_A', 'IQ\\DI', '%I0.0'],
+      ['DQ_B', 'IQ\\DQ', '%Q0.0'],
+      ['DI_C', 'IQ\\DI', '%I0.1'],
+    ]);
+    expect(detectHeader(g)).toEqual({ headerRow: 1, firstDataRow: 2, matches: 2 });
+  });
+
   it('chỉ quét 30 dòng đầu', () => {
     const rows: (string | null)[][] = Array.from({ length: 31 }, () => ['x']);
     rows[30] = ['Tag', 'Type', 'Address'];

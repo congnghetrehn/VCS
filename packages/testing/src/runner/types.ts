@@ -125,10 +125,18 @@ export interface CreateHostOptions {
 export interface SimulationFactory {
   readonly name: string;
   createHost(opts: CreateHostOptions): Promise<TestHost>;
+  /**
+   * Dọn tài nguyên sau lần chạy (OQ-413 điểm 14): runner gọi trong
+   * `finally` sau `runSuiteAsync` — factory thật dừng adapter ngoài
+   * (vòng nền timer thật) để process CLI thoát, như `vcs run`.
+   */
+  dispose?: (() => Promise<void>) | undefined;
 }
 
 /** Lựa chọn test khi chạy (CLI `vcs test`, §11.1). */
 export interface RunSelection {
+  /** Chỉ đúng các test id này (P6.3.5 set/rerun-failed). */
+  testIds?: string[];
   tag?: string;
   grep?: string;
   requirement?: string;
@@ -152,6 +160,14 @@ export interface TestRunnerOptions {
    * (TC-P38-3); runner `await` hook để caller kịp xả WS giữa các test.
    */
   onProgress?: ((p: TestProgress) => void | Promise<void>) | undefined;
+  /**
+   * Hủy chạy (P6.0.2 JobService): runner kiểm signal GIỮA các test —
+   * test chưa chạy → NOT_RUN, kết quả vẫn trả về đầy đủ (caller kiểm
+   * signal.aborted để đánh dấu job cancelled). Giới hạn: một test đơn
+   * dài không bị ngắt giữa chừng, có thể vượt 2s nếu test đó dài hơn.
+   * Không truyền signal → hành vi/hash y nguyên như trước.
+   */
+  signal?: AbortSignal | undefined;
 }
 
 /** Một nhịp tiến độ chạy suite (P3.8, B67) — mirror ở `test.progress`. */

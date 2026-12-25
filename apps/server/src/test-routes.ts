@@ -8,7 +8,6 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
   expectationChartSvg,
-  readStdMacros,
   buildReportHtml,
   validateRunResult,
   type RunResult,
@@ -18,6 +17,8 @@ import {
 import { createServerSimulationFactory } from './test-factory.js';
 import { TestJobStore, type TestJobInput } from './test-jobs.js';
 import type { WsHub } from './ws.js';
+import type { JobService } from './jobs.js';
+import type { RunStoreService } from './run-store-service.js';
 
 const runBodySchema = z.object({
   files: z.array(z.string().min(1)).min(1).max(50),
@@ -36,6 +37,10 @@ function isSafeRelPath(p: string): boolean {
 
 export interface TestRoutesOptions {
   hub?: WsHub;
+  /** P6.0.2: test job chạy qua JobService lane sim khi có. */
+  jobService?: JobService;
+  /** P6.3.5: persist run chính thức vào RunStore. */
+  runStore?: RunStoreService;
   /** Tạo factory cho mỗi job (mặc định nạp project từ đĩa mỗi job). */
   createFactory?: () => SimulationFactory;
 }
@@ -46,11 +51,17 @@ export function registerTestRoutes(
   opts: TestRoutesOptions = {},
 ): TestJobStore {
   const createFactory = opts.createFactory ?? (() => createServerSimulationFactory(projectDir));
-  const store = new TestJobStore(projectDir, createFactory, (jobId, done, total, lastId, lastStatus) => {
-    opts.hub?.broadcastTestProgress(jobId, done, total, lastId, lastStatus as TestStatus);
-  });
+  const store = new TestJobStore(
+    projectDir,
+    createFactory,
+    (jobId, done, total, lastId, lastStatus) => {
+      opts.hub?.broadcastTestProgress(jobId, done, total, lastId, lastStatus as TestStatus);
+    },
+    opts.jobService,
+    opts.runStore,
+  );
 
-  fastify.post('/api/test/run', async (request, reply) => {
+  fastify.post('/api/v1/test/run', async (request, reply) => {
     const parsed = runBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });
@@ -73,10 +84,10 @@ export function registerTestRoutes(
         .send({ error: 'đang có job test chạy — chờ job hiện tại xong rồi chạy lại (B69)' });
     }
     const job = store.start(input);
-    return reply.status(202).send({ jobId: job.id, status: job.status });
+    return reply.status(202).send({ jobId: job.id, status: job.status, ...(job.runId !== undefined ? { runId: job.runId } : {}) });
   });
 
-  fastify.get('/api/test/jobs/:id', async (request, reply) => {
+  fastify.get('/api/v1/test/jobs/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
     const job = store.get(id);
     if (job === undefined) return reply.status(404).send({ error: `không có job ${id}` });
@@ -90,7 +101,7 @@ export function registerTestRoutes(
     });
   });
 
-  fastify.get('/api/test/results/:id', async (request, reply) => {
+  fastify.get('/api/v1/test/results/:id', async (request, reply) => {
     const { id } = request.params as { id: string };
     const job = store.get(id);
     if (job === undefined) return reply.status(404).send({ error: `không có job ${id}` });
@@ -100,10 +111,17 @@ export function registerTestRoutes(
     if (job.status === 'error') {
       return reply.status(500).send({ error: job.error ?? 'job lỗi không rõ nguyên nhân' });
     }
+    if (job.status === 'cancelled') {
+      // Kết quả một phần (NOT_RUN phần còn lại) vẫn đọc được nếu đã lưu.
+      if (job.results === undefined) {
+        return reply.status(409).send({ error: 'job đã bị hủy', status: job.status });
+      }
+      return reply.send(job.results);
+    }
     return reply.send(job.results);
   });
 
-  fastify.get('/api/test/chart', async (request, reply) => {
+  fastify.get('/api/v1/test/chart', async (request, reply) => {
     const { jobId, testId, expId } = request.query as {
       jobId?: string;
       testId?: string;
@@ -125,19 +143,10 @@ export function registerTestRoutes(
     return reply.header('content-type', 'image/svg+xml').send(svg);
   });
 
-  fastify.get('/api/test/macros', async (_request, reply) => {
-    // Tên macro là key của map (tên trần); trả tên gọi đầy đủ `std.*`
-    // như trong file test (`run: { macro: std.startEquipment }`).
-    // MacroDef chỉ có params/defaults/steps (không có description).
-    const macros = [...readStdMacros().entries()].map(([name, m]) => ({
-      name: `std.${name}`,
-      params: m.params,
-    }));
-    return reply.send({ macros });
-  });
+  // P6.1.1: GET test/macros không component dùng — đã xóa cùng client getMacros.
 
   // --- Report (B76): build lại từ results.json đã lưu, preview serve HTML ---
-  fastify.post('/api/test/report', async (request, reply) => {
+  fastify.post('/api/v1/test/report', async (request, reply) => {
     const parsed = z.object({ jobId: z.string().min(1) }).safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });
@@ -152,10 +161,10 @@ export function registerTestRoutes(
     const dir = join(projectDir, '.vcs', 'test-runs', jobId);
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, 'report.html'), buildReportHtml(results), 'utf8');
-    return reply.send({ url: `/api/test/report/${jobId}` });
+    return reply.send({ url: `/api/v1/test/report/${jobId}` });
   });
 
-  fastify.get('/api/test/report/:jobId', async (request, reply) => {
+  fastify.get('/api/v1/test/report/:jobId', async (request, reply) => {
     const { jobId } = request.params as { jobId: string };
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(jobId)) {
       return reply.status(400).send({ error: `jobId không hợp lệ: ${jobId}` });

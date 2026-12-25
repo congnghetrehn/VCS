@@ -31,10 +31,10 @@ function obs(s: ModelSetup, key: string): number | boolean | string | undefined 
 }
 
 describe('conveyor_simple — định nghĩa (M2 §7.8)', () => {
-  it('derive từ motor_dol: 8 role, 19 param, 8 fault, 7 observable, hasSource', () => {
+  it('derive từ motor_dol: 8 role plant + 5 MEM, 19 param, 8 fault, 7 observable, hasSource', () => {
     expect(conveyorSimpleModel.type).toBe('conveyor_simple');
     expect(conveyorSimpleModel.version).toBe('1.0.0');
-    expect(conveyorSimpleModel.roles).toHaveLength(8);
+    expect(conveyorSimpleModel.roles).toHaveLength(13);
     expect(conveyorSimpleModel.roles.map((r) => r.role)).toEqual([
       'runCmd',
       'runFb',
@@ -42,11 +42,16 @@ describe('conveyor_simple — định nghĩa (M2 §7.8)', () => {
       'remote',
       'overloadOk',
       'currentFb',
+      'hmiStart',
+      'hmiStop',
+      'hmiAuto',
+      'hmiMan',
+      'hmiReset',
       'zeroSpeed',
       'pullCord',
     ]);
-    expect(conveyorSimpleModel.roles[6]?.optional).toBe(true);
-    expect(conveyorSimpleModel.roles[7]?.optional).toBe(true);
+    expect(conveyorSimpleModel.roles[11]?.optional).toBe(true);
+    expect(conveyorSimpleModel.roles[12]?.optional).toBe(true);
     expect(conveyorSimpleModel.faults).toHaveLength(8);
     expect(conveyorSimpleModel.faults.map((f) => f.id)).toEqual([
       'overload',

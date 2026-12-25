@@ -179,6 +179,15 @@ describe('COM_CATALOG (M4 §15, P4.1)', () => {
   });
 });
 
+describe('COM-I001 (OQ-414 điểm 22, T-OQ-007)', () => {
+  it('hint tổng quát cho mọi adapter + OPC UA server, không chỉ Modbus client', () => {
+    const info = COM_CATALOG.get('COM-I001');
+    expect(info?.severity).toBe('info');
+    expect(info?.hint).toContain('OPC UA');
+    expect(info?.hint).not.toContain('Modbus client');
+  });
+});
+
 describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓNG)', () => {
   it('chứa đủ 3 mã VER-* (E001/E002/W001)', () => {
     expect(VER_CATALOG.codes()).toEqual(['VER-E001', 'VER-E002', 'VER-W001']);
@@ -196,7 +205,7 @@ describe('VER_CATALOG (VF-§8, P5.1b — mã chốt 2026-12-05, OQ-424 ĐÃ ĐÓ
 });
 
 describe('HMI_CATALOG (M4 §15, P4.7)', () => {
-  it('chứa đủ 8 mã HMI §15 (E001–E006, W001–W002) + 4 mã HMI-EXPORT-* (P4.8)', () => {
+  it('chứa đủ 11 mã HMI (E001–E009, W001–W002; E007 P6.4.3, E008 P6.4.4, E009 P6.4.5) + 4 mã HMI-EXPORT-* (P4.8)', () => {
     expect(HMI_CATALOG.codes()).toEqual([
       'HMI-E001',
       'HMI-E002',
@@ -204,6 +213,9 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
       'HMI-E004',
       'HMI-E005',
       'HMI-E006',
+      'HMI-E007',
+      'HMI-E008',
+      'HMI-E009',
       'HMI-EXPORT-001',
       'HMI-EXPORT-002',
       'HMI-EXPORT-003',
@@ -214,7 +226,7 @@ describe('HMI_CATALOG (M4 §15, P4.7)', () => {
   });
 
   it('mức độ theo spec §15: E* error, W* warning; mỗi mã có title + hint', () => {
-    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006']) {
+    for (const code of ['HMI-E001', 'HMI-E002', 'HMI-E003', 'HMI-E004', 'HMI-E005', 'HMI-E006', 'HMI-E007', 'HMI-E008', 'HMI-E009']) {
       expect(HMI_CATALOG.get(code)?.severity, code).toBe('error');
     }
     for (const code of ['HMI-EXPORT-001', 'HMI-EXPORT-002', 'HMI-EXPORT-003', 'HMI-EXPORT-004']) {
@@ -239,6 +251,43 @@ describe('TIA_CATALOG (M5 §8/§15, P5.6)', () => {
     expect(TIA_CATALOG.get('TIA-E010')?.severity).toBe('error');
     expect(TIA_CATALOG.get('TIA-W010')?.severity).toBe('warning');
     for (const [code, info] of TIA_CATALOG.entries()) {
+      expect(info.title.length, code).toBeGreaterThan(0);
+      expect(info.hint?.length, code).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Catalog M6 P6.0.2 (STO/JOB/AUTH/WA/PJ)', () => {
+  it('đủ mã + mức độ + title/hint từng mã', async () => {
+    const { STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG } =
+      await import('./diagnostics-catalog.js');
+    expect(STO_CATALOG.codes()).toEqual(['STO-E001', 'STO-E002', 'STO-E003', 'STO-E004', 'STO-W001']);
+    expect(JOB_CATALOG.codes()).toEqual(['JOB-E001', 'JOB-E002', 'JOB-E003']);
+    expect(AUTH_CATALOG.codes()).toEqual(['AUTH-E001', 'AUTH-E002', 'AUTH-E003', 'AUTH-E004', 'AUTH-W001']);
+    expect(WA_CATALOG.codes()).toEqual(['WA-E001', 'WA-E002', 'WA-W001']);
+    expect(PJ_CATALOG.codes()).toEqual([
+      'PJ-E001', 'PJ-E002', 'PJ-E003', 'PJ-E004', 'PJ-E005', 'PJ-E006',
+      'PJ-E007', 'PJ-E008', 'PJ-E009', 'PJ-E010', 'PJ-E011', 'PJ-E012',
+      'PJ-E013', 'PJ-E014', 'PJ-E015', 'PJ-E016', 'PJ-E017', 'PJ-E018',
+      'PJ-W001', 'PJ-W002',
+    ]);
+    for (const cat of [STO_CATALOG, JOB_CATALOG, AUTH_CATALOG, WA_CATALOG, PJ_CATALOG]) {
+      for (const [code, info] of cat.entries()) {
+        expect(info.severity, code).toBe(code.includes('-W') ? 'warning' : 'error');
+        expect(info.title.length, code).toBeGreaterThan(0);
+        expect(info.hint?.length, code).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
+describe('PID_CATALOG (P6.2.2)', () => {
+  it('PID-E001 error + PID-W001 warning, đủ title/hint', async () => {
+    const { PID_CATALOG } = await import('./diagnostics-catalog.js');
+    expect(PID_CATALOG.codes()).toEqual(['PID-E001', 'PID-W001']);
+    expect(PID_CATALOG.get('PID-E001')?.severity).toBe('error');
+    expect(PID_CATALOG.get('PID-W001')?.severity).toBe('warning');
+    for (const [code, info] of PID_CATALOG.entries()) {
       expect(info.title.length, code).toBeGreaterThan(0);
       expect(info.hint?.length, code).toBeGreaterThan(0);
     }

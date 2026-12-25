@@ -1,7 +1,33 @@
 // Bundle ESM cho @vcs/cli (M0 §3.2, `pnpm build`).
 // Bundle cả package workspace @vcs/* (noExternal) để dist chạy độc lập;
 // node_modules ngoài (commander) giữ external.
+import { cpSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'tsup';
+
+// Asset runtime của @vcs/testing đọc qua import.meta.url (std/macros.yaml
+// của DSL loader, i18n báo cáo): bundle dist phải mang theo đúng đường
+// tương đối ./std + ./i18n cạnh file bundle, không thì verify preview /
+// vcs test / report từ dist chết ENOENT (gate P6.3.1 bắt bằng CLI dist).
+const here = dirname(fileURLToPath(import.meta.url));
+const copyTestingAssets = {
+  name: 'copy-testing-assets',
+  setup(build: { onEnd: (cb: () => void) => void }): void {
+    build.onEnd(() => {
+      const assets: [string, string][] = [
+        ['packages/testing/src/dsl/std/macros.yaml', 'std/macros.yaml'],
+        ['packages/testing/src/report/i18n/vi.json', 'i18n/vi.json'],
+        ['packages/testing/src/report/i18n/en.json', 'i18n/en.json'],
+      ];
+      for (const [src, dest] of assets) {
+        const absDest = join(here, 'dist', ...dest.split('/'));
+        mkdirSync(dirname(absDest), { recursive: true });
+        cpSync(join(here, '..', '..', ...src.split('/')), absDest);
+      }
+    });
+  },
+};
 
 export default defineConfig({
   entry: ['src/index.ts'],
@@ -23,6 +49,27 @@ export default defineConfig({
   // (xem apps/server/tsup.config.ts + docs/open-questions.md/OQ-414
   // điểm 24). Runtime: import thất bại → global-mutex rơi về native
   // lock provider — đúng hành vi bộ test đang chạy.
-  external: ['yaml', 'fastify', '@fastify/websocket', '@fastify/static', 'pino', 'proper-lockfile'],
+  // exceljs + node-opcua/-crypto external cùng lý do bundle crash
+  // dynamic-require như apps/server/tsup.config.ts (OQ-405/OQ-414-24);
+  // dep trực tiếp cùng version ở package.json của CLI.
+  external: [
+    'yaml',
+    'fastify',
+    '@fastify/websocket',
+    '@fastify/static',
+    'pino',
+    'proper-lockfile',
+    'exceljs',
+    'node-opcua',
+    'node-opcua-crypto',
+    // better-sqlite3: native (dep của @vcs/store) — không bundle được,
+    // external + dep trực tiếp cùng version (P6.0.2 Q1).
+    'better-sqlite3',
+    'chokidar',
+    // yazl/yauzl: CJS của gói dự án P6.0.5 — external + dep trực tiếp.
+    'yazl',
+    'yauzl',
+  ],
   noExternal: [/^@vcs\//],
+  esbuildPlugins: [copyTestingAssets],
 });

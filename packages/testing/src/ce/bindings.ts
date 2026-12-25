@@ -1005,6 +1005,24 @@ export function loadBindings(
   for (const s of bindings.global.setup) {
     for (const t of Object.keys(s.set)) checkTag(t, 'bindings.global.setup');
   }
+  // Bindings nhóm sequence (P6.3.2): tag lệnh/E-stop/block/restore phải
+  // tồn tại như bindings thiết bị — tag lạ là lỗi nạp, không để generator
+  // sinh test GS trên lệnh không có thật (gate P6.3.2).
+  for (const [id, group] of Object.entries(bindings.groups)) {
+    for (const kind of ['start', 'stop', 'reset', 'estop', 'estopRestore'] as const) {
+      const a = group[kind];
+      if (a === undefined) continue;
+      if ('pulse' in a) checkTag(a.pulse.tag, `bindings.groups.${id}.${kind}`);
+      else for (const t of Object.keys(a.set)) checkTag(t, `bindings.groups.${id}.${kind}`);
+    }
+    for (const perm of group.permissives ?? []) {
+      for (const kind of ['block', 'restore'] as const) {
+        for (const t of Object.keys(perm[kind].set)) {
+          checkTag(t, `bindings.groups.${id}.permissives.${perm.id}.${kind}`);
+        }
+      }
+    }
+  }
   if (diagnostics.length > 0) return { diagnostics };
   return { bindings, diagnostics };
 }

@@ -6,8 +6,8 @@
 // cho registry sym:). InstanceDB thiếu FB → SML-W001 + bỏ, không đoán offset.
 // P5.8: InstanceDB của hộp chuẩn (TON/…) → IrDb từ def layout; member kiểu
 // hộp chuẩn → struct từ def layout (multi-instance).
-import { diag, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
-import { getStdBlockDef, type IrBlock, type IrDb, type IrLValue, type IrType, type IrUdt, type TagAddressMap } from '@vcs/runtime-iec';
+import { diag, PID_CATALOG, SML_CATALOG, type Diagnostic } from '@vcs/schemas';
+import { getStdBlockDef, isPidCompactAlias, PID_COMPACT_ALIAS_WARNING, type IrBlock, type IrDb, type IrLValue, type IrType, type IrUdt, type TagAddressMap } from '@vcs/runtime-iec';
 import { parseDatatype, parseStartValue, type SimaticBlock, type SimaticDatatype, type SimaticMember } from './interface.js';
 import { layoutIrDbFields, layoutIrFields, layoutIrSections, type LayoutFieldDecl } from '../scl/typecheck.js';
 import { createLogicContext, logicBlockToIr, type LogicBlockResult, type LogicResult } from './logic.js';
@@ -24,7 +24,8 @@ export interface ConvertedSimatic {
 }
 
 function smlDiag(code: string, message: string, source: string): Diagnostic {
-  return diag(code, SML_CATALOG.get(code)?.severity ?? 'warning', message, { file: source }, SML_CATALOG.get(code)?.hint);
+  const info = SML_CATALOG.get(code) ?? PID_CATALOG.get(code);
+  return diag(code, info?.severity ?? 'warning', message, { file: source }, info?.hint);
 }
 
 type UdtResolver = (name: string) => IrType | undefined;
@@ -78,6 +79,11 @@ function membersToIrDecls(
   for (const m of members) {
     const type = memberToIrType(m, resolveUdt);
     if (type === undefined) return undefined;
+    if (diagnostics !== undefined && isPidCompactAlias(m.datatype.replace(/^"|"$/g, ''))) {
+      diagnostics.push(
+        smlDiag('PID-W001', `Member '${m.name}': ${PID_COMPACT_ALIAS_WARNING}`, source ?? ''),
+      );
+    }
     const decl: LayoutFieldDecl = { name: m.name, type };
     // Remanence (OQ-467): chỉ "Retain" đã đo; giá trị khác → W001 +
     // non-retain, không đoán. Member lồng có Remanence → W001 chưa hỗ trợ
@@ -214,11 +220,18 @@ export function simaticBlocksToIr(blocks: readonly SimaticBlock[]): ConvertedSim
         // P5.8: InstanceDB của hộp chuẩn (TON/…) → IrDb từ def layout.
         const stdDef = block.instanceOfName !== undefined ? getStdBlockDef(block.instanceOfName) : undefined;
         if (stdDef !== undefined) {
+          if (block.instanceOfName !== undefined && isPidCompactAlias(block.instanceOfName)) {
+            diagnostics.push(
+              smlDiag('PID-W001', `InstanceDB '${block.name}': ${PID_COMPACT_ALIAS_WARNING}`, block.source),
+            );
+          }
           dbs.push({
             id: block.name,
             name: block.name,
             number: block.number,
-            ...(block.instanceOfName !== undefined ? { fbName: block.instanceOfName } : {}),
+            // fbName chuẩn hóa về tên def (PID_Compact/TON_TIME -> PID_SIM/TON)
+            // để lower callSys tìm đúng handler.
+            fbName: stdDef.name,
             fields: stdDef.layout,
             size: stdDef.size,
           });
@@ -342,6 +355,7 @@ export function simaticBlocksToLogic(
         blocksTotal: 0,
         networksConverted: 0,
         networksTotal: 0,
+        networksEmpty: 0,
         sclLines: 0,
         unsupported: [],
       },
@@ -365,6 +379,7 @@ export function simaticBlocksToLogic(
     blocksTotal: results.length,
     networksConverted: results.reduce((n, r) => n + r.networksConverted, 0),
     networksTotal: results.reduce((n, r) => n + r.networksTotal, 0),
+    networksEmpty: results.reduce((n, r) => n + r.networksEmpty, 0),
     sclLines: results.reduce((n, r) => n + r.sclLines, 0),
     unsupported: [...new Set(results.flatMap((r) => r.unsupported))].sort(),
   };

@@ -269,7 +269,7 @@ modbusServers:
 Controller ngoài (adapter) cấu hình trong `vcs.project.yaml` → `controllers[].config` (mục 8.1, 6.6); bảng mapping riêng (tùy chọn) ở file chỉ định trong `config.mapping`.
 
 ### 5.2 Kiểm tra cấu hình (mã `COM-*`, mục 15)
-Trùng `id`/`port` giữa các server; `controller` không tồn tại; cổng bị chiếm lúc khởi động → `COM-E002` (gateway ở `ERROR`, **không** làm sập server); bind ngoài `127.0.0.1` → `COM-W002`; `autoTrustClients` → `COM-W003`; `passwordEnv` không có biến môi trường → `COM-E004`.
+Trùng `id` hoặc trùng `(host, port)` giữa các server (port 0 do OS cấp loại khỏi kiểm trùng), `controller` không tồn tại → `COM-E001` (cấu hình mâu thuẫn, server từ chối khởi động); cổng bị chiếm lúc gateway khởi động → `COM-E002` (gateway ở `ERROR`, **không** làm sập server); bind ngoài `127.0.0.1` → `COM-W002`; `autoTrustClients` → `COM-W003`; `passwordEnv` không có biến môi trường → `COM-E004`. (Căn chữ theo code đã duyệt R-017, docs/open-questions.md/OQ-416 điểm 5.)
 
 ### 5.3 Giao diện gateway và quản lý vòng đời
 ```ts
@@ -333,7 +333,7 @@ Vòng đệm 1 000 mục `{ tWallMs, gateway, level, kind: 'session'|'request'|'
 | Holding registers | 3, 6, 16 | số, `kind = AO`; số tag `free`; số `M/DB` | đọc; ghi nếu writable |
 - Gán địa chỉ **tất định**: theo thứ tự catalog trong từng bảng, địa chỉ bắt đầu 0, **liên tục** (thanh ghi nhiều-word chiếm liền kề; không căn chẵn). Thêm tag mới ở cuối file → địa chỉ cũ không đổi (SCADA không phải cấu hình lại); xóa tag → để **lỗ** (không dồn) khi có file khóa `comms/modbus-<id>.lock.yaml` (sinh bằng `vcs comms lock`, tùy chọn) — mặc định không khóa.
 - `map:` ghi đè từng tag (`{ tag, table, address }`); trùng/chồng địa chỉ → `COM-E011` (báo cả hai).
-- **Xuất CSV** `modbus-map.generated.csv`: `table, address0, addressDisplay(addressBase), fc, tag, type, regs, access, unit, scaleRaw→Eng, controller` (SCADA engineer nhập vào SCADA).
+- **Xuất CSV** `comms/modbus-<id>.generated.csv` (theo từng server, docs/open-questions.md/OQ-412): `table, address0, addressDisplay(addressBase), fc, tag, type, regs, access, unit, scaleRaw→Eng, controller` (SCADA engineer nhập vào SCADA). Tag mới do `autoMap` gán **sau địa chỉ lớn nhất đã dùng trong bảng, không lấp lỗ trống** (lỗ của tag đã xóa/ghim `map:` giữ nguyên — docs/scada-integration.md/§3).
 
 ### 6.4 Hành vi server
 - Mỗi kết nối TCP: bộ tách khung riêng; **xử lý tuần tự theo thứ tự đến**; phản hồi giữ `txId`/`unitId` của yêu cầu; `unitId` không thuộc `unitIds` → **không trả lời** (hành vi gateway phổ biến) và ghi log (cấu hình `unknownUnit: ignore|exception` mặc định `ignore`).
@@ -402,7 +402,7 @@ Mục tiêu: **SCADA đã có sẵn tag trỏ tới PLC thật phải dùng đư
 ### 7.3 Bảo mật và PKI
 - **Mặc định (dev):** `policies: [None]`, `modes: [None]`, `allowAnonymous: true`, bind `127.0.0.1`.
 - **Dùng với SCADA thật (khuyến nghị):** `Basic256Sha256` + `SignAndEncrypt` (và tùy chọn `Aes128_Sha256_RsaOaep`, `Aes256_Sha256_RsaPss`); các chính sách cũ (`Basic128Rsa15`, `Basic256`) **không** hỗ trợ (ghi trong tài liệu). Xác thực: anonymous và/hoặc username/password (so khớp hằng-thời-gian; mật khẩu từ biến môi trường).
-- **PKI** thư mục `.vcs/pki/<serverId>/` (`own/`, `trusted/`, `rejected/`, `issuers/`): lần đầu **tự sinh chứng chỉ tự ký** (RSA ≥ 2048, SHA-256, hiệu lực 5 năm) với `applicationUri = urn:<hostname>:vcs:<serverId>` và **SAN** gồm hostname, `localhost`, các IP cục bộ; tạo lại nếu hostname/IP đổi (cảnh báo). `.vcs/` được thêm vào `.gitignore` mẫu.
+- **PKI** thư mục `.vcs/pki/<serverId>/` (`own/`, `trusted/`, `rejected/`, `issuers/`): lần đầu **tự sinh chứng chỉ tự ký** (RSA ≥ 2048, SHA-256, hiệu lực 5 năm) với `applicationUri = urn:<hostname>:vcs:<serverId>` và **SAN** gồm hostname, `localhost`, các IP cục bộ; tạo lại (giữ nguyên private key, cảnh báo) khi **hostname/FQDN/localhost thiếu trong SAN**; IP đổi **không** kích hoạt tạo lại (docs/open-questions.md/OQ-414 điểm 7). `.vcs/` được thêm vào `.gitignore` mẫu.
 - **Quy trình tin cậy:** khi client lạ kết nối → chứng chỉ vào `rejected/`; UI Communications hiện danh sách (thumbprint, subject, applicationUri, thời điểm) với nút **Trust / Reject / Delete**; `Trust` chuyển file sang `trusted/certs/`. Ngoài ra người dùng có thể thả file chứng chỉ của SCADA (`.der/.pem`) vào `trusted/certs/`. `autoTrustClients: true` chỉ cho dev.
 - Giới hạn: `maxSessions`, `maxSubscriptionsPerSession`, `maxMonitoredItems`, `minSamplingIntervalMs` (client yêu cầu thấp hơn → nâng lên).
 
@@ -455,7 +455,7 @@ controllers:
 2. **Sau khi kết nối:** đọc thuộc tính `DataType` + `AccessLevel` của mọi node ánh xạ (một lần, theo lô); node không tồn tại → `COM-W010` (liệt kê), tag tương ứng `quality 'bad'`; kiểu khác `DataType` của tag → coi tương thích nếu **chuyển được không mất** (Int16→Int32 ghi được; Float↔Double ok), ngược lại `COM-W011` và không ghi/đọc node đó. Ghi chọn kiểu `Variant` theo `DataType` của node (không theo kiểu tag).
 3. **Đọc (PLC → plant):** một subscription, mỗi tag `Q` một monitored item (`samplingInterval = publishingIntervalMs`, `queueSize 10`, `discardOldest`), cập nhật **cache** `lastQ[handle] = {value, status}`.
 4. **Ghi (plant → PLC):** `step()` so tag `I` với `lastSent`; tag đổi → vào tập `dirty`; tác vụ nền gom `dirty` mỗi `writeBatchMs` thành một `writeValues`; thành công → cập nhật `lastSent`; `BadNodeIdUnknown/BadNotWritable/BadTypeMismatch` → log một lần, đặt tag đó `quality 'bad'`, ngừng thử tới khi kết nối lại.
-5. **Mất kết nối:** trạng thái `DISCONNECTED`; `onDisconnect: hold` giữ giá trị cuối của output PLC trong TagDB nhưng đặt `quality 'bad'`; `zero` ghi 0/false (kèm `quality 'bad'`); thử lại theo backoff; khi nối lại: đăng ký lại subscription, **ghi lại toàn bộ** input plant → PLC (đồng bộ lại), đưa `quality 'good'`.
+5. **Mất kết nối:** trạng thái `DISCONNECTED`; `onDisconnect: hold` giữ giá trị cuối của output PLC trong TagDB nhưng đặt `quality 'uncertain'` (docs/open-questions.md/OQ-415 điểm 2); `zero` ghi 0/false (kèm `quality 'bad'`); thử lại theo backoff; khi nối lại: đăng ký lại subscription, **ghi lại toàn bộ** input plant → PLC (đồng bộ lại), đưa `quality 'good'`.
 6. `getDiagnostics()`: `state` (`RUN` khi đã kết nối, `DISCONNECTED`, `FAULT` khi lỗi cấu hình/chứng chỉ), `info`: `endpoint`, `rttMsAvg/Max`, `lastWriteAgeMs`, `lastReadAgeMs`, `dirtyCount`, `missingNodes`.
 
 ### 8.3 Controller giả (fixture) cho test: `fake-plc-opcua.ts`
@@ -495,6 +495,8 @@ abstract class ExternalAdapterBase implements ControllerAdapter {
 | `GET /api/comms/export/:id.csv` | CSV (Modbus map / OPC UA nodes: `nodeId, browsePath, tag, dataType, access, controller`) |
 | `GET /api/comms/log?since=&gateway=` , WS `comms.log` | Log |
 | `POST /api/comms/log/verbose` `{gateway, on}` | Bật/tắt ghi chi tiết |
+| `POST /api/comms/log/clear` | Xóa RingLog (docs/open-questions.md/OQ-416 điểm 8) |
+| `POST /api/comms/adapters/:id/reconnect` | Nối lại adapter ngoài ngay (docs/open-questions.md/OQ-416 điểm 9) |
 | `GET /api/comms/pki/:id`, `POST /api/comms/pki/:id/trust\|reject\|delete` `{thumbprint}` | Chứng chỉ |
 | WS `comms.status` | Đẩy trạng thái khi đổi và mỗi 1 s |
 Các `POST` cần `Origin` hợp lệ (M0) và, nếu đặt `VCS_ADMIN_TOKEN`, header `Authorization: Bearer`.
@@ -503,7 +505,7 @@ Các `POST` cần `Origin` hợp lệ (M0) và, nếu đặt `VCS_ADMIN_TOKEN`, 
 - Thẻ cho từng gateway/adapter: trạng thái (chấm + chữ), endpoint (nút copy), số client/phiên, số monitored item, đếm đọc/ghi/lỗi, thời gian chạy; nút **Start/Stop**; cảnh báo cấu hình (`COM-W*`) hiển thị tại chỗ.
 - Tab **Mapping**: bảng ảo hóa (Modbus: bảng/địa chỉ/FC/tag/kiểu/quyền; OPC UA: nodeId/browse path/tag/kiểu/quyền), lọc, **Export CSV**, chỉnh `map`/overrides tại chỗ (ghi lại `comms.yaml`/overrides, kiểm trùng ngay).
 - Tab **Log**: dòng cuộn có lọc theo gateway/mức/loại, bật verbose, nút xóa.
-- Tab **Security** (OPC UA): chọn policy/mode, danh sách chứng chỉ chờ + Trust/Reject, hiển thị `applicationUri`/thumbprint của server (để dán vào SCADA).
+- Tab **Security** (OPC UA): **xem** policy/mode (**read-only** — đổi bằng `comms.yaml` + restart server; không sửa qua UI, docs/OWNER-INBOX.md/D-014 quyết A 2026-12-17, docs/open-questions.md/OQ-416 điểm 13), danh sách chứng chỉ chờ + Trust/Reject, hiển thị `applicationUri`/thumbprint của server (để dán vào SCADA).
 - Với adapter ngoài: RTT, độ trễ ghi, node thiếu, nút "Kết nối lại ngay".
 
 ---

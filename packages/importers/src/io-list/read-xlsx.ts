@@ -6,6 +6,7 @@
 
 import { readFile } from 'node:fs/promises';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { ImportReadError, type CellValue, type RawGrid, type SheetInfo } from './read-csv.js';
 
 export interface ReadXlsxOptions {
@@ -109,20 +110,80 @@ export function applyFillDown(grid: RawGrid, columnLetters: string[]): RawGrid {
   return { ...grid, rows };
 }
 
-async function loadWorkbook(bytes: Uint8Array, file: string): Promise<ExcelJS.Workbook> {
+async function tryLoadWorkbook(bytes: Uint8Array): Promise<ExcelJS.Workbook> {
   const wb = new ExcelJS.Workbook();
+  // boundary: exceljs d.ts khai báo `Buffer` riêng (interface Buffer
+  // extends ArrayBuffer) nên load() nhận ArrayBuffer; runtime (JSZip)
+  // chấp nhận mọi dạng bytes — copy sang ArrayBuffer mới để đúng cả hai.
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  await wb.xlsx.load(copy.buffer);
+  return wb;
+}
+
+/** Part comment trong gói XLSX: comment thường (xl/comments<N>.xml của
+ *  Excel/exceljs, xl/comments/comment<N>.xml của openpyxl), threaded
+ *  comment (Excel 365) và VML drawing đi kèm. */
+const COMMENT_PART_RE =
+  /^xl\/(comments\d*\.xml|comments\/|threadedComments\/|drawings\/(commentsDrawing|vmlDrawing)\d*\.vml|persons\/)/;
+
+/** Bỏ mọi part comment + relationship/content-type trỏ tới chúng khỏi
+ *  gói XLSX (OQ-404). Comment không chứa dữ liệu I/O nên bỏ qua là an
+ *  toàn; trả null khi gói không có part comment nào hoặc không mở
+ *  được zip (khi đó lỗi gốc của exceljs là lỗi thật). */
+async function stripComments(bytes: Uint8Array): Promise<Uint8Array | null> {
+  let zip: JSZip;
   try {
-    // boundary: exceljs d.ts khai báo `Buffer` riêng (interface Buffer
-    // extends ArrayBuffer) nên load() nhận ArrayBuffer; runtime (JSZip)
-    // chấp nhận mọi dạng bytes — copy sang ArrayBuffer mới để đúng cả hai.
-    const copy = new Uint8Array(bytes.byteLength);
-    copy.set(bytes);
-    await wb.xlsx.load(copy.buffer);
+    zip = await JSZip.loadAsync(bytes);
+  } catch {
+    return null;
+  }
+  const commentParts = Object.keys(zip.files).filter((name) => COMMENT_PART_RE.test(name));
+  if (commentParts.length === 0) return null;
+  for (const name of commentParts) zip.remove(name);
+  for (const name of Object.keys(zip.files)) {
+    if (name.endsWith('.rels')) {
+      const xml = await zip.file(name)?.async('string');
+      if (xml === undefined) continue;
+      // Bỏ Relationship trỏ tới comments/threadedComments/vmlDrawing.
+      const cleaned = xml.replace(
+        /<Relationship\b[^>]*Type="[^"]*\/(comments|threadedComments|vmlDrawing)"[^>]*\/>/g,
+        '',
+      );
+      if (cleaned !== xml) zip.file(name, cleaned);
+    } else if (name === '[Content_Types].xml') {
+      const xml = await zip.file(name)?.async('string');
+      if (xml === undefined) continue;
+      const cleaned = xml.replace(
+        /<Override\b[^>]*PartName="[^"]*(comments|threadedComments|commentsDrawing|vmlDrawing)[^"]*"[^>]*\/>/g,
+        '',
+      );
+      if (cleaned !== xml) zip.file(name, cleaned);
+    }
+  }
+  return zip.generateAsync({ type: 'uint8array' });
+}
+
+async function loadWorkbook(bytes: Uint8Array, file: string): Promise<ExcelJS.Workbook> {
+  try {
+    return await tryLoadWorkbook(bytes);
   } catch (err) {
+    // OQ-404: exceljs 4.4 chỉ nhận comment ở xl/comments<N>.xml;
+    // openpyxl ghi xl/comments/comment<N>.xml → crash
+    // "Cannot read properties of undefined (reading 'comments')".
+    // Comment không chứa dữ liệu import → bỏ part comment rồi đọc lại
+    // đúng 1 lần; lỗi khác (hoặc strip không giúp) → báo lỗi gốc rõ.
+    const stripped = await stripComments(bytes);
+    if (stripped !== null) {
+      try {
+        return await tryLoadWorkbook(stripped);
+      } catch {
+        // Rơi xuống báo lỗi gốc bên dưới.
+      }
+    }
     const detail = err instanceof Error ? err.message : String(err);
     throw new ImportReadError(`Không đọc được file XLSX ${file}: ${detail}`, file);
   }
-  return wb;
 }
 
 function sheetInfos(wb: ExcelJS.Workbook): SheetInfo[] {

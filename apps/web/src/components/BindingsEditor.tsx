@@ -8,6 +8,7 @@ import { CeApiError, createCeClient, type CeSuggestionsWire } from '../api/ce.js
 import { useSimSnapshot } from '../store.js';
 import { t, type Lang } from '../i18n/index.js';
 import { YamlEditor } from './YamlEditor.js';
+import { Button } from '../ui/Button.js';
 
 const ceClient = createCeClient();
 
@@ -20,15 +21,24 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
   const [tryEquipment, setTryEquipment] = useState('FN01');
   const [tryResult, setTryResult] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Chưa nạp xong bindings.yaml thì cấm validate/lưu: yaml rỗng gửi đi
+  // bị server từ chối 'body không hợp lệ' (race gate P6.3.3, e2e B72).
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function loadBindings(): Promise<void> {
       try {
         const res = await ceClient.getBindings();
-        if (!cancelled) setYaml(res.yaml);
+        if (!cancelled) {
+          setYaml(res.yaml);
+          setLoaded(true);
+        }
       } catch {
-        if (!cancelled) setYaml('');
+        if (!cancelled) {
+          setYaml('');
+          setLoaded(true);
+        }
       }
     }
     void loadBindings();
@@ -126,21 +136,21 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
   return (
     <div className="border-t pt-2" data-testid="bindings-editor">
       <h3 className="font-bold">{t(lang, 'ce.bindings')}</h3>
-      <p className="text-gray-500">{t(lang, 'ce.bindingsHint')}</p>
+      <p className="text-muted">{t(lang, 'ce.bindingsHint')}</p>
       <YamlEditor lang={lang} kind="bindings" value={yaml} onChange={setYaml} completionWords={tagNames} />
       <div>
-        <button type="button" data-testid="bindings-validate" disabled={busy} onClick={() => { void validate(); }}>
+        <Button data-testid="bindings-validate" disabled={busy || !loaded} onClick={() => { void validate(); }}>
           {t(lang, 'ce.validate')}
-        </button>
-        <button type="button" data-testid="bindings-save" disabled={busy} onClick={() => { void save(); }}>
+        </Button>
+        <Button variant="primary" data-testid="bindings-save" disabled={busy || !loaded} onClick={() => { void save(); }}>
           {t(lang, 'ce.save')}
-        </button>
-        <button type="button" data-testid="bindings-suggest" disabled={busy} onClick={() => { void suggest(); }}>
+        </Button>
+        <Button variant="ghost" data-testid="bindings-suggest" disabled={busy} onClick={() => { void suggest(); }}>
           {t(lang, 'ce.suggest')}
-        </button>
-        <button type="button" data-testid="bindings-apply" disabled={busy} onClick={() => { void apply(); }}>
+        </Button>
+        <Button data-testid="bindings-apply" disabled={busy} onClick={() => { void apply(); }}>
           {t(lang, 'ce.apply')}
-        </button>
+        </Button>
       </div>
       {suggestions !== null && (
         <p data-testid="bindings-suggest-count">
@@ -158,14 +168,14 @@ export function BindingsEditor({ lang }: { lang: Lang }) {
             }}
           />
         </label>
-        <button type="button" data-testid="bindings-try" disabled={busy} onClick={() => { void tryStart(); }}>
+        <Button variant="ghost" data-testid="bindings-try" disabled={busy} onClick={() => { void tryStart(); }}>
           {t(lang, 'ce.try')}
-        </button>
+        </Button>
         {tryResult !== null && <p data-testid="bindings-try-result">{tryResult}</p>}
       </div>
-      {message !== null && <p className="text-green-700 dark:text-green-400">{message}</p>}
+      {message !== null && <p className="text-ok">{message}</p>}
       {error !== null && (
-        <p className="text-red-700 dark:text-red-400" role="alert">
+        <p className="text-err" role="alert">
           {error}
         </p>
       )}

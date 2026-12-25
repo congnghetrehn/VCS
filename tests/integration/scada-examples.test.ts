@@ -187,7 +187,7 @@ describe('examples/scada — CSV đã commit khớp code thật', () => {
     const server = await createServer(dir, { config: { port: 0 }, silent: true });
     servers.push(server);
     await server.start();
-    const res = await fetch(`${server.url}api/comms/export/opcua-motor.csv`);
+    const res = await fetch(`${server.url}api/v1/comms/export/opcua-motor.csv`);
     expect(res.status).toBe(200);
     expect(await res.text()).toBe(committed);
     const rows = parseCsv(committed);
@@ -199,7 +199,7 @@ describe('examples/scada — CSV đã commit khớp code thật', () => {
     });
     expect(rows.find((r) => r.tag === 'RUN_CMD')).toMatchObject({ access: 'read' });
     // REST Modbus export trên cùng server cũng khớp CSV đã commit.
-    const mRes = await fetch(`${server.url}api/comms/export/modbus-motor.csv`);
+    const mRes = await fetch(`${server.url}api/v1/comms/export/modbus-motor.csv`);
     expect(mRes.status).toBe(200);
     const committedModbus = await readFile(join(SCADA, 'modbus', 'modbus-motor-interlock.generated.csv'), 'utf8');
     expect(await mRes.text()).toBe(committedModbus);

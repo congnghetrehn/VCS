@@ -22,6 +22,7 @@
   - [3. SCADA thật trong mạng FAT/lab tách biệt (docs/OWNER-INBOX.md/X-005, C2)](#3-scada-thật-trong-mạng-fatlab-tách-biệt-docsowner-inboxmdx-005-c2)
   - [4. Đo bench trên máy anh (bench closedloop + OPC UA 2000 item)](#4-đo-bench-trên-máy-anh-bench-closedloop--opc-ua-2000-item)
   - [Probe layout — FB đa kiểu (D-010 A, OQ-400)](#probe-layout--fb-đa-kiểu-d-010-a-oq-400)
+- [Perf-scroll 20k máy thật — ĐÃ ĐO 2026-12-17](#perf-scroll-20k-máy-thật--đã-đo-2026-12-17)
 
 > File sống: AI ghi vào đây hướng dẫn chi tiết cho mọi việc chỉ chủ sản phẩm làm
 > được (kiến thức điều khiển, máy thật, PLCSIM/TIA, quyết định). Mỗi mục tự đủ
@@ -248,7 +249,9 @@ pnpm test:e2e    # kỳ vọng: 14/14
 pnpm bench       # như mục 1
 ```
 
-Tiền lệ M0: máy anh chạy 439/439 sau fix docs/open-questions.md/OQ-074 (docs/OWNER-INBOX.md/T-001 ✅ ĐÃ XONG 2026-11-24). Còn lại ở mục này: e2e trên máy Windows thật chưa chạy + trạng thái .NET SDK/Playwright chưa báo cáo. Nếu test Windows đỏ, chụp log gửi AI — đừng sửa test để cho xanh.
+Tiền lệ M0: máy anh chạy 439/439 sau fix docs/open-questions.md/OQ-074 (docs/OWNER-INBOX.md/T-001 ✅ ĐÃ XONG 2026-11-24). Nếu test Windows đỏ, chụp log gửi AI — đừng sửa test để cho xanh.
+
+**✅ ĐÃ ĐÓNG 2026-12-17 — gate trọn trên máy Windows thật của anh PASS.** Máy dự án không internet, máy có internet không cài được pnpm (IT policy) nên chạy bằng kit offline (node.exe portable + bản copy repo, Edge có sẵn, giải nén ở `C:\vcs-windows-gate-kit-v4`): lint PASS, typecheck PASS, typecheck-web PASS, build-web PASS; unit 5036 PASS ở vòng chính + 143 PASS khi chạy lại đúng phần fail (75 tags/heap + 68 spawn CLI — fail vòng đầu do kit thiếu shim `pnpm`/`.bin/tsx` và `--expose-gc` không tới worker, không phải lỗi sản phẩm); e2e Edge 35 PASS + `plant-closedloop` A–D 4/4 PASS khi chạy lại (1 skipped). Ghi nhận trung thực: một lần chạy lại thừa bản cũ thấy e2e p38 đỏ 1 lần (34 PASS, 2 FAIL gồm lỗi pnpm đã vá) — quan sát flake, chưa tái hiện ở vòng chốt.
 
 ### 5. Quyết OQ-161 — layout IN_OUT của multi-instance lồng
 
@@ -316,7 +319,7 @@ pull-to-refresh/zoom.
    (hoặc demo motor-interlock), mở trên tablet cùng mạng LAN… **nhưng** lưu ý:
    PWA qua HTTP trên LAN **không** đăng ký được service worker (mục 2 dưới)
    — để kiểm kiosk đầy đủ (offline + cài đặt), mở trên chính máy server
-   (`http://127.0.0.1:4170/?kiosk=1`) hoặc chờ triển khai mkcert xong (docs/OWNER-INBOX.md/D-007 đã quyết A, chưa triển khai TLS).
+   (`http://127.0.0.1:4170/?kiosk=1`) hoặc dùng HTTPS mkcert theo mục 2 (phần server đã triển khai 2026-12-16).
 2. Mở `http://127.0.0.1:4170/?kiosk=1` trên tablet (hoặc trình duyệt máy anh
    giả lập): header (chọn ngôn ngữ, đổi theme, tab Tags/PLC) phải **ẩn**;
    chỉ còn thanh kiosk với nút Fullscreen/Thoát.
@@ -343,17 +346,32 @@ offline + cài đặt (service worker chỉ chạy trên HTTPS/localhost).
 
 **✅ ĐÃ QUYẾT 2026-11-27: chọn A (mkcert).** ADR-0009 đã cập nhật trạng thái đã quyết. Lựa chọn B (reverse proxy) giữ làm phương án dự phòng — nếu triển khai mkcert xong mà tablet vẫn không đăng ký được SW dù đã cài CA thì xem lại B.
 
-**Việc tiếp theo (chưa làm — việc riêng sau P0.9, không trong P0.9):**
-1. `mkcert -install` 1 lần trên máy chủ.
-2. `mkcert <tên-máy/IP-LAN>` tạo cert cho tên-máy/IP-LAN.
-3. Server đọc cert/key qua env (`VCS_TLS_CERT`/`VCS_TLS_KEY` hoặc tương đương) khi được cấu hình — mặc định vẫn HTTP + bind `127.0.0.1`.
-4. Cài CA root mkcert lên từng tablet 1 lần.
-5. Gia hạn cert theo chu kỳ mkcert.
+**Phần server đã triển khai (2026-12-16):** đặt cả `VCS_TLS_CERT` +
+`VCS_TLS_KEY` → server chạy HTTPS; thiếu một trong hai hoặc file không đọc
+được → dừng khởi động nêu rõ lỗi; không đặt → HTTP + bind `127.0.0.1` như cũ.
+
+**Việc còn lại trên máy thật (khi dùng tablet qua LAN):**
+1. Cài mkcert trên máy chủ, chạy `mkcert -install` 1 lần.
+2. `mkcert <IP-LAN-của-máy-chủ>` tạo cert (ra 2 file `.pem`: cert + `-key.pem`).
+3. Đặt env `VCS_TLS_CERT=<đường dẫn cert>` và `VCS_TLS_KEY=<đường dẫn key>`,
+   chạy `vcs serve <project> --host 0.0.0.0`; log phải in URL `https://...`.
+4. Cài CA root mkcert lên từng tablet 1 lần (file rootCA.pem trong thư mục
+   `mkcert -CAROOT`), rồi mở `https://<IP-LAN>:4170/?kiosk=1` trên tablet:
+   không cảnh báo chứng chỉ, PWA cài được, service worker đăng ký được.
+5. Gia hạn cert theo chu kỳ mkcert (tạo lại ở bước 2 khi hết hạn/đổi IP).
 WS đã tự chọn `wss:` khi `https:` nên không sửa code web.
 
 ---
 
 ## Các mục verify sau này
+
+**Buổi rig gộp (2026-12-18):** K1–K3 ĐÃ CHẠY trên rig thật theo
+`docs/plans/rig-session-open-items-plan.md` — #21 OV đóng (tràn Int
+wrap −32768, CPU vẫn RUN, ENO của ADD Int không phản ánh tràn);
+OQ-430/452/454/457 đóng; số đo chi tiết ở docs/STATE.md/§41. K4 bench
+project thật + K5 tablet/mkcert P0.9 **CHƯA CHẠY — hoãn sang tuần
+sau** (anh Tiến 2026-12-18 17:04); hướng dẫn hai khối đó giữ nguyên
+trong plan/kit để chạy tiếp.
 
 Mỗi khi có việc mới chỉ chủ sản phẩm làm được (M2: I/O list thật, C&E thật;
 M4: SCADA/Modbus thật; M5: PLCSIM/S7/SimaticML…), AI sẽ viết hướng dẫn chi tiết
@@ -484,3 +502,7 @@ pnpm bench
 **Kỳ vọng:** `lr: LReal` (8 byte) cho biết căn 8 hay căn 4; `arr` (4×Int) cho biết mảng căn/kích thước; `u` cho biết UDT lồng căn thế nào; `ioD`/`ioR` xác nhận IN_OUT DInt/Real cũng kích thước tự nhiên (dự kiến 4 byte mỗi cái); `subD.ioD` xác nhận IN_OUT lồng kiểu DInt cũng tự nhiên.
 
 **Báo lại:** ảnh Details view của DB_Probe + "Optimized block access: có/không" + độ dài DB (xem ở Properties của DB nếu có).
+
+## Perf-scroll 20k máy thật — ĐÃ ĐO 2026-12-17
+
+Kit offline (develop `bb77606`, Edge thật, headless 1280×720): FPS không nhóm **56,7 PASS**, có nhóm **59,0 PASS** (ngưỡng 50). Giới hạn VM 30,7/24,3 đã khép bằng số máy thật.

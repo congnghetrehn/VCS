@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 
-import type { EquipmentModel, ModelSlots, StepCtx } from '../registry.js';
+import { memRoles, type EquipmentModel, type ModelSlots, type StepCtx } from '../registry.js';
 
 export const valveOnoffParamsSchema = z.object({
   travelTimeMs: z.number().positive(),
@@ -94,6 +94,7 @@ export const valveOnoffModel: EquipmentModel<ValveOnoffParams, ValveOnoffState> 
       synonyms: ['FAULT', 'FAULT_DI', 'ALARM'],
       descKeywords: ['fault', 'alarm', 'lỗi', 'fehler', 'störung'],
     },
+    ...memRoles('hmiStart', 'hmiStop', 'hmiAuto', 'hmiMan', 'hmiReset'),
   ],
   paramsSchema: valveOnoffParamsSchema,
   defaultParams: DEFAULT_PARAMS,
@@ -128,7 +129,7 @@ export const valveOnoffModel: EquipmentModel<ValveOnoffParams, ValveOnoffState> 
       { state: 'INTERMEDIATE', description: 'Ở giữa, không lệnh (dir = 0).' },
     ],
     transitions: [
-      'pos == 0 → CLOSED; pos == 100 → OPEN; dir +1 → OPENING; dir −1 → CLOSING; còn lại INTERMEDIATE.',
+      'pos ≤ eps (1e-9) → CLOSED; pos ≥ 100−eps → OPEN; dir +1 → OPENING; dir −1 → CLOSING; còn lại INTERMEDIATE (eps: OQ-302).',
       'Cả hai lệnh cùng true (double solenoid) → hold + warn 1 lần (OQ-277).',
       'stuckOpen → pos=100; stuckClosed → pos=0; stuckAtPos → đóng băng tại pos lúc fault bật (OQ-278).',
     ],

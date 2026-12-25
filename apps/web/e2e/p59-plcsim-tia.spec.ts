@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 test('E2E P5.9a comms: thẻ PLCSIM + S7 hiện trạng thái chưa nối agent', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
   await page.getByTestId('nav-comms').click();
@@ -19,7 +19,7 @@ test('E2E P5.9a comms: thẻ PLCSIM + S7 hiện trạng thái chưa nối agent'
 });
 
 test('E2E P5.9a TIA Import: dry-run hiện Compatibility Report + diff tag', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/legacy/tags');
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
   await page.getByTestId('nav-tia').click();

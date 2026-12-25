@@ -1,8 +1,8 @@
 // Tag Manager — @vcs/web (M2 §10.2, OQ-385/395; thay TagTable M0).
 // Bảng ảo hóa ≥ 20 000 dòng (tái dùng pattern TagTable): lọc theo tên/mô tả,
-// controller, vùng, loại, thiết bị; cột equipment/role (join GET /api/tags
+// controller, vùng, loại, thiết bị; cột equipment/role (join GET /api/v1/tags
 // từ đĩa theo tên tag — giá trị live vẫn qua WS snapshot); sửa trực tiếp ô
-// equipment/role (POST /api/tags, null = xóa); nhóm theo thiết bị; xuất CSV.
+// equipment/role (POST /api/v1/tags, null = xóa); nhóm theo thiết bị; xuất CSV.
 // Nguồn equipment/role là FILE trên đĩa — sau commit chưa restart, sim đang
 // chạy có thể dùng bản cũ (ghi rõ + nút refresh, OQ-385). Lọc theo "trạng
 // thái lỗi" (§10.2) KHÔNG có nguồn dữ liệu ở cấp tag → không làm (ghi lại).
@@ -11,7 +11,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { TagValue } from '@vcs/schemas';
+import { fetchRefs, usedInByTag } from '../api/data.js';
 import { createImportClient } from '../api/import.js';
+import { useShellStore } from '../shell/shell-store.js';
+import { RenameDialog } from './RenameDialog.js';
 import { t, type Lang } from '../i18n/index.js';
 import { useSimSnapshot } from '../store.js';
 import {
@@ -27,8 +30,9 @@ import {
   type TagRow,
 } from '../tag-manager.js';
 import { TagValueCell } from './TagValueCell.js';
+import { Button } from '../ui/Button.js';
 
-const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7rem 7rem 11rem';
+const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7rem 7rem 8rem 11rem 6rem';
 
 export interface TagManagerProps {
   lang: Lang;
@@ -45,6 +49,9 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
   const [equipmentFilter, setEquipmentFilter] = useState<string>(ALL);
   const [groupBy, setGroupBy] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const role = useShellStore((st) => st.role);
+  const [usedIn, setUsedIn] = useState<Map<string, { count: number; files: string[] }>>(new Map());
+  const [renamingTag, setRenamingTag] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
 
   const loadMeta = useCallback(async (): Promise<void> => {
@@ -54,6 +61,13 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
       setMetaError(null);
     } catch (err) {
       setMetaError(err instanceof Error ? err.message : t(lang, 'tags.meta.error'));
+    }
+    try {
+      const refs = await fetchRefs();
+      setUsedIn(usedInByTag(refs.edges));
+    } catch {
+      // Cột "dùng ở" là phụ trợ: lỗi refs không chặn bảng tag sống.
+      setUsedIn(new Map());
     }
   }, [api, lang]);
 
@@ -216,33 +230,33 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
           />
           {t(lang, 'tags.groupBy')}
         </label>
-        <button data-testid="tag-export-csv" onClick={exportCsv} type="button">
+        <Button variant="ghost" data-testid="tag-export-csv" onClick={exportCsv}>
           {t(lang, 'tags.exportCsv')}
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           data-testid="tag-refresh"
           onClick={() => {
             void loadMeta();
           }}
-          type="button"
         >
           {t(lang, 'tags.refresh')}
-        </button>
+        </Button>
         <span data-testid="tags-count">
           {rows.length} / {s.defs.length} tag
         </span>
       </div>
-      <p className="mb-1 text-sm text-gray-500" data-testid="tag-source-note">
+      <p className="mb-1 text-sm text-muted" data-testid="tag-source-note">
         {t(lang, 'tags.sourceNote')}
         {metaError !== null && ` — ${metaError}`}
       </p>
       {editError !== null && (
-        <p className="mb-1 text-red-600" data-testid="tag-edit-error" role="alert">
+        <p className="mb-1 text-err" data-testid="tag-edit-error" role="alert">
           {editError}
         </p>
       )}
+      <div role="table" aria-label={t(lang, 'tags.title')} className="flex min-h-0 flex-1 flex-col">
       <div
-        className="grid border-b border-gray-300 font-semibold dark:border-gray-700"
+        className="grid border-b border-line font-semibold"
         role="row"
         style={{ gridTemplateColumns: COLS }}
       >
@@ -254,7 +268,9 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
         <span role="columnheader">{t(lang, 'tags.col.description')}</span>
         <span role="columnheader">{t(lang, 'tags.col.equipment')}</span>
         <span role="columnheader">{t(lang, 'tags.col.role')}</span>
+        <span role="columnheader">{t(lang, 'tags.col.usedIn')}</span>
         <span role="columnheader">{t(lang, 'tags.col.value')}</span>
+        <span role="columnheader">{t(lang, 'tags.rename')}</span>
       </div>
       <div
         className="min-h-0 flex-1 overflow-auto"
@@ -262,7 +278,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
         ref={parentRef}
         role="rowgroup"
       >
-        <div style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}>
+        <div role="presentation" style={{ height: `${String(virtualizer.getTotalSize())}px`, position: 'relative' }}>
           {virtualizer.getVirtualItems().map((vi) => {
             const item = items[vi.index];
             if (item === undefined) return null;
@@ -270,7 +286,7 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
               return (
                 <div
                   key={item.key}
-                  className="flex items-center border-b border-gray-300 bg-gray-100 px-2 font-semibold dark:border-gray-700 dark:bg-gray-800"
+                  className="flex items-center border-b border-line bg-surface-2 px-2 font-semibold"
                   data-testid={`tag-group-${item.equipment === '' ? 'unassigned' : item.equipment}`}
                   role="row"
                   style={{
@@ -294,12 +310,31 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
                 onWriteTag={onWriteTag}
                 onSaveMeta={(kind, value) => void saveMeta(item.row.def.name, kind, value)}
                 saving={saving === item.row.def.name}
+                usedIn={usedIn.get(item.row.def.name)}
+                canRename={role === 'engineer'}
+                onRename={() => {
+                  setRenamingTag(item.row.def.name);
+                }}
                 top={vi.start}
               />
             );
           })}
         </div>
       </div>
+      </div>
+      {renamingTag !== null && (
+        <RenameDialog
+          lang={lang}
+          kind="tag"
+          oldId={renamingTag}
+          onClose={() => {
+            setRenamingTag(null);
+          }}
+          onApplied={() => {
+            void loadMeta();
+          }}
+        />
+      )}
       <datalist id="tag-equipment-options">
         {equipments.map((e) => (
           <option key={e} value={e} />
@@ -321,6 +356,9 @@ interface TagManagerRowProps {
   onWriteTag: (name: string, value: TagValue) => void;
   onSaveMeta: (kind: 'equipment' | 'role', value: string | null) => void;
   saving: boolean;
+  usedIn?: { count: number; files: string[] } | undefined;
+  canRename: boolean;
+  onRename: () => void;
 }
 
 function TagManagerRow({
@@ -330,13 +368,16 @@ function TagManagerRow({
   onWriteTag,
   onSaveMeta,
   saving,
+  usedIn,
+  canRename,
+  onRename,
 }: TagManagerRowProps) {
   const s = useSimSnapshot();
   const { def } = row;
   const flashing = s.changed.has(row.defIndex);
   return (
     <div
-      className="grid items-center border-b border-gray-100 dark:border-gray-800"
+      className="grid items-center border-b border-line"
       data-testid={`tag-${def.name}`}
       role="row"
       style={{
@@ -383,8 +424,26 @@ function TagManagerRow({
           }}
         />
       </span>
+      <span
+        role="cell"
+        data-testid={`used-in-${def.name}`}
+        title={usedIn?.files.join(', ') ?? ''}
+      >
+        {usedIn === undefined ? '—' : String(usedIn.count)}
+      </span>
       <span className={flashing ? 'flash' : ''} data-testid={`value-${def.name}`} role="cell">
         <TagValueCell def={def} lang={lang} onWriteTag={onWriteTag} value={row.value} />
+      </span>
+      <span role="cell">
+        {canRename && (
+          <Button variant="ghost"
+            data-testid={`tag-rename-${def.name}`}
+
+            onClick={onRename}
+          >
+            {t(lang, 'tags.rename')}
+          </Button>
+        )}
       </span>
     </div>
   );

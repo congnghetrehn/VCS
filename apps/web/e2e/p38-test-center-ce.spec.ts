@@ -25,7 +25,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -55,7 +55,7 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 });
 
@@ -94,7 +94,7 @@ test('full-flow §12.4 #9: import → bindings → generate → run → matrix �
   const link = page.getByTestId('test-report-link');
   await expect(link).toBeVisible();
   const href = await link.getAttribute('href');
-  expect(href).toMatch(/\/api\/test\/report\//);
+  expect(href).toMatch(/\/api\/v1\/test\/report\//);
   const reportPage = await page.context().newPage();
   await reportPage.goto(`${BASE}${href ?? ''}`);
   await expect(reportPage.locator('h1')).toContainText('FAT');

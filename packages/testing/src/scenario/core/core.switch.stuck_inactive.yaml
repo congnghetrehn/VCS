@@ -1,0 +1,20 @@
+kind: template
+id: core.switch.stuck_inactive
+version: 1
+title: { vi: "Công tắc kẹt không tác động", en: "Switch stuck inactive" }
+description: { vi: "Fault stuckInactive: nguồn active nhưng công tắc không lên active.", en: "stuckInactive fault: source active but switch never actuates." }
+category: equipment/switch
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [switch_di]
+  rolesRequired: [di]
+  faultsRequired: [stuckInactive]
+testTitle: "Công tắc ${eq} — kẹt không tác động"
+steps:
+  - { log: "Tác động ${eq} với fault stuckInactive" }
+  - { inject: { equipment: "${eq}", fault: stuckInactive } }
+  - { source: { equipment: "${eq}", value: true } }
+  - expect:
+      - { never: "@${eq}.active == true", for: "${responseWindowMs}", message: "SW.stuck: ${eq} không active khi kẹt" }
+teardown: [{ clearFault: all }]

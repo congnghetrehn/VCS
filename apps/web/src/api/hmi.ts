@@ -3,7 +3,7 @@
 // server trả. Lỗi HTTP → HmiApiError (status + message từ
 // {error:{code,message}} của server, kèm diagnostics khi có).
 import type { Diagnostic } from '@vcs/schemas';
-import type { HmiScreen, HmiSymbol } from '@vcs/hmi';
+import type { HmiConfig, HmiScreen, HmiSymbol } from '@vcs/hmi';
 import type { FetchFn } from './test.js';
 
 export interface HmiScreenEntryWire {
@@ -14,6 +14,11 @@ export interface HmiScreenEntryWire {
 
 export interface HmiListWire {
   screens: HmiScreenEntryWire[];
+  errors: Diagnostic[];
+}
+
+export interface HmiConfigWire {
+  config: HmiConfig | null;
   errors: Diagnostic[];
 }
 
@@ -86,6 +91,7 @@ function jsonInit(body: unknown): RequestInit {
 
 export interface HmiClient {
   listScreens(): Promise<HmiListWire>;
+  getConfig(): Promise<HmiConfigWire>;
   getScreen(id: string): Promise<HmiGetWire>;
   putScreen(screen: HmiScreen, ifMatch?: string): Promise<HmiPutWire>;
   deleteScreen(id: string): Promise<{ ok: boolean; id: string }>;
@@ -95,17 +101,18 @@ export interface HmiClient {
 
 export function createHmiClient(fetchFn: FetchFn = fetch): HmiClient {
   return {
-    listScreens: () => fetchJson(fetchFn, '/api/hmi'),
-    getScreen: (id) => fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(id)}`),
+    listScreens: () => fetchJson(fetchFn, '/api/v1/hmi'),
+    getConfig: () => fetchJson(fetchFn, '/api/v1/hmi/config'),
+    getScreen: (id) => fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(id)}`),
     putScreen: (screen, ifMatch) =>
-      fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(screen.id)}`, {
+      fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(screen.id)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(ifMatch === undefined ? { screen } : { screen, ifMatch }),
       }),
     deleteScreen: (id) =>
-      fetchJson(fetchFn, `/api/hmi/screens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    listSymbols: () => fetchJson(fetchFn, '/api/hmi/symbols'),
-    validate: (screen) => fetchJson(fetchFn, '/api/hmi/validate', jsonInit({ screen })),
+      fetchJson(fetchFn, `/api/v1/hmi/screens/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    listSymbols: () => fetchJson(fetchFn, '/api/v1/hmi/symbols'),
+    validate: (screen) => fetchJson(fetchFn, '/api/v1/hmi/validate', jsonInit({ screen })),
   };
 }

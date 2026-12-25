@@ -8,6 +8,8 @@ import prettier from 'eslint-config-prettier';
 import tseslint from 'typescript-eslint';
 
 // Package lõi theo M0 §3.6 + B10 (hmi, expr không được dùng thời gian thật).
+// F12 (M6): store/report được wall time metadata — store cố ý KHÔNG vào
+// CORE_FILES; alarms/process/training/analysis thêm vào khi tạo package.
 const CORE_FILES = [
   'packages/schemas/src/**/*.ts',
   'packages/kernel/src/**/*.ts',
@@ -18,6 +20,12 @@ const CORE_FILES = [
   'packages/expr/src/**/*.ts',
   'packages/hmi/src/**/*.ts',
   'packages/testing/src/{dsl,exec,ce}/**/*.ts',
+  'packages/analysis/src/**/*.ts',
+  'packages/fat/src/**/*.ts',
+  'packages/alarms/src/**/*.ts',
+  'packages/training/src/**/*.ts',
+  'packages/process/src/**/*.ts',
+  'packages/twin/src/**/*.ts',
 ];
 
 const NO_TIME_RANDOM = {
@@ -91,6 +99,19 @@ export default tseslint.config(
       eqeqeq: 'error',
       'no-param-reassign': ['error', { props: false }],
       'prefer-const': 'error',
+    },
+  },
+  // P6.0.4 Q1=A: cấm import * lucide-react (tree-shaking icon từng cái).
+  {
+    files: ['apps/web/src/**/*.ts', 'apps/web/src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportNamespaceSpecifier[parent.source.value='lucide-react']",
+          message: 'Cấm import * từ lucide-react: import từng icon để tree-shake (P6.0.4).',
+        },
+      ],
     },
   },
   // Cấm thời gian/ngẫu nhiên thật trong package lõi (M0 §3.6 + B10).

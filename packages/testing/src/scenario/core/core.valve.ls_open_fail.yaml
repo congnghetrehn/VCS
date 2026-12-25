@@ -1,0 +1,22 @@
+kind: template
+id: core.valve.ls_open_fail
+version: 1
+title: { vi: "Van hỏng limit switch mở", en: "Valve open limit switch failed" }
+description: { vi: "Fault lsOpenFail: van mở hết hành trình (posPct cao) nhưng openLs không lên và fault báo.", en: "lsOpenFail fault: valve fully opens (posPct high) but open LS stays false and fault raises." }
+category: equipment/valve
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [valve_onoff]
+  rolesRequired: [openCmd, openLs, fault]
+  faultsRequired: [lsOpenFail]
+testTitle: "Van ${eq} — hỏng LS mở"
+steps:
+  - { log: "Mở ${eq} với fault lsOpenFail" }
+  - { inject: { equipment: "${eq}", fault: lsOpenFail } }
+  - { action: startEquipment, equipment: "${eq}" }
+  - expect:
+      - { within: "${modelParam.travelTimeMs + toleranceMs}", assert: "@${eq}.posPct >= 99", message: "V.ls_open_fail: ${eq} mở hết hành trình" }
+      - { never: "$${eq}.openLs == true", for: "${responseWindowMs}", message: "V.ls_open_fail: openLs không lên dù van đã mở" }
+      - { assert: "$${eq}.fault == true", message: "V.ls_open_fail: ${eq} báo fault" }
+teardown: [{ clearFault: all }]

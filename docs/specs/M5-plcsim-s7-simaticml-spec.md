@@ -266,7 +266,7 @@ controllers:
       tokenEnv: VCS_BRIDGE_TOKEN
       instance: { name: VCS_PLC1, mode: adopt, powerOn: true, run: true }   # adopt | create(+cpuType, ip)
       sync: lockstep                        # realtime | scaled | lockstep
-      lockstep: { operatingMode: singleStepCT, cyclesPerStep: auto }   # auto = plcScanMs/stepMs
+      lockstep: { operatingMode: singleStepCT, cyclesPerStep: auto }   # auto = 1 cycle mỗi plcScanMs sim (OQ-429)
       scaled: { maxFactor: 20 }
       io: { inputBytes: 1024, outputBytes: 1024, transfer: area }      # area | tags
       symbolic: { enabled: true, watchMax: 2000 }                       # tag M/DB
@@ -391,11 +391,11 @@ Xuất dữ liệu **chỉ-đọc** từ một dự án TIA bằng Openness đ�
 ```
 vcs-tia-export --tia-version 21 (--attach [--pid N] | --project <file.ap21>) --plc "PLC_1"
                --out <dir> [--include blocks,types,tags,sources,hw] [--blocks "FB_*,OB1"]
-               [--compile] [--skip-protected] [--json]
+               [--skip-protected] [--json]
 ```
 - `--attach`: gắn vào TIA đang chạy (`TiaPortal.GetProcesses()` → `Attach`), **không đóng** TIA sau đó; `--project`: mở không giao diện (`WithoutUserInterface`), **không lưu**, đóng khi xong (cảnh báo nếu dự án đang bị khóa bởi TIA khác).
-- Quy tắc **chỉ-đọc**: không gọi Save/Import/Download/Compile (trừ khi `--compile`, vốn thay đổi trạng thái biên dịch — mặc định **tắt**, và nếu bật phải cảnh báo rõ).
-- Xuất: nhóm block (duyệt đệ quy `BlockGroup.Groups`), `Export(FileInfo, ExportOptions)` cho FB/FC/OB/DB; UDT (`PlcType`); bảng tag (`PlcTagTable`, gồm hằng); nguồn SCL (`GenerateSource` nếu có, `VERIFY` phiên bản); thông tin phần cứng CPU (tên, `TypeIdentifier`/MLFB, firmware, địa chỉ IP nếu có); trạng thái nhất quán biên dịch của từng block (nếu đọc được).
+- Quy tắc **chỉ-đọc**: không gọi Save/Import/Download/Compile. **`--compile` chưa hỗ trợ — từ chối ồn ào exit 2** (docs/OWNER-INBOX.md/D-015 quyết A 2026-12-17, docs/open-questions.md/OQ-453 đóng): compile trong TIA Portal rồi xuất lại.
+- Xuất: nhóm block (duyệt đệ quy `BlockGroup.Groups`), `Export(FileInfo, ExportOptions)` cho FB/FC/OB/DB; UDT (`PlcType`); bảng tag (`PlcTagTable`, gồm hằng); thông tin phần cứng CPU vào manifest `plc{}` (tên, `TypeIdentifier`/MLFB, firmware, địa chỉ IP nếu đọc được). **`--include sources` chưa hỗ trợ** (API `GenerateSource` chưa chứng minh — D-015/OQ-453): từng block vào `skipped[]` kèm lý do + warning, exit 1, không ghi file `.scl` giả. **`--include hw`**: chỉ metadata CPU vào manifest, không file hardware riêng. Trạng thái nhất quán biên dịch của từng block ghi nếu đọc được.
 - Block **know-how protected** hoặc không xuất được → **bỏ qua + ghi vào manifest** (`TIA-W010`), không bao giờ cố vượt bảo vệ.
 - Lỗi do TIA online → `TIA-E010` ("chuyển TIA sang Offline rồi chạy lại").
 
@@ -464,7 +464,7 @@ Không chuyển về JSON LAD của M1 (mạng FlgNet là đồ thị tổng qu�
 3. Sắp xếp topo các `Part` theo phụ thuộc; sinh IR: `Contact`: `out = in AND value` (đảo nếu `Negated`); `Coil`: `operand := in` (đảo nếu `Negated`); `SCoil/RCoil`: có điều kiện; `PBox/NBox`: cạnh với bit nhớ (`bit`/`operand`); so sánh (`Eq/Ne/Lt/Le/Gt/Ge`), số học (`Add/Sub/Mul/Div`), `Move`, `Convert`, `Limit/Min/Max/Norm/Scale` → intrinsic M1; **hộp có EN/ENO**: khi `en = false` không thực thi, `eno = en` (docs/specs/M1-soft-plc-spec.md/§5.2; `VERIFY` thí nghiệm); `Call` đến FC/FB/IEC timer/counter (`TON, TOF, TP, TONR, CTU, CTD, CTUD, R_TRIG, F_TRIG, SR, RS`) → `callFb/callSys` của M1 (timer/counter luôn được gọi mỗi scan).
 4. Mạng có vòng/pin chưa nối/`UId` thiếu → `SML-E010`.
 5. Mỗi mạng ghi `srcMap` (`UId` → IR node) để báo lỗi và (P1) tô sáng online.
-Lệnh Siemens chưa có trong Phụ lục A của M1 → `SML-U003 unsupported instruction <tên>`; xử lý theo `--on-unsupported`:
+Lệnh Siemens chưa có trong bảng lệnh M1 (docs/specs/M1-soft-plc-spec.md/§3 + §5.1 `BoxFn` + thư viện chuẩn `packages/runtime-iec/src/std/defs.ts`) → `SML-U003 unsupported instruction <tên>`; xử lý theo `--on-unsupported`:
 - `skip` (mặc định): **không nạp cả block** chứa lệnh đó; các nơi gọi block đó thành lỗi biên dịch rõ ràng (không chạy sai im lặng);
 - `stub`: nạp block, thay lệnh bằng **no-op + `RuntimeFault UNSUPPORTED`** (đếm, hiển thị);
 - `fail`: dừng import.
@@ -510,10 +510,10 @@ Cần **PLCSIM Advanced thật** + dự án TIA do chủ sản phẩm tạo (m�
 
 ### 11.1 CLI
 ```
-vcs bridge ping|info|instances|run|stop|reset  [--endpoint tcp://127.0.0.1:4850]
+vcs bridge ping|info|instances|run|stop|reset  [--endpoint tcp://127.0.0.1:4850] [--instance <id>] [--token <token>|env VCS_BRIDGE_TOKEN] [--json]
 vcs s7 probe <host> ...
 vcs tia import <path> ...           (mục 9)
-vcs tia report <dir>                (mở/ xuất báo cáo)
+vcs tia report <dir> [--mode symbols|logic|all] [--controller <id>] [--json]  (chỉ xuất Compatibility Report, không ghi tags/logic)
 vcs conformance run <dir> ...       (mục 10)
 ```
 ### 11.2 UI (trang Communications mở rộng + trang PLC)
@@ -530,7 +530,7 @@ vcs conformance run <dir> ...       (mục 10)
 - **Không vượt bảo vệ:** block know-how protected bị bỏ qua; không công cụ nào cố giải mã.
 - **PUT/GET** không xác thực, **VCS S7 server/client** chỉ dùng trong mạng FAT cô lập; mặc định bind `127.0.0.1`; cảnh báo khi cấu hình ra ngoài.
 - **Bridge:** token HMAC khi không loopback; không log token; giới hạn khung/kết nối; (P1) TLS.
-- **Openness:** công cụ chỉ-đọc, cảnh báo trước mọi thao tác thay đổi trạng thái (`--compile`).
+- **Openness:** công cụ chỉ-đọc tuyệt đối; `--compile` chưa hỗ trợ, từ chối exit 2 (D-015/OQ-453) — không thao tác nào thay đổi trạng thái project.
 - Ghi trong tài liệu: PLCSIM là **mô phỏng**, kết quả không thay thế SAT (kế thừa docs/specs/M3-test-automation-spec.md/§10).
 
 ---
@@ -658,7 +658,7 @@ Xem mục 17 (tiêu chí 5–9) và `docs/plcsim-setup.md` (checklist cài đặ
 > Theo 9.1–9.2, 9.4, 9.7, 9.8: chế độ `symbols`, bảng tag, UDT/DB layout (standard/optimized `sym:`), merge với I/O list, report. **Bắt buộc** làm từ file mẫu thật do chủ sản phẩm cung cấp và XSD Openness; thiếu mẫu → dừng và hỏi, không bịa cấu trúc XML.
 
 **P5.8 (Importer logic):**
-> Theo 9.5–9.6: SCL token→text→parser M1; FlgNet→IR dataflow; instruction map theo M1 Phụ lục A; `--on-unsupported`. Test đối chiếu IR từ SimaticML với IR từ SCL nguồn tương đương.
+> Theo 9.5–9.6: SCL token→text→parser M1; FlgNet→IR dataflow; instruction map theo bảng lệnh M1 (§3 + §5.1 BoxFn + std lib `defs.ts`); `--on-unsupported`. Test đối chiếu IR từ SimaticML với IR từ SCL nguồn tương đương.
 
 **P5.9 (Conformance + UI + tài liệu):** mục 10, 11, 13.3.
 
@@ -700,7 +700,7 @@ Mỗi prompt kết thúc: *"Chạy test/lint/typecheck/depcheck/bench (và .NET 
 | S7 | Codec tự cài; PUT/GET; không optimized; không S7CommPlus |
 | S7 ghi vùng I trên PLC thật | Cảnh báo; dùng DB giao diện mô phỏng |
 | S7 server `unmapped` | `store` |
-| TIA Export | Chỉ-đọc; offline; bỏ qua know-how protected; `--compile` tắt |
+| TIA Export | Chỉ-đọc; offline; bỏ qua know-how protected; `--compile` chưa hỗ trợ (exit 2), `sources` skipped/exit 1, `hw` chỉ metadata (D-015) |
 | SimaticML nguồn sự thật | XML gốc trong `plc/import/`; `plc/generated/` chỉ để đọc |
 | LAD/FBD | Compile dataflow trực tiếp sang IR |
 | SCL từ SimaticML | Dựng lại text → parser M1 |

@@ -81,5 +81,32 @@ describe('header no-cache qua HTTP (server thật, webDistDir tạm)', () => {
     const asset = await fetch(`${server.url}assets/app.js`);
     expect(asset.status).toBe(200);
     expect(asset.headers.get('cache-control') ?? '').not.toContain('no-cache');
+
+    // P6.0.4 SPA fallback: deep-link/refresh route khung M6 trả
+    // index.html (thay OQ-057 — nay đã có URL routing thật).
+    for (const deep of ['p/hello-tags/dashboard', 'legacy/tags', 'env', 'duong-la']) {
+      const res = await fetch(`${server.url}${deep}`);
+      expect(res.status, deep).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/html');
+      expect(await res.text()).toContain('<title>vcs</title>');
+    }
+    // /api lạ + asset có đuôi file thiếu vẫn 404 tường minh (OQ-486).
+    const apiUnknown = await fetch(`${server.url}api/v1/khong-co`);
+    expect(apiUnknown.status).toBe(404);
+    const assetMissing = await fetch(`${server.url}assets/thieu.js`);
+    expect(assetMissing.status).toBe(404);
+    const postUnknown = await fetch(`${server.url}p/x/dashboard`, { method: 'POST' });
+    expect(postUnknown.status).toBe(404);
+  });
+});
+
+describe('TLS D-007 (ADR-0009)', () => {
+  it('cert/key cấu hình mà file không tồn tại → createServer ném nêu VCS_TLS_CERT, không rơi về HTTP', async () => {
+    await expect(
+      createServer(HELLO_TAGS, {
+        config: { port: 0, tlsCertPath: 'khong-ton-tai.pem', tlsKeyPath: 'khong-ton-tai-key.pem' },
+        silent: true,
+      }),
+    ).rejects.toThrow('VCS_TLS_CERT/VCS_TLS_KEY');
   });
 });

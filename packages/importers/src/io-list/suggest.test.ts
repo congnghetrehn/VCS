@@ -4,7 +4,13 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_NAMING_CONVENTION, type SignalKind } from '@vcs/schemas';
-import { defaultRegistry, motorDolModel, type EquipmentModel, type RoleDef } from '@vcs/plant';
+import {
+  defaultRegistry,
+  motorDolModel,
+  valveOnoffModel,
+  type EquipmentModel,
+  type RoleDef,
+} from '@vcs/plant';
 import { detectHeader } from './header-detect.js';
 import { suggestMapping } from './mapping.js';
 import { normalizeImport, type NormalizedSignal as NormalizedSignalType } from './normalize.js';
@@ -615,6 +621,61 @@ describe('assignRoles + equipmentConfidence', () => {
     ]);
   });
 
+  it('hòa điểm role đối nghịch không từ phân biệt → không gán (OQ-403): PON1 "Valve ON/OFF"', () => {
+    // Tính tay: token PON1 không khớp synonym nào; desc 'valve' khớp cả
+    // openCmd lẫn closeCmd (+0,2); kind DO khớp cả hai (+0,2) → hòa 0,40.
+    // Trước OQ-403 tie-break A–Z gán closeCmd (đóng thay vì mở).
+    const g = singleGroup([
+      mkInput({
+        tag: 'STE01_PON1',
+        kind: 'DO',
+        description: 'Valve ON/OFF',
+        equipmentColumn: 'STE01',
+        row: 1,
+      }),
+    ]);
+    const { assigned, unassigned, ambiguous } = assignRoles(g, valveOnoffModel);
+    expect(assigned).toEqual([]);
+    expect(unassigned.map((x) => x.input.tag)).toEqual(['STE01_PON1']);
+    expect(ambiguous).toHaveLength(1);
+    expect(ambiguous[0]?.roles).toEqual(['closeCmd', 'openCmd']);
+    expect(ambiguous[0]?.score).toBeCloseTo(0.4, 9);
+  });
+
+  it('W4: Y01/Y02 giống hệt nhau đều hòa → cả hai không gán (OQ-403)', () => {
+    const g = singleGroup([
+      mkInput({ tag: 'STE01_Y01_PON1', kind: 'DO', description: 'Valve ON/OFF', equipmentColumn: 'STE01', row: 1 }),
+      mkInput({ tag: 'STE01_Y02_PON1', kind: 'DO', description: 'Valve ON/OFF', equipmentColumn: 'STE01', row: 2 }),
+    ]);
+    const { assigned, ambiguous } = assignRoles(g, valveOnoffModel);
+    expect(assigned).toEqual([]);
+    expect(ambiguous.map((a) => a.signal.input.tag)).toEqual(['STE01_Y01_PON1', 'STE01_Y02_PON1']);
+  });
+
+  it('có từ phân biệt "open" → vẫn gán openCmd dù hòa điểm số (OQ-403)', () => {
+    // openCmd: keyword 'open' +0,2, kind +0,2 = 0,40; closeCmd: keyword
+    // 'valve' +0,2, kind +0,2 = 0,40 — hòa số nhưng bằng chứng khác nhau.
+    const g = singleGroup([
+      mkInput({ tag: 'STE01_PON1', kind: 'DO', description: 'Valve open', equipmentColumn: 'STE01', row: 1 }),
+    ]);
+    const { assigned, ambiguous } = assignRoles(g, valveOnoffModel);
+    expect(ambiguous).toEqual([]);
+    expect(assigned.map((a) => a.role)).toEqual(['openCmd']);
+  });
+
+  it('roleOverrides PON1→openCmd phá hòa: gán openCmd @1,0 (X-003 W1 không đổi, OQ-403)', () => {
+    const convention = {
+      ...DEFAULT_NAMING_CONVENTION,
+      roleOverrides: { PON1: 'openCmd' },
+    };
+    const g = singleGroup([
+      mkInput({ tag: 'STE01_PON1', kind: 'DO', description: 'Valve ON/OFF', equipmentColumn: 'STE01', row: 1 }),
+    ]);
+    const { assigned, ambiguous } = assignRoles(g, valveOnoffModel, convention);
+    expect(ambiguous).toEqual([]);
+    expect(assigned.map((a) => `${a.role}@${String(a.score)}`)).toEqual(['openCmd@1']);
+  });
+
   it('equipmentConfidence: 0.80/0.95/0.90/0.80 đúng Bảng 1–3 (eps OQ-361)', () => {
     expect(SUGGEST_EPS).toBe(1e-9);
     // Giá trị nằm ngay biên làm tròn IEEE754: điểm thô 0.5+0.4−0.3 =
@@ -755,6 +816,23 @@ describe('suggest()', () => {
     expect(s?.modelCandidates?.[1]?.score).toBeCloseTo(0.6, 9);
     expect(s?.signals.map((x) => x.role)).toEqual(['runCmd', 'runFb']);
     expect(r.unassignedTags.map((u) => u.tag)).toEqual(['CR99_M01_SPEED_REF']);
+  });
+
+  it('hòa điểm đối nghịch → unassigned kèm lý do hòa điểm/cần override (OQ-403)', () => {
+    const convention = {
+      ...DEFAULT_NAMING_CONVENTION,
+      equipmentCodeToModel: { ...DEFAULT_NAMING_CONVENTION.equipmentCodeToModel, STE: 'valve_onoff' },
+    };
+    const r = suggest(
+      [mkInput({ tag: 'STE01_PON1', kind: 'DO', description: 'Valve ON/OFF', equipmentColumn: 'STE01', row: 1 })],
+      convention,
+    );
+    expect(r.stats.assignedTags).toBe(0);
+    expect(r.unassignedTags).toHaveLength(1);
+    expect(r.unassignedTags[0]?.reasons.join(' ')).toContain('hòa điểm');
+    expect(r.unassignedTags[0]?.reasons.join(' ')).toContain('cần override');
+    expect(r.unassignedTags[0]?.reasons.join(' ')).toContain('openCmd');
+    expect(r.unassignedTags[0]?.reasons.join(' ')).toContain('closeCmd');
   });
 
   it('dup tag cùng điểm: row sau → "duplicate tag — role taken by row N"', () => {

@@ -29,7 +29,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -49,7 +49,7 @@ async function restartServer(): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      await fetch(`${BASE}/api/health`);
+      await fetch(`${BASE}/api/v1/env/health`);
     } catch {
       break;
     }
@@ -99,7 +99,7 @@ test('g2: luồng trọn §14 #8 — import variant → duyệt gợi ý → ch�
   // Timeout 120s: test dài theo bản chất (2 lần restart server + import 300 dòng).
   test.setTimeout(120_000);
     // 1. Wizard: import variant sạch 300 tag, 0 lỗi → commit OK.
-    await page.goto(BASE);
+    await page.goto(`${BASE}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-import').click();
     await page.getByTestId('import-file-input').setInputFiles(FIXTURE_XLSX);
@@ -130,7 +130,7 @@ test('g2: luồng trọn §14 #8 — import variant → duyệt gợi ý → ch�
 
     // 2. Restart để sim nhận tags mới (OQ-384), rồi duyệt gợi ý ở Designer.
     await restartServer();
-    await page.goto(BASE);
+    await page.goto(`${BASE}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     await page.getByTestId('nav-plant').click();
     await expect(page.getByTestId('designer-stats')).toHaveText(
@@ -148,7 +148,7 @@ test('g2: luồng trọn §14 #8 — import variant → duyệt gợi ý → ch�
     await expect(page.getByTestId('designer-apply-result')).toContainText('37');
     await expect(page.getByTestId('designer-apply-result')).toContainText('plant/equipment.yaml');
     await expect(page.getByTestId('designer-restart-banner')).toBeVisible();
-    const res = await fetch(`${BASE}/api/plant/equipment`);
+    const res = await fetch(`${BASE}/api/v1/plant/equipment`);
     const body = (await res.json()) as { equipment: Array<{ id: string }> };
     expect(body.equipment).toHaveLength(37);
     expect(body.equipment.map((e) => e.id)).toContain('CR01_FCV02');
@@ -156,7 +156,7 @@ test('g2: luồng trọn §14 #8 — import variant → duyệt gợi ý → ch�
 
     // 4. Restart lần 2 → Run → tiêm lỗi stuck CR01_FCV02 → quan sát 3 chỗ.
     await restartServer();
-    await page.goto(BASE);
+    await page.goto(`${BASE}/legacy/tags`);
     await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
     if ((await page.getByTestId('sim-state').textContent()) !== 'RUNNING') {
       await page.getByTestId('btn-run').click();

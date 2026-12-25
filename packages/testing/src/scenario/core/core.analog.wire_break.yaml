@@ -1,0 +1,19 @@
+kind: template
+id: core.analog.wire_break
+version: 1
+title: { vi: "Cảm biến analog đứt dây", en: "Analog sensor wire break" }
+description: { vi: "Preset wireBreak: raw về giá trị đứt dây 32767 để PLC nhận diện lỗi kênh đo.", en: "wireBreak preset: raw goes to wire-break value 32767 for channel diagnostics." }
+category: equipment/analog
+severity: major
+tags: [regression, fat]
+applicability:
+  models: [analog_sensor]
+  rolesRequired: [raw]
+  presetsRequired: [wireBreak]
+testTitle: "Cảm biến ${eq} — đứt dây"
+steps:
+  - { log: "Đứt dây ${eq}" }
+  - { inject: { equipment: "${eq}", preset: wireBreak } }
+  - expect:
+      - { within: "${responseWindowMs}", assert: "$${eq}.raw >= 32767", message: "AI.wire_break: raw đứt dây 32767" }
+teardown: [{ clearFault: all }]

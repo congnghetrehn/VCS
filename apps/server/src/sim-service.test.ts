@@ -170,6 +170,26 @@ describe('SimulationService — trạng thái và snapshot', () => {
     }
   });
 
+  it('pause khi IDLE/PAUSED + run khi RUNNING là no-op (OQ-040, T-OQ-019)', async () => {
+    const bundle = await makeBundle();
+    const service = new SimulationService(bundle, { now: () => 0 });
+    try {
+      expect(service.state).toBe('IDLE');
+      service.pause();
+      expect(service.state).toBe('IDLE');
+      expect(service.stepCount).toBe(0);
+      service.run();
+      service.run();
+      expect(service.state).toBe('RUNNING');
+      service.pause();
+      expect(service.state).toBe('PAUSED');
+      service.pause();
+      expect(service.state).toBe('PAUSED');
+    } finally {
+      service.stop();
+    }
+  });
+
   it('reset về IDLE/0 + xóa delta (OQ-035)', async () => {
     const bundle = await makeBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
@@ -213,13 +233,25 @@ describe('SimulationService — trạng thái và snapshot', () => {
 
   it("timeScale 'max': lát chạy tới hết ngân sách 8 ms (không lặp vô hạn)", async () => {
     const bundle = await makeBundle();
-    const nowMs = 0;
-    const service = new SimulationService(bundle, { now: () => nowMs });
+    // Ngân sách lát đo bằng wallNow tiêm vào: mỗi lần hỏi đồng hồ tiến
+    // 0,05 ms (mô phỏng một bước tốn 0,05 ms wall) → lát 8 ms chạy
+    // ~159 bước tất định. Trước đây test đo bằng Date.now thật nên số
+    // bước trong 8 ms phụ thuộc tải máy (89 bước khi suite song song —
+    // flake họ OQ-055); ngưỡng > 100 bước giữ nguyên.
+    let wallMs = 0;
+    const service = new SimulationService(bundle, {
+      now: () => 0,
+      wallNow: () => {
+        wallMs += 0.05;
+        return wallMs;
+      },
+    });
     try {
       service.run();
       service.setTimeScale('max');
       service.runSlice();
       expect(service.stepCount).toBeGreaterThan(100);
+      expect(service.stepCount).toBeLessThan(200);
       expect(service.state).toBe('RUNNING');
     } finally {
       service.stop();
@@ -717,7 +749,7 @@ describe('SimulationService — plant + hash (P2.4, OQ-318)', () => {
         target: { equipment: 'M01', fault: 'overload' },
         when: { at: 'now' },
       });
-      expect(ok).toEqual({ ok: true });
+      expect(ok).toEqual({ ok: true, id: 'F-0001' });
       // Inject xong chưa step → pending; step 1 lần → advance(0) kích hoạt.
       expect(service.plantSnapshot()?.equipment[0]?.faults[0]).toMatchObject({
         target: { equipment: 'M01', fault: 'overload' },
@@ -778,7 +810,7 @@ describe('SimulationService — plant + hash (P2.4, OQ-318)', () => {
     const bundle = await makeMotorBundle();
     const service = new SimulationService(bundle, { now: () => 0 });
     try {
-      expect(service.plantFaultPreset('M01', 'noRunFeedback')).toEqual({ ok: true });
+      expect(service.plantFaultPreset('M01', 'noRunFeedback')).toEqual({ ok: true, id: 'F-0001' });
       expect(service.plantSnapshot()?.equipment[0]?.faults[0]).toMatchObject({
         target: { equipment: 'M01', signal: 'runFb', type: 'stuck' },
         state: 'pending',

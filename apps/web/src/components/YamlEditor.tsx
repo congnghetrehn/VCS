@@ -1,5 +1,5 @@
 // YAML editor (P3.8, M3 §11.2, B75): Monaco + validate qua server
-// (debounce 600 ms, POST /api/ce/validate — web không import
+// (debounce 600 ms, POST /api/v1/ce/validate — web không import
 // `@vcs/testing` nên biểu thức chỉ kiểm ở server) + gợi ý tên tag /
 // thiết bị. Monaco nạp lười như PlcEditor; tải lỗi → textarea fallback
 // (vẫn validate + hiện diagnostics, không chặn sửa).
@@ -166,7 +166,7 @@ export function YamlEditor({
       ) : (
         <div
           ref={containerRef}
-          className="min-h-[240px] flex-1 border border-gray-300 dark:border-gray-700"
+          className="min-h-[240px] flex-1 border border-line"
           data-testid="yaml-monaco"
         />
       )}
@@ -184,7 +184,7 @@ export function YamlEditor({
       {hasErrors && (
         <ul>
           {errorDiagnostics.map((d, i) => (
-            <li key={i} className="text-red-700 dark:text-red-400">
+            <li key={i} className="text-err">
               {d.code}: {d.message}
             </li>
           ))}

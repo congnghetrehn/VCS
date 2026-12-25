@@ -1,0 +1,8 @@
+// Fixture tổng hợp PID_Compact (P6.2.2) — chưa mẫu TIA thật, xem README.md.
+DATA_BLOCK "PID1" "PID_Compact"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "PID1"(Setpoint := 50.0, PV := 40.0, Kp := 2.0, Ti := 2.0);
+END_ORGANIZATION_BLOCK

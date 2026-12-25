@@ -22,7 +22,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -77,9 +77,17 @@ test.afterAll(async () => {
 test('E2E comms: gateway running + endpoint, mapping, export CSV, verbose + stop/start', async ({
   page,
 }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
 
+  // Đồng bộ theo response mapping của đúng mb1: gateway mặc định được
+  // chọn là phần tử đầu danh sách, không nên để test phụ thuộc thứ tự
+  // API/mặc định chọn khi assert hàng mapping + export của mb1
+  // (flake CI PR #203 attempt 2: row BTN_START chưa hiện sau 10s).
+  const mappingMb1 = page.waitForResponse(
+    (resp) => resp.url().includes('/api/v1/comms/mapping/mb1') && resp.ok(),
+    { timeout: 20_000 },
+  );
   await page.getByTestId('nav-comms').click();
   await expect(page.getByTestId('comms-gateway-mb1')).toBeVisible();
   await expect(page.getByTestId('comms-gateway-ua1')).toBeVisible();
@@ -93,6 +101,9 @@ test('E2E comms: gateway running + endpoint, mapping, export CSV, verbose + stop
   await expect(page.getByTestId('comms-state-mb1')).toContainText('●');
   await expect(page.getByTestId('comms-state-ua1')).toContainText('●');
 
+  // Chọn tường minh mb1 rồi chờ mapping của nó về mới assert hàng.
+  await page.getByTestId('comms-state-mb1').click();
+  await mappingMb1;
   // Tab Mapping (mặc định): hàng BTN_START hiện, đếm đúng.
   await expect(page.getByTestId('comms-mapping-row-BTN_START')).toBeVisible();
   await expect(page.getByTestId('comms-mapping-count')).toContainText('/');

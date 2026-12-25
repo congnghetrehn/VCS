@@ -1,0 +1,155 @@
+// FB_Group — logic nhóm fixture group-line (P6.3.2, tổng hợp SoftPlc).
+// Dòng vật liệu A → B → C; khởi động ngược dòng C → B → A chờ feedback
+// từng bước (timeout 2 s/bước → fault chốt + abort dừng máy đã start);
+// dừng xuôi dòng A → B (trễ 1 s) → C (trễ 1 s). Trip overload: máy trip
+// + thượng nguồn dừng, hạ nguồn runOut, fault chốt cần reset rồi start.
+// E-stop dừng toàn bộ + chốt fault. Permissive khóa start.
+FUNCTION_BLOCK "FB_Group"
+VAR_INPUT
+  iStart : Bool;
+  iStop : Bool;
+  iReset : Bool;
+  iEstopOk : Bool;
+  iPermOk : Bool;
+  iFbA : Bool;
+  iFbB : Bool;
+  iFbC : Bool;
+  iOvlA : Bool;
+  iOvlB : Bool;
+  iOvlC : Bool;
+END_VAR
+VAR_OUTPUT
+  qRunA : Bool;
+  qRunB : Bool;
+  qRunC : Bool;
+  qFault : Bool;
+END_VAR
+VAR
+  sState : Int;
+  sStartEdge : R_TRIG;
+  sStopEdge : R_TRIG;
+  sResetEdge : R_TRIG;
+  sDelayC : TON;
+  sDelayB : TON;
+  sFbTimeoutC : TON;
+  sFbTimeoutB : TON;
+  sFbTimeoutA : TON;
+  sStopDelayB : TON;
+  sStopDelayC : TON;
+END_VAR
+BEGIN
+  #sStartEdge(CLK := #iStart);
+  #sStopEdge(CLK := #iStop);
+  #sResetEdge(CLK := #iReset);
+
+  // Timer bước: chờ feedback + trễ 300 ms giữa các bước start;
+  // timeout feedback 2 s; trễ dừng 1 s giữa các bước stop.
+  #sDelayC(IN := (#sState = 1) AND #iFbC, PT := T#300ms);
+  #sDelayB(IN := (#sState = 2) AND #iFbB, PT := T#300ms);
+  #sFbTimeoutC(IN := (#sState = 1) AND (NOT #iFbC), PT := T#2s);
+  #sFbTimeoutB(IN := (#sState = 2) AND (NOT #iFbB), PT := T#2s);
+  #sFbTimeoutA(IN := (#sState = 3) AND (NOT #iFbA), PT := T#2s);
+  #sStopDelayB(IN := #sState = 5, PT := T#1s);
+  #sStopDelayC(IN := #sState = 6, PT := T#1s);
+
+  // E-stop khi nhóm đang chạy/start: dừng toàn bộ + chốt fault (khôi
+  // phục phải reset rồi start). Idle + E-stop chưa đóng (lúc cấp nguồn,
+  // trước setup) không chốt fault — start vẫn bị khóa bởi iEstopOk.
+  IF (NOT #iEstopOk) AND (#sState <> 0) THEN
+    #qRunA := FALSE;
+    #qRunB := FALSE;
+    #qRunC := FALSE;
+    #qFault := TRUE;
+    #sState := 8;
+  END_IF;
+
+  // Reset chỉ khi E-stop đã khôi phục và overload đã hết.
+  IF #sResetEdge.Q AND #iEstopOk AND #iOvlA AND #iOvlB AND #iOvlC THEN
+    #qFault := FALSE;
+    IF #sState = 8 THEN
+      #sState := 0;
+    END_IF;
+  END_IF;
+
+  // Trip overload khi đang chạy: máy trip + thượng nguồn dừng,
+  // hạ nguồn giữ chạy (runOut), fault chốt.
+  IF #sState = 4 THEN
+    IF NOT #iOvlA THEN
+      #qRunA := FALSE;
+      #qFault := TRUE;
+      #sState := 8;
+    END_IF;
+    IF NOT #iOvlB THEN
+      #qRunA := FALSE;
+      #qRunB := FALSE;
+      #qFault := TRUE;
+      #sState := 8;
+    END_IF;
+    IF NOT #iOvlC THEN
+      #qRunA := FALSE;
+      #qRunB := FALSE;
+      #qRunC := FALSE;
+      #qFault := TRUE;
+      #sState := 8;
+    END_IF;
+  END_IF;
+
+  // Timeout feedback khi start: abort dừng máy đã start + chốt fault.
+  IF (#sState = 1) AND #sFbTimeoutC.Q THEN
+    #qRunA := FALSE;
+    #qRunB := FALSE;
+    #qRunC := FALSE;
+    #qFault := TRUE;
+    #sState := 8;
+  END_IF;
+  IF (#sState = 2) AND #sFbTimeoutB.Q THEN
+    #qRunA := FALSE;
+    #qRunB := FALSE;
+    #qRunC := FALSE;
+    #qFault := TRUE;
+    #sState := 8;
+  END_IF;
+  IF (#sState = 3) AND #sFbTimeoutA.Q THEN
+    #qRunA := FALSE;
+    #qRunB := FALSE;
+    #qRunC := FALSE;
+    #qFault := TRUE;
+    #sState := 8;
+  END_IF;
+
+  // Start nhóm: permissive + E-stop OK + không fault + đang idle.
+  IF #sStartEdge.Q AND #iEstopOk AND #iPermOk AND (NOT #qFault) AND (#sState = 0) THEN
+    #qRunC := TRUE;
+    #sState := 1;
+  END_IF;
+
+  // Tiến bước start theo feedback.
+  IF (#sState = 1) AND #sDelayC.Q THEN
+    #qRunB := TRUE;
+    #sState := 2;
+  END_IF;
+  IF (#sState = 2) AND #sDelayB.Q THEN
+    #qRunA := TRUE;
+    #sState := 3;
+  END_IF;
+  IF (#sState = 3) AND #iFbA THEN
+    #sState := 4;
+  END_IF;
+
+  // Stop nhóm xuôi dòng A → B (1 s) → C (1 s).
+  IF #sStopEdge.Q AND (#sState = 4) THEN
+    #qRunA := FALSE;
+    #sState := 5;
+  END_IF;
+  IF (#sState = 5) AND #sStopDelayB.Q THEN
+    #qRunB := FALSE;
+    #sState := 6;
+  END_IF;
+  IF (#sState = 6) AND #sStopDelayC.Q THEN
+    #qRunC := FALSE;
+    #sState := 7;
+  END_IF;
+  IF (#sState = 7) AND (NOT #iFbC) THEN
+    #sState := 0;
+  END_IF;
+END_FUNCTION_BLOCK

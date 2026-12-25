@@ -25,11 +25,13 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { ExternalAdapterBase } from '@vcs/comms';
 import { createSimulation, type SimulationBundle } from '@vcs/kernel';
 import { defaultRegistry } from '@vcs/plant';
 import { globToRegExp, loadProject, nodeFS } from '@vcs/project';
 import { formatDiagnostic, hasErrors } from '@vcs/schemas';
-import { loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
+import { attachAlarmEngine, loadPlcProgram, plcExtension, startPlcControllers } from '@vcs/server';
+import { openCliRunStore } from './verify.js';
 import {
   buildCeResultMatrix,
   buildReportHtml,
@@ -62,6 +64,7 @@ import { VERSION } from './version.js';
 export interface TestCommandOptions {
   tag?: string;
   grep?: string;
+  ids?: string;
   requirement?: string;
   onlyGenerated?: boolean;
   onlyManual?: boolean;
@@ -186,9 +189,18 @@ export function createProjectSimulationFactory(
   model: Awaited<ReturnType<typeof loadProject>>,
 ): SimulationFactory {
   let bundlePromise: Promise<SimulationBundle> | undefined;
+  let bundle: SimulationBundle | undefined;
   let host: TestHost | undefined;
   return {
     name: `project:${dir}`,
+    // OQ-413 điểm 14: dừng adapter ngoài sau lần chạy (như `vcs run`)
+    // để vòng nền timer thật không giữ event loop làm CLI treo.
+    dispose: async () => {
+      if (bundle === undefined) return;
+      for (const c of bundle.controllers) {
+        if (c instanceof ExternalAdapterBase) await c.stop();
+      }
+    },
     createHost: async ({ seed }) => {
       if (host !== undefined) return host;
       if (bundlePromise === undefined) {
@@ -201,25 +213,28 @@ export function createProjectSimulationFactory(
               `không nạp được chương trình PLC: ${plc.diagnostics.map((d) => formatDiagnostic(d)).join('; ')}`,
             );
           }
-          const bundle = await createSimulation(project, {
+          const created = await createSimulation(project, {
             extensions:
               plc !== null ? [...CLI_EXTENSIONS, plcExtension(plc.program)] : [...CLI_EXTENSIONS],
           });
-          startPlcControllers(bundle);
-          return bundle;
+          bundle = created;
+          // Alarm engine như phiên live để @ALM chạy trong test (P6.4.2).
+          await attachAlarmEngine(created, dir, project.catalog.all(), project.plant ?? []);
+          startPlcControllers(created);
+          return created;
         })();
       }
-      const bundle = await bundlePromise;
+      const loadedBundle = await bundlePromise;
       const obsTypes: Record<string, ExprType> = {};
-      for (const eq of bundle.project.plant ?? []) {
+      for (const eq of loadedBundle.project.plant ?? []) {
         const def = defaultRegistry.get(eq.model);
         if (def === undefined) continue;
         for (const o of def.observables) {
           obsTypes[`${eq.id}.${o.key}`] = obsTypeOfKey(o.key);
         }
       }
-      const resolver = createHostResolver(bundle, obsTypes);
-      host = new OrchestratorTestHost(bundle, { resolver });
+      const resolver = createHostResolver(loadedBundle, obsTypes);
+      host = new OrchestratorTestHost(loadedBundle, { resolver });
       return host;
     },
   };
@@ -378,6 +393,14 @@ export async function testCommand(
     run = await runner.runSuiteAsync(programs, {
       ...(opts.tag !== undefined ? { tag: opts.tag } : {}),
       ...(opts.grep !== undefined ? { grep: opts.grep } : {}),
+      ...(opts.ids !== undefined
+        ? {
+            testIds: opts.ids
+              .split(',')
+              .map((x) => x.trim())
+              .filter((x) => x !== ''),
+          }
+        : {}),
       ...(opts.requirement !== undefined ? { requirement: opts.requirement } : {}),
       ...(opts.onlyGenerated === true ? { onlyGenerated: true } : {}),
       ...(opts.onlyManual === true ? { onlyManual: true } : {}),
@@ -409,6 +432,28 @@ export async function testCommand(
     }
   } catch {
     // Không có file normalized → bỏ qua.
+  }
+
+  // P6.3.5: persist run chính thức vào RunStore (source=cli). Lỗi ghi
+  // là lỗi ồn ào exit 3 — không để run biến mất im lặng.
+  try {
+    const opened = await openCliRunStore(dir);
+    try {
+      const persisted = await opened.runStore.persistResult(run, {
+        actor: operator ?? 'cli',
+        role: 'engineer',
+        source: 'cli',
+        selection: { files: files.map((f) => relative(dir, f).split(sep).join('/')) },
+      });
+      console.log(`run: ${persisted.id} (RunStore)`);
+    } finally {
+      opened.close();
+    }
+  } catch (err) {
+    console.error(
+      `VF-E014: không persist được run vào RunStore: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    return 3;
   }
 
   // --- In tóm tắt ---

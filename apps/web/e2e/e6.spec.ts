@@ -16,7 +16,7 @@ async function waitForHealth(timeoutMs = 30_000): Promise<void> {
   const start = Date.now();
   for (;;) {
     try {
-      const res = await fetch(`${BASE}/api/health`);
+      const res = await fetch(`${BASE}/api/v1/env/health`);
       if (res.ok) return;
     } catch {
       // Chưa lên — thử lại.
@@ -50,7 +50,7 @@ async function getWatchValue(page: Page, ref: string): Promise<string> {
 }
 
 test('E6: PLC Workspace — mở OB1, Build OK, Watch + force input → RUN_CMD TRUE', async ({ page }) => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/legacy/tags`);
   await expect(page.getByTestId('connection-badge')).toHaveText('Đã kết nối');
   // SimBar có thống kê PLC (scan/fault) khi project có plc/.
   await expect(page.getByTestId('plc-stats')).toBeVisible();

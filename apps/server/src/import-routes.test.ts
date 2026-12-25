@@ -55,7 +55,7 @@ async function createSession(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const res = await app.inject({
     method: 'POST',
-    url: '/api/import/session',
+    url: '/api/v1/import/session',
     payload: { filename, contentBase64 },
   });
   return { status: res.statusCode, body: res.json<Record<string, unknown>>() };
@@ -65,7 +65,7 @@ async function createSession(
 async function fixtureSession(app: FastifyInstance): Promise<string> {
   const { body } = await createSession(app, 'io-list-300.xlsx', xlsxB64);
   const id = body['sessionId'] as string;
-  const sheet = await app.inject({ method: 'POST', url: `/api/import/session/${id}/sheet`, payload: {} });
+  const sheet = await app.inject({ method: 'POST', url: `/api/v1/import/session/${id}/sheet`, payload: {} });
   expect(sheet.statusCode).toBe(200);
   return id;
 }
@@ -79,7 +79,7 @@ async function postJson(
   return { status: res.statusCode, body: res.json<Record<string, unknown>>() };
 }
 
-describe('POST /api/import/session (OQ-382/383)', () => {
+describe('POST /api/v1/import/session (OQ-382/383)', () => {
   it('XLSX fixture → 200, 2 sheet, detectedSheet = sheet đầu', async () => {
     const { app } = await makeApp();
     const { status, body } = await createSession(app, 'io-list-300.xlsx', xlsxB64);
@@ -172,7 +172,7 @@ describe('GET/POST sheet + DELETE (OQ-382)', () => {
     const { app } = await makeApp();
     const { body } = await createSession(app, 'io-list-300.xlsx', xlsxB64);
     const id = body['sessionId'] as string;
-    const res = await app.inject({ method: 'POST', url: `/api/import/session/${id}/sheet`, payload: {} });
+    const res = await app.inject({ method: 'POST', url: `/api/v1/import/session/${id}/sheet`, payload: {} });
     expect(res.statusCode).toBe(200);
     const sheet = res.json<Record<string, unknown>>();
     expect(sheet['sheet']).toBe('IO List');
@@ -193,17 +193,15 @@ describe('GET/POST sheet + DELETE (OQ-382)', () => {
     ]);
     expect((sheet['preview50'] as unknown[]).length).toBe(50);
     expect(sheet['totalRows']).toBe(300);
-    // GET session thấy sheet + headerRow đã lưu.
-    const got = await app.inject({ method: 'GET', url: `/api/import/session/${id}` });
-    expect(got.statusCode).toBe(200);
-    expect((got.json<Record<string, unknown>>())['headerRow']).toBe(6);
+    // P6.1.1: GET session đã xóa (không client); sheet response đã nêu headerRow.
+    expect(sheet['headerRow']).toBe(6);
   });
 
   it('CSV: sheet → headerRow 6, preview50 = 50, totalRows 300', async () => {
     const { app } = await makeApp();
     const { body } = await createSession(app, 'io-list-300.csv', csvB64);
     const id = body['sessionId'] as string;
-    const res = await app.inject({ method: 'POST', url: `/api/import/session/${id}/sheet`, payload: {} });
+    const res = await app.inject({ method: 'POST', url: `/api/v1/import/session/${id}/sheet`, payload: {} });
     expect(res.statusCode).toBe(200);
     const sheet = res.json<Record<string, unknown>>();
     expect(sheet['sheet']).toBeNull();
@@ -218,7 +216,7 @@ describe('GET/POST sheet + DELETE (OQ-382)', () => {
     const id = body['sessionId'] as string;
     const res = await app.inject({
       method: 'POST',
-      url: `/api/import/session/${id}/sheet`,
+      url: `/api/v1/import/session/${id}/sheet`,
       payload: { sheet: 'Cover' },
     });
     expect(res.statusCode).toBe(200);
@@ -229,20 +227,19 @@ describe('GET/POST sheet + DELETE (OQ-382)', () => {
     expect((sheet['preview50'] as unknown[]).length).toBe(3);
   });
 
-  it('sheet không có → 400; session không có → 410 (GET/POST/DELETE)', async () => {
+  it('sheet không có → 400; session không có → 410 (POST/DELETE)', async () => {
     const { app } = await makeApp();
     const { body } = await createSession(app, 'io-list-300.xlsx', xlsxB64);
     const id = body['sessionId'] as string;
     const bad = await app.inject({
       method: 'POST',
-      url: `/api/import/session/${id}/sheet`,
+      url: `/api/v1/import/session/${id}/sheet`,
       payload: { sheet: 'KhongCo' },
     });
     expect(bad.statusCode).toBe(400);
     for (const [method, url] of [
-      ['GET', '/api/import/session/khong-co'],
-      ['POST', '/api/import/session/khong-co/sheet'],
-      ['DELETE', '/api/import/session/khong-co'],
+      ['POST', '/api/v1/import/session/khong-co/sheet'],
+      ['DELETE', '/api/v1/import/session/khong-co'],
     ] as const) {
       const res = await app.inject({ method, url, payload: {} });
       expect(res.statusCode).toBe(410);
@@ -250,21 +247,21 @@ describe('GET/POST sheet + DELETE (OQ-382)', () => {
     }
   });
 
-  it('DELETE xong → GET 410; session hết hạn (đồng hồ giả +31 phút) → 410', async () => {
+  it('DELETE xong → POST sheet 410; session hết hạn (đồng hồ giả +31 phút) → 410', async () => {
     let now = 0;
     const { app } = await makeApp(() => now);
     const { body } = await createSession(app, 'io-list-300.csv', csvB64);
     const id = body['sessionId'] as string;
-    const del = await app.inject({ method: 'DELETE', url: `/api/import/session/${id}` });
+    const del = await app.inject({ method: 'DELETE', url: `/api/v1/import/session/${id}` });
     expect(del.statusCode).toBe(200);
     expect((del.json<Record<string, unknown>>())['ok']).toBe(true);
-    const gone = await app.inject({ method: 'GET', url: `/api/import/session/${id}` });
+    const gone = await app.inject({ method: 'POST', url: `/api/v1/import/session/${id}/sheet`, payload: {} });
     expect(gone.statusCode).toBe(410);
 
     const second = await createSession(app, 'io-list-300.csv', csvB64);
     const id2 = second.body['sessionId'] as string;
     now = 31 * 60 * 1000;
-    const expired = await app.inject({ method: 'GET', url: `/api/import/session/${id2}` });
+    const expired = await app.inject({ method: 'POST', url: `/api/v1/import/session/${id2}/sheet`, payload: {} });
     expect(expired.statusCode).toBe(410);
   });
 });
@@ -274,7 +271,7 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);
     const id = await fixtureSession(app);
-    const { status, body } = await postJson(app, `/api/import/session/${id}/mapping`, {});
+    const { status, body } = await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
     expect(status).toBe(200);
     const mapping = body['mapping'] as Record<string, string>;
     expect(mapping['tag']).toBe('Tag Name');
@@ -290,17 +287,17 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);
     const id = await fixtureSession(app);
-    const ok = await postJson(app, `/api/import/session/${id}/mapping`, {
+    const ok = await postJson(app, `/api/v1/import/session/${id}/mapping`, {
       mapping: { tag: 'Tag Name', address: 'Address' },
     });
     expect(ok.status).toBe(200);
     expect((ok.body['mapping'] as Record<string, string>)['tag']).toBe('Tag Name');
     expect(ok.body['totalRows']).toBe(300);
-    const badField = await postJson(app, `/api/import/session/${id}/mapping`, {
+    const badField = await postJson(app, `/api/v1/import/session/${id}/mapping`, {
       mapping: { khongCo: 'Tag Name' },
     });
     expect(badField.status).toBe(400);
-    const badCol = await postJson(app, `/api/import/session/${id}/mapping`, {
+    const badCol = await postJson(app, `/api/v1/import/session/${id}/mapping`, {
       mapping: { tag: 'Cot Khong Co' },
     });
     expect(badCol.status).toBe(400);
@@ -310,11 +307,11 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);
     const id = await fixtureSession(app);
-    const early = await postJson(app, `/api/import/session/${id}/validate`, {});
+    const early = await postJson(app, `/api/v1/import/session/${id}/validate`, {});
     expect(early.status).toBe(400);
-    const mapped = await postJson(app, `/api/import/session/${id}/mapping`, {});
+    const mapped = await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
     expect(mapped.status).toBe(200);
-    const { status, body } = await postJson(app, `/api/import/session/${id}/validate`, {});
+    const { status, body } = await postJson(app, `/api/v1/import/session/${id}/validate`, {});
     expect(status).toBe(200);
     const stats = body['stats'] as Record<string, unknown>;
     expect(stats['errors']).toBe(18);
@@ -339,20 +336,20 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     ].join('\n');
     const { body } = await createSession(app, 'dirty.csv', Buffer.from(csv, 'utf8').toString('base64'));
     const id = body['sessionId'] as string;
-    await postJson(app, `/api/import/session/${id}/sheet`, {});
-    await postJson(app, `/api/import/session/${id}/mapping`, {});
-    const validated = await postJson(app, `/api/import/session/${id}/validate`, {});
+    await postJson(app, `/api/v1/import/session/${id}/sheet`, {});
+    await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
+    const validated = await postJson(app, `/api/v1/import/session/${id}/validate`, {});
     expect(validated.status).toBe(200);
     const diags = validated.body['diagnostics'] as Array<{ code: string; line?: number }>;
     const w002 = diags.filter((d) => d.code === 'IO-W002');
     expect(w002).toHaveLength(1);
     expect(w002[0]?.line).toBe(2);
     const warningsBefore = (validated.body['stats'] as Record<string, number>)['warnings'] ?? 0;
-    const wrongCode = await postJson(app, `/api/import/session/${id}/quickfix`, { row: 2, code: 'IO-W030' });
+    const wrongCode = await postJson(app, `/api/v1/import/session/${id}/quickfix`, { row: 2, code: 'IO-W030' });
     expect(wrongCode.status).toBe(400);
-    const wrongRow = await postJson(app, `/api/import/session/${id}/quickfix`, { row: 3, code: 'IO-W002' });
+    const wrongRow = await postJson(app, `/api/v1/import/session/${id}/quickfix`, { row: 3, code: 'IO-W002' });
     expect(wrongRow.status).toBe(400);
-    const fixed = await postJson(app, `/api/import/session/${id}/quickfix`, { row: 2, code: 'IO-W002' });
+    const fixed = await postJson(app, `/api/v1/import/session/${id}/quickfix`, { row: 2, code: 'IO-W002' });
     expect(fixed.status).toBe(200);
     const diags2 = fixed.body['diagnostics'] as Array<{ code: string; line?: number }>;
     expect(diags2.some((d) => d.code === 'IO-W002' && d.line === 2)).toBe(false);
@@ -372,9 +369,9 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     ].join('\n');
     const { body } = await createSession(app, 'dirty-group.csv', Buffer.from(csv, 'utf8').toString('base64'));
     const id = body['sessionId'] as string;
-    await postJson(app, `/api/import/session/${id}/sheet`, {});
-    await postJson(app, `/api/import/session/${id}/mapping`, {});
-    const validated = await postJson(app, `/api/import/session/${id}/validate`, {});
+    await postJson(app, `/api/v1/import/session/${id}/sheet`, {});
+    await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
+    const validated = await postJson(app, `/api/v1/import/session/${id}/validate`, {});
     expect(validated.status).toBe(200);
     const diags = validated.body['diagnostics'] as Array<{
       code: string;
@@ -387,7 +384,7 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     expect(w002[0]?.related).toHaveLength(3);
     const warningsBefore = (validated.body['stats'] as Record<string, number>)['warnings'] ?? 0;
     // Chấp nhận dòng GIỮA nhóm (dòng 3) → cả nhóm được chấp nhận.
-    const fixed = await postJson(app, `/api/import/session/${id}/quickfix`, { row: 3, code: 'IO-W002' });
+    const fixed = await postJson(app, `/api/v1/import/session/${id}/quickfix`, { row: 3, code: 'IO-W002' });
     expect(fixed.status).toBe(200);
     const diags2 = fixed.body['diagnostics'] as Array<{ code: string }>;
     expect(diags2.some((d) => d.code === 'IO-W002')).toBe(false);
@@ -399,9 +396,9 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);
     const id = await fixtureSession(app);
-    await postJson(app, `/api/import/session/${id}/mapping`, {});
-    await postJson(app, `/api/import/session/${id}/validate`, {});
-    const { status, body } = await postJson(app, `/api/import/session/${id}/diff`, {});
+    await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
+    await postJson(app, `/api/v1/import/session/${id}/validate`, {});
+    const { status, body } = await postJson(app, `/api/v1/import/session/${id}/diff`, {});
     expect(status).toBe(200);
     expect((body['added'] as unknown[]).length).toBe(300);
     expect((body['removed'] as unknown[]).length).toBe(8);
@@ -412,11 +409,11 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     const dir = await makeTempProject();
     const { app } = await makeApp(undefined, dir);
     const id = await fixtureSession(app);
-    await postJson(app, `/api/import/session/${id}/mapping`, {});
-    await postJson(app, `/api/import/session/${id}/validate`, {});
-    await postJson(app, `/api/import/session/${id}/diff`, {});
+    await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
+    await postJson(app, `/api/v1/import/session/${id}/validate`, {});
+    await postJson(app, `/api/v1/import/session/${id}/diff`, {});
     const tagsBefore = await readFile(join(dir, 'tags', 'tags.yaml'), 'utf8');
-    const { status, body } = await postJson(app, `/api/import/session/${id}/commit`, {});
+    const { status, body } = await postJson(app, `/api/v1/import/session/${id}/commit`, {});
     expect(status).toBe(400);
     expect(body['error']).toMatch(/18 lỗi/);
     expect(await readFile(join(dir, 'tags', 'tags.yaml'), 'utf8')).toBe(tagsBefore);
@@ -432,16 +429,16 @@ describe('mapping → validate → quickfix → diff → commit (P2.8 commit 4)'
     ].join('\n');
     const { body } = await createSession(app, 'clean.csv', Buffer.from(csv, 'utf8').toString('base64'));
     const id = body['sessionId'] as string;
-    await postJson(app, `/api/import/session/${id}/sheet`, {});
-    const mapped = await postJson(app, `/api/import/session/${id}/mapping`, {});
+    await postJson(app, `/api/v1/import/session/${id}/sheet`, {});
+    const mapped = await postJson(app, `/api/v1/import/session/${id}/mapping`, {});
     expect(mapped.status).toBe(200);
-    const validated = await postJson(app, `/api/import/session/${id}/validate`, {});
+    const validated = await postJson(app, `/api/v1/import/session/${id}/validate`, {});
     expect(validated.status).toBe(200);
     expect((validated.body['stats'] as Record<string, number>)['errors']).toBe(0);
-    const diffed = await postJson(app, `/api/import/session/${id}/diff`, {});
+    const diffed = await postJson(app, `/api/v1/import/session/${id}/diff`, {});
     expect(diffed.status).toBe(200);
     expect((diffed.body['added'] as unknown[]).length).toBe(2);
-    const { status, body: commitBody } = await postJson(app, `/api/import/session/${id}/commit`, {});
+    const { status, body: commitBody } = await postJson(app, `/api/v1/import/session/${id}/commit`, {});
     expect(status).toBe(200);
     expect((commitBody['commit'] as Record<string, unknown>)['applied']).toBe(true);
     const files = commitBody['filesWritten'] as string[];

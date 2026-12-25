@@ -1,0 +1,108 @@
+// Binding React cho router tự viết — @vcs/web (P6.0.4 Q1=A).
+// useRoute() đọc match hiện tại qua useSyncExternalStore; Link chặn
+// click thường (giữ Ctrl/Cmd/middle-click mở tab mới như link thật);
+// LazyView hiện skeleton khi nạp, lỗi tường minh + nút thử lại.
+
+import {
+  useEffect,
+  useSyncExternalStore,
+  type AnchorHTMLAttributes,
+  type ComponentType,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import {
+  focusRouteHeading,
+  type LazyLoader,
+  type ParsedLocation,
+  type RouteDefCore,
+  type RouteMatch,
+  type Router,
+} from './router-core.js';
+
+export interface RouteSnapshot<R extends RouteDefCore> {
+  location: ParsedLocation;
+  match: RouteMatch<R> | null;
+  /** Khóa URL hiện tại (đổi mỗi lần điều hướng). */
+  key: string;
+}
+
+/** Đọc location+match hiện tại; render lại khi router đổi. */
+export function useRoute<R extends RouteDefCore>(router: Router<R>): RouteSnapshot<R> {
+  const key = useSyncExternalStore(
+    (fn) => router.subscribe(fn),
+    () => `${router.location.pathname}${router.location.search}${router.location.hash}`,
+  );
+  return { location: router.location, match: router.match, key };
+}
+
+/** Đưa focus tới tiêu đề route sau mỗi lần pathname đổi (không chạy lần đầu). */
+export function useRouteFocus(pathname: string): void {
+  useEffect(() => {
+    focusRouteHeading(document);
+  }, [pathname]);
+}
+
+export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  router: Router<RouteDefCore>;
+  to: string;
+  replace?: boolean;
+  children: ReactNode;
+}
+
+export function Link({ router, to, replace, onClick, children, ...rest }: LinkProps) {
+  const handle = (e: MouseEvent<HTMLAnchorElement>): void => {
+    onClick?.(e);
+    if (e.defaultPrevented) return;
+    // Giữ hành vi link thật: tab mới/cửa sổ mới/tải xuống không chặn.
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    void router.navigate(to, replace === true ? { replace: true } : undefined);
+  };
+  return (
+    <a href={to} onClick={handle} {...rest}>
+      {children}
+    </a>
+  );
+}
+
+export interface LazyViewProps<P extends object> {
+  loader: LazyLoader<{ default: ComponentType<P> }>;
+  props: P;
+  /** Nội dung skeleton khi đang nạp. */
+  fallback: ReactNode;
+  /** Hiện lỗi nạp + nút thử lại (nhãn do caller dịch i18n). */
+  renderError: (error: Error, retry: () => void) => ReactNode;
+}
+
+/** Render component nạp lười với đủ trạng thái tải/lỗi/dữ liệu. */
+export function LazyView<P extends object>({
+  loader,
+  props,
+  fallback,
+  renderError,
+}: LazyViewProps<P>) {
+  const state = useSyncExternalStore(
+    (fn) => loader.subscribe(fn),
+    () => loader.state,
+  );
+  useEffect(() => {
+    if (loader.state.status === 'idle') {
+      void loader.load().catch(() => undefined);
+    }
+  }, [loader]);
+  if (state.status === 'ready') {
+    const View = state.value.default;
+    return <View {...props} />;
+  }
+  if (state.status === 'error') {
+    return (
+      <>
+        {renderError(state.error, () => {
+          void loader.retry().catch(() => undefined);
+        })}
+      </>
+    );
+  }
+  return <>{fallback}</>;
+}

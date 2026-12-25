@@ -9,13 +9,36 @@ import type { SignalFaultType, SignalKind } from '@vcs/schemas';
 /** Một role của model: kênh I/O mà model đọc (cmd) hoặc ghi (emit). */
 export interface RoleDef {
   role: string;
-  kind: SignalKind;
+  /** DI/DO/AI/AO = kênh plant; MEM = role giao diện lệnh HMI (P6.4.5,
+   *  M6 §10.4) — tag bộ nhớ M/DB do PLC tự đọc, engine không tạo kênh. */
+  kind: SignalKind | 'MEM';
   dataType: 'Bool' | 'Int' | 'Real';
   unit?: string;
   optional?: boolean;
   description: string;
   synonyms: string[];
   descKeywords: string[];
+}
+
+const MEM_ROLE_DEFS: Readonly<Record<string, { dataType: 'Bool' | 'Real'; description: string }>> = {
+  hmiStart: { dataType: 'Bool', description: 'Lệnh khởi động/mở từ faceplate HMI (MEM, PLC tự đọc)' },
+  hmiStop: { dataType: 'Bool', description: 'Lệnh dừng/đóng từ faceplate HMI (MEM, PLC tự đọc)' },
+  hmiAuto: { dataType: 'Bool', description: 'Chuyển Auto từ faceplate HMI (MEM, PLC tự đọc)' },
+  hmiMan: { dataType: 'Bool', description: 'Chuyển Man từ faceplate HMI (MEM, PLC tự đọc)' },
+  hmiReset: { dataType: 'Bool', description: 'Reset lỗi từ faceplate HMI (MEM, PLC tự đọc)' },
+  hmiSetpoint: { dataType: 'Real', description: 'Điểm đặt từ faceplate HMI (MEM, PLC tự đọc)' },
+};
+
+/** Role MEM optional cho model có faceplate (P6.4.5 Q2=A). */
+export function memRoles(...names: string[]): RoleDef[] {
+  return names.map((role) => {
+    const def = MEM_ROLE_DEFS[role];
+    if (def === undefined) throw new Error(`memRoles: role MEM '${role}' không thuộc bộ lõi hmiStart/hmiStop/hmiAuto/hmiMan/hmiReset/hmiSetpoint`);
+    return {
+      role, kind: 'MEM' as const, dataType: def.dataType, optional: true,
+      description: def.description, synonyms: [], descKeywords: [],
+    };
+  });
 }
 
 /** Một observable: giá trị nội bộ model công bố cho link/source. */

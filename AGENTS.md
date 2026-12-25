@@ -25,9 +25,10 @@ pnpm vcs <lệnh> ...          # CLI chạy từ source (tsx)
 dotnet test tools/...        # chỉ khi có .NET SDK (Windows)
 ```
 **Gate trước khi báo xong:** `lint && typecheck && depcheck && test && review:cheats` (+ `test:integration`, `test:e2e`, `bench` nếu prompt yêu cầu). Phải **chạy thật và dán kết quả**, không suy đoán.
+**Cấm tạo symlink tay trong `node_modules`** (docs/open-questions.md/OQ-012, quyết 2026-12-17): gate local chỉ tin khi link do pnpm tạo; nghi ngờ linking thì kiểm bằng bản sao sạch + `pnpm install --frozen-lockfile`/CI, không vá link bằng tay.
 
 ## 3. Cấu trúc và phụ thuộc (ép bằng dependency-cruiser)
-`schemas` ← `kernel`, `project`, `expr` ← `runtime-iec`, `plant`, `comms`, `hmi` ← `vendor-siemens`, `importers`, `testing` ← `apps/{server,cli}`; `apps/web` chỉ import `schemas`, `expr`, `hmi`. Chi tiết: M0 §3.5 và `docs/AMENDMENTS.md`. Package nội bộ **JIT** (`exports` → `src/index.ts`); cấm import xuyên package bằng đường dẫn tương đối.
+`schemas` ← `kernel`, `project`, `expr` ← `runtime-iec`, `plant`, `comms`, `hmi` ← `vendor-siemens`, `importers`, `testing` ← `apps/{server,cli}`; `apps/web` chỉ import `schemas`, `expr`, `hmi`. Chi tiết: M0 §3.5 và `docs/AMENDMENTS.md`. Package nội bộ **JIT** (`exports` → `src/index.ts`); cấm import xuyên package bằng đường dẫn tương đối và cấm import sâu `@vcs/<pkg>/<sub>` ngoài exports (`@vcs/kernel/demo`, `@vcs/expr/test-fixtures`) — ép bằng `review:cheats` rule `deep-cross-package-import` (OQ-006).
 
 ## 4. Bất biến lõi (vi phạm = lỗi nghiêm trọng)
 **Thời gian và bước mô phỏng**
@@ -48,6 +49,7 @@ dotnet test tools/...        # chỉ khi có .NET SDK (Windows)
 **Test (M3)**: file sinh tự động (`tests/generated/**`) không sửa tay; cell không bind được = `UNBOUND` có lý do (không bỏ qua im lặng); báo cáo HTML tất định theo từng byte.
 **Comms/HMI (M4)**: adapter ngoài có `step()` đồng bộ + cache + vòng nền; ghi từ SCADA đi qua `TagBroker`; SVG symbol qua **sanitizer allowlist**; nút `momentary` luôn nhả; bí mật qua biến môi trường, không vào log.
 **PLCSIM/S7/SimaticML (M5)**: DLL Siemens và dữ liệu dự án khách hàng **không** vào repo; importer **không bịa** cấu trúc XML (dựa XSD + mẫu thật); S7 server ghi một phần tag = từ chối cả yêu cầu; lockstep không dùng đồng hồ thật.
+**Webapp/FAT (M6, chủ sản phẩm duyệt 2026-12-19 — docs/OWNER-INBOX.md/D-020, docs/AMENDMENTS.md/F):** (i) kết quả FAT, chữ ký, baseline đã khóa và audit log là **chỉ-thêm (append-only)** — không sửa, không xóa; muốn khác thì tạo phiên bản/deviation/waiver có vết; (ii) **định nghĩa** (YAML/JSON dự án) nằm ở file/git, **kết quả/bằng chứng** nằm ở DB + artifact trong `.vcs/` (gitignore), xuất ra ngoài qua **gói FAT/gói dự án** có hash kiểm được; (iii) alarm, chấm điểm huấn luyện và mô hình quá trình dùng **sim time**, không dùng wall clock (wall time chỉ gắn nhãn hiển thị/audit). Lint tất định theo docs/AMENDMENTS.md/F12 áp dụng khi tạo package mới (`alarms`, `process`, `training`, `analysis` không dùng thời gian/ngẫu nhiên thật; `apps/*`, `store`, `report` phần metadata được phép) — cấu hình lint thêm cùng lúc tạo package, không tạo package rỗng trước.
 
 ## 5. Quy tắc code
 - TypeScript strict (`noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`); ESM. **Không `any`** (trừ ranh giới I/O đã validate bằng zod, có `// boundary:` giải thích). Không `@ts-ignore`, không `eslint-disable` (nếu bắt buộc: ADR + allow-list).

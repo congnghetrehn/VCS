@@ -5,6 +5,7 @@
     "@vcs/schemas": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.0",
     "@types/node": "24.19.2",
@@ -38,7 +39,7 @@
     "yaml": "2.9.1"
   },
   "engines": {
-    "node": ">=20.11",
+    "node": ">=22",
     "pnpm": ">=10"
   },
   "license": "UNLICENSED",
@@ -57,7 +58,7 @@
     "format": "prettier --write .",
     "gen:io-fixture": "tsx scripts/gen-io-fixture.ts",
     "gen:suggest-project": "tsx scripts/gen-suggest-project.ts",
-    "lint": "cross-env NODE_OPTIONS=--max-old-space-size=6144 eslint .",
+    "lint": "node scripts/lint-chunks.mjs",
     "review:cheats": "node scripts/check-cheats.mjs",
     "test": "cross-env NODE_OPTIONS=--expose-gc vitest run --coverage",
     "test:integration": "cross-env NODE_OPTIONS=--expose-gc vitest run --config vitest.integration.config.ts",
@@ -66,7 +67,15 @@
     "test:e2e": "node scripts/ensure-web-dist.mjs && playwright test",
     "gen:ce-fixture": "tsx scripts/gen-ce-fixture.ts",
     "mutate-scl": "tsx scripts/mutate-scl.ts",
-    "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts"
+    "gen:conformance-merged": "tsx scripts/gen-conformance-merged.ts",
+    "smoke:dist": "node scripts/smoke-dist.mjs",
+    "check:parity": "node scripts/check-parity.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:ui-tokens": "node scripts/check-ui-tokens.mjs",
+    "check:rung-sidecar": "node scripts/check-rung-sidecar.mjs",
+    "check:tutorial": "node scripts/check-tutorial-coverage.mjs"
   },
   "type": "module",
   "version": "0.1.0"

@@ -26,6 +26,7 @@
 - [22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)](#22-plant--8-model-còn-lại-m2-7278-p23)
 - [23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)](#23-vòng-kín-plant--softplc--scenario-m2-51-114-p24--verified-p24-commit-12)
 - [24. Executor test — máy trạng thái, monitor, checkpoint (M3 §4, §6, P3.3) — VERIFIED (P3.3, commit 3)](#24-executor-test--máy-trạng-thái-monitor-checkpoint-m3-4-6-p33--verified-p33-commit-3)
+- [25. PID_SIM + alias PID_Compact (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2)](#25-pid_sim--alias-pid_compact-docsspecsm6-webapp-specmd85-p622)
 
 Tài liệu này ghi lại ngữ nghĩa **đã triển khai** ở M0 (P0.1–P0.6): mỗi điểm có
 nhãn **VERIFIED** (có test trực tiếp) hoặc **UNVERIFIED** (chưa có test trực
@@ -132,9 +133,11 @@ với plant thật (không có plant ở M0); suy từ thứ tự pha cố đị
 **VERIFIED.** `ts` của tag = `clock.nowMs()` lúc ghi. `flush()` với 5 000 tag,
 0 thay đổi ≤ 50 µs; với 1 000 thay đổi + 1 sub ≤ 1 ms (bench §12.4, P0.3).
 
-**VERIFIED (docs/open-questions.md/OQ-014).** `TagDBOptions` mặc định cả `validate` và
-`enforceOwnership` đều `true`; caller bench/production truyền tường minh
-`false` (`tags.ts`: "Mặc định cả hai true (docs/open-questions.md/OQ-014)").
+**VERIFIED (docs/open-questions.md/OQ-014, quyết 2026-12-17).** `TagDBOptions` mặc định cả
+`validate` và `enforceOwnership` đều `true` và **giữ bật ở mọi môi trường**
+(bench/production không truyền `false` — chỉ test đơn vị kiểm nhánh tắt);
+bench đã đạt ngưỡng khi bật nên không tắt kiểm tra để lấy tốc độ. Muốn tắt
+sau này phải mở OQ mới kèm số đo (không hạ ngưỡng/tắt kiểm tra lặng lẽ).
 
 ## 5. Quyền sở hữu tag
 
@@ -301,11 +304,13 @@ biên để bắt lệch.
 (default `'hmi/'`) chỉ là schema + default — `loadProject` chưa đọc hai file
 này, hash project (chỉ gồm file đã đọc) không đổi.
 
-**VERIFIED (docs/open-questions.md/OQ-076/077/080).** Giao thức additive, `PROTOCOL_VERSION` giữ 1:
-`sim.state.locked?` (optional), message `comms.status` (envelope theo docs/specs/M4-comms-and-hmi-spec.md/§5.3)
-và `comms.log` (mục RingLog theo docs/specs/M4-comms-and-hmi-spec.md/§5.4, `level: string`). Server P0.8
-**không phát** message mới nào, web không đổi; quy tắc khi nào `locked = true`
-(M4 vs M5/C5) chưa quyết — do P4.1/P5.1 quyết.
+**VERIFIED (docs/open-questions.md/OQ-076/077/080, C5 đã triển khai P5.1a).** Giao thức additive,
+`PROTOCOL_VERSION` giữ 1: `sim.state.locked?` (optional), message
+`comms.status` (envelope theo docs/specs/M4-comms-and-hmi-spec.md/§5.3) và `comms.log`
+(mục RingLog theo docs/specs/M4-comms-and-hmi-spec.md/§5.4, `level: string`). Quy tắc C5:
+`locked = true` khi giao dải `timeScale` của adapter ngoài là **một điểm
+duy nhất** (`min === max`); không khai báo = khóa 1× (luật M4 là trường
+hợp riêng) — server chỉ gửi `locked` khi khóa (optional, additive).
 
 **VERIFIED (docs/open-questions.md/OQ-078).** `requiresAsync()` = true khi và chỉ khi có ≥ 1 component
 đã đăng ký là `ControllerAdapter` với `asyncStep === true`. Component trả
@@ -726,13 +731,16 @@ R_TRIG/F_TRIG `CLK@0.0, Q@0.1, _m@0.2` (2 byte);
 SR `S1@0.0, R@0.1, Q1@0.2`, RS `S@0.0, R1@0.1, Q1@0.2` (2 byte);
 TON/TOF/TP `_start@0, PT@4, ET@8, _running@12.0, IN@12.1, Q@12.2,
 _prevIn@12.3, _reserved0..2@13..15` (16 byte); TONR: như TON nhưng thêm `R@12.3`
-→ `_prevIn@12.4`, cộng `_accum@16` (20 byte); CTU `CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5,
+→ `_prevIn@12.4`, `_reserved0..2@13..15` (16 byte — đo rig TIA V21
+2026-12-18, T-OQ-021: tonr1 @88, PT 92, ET 96, IN 100.1, Q 100.2,
+field kế @104, không member R hiện trong DB; R@12.3 là giả định chưa
+đo, docs/open-questions.md/OQ-425 còn mở một phần); CTU `CU@0.0, CD@0.1, R@0.2, LD@0.3, QU@0.4, QD@0.5,
 _prevCU@0.6, PV@2, CV@4` (6 byte); CTD `CU@0.0, CD@0.1, R@0.2, LD@0.3,
 QU@0.4, QD@0.5, _prevCD@0.6, PV@2, CV@4` (6 byte); CTUD `CU@0.0, CD@0.1,
 R@0.2, LD@0.3, QU@0.4, QD@0.5, _prevCU@0.6, _prevCD@0.7, PV@2, CV@4`
 (6 byte). CD/LD/QD của CTU và CU/R/QU của CTD là field CÓ trong kiểu dữ liệu
 TIA nhưng KHÔNG phải tham số lệnh (M1 §9.4) nên để ẩn. Field ẩn (`_m`, `_start`,
-`_running`, `_prevIn`, `_accum`, `_prevCU`, `_prevCD`, `_reserved0..2`) chiếm byte
+`_running`, `_prevIn`, `_prevCU`, `_prevCD`, `_reserved0..2`) chiếm byte
 trong layout nhưng **không truy cập được từ SCL** (`"T1"._start` →
 SCL-T005, docs/open-questions.md/OQ-163 — kiểm ở mọi cấp, kể cả lồng trong struct cha);
 `IrDb.fields` chỉ chứa field công khai, `size` tính cả ẩn.
@@ -770,9 +778,9 @@ TOF: cạnh xuống IN bắt đầu đếm; IN lên giữa chừng hủy đếm 
 ET kẹp PT'. TP: cạnh lên IN bắt đầu xung dài PT'; cạnh lên trong xung
 bị bỏ qua; xung kết thúc + IN vẫn true → ET giữ PT', Q=false, **không**
 kích lại cho tới khi IN xuống rồi lên; xung kết thúc + IN false → ET=0
-ngay trong scan đó. TONR: IN xuống → `_accum` giữ, `_running=false`;
-IN lên lại → đếm tiếp từ `_accum`; R thắng IN cùng scan; PT=0 → Q=IN,
-ET=0, `_accum` giữ 0. **TONR ET kẹp PT** (OQ-456, đo TIA V21 2026-12-14: IN giữ 2s PT=1s →
+ngay trong scan đó. TONR: ET đóng vai accum (không `_accum` riêng, T-OQ-021) — IN xuống →
+ET giữ, `_running=false`; IN lên lại → `_start=now−min(ET,PT)`, đếm
+tiếp từ ET; R thắng IN cùng scan; PT=0 → Q=IN, ET=0. **TONR ET kẹp PT** (OQ-456, đo TIA V21 2026-12-14: IN giữ 2s PT=1s →
 ET=T#1S; kỳ vọng cũ ET vượt PT đổi chủ đích, golden
 `timer-tonr-over-pt`). **ET/Q timer cập nhật sống khi không gọi**
 (OQ-457, đo TIA: đọc member instance/watch thấy ET chạy tới PT và Q
@@ -1157,10 +1165,12 @@ mặc định (docs/open-questions.md/OQ-257). Snapshot/restore: `snapshot()` de
 được chấp nhận nhưng không ảnh hưởng hành vi P2.2 (docs/open-questions.md/OQ-259): nếu motor thật
 cho thấy ready/remote phải đọc từ tiếp điểm ngoài thì cần SCR. Ngữ nghĩa
 thời gian (start/stop/trip delay, tốc độ tăng/giảm, inrush) chỉ có bảng
-tính tay nội bộ, chưa đối chiếu với động cơ thật. `ctx.fault()`/`ctx.emit()`
-của engine cấp phát object nhỏ mỗi bước (docs/open-questions.md/OQ-267) — đã đo và sửa ở P2.3
-(commit 10, xem §22): cached fault result, applyEmit slot tái dùng, emit
-key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
+tính tay nội bộ, chưa đối chiếu với động cơ thật.
+
+**VERIFIED (docs/open-questions.md/OQ-267, đóng 2026-12-17).** Cấp phát object nhỏ mỗi bước
+của `ctx.fault()`/`ctx.emit()` đã đo và sửa ở P2.3 (commit 10, xem §22):
+cached fault result, applyEmit slot tái dùng, emit key tính trước; bench
+plant cải thiện ×10,2 sau fix.
 
 ## 22. Plant — 8 model còn lại (M2 §7.2–§7.8, P2.3)
 
@@ -1177,7 +1187,7 @@ key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
 - Hiệu năng (docs/open-questions.md/OQ-267/OQ-297/OQ-304, đo-trước-sửa-sau): bench plant 500 thiết bị — trước fix trung vị 128 bước/s (phạm vi 120–131); sau fix trung vị 1300 bước/s (phạm vi 1207–1394) — ×10,2 nhưng vẫn dưới ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 (≥ 5.000 bước/s, thiếu ×3,85). Đã sửa: EventLog ring buffer (`shift()` O(n) chiếm 74,7% CPU trước fix), cached `equipmentFault` result, `applyEmit` slot tái dùng, emit key tính trước, hoist `getObs` closure. Profile sau fix phẳng (`step` 19,8%, `#emit` 19,7%, còn lại rải rác) — không còn điểm nóng đơn lẻ; heap −16,18 MB PASS (< 1 MB). P2.4 (docs/OWNER-INBOX.md/D-008/A22, 2026-11-26): sau A+B (kênh số StepCtx + bench bundle) plant trung vị 1941 bước/s (phạm vi 1840–2035), đo lại độc lập 2036 (1825–2131); ngưỡng docs/specs/M2-plant-and-io-import-spec.md/§12 hạ xuống ≥ 1.500 bước/s (min 1840 −15% = 1564 → làm tròn xuống trăm = 1500). Vòng kín trung vị 985 (973–1021) trong phiên đo — dưới 1000 do máy chậm (PLC 0,78–0,84 ms so với 0,614 ms lúc đo 1285 PASS); ngưỡng vòng kín 1000 không đổi.
 - Synonym role (docs/open-questions.md/OQ-301): quy ước hậu tố mirror §7.1 (spec §7.2–§7.8 không liệt kê bảng synonym).
 
-**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (docs/open-questions.md/OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (docs/open-questions.md/OQ-259). Synonym docs/open-questions.md/OQ-301 là quy ước nội bộ, chưa có trong spec — auto-suggest P2.7 dùng quy ước này, cần xác nhận khi có I/O list thật (docs/OWNER-INBOX.md/X-003). Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
+**UNVERIFIED (chờ dữ liệu thật — docs/SPIKES.md/S1).** Ngữ nghĩa thời gian/lượng của 8 model (tốc độ van, tau sensor, độ trễ băng tải, mức silo) chỉ có bảng tính tay nội bộ, chưa đối chiếu thiết bị thật. Nhiễu analog_sensor (docs/open-questions.md/OQ-285) chưa kiểm với sensor thật. `defaultRemote`/`defaultReady` vẫn như §21 (docs/open-questions.md/OQ-259). Synonym docs/open-questions.md/OQ-301 là quy ước nội bộ đã chốt (đóng 2026-12-17): hậu tố mirror §7.1 làm nguồn synonym cho §7.2–§7.8; docs/OWNER-INBOX.md/X-003 đã đo 199/199 phủ 2 role, bổ sung synonym khi gặp I/O list thật của model khác là việc tier B thường kỳ. Ngưỡng §12 ≥ 5.000 bước/s chưa đạt (xem VERIFIED) — owner quyết 2026-11-26 09:34 +07: chọn (A) chấp nhận 1300 ở P2.3, làm lại vòng nóng ở P2.4 (plan riêng); ngưỡng §12 giữ nguyên, không hạ.
 
 ## 23. Vòng kín plant + SoftPlc + scenario (M2 §5.1, §11.4, P2.4) — VERIFIED (P2.4, commit 12)
 
@@ -1208,3 +1218,69 @@ key tính trước; profile sau fix phẳng, ngưỡng §12 vẫn chưa đạt.
 - Checkpoint/restore: `restore` tua ngược đồng hồ sim về thời điểm checkpoint (bước kế chạy ở Tc+dt, không phải T+dt); checkpoint giữ cả trạng thái lỗi (pending/active) — restore đưa lỗi pending về, nó kích hoạt lại ở bước plant kế; `clearFault` + `controller reset` cùng bước: lỗi được dọn trước phase plant nên motor không trip (lỗi pending cũng dọn được — `FaultManager.clear` dọn cả pending).
 - Teardown luôn chạy (kể cả FAIL/ERROR/timeout); `expect` trong teardown bị bỏ qua (không vào kết quả); `wait` trong teardown được chờ đủ (onTimeout ép `continue`).
 - Cache đọc M/DB theo PHA (pha hành động đầu bước vs pha quan sát cuối bước), không theo bước — cache theo bước làm `set` rồi đọc cùng bước thấy giá trị cũ, đọc ở afterStep thấy giá trị trước scan (xem docs/open-questions.md/OQ-406).
+
+## 25. PID_SIM + alias PID_Compact (docs/specs/M6-webapp-spec.md/§8.5, P6.2.2)
+
+Nguồn sự thật: lõi thuần `packages/runtime-iec/src/std/pid.ts`
+(`stepPid(state, inputs, dtMs)`), def/layout
+`packages/runtime-iec/src/std/defs.ts`, handler adapter
+`packages/runtime-iec/src/std/handlers.ts`. **VERIFIED** cho ngữ nghĩa
+VCS dưới đây (unit tính tay + property + golden `pid-*`); **UNVERIFIED**
+cho mọi tương đương Siemens PID_Compact — `docs/facts/` không có tài
+liệu PID_Compact và chưa có mẫu TIA thật, fixture
+`fixtures/pid-compact-synth/` là tổng hợp. PLCSIM/PLC thật dùng PID
+thật, không dùng khối này.
+
+**VERIFIED (interface + layout VCS tự định, 92 byte).** Input (mọi
+input có init mặc định nên tùy chọn khi gọi — luật `hasInit`
+docs/open-questions.md/OQ-181 mở rộng từ Bool sang số; handler ghi giá
+trị hiệu dụng ngược instance DB): `Setpoint`/`PV` Real 0, `Kp`/`Ti`/
+`Td`/`Tf` Real 1/0/0/0 (giây; Ti≤0 tắt cộng tích phân nhưng I giữ làm
+bias bumpless, Td≤0 tắt đạo hàm D=0), `SPmin`/`SPmax` ∓3.4e38,
+`OUTmin`/`OUTmax` 0..100, `Direction` Bool false=reverse-acting,
+`Mode` Int 1 (0 Manual, 1 Auto, 2 Tracking), `ManualValue`/
+`TrackValue` Real 0, `Reset` Bool false. Output: `Out`, `Error`,
+`SaturatedHigh`, `SaturatedLow`, `ActiveMode`, `ParamError`. Field ẩn
+`_integral`/`_deriv`/`_prevPV`/`_prevOut`/`_lastCallMs`/`_prevMode`/
+`_initialized` nằm trong byte instance DB nên snapshot/restore/retain/
+journal-replay bao trùm. Layout **không** tuyên bố khớp byte
+PID_Compact; đọc/ghi DB PID qua offset hãng (S7/bridge) không hỗ trợ.
+
+**VERIFIED (thuật toán ISA rời rạc).** `dt` = sim ms giữa hai lần gọi;
+lần đầu/dt=0 không tích phân/đạo hàm, `_prevPV=PV`; không gọi vài scan
+thì dt là khoảng thật — PID không tự chạy khi không gọi (khác timer
+docs/open-questions.md/OQ-457). `s=+1` direct, `s=-1` reverse; SP kẹp
+`SPmin..SPmax`; `e=s*(PV-SPc)` (reverse: `e=SPc-PV`); `P=Kp*e`; đạo
+hàm trên PV (SP bước không D-kick)
+`D=α*Dprev+(1-α)*(s*Kp*Td*(PV-PVprev)/dt_s)`, `α=Tf/(Tf+dt_s)`, cập
+nhật ở mọi mode; tích phân chỉ Auto khi Ti>0
+`I+=Kp*(dt_s/Ti)*e` + back-calculation chống windup
+`(dt_s/Tt)*(Out-OutRaw)`, `Tt=Ti` (Td>0: `sqrt(Ti*Td)`);
+`Out=clamp(P+I+D, OUTmin, OUTmax)`, cờ bão hòa theo OutRaw vượt biên
+ngặt. Manual/Tracking: Out = giá trị người đặt kẹp OUT và mỗi lần gọi
+`I=Out-P-D` nên chuyển Auto không giật; Auto→Manual lấy ManualValue
+người đặt ngay. Thứ tự ưu tiên: ParamError > Reset > Manual/Tracking >
+Auto; Reset: I=D=0, `_prevPV=PV`, Out=kẹp(P).
+
+**VERIFIED (tham số sai).** OUTmin>OUTmax, SPmin>SPmax, Kp/Ti/Td/Tf
+âm, Mode ngoài {0,1,2}, mọi Real không hữu hạn, hoặc tràn số học
+(Ti/Td denormal, Kp*e cực đoan) → `ParamError=true`, giữ Out/output cũ,
+không cập nhật trạng thái (kể cả `_lastCallMs` nên dt lần hợp lệ kế
+tiếp tính cả khoảng lỗi; back-calculation chặn bùng windup), phát fault
+`PID-E001` gom theo vị trí gọi, không throw giết scan (chính sách
+fault `stop` do người dùng cấu hình vẫn dừng CPU như mọi fault).
+
+**VERIFIED (alias PID_Compact + PID-W001).** `PID_Compact` là alias
+của `PID_SIM` ở SCL (static/DATA_BLOCK), LAD (kiểu static + box; box
+không có output Bool Q nên rlo giữ nguyên) và SimaticML (InstanceDB,
+member Datatype, Part/Call FlgNet; fbName chuẩn hóa về `PID_SIM`).
+Mọi đường compile/import phát cảnh báo `PID-W001` "mô phỏng đơn giản
+hóa"; tham số/pin ngoài interface PID_SIM lỗi ồn ào
+(SCL-T004/LAD-T004/SML-E010), không bỏ qua im lặng.
+
+**UNVERIFIED (khác PID_Compact thật, chưa mô phỏng).** Không autotune/
+tuning online, không lọc PV/SP, không ramp SP, không giới hạn tốc độ
+OUT, không deadband, không chế độ/cấu hình hãng, không tuning trong
+TIA, layout DB không khớp hãng. Draft experiment đo máy thật ở
+`experiments/draft-pid-compact/README.md` — chưa vào ma trận
+conformance `docs/compat-matrix.md`.

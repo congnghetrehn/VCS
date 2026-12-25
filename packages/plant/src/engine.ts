@@ -6,6 +6,7 @@
 
 import {
   diag,
+  SIGNAL_FAULT_KINDS,
   faultRequestSchema,
   sourceSpecSchema,
   type Diagnostic,
@@ -13,8 +14,6 @@ import {
   type FaultInfo,
   type FaultRequest,
   type FaultTiming,
-  type SignalFaultType,
-  type SignalKind,
   type SourceSpec,
   type TagDef,
 } from '@vcs/schemas';
@@ -48,24 +47,6 @@ export interface PlantConfig {
   /** Chu kỳ scan PLC (ms) — tùy chọn; chỉ kiểm PL-W001 khi có giá trị (OQ-244). */
   plcScanMs?: number;
 }
-
-/** Loại lỗi tín hiệu cho phép theo kind của role (M2 §6.1, bảng "Áp cho"). */
-const SIGNAL_FAULT_KINDS: Record<SignalFaultType, readonly SignalKind[]> = {
-  stuck: ['DI', 'DO', 'AI', 'AO'],
-  freeze: ['DI', 'DO', 'AI', 'AO'],
-  invert: ['DI', 'DO'],
-  delay: ['DI', 'AI'],
-  offset: ['AI'],
-  gain: ['AI'],
-  drift: ['AI'],
-  noise: ['AI'],
-  spike: ['AI'],
-  outOfRange: ['AI'],
-  wireBreak: ['DI', 'AI'],
-  chatter: ['DI'],
-  lost: ['DO', 'AO'],
-  stuckCmd: ['DO', 'AO'],
-};
 
 /** 1 record/role, tính trước ở init (P2.4 commit 4): `#cmd`/`#emit` chỉ cần
  *  1 lookup `roleSlot` + 1 index mảng, thay vì 3–4 `Map.get` mỗi lần gọi.
@@ -105,6 +86,22 @@ interface RuntimeEquipment {
   /** Tên role/obs/fault theo slot — reverse map cho thông báo lỗi + tên
    *  role truyền vào FaultManager (đường lạnh + applyCmd/applyEmit). */
   slotNames: { role: string[]; obs: string[]; fault: string[] };
+}
+
+/** Trạng thái source hiện tại của một thiết bị (P6.2.4 faults panel). */
+export interface EquipmentSourceState {
+  equipment: string;
+  model: string;
+  hasSource: boolean;
+  /** Source chính; null khi model không có source. */
+  main: { spec: SourceSpec; setAtMs: number; manualValue: number | boolean; value: number | boolean } | null;
+  named: Array<{
+    name: string;
+    spec: SourceSpec;
+    setAtMs: number;
+    manualValue: number | boolean;
+    value: number | boolean;
+  }>;
 }
 
 export interface PlantSnapshot {
@@ -206,6 +203,11 @@ export function validatePlantConfig(
     for (const role of model.roles) {
       const tagName = inst.signals?.[role.role];
       if (tagName === undefined) {
+        if (role.kind === 'MEM') {
+          // MEM chưa gán = faceplate chỉ đọc kèm lý do (Q2=A), không
+          // phải cảnh báo plant — tránh ngập PL-W001 mỗi thiết bị.
+          continue;
+        }
         if (role.optional === true) {
           warn('PL-W001', `Role ${role.role} của ${inst.id} chưa gán tag.`);
         } else {
@@ -216,6 +218,35 @@ export function validatePlantConfig(
       const def = tags.get(tagName);
       if (def === undefined) {
         err('TAG-E003', `Tag ${tagName} gán cho role ${role.role} của ${inst.id} không tồn tại.`);
+        continue;
+      }
+      if (role.kind === 'MEM') {
+        // P6.4.5: tag MEM phải ghi được từ HMI — area M/DB (controller
+        // memory) hoặc tag free; area I/Q do plant/PLC sở hữu thì lệnh
+        // faceplate không bao giờ ghi được nên báo ngay lúc validate.
+        if (def.area === 'I' || def.area === 'Q') {
+          err(
+            'PL-E002',
+            `Tag MEM ${tagName} (role ${role.role} của ${inst.id}) ở area ${def.area} do plant/PLC sở hữu — role MEM cần tag M/DB ghi được từ HMI.`,
+          );
+          continue;
+        }
+        const memTypeOk = role.dataType === 'Bool'
+          ? def.type === 'Bool'
+          : def.type !== 'Bool' && def.type !== 'String';
+        if (!memTypeOk) {
+          err(
+            'PL-E002',
+            `Tag MEM ${tagName} kiểu ${def.type} không khớp role ${role.role} (${role.dataType}) của ${inst.id}.`,
+          );
+          continue;
+        }
+        const firstMemUse = seenTags.get(tagName);
+        if (firstMemUse !== undefined) {
+          err('PL-E001', `Tag ${tagName} đã gán cho ${firstMemUse}, không gán lại cho role ${role.role} của ${inst.id}.`);
+          continue;
+        }
+        seenTags.set(tagName, `${inst.id}:${role.role}`);
         continue;
       }
       if (def.signal?.kind !== role.kind) {
@@ -375,7 +406,7 @@ export class PlantEngine implements SimComponent {
         const tagName = inst.signals?.[role.role];
         let handle: TagHandle | undefined;
         let range: Range | undefined;
-        if (tagName !== undefined) {
+        if (tagName !== undefined && role.kind !== 'MEM') {
           const def = cfg.tags.get(tagName) as TagDef;
           const h = this.#tags.handle(tagName);
           if (h === undefined) {
@@ -562,7 +593,7 @@ export class PlantEngine implements SimComponent {
       );
     }
     const h = ch.handle;
-    if (h === undefined) return undefined;
+    if (h === undefined || ch.kind === 'MEM') return undefined;
     const kind = ch.kind;
     let v: number | boolean;
     if (kind === 'DO') {
@@ -589,7 +620,7 @@ export class PlantEngine implements SimComponent {
       );
     }
     const h = ch.handle;
-    if (h === undefined) return;
+    if (h === undefined || ch.kind === 'MEM') return;
     const kind = ch.kind;
     const result = this.#faults.applyEmit(rt.id, ch.role, kind, v, this.#simTimeMs, this.#cfg.stepMs, rt.rng);
     if ('rawOverride' in result) {
@@ -892,7 +923,7 @@ export class PlantEngine implements SimComponent {
           `PlantEngine: role ${target.signal} không khai báo trong model ${rt.model.type} (PL-E001).`,
         );
       }
-      if (!SIGNAL_FAULT_KINDS[target.type].includes(ch.kind)) {
+      if (ch.kind === 'MEM' || !SIGNAL_FAULT_KINDS[target.type].includes(ch.kind)) {
         throw new Error(
           `PlantEngine: lỗi ${target.type} không áp dụng cho role kind ${ch.kind} (role ${target.signal}).`,
         );
@@ -975,5 +1006,42 @@ export class PlantEngine implements SimComponent {
 
   events(): PlantEvent[] {
     return this.#events.entries();
+  }
+
+  /** Thống kê ring sự kiện plant: tổng đã ghi + số bị ghi đè (P6.2.4). */
+  eventsInfo(): { length: number; totalPushed: number; dropped: number } {
+    return {
+      length: this.#events.length,
+      totalPushed: this.#events.totalPushed,
+      dropped: this.#events.dropped,
+    };
+  }
+
+  /** Source chính + named source hiện tại mọi thiết bị (P6.2.4). */
+  sourceStates(): EquipmentSourceState[] {
+    return this.#order.map((rt) => ({
+      equipment: rt.id,
+      model: rt.model.type,
+      hasSource: rt.model.hasSource === true,
+      main:
+        rt.source === undefined
+          ? null
+          : {
+              spec: { ...rt.source.spec },
+              setAtMs: rt.source.setAtMs,
+              manualValue: rt.source.manualValue,
+              value: rt.sourceValue,
+            },
+      named: Object.entries(rt.slots.source).map(([name, slot]) => {
+        const ns = rt.namedSources[slot] as SourceRuntime;
+        return {
+          name,
+          spec: { ...ns.spec },
+          setAtMs: ns.setAtMs,
+          manualValue: ns.manualValue,
+          value: rt.namedSourceValues[slot] ?? 0,
+        };
+      }),
+    }));
   }
 }

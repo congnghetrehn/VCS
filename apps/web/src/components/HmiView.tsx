@@ -1,15 +1,16 @@
 // HmiView (M4 §11.6–§11.8, P4.8): màn hình HMI — danh sách màn hình, runtime
 // (xem/chạy, client-only) và designer (sửa bản nháp, Publish tường minh).
-// Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/plant.
+// Dữ liệu tag lấy từ store (WS snapshot hiện hữu); equipment từ GET /api/v1/plant.
 import { useEffect, useMemo, useState } from 'react';
-import { hmiTagTypeOf, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
-import { useSimSnapshot } from '../store.js';
+import { hmiTagTypeOf, type HmiConfig, type HmiEquipmentMap, type HmiScreen, type HmiSymbol, type HmiTagInfo } from '@vcs/hmi';
+import { useSimSnapshot, useSimStore } from '../store.js';
 import type { WsClient } from '../ws-client.js';
 import { createHmiClient, type HmiScreenEntryWire } from '../api/hmi.js';
 import { createImportClient } from '../api/import.js';
 import { HmiRuntime } from './HmiRuntime.js';
 import { HmiDesigner } from './HmiDesigner.js';
 import { t, type Lang } from '../i18n/index.js';
+import { Button } from '../ui/Button.js';
 
 export interface HmiViewProps {
   getClient: () => WsClient | null;
@@ -21,6 +22,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
   const api = useMemo(() => createHmiClient(), []);
   const importApi = useMemo(() => createImportClient(), []);
   const [list, setList] = useState<ReadonlyArray<HmiScreenEntryWire> | null>(null);
+  const [config, setConfig] = useState<HmiConfig | null>(null);
   const [symbols, setSymbols] = useState<Readonly<Record<string, HmiSymbol>> | null>(null);
   const [equipment, setEquipment] = useState<HmiEquipmentMap>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -42,13 +44,20 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
     let cancelled = false;
     async function load(): Promise<void> {
       try {
-        const [listRes, symbolsRes, plant] = await Promise.all([
+        const [listRes, configRes, symbolsRes, plant] = await Promise.all([
           api.listScreens(),
+          api.getConfig(),
           api.listSymbols(),
           importApi.getPlant(),
         ]);
         if (cancelled) return;
         setList(listRes.screens);
+        setConfig(configRes.config);
+        // hmi.yaml theme (OQ-418 điểm 3): light/dark áp ngay; auto giữ
+        // lựa chọn hiện tại của người dùng.
+        if (configRes.config !== null && configRes.config.theme !== 'auto') {
+          useSimStore.getState().setTheme(configRes.config.theme);
+        }
         setSymbols(Object.fromEntries(symbolsRes.symbols.map((s) => [s.id, s])));
         setEquipment(Object.fromEntries(plant.equipment.map((e) => [e.id, e.signals])));
         setError(null);
@@ -64,9 +73,13 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
 
   useEffect(() => {
     if (selectedId === null && list !== null && list.length > 0) {
-      setSelectedId(list[0]?.id ?? null);
+      // startScreen từ hmi.yaml thắng màn hình đầu danh sách (nếu có).
+      const start = config?.startScreen;
+      setSelectedId(
+        start !== undefined && list.some((s) => s.id === start) ? start : (list[0]?.id ?? null),
+      );
     }
-  }, [list, selectedId]);
+  }, [list, selectedId, config]);
 
   useEffect(() => {
     if (selectedId === null) {
@@ -147,24 +160,13 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
               <option key={s.id} value={s.id}>{`${s.title} (${s.id})`}</option>
             ))}
           </select>
-          <button
-            type="button"
-            data-testid="hmi-mode-run"
-            disabled={mode === 'run'}
-            onClick={() => { setMode('run'); }}
-          >
+          <Button variant={mode === 'run' ? 'secondary' : 'ghost'} aria-pressed={mode === 'run'} data-testid="hmi-mode-run" onClick={() => { setMode('run'); }}>
             {t(lang, 'hmi.run')}
-          </button>
-          <button
-            type="button"
-            data-testid="hmi-mode-design"
-            disabled={mode === 'design'}
-            onClick={() => { setMode('design'); }}
-          >
+          </Button>
+          <Button variant={mode === 'design' ? 'secondary' : 'ghost'} aria-pressed={mode === 'design'} data-testid="hmi-mode-design" onClick={() => { setMode('design'); }}>
             {t(lang, 'hmi.design')}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button variant="danger-outline"
             data-testid="hmi-delete-screen"
             onClick={() => {
               if (deleteArmed) void deleteScreen();
@@ -172,7 +174,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
             }}
           >
             {deleteArmed ? t(lang, 'hmi.delete.sure') : t(lang, 'hmi.delete')}
-          </button>
+          </Button>
         </div>
       )}
       <div>
@@ -182,9 +184,9 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
           placeholder={t(lang, 'hmi.create.placeholder')}
           onChange={(e) => { setNewId(e.target.value); }}
         />
-        <button type="button" data-testid="hmi-create-screen" disabled={newId.trim() === ''} onClick={() => void createScreen()}>
+        <Button variant="primary" data-testid="hmi-create-screen" disabled={newId.trim() === ''} onClick={() => void createScreen()}>
           {t(lang, 'hmi.create')}
-        </button>
+        </Button>
       </div>
       {screen !== null && symbols !== null ? (
         mode === 'run' ? (
@@ -198,6 +200,7 @@ export function HmiView({ getClient, lang }: HmiViewProps) {
             connected={snap.connection === 'connected'}
             getClient={getClient}
             lang={lang}
+            standard={config?.standard}
             onNavigate={(id) => {
               if (list?.some((s) => s.id === id) === true) setSelectedId(id);
             }}

@@ -29,6 +29,7 @@ export type ExprNode =
   | { kind: 'tag'; name: string; pos: TokenPos }
   | { kind: 'role'; equip: string; role: string; pos: TokenPos }
   | { kind: 'obs'; equip: string; obs: string; pos: TokenPos }
+  | { kind: 'alarm'; id: string; field: string; pos: TokenPos }
   | { kind: 'call'; name: string; args: ExprNode[]; pos: TokenPos }
   | { kind: 'unary'; op: '-' | 'not' | '!'; arg: ExprNode; pos: TokenPos }
   | { kind: 'binary'; op: BinaryOp; left: ExprNode; right: ExprNode; pos: TokenPos };
@@ -87,6 +88,8 @@ export function printExpr(node: ExprNode): string {
       return `$${node.equip}.${node.role}`;
     case 'obs':
       return `@${node.equip}.${node.obs}`;
+    case 'alarm':
+      return `@ALM:${node.id}.${node.field}`;
     case 'call':
       return `${node.name}(${node.args.map((a) => printExpr(a)).join(', ')})`;
     case 'unary': {

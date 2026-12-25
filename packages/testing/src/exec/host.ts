@@ -131,6 +131,8 @@ export interface TestHost {
   setManual(equipment: string, value: number | boolean, name?: string): void;
   getObservable(equipment: string, obs: string): TagValue | undefined;
   force(name: string, value: TagValue): void;
+  /** P6.2.5: ghi một lần ref M/DB qua introspection (journal plc.write). */
+  plcWrite?(ref: string, value: TagValue): void;
   unforce(name: string): void;
   controllerAction(id: string | undefined, action: 'start' | 'stop' | 'reset'): void;
   hasController(id: string): boolean;
@@ -160,6 +162,12 @@ export interface TestHost {
 
 export interface OrchestratorHostOptions {
   resolver: ExprResolver;
+  /**
+   * P6.3.11 equivalence: chỉ controller này được RUN trong host;
+   * reset/startControllers không bật lại controller khác (dừng giữ
+   * output), bước `controller start/reset` cho phía khác bị chối.
+   */
+  isolateControllerId?: string;
 }
 
 /** `TestHost` trên `SimulationBundle` thật (orchestrator + TagDB + plant). */
@@ -171,6 +179,7 @@ export class OrchestratorTestHost implements TestHost {
   readonly #tags: TagDB;
   readonly #plant: PlantEngine | undefined;
   readonly #controllers: readonly ControllerAdapter[];
+  readonly #isolateControllerId: string | undefined;
   /** Cache đọc tag chậm: tag → giá trị trong bước hiện tại. */
   #slowCache = new Map<string, TagValue>();
 
@@ -181,8 +190,14 @@ export class OrchestratorTestHost implements TestHost {
     this.seed = bundle.project.config.seed;
     this.resolver = opts.resolver;
     this.#controllers = bundle.controllers;
+    this.#isolateControllerId = opts.isolateControllerId;
     const plant = bundle.sim.components('plant').find((c) => c.id === 'plant');
     this.#plant = plant as PlantEngine | undefined;
+  }
+
+  /** Journal đầu vào test (P6.2.1, nguồn 'test'); tắt = no-op. */
+  #record(input: Parameters<SimulationOrchestrator['journal']['record']>[0]): void {
+    this.#sim.journal.record(input);
   }
 
   nowMs(): number {
@@ -217,24 +232,37 @@ export class OrchestratorTestHost implements TestHost {
   restoreAll(s: SimSnapshot): void {
     this.#sim.applyInbox();
     this.#slowCache.clear();
-    this.#sim.restoreAll(s);
+    this.#sim.restoreAll(s, 'test');
   }
 
   resetAll(): void {
     this.#slowCache.clear();
-    this.#sim.resetAll();
+    this.#sim.resetAll('test');
     this.startControllers();
   }
 
   async resetAllAsync(): Promise<void> {
     this.#slowCache.clear();
-    await this.#sim.resetAllAsync();
+    await this.#sim.resetAllAsync('test');
     this.startControllers();
   }
 
   startControllers(): void {
     for (const c of this.#controllers) {
-      if (isIntrospectable(c)) c.start();
+      if (!isIntrospectable(c)) continue;
+      if (this.#isolateControllerId !== undefined && c.id !== this.#isolateControllerId) {
+        if (c.stopHoldOutputs !== undefined) c.stopHoldOutputs();
+        else void c.stop();
+        continue;
+      }
+      const wasRunning = c.getDiagnostics().state === 'RUN';
+      c.start();
+      if (!wasRunning) {
+        this.#record({
+          kind: 'controller.runstop', source: 'test', applied: 'immediate',
+          controller: c.id, action: 'run',
+        });
+      }
     }
   }
 
@@ -304,6 +332,7 @@ export class OrchestratorTestHost implements TestHost {
     }
     if (ref.route === 'fast') return this.#readFast(name);
     if (ref.route === 'slow') return this.#readSlow(name);
+    if (ref.route === 'alarm') return this.#readAlarm(ref.name);
     // plant: tên dạng `@EQ.obs`.
     const body = ref.name.slice(1);
     const dot = body.indexOf('.');
@@ -316,6 +345,40 @@ export class OrchestratorTestHost implements TestHost {
       );
     }
     return v;
+  }
+
+  /** `@ALM:<id>.<field>` từ component alarms của bundle (P6.4.2). */
+  #readAlarm(refName: string): TagValue {
+    const body = refName.slice('@ALM:'.length);
+    const dot = body.lastIndexOf('.');
+    const id = dot < 0 ? body : body.slice(0, dot);
+    const field = dot < 0 ? '' : body.slice(dot + 1);
+    const comp = this.#sim.getComponent('alarms') as
+      | { views?: () => Array<Record<string, unknown>> }
+      | undefined;
+    const view = comp?.views?.().find((v) => v['id'] === id);
+    if (view === undefined) {
+      throw new TestHostError(
+        hostDiag('TS-E001', `alarm '${id}' không có trong engine của bundle test (@ALM:${id}.${field}) — kiểm alarms/alarms.yaml và factory có đăng ký alarm engine`),
+      );
+    }
+    const state = String(view['state']);
+    switch (field) {
+      case 'state':
+        return state;
+      case 'active':
+        return state === 'active-unack' || state === 'active-ack';
+      case 'unack':
+        return state === 'active-unack' || state === 'cleared-unack';
+      case 'condition':
+        return view['condition'] === true;
+      case 'suppressed':
+        return view['suppressed'] === true;
+      case 'shelved':
+        return view['shelvedUntilMs'] !== null && view['shelvedUntilMs'] !== undefined;
+      default:
+        throw new TestHostError(hostDiag('TS-E001', `trường alarm '${field}' không tồn tại (@ALM:${id}.${field})`));
+    }
   }
 
   readTagValue(name: string): TagValue {
@@ -337,7 +400,12 @@ export class OrchestratorTestHost implements TestHost {
         label: `test set ${name}=${String(value)}`,
         run: ({ tags }: { tags: TagDB }) => {
           const handle = tags.handle(name);
-          if (handle !== undefined) tags.set(handle, value, 'test');
+          if (handle !== undefined) {
+            tags.set(handle, value, 'test');
+            this.#record({
+              kind: 'tag.write', source: 'test', applied: 'step', name, value,
+            });
+          }
         },
       });
       return;
@@ -392,7 +460,11 @@ export class OrchestratorTestHost implements TestHost {
   injectFault(req: FaultRequest): string {
     const plant = this.#requirePlant(req.target.equipment);
     try {
-      return plant.injectFault(req);
+      const id = plant.injectFault(req);
+      this.#record({
+        kind: 'fault.inject', source: 'test', applied: 'immediate', request: req,
+      });
+      return id;
     } catch (err) {
       throw new TestHostError(
         hostDiag('TS-E001', `inject lỗi '${describeTarget(req.target)}' thất bại: ${err instanceof Error ? err.message : String(err)}`),
@@ -403,7 +475,12 @@ export class OrchestratorTestHost implements TestHost {
   applyPreset(equipment: string, name: string): string {
     const plant = this.#requirePlant(equipment);
     try {
-      return plant.applyPreset(equipment, name);
+      const id = plant.applyPreset(equipment, name);
+      this.#record({
+        kind: 'fault.preset', source: 'test', applied: 'immediate',
+        equipment, preset: name,
+      });
+      return id;
     } catch (err) {
       throw new TestHostError(
         hostDiag(
@@ -417,13 +494,23 @@ export class OrchestratorTestHost implements TestHost {
   clearFault(id: string, atMs: number): boolean {
     const plant = this.#plant;
     if (plant === undefined) return false;
-    return plant.clearFault(id, atMs);
+    const ok = plant.clearFault(id, atMs);
+    if (ok) {
+      this.#record({ kind: 'fault.clear', source: 'test', applied: 'immediate', id });
+    }
+    return ok;
   }
 
   clearAllFaults(): void {
     const plant = this.#plant;
     if (plant === undefined) return;
-    for (const f of plant.listFaults()) plant.clearFault(f.id);
+    let cleared = 0;
+    for (const f of plant.listFaults()) {
+      if (plant.clearFault(f.id)) cleared += 1;
+    }
+    if (cleared > 0) {
+      this.#record({ kind: 'fault.clearAll', source: 'test', applied: 'immediate' });
+    }
   }
 
   setSource(equipment: string, spec: SourceSpec, name?: string): void {
@@ -431,6 +518,10 @@ export class OrchestratorTestHost implements TestHost {
     try {
       if (name === undefined) plant.setSource(equipment, spec);
       else plant.setSource(equipment, spec, name);
+      this.#record({
+        kind: 'source.set', source: 'test', applied: 'immediate', equipment, spec,
+        ...(name !== undefined ? { name } : {}),
+      });
     } catch (err) {
       throw new TestHostError(
         hostDiag('TS-E001', `source của thiết bị '${equipment}' thất bại: ${err instanceof Error ? err.message : String(err)}`),
@@ -443,6 +534,10 @@ export class OrchestratorTestHost implements TestHost {
     try {
       if (name === undefined) plant.setManual(equipment, value);
       else plant.setManual(equipment, value, name);
+      this.#record({
+        kind: 'manual.set', source: 'test', applied: 'immediate', equipment, value,
+        ...(name !== undefined ? { name } : {}),
+      });
     } catch (err) {
       throw new TestHostError(
         hostDiag('TS-E001', `source (manual) của thiết bị '${equipment}' thất bại: ${err instanceof Error ? err.message : String(err)}`),
@@ -467,6 +562,9 @@ export class OrchestratorTestHost implements TestHost {
         c.force(name, value);
         // Force đổi giá trị controller thấy → xóa cache để lần đọc sau mới.
         this.#slowCache.delete(name);
+        this.#record({
+          kind: 'force', source: 'test', applied: 'immediate', ref: name, value,
+        });
         return;
       } catch (err) {
         errors.push(err instanceof Error ? err.message : String(err));
@@ -480,11 +578,34 @@ export class OrchestratorTestHost implements TestHost {
     );
   }
 
+  plcWrite(ref: string, value: TagValue): void {
+    const errors: string[] = [];
+    for (const c of this.introspectableControllers()) {
+      try {
+        c.write(ref, value);
+        this.#slowCache.delete(ref);
+        this.#record({
+          kind: 'plc.write', source: 'test', applied: 'immediate', ref, value,
+        });
+        return;
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : String(err));
+      }
+    }
+    throw new TestHostError(
+      hostDiag(
+        'TS-E001',
+        `plcWrite ref '${ref}' thất bại (không controller nào nhận): ${errors.join('; ')}`,
+      ),
+    );
+  }
+
   unforce(name: string): void {
     for (const c of this.introspectableControllers()) {
       try {
         c.unforce(name);
         this.#slowCache.delete(name);
+        this.#record({ kind: 'unforce', source: 'test', applied: 'immediate', ref: name });
         return;
       } catch {
         // thử controller kế
@@ -515,6 +636,18 @@ export class OrchestratorTestHost implements TestHost {
         throw new TestHostError(hostDiag('TS-E001', 'không có controller nào trong project'));
       }
     }
+    if (
+      this.#isolateControllerId !== undefined &&
+      target.id !== this.#isolateControllerId &&
+      action !== 'stop'
+    ) {
+      throw new TestHostError(
+        hostDiag(
+          'TS-E001',
+          `host cô lập controller '${this.#isolateControllerId}' (equivalence) — không ${action} '${target.id}'`,
+        ),
+      );
+    }
     if (action === 'start') {
       if (!isIntrospectable(target)) {
         throw new TestHostError(
@@ -522,6 +655,10 @@ export class OrchestratorTestHost implements TestHost {
         );
       }
       target.start();
+      this.#record({
+        kind: 'controller.runstop', source: 'test', applied: 'immediate',
+        controller: target.id, action: 'run',
+      });
       return;
     }
     if (action === 'stop') {
@@ -531,6 +668,10 @@ export class OrchestratorTestHost implements TestHost {
         );
       }
       void target.stop();
+      this.#record({
+        kind: 'controller.runstop', source: 'test', applied: 'immediate',
+        controller: target.id, action: 'stop',
+      });
       return;
     }
     // reset = cold reset rồi start lại (về RUN). Executor P3.3 chỉ chạy
@@ -542,6 +683,10 @@ export class OrchestratorTestHost implements TestHost {
       );
     }
     if (isIntrospectable(target)) target.start();
+    this.#record({
+      kind: 'controller.runstop', source: 'test', applied: 'immediate',
+      controller: target.id, action: 'reset',
+    });
   }
 
   #requirePlant(equipment: string): PlantEngine {
@@ -589,6 +734,9 @@ export class OrchestratorTestHost implements TestHost {
         c.write(name, value);
         // Ghi đổi giá trị controller giữ → xóa cache để lần đọc sau mới.
         this.#slowCache.delete(name);
+        this.#record({
+          kind: 'tag.write', source: 'test', applied: 'immediate', name, value,
+        });
         return;
       } catch (err) {
         errors.push(err instanceof Error ? err.message : String(err));
@@ -618,6 +766,7 @@ function exprTypeOfDataType(t: string): ExprType {
 export function createHostResolver(
   bundle: SimulationBundle,
   obsTypes: Readonly<Record<string, ExprType>>,
+  alarmIds?: readonly string[],
 ): ExprResolver {
   const tags: Record<string, ResolvedTagInfo> = {};
   for (const t of bundle.project.tags) {
@@ -634,5 +783,15 @@ export function createHostResolver(
       roles[`${eq.id}.${role}`] = tag;
     }
   }
-  return createMapResolver({ tags, roles, obs: obsTypes });
+  // @ALM: id lấy từ engine đã đăng ký trong bundle khi caller không cấp.
+  const comp = bundle.sim.getComponent('alarms') as
+    | { views?: () => Array<{ id: string }> }
+    | undefined;
+  const alarms = alarmIds ?? comp?.views?.().map((v) => v.id);
+  return createMapResolver({
+    tags,
+    roles,
+    obs: obsTypes,
+    ...(alarms !== undefined ? { alarms } : {}),
+  });
 }

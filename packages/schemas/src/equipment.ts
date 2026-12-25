@@ -54,6 +54,9 @@ export const equipmentInstanceSchema = z
     /** Controller sở hữu thiết bị (M2 §4.2 ví dụ có `controller: PLC1`). */
     controller: z.string().min(1).optional(),
     params: z.record(z.string(), z.unknown()).optional(),
+    /** Nguồn gốc từng param (P6.1.2): 'import' ghi đè được khi re-import;
+     *  vắng mặt/'manual' = sửa tay/mặc định, import giữ trừ tick tường minh. */
+    paramsProvenance: z.record(z.string(), z.enum(['import', 'manual'])).optional(),
     signals: z.record(z.string(), z.string()).optional(),
     source: sourceSpecSchema.optional(),
     /** Named sources (OQ-290): tên → SourceSpec (vd silo inflow/outflow). */

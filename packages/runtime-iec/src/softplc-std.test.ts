@@ -547,6 +547,32 @@ describe('golden scan — TONR (bảng I)', () => {
       [0, true],
     ]);
   });
+
+  it('I4 TONR không được gọi vài scan: ET/Q cập nhật sống từ ET tích lũy (OQ-457 + T-OQ-021) — expectedFrom: spec', () => {
+    const stmts: IrStmt[] = [
+      ifStmt(load(mBit(0, 2), 'Bool'), [tonrCall()]),
+      assign(mBit(1, 0), load(dbField('T1', ['Q']), 'Bool')),
+    ];
+    const trace = runProg(
+      stmts,
+      [stdDb('T1', 'TONR')],
+      100,
+      13,
+      (plc, i) => {
+        plc.write('%M0.0', i >= 1 && i !== 4);
+        plc.write('%M0.1', false);
+        plc.write('%M0.2', i <= 5 || i >= 10);
+      },
+      timerOuts,
+    );
+    expect(trace[3]).toEqual([200, false]);
+    expect(trace[4]).toEqual([300, false]);
+    expect(trace[5]).toEqual([300, false]);
+    // Không gọi i=6..9: ET sống đếm tiếp từ 300 đã tích lũy.
+    for (let i = 6; i <= 9; i++) expect(trace[i]).toEqual([300 + (i - 5) * 100, false]);
+    expect(trace[10]).toEqual([800, false]);
+    expect(trace[12]).toEqual([1000, true]);
+  });
 });
 
 // ---------------------------------------------------------- counter

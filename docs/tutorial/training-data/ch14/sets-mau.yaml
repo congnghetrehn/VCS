@@ -1,0 +1,7 @@
+# Set mẫu tutorial chương 14 (synthetic) — chép vào bản sao dự án
+# thành verify/sets.yaml. Set smoke gom mọi test gắn tag smoke;
+# test tay chương 13 (TUT-FN01-START-STOP) đã gắn tag này.
+schemaVersion: 1
+sets:
+  - id: smoke
+    tagsAny: [smoke]

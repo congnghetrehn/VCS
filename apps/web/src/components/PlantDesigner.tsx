@@ -1,11 +1,11 @@
-// Plant Designer 3 tab (M2 §10.3, P2.8 commit 8, OQ-386/392/397).
+// Plant Designer 4 tab (M2 §10.3, P2.8; tab Params hàng loạt P6.1.4 §7.2).
 // - Suggestions: bảng suggest (36/14/0 trên fixture 300) + "Accept all
 //   confident". Apply bị từ chối (OQ-392: switch_di thiếu kind — kind không
 //   auto-fill được) → hiện diagnostics + nút "áp dụng các nhóm còn lại"
 //   (loại đúng thiết bị bị chặn, lấy từ message PL-E001).
-// - Equipment: form params từ GET /api/plant/models (zod-describe) trên
-//   equipment.yaml đọc file-backed (GET /api/plant/equipment — đúng ngay
-//   sau apply, không cần restart); lưu qua POST /api/plant/equipment.
+// - Equipment: form params từ GET /api/v1/plant/models (zod-describe) trên
+//   equipment.yaml đọc file-backed (GET /api/v1/plant/equipment — đúng ngay
+//   sau apply, không cần restart); lưu qua POST /api/v1/plant/equipment.
 // - Unassigned: gán tay tag → equipment/role; hỏi trước khi học
 //   roleOverrides (OQ-397) — confirm dialog, không tự ghi.
 // Sau apply/commit: banner khởi động lại (OQ-384, không hot reload).
@@ -23,6 +23,7 @@ import {
   type SuggestResult,
 } from '../api/import.js';
 import type { TagMeta } from '../tag-manager.js';
+import { EquipmentParamsBulk } from './EquipmentParamsBulk.js';
 import { t, type Lang } from '../i18n/index.js';
 import {
   blockedEquipmentIds,
@@ -32,8 +33,9 @@ import {
   lastToken,
   parseParamValue,
 } from '../plant-designer.js';
+import { Button } from '../ui/Button.js';
 
-type Tab = 'suggestions' | 'equipment' | 'unassigned';
+type Tab = 'suggestions' | 'equipment' | 'unassigned' | 'params';
 
 interface LearnDialog {
   tag: string;
@@ -257,36 +259,18 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
         </p>
       )}
       <div role="tablist" aria-label={t(lang, 'designer.title')}>
-        <button
-          data-testid="designer-tab-suggestions"
-          onClick={() => {
-            setTab('suggestions');
-          }}
-          type="button"
-          className={tab === 'suggestions' ? 'font-bold underline' : undefined}
-        >
+        <Button variant={tab === 'suggestions' ? 'secondary' : 'ghost'} role="tab" aria-selected={tab === 'suggestions'} data-testid="designer-tab-suggestions" onClick={() => { setTab('suggestions'); }}>
           {t(lang, 'designer.tab.suggestions')}
-        </button>{' '}
-        <button
-          data-testid="designer-tab-equipment"
-          onClick={() => {
-            setTab('equipment');
-          }}
-          type="button"
-          className={tab === 'equipment' ? 'font-bold underline' : undefined}
-        >
+        </Button>{' '}
+        <Button variant={tab === 'equipment' ? 'secondary' : 'ghost'} role="tab" aria-selected={tab === 'equipment'} data-testid="designer-tab-equipment" onClick={() => { setTab('equipment'); }}>
           {t(lang, 'designer.tab.equipment')}
-        </button>{' '}
-        <button
-          data-testid="designer-tab-unassigned"
-          onClick={() => {
-            setTab('unassigned');
-          }}
-          type="button"
-          className={tab === 'unassigned' ? 'font-bold underline' : undefined}
-        >
+        </Button>{' '}
+        <Button variant={tab === 'unassigned' ? 'secondary' : 'ghost'} role="tab" aria-selected={tab === 'unassigned'} data-testid="designer-tab-unassigned" onClick={() => { setTab('unassigned'); }}>
           {t(lang, 'designer.tab.unassigned')}
-        </button>
+        </Button>{' '}
+        <Button variant={tab === 'params' ? 'secondary' : 'ghost'} role="tab" aria-selected={tab === 'params'} data-testid="designer-tab-params" onClick={() => { setTab('params'); }}>
+          {t(lang, 'designer.tab.params')}
+        </Button>
       </div>
 
       {tab === 'suggestions' && (
@@ -306,16 +290,15 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
               <option value="unmatched">{t(lang, 'designer.unmatched')}</option>
             </select>
           </label>{' '}
-          <button
+          <Button variant="primary"
             data-testid="designer-accept-confident"
             disabled={applyBusy}
             onClick={() => {
               void acceptConfident();
             }}
-            type="button"
           >
             {t(lang, 'designer.acceptConfident')}
-          </button>
+          </Button>
           {applyResult !== null && (
             <p data-testid="designer-apply-result">
               {t(lang, 'designer.applyResult')}: {String(applyResult.applied.length)} ·{' '}
@@ -338,17 +321,16 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                 ))}
               </ul>
               {blocked.length > 0 && (
-                <button
+                <Button
                   data-testid="designer-apply-rest"
                   disabled={applyBusy}
                   onClick={() => {
                     void applyRest();
                   }}
-                  type="button"
                 >
                   {t(lang, 'designer.applyRest')} ({String(blocked.length)} bị chặn:{' '}
                   {blocked.join(', ')})
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -469,15 +451,14 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                 </option>
               ))}
             </select>{' '}
-            <button
+            <Button
               data-testid="equipment-add"
               onClick={() => {
                 addEquipment();
               }}
-              type="button"
             >
               {t(lang, 'designer.addEquipment')}
-            </button>
+            </Button>
           </div>
           {selectedInstance !== null && selectedModel !== undefined && (
             <div data-testid="equipment-params">
@@ -562,15 +543,14 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                   <option key={tg.name} value={tg.name} />
                 ))}
               </datalist>
-              <button
+              <Button variant="primary"
                 data-testid="equipment-save"
                 onClick={() => {
                   void saveEquipment();
                 }}
-                type="button"
               >
                 {t(lang, 'designer.save')}
-              </button>
+              </Button>
               {saveMessage !== null && <p data-testid="equipment-saved">{saveMessage}</p>}
               {saveError !== null && (
                 <div data-testid="equipment-save-diagnostics">
@@ -638,16 +618,15 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                         </option>
                       ))}
                     </select>{' '}
-                    <button
+                    <Button
                       data-testid={`assign-${u.tag}`}
                       disabled={eqId === '' || role === ''}
                       onClick={() => {
                         setLearnDialog({ tag: u.tag, equipment: eqId, role });
                       }}
-                      type="button"
                     >
                       {t(lang, 'designer.assign')}
-                    </button>
+                    </Button>
                   </li>
                 );
               })}
@@ -659,27 +638,36 @@ export function PlantDesigner({ lang }: { lang: Lang }) {
                 {t(lang, 'designer.learnTitle')} Token `{lastToken(learnDialog.tag)}` → role `
                 {learnDialog.role}`
               </p>
-              <button
+              <Button variant="primary"
                 data-testid="learn-confirm"
                 onClick={() => {
                   void doAssign(true);
                 }}
-                type="button"
               >
                 {t(lang, 'designer.learnConfirm')}
-              </button>{' '}
-              <button
+              </Button>{' '}
+              <Button variant="ghost"
                 data-testid="learn-skip"
                 onClick={() => {
                   void doAssign(false);
                 }}
-                type="button"
               >
                 {t(lang, 'designer.learnSkip')}
-              </button>
+              </Button>
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'params' && (
+        <EquipmentParamsBulk
+          lang={lang}
+          models={models}
+          equipment={equipment}
+          onSaved={() => {
+            void api.getEquipment().then(setEquipment);
+          }}
+        />
       )}
     </section>
   );

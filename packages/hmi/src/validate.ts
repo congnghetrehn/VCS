@@ -15,6 +15,7 @@ import {
   type HmiTagInfo,
 } from './compile.js';
 import { parseSvgFragment, sanitizeSymbolSvg, type SvgNode } from './sanitize.js';
+import { validateTrendPens } from './trend.js';
 import { parseHmiScreen, parseHmiSymbol, type HmiScreen, type HmiSymbol, type HmiWidget } from './schemas.js';
 
 /** Dữ liệu validate: tags + equipment + thư viện symbol (chuẩn + dự án). */
@@ -22,6 +23,8 @@ export interface HmiValidateContext {
   tags: Readonly<Record<string, HmiTagInfo>>;
   equipment: HmiEquipmentMap;
   symbols: Readonly<Record<string, HmiSymbol>>;
+  /** Id alarm cho `@ALM:<id>.<field>` trong biểu thức HMI (P6.4.2). */
+  alarms?: readonly string[];
 }
 
 export interface HmiValidationResult {
@@ -106,9 +109,33 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
           'error',
           `widget '${widget.id}' (${path}): thiết bị '${widget.equipment}' không tồn tại`,
           undefined,
-          'Kiểm tra id thiết bị trong equipment.yaml (GET /api/project trả về equipment).',
+          'Kiểm tra id thiết bị trong equipment.yaml (GET /api/v1/project trả về equipment).',
         ),
       );
+    }
+    if (widget.type === 'symbol' && widget.onClick !== undefined && 'openFaceplate' in widget.onClick) {
+      const target = widget.onClick.openFaceplate === true ? widget.equipment : widget.onClick.openFaceplate;
+      if (target === undefined) {
+        diagnostics.push(diag('HMI-E009', 'error',
+          `widget '${widget.id}' (${path}): onClick openFaceplate:true cần widget.equipment`,
+          undefined, 'Gán equipment cho symbol hoặc ghi openFaceplate là id thiết bị.'));
+      } else if (ctx.equipment[target] === undefined) {
+        diagnostics.push(diag('HMI-E009', 'error',
+          `widget '${widget.id}' (${path}): faceplate thiết bị '${target}' không tồn tại`,
+          undefined, 'Kiểm tra id thiết bị trong equipment.yaml.'));
+      }
+    }
+    if (widget.type === 'symbol' && widget.onClick !== undefined && 'write' in widget.onClick) {
+      const info = ctx.tags[widget.onClick.write.tag];
+      if (info === undefined) {
+        diagnostics.push(diag('HMI-E002', 'error',
+          `widget '${widget.id}' (${path}): tag onClick '${widget.onClick.write.tag}' không tồn tại`,
+          undefined, 'Kiểm tra tên tag trong tags.yaml (phân biệt hoa/thường).'));
+      } else if (info.writable === false) {
+        diagnostics.push(diag('HMI-W002', 'warning',
+          `widget '${widget.id}' (${path}): tag onClick '${widget.onClick.write.tag}' không writable — click bị vô hiệu`,
+          undefined, 'Tag đích do controller/plant sở hữu; ghi từ HMI chỉ vào tag free/M/DB.'));
+      }
     }
     if ((widget.type === 'button' || widget.type === 'numeric') && widget.tag !== undefined) {
       const info = ctx.tags[widget.tag];
@@ -130,9 +157,16 @@ export function validateScreen(value: unknown, ctx: HmiValidateContext): HmiVali
     }
   }
 
+  // Widget trend: pen tag tồn tại + bool/số, id pen không trùng.
+  for (const { widget, path } of visits) {
+    if (widget.type === 'trend') {
+      diagnostics.push(...validateTrendPens(widget.pens, ctx.tags, `widget '${widget.id}' (${path})`));
+    }
+  }
+
   // Biên dịch biểu thức (sau khi gộp autobind cho widget symbol).
   const resolved = resolveScreenInputs(screen, ctx.equipment);
-  const compiled = compileScreenBindings(resolved, createHmiResolver(ctx.tags, ctx.equipment), ctx.symbols);
+  const compiled = compileScreenBindings(resolved, createHmiResolver(ctx.tags, ctx.equipment, ctx.alarms), ctx.symbols);
   if (!compiled.ok) diagnostics.push(...compiled.diagnostics);
 
   const ok = !hasError(diagnostics);

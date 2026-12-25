@@ -227,19 +227,33 @@ describe('std handlers — TONR (M1 §9.3)', () => {
     expect(call(3000, false)).toEqual([1000, true]);
   });
 
-  it('PT=0: Q=IN, ET=0, _accum giữ 0 (bảng I3)', () => {
+  it('PT=0: Q=IN, ET=0 (bảng I3; ET là accum — T-OQ-021)', () => {
     const h = handler('TONR');
     const { view, store } = viewFor('TONR');
-    const call = (nowMs: number, inVal: boolean): [number, boolean, number] => {
+    const call = (nowMs: number, inVal: boolean): [number, boolean] => {
       h(view, args([['IN', inVal], ['PT', 0]]), noOut(), nowMs);
-      return [
-        readOut(store, 'TONR', 'ET') as number,
-        readOut(store, 'TONR', 'Q') as boolean,
-        readOut(store, 'TONR', '_accum') as number,
-      ];
+      return [readOut(store, 'TONR', 'ET') as number, readOut(store, 'TONR', 'Q') as boolean];
     };
-    expect(call(100, true)).toEqual([0, true, 0]);
-    expect(call(200, false)).toEqual([0, false, 0]);
+    expect(call(100, true)).toEqual([0, true]);
+    expect(call(200, false)).toEqual([0, false]);
+  });
+
+  it('PT đổi giữa chừng khi đang dừng: ET (accum) kẹp theo PT mới, đếm tiếp từ ET (T-OQ-021)', () => {
+    const h = handler('TONR');
+    const { view, store } = viewFor('TONR');
+    const call = (nowMs: number, inVal: boolean, pt: number): [number, boolean] => {
+      h(view, args([['IN', inVal], ['PT', pt]]), noOut(), nowMs);
+      return [readOut(store, 'TONR', 'ET') as number, readOut(store, 'TONR', 'Q') as boolean];
+    };
+    // Chạy 2000ms với PT=1000 → ET kẹp 1000; dừng giữ ET=1000.
+    expect(call(0, true, 1000)).toEqual([0, false]);
+    expect(call(2000, false, 1000)).toEqual([1000, true]);
+    // PT tăng 2000, IN lên lại: đếm tiếp từ ET=1000.
+    expect(call(3000, true, 2000)).toEqual([1000, false]);
+    expect(call(4000, true, 2000)).toEqual([2000, true]);
+    expect(call(4100, false, 2000)).toEqual([2000, true]);
+    // PT thu nhỏ 500 < ET đã tích lũy: ET kẹp 500 ngay khi IN lên.
+    expect(call(5000, true, 500)).toEqual([500, true]);
   });
 });
 
@@ -446,12 +460,13 @@ describe('std handlers — lỗi nội bộ', () => {
     );
   });
 
-  it('createStdSysCalls đủ 11 tên, key hoa', () => {
+  it('createStdSysCalls đủ 12 tên, key hoa (thêm PID_SIM P6.2.2)', () => {
     expect([...SYS.keys()].sort()).toEqual([
       'CTD',
       'CTU',
       'CTUD',
       'F_TRIG',
+      'PID_SIM',
       'RS',
       'R_TRIG',
       'SR',
@@ -460,5 +475,104 @@ describe('std handlers — lỗi nội bộ', () => {
       'TONR',
       'TP',
     ]);
+  });
+});
+
+describe('std handlers — PID_SIM (M6 §8.5, P6.2.2)', () => {
+  it('thiếu mọi arg: mặc định def (Kp=1, Auto, OUT 0..100), ghi hiệu dụng ngược DB', () => {
+    const h = handler('PID_SIM');
+    const { view, store } = viewFor('PID_SIM');
+    h(view, args([]), noOut(), 100);
+    expect(readOut(store, 'PID_SIM', 'Out')).toBe(0);
+    expect(readOut(store, 'PID_SIM', 'Kp')).toBe(1);
+    expect(readOut(store, 'PID_SIM', 'Mode')).toBe(1);
+    expect(readOut(store, 'PID_SIM', 'OUTmax')).toBe(100);
+    expect(readOut(store, 'PID_SIM', 'ActiveMode')).toBe(1);
+    expect(readOut(store, 'PID_SIM', 'ParamError')).toBe(false);
+    expect(readOut(store, 'PID_SIM', '_initialized')).toBe(true);
+    expect(readOut(store, 'PID_SIM', '_lastCallMs')).toBe(100);
+  });
+
+  it('PI qua handler: SP=50 PV=40 Kp=2 Ti=2, scan 100ms → Out 20,21,22 (fround Real)', () => {
+    const h = handler('PID_SIM');
+    const { view, store } = viewFor('PID_SIM');
+    const call = (nowMs: number): number => {
+      h(
+        view,
+        args([
+          ['Setpoint', 50],
+          ['PV', 40],
+          ['Kp', 2],
+          ['Ti', 2],
+        ]),
+        noOut(),
+        nowMs,
+      );
+      return readOut(store, 'PID_SIM', 'Out') as number;
+    };
+    expect(call(100)).toBe(20);
+    expect(call(200)).toBe(21);
+    expect(call(300)).toBe(22);
+    expect(readOut(store, 'PID_SIM', '_integral')).toBe(2);
+  });
+
+  it('không gọi vài scan: dt khoảng thật (gọi lại sau 5s, I tăng theo 5s)', () => {
+    const h = handler('PID_SIM');
+    const { view, store } = viewFor('PID_SIM');
+    const a = args([
+      ['Setpoint', 10],
+      ['PV', 0],
+      ['Ti', 10],
+    ]);
+    h(view, a, noOut(), 0);
+    h(view, a, noOut(), 5000);
+    expect(readOut(store, 'PID_SIM', '_integral')).toBe(5);
+    expect(readOut(store, 'PID_SIM', 'Out')).toBe(15);
+  });
+
+  it('tham số sai: ParamError + fault PID-E001, giữ Out/trạng thái, không throw', () => {
+    const h = handler('PID_SIM');
+    const { view, store } = viewFor('PID_SIM');
+    const good = args([
+      ['Setpoint', 50],
+      ['PV', 40],
+      ['Kp', 2],
+      ['Ti', 2],
+    ]);
+    h(view, good, noOut(), 100);
+    h(view, good, noOut(), 200);
+    const faults: [string, string][] = [];
+    h(
+      view,
+      args([
+        ['Setpoint', 50],
+        ['PV', 40],
+        ['Kp', -1],
+      ]),
+      noOut(),
+      300,
+      (code, message) => faults.push([code, message]),
+    );
+    expect(readOut(store, 'PID_SIM', 'ParamError')).toBe(true);
+    expect(readOut(store, 'PID_SIM', 'Out')).toBe(21);
+    expect(readOut(store, 'PID_SIM', '_integral')).toBe(1);
+    expect(readOut(store, 'PID_SIM', '_lastCallMs')).toBe(200);
+    // Giá trị hiệu dụng sai vẫn ghi vào DB để watch thấy.
+    expect(readOut(store, 'PID_SIM', 'Kp')).toBe(-1);
+    expect(faults).toHaveLength(1);
+    expect(faults[0]?.[0]).toBe('PID-E001');
+    expect(faults[0]?.[1]).toContain('Kp');
+  });
+
+  it('out-arg => nhận Out/ParamError cùng giá trị DB', () => {
+    const h = handler('PID_SIM');
+    const { view, store } = viewFor('PID_SIM');
+    let outRef: TagValue = -1;
+    const outArgs = new Map<string, Ref>([
+      ['Out', { get: () => outRef, set: (v: TagValue) => { outRef = v; } }],
+    ]);
+    h(view, args([['Setpoint', 50], ['PV', 40], ['Kp', 2]]), outArgs, 100);
+    expect(outRef).toBe(20);
+    expect(readOut(store, 'PID_SIM', 'Out')).toBe(20);
   });
 });

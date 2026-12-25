@@ -85,6 +85,67 @@ describe('PL_CATALOG', () => {
   });
 });
 
+describe('role MEM faceplate (P6.4.5 Q2=A)', () => {
+  const memDef = (name: string, area: 'M' | 'Q'): TagDef => ({
+    name, type: 'Bool', area, address: area === 'M' ? '%M0.0' : '%Q0.0', controller: 'PLC1',
+  });
+  function memCfg(area: 'M' | 'Q', tag = 'HMI_START'): PlantConfig {
+    const setup = makeMotorDolSetup();
+    const tagMap = new Map(setup.defs.map((d) => [d.name, d]));
+    tagMap.set(tag, memDef(tag, area));
+    return {
+      stepMs: 10, seed: 42, tags: tagMap,
+      equipment: [{ id: 'CR01_M01', model: 'motor_dol', signals: { ...setup.signals, hmiStart: tag } }],
+    };
+  }
+
+  it('signals hmiStart tag M hợp lệ → không PL-E001, engine dựng được (không kênh MEM)', () => {
+    const cfg = memCfg('M');
+    const models = createModelRegistry();
+    const { motorDolModel } = { motorDolModel: defaultRegistry.get('motor_dol') };
+    if (motorDolModel === undefined) throw new Error('motor_dol chưa đăng ký');
+    models.register(motorDolModel);
+    expect(validatePlantConfig(cfg, cfg.tags, models).filter((d) => d.severity === 'error')).toEqual([]);
+    const tags = new TagDB([...cfg.tags.values()].filter((d) => d.area === 'I' || d.area === 'Q'), new ManualClock());
+    expect(() => new PlantEngine(cfg, tags, models)).not.toThrow();
+  });
+
+  it('tag MEM area Q → PL-E002 nêu role; tag MEM không tồn tại → TAG-E003; gán trùng → PL-E001', () => {
+    const models = createModelRegistry();
+    const model = defaultRegistry.get('motor_dol');
+    if (model === undefined) throw new Error('motor_dol chưa đăng ký');
+    models.register(model);
+    expect(codes(validatePlantConfig(memCfg('Q'), memCfg('Q').tags, models))).toContain('PL-E002');
+    const missing = memCfg('M', 'HMI_GHOST');
+    missing.tags.delete('HMI_GHOST');
+    expect(codes(validatePlantConfig(missing, missing.tags, models))).toContain('TAG-E003');
+    const dup = memCfg('M');
+    const eq = dup.equipment[0] as EquipmentInstance;
+    eq.signals = { ...(eq.signals ?? {}), hmiStop: 'HMI_START' };
+    expect(codes(validatePlantConfig(dup, dup.tags, models))).toContain('PL-E001');
+  });
+
+  it('MEM chưa gán không cảnh báo PL-W001; MEM sai kiểu → PL-E002 (gate P6.4.5)', () => {
+    const models = createModelRegistry();
+    const model = defaultRegistry.get('motor_dol');
+    if (model === undefined) throw new Error('motor_dol chưa đăng ký');
+    models.register(model);
+    const unbound = memCfg('M');
+    const eq0 = unbound.equipment[0] as EquipmentInstance;
+    const signals = { ...(eq0.signals ?? {}) };
+    delete signals['hmiStart'];
+    eq0.signals = signals;
+    const diags = validatePlantConfig(unbound, unbound.tags, models);
+    expect(diags.filter((d) => d.message.includes('hmi'))).toEqual([]);
+
+    const wrongType = memCfg('M');
+    wrongType.tags.set('HMI_START', {
+      name: 'HMI_START', type: 'Real', area: 'M', address: '%MD0', controller: 'PLC1',
+    });
+    expect(codes(validatePlantConfig(wrongType, wrongType.tags, models))).toContain('PL-E002');
+  });
+});
+
 describe('validatePlantConfig', () => {
   it('cấu hình chuẩn → không diagnostic', () => {
     const { cfg, models } = motorWorld();
@@ -1218,7 +1279,7 @@ describe('model grouping (P2.4 commit 5 — dispatch đơn hình, OQ-310)', () =
         const id = `${type}_01`;
         const signals: Record<string, string> = {};
         for (const role of model.roles) {
-          if (role.optional === true) continue;
+          if (role.optional === true || role.kind === 'MEM') continue;
           const tagName = `${id}_${role.role.toUpperCase()}`;
           const area = role.kind === 'DI' || role.kind === 'AI' ? 'I' : 'Q';
           defs.push({

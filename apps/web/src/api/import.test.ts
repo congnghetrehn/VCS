@@ -46,7 +46,7 @@ describe('createImportClient', () => {
       sheets: ['IO List', 'Cover'],
       detectedSheet: 'IO List',
     });
-    expect(seenUrl).toBe('/api/import/session');
+    expect(seenUrl).toBe('/api/v1/import/session');
     expect(seenBody).toEqual({ filename: 'io-list-300.xlsx', contentBase64: 'AAAA' });
   });
 
@@ -117,10 +117,10 @@ describe('createImportClient', () => {
     const commit = await api.commit('s1');
     expect(commit.commit.applied).toBe(true);
     expect(urls).toEqual([
-      '/api/import/session/s1/sheet',
-      '/api/import/session/s1/quickfix',
-      '/api/import/session/s1/diff',
-      '/api/import/session/s1/commit',
+      '/api/v1/import/session/s1/sheet',
+      '/api/v1/import/session/s1/quickfix',
+      '/api/v1/import/session/s1/diff',
+      '/api/v1/import/session/s1/commit',
     ]);
   });
 
@@ -141,7 +141,7 @@ describe('createImportClient', () => {
     const fetchFn = stubFetch((url, init) => {
       urls.push(url);
       bodies.push(init?.body !== undefined ? JSON.parse(init.body as string) : undefined);
-      if (url === '/api/tags' && (init?.method ?? 'GET') === 'GET') {
+      if (url === '/api/v1/tags' && (init?.method ?? 'GET') === 'GET') {
         return {
           status: 200,
           body: { tags: [{ name: 'RUN_CMD', equipment: 'M01', role: 'runCmd' }] },
@@ -154,7 +154,7 @@ describe('createImportClient', () => {
     expect(tags).toEqual([{ name: 'RUN_CMD', equipment: 'M01', role: 'runCmd' }]);
     await api.updateTag('RUN_CMD', 'M02');
     await api.updateTag('RUN_FB', null, 'runFb');
-    expect(urls).toEqual(['/api/tags', '/api/tags', '/api/tags']);
+    expect(urls).toEqual(['/api/v1/tags', '/api/v1/tags', '/api/v1/tags']);
     expect(bodies[1]).toEqual({ name: 'RUN_CMD', equipment: 'M02' });
     expect(bodies[2]).toEqual({ name: 'RUN_FB', equipment: null, role: 'runFb' });
   });
@@ -167,7 +167,7 @@ describe('createImportClient — Plant Designer (commit 8)', () => {
     const fetchFn = stubFetch((url, init) => {
       urls.push(url);
       bodies.push(init?.body !== undefined ? JSON.parse(init.body as string) : undefined);
-      if (url === '/api/suggest') {
+      if (url === '/api/v1/suggest') {
         return {
           status: 200,
           body: {
@@ -187,7 +187,7 @@ describe('createImportClient — Plant Designer (commit 8)', () => {
           },
         };
       }
-      if (url === '/api/suggest/apply') {
+      if (url === '/api/v1/suggest/apply') {
         return {
           status: 200,
           body: {
@@ -215,20 +215,20 @@ describe('createImportClient — Plant Designer (commit 8)', () => {
     expect(applied.filesWritten).toContain('plant/equipment.yaml');
     const learned = await api.learnRoleOverride('FB', 'runFb');
     expect(learned).toEqual({ token: 'FB', role: 'runFb', file: 'plant/naming.yaml' });
-    expect(urls).toEqual(['/api/suggest', '/api/suggest/apply', '/api/suggest/role-override']);
+    expect(urls).toEqual(['/api/v1/suggest', '/api/v1/suggest/apply', '/api/v1/suggest/role-override']);
     expect(bodies[1]).toEqual({ accepted: res.suggestions, onlyConfident: true });
     expect(bodies[2]).toEqual({ token: 'FB', role: 'runFb' });
   });
 
   it('getModels/getEquipment/saveEquipment/getPlant: unwrap đúng field', async () => {
     const fetchFn = stubFetch((url, init) => {
-      if (url === '/api/plant/models') {
+      if (url === '/api/v1/plant/models') {
         return { status: 200, body: { models: [{ model: 'motor_dol', hasSource: false }] } };
       }
-      if (url === '/api/plant/equipment' && (init?.method ?? 'GET') === 'GET') {
+      if (url === '/api/v1/plant/equipment' && (init?.method ?? 'GET') === 'GET') {
         return { status: 200, body: { equipment: [{ id: 'M01', model: 'motor_dol' }] } };
       }
-      if (url === '/api/plant') {
+      if (url === '/api/v1/plant') {
         return { status: 200, body: { equipment: [], events: [] } };
       }
       return { status: 400, body: { error: 'không ngờ tới' } };

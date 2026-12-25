@@ -38,6 +38,7 @@ import {
   type TestHost,
 } from '@vcs/testing';
 import { CeSessionStore } from './ce-session.js';
+import { SourceService } from './source-service.js';
 import { createServerSimulationFactory } from './test-factory.js';
 
 /** Cap dung lượng file upload (mirror import IO, OQ-383). */
@@ -135,7 +136,7 @@ export function registerCeRoutes(
   const store = opts.store ?? new CeSessionStore();
 
   // --- Import (B74) -------------------------------------------------------
-  fastify.post('/api/ce/import', async (request, reply) => {
+  fastify.post('/api/v1/ce/import', async (request, reply) => {
     const parsed = importBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });
@@ -212,21 +213,9 @@ export function registerCeRoutes(
     });
   });
 
-  fastify.get('/api/ce/import/:id', async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const session = store.get(id);
-    if (session === undefined) {
-      return reply.status(410).send({ error: 'session C&E hết hạn hoặc không có — tải lại file' });
-    }
-    return reply.send({
-      sessionId: session.id,
-      filename: session.filename,
-      ...matrixCounts(session.matrix),
-      diagnostics: session.diagnostics,
-    });
-  });
+  // P6.1.1: GET ce/import/:id không client — đã xóa (POST tạo trả đủ counts).
 
-  fastify.post('/api/ce/import/:id/commit', async (request, reply) => {
+  fastify.post('/api/v1/ce/import/:id/commit', async (request, reply) => {
     const { id } = request.params as { id: string };
     const session = store.get(id);
     if (session === undefined) {
@@ -235,11 +224,26 @@ export function registerCeRoutes(
     const rel = 'tests/ce-matrix.normalized.yaml';
     await mkdir(join(projectDir, 'tests'), { recursive: true });
     await writeFile(join(projectDir, rel), session.normalizedYaml, 'utf8');
-    return reply.send({ file: rel, ...matrixCounts(session.matrix) });
+    // P6.1.2: gắn luồng C&E sẵn có vào sổ nguồn (lỗi sổ lộ ra, không
+    // làm hỏng commit đã ghi).
+    let sourceLedger: unknown;
+    try {
+      const view = new SourceService(projectDir).registerImported({
+        kind: 'ce-matrix',
+        filename: session.filename,
+        bytes: Buffer.from(session.bytes),
+        targets: [rel],
+        actor: 'ce-import',
+      });
+      sourceLedger = { id: view.id, path: view.path, status: view.computedStatus };
+    } catch (err) {
+      sourceLedger = { error: err instanceof Error ? err.message : String(err) };
+    }
+    return reply.send({ file: rel, ...matrixCounts(session.matrix), sourceLedger });
   });
 
   // --- Matrix + bindings (B71/B72) -----------------------------------------
-  fastify.get('/api/ce/matrix', async (_request, reply) => {
+  fastify.get('/api/v1/ce/matrix', async (_request, reply) => {
     const loaded = await loadNormalizedMatrix(projectDir);
     if ('error' in loaded) return reply.status(404).send({ error: loaded.error });
     return reply.send({ matrix: loaded.matrix, ...matrixCounts(loaded.matrix) });
@@ -247,7 +251,7 @@ export function registerCeRoutes(
 
   // P3.8 — danh sách UNBOUND cho C&E view (Bảng 2: ô xám + lý do + link
   // Bindings editor). Không có file = 0 unbound (trạng thái bình thường).
-  fastify.get('/api/ce/unbound', async (_request, reply) => {
+  fastify.get('/api/v1/ce/unbound', async (_request, reply) => {
     let text: string;
     try {
       text = await readFile(join(projectDir, 'tests', 'generated', 'ce.unbound.yaml'), 'utf8');
@@ -257,7 +261,7 @@ export function registerCeRoutes(
     return reply.send({ unbound: parseUnboundYaml(text) });
   });
 
-  fastify.get('/api/ce/bindings', async (_request, reply) => {
+  fastify.get('/api/v1/ce/bindings', async (_request, reply) => {
     const ctx = await loadCeContext(projectDir);
     const loaded = await loadBindingsFile(projectDir, ctx);
     if ('missing' in loaded) return reply.status(404).send({ error: 'chưa có tests/bindings.yaml' });
@@ -265,7 +269,7 @@ export function registerCeRoutes(
     return reply.send({ yaml: loaded.text, bindings: loaded.bindings });
   });
 
-  fastify.post('/api/ce/bindings', async (request, reply) => {
+  fastify.post('/api/v1/ce/bindings', async (request, reply) => {
     const parsed = bindingsBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });
@@ -280,7 +284,7 @@ export function registerCeRoutes(
     return reply.send({ ok: true });
   });
 
-  fastify.get('/api/ce/suggest', async (_request, reply) => {
+  fastify.get('/api/v1/ce/suggest', async (_request, reply) => {
     const loaded = await loadNormalizedMatrix(projectDir);
     if ('error' in loaded) return reply.status(404).send({ error: loaded.error });
     const ctx = await loadCeContext(projectDir);
@@ -292,7 +296,7 @@ export function registerCeRoutes(
     return reply.send({ suggestions });
   });
 
-  fastify.post('/api/ce/bindings/apply', async (_request, reply) => {
+  fastify.post('/api/v1/ce/bindings/apply', async (_request, reply) => {
     const loaded = await loadNormalizedMatrix(projectDir);
     if ('error' in loaded) return reply.status(404).send({ error: loaded.error });
     const ctx = await loadCeContext(projectDir);
@@ -309,7 +313,7 @@ export function registerCeRoutes(
   });
 
   // --- Generate ------------------------------------------------------------
-  fastify.post('/api/ce/generate', async (_request, reply) => {
+  fastify.post('/api/v1/ce/generate', async (_request, reply) => {
     const loaded = await loadNormalizedMatrix(projectDir);
     if ('error' in loaded) return reply.status(404).send({ error: loaded.error });
     const ctx = await loadCeContext(projectDir);
@@ -346,7 +350,7 @@ export function registerCeRoutes(
   });
 
   // --- Thử khởi động (B73) --------------------------------------------------
-  fastify.post('/api/ce/try', async (request, reply) => {
+  fastify.post('/api/v1/ce/try', async (request, reply) => {
     const parsed = tryBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });
@@ -411,7 +415,7 @@ export function registerCeRoutes(
   });
 
   // --- Validate (B75) -------------------------------------------------------
-  fastify.post('/api/ce/validate', async (request, reply) => {
+  fastify.post('/api/v1/ce/validate', async (request, reply) => {
     const parsed = validateBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(400).send({ error: 'body không hợp lệ', issues: parsed.error.issues });

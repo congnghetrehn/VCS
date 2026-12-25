@@ -331,3 +331,107 @@ describe('pipeline LAD — P-L6 hai block LAD trong một ctx — expectedFrom: 
     expect(plc.read('%Q0.0')).toBe(true);
   });
 });
+
+describe('pipeline LAD — PID_SIM box (P6.2.2)', () => {
+  it('box PID_SIM input tùy chọn, Out vào DB, rlo giữ nguyên qua box (không Q-like)', () => {
+    const ctx = ctxWithDb('PID1', 'PID_SIM');
+    const plc = compileLadOk(
+      {
+        kind: 'OB',
+        name: 'Main',
+        interface: {},
+        networks: [
+          {
+            id: 'N1',
+            rung: [
+              { t: 'contact', mode: 'NO', operand: { abs: '%I0.0' } },
+              {
+                t: 'box',
+                fn: 'PID_SIM',
+                instance: { sym: 'PID1' },
+                inputs: {
+                  Setpoint: { const: 50, type: 'Real' },
+                  PV: { const: 40, type: 'Real' },
+                  Kp: { const: 2, type: 'Real' },
+                  Ti: { const: 2, type: 'Real' },
+                },
+                outputs: {},
+              },
+              { t: 'coil', mode: 'normal', operand: { abs: '%Q0.0' } },
+            ],
+          },
+        ],
+      },
+      ctx,
+      100,
+    );
+    scan(plc, 100, () => { plc.write('%I0.0', true); });
+    expect(plc.read('"PID1".Out')).toBe(20);
+    // Coil theo contact (rlo không bị box PID ghi đè).
+    expect(plc.read('%Q0.0')).toBe(true);
+    scan(plc, 100, () => { plc.write('%I0.0', false); });
+    expect(plc.read('"PID1".Out')).toBe(21);
+    expect(plc.read('%Q0.0')).toBe(false);
+  });
+});
+
+describe('pipeline LAD — alias PID_Compact (P6.2.2, fixture tổng hợp)', () => {
+  it('fixture pid.lad.json: PID-W001 ở khai báo static + box, chạy Out 20→21', async () => {
+    const { readFileSync } = await import('node:fs');
+    const lad = JSON.parse(
+      readFileSync(new URL('../../../../fixtures/pid-compact-synth/pid.lad.json', import.meta.url), 'utf8'),
+    ) as Parameters<typeof compileLadBlock>[0];
+    const ctx = createCompileContext();
+    const ladFb = compileLadBlock(lad, { ctx });
+    expect(ladFb.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const warnings = ladFb.diagnostics.filter((d) => d.code === 'PID-W001');
+    expect(warnings).toHaveLength(2);
+    expect(warnings.every((d) => d.severity === 'warning')).toBe(true);
+    const scl = compileSclProgram(
+      `DATA_BLOCK "FB_PidLoop_DB" "FB_PidLoop"
+BEGIN
+END_DATA_BLOCK
+ORGANIZATION_BLOCK "Main"
+BEGIN
+  "FB_PidLoop_DB"(sp := 50.0, pv := 40.0);
+END_ORGANIZATION_BLOCK`,
+      'T.scl',
+      ctx,
+    );
+    expect(scl.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    const plc = new SoftPlc(scl.program, new Map(), { id: 'PLC1', scanPeriodMs: 100 });
+    plc.start();
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"FB_PidLoop_DB".outVal')).toBe(20);
+    scan(plc, 100, () => undefined);
+    expect(plc.read('"FB_PidLoop_DB".outVal')).toBe(21);
+  });
+
+  it('box PID_Compact tham số ngoài interface → lỗi ồn ào', () => {
+    const ctx = ctxWithDb('PID1', 'PID_SIM');
+    const { diagnostics } = compileLad(
+      {
+        kind: 'OB',
+        name: 'Main',
+        interface: {},
+        networks: [
+          {
+            id: 'N1',
+            rung: [
+              {
+                t: 'box',
+                fn: 'PID_Compact',
+                instance: { sym: 'PID1' },
+                inputs: { ThamSoLa: { const: 1, type: 'Real' } },
+                outputs: {},
+              },
+            ],
+          },
+        ],
+      },
+      { ctx },
+    );
+    expect(diagnostics.some((d) => d.severity === 'error' && d.message.includes('ThamSoLa'))).toBe(true);
+    expect(diagnostics.some((d) => d.code === 'PID-W001')).toBe(true);
+  });
+});

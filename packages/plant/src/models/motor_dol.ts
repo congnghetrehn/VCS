@@ -8,7 +8,7 @@
 import { z } from 'zod';
 
 import { rateLimitStep } from '../delay.js';
-import type { EquipmentModel } from '../registry.js';
+import { memRoles, type EquipmentModel } from '../registry.js';
 
 /**
  * Tham số motor_dol (M2 §7.1 — 15 tham số; plan §25 ghi 14 là đếm thiếu).
@@ -101,6 +101,7 @@ export const motorDolModel: EquipmentModel<MotorDolParams, MotorDolState> = {
       synonyms: ['CUR', 'CURRENT', 'AMP', 'I_ACT'],
       descKeywords: ['current', 'amp', 'dòng', 'dòng điện', 'strom'],
     },
+    ...memRoles('hmiStart', 'hmiStop', 'hmiAuto', 'hmiMan', 'hmiReset'),
   ],
   paramsSchema: motorDolParamsSchema,
   defaultParams: {

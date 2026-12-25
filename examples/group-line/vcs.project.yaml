@@ -1,0 +1,13 @@
+# vcs.project.yaml — examples/group-line (P6.3.2): fixture tổng hợp
+# SoftPlc logic nhóm thật cho test GS-01…GS-07. Không phải dự án khách.
+schemaVersion: 1
+name: Group Line
+language: vi
+seed: 1
+simulation: { stepMs: 100, plcScanMs: 100 }
+controllers:
+  - id: PLC1
+    mode: builtin
+    vendor: siemens
+    config:
+      scanPeriodMs: 100

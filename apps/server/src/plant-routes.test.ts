@@ -79,16 +79,16 @@ async function writeTagsAndEquipment(
   await writeFile(join(dir, 'plant', 'equipment.yaml'), equipmentYaml, 'utf8');
 }
 
-describe('GET /api/tags + POST /api/tags (OQ-385)', () => {
+describe('GET /api/v1/tags + POST /api/v1/tags (OQ-385)', () => {
   it('GET → 8 tag motor-interlock; POST gán equipment/role → ghi tags.yaml; clear bằng null; tag lạ → 400', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const got = await getJson(app, '/api/tags');
+    const got = await getJson(app, '/api/v1/tags');
     expect(got.status).toBe(200);
     const tags = got.body['tags'] as Array<{ name: string }>;
     expect(tags).toHaveLength(8);
     expect(tags.map((t) => t.name)).toContain('RUN_CMD');
-    const set = await postJson(app, '/api/tags', {
+    const set = await postJson(app, '/api/v1/tags', {
       name: 'RUN_CMD',
       equipment: 'M01',
       role: 'runCmd',
@@ -98,21 +98,21 @@ describe('GET /api/tags + POST /api/tags (OQ-385)', () => {
     const yaml = await readFile(join(dir, 'tags', 'tags.yaml'), 'utf8');
     expect(yaml).toContain('equipment: M01');
     expect(yaml).toContain('role: runCmd');
-    const cleared = await postJson(app, '/api/tags', { name: 'RUN_CMD', equipment: null });
+    const cleared = await postJson(app, '/api/v1/tags', { name: 'RUN_CMD', equipment: null });
     expect(cleared.status).toBe(200);
     expect('equipment' in (cleared.body['tag'] as Record<string, unknown>)).toBe(false);
-    const unknown = await postJson(app, '/api/tags', { name: 'KHONG_CO', equipment: 'M01' });
+    const unknown = await postJson(app, '/api/v1/tags', { name: 'KHONG_CO', equipment: 'M01' });
     expect(unknown.status).toBe(400);
-    const empty = await postJson(app, '/api/tags', { name: 'RUN_CMD', equipment: '' });
+    const empty = await postJson(app, '/api/v1/tags', { name: 'RUN_CMD', equipment: '' });
     expect(empty.status).toBe(400);
   });
 });
 
-describe('GET /api/plant/models (OQ-386)', () => {
+describe('GET /api/v1/plant/models (OQ-386)', () => {
   it('trả đủ model registry; motor_dol params có startDelayMs integer/default 500; analog_sensor engMin không default', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const { status, body } = await getJson(app, '/api/plant/models');
+    const { status, body } = await getJson(app, '/api/v1/plant/models');
     expect(status).toBe(200);
     const models = body['models'] as Array<Record<string, unknown>>;
     expect(models).toHaveLength(defaultRegistry.list().length);
@@ -136,11 +136,11 @@ describe('GET /api/plant/models (OQ-386)', () => {
   });
 });
 
-describe('GET /api/plant/equipment (OQ-386, file-backed)', () => {
+describe('GET /api/v1/plant/equipment (OQ-386, file-backed)', () => {
   it('trả equipment.yaml trên đĩa kèm params; ghi lại file → GET sau trả bản mới (không cache)', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const first = await getJson(app, '/api/plant/equipment');
+    const first = await getJson(app, '/api/v1/plant/equipment');
     expect(first.status).toBe(200);
     const equipment = first.body['equipment'] as Array<Record<string, unknown>>;
     expect(equipment).toHaveLength(1);
@@ -164,7 +164,7 @@ describe('GET /api/plant/equipment (OQ-386, file-backed)', () => {
       ],
       '- id: M02\n  model: motor_dol\n  params:\n    startDelayMs: 700\n  signals:\n    runCmd: RUN_CMD\n    runFb: RUN_FB\n',
     );
-    const second = await getJson(app, '/api/plant/equipment');
+    const second = await getJson(app, '/api/v1/plant/equipment');
     expect(second.status).toBe(200);
     const equipment2 = second.body['equipment'] as Array<Record<string, unknown>>;
     expect(equipment2).toHaveLength(1);
@@ -173,11 +173,11 @@ describe('GET /api/plant/equipment (OQ-386, file-backed)', () => {
   });
 });
 
-describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
+describe('POST /api/v1/suggest + /api/v1/suggest/apply (OQ-392)', () => {
   it('suggest motor-interlock → 8 tags, 7 gợi ý, 2 tags gán (đo thật commit 1); naming dùng file, không default', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const { status, body } = await postJson(app, '/api/suggest', {});
+    const { status, body } = await postJson(app, '/api/v1/suggest', {});
     expect(status).toBe(200);
     expect(body['stats']).toMatchObject({
       totalTags: 8,
@@ -202,7 +202,7 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
       '[]\n',
     );
     const app = await makeApp(dir);
-    const sug = await postJson(app, '/api/suggest', {});
+    const sug = await postJson(app, '/api/v1/suggest', {});
     expect(sug.status).toBe(200);
     const suggestions = sug.body['suggestions'] as Array<Record<string, unknown>>;
     expect(suggestions).toHaveLength(1);
@@ -210,7 +210,7 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
     expect(suggestions[0]?.['model']).toBe('motor_dol');
     expect(suggestions[0]?.['status']).toBe('confident');
     expect((suggestions[0]?.['signals'] as unknown[]).length).toBe(3);
-    const applied = await postJson(app, '/api/suggest/apply', { accepted: suggestions });
+    const applied = await postJson(app, '/api/v1/suggest/apply', { accepted: suggestions });
     expect(applied.status).toBe(200);
     expect(applied.body['applied']).toEqual(['CR01_M01']);
     expect(applied.body['filesWritten']).toEqual(['tags/tags.yaml', 'plant/equipment.yaml']);
@@ -228,11 +228,11 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
     const equipmentBefore = await readFile(join(dir, 'plant', 'equipment.yaml'), 'utf8');
     const tagsBefore = await readFile(join(dir, 'tags', 'tags.yaml'), 'utf8');
     const app = await makeApp(dir);
-    const sug = await postJson(app, '/api/suggest', {});
+    const sug = await postJson(app, '/api/v1/suggest', {});
     const suggestions = sug.body['suggestions'] as Array<Record<string, unknown>>;
     expect(suggestions).toHaveLength(7);
     expect(suggestions.every((s) => s['status'] !== 'confident')).toBe(true);
-    const applied = await postJson(app, '/api/suggest/apply', {
+    const applied = await postJson(app, '/api/v1/suggest/apply', {
       accepted: suggestions,
       onlyConfident: true,
     });
@@ -252,11 +252,11 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
       '[]\n',
     );
     const appOk = await makeApp(dirOk);
-    const sugOk = await postJson(appOk, '/api/suggest', {});
+    const sugOk = await postJson(appOk, '/api/v1/suggest', {});
     const suggestionsOk = sugOk.body['suggestions'] as Array<Record<string, unknown>>;
     expect(suggestionsOk).toHaveLength(1);
     expect(suggestionsOk[0]?.['model']).toBe('analog_sensor');
-    const appliedOk = await postJson(appOk, '/api/suggest/apply', { accepted: suggestionsOk });
+    const appliedOk = await postJson(appOk, '/api/v1/suggest/apply', { accepted: suggestionsOk });
     expect(appliedOk.status).toBe(200);
     expect(appliedOk.body['autoFilled']).toEqual([
       { equipment: 'CR01_PT01', params: { engMin: 0, engMax: 100, unit: '%' } },
@@ -269,9 +269,9 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
     const dirNo = await makeTempProject();
     await writeTagsAndEquipment(dirNo, [tag('CR01_PT01_PV', 'Int', 'I', '%IW0', 'AI')], '[]\n');
     const appNo = await makeApp(dirNo);
-    const sugNo = await postJson(appNo, '/api/suggest', {});
+    const sugNo = await postJson(appNo, '/api/v1/suggest', {});
     const suggestionsNo = sugNo.body['suggestions'] as Array<Record<string, unknown>>;
-    const appliedNo = await postJson(appNo, '/api/suggest/apply', { accepted: suggestionsNo });
+    const appliedNo = await postJson(appNo, '/api/v1/suggest/apply', { accepted: suggestionsNo });
     expect(appliedNo.status).toBe(400);
     const diags = appliedNo.body['diagnostics'] as Array<{ code: string; message: string }>;
     expect(diags.some((d) => d.code === 'PL-E001' && d.message.includes('engMin'))).toBe(true);
@@ -286,11 +286,11 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
       '[]\n',
     );
     const app = await makeApp(dir);
-    const sug = await postJson(app, '/api/suggest', {});
+    const sug = await postJson(app, '/api/v1/suggest', {});
     const suggestions = sug.body['suggestions'] as Array<Record<string, unknown>>;
     expect(suggestions).toHaveLength(1);
     expect(suggestions[0]?.['model']).toBe('switch_di');
-    const applied = await postJson(app, '/api/suggest/apply', { accepted: suggestions });
+    const applied = await postJson(app, '/api/v1/suggest/apply', { accepted: suggestions });
     expect(applied.status).toBe(400);
     const diags = applied.body['diagnostics'] as Array<{ code: string; message: string }>;
     expect(diags.some((d) => d.code === 'PL-E001' && d.message.includes('kind'))).toBe(true);
@@ -299,19 +299,19 @@ describe('POST /api/suggest + /api/suggest/apply (OQ-392)', () => {
   it('accepted sai shape → 400; accepted rỗng → 200 applied []', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const bad = await postJson(app, '/api/suggest/apply', { accepted: [{ model: 'motor_dol' }] });
+    const bad = await postJson(app, '/api/v1/suggest/apply', { accepted: [{ model: 'motor_dol' }] });
     expect(bad.status).toBe(400);
-    const empty = await postJson(app, '/api/suggest/apply', { accepted: [] });
+    const empty = await postJson(app, '/api/v1/suggest/apply', { accepted: [] });
     expect(empty.status).toBe(200);
     expect(empty.body['applied']).toEqual([]);
   });
 });
 
-describe('POST /api/suggest/role-override (OQ-397)', () => {
+describe('POST /api/v1/suggest/role-override (OQ-397)', () => {
   it('học token mới → 200, naming.yaml có override; role lạ/token rỗng → 400', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const ok = await postJson(app, '/api/suggest/role-override', {
+    const ok = await postJson(app, '/api/v1/suggest/role-override', {
       token: 'TEST_TOK',
       role: 'runFb',
     });
@@ -320,12 +320,12 @@ describe('POST /api/suggest/role-override (OQ-397)', () => {
     const naming = await readFile(join(dir, 'plant', 'naming.yaml'), 'utf8');
     expect(naming).toContain('TEST_TOK: runFb');
     expect(naming).toContain('RUN_ST: runFb');
-    const badRole = await postJson(app, '/api/suggest/role-override', {
+    const badRole = await postJson(app, '/api/v1/suggest/role-override', {
       token: 'X',
       role: 'khongCo',
     });
     expect(badRole.status).toBe(400);
-    const badToken = await postJson(app, '/api/suggest/role-override', {
+    const badToken = await postJson(app, '/api/v1/suggest/role-override', {
       token: '',
       role: 'runFb',
     });
@@ -333,11 +333,11 @@ describe('POST /api/suggest/role-override (OQ-397)', () => {
   });
 });
 
-describe('POST /api/plant/equipment', () => {
+describe('POST /api/v1/plant/equipment', () => {
   it('lưu instance motor_dol đủ signals → 200 + ghi file; model lạ → 400; thiếu signals bắt buộc → 400 PL-E003', async () => {
     const dir = await makeTempProject();
     const app = await makeApp(dir);
-    const good = await postJson(app, '/api/plant/equipment', {
+    const good = await postJson(app, '/api/v1/plant/equipment', {
       equipment: [
         {
           id: 'M01',
@@ -352,11 +352,11 @@ describe('POST /api/plant/equipment', () => {
     expect(good.body['filesWritten']).toEqual(['plant/equipment.yaml']);
     const yaml = await readFile(join(dir, 'plant', 'equipment.yaml'), 'utf8');
     expect(yaml).toContain('id: M01');
-    const badModel = await postJson(app, '/api/plant/equipment', {
+    const badModel = await postJson(app, '/api/v1/plant/equipment', {
       equipment: [{ id: 'X1', model: 'khongCo', params: {} }],
     });
     expect(badModel.status).toBe(400);
-    const missing = await postJson(app, '/api/plant/equipment', {
+    const missing = await postJson(app, '/api/v1/plant/equipment', {
       equipment: [
         {
           id: 'M02',
@@ -369,7 +369,7 @@ describe('POST /api/plant/equipment', () => {
     expect(missing.status).toBe(400);
     const diags = missing.body['diagnostics'] as Array<{ code: string }>;
     expect(diags.some((d) => d.code === 'PL-E003')).toBe(true);
-    const notArray = await postJson(app, '/api/plant/equipment', { equipment: {} });
+    const notArray = await postJson(app, '/api/v1/plant/equipment', { equipment: {} });
     expect(notArray.status).toBe(400);
   });
 });

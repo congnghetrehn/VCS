@@ -15,6 +15,10 @@ Phiên bản: `1.0.0`
 | `fault` | DI | Bool | không | `FAULT`, `FAULT_DI`, `ALARM` |
 | `closedLs` | DI | Bool | không | `CLOSED_LS`, `CLOSE_LS`, `CLOSED_LIMIT`, `LS_CLOSED` |
 | `openLs` | DI | Bool | không | `OPEN_LS`, `OPEN_LIMIT`, `LS_OPEN` |
+| `hmiAuto` | MEM | Bool | không |  |
+| `hmiMan` | MEM | Bool | không |  |
+| `hmiReset` | MEM | Bool | không |  |
+| `hmiSetpoint` | MEM | Real | không |  |
 
 ## Tham số
 
@@ -46,7 +50,7 @@ Phiên bản: `1.0.0`
 
 ## Chuyển đổi
 
-- target = |posRef − pos| > deadband ? clamp(posRef, 0, 100) : pos (dừng trong deadband — bảng C: 79.55, không đạt 80).
+- target = |posRef − pos| > deadband ? clamp(posRef, 0, 100) : pos (dừng trong deadband — bảng C: 79.5 do AO lượng tử hóa, không đạt 80; OQ-303).
 - pos đuổi target bằng rate limiter 100/(strokeTimeS×1000); posFb = lag(pos, lagMs).
 - positionerFail: posFb đóng băng + target latch tại giá trị lúc fault bật (OQ-282).
 - signalLoss: posRef hiệu dụng = failPosition (hold → pos hiện tại, close → 0, open → 100) — OQ-283.

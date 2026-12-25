@@ -1,0 +1,13 @@
+# plant/equipment.yaml — group-line: 3 motor, dòng vật liệu A → B → C.
+- id: A
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: A_RUN_CMD, runFb: A_RUN_FB, overloadOk: A_OVL_OK }
+- id: B
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: B_RUN_CMD, runFb: B_RUN_FB, overloadOk: B_OVL_OK }
+- id: C
+  model: motor_dol
+  controller: PLC1
+  signals: { runCmd: C_RUN_CMD, runFb: C_RUN_FB, overloadOk: C_OVL_OK }

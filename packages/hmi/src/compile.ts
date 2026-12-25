@@ -43,13 +43,14 @@ export function hmiTagTypeOf(dataType: DataType): ExprType {
   return 'number';
 }
 
-/** `equipment` dạng đã có ở `GET /api/project`: id → role → tên tag. */
+/** `equipment` dạng đã có ở `GET /api/v1/project`: id → role → tên tag. */
 export type HmiEquipmentMap = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
 /** Dữ liệu resolver HMI từ tags + equipment (không @EQ.obs). */
 export function buildHmiResolverData(
   tags: Readonly<Record<string, HmiTagInfo>>,
   equipment: HmiEquipmentMap,
+  alarms?: readonly string[],
 ): MapResolverData {
   const resolvedTags: Record<string, { type: ExprType; area: MemArea; scaling?: Scaling }> = {};
   for (const [name, info] of Object.entries(tags)) {
@@ -63,12 +64,16 @@ export function buildHmiResolverData(
   for (const [equip, roleMap] of Object.entries(equipment)) {
     for (const [role, tagName] of Object.entries(roleMap)) roles[`${equip}.${role}`] = tagName;
   }
-  return { tags: resolvedTags, roles, obs: {} };
+  return { tags: resolvedTags, roles, obs: {}, ...(alarms !== undefined ? { alarms } : {}) };
 }
 
 /** Resolver HMI: tag + $EQ.role, không @EQ.obs. */
-export function createHmiResolver(tags: Readonly<Record<string, HmiTagInfo>>, equipment: HmiEquipmentMap): ExprResolver {
-  return createMapResolver(buildHmiResolverData(tags, equipment));
+export function createHmiResolver(
+  tags: Readonly<Record<string, HmiTagInfo>>,
+  equipment: HmiEquipmentMap,
+  alarms?: readonly string[],
+): ExprResolver {
+  return createMapResolver(buildHmiResolverData(tags, equipment, alarms));
 }
 
 const HISTORY_FNS: ReadonlySet<string> = new Set(['prev', 'rose', 'fell', 'changed', 'since']);
@@ -255,6 +260,16 @@ function widgetExprFields(widget: HmiWidget, symbols: Readonly<Record<string, Hm
       }
       break;
     }
+    case 'trend':
+      // Pen expr chỉ live (P6.4.4): compile như biểu thức HMI, ngữ
+      // cảnh any vì bool (0/1) và number đều vẽ được; string hiện
+      // unknown ở runtime, không bịa đường cong.
+      for (const [i, pen] of widget.pens.entries()) {
+        if (pen.expr !== undefined) {
+          fields.push({ field: `pens[${String(i)}].expr`, source: pen.expr, context: 'any' });
+        }
+      }
+      break;
     case 'group':
       break;
   }
@@ -309,15 +324,22 @@ function collectScreenBindings(
         if (!refMap.has(key)) refMap.set(key, { ...ref, index: refMap.size });
       }
     }
-    // Tag trực tiếp (button.tag / numeric.tag) cũng cần subscribe.
+    // Tag trực tiếp (button.tag / numeric.tag / pen trend) cũng cần subscribe.
+    const directTags: string[] = [];
     if ((widget.type === 'button' || widget.type === 'numeric') && widget.tag !== undefined) {
-      const info = resolver.resolveTag(widget.tag);
+      directTags.push(widget.tag);
+    }
+    if (widget.type === 'trend') {
+      for (const pen of widget.pens) if (pen.tag !== undefined) directTags.push(pen.tag);
+    }
+    for (const tag of directTags) {
+      const info = resolver.resolveTag(tag);
       if (info !== undefined) {
-        const key = `${routeOfArea(info.area)}:${widget.tag}`;
+        const key = `${routeOfArea(info.area)}:${tag}`;
         if (!refMap.has(key)) {
           refMap.set(key, {
             index: refMap.size,
-            name: widget.tag,
+            name: tag,
             type: info.type,
             route: routeOfArea(info.area),
             ...(info.scaling !== undefined ? { scaling: info.scaling } : {}),

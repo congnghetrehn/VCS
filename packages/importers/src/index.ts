@@ -68,6 +68,7 @@ export {
   truncateToSeparator,
 } from './io-list/suggest.js';
 export type {
+  AmbiguousSignal,
   AssignedSignal,
   AssignRolesResult,
   GroupedSignal,
@@ -90,3 +91,136 @@ export type {
 } from './io-list/apply.js';
 export { buildReport, escapeHtml, reportToHtml, reportToJson } from './io-list/report.js';
 export type { ImportReport, ImportReportStats } from './io-list/report.js';
+
+export {
+  TABLE_FIELDS,
+  TABLE_REQUIRED_FIELDS,
+  suggestTableMapping,
+  gridHeaders,
+  coerceCellValue,
+  parseTableGrid,
+  parseEquipmentList,
+  diffEquipmentParams,
+  parseScadaTags,
+  serializeScadaEntities,
+  buildTableProfile,
+  serializeTableProfile,
+  parseTableProfile,
+  isTableKind,
+} from './table/table-import.js';
+export type {
+  TableKind,
+  TableMappingSuggestion,
+  TableRecord,
+  ParseTableResult,
+  EquipmentListRow,
+  ParseEquipmentListResult,
+  ParamChange,
+  ParamChangeAction,
+  EquipmentDiffResult,
+  ParseScadaResult,
+} from './table/table-import.js';
+
+export {
+  DEFAULT_INTAKE_LIMITS,
+  intakeDiag,
+  intakeSnapshotSchema,
+  parseIntakeSnapshot,
+  resolveIntakeLimits,
+} from './intake/model.js';
+export type {
+  IntakeAddOn,
+  IntakeCounts,
+  IntakeCoverage,
+  IntakeDataType,
+  IntakeFact,
+  IntakeInspectResult,
+  IntakeInspectWithViewerResult,
+  IntakeInstruction,
+  IntakeLimits,
+  IntakeModule,
+  IntakeNode,
+  IntakeOperand,
+  IntakeProgram,
+  IntakeProtectedBlock,
+  IntakeRoutine,
+  IntakeRoutineBody,
+  IntakeRung,
+  IntakeTag,
+  IntakeTask,
+  IntakeViewerSnapshot,
+  IntakeXrefEntry,
+  IntakeXrefUse,
+  RungBinarySource,
+  RungHealth,
+} from './intake/model.js';
+export { buildIntakeXref, buildViewerSnapshot } from './intake/viewer.js';
+export type { ViewerSnapshotInput } from './intake/viewer.js';
+export {
+  buildIntakeDiffPackage,
+  intakeDiffContentHash,
+  renderIntakeDiffHtml,
+  renderIntakeDiffJson,
+  renderIntakeDiffXlsx,
+  verifyIntakeDiffPackage,
+} from './intake/diff-report.js';
+export type {
+  IntakeDiffExportFormat,
+  IntakeDiffPackageManifest,
+  IntakeDiffReportMeta,
+  IntakeDiffVerifyResult,
+} from './intake/diff-report.js';
+export { diffIntakeSnapshots, normalizeOperandText, normalizeQuotedName } from './intake/diff.js';
+export type {
+  IntakeDiff,
+  IntakeDiffCategory,
+  IntakeDiffField,
+  IntakeDiffItem,
+  IntakeDiffKind,
+  IntakeDiffResult,
+  IntakeDiffSide,
+  IntakeDiffState,
+} from './intake/diff.js';
+export {
+  clearRungHealthCache,
+  findPackagedSidecarDir,
+  getRungHealth,
+  loadRungManifest,
+  packagedSidecarDirCandidates,
+  parseRungManifest,
+  rungManifestSchema,
+  sha256File,
+} from './intake/rung-manifest.js';
+export type {
+  RungHealthOptions,
+  RungManifest,
+  RungManifestEntry,
+} from './intake/rung-manifest.js';
+export {
+  filteredSidecarEnv,
+  mapRungDiagnostic,
+  mapRungOpen,
+  parseSidecarJson,
+  runSidecar,
+  rungDoctorSchema,
+  rungErrorSchema,
+  rungOpenSchema,
+} from './intake/rung-sidecar.js';
+export type {
+  MappedRungOpen,
+  RungDiagnostic,
+  RungDoctor,
+  RungError,
+  RungOpen,
+  SidecarFailureKind,
+  SidecarRunOptions,
+  SidecarRunResult,
+} from './intake/rung-sidecar.js';
+export { preflightArchive, prepareArchiveCopy } from './intake/archive-guard.js';
+export type {
+  ArchiveEntryInfo,
+  ArchivePreflight,
+  PreparedArchive,
+} from './intake/archive-guard.js';
+export { inspectArchive, inspectArchiveWithViewer } from './intake/inspect.js';
+export type { InspectArchiveOptions } from './intake/inspect.js';

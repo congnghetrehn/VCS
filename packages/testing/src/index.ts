@@ -9,3 +9,8 @@ export * from './dsl/index.js';
 export * from './runner/index.js';
 export * from './report/index.js';
 export * from './ce/index.js';
+export * from './recording/index.js';
+export * from './scenario/index.js';
+export * from './sequence/index.js';
+export * from './verify/index.js';
+export * from './builder/index.js';
