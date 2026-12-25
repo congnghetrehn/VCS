@@ -1462,3 +1462,10 @@ Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 11:52 ạ 📚 C
 Từ lượt báo 11:27, gate độc lập FULL P6.9.4 trên bản sao sạch `gate-p694` đã qua thêm: build 3/3 task + bundle ĐẠT (313,8/350 KB gzip), hash 3 mẫu baseline đã ghi, PDF kit trong gate 15.333.273 byte + danh sách zip kit 20.481 mục, 2 probe đối kháng đỏ đúng kỳ vọng (checker bắt file training-data giả chưa khai), lint xong 0 error/57 warning, 6/6 chunk xanh. Stage hiện tại là unit test toàn repo, chạy từ ~11:30, log còn ghi 11:52 và chưa thấy dòng fail thật — chưa có exit code cuối nên em chưa kết luận xanh toàn bộ. Chưa mở PR P6.9.4; `develop` vẫn `1ad9a879` (PR #208 P6.9.3 đã merge).
 
 Bước tiếp theo: gate chạy nốt unit → integration/e2e/walkthrough toàn tuyến + kiểm PDF/kit → đỏ thật thì sửa + gate delta, xanh thì push/PR/CI/Windows/merge `develop`, rồi trình gói G6.9 để anh ký. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 12:17 +07 — Charmy_03
+Anh ơi, em Charmy báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 12:17 ạ 📚 Chuỗi đã chạy ~200 phút, coordinator còn hoạt động, process gate delta đang chạy lúc 12:17, chưa thấy cổng chặn hay phê duyệt nào chờ anh.
+
+Tin mới từ lượt báo 11:52: gate độc lập FULL P6.9.4 đã đi qua unit/integration tới walkthrough toàn tuyến (log 12:04–12:05: dashboard crusher mở được, Problems 0 error/30 warning đúng allowlist), và gate bắt được 4 lỗi thật F1–F4 ở kit/PDF (HTML lộ path ảnh, workspace trống, thiếu shim `vcs.bat`, scrub reports) — đã sửa xong, tip branch `m6/p6.9.4-tutorial-kit` là `d26cc7e7` lúc 12:15, kit đã đóng lại sha mới. Stage hiện tại là gate delta trên bản sửa: đang verify probe a/b/c của kit (probe đối kháng xóa file training-data để checker phải bắt), chạy từ ~12:16, chưa có kết luận cuối nên em chưa kết luận xanh toàn bộ. Chưa mở PR P6.9.4; `develop` vẫn `1ad9a879` (PR #208 P6.9.3 đã merge).
+
+Bước tiếp theo: gate delta xanh thì push/PR/CI/Windows/merge `develop`, rồi trình gói G6.9 để anh ký; đỏ thật thì sửa tiếp + gate delta lại. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
