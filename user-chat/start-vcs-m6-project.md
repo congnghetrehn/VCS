@@ -1441,3 +1441,10 @@ Anh ơi, em Charmy báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 10:37 ạ �
 Từ lượt báo 10:12: walkthrough mù trong gate đã đi hết chương 17–21 (log gate tới ch21 lúc 10:22), sinh PDF kiểm chứng trong gate đạt 15.281.268 byte từ 31 file Markdown (chương 0–21 + phụ lục B–G + ma trận/training-data) — đóng gói PDF/kit chính thức vẫn ở P6.9.4. Stage hiện tại là e2e targeted 17 spec/28 test trên bản sao sạch `gate-p693`: **21/28 đã pass, chưa có dòng fail**, riêng test mutation mất 9,3 phút nên stage này lâu; chưa có exit code cuối nên em chưa kết luận xanh. Branch local vẫn `m6/p6.9.3-tutorial-fat` tip `7ab9874d`, chưa mở PR P6.9.3 (PR mới nhất vẫn #207 đã merge, `develop` nguyên `fadb3eb5`).
 
 Bước tiếp theo: chạy nốt 7 e2e còn lại rồi gate kết luận → đỏ thật thì sửa + gate delta, xanh thì push/PR/CI/Windows/merge `develop` rồi tự sang P6.9.4 theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 11:02 +07 — Charmy_03
+Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 11:02 ạ 📚 Chuỗi đã chạy ~125 phút, coordinator còn hoạt động cách đây ~1–2 phút, chưa đỏ thật/chưa bị chặn, không có phê duyệt nào chờ anh.
+
+Bước mới từ lượt báo 10:37: gate local đã đi tới bước push và mở **PR #208** lúc 10:53 — "P6.9.3 Tutorial chương 13–21 + phụ lục A–G", head `365f344a`, 11 commit/60 file, mergeable, base `develop` (vẫn nguyên `fadb3eb5`, chưa merge). CI trên đúng head đó: `check`, integration Ubuntu + Windows, bench, dotnet-test đã **success**; còn `test` Ubuntu, `test` Windows và `e2e` Ubuntu đang chạy từ 10:53, chưa có kết luận cuối nên em chưa kết luận xanh toàn bộ.
+
+Bước tiếp theo: CI xanh hết thì merge `develop` rồi tự sang P6.9.4 (PDF + Help deep-link + đóng gói kit training đầy đủ + walkthrough toàn tuyến + gói G6.9 trình ký) theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
