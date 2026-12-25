@@ -71,6 +71,32 @@ export const HELP_CONTENT_VI: HelpContent = {
       "Nội dung trợ giúp là tài liệu tĩnh đi kèm bản cài, dùng được ngoại tuyến; chưa có tour hướng dẫn/video (P6.7.3)."
     ]
   },
+  "tutorial": {
+    "title": "Tutorial cầm tay chỉ việc và bộ kit training offline",
+    "purpose": "Lộ trình tự học trọn workflow virtual commissioning trên dự án mẫu crusher-sequence: 22 chương (0–21) + phụ lục A–G, mỗi chương một hành động một bước đúng nhãn giao diện, ảnh thật, số kỳ vọng đã kiểm chạy thật, checkpoint và đáp án bài tập. Tutorial là tài liệu đi kèm bộ kit training offline (webapp + tutorial Markdown/PDF + project mẫu + training-data), không nằm trong webapp này.",
+    "when": "Người mới lần đầu dùng VCS, chuẩn bị buổi đào tạo, hoặc cần tra nhanh chương nào dạy màn/chức năng nào trước khi mở PDF.",
+    "steps": [
+      "Đi nhanh cho người mới: chương 0 (VCS và workflow) → 1 (cài/chạy/mở crusher) → 3 (dữ liệu/import IO) → 8 (chạy mô phỏng) → 12 (đọc ma trận C&E) → 13 (sinh/soạn test) → 16–18 (chuẩn bị FAT, phiên FAT, gói FAT + verify không cần cơ sở dữ liệu).",
+      "Bản đồ chương: 2 project/baseline, 4 equipment/topology/process/packs, 5 nhất quán/truy vết, 6 controller/comms, 7 nạp archive rung, 9 scope/trend, 10 tiêm lỗi/alarm, 11 HMI, 14 kiểm chứng nâng cao (equivalence/mutation/coverage), 15 capstone trọn workflow, 19 twin 3D read-only, 20 đào tạo instructor/trainee, 21 vận hành/quản trị.",
+      "Phụ lục tra cứu: A ma trận bao phủ (mọi route/Help/CLI thuộc chương nào, waiver có lý do), B tra mã diagnostic theo nhóm, C thuật ngữ/phím tắt, D checklist dự án thật, E tra lệnh CLI, F đáp án + số kỳ vọng, G changelog + tương thích phiên bản và luật cập nhật tutorial sau mỗi cổng Gx.",
+      "Mở tài liệu: trong bộ kit training, đọc tutorial/vcs-tutorial.pdf (bản in chính thức, mục lục/anchor theo chương) hoặc tutorial/README.md (Markdown cùng nguồn); file thực hành nằm ở training-data/ theo chương, khai trong tutorial/training-data.md. Trong repo mã nguồn, cùng nội dung ở docs/tutorial/.",
+      "Chạy thực hành: giải nén kit ra ổ local không dấu cách, double-click chay-crusher.bat (cổng 4170) rồi làm theo chương 1; chương nào bảo mở/import file thì lấy đúng file training-data/ của chương đó, không tự chế dữ liệu. Lệnh CLI trong kit: mở Command Prompt tại thư mục kit gõ vcs <lệnh> qua shim vcs.bat (ví dụ vcs version); workspace trống chương 2 chạy chay-workspace.bat (thư mục workspace/ trong kit)."
+    ],
+    "statuses": [
+      "Số kỳ vọng trong tutorial khớp app 0.1.0 tại commit đóng băng ghi ở phụ lục G; chạy bản khác thì đối chiếu phụ lục G + ma trận bao phủ trước khi kết luận tutorial sai.",
+      "Checkpoint đạt nghĩa là trạng thái máy bạn khớp tuyến học; checkpoint không đạt thì dừng ở mục Nếu không giống hình của chương, đừng đi tiếp với trạng thái sai."
+    ],
+    "errors": [
+      "Không thấy thư mục tutorial/ hoặc training-data/: bạn đang dùng kit webapp cũ (chỉ có webapp, không phải bộ training) — dùng bộ kit training đầy đủ hoặc đọc docs/tutorial/ trong repo.",
+      "Số Problems/số cell khác tutorial: kiểm dự án đang mở có phải bản sao sạch của crusher-sequence không và bản app có đúng commit đóng băng ở phụ lục G không; bản sao đã sửa/import/tạo phiên thì số đổi là đúng hành vi.",
+      "File thực hành không khớp manifest: đối chiếu MANIFEST.yaml của kit (phiên bản/commit/SHA256 từng phần) — kit giải nén thiếu hoặc lẫn kit cũ thì giải nén lại bản mới vào thư mục trống."
+    ],
+    "limits": [
+      "Webapp không phục vụ Markdown/PDF tutorial trực tiếp: chủ đề Help này là bản đồ + đường tới tài liệu trong kit/repo, dùng được ngoại tuyến; deep-link chương là anchor trong PDF/Markdown của kit.",
+      "Dữ liệu thực hành là synthetic/mẫu, không phải dữ liệu khách hay manual hãng; mô phỏng nội bộ không phải PLC thật, training/practice không phải bằng chứng FAT hay chứng chỉ official — giới hạn bằng chứng nêu tại chỗ từng chương (witness tự xác nhận, ký lite không PKI, twin read-only).",
+      "Bản tiếng Việt là chuẩn; bản tiếng Anh của tutorial dịch sau khi bản Việt ổn định qua cổng G6.9."
+    ]
+  },
   "projects": {
     "title": "Workspace và dự án",
     "purpose": "Mở, tạo và chuyển dự án trong workspace; mỗi dự án là một thư mục định nghĩa trên đĩa, kết quả chạy lưu ở cơ sở dữ liệu và gói bằng chứng.",

@@ -1,6 +1,6 @@
 {
   "schema": "mutation-run/v1",
-  "project": "/home/hatch/.cache/vcs-m3-p37/examples/crusher-sequence",
+  "project": "examples/crusher-sequence",
   "sample": 100,
   "seed": 1,
   "totalMutants": 155,

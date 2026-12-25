@@ -7,10 +7,10 @@
 - [Luật cập nhật tutorial sau mỗi cổng Gx](#luật-cập-nhật-tutorial-sau-mỗi-cổng-gx)
 - [Khi số liệu máy bạn khác tutorial](#khi-số-liệu-máy-bạn-khác-tutorial)
 
-Phụ lục này là khung changelog/tương thích lập ở P6.9.3 và **chốt ở
-P6.9.4** cùng PDF, Help deep-link và bộ kit training offline đầy đủ.
-Trước khi chốt, các dòng "dự kiến/chờ" dưới đây là trạng thái thật —
-đừng đọc chúng thành đã giao.
+Phụ lục này lập khung ở P6.9.3 và **đã chốt ở P6.9.4** cùng PDF
+chính thức, Help mục Tutorial/deep-link anchor trong kit và bộ kit
+training offline đầy đủ. Cổng G6.9 vẫn chờ chủ sản phẩm ký — phụ lục
+này không tự ký thay.
 
 ## Bản tutorial này khớp với phần mềm nào
 
@@ -19,8 +19,8 @@ Trước khi chốt, các dòng "dự kiến/chờ" dưới đây là trạng th
 | Phiên bản app | `0.1.0` (`vcs version` in `vcs 0.1.0`) |
 | Commit đóng băng số liệu/giao diện | `14d227ddb1fb26ffdccab29b4554e168539e6f58` (P6.7.1, menu 6 nhóm) |
 | Ngôn ngữ | Tiếng Việt là bản chuẩn; thư mục `en/` mới là khung, dịch sau cổng G6.9 khi bản Việt ổn định |
-| Đường chạy học | Mã nguồn + Node 22/pnpm 10 (chương 1) và bộ training offline đóng gói ở P6.9.4; kit webapp hiện hành đóng 2026-12-24 từ develop `535e471` **không** phải bộ training đầy đủ — lệch menu/Problems, không kèm tutorial, training-data hay motor-interlock (chương 1 phân biệt ĐÃ CÓ/SẼ CÓ) |
-| Ma trận bao phủ | 279 dòng (route 85, help 75, cli 91, shell 28), waiver 22 có lý do; kiểm bằng `check:tutorial` |
+| Đường chạy học | Mã nguồn + Node 22/pnpm 10 (chương 1) và bộ training offline đầy đủ đã đóng P6.9.4 (`vcs-training-kit-<ngày>.zip`: webapp + tutorial Markdown/PDF + 4 project mẫu + `training-data/` + `MANIFEST.yaml`; Windows thật CHƯA CHẠY khi đóng, `windowsVerified: false`); kit webapp đóng 2026-12-24 từ develop `535e471` chỉ là tiền thân chỉ-webapp, không học bằng kit cũ (chương 1 phân biệt) |
+| Ma trận bao phủ | 280 dòng (route 85, help 76 gồm topic `tutorial` P6.9.4, cli 91, shell 28), waiver 22 có lý do; kiểm bằng `check:tutorial` |
 | Screenshot | Theme Sáng, tiếng Việt, 1440×900, Chromium headless swiftshader từ server thật; không phải GPU/tablet/rig thật |
 
 Chạy commit khác commit đóng băng thì nhãn menu, số Problems, số
@@ -33,9 +33,9 @@ tutorial sai.
 | Mốc | Nội dung | Trạng thái |
 |---|---|---|
 | P6.9.1 (2026-12-24/25) | Khung tutorial + ma trận bao phủ 279 dòng + chương mẫu 0, 1, 12 duyệt giọng/độ chi tiết; checker `check:tutorial`; phát hiện OQ-691 (phím `?` chèn dấu vào ô tìm Help) | Đã merge; chương mẫu là chuẩn giọng cho 2–21 |
-| P6.9.2 (2026-12-25) | Chương 2–11 theo cùng khuôn, số kiểm chạy thật; fixture training-data chương 3, 6, 10, 11 + manifest; nhánh kit zip trong chương 1, mở rộng thành bộ training offline trọn gói (đóng ở P6.9.4); OQ-692 (đóng gói kit), OQ-693 (chữ wizard cũ), OQ-694 (`REF-E001` profile sổ nguồn) | Đã merge PR #207; kit đầy đủ chưa đóng |
-| P6.9.3 (2026-12-25) | Chương 13–21 + phụ lục B–G: kiểm chứng/capstone/FAT/gói (13–18), twin/đào tạo/vận hành (19–21), diagnostic/thuật ngữ/checklist/CLI/đáp án/changelog (B–G); fixture training-data chương 13, 14, 15, 16, 20 + manifest 18 mục; phụ lục F đủ số kỳ vọng 0–21; PDF build thử cùng nguồn; OQ-695 (REF-E001 enum openLoop), OQ-696 (chưa UI/CLI cấp token) | Đã viết đủ 0–21 + phụ lục A–G, chờ gate/merge; phụ lục G chốt ở P6.9.4 |
-| P6.9.4 (dự kiến, chốt phụ lục này) | PDF chính thức cùng nguồn Markdown + Help mục Tutorial/deep-link offline + đóng bộ kit training đầy đủ (webapp đúng commit đóng băng + tutorial + project mẫu + `training-data/` + manifest/checksum, verify giải nén sạch; Windows thật ghi rõ CHƯA CHẠY tới khi chạy máy thật) + walkthrough mù toàn tuyến 0–21 + trình gói G6.9 chủ sản phẩm ký | Chưa giao; không tự ký G6.9 |
+| P6.9.2 (2026-12-25) | Chương 2–11 theo cùng khuôn, số kiểm chạy thật; fixture training-data chương 3, 6, 10, 11 + manifest; nhánh kit zip trong chương 1, mở rộng thành bộ training offline trọn gói (đóng ở P6.9.4); OQ-692 (đóng gói kit), OQ-693 (chữ wizard cũ), OQ-694 (`REF-E001` profile sổ nguồn) | Đã merge PR #207; kit đầy đủ đóng ở P6.9.4 |
+| P6.9.3 (2026-12-25) | Chương 13–21 + phụ lục B–G: kiểm chứng/capstone/FAT/gói (13–18), twin/đào tạo/vận hành (19–21), diagnostic/thuật ngữ/checklist/CLI/đáp án/changelog (B–G); fixture training-data chương 13, 14, 15, 16, 20 + manifest 18 mục; phụ lục F đủ số kỳ vọng 0–21; PDF build thử cùng nguồn; OQ-695 (REF-E001 enum openLoop), OQ-696 (chưa UI/CLI cấp token) | Đã merge PR #208, develop `1ad9a879`; gate FULL bắt 3 lỗi docs đã sửa + delta PASS |
+| P6.9.4 (2026-12-25) | PDF chính thức cùng nguồn Markdown (`scripts/build-tutorial-pdf.mjs`) + Help topic `tutorial` vi/en (bản đồ 0–21/phụ lục, deep-link anchor PDF/Markdown trong kit, route `/help` thật) + script đóng bộ kit training đầy đủ `scripts/package-training-kit.mjs` (webapp + node.exe/.bat + tutorial MD/PDF + 4 project mẫu + `training-data/` + README checklist + `MANIFEST.yaml` SHA256 từng phần; `--verify` giải nén sạch kiểm cấu trúc/checksum/tham chiếu; Windows thật CHƯA CHẠY, `windowsVerified: false`) + chương 1/README/phụ lục G hết trạng thái chờ + luật cập nhật tutorial sau mỗi cổng Gx ghi quy ước phase ở README tutorial + walkthrough mù toàn tuyến 0–21 ở gate | Trình gói G6.9 chủ sản phẩm ký; không tự ký G6.9/G6.6/G6.7, waiver OQ-690 còn mở |
 
 Waiver còn hiệu lực liên quan tutorial/vận hành: **OQ-690** hoãn e2e
 hành trình GP1–GP10 trọn gói, kiểm toán cuối perf/a11y/i18n và spike
@@ -44,13 +44,19 @@ hoặc trước đóng M6/đẩy main. Các giới hạn dữ liệu thật còn
 nêu tại chỗ trong chương: X-010 historian, X-011 mô hình 3D, X-012
 mẫu SCADA, OQ-684 (khai cố ý không gán/namespace scenarios), OQ-685
 (lịch sử rotate server), OQ-688 (witness đọc nội dung pack), OQ-689
-(a11y menu disabled/drawer), OQ-691 (phím `?`).
+(a11y menu disabled/drawer), OQ-691 (phím `?` chèn dấu vào ô tìm
+Help), OQ-693 (chữ wizard cũ), OQ-694/OQ-695 (`REF-E001` dương
+tính giả profile sổ nguồn/enum `openLoop` — chương 14/15 dạy phân
+biệt, cấm khai tag giả), OQ-696 (chưa UI/CLI cấp token vai trò —
+chương 17/21 ghi giới hạn). OQ-692 (đóng gói kit training) đã
+đóng ở P6.9.4; Windows thật kit chờ chạy máy thật.
 
 ## Luật cập nhật tutorial sau mỗi cổng Gx
 
-Tóm tắt luật đã chốt; bản quy ước đầy đủ ghi vào quy trình phase ở
-P6.9.4. Áp dụng cho mọi cổng milestone sau này (Gx của M7/M8/M9/
-M10… và các phase đổi giao diện/số liệu):
+Tóm tắt luật đã chốt; bản quy ước đầy đủ ở
+[README tutorial — Luật cập nhật tutorial sau mỗi cổng Gx](README.md#luật-cập-nhật-tutorial-sau-mỗi-cổng-gx-quy-ước-phase),
+ghi ở P6.9.4. Áp dụng cho mọi cổng milestone sau này (Gx của
+M7/M8/M9/M10… và các phase đổi giao diện/số liệu):
 
 1. **Mỗi phase mới ghi ảnh hưởng tutorial/Help trong plan của
    phase**: chương nào đổi nhãn/số liệu/luồng, Help topic nào đổi,

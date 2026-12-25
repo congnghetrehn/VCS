@@ -8,6 +8,7 @@
 - [Cách dùng mỗi chương](#cách-dùng-mỗi-chương)
 - [Chuẩn screenshot](#chuẩn-screenshot)
 - [Khi số liệu trên máy bạn khác tutorial](#khi-số-liệu-trên-máy-bạn-khác-tutorial)
+- [Luật cập nhật tutorial sau mỗi cổng Gx](#luật-cập-nhật-tutorial-sau-mỗi-cổng-gx-quy-ước-phase)
 
 Tutorial này dạy bạn làm virtual commissioning (chạy thử nghiệm ảo
 trước khi nghiệm thu tại hiện trường) bằng VCS, đi trọn một câu chuyện:
@@ -31,18 +32,21 @@ chức năng nào bị bỏ sót mà không có lý do ghi rõ.
   bản tiếng Anh dịch sau cổng G6.9 khi nội dung tiếng Việt ổn định.
 - Hình thức chạy: hai đường đã chốt 2026-12-25 (duyệt giọng +
   thêm nhánh kit zip, mở rộng thành bộ training offline). Đường
-  chính hiện hành: **mã nguồn + Node 22/pnpm 10** (server cục bộ +
-  trình duyệt), chương 1 dạy trọn đường này. Đường kit: chương 1
-  có nhánh **bộ training offline** phân biệt rõ **ĐÃ CÓ** kit
-  webapp hiện hành đóng 2026-12-24 từ develop `535e471` (trước
-  commit đóng băng — menu/nhãn và Problems có thể lệch checkpoint
-  chương 1, không kèm tutorial, training-data hay motor-interlock) với
-  **SẼ CÓ** bộ training đầy đủ (webapp đúng commit đóng băng +
-  tutorial + project mẫu + `training-data/` theo chương) đóng gói
-  ở P6.9.4 theo spec/manifest trong repo — chưa có bộ đầy đủ để
-  tải ở bản tutorial này, đừng coi kit hiện hành là bộ training.
-  Chưa có bản đóng gói Electron/installer (waiver OQ-690, khác
-  đường kit zip training).
+  chính: **mã nguồn + Node 22/pnpm 10** (server cục bộ + trình
+  duyệt), chương 1 dạy trọn đường này. Đường kit: **bộ training
+  offline đầy đủ** đã đóng ở P6.9.4 (`vcs-training-kit-<ngày>.zip`:
+  webapp + `node.exe`/`.bat` + tutorial Markdown/PDF + 4 project mẫu
+  + `training-data/` theo chương + README checklist +
+  `MANIFEST.yaml` checksum; đóng tái tạo bằng
+  `scripts/package-training-kit.mjs`, kiểm bằng `--verify`).
+  Chương 1 phân biệt bộ này với kit webapp tiền thân đóng 2026-12-24
+  từ develop `535e471` (chỉ webapp, lệch commit đóng băng — không
+  học bằng kit cũ). Windows thật của bộ training **CHƯA CHẠY** khi
+  đóng P6.9.4 (README kit + `windowsVerified: false` trong manifest
+  ghi rõ). Chưa có bản đóng gói Electron/installer (waiver OQ-690,
+  khác đường kit zip training). Trong webapp, Help topic
+  **Tutorial** (mở **Trợ giúp**, tìm "tutorial") là bản đồ chương/
+  phụ lục + đường tới PDF/kit, dùng ngoại tuyến.
 
 Mọi số liệu kỳ vọng trong chương (số tag, Problems, số cause/effect/
 cell…) đã kiểm trên commit đóng băng ở trên. Máy bạn chạy commit khác
@@ -91,24 +95,24 @@ G Changelog tutorial + tương thích phiên bản.
 | 19 | [3D twin read-only](19-twin-3d.md) | Đã viết (P6.9.3) |
 | 20 | [Đào tạo instructor/trainee](20-dao-tao.md) | Đã viết (P6.9.3) |
 | 21 | [Vận hành và quản trị](21-van-hanh-quan-tri.md) | Đã viết (P6.9.3) |
-| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 279 dòng, kiểm bằng script `check:tutorial` |
+| A | [Ma trận bao phủ](coverage-matrix.md) | Đã có (P6.9.1), 280 dòng, kiểm bằng script `check:tutorial` |
 | B | [Tra diagnostic theo nhóm](phu-luc-b-diagnostic.md) | Đã viết (P6.9.3) |
 | C | [Thuật ngữ, phím tắt, taxonomy menu](phu-luc-c-thuat-ngu.md) | Đã viết (P6.9.3) |
 | D | [Checklist dự án thật](phu-luc-d-checklist-du-an-that.md) | Đã viết (P6.9.3) |
 | E | [CLI tra cứu](phu-luc-e-cli.md) | Đã viết (P6.9.3) |
 | F | [Đáp án + số kỳ vọng](phu-luc-f-dap-an.md) | Đã viết (P6.9.3) |
-| G | [Changelog + tương thích](phu-luc-g-changelog.md) | Khung P6.9.3, chốt P6.9.4 |
+| G | [Changelog + tương thích](phu-luc-g-changelog.md) | Đã chốt P6.9.4 (PDF/Help/kit/walkthrough) |
 
 Ba chương mẫu 0, 1, 12 viết trước để chốt giọng và độ chi tiết,
 đã được duyệt giọng 2026-12-25; chương 2–11 viết ở P6.9.2,
 chương 13–21 + phụ lục B–G viết ở P6.9.3 theo cùng khuôn — đủ
-tuyến 0–21. Ma trận bao phủ 279 dòng: đã viết P6.9.3 **113**,
-đã viết P6.9.2 **115**, đã viết P6.9.1 **29**, waiver **22**
-(parse thật từ ma trận, kiểm bằng `check:tutorial`); không còn
-dòng dự kiến/một phần. PDF đã build thử từ cùng nguồn Markdown
-ở P6.9.3 (`scripts/build-tutorial-pdf.mjs`); PDF chính thức,
-Help mục Tutorial/deep-link và đóng bộ training offline đầy đủ
-thuộc P6.9.4, chưa có trong bản này.
+tuyến 0–21. Ma trận bao phủ 280 dòng: đã viết P6.9.4 **1** (Help
+topic `tutorial`), đã viết P6.9.3 **113**, đã viết P6.9.2 **115**,
+đã viết P6.9.1 **29**, waiver **22** (parse thật từ ma trận, kiểm
+bằng `check:tutorial`); không còn dòng dự kiến/một phần. PDF chính
+thức sinh từ cùng nguồn Markdown bằng
+`scripts/build-tutorial-pdf.mjs` và đóng trong bộ kit training
+P6.9.4 cùng Help mục Tutorial/deep-link anchor trong kit.
 
 ## Cách dùng mỗi chương
 
@@ -158,3 +162,44 @@ Quy tắc khi học:
 3. Nếu cùng commit, cùng dự án sạch mà số liệu vẫn lệch: ghi lại ảnh
    màn hình, dòng Problems nguyên văn, bước bạn vừa làm và commit;
    đó là báo cáo lỗi đủ để tái hiện. Đừng tự sửa số kỳ vọng cho khớp.
+
+## Luật cập nhật tutorial sau mỗi cổng Gx (quy ước phase)
+
+Quy ước bắt buộc từ P6.9.4 cho mọi phase/cổng milestone sau này
+(Gx của M7/M8/M9/M10… và mọi phase đổi giao diện/số liệu/chức năng);
+phụ lục G tóm tắt cùng luật này trong changelog:
+
+1. **Plan mỗi phase ghi ảnh hưởng tutorial/Help**: chương nào đổi
+   nhãn/số liệu/luồng, Help topic nào thêm/đổi, fixture
+   `training-data/` nào thêm/sửa, screenshot nào chụp lại, dòng ma
+   trận bao phủ nào thêm/đổi trạng thái. Không ảnh hưởng thì ghi rõ
+   "không ảnh hưởng tutorial/Help" kèm lý do — không bỏ trống.
+2. **Điều kiện trình ký cổng Gx** gồm đủ ba: ma trận bao phủ xanh
+   (`check:tutorial` khớp route/help/cli/shell của bản mới, waiver
+   mới có lý do), changelog tutorial (phụ lục G) có dòng cho cổng
+   đó, và walkthrough mù chương bị ảnh hưởng bởi người/agent không
+   viết chương. Thiếu một trong ba thì **waiver tường minh** ghi
+   phạm vi + điều kiện mở lại trong STATE/OQ — không lặng lẽ bỏ qua,
+   không tự ký cổng thay chủ sản phẩm.
+3. **Đổi UI/nhãn/menu** cập nhật chương + screenshot + đường menu
+   cùng PR của phase đổi UI; **đổi project mẫu/golden/số liệu** cập
+   nhật số kỳ vọng + phụ lục F cùng PR. Số kỳ vọng phải kiểm chạy
+   thật trên commit đóng băng mới trước khi viết; đổi commit đóng
+   băng thì cập nhật bảng tương thích README/phụ lục G + đầu chương
+   bị ảnh hưởng cùng thay đổi.
+4. **Fixture đi cùng chương**: bước nào bảo mở/import/đối chiếu file
+   thì file có trong `training-data/` + khai manifest
+   `training-data.md` (file/chương-bước/nguồn/synthetic-hay-thật) và
+   đóng vào bộ kit training khi phát hành kit mới; chỉ synthetic/mẫu,
+   không dữ liệu khách thật, không manual hãng bản quyền. Tutorial
+   tham chiếu file mà manifest/kit không có thì checker/gate đỏ.
+5. **Chức năng gỡ/đổi nghĩa** đánh dấu deprecated trong chương +
+   ma trận (không xóa lặng dòng bao phủ); route/Help topic/CLI mới
+   phải có dòng ma trận + chương đích trước khi cổng Gx trình ký.
+6. **Mỗi milestone** rà tuyến chính Đi nhanh (0,1,3,8,12,13,16,17,18)
+   trọn điểm chạm, sinh PDF mới cùng nguồn, đóng kit training mới
+   (manifest commit/checksum mới) nếu phát hành cho học viên; giới
+   hạn bằng chứng (FAT/training/twin/rung/PID…) giữ cảnh báo tại chỗ,
+   bỏ cảnh báo phải có quyết định + bằng chứng mới.
+7. **Bản tiếng Anh** dịch sau khi bản Việt của cổng đó ổn định;
+   không để bản dịch đi trước nội dung chưa chốt.

@@ -129,6 +129,8 @@ const STATUSES = new Set([
   'đã viết một phần (P6.9.2)',
   'đã viết (P6.9.3)',
   'đã viết một phần (P6.9.3)',
+  'đã viết (P6.9.4)',
+  'đã viết một phần (P6.9.4)',
   'dự kiến P6.9.2',
   'dự kiến P6.9.3',
   'waiver',
@@ -237,11 +239,14 @@ const PHASE_CHAPTERS = new Map([
   ['P6.9.1', new Set([0, 1, 12])],
   ['P6.9.2', new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11])],
   ['P6.9.3', new Set([13, 14, 15, 16, 17, 18, 19, 20, 21])],
+  // P6.9.4 = PDF/Help Tutorial/kit/walkthrough chạm toàn tuyến 0–21.
+  ['P6.9.4', new Set(Array.from({ length: 22 }, (_, i) => i))],
 ]);
 const WRITTEN_UP_TO = new Map([
   ['P6.9.1', new Set([0, 1, 12])],
   ['P6.9.2', new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])],
   ['P6.9.3', new Set(Array.from({ length: 22 }, (_, i) => i))],
+  ['P6.9.4', new Set(Array.from({ length: 22 }, (_, i) => i))],
 ]);
 
 function chapterRefs(chapterCell) {
@@ -270,12 +275,12 @@ function checkStatusChapter(row) {
   const primaryOk =
     primary.chapter !== null
       ? phaseChapters.has(primary.chapter)
-      : phase === 'P6.9.3';
+      : phase === 'P6.9.3' || phase === 'P6.9.4';
   if (!primaryOk) {
     fail(
       `${row.kind} \`${row.id}\``,
       `${MATRIX}:${String(row.line)}`,
-      `trạng thái "${row.status}" không khớp chương chính ${primary.label}; ${phase} chỉ gồm ${phase === 'P6.9.3' ? 'chương 13–21/phụ lục A–G' : `chương ${[...phaseChapters].join('/')}`} — sửa trạng thái hoặc gán lại chương đúng phase`,
+      `trạng thái "${row.status}" không khớp chương chính ${primary.label}; ${phase} chỉ gồm ${phase === 'P6.9.3' ? 'chương 13–21/phụ lục A–G' : phase === 'P6.9.4' ? 'chương 0–21/phụ lục A–G (PDF/Help/kit/walkthrough)' : `chương ${[...phaseChapters].join('/')}`} — sửa trạng thái hoặc gán lại chương đúng phase`,
     );
     return;
   }
@@ -290,7 +295,7 @@ function checkStatusChapter(row) {
   for (const ref of refs.slice(1)) {
     if (partial) continue; // tham chiếu phụ = phần chưa viết, chương nào cũng được
     if (ref.chapter === null) {
-      if (phase !== 'P6.9.3') {
+      if (phase !== 'P6.9.3' && phase !== 'P6.9.4') {
         fail(
           `${row.kind} \`${row.id}\``,
           `${MATRIX}:${String(row.line)}`,
