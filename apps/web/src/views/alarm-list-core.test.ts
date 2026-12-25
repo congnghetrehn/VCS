@@ -1,7 +1,13 @@
 // Test lõi AlarmList (P6.4.2): lọc/sắp xếp, banner, config PUT form.
 import { describe, expect, it } from 'vitest';
 import type { AlarmViewItem } from '../api/alarms.js';
-import { bannerAlarm, bannerSignature, configToPutForm, filterAlarms } from './alarm-list-core.js';
+import {
+  bannerAlarm,
+  bannerSignature,
+  canAckSingleAlarm,
+  configToPutForm,
+  filterAlarms,
+} from './alarm-list-core.js';
 
 function item(partial: Partial<AlarmViewItem> & Pick<AlarmViewItem, 'id'>): AlarmViewItem {
   return {
@@ -73,5 +79,21 @@ describe('configToPutForm', () => {
     expect(put['statistics']).toEqual({ chatteringTransitions: 5, standingAfter: 3_600_000 });
     const bare = configToPutForm({ classes: {}, alarms: [] });
     expect(bare['statistics']).toBeUndefined();
+  });
+});
+
+describe('canAckSingleAlarm', () => {
+  it('vai có ackAlarm trong ma trận: ack đơn được, không cần phiên training', () => {
+    expect(canAckSingleAlarm('engineer', false)).toBe(true);
+    expect(canAckSingleAlarm('witness', false)).toBe(true);
+    expect(canAckSingleAlarm('instructor', false)).toBe(true);
+  });
+  it('trainee chỉ ack đơn khi đang có phiên training running (ngoại lệ hẹp P6.4.7)', () => {
+    expect(canAckSingleAlarm('trainee', true)).toBe(true);
+    expect(canAckSingleAlarm('trainee', false)).toBe(false);
+  });
+  it('chưa rõ vai: không ack', () => {
+    expect(canAckSingleAlarm(null, true)).toBe(false);
+    expect(canAckSingleAlarm(null, false)).toBe(false);
   });
 });

@@ -9920,8 +9920,15 @@ giả lập 1024×768, API ghi result token witness 403 (8,6s); GP4
 loopcheck + GP8 equivalence spec GP trọn có sẵn chạy lại PASS
 (21,3s/15,7s, ảnh chép vào P6.7.2 không churn thư mục gốc); GP5
 HMI designer/trend/faceplate/alarm active→ack→trend lịch sử
-(23,9s); GP6 instructor/trainee kiosk không lộ đáp án/debrief
-khớp hash (11,7s); GP9 pack cài/bật/nâng cấp preview tác động
+(23,9s); GP6 motor chạy thật → instructor tiêm overload →
+trainee ack alarm thật qua UI AlarmList, r1 passed 20/20
+(responseMs 2.100ms lượt chụp, assert ≤30s), tổng 60/100 fail vì
+r2 trình tự chưa làm, payload/UI không lộ đáp án lệnh (rubric
+tiêu chí/trọng số trainee thấy theo thiết kế), debrief khớp hash
+(19,5–20,0s ×3 lượt fixer sau gate độc lập FAIL hẹp GP6;
+AlarmListView khóa ack trainee vô điều kiện đã sửa
+`canAckSingleAlarm` + unit test, bulk/shelve vẫn khóa); GP9 pack
+cài/bật/nâng cấp preview tác động
 (8,3s); GP10 twin GLB synthetic swiftshader mapping/animation/
 faceplate (26,0s). **GP7**: historian CSV tổng hợp + so sánh +
 step-test PASS, nhưng calibration P6.5.4/tuning P6.5.5/áp thông

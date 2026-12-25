@@ -2,8 +2,19 @@
 // chuyển cấu hình file (output form) sang dạng PUT (yaml form),
 // chữ ký banner để đóng tạm. Test ở alarm-list-core.test.ts.
 
-import type { AlarmsFile } from '@vcs/schemas';
+import { can, type AlarmsFile, type Role } from '@vcs/schemas';
 import type { AlarmViewItem } from '../api/alarms.js';
+
+/**
+ * Ack ĐƠN một alarm: vai có ackAlarm trong ma trận, hoặc trainee
+ * đang có phiên training running của mình (ngoại lệ hẹp P6.4.7
+ * Q1=A phía server — chỉ ack đơn, bulk/shelve/unshelve vẫn theo
+ * ma trận). Trước đây UI khóa nút ack của trainee vô điều kiện nên
+ * học viên không ack được qua UI dù server cho phép (GP6 P6.7.2).
+ */
+export function canAckSingleAlarm(role: Role | null, traineeInTraining: boolean): boolean {
+  return role !== null && (can(role, 'ackAlarm') || (role === 'trainee' && traineeInTraining));
+}
 
 export interface AlarmFilter {
   state: string;
