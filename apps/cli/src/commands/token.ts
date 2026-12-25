@@ -36,6 +36,9 @@ export function tokenGenerateCommand(
   out('auth:');
   out('  tokens:');
   out(`    ${role}: "${hash}"`);
+  out(
+    `Nếu workspace.yaml đã có khối auth.tokens (cấp vai thứ hai/xoay token): chỉ thêm/đè dòng ${role}: trong khối đó, không dán trùng khối auth: (trùng khóa YAML sẽ bị từ chối AUTH-E004).`,
+  );
   out('');
   out('Cảnh báo: không chia sẻ token qua chat/ảnh/email chung, không lưu token vào file/repo/log;');
   out('workspace.yaml chỉ lưu hash nên mất token thì sinh token mới bằng lệnh này và dán đè hash.');

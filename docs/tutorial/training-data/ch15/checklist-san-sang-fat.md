@@ -8,7 +8,7 @@ chương 13–14; dự án thật thay bằng số của dự án và ghi lý do
 
 | # | Hạng mục | Kỳ vọng crusher mẫu | Số đo của bạn | Chỗ nhìn |
 |---|---|---|---|---|
-| 1 | Problems | 0 error thật · 30 warning allowlist đã biết; nếu giữ `EQ-TUTORIAL`, tối đa 1 `REF-E001` dương tính giả `openLoop` ghi riêng — mọi error khác là chưa sẵn sàng | | Dock Problems |
+| 1 | Problems | **0 error** · 30 warning allowlist đã biết; `EQ-TUTORIAL` với `inputs.mode: openLoop` không sinh `REF-E001` — mọi error đều là chưa sẵn sàng | | Dock Problems |
 | 2 | Ma trận C&E | 20 cause · 9 effect · 70 cell · 70 BOUND · 0 UNBOUND | | `vcs ce status` |
 | 3 | Suite test đầy đủ | 115 test PASS khi đã thêm fixture TUT chương 13 (114 trên crusher nguyên trạng) · FAIL 0 · ERROR 0 · UNBOUND 0 | | `vcs test` trong thư mục bản sao |
 | 4 | Ô C&E sau suite | PASS 70 · FAIL 0 · NOT_RUN 0 | | Dòng `C&E:` cuối output `vcs test` |

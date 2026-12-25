@@ -40,6 +40,10 @@ describe('vcs token generate (OQ-696)', () => {
       expect(out).toContain('auth:');
       expect(out).toContain('tokens:');
       expect(out).toContain(`${role}: "${hash}"`);
+      // Đã có auth.tokens (cấp vai 2/xoay token): chỉ thêm/đè dòng vai,
+      // không dán trùng khối auth: gây trùng khóa YAML/AUTH-E004.
+      expect(out).toContain('chỉ thêm/đè dòng');
+      expect(out).toMatch(/không dán trùng khối auth:/i);
       // Cảnh báo một lần/không chia sẻ/chỉ lưu hash.
       expect(out).toMatch(/MỘT LẦN/);
       expect(out).toMatch(/không chia sẻ/i);

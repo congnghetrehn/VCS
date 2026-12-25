@@ -71,7 +71,11 @@ workspace bản sao để không sửa `examples/` gốc — chép ba thư mục
 `vcs-workspace/` cạnh mã nguồn. Đường kit: dừng server cũ rồi
 double-click `chay-workspace.bat` (workspace trống trong kit; các
 thẻ dự án mẫu sẽ không có sẵn, bạn tạo dự án ở bước 4 rồi mở crusher
-bằng `chay-crusher.bat` khi cần tuyến chính).
+bằng `chay-crusher.bat` khi cần tuyến chính). Đường kit bỏ qua
+bước 1–3 và 7 (không thẻ mẫu/crusher trong workspace trống để mở
+hay quay lại): làm bước 4–6 tạo `tutorial-import`, rồi bước 8 đọc
+baseline trên chính `tutorial-import` (banner/màn baseline của dự
+án đó, bỏ phần CLI song song của bước 8).
 
 1. Chạy server phục vụ workspace (mã nguồn):
 
