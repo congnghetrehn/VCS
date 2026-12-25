@@ -86,7 +86,7 @@ rồi áp vào VCS.
 | Phím | Tác dụng | Lưu ý |
 |---|---|---|
 | `Ctrl+K` (macOS: `Cmd+K`) | Mở bảng lệnh **Tìm kiếm / lệnh**: gõ tên màn/lệnh để đi tới, đổi giao diện/ngôn ngữ, nhập token, mở trợ giúp | Hoạt động cả khi đang gõ trong ô nhập; `Esc` đóng bảng lệnh |
-| `?` | Mở panel **Trợ giúp** theo ngữ cảnh màn hiện tại | Chỉ khi không đang gõ trong input/textarea/select và không ở trong HMI designer (nơi có trợ giúp `?` riêng). **Lỗi đã biết OQ-691:** phím `?` đồng thời chèn ký tự `?` vào ô tìm kiếm của panel, làm kết quả lọc theo "?" và che chủ đề màn hiện tại — xóa dấu `?` trong ô tìm, hoặc mở bằng nút **Trợ giúp** trên thanh trên để ô tìm rỗng. `Esc` sau khi mở bằng `?` trả tiêu điểm về body thay vì nút Trợ giúp |
+| `?` | Mở panel **Trợ giúp** theo ngữ cảnh màn hiện tại | Chỉ khi không đang gõ trong input/textarea/select/contenteditable, không kèm Ctrl/Meta/Alt và không ở trong HMI designer (nơi có trợ giúp `?` riêng). Panel mở với ô tìm rỗng, chủ đề màn hiện tại hiện ngay; `Esc` đóng và trả tiêu điểm về phần tử trước khi mở, hoặc về nút **Trợ giúp** nếu trước đó tiêu điểm ở thân trang |
 | `Esc` | Đóng hộp thoại/panel đang mở (bảng lệnh, Trợ giúp, hộp token) | Drawer menu tablet chưa đóng bằng `Esc` và chưa focus-trap (OQ-689) — đóng bằng nút đóng/scrim/chọn mục |
 | `Tab` / `Shift+Tab` | Di chuyển tiêu điểm qua menu và điều khiển theo thứ tự trang | Mục menu disabled hiện mờ kèm lý do ở `title`, chưa focus được để đọc lý do bằng bàn phím (OQ-689) |
 

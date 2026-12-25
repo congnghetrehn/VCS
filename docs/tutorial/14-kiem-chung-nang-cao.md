@@ -211,12 +211,14 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
    — nó chứng minh đường replay/so sánh hoạt động và logic chưa
    đổi, không chứng minh logic đúng ý đồ; muốn thấy value-diff,
    sửa logic trên bản sao (bài tập 2) rồi chạy lại. (b) Sau khi lưu
-   định nghĩa, Problems xuất hiện **1 error `REF-E001`** nói tag
-   `openLoop` không tồn tại trong file equivalence — dương tính
-   giả cùng họ với REF-E001 placeholder chương 13: bộ quét tham
-   chiếu đọc giá trị enum `inputs.mode` như tên tag. Không khai tag
-   `openLoop`, không đổi mode để né lỗi; ghi nhận là lỗi đã biết
-   tại commit đóng băng. Nút **Báo cáo HTML/XLSX**, **Gói ZIP**,
+   định nghĩa, Problems **không** thêm error nào vì
+   `inputs.mode: openLoop`: bộ quét tham chiếu phân loại đúng
+   `mode` là enum của equivalence, không đọc thành tên tag — dock
+   giữ nguyên 30 warning allowlist của crusher. Thấy
+   `REF-E001` nói tag `openLoop` không tồn tại nghĩa là đang chạy
+   bản cũ hoặc file đã lệch: không khai tag giả, không đổi mode để
+   né, kiểm phiên bản và đọc nguyên văn vị trí trước khi kết luận.
+   Nút **Báo cáo HTML/XLSX**, **Gói ZIP**,
    **Verify gói ZIP** dưới kết quả xuất bằng chứng của run này;
    **Chấp nhận khác biệt** chỉ dùng khi có lệch thật và lý do kỹ
    thuật ghi được — không chấp nhận để đạt điểm tối thiểu.
@@ -224,8 +226,9 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
    ![Màn Equivalence sau khi chạy EQ-TUTORIAL: lịch sử run done 100.0% pass, điểm tương đương 100.0% thời gian khớp 100.0% verdict pass, cảnh báo EQ-W004 chưa baseline, bảng hai tag FAULT_FN01 và FN01_RUN_CMD identical](assets/ch14/verify-equivalence.png)
 
    *Hình 14.1 — (5) Equivalence identical 100% trên 2 tag của
-   recording FN01, kèm EQ-W004 chưa baseline; Problems 1 error là
-   REF-E001 dương tính giả `openLoop` đã giải thích trong bước.*
+   recording FN01, kèm EQ-W004 chưa baseline. Ảnh chụp tại commit
+   đóng băng trước hotfix OQ-695 nên dock trong ảnh còn 1 error
+   `REF-E001` `openLoop`; bản hiện hành dock không thêm error này.*
 
 6. Liệt kê mutant trước khi chạy mutation. Mở **Mutation testing
    SCL** (Ctrl+K gõ `mutation`, route
@@ -400,7 +403,7 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
   statusChanged đều 0, stillPass bằng tổng test của run.
 - Equivalence EQ-TUTORIAL: Validate `Hợp lệ · 2 tag so`; chạy đạt
   100,0% identical 2/2 tag, verdict pass, EQ-W004 chưa baseline,
-  Problems thêm 1 REF-E001 dương tính giả `openLoop`.
+  Problems không thêm error vì `inputs.mode: openLoop`.
 - Mutation: 155 mutant/7 toán tử; mẫu 6 seed 1 killed 4 alive 2,
   score thô 66,7% (4/6); sau phân loại M-ORD-OB1-64-1 equivalent,
   score đã phân loại 80,0% (4/5), thô giữ 66,7%.
@@ -437,7 +440,7 @@ coverage — danh sách test bị ảnh hưởng là ước lượng bảo thủ
 | Gate pass nhưng run vẫn toàn bộ suite | Chưa chép `verify-gate-mau.yaml` hoặc requiredSets còn rỗng | Đối chiếu `verify/verify.yaml` trong bản sao: mode block + requiredSets [smoke]; server/CLI đọc file tươi mỗi lần chạy gate |
 | Equivalence Validate báo EQ-E002/EQ-E005 | Tổ hợp reference/source sai hoặc recording chưa dừng/không tồn tại | Reference recording-trace đi với nguồn Recording cùng bản ghi; dừng ghi trước khi tạo định nghĩa; đọc mã EQ-* kèm hint |
 | Equivalence không đạt 100% | Logic đã đổi so recording, tag glob rộng hơn bài, hoặc recording chứa thao tác khác | Đọc **Lệch đầu** và bảng phân loại từng tag; ghi lại recording sạch đúng bước 4 nếu muốn mốc identical; lệch thật thì điều tra, không nới dung sai cho qua |
-| Problems thêm REF-E001 `openLoop` | Dương tính giả quét enum `inputs.mode` như tên tag tại commit đóng băng | Không khai tag giả, không đổi mode; ghi nhận lỗi đã biết, phân biệt với error thật khác |
+| Problems thêm REF-E001 `openLoop` | Đang chạy bản cũ trước hotfix quét enum `inputs.mode`, hoặc file equivalence đã lệch khỏi schema | Kiểm phiên bản/commit đang chạy, đọc nguyên văn vị trí; không khai tag giả, không đổi mode để né; đúng bản hiện hành mà vẫn hiện thì báo lỗi kèm nguyên văn, chưa kết luận equivalence |
 | Mutation không chạy/baseline gốc fail | Suite gốc chưa 100% PASS trên bản sao hiện tại | Chạy suite chương 13 sửa fail gốc trước; mutation trên nền đỏ không cho score có nghĩa |
 | Score mutation khác 66,7% | Khác sample/seed/test set/toán tử, hoặc định nghĩa bản sao đã lệch | Đặt lại Mẫu 6, Seed 1, Mọi test, đủ 7 toán tử; ghi sample+seed cạnh mọi score trích dẫn |
 | Phân loại equivalent xong score thô cũng đổi | Đọc nhầm hai score hoặc phân loại nhầm mutant | Score thô giữ mẫu số gốc, đã phân loại loại equivalent; kiểm cột Phân loại của đúng mutant |

@@ -1,4 +1,4 @@
-# Phụ lục E — CLI tra cứu: 91 lệnh lá theo miền
+# Phụ lục E — CLI tra cứu: 92 lệnh lá theo miền
 
 ## Mục lục
 
@@ -11,10 +11,10 @@
 - [Vận hành: workspace, alarm, training, process, packs](#vận-hành-workspace-alarm-training-process-packs)
 
 Phụ lục tra cứu tại commit đóng băng
-`14d227ddb1fb26ffdccab29b4554e168539e6f58`, app `0.1.0`. Bảng gồm
-đúng **91 lệnh lá** của ma trận bao phủ (phụ lục A), đối chiếu
-`vcs --help` chạy thật 2026-12-25 và mô tả lệnh trong code tại commit
-đóng băng. Lệnh nhóm (ví dụ `vcs fat`, `vcs verify`) không phải lệnh
+`14d227ddb1fb26ffdccab29b4554e168539e6f58`, app `0.1.0`, cộng lệnh
+`vcs token generate` thêm ở hotfix OQ-696 sau ký G6.9. Bảng gồm
+đúng **92 lệnh lá** của ma trận bao phủ (phụ lục A), đối chiếu
+`vcs --help` chạy thật 2026-12-25 và mô tả lệnh trong code. Lệnh nhóm (ví dụ `vcs fat`, `vcs verify`) không phải lệnh
 lá: gõ `vcs <nhóm> --help` để xem lệnh con, `vcs <lệnh lá> --help`
 để xem tham số/option/exit code đầy đủ của đúng lệnh đó — phụ lục
 này chỉ cho một dòng mục đích + chương dạy, không thay `--help`.
@@ -164,6 +164,7 @@ này chỉ cho một dòng mục đích + chương dạy, không thay `--help`.
 | `vcs packs validate` | Kiểm pack zip/thư mục strict: manifest, SHA256SUMS, đuôi/magic/SVG, zip an toàn | Chương 4 |
 | `vcs packs install` | Cài pack zip/thư mục vào workspace libraries hoặc packs/ dự án, không ghi đè lặng | Chương 4 |
 | `vcs packs create` | Tạo pack zip từ file định nghĩa dự án, loại secret/.vcs/.git/fixtures-real | Chương 4 |
+| `vcs token generate` | Sinh token vai engineer/witness/instructor/trainee: in token một lần + hash scrypt + đoạn `workspace.yaml` mẫu để admin tự dán, không tự ghi file; vai sai exit 3 | Chương 21 |
 
 ## Ghi chú đối chiếu
 
