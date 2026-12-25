@@ -1427,3 +1427,10 @@ Anh ơi, em Charmy báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 09:47 ạ �
 Stage đã qua implement: 3 nhánh chương 13–15 / 16–18 / 19–21 + phụ lục đã tích hợp vào branch local `m6/p6.9.3-tutorial-fat`, tip `7ab9874d` lúc 09:31 (STATE §91 + OQ-695/696), worktree sạch. Đang ở gate độc lập FULL trên bản sao sạch `gate-p693`: `check:tutorial` KHỚP ma trận 279 dòng (tutorial 34 file .md, 58 ảnh, training-data 39 tham chiếu/18 mục manifest), depcheck/typecheck/parity/i18n/contrast/tokens/cheats xanh, lint 0 error (57 warning), build + bundle ĐẠT, baseline hash 3/3 đã ghi. Stage hiện tại là unit test toàn repo, chạy từ 09:41, log còn ghi lúc 09:47 — chưa có kết quả cuối nên em chưa kết luận xanh/đỏ. Chưa mở PR P6.9.3 (PR mới nhất vẫn #207 đã merge, `develop` nguyên `fadb3eb5`).
 
 Bước tiếp theo: gate chạy nốt các stage còn lại → đỏ thật thì sửa + gate delta, xanh thì push/PR/merge `develop` rồi tự sang P6.9.4 theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
+
+## 2026-12-25 10:12 +07 — Charmy_03
+Anh ơi, em Mi báo tiến độ chuỗi P6.9.3 → P6.9.4 lúc 10:12 ạ 📚 Chuỗi đã chạy ~75 phút, hoạt động gần nhất cách đây chưa tới 1 phút, chưa lỗi thật/chưa bị chặn, không có phê duyệt nào chờ anh.
+
+Gate độc lập FULL trên bản sao sạch `gate-p693` đã qua các stage chính: unit **7.493 passed / 2 skipped** (467 file), integration **55 passed / 2 skipped**, 2 probe đối kháng đỏ đúng kỳ vọng (checker bắt file training-data chưa khai và trạng thái chương sai phase). Gate đang ở walkthrough mù theo tutorial: chương 13 xong (suite 115 test PASS, C&E 70/70), chương 14 đang chạy tới mutation `--sample 6 --seed 1` lúc 10:12, equivalence EQ-TUTORIAL đạt 100% verdict pass. Branch local vẫn `m6/p6.9.3-tutorial-fat` tip `7ab9874d`, chưa mở PR P6.9.3 (PR mới nhất vẫn #207 đã merge, `develop` nguyên `fadb3eb5`).
+
+Bước tiếp theo: gate chạy nốt walkthrough các chương còn lại → đỏ thật thì sửa + gate delta, xanh thì push/PR/merge `develop` rồi tự sang P6.9.4 theo duyệt gộp của anh. Em không hứa giờ xong; có đỏ thật/cổng chặn em báo ngay kèm nguyên văn ngắn ạ.
