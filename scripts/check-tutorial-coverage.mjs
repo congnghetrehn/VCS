@@ -17,6 +17,11 @@
 // không có trong code, chương đích thuộc 0–21 hoặc phụ lục A–G, loại
 // bao phủ thuộc tập cho phép, hàng waiver phải có lý do thật (không
 // rỗng, không "-" / "—") và loại/trạng thái waiver phải nhất quán.
+// Trạng thái phải khớp phase-chương (gate P6.9.2): đã viết P6.9.1 =
+// chương 0/1/12, đã viết P6.9.2 = chương chính 2–11 (tham chiếu phụ
+// tới chương đã viết 0–12 được phép), dự kiến P6.9.3 = chương chính
+// 13–21/phụ lục A–G; đã viết một phần bắt buộc ghi phần chưa viết ở
+// cột cuối; waiver miễn quy tắc chương nhưng bắt buộc lý do.
 // Hàng bảng bắt đầu bằng loại hợp lệ mà sai số cột (≠6) là lệch nêu
 // dòng, không bỏ qua lặng. Kèm kiểm link/ảnh trong docs/tutorial/:
 // link tương đối phải trỏ file tồn tại, anchor #... phải khớp tiêu đề
@@ -213,6 +218,99 @@ function checkChapterCell(row) {
   }
 }
 
+/**
+ * Nhất quán trạng thái ↔ phase-chương (gate độc lập P6.9.2):
+ * chương chính là tham chiếu đầu tiên trong cột chương. Đã viết
+ * P6.9.1 = {0,1,12}; đã viết/dự kiến P6.9.2 = {2..11}; dự kiến
+ * P6.9.3 = {13..21} hoặc phụ lục A–G (chương 12 đã viết ở P6.9.1
+ * nên không là chương chính của dòng dự kiến, chỉ được là tham
+ * chiếu phụ). Dòng đã viết được tham chiếu phụ tới chương đã viết
+ * tính tới phase đó (vd data-legacy: chính chương 3 P6.9.2, phụ
+ * chương 12 P6.9.1). Đã viết một phần: chương chính thuộc phase
+ * đã viết một phần, tham chiếu phụ là phần chưa viết nên chương/
+ * phụ lục nào cũng được, nhưng cột cuối bắt buộc ghi rõ phần chưa
+ * viết. Waiver miễn quy tắc chương (lý do kiểm riêng).
+ */
+const PHASE_CHAPTERS = new Map([
+  ['P6.9.1', new Set([0, 1, 12])],
+  ['P6.9.2', new Set([2, 3, 4, 5, 6, 7, 8, 9, 10, 11])],
+  ['P6.9.3', new Set([13, 14, 15, 16, 17, 18, 19, 20, 21])],
+]);
+const WRITTEN_UP_TO = new Map([
+  ['P6.9.1', new Set([0, 1, 12])],
+  ['P6.9.2', new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])],
+  ['P6.9.3', new Set(Array.from({ length: 22 }, (_, i) => i))],
+]);
+
+function chapterRefs(chapterCell) {
+  const refs = [];
+  for (const m of chapterCell.matchAll(/Chương\s+(\d+)|Phụ lục\s+([A-Z])/g)) {
+    refs.push(
+      m[1] !== undefined
+        ? { label: `Chương ${m[1]}`, chapter: Number(m[1]) }
+        : { label: `Phụ lục ${m[2]}`, chapter: null },
+    );
+  }
+  return refs;
+}
+
+function checkStatusChapter(row) {
+  if (row.status === 'waiver') return;
+  const written = /^đã viết( một phần)? \((P6\.9\.\d)\)$/.exec(row.status);
+  const planned = /^dự kiến (P6\.9\.\d)$/.exec(row.status);
+  const phase = written?.[2] ?? planned?.[1];
+  if (phase === undefined || !PHASE_CHAPTERS.has(phase)) return; // trạng thái lạ đã báo ở kiểm tập trạng thái
+  const partial = written?.[1] !== undefined;
+  const refs = chapterRefs(row.chapterCell);
+  if (refs.length === 0) return; // thiếu chương đã báo ở checkChapterCell
+  const primary = refs[0];
+  const phaseChapters = PHASE_CHAPTERS.get(phase);
+  const primaryOk =
+    primary.chapter !== null
+      ? phaseChapters.has(primary.chapter)
+      : phase === 'P6.9.3';
+  if (!primaryOk) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      `trạng thái "${row.status}" không khớp chương chính ${primary.label}; ${phase} chỉ gồm ${phase === 'P6.9.3' ? 'chương 13–21/phụ lục A–G' : `chương ${[...phaseChapters].join('/')}`} — sửa trạng thái hoặc gán lại chương đúng phase`,
+    );
+    return;
+  }
+  const reason = row.reason.trim();
+  if (partial && (reason === '' || reason === '—' || reason === '-')) {
+    fail(
+      `${row.kind} \`${row.id}\``,
+      `${MATRIX}:${String(row.line)}`,
+      'trạng thái đã viết một phần nhưng cột cuối không ghi phần chưa viết; ghi rõ phần nào thuộc chương/phụ lục chưa viết',
+    );
+  }
+  for (const ref of refs.slice(1)) {
+    if (partial) continue; // tham chiếu phụ = phần chưa viết, chương nào cũng được
+    if (ref.chapter === null) {
+      if (phase !== 'P6.9.3') {
+        fail(
+          `${row.kind} \`${row.id}\``,
+          `${MATRIX}:${String(row.line)}`,
+          `trạng thái "${row.status}" nhưng tham chiếu phụ ${ref.label} chưa viết ở phase này; hạ xuống đã viết một phần kèm ghi chú phần chưa viết, hoặc bỏ tham chiếu phụ`,
+        );
+      }
+      continue;
+    }
+    const allowed =
+      planned !== null
+        ? phaseChapters.has(ref.chapter) || ref.chapter === 12
+        : WRITTEN_UP_TO.get(phase).has(ref.chapter);
+    if (!allowed) {
+      fail(
+        `${row.kind} \`${row.id}\``,
+        `${MATRIX}:${String(row.line)}`,
+        `trạng thái "${row.status}" nhưng tham chiếu phụ ${ref.label} không thuộc phase/chương đã viết tính tới ${phase}; sửa trạng thái/gán chương hoặc ghi đã viết một phần kèm phần chưa viết`,
+      );
+    }
+  }
+}
+
 function checkKind(kind, discovered, rows, sourceLabel) {
   const inMatrix = new Map();
   for (const row of rows.filter((r) => r.kind === kind)) {
@@ -356,10 +454,15 @@ function checkRelativeTarget(fromFile, target, label) {
 /**
  * Training-data (P6.9.2, quyết định kit training offline 2026-12-25):
  * mọi tham chiếu `training-data/...` trong chương tutorial phải có
- * dòng khai trong manifest docs/tutorial/training-data.md, và file
- * manifest khai dưới training-data/ phải tồn tại thật trong repo
- * (bộ kit P6.9.4 đóng gói từ đây + kiểm checksum). Tham chiếu file
- * không khai = học viên học bằng kit sẽ thiếu file — đỏ nêu tên.
+ * dòng khai trong manifest docs/tutorial/training-data.md, và mọi
+ * mục manifest khai dưới training-data/ — file hay thư mục, có
+ * extension hay không — phải tồn tại thật trong repo (bộ kit
+ * P6.9.4 đóng gói từ đây + kiểm checksum). Tham chiếu viết kiểu
+ * Windows `training-data\...` cũng bị bắt (chuẩn hóa \ → / rồi
+ * đối chiếu manifest): đường dẫn trong tutorial/manifest dùng dấu
+ * / thống nhất để checker + đóng kit không lệch theo hệ điều hành.
+ * Tham chiếu không khai = học viên học bằng kit sẽ thiếu file — đỏ
+ * nêu tên.
  */
 function checkTrainingDataRefs() {
   const manifest = join(TUTORIAL_DIR, 'training-data.md');
@@ -370,8 +473,8 @@ function checkTrainingDataRefs() {
     }
   }
   for (const rel of declared) {
-    if (/\.[A-Za-z0-9]+$/.test(rel) && !existsSync(join(TUTORIAL_DIR, rel))) {
-      fail(rel, manifest, 'file manifest khai không tồn tại trong docs/tutorial/; tạo fixture hoặc sửa manifest');
+    if (!existsSync(join(TUTORIAL_DIR, rel))) {
+      fail(rel, manifest, 'mục manifest khai (file hoặc thư mục) không tồn tại trong docs/tutorial/; tạo fixture/thư mục hoặc sửa manifest');
     }
   }
   let refs = 0;
@@ -380,11 +483,22 @@ function checkTrainingDataRefs() {
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (entry.name.endsWith('.md') && !entry.name.startsWith('_') && abs !== manifest) {
-        for (const m of readFileSync(abs, 'utf8').matchAll(/training-data\/[A-Za-z0-9._/-]+/g)) {
-          const ref = m[0].replace(/[.,;:)]+$/, '').replace(/\/$/, '');
+        const text = readFileSync(abs, 'utf8');
+        const found = [
+          ...text.matchAll(/training-data\/[A-Za-z0-9._/-]+/g),
+          // Kiểu Windows training-data\ch99\fake.csv: bắt cả dạng
+          // backslash, chuẩn hóa về / để đối chiếu manifest (probe
+          // gate P6.9.2 — trước đây dạng này lọt checker).
+          ...text.matchAll(/training-data\\[A-Za-z0-9._\\-]+/g),
+        ];
+        for (const m of found) {
+          const ref = m[0]
+            .replace(/\\/g, '/')
+            .replace(/[.,;:)]+$/, '')
+            .replace(/\/$/, '');
           refs += 1;
           if (!declared.has(ref)) {
-            fail(ref, abs, 'file tutorial tham chiếu chưa khai trong training-data.md; thêm dòng manifest (chương/bước, nguồn, synthetic) hoặc sửa tham chiếu');
+            fail(ref, abs, 'file tutorial tham chiếu chưa khai trong training-data.md (đường dẫn chuẩn dùng dấu /); thêm dòng manifest (chương/bước, nguồn, synthetic) hoặc sửa tham chiếu');
           }
         }
       }
@@ -404,6 +518,7 @@ const rows = parseMatrix();
 
 for (const row of rows) {
   checkChapterCell(row);
+  checkStatusChapter(row);
   if (!COVERAGE_TYPES.has(row.type)) {
     fail(
       `${row.kind} \`${row.id}\``,
