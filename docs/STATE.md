@@ -9892,3 +9892,96 @@ audit perf/a11y/i18n + tracker/dashboard + gói đóng M6 (Phase
 B/C theo chốt 19:22), e2e toàn bộ, đóng lại kit training + Windows
 thật, rig/GPU/tablet/dữ liệu thật X. Không tự ký milestone/gói
 đóng M6.
+
+## 95. P6.7.2 GP1–GP10 + kiểm toán perf/a11y/i18n (2026-12-25, implementer xong, chờ gate độc lập)
+
+Anh Tiến chốt 2026-12-25 19:22 +07 mở lại một phần waiver
+docs/open-questions.md/OQ-690 (docs/STATE.md/§88): (a) e2e
+GP1–GP10 trọn gói + ảnh, (b) kiểm toán cuối perf/a11y/i18n trên
+VM. (c) Spike Electron `.exe` **vẫn hoãn** chờ anh quyết; **G6.7/
+M6.7 chưa đóng, không tự ký** — kết quả đưa vào gói đóng M6.
+Branch `m6/p6.7.2-gp-audit` từ cây local `3c1c326e` (tree khớp
+develop `a011ab50` merge PR #212, kiểm `gh api` metadata, không
+fetch/clone; develop không tiến ngoài `a011ab50` lúc làm, `main`
+nguyên `36dbb05`). Plan docs/plans/P6.7.2-gp-audit.md, hồ sơ
+docs/acceptance/M6/G6.7.md. Không schema/migration, bất biến
+FAT/gói FAT/pack format, ma trận quyền, dependency, `ci.yml`.
+
+**GP 9/10 PASS, GP7 FAIL một phần** (Playwright headless VM,
+server riêng từng spec trên bản sao tạm dự án mẫu, UI thật;
+32 ảnh viewport 2,1 MB ở `docs/acceptance/M6/P6.7.2/`): GP1 một
+mạch crusher topology gợi ý C&E từ trống → controller build →
+sinh test ghi file mới → quy trình FAT builder → gate → baseline
+→ phiên auto/manual → punch B → delta retest verified → đóng
+punch → witness xác nhận + ký hai vai → gói FAT verify ĐẠT
+(57,1s; đoạn wizard cũ 15,5s); GP2 gate đỏ đúng SMOKE-1 +
+compare run `newFail: 1`/baseline (22,4s); GP3 witness viewport
+giả lập 1024×768, API ghi result token witness 403 (8,6s); GP4
+loopcheck + GP8 equivalence spec GP trọn có sẵn chạy lại PASS
+(21,3s/15,7s, ảnh chép vào P6.7.2 không churn thư mục gốc); GP5
+HMI designer/trend/faceplate/alarm active→ack→trend lịch sử
+(23,9s); GP6 instructor/trainee kiosk không lộ đáp án/debrief
+khớp hash (11,7s); GP9 pack cài/bật/nâng cấp preview tác động
+(8,3s); GP10 twin GLB synthetic swiftshader mapping/animation/
+faceplate (26,0s). **GP7**: historian CSV tổng hợp + so sánh +
+step-test PASS, nhưng calibration P6.5.4/tuning P6.5.5/áp thông
+số chưa có màn thật (placeholder trung thực) nên **FAIL một
+phần, không hạ định nghĩa** — docs/open-questions.md/OQ-698.
+GP1 bắt lỗi thật: FatPunchView hiện nút `verified → fixed` mà
+server FSM từ chối PUN-E002 — sửa `NEXT.verified = ['closed']`.
+Hành trình cũng chứng minh kỷ luật thứ tự: quy trình FAT soạn
+trước gate/baseline (VF-E018/FAT-E010), delta chỉ từ phiên
+completed (FAT-E027), ghi pass ở delta tự verified punch.
+
+**Perf ĐẠT ngưỡng hiện hành:** route cached dashboard↔data 15
+mẫu × 2 lượt máy rảnh median 179/177ms, p95 262/275ms ≤300ms
+(`apps/web/e2e/perf-audit.spec.ts`, chỉ `VCS_RUN_PERF=1` như tiền
+lệ perf spec, không vào CI thường); bundle shell 314,9/350 KB
+gzip, twin lazy 159,3/200 KB. Không sửa sản phẩm, không hạ
+ngưỡng; số hotfix cũ 438/432ms không tái hiện ở cách đo kiểm
+soát tải này.
+
+**A11y:** axe 17 màn chính 0 serious/critical; moderate
+`region` ×17 + `page-has-heading-one` ×3 (data-io/controller/
+legacy), minor `empty-table-header` ×1 (train) ghi
+docs/open-questions.md/OQ-700. **OQ-689 ĐÓNG:** menu disabled bỏ
+opacity khỏi nhãn chữ, focusable + `aria-describedby` lý do,
+tương phản hiệu dụng đo browser 7,81:1 (cũ 2,91–2,92:1);
+drawer tablet Escape + focus-trap Tab/Shift+Tab + trả focus nút
+mở PASS; check-contrast 462 cặp 3 theme AA.
+
+**I18n:** 2861 khóa (nền 2854), checker thêm placeholder khớp
+vi/en + không rỗng (+2 unit test); 7 khóa mới sửa hardcode UI
+thật; dịch 80/95 khóa `verify.builder.*` bản vi từ tiếng Anh
+(tutorial chương 13 đồng bộ); nhãn phase cũ lớp OQ-693 dọn ở
+tiêu đề alarm/FAT + Help Electron/tour; nguồn sinh test
+alarm/comms + template `core.alarm.trigger_ack`/
+`core.comms.smoke` + coverage alarm thôi ghi phase quá khứ
+P6.4.2/P6.5.7 sai sự thật, nay `sau M6 (chưa xếp phase)` + lý do
+thật (sinh test chưa nối: docs/open-questions.md/OQ-699);
+hardcode thông điệp lỗi còn ~20 chỗ ghi
+docs/open-questions.md/OQ-701.
+
+**Tự kiểm implementer ĐÃ CHẠY** (log file + exit từng lệnh):
+e2e GP đích từng spec như trên + audit-a11y 2/2 (axe 17 màn +
+bàn phím OQ-689) + perf-audit 2 lượt PASS + verify-generate-
+coverage 1/1 + shell/ux-help 12/12; unit đích 62/62
+(check-i18n/coverage/core-pack/verify-generate/menu) +
+recording-wizard 4/4; typecheck root+web exit 0; depcheck 801
+module/2930 dependency exit 0; lint 33 file chạm 0 error (3
+warning no-console in số đo audit, tiền lệ perf spec);
+check-cheats sạch 1325 file; check:i18n 2861 khóa,
+check:tutorial KHỚP 281 dòng, check:parity KHỚP, check-bundle/
+check-contrast exit 0; build web exit 0; baseline hash 3/3 khớp
+ghim (hello-tags `21096ab2…1d53`, motor-interlock
+`11597335…5537`, crusher-sequence `99d5b5d5…e375`).
+
+**CHƯA CHẠY:** Electron spike/`.exe` (waiver còn lại OQ-690),
+GP7 calibration/tuning/áp thông số (OQ-698), GPU/tablet/rig
+PLCSIM-TIA/Windows thật (GP3/GP4 viewport giả lập, GP10
+swiftshader + GLB synthetic), dữ liệu thật X-009/X-010/X-011,
+pack hãng thật, PKI/OTP (D-018), e2e toàn suite, gate độc lập
+FULL bản sao sạch + probe đối kháng, push/PR/CI/Windows
+dispatch/merge (coordinator). Spec golden mới vào CI thường —
+thời gian e2e tăng ~8–57s/spec + khởi động server, gate chú ý
+flake tải VM (alarm/trend timing GP5, twin swiftshader GP10).
