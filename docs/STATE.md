@@ -243,6 +243,8 @@
 - [87. P6.6.3 Tương tác twin + behaviors mở rộng + rotate tích phân + pack core-twin (2026-12-24)](#87-p663-tương-tác-twin--behaviors-mở-rộng--rotate-tích-phân--pack-core-twin-2026-12-24)
 - [88. P6.7.1 UX/UI phân cấp thị giác — menu 6 nhóm workflow, palette bản sắc, kỷ luật nút (2026-12-24)](#88-p671-uxui-phân-cấp-thị-giác--menu-6-nhóm-workflow-palette-bản-sắc-kỷ-luật-nút-2026-12-24)
 - [89. P6.9.1 Tutorial kiểm kê + khung + chương mẫu 0/1/12 (2026-12-24)](#89-p691-tutorial-kiểm-kê--khung--chương-mẫu-0112-2026-12-24)
+- [90. P6.9.2 Tutorial chương 2–11 + bộ training offline (2026-12-25, implementer xong, chờ gate độc lập)](#90-p692-tutorial-chương-211--bộ-training-offline-2026-12-25-implementer-xong-chờ-gate-độc-lập)
+- [91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, implementer xong, chờ gate độc lập)](#91-p693-tutorial-chương-1321--phụ-lục-ag-2026-12-25-implementer-xong-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -9487,3 +9489,61 @@ bước 11 chương 1 về phím `?` đúng hành vi thật (OQ-691 giữ nguyê
 đính chính số ma trận P6.9.1 276→279 tại chỗ §89. Không tự ký
 G6.9/G6.6/G6.7, không tự đóng OQ cũ. Gate độc lập/push/PR/merge do
 coordinator sau implementer.
+
+## 91. P6.9.3 Tutorial chương 13–21 + phụ lục A–G (2026-12-25, implementer xong, chờ gate độc lập)
+
+Chuỗi local không fetch + duyệt gộp 9.3+9.4 anh Tiến chốt
+2026-12-25 08:57 +07 (nguyên văn trong `docs/plans/P6.9.3.md`):
+branch `m6/p6.9.3-tutorial-fat` từ cây local head P6.9.2
+`7df40ca8` (tree khớp develop `fadb3eb` merge PR #207, kiểm
+`gh api` metadata, không fetch/clone/pull), commit đầu plan
+P6.9.3. Ba implementer song song worktree local riêng:
+13–15 sinh/soạn test + kiểm chứng nâng cao + capstone,
+16–18 chuẩn bị FAT + phiên FAT + gói/báo cáo/verify,
+19–21 twin/đào tạo/vận hành + phụ lục B–G; coordinator tích
+hợp cherry-pick + manifest/ma trận/README/phụ lục F.
+
+Đã viết đủ chương 0–21 + phụ lục A–G. Số kiểm chạy thật tiêu
+biểu: suite 114/114 (115/115 kèm fixture TUT-FN01), C&E 70/70,
+GS 7 UNBOUND exit 2, coverage ce 70/70 · equipmentFault 26/54 ·
+ioDigital 13/37 · ioAnalog 0/2 · sequence 0/1, gate block/smoke
+pass, equivalence EQ-TUTORIAL 100% trên 2 tag, mutation 6 seed 1
+killed 4/alive 2 (thô 66,7%, phân loại 80,0%), procedure FAT
+6 bước hash `ff647a972341…`, loop-check 63 dòng 2 UNBOUND,
+baseline FAT-TRAINING-01 khóa 32 tệp, phiên signed 5/5 ·
+6 pass, gói 10 mục verify ĐẠT exit 0, sửa 1 byte LỆCH exit 2
+`PKG-E005` đúng `report.html`, giới hạn OQ-594 nêu tại chỗ;
+twin motor 2 instance/192 tam giác/9 node/5 behavior, đo
+5.000 m; training validate 1 kịch bản, score PASS 100/100,
+critical FAIL 80/100 exit 2, practice không thao tác fail
+20/100; catalog diagnostic 500 mã/46 tiền tố; phụ lục E đủ
+91/91 CLI lá. Screenshot tươi headless 1440×900 Sáng/vi
+chương 13–21 (tổng tutorial 58 ảnh), caption khớp bước.
+
+Training-data thêm fixture synthetic ch13 test tay, ch14
+sets/gate, ch15 checklist capstone, ch16 procedure FAT +
+checklist trống, ch20 actions/model/scenario/events; manifest
+18 mục, checker `check:tutorial` KHỚP ma trận 279 dòng
+(đã viết P6.9.3 113, P6.9.2 115, P6.9.1 29, waiver 22; hết
+dự kiến/một phần), 34 file .md, 268 link, training-data 39
+tham chiếu/18 mục. Checker nhận trạng thái đã viết P6.9.3 +
+probe sai phase-chương. Audit grep route/CLI dòng P6.9.3
+nguyên văn ngoài ma trận: thiếu 0. Gói FAT/reports mẫu sinh
+tại chỗ bằng CLI chương 18, không commit binary. PDF build
+thử ĐÃ CHẠY: `scripts/build-tutorial-pdf.mjs` Markdown→HTML→
+Chromium headless, không thêm dependency, bản thử chương
+0–12 ra PDF 7,8 MB (ảnh nguyên gốc); PDF chính thức + Help
+Tutorial/deep-link + đóng bộ kit đầy đủ + walkthrough toàn
+tuyến + trình G6.9 thuộc P6.9.4 chạy tiếp cùng chuỗi sau
+merge 9.3.
+
+OQ mới: **OQ-695** REF-E001 dương tính giả enum
+`inputs.mode: openLoop` (chương 14/15 dạy phân biệt, cấm tag
+giả; hotfix graph gộp đợt OQ-694), **OQ-696** chưa có UI/CLI
+cấp token vai trò (chương 21 ghi giới hạn, liên quan D-016/
+OQ-489). Không đổi ngữ nghĩa sản phẩm, baseline hash giữ
+nguyên (gate kiểm lại). CHƯA CHẠY: gate độc lập FULL +
+walkthrough mù capstone→FAT→verify (bước kế), CI/Windows
+exact head, GPU/tablet/rig thật, archive rung/historian thật
+(X-009…X-012), Windows thật kit. Không tự ký G6.9/G6.6/G6.7,
+không chạm main `36dbb05`.
