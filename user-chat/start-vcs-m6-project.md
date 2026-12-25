@@ -1479,3 +1479,33 @@ Bước tiếp theo: e2e xanh nốt thì merge `develop`, rồi trình gói G6.9
 
 ## 2026-12-25 12:43 +07 — Charmy_03
 Chuỗi P6.9.3+P6.9.4 hoàn tất, trình gói G6.9 anh ký. P6.9.3 PR #208 merge develop 1ad9a879 11:12 (chương 13–21+phụ lục A–G, đủ 0–21, 58 ảnh, ma trận 279, gate FULL fail docs 3 lỗi thật sửa delta PASS, unit 7493/2, CI 4/4 + Windows dispatch 8/8). P6.9.4 PR #209 merge develop 984fde3d 12:43 (Help topic tutorial vi/en, ma trận 280 help 76/76, PDF chính thức 242 trang 15.351.936 byte, script package-training-kit + verify, luật cập nhật tutorial sau Gx, STATE §92, OQ-692 đóng). Kit training vcs-training-kit-2026-12-25.zip 102.887.209 byte SHA256 809d963d37b85db828495e609795e3236dabaaf8c2c32160c075bb02feaaaeda, verify 18.682 file checksum khớp, training-data 17 file, node v22.14.0, windowsVerified false. Gate 9.4 FULL fail F1–F4 kit/PDF (HTML lộ file:///home path+ảnh hỏng verify mù, workspace không trống, thiếu vcs.bat, reports lộ path) sửa gốc delta PASS; tổng chuỗi gate bắt 7 lỗi thật. CHƯA: Windows thật kit (anh chạy checklist lần đầu), GPU/tablet/rig/dữ liệu thật X, waiver OQ-690/G6.7, G6.6+OQ-673…688, hotfix OQ-691/693/694/695/696. main nguyên 36dbb05. Đề nghị anh ký G6.9, không tự ký, chưa đẩy main.
+
+## 2026-12-25 13:06 +07 — anh Tiến
+Ký G6.9: tutorial 0–21 + phụ lục + PDF + Help + kit training đạt, ghi STATE §92, chưa đẩy main
+
+## 2026-12-25 13:06 +07 — Charmy_03
+Em Mi ghi nhận anh ký G6.9, đã giao ghi STATE §92 bằng PR docs-only chuỗi local không fetch (nguyên văn quyết định, gap Windows kit/OQ-690/G6.6/hotfix OQ ghi rõ, chưa đẩy main theo D-001), CI exact head xanh mới merge develop. Đề xuất bước tiếp: anh chạy kit Windows checklist gửi log/ảnh; xác nhận G6.6+OQ-673…688; hoặc lập gói đóng M6 xử lý/waiver lại OQ-690 trước đẩy main.
+
+## 2026-12-25 13:07 +07 — anh Tiến
+Xác nhận luôn G6.6 + OQ-673…688, em ghi STATE
+
+## 2026-12-25 13:07 +07 — Charmy_03
+Em Charmy đã gộp xác nhận G6.6 + OQ-673…688 vào cùng lượt ghi STATE (cùng PR docs-only nếu chưa push/merge, không thì PR thứ hai cùng chuỗi local). Ghi nguyên văn, gap kèm: fixture GLB synthetic X-011 chưa thật, GPU/tablet/rig CHƯA CHẠY, OQ-684/685/688 còn mở, P6.6.4 chưa duyệt không tự chạy; xác nhận cổng không đóng các OQ còn phần mở.
+
+## 2026-12-25 13:22 +07 — Charmy_03
+Ghi ký/xác nhận xong: PR #210 merge develop 8c3a9a93 13:22, head 41b5744a, main nguyên 36dbb05. STATE §92 ghi G6.9 ĐÃ KÝ 2026-12-25 13:06 nguyên văn + phạm vi + gap (Windows kit chưa, OQ-690/G6.7, hotfix OQ, chưa đẩy main D-001). Addendum STATE §87 ghi xác nhận G6.6+OQ-673…688 13:07 nguyên văn, 16 hàng OQ cập nhật trạng thái xác nhận cổng phần mở giữ nguyên, gap GLB synthetic/GPU-tablet-rig/OQ-684-685-688/P6.6.4 chưa duyệt. Phụ lục G + coverage-matrix nhất quán đã ký. check:tutorial KHỚP 280, diff 4 file docs, CI exact head 4/4 xanh, Windows dispatch không chạy docs-only ghi lý do PR. Đề xuất tiếp: kit Windows checklist / gói đóng M6 OQ-690 / hotfix OQ-691/693/694/695/696.
+
+## 2026-12-25 13:24 +07 — anh Tiến
+Làm đợt hotfix OQ-691/693/694/695/696 + checkpoint kit chương 2
+
+## 2026-12-25 13:24 +07 — Charmy_03
+Em Charmy khởi động đợt hotfix chuỗi local không fetch từ develop 8c3a9a93: plan HF-oq691-696 commit đầu, tái hiện + test đỏ trước từng OQ (691 phím ? Help, 693 chữ wizard cũ, 694/695 REF-E001 giả tên cột mapping/enum openLoop sửa gốc không nới ref thật, 696 cấp token chỉ làm phần nhỏ không đổi schema/quyền/bảo mật — chạm tier C thì dừng mục đó trình A/B, mục khác chạy tiếp), checkpoint kit chương 2 biến thể workspace trống, tutorial/Help đồng bộ, kit zip đã ký không tự đóng lại (lệch chữ ghi rõ đề xuất đóng sau), gate FULL độc lập + probe, PR/CI/Windows exact head xanh merge develop, main không chạm. Cron tiến độ 25 phút.
+
+## 2026-12-25 13:32 +07 — Charmy_03
+Anh Tiến ơi, em Mi báo nhanh tiến độ đợt hotfix ạ 🔧
+
+Đang ở stage **implement**, chạy được ~8 phút từ lúc anh chốt 13:24, implementer vẫn hoạt động (hoạt động gần nhất cách lúc em kiểm ~22 giây). Trên nhánh local `m6/hotfix-oq691-696` đã có 4 commit: plan `af4f7620`, rồi sửa xong **OQ-694 + OQ-695** (`9456d73d`), **OQ-691** (`3b86ed23`), **OQ-693** (`27a8d4b5`).
+
+Hiện đang làm **OQ-696** — mới thấy file test mới `apps/cli/src/commands/token.test.ts` chưa commit, chưa có dấu hiệu chạm schema/quyền/mô hình bảo mật nên chưa phát sinh tier C. Checkpoint kit chương 2 chưa tới lượt, PR chưa mở (em kiểm `gh api` chưa có PR open), gate độc lập FULL sẽ chạy sau khi implement xong cả đợt.
+
+Chưa có lỗi/hang gì ạ. Bước tiếp: xong OQ-696 + checkpoint kit chương 2 → gate FULL + probe từng OQ → PR/CI/Windows xanh đúng head mới merge `develop`, `main` không chạm. Em không hứa giờ xong, có đỏ thật/tier C em báo ngay.
