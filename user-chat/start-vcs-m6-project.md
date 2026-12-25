@@ -1368,3 +1368,12 @@ Bằng chứng mới nhất: branch `m6/p6.9.2-tutorial-workflow` tip `6cee6924`
 Một điểm em nói thẳng: từ commit cuối 06:40 tới lúc kiểm là ~12 phút chưa thấy hoạt động file mới, chưa thấy bản sao gate hay process test/pnpm nào đang chạy — chỉ còn server kiểm chứng cổng 4179 từ stage screenshot. Chưa đủ bằng chứng kết luận treo (có thể implementer đang soạn báo cáo cuối), nhưng em ghi rõ khoảng lặng này thay vì nói "đang chạy tốt"; nếu lượt kiểm sau vẫn im, em báo hang kèm nguyên văn.
 
 Bước tiếp: implementer báo cáo → gate độc lập FULL trên bản sao sạch + walkthrough mù tới hết chương 11 → sửa nếu gate fail → push branch, mở PR, CI/Windows xanh đúng head mới merge `develop` (không chạm `main`). Em không hứa giờ xong; đổi stage, có lỗi/hang, hay merge xong em báo ngay ạ.
+
+## 2026-12-25 07:17 +07 — Charmy_03
+Tiến độ P6.9.2 lúc ~07:17 +07 anh Tiến ơi — em Mi báo ngắn ạ: phase chạy khoảng 70 phút từ 06:07 (giao lại 06:14), đã qua khoảng lặng lúc 06:53 và đang ở **gate độc lập FULL trên bản sao sạch** `~/.cache/gate-p692` từ khoảng 07:02. Branch tip vẫn `6cee6924`, worktree sạch, chưa push/PR/merge.
+
+Đã xanh trong gate: `check:tutorial` (ma trận 279 dòng; 17 file .md, 141 link, 32 ảnh; training-data 12 tham chiếu/5 mục manifest đều có thật), parity/i18n/contrast/ui-tokens/diagnostics/equipment/cheats/depcheck/typecheck, build 3/3, bundle ĐẠT, smoke và hash 3/3. Lint đang chunk cuối (một chunk trước ghi `exit null`, chưa tính xanh), unit vitest+coverage đang chạy log cập nhật 07:17:26.
+
+Điểm đỏ duy nhất: **integration 2 failed / 53 passed / 2 skipped**, cả hai `Test timed out in 5000ms` — `conformance-fake.test.ts > 14/14 PASS qua VBP/1 lockstep` và `ws-broker.test.ts > hello → welcome; subscribe '*'`, timeout lúc lint/unit/integration chồng tải, chưa kết luận flake.
+
+Bước tiếp: lint/unit exit code thật → chạy lại riêng 2 integration fail khi rảnh tải (đỏ lại là lỗi thật) → e2e/walkthrough mù hết chương 11 + probe → push, PR, CI/Windows xanh đúng head mới merge `develop`. Không hứa giờ xong.
