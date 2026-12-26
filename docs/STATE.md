@@ -10067,3 +10067,44 @@ nguyên `36dbb05`, M7/M8 vẫn để trống không đoán nội dung.
 kit Windows thật + đóng lại kit bản M6 đã ký (gộp lệch Phase A/B), GP7
 calibration/tuning, GPU/tablet/rig/PLC/SCADA thật, dữ liệu
 thật X, P6.6.4.
+
+**Cập nhật 2026-12-26 sáng — kit Windows thật ĐÃ CHẠY, đạt;
+`main` đã merge.** Sau commit ghi ký, PR `develop` → `main`
+đã merge theo D-001 (PR #217 `release/m6-signed`, CI exact
+head xanh 7/7 job chạy, bench skipped; `main`
+`bb349a760e31a7a659e1c6047abfc800b7a98d88`, `_incoming/` còn
+nguyên trên `main`, `develop` không chứa). Kit đóng lại bản
+M6 đã ký `vcs-training-kit-2026-12-26-m6-signed.zip` SHA256
+`4051e8da45531204616b8736c978b28024b8a73b9e9671a762d1501866d7259f`,
+`tutorialCommit`
+`c148a4311d7183eeefbddadb9f246c0b4510f34c`, đã được anh Tiến
+chạy trên máy Windows thật **NDT-PC** sáng 2026-12-26, bằng
+chứng ảnh/log lưu ngoài repo
+(`~/workspace/rig-kit-windows-2026-12-26/`): giải nén
+`C:\vcs-training-kit` 10:53, MANIFEST khớp
+`tutorialCommit c148a431`/`windowsVerified: false`/node
+v22.14.0, `tutorial/` + `training-data/` đủ lúc 10:57;
+`chay-crusher.bat` server listening `http://127.0.0.1:4170`
+(log `server-20261226-105838.log` 849 dòng JSON level 30 toàn
+bộ, 0 warn/error, status 383×200 + 36×304 + 1×404 favicon,
+hostname NDT-PC, workspace crusher-sequence); webapp Crusher
+Sequence đang mở, Đã kết nối, engineer (localhost), 0.1.0,
+Problems **0 error · 30 warning**; Design review C&E nguồn
+`ce-matrix` (20/9/70) 7 finding DR-008, ma trận C&E
+`/p/crusher-sequence/data/ce` **0 PASS · 0 FAIL · 0 UNBOUND ·
+70 NOT_RUN** (CE-001…020 × E-01…09); PDF tutorial **248
+trang**, mục lục chương 0–21 + phụ lục; `vcs token generate
+engineer` chạy đạt, token+hash đã che trong ảnh, không dán
+`workspace.yaml`, không gửi qua chat. MANIFEST trong zip đã
+phát hành vẫn ghi `windowsVerified: false` — đó là trạng thái
+lịch sử lúc đóng kit; xác nhận này là bản ghi ngoài, kit đóng
+sau mới ghi `true`. Phát hiện UX khi chạy: Ctrl+K tìm "C&E"
+chỉ ra Design review C&E, ma trận legacy `/data/ce` không
+được index, banner "Có bản mới — tải lại để cập nhật" hiện
+trên màn legacy — mở docs/open-questions.md/OQ-704, không sửa
+code trong PR ghi chép này. Ghi chép này vào `develop`,
+không đẩy `main` lại (D-001 chỉ gói milestone; `main` nhận ở
+lần phát hành sau). **CHƯA CHẠY còn lại:** Electron
+`.exe`/ký số (waiver OQ-690), GP7 calibration/tuning
+OQ-698, GPU/tablet/rig/PLC/SCADA thật + dữ liệu X, P6.6.4
+chưa duyệt, `_incoming/` trên `main` chờ anh quyết dọn.
