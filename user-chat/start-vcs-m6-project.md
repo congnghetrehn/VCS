@@ -1736,3 +1736,57 @@ Anh chạy kit Windows sáng nay, em canh và nhận ảnh/log giúp anh
 
 ## 2026-12-26 08:47 +07 — Charmy_03
 Em Charmy canh trực tiếp: bước 1 dừng webapp cũ Ctrl+C console cổng 4170 (cổng bận báo LOI cong 4170 dang ban là chưa dừng, không phải kit hỏng); bước 2 đổi tên C:\vcs-training-kit cũ thành C:\vcs-training-kit-cu (đang dùng thì đóng console/node.exe cũ), không giải nén đè; bước 3 Extract All vcs-training-kit-2026-12-26-m6-signed.zip đích C:\ ra C:\vcs-training-kit mới, không double-click bat trong zip; bước 4 mở MANIFEST.yaml đối chiếu tutorialCommit c148a431/windowsVerified false. Xong 4 bước chụp màn hình thư mục gốc kit + MANIFEST gửi em kiểm trước khi chạy bat; lỗi bước nào chụp nguyên màn hình gửi ngay.
+
+## 2026-12-26 10:55 +07 — anh Tiến
+[gửi 2 ảnh: thư mục C:\vcs-training-kit + MANIFEST.yaml] ok rồi em
+
+## 2026-12-26 10:55 +07 — Charmy_03
+Em Mi kiểm ảnh: MANIFEST khớp tutorialCommit c148a4311d7183eeefbddadb9f246c0b4510f34c, windowsVerified false, node v22.14.0, date 2026-12-26 — đúng bản M6 đã ký. Nhưng ảnh thư mục gốc chưa thấy tutorial/ + training-data/ (zip chuẩn có training-data 28 entry, tutorial 116 entry; app giải nén trước) — khả năng Extract All chưa xong. Dặn anh chờ extract đóng hẳn, F5 refresh, chụp lại thư mục; đủ tutorial/ + training-data/ mới double-click chay-crusher.bat; extract xong vẫn thiếu thì báo em, giải nén lại. Ảnh đã lưu ~/workspace/rig-kit-windows-2026-12-26/01-kit-root.png + 02-manifest.png.
+
+## 2026-12-26 10:58 +07 — anh Tiến
+[gửi ảnh thư mục kit đủ tutorial/ + training-data/ lúc 10:57] extract đủ rồi em
+
+## 2026-12-26 10:58 +07 — Charmy_03
+Em Charmy xác nhận đủ app/logs/tutorial/training-data + bat/node/MANIFEST/README. Bước tiếp: double-click chay-crusher.bat; SmartScreen More info → Run anyway, Defender Allow, không tắt Defender; console kỳ vọng banner VCS Training Kit offline + Dia chi http://127.0.0.1:4170 + Node v22.14.0 + server listening, trình duyệt tự mở hoặc mở tay địa chỉ đó, giữ console đừng đóng/Ctrl+C vội. Chụp console + màn hình trình duyệt đầu tiên gửi em; báo LOI cong 4170 dang ban thì chụp nguyên console (server cũ chưa dừng). Ảnh lưu 03-kit-root-du.png.
+
+## 2026-12-26 10:59 +07 — anh Tiến
+[gửi 2 ảnh: console VCS Training Kit server đang chạy request 200 trên NDT-PC + webapp Crusher Sequence đang mở, Problems 0 error · 30 warning, phiên bản 0.1.0]
+
+## 2026-12-26 10:59 +07 — Charmy_03
+Em Mi xác nhận checkpoint lớn đạt: server kit chạy Windows thật request 200, webapp Crusher Sequence đang mở Đã kết nối, Problems 0 error · 30 warning cả dock lẫn panel Chi tiết, engineer (localhost), 0.1.0. Console ảnh chưa thấy banner/Node version do cuộn log — lát lấy từ đầu log file. Còn 3 bằng chứng: (1) ma trận C&E 20 cause · 9 effect · 70 cell BOUND — bấm Ctrl+K tìm C&E hoặc menu Kiểm chứng, chụp ma trận; (2) PDF tutorial\vcs-tutorial.pdf trang đầu/mục lục 248 trang; (3) token generate engineer che token+hash. Hướng dẫn C&E trước, giữ console server. Ảnh lưu 04-console-server.png + 05-webapp-crusher-problems.png.
+
+## 2026-12-26 11:01 +07 — anh Tiến
+[gửi ảnh Design review C&E (DR-001...012), 7 finding DR-008] a tìm C&E chỉ có mỗi cái này
+
+## 2026-12-26 11:01 +07 — Charmy_03
+Em Charmy chỉ đúng màn: ảnh anh là Design review C&E, dòng nguồn đã hiện ce-matrix.normalized.yaml (20/9/70) + 7 DR-008 khớp Problems. Ma trận BOUND ở Dữ liệu → tab C&E (hàng tab Tags·PLC·Import·TIA Import·Plant·Test·C&E·Comms·HMI) hoặc mở thẳng http://127.0.0.1:4170/p/crusher-sequence/data/ce theo tutorial chương 12 bước 1. Kỳ vọng tiêu đề Ma trận C&E, Tổng hợp ô: 0 PASS · 0 FAIL · 0 UNBOUND · 70 NOT_RUN, cột E-01…E-09 hàng CE-001…CE-020; chưa bấm Sinh test từ ma trận. Chụp màn đó gửi em. Ảnh lưu 06-design-review-ce.png.
+
+## 2026-12-26 11:02 +07 — anh Tiến
+[gửi ảnh Ctrl+K tìm C&E chỉ có Design review] tìm kiếm chỉ có mỗi nó
+
+## 2026-12-26 11:02 +07 — Charmy_03
+Em Mi xác nhận Ctrl+K chỉ index Design review C&E, ma trận legacy không nằm trong tìm kiếm — ghi nhận điểm UX. Chỉ đường thẳng: Esc đóng palette, bấm thanh địa chỉ trình duyệt dán http://127.0.0.1:4170/p/crusher-sequence/data/ce Enter; hoặc menu trái Dữ liệu rồi hàng tab cuộn tới C&E. Kỳ vọng Ma trận C&E Tổng hợp ô 0 PASS·0 FAIL·0 UNBOUND·70 NOT_RUN. Ảnh lưu 07-ctrlk-ce.png.
+
+## 2026-12-26 11:03 +07 — anh Tiến
+[gửi ảnh Ma trận C&E: Tổng hợp ô 0 PASS · 0 FAIL · 0 UNBOUND · 70 NOT_RUN, CE-001…CE-020 × E-01…E-09]
+
+## 2026-12-26 11:03 +07 — Charmy_03
+Em Charmy xác nhận C&E đạt trọn: 20 cause × 9 effect, 0 UNBOUND/70 NOT_RUN đúng tutorial chương 12; banner Có bản mới — tải lại đừng bấm lúc này. Còn 2 bằng chứng: PDF C:\vcs-training-kit\tutorial\vcs-tutorial.pdf mở double-click chụp trang đầu/mục lục thấy tổng 248 trang; token generate engineer che token+hash. Hướng dẫn PDF trước, giữ console server. Ảnh lưu 08-ce-matrix.png.
+
+## 2026-12-26 11:04 +07 — anh Tiến
+[gửi ảnh PDF Tutorial VCS trang 1 of 248, mục lục chương 0–21 + phụ lục]
+
+## 2026-12-26 11:04 +07 — Charmy_03
+Em Mi xác nhận PDF đạt 248 trang mục lục đủ. Bước cuối token: mở Command Prompt tại C:\vcs-training-kit (gõ cmd vào thanh địa chỉ Explorer Enter), chạy vcs token generate engineer, kỳ vọng token vcs_engineer_… in một lần + hash + đoạn auth.tokens.engineer + cảnh báo không dán trùng auth:; che cả token lẫn hash trước khi chụp, không dán workspace.yaml, không gửi token/hash qua chat. Kèm gửi file log mới nhất trong C:\vcs-training-kit\logs\ để lấy banner/Node version đầu log. Đủ là em ghi xác nhận windowsVerified vào STATE. Ảnh lưu 09-pdf-tutorial.png.
+
+## 2026-12-26 11:09 +07 — anh Tiến
+[gửi ảnh vcs token generate engineer đã che token+hash + file server-20261226-105838.log]
+
+## 2026-12-26 11:09 +07 — Charmy_03
+Em Charmy xác nhận đủ bằng chứng kit Windows ĐẠT trọn: token generate engineer đúng mẫu cảnh báo AUTH-E004, che token+hash chuẩn; log decode UTF-16: Server listening http://127.0.0.1:4170, NDT-PC, crusher-sequence, 849 dòng level 30, 0 warn/error, 383×200+36×304+1×404 favicon. Tổng kết checkpoint: MANIFEST c148a431, extract đủ, server+webapp Crusher Problems 0/30, C&E 0 UNBOUND/70 NOT_RUN, PDF 248 trang, token OK. Khởi động PR docs ghi xác nhận windowsVerified vào STATE §96/acceptance M6/phụ lục G + mở OQ Ctrl+K không index ma trận C&E, merge develop CI xanh, không đẩy main lại. Anh có thể Ctrl+C dừng console kit. Ảnh/log lưu ~/workspace/rig-kit-windows-2026-12-26/.
+
+## 2026-12-26 11:10 +07 — anh Tiến
+[thả ❤️ vào tin kit Windows ĐẠT trọn]
+
+## 2026-12-26 11:10 +07 — Charmy_03
+Em Mi nhận tim ạ ❤️ Anh nghỉ tay đi, PR ghi xác nhận kit Windows đang chạy, xong em báo ngay.
