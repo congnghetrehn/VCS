@@ -23,7 +23,15 @@ Electron + gap ghi rõ** (docs/STATE.md §8/§96) — G6.7 đóng theo
 waiver phần còn lại OQ-690, Electron `.exe`/ký số CHƯA làm,
 GP7/OQ-698 và các gap trên giữ nguyên; PR `develop` → `main`
 theo D-001 sau commit ghi ký vào `develop`, CI xanh mới merge;
-kit đóng lại bản M6 đã ký chờ chạy Windows thật.
+kit đóng lại bản M6 đã ký chờ chạy Windows thật. **Cập nhật
+2026-12-26 sáng: kit bản M6 đã ký
+`vcs-training-kit-2026-12-26-m6-signed.zip` SHA256
+`4051e8da…7259f` đã chạy Windows thật đạt trên máy NDT-PC**
+(server 4170, Problems 0 error/30 warning, ma trận C&E
+0 UNBOUND · 70 NOT_RUN, PDF 248 trang, `vcs token generate
+engineer` đạt; docs/STATE.md/§96 cập nhật). MANIFEST trong
+zip đã phát hành vẫn ghi `windowsVerified: false` lịch sử
+lúc đóng; kit đóng sau mới ghi `true`.
 
 ## Bản tutorial này khớp với phần mềm nào
 
@@ -64,9 +72,11 @@ mẫu SCADA, OQ-684 (khai cố ý không gán/namespace scenarios), OQ-685
 hotfix sau ký G6.9; OQ-696 đóng một phần bằng CLI `vcs token
 generate` — UI cấp/thu hồi/audit/hạn token + HTTPS LAN D-016 còn
 mở chờ phase quản trị (chương 21). OQ-692 (đóng gói kit training)
-đã đóng ở P6.9.4; Windows thật kit chờ chạy máy thật và kit đóng
-lại bản M6 đã ký (gộp lệch hotfix/Phase A/B + ghi ký) trước phát
-học viên diện rộng.
+đã đóng ở P6.9.4; kit bản M6 đã ký đã chạy Windows thật đạt
+2026-12-26 sáng trên NDT-PC (ghi ở đầu phụ lục), phát học
+viên diện rộng còn chờ kiểm SmartScreen/antivirus máy khách
+và kit đóng sau ghi `windowsVerified: true`. Ctrl+K không
+index ma trận C&E legacy ghi OQ-704.
 
 ## Luật cập nhật tutorial sau mỗi cổng Gx
 
