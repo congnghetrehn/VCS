@@ -170,6 +170,12 @@ tags:
     equipment: AF01
     role: runFb
     signal: { kind: DI }
+  # AF01_SPEED_FB/REF: TagDB + PLC giữ RAW S7 0..27648 (OB1 ghi
+  # AF01_SPEED_REF := 27648 = 100%); scaling khai eng 0..100 % để
+  # Watch/twin/faceplate đọc đúng % — thiếu scaling twin từng hiện
+  # raw như % (9527%) và rotate vượt trần 3600°/s (hotfix 2026-12-27).
+  # Plant adapter motor_vfd vốn đã resolve dải % này theo role unit
+  # nên khai tường minh không đổi ngữ nghĩa mô phỏng/hash.
   - name: AF01_SPEED_FB
     type: Int
     area: I
@@ -177,7 +183,9 @@ tags:
     controller: PLC1
     equipment: AF01
     role: speedFb
-    signal: { kind: AI }
+    signal:
+      kind: AI
+      scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 100, unit: "%" }
   - name: CR01_RUN_FB
     type: Bool
     area: I
@@ -233,7 +241,9 @@ tags:
     controller: PLC1
     equipment: AF01
     role: speedRef
-    signal: { kind: AO }
+    signal:
+      kind: AO
+      scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 100, unit: "%" }
   - name: START_AF01
     type: Bool
     area: I

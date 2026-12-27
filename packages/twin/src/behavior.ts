@@ -93,6 +93,13 @@ export interface TwinRotateSpeedSample {
 
 export interface TwinBehaviorInput {
   simTimeMs: number;
+  /**
+   * Giá trị tag KỸ THUẬT (eng) theo unit khai trong behavior/node
+   * (vd AF01_SPEED_FB 34,46 %), không phải raw TagDB (9527): host
+   * cấp dữ liệu phải raw→eng theo scaling của tag trước khi gọi
+   * (web: twinEngTagValues). Cấp raw làm label sai đơn vị và rotate
+   * vượt trần 3600°/s cô lập TWN-W004 (hotfix 2026-12-27).
+   */
   tagValues: ReadonlyMap<string, TagValue>;
   /** Alarm id đang active (unack/ack) từ snapshot hiện có. */
   alarmActive: ReadonlySet<string>;

@@ -580,3 +580,139 @@ test('Twin P6.6.4 crusher: model Blender + enableTag/scale + gợi ý draft + Ct
     }
   }
 });
+
+// Journey hồi quy hotfix AF01 scale (2026-12-27): lái chuỗi crusher
+// đầy đủ qua WS đúng thứ tự tutorial chương 8, mở twin UI assert
+// label AF01 trong 0..100% (trước sửa hiện raw 9527%), rotate không
+// cô lập TWN-W004 và góc tích lũy đổi theo sim time; dừng
+// STOP_AF01=FALSE + bước qua decel VFD 10 s → label về 0%, góc đứng
+// yên. Server/bản sao riêng cổng 4212.
+test('Twin crusher journey AF01 scale: chạy chuỗi label 0..100% góc quay, dừng decel xong đứng yên', async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const root = await mkdtemp(join(tmpdir(), 'vcs-e2e-twin-af01-'));
+  const projectDir = join(root, 'crusher-sequence');
+  await cp(join(process.cwd(), 'examples', 'crusher-sequence'), projectDir, {
+    recursive: true,
+    filter: (src) => !src.split(/[\\/]/).includes('.vcs'),
+  });
+  await rm(join(projectDir, '.vcs'), { recursive: true, force: true });
+  const port = 4212;
+  const base = `http://127.0.0.1:${String(port)}`;
+  const srv = spawn(
+    join(process.cwd(), 'node_modules', '.bin', 'tsx'),
+    ['apps/cli/src/index.ts', 'serve', projectDir, '--port', String(port), '--no-comms'],
+    {
+      cwd: process.cwd(),
+      stdio: 'pipe',
+      detached: true,
+      env: { ...process.env, VCS_LIBRARIES_DIR: join(root, 'libraries') },
+    },
+  );
+  try {
+    const deadline = Date.now() + 90_000;
+    for (;;) {
+      try {
+        const res = await fetch(`${base}/api/v1/env/health`);
+        if (res.ok) break;
+      } catch {
+        // Server chưa lên.
+      }
+      if (Date.now() > deadline) throw new Error('server e2e twin AF01 không lên trong 90s');
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    const ws = new WebSocket(`ws://127.0.0.1:${String(port)}/ws`);
+    const waiters = new Map<string, () => void>();
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => { reject(new Error('WS không welcome')); }, 10_000);
+      ws.addEventListener('message', (ev) => {
+        const msg = JSON.parse(String(ev.data)) as { type?: string; id?: string };
+        if (msg.type === 'welcome') {
+          clearTimeout(timer);
+          resolve();
+        }
+        if (msg.id !== undefined) {
+          waiters.get(msg.id)?.();
+          waiters.delete(msg.id);
+        }
+      });
+      ws.addEventListener('open', () => {
+        ws.send(JSON.stringify({ type: 'hello', protocol: 2 }));
+      });
+      ws.addEventListener('error', () => {
+        clearTimeout(timer);
+        reject(new Error('WS lỗi kết nối'));
+      });
+    });
+    let seq = 0;
+    const send = async (cmd: string, args: Record<string, unknown>): Promise<void> => {
+      seq += 1;
+      const id = `af01-${String(seq)}`;
+      const done = new Promise<void>((resolve) => { waiters.set(id, resolve); });
+      ws.send(JSON.stringify({ type: 'command', id, cmd, args }));
+      await done;
+    };
+    const write = async (name: string, value: boolean): Promise<void> => {
+      await send('tag.write', { name, value });
+    };
+    const step = async (steps: number): Promise<void> => {
+      await send('sim.command', { action: 'step', steps });
+    };
+
+    const chain = ['FN01', 'OP01', 'BC03', 'BC02', 'BC01', 'CR01', 'AF01'];
+    await write('ESTOP_OK', true);
+    for (const eq of chain) await write(`STOP_${eq}`, true);
+    for (const eq of chain) {
+      await write(`START_${eq}`, true);
+      await step(10);
+    }
+    // AF01 accel VFD 10 s: bước thêm tới gần 100% trước khi mở twin
+    // (lịch sử rotate quan sát từ lúc mở màn — OQ-685).
+    await step(120);
+
+    await page.goto(`${base}/p/crusher-sequence/twin/viewer`);
+    await expect(page.getByTestId('twin-view')).toBeVisible();
+    const label = page.getByTestId('twin-behavior-af01_speed_label');
+    await expect(label).toBeVisible();
+    await expect(label).toContainText(/AF01 (9\d|100)(\.\d+)? %/, { timeout: 20_000 });
+    const rotate = page.getByTestId('twin-behavior-af01_head_rotate');
+    await expect(rotate).not.toContainText('TWN-W004');
+    const accumulated = async (): Promise<number> => {
+      const text = (await rotate.textContent()) ?? '';
+      const m = /tích lũy (-?[0-9.]+)°|accumulated total (-?[0-9.]+)°/.exec(text);
+      return Number(m?.[1] ?? m?.[2] ?? Number.NaN);
+    };
+    await step(10);
+    await page.waitForTimeout(600);
+    const acc1 = await accumulated();
+    expect(Number.isFinite(acc1)).toBe(true);
+    await step(10);
+    await page.waitForTimeout(600);
+    const acc2 = await accumulated();
+    expect(acc2).toBeGreaterThan(acc1);
+    await expect(label).toContainText(/AF01 (9\d|100)(\.\d+)? %/);
+
+    // Dừng đúng quy trình + bước qua decel 10 s (130 bước = 13 s):
+    // label về 0%, góc tích lũy đứng yên khi bước thêm.
+    await write('STOP_AF01', false);
+    await step(130);
+    await expect(label).toContainText('AF01 0 %', { timeout: 20_000 });
+    await expect(rotate).not.toContainText('TWN-W004');
+    await page.waitForTimeout(600);
+    const accStopped1 = await accumulated();
+    await step(20);
+    await page.waitForTimeout(600);
+    const accStopped2 = await accumulated();
+    expect(accStopped2).toBe(accStopped1);
+    ws.close();
+  } finally {
+    if (srv.pid !== undefined) {
+      try {
+        process.kill(-srv.pid, 'SIGTERM');
+      } catch {
+        srv.kill('SIGTERM');
+      }
+    }
+  }
+});

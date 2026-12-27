@@ -62,15 +62,15 @@ async function xlsxBase64(rows: string[][]): Promise<string> {
 }
 
 describe('loopcheck generate (Q1)', () => {
-  it('crusher: 63 dòng signal, 2 UNBOUND thiếu scaling, preview không ghi, commit ghi procedure', () => {
+  it('crusher: 63 dòng signal, 0 UNBOUND (AF01 FB/REF đã khai scaling % — hotfix 2026-12-27), preview không ghi, commit ghi procedure', () => {
     const s = setup();
     const preview = s.fat.loopGeneratePreview(
       { procedureId: 'LOOP-CRUSHER', title: 'Loop check crusher (fixture tổng hợp)' },
       ENG,
     );
     expect(preview.generated).toBe(63);
-    expect(preview.unbound).toBe(2);
-    expect(preview.diagnostics.some((d) => d.code === 'LOOP-W002')).toBe(true);
+    expect(preview.unbound).toBe(0);
+    expect(preview.diagnostics.some((d) => d.code === 'LOOP-W002')).toBe(false);
     expect(preview.diagnostics.some((d) => d.code === 'LOOP-W001')).toBe(true);
     expect(s.fat.listProcedures()).toHaveLength(0);
 

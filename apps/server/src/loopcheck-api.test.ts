@@ -54,7 +54,7 @@ describe('API loopcheck', () => {
     expect(preview.statusCode).toBe(200);
     const body = preview.json<{ token: string; generated: number; unbound: number }>();
     expect(body.generated).toBe(63);
-    expect(body.unbound).toBe(2);
+    expect(body.unbound).toBe(0); // AF01 FB/REF đã khai scaling % (hotfix 2026-12-27)
 
     for (const token of [witness.token, instructor.token, trainee.token]) {
       const denied = await inject({

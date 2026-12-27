@@ -53,6 +53,7 @@ import {
   parseTwinMeasurePoint,
   resolveTwinLabel,
   twinCatalogMatches,
+  twinEngTagValues,
   twinNodeLive,
   twinRotateEffectiveSpeed,
   webglAvailable,
@@ -192,11 +193,9 @@ export default function TwinView(props: RouteViewProps) {
       // simTime); run store chỉ fallback khi chưa có sim snapshot.
       const nextSimTimeMs = useSimStore.getState().sim?.simTimeMs ?? runSimTimeMs;
       setSimTimeMs((prev) => (prev === nextSimTimeMs ? prev : nextSimTimeMs));
-      const next = new Map<string, TagValue>();
-      defs.forEach((def, i) => {
-        const value = values[i];
-        if (boundTags.has(def.name) && value !== undefined) next.set(def.name, value);
-      });
+      // Twin đọc giá trị eng theo unit khai (behavior/node): chuyển
+      // raw TagDB → eng theo scaling tag tại biên này, như Watch.
+      const next = twinEngTagValues(defs, values, boundTags);
       setTagValues((prev) => {
         if (prev.size === next.size && [...next].every(([k, v]) => prev.get(k) === v)) {
           return prev;
