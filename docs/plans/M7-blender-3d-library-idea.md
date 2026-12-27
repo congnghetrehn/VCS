@@ -32,6 +32,14 @@
   - [12.7 Quy trình user và nhập lại bản sửa đổi](#127-quy-trình-user-và-nhập-lại-bản-sửa-đổi)
   - [12.8 Pilot đo trước khi chốt (cũng là dữ liệu thật X-011)](#128-pilot-đo-trước-khi-chốt-cũng-là-dữ-liệu-thật-x-011)
   - [12.9 Rủi ro và giới hạn](#129-rủi-ro-và-giới-hạn)
+- [13. Template theo loại dự án của công ty (đề xuất, chưa duyệt)](#13-template-theo-loại-dự-án-của-công-ty-đề-xuất-chưa-duyệt)
+  - [13.1 Template dây chuyền là đơn vị tái sử dụng chính](#131-template-dây-chuyền-là-đơn-vị-tái-sử-dụng-chính)
+  - [13.2 Schema template: slot, tham số, gói tùy chọn](#132-schema-template-slot-tham-số-gói-tùy-chọn)
+  - [13.3 On/off theo equipment list thực + gắn tag tự động](#133-onoff-theo-equipment-list-thực--gắn-tag-tự-động)
+  - [13.4 Scale theo công suất: cấp rời rạc trước, parametric sau](#134-scale-theo-công-suất-cấp-rời-rạc-trước-parametric-sau)
+  - [13.5 Quản trị template](#135-quản-trị-template)
+  - [13.6 Kết hợp với lai native và thứ tự dựng](#136-kết-hợp-với-lai-native-và-thứ-tự-dựng)
+  - [13.7 Rủi ro và chỉ số đo](#137-rủi-ro-và-chỉ-số-đo)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -589,3 +597,112 @@ Pilot này đồng thời là dữ liệu mô hình thật cho X-011 (đang mở
   xuống mức B) cho một số họ thiết bị.
 - Behavior vẫn là minh họa trạng thái, không phải bằng chứng FAT; hình
   giống thiết kế thật không biến twin thành hồ sơ nghiệm thu.
+
+## 13. Template theo loại dự án của công ty (đề xuất, chưa duyệt)
+
+Anh Tiến bổ sung 2026-12-27 11:09 +07 nguyên văn:
+
+> "thông thường dự án cty anh có mấy loại chính thôi, ví dụ: clinker
+> cooler, crusher, prepolSC, quadropol, ... Các dự án này có model gần
+> giống nhau, chỉ khác về kích thước, công suất, và một số thiết bị phụ
+> trợ (thay đổi về số nhánh duct, sensor, conveyor,...) nên về cơ bản có
+> thể sử dụng model mẫu, sau đó cho on/off các thiết bị theo equipment
+> list thực của dự án. Như vậy anh nghĩ tiềm năng build model mẫu cho
+> mỗi loại dự án khá ổn, sau đó có thể kết nối tự động tag, và on/off
+> các thành phần theo equipment list thực. Em gợi ý thêm và và vào plan
+> M7"
+
+Anh đã chọn chỉ ghi plan, thảo luận sâu sau, chưa làm checklist pilot.
+
+### 13.1 Template dây chuyền là đơn vị tái sử dụng chính
+
+Nếu dự án của công ty chỉ có vài loại chính lặp lại (crusher, clinker
+cooler, prepolSC, quadropol, ...), đơn vị tái sử dụng mạnh nhất không
+phải element lẻ (mục 3/10) mà là **template theo loại dự án**: một dây
+chuyền mẫu đầy đủ — hình học, node chuyển động pivot đúng trục, behavior
+template, pattern tên tag, topology dòng công nghệ — dựng một lần bằng
+pipeline Blender. Dự án mới **khởi tạo từ template rồi cấu hình**, thay
+vì lắp từng element từ trang trống. Element lẻ vẫn là vật liệu cấu
+thành template và đường lui cho thiết bị ngoài mẫu.
+
+### 13.2 Schema template: slot, tham số, gói tùy chọn
+
+- **Slot thiết bị**: mỗi vị trí trong dây chuyền là một slot có vai trò
+  (vd cấp liệu, nghiền, vận chuyển, khử bụi, đo lường), đánh dấu bắt
+  buộc/tùy chọn, số lượng min–max (vd 1–3 tuyến conveyor, 2–4 nhánh
+  duct), biến thể element được phép cho slot.
+- **Tham số dự án**: công suất danh định, kích thước/cấp máy, điện áp,
+  DOL hay VFD cho từng consumer chính.
+- **Gói tùy chọn phụ trợ** đóng gói sẵn, không bật tắt tự do từng món:
+  số nhánh duct, bộ sensor (nhiệt/áp/rung), tuyến conveyor phụ, khử
+  bụi, thiết bị dự phòng. Mỗi gói là tổ hợp đã kiểm chứng hình học +
+  behavior + tag pattern.
+- **Luật phụ thuộc/ràng buộc**: tổ hợp hợp lệ khai tường minh (vd công
+  suất trên ngưỡng X bắt buộc 2 nhánh duct; chọn VFD thì slot có thêm
+  role speedFb). Mục đích: chặn bùng nổ biến thể tự do — số tổ hợp
+  được phép là hữu hạn, kiểm được, render vàng được.
+
+### 13.3 On/off theo equipment list thực + gắn tag tự động
+
+- Khởi tạo instance từ template, VCS đối chiếu **equipment/consumer
+  list thực của dự án**: slot có thiết bị tương ứng thì **bật**, không
+  có thì **tắt**.
+- Thiết bị tắt: ẩn khỏi scene, behavior không chạy, **không đòi tag**,
+  Problems không báo thiếu mapping — tắt là trạng thái hợp lệ có ghi
+  nhận, không phải lỗi.
+- Thiết bị bật: gợi ý gắn tag tự động theo **pattern tên của slot**
+  (vd slot băng tải chính kỳ vọng `BC01_RUN_FB`, `BC01_OVERLOAD_OK`)
+  khớp với consumer/IO list; độ tin cậy cao thì duyệt hàng loạt, user
+  chỉ xử lý ngoại lệ tin cậy thấp/thiếu tag (mục 10.4).
+- Cấu hình instance lưu dạng **diff so với template + version** trong
+  `twin.yaml` (slot nào bật/tắt, tham số, override), ghi etag/audit như
+  mapping editor — không sao chép cả dây chuyền vào từng dự án.
+
+### 13.4 Scale theo công suất: cấp rời rạc trước, parametric sau
+
+- Ưu tiên **cấp kích thước rời rạc chuẩn** theo công suất (frame motor,
+  khổ băng, đường kính tang/rotor theo dãy chuẩn của công ty) — chọn
+  cấp gần nhất thay vì scale liên tục làm méo hình và sai nhận diện.
+- Scale toàn dây chuyền chỉ cho bố trí tổng thể (khoảng cách, elevation,
+  port alignment giữ nguyên quan hệ); từng thiết bị đổi cấp độc lập.
+- Vượt dải cấp có sẵn: sinh biến thể parametric bằng Blender headless
+  theo tham số thật, cache hash (mục 10.2/12.5), rồi cân nhắc đưa cấp
+  mới vào template chuẩn.
+
+### 13.5 Quản trị template
+
+- Template có **version + golden template** (render vàng, behavior test,
+  ngân sách tam giác/byte) chạy như gate mỗi lần sửa template.
+- Cập nhật template: instance dự án nhận **diff migrate** để duyệt —
+  slot mới mặc định tắt, thay đổi behavior/tag pattern báo rõ; không tự
+  đổi twin dự án đang chạy.
+- Override riêng dự án ghi tường minh trong diff instance; lệch khỏi
+  template quá ngưỡng (nhiều slot fork, bố trí khác hẳn) thì **fork
+  template con** có tên/version riêng thay vì chất override vô hạn.
+
+### 13.6 Kết hợp với lai native và thứ tự dựng
+
+- Có model E3D/Inventor của dự án: template **fit theo anchor/bbox
+  native** (mục 12) — native làm bối cảnh đúng thiết kế, template cấp
+  behavior + tag. Không có native: template đứng độc lập vẫn đúng loại
+  dự án, đủ cho FAT/training/demo.
+- Thứ tự dựng đề xuất theo danh mục công ty: **crusher trước** (đã có
+  spike + P6.6.4), **clinker cooler** khớp M9, rồi **prepolSC**,
+  **quadropol** và các loại còn lại khi có dự án thật kéo theo.
+- Giá trị phụ: demo/báo giá theo công suất (đổi tham số thấy ngay dây
+  chuyền), training theo đúng loại máy học viên sẽ vận hành.
+
+### 13.7 Rủi ro và chỉ số đo
+
+- Template trôi lệch thực tế khi thiết kế công ty thay đổi mà template
+  không cập nhật → golden template + rà soát theo dự án thật đầu tiên
+  của mỗi loại.
+- Quá tham số hóa: slot/gói tùy chọn phình tới mức không kiểm chứng
+  hết tổ hợp → giới hạn gói option có kiểm chứng, tổ hợp ngoài gói là
+  fork template con.
+- Biến thể phụ trợ ngoài dự kiến ở dự án thật → đường lui element lẻ +
+  overlay đánh dấu tay (mục 12.2), ghi nhận để bổ sung gói tùy chọn.
+- Chỉ số đo: thời gian dựng twin dự án mới từ template (mục tiêu đề
+  xuất tính bằng giờ duyệt, không phải ngày dựng model), % tag tự khớp
+  không sửa, số ngoại lệ phải sửa tay mỗi dự án, số slot tắt/bật đúng
+  theo equipment list.
