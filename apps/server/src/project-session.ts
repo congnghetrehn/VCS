@@ -812,7 +812,11 @@ export class ProjectSession {
                 ? ('string' as const)
                 : ('number' as const),
         })),
-        equipment: (model.plant ?? []).map((inst) => ({ id: inst.id })),
+        equipment: (model.plant ?? []).map((inst) => ({
+          id: inst.id,
+          model: inst.model,
+          ...(inst.signals !== undefined ? { roles: inst.signals } : {}),
+        })),
         alarms: alarms.snapshot().alarms.map((alarm) => ({
           id: alarm.id,
           ...(alarm.equipment !== undefined ? { equipment: alarm.equipment } : {}),

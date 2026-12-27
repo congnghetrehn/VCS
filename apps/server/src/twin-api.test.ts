@@ -123,7 +123,10 @@ function setup(withFixture = true): Harness {
         { name: 'PRESS', kind: 'number' as const, unit: 'bar' },
         { name: 'LEVEL', kind: 'number' as const, unit: 'm' },
       ],
-      equipment: [{ id: 'M01' }, { id: 'M02' }],
+      equipment: [
+        { id: 'M01', model: 'motor_dol', roles: { runFb: 'RUN_FB' } },
+        { id: 'M02' },
+      ],
       alarms: [{ id: 'ALM_M01', equipment: 'M01' }],
     }),
   });
@@ -1001,6 +1004,86 @@ describe('P6.6.3 pack core-twin mau + bat/tat + loc internal', () => {
     });
     expect(modelAfter.statusCode).toBe(422);
     expect(modelAfter.body).toContain('TWN-E006');
+    await h.fastify.close();
+  });
+});
+
+describe('P6.6.4 gợi ý behavior draft + ghi confirmed/etag/audit', () => {
+  it('catalog có behaviorSuggestions theo vai; trainee 403; witness không thấy node internal', async () => {
+    const h = setup();
+    const trainee = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/mapping-catalog', headers: headers(h, 'trainee'),
+    });
+    expect(trainee.statusCode).toBe(403);
+    for (const role of ['engineer', 'instructor', 'witness'] as const) {
+      const r = await h.fastify.inject({
+        method: 'GET', url: '/api/v1/twin/mapping-catalog', headers: headers(h, role),
+      });
+      expect(r.statusCode, role).toBe(200);
+      const body = r.json<{
+        behaviorSuggestions: Record<string, Array<{ behavior: Record<string, unknown> }>>;
+      }>();
+      expect(body.behaviorSuggestions['M01']?.[0]?.behavior, role).toMatchObject({
+        kind: 'rotate', node: 'M01', speedDegPerSec: 540, enableTag: 'RUN_FB',
+      });
+      if (role === 'witness') {
+        expect(body.behaviorSuggestions['secret']).toBeUndefined();
+        expect(r.payload).not.toContain('secret');
+      }
+    }
+    await h.fastify.close();
+  });
+
+  it('ghi behavior: chưa confirmed 422, etag lệch 409, vai thấp 403, confirmed ghi + audit + parse lại', async () => {
+    const h = setup();
+    const scene = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin', headers: headers(h, 'engineer'),
+    });
+    const etag = scene.json<{ etag: string }>().etag;
+    const behavior = {
+      id: 'm01_rotate', kind: 'rotate', node: 'M01', axis: 'z',
+      speedDegPerSec: 540, enableTag: 'RUN_FB',
+    };
+    for (const role of ['trainee', 'witness', 'instructor'] as const) {
+      const r = await h.fastify.inject({
+        method: 'PUT', url: '/api/v1/twin/behavior', headers: headers(h, role),
+        payload: { etag, behavior, confirmed: true },
+      });
+      expect(r.statusCode, role).toBe(403);
+    }
+    const unconfirmed = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/behavior', headers: headers(h, 'engineer'),
+      payload: { etag, behavior, confirmed: false },
+    });
+    expect(unconfirmed.statusCode).toBe(422);
+    expect(unconfirmed.payload).toContain('TWN-E008');
+    const stale = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/behavior', headers: headers(h, 'engineer'),
+      payload: { etag: '0'.repeat(64), behavior, confirmed: true },
+    });
+    expect(stale.statusCode).toBe(409);
+    const ok = await h.fastify.inject({
+      method: 'PUT', url: '/api/v1/twin/behavior', headers: headers(h, 'engineer'),
+      payload: { etag, behavior, confirmed: true },
+    });
+    expect(ok.statusCode, ok.payload).toBe(200);
+    const body = ok.json<{
+      behaviors: Array<Record<string, unknown>>;
+      yaml?: string;
+    }>();
+    expect(body.behaviors).toContainEqual(
+      expect.objectContaining({ id: 'm01_rotate', enableTag: 'RUN_FB' }),
+    );
+    expect(body.yaml).toContain('enableTag: RUN_FB');
+    expect(h.audit).toContain('twin.behavior.write:twin/twin.yaml:engineer');
+    // Ghi rồi gợi ý cho M01 biến mất (đã có rotate z — không xung đột).
+    const catalog = await h.fastify.inject({
+      method: 'GET', url: '/api/v1/twin/mapping-catalog', headers: headers(h, 'engineer'),
+    });
+    expect(
+      catalog.json<{ behaviorSuggestions: Record<string, unknown> }>()
+        .behaviorSuggestions['M01'],
+    ).toBeUndefined();
     await h.fastify.close();
   });
 });

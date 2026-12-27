@@ -75,6 +75,7 @@ export {
   integrateTwinRotate,
   normalizeTwinAngleDeg,
   twinBehaviorProperty,
+  twinRotateEffectiveSpeed,
 } from './behavior.js';
 export type {
   TwinBehaviorAxis,
@@ -83,6 +84,7 @@ export type {
   TwinBehaviorNodeTransform,
   TwinBehaviorResult,
   TwinRotateIntegration,
+  TwinRotateBehaviorDef,
   TwinRotateSpeedSample,
 } from './behavior.js';
 export {
@@ -103,8 +105,13 @@ export type {
   TwinViewState,
 } from './interaction.js';
 export {
+  TWIN_SUGGESTED_CONVEYOR_SPEED_DEG_PER_SEC,
+  TWIN_SUGGESTED_MOTOR_SPEED_DEG_PER_SEC,
+  TWIN_SUGGESTED_PERCENT_SCALE,
+  applyTwinBehaviorYaml,
   applyTwinMappingToNode,
   applyTwinMappingYaml,
+  suggestTwinBehaviors,
   suggestTwinMappings,
   twinNameTokens,
   validateTwinMappingAssignment,

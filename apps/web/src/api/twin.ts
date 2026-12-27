@@ -7,6 +7,7 @@
 // xác nhận tường minh. Twin read-only: client này không có hàm ghi
 // tag/lệnh thiết bị.
 import type {
+  TwinBehaviorDef,
   TwinBookmarkDef,
   TwinBookmarksDto,
   TwinMappingAssignment,
@@ -177,5 +178,17 @@ export function putTwinBookmarks(
   return requestJson<TwinBookmarksDto>('/api/v1/twin/bookmarks', {
     method: 'PUT',
     body: { bookmarks, ...(etag !== undefined ? { etag } : {}) },
+  });
+}
+
+/** Ghi behavior draft: confirmed phải true (gợi ý không tự ghi), etag hiện hành. */
+export function putTwinBehavior(
+  etag: string,
+  behavior: TwinBehaviorDef,
+  confirmed: boolean,
+): Promise<TwinSceneDto> {
+  return requestJson<TwinSceneDto>('/api/v1/twin/behavior', {
+    method: 'PUT',
+    body: { etag, behavior, confirmed },
   });
 }

@@ -30,6 +30,7 @@ import {
   fetchTwinModel,
   fetchTwinScene,
   putTwinBookmarks,
+  putTwinBehavior,
   putTwinMapping,
   putTwinYaml,
   validateTwinMapping,
@@ -53,6 +54,7 @@ import {
   resolveTwinLabel,
   twinCatalogMatches,
   twinNodeLive,
+  twinRotateEffectiveSpeed,
   webglAvailable,
   type TwinQuality,
   type TwinRotateSpeedSample,
@@ -111,6 +113,16 @@ export default function TwinView(props: RouteViewProps) {
   const [mappingDiagnostics, setMappingDiagnostics] = useState<
     Array<{ code: string; message: string }>
   >([]);
+  // Nháp gợi ý behavior theo vai (P6.6.4): sửa tốc độ/scale + xác
+  // nhận mới ghi; key theo node+behavior để không mang nháp sang node khác.
+  const [behaviorDraft, setBehaviorDraft] = useState<{
+    key: string;
+    speed: string;
+    scale: string;
+    confirmed: boolean;
+  }>({ key: '', speed: '', scale: '', confirmed: false });
+  const [behaviorBusy, setBehaviorBusy] = useState(false);
+  const [behaviorNotice, setBehaviorNotice] = useState<string | null>(null);
   const [yamlDraft, setYamlDraft] = useState('');
   const [editorBusy, setEditorBusy] = useState(false);
   const [editorNotice, setEditorNotice] = useState<string | null>(null);
@@ -168,9 +180,10 @@ export default function TwinView(props: RouteViewProps) {
   useEffect(() => {
     const boundTags = new Set([
       ...(dto?.nodes ?? []).flatMap((n) => (n.tag !== undefined ? [n.tag] : [])),
-      ...(dto?.behaviors ?? []).flatMap((b) =>
-        'tag' in b && b.tag !== undefined ? [b.tag] : [],
-      ),
+      ...(dto?.behaviors ?? []).flatMap((b) => [
+        ...('tag' in b && b.tag !== undefined ? [b.tag] : []),
+        ...(b.kind === 'rotate' && b.enableTag !== undefined ? [b.enableTag] : []),
+      ]),
     ]);
     const read = (): void => {
       const { defs, values, simTimeMs: runSimTimeMs } = useRunStore.getState();
@@ -258,20 +271,19 @@ export default function TwinView(props: RouteViewProps) {
   // simTime lùi rồi chạy lại cắt nhánh tương lai (observeTwinRotateSpeed).
   useEffect(() => {
     const rotateBehaviors = (dto?.behaviors ?? []).filter(
-      (b) => b.kind === 'rotate' && b.tag !== undefined,
+      (b) => b.kind === 'rotate' && (b.tag !== undefined || b.enableTag !== undefined),
     );
     if (rotateBehaviors.length === 0) return;
     setRotateHistory((prev) => {
       let next: Map<string, readonly TwinRotateSpeedSample[]> | null = null;
       for (const behavior of rotateBehaviors) {
-        if (behavior.kind !== 'rotate' || behavior.tag === undefined) continue;
-        const value = tagValues.get(behavior.tag);
+        if (behavior.kind !== 'rotate') continue;
         const existing = prev.get(behavior.id) ?? [];
-        if (value === undefined && existing.length === 0) continue;
-        const speed =
-          typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 3600
-            ? value
-            : null;
+        // Mẫu lịch sử là tốc độ HIỆU DỤNG (tag × scale, cổng enableTag):
+        // enable đổi trạng thái cũng cắt mẫu đúng thời điểm (P6.6.4).
+        const effective = twinRotateEffectiveSpeed(behavior, tagValues);
+        if (effective.problem !== undefined && existing.length === 0) continue;
+        const speed = effective.speedDegPerSec ?? null;
         const observed = observeTwinRotateSpeed(existing, simTimeMs, speed);
         const unchanged =
           observed.length === existing.length &&
@@ -1556,6 +1568,206 @@ export default function TwinView(props: RouteViewProps) {
                 ))}
               </ul>
             )}
+            {canViewMapping && selected !== undefined && (() => {
+              const suggestion =
+                mappingCatalog?.behaviorSuggestions[selected.id]?.[0];
+              const draftKey =
+                suggestion !== undefined
+                  ? `${selected.id}:${suggestion.behavior.id}`
+                  : '';
+              const draft =
+                behaviorDraft.key === draftKey
+                  ? behaviorDraft
+                  : {
+                      key: draftKey,
+                      speed: String(suggestion?.behavior.speedDegPerSec ?? ''),
+                      scale: String(
+                        suggestion?.behavior.scaleDegPerSecPerUnit ?? '',
+                      ),
+                      confirmed: false,
+                    };
+              return (
+                <div
+                  className="mt-4 rounded border border-line p-3"
+                  data-testid="twin-behavior-draft"
+                >
+                  <h3 className="font-semibold">
+                    {t(lang, 'twin.behaviorDraft.title')}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted">
+                    {t(lang, 'twin.behaviorDraft.hint')}
+                  </p>
+                  {suggestion === undefined ? (
+                    <p className="mt-2 text-sm text-muted">
+                      {t(lang, 'twin.behaviorDraft.none')}
+                    </p>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-sm">
+                        <strong>{suggestion.behavior.id}</strong> rotate →{' '}
+                        {selected.id} · {suggestion.equipment} (
+                        {suggestion.model})
+                        {suggestion.behavior.tag !== undefined
+                          ? ` · tag ${suggestion.behavior.tag}${suggestion.behavior.unit !== undefined ? ` (${suggestion.behavior.unit})` : ''}`
+                          : ''}
+                        {suggestion.behavior.enableTag !== undefined
+                          ? ` · enableTag ${suggestion.behavior.enableTag}`
+                          : ''}
+                      </p>
+                      {suggestion.note !== undefined && (
+                        <p className="mt-1 text-sm text-muted">
+                          {suggestion.note === 'percentScale'
+                            ? t(lang, 'twin.behaviorDraft.note.percentScale')
+                            : suggestion.note === 'unknownUnitScale'
+                              ? t(lang, 'twin.behaviorDraft.note.unknownUnitScale')
+                              : t(lang, 'twin.behaviorDraft.note.displaySpeed')}
+                        </p>
+                      )}
+                      {suggestion.behavior.speedDegPerSec !== undefined && (
+                        <label className="mt-2 block text-sm">
+                          {t(lang, 'twin.behaviorDraft.speed')}
+                          <input
+                            type="number"
+                            className="ml-2 w-28 rounded border border-line px-2 py-1"
+                            data-testid="twin-behavior-draft-speed"
+                            value={draft.speed}
+                            disabled={!isEngineer || behaviorBusy}
+                            onChange={(event) => {
+                              setBehaviorDraft({
+                                ...draft,
+                                speed: event.target.value,
+                                confirmed: false,
+                              });
+                            }}
+                          />
+                        </label>
+                      )}
+                      {suggestion.behavior.tag !== undefined && (
+                        <label className="mt-2 block text-sm">
+                          {t(lang, 'twin.behaviorDraft.scale')}
+                          <input
+                            type="number"
+                            step="any"
+                            className="ml-2 w-28 rounded border border-line px-2 py-1"
+                            data-testid="twin-behavior-draft-scale"
+                            value={draft.scale}
+                            disabled={!isEngineer || behaviorBusy}
+                            onChange={(event) => {
+                              setBehaviorDraft({
+                                ...draft,
+                                scale: event.target.value,
+                                confirmed: false,
+                              });
+                            }}
+                          />
+                        </label>
+                      )}
+                      {!isEngineer ? (
+                        <p
+                          className="mt-2 text-sm text-muted"
+                          data-testid="twin-behavior-draft-readonly"
+                        >
+                          {t(lang, 'twin.behaviorDraft.readOnly')}
+                        </p>
+                      ) : (
+                        <>
+                          <label className="mt-3 flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              data-testid="twin-behavior-draft-confirm"
+                              checked={draft.confirmed}
+                              onChange={(event) => {
+                                setBehaviorDraft({
+                                  ...draft,
+                                  confirmed: event.target.checked,
+                                });
+                              }}
+                            />
+                            {t(lang, 'twin.behaviorDraft.confirm')}
+                          </label>
+                          <div className="mt-2">
+                            <Button
+                              variant="primary"
+                              data-testid="twin-behavior-draft-apply"
+                              disabled={
+                                behaviorBusy ||
+                                !draft.confirmed ||
+                                dto.etag === undefined
+                              }
+                              onClick={() => {
+                                if (dto.etag === undefined) return;
+                                const behavior = { ...suggestion.behavior };
+                                if (behavior.speedDegPerSec !== undefined) {
+                                  const speed = Number(draft.speed);
+                                  if (!Number.isFinite(speed)) {
+                                    setBehaviorNotice(
+                                      t(lang, 'twin.behaviorDraft.invalidNumber'),
+                                    );
+                                    return;
+                                  }
+                                  behavior.speedDegPerSec = speed;
+                                }
+                                if (behavior.tag !== undefined) {
+                                  const scale = Number(draft.scale);
+                                  if (
+                                    !Number.isFinite(scale) ||
+                                    scale === 0 ||
+                                    Math.abs(scale) > 3600
+                                  ) {
+                                    setBehaviorNotice(
+                                      t(lang, 'twin.behaviorDraft.invalidNumber'),
+                                    );
+                                    return;
+                                  }
+                                  behavior.scaleDegPerSecPerUnit = scale;
+                                }
+                                setBehaviorBusy(true);
+                                setBehaviorNotice(null);
+                                putTwinBehavior(dto.etag, behavior, draft.confirmed)
+                                  .then((saved) => {
+                                    setDto(saved);
+                                    setYamlDraft(saved.yaml ?? '');
+                                    setValidationDto(null);
+                                    setBehaviorDraft({
+                                      key: '',
+                                      speed: '',
+                                      scale: '',
+                                      confirmed: false,
+                                    });
+                                    setBehaviorNotice(
+                                      t(lang, 'twin.behaviorDraft.saved'),
+                                    );
+                                  })
+                                  .catch((err: unknown) => {
+                                    setBehaviorNotice(
+                                      err instanceof Error
+                                        ? err.message
+                                        : String(err),
+                                    );
+                                  })
+                                  .finally(() => {
+                                    setBehaviorBusy(false);
+                                  });
+                              }}
+                            >
+                              {t(lang, 'twin.behaviorDraft.apply')}
+                            </Button>
+                          </div>
+                        </>
+                      )}
+                    </>
+                  )}
+                  {behaviorNotice !== null && (
+                    <p
+                      className="mt-2 text-sm"
+                      data-testid="twin-behavior-draft-notice"
+                    >
+                      {behaviorNotice}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}

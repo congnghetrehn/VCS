@@ -22,9 +22,12 @@
 
 ## Bạn sẽ làm được gì
 
-Bạn mở được 3D twin (bản sao số 3D của thiết bị) ở cả hai trạng thái:
-crusher chưa có twin thì màn báo vắng tường minh, motor-interlock có
-fixture twin synthetic thì hiện scene 2 instance, 9 node, 5 behavior.
+Bạn mở được 3D twin (bản sao số 3D của thiết bị) ở cả hai dự án mẫu:
+crusher-sequence có twin dây chuyền nghiền dựng Blender synthetic
+(P6.6.4: con lăn/rotor/cánh quạt quay theo tag thật của mô phỏng),
+motor-interlock có fixture twin synthetic scene 2 instance, 9 node,
+5 behavior. Dự án chưa có `twin/twin.yaml` thì màn báo vắng tường
+minh và chunk 3D không được tải — trạng thái hợp lệ, không phải lỗi.
 Bạn chọn node, đọc trạng thái/giá trị tag, isolate/ẩn node, lưu
 bookmark camera, đo khoảng cách 2 điểm ra đúng **5.000 m**, và đọc
 panel Mapping editor + Behaviors mà không lưu thay đổi nào lên dự án
@@ -59,8 +62,9 @@ màu — đừng đọc màu một mình.
 
 **Giới hạn bằng chứng, nói ngay từ đầu:**
 
-- Fixture motor-interlock và pack `core-twin` đều là GLB
-  **synthetic** (hộp đặt tên sinh bằng script). Mô hình hiện trường
+- Fixture motor-interlock, pack `core-twin` và model dây chuyền
+  crusher (dựng Blender từ `scripts/blender-crusher/`) đều là GLB
+  **synthetic**. Mô hình hiện trường
   thật **X-011 chưa có**: không tuyên bố độ trung thực hình học/vị
   trí, màu đúng không chứng minh binding/vị trí ngoài hiện trường
   đúng.
@@ -73,8 +77,13 @@ màu — đừng đọc màu một mình.
   GLB không nén các extension đó, trong ngân sách tổng scene (byte
   ≤50 MiB, tam giác vẽ ≤1.000.000, instance ≤256, node ≤2000,
   behavior ≤500).
-- `rotate` theo tag tích phân lịch sử tốc độ *quan sát được từ lúc
-  mở màn*: đoạn trước mẫu đầu tính tốc độ 0 và cảnh báo `TWN-W005`.
+- `rotate` có thể cổng bằng `enableTag` (tag Bool, vd `CR01_RUN_FB`:
+  máy dừng thì không quay) và nhân `scaleDegPerSecPerUnit` vào giá
+  trị tag (vd tốc độ % của AF01 × 3,6 để 100% = 360°/s hiển thị).
+  Tốc độ quay trong twin mẫu là **tốc độ hiển thị**, không phải tốc
+  độ trục thật. Tích phân theo lịch sử tốc độ hiệu dụng *quan sát
+  được từ lúc mở màn*: đoạn trước mẫu đầu tính tốc độ 0 và cảnh báo
+  `TWN-W005`.
   Journal/recording server tự cấp lịch sử đầy đủ khi mở màn muộn
   còn mở (**OQ-685**) — góc trục mở muộn có thể khác góc nếu quan
   sát từ đầu run, đừng so góc tuyệt đối giữa hai cách mở màn.
@@ -106,21 +115,21 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
 1. Ở màn **Dự án**, bấm **Mở** trên thẻ **Crusher Sequence**, rồi
    bấm **3D Twin** ở menu trái nhóm **Điều khiển & mô phỏng**
    (route `/p/crusher-sequence/twin/viewer`). Đọc banner
-   `TWN-W001` và hộp **Thông tin**: "Chưa có twin/twin.yaml — mô
-   phỏng hiện tại giữ nguyên và chunk 3D không được tải." Mục
-   **Chẩn đoán twin (Problems)** ghi "Không chẩn đoán twin." Đây là
-   trạng thái hợp lệ của crusher mẫu: không có twin không phải lỗi
-   dự án, mô phỏng và baseline hash không đổi. Bên dưới là editor
-   **twin.yaml (engineer)** với nút **Tạo twin.yaml mẫu**,
-   **Validate**, **Lưu etag** — chương này không bấm tạo mẫu trên
-   crusher; twin có sẵn để học nằm ở motor-interlock.
-
-   ![Màn 3D Twin của crusher-sequence khi chưa có twin.yaml: banner read-only TWN-W001, hộp Thông tin báo chưa có twin/twin.yaml và chunk 3D không được tải, chẩn đoán twin trống, editor twin.yaml với nút Tạo twin.yaml mẫu](assets/ch19/twin-crusher-trong.png)
-
-   *Hình 19.1 — (1) Menu 3D Twin thuộc nhóm Điều khiển & mô phỏng;
-   (2) banner Read-only (TWN-W001); (3) hộp Thông tin báo vắng
-   twin/twin.yaml tường minh; (4) editor twin.yaml (engineer) —
-   không bấm Tạo twin.yaml mẫu ở bước này.*
+   `TWN-W001`: đây là twin dây chuyền nghiền AF01 → CR01 → BC01 →
+   BC02 → BC03 → BIN01 dựng bằng Blender, model synthetic pin
+   sha256 trong `twin/twin.yaml`. Cuộn tới panel **Behaviors
+   read-only** và đọc các behavior chuyển động: con lăn AF01 quay
+   theo `AF01_SPEED_FB` (%) × scale 3,6; rotor CR01 quay 540°/s
+   hiển thị nhưng chỉ khi `CR01_RUN_FB` bật (`enableTag`); con lăn
+   BC01/BC02/BC03 360°/s cổng `RUN_FB` từng băng; cánh quạt FN01
+   720°/s cổng `FN01_RUN_FB`; nhãn tốc độ AF01/dòng điện CT01 và
+   hotspot mức cao cao LSHH01. Mức liệu BIN01 là hình tĩnh minh họa
+   80% — `levelPct` chưa nối tag nên không đổi theo mô phỏng, đừng
+   đọc nó như mức thật. Chạy mô phỏng (chương 8) cho dây chuyền
+   khởi động rồi quan sát: máy nào chưa chạy thì bộ phận đó đứng
+   yên đúng `RUN_FB`, AF01 quay nhanh dần theo % tốc độ. Dừng mô
+   phỏng trước khi sang bước 2. (Ảnh màn này ở Help chủ đề 3D Twin,
+   chụp headless swiftshader — không phải GPU thật.)
 
 2. Quay lại màn **Dự án**, bấm **Mở** trên thẻ **Motor Interlock**,
    rồi bấm **3D Twin** (route `/p/motor-interlock/twin/viewer`).
@@ -233,7 +242,14 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
    trục quay theo tốc độ hằng 90°/s của fixture, nhãn đổi theo
    `RUN_FB`. Đầu vào behavior hỏng bị cô lập `TWN-W004`, scene còn
    lại vẫn chạy; hai behavior xung đột cùng node+property bị từ
-   chối `TWN-E008` khi lưu. Label/hotspot là text thuần: markup
+   chối `TWN-E008` khi lưu. Ngay dưới panel là **Gợi ý behavior
+   rotate theo vai thiết bị (nháp)**: chọn một node đã gắn thiết bị
+   motor/conveyor/VFD, máy gợi ý rotate từ role `runFb`/`speedFb`
+   của thiết bị (tốc độ hiển thị đề xuất, sửa được tốc độ/scale);
+   chỉ khi engineer tick xác nhận và bấm **Áp dụng behavior
+   (etag)** mới ghi vào `twin.yaml` kèm audit — gợi ý không bao giờ
+   tự ghi, node đã có rotate trục z thì không gợi ý trùng. Trong
+   chương này chỉ đọc panel, không áp dụng. Label/hotspot là text thuần: markup
    trong text hiện nguyên văn dạng chữ, không chạy HTML.
 
    ![Panel Behaviors read-only của twin motor-interlock: năm behavior spin_shaft rotate, blink_fault alarmBlink, pole_visibility đang ẩn, m01_label M01 FALSE, fault_hotspot đang ẩn, kèm chẩn đoán TWN-W001 và editor twin.yaml](assets/ch19/twin-behaviors.png)
@@ -261,8 +277,11 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
 
 ## Kết quả phải thấy
 
-- Crusher: hộp Thông tin báo chưa có `twin/twin.yaml`, chẩn đoán
-  twin trống, không canvas. Motor-interlock: banner `TWN-W001` kèm
+- Crusher: twin dây chuyền nghiền hiện canvas + node AF01/CR01/
+  BC01–BC03/BIN01/FN01, panel behaviors có `cr01_rotor_rotate`
+  (540°/s + `enableTag CR01_RUN_FB`) và `af01_head_rotate` (tag
+  `AF01_SPEED_FB` × scale 3,6), chẩn đoán twin không error.
+  Motor-interlock: banner `TWN-W001` kèm
   câu synthetic/X-011, dòng Model **2 instance · 192 tam giác · 16
   primitive · 0 texture · 21 draw call ước lượng** (FPS/chất lượng
   tùy máy).
@@ -285,8 +304,11 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
 
 ## Checkpoint
 
-- [ ] Bạn phân biệt được trạng thái vắng twin của crusher (hợp lệ,
-  chunk 3D không tải) với twin hỏng có chẩn đoán `TWN-E*`.
+- [ ] Bạn phân biệt được trạng thái vắng `twin/twin.yaml` (hợp lệ,
+  chunk 3D không tải) với twin hỏng có chẩn đoán `TWN-E*`, và giải
+  thích được `enableTag`/`scaleDegPerSecPerUnit` trên twin crusher
+  (máy dừng không quay; % × 3,6; tốc độ hiển thị không phải trục
+  thật).
 - [ ] Bạn đếm đúng 2 instance/9 node/5 behavior của fixture motor
   và giải thích vì sao cột đèn đang ẩn còn đế máy là Không binding.
 - [ ] Đo `0,0,0` → `3,4,0` ra 5.000 m và bạn nêu được tỉ lệ

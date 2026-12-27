@@ -230,6 +230,70 @@ export function integrateTwinRotate(
   };
 }
 
+/** Behavior rotate (một thành viên union) cho helper tốc độ hiệu dụng. */
+export type TwinRotateBehaviorDef = Extract<TwinBehaviorDef, { kind: 'rotate' }>;
+
+/**
+ * Tốc độ hiệu dụng °/s của rotate tại một thời điểm (P6.6.4 Q1):
+ * hằng số hoặc tag × scaleDegPerSecPerUnit (mặc định 1), cổng bởi
+ * enableTag Bool (tắt = 0, không đọc tag tốc độ). Trần ±3600 áp SAU
+ * scale. Đầu vào hỏng (enableTag thiếu/sai kiểu, tag tốc độ thiếu/
+ * không hữu hạn, scale 0/vượt trần/không có tag, tốc độ hiệu dụng
+ * vượt trần) -> problem để caller cô lập TWN-W004 / ghi mẫu lịch sử
+ * null — không quay đoán. Lịch sử mẫu ghi tốc độ hiệu dụng này.
+ */
+export function twinRotateEffectiveSpeed(
+  behavior: TwinRotateBehaviorDef,
+  tagValues: ReadonlyMap<string, TagValue>,
+): { speedDegPerSec?: number; problem?: string } {
+  const scale = behavior.scaleDegPerSecPerUnit;
+  if (scale !== undefined) {
+    if (behavior.tag === undefined) {
+      return { problem: 'scaleDegPerSecPerUnit chỉ dùng với tag tốc độ' };
+    }
+    if (!Number.isFinite(scale) || scale === 0 || Math.abs(scale) > MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC) {
+      return {
+        problem: `scaleDegPerSecPerUnit ${String(scale)} phải khác 0 và |scale| ≤ ${String(MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC)}`,
+      };
+    }
+  }
+  if (behavior.enableTag !== undefined) {
+    const enabled = tagValues.get(behavior.enableTag);
+    if (enabled === undefined) {
+      return { problem: `enableTag '${behavior.enableTag}' chưa có giá trị` };
+    }
+    if (typeof enabled !== 'boolean') {
+      return {
+        problem: `enableTag '${behavior.enableTag}' kiểu ${typeof enabled}, rotate cần Bool`,
+      };
+    }
+    if (!enabled) return { speedDegPerSec: 0 };
+  }
+  if (behavior.tag !== undefined) {
+    const value = tagValues.get(behavior.tag);
+    if (value === undefined) {
+      return { problem: `tag '${behavior.tag}' chưa có giá trị` };
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return {
+        problem: `tag '${behavior.tag}' giá trị ${typeof value === 'number' ? String(value) : typeof value} không phải số hữu hạn`,
+      };
+    }
+    const effective = value * (scale ?? 1);
+    if (!validSpeed(effective)) {
+      return {
+        problem: `tốc độ hiệu dụng ${String(effective)} °/s (tag ${String(value)} × scale ${String(scale ?? 1)}) vượt trần ±${String(MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC)} °/s`,
+      };
+    }
+    return { speedDegPerSec: effective === 0 ? 0 : effective };
+  }
+  const speed = behavior.speedDegPerSec;
+  if (speed === undefined || !validSpeed(speed)) {
+    return { problem: 'thiếu tốc độ quay hằng hợp lệ (speedDegPerSec)' };
+  }
+  return { speedDegPerSec: speed };
+}
+
 /**
  * Định dạng giá trị tag cho label tất định: Bool TRUE/FALSE, số
  * nguyên nguyên văn, thập phân tối đa 3 chữ số bỏ 0 thừa, chuỗi cắt
@@ -358,13 +422,16 @@ export function evaluateTwinBehaviors(
     switch (behavior.kind) {
       case 'rotate': {
         const phase = behavior.phaseDeg ?? 0;
-        if (behavior.tag === undefined) {
-          const speed = behavior.speedDegPerSec;
-          if (speed === undefined || !validSpeed(speed)) {
-            isolate(behavior, 'thiếu tốc độ quay hằng hợp lệ (speedDegPerSec)');
-            continue;
-          }
-          const accumulated = phase + (speed * simTimeMs) / 1000;
+        // Tốc độ hiệu dụng hiện tại hỏng (tag/enableTag/scale/trần)
+        // -> cô lập hẳn; lịch sử đoạn hỏng trước đó chỉ tính 0 đoạn đó.
+        const effective = twinRotateEffectiveSpeed(behavior, input.tagValues);
+        if (effective.problem !== undefined || effective.speedDegPerSec === undefined) {
+          isolate(behavior, effective.problem ?? 'tốc độ hiệu dụng rotate không hợp lệ');
+          continue;
+        }
+        if (behavior.tag === undefined && behavior.enableTag === undefined) {
+          // Hằng số không cổng: ngữ nghĩa cũ phase + speed × simTime.
+          const accumulated = phase + (effective.speedDegPerSec * simTimeMs) / 1000;
           if (
             !Number.isFinite(accumulated) ||
             Math.abs(accumulated) > MAX_TWIN_ROTATE_ACCUMULATED_DEG
@@ -384,17 +451,8 @@ export function evaluateTwinBehaviors(
           });
           break;
         }
-        // Rotate theo tag: giá trị hiện tại hỏng -> cô lập hẳn; lịch
-        // sử đoạn hỏng trước đó chỉ tính tốc độ 0 đoạn đó (W004).
-        const currentSpeed = numericTag(behavior, behavior.tag);
-        if (currentSpeed === undefined) continue;
-        if (Math.abs(currentSpeed) > MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC) {
-          isolate(
-            behavior,
-            `tốc độ ${String(currentSpeed)} °/s vượt trần ±${String(MAX_TWIN_BEHAVIOR_SPEED_DEG_PER_SEC)} °/s`,
-          );
-          continue;
-        }
+        // Theo tag và/hoặc có enableTag: tích phân lịch sử mẫu tốc độ
+        // hiệu dụng (đã scale + cổng enable, P6.6.4 Q1).
         const history = input.rotateHistory?.get(behavior.id);
         if (history === undefined || history.length === 0) {
           const angle = normalizeTwinAngleDeg(phase);
@@ -403,7 +461,7 @@ export function evaluateTwinBehaviors(
           diagnostics.push(
             twinDiag(
               'TWN-W005',
-              `behavior '${behavior.id}' trên node '${behavior.node}' rotate theo tag '${behavior.tag}' chưa có lịch sử tốc độ — góc giữ phase, tích phân bắt đầu từ mẫu quan sát đầu tiên (twin không đoán quá khứ)`,
+              `behavior '${behavior.id}' trên node '${behavior.node}' rotate ${behavior.tag !== undefined ? `theo tag '${behavior.tag}'` : 'hằng số có enableTag'} chưa có lịch sử tốc độ hiệu dụng — góc giữ phase, tích phân bắt đầu từ mẫu quan sát đầu tiên (twin không đoán quá khứ)`,
               file,
             ),
           );

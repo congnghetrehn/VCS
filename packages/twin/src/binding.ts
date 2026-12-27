@@ -18,6 +18,10 @@ export interface TwinCatalogTag {
 }
 export interface TwinCatalogEquipment {
   id: string;
+  /** Model thiết bị plant (vd motor_dol/conveyor_simple/motor_vfd) — gợi ý behavior P6.6.4. */
+  model?: string;
+  /** Role model -> tag đã gán (signals plant), vd runFb/speedFb. */
+  roles?: Readonly<Record<string, string>>;
 }
 export interface TwinCatalogAlarm {
   id: string;
@@ -225,8 +229,11 @@ export function resolveTwinBindings(
         );
       }
     };
-    if (behavior.kind === 'rotate' && behavior.tag !== undefined) {
-      checkTag(behavior.tag, 'number', behavior.unit);
+    if (behavior.kind === 'rotate') {
+      if (behavior.tag !== undefined) checkTag(behavior.tag, 'number', behavior.unit);
+      if (behavior.enableTag !== undefined) {
+        checkTag(behavior.enableTag, 'bool', undefined);
+      }
     }
     if (
       behavior.kind === 'valve' ||

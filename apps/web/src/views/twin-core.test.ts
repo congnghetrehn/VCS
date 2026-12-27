@@ -21,6 +21,7 @@ import {
   twinComposeTransform,
   twinNodeLive,
   twinQuaternionFromEulerDeg,
+  twinRotateEffectiveSpeed,
   type TwinTrs,
 } from './twin-core.js';
 
@@ -310,5 +311,69 @@ describe('P6.6.3 mirror behavior moi + rotate tich phan + do (cung bang tinh tay
     expect(measureTwinDistance([0, 0, 0], [1, 0, 0], -1).problem).toContain('TWN-E009');
     expect(parseTwinMeasurePoint('3, 4, 0').point).toEqual([3, 4, 0]);
     expect(parseTwinMeasurePoint('a b c').problem).toContain('TWN-E009');
+  });
+});
+
+describe('P6.6.4 mirror rotate enableTag/scale (cùng tính tay lõi)', () => {
+  it('CR01 540 bật 0-2 tắt 2-5 bật 5-6 -> 1620/-180; AF01 80%×3,6 2s -> 576/-144', () => {
+    const cr = [{
+      id: 'cr01_rotor', kind: 'rotate' as const, node: 'CR01_ROTOR', axis: 'z' as const,
+      speedDegPerSec: 540, enableTag: 'CR01_RUN_FB',
+    }];
+    const history = new Map([['cr01_rotor', [
+      { simTimeMs: 0, speedDegPerSec: 540 },
+      { simTimeMs: 2000, speedDegPerSec: 0 },
+      { simTimeMs: 5000, speedDegPerSec: 540 },
+    ]]]);
+    const out = evaluateTwinBehaviors(cr, {
+      simTimeMs: 6000,
+      tagValues: new Map([['CR01_RUN_FB', true]]),
+      alarmActive: new Set<string>(),
+      rotateHistory: history,
+    });
+    expect(out.results[0]?.accumulatedDeg).toBe(1620);
+    expect(out.results[0]?.value).toBe(-180);
+
+    const afBehavior = {
+      id: 'af01_roller', kind: 'rotate' as const, node: 'AF01_ROLLER', axis: 'z' as const,
+      tag: 'AF01_SPEED_FB', unit: '%', scaleDegPerSecPerUnit: 3.6,
+    };
+    const af = [afBehavior];
+    expect(twinRotateEffectiveSpeed(afBehavior, new Map([['AF01_SPEED_FB', 80]])))
+      .toEqual({ speedDegPerSec: 288 });
+    const afOut = evaluateTwinBehaviors(af, {
+      simTimeMs: 2000,
+      tagValues: new Map([['AF01_SPEED_FB', 80]]),
+      alarmActive: new Set<string>(),
+      rotateHistory: new Map([['af01_roller', [{ simTimeMs: 0, speedDegPerSec: 288 }]]]),
+    });
+    expect(afOut.results[0]?.accumulatedDeg).toBe(576);
+    expect(afOut.results[0]?.value).toBe(-144);
+  });
+
+  it('enableTag hỏng cô lập; hằng+enable thiếu lịch sử phase + W005; observe cắt mẫu enable', () => {
+    const gated = [{
+      id: 'g', kind: 'rotate' as const, node: 'N', axis: 'z' as const,
+      speedDegPerSec: 540, enableTag: 'CR01_RUN_FB', phaseDeg: 30,
+    }];
+    const broken = evaluateTwinBehaviors(gated, {
+      simTimeMs: 1000, tagValues: new Map(), alarmActive: new Set<string>(),
+    });
+    expect(broken.results[0]?.problem).toContain('TWN-W004');
+    expect(broken.transforms.size).toBe(0);
+    const noHistory = evaluateTwinBehaviors(gated, {
+      simTimeMs: 5000,
+      tagValues: new Map([['CR01_RUN_FB', true]]),
+      alarmActive: new Set<string>(),
+    });
+    expect(noHistory.results[0]?.value).toBe(30);
+    expect(noHistory.results[0]?.note).toContain('TWN-W005');
+    // Quan sát: bật 540 tại 0, tắt (hiệu dụng 0) tại 2000 -> mẫu cắt đúng.
+    let hist = observeTwinRotateSpeed([], 0, 540);
+    hist = observeTwinRotateSpeed(hist, 2000, 0);
+    expect(hist).toEqual([
+      { simTimeMs: 0, speedDegPerSec: 540 },
+      { simTimeMs: 2000, speedDegPerSec: 0 },
+    ]);
   });
 });
