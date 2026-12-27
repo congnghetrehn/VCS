@@ -876,6 +876,8 @@ export const vi: Dict = {
   'consistency.setC': 'C · SCADA',
   'consistency.entity': 'Thực thể',
   'consistency.findings': 'Sai khác',
+  'consistency.findingUnit': 'phát hiện',
+  'consistency.standaloneTitle': 'Phát hiện ngoài ma trận (thiết bị không có dòng thực thể)',
   'consistency.filterSeverity': 'Mức',
   'consistency.filterAll': 'Tất cả',
   'consistency.filterCode': 'Mã',

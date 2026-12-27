@@ -876,6 +876,8 @@ export const en: Dict = {
   'consistency.setC': 'C · SCADA',
   'consistency.entity': 'Entity',
   'consistency.findings': 'Differences',
+  'consistency.findingUnit': 'findings',
+  'consistency.standaloneTitle': 'Findings outside the matrix (equipment with no entity row)',
   'consistency.filterSeverity': 'Severity',
   'consistency.filterAll': 'All',
   'consistency.filterCode': 'Code',

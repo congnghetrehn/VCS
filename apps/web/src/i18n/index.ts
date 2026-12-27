@@ -880,6 +880,8 @@ export const I18N_KEYS = [
   'consistency.setC',
   'consistency.entity',
   'consistency.findings',
+  'consistency.findingUnit',
+  'consistency.standaloneTitle',
   'consistency.filterSeverity',
   'consistency.filterAll',
   'consistency.filterCode',
