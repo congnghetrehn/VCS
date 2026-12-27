@@ -397,10 +397,10 @@ export function applyTwinBehaviorYaml(
       ],
     };
   }
-  let behaviors = doc.contents.get('behaviors', true);
+  const behaviors = doc.contents.get('behaviors', true);
   if (behaviors === undefined) {
-    doc.set('behaviors', []);
-    behaviors = doc.contents.get('behaviors', true);
+    doc.set('behaviors', [{ ...behavior }]);
+    return { yaml: doc.toString(), diagnostics: [] };
   }
   if (!isSeq(behaviors)) {
     return {

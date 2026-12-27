@@ -14,6 +14,7 @@ import {
   MAX_TWIN_BOOKMARKS,
   WA_CATALOG,
   diag,
+  twinBehaviorSchema,
   twinBookmarkSchema,
   twinDiag,
 } from '@vcs/schemas';
@@ -58,6 +59,11 @@ const mappingPutBodySchema = z.strictObject({
   etag: z.string().regex(/^[0-9a-f]{64}$/),
   nodeId: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
   assignment: assignmentSchema,
+  confirmed: z.boolean(),
+});
+const behaviorPutBodySchema = z.strictObject({
+  etag: z.string().regex(/^[0-9a-f]{64}$/),
+  behavior: twinBehaviorSchema,
   confirmed: z.boolean(),
 });
 const modelQuerySchema = z.strictObject({
@@ -194,6 +200,28 @@ export function registerTwinRoutes(
       return dto;
     } catch (err) {
       sendError(reply, err);
+      return;
+    }
+  });
+
+  fastify.put('/api/v1/twin/behavior', { bodyLimit: 64 * 1024 }, async (req, reply) => {
+    // Ghi behavior draft đã xác nhận (P6.6.4): chỉ engineer
+    // (editDefinitions); gợi ý không tự ghi, confirmed bắt buộc ở service.
+    const ctx = requireAction(opts.auth, 'editDefinitions', req, reply);
+    if (ctx === undefined) return;
+    if (!checkOrigin(opts.allowedOrigins, req, reply)) return;
+    try {
+      const body = behaviorPutBodySchema.parse(req.body);
+      const dto = await opts.twin.writeBehavior(
+        body.etag,
+        body.behavior,
+        body.confirmed,
+        ctx,
+      );
+      opts.onChanged?.();
+      return dto;
+    } catch (err) {
+      sendError(reply, err, 'TWN-E008');
       return;
     }
   });

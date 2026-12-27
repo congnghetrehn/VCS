@@ -24,6 +24,7 @@ import {
   MAX_TWIN_YAML_BYTES,
   TWIN_BOOKMARKS_REL_PATH,
   TWIN_REL_PATH,
+  applyTwinBehaviorYaml,
   applyTwinMappingYaml,
   canSeeTwinInternal,
   estimateTwinSceneBudget,
@@ -33,6 +34,7 @@ import {
   parseTwinModelRef,
   resolveTwinBindings,
   resolveTwinScene,
+  suggestTwinBehaviors,
   suggestTwinMappings,
   twinBehaviorsForRole,
   twinBookmarksForRole,
@@ -55,6 +57,7 @@ import {
   type TwinInstanceStatsDto,
   type TwinMappingAssignment,
   type TwinMappingCatalogDto,
+  type TwinBehaviorDef,
   type TwinMappingValidateDto,
   type TwinModelInstanceDef,
   type TwinModelStatsDto,
@@ -862,11 +865,16 @@ export class TwinService {
     const read = await this.#readDef();
     const catalog = this.#catalog();
     const suggestions: TwinMappingCatalogDto['suggestions'] = {};
+    const behaviorSuggestions: TwinMappingCatalogDto['behaviorSuggestions'] = {};
     if (read.def !== undefined) {
       const visibleIds = new Set(twinNodesForRole(read.def, role).map((n) => n.id));
       for (const node of read.def.nodes) {
         if (!visibleIds.has(node.id)) continue;
         suggestions[node.id] = suggestTwinMappings(node, catalog);
+        // Gợi ý behavior draft theo vai (P6.6.4): chỉ node vai được
+        // thấy; node internal không lộ gợi ý cho witness.
+        const drafts = suggestTwinBehaviors(node, catalog, read.def.behaviors ?? []);
+        if (drafts.length > 0) behaviorSuggestions[node.id] = drafts;
       }
     }
     return {
@@ -882,6 +890,7 @@ export class TwinService {
         ...(a.equipment !== undefined ? { equipment: a.equipment } : {}),
       })),
       suggestions,
+      behaviorSuggestions,
     };
   }
 
@@ -1013,6 +1022,88 @@ export class TwinService {
         etag: newEtag,
         node: nodeId,
         fields: Object.keys(assignment).sort().join(','),
+      },
+    });
+    return this.readScene('engineer');
+  }
+
+  /**
+   * Ghi một behavior draft đã xác nhận (P6.6.4 Q2): gợi ý theo vai
+   * chỉ là nháp — bắt buộc confirmed tường minh, áp YAML giữ comment,
+   * validate toàn bộ def mới trước ghi (đích/loại/đơn vị/xung đột
+   * TWN-E008), etag 409, atomic + audit twin.behavior.write. Chỉ ghi
+   * định nghĩa twin.yaml, không ghi tag/lệnh.
+   */
+  async writeBehavior(
+    etag: string,
+    behavior: TwinBehaviorDef,
+    confirmed: boolean,
+    ctx: AuthContext,
+  ): Promise<TwinSceneDto> {
+    const run = this.#writeQueue.then(() =>
+      this.#writeBehaviorInner(etag, behavior, confirmed, ctx),
+    );
+    this.#writeQueue = run.catch(() => undefined);
+    return run;
+  }
+
+  async #writeBehaviorInner(
+    etag: string,
+    behavior: TwinBehaviorDef,
+    confirmed: boolean,
+    ctx: AuthContext,
+  ): Promise<TwinSceneDto> {
+    if (!confirmed) {
+      throw new TwinServiceError(
+        [
+          twinDiag(
+            'TWN-E008',
+            `behavior draft '${behavior.id}' chưa được xác nhận tường minh — gợi ý theo vai chỉ đề xuất, engineer phải duyệt/sửa và xác nhận mới ghi`,
+            TWIN_REL_PATH,
+          ),
+        ],
+        422,
+      );
+    }
+    const current = await this.#checkWriteEtag(etag);
+    if (!current.exists || current.def === undefined || current.yaml === undefined) {
+      throw new TwinServiceError(
+        current.diagnostics.length > 0
+          ? current.diagnostics
+          : [
+              twinDiag(
+                'TWN-E006',
+                `chưa có ${TWIN_REL_PATH} hợp lệ để ghi behavior draft`,
+                TWIN_REL_PATH,
+              ),
+            ],
+        422,
+      );
+    }
+    const applied = applyTwinBehaviorYaml(current.yaml, behavior, TWIN_REL_PATH);
+    if (applied.yaml === undefined) {
+      throw new TwinServiceError(applied.diagnostics, 422);
+    }
+    const validated = await this.validateYaml(applied.yaml);
+    const errors = validated.diagnostics.filter((d) => d.severity === 'error');
+    if (validated.scene === undefined || errors.length > 0) {
+      throw new TwinServiceError(
+        errors.length > 0 ? errors : validated.diagnostics,
+        422,
+      );
+    }
+    await this.#checkWriteEtag(etag);
+    const newEtag = await this.#atomicWriteYaml(applied.yaml);
+    this.#audit({
+      actor: ctx.actor,
+      role: ctx.role,
+      action: 'twin.behavior.write',
+      entity: TWIN_REL_PATH,
+      detail: {
+        etag: newEtag,
+        behavior: behavior.id,
+        node: behavior.node,
+        kind: behavior.kind,
       },
     });
     return this.readScene('engineer');
