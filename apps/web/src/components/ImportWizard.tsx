@@ -55,6 +55,70 @@ export function confidenceKind(confidence: string): StatusKind {
   return 'error';
 }
 
+/**
+ * Danh sách field mapping CỐ ĐỊNH bước 3 — 14 canonical field §4.4/§8.3
+ * (khớp `canonicalFieldSchema` ở @vcs/schemas; khai lại tại đây để
+ * không kéo schema runtime vào bundle web, unit test khóa khớp). Bảng luôn
+ * render đủ danh sách này: field bỏ gán + Áp dụng vẫn còn hàng select
+ * rỗng để gán lại, field server chưa gợi ý vẫn gán tay được (gate
+ * P6.7.4 đợt 1 — trước đây render Object.keys(mapping) nên hàng biến
+ * mất sau khi bỏ gán).
+ */
+export const IMPORT_MAPPING_FIELDS: readonly string[] = [
+  'tag',
+  'description',
+  'signalType',
+  'address',
+  'controller',
+  'engMin',
+  'engMax',
+  'unit',
+  'equipment',
+  'polarity',
+  'rack',
+  'slot',
+  'channel',
+  'module',
+];
+
+/** Field render bước 3: danh sách cố định + field lạ server trả (nếu
+ *  có) nối cuối — không giấu field nào server đang giữ. */
+export function mappingFields(
+  applied: Record<string, string>,
+  edited: Record<string, string>,
+): string[] {
+  const fields = [...IMPORT_MAPPING_FIELDS];
+  for (const field of [...Object.keys(applied), ...Object.keys(edited)]) {
+    if (!fields.includes(field)) fields.push(field);
+  }
+  return fields;
+}
+
+/** Mapping gửi server: bỏ field chưa gán ('' = không gán). */
+export function normalizedMapping(edited: Record<string, string>): Record<string, string> {
+  const mapping: Record<string, string> = {};
+  for (const [field, column] of Object.entries(edited)) {
+    if (column !== '') mapping[field] = column;
+  }
+  return mapping;
+}
+
+/**
+ * Mapping đang sửa khác mapping ĐÃ ÁP trên server chưa? '' và thiếu
+ * key đều là chưa gán. Dirty = chưa bấm Áp dụng: Tiếp tục phải khóa,
+ * không validate mapping cũ im lặng (gate P6.7.4 đợt 1).
+ */
+export function isMappingDirty(
+  edited: Record<string, string>,
+  applied: Record<string, string>,
+): boolean {
+  const fields = new Set([...Object.keys(edited), ...Object.keys(applied)]);
+  for (const field of fields) {
+    if ((edited[field] ?? '') !== (applied[field] ?? '')) return true;
+  }
+  return false;
+}
+
 type Step = 1 | 2 | 3 | 4 | 5;
 
 function readFileAsBase64(file: File): Promise<string> {
@@ -193,11 +257,7 @@ export function ImportWizard({ lang }: { lang: Lang }) {
 
   async function onApplyMapping(): Promise<void> {
     if (sessionId === null) return;
-    const mapping: Record<string, string> = {};
-    for (const [field, column] of Object.entries(editedMapping)) {
-      if (column !== '') mapping[field] = column;
-    }
-    const res = await run(() => api.applyMapping(sessionId, mapping));
+    const res = await run(() => api.applyMapping(sessionId, normalizedMapping(editedMapping)));
     if (res === null) return;
     setMappingData(res);
     setEditedMapping({ ...res.mapping });
@@ -205,6 +265,12 @@ export function ImportWizard({ lang }: { lang: Lang }) {
 
   async function goStep4(): Promise<void> {
     if (sessionId === null) return;
+    // Chốt chặn cứng ngoài disabled ở nút: mapping sửa chưa Áp dụng
+    // thì không validate mapping cũ trên server im lặng.
+    if (mappingData !== null && isMappingDirty(editedMapping, mappingData.mapping)) {
+      setError(t(lang, 'import.mappingDirty'));
+      return;
+    }
     const res = await run(() => api.validate(sessionId));
     if (res === null) return;
     setValidateData(res);
@@ -272,6 +338,8 @@ export function ImportWizard({ lang }: { lang: Lang }) {
   const actionBar = (opts: {
     back?: { testId: string; onClick: () => void };
     primary: { testId: string; label: string; disabled?: boolean; onClick: () => void };
+    /** Lý do primary bị khóa, hiện ngay cạnh nút + aria-describedby. */
+    notice?: { id: string; testId: string; text: string };
     cancelDisabled?: boolean;
   }): ReactNode => (
     <div
@@ -293,11 +361,23 @@ export function ImportWizard({ lang }: { lang: Lang }) {
         variant="primary"
         data-testid={opts.primary.testId}
         disabled={busy || opts.primary.disabled === true}
+        aria-describedby={opts.notice?.id}
         onClick={opts.primary.onClick}
       >
         {opts.primary.label}
         <ArrowRight aria-hidden="true" size={16} />
       </Button>
+      {opts.notice !== undefined && (
+        <span
+          id={opts.notice.id}
+          data-testid={opts.notice.testId}
+          role="status"
+          className="flex items-center gap-1.5 font-semibold text-warn"
+        >
+          <TriangleAlert aria-hidden="true" size={16} />
+          {opts.notice.text}
+        </span>
+      )}
       <Button
         variant="danger-outline"
         className="ml-auto"
@@ -313,6 +393,9 @@ export function ImportWizard({ lang }: { lang: Lang }) {
 
   const selectClass =
     'min-h-11 rounded-lg border border-line bg-surface px-2 text-ink disabled:text-muted';
+
+  /** Bước 3: mapping sửa chưa Áp dụng → khóa Tiếp tục kèm lý do. */
+  const mappingDirty = mappingData !== null && isMappingDirty(editedMapping, mappingData.mapping);
 
   return (
     <section
@@ -530,9 +613,10 @@ export function ImportWizard({ lang }: { lang: Lang }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.keys(mappingData.mapping).map((field) => {
+                    {mappingFields(mappingData.mapping, editedMapping).map((field) => {
                       const suggestion = mappingData.suggestions.find((s) => s.field === field);
                       const fieldLabel = t(lang, `import.field.${field}`);
+                      const unassigned = (editedMapping[field] ?? '') === '';
                       return (
                         <tr key={field} className={legacyRowClass}>
                           <td className={legacyTdClass}>
@@ -562,6 +646,14 @@ export function ImportWizard({ lang }: { lang: Lang }) {
                                 </option>
                               ))}
                             </select>
+                            {unassigned && (
+                              <span
+                                data-testid={`import-mapping-unassigned-${field}`}
+                                className="mt-1 block text-xs font-semibold text-warn"
+                              >
+                                {t(lang, 'import.unassigned')}
+                              </span>
+                            )}
                           </td>
                           <td className={legacyTdClass}>{suggestion?.column ?? '—'}</td>
                           <td className={legacyTdClass}>
@@ -671,8 +763,21 @@ export function ImportWizard({ lang }: { lang: Lang }) {
             primary: {
               testId: 'import-next-3',
               label: nextLabel(4),
+              // Chọn khóa + lý do thay vì tự áp khi Tiếp tục: Áp dụng
+              // là điểm người dùng xem lại records/conflicts sau đổi
+              // mapping, tự áp lặng sẽ bỏ qua điểm kiểm đó.
+              disabled: mappingDirty,
               onClick: () => void goStep4(),
             },
+            ...(mappingDirty
+              ? {
+                  notice: {
+                    id: 'import-mapping-dirty-reason',
+                    testId: 'import-mapping-dirty',
+                    text: t(lang, 'import.mappingDirty'),
+                  },
+                }
+              : {}),
           })}
         </>
       )}

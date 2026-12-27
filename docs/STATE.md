@@ -10237,6 +10237,27 @@ snapshot PAUSED dismiss/accept. Screenshot tutorial chương 3
 (data-io, data-import) + chương 12 (ce-matrix) chụp lại 1440×900
 server crusher thật, alt/caption/nhãn chương 3/5/12 + changelog
 phụ lục G cập nhật; Help không có ảnh/text Import-Tags-C&E legacy
-nên không đổi registry. **CHƯA CHẠY:** gate FULL độc lập bản sao
-sạch + CI/Windows dispatch (coordinator), kit training đóng lại
-bản mới, đợt 2 legacy, sửa OQ-708.
+nên không đổi registry.
+
+Gate độc lập đợt 1 FAIL chặn hẹp 4 lỗi, fixer đã sửa đúng 4 lỗi:
+(1) vùng cuộn bảng Tags `tabIndex={0}` (axe
+scrollable-region-focusable ở data-io); (2) mapping bước 3 sửa chưa
+Áp dụng → Tiếp tục khóa kèm lý do nhìn thấy được cạnh nút +
+`aria-describedby`, chốt chặn cứng trong `goStep4` — chọn khóa thay
+vì tự áp khi Tiếp tục vì Áp dụng là điểm xem lại records/conflicts
+sau đổi mapping; (3) bảng mapping render danh sách 14 canonical
+field cố định (khớp `canonicalFieldSchema`, unit khóa), field chưa
+gán hiện select rỗng + trạng thái (không gán), bỏ gán + Áp dụng
+không mất hàng, gán lại tại chỗ; (4) nút Ghi thử Tags cỡ compact
+mới của Button (min-h-8) + nowrap + cột Giá trị 10→12rem, vừa hàng
+vừa 48/gọn 36 cả hai mật độ (nút Đổi tên cùng hàng cũng compact).
+Regression: unit mapping dirty/cố định, e2e journey probe
+dirty/bỏ gán/gán lại + đo chiều cao nút Ghi thử 2 mật độ + focus
+vùng cuộn Tags, audit-a11y axe. Tutorial chương 3 bước 6 + điểm
+kiểm cập nhật kỳ vọng 14 hàng (6 gợi ý high + 8 chưa gán), phụ lục
+G ghi fixer; ảnh data-import là bước 1 nên không chụp lại. Probe
+gate còn thấy phím End ở nav legacy nhảy tab cuối HMI, shell mất
+nav + focus về BODY (hành vi route cũ, không chặn đợt 1): mở
+OQ-709 để đợt 2 xử lý, không sửa trong fixer này. **CHƯA CHẠY:**
+delta gate độc lập sau fixer + CI/Windows dispatch (coordinator),
+kit training đóng lại bản mới, đợt 2 legacy, sửa OQ-708/OQ-709.

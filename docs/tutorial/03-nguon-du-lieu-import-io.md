@@ -153,18 +153,25 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    header.
 
 6. Bấm **Tiếp tục: Mapping cột** sang bước 3. Thẻ **Mapping cột**
-   có bảng cột **Field**, **Cột**, **Gợi ý**, **Độ tin cậy**: sáu
-   field `tag`,
-   `description`, `signalType`, `address`, `equipment`,
-   `controller` được gợi ý đúng cột cùng tên header với độ tin cậy
-   **high**. Đọc kỹ một dòng: field `tag` ← cột `Tag` — đây là
-   **tên cột trong file**, không phải giá trị. Nếu file của bạn dùng
-   header khác (vd `Tag Name`), bạn đổi ô Cột sang đúng tên header
-   đó rồi bấm **Áp dụng mapping** trong thẻ; defaults (giá trị điền
-   khi bản ghi thiếu, vd controller `PLC1`) là chuyện khác và phải
-   là giá trị thật. Độ tin cậy hiện thành badge xanh **✓ high**
-   (medium vàng, low đỏ). Giữ nguyên gợi ý, bấm **Tiếp tục: Kiểm
-   tra** ở thanh dính đáy.
+   có bảng cột **Field**, **Cột**, **Gợi ý**, **Độ tin cậy** với đủ
+   **14 field** cố định của VCS: sáu field `tag`, `description`,
+   `signalType`, `address`, `equipment`, `controller` được gợi ý
+   đúng cột cùng tên header với độ tin cậy **high**, tám field còn
+   lại (`engMin`, `engMax`, `unit`, `polarity`, `rack`, `slot`,
+   `channel`, `module`) hiện **(không gán)** vì file mẫu không có
+   cột đó — hàng không biến mất, bạn gán tay được khi file có cột
+   tương ứng, và bỏ gán một field rồi **Áp dụng mapping** thì hàng
+   vẫn còn với ô chọn rỗng để gán lại. Đọc kỹ một dòng: field
+   `tag` ← cột `Tag` — đây là **tên cột trong file**, không phải
+   giá trị. Nếu file của bạn dùng header khác (vd `Tag Name`), bạn
+   đổi ô Cột sang đúng tên header đó rồi bấm **Áp dụng mapping**
+   trong thẻ: chừng nào mapping đã đổi mà chưa áp dụng, nút
+   **Tiếp tục: Kiểm tra** bị khóa kèm dòng nhắc **Mapping đã đổi
+   nhưng chưa áp dụng** ngay cạnh nút, để bước Kiểm tra không chạy
+   trên mapping cũ. Defaults (giá trị điền khi bản ghi thiếu, vd
+   controller `PLC1`) là chuyện khác và phải là giá trị thật. Độ
+   tin cậy hiện thành badge xanh **✓ high** (medium vàng, low đỏ).
+   Giữ nguyên gợi ý, bấm **Tiếp tục: Kiểm tra** ở thanh dính đáy.
 
 7. Bước 4 **Kiểm tra** phải ghi **Lỗi: 0 · Cảnh báo: 1 · Thông tin:
    0**, một dòng `warning IO-W001` ở dòng 2: "tín hiệu analog
@@ -298,7 +305,7 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 | Sổ nguồn crusher | Gợi ý `C&E matrix (legacy) — io/ce-profile.yaml (SRC-W003)`, **Chưa có nguồn nào trong sổ** |
 | Màn IO crusher | **63 / 63 tag**; lọc Chưa gán còn **22 / 63 tag** |
 | Import bước 2 | Header dòng 1, dữ liệu từ dòng 2, **3** dòng dữ liệu |
-| Import bước 3 | 6 field mapping gợi ý **high** đúng tên cột header |
+| Import bước 3 | Bảng đủ 14 field; 6 field mapping gợi ý **high** đúng tên cột header, 8 field còn lại **(không gán)** |
 | Import bước 4 | **Lỗi: 0 · Cảnh báo: 1** — `IO-W001` dòng 2, TT02 thiếu engMin/engMax |
 | Import bước 5 | **Thêm: 3 · Xóa: 2 · Đổi: 0 · Không đổi: 0** (xóa BTN_START, LAMP_RUN) |
 | Sau commit | **Đã commit**, 5 file đã ghi gồm `tags/tags.yaml` + normalized CSV + import-profile + report json/html, câu nhắc khởi động lại server; dock Problems ngay sau commit **0 error · 0 warning** (mapping tên cột trong `sources/profiles/io-list-mau.yaml` không sinh `REF-E001`); mở lại dự án hiện 1 `SIM-E001` loopback BTN_START, dọn `loopback: []` thì về 0/0 |

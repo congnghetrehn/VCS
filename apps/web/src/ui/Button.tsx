@@ -1,8 +1,9 @@
 // Button + IconButton — @vcs/web (P6.7.0 Q2 + P6.7.1): một nguồn nút
 // bấm primary/secondary/danger/danger-outline/success/ghost (ghost
 // nền/viền trong suốt lùi hẳn; danger-outline cho nút mở vùng nguy
-// hiểm, danger đặc chỉ ở xác nhận cuối dialog), cỡ desktop/tablet (chạm
-// ≥44px), loading/disabled/focus theo token hành động. Không tự chế
+// hiểm, danger đặc chỉ ở xác nhận cuối dialog), cỡ compact (ô bảng
+// dày)/desktop/tablet (chạm ≥44px), loading/disabled/focus theo token
+// hành động. Không tự chế
 // lớp màu nút ở màn hình nữa (docs/specs/M6-webapp-spec.md/§5.3).
 
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
@@ -16,7 +17,7 @@ export type ButtonVariant =
   | 'danger-outline'
   | 'success'
   | 'ghost';
-export type ButtonSize = 'desktop' | 'tablet';
+export type ButtonSize = 'compact' | 'desktop' | 'tablet';
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   primary:
@@ -34,6 +35,9 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = {
+  // compact: nút trong ô bảng dày (hàng gọn 36px) — min-h-8 vừa hàng,
+  // không dùng cho hành động chính cần vùng chạm ≥44px.
+  compact: 'min-h-8 px-2 text-sm',
   desktop: 'min-h-10 px-3',
   tablet: 'min-h-11 px-4',
 };
@@ -97,7 +101,7 @@ export function IconButton(props: IconButtonProps) {
     <Button
       {...rest}
       size={size}
-      className={`${size === 'tablet' ? 'min-w-11' : 'min-w-10'} px-0 ${className ?? ''}`}
+      className={`${size === 'tablet' ? 'min-w-11' : size === 'compact' ? 'min-w-8' : 'min-w-10'} px-0 ${className ?? ''}`}
     />
   );
 }

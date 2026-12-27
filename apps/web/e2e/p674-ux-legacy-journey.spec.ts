@@ -131,21 +131,53 @@ test('journey import tutorial-import 5 bước: tab segmented, stepper, 1 primar
   await expectOnePrimary(page, 'Tiếp tục: Mapping cột');
   await page.getByTestId('import-next-2').click();
 
-  // Bước 3: mapping 6 field, badge confidence high, Áp dụng secondary.
+  // Bước 3: bảng đủ 14 field cố định (6 gợi ý high của file mẫu +
+  // 8 field chưa gán hiện select rỗng), badge confidence, Áp dụng
+  // secondary (gate đợt 1: field bỏ gán không biến mất).
   await expect(page.getByTestId('import-mapping-tag')).toHaveValue('Tag');
   await expect(page.getByTestId('import-confidence-tag')).toContainText('high');
+  await expect(page.getByTestId('import-mapping-table').locator('tbody tr')).toHaveCount(14);
+  await expect(page.getByTestId('import-mapping-engMin')).toHaveValue('');
+  await expect(page.getByTestId('import-mapping-unassigned-engMin')).toBeVisible();
   await expect(page.getByTestId('import-apply-mapping')).toHaveAttribute(
     'data-variant',
     'secondary',
   );
   await expect(page.getByTestId('import-back-3')).toHaveAttribute('data-variant', 'ghost');
   await expectOnePrimary(page, 'Tiếp tục: Kiểm tra');
+  await expect(page.getByTestId('import-next-3')).toBeEnabled();
   const axe = await new AxeBuilder({ page }).analyze();
   expect(
     axe.violations
       .filter((v) => v.impact === 'serious' || v.impact === 'critical')
       .map((v) => `${v.id}: ${v.help}`),
   ).toEqual([]);
+
+  // Probe gate đợt 1 — sửa mapping chưa Áp dụng: Tiếp tục khóa kèm
+  // lý do nhìn thấy được, không validate mapping cũ im lặng.
+  await page.getByTestId('import-mapping-description').selectOption('');
+  await expect(page.getByTestId('import-next-3')).toBeDisabled();
+  await expect(page.getByTestId('import-mapping-dirty')).toBeVisible();
+  await expect(page.getByTestId('import-mapping-dirty')).toContainText('chưa áp dụng');
+  await expect(page.getByTestId('import-next-3')).toHaveAttribute(
+    'aria-describedby',
+    'import-mapping-dirty-reason',
+  );
+  // Áp dụng bỏ gán: hàng description VẪN còn, select rỗng + trạng
+  // thái chưa gán, Tiếp tục mở lại.
+  await page.getByTestId('import-apply-mapping').click();
+  await expect(page.getByTestId('import-mapping-description')).toHaveValue('');
+  await expect(page.getByTestId('import-mapping-unassigned-description')).toBeVisible();
+  await expect(page.getByTestId('import-mapping-table').locator('tbody tr')).toHaveCount(14);
+  await expect(page.getByTestId('import-mapping-dirty')).toHaveCount(0);
+  await expect(page.getByTestId('import-next-3')).toBeEnabled();
+  // Gán lại được ngay tại hàng đó; dirty lại tới khi Áp dụng.
+  await page.getByTestId('import-mapping-description').selectOption('Description');
+  await expect(page.getByTestId('import-next-3')).toBeDisabled();
+  await page.getByTestId('import-apply-mapping').click();
+  await expect(page.getByTestId('import-mapping-description')).toHaveValue('Description');
+  await expect(page.getByTestId('import-mapping-unassigned-description')).toHaveCount(0);
+  await expect(page.getByTestId('import-next-3')).toBeEnabled();
   await page.getByTestId('import-next-3').click();
 
   // Bước 4: 0 lỗi, 1 cảnh báo IO-W001.
@@ -191,7 +223,46 @@ test('C&E crusher 20/9/70: chip tổng hợp, mật độ gọn/vừa, Tags mậ
   await page.goto(`${CRUSHER}/p/crusher-sequence/data/io`);
   await expect(page.getByTestId('tags-count')).toHaveText('63 / 63 tag');
   await expect(page.getByTestId('nav-tags')).toHaveAttribute('aria-selected', 'true');
+  // Vùng cuộn bảng focus được bằng bàn phím (axe
+  // scrollable-region-focusable, gate đợt 1).
+  const tagsBody = page.getByTestId('tags-body');
+  await expect(tagsBody).toHaveAttribute('tabindex', '0');
+  await tagsBody.focus();
+  await expect(tagsBody).toBeFocused();
+  // Nút "Ghi thử" một dòng, vừa hàng ở cả hai mật độ (gate đợt 1:
+  // trước đây cao 50px > hàng vừa 48/gọn 36, chữ 2 dòng tràn hàng).
+  const measureTryWrite = async (): Promise<{
+    btnH: number;
+    rowH: number;
+    withinRow: boolean;
+    text: string;
+  }> =>
+    page.evaluate(() => {
+      const btn = document.querySelector<HTMLElement>('[data-testid^="try-write-"]');
+      if (btn === null) throw new Error('không thấy nút Ghi thử');
+      const row = btn.closest<HTMLElement>('[role="row"]');
+      if (row === null) throw new Error('nút Ghi thử không nằm trong hàng');
+      const b = btn.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      return {
+        btnH: b.height,
+        rowH: r.height,
+        withinRow: b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5,
+        text: btn.textContent.trim(),
+      };
+    });
+  await expect(page.locator('[data-testid^="try-write-"]').first()).toBeVisible();
+  const comfortable = await measureTryWrite();
+  expect(comfortable.text).toBe('Ghi thử');
+  expect(comfortable.rowH).toBe(48);
+  expect(comfortable.btnH).toBeLessThanOrEqual(48);
+  expect(comfortable.withinRow).toBe(true);
   await page.getByTestId('tags-density-compact').click();
   await expect(page.getByTestId('tags-density-compact')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('tags-count')).toHaveText('63 / 63 tag');
+  await expect(page.locator('[data-testid^="try-write-"]').first()).toBeVisible();
+  const compact = await measureTryWrite();
+  expect(compact.rowH).toBe(36);
+  expect(compact.btnH).toBeLessThanOrEqual(36);
+  expect(compact.withinRow).toBe(true);
 });

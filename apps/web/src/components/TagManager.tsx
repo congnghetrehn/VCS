@@ -35,7 +35,9 @@ import { Button } from '../ui/Button.js';
 import { DensityToggle, densityRowHeight, type TableDensity } from '../ui/DensityToggle.js';
 import { InfoChip } from '../ui/InfoChip.js';
 
-const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7.5rem 8.5rem 8rem 10rem 6rem';
+// Cột Giá trị 12rem: giá trị + nút "Ghi thử" một dòng (nowrap) ở cả
+// hai mật độ, không tràn hàng kề (gate P6.7.4 đợt 1).
+const COLS = '11rem 4.5rem 3.5rem 6rem 6rem minmax(8rem, 1fr) 7.5rem 8.5rem 8rem 12rem 6rem';
 
 export interface TagManagerProps {
   lang: Lang;
@@ -281,11 +283,14 @@ export function TagManager({ lang, onWriteTag }: TagManagerProps) {
         key={density}
         role="table"
         aria-label={t(lang, 'tags.title')}
+        // Vùng cuộn phải focus được bằng bàn phím (axe
+        // scrollable-region-focusable, gate P6.7.4 đợt 1).
+        tabIndex={0}
         className="min-h-0 flex-1 overflow-auto rounded-xl border border-line bg-table-bg shadow-sm"
         data-testid="tags-body"
         ref={parentRef}
       >
-        <div className="min-w-[76rem]">
+        <div className="min-w-[78rem]">
           <div
             className="sticky top-0 z-10 grid items-center border-b border-line bg-surface-2 text-xs font-bold tracking-wide text-muted uppercase"
             role="row"
@@ -505,7 +510,8 @@ function TagManagerRow({
         {canRename && (
           <Button
             variant="ghost"
-            size="desktop"
+            size="compact"
+            className="whitespace-nowrap"
             data-testid={`tag-rename-${def.name}`}
 
             onClick={onRename}
