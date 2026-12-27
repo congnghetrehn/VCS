@@ -56,6 +56,29 @@
   - [15.6 Q5=A — Instance dự án lưu diff so với template+version](#156-q5a--instance-dự-án-lưu-diff-so-với-templateversion)
   - [15.7 Q6=A — Gate kiểm định element bắt buộc](#157-q6a--gate-kiểm-định-element-bắt-buộc)
   - [15.8 Cơ sở đào sâu kèm quyết định Q4–Q6](#158-cơ-sở-đào-sâu-kèm-quyết-định-q4q6)
+- [16. Đào sâu thư viện 3D/template (thảo luận tối 2026-12-27, đề xuất chưa duyệt triển khai)](#16-đào-sâu-thư-viện-3dtemplate-thảo-luận-tối-2026-12-27-đề-xuất-chưa-duyệt-triển-khai)
+  - [16.1 Chuẩn hóa hợp đồng slot dùng chung M7–M8](#161-chuẩn-hóa-hợp-đồng-slot-dùng-chung-m7m8)
+  - [16.2 An toàn và bảo trì](#162-an-toàn-và-bảo-trì)
+  - [16.3 Nameplate và datasheet](#163-nameplate-và-datasheet)
+  - [16.4 Vòng đời thư viện](#164-vòng-đời-thư-viện)
+  - [16.5 Checklist commissioning theo slot](#165-checklist-commissioning-theo-slot)
+  - [16.6 Tìm kiếm và preview thư viện](#166-tìm-kiếm-và-preview-thư-viện)
+  - [16.7 Mức chi tiết theo zoom (LOD ngữ nghĩa)](#167-mức-chi-tiết-theo-zoom-lod-ngữ-nghĩa)
+  - [16.8 AI sinh element](#168-ai-sinh-element)
+  - [16.9 Hiển thị dòng liệu và quá trình](#169-hiển-thị-dòng-liệu-và-quá-trình)
+  - [16.10 Cộng tác duyệt mapping](#1610-cộng-tác-duyệt-mapping)
+  - [16.11 Offline và bảo mật](#1611-offline-và-bảo-mật)
+- [17. Chi tiết hóa phase P7.x và cổng nghiệm thu G7 (đề xuất 2026-12-27)](#17-chi-tiết-hóa-phase-p7x-và-cổng-nghiệm-thu-g7-đề-xuất-2026-12-27)
+  - [17.1 P7.0 — Hợp đồng slot/element/role/signal, đóng băng schema v1](#171-p70--hợp-đồng-slotelementrolesignal-đóng-băng-schema-v1)
+  - [17.2 P7.1 — Pipeline element + gate kiểm định + thư viện đợt crusher](#172-p71--pipeline-element--gate-kiểm-định--thư-viện-đợt-crusher)
+  - [17.3 P7.2 — Template crusher trọn vòng (MVP)](#173-p72--template-crusher-trọn-vòng-mvp)
+  - [17.4 P7.3 — Động cơ gợi ý mapping + duyệt cộng tác](#174-p73--động-cơ-gợi-ý-mapping--duyệt-cộng-tác)
+  - [17.5 P7.4 — Lắp scene, tìm kiếm/preview, LOD, dòng liệu](#175-p74--lắp-scene-tìm-kiếmpreview-lod-dòng-liệu)
+  - [17.6 P7.5 — An toàn/bảo trì, nameplate/QR/datasheet, checklist slot](#176-p75--an-toànbảo-trì-nameplateqrdatasheet-checklist-slot)
+  - [17.7 P7.6 — Pack, vòng đời, offline/bảo mật, AI sinh element nháp](#177-p76--pack-vòng-đời-offlinebảo-mật-ai-sinh-element-nháp)
+  - [17.8 P7.7 — Lai native E3D/Inventor pilot](#178-p77--lai-native-e3dinventor-pilot)
+  - [17.9 P7.8 — Template loại dự án thứ hai + tutorial/Help/kit trọn](#179-p78--template-loại-dự-án-thứ-hai--tutorialhelpkit-trọn)
+  - [17.10 Cổng nghiệm thu G7.x và ký đóng G7](#1710-cổng-nghiệm-thu-g7x-và-ký-đóng-g7)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -943,3 +966,406 @@ thảo luận sâu và plan phase riêng.
 - **Behavior xung đột**: luật ưu tiên tường minh khi nhiều behavior
   cùng điều khiển một thuộc tính, cô lập behavior lỗi không kéo sập
   scene, nhãn trung thực đo thật/ước lượng/mặc định (mục 14.2).
+
+## 16. Đào sâu thư viện 3D/template (thảo luận tối 2026-12-27, đề xuất chưa duyệt triển khai)
+
+Anh Tiến duyệt từng mục trong thảo luận ("mục này ổn") và chốt nguyên
+văn 2026-12-27 22:10 +07: "Ghi tất cả vào plan M7". Các mục dưới là
+idea/đề xuất đã được anh xem và đồng ý ghi lại, **chưa phải phê duyệt
+triển khai**; quyết định tầng C đã chốt vẫn là Q1–Q6 ở mục 15.
+
+### 16.1 Chuẩn hóa hợp đồng slot dùng chung M7–M8
+
+Một schema slot dùng chung cho thư viện 3D/template (M7) và tiêm lỗi/
+sinh tín hiệu/diễn tập commissioning (M8), bốn mặt khai báo trên mỗi
+slot thiết bị:
+
+- **Attribute**: định danh, công nghệ, cơ khí, điện (mục 14.1).
+- **Tín hiệu**: signal role chuẩn hóa (`runCmd`, `runFb`, `speedFb`,
+  `currentFb`, `fault`, `ready`, …) kèm kiểu, đơn vị, scaling raw/eng,
+  dải, ngưỡng alarm/trip, provenance. Behavior 3D đọc tín hiệu nào thì
+  bộ sinh tín hiệu M8 sinh đúng tín hiệu đó, cùng đơn vị/scaling —
+  lỗi label 9527% của AF01 (PR #223, docs/open-questions.md/OQ-710)
+  không có cửa tái diễn ở tầng schema.
+- **Behavior hình ảnh**: quay/màu trạng thái/mức khai tham chiếu tới
+  signal role, không ghi cứng tên tag dự án.
+- **Tiêm lỗi + sinh tín hiệu + scene mặc định**: slot khai sẵn lỗi
+  tiêm được theo role, tín hiệu sinh được bằng model nào, scene IO mặc
+  định của thiết bị; template dây chuyền mang theo bộ kịch bản diễn
+  tập của nó.
+
+Chuẩn hóa đi kèm: taxonomy role một nguồn (`motor_vfd`, `conveyor`,
+`fan`, `valve`, …) cho element/injector/generator/faceplate; máy
+trạng thái chung `stopped/starting/running/stopping/fault` cho màu 3D,
+symbol HMI, assertion kịch bản, checklist; gate chéo M7×M8 (mọi
+behavior có tín hiệu sinh được, mọi lỗi tiêm có hiệu ứng nhìn thấy
+trên 3D/HMI hoặc ghi rõ không có, mọi signal role map được sang IO
+list); tương thích version element × injector/generator khai trong
+pack, lệch báo tường minh. Element tự khai khả năng diễn tập: preview
+trong thư viện chạy thử behavior + tiêm lỗi mẫu.
+
+### 16.2 An toàn và bảo trì
+
+- **Vùng nguy hiểm/che chắn**: element khai vùng quanh bộ phận quay,
+  bề mặt nóng, điểm kẹp băng, khu vực rơi liệu (hình khối đơn giản +
+  loại nguy hiểm + khoảng cách an toàn); che chắn tháo được khai riêng
+  để diễn tập tình huống che chắn tháo mà máy vẫn chạy. Template cộng
+  các vùng thành bản đồ an toàn toàn tuyến, thấy vùng nguy hiểm chồng
+  lối đi.
+- **LOTO**: điểm cách ly điện/khí nén/thủy lực; năng lượng tích còn
+  lại sau dừng (băng trôi, quạt quay quán tính, silo còn áp, damper
+  còn lực); twin hiển thị trạng thái cách ly từng điểm, diễn tập
+  khóa–gắn thẻ–trả năng lượng về 0.
+- **Tiếp cận/nâng hạ**: lối đi, sàn thao tác, thang, khoảng trống rút
+  motor/bạc đạn (kiểm va chạm trên twin), điểm móc cẩu + khối lượng
+  nâng, yêu cầu làm việc trên cao, không gian hạn chế (silo).
+- **Nhiệm vụ bảo trì**: điểm bôi trơn, chu kỳ kiểm tra, phụ tùng hao
+  mòn, cảm biến nhiệt/rung bạc đạn nối sinh tín hiệu M8 (rung/nhiệt
+  tăng dần — diễn tập nhận biết hư hỏng sớm), checklist + thời gian
+  ước tính từng nhiệm vụ.
+- **Hiển thị/gate**: chế độ xem an toàn riêng (tô vùng nguy hiểm,
+  điểm LOTO, lối thoát) tách chế độ vận hành; gate element: thiết bị
+  quay bắt buộc khai vùng nguy hiểm + điểm cách ly mới vào thư viện
+  chuẩn. Twin hỗ trợ huấn luyện/rà soát, không thay đánh giá rủi ro
+  chính thức của dự án.
+
+### 16.3 Nameplate và datasheet
+
+- **Nameplate số theo role**: motor (kW, điện áp, FLA, cosφ, tốc độ,
+  số cực, cấp cách điện, IP, frame), quạt (lưu lượng, cột áp, tốc độ,
+  đường cong), băng tải (khổ băng, tốc độ, công suất), van/damper
+  (DN, PN, hành trình, thời gian đóng mở); biển tên bố cục như biển
+  thật + tag dự án + serial. Diễn tập đối chiếu nhãn với IO list ngay
+  trên 3D.
+- **QR hiện trường**: mã QR in dán máy thật, quét ra trang thiết bị
+  trong VCS (nameplate, datasheet, lịch bảo trì, tín hiệu sống) — cầu
+  nối twin ↔ hiện trường hai chiều.
+- **Datasheet quản trị**: đính kèm theo thiết bị với version/nguồn/
+  ngày/người duyệt, đóng pack offline; bản quyền manual hãng chỉ lưu
+  trong dự án khách, không vào thư viện chuẩn phân phối.
+- **Điền bán tự động**: OCR/AI đọc ảnh nameplate/PDF datasheet sinh
+  nháp, kỹ sư duyệt mới ghi; kiểm chéo FLA↔kW/điện áp, tốc độ↔số
+  cực, lưu lượng quạt↔tiết diện duct — lệch cảnh báo, không tự sửa;
+  điểm đầy đủ hồ sơ từng thiết bị trước commissioning.
+- **Đa ngôn ngữ/đơn vị**: nhãn theo ngôn ngữ operator, chuyển đổi
+  SI/Imperial ghi rõ, giá trị gốc giữ nguyên.
+
+### 16.4 Vòng đời thư viện
+
+- **Trạng thái**: nháp → đang duyệt → chuẩn → ngừng dùng → lưu trữ;
+  chỉ bản chuẩn hiện mặc định khi khởi tạo dự án, nháp dùng thử ghi rõ
+  nhãn; ngừng dùng không xóa — dự án cũ mở đúng hình đã bàn giao.
+- **Version/ghim dự án**: dự án ghim version đã dùng; bản mới gửi diff
+  (hình học/attribute/behavior/mapping ảnh hưởng) để duyệt nâng, không
+  tự cập nhật lặng; rollback một chạm.
+- **Cổng thư viện chuẩn**: gate Q6 + người duyệt chịu trách nhiệm từng
+  họ thiết bị; element khách đóng góp đường riêng (kiểm asset, nguồn/
+  bản quyền, chỉ vào thư viện công ty khi có thỏa thuận; model riêng
+  khách không tự thành tài sản chung).
+- **Pack**: manifest/hash/chữ ký nguồn gốc, kiểm tương thích schema +
+  version injector/generator M8 trước cài.
+- **Thống kê/tỉa**: element dùng nhiều/ít, không ai dùng trong chu kỳ
+  dài thì ngừng dùng; lỗi từ dự án quay về element gốc sửa một chỗ.
+
+### 16.5 Checklist commissioning theo slot
+
+- **Bước chuẩn theo role**: motor VFD (nameplate, cách điện, chiều
+  quay, không tải, feedback, interlock/ESTOP), băng tải (pull-cord,
+  lệch băng, kẹt liệu), sensor (dải, scaling raw/eng, ngưỡng alarm,
+  đứt dây); bước tự động gắn assertion + tín hiệu kỳ vọng, bước tay
+  ghi hướng dẫn cụ thể + bằng chứng chụp/đo.
+- **Template lắp toàn tuyến**: thứ tự khởi động + điều kiện tiên quyết
+  liên thiết bị; thiết bị off theo equipment list tự ẩn bước, không
+  báo thiếu.
+- **Một checklist, ba bối cảnh**: diễn tập M8 trên mô phỏng, FAT ghi
+  bằng chứng ký, hiện trường đối chiếu — một nguồn, lệch là thấy ngay.
+- **Kết quả quay về thư viện**: bước hay fail sửa checklist chuẩn;
+  punch gắn đúng slot trên twin, bấm thiết bị thấy punch còn mở.
+
+### 16.6 Tìm kiếm và preview thư viện
+
+- **Lọc kỹ thuật**: role, dải công suất, kiểu khởi động, tín hiệu có
+  sẵn, kích thước, khả năng tiêm lỗi, trạng thái chuẩn/nháp; thuật ngữ
+  VI/EN/DE.
+- **Preview sống**: element quay theo behavior mẫu, tiêm overload xem
+  màu/alarm, kéo mức silo — chọn bằng hành vi, không chỉ hình dáng.
+- **So sánh biến thể**: cạnh nhau cùng tỉ lệ, attribute diff, ngân
+  sách tam giác/byte từng bản.
+- **Tương thích dự án**: element cần signal role nào, IO list có đủ
+  không, thiếu báo rõ + gợi ý tag gần nhất; gợi ý ngược từ consumer
+  chưa map (nối động cơ gợi ý Q3).
+- **Thumbnail tự sinh** từ chính GLB qua pipeline gate, không lệch
+  hình thật; chỉ mục đóng trong pack offline.
+
+### 16.7 Mức chi tiết theo zoom (LOD ngữ nghĩa)
+
+Bối cảnh: label twin crusher ở zoom mặc định khó đọc (quan sát
+2026-12-27). LOD ngữ nghĩa theo khoảng cách: xa thấy toàn tuyến + màu
+trạng thái + lỗi nổi bật; trung thấy tên + giá trị chính; gần thấy
+label tín hiệu sống/nameplate/điểm LOTO; rất gần thấy chi tiết cơ
+khí/vùng an toàn. Ưu tiên label khi chồng: alarm/trip > đang chạy >
+thông thường, label ẩn gom dấu hiệu bấm mở, hysteresis chống nhấp
+nháy khi zoom qua lại. LOD hình học + instancing + ngân sách theo cấp
+máy (mục 15.8); chất lượng tự hạ khi máy yếu nhưng ghi rõ mức đang
+dùng. Bookmark góc nhìn theo khu vực/tình huống cho diễn tập; tablet
+cảm ứng chạm mở faceplate, cỡ chữ theo người dùng, tương phản ngoài
+trời hiện trường.
+
+### 16.8 AI sinh element
+
+- **Đầu ra có cấu trúc**: đầu vào ảnh thiết bị/datasheet/kích thước
+  chính/role đích; đầu ra `parts.json` + script Blender parametric
+  (bộ phận, pivot, trục, port, kích thước) — không mesh trần (pivot
+  sai, không sửa/parametric/gate được).
+- **Vòng lặp render–kiểm–sửa**: sinh nháp → dựng headless → kiểm khe
+  hở/pivot/ngân sách → render preview → AI đối chiếu ảnh gốc sửa →
+  kỹ sư duyệt (spike crusher vòng đầu bắt 3 lỗi thật bằng kiểm khe hở).
+- **Không ngoại lệ cổng chuẩn**: gate Q6 + người duyệt như element dựng
+  tay; nhãn nguồn AI/đầu vào/người duyệt; attribute/behavior/scaling
+  AI đề xuất là nháp duyệt.
+- **Bản quyền/dữ liệu khách**: ảnh/datasheet khách chỉ trong dự án đó,
+  không đưa dịch vụ ngoài chưa phép; chạy phía dựng thư viện, user
+  không cần AI/Blender (khớp Q2).
+
+### 16.9 Hiển thị dòng liệu và quá trình
+
+Hạt liệu trên băng/máng/silo theo lưu lượng + tốc độ băng, băng dừng
+liệu dừng đúng vị trí, kẹt liệu hạt dồn tại điểm kẹt, mức silo dâng
+theo liệu vào; luồng khí duct theo quạt/damper, bụi tại điểm chuyển
+liệu khi dedusting tắt; màu nhiệt bề mặt theo cảm biến, thang màu ghi
+rõ dải. Nhãn trung thực đo/ước lượng/mặc định — hạt là minh họa theo
+tín hiệu, không phải mô phỏng vật lý rời rạc, không tạo chính xác giả.
+Ngân sách hạt theo cấp máy, xa tắt hạt giữ màu trạng thái; lớp hiển
+thị tách riêng, tắt không ảnh hưởng behavior thiết bị.
+
+### 16.10 Cộng tác duyệt mapping
+
+Chia việc theo khu vực/role, tiến độ duyệt theo khu, tầng chắc duyệt
+hàng loạt (Q3), tầng chưa rõ vào hàng đợi từng dòng; ghim nhận xét
+ngay trên 3D tại thiết bị kèm góc nhìn, quyết định lưu cùng dự án tra
+lại khi FAT; xung đột hai người sửa bằng etag + diff cho người sau
+quyết, audit người/thời gian/lý do; khách hàng chỉ đọc + góp ý qua
+ghim, buổi duyệt chung chốt từng khu, biên bản tự sinh từ nhận xét đã
+đóng.
+
+### 16.11 Offline và bảo mật
+
+- **Offline mặc định**: pack thư viện mang theo kit (chỉ mục/preview
+  trong pack), hiện trường không mạng vẫn khởi tạo template/diễn tập/
+  tra datasheet; cập nhật pack qua USB/LAN kiểm hash/chữ ký, giữ bản
+  cũ rollback.
+- **Dữ liệu khách không rời máy**: model native/datasheet/consumer
+  list xử lý tại chỗ; phân loại dữ liệu chuẩn/công ty/khách ghi trong
+  schema, pack xuất lọc theo phân loại.
+- **Element là dữ liệu, không phải mã**: GLB + YAML/JSON thuần,
+  validator chặn tham chiếu ngoài/extension lạ; script Blender chỉ
+  chạy phía dựng thư viện trong môi trường kiểm soát, không chạy trên
+  máy user khi mở twin.
+- **Quyền truy cập**: token role (engineer/operator/witness) áp cho ba
+  cửa sổ diễn tập M8, HTTPS LAN khi có chứng chỉ, mặc định bind
+  localhost, audit thay đổi mapping/template/pack.
+
+## 17. Chi tiết hóa phase P7.x và cổng nghiệm thu G7 (đề xuất 2026-12-27)
+
+Anh Tiến bổ sung nguyên văn 2026-12-27 22:29 +07: "đào sâu và chi tiết
+hóa cho plan M7, chia thành các phase nhỏ hơn (P7.0, P7.1,...), bao
+gồm cả các phase nghiệm thu (G7,...)". Mục này chi tiết hóa/thay khung
+chia phase dự kiến ở mục 7 (giữ mục 7 làm lịch sử); trạng thái vẫn là
+đề xuất chưa duyệt triển khai, quyết định tầng C đã chốt là Q1–Q6 mục
+15. Mỗi phase khi triển khai có plan riêng `docs/plans/P7.x.md`, gate
+độc lập FULL trên bản sao sạch, Help/tutorial/kit cập nhật cùng PR
+theo luật tutorial hiện hành. Thứ tự phase có thể đổi theo dữ liệu
+thật: docs/OWNER-INBOX.md/X-014 (consumer list mẫu) chờ cho P7.3,
+docs/OWNER-INBOX.md/X-011 (model native thật) chờ cho P7.7 — điểm chờ
+dữ liệu không chặn các phase trước, phase liên quan dùng mẫu tổng hợp
+và ghi rõ giới hạn cho tới khi dữ liệu thật tới.
+
+### 17.1 P7.0 — Hợp đồng slot/element/role/signal, đóng băng schema v1
+
+- **Phạm vi**: schema slot/element/option/behavior template đóng băng
+  cứng v1 (Q4), taxonomy role một nguồn, signal role chuẩn + hợp đồng
+  tín hiệu raw/eng/unit/dải/ngưỡng/provenance, máy trạng thái chung,
+  hợp đồng dùng chung M7–M8 (mục 16.1), version + migration tường minh.
+- **Đầu ra**: schema validate strict, tài liệu hợp đồng, 3–5 element
+  mẫu khai theo schema, bộ test migration v0→v1 mẫu.
+- **Phụ thuộc**: Q1–Q6 mục 15; nền twin P6.6.4.
+- **Tầng C cần chốt trước**: trường bắt buộc/tùy chọn của schema,
+  danh sách role đợt đầu, quy ước version/migration.
+- **Nghiệm thu đo được**: schema từ chối mẫu sai có diagnostic rõ vị
+  trí; migration test xanh; element mẫu qua validator GLB + binding
+  0 diagnostic; behavior mẫu tính tay khớp.
+- **Help/tutorial/kit**: ghi ảnh hưởng dự kiến, chưa bắt buộc chương
+  mới ở phase nền.
+- **Rủi ro chính**: đóng băng sớm sai trường — giảm bằng element mẫu
+  đa role và migration test ngay từ đầu.
+
+### 17.2 P7.1 — Pipeline element + gate kiểm định + thư viện đợt crusher
+
+- **Phạm vi**: pipeline Blender headless phía thư viện (Q2), gate kiểm
+  định element bắt buộc (Q6: pivot/trục, khe hở, behavior test theo
+  role, ngân sách tam giác/byte, render vàng), thư viện đợt đầu khoảng
+  10 element họ crusher/conveyor/motor/feeder/silo/fan/valve, cấp kích
+  thước rời rạc + option size/power/type.
+- **Đầu ra**: catalog element đợt 1 đóng pack nội bộ, báo cáo gate từng
+  element, ngân sách scene đo được.
+- **Phụ thuộc**: P7.0 schema.
+- **Tầng C cần chốt trước**: trần ngân sách element/scene theo cấp máy,
+  cấp kích thước chuẩn đợt đầu.
+- **Nghiệm thu đo được**: 100% element đợt 1 qua gate; render vàng ổn
+  định; mapping tay vào crusher mẫu behavior đúng tính tay; FPS đo trên
+  GPU thật ghi số.
+- **Help/tutorial/kit**: trang thư viện element trong Help, ảnh preview.
+- **Rủi ro chính**: bùng nổ biến thể — option rời rạc + gói ràng buộc
+  (mục 15.8).
+
+### 17.3 P7.2 — Template crusher trọn vòng (MVP)
+
+- **Phạm vi**: template dây chuyền crusher (Q1): slot thiết bị,
+  on/off theo equipment list, instance lưu diff so với template+
+  version (Q5), scale theo cấp công suất/luật đồng dạng, gắn tag gợi
+  ý ban đầu theo slot.
+- **Đầu ra**: khởi tạo dự án mẫu từ template, twin crusher chạy đúng
+  scale từ template thay vì dựng tay.
+- **Phụ thuộc**: P7.0, P7.1.
+- **Tầng C cần chốt trước**: ngưỡng lệch fork template con, bảng cấp
+  công suất crusher.
+- **Nghiệm thu đo được**: thời gian khởi tạo tới twin chạy đo được
+  (mục tiêu duyệt < 30 phút); thiết bị off không đòi tag/không báo
+  Problems; label/scale trong dải đúng, không cô lập behavior.
+- **Help/tutorial/kit**: chương tutorial khởi tạo từ template bản nháp.
+- **Rủi ro chính**: template lệch thực tế — MVP một loại dự án đo trước
+  khi nhân rộng.
+
+### 17.4 P7.3 — Động cơ gợi ý mapping + duyệt cộng tác
+
+- **Phạm vi**: gợi ý mapping từ consumer/equipment/IO list (dữ liệu
+  thật docs/OWNER-INBOX.md/X-014 khi có), chấm điểm + bằng chứng, ba
+  tầng tin cậy, duyệt hàng loạt tầng chắc kèm diff (Q3), tầng chưa rõ
+  + tag lệnh duyệt từng dòng, chia khu/ghim nhận xét/audit (mục 16.10).
+- **Đầu ra**: import danh sách → gợi ý → duyệt → ghi etag/audit trọn
+  vòng trên crusher + một mẫu ẩn danh.
+- **Phụ thuộc**: P7.2; X-014 cho mẫu thật (không chặn bản mẫu tổng hợp).
+- **Tầng C cần chốt trước**: ngưỡng tầng chắc, cột tối thiểu consumer
+  list chuẩn.
+- **Nghiệm thu đo được**: tỉ lệ gợi ý tầng chắc đúng > 90% trên mẫu đo;
+  không ghi khi chưa xác nhận (probe); phân quyền role đúng; xung đột
+  etag hiện diff.
+- **Help/tutorial/kit**: Help import/gợi ý/duyệt, dữ liệu training mẫu.
+- **Rủi ro chính**: gợi ý sai hàng loạt được duyệt ẩu — diff + tầng
+  chưa rõ bắt duyệt từng dòng.
+
+### 17.5 P7.4 — Lắp scene, tìm kiếm/preview, LOD, dòng liệu
+
+- **Phạm vi**: lắp scene từ topology/template, tìm kiếm lọc kỹ thuật +
+  preview sống + so sánh biến thể (mục 16.6), LOD ngữ nghĩa theo zoom
+  + ưu tiên label + bookmark (mục 16.7), hiển thị dòng liệu/quá trình
+  (mục 16.9), instancing scene lớn.
+- **Đầu ra**: journey người mới import danh sách → twin chuyển động đọc
+  được label ở mọi mức zoom.
+- **Phụ thuộc**: P7.1–P7.3.
+- **Tầng C cần chốt trước**: ngân sách scene máy đích yếu nhất
+  (tablet/rig), trần instance/tam giác.
+- **Nghiệm thu đo được**: FPS GPU/tablet thật trên scene 200 consumer
+  ghi số; label alarm không bị che trong test journey; ngân sách hạt
+  dòng liệu theo cấp máy.
+- **Help/tutorial/kit**: cập nhật chương twin 3D + screenshot mới.
+- **Rủi ro chính**: scene lớn chậm — đo GPU thật sớm, LOD/instancing
+  bắt buộc theo ngưỡng.
+
+### 17.6 P7.5 — An toàn/bảo trì, nameplate/QR/datasheet, checklist slot
+
+- **Phạm vi**: vùng nguy hiểm/che chắn/LOTO/tiếp cận/nhiệm vụ bảo trì
+  + chế độ xem an toàn (mục 16.2); nameplate số/QR/datasheet quản trị/
+  OCR nháp duyệt/kiểm chéo (mục 16.3); checklist commissioning theo
+  slot nối diễn tập M8 và FAT (mục 16.5).
+- **Đầu ra**: twin crusher có lớp an toàn + biển tên + checklist toàn
+  tuyến dùng được ba bối cảnh.
+- **Phụ thuộc**: P7.2 (slot/template), hợp đồng M8 mục 16.1.
+- **Tầng C cần chốt trước**: trường nameplate bắt buộc theo role, phân
+  loại bản quyền datasheet.
+- **Nghiệm thu đo được**: gate element quay thiếu vùng nguy hiểm/điểm
+  cách ly bị chặn; đối chiếu nhãn diễn tập khớp IO list; checklist
+  chạy được ở diễn tập/FAT/hiện trường trên cùng dữ liệu mẫu.
+- **Help/tutorial/kit**: Help an toàn/nameplate/checklist, bài tập mẫu.
+- **Rủi ro chính**: dữ liệu an toàn sai gây hiểu nhầm — nhãn nguồn/
+  provenance, không thay đánh giá rủi ro chính thức.
+
+### 17.7 P7.6 — Pack, vòng đời, offline/bảo mật, AI sinh element nháp
+
+- **Phạm vi**: pack thư viện manifest/hash/chữ ký, vòng đời trạng thái/
+  version/ghim/diff nâng cấp/rollback (mục 16.4), offline kit + phân
+  loại dữ liệu + element là dữ liệu không mã (mục 16.11), AI sinh
+  element nháp `parts.json` + script parametric qua gate không ngoại
+  lệ (mục 16.8).
+- **Đầu ra**: cài/nâng/rollback pack trên máy sạch offline; một element
+  AI sinh qua trọn gate vào thư viện nháp→chuẩn.
+- **Phụ thuộc**: P7.1, P7.4.
+- **Tầng C cần chốt trước**: định dạng pack (hệ pack M6.5 hay riêng),
+  chính sách đóng góp/bản quyền element khách.
+- **Nghiệm thu đo được**: mapping cũ giữ nguyên hoặc báo lệch tường
+  minh khi nâng pack; pack sai hash bị từ chối; dữ liệu phân loại
+  khách không lọt pack xuất (probe); element AI không qua gate không
+  vào chuẩn.
+- **Help/tutorial/kit**: Help pack/offline, kit training mang pack ghim.
+- **Rủi ro chính**: rò dữ liệu khách/bản quyền — phân loại + lọc pack
+  xuất kiểm tự động.
+
+### 17.8 P7.7 — Lai native E3D/Inventor pilot
+
+- **Phạm vi**: pilot một khu vực thật (mục 12): import model native,
+  fit/replace/overlay element thư viện, khóa nối equipment tag, ba mức
+  thay thế, re-import bản sửa diff giữ mapping cũ.
+- **Đầu ra**: báo cáo pilot đo được + quyết định phạm vi lai native.
+- **Phụ thuộc**: P7.1, P7.4; dữ liệu thật docs/OWNER-INBOX.md/X-011
+  (chặn pilot thật, không chặn phase trước).
+- **Tầng C cần chốt trước**: ngưỡng méo fit, định dạng export ưu tiên,
+  ranh giới dữ liệu khách.
+- **Nghiệm thu đo được**: % object có tên/tag, % khớp consumer list,
+  tam giác/dung lượng sau giảm, bộ phận động tách được hay không — số
+  đo trên khu vực thật, không suy đoán.
+- **Help/tutorial/kit**: ghi giới hạn pilot, chưa hứa quy trình chuẩn.
+- **Rủi ro chính**: metadata export nghèo — phương án khôi phục mục
+  12.2, đo trước khi cam kết.
+
+### 17.9 P7.8 — Template loại dự án thứ hai + tutorial/Help/kit trọn
+
+- **Phạm vi**: template clinker cooler (khớp hướng M9) dùng lại hợp
+  đồng/pipeline/gate, tutorial/Help/kit training cập nhật trọn M7,
+  ma trận bao phủ + walkthrough chương bị ảnh hưởng.
+- **Đầu ra**: hai template loại dự án chạy trọn vòng; kit training bản
+  mới kiểm Windows thật.
+- **Phụ thuộc**: P7.2–P7.6 (P7.7 có thể song song theo dữ liệu).
+- **Tầng C cần chốt trước**: phạm vi template thứ hai, waiver phần chưa
+  làm nếu có.
+- **Nghiệm thu đo được**: thời gian khởi tạo template 2 so với template
+  1 (đo tính tái sử dụng); ma trận bao phủ xanh; walkthrough mù đạt;
+  kit giải nén/chạy máy thật ghi bằng chứng.
+- **Help/tutorial/kit**: điều kiện trình ký G7, thiếu thì waiver tường
+  minh.
+- **Rủi ro chính**: template 2 lộ giả định riêng crusher trong hợp
+  đồng — sửa schema qua migration, không vá lặng.
+
+### 17.10 Cổng nghiệm thu G7.x và ký đóng G7
+
+Mỗi cổng trình anh Tiến bằng chứng đo được + phần CHƯA CHẠY nêu rõ;
+không tự ký thay anh.
+
+- **G7.0** (sau P7.0–P7.1, nền schema + element): schema v1 đóng băng,
+  gate element chạy thật, element đợt 1 qua gate 100%, ngân sách/FPS
+  GPU thật có số. CHƯA CHẠY phải nêu: dữ liệu thật X-014/X-011 nếu
+  chưa có.
+- **G7.1** (sau P7.2–P7.3, MVP crusher trọn vòng): khởi tạo template →
+  gợi ý mapping → duyệt → twin chạy đúng scale; thời gian duyệt và tỉ
+  lệ gợi ý đúng đo trên mẫu; không ghi chưa xác nhận. Đây là cổng giá
+  trị cốt lõi của M7.
+- **G7.2** (sau P7.4–P7.5, trải nghiệm + an toàn): journey người mới
+  đạt, scene 200 consumer FPS máy đích thật, lớp an toàn/LOTO/nameplate/
+  checklist dùng được ba bối cảnh.
+- **G7.3** (sau P7.6–P7.8, phân phối + native + template 2): pack
+  cài/nâng/rollback offline, pilot native có số đo thật, template thứ
+  hai tái sử dụng đo được, tutorial/Help/kit trọn.
+- **G7 ký đóng M7**: mọi phase gate độc lập FULL xanh trên exact head,
+  CI xanh, tutorial/Help/kit cập nhật + ma trận bao phủ xanh, waiver
+  tường minh mọi phần chưa làm (gồm dữ liệu thật còn chờ nếu có),
+  STATE ghi trạng thái đóng và phần còn mở chuyển milestone sau. Anh
+  Tiến ký mới đóng; assistant chỉ trình bằng chứng.
