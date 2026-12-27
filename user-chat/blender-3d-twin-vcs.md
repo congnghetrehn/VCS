@@ -156,3 +156,11 @@ Implement xong 2 commit a848a48a (scaling tags + twinEngTagValues + journey) + d
 ## 2026-12-27 17:41 +07 — em Charmy (báo tiến độ hotfix AF01)
 
 Gate FULL vẫn đang unit lượt 2 (lượt 1 dừng ghi 17:12 không tổng kết, lý do chờ báo cáo gate), các stage khác đã xanh, chưa PR/CI. Không lỗi cần anh xử lý.
+
+## 2026-12-27 18:05 +07 — em Charmy (báo tiến độ hotfix AF01)
+
+Gate local xong: unit 7554 passed/2 skipped, integration 55/2, probe 41/41, e2e 4 passed gồm journey label 0-100 + decel đứng yên. PR #223 mở head dbca6f01, CI check/integration/test pass, e2e đang chờ. Chưa merge.
+
+## 2026-12-27 18:28 +07 — em Charmy (hotfix AF01 xong)
+
+PR #223 merge develop acb45777, head dbca6f01, main nguyên bb349a76. Sửa tại nguồn scaling raw 0..27648->eng 0..100% tags + twinEngTagValues không clamp; label hết 9527%, rotate 360°/s không cô lập, CT01 hết raw. Seal-in đúng ngữ nghĩa: decel VFD 10s, RUN_FB theo tốc độ >2%. Gate FULL unit 7554/2, integration 55/2, probe 41/41, e2e 4/4, baseline 3/3, Problems 0/30, loopcheck 0 UNBOUND; CI xanh + Windows 8/8. Gate bắt 0 lỗi chặn, 3 ghi nhận thấp. CHƯA: đóng lại kit training, GPU/tablet thật. Cron tiến độ đã xóa.
