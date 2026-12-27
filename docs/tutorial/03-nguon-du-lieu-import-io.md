@@ -88,18 +88,22 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 2. Sang màn tag/IO: menu **Dữ liệu** mở hub dữ liệu, hoặc nhấn
    Ctrl+K gõ `ESTOP_OK` rồi chọn dòng tag để nhảy tới màn IO (cơ chế
    tìm nội dung dự án của chương 1). Màn IO là màn legacy trong khung
-   mới, hàng tab trên cùng: **Tags, PLC, Import, TIA Import, Plant,
-   Test, C&E, Comms, HMI**. Ở tab **Tags** đọc hàng lọc: **Tất cả
+   mới, hàng tab dạng segmented trên cùng: **Tags, PLC, Import, TIA
+   Import, Plant, Test, C&E, Comms, HMI** — tab đang chọn nền trắng
+   chữ xanh, quét mắt là biết đang ở màn nào. Ở tab **Tags** đọc
+   hàng lọc: **Tất cả
    controller** (PLC1), **Tất cả vùng** (I/Q), **Tất cả loại**
    (Bool/Int), **Tất cả thiết bị**, ô **Nhóm theo thiết bị**, nút
-   **Xuất CSV**, **Làm mới**, và số đếm **63 / 63 tag**. Cột bảng:
+   **Xuất CSV**, **Làm mới**, nút **Mật độ Gọn/Vừa** (mặc định Vừa;
+   Gọn khi muốn thấy nhiều hàng), và chip số đếm **Tags: 63 / 63
+   tag**. Cột bảng:
    Tên, Kiểu, Vùng, Địa chỉ, Controller, Mô tả, Thiết bị, Vai trò,
    **Dùng ở** (số nơi tham chiếu tag), Giá trị. Dòng đầu là `PS01`
    Bool I `%I0.0` giá trị FALSE; dòng ghi chú dưới thanh lọc nhắc
    equipment/role đọc từ file trên đĩa — sim đang chạy có thể dùng
    bản cũ sau commit chưa khởi động lại (nhớ câu này ở bước 9).
 
-   ![Màn IO tab Tags của crusher: hàng lọc controller vùng loại thiết bị, số đếm 63 trên 63 tag, bảng tag với cột Dùng ở và Giá trị, dòng PS01 đầu tiên](assets/ch03/data-io.png)
+   ![Màn IO tab Tags của crusher: tab segmented Tags đang chọn, hàng lọc controller vùng loại thiết bị, nút Mật độ Gọn Vừa, chip 63 trên 63 tag, bảng tag header dính với cột Dùng ở và Giá trị, dòng PS01 đầu tiên](assets/ch03/data-io.png)
 
    *Hình 3.2 — (2) Màn IO legacy trong khung mới: 63/63 tag, lọc
    theo controller/vùng/loại/thiết bị, cột Dùng ở cho biết tag được
@@ -118,15 +122,19 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    **Tutorial Import** (kiểm thanh trạng thái đổi tên dự án,
    Problems `0 error · 0 warning`). Vào tab **Import** của hub dữ
    liệu (route `/p/tutorial-import/data/import`). Wizard **Import
-   I/O list** ghi 5 bước: **1. Tải file & chọn sheet**, **2. Header
-   & xem trước**, **3. Mapping cột**, **4. Kiểm tra**, **5. Diff &
-   Commit**. Màn bước 1 có ô chọn file (.xlsx hoặc .csv, tối đa
+   I/O list** có thanh bước 5 vòng số: **Tải file & chọn sheet**,
+   **Header & xem trước**, **Mapping cột**, **Kiểm tra**, **Diff &
+   Commit** — bước xong vòng xanh dấu ✓, bước hiện tại vòng xanh
+   đậm, bước sắp tới vòng rỗng mờ. Thanh hành động dính đáy màn:
+   nút chính duy nhất ghi luôn bước đích (vd **Tiếp tục: Kiểm tra**),
+   **Quay lại** ở trái, **Hủy phiên import** viền đỏ tách hẳn sang
+   phải. Màn bước 1 có ô chọn file (.xlsx hoặc .csv, tối đa
    20 MB), ghi chú "File chỉ tải lên server, không parse ở trình
    duyệt", và link **Tải template IO list (.xlsx)** — template thật
    của repo là `templates/io-list-template.xlsx`, trong bộ kit nằm
    ở `app/templates/`.
 
-   ![Wizard Import I/O list bước 1 trên crusher: năm bước ghi trên đầu, ô chọn file xlsx csv tối đa 20 MB, link tải template, nút Tiếp tục và Hủy phiên import](assets/ch03/data-import.png)
+   ![Wizard Import I/O list bước 1 trên crusher: tab segmented Import đang chọn, thanh bước năm vòng số, thẻ Tải file chọn sheet với ô chọn file xlsx csv tối đa 20 MB, link tải template, thanh dính đáy nút Tiếp tục Header xem trước và Hủy phiên import viền đỏ](assets/ch03/data-import.png)
 
    *Hình 3.3 — (4) Wizard import 5 bước (ảnh chụp trên crusher;
    bạn thao tác trên tutorial-import nên tên dự án trên thanh trạng
@@ -134,7 +142,8 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
 
 5. Chọn file `training-data/ch03/io-list-mau.csv` (kit) hoặc
    `docs/tutorial/training-data/ch03/io-list-mau.csv` (mã nguồn).
-   Tên file hiện cạnh ô chọn; bấm **Tiếp tục**. Bước 2 phải ghi:
+   Tên file hiện thành chip cạnh ô chọn; bấm **Tiếp tục: Header &
+   xem trước**. Bước 2 phải ghi:
    **Dòng header: 1 · Dòng dữ liệu đầu: 2 · Tổng số dòng dữ liệu:
    3**, cột `Tag, Description, Signal Type, Address, Equipment,
    Controller`, và bảng xem trước 3 dòng: `TT02` AI `%IW14`,
@@ -143,16 +152,19 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    dừng ở đây — mapping ở bước sau không cứu được file đọc sai
    header.
 
-6. Bấm **Tiếp tục** sang bước 3 **Mapping cột**. Bảng có cột
-   **Field**, **Cột**, **Gợi ý**, **Độ tin cậy**: sáu field `tag`,
+6. Bấm **Tiếp tục: Mapping cột** sang bước 3. Thẻ **Mapping cột**
+   có bảng cột **Field**, **Cột**, **Gợi ý**, **Độ tin cậy**: sáu
+   field `tag`,
    `description`, `signalType`, `address`, `equipment`,
    `controller` được gợi ý đúng cột cùng tên header với độ tin cậy
    **high**. Đọc kỹ một dòng: field `tag` ← cột `Tag` — đây là
    **tên cột trong file**, không phải giá trị. Nếu file của bạn dùng
    header khác (vd `Tag Name`), bạn đổi ô Cột sang đúng tên header
-   đó; defaults (giá trị điền khi bản ghi thiếu, vd controller
-   `PLC1`) là chuyện khác và phải là giá trị thật. Giữ nguyên gợi ý,
-   bấm **Tiếp tục**.
+   đó rồi bấm **Áp dụng mapping** trong thẻ; defaults (giá trị điền
+   khi bản ghi thiếu, vd controller `PLC1`) là chuyện khác và phải
+   là giá trị thật. Độ tin cậy hiện thành badge xanh **✓ high**
+   (medium vàng, low đỏ). Giữ nguyên gợi ý, bấm **Tiếp tục: Kiểm
+   tra** ở thanh dính đáy.
 
 7. Bước 4 **Kiểm tra** phải ghi **Lỗi: 0 · Cảnh báo: 1 · Thông tin:
    0**, một dòng `warning IO-W001` ở dòng 2: "tín hiệu analog
@@ -160,7 +172,7 @@ Mở crusher trước (kiểm thanh trạng thái `Dự án: Crusher Sequence`,
    không có cột dải đo Range Lo/Range Hi nên tag analog thiếu thang
    eng — cảnh báo đúng, không chặn commit, nhưng dự án thật phải bổ
    sung dải đo trước khi dùng giá trị eng để kết luận. Bấm **Tiếp
-   tục**.
+   tục: Diff & Commit**.
 
 8. Bước 5 **Diff & Commit** phải ghi **Thêm: 3 · Xóa: 2 · Đổi: 0 ·
    Không đổi: 0**: thêm `LSH02`, `START_TT02`, `TT02`; xóa

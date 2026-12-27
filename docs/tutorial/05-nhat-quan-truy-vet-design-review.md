@@ -78,16 +78,21 @@ không đổi tên trên mẫu.
    nguồn đối chiếu `A tags/tags.yaml · B — · C — · F plant/equipment.yaml`.
    Bảng có cột Thực thể, A · I/O, B · PLC, C · SCADA, Sai khác;
    dòng `AF01` ghi `✔ Bool %I1.0 [tags/tags.yaml]` ở cột A và `—`
-   ở B/C vì chưa có nguồn PLC/SCADA. Lọc **Mã** = `CON-W006 (23)`
-   để thấy đúng 23 cảnh báo chưa gán; bật **Chỉ hàng có sai khác**
-   rồi tắt lại. Nút **Xuất CSV/XLSX** xuất danh sách sai khác cho
+   ở B/C vì chưa có nguồn PLC/SCADA. Lọc **Mã** =
+   `CON-W006 (23 phát hiện · 22 dòng)`: 23 phát hiện gồm 22 dòng
+   tag chưa gán thiết bị trong bảng (bảng lọc ghi **22/22 dòng**)
+   cộng 1 phát hiện ngoài ma trận — thiết bị `BIN01` không có tín
+   hiệu nào, hiện ở mục **Phát hiện ngoài ma trận** ngay trên bảng
+   chứ không có dòng thực thể riêng. Hai số khác nhau là đúng,
+   không phải lỗi đếm. Bật **Chỉ hàng có sai khác** rồi tắt lại. Nút **Xuất CSV/XLSX** xuất danh sách sai khác cho
    buổi review — chương này không cần tải.
 
    ![Màn Nhất quán A B C crusher: 63 thực thể khớp 41 không lỗi 23 cảnh báo A bằng 63 B bằng 0 C bằng 0, bảng thực thể với cột IO PLC SCADA và sai khác](assets/ch05/data-consistency.png)
 
    *Hình 5.1 — (2) Nhất quán A/B/C: chỉ nguồn A và F có dữ liệu
-   trên mẫu nên B/C trống; 23 cảnh báo CON-W006 là nhóm tag lệnh
-   chưa gán thiết bị.*
+   trên mẫu nên B/C trống; 23 cảnh báo CON-W006 gồm 22 tag lệnh
+   chưa gán thiết bị trên dòng bảng + BIN01 không tín hiệu ngoài
+   ma trận.*
 
 3. Bài phụ CLI: `pnpm vcs data consistency vcs-workspace/crusher-sequence`
    in 23 dòng `warning CON-W006 …` rồi dòng chốt
