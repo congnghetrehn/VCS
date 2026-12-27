@@ -2043,6 +2043,8 @@ export const en: Dict = {
   'fat.sessions.procedure': "Procedure",
   'fat.sessions.state': "State",
   'fat.sessions.progress': "Progress",
+  'fat.sessions.steps': "steps",
+  'fat.sessions.requiredSteps': "required",
   'fat.sessions.invalidated': "INVALID — tree diverged from baseline",
   'fat.sessions.ready': "Ready (attach baseline)",
   'fat.sessions.start': "Start",

@@ -834,8 +834,10 @@ export class ReportService {
         : {}),
       generatedAt: this.#iso(),
       summary: [
+        { label: lt('Tổng bước (mọi loại)', 'All steps'), value: detail.progress.stepsTotal ?? detail.progress.total },
+        { label: lt('Bước đã có kết quả (mọi loại)', 'Steps with result (all)'), value: detail.progress.stepsDone ?? detail.progress.done },
         { label: lt('Tổng bước bắt buộc', 'Required steps'), value: detail.progress.total },
-        { label: lt('Đã có kết quả', 'With result'), value: detail.progress.done },
+        { label: lt('Bước bắt buộc đã có kết quả', 'Required steps with result'), value: detail.progress.done },
         { label: lt('Pass', 'Pass'), value: detail.progress.pass },
         { label: lt('Fail', 'Fail'), value: detail.progress.fail },
         { label: lt('N/A', 'N/A'), value: detail.progress.na },

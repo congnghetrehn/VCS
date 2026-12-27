@@ -2043,6 +2043,8 @@ export const vi: Dict = {
   'fat.sessions.procedure': "Quy trình",
   'fat.sessions.state': "Trạng thái",
   'fat.sessions.progress': "Tiến độ",
+  'fat.sessions.steps': "bước",
+  'fat.sessions.requiredSteps': "bắt buộc",
   'fat.sessions.invalidated': "VÔ HIỆU — cây lệch baseline",
   'fat.sessions.ready': "Ready (gắn baseline)",
   'fat.sessions.start': "Bắt đầu",

@@ -180,6 +180,21 @@ export async function fatProcedureImportCommand(
   return typeof result === 'number' ? result : 3;
 }
 
+/** Tiến độ FAT nhất quán (P6.7.5 OQ-711): mọi bước + bắt buộc khi lệch. */
+function formatFatProgressCli(progress: {
+  total: number;
+  done: number;
+  stepsTotal?: number;
+  stepsDone?: number;
+}): string {
+  const stepsTotal = progress.stepsTotal ?? progress.total;
+  const stepsDone = progress.stepsDone ?? progress.done;
+  const all = `${String(stepsDone)}/${String(stepsTotal)} bước`;
+  return stepsTotal === progress.total && stepsDone === progress.done
+    ? all
+    : `${all} (bắt buộc ${String(progress.done)}/${String(progress.total)})`;
+}
+
 export async function fatSessionListCommand(
   dir: string | undefined,
   opts: { json?: boolean; state?: string } = {},
@@ -195,7 +210,7 @@ export async function fatSessionListCommand(
     else {
       for (const s of items) {
         console.log(
-          `${s.id} ${s.procedureId} v${s.procedureVersion ?? '?'} ${s.state}${s.invalidated ? ' VÔ HIỆU(dirty)' : ''} — ${String(s.progress.done)}/${String(s.progress.total)} bước, pass ${String(s.progress.pass)} fail ${String(s.progress.fail)}`,
+          `${s.id} ${s.procedureId} v${s.procedureVersion ?? '?'} ${s.state}${s.invalidated ? ' VÔ HIỆU(dirty)' : ''} — ${formatFatProgressCli(s.progress)}, pass ${String(s.progress.pass)} fail ${String(s.progress.fail)}`,
         );
       }
     }
@@ -218,7 +233,7 @@ export async function fatSessionShowCommand(
     if (opts.json === true) console.log(JSON.stringify(detail, null, 2));
     else {
       console.log(
-        `${detail.id} ${detail.procedureId} ${detail.state} baseline=${detail.baselineId ?? '(chưa)'} tiến độ ${String(detail.progress.done)}/${String(detail.progress.total)} gate complete=${String(detail.gate.canComplete)} sign=${String(detail.gate.canSign)}`,
+        `${detail.id} ${detail.procedureId} ${detail.state} baseline=${detail.baselineId ?? '(chưa)'} tiến độ ${formatFatProgressCli(detail.progress)} gate complete=${String(detail.gate.canComplete)} sign=${String(detail.gate.canSign)}`,
       );
       for (const d of detail.gate.diagnostics) console.log(`  ${formatDiagnostic(d)}`);
     }

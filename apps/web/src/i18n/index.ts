@@ -2044,6 +2044,8 @@ export const I18N_KEYS = [
   'fat.sessions.procedure',
   'fat.sessions.state',
   'fat.sessions.progress',
+  'fat.sessions.steps',
+  'fat.sessions.requiredSteps',
   'fat.sessions.invalidated',
   'fat.sessions.ready',
   'fat.sessions.start',

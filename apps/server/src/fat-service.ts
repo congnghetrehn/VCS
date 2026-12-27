@@ -1387,6 +1387,8 @@ export class FatService {
       progress: {
         total: required.length,
         done: required.filter((s) => doneIds.has(s.id)).length,
+        stepsTotal: steps.length,
+        stepsDone: steps.filter((s) => doneIds.has(s.id)).length,
         pass: byStatus('pass'),
         fail: byStatus('fail'),
         na: byStatus('na'),

@@ -19,6 +19,7 @@ import type { RouteViewProps } from '../registry/registry.js';
 import { onShellTopic } from '../shell/shell-connection.js';
 import { useShellStore } from '../shell/shell-store.js';
 import FatGateSign from './fat-gate-sign.js';
+import { formatFatProgress } from './fat-progress-core.js';
 import {
   currentResult,
   evidenceRefs,
@@ -105,7 +106,7 @@ export default function FatWitnessView({ lang, projectId, params, navigate }: Ro
         <p className="text-muted">{t(lang, 'fat.f3.subtitle')}</p>
         <p>
           {detail.procedureId} v{detail.procedureVersion ?? '?'} · {detail.state}
-          {' · '}{detail.progress.done}/{detail.progress.total}
+          {' · '}{formatFatProgress(detail.progress, { steps: t(lang, 'fat.sessions.steps'), required: t(lang, 'fat.sessions.requiredSteps') })}
           {detail.invalidated ? ` · ${t(lang, 'fat.sessions.invalidated')}` : ''}
         </p>
         {!isWitness && <p data-testid="fat-witness-only-note">{t(lang, 'fat.f3.onlyWitness')}</p>}
