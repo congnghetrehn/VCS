@@ -124,3 +124,27 @@ Mở twin crusher cho anh xem thử
 ## 2026-12-27 12:32 +07 — em Charmy (twin crusher xem thử + lỗi thật)
 
 Chụp twin crusher dừng/chạy/restopped (swiftshader FPS 4-6). Phát hiện lỗi thật: AF01_SPEED_FB là AI Int raw 0-27648 không scaling/unit trong tags.yaml, twin giả định % scale 3,6 -> label 9527%, rotate vượt trần 3600 bị cô lập. Restopped chưa dừng thật sau bỏ permissive+ESTOP 30 bước (RUN_FB vẫn TRUE, chưa rõ seal-in). Đề xuất A hotfix ngay + test journey chạy chuỗi, B ghi OQ phase sau. Ảnh your_files/twin-crusher-p664-*.png.
+
+## 2026-12-27 16:27 +07 — anh Tiến
+
+Chốt A: hotfix ngay + gate + PR + merge develop
+
+## 2026-12-27 16:28 +07 — em Charmy
+
+Đã giao coordinator hotfix AF01 scale trọn gói từ develop tip thật (sau PR #222 d1d97971), kèm điều tra restopped seal-in, test journey chạy chuỗi, gate FULL, PR/merge develop; báo tiến độ mỗi ~25 phút.
+
+## 2026-12-27 16:28 +07 — em Charmy
+
+Hotfix AF01 dừng ở cổng an toàn sau fetch: develop d1d97971 xác nhận, worktree/branch hotfix/af01-speed-scale sẵn, chưa commit. Xin anh xác nhận lại một dòng nêu branch/base/phạm vi để chạy tiếp trọn gói.
+
+## 2026-12-27 16:34 +07 — anh Tiến
+
+Xác nhận tiếp tục hotfix AF01 trên branch hotfix/af01-speed-scale base d1d97971: implement + test + docs + gate độc lập + push/PR/merge develop khi CI xanh, bất chấp cảnh báo rủi ro thực thi, không chạm main
+
+## 2026-12-27 16:35 +07 — em Charmy
+
+Đã giao coordinator mới tiếp tục hotfix trọn gói trên worktree/branch đã chuẩn bị.
+
+## 2026-12-27 16:48 +07 — em Charmy (báo tiến độ hotfix AF01)
+
+Implement ~12 phút, 13 file modified + journey test mới; test đích 31/31 xanh gồm journey crusher + problems golden 0/30, depcheck/tutorial/cheats xanh, đang e2e twin. Chưa commit/gate/PR.
