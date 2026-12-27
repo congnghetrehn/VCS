@@ -1,0 +1,427 @@
+# M7 (đặt tạm) — Thư viện 3D element Blender + gợi ý mapping (IDEA, 2026-12-27)
+
+## Mục lục
+
+- [1. Trạng thái và nguồn gốc](#1-trạng-thái-và-nguồn-gốc)
+- [2. Tầm nhìn](#2-tầm-nhìn)
+- [3. Catalog element đề xuất](#3-catalog-element-đề-xuất)
+- [4. Option cho từng loại consumer/equipment](#4-option-cho-từng-loại-consumerequipment)
+- [5. Động cơ gợi ý mapping](#5-động-cơ-gợi-ý-mapping)
+- [6. Lắp scene và phân phối thư viện](#6-lắp-scene-và-phân-phối-thư-viện)
+- [7. Chia phase dự kiến](#7-chia-phase-dự-kiến)
+- [8. Câu hỏi mở và quyết định tầng C cần thảo luận](#8-câu-hỏi-mở-và-quyết-định-tầng-c-cần-thảo-luận)
+- [9. Quan hệ với milestone khác](#9-quan-hệ-với-milestone-khác)
+- [10. Ý tưởng assistant đề xuất thêm (chưa duyệt — chờ thảo luận sâu)](#10-ý-tưởng-assistant-đề-xuất-thêm-chưa-duyệt--chờ-thảo-luận-sâu)
+  - [10.1 Taxonomy element: hai lớp nhà máy xi măng + công nghiệp chung](#101-taxonomy-element-hai-lớp-nhà-máy-xi-măng--công-nghiệp-chung)
+  - [10.2 Parametric thật và ngân sách scene](#102-parametric-thật-và-ngân-sách-scene)
+  - [10.3 Thư viện behavior template theo role](#103-thư-viện-behavior-template-theo-role)
+  - [10.4 Động cơ gợi ý sâu](#104-động-cơ-gợi-ý-sâu)
+  - [10.5 Lắp scene tự động và template dây chuyền](#105-lắp-scene-tự-động-và-template-dây-chuyền)
+  - [10.6 Nhập model ngoài của hãng/khách](#106-nhập-model-ngoài-của-hãngkhách)
+  - [10.7 Quản trị thư viện và kiểm định element](#107-quản-trị-thư-viện-và-kiểm-định-element)
+  - [10.8 AI hỗ trợ có kiểm soát](#108-ai-hỗ-trợ-có-kiểm-soát)
+  - [10.9 Giá trị training/FAT](#109-giá-trị-trainingfat)
+- [11. MVP, chỉ số thành công, rủi ro và câu hỏi thảo luận sâu](#11-mvp-chỉ-số-thành-công-rủi-ro-và-câu-hỏi-thảo-luận-sâu)
+
+## 1. Trạng thái và nguồn gốc
+
+**IDEA — CHƯA DUYỆT triển khai.** File này ghi lại hướng để thảo luận tiếp,
+không phải plan phase đã chốt, không tự chốt quyết định tầng C nào.
+
+Anh Tiến nói nguyên văn 2026-12-27 10:26 +07:
+
+> "sau này a muốn build sẵn thư viện blender cho vcs, để user có thể mapping
+> theo thiết bị dự án với từng 3D elem (có sẵn behavior). VCS gợi ý mapping
+> trước (dựa trên thông số thiết bị, IO list, consumer list, equipment
+> list...) , user duyệt và thay đổi nếu cần. có thể lựa chọn các option cho
+> từng loại consumer/equipment (size, power, type,....). Cái này sẽ là một
+> milestone lớn đặt tạm là M7. em ghi plan/idea để sau thảo luận tiếp (cho
+> lên develop)"
+
+Trước đó M7/M8 để trống làm điểm cắm, không đoán nội dung. Từ 2026-12-27,
+**M7 có hướng là thư viện 3D element này (đặt tạm)**; M8 vẫn để trống.
+M9 clinker cooler và M10+ hãng khác giữ nguyên như đã định.
+
+Nền đã có: spike Blender headless dựng dây chuyền crusher 2026-12-27
+(26 node, GLB 41.212 tam giác, pivot đúng trục, validate bằng `@vcs/twin`
+xanh) và phase P6.6.4 đang triển khai (rotate `enableTag`/`scale`, model
+crusher vào `examples/crusher-sequence/twin/`, gợi ý behavior draft,
+pipeline `scripts/blender-crusher/`). M7 là bước nhân rộng từ một dây
+chuyền mẫu thành thư viện dùng cho dự án thật của user.
+
+## 2. Tầm nhìn
+
+Build sẵn một **thư viện 3D element** bằng pipeline Blender headless
+(script `parts.json` + `build.py` + kiểm asset tự động, Blender chạy ngoài
+runtime/CI, GLB là artifact đã commit/phân phối). Mỗi element ứng với một
+loại consumer/equipment công nghiệp, có sẵn:
+
+- hình học low-poly đủ nhận diện, node đặt tên theo quy ước
+  `<EQ>_<Part>`, node chuyển động có origin đúng pivot tâm trục/bản lề,
+  object rotation gốc bằng 0 để behavior quay đúng trục;
+- **behavior template theo role tín hiệu**: quay theo `runFb`/`speedFb`,
+  van mở theo `openPct`, mức theo `levelPct`, nhấp nháy alarm, nhãn giá
+  trị — user không phải tự nghĩ behavior cho từng thiết bị;
+- **option tham số** (mục 4) để một element phủ nhiều cỡ/loại thiết bị.
+
+User mở dự án của mình, VCS **gợi ý mapping trước** từng thiết bị trong dự
+án ↔ element phù hợp kèm option đề xuất (mục 5); user duyệt hàng loạt,
+sửa chỗ chưa đúng, xác nhận mới ghi. Mục tiêu: dự án vài chục thiết bị có
+twin 3D chuyển động đúng trạng thái trong thời gian tính bằng phút duyệt,
+không phải dựng model từ đầu, và không bao giờ gắn tag lặng — gợi ý sai
+mà user không thấy là sai im lặng nguy hiểm hơn không có twin.
+
+Ngoài tầm nhìn (giữ nguyên bất biến M6.6): twin read-only tuyệt đối,
+không điều khiển thiết bị từ 3D; model thư viện là minh họa vận hành,
+không phải bản vẽ chế tạo, không phải bằng chứng FAT.
+
+## 3. Catalog element đề xuất
+
+Theo họ consumer/equipment, ưu tiên họ đã có equipment model/role trong
+VCS để behavior template bám role thật:
+
+| Họ element | Biến thể gợi ý | Node chuyển động | Role tín hiệu kỳ vọng |
+|---|---|---|---|
+| Motor DOL | chân đế/mặt bích, có/không quạt che | trục + khớp nối | `runCmd`, `runFb`, `overloadOk` |
+| Motor VFD | như DOL + tủ biến tần rời | trục | `runCmd`, `runFb`, `speedRef`, `speedFb`, `vfdFaultOk` |
+| Conveyor | ngang/nghiêng, có/không che, tripper | con lăn đầu/đuôi, gân băng | `runFb`, `overloadOk`, `pullCord`, `zeroSpeed` |
+| Apron/belt feeder | phễu cấp liệu | con lăn, thanh xích | `speedFb` (VFD) hoặc `runFb` |
+| Crusher | hàm/nón/búa, cutaway tùy chọn | rotor/jaw | `runFb`, dòng `CT`, nhiệt `TT` |
+| Fan/blower | ly tâm/hướng trục | cánh quạt | `runFb`, `overloadOk` |
+| Pump | ly tâm/trục vít | trục + khớp nối | `runFb`, áp/lưu lượng nếu có |
+| Valve on/off | bi/bướm/cổng, actuator khí/điện | đĩa/lá van, ty van | `openCmd`, `openFb`, `closeFb` |
+| Control valve | cầu/bướm + positioner | ty van translate | `openPct` |
+| Damper | lá đơn/nhiều lá | lá damper xoay | `openPct` hoặc open/close fb |
+| Tank/silo/bin | trụ đứng/nằm, đáy nón/phẳng, khung vòng | mức liệu scaleY, nắp | `levelPct`, `LSH/LSHH/LSL` |
+| Mixer/agitator | cánh khuấy đứng/ngang | trục + cánh | `runFb`, `overloadOk` |
+| Screen | rung/nghiêng | hộp sàng rung translate nhỏ | `runFb` |
+| Sensor/switch | mức/áp/nhiệt/tốc độ, pull-cord | đèn trạng thái | DI/AI tương ứng |
+| Panel/ESTOP | tủ điện, cột đèn, nút dừng khẩn | đèn alarm blink | `ESTOP_OK`, alarm |
+
+Mỗi element khai trong catalog: id/version, họ + biến thể, danh sách node
+(tĩnh/chuyển động, pivot, trục), behavior template theo role, option schema
+(mục 4), ngân sách tam giác/byte mỗi instance, LOD nếu cần, ảnh preview,
+ghi chú giới hạn hình học. Element dùng instancing khi lặp nhiều instance
+cùng biến thể để scene lớn không phình ngân sách vẽ.
+
+## 4. Option cho từng loại consumer/equipment
+
+Option là tham số user chọn khi duyệt mapping, ví dụ:
+
+- **Size**: kích thước chính (dài/rộng/cao, đường kính, chiều dài băng,
+  dung tích silo) — chọn theo dải có sẵn hoặc nhập số trong giới hạn.
+- **Power**: công suất kW (quyết định cỡ motor/tủ điện hiển thị, nhãn).
+- **Type**: biến thể họ (DOL/VFD, kiểu van, kiểu lắp chân đế/mặt bích,
+  hướng xả trái/phải, cutaway hay kín).
+- **Điện**: điện áp, số cực/tốc độ danh định (chỉ để nhãn + tốc độ hiển
+  thị đề xuất, không giả lập điện).
+- **Trình bày**: màu sơn theo chuẩn nhà máy, vật liệu, hiện/ẩn phụ kiện
+  (che đai, phễu, cột đèn), tốc độ hiển thị của behavior.
+
+Hai cách hiện thực cần thảo luận (mục 8): biến thể dựng sẵn trong thư viện
+(chọn là dùng ngay, thư viện phình theo tổ hợp option) hay parametric sinh
+GLB theo option đã chọn bằng pipeline Blender (gọn thư viện, nhưng cần
+bước sinh + kiểm asset trong luồng duyệt và pin sha256 theo bản sinh).
+Hướng lai khả thi: biến thể phổ biến dựng sẵn, option size/power chỉ đổi
+scale/nhãn, parametric chỉ cho element mà hình học thật sự đổi theo option.
+
+## 5. Động cơ gợi ý mapping
+
+Đầu vào (đã có hoặc sẽ có trong dự án VCS):
+
+- **Equipment list**: equipment id, model (`motor_dol`, `motor_vfd`,
+  `conveyor_simple`, `silo_bin`...), params (công suất, dung tích...).
+- **IO list**: tag, signal/role (`runFb`, `speedFb`, `overloadOk`...),
+  kiểu, đơn vị, dải đo — role là bằng chứng mạnh nhất cho behavior.
+- **Consumer list**: danh sách tải điện (consumer, power kW, type, điện
+  áp, khởi động DOL/VFD/soft-start) — nguồn chọn cỡ/biến thể motor và
+  đối chiếu equipment; định dạng chuẩn của consumer list là câu hỏi mở
+  (mục 8) vì mỗi dự án một mẫu bảng.
+- **Thông số thiết bị**: datasheet nhập tay/import (size, power, type).
+- **Topology/C&E** nếu có: thứ tự dòng vật liệu để gợi ý bố trí scene và
+  kiểm tính nhất quán (thiết bị trong C&E mà chưa có element thì cảnh báo).
+
+Cách chấm: tất định, giải thích được — mỗi gợi ý kèm bằng chứng ("model
+`motor_vfd` + có `speedFb` % + consumer 75 kW → element `motor-vfd`
+size L, behavior rotate scale 3,6") và độ tin cậy; không LLM/mạng trong
+gợi ý, cùng nguyên tắc `suggestTwinMappings` P6.6.2. Điểm theo khớp
+model/role/đơn vị/công suất/tên, xếp hạng giảm dần, hòa thì thứ tự ổn
+định theo id.
+
+Luồng duyệt: bảng gợi ý toàn dự án → user duyệt hàng loạt các gợi ý tin
+cậy cao, sửa từng dòng (đổi element/option/tag/behavior tốc độ), xem
+preview scene trước khi ghi → xác nhận mới ghi `twin.yaml` etag atomic +
+audit, validate toàn bộ trước ghi, phân quyền/internal lọc vai như mapping
+editor hiện tại. **Không tự gắn lặng**: đặc biệt `RUN_FB` ≠ `RUN_CMD`,
+`speedRef` ≠ `speedFb` — máy gợi ý theo role nhưng user là người chốt tag.
+Thiết bị không khớp element nào thì để trống có cảnh báo, không ép gắn
+element gần giống.
+
+## 6. Lắp scene và phân phối thư viện
+
+- Bố trí ban đầu từ topology (thứ tự dòng vật liệu thành hàng, khoảng
+  cách theo size element), user kéo/thả + gizmo chỉnh transform, bookmark
+  camera; scene nhiều instance cùng element dùng instancing + ngân sách
+  tổng như P6.6.2.
+- Thư viện phân phối dạng **pack** như hệ pack M6.5: version, pin sha256
+  từng GLB, validator khi cài/bật/nâng cấp, chỉ pack winner đã bật mới
+  phục vụ model; element nội bộ của khách lọc theo vai như node internal.
+- Kiểm asset tự động trong pipeline sinh element: node đủ tên, pivot lệch
+  ≤ 1 mm, rotation gốc 0, khe hở theo danh sách điểm tựa, ngân sách tam
+  giác/byte, GLB không extension nén bị validator từ chối, render preview
+  kiểm bằng mắt. Element không qua kiểm thì không vào catalog.
+- Ngân sách scene lớn trên GPU/tablet thật phải đo riêng trước khi hứa
+  số lượng thiết bị; swiftshader không phải bằng chứng hiệu năng.
+
+## 7. Chia phase dự kiến
+
+Mỗi phase plan riêng `docs/plans/P7.x.x.md`, quyết định tầng C trình anh
+chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
+
+- **M7.0 Spike catalog + schema element**: chốt schema element/option/
+  behavior template (tầng C), dựng thử 3–5 element qua pipeline, đo ngân
+  sách. Nghiệm thu: schema validate strict, element mẫu qua kiểm asset +
+  validator, mapping tay vào một project mẫu chạy behavior đúng.
+- **M7.1 Động cơ gợi ý mapping**: chấm điểm + bằng chứng + bảng duyệt
+  hàng loạt + ghi etag/audit. Nghiệm thu: gợi ý đúng trên crusher +
+  motor-interlock + một IO/consumer list mẫu ẩn danh, không ghi khi chưa
+  xác nhận, probe phân quyền/sai role.
+- **M7.2 Thư viện element đợt 1**: các họ mục 3 theo thứ tự giá trị
+  (motor/conveyor/valve/tank/fan/pump trước), option size/power/type.
+  Nghiệm thu: mỗi element có preview, behavior template test theo role,
+  ngân sách đo được.
+- **M7.3 Lắp scene + duyệt hàng loạt**: bố trí từ topology, gizmo,
+  preview trước ghi, scene lớn instancing. Nghiệm thu: journey người mới
+  từ import IO list tới twin chạy được, đo FPS GPU thật.
+- **M7.4 Pack/phân phối + tutorial/Help**: đóng gói thư viện, nâng cấp
+  version không phá mapping cũ, chương tutorial + kit training cập nhật.
+  Nghiệm thu: cài/nâng pack qua validator, mapping cũ giữ nguyên hoặc
+  báo lệch tường minh, ma trận bao phủ xanh.
+
+## 8. Câu hỏi mở và quyết định tầng C cần thảo luận
+
+1. Schema element/option/behavior template là tầng C: trường nào bắt
+   buộc, version/migration khi schema đổi, element của bên thứ ba khai
+   theo schema nào.
+2. Parametric sinh GLB theo option hay biến thể dựng sẵn, hay lai (mục 4);
+   nếu sinh tại chỗ thì Blender chạy ở đâu (máy user/kit offline/server),
+   thời gian sinh và kiểm asset trong luồng duyệt ra sao.
+3. Định dạng pack thư viện: dùng nguyên hệ pack M6.5 hay định dạng riêng;
+   ký số/nguồn gốc element, bản quyền model khi phân phối cho khách.
+4. Consumer list chuẩn: cột tối thiểu (consumer, power, type, điện áp,
+   khởi động), import từ Excel/CSV mẫu nào, đối chiếu consumer ↔
+   equipment khi tên lệch nhau.
+5. Tốc độ hiển thị vs tốc độ thật cho từng họ (trần 3600 °/s, aliasing),
+   mặc định theo công suất/số cực hay cố định theo họ.
+6. Ngân sách scene lớn/GPU/tablet: trần instance/tam giác cho dự án thật,
+   LOD và instancing bắt buộc từ ngưỡng nào.
+7. Mức tự động được phép: gợi ý tin cậy cao có được duyệt hàng loạt một
+   chạm không, ngưỡng nào bắt buộc duyệt từng dòng (tag lệnh/feedback).
+8. Element cho thiết bị đặc thù của khách: user tự dựng bằng Blender
+   theo quy ước node/pivot rồi nhập vào thư viện dự án theo đường nào,
+   kiểm asset nào áp dụng.
+
+## 9. Quan hệ với milestone khác
+
+- **P6.6.4 là nền trực tiếp**: rotate `enableTag`/`scale`, model crusher
+  mẫu, pipeline `scripts/blender-crusher/`, gợi ý behavior draft theo
+  role. M7 nhân rộng ba thứ đó thành catalog + gợi ý toàn dự án.
+- M6 đã ký đóng; M7 không mở lại bất biến FAT/read-only của M6.6.
+- M8 vẫn để trống điểm cắm. M9 clinker cooler và M10+ hãng khác giữ
+  nguyên; thư viện element M7 trung lập hãng, element riêng của hãng
+  (nếu có) đi theo pack, không vào lõi.
+- X-011 (mô hình hiện trường thật) vẫn mở độc lập: thư viện element là
+  model minh họa theo loại thiết bị, không thay mô hình đúng kích thước
+  hiện trường khi dự án yêu cầu.
+
+## 10. Ý tưởng assistant đề xuất thêm (chưa duyệt — chờ thảo luận sâu)
+
+> Toàn bộ mục 10–11 là ý tưởng assistant tự phát triển theo chỉ định
+> 2026-12-27 10:27 +07 ("em tự phát triển thêm các ý tưởng cho M7 ghi vào
+> plan nhé. A chỉ định hướng ban đầu như thế. sẽ quay lại thảo luận sâu
+> sau"). Định hướng gốc của anh Tiến là mục 1–9; mục 10–11 **chưa được
+> anh duyệt**, ghi để thảo luận, không tự chốt.
+
+### 10.1 Taxonomy element: hai lớp nhà máy xi măng + công nghiệp chung
+
+Đề xuất tổ chức catalog hai lớp để vừa đúng miền của anh, vừa tái dùng
+cho dự án ngoài xi măng:
+
+- **Lớp miền xi măng**: crusher (hàm/nón/búa/roller), raw mill (bi/vertical
+  roller), kiln (ống lò quay + bệ đỡ + vòng răng + burner), cooler (ghi,
+  quạt), cement mill, silo nguyên liệu/bột liệu/clinker/xi măng, packing
+  (máy đóng bao, băng tải bao), hệ cấp liệu than, tháp trao đổi nhiệt
+  (cyclone + duct), lọc bụi túi/điện. Đây là họ có giá trị demo/training
+  cao nhất vì đúng dây chuyền anh làm; kiln/cooler nối thẳng M9 clinker
+  cooler sau này.
+- **Lớp công nghiệp chung**: motor DOL/VFD/soft-start, gearbox, pump,
+  fan/blower, compressor, valve, damper, conveyor các loại, tank, mixer,
+  filter, transformer/MCC/tủ điện, sensor/switch, cột đèn/ESTOP (mục 3).
+- **Element lắp ghép (assembly)**: motor + coupling + gearbox + máy được
+  dẫn là một assembly có node con map riêng từng phần (motor quay theo
+  `runFb`, trục ra quay chậm hơn theo tỉ số truyền hiển thị). Lý do: dự án
+  thật hiếm khi có motor đứng một mình; map một lần cả cụm nhanh hơn map
+  bốn element rời, mà vẫn tách được khi user muốn chi tiết.
+- **Element nối (connector)**: ống, máng trượt, duct, băng tải nối giữa
+  hai thiết bị — khai **port** (điểm nối, hướng dòng vào/ra, cỡ mặt bích)
+  để lắp scene tự nối đúng miệng thiết bị thay vì user căn tay từng ống.
+  Đánh đổi: schema port là tầng C và cần kiểm va chạm; đổi lại scene
+  trông như nhà máy thật chứ không phải thiết bị xếp hàng rời rạc.
+- **Kết cấu + an toàn**: sàn thao tác, cầu thang, lan can, khung đỡ,
+  vùng cấm/vùng bảo trì tô mờ. Giá trị training/FAT: chỉ ra vị trí đứng
+  thao tác, điểm LOTO, khoảng hở bảo trì; chi phí hình học thấp (hộp/thanh).
+
+### 10.2 Parametric thật và ngân sách scene
+
+- **Parametric theo tham số** (size/power/type/tốc độ/điện áp/kiểu lắp/
+  vật liệu/màu) sinh GLB bằng Blender headless từ `parts.json` mở rộng:
+  một script cho cả họ, option đổi số là hình đổi đúng tỉ lệ (băng tải dài
+  12 m khác hẳn 40 m, silo 500 t khác 5.000 t). **Biến thể dựng sẵn** chỉ
+  hợp khi tổ hợp option ít và hình học không đổi theo số. Đề xuất lai:
+  parametric cho họ mà size là bản chất (conveyor, silo, tank, duct),
+  dựng sẵn cho họ hình phức tạp ít biến thể (kiln, crusher).
+- **Cache theo hash tham số**: khóa = element id + version + bộ option đã
+  chuẩn hóa; sinh một lần, pin sha256 bản sinh vào project; máy khác mở
+  project dùng GLB đã pin, không cần Blender. Giới hạn tổ hợp bằng dải
+  option rời rạc (size theo bước chuẩn) để cache không phình vô hạn.
+- **LOD + instancing**: element có 2–3 mức chi tiết; scene hàng trăm
+  consumer dùng instancing cho element lặp và LOD xa cho element nhỏ.
+  Ngân sách đề xuất theo cấp máy: tablet/rig yếu ≤ 300k tam giác vẽ,
+  máy trạm ≤ 1M (trần validator hiện tại); vượt ngân sách thì cảnh báo
+  kèm gợi ý hạ LOD, không lặng lẽ vẽ chậm. Số này là đề xuất, phải đo
+  GPU thật trước khi chốt.
+
+### 10.3 Thư viện behavior template theo role
+
+Mỗi họ element kèm behavior template khai theo **hợp đồng role**: role,
+kiểu, đơn vị kỳ vọng, scale mặc định, tốc độ hiển thị chuẩn hóa theo loại
+máy (motor 360–720 °/s, rotor crusher 540, băng tải 360, kiln 30–60 —
+lò quay thật ~1–4 rpm nên hiển thị nhanh hơn thật có ghi rõ). Template đề
+xuất ngoài rotate/valve/level đã có:
+
+- **Flow animation**: hạt/dòng vật liệu chạy trong máng/ống/băng tải khi
+  thiết bị upstream chạy — minh họa dòng công nghệ cho training, tắt
+  được, không suy ra lưu lượng thật nếu không có tag lưu lượng.
+- **Màu theo nhiệt độ/trạng thái**: thang màu cho kiln/cooler/bearing
+  theo tag nhiệt, có legend + đơn vị; quá ngưỡng đổi màu + hotspot.
+- **Rung khi fault/quá tải**: dịch chuyển nhỏ tần số cao khi alarm dòng
+  cao — chỉ minh họa, biên độ cố định, không phải đo rung thật.
+- **Mức đầy + dự báo**: silo hiện mức + vệt mức cao nhất trong ca, nhãn
+  tấn ước tính nếu khai dung tích (ghi rõ ước tính).
+- Mọi behavior template ghi nhãn **minh họa** trong Help/twin.yaml;
+  không behavior nào là bằng chứng FAT, twin read-only giữ nguyên.
+
+### 10.4 Động cơ gợi ý sâu
+
+- **Nguồn vào**: consumer list, equipment list, IO list, topology, C&E,
+  datasheet Excel/PDF (trích bảng có kiểm chứng, không tin PDF mù).
+  Consumer list là nguồn mạnh cho motor: power + type khởi động quyết
+  định element motor DOL/VFD/soft-start và size; IO list quyết behavior.
+- **Từ điển tên VI/EN/DE + pattern tag học theo dự án**: quy ước đặt tên
+  mỗi nhà máy một kiểu (`CR01_RUN_FB`, `MTR_..._RUN`, tiếng Đức
+  `LAUF`/`STOERUNG`). Khi user sửa một gợi ý, VCS đề xuất ghi thành luật
+  local trong project ("hậu tố `_FB` = feedback") để lần sau gợi ý đúng
+  hơn; luật lưu trong project, không gửi đi đâu, user xem/xóa được.
+  Đánh đổi: học luật sai thì gợi ý sai hệ thống — luật phải hiện rõ và
+  chỉ áp dụng khi user duyệt luật đó.
+- **Ba tầng tin cậy**: chắc (khớp model + role + đơn vị + power), gợi ý
+  (khớp một phần, có bằng chứng), chưa rõ (chỉ khớp tên). Duyệt hàng
+  loạt chỉ mở cho tầng chắc; tầng chưa rõ bắt duyệt từng dòng. Trước khi
+  ghi hiện **diff** toàn bộ mapping/behavior sẽ thêm/sửa/xóa.
+- **Phát hiện thiếu/thừa**: consumer không có element, element không có
+  tín hiệu nào, hai thiết bị map trùng một node, tag feedback chưa map
+  trong khi tag lệnh đã map — báo thành danh sách việc, không tự sửa.
+
+### 10.5 Lắp scene tự động và template dây chuyền
+
+- Bố trí từ topology: trái → phải theo dòng công nghệ, hàng theo nhóm
+  (nghiền liệu, lò, nghiền xi), khoảng cách theo size + clearance bảo
+  trì, kiểm va chạm bounding-box và báo chỗ chồng lấn.
+- **Mặt bằng 2D kéo thả trước, nâng 3D sau**: user quen mặt bằng nhà máy
+  hơn xoay 3D; 2D chốt vị trí/hướng, 3D tự dựng theo element + option.
+- **Template nguyên dây chuyền**: crusher line (đã có spike), nghiền
+  liệu, lò nung + cooler, nghiền xi, đóng bao — user chọn template,
+  VCS gợi ý mapping thiết bị dự án vào từng vị trí template, user sửa
+  tiếp. Đây là đường demo/training nhanh nhất và là bài kiểm thật cho
+  động cơ gợi ý.
+
+### 10.6 Nhập model ngoài của hãng/khách
+
+STEP/IFC/FBX/GLB từ hãng hoặc khách → pipeline chuyển đổi (Blender
+headless) + giảm đa giác theo ngân sách + kiểm pivot/trục/ngân sách +
+gắn behavior template theo role. Ranh giới cứng: model khách không rời
+máy, không đưa vào thư viện chuẩn, provenance ghi nguồn; model hãng có
+bản quyền thì chỉ dùng trong project được cấp quyền. Model nhập không
+qua được kiểm pivot thì gắn behavior quay là sai trục — phải báo và cho
+user đặt pivot tay trong studio, không đoán.
+
+### 10.7 Quản trị thư viện và kiểm định element
+
+- Pack element: version + pin sha256 + chữ ký nguồn; cập nhật element
+  thì mapping cũ **migrate có báo cáo** (node đổi tên/mất node thì liệt
+  kê, không lặng lẽ bỏ mapping).
+- Element tùy biến: user clone element chuẩn + sửa option/hình trong
+  studio, lưu vào thư viện project; element chuẩn không sửa trực tiếp.
+- **Gate cho từng element** như gate code: golden render 3 góc, check
+  pivot/khe hở/ngân sách, behavior test theo role mẫu, preview đúng
+  option biên (size min/max). Tiêu chí nhận vào thư viện chuẩn: qua gate
+  + có họ/role rõ + không trùng element đã có + provenance sạch.
+
+### 10.8 AI hỗ trợ có kiểm soát
+
+Sinh element **nháp** từ ảnh/datasheet/kích thước: AI viết script Blender
+theo `parts.json`, vòng render → tự phê bình lỗi nặng nhất → sửa, người
+duyệt mới vào thư viện project; không tự đưa vào thư viện chuẩn, ghi
+provenance (nguồn ảnh/số đo, ai duyệt). Cách này đã chứng minh ở spike
+crusher; rủi ro là hình trông hợp lý mà sai tỉ lệ — bắt buộc có ít nhất
+một kích thước thật và kiểm khe hở bằng số như spike.
+
+### 10.9 Giá trị training/FAT
+
+Kịch bản lỗi nhìn thấy trên 3D: kẹt băng tải (dòng vật liệu dừng + alarm
+pull-cord), quá tải crusher (dòng cao + rung minh họa), silo mức cao
+(hotspot + dừng cấp liệu theo C&E), mất feedback chạy. Liên kết hai
+chiều twin ↔ faceplate/C&E/alarm đã có từ M6.6; thêm bookmark góc nhìn
+theo bài học tutorial để học viên mở đúng cảnh của chương. Ranh giới:
+mọi thao tác điều khiển vẫn qua faceplate/HMI, 3D chỉ quan sát.
+
+## 11. MVP, chỉ số thành công, rủi ro và câu hỏi thảo luận sâu
+
+**MVP cắt lát dọc nhỏ nhất** (đề xuất): 10 element họ crusher/conveyor/
+motor/feeder/silo/fan/valve + gợi ý mapping từ một consumer list mẫu +
+IO list crusher + duyệt hàng loạt tầng chắc + lắp scene từ topology
+crusher. Chứng minh trọn vòng: import danh sách → gợi ý → duyệt → twin
+chuyển động, trước khi mở rộng catalog.
+
+**Chỉ số đo được**: thời gian từ import tới twin chạy cho một dây chuyền
+(mục tiêu đề xuất < 30 phút duyệt), tỉ lệ gợi ý tầng chắc đúng không cần
+sửa (mục tiêu > 90% trên mẫu), số thiết bị chưa map còn lại, FPS scene
+200 consumer trên tablet thật, ngân sách tam giác/byte mỗi element.
+
+**Rủi ro chính + giảm thiểu**:
+
+- Gợi ý sai hàng loạt được duyệt ẩu → ba tầng tin cậy + diff trước ghi +
+  tầng chưa rõ bắt duyệt từng dòng.
+- Thư viện phình tổ hợp option → parametric + cache hash + dải option
+  rời rạc; element không ai dùng thì loại khỏi catalog chuẩn.
+- Scene lớn chậm trên rig/tablet → LOD/instancing/ngân sách theo cấp
+  máy, đo GPU thật sớm ở M7.0/M7.3.
+- Model đẹp mà sai kỹ thuật (pivot, chiều quay, role) → gate element +
+  hợp đồng role + nhãn minh họa, không tuyên bố FAT.
+- Consumer list mỗi công ty một mẫu → import có bước map cột do user
+  duyệt, lưu mẫu map theo nguồn.
+
+**Câu hỏi để thảo luận sâu với anh Tiến**:
+
+1. Ưu tiên họ thiết bị nào trước: dây chuyền xi măng trọn tuyến hay
+   consumer điện (motor/MCC) vì consumer list sẵn có nhất?
+2. Parametric sinh GLB theo option hay biến thể dựng sẵn, hay lai như
+   đề xuất mục 10.2? Blender sinh tại máy user hay đóng gói sẵn?
+3. Consumer list chuẩn của công ty anh gồm cột nào, mẫu file thật (ẩn
+   danh) để thiết kế import + gợi ý đúng dữ liệu thật?
+4. Mức tự động chấp nhận được: duyệt hàng loạt tầng chắc một chạm, hay
+   luôn duyệt từng thiết bị?
+5. Thư viện element phân phối kèm VCS hay pack riêng theo khách/ngành;
+   element do khách đóng góp xử lý bản quyền thế nào?
+6. Ngân sách scene mục tiêu: bao nhiêu consumer trên một màn twin, máy
+   đích yếu nhất là gì (tablet/rig/máy trạm)?
