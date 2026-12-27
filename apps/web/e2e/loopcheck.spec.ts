@@ -1,5 +1,5 @@
 // E2E GP4 P6.3.10: F5 loop-check tablet (crusher thật, fixture
-// tổng hợp X-009) → sinh checklist 63 dòng/2 UNBOUND → phiên +
+// tổng hợp X-009) → sinh checklist 63 dòng/0 UNBOUND → phiên +
 // baseline → nhập điểm kiểm CT01 pass → lệch fail + punch → bulk
 // tick+confirm → báo cáo loopcheck → axe 0 serious/critical.
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -128,12 +128,12 @@ test('GP4 F5 loop-check tablet: sinh → phiên → điểm kiểm → fail/punc
   await page.goto(`${BASE}/p/crusher-sequence/fat/loopcheck`);
   await expect(page.getByTestId('loop-generate-preview')).toBeVisible();
 
-  // Sinh checklist: preview 63 dòng/2 UNBOUND rồi commit.
+  // Sinh checklist: preview 63 dòng/0 UNBOUND (AF01 scaling % đã khai) rồi commit.
   await page.getByTestId('loop-generate-id').fill('LOOP-E2E');
   await page.getByTestId('loop-generate-title').fill('Loop check crusher e2e');
   await page.getByTestId('loop-generate-preview').click();
   await expect(page.locator('body')).toContainText('63', { timeout: 30_000 });
-  await expect(page.locator('body')).toContainText('UNBOUND');
+  await expect(page.locator('body')).toContainText('0 UNBOUND');
   await page.getByTestId('loop-generate-commit').click();
   await expect(page.getByTestId('loop-procedure-select')).toHaveValue('LOOP-E2E', {
     timeout: 30_000,

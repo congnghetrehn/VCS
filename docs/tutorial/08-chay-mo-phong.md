@@ -244,6 +244,7 @@ thái ban đầu? Trace sống sẽ bị xóa trục thời gian." — bấm đ�
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
+| Bỏ permissive/ESTOP rồi Bước 30 lần mà `AF01_RUN_FB` vẫn TRUE | Seal FB_Motor đã nhả (`AF01_RUN_CMD` tắt ngay) nhưng biến tần AF01 giảm tốc theo decel 10 s: sau 30 bước (3 s) tốc độ còn khoảng 70% > ngưỡng RUN_FB 2% | Kiểm `AF01_RUN_CMD` FALSE và `AF01_SPEED_FB` đang giảm (raw 0–27648, eng 0–100 % ở cột Eng); Bước thêm quá 10 s sim từ lúc dừng thì RUN_FB tắt — còn TRUE sau đó mới là lỗi thật |
 | Ghi START xong Bước mãi RUN_FB không lên | Permissive chưa đóng (ESTOP/STOP FALSE), sai thứ tự chuỗi, hoặc START đã TRUE từ trước nên không có cạnh lên mới | Kiểm sáu tag permissive TRUE; ghi START về FALSE, Bước 1, ghi TRUE lại; kiểm FAULT của máy và RUN_FB hạ nguồn |
 | BC03/BC02/BC01 không khởi động sau khi chạy tự do lâu | Zero-speed TON 10 s đã khóa băng đứng yên | Reset mô phỏng, đi lại bằng Bước như chương; đây là logic thật của FB_Delay, không phải lỗi giao diện |
 | Tag đã thêm trong Watch biến mất | Tải lại trang khi bố cục **Chưa lưu** | Thêm lại tag, hoặc Lưu bố cục để sinh `run/layouts.yaml`; ghi nhớ trạng thái lưu trên màn hình |

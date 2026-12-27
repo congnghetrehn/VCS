@@ -8,6 +8,7 @@
 // nghĩa phải sửa cả lõi + file này + test hai phía.
 import {
   TWIN_ALARM_BLINK_DEFAULT_COLOR,
+  type Scaling,
   type TagValue,
   type TwinBehaviorDef,
   type TwinNodeState,
@@ -106,6 +107,41 @@ export function formatTwinValue(value: TagValue | undefined, unit?: string): str
           : value.toFixed(2)
         : value;
   return unit !== undefined && unit !== '-' ? `${text} ${unit}` : text;
+}
+
+/**
+ * Giá trị tag cấp cho twin là giá trị KỸ THUẬT (eng) theo unit khai
+ * trong behavior/node — cùng hợp đồng đầu vào của lõi
+ * packages/twin evaluateTwinBehaviors. Run store giữ raw TagDB
+ * (vd AF01_SPEED_FB raw 9527 = 34,46%), nên tag có scaling phải
+ * raw→eng tại biên cấp dữ liệu này (cùng công thức Watch/plant
+ * adapter, không clamp eng); tag không scaling/Bool/chuỗi giữ
+ * nguyên. Thiếu bước này label hiện raw như % và rotate theo tag
+ * vượt trần 3600°/s bị cô lập TWN-W004 (hotfix 2026-12-27).
+ */
+export function twinEngTagValues(
+  defs: readonly { name: string; scaling?: Scaling }[],
+  values: readonly (TagValue | undefined)[],
+  boundTags: ReadonlySet<string>,
+): Map<string, TagValue> {
+  const out = new Map<string, TagValue>();
+  defs.forEach((def, i) => {
+    const value = values[i];
+    if (!boundTags.has(def.name) || value === undefined) return;
+    if (def.scaling !== undefined && typeof value === 'number') {
+      const s = def.scaling;
+      const span = s.rawMax - s.rawMin;
+      out.set(
+        def.name,
+        span === 0
+          ? s.engMin
+          : s.engMin + ((value - s.rawMin) / span) * (s.engMax - s.engMin),
+      );
+    } else {
+      out.set(def.name, value);
+    }
+  });
+  return out;
 }
 
 export function resolveTwinLabel(

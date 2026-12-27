@@ -185,19 +185,20 @@ kiểm chứng → **FAT/gói (chương 16–18)**.
    ```
 
    Số phải thấy trên crusher mẫu: dòng chốt preview
-   `Preview LOOP-CRUSHER-TRAINING: 63 dòng loop, 2 UNBOUND, 0 tag không sinh (chưa ghi file)`,
-   lệnh ghi thật in `Đã sinh LOOP-CRUSHER-TRAINING v1 loopcheck (63 bước loop, 2 UNBOUND) → fat/procedures/LOOP-CRUSHER-TRAINING.yaml`,
-   validate exit 0 với `(63 bước, hash 491782401935…)`. Trước các
+   `Preview LOOP-CRUSHER-TRAINING: 63 dòng loop, 0 UNBOUND, 0 tag không sinh (chưa ghi file)`,
+   lệnh ghi thật in `Đã sinh LOOP-CRUSHER-TRAINING v1 loopcheck (63 bước loop, 0 UNBOUND) → fat/procedures/LOOP-CRUSHER-TRAINING.yaml`,
+   validate exit 0 với `(63 bước, hash 1311b7816c36…)`. Trước các
    dòng chốt là loạt cảnh báo đúng thiết kế: `LOOP-W001` thiếu
    tủ/module/kênh/terminal (để trống tường minh, bổ sung qua
    import Excel ở khối **Import Excel bổ sung
    tủ/module/kênh/terminal**), `LOOP-W003` thiếu polarity (kỳ
    vọng tính theo NO, giả định lộ rõ — phải xác nhận NO/NC trước
-   nghiệm thu thật), và 2 dòng `LOOP-W002` AO thiếu scaling nên
-   UNBOUND. 63 dòng là 63 tag của crusher; 2 UNBOUND không phải
-   lỗi sinh checklist mà là dữ liệu thiếu bị lộ ra — ghi vào
-   checklist giấy của bạn: "loop-check 63 dòng, 2 UNBOUND chờ
-   scaling". Đừng ghi kết quả loop-check trong chương này; phiên
+   nghiệm thu thật). Không còn dòng `LOOP-W002` nào: hai tag
+   analog AF01_SPEED_FB/REF đã khai scaling raw 0–27648 → eng
+   0–100 % trong `tags/tags.yaml` (trước hotfix 2026-12-27 hai
+   dòng này UNBOUND thiếu scaling). 63 dòng là 63 tag của
+   crusher, 0 UNBOUND — ghi vào checklist giấy của bạn:
+   "loop-check 63 dòng, 0 UNBOUND". Đừng ghi kết quả loop-check trong chương này; phiên
    loop-check chạy như phiên FAT ở chương 17 khi đã có baseline.
 
    ![Màn Loop-check / SAT (F5): khối Sinh checklist với Id, Tiêu đề, Loại procedure, nút Xem trước sinh và Ghi procedure; khối Import Excel bổ sung tủ/module/kênh/terminal; khối chọn procedure loopcheck/sat và baseline](assets/ch16/fat-loopcheck.png)
@@ -238,15 +239,15 @@ kiểm chứng → **FAT/gói (chương 16–18)**.
    ```
 
    Số phải thấy khi bạn làm đúng bước 1–5 trên crusher mẫu:
-   create exit 0 in `baseline FAT-TRAINING-01 đã tạo+khóa · gate pass · 32 tệp · definition 65fd64cc77552052…`;
+   create exit 0 in `baseline FAT-TRAINING-01 đã tạo+khóa · gate pass · 32 tệp · definition 1f88e81c47ccf990…`;
    list in một dòng nhãn `FAT-TRAINING-01 … gate=pass
-   hash=65fd64cc7755 … khóa [hiện hành]` và `dirty: clean
+   hash=1f88e81c47cc … khóa [hiện hành]` và `dirty: clean
    (baseline FAT-TRAINING-01)`; show liệt kê đủ 32 tệp định nghĩa
    kèm hash từng file — hai dòng đầu phải là
    `fat/procedures/FAT-CRUSHER-TRAINING.yaml ff647a972341` và
-   `fat/procedures/LOOP-CRUSHER-TRAINING.yaml 491782401935`, khớp
+   `fat/procedures/LOOP-CRUSHER-TRAINING.yaml 1311b7816c36`, khớp
    hash validate bước 2 và bước 4; dirty exit 0 in `sạch: khớp
-   baseline FAT-TRAINING-01 (65fd64cc77552052…)`. Trước khi có
+   baseline FAT-TRAINING-01 (1f88e81c47ccf990…)`. Trước khi có
    baseline, chính lệnh dirty này exit 2 với `VF-W008: chưa có
    baseline hiện hành` — exit 2 ở đây là "chưa sẵn sàng", không
    phải chương trình hỏng. Trên giao diện, cùng việc này nằm ở
@@ -264,7 +265,7 @@ kiểm chứng → **FAT/gói (chương 16–18)**.
    Openness, không bằng nhãn tự khai.
 
 7. Rà waiver và việc còn mở trước khi mở phiên. Mở checklist
-   giấy: tick procedure validate exit 0, loop-check 63 dòng/2
+   giấy: tick procedure validate exit 0, loop-check 63 dòng/0
    UNBOUND, gate pass, baseline `FAT-TRAINING-01` khóa + dirty
    sạch. Phần waiver: crusher mẫu mang sẵn 30 warning Problems
    (0 error) mà chủ sản phẩm đã quyết giữ allowlist — đó là dạng
@@ -283,16 +284,16 @@ kiểm chứng → **FAT/gói (chương 16–18)**.
 |---|---|
 | `vcs fat procedure validate` | exit 0, `FAT-CRUSHER-TRAINING v1 fat … (6 bước, hash ff647a972341…)` |
 | Thêm `requirement: [CE-001]` khi chưa có requirements | exit 2, `FAT-E004` requirement treo |
-| `vcs loopcheck generate --preview` | `63 dòng loop, 2 UNBOUND, 0 tag không sinh`, cảnh báo `LOOP-W001/W002/W003` |
-| `vcs loopcheck validate` | exit 0, `(63 bước, hash 491782401935…)` |
+| `vcs loopcheck generate --preview` | `63 dòng loop, 0 UNBOUND, 0 tag không sinh`, cảnh báo `LOOP-W001/W003` |
+| `vcs loopcheck validate` | exit 0, `(63 bước, hash 1311b7816c36…)` |
 | Tạo baseline trước gate | exit 2, `VF-E018` chưa có gate run |
 | `vcs verify gate` | exit 0, `gate: pass (mode warn)` |
-| `vcs baseline create` | exit 0, `đã tạo+khóa · gate pass · 32 tệp · definition 65fd64cc77552052…` |
+| `vcs baseline create` | exit 0, `đã tạo+khóa · gate pass · 32 tệp · definition 1f88e81c47ccf990…` |
 | `vcs baseline dirty` sau khóa | exit 0, `sạch: khớp baseline FAT-TRAINING-01` |
 | Màn Quy trình FAT | 2 procedure: 6 bước + 63 bước, hash khớp CLI |
 | Thanh trạng thái | `Baseline: FAT-TRAINING-01 (clean)`, Problems 0 error · 30 warning |
 
-Hash definition `65fd64cc…` chỉ khớp khi cây định nghĩa của bạn
+Hash definition `1f88e81c…` chỉ khớp khi cây định nghĩa của bạn
 giống hệt bài học: procedure fixture nguyên bản + loop-check sinh
 với đúng id/tiêu đề bước 4 + không sửa file nào khác. Lệch hash mà
 mọi lệnh vẫn exit 0 thường nghĩa là bạn đã sửa/thêm file — dùng
@@ -304,8 +305,8 @@ luận hash "sai".
 - [ ] `pnpm vcs fat procedure validate <bản-sao> FAT-CRUSHER-TRAINING`
   exit 0, 6 bước, hash `ff647a972341…`; bạn giải thích được vì
   sao gắn `requirement: [CE-001]` lúc này bị `FAT-E004`.
-- [ ] Loop-check sinh được 63 dòng, 2 UNBOUND; bạn chỉ được dòng
-  UNBOUND thiếu scaling (`LOOP-W002`) khác cảnh báo thiếu
+- [ ] Loop-check sinh được 63 dòng, 0 UNBOUND; bạn giải thích
+  được vì sao AI/AO thiếu scaling sẽ UNBOUND (`LOOP-W002`) khác cảnh báo thiếu
   tủ/polarity (`LOOP-W001`/`LOOP-W003`) ở chỗ nào.
 - [ ] Gate pass chạy **trước** baseline, baseline
   `FAT-TRAINING-01` đã khóa 32 tệp, `vcs baseline dirty` exit 0
@@ -321,10 +322,10 @@ luận hash "sai".
 | Validate đỏ `FAT-E001` id không khớp tên file | Đổi tên file khi chép, hoặc sửa `id` trong YAML | Tên file phải là `fat/procedures/FAT-CRUSHER-TRAINING.yaml` khớp `id: FAT-CRUSHER-TRAINING`; sửa một trong hai cho khớp |
 | Validate đỏ `FAT-E004` requirement treo | Gắn requirement khi dự án chưa có `tests/requirements.yaml` | Bỏ dòng requirement như fixture, hoặc khai requirements thật trước (chương truy vết); không sửa validator cho qua |
 | Màn Quy trình FAT trống, ghi chưa có quy trình nào | Đang mở mẫu gốc thay vì bản sao, hoặc procedure chép sai thư mục | Kiểm tên dự án trên thanh trên; file phải nằm ở `fat/procedures/` trong bản sao đang serve |
-| Loop-check ra khác 63 dòng/2 UNBOUND | Tag/equipment của bản sao đã bị sửa ở chương trước, hoặc sinh trên dự án khác | Đối chiếu Problems và số tag; muốn về số bài học thì làm lại trên bản sao sạch từ mẫu |
+| Loop-check ra khác 63 dòng/0 UNBOUND | Tag/equipment của bản sao đã bị sửa ở chương trước, hoặc sinh trên dự án khác | Đối chiếu Problems và số tag; muốn về số bài học thì làm lại trên bản sao sạch từ mẫu |
 | Baseline create exit 2 `VF-E018` | Chưa chạy gate, gate fail block, hoặc đã sửa file sau gate | Chạy `pnpm vcs verify gate <bản-sao>` ngay trước create, không sửa file ở giữa; gate đỏ thì sửa nguyên nhân gốc |
 | `baseline dirty` exit 2 sau khi đã khóa | Có file định nghĩa bị sửa/thêm/xóa so baseline | `pnpm vcs baseline list` xem tệp lệch, hoàn tác sửa đổi ngoài ý muốn; sửa có chủ đích thì chạy lại gate + tạo baseline nhãn mới, không sửa baseline đã khóa |
-| Hash definition khác `65fd64cc…` nhưng mọi lệnh xanh | Cây định nghĩa khác bài học (tiêu đề loop-check khác, file thừa) | So `vcs baseline show` từng file với bảng Kết quả phải thấy; hash khác là dấu vết trung thực, không phải lỗi cần "sửa cho khớp" |
+| Hash definition khác `1f88e81c…` nhưng mọi lệnh xanh | Cây định nghĩa khác bài học (tiêu đề loop-check khác, file thừa) | So `vcs baseline show` từng file với bảng Kết quả phải thấy; hash khác là dấu vết trung thực, không phải lỗi cần "sửa cho khớp" |
 
 ## Vì sao bước này tồn tại
 
@@ -357,7 +358,7 @@ procedure khác `ff647a972341…`; dirty exit 2 báo cây lệch baseline
 `FAT-TRAINING-01` với tệp procedure trong danh sách lệch — phiên
 FAT gắn baseline này sẽ bị cờ vô hiệu và chặn ghi kết quả tới khi
 hoàn tác. Hoàn tác xong dirty exit 0 sạch. (2) Preview SAT cho
-cùng 63 dòng, 2 UNBOUND vì cùng nguồn tag/equipment, chỉ khác
+cùng 63 dòng, 0 UNBOUND vì cùng nguồn tag/equipment, chỉ khác
 `kind` của procedure; preview không ghi file nên cây vẫn sạch,
 ghi thật thêm file vào `fat/procedures/` làm cây lệch baseline đã
 khóa — muốn dùng bản SAT phải gate + baseline mới. (3) Waiver

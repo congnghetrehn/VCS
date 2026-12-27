@@ -18,6 +18,7 @@ import {
   resolveTwinLabel,
   twinCatalogMatches,
   twinCloneLocalTransform,
+  twinEngTagValues,
   twinComposeTransform,
   twinNodeLive,
   twinQuaternionFromEulerDeg,
@@ -375,5 +376,54 @@ describe('P6.6.4 mirror rotate enableTag/scale (cùng tính tay lõi)', () => {
       { simTimeMs: 0, speedDegPerSec: 540 },
       { simTimeMs: 2000, speedDegPerSec: 0 },
     ]);
+  });
+});
+
+describe('twinEngTagValues — raw TagDB → eng cho twin (hotfix AF01 2026-12-27)', () => {
+  it('AF01 raw 9527 → 34,46%; 27648 → 100%; CT01 raw → A; Bool/không scaling giữ nguyên', () => {
+    // Tính tay: 9527/27648×100 = 34,458…% (ảnh lỗi hiện "9527%");
+    // CT01 13824/27648×200 = 100 A. Rotate AF01: 34,458×3,6 ≈ 124°/s
+    // trong trần 3600, không cô lập TWN-W004 như raw×3,6 = 34297°/s.
+    const defs = [
+      {
+        name: 'AF01_SPEED_FB',
+        scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 100, unit: '%' },
+      },
+      {
+        name: 'CT01',
+        scaling: { rawMin: 0, rawMax: 27648, engMin: 0, engMax: 200, unit: 'A' },
+      },
+      { name: 'AF01_RUN_FB' },
+      { name: 'SPEED_RPM' },
+      { name: 'UNBOUND_TAG' },
+    ];
+    const out = twinEngTagValues(
+      defs,
+      [9527, 13824, true, 1450, 999],
+      new Set(['AF01_SPEED_FB', 'CT01', 'AF01_RUN_FB', 'SPEED_RPM']),
+    );
+    expect(out.get('AF01_SPEED_FB')).toBeCloseTo((9527 / 27648) * 100, 9);
+    expect(out.get('CT01')).toBe(100);
+    expect(out.get('AF01_RUN_FB')).toBe(true);
+    expect(out.get('SPEED_RPM')).toBe(1450);
+    expect(out.has('UNBOUND_TAG')).toBe(false);
+    const full = twinEngTagValues(defs, [27648, 0, false, 0, 0], new Set(['AF01_SPEED_FB']));
+    expect(full.get('AF01_SPEED_FB')).toBe(100);
+    // Label + rotate trên giá trị eng: không problem, text trong 0..100%.
+    const evaluated = evaluateTwinBehaviors(
+      [
+        {
+          id: 'lab', kind: 'label' as const, node: 'AF01_MOTOR',
+          tag: 'AF01_SPEED_FB', unit: '%', template: 'AF01 {value}',
+        },
+        {
+          id: 'rot', kind: 'rotate' as const, node: 'AF01_ROLLER', axis: 'z' as const,
+          tag: 'AF01_SPEED_FB', unit: '%', scaleDegPerSecPerUnit: 3.6,
+        },
+      ],
+      { simTimeMs: 1000, tagValues: out, alarmActive: new Set<string>() },
+    );
+    expect(evaluated.results.every((r) => r.problem === undefined)).toBe(true);
+    expect(evaluated.results[0]?.text).toBe('AF01 34.458 %');
   });
 });

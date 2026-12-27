@@ -252,6 +252,7 @@
 - [96. Gói đóng M6 ĐÃ KÝ (2026-12-26 01:23 +07, waiver Electron + gap ghi rõ)](#96-gói-đóng-m6-đã-ký-2026-12-26-0123-07-waiver-electron--gap-ghi-rõ)
 - [97. P6.6.4 Crusher twin Blender + rotate enableTag/scale + gợi ý behavior draft (2026-12-27, implementer xong local, chờ gate độc lập)](#97-p664-crusher-twin-blender--rotate-enabletagscale--gợi-ý-behavior-draft-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 - [98. P6.7.4 UX legacy đợt 1 — nav Tabs + Import 5 bước + Tags + C&E (2026-12-27, implementer xong local, chờ gate độc lập)](#98-p674-ux-legacy-đợt-1--nav-tabs--import-5-bước--tags--ce-2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
+- [99. Hotfix AF01 speed scale — twin đọc raw như % (2026-12-27, implementer xong local, chờ gate độc lập)](#99-hotfix-af01-speed-scale--twin-đọc-raw-như--2026-12-27-implementer-xong-local-chờ-gate-độc-lập)
 
 > **AI đọc file này đầu mỗi phiên và cập nhật cuối mỗi phiên.** Chủ sản phẩm kiểm tra và ký ở mục "Ký duyệt milestone". Giữ ngắn: tối đa ~150 dòng; lịch sử chi tiết nằm ở git và `docs/acceptance/`.
 
@@ -10261,3 +10262,67 @@ nav + focus về BODY (hành vi route cũ, không chặn đợt 1): mở
 OQ-709 để đợt 2 xử lý, không sửa trong fixer này. **CHƯA CHẠY:**
 delta gate độc lập sau fixer + CI/Windows dispatch (coordinator),
 kit training đóng lại bản mới, đợt 2 legacy, sửa OQ-708/OQ-709.
+
+## 99. Hotfix AF01 speed scale — twin đọc raw như % (2026-12-27, implementer xong local, chờ gate độc lập)
+
+Anh Tiến xác nhận nguyên văn 2026-12-27 16:34 +07: "Xác nhận tiếp
+tục hotfix AF01 trên branch hotfix/af01-speed-scale base d1d97971:
+implement + test + docs + gate độc lập + push/PR/merge develop khi
+CI xanh, bất chấp cảnh báo rủi ro thực thi, không chạm main".
+Implementer làm implement+test+docs+commit local; gate/push/PR/merge
+coordinator lo sau. Gốc lỗi (ảnh twin crusher chạy chuỗi, label
+AF01 9527%, rotate AF01 cô lập vượt trần 3600°/s): TagDB/PLC giữ
+**raw S7 0..27648** (OB1.scl `AF01_SPEED_REF := 27648` = 100%,
+plant adapter motor_vfd resolve dải % theo role unit), nhưng
+`AF01_SPEED_FB`/`AF01_SPEED_REF` trong tags.yaml không khai
+scaling/unit và TwinView cấp **raw** cho behavior/label vốn khai
+unit % + scale 3,6 (P6.6.4, docs/STATE.md/§97) — raw 9527 hiện
+"9527%", raw×3,6 vượt trần nên cô lập `TWN-W004`. Label CT01 (A)
+cũng đọc raw dù tag có scaling.
+
+Phương án chọn — sửa tại nguồn, không vá scale twin theo raw
+(360/27648) vì vá đó giữ label/unit sai và để mọi behavior analog
+khác (translate/tankLevel/stateRule/label) tiếp tục đọc raw:
+(1) tags.yaml khai scaling raw 0..27648 → eng 0..100 unit "%" cho
+cả AF01_SPEED_FB (AI) lẫn AF01_SPEED_REF (AO) — plant adapter vốn
+đã resolve đúng dải này theo role unit % nên ngữ nghĩa mô phỏng,
+baseline hash và Problems golden kỳ vọng không đổi (gate kiểm
+lại); Watch/faceplate từ nay hiện eng % đúng thang thay vì raw không
+đơn vị; loopcheck crusher hết 2 UNBOUND thiếu scaling chính là
+hai tag AF01 này (63 dòng/0 UNBOUND, hết LOOP-W002, hash
+procedure tutorial chương 16 đổi 491782401935… → 1311b7816c36…,
+baseline definition bài học 65fd64cc… → 1f88e81c… — đo lại chạy
+thật trên bản sao, tutorial chương 16/phụ lục F cập nhật), catalog twin có unit % nên gợi ý behavior
+draft cho motor_vfd đề xuất scale 3,6 đúng thay vì scale 1
+"unknownUnitScale". (2) TwinView chuyển raw→eng theo scaling tag
+tại biên cấp dữ liệu (`twinEngTagValues` ở twin-core, cùng công
+thức Watch/plant adapter, không clamp eng; Bool/không scaling giữ
+nguyên) và hợp đồng đầu vào lõi `packages/twin`
+evaluateTwinBehaviors ghi rõ tagValues là giá trị eng theo unit
+khai. Không đổi schema twin/behavior, không mã chẩn đoán mới,
+twin vẫn read-only tuyệt đối.
+
+Seal-in phụ — kết luận ngữ nghĩa mẫu **đúng**, không sửa logic:
+FB_Motor nhả seal ngay khi mất iStopOk/iPermissive (RUN_CMD tắt
+trong vài bước), nhưng AF01_RUN_FB là phản hồi plant
+speedPct > runThresholdPct 2% và VFD decelTimeS mặc định 10 s nên
+sau 30 bước (3 s) tốc độ còn ~70% → RUN_FB vẫn TRUE là decel,
+không phải seal kẹt; bước quá 10 s sim từ lúc dừng thì RUN_FB tắt,
+raw về 0, góc AF01 đứng yên (rotate theo tag tốc độ, không cần
+enableTag — thêm enableTag RUN_FB sẽ đóng băng góc khi tốc độ
+còn <2% lúc ramp, kém trung thực hơn). Tutorial chương 8 bảng sự
+cố + chương 19 bước 1 ghi rõ để người học không kết luận sai.
+
+Test journey hồi quy: `apps/server/src/twin-crusher-journey.test.ts`
+(ProjectSession thật, chuỗi FN01→OP01→BC03→BC02→BC01→CR01→AF01
+đúng thứ tự tutorial, label 0..100% không TWN-W004, góc đổi theo
+sim time, dừng STOP_AF01 → RUN_CMD tắt ngay/RUN_FB còn TRUE lúc
+decel/decel xong tắt + góc đứng yên; đỏ trước sửa ở scaling
+undefined) + unit `twinEngTagValues` (raw 9527 → 34,458%, CT01
+raw → A) + e2e twin crusher journey qua UI/WS (label 9x–100%,
+góc tích lũy tăng, dừng + 130 bước label 0% góc đứng yên). Help
+vi/en twin + tutorial chương 8/16/19 + phụ lục F/G đồng bộ; screenshot
+Help twin-crusher chụp lại ở e2e (sim chưa chạy, label 0% như cũ).
+OQ-710 ghi lỗi/nguyên nhân/kết luận seal-in. **CHƯA CHẠY:** gate
+độc lập FULL + CI/Windows dispatch (coordinator), kit training
+đóng lại bản mới (kit m6-signed cũ hơn bản sửa).

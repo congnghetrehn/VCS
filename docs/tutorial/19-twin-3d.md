@@ -119,7 +119,12 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
    BC02 → BC03 → BIN01 dựng bằng Blender, model synthetic pin
    sha256 trong `twin/twin.yaml`. Cuộn tới panel **Behaviors
    read-only** và đọc các behavior chuyển động: con lăn AF01 quay
-   theo `AF01_SPEED_FB` (%) × scale 3,6; rotor CR01 quay 540°/s
+   theo `AF01_SPEED_FB` (%) × scale 3,6 — tag giữ raw S7
+   0–27648 trong TagDB/PLC (27648 = 100%), scaling trong
+   `tags/tags.yaml` khai eng 0–100 % và twin chuyển raw→eng
+   trước khi tính behavior/label như Watch, nên nhãn AF01 luôn
+   trong thang 0–100 % (thấy số hàng nghìn % là lỗi scale, ghi
+   lại nguyên văn); rotor CR01 quay 540°/s
    hiển thị nhưng chỉ khi `CR01_RUN_FB` bật (`enableTag`); con lăn
    BC01/BC02/BC03 360°/s cổng `RUN_FB` từng băng; cánh quạt FN01
    720°/s cổng `FN01_RUN_FB`; nhãn tốc độ AF01/dòng điện CT01 và
@@ -127,7 +132,12 @@ Mọi bước dưới đây chỉ quan sát; bước duy nhất ghi đĩa là l�
    80% — `levelPct` chưa nối tag nên không đổi theo mô phỏng, đừng
    đọc nó như mức thật. Chạy mô phỏng (chương 8) cho dây chuyền
    khởi động rồi quan sát: máy nào chưa chạy thì bộ phận đó đứng
-   yên đúng `RUN_FB`, AF01 quay nhanh dần theo % tốc độ. Dừng mô
+   yên đúng `RUN_FB`, AF01 quay nhanh dần theo % tốc độ. Khi dừng
+   AF01 bằng `STOP_AF01 = FALSE`, lệnh chạy tắt ngay nhưng
+   `AF01_RUN_FB` còn TRUE trong lúc biến tần giảm tốc 10 s
+   (tốc độ còn trên ngưỡng 2%) — đó là decel của plant model,
+   không phải seal-in kẹt; bước thêm quá 10 s sim thì RUN_FB tắt
+   và nhãn AF01 về 0 %. Dừng mô
    phỏng trước khi sang bước 2. (Ảnh màn này ở Help chủ đề 3D Twin,
    chụp headless swiftshader — không phải GPU thật.)
 
