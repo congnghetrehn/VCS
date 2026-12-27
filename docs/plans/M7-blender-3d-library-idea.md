@@ -47,6 +47,15 @@
   - [14.4 Cách lấy và điền thuộc tính](#144-cách-lấy-và-điền-thuộc-tính)
   - [14.5 Kiểm chéo nhất quán giữa các nguồn](#145-kiểm-chéo-nhất-quán-giữa-các-nguồn)
   - [14.6 Dùng thông tin trên twin và ranh giới trung thực](#146-dùng-thông-tin-trên-twin-và-ranh-giới-trung-thực)
+- [15. Quyết định tầng C đã chốt (2026-12-27)](#15-quyết-định-tầng-c-đã-chốt-2026-12-27)
+  - [15.1 Q1=A — Template theo loại dự án là đơn vị tái sử dụng chính](#151-q1a--template-theo-loại-dự-án-là-đơn-vị-tái-sử-dụng-chính)
+  - [15.2 Q2=A — Parametric lai, sinh phía thư viện, đóng pack](#152-q2a--parametric-lai-sinh-phía-thư-viện-đóng-pack)
+  - [15.3 Q3=A — Duyệt mapping theo tầng tin cậy](#153-q3a--duyệt-mapping-theo-tầng-tin-cậy)
+  - [15.4 Hệ quả bắt buộc kèm theo](#154-hệ-quả-bắt-buộc-kèm-theo)
+  - [15.5 Q4=A — Schema slot/element đóng băng cứng ngay M7.0](#155-q4a--schema-slotelement-đóng-băng-cứng-ngay-m70)
+  - [15.6 Q5=A — Instance dự án lưu diff so với template+version](#156-q5a--instance-dự-án-lưu-diff-so-với-templateversion)
+  - [15.7 Q6=A — Gate kiểm định element bắt buộc](#157-q6a--gate-kiểm-định-element-bắt-buộc)
+  - [15.8 Cơ sở đào sâu kèm quyết định Q4–Q6](#158-cơ-sở-đào-sâu-kèm-quyết-định-q4q6)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -200,6 +209,11 @@ element gần giống.
 
 ## 7. Chia phase dự kiến
 
+> Cập nhật 2026-12-27: Q1=A đã chốt template theo loại dự án là đơn
+> vị tái sử dụng chính (mục 15.1); thứ tự phase dưới đây điều chỉnh
+> theo quyết định đó khi lập plan phase, không dựng catalog element
+> lẻ trước template.
+
 Mỗi phase plan riêng `docs/plans/P7.x.x.md`, quyết định tầng C trình anh
 chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
 
@@ -225,6 +239,9 @@ chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
 
 ## 8. Câu hỏi mở và quyết định tầng C cần thảo luận
 
+> Cập nhật 2026-12-27: câu 2 (parametric) và câu 7 (mức tự động
+> duyệt) đã chốt A ở mục 15.2/15.3; các câu còn lại vẫn mở.
+
 1. Schema element/option/behavior template là tầng C: trường nào bắt
    buộc, version/migration khi schema đổi, element của bên thứ ba khai
    theo schema nào.
@@ -235,7 +252,8 @@ chốt A/B, gate độc lập FULL, Help/tutorial cập nhật cùng PR:
    ký số/nguồn gốc element, bản quyền model khi phân phối cho khách.
 4. Consumer list chuẩn: cột tối thiểu (consumer, power, type, điện áp,
    khởi động), import từ Excel/CSV mẫu nào, đối chiếu consumer ↔
-   equipment khi tên lệch nhau.
+   equipment khi tên lệch nhau. Mẫu thật ẩn danh đã ghi
+   docs/OWNER-INBOX.md/X-014 (anh Tiến cấp sau, cần trước M7.0/M7.1).
 5. Tốc độ hiển thị vs tốc độ thật cho từng họ (trần 3600 °/s, aliasing),
    mặc định theo công suất/số cực hay cố định theo họ.
 6. Ngân sách scene lớn/GPU/tablet: trần instance/tam giác cho dự án thật,
@@ -826,3 +844,102 @@ thiếu, phần thiếu hiện thành danh sách bổ sung dần (mục 14.4).
 - Ranh giới: giá trị mặc định/ước lượng **không phải bằng chứng FAT**;
   báo cáo FAT chỉ trích thuộc tính có provenance đo thật/datasheet/list
   dự án đã duyệt.
+
+## 15. Quyết định tầng C đã chốt (2026-12-27)
+
+Anh Tiến chốt nguyên văn ngày 2026-12-27 21:29 +07: "Chốt A hết
+Q1–Q3, ghi vào plan M7" và 21:35 +07: "Chốt A hết Q4–Q6, ghi vào
+plan M7". Sáu quyết định dưới đây là **đã chốt** và
+thay thế các đề xuất tương ứng ở mục 7, 8 và 11 khi mâu thuẫn; phần
+còn lại của tài liệu vẫn là idea/đề xuất chưa duyệt triển khai, chờ
+thảo luận sâu và plan phase riêng.
+
+### 15.1 Q1=A — Template theo loại dự án là đơn vị tái sử dụng chính
+
+- Template dây chuyền theo loại dự án của công ty (crusher, clinker
+  cooler, prepolSC, quadropol...) là đơn vị tái sử dụng chính của M7.
+- Element thư viện là vật liệu dựng template, không triển khai catalog
+  element lẻ trước rồi mới lắp template sau.
+- Giá trị đích: khởi tạo dây chuyền từ template trong vài phút, cấu
+  hình on/off thiết bị theo equipment list thực của dự án, gắn tag tự
+  động theo pattern slot (mục 13).
+
+### 15.2 Q2=A — Parametric lai, sinh phía thư viện, đóng pack
+
+- Cấp kích thước rời rạc dựng sẵn đóng trong pack thư viện là mặc
+  định; vượt ngưỡng méo cho phép mới sinh biến thể bằng Blender ở
+  phía dựng thư viện, qua gate kiểm asset, rồi đóng pack mới.
+- User cuối không cài Blender; kit offline chạy nguyên; mọi GLB tới
+  tay user đều đã qua kiểm asset/validator trước phân phối.
+- Không sinh GLB tại máy user trong runtime M7.
+
+### 15.3 Q3=A — Duyệt mapping theo tầng tin cậy
+
+- Gợi ý tầng chắc (khớp đồng thời tag + role + đơn vị + scaling)
+  được duyệt hàng loạt một chạm, luôn kèm diff trước khi ghi.
+- Tầng chưa rõ và mọi tag lệnh bắt buộc duyệt từng dòng; không duyệt
+  từng thiết bị cho toàn bộ dự án.
+- Nguyên tắc không tự gắn lặng giữ nguyên: ghi twin.yaml chỉ sau xác
+  nhận của engineer, qua etag atomic + audit.
+
+### 15.4 Hệ quả bắt buộc kèm theo
+
+- **Hợp đồng tín hiệu trong schema slot**: bài học hotfix AF01 ngày
+  2026-12-27 (label 9527% vì `AF01_SPEED_FB` mang raw 0..27648 mà
+  twin giả định %; PR #223, STATE §99, OQ-710) — schema slot/element
+  bắt buộc khai raw/eng scaling, đơn vị, dải giá trị và provenance
+  ngay từ đầu. Gợi ý mapping đúng tên nhưng thiếu scaling không được
+  xếp tầng chắc.
+- **Dữ liệu thật để thiết kế schema/import**: mẫu consumer list chuẩn
+  của công ty (ẩn danh) ghi ở docs/OWNER-INBOX.md/X-014, anh Tiến cấp
+  sau; cần trước M7.0/M7.1, phương án tạm là consumer list mẫu tổng
+  hợp crusher.
+- **MVP trọng tâm crusher template trọn vòng**: import
+  consumer/equipment/IO list mẫu → on/off thiết bị theo equipment
+  list → gắn tag tự động → twin chuyển động đúng scale; đo thời gian
+  duyệt và tỉ lệ gợi ý đúng. Chỉ dựng template loại dự án thứ hai sau
+  khi MVP này chứng minh trọn vòng.
+
+### 15.5 Q4=A — Schema slot/element đóng băng cứng ngay M7.0
+
+- Schema slot/element/template đóng băng cứng ngay ở M7.0, có version
+  và migration tường minh khi đổi; không schema mềm sửa dần không
+  version.
+- Mọi thay đổi schema sau đóng băng đi qua migration có test và ghi
+  rõ instance/pack cũ nâng cấp thế nào; không lặng lẽ đổi nghĩa trường.
+
+### 15.6 Q5=A — Instance dự án lưu diff so với template+version
+
+- Instance dự án lưu diff so với template kèm version (override riêng
+  ghi rõ từng mục), không lưu bản sao đầy đủ độc lập.
+- Template cập nhật: dự án nhận diff để duyệt áp dụng, không tự ghi
+  đè override; lệch quá ngưỡng quy định thì fork template con thay vì
+  nhồi override vô hạn.
+
+### 15.7 Q6=A — Gate kiểm định element bắt buộc
+
+- Mọi element vào thư viện chuẩn bắt buộc qua gate kiểm định: pivot/
+  trục node động, khe hở lắp ghép, behavior test theo role, ngân sách
+  tam giác/byte, render vàng đối chiếu; không kiểm thủ công tùy tiện.
+- Element không qua gate không vào pack chuẩn, kể cả element dựng gấp
+  cho một dự án (đi đường thư viện dự án riêng, ghi rõ chưa kiểm định).
+
+### 15.8 Cơ sở đào sâu kèm quyết định Q4–Q6
+
+- **Hợp đồng hình học element**: pivot tại tâm quay của node động, trục
+  quay khai tường minh, port/anchor cho duct/ống/băng tại mặt nối
+  chuẩn, mặt đáy đặt trên sàn, hướng dòng công nghệ, hệ tọa độ và đơn
+  vị chuẩn thống nhất toàn thư viện.
+- **Trị bùng nổ biến thể**: option rời rạc theo cấp chuẩn + gói tùy
+  chọn có luật ràng buộc tổ hợp hợp lệ; element/biến thể không ai dùng
+  thì loại khỏi catalog chuẩn.
+- **Ngân sách scene**: instancing cho element lặp, LOD theo khoảng
+  cách, trần tam giác/byte/instance theo cấp máy; đo GPU/tablet thật
+  ngay từ M7.0, không đợi scene lớn mới đo.
+- **Luật scale theo công suất**: quạt theo luật đồng dạng, khổ băng
+  theo cấp chuẩn, frame motor theo cấp chuẩn; scale tự do chỉ trong
+  ngưỡng méo cho phép (mục 12.5), vượt ngưỡng sinh biến thể parametric
+  phía thư viện theo Q2=A.
+- **Behavior xung đột**: luật ưu tiên tường minh khi nhiều behavior
+  cùng điều khiển một thuộc tính, cô lập behavior lỗi không kéo sập
+  scene, nhãn trung thực đo thật/ước lượng/mặc định (mục 14.2).
