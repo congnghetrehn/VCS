@@ -152,3 +152,7 @@ Implement ~12 phút, 13 file modified + journey test mới; test đích 31/31 xa
 ## 2026-12-27 17:14 +07 — em Charmy (báo tiến độ hotfix AF01)
 
 Implement xong 2 commit a848a48a (scaling tags + twinEngTagValues + journey) + dbca6f01 (STATE §99/OQ-710/Help/tutorial, loopcheck 0 UNBOUND). Gate FULL bản sao sạch: lint/typecheck/depcheck/parity/i18n/contrast/tutorial/build/bundle/docs diagnostics xanh, đang unit chưa fail. Chưa PR/CI.
+
+## 2026-12-27 17:41 +07 — em Charmy (báo tiến độ hotfix AF01)
+
+Gate FULL vẫn đang unit lượt 2 (lượt 1 dừng ghi 17:12 không tổng kết, lý do chờ báo cáo gate), các stage khác đã xanh, chưa PR/CI. Không lỗi cần anh xử lý.
