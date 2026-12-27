@@ -56,3 +56,51 @@ Stage implement ~10 phút, branch m6/p6.6.4-crusher-twin-rotate base b2e8fcde, 3
 ## 2026-12-27 10:52 +07 — em Charmy (idea M7 xong)
 
 docs/plans/M7-blender-3d-library-idea.md 427 dòng, PR #219 CI exact head xanh, merge develop f636ba91, main nguyên bb349a76. Mục 10-11 ý tưởng assistant đề xuất chưa duyệt + 6 câu hỏi thảo luận sâu. Đã báo coordinator P6.6.4 tích hợp develop mới trước gate.
+
+## 2026-12-27 10:58 +07 — anh Tiến
+
+gợi ý phương hướng để 3d twin giống với thiết kế thực tế. anh đã có sẵn model dự án đầy đủ trên E3D/inventor, kích thước chuẩn nhưng 3D là các đối tượng rời rạc trên model gốc native (xuất ra có thể chỉ là các element hình học hoặc là 1 khối tổng). Như vậy ko điều khiển behavior và ko gắn tag tự động đc. Ta nên làm gì để tận dụng dữ liệu này cho vcs (ví dụ: cần xây lại đối tượng qua blender/tạo thư viện đối tượng chuẩn trên blender và có khả năng scale lại theo dự án thực tế để tránh xây mới cho tất cả dự án, ..)
+
+## 2026-12-27 11:00 +07 — em Charmy
+
+Đề xuất lai hai lớp: native E3D/Inventor giữ bố trí/kích thước thật làm bối cảnh tĩnh + behavior element thư viện VCS fit/scale tại vị trí thiết bị, ẩn/thay phần native; metadata hierarchy/tag quan trọng hơn mesh; ba mức phủ phần động/thay toàn bộ/tĩnh+label; pilot một khu vực xuất 2-3 cách đo % có tên/khớp consumer. Đang ghi bổ sung vào plan M7 trên develop.
+
+## 2026-12-27 11:00 +07 — em Charmy (báo tiến độ P6.6.4)
+
+Implement xong 4 commit + merge develop f636ba91 (M7 docs) vào branch tip 2f287dbe không xung đột; đang gate độc lập FULL bản sao sạch: lint/typecheck/depcheck exit 0, đang unit coverage; e2e crusher xanh, unit đích 125/125 trước gate. Hai lỗi 10:33 đã qua. Chưa PR/CI. Đã nhắc coordinator kiểm lại phần ảnh hưởng trên exact head cuối vì gate khởi động trước merge docs.
+
+## 2026-12-27 11:00 +07 — anh Tiến
+
+Chỉ ghi vào plan M7, thảo luận sâu sau
+
+## 2026-12-27 11:00 +07 — em Charmy
+
+Dạ, chỉ ghi hướng lai native + thư viện vào plan M7, chưa làm checklist pilot; thảo luận sâu sau.
+
+## 2026-12-27 11:09 +07 — anh Tiến
+
+thông thường dự án cty anh có mấy loại chính thôi, ví dụ: clinker cooler, crusher, prepolSC, quadropol, ... Các dự án này có model gần giống nhau, chỉ khác về kích thước, công suất, và một số thiết bị phụ trợ (thay đổi về số nhánh duct, sensor, conveyor,...) nên về cơ bản có thể sử dụng model mẫu, sau đó cho on/off các thiết bị theo equipment list thực của dự án. Như vậy anh nghĩ tiềm năng build model mẫu cho mỗi loại dự án khá ổn, sau đó có thể kết nối tự động tag, và on/off các thành phần theo equipment list thực. Em gợi ý thêm và và vào plan M7
+
+## 2026-12-27 11:10 +07 — em Charmy
+
+Bổ sung template theo loại dự án vào plan M7: slot thiết bị bắt buộc/tùy chọn + gói option phụ trợ có ràng buộc, on/off theo equipment list (tắt thì ẩn + không đòi tag), scale theo cấp công suất/kích thước chuẩn rời rạc, gắn tag tự động theo pattern slot chỉ duyệt ngoại lệ, quản trị version/migrate/fork, thứ tự crusher → clinker cooler (khớp M9) → prepolSC/quadropol.
+
+## 2026-12-27 11:18 +07 — anh Tiến
+
+suy nghĩ về các thuộc tính/behavior đặt sẵn cho template để đầy đủ thông tin cho digital twin, và cách lấy các thông tin đó từ dự án (ví dụ cần IO list, signal list, consumer list, equipment list, datasheet for motor/fan/equipment...)
+
+## 2026-12-27 11:19 +07 — em Charmy
+
+Bổ sung vào plan M7: 8 nhóm thuộc tính theo slot (định danh/công nghệ/cơ/điện/đo lường/điều khiển/an toàn-bảo trì/hiển thị-behavior), behavior đặt sẵn theo họ thiết bị kèm tín hiệu cần/thay thế + nhãn đo thật/ước lượng/mặc định, bảng nguồn IO/signal/consumer/equipment list + datasheet + instrument/cable list + P&ID/C&E/GA, importer tái dùng + OCR/AI nháp người duyệt + provenance + điểm đầy đủ, kiểm chéo nhất quán.
+
+## 2026-12-27 11:25 +07 — em Charmy (báo tiến độ P6.6.4)
+
+Gate FULL bản sao sạch: lint/typecheck/depcheck exit 0, đang unit test (log cập nhật 11:24, crusher 0/30 xanh trong log), một lần gián đoạn runtime restart đã resume từ chặng test giữ log cũ. Chưa PR/CI; PR #220 là docs M7 mục 12. Tiếp: integration/build/checks/probe/PR/CI/merge.
+
+## 2026-12-27 11:36 +07 — em Charmy (M7 mục 12-14 xong)
+
+PR #220 CI exact head xanh, merge develop 9a1f58bd, file idea 56.734 byte, main nguyên bb349a76. Mục 12 lai native E3D/Inventor, 13 template loại dự án, 14 thuộc tính/behavior + nguồn dữ liệu. Đã báo coordinator P6.6.4 tích hợp develop mới trước PR/merge.
+
+## 2026-12-27 11:50 +07 — em Charmy (báo tiến độ P6.6.4)
+
+Gate FULL xong, probe đối kháng 85/85, gate bắt 1 lỗi parity matrix thiếu route PUT behavior đã sửa b58cef94. PR #221 mở, head b58cef94 đã tích hợp develop 9a1f58bd; CI check/test/integration SUCCESS, e2e đang chạy, windows/bench skipped theo thiết kế. Chờ e2e xanh rồi merge develop.
