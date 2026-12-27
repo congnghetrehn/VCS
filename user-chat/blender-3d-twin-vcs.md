@@ -148,3 +148,7 @@ Xác nhận tiếp tục hotfix AF01 trên branch hotfix/af01-speed-scale base d
 ## 2026-12-27 16:48 +07 — em Charmy (báo tiến độ hotfix AF01)
 
 Implement ~12 phút, 13 file modified + journey test mới; test đích 31/31 xanh gồm journey crusher + problems golden 0/30, depcheck/tutorial/cheats xanh, đang e2e twin. Chưa commit/gate/PR.
+
+## 2026-12-27 17:14 +07 — em Charmy (báo tiến độ hotfix AF01)
+
+Implement xong 2 commit a848a48a (scaling tags + twinEngTagValues + journey) + dbca6f01 (STATE §99/OQ-710/Help/tutorial, loopcheck 0 UNBOUND). Gate FULL bản sao sạch: lint/typecheck/depcheck/parity/i18n/contrast/tutorial/build/bundle/docs diagnostics xanh, đang unit chưa fail. Chưa PR/CI.
