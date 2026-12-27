@@ -22,6 +22,31 @@
   - [10.8 AI hỗ trợ có kiểm soát](#108-ai-hỗ-trợ-có-kiểm-soát)
   - [10.9 Giá trị training/FAT](#109-giá-trị-trainingfat)
 - [11. MVP, chỉ số thành công, rủi ro và câu hỏi thảo luận sâu](#11-mvp-chỉ-số-thành-công-rủi-ro-và-câu-hỏi-thảo-luận-sâu)
+- [12. Tận dụng model native E3D/Inventor của dự án thật (đề xuất, chưa duyệt)](#12-tận-dụng-model-native-e3dinventor-của-dự-án-thật-đề-xuất-chưa-duyệt)
+  - [12.1 Kết luận đề xuất: lai hai lớp, không dựng lại từng dự án](#121-kết-luận-đề-xuất-lai-hai-lớp-không-dựng-lại-từng-dự-án)
+  - [12.2 Metadata quan trọng hơn mesh](#122-metadata-quan-trọng-hơn-mesh)
+  - [12.3 Khóa nối dữ liệu](#123-khóa-nối-dữ-liệu)
+  - [12.4 Ba mức thay thế theo họ thiết bị](#124-ba-mức-thay-thế-theo-họ-thiết-bị)
+  - [12.5 Fit/scale parametric theo kích thước thật](#125-fitscale-parametric-theo-kích-thước-thật)
+  - [12.6 Pipeline nhập model native](#126-pipeline-nhập-model-native)
+  - [12.7 Quy trình user và nhập lại bản sửa đổi](#127-quy-trình-user-và-nhập-lại-bản-sửa-đổi)
+  - [12.8 Pilot đo trước khi chốt (cũng là dữ liệu thật X-011)](#128-pilot-đo-trước-khi-chốt-cũng-là-dữ-liệu-thật-x-011)
+  - [12.9 Rủi ro và giới hạn](#129-rủi-ro-và-giới-hạn)
+- [13. Template theo loại dự án của công ty (đề xuất, chưa duyệt)](#13-template-theo-loại-dự-án-của-công-ty-đề-xuất-chưa-duyệt)
+  - [13.1 Template dây chuyền là đơn vị tái sử dụng chính](#131-template-dây-chuyền-là-đơn-vị-tái-sử-dụng-chính)
+  - [13.2 Schema template: slot, tham số, gói tùy chọn](#132-schema-template-slot-tham-số-gói-tùy-chọn)
+  - [13.3 On/off theo equipment list thực + gắn tag tự động](#133-onoff-theo-equipment-list-thực--gắn-tag-tự-động)
+  - [13.4 Scale theo công suất: cấp rời rạc trước, parametric sau](#134-scale-theo-công-suất-cấp-rời-rạc-trước-parametric-sau)
+  - [13.5 Quản trị template](#135-quản-trị-template)
+  - [13.6 Kết hợp với lai native và thứ tự dựng](#136-kết-hợp-với-lai-native-và-thứ-tự-dựng)
+  - [13.7 Rủi ro và chỉ số đo](#137-rủi-ro-và-chỉ-số-đo)
+- [14. Thuộc tính/behavior đặt sẵn cho template và nguồn dữ liệu dự án (đề xuất, chưa duyệt)](#14-thuộc-tínhbehavior-đặt-sẵn-cho-template-và-nguồn-dữ-liệu-dự-án-đề-xuất-chưa-duyệt)
+  - [14.1 Nhóm thuộc tính đặt sẵn theo slot/element](#141-nhóm-thuộc-tính-đặt-sẵn-theo-slotelement)
+  - [14.2 Behavior đặt sẵn theo họ thiết bị](#142-behavior-đặt-sẵn-theo-họ-thiết-bị)
+  - [14.3 Nguồn dữ liệu dự án → thuộc tính](#143-nguồn-dữ-liệu-dự-án--thuộc-tính)
+  - [14.4 Cách lấy và điền thuộc tính](#144-cách-lấy-và-điền-thuộc-tính)
+  - [14.5 Kiểm chéo nhất quán giữa các nguồn](#145-kiểm-chéo-nhất-quán-giữa-các-nguồn)
+  - [14.6 Dùng thông tin trên twin và ranh giới trung thực](#146-dùng-thông-tin-trên-twin-và-ranh-giới-trung-thực)
 
 ## 1. Trạng thái và nguồn gốc
 
@@ -425,3 +450,379 @@ sửa (mục tiêu > 90% trên mẫu), số thiết bị chưa map còn lại, F
    element do khách đóng góp xử lý bản quyền thế nào?
 6. Ngân sách scene mục tiêu: bao nhiêu consumer trên một màn twin, máy
    đích yếu nhất là gì (tablet/rig/máy trạm)?
+
+## 12. Tận dụng model native E3D/Inventor của dự án thật (đề xuất, chưa duyệt)
+
+Anh Tiến hỏi 2026-12-27 10:58 +07 nguyên văn:
+
+> "gợi ý phương hướng để 3d twin giống với thiết kế thực tế. anh đã có
+> sẵn model dự án đầy đủ trên E3D/inventor, kích thước chuẩn nhưng 3D là
+> các đối tượng rời rạc trên model gốc native (xuất ra có thể chỉ là các
+> element hình học hoặc là 1 khối tổng). Như vậy ko điều khiển behavior
+> và ko gắn tag tự động đc. Ta nên làm gì để tận dụng dữ liệu này cho
+> vcs (ví dụ: cần xây lại đối tượng qua blender/tạo thư viện đối tượng
+> chuẩn trên blender và có khả năng scale lại theo dự án thực tế để tránh
+> xây mới cho tất cả dự án, ..)"
+
+### 12.1 Kết luận đề xuất: lai hai lớp, không dựng lại từng dự án
+
+Không chọn một trong hai cực — dùng nguyên model native (đúng thiết kế
+nhưng không behavior, không gắn tag) hay dựng lại toàn bộ bằng Blender
+cho từng dự án (đắt, không nhân rộng được). Đề xuất **lai hai lớp**:
+
+- **Lớp as-designed**: hình học xuất từ E3D/Inventor giữ nguyên bố trí,
+  kích thước, kết cấu, đường ống/duct, vỏ thiết bị — làm bối cảnh tĩnh
+  đúng thiết kế thực tế.
+- **Lớp behavior element**: element thư viện VCS (mục 3/10) đặt đúng vị
+  trí thiết bị, scale/fit theo kích thước thật, mang node chuyển động
+  pivot đúng trục + behavior template + gắn tag; phần native tương ứng
+  được ẩn hoặc thay thế (mức A/B/C ở mục 12.4).
+
+Dựng bằng Blender chỉ làm **một lần cho thư viện element chuẩn** (tham
+số hóa size/power/type), mỗi dự án chỉ là mapping + fit/scale lại — đúng
+ý anh Tiến nêu, tránh xây mới cho tất cả dự án. Model native càng giữ
+được danh tính thiết bị thì việc mapping/fit càng tự động; mất danh tính
+thì vẫn cứu được bằng ghép không gian (mục 12.3).
+
+### 12.2 Metadata quan trọng hơn mesh
+
+Mesh đẹp mà vô danh thì không mapping tự động được. Khi xuất từ
+E3D/Inventor, thứ cần giữ nhất là **hierarchy + thuộc tính**, không phải
+độ mịn hình học:
+
+- E3D: xuất kèm attribute (equipment tag/name, type, spec, nozzle/port,
+  vị trí/hướng, kích thước bao) qua PML/attribute export thành bảng
+  CSV/JSON đi kèm hình học; hierarchy site/zone/equipment giữ nguyên.
+- Inventor: iProperties + BOM + parameters (part number, description,
+  kích thước tham số) xuất kèm; tên part/assembly giữ nguyên.
+- Định dạng hình học ưu tiên giữ cấu trúc + tên đối tượng: IFC, STEP
+  AP214 (assembly structure), JT. Tránh STL/OBJ một khối: mất hierarchy,
+  mất tên, mất danh tính — chỉ còn hình học câm.
+
+Ba kịch bản xuất và khả năng tự động giảm dần:
+
+| Kịch bản xuất | Tự động mapping | Cách cứu khi thiếu |
+|---|---|---|
+| Hierarchy + tên/tag + thuộc tính | Cao: khớp trực tiếp equipment tag | — |
+| Element hình học rời, tên bị đổi/vô danh | Trung bình: ghép theo vị trí + kích thước bao + material/layer với equipment list | Từ điển tên, ghép không gian, user duyệt ngoại lệ |
+| Một khối tổng duy nhất | Thấp: không còn ranh giới thiết bị | Tách theo connected component/material/layer; không tách được thì dùng làm bối cảnh tĩnh + đặt element thư viện lên trên theo tọa độ equipment list; đánh dấu tay pivot/trục trong VCS |
+
+Đánh dấu tay (pivot, trục quay, điểm gắn element) lưu thành **overlay
+trong `twin.yaml`**, không sửa model gốc native — nhập lại bản model
+mới overlay vẫn áp được nếu tag/tọa độ còn khớp.
+
+### 12.3 Khóa nối dữ liệu
+
+Một khóa duy nhất xuyên suốt: **equipment tag** nối object E3D/Inventor
+↔ dòng consumer/equipment list ↔ IO tag (role runFb/speedFb/...) ↔
+instance element thư viện ↔ behavior. Khi tên/tag mất khi xuất, ghép dự
+phòng theo không gian: vị trí tâm + elevation + kích thước bao so với
+equipment list (nếu list có tọa độ/kích thước), cộng từ điển tên
+VI/EN/DE và pattern tag như mục 10.4. Mọi ghép dự phòng đều là gợi ý
+kèm độ tin cậy, user duyệt mới ghi (etag/audit), không tự gắn lặng.
+
+### 12.4 Ba mức thay thế theo họ thiết bị
+
+| Mức | Cách làm | Hợp với |
+|---|---|---|
+| A. Phủ phần chuyển động | Giữ vỏ/khung native, chỉ thay rotor/con lăn/cánh quạt bằng node thư viện có pivot + behavior; ẩn hình học động native nếu tách được | Crusher, conveyor, fan, feeder — thiết bị lớn, vỏ đặc thù dự án |
+| B. Thay toàn thiết bị | Ẩn native, đặt element thư viện fit theo bbox + port | Motor, pump, valve, consumer tiêu chuẩn lặp nhiều lần |
+| C. Native tĩnh + phủ thông tin | Giữ nguyên native, phủ label/hotspot/mức chất/màu trạng thái | Kết cấu thép, duct, vỏ tank/silo, đường ống |
+
+Tiêu chí chọn mức theo họ thiết bị ghi trong catalog element; user đổi
+mức được khi duyệt mapping. Mức A cho cảm giác "giống thiết kế thật"
+nhất vì phần lớn hình học vẫn là của dự án.
+
+### 12.5 Fit/scale parametric theo kích thước thật
+
+Element thư viện khai **anchor/port** (mặt đế, tâm trục, mặt bích vào/ra)
++ tham số (dài/rộng/cao, đường kính trục/tang, frame motor/power...).
+Fit vào dự án theo thứ tự:
+
+1. Đặt theo anchor + hướng trục, giữ footprint/elevation/port alignment
+   với native.
+2. Scale từng trục trong **ngưỡng méo cho phép** (đề xuất ±15–20% tùy họ
+   thiết bị, chốt khi thảo luận) — đủ cho đa số biến thể gần nhau.
+3. Vượt ngưỡng: sinh **biến thể parametric bằng Blender headless** theo
+   tham số thật của dự án (cache theo hash tham số, mục 10.2), không
+   scale méo hình.
+4. Sai số fit (lệch port, chồng lấn, hở khe) báo rõ trên UI duyệt,
+   không lặng lẽ chấp nhận.
+
+### 12.6 Pipeline nhập model native
+
+- Chuyển đổi STEP/IFC qua OCCT/IfcOpenShell/FreeCAD với tessellation có
+  kiểm soát (độ lệch dây cung theo cấp chi tiết), decimation + LOD +
+  instancing cho consumer lặp, đơn giản vật liệu về palette VCS.
+- Chuẩn hóa origin/pivot, đơn vị (mm → m), hệ tọa độ dự án (gốc tọa độ,
+  hướng Bắc/trục nhà máy) về quy ước twin; ghi transform vào overlay.
+- Ngân sách tam giác/byte toàn scene như M6.6; model native thường nặng
+  hơn ngân sách nhiều lần nên bước giảm hình là bắt buộc, đo trước khi
+  chốt ngưỡng.
+- Bản quyền/know-how: model khách không rời máy user; pack thư viện
+  element tách hẳn khỏi dữ liệu dự án; overlay mapping là dữ liệu dự án.
+
+### 12.7 Quy trình user và nhập lại bản sửa đổi
+
+1. User nhập gói: hình học native + bảng thuộc tính + equipment/consumer
+   list (+ IO list nếu có).
+2. VCS đề xuất phân loại object → thiết bị, mức thay thế A/B/C, mapping
+   tag, fit/scale — tô màu độ tin cậy ngay trên 3D (chắc/gợi ý/chưa rõ).
+3. User duyệt hàng loạt phần chắc, xử lý ngoại lệ, chỉnh pivot/trục/
+   scale tại chỗ; xác nhận mới ghi etag/audit.
+4. Nhập lại bản model đã sửa: diff theo equipment tag + hash hình học,
+   giữ nguyên mapping/overlay cũ, chỉ báo phần thay đổi để duyệt lại —
+   không mapping lại từ đầu mỗi lần thiết kế đổi.
+
+### 12.8 Pilot đo trước khi chốt (cũng là dữ liệu thật X-011)
+
+Trước khi chốt kiến trúc M7, chạy pilot trên **một khu vực dây chuyền
+thật** (đề xuất khu crusher): xuất từ E3D/Inventor 2–3 cách (IFC/STEP
+giữ hierarchy, STEP khối rời, STL khối tổng) kèm equipment/consumer
+list, rồi đo:
+
+- % object còn tên/equipment tag sau xuất, % khớp được consumer list
+  tự động theo từng kịch bản;
+- số tam giác/dung lượng trước/sau tessellation + decimation;
+- phần chuyển động (rotor/con lăn) có tách được khỏi vỏ không;
+- thời gian user duyệt mapping cho khu vực đó.
+
+Cổng quyết định dựa số đo này: kịch bản xuất nào thành chuẩn khuyến
+nghị cho user, mức A/B/C nào khả thi thật, ngưỡng scale méo bao nhiêu.
+Pilot này đồng thời là dữ liệu mô hình thật cho X-011 (đang mở từ M6.6).
+
+### 12.9 Rủi ro và giới hạn
+
+- Tessellation model nhà máy đầy đủ có thể vượt xa ngân sách scene —
+  cần LOD theo zone/khoảng cách, không nạp cả nhà máy một màn.
+- Tên/tag bị đổi hoặc cắt ngắn khi xuất qua một số định dạng — phải đo
+  ở pilot, không giả định.
+- Scale méo làm sai nhận diện thiết bị nếu ngưỡng quá rộng; sinh biến
+  thể parametric tốn thời gian dựng thư viện ban đầu.
+- Model native thường không có phần động tách sẵn (rotor vẽ dính vỏ)
+  → mức A có thể phải ẩn cả cụm native và thay element thư viện (rơi
+  xuống mức B) cho một số họ thiết bị.
+- Behavior vẫn là minh họa trạng thái, không phải bằng chứng FAT; hình
+  giống thiết kế thật không biến twin thành hồ sơ nghiệm thu.
+
+## 13. Template theo loại dự án của công ty (đề xuất, chưa duyệt)
+
+Anh Tiến bổ sung 2026-12-27 11:09 +07 nguyên văn:
+
+> "thông thường dự án cty anh có mấy loại chính thôi, ví dụ: clinker
+> cooler, crusher, prepolSC, quadropol, ... Các dự án này có model gần
+> giống nhau, chỉ khác về kích thước, công suất, và một số thiết bị phụ
+> trợ (thay đổi về số nhánh duct, sensor, conveyor,...) nên về cơ bản có
+> thể sử dụng model mẫu, sau đó cho on/off các thiết bị theo equipment
+> list thực của dự án. Như vậy anh nghĩ tiềm năng build model mẫu cho
+> mỗi loại dự án khá ổn, sau đó có thể kết nối tự động tag, và on/off
+> các thành phần theo equipment list thực. Em gợi ý thêm và và vào plan
+> M7"
+
+Anh đã chọn chỉ ghi plan, thảo luận sâu sau, chưa làm checklist pilot.
+
+### 13.1 Template dây chuyền là đơn vị tái sử dụng chính
+
+Nếu dự án của công ty chỉ có vài loại chính lặp lại (crusher, clinker
+cooler, prepolSC, quadropol, ...), đơn vị tái sử dụng mạnh nhất không
+phải element lẻ (mục 3/10) mà là **template theo loại dự án**: một dây
+chuyền mẫu đầy đủ — hình học, node chuyển động pivot đúng trục, behavior
+template, pattern tên tag, topology dòng công nghệ — dựng một lần bằng
+pipeline Blender. Dự án mới **khởi tạo từ template rồi cấu hình**, thay
+vì lắp từng element từ trang trống. Element lẻ vẫn là vật liệu cấu
+thành template và đường lui cho thiết bị ngoài mẫu.
+
+### 13.2 Schema template: slot, tham số, gói tùy chọn
+
+- **Slot thiết bị**: mỗi vị trí trong dây chuyền là một slot có vai trò
+  (vd cấp liệu, nghiền, vận chuyển, khử bụi, đo lường), đánh dấu bắt
+  buộc/tùy chọn, số lượng min–max (vd 1–3 tuyến conveyor, 2–4 nhánh
+  duct), biến thể element được phép cho slot.
+- **Tham số dự án**: công suất danh định, kích thước/cấp máy, điện áp,
+  DOL hay VFD cho từng consumer chính.
+- **Gói tùy chọn phụ trợ** đóng gói sẵn, không bật tắt tự do từng món:
+  số nhánh duct, bộ sensor (nhiệt/áp/rung), tuyến conveyor phụ, khử
+  bụi, thiết bị dự phòng. Mỗi gói là tổ hợp đã kiểm chứng hình học +
+  behavior + tag pattern.
+- **Luật phụ thuộc/ràng buộc**: tổ hợp hợp lệ khai tường minh (vd công
+  suất trên ngưỡng X bắt buộc 2 nhánh duct; chọn VFD thì slot có thêm
+  role speedFb). Mục đích: chặn bùng nổ biến thể tự do — số tổ hợp
+  được phép là hữu hạn, kiểm được, render vàng được.
+
+### 13.3 On/off theo equipment list thực + gắn tag tự động
+
+- Khởi tạo instance từ template, VCS đối chiếu **equipment/consumer
+  list thực của dự án**: slot có thiết bị tương ứng thì **bật**, không
+  có thì **tắt**.
+- Thiết bị tắt: ẩn khỏi scene, behavior không chạy, **không đòi tag**,
+  Problems không báo thiếu mapping — tắt là trạng thái hợp lệ có ghi
+  nhận, không phải lỗi.
+- Thiết bị bật: gợi ý gắn tag tự động theo **pattern tên của slot**
+  (vd slot băng tải chính kỳ vọng `BC01_RUN_FB`, `BC01_OVERLOAD_OK`)
+  khớp với consumer/IO list; độ tin cậy cao thì duyệt hàng loạt, user
+  chỉ xử lý ngoại lệ tin cậy thấp/thiếu tag (mục 10.4).
+- Cấu hình instance lưu dạng **diff so với template + version** trong
+  `twin.yaml` (slot nào bật/tắt, tham số, override), ghi etag/audit như
+  mapping editor — không sao chép cả dây chuyền vào từng dự án.
+
+### 13.4 Scale theo công suất: cấp rời rạc trước, parametric sau
+
+- Ưu tiên **cấp kích thước rời rạc chuẩn** theo công suất (frame motor,
+  khổ băng, đường kính tang/rotor theo dãy chuẩn của công ty) — chọn
+  cấp gần nhất thay vì scale liên tục làm méo hình và sai nhận diện.
+- Scale toàn dây chuyền chỉ cho bố trí tổng thể (khoảng cách, elevation,
+  port alignment giữ nguyên quan hệ); từng thiết bị đổi cấp độc lập.
+- Vượt dải cấp có sẵn: sinh biến thể parametric bằng Blender headless
+  theo tham số thật, cache hash (mục 10.2/12.5), rồi cân nhắc đưa cấp
+  mới vào template chuẩn.
+
+### 13.5 Quản trị template
+
+- Template có **version + golden template** (render vàng, behavior test,
+  ngân sách tam giác/byte) chạy như gate mỗi lần sửa template.
+- Cập nhật template: instance dự án nhận **diff migrate** để duyệt —
+  slot mới mặc định tắt, thay đổi behavior/tag pattern báo rõ; không tự
+  đổi twin dự án đang chạy.
+- Override riêng dự án ghi tường minh trong diff instance; lệch khỏi
+  template quá ngưỡng (nhiều slot fork, bố trí khác hẳn) thì **fork
+  template con** có tên/version riêng thay vì chất override vô hạn.
+
+### 13.6 Kết hợp với lai native và thứ tự dựng
+
+- Có model E3D/Inventor của dự án: template **fit theo anchor/bbox
+  native** (mục 12) — native làm bối cảnh đúng thiết kế, template cấp
+  behavior + tag. Không có native: template đứng độc lập vẫn đúng loại
+  dự án, đủ cho FAT/training/demo.
+- Thứ tự dựng đề xuất theo danh mục công ty: **crusher trước** (đã có
+  spike + P6.6.4), **clinker cooler** khớp M9, rồi **prepolSC**,
+  **quadropol** và các loại còn lại khi có dự án thật kéo theo.
+- Giá trị phụ: demo/báo giá theo công suất (đổi tham số thấy ngay dây
+  chuyền), training theo đúng loại máy học viên sẽ vận hành.
+
+### 13.7 Rủi ro và chỉ số đo
+
+- Template trôi lệch thực tế khi thiết kế công ty thay đổi mà template
+  không cập nhật → golden template + rà soát theo dự án thật đầu tiên
+  của mỗi loại.
+- Quá tham số hóa: slot/gói tùy chọn phình tới mức không kiểm chứng
+  hết tổ hợp → giới hạn gói option có kiểm chứng, tổ hợp ngoài gói là
+  fork template con.
+- Biến thể phụ trợ ngoài dự kiến ở dự án thật → đường lui element lẻ +
+  overlay đánh dấu tay (mục 12.2), ghi nhận để bổ sung gói tùy chọn.
+- Chỉ số đo: thời gian dựng twin dự án mới từ template (mục tiêu đề
+  xuất tính bằng giờ duyệt, không phải ngày dựng model), % tag tự khớp
+  không sửa, số ngoại lệ phải sửa tay mỗi dự án, số slot tắt/bật đúng
+  theo equipment list.
+
+## 14. Thuộc tính/behavior đặt sẵn cho template và nguồn dữ liệu dự án (đề xuất, chưa duyệt)
+
+Anh Tiến bổ sung 2026-12-27 11:18 +07 nguyên văn:
+
+> "suy nghĩ về các thuộc tính/behavior đặt sẵn cho template để đầy đủ
+> thông tin cho digital twin, và cách lấy các thông tin đó từ dự án
+> (ví dụ cần IO list, signal list, consumer list, equipment list,
+> datasheet for motor/fan/equipment...)"
+
+### 14.1 Nhóm thuộc tính đặt sẵn theo slot/element
+
+Mỗi slot của template (mục 13.2) khai sẵn schema thuộc tính: kiểu dữ
+liệu, đơn vị chuẩn, khoảng hợp lệ, bắt buộc hay tùy chọn, và giá trị
+mặc định theo cấp công suất nếu có. Nhóm đề xuất:
+
+| Nhóm | Thuộc tính tiêu biểu |
+|---|---|
+| Định danh | Equipment tag, tên VI/EN, loại/model, hãng, serial, vị trí/zone |
+| Công nghệ | Công suất danh định, vật liệu xử lý, lưu lượng, nhiệt độ/áp suất thiết kế và vận hành, tốc độ trục |
+| Cơ khí | Kích thước bao, khối lượng, đường kính trục, loại bạc đạn, bôi trơn, kiểu truyền động (khớp nối/hộp số/dây đai) |
+| Điện | kW, điện áp, dòng FLA, cosφ, hiệu suất, số cực, khởi động DOL/VFD/sao-tam giác, cáp cấp nguồn |
+| Đo lường | Sensor kèm theo (loại, dải đo, đơn vị, ngưỡng alarm/trip), vị trí điểm đo |
+| Điều khiển | Role tín hiệu cmd/fb/status/alarm, liên động C&E, bước trình tự khởi động/dừng, vòng PID nếu có |
+| An toàn/bảo trì | Vùng nguy hiểm, che chắn, ESTOP liên quan, chu kỳ bảo trì, phụ tùng hao mòn |
+| Hiển thị | Màu RAL, vật liệu bề mặt, nhãn tên trên 3D |
+| Tham số behavior | Tốc độ hiển thị/scale, chiều quay, dải mức tank, thời gian đóng/mở van, trễ khởi động/dừng |
+
+Thuộc tính không chỉ để xem: ngưỡng alarm, dải đo, FLA, tốc độ là đầu
+vào cho behavior và màu trạng thái (mục 14.6), nên schema phải chặt như
+dữ liệu kỹ thuật thật, không phải text tự do.
+
+### 14.2 Behavior đặt sẵn theo họ thiết bị
+
+Mỗi họ thiết bị có behavior template ghi rõ: tín hiệu cần, tín hiệu
+thay thế khi thiếu, và **nhãn trung thực** của giá trị hiển thị — đo
+thật, ước lượng, hay mặc định. Ước lượng phải hiển thị rõ là ước
+lượng, không giả làm đo thật.
+
+| Họ thiết bị | Behavior | Tín hiệu chính | Khi thiếu |
+|---|---|---|---|
+| Motor | Quay trục, màu trạng thái, dòng điện | runFb, speedFb, current | Thiếu speedFb: ước lượng từ runFb + trễ khởi động/dừng, nhãn ước lượng |
+| Conveyor | Quay con lăn/tang, dòng vật liệu | runFb, speedFb, belt scale | Thiếu belt scale: hiện dòng theo trạng thái chạy, không bịa lưu lượng |
+| Crusher | Quay rotor, mức buồng nghiền | runFb, current/power, level | Thiếu level: chỉ rotor + dòng, ẩn mức |
+| Fan/blower | Quay cánh, dòng trong duct | runFb, speedFb, áp/lưu lượng | Thiếu đo áp: màu duct theo trạng thái chạy, nhãn mặc định |
+| Pump | Quay, dòng chảy ống | runFb, áp suất, lưu lượng | Thiếu lưu lượng: ước lượng theo đường cong bơm nếu có datasheet |
+| Valve/damper | Mở theo % | openPct fb, cmd | Chỉ có cmd: chuyển động theo thời gian đóng/mở khai báo, nhãn ước lượng |
+| Tank/silo | Mức chất | level %, level switches | Chỉ có switch cao/thấp: hiện dải mức rời rạc, không nội suy giả |
+| Sensor | Giá trị + màu ngưỡng | AI value, quality | Tín hiệu stale/hỏng: xám + nhãn chất lượng, giữ giá trị cuối kèm thời gian |
+| Duct/ống | Dòng, màu nhiệt độ | flow, temperature | Thiếu đo: màu trung tính theo trạng thái tuyến |
+| Cooler/mill | Quay tang, mức, nhiệt | runFb, speedFb, temperature | Thiếu nhiệt: ẩn lớp màu nhiệt, không mặc định số |
+
+Chất lượng tín hiệu (tốt/stale/hỏng/thay thế) đi kèm mọi behavior;
+mất tín hiệu thì behavior đóng băng có nhãn, không tiếp tục chạy như
+bình thường.
+
+### 14.3 Nguồn dữ liệu dự án → thuộc tính
+
+| Nguồn dự án | Lấy được gì |
+|---|---|
+| IO list | Signal, địa chỉ, loại (DI/DO/AI/AO), dải, đơn vị, mô tả |
+| Signal list | Role tín hiệu (cmd/fb/status/alarm) + quy ước đặt tên của dự án |
+| Consumer list | Công suất, loại consumer, starter DOL/VFD, điện áp, dòng |
+| Equipment list | Loại thiết bị, số lượng, công suất, kích thước, hãng/model |
+| Datasheet motor | FLA, tốc độ, số cực, cosφ, hiệu suất, frame, cấp cách điện |
+| Datasheet fan/equipment | Lưu lượng/áp suất, đường cong quạt, tốc độ, công suất trục |
+| Instrument list/index | Loại sensor, dải đo, đơn vị, ngưỡng alarm/trip, vị trí |
+| Cable list | Cáp nguồn/tín hiệu, tiết diện, tuyến |
+| P&ID | Topology dòng công nghệ, liên động, điểm đo |
+| C&E | Ma trận nguyên nhân-hệ quả, điều kiện khởi động/dừng |
+| Bản vẽ GA, E3D/Inventor | Kích thước, vị trí, elevation, hướng trục (mục 12) |
+| Manual hãng | Giới hạn vận hành, chu kỳ bảo trì, phụ tùng |
+
+Không nguồn nào bắt buộc đủ ngay: template dựng twin được với dữ liệu
+thiếu, phần thiếu hiện thành danh sách bổ sung dần (mục 14.4).
+
+### 14.4 Cách lấy và điền thuộc tính
+
+- **Tái dùng importer sẵn có của VCS**: import IO list với profile +
+  gợi ý cột + preview đã có từ M2; mở rộng cùng cơ chế cho consumer/
+  equipment/instrument list, kèm **template Excel chuẩn** cho từng loại
+  list để công ty điền một mẫu thống nhất.
+- **Datasheet PDF/ảnh nameplate**: trích bảng bằng OCR/AI chỉ tạo
+  **nháp thuộc tính** kèm trích dẫn vị trí trong tài liệu; người duyệt
+  mới ghi — không tự điền lặng số liệu kỹ thuật.
+- **Mặc định theo cấp công suất** khi thiếu (vd FLA ước theo kW/điện áp,
+  tốc độ hiển thị theo họ máy), luôn kèm **cờ provenance** từng thuộc
+  tính: đo thật / datasheet / list dự án / mặc định / ước lượng, cộng
+  độ tin cậy.
+- **Điểm đầy đủ thông tin** theo slot (vd 12/18 thuộc tính có nguồn
+  thật) + danh sách thiếu xếp ưu tiên; thiếu không chặn dựng twin,
+  chỉ hạ nhãn trung thực của behavior liên quan.
+
+### 14.5 Kiểm chéo nhất quán giữa các nguồn
+
+- FLA khớp công suất/điện áp/cosφ trong dung sai; tốc độ khớp số cực
+  và tần số; lưu lượng quạt khớp tiết diện duct; ngưỡng alarm nằm
+  trong dải sensor; công suất consumer list khớp equipment list.
+- Xung đột giữa nguồn: khai **thứ tự ưu tiên nguồn** theo nhóm thuộc
+  tính (vd điện: datasheet > consumer list > mặc định), nhưng mọi xung
+  đột vượt dung sai đều báo user quyết — không lặng lẽ ghi đè, giá trị
+  bị thay vẫn giữ trong lịch sử provenance.
+
+### 14.6 Dùng thông tin trên twin và ranh giới trung thực
+
+- Click thiết bị trên 3D mở **panel thông tin**: thuộc tính, provenance
+  từng dòng, tín hiệu sống, ngưỡng alarm; màu trạng thái theo ngưỡng
+  thật khi có, theo mặc định có nhãn khi không.
+- Training/FAT: kịch bản lỗi dùng giới hạn vận hành từ manual/datasheet;
+  overlay bảo trì (chu kỳ, phụ tùng, điểm bôi trơn) cho đào tạo bảo trì.
+- Ranh giới: giá trị mặc định/ước lượng **không phải bằng chứng FAT**;
+  báo cáo FAT chỉ trích thuộc tính có provenance đo thật/datasheet/list
+  dự án đã duyệt.
