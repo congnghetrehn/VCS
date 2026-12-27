@@ -700,9 +700,15 @@ export async function createServer(
             size: result.size,
             fileCount: result.fileCount,
             excludedCount: result.excludedCount,
+            filename: `${id}.zip`,
+            sha256: result.sha256,
+            manifestSha256: result.manifestSha256,
           };
           auditLifecycle(id, ctx, 'project.exported', {
             includeResults,
+            filename: `${id}.zip`,
+            sha256: result.sha256,
+            manifestSha256: result.manifestSha256,
             fileCount: result.fileCount,
             size: result.size,
             excludedCount: result.excludedCount,

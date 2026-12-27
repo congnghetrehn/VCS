@@ -189,6 +189,13 @@ describe('schema P6.0.5 bổ sung', () => {
     };
     expect(packageJobSchema.safeParse(job).success).toBe(false);
     expect(packageJobSchema.safeParse({ ...job, progress: 50 }).success).toBe(true);
+    // OQ-711: job done mang filename/hash; job cũ thiếu trường vẫn parse.
+    const done = {
+      ...job, state: 'done', progress: 100, filename: 'p1.zip',
+      sha256: 'a'.repeat(64), manifestSha256: 'b'.repeat(64),
+    };
+    expect(packageJobSchema.safeParse(done).success).toBe(true);
+    expect(packageJobSchema.safeParse({ ...done, sha256: 'xyz' }).success).toBe(false);
   });
   it('dashboard percent >100 / todo code lạ bị từ chối', () => {
     const dash = {

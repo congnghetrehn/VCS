@@ -95,6 +95,10 @@ export interface ExportPackageOptions {
 
 export interface ExportPackageResult {
   manifest: PackageManifest;
+  /** SHA-256 của đúng bytes manifest trong zip (P6.7.5 OQ-711). */
+  manifestSha256: string;
+  /** SHA-256 của file zip đã ghi. */
+  sha256: string;
   size: number;
   fileCount: number;
   excludedCount: number;
@@ -294,8 +298,11 @@ export async function exportProjectPackage(
       throw err;
     }
     opts.onProgress?.(100);
+    const zipHash = await hashFile(opts.outPath);
     return {
       manifest,
+      manifestSha256: createHash('sha256').update(manifestBuf).digest('hex'),
+      sha256: zipHash.sha256,
       size: written,
       fileCount: files.length,
       excludedCount: excluded.length,
